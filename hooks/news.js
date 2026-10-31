@@ -4,6 +4,10 @@
 
 export const NEWS = [
   {
+    version: '0.59.1',
+    items: ['A commit or a push Claude makes that works gets a hop and a check mark, as passing tests do. A merge conflict makes the mon flinch, as any failed command does.'],
+  },
+  {
     version: '0.59.0',
     items: [
       'A mon of the day: each day one wild species you have yet to catch turns up more often, about one encounter in eight, until you catch it.',

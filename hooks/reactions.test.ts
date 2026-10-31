@@ -77,13 +77,28 @@ test('a test run that passes puts a check mark in the bubble for a moment', { ti
   expect(await svg()).not.toContain(CHECK)
 })
 
+test('a commit or a push that works cheers too, and a failed one or another git command does not', { timeoutMs: 30000 }, async ($, on) => {
+  const { clock } = await startedWith($, on)
+  const svg = await mounted($)
+  for (const command of ['git status', 'git log --oneline', 'git commit -m "FAIL nothing to commit"', 'git merge feature # FAIL CONFLICT']) {
+    await bash($, command)
+    await clock.advance(200)
+    expect(await svg()).not.toContain(CHECK)
+  }
+  for (const command of ['git commit -m "Add the garden"', 'git push origin main', 'git -C ~/mod commit -am "Fix"']) {
+    await bash($, command)
+    await clock.advance(200)
+    expect(await svg()).toContain(CHECK)
+    await clock.advance(3000)
+  }
+})
+
 test('only a test runner that passes cheers, not a failing run or another command', { timeoutMs: 30000 }, async ($, on) => {
   const { clock } = await startedWith($, on)
   const svg = await mounted($)
   const failing = [
     'npm test -- FAIL',
     'ls -la',
-    'git commit -m "add a test"',
     'test -f README.md',
     // Piped on, a run that failed still works, and only its output tells
     'claude plugin test 2>&1 | tail -4 # 2 pass\n 1 fail',

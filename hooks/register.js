@@ -93,14 +93,20 @@ const TEST_RUN =
 // A command piped on, as through tail, works even when its tests don't, so the output tells.
 const TESTS_FAILED = /\b[1-9]\d*\s+(?:fail|failed|failing|failures?|errors?)\b|\bfail(?:ed|ures?)?:\s*[1-9]/i
 const CHEER_TICKS = 2000 / TICK_MS
+// A shell command that lands work in git: a commit or a push. A conflict fails its command,
+// so the mon flinches at it as at any failed call.
+const GIT_LANDS = /\bgit\s+(?:-C\s+\S+\s+)?(?:commit|push)\b/i
 
-// A test run that passes makes the mon hop with a check mark in its bubble
-function cheerTests(tool, command, result) {
-  if (!['Bash', 'PowerShell'].includes(tool) || !TEST_RUN.test(String(command ?? ''))) return
+// A test run that passes, and a commit or a push that works, make the mon hop with a check
+// mark in its bubble; tests passing clear the sky too
+function cheerWork(tool, command, result) {
+  if (!['Bash', 'PowerShell'].includes(tool)) return
+  const tests = TEST_RUN.test(String(command ?? ''))
+  if (!tests && !GIT_LANDS.test(String(command ?? ''))) return
   const output = [result?.text, result?.result?.stdout, result?.result?.stderr].filter((t) => typeof t === 'string').join('\n')
-  if (TESTS_FAILED.test(output)) return
+  if (tests && TESTS_FAILED.test(output)) return
   S.cheerUntil = S.tick + CHEER_TICKS
-  clearSky()
+  if (tests) clearSky()
   S.hopStart = S.tick
   markActive()
 }
@@ -482,7 +488,7 @@ export function register(on) {
         if (counts && !S.choosing) await bugAfter($, name, failed).catch((err) => logOnce($, err))
         if (counts && !failed && !S.choosing) await eggStep($).catch((err) => logOnce($, err))
         if (counts && !failed && !S.choosing) waterGarden()
-        if (counts && !failed) cheerTests(name, e.command, result)
+        if (counts && !failed) cheerWork(name, e.command, result)
         S.verdicts.delete(id)
       }
       S.alertTools.delete(name)
