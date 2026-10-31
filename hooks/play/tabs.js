@@ -90,7 +90,7 @@ export function registerTabs(on) {
     const grid = dexGrid(e.props.bodyColumns, e.props.scroll.bodyRows)
     const page = await dexPaneProps($, pageFit(grid))
     const picked = page.entries.find((m) => m.key === S.dexPicked)
-    const rows = pictureGrid(elements, page.entries.map((m) => ({ ...m, lines: [m.label] })), grid.across, 'dex')
+    const rows = pictureGrid(elements, page.entries.map((m) => ({ ...m, lines: [m.label + (m.key === page.daily ? ' 🌟' : '')] })), grid.across, 'dex')
     const arrows = buttonsClient(elements, 'dex-pager', [
       { key: 'dex-prev', label: '◀', plain: true },
       { key: 'dex-next', label: '▶', plain: true },

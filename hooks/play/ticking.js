@@ -7,6 +7,7 @@ import { bandRows, stripTarget } from '../layout.js'
 import { step } from '../motion.js'
 import { S } from '../state.js'
 import { stepCrewMons } from '../team.js'
+import { AUTO_TICKS, stepAuto } from './autopilot.js'
 import { stepWildPhase } from './battling.js'
 import { blitBuddy, blitFrame, frameTicks, nextFrame, redrawSvg } from './blitting.js'
 import { syncBuddies } from './buddying.js'
@@ -67,6 +68,7 @@ export function tick($) {
     if (S.tick % EGG_SAVE_TICKS === 0) saveEggSteps($).catch((err) => logOnce($, err))
     if (S.tick % GARDEN_TICKS === 0 && !S.choosing) tendGarden($).catch((err) => logOnce($, err))
     if (S.tick % TRAINER_TICKS === 0 && !S.choosing) checkTrainer($).catch((err) => logOnce($, err))
+    if (S.tick % AUTO_TICKS === 0) stepAuto($).catch((err) => logOnce($, err))
     if (S.tick % SYNC_TICKS === 0) syncBuddies($).catch((err) => logOnce($, err))
     if (S.tick % PARTY_SYNC_TICKS === 0) syncParty($).catch((err) => logOnce($, err))
     if (S.tick % BEAT_TICKS === 0) beat($).then(() => checkNeglect($)).catch((err) => logOnce($, err))

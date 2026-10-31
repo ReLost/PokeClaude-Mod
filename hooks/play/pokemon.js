@@ -1,6 +1,8 @@
 // /pokemon: every option, sent on to what does it.
 
+import { AUTOS, autoKey, isAuto } from '../autopilot.js'
 import { backUp, restore } from '../backups.js'
+import { dailyLine } from '../daily.js'
 import { clearAlert } from '../bubble.js'
 import { buddyNamed, canShowBuddy } from '../buddy.js'
 import {
@@ -123,36 +125,9 @@ export async function pokemonCommand($, e) {
     await $.store.set('wander', S.wander)
     return { text: nameOf(S.mon) + (S.wander ? ' is free to wander.' : ' is heading home.') }
   } else if (asked === 'pet') {
-    // A mon as happy as can be, every heart filled, still enjoys it, but it fills no
-    // meter and doesn't count as a pet
-    const happiest = isHappiest()
-    const sleeping = isAsleep()
-    pet()
-    const line = nameOf(S.mon) + ' ' + (sleeping ? 'smiles in its sleep' : PET_LINES[Math.floor(Math.random() * PET_LINES.length)]) + ' ♥'
-    if (happiest) return { text: line + ' ' + nameOf(S.mon) + ' is already as happy as can be.' }
-    S.pettingFills = S.mon
-    const pets = Number((await $.store.get('pets')) ?? 0) + 1
-    await $.store.set('pets', pets)
-    questEvent($, 'pet', S.mon)
-    return { text: line }
+    return petMon($)
   } else if (asked === 'feed') {
-    if (isHere(leadWild())) return { text: 'Not now, a ' + wildName() + ' is right there!' }
-    // A full mon, every food icon filled, still eats the berry, but it fills no meter
-    // and doesn't count as a feed
-    const full = isFull()
-    // A berry from the garden goes first, unless the mon is too full to make use of it
-    const grown = full ? null : await takeGardenBerry($)
-    const berry = feed(grown ?? undefined)
-    const article = /^[aeiou]/.test(berry.name) ? 'an ' : 'a '
-    const tossed = 'You toss ' + nameOf(S.mon) + ' ' + article + berry.name + ' ' + berry.emoji + (grown ? ' from your garden' : '')
-    if (full) return { text: tossed + '. ' + nameOf(S.mon) + ' is already full, so it just nibbles it.' }
-    // The meters fill once it has eaten the berry
-    S.food.fills = S.mon
-    S.food.grown = Boolean(grown)
-    const feeds = Number((await $.store.get('feeds')) ?? 0) + 1
-    await $.store.set('feeds', feeds)
-    questEvent($, 'feed')
-    return { text: tossed }
+    return feedMon($)
   } else if (asked === 'sleep') {
     const name = nameOf(S.mon)
     if (isTuckedIn()) {
@@ -304,7 +279,9 @@ export async function pokemonCommand($, e) {
     if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
     const dex = await $.store.get('dex')
     if (asked === 'dex' && S.bandSurface === 'desktop') await openDexPane($, true)
-    return { text: dexText(dex && typeof dex === 'object' ? dex : {}, asked.slice('dex'.length).trim(), await $.store.get('graveyard')) }
+    const seen = dex && typeof dex === 'object' ? dex : {}
+    const daily = asked === 'dex' ? dailyLine(seen, S.nowMs) : null
+    return { text: dexText(seen, asked.slice('dex'.length).trim(), await $.store.get('graveyard')) + (daily ? '\n' + daily : '') }
   } else if (asked === 'birthday' || asked.startsWith('birthday ')) {
     return birthdayCommand($, asked.slice('birthday'.length).trim())
   } else if (asked === 'event') {
@@ -348,6 +325,12 @@ export async function pokemonCommand($, e) {
     await $.store.set('autoGarden', S.autoGarden)
     panesChanged()
     return { text: S.autoGarden ? 'Auto garden is on: the garden plants its plots and picks the ripe berries for you.' : 'Auto garden is off: plant and pick in the Garden tab, or /pokemon garden.' }
+  } else if (asked.startsWith('auto') && AUTOS.includes(asked.slice('auto'.length))) {
+    const name = asked.slice('auto'.length)
+    S.autos[name] = !isAuto(name)
+    await $.store.set(autoKey(name), S.autos[name])
+    panesChanged()
+    return { text: AUTO_SAID[name][S.autos[name] ? 0 : 1] }
   } else if (asked === 'trainer') {
     return { text: roadmapLines(S.trainerLevel ?? 1, S.trainerXp).join('\n') }
   } else if (asked === 'showall') {
@@ -419,6 +402,55 @@ export async function pokemonCommand($, e) {
   return { text: 'Now showing ' + S.variant + ' ' + nameOf(S.mon) + '.' }
 }
 
+// What /pokemon auto<name> says, turned on and off
+const AUTO_SAID = {
+  catch: ['Auto catch is on: a worn out wild mon gets a Poké Ball thrown at it for you.', 'Auto catch is off: throw a ball with Catch, or /pokemon catch.'],
+  hatch: ['Auto hatch is on: a ready Egg hatches by itself.', 'Auto hatch is off: press Hatch, or /pokemon hatch, once the Egg is ready.'],
+  open: ['Auto open is on: a present opens as soon as it comes.', 'Auto open is off: press Open, or /pokemon open.'],
+  feed: ['Auto feed is on: a hungry mon eats a berry by itself, up to half its food. The rest, and the garden\'s berries, are yours to give.', 'Auto feed is off: /pokemon feed feeds it.'],
+  pet: ['Auto pet is on: a lonely mon gets petted for you, up to half its happiness. The rest is yours to give.', 'Auto pet is off: /pokemon pet pets it.'],
+}
+
+// Pet the mon on show, as /pokemon pet and auto pet do, the meter filled no higher than upTo
+// when one is given. A mon as happy as can be, every heart filled, still enjoys it, but it
+// fills no meter and doesn't count as a pet.
+export async function petMon($, upTo = null) {
+  const happiest = isHappiest()
+  const sleeping = isAsleep()
+  pet()
+  const line = nameOf(S.mon) + ' ' + (sleeping ? 'smiles in its sleep' : PET_LINES[Math.floor(Math.random() * PET_LINES.length)]) + ' ♥'
+  if (happiest) return { text: line + ' ' + nameOf(S.mon) + ' is already as happy as can be.' }
+  S.pettingFills = S.mon
+  S.pettingUpTo = upTo
+  const pets = Number((await $.store.get('pets')) ?? 0) + 1
+  await $.store.set('pets', pets)
+  questEvent($, 'pet', S.mon)
+  return { text: line }
+}
+
+// Feed the mon on show, as /pokemon feed and auto feed do, the meters filled no higher than
+// upTo when one is given. A full mon, every food icon filled, still eats the berry, but it
+// fills no meter and doesn't count as a feed.
+export async function feedMon($, upTo = null) {
+  if (isHere(leadWild())) return { text: 'Not now, a ' + wildName() + ' is right there!' }
+  const full = isFull()
+  // A berry from the garden goes first, unless the mon is too full to make use of it, or the
+  // feed fills only up to a point, which would waste it
+  const grown = full || upTo !== null ? null : await takeGardenBerry($)
+  const berry = feed(grown ?? undefined)
+  const article = /^[aeiou]/.test(berry.name) ? 'an ' : 'a '
+  const tossed = 'You toss ' + nameOf(S.mon) + ' ' + article + berry.name + ' ' + berry.emoji + (grown ? ' from your garden' : '')
+  if (full) return { text: tossed + '. ' + nameOf(S.mon) + ' is already full, so it just nibbles it.' }
+  // The meters fill once it has eaten the berry
+  S.food.fills = S.mon
+  S.food.grown = Boolean(grown)
+  S.food.upTo = upTo
+  const feeds = Number((await $.store.get('feeds')) ?? 0) + 1
+  await $.store.set('feeds', feeds)
+  questEvent($, 'feed')
+  return { text: tossed }
+}
+
 // What /pokemon answers while no partner is chosen
 const WHILE_CHOOSING = ['choose', 'birthday', 'difficulty', 'mode', 'settings', 'help', 'list']
 
@@ -436,11 +468,11 @@ async function debugCommand($) {
 // The commands Cozy mode sets aside, and what they're of
 // The commands of each feature the trainer's level opens, by their first word
 const OPENED_BY = {
-  box: 'collection', dex: 'collection', card: 'card', favorite: 'card', hatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
-  bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
+  box: 'collection', dex: 'collection', card: 'card', favorite: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
+  bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
   difficulty: 'settings', foes: 'settings', nuzlocke: 'settings',
 }
-const COZY_ASIDE = { bag: 'Items', use: 'Items', hatch: 'Eggs', open: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests' }
+const COZY_ASIDE = { bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy

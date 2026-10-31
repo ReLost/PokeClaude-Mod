@@ -112,16 +112,16 @@ const PET_HAPPINESS = 25
 export const STAT_REDRAW_TICKS = 1200
 
 // Fill the meters once the berry is eaten or the hearts have floated away, not when
-// asked, for the mon or the buddy that was fed or petted
-const pettedOwed = (name) => ({ name, happiness: PET_HAPPINESS, friendship: FRIENDSHIP.pet })
+// asked, for the mon or the buddy that was fed or petted, a meter no higher than upTo
+const pettedOwed = (name, upTo) => ({ name, happiness: PET_HAPPINESS, friendship: FRIENDSHIP.pet, upTo })
 export function stepOwed($) {
   if (S.pettingFills && !isPetted()) {
-    S.owed.push(pettedOwed(S.pettingFills))
+    S.owed.push(pettedOwed(S.pettingFills, S.pettingUpTo))
     S.pettingFills = null
   }
   for (const b of S.buddies) {
     if (b.pettingFillsAt == null || S.tick < b.pettingFillsAt) continue
-    S.owed.push(pettedOwed(b.name))
+    S.owed.push(pettedOwed(b.name, b.pettingUpTo))
     b.pettingFillsAt = null
   }
   if (S.owed.length > 0) payOwed($, S.owed.splice(0)).catch((err) => logOnce($, err))
@@ -131,8 +131,8 @@ async function payOwed($, gains) {
   S.nowMs = await $.clock.now()
   const names = [...new Set(gains.map((g) => g.name))]
   await freshen($, names)
-  for (const { name, friendship, ...meters } of gains) {
-    for (const [key, amount] of Object.entries(meters)) bumpStat(key, amount, name)
+  for (const { name, friendship, upTo, ...meters } of gains) {
+    for (const [key, amount] of Object.entries(meters)) bumpStat(key, upTo == null ? amount : Math.min(amount, Math.max(0, upTo - statNow(name, key))), name)
     if (friendship) befriend($, name, friendship)
   }
   await saveRecords($, names)
@@ -179,6 +179,21 @@ export async function gainXp($, durationMs) {
   if (lucky > 0 || soothe > 0) $.ui.invalidate('ui.render')
   for (const name of earning) buddyGrew($, name, levels.get(name))
   monGrew($, was)
+}
+
+// A party mon earns XP for the subagent it came out for, id, as an answered turn of its own
+// that long, once the subagent is done
+export async function crewXp($, id, durationMs) {
+  const name = S.crew.find((m) => m.id === id)?.mon
+  if (!name) return
+  S.nowMs = await $.clock.now()
+  await freshen($, [name])
+  if (!S.stats[name] || isFainted(name) || isGone(name)) return
+  const was = levelOf(name)
+  S.stats[name] = { ...S.stats[name], xp: xpOf(name) + turnXp({ level: was, durationMs, care: 1 }) }
+  befriend($, name, FRIENDSHIP.level * (levelOf(name) - was))
+  await saveStats($, [name])
+  buddyGrew($, name, was)
 }
 
 // The mon on show that grew past was toasts its new level once, and an evolution it

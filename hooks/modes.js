@@ -12,15 +12,16 @@ export const currentMode = () => (S.cozy ? 'cozy' : S.trainerMode ? 'trainer' : 
 
 // Each mode as the welcome and Settings compare them, a row each for what sets them apart
 export const MODE_INFO = {
-  trainer: { name: 'Trainer', label: 'Trainer (recommended)', show: 'your box', fights: 'yes', faints: 'yes', extras: 'yes' },
-  free: { name: 'Free', label: 'Free', show: 'any mon', fights: 'yes', faints: 'yes', extras: 'yes' },
-  cozy: { name: 'Cozy', label: 'Cozy', show: 'any mon', fights: 'never', faints: 'never', extras: 'off' },
+  trainer: { name: 'Trainer', label: 'Trainer (recommended)', show: 'your box', fights: 'yes', faints: 'yes', extras: 'yes', auto: 'off' },
+  free: { name: 'Free', label: 'Free', show: 'any mon', fights: 'yes', faints: 'yes', extras: 'yes', auto: 'off' },
+  cozy: { name: 'Cozy', label: 'Cozy', show: 'any mon', fights: 'never', faints: 'never', extras: 'off', auto: 'on' },
 }
 export const MODE_ROWS = [
   ['Mons on show', (m) => m.show],
   ['Wild mons hit back', (m) => m.fights],
   ['Mons can faint', (m) => m.faints],
   ['Items, Eggs, quests', (m) => m.extras],
+  ['Auto catch and care', (m) => m.auto],
 ]
 
 // What a command set aside in Cozy mode says

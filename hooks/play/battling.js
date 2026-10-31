@@ -1,6 +1,7 @@
 // A wild mon's visit: its phases, the battle with the mon or a buddy, the ball, a catch
 // joining the box, and the Bugs failed commands bring.
 
+import { isAuto } from '../autopilot.js'
 import { isAlerted } from '../bubble.js'
 import { canShowBuddy, isBuddyAsleep, isBuddyHome, startBuddyAttack, visitedBuddy } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
@@ -56,7 +57,8 @@ export function stepWildPhase($) {
     // A sleeping foe stays until it's woken
     if (S.wild.asleep) S.wild = { ...S.wild, leaveAt: Infinity }
     const asleep = S.wild.asleep ? ' It is fast asleep, blocking the way. /compact, or a Poké Flute, would wake it.' : ''
-    $.ui.toast('A ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared!' + bug + asleep + facing + yours)
+    const daily = S.wild.daily ? ' 🌟 The mon of the day!' : ''
+    $.ui.toast('A ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared!' + daily + bug + asleep + facing + yours)
     tip($, 'wild', 'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.')
     note($, S.wild.bug ? 'bug' : 'wild', (S.wild.bug ? 'A Bug crawled out of a failed command: ' : '') + 'a ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared', S.wild.mon)
     markDex($, S.wild.key, { seen: S.nowMs }).catch((err) => logOnce($, err))
@@ -112,6 +114,7 @@ async function caughtFoe($, caught) {
   if (kept !== 'back') questEvent($, 'caught', caught.mon)
   const story = caught.story ? '. ' + caught.story : ''
   note($, shiny ? 'shiny' : 'catch', (kept === 'back' ? nameOf(caught.mon) + ' came back to you' : 'Caught a ' + (shiny ? 'shiny ' : 'wild ') + name) + story, caught.mon)
+  if (caught.daily) note($, 'catch', '🌟 Caught the mon of the day: ' + name, caught.mon)
   await giveItem($, dropFor('catch', caught.tier ?? tierOf(caught.mon), Math.random), 'held by the wild ' + name)
 }
 
@@ -163,7 +166,7 @@ function hitFoe($, power) {
   const hp = Math.max(0, Math.round(S.wild.hp - damageOf(S.wild, power, Math.random())))
   const stay = (hp === 0 ? WORN_OUT_MS : WILD_STAY_MS) / TICK_MS
   S.wild = { ...S.wild, hp, hitAt: S.tick, leaveAt: S.tick + stay }
-  if (hp === 0) $.ui.toast((S.wild.bug ? 'Bug fixed! ' : '') + 'Wild ' + displayName(S.wild.mon) + ' is worn out! Throw a ball with /pokemon catch.')
+  if (hp === 0) $.ui.toast((S.wild.bug ? 'Bug fixed! ' : '') + 'Wild ' + displayName(S.wild.mon) + ' is worn out!' + (isAuto('catch') ? '' : ' Throw a ball with /pokemon catch.'))
   if (hp === 0) questEvent($, 'wornOut')
   if (hp === 0 && S.wild.bug) {
     note($, 'bug', 'Bug fixed: wild ' + displayName(S.wild.mon) + ' is worn out', S.wild.mon)

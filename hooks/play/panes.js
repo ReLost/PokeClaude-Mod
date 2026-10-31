@@ -6,6 +6,7 @@ import { BUBBLE_SPAN } from '../art.js'
 import { buddyNamed } from '../buddy.js'
 import { boxOf, hearts } from '../card.js'
 import { TICK_MS } from '../constants.js'
+import { dailyLine, monOfDay } from '../daily.js'
 import { dexKey, dexNumber, isCaught } from '../dex.js'
 import { flavorFrom } from '../dexinfo.js'
 import { activeEvent } from '../events.js'
@@ -317,8 +318,12 @@ export async function dexPaneProps($, fit) {
   const flavorLine = (key) =>
     (flavors && typeof flavors[key] === 'string' ? flavors[key] : null) ??
     (S.flavorReading === key ? 'Reading its entry…' : "Its entry couldn't be read. Click it to try again.")
-  const page = dexPage(saved && typeof saved === 'object' ? saved : {}, fit, S.dexFirst, flavorLine)
+  const dex = saved && typeof saved === 'object' ? saved : {}
+  const page = dexPage(dex, fit, S.dexFirst, flavorLine)
   S.dexFirsts = page.firsts
   S.dexFirst = page.firsts[page.page]
-  return page
+  // The mon of the day under the goals, its cell marked
+  const now = await $.clock.now()
+  const daily = dailyLine(dex, now)
+  return { ...page, daily: monOfDay(dex, now), goals: daily ? [...page.goals, daily] : page.goals }
 }

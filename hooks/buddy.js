@@ -142,7 +142,7 @@ function stepFood(b, m) {
   const food = b.food
   if (food.eatStart !== null) {
     if (S.tick - food.eatStart < EAT_TICKS) return held(m, 1)
-    if (food.fills) S.owed.push(fedOwed(food.fills))
+    if (food.fills) S.owed.push(fedOwed(food.fills, 1, food.upTo))
     b.food = null
     return { ...held(m, 1), hopAt: S.tick }
   }

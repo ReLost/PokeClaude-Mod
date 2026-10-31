@@ -66,8 +66,10 @@ export const S = {
   nextBerries: {},
   // Meter gains a berry or a pet has earned, paid once its animation ends
   owed: [],
-  // The pet whose hearts are still floating, while it has a gain to pay
+  // The pet whose hearts are still floating, while it has a gain to pay, and the most its
+  // meter fills to, or null for full
   pettingFills: null,
+  pettingUpTo: null,
   yumUntil: 0,
   // The tick the check mark of a test run that passed leaves the bubble
   cheerUntil: 0,
@@ -207,6 +209,8 @@ export const S = {
   // Whether the garden plants and picks itself, as /pokemon autogarden sets, the garden as
   // last tended, and the waterings counted here since
   autoGarden: true,
+  // The autos of autopilot.js as saved, true or false, each null until set
+  autos: {},
   garden: null,
   gardenWater: 0,
   // A button for a stone's or a trade's evolution the mon is ready for, as /pokemon stones sets

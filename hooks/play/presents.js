@@ -1,6 +1,7 @@
 // The presents events give: wrapped as an event starts, opened with the Open button or
 // /pokemon open, what's inside drawn as the lid flies off.
 
+import { isAuto } from '../autopilot.js'
 import { giftEgg } from '../egg.js'
 import { activeEvent, EVENTS, giftsOf } from '../events.js'
 import { MYSTERY, OPEN_TICKS, OPENED_TICKS, presentName, presentsOf } from '../present.js'
@@ -35,7 +36,7 @@ export async function givePresent($, event, given) {
   if (S.cozy || !isOpen('bag') || (await $.store.get('eventGift')) === given) return
   await $.store.set('eventGift', given)
   const told = await wrap($, event.name)
-  $.ui.toast('🎁 ' + told + OPEN_HINT)
+  $.ui.toast('🎁 ' + told + (isAuto('open') ? '!' : OPEN_HINT))
   note($, 'item', told)
   tip($, 'present', 'Each event brings a present once a year. What is inside is drawn as you open it.')
 }

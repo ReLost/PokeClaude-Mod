@@ -1,6 +1,7 @@
 // Eggs in play: found every so many turns or at the day care, walked with tool calls,
 // hatched with /pokemon hatch, the mon in it joining the box.
 
+import { isAuto } from '../autopilot.js'
 import { canShowBuddy } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import {
@@ -97,7 +98,7 @@ export async function saveEggSteps($) {
   const next = { ...egg, steps: Math.min(egg.total, egg.steps + steps) }
   if (next.steps >= next.total) {
     next.ready = true
-    $.ui.toast('The Egg is ready to hatch! Press Hatch, or /pokemon hatch.')
+    $.ui.toast('The Egg is ready to hatch!' + (isAuto('hatch') ? '' : ' Press Hatch, or /pokemon hatch.'))
     note($, 'egg', 'The Egg is ready to hatch')
   }
   if (!S.hatching) S.egg = next

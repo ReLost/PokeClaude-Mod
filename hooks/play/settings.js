@@ -79,6 +79,7 @@ const choicesOf = (usage) => {
 const SECTIONS = [
   ['⚔️', 'Game', { showall: ['🔓', 'Show everything'], difficulty: ['🏆', 'Difficulty'], foes: ['🥊', 'Wild mons hit back'], nuzlocke: ['💀', 'Nuzlocke'], mode: ['🎮', 'Mode'], autoevolve: ['✨', 'Evolve on its own'], stones: ['💎', 'Stone evolution button'], quests: ['📜', 'Daily quests'] }],
   ['🐾', 'Care', { needs: ['🍓', 'Food and happiness'], autogarden: ['🌱', 'Auto garden'], wander: ['👣', 'Wander while idle'] }],
+  ['🤖', 'Auto', { autocatch: ['🎯', 'Auto catch'], autohatch: ['🥚', 'Auto hatch'], autoopen: ['🎁', 'Auto open'], autofeed: ['🫐', 'Auto feed'], autopet: ['💗', 'Auto pet'] }],
   ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'] }],
   ['🖥️', 'Display', { pane: ['🪟', 'Docked pane'], width: ['↔️', 'Pane width'], size: ['🔍', 'Band size'], emoji: ['😀', 'Emoji meters'] }],
   ['⚡', 'Performance', { motion: ['🎞️', 'Smoothness'], images: ['🖼️', 'Pixel images'] }],
@@ -128,12 +129,12 @@ function section(elements, [icon, title, named], rows, columns) {
 }
 
 // The settings Cozy mode sets aside, which it leaves out
-const COZY_ASIDE = ['difficulty', 'foes', 'nuzlocke', 'quests']
+const COZY_ASIDE = ['difficulty', 'foes', 'nuzlocke', 'quests', 'autohatch', 'autoopen']
 // The settings only the terminal heeds, which the desktop's tab leaves out: pixel images draw
 // the terminal's band, and a pane dragged wider on the desktop wins over its width
 const TERMINAL_ONLY = ['images', 'width']
 // The settings of a feature the trainer's level opens, left out until then
-const OPENED_BY = { difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', quests: 'quests', autogarden: 'garden', stones: 'bag' }
+const OPENED_BY = { difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', quests: 'quests', autogarden: 'garden', stones: 'bag', autohatch: 'eggs', autoopen: 'bag' }
 
 // The Settings tab, columns wide: every setting, in its section
 export function settingsScreen(elements, columns) {

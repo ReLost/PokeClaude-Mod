@@ -4,6 +4,21 @@
 
 export const NEWS = [
   {
+    version: '0.59.0',
+    items: [
+      'A mon of the day: each day one wild species you have yet to catch turns up more often, about one encounter in eight, until you catch it.',
+      'The Pokédex names it under its goals and marks its cell 🌟, it says so as it comes, and its catch goes in the journal.',
+    ],
+  },
+  {
+    version: '0.58.0',
+    items: [
+      'Autos, under Auto in Settings: auto catch throws a ball at a worn out wild mon, auto hatch and auto open hatch a ready Egg and open a present, and auto feed and auto pet look after a hungry or lonely mon, up to half its meters, so the rest is yours to give.',
+      "They're on by default in Cozy mode and off in the others, and each stays as you set it.",
+      'A party mon now earns XP for the subagent it came out for, so your box grows from the work itself.',
+    ],
+  },
+  {
     version: '0.57.4',
     items: [
       "The click and pointer layer over your mon no longer starts anew with every frame of its walk, which kept the desktop busy and made the mod's buttons fail while Claude worked.",

@@ -1,3 +1,4 @@
+import { isAuto } from './autopilot.js'
 import { DEX, dexKey, dexNumber, isCaught, tierOf } from './dex.js'
 import { difficultyOf } from './difficulty.js'
 import { eggWords } from './egg.js'
@@ -298,6 +299,11 @@ export const HELP = [
     ['wander', 'Wander while idle', () => onOff(S.wander)],
     ['needs', 'Food and happiness', () => onOff(S.needsOn)],
     ['autogarden', 'Plant and pick the garden for you', () => onOff(S.autoGarden)],
+    ['autocatch', 'Throw a Poké Ball at a worn out wild mon for you; on by default in Cozy mode', () => onOff(isAuto('catch'))],
+    ['autohatch', 'Hatch the Egg for you once it is ready; on by default in Cozy mode', () => onOff(isAuto('hatch'))],
+    ['autoopen', 'Open a present for you as it comes; on by default in Cozy mode', () => onOff(isAuto('open'))],
+    ['autofeed', 'Feed a hungry mon a berry for you, up to half its food; on by default in Cozy mode', () => onOff(isAuto('feed'))],
+    ['autopet', 'Pet a lonely mon for you, up to half its happiness; on by default in Cozy mode', () => onOff(isAuto('pet'))],
     ['emoji', 'Emoji meters', () => onOff(S.emojiOn)],
     ['size small|large', 'Band size', () => S.size],
     ['images auto|on|off', 'Pixel images or half blocks', () => S.imageMode],

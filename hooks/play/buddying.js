@@ -114,8 +114,8 @@ export async function syncBuddies($) {
 
 // /pokemon pet or feed <buddy>: hearts rise around it, or a berry drops for it to eat, as
 // for the mon, and its meter fills right away. A full meter fills no further and counts
-// no pet or feed.
-export async function buddyCare($, b, verb) {
+// no pet or feed. Given upTo, its meters fill no higher than that.
+export async function buddyCare($, b, verb, upTo = null) {
   const name = b.name
   const petting = verb === 'pet'
   if (!petting && isHere(S.wild) && visitedBuddy() === b) return { text: 'Not now, a ' + wildName() + ' is right there!' }
@@ -130,9 +130,11 @@ export async function buddyCare($, b, verb) {
   }
   // Its meters fill once its hearts float off or it has eaten the berry, as the mon's do,
   // and at once for a buddy not shown, with nothing to watch
-  if (petting) b.pettingFillsAt = S.tick + (b.shown ? PET_TICKS : 0)
-  else if (b.shown && b.food) b.food = { ...b.food, fills: name }
-  else S.owed.push(fedOwed(name))
+  if (petting) {
+    b.pettingFillsAt = S.tick + (b.shown ? PET_TICKS : 0)
+    b.pettingUpTo = upTo
+  } else if (b.shown && b.food) b.food = { ...b.food, fills: name, upTo }
+  else S.owed.push(fedOwed(name, 1, upTo))
   const counter = petting ? 'pets' : 'feeds'
   await $.store.set(counter, Number((await $.store.get(counter)) ?? 0) + 1)
   questEvent($, petting ? 'pet' : 'feed', name)

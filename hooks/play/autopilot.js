@@ -1,0 +1,48 @@
+// The autos of autopilot.js in play: every AUTO_TICKS each one turned on does for you what
+// its button or command would, a ball for a worn out foe, Hatch, Open, a berry for a hungry
+// mon, and a pet for a lonely one, its buddies too, up to half a meter
+
+import { isAuto } from '../autopilot.js'
+import { canShowBuddy } from '../buddy.js'
+import { TICK_MS } from '../constants.js'
+import { catchCommand } from '../encounter.js'
+import { NEEDY_BELOW, statNow } from '../meters.js'
+import { S } from '../state.js'
+import { isAsleep, isDown, isFainted } from '../status.js'
+import { buddyCare } from './buddying.js'
+import { hatchCommand } from './hatching.js'
+import { feedMon, petMon } from './pokemon.js'
+import { openCommand } from './presents.js'
+
+export const AUTO_TICKS = 2000 / TICK_MS
+
+// A step still awaiting, as a hatch fetching its mon's picture can, keeps the next one out
+let stepping = false
+
+export async function stepAuto($) {
+  if (stepping || S.choosing || S.evolving) return
+  stepping = true
+  try {
+    if (isAuto('catch') && S.wild?.phase === 'battle' && S.wild.hp === 0 && !S.wild.asleep) catchCommand()
+    if (isAuto('hatch') && S.egg?.ready && !S.egg.hatching && !S.hatching) await hatchCommand($)
+    if (isAuto('open') && S.presents.length > 0 && !S.opening && !S.opened) await openCommand($)
+    if (S.needsOn) await tendNeeds($)
+  } finally {
+    stepping = false
+  }
+}
+
+// A plain berry for a hungry mon and a pet for a lonely one, once the last has filled its
+// meter, each filling it no higher than AUTO_UP_TO, so the rest is yours to give
+const AUTO_UP_TO = 50
+const needs = (name, key) => statNow(name, key) < NEEDY_BELOW
+async function tendNeeds($) {
+  if (!isDown()) {
+    if (isAuto('feed') && !S.food && !isAsleep() && needs(S.mon, 'food')) await feedMon($, AUTO_UP_TO)
+    if (isAuto('pet') && S.pettingFills === null && S.tick >= S.petUntil && needs(S.mon, 'happiness')) await petMon($, AUTO_UP_TO)
+  }
+  for (const b of S.buddies.filter((b) => canShowBuddy(b) && !isFainted(b.name))) {
+    if (isAuto('feed') && !b.food && needs(b.name, 'food')) await buddyCare($, b, 'feed', AUTO_UP_TO)
+    if (isAuto('pet') && b.pettingFillsAt == null && needs(b.name, 'happiness')) await buddyCare($, b, 'pet', AUTO_UP_TO)
+  }
+}

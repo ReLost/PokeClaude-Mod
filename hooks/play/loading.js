@@ -2,6 +2,7 @@
 // picks, and the theme's ink.
 
 import { INKS } from '../art.js'
+import { AUTOS, autoKey } from '../autopilot.js'
 import { inkFor } from '../band.js'
 import { boxOf } from '../card.js'
 import { DEFAULT_DIFFICULTY, DIFFICULTIES } from '../difficulty.js'
@@ -63,6 +64,10 @@ export async function loadSave($) {
   S.autoEvolve = (await $.store.get('autoEvolve')) !== false
   S.stoneButton = (await $.store.get('stoneButton')) !== false
   S.autoGarden = (await $.store.get('autoGarden')) !== false
+  for (const name of AUTOS) {
+    const saved = await $.store.get(autoKey(name))
+    S.autos[name] = typeof saved === 'boolean' ? saved : null
+  }
   S.bugsOn = (await $.store.get('bugs')) !== false
   S.weatherOn = (await $.store.get('weather')) !== false
   S.eventsOn = (await $.store.get('events')) !== false

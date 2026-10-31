@@ -4,6 +4,7 @@
 
 import { buddyBattleFits } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
+import { dailyPick, isDailyDue } from '../daily.js'
 import { encounterOf, pickWild, SHINY_ODDS } from '../dex.js'
 import { runawayFoe } from '../encounter.js'
 import {
@@ -18,6 +19,7 @@ import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDown, isTuckedIn } from '../status.js'
 import { storyNow } from '../stories.js'
+import { isOpen } from '../trainerlevel.js'
 import { shortDate } from '../texts.js'
 import { fireworksNow, isRaining, isSnowing } from '../weather.js'
 import { newWild } from '../wild.js'
@@ -56,23 +58,33 @@ export async function maybeSpawn($) {
   if (now < gate.at) return
   const event = activeEvent(now)
   const dex = await $.store.get('dex')
+  const seenDex = dex && typeof dex === 'object' ? dex : {}
   const brought = encounterPick({
     raining: isRaining(),
     snowing: isSnowing(now),
     fireworks: fireworksNow(now),
     downpour: isRaining() && S.failedAt.length >= DOWNPOUR_FAILS,
     laprasTime: isLaprasTime(now),
-    dex: dex && typeof dex === 'object' ? dex : {},
+    dex: seenDex,
     random: Math.random,
   })
-  const next = brought ?? (await runawayPick($, now)) ?? eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon])) ?? pickWild(Math.random)
+  // The mon of the day comes once the Pokédex is open to show it
+  const daily = isOpen('collection') ? dailyPick(seenDex, now, Math.random) : null
+  const next = brought ?? (await runawayPick($, now)) ?? eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon])) ?? daily ?? pickWild(Math.random)
+  markDaily(next, seenDex, now)
   if (!next.runaway && next.variant === 'default' && twiceAsShiny(event, next.mon) && Math.random() < SHINY_ODDS) next.variant = 'shiny'
   if (!visitOf(next)) return
-  if (!next.runaway && !brought) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
+  if (!next.runaway && !brought && !next.daily) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
   if (brought) next.story = storyNow(brought.mon, now)
   const wait = WILD_EVERY_MS[0] + Math.random() * (WILD_EVERY_MS[1] - WILD_EVERY_MS[0])
   await $.store.set('wildAt', { at: now + Math.round(wait), by: S.sessionToken })
   S.claimedPick = next
+}
+
+// A pick of the day's species while it's still to catch, however it came, is the mon of the
+// day, once the Pokédex is open to show it
+function markDaily(pick, dex, now) {
+  if (isOpen('collection') && !pick.runaway && isDailyDue(dex, now, pick.key)) pick.daily = true
 }
 
 // A main-loop call, read for the reasons a mon comes: the first use of an MCP tool or a
@@ -260,6 +272,8 @@ export async function wildCommand($, rest) {
   const own = name && hasRunAway(name) ? runawayFoe(name) : null
   const pick = own ?? (name ? encounterOf(name) : pickWild(Math.random))
   if (words.includes('shiny')) pick.variant = 'shiny'
+  const dex = await $.store.get('dex')
+  markDaily(pick, dex && typeof dex === 'object' ? dex : {}, await $.clock.now())
   const toBuddy = words.includes('buddy')
   const buddy = toBuddy ? S.buddies.find((b) => buddyBattleFits(b, pick.mon, pick.variant)) : null
   if (toBuddy && !buddy) return { text: 'No buddy row with room for a wild ' + displayName(pick.mon) + '. Pick a buddy, or widen or lengthen the pane.' }

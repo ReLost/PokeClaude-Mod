@@ -150,7 +150,7 @@ export function smallBerryStamp(scale, offset) {
 }
 
 // What a mon fed earns, paid once it has eaten the berry, times as much for one grown
-export const fedOwed = (name, times = 1) => ({ name, food: FEED_FOOD * times, happiness: FEED_HAPPINESS * times, friendship: FRIENDSHIP.feed * times })
+export const fedOwed = (name, times = 1, upTo = null) => ({ name, food: FEED_FOOD * times, happiness: FEED_HAPPINESS * times, friendship: FRIENDSHIP.feed * times, upTo })
 const GARDEN_FEED = 2
 
 // Walk to the berry once it lands, eat it, then hop with a "yum!"
@@ -159,7 +159,7 @@ function stepFood() {
   const landed = foodTop() === bandRows() * 2 - BERRY_SIZE
   if (S.food.eatStart !== null) {
     if (S.tick - S.food.eatStart < EAT_TICKS) return
-    if (S.food.fills) S.owed.push(fedOwed(S.food.fills, S.food.grown ? GARDEN_FEED : 1))
+    if (S.food.fills) S.owed.push(fedOwed(S.food.fills, S.food.grown ? GARDEN_FEED : 1, S.food.upTo))
     S.food = null
     S.yumUntil = S.tick + YUM_TICKS
     S.hopStart = S.tick

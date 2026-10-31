@@ -21,7 +21,7 @@ import { readFrame } from './play/blitting.js'
 import { loadedWithin, saveLoaded, untilLoaded } from './play/loaded.js'
 import { announceEvent, LONG_THOUGHT_MS, maybeSpawn, noteTool } from './play/spawning.js'
 import { bugAfter, fleeWild } from './play/battling.js'
-import { announceUnlocks, gainXp, teachMoves } from './play/growth.js'
+import { announceUnlocks, crewXp, gainXp, teachMoves } from './play/growth.js'
 import { eggStep, eggTurn, saveEggSteps } from './play/hatching.js'
 import { nameTrainer } from './play/onboarding.js'
 import { loadSave, settleShown, themeInk } from './play/loading.js'
@@ -245,10 +245,11 @@ export function register(on) {
 
   // The main agent's turn ending answers any "!" and starts the idle minute. The mon
   // hops unless the turn was interrupted, and earns XP when it answered. A subagent's
-  // turn ending sends its party mon back and pops its Poké Ball.
+  // turn ending earns its party mon XP, sends it back, and pops its Poké Ball.
   on('turn.complete', async ($, e, next) => {
     S.thinking = false
     markActive()
+    if (e.agentId) crewXp($, e.agentId, e.durationMs ?? 0).catch((err) => logOnce($, err))
     if (e.agentId) endAgent(e.agentId)
     if (!e.agentId) {
       S.turnRunning = false
