@@ -1,8 +1,10 @@
 // The bag in play: items given, with the toast and the journal's word, items taken, the bag as
 // the panes read it, and a turn of a bonus spent.
 
-import { bagOf, withItem } from '../items.js'
+import { bagOf, dropFor, withItem } from '../items.js'
+import { nameOf } from '../records.js'
 import { S } from '../state.js'
+import { isDown } from '../status.js'
 import { isOpen } from '../trainerlevel.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
@@ -21,6 +23,15 @@ export async function giveItem($, item, from) {
   if (S.cozy) return
   $.ui.toast('You found ' + withArticle(item) + ' ' + from + '! /pokemon bag holds it.')
   note($, 'item', 'Found ' + withArticle(item) + ' ' + from)
+}
+
+// Now and then, one answered turn in PICKUP_ODDS, the mon on show hops and digs up an item, as
+// Pickup does in the games. Cozy mode, which sets items aside, finds none.
+const PICKUP_ODDS = 1 / 50
+export async function pickUp($, random = Math.random) {
+  if (S.cozy || !isOpen('bag') || isDown() || random() >= PICKUP_ODDS) return
+  S.hopStart = S.tick
+  await giveItem($, dropFor('pickup', 'common', random), 'that ' + nameOf(S.mon) + ' dug up')
 }
 
 // The bag as last saved, read again only once what the panes show may have changed, so a

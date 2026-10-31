@@ -115,6 +115,7 @@ async function caughtFoe($, caught) {
   const story = caught.story ? '. ' + caught.story : ''
   note($, shiny ? 'shiny' : 'catch', (kept === 'back' ? nameOf(caught.mon) + ' came back to you' : 'Caught a ' + (shiny ? 'shiny ' : 'wild ') + name) + story, caught.mon)
   if (caught.daily) note($, 'catch', '🌟 Caught the mon of the day: ' + name, caught.mon)
+  if (caught.daily) tally($, 'dailies')
   await giveItem($, dropFor('catch', caught.tier ?? tierOf(caught.mon), Math.random), 'held by the wild ' + name)
 }
 

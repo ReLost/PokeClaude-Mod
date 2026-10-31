@@ -13,7 +13,7 @@ export const KEYS = [
   'lucky', 'mewAt', 'mode', 'mon', 'motion', 'needs', 'nuzlocke', 'pane', 'paneButtons', 'paneWidth', 'partyAgents',
   'partyPicks', 'pets', 'presents', 'questing', 'quests', 'redeemed', 'rested', 'seenAt', 'shinyEggDue', 'size', 'soothe',
   'stats', 'streak', 'sync', 'tipsSeen', 'toolsSeen', 'trainer', 'trainerId', 'turnsTotal', 'tutorial', 'unlocked', 'variant',
-  'wander', 'weather', 'wildAt', 'year', 'yearShown',
+  'wander', 'weather', 'week', 'wildAt', 'year', 'yearShown', 'autoCatch', 'autoFeed',
 ]
 const WRONG = [null, 'garbage', 7, [], { a: 1 }]
 

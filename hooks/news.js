@@ -4,6 +4,13 @@
 
 export const NEWS = [
   {
+    version: '0.60.0',
+    items: [
+      'Pickup: now and then, as a turn ends, your mon hops and digs something up, mostly a berry or a Potion, and once in a while something better.',
+      "The journal sums up each week too: the first turn of a new week writes the last one's days, turns, catches, mons of the day, and the mons that grew most.",
+    ],
+  },
+  {
     version: '0.59.1',
     items: ['A commit or a push Claude makes that works gets a hop and a check mark, as passing tests do. A merge conflict makes the mon flinch, as any failed command does.'],
   },

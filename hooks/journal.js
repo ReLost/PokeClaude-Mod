@@ -75,9 +75,9 @@ export const withTally = (tally, field, name, count) =>
     ? { ...tally, [field]: { ...tally[field], [name]: (tally[field]?.[name] ?? 0) + count } }
     : { ...tally, [field]: (tally[field] ?? 0) + count }
 
-// A day's tally as the journal's entry at the end of that day, like "Day: 120 turns,
-// 3 caught, 1 hatched. Dragonair +2 lv", or null for a day with nothing in it
-export function daySummary(tally, nameOf) {
+// A tally in words, its counts like "120 turns", "3 caught" and its levels like
+// "Dragonair +2 lv", as the day's and the week's summaries put it
+export function tallyParts(tally, nameOf) {
   const counts = [
     tally.turns > 0 && plural(tally.turns, 'turn'),
     tally.caught > 0 && tally.caught + ' caught',
@@ -85,10 +85,23 @@ export function daySummary(tally, nameOf) {
     tally.evolved > 0 && plural(tally.evolved, 'evolution'),
   ].filter(Boolean)
   const grown = Object.entries(tally.levels ?? {}).map(([name, levels]) => nameOf(name) + ' +' + levels + ' lv')
-  if (counts.length + grown.length === 0) return null
-  const [year, month, date] = tally.day.split('-').map(Number)
-  const at = new Date(year, month - 1, date, 23, 59, 59).getTime()
-  return { at, kind: 'day', text: 'Day: ' + [counts.join(', '), grown.join(', ')].filter(Boolean).join('. ') }
+  return { counts, grown }
+}
+// The parts as one line, like "120 turns, 3 caught. Dragonair +2 lv"
+export const partsText = ({ counts, grown }) => [counts.join(', '), grown.join(', ')].filter(Boolean).join('. ')
+
+// The last moment of a day keyed like 2026-10-28, when its summary is written
+export function endOfDay(day) {
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(year, month - 1, date, 23, 59, 59).getTime()
+}
+
+// A day's tally as the journal's entry at the end of that day, like "Day: 120 turns,
+// 3 caught, 1 hatched. Dragonair +2 lv", or null for a day with nothing in it
+export function daySummary(tally, nameOf) {
+  const parts = tallyParts(tally, nameOf)
+  if (parts.counts.length + parts.grown.length === 0) return null
+  return { at: endOfDay(tally.day), kind: 'day', text: 'Day: ' + partsText(parts) }
 }
 
 // /pokemon journal's answer: the latest count entries, by day

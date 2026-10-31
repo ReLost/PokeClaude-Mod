@@ -75,6 +75,7 @@ export const itemKey = (item) => squeeze(item)
 // now and then; a fixed Bug, a hatched Egg, an unlock, and a quest done always do. An
 // event's present is drawn from its own, in events.js.
 const CATCH_ODDS = 1 / 5
+const many = (count, item) => Array(count).fill(item)
 const BETTER = ['Rare Candy', 'Lucky Egg', 'Link Cable', 'Everstone', 'Poké Flute']
 const DROPS = {
   catch: { common: [...STONES, 'Potion'], uncommon: [...STONES, 'Rare Candy', 'Soothe Bell', 'Super Potion'], rare: [...BETTER, 'Revive'], legendary: [...BETTER, 'Max Revive'] },
@@ -82,6 +83,8 @@ const DROPS = {
   hatch: { common: STONES, uncommon: ['Rare Candy', 'Soothe Bell', 'Super Potion'], rare: ['Lucky Egg', 'Link Cable', 'Revive'] },
   unlock: { common: ['Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Link Cable', 'Revive', ...STONES] },
   quest: { common: [...STONES, 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Potion', 'Super Potion', 'Revive'] },
+  // Mostly berries and Potions, Rare Candy one time in twenty, as Pickup finds in the games
+  pickup: { common: [...many(4, 'Oran Berry'), ...many(4, 'Pecha Berry'), ...many(3, 'Razz Berry'), ...many(4, 'Potion'), ...many(2, 'Sitrus Berry'), ...many(2, 'Super Potion'), 'Rare Candy'] },
 }
 
 // The item a source gives, or null. random() returns a number in [0, 1).

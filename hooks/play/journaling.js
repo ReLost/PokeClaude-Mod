@@ -1,9 +1,10 @@
 // Writing the journal: its entries one at a time, and the day's tally, folded into the
-// year's as a day ends.
+// year's and the week's as a day ends.
 
 import { daySummary, journalOf, seededJournal, tallyFor, withEntry, withTally } from '../journal.js'
 import { nameOf } from '../records.js'
 import { S } from '../state.js'
+import { weekOf, weekSummary, withDayWeeked } from '../weekly.js'
 import { seededYear, withDayFolded, yearSummary } from '../yearly.js'
 import { logOnce } from './errors.js'
 import { openJournalPane, panesChanged } from './panes.js'
@@ -53,6 +54,7 @@ async function addTally($, changes) {
       await journalWrites
     }
     await foldDay($, saved, today.day)
+    await foldWeek($, saved, today.day)
   }
   await $.store.set('day', changes.reduce((t, [field, name, count]) => withTally(t, field, name, count), today))
 }
@@ -74,6 +76,21 @@ async function foldDay($, day, today) {
   }
   if (ended === folded.year) await $.store.delete('year')
   else await $.store.set('year', folded.year)
+}
+
+// A finished day folded into the week's tally. Today in a later week, the week is over, and
+// its summary goes in the journal.
+async function foldWeek($, day, today) {
+  const { week, finished } = withDayWeeked(await $.store.get('week'), day)
+  const ended = [finished, weekOf(today) !== week.week ? week : null].filter(Boolean)
+  for (const done of ended) {
+    const summary = weekSummary(done, nameOf)
+    if (!summary) continue
+    journalWrites = journalWrites.then(() => logEntry($, summary)).catch((err) => logOnce($, err))
+    await journalWrites
+  }
+  if (ended.includes(week)) await $.store.delete('week')
+  else await $.store.set('week', week)
 }
 
 // A save from before the journal starts it with the first catch of each species in its Pokédex

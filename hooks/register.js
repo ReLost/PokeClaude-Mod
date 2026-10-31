@@ -33,7 +33,7 @@ import { newsOnDesktop, openNewsOnce } from './play/news.js'
 import { checkTrainer } from './play/trainerlevel.js'
 import { OPTIONS, pokemonCommand } from './play/pokemon.js'
 import { BAND_BUTTON, battleButtons, clientFaulted, PANE_BUTTON, retryClients, UNFOLD_BUTTON, buttonsClient, careButtons, paneButtons, evolveButtons, pressButton, TOP_ROW_ROWS, touchSpots } from './play/buttons.js'
-import { bagNow } from './play/bag.js'
+import { bagNow, pickUp } from './play/bag.js'
 import { registerTabs } from './play/tabs.js'
 import { tick } from './play/ticking.js'
 import { markWorked } from './play/streak.js'
@@ -148,6 +148,7 @@ async function settleTurn($, e, calls) {
   await eggTurn($).catch((err) => logOnce($, err))
   await markWorked($, await $.clock.now()).catch((err) => logOnce($, err))
   await questEvent($, 'turn')
+  await pickUp($).catch((err) => logOnce($, err))
   await teachMoves($, calls).catch((err) => logOnce($, err))
   await announceUnlocks($).catch((err) => logOnce($, err))
 }
