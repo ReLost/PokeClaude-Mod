@@ -1,0 +1,89 @@
+// A wild mon's moves at yours, in the home strip's battles: every so often, as the difficulty
+// sets, it plays one of its moves at your mon, which takes HP when it lands, flinching. With
+// no HP left your mon faints, or under nuzlocke is lost. A move of yours and one of the foe's
+// never play at once.
+
+import { aimsAhead, prepareAttack } from '../attacks.js'
+import { buddyNamed, isBuddyAsleep, visitedBuddy } from '../buddy.js'
+import { FALLBACK_MOVES } from '../commands.js'
+import { TICK_MS } from '../constants.js'
+import { difficultyOf } from '../difficulty.js'
+import { foeDamage, hpOf, withHp } from '../hp.js'
+import { wildAt } from '../layout.js'
+import { flinch } from '../motion.js'
+import { movesOf } from '../moves.js'
+import { displayName } from '../names.js'
+import { S } from '../state.js'
+import { isAsleep, isDown, isFainted, isGone } from '../status.js'
+import { foeX, isAtBuddy } from '../wild.js'
+import { logOnce } from './errors.js'
+import { faintMon, loseMon } from './health.js'
+import { freshen, saveRecords } from './saving.js'
+
+// The share of a move's ticks after which it lands, as your mon's do
+const LANDS_AT = 0.6
+
+// The foe's moves that reach a mon in front of it
+function foeMovesOf(mon) {
+  const moves = movesOf(mon).filter(aimsAhead)
+  return moves.length > 0 ? moves : FALLBACK_MOVES
+}
+
+// The one the foe fights: the buddy whose row it came to, or your mon
+const fighterOf = (wild) => (isAtBuddy(wild) ? (visitedBuddy()?.name ?? null) : S.mon)
+
+// Whether the one it fights can take a move now: free of its own move, awake, and on its feet
+function canBeHit(wild) {
+  if (!isAtBuddy(wild)) return !S.attack && !isDown() && !isAsleep()
+  const b = visitedBuddy()
+  return Boolean(b) && !b.attack && !isBuddyAsleep(b) && !isFainted(b.name) && !isGone(b.name)
+}
+
+// Move the foe's attack on a tick: land it, end it and set the next one, or start one once
+// it's due and both mons are free for it. In a buddy's row it fights the buddy, as it fights
+// your mon at home.
+export function stepDefense($) {
+  const wild = S.wild
+  if (!S.foesFight && wild?.attack) S.wild = { ...wild, attack: null }
+  if (!S.foesFight || wild?.phase !== 'battle') return
+  const every = Math.round(difficultyOf(S.difficulty).foeEveryMs / TICK_MS)
+  if (wild.attack) {
+    const age = S.tick - wild.attack.start
+    if (!wild.attack.landed && age >= Math.round(wild.attack.ticks * LANDS_AT)) {
+      S.wild = { ...wild, attack: { ...wild.attack, landed: true } }
+      takeHit($, wild.attack.power, fighterOf(wild)).catch((err) => logOnce($, err))
+    }
+    if (age >= wild.attack.ticks) S.wild = { ...S.wild, attack: null, foeNextAt: S.tick + every }
+    return
+  }
+  if (wild.foeNextAt === undefined) {
+    S.wild = { ...wild, foeNextAt: S.tick + every }
+    return
+  }
+  if (S.tick < wild.foeNextAt || wild.asleep || wild.hp === 0 || !canBeHit(wild)) return
+  const moves = foeMovesOf(wild.mon)
+  const move = moves[Math.floor(Math.random() * moves.length)]
+  const x = foeX(wild, wildAt())
+  const seed = Math.floor(Math.random() * 0x7fffffff)
+  S.wild = { ...wild, attack: { move, ...prepareAttack(move, { side: 'right', seed, x, home: x }), start: S.tick, landed: false } }
+  $.ui.toast('Wild ' + displayName(wild.mon) + ' used ' + move.name + '!')
+}
+
+// The mon named takes the foe's move, of power, and faints with no HP left, or under
+// nuzlocke is lost. Its record is taken as last saved first, so the hit lands on XP another
+// session saved since the last sync. Your mon flinches, and a buddy flinches in its row.
+async function takeHit($, power, name) {
+  if (!name) return
+  await freshen($, [name])
+  const down = name === S.mon ? isDown() : isFainted(name) || isGone(name)
+  if (down || !S.stats[name]) return
+  const left = hpOf(name) - foeDamage(name, power, S.wild?.level ?? 1)
+  S.stats[name] = withHp(name, left)
+  if (name === S.mon) flinch()
+  else {
+    const b = buddyNamed(name)
+    if (b?.crew[0]) b.crew = [{ ...b.crew[0], flinchAt: S.tick }]
+  }
+  if (left > 0) return saveRecords($, [name])
+  await (S.nuzlockeOn ? loseMon($, name) : faintMon($, name))
+}

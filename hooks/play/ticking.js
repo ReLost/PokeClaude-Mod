@@ -1,0 +1,80 @@
+// The band's clock: every tick the scene steps on, and each job that runs now and then runs
+// at its own cadence; a part that throws is logged, and the rest of the tick goes on
+
+import { buddyRows, stepBuddies } from '../buddy.js'
+import { TIREDNESS_TICKS } from '../fatigue.js'
+import { bandRows, stripTarget } from '../layout.js'
+import { step } from '../motion.js'
+import { S } from '../state.js'
+import { stepCrewMons } from '../team.js'
+import { stepWildPhase } from './battling.js'
+import { blitBuddy, blitFrame, frameTicks, nextFrame, redrawSvg } from './blitting.js'
+import { syncBuddies } from './buddying.js'
+import { stepClients } from './buttons.js'
+import { stepDefense } from './defending.js'
+import { logOnce } from './errors.js'
+import { stepEvolution } from './evolving.js'
+import { GARDEN_TICKS, tendGarden } from './garden.js'
+import { checkTiredness, STAT_REDRAW_TICKS, stepOwed } from './growth.js'
+import { EGG_SAVE_TICKS, saveEggSteps, stepHatch } from './hatching.js'
+import { checkNeglect, stepDown } from './health.js'
+import { openPane, PANE_REFRESH_TICKS, paneTitle, refreshTabs } from './panes.js'
+import { stepOpen } from './presents.js'
+import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
+import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
+
+// How often the welcome's breathing starters draw again
+const WELCOME_FRAME_TICKS = 3
+
+export function tick($) {
+  try {
+    stepDown($)
+    step()
+    stepEvolution($)
+    stepHatch($)
+    if (S.choosing && S.paneShown && S.welcomeStep === 'starter' && S.tick % WELCOME_FRAME_TICKS === 0) nextFrame($)
+    stepOpen($)
+    stepClients($)
+    stepWildPhase($)
+    stepDefense($)
+    stepCrewMons()
+    stepBuddies()
+    stepWake($)
+    stepOwed($)
+    // The band grows and shrinks back around a Transform
+    if (bandRows() !== S.drawnRows) {
+      S.drawnRows = bandRows()
+      $.ui.invalidate('ui.render')
+    }
+    // A buddy's row grows and shrinks back around a foe taller than the buddy
+    if (S.buddies.some((b) => b.shown && buddyRows(b) !== b.drawnRows)) $.ui.invalidate('ui.render')
+    // The strip grows and shrinks back around a wild mon's visit
+    if (S.bandId !== null && stripTarget(S.lastBodyColumns) !== S.drawnColumns) {
+      S.drawnColumns = stripTarget(S.lastBodyColumns)
+      $.ui.invalidate('ui.render')
+    }
+    if (S.tick % STAT_REDRAW_TICKS === 0) resyncMeters($).catch((err) => logOnce($, err))
+    if (S.tick % SYNC_TICKS === 0) syncSessions($).catch((err) => logOnce($, err))
+    if (S.tick % TIREDNESS_TICKS === 0) checkTiredness($).catch((err) => logOnce($, err))
+    if (S.tick % PANE_REFRESH_TICKS === 0) refreshTabs($).catch((err) => logOnce($, err))
+    // What the tabs show changed, so they draw again, once a tick however often it changed
+    if (S.paneVersion !== S.drawnPaneVersion) {
+      S.drawnPaneVersion = S.paneVersion
+      $.ui.invalidate('ui.render')
+    }
+    // An event starting or ending, or turned off, retitles the mon's tab
+    if (S.tick % PANE_REFRESH_TICKS === 0 && S.paneShown && paneTitle(S.nowMs) !== S.paneTitle) openPane($).catch((err) => logOnce($, err))
+    if (S.tick % EGG_SAVE_TICKS === 0) saveEggSteps($).catch((err) => logOnce($, err))
+    if (S.tick % GARDEN_TICKS === 0 && !S.choosing) tendGarden($).catch((err) => logOnce($, err))
+    if (S.tick % TRAINER_TICKS === 0 && !S.choosing) checkTrainer($).catch((err) => logOnce($, err))
+    if (S.tick % SYNC_TICKS === 0) syncBuddies($).catch((err) => logOnce($, err))
+    if (S.tick % PARTY_SYNC_TICKS === 0) syncParty($).catch((err) => logOnce($, err))
+    if (S.tick % BEAT_TICKS === 0) beat($).then(() => checkNeglect($)).catch((err) => logOnce($, err))
+    const terminalFrame = S.bandId !== null && S.bandSurface === 'terminal' && S.tick % frameTicks('terminal') === 0
+    if (terminalFrame) blitFrame($)
+    if (terminalFrame && S.paneShown) for (const b of S.buddies) if (b.shown) blitBuddy($, b)
+    if (S.bandId !== null && S.bandSurface === 'desktop' && S.tick % frameTicks('desktop') === 0) redrawSvg($)
+  } catch (err) {
+    logOnce($, err)
+  }
+}

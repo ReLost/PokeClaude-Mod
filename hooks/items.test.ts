@@ -1,0 +1,214 @@
+import { test, expect, mock } from '../tests/kit.ts'
+import { cardHtml } from './card.js'
+import { bagOf, bagText, dropFor, ITEM_KINDS, ITEMS, itemNamed, STONES, withItem } from './items.js'
+import { xpAt } from './levels.js'
+
+const NOON = new Date(2026, 9, 28, 12, 0).getTime()
+const full = (at = NOON) => ({ food: { value: 90, at }, happiness: { value: 90, at } })
+
+// A session showing saved.mon, its store as saved
+async function startedWith($, on, saved: Record<string, any>) {
+  const toasts: string[] = []
+  const clock = mock.clock(on, { now: NOON })
+  on('store.get', ($, e) => ({ value: saved[e.key] }))
+  on('store.set', ($, e) => {
+    saved[e.key] = structuredClone(e.value)
+    return { value: undefined }
+  })
+  on('store.keys', () => ({ value: Object.keys(saved) }))
+  on('store.delete', ($, e) => {
+    delete saved[e.key]
+    return { value: undefined }
+  })
+  on('env.get', () => ({ value: undefined }))
+  on('session.start', () => ({ cwd: '/' }))
+  on('session.surfaces', () => ({ value: ['terminal'] }))
+  on('command.register', () => ({ value: undefined }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.close', () => ({ value: undefined }))
+  on('ui.toast', ($, e) => {
+    toasts.push(e.text)
+    return { value: undefined }
+  })
+  on('ui.log', () => ({ value: undefined }))
+  on('ui.blit', () => ({ value: {} }))
+  on('turn.complete', () => ({ text: '' }))
+  on('agent.list', () => ({ value: [] }))
+  on('tool.call', { tool: 'Bash' }, () => ({ result: { stdout: 'ok', stderr: '', interrupted: false } }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  return { toasts, clock }
+}
+
+const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
+const answer = ($) => $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 30000, isAborted: false, reason: 'answer' })
+
+test('the bag keeps counts of the items it knows, and names are matched loosely', () => {
+  expect(bagOf({ 'Fire Stone': 2, 'Rare Candy': 0, 'Master Ball': 3, 'Moon Stone': 1.5 })).toEqual({ 'Fire Stone': 2 })
+  expect(withItem({ 'Fire Stone': 1 }, 'Fire Stone', -1)).toEqual({})
+  expect(withItem({}, 'Everstone')).toEqual({ Everstone: 1 })
+  expect(['rare candy', 'RareCandy', 'fire-stone', 'link cable'].map(itemNamed)).toEqual(['Rare Candy', 'Rare Candy', 'Fire Stone', 'Link Cable'])
+  expect(itemNamed('super-potion')).toBe('Super Potion')
+  expect(itemNamed('master ball')).toBe(null)
+})
+
+test('a catch gives an item a fifth of the time, and a rarer source a better one', () => {
+  expect(dropFor('catch', 'common', () => 0.5)).toBe(null)
+  expect(STONES).toContain(dropFor('catch', 'common', () => 0.1))
+  expect(['Rare Candy', 'Lucky Egg', 'Link Cable', 'Everstone']).toContain(dropFor('catch', 'rare', () => 0.1))
+  expect(['Lucky Egg', 'Link Cable', 'Revive']).toContain(dropFor('hatch', 'rare', () => 0.99))
+  for (let k = 0; k < 200; k++) expect(ITEMS).toContain(dropFor('unlock', 'common', Math.random))
+})
+
+test('/pokemon bag lists each item, its count, and what it evolves or does', () => {
+  expect(bagText({})).toBe('Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.')
+  const text = bagText({ 'Fire Stone': 2, 'Rare Candy': 1, 'Link Cable': 1 })
+  expect(text).toContain('Fire Stone ×2')
+  expect(text).toContain('Evolves Vulpix, Growlithe, or Eevee')
+  expect(text).toContain('Evolves Kadabra, Machoke, Graveler, or Haunter, as a trade would')
+  expect(text).toContain('Raises a mon a level')
+})
+
+test('a stone evolution needs the stone from the bag, and spends it', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { mon: 'pikachu', stats: { pikachu: { xp: xpAt(20), caught: true, ...full() } } }
+  const { clock } = await startedWith($, on, saved)
+  expect(await run($, 'evolve')).toBe('Pikachu needs a Thunder Stone to evolve into Raichu. Items turn up from catches, fixed Bugs, Eggs, and unlocks.')
+  expect(await run($, 'use thunder stone')).toBe('You have no Thunder Stone. /pokemon bag lists your items.')
+  saved.bag = { 'Thunder Stone': 1, 'Fire Stone': 1 }
+  expect(await run($, 'use fire stone')).toBe('A Fire Stone does nothing for Pikachu.')
+  expect(await run($, 'use thunder stone')).toBe('You use a Thunder Stone on Pikachu.')
+  expect(saved.bag).toEqual({ 'Fire Stone': 1 })
+  await clock.advance(20000)
+  expect(saved.mon).toBe('raichu')
+})
+
+test('Rare Candy raises a mon a level at once, the one on show or another in the box', async ($, on) => {
+  const saved: Record<string, any> = {
+    mon: 'dratini',
+    bag: { 'Rare Candy': 2 },
+    stats: { dratini: { xp: xpAt(10) + 5, caught: true, ...full() }, pidgey: { xp: xpAt(5), caught: true, parked: true, ...full() } },
+  }
+  const { toasts } = await startedWith($, on, saved)
+  expect(await run($, 'use rare candy')).toBe('You give Dratini a Rare Candy.')
+  expect(saved.stats.dratini.xp).toBe(xpAt(11))
+  expect(toasts).toContain('Dratini grew to Lv. 11!')
+  expect(await run($, 'use rare candy pidgey')).toBe('You give Pidgey a Rare Candy.')
+  expect(saved.stats.pidgey.xp).toBe(xpAt(6))
+  expect(saved.bag).toEqual({})
+  expect(await run($, 'use rare candy')).toBe('You have no Rare Candy. /pokemon bag lists your items.')
+})
+
+test('a Lucky Egg doubles the XP of the next turns, and the stats and the pane count them down', async ($, on) => {
+  const saved: Record<string, any> = { mon: 'dragonair', bag: { 'Lucky Egg': 1 }, stats: { dragonair: { xp: xpAt(40) + 10, caught: true, ...full() } } }
+  await startedWith($, on, saved)
+  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Dragonair', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const shown = async () => JSON.stringify(await pane.drawn())
+  await answer($)
+  expect(await shown()).not.toContain('🥚')
+  const plain = saved.stats.dragonair.xp - (xpAt(40) + 10)
+  expect(await run($, 'use lucky egg')).toBe('You use a Lucky Egg. Dragonair earns double the XP for 20 turns.')
+  const before = saved.stats.dragonair.xp
+  await answer($)
+  expect(saved.stats.dragonair.xp - before).toBe(plain * 2)
+  expect(saved.lucky).toBe(19)
+  expect(await run($, 'stats')).toContain('\n  Lucky Egg   Double the XP for 19 more turns\n')
+  // The turns left show under the mon's level in the pane
+  expect(await shown()).toContain('"🥚 19"')
+})
+
+test('an Everstone held keeps a mon from evolving until it is taken back', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { mon: 'charmander', bag: { Everstone: 1 }, stats: { charmander: { xp: 16 ** 3 - 1, caught: true, ...full() } } }
+  const { clock } = await startedWith($, on, saved)
+  expect(await run($, 'use everstone')).toBe("Charmander holds the Everstone. It won't evolve until you take it back.")
+  expect(saved.bag).toEqual({})
+  await answer($)
+  await clock.advance(20000)
+  expect(saved.mon).toBe('charmander')
+  expect(await run($, 'evolve')).toBe("Charmander holds an Everstone, so it won't evolve. /pokemon use everstone takes it back.")
+  expect(await run($, 'stats')).toContain("\n  Holds       An Everstone, so it won't evolve\n")
+  expect(await run($, 'use everstone')).toBe('You take the Everstone back from Charmander.')
+  expect(saved.bag).toEqual({ Everstone: 1 })
+})
+
+test('a hatched Egg leaves an item, in the bag and the journal', { timeoutMs: 60000 }, async ($, on) => {
+  const egg = { mon: 'pidgey', key: 'pidgey', tier: 'rare', variant: 'default', steps: 799, total: 800 }
+  const saved: Record<string, any> = { mon: 'haunter', egg, journal: [], bugs: false, stats: { haunter: { xp: 21333, ...full() } } }
+  const { clock, toasts } = await startedWith($, on, saved)
+  await $.tool.call({ tool: 'Bash', command: 'ok' })
+  await run($, 'hatch')
+  await clock.advance(4000)
+  const [item] = Object.keys(saved.bag)
+  expect(['Lucky Egg', 'Link Cable', 'Revive']).toContain(item)
+  expect(toasts).toContain('You found a ' + item + " in the Egg's shell! /pokemon bag holds it.")
+  await clock.advance(100)
+  expect(saved.journal.map((e) => e.text)).toContain('Found a ' + item + " in the Egg's shell")
+})
+
+test('the Trainer Card shows the bag, each item with its count and what it does', () => {
+  const bagged = cardHtml({ bag: { 'Fire Stone': 2, 'Rare Candy': 1 } }, NOON)
+  expect(bagged).toContain('<span class="label">Bag</span>')
+  expect(bagged).toContain('<b>Fire Stone <span>×2</span></b><small>Evolves Vulpix, Growlithe, or Eevee</small>')
+  expect(bagged).toContain('<b>Rare Candy <span>×1</span></b><small>Raises a mon a level</small>')
+  expect(bagged.indexOf('Fire Stone')).toBeLessThan(bagged.indexOf('Rare Candy'))
+  expect(cardHtml({}, NOON)).toContain('No items yet.')
+  expect(cardHtml({ bag: { 'Poké Flute': 1 } }, NOON)).toContain('background:#5a9ad8')
+})
+
+test('every item is of one kind in the bag, so each has a tile under one heading', () => {
+  const kinded = ITEM_KINDS.flatMap((kind) => kind.items)
+  expect([...kinded].sort()).toEqual([...ITEMS].sort())
+})
+
+// The pane on the desktop, and the labels of its stone evolution buttons, none when there are none
+async function stonePane($) {
+  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const labels = async () => (JSON.stringify(await pane.drawn()).includes('evolve-into-') ? (await pane.drawn({ in: 'evolve' })).children.map((b) => (b.props ?? b).label) : [])
+  return { pane, labels }
+}
+
+test("a button offers a stone's evolution from Lv. 30 with the stone in the bag, and a press spends it", { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { mon: 'pikachu', bag: { 'Thunder Stone': 1, 'Rare Candy': 1 }, stats: { pikachu: { xp: xpAt(29), caught: true, ...full() } } }
+  const { clock, toasts } = await startedWith($, on, saved)
+  const { pane, labels } = await stonePane($)
+  expect(await labels()).toEqual([])
+  await run($, 'use rare candy')
+  expect(await labels()).toEqual(['✨ Evolve into Raichu (Thunder Stone)'])
+  await pane.press({ key: 'evolve-into-raichu', in: 'evolve' })
+  expect(toasts.at(-1)).toBe('You use a Thunder Stone on Pikachu.')
+  expect(saved.bag).toEqual({})
+  await clock.advance(20000)
+  expect(saved.mon).toBe('raichu')
+  expect(await labels()).toEqual([])
+})
+
+test("a family's third form waits for Lv. 40 before its button shows, and one with no stone in the bag shows none", { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { mon: 'gloom', bag: { 'Leaf Stone': 1, 'Rare Candy': 1 }, stats: { gloom: { xp: xpAt(39), caught: true, ...full() } } }
+  await startedWith($, on, saved)
+  const { labels } = await stonePane($)
+  expect(await labels()).toEqual([])
+  await run($, 'use rare candy')
+  expect(await labels()).toEqual(['✨ Evolve into Vileplume (Leaf Stone)'])
+})
+
+test("in Cozy mode the button needs no stone, and /pokemon stones turns it off", async ($, on) => {
+  const saved: Record<string, any> = { mode: 'cozy', mon: 'pikachu', stats: { pikachu: { xp: xpAt(30), caught: true, ...full() } } }
+  await startedWith($, on, saved)
+  const { labels } = await stonePane($)
+  expect(await labels()).toEqual(['✨ Evolve into Raichu'])
+  expect(await run($, 'stones')).toMatch(/^No button offers/)
+  expect(saved.stoneButton).toBe(false)
+  expect(await labels()).toEqual([])
+})
+
+test('with autoevolve off, a mon at its evolution level gets a button for it, which evolves it', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { mon: 'charmander', autoEvolve: false, bag: { 'Rare Candy': 1 }, stats: { charmander: { xp: xpAt(15), caught: true, ...full() } } }
+  const { clock, toasts } = await startedWith($, on, saved)
+  const { pane, labels } = await stonePane($)
+  expect(await labels()).toEqual([])
+  await run($, 'use rare candy')
+  expect(await labels()).toEqual(['✨ Evolve into Charmeleon'])
+  await pane.press({ key: 'evolve-into-charmeleon', in: 'evolve' })
+  expect(toasts.at(-1)).toBe('You let Charmander evolve.')
+  await clock.advance(20000)
+  expect(saved.mon).toBe('charmeleon')
+  expect(await labels()).toEqual([])
+})

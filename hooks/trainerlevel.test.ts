@@ -1,0 +1,137 @@
+import { test, expect, mock } from '../tests/kit.ts'
+import { cardHtml, trainerXp } from './card.js'
+import { emblemSvg } from './emblem.js'
+import { levelForXp, roadmapLines, TRAINER_LEVELS } from './trainerlevel.js'
+
+const PANE = { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} }
+
+// A session showing Pidgey on the desktop, its pane's buttons out, every feature opening by the
+// Trainer level unless the save says showAll
+async function startedWith($, on, extra: Record<string, unknown> = {}) {
+  pane = null
+  const saved: Record<string, any> = { mon: 'pidgey', stats: { pidgey: { xp: 125, caught: true } }, showAll: false, paneButtons: true, ...extra }
+  const toasts: string[] = []
+  const clock = mock.clock(on, { now: 0 })
+  on('store.get', ($, e) => ({ value: saved[e.key] }))
+  on('store.set', ($, e) => {
+    saved[e.key] = structuredClone(e.value)
+    return { value: undefined }
+  })
+  on('store.keys', () => ({ value: Object.keys(saved) }))
+  on('store.delete', ($, e) => {
+    delete saved[e.key]
+    return { value: undefined }
+  })
+  on('env.get', () => ({ value: undefined }))
+  on('session.start', () => ({ cwd: '/' }))
+  on('session.surfaces', () => ({ value: ['desktop'] }))
+  on('command.register', () => ({ value: undefined }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.close', () => ({ value: undefined }))
+  on('ui.toast', ($, e) => {
+    toasts.push(e.text)
+    return { value: undefined }
+  })
+  on('ui.log', () => ({ value: undefined }))
+  on('ui.blit', () => ({ value: {} }))
+  on('turn.complete', () => ({ text: '' }))
+  on('agent.list', () => ({ value: [] }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  return { saved, toasts, clock }
+}
+
+const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
+const answer = ($) => $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 1000, isAborted: false, reason: 'answer' })
+let pane = null
+const topRow = async ($) => {
+  pane ??= await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: PANE })
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return null
+    const p = node.props ?? node
+    if (node.type === 'Client' && String(p.key).startsWith('card')) return p.props.buttons.map((b) => b.label)
+    for (const child of node.children ?? p.children ?? []) {
+      const hit = walk(child)
+      if (hit) return hit
+    }
+    return null
+  }
+  return walk(await pane.drawn())
+}
+
+test('trainer XP counts turns, catches, levels grown, evolutions and Eggs, and care by fives, and each level opens at its XP', () => {
+  const save = {
+    turnsTotal: 10,
+    dex: { pidgey: { seen: 1, caught: 1, catches: 2 }, rattata: { seen: 1 } },
+    stats: { pidgeotto: { xp: 20 ** 3, caught: true } },
+    pets: 7,
+    feeds: 4,
+    hatched: 1,
+  }
+  // 10 turns, 2 catches, Pidgeotto grown from Lv. 18 to 20, one evolved mon and one Egg, 11 care
+  expect(trainerXp(save)).toBe(10 + 5 * 2 + 2 * 2 + 10 * 2 + 2)
+  expect(TRAINER_LEVELS.map((l) => levelForXp(l.xp))).toEqual(TRAINER_LEVELS.map((l) => l.level))
+  expect(levelForXp(14)).toBe(1)
+  const lines = roadmapLines(2, 20)
+  expect(lines[0]).toBe('Trainer Lv. 2, 20 XP, 10 to Lv. 3')
+  expect(lines[2]).toBe('✅ Lv. 2: 📦 Box and 📕 Pokédex')
+  expect(lines[3]).toMatch(/^🔒 Lv\. 3: 🪪 Trainer Card/)
+})
+
+test('a new trainer starts with the mon alone: the tabs, items, and Eggs wait for their levels, and say when they open', async ($, on) => {
+  const { saved } = await startedWith($, on)
+  expect(saved.trainerLevel).toBe(1)
+  expect(await topRow($)).toEqual(['⚙ Settings', '⌃'])
+  expect(await run($, 'box')).toBe('🔒 That opens at Trainer Lv. 2. /pokemon trainer shows what each level opens.')
+  expect(await run($, 'bag')).toBe('🔒 That opens at Trainer Lv. 7. /pokemon trainer shows what each level opens.')
+  expect(await run($, 'trainer')).toMatch(/^Trainer Lv\. 1, \d+ XP, \d+ to Lv\. 2\n✅ Lv\. 1: /)
+  // No Egg turns up, however many turns go by, until Eggs open
+  saved.eggTurns = 39
+  await answer($)
+  expect(saved.egg).toBeUndefined()
+  // Show everything opens it all at once
+  expect(await run($, 'showall')).toBe('Every feature is open, whatever your Trainer level.')
+  expect(await topRow($)).toContain('🎒 Bag')
+})
+
+test('reaching a level says what it opens, once, and the Eggs\' level gives an uncommon Egg', async ($, on) => {
+  const { saved, toasts } = await startedWith($, on, { trainerLevel: 3, turnsTotal: 49, stats: { pidgey: { xp: 8, caught: true } } })
+  expect(saved.egg).toBeUndefined()
+  await answer($)
+  expect(saved.trainerLevel).toBe(4)
+  expect(toasts).toContain('🎓 Trainer Lv. 4! Open now: 🥚 Eggs, the first a gift.')
+  expect(toasts.some((t) => t.startsWith('Professor Oak sends you an Egg as a gift!'))).toBe(true)
+  expect(saved.egg).toMatchObject({ tier: 'uncommon', steps: 0 })
+  await answer($)
+  expect(toasts.filter((t) => t.startsWith('🎓'))).toHaveLength(1)
+})
+
+test('a save from before Trainer levels counts its whole past at once, telling nothing', async ($, on) => {
+  const stats = Object.fromEntries(['charizard', 'blastoise', 'venusaur', 'pidgeot'].map((name) => [name, { xp: 50 ** 3, caught: true }]))
+  const { saved, toasts } = await startedWith($, on, { mon: 'charizard', stats, turnsTotal: 900 })
+  expect(saved.trainerLevel).toBe(10)
+  expect(toasts.some((t) => t.startsWith('🎓'))).toBe(false)
+  expect(await topRow($)).toContain('🪪 Card')
+})
+
+test('the emblem grows a part with each level, Settings shows the one reached with each level\'s beside it, and the card shows it too', async ($, on) => {
+  const sizes = Array.from({ length: 10 }, (_, i) => emblemSvg(i + 1).length)
+  // Each level's emblem differs from the one before, and a level not reached is a grey silhouette
+  expect(new Set(Array.from({ length: 10 }, (_, i) => emblemSvg(i + 1))).size).toBe(10)
+  expect(sizes[9]).toBeGreaterThan(sizes[0])
+  expect(emblemSvg(7, true)).not.toBe(emblemSvg(7))
+  await startedWith($, on, { trainerLevel: 3 })
+  const settings = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'settings', props: { ...PANE, title: 'Settings', placement: 'tab' } })
+  const alts: string[] = []
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return
+    const p = node.props ?? node
+    if (node.type === 'Svg') alts.push(p.alt)
+    for (const child of node.children ?? p.children ?? []) walk(child)
+  }
+  walk(await settings.drawn())
+  expect(alts.slice(0, 2)).toEqual(['Trainer emblem, Lv. 3', 'Trainer emblem, Lv. 1'])
+  expect(alts.filter((a) => a.startsWith('Trainer emblem'))).toHaveLength(11)
+  const html = cardHtml({ trainerLevel: 3, stats: {} }, 0)
+  expect(html).toContain('Trainer Lv. 3')
+  expect(html).toContain(emblemSvg(3))
+})

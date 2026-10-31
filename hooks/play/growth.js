@@ -1,0 +1,221 @@
+// The mons growing: XP for an answered turn, levels and their milestones, friendship, the
+// care owed for a pet or a berry, how tired a full context makes the mon, and the Trainer
+// Card's unlocks.
+
+import { BUDDY_XP_SHARE, canShowBuddy } from '../buddy.js'
+import { RECORD_KEYS, unlocksOf } from '../card.js'
+import { activeEvent } from '../events.js'
+import { levelEvolutionOf } from '../evolutions.js'
+import { DOZE_STAGE, tirednessOf } from '../fatigue.js'
+import { dropFor, LUCKY_XP, SOOTHE_FRIENDSHIP } from '../items.js'
+import { careOf, turnXp } from '../levels.js'
+import { bumpStat, statNow } from '../meters.js'
+import { displayName } from '../names.js'
+import { bumpFriendship, FRIENDSHIP, friendshipWords, knownMoves, levelOf, nameOf, readyToEvolve, xpOf } from '../records.js'
+import { S } from '../state.js'
+import { isDown, isFainted, isGone, isPetted, markActive } from '../status.js'
+import { andList } from '../texts.js'
+import { TM_USES, withToolCalls } from '../tms.js'
+import { giveItem, spendTurn } from './bag.js'
+import { wakeFoe } from './battling.js'
+import { logOnce } from './errors.js'
+import { note, tally } from './journaling.js'
+import { smallToast } from './modes.js'
+import { freshen, saveRecords, saveStats } from './saving.js'
+
+// How full this session's context is, read every few seconds, tires the mon to match, as
+// fatigue.js has it. Past the last stage it says once that /compact would help, and the
+// context emptying, by a /clear or a compact, wakes it refreshed. A compact shows in the
+// reading once the next turn ends. The mod hooks no session.compact: a policy plugin some
+// organizations run takes that event past the user plugins' hooks.
+export async function checkTiredness($) {
+  const { context } = await $.session.usage()
+  const percent = context.percent ?? 0
+  if (percent !== S.contextPercent) {
+    S.contextPercent = percent
+    $.ui.invalidate('ui.render')
+  }
+  const stage = tirednessOf(percent)
+  if (stage === S.tiredness) return
+  if (stage === 0) return wakeRefreshed($)
+  if (stage >= DOZE_STAGE && !S.compactHinted) {
+    S.compactHinted = true
+    smallToast($, nameOf(S.mon) + ' can barely keep its eyes open. /compact would refresh it.')
+  }
+  S.tiredness = stage
+  S.nextYawnAt = null
+  $.ui.invalidate('ui.render')
+}
+
+// The mon on show counts a turn's tool calls, { tool: count }, toward the moves TMs teach, as
+// tms.js has it, and learns the ones it reached
+export async function teachMoves($, calls) {
+  if (Object.keys(calls).length === 0 || !S.stats[S.mon] || isGone(S.mon)) return
+  await freshen($, [S.mon])
+  const { record, learned } = withToolCalls(S.stats[S.mon], calls, knownMoves(S.mon).map((m) => m.name))
+  S.stats[S.mon] = record
+  await saveRecords($, [S.mon])
+  for (const move of learned) {
+    smallToast($, '💿 ' + nameOf(S.mon) + ' learned ' + move + '! ' + TM_USES + ' calls of its tool taught it, as a TM would.')
+    note($, 'tm', nameOf(S.mon) + ' learned ' + move + ' by TM', S.mon)
+  }
+}
+
+// A tired mon wakes with a hop
+function wakeRefreshed($) {
+  if (S.wild?.asleep) wakeFoe($, 'stirs as the room empties')
+  const wasTired = S.tiredness > 0
+  S.tiredness = 0
+  S.yawnUntil = 0
+  S.nextYawnAt = null
+  S.compactHinted = false
+  if (!wasTired) return
+  S.hopStart = S.tick
+  markActive()
+  // Rested, it earns more XP for a while, as saved, so a reload keeps it
+  S.restedTurns = RESTED_TURNS
+  $.store.set('rested', RESTED_TURNS).catch((err) => logOnce($, err))
+  smallToast($, nameOf(S.mon) + ' wakes up refreshed! Well rested, it earns half again the XP for ' + RESTED_TURNS + ' turns.')
+  note($, 'rested', nameOf(S.mon) + ' woke up refreshed: half again the XP for ' + RESTED_TURNS + ' turns', S.mon)
+  $.ui.invalidate('ui.render')
+}
+
+// What the Trainer Card has unlocked since the last turn ended, in one toast. The first
+// time, with nothing saved yet, it notes what's there without a word.
+export async function announceUnlocks($) {
+  const known = await $.store.get('unlocked')
+  const save = {}
+  for (const key of RECORD_KEYS) save[key] = await $.store.get(key)
+  const now = unlocksOf(save)
+  const fresh = Array.isArray(known) ? now.filter((name) => !known.includes(name)) : []
+  if (Array.isArray(known) && fresh.length === 0) return
+  await $.store.set('unlocked', [...new Set([...(Array.isArray(known) ? known : []), ...now])])
+  if (fresh.length > 0) smallToast($, 'Unlocked on your Trainer Card: ' + andList(fresh) + '!')
+  for (const name of fresh) {
+    await note($, 'unlock', 'Unlocked ' + name)
+    await giveItem($, dropFor('unlock', 'common', Math.random), 'for the ' + name)
+  }
+}
+
+// Friendship changes by amount, and the journal notes it passing into other words
+export function befriend($, name, amount) {
+  const was = friendshipWords(name)
+  const soothed = amount > 0 && name === S.mon && S.sootheTurns > 0
+  // An event like Valentine's Day grows friendship faster
+  const boost = amount > 0 ? (activeEvent(S.nowMs)?.friendship ?? 1) : 1
+  bumpFriendship(name, (soothed ? amount * SOOTHE_FRIENDSHIP : amount) * boost)
+  const now = friendshipWords(name)
+  if (now !== was) note($, 'friend', nameOf(name) + ' is now ' + now, name)
+}
+
+const PET_HAPPINESS = 25
+export const STAT_REDRAW_TICKS = 1200
+
+// Fill the meters once the berry is eaten or the hearts have floated away, not when
+// asked, for the mon or the buddy that was fed or petted
+const pettedOwed = (name) => ({ name, happiness: PET_HAPPINESS, friendship: FRIENDSHIP.pet })
+export function stepOwed($) {
+  if (S.pettingFills && !isPetted()) {
+    S.owed.push(pettedOwed(S.pettingFills))
+    S.pettingFills = null
+  }
+  for (const b of S.buddies) {
+    if (b.pettingFillsAt == null || S.tick < b.pettingFillsAt) continue
+    S.owed.push(pettedOwed(b.name))
+    b.pettingFillsAt = null
+  }
+  if (S.owed.length > 0) payOwed($, S.owed.splice(0)).catch((err) => logOnce($, err))
+}
+
+async function payOwed($, gains) {
+  S.nowMs = await $.clock.now()
+  const names = [...new Set(gains.map((g) => g.name))]
+  await freshen($, names)
+  for (const { name, friendship, ...meters } of gains) {
+    for (const [key, amount] of Object.entries(meters)) bumpStat(key, amount, name)
+    if (friendship) befriend($, name, friendship)
+  }
+  await saveRecords($, names)
+  $.ui.invalidate('ui.render')
+}
+
+// An answered turn earns XP, scaled by care, and each buddy out earns BUDDY_XP_SHARE of it.
+// A level-up toasts the new level once, and an evolution it reaches is due for the mon.
+const RESTED_TURNS = 10
+const RESTED_XP = 1.5
+// A turn spent cared for, both meters at CARED_FOR or more, and each level grown bring the
+// mon closer, and each level a buddy grows brings that buddy closer.
+const CARED_FOR = 50
+export async function gainXp($, durationMs) {
+  S.nowMs = await $.clock.now()
+  const buddies = S.buddies.filter(canShowBuddy).map((b) => b.name)
+  // Well rested, after a compact woke it, it earns half again the XP for RESTED_TURNS turns
+  const rested = Number(await $.store.get('rested')) || 0
+  // A Lucky Egg used doubles it for LUCKY_TURNS turns, and a Soothe Bell the friendship
+  // In Cozy mode, with items set aside, their turns wait for another mode
+  const lucky = S.cozy ? 0 : Number(await $.store.get('lucky')) || 0
+  const soothe = S.cozy ? 0 : Number(await $.store.get('soothe')) || 0
+  // Nothing awaits between taking the records fresh and saving them, so XP another session
+  // saves meanwhile isn't written over
+  await freshen($, [S.mon, ...buddies])
+  if (isDown()) return
+  const was = levelOf(S.mon)
+  const care = S.needsOn ? careOf(statNow(S.mon, 'food'), statNow(S.mon, 'happiness')) : 1
+  const caredFor = !S.needsOn || (statNow(S.mon, 'food') >= CARED_FOR && statNow(S.mon, 'happiness') >= CARED_FOR)
+  S.sootheTurns = soothe
+  const gained = Math.round(turnXp({ level: was, durationMs, care }) * (rested > 0 ? RESTED_XP : 1) * (lucky > 0 ? LUCKY_XP : 1))
+  S.stats[S.mon] = { ...S.stats[S.mon], xp: xpOf(S.mon) + gained }
+  befriend($, S.mon, (caredFor ? FRIENDSHIP.turn : 0) + FRIENDSHIP.level * (levelOf(S.mon) - was))
+  const earning = buddies.filter((name) => !isFainted(name))
+  const levels = new Map(earning.map((name) => [name, levelOf(name)]))
+  for (const name of earning) {
+    S.stats[name] = { ...S.stats[name], xp: xpOf(name) + Math.round(gained * BUDDY_XP_SHARE) }
+    befriend($, name, FRIENDSHIP.level * (levelOf(name) - levels.get(name)))
+  }
+  await saveStats($, [S.mon, ...earning])
+  if (rested > 0) S.restedTurns = await spendTurn($, 'rested', rested)
+  if (lucky > 0) S.luckyTurns = await spendTurn($, 'lucky', lucky)
+  if (soothe > 0) S.sootheTurns = await spendTurn($, 'soothe', soothe)
+  if (lucky > 0 || soothe > 0) $.ui.invalidate('ui.render')
+  for (const name of earning) buddyGrew($, name, levels.get(name))
+  monGrew($, was)
+}
+
+// The mon on show that grew past was toasts its new level once, and an evolution it
+// reached is due, or waits for /pokemon evolve with autoevolve off
+export function monGrew($, was) {
+  const level = levelOf(S.mon)
+  if (level === was) return
+  $.ui.toast(nameOf(S.mon) + ' grew to Lv. ' + level + '!')
+  noteMilestone($, S.mon, was)
+  tally($, 'levels', S.mon, level - was)
+  $.ui.invalidate('ui.render')
+  const into = readyToEvolve()
+  if (!into) return
+  if (S.autoEvolve) S.evolveDue = into
+  else {
+    $.ui.toast(nameOf(S.mon) + ' is ready to evolve into ' + displayName(into) + '! /pokemon evolve lets it.')
+    note($, 'level', nameOf(S.mon) + ' is ready to evolve into ' + displayName(into), S.mon)
+  }
+}
+
+// A buddy that grew past was toasts its new level. A buddy never evolves, so one that
+// reached its evolution's level says it evolves once it's the mon on show.
+export function buddyGrew($, name, was) {
+  const level = levelOf(name)
+  if (level === was) return
+  const evolution = levelEvolutionOf(name)
+  const ready = evolution && level >= evolution.level && was < evolution.level
+  $.ui.toast(nameOf(name) + ' grew to Lv. ' + level + '!' + (ready ? ' It can evolve into ' + displayName(evolution.into) + ' once you show it with /pokemon ' + name + '.' : ''))
+  noteMilestone($, name, was)
+  tally($, 'levels', name, level - was)
+  if (ready) note($, 'level', nameOf(name) + ' can evolve into ' + displayName(evolution.into), name)
+  $.ui.invalidate('ui.render')
+}
+
+// The journal notes every LEVEL_MILESTONE levels a mon grows past
+const LEVEL_MILESTONE = 10
+function noteMilestone($, name, was) {
+  const level = levelOf(name)
+  if (Math.floor(level / LEVEL_MILESTONE) > Math.floor(was / LEVEL_MILESTONE)) note($, 'level', nameOf(name) + ' reached Lv. ' + level, name)
+}

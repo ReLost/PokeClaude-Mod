@@ -1,0 +1,482 @@
+// /pokemon: every option, sent on to what does it.
+
+import { backUp, restore } from '../backups.js'
+import { clearAlert } from '../bubble.js'
+import { buddyNamed, canShowBuddy } from '../buddy.js'
+import {
+  asleepFoeReply, attackCommand, buddyFights, careReply, evolvingReply, movesText, nicknameCommand, releaseCommand, waitsForCare,
+  waitsForEvolution,
+} from '../commands.js'
+import { dexKey } from '../dex.js'
+import { DIFFICULTIES, difficultyOf } from '../difficulty.js'
+import { catchCommand, wildName } from '../encounter.js'
+import { bagOf, bagText } from '../items.js'
+import { journalOf, journalText } from '../journal.js'
+import { leadWild } from '../layout.js'
+import { iconsFor, isFull, isHappiest, statNow } from '../meters.js'
+import { feed, pet } from '../motion.js'
+import { cozyAside, currentMode, MODES } from '../modes.js'
+import { displayName } from '../names.js'
+import { applyImageMode, IMAGE_MODES } from '../paint.js'
+import { questsText } from '../quests.js'
+import { conditionOf, downReply, goneLine, healingReply, levelOf, nameOf, readyToEvolve, settleHeal } from '../records.js'
+import { MONS, VARIANTS } from '../sprites.js'
+import { S } from '../state.js'
+import { hasRunAway, isAsleep, isDead, isDown, isFainted, isGone, isTuckedIn, markActive } from '../status.js'
+import { gardenOf, gardenText } from '../garden.js'
+import { takeGardenBerry } from './garden.js'
+import { newsText } from '../news.js'
+import { isOpen, roadmapLines, shutReply } from '../trainerlevel.js'
+import { andList, boxText, dexText, HELP, helpText, settingsText, statsText } from '../texts.js'
+import { isHere } from '../wild.js'
+import { runOn } from '../workdays.js'
+import { yearText, yearView } from '../yearly.js'
+import { SIZES } from '../zoom.js'
+import { fleeWild } from './battling.js'
+import { MOTIONS } from './blitting.js'
+import { buddyCare, buddyCommand, PET_LINES, removeBuddies } from './buddying.js'
+import { logOnce } from './errors.js'
+import { evolveCommand, stopEvolution } from './evolving.js'
+import { loadCustom } from './fetching.js'
+import { applyMode, modeBusy } from './modes.js'
+import { giftCommand, redeemCommand } from './gifting.js'
+import { loadedWithin } from './loaded.js'
+import { daycarePair, hatchCommand } from './hatching.js'
+import { openCommand, presentCommand } from './presents.js'
+import { centerCommand, killCommand, nuzlockeCommand, reviveCommand, stillHealing } from './health.js'
+import { CHOOSE_HINT, chooseStarter } from './onboarding.js'
+import {
+  openBagPane, openBoxPane, openDexPane, openGardenPane, openJournalPane, openNewsPane, openSettingsPane, openYearPane, paneCommand, panesChanged, widthCommand, yearSave,
+} from './panes.js'
+import { questEvent, todaysQuests } from './quests.js'
+import { freshen, saveMon, saveRecords } from './saving.js'
+import { setAsleep } from './sessions.js'
+import { birthdayCommand, eventCommand, wildCommand } from './spawning.js'
+import { newCommand, switchTo } from './switching.js'
+import { assignCommand, partyCommand, partyText } from './teams.js'
+import { backupCommand, cardCommand, favoriteCommand, restoreCommand } from './trainer.js'
+import { useCommand } from './using.js'
+
+// What a fainted mon can't do, and what a mon that's gone can't do either
+const DOWN_WAITS = ['pet', 'feed', 'attack', 'catch', 'evolve', 'sleep']
+const GONE_WAITS = [...DOWN_WAITS, ...VARIANTS, 'nickname']
+
+export const OPTIONS = [...new Set([...HELP.flatMap(([, rows]) => rows.map(([usage]) => usage.split(' ')[0])), 'help'])]
+
+// /pokemon, also run by the care buttons
+export async function pokemonCommand($, e) {
+  if (!(await loadedWithin($))) return { text: 'Pokemon Mod is still starting. Try again in a moment.' }
+  panesChanged()
+  const typed = e.args.trim().toLowerCase()
+  // pet or feed with the shown mon's name is plain pet or feed
+  const asked = typed === 'pet ' + S.mon || typed === 'feed ' + S.mon ? typed.split(' ')[0] : typed
+  let reply
+  // Another session may have fetched a mon since this one started
+  await loadCustom($).catch(() => {})
+  // A pet doesn't wake a sleeping mon, so it doesn't count as activity
+  if (asked !== 'pet' || !isAsleep()) markActive()
+  clearAlert()
+  S.nowMs = await $.clock.now()
+  // A buddy is cared for by name, whatever the shown mon is up to
+  const [careVerb, careFor] = asked.split(' ')
+  const cared = (careVerb === 'pet' || careVerb === 'feed') && buddyNamed(careFor)
+  if (cared && canShowBuddy(cared)) return buddyCare($, cared, careVerb)
+  if (waitsForEvolution(asked)) return evolvingReply()
+  if (waitsForCare(asked)) return careReply()
+  const verb = asked.split(' ')[0]
+  if (S.cozy && COZY_ASIDE[verb]) return cozyAside(COZY_ASIDE[verb])
+  if (OPENED_BY[verb] && !isOpen(OPENED_BY[verb])) return shutReply(OPENED_BY[verb])
+  const blocked = (DOWN_WAITS.includes(verb) || (isGone(S.mon) && GONE_WAITS.includes(verb))) && !buddyFights(asked)
+  if (asked !== 'attack list' && isDown() && blocked) {
+    // Healed or caught back in another session since the last sync, it carries on
+    await freshen($, [S.mon])
+    if (isDown()) return downReply()
+  }
+  // Until a partner is chosen, only choosing and a few settings answer
+  if (S.choosing && !WHILE_CHOOSING.includes(verb)) return { text: CHOOSE_HINT }
+  if (MONS.includes(asked)) {
+    await freshen($, [asked])
+    if (S.trainerMode && !S.stats[asked]) return { text: displayName(asked) + " isn't in your box. In Trainer mode you show only the mons you've caught, hatched, or raised: /pokemon box lists them." }
+    if (isDead(asked)) return { text: displayName(asked) + ' is gone. Catch a new one in the wild to raise it again.' }
+    if (hasRunAway(asked)) return { text: goneLine(asked) }
+    if (asked !== S.mon && (await stillHealing($))) return healingReply()
+    // A buddy shown in its place is no longer a buddy
+    if (buddyNamed(asked)) await removeBuddies($, [asked])
+    await switchTo($, asked)
+  } else if (asked === 'choose' || asked.startsWith('choose ')) {
+    return chooseStarter($, asked.slice('choose'.length).trim())
+  } else if (asked === 'mode' || asked.startsWith('mode ')) {
+    return modeCommand($, asked.slice('mode'.length).trim())
+  } else if (asked === 'new' || asked.startsWith('new ')) {
+    if (S.trainerMode) return { text: 'Fetching mons is for free mode. In Trainer mode new mons come from the wild and from Eggs. /pokemon mode free switches.' }
+    if (await stillHealing($)) return healingReply()
+    return newCommand($, asked.slice('new'.length).trim())
+  } else if (VARIANTS.includes(asked)) {
+    if (S.trainerMode && asked === 'shiny' && !(await $.store.get('dex'))?.[dexKey(S.mon)]?.shiny) {
+      return { text: 'In Trainer mode a mon shows shiny only once you caught or hatched one shiny. ' + displayName(S.mon) + ' stays in its colors.' }
+    }
+    S.variant = asked
+    await $.store.set('variant', S.variant)
+  } else if (asked === 'wander') {
+    S.wander = !S.wander
+    S.wanderTarget = null
+    await $.store.set('wander', S.wander)
+    return { text: nameOf(S.mon) + (S.wander ? ' is free to wander.' : ' is heading home.') }
+  } else if (asked === 'pet') {
+    // A mon as happy as can be, every heart filled, still enjoys it, but it fills no
+    // meter and doesn't count as a pet
+    const happiest = isHappiest()
+    const sleeping = isAsleep()
+    pet()
+    const line = nameOf(S.mon) + ' ' + (sleeping ? 'smiles in its sleep' : PET_LINES[Math.floor(Math.random() * PET_LINES.length)]) + ' ♥'
+    if (happiest) return { text: line + ' ' + nameOf(S.mon) + ' is already as happy as can be.' }
+    S.pettingFills = S.mon
+    const pets = Number((await $.store.get('pets')) ?? 0) + 1
+    await $.store.set('pets', pets)
+    questEvent($, 'pet', S.mon)
+    return { text: line }
+  } else if (asked === 'feed') {
+    if (isHere(leadWild())) return { text: 'Not now, a ' + wildName() + ' is right there!' }
+    // A full mon, every food icon filled, still eats the berry, but it fills no meter
+    // and doesn't count as a feed
+    const full = isFull()
+    // A berry from the garden goes first, unless the mon is too full to make use of it
+    const grown = full ? null : await takeGardenBerry($)
+    const berry = feed(grown ?? undefined)
+    const article = /^[aeiou]/.test(berry.name) ? 'an ' : 'a '
+    const tossed = 'You toss ' + nameOf(S.mon) + ' ' + article + berry.name + ' ' + berry.emoji + (grown ? ' from your garden' : '')
+    if (full) return { text: tossed + '. ' + nameOf(S.mon) + ' is already full, so it just nibbles it.' }
+    // The meters fill once it has eaten the berry
+    S.food.fills = S.mon
+    S.food.grown = Boolean(grown)
+    const feeds = Number((await $.store.get('feeds')) ?? 0) + 1
+    await $.store.set('feeds', feeds)
+    questEvent($, 'feed')
+    return { text: tossed }
+  } else if (asked === 'sleep') {
+    const name = nameOf(S.mon)
+    if (isTuckedIn()) {
+      await setAsleep($, false)
+      return { text: name + ' wakes up.' }
+    }
+    if (S.turnRunning) return { text: name + " can't sleep while Claude is working." }
+    await setAsleep($, true)
+    return { text: name + ' curls up and falls asleep. Its meters drain slower until Claude starts working.' }
+  } else if (S.wild?.asleep && (asked === 'catch' || asked === 'attack' || asked.startsWith('attack '))) {
+    return asleepFoeReply()
+  } else if (asked === 'attack' || asked.startsWith('attack ')) {
+    return attackCommand(asked.slice('attack'.length).trim())
+  } else if (asked === 'catch') {
+    return catchCommand()
+  } else if (asked === 'run') {
+    if (!S.wild || S.wild.phase === 'fleeing') return { text: 'There\'s no wild Pokémon here.' }
+    fleeWild($, true)
+    return { text: 'Got away safely!' }
+  } else if ((asked === 'wild' || asked.startsWith('wild ')) && (reply = await wildCommand($, asked.slice('wild'.length)))) {
+    return reply
+  } else if (asked === 'kill' && (reply = await killCommand($))) {
+    return reply
+  } else if ((asked === 'present' || asked.startsWith('present ')) && (reply = await presentCommand($, asked.slice('present'.length).trim()))) {
+    return reply
+  } else if (asked === 'moves' || asked.startsWith('moves ')) {
+    const whose = asked.slice('moves'.length).trim() || S.mon
+    if (!MONS.includes(whose)) return { text: 'Unknown mon "' + whose + '". See /pokemon list for every mon.' }
+    return movesText(whose)
+  } else if (asked === 'needs') {
+    S.needsOn = !S.needsOn
+    await $.store.set('needs', S.needsOn)
+    $.ui.invalidate('ui.render')
+    const name = nameOf(S.mon)
+    const still = isFainted(S.mon) ? ' It\'s still fainted, so /pokemon revive takes it to a Pokémon Center.' : ''
+    return { text: (S.needsOn ? 'Needs are on. Keep ' + name + ' fed and happy.' : 'Needs are off. ' + name + ' won\'t get hungry or lonely.') + still }
+  } else if (asked === 'emoji') {
+    S.emojiOn = !S.emojiOn
+    await $.store.set('emoji', S.emojiOn)
+    $.ui.invalidate('ui.render')
+    const icons = iconsFor('food').trimEnd() + ' ' + iconsFor('happiness').trimEnd()
+    return { text: (S.emojiOn ? 'The meters show emoji: ' : 'The meters show text icons: ') + icons }
+  } else if (asked === 'size' || asked.startsWith('size ')) {
+    const wanted = asked.slice('size'.length).trim()
+    const sizes = Object.keys(SIZES).join(', ')
+    if (!wanted) return { text: 'The band is ' + S.size + '. Sizes: ' + sizes + '.' }
+    if (!Object.hasOwn(SIZES, wanted)) return { text: 'Unknown size "' + wanted + '". Try one of: ' + sizes + '.' }
+    S.size = wanted
+    await $.store.set('size', S.size)
+    $.ui.invalidate('ui.render')
+    return { text: 'The band is ' + S.size + '.' }
+  } else if (asked === 'motion' || asked.startsWith('motion ')) {
+    const wanted = asked.slice('motion'.length).trim()
+    const motions = Object.keys(MOTIONS).join(', ')
+    if (!wanted) return { text: 'Motion is ' + S.motion + '. Choices: ' + motions + '.' }
+    if (!Object.hasOwn(MOTIONS, wanted)) return { text: 'Unknown motion "' + wanted + '". Try one of: ' + motions + '.' }
+    S.motion = wanted
+    await $.store.set('motion', S.motion)
+    return { text: 'Motion is ' + S.motion + '.' }
+  } else if (asked === 'images' || asked.startsWith('images ')) {
+    const wanted = asked.slice('images'.length).trim()
+    const modes = Object.keys(IMAGE_MODES).join(', ')
+    const drawn = () => (S.noImages ? 'half blocks' : 'images')
+    if (!wanted) return { text: 'Images are ' + S.imageMode + ', so the band draws ' + drawn() + '. Modes: ' + modes + '.' }
+    if (!Object.hasOwn(IMAGE_MODES, wanted)) return { text: 'Unknown mode "' + wanted + '". Try one of: ' + modes + '.' }
+    S.imageMode = wanted
+    await $.store.set('images', S.imageMode)
+    applyImageMode()
+    $.ui.invalidate('ui.render')
+    return { text: 'Images are ' + S.imageMode + ', so the band draws ' + drawn() + '.' }
+  } else if (asked === 'pane') {
+    return paneCommand($, e.presentation)
+  } else if (asked === 'buddy' || asked.startsWith('buddy ')) {
+    return buddyCommand($, asked.slice('buddy'.length).trim())
+  } else if (asked.startsWith('pet ') || asked.startsWith('feed ')) {
+    const names = [S.mon, ...S.buddies.filter(canShowBuddy).map((b) => b.name)].map(nameOf)
+    const out = andList(names) + (names.length > 1 ? ' are' : ' is')
+    return { text: 'Only ' + out + ' out to ' + verb + '. /pokemon ' + verb + ' cares for ' + nameOf(S.mon) + '.' }
+  } else if (asked === 'width' || asked.startsWith('width ')) {
+    return widthCommand($, asked.slice('width'.length).trim())
+  } else if (asked === 'sync') {
+    S.syncOn = !S.syncOn
+    await $.store.set('sync', S.syncOn)
+    const name = nameOf(S.mon)
+    if (!S.syncOn) return { text: 'Sync is off. Each session keeps the mon picked in it.' }
+    // This session's mon becomes the pick the others follow
+    await saveMon($)
+    return { text: 'Sync is on. Every open session shows ' + name + ', and follows the next mon you pick.' }
+  } else if (asked === 'events') {
+    S.eventsOn = !S.eventsOn
+    await $.store.set('events', S.eventsOn)
+    return { text: S.eventsOn ? 'Events are on: the days of the year that change the wild mons and dress the scene, your birthday too.' : 'Events are off.' }
+  } else if (asked === 'weather') {
+    S.weatherOn = !S.weatherOn
+    await $.store.set('weather', S.weatherOn)
+    return { text: S.weatherOn ? 'Weather is on. The scene shows the time of day, and rain after a run of errors.' : 'Weather is off. The sky stays clear.' }
+  } else if (asked === 'bugs') {
+    S.bugsOn = !S.bugsOn
+    await $.store.set('bugs', S.bugsOn)
+    return { text: S.bugsOn ? 'Bugs are on. A failed command may call a wild Bug-type mon.' : 'Bugs are off. A failed command calls no Bug.' }
+  } else if (asked === 'stones') {
+    S.stoneButton = !S.stoneButton
+    await $.store.set('stoneButton', S.stoneButton)
+    $.ui.invalidate('ui.render')
+    return { text: S.stoneButton ? "A button offers a stone's or a trade's evolution from Lv. 30, or 40 for a family's third form." : "No button offers a stone's or a trade's evolution. /pokemon evolve and the Bag still do." }
+  } else if (asked === 'autoevolve') {
+    S.autoEvolve = !S.autoEvolve
+    await $.store.set('autoEvolve', S.autoEvolve)
+    const name = nameOf(S.mon)
+    if (!S.autoEvolve) {
+      S.evolveDue = null
+      return { text: name + ' waits for /pokemon evolve when it reaches its evolution level.' }
+    }
+    // Already at its level, it evolves once idle
+    S.evolveDue = readyToEvolve()
+    return { text: name + ' evolves on its own once idle at its evolution level.' }
+  } else if (asked === 'revive' || asked.startsWith('revive ')) {
+    return reviveCommand($, asked.slice('revive'.length).trim())
+  } else if (asked === 'nuzlocke') {
+    if (S.cozy) return { text: 'No mon faints in Cozy mode, so Nuzlocke waits for another mode.' }
+    return nuzlockeCommand($)
+  } else if (asked === 'evolve' || asked.startsWith('evolve ')) {
+    return evolveCommand($, asked.slice('evolve'.length).trim())
+  } else if (asked === 'stop') {
+    return stopEvolution($)
+  } else if (asked === 'stats') {
+    const pets = Number((await $.store.get('pets')) ?? 0)
+    const feeds = Number((await $.store.get('feeds')) ?? 0)
+    return { text: statsText(pets, feeds, daycarePair() && !S.egg ? daycarePair().map(nameOf) : null) }
+  } else if (asked === 'box') {
+    // List every record as last saved by any session
+    const saved = await $.store.get('stats')
+    if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
+    const healed = Object.keys(S.stats).filter((name) => name !== S.mon && settleHeal(name))
+    if (healed.length > 0) await saveRecords($, healed)
+    if (S.bandSurface === 'desktop') await openBoxPane($, true)
+    const dex = await $.store.get('dex')
+    return { text: boxText(dex && typeof dex === 'object' ? dex : {}) }
+  } else if (asked === 'party') {
+    return { text: await partyText($) }
+  } else if (asked.startsWith('party assign') || asked.startsWith('party unassign')) {
+    const [, verb, ...rest] = asked.split(/\s+/)
+    return assignCommand($, verb, rest)
+  } else if (asked.startsWith('party add') || asked.startsWith('party remove')) {
+    const [, verb, ...rest] = asked.split(/\s+/)
+    return partyCommand($, verb, rest.join(' '))
+  } else if (asked === 'dex' || asked.startsWith('dex ')) {
+    const saved = await $.store.get('stats')
+    if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
+    const dex = await $.store.get('dex')
+    if (asked === 'dex' && S.bandSurface === 'desktop') await openDexPane($, true)
+    return { text: dexText(dex && typeof dex === 'object' ? dex : {}, asked.slice('dex'.length).trim(), await $.store.get('graveyard')) }
+  } else if (asked === 'birthday' || asked.startsWith('birthday ')) {
+    return birthdayCommand($, asked.slice('birthday'.length).trim())
+  } else if (asked === 'event') {
+    return eventCommand($)
+  } else if (asked === 'hatch') {
+    return hatchCommand($)
+  } else if (asked === 'open') {
+    return openCommand($)
+  } else if (asked === 'gift') {
+    return giftCommand($)
+  } else if (asked === 'redeem' || asked.startsWith('redeem ')) {
+    return redeemCommand($, asked.slice('redeem'.length).trim())
+  } else if (asked === 'bag') {
+    if (S.bandSurface === 'desktop') await openBagPane($, true)
+    return { text: bagText(bagOf(await $.store.get('bag'))) }
+  } else if (asked.startsWith('use ')) {
+    return useCommand($, asked.slice('use'.length).trim())
+  } else if (asked === 'year') {
+    S.reviewYear = new Date(S.nowMs).getFullYear()
+    const save = await yearSave($)
+    if (S.bandSurface === 'desktop') await openYearPane($)
+    return { text: yearText(yearView(save, S.reviewYear), save.dex, nameOf) }
+  } else if (asked === 'center') {
+    if (await stillHealing($)) return healingReply()
+    return centerCommand($)
+  } else if (asked === 'difficulty' || asked.startsWith('difficulty ')) {
+    return difficultyCommand($, asked.slice('difficulty'.length).trim())
+  } else if (asked === 'foes') {
+    if (S.cozy) return { text: 'Wild mons never hit back in Cozy mode.' }
+    S.foesFight = !S.foesFight
+    await $.store.set('foesFight', S.foesFight)
+    return { text: S.foesFight ? 'Wild mons fight back: their moves take HP, and a mon with none left faints.' : 'Wild mons no longer fight back.' }
+  } else if (asked === 'settings') {
+    if (S.bandSurface === 'desktop') await openSettingsPane($, true)
+    return { text: settingsText() }
+  } else if (asked === 'garden') {
+    if (S.bandSurface === 'desktop') await openGardenPane($, true)
+    return { text: gardenText(gardenOf(await $.store.get('garden')), S.autoGarden) }
+  } else if (asked === 'autogarden') {
+    S.autoGarden = !S.autoGarden
+    await $.store.set('autoGarden', S.autoGarden)
+    panesChanged()
+    return { text: S.autoGarden ? 'Auto garden is on: the garden plants its plots and picks the ripe berries for you.' : 'Auto garden is off: plant and pick in the Garden tab, or /pokemon garden.' }
+  } else if (asked === 'trainer') {
+    return { text: roadmapLines(S.trainerLevel ?? 1, S.trainerXp).join('\n') }
+  } else if (asked === 'showall') {
+    S.showAll = !S.showAll
+    await $.store.set('showAll', S.showAll)
+    await applyMode($)
+    panesChanged()
+    $.ui.invalidate('ui.render')
+    return { text: S.showAll ? 'Every feature is open, whatever your Trainer level.' : 'Features open with your Trainer level again. /pokemon trainer shows which.' }
+  } else if (asked === 'news') {
+    if (S.bandSurface === 'desktop') await openNewsPane($, true)
+    return { text: newsText() }
+  } else if (asked === 'quests off' || asked === 'quests on') {
+    S.questsOn = asked === 'quests on'
+    await $.store.set('questing', S.questsOn)
+    return { text: S.questsOn ? "Quests are on. /pokemon quests shows today's." : 'Quests are off.' }
+  } else if (asked === 'quests') {
+    if (!S.questsOn) return { text: 'Quests are off. /pokemon quests on turns them back on.' }
+    const quests = await todaysQuests($)
+    return { text: questsText(quests, runOn(await $.store.get('streak'), quests.day)) }
+  } else if (asked === 'journal') {
+    S.journalUnread = 0
+    S.journalPage = 0
+    if (S.bandSurface === 'desktop') await openJournalPane($, true)
+    return { text: journalText(journalOf(await $.store.get('journal')), S.nowMs) }
+  } else if (asked === 'favorite' || asked.startsWith('favorite ')) {
+    return favoriteCommand($, asked.slice('favorite'.length).trim())
+  } else if (asked === 'card' || asked.startsWith('card ')) {
+    return cardCommand($, e.args.trim().slice('card'.length).trim())
+  } else if (asked === 'backup') {
+    return backupCommand($)
+  } else if (asked === 'restore' || asked.startsWith('restore ')) {
+    return restoreCommand($, asked.slice('restore'.length).trim())
+  } else if (asked === 'release' || asked.startsWith('release ')) {
+    const wanted = asked.slice('release'.length).trim()
+    if (MONS.includes(wanted)) {
+      await backUp($).catch((err) => logOnce($, err))
+      await freshen($, [wanted])
+    }
+    // The shown mon starts over, so a foe it faced leaves
+    if (wanted === S.mon && S.stats[wanted] && S.wild) fleeWild($)
+    const result = releaseCommand(wanted)
+    if (MONS.includes(wanted)) await saveRecords($, [wanted])
+    $.ui.invalidate('ui.render')
+    return result
+  } else if (asked === 'nickname' || asked.startsWith('nickname ')) {
+    await freshen($, [S.mon])
+    const result = nicknameCommand(e.args.trim().slice('nickname'.length))
+    await saveRecords($, [S.mon])
+    $.ui.invalidate('ui.render')
+    return result
+  } else if (asked === 'list') {
+    return { text: MONS.length + ' mons: ' + MONS.join(', ') }
+  } else if (asked === 'help') {
+    return { text: helpText((await $.store.get('debug')) === true) }
+  } else if (asked === 'debug') {
+    return debugCommand($)
+  } else if (asked) {
+    return { text: 'Unknown option "' + asked + '". Try one of: ' + OPTIONS.join(', ') + '. See /pokemon list for every mon.' }
+  } else {
+    if (isGone(S.mon)) return { text: goneLine(S.mon) + ' /pokemon <mon> picks another. Options: ' + OPTIONS.join(', ') + '.' }
+    const condition = conditionOf(S.mon)
+    const mode = (condition ? ', ' + condition : '') + (isTuckedIn() ? ', asleep' : '') + (S.wander ? ', wandering' : '') + (isHere(S.wild) ? ', a ' + wildName() + ' is here' : '')
+    const levels = 'food ' + Math.round(statNow(S.mon, 'food')) + '%, happiness ' + Math.round(statNow(S.mon, 'happiness')) + '%'
+    const shown = nameOf(S.mon) + ' Lv. ' + levelOf(S.mon)
+    return { text: 'Showing ' + S.variant + ' ' + shown + mode + ' (' + (S.needsOn ? levels : 'needs off') + '). Options: ' + OPTIONS.join(', ') + '. /pokemon help says what each does.' }
+  }
+  $.ui.invalidate('ui.render')
+  return { text: 'Now showing ' + S.variant + ' ' + nameOf(S.mon) + '.' }
+}
+
+// What /pokemon answers while no partner is chosen
+const WHILE_CHOOSING = ['choose', 'birthday', 'difficulty', 'mode', 'settings', 'help', 'list']
+
+// The hidden /pokemon debug turns the debug options on, listed first in /pokemon help, and
+// off, saved for every session
+async function debugCommand($) {
+  if ((await $.store.get('debug')) === true) {
+    await $.store.delete('debug')
+    return { text: 'Debug is off.' }
+  }
+  await $.store.set('debug', true)
+  return { text: 'Debug is on. /pokemon help lists its options first, and /pokemon debug turns it off.' }
+}
+
+// The commands Cozy mode sets aside, and what they're of
+// The commands of each feature the trainer's level opens, by their first word
+const OPENED_BY = {
+  box: 'collection', dex: 'collection', card: 'card', favorite: 'card', hatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
+  bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
+  difficulty: 'settings', foes: 'settings', nuzlocke: 'settings',
+}
+const COZY_ASIDE = { bag: 'Items', use: 'Items', hatch: 'Eggs', open: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests' }
+
+// /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
+// caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy
+// mode, any mon with fights, fainting, items, Eggs, presents, and quests set aside
+const MODE_NOW = {
+  trainer: 'Trainer mode is on: you show only the mons in your box. /pokemon mode free lets you show any mon.',
+  free: 'Free mode is on: you can show any mon. /pokemon mode trainer shows only the mons in your box.',
+  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, or quests. /pokemon mode trainer brings them back as they were.',
+}
+const MODE_SET = {
+  trainer: 'Trainer mode is on: you show only the mons in your box.',
+  free: 'Free mode is on: you can show any mon, and fetch more with /pokemon new.',
+  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, and quests set aside until another mode.',
+}
+async function modeCommand($, wanted) {
+  if (!wanted) return { text: MODE_NOW[currentMode()] }
+  if (!MODES.includes(wanted)) return { text: 'Pick trainer, free, or cozy, like /pokemon mode trainer.' }
+  const busy = modeBusy()
+  if (busy) return { text: busy }
+  await $.store.set('mode', wanted)
+  await applyMode($)
+  // Free mode drops a partner not yet chosen, and the others start choosing one for a save with no mon
+  S.choosing = wanted !== 'free' && Object.keys(S.stats).length === 0
+  panesChanged()
+  $.ui.invalidate('ui.render')
+  return { text: MODE_SET[wanted] }
+}
+
+// /pokemon difficulty: the one on, or pallet or indigo, by key or name, saved
+async function difficultyCommand($, wanted) {
+  const now = difficultyOf(S.difficulty)
+  if (!wanted) return { text: now.name + ': ' + now.about + ' /pokemon difficulty pallet or indigo picks one.' }
+  const key = Object.keys(DIFFICULTIES).find((k) => k === wanted || DIFFICULTIES[k].name.toLowerCase() === wanted)
+  if (!key) return { text: 'Pick pallet or indigo, like /pokemon difficulty indigo.' }
+  S.difficulty = key
+  await $.store.set('difficulty', key)
+  panesChanged()
+  return { text: DIFFICULTIES[key].name + ' it is. ' + DIFFICULTIES[key].about }
+}

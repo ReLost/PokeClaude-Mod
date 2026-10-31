@@ -1,0 +1,309 @@
+// The desktop's buttons and touch spots, each drawn by a Client, and what a press does.
+
+import { METER_STYLES } from '../art.js'
+import { buddyNamed } from '../buddy.js'
+import { attackCommand, battleWait } from '../commands.js'
+import { catchCommand } from '../encounter.js'
+import { JOURNAL_FILTERS } from '../journal.js'
+import { filledIcons, STAT_ICONS } from '../meters.js'
+import { feed, nextBerry, pet } from '../motion.js'
+import { S } from '../state.js'
+import { isOpen } from '../trainerlevel.js'
+import { isFainted, isHealing, markActive } from '../status.js'
+import { clientKey, clientsDown } from '../clients.js'
+import { TICK_MS } from '../constants.js'
+import { bagOf, itemNamed, STONES } from '../items.js'
+import { displayName } from '../names.js'
+import { nameOf, readyToEvolve, stoneEvolutionsReady } from '../records.js'
+import { monCard } from '../texts.js'
+import { logOnce } from './errors.js'
+import { harvestGarden, plantBerry } from './garden.js'
+import { hatchCommand } from './hatching.js'
+import { openCommand } from './presents.js'
+import { chooseStarter, chooseWelcomeMode, nextWelcomeStep, pressBirthday } from './onboarding.js'
+import { journalTitle, openBagPane, openGardenPane, openBoxPane, openDexPane, openJournalPane, openSettingsPane, paneCommand, panesChanged, readFlavor } from './panes.js'
+import { pokemonCommand } from './pokemon.js'
+import { openCard } from './trainer.js'
+
+// The desktop's buttons are drawn by a Client, buttons-client.js, which posts the key of
+// the one pressed. The desktop builds the pane anew on every redraw, many a second while
+// the mon moves, so a Button drawn in it would be a new one each time: its hover would
+// blink, and a click whose press and release span a redraw would be lost. A Client's
+// region is kept across redraws and drawn again only when its props change.
+// Buttons for a choice of one, radio style: the one chosen lit with a full dot, the others
+// dim with an empty one. choices are { key, label } and chosen the key of the one on.
+export const radioButtons = (choices, chosen) =>
+  choices.map(({ key, label }) => (key === chosen ? { key, label: '● ' + label, variant: 'primary' } : { key, label: '○ ' + label, dimColor: true }))
+
+// Spread, the buttons take even columns across the whole row, as under a picture grid
+export function buttonsClient(elements, key, buttons, spread = false) {
+  if (clientsDown()) return elements.Text({ dimColor: true, children: [buttons.map((b) => b.label).join('   ')] })
+  const room = spread ? { width: '100%', props: { buttons, spread } } : { props: { buttons } }
+  return elements.Client({ key: clientKey(key), ...room, module: '../buttons-client.js' })
+}
+
+// The desktop says when one of the mod's Clients failed (ui.fault): its module didn't load,
+// as when the frame it runs in didn't start in time under a heavy load, it didn't draw in
+// time, or it broke after. Every Client is then drawn anew under a new generation's keys, in a
+// fresh frame if the old one is gone, the tabs' too. A fault within the wait after the last
+// redraw waits for it to pass, the wait doubling while faults keep coming, up to
+// FAULT_MAX_TICKS, and back to FAULT_TICKS after a calm spell or a turn's end, when the
+// desktop that was busy with the turn has the time again. Meanwhile no Client is drawn.
+const FAULT_TICKS = 10000 / TICK_MS
+const FAULT_MAX_TICKS = 60000 / TICK_MS
+export function clientFaulted($, phase) {
+  logOnce($, new Error('a desktop Client failed (' + phase + '), so they are drawn anew'))
+  S.clientsFaulted = true
+  stepClients($)
+  if (!S.clientsFaulted) return
+  panesChanged()
+  $.ui.invalidate('ui.render')
+}
+
+// A turn's end draws the Clients again at once, if a fault left them out
+export function retryClients() {
+  if (S.clientsFaulted) S.clientsRedrawnAt = -Infinity
+}
+export function stepClients($) {
+  if (!S.clientsFaulted || S.tick - S.clientsRedrawnAt < S.clientsWait) return
+  S.clientsWait = S.tick - S.clientsRedrawnAt < 2 * S.clientsWait ? Math.min(FAULT_MAX_TICKS, S.clientsWait * 2) : FAULT_TICKS
+  S.clientsFaulted = false
+  S.clientsRedrawnAt = S.tick
+  S.clientGen += 1
+  panesChanged()
+  $.ui.invalidate('ui.render')
+}
+
+// The desktop app stops the running turn when you send it a message, and a foe only
+// fights mid-turn, so the desktop band attacks and throws the ball from buttons instead.
+// They can't be disabled, so while the mon is evolving, busy or down they draw dim and a
+// press only says why, as /pokemon catch and attack would.
+export function battleButtons(elements) {
+  if (S.wild?.phase !== 'battle') return []
+  const dimColor = battleWait() !== null
+  return [
+    buttonsClient(elements, 'battle', [
+      { key: 'catch', label: 'Catch', variant: 'primary', dimColor },
+      { key: 'attack', label: 'Attack', dimColor },
+    ]),
+  ]
+}
+
+// The buttons along the top of the mon's pane on the desktop: on its left the band above the
+// prompt, where the mon moves back to, and on its right the Pokédex, Box, and Journal tabs,
+// the Journal counting what's new, the settings, and the Trainer Card. They fold away under
+// ⋯ in the pane's corner, as they start, and ⌃ folds them again, as last left in any session.
+export const TOP_ROW_ROWS = 2
+export const BAND_BUTTON = { key: 'to-band', label: '⇩', tip: 'Band', plain: true }
+export const UNFOLD_BUTTON = { key: 'fold-buttons', label: '⋯', plain: true }
+// In the band the tip shows under the arrow, so the mon and its meters beside it stay put
+export const PANE_BUTTON = { key: 'to-pane', label: '⇧', tip: 'Pane', tipBelow: true, plain: true }
+export function paneButtons() {
+  return [
+    ...(isOpen('collection') ? [{ key: 'open-dex', label: '📕 Pokédex', plain: true }, { key: 'open-box', label: '📦 Box', plain: true }] : []),
+    ...(S.cozy || !isOpen('bag') ? [] : [{ key: 'open-bag', label: '🎒 Bag', plain: true }]),
+    ...(isOpen('garden') ? [{ key: 'open-garden', label: '🌱 Garden', plain: true }] : []),
+    ...(S.cozy || !isOpen('journal') ? [] : [{ key: 'open-journal', label: '📓 ' + journalTitle(), plain: true }]),
+    { key: 'open-settings', label: '⚙ Settings', plain: true },
+    ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-card', label: '🪪 Card', plain: true }]),
+    { key: 'fold-buttons', label: '⌃', plain: true },
+  ]
+}
+
+// Open the tab one of the pane's buttons stands for, asked to the front, and answer whether
+// the key was one
+async function openTab($, key) {
+  if (key === 'open-dex') await openDexPane($, true)
+  else if (key === 'open-box') await openBoxPane($, true)
+  else if (key === 'open-bag') await openBagPane($, true)
+  else if (key === 'open-garden') await openGardenPane($, true)
+  else if (key === 'open-journal') await openJournalPane($, true)
+  else if (key === 'open-settings') await openSettingsPane($, true)
+  else return false
+  return true
+}
+
+// A button for each evolution the mon on show is ready for and that waits for you, or null
+// with none: a level's or friendship's while it doesn't evolve on its own, and a stone's or a
+// trade's, given the bag, naming the item it takes
+export function evolveButtons(elements, bag) {
+  const waiting = S.autoEvolve ? null : readyToEvolve()
+  const ready = [...(waiting ? [{ into: waiting }] : []), ...stoneEvolutionsReady(bag)]
+  if (ready.length === 0) return null
+  const takes = (e) => (S.cozy || !(e.item || e.trade) ? '' : ' (' + (e.item ?? 'Link Cable') + ')')
+  return buttonsClient(elements, 'evolve', ready.map((e) => ({ key: 'evolve-into-' + e.into, label: '✨ Evolve into ' + displayName(e.into) + takes(e), variant: 'primary' })))
+}
+
+// On the desktop a meter that isn't full has a button beside it, pressed as /pokemon feed
+// or pet <mon> is. The feed button shows the berry it tosses next.
+
+export function careButtons(elements) {
+  return (key, name) => {
+    if (filledIcons(key, name) === STAT_ICONS || clientsDown()) return null
+    const verb = key === 'food' ? 'feed' : 'pet'
+    const label = key === 'food' ? nextBerry(name).emoji : METER_STYLES.emoji.happiness.icon
+    return buttonsClient(elements, 'care-' + verb + '-' + name, [{ key: verb + '-' + name, label, plain: true }])
+  }
+}
+
+// On the desktop a click on a mon pets it, as its pet button does, and the pointer over it
+// shows its card. touch-client.js lies over the mon's image, in a Client for the same
+// reason the buttons are in one; left and right are the share of the image the mon takes.
+export function touchSpots({ Client }) {
+  return (name, left, right) =>
+    clientsDown() ? null : Client({ key: clientKey('touch-' + name), module: '../touch-client.js', width: '100%', height: '100%', props: { spots: [{ press: 'pet-' + name, left, right, card: monCard(name) }] } })
+}
+
+// A press on one of the desktop's buttons, by its key: catch and attack act on the battle,
+// feed-<mon> and pet-<mon> run as /pokemon feed or pet <mon>, the Pokédex's dex-prev,
+// dex-next and dex-pick-<mon> turn its page or show a mon's entry, the journal's
+// journal-prev and journal-next turn to newer or older entries, journal-filter-<name> shows
+// only some of them, the box's keys go to pressBox, hatch-egg hatches the Egg ready, open-present opens a present, the
+// pane's open-<tab> open its tabs and open-card the Trainer Card, fold-buttons folds them or
+// unfolds them, and to-band and to-pane move the mon between the pane and the band, as
+// /pokemon pane does
+export async function pressButton($, key) {
+  panesChanged()
+  if (key === 'open-card') {
+    $.ui.toast((await openCard($)).text)
+    return
+  }
+  if (key.startsWith('box-')) return pressBox($, key)
+  if (key.startsWith('bag-')) return pressBag($, key)
+  if (key === 'fold-buttons') {
+    S.paneButtonsOpen = !S.paneButtonsOpen
+    await $.store.set('paneButtons', S.paneButtonsOpen)
+    $.ui.invalidate('ui.render')
+    return
+  }
+  if (await openTab($, key)) return
+  // A press from a button drawn before the mon moved does nothing
+  if ((key === 'to-band' && S.paneOn) || (key === 'to-pane' && !S.paneOn)) {
+    $.ui.toast((await paneCommand($)).text)
+    return
+  }
+  // A setting's button runs its option as typed, and says what it did
+  if (key.startsWith('setting:')) {
+    $.ui.toast((await pokemonCommand($, { args: key.slice('setting:'.length) })).text)
+    panesChanged()
+    $.ui.invalidate('ui.render')
+    return
+  }
+  if (key.startsWith('starter-pick-')) {
+    $.ui.toast((await chooseStarter($, key.slice('starter-pick-'.length))).text)
+    return
+  }
+  if (key.startsWith('bday-')) return pressBirthday($, key)
+  if (key === 'welcome-next') return nextWelcomeStep($)
+  if (key.startsWith('welcome-mode-')) return chooseWelcomeMode($, key.slice('welcome-mode-'.length))
+  if (key === 'hatch-egg') {
+    $.ui.toast((await hatchCommand($)).text)
+    return
+  }
+  if (key === 'open-present') {
+    $.ui.toast((await openCommand($)).text)
+    return
+  }
+  if (key.startsWith('garden-plant-')) {
+    $.ui.toast((await plantBerry($, key.slice('garden-plant-'.length))).text)
+    return
+  }
+  if (key === 'garden-harvest') {
+    $.ui.toast((await harvestGarden($)).text)
+    return
+  }
+  if (key.startsWith('evolve-into-')) {
+    $.ui.toast((await pokemonCommand($, { args: 'evolve ' + key.slice('evolve-into-'.length) })).text)
+    return
+  }
+  if (key.startsWith('journal-filter-') && Object.hasOwn(JOURNAL_FILTERS, key.slice('journal-filter-'.length))) {
+    S.journalFilter = key.slice('journal-filter-'.length)
+    S.journalPage = 0
+    $.ui.invalidate('ui.render')
+    return
+  }
+  if (key === 'journal-prev' || key === 'journal-next') {
+    S.journalPage = Math.max(0, S.journalPage + (key === 'journal-next' ? 1 : -1))
+    $.ui.invalidate('ui.render')
+    return
+  }
+  if (key === 'dex-prev' || key === 'dex-next' || key.startsWith('dex-pick-')) {
+    if (key.startsWith('dex-pick-')) {
+      S.dexPicked = key.slice('dex-pick-'.length)
+      readFlavor($, S.dexPicked).catch((err) => logOnce($, err))
+    }
+    else {
+      const pages = S.dexFirsts.length
+      const at = Math.max(0, S.dexFirsts.indexOf(S.dexFirst)) + (key === 'dex-next' ? 1 : -1)
+      S.dexFirst = S.dexFirsts[(at + pages) % pages] ?? null
+      S.dexPicked = null
+    }
+    $.ui.invalidate('ui.render')
+    return
+  }
+  const battle = { catch: catchCommand, attack: () => attackCommand('') }[key]
+  let reply
+  if (battle) {
+    reply = battleWait() ?? battle()
+    markActive()
+  } else {
+    const [verb, ...name] = key.split('-')
+    if (verb !== 'feed' && verb !== 'pet') return
+    reply = await pokemonCommand($, { args: verb + ' ' + name.join('-') })
+  }
+  if (reply?.text) $.ui.toast(reply.text)
+  $.ui.invalidate('ui.render')
+}
+
+// A press in the bag pane: bag-filter-<kind> shows that kind or all, bag-<kind>-pick-<item>
+// shows its card, and bag-use-<item>-<mon> uses it on the mon named, or bag-use-<item> on the
+// mon on show, as /pokemon use does. A stone or the Link Cable evolves only the mon on show,
+// so its mon goes on show first.
+async function pressBag($, key) {
+  if (key.startsWith('bag-filter-')) S.bagFilter = key.slice('bag-filter-'.length)
+  else if (key.includes('-pick-')) S.bagPicked = itemNamed(key.slice(key.indexOf('-pick-') + '-pick-'.length)) ?? S.bagPicked
+  else if (key.startsWith('bag-use-')) {
+    const [slug, ...mon] = key.slice('bag-use-'.length).split('-')
+    const item = itemNamed(slug)
+    if (item) $.ui.toast((await useFromBag($, item, mon.join('-'))).text)
+  }
+  panesChanged()
+  $.ui.invalidate('ui.render')
+}
+
+async function useFromBag($, item, name) {
+  if (name && name !== S.mon && (STONES.includes(item) || item === 'Link Cable')) {
+    const turnedDown = await stoneTurnedDown($, item, name)
+    if (turnedDown) return turnedDown
+    const shown = await pokemonCommand($, { args: name })
+    if (S.mon !== name) return shown
+  }
+  return pokemonCommand($, { args: 'use ' + item + (name ? ' ' + name : '') })
+}
+
+// What would turn a stone or the Link Cable down for the mon named, before it goes on show:
+// none left in the bag, an Everstone held, the mon down, or the mon on show busy
+async function stoneTurnedDown($, item, name) {
+  if (!bagOf(await $.store.get('bag'))[item]) return { text: 'You have no ' + item + '. /pokemon bag lists your items.' }
+  if (S.stats[name]?.everstone) return { text: nameOf(name) + " holds an Everstone, so it won't evolve." }
+  if (isFainted(name) || isHealing(name)) return { text: nameOf(name) + ' has to be back on its feet first.' }
+  if (S.attack || S.evolving) return { text: nameOf(S.mon) + ' is busy right now. Try again in a moment.' }
+  return null
+}
+
+// A press in the box pane: box-pick-<mon> shows its card, box-prev and box-next turn the
+// page, box-show-<mon> puts it on show, and box-buddy-<mon> makes it a buddy or puts it away
+async function pressBox($, key) {
+  const [, verb, ...rest] = key.split('-')
+  const name = rest.join('-')
+  let reply = null
+  if (verb === 'order') S.boxOrder = name
+  else if (verb === 'filter') S.boxFilter = name
+  if (verb === 'order' || verb === 'filter') S.boxPage = 0
+  if (verb === 'pick') S.boxPicked = name
+  else if (verb === 'prev' || verb === 'next') S.boxPage = Math.max(0, S.boxPage + (verb === 'next' ? 1 : -1))
+  else if (verb === 'show') reply = await pokemonCommand($, { args: name })
+  else if (verb === 'buddy') reply = await pokemonCommand($, { args: (buddyNamed(name) ? 'buddy off ' : 'buddy ') + name })
+  if (reply?.text) $.ui.toast(reply.text)
+  $.ui.invalidate('ui.render')
+}

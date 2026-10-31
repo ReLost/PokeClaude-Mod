@@ -1,0 +1,953 @@
+import { test, expect, mock } from '../tests/kit.ts'
+import { compareVersions, LATEST_NEWS, NEWS } from './news.js'
+import { ACHIEVEMENTS, BADGES, cardHtml, trainerStats, typeMedals } from './card.js'
+import { BUGS, DEX, mergedDexEntry } from './dex.js'
+import { flavorFrom, dexInfoLines } from './dexinfo.js'
+import { dexGrid, dexPage, dexPages, pageFit } from './pokedex.js'
+import { dexEntryLines, monCard } from './texts.js'
+import { MON_TYPES, TYPES } from './types.js'
+import { clientKey } from './clients.js'
+import { buttonsClient, clientFaulted, retryClients, stepClients, touchSpots } from './play/buttons.js'
+import { S } from './state.js'
+
+const STATS = {
+  haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 50, at: 0 } },
+}
+
+// A session showing Haunter on the desktop, with env as its environment and surfaces the
+// ones drawing as it starts. saved is the store, opened the panes opened, files what was
+// written, ran the commands run, closed the panes closed, and focused the ones opened asking
+// to come to the front.
+async function startedWith($, on, extra: Record<string, unknown> = {}, env: Record<string, string> = {}, surfaces = ['terminal', 'desktop']) {
+  const saved: Record<string, any> = { mon: 'haunter', stats: structuredClone(STATS), ...extra }
+  const files: Record<string, string> = {}
+  const ran: string[][] = []
+  const toasts: string[] = []
+  const opened: string[] = []
+  const closed: string[] = []
+  const focused: string[] = []
+  const clock = mock.clock(on, { now: 0 })
+  on('store.get', ($, e) => ({ value: saved[e.key] }))
+  on('store.set', ($, e) => {
+    saved[e.key] = structuredClone(e.value)
+    return { value: undefined }
+  })
+  on('store.keys', () => ({ value: Object.keys(saved) }))
+  on('store.delete', ($, e) => {
+    delete saved[e.key]
+    return { value: undefined }
+  })
+  on('env.get', ($, e) => ({ value: env[e.name] }))
+  on('process.run', ($, e) => {
+    ran.push([...e.argv])
+    return { value: { exitCode: 0, stdout: e.argv[0] === 'uname' ? 'Linux\n' : '', stderr: '' } }
+  })
+  on('fs.write', ($, e) => {
+    files[e.path.replaceAll('\\', '/')] = e.text
+    return { value: undefined }
+  })
+  on('fs.exists', () => ({ value: false }))
+  on('session.start', () => ({ cwd: '/' }))
+  on('session.surfaces', () => ({ value: surfaces }))
+  on('command.register', () => ({ value: undefined }))
+  on('ui.open', ($, e) => {
+    opened.push(e.id)
+    if (e.focus) focused.push(e.id)
+    return { value: { isPlaced: true } }
+  })
+  on('ui.close', ($, e) => {
+    closed.push(e.id)
+    return { value: undefined }
+  })
+  on('ui.toast', ($, e) => {
+    toasts.push(e.text)
+    return { value: undefined }
+  })
+  on('ui.log', () => ({ value: undefined }))
+  on('ui.blit', () => ({ value: {} }))
+  on('turn.complete', () => ({ text: '' }))
+  on('agent.list', () => ({ value: [] }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  return { saved, toasts, opened, closed, focused, clock, files, ran }
+}
+
+const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
+
+const mount = ($, requestId: string, title: string) =>
+  $.ui.mount({
+    plugin: 'pokemon-mod',
+    surface: 'desktop',
+    component: 'Pane',
+    requestId,
+    props: { title, isFocused: false, bodyColumns: 53, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} },
+  })
+
+function nodesOf(tree) {
+  const nodes: any[] = []
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return
+    nodes.push(node)
+    for (const child of node.children ?? node.props?.children ?? []) walk(child)
+  }
+  walk(tree)
+  return nodes
+}
+function textOf(tree) {
+  const texts: string[] = []
+  const walk = (node) => {
+    if (typeof node === 'string') return texts.push(node)
+    if (!node || typeof node !== 'object') return
+    for (const child of node.children ?? node.props?.children ?? []) walk(child)
+  }
+  walk(tree)
+  return texts.join('\n')
+}
+const propsOf = (node) => node.props ?? node
+// The row layer holding the spot that presses press, sized 40 columns, and the column at
+// the middle of that spot
+async function spotFor(view, press: string) {
+  const layer = nodesOf(await view.drawn()).find((n) => n.type === 'Client' && propsOf(n).props?.spots?.some((s) => s.press === press))
+  const key = layer.key ?? propsOf(layer).key
+  const spot = propsOf(layer).props.spots.find((s) => s.press === press)
+  await view.resize({ columns: 40, rows: 6, in: key })
+  return { key, x: Math.floor(((spot.left + spot.right) / 2) * 40) }
+}
+async function clickSpot(view, press: string) {
+  const { key, x } = await spotFor(view, press)
+  await view.pointer({ type: 'down', x, y: 3, button: 'left', in: key })
+  await view.pointer({ type: 'up', x, y: 3, button: 'left', in: key })
+}
+const clientIn = async (view, key: string) => propsOf(nodesOf(await view.drawn()).find((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === key))
+
+test('the pointer over the mon shows its card, and a click on it pets it', async ($, on) => {
+  const { saved, toasts } = await startedWith($, on)
+  const view = await mount($, 'pokemon', 'Pokémon')
+  const spot = await clientIn(view, 'touch-haunter')
+  expect(spot.props.spots[0].card).toEqual(['Haunter, Lv. 27', 'HP 64/64', '619 XP to Lv. 28', 'Evolves into Gengar with a Link Cable, its button from Lv. 40', 'Friendship 97/255, wary of you'])
+  await view.resize({ columns: 40, rows: 10, in: 'touch-haunter' })
+  const onMon = Math.floor(((spot.props.spots[0].left + spot.props.spots[0].right) / 2) * 40)
+
+  await view.pointer({ type: 'move', x: 0, y: 5, in: 'touch-haunter' })
+  expect(textOf(await view.drawn({ in: 'touch-haunter' }))).not.toContain('Haunter, Lv. 27')
+  await view.pointer({ type: 'move', x: onMon, y: 5, in: 'touch-haunter' })
+  expect(textOf(await view.drawn({ in: 'touch-haunter' }))).toContain('619 XP to Lv. 28')
+
+  // A click beside the mon pets nothing, one on it pets it
+  await view.pointer({ type: 'down', x: 0, y: 5, button: 'left', in: 'touch-haunter' })
+  await view.pointer({ type: 'up', x: 0, y: 5, button: 'left', in: 'touch-haunter' })
+  expect(saved.pets).toBeUndefined()
+  await view.pointer({ type: 'down', x: onMon, y: 5, button: 'left', in: 'touch-haunter' })
+  await view.pointer({ type: 'up', x: onMon, y: 5, button: 'left', in: 'touch-haunter' })
+  expect(saved.pets).toBe(1)
+  expect(toasts.at(-1)).toMatch(/^Haunter .* ♥$/)
+
+  await view.pointer({ type: 'leave', x: onMon, y: 5, in: 'touch-haunter' })
+  expect(textOf(await view.drawn({ in: 'touch-haunter' }))).not.toContain('Haunter, Lv. 27')
+})
+
+test('a pointer passing over the mon fast, gone before the card draws, leaves no card behind', async ($, on) => {
+  await startedWith($, on)
+  const view = await mount($, 'pokemon', 'Pokémon')
+  const spot = await clientIn(view, 'touch-haunter')
+  await view.resize({ columns: 40, rows: 10, in: 'touch-haunter' })
+  const onMon = Math.floor(((spot.props.spots[0].left + spot.props.spots[0].right) / 2) * 40)
+  // The leave comes before the Client draws again after the move
+  await Promise.all([
+    view.pointer({ type: 'move', x: onMon, y: 5, in: 'touch-haunter' }),
+    view.pointer({ type: 'leave', x: onMon, y: 5, in: 'touch-haunter' }),
+  ])
+  expect(textOf(await view.drawn({ in: 'touch-haunter' }))).not.toContain('Haunter, Lv. 27')
+})
+
+test('the spot over the mon spans the stretch it walks, so it stays put as the mon moves', async ($, on) => {
+  const { clock } = await startedWith($, on)
+  const view = await mount($, 'pokemon', 'Pokémon')
+  const first = await clientIn(view, 'touch-haunter')
+  const pictures = new Set<string>()
+  for (let k = 0; k < 60; k++) {
+    await clock.advance(1000)
+    pictures.add(propsOf(nodesOf(await view.drawn()).find((n) => n.type === 'Svg')).source)
+    expect(await clientIn(view, 'touch-haunter')).toEqual(first)
+  }
+  expect(pictures.size).toBeGreaterThan(1)
+})
+
+test('the card counts the levels to a level evolution', async ($, on) => {
+  await startedWith($, on, { mon: 'dratini', stats: { dratini: { xp: 3375 } } })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  expect((await clientIn(view, 'touch-dratini')).props.spots[0].card).toEqual(['Dratini, Lv. 15', 'HP 40/40', '721 XP to Lv. 16', 'Evolves into Dragonair in 15 levels', 'Friendship 85/255, wary of you'])
+})
+
+test('on the desktop only the mon\'s pane opens, at the start and with /pokemon pane, the other tabs waiting for its buttons', async ($, on) => {
+  // The app already draws, as at a reload
+  const { opened, clock } = await startedWith($, on)
+  await clock.advance(100)
+  expect(opened).toEqual(['pokemon'])
+  await mount($, 'pokemon', 'Pokémon')
+  await run($, 'pane')
+  opened.length = 0
+  await run($, 'pane')
+  expect(opened).toEqual(['pokemon'])
+})
+
+test('the desktop app joining after the session starts opens no tabs beside the mon\'s', async ($, on) => {
+  on('session.attach', ($, e) => ({ clientId: e.clientId }))
+  const { opened, clock } = await startedWith($, on, {}, {}, ['terminal'])
+  await clock.advance(100)
+  expect(opened).toEqual(['pokemon'])
+  await $.session.attach({ surface: 'desktop', clientId: 'desktop:default' })
+  expect(opened).toEqual(['pokemon'])
+})
+
+test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settings tabs in front, the Journal counting what\'s new', async ($, on) => {
+  const { opened, closed, focused, clock, saved } = await startedWith($, on, { journal: [], debug: true })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  // Folded as it starts, only ⋯ shows, in the corner, and it unfolds the row, saved
+  expect((await clientIn(view, 'card')).props.buttons).toEqual([{ key: 'fold-buttons', label: '⋯', plain: true }])
+  expect(nodesOf(await view.drawn()).some((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'to-band')).toBe(false)
+  await view.press({ key: 'fold-buttons', in: 'card' })
+  expect(saved.paneButtons).toBe(true)
+  const row = await clientIn(view, 'card')
+  expect(row.props.buttons.map((b) => b.label)).toEqual(['📕 Pokédex', '📦 Box', '🎒 Bag', '🌱 Garden', '📓 Journal', '⚙ Settings', '🪪 Card', '⌃'])
+  // The band's button stands apart, on the row's left, the rest on its right
+  const nodes = nodesOf(await view.drawn())
+  const keyOf = (n) => n.key ?? propsOf(n).key
+  const rowBox = nodes.find((n) => (n.props?.children ?? n.children ?? []).some((c) => c?.type === 'Client' && keyOf(c) === 'card'))
+  expect((rowBox.props?.children ?? rowBox.children).map(keyOf)).toEqual(['to-band', 'card'])
+  expect(propsOf(rowBox).justifyContent).toBe('space-between')
+  opened.length = 0
+  closed.length = 0
+  for (const key of ['open-dex', 'open-box', 'open-journal', 'open-settings']) await view.press({ key, in: 'card' })
+  // Each asks to come to the front, and stays where it is among the tabs
+  expect(focused).toEqual(['pokedex', 'box', 'journal', 'settings'])
+  expect(closed).toEqual([])
+  expect(opened).toEqual(['pokedex', 'box', 'journal', 'settings'])
+  // A new entry while the Journal's tab isn't shown counts on its button
+  await run($, 'kill')
+  await clock.advance(100)
+  expect((await clientIn(view, 'card')).props.buttons[4].label).toMatch(/^📓 Journal \(\d+\)$/)
+})
+
+test('⇩ Band moves the mon to the band above the prompt, and the band\'s ⇧ Pane moves it back', async ($, on) => {
+  on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
+  const { opened, saved, toasts } = await startedWith($, on, { paneButtons: true })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await view.press({ key: 'to-band', in: 'to-band' })
+  expect(saved.pane).toBe(false)
+  // The desktop draws the band again only with the next message, so the toast says so
+  expect(toasts.at(-1)).toBe('Haunter is back above the prompt, where it shows once you send your next message.')
+  // A last draw of the closing pane leaves the mon on the band
+  await view.redraw()
+  const band = await $.ui.mount({
+    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  })
+  const back = await clientIn(band, 'to-pane')
+  expect(back.props.buttons).toEqual([{ key: 'to-pane', label: '⇧', tip: 'Pane', tipBelow: true, plain: true }])
+  // It stands at the band's right end, past the mon and its meters
+  const tree = await band.drawn()
+  const right = (tree.props?.children ?? tree.children).at(-1)
+  const last = (right.props?.children ?? right.children).at(-1)
+  expect(last.type === 'Client' && (last.key ?? propsOf(last).key)).toBe('to-pane')
+  opened.length = 0
+  await band.press({ key: 'to-pane', in: 'to-pane' })
+  expect(saved.pane).toBe(true)
+  expect(opened).toEqual(['pokemon'])
+  // A second press of a button drawn before the move does nothing
+  await band.press({ key: 'to-pane', in: 'to-pane' })
+  expect(opened).toEqual(['pokemon'])
+})
+
+test('a session that left the scene on the band opens no tab on start, and on the desktop says the band shows with the next message', async ($, on) => {
+  const { opened, toasts, clock } = await startedWith($, on, { pane: false })
+  await clock.advance(100)
+  expect(opened).toEqual([])
+  expect(toasts).toContain('Haunter is above the prompt, where it shows once you send your next message.')
+})
+
+test('a present waits in a row of its own with an Open button, and shows what was inside once open', async ($, on) => {
+  const { saved, toasts, clock } = await startedWith($, on, { presents: [{ event: 'Halloween' }] })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  expect(textOf(await view.drawn())).toContain('Halloween present')
+  expect(textOf(await view.drawn())).toContain('What could be inside?')
+  await view.press({ key: 'open-present', in: 'open-present' })
+  expect(toasts.at(-1)).toBe('You untie the ribbon...')
+  await clock.advance(3000)
+  expect(saved.presents).toEqual([])
+  expect(textOf(await view.drawn())).toMatch(/Inside was an? .+!/)
+  expect(nodesOf(await view.drawn()).some((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'open-present')).toBe(false)
+})
+
+test('a terminal session with the scene on the band says nothing of it', async ($, on) => {
+  const { toasts, clock } = await startedWith($, on, { pane: false }, {}, ['terminal'])
+  await clock.advance(100)
+  expect(toasts.filter((t) => t.includes('above the prompt'))).toEqual([])
+})
+
+test('a mon seen shows its types and how to get it, and one caught its family and its entry too', () => {
+  const dex = { squirtle: { seen: 1, caught: 1 }, blastoise: { seen: 2 }, eevee: { seen: 3, caught: 3 }, jolteon: { seen: 4 } }
+  const flavor = (key) => 'Entry of ' + key
+  expect(dexInfoLines(dex, 'blastoise', flavor)).toEqual(['Type: Water', 'Evolve Wartortle into Blastoise at Lv. 36', 'Catch it to read its Pokédex entry.'])
+  expect(dexInfoLines(dex, 'squirtle', flavor)).toEqual(['Entry of squirtle', 'Type: Water', 'Family: Squirtle → ??? → Blastoise', 'Found in the wild'])
+  expect(dexInfoLines(dex, 'eevee', flavor)[2]).toBe('Family: Eevee → (??? / Jolteon / ??? / Espeon / Umbreon)')
+  expect(dexInfoLines(dex, 'rattata', flavor)).toEqual([])
+  const species = {
+    flavor_text_entries: [
+      { language: { name: 'ja' }, version: { name: 'red' }, flavor_text: '...' },
+      { language: { name: 'en' }, version: { name: 'yellow' }, flavor_text: 'Yellow text' },
+      { language: { name: 'en' }, version: { name: 'red' }, flavor_text: 'After birth, its back swells\nand hardens into a\fshell.' },
+    ],
+  }
+  expect(flavorFrom(species)).toBe('After birth, its back swells and hardens into a shell.')
+})
+
+test('a caught mon clicked in the Pokédex reads its entry from PokéAPI once, and keeps it', async ($, on) => {
+  const fetched: string[] = []
+  on('http.fetch', ($, e) => {
+    fetched.push(e.url)
+    const species = { flavor_text_entries: [{ language: { name: 'en' }, version: { name: 'red' }, flavor_text: 'Its tail\nburns.' }] }
+    return { value: { status: 200, ok: true, text: JSON.stringify(species) } }
+  })
+  const dex = { charmander: { seen: 1, caught: 1 } }
+  const { saved, clock } = await startedWith($, on, { dex })
+  const view = await mount($, 'pokedex', 'Pokédex')
+  const pick = async () => {
+    await clickSpot(view, 'dex-pick-charmander')
+    await clock.advance(100)
+  }
+  await pick()
+  expect(saved.dexFlavor).toEqual({ charmander: 'Its tail burns.' })
+  expect(textOf(await view.drawn())).toContain('Its tail burns.')
+  expect(textOf(await view.drawn())).toContain('Family: Charmander → ??? → ???')
+  await pick()
+  expect(fetched).toEqual(['https://pokeapi.co/api/v2/pokemon-species/4'])
+})
+
+test('a Pokédex entry PokéAPI never answers is given up after 15 s, and a click asks again', async ($, on) => {
+  let asked = 0
+  on('http.fetch', () => {
+    asked++
+    return new Promise(() => {})
+  })
+  const { clock } = await startedWith($, on, { dex: { charmander: { seen: 1, caught: 1 } } })
+  const view = await mount($, 'pokedex', 'Pokédex')
+  await clickSpot(view, 'dex-pick-charmander')
+  await clock.advance(100)
+  expect(textOf(await view.drawn())).toContain('Reading its entry…')
+  await clock.advance(15000)
+  expect(textOf(await view.drawn())).toContain("Its entry couldn't be read. Click it to try again.")
+  await clickSpot(view, 'dex-pick-charmander')
+  await clock.advance(100)
+  expect(asked).toBe(2)
+})
+
+test('a page of the Pokédex has one click layer a row, not one a cell, each spot a cell of it', async ($, on) => {
+  await startedWith($, on, { dex: { pidgey: { seen: 1, caught: 1 } } })
+  const view = await mount($, 'pokedex', 'Pokédex')
+  const nodes = nodesOf(await view.drawn())
+  const pictures = nodes.filter((n) => n.type === 'Svg').length
+  const layers = nodes.filter((n) => n.type === 'Client' && (n.key ?? propsOf(n).key).startsWith('dex-row-'))
+  expect(layers.length).toBeLessThan(pictures)
+  expect(layers.reduce((sum, n) => sum + propsOf(n).props.spots.length, 0)).toBe(pictures)
+  const [first] = propsOf(layers[0]).props.spots
+  expect(first).toMatchObject({ press: 'dex-pick-bulbasaur', left: 0, card: ['#001 ???'] })
+})
+
+test('/pokemon dex on the desktop opens the Pokédex grid, a page at a time, with an entry for the mon clicked', async ($, on) => {
+  const dex = { rattata: { seen: 1 }, pikachu: { seen: 1, caught: 2, shiny: true } }
+  const { opened } = await startedWith($, on, { dex })
+  await mount($, 'pokemon', 'Pokémon')
+  expect(await run($, 'dex')).toMatch(/^Pokédex: seen 2, caught 1 of 151/)
+  expect(opened).toContain('pokedex')
+
+  const view = await mount($, 'pokedex', 'Pokédex')
+  const pictures = async () => nodesOf(await view.drawn()).filter((n) => n.type === 'Svg').map((n) => propsOf(n).alt)
+  const shown = async () => textOf(await view.drawn())
+  expect(await shown()).toContain('Seen 2, caught 1 of 151.')
+  expect(await shown()).toContain('Page 1 of 8')
+  const first = await pictures()
+  expect(first).toHaveLength(20)
+  expect(first[0]).toBe('#001 ???')
+  expect(first[18]).toBe('Rattata')
+
+  // The arrows are buttons in a Client, and each picture has a spot over it that takes a click
+  await view.press({ key: 'dex-next', in: 'dex-pager' })
+  expect(await shown()).toContain('Page 2 of 8')
+  expect(await shown()).toContain('Click a mon to see its entry.')
+  expect((await pictures())[4]).toBe('Pikachu')
+  const pikachu = await spotFor(view, 'dex-pick-pikachu')
+  await view.pointer({ type: 'move', x: pikachu.x, y: 3, in: pikachu.key })
+  expect(textOf(await view.drawn({ in: pikachu.key }))).toContain('Pikachu')
+  await view.pointer({ type: 'down', x: pikachu.x, y: 3, button: 'left', in: pikachu.key })
+  await view.pointer({ type: 'up', x: pikachu.x, y: 3, button: 'left', in: pikachu.key })
+  const entry = await shown()
+  expect(entry).toContain('#025 Pikachu, common. Caught ◓ ✦.')
+  expect(entry).toMatch(/First seen \d{4}-\d{2}-\d{2} \d{2}:\d{2}/)
+  expect(entry).toMatch(/First caught \d{4}-\d{2}-\d{2} \d{2}:\d{2}/)
+  expect(entry).toContain('Caught at least once')
+
+  await view.press({ key: 'dex-prev', in: 'dex-pager' })
+  await view.press({ key: 'dex-prev', in: 'dex-pager' })
+  expect(await shown()).toContain('Page 8 of 8')
+  expect((await pictures()).at(-1)).toBe('#151 ???')
+})
+
+test('the Pokédex pane fits more mons to a page as it grows, and keeps the page it was on', async ($, on) => {
+  await startedWith($, on)
+  await mount($, 'pokemon', 'Pokémon')
+  await run($, 'dex')
+  const view = await mount($, 'pokedex', 'Pokédex')
+  const pictures = async () => nodesOf(await view.drawn()).filter((n) => n.type === 'Svg').length
+  expect(await pictures()).toBe(20)
+  await view.press({ key: 'dex-next', in: 'dex-pager' })
+  await view.press({ key: 'dex-next', in: 'dex-pager' })
+  expect(textOf(await view.drawn())).toContain('Page 3 of 8')
+  // Wider and taller: the page grows to 40 mons at most, from the mon it started with, #041
+  await view.redraw({ title: 'Pokédex', isFocused: false, bodyColumns: 130, placement: 'dock', scroll: { offset: 0, bodyRows: 90 }, view: {} })
+  expect(await pictures()).toBe(40)
+  expect(textOf(await view.drawn())).toContain('Page 2 of 4')
+  expect(nodesOf(await view.drawn()).filter((n) => n.type === 'Svg').map((n) => propsOf(n).alt)[0]).toBe('#041 ???')
+})
+
+test('the grid takes cells about 11 columns wide, and as many rows as fit under the rest', () => {
+  expect(dexGrid(53, 60)).toEqual({ across: 4, down: 5 })
+  expect(dexGrid(130, 90)).toEqual({ across: 11, down: 9 })
+  expect(dexGrid(20, 10)).toEqual({ across: 3, down: 1 })
+})
+
+test('a page of the Pokédex shows caught mons in color, and the rest as silhouettes', () => {
+  const page = dexPage({ rattata: { seen: 1 }, pidgey: { seen: 1, caught: 2 } }, 20)
+  expect(page.entries.map((m) => m.key)).toEqual(DEX.slice(0, 20))
+  expect(page.entries[0]).toMatchObject({ label: '#001', alt: '#001 ???', detail: ['#001 ???. Not seen yet.'] })
+  expect(page.entries[18]).toMatchObject({ label: '#019', alt: 'Rattata' })
+  expect(page.entries[18].detail[0]).toBe('#019 Rattata, common. Seen, not caught yet.')
+  const fills = (svg) => new Set([...svg.matchAll(/fill="(#[0-9a-f]{6})"/g)].map((m) => m[1]))
+  expect([...fills(page.entries[0].svg)]).toEqual(['#4a4a5a'])
+  expect([...fills(page.entries[18].svg)]).toEqual(['#9a9ab0'])
+  expect(fills(page.entries[15].svg).size).toBeGreaterThan(3)
+})
+
+test('a page holds fewer mons when their pictures would pass what a drawn tree may hold', () => {
+  const all = Object.fromEntries(DEX.map((key) => [key, { seen: 1, caught: 1, shiny: true }]))
+  const pages = dexPages(all, 151)
+  expect(pages.length).toBeGreaterThan(1)
+  expect(pages.flat()).toEqual(DEX)
+  for (const keys of pages) expect(JSON.stringify(dexPage(all, 151, keys[0])).length).toBeLessThan(95000)
+  // Silhouettes are small, so a dex with nothing caught fits on one page
+  expect(dexPages({}, 151)).toHaveLength(1)
+})
+
+test('a catch counts in the dex and moves its last catch on; one from before counting counts once', () => {
+  expect(mergedDexEntry(undefined, { caught: 5 })).toEqual({ caught: 5, catches: 1, lastCaught: 5 })
+  expect(mergedDexEntry({ seen: 1, caught: 5, catches: 1, lastCaught: 5 }, { caught: 9 })).toEqual({ seen: 1, caught: 5, catches: 2, lastCaught: 9 })
+  expect(mergedDexEntry({ seen: 1, caught: 5 }, { caught: 9 })).toEqual({ seen: 1, caught: 5, catches: 2, lastCaught: 9 })
+  expect(mergedDexEntry({ seen: 1 }, { seen: 3 })).toEqual({ seen: 1 })
+})
+
+test('an entry tells when its mon was first seen, first and last caught, and how many times', () => {
+  const at = (h) => new Date(2026, 9, 27, h, 5).getTime()
+  const dex = { pikachu: { seen: at(9), caught: at(10), catches: 3, lastCaught: at(12) } }
+  expect(dexEntryLines(dex, 'pikachu')).toEqual([
+    '#025 Pikachu, common. Caught ◓.',
+    'First seen 2026-10-27 09:05',
+    'First caught 2026-10-27 10:05',
+    'Last caught 2026-10-27 12:05',
+    'Caught 3 times',
+  ])
+})
+
+test('/pokemon favorite picks a mon from the box for the Trainer Card', async ($, on) => {
+  const { saved } = await startedWith($, on, { stats: { ...structuredClone(STATS), dratini: { xp: 3375 } } })
+  expect(await run($, 'favorite')).toBe('No favorite picked, so your Trainer Card shows your highest level mon. /pokemon favorite <mon> picks one.')
+  expect(await run($, 'favorite pidgey')).toBe("Pidgey isn't in your box.")
+  expect(await run($, 'favorite nope')).toBe('Unknown mon "nope". /pokemon box lists yours.')
+  expect(await run($, 'favorite dratini')).toBe('Dratini is your favorite now. /pokemon card shows it on your Trainer Card.')
+  expect(saved.favorite).toBe('dratini')
+  expect(await run($, 'favorite')).toBe('Dratini is your favorite. /pokemon favorite <mon> picks one.')
+})
+
+test('/pokemon card saves the Trainer Card under ~/.claude, with the badges the save has earned', async ($, on) => {
+  const dex = { caterpie: { seen: 1, caught: 2 }, pikachu: { seen: 1, caught: 2, shiny: true }, rattata: { seen: 1 } }
+  const stats = { ...structuredClone(STATS), dratini: { xp: 3375, nickname: 'Noodle' } }
+  const { saved, files } = await startedWith($, on, { dex, stats, pets: 120, feeds: 7, favorite: 'dratini' }, { USERPROFILE: 'C:\\Users\\trainer' })
+  const path = 'C:/Users/trainer/.claude/pokemon-trainer-card.html'
+  expect(await run($, 'card Ash <Ketchum>')).toBe('Saved your Trainer Card to ' + path + '. Ask Claude to publish it as an Artifact to share it.')
+  expect(saved.trainer).toBe('Ash <Ketchum>')
+  const html = files[path]
+  // A whole document, so a browser shows the file as it is, then the page an Artifact takes
+  expect(html.startsWith('<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>')).toBe(true)
+  expect(html).toContain("<title>Ash &lt;Ketchum&gt;'s Trainer Card</title>")
+  expect(html).not.toContain('<Ketchum>')
+  // Boulder for a catch, Rainbow for Haunter, Soul for 100 pets, Marsh for Caterpie
+  expect(html).toContain('Badges 4 / 8')
+  expect(html).toContain('Noodle <small>Dratini</small>')
+  expect(html).toContain('<dt>Pokédex caught</dt><dd>2 / 151</dd>')
+  expect(html).toContain('<dt>Shiny caught</dt><dd>1</dd>')
+
+  expect(await run($, 'card')).toMatch(/^Saved your Trainer Card/)
+  expect(files[path]).toContain("<title>Ash &lt;Ketchum&gt;'s Trainer Card</title>")
+})
+
+test('the pane\'s card button saves a fresh Trainer Card and opens it in the browser', async ($, on) => {
+  const windows = { USERPROFILE: 'C:\\Users\\trainer', OS: 'Windows_NT' }
+  const { files, ran, toasts, saved } = await startedWith($, on, { paneButtons: true }, windows)
+  const view = await mount($, 'pokemon', 'Pokémon')
+  expect(await clientIn(view, 'card')).toBeDefined()
+  saved.pets = 100
+  await view.press({ key: 'open-card', in: 'card' })
+  expect(files['C:/Users/trainer/.claude/pokemon-trainer-card.html']).toContain('<div class="badge on"><i></i><b>Soul</b>')
+  expect(ran).toEqual([['cmd', '/c', 'start', '', 'C:\\Users\\trainer\\.claude\\pokemon-trainer-card.html']])
+  expect(toasts.at(-1)).toBe('Opened your Trainer Card.')
+})
+
+test('the card button opens the card with open on macOS and xdg-open elsewhere', async ($, on) => {
+  const { ran } = await startedWith($, on, { paneButtons: true }, { HOME: '/home/ash' })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await view.press({ key: 'open-card', in: 'card' })
+  expect(ran).toEqual([['uname', '-s'], ['xdg-open', '/home/ash/.claude/pokemon-trainer-card.html']])
+})
+
+test('a Client the desktop says failed has every Client drawn anew under fresh keys, at once, then after a wait that doubles while faults keep coming', () => {
+  // The kit can't fail a Client, so the ui.fault hook's work runs here on the module's state
+  let redraws = 0
+  const $ = { ui: { invalidate: () => redraws++, log: () => {} } }
+  Object.assign(S, { tick: 1000, clientGen: 0, clientsFaulted: false, clientsRedrawnAt: -Infinity, clientsWait: 200, paneVersion: 0 })
+  expect(clientKey('card')).toBe('card')
+  clientFaulted($, 'render')
+  expect([clientKey('card'), redraws, S.paneVersion]).toEqual(['card~1', 1, 1])
+  // Another soon after waits out the ten seconds since the last
+  S.tick += 100
+  clientFaulted($, 'render')
+  expect(clientKey('card')).toBe('card~1')
+  S.tick += 99
+  stepClients($)
+  expect(clientKey('card')).toBe('card~1')
+  S.tick += 1
+  stepClients($)
+  expect(clientKey('card')).toBe('card~2')
+  // Faults keeping on, the next wait is twice as long
+  clientFaulted($, 'load')
+  S.tick += 399
+  stepClients($)
+  expect(clientKey('card')).toBe('card~2')
+  S.tick += 1
+  stepClients($)
+  expect(clientKey('card')).toBe('card~3')
+  // After a calm spell a fault is answered at once, and the wait is back to ten seconds
+  S.tick += 10000
+  clientFaulted($, 'run')
+  expect(clientKey('card')).toBe('card~4')
+  expect(S.clientsWait).toBe(200)
+  // With no fault, nothing is drawn anew
+  const before = redraws
+  S.tick += 10000
+  stepClients($)
+  expect(redraws).toBe(before)
+})
+
+// A box with a hurt Dratini, a Vulpix a Fire Stone evolves, and a bag of three items
+const BAG_STATS = {
+  haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 50, at: 0 } },
+  dratini: { xp: 3375, caught: true, hp: { value: 5, at: 0 } },
+  vulpix: { xp: 1000, caught: true },
+}
+const BAG = { Potion: 2, 'Rare Candy': 1, 'Fire Stone': 1, Revive: 0 }
+
+test('the Bag tab opens from the pane\'s top row and /pokemon bag, a tile for each item held and none for one used up', async ($, on) => {
+  const { focused } = await startedWith($, on, { stats: structuredClone(BAG_STATS), bag: { ...BAG }, paneButtons: true })
+  const pane = await mount($, 'pokemon', 'Pokémon')
+  const row = nodesOf(await pane.drawn()).find((n) => n.type === 'Client' && propsOf(n).key === 'card')
+  expect(propsOf(row).props.buttons.map((b) => b.label)).toContain('🎒 Bag')
+  await pane.press({ key: 'open-bag', in: 'card' })
+  expect(focused).toContain('bag')
+  await run($, 'bag')
+  expect(focused.filter((id) => id === 'bag')).toHaveLength(2)
+  const bag = await mount($, 'bag', 'Bag')
+  const tree = await bag.drawn()
+  const tiles = async () => nodesOf(await bag.drawn()).filter((n) => n.type === 'Svg').map((n) => propsOf(n).alt)
+  // Under their kinds, and only kinds with an item held
+  expect(await tiles()).toEqual(['Fire Stone', 'Potion', 'Rare Candy'])
+  expect(textOf(tree)).toContain('Evolution')
+  expect(textOf(tree)).toContain('×2')
+  expect(textOf(tree)).toContain('Click an item to see what it does and use it.')
+  // The filters along the top are a choice of one, All lit, and one shows that kind alone
+  const filters = async () => (await bag.drawn({ in: 'bag-filter' })).children.map((b) => (b.props ?? b).label)
+  expect(await filters()).toEqual(['● All', '○ Evolution', '○ Medicine', '○ Training'])
+  await bag.press({ key: 'bag-filter-medicine', in: 'bag-filter' })
+  expect(await filters()).toEqual(['○ All', '○ Evolution', '● Medicine', '○ Training'])
+  expect(await tiles()).toEqual(['Potion'])
+  await bag.press({ key: 'bag-filter-all', in: 'bag-filter' })
+  expect(await tiles()).toEqual(['Fire Stone', 'Potion', 'Rare Candy'])
+})
+
+test('an item clicked in the Bag shows what it does and a button for each mon it works on now, and a press uses it', async ($, on) => {
+  const { saved, toasts } = await startedWith($, on, { stats: structuredClone(BAG_STATS), bag: { ...BAG } })
+  const bag = await mount($, 'bag', 'Bag')
+  const uses = async () => (await bag.drawn({ in: 'bag-use' })).children.map((b) => (b.props ?? b).label)
+  // A Potion works on the hurt Dratini alone
+  await clickSpot(bag, 'bag-medicine-pick-potion')
+  expect(textOf(await bag.drawn())).toContain('Gives a mon back 20 HP')
+  expect(await uses()).toEqual(['Dratini Lv. 15'])
+  await bag.press({ key: 'bag-use-potion-dratini', in: 'bag-use' })
+  expect(saved.bag.Potion).toBe(1)
+  expect(saved.stats.dratini.hp.value).toBeGreaterThan(5)
+  expect(toasts.at(-1)).toMatch(/^You use a Potion\. Dratini is back to/)
+  // Rare Candy on any of them, the mon on show first
+  await clickSpot(bag, 'bag-training-pick-rarecandy')
+  expect(await uses()).toEqual(['Haunter Lv. 27', 'Dratini Lv. 15', 'Vulpix Lv. 10'])
+  await bag.press({ key: 'bag-use-rarecandy-vulpix', in: 'bag-use' })
+  expect(saved.bag['Rare Candy']).toBeUndefined()
+  expect(saved.stats.vulpix.xp).toBe(11 ** 3)
+  // Used up, its tile is gone
+  expect(nodesOf(await bag.drawn()).filter((n) => n.type === 'Svg').map((n) => propsOf(n).alt)).toEqual(['Fire Stone', 'Potion'])
+  // A kind filtered to whose last item was used up shows them all again
+  expect((await bag.drawn({ in: 'bag-filter' })).children.map((b) => (b.props ?? b).label)).toEqual(['● All', '○ Evolution', '○ Medicine'])
+})
+
+test('a stone from the Bag lists only the mons it evolves, and puts the one pressed on show to evolve it', async ($, on) => {
+  const { saved } = await startedWith($, on, { stats: structuredClone(BAG_STATS), bag: { 'Fire Stone': 1 } })
+  const bag = await mount($, 'bag', 'Bag')
+  await clickSpot(bag, 'bag-evolution-pick-firestone')
+  expect((await bag.drawn({ in: 'bag-use' })).children.map((b) => (b.props ?? b).label)).toEqual(['Vulpix Lv. 10'])
+  await bag.press({ key: 'bag-use-firestone-vulpix', in: 'bag-use' })
+  expect(saved.mon).toBe('vulpix')
+})
+
+test('a stone from the Bag that would be turned down leaves the mon on show as it was', async ($, on) => {
+  const { saved, toasts } = await startedWith($, on, { stats: structuredClone(BAG_STATS), bag: { 'Fire Stone': 1 } })
+  const bag = await mount($, 'bag', 'Bag')
+  await clickSpot(bag, 'bag-evolution-pick-firestone')
+  // Another session spends the stone meanwhile
+  saved.bag = {}
+  await bag.press({ key: 'bag-use-firestone-vulpix', in: 'bag-use' })
+  expect(toasts.at(-1)).toBe('You have no Fire Stone. /pokemon bag lists your items.')
+  expect(saved.mon).toBe('haunter')
+})
+
+test('an item no mon can use now says so in the Bag, and a Lucky Egg has one button for the mon on show', async ($, on) => {
+  await startedWith($, on, { stats: structuredClone(BAG_STATS), bag: { Revive: 1, 'Lucky Egg': 1 } })
+  const bag = await mount($, 'bag', 'Bag')
+  await clickSpot(bag, 'bag-medicine-pick-revive')
+  expect(textOf(await bag.drawn())).toContain('No mon in your box can use it now.')
+  await clickSpot(bag, 'bag-training-pick-luckyegg')
+  expect((await bag.drawn({ in: 'bag-use' })).children.map((b) => (b.props ?? b).label)).toEqual(['Use on Haunter'])
+})
+
+test('the terminal pane has no card button', async ($, on) => {
+  await startedWith($, on)
+  const view = await $.ui.mount({
+    plugin: 'pokemon-mod',
+    surface: 'terminal',
+    component: 'Pane',
+    requestId: 'pokemon',
+    props: { title: 'Pokémon', isFocused: false, bodyColumns: 53, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} },
+  })
+  expect(nodesOf(await view.drawn()).some((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'card')).toBe(false)
+})
+
+test('the badges come from the save: catches, levels, an evolved mon, pets, and a Bug', () => {
+  const earned = (save) => BADGES.filter((b) => b.earned(trainerStats(save))).map((b) => b.name)
+  expect(earned({})).toEqual([])
+  const dex = Object.fromEntries(['caterpie', 'pidgey', 'rattata', 'spearow', 'ekans', 'zubat', 'oddish', 'paras', 'diglett', 'meowth'].map((k) => [k, { seen: 1, caught: 1 }]))
+  expect(earned({ dex, stats: { pidgeot: { xp: 125000 } }, pets: 99 })).toEqual(['Boulder', 'Cascade', 'Thunder', 'Rainbow', 'Marsh', 'Volcano'])
+  expect(earned({ stats: { abra: { xp: 125 } }, pets: 100 })).toEqual(['Soul'])
+  // A mon lost or run away counts for nothing
+  expect(earned({ stats: { pidgeot: { xp: 125000, dead: { at: 0 } } } })).toEqual([])
+})
+
+test('every gen 1 mon has its Red and Blue types, one or two of the 15', () => {
+  expect(Object.keys(MON_TYPES).sort()).toEqual([...DEX].sort())
+  for (const key of DEX) {
+    expect(MON_TYPES[key].length).toBeGreaterThan(0)
+    expect(MON_TYPES[key].every((type) => TYPES.includes(type))).toBe(true)
+  }
+  const count = (type) => DEX.filter((key) => MON_TYPES[key].includes(type)).length
+  expect(TYPES.map(count)).toEqual([24, 12, 32, 14, 9, 5, 8, 33, 14, 19, 14, 12, 11, 3, 3])
+  expect(BUGS).toEqual(['caterpie', 'metapod', 'butterfree', 'weedle', 'kakuna', 'beedrill', 'paras', 'parasect', 'venonat', 'venomoth', 'scyther', 'pinsir'])
+})
+
+test('a Type Medal is bronze for a species of the type, silver for half of them, and gold for all', () => {
+  const caught = (...keys) => Object.fromEntries(keys.map((key) => [key, { seen: 1, caught: 1 }]))
+  const medal = (dex, type) => typeMedals(dex).find((m) => m.type === type)
+  expect(medal({}, 'Ghost')).toEqual({ type: 'Ghost', caught: 0, total: 3, goals: [1, 2, 3], tier: null })
+  expect(medal(caught('gastly'), 'Ghost').tier).toBe('bronze')
+  expect(medal(caught('gastly', 'haunter'), 'Ghost').tier).toBe('silver')
+  expect(medal(caught('gastly', 'haunter', 'gengar'), 'Ghost').tier).toBe('gold')
+  // Two types count for both, and a mon only seen counts for neither
+  expect(medal(caught('gastly'), 'Poison')).toMatchObject({ caught: 1, total: 33, goals: [1, 17, 33], tier: 'bronze' })
+  expect(medal({ psyduck: { seen: 1 } }, 'Water').tier).toBe(null)
+})
+
+test('the Trainer Card shows each Type Medal with its tier and the next goal', () => {
+  const dex = { gastly: { seen: 1, caught: 1 }, haunter: { seen: 1, caught: 1 }, gengar: { seen: 1, caught: 1 }, psyduck: { seen: 1, caught: 1 } }
+  const html = cardHtml({ dex }, 0)
+  expect(html).toContain('<span class="label">Type Medals · 1 gold · 2 bronze</span>')
+  expect(html).toContain('<div class="medal gold"><i></i><b>Ghost</b><span>3 / 3 · Complete</span></div>')
+  expect(html).toContain('<div class="medal bronze"><i></i><b>Water</b><span>1 / 32 · Silver at 16</span></div>')
+  expect(html).toContain('<div class="medal none"><i></i><b>Dragon</b><span>0 / 3 · Bronze at 1</span></div>')
+  expect(html.match(/class="medal /g)).toHaveLength(15)
+})
+
+test('the card tells the achievements, friendship in hearts, the shinies, the Pokédex as a strip, and the mons lost', () => {
+  const dex = { pikachu: { seen: 1, caught: 2, shiny: true }, rattata: { seen: 1 } }
+  const stats = { dratini: { xp: 30 ** 3, friendship: 230 }, abra: { xp: 20 ** 3 } }
+  const graveyard = [{ mon: 'pidgey', level: 12, nickname: 'Birdie', at: 0 }]
+  const html = cardHtml({ dex, stats, hatched: 10, bugsFixed: 3, pets: 300, feeds: 250, graveyard, favorite: 'dratini' }, 0)
+  // Egg Hatcher and Caretaker are done
+  expect(html).toContain('Achievements · 2 / ' + ACHIEVEMENTS.length)
+  expect(html).toContain('<div class="feat on"><b>Egg Hatcher</b>')
+  expect(html).toContain('<b>Bug Fixer</b><span>Fix 25 Bugs</span><meter min="0" max="25" value="3"></meter><span>3 / 25</span>')
+  // 230 of 255 is four and a half hearts, rounded to five
+  expect(html).toContain('<span class="hearts">♥♥♥♥♥</span> 230 · Best friend')
+  expect(html).toContain('<dt>Eggs hatched</dt><dd>10</dd><dt>Bugs fixed</dt><dd>3</dd><dt>Best friend</dt><dd>Dratini · 230</dd>')
+  expect(html).toContain('<span class="label">Shiny gallery</span>')
+  expect(html.match(/<i class="(caught|seen|none)"/g)).toHaveLength(151)
+  expect(html).toContain('<i class="caught" title="#025 Pikachu">')
+  expect(html).toContain('<i class="seen" title="#019 Rattata">')
+  expect(html).toContain('<i class="none" title="#001 ???">')
+  expect(html).toContain('<li>Birdie (Pidgey), Lv. 12</li>')
+})
+
+test('a card with no shinies and no losses leaves those sections out', () => {
+  const html = cardHtml({ stats: { abra: { xp: 125 } } }, 0)
+  expect(html).not.toContain('Shiny gallery')
+  expect(html).not.toContain('In memory')
+})
+
+test('/pokemon card theme colors the frame, and saves it for later cards', async ($, on) => {
+  const { saved, files } = await startedWith($, on, {}, { USERPROFILE: 'C:\\Users\\trainer' })
+  expect(await run($, 'card theme purple')).toBe('Pick a theme of red, blue, yellow, or gold, like /pokemon card theme blue.')
+  expect(await run($, 'card theme blue')).toMatch(/^Saved your Trainer Card/)
+  expect(saved.cardTheme).toBe('blue')
+  expect(saved.trainer).toBeUndefined()
+  expect(files['C:/Users/trainer/.claude/pokemon-trainer-card.html']).toContain(':root { --frame: #2f5fb8 }')
+})
+
+test('the box pane shows your mons with their levels, marks, and hearts, and a click opens a card that shows one or makes it a buddy', async ($, on) => {
+  const stats = {
+    ...structuredClone(STATS),
+    dratini: { xp: 31 ** 3, friendship: 160, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } },
+    pidgey: { xp: 6 ** 3, everstone: true, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } },
+  }
+  const { saved, toasts } = await startedWith($, on, { stats })
+  const view = await mount($, 'box', 'Box')
+  const shown = async () => textOf(await view.drawn())
+  expect(await shown()).toContain('3 mons in your box.')
+  const cells = nodesOf(await view.drawn()).filter((n) => n.type === 'Svg').map((n) => propsOf(n).alt)
+  expect(cells).toEqual(['Dratini', 'Haunter', 'Pidgey'])
+  expect(await shown()).toContain('Lv. 31')
+  expect(await shown()).toContain('Lv. 6 ◆')
+  expect(await shown()).toContain('♥♥♥♡♡')
+  expect(await shown()).toContain('Click a mon to see its card.')
+
+  const pick = (name: string) => clickSpot(view, 'box-pick-' + name)
+  await pick('dratini')
+  expect(await shown()).toContain('Dratini, Lv. 31')
+  await view.press({ key: 'box-buddy-dratini', in: 'box-actions' })
+  expect(saved.buddies).toEqual(['dratini'])
+  expect(await shown()).toContain('Lv. 31 ☆')
+  await view.press({ key: 'box-buddy-dratini', in: 'box-actions' })
+  expect(saved.buddies ?? []).toEqual([])
+  await pick('pidgey')
+  await view.press({ key: 'box-show-pidgey', in: 'box-actions' })
+  expect(saved.mon).toBe('pidgey')
+  expect(await shown()).toContain('Lv. 6 ★◆')
+  expect(toasts.join(' ')).toContain('Dratini goes back in its ball.')
+})
+
+test('a page of the Pokédex shows 40 mons at most, however big the pane', async ($, on) => {
+  expect(pageFit(dexGrid(200, 200))).toBe(40)
+  expect(pageFit(dexGrid(60, 40))).toBe(dexGrid(60, 40).across * dexGrid(60, 40).down)
+  await startedWith($, on)
+  const view = await $.ui.mount({
+    plugin: 'pokemon-mod',
+    surface: 'desktop',
+    component: 'Pane',
+    requestId: 'pokedex',
+    props: { title: 'Pokédex', isFocused: false, bodyColumns: 200, placement: 'dock', scroll: { offset: 0, bodyRows: 200 }, view: {} },
+  })
+  expect(nodesOf(await view.drawn()).filter((n) => n.type === 'Svg')).toHaveLength(40)
+  expect(textOf(await view.drawn())).toContain('Page 1 of 4')
+})
+
+test('a mon\'s card in the box tells the story of its first catch, as the Pokédex keeps it', async ($, on) => {
+  const story = 'Came when Claude first used the skill translate, in work'
+  await startedWith($, on, { dex: { haunter: { seen: 1, caught: 1, story } } })
+  const view = await mount($, 'box', 'Box')
+  await clickSpot(view, 'box-pick-haunter')
+  expect(textOf(await view.drawn())).toContain(story)
+})
+
+test("the scene's frames draw again only what reads them, not every pane of the mod", async ($, on) => {
+  let invalidates = 0
+  let frames = 0
+  on('ui.invalidate', ($, e, next) => {
+    invalidates++
+    return next(e)
+  })
+  on('state.set', ($, e, next) => {
+    frames++
+    return next(e)
+  })
+  const { clock } = await startedWith($, on, { wander: false })
+  const pane = await mount($, 'pokemon', 'Haunter')
+  await mount($, 'box', 'Box')
+  await clock.advance(1000)
+  const before = JSON.stringify(await pane.drawn())
+  invalidates = 0
+  frames = 0
+  expect(await run($, 'attack')).toMatch(/^Haunter used /)
+  await clock.advance(1500)
+  // The move plays in the pane frame by frame, and the box isn't asked to draw again for it
+  expect(frames).toBeGreaterThan(5)
+  expect(invalidates).toBeLessThan(3)
+  expect(JSON.stringify(await pane.drawn())).not.toBe(before)
+})
+
+test('the Settings tab compares the choices side by side when wide enough, and lists them under each row when narrow', async ($, on) => {
+  await startedWith($, on, { difficulty: 'pallet' })
+  const textsOf = async (view) => {
+    const found: string[] = []
+    const walk = (node) => {
+      if (!node || typeof node !== 'object') return
+      const props = node.props ?? node
+      const kids = node.children ?? props.children ?? []
+      if (node.type === 'Text') found.push(kids.filter((k) => typeof k === 'string').join('') + (props.dimColor ? ' (dim)' : ''))
+      for (const child of kids) walk(child)
+    }
+    walk(await view.drawn())
+    return found
+  }
+  const props = (bodyColumns) => ({ title: 'Settings', isFocused: false, bodyColumns, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} })
+  const view = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'settings', props: props(48) })
+  const narrow = await textsOf(view)
+  expect(narrow).toContain('Pallet Town: soft, every 45 s')
+  expect(narrow).toContain('Indigo League: hard, every 25 s (dim)')
+  // Tests play in Free mode unless told otherwise
+  expect(narrow).toContain('Trainer: your box (dim)')
+  expect(narrow).toContain('Free: any mon')
+  // Quests are turned on and off with one button, as every other setting is
+  const quests = (await view.drawn({ in: 'setting-quests' })).children.map((b) => (b.props ?? b).label)
+  expect(quests).toEqual(['Turn on'])
+  await view.press({ key: 'setting:quests on', in: 'setting-quests' })
+  expect((await view.drawn({ in: 'setting-quests' })).children.map((b) => (b.props ?? b).label)).toEqual(['Turn off'])
+  await view.redraw(props(100))
+  const wide = await textsOf(view)
+  expect(wide).toContain('soft, every 45 s')
+  expect(wide).not.toContain('Pallet Town: soft, every 45 s')
+})
+
+test("What's new opens in front once after an update, and /pokemon news again any time", async ($, on) => {
+  const { saved, opened, focused } = await startedWith($, on, { newsSeen: '0.52.0', pane: true })
+  expect(opened).toContain('whatsnew')
+  expect(focused).toContain('whatsnew')
+  expect(saved.newsSeen).toBe(LATEST_NEWS)
+  const tab = await mount($, 'whatsnew', "What's new")
+  const drawn = JSON.stringify(await tab.drawn())
+  expect(drawn).toContain(LATEST_NEWS)
+  expect(drawn).toContain(NEWS[0].items[0])
+  // With the mon's pane drawn on the desktop, the command opens the tab too
+  await mount($, 'pokemon', 'Pokémon')
+  expect(await run($, 'news')).toContain('• ' + NEWS[0].items[0])
+  expect(opened.filter((id) => id === 'whatsnew')).toHaveLength(2)
+})
+
+test("What's new stays shut once seen, and for a save still choosing its partner", async ($, on) => {
+  const { saved, opened } = await startedWith($, on, { newsSeen: '0.52.0', mode: 'trainer', mon: undefined, stats: {} })
+  expect(opened).not.toContain('whatsnew')
+  // Everything is new to it, so it starts having seen this update's
+  expect(saved.newsSeen).toBe(LATEST_NEWS)
+  expect(compareVersions('0.53.10', '0.53.3')).toBeGreaterThan(0)
+  expect(compareVersions('0.53', '0.53.0')).toBe(0)
+})
+
+test('the box orders its mons by level, Pokédex number, friendship, or newest catch, and shows only those that can evolve now when asked', async ($, on) => {
+  const full = { food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } }
+  const stats = {
+    ...structuredClone(STATS),
+    dratini: { xp: 31 ** 3, friendship: 160, ...full },
+    pidgey: { xp: 6 ** 3, friendship: 220, ...full },
+    abra: { xp: 10 ** 3, friendship: 90, ...full },
+  }
+  const dex = { pidgey: { seen: 1, caught: 100, lastCaught: 900 }, abra: { seen: 1, caught: 500 }, dratini: { seen: 1, caught: 300 } }
+  await startedWith($, on, { stats, dex })
+  const view = await mount($, 'box', 'Box')
+  const cells = async () => nodesOf(await view.drawn()).filter((n) => n.type === 'Svg').map((n) => propsOf(n).alt)
+  expect(await cells()).toEqual(['Dratini', 'Haunter', 'Abra', 'Pidgey'])
+  await view.press({ key: 'box-order-dex', in: 'box-order' })
+  expect(await cells()).toEqual(['Pidgey', 'Abra', 'Haunter', 'Dratini'])
+  await view.press({ key: 'box-order-friendship', in: 'box-order' })
+  expect((await cells())[0]).toBe('Pidgey')
+  // The newest catch first, and Haunter, never caught here, last
+  await view.press({ key: 'box-order-newest', in: 'box-order' })
+  expect(await cells()).toEqual(['Pidgey', 'Abra', 'Dratini', 'Haunter'])
+  // Dratini is past its level, Lv. 30; Abra waits for a trade's Link Cable, and Pidgey for Lv. 18
+  await view.press({ key: 'box-filter-ready', in: 'box-filter' })
+  expect(await cells()).toEqual(['Dratini'])
+  expect(textOf(await view.drawn())).toContain('Lv. 31 ✨')
+  expect(textOf(await view.drawn())).toContain('4 mons in your box.')
+  await view.press({ key: 'box-filter-all', in: 'box-filter' })
+  expect(await cells()).toHaveLength(4)
+})
+
+test("the Pokédex shows how far along it is, the seen still to catch, and the Type Medal nearest its next tier", async ($, on) => {
+  await startedWith($, on, { dex: { pidgey: { seen: 1, caught: 1 }, rattata: { seen: 1 } } })
+  const view = await mount($, 'pokedex', 'Pokédex')
+  const shown = textOf(await view.drawn())
+  expect(shown).toContain('Seen 2, caught 1 of 151.')
+  expect(shown).toContain('1%')
+  expect(shown).toContain('1 seen but not caught yet. Click one to see how to get it.')
+  expect(shown).toMatch(/Next Type Medal: \w+ (bronze|silver), \d+ more \w+ species to catch\./)
+})
+
+test("the mon's card tells how far a friendship's or a stone's evolution is, and an Everstone holding it back", () => {
+  const was = { stats: S.stats, cozy: S.cozy }
+  S.stats = { pichu: { xp: 1000, friendship: 200 }, pikachu: { xp: 20 ** 3 }, haunter: { xp: 45 ** 3, everstone: true } }
+  S.cozy = false
+  expect(monCard('pichu')).toContain('Evolves into Pikachu with 20 more friendship')
+  expect(monCard('pikachu')).toContain('Evolves into Raichu with a Thunder Stone, its button from Lv. 30')
+  expect(monCard('haunter')).toContain("Holds an Everstone, so it won't evolve")
+  S.cozy = true
+  expect(monCard('pikachu')).toContain('Evolves into Raichu, no Thunder Stone needed in Cozy mode, its button from Lv. 30')
+  Object.assign(S, was)
+})
+
+test("the card over the mon on show tells a Lucky Egg's and a Soothe Bell's turns left", async ($, on) => {
+  await startedWith($, on, { lucky: 5, soothe: 12 })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  const card = (await clientIn(view, 'touch-haunter')).props.spots[0].card
+  expect(card).toContain('🥚 Lucky Egg: Double the XP for 5 more turns')
+  expect(card).toContain('🔔 Soothe Bell: Double the friendship for 12 more turns')
+})
+
+test("only the picture takes each frame's key, so the spot's Client over the mon keeps its place as the frames change", async ($, on) => {
+  const { clock } = await startedWith($, on, { wander: true })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  const keyOf = (n) => n.key ?? propsOf(n).key
+  const frameBoxes = async () => nodesOf(await view.drawn()).filter((n) => /^pokemon-\d+$/.test(String(keyOf(n))))
+  const first = (await frameBoxes()).map(keyOf)
+  expect(await run($, 'attack')).toMatch(/^Haunter used /)
+  await clock.advance(1500)
+  // The frames moved on, each under a key of its own holding the picture alone
+  expect((await frameBoxes()).map(keyOf)).not.toEqual(first)
+  for (const box of await frameBoxes()) expect(nodesOf(box).some((n) => n.type === 'Client')).toBe(false)
+  const scene = nodesOf(await view.drawn()).find((n) => keyOf(n) === 'scene')
+  expect(nodesOf(scene).some((n) => n.type === 'Client' && keyOf(n) === 'touch-haunter')).toBe(true)
+})
+
+test('while a fault waits for its redraw, buttons draw as plain text and the spots not at all, and a turn ending draws the Clients again at the next tick', () => {
+  const elements = { Text: (p) => ({ type: 'Text', ...p }), Client: (p) => ({ type: 'Client', ...p }) }
+  const fake = { ui: { invalidate: () => {}, log: () => {} } }
+  const buttons = [{ key: 'open-settings', label: '⚙ Settings' }, { key: 'fold-buttons', label: '⌃' }]
+  Object.assign(S, { tick: 1000, clientGen: 0, clientsFaulted: false, clientsRedrawnAt: -Infinity, clientsWait: 200, paneVersion: 0 })
+  // A first fault draws them anew at once; a second soon after leaves them out until the wait passes
+  clientFaulted(fake, 'render')
+  expect(buttonsClient(elements, 'card', buttons).type).toBe('Client')
+  clientFaulted(fake, 'render')
+  expect(buttonsClient(elements, 'card', buttons)).toEqual({ type: 'Text', dimColor: true, children: ['⚙ Settings   ⌃'] })
+  expect(touchSpots(elements)('haunter', 0, 1)).toBeNull()
+  retryClients()
+  stepClients(fake)
+  expect(S.clientsFaulted).toBe(false)
+  expect(buttonsClient(elements, 'card', buttons).type).toBe('Client')
+})

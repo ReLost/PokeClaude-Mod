@@ -1,0 +1,342 @@
+import { test, expect, mock } from '../tests/kit.ts'
+import { DEX, isCaught, LEGENDARY } from './dex.js'
+import { baseOf, canBreed, EGG_STEPS, eggRowStamps, newEgg, ROW_HEIGHT, ROW_WIDTH } from './egg.js'
+import { preEvolutionOf } from './evolutions.js'
+import { SPRITES } from './frames.js'
+import { stampsSvg } from './paint.js'
+
+const STATS = { haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } } }
+const PIDGEY_EGG = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 0, total: 300 }
+
+// A session showing Haunter on the desktop, whose Bash calls work but for `false`
+async function startedWith($, on, extra: Record<string, unknown> = {}) {
+  const saved: Record<string, any> = { mon: 'haunter', stats: structuredClone(STATS), ...extra }
+  const toasts: string[] = []
+  const clock = mock.clock(on, { now: 0 })
+  on('store.get', ($, e) => ({ value: saved[e.key] }))
+  on('store.set', ($, e) => {
+    saved[e.key] = structuredClone(e.value)
+    return { value: undefined }
+  })
+  on('store.keys', () => ({ value: Object.keys(saved) }))
+  on('store.delete', ($, e) => {
+    delete saved[e.key]
+    return { value: undefined }
+  })
+  on('env.get', () => ({ value: undefined }))
+  on('session.start', () => ({ cwd: '/' }))
+  on('session.surfaces', () => ({ value: ['terminal'] }))
+  on('command.register', () => ({ value: undefined }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.close', () => ({ value: undefined }))
+  on('ui.toast', ($, e) => {
+    toasts.push(e.text)
+    return { value: undefined }
+  })
+  on('ui.log', () => ({ value: undefined }))
+  on('ui.blit', () => ({ value: {} }))
+  on('turn.complete', () => ({ text: '' }))
+  on('agent.list', () => ({ value: [] }))
+  on('tool.call', { tool: 'Bash' }, (_, e) => (e.command === 'false' ? { isError: true as const, result: 'Exit code 1', text: 'Exit code 1' } : { result: { stdout: 'ok', stderr: '', interrupted: false } }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  return { saved, toasts, clock }
+}
+
+const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
+const answer = ($) => $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 1000, isAborted: false, reason: 'answer' })
+const bash = ($, command: string, agentId?: string) => $.tool.call({ tool: 'Bash', command, ...(agentId ? { agentId } : {}) })
+
+test('an Egg holds a gen 1 base form not caught yet, never a legendary, with steps by its rarity', () => {
+  const bases = DEX.filter((key) => preEvolutionOf(key) === null && !LEGENDARY.includes(key))
+  const dex = Object.fromEntries(bases.filter((key) => key !== 'pidgey').map((key) => [key, { seen: 1, caught: 1 }]))
+  for (let k = 0; k < 20; k++) {
+    const egg = newEgg(dex, Math.random)
+    expect(egg.mon).toBe('pidgey')
+    expect(egg).toMatchObject({ key: 'pidgey', tier: 'common', steps: 0, total: EGG_STEPS.common })
+  }
+  // With every base form caught, any of them comes
+  const all = Object.fromEntries(bases.map((key) => [key, { seen: 1, caught: 1 }]))
+  for (let k = 0; k < 50; k++) {
+    const egg = newEgg(all, Math.random)
+    expect(bases).toContain(egg.key)
+    expect(egg.total).toBe(EGG_STEPS[egg.tier])
+  }
+})
+
+test('every 40 answered turns with no Egg carried, the mon finds one', async ($, on) => {
+  const { saved, toasts } = await startedWith($, on, { eggTurns: 38 })
+  await answer($)
+  expect(saved.eggTurns).toBe(39)
+  expect(saved.egg).toBeUndefined()
+  await answer($)
+  expect(saved.eggTurns).toBe(0)
+  expect(saved.egg).toMatchObject({ steps: 0, total: EGG_STEPS[saved.egg.tier] })
+  expect(preEvolutionOf(saved.egg.key)).toBe(null)
+  // It never tells how many steps, since that would tell how rare a mon is inside
+  expect(toasts.at(-1)).toBe('Haunter found an Egg! It hatches as you work, a step for each tool call that works.')
+  // Carrying one, the turns aren't counted
+  await answer($)
+  expect(saved.eggTurns).toBe(0)
+})
+
+test('each tool call that works is a step, and one that fails or a subagent\'s is not', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { egg: PIDGEY_EGG, bugs: false })
+  await bash($, 'ok')
+  await bash($, 'ok')
+  // Steps are counted here and saved a few seconds on, so a run of calls costs one write
+  expect(saved.egg.steps).toBe(0)
+  await clock.advance(5000)
+  expect(saved.egg.steps).toBe(2)
+  await bash($, 'false')
+  await bash($, 'ok', 'a1')
+  await clock.advance(5000)
+  expect(saved.egg.steps).toBe(2)
+  expect(await run($, 'stats')).toContain('\n  Egg         It looks like it will take a while to hatch.\n')
+})
+
+test('the last step leaves the Egg ready, and once told it hatches, the mon in it joining the box as a catch does', async ($, on) => {
+  const { saved, toasts, clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, steps: 299 } })
+  expect(await run($, 'hatch')).toBe("The Egg isn't ready yet. Sounds come from inside! It's going to hatch soon!")
+  await bash($, 'ok')
+  expect(toasts.at(-1)).toBe('The Egg is ready to hatch! Press Hatch, or /pokemon hatch.')
+  expect(saved.egg).toMatchObject({ steps: 300, ready: true })
+  expect(saved.egg.hatching).toBeUndefined()
+  // It waits, however much more work is done
+  await bash($, 'ok')
+  await clock.advance(4000)
+  expect(saved.egg).toMatchObject({ steps: 300, ready: true })
+  expect(await run($, 'stats')).toContain("It's ready to hatch!")
+  expect(await run($, 'hatch')).toBe('Oh? The Egg is hatching!')
+  expect(saved.egg.hatching).toBe(true)
+  expect(await run($, 'hatch')).toBe('The Egg is hatching already!')
+  await clock.advance(4000)
+  expect(toasts).toContain('Congratulations! A Pidgey hatched from the Egg! It joined your box.')
+  expect(saved.egg).toBeUndefined()
+  expect(saved.stats.pidgey).toEqual({ xp: 125, caught: true, parked: true })
+  expect(isCaught(saved.dex.pidgey)).toBe(true)
+  expect(saved.hatched).toBe(1)
+})
+
+test('a shiny Egg hatches a shiny mon, marked shiny in the Pokédex', async ($, on) => {
+  const { saved, toasts, clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, variant: 'shiny', steps: 299 } })
+  await bash($, 'ok')
+  await run($, 'hatch')
+  await clock.advance(4000)
+  expect(toasts).toContain('Congratulations! A shiny Pidgey hatched from the Egg! It joined your box.')
+  expect(saved.dex.pidgey.shiny).toBe(true)
+})
+
+test('an Egg left hatching when its session closed hatches as the next one starts', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, steps: 300, hatching: true } })
+  await clock.advance(4000)
+  expect(saved.egg).toBeUndefined()
+  expect(saved.stats.pidgey).toBeDefined()
+})
+
+const mountPane = ($, bodyRows = 60) =>
+  $.ui.mount({
+    plugin: 'pokemon-mod',
+    surface: 'desktop',
+    component: 'Pane',
+    requestId: 'pokemon',
+    props: { title: 'Pokémon', isFocused: false, bodyColumns: 53, placement: 'dock', scroll: { offset: 0, bodyRows }, view: {} },
+  })
+function nodesOf(tree) {
+  const nodes: any[] = []
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return
+    nodes.push(node)
+    for (const child of node.children ?? node.props?.children ?? []) walk(child)
+  }
+  walk(tree)
+  return nodes
+}
+const textOf = (nodes) => nodes.flatMap((n) => (n.children ?? n.props?.children ?? []).filter((c) => typeof c === 'string')).join('\n')
+const propsOf = (n) => n.props ?? n
+const SHELL = 'fill="#f3ead2"'
+
+test('on the desktop band the Egg stands at its left end, small, with a bar, and its Hatch button once ready', async ($, on) => {
+  on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
+  const { clock, saved } = await startedWith($, on, { pane: false, egg: { ...PIDGEY_EGG, steps: 150 } })
+  const band = await $.ui.mount({
+    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  })
+  await clock.advance(100)
+  let tree = await band.drawn()
+  const left = (tree.props?.children ?? tree.children)[0]
+  const first = (left.props?.children ?? left.children)[0]
+  expect(first.key ?? propsOf(first).key).toBe('band-egg')
+  const svgs = nodesOf(tree).filter((n) => n.type === 'Svg')
+  // The Egg's own picture has its shell, and the scene's has none
+  expect(svgs.some((n) => propsOf(n).alt === 'Egg' && propsOf(n).source.includes(SHELL))).toBe(true)
+  expect(svgs.filter((n) => propsOf(n).alt !== 'Egg').every((n) => !propsOf(n).source.includes(SHELL))).toBe(true)
+  expect(textOf(nodesOf(tree))).toContain('■■■')
+  expect(textOf(nodesOf(tree))).toContain('□□□')
+  expect(nodesOf(tree).some((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'hatch')).toBe(false)
+  saved.egg = { ...PIDGEY_EGG, steps: 300, ready: true }
+  await clock.advance(2100)
+  tree = await band.drawn()
+  expect(nodesOf(tree).some((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'hatch')).toBe(true)
+})
+
+test('on the desktop band a present stands beside the Egg with its Open button, and shows what was inside once open', async ($, on) => {
+  on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
+  const { clock, saved, toasts } = await startedWith($, on, { pane: false, egg: { ...PIDGEY_EGG, steps: 150 }, presents: [{ event: 'Halloween' }] })
+  const band = await $.ui.mount({
+    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  })
+  await clock.advance(100)
+  const tree = await band.drawn()
+  const left = (tree.props?.children ?? tree.children)[0]
+  expect((left.props?.children ?? left.children).map((n) => n.key ?? propsOf(n).key)).toEqual(['band-egg', 'band-present'])
+  expect(nodesOf(tree).some((n) => n.type === 'Svg' && propsOf(n).alt === 'Present')).toBe(true)
+  await band.press({ key: 'open-present', in: 'open-present' })
+  expect(toasts.at(-1)).toBe('You untie the ribbon...')
+  await clock.advance(3000)
+  expect(saved.presents).toEqual([])
+  expect(textOf(nodesOf(await band.drawn()))).toMatch(/Inside: an? .+!/)
+})
+
+test('with room in the desktop pane, the Egg gets a row of its own, with a bar and words but no numbers', async ($, on) => {
+  const { clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, steps: 150 } })
+  const view = await mountPane($)
+  await clock.advance(100)
+  const nodes = nodesOf(await view.drawn())
+  const svgs = nodes.filter((n) => n.type === 'Svg')
+  expect(propsOf(svgs[0]).source).not.toContain(SHELL)
+  expect(svgs.some((n) => propsOf(n).alt === 'Egg' && propsOf(n).source.includes(SHELL))).toBe(true)
+  const text = textOf(nodes)
+  expect(text).toContain('■■■■■')
+  expect(text).toContain('□□□□□')
+  expect(text).toContain('It moves around inside sometimes.')
+  expect(text).not.toMatch(/\d+\s*\/\s*\d+ steps|Pidgey/)
+  // The row says how the Egg is doing, so the mon's card doesn't
+  const spot = nodes.find((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'touch-haunter')
+  expect(propsOf(spot).props.spots[0].card.some((line) => line.startsWith('Egg:'))).toBe(false)
+})
+
+test('a pane too short for the Egg\'s row draws the Egg in the scene beside the mon', async ($, on) => {
+  const { clock } = await startedWith($, on, { egg: PIDGEY_EGG })
+  const view = await mountPane($, 14)
+  await clock.advance(100)
+  const nodes = nodesOf(await view.drawn())
+  const svgs = nodes.filter((n) => n.type === 'Svg')
+  expect(svgs.some((n) => propsOf(n).alt === 'Egg')).toBe(false)
+  expect(propsOf(svgs[0]).source).toContain(SHELL)
+  // With no row of its own, the mon's card tells how the Egg is doing
+  const spot = nodes.find((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'touch-haunter')
+  expect(propsOf(spot).props.spots[0].card).toContain('Egg: It looks like it will take a while to hatch.')
+})
+
+test('a step makes the Egg hop with sparkles, and the mon hatched shows in its row a while', async ($, on) => {
+  const { clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, steps: 298 } })
+  const view = await mountPane($)
+  const eggSvg = async () => propsOf(nodesOf(await view.drawn()).find((n) => n.type === 'Svg' && propsOf(n).alt === 'Egg')).source
+  const still = await eggSvg()
+  await bash($, 'ok')
+  await clock.advance(100)
+  expect(await eggSvg()).not.toBe(still)
+  expect(await eggSvg()).toContain('fill="#fff2a0"')
+  await bash($, 'ok')
+  // Ready, its row has a button that hatches it
+  await clock.advance(100)
+  expect(textOf(nodesOf(await view.drawn()))).toContain("It's ready to hatch!")
+  await view.press({ key: 'hatch-egg', in: 'hatch' })
+  await clock.advance(4000)
+  const shown = nodesOf(await view.drawn())
+  expect(shown.some((n) => n.type === 'Svg' && propsOf(n).alt === 'Pidgey')).toBe(true)
+  expect(textOf(shown)).toContain('A Pidgey hatched!')
+  await clock.advance(6000)
+  expect(textOf(nodesOf(await view.drawn()))).not.toContain('hatched')
+})
+
+test('the big Egg\'s crack grows with its steps, and its shell glows near hatching', () => {
+  const drawn = (steps, tick = 0) => stampsSvg(eggRowStamps({ ...PIDGEY_EGG, steps }, { hatching: null, tick, steppedAt: -Infinity }), ROW_WIDTH, ROW_HEIGHT)
+  const crack = (svg) => svg.match(/fill="#4a3a28" d="([^"]*)"/)?.[1].split('M').length - 1 || 0
+  expect(crack(drawn(0))).toBe(0)
+  const half = crack(drawn(150))
+  const most = crack(drawn(270))
+  expect(half).toBeGreaterThan(0)
+  expect(most).toBeGreaterThan(half)
+  const glow = 'fill="#fff6c8"'
+  expect(drawn(200, 0)).not.toContain(glow)
+  expect([0, 10].some((tick) => drawn(290, tick).includes(glow))).toBe(true)
+})
+
+test('an Egg\'s shell shows its rarity, and a rarer one shines, twinkles, and bursts bigger', () => {
+  const egg = (tier) => ({ ...PIDGEY_EGG, tier, steps: 0, total: EGG_STEPS[tier] })
+  const drawn = (tier, tick, opts = {}) => stampsSvg(eggRowStamps(egg(tier), { hatching: null, tick, steppedAt: -Infinity, ...opts }), ROW_WIDTH, ROW_HEIGHT)
+  // The pixels drawn in a color, each rectangle of them being Mx yhWvHh-Wz
+  const pixels = (svg, color) => {
+    const path = svg.match(new RegExp('fill="' + color + '" d="([^"]*)"'))?.[1] ?? ''
+    return [...path.matchAll(/M-?\d+ -?\d+h(\d+)v(\d+)/g)].reduce((sum, [, width, height]) => sum + Number(width) * Number(height), 0)
+  }
+  // Cream, blue, and gold shells
+  expect(drawn('common', 30)).toContain('fill="#f3ead2"')
+  expect(drawn('uncommon', 30)).toContain('fill="#a9d2f5"')
+  expect(drawn('rare', 30)).toContain('fill="#f2c43c"')
+  // A shine sweeps across an uncommon Egg now and then, never a common one
+  const shine = (tier, tick) => pixels(drawn(tier, tick), '#ffffff')
+  expect(shine('uncommon', 8)).toBeGreaterThan(shine('uncommon', 30))
+  expect(shine('common', 8)).toBe(shine('common', 30))
+  // A rare Egg twinkles in gold while idle, half the time
+  const gold = 'fill="#ffd54f"'
+  expect(drawn('rare', 36)).toContain(gold)
+  expect(drawn('rare', 30)).not.toContain(gold)
+  expect(drawn('common', 30)).not.toContain('fill="#fff2a0"')
+  // A step's sparks take the rarity's color
+  expect(drawn('uncommon', 31, { steppedAt: 30 })).toContain('fill="#dfe6ef"')
+  // Bursting, a rare Egg throws off more sparks than a common one
+  const burst = (tier) => stampsSvg(eggRowStamps(egg(tier), { hatching: { start: 0 }, tick: 50, steppedAt: -Infinity }), ROW_WIDTH, ROW_HEIGHT)
+  expect(pixels(burst('rare'), '#ffd54f')).toBeGreaterThan(pixels(burst('common'), '#fff2a0'))
+})
+
+const PAIR = { dratini: { xp: 30 ** 3, friendship: 160 }, onix: { xp: 30 ** 3, friendship: 160 } }
+
+test('a Day Care pair of friendly buddies finds an Egg of one of their families every 20 turns together', async ($, on) => {
+  const stats = { ...structuredClone(STATS), ...structuredClone(PAIR) }
+  const { saved, toasts } = await startedWith($, on, { stats, buddies: ['dratini', 'onix'], daycareTurns: 18 })
+  expect(await run($, 'stats')).toContain('\n  Day Care    Dratini and Onix are getting along\n')
+  await answer($)
+  expect(saved.daycareTurns).toBe(19)
+  expect(saved.egg).toBeUndefined()
+  await answer($)
+  expect(['dratini', 'onix']).toContain(saved.egg.mon)
+  expect(saved.egg).toMatchObject({ daycare: true, steps: 0, total: EGG_STEPS[saved.egg.tier] })
+  expect(saved.daycareTurns).toBe(0)
+  expect(saved.eggTurns).toBe(0)
+  expect(toasts.at(-1)).toBe('Your Day Care pair, Dratini and Onix, found an Egg! It hatches as you work, a step for each tool call that works.')
+})
+
+test('buddies not yet friendly enough make no Day Care pair', async ($, on) => {
+  const stats = { ...structuredClone(STATS), ...structuredClone(PAIR), onix: { xp: 30 ** 3, friendship: 120 } }
+  const { saved } = await startedWith($, on, { stats, buddies: ['dratini', 'onix'] })
+  await answer($)
+  expect(saved.daycareTurns).toBeUndefined()
+  expect(await run($, 'stats')).not.toContain('Day Care')
+})
+
+test('a Day Care Egg holds the first of a family, and a legendary never breeds', () => {
+  expect(baseOf('dragonite')).toBe('dratini')
+  expect(baseOf('raichu')).toBe('pikachu')
+  expect(baseOf('crobat')).toBe('zubat')
+  expect(canBreed('dragonair')).toBe(true)
+  expect(canBreed('mewtwo')).toBe(false)
+})
+
+test('an Egg holding a baby another session found walks on here too, its sprite loaded from the store', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { bugs: false })
+  // Another session found a Pichu Egg and kept Pichu's fetched sprite
+  saved['custom:pichu'] = { gen: 2, sprite: SPRITES.pikachu, moves: ['Thunder Shock'] }
+  saved.egg = { mon: 'pichu', key: 'pichu', tier: 'common', variant: 'default', steps: 10, total: 300 }
+  await clock.advance(2100)
+  await bash($, 'ok')
+  await clock.advance(5000)
+  expect(saved.egg.steps).toBe(11)
+  // So it isn't taken for no Egg, and no new one is found over it
+  saved.eggTurns = 39
+  await answer($)
+  expect(saved.egg.mon).toBe('pichu')
+})

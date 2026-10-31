@@ -1,0 +1,218 @@
+// When care runs out: fainting, running away, and losing a mon under nuzlocke, the
+// Pokémon Center's heal, /pokemon revive, nuzlocke, and kill.
+
+import { backUp } from '../backups.js'
+import { difficultyOf } from '../difficulty.js'
+import { hpOf, maxHpOf } from '../hp.js'
+import { homeX } from '../layout.js'
+import { statNow } from '../meters.js'
+import { displayName } from '../names.js'
+import { downReply, FRIENDSHIP, goneLine, levelOf, nameOf, settleHeal } from '../records.js'
+import { MONS } from '../sprites.js'
+import { S } from '../state.js'
+import { hasRunAway, isDead, isDown, isFainted, isGone, isHealing, markActive } from '../status.js'
+import { andList } from '../texts.js'
+import { logOnce } from './errors.js'
+import { befriend } from './growth.js'
+import { note } from './journaling.js'
+import { freshen, saveRecords } from './saving.js'
+import { OFF_AFTER_MS } from './sessions.js'
+import { leaveBand } from './switching.js'
+
+// The hidden debug faint, /pokemon kill. It faints the shown mon as neglect would, or
+// loses it under nuzlocke. Null when debug is off, so it reads as an unknown option.
+export async function killCommand($) {
+  if ((await $.store.get('debug')) !== true) return null
+  S.nowMs = await $.clock.now()
+  await freshen($, [S.mon])
+  if (isDown()) return downReply()
+  const name = nameOf(S.mon)
+  await (S.nuzlockeOn ? loseMon($, S.mon) : faintMon($))
+  return { text: name + (S.nuzlockeOn ? ' fainted for good.' : ' fainted.') }
+}
+
+// A mon faints once food and happiness have both sat empty for the difficulty's neglectMs of open
+// session time, kept in its record as starving = { ms, at }. Each check adds the time since
+// the last one by any session, when that's under COUNTED_GAP_MS, so time with every session
+// closed or the laptop asleep never counts. A session holds the clock for FAINT_GRACE_MS
+// after it first shows the mon. Left fainted for RUNAWAY_AFTER_MS, counted the same way in
+// fainted = { ms, at }, it runs away. With needs off, both clocks stop.
+const RUNAWAY_AFTER_MS = 24 * 3600 * 1000
+const FAINT_GRACE_MS = 10 * 60 * 1000
+const COUNTED_GAP_MS = OFF_AFTER_MS
+
+export async function faintMon($, name = S.mon) {
+  const { starving, asleep, ...record } = S.stats[name]
+  S.stats[name] = { ...record, food: { value: 0, at: S.nowMs }, happiness: { value: 0, at: S.nowMs }, fainted: { ms: 0, at: S.nowMs } }
+  befriend($, name, FRIENDSHIP.faint)
+  await saveRecords($, [name])
+  $.ui.toast(nameOf(name) + ' fainted! /pokemon revive' + (name === S.mon ? '' : ' ' + name) + ' takes it to a Pokémon Center.')
+  note($, 'faint', nameOf(name) + ' fainted', name)
+  $.ui.invalidate('ui.render')
+}
+
+// The record stays, marked with when it left and the variant it was shown in, for its
+// comeback in the wild. Its friendship is gone.
+async function runAway($) {
+  const name = nameOf(S.mon)
+  const { fainted, healing, starving, asleep, ...record } = S.stats[S.mon]
+  S.stats[S.mon] = { ...record, friendship: 0, ranAway: { at: S.nowMs, variant: S.variant } }
+  await saveRecords($, [S.mon])
+  const next = await leaveBand($)
+  $.ui.toast(name + ' ran away! It may turn up in the wild.' + (next ? ' ' + nameOf(next) + ' takes its place.' : ''))
+  note($, 'runaway', name + ' ran away')
+}
+
+// Under nuzlocke a fainted mon is lost. Its record goes for a dead mark that locks the
+// species until a new one is caught, and the graveyard keeps who it was.
+export async function loseMon($, name) {
+  await backUp($).catch((err) => logOnce($, err))
+  const shownName = nameOf(name)
+  const grave = { mon: name, level: levelOf(name), at: S.nowMs, ...(S.stats[name]?.nickname ? { nickname: S.stats[name].nickname } : {}) }
+  const graveyard = await $.store.get('graveyard')
+  await $.store.set('graveyard', [...(Array.isArray(graveyard) ? graveyard : []), grave])
+  S.stats[name] = { dead: { at: S.nowMs } }
+  await saveRecords($, [name])
+  const next = name === S.mon ? await leaveBand($) : null
+  $.ui.toast(shownName + ' fainted for good. Rest well.' + (next ? ' ' + nameOf(next) + ' takes its place.' : ''))
+  note($, 'lost', shownName + ' fainted for good', name)
+}
+
+// With nuzlocke on, every fainted mon in the box is lost, except one already being healed
+async function loseFainted($) {
+  const saved = await $.store.get('stats')
+  if (!saved || typeof saved !== 'object') return
+  const names = Object.keys(saved).filter((name) => saved[name]?.fainted && !saved[name].healing && !saved[name].dead && !saved[name].ranAway)
+  if (names.length === 0) return
+  await freshen($, names)
+  for (const name of names) if (isFainted(name) && !isHealing(name)) await loseMon($, name)
+}
+
+// Move the shown mon's faint clock or runaway clock on, as often as the beat
+export async function checkNeglect($) {
+  // Cozy mode lets no mon faint, or run away, however hungry and lonely
+  if (S.checkingNeglect || S.cozy) return
+  S.checkingNeglect = true
+  try {
+    S.nowMs = await $.clock.now()
+    if (S.nuzlockeOn) await loseFainted($)
+    await freshen($, [S.mon])
+    const record = S.stats[S.mon]
+    if (!S.needsOn || !record || isGone(S.mon) || isHealing(S.mon)) return
+    const now = S.nowMs
+    const counts = now - (S.firstShown.get(S.mon) ?? now) >= FAINT_GRACE_MS
+    const added = (clock) => (counts && clock && now - clock.at <= COUNTED_GAP_MS ? Math.max(0, now - clock.at) : 0)
+    if (isFainted(S.mon)) {
+      const ms = (record.fainted.ms ?? 0) + added(record.fainted)
+      if (ms >= RUNAWAY_AFTER_MS) return await runAway($)
+      S.stats[S.mon] = { ...record, fainted: { ms, at: now } }
+      return await saveRecords($, [S.mon])
+    }
+    if (statNow(S.mon, 'food') > 0 || statNow(S.mon, 'happiness') > 0) {
+      if (!record.starving) return
+      const { starving, ...rest } = record
+      S.stats[S.mon] = rest
+      return await saveRecords($, [S.mon])
+    }
+    const ms = (record.starving?.ms ?? 0) + added(record.starving)
+    if (ms >= difficultyOf(S.difficulty).neglectMs) return await (S.nuzlockeOn ? loseMon($, S.mon) : faintMon($))
+    S.stats[S.mon] = { ...record, starving: { ms, at: now } }
+    await saveRecords($, [S.mon])
+  } finally {
+    S.checkingNeglect = false
+  }
+}
+
+async function finishHeal($) {
+  S.finishingHeal = true
+  try {
+    S.nowMs = await $.clock.now()
+    await freshen($, [S.mon])
+    const healed = settleHeal(S.mon)
+    if (healed) await saveRecords($, [S.mon])
+    if (healed || !isFainted(S.mon)) {
+      markActive()
+      S.hopStart = S.tick
+      S.releasedAt = S.tick
+      $.ui.toast(nameOf(S.mon) + ' is healed and back on its feet!')
+      $.ui.invalidate('ui.render')
+    }
+  } finally {
+    S.finishingHeal = false
+  }
+}
+
+// Stop whatever the shown mon was doing once it's down, here or in another session
+export function stepDown($) {
+  if (!isDown()) return
+  if (isHealing(S.mon) && !S.finishingHeal && S.nowMs >= S.stats[S.mon].healing.until) finishHeal($).catch((err) => logOnce($, err))
+  S.attack = null
+  S.evolving = null
+  S.evolveDue = null
+  S.food = null
+}
+
+// /pokemon revive [<mon>] takes a fainted mon to a Pokémon Center, for the difficulty's centerMs
+export async function reviveCommand($, wanted) {
+  const name = wanted || S.mon
+  if (!MONS.includes(name)) return { text: 'Unknown mon "' + wanted + '". /pokemon box lists yours.' }
+  await freshen($, [name])
+  if (name === S.mon && isDown()) {
+    if (isGone(S.mon) || isHealing(S.mon)) return downReply()
+  } else if (isDead(name)) {
+    return { text: displayName(name) + ' is gone.' }
+  } else if (hasRunAway(name)) {
+    return { text: goneLine(name) }
+  }
+  const shown = nameOf(name)
+  if (!isFainted(name)) return { text: shown + ' hasn\'t fainted.' }
+  if (isHealing(name)) return { text: shown + ' is already at the Pokémon Center.' }
+  if (S.nuzlockeOn) return { text: 'Nuzlocke is on, so ' + shown + ' can\'t be revived.' }
+  await sendToCenter($, name)
+  return { text: 'You take ' + shown + ' to a Pokémon Center. It\'ll be back on its feet in ' + centerMinutes() + '.' }
+}
+
+// How long the Pokémon Center takes, in words
+const centerMinutes = () => {
+  const minutes = difficultyOf(S.difficulty).centerMs / 60000
+  return minutes + (minutes === 1 ? ' minute' : ' minutes')
+}
+
+async function sendToCenter($, name) {
+  const until = S.nowMs + difficultyOf(S.difficulty).centerMs
+  S.stats[name] = { ...S.stats[name], healing: { from: S.nowMs, until } }
+  await saveRecords($, [name])
+  // It comes back out of its ball at home
+  if (name === S.mon) S.x = homeX()
+  $.ui.invalidate('ui.render')
+}
+
+// /pokemon center takes the mon on show to a Pokémon Center to get its HP back, away until
+// it's done. A fainted one goes as /pokemon revive takes it.
+export async function centerCommand($) {
+  await freshen($, [S.mon])
+  if (!S.stats[S.mon] || isGone(S.mon)) return downReply()
+  if (isFainted(S.mon)) return reviveCommand($, '')
+  if (isHealing(S.mon)) return { text: nameOf(S.mon) + ' is already at the Pokémon Center.' }
+  if (hpOf(S.mon) >= maxHpOf(S.mon)) return { text: nameOf(S.mon) + ' is in full health already.' }
+  await sendToCenter($, S.mon)
+  return { text: 'You take ' + nameOf(S.mon) + ' to a Pokémon Center. It\'ll be back at full HP in ' + centerMinutes() + '.' }
+}
+
+// The shown mon is at the Pokémon Center, so it can't be swapped out until it's back
+export async function stillHealing($) {
+  await freshen($, [S.mon])
+  return isHealing(S.mon) && S.nowMs < S.stats[S.mon].healing.until
+}
+
+export async function nuzlockeCommand($) {
+  S.nuzlockeOn = !S.nuzlockeOn
+  await $.store.set('nuzlocke', S.nuzlockeOn)
+  if (!S.nuzlockeOn) return { text: 'Nuzlocke is off. A mon that faints can be revived again. The ones you lost stay gone.' }
+  const saved = await $.store.get('stats')
+  if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
+  const doomed = Object.keys(S.stats).filter((name) => MONS.includes(name) && isFainted(name) && !isHealing(name))
+  const fate = doomed.length === 1 ? ' has fainted already, so it\'s gone for good in a moment.' : ' have fainted already, so they\'re gone for good in a moment.'
+  const warning = doomed.length > 0 ? ' ' + andList(doomed.map(nameOf)) + fate : ''
+  return { text: 'Nuzlocke is on. A mon that faints is gone for good, with no revive and no coming back. Keep them fed and happy.' + warning }
+}

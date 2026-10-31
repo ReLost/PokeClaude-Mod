@@ -1,0 +1,92 @@
+// The Bag tab on the desktop: a tile for each item held, its picture, name, and count, under
+// its kind, a choice of one along the top showing every kind or one, and the item clicked
+// with what it does and a button for each mon in the box it works on now, which uses it as
+// /pokemon use <item> <mon> would (see pressBag in play/buttons.js). Items not held have no
+// tile, and kinds with none no filter.
+
+import { boxOf } from '../card.js'
+import { evolutionsOf } from '../evolutions.js'
+import { hpOf, maxHpOf } from '../hp.js'
+import { itemSvg } from '../item-icons.js'
+import { BERRY_ITEMS } from '../garden.js'
+import { bagOf, ITEM_KINDS, ITEMS, itemKey, itemUse, POTIONS, REVIVES, STONES } from '../items.js'
+import { MAX_LEVEL } from '../levels.js'
+import { dexGrid } from '../pokedex.js'
+import { nameOf } from '../records.js'
+import { S } from '../state.js'
+import { isFainted, isGone, isHealing } from '../status.js'
+import { buttonsClient, radioButtons } from './buttons.js'
+import { pictureGrid } from './panes.js'
+
+// Whether item works on the mon named now, for the items used on a mon
+function worksOn(item, name, level) {
+  const record = S.stats[name]
+  if (STONES.includes(item) || item === 'Link Cable') return !record.everstone && !isFainted(name) && !isHealing(name) && evolutionsOf(name).some((e) => (item === 'Link Cable' ? e.trade : e.item === item))
+  if (item === 'Rare Candy') return level < MAX_LEVEL
+  if (POTIONS[item]) return !isFainted(name) && !isHealing(name) && hpOf(name) < maxHpOf(name)
+  if (REVIVES[item]) return isFainted(name)
+  if (item === 'Everstone') return Boolean(record.everstone) || evolutionsOf(name).length > 0
+  return false
+}
+
+// The buttons that use an item: one for each mon in the box it works on, the mon on show
+// first, then by level, or for an item that works on the mon on show alone, or plays, just one
+function useButtons(item) {
+  if (item === 'Poké Flute') return [{ key: 'bag-use-' + itemKey(item), label: 'Play it', variant: 'primary' }]
+  if (item === 'Lucky Egg' || item === 'Soothe Bell') return isGone(S.mon) ? [] : [{ key: 'bag-use-' + itemKey(item), label: 'Use on ' + nameOf(S.mon), variant: 'primary' }]
+  const box = boxOf({ stats: S.stats })
+  const ordered = [...box.filter((m) => m.name === S.mon), ...box.filter((m) => m.name !== S.mon)]
+  return ordered
+    .filter((m) => worksOn(item, m.name, m.level))
+    .map((m) => ({
+      key: 'bag-use-' + itemKey(item) + '-' + m.name,
+      label: (item === 'Everstone' && S.stats[m.name].everstone ? 'Take from ' : '') + nameOf(m.name) + ' Lv. ' + m.level,
+      plain: true,
+    }))
+}
+
+// The item clicked: its name and count, what it does, and its buttons
+function itemCard(elements, item, count) {
+  const { Box, Text } = elements
+  const buttons = useButtons(item)
+  const use = BERRY_ITEMS.includes(item) ? []
+    : buttons.length === 0
+    ? [Text({ dimColor: true, children: ['No mon in your box can use it now.'] })]
+    : [...(buttons[0].plain ? [Text({ dimColor: true, children: ['Use it on:'] })] : []), buttonsClient(elements, 'bag-use', buttons)]
+  return [Box({ flexDirection: 'column', children: [Text({ bold: true, children: [item + ' ×' + count] }), Text({ children: [itemUse(item)] }), ...use] })]
+}
+
+// A kind as a key for its filter and its grid, like "keyitems"
+const kindKey = (name) => name.toLowerCase().replace(/[^a-z]/g, '')
+
+// The tab, from the bag as saved: the filters, then each kind shown, its name over its tiles
+export function bagScreen(elements, e, saved) {
+  const { Box, Text } = elements
+  const bag = bagOf(saved)
+  const held = ITEMS.filter((item) => bag[item])
+  if (held.length === 0) return Text({ children: ['Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, quests, presents, and Mystery boxes.'] })
+  const kinds = ITEM_KINDS.map((kind) => ({ ...kind, items: kind.items.filter((item) => bag[item]) })).filter((kind) => kind.items.length > 0)
+  // A kind filtered to whose last item was used up shows them all again
+  const filter = kinds.some((kind) => kindKey(kind.name) === S.bagFilter) ? S.bagFilter : 'all'
+  const choices = [{ key: 'bag-filter-all', label: 'All' }, ...kinds.map((kind) => ({ key: 'bag-filter-' + kindKey(kind.name), label: kind.name }))]
+  const grid = dexGrid(e.props.bodyColumns, e.props.scroll.bodyRows)
+  const tile = (item) => ({ key: itemKey(item), alt: item, svg: itemSvg(item), lines: [item, '×' + bag[item]] })
+  const sections = kinds
+    .filter((kind) => filter === 'all' || kindKey(kind.name) === filter)
+    .map((kind) =>
+      Box({
+        flexDirection: 'column',
+        children: [Text({ bold: true, children: [kind.name] }), pictureGrid(elements, kind.items.map(tile), grid.across, 'bag-' + kindKey(kind.name))],
+      }),
+    )
+  const picked = held.includes(S.bagPicked) ? S.bagPicked : null
+  return Box({
+    flexDirection: 'column',
+    gap: 1,
+    children: [
+      buttonsClient(elements, 'bag-filter', radioButtons(choices, 'bag-filter-' + filter)),
+      ...sections,
+      ...(picked ? itemCard(elements, picked, bag[picked]) : [Text({ dimColor: true, children: ['Click an item to see what it does and use it.'] })]),
+    ],
+  })
+}

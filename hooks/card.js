@@ -1,0 +1,340 @@
+import { BUGS, DEX, dexKey, isCaught } from './dex.js'
+import { emblemSvg } from './emblem.js'
+import { preEvolutionOf, startLevel } from './evolutions.js'
+import { eventOn } from './events.js'
+import { bagOf, ITEMS, itemUse } from './items.js'
+import { dayKey } from './journal.js'
+import { levelAt } from './levels.js'
+import { displayName } from './names.js'
+import { stillSvg } from './paint.js'
+import { FRIENDSHIP_MAX, recordFriendship, recordXp } from './records.js'
+import { MONS } from './sprites.js'
+import { MON_TYPES, TYPES } from './types.js'
+import { levelForXp } from './trainerlevel.js'
+import { runOn } from './workdays.js'
+import { yearRows, yearTitle, yearView } from './yearly.js'
+
+// The Trainer Card, /pokemon card's page: the save as a whole, laid out like the card in
+// the gen 1 games, with the favorite mon and how close it is, the records, eight badges, a
+// Type Medal for each type, longer achievements, the items in the bag, the box's top six,
+// the shinies caught, the Pokédex as a strip, and the mons lost in a nuzlocke. A page for an Artifact, so it has no
+// <html> or <body>. /pokemon card theme picks the frame's color.
+
+const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const count = (n) => Number(n ?? 0).toLocaleString('en-US')
+
+// The mons in the box, highest level first: every record but one lost or run away
+export function boxOf(save) {
+  const stats = save.stats && typeof save.stats === 'object' ? save.stats : {}
+  return Object.entries(stats)
+    .filter(([name, r]) => MONS.includes(name) && r && typeof r === 'object' && !r.dead && !r.ranAway)
+    .map(([name, r]) => ({ name, nickname: r.nickname, xp: recordXp(name, r), level: levelAt(recordXp(name, r)), friendship: recordFriendship(name, r) }))
+    .sort((a, b) => b.level - a.level || b.xp - a.xp || a.name.localeCompare(b.name))
+}
+
+// The badges, in the order the gyms give them, each earned from the save as it stands
+export const BADGES = [
+  { name: 'Boulder', goal: 'Catch a wild Pokémon', earned: (s) => s.caught >= 1 },
+  { name: 'Cascade', goal: 'Catch 10 Pokémon', earned: (s) => s.caught >= 10 },
+  { name: 'Thunder', goal: 'Raise a Pokémon to Lv. 30', earned: (s) => s.top >= 30 },
+  { name: 'Rainbow', goal: 'Have an evolved Pokémon in your box', earned: (s) => s.evolved },
+  { name: 'Soul', goal: 'Pet your Pokémon 100 times', earned: (s) => s.pets >= 100 },
+  { name: 'Marsh', goal: 'Catch a Bug-type Pokémon', earned: (s) => s.bug },
+  { name: 'Volcano', goal: 'Raise a Pokémon to Lv. 50', earned: (s) => s.top >= 50 },
+  { name: 'Earth', goal: 'Catch 50 Pokémon', earned: (s) => s.caught >= 50 },
+]
+
+// The Type Medals, one for each gen 1 type: bronze for a species of the type caught, silver
+// for half its species, and gold for all of them. A mon of two types counts for both.
+export const MEDAL_TIERS = ['bronze', 'silver', 'gold']
+export function typeMedals(dex) {
+  return TYPES.map((type) => {
+    const species = DEX.filter((key) => MON_TYPES[key].includes(type))
+    const caught = species.filter((key) => isCaught(dex[key])).length
+    const goals = [1, Math.ceil(species.length / 2), species.length]
+    return { type, caught, total: species.length, goals, tier: MEDAL_TIERS.findLast((_, i) => caught >= goals[i]) ?? null }
+  })
+}
+
+// The achievements: longer goals than the badges, each with how far along it is
+export const ACHIEVEMENTS = [
+  { name: 'Egg Hatcher', goal: 'Hatch 10 Eggs', target: 10, value: (s) => s.hatched },
+  { name: 'Best Friends', goal: 'Reach a friendship of 255', target: FRIENDSHIP_MAX, value: (s) => s.bestFriend?.friendship ?? 0 },
+  { name: 'Bug Fixer', goal: 'Fix 25 Bugs', target: 25, value: (s) => s.bugsFixed },
+  { name: 'Shiny Hunter', goal: 'Catch 3 shiny Pokémon', target: 3, value: (s) => s.shiny },
+  { name: 'Type Master', goal: 'Win a gold Type Medal', target: 1, value: (s) => s.medals.filter((m) => m.tier === 'gold').length },
+  { name: 'Researcher', goal: 'See 100 Pokémon', target: 100, value: (s) => s.seen },
+  { name: 'Champion', goal: 'Raise a Pokémon to Lv. 100', target: 100, value: (s) => s.top },
+  { name: 'Caretaker', goal: 'Pet and feed 500 times', target: 500, value: (s) => s.pets + s.feeds },
+]
+
+// The store keys the records, badges, medals, and achievements are counted from
+export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed']
+
+// The numbers the card shows and the badges are earned by
+export function trainerStats(save) {
+  const dex = save.dex && typeof save.dex === 'object' ? save.dex : {}
+  const met = DEX.filter((key) => dex[key] && typeof dex[key] === 'object')
+  const caught = met.filter((key) => isCaught(dex[key]))
+  const box = boxOf(save)
+  return {
+    box,
+    seen: met.length,
+    caught: caught.length,
+    shiny: caught.filter((key) => dex[key].shiny).length,
+    bug: caught.some((key) => BUGS.includes(key)),
+    evolved: box.some((m) => preEvolutionOf(dexKey(m.name)) !== null),
+    top: box[0]?.level ?? 0,
+    xp: box.reduce((sum, m) => sum + m.xp, 0),
+    pets: Number(save.pets ?? 0),
+    feeds: Number(save.feeds ?? 0),
+    lost: Array.isArray(save.graveyard) ? save.graveyard.length : 0,
+    medals: typeMedals(dex),
+    hatched: Number(save.hatched ?? 0),
+    bugsFixed: Number(save.bugsFixed ?? 0),
+    bestFriend: box.toSorted((a, b) => b.friendship - a.friendship || b.level - a.level)[0] ?? null,
+    shinies: caught.filter((key) => dex[key].shiny),
+  }
+}
+
+// The store keys the trainer XP is counted from
+export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal']
+
+// An answered turn 1, a catch 5, a level a mon grew 2, an evolved mon or an Egg hatched 10,
+// and every 5 pets and feeds 1, so care counts without clicks running it up
+export function trainerXp(save) {
+  const s = trainerStats(save)
+  const dex = save.dex && typeof save.dex === 'object' ? save.dex : {}
+  const catches = Object.values(dex).filter((e) => e && typeof e === 'object' && isCaught(e)).reduce((sum, e) => sum + (Number(e.catches) || 1), 0)
+  const levels = s.box.reduce((sum, m) => sum + Math.max(0, m.level - startLevel(m.name)), 0)
+  const evolved = s.box.filter((m) => preEvolutionOf(dexKey(m.name)) !== null).length
+  return (Number(save.turnsTotal) || 0) + 5 * catches + 2 * levels + 10 * (evolved + s.hatched) + Math.floor((s.pets + s.feeds) / 5)
+}
+
+// What the save has unlocked on the card, each by its name: the badges, the achievements
+// done, and each type's Type Medal at its tier
+export function unlocksOf(save) {
+  const s = trainerStats(save)
+  return [
+    ...BADGES.filter((b) => b.earned(s)).map((b) => b.name + ' Badge'),
+    ...ACHIEVEMENTS.filter((a) => a.value(s) >= a.target).map((a) => a.name),
+    ...s.medals.filter((m) => m.tier).map((m) => tierName(m.tier) + ' ' + m.type + ' Medal'),
+  ]
+}
+
+// Friendship as five hearts, like ♥♥♥♡♡
+export const hearts = (friendship) => {
+  const filled = Math.round((friendship / FRIENDSHIP_MAX) * 5)
+  return '♥'.repeat(filled) + '♡'.repeat(5 - filled)
+}
+
+// An achievement's tile: its name, its goal, and a bar of how far along it is
+function achievementTile(a, s) {
+  const value = Math.min(a.target, a.value(s))
+  const done = value >= a.target
+  return `<div class="feat${done ? ' on' : ''}"><b>${a.name}</b><span>${a.goal}</span><meter min="0" max="${a.target}" value="${value}"></meter><span>${done ? 'Done' : count(value) + ' / ' + count(a.target)}</span></div>`
+}
+
+// Each item's color on its tile: a stone its type's, the rest their own
+const ITEM_COLORS = {
+  'Fire Stone': '#e0623a', 'Water Stone': '#3a8fe0', 'Thunder Stone': '#e8c42a', 'Leaf Stone': '#4caf50', 'Moon Stone': '#9a8fc8',
+  'Link Cable': '#8a8f98', 'Rare Candy': '#e86aa6', 'Lucky Egg': '#f2e3b3', 'Soothe Bell': '#d9a520', Everstone: '#9a8a74', 'Poké Flute': '#5a9ad8',
+  Potion: '#a35ad8', 'Super Potion': '#e8742a', Revive: '#f2d24a', 'Max Revive': '#f2a83a',
+  'Oran Berry': '#4a63d8', 'Pecha Berry': '#f48fb1', 'Razz Berry': '#d81b60', 'Sitrus Berry': '#fdd835',
+}
+
+// The bag as tiles, one an item, with its count and what it does
+function bagTiles(bag) {
+  const held = ITEMS.filter((item) => bag[item])
+  if (held.length === 0) return '<p class="none">No items yet. They turn up from catches, fixed Bugs, hatched Eggs, and unlocks.</p>'
+  const tile = (item) => `<div class="item"><i style="background:${ITEM_COLORS[item]}"></i><b>${item} <span>×${bag[item]}</span></b><small>${itemUse(item)}</small></div>`
+  return `<div class="items">${held.map(tile).join('')}</div>`
+}
+
+// The Pokédex as one strip, a cell for each mon: caught, seen, or not met yet
+function dexStrip(dex) {
+  const cells = DEX.map((key, i) => {
+    const entry = dex[key] && typeof dex[key] === 'object' ? dex[key] : null
+    const state = isCaught(entry) ? 'caught' : entry ? 'seen' : 'none'
+    const label = '#' + String(i + 1).padStart(3, '0') + ' ' + (entry ? displayName(key) : '???')
+    return `<i class="${state}" title="${label}"></i>`
+  })
+  return `<div class="strip">${cells.join('')}</div>`
+}
+
+// The frame's color by /pokemon card theme, after the gen 1 and 2 versions, on the light and the dark page
+export const CARD_THEMES = {
+  red: ['#c8322d', '#d9483f'],
+  blue: ['#2f5fb8', '#5b86d6'],
+  yellow: ['#d8a81c', '#e6be3c'],
+  gold: ['#a8842c', '#c9a24a'],
+}
+const themeStyle = ([light, dark]) =>
+  `:root { --frame: ${light} } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --frame: ${dark} } } :root[data-theme="dark"] { --frame: ${dark} }`
+
+const tierName = (tier) => tier[0].toUpperCase() + tier.slice(1)
+
+// A medal's tile: the type, the species caught of it, and the next tier's goal
+function medalTile(m) {
+  const next = MEDAL_TIERS.findIndex((_, i) => m.caught < m.goals[i])
+  const goal = next === -1 ? 'Complete' : tierName(MEDAL_TIERS[next]) + ' at ' + m.goals[next]
+  return `<div class="medal ${m.tier ?? 'none'}"><i></i><b>${m.type}</b><span>${m.caught} / ${m.total} · ${goal}</span></div>`
+}
+
+// The favorite set with /pokemon favorite while it's in the box, else the highest level
+function favoriteOf(save, box) {
+  return box.find((m) => m.name === save.favorite) ?? box[0] ?? null
+}
+
+const monName = (m) => (m.nickname ? escape(m.nickname) + ' <small>' + displayName(m.name) + '</small>' : displayName(m.name))
+
+const STYLE = `
+/* A trainer card from the gen 1 games: a red frame around an LCD-green card, pixel type for labels */
+:root {
+  --page: #dfe3d0; --card: #eef2dc; --ink: #1f2a1c; --muted: #5d6852; --rule: #b7c09e;
+  --frame: #c8322d; --badge: #d9a520; --locked: #c9cfb4; --bronze: #b0703a; --silver: #9aa4ad;
+  --display: "Pixelify Sans", "Courier New", monospace; --body: "Rubik", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --page: #10140e; --card: #1b2318; --ink: #e2e9d0; --muted: #9aa58c; --rule: #33402c;
+  --frame: #d9483f; --badge: #e8b93a; --locked: #34402e; --bronze: #cd8a50; --silver: #bcc5cc; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --page: #10140e; --card: #1b2318; --ink: #e2e9d0; --muted: #9aa58c; --rule: #33402c;
+  --frame: #d9483f; --badge: #e8b93a; --locked: #34402e; --bronze: #cd8a50; --silver: #bcc5cc; color-scheme: dark }
+body { background: var(--page); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5;
+  padding-block: 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+.card { max-width: 760px; margin: 0 auto; background: var(--card); border: 10px solid var(--frame); border-radius: 18px; padding: 24px; display: grid; gap: 24px }
+.label { font-family: var(--display); text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; color: var(--muted) }
+h1 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0; text-wrap: balance }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--rule); padding-bottom: 12px }
+.top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px; align-items: start }
+.fav { display: grid; gap: 8px; justify-items: center; text-align: center }
+.fav svg { width: 100%; max-width: 220px; height: auto; image-rendering: pixelated }
+.who { display: flex; gap: 14px; align-items: center }
+.emblem svg { width: 66px; height: auto; image-rendering: pixelated }
+.fav h2 { font-family: var(--display); font-size: 22px; margin: 0 }
+.fav h2 small { font-family: var(--body); font-size: 14px; color: var(--muted) }
+dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; font-variant-numeric: tabular-nums }
+dt { color: var(--muted) } dd { margin: 0; text-align: right; font-weight: 500 }
+.badges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px }
+.badge { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 13px }
+.badge i { width: 34px; height: 34px; border-radius: 50%; background: var(--locked); display: block }
+.badge.on i { background: var(--badge); box-shadow: inset -5px -5px 0 rgba(0, 0, 0, 0.18) }
+.badge b { font-family: var(--display); font-weight: 500 }
+.badge span { color: var(--muted); font-size: 12px }
+.medals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 12px }
+.medal { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 13px; min-width: 0 }
+.medal i { width: 30px; height: 30px; border-radius: 50%; display: block; background: var(--locked); border: 3px solid var(--locked); box-shadow: inset 0 0 0 3px var(--card) }
+.medal.bronze i { background: var(--bronze); border-color: var(--bronze) }
+.medal.silver i { background: var(--silver); border-color: var(--silver) }
+.medal.gold i { background: var(--badge); border-color: var(--badge) }
+.medal b { font-family: var(--display); font-weight: 500 }
+.medal span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums }
+.party { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px }
+.party figure { margin: 0; display: grid; justify-items: center; gap: 2px; text-align: center; font-size: 12px; min-width: 0 }
+.party svg { width: 100%; max-width: 64px; height: auto; image-rendering: pixelated }
+.party figcaption { overflow-wrap: anywhere }
+.hearts { color: var(--frame); letter-spacing: 0.1em }
+.feats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px }
+.feat { display: grid; gap: 3px; font-size: 12px; padding: 8px; border: 2px solid var(--rule); border-radius: 8px; min-width: 0 }
+.feat.on { border-color: var(--badge) }
+.feat b { font-family: var(--display); font-weight: 500; font-size: 13px }
+.feat span { color: var(--muted); font-variant-numeric: tabular-nums }
+.feat meter { width: 100%; height: 8px; accent-color: var(--frame) }
+.shinies { display: flex; flex-wrap: wrap; gap: 10px }
+.shinies figure { margin: 0; display: grid; justify-items: center; font-size: 12px; width: 64px }
+.shinies svg { width: 100%; height: auto; image-rendering: pixelated }
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(10px, 1fr)); gap: 2px }
+.strip i { aspect-ratio: 1; max-width: 100%; border-radius: 2px; background: var(--locked); display: block }
+.strip i.seen { background: var(--silver) }
+.strip i.caught { background: var(--frame) }
+.memory { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px }
+.items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.item { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: start; font-size: 12px; padding: 8px; border: 2px solid var(--rule); border-radius: 8px }
+.item i { width: 16px; height: 16px; border-radius: 50%; display: block; grid-row: span 2; margin-top: 2px; box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.2) }
+.item b { font-family: var(--display); font-weight: 500; font-size: 13px }
+.item b span { color: var(--muted); font-family: var(--body); font-variant-numeric: tabular-nums }
+.item small { color: var(--muted) }
+.none { margin: 0; color: var(--muted); font-size: 13px }
+footer { color: var(--muted); font-size: 12px; border-top: 2px solid var(--rule); padding-top: 10px }
+@media (max-width: 560px) { .items { grid-template-columns: repeat(2, minmax(0, 1fr)) } .top { grid-template-columns: 1fr } .badges { grid-template-columns: repeat(2, minmax(0, 1fr)) } .medals { grid-template-columns: repeat(3, minmax(0, 1fr)) } .feats { grid-template-columns: repeat(2, minmax(0, 1fr)) } .party { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
+`
+
+// The card's page from a save, every store key, as /pokemon backup copies it
+export function cardHtml(save, at) {
+  const s = trainerStats(save)
+  // The Trainer level as saved, or for a save from before levels, its past counted
+  const level = Number(save.trainerLevel) || levelForXp(trainerXp(save))
+  const fav = favoriteOf(save, s.box)
+  const trainer = typeof save.trainer === 'string' && save.trainer ? save.trainer : 'Trainer'
+  const earned = BADGES.filter((b) => b.earned(s)).length
+  const best = fav && s.bestFriend?.name === fav.name ? ' · Best friend' : ''
+  const favorite = fav
+    ? `<section class="fav"><span class="label">Partner</span>${stillSvg(fav.name, 'default')}<h2>${monName(fav)}</h2><span>Lv. ${fav.level} · ${count(fav.xp)} XP</span><span><span class="hearts">${hearts(fav.friendship)}</span> ${fav.friendship}${best}</span></section>`
+    : '<section class="fav"><span class="label">Partner</span><p>No Pokémon raised yet.</p></section>'
+  const rows = [
+    ['Pokédex seen', s.seen + ' / ' + DEX.length],
+    ['Pokédex caught', s.caught + ' / ' + DEX.length],
+    ['Shiny caught', s.shiny],
+    ['Pokémon raised', s.box.length],
+    ['Total XP', count(s.xp)],
+    ['Highest level', s.top],
+    ['Pets', count(s.pets)],
+    ['Berries fed', count(s.feeds)],
+    ['Eggs hatched', count(s.hatched)],
+    ['Bugs fixed', count(s.bugsFixed)],
+    ...(save.streak?.best > 0 ? [['Work streak', runOn(save.streak, dayKey(at)) + ' days, best ' + save.streak.best]] : []),
+    ...(s.bestFriend ? [['Best friend', displayName(s.bestFriend.name) + ' · ' + s.bestFriend.friendship]] : []),
+    ...(s.lost > 0 ? [['Lost in a nuzlocke', s.lost]] : []),
+  ]
+  const stats = `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`
+  const badges = BADGES.map((b) => `<div class="badge${b.earned(s) ? ' on' : ''}"><i></i><b>${b.name}</b><span>${b.goal}</span></div>`).join('')
+  const party = s.box
+    .slice(0, 6)
+    .map((m) => `<figure>${stillSvg(m.name, 'default')}<figcaption>${m.nickname ? escape(m.nickname) : displayName(m.name)}<br>Lv. ${m.level}<br><span class="hearts">${hearts(m.friendship)}</span></figcaption></figure>`)
+    .join('')
+  const won = MEDAL_TIERS.toReversed()
+    .map((tier) => [tier, s.medals.filter((m) => m.tier === tier).length])
+    .filter(([, n]) => n > 0)
+    .map(([tier, n]) => n + ' ' + tier)
+  const medals = `<section><span class="label">Type Medals${won.length > 0 ? ' · ' + won.join(' · ') : ''}</span><div class="medals">${s.medals.map(medalTile).join('')}</div></section>`
+  const done = ACHIEVEMENTS.filter((a) => a.value(s) >= a.target).length
+  const feats = `<section><span class="label">Achievements · ${done} / ${ACHIEVEMENTS.length}</span><div class="feats">${ACHIEVEMENTS.map((a) => achievementTile(a, s)).join('')}</div></section>`
+  const shinies = s.shinies.length > 0
+    ? `<section><span class="label">Shiny gallery</span><div class="shinies">${s.shinies.map((key) => `<figure>${stillSvg(key, 'shiny')}<figcaption>${displayName(key)}</figcaption></figure>`).join('')}</div></section>`
+    : ''
+  const lost = Array.isArray(save.graveyard) ? save.graveyard.filter((g) => g && MONS.includes(g.mon)) : []
+  const memory = lost.length > 0
+    ? `<section><span class="label">In memory</span><ul class="memory">${lost.map((g) => `<li>${g.nickname ? escape(g.nickname) + ' (' + displayName(g.mon) + ')' : displayName(g.mon)}, Lv. ${g.level}</li>`).join('')}</ul></section>`
+    : ''
+  const dex = save.dex && typeof save.dex === 'object' ? save.dex : {}
+  const theme = CARD_THEMES[save.cardTheme] ? themeStyle(CARD_THEMES[save.cardTheme]) : ''
+  const date = new Date(at).toISOString().slice(0, 10)
+  const review = yearView(save, new Date(at).getFullYear())
+  const nicknamed = (name) => save.stats?.[name]?.nickname ?? displayName(name)
+  const year = review
+    ? `<section><span class="label">${escape(yearTitle(review))}</span><dl>${yearRows(review, save.dex, nicknamed).map(([k, v]) => `<dt>${k}</dt><dd>${escape(v)}</dd>`).join('')}</dl></section>`
+    : ''
+  const on = save.events !== false ? eventOn(at, Array.isArray(save.birthday) ? save.birthday : null) : null
+  const event = on ? ' · ' + on.icon + ' ' + on.name : ''
+  return `<title>${escape(trainer)}'s Trainer Card</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600&family=Rubik:wght@400;500&display=swap">
+<style>${STYLE}${theme}</style>
+<main class="card">
+<header class="head"><div class="who"><div class="emblem">${emblemSvg(level)}</div><div><span class="label">Trainer Card${event}</span><h1>${escape(trainer)}</h1><span class="label">Trainer Lv. ${level}</span></div></div><span class="label">Badges ${earned} / ${BADGES.length}</span></header>
+<div class="top">${favorite}<section><span class="label">Records</span>${stats}</section></div>
+${year}
+<section><span class="label">Bag</span>${bagTiles(bagOf(save.bag))}</section>
+<section><span class="label">Badges</span><div class="badges">${badges}</div></section>
+${medals}
+${feats}
+<section><span class="label">Top of the box</span><div class="party">${party}</div></section>
+${shinies}
+<section><span class="label">Pokédex · ${s.caught} caught, ${s.seen} seen of ${DEX.length}</span>${dexStrip(dex)}</section>
+${memory}
+<footer>Made with Pokemon Mod for Claude Code on ${date}.</footer>
+</main>
+`
+}

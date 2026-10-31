@@ -1,0 +1,395 @@
+import { test, expect, mock } from '../tests/kit.ts'
+import { BERRIES, HEART_COLORS, INKS } from './art.js'
+
+const STATS = {
+  haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } },
+  dratini: { xp: 3375, food: { value: 30, at: 0 }, happiness: { value: 30, at: 0 }, parked: true },
+  rattata: { xp: 125, caught: true, parked: true },
+  onix: { xp: 27000, food: { value: 60, at: 0 }, happiness: { value: 60, at: 0 }, parked: true },
+}
+
+// A session showing Haunter, with Dratini, Rattata, and Onix at Lv. 30 in the box, answering
+// the engine the way a placed pane does. saved is the store, as every session shares it. A
+// buddy given as buddy is saved as a session from before more than one could be.
+async function startedWith($, on, extra: Record<string, unknown> = {}) {
+  const saved: Record<string, any> = { mon: 'haunter', stats: structuredClone(STATS), ...extra }
+  const blits: any[] = []
+  const toasts: string[] = []
+  const clock = mock.clock(on, { now: 0 })
+  on('store.get', ($, e) => ({ value: saved[e.key] }))
+  on('store.set', ($, e) => {
+    saved[e.key] = structuredClone(e.value)
+    return { value: undefined }
+  })
+  on('store.keys', () => ({ value: Object.keys(saved) }))
+  on('store.delete', ($, e) => {
+    delete saved[e.key]
+    return { value: undefined }
+  })
+  on('env.get', () => ({ value: undefined }))
+  on('session.start', () => ({ cwd: '/' }))
+  on('session.surfaces', () => ({ value: ['terminal'] }))
+  on('command.register', () => ({ value: undefined }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.close', () => ({ value: undefined }))
+  on('ui.toast', ($, e) => {
+    toasts.push(e.text)
+    return { value: undefined }
+  })
+  on('ui.log', () => ({ value: undefined }))
+  on('ui.blit', ($, e) => {
+    blits.push(e)
+    return { value: {} }
+  })
+  on('turn.complete', () => ({ text: '' }))
+  on('agent.list', () => ({ value: [] }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  return { saved, blits, clock, toasts }
+}
+
+const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
+
+const pane = ($, surface: 'desktop' | 'terminal', bodyRows = 60, bodyColumns = 53) =>
+  $.ui.mount({
+    plugin: 'pokemon-mod',
+    surface,
+    component: 'Pane',
+    requestId: 'pokemon',
+    props: { title: 'Pokémon', isFocused: false, bodyColumns, placement: 'dock', scroll: { offset: 0, bodyRows }, view: {} },
+  })
+
+// Every node of a drawn tree, and the text under it
+function nodesOf(tree) {
+  const nodes: any[] = []
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return
+    nodes.push(node)
+    for (const child of node.children ?? node.props?.children ?? []) walk(child)
+  }
+  walk(tree)
+  return nodes
+}
+function textOf(tree) {
+  const texts: string[] = []
+  const walk = (node) => {
+    if (typeof node === 'string') return texts.push(node)
+    if (!node || typeof node !== 'object') return
+    for (const child of node.children ?? node.props?.children ?? []) walk(child)
+  }
+  walk(tree)
+  return texts.join('\n')
+}
+
+test('/pokemon buddy picks a mon of Lv. 30 or more from the box, starts its meters draining, and saves the pick', async ($, on) => {
+  const { saved } = await startedWith($, on)
+  expect(await run($, 'buddy dratini')).toBe("Dratini needs to be Lv. 30 to be a buddy. It's Lv. 15.")
+  expect(await run($, 'buddy onix')).toBe('Onix comes out to keep Haunter company.')
+  expect(saved.buddies).toEqual(['onix'])
+  expect(saved.stats.onix.parked).toBeUndefined()
+  expect(saved.stats.onix.xp).toBe(27000)
+  expect(saved.stats.haunter.xp).toBe(21333)
+  expect(await run($, 'buddy')).toContain('Your buddies, under Haunter:\nOnix, Lv. 30')
+})
+
+test('a session saved with one buddy moves it over to the list of buddies', async ($, on) => {
+  const { saved } = await startedWith($, on, { buddy: 'dratini' })
+  expect(saved.buddies).toEqual(['dratini'])
+  expect(saved.buddy).toBeUndefined()
+})
+
+test('a second buddy stacks under the first while the pane has rows for it, and goes away on its own', async ($, on) => {
+  const { saved } = await startedWith($, on, { buddies: ['dratini', 'onix'] })
+  const tall = await pane($, 'desktop')
+  expect(await altsOf(tall)).toEqual(['Haunter', 'Dratini', 'Onix'])
+  await tall.unmount()
+  expect(await altsOf(await pane($, 'desktop', 26))).toEqual(['Haunter', 'Dratini'])
+  expect(await run($, 'buddy')).toContain('Onix, Lv. 30, waiting for room in the pane')
+  expect(await run($, 'buddy off onix')).toBe('Onix goes back in its ball.')
+  expect(saved.buddies).toEqual(['dratini'])
+  expect(saved.stats.onix.parked).toBe(true)
+  expect(saved.stats.dratini.parked).toBeUndefined()
+})
+
+test('each buddy earns a tenth of the XP the mon on show earns for an answer', async ($, on) => {
+  const { saved } = await startedWith($, on, { buddies: ['dratini', 'onix'] })
+  await $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 30000, isAborted: false, reason: 'answer' })
+  const gained = saved.stats.haunter.xp - 21333
+  expect(gained).toBeGreaterThan(0)
+  expect(saved.stats.dratini.xp).toBe(3375 + Math.round(gained * 0.1))
+  expect(saved.stats.onix.xp).toBe(27000 + Math.round(gained * 0.1))
+})
+
+test('the buddy draws in a row of its own under the mon, with its level and meters', async ($, on) => {
+  await startedWith($, on, { buddy: 'dratini' })
+  const tree = await (await pane($, 'desktop')).drawn()
+  const svgs = nodesOf(tree).filter((n) => n.type === 'Svg')
+  expect(svgs.map((n) => (n.props ?? n).alt)).toEqual(['Haunter', 'Dratini'])
+  // Both fill the pane's width, so their pixels draw the same size
+  for (const svg of svgs) expect((svg.props ?? svg).width).toBeUndefined()
+  // Dratini's level from its XP, under Haunter's
+  expect(textOf(tree)).toMatch(/Lv 27[\s\S]*Lv 15/)
+})
+
+test('a terminal pane draws the buddy in a Raster and blits its row as it moves', async ($, on) => {
+  const { blits, clock } = await startedWith($, on, { buddy: 'dratini' })
+  const tree = await (await pane($, 'terminal')).drawn()
+  const raster = nodesOf(tree).find((n) => n.type === 'Raster' && (n.key ?? n.props?.key) === 'buddy-dratini')
+  expect(raster).toBeDefined()
+  await clock.advance(50 * 60)
+  expect(blits.some((b) => b.key === 'buddy-dratini')).toBe(true)
+})
+
+test('a pane too short for both rows leaves the buddy out', async ($, on) => {
+  await startedWith($, on, { buddy: 'dratini' })
+  const tree = await (await pane($, 'desktop', 14)).drawn()
+  expect(nodesOf(tree).filter((n) => n.type === 'Svg')).toHaveLength(1)
+})
+
+test('pet and feed by name fill the buddy\'s meters once its hearts float off or it eats the berry, as the mon\'s do, and leave the mon on show alone', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { buddy: 'dratini' })
+  const haunter = structuredClone(saved.stats.haunter)
+  expect(await run($, 'pet dratini')).toMatch(/^Dratini .* ♥$/)
+  expect(Math.round(saved.stats.dratini.happiness.value)).toBe(30)
+  await clock.advance(5000)
+  expect(saved.stats.dratini.happiness.value).toBeGreaterThan(30)
+  expect(await run($, 'feed dratini')).toMatch(/^You toss Dratini an? .+/)
+  expect(Math.round(saved.stats.dratini.food.value)).toBe(30)
+  await clock.advance(15000)
+  expect(saved.stats.dratini.food.value).toBeGreaterThan(30)
+  expect(saved.stats.haunter).toEqual(haunter)
+  expect(await run($, 'pet rattata')).toContain('Only Haunter and Dratini are out to pet.')
+})
+
+test('showing a buddy as the mon ends it being a buddy, and buddy off puts them all away', async ($, on) => {
+  const { saved } = await startedWith($, on, { buddy: 'dratini' })
+  await run($, 'dratini')
+  expect(saved.mon).toBe('dratini')
+  expect(saved.buddies).toEqual([])
+  expect(saved.stats.dratini.parked).toBeUndefined()
+  await run($, 'buddy onix')
+  expect(await run($, 'buddy off')).toBe('Onix goes back in its ball.')
+  expect(saved.buddies).toEqual([])
+  expect(saved.stats.onix.parked).toBe(true)
+})
+
+test('/pokemon buddy turns down the mon on show and a mon not in the box', async ($, on) => {
+  await startedWith($, on)
+  expect(await run($, 'buddy haunter')).toBe('Haunter is already on show.')
+  expect(await run($, 'buddy mew')).toContain("Mew isn't in your box.")
+  expect(await run($, 'buddy')).toContain('No buddies yet.')
+})
+
+const hex = (color: number) => '#' + color.toString(16).padStart(6, '0')
+// The buddy's Svg markup in a desktop pane as drawn now
+async function buddySvgOf(view) {
+  const svg = nodesOf(await view.drawn()).filter((n) => n.type === 'Svg')[1]
+  return (svg.props ?? svg).source as string
+}
+
+test('petting the buddy sends hearts up around it', async ($, on) => {
+  const { clock } = await startedWith($, on, { buddy: 'dratini' })
+  const view = await pane($, 'desktop')
+  await clock.advance(50 * 40)
+  const before = await buddySvgOf(view)
+  expect(HEART_COLORS.some((c) => before.includes(hex(c)))).toBe(false)
+  await run($, 'pet dratini')
+  await clock.advance(50 * 10)
+  const during = await buddySvgOf(view)
+  expect(HEART_COLORS.some((c) => during.includes(hex(c)))).toBe(true)
+})
+
+test('feeding the buddy drops a berry that it walks to and eats', async ($, on) => {
+  const { clock } = await startedWith($, on, { buddy: 'dratini' })
+  const view = await pane($, 'desktop')
+  await clock.advance(50 * 40)
+  const text = await run($, 'feed dratini')
+  const berry = BERRIES.find((b) => text.includes(b.name))!
+  await clock.advance(50 * 20)
+  expect(await buddySvgOf(view)).toContain(hex(berry.colors.B))
+  // Landed, walked over, and eaten bite by bite well within ten seconds
+  await clock.advance(10000)
+  expect(await buddySvgOf(view)).not.toContain(hex(berry.colors.B))
+})
+
+test('the buddy falls asleep with the tucked-in mon, draining slower, and wakes with it', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { buddy: 'dratini' })
+  const view = await pane($, 'desktop')
+  await clock.advance(50 * 40)
+  const zs = [INKS.dark.z, INKS.light.z].map(hex)
+  const awake = await buddySvgOf(view)
+  expect(zs.some((z) => awake.includes(z))).toBe(false)
+  await run($, 'sleep')
+  expect(saved.stats.dratini.asleep).toBe(true)
+  await clock.advance(50 * 60)
+  const asleep = await buddySvgOf(view)
+  expect(zs.some((z) => asleep.includes(z))).toBe(true)
+  await run($, 'sleep')
+  expect(saved.stats.dratini.asleep).toBe(false)
+})
+
+// The alt of each Svg drawn now, the mon's first and the buddy's second
+const altsOf = async (view) => nodesOf(await view.drawn()).filter((n) => n.type === 'Svg').map((n) => (n.props ?? n).alt)
+
+// A session with debug on and Dratini as the buddy, its pane drawn, and a wild Pidgey
+// called to the buddy's row and walked in
+async function buddyBattle($, on, columns = 80, extra: Record<string, unknown> = {}) {
+  const started = await startedWith($, on, { buddy: 'dratini', debug: true, ...extra })
+  const view = await pane($, 'desktop', 60, columns)
+  await started.clock.advance(50 * 40)
+  await view.drawn()
+  const called = await run($, 'wild pidgey buddy')
+  await started.clock.advance(15000)
+  return { ...started, view, called }
+}
+
+test('a wild mon called to the buddy walks into its row, and the mon on show stays free', async ($, on) => {
+  const { view, called, toasts } = await buddyBattle($, on)
+  expect(called).toBe('A wild Pidgey is on its way.')
+  expect(toasts.some((t) => t.startsWith('A wild Pidgey (Lv.') && t.includes('Dratini stands up to it.'))).toBe(true)
+  expect(await altsOf(view)).toEqual(['Haunter', 'Dratini vs. wild Pidgey'])
+  // The foe is the buddy's to fight, so the mon on show can still be fed, and the buddy can't
+  expect(await run($, 'feed')).toMatch(/^You toss Haunter/)
+  expect(await run($, 'feed dratini')).toBe('Not now, a wild Pidgey is right there!')
+})
+
+// The pixels of one color in an Svg, as its runs of that color add up
+const pixelsOf = (svg: string, color: string) =>
+  [...(svg.match(new RegExp('fill="' + color + '" d="([^"]*)"'))?.[1] ?? '').matchAll(/h(\d+)/g)].reduce((sum, m) => sum + Number(m[1]), 0)
+
+test('with foes on, the wild mon in a buddy\'s row hits the buddy as it does the mon, both HP bars showing, and a buddy with none left faints and the foe leaves', { timeoutMs: 60000 }, async ($, on) => {
+  const stats = { ...structuredClone(STATS), dratini: { ...STATS.dratini, hp: { value: 3, at: 0 } } }
+  const { view, toasts, clock, saved } = await buddyBattle($, on, 80, { foesFight: true, difficulty: 'indigo', stats })
+  const buddySvg = async () => nodesOf(await view.drawn()).filter((n) => n.type === 'Svg').map((n) => n.props ?? n).find((p) => p.alt === 'Dratini vs. wild Pidgey')?.source ?? ''
+  // The foe's bar, full, and the buddy's, low on HP
+  expect(pixelsOf(await buddySvg(), '#48c858')).toBeGreaterThanOrEqual(12)
+  expect(pixelsOf(await buddySvg(), '#e04040')).toBeGreaterThan(0)
+  for (let k = 0; k < 90 && !saved.stats.dratini.fainted; k++) await clock.advance(1000)
+  expect(toasts.some((t) => /^Wild Pidgey used .+!$/.test(t))).toBe(true)
+  expect(saved.stats.dratini.fainted).toBeTruthy()
+  expect(toasts).toContain('Dratini fainted! /pokemon revive dratini takes it to a Pokémon Center.')
+  await clock.advance(2000)
+  expect(toasts).toContain('Wild Pidgey fled!')
+  // The mon on show was never in it
+  expect(saved.stats.haunter.hp).toBeUndefined()
+  expect(saved.stats.haunter.fainted).toBeUndefined()
+})
+
+test('the buddy fights the foe in its row with its own moves until it\'s worn out, then the ball catches it', async ($, on) => {
+  const { clock, toasts, saved } = await buddyBattle($, on)
+  for (let i = 0; i < 12 && !toasts.some((t) => t.includes('is worn out')); i++) {
+    expect(await run($, 'attack')).toMatch(/^Dratini used .+!/)
+    await clock.advance(4000)
+  }
+  expect(toasts.some((t) => t === 'Wild Pidgey is worn out! Throw a ball with /pokemon catch.')).toBe(true)
+  expect(await run($, 'catch')).toBe('You threw a Poké Ball!')
+  await clock.advance(10000)
+  expect(toasts.some((t) => t.startsWith('Gotcha! Pidgey was caught!'))).toBe(true)
+  expect(saved.stats.pidgey).toMatchObject({ caught: true, parked: true })
+  expect(saved.stats.haunter.xp).toBe(21333)
+})
+
+test('the foe leaves the buddy\'s row once the buddy falls asleep', async ($, on) => {
+  const { clock, toasts } = await buddyBattle($, on)
+  await run($, 'sleep')
+  await clock.advance(1000)
+  expect(toasts).toContain('Wild Pidgey fled!')
+})
+
+test('the debug call says when the buddy has no row with room for the foe', async ($, on) => {
+  await startedWith($, on, { debug: true })
+  expect(await run($, 'wild pidgey buddy')).toContain('No buddy row with room for a wild Pidgey.')
+})
+
+test('on the desktop the battle buttons sit under the buddy facing the foe, and act on its battle', async ($, on) => {
+  const { view } = await buddyBattle($, on)
+  const tree = await view.drawn()
+  const buddyRow = nodesOf(tree).find((n) => n.type === 'Box' && nodesOf(n).some((c) => c.type === 'Svg' && (c.props ?? c).alt?.startsWith('Dratini')) && !nodesOf(n).some((c) => c.type === 'Svg' && (c.props ?? c).alt?.startsWith('Haunter')))
+  expect(clientsOf(buddyRow).map(keyOf)).toContain('battle')
+  expect(clientsOf(tree).filter((n) => keyOf(n) === 'battle')).toHaveLength(1)
+  expect((await buttonsIn(view, 'battle')).map((b) => b.key)).toEqual(['catch', 'attack'])
+  await view.press({ key: 'attack' })
+  expect(await run($, 'attack')).toBe('Dratini is still attacking.')
+})
+
+test('the buddy can\'t join the party or be assigned to an agent type while it\'s the buddy', async ($, on) => {
+  await startedWith($, on, { buddy: 'dratini' })
+  expect(await run($, 'party add dratini')).toBe('Dratini is your buddy. Put it away with /pokemon buddy off dratini first.')
+  expect(await run($, 'party assign explore dratini')).toBe('Dratini is your buddy. Put it away with /pokemon buddy off dratini first.')
+  await run($, 'buddy off')
+  expect(await run($, 'party add dratini')).not.toContain('is your buddy')
+})
+
+// The desktop's buttons are drawn by Clients: each one's key, and the Buttons its module draws
+const keyOf = (n) => n.key ?? n.props?.key
+const clientsOf = (tree) => nodesOf(tree).filter((n) => n.type === 'Client')
+const buttonsIn = async (view, client) =>
+  nodesOf(await view.drawn({ in: client })).filter((n) => n.type === 'Button').map((n) => ({ key: keyOf(n), label: (n.props ?? n).label }))
+async function careButtonsOf(view) {
+  const buttons = []
+  for (const client of clientsOf(await view.drawn())) if (keyOf(client).startsWith('care-')) buttons.push(...(await buttonsIn(view, keyOf(client))))
+  return buttons
+}
+
+test('on the desktop a meter short of full has a button beside it that fills it, the feed one showing its berry', async ($, on) => {
+  const { saved, toasts, clock } = await startedWith($, on, { buddy: 'dratini' })
+  const view = await pane($, 'desktop')
+  // Haunter's meters are full, so only Dratini's have buttons
+  const buttons = await careButtonsOf(view)
+  expect(buttons.map((b) => b.key).sort()).toEqual(['feed-dratini', 'pet-dratini'])
+  const berry = BERRIES.find((b) => b.emoji === buttons.find((b) => b.key === 'feed-dratini').label)
+  expect(berry).toBeDefined()
+  await view.press({ key: 'feed-dratini' })
+  expect(toasts.at(-1)).toContain('You toss Dratini a' + (/^[aeiou]/.test(berry.name) ? 'n ' : ' ') + berry.name)
+  await clock.advance(15000)
+  expect(saved.stats.dratini.food.value).toBeGreaterThan(30)
+  await view.press({ key: 'pet-dratini' })
+  expect(toasts.at(-1)).toMatch(/^Dratini .* ♥$/)
+  await clock.advance(5000)
+  expect(saved.stats.dratini.happiness.value).toBeGreaterThan(30)
+})
+
+test('the mon on show gets a button once its meter drops, a full meter none, and a terminal pane draws none', async ($, on) => {
+  const stats = { ...structuredClone(STATS), haunter: { ...STATS.haunter, food: { value: 50, at: 0 } } }
+  const { toasts } = await startedWith($, on, { stats })
+  const view = await pane($, 'desktop')
+  const buttons = await careButtonsOf(view)
+  expect(buttons.map((b) => b.key)).toEqual(['feed-haunter'])
+  await view.press({ key: 'feed-haunter' })
+  expect(toasts.at(-1)).toContain('You toss Haunter a')
+  expect(toasts.at(-1)).toContain(buttons[0].label)
+  await view.press({ key: 'feed-haunter' })
+  expect(toasts.at(-1)).toBe('Haunter is busy eating. Try again in a moment.')
+  await view.unmount()
+  expect(await careButtonsOf(await pane($, 'terminal'))).toEqual([])
+})
+
+test('the desktop\'s buttons keep their Client and its props while the mon moves, so the desktop never draws them anew', async ($, on) => {
+  const stats = { ...structuredClone(STATS), haunter: { ...STATS.haunter, food: { value: 50, at: 0 } } }
+  const { clock } = await startedWith($, on, { stats })
+  const view = await pane($, 'desktop')
+  const clientNow = async () => {
+    const tree = await view.drawn()
+    // A touch spot follows the mon, so only the buttons' Clients are held still
+    const buttons = clientsOf(tree).filter((n) => !keyOf(n).startsWith('touch-'))
+    return { svg: (nodesOf(tree).find((n) => n.type === 'Svg').props ?? {}).source, client: JSON.stringify(buttons.map((n) => n.props ?? n)) }
+  }
+  const first = await clientNow()
+  let next = first
+  for (let i = 0; i < 40 && next.svg === first.svg; i++) {
+    await clock.advance(500)
+    next = await clientNow()
+  }
+  expect(next.svg).not.toBe(first.svg)
+  expect(next.client).toBe(first.client)
+})
+
+test('a press the Client posts acts as the button\'s own press does', async ($, on) => {
+  const { saved, toasts, clock } = await startedWith($, on, { buddy: 'dratini' })
+  const view = await pane($, 'desktop')
+  await view.post({ press: 'pet-dratini' }, { in: 'care-pet-dratini' })
+  expect(toasts.at(-1)).toMatch(/^Dratini .* ♥$/)
+  await clock.advance(5000)
+  expect(saved.stats.dratini.happiness.value).toBeGreaterThan(30)
+  await view.post({ press: 'nonsense' }, { in: 'care-pet-dratini' })
+  expect(toasts.at(-1)).toMatch(/^Dratini .* ♥$/)
+})

@@ -1,0 +1,337 @@
+import { DEX, dexKey, dexNumber, isCaught, tierOf } from './dex.js'
+import { difficultyOf } from './difficulty.js'
+import { eggWords } from './egg.js'
+import { evolutionsOf } from './evolutions.js'
+import { hpLine } from './hp.js'
+import { levelAt, MAX_LEVEL, xpAt } from './levels.js'
+import { iconsFor, statNow } from './meters.js'
+import { currentMode } from './modes.js'
+import { displayName } from './names.js'
+import {
+  conditionOf, downReply, EVOLVE_FRIENDSHIP, FRIENDSHIP_MAX, friendshipLine, friendshipOf, friendshipWords, fullNameOf, goneLine, levelOf,
+  nameOf, readyToEvolve, recordXp, stoneButtonLevel, xpOf,
+} from './records.js'
+import { MONS } from './sprites.js'
+import { S } from './state.js'
+import { hasRunAway, isDead, isFainted, isGone } from './status.js'
+
+// The replies that tell you things: stats, the box, the Pokédex, and help
+
+// Joins items as "A", "A or B", or "A, B, or C"
+export const orList = (items) => (items.length < 3 ? items.join(' or ') : items.slice(0, -1).join(', ') + ', or ' + items.at(-1))
+
+// How one entry evolves the mon, like "Jolteon with a Thunder Stone" or "Espeon with high
+// friendship by day"
+export function evolutionText(entry) {
+  const into = displayName(entry.into)
+  if (entry.item) return into + ' with a ' + entry.item
+  if (entry.friendship) return into + ' with high friendship' + (entry.time ? ' by ' + entry.time : '')
+  return entry.trade ? into + ' by trade' : into + ' at Lv. ' + entry.level + (entry.time ? ' by ' + entry.time : '')
+}
+
+// The mon's name and level, then a row for each thing about it, its label padded so the
+// values line up, like:
+// Pikachu, Lv. 12
+//   XP          1820, 377 to Lv. 13
+//   Evolution   Can become Raichu with a Thunder Stone
+//   Food        50%
+// daycare is the Day Care pair getting along, if any.
+const STATS_LABEL_WIDTH = 12
+export const statsRow = (label, value) => '  ' + label.padEnd(STATS_LABEL_WIDTH) + value
+export function statsText(pets, feeds, daycare = null) {
+  if (isGone(S.mon)) return goneLine(S.mon) + ' /pokemon <mon> picks another.'
+  const level = levelOf(S.mon)
+  const next = level < MAX_LEVEL ? ', ' + (xpAt(level + 1) - xpOf(S.mon)) + ' to Lv. ' + (level + 1) : ''
+  const evolutions = evolutionsOf(S.mon)
+  const ready = readyToEvolve()
+  const becomes = ready
+    ? 'Ready to evolve into ' + displayName(ready) + '. /pokemon evolve lets it'
+    : evolutions.length > 0 ? 'Can become ' + orList(evolutions.map(evolutionText)) : null
+  const meters = S.needsOn
+    ? [statsRow('Food', Math.round(statNow(S.mon, 'food')) + '%'), statsRow('Happiness', Math.round(statNow(S.mon, 'happiness')) + '%')]
+    : [statsRow('Needs', 'Off')]
+  return [
+    fullNameOf(S.mon) + ', Lv. ' + level,
+    statsRow('HP', hpLine(S.mon).slice('HP '.length)),
+    statsRow('XP', xpOf(S.mon) + next),
+    becomes && statsRow('Evolution', becomes),
+    isFainted(S.mon) && statsRow('Status', downReply().text),
+    ...meters,
+    statsRow('Friendship', friendshipOf(S.mon) + '/' + FRIENDSHIP_MAX + ', ' + friendshipWords(S.mon)),
+    tirednessLine() && statsRow('Context', tirednessLine()),
+    S.restedTurns > 0 && statsRow('Rested', 'Half again the XP for ' + plural(S.restedTurns, 'more turn')),
+    S.luckyTurns > 0 && statsRow('Lucky Egg', luckyText()),
+    S.sootheTurns > 0 && statsRow('Soothe Bell', sootheText()),
+    S.stats[S.mon]?.everstone && statsRow('Holds', S.cozy ? 'An Everstone, which Cozy mode leaves aside' : 'An Everstone, so it won\'t evolve'),
+    S.egg && statsRow('Egg', eggWords(S.egg, S.hatching)),
+    daycare && statsRow('Day Care', andList(daycare) + ' are getting along'),
+    statsRow('Care', pets + ' pets, ' + feeds + ' feeds'),
+  ].filter(Boolean).join('\n')
+}
+
+// How tired the session's context leaves the mon, as fatigue.js tires it, like "Sleepy,
+// context 77% full", or null until the context is read
+const TIREDNESS_WORDS = ['Wide awake', 'Sleepy', 'Very sleepy', 'Dozing off']
+// The XP bonus left from a compact, like "Rested: half again the XP for 7 more turns"
+const restedLine = () => (S.restedTurns > 0 ? 'Rested: half again the XP for ' + plural(S.restedTurns, 'more turn') : null)
+// What a Lucky Egg or a Soothe Bell used still does, and the card's line for each while it
+// works, which Cozy mode, setting items aside, pauses
+const luckyText = () => 'Double the XP for ' + plural(S.luckyTurns, 'more turn')
+const sootheText = () => 'Double the friendship for ' + plural(S.sootheTurns, 'more turn')
+const boostLines = () => (S.cozy ? [] : [S.luckyTurns > 0 && '🥚 Lucky Egg: ' + luckyText(), S.sootheTurns > 0 && '🔔 Soothe Bell: ' + sootheText()])
+const tirednessLine = (step = 1) =>
+  S.contextPercent === null ? null : TIREDNESS_WORDS[S.tiredness] + ', context ' + (step > 1 ? '~' : '') + Math.round(S.contextPercent / step) * step + '% full'
+// The card on the desktop is drawn by a Client, drawn again each time its lines change, so it
+// tells the context to the nearest CARD_CONTEXT_STEP percent
+const CARD_CONTEXT_STEP = 10
+
+// The Egg carried, in words that never tell what's inside, like "Egg: It moves around
+// inside sometimes."
+const eggLine = () => 'Egg: ' + eggWords(S.egg, S.hatching)
+
+// The card the desktop shows while the pointer is over a mon, like ["Pikachu, Lv. 12",
+// "377 XP to Lv. 13", "Can become Raichu with a Thunder Stone", "Friendship 82/255, wary of you"]
+export function monCard(name) {
+  const level = levelOf(name)
+  const next = level < MAX_LEVEL ? xpAt(level + 1) - xpOf(name) + ' XP to Lv. ' + (level + 1) : 'Top level'
+  // The Egg's row says how it's doing, so the card does only while the Egg sits in the scene
+  const own = name === S.mon ? [S.egg && !S.eggInRow ? eggLine() : null, tirednessLine(CARD_CONTEXT_STEP), restedLine(), ...boostLines()].filter(Boolean) : []
+  return [fullNameOf(name) + ', Lv. ' + level, hpLine(name), next, evolutionLine(name), friendshipLine(name), ...own]
+}
+
+// How far the mon is from evolving: a level's levels to go, a friendship's points to go, a
+// stone's or a trade's item and the level its Evolve button shows from, several ways listed
+function evolutionLine(name) {
+  const evolutions = evolutionsOf(name)
+  if (evolutions.length === 0) return 'Fully evolved'
+  if (S.stats[name]?.everstone && !S.cozy) return "Holds an Everstone, so it won't evolve"
+  if (evolutions.length > 1) return 'Can become ' + orList(evolutions.map(evolutionText))
+  const [entry] = evolutions
+  const into = displayName(entry.into)
+  const when = entry.time ? ' by ' + entry.time : ''
+  if (entry.level) {
+    const left = entry.level - levelOf(name)
+    return left <= 0 ? 'Ready to evolve into ' + into + when : 'Evolves into ' + into + ' in ' + plural(left, 'level') + when
+  }
+  if (entry.friendship) {
+    const left = EVOLVE_FRIENDSHIP - friendshipOf(name)
+    return left <= 0 ? 'Ready to evolve into ' + into + when : 'Evolves into ' + into + ' with ' + left + ' more friendship' + when
+  }
+  const item = entry.item ?? 'Link Cable'
+  const button = levelOf(name) < stoneButtonLevel(name) ? ', its button from Lv. ' + stoneButtonLevel(name) : ''
+  return 'Evolves into ' + into + (S.cozy ? ', no ' + item + ' needed in Cozy mode' : ' with a ' + item) + button
+}
+
+// Every mon with a saved record, one a line, like "Charizard ◓, Lv. 36 ●●●○○ ♥♥♥♡♡ (active)",
+// highest level first, where ◓ marks a mon caught in the wild. A record caught since carries
+// caught, and one saved before that counts as caught when its species is in the dex.
+export function boxText(dex = {}) {
+  const raised = Object.keys(S.stats).filter((name) => MONS.includes(name) && S.stats[name] && typeof S.stats[name] === 'object' && !isDead(name))
+  if (raised.length === 0) return 'Your box is empty. Pet or feed ' + displayName(S.mon) + ', or finish a turn, to start raising it.'
+  const caught = (name) => Boolean(S.stats[name].caught || isCaught(dex[dexKey(name)]))
+  raised.sort((a, b) => levelOf(b) - levelOf(a) || displayName(a).localeCompare(displayName(b)) || a.localeCompare(b))
+  const lines = raised.map((name) => {
+    const meters = S.needsOn && !hasRunAway(name) ? ' ' + iconsFor('food', name).trimEnd() + ' ' + iconsFor('happiness', name).trimEnd() : ''
+    const tags = [name === S.mon && !hasRunAway(name) ? 'active' : null, conditionOf(name)].filter(Boolean)
+    return fullNameOf(name) + (caught(name) ? ' ◓' : '') + ', Lv. ' + levelOf(name) + meters + (tags.length > 0 ? ' (' + tags.join(', ') + ')' : '')
+  })
+  const count = raised.length + (raised.length === 1 ? ' mon' : ' mons')
+  const alone = raised.length === 1 && raised[0] === S.mon ? '\nOnly ' + nameOf(S.mon) + ' so far. /pokemon <mon> picks another.' : ''
+  return count + ' in your box:\n' + lines.join('\n') + alone
+}
+
+const dexLabel = (key) => '#' + String(dexNumber(key)).padStart(3, '0') + ' ' + displayName(key)
+
+// † marks a species lost for good until a new one is caught, and a mon that ran away says so
+const LOST_MARK = ' †'
+function dexMark(key) {
+  const own = Object.keys(S.stats).filter((name) => dexKey(name) === key)
+  if (own.some(isDead)) return LOST_MARK
+  return own.some(hasRunAway) ? ' (ran away)' : ''
+}
+
+// The graveyard as saved, a list of { mon, level, nickname?, at }, like
+// "Rest well: Spoon (Abra), Lv. 35, on 2026-10-10."
+function graveyardText(graveyard) {
+  if (!Array.isArray(graveyard) || graveyard.length === 0) return ''
+  const lines = graveyard.map((g) => (g.nickname ? g.nickname + ' (' + displayName(g.mon) + ')' : displayName(g.mon)) + ', Lv. ' + g.level + ', on ' + new Date(g.at).toISOString().slice(0, 10))
+  return '\nRest well: ' + lines.join('; ') + '.'
+}
+
+// The Pokédex as saved, { [dexKey]: { seen, caught?, shiny? } }, where shiny marks a shiny
+// catch. The whole dex is a count, the caught mons in dex order, and the ones only seen.
+// One mon is its number, tier, and status.
+export function dexText(dex, wanted, graveyard) {
+  const entries = DEX.filter((key) => dex[key] && typeof dex[key] === 'object')
+  if (wanted) {
+    if (!MONS.includes(wanted)) return 'Unknown mon "' + wanted + '". See /pokemon list for every mon.'
+    const key = dexKey(wanted)
+    if (!DEX.includes(key)) return displayName(wanted) + " isn't in the Pokédex. Only gen 1 mons appear in the wild."
+    const entry = entries.includes(key) ? dex[key] : null
+    const status = isCaught(entry) ? 'Caught ◓' + (entry.shiny ? ' ✦' : '') + '.' : entry ? 'Seen, not caught yet.' : 'Not seen yet.'
+    const mark = dexMark(key)
+    const lost = mark === LOST_MARK ? ' Gone for good †. Catch a new one to raise it again.' : mark ? ' Ran away. It may turn up in the wild.' : ''
+    return dexLabel(key) + ', ' + tierOf(key) + '. ' + status + lost
+  }
+  const caught = entries.filter((key) => isCaught(dex[key]))
+  const seen = entries.filter((key) => !isCaught(dex[key]))
+  const shiny = caught.filter((key) => dex[key].shiny).length
+  const head = 'Pokédex: seen ' + entries.length + ', caught ' + caught.length + ' of ' + DEX.length + (shiny ? ' (' + shiny + ' shiny)' : '') + '.'
+  const rest = graveyardText(graveyard)
+  if (entries.length === 0) return head + ' No wild mons met yet.' + rest
+  const lines = caught.map((key) => dexLabel(key) + ' ◓' + (dex[key].shiny ? ' ✦' : '') + dexMark(key))
+  if (seen.length > 0) lines.push('Seen: ' + seen.map((key) => displayName(key) + dexMark(key)).join(', '))
+  return head + '\n' + lines.join('\n') + rest
+}
+
+export const pad2 = (n) => String(n).padStart(2, '0')
+// Like "Oct 24", for a [month, day]
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+export const shortDate = ([month, day]) => MONTHS[month - 1] + ' ' + day
+// Like "1 turn" or "3 turns"
+export const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's')
+const localStamp = (at) => {
+  const d = new Date(at)
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes())
+}
+
+// A mon's whole Pokédex entry, as the Pokédex pane shows it: its dex line, when it was first
+// seen, first and last caught, how many times, and the level of each of its kind in the box
+export function dexEntryLines(dex, key) {
+  const entry = dex[key] && typeof dex[key] === 'object' ? dex[key] : null
+  if (!entry) return ['#' + String(dexNumber(key)).padStart(3, '0') + ' ???. Not seen yet.']
+  const lines = [dexText(dex, key)]
+  if (typeof entry.seen === 'number') lines.push('First seen ' + localStamp(entry.seen))
+  if (isCaught(entry)) {
+    lines.push('First caught ' + localStamp(entry.caught))
+    if (typeof entry.lastCaught === 'number' && entry.lastCaught !== entry.caught) lines.push('Last caught ' + localStamp(entry.lastCaught))
+    // Catches made before they were counted leave only the first one known
+    lines.push(entry.catches === undefined ? 'Caught at least once' : 'Caught ' + entry.catches + (entry.catches === 1 ? ' time' : ' times'))
+    if (typeof entry.story === 'string') lines.push(entry.story)
+  }
+  const raised = Object.keys(S.stats).filter((name) => dexKey(name) === key && S.stats[name] && typeof S.stats[name] === 'object' && !isGone(name))
+  if (raised.length > 0) lines.push('In your box: ' + raised.map((name) => fullNameOf(name) + ', Lv. ' + levelOf(name)).join('; '))
+  return lines
+}
+
+// A backup as its slot, when it was made, and the mon it shows, like
+// "recent-3, 2026-10-27 18:40: Spoon (Abra) Lv. 35, 12 mons"
+export function backupLine({ slot, at, data }) {
+  const stats = data.stats && typeof data.stats === 'object' ? data.stats : {}
+  const record = stats[data.mon]
+  const mon = typeof data.mon === 'string' ? (record?.nickname ? record.nickname + ' (' + displayName(data.mon) + ')' : displayName(data.mon)) : 'no mon'
+  const level = MONS.includes(data.mon) ? ' Lv. ' + levelAt(recordXp(data.mon, record)) : ''
+  const mons = Object.values(stats).filter((r) => r && typeof r === 'object' && !r.dead).length
+  return slot + ', ' + localStamp(at) + ': ' + mon + level + ', ' + mons + (mons === 1 ? ' mon' : ' mons')
+}
+
+// /pokemon restore with no backup named lists them all, newest first
+export function backupsText(dir, slots) {
+  if (!dir) return 'No home folder to keep backups in.'
+  if (slots.length === 0) return 'No backups in ' + dir + ' yet. /pokemon backup makes one.'
+  return 'Backups in ' + dir + ', newest first:\n' + slots.map(backupLine).join('\n') + '\n/pokemon restore <backup> brings one back, like /pokemon restore ' + slots[0].slot + '. The save as it stands is backed up first.'
+}
+
+// Every option with what it does, in groups for /pokemon help. A setting's third field
+// reads its current value.
+const onOff = (on) => (on ? 'on' : 'off')
+export const HELP = [
+  ['Pick', [
+    ['<mon>', 'Show a mon, like /pokemon charmander'],
+    ['default', 'Show its default colors'],
+    ['shiny', 'Show its shiny colors'],
+    ['new <mon>', 'Fetch a mon from gen 2 to 5, or new random, new gen3'],
+    ['list', 'List every mon name'],
+    ['buddy <mon>|off', 'Show a mon of Lv. 30+ under yours in the pane, more stacking below; pet and feed it by name; off [mon] puts one or all away'],
+  ]],
+  ['Care', [
+    ['pet', 'Pet it'],
+    ['feed', 'Toss it a berry'],
+    ['sleep', 'Tuck it in, or wake it'],
+    ['revive [mon]', 'Take a fainted mon to a Pokémon Center'],
+    ['center', 'Take the mon on show to a Pokémon Center to get its HP back; how long it takes goes by the difficulty'],
+    ['nickname <name>', 'Nickname it, up to 12 characters'],
+  ]],
+  ['Battle', [
+    ['attack [move]', 'Use a random move, or the one named'],
+    ['moves [mon]', 'List its moves, or another mon\'s'],
+    ['catch', 'Throw a Poké Ball at the wild mon'],
+    ['run', 'Send the wild mon away'],
+  ]],
+  ['Evolve', [
+    ['evolve [mon]', 'Evolve with a stone, a trade, or high friendship, or pick what Eevee becomes'],
+    ['stop', 'Cancel an evolution'],
+  ]],
+  ['Records', [
+    ['stats', 'Its level, XP, evolution, and meters'],
+    ['box', "Every mon you've raised"],
+    ['party', 'The mons that come out for subagents. party add or remove <mon> picks them, party assign <agent> <mon> ties one to an agent type'],
+    ['dex [mon]', "The wild mons you've seen and caught. On the desktop it also opens the Pokédex as a grid"],
+    ['event', "The event on now, or the next one: Valentine's Day, Pokémon Day, April Fools, Halloween, Winter, New Year, and your birthday"],
+    ['choose', 'Choose your partner, Bulbasaur, Charmander, or Squirtle, as a save with no mon starts in Trainer mode'],
+    ['birthday', 'Save your birthday, month first, like /pokemon birthday 12-03, for a party from the day before to the day after, and a present; off forgets it'],
+    ['hatch', 'Hatch the Egg once it is ready. On the desktop its row has a Hatch button too'],
+    ['open', 'Open a present an event brought. On the desktop its row has an Open button too'],
+    ['gift', "Today's Mystery box code to send a friend, one a day, good for 7 days"],
+    ['redeem <code>', "Open a friend's Mystery box code as a present, one a day: an item, or now and then an Egg"],
+    ['bag', 'Your items: evolution stones, a Link Cable, Rare Candy, a Lucky Egg, a Soothe Bell, an Everstone, the Poké Flute. On the desktop it also opens the Bag tab, where a click on an item uses it on a mon'],
+    ['use <item> [mon]', 'Use an item from the bag, on the mon on show unless you name another'],
+    ['garden', "Your berry garden: each tool call that works waters its plots, and ripe berries go to the bag, the next feed using one. On the desktop it also opens the Garden tab"],
+    ['journal', 'What happened to your mons lately: Eggs, catches, levels, evolutions, friendship, unlocks, Bugs. On the desktop it also opens the Journal tab'],
+    ['quests', "Today's three quests and how far along they are, like \"Catch a Water type\" or \"Pet 3 different mons\". Each done gives an item, all three a Rare Candy too, and they're new each day. /pokemon quests off turns them off, and on back on"],
+    ['year', 'Your year so far: mons caught, levels, turns and hours with Claude, streaks, top tools and projects. On the desktop it also opens a tab of its own, which opens by itself the first session from Dec 31 on'],
+    ['release <mon>', 'Release a mon, so it starts over'],
+    ['favorite [mon]', 'Pick the mon your Trainer Card shows'],
+    ['card [name]', 'Save your Trainer Card as a web page, under your name if given. card theme red, blue, yellow, or gold colors its frame'],
+    ['backup', 'Back up the save now. It also backs itself up as a session starts, and before a release or a loss'],
+    ['restore [backup]', 'List the backups, or bring one back'],
+  ]],
+  ['Settings', [
+    ['settings', 'Every setting at once; on the desktop a tab of its own, with a button for each'],
+    ['trainer', 'Your Trainer level and XP, and what each level opens: a new save starts with the mon alone and meets the rest as it plays'],
+    ['news', "What the latest updates added. On the desktop the What's new tab, which also opens by itself once after each update"],
+    ['showall', 'Open every feature at once, whatever your Trainer level', () => onOff(S.showAll)],
+    ['difficulty', 'Pallet Town or Indigo League: how hard wild mons hit, how fast HP comes back, how long the Pokémon Center takes, and how long neglect takes to make a mon faint', () => difficultyOf(S.difficulty).name],
+    ['foes', 'Wild mons hit back in battle', () => onOff(S.foesFight)],
+    ['mode trainer|free|cozy', 'Trainer mode shows only mons from your box, shiny only once one was caught or hatched shiny; free mode any mon; cozy mode any mon, with fights, fainting, items, Eggs, and quests set aside', () => currentMode()],
+    ['quests on|off', "Today's three quests", () => onOff(S.questsOn)],
+    ['wander', 'Wander while idle', () => onOff(S.wander)],
+    ['needs', 'Food and happiness', () => onOff(S.needsOn)],
+    ['autogarden', 'Plant and pick the garden for you', () => onOff(S.autoGarden)],
+    ['emoji', 'Emoji meters', () => onOff(S.emojiOn)],
+    ['size small|large', 'Band size', () => S.size],
+    ['images auto|on|off', 'Pixel images or half blocks', () => S.imageMode],
+    ['motion smooth|balanced|saver', 'How smoothly the mon moves: smooth draws the most frames, saver the fewest and the least work', () => S.motion],
+    ['pane', 'Show the mon in a docked pane, not the band', () => onOff(S.paneOn)],
+    ['width [n|auto]', "The pane's columns, or auto to fit the mon", () => (S.paneWidth === null ? 'auto' : String(S.paneWidth))],
+    ['sync', 'Same mon in every open session', () => onOff(S.syncOn)],
+    ['autoevolve', 'Evolve on its own at its level', () => onOff(S.autoEvolve)],
+    ['stones', "A button for a stone's or a trade's evolution, from Lv. 30, or 40 for a third form", () => onOff(S.stoneButton)],
+    ['bugs', 'A failed command may call a wild Bug', () => onOff(S.bugsOn)],
+    ['events', 'The calendar\'s events', () => onOff(S.eventsOn)],
+    ['weather', 'Stars and the moon at night, clouds at dawn and dusk, rain after a run of errors', () => onOff(S.weatherOn)],
+    ['nuzlocke', 'A fainted mon is lost for good', () => onOff(S.nuzlockeOn)],
+  ]],
+]
+// The hidden debug options, at the top of /pokemon help only while debug is on
+const DEBUG_HELP = ['Debug', [
+  ['wild [mon]', 'Call a wild mon now, or the one named; add shiny for its shiny colors, or buddy to send it to a buddy'],
+  ['kill', 'Faint the mon now, or lose it under nuzlocke'],
+  ['present [event]', "Wrap an event's present now, the one on unless you name another"],
+  ['debug', 'Turn debug off'],
+]]
+
+const USAGE_WIDTH = Math.max(...[DEBUG_HELP, ...HELP].flatMap(([, rows]) => rows.map(([usage]) => usage.length))) + 2
+// A setting shows its value ahead of what it does, so the values line up in a column
+const helpRows = (rows) => rows.map(([usage, does, value]) => '  ' + usage.padEnd(USAGE_WIDTH) + (value ? value().padEnd(7) : '') + does).join('\n')
+export function helpText(debug) {
+  const groups = (debug ? [DEBUG_HELP, ...HELP] : HELP).map(([title, rows]) => title + '\n' + helpRows(rows))
+  return 'Usage: /pokemon <option>\n\n' + groups.join('\n\n')
+}
+
+// The settings, as /pokemon help has them, each with its value
+export const SETTINGS = HELP.find(([title]) => title === 'Settings')[1].filter(([, , value]) => value)
+export const settingsText = () => 'Settings, /pokemon <option> to change one:\n' + helpRows(SETTINGS)
+
+// Joins items as "A", "A and B", or "A, B, and C"
+export const andList = (items) => (items.length < 3 ? items.join(' and ') : items.slice(0, -1).join(', ') + ', and ' + items.at(-1))

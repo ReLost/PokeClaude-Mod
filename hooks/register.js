@@ -1,0 +1,537 @@
+import { backUp, moveOldBackups, SESSION_GAP_MS } from './backups.js'
+import { drawBandEgg, drawBandPresent, drawBuddies, festiveBackdrop, drawEggRow, drawPresentRow, drawScene, inkFor } from './band.js'
+import { clearAlert, raiseAlert } from './bubble.js'
+import { TICK_MS } from './constants.js'
+import { crewThinking, crewToolEnds, crewToolStarts } from './crew.js'
+import { feed, flinch, pet, step } from './motion.js'
+import { applyImageMode, drawsImages } from './paint.js'
+import { joinParty } from './party.js'
+import { birthdayPicker, welcomeLine, welcomeScreen } from './play/welcome.js'
+import { S } from './state.js'
+import { markActive } from './status.js'
+import { projectOf } from './stories.js'
+import { endAgent } from './team.js'
+import { chargedWild, WILD_TURNS } from './wild.js'
+import { clearSky, failedCall, isRaining } from './weather.js'
+import { logOnce } from './play/errors.js'
+import { JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, sayBandWaits } from './play/panes.js'
+import { countUp, forgetOldKeys } from './play/saving.js'
+import { seedJournal, tally, tallyAll } from './play/journaling.js'
+import { readFrame } from './play/blitting.js'
+import { loadedWithin, saveLoaded, untilLoaded } from './play/loaded.js'
+import { announceEvent, LONG_THOUGHT_MS, maybeSpawn, noteTool } from './play/spawning.js'
+import { bugAfter, fleeWild } from './play/battling.js'
+import { announceUnlocks, gainXp, teachMoves } from './play/growth.js'
+import { eggStep, eggTurn, saveEggSteps } from './play/hatching.js'
+import { nameTrainer } from './play/onboarding.js'
+import { loadSave, settleShown, themeInk } from './play/loading.js'
+import { beat, joinCrewFor } from './play/sessions.js'
+import { checkNeglect } from './play/health.js'
+import { syncBuddies } from './play/buddying.js'
+import { waterGarden } from './play/garden.js'
+import { newsOnDesktop, openNewsOnce } from './play/news.js'
+import { checkTrainer } from './play/trainerlevel.js'
+import { OPTIONS, pokemonCommand } from './play/pokemon.js'
+import { BAND_BUTTON, battleButtons, clientFaulted, PANE_BUTTON, retryClients, UNFOLD_BUTTON, buttonsClient, careButtons, paneButtons, evolveButtons, pressButton, TOP_ROW_ROWS, touchSpots } from './play/buttons.js'
+import { bagNow } from './play/bag.js'
+import { registerTabs } from './play/tabs.js'
+import { tick } from './play/ticking.js'
+import { markWorked } from './play/streak.js'
+import { questEvent } from './play/quests.js'
+
+// One pixel Pokémon lives in a strip at the right of the band above the prompt.
+// While Claude works it paces, with a thought bubble while Claude thinks. It
+// hops when a turn ends, then wanders while idle (or stays at the right edge,
+// after /pokemon wander) and falls asleep after five quiet minutes.
+// /pokemon pet makes pixel hearts float up, and /pokemon feed drops a random pixel
+// berry for it to walk over and eat. Food and happiness drain over time, slower while Claude Code is closed,
+// shown as ●●●○○ and ♥♥♥♡♡ at the right edge, so it needs both now and then.
+// /pokemon emoji swaps the meters' icons for 🍓 and 💗.
+// /pokemon sleep tucks it in, so both meters drain slower until Claude starts working.
+// /pokemon attack plays one of its moves, with the animations in attacks.js.
+// While a tool runs, the bubble shows it, with a TM disc for a skill from any agent, and
+// when Claude waits on you the mon stops and shows a "!". Each running subagent is a Poké Ball along the left of the strip,
+// and while the band has room a mon from your box steps out of it and works beside yours, as in crew.js.
+// A main-loop tool call that fails makes it flinch, with a sweat drop by its head.
+// Answered turns earn XP, and the mon evolves at the levels from the games.
+// Now and then a wild mon walks in from the left, and the strip widens to fit both.
+// Each open session shows its own mon, starting with the one last picked anywhere. XP,
+// meters, nickname, and sleep belong to the mon, so sessions showing the same mon share them.
+// Left with empty meters for hours it faints until /pokemon revive heals it, and left fainted it runs away.
+// With /pokemon nuzlocke on, a mon that faints is gone for good.
+// The mon, hearts, berries, bubbles, balls, and Zs are pixels in one Raster, two per cell.
+// The desktop app has no Raster, so there the same pixels are one Svg.
+//
+// This file hooks the events. What they set going is in play/, a module a part, each
+// function there handed $; the modules beside this file are the parts that need no $,
+// all sharing the band's state through S in state.js. Past this file the engine follows $
+// only into a function declaration, never an arrow function, so play/ declares each one
+// that takes $, and a Client's module path there starts with ../.
+
+// How long the TM disc stays up after a skill is typed as /name
+const DISC_TICKS = 60
+// The turn.step chunks that start or end a subagent's thinking
+const THOUGHT_KINDS = new Set(['thinking', 'text', 'tool', 'stop'])
+// Tools that ask you something
+const QUESTION_TOOLS = ['AskUserQuestion', 'ExitPlanMode']
+// A minute after a turn with no word from you, the "!" shows for two
+const IDLE_WAIT_MS = 60 * 1000
+// What core tells the model when you turn a call down at its dialog or interrupt it.
+// Nothing else marks a refusal there, so the wording is the one sign.
+const REFUSED = /The user doesn't want to (proceed with this tool use|take this action)|\[Request interrupted by user/
+
+// Hold the disc when a command that ran is a skill, by its source in the command list
+async function markSkillCommand($, command) {
+  const found = (await $.command.list()).find((c) => c.name === command)
+  if (found && found.source !== 'builtin') S.discUntil = S.tick + DISC_TICKS
+}
+
+// A shell command that runs a test suite, by the runner it calls
+const TEST_RUN =
+  /\b(?:(?:npm|pnpm|yarn|bun|deno|cargo|go|dotnet|mvn|gradle|gradlew|make|mix|swift|flutter|claude\s+plugin)\s+(?:run\s+)?test|pytest|jest|vitest|mocha|rspec|phpunit|ctest|unittest|tox|Invoke-Pester)\b/i
+// A runner's summary counting failures, like "2 failed", "1 failing", " 3 fail", or "Failed: 1".
+// A command piped on, as through tail, works even when its tests don't, so the output tells.
+const TESTS_FAILED = /\b[1-9]\d*\s+(?:fail|failed|failing|failures?|errors?)\b|\bfail(?:ed|ures?)?:\s*[1-9]/i
+const CHEER_TICKS = 2000 / TICK_MS
+
+// A test run that passes makes the mon hop with a check mark in its bubble
+function cheerTests(tool, command, result) {
+  if (!['Bash', 'PowerShell'].includes(tool) || !TEST_RUN.test(String(command ?? ''))) return
+  const output = [result?.text, result?.result?.stdout, result?.result?.stderr].filter((t) => typeof t === 'string').join('\n')
+  if (TESTS_FAILED.test(output)) return
+  S.cheerUntil = S.tick + CHEER_TICKS
+  clearSky()
+  S.hopStart = S.tick
+  markActive()
+}
+
+// What a main turn earns is saved after the turn is handed back, so its end waits on none
+// of it, one turn's at a time so two turns' writes never interleave
+let settling = Promise.resolve()
+
+// The Egg's steps, and for an answered turn, calls being the tools it called: XP, the Egg's
+// turn, the year's tallies, the streak, quests, TMs, and unlocks
+// The tool calls a main turn's end counts: all since the last answer, if it answered and
+// a partner is chosen, else none, until a partner is chosen the game waiting
+function answeredCalls(e) {
+  const answered = e.reason === 'answer' && !S.choosing
+  const calls = answered ? S.toolCounts : null
+  if (answered) S.toolCounts = {}
+  return calls
+}
+
+// A tool call is noted, and may call a wild mon, once the save is loaded; neither holds the
+// call up
+async function noteToolWhenLoaded($, name, e) {
+  await untilLoaded()
+  await noteTool($, name, e)
+  if (!S.choosing) await maybeSpawn($)
+}
+
+async function settleTurn($, e, calls) {
+  await saveEggSteps($).catch((err) => logOnce($, err))
+  if (!calls) return
+  await gainXp($, e.durationMs ?? 0).catch((err) => logOnce($, err))
+  // The turn, its time, its project, and the tools it called, for the year in review
+  const tools = Object.entries(calls).map(([tool, n]) => ['tools', tool, n])
+  const project = projectOf(S.cwd)
+  await tallyAll($, [['turns', null, 1], ['workMs', null, e.durationMs ?? 0], ...(project ? [['projects', project, 1]] : []), ...tools])
+  await countUp($, 'turnsTotal').catch((err) => logOnce($, err))
+  // The turn counted, a level it reaches opens first, so its Egg comes before the turn's own
+  await checkTrainer($).catch((err) => logOnce($, err))
+  await eggTurn($).catch((err) => logOnce($, err))
+  await markWorked($, await $.clock.now()).catch((err) => logOnce($, err))
+  await questEvent($, 'turn')
+  await teachMoves($, calls).catch((err) => logOnce($, err))
+  await announceUnlocks($).catch((err) => logOnce($, err))
+}
+
+
+export function register(on) {
+  on('session.start', async ($, e, next) => {
+    S.sessionToken = Math.random().toString(36).slice(2)
+    S.cwd = e.cwd ?? null
+    await $.command.register({
+      name: 'pokemon',
+      description: 'Pick the Pokémon above the prompt, pet it, feed it, put it to sleep, make it attack, list its moves, evolve it, or check your Pokédex',
+      argumentHint: '[' + OPTIONS.join('|') + ']',
+      immediate: true,
+    })
+    // Backups kept under the mod's old name join the ones kept now, before the next is made
+    await moveOldBackups($).catch((err) => logOnce($, err))
+    await backUp($, { gapMs: SESSION_GAP_MS }).catch((err) => logOnce($, err))
+    await loadSave($)
+    await seedJournal($).catch((err) => logOnce($, err))
+    announceEvent($).catch((err) => logOnce($, err))
+    forgetOldKeys($).catch((err) => logOnce($, err))
+    S.paneShown = false
+    // What's new opens after the mon's pane, so it's the tab in front
+    if (S.paneOn) {
+      openPane($)
+        .then(async () => (await $.session.surfaces()).includes('desktop') && openReviewBehind($))
+        .then(() => newsOnDesktop($))
+        .catch((err) => logOnce($, err))
+    } else {
+      sayBandWaits($).catch((err) => logOnce($, err))
+      newsOnDesktop($).catch((err) => logOnce($, err))
+    }
+    S.nowMs = await $.clock.now()
+    S.firstShown.set(S.mon, S.nowMs)
+    await syncBuddies($).catch((err) => logOnce($, err))
+    S.ink = await themeInk($)
+    // A refused env read leaves the band as it is on any other terminal
+    const unread = () => undefined
+    S.knownImages = drawsImages({
+      program: await $.env.get('TERM_PROGRAM').catch(unread),
+      version: await $.env.get('TERM_PROGRAM_VERSION').catch(unread),
+      term: await $.env.get('TERM').catch(unread),
+      kittyWindow: await $.env.get('KITTY_WINDOW_ID').catch(unread),
+    })
+    applyImageMode()
+    await beat($).catch((err) => logOnce($, err))
+    await settleShown($)
+    await checkNeglect($).catch((err) => logOnce($, err))
+    // Only now, the mon on show unparked and the meters caught up, does what waited go on,
+    // and the pane, which drew nothing until now, draws
+    saveLoaded()
+    $.ui.invalidate('ui.render')
+    $.clock.every(TICK_MS, () => tick($))
+    return next(e)
+  })
+
+  // Follow the theme, so the bubble and the Zs stay visible on its background
+  on('config.set', { key: 'theme' }, async ($, e, next) => {
+    const result = await next(e)
+    if (result?.value !== undefined) {
+      S.ink = inkFor(result.value)
+      $.ui.invalidate('ui.render')
+    }
+    return result
+  })
+
+  on('command.run', { command: 'pokemon' }, pokemonCommand)
+
+  // Typing or sending a prompt wakes the mon up and answers its "!"
+  on('prompt.edit', async ($, e, next) => {
+    markActive()
+    clearAlert()
+    return next(e)
+  })
+
+  on('prompt.submit', async ($, e, next) => {
+    markActive()
+    clearAlert()
+    return next(e)
+  })
+
+  // Read what the turn is doing from the spinner, and draw the spinner as usual
+  on('ui.render', { component: 'Spinner' }, async ($, e, next) => {
+    const thinking = e.props.mode === 'thinking'
+    if (thinking && !S.thinking) S.thinkingSince = S.tick
+    if (!thinking && S.thinking && S.tick - S.thinkingSince >= LONG_THOUGHT_MS / TICK_MS) {
+      S.longThoughtDue = true
+      S.longThoughtMs = (S.tick - S.thinkingSince) * TICK_MS
+    }
+    S.thinking = thinking
+    return next(e)
+  })
+
+  on('turn.start', async ($, e, next) => {
+    S.turnRunning = true
+    // A turn that goes on with no prompt typed keeps the last one
+    if (e.text) S.lastPrompt = e.text
+    return next(e)
+  })
+
+  // The main agent's turn ending answers any "!" and starts the idle minute. The mon
+  // hops unless the turn was interrupted, and earns XP when it answered. A subagent's
+  // turn ending sends its party mon back and pops its Poké Ball.
+  on('turn.complete', async ($, e, next) => {
+    S.thinking = false
+    markActive()
+    if (e.agentId) endAgent(e.agentId)
+    if (!e.agentId) {
+      S.turnRunning = false
+      clearAlert()
+      retryClients()
+    }
+    if (!e.agentId && !e.isAborted) {
+      S.hopStart = S.tick
+      S.idleAlertAt = S.tick + IDLE_WAIT_MS / TICK_MS
+      S.wild = chargedWild(S.wild)
+    }
+    // A foe left uncaught for WILD_TURNS main turns moves on
+    if (!e.agentId && S.wild?.phase === 'battle' && !S.wild.asleep) {
+      S.wild = { ...S.wild, turns: S.wild.turns + 1 }
+      if (S.wild.turns >= WILD_TURNS) fleeWild($)
+    }
+    if (!e.agentId) {
+      // A turn ending before the save is loaded is settled once it is
+      const calls = S.saveLoaded ? answeredCalls(e) : undefined
+      settling = settling
+        .then(untilLoaded)
+        .then(() => settleTurn($, e, calls === undefined ? answeredCalls(e) : calls))
+        .catch((err) => logOnce($, err))
+    }
+    return next(e)
+  })
+
+  // A session ending right after a turn, as a -p run does, saves what the turn earned
+  // first, within the short time the end allows
+  on('session.end', async ($, e, next) => {
+    // A session whose save never loaded has no turn to settle, and mustn't wait on one
+    if (S.saveLoaded) await settling
+    return next(e)
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    const desktop = e.surface === 'desktop'
+    if ((e.surface !== 'terminal' && !desktop) || e.props.hasSurvey) {
+      if (!S.paneShown) S.bandId = null
+      return next(e)
+    }
+    if (S.working !== e.props.isWorking) {
+      S.working = e.props.isWorking
+      // The pane hears of a turn through the band, so it draws again with it
+      if (S.paneShown) $.ui.invalidate('ui.render')
+    }
+    if (!S.working) S.thinking = false
+    if (S.paneShown) return next(e)
+    await readFrame($)
+    const elements = $.ui.resolve(e)
+    const careButton = e.surface === 'desktop' ? careButtons(elements) : undefined
+    const touchSpot = e.surface === 'desktop' ? touchSpots(elements) : undefined
+    // The terminal's band has no room of its own for the Egg or a present, so they're drawn in
+    // the scene; the desktop's stands them at the band's left end, with their buttons
+    S.eggInRow = false
+    S.presentInRow = false
+    const ready = desktop && S.egg?.ready && !S.hatching
+    const hatchButton = ready ? buttonsClient(elements, 'hatch', [{ key: 'hatch-egg', label: '🥚 Hatch!', variant: 'primary' }]) : null
+    const opens = desktop && S.presents.length > 0 && !S.opening && !S.opened
+    const openButton = opens ? buttonsClient(elements, 'open-present', [{ key: 'open-present', label: '🎁 Open!', variant: 'primary' }]) : null
+    const evolveButton = desktop && !S.choosing ? evolveButtons(elements, await bagNow($)) : null
+    const left = desktop && !S.choosing ? [...drawBandEgg(elements, hatchButton), ...drawBandPresent(elements, openButton), ...(evolveButton ? [evolveButton] : [])] : []
+    // Until a partner is chosen the band says how to choose one in place of the scene
+    const corner = S.choosing
+      ? [welcomeLine(elements)]
+      : drawScene(elements, e, { maxRows: e.props.maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), careButton, touchSpot })
+    const { Box } = elements
+    // On the desktop a button at the band's right end, past the mon and its meters, moves the
+    // mon back to its pane
+    const toPane = desktop ? [buttonsClient(elements, 'to-pane', [PANE_BUTTON])] : []
+    const theirs = await next(e)
+    const right = Box({ flexDirection: 'row', children: [...corner, ...toPane] })
+    // An event's decorations fill the band's room left of the scene, sharing it with whatever
+    // the engine draws there
+    const backdrop = desktop && !S.choosing ? festiveBackdrop(elements) : []
+    const middle = [...(theirs ? [Box({ flexGrow: 1, children: [theirs] })] : []), ...backdrop]
+    return Box({
+      flexDirection: 'row',
+      justifyContent: theirs || left.length > 0 ? 'space-between' : 'flex-end',
+      children: [...(left.length > 0 ? [Box({ flexDirection: 'row', children: left })] : []), ...middle, right],
+    })
+  })
+
+  // Docked, the pane runs floor to ceiling, and the scene sits at its top edge
+  on('ui.render', { component: 'Pane', requestId: PANE_ID }, async ($, e, next) => {
+    // A last draw of the pane as it closes leaves the scene on the band
+    // Nor does it draw before the save is loaded, which would show the defaults, Abra
+    if ((e.surface !== 'terminal' && e.surface !== 'desktop') || S.paneClosed || !S.saveLoaded) return next(e)
+    await readFrame($)
+    const wasShown = S.paneShown
+    S.paneShown = true
+    // The band stops drawing the scene once the pane does
+    if (!wasShown) $.ui.invalidate('ui.render')
+    const elements = $.ui.resolve(e)
+    const { Box } = elements
+    if (S.choosing) return welcomeScreen(elements, e)
+    // On the desktop the pane's image fills its width, so the mon grows and shrinks with it
+    const desktop = e.surface === 'desktop'
+    const careButton = desktop ? careButtons(elements) : undefined
+    const touchSpot = desktop ? touchSpots(elements) : undefined
+    // An Egg ready to hatch waits for its button
+    const ready = desktop && S.egg?.ready && !S.hatching
+    const hatchButton = ready ? buttonsClient(elements, 'hatch', [{ key: 'hatch-egg', label: '🥚 Hatch!', variant: 'primary' }]) : null
+    // A present waits for its button too
+    const opens = desktop && S.presents.length > 0 && !S.opening && !S.opened
+    const openButton = opens ? buttonsClient(elements, 'open-present', [{ key: 'open-present', label: '🎁 Open!', variant: 'primary' }]) : null
+    // The desktop keeps a row of buttons along the pane's top, over the scene: the band's on
+    // its left, the rest on its right. Folded, only ⋯ shows, in the corner over the scene.
+    const unfolded = desktop && S.paneButtonsOpen
+    const topRow = unfolded ? [buttonsClient(elements, 'to-band', [BAND_BUTTON]), buttonsClient(elements, 'card', paneButtons())] : []
+    const top = unfolded ? [Box({ flexDirection: 'row', justifyContent: 'space-between', paddingLeft: 2, paddingRight: 2, marginBottom: 1, children: topRow })] : []
+    const fold = desktop && !unfolded ? [Box({ position: 'absolute', top: 0, right: 2, children: [buttonsClient(elements, 'card', [UNFOLD_BUTTON])] })] : []
+    const maxRows = e.props.scroll.bodyRows - (unfolded ? TOP_ROW_ROWS : 0)
+    const site = { maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), fill: desktop, careButton, touchSpot, hatchButton, openButton }
+    const corner = drawScene(elements, e, site)
+    // Each buddy gets a row of its own under the scene while the pane has room for it
+    const buddies = drawBuddies(elements, e, site)
+    // The desktop gives the Egg a row of its own under the buddies, when there's room
+    const egg = desktop ? drawEggRow(elements, site) : []
+    if (!desktop) S.eggInRow = false
+    if (hatchButton && !S.eggInRow) egg.push(Box({ marginTop: 1, paddingLeft: 2, children: [hatchButton] }))
+    // And a present one of its own under the Egg's
+    const present = desktop ? drawPresentRow(elements, site) : []
+    if (!desktop) S.presentInRow = false
+    if (openButton && !S.presentInRow) present.push(Box({ marginTop: 1, paddingLeft: 2, children: [openButton] }))
+    // And an evolution the mon is ready for that waits for you, its button under them all
+    const evolveButton = desktop ? evolveButtons(elements, await bagNow($)) : null
+    const evolve = evolveButton ? [Box({ marginTop: 1, paddingLeft: 2, children: [evolveButton] })] : []
+    const docked = e.props.placement === 'dock'
+    return Box({
+      flexDirection: 'column',
+      justifyContent: 'flex-start',
+      position: 'relative',
+      height: docked ? e.props.scroll.bodyRows : undefined,
+      children: [...top, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...buddies, ...egg, ...present, ...evolve, ...fold],
+    })
+  })
+
+  // A desktop Client of the mod failed, so every one is drawn anew under fresh keys
+  on('ui.fault', async ($, e, next) => {
+    clientFaulted($, e.phase)
+    return next(e)
+  })
+
+  // A desktop button pressed, posted by the Client that draws it
+  on('ui.message', async ($, e, next) => {
+    if (!(await loadedWithin($))) return next(e)
+    if (typeof e.data?.press === 'string') await pressButton($, e.data.press)
+    if (typeof e.data?.trainerName === 'string') await nameTrainer($, e.data.trainerName)
+    return next(e)
+  })
+
+  registerTabs(on)
+
+  // The desktop app joins the session after it starts, so the year in review and What's new
+  // open then
+  on('session.attach', async ($, e, next) => {
+    const result = await next(e)
+    if (e.surface === 'desktop') {
+      await (S.paneOn ? openReviewBehind($) : sayBandWaits($)).catch((err) => logOnce($, err))
+      await openNewsOnce($).catch((err) => logOnce($, err))
+    }
+    return result
+  })
+
+  // Closed by hand, the scene goes back to the band and stays there
+  on('ui.close', async ($, e, next) => {
+    const result = await next(e)
+    if (e.id === JOURNAL_PANE_ID) S.journalOpen = false
+    if (e.id !== PANE_ID) return result
+    S.paneClosed = true
+    leavePane($)
+    if (e.origin === 'person') {
+      S.paneOn = false
+      await $.store.set('pane', false)
+    }
+    return result
+  })
+
+  // Show the main loop's running tools in the bubble, and any agent's running skill as
+  // a TM disc, and call you over while one asks you something. A call resolving also
+  // settles a dialog waiting on its tool.
+  // A call that errors or throws makes the mon flinch, unless you interrupted it or
+  // it was refused: by the permission check, at its dialog, or by a hook beneath.
+  on('tool.call', async ($, e, next) => {
+    const name = String(e.tool)
+    let id = null
+    S.toolCalls += 1
+    const skillId = name === 'Skill' ? (e.tool_use_id ?? S.toolCalls) : null
+    if (skillId !== null) S.runningSkills.add(skillId)
+    // A subagent's call shows in its party mon's bubble
+    const crewCall = e.agentId && S.crew.some((m) => m.id === e.agentId) ? (e.tool_use_id ?? S.toolCalls) : null
+    if (crewCall !== null) S.crew = crewToolStarts(S.crew, e.agentId, crewCall, name)
+    if (!e.agentId) {
+      const tool = name === 'Skill' && e.skill ? 'skill:' + e.skill : name
+      S.toolCounts[tool] = (S.toolCounts[tool] ?? 0) + 1
+      // Neither holds the call up: the spawn check and noting the tool go on beside it
+      noteToolWhenLoaded($, name, e).catch((err) => logOnce($, err))
+      id = e.tool_use_id ?? S.toolCalls
+      S.runningTools.set(id, name)
+      if (QUESTION_TOOLS.includes(name)) raiseAlert({ tool: name })
+    }
+    let failed = true
+    let refused = false
+    let result = null
+    try {
+      result = await next(e)
+      refused = result?.isError === true && REFUSED.test(String(result.text ?? ''))
+      failed = result?.isError === true && !refused
+      return result
+    } finally {
+      S.wild = chargedWild(S.wild)
+      if (skillId !== null) S.runningSkills.delete(skillId)
+      if (crewCall !== null) {
+        S.crew = crewToolEnds(S.crew, e.agentId, crewCall, failed && !next.signal?.aborted && S.verdicts.get(crewCall) !== 'deny', S.tick)
+        S.verdicts.delete(crewCall)
+      }
+      if (id !== null) {
+        S.runningTools.delete(id)
+        // Before the save is loaded the call waits a moment for it, and counts for nothing if it doesn't come
+        const counts = !refused && !next.signal?.aborted && S.verdicts.get(id) !== 'deny' && (await loadedWithin($))
+        if (failed && counts) {
+          flinch()
+          const dry = !isRaining()
+          failedCall()
+          if (dry && isRaining()) tally($, 'rains')
+          questEvent($, 'failed')
+          S.cleanSince = S.tick
+        }
+        if (counts && !S.choosing) await bugAfter($, name, failed).catch((err) => logOnce($, err))
+        if (counts && !failed && !S.choosing) await eggStep($).catch((err) => logOnce($, err))
+        if (counts && !failed && !S.choosing) waterGarden()
+        if (counts && !failed) cheerTests(name, e.command, result)
+        S.verdicts.delete(id)
+      }
+      S.alertTools.delete(name)
+    }
+  })
+
+  // A skill you type as /name runs as a command, with no Skill call, and a forked one
+  // also spawns no agent, so the command running is the only sign of it. A command from
+  // your own files, a plugin, or an MCP server counts as a skill; Claude Code's built-in
+  // commands, and /pokemon itself, don't. The disc shows for a moment.
+  on('command.run', async ($, e, next) => {
+    if (e.command !== 'pokemon') await markSkillCommand($, e.command).catch((err) => logOnce($, err))
+    return next(e)
+  })
+
+  // Note what the permission check decides for the main loop's calls, so a call it
+  // denies isn't taken for a tool failing
+  on('tool.check', async ($, e, next) => {
+    const result = await next(e)
+    const crewCall = S.crew.some((m) => m.tools.some((t) => t.call === e.tool_use_id))
+    if (e.tool_use_id !== undefined && (S.runningTools.has(e.tool_use_id) || crewCall)) S.verdicts.set(e.tool_use_id, result?.decision)
+    return result
+  })
+
+  // Each subagent the Agent tool starts is a Poké Ball in the party along the left of
+  // the strip, until its turn ends or the agent list stops reporting it at work, and the
+  // next mon from the box waits in it to step out
+  on('agent.spawn', async ($, e, next) => {
+    const result = await next(e)
+    if (result?.agentId) {
+      S.party = joinParty(S.party, result.agentId, S.tick)
+      await joinCrewFor($, result.agentId, e.subagentType).catch((err) => logOnce($, err))
+    }
+    return result
+  })
+
+  // A subagent's model thinking shows as dots in its party mon's bubble, until it writes,
+  // calls a tool, or stops. Only a subagent's steps are hooked, so the main agent's reply
+  // streams by without a stop in the mod for each piece.
+  on('turn.step', { agentId: /./ }, async function* ($, e, next) {
+    const stream = next(e)
+    try {
+      while (true) {
+        const { value, done } = await stream.next()
+        if (done) return value
+        if (e.agentId && THOUGHT_KINDS.has(value?.kind)) S.crew = crewThinking(S.crew, e.agentId, value.kind === 'thinking')
+        yield value
+      }
+    } finally {
+      if (e.agentId) S.crew = crewThinking(S.crew, e.agentId, false)
+    }
+  })
+}

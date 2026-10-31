@@ -1,0 +1,211 @@
+// A wild mon's visit: its phases, the battle with the mon or a buddy, the ball, a catch
+// joining the box, and the Bugs failed commands bring.
+
+import { isAlerted } from '../bubble.js'
+import { canShowBuddy, isBuddyAsleep, isBuddyHome, startBuddyAttack, visitedBuddy } from '../buddy.js'
+import { TICK_MS } from '../constants.js'
+import { pickWild, tierOf, WILD_BUGS } from '../dex.js'
+import { foeMoves, unmaskDitto, wildName } from '../encounter.js'
+import { startLevel } from '../evolutions.js'
+import { dropFor } from '../items.js'
+import { homeX, isHome, wildAt } from '../layout.js'
+import { xpAt } from '../levels.js'
+import { startAttack } from '../motion.js'
+import { displayName } from '../names.js'
+import { nameOf, revivedMeters } from '../records.js'
+import { S } from '../state.js'
+import { hasRunAway, isAsleep, isDead, isDown, isFainted, isFlinching, isTuckedIn } from '../status.js'
+import { damageOf, fleeingWild, isAtBuddy, isOnStage, newWild, stepWild, WILD_STAY_MS, WORN_OUT_MS } from '../wild.js'
+import { giveItem } from './bag.js'
+import { logOnce } from './errors.js'
+import { smallToast } from './modes.js'
+import { note, tally } from './journaling.js'
+import { tip } from './tips.js'
+import { questEvent } from './quests.js'
+import { countUp, freshen, markDex, saveRecords } from './saving.js'
+import { metRunaway, visitOf } from './spawning.js'
+
+// Send the foe off, with a toast unless quiet. One still calling just doesn't come.
+export function fleeWild($, quiet = false) {
+  const shown = isOnStage(S.wild) && S.wild.phase !== 'fleeing'
+  if (shown && !quiet) {
+    smallToast($, 'Wild ' + displayName(S.wild.mon) + ' fled!')
+    note($, 'fled', 'Wild ' + displayName(S.wild.mon) + ' fled', S.wild.mon)
+  }
+  S.wild = fleeingWild(S.wild, wildAt())
+}
+
+// Move the visit on a tick. Asleep or fainted, the home mon can't fight, so the foe leaves.
+// A foe in a buddy's row leaves too once that buddy sleeps or faints or its row is gone,
+// and waits for the buddy, not the home mon, to be home before it walks in.
+export function stepWildPhase($) {
+  if (!S.wild) return
+  const atBuddy = isAtBuddy(S.wild)
+  const buddy = visitedBuddy()
+  const unable = isTuckedIn() || isAsleep() || (atBuddy ? !buddy?.shown || !canShowBuddy(buddy) || isFainted(buddy.name) : isDown())
+  // A sleeping foe sleeps on whatever the mon does
+  if (S.wild.phase !== 'fleeing' && unable && !S.wild.asleep) return fleeWild($)
+  const atHome = atBuddy ? Boolean(buddy) && isBuddyHome(buddy) : isHome() && !S.attack
+  const result = stepWild(S.wild, { tick: S.tick, atHome, at: wildAt(), stayTicks: WILD_STAY_MS / TICK_MS })
+  if (result.event === 'timeout') fleeWild($)
+  else S.wild = result.wild
+  if (result.event === 'arrived') {
+    const yours = S.wild.runaway ? ' It looks a lot like ' + (S.stats[S.wild.mon]?.nickname ?? 'your ' + displayName(S.wild.mon)) + '.' : ''
+    const facing = atBuddy ? ' ' + nameOf(buddy.name) + ' stands up to it.' : ''
+    const bug = S.wild.bug ? ' It crawled out of that failed command. Fix it to wear it out!' : ''
+    // A sleeping foe stays until it's woken
+    if (S.wild.asleep) S.wild = { ...S.wild, leaveAt: Infinity }
+    const asleep = S.wild.asleep ? ' It is fast asleep, blocking the way. /compact, or a Poké Flute, would wake it.' : ''
+    $.ui.toast('A ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared!' + bug + asleep + facing + yours)
+    tip($, 'wild', 'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.')
+    note($, S.wild.bug ? 'bug' : 'wild', (S.wild.bug ? 'A Bug crawled out of a failed command: ' : '') + 'a ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared', S.wild.mon)
+    markDex($, S.wild.key, { seen: S.nowMs }).catch((err) => logOnce($, err))
+    // A special mon comes with its story, and counts for the year
+    if (S.wild.story) tally($, 'specials', S.wild.mon)
+    if (S.wild.runaway) metRunaway($, S.wild.mon).catch((err) => logOnce($, err))
+  } else if (result.event === 'caught') {
+    caughtFoe($, S.wild).catch((err) => logOnce($, err))
+  } else if (result.event === 'brokefree') {
+    $.ui.toast(BROKE_FREE[S.wild.throw.shakes])
+  }
+  if (S.wild?.phase !== 'battle') return
+  if (atBuddy) stepBuddyBattle($, buddy)
+  else stepBattle($)
+}
+
+// What breaks free says, by how many times the ball rocked first
+const BROKE_FREE = ['Oh no! It broke free!', 'Aww! It appeared to be caught!', 'Aww! It appeared to be caught!', 'Argh! So close!']
+
+// Mark the catch in the Pokédex, and put the species in the box at its first level with
+// fresh meters, parked unless it's the mon on show. A species already there stays as it is,
+// unless it ran away, when its record comes back, or died, when a fresh one takes its place.
+// Answers how it went: 'back', 'known' when it was in the box already, or 'joined'. A
+// catch and a hatched Egg both come this way.
+export async function keepCaught($, caught) {
+  const species = caught.mon
+  S.nowMs = await $.clock.now()
+  await markDex($, caught.key, { caught: S.nowMs, ...(caught.variant === 'shiny' ? { shiny: true } : {}), ...(caught.story ? { story: caught.story } : {}) })
+  await freshen($, [species])
+  if (hasRunAway(species)) {
+    const { ranAway, fainted, healing, starving, ...record } = S.stats[species]
+    S.stats[species] = { ...record, ...revivedMeters(), ...(species === S.mon ? {} : { parked: true }) }
+    await saveRecords($, [species])
+    $.ui.invalidate('ui.render')
+    return 'back'
+  }
+  if (isDead(species)) delete S.stats[species]
+  if (S.stats[species]) return 'known'
+  S.stats[species] = { xp: xpAt(startLevel(species)), caught: true, ...(species === S.mon ? {} : { parked: true }) }
+  await saveRecords($, [species])
+  return 'joined'
+}
+
+async function caughtFoe($, caught) {
+  const name = displayName(caught.mon)
+  const kept = await keepCaught($, caught)
+  if (kept === 'back') $.ui.toast('Gotcha! ' + nameOf(caught.mon) + ' came back to you.')
+  else if (kept === 'known') $.ui.toast('Gotcha! ' + name + ' was caught! ' + name + ' is already in your box, so it\'s marked in your Pokédex.')
+  else $.ui.toast('Gotcha! ' + name + ' was caught! It joined your box.')
+  const shiny = caught.variant === 'shiny'
+  if (kept !== 'back') tally($, 'caught')
+  if (kept !== 'back' && caught.variant === 'shiny') tally($, 'shiny')
+  if (kept !== 'back') questEvent($, 'caught', caught.mon)
+  const story = caught.story ? '. ' + caught.story : ''
+  note($, shiny ? 'shiny' : 'catch', (kept === 'back' ? nameOf(caught.mon) + ' came back to you' : 'Caught a ' + (shiny ? 'shiny ' : 'wild ') + name) + story, caught.mon)
+  await giveItem($, dropFor('catch', caught.tier ?? tierOf(caught.mon), Math.random), 'held by the wild ' + name)
+}
+
+// A move at the foe lands on it 60% of the way through
+const landsNow = (attack) => attack?.atFoe && !attack.landed && !attack.backing && S.tick >= attack.start + Math.round(attack.ticks * 0.6)
+
+// Whether there's banked work for a move at a foe that isn't worn out, and the last move
+// at it is long enough ago
+const canStrike = () => S.wild.hp > 0 && S.wild.charge > 0 && S.tick >= S.wild.nextAttackAt
+
+// Spend banked work on a random move of name's that reaches the foe, and say so
+function spendCharge($, name) {
+  const moves = foeMoves(name)
+  const move = moves[Math.floor(Math.random() * moves.length)]
+  S.wild = { ...S.wild, charge: S.wild.charge - 1 }
+  smallToast($, nameOf(name) + ' used ' + move.name + '!')
+  return move
+}
+
+// Land the mon's move on the foe, and spend banked work on the next one once the mon is
+// free, awake, and at home
+function stepBattle($) {
+  if (landsNow(S.attack)) {
+    S.attack.landed = true
+    hitFoe($, S.attack.power)
+  }
+  // A foe's move at it plays out before it makes its own
+  const ready = !S.attack && !S.wild.attack && !S.food && !S.evolving && !isAlerted() && !isFlinching() && !isAsleep() && S.x === homeX()
+  if (ready && canStrike()) startAttack(spendCharge($, S.mon), { foe: true })
+}
+
+// The same, for a foe in a buddy's row, fought by that buddy from its home
+function stepBuddyBattle($, buddy) {
+  if (landsNow(buddy.attack)) {
+    buddy.attack = { ...buddy.attack, landed: true }
+    hitFoe($, buddy.attack.power)
+  }
+  if (isBuddyHome(buddy) && !buddy.food && !isBuddyAsleep(buddy) && canStrike()) startBuddyAttack(buddy, spendCharge($, buddy.name))
+}
+
+// A hit with a move of power resets the foe's wait for a fight. Worn out, it waits
+// WORN_OUT_MS for a ball.
+function hitFoe($, power) {
+  if (S.wild.hp === 0) return
+  if (S.wild.ditto) {
+    smallToast($, unmaskDitto())
+    markDex($, 'ditto', { seen: S.nowMs }).catch((err) => logOnce($, err))
+  }
+  const hp = Math.max(0, Math.round(S.wild.hp - damageOf(S.wild, power, Math.random())))
+  const stay = (hp === 0 ? WORN_OUT_MS : WILD_STAY_MS) / TICK_MS
+  S.wild = { ...S.wild, hp, hitAt: S.tick, leaveAt: S.tick + stay }
+  if (hp === 0) $.ui.toast((S.wild.bug ? 'Bug fixed! ' : '') + 'Wild ' + displayName(S.wild.mon) + ' is worn out! Throw a ball with /pokemon catch.')
+  if (hp === 0) questEvent($, 'wornOut')
+  if (hp === 0 && S.wild.bug) {
+    note($, 'bug', 'Bug fixed: wild ' + displayName(S.wild.mon) + ' is worn out', S.wild.mon)
+    giveItem($, dropFor('bug', 'common', Math.random), 'where the Bug was').catch((err) => logOnce($, err))
+    countUp($, 'bugsFixed').catch((err) => logOnce($, err))
+    tally($, 'bugsFixed')
+    questEvent($, 'bugFixed')
+  }
+}
+
+// A command failing again heals a Bug as much as a move would hurt it
+function healFoe($) {
+  const hp = Math.min(S.wild.maxHp, Math.round(S.wild.hp + damageOf(S.wild, 1, Math.random())))
+  S.wild = { ...S.wild, hp, leaveAt: S.tick + WILD_STAY_MS / TICK_MS }
+  smallToast($, 'Another error! Wild ' + displayName(S.wild.mon) + ' grows stronger.')
+}
+
+const BUG_ODDS = 1 / 3
+const BUG_GAP_MS = 10 * 60 * 1000
+
+// A failed command now and then calls a wild Bug-type mon, a bug in the code. While it
+// stands in battle, each call that works hits it as a move would, and each command
+// that fails heals it.
+export async function bugAfter($, tool, failed) {
+  if (S.wild?.bug && S.wild.phase === 'battle') {
+    if (!failed) hitFoe($, 1)
+    else if (tool === 'Bash') healFoe($)
+    return
+  }
+  if (!failed || tool !== 'Bash' || !S.bugsOn || S.wild || isTuckedIn() || isAsleep() || isDown()) return
+  const now = await $.clock.now()
+  if (now - S.lastBugAt < BUG_GAP_MS || Math.random() >= BUG_ODDS) return
+  const pick = pickWild(Math.random, WILD_BUGS)
+  const visit = visitOf(pick)
+  if (!visit) return
+  S.lastBugAt = now
+  S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit, bug: true }
+}
+
+// A sleeping foe wakes, how saying why, and then fights and leaves as any foe does
+export function wakeFoe($, how) {
+  S.wild = { ...S.wild, asleep: false, leaveAt: S.tick + WILD_STAY_MS / TICK_MS }
+  smallToast($, 'The wild ' + displayName(S.wild.mon) + ' ' + how + ' and wakes up! It looks ready for a fight.')
+  $.ui.invalidate('ui.render')
+}

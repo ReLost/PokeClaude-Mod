@@ -1,0 +1,299 @@
+import { INKS } from './art.js'
+import { FLINCH_TICKS, HOP_TICKS, IMAGE_WAIT_TICKS, STRIP_COLUMNS } from './constants.js'
+
+// This session's band state, one object every part of the band reads and writes, since a
+// module can't reassign a variable it imports
+export const S = {
+  mon: 'abra',
+  variant: 'default',
+  wander: true,
+  working: false,
+  // Whether a model turn of the main agent is running, from the turn events alone. The
+  // band's isWorking can read true while no turn runs, as when a slash command runs.
+  turnRunning: false,
+  thinking: false,
+  runningTools: new Map(),
+  // Skill calls in flight from any agent, main loop or subagent, by tool_use_id
+  runningSkills: new Set(),
+  // The tick a typed skill's TM disc shows until
+  discUntil: 0,
+  toolCalls: 0,
+  verdicts: new Map(),
+  flinchStart: -FLINCH_TICKS,
+  alertTools: new Set(),
+  alertUntil: 0,
+  idleAlertAt: null,
+  party: [],
+  // The party mons of running subagents, as in crew.js, and the strip columns at the left
+  // they walk in, 0 while none is out
+  crew: [],
+  crewWidth: 0,
+  bandId: null,
+  paneOn: false,
+  paneShown: false,
+  // The buttons along the top of the mon's pane unfolded, as saved
+  paneButtonsOpen: false,
+  // Closed since it was last opened, so a last draw of it leaves the scene on the band
+  paneClosed: false,
+  // The mon's tab's title as last opened
+  paneTitle: null,
+  // The pane columns set with /pokemon width, null to fit the mon
+  paneWidth: null,
+  // The mons picked with /pokemon buddy, each as buddy.js runs it, in the order picked.
+  // While the pane has room each is drawn in a row of its own, one under the other.
+  buddies: [],
+  // The surface the band is drawn on, terminal or desktop
+  bandSurface: 'terminal',
+  columns: STRIP_COLUMNS,
+  // The columns behind the level and meters at the strip's right, 0 when they sit beside
+  // a band shrunk to fit instead. The scene runs on under them, so a bubble, hearts, and Zs
+  // can float over the meters, but the mon stays in the strip.
+  panel: 0,
+  // Empty columns drawn left of the strip, so a bubble always fits on the left of the head.
+  // They take only band width that's free, and none in a band shrunk to fit.
+  margin: 0,
+  tick: 0,
+  x: STRIP_COLUMNS,
+  facing: 'left',
+  lastActive: 0,
+  hopStart: -HOP_TICKS,
+  wanderTarget: null,
+  restUntil: 0,
+  petUntil: 0,
+  hearts: [],
+  food: null,
+  // The berry each mon gets next, by name, so the feed button can show it before it's tossed
+  nextBerries: {},
+  // Meter gains a berry or a pet has earned, paid once its animation ends
+  owed: [],
+  // The pet whose hearts are still floating, while it has a gain to pay
+  pettingFills: null,
+  yumUntil: 0,
+  // The tick the check mark of a test run that passed leaves the bubble
+  cheerUntil: 0,
+  // The ticks of the latest failed calls, and the ticks the rain and a rainbow end, as weather.js has them
+  failedAt: [],
+  rainUntil: 0,
+  rainbowUntil: 0,
+  // Whether a sleeping Snorlax came this session, as events.js has it come once
+  snorlaxCame: false,
+  // The reasons a mon comes, as events.js reads them: a new MCP tool or skill just used, a
+  // long thought just ended, the tick thinking began, the tick work last went clean from
+  // (session start or the last failed call), whether Dratini came this session, a file
+  // untouched for a year just dug into, the latest file read or edited, and the files whose
+  // age was already looked up
+  newToolDue: false,
+  longThoughtDue: false,
+  thinkingSince: 0,
+  cleanSince: 0,
+  dratiniCame: false,
+  oldFileDue: false,
+  lastFile: null,
+  // For the story of a special mon's coming, as stories.js tells it: the tool first used,
+  // how long the long thought took, the old file dug into and when it was last committed,
+  // the session's folder, and the prompt last sent
+  newToolName: null,
+  longThoughtMs: 0,
+  oldFile: null,
+  cwd: null,
+  lastPrompt: null,
+  // The main loop's tool calls by tool since the last answered turn, a skill as skill:<name>,
+  // for the year in review
+  toolCounts: {},
+  // Today's quests as last read or written, as quests.js keeps them
+  quests: null,
+  // The year the year in review's tab shows
+  reviewYear: new Date().getFullYear(),
+  checkedFiles: new Set(),
+  // The journal's entries written since its tab was last shown, whether this session opened
+  // the tab, and the page it's turned to, 0 the newest
+  journalUnread: 0,
+  journalOpen: false,
+  journalPage: 0,
+  // The kinds of entry the journal pane shows, a name in JOURNAL_FILTERS
+  journalFilter: 'All',
+  // The mon whose Pokédex entry is being read from PokéAPI, if any
+  flavorReading: null,
+  // The mon clicked in the box pane, and the page it's turned to
+  boxPicked: null,
+  boxPage: 0,
+  // The item clicked in the bag pane, and the kind its filter shows, or all
+  bagPicked: null,
+  bagFilter: 'all',
+  // How the box pane orders its mons, a key of BOX_ORDERS, and whether it shows only those
+  // that could evolve now, 'ready', or all
+  boxOrder: 'level',
+  boxFilter: 'all',
+  // The trees the Pokédex, Journal, and Box panes drew last, by their id, and the count
+  // that moves on whenever what they show may have changed, as play/panes.js keeps them
+  paneTrees: new Map(),
+  paneVersion: 0,
+  // The version the tabs were last asked to draw again at
+  drawnPaneVersion: 0,
+  // Egg steps taken here and not saved yet, so a run of tool calls costs one write
+  eggSteps: 0,
+  attack: null,
+  drawnRows: null,
+  drawnColumns: null,
+  // The band's width as last drawn, for whether a battle fits
+  lastBodyColumns: 0,
+  // The wild mon visiting this session, as in wild.js
+  wild: null,
+  // Marks this session's claims on the shared encounter gate
+  sessionToken: null,
+  lastSpawnCheck: -Infinity,
+  // The mon this session claimed the gate for, spawned once the claim proves to have stuck
+  claimedPick: null,
+  // How tired the mon is of this session's full context, as fatigue.js has it: the stage,
+  // the tick its yawn ends and the next one comes, and whether it said /compact would help
+  tiredness: 0,
+  yawnUntil: 0,
+  nextYawnAt: null,
+  compactHinted: false,
+  // The context's percent full as last read, null until read
+  contextPercent: null,
+  // The Egg carried, as egg.js keeps it, and while it hatches here, the tick it started
+  egg: null,
+  hatching: null,
+  // Whether the desktop's pane draws the Egg in a row of its own, the tick of its last step,
+  // the row's picture as last sent and its count, and the mon just hatched, shown until a tick
+  eggInRow: false,
+  eggSteppedAt: -Infinity,
+  eggSentSvg: null,
+  eggSvgFrame: 0,
+  hatched: null,
+  // The presents waiting to be opened, as present.js keeps them, the one opening, as
+  // { start }, and the one just opened with what was inside, as { present, found, until }
+  presents: [],
+  opening: null,
+  opened: null,
+  presentInRow: false,
+  presentSentSvg: null,
+  presentSvgFrame: 0,
+  // The desktop's Clients: their frame's generation, as clients.js keys them, whether one
+  // failed since they were last drawn anew, the tick they were, and how long the next waits
+  clientGen: 0,
+  clientsFaulted: false,
+  clientsRedrawnAt: -Infinity,
+  clientsWait: 10000 / 50,
+  // Turns left of the XP bonus a compact gave the tired mon, as saved
+  restedTurns: 0,
+  // Turns left of a Lucky Egg's double XP and a Soothe Bell's double friendship, as saved
+  luckyTurns: 0,
+  sootheTurns: 0,
+  // While the sprite of a mon one evolves into is being fetched
+  fetchingSprite: false,
+  // When a failed command last called a Bug here
+  lastBugAt: -Infinity,
+  // The first mon of the Pokédex pane's page, so a resize keeps the page holding it, each
+  // page's first mon as last drawn, and the mon whose entry it shows
+  dexFirst: null,
+  dexFirsts: [],
+  dexPicked: null,
+  nowMs: 0,
+  stats: {},
+  needsOn: true,
+  emojiOn: false,
+  // The band's size from /pokemon size, a key of SIZES
+  size: 'large',
+  // How smoothly the scene moves, from /pokemon motion, a key of MOTIONS
+  motion: 'balanced',
+  autoEvolve: true,
+  // The trainer's level and XP as trainerlevel.js counts them, null until the save is read,
+  // and whether /pokemon showall opens every feature whatever the level
+  trainerLevel: null,
+  trainerXp: 0,
+  showAll: false,
+  // Whether the garden plants and picks itself, as /pokemon autogarden sets, the garden as
+  // last tended, and the waterings counted here since
+  autoGarden: true,
+  garden: null,
+  gardenWater: 0,
+  // A button for a stone's or a trade's evolution the mon is ready for, as /pokemon stones sets
+  stoneButton: true,
+  // The bag as last read for the panes, and the S.paneVersion it was read at
+  bagRead: null,
+  // With /pokemon bugs off, a failed command calls no Bug
+  bugsOn: true,
+  // Whether the scene draws the sky and the rain, as weather.js has them
+  weatherOn: true,
+  // Whether the calendar's events, as events.js has them, are on
+  eventsOn: true,
+  // Your birthday as /pokemon birthday saved it, [month, day], or null
+  birthday: null,
+  // Trainer mode, unless /pokemon mode free or cozy turned it off: only mons from the box are
+  // shown. On for every save once it's read, off until then. In it, or in Cozy mode, a save
+  // with no mon yet is choosing its partner, and once chosen it's asked for a birthday, picked
+  // on the desktop as birthdayDraft, [month, day]. Cozy mode sets fights, fainting, items,
+  // Eggs, presents, and quests aside, see modes.js.
+  trainerMode: false,
+  cozy: false,
+  // The difficulty, as difficulty.js has them, and whether wild mons hit back, off until
+  // the save is read
+  difficulty: 'pallet',
+  foesFight: false,
+  choosing: false,
+  // Whether this session's save is loaded yet, see play/loaded.js
+  saveLoaded: false,
+  askBirthday: false,
+  birthdayDraft: [1, 1],
+  // The welcome's step on the desktop, as onboarding.js has them, and the mini-tutorial: on for
+  // a save that started with the welcome, with the tips it said already
+  welcomeStep: 'oak',
+  // The mode the welcome's first step picked, saved once the partner is chosen, or null
+  welcomeMode: null,
+  tutorial: false,
+  tipsSeen: [],
+  // Whether the day's quests are on, as /pokemon quests off and on keep it in 'questing'
+  questsOn: true,
+  // With /pokemon sync on, every open session follows the last mon picked in any of them
+  syncOn: false,
+  // The saved pick this session last read or wrote, so a sync follows only a newer pick
+  seenPick: null,
+  // With /pokemon nuzlocke on, a mon that faints is gone for good
+  nuzlockeOn: false,
+  // The party picked with /pokemon party add and remove, in order, or null for the box's
+  // highest level mons
+  partyPicks: null,
+  // The mon each agent type comes out as, set with /pokemon party assign, keyed by the
+  // type in lowercase, like { explore: 'abra' }
+  partyAgents: {},
+  // When each mon was first shown in this session, for the grace before its faint clock runs
+  firstShown: new Map(),
+  // Set while this session checks the shown mon's faint clock or finishes its heal
+  checkingNeglect: false,
+  finishingHeal: false,
+  evolving: null,
+  evolveDue: null,
+  joyHopAt: null,
+  sentCells: null,
+  sentImage: null,
+  // Set once a blit swaps the Image's source, so the terminal draws Images and a redraw
+  // needn't ask again
+  imagesDrawn: false,
+  // Set on a terminal that can't show the small band's Image, which gets it in half blocks
+  noImages: false,
+  // Whether the terminal is one known to draw Images, and /pokemon images, a key of IMAGE_MODES
+  knownImages: false,
+  imageMode: 'auto',
+  // After a terminal draws an Image's alt, the small band is half blocks until this tick.
+  // Each deny in a row doubles the wait, since a terminal without kitty graphics never
+  // draws one, while one whose graphics aren't ready yet soon does.
+  imageRetryAt: null,
+  imageWait: IMAGE_WAIT_TICKS[0],
+  // Whether the band as last drawn holds the Image, or else Raster cells
+  drawnImage: false,
+  // The pixel hearts' PNG last sent or drawn, and whether the band as last drawn holds them
+  sentHearts: null,
+  drawnHearts: false,
+  sentSvg: null,
+  // Counts the distinct frames drawn on the desktop. Each one goes under a new key, since
+  // the desktop keeps showing an Svg's first frame while its place in the tree holds.
+  svgFrame: 0,
+  maxRows: Infinity,
+  ink: INKS.dark,
+
+  // It goes into its ball in a flash, and back from the Pokémon Center its ball bursts open
+  // in one where it stands
+  releasedAt: null,
+}

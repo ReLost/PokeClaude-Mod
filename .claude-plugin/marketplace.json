@@ -1,0 +1,11 @@
+{
+  "name": "local-mods",
+  "owner": { "name": "Sebastian Senski" },
+  "plugins": [
+    {
+      "name": "pokemon-mod",
+      "source": "./",
+      "description": "Pokemon Mod: a pixel Pokémon in a pane beside Claude Code"
+    }
+  ]
+}

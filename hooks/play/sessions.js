@@ -1,0 +1,240 @@
+// Sessions side by side: the records, the party, and the pick other sessions saved, read
+// back on a beat; the meters while Claude Code was closed; sleep shared with the mon.
+
+import { canShowBuddy } from '../buddy.js'
+import { TICK_MS } from '../constants.js'
+import { joinCrew } from '../crew.js'
+import { dayKey } from '../journal.js'
+import { clampX, homeX, isHome } from '../layout.js'
+import { bumpStat, STATS } from '../meters.js'
+import { displayName } from '../names.js'
+import { presentsOf } from '../present.js'
+import { questsOf } from '../quests.js'
+import { HEAL_MS, nameOf } from '../records.js'
+import { currentMode, modeOf } from '../modes.js'
+import { MONS } from '../sprites.js'
+import { S } from '../state.js'
+import { isFainted, isGone, isTuckedIn } from '../status.js'
+import { assignedTo, canWork, crewVariant, endAgent, partyMons } from '../team.js'
+import { logOnce } from './errors.js'
+import { loadCustom } from './fetching.js'
+import { savedEgg } from './hatching.js'
+import { loadPartyPicks } from './loading.js'
+import { applyMode, modeBusy } from './modes.js'
+import { freshen, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
+import { leaveBand, switchTo } from './switching.js'
+
+// Saves both meters as they are now before the drain rate changes, so the slower
+// rate only covers the time asleep. The buddies are tucked in and woken with the mon.
+export async function setAsleep($, asleep) {
+  const names = [S.mon, ...S.buddies.filter(canShowBuddy).map((b) => b.name)]
+  await freshen($, names)
+  for (const name of names) {
+    for (const key of Object.keys(STATS)) bumpStat(key, 0, name)
+    S.stats[name] = { ...S.stats[name], asleep }
+  }
+  await saveStats($, names)
+  $.ui.invalidate('ui.render')
+}
+
+// Each session takes what the others saved every SYNC_TICKS, two seconds
+export const SYNC_TICKS = 40
+// How often the party is checked against the live agents, and how old a ball must be
+// before a missing agent pops it, so a fresh spawn the list hasn't caught up with stays
+export const PARTY_SYNC_TICKS = 40
+// An agent still at work, as the agent list reports it
+const LIVE_STATUSES = ['pending', 'running', 'waiting']
+
+// Pop the ball of any agent the engine no longer reports at work. A teammate in a pane of
+// its own runs no loop here, so its turn never completes in this process, and this is the
+// only way its ball ever pops.
+export async function syncParty($) {
+  const open = S.party.filter((ball) => ball.popStart === null && S.tick - ball.born >= PARTY_SYNC_TICKS)
+  if (open.length === 0) return
+  const live = new Set()
+  for (const agent of await $.agent.list()) {
+    if (!LIVE_STATUSES.includes(agent.status)) continue
+    live.add(agent.id)
+    if (agent.teammateId) live.add(agent.teammateId)
+  }
+  for (const ball of open) if (!live.has(ball.id)) endAgent(ball.id)
+}
+
+// Give a new subagent the mon assigned to its agent type, or when that one is busy or
+// can't work, the next party mon nobody has, from the box as last saved
+export async function joinCrewFor($, id, type) {
+  const saved = await $.store.get('stats')
+  if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
+  await loadPartyPicks($)
+  const dex = await $.store.get('dex')
+  const assigned = assignedTo(type)
+  const mons = assigned && canWork(assigned) ? [assigned, ...partyMons()] : partyMons()
+  S.crew = joinCrew(S.crew, id, mons, (name) => crewVariant(name, dex))
+}
+
+// Show the mon this one evolved into in another session, once nothing here is mid-move
+function followEvolution($, into, record) {
+  if (S.evolving || S.attack) return
+  const name = nameOf(S.mon)
+  const wasHome = isHome()
+  delete S.stats[S.mon]
+  S.stats[into] = record
+  S.evolveDue = null
+  S.mon = into
+  if (wasHome) S.x = homeX()
+  clampX()
+  S.sentCells = null
+  $.ui.toast('Congratulations! Your ' + name + ' evolved into ' + displayName(into) + '!')
+  $.ui.invalidate('ui.render')
+}
+
+// With sync on, show the mon last picked in another session. A pick that's this mon
+// evolving elsewhere is left to followEvolution. Says whether it switched.
+async function followPick($) {
+  const pick = await $.store.get('mon')
+  if (pick === S.seenPick || typeof pick !== 'string') return false
+  if (!MONS.includes(pick)) await loadCustom($)
+  const evolved = await $.store.get('evolved')
+  if (S.evolving || S.attack || evolved?.[S.mon] === pick) return false
+  S.seenPick = pick
+  if (pick === S.mon || !MONS.includes(pick)) return false
+  // A mon gone from the box can't be shown, so this session keeps its own
+  await freshen($, [pick])
+  if (isGone(pick)) return false
+  await switchTo($, pick, { save: false })
+  S.sentCells = null
+  $.ui.invalidate('ui.render')
+  return true
+}
+
+// Take the shown mon's record as another session showing it saved it: fed, petted, earned
+// XP, or put to bed. Put to bed elsewhere while Claude works here, it wakes right back up
+// in stepWake.
+// The turns of bonuses left, and sync and nuzlocke as another session sets them, change
+// seldom, so they're read every BONUS_SYNC_TICKS, not every sync
+const BONUS_SYNC_TICKS = 10000 / TICK_MS
+export async function syncSessions($) {
+  if (S.tick % BONUS_SYNC_TICKS === 0) await syncBonuses($)
+  // The Egg walks on with every session's work, so each shows its steps as last saved, unless
+  // Cozy mode set it aside
+  if (!S.hatching && !S.cozy) {
+    const egg = await savedEgg($)
+    S.egg = egg && S.eggSteps > 0 ? { ...egg, steps: Math.min(egg.total, egg.steps + S.eggSteps) } : egg
+  }
+  if (S.syncOn && (await followPick($))) return
+  const writes = statWrites
+  const saved = await $.store.get('stats')
+  // What the shown mon evolved into matters only once its record is gone
+  const evolved = saved?.[S.mon] ? null : await $.store.get('evolved')
+  // Nothing may await between this check and acting on what was read
+  if (statSaving > 0 || writes !== statWrites) return
+  // Evolved in another session, the shown mon evolves here too. Released, it starts over.
+  if (!saved?.[S.mon]) {
+    const into = evolved?.[S.mon]
+    if (MONS.includes(into) && saved?.[into]) {
+      followEvolution($, into, saved[into])
+      return
+    }
+    if (S.stats[S.mon] && saved && typeof saved === 'object') {
+      delete S.stats[S.mon]
+      S.evolveDue = null
+      $.ui.invalidate('ui.render')
+    }
+    return
+  }
+  // Run away or lost in another session, it leaves this band too
+  if (!isGone(S.mon) && (saved[S.mon].ranAway || saved[S.mon].dead)) {
+    S.stats[S.mon] = saved[S.mon]
+    await leaveBand($, { save: false })
+    return
+  }
+  // A session that switched away from the shown mon parked it. It's still on show here, so
+  // its record goes back unparked and drains on from where the park left it.
+  const { parked, ...theirs } = saved[S.mon]
+  if (parked && !isGone(S.mon)) {
+    await freshen($, [S.mon])
+    await saveRecords($, [S.mon])
+  } else if (JSON.stringify(theirs) === JSON.stringify(S.stats[S.mon])) {
+    return
+  } else {
+    const wasFainted = isFainted(S.mon)
+    S.stats[S.mon] = theirs
+    if (!wasFainted && isFainted(S.mon)) $.ui.toast(nameOf(S.mon) + ' fainted! /pokemon revive takes it to a Pokémon Center.')
+  }
+  $.ui.invalidate('ui.render')
+}
+
+async function syncBonuses($) {
+  // A mode another session switched to, once nothing here is half done
+  if (modeOf(await $.store.get('mode')) !== currentMode() && !modeBusy()) {
+    await applyMode($)
+    $.ui.invalidate('ui.render')
+  }
+  S.syncOn = (await $.store.get('sync')) === true
+  S.nuzlockeOn = (await $.store.get('nuzlocke')) === true
+  S.restedTurns = Number(await $.store.get('rested')) || 0
+  S.luckyTurns = Number(await $.store.get('lucky')) || 0
+  S.sootheTurns = Number(await $.store.get('soothe')) || 0
+  S.quests = questsOf(await $.store.get('quests'), dayKey(S.nowMs))
+  // Read first, so a present that started opening meanwhile keeps the list it opened from
+  const presents = presentsOf(await $.store.get('presents'))
+  if (!S.opening && !S.opened && !S.cozy) S.presents = presents
+}
+
+// A tucked-in mon wakes when Claude starts working, or when it has a berry to eat,
+// a move to play, or an evolution to go through
+export function stepWake($) {
+  if (isTuckedIn() && (S.turnRunning || S.food || S.attack || S.evolving || S.evolveDue)) setAsleep($, false).catch((err) => logOnce($, err))
+}
+
+// Ticks stop while the machine sleeps, so the meters resync with the real clock
+// The meters drain at OFF_DRAIN of their speed while no session runs: Claude Code closed,
+// or the laptop off or asleep. Every open session marks the store as seen every BEAT_MS.
+// A session that starts long after the last mark, or a running one whose own beat comes
+// late because the laptop slept, moves every meter's timestamp on by the rest of that
+// time, so only OFF_DRAIN of it counts. This stacks with /pokemon sleep's slower drain.
+const OFF_DRAIN = 0.25
+const BEAT_MS = 10 * 1000
+export const BEAT_TICKS = BEAT_MS / TICK_MS
+export const OFF_AFTER_MS = 60 * 1000
+
+async function slowMeters($, now, offMs) {
+  await freshen($, Object.keys(S.stats))
+  // A stamp set during the gap, by another session, only sees the gap after it
+  const overlap = (at) => Math.min(offMs, Math.max(0, now - at))
+  const draining = Object.keys(S.stats).filter((name) => !S.stats[name].parked)
+  for (const name of draining) {
+    const record = { ...S.stats[name] }
+    for (const key of Object.keys(STATS)) {
+      if (record[key]?.at !== undefined) record[key] = { ...record[key], at: record[key].at + overlap(record[key].at) * (1 - OFF_DRAIN) }
+    }
+    S.stats[name] = record
+  }
+  // A heal takes open time too, so its end moves on by all of the gap it ran through
+  const healing = Object.keys(S.stats).filter((name) => typeof S.stats[name].healing?.until === 'number')
+  for (const name of healing) {
+    const { from, until } = S.stats[name].healing
+    const start = from ?? until - HEAL_MS
+    const shift = overlap(start)
+    S.stats[name] = { ...S.stats[name], healing: { from: start + shift, until: until + shift } }
+  }
+  await saveRecords($, [...new Set([...draining, ...healing])])
+}
+
+// The gap runs from the last mark any session left, so time another session was open
+// never counts as off, whether this one is starting or its own ticks came late
+// Each beat reads the mark, and writes it only once it's SEEN_WRITE_MS old, so the open
+// sessions together rewrite the store for it about that often, not every beat each
+const SEEN_WRITE_MS = 30 * 1000
+export async function beat($) {
+  const since = await $.store.get('seenAt')
+  const now = await $.clock.now()
+  S.nowMs = now
+  if (typeof since === 'number' && now - since > OFF_AFTER_MS) await slowMeters($, now, now - since - BEAT_MS)
+  if (typeof since !== 'number' || now - since >= SEEN_WRITE_MS) await $.store.set('seenAt', now)
+}
+
+export async function resyncMeters($) {
+  S.nowMs = await $.clock.now()
+  $.ui.invalidate('ui.render')
+}

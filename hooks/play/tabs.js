@@ -1,0 +1,258 @@
+// The tabs beside the mon's pane on the desktop, drawn: What's new, the Garden, Settings, the
+// Pokédex, the year in review, the Box, the Bag, and the Journal, most kept between redraws.
+
+import { buddyNamed } from '../buddy.js'
+import { boxOf } from '../card.js'
+import { dexKey } from '../dex.js'
+import { SPRITES } from '../frames.js'
+import { bagOf, bagText } from '../items.js'
+import { cozyAside } from '../modes.js'
+import { dayKey, filteredJournal, JOURNAL_FILTERS, journalDays, journalOf, journalPage, journalText } from '../journal.js'
+import { displayName } from '../names.js'
+import { pagesWithin } from '../pages.js'
+import { stillSvg } from '../paint.js'
+import { dexGrid, PAGE_BUDGET, pageFit } from '../pokedex.js'
+import { questLines, questsOf } from '../quests.js'
+import { nameOf } from '../records.js'
+import { MONS } from '../sprites.js'
+import { S } from '../state.js'
+import { isOpen } from '../trainerlevel.js'
+import { plotSvg } from '../garden-art.js'
+import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
+import { NEWS, newsText } from '../news.js'
+import { monCard, settingsText } from '../texts.js'
+import { favoriteOf, newSpecies, yearRows, yearText, yearTitle, yearView } from '../yearly.js'
+import { bagScreen } from './bagpane.js'
+import { buttonsClient, radioButtons } from './buttons.js'
+import { logOnce } from './errors.js'
+import {
+  BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
+  NEWS_PANE_ID, pictureGrid, SETTINGS_PANE_ID, YEAR_PANE_ID, yearSave,
+} from './panes.js'
+import { settingsScreen } from './settings.js'
+
+export function registerTabs(on) {
+  // The berry garden: each plot's picture over its berry and how far it has grown, and with
+  // auto garden off, buttons to plant the empty plots and pick the ripe ones
+  on('ui.render', { component: 'Pane', requestId: GARDEN_PANE_ID }, async ($, e, next) => {
+    const elements = $.ui.resolve(e)
+    const { Box, Text } = elements
+    const garden = gardenOf(await $.store.get('garden'))
+    if (e.surface !== 'desktop') return Text({ children: [gardenText(garden, S.autoGarden)] })
+    const held = heldPane(e)
+    if (held) return held
+    const plots = garden.plots.map((plot, i) => ({ key: String(i), alt: plotText(plot), svg: plotSvg(plot), lines: plotText(plot).split(', ') }))
+    const empty = garden.plots.some((p) => p.berry === null)
+    const ripe = garden.plots.some(isRipe)
+    const tending = S.autoGarden
+      ? [Text({ dimColor: true, children: ['Auto garden plants the empty plots and picks the ripe berries for you. /pokemon autogarden, or Settings, turns it off.'] })]
+      : [
+          ...(empty ? [Text({ children: ['Plant:'] }), buttonsClient(elements, 'garden-plant', Object.entries(GARDEN_BERRIES).map(([key, b]) => ({ key: 'garden-plant-' + key, label: b.emoji + ' ' + b.item })))] : []),
+          ...(ripe ? [buttonsClient(elements, 'garden-harvest', [{ key: 'garden-harvest', label: '🧺 Pick the ripe berries', variant: 'primary' }])] : []),
+        ]
+    return holdPane(e, Box({
+      flexDirection: 'column',
+      gap: 1,
+      paddingX: 1,
+      children: [
+        Text({ bold: true, children: ['Garden'] }),
+        Text({ dimColor: true, children: ['Each tool call that works waters every plot. Ripe berries go to the bag, and the next feed uses one: it fills twice as much.'] }),
+        pictureGrid(elements, plots, plots.length, 'garden'),
+        ...tending,
+      ],
+    }))
+  })
+
+  // What the latest updates added, newest first, a version's bullets under it
+  on('ui.render', { component: 'Pane', requestId: NEWS_PANE_ID }, async ($, e, next) => {
+    const { Box, Text } = $.ui.resolve(e)
+    if (e.surface !== 'desktop') return Text({ children: [newsText()] })
+    const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), ...n.items.map((item) => Text({ children: ['• ' + item] }))] })
+    return Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [Text({ bold: true, children: ["What's new"] }), ...NEWS.map(entry)] })
+  })
+
+  // Every setting, a row each with its buttons; in the terminal the list /pokemon settings gives
+  on('ui.render', { component: 'Pane', requestId: SETTINGS_PANE_ID }, async ($, e, next) => {
+    const elements = $.ui.resolve(e)
+    if (e.surface !== 'desktop') return elements.Text({ children: [settingsText()] })
+    return heldPane(e) ?? holdPane(e, settingsScreen(elements, e.props.bodyColumns))
+  })
+
+  // The Pokédex, as many mons to a page as the pane has room for, each picture filling its
+  // cell. A Client draws no Svg, so the pictures are the pane's own, and the arrows and the
+  // spot over each picture that takes its click and shows its name are Clients.
+  on('ui.render', { component: 'Pane', requestId: DEX_PANE_ID }, async ($, e, next) => {
+    const elements = $.ui.resolve(e)
+    const { Box, Text } = elements
+    if (e.surface !== 'desktop') return Text({ children: ['The Pokédex grid shows on the desktop. /pokemon dex lists it here.'] })
+    const held = heldPane(e)
+    if (held) return held
+    const grid = dexGrid(e.props.bodyColumns, e.props.scroll.bodyRows)
+    const page = await dexPaneProps($, pageFit(grid))
+    const picked = page.entries.find((m) => m.key === S.dexPicked)
+    const rows = pictureGrid(elements, page.entries.map((m) => ({ ...m, lines: [m.label] })), grid.across, 'dex')
+    const arrows = buttonsClient(elements, 'dex-pager', [
+      { key: 'dex-prev', label: '◀', plain: true },
+      { key: 'dex-next', label: '▶', plain: true },
+    ])
+    const entry = picked ? picked.detail : ['Click a mon to see its entry.']
+    return holdPane(e, Box({
+      flexDirection: 'column',
+      gap: 1,
+      children: [
+        Text({ children: [page.head] }),
+        ...page.goals.map((line) => Text({ dimColor: true, children: [line] })),
+        rows,
+        Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: ['Page ' + (page.page + 1) + ' of ' + page.pages] })] }),
+        Box({ flexDirection: 'column', children: entry.map((line) => Text({ children: [line] })) }),
+      ],
+    }))
+  })
+
+  // The year in review: the year's favorite and its new species as pictures, over its
+  // numbers, as /pokemon year has them
+  on('ui.render', { component: 'Pane', requestId: YEAR_PANE_ID }, async ($, e, next) => {
+    const elements = $.ui.resolve(e)
+    const { Box, Text } = elements
+    const save = await yearSave($)
+    const view = yearView(save, S.reviewYear)
+    if (e.surface !== 'desktop' || !view) return Text({ children: [yearText(view, save.dex, nameOf)] })
+    const held = heldPane(e)
+    if (held) return held
+    const favorite = favoriteOf(view)
+    const fresh = newSpecies(save.dex, view.year).filter((key) => SPRITES[key] && key !== favorite?.name)
+    const grid = dexGrid(e.props.bodyColumns, e.props.scroll.bodyRows - 12)
+    const shown = [
+      ...(favorite && SPRITES[favorite.name] ? [{ key: favorite.name, lines: ['Favorite'] }] : []),
+      ...fresh.map((key) => ({ key, lines: ['New'] })),
+    ].slice(0, pageFit(grid)).map((m) => ({ ...m, alt: nameOf(m.key), svg: stillSvg(m.key, 'default') }))
+    return holdPane(e, Box({
+      flexDirection: 'column',
+      gap: 1,
+      children: [
+        Text({ bold: true, children: [yearTitle(view)] }),
+        ...(shown.length > 0 ? [pictureGrid(elements, shown, grid.across, 'year')] : []),
+        Box({ flexDirection: 'column', children: yearRows(view, save.dex, nameOf).map(([label, value]) => Text({ children: [label.padEnd(10) + value] })) }),
+      ],
+    }))
+  })
+
+  // The box pane: your mons as a grid, a page at a time, and the one clicked's card with
+  // buttons to show it or make it a buddy
+  on('ui.render', { component: 'Pane', requestId: BOX_PANE_ID }, async ($, e, next) => {
+    const elements = $.ui.resolve(e)
+    const { Box, Text } = elements
+    if (e.surface !== 'desktop') return Text({ children: ['The box grid shows on the desktop. /pokemon box lists it here.'] })
+    const held = heldPane(e)
+    if (held) return held
+    const saved = await $.store.get('stats')
+    const stats = saved && typeof saved === 'object' ? saved : {}
+    const savedDex = await $.store.get('dex')
+    const dex = savedDex && typeof savedDex === 'object' ? savedDex : {}
+    const total = boxOf({ stats }).length
+    if (total === 0) return Text({ children: ['Your box is empty. Catch a wild mon, or finish a turn, to start raising one.'] })
+    const entries = boxEntries(stats, dex, bagOf(await $.store.get('bag')))
+    const grid = dexGrid(e.props.bodyColumns, e.props.scroll.bodyRows - 8)
+    const pages = pagesWithin(entries, pageFit(grid), (m) => m.svg.length, PAGE_BUDGET)
+    S.boxPage = Math.max(0, Math.min(S.boxPage, pages.length - 1))
+    const picked = entries.find((m) => m.key === S.boxPicked)
+    // The card tells the story of a special mon's first catch, as the Pokédex keeps it
+    const story = picked ? dex[dexKey(picked.key)]?.story : null
+    // Today's quests, once a day's first event or /pokemon quests rolled them
+    const quests = S.questsOn ? questsOf(await $.store.get('quests'), dayKey(await $.clock.now())) : null
+    const arrows = buttonsClient(elements, 'box-pager', [
+      { key: 'box-prev', label: '◀', plain: true },
+      { key: 'box-next', label: '▶', plain: true },
+    ])
+    const card = picked
+      ? [
+          Box({ flexDirection: 'column', children: [...monCard(picked.key), ...(typeof story === 'string' ? [story] : [])].map((line) => Text({ children: [line] })) }),
+          buttonsClient(elements, 'box-actions', [
+            picked.key === S.mon ? { key: 'box-show-' + picked.key, label: 'On show', dimColor: true } : { key: 'box-show-' + picked.key, label: 'Show', variant: 'primary' },
+            ...(isOpen('buddies') ? [{ key: 'box-buddy-' + picked.key, label: buddyNamed(picked.key) ? 'Unbuddy' : 'Buddy' }] : []),
+          ]),
+        ]
+      : [Text({ dimColor: true, children: ['Click a mon to see its card. ★ on show, ☆ buddy, ◆ holds an Everstone, ✨ can evolve now.'] })]
+    // How the mons are ordered, and whether all show or only those that can evolve now
+    const orders = Object.entries(BOX_ORDERS).map(([key, o]) => ({ key: 'box-order-' + key, label: o.label }))
+    const filters = [{ key: 'box-filter-all', label: 'All' }, { key: 'box-filter-ready', label: '✨ Can evolve' }]
+    const choose = Box({
+      flexDirection: 'column',
+      children: [
+        buttonsClient(elements, 'box-order', radioButtons(orders, 'box-order-' + (BOX_ORDERS[S.boxOrder] ? S.boxOrder : 'level'))),
+        buttonsClient(elements, 'box-filter', radioButtons(filters, 'box-filter-' + (S.boxFilter === 'ready' ? 'ready' : 'all'))),
+      ],
+    })
+    const tiles = entries.length > 0 ? pictureGrid(elements, pages[S.boxPage], grid.across, 'box') : Text({ dimColor: true, children: ['No mon in your box can evolve now.'] })
+    return holdPane(e, Box({
+      flexDirection: 'column',
+      gap: 1,
+      children: [
+        Text({ children: [total + (total === 1 ? ' mon' : ' mons') + ' in your box.'] }),
+        ...(quests ? [Box({ flexDirection: 'column', children: [Text({ bold: true, children: ["Today's quests"] }), ...questLines(quests).map((line) => Text({ children: [line] }))] })] : []),
+        choose,
+        tiles,
+        ...(pages.length > 1 ? [Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: ['Page ' + (S.boxPage + 1) + ' of ' + pages.length] })] })] : []),
+        ...card,
+      ],
+    }))
+  })
+
+  // The bag, a tile for each item held, and the one clicked with a button for each mon it
+  // works on; in the terminal the list /pokemon bag gives
+  on('ui.render', { component: 'Pane', requestId: BAG_PANE_ID }, async ($, e, next) => {
+    const elements = $.ui.resolve(e)
+    if (S.cozy) return elements.Text({ children: [cozyAside('Items').text] })
+    if (e.surface !== 'desktop') return elements.Text({ children: [bagText(bagOf(await $.store.get('bag')))] })
+    return heldPane(e) ?? holdPane(e, bagScreen(elements, e, await $.store.get('bag')))
+  })
+
+  // The journal pane: the latest entries by day, a page at a time, each with its mon's
+  // picture or its icon. Shown, it clears the count on its tab.
+  on('ui.render', { component: 'Pane', requestId: JOURNAL_PANE_ID }, async ($, e, next) => {
+    const elements = $.ui.resolve(e)
+    const { Box, Svg, Text } = elements
+    if (S.journalUnread > 0 && (await $.ui.panes()).find((p) => p.id === JOURNAL_PANE_ID)?.isShown) {
+      S.journalUnread = 0
+      openJournalPane($).catch((err) => logOnce($, err))
+    }
+    const held = e.surface === 'desktop' ? heldPane(e) : null
+    if (held) return held
+    const all = journalOf(await $.store.get('journal'))
+    const now = await $.clock.now()
+    if (e.surface !== 'desktop' || all.length === 0) return Text({ children: [journalText(all, now)] })
+    const journal = filteredJournal(all, S.journalFilter)
+    const filters = buttonsClient(
+      elements,
+      'journal-filters',
+      Object.keys(JOURNAL_FILTERS).map((name) => ({ key: 'journal-filter-' + name, label: name, ...(name === S.journalFilter ? { variant: 'primary' } : {}) })),
+    )
+    const picture = (entry) => (MONS.includes(entry.mon) ? stillSvg(entry.mon, entry.kind === 'shiny' ? 'shiny' : 'default') : null)
+    const page = journalPage(journal, e.props.scroll.bodyRows, S.journalPage, (entry) => picture(entry)?.length ?? 0, JOURNAL_BUDGET)
+    S.journalPage = page.page
+    const row = (entry) => {
+      const svg = picture(entry)
+      return Box({
+        flexDirection: 'row',
+        gap: 1,
+        alignItems: 'center',
+        children: [
+          Box({ width: 4, justifyContent: 'center', children: [svg ? Svg({ source: svg, alt: displayName(entry.mon), width: 28, height: 28 }) : Text({ children: [entry.icon] })] }),
+          Box({ flexDirection: 'column', flexShrink: 1, children: [Text({ dimColor: true, children: [entry.time + ' ' + entry.icon] }), Text({ children: [entry.text] })] }),
+        ],
+      })
+    }
+    const days = journalDays(page.entries, now).map(({ day, entries }) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [day] }), ...entries.map(row)] }))
+    const pager = page.pages > 1
+      ? [Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [
+          buttonsClient(elements, 'journal-pager', [
+            { key: 'journal-prev', label: '◀', plain: true },
+            { key: 'journal-next', label: '▶', plain: true },
+          ]),
+          Text({ children: ['Page ' + (page.page + 1) + ' of ' + page.pages + ', newest first'] }),
+        ] })]
+      : []
+    const shown = journal.length === 0 ? [Text({ dimColor: true, children: ['Nothing here yet.'] })] : [...days, ...pager]
+    return holdPane(e, Box({ flexDirection: 'column', gap: 1, children: [filters, Text({ children: [all.length + ' entries in your journal.'] }), ...shown] }))
+  })
+}

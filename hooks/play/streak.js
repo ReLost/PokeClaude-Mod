@@ -1,0 +1,28 @@
+// The streak in play: each answered turn marks its day worked, shared by every session, and a
+// run reaching a reward's days brings it.
+
+import { dayKey } from '../journal.js'
+import { rewardAt, withWorkday } from '../workdays.js'
+import { giveItem } from './bag.js'
+import { note } from './journaling.js'
+import { smallToast } from './modes.js'
+
+// Mark the day of now worked. The first answered turn of a day carrying a run to a reward's
+// days gives it: an item, or a shiny Egg as the next one found.
+export async function markWorked($, now) {
+  const saved = await $.store.get('streak')
+  const streak = saved && typeof saved === 'object' ? saved : null
+  const next = withWorkday(streak, dayKey(now))
+  if (next === streak) return
+  await $.store.set('streak', next)
+  const reward = rewardAt(next.run)
+  if (!reward) return
+  const days = next.run + ' days of work in a row'
+  if (reward === 'shiny Egg') {
+    await $.store.set('shinyEggDue', true)
+    smallToast($, '🔥 ' + days + '! The next Egg you find will be shiny.')
+    note($, 'unlock', days + ': the next Egg will be shiny')
+    return
+  }
+  await giveItem($, reward, 'for ' + days)
+}

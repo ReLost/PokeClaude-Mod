@@ -1,0 +1,81 @@
+// The berry garden in play: tool calls water it, and the waterings counted here are added to
+// the garden as last saved by any session every GARDEN_TICKS, when auto garden also picks the
+// ripe plots and plants the empty ones, so it tends itself beside your work
+
+import { TICK_MS } from '../constants.js'
+import { BERRY_ITEMS, GARDEN_BERRIES, gardenOf, HARVEST, isRipe, pickSeed, stageOf, withWater } from '../garden.js'
+import { bagOf, withItem } from '../items.js'
+import { S } from '../state.js'
+import { isOpen } from '../trainerlevel.js'
+import { takeItem } from './bag.js'
+import { note } from './journaling.js'
+import { smallToast } from './modes.js'
+import { panesChanged } from './panes.js'
+
+export const GARDEN_TICKS = 5000 / TICK_MS
+
+// A tool call that worked waters the garden, counted here until the next tending
+export function waterGarden() {
+  if (isOpen('garden')) S.gardenWater += 1
+}
+
+// The waterings counted here added, and with auto garden on the ripe plots picked and the
+// empty ones planted; saved only when it changed. The tabs draw again only once a plot looks
+// different, planted, grown a stage, or picked, as every draw sends them all anew: the water
+// counted shows with that, or the tabs' next redraw.
+const looks = (garden) => garden.plots.map((p) => p.berry + stageOf(p)).join()
+export async function tendGarden($) {
+  if (!isOpen('garden')) return
+  const drops = S.gardenWater
+  S.gardenWater = 0
+  const saved = gardenOf(await $.store.get('garden'))
+  let garden = drops > 0 ? withWater(saved, drops) : saved
+  if (S.autoGarden) {
+    for (const i of garden.plots.keys()) if (isRipe(garden.plots[i])) garden = await harvest($, garden, i)
+    garden = { plots: garden.plots.map((p) => (p.berry === null ? { berry: pickSeed(Math.random()), water: 0 } : p)) }
+  }
+  S.garden = garden
+  if (JSON.stringify(garden) === JSON.stringify(saved)) return
+  await $.store.set('garden', garden)
+  if (looks(garden) !== looks(saved)) panesChanged()
+}
+
+// Plot i's berries into the bag, the plot left empty
+async function harvest($, garden, i) {
+  const { item } = GARDEN_BERRIES[garden.plots[i].berry]
+  const count = HARVEST[0] + Math.floor(Math.random() * (HARVEST[1] - HARVEST[0] + 1))
+  await $.store.set('bag', withItem(bagOf(await $.store.get('bag')), item, count))
+  const picked = count + ' ' + item.slice(0, -1) + 'ies'
+  smallToast($, '🧺 You picked ' + picked + ' from your garden.')
+  note($, 'garden', 'Picked ' + picked + ' from the garden')
+  return { plots: garden.plots.map((p, j) => (j === i ? { berry: null, water: 0 } : p)) }
+}
+
+// The Garden tab's presses: plant a berry in the first empty plot, or pick every ripe one
+export async function plantBerry($, berry) {
+  const garden = gardenOf(await $.store.get('garden'))
+  const empty = garden.plots.findIndex((p) => p.berry === null)
+  if (!GARDEN_BERRIES[berry] || empty === -1) return { text: 'Every plot is planted.' }
+  S.garden = { plots: garden.plots.map((p, i) => (i === empty ? { berry, water: 0 } : p)) }
+  await $.store.set('garden', S.garden)
+  panesChanged()
+  return { text: 'You plant ' + GARDEN_BERRIES[berry].item + ' seeds. Each tool call that works waters them.' }
+}
+
+export async function harvestGarden($) {
+  let garden = gardenOf(await $.store.get('garden'))
+  if (!garden.plots.some(isRipe)) return { text: 'Nothing is ripe yet.' }
+  for (const i of garden.plots.keys()) if (isRipe(garden.plots[i])) garden = await harvest($, garden, i)
+  S.garden = garden
+  await $.store.set('garden', garden)
+  panesChanged()
+  return { text: 'Your berries are in the bag. The next feeds use them.' }
+}
+
+// A berry from the garden for a feed, taken from the bag, the rarest first, or null with none
+export async function takeGardenBerry($) {
+  const bag = bagOf(await $.store.get('bag'))
+  const item = [...BERRY_ITEMS].reverse().find((i) => bag[i])
+  if (!item || !(await takeItem($, item))) return null
+  return Object.values(GARDEN_BERRIES).find((b) => b.item === item)
+}

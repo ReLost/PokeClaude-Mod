@@ -1,0 +1,167 @@
+// The Settings tab on the desktop: the settings /pokemon help lists in sections, each with its
+// icon, a short name, what it does, and a button for each choice, a press running the option
+// as typed. The difficulty's choice is drawn for the welcome too.
+
+import { DIFFICULTIES, DIFFICULTY_ROWS } from '../difficulty.js'
+import { currentMode, MODE_INFO, MODE_ROWS, MODES } from '../modes.js'
+import { S } from '../state.js'
+import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
+import { isOpen, roadmapLines } from '../trainerlevel.js'
+import { SETTINGS } from '../texts.js'
+import { buttonsClient, radioButtons } from './buttons.js'
+
+// A choice of one, radio style, and under it a bulleted row for each thing that sets the
+// choices apart, the one on bright and the others dim, so what changes shows at a glance. In
+// columns wide enough the choices stand side by side; in fewer, each row lists them under it,
+// one a line, as a narrow pane would squeeze side by side columns into one another. Each
+// choice is { key, name, label }, and whatever its rows read.
+const LABEL_COLUMNS = 23
+function choiceTable(elements, { client, choices, chosen, rows, columns }) {
+  const { Box, Text } = elements
+  const buttons = radioButtons(choices.map((c) => ({ key: c.key, label: c.label ?? c.name })), chosen)
+  const cell = (c, text) => Text({ dimColor: c.key !== chosen, bold: c.key === chosen, children: [text] })
+  const widths = choices.map((c) => Math.max(c.name.length, ...rows.map(([, value]) => value(c).length)) + 1)
+  const sideBySide = columns >= LABEL_COLUMNS + widths.reduce((a, b) => a + b, 0)
+  const row = (label, value) =>
+    Box({
+      flexDirection: 'row',
+      children: [
+        Box({ width: LABEL_COLUMNS, flexShrink: 0, children: [Text({ children: [label] })] }),
+        ...choices.map((c, i) => Box({ flexGrow: 1, minWidth: widths[i], children: [cell(c, value(c))] })),
+      ],
+    })
+  const stacked = ([label, value]) =>
+    Box({
+      flexDirection: 'column',
+      children: [Text({ children: ['• ' + label] }), ...choices.map((c) => Box({ paddingLeft: 2, children: [cell(c, c.name + ': ' + value(c))] }))],
+    })
+  const table = sideBySide ? [row('', (c) => c.name), ...rows.map(([label, value]) => row('• ' + label, value))] : rows.map(stacked)
+  return Box({
+    flexDirection: 'column',
+    children: [
+      Text({ dimColor: true, children: ['Choose one:'] }),
+      buttonsClient(elements, client, buttons),
+      Box({ flexDirection: 'column', marginTop: 1, children: table }),
+    ],
+  })
+}
+
+// The difficulties, each pressed as /pokemon difficulty is, laid out in columns as wide
+export const difficultyChoice = (elements, columns) =>
+  choiceTable(elements, {
+    client: 'setting-difficulty',
+    choices: Object.entries(DIFFICULTIES).map(([key, d]) => ({ ...d, key: 'setting:difficulty ' + key })),
+    chosen: 'setting:difficulty ' + S.difficulty,
+    rows: DIFFICULTY_ROWS,
+    columns,
+  })
+
+// The modes, each key prefix and the mode's name, as Settings runs /pokemon mode and the
+// welcome its first step, chosen the one lit, laid out in columns as wide
+export const modeChoice = (elements, { client, prefix, chosen = currentMode(), columns }) =>
+  choiceTable(elements, {
+    client,
+    choices: MODES.map((mode) => ({ ...MODE_INFO[mode], key: prefix + mode })),
+    chosen: prefix + chosen,
+    rows: MODE_ROWS,
+    columns,
+  })
+
+// A setting's choices from how /pokemon help writes it: "size small|large" has two, a
+// toggle like "wander" none, and "width [n|auto]" takes a number, so none to press
+const choicesOf = (usage) => {
+  const [, choices] = usage.split(' ')
+  return choices && !choices.startsWith('[') ? choices.split('|') : []
+}
+
+// The tab's sections, each setting in them by its option with its icon and short name. A
+// setting no section names shows under Other.
+const SECTIONS = [
+  ['⚔️', 'Game', { showall: ['🔓', 'Show everything'], difficulty: ['🏆', 'Difficulty'], foes: ['🥊', 'Wild mons hit back'], nuzlocke: ['💀', 'Nuzlocke'], mode: ['🎮', 'Mode'], autoevolve: ['✨', 'Evolve on its own'], stones: ['💎', 'Stone evolution button'], quests: ['📜', 'Daily quests'] }],
+  ['🐾', 'Care', { needs: ['🍓', 'Food and happiness'], autogarden: ['🌱', 'Auto garden'], wander: ['👣', 'Wander while idle'] }],
+  ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'] }],
+  ['🖥️', 'Display', { pane: ['🪟', 'Docked pane'], width: ['↔️', 'Pane width'], size: ['🔍', 'Band size'], emoji: ['😀', 'Emoji meters'] }],
+  ['⚡', 'Performance', { motion: ['🎞️', 'Smoothness'], images: ['🖼️', 'Pixel images'] }],
+  ['🔗', 'Sessions', { sync: ['🔄', 'Same mon in every session'] }],
+]
+const nameOf = ([usage]) => usage.split(' ')[0]
+
+// One setting's row: its icon and name over what it does, and its buttons on the right, or
+// its value where it takes a number; a choice of one laid out in columns as wide
+function settingRow(elements, [usage, does, value], [icon, label], columns) {
+  const { Box, Text } = elements
+  const name = nameOf([usage])
+  const title = Text({ bold: true, children: [icon + ' ' + label] })
+  if (name === 'difficulty') return Box({ flexDirection: 'column', children: [title, difficultyChoice(elements, columns)] })
+  if (name === 'mode') return Box({ flexDirection: 'column', children: [title, modeChoice(elements, { client: 'setting-mode', prefix: 'setting:mode ', columns })] })
+  const choices = choicesOf(usage)
+  const now = value()
+  // Turned on and off by its name alone, or, as quests is, by on and off: one button either way
+  const toggle = (now === 'on' || now === 'off') && (choices.length === 0 || choices.join('|') === 'on|off')
+  const flip = choices.length > 0 ? ' ' + (now === 'on' ? 'off' : 'on') : ''
+  const buttons = toggle
+    ? [{ key: 'setting:' + name + flip, label: now === 'on' ? 'Turn off' : 'Turn on' }]
+    : choices.map((choice) => ({ key: 'setting:' + name + ' ' + choice, label: choice, ...(choice === now ? { variant: 'primary' } : {}) }))
+  return Box({
+    flexDirection: 'row',
+    gap: 1,
+    alignItems: 'center',
+    children: [
+      Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, children: [title, Text({ dimColor: true, children: [does] })] }),
+      buttons.length > 0 ? buttonsClient(elements, 'setting-' + name, buttons) : Text({ children: [now] }),
+    ],
+  })
+}
+
+// A section: its icon and title, then its settings, a row each, indented within the columns
+const SECTION_INDENT = 2
+function section(elements, [icon, title, named], rows, columns) {
+  const { Box, Text } = elements
+  return Box({
+    flexDirection: 'column',
+    gap: 1,
+    children: [
+      Text({ bold: true, children: [icon + '  ' + title.toUpperCase()] }),
+      ...rows.map((row) => Box({ paddingLeft: SECTION_INDENT, children: [settingRow(elements, row, named[nameOf(row)] ?? ['⚙', nameOf(row)], columns - SECTION_INDENT)] })),
+    ],
+  })
+}
+
+// The settings Cozy mode sets aside, which it leaves out
+const COZY_ASIDE = ['difficulty', 'foes', 'nuzlocke', 'quests']
+// The settings only the terminal heeds, which the desktop's tab leaves out: pixel images draw
+// the terminal's band, and a pane dragged wider on the desktop wins over its width
+const TERMINAL_ONLY = ['images', 'width']
+// The settings of a feature the trainer's level opens, left out until then
+const OPENED_BY = { difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', quests: 'quests', autogarden: 'garden', stones: 'bag' }
+
+// The Settings tab, columns wide: every setting, in its section
+export function settingsScreen(elements, columns) {
+  const { Box, Svg, Text } = elements
+  const shut = (name) => OPENED_BY[name] && !isOpen(OPENED_BY[name])
+  const shown = SETTINGS.filter((row) => !TERMINAL_ONLY.includes(nameOf(row)) && !shut(nameOf(row)) && !(S.cozy && COZY_ASIDE.includes(nameOf(row))))
+  const placed = new Set(SECTIONS.flatMap(([, , named]) => Object.keys(named)))
+  const others = shown.filter((row) => !placed.has(nameOf(row)))
+  const sections = [...SECTIONS, ...(others.length > 0 ? [['⚙', 'Other', {}]] : [])].map((s) =>
+    section(elements, s, s[1] === 'Other' ? others : Object.keys(s[2]).map((name) => shown.find((row) => nameOf(row) === name)).filter(Boolean), columns - 2),
+  )
+  // The trainer's level on top, its emblem beside it, and what each level opens, each with
+  // the emblem it brings, a grey one until reached
+  const reached = S.trainerLevel ?? 1
+  const [level, ...steps] = roadmapLines(reached, S.trainerXp)
+  const emblem = (at, px) => Svg({ source: emblemSvg(at, at > reached), alt: 'Trainer emblem, Lv. ' + at, width: EMBLEM_WIDTH * px, height: EMBLEM_HEIGHT * px })
+  const step = (line, i) => Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [emblem(i + 1, 1), Text({ dimColor: i + 1 > reached, children: [line] })] })
+  const trainer = Box({
+    flexDirection: 'column',
+    children: [
+      Text({ bold: true, children: ['🎓  TRAINER'] }),
+      Box({
+        paddingLeft: 2,
+        flexDirection: 'column',
+        gap: 1,
+        children: [Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [emblem(reached, 4), Text({ bold: true, children: [level] })] }), Box({ flexDirection: 'column', children: steps.map(step) })],
+      }),
+    ],
+  })
+  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: ['Settings'] }), trainer, ...sections] })
+}

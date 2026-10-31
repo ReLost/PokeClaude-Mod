@@ -1,0 +1,38 @@
+// The trainer's level: one count of what you have done, read from the save, that opens the
+// mod's features a few at a time, so a new trainer starts with the mon alone and meets the
+// rest as they play. A save from before it counts its whole past at once.
+
+import { S } from './state.js'
+
+// Each level, the trainer XP it takes, the features it opens, and what it says of them
+export const TRAINER_LEVELS = [
+  { level: 1, xp: 0, opens: [], text: 'Your mon, petting and feeding, wild mons to catch, levels and evolutions, and the calendar\'s events' },
+  { level: 2, xp: 15, opens: ['collection'], text: '📦 Box and 📕 Pokédex' },
+  { level: 3, xp: 30, opens: ['card'], text: '🪪 Trainer Card, with its badges and long goals' },
+  { level: 4, xp: 50, opens: ['eggs'], text: '🥚 Eggs, the first a gift' },
+  { level: 5, xp: 80, opens: ['journal'], text: '📓 Journal' },
+  { level: 6, xp: 120, opens: ['garden'], text: '🌱 Garden' },
+  { level: 7, xp: 250, opens: ['bag'], text: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and the stone Evolve button' },
+  { level: 8, xp: 450, opens: ['buddies'], text: '🐾 Buddies' },
+  { level: 9, xp: 700, opens: ['quests'], text: '📜 Daily quests' },
+  { level: 10, xp: 1000, opens: ['settings'], text: '⚙ Every setting: difficulty, wild mons hitting back, and Nuzlocke' },
+]
+
+export const levelForXp = (xp) => TRAINER_LEVELS.findLast((l) => xp >= l.xp).level
+const opensAt = (feature) => TRAINER_LEVELS.find((l) => l.opens.includes(feature)).level
+
+// Whether a feature is open: by the trainer's level, or every one with /pokemon showall. Until
+// the level is read, as a session starts, all are.
+export const isOpen = (feature) => S.showAll || S.trainerLevel === null || S.trainerLevel >= opensAt(feature)
+
+// What a command of a feature still shut says
+export const shutReply = (feature) => ({ text: '🔒 That opens at Trainer Lv. ' + opensAt(feature) + '. /pokemon trainer shows what each level opens.' })
+
+// The trainer's level and XP, and every level with ✅ once reached and 🔒 until then
+export function roadmapLines(level, xp) {
+  const next = TRAINER_LEVELS.find((l) => l.level === level + 1)
+  return [
+    'Trainer Lv. ' + level + ', ' + xp + ' XP' + (next ? ', ' + (next.xp - xp) + ' to Lv. ' + next.level : ', the top level'),
+    ...TRAINER_LEVELS.map((l) => (l.level <= level ? '✅' : '🔒') + ' Lv. ' + l.level + ': ' + l.text),
+  ]
+}

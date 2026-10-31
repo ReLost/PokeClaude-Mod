@@ -1,0 +1,99 @@
+// Showing another mon: switching to it, /pokemon new fetching one, and leaving the band
+// when the mon on show is gone.
+
+import { CUSTOM_PREFIX, fetchMon, monsOfGen } from '../custom.js'
+import { dexKey } from '../dex.js'
+import { SPRITES } from '../frames.js'
+import { clampX, homeX, isHome } from '../layout.js'
+import { park, unpark } from '../meters.js'
+import { levelOf, nameOf, settleHeal } from '../records.js'
+import { addCustom, MONS } from '../sprites.js'
+import { S } from '../state.js'
+import { isFainted, isGone } from '../status.js'
+import { fleeWild } from './battling.js'
+import { fetchWithin, roomToFetch } from './fetching.js'
+import { panesChanged } from './panes.js'
+import { freshen, saveMon, saveRecords } from './saving.js'
+
+// The mon on show ran away or died, so the band shows the next one in the box: the
+// highest level one still standing, else a fainted one. With none, the band is a line of
+// text. Returns the mon it shows next, if any.
+export async function leaveBand($, { save = true } = {}) {
+  const gone = S.mon
+  const next = Object.keys(S.stats)
+    .filter((name) => name !== gone && MONS.includes(name) && S.stats[name] && typeof S.stats[name] === 'object' && !isGone(name))
+    .sort((a, b) => isFainted(a) - isFainted(b) || levelOf(b) - levelOf(a) || a.localeCompare(b))[0]
+  S.attack = null
+  S.food = null
+  S.evolving = null
+  S.evolveDue = null
+  if (S.wild) fleeWild($, true)
+  if (next) await switchTo($, next, { save })
+  S.sentCells = null
+  $.ui.invalidate('ui.render')
+  return next ?? null
+}
+
+// Show another mon, parking the one that leaves so its meters stop where they are
+export async function switchTo($, asked, { save = true } = {}) {
+  const wasHome = isHome()
+  S.evolveDue = null
+  const left = S.mon
+  S.nowMs = await $.clock.now()
+  await freshen($, [left, asked])
+  settleHeal(asked)
+  if (!S.firstShown.has(asked)) S.firstShown.set(asked, S.nowMs)
+  if (asked !== left && (S.stats[left] || S.stats[asked])) {
+    park(left)
+    unpark(asked)
+    await saveRecords($, [left, asked])
+  }
+  S.mon = asked
+  panesChanged()
+  if (wasHome) S.x = homeX()
+  clampX()
+  if (save) await saveMon($)
+  await keepVariantEarned($)
+}
+
+// In Trainer mode the mon on show is shiny only when one of its kind was caught or hatched
+// shiny, and back in its colors otherwise
+export async function keepVariantEarned($) {
+  if (!S.trainerMode || S.variant !== 'shiny' || (await $.store.get('dex'))?.[dexKey(S.mon)]?.shiny) return
+  S.variant = 'default'
+  await $.store.set('variant', S.variant)
+}
+
+// /pokemon new <mon> fetches a mon from any generation and shows it. "random" picks one
+// from gen 2 to 5 you don't have yet, and "random gen3" or "gen3" one from that generation.
+export async function newCommand($, wanted) {
+  const genAsked = wanted.match(/^(?:random\s*)?gen\s*([1-5])$/)
+  const random = wanted === 'random' || genAsked !== null
+  let name = random ? '' : wanted.replace(/\s+/g, '_')
+  let gen
+  const get = (url, init) => fetchWithin($, url, init)
+  if (!wanted) return { text: 'Name a mon to fetch, like /pokemon new mudkip, or try /pokemon new random or /pokemon new gen3.' }
+  try {
+    if (!(await roomToFetch($))) {
+      return { text: 'Your save is past 3 MiB, mostly mons fetched with /pokemon new, and holds 4 MiB at most, so no more can be fetched. Evolutions, Eggs, and events still fetch the mons they need.' }
+    }
+    if (random) {
+      gen = genAsked ? Number(genAsked[1]) : 2 + Math.floor(Math.random() * 4)
+      const fresh = (await monsOfGen(get, gen)).filter((n) => !SPRITES[n])
+      if (fresh.length === 0) return { text: 'You already have every gen ' + gen + ' mon.' }
+      name = fresh[Math.floor(Math.random() * fresh.length)]
+    } else if (SPRITES[name]) {
+      return { text: nameOf(name) + ' is already here. /pokemon ' + name + ' shows it.' }
+    } else if (!/^[a-z0-9_.-]+$/.test(name)) {
+      return { text: 'Unknown mon "' + wanted + '". Names are like mudkip or mr._mime.' }
+    }
+    const entry = await fetchMon(get, name, gen)
+    await $.store.set(CUSTOM_PREFIX + name, entry)
+    addCustom(name, entry)
+    await switchTo($, name)
+    $.ui.invalidate('ui.render')
+    return { text: 'Fetched gen ' + entry.gen + ' ' + nameOf(name) + '. It knows ' + entry.moves.join(', ') + '. Now showing ' + S.variant + ' ' + nameOf(name) + '.' }
+  } catch (err) {
+    return { text: "Couldn't fetch " + (name || 'a mon') + ': ' + (err?.message ?? String(err)) }
+  }
+}

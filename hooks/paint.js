@@ -1,0 +1,299 @@
+import { HEART_CELL, HEART_ICON, HEART_TOP, METER_STYLES, stampPixel } from './art.js'
+import { buddyRows } from './buddy.js'
+import { DEFAULT_COLOR, IMAGE_UP, IMAGE_WAIT_TICKS } from './constants.js'
+import { SPRITES } from './frames.js'
+import { bandRows, bandZoom, isSmall, sceneColumns, underPanel } from './layout.js'
+import { STAT_ICONS } from './meters.js'
+import { encodePng } from './png.js'
+import { buddyFrame, frameNow } from './scene.js'
+import { COLORS } from './sprites.js'
+import { S } from './state.js'
+import { zoomedAt } from './zoom.js'
+
+// The frame packed for the surface it shows on: Raster cells, a PNG for the small band's
+// Image, or an Svg on the desktop, and the happiness meter's pixel hearts
+
+const UPPER_HALF = 0x2580
+const LOWER_HALF = 0x2584
+const SPACE = 0x20
+
+// A desktop picture made at most once a tick: the tick looks whether it changed, and the
+// draw that follows sends it, so both take the one made. A press between them shows a
+// tick later, which the next look catches. Only the last of each kind is kept, made at the
+// size it names, and one made before the save loaded, of the defaults, is never reused.
+const lastMade = new Map()
+export function onceATick(kind, size, make) {
+  const made = lastMade.get(kind)
+  if (made?.tick === S.tick && made.size === size && made.loaded === S.saveLoaded) return made.picture
+  const picture = make()
+  lastMade.set(kind, { tick: S.tick, size, loaded: S.saveLoaded, picture })
+  return picture
+}
+
+export const drawsImage = () => S.bandSurface === 'terminal' && isSmall() && !S.noImages && S.imageRetryAt === null
+// The text hearts are pixel hearts on the same terminals, which learn from the hearts'
+// blits whether the terminal draws them, even while the band is large
+export const drawsHearts = () => S.bandSurface === 'terminal' && !S.emojiOn && S.needsOn && !S.noImages && S.imageRetryAt === null
+
+// Only kitty, Ghostty, and newer iTerm2 builds draw kitty's image placeholders. Other
+// terminals print them as boxes, as xterm.js does in VS Code and Obsidian, even when
+// CLAUDE_CODE_FORCE_TERMINAL_IMAGES has the host send them and report them drawn. iTerm2
+// 3.7 and older, before the 2026-09-18 nightly, freezes a swapped Image's source.
+export function drawsImages({ program, version, term, kittyWindow }) {
+  if (kittyWindow || term === 'xterm-kitty' || term === 'xterm-ghostty' || program === 'ghostty') return true
+  if (program !== 'iTerm.app') return false
+  const [major, minor, patch = ''] = String(version ?? '').split('.')
+  if (Number(major) > 3 || (Number(major) === 3 && Number(minor) > 7)) return true
+  const nightly = /^(\d{8})-nightly$/.exec(patch)
+  return Boolean(nightly && Number(nightly[1]) >= 20260918)
+}
+
+// /pokemon images auto trusts the terminal list above, and on and off override it
+export const IMAGE_MODES = { auto: () => S.knownImages, on: () => true, off: () => false }
+export function applyImageMode() {
+  S.noImages = !IMAGE_MODES[S.imageMode]()
+  S.imageRetryAt = null
+  S.imageWait = IMAGE_WAIT_TICKS[0]
+}
+
+// The full-size frame, padded on the left and top to fill the zoomed box at its scale, so
+// every pixel keeps its shape in it
+function fullFrame(zoom) {
+  const { at } = frameNow(true)
+  const scene = sceneColumns()
+  const width = Math.max(scene, Math.round(zoom.columns / zoom.scale))
+  const height = Math.max(bandRows() * 2, Math.round((zoom.rows * 2) / zoom.scale))
+  const [dx, dy] = [width - scene, height - bandRows() * 2]
+  return { at: (cx, py) => at(cx - dx, py - dy), width, height }
+}
+
+// The last frame encoded, a color or -1 per full-size pixel, and its Image source
+let encodedPixels = null
+let encodedWidth = 0
+let encodedSource = null
+
+// The full-size frame as a PNG, each pixel IMAGE_UP wide and tall. A frame like the last
+// one encoded reuses its PNG.
+export function imageNow(zoom) {
+  const { at, width, height } = fullFrame(zoom)
+  const pixels = new Int32Array(width * height)
+  const blank = underPanel(zoom)
+  let same = encodedPixels?.length === pixels.length && encodedWidth === width
+  for (let py = 0; py < height; py++) {
+    for (let cx = 0; cx < width; cx++) {
+      const c = at(cx, py)
+      const i = py * width + cx
+      pixels[i] = c === null || blank(zoomedAt(cx, zoom.scale), zoomedAt(py, zoom.scale) >> 1) ? -1 : c
+      if (same && pixels[i] !== encodedPixels[i]) same = false
+    }
+  }
+  if (same) return encodedSource
+  const span = width * IMAGE_UP * 4
+  const bytes = new Uint8Array(span * height * IMAGE_UP)
+  for (let py = 0; py < height; py++) {
+    const line = py * IMAGE_UP * span
+    for (let cx = 0; cx < width; cx++) {
+      const c = pixels[py * width + cx]
+      if (c < 0) continue
+      for (let o = line + cx * IMAGE_UP * 4, end = o + IMAGE_UP * 4; o < end; o += 4) {
+        bytes[o] = c >> 16
+        bytes[o + 1] = (c >> 8) & 255
+        bytes[o + 2] = c & 255
+        bytes[o + 3] = 255
+      }
+    }
+    for (let k = 1; k < IMAGE_UP; k++) bytes.copyWithin(line + k * span, line, line + span)
+  }
+  encodedPixels = pixels
+  encodedWidth = width
+  encodedSource = { png: encodePng(width * IMAGE_UP, height * IMAGE_UP, bytes) }
+  return encodedSource
+}
+
+// Pack pixels into Raster cells, two pixels per cell with half blocks. special gives the
+// words of a cell drawn some other way, from its top and bottom colors, or null.
+function packCells(at, columns, rows, special = () => null) {
+  const words = new Uint32Array(columns * rows * 3)
+  for (let cy = 0; cy < rows; cy++) {
+    for (let cx = 0; cx < columns; cx++) {
+      const i = (cy * columns + cx) * 3
+      const upper = at(cx, cy * 2)
+      const lower = at(cx, cy * 2 + 1)
+      const own = special(cx, cy, upper, lower)
+      if (own) words.set(own, i)
+      // A cell one color top and bottom is a space on that background, which every
+      // terminal fills edge to edge. Only a cell split in two needs a half block, whose
+      // shape depends on the font and can leave thin seams between rows.
+      else if (upper !== null && upper === lower) words.set([SPACE, DEFAULT_COLOR, upper], i)
+      else if (upper !== null) words.set([UPPER_HALF, upper, lower ?? DEFAULT_COLOR], i)
+      else if (lower !== null) words.set([LOWER_HALF, lower, DEFAULT_COLOR], i)
+      else words.set([SPACE, DEFAULT_COLOR, DEFAULT_COLOR], i)
+    }
+  }
+  return new Uint8Array(words.buffer).toBase64()
+}
+
+// Pack a frame into Raster cells, drawing the effects' glyphs and leaving the cells blank
+// says blank
+function frameCells(at, glyphs, columns, rows, blank = () => false) {
+  return packCells(at, columns, rows, (cx, cy, upper, lower) => {
+    if (blank(cx, cy)) return [SPACE, DEFAULT_COLOR, DEFAULT_COLOR]
+    const glyph = glyphs.get(cx + ',' + cy)
+    return glyph ? [glyph[0], glyph[1], upper ?? lower ?? DEFAULT_COLOR] : null
+  })
+}
+
+// Pack the current frame into Raster cells, leaving the cells under the panel blank
+export function cellsNow() {
+  const { at, glyphs, zoom } = frameNow()
+  return frameCells(at, glyphs, zoom.columns, zoom.rows, underPanel(zoom))
+}
+
+const hexOf = (color) => '#' + color.toString(16).padStart(6, '0')
+
+// Each color's pixels as one path of rectangles: a run of one color in a row, grown down over
+// the rows under it that repeat the run, so the SVG sent many times a second stays small
+function runsOf(pixelAt, width, height) {
+  const rects = []
+  const below = new Map()
+  for (let py = 0; py < height; py++) {
+    // The pixel that ends a run starts the next, so each pixel is read once
+    let color = pixelAt(0, py)
+    for (let cx = 0; cx < width; ) {
+      let end = cx + 1
+      let next = end < width ? pixelAt(end, py) : null
+      while (end < width && next === color) {
+        end++
+        next = end < width ? pixelAt(end, py) : null
+      }
+      if (color !== null) {
+        const id = cx + ' ' + end + ' ' + color
+        const rect = below.get(id)
+        if (rect?.bottom === py) rect.bottom++
+        else {
+          const fresh = { color, left: cx, top: py, width: end - cx, bottom: py + 1 }
+          below.set(id, fresh)
+          rects.push(fresh)
+        }
+      }
+      cx = end
+      color = next
+    }
+  }
+  const runs = new Map()
+  for (const { color, left, top, width: w, bottom } of rects) runs.set(color, (runs.get(color) ?? '') + `M${left} ${top}h${w}v${bottom - top}h${-w}z`)
+  return runs
+}
+
+// The SVG of runs over a width by height pixel box, with text drawn over them
+function svgOf(runs, width, height, text = '') {
+  let paths = ''
+  for (const [color, d] of runs) paths += `<path fill="${hexOf(color)}" d="${d}"/>`
+  const font = text ? `<g font-family="monospace" font-size="2" text-anchor="middle">${text}</g>` : ''
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">${paths}${font}</svg>`
+}
+
+// A frame as SVG for the desktop, which has no Raster. Each pixel is a unit square, runs
+// of one color in a row merged into one path per color. A glyph takes its whole cell, two
+// pixels tall, over the cell's top color or else its bottom. The cells blank says are left out.
+function frameSvg(at, glyphs, width, height, blank = () => false) {
+  const pixelAt = (cx, py) => {
+    const cy = py >> 1
+    return blank(cx, cy) || (glyphs.size > 0 && glyphs.has(cx + ',' + cy)) ? null : at(cx, py)
+  }
+  const runs = runsOf(pixelAt, width, height)
+  const fill = (color, d) => runs.set(color, (runs.get(color) ?? '') + d)
+  let text = ''
+  for (const [cell, [code, color]] of glyphs) {
+    const [cx, cy] = cell.split(',').map(Number)
+    if (cx < 0 || cx >= width || cy < 0 || cy >= height / 2) continue
+    const under = at(cx, cy * 2) ?? at(cx, cy * 2 + 1)
+    if (under !== null) fill(under, `M${cx} ${cy * 2}h1v2h-1z`)
+    text += `<text x="${cx + 0.5}" y="${cy * 2 + 1.6}" fill="${hexOf(color)}">&#${code};</text>`
+  }
+  return svgOf(runs, width, height, text)
+}
+
+// Stamps over a width by height pixel box as SVG, the first stamp holding a pixel drawing it
+export function stampsSvg(stamps, width, height) {
+  const pixelAt = (x, y) => {
+    for (const s of stamps) {
+      const c = stampPixel(s, x, y)
+      if (c !== null) return c
+    }
+    return null
+  }
+  return svgOf(runsOf(pixelAt, width, height), width, height)
+}
+
+// A mon standing still, its first idle frame or the one asked, as SVG for the Pokédex and the
+// welcome, in its colors or all in shade, a silhouette. Kept once made, since the Pokédex
+// draws a page of them at a time.
+const stillSvgs = new Map()
+export function stillSvg(name, variant, shade = null, frame = 0) {
+  const id = name + ' ' + variant + ' ' + shade + ' ' + frame
+  if (stillSvgs.has(id)) return stillSvgs.get(id)
+  const { width, height, variants } = SPRITES[name]
+  const rows = variants[variant].idle[frame].rows
+  const colors = COLORS[name][variant]
+  const svg = svgOf(runsOf((x, y) => (rows[y][x] === '.' ? null : (shade ?? colors[rows[y][x]])), width, height), width, height)
+  stillSvgs.set(id, svg)
+  return svg
+}
+
+// A buddy's row, as wide as it's laid out and as tall as the buddy and any foe in it, as
+// Raster cells or an SVG
+export function buddyCells(b) {
+  const { at, glyphs } = buddyFrame(b)
+  return frameCells(at, glyphs, b.columns, buddyRows(b))
+}
+export function buddySvg(b) {
+  return onceATick('buddy ' + b.name, b.columns + ' ' + buddyRows(b), () => {
+    const { at, glyphs } = buddyFrame(b)
+    return frameSvg(at, glyphs, b.columns, buddyRows(b) * 2)
+  })
+}
+
+// The current frame as SVG, the cells under the panel left out. A small band draws every
+// full-size pixel, and the Svg's size scales them down.
+export function svgNow() {
+  const zoom = bandZoom()
+  return onceATick('scene', isSmall() + ' ' + zoom?.columns + ' ' + zoom?.rows + ' ' + zoom?.scale, () => {
+    if (isSmall()) {
+      const full = fullFrame(zoom)
+      return frameSvg(full.at, new Map(), full.width, full.height)
+    }
+    const { at, glyphs, zoom: drawn } = frameNow()
+    return frameSvg(at, glyphs, drawn.columns, drawn.rows * 2, underPanel(drawn))
+  })
+}
+
+// The happiness meter as pixel hearts, one PNG per number filled, each pixel IMAGE_UP
+// wide and tall like the small band's
+const heartPngs = new Map()
+export function heartsImage(filled) {
+  if (heartPngs.has(filled)) return heartPngs.get(filled)
+  const color = Number.parseInt(METER_STYLES.text.happiness.color.slice(1), 16)
+  const width = STAT_ICONS * HEART_CELL * IMAGE_UP
+  const height = 2 * HEART_CELL * IMAGE_UP
+  const inHeart = (rx, ry) => (HEART_ICON[ry]?.[rx] ?? '.') !== '.'
+  const bytes = new Uint8Array(width * height * 4)
+  for (let k = 0; k < STAT_ICONS; k++) {
+    HEART_ICON.forEach((row, ry) => {
+      for (let rx = 0; rx < row.length; rx++) {
+        if (!inHeart(rx, ry)) continue
+        const rim = [1, 2].some((d) => !inHeart(rx - d, ry) || !inHeart(rx + d, ry) || !inHeart(rx, ry - d) || !inHeart(rx, ry + d))
+        if (k >= filled && !rim) continue
+        for (let py = (HEART_TOP + ry) * IMAGE_UP; py < (HEART_TOP + ry + 1) * IMAGE_UP; py++) {
+          for (let px = (k * HEART_CELL + rx) * IMAGE_UP; px < (k * HEART_CELL + rx + 1) * IMAGE_UP; px++) {
+            const o = (py * width + px) * 4
+            bytes.set([color >> 16, (color >> 8) & 255, color & 255, 255], o)
+          }
+        }
+      }
+    })
+  }
+  const source = { png: encodePng(width, height, bytes) }
+  heartPngs.set(filled, source)
+  return source
+}

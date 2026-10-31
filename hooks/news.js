@@ -1,0 +1,94 @@
+// What's new, newest first: the version each change came in and what it added, as the What's
+// new tab lists it, once after each update, and /pokemon news. An update with nothing to tell
+// adds no entry, so the tab doesn't open for it.
+
+export const NEWS = [
+  {
+    version: '0.57.4',
+    items: [
+      "The click and pointer layer over your mon no longer starts anew with every frame of its walk, which kept the desktop busy and made the mod's buttons fail while Claude worked.",
+      "If the desktop still can't keep up, the buttons show as plain text for a moment instead of an error, and come back as soon as the turn ends.",
+    ],
+  },
+  {
+    version: '0.57.1',
+    items: ['A Trainer emblem that grows with your level: a Poké Ball, a Great Ball, an Ultra Ball, a bronze, silver, then gold wreath, a ribbon, a star, sparkles, and at the top a Master Ball. It shows in Settings, beside each level the emblem it brings, and on the Trainer Card.'],
+  },
+  {
+    version: '0.57.0',
+    items: [
+      'Trainer levels: a new trainer starts with the mon alone, and the Box, Pokédex, Trainer Card, Eggs, Journal, Garden, Bag, buddies, quests, and the last settings open a level at a time, each told once as it opens.',
+      'Trainer XP comes from everything you do: answered turns, catches, levels grown, evolutions, Eggs hatched, and petting and feeding. A save from before counts its whole past, so yours keeps everything open.',
+      'The Settings tab shows your Trainer level on top, with what each level opens; /pokemon trainer says it too, and /pokemon showall opens everything at once.',
+    ],
+  },
+  {
+    version: '0.56.0',
+    items: [
+      'A berry garden, in the 🌱 Garden tab: each tool call that works waters its three plots, and Oran, Pecha, Razz, and Sitrus Berries grow from a sprout to a ripe bush.',
+      'Auto garden, on by default, plants the empty plots and picks the ripe berries for you, so it tends itself beside your work. /pokemon autogarden, or Settings, turns it off.',
+      'Picked berries go to the bag, and the next feed uses one: it fills twice as much as a berry tossed from nowhere.',
+    ],
+  },
+  {
+    version: '0.55.1',
+    items: ["Pointing at a mon shows more on its card: the friendship it needs to evolve, the stone or trade it takes and the level its Evolve button shows from, an Everstone holding it back, and a Lucky Egg's or a Soothe Bell's turns left."],
+  },
+  {
+    version: '0.55.0',
+    items: [
+      'The Box orders your mons by level, Pokédex number, friendship, or newest catch, and can show only the ones that can evolve now, marked ✨.',
+      'The Pokédex shows a bar of how many you have caught, how many seen are still to catch, and the Type Medal nearest its next tier.',
+    ],
+  },
+  {
+    version: '0.54.2',
+    items: ['Open tabs draw again only when what they show has changed, not every few seconds, so the desktop has less to do while Claude works.'],
+  },
+  {
+    version: '0.54.1',
+    items: ["With /pokemon autoevolve off, a mon that reaches its evolution level, or its friendship, gets a ✨ Evolve button too, so it evolves when you say."],
+  },
+  {
+    version: '0.54.0',
+    items: [
+      "A button under the scene evolves your mon with a stone, or the Link Cable, once it has the item and reaches Lv. 30, or Lv. 40 for a family's third form. In Cozy mode it needs no item.",
+      '/pokemon stones, or Stone evolution button in Settings, turns the button off. /pokemon evolve and the Bag still evolve at any level.',
+    ],
+  },
+  {
+    version: '0.53.3',
+    items: [
+      'Smoother animations while Claude works: a new frame draws only the scene again, not every tab, so attacks and Poké Balls play out mid-task.',
+      '🥚 and 🔔 under your mon\'s level count the turns a Lucky Egg or a Soothe Bell has left.',
+      'Settings fits a narrow pane, listing each choice under its row.',
+      'Daily quests turn on and off with one button, like the other settings.',
+      'This What\'s new tab, once after each update. /pokemon news opens it again.',
+    ],
+  },
+  {
+    version: '0.52.3',
+    items: [
+      'Cozy mode: wild mons still come to be caught, but none hits back, no mon faints, and items, Eggs, and quests wait for another mode. Pick it in Settings, or /pokemon mode cozy.',
+      'Professor Oak\'s welcome starts by asking how you\'d like to play: Trainer, Free, or Cozy.',
+      'The Bag tab: your items as pictures, filtered by kind, and a button for each mon an item works on.',
+      'Settings compares the difficulties and the modes side by side.',
+      'Cozy mode keeps quiet: the pane\'s top row keeps the Pokédex, Box, and Settings, and only the big moments toast.',
+    ],
+  },
+]
+
+export const LATEST_NEWS = NEWS[0].version
+
+// Below zero, zero, or above as version a comes before b, is it, or comes after it
+export function compareVersions(a, b) {
+  const [x, y] = [a, b].map((v) => v.split('.').map(Number))
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0)
+    if (d !== 0) return d
+  }
+  return 0
+}
+
+// Every entry as /pokemon news says it in the terminal
+export const newsText = () => "What's new:\n" + NEWS.map((n) => n.version + '\n' + n.items.map((item) => '  • ' + item).join('\n')).join('\n')

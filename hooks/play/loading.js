@@ -1,0 +1,112 @@
+// Loading a session: the save read in, the mon shown as the session settles, the party's
+// picks, and the theme's ink.
+
+import { INKS } from '../art.js'
+import { inkFor } from '../band.js'
+import { boxOf } from '../card.js'
+import { DEFAULT_DIFFICULTY, DIFFICULTIES } from '../difficulty.js'
+import { unpark } from '../meters.js'
+import { IMAGE_MODES } from '../paint.js'
+import { MONS, VARIANTS } from '../sprites.js'
+import { S } from '../state.js'
+import { isGone } from '../status.js'
+import { SIZES } from '../zoom.js'
+import { MOTIONS } from './blitting.js'
+import { logOnce } from './errors.js'
+import { loadCustom } from './fetching.js'
+import { WELCOME_STEPS } from './onboarding.js'
+import { applyMode } from './modes.js'
+import { loadTrainer } from './trainerlevel.js'
+import { claimOpening } from './presents.js'
+import { saveStats } from './saving.js'
+import { keepVariantEarned, leaveBand, switchTo } from './switching.js'
+
+export async function loadPartyPicks($) {
+  const saved = await $.store.get('partyPicks')
+  S.partyPicks = Array.isArray(saved) ? saved.filter((name) => MONS.includes(name)) : null
+  const agents = await $.store.get('partyAgents')
+  S.partyAgents = {}
+  if (agents && typeof agents === 'object') {
+    for (const [type, name] of Object.entries(agents)) if (MONS.includes(name)) S.partyAgents[type] = name
+  }
+}
+
+export async function themeInk($) {
+  try {
+    const rows = await $.config.list()
+    return inkFor(rows.find((row) => row.key === 'theme')?.value)
+  } catch {
+    return INKS.dark
+  }
+}
+
+// Take the save from the store: as a session starts, and once a backup is restored
+export async function loadSave($) {
+  await loadCustom($).catch((err) => logOnce($, err))
+  const savedMon = await $.store.get('mon')
+  if (MONS.includes(savedMon)) S.mon = savedMon
+  S.seenPick = savedMon ?? null
+  S.syncOn = (await $.store.get('sync')) === true
+  S.nuzlockeOn = (await $.store.get('nuzlocke')) === true
+  await loadPartyPicks($)
+  const savedVariant = await $.store.get('variant')
+  if (VARIANTS.includes(savedVariant)) S.variant = savedVariant
+  S.wander = (await $.store.get('wander')) !== false
+  S.needsOn = (await $.store.get('needs')) !== false
+  S.emojiOn = (await $.store.get('emoji')) === true
+  const savedSize = await $.store.get('size')
+  if (Object.hasOwn(SIZES, savedSize)) S.size = savedSize
+  const savedImages = await $.store.get('images')
+  if (Object.hasOwn(IMAGE_MODES, savedImages)) S.imageMode = savedImages
+  const savedMotion = await $.store.get('motion')
+  if (Object.hasOwn(MOTIONS, savedMotion)) S.motion = savedMotion
+  S.autoEvolve = (await $.store.get('autoEvolve')) !== false
+  S.stoneButton = (await $.store.get('stoneButton')) !== false
+  S.autoGarden = (await $.store.get('autoGarden')) !== false
+  S.bugsOn = (await $.store.get('bugs')) !== false
+  S.weatherOn = (await $.store.get('weather')) !== false
+  S.eventsOn = (await $.store.get('events')) !== false
+  const birthday = await $.store.get('birthday')
+  S.birthday = Array.isArray(birthday) && birthday.length === 2 ? birthday : null
+  S.askBirthday = (await $.store.get('askBirthday')) === true && !S.birthday
+  const difficulty = await $.store.get('difficulty')
+  S.difficulty = Object.hasOwn(DIFFICULTIES, difficulty) ? difficulty : DEFAULT_DIFFICULTY
+  // The pane is on unless /pokemon pane or closing it by hand put the mon back in the band
+  S.paneOn = (await $.store.get('pane')) !== false
+  S.paneButtonsOpen = (await $.store.get('paneButtons')) === true
+  const savedWidth = await $.store.get('paneWidth')
+  S.paneWidth = Number.isInteger(savedWidth) && savedWidth > 0 ? savedWidth : null
+  const savedStats = await $.store.get('stats')
+  // None saved, as in a restored backup without any, is an empty box, not the one in memory
+  S.stats = savedStats && typeof savedStats === 'object' ? savedStats : {}
+  // The trainer's level, which opens features as it grows, then the mode, and what Cozy sets
+  // aside: fights, quests, the Egg, and presents
+  await loadTrainer($)
+  const mode = await applyMode($)
+  S.restedTurns = Number(await $.store.get('rested')) || 0
+  S.luckyTurns = Number(await $.store.get('lucky')) || 0
+  S.sootheTurns = Number(await $.store.get('soothe')) || 0
+  // An Egg left hatching when its session closed hatches here, and so does a present opening
+  S.hatching = S.egg?.hatching ? { start: S.tick } : null
+  S.opening = S.presents[0]?.opening && (await claimOpening($, S.presents)) ? { start: S.tick } : null
+  // Trainer and Cozy mode start a save with no mon yet by choosing a partner
+  S.choosing = mode !== 'free' && savedMon == null && Object.keys(S.stats).length === 0
+  S.welcomeStep = WELCOME_STEPS[0]
+  S.tutorial = (await $.store.get('tutorial')) === true
+  const seen = await $.store.get('tipsSeen')
+  S.tipsSeen = Array.isArray(seen) ? seen : []
+}
+
+// The mon loaded from the save goes on show: a parked one's meters pick up where they
+// stopped, and one that ran away or was lost gives its place to the next
+export async function settleShown($) {
+  // In Trainer mode a mon not in the box gives its place to the highest level one that is
+  const [best] = S.trainerMode && !S.choosing && !S.stats[S.mon] ? boxOf({ stats: S.stats }) : []
+  if (best) await switchTo($, best.name)
+  else await keepVariantEarned($)
+  if (S.stats[S.mon]?.parked && !isGone(S.mon)) {
+    unpark(S.mon)
+    await saveStats($, [S.mon]).catch((err) => logOnce($, err))
+  }
+  if (isGone(S.mon)) await leaveBand($).catch((err) => logOnce($, err))
+}

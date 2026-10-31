@@ -1,0 +1,27 @@
+// The three ways to play, kept in the store as 'mode'. Trainer: the box's mons, caught and
+// hatched, with battles, items, Eggs, presents, and quests. Free: any mon, the rest as in
+// Trainer. Cozy: any mon, wild mons to catch that never hit back, no mon fainting from
+// neglect, and no items, Eggs, presents, Mystery boxes, or quests. Cozy only sets those aside
+// while it's on: nothing saved changes, and another mode finds them all as they were.
+
+import { S } from './state.js'
+
+export const MODES = ['trainer', 'free', 'cozy']
+export const modeOf = (saved) => (MODES.includes(saved) ? saved : 'trainer')
+export const currentMode = () => (S.cozy ? 'cozy' : S.trainerMode ? 'trainer' : 'free')
+
+// Each mode as the welcome and Settings compare them, a row each for what sets them apart
+export const MODE_INFO = {
+  trainer: { name: 'Trainer', label: 'Trainer (recommended)', show: 'your box', fights: 'yes', faints: 'yes', extras: 'yes' },
+  free: { name: 'Free', label: 'Free', show: 'any mon', fights: 'yes', faints: 'yes', extras: 'yes' },
+  cozy: { name: 'Cozy', label: 'Cozy', show: 'any mon', fights: 'never', faints: 'never', extras: 'off' },
+}
+export const MODE_ROWS = [
+  ['Mons on show', (m) => m.show],
+  ['Wild mons hit back', (m) => m.fights],
+  ['Mons can faint', (m) => m.faints],
+  ['Items, Eggs, quests', (m) => m.extras],
+]
+
+// What a command set aside in Cozy mode says
+export const cozyAside = (things) => ({ text: things + ' are set aside in Cozy mode. /pokemon mode trainer brings them back as they were.' })

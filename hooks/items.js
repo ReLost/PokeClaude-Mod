@@ -1,0 +1,101 @@
+import { DEX } from './dex.js'
+import { BERRY_ITEMS } from './garden.js'
+import { evolutionsOf } from './evolutions.js'
+import { displayName } from './names.js'
+import { orList } from './texts.js'
+
+// The bag: items kept in the store as { name: count }. Stones and the Link Cable are spent on
+// the evolutions that call for them, Rare Candy, the Lucky Egg, the Soothe Bell, the Potions,
+// and the Revives when used, and the Everstone is held by a mon, stopping it from evolving,
+// until taken back. Items turn up from catches, fixed Bugs, hatched Eggs, the Trainer Card's
+// unlocks, quests, and birthdays.
+
+export const STONES = ['Fire Stone', 'Water Stone', 'Thunder Stone', 'Leaf Stone', 'Moon Stone']
+export const ITEMS = [...STONES, 'Link Cable', 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Everstone', 'Poké Flute', 'Potion', 'Super Potion', 'Revive', 'Max Revive', ...BERRY_ITEMS]
+
+// The bag's kinds, each with its items in the order the bag shows them
+export const ITEM_KINDS = [
+  { name: 'Evolution', items: [...STONES, 'Link Cable', 'Everstone'] },
+  { name: 'Medicine', items: ['Potion', 'Super Potion', 'Revive', 'Max Revive'] },
+  { name: 'Training', items: ['Rare Candy', 'Lucky Egg', 'Soothe Bell'] },
+  { name: 'Key items', items: ['Poké Flute'] },
+  { name: 'Berries', items: BERRY_ITEMS },
+]
+
+// The HP each Potion gives back, and the share of its HP each Revive wakes a fainted mon with
+export const POTIONS = { Potion: 20, 'Super Potion': 60 }
+export const REVIVES = { Revive: 0.5, 'Max Revive': 1 }
+
+// How long a Lucky Egg doubles the XP and a Soothe Bell the friendship, in answered turns
+export const LUCKY_TURNS = 20
+export const LUCKY_XP = 2
+export const SOOTHE_TURNS = 50
+export const SOOTHE_FRIENDSHIP = 2
+
+// The mons an evolution item evolves, by name, as the evolutions have them
+const evolvedBy = (item) =>
+  DEX.filter((key) => evolutionsOf(key).some((e) => (item === 'Link Cable' ? e.trade : e.item === item))).map(displayName)
+
+// What each item does, for the bag's list and the Trainer Card
+export const itemUse = (item) =>
+  ({
+    'Link Cable': 'Evolves ' + orList(evolvedBy(item)) + ', as a trade would',
+    'Rare Candy': 'Raises a mon a level',
+    'Lucky Egg': 'Doubles the XP the mon on show earns, and its buddies\' share of it, for ' + LUCKY_TURNS + ' turns',
+    'Soothe Bell': 'Doubles the friendship the mon on show gains for ' + SOOTHE_TURNS + ' turns',
+    Everstone: 'Held, it keeps a mon from evolving. Use it again to take it back',
+    'Poké Flute': 'Wakes a sleeping Snorlax, and plays on, never used up',
+    Potion: 'Gives a mon back ' + POTIONS.Potion + ' HP',
+    'Super Potion': 'Gives a mon back ' + POTIONS['Super Potion'] + ' HP',
+    Revive: 'Wakes a fainted mon at once with half its HP, no Pokémon Center needed',
+    'Max Revive': 'Wakes a fainted mon at once with all its HP',
+    ...Object.fromEntries(BERRY_ITEMS.map((berry) => [berry, 'Grown in your garden. The next feed uses one, and it fills twice as much as a berry tossed from nowhere'])),
+  })[item] ?? 'Evolves ' + orList(evolvedBy(item))
+
+// The bag as saved, keeping only items it knows with a count above 0
+export function bagOf(saved) {
+  if (!saved || typeof saved !== 'object') return {}
+  return Object.fromEntries(ITEMS.filter((item) => Number.isInteger(saved[item]) && saved[item] > 0).map((item) => [item, saved[item]]))
+}
+
+// The bag with count more of item, or fewer, dropping it at 0
+export function withItem(bag, item, count = 1) {
+  const left = (bag[item] ?? 0) + count
+  const { [item]: _, ...rest } = bag
+  return left > 0 ? { ...rest, [item]: left } : rest
+}
+
+// The item a name typed in any case and spacing stands for, like "rare candy" or "firestone"
+const squeeze = (text) => text.normalize('NFD').toLowerCase().replace(/[^a-z]/g, '')
+export const itemNamed = (typed) => ITEMS.find((item) => squeeze(item) === squeeze(typed)) ?? null
+// An item as a key for a button, which itemNamed reads back, like "pokeflute"
+export const itemKey = (item) => squeeze(item)
+
+// What each source may give, by the tier of the mon or Egg it came of. A catch gives one
+// now and then; a fixed Bug, a hatched Egg, an unlock, and a quest done always do. An
+// event's present is drawn from its own, in events.js.
+const CATCH_ODDS = 1 / 5
+const BETTER = ['Rare Candy', 'Lucky Egg', 'Link Cable', 'Everstone', 'Poké Flute']
+const DROPS = {
+  catch: { common: [...STONES, 'Potion'], uncommon: [...STONES, 'Rare Candy', 'Soothe Bell', 'Super Potion'], rare: [...BETTER, 'Revive'], legendary: [...BETTER, 'Max Revive'] },
+  bug: { common: ['Rare Candy', 'Potion', ...STONES] },
+  hatch: { common: STONES, uncommon: ['Rare Candy', 'Soothe Bell', 'Super Potion'], rare: ['Lucky Egg', 'Link Cable', 'Revive'] },
+  unlock: { common: ['Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Link Cable', 'Revive', ...STONES] },
+  quest: { common: [...STONES, 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Potion', 'Super Potion', 'Revive'] },
+}
+
+// The item a source gives, or null. random() returns a number in [0, 1).
+export function dropFor(source, tier, random) {
+  if (source === 'catch' && random() >= CATCH_ODDS) return null
+  const table = DROPS[source][tier] ?? DROPS[source].common
+  return table[Math.floor(random() * table.length)]
+}
+
+// /pokemon bag's answer: each item held, its count, and what it does
+export function bagText(bag) {
+  const held = ITEMS.filter((item) => bag[item])
+  if (held.length === 0) return 'Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.'
+  const width = Math.max(...held.map((item) => item.length)) + 2
+  const rows = held.map((item) => '  ' + (item + ' ×' + bag[item]).padEnd(width + 3) + itemUse(item))
+  return ['Your bag:', ...rows, '/pokemon use <item> [mon] uses one.'].join('\n')
+}

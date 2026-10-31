@@ -1,0 +1,150 @@
+// Eggs in play: found every so many turns or at the day care, walked with tool calls,
+// hatched with /pokemon hatch, the mon in it joining the box.
+
+import { canShowBuddy } from '../buddy.js'
+import { TICK_MS } from '../constants.js'
+import {
+  babyEgg, canBreed, DAYCARE_FRIENDSHIP, DAYCARE_TURNS, daycareEgg, EGG_TURNS, eggOf, eggWords, HATCH_TICKS, newEgg,
+} from '../egg.js'
+import { SPRITES } from '../frames.js'
+import { dropFor } from '../items.js'
+import { step } from '../motion.js'
+import { displayName } from '../names.js'
+import { friendshipOf, nameOf } from '../records.js'
+import { MONS } from '../sprites.js'
+import { S } from '../state.js'
+import { isOpen } from '../trainerlevel.js'
+import { andList } from '../texts.js'
+import { giveItem } from './bag.js'
+import { keepCaught } from './battling.js'
+import { logOnce } from './errors.js'
+import { fetchedSprite, loadCustom } from './fetching.js'
+import { note, tally } from './journaling.js'
+import { tip } from './tips.js'
+import { countUp } from './saving.js'
+
+// The Egg as last saved by any session. A baby in it has a gen 2 sprite the session that
+// found the Egg fetched and kept, which this one loads before it reads the Egg.
+export async function savedEgg($) {
+  const saved = await $.store.get('egg')
+  if (typeof saved?.mon === 'string' && !MONS.includes(saved.mon)) await loadCustom($)
+  return eggOf(saved)
+}
+
+// Every EGG_TURNS answered turns while no Egg is carried, the mon on show finds one, and
+// every DAYCARE_TURNS of them spent together, the Day Care pair finds one of their own
+export async function eggTurn($) {
+  if (S.cozy || !isOpen('eggs') || (await savedEgg($))) return
+  const pair = daycarePair()
+  const together = pair ? Number((await $.store.get('daycareTurns')) ?? 0) + 1 : 0
+  const turns = Number((await $.store.get('eggTurns')) ?? 0) + 1
+  if (together >= DAYCARE_TURNS) return foundEgg($, daycareEgg(pair, Math.random), 'Your Day Care pair, ' + andList(pair.map(nameOf)) + ', found an Egg!')
+  if (turns >= EGG_TURNS) {
+    const dex = await $.store.get('dex')
+    return foundEgg($, newEgg(dex && typeof dex === 'object' ? dex : {}, Math.random), nameOf(S.mon) + ' found an Egg!')
+  }
+  await $.store.set('eggTurns', turns)
+  if (pair) await $.store.set('daycareTurns', together)
+}
+
+// The Egg holds a baby in place of its mon when there's one and its gen 2 sprite can be
+// fetched, and the mon itself when not
+export async function foundEgg($, found, text) {
+  const baby = babyEgg(found, Math.random)
+  const kept = baby !== found && (await fetchedSprite($, baby.mon)) ? baby : found
+  // A streak of 100 days of work makes the next Egg shiny
+  const shiny = (await $.store.get('shinyEggDue')) === true
+  if (shiny) await $.store.delete('shinyEggDue')
+  const egg = shiny ? { ...kept, variant: 'shiny' } : kept
+  S.egg = egg
+  await $.store.set('egg', egg)
+  await $.store.set('eggTurns', 0)
+  await $.store.set('daycareTurns', 0)
+  $.ui.toast(text + ' It hatches as you work, a step for each tool call that works.')
+  tip($, 'egg', 'The Egg hatches by itself as you work. Once it is ready, press Hatch, or /pokemon hatch.')
+  note($, 'egg', text)
+  $.ui.invalidate('ui.render')
+}
+
+// The Day Care pair: the first two buddies out that both like you enough and can breed
+export function daycarePair() {
+  const pair = S.buddies.filter((b) => canShowBuddy(b) && canBreed(b.name) && friendshipOf(b.name) >= DAYCARE_FRIENDSHIP).slice(0, 2)
+  return pair.length === 2 ? pair.map((b) => b.name) : null
+}
+
+// A tool call that works is a step for the Egg. Steps are counted here and saved every
+// EGG_SAVE_TICKS, as a turn ends, and as soon as they make the Egg ready, so a run of tool
+// calls costs one write. The last step leaves it ready, and it waits for the Hatch button or
+// /pokemon hatch.
+export const EGG_SAVE_TICKS = 5000 / TICK_MS
+export async function eggStep($) {
+  if (!S.egg || S.egg.hatching || S.egg.ready || S.hatching) return
+  S.eggSteps += 1
+  S.egg = { ...S.egg, steps: S.egg.steps + 1 }
+  S.eggSteppedAt = S.tick
+  $.ui.invalidate('ui.render')
+  if (S.egg.steps >= S.egg.total) await saveEggSteps($)
+}
+
+// The steps counted here, added to the Egg as last saved by any session
+export async function saveEggSteps($) {
+  // Cozy mode keeps the steps counted before it in memory, for another mode to save
+  if (S.eggSteps === 0 || S.cozy) return
+  const steps = S.eggSteps
+  S.eggSteps = 0
+  const egg = await savedEgg($)
+  if (!egg || egg.hatching || egg.ready) return
+  const next = { ...egg, steps: Math.min(egg.total, egg.steps + steps) }
+  if (next.steps >= next.total) {
+    next.ready = true
+    $.ui.toast('The Egg is ready to hatch! Press Hatch, or /pokemon hatch.')
+    note($, 'egg', 'The Egg is ready to hatch')
+  }
+  if (!S.hatching) S.egg = next
+  await $.store.set('egg', next)
+  $.ui.invalidate('ui.render')
+}
+
+// The Egg ready, as last saved by any session, starts hatching, marked in the store so no
+// other session hatches it too
+export async function hatchCommand($) {
+  const egg = await savedEgg($)
+  if (!egg) return { text: 'You have no Egg. ' + nameOf(S.mon) + ' finds one now and then as you work.' }
+  if (egg.hatching || S.hatching) return { text: 'The Egg is hatching already!' }
+  if (!egg.ready) return { text: 'The Egg isn\'t ready yet. ' + eggWords(egg, null) }
+  if (!SPRITES[egg.mon] && !(await fetchedSprite($, egg.mon))) return { text: "The Egg won't hatch until its mon's picture can be fetched. Check the connection and try again." }
+  S.egg = { ...egg, hatching: true }
+  S.hatching = { start: S.tick }
+  await $.store.set('egg', S.egg)
+  $.ui.invalidate('ui.render')
+  return { text: 'Oh? The Egg is hatching!' }
+}
+
+// The Egg cracks for HATCH_TICKS, then the mon in it joins the box as a catch does, and
+// shows in the Egg's row for HATCHED_TICKS, longer the rarer it is
+const HATCHED_TICKS = { common: 100, uncommon: 130, rare: 170 }
+export function stepHatch($) {
+  if (S.hatched && S.tick >= S.hatched.until) {
+    S.hatched = null
+    $.ui.invalidate('ui.render')
+  }
+  if (!S.hatching || S.tick - S.hatching.start < HATCH_TICKS) return
+  const egg = S.egg
+  S.hatching = null
+  S.egg = null
+  S.hatched = { mon: egg.mon, variant: egg.variant, until: S.tick + (HATCHED_TICKS[egg.tier] ?? HATCHED_TICKS.common) }
+  hatchEgg($, egg).catch((err) => logOnce($, err))
+}
+
+async function hatchEgg($, egg) {
+  await $.store.delete('egg')
+  await countUp($, 'hatched')
+  const name = (egg.variant === 'shiny' ? 'shiny ' : '') + displayName(egg.mon)
+  const kept = await keepCaught($, egg)
+  const joined = kept === 'back' ? nameOf(egg.mon) + ' is back in your box.' : kept === 'known' ? displayName(egg.mon) + " is in your box already, so it's marked in your Pokédex." : 'It joined your box.'
+  $.ui.toast('Congratulations! A ' + name + ' hatched from the Egg! ' + joined)
+  note($, 'hatch', 'A ' + name + ' hatched from the Egg', egg.mon)
+  tally($, 'hatched')
+  await giveItem($, dropFor('hatch', egg.tier, Math.random), "in the Egg's shell")
+  $.ui.invalidate('ui.render')
+}

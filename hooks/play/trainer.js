@@ -1,0 +1,118 @@
+// The Trainer Card and the save's backups: /pokemon favorite, card, backup, and restore,
+// and opening the card in the browser.
+
+import { backUp, claudeDir, listBackups, restore, snapshot } from '../backups.js'
+import { CARD_THEMES, cardHtml } from '../card.js'
+import { clampX } from '../layout.js'
+import { displayName } from '../names.js'
+import { nameOf } from '../records.js'
+import { MONS } from '../sprites.js'
+import { S } from '../state.js'
+import { isGone } from '../status.js'
+import { backupLine, backupsText, orList } from '../texts.js'
+import { fleeWild } from './battling.js'
+import { syncBuddies } from './buddying.js'
+import { loadSave, settleShown } from './loading.js'
+import { leavePane, openPane, PANE_ID } from './panes.js'
+import { freshen } from './saving.js'
+
+export async function backupCommand($) {
+  const { dir, slot } = await backUp($)
+  if (!dir) return { text: 'No home folder to keep backups in.' }
+  return { text: slot ? 'Backed up the save to ' + dir + '/' + slot + '.json.' : 'The newest backup holds the save as it stands already. /pokemon restore lists them.' }
+}
+
+// /pokemon restore lists the backups, and restore <backup> brings one back here at once.
+// Another open session takes the shown mon's record on its next sync, and the rest of the
+// save on /reload-plugins.
+export async function restoreCommand($, wanted) {
+  if (!wanted) {
+    const { dir, slots } = await listBackups($)
+    return { text: backupsText(dir, slots) }
+  }
+  if (S.evolving) return { text: 'Wait for ' + nameOf(S.mon) + ' to finish evolving.' }
+  const result = await restore($, wanted)
+  if (!result) return { text: 'No backup named "' + wanted + '". /pokemon restore lists them.' }
+  if (S.wild) fleeWild($)
+  S.attack = null
+  S.evolveDue = null
+  await loadSave($)
+  S.nowMs = await $.clock.now()
+  if (!S.firstShown.has(S.mon)) S.firstShown.set(S.mon, S.nowMs)
+  await syncBuddies($)
+  await settleShown($)
+  clampX()
+  S.sentCells = null
+  if (S.paneOn) await openPane($)
+  else {
+    await $.ui.close({ id: PANE_ID })
+    leavePane($)
+  }
+  $.ui.invalidate('ui.render')
+  return { text: 'Restored ' + backupLine(result.restored) + '. The save as it was is in ' + result.savedTo + ', so /pokemon restore ' + result.savedTo + ' takes it back. Other open sessions pick it up on /reload-plugins.' }
+}
+
+// /pokemon favorite <mon> picks the mon the Trainer Card shows, from the box
+export async function favoriteCommand($, wanted) {
+  if (!wanted) {
+    const saved = await $.store.get('favorite')
+    const now = typeof saved === 'string' && S.stats[saved] && !isGone(saved) ? nameOf(saved) + ' is your favorite.' : 'No favorite picked, so your Trainer Card shows your highest level mon.'
+    return { text: now + ' /pokemon favorite <mon> picks one.' }
+  }
+  if (!MONS.includes(wanted)) return { text: 'Unknown mon "' + wanted + '". /pokemon box lists yours.' }
+  await freshen($, [wanted])
+  if (!S.stats[wanted] || isGone(wanted)) return { text: displayName(wanted) + " isn't in your box." }
+  await $.store.set('favorite', wanted)
+  return { text: nameOf(wanted) + ' is your favorite now. /pokemon card shows it on your Trainer Card.' }
+}
+
+const TRAINER_MAX = 24
+// A trainer's name as typed, kept to TRAINER_MAX characters and none that would draw nothing
+export const trainerNameOf = (typed) => [...typed.replace(/\p{C}/gu, '')].slice(0, TRAINER_MAX).join('').trim()
+
+// A browser opening the card's file needs these, which an Artifact's page gets from the
+// skeleton it's published in, so a publish takes the page from the line after them
+const CARD_HEAD = '<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+const NO_HOME = { text: 'No home folder to save the Trainer Card in.' }
+
+// The Trainer Card saved as a page under ~/.claude, from the save as it stands. Answers
+// its path, or null with no home folder.
+async function saveCard($) {
+  const dir = await claudeDir($)
+  if (!dir) return null
+  const path = dir + '/pokemon-trainer-card.html'
+  await $.fs.write(path, CARD_HEAD + cardHtml(await snapshot($), await $.clock.now()))
+  return path
+}
+
+// /pokemon card saves the Trainer Card, to open or to have Claude publish as an Artifact.
+// A name given is kept as the trainer's for later cards, and card theme <color> picks the
+// frame's color for them.
+export async function cardCommand($, trainer) {
+  const [first, color] = trainer.toLowerCase().split(/\s+/)
+  if (first === 'theme') {
+    if (!Object.hasOwn(CARD_THEMES, color)) return { text: 'Pick a theme of ' + orList(Object.keys(CARD_THEMES)) + ', like /pokemon card theme blue.' }
+    await $.store.set('cardTheme', color)
+    trainer = ''
+  }
+  if (trainer) await $.store.set('trainer', trainerNameOf(trainer))
+  const path = await saveCard($)
+  if (!path) return NO_HOME
+  return { text: 'Saved your Trainer Card to ' + path + '. Ask Claude to publish it as an Artifact to share it.' }
+}
+
+// Open a file in the app the host opens it with: start on Windows, open on macOS, and
+// xdg-open elsewhere
+async function openOnHost($, path) {
+  if ((await $.env.get('OS')) === 'Windows_NT') return $.process.run(['cmd', '/c', 'start', '', path.replaceAll('/', '\\')])
+  const { stdout } = await $.process.run(['uname', '-s'])
+  return $.process.run([stdout.trim() === 'Darwin' ? 'open' : 'xdg-open', path])
+}
+
+// The desktop's card button: a fresh Trainer Card, opened in the browser
+export async function openCard($) {
+  const path = await saveCard($)
+  if (!path) return NO_HOME
+  const { exitCode } = await openOnHost($, path)
+  return { text: exitCode === 0 ? 'Opened your Trainer Card.' : 'Saved your Trainer Card to ' + path + ", but couldn't open it." }
+}

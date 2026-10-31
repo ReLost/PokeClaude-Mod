@@ -1,0 +1,136 @@
+import { stamp } from './art.js'
+import { TICK_MS } from './constants.js'
+import { activeEvent } from './events.js'
+import { S } from './state.js'
+
+// The sky behind the scene, only drawn: stars and the moon at night, warm clouds at dawn and
+// dusk, by the computer's clock as Eevee's evolutions go, rain after a run of failed tool
+// calls, and a rainbow when the tests pass again. An event dresses it: an orange moon and
+// bats for Halloween, snow for the rain in Winter, fireworks at New Year's midnight.
+// Nothing in it changes how the mon does.
+
+const DAWN = [6, 7]
+const DUSK = [18, 19]
+export function skyOf(ms) {
+  const hour = new Date(ms).getHours()
+  if (hour >= DAWN[0] && hour < DAWN[1]) return 'dawn'
+  if (hour >= DUSK[0] && hour < DUSK[1]) return 'dusk'
+  return hour >= DAWN[1] && hour < DUSK[0] ? 'day' : 'night'
+}
+
+// Stars where the strip's width puts them, each at a pixel row from the top, twinkling in
+// turn: a cross, then a single pixel
+const STARS = [[0.06, 1], [0.19, 4], [0.31, 0], [0.44, 3], [0.57, 1], [0.69, 5], [0.81, 2], [0.94, 4]]
+const BIG_STAR = ['.s.', 'sss', '.s.']
+const MOON = ['.mm.', 'mm..', 'mm..', '.mm.']
+const CLOUD = ['..cccc..', 'cccccccc']
+const CLOUDS = [[0.12, 1], [0.55, 3]]
+const TWINKLE_TICKS = 40
+
+const at = (share, columns, width) => Math.max(0, Math.min(columns - width, Math.round(share * columns)))
+
+export function skyStamps(columns, ms, tick) {
+  const sky = skyOf(ms)
+  if (sky === 'day') return []
+  const clouds = sky === 'night' ? [] : CLOUDS.map(([x, y]) => stamp(at(x, columns, CLOUD[0].length), y, CLOUD, { c: S.ink.cloud }))
+  const stars = (sky === 'night' ? STARS : STARS.filter((_, k) => k % 3 === 0)).map(([x, y], k) => {
+    const big = (tick + k * 11) % TWINKLE_TICKS < 6
+    return big ? stamp(at(x, columns, 3) - 1, Math.max(0, y - 1), BIG_STAR, { s: S.ink.star }) : stamp(at(x, columns, 1), y, ['s'], { s: S.ink.skyStar })
+  })
+  const event = activeEvent(ms)?.sky
+  const moon = sky === 'night' ? [stamp(at(0.25, columns, MOON[0].length), 0, MOON, { m: event === 'halloween' ? HALLOWEEN_MOON : S.ink.moon })] : []
+  const bats = event === 'halloween' ? batStamps(columns, tick) : []
+  const bursts = fireworksNow(ms) ? fireworkStamps(columns, tick) : []
+  return [...bursts, ...bats, ...moon, ...clouds, ...stars]
+}
+
+// Halloween's moon and the bats that flap across in front of it, wings up and down in turn
+const HALLOWEEN_MOON = 0xf08a2a
+const BATS = [['b...b', '.bbb.'], ['.b.b.', 'b.b.b']]
+const BAT_ROWS = [2, 5]
+function batStamps(columns, tick) {
+  return BAT_ROWS.map((y, k) => {
+    const x = columns - 1 - ((Math.floor(tick / 2) + k * 23) % (columns + 6))
+    return stamp(x, y + (Math.floor(tick / 6 + k) % 2), BATS[Math.floor(tick / 4) % 2], { b: S.ink.bat })
+  })
+}
+
+// New Year's fireworks, from 23:00 to 1:00 on the night of the year's turn: a burst somewhere
+// in the sky every FIREWORK_TICKS, a dot that opens into a ring of sparks and fades
+const FIREWORK_TICKS = 16
+const FIREWORK_COLORS = [0xff6a6a, 0xffd54f, 0x6ae0ff, 0xc89aff, 0x8ef07a]
+export function fireworksNow(ms) {
+  if (activeEvent(ms)?.sky !== 'fireworks') return false
+  const date = new Date(ms)
+  const [month, day, hour] = [date.getMonth() + 1, date.getDate(), date.getHours()]
+  return (month === 12 && day === 31 && hour === 23) || (month === 1 && day === 1 && hour === 0)
+}
+function fireworkStamps(columns, tick) {
+  const n = Math.floor(tick / FIREWORK_TICKS)
+  const age = tick % FIREWORK_TICKS
+  const x = 3 + ((n * 37) % Math.max(1, columns - 6))
+  const y = 2 + ((n * 5) % 3)
+  const color = FIREWORK_COLORS[n % FIREWORK_COLORS.length]
+  const r = Math.min(3, Math.floor(age / 3))
+  if (age >= 13) return []
+  const sparks = r === 0 ? [[0, 0]] : [[-r, 0], [r, 0], [0, -r], [0, r], [-r + 1, -r + 1], [r - 1, -r + 1], [-r + 1, r - 1], [r - 1, r - 1]]
+  return sparks.map(([dx, dy]) => stamp(x + dx, Math.max(0, y + dy), ['f'], { f: color }))
+}
+
+// Rain: RAIN_FAILS failed calls within RAIN_WINDOW_MS start it for RAIN_MS, and a test run
+// that passes stops it with a rainbow for RAINBOW_MS
+const RAIN_FAILS = 3
+const RAIN_WINDOW_MS = 5 * 60 * 1000
+const RAIN_MS = 3 * 60 * 1000
+const RAINBOW_MS = 10 * 1000
+
+// A failed call counts toward rain, starting it once enough came close together
+export function failedCall() {
+  S.failedAt = [...S.failedAt.filter((t) => S.tick - t < RAIN_WINDOW_MS / TICK_MS), S.tick]
+  if (S.failedAt.length >= RAIN_FAILS) S.rainUntil = S.tick + RAIN_MS / TICK_MS
+}
+
+// Tests passing clear the sky, with a rainbow if it was raining
+export function clearSky() {
+  if (S.tick < S.rainUntil) S.rainbowUntil = S.tick + RAINBOW_MS / TICK_MS
+  S.rainUntil = 0
+  S.failedAt = []
+}
+
+// With /pokemon weather off it never rains, drawn or bringing a mon
+export const isRaining = () => S.weatherOn && S.tick < S.rainUntil
+// In Winter the rain falls as snow
+export const isSnowing = (ms) => isRaining() && activeEvent(ms)?.sky === 'snow'
+
+// Drops two pixels long, every third column, falling a pixel a tick from staggered starts
+const RAIN_GAP = 3
+export function rainStamps(columns, pixels, tick, ms) {
+  if (!isRaining()) return []
+  const snow = isSnowing(ms)
+  const drops = []
+  for (let x = 1; x < columns; x += RAIN_GAP) {
+    // Snow drifts down at half the pace, a flake a pixel wide swaying a column either way
+    const y = ((Math.floor(snow ? tick / 2 : tick) + x * 7) % (pixels + 2)) - 2
+    drops.push(snow ? stamp(x + (Math.floor((tick + x) / 6) % 2), y, ['s'], { s: S.ink.snow }) : stamp(x, y, ['r', 'r'], { r: S.ink.rain }))
+  }
+  return drops
+}
+
+// A rainbow arching over the left of the strip, red outside to violet inside
+const RAINBOW_COLORS = [0xe8504a, 0xf2a33a, 0xf4d44a, 0x5fc35a, 0x4a8fe0, 0x8a5ac8]
+export function rainbowStamps(columns, pixels) {
+  if (S.tick >= S.rainbowUntil) return []
+  const width = Math.min(columns, 24)
+  const radius = width / 2
+  const rows = []
+  for (let y = 0; y < Math.min(pixels, RAINBOW_COLORS.length + 4); y++) {
+    let row = ''
+    for (let x = 0; x < width; x++) {
+      const d = Math.hypot(x + 0.5 - radius, radius - y)
+      const band = Math.floor(radius - d)
+      row += band >= 0 && band < RAINBOW_COLORS.length ? String(band) : '.'
+    }
+    rows.push(row)
+  }
+  return [stamp(0, 0, rows, Object.fromEntries(RAINBOW_COLORS.map((c, i) => [String(i), c])))]
+}

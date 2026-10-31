@@ -1,0 +1,270 @@
+// Wild mons coming: the encounter gate every session shares, the special mons a moment or
+// a state of things brings, a runaway coming back, the event's greeting, and /pokemon wild
+// and event.
+
+import { buddyBattleFits } from '../buddy.js'
+import { TICK_MS } from '../constants.js'
+import { encounterOf, pickWild, SHINY_ODDS } from '../dex.js'
+import { runawayFoe } from '../encounter.js'
+import {
+  activeEvent, disguised, encounterPick, eventPick, isLaprasTime, MEW_TURNS, nextEvent, specialPick, twiceAsShiny,
+} from '../events.js'
+import { DOZE_STAGE } from '../fatigue.js'
+import { SPRITES } from '../frames.js'
+import { battleFits, wildAt } from '../layout.js'
+import { displayName } from '../names.js'
+import { downReply, nameOf } from '../records.js'
+import { MONS } from '../sprites.js'
+import { S } from '../state.js'
+import { hasRunAway, isAsleep, isDown, isTuckedIn } from '../status.js'
+import { storyNow } from '../stories.js'
+import { shortDate } from '../texts.js'
+import { fireworksNow, isRaining, isSnowing } from '../weather.js'
+import { newWild } from '../wild.js'
+import { fetchedSprite } from './fetching.js'
+import { note } from './journaling.js'
+import { smallToast } from './modes.js'
+import { givePresent } from './presents.js'
+import { freshen, saveRecords } from './saving.js'
+
+const SPAWN_CHECK_TICKS = (30 * 1000) / TICK_MS
+const FIRST_WILD_MS = 5 * 60 * 1000
+const WILD_EVERY_MS = [20 * 60 * 1000, 40 * 60 * 1000]
+
+// Every session shares one gate in the store, wildAt = { at, by }, so encounters come
+// every 20 to 40 minutes of work however many sessions run. A session finding it due
+// claims it with its token and checks on its next call that no other session's claim
+// landed over its own before the mon shows up.
+export async function maybeSpawn($) {
+  if (S.tick - S.lastSpawnCheck < SPAWN_CHECK_TICKS) return
+  S.lastSpawnCheck = S.tick
+  const pick = S.claimedPick
+  S.claimedPick = null
+  if (!S.turnRunning || S.wild || isTuckedIn() || isAsleep() || isDown()) return
+  const now = await $.clock.now()
+  const gate = await $.store.get('wildAt')
+  if (pick) {
+    const visit = gate?.by === S.sessionToken && !S.wild && !isDown() ? visitOf(pick) : null
+    if (visit) S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit }
+    return
+  }
+  // A mon a moment brings comes as it happens, not waiting on the gate
+  const special = await specialFor($, now)
+  const specialVisit = special ? visitOf(special) : null
+  if (specialVisit) return spawnSpecial($, special, specialVisit)
+  if (typeof gate?.at !== 'number') return $.store.set('wildAt', { at: now + FIRST_WILD_MS, by: S.sessionToken })
+  if (now < gate.at) return
+  const event = activeEvent(now)
+  const dex = await $.store.get('dex')
+  const brought = encounterPick({
+    raining: isRaining(),
+    snowing: isSnowing(now),
+    fireworks: fireworksNow(now),
+    downpour: isRaining() && S.failedAt.length >= DOWNPOUR_FAILS,
+    laprasTime: isLaprasTime(now),
+    dex: dex && typeof dex === 'object' ? dex : {},
+    random: Math.random,
+  })
+  const next = brought ?? (await runawayPick($, now)) ?? eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon])) ?? pickWild(Math.random)
+  if (!next.runaway && next.variant === 'default' && twiceAsShiny(event, next.mon) && Math.random() < SHINY_ODDS) next.variant = 'shiny'
+  if (!visitOf(next)) return
+  if (!next.runaway && !brought) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
+  if (brought) next.story = storyNow(brought.mon, now)
+  const wait = WILD_EVERY_MS[0] + Math.random() * (WILD_EVERY_MS[1] - WILD_EVERY_MS[0])
+  await $.store.set('wildAt', { at: now + Math.round(wait), by: S.sessionToken })
+  S.claimedPick = next
+}
+
+// A main-loop call, read for the reasons a mon comes: the first use of an MCP tool or a
+// skill, as the store keeps the ones seen, and the file a call reads or edits
+export const LONG_THOUGHT_MS = 60 * 1000
+const TOOLS_SEEN_MAX = 300
+export async function noteTool($, name, e) {
+  const file = e.file_path ?? e.notebook_path
+  if (typeof file === 'string') S.lastFile = file
+  const tool = name === 'Skill' ? 'skill:' + e.skill : name.startsWith('mcp__') ? name : null
+  if (!tool) return
+  const seen = await $.store.get('toolsSeen')
+  const known = Array.isArray(seen) ? seen : []
+  if (known.includes(tool)) return
+  await $.store.set('toolsSeen', [...known, tool].slice(-TOOLS_SEEN_MAX))
+  S.newToolDue = true
+  S.newToolName = tool
+}
+
+// The special encounter due now, as events.js has them, if any
+async function specialFor($, now) {
+  const dex = await $.store.get('dex')
+  const when = {
+    sleepy: S.tiredness >= DOZE_STAGE,
+    turns: Number(await $.store.get('turnsTotal')) || 0,
+    mewAt: Number(await $.store.get('mewAt')) || MEW_TURNS,
+    dex: dex && typeof dex === 'object' ? dex : {},
+    snorlaxCame: S.snorlaxCame,
+    newTool: S.newToolDue,
+    longThought: S.longThoughtDue,
+    clean: S.tick - S.cleanSince >= CLEAN_MS / TICK_MS,
+    dratiniCame: S.dratiniCame,
+    oldFile: S.oldFileDue,
+    random: Math.random,
+  }
+  // Looking up a file's age runs git, so it waits until nothing else came
+  return specialPick(when) ?? ((await dugIntoOldFile($, now)) ? specialPick({ ...when, oldFile: true }) : null)
+}
+
+// Errors in the rain that make a downpour, two hours of work with no failed call, and a
+// file a year untouched
+const DOWNPOUR_FAILS = 6
+const CLEAN_MS = 2 * 60 * 60 * 1000
+const OLD_FILE_MS = 365 * 24 * 60 * 60 * 1000
+
+// Whether the file last read or edited, looked up once, was last committed over a year ago
+async function dugIntoOldFile($, now) {
+  const file = S.lastFile
+  if (!file || S.checkedFiles.has(file)) return false
+  S.checkedFiles.add(file)
+  const dir = file.replace(/[\\/][^\\/]*$/, '') || '.'
+  try {
+    const { exitCode, stdout } = await $.process.run(['git', '-C', dir, 'log', '-1', '--format=%ct', '--', file])
+    const at = Number(stdout.trim()) * 1000
+    S.oldFileDue = exitCode === 0 && at > 0 && now - at > OLD_FILE_MS
+    if (S.oldFileDue) S.oldFile = { file, at }
+  } catch {
+    S.oldFileDue = false
+  }
+  return S.oldFileDue
+}
+
+// A special mon walks in. Snorlax comes once a session, and Mew, missed, comes again
+// MEW_TURNS turns on.
+async function spawnSpecial($, pick, visit) {
+  const turns = Number(await $.store.get('turnsTotal')) || 0
+  const story = storyNow(pick.mon, S.nowMs, { turns })
+  S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit, ...(pick.asleep ? { asleep: true } : {}), story }
+  if (pick.mon === 'snorlax') S.snorlaxCame = true
+  if (pick.mon === 'dratini') S.dratiniCame = true
+  if (pick.mon === 'porygon') S.newToolDue = false
+  if (pick.mon === 'abra') S.longThoughtDue = false
+  if (['omanyte', 'kabuto', 'aerodactyl'].includes(pick.mon)) S.oldFileDue = false
+  if (pick.mon === 'mew') await $.store.set('mewAt', turns + MEW_TURNS)
+}
+
+// The event on now, said once a year as a session starts during it, and its mons that
+// need a gen 2 sprite fetched ahead
+export async function announceEvent($) {
+  const now = await $.clock.now()
+  const event = activeEvent(now)
+  if (!event) return
+  for (const mon of event.mons) if (!SPRITES[mon]) await fetchedSprite($, mon)
+  // An event that runs into the next year is said under the year it began
+  const year = new Date(now).getFullYear() - (new Date(now).getMonth() + 1 < event.from[0] ? 1 : 0)
+  const seen = event.name + ' ' + year
+  if ((await $.store.get('eventSeen')) !== seen) {
+    await $.store.set('eventSeen', seen)
+    smallToast($, event.icon + ' ' + event.name + ' is on! ' + event.about + '.')
+    note($, 'event', event.name + ' began: ' + event.about)
+  }
+  await givePresent($, event, seen)
+}
+
+// /pokemon event: the event on now and until when, or the next one and when it starts
+export async function eventCommand($) {
+  if (!S.eventsOn) return { text: 'Events are off. /pokemon events turns them back on.' }
+  const now = await $.clock.now()
+  const event = activeEvent(now)
+  if (event) return { text: event.icon + ' ' + event.name + ', until ' + shortDate(event.to) + ': ' + event.about + '.' }
+  const next = nextEvent(now)
+  return { text: 'No event on now. Next: ' + next.event.icon + ' ' + next.event.name + ', from ' + shortDate(next.event.from) + '.' }
+}
+
+// Whether the birthday picker asks for your birthday, kept in the store so it asks again
+// after a reload, until saved or skipped
+export async function askBirthday($, ask) {
+  S.askBirthday = ask
+  await (ask ? $.store.set('askBirthday', true) : $.store.delete('askBirthday'))
+}
+
+// /pokemon birthday: the birthday saved; a day, month first like 12-03, saved as it; or off
+export async function birthdayCommand($, wanted) {
+  if (!wanted) return { text: S.birthday ? 'Your birthday is ' + shortDate(S.birthday) + '. 🎂' : 'No birthday saved. /pokemon birthday 12-03 saves Dec 3.' }
+  if (wanted === 'skip') {
+    await askBirthday($, false)
+    return { text: 'No birthday then. /pokemon birthday 07-29 saves one any time.' }
+  }
+  if (wanted === 'off') {
+    S.birthday = null
+    await $.store.delete('birthday')
+    return { text: 'Birthday forgotten.' }
+  }
+  const [, month, day] = (wanted.match(/^(\d{1,2})-(\d{1,2})$/) ?? []).map(Number)
+  // A leap year's month lengths, so Feb 29 counts
+  if (!(month >= 1 && month <= 12 && day >= 1 && day <= new Date(2024, month, 0).getDate())) {
+    return { text: 'Give the day month first, like /pokemon birthday 12-03 for Dec 3.' }
+  }
+  S.birthday = [month, day]
+  await askBirthday($, false)
+  await $.store.set('birthday', S.birthday)
+  return { text: 'Birthday saved: ' + shortDate(S.birthday) + ". From the day before to the day after there's a party, and a present for you. 🎂" }
+}
+
+// The share of encounters that go to a buddy's row while a battle fits one
+const BUDDY_VISITS = 1 / 3
+
+// Where a foe comes, as the visit's to and buddy: now and then to a buddy's row, picked at
+// random from those the battle fits, always when only they have room, and otherwise to
+// the home mon's strip. Null when the battle fits nowhere.
+export function visitOf({ mon, variant }) {
+  const roomy = S.buddies.filter((b) => buddyBattleFits(b, mon, variant))
+  const lead = battleFits(mon, variant)
+  if (roomy.length > 0 && (!lead || Math.random() < BUDDY_VISITS)) return { to: 'buddy', buddy: roomy[Math.floor(Math.random() * roomy.length)].name }
+  return lead ? { to: 'lead' } : null
+}
+
+const RUNAWAY_BACK_MS = 30 * 60 * 1000
+const RUNAWAY_ODDS = 0.25
+
+// The first encounter at least RUNAWAY_BACK_MS after a mon ran away is that mon, and after
+// that it's one in RUNAWAY_ODDS until it's caught. Null for a wild mon as usual.
+async function runawayPick($, now) {
+  const saved = await $.store.get('stats')
+  if (!saved || typeof saved !== 'object') return null
+  const back = Object.keys(saved).filter((name) => MONS.includes(name) && saved[name]?.ranAway && !saved[name].dead && now - saved[name].ranAway.at >= RUNAWAY_BACK_MS)
+  if (back.length === 0) return null
+  await freshen($, back)
+  const unmet = back.find((name) => hasRunAway(name) && !S.stats[name].ranAway.met)
+  if (unmet) return runawayFoe(unmet)
+  const met = back.filter(hasRunAway)
+  return met.length > 0 && Math.random() < RUNAWAY_ODDS ? runawayFoe(met[Math.floor(Math.random() * met.length)]) : null
+}
+
+// Once a mon that ran away has shown up, it's met, and later encounters are it only by chance
+export async function metRunaway($, name) {
+  await freshen($, [name])
+  if (!hasRunAway(name) || S.stats[name].ranAway.met) return
+  S.stats[name] = { ...S.stats[name], ranAway: { ...S.stats[name].ranAway, met: true } }
+  await saveRecords($, [name])
+}
+
+// The hidden debug spawn, /pokemon wild [<mon>] [shiny] [buddy]. Null when debug is off,
+// so it reads as an unknown option. A mon that ran away comes as itself, and buddy sends
+// the foe to the first buddy's row it fits.
+export async function wildCommand($, rest) {
+  if ((await $.store.get('debug')) !== true) return null
+  const words = rest.split(/\s+/).filter(Boolean)
+  const name = words.find((word) => word !== 'shiny' && word !== 'buddy')
+  if (name && !MONS.includes(name)) return { text: 'Unknown mon "' + name + '". See /pokemon list for every mon.' }
+  if (S.wild) return { text: 'A wild ' + displayName(S.wild.mon) + ' is already here.' }
+  if (isTuckedIn()) return { text: nameOf(S.mon) + ' is asleep.' }
+  if (isDown()) return downReply()
+  if (name) await freshen($, [name])
+  const own = name && hasRunAway(name) ? runawayFoe(name) : null
+  const pick = own ?? (name ? encounterOf(name) : pickWild(Math.random))
+  if (words.includes('shiny')) pick.variant = 'shiny'
+  const toBuddy = words.includes('buddy')
+  const buddy = toBuddy ? S.buddies.find((b) => buddyBattleFits(b, pick.mon, pick.variant)) : null
+  if (toBuddy && !buddy) return { text: 'No buddy row with room for a wild ' + displayName(pick.mon) + '. Pick a buddy, or widen or lengthen the pane.' }
+  if (!toBuddy && !battleFits(pick.mon, pick.variant)) return { text: 'The band is too narrow for a wild ' + displayName(pick.mon) + '. Widen the pane and try again.' }
+  S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...(buddy ? { to: 'buddy', buddy: buddy.name } : { to: 'lead' }) }
+  S.wanderTarget = null
+  return { text: 'A wild ' + displayName(pick.mon) + ' is on its way.' }
+}

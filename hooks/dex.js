@@ -1,0 +1,116 @@
+import { BASE_FORM, evolutionsOf, preEvolutionOf, startLevel } from './evolutions.js'
+import { MON_TYPES } from './types.js'
+
+// The gen 1 Pokédex and how often each mon turns up in the wild. DEX lists the 151
+// sprite keys in national dex order. A female sprite counts as its base form's entry.
+
+export const DEX = [
+  'bulbasaur', 'ivysaur', 'venusaur', 'charmander', 'charmeleon', 'charizard', 'squirtle', 'wartortle', 'blastoise', 'caterpie',
+  'metapod', 'butterfree', 'weedle', 'kakuna', 'beedrill', 'pidgey', 'pidgeotto', 'pidgeot', 'rattata', 'raticate',
+  'spearow', 'fearow', 'ekans', 'arbok', 'pikachu', 'raichu', 'sandshrew', 'sandslash', 'nidoran_female', 'nidorina',
+  'nidoqueen', 'nidoran_male', 'nidorino', 'nidoking', 'clefairy', 'clefable', 'vulpix', 'ninetales', 'jigglypuff', 'wigglytuff',
+  'zubat', 'golbat', 'oddish', 'gloom', 'vileplume', 'paras', 'parasect', 'venonat', 'venomoth', 'diglett',
+  'dugtrio', 'meowth', 'persian', 'psyduck', 'golduck', 'mankey', 'primeape', 'growlithe', 'arcanine', 'poliwag',
+  'poliwhirl', 'poliwrath', 'abra', 'kadabra', 'alakazam', 'machop', 'machoke', 'machamp', 'bellsprout', 'weepinbell',
+  'victreebel', 'tentacool', 'tentacruel', 'geodude', 'graveler', 'golem', 'ponyta', 'rapidash', 'slowpoke', 'slowbro',
+  'magnemite', 'magneton', 'farfetchd', 'doduo', 'dodrio', 'seel', 'dewgong', 'grimer', 'muk', 'shellder',
+  'cloyster', 'gastly', 'haunter', 'gengar', 'onix', 'drowzee', 'hypno', 'krabby', 'kingler', 'voltorb',
+  'electrode', 'exeggcute', 'exeggutor', 'cubone', 'marowak', 'hitmonlee', 'hitmonchan', 'lickitung', 'koffing', 'weezing',
+  'rhyhorn', 'rhydon', 'chansey', 'tangela', 'kangaskhan', 'horsea', 'seadra', 'goldeen', 'seaking', 'staryu',
+  'starmie', 'mrmime', 'scyther', 'jynx', 'electabuzz', 'magmar', 'pinsir', 'tauros', 'magikarp', 'gyarados',
+  'lapras', 'ditto', 'eevee', 'vaporeon', 'jolteon', 'flareon', 'porygon', 'omanyte', 'omastar', 'kabuto',
+  'kabutops', 'aerodactyl', 'snorlax', 'articuno', 'zapdos', 'moltres', 'dratini', 'dragonair', 'dragonite', 'mewtwo',
+  'mew',
+]
+
+export const dexKey = (mon) => BASE_FORM[mon] ?? mon
+
+export const dexNumber = (mon) => DEX.indexOf(dexKey(mon)) + 1
+
+export const LEGENDARY = ['articuno', 'zapdos', 'moltres', 'mewtwo', 'mew']
+
+// Rare mons and everything they evolve into
+const RARE = [
+  'lapras', 'snorlax', 'eevee', 'dratini', 'omanyte', 'kabuto', 'aerodactyl', 'chansey', 'tauros', 'kangaskhan',
+  'scyther', 'pinsir', 'porygon', 'ditto', 'hitmonlee', 'hitmonchan',
+]
+
+// weight is how often a tier turns up, hits how many attacks wear one out, and catch
+// the best odds of a ball holding it
+export const TIERS = {
+  common: { weight: 60, hits: 3, catch: 0.9 },
+  uncommon: { weight: 25, hits: 5, catch: 0.75 },
+  rare: { weight: 6, hits: 7, catch: 0.55 },
+  legendary: { weight: 1, hits: 10, catch: 0.35 },
+}
+
+const STAGE_TIERS = ['common', 'uncommon', 'rare']
+export const SHINY_ODDS = 1 / 128
+const FEMALE_FORM = Object.fromEntries(Object.entries(BASE_FORM).map(([female, base]) => [base, female]))
+
+// Outside the short lists, a family's base form is common and each evolution a tier
+// rarer. A mon with no family is uncommon.
+export function tierOf(mon) {
+  const key = dexKey(mon)
+  if (LEGENDARY.includes(key)) return 'legendary'
+  let base = key
+  let stage = 0
+  for (let parent = preEvolutionOf(base); parent; parent = preEvolutionOf(base)) {
+    base = parent
+    stage++
+  }
+  if (RARE.includes(base)) return 'rare'
+  if (stage === 0 && evolutionsOf(base).length === 0) return 'uncommon'
+  return STAGE_TIERS[stage]
+}
+
+const BY_TIER = Object.fromEntries(Object.keys(TIERS).map((tier) => [tier, DEX.filter((mon) => tierOf(mon) === tier)]))
+
+// A wild mon as an encounter brings it, at its first level unless given one
+export const encounterOf = (mon, level = startLevel(mon)) => ({ mon, variant: 'default', key: dexKey(mon), tier: tierOf(mon), level })
+
+// The gen 1 Bug-type mons
+export const BUGS = DEX.filter((key) => MON_TYPES[key].includes('Bug'))
+
+// The mons met in the wild: every one but the last form of a family, like Blastoise, which
+// only comes of evolving, and the legendaries, Snorlax, and the mons that come for a reason,
+// which come only as events.js has them. A mon that never evolves, like Tauros, is met as ever.
+export const SPECIAL = [...LEGENDARY, 'snorlax', 'porygon', 'abra', 'dratini', 'omanyte', 'kabuto', 'aerodactyl', 'lapras', 'gyarados', 'ditto']
+export const WILD = DEX.filter((key) => !SPECIAL.includes(key) && (preEvolutionOf(key) === null || evolutionsOf(key).length > 0))
+// The Bug-type mons a failed command may call
+export const WILD_BUGS = BUGS.filter((key) => WILD.includes(key))
+
+// A tier by weight, then a mon from it, out of the tiers with a mon in pool. random()
+// returns a number in [0, 1).
+export function pickWild(random, pool = WILD) {
+  const tiers = Object.keys(TIERS).filter((name) => BY_TIER[name].some((key) => pool.includes(key)))
+  const total = tiers.reduce((sum, name) => sum + TIERS[name].weight, 0)
+  let roll = random() * total
+  const tier = tiers.find((name) => (roll -= TIERS[name].weight) < 0) ?? tiers[0]
+  const members = BY_TIER[tier].filter((key) => pool.includes(key))
+  const key = members[Math.floor(random() * members.length)]
+  const mon = FEMALE_FORM[key] && random() < 0.5 ? FEMALE_FORM[key] : key
+  return { ...encounterOf(mon), variant: random() < SHINY_ODDS ? 'shiny' : 'default' }
+}
+
+// Two marks of one mon as one: the earliest time for each of seen and caught, and shiny
+// if either has it. A catch also counts in catches and moves lastCaught on, though a mon
+// marked caught for evolving into it, evolved in patch, isn't a catch. Catches weren't
+// counted at first, so an entry caught before that counts its catch once.
+export function mergedDexEntry(old, patch) {
+  const entry = old && typeof old === 'object' ? { ...old } : {}
+  if (typeof patch.caught === 'number' && !patch.evolved) {
+    entry.catches = (entry.catches ?? (isCaught(entry) ? 1 : 0)) + 1
+    entry.lastCaught = Math.max(entry.lastCaught ?? patch.caught, patch.caught)
+  }
+  for (const key of ['seen', 'caught']) {
+    const times = [entry[key], patch[key]].filter((t) => typeof t === 'number')
+    if (times.length > 0) entry[key] = Math.min(...times)
+  }
+  if (entry.shiny || patch.shiny) entry.shiny = true
+  // A special mon's story stays the one of its first catch
+  if (patch.story && !entry.story) entry.story = patch.story
+  return entry
+}
+
+export const isCaught = (entry) => typeof entry?.caught === 'number'

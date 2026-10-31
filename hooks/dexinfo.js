@@ -1,0 +1,54 @@
+import { isCaught, tierOf, WILD } from './dex.js'
+import { baseOf } from './egg.js'
+import { evolutionsOf, preEvolutionOf } from './evolutions.js'
+import { SPECIAL_HOW } from './events.js'
+import { displayName } from './names.js'
+import { evolutionText } from './texts.js'
+import { MON_TYPES } from './types.js'
+
+// What the Pokédex pane tells of a mon beyond when you met it. Seen, its types and how to
+// get it; caught, also its entry from PokéAPI and its family, the ones you haven't met in
+// it as ???, so there's more to find.
+
+const typesLine = (key) => (MON_TYPES[key].length === 1 ? 'Type: ' : 'Types: ') + MON_TYPES[key].join(' / ')
+
+// A mon met in the wild, a special one by its condition, or the last form of a family,
+// which only comes of evolving
+function howToGet(key) {
+  if (SPECIAL_HOW[key]) return SPECIAL_HOW[key]
+  if (WILD.includes(key)) return ['rare', 'legendary'].includes(tierOf(key)) ? 'Found in the wild, rarely' : 'Found in the wild'
+  const from = preEvolutionOf(key)
+  const entry = evolutionsOf(from).find((e) => e.into === key)
+  return 'Evolve ' + displayName(from) + ' into ' + evolutionText(entry)
+}
+
+// Its family from the first form on, like "Squirtle → Wartortle → Blastoise", branching as
+// Eevee does, or null for a mon with no family
+function familyLine(key, dex) {
+  const base = baseOf(key)
+  if (evolutionsOf(base).length === 0) return null
+  const name = (k) => (dex[k] && typeof dex[k] === 'object') || !MON_TYPES[k] ? displayName(k) : '???'
+  const branch = (k) => {
+    const tails = evolutionsOf(k).map((e) => branch(e.into))
+    if (tails.length === 0) return name(k)
+    return name(k) + ' → ' + (tails.length === 1 ? tails[0] : '(' + tails.join(' / ') + ')')
+  }
+  return 'Family: ' + branch(base)
+}
+
+// The lines for a mon met, its entry's text from flavorLine(key) once caught
+export function dexInfoLines(dex, key, flavorLine) {
+  const entry = dex[key] && typeof dex[key] === 'object' ? dex[key] : null
+  if (!entry) return []
+  const caught = isCaught(entry)
+  return [caught && flavorLine(key), typesLine(key), caught && familyLine(key, dex), howToGet(key), !caught && 'Catch it to read its Pokédex entry.'].filter(Boolean)
+}
+
+// The Pokédex entry in PokéAPI's species answer, from Red or Blue when there's one, on
+// one line
+const VERSIONS = ['red', 'blue', 'yellow']
+export function flavorFrom(species) {
+  const english = (species.flavor_text_entries ?? []).filter((e) => e.language?.name === 'en')
+  const picked = VERSIONS.map((v) => english.find((e) => e.version?.name === v)).find(Boolean) ?? english[0]
+  return picked ? picked.flavor_text.replace(/\s+/g, ' ').trim() : null
+}

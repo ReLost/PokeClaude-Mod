@@ -1,0 +1,130 @@
+import { test, expect } from '../tests/kit.ts'
+import { APPEARED, MINUTE, run, working } from '../tests/helpers.ts'
+import { DEX, SPECIAL, WILD } from './dex.js'
+import { newEgg } from './egg.js'
+import {
+  disguised, encounterPick, EVENTS, eventOn, eventPick, isLaprasTime, nextEvent, revealedDitto, SPECIAL_HOW, specialPick, twiceAsShiny,
+} from './events.js'
+
+const on = (month: number, day: number, hour = 12) => new Date(2026, month - 1, day, hour).getTime()
+const named = (ms: number) => eventOn(ms)?.name ?? null
+const HALLOWEEN = EVENTS.find((e) => e.name === 'Halloween')
+const CALM = { raining: false, snowing: false, fireworks: false, sleepy: false, turns: 0, mewAt: 1000, dex: {}, snorlaxCame: false, random: () => 0 }
+
+test('the calendar has Halloween, Winter, and New Year, New Year winning the day it shares with Winter', () => {
+  expect([on(10, 23), on(10, 24), on(10, 28), on(11, 1), on(11, 2)].map(named)).toEqual([null, 'Halloween', 'Halloween', 'Halloween', null])
+  expect([on(12, 19), on(12, 20), on(12, 30), on(12, 31), on(1, 1), on(1, 2)].map(named)).toEqual([null, 'Winter', 'Winter', 'New Year', 'New Year', null])
+  expect(nextEvent(on(11, 5))).toMatchObject({ event: { name: 'Winter' } })
+})
+
+test('an event\'s mons take half the encounters, and its types\' shinies come twice as often', () => {
+  expect(HALLOWEEN.mons).toContain(eventPick(HALLOWEEN, () => 0.1, () => true).mon)
+  expect(eventPick(HALLOWEEN, () => 0.9, () => true)).toBe(null)
+  expect(eventPick(null, () => 0.1, () => true)).toBe(null)
+  // A mon with no sprite yet, like Winter's Delibird before it's fetched, isn't picked
+  const winter = EVENTS.find((e) => e.name === 'Winter')
+  for (let k = 0; k < 50; k++) expect(eventPick(winter, Math.random, (mon) => mon !== 'delibird')?.mon ?? 'none').not.toBe('delibird')
+  expect(twiceAsShiny(HALLOWEEN, 'gastly')).toBe(true)
+  expect(twiceAsShiny(HALLOWEEN, 'pidgey')).toBe(false)
+})
+
+test('the legendaries and Snorlax come only of their conditions, each legendary until caught', () => {
+  expect(specialPick(CALM)).toBe(null)
+  expect(specialPick({ ...CALM, sleepy: true })).toMatchObject({ mon: 'snorlax', asleep: true })
+  expect(specialPick({ ...CALM, sleepy: true, snorlaxCame: true })).toBe(null)
+  expect(specialPick({ ...CALM, turns: 1000 })).toMatchObject({ mon: 'mew', tier: 'legendary', level: 50 })
+  // The weather's legendaries take the place of the encounter due while it holds
+  expect(encounterPick(CALM)).toBe(null)
+  expect(encounterPick({ ...CALM, raining: true })).toMatchObject({ mon: 'zapdos', tier: 'legendary', level: 50 })
+  expect(encounterPick({ ...CALM, raining: true, snowing: true })?.mon).toBe('articuno')
+  expect(encounterPick({ ...CALM, fireworks: true })?.mon).toBe('moltres')
+  expect(encounterPick({ ...CALM, raining: true, dex: { zapdos: { seen: 1, caught: 1 } } })).toBe(null)
+  const allButMewtwo = Object.fromEntries(DEX.filter((key) => key !== 'mewtwo').map((key) => [key, { seen: 1, caught: 1 }]))
+  expect(encounterPick({ ...CALM, dex: allButMewtwo })?.mon).toBe('mewtwo')
+})
+
+test('a session that starts during an event says so once, and /pokemon event tells about it', async ($, hooks) => {
+  // The tests' clocks start on New Year's Day 1970
+  const saved: Record<string, any> = { events: true, journal: [] }
+  const { toasts } = await working($, hooks, saved)
+  expect(toasts).toContain('🎆 New Year is on! Fire types turn up more often, and fireworks light the sky around midnight.')
+  // New Year began the day before, on Dec 31, 1969, and is said under that year once
+  expect(saved.eventSeen).toBe('New Year 1969')
+  expect(await run($, 'event')).toBe('🎆 New Year, until Jan 1: Fire types turn up more often, and fireworks light the sky around midnight.')
+  expect(await run($, 'events')).toBe('Events are off.')
+  expect(await run($, 'event')).toBe('Events are off. /pokemon events turns them back on.')
+})
+
+// Minutes of the scene, played tick by tick, take close to the kit's 30 s on a busy machine
+test('a nearly full context brings a sleeping Snorlax, which only a compact or the Poké Flute wakes', { timeoutMs: 90000 }, async ($, hooks) => {
+  hooks('session.usage', () => ({ value: { startedAt: 0, context: { window: 1000, tokens: 960, percent: 96 }, rateLimits: [] } }))
+  const saved: Record<string, any> = { bag: { 'Poké Flute': 1 } }
+  const { toasts, clock, read } = await working($, hooks, saved)
+  await clock.advance(6000)
+  await read()
+  await clock.advance(MINUTE)
+  expect(toasts.find((t) => t.includes('Snorlax'))).toBe(
+    'A wild Snorlax (Lv. 30) appeared! It is fast asleep, blocking the way. /compact, or a Poké Flute, would wake it.',
+  )
+  expect(await run($, 'catch')).toBe('The wild Snorlax is fast asleep. /compact, or a Poké Flute from your bag, would wake it.')
+  // Asleep, it stays past the minutes a foe waits for a fight
+  for (let k = 0; k < 6; k++) await clock.advance(MINUTE)
+  expect(await run($, 'catch')).toContain('fast asleep')
+  expect(await run($, 'use poke flute')).toBe('You play the Poké Flute.')
+  expect(toasts).toContain('The wild Snorlax hears the Poké Flute and wakes up! It looks ready for a fight.')
+  expect(await run($, 'catch')).toBe('You threw a Poké Ball!')
+  // The flute plays on
+  expect(saved.bag).toEqual({ 'Poké Flute': 1 })
+})
+
+test('the thousandth answered turn brings Mew', async ($, hooks) => {
+  hooks('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = { turnsTotal: 999 }
+  const { toasts, clock, read } = await working($, hooks, saved)
+  await $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 1000, isAborted: false, reason: 'answer' })
+  expect(saved.turnsTotal).toBe(1000)
+  await $.turn.start({ text: 'hi', turnId: 't2' })
+  await read()
+  await clock.advance(MINUTE)
+  expect(toasts.filter((t) => APPEARED.test(t) || t.startsWith('A wild Mew'))).toEqual(['A wild Mew (Lv. 50) appeared!'])
+  expect(saved.mewAt).toBe(2000)
+})
+
+test('the rarer mons come for a reason: a new tool, a long thought, an old file, clean work, a downpour, a Friday', () => {
+  const zapdosCaught = { zapdos: { seen: 1, caught: 1 } }
+  expect(specialPick({ ...CALM, newTool: true })?.mon).toBe('porygon')
+  expect(specialPick({ ...CALM, longThought: true })?.mon).toBe('abra')
+  expect(['omanyte', 'kabuto', 'aerodactyl']).toContain(specialPick({ ...CALM, oldFile: true })?.mon)
+  expect(specialPick({ ...CALM, clean: true })?.mon).toBe('dratini')
+  expect(specialPick({ ...CALM, clean: true, dratiniCame: true })).toBe(null)
+  expect(encounterPick({ ...CALM, raining: true, downpour: true, dex: zapdosCaught })?.mon).toBe('gyarados')
+  expect(encounterPick({ ...CALM, laprasTime: true })?.mon).toBe('lapras')
+  expect(encounterPick({ ...CALM, laprasTime: true, random: () => 0.5 })).toBe(null)
+  expect(isLaprasTime(new Date(2026, 9, 30, 16).getTime())).toBe(true)
+  expect(isLaprasTime(new Date(2026, 9, 30, 11).getTime())).toBe(false)
+  expect(isLaprasTime(new Date(2026, 9, 29, 16).getTime())).toBe(false)
+  for (const key of ['porygon', 'abra', 'dratini', 'omanyte', 'kabuto', 'aerodactyl', 'lapras', 'gyarados', 'ditto']) expect(WILD).not.toContain(key)
+})
+
+test('Ditto hides as another mon until a ball gives it away', () => {
+  const pick = { mon: 'pidgey', variant: 'shiny', key: 'pidgey', tier: 'common', level: 5 }
+  expect(disguised(pick, () => 0.5)).toBe(pick)
+  const hiding = disguised(pick, () => 0.01)
+  expect(hiding).toMatchObject({ mon: 'pidgey', ditto: true })
+  expect(revealedDitto(hiding)).toMatchObject({ mon: 'ditto', key: 'ditto', variant: 'default', ditto: false })
+})
+
+test('the first use of a new MCP tool brings Porygon, and the same tool again brings nothing', async ($, hooks) => {
+  hooks('tool.call', { tool: 'mcp__docs__search' }, () => ({ result: 'ok' }))
+  const saved: Record<string, any> = {}
+  const { toasts, clock } = await working($, hooks, saved)
+  await $.tool.call({ tool: 'mcp__docs__search', query: 'x' })
+  await clock.advance(MINUTE)
+  expect(saved.toolsSeen).toEqual(['mcp__docs__search'])
+  expect(toasts.filter((t) => APPEARED.test(t))).toEqual(['A wild Porygon (Lv. 5) appeared!'])
+})
+
+test('every mon that comes only of its condition tells it in the Pokédex, and none comes from an Egg', () => {
+  expect(Object.keys(SPECIAL_HOW).toSorted()).toEqual([...SPECIAL].toSorted())
+  for (let k = 0; k < 300; k++) expect(SPECIAL).not.toContain(newEgg({}, Math.random).key)
+})

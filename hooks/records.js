@@ -1,0 +1,130 @@
+import { TICK_MS } from './constants.js'
+import { evolutionsOf, friendshipEvolutionOf, levelEvolutionOf, preEvolutionOf, startLevel } from './evolutions.js'
+import { levelAt, MAX_LEVEL, xpAt } from './levels.js'
+import { MOVE_FX, movesOf } from './moves.js'
+import { displayName } from './names.js'
+import { S } from './state.js'
+import { isOpen } from './trainerlevel.js'
+import { hasRunAway, isDead, isDown, isFainted, isGone, isHealing } from './status.js'
+
+// A mon's record as this session reads it: its name, XP, level, and friendship, what they
+// let it evolve into, and whether it has fainted, is healing, or is gone
+
+// A nickname lives in the mon's record too, so it follows the mon through evolution
+export const nameOf = (name) => S.stats[name]?.nickname ?? displayName(name)
+
+// Like "Sparky (Pikachu)", or just "Pikachu" without a nickname
+export const fullNameOf = (name) => (S.stats[name]?.nickname ? S.stats[name].nickname + ' (' + displayName(name) + ')' : displayName(name))
+
+// XP lives in each mon's record. A mon that hasn't earned any starts at its first level.
+export const recordXp = (name, record) => record?.xp ?? xpAt(startLevel(name))
+export const xpOf = (name) => recordXp(name, S.stats[name])
+export const levelOf = (name) => levelAt(xpOf(name))
+
+// The level line above the meters, at most five columns wide
+export const levelLine = (name = S.mon) => (levelOf(name) < MAX_LEVEL ? 'Lv ' : 'Lv') + levelOf(name)
+
+// Friendship, 0 to 255 as in the games since gen 2: how close a mon is to you, apart from
+// how happy it is right now. It lives in the mon's record too. A mon raised before it was
+// counted starts at 70 and a point a level, at most FIRST_FRIENDSHIP_MAX, so none is near
+// enough to evolve the day it's counted.
+export const FRIENDSHIP_MAX = 255
+export const EVOLVE_FRIENDSHIP = 220
+const FIRST_FRIENDSHIP = 70
+const FIRST_FRIENDSHIP_MAX = 150
+// What raises it and what takes it away
+export const FRIENDSHIP = { pet: 3, feed: 2, turn: 1, level: 2, faint: -10 }
+
+export const recordFriendship = (name, record) => record?.friendship ?? Math.min(FIRST_FRIENDSHIP_MAX, FIRST_FRIENDSHIP + levelAt(recordXp(name, record)))
+export const friendshipOf = (name) => recordFriendship(name, S.stats[name])
+
+export function bumpFriendship(name, amount) {
+  S.stats[name] = { ...S.stats[name], friendship: Math.max(0, Math.min(FRIENDSHIP_MAX, friendshipOf(name) + amount)) }
+}
+
+// Like "Friendship 180/255, friendly", in words close to the games'
+const FRIENDSHIP_WORDS = [[EVOLVE_FRIENDSHIP, 'very friendly'], [150, 'friendly'], [100, 'getting used to you'], [50, 'wary of you'], [0, 'not fond of you']]
+export const friendshipWords = (name) => FRIENDSHIP_WORDS.find(([at]) => friendshipOf(name) >= at)[1]
+export const friendshipLine = (name) => 'Friendship ' + friendshipOf(name) + '/' + FRIENDSHIP_MAX + ', ' + friendshipWords(name)
+
+// The mon name's level lets it become, or its friendship at this time of day, or null
+function levelReadyInto(name) {
+  const evolution = levelEvolutionOf(name, S.nowMs)
+  if (evolution && levelOf(name) >= evolution.level) return evolution.into
+  const friendly = friendshipEvolutionOf(name, S.nowMs)
+  return friendly && friendshipOf(name) >= EVOLVE_FRIENDSHIP ? friendly.into : null
+}
+
+// The mon on show's, while it isn't evolving already or holding an Everstone, which Cozy mode
+// leaves aside
+export function readyToEvolve() {
+  if (S.evolving || isDown() || (S.stats[S.mon]?.everstone && !S.cozy)) return null
+  return levelReadyInto(S.mon)
+}
+
+// The evolutions a stone or a trade takes the mon on show to that its button offers, given
+// the bag: from the first of STONE_BUTTON_LEVELS into a family's second form, from the second
+// into its third (a baby counting for none, as in gen 1), with the item in the bag, or none
+// needed in Cozy mode. Off, held back by an Everstone, down, or evolving already, none.
+// /pokemon evolve and the Bag evolve at any level.
+const STONE_BUTTON_LEVELS = [30, 40]
+export const stoneButtonLevel = (name) => STONE_BUTTON_LEVELS[preEvolutionOf(name) ? 1 : 0]
+function stoneReadyFor(name, bag) {
+  if (levelOf(name) < stoneButtonLevel(name)) return []
+  return evolutionsOf(name).filter((e) => (e.item || e.trade) && (S.cozy || bag[e.item ?? 'Link Cable'] > 0))
+}
+export function stoneEvolutionsReady(bag) {
+  if (!S.stoneButton || !isOpen('bag') || S.evolving || S.evolveDue || isDown() || (S.stats[S.mon]?.everstone && !S.cozy)) return []
+  return stoneReadyFor(S.mon, bag)
+}
+
+// Whether a mon in the box could evolve now, given the bag: by its level or friendship, or by
+// a stone or a trade as the button would offer it, unless an Everstone holds it back
+export const canEvolveNow = (name, bag) =>
+  !(S.stats[name]?.everstone && !S.cozy) && (levelReadyInto(name) !== null || stoneReadyFor(name, bag).length > 0)
+
+export const HEAL_MS = 5 * 60 * 1000
+const REVIVED = { food: 50, happiness: 30 }
+
+export const revivedMeters = () => ({ food: { value: REVIVED.food, at: S.nowMs }, happiness: { value: REVIVED.happiness, at: S.nowMs } })
+
+export const conditionOf = (name) => (hasRunAway(name) ? 'ran away' : isHealing(name) ? 'healing' : isFainted(name) ? 'fainted' : null)
+
+export const goneLine = (name) => (isDead(name) ? displayName(name) + ' fainted for good. Rest well.' : nameOf(name) + ' ran away. It may turn up in the wild.')
+
+// What a command the shown mon can't do while it's down says instead
+export function downReply() {
+  const name = nameOf(S.mon)
+  if (isGone(S.mon)) return { text: goneLine(S.mon) + ' /pokemon <mon> picks another.' }
+  if (isHealing(S.mon)) {
+    const minutes = Math.max(1, Math.ceil((S.stats[S.mon].healing.until - S.nowMs) / 60000))
+    return { text: name + ' is resting at the Pokémon Center. It\'s back in ' + minutes + ' min.' }
+  }
+  return { text: name + ' has fainted. /pokemon revive takes it to a Pokémon Center.' }
+}
+
+// The heal in this session's ticks, from its saved times, so a session started midway
+// joins it where it's at
+export function healTicks() {
+  const { from, until } = S.stats[S.mon].healing
+  const start = Math.min(from ?? until - HEAL_MS, until)
+  return { startTick: S.tick - Math.max(0, Math.round((S.nowMs - start) / TICK_MS)), endTick: S.tick + Math.round((until - S.nowMs) / TICK_MS) }
+}
+
+// A heal that's over sends the mon back at full HP, and a fainted one stood up with some food
+// and happiness and a fresh faint clock
+export function settleHeal(name) {
+  if (!isHealing(name) || S.nowMs < S.stats[name].healing.until) return false
+  const { fainted, healing, starving, hp, ...record } = S.stats[name]
+  S.stats[name] = fainted ? { ...record, ...revivedMeters() } : record
+  return true
+}
+
+export const healingReply = () => ({ text: downReply().text + ' Wait for it before switching.' })
+
+// A mon's moves: its own, then the ones TMs taught it, as tms.js keeps them in its record
+export function knownMoves(name) {
+  const own = movesOf(name)
+  const taught = (S.stats[name]?.learned ?? []).filter((move) => !own.some((m) => m.name === move))
+  return [...own, ...taught.map((move) => ({ name: move, tm: true, ...MOVE_FX[move] }))]
+}

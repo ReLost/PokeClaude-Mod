@@ -1,0 +1,141 @@
+// Buddies: /pokemon buddy, the buddies other sessions picked, and petting or feeding one.
+
+import { BUDDY_LEVEL, buddyNamed, canShowBuddy, feedBuddy, newBuddy, petBuddy, visitedBuddy } from '../buddy.js'
+import { PET_TICKS } from '../constants.js'
+import { wildName } from '../encounter.js'
+import { filledIcons, park, STAT_ICONS, unpark } from '../meters.js'
+import { fedOwed, pet } from '../motion.js'
+import { displayName } from '../names.js'
+import { fullNameOf, levelOf, nameOf } from '../records.js'
+import { MONS } from '../sprites.js'
+import { S } from '../state.js'
+import { isFainted, isGone, isTuckedIn } from '../status.js'
+import { andList } from '../texts.js'
+import { isHere } from '../wild.js'
+import { questEvent } from './quests.js'
+import { freshen, saveRecords, statSaving, statWrites } from './saving.js'
+
+export const PET_LINES = ['loves it', 'wiggles happily', 'leans into your hand', 'does a little hop', 'looks very pleased']
+
+// /pokemon buddy lists the buddies, a mon from the box of Lv. BUDDY_LEVEL or more becomes
+// one more, off <mon> puts one away, and off puts them all away
+export async function buddyCommand($, wanted) {
+  if (!wanted) {
+    if (S.buddies.length === 0) return { text: 'No buddies yet. /pokemon buddy <mon> picks one of Lv. ' + BUDDY_LEVEL + ' or more from your box.' }
+    const lines = S.buddies.map((b) => fullNameOf(b.name) + ', Lv. ' + levelOf(b.name) + (b.shown ? '' : ', waiting for room in the pane'))
+    return { text: 'Your buddies, under ' + nameOf(S.mon) + ':\n' + lines.join('\n') + '\n/pokemon buddy off <mon> puts one away.' }
+  }
+  if (wanted === 'off') {
+    if (S.buddies.length === 0) return { text: 'No buddies to put away.' }
+    const names = andList(S.buddies.map((b) => nameOf(b.name)))
+    await removeBuddies($, S.buddies.map((b) => b.name))
+    return { text: names + (names.includes(' and ') ? ' go back in their balls.' : ' goes back in its ball.') }
+  }
+  if (wanted.startsWith('off ')) {
+    const name = wanted.slice('off '.length).trim()
+    if (!buddyNamed(name)) return { text: (MONS.includes(name) ? nameOf(name) : 'Unknown mon "' + name + '"') + " isn't one of your buddies." }
+    await removeBuddies($, [name])
+    return { text: nameOf(name) + ' goes back in its ball.' }
+  }
+  if (!MONS.includes(wanted)) return { text: 'Unknown mon "' + wanted + '". /pokemon box lists yours.' }
+  if (wanted === S.mon) return { text: nameOf(wanted) + ' is already on show.' }
+  if (buddyNamed(wanted)) return { text: nameOf(wanted) + ' is already your buddy.' }
+  await freshen($, [wanted])
+  if (!S.stats[wanted] || isGone(wanted)) return { text: displayName(wanted) + " isn't in your box. /pokemon box lists yours." }
+  if (isFainted(wanted)) return { text: nameOf(wanted) + ' has fainted. /pokemon revive ' + wanted + ' takes it to a Pokémon Center.' }
+  if (levelOf(wanted) < BUDDY_LEVEL) return { text: nameOf(wanted) + ' needs to be Lv. ' + BUDDY_LEVEL + " to be a buddy. It's Lv. " + levelOf(wanted) + '.' }
+  await addBuddy($, wanted)
+  return { text: nameOf(wanted) + ' comes out to keep ' + nameOf(S.mon) + ' company.' }
+}
+
+// The buddies picked, as saved for every session. A save from before there could be
+// more than one names its one buddy as buddy, and moves over to the list here.
+async function savedBuddies($) {
+  const saved = await $.store.get('buddies')
+  if (Array.isArray(saved)) return saved.filter((name) => MONS.includes(name))
+  const one = await $.store.get('buddy')
+  if (!MONS.includes(one)) return []
+  await $.store.set('buddies', [one])
+  await $.store.delete('buddy')
+  return [one]
+}
+
+// A buddy's meters drain while it's out, as the shown mon's do, and it comes out tucked
+// in, draining slower, while the mon is
+async function addBuddy($, name) {
+  S.nowMs = await $.clock.now()
+  await freshen($, [name])
+  unpark(name)
+  const { asleep, ...record } = S.stats[name]
+  S.stats[name] = isTuckedIn() ? { ...record, asleep: true } : record
+  await saveRecords($, [name])
+  S.buddies = [...S.buddies, newBuddy(name)]
+  await $.store.set('buddies', S.buddies.map((b) => b.name))
+  $.ui.invalidate('ui.render')
+}
+
+// Buddies put away park their meters, unless one is now the mon on show
+export async function removeBuddies($, names) {
+  S.nowMs = await $.clock.now()
+  await freshen($, names)
+  for (const name of names) if (name !== S.mon) park(name)
+  await saveRecords($, names.filter((name) => S.stats[name]))
+  S.buddies = S.buddies.filter((b) => !names.includes(b.name))
+  await $.store.set('buddies', S.buddies.map((b) => b.name))
+  $.ui.invalidate('ui.render')
+}
+
+// Picked or put away in another session, the buddies follow here, and so do their meters
+// as fed or petted there. A session that switched its shown mon away from a buddy parked
+// it, so while it's out here it goes back to draining.
+export async function syncBuddies($) {
+  const names = await savedBuddies($)
+  if (names.join() !== S.buddies.map((b) => b.name).join()) {
+    S.buddies = names.map((name) => buddyNamed(name) ?? newBuddy(name))
+    $.ui.invalidate('ui.render')
+  }
+  const out = S.buddies.filter(canShowBuddy).map((b) => b.name)
+  if (out.length === 0) return
+  const writes = statWrites
+  const stats = await $.store.get('stats')
+  // Nothing may await between this check and acting on what was read
+  if (statSaving > 0 || writes !== statWrites || !stats || typeof stats !== 'object') return
+  const parked = out.filter((name) => stats[name]?.parked)
+  for (const name of out) {
+    if (!stats[name] || parked.includes(name) || JSON.stringify(stats[name]) === JSON.stringify(S.stats[name])) continue
+    S.stats[name] = stats[name]
+    $.ui.invalidate('ui.render')
+  }
+  if (parked.length === 0) return
+  await freshen($, parked)
+  for (const name of parked) unpark(name)
+  await saveRecords($, parked)
+}
+
+// /pokemon pet or feed <buddy>: hearts rise around it, or a berry drops for it to eat, as
+// for the mon, and its meter fills right away. A full meter fills no further and counts
+// no pet or feed.
+export async function buddyCare($, b, verb) {
+  const name = b.name
+  const petting = verb === 'pet'
+  if (!petting && isHere(S.wild) && visitedBuddy() === b) return { text: 'Not now, a ' + wildName() + ' is right there!' }
+  await freshen($, [name])
+  let berry = null
+  if (petting) petBuddy(b)
+  else berry = feedBuddy(b)
+  const tossed = berry && 'You toss ' + nameOf(name) + ' ' + (/^[aeiou]/.test(berry.name) ? 'an ' : 'a ') + berry.name + ' ' + berry.emoji
+  const line = petting ? nameOf(name) + ' ' + PET_LINES[Math.floor(Math.random() * PET_LINES.length)] + ' ♥' : tossed
+  if (filledIcons(petting ? 'happiness' : 'food', name) === STAT_ICONS) {
+    return { text: line + ' ' + nameOf(name) + (petting ? ' is already as happy as can be.' : ' is already full, so it just nibbles it.') }
+  }
+  // Its meters fill once its hearts float off or it has eaten the berry, as the mon's do,
+  // and at once for a buddy not shown, with nothing to watch
+  if (petting) b.pettingFillsAt = S.tick + (b.shown ? PET_TICKS : 0)
+  else if (b.shown && b.food) b.food = { ...b.food, fills: name }
+  else S.owed.push(fedOwed(name))
+  const counter = petting ? 'pets' : 'feeds'
+  await $.store.set(counter, Number((await $.store.get(counter)) ?? 0) + 1)
+  questEvent($, petting ? 'pet' : 'feed', name)
+  $.ui.invalidate('ui.render')
+  return { text: line }
+}

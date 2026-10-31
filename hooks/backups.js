@@ -1,0 +1,110 @@
+// Backups of the save: every store key, copied to a JSON file under ~/.claude, out of the
+// store's own file so losing that file loses none of them. The newest RECENT_SLOTS are kept
+// in a ring, and the first backup of each day also goes to that weekday's slot, so a save
+// gone wrong can't push every good copy out in one busy day. $.fs can't delete a file, so
+// each slot is a fixed file written over.
+
+const RECENT_SLOTS = 10
+// A session started sooner than this after the newest backup makes no new one
+export const SESSION_GAP_MS = 60 * 60 * 1000
+const SLOT_FILE = /^((?:recent|daily)-\d+)\.json$/
+
+// ~/.claude, or null with no home folder
+export async function claudeDir($) {
+  const home = (await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME'))
+  return home ? home.replaceAll('\\', '/').replace(/\/$/, '') + '/.claude' : null
+}
+
+// The folder the backups go in, or null with no home folder to put it under
+async function backupDir($) {
+  const dir = await claudeDir($)
+  return dir ? dir + '/pokemon-mod-backups' : null
+}
+
+// The backups kept under the mod's old name, copied once into the folder they go in now while
+// it holds none, so none is lost; $.fs can't delete, so the old folder stays as it was
+const OLD_BACKUPS = 'pokemon-pane-backups'
+export async function moveOldBackups($) {
+  const dir = await backupDir($)
+  if (!dir) return
+  const old = (await claudeDir($)) + '/' + OLD_BACKUPS
+  if (!(await $.fs.exists(old)) || (await readSlots($, dir)).length > 0) return
+  for (const { slot } of await readSlots($, old)) await $.fs.write(dir + '/' + slot + '.json', await $.fs.read(old + '/' + slot + '.json'))
+}
+
+// Every backup in dir, newest first, as { slot, at, data }. A file that isn't one is left out.
+async function readSlots($, dir) {
+  if (!(await $.fs.exists(dir))) return []
+  const slots = []
+  for (const { name, kind } of await $.fs.list(dir)) {
+    const slot = name.match(SLOT_FILE)?.[1]
+    if (kind !== 'file' || !slot) continue
+    try {
+      const { at, data } = JSON.parse(await $.fs.read(dir + '/' + name))
+      if (typeof at === 'number' && data && typeof data === 'object') slots.push({ slot, at, data })
+    } catch {
+      continue
+    }
+  }
+  // A daily slot is a copy of a recent one made with it, so the recent one goes first
+  return slots.sort((a, b) => b.at - a.at || a.slot.startsWith('daily-') - b.slot.startsWith('daily-'))
+}
+
+export async function snapshot($) {
+  const data = {}
+  for (const key of await $.store.keys()) data[key] = await $.store.get(key)
+  return data
+}
+
+// The first free recent slot, else the one holding the oldest backup
+function nextRecent(slots) {
+  const recent = new Map(slots.filter((b) => b.slot.startsWith('recent-')).map((b) => [b.slot, b.at]))
+  const names = Array.from({ length: RECENT_SLOTS }, (_, i) => 'recent-' + i)
+  return names.find((name) => !recent.has(name)) ?? names.reduce((oldest, name) => (recent.get(name) < recent.get(oldest) ? name : oldest))
+}
+
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString()
+
+// Back the save up, unless the newest backup holds it already or is younger than gapMs.
+// Answers the folder, or null without one, and the recent slot written, or null.
+export async function backUp($, { gapMs = 0 } = {}) {
+  const dir = await backupDir($)
+  if (!dir) return { dir: null, slot: null }
+  const now = await $.clock.now()
+  const slots = await readSlots($, dir)
+  const data = await snapshot($)
+  const newest = slots[0]
+  if (newest && (now - newest.at < gapMs || JSON.stringify(newest.data) === JSON.stringify(data))) return { dir, slot: null }
+  const text = JSON.stringify({ at: now, data }, null, 2)
+  const slot = nextRecent(slots)
+  await $.fs.write(dir + '/' + slot + '.json', text)
+  const daily = 'daily-' + new Date(now).getDay()
+  const kept = slots.find((b) => b.slot === daily)
+  if (!kept || !sameDay(kept.at, now)) await $.fs.write(dir + '/' + daily + '.json', text)
+  return { dir, slot }
+}
+
+// Every backup, newest first, as { slot, at, data }
+export async function listBackups($) {
+  const dir = await backupDir($)
+  return { dir, slots: dir ? await readSlots($, dir) : [] }
+}
+
+// The trainer's number and the Mystery box codes made and opened stay as they are, so a
+// backup from before them lets no one open their own code, or one twice
+const KEPT_ON_RESTORE = ['trainerId', 'giftCode', 'redeemed']
+
+// Put the backup in slot back as the save, every key it lacks dropped, once the save as it
+// stands is backed up. Answers that backup and the slot holding the old save, or null when
+// no backup is in slot.
+export async function restore($, slot) {
+  const { slots } = await listBackups($)
+  const restored = slots.find((b) => b.slot === slot)
+  if (!restored) return null
+  // Not written means the newest backup holds the save as it stands already
+  const { slot: written } = await backUp($)
+  const taken = (key) => !KEPT_ON_RESTORE.includes(key)
+  for (const key of await $.store.keys()) if (taken(key) && !Object.hasOwn(restored.data, key)) await $.store.delete(key)
+  for (const [key, value] of Object.entries(restored.data)) if (taken(key)) await $.store.set(key, value)
+  return { restored, savedTo: written ?? slots[0].slot }
+}
