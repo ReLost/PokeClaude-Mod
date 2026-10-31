@@ -45,6 +45,78 @@ Then pick your partner with `/pokemon <mon>`.
 - 🥚 **Eggs hatch as you work.** Every tool call that works is a step, and the mon inside is one you haven't caught yet. Once it's ready, it waits for you to press Hatch. An Egg holds gen 2's baby of its mon when there is one (Pichu, Cleffa, Igglybuff, Smoochum, Elekid, Magby, Tyrogue), and now and then a Togepi: babies grow into their gen 1 mons by friendship or by level, Tyrogue into Hitmonlee by day and Hitmonchan by night. Its shell tells how rare: cream, blue, or gold, and the rarer ones shine, twinkle, and burst bigger.
 - 🎨 **All 151 gen 1 Pokémon**, each in default and shiny.
 
+## Gameplay
+
+A day with the mod, from the first session on. It keeps to the side of your work: most of it
+runs on what Claude does, and what's left for you takes a click.
+
+### Your first day
+
+Professor Oak welcomes you in the mon's pane, asks how you'd like to play, and lets you pick
+your partner: Bulbasaur, Charmander, or Squirtle.
+
+- **Trainer** (recommended): you show only the mons you've caught, hatched, or raised.
+- **Free**: any mon you like.
+- **Cozy**: wild mons still come to be caught, but none hits back, no mon faints, and items,
+  Eggs, presents, and quests wait for another mode.
+
+### Your mon
+
+![A few mons: Bulbasaur, Charmander, Squirtle, Pikachu, Eevee, Dragonair, and a shiny Gengar](docs/box.svg)
+
+Your mon walks beside the transcript and acts out what Claude does. Pet it and feed it now and
+then, and it grows with every answered turn, until one day it evolves.
+
+### Trainer levels
+
+![The Trainer emblem at its first levels, and the shape of what's to come](docs/emblems.svg)
+
+A new save starts with your mon alone. Everything you do earns Trainer XP, and each level opens
+something new, with an emblem that grows along. What comes next is for you to find out.
+
+### Wild mons and the Pokédex
+
+![The Pokédex: a caught mon in color, a seen one in grey, one not seen yet in shadow, and the mon of the day](docs/pokedex.svg)
+
+Now and then a wild mon walks in. Your work fights it for you, and once it's worn out, a Poké
+Ball catches it. A few mons come only for a reason of their own. The Pokédex keeps track of
+the 151, and each day one you haven't caught yet is the mon of the day, turning up more often.
+
+### Eggs
+
+![Eggs: a common one, and an uncommon and a rare one still in grey](docs/eggs.svg)
+
+Your mon finds an Egg now and then, and every tool call that works is a step toward hatching
+it. What's inside stays a secret until it does, but the shell tells how rare it is, and the
+rarer ones are yours to discover.
+
+### The Bag
+
+![A few items: a Fire Stone, Rare Candy, a Lucky Egg, and a Potion](docs/bag.svg)
+
+Items turn up as you play, from catches and much else. Some evolve a mon, some help it grow,
+and some heal it. A click on one in the Bag shows which of your mons it works on.
+
+### The berry garden
+
+![A garden plot, from a sprout to ripe](docs/garden.svg)
+
+Berries grow in three plots, watered by your work, and the ones you pick feed your mon better
+than any other.
+
+### Events and presents
+
+![Presents for Halloween, Winter, and a Mystery box](docs/presents.svg)
+
+Holidays through the year, and your birthday, change the wild mons and dress the scene, and
+each brings a present once a year. Once a day you can also send a friend a Mystery box.
+
+### Autopilot
+
+Auto catch, hatch, open, feed, and pet do the chores for you, each switched on its own in
+Settings, and on by default in Cozy mode. Feeding and petting stop at half the meter, so the
+rest of caring for your mon stays yours.
+
 ## See it
 
 **Watch it follow Claude's tools.** A magnifier for reads, a pencil for writes, and a level-up when the answer lands.
@@ -531,6 +603,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/trainerlevel.js`, `hooks/emblem.js` | Trainer levels and what each opens, and the emblem that grows with them |
 | `hooks/news.js` | What's new, newest first, as the tab lists it |
 | `types/state.d.ts` | The mod's named values in `$.state`: the scene's frame count |
+| `docs/*.svg` | The pictures in Gameplay above, drawn from the mod's own pixel art |
 | `tests/pokemon-1.test.ts` … `tests/pokemon-4.test.ts` | The main `claude plugin test` suite, in four files so each finishes well within the runner's 10 minutes a file |
 | `tests/helpers.ts`, `tests/kit.ts` | What those tests share, and the kit's `test` with 30 s a test unless one says otherwise |
 
