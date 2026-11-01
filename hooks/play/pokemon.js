@@ -46,7 +46,7 @@ import { loadLeague } from './league.js'
 import { giftCommand, redeemCommand } from './gifting.js'
 import { tradeCommand } from './trading.js'
 import { binRelease, takeBackCommand } from './releasing.js'
-import { mapCommand } from './routing.js'
+import { mapCommand, placeCommand } from './routing.js'
 import { loadedWithin } from './loaded.js'
 import { daycarePair, hatchCommand } from './hatching.js'
 import { openCommand, presentCommand } from './presents.js'
@@ -159,6 +159,8 @@ export async function pokemonCommand($, e) {
   } else if ((asked === 'wild' || asked.startsWith('wild ')) && (reply = await wildCommand($, asked.slice('wild'.length)))) {
     return reply
   } else if (asked === 'kill' && (reply = await killCommand($))) {
+    return reply
+  } else if ((asked === 'place' || asked.startsWith('place ')) && (reply = await placeCommand($, asked.slice('place'.length).trim()))) {
     return reply
   } else if ((asked === 'present' || asked.startsWith('present ')) && (reply = await presentCommand($, asked.slice('present'.length).trim()))) {
     return reply

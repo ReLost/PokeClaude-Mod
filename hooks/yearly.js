@@ -90,33 +90,48 @@ export function favoriteOf(view) {
   return best ? { name: best[0], levels: best[1] } : null
 }
 
-// The year's rows, label and value, for /pokemon year, its pane, and the Trainer Card.
-// nameOf names a mon of the box, its nickname if it has one.
-export function yearRows(view, dex, nameOf) {
+// The year's facts, each in words or null with nothing to tell, for the rows below. nameOf
+// names a mon of the box, its nickname if it has one.
+function yearFacts(view, dex, nameOf) {
   const fresh = newSpecies(dex, view.year).length
   const favorite = favoriteOf(view)
-  const mons = [
-    view.caught + ' caught', fresh > 0 && fresh + ' new species', view.shiny > 0 && view.shiny + ' shiny',
-    view.hatched > 0 && view.hatched + ' hatched', view.evolved > 0 && plural(view.evolved, 'evolution'),
-  ].filter(Boolean).join(', ')
-  const work = plural(view.turns, 'turn') + ' over ' + plural(view.days, 'day') + ', ' + hours(view.workMs) + ' with Claude'
-  const streak = view.streak.best > 0
-    ? plural(view.streak.best, 'day') + ' in a row' + (view.bestDay ? '; busiest ' + dayText(view.bestDay.day) + ', ' + plural(view.bestDay.turns, 'turn') : '')
-    : null
-  const tools = top(view.tools).map(([tool, n]) => toolLabel(tool).short + ' ' + n.toLocaleString('en-US')).join(' · ')
-  const projects = top(view.projects).map(([name, n]) => name + ' ' + n).join(' · ')
-  const specials = Object.keys(view.specials ?? {}).map(displayName).join(', ')
-  const weather = [plural(view.rains, 'rain'), view.bugsFixed > 0 && plural(view.bugsFixed, 'Bug') + ' fixed'].filter(Boolean).join(', ')
+  return {
+    fresh: fresh > 0 ? fresh + ' new species' : null,
+    favorite: favorite ? nameOf(favorite.name) + ', +' + plural(favorite.levels, 'level') : null,
+    turns: plural(view.turns, 'turn') + ' over ' + plural(view.days, 'day'),
+    hours: hours(view.workMs) + ' with Claude',
+    streak: view.streak.best > 0 ? plural(view.streak.best, 'day') + ' in a row' : null,
+    busiest: view.bestDay ? dayText(view.bestDay.day) + ', ' + plural(view.bestDay.turns, 'turn') : null,
+    tools: top(view.tools).map(([tool, n]) => toolLabel(tool).short + ' ' + n.toLocaleString('en-US')).join(' · ') || null,
+    projects: top(view.projects).map(([name, n]) => name + ' ' + n).join(' · ') || null,
+    specials: Object.keys(view.specials ?? {}).map(displayName).join(', ') || null,
+    weather: [plural(view.rains, 'rain'), view.bugsFixed > 0 && plural(view.bugsFixed, 'Bug') + ' fixed'].filter(Boolean).join(', '),
+  }
+}
+
+// The year's rows, label and value, for /pokemon year and its pane
+export function yearRows(view, dex, nameOf) {
+  const f = yearFacts(view, dex, nameOf)
   return [
-    ['Mons', mons],
-    favorite && ['Favorite', nameOf(favorite.name) + ', +' + plural(favorite.levels, 'level')],
-    ['Work', work],
-    streak && ['Streak', streak],
-    tools && ['Tools', tools],
-    projects && ['Projects', projects],
-    specials && ['Specials', specials],
-    ['Weather', weather],
+    ['Mons', [view.caught + ' caught', f.fresh, view.shiny > 0 && view.shiny + ' shiny', view.hatched > 0 && view.hatched + ' hatched', view.evolved > 0 && plural(view.evolved, 'evolution')].filter(Boolean).join(', ')],
+    f.favorite && ['Favorite', f.favorite],
+    ['Work', f.turns + ', ' + f.hours],
+    f.streak && ['Streak', f.streak + (f.busiest ? '; busiest ' + f.busiest : '')],
+    f.tools && ['Tools', f.tools],
+    f.projects && ['Projects', f.projects],
+    f.specials && ['Specials', f.specials],
+    ['Weather', f.weather],
   ].filter(Boolean)
+}
+
+// The year's rows in two groups, its mons and its work, a fact a row, for the Trainer Card
+export function yearGroups(view, dex, nameOf) {
+  const f = yearFacts(view, dex, nameOf)
+  const rows = (pairs) => pairs.filter(([, value]) => value)
+  return [
+    ['Mons', rows([['Caught', [view.caught, f.fresh].filter(Boolean).join(', ')], ['Shiny', view.shiny], ['Hatched', view.hatched], ['Evolved', view.evolved], ['Favorite', f.favorite], ['Specials', f.specials]])],
+    ['Work', rows([['Turns', f.turns], ['Time', f.hours], ['Streak', f.streak], ['Busiest', f.busiest], ['Tools', f.tools], ['Projects', f.projects], ['Weather', f.weather]])],
+  ]
 }
 
 export const yearTitle = (view) => view.year + ' in review' + sinceText(view)

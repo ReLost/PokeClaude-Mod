@@ -57,13 +57,14 @@ export function stepWildPhase($) {
     const yours = S.wild.runaway ? ' It looks a lot like ' + (S.stats[S.wild.mon]?.nickname ?? 'your ' + displayName(S.wild.mon)) + '.' : ''
     const facing = atBuddy ? ' ' + nameOf(buddy.name) + ' stands up to it.' : ''
     const bug = S.wild.bug ? ' It crawled out of that failed command. Fix it to wear it out!' : ''
+    const hooked = S.wild.fished ? ' 🎣 It took the bait!' : ''
     // A sleeping foe stays until it's woken
     if (S.wild.asleep) S.wild = { ...S.wild, leaveAt: Infinity }
     const asleep = S.wild.asleep ? ' It is fast asleep, blocking the way. /compact, or a Poké Flute, would wake it.' : ''
     const daily = S.wild.daily ? ' 🌟 The mon of the day!' : ''
-    $.ui.toast('A ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared!' + daily + bug + asleep + facing + yours)
+    $.ui.toast('A ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared!' + daily + bug + hooked + asleep + facing + yours)
     tip($, 'wild', 'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.')
-    note($, S.wild.bug ? 'bug' : 'wild', (S.wild.bug ? 'A Bug crawled out of a failed command: ' : '') + 'a ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared', S.wild.mon)
+    note($, S.wild.bug ? 'bug' : 'wild', (S.wild.bug ? 'A Bug crawled out of a failed command: ' : S.wild.fished ? 'Fished up: ' : '') + 'a ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared', S.wild.mon)
     markDex($, S.wild.key, { seen: S.nowMs }).catch((err) => logOnce($, err))
     // A special mon comes with its story, and counts for the year
     if (S.wild.story) tally($, 'specials', S.wild.mon)

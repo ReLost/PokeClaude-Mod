@@ -5,13 +5,14 @@
 import { BERRIES, BERRY } from './art.js'
 
 // Each berry the garden grows: its bag item, the waterings it takes to ripen, how often auto
-// seeding picks it, and its colors, as the fed berries' art has them
+// seeding picks it, and its colors, as the fed berries' art has them. A busy day's thousand
+// tool calls ripen a plot or two of each, some 15 berries, a lighter day's a few.
 const kind = (key) => BERRIES.find((b) => b.name === key + ' berry')
 export const GARDEN_BERRIES = {
-  oran: { item: 'Oran Berry', water: 40, weight: 35, ...kind('oran') },
-  pecha: { item: 'Pecha Berry', water: 40, weight: 35, ...kind('pecha') },
-  razz: { item: 'Razz Berry', water: 60, weight: 20, ...kind('razz') },
-  sitrus: { item: 'Sitrus Berry', water: 100, weight: 10, ...kind('sitrus') },
+  oran: { item: 'Oran Berry', water: 400, weight: 35, ...kind('oran') },
+  pecha: { item: 'Pecha Berry', water: 400, weight: 35, ...kind('pecha') },
+  razz: { item: 'Razz Berry', water: 600, weight: 20, ...kind('razz') },
+  sitrus: { item: 'Sitrus Berry', water: 1000, weight: 10, ...kind('sitrus') },
 }
 export const BERRY_ITEMS = Object.values(GARDEN_BERRIES).map((b) => b.item)
 const PLOTS = 3

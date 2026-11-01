@@ -3,7 +3,7 @@
 
 import { dayKey } from '../journal.js'
 import { cozyAside } from '../modes.js'
-import { placeCaught, placeLine, placeNow, routeFor, routeOf, ROUTES, wildOf } from '../routes.js'
+import { placeCaught, placeLine, placeNamed, placeNow, routeFor, routeOf, ROUTES, wildOf } from '../routes.js'
 import { isOpen } from '../trainerlevel.js'
 import { S } from '../state.js'
 import { smallToast } from './modes.js'
@@ -22,9 +22,37 @@ export async function stepRoute($) {
   $.ui.invalidate('ui.render')
   if (routeOf(saved)?.day === route.day) return
   await $.store.set('route', route)
+  await visit($, [routeOf(saved)?.index, route.index])
   // Told once the Pokédex, where today's place shows, is open
   const place = ROUTES[route.index]
   if (isOpen('collection')) smallToast($, place.icon + ' Today you work by ' + place.name + ', and its wild Pokémon turn up more often.')
+}
+
+// The places worked a day at, under tour, for the Kanto Tour Ribbon
+async function visit($, indexes) {
+  const saved = await $.store.get('tour')
+  const tour = Array.isArray(saved) ? saved.filter(Number.isInteger) : []
+  const added = indexes.filter((i) => Number.isInteger(i) && !tour.includes(i))
+  if (added.length > 0) await $.store.set('tour', [...tour, ...added])
+}
+
+// /pokemon place <name>, with debug on: today's place in this session alone, to try a
+// place's scenery, mood, legend, and fishing, the save and its journey left as they are;
+// /pokemon place off goes back. Null with debug off, so it answers as an unknown command.
+export async function placeCommand($, typed) {
+  if ((await $.store.get('debug')) !== true) return null
+  if (S.cozy) return cozyAside('Routes and the map')
+  if (typed === '' || typed === 'off') {
+    S.placeTried = null
+    $.ui.invalidate('ui.render')
+    return { text: 'Back to today\'s place' + (placeNow() ? ', ' + placeNow().icon + ' ' + placeNow().name : '') + '.' }
+  }
+  const index = placeNamed(typed)
+  if (index === -1) return { text: 'No place "' + typed + '". /pokemon map lists them.' }
+  S.placeTried = index
+  $.ui.invalidate('ui.render')
+  const place = ROUTES[index]
+  return { text: 'Trying ' + place.icon + ' ' + place.name + ' in this session; /pokemon place off goes back. The save stays as it is.' }
 }
 
 // /pokemon map: where you are today, and each place's mons caught, of all of them

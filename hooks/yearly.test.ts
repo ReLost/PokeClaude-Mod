@@ -140,10 +140,11 @@ test('the year in review opens behind the mon\'s pane once, the first desktop se
   expect(opened).not.toContain('year')
 })
 
-test('the Trainer Card shows the year so far', () => {
+test('the Trainer Card shows the year so far, its mons and its work apart', () => {
   const at = new Date(2026, 10, 2, 12).getTime()
   const html = cardHtml({ day: day('2026-11-02', { turns: 9, caught: 2 }) }, at)
   expect(html).toContain('2026 in review (counted since Nov 2)')
-  expect(html).toContain('<dt>Work</dt><dd>9 turns over 1 day, 0 min with Claude</dd>')
+  expect(html).toContain('<div><h3>Mons</h3><dl><dt>Caught</dt><dd>2</dd>')
+  expect(html).toContain('<div><h3>Work</h3><dl><dt>Turns</dt><dd>9 turns over 1 day</dd><dt>Time</dt><dd>0 min with Claude</dd>')
   expect(cardHtml({}, at)).not.toContain('in review')
 })

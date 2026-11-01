@@ -159,8 +159,10 @@ export const S = {
   compactHinted: false,
   // The context's percent full as last read, null until read
   contextPercent: null,
-  // Today's place along the routes, as routes.js keeps it, null before the first
+  // Today's place along the routes, as routes.js keeps it, null before the first, and a place
+  // /pokemon place tries in this session alone, by its index, or null
   route: null,
+  placeTried: null,
   // The Egg carried, as egg.js keeps it, and while it hatches here, the tick it started
   egg: null,
   hatching: null,
@@ -194,6 +196,9 @@ export const S = {
   fetchingSprite: false,
   // When a failed command last called a Bug here
   lastBugAt: -Infinity,
+  // The tick Claude's running tool calls cast a fishing line at, and when a mon last bit
+  fishFrom: null,
+  lastFishAt: -Infinity,
   // The first mon of the Pokédex pane's page, so a resize keeps the page holding it, each
   // page's first mon as last drawn, and the mon whose entry it shows
   dexFirst: null,

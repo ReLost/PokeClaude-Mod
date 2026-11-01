@@ -3,7 +3,9 @@
 // It never moves, so it's made once for a band's size and kept as a single stamp.
 
 import { INKS, stamp } from './art.js'
+import { placeNow } from './routes.js'
 import { S } from './state.js'
+import { skyOf } from './weather.js'
 
 const TUFT = ['g.g', '.g.']
 const TREE = ['..t..', '.ttt.', 'ttttt', '.ttt.', 'ttttt', '..b..']
@@ -26,6 +28,39 @@ const COLORS = {
   dark: { grass: { g: 0x3f7a45 }, forest: { t: 0x2c5a34, b: 0x6a4a30, g: 0x3f7a45 }, cave: { r: 0x5a5a68 }, haunted: { r: 0x6a4a8a }, water: { w: 0x3a6ab0 } },
   light: { grass: { g: 0x8cc890 }, forest: { t: 0x7ab080, b: 0xa08060, g: 0x8cc890 }, cave: { r: 0xb0b0bc }, haunted: { r: 0xb49ad4 }, water: { w: 0x8ab0e0 } },
 }
+
+// A place's mood in its sky, drawn over its scenery: snow drifting down at Seafoam, embers
+// rising at Cinnabar, and sparks flashing at the Power Plant. A night mood darkens the sky
+// itself, its stars and moon out all day, as scene.js draws it. Each kind every few columns,
+// moving a pixel at most every MOOD_STEP_TICKS, made as one stamp a step.
+const MOOD_STEP_TICKS = 8
+const MOODS = {
+  snow: { every: 5, color: { dark: 0xf4f8ff, light: 0x8aa0c0 } },
+  embers: { every: 7, color: { dark: 0xf08a2a, light: 0xd8601a } },
+  sparks: { every: 9, color: { dark: 0xffd54f, light: 0xe0a000 } },
+}
+const SPARK = ['m.m', '.m.', 'm.m']
+let moodMade = { key: null, stamps: [] }
+export function moodStamps(mood, columns, pixels, tick) {
+  const kind = MOODS[mood]
+  if (!kind) return []
+  const step = Math.floor(tick / MOOD_STEP_TICKS)
+  const theme = S.ink === INKS.light ? 'light' : 'dark'
+  const key = mood + '|' + columns + '|' + pixels + '|' + theme + '|' + step
+  if (moodMade.key === key) return moodMade.stamps
+  const rows = Array.from({ length: pixels }, () => Array(columns + 2).fill('.'))
+  const put = (x, y, art) => art.forEach((line, dy) => [...line].forEach((c, dx) => c !== '.' && rows[y + dy]?.[x + dx] !== undefined && (rows[y + dy][x + dx] = c)))
+  for (let x = 2; x < columns; x += kind.every) {
+    if (mood === 'snow') put(x + ((Math.floor(step / 2) + x) % 2), ((step + x * 7) % (pixels + 2)) - 2, ['m'])
+    else if (mood === 'embers') put(x, pixels - 1 - ((step + x * 5) % pixels), ['m'])
+    else if ((step + x) % 6 === 0) put(x, (x * 3) % Math.max(1, pixels - 4), SPARK)
+  }
+  moodMade = { key, stamps: [stamp(0, 0, rows.map((row) => row.join('')), { m: kind.color[theme] })] }
+  return moodMade.stamps
+}
+
+// The sky of the hour, or night all day at a place whose mood is night
+export const placeSky = (ms) => (placeNow()?.mood === 'night' ? 'night' : skyOf(ms))
 
 // A piece's column, nudged a little in turn, so a row of them doesn't look ruled
 const NUDGES = [0, 3, -2, 4, -1, 2]

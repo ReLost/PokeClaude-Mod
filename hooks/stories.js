@@ -68,7 +68,8 @@ function promptText(prompt) {
 // The story of mon's coming from facts: the reason's own, and cwd and prompt for where it
 // came. Null for a mon that comes of no reason.
 export function storyOf(mon, facts) {
-  const reason = REASONS[mon]
+  // One that came at today's place, its legendary mon, says where
+  const reason = facts.place ? (f) => 'Came at ' + f.place : REASONS[mon]
   if (!reason) return null
   const project = projectOf(facts.cwd)
   const where = project ? ', in ' + project : ''

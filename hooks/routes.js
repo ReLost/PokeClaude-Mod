@@ -4,7 +4,7 @@
 // Blue. The Pokédex's map shows the places, how many of each one's mons you have caught, and
 // where you are today. Kept in the store under route as { index, day }.
 
-import { isCaught, WILD } from './dex.js'
+import { isCaught, LEGENDARY, WILD } from './dex.js'
 import { dayKey } from './journal.js'
 import { displayName } from './names.js'
 import { S } from './state.js'
@@ -14,33 +14,34 @@ export const ROUTE_SHARE = 0.5
 
 // Each place: its name, its icon, the kind of scenery it shows, where it sits on the map,
 // out of 100 each way, as on Red and Blue's, the side its name goes on when not above it,
-// and its mons as Red and Blue have them
+// and its mons as Red and Blue have them. Some have more: the legendary mon found there,
+// the items Pickup finds there, fishing on long tool calls, and a mood of the sky.
 export const ROUTES = [
   { name: 'Route 1', icon: '🌿', kind: 'grass', at: [18, 76], label: 'left', mons: ['pidgey', 'rattata'] },
   { name: 'Route 22', icon: '🌿', kind: 'grass', at: [6, 54], mons: ['rattata', 'spearow', 'nidoran_male', 'nidoran_female', 'mankey', 'poliwag', 'goldeen'] },
   { name: 'Route 2', icon: '🌿', kind: 'grass', at: [22, 52], mons: ['pidgey', 'rattata', 'caterpie', 'weedle'] },
   { name: 'Viridian Forest', icon: '🌲', kind: 'forest', at: [22, 38], mons: ['caterpie', 'metapod', 'weedle', 'kakuna', 'pikachu'] },
   { name: 'Route 3', icon: '🌿', kind: 'grass', at: [34, 24], mons: ['pidgey', 'spearow', 'jigglypuff', 'nidoran_male', 'nidoran_female'] },
-  { name: 'Mt. Moon', icon: '🌙', kind: 'cave', at: [46, 18], mons: ['zubat', 'geodude', 'paras', 'clefairy'] },
+  { name: 'Mt. Moon', icon: '🌙', kind: 'cave', at: [46, 18], mons: ['zubat', 'geodude', 'paras', 'clefairy'], finds: ['Moon Stone'], mood: 'night' },
   { name: 'Route 4', icon: '🌿', kind: 'grass', at: [58, 22], mons: ['rattata', 'spearow', 'ekans', 'sandshrew', 'mankey'] },
   { name: 'Route 24', icon: '🌉', kind: 'grass', at: [66, 8], mons: ['caterpie', 'weedle', 'pidgey', 'oddish', 'bellsprout', 'abra'] },
   { name: 'Route 5', icon: '🌿', kind: 'grass', at: [66, 34], label: 'right', mons: ['pidgey', 'meowth', 'mankey', 'oddish', 'bellsprout'] },
-  { name: 'Vermilion Harbor', icon: '⚓', kind: 'water', at: [64, 66], label: 'below', mons: ['tentacool', 'krabby', 'magikarp', 'shellder', 'horsea'] },
+  { name: 'Vermilion Harbor', icon: '⚓', kind: 'water', at: [64, 66], label: 'below', mons: ['tentacool', 'krabby', 'magikarp', 'shellder', 'horsea'], fishing: true },
   { name: "Diglett's Cave", icon: '🕳️', kind: 'cave', at: [40, 58], mons: ['diglett'] },
   { name: 'Route 11', icon: '🌿', kind: 'grass', at: [80, 66], mons: ['drowzee', 'ekans', 'sandshrew', 'spearow'] },
   { name: 'Rock Tunnel', icon: '🪨', kind: 'cave', at: [88, 14], mons: ['zubat', 'geodude', 'machop', 'onix'] },
-  { name: 'Pokémon Tower', icon: '👻', kind: 'haunted', at: [88, 40], label: 'below', mons: ['gastly', 'haunter', 'cubone'] },
-  { name: 'Celadon City', icon: '🏙️', kind: 'grass', at: [46, 44], mons: ['growlithe', 'vulpix', 'meowth', 'oddish', 'bellsprout', 'jigglypuff'] },
+  { name: 'Pokémon Tower', icon: '👻', kind: 'haunted', at: [88, 40], label: 'below', mons: ['gastly', 'haunter', 'cubone'], mood: 'night' },
+  { name: 'Celadon City', icon: '🏙️', kind: 'grass', at: [46, 44], mons: ['growlithe', 'vulpix', 'meowth', 'oddish', 'bellsprout', 'jigglypuff'], finds: ['Fire Stone', 'Water Stone', 'Thunder Stone', 'Leaf Stone', 'Moon Stone'] },
   { name: 'Cycling Road', icon: '🚲', kind: 'grass', at: [30, 72], label: 'right', mons: ['doduo', 'spearow', 'rattata'] },
   { name: 'Route 12', icon: '🎣', kind: 'grass', at: [90, 64], label: 'right', mons: ['venonat', 'oddish', 'gloom', 'bellsprout', 'weepinbell', 'pidgey', 'pidgeotto', 'farfetchd', 'slowpoke'] },
   { name: 'Safari Zone', icon: '🌴', kind: 'grass', at: [58, 88], mons: ['nidoran_female', 'nidorina', 'nidoran_male', 'nidorino', 'exeggcute', 'rhyhorn', 'kangaskhan', 'scyther', 'pinsir', 'tauros', 'chansey', 'venonat', 'paras', 'dratini'] },
-  { name: 'Power Plant', icon: '⚡', kind: 'cave', at: [100, 26], mons: ['pikachu', 'raichu', 'magnemite', 'magneton', 'voltorb', 'electabuzz', 'grimer'] },
-  { name: 'Seafoam Islands', icon: '❄️', kind: 'cave', at: [36, 95], mons: ['seel', 'psyduck', 'slowpoke', 'horsea', 'shellder', 'staryu', 'krabby', 'zubat', 'golbat'] },
-  { name: 'Route 21', icon: '🌊', kind: 'water', at: [16, 88], label: 'left', mons: ['tentacool', 'staryu', 'horsea', 'goldeen', 'magikarp', 'tangela', 'pidgey', 'rattata'] },
-  { name: 'Cinnabar Mansion', icon: '🔥', kind: 'haunted', at: [6, 97], mons: ['ponyta', 'grimer', 'koffing', 'magmar', 'growlithe', 'vulpix', 'rattata'] },
+  { name: 'Power Plant', icon: '⚡', kind: 'cave', at: [100, 26], mons: ['pikachu', 'raichu', 'magnemite', 'magneton', 'voltorb', 'electabuzz', 'grimer'], legend: 'zapdos', finds: ['Thunder Stone'], mood: 'sparks' },
+  { name: 'Seafoam Islands', icon: '❄️', kind: 'cave', at: [36, 95], mons: ['seel', 'psyduck', 'slowpoke', 'horsea', 'shellder', 'staryu', 'krabby', 'zubat', 'golbat'], legend: 'articuno', finds: ['Water Stone'], fishing: true, mood: 'snow' },
+  { name: 'Route 21', icon: '🌊', kind: 'water', at: [16, 88], label: 'left', mons: ['tentacool', 'staryu', 'horsea', 'goldeen', 'magikarp', 'tangela', 'pidgey', 'rattata'], fishing: true },
+  { name: 'Cinnabar Mansion', icon: '🔥', kind: 'haunted', at: [6, 97], mons: ['ponyta', 'grimer', 'koffing', 'magmar', 'growlithe', 'vulpix', 'rattata'], finds: ['Fire Stone'], mood: 'embers' },
   { name: 'Route 23', icon: '🏅', kind: 'grass', at: [4, 34], mons: ['spearow', 'fearow', 'ekans', 'arbok', 'sandshrew', 'sandslash', 'mankey', 'primeape'] },
-  { name: 'Victory Road', icon: '🏆', kind: 'cave', at: [4, 16], mons: ['machop', 'machoke', 'geodude', 'graveler', 'onix', 'zubat', 'golbat', 'marowak'] },
-  { name: 'Cerulean Cave', icon: '🔮', kind: 'cave', at: [50, 6], mons: ['kadabra', 'golbat', 'parasect', 'electrode', 'wigglytuff', 'magneton', 'dodrio', 'rhydon', 'chansey', 'raichu'] },
+  { name: 'Victory Road', icon: '🏆', kind: 'cave', at: [4, 16], mons: ['machop', 'machoke', 'geodude', 'graveler', 'onix', 'zubat', 'golbat', 'marowak'], legend: 'moltres' },
+  { name: 'Cerulean Cave', icon: '🔮', kind: 'cave', at: [50, 6], mons: ['kadabra', 'golbat', 'parasect', 'electrode', 'wigglytuff', 'magneton', 'dodrio', 'rhydon', 'chansey', 'raichu'], legend: 'mewtwo' },
 ]
 
 // The roads between neighboring places, as the map draws them
@@ -68,8 +69,9 @@ export function routeFor(saved, now) {
 }
 
 // The place you are today, the next one already on a new day before its first turn moves
-// you on, or -1 in Cozy mode, which sets routes aside, and before the first
-export const placeIndex = () => (S.cozy || !S.route ? -1 : routeFor(S.route, S.nowMs).index)
+// you on, or one /pokemon place tries; -1 in Cozy mode, which sets routes aside, and before
+// the first
+export const placeIndex = () => (S.cozy ? -1 : (S.placeTried ?? (S.route ? routeFor(S.route, S.nowMs).index : -1)))
 export const placeNow = () => ROUTES[placeIndex()] ?? null
 
 // A place's mons that come in the wild, its evolved forms and the mons that come only for a
@@ -83,6 +85,33 @@ export function wildPool(random) {
   const here = place ? wildOf(place) : []
   return here.length > 0 && random() < ROUTE_SHARE ? here : WILD
 }
+
+// Today's place's legendary mon, while it isn't caught, comes as one of the wild mons that
+// come by chance: one in FIRST_LEGEND_ODDS until a legendary mon is caught, then one in
+// LATER_LEGEND_ODDS, so the first shows what a place can bring. Mewtwo waits for the Hall
+// of Fame, as it did in the games.
+const FIRST_LEGEND_ODDS = 1 / 8
+const LATER_LEGEND_ODDS = 1 / 12
+export function placeLegend(dex, champion, random) {
+  const mon = placeNow()?.legend
+  if (!mon || isCaught(dex?.[mon]) || (mon === 'mewtwo' && !champion)) return null
+  const first = !LEGENDARY.some((key) => key !== 'mew' && isCaught(dex?.[key]))
+  return random() < (first ? FIRST_LEGEND_ODDS : LATER_LEGEND_ODDS) ? mon : null
+}
+
+// An item Pickup finds at today's place, one find in PLACE_FIND_SHARE, or null
+const PLACE_FIND_SHARE = 1 / 3
+export function placeFind(random) {
+  const finds = placeNow()?.finds
+  return finds && random() < PLACE_FIND_SHARE ? finds[Math.floor(random() * finds.length)] : null
+}
+
+// The places a mon is found at: those it comes in the wild at, and its legendary place
+export const placesOf = (key) => ROUTES.filter((place) => wildOf(place).includes(key) || place.legend === key)
+
+// A place by its name as typed, its case, accents, and marks aside, like "pokemon tower"
+const plain = (name) => name.normalize('NFD').replace(/[^a-z0-9]/gi, '').toLowerCase()
+export const placeNamed = (typed) => ROUTES.findIndex((place) => plain(place.name) === plain(typed))
 
 // A place's wild mons caught so far, of all of them
 export const placeCaught = (place, dex) => wildOf(place).filter((key) => isCaught(dex?.[key])).length

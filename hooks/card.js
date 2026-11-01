@@ -11,14 +11,15 @@ import { displayName } from './names.js'
 import { stillSvg } from './paint.js'
 import { FRIENDSHIP_MAX, recordFriendship, recordXp } from './records.js'
 import { MONS } from './sprites.js'
+import { ROUTES } from './routes.js'
 import { MON_TYPES, TYPES } from './types.js'
 import { levelForXp } from './trainerlevel.js'
 import { runOn } from './workdays.js'
-import { yearRows, yearTitle, yearView } from './yearly.js'
+import { yearGroups, yearTitle, yearView } from './yearly.js'
 
 // The Trainer Card, /pokemon card's page: the save as a whole, laid out like the card in
 // the gen 1 games, with the favorite mon and how close it is, the records, the eight gym
-// badges, eight ribbons, a Type Medal for each type, longer achievements, the items in the bag, the box's top six,
+// badges, the ribbons, a Type Medal for each type, longer achievements, the items in the bag, the box's top six,
 // the shinies caught, the Pokédex as a strip, and the mons lost in a nuzlocke. A page for an Artifact, so it has no
 // <html> or <body>. /pokemon card theme picks the frame's color.
 
@@ -34,6 +35,8 @@ export function boxOf(save) {
     .sort((a, b) => b.level - a.level || b.xp - a.xp || a.name.localeCompare(b.name))
 }
 
+const KANTO_PLACES = ROUTES.length
+
 // The ribbons, each earned from the save as it stands. They were the card's badges, named
 // after the gyms', until the gyms gave badges of their own; was is the badge each was.
 export const RIBBONS = [
@@ -45,6 +48,8 @@ export const RIBBONS = [
   { name: 'Bug Catcher', was: 'Marsh', goal: 'Catch a Bug-type Pokémon', earned: (s) => s.bug },
   { name: 'Expert', was: 'Volcano', goal: 'Raise a Pokémon to Lv. 50', earned: (s) => s.top >= 50 },
   { name: 'Great Collector', was: 'Earth', goal: 'Catch 50 Pokémon', earned: (s) => s.caught >= 50 },
+  // Earned since the gyms came, so it was never a badge
+  { name: 'Kanto Tour', was: null, goal: "Work a day at each of Kanto's " + KANTO_PLACES + ' places', earned: (s) => s.tour >= KANTO_PLACES },
 ]
 
 // The unlocks a save keeps, with a badge the card gave before the ribbons named as its ribbon,
@@ -79,7 +84,7 @@ export const ACHIEVEMENTS = [
 ]
 
 // The store keys the records, badges, medals, and achievements are counted from
-export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed']
+export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed', 'tour']
 
 // The numbers the card shows and the badges are earned by
 export function trainerStats(save) {
@@ -102,6 +107,7 @@ export function trainerStats(save) {
     medals: typeMedals(dex),
     hatched: Number(save.hatched ?? 0),
     bugsFixed: Number(save.bugsFixed ?? 0),
+    tour: Array.isArray(save.tour) ? new Set(save.tour.filter((i) => Number.isInteger(i) && i >= 0 && i < KANTO_PLACES)).size : 0,
     bestFriend: box.toSorted((a, b) => b.friendship - a.friendship || b.level - a.level)[0] ?? null,
     shinies: caught.filter((key) => dex[key].shiny),
   }
@@ -158,12 +164,15 @@ const ITEM_COLORS = {
   'Oran Berry': '#4a63d8', 'Pecha Berry': '#f48fb1', 'Razz Berry': '#d81b60', 'Sitrus Berry': '#fdd835',
 }
 
-// The bag as tiles, one an item, with its count and what it does
+// A TM's dot, a disc's grey
+const TM_COLOR = '#b8b8c8'
+
+// The bag as small chips, one an item with its count, what it does told on hover
 function bagTiles(bag) {
   const held = ITEMS.filter((item) => bag[item])
   if (held.length === 0) return '<p class="none">No items yet. They turn up from catches, fixed Bugs, hatched Eggs, and unlocks.</p>'
-  const tile = (item) => `<div class="item"><i style="background:${ITEM_COLORS[item]}"></i><b>${item} <span>×${bag[item]}</span></b><small>${itemUse(item)}</small></div>`
-  return `<div class="items">${held.map(tile).join('')}</div>`
+  const chip = (item) => `<span class="item" title="${escape(itemUse(item))}"><i style="background:${ITEM_COLORS[item] ?? TM_COLOR}"></i>${item} <b>×${bag[item]}</b></span>`
+  return `<div class="items">${held.map(chip).join('')}</div>`
 }
 
 // The Pokédex as one strip, a cell for each mon: caught, seen, or not met yet
@@ -265,15 +274,15 @@ dt { color: var(--muted) } dd { margin: 0; text-align: right; font-weight: 500 }
 .strip i.seen { background: var(--silver) }
 .strip i.caught { background: var(--frame) }
 .memory { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px }
-.items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
-.item { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: start; font-size: 12px; padding: 8px; border: 2px solid var(--rule); border-radius: 8px }
-.item i { width: 16px; height: 16px; border-radius: 50%; display: block; grid-row: span 2; margin-top: 2px; box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.2) }
-.item b { font-family: var(--display); font-weight: 500; font-size: 13px }
-.item b span { color: var(--muted); font-family: var(--body); font-variant-numeric: tabular-nums }
-.item small { color: var(--muted) }
+.items { display: flex; flex-wrap: wrap; gap: 6px }
+.item { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 3px 10px 3px 6px; border: 2px solid var(--rule); border-radius: 999px; cursor: default }
+.item i { width: 12px; height: 12px; border-radius: 50%; display: block; flex-shrink: 0; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.2) }
+.item b { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums }
+.review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 6px }
+.review h3 { font-family: var(--display); font-weight: 500; font-size: 16px; margin: 0 0 6px }
 .none { margin: 0; color: var(--muted); font-size: 13px }
 footer { color: var(--muted); font-size: 12px; border-top: 2px solid var(--rule); padding-top: 10px }
-@media (max-width: 560px) { .items { grid-template-columns: repeat(2, minmax(0, 1fr)) } .top { grid-template-columns: 1fr } .badges { grid-template-columns: repeat(2, minmax(0, 1fr)) } .medals { grid-template-columns: repeat(3, minmax(0, 1fr)) } .feats { grid-template-columns: repeat(2, minmax(0, 1fr)) } .party { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
+@media (max-width: 560px) { .review { grid-template-columns: 1fr } .top { grid-template-columns: 1fr } .badges { grid-template-columns: repeat(2, minmax(0, 1fr)) } .medals { grid-template-columns: repeat(3, minmax(0, 1fr)) } .feats { grid-template-columns: repeat(2, minmax(0, 1fr)) } .party { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
 `
 
 // The card's page from a save, every store key, as /pokemon backup copies it
@@ -336,7 +345,9 @@ export function cardHtml(save, at) {
   const review = yearView(save, new Date(at).getFullYear())
   const nicknamed = (name) => save.stats?.[name]?.nickname ?? displayName(name)
   const year = review
-    ? `<section><span class="label">${escape(yearTitle(review))}</span><dl>${yearRows(review, save.dex, nicknamed).map(([k, v]) => `<dt>${k}</dt><dd>${escape(v)}</dd>`).join('')}</dl></section>`
+    ? `<section><span class="label">${escape(yearTitle(review))}</span><div class="review">${yearGroups(review, save.dex, nicknamed)
+        .map(([group, rows]) => `<div><h3>${group}</h3><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${escape(v)}</dd>`).join('')}</dl></div>`)
+        .join('')}</div></section>`
     : ''
   const on = save.events !== false ? eventOn(at, Array.isArray(save.birthday) ? save.birthday : null) : null
   const event = on ? ' · ' + on.icon + ' ' + on.name : ''

@@ -16,6 +16,7 @@ import { conditionOf, goneLine, levelLine, nameOf } from './records.js'
 import { S } from './state.js'
 import { isGone } from './status.js'
 import { skyStamps } from './weather.js'
+import { placeSky } from './scenery.js'
 import { isAtBuddy, isOnStage } from './wild.js'
 
 // The scene laid out in the band or the pane, with the level and meters beside or over it
@@ -261,7 +262,7 @@ export function festiveBackdrop({ Box, Svg }) {
   const zoom = bandZoom()
   if (!zoom) return []
   const pixels = bandRows() * 2
-  const sky = S.weatherOn ? skyStamps(BACKDROP_COLUMNS, S.nowMs, S.tick, false) : []
+  const sky = S.weatherOn ? skyStamps(BACKDROP_COLUMNS, S.nowMs, S.tick, false, placeSky(S.nowMs)) : []
   const stamps = [...festiveStamps(BACKDROP_COLUMNS, pixels, S.tick, S.nowMs, { upTo: BACKDROP_COLUMNS, salt: 1 }), ...sky]
   if (stamps.length === 0) return []
   const svg = stampsSvg(stamps, BACKDROP_COLUMNS, pixels)

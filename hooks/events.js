@@ -108,11 +108,11 @@ export const MEW_TURNS = 1000
 
 // How each special mon comes, for its Pokédex entry
 export const SPECIAL_HOW = {
-  zapdos: 'Comes in the rain, now and then',
-  articuno: "Comes in Winter's snow, now and then",
-  moltres: "Comes with New Year's fireworks, now and then",
+  zapdos: 'Comes in the rain, now and then, and on Power Plant days',
+  articuno: "Comes in Winter's snow, now and then, and on Seafoam Islands days",
+  moltres: "Comes with New Year's fireworks, now and then, and on Victory Road days",
   mew: 'Comes once every ' + MEW_TURNS + ' answered turns',
-  mewtwo: 'Comes once every other mon is caught',
+  mewtwo: 'Comes once every other mon is caught, and on Cerulean Cave days after the Hall of Fame',
   snorlax: 'Comes to sleep in the way when the context is nearly full',
   porygon: 'Comes when Claude first uses a new MCP tool or skill',
   abra: 'Comes after Claude thinks for over a minute',
@@ -131,7 +131,7 @@ export const SPECIAL_HOW = {
 // lasts three minutes and an encounter comes every 20 to 40, so the encounter that falls in
 // the rain, about one rain in ten, is Zapdos. The legendaries come until caught.
 const LAPRAS_SHARE = 1 / 2
-const LEGEND_LEVEL = 50
+export const LEGEND_LEVEL = 50
 const SNORLAX_LEVEL = 30
 const FOSSILS = ['omanyte', 'kabuto', 'aerodactyl']
 // Friday from 15:00 on is Lapras's time, as the games gave it out on Friday afternoons

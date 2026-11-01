@@ -374,6 +374,7 @@ const DEBUG_HELP = ['Debug', [
   ['wild [mon]', 'Call a wild mon now, or the one named; add shiny for its shiny colors, or buddy to send it to a buddy'],
   ['kill', 'Faint the mon now, or lose it under nuzlocke'],
   ['present [event]', "Wrap an event's present now, the one on unless you name another"],
+  ['place <name>|off', "Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is"],
   ['debug', 'Turn debug off'],
 ]]
 

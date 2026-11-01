@@ -29,9 +29,9 @@ const TWINKLE_TICKS = 40
 
 const at = (share, columns, width) => Math.max(0, Math.min(columns - width, Math.round(share * columns)))
 
-// The moon left out where the scene's sky already has one
-export function skyStamps(columns, ms, tick, withMoon = true) {
-  const sky = skyOf(ms)
+// The moon left out where the scene's sky already has one, and the sky of the hour, or the
+// one a place's mood gives it
+export function skyStamps(columns, ms, tick, withMoon = true, sky = skyOf(ms)) {
   if (sky === 'day') return []
   const clouds = sky === 'night' ? [] : CLOUDS.map(([x, y]) => stamp(at(x, columns, CLOUD[0].length), y, CLOUD, { c: S.ink.cloud }))
   const stars = (sky === 'night' ? STARS : STARS.filter((_, k) => k % 3 === 0)).map(([x, y], k) => {

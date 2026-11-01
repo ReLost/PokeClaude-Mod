@@ -85,6 +85,8 @@ test('the first turn of a new day moves you on, told once, and the band shows th
   await clock.advance(3 * 60 * 1000)
   await $.turn.complete(ANSWERED)
   expect(saved.route).toEqual({ index: 1, day: '2026-11-02' })
+  // Each place worked a day at counts toward the Kanto Tour
+  expect(saved.tour).toEqual([0, 1])
   expect(toasts.filter((t) => t.includes(' Today you work by '))).toEqual([
     '🌿 Today you work by Route 1, and its wild Pokémon turn up more often.',
     '🌿 Today you work by Route 22, and its wild Pokémon turn up more often.',

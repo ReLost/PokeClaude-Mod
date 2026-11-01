@@ -4,6 +4,17 @@
 
 export const NEWS = [
   {
+    version: '0.66.0',
+    items: [
+      'Legends at their places: Zapdos on Power Plant days, Articuno at Seafoam Islands, Moltres on Victory Road, and after the Hall of Fame Mewtwo in Cerulean Cave, now and then among the wild mons until caught, more often before your first legend.',
+      "Pickup finds a place's item now and then: a Moon Stone at Mt. Moon, a Thunder Stone at the Power Plant, a Water Stone at Seafoam, a Fire Stone at Cinnabar, and any stone in Celadon.",
+      'Fishing: on Vermilion Harbor, Route 21, and Seafoam days, a tool call of a minute or more casts a line, its bobber on the band, and as it ends something may bite.',
+      'The garden grows ten times slower, Oran and Pecha ripening in 400 tool calls, Razz in 600, Sitrus in 1,000: some 15 berries on a busy day rather than a hundred and more.',
+      'The Trainer Card is shorter: the year in review splits into its mons and its work side by side, and the Bag is a row of small chips, what each item does shown on hover.',
+      "The Kanto Tour Ribbon for a day's work at each of the 25 places, the places a mon is found at in its Pokédex entry, and a mood for some: night over Mt. Moon and the Pokémon Tower, snow at Seafoam, embers at Cinnabar, sparks at the Power Plant.",
+    ],
+  },
+  {
     version: '0.65.0',
     items: [
       "Routes: each day of work takes you to the next place of Kanto, Route 1 to Cerulean Cave, its scenery behind your mon and about half the wild mons that come by chance ones found there. The Pokédex tab tells where you are and which of its mons you haven't caught, /pokemon map lists every place's mons caught, and a map of Kanto under the Pokédex tab can be turned on in Settings.",

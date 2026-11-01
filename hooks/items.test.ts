@@ -143,11 +143,11 @@ test('a hatched Egg leaves an item, in the bag and the journal', { timeoutMs: 60
   expect(saved.journal.map((e) => e.text)).toContain('Found a ' + item + " in the Egg's shell")
 })
 
-test('the Trainer Card shows the bag, each item with its count and what it does', () => {
+test('the Trainer Card shows the bag as chips, each item with its count, what it does on hover', () => {
   const bagged = cardHtml({ bag: { 'Fire Stone': 2, 'Rare Candy': 1 } }, NOON)
   expect(bagged).toContain('<span class="label">Bag</span>')
-  expect(bagged).toContain('<b>Fire Stone <span>×2</span></b><small>Evolves Vulpix, Growlithe, or Eevee</small>')
-  expect(bagged).toContain('<b>Rare Candy <span>×1</span></b><small>Raises a mon a level</small>')
+  expect(bagged).toContain('<span class="item" title="Evolves Vulpix, Growlithe, or Eevee"><i style="background:#e0623a"></i>Fire Stone <b>×2</b></span>')
+  expect(bagged).toContain('title="Raises a mon a level"><i style="background:#e86aa6"></i>Rare Candy <b>×1</b></span>')
   expect(bagged.indexOf('Fire Stone')).toBeLessThan(bagged.indexOf('Rare Candy'))
   expect(cardHtml({}, NOON)).toContain('No items yet.')
   expect(cardHtml({ bag: { 'Poké Flute': 1 } }, NOON)).toContain('background:#5a9ad8')

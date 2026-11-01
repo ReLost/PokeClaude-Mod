@@ -43,6 +43,8 @@ import { tick } from './play/ticking.js'
 import { markWorked } from './play/streak.js'
 import { questEvent } from './play/quests.js'
 import { stepRoute } from './play/routing.js'
+import { castLine } from './fishing.js'
+import { reelIn } from './play/fishing.js'
 
 // One pixel Pokémon lives in a strip at the right of the band above the prompt.
 // While Claude works it paces, with a thought bubble while Claude thinks. It
@@ -512,6 +514,8 @@ export function register(on) {
       noteToolWhenLoaded($, name, e).catch((err) => logOnce($, err))
       id = e.tool_use_id ?? S.toolCalls
       S.runningTools.set(id, name)
+      // A question waits on you, not on Claude's work
+      if (!QUESTION_TOOLS.includes(name)) castLine()
       if (QUESTION_TOOLS.includes(name)) raiseAlert({ tool: name })
     }
     let failed = true
@@ -545,6 +549,11 @@ export function register(on) {
         if (counts && !failed && !S.choosing) await eggStep($).catch((err) => logOnce($, err))
         if (counts && !failed && !S.choosing) waterGarden()
         if (counts && !failed) cheerWork(name, e.command, result)
+        // The calls all over, a line out long enough may hook something
+        if (S.runningTools.size === 0) {
+          if (counts && !S.choosing) await reelIn($).catch((err) => logOnce($, err))
+          else S.fishFrom = null
+        }
         S.verdicts.delete(id)
       }
       S.alertTools.delete(name)

@@ -3,6 +3,7 @@
 
 import { bagOf, dropFor, withItem } from '../items.js'
 import { nameOf } from '../records.js'
+import { placeFind, placeNow } from '../routes.js'
 import { S } from '../state.js'
 import { isDown } from '../status.js'
 import { isOpen } from '../trainerlevel.js'
@@ -28,13 +29,16 @@ export async function giveItem($, item, from) {
 }
 
 // Once every PICKUP_TURNS answered turns, turns being the count of them so far, the mon on
-// show hops and digs up an item, as Pickup does in the games. It's the turn halfway through,
-// off the round counts Mew and the like come at. Cozy mode, which sets items aside, finds none.
+// show hops and digs up an item, as Pickup does in the games, now and then one of today's
+// place's, like a Moon Stone at Mt. Moon. It's the turn halfway through, off the round counts
+// Mew and the like come at. Cozy mode, which sets items aside, finds none.
 const PICKUP_TURNS = 50
 export async function pickUp($, turns) {
   if (S.cozy || !isOpen('bag') || isDown() || turns % PICKUP_TURNS !== PICKUP_TURNS / 2) return
   S.hopStart = S.tick
-  await giveItem($, dropFor('pickup', 'common', Math.random), 'that ' + nameOf(S.mon) + ' dug up')
+  const found = placeFind(Math.random)
+  const at = found ? ' at ' + placeNow().icon + ' ' + placeNow().name : ''
+  await giveItem($, found ?? dropFor('pickup', 'common', Math.random), 'that ' + nameOf(S.mon) + ' dug up' + at)
 }
 
 // The bag as last saved, read again only once what the panes show may have changed, so a

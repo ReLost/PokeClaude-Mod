@@ -4,6 +4,8 @@ import { evolutionsOf, preEvolutionOf } from './evolutions.js'
 import { SPECIAL_HOW } from './events.js'
 import { displayName } from './names.js'
 import { evolutionText } from './texts.js'
+import { placesOf } from './routes.js'
+import { S } from './state.js'
 import { MON_TYPES } from './types.js'
 
 // What the Pokédex pane tells of a mon beyond when you met it. Seen, its types and how to
@@ -20,6 +22,13 @@ function howToGet(key) {
   const from = preEvolutionOf(key)
   const entry = evolutionsOf(from).find((e) => e.into === key)
   return 'Evolve ' + displayName(from) + ' into ' + evolutionText(entry)
+}
+
+// The places of the routes a mon comes at, like "Found at: 🌲 Viridian Forest, 🌿 Route 2",
+// or null for one found at none or in Cozy mode, which sets the routes aside
+function foundAtLine(key) {
+  const places = S.cozy ? [] : placesOf(key)
+  return places.length > 0 ? 'Found at: ' + places.map((place) => place.icon + ' ' + place.name).join(', ') : null
 }
 
 // Its family from the first form on, like "Squirtle → Wartortle → Blastoise", branching as
@@ -41,7 +50,7 @@ export function dexInfoLines(dex, key, flavorLine) {
   const entry = dex[key] && typeof dex[key] === 'object' ? dex[key] : null
   if (!entry) return []
   const caught = isCaught(entry)
-  return [caught && flavorLine(key), typesLine(key), caught && familyLine(key, dex), howToGet(key), !caught && 'Catch it to read its Pokédex entry.'].filter(Boolean)
+  return [caught && flavorLine(key), typesLine(key), caught && familyLine(key, dex), howToGet(key), foundAtLine(key), !caught && 'Catch it to read its Pokédex entry.'].filter(Boolean)
 }
 
 // The Pokédex entry in PokéAPI's species answer, from Red or Blue when there's one, on

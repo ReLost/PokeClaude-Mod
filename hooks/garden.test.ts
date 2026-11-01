@@ -43,11 +43,11 @@ const bash = ($, command: string) => $.tool.call({ tool: 'Bash', command })
 
 test('a garden as saved keeps three sound plots, water fills the planted ones up to ripe, and seeds come by weight', () => {
   expect(gardenOf(undefined).plots).toEqual([{ berry: null, water: 0 }, { berry: null, water: 0 }, { berry: null, water: 0 }])
-  expect(gardenOf({ plots: [{ berry: 'oran', water: 999 }, { berry: 'mango', water: 3 }] }).plots).toEqual([{ berry: 'oran', water: 40 }, { berry: null, water: 0 }, { berry: null, water: 0 }])
-  const watered = withWater({ plots: [{ berry: 'oran', water: 39 }, { berry: null, water: 0 }, { berry: 'sitrus', water: 10 }] }, 5)
-  expect(watered.plots).toEqual([{ berry: 'oran', water: 40 }, { berry: null, water: 0 }, { berry: 'sitrus', water: 15 }])
-  expect([0, 0.2, 0.5, 0.8].map((w) => stageOf({ berry: 'oran', water: w * 40 }))).toEqual([1, 1, 2, 3])
-  expect(stageOf({ berry: 'oran', water: 40 })).toBe(4)
+  expect(gardenOf({ plots: [{ berry: 'oran', water: 999 }, { berry: 'mango', water: 3 }] }).plots).toEqual([{ berry: 'oran', water: 400 }, { berry: null, water: 0 }, { berry: null, water: 0 }])
+  const watered = withWater({ plots: [{ berry: 'oran', water: 399 }, { berry: null, water: 0 }, { berry: 'sitrus', water: 10 }] }, 5)
+  expect(watered.plots).toEqual([{ berry: 'oran', water: 400 }, { berry: null, water: 0 }, { berry: 'sitrus', water: 15 }])
+  expect([0, 0.2, 0.5, 0.8].map((w) => stageOf({ berry: 'oran', water: w * 400 }))).toEqual([1, 1, 2, 3])
+  expect(stageOf({ berry: 'oran', water: 400 })).toBe(4)
   expect(stageOf({ berry: null, water: 0 })).toBe(0)
   expect(pickSeed(0)).toBe('oran')
   expect(pickSeed(0.999)).toBe('sitrus')
@@ -63,7 +63,7 @@ test('auto garden plants every plot, work waters them, and a ripe one is picked 
   await bash($, 'false')
   await clock.advance(5000)
   expect(saved.garden.plots.map((p) => p.water)).toEqual([2, 2, 2])
-  saved.garden = { plots: [{ berry: 'oran', water: 39 }, saved.garden.plots[1], saved.garden.plots[2]] }
+  saved.garden = { plots: [{ berry: 'oran', water: 399 }, saved.garden.plots[1], saved.garden.plots[2]] }
   await bash($, 'ok')
   await clock.advance(5000)
   expect(saved.bag['Oran Berry']).toBeGreaterThanOrEqual(2)
@@ -73,7 +73,7 @@ test('auto garden plants every plot, work waters them, and a ripe one is picked 
 })
 
 test('with auto garden off, the Garden tab plants a berry and picks the ripe ones at a press', async ($, on) => {
-  const { saved, clock } = await startedWith($, on, { autoGarden: false, garden: { plots: [{ berry: null, water: 0 }, { berry: 'pecha', water: 40 }, { berry: null, water: 0 }] } })
+  const { saved, clock } = await startedWith($, on, { autoGarden: false, garden: { plots: [{ berry: null, water: 0 }, { berry: 'pecha', water: 400 }, { berry: null, water: 0 }] } })
   await clock.advance(5000)
   expect(saved.garden.plots[0].berry).toBeNull()
   const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'garden', props: TAB })
@@ -82,7 +82,7 @@ test('with auto garden off, the Garden tab plants a berry and picks the ripe one
   await tab.press({ key: 'garden-harvest', in: 'garden-harvest' })
   expect(saved.bag['Pecha Berry']).toBeGreaterThanOrEqual(2)
   expect(saved.garden.plots[1]).toEqual({ berry: null, water: 0 })
-  expect(await run($, 'garden')).toContain('Plot 1: Razz Berry, 0/60 💧')
+  expect(await run($, 'garden')).toContain('Plot 1: Razz Berry, 0/600 💧')
   expect(await run($, 'autogarden')).toMatch(/^Auto garden is on/)
   expect(saved.autoGarden).toBe(true)
 })

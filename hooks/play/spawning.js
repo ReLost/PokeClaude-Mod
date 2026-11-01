@@ -8,7 +8,7 @@ import { dailyPick, isDailyDue } from '../daily.js'
 import { encounterOf, pickWild, shinyRolled } from '../dex.js'
 import { runawayFoe } from '../encounter.js'
 import {
-  activeEvent, disguised, encounterPick, eventPick, isLaprasTime, MEW_TURNS, nextEvent, specialPick, twiceAsShiny,
+  activeEvent, disguised, encounterPick, eventPick, isLaprasTime, LEGEND_LEVEL, MEW_TURNS, nextEvent, specialPick, twiceAsShiny,
 } from '../events.js'
 import { DOZE_STAGE } from '../fatigue.js'
 import { SPRITES } from '../frames.js'
@@ -18,7 +18,7 @@ import { downReply, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDown, isTuckedIn } from '../status.js'
-import { wildPool } from '../routes.js'
+import { placeLegend, placeNow, wildPool } from '../routes.js'
 import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
 import { shortDate } from '../texts.js'
@@ -28,6 +28,7 @@ import { fetchedSprite } from './fetching.js'
 import { note } from './journaling.js'
 import { smallToast } from './modes.js'
 import { givePresent } from './presents.js'
+import { isChampion } from './league.js'
 import { freshen, saveRecords } from './saving.js'
 
 const SPAWN_CHECK_TICKS = (30 * 1000) / TICK_MS
@@ -71,12 +72,19 @@ export async function maybeSpawn($) {
   })
   // The mon of the day comes once the Pokédex is open to show it
   const daily = isOpen('collection') ? dailyPick(seenDex, now, Math.random) : null
-  const next = brought ?? (await runawayPick($, now)) ?? eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon])) ?? daily ?? pickWild(Math.random, wildPool(Math.random))
+  const next =
+    brought ??
+    (await runawayPick($, now)) ??
+    eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon])) ??
+    legendHere(seenDex) ??
+    daily ??
+    pickWild(Math.random, wildPool(Math.random))
   markDaily(next, seenDex, now)
   if (shinyRolled(next, seenDex, Math.random, twiceAsShiny(event, next.mon) ? 1 : 0)) next.variant = 'shiny'
   if (!visitOf(next)) return
-  if (!next.runaway && !brought && !next.daily) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
+  if (!next.runaway && !brought && !next.daily && !next.place) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
   if (brought) next.story = storyNow(brought.mon, now)
+  if (next.place) next.story = storyNow(next.mon, now, { place: next.place })
   const wait = WILD_EVERY_MS[0] + Math.random() * (WILD_EVERY_MS[1] - WILD_EVERY_MS[0])
   await $.store.set('wildAt', { at: now + Math.round(wait), by: S.sessionToken })
   S.claimedPick = next
@@ -218,6 +226,12 @@ export async function birthdayCommand($, wanted) {
   await askBirthday($, false)
   await $.store.set('birthday', S.birthday)
   return { text: 'Birthday saved: ' + shortDate(S.birthday) + ". From the day before to the day after there's a party, and a present for you. 🎂" }
+}
+
+// Today's place's legendary mon, when its odds come up, with the place it came at
+function legendHere(dex) {
+  const mon = placeLegend(dex, isChampion(), Math.random)
+  return mon ? { ...encounterOf(mon, LEGEND_LEVEL), place: placeNow().icon + ' ' + placeNow().name } : null
 }
 
 // The share of encounters that go to a buddy's row while a battle fits one
