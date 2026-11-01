@@ -8,7 +8,7 @@ import { EGG, eggArt, eggColors, eggWobble } from './egg.js'
 import { PRESENT, presentColors, presentShake } from './present.js'
 import { dizzyStamps } from './faint.js'
 import { isDozing, isYawning } from './fatigue.js'
-import { festiveStamps, hatStamps, wildColors } from './festive.js'
+import { festiveStamps, hatStamps, recolored, wildColors } from './festive.js'
 import { SPRITES } from './frames.js'
 import { hpOf, maxHpOf } from './hp.js'
 import { atCenter, centerStamps, RECALL_RED, recallFlash, recallTint, sparkleStamps } from './joy.js'
@@ -17,6 +17,7 @@ import {
 } from './layout.js'
 import { berryPixel, flinchJolt, foodPixel, heartStamps, isWalking, smallBerryStamp } from './motion.js'
 import { BALL, BALL_COLORS, FLASH, LEANS, LIGHT_COLORS, OPEN, partyStamps } from './party.js'
+import { ballNamed } from './keyitems.js'
 import { healTicks } from './records.js'
 import {
   bodyOf, boxOf, COLORS, eyeBoxesAt, faintedColors, faintedFrame, frameAt, gapOf, gapUnder, headOf, pupilsAt, sleepingFrame, WALK_DROP,
@@ -242,6 +243,11 @@ const ownHpStamps = (box, head) => (isAtBuddy(S.wild) ? [] : fighterHpStamps(S.m
 // battle, and walk frames mirrored on the way out. A hit jolts it and makes it blink.
 // A ball that opens on it shades it red and shrinks it into the ball, and it stays
 // inside until it breaks out.
+// A ghost the Silph Scope hasn't shown, every color of it one haunting shade
+const GHOST_SHADE = 0x7a6a9a
+const ghosted = new WeakMap()
+const ghostColors = (colors) => recolored(colors, () => GHOST_SHADE, ghosted)
+
 function foePixel(rows, target, columns = stripColumns()) {
   if (foeBlinks(S.wild, S.tick)) return () => null
   const held = S.wild.phase === 'throw' ? throwStage(S.wild.throw, S.tick) : null
@@ -251,7 +257,7 @@ function foePixel(rows, target, columns = stripColumns()) {
   const sheet = sprite.variants[S.wild.variant]
   const walking = S.wild.phase === 'entering' || S.wild.phase === 'fleeing'
   const frame = frameAt(walking ? sheet.walk : sheet.idle, S.tick * TICK_MS)
-  const colors = wildColors(COLORS[foe][S.wild.variant], S.nowMs)
+  const colors = S.wild.ghost ? ghostColors(COLORS[foe][S.wild.variant]) : wildColors(COLORS[foe][S.wild.variant], S.nowMs)
   const flip = S.wild.phase === 'fleeing'
   const top = rows * 2 - sprite.height + (walking ? WALK_DROP[foe][S.wild.variant] : 0)
   const left = foeX(S.wild, wildAt()) + foeJolt(S.wild, S.tick)
@@ -264,7 +270,7 @@ function foePixel(rows, target, columns = stripColumns()) {
   }
   if (S.wild.attack && !held && !walking) return foeMovePixel(sprite, frame, colors, { left, top, rows, target, columns })
   if (held?.stage !== 'open') {
-    pixel.pupils = pupilsAt(foe, S.wild.variant, walking ? 'walk' : 'idle', frame, { left, top, mirrored: flip })
+    pixel.pupils = S.wild.ghost ? [] : pupilsAt(foe, S.wild.variant, walking ? 'walk' : 'idle', frame, { left, top, mirrored: flip })
     return pixel
   }
   const scale = 1 - (held.t + 1) / (THROW_TICKS.open + 1)
@@ -304,16 +310,20 @@ function throwStamps(rows, from) {
   const mid = foeMiddle(rows)
   const rest = rows * 2 - BALL.length
   const top = mid.y - Math.floor(BALL.length / 2)
-  const at = (y, art, colors = BALL_COLORS) => stamp(mid.x - BALL_HALF, y, art, colors)
+  // In the colors of the ball thrown
+  const { top: R, mark: h } = ballNamed(S.wild.ball)
+  const shell = { ...BALL_COLORS, R, h }
+  const light = { ...LIGHT_COLORS, R, h }
+  const at = (y, art, colors = shell) => stamp(mid.x - BALL_HALF, y, art, colors)
   if (stage === 'arc') {
     const u = (t + 1) / THROW_TICKS.arc
     const x = Math.round(from.x + (mid.x - from.x) * u)
     const y = Math.round(from.y + (top - from.y) * u - ARC_PIXELS * 4 * u * (1 - u))
-    return { over: [stamp(x - BALL_HALF, Math.max(0, y), BALL, BALL_COLORS)], under: [] }
+    return { over: [stamp(x - BALL_HALF, Math.max(0, y), BALL, shell)], under: [] }
   }
   if (stage === 'open') {
     const art = OPEN[Math.min(t, OPEN.length - 1)]
-    return { over: [at(top - (art.length - BALL.length), art, LIGHT_COLORS)], under: [] }
+    return { over: [at(top - (art.length - BALL.length), art, light)], under: [] }
   }
   if (stage === 'drop') {
     const since = t - S.wild.throw.drop
@@ -332,10 +342,10 @@ function throwStamps(rows, from) {
   if (stage === 'breakout') {
     if (t < THROW_TICKS.open) {
       const art = OPEN[Math.min(t, OPEN.length - 1)]
-      return { over: [at(rest - (art.length - BALL.length), art, LIGHT_COLORS)], under: [] }
+      return { over: [at(rest - (art.length - BALL.length), art, light)], under: [] }
     }
     const flash = FLASH[Math.min(FLASH.length - 1, Math.floor((t - THROW_TICKS.open) / 2))]
-    return { over: [at(rest - (flash.length - BALL.length), flash, LIGHT_COLORS)], under: [] }
+    return { over: [at(rest - (flash.length - BALL.length), flash, light)], under: [] }
   }
   return { over: [], under: [] }
 }

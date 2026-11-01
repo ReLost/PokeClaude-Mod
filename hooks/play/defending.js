@@ -50,7 +50,8 @@ export function stepDefense($) {
   // A gym's leader fights back whatever the setting, Cozy mode having no gyms
   const fights = wild?.gym ? true : S.foesFight
   if (!fights && wild?.attack) S.wild = { ...wild, attack: null }
-  if (!fights || wild?.phase !== 'battle') return
+  // A ghost only haunts, never hitting
+  if (!fights || wild?.phase !== 'battle' || wild.ghost) return
   const every = Math.round(difficultyOf(S.difficulty).foeEveryMs / TICK_MS)
   if (wild.attack) {
     const age = S.tick - wild.attack.start

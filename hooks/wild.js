@@ -59,10 +59,11 @@ const catchChance = (wild) => (wild.hp === 0 ? 1 : TIERS[wild.tier].catch * (1 -
 // The times the ball rocks before it clicks shut, or before the foe breaks out
 const shakesFor = (chance, caught) => (caught ? 3 : Math.min(3, Math.floor(chance * 4)))
 
-// Throw a ball, rolling its outcome up front. drop is how many pixels it falls from the foe to the ground.
-export function thrownWild(wild, tick, drop) {
+// Throw a ball, rolling its outcome up front. drop is how many pixels it falls from the foe to the
+// ground, and boost how much better than a Poké Ball the ball holds, Infinity for a sure one.
+export function thrownWild(wild, tick, drop, boost = 1) {
   const throws = wild.throws + 1
-  const chance = catchChance(wild)
+  const chance = boost === Infinity ? 1 : Math.min(1, catchChance(wild) * boost)
   const caught = rnd(wild.seed, throws) < chance
   return { ...wild, phase: 'throw', throws, throw: { start: tick, caught, shakes: shakesFor(chance, caught), drop } }
 }

@@ -18,6 +18,11 @@ import { S } from '../state.js'
 import { isFainted, isGone, isHealing } from '../status.js'
 import { buttonsClient, radioButtons } from './buttons.js'
 import { pictureGrid } from './panes.js'
+import { rodNow, rodWords } from '../fishing.js'
+import { keyItemsComing, keyItemsHeld } from '../keyitems.js'
+
+// A key item's picture in the Bag
+const KEY_PX = 48
 
 // Whether item works on the mon named now, for the items used on a mon
 function worksOn(item, name, level) {
@@ -66,7 +71,26 @@ export function bagScreen(elements, e, saved) {
   const { Box, Text } = elements
   const bag = bagOf(saved)
   const held = ITEMS.filter((item) => bag[item])
-  if (held.length === 0) return Text({ children: ['Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, quests, presents, and Mystery boxes.'] })
+  // The key items held, the rod first, as progress gives them, never used up, each its picture
+  // by what it does, and the ones still to come
+  const { Svg } = elements
+  const keyRow = ({ name, label = name, does }) =>
+    Box({
+      flexDirection: 'row',
+      gap: 1,
+      alignItems: 'center',
+      children: [Svg({ source: itemSvg(name), alt: name, width: KEY_PX, height: KEY_PX }), Box({ flexDirection: 'column', flexShrink: 1, children: [Text({ bold: true, children: [label] }), Text({ dimColor: true, children: [does] })] })],
+    })
+  const coming = keyItemsComing()
+  const rod = Box({
+    flexDirection: 'column',
+    children: [
+      Text({ bold: true, children: ['Earned as you go'] }),
+      ...[{ name: rodNow().name, label: '🎣 ' + rodNow().name, does: rodWords() }, ...keyItemsHeld()].map(keyRow),
+      ...(coming.length > 0 ? [Text({ dimColor: true, children: ['Still to come: ' + coming.join(' · ')] })] : []),
+    ],
+  })
+  if (held.length === 0) return Box({ flexDirection: 'column', gap: 1, children: [Text({ children: ['Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, quests, presents, and Mystery boxes.'] }), rod] })
   const kinds = ITEM_KINDS.map((kind) => ({ ...kind, items: kind.items.filter((item) => bag[item]) })).filter((kind) => kind.items.length > 0)
   // A kind filtered to whose last item was used up shows them all again
   const filter = kinds.some((kind) => kindKey(kind.name) === S.bagFilter) ? S.bagFilter : 'all'
@@ -89,6 +113,7 @@ export function bagScreen(elements, e, saved) {
       buttonsClient(elements, 'bag-filter', radioButtons(choices, 'bag-filter-' + filter)),
       ...sections,
       ...(picked ? itemCard(elements, picked, bag[picked]) : [Text({ dimColor: true, children: ['Click an item to see what it does and use it.'] })]),
+      rod,
     ],
   })
 }

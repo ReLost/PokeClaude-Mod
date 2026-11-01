@@ -2,6 +2,7 @@
 // run reaching a reward's days brings it.
 
 import { dayKey } from '../journal.js'
+import { S } from '../state.js'
 import { rewardAt, withWorkday } from '../workdays.js'
 import { giveItem } from './bag.js'
 import { note } from './journaling.js'
@@ -15,6 +16,7 @@ export async function markWorked($, now) {
   const next = withWorkday(streak, dayKey(now))
   if (next === streak) return
   await $.store.set('streak', next)
+  S.streakBest = Number(next.best) || 0
   const reward = rewardAt(next.run)
   if (!reward) return
   const days = next.run + ' days of work in a row'

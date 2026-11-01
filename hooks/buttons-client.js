@@ -25,5 +25,6 @@ export default function Buttons(props, surface) {
     const share = Math.floor(100 / buttons.length) + '%'
     return Box({ flexDirection: 'row', children: buttons.map((button) => Box({ width: share, justifyContent: 'center', children: [button] })) })
   }
-  return Box({ flexDirection: 'row', flexWrap: 'wrap', gap: 1, children: buttons })
+  // A column between buttons, and no empty row between the rows a long one wraps into
+  return Box({ flexDirection: 'row', flexWrap: 'wrap', columnGap: 1, rowGap: 0, children: buttons })
 }

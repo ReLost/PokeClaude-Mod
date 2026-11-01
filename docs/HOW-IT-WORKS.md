@@ -216,6 +216,7 @@ rocks, or the sea's waves. About half the wild mons that come by chance are ones
 there in Red and Blue. The Pokédex tab tells today's place and its mons not caught yet,
 `/pokemon map` lists the places, each one's mons caught, and today's, and `/pokemon map on`,
 or the World section of Settings, adds a map of them under the Pokédex tab (off by default).
+Cozy mode stays where it is, with no scenery or map.
 A mon's Pokédex entry tells the places it's found at. Four places have their legendary mon:
 Zapdos at the Power Plant, Articuno at Seafoam Islands, Moltres on Victory Road, and, after
 the Hall of Fame, Mewtwo in Cerulean Cave, each one wild mon in 8 that come by chance on
@@ -228,7 +229,34 @@ something bites one time in two, at most once in ten minutes: a wild Water-type 
 place, unless one came meanwhile. A question waiting on your answer casts no line. Some
 places have a mood, drawn with the weather: the night sky over Mt. Moon and the Pokémon
 Tower all day, snow at Seafoam, embers at Cinnabar, sparks at the Power Plant. A
-day's work at each of the 25 places earns the Kanto Tour Ribbon on the Trainer Card. Cozy mode stays where it is, with no scenery or map.
+day's work at each of the 25 places earns the Kanto Tour Ribbon on the Trainer Card.
+Snorlax sleeps across Route 12 and Cycling Road as the first wild mon of their day, once a
+day across your sessions, until /compact or the Poké Flute wakes it, or half an hour on it
+wanders off; a sleeping foe in battle
+has a Poké Flute button beside Catch and Attack while the Bag holds one. At the Pokémon
+Tower its own mons come as a Ghost until the fourth badge brings the Silph Scope: a grey
+shape no one can tell, hit, or catch, which never fights and fades away. The rod in hand
+grows with the badges: the Old Rod bites one time in three, two bites in three a Magikarp;
+the Good Rod, with the third badge, one time in two; the Super Rod, with the sixth, two
+times in three, one bite in eight a Dratini. The Bag shows the rod in hand and when the
+next comes, and the Pokédex's Today line names it on a day to fish. The day's summary in the journal tells the
+place worked at the most that day, a mon's Box card its favorite place, the one it spent
+the most time at, and the Trainer Card shows Kanto: each place's icon, bright once worked
+a day at, and the four legends, bright once caught. Cozy mode sets all of it aside but the
+card's Kanto. The Box tab can show the mons of one type only, its types as radio buttons.
+
+Key items come with your progress and are never used up, but for the Master Ball. The ball
+you throw is a Poké Ball, a Great Ball with the second badge, holding a mon half again as
+well, and an Ultra Ball with the fifth, twice as well. The Master Ball comes with the Hall of
+Fame and is kept for Mewtwo or Mew, whom it holds for sure, once. HM Surf, with the fifth
+badge, brings three wild mons in four of a place with water's own, and now and then a
+Lapras; HM Flash, at 10 species caught, does the same in caves. The Itemfinder, at 30
+species, makes Pickup find something every 30 turns, a place's own item one time in two.
+The Super Repel, at 50 species, passes over a wild mon of a species you have caught one
+time in two, picking another, so new ones come more. The Safari Pass, with the fifth badge, lets the Safari
+Zone's rarest come on its days. The Bicycle, at a 15-day streak, brings wild mons every 15
+to 30 minutes of work, unless /pokemon bicycle off puts it away. The Bag lists the ones held, each with its picture, and the ones
+still to come. Cozy mode keeps the balls and sets the rest aside.
 
 The Shiny Charm comes with every mon of the Pokédex caught but Mew, as the games give it,
 told once: shiny wild mons and Eggs then come three times as often.
@@ -242,8 +270,9 @@ Your work does the fighting. Each tool call and each answered turn banks a move,
 most, and the mon spends one every 6 to 8 s on a random move aimed at the foe. Each hit
 shrinks the HP bar over the foe's head. A common foe takes about 3 hits, a legendary about 10.
 
-`/pokemon catch` throws a Poké Ball. The odds rise as HP falls. At full HP the ball always
-breaks free, and a worn out foe at 0 HP is a sure catch. The ball rocks once per shake
+`/pokemon catch` throws your ball, a Poké Ball, or a Great or Ultra Ball as the badges bring
+them. The odds rise as HP falls. At full HP any but the Master Ball breaks free, and a worn
+out foe at 0 HP is a sure catch. The ball rocks once per shake
 before it clicks shut or the foe breaks out.
 
 The foe leaves after 4 minutes without a hit, 90 s after it's worn out, after 4 turns end
@@ -341,7 +370,7 @@ Below 4 rows it shows a line of text instead, like `Pikachu Lv 12 ●●●●�
 | `/pokemon needs` | Toggle food and happiness (on by default). Off, the faint and runaway clocks stop too |
 | `/pokemon sync` | Toggle syncing the mon across sessions (off by default, saved across sessions). On, every open session switches to the mon picked last in any of them, fetched mons included. Off, each session keeps its own. Open sessions take each other's feeds, XP, and the Egg's steps within 2 seconds, and sync or nuzlocke turned on in another within 10 |
 | `/pokemon autogarden` | Turn auto garden on or off (on by default, saved): the garden plants its empty plots, picking a berry by how common it is, and picks the ripe ones for you. Off, the Garden tab has buttons to plant and to pick |
-| `/pokemon autocatch`, `autohatch`, `autoopen`, `autofeed`, `autopet` | Turn an auto on or off, saved: auto catch throws a Poké Ball at a wild mon worn out to 0 HP, a sure catch; auto hatch hatches the Egg once it is ready; auto open opens a present as it comes; auto feed feeds a hungry mon, under 30% food, a berry, and auto pet pets a lonely one, under 30% happiness, its buddies as well, each filling the meter no higher than half, so the rest is yours to give, and a plain berry, the garden's kept for your own feeds. An auto never set is on in Cozy mode and off in the others, and once set it stays as you set it in every mode. Settings lists them under Auto, auto hatch from Trainer Lv. 4 and auto open from Lv. 7, and leaves those two out in Cozy mode, which sets Eggs and presents aside |
+| `/pokemon autocatch`, `autohatch`, `autoopen`, `autofeed`, `autopet` | Turn an auto on or off, saved: auto catch throws a ball at a wild mon worn out to 0 HP, a sure catch; auto hatch hatches the Egg once it is ready; auto open opens a present as it comes; auto feed feeds a hungry mon, under 30% food, a berry, and auto pet pets a lonely one, under 30% happiness, its buddies as well, each filling the meter no higher than half, so the rest is yours to give, and a plain berry, the garden's kept for your own feeds. An auto never set is on in Cozy mode and off in the others, and once set it stays as you set it in every mode. Settings lists them under Auto, auto hatch from Trainer Lv. 4 and auto open from Lv. 7, and leaves those two out in Cozy mode, which sets Eggs and presents aside |
 | `/pokemon autoevolve` | Toggle level evolutions starting on their own once idle (on by default). Off, the mon waits for `/pokemon evolve`, or on the desktop a ✨ Evolve button under the scene, which shows once it reaches its level or friendship |
 | `/pokemon stones` | Turn the stone evolution button on or off (on by default, saved). On the desktop a button under the scene evolves the mon on show with a stone or the Link Cable once it has the item and reaches Lv. 30, or Lv. 40 for a family's third form, a baby counting for none; in Cozy mode it needs no item. /pokemon evolve and the Bag evolve at any level |
 | `/pokemon bugs` | Toggle wild Bugs crawling out of failed commands (on by default, saved across sessions) |
@@ -366,10 +395,11 @@ Below 4 rows it shows a line of text instead, like `Pikachu Lv 12 ●●●●�
 | `/pokemon release <mon>` | Release a mon from your box. It starts over at its first level with fresh meters. The record as it was waits a week in the release bin, unless the bin holds a further grown one of its kind, as the reply says. A mon that ran away isn't binned: releasing it only frees its place |
 | `/pokemon release undo [mon]` | List the mons released in the last week, or bring one back just as it was, its meters waiting in the box as they were, or draining again if it comes back on show. The bin keeps one of each kind, the further grown. A mon of its kind in the box keeps its place, but for a fresh one that started over in place of a released mon on show, never caught, traded, named, or shiny, as long as it has grown no further. A mon is named by its key or as the list writes it, like `mr. mime`. Set aside in Cozy mode, which still fills the bin |
 | `/pokemon map` | Kanto's 25 places, a new one each day of work, today's marked, with each one's mons caught of all of them, and today's not caught yet |
+| `/pokemon bicycle on`, `/pokemon bicycle off` | Ride the Bicycle, or put it away (on once earned, saved; shown in Settings only once earned, and not in Cozy mode): wild mons every 15 to 30 minutes of work, or every 20 to 40 |
 | `/pokemon map on`, `/pokemon map off` | Show the map of Kanto under the Pokédex tab, or leave it out (off by default, saved): the places joined by their roads, each dot green with every mon of it caught, gold with some, today's ringed |
 | `/pokemon backup` | Back up the whole save to `~/.claude/pokemon-mod-backups`, outside the store's own file. Backups from before, in `~/.claude/pokemon-pane-backups`, are copied there once. It also backs itself up as a session starts (at most once an hour) and before a release or a nuzlocke loss. The newest 10 backups are kept, plus the first of each of the last 7 days |
 | `/pokemon restore`, `/pokemon restore <backup>` | List the backups, newest first, with the mon each shows, or bring one back at once. The save as it stands is backed up first, so a restore can be undone. Other open sessions pick it up on `/reload-plugins` |
-| `/pokemon catch` | Throw a Poké Ball at the wild mon. The odds rise as its HP falls |
+| `/pokemon catch` | Throw your ball at the wild mon. The odds rise as its HP falls |
 | `/pokemon run` | Send the wild mon away, or give up a gym battle |
 | `/pokemon gym` | Challenge the next gym's leader, from Trainer Lv. 3, once one of your mons is strong enough: Brock, Misty, Lt. Surge, Erika, Koga, Sabrina, Blaine, then Giovanni, one after another. On the desktop the Gyms tab's 🏟 Challenge button does the same, and a gym opening is told once in a toast. The leader sends out two or three mons in turn, and the mon on show fights them with your work as it fights a wild mon, the leader hitting back. Cozy mode sets the gyms aside. Types matter: a mon whose type hits the leader's mon hard wears it out in fewer hits, one it hits softly in more, and one it can't touch not at all, so show the right mon first. Mid-battle, when a mon of yours would clearly do better against the leader's mon standing, a 🔁 Switch button under the leader sends it in, the battle going on, as `/pokemon <mon>` does. In Indigo League the leader's mons come up to two levels short of yours, so a strong mon still finds a fight. Beating the last one wins the gym's badge, its TM as in Red and Blue (Brock's Bide, Misty's Bubble Beam, Lt. Surge's Thunderbolt, Erika's Mega Drain, Koga's Toxic, Sabrina's Psywave, Blaine's Fire Blast, and Giovanni's Fissure), which the winning mon learns at once, or which goes to the bag as an item when it knows the move already, an item, and 20 Trainer XP, the leader staying over the scene a moment to hand you the badge, and all eight crown your Trainer emblem. Badges won before the TMs bring theirs once. A TM that can't be given yet, the mon knowing its move and the Bag not open, waits until the Bag opens. With all eight badges and a mon at Lv. 55, the same command and button take on the Indigo Plateau: the Elite Four (Lorelei's Ice, Bruno's Fighting, Agatha's Ghost, and Lance's Dragon mons, three each), then Champion Blue, your rival, whose last mon is the starter that beats yours (the starter family you caught first). A run starts only with a ready team, the mon on show and its `/pokemon party`: every one at Lv. 30 or more, and one fully evolved, as the Gyms tab tells, listing your team with a ✅ or ❌ each and buttons that swap a mon short of it for the best spare one of your box. They come one after another in a run, the trainer over the scene showing which of the five they are: your mons keep their HP between battles, so switch and heal as you go, a Face button for the next one and a Potion button waiting over the scene between them, and a loss, a forfeit, or a mon that can't fight on starts the run again from Lorelei. Beating the Champion enters the mons that won into the Hall of Fame, on the Trainer Card and in the journal, sets fireworks off over the scene, gives a Rare Candy and a Max Revive, 50 Trainer XP the first time, and a green laurel around your Trainer emblem. The Plateau can be taken on again any time after. Losing leaves your mon on 1 HP, never fainted or lost, to try again, the leader having their say. A leader's mon can't be caught, and the leader waits while your mon sleeps |
 | `/pokemon gyms` | Your badges and the next gym, the rest a secret, then the Indigo Plateau's run, with the types strong and weak there and your best mons for it. On the desktop it also opens the Gyms tab, also behind 🏟 Gyms along the top of the mon's pane: the next gym's leader in pixels with a word for you, their team, a mon seen before with its level and one not yet as a shadow, when the gym opens, the types strong and weak against the leader's team, your three best mons for it, each a button that puts it on show, how the mon on show would fare (strong, even, weak, or can't hurt them all), and the Challenge button once you can take it on, then each gym as its leader with the badge at their feet, won ones in color and the rest in grey, and under them the Indigo Plateau: its five trainers in pixels, grey until met, the run so far, and the Hall of Fame with the latest Champion team's pictures. With all eight badges the Plateau's next trainer leads the tab, as a gym's leader does. While you battle a leader, the pane shows them over the scene, a ball for each of their mons, and on the desktop with the mon in the band, the band shows them at its left end, the switch button under them. The terminal has them in a line of words beside the scene |

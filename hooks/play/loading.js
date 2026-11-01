@@ -25,6 +25,7 @@ import { setProbe } from './probe.js'
 import { loadRoute } from './routing.js'
 import { saveStats } from './saving.js'
 import { keepVariantEarned, leaveBand, switchTo } from './switching.js'
+import { caughtCountOf } from '../dex.js'
 
 export async function loadPartyPicks($) {
   const saved = await $.store.get('partyPicks')
@@ -68,6 +69,10 @@ export async function loadSave($) {
   S.autoEvolve = (await $.store.get('autoEvolve')) !== false
   S.stoneButton = (await $.store.get('stoneButton')) !== false
   S.mapOn = (await $.store.get('kantoMap')) === true
+  S.bikeOn = (await $.store.get('bicycle')) !== false
+  S.caughtCount = caughtCountOf(await $.store.get('dex'))
+  S.streakBest = Number((await $.store.get('streak'))?.best) || 0
+  S.masterBallUsed = (await $.store.get('masterBall')) === 'used'
   S.autoGarden = (await $.store.get('autoGarden')) !== false
   await loadGyms($)
   await loadLeague($)

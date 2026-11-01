@@ -12,6 +12,7 @@ import { VARIANTS } from './sprites.js'
 import { S } from './state.js'
 import { storyNow } from './stories.js'
 import { thrownWild } from './wild.js'
+import { ballNow, hasMasterBall, MASTER_FOR } from './keyitems.js'
 
 // The wild mon on show, kept as data in wild.js, as the home mon faces it: its name, the
 // moves that reach it, the ball thrown at it, and a mon that ran away coming back as one
@@ -19,7 +20,7 @@ import { thrownWild } from './wild.js'
 // The foe as a sentence names it after an article, which a leader's mon goes without
 export const aWildName = () => (S.wild.gym ? '' : 'a ') + wildName()
 
-export const wildName = () => (S.wild.gym ? titled(leaderByKey(S.wild.gym.key, S.leagueRoster)) + "'s " : S.wild.variant === 'shiny' ? 'shiny wild ' : 'wild ') + displayName(S.wild.mon)
+export const wildName = () => S.wild.ghost ? 'Ghost' : (S.wild.gym ? titled(leaderByKey(S.wild.gym.key, S.leagueRoster)) + "'s " : S.wild.variant === 'shiny' ? 'shiny wild ' : 'wild ') + displayName(S.wild.mon)
 
 // Ditto in disguise shows itself, saying so
 export function unmaskDitto() {
@@ -32,6 +33,7 @@ export function unmaskDitto() {
 // from the foe's middle to the ground.
 export function catchCommand() {
   if (S.wild?.phase !== 'battle' && S.wild?.phase !== 'throw') return { text: 'There\'s no wild Pokémon here.' }
+  if (S.wild.ghost) return { text: "It's a Ghost! A ball can't catch what no one can see. The Silph Scope, with your fourth badge, would show what it is." }
   if (S.wild.gym) return { text: S.leagueRoster.some((m) => m.key === S.wild.gym.key) ? "You can't catch a trainer's Pokémon!" : "You can't catch a Gym Leader's Pokémon!" }
   const buddy = visitedBuddy()
   if ((buddy ? buddy.attack : S.attack) || S.wild.phase === 'throw') return { text: 'Wait for the move to end.' }
@@ -39,8 +41,16 @@ export function catchCommand() {
   const unmasked = S.wild.ditto ? unmaskDitto() + ' ' : ''
   const rows = buddy ? buddyRows(buddy) : bandRows()
   const drop = Math.max(0, rows * 2 - BALL.length - (foeMiddle(rows).y - Math.floor(BALL.length / 2)))
-  S.wild = thrownWild(S.wild, S.tick, drop)
-  return { text: unmasked + 'You threw a Poké Ball!' }
+  // The Master Ball, kept for Mewtwo or Mew, holds one for sure, and goes; one worn out, which
+  // any ball holds, or your own come back, keeps it
+  if (MASTER_FOR.includes(S.wild.mon) && S.wild.hp > 0 && !S.wild.runaway && hasMasterBall()) {
+    S.masterBallUsed = true
+    S.wild = { ...thrownWild(S.wild, S.tick, drop, Infinity), masterBall: true, ball: 'Master Ball' }
+    return { text: unmasked + 'You threw the Master Ball!' }
+  }
+  const ball = ballNow()
+  S.wild = { ...thrownWild(S.wild, S.tick, drop, ball.boost), ball: ball.name }
+  return { text: unmasked + 'You threw ' + (ball.name === 'Ultra Ball' ? 'an ' : 'a ') + ball.name + '!' }
 }
 
 // The moves that can reach a foe in front of the mon, or of another mon of yours

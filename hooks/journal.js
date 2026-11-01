@@ -1,6 +1,7 @@
 import { DEX, isCaught } from './dex.js'
 import { displayName } from './names.js'
 import { pagesWithin } from './pages.js'
+import { ROUTES } from './routes.js'
 import { pad2, plural, shortDate } from './texts.js'
 
 // The journal: what happened to your mons, kept in the store, oldest first, JOURNAL_MAX
@@ -65,12 +66,12 @@ export function journalDays(entries, now) {
 // The day's tally, kept in the store while the day lasts: { day, turns, caught, hatched,
 // evolved, levels: { mon: levels grown } } and for the year in review, as yearly.js folds
 // it, workMs, shiny, rains, bugsFixed, and maps of tools, projects, and specials counted by
-// name, and for the week's, together: { mon: ms spent with you }. Day like 2026-10-28 in
-// local time.
+// name, and for the week's, together: { mon: ms spent with you }, and places: { index of a
+// route's place: turns there }. Day like 2026-10-28 in local time.
 export const dayKey = (at) => new Date(at).getFullYear() + '-' + pad2(new Date(at).getMonth() + 1) + '-' + pad2(new Date(at).getDate())
 export const tallyFor = (saved, at) =>
   saved && typeof saved === 'object' && saved.day === dayKey(at) ? saved : { day: dayKey(at), turns: 0, caught: 0, hatched: 0, evolved: 0, levels: {} }
-const MAP_FIELDS = ['levels', 'tools', 'projects', 'specials', 'together']
+const MAP_FIELDS = ['levels', 'tools', 'projects', 'specials', 'together', 'places']
 export const withTally = (tally, field, name, count) =>
   MAP_FIELDS.includes(field)
     ? { ...tally, [field]: { ...tally[field], [name]: (tally[field]?.[name] ?? 0) + count } }
@@ -99,12 +100,19 @@ export function endOfDay(day) {
   return new Date(year, month - 1, date, 23, 59, 59).getTime()
 }
 
-// A day's tally as the journal's entry at the end of that day, like "Day: 120 turns,
-// 3 caught, 1 hatched. Dragonair +2 lv", or null for a day with nothing in it
+// A day's tally as the journal's entry at the end of that day, like "Day at 🌲 Viridian
+// Forest: 120 turns, 3 caught, 1 hatched. Dragonair +2 lv", or null for a day with nothing in it
 export function daySummary(tally, nameOf) {
   const parts = tallyParts(tally, nameOf)
   if (parts.counts.length + parts.grown.length === 0) return null
-  return { at: endOfDay(tally.day), kind: 'day', text: 'Day: ' + partsText(parts) }
+  const place = dayPlace(tally)
+  return { at: endOfDay(tally.day), kind: 'day', text: (place ? 'Day at ' + place.icon + ' ' + place.name + ': ' : 'Day: ') + partsText(parts) }
+}
+
+// The place of the routes a day was worked at the most, or null
+function dayPlace(tally) {
+  const [top] = Object.entries(tally.places ?? {}).filter(([i, turns]) => ROUTES[i] && Number.isFinite(turns)).sort((a, b) => b[1] - a[1])
+  return top ? ROUTES[top[0]] : null
 }
 
 // /pokemon journal's answer: the latest count entries, by day

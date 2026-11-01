@@ -93,7 +93,7 @@ test('the first turn of a new day moves you on, told once, and the band shows th
   ])
   await clock.advance(1000)
   expect(paints(blits.at(-1), GRASS)).toBe(true)
-  expect(await run($, 'map')).toContain('▶ 2.  🌿 Route 22')
+  expect(await run($, 'map')).toContain('▶ 2.  Route 22          0/7    🌿')
 })
 
 test('Cozy mode stays where it is, with no scenery and no map', { timeoutMs: 60000 }, async ($, on) => {

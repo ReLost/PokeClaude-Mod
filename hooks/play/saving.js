@@ -1,7 +1,7 @@
 // The mons' records and the Pokédex in the store every session shares: saved, read back
 // fresh, and counted.
 
-import { hasShinyCharm, mergedDexEntry } from '../dex.js'
+import { caughtCountOf, hasShinyCharm, mergedDexEntry } from '../dex.js'
 import { S } from '../state.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
@@ -16,6 +16,7 @@ export async function markDex($, key, patch) {
   if (JSON.stringify(entry) === JSON.stringify(dex[key])) return
   dex[key] = entry
   await $.store.set('dex', dex)
+  S.caughtCount = caughtCountOf(dex)
   panesChanged()
   if (hasShinyCharm(dex) && !hasShinyCharm(saved)) {
     $.ui.toast('✨ Every Pokémon but Mew caught! Professor Oak gives you the Shiny Charm: shiny Pokémon turn up three times as often.')

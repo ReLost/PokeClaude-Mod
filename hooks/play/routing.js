@@ -40,9 +40,12 @@ async function visit($, indexes) {
 // place's scenery, mood, legend, and fishing, the save and its journey left as they are;
 // /pokemon place off goes back. Null with debug off, so it answers as an unknown command.
 export async function placeCommand($, typed) {
-  if ((await $.store.get('debug')) !== true) return null
-  if (S.cozy) return cozyAside('Routes and the map')
-  if (typed === '' || typed === 'off') {
+  // Off works with debug off too, so a try left on never sticks
+  const off = typed === '' || typed === 'off'
+  if (!off && (await $.store.get('debug')) !== true) return null
+  if (!off && S.cozy) return cozyAside('Routes and the map')
+  if (off && S.placeTried === null && (await $.store.get('debug')) !== true) return null
+  if (off) {
     S.placeTried = null
     $.ui.invalidate('ui.render')
     return { text: 'Back to today\'s place' + (placeNow() ? ', ' + placeNow().icon + ' ' + placeNow().name : '') + '.' }
@@ -61,6 +64,6 @@ export async function mapCommand($) {
   const saved = await $.store.get('dex')
   const dex = saved && typeof saved === 'object' ? saved : {}
   const place = placeNow()
-  const lines = ROUTES.map((p, i) => (p === place ? '▶ ' : '  ') + (i + 1 + '. ').padEnd(4) + p.icon + ' ' + p.name.padEnd(18) + placeCaught(p, dex) + '/' + wildOf(p).length)
+  const lines = ROUTES.map((p, i) => (p === place ? '▶ ' : '  ') + (i + 1 + '. ').padEnd(4) + p.name.padEnd(18) + (placeCaught(p, dex) + '/' + wildOf(p).length).padEnd(7) + p.icon)
   return { text: [placeLine(dex), 'Kanto, a place for each day of work:', ...lines].join('\n') }
 }

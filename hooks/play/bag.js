@@ -9,6 +9,7 @@ import { isDown } from '../status.js'
 import { isOpen } from '../trainerlevel.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
+import { hasKey } from '../keyitems.js'
 
 // An item's name with a or an before it
 export const withArticle = (item) => (/^[AEIOU]/.test(item) ? 'an ' : 'a ') + item
@@ -33,10 +34,14 @@ export async function giveItem($, item, from) {
 // place's, like a Moon Stone at Mt. Moon. It's the turn halfway through, off the round counts
 // Mew and the like come at. Cozy mode, which sets items aside, finds none.
 const PICKUP_TURNS = 50
+// With the Itemfinder, Pickup finds something every ITEMFINDER_TURNS
+const ITEMFINDER_TURNS = 30
 export async function pickUp($, turns) {
-  if (S.cozy || !isOpen('bag') || isDown() || turns % PICKUP_TURNS !== PICKUP_TURNS / 2) return
+  const every = hasKey('itemfinder') ? ITEMFINDER_TURNS : PICKUP_TURNS
+  if (S.cozy || !isOpen('bag') || isDown() || turns % every !== every / 2) return
   S.hopStart = S.tick
-  const found = placeFind(Math.random)
+  // A place tried in debug finds nothing of its own
+  const found = S.placeTried === null ? placeFind(Math.random, hasKey('itemfinder')) : null
   const at = found ? ' at ' + placeNow().icon + ' ' + placeNow().name : ''
   await giveItem($, found ?? dropFor('pickup', 'common', Math.random), 'that ' + nameOf(S.mon) + ' dug up' + at)
 }

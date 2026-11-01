@@ -1,6 +1,8 @@
 import { DEX } from './dex.js'
 import { BERRY_ITEMS } from './garden.js'
 import { evolutionsOf } from './evolutions.js'
+import { rodText } from './fishing.js'
+import { keyItemsComing, keyItemsHeld } from './keyitems.js'
 import { GYMS, TM_ITEMS, tmItem, tmTeaches } from './gyms.js'
 import { displayName } from './names.js'
 import { orList } from './texts.js'
@@ -100,10 +102,16 @@ export function dropFor(source, tier, random) {
 }
 
 // /pokemon bag's answer: each item held, its count, and what it does
+// The key items as lines: the rod, the others held, and the ones still to come
+function keyItemsText() {
+  const coming = keyItemsComing()
+  return [rodText(), ...keyItemsHeld().map((item) => '🗝 ' + item.name + ': ' + item.does + '.'), ...(coming.length > 0 ? ['Still to come: ' + coming.join(', ') + '.'] : [])]
+}
+
 export function bagText(bag) {
   const held = ITEMS.filter((item) => bag[item])
-  if (held.length === 0) return 'Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.'
+  if (held.length === 0) return ['Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.', ...keyItemsText()].join('\n')
   const width = Math.max(...held.map((item) => item.length)) + 2
   const rows = held.map((item) => '  ' + (item + ' ×' + bag[item]).padEnd(width + 3) + itemUse(item))
-  return ['Your bag:', ...rows, '/pokemon use <item> [mon] uses one.'].join('\n')
+  return ['Your bag:', ...rows, '/pokemon use <item> [mon] uses one.', ...keyItemsText()].join('\n')
 }

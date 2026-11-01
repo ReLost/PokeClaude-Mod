@@ -162,6 +162,8 @@ export const S = {
   // Today's place along the routes, as routes.js keeps it, null before the first, and a place
   // /pokemon place tries in this session alone, by its index, or null
   route: null,
+  // The type the Box tab shows only, or null for all
+  boxType: null,
   placeTried: null,
   // The Egg carried, as egg.js keeps it, and while it hatches here, the tick it started
   egg: null,
@@ -241,6 +243,13 @@ export const S = {
   stoneButton: true,
   // The map of Kanto under the Pokédex tab, as /pokemon map on and off set
   mapOn: false,
+  // Riding the Bicycle once earned, on unless /pokemon bicycle off
+  bikeOn: true,
+  // What the key items are earned by: the species caught, the best streak of days, and the
+  // Master Ball thrown already
+  caughtCount: 0,
+  streakBest: 0,
+  masterBallUsed: false,
   // The bag as last read for the panes, and the S.paneVersion it was read at
   bagRead: null,
   // With /pokemon bugs off, a failed command calls no Bug

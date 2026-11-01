@@ -24,6 +24,9 @@ import { loadPartyPicks } from './loading.js'
 import { applyMode, modeBusy } from './modes.js'
 import { freshen, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
 import { leaveBand, switchTo } from './switching.js'
+import { gymsOf, leagueStateOf } from '../gyms.js'
+import { caughtCountOf } from '../dex.js'
+import { panesChanged } from './panes.js'
 
 // Saves both meters as they are now before the drain rate changes, so the slower
 // rate only covers the time asleep. The buddies are tucked in and woken with the mon.
@@ -174,6 +177,18 @@ async function syncBonuses($) {
   S.syncOn = (await $.store.get('sync')) === true
   S.nuzlockeOn = (await $.store.get('nuzlocke')) === true
   S.mapOn = (await $.store.get('kantoMap')) === true
+  S.bikeOn = (await $.store.get('bicycle')) !== false
+  // The Master Ball spent, or a best streak reached, in another session changes the Bag here
+  const keys = S.masterBallUsed + ' ' + S.streakBest
+  S.masterBallUsed = (await $.store.get('masterBall')) === 'used'
+  S.streakBest = Math.max(S.streakBest, Number((await $.store.get('streak'))?.best) || 0)
+  if (keys !== S.masterBallUsed + ' ' + S.streakBest) panesChanged()
+  // Badges, the Hall of Fame, and the species caught, as the key items and the ghosts read
+  // them; each only grows, so one this session has and hasn't saved yet stays
+  S.gyms = { ...S.gyms, ...gymsOf(await $.store.get('gyms')) }
+  const fame = leagueStateOf(await $.store.get('league')).fame
+  if (fame.length > S.league.fame.length) S.league = { ...S.league, fame }
+  S.caughtCount = Math.max(S.caughtCount, caughtCountOf(await $.store.get('dex')))
   S.restedTurns = Number(await $.store.get('rested')) || 0
   S.luckyTurns = Number(await $.store.get('lucky')) || 0
   S.sootheTurns = Number(await $.store.get('soothe')) || 0

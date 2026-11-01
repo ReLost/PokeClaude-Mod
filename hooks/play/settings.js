@@ -10,6 +10,7 @@ import { GYMS } from '../gyms.js'
 import { isOpen, roadmapLines, TRAINER_LEVELS } from '../trainerlevel.js'
 import { SETTINGS } from '../texts.js'
 import { buttonsClient, radioButtons } from './buttons.js'
+import { KEY_ITEMS } from '../keyitems.js'
 
 // A choice of one, radio style, and under it a bulleted row for each thing that sets the
 // choices apart, the one on bright and the others dim, so what changes shows at a glance. In
@@ -81,7 +82,7 @@ const SECTIONS = [
   ['⚔️', 'Game', { showall: ['🔓', 'Show everything'], difficulty: ['🏆', 'Difficulty'], foes: ['🥊', 'Wild mons hit back'], nuzlocke: ['💀', 'Nuzlocke'], mode: ['🎮', 'Mode'], autoevolve: ['✨', 'Evolve on its own'], stones: ['💎', 'Stone evolution button'], quests: ['📜', 'Daily quests'] }],
   ['🐾', 'Care', { needs: ['🍓', 'Food and happiness'], autogarden: ['🌱', 'Auto garden'], wander: ['👣', 'Wander while idle'] }],
   ['🤖', 'Auto', { autocatch: ['🎯', 'Auto catch'], autohatch: ['🥚', 'Auto hatch'], autoopen: ['🎁', 'Auto open'], autofeed: ['🫐', 'Auto feed'], autopet: ['💗', 'Auto pet'] }],
-  ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'], map: ['🗺️', 'Map of Kanto'] }],
+  ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'], map: ['🗺️', 'Map of Kanto'], bicycle: ['🚲', 'Bicycle'] }],
   ['🖥️', 'Display', { pane: ['🪟', 'Docked pane'], width: ['↔️', 'Pane width'], size: ['🔍', 'Band size'], emoji: ['😀', 'Emoji meters'] }],
   ['⚡', 'Performance', { motion: ['🎞️', 'Smoothness'], images: ['🖼️', 'Pixel images'] }],
   ['🔗', 'Sessions', { sync: ['🔄', 'Same mon in every session'] }],
@@ -130,17 +131,19 @@ function section(elements, [icon, title, named], rows, columns) {
 }
 
 // The settings Cozy mode sets aside, which it leaves out
-const COZY_ASIDE = ['difficulty', 'foes', 'nuzlocke', 'quests', 'autohatch', 'autoopen', 'autogarden', 'map']
+const COZY_ASIDE = ['difficulty', 'foes', 'nuzlocke', 'quests', 'autohatch', 'autoopen', 'autogarden', 'map', 'bicycle']
 // The settings only the terminal heeds, which the desktop's tab leaves out: pixel images draw
 // the terminal's band, and a pane dragged wider on the desktop wins over its width
 const TERMINAL_ONLY = ['images', 'width']
+// The settings of a key item, left out until it is earned
+const EARNED_BY = { bicycle: () => KEY_ITEMS.bicycle.earned() }
 // The settings of a feature the trainer's level opens, left out until then
 const OPENED_BY = { difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', quests: 'quests', autogarden: 'garden', stones: 'bag', autohatch: 'eggs', autoopen: 'bag', map: 'collection' }
 
 // The Settings tab, columns wide: every setting, in its section
 export function settingsScreen(elements, columns) {
   const { Box, Svg, Text } = elements
-  const shut = (name) => OPENED_BY[name] && !isOpen(OPENED_BY[name])
+  const shut = (name) => (OPENED_BY[name] && !isOpen(OPENED_BY[name])) || (EARNED_BY[name] && !EARNED_BY[name]())
   const shown = SETTINGS.filter((row) => !TERMINAL_ONLY.includes(nameOf(row)) && !shut(nameOf(row)) && !(S.cozy && COZY_ASIDE.includes(nameOf(row))))
   const placed = new Set(SECTIONS.flatMap(([, , named]) => Object.keys(named)))
   const others = shown.filter((row) => !placed.has(nameOf(row)))

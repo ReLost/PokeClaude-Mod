@@ -13,10 +13,12 @@ import { careOf, turnXp } from '../levels.js'
 import { bumpStat, statNow } from '../meters.js'
 import { displayName } from '../names.js'
 import { bumpFriendship, FRIENDSHIP, friendshipWords, knownMoves, levelOf, nameOf, ownsKind, readyToEvolve, ribbonsAt, togetherOf, xpOf } from '../records.js'
+import { realPlaceIndex } from '../routes.js'
 import { S } from '../state.js'
 import { isDown, isFainted, isGone, isPetted, markActive } from '../status.js'
 import { andList } from '../texts.js'
 import { TM_USES, withToolCalls } from '../tms.js'
+import { isOpen } from '../trainerlevel.js'
 import { giveItem, spendTurn } from './bag.js'
 import { wakeFoe } from './battling.js'
 import { logOnce } from './errors.js'
@@ -206,16 +208,19 @@ export async function gainXp($, durationMs) {
   return [S.mon, ...earning]
 }
 
-// A turn spent with you, on show or as a buddy, in the mon's diary: its time, the turn, and
-// the day, once a day. A ribbon its hours earn is told, but not in Cozy mode.
+// A turn spent with you, on show or as a buddy, in the mon's diary: its time, the turn, the
+// day, once a day, and the time at today's place. A ribbon its hours earn is told, but not
+// in Cozy mode.
 function spendTogether($, name, durationMs) {
   const was = togetherOf(name) ?? { ms: 0, turns: 0, days: 0, day: null }
   const day = dayKey(S.nowMs)
+  const place = realPlaceIndex()
+  const places = place >= 0 ? { ...was.places, [place]: (Number(was.places?.[place]) || 0) + durationMs } : was.places
   S.stats[name] = {
     ...S.stats[name],
-    together: { ms: was.ms + durationMs, turns: was.turns + 1, days: was.days + (was.day === day ? 0 : 1), day },
+    together: { ms: was.ms + durationMs, turns: was.turns + 1, days: was.days + (was.day === day ? 0 : 1), day, ...(places ? { places } : {}) },
   }
-  if (S.cozy) return
+  if (S.cozy || !isOpen('collection')) return
   const had = ribbonsAt(was.ms).length
   for (const ribbon of ribbonsAt(was.ms + durationMs).slice(had)) {
     $.ui.toast('🎀 ' + nameOf(name) + ' earned the ' + ribbon.name + ' Ribbon: ' + ribbon.hours + ' h of work together!')

@@ -51,6 +51,8 @@ export const SHINY_ODDS = 1 / 128
 // an Egg from a mon another trainer sent
 export const CHARM_ROLLS = 2
 export const MASUDA_ROLLS = 3
+// How many species of the Pokédex are caught
+export const caughtCountOf = (dex) => DEX.filter((key) => isCaught(dex?.[key])).length
 export const hasShinyCharm = (dex) => DEX.every((key) => key === 'mew' || isCaught(dex?.[key]))
 const FEMALE_FORM = Object.fromEntries(Object.entries(BASE_FORM).map(([female, base]) => [base, female]))
 

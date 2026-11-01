@@ -4,13 +4,35 @@
 
 import { stamp } from './art.js'
 import { TICK_MS } from './constants.js'
-import { placeNow } from './routes.js'
+import { placeNow, ROUTES } from './routes.js'
 import { S } from './state.js'
+import { andList } from './texts.js'
 import { isAsleep, isDown, isTuckedIn } from './status.js'
 
 const FISH_TICKS = 60000 / TICK_MS
 // The least time between two bites
 export const FISH_GAP_MS = 10 * 60 * 1000
+
+// The rod in hand, by the gym badges won: the Old Rod from the start, the Good Rod with the
+// third, the Super Rod with the sixth. Each bites more often, the Old Rod mostly hooking a
+// Magikarp, and the Super Rod now and then a Dratini, as in the Safari Zone.
+export const RODS = [
+  { name: 'Old Rod', badges: 0, bite: 1 / 3, special: ['magikarp', 2 / 3], does: 'a bite one time in three, mostly a Magikarp' },
+  { name: 'Good Rod', badges: 3, bite: 1 / 2, special: null, does: "a bite one time in two, the place's Water types" },
+  { name: 'Super Rod', badges: 6, bite: 2 / 3, special: ['dratini', 1 / 8], does: 'a bite two times in three, now and then a Dratini' },
+]
+const BADGE_WORDS = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth']
+export const rodNow = () => RODS.findLast((rod) => Object.keys(S.gyms).length >= rod.badges)
+
+// What the rod in hand does, for the Bag: what it hooks, where it fishes, and the next one
+export function rodWords() {
+  const rod = rodNow()
+  const next = RODS.find((r) => r.badges > rod.badges)
+  const places = andList(ROUTES.filter((place) => place.fishing).map((place) => place.icon + ' ' + place.name))
+  const does = rod.does[0].toUpperCase() + rod.does.slice(1)
+  return does + ', at ' + places + ' on a tool call of a minute or more.' + (next ? ' The ' + next.name + ' comes with the ' + BADGE_WORDS[next.badges] + ' badge.' : '')
+}
+export const rodText = () => '🎣 ' + rodNow().name + ': ' + rodWords()
 
 // A tool call starting casts the line, unless one already did
 export function castLine() {

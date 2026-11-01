@@ -4,6 +4,7 @@
 import { buddyNamed } from '../buddy.js'
 import { boxOf } from '../card.js'
 import { dexKey } from '../dex.js'
+import { MON_TYPES, TYPES } from '../types.js'
 import { SPRITES } from '../frames.js'
 import { bagOf, bagText } from '../items.js'
 import { cozyAside } from '../modes.js'
@@ -271,6 +272,10 @@ export function registerTabs(on) {
     const dex = savedDex && typeof savedDex === 'object' ? savedDex : {}
     const total = boxOf({ stats }).length
     if (total === 0) return Text({ children: ['Your box is empty. Catch a wild mon, or finish a turn, to start raising one.'] })
+    // The types of the mons in the box, to show only one; one none has any more shows all
+    const boxTypes = boxOf({ stats }).map((m) => MON_TYPES[dexKey(m.name)] ?? [])
+    const types = [{ key: 'box-type-all', label: 'All types' }, ...TYPES.filter((t) => boxTypes.some((ts) => ts.includes(t))).map((t) => ({ key: 'box-type-' + t, label: t }))]
+    if (S.boxType && !types.some((t) => t.label === S.boxType)) S.boxType = null
     const entries = boxEntries(stats, dex, bagOf(await $.store.get('bag')))
     const grid = dexGrid(e.props.bodyColumns, e.props.scroll.bodyRows - 8)
     const pages = pagesWithin(entries, pageFit(grid), (m) => m.svg.length, BOX_BUDGET)
@@ -312,9 +317,10 @@ export function registerTabs(on) {
       children: [
         buttonsClient(elements, 'box-order', radioButtons(orders, 'box-order-' + (BOX_ORDERS[S.boxOrder] ? S.boxOrder : 'level'))),
         buttonsClient(elements, 'box-filter', radioButtons(filters, 'box-filter-' + (S.boxFilter === 'ready' ? 'ready' : 'all'))),
+        buttonsClient(elements, 'box-type', radioButtons(types, 'box-type-' + (S.boxType ?? 'all'))),
       ],
     })
-    const tiles = entries.length > 0 ? pictureGrid(elements, pages[S.boxPage], grid.across, 'box') : Text({ dimColor: true, children: ['No mon in your box can evolve now.'] })
+    const tiles = entries.length > 0 ? pictureGrid(elements, pages[S.boxPage], grid.across, 'box') : Text({ dimColor: true, children: [S.boxType ? 'No ' + S.boxType + '-type mon in your box can evolve now.' : 'No mon in your box can evolve now.'] })
     // Released lately, a click bringing one back as it was
     const released = S.cozy ? [] : await releasedOf($)
     const bin = released.length === 0

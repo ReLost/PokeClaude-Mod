@@ -175,6 +175,15 @@ function bagTiles(bag) {
   return `<div class="items">${held.map(chip).join('')}</div>`
 }
 
+// Kanto as the card shows it: its places' icons in the order you go, bright once worked a day
+// at, and the legendary mons found at them, bright once caught
+function kantoRow(tour, dex) {
+  const visited = new Set(Array.isArray(tour) ? tour.filter(Number.isInteger) : [])
+  const places = ROUTES.map((place, i) => `<span class="${visited.has(i) ? 'on' : ''}" title="${escape(place.name)}">${place.icon}</span>`).join('')
+  const legends = ROUTES.filter((place) => place.legend).map((place) => `<span class="${isCaught(dex[place.legend]) ? 'on' : ''}" title="${escape(displayName(place.legend) + ', at ' + place.name)}">${place.icon} ${displayName(place.legend)}</span>`).join('')
+  return `<div class="kanto">${places}</div><div class="kanto legends">${legends}</div>`
+}
+
 // The Pokédex as one strip, a cell for each mon: caught, seen, or not met yet
 function dexStrip(dex) {
   const cells = DEX.map((key, i) => {
@@ -278,6 +287,10 @@ dt { color: var(--muted) } dd { margin: 0; text-align: right; font-weight: 500 }
 .item { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 3px 10px 3px 6px; border: 2px solid var(--rule); border-radius: 999px; cursor: default }
 .item i { width: 12px; height: 12px; border-radius: 50%; display: block; flex-shrink: 0; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.2) }
 .item b { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums }
+.kanto { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 18px; margin-top: 6px }
+.kanto span { opacity: 0.25; filter: grayscale(1) }
+.kanto span.on { opacity: 1; filter: none }
+.kanto.legends { font-size: 13px; gap: 6px 14px }
 .review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 6px }
 .review h3 { font-family: var(--display); font-weight: 500; font-size: 16px; margin: 0 0 6px }
 .none { margin: 0; color: var(--muted); font-size: 13px }
@@ -366,6 +379,7 @@ ${hall}
 <section><span class="label">Ribbons</span><div class="badges">${ribbons}</div></section>
 ${medals}
 ${feats}
+<section><span class="label">Kanto · ${s.tour} / ${KANTO_PLACES} places · ${ROUTES.filter((p) => p.legend && isCaught(dex[p.legend])).length} / ${ROUTES.filter((p) => p.legend).length} legends</span>${kantoRow(save.tour, dex)}</section>
 <section><span class="label">Top of the box</span><div class="party">${party}</div></section>
 ${shinies}
 <section><span class="label">Pokédex · ${s.caught} caught, ${s.seen} seen of ${DEX.length}</span>${dexStrip(dex)}</section>

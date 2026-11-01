@@ -21,6 +21,9 @@ import { isAtBuddy, isOnStage } from './wild.js'
 
 // The scene laid out in the band or the pane, with the level and meters beside or over it
 
+// The foe as the pictures' alt names it, a ghost no one can tell as a Ghost
+const foeAlt = () => (S.wild.ghost ? 'Ghost' : 'wild ' + displayName(S.wild.mon))
+
 // Any light theme takes the light ink. Every other theme, or none, takes the dark.
 export const inkFor = (theme) => (typeof theme === 'string' && theme.startsWith('light') ? INKS.light : INKS.dark)
 
@@ -106,7 +109,7 @@ export function drawScene(elements, e, site) {
       const svg = svgNow()
       if (svg !== S.sentSvg) S.svgFrame += 1
       S.sentSvg = svg
-      const alt = isOnStage(leadWild()) ? nameOf(S.mon) + ' vs. wild ' + displayName(S.wild.mon) : nameOf(S.mon) + (conditionOf(S.mon) ? ', ' + conditionOf(S.mon) : '')
+      const alt = isOnStage(leadWild()) ? nameOf(S.mon) + ' vs. ' + foeAlt() : nameOf(S.mon) + (conditionOf(S.mon) ? ', ' + conditionOf(S.mon) : '')
       // Filling, the image has no size of its own, so it takes the width the meters leave
       // and keeps its aspect
       const size = site.fill ? {} : { width: zoom.columns * PIXEL_PX, height: zoom.rows * 2 * PIXEL_PX }
@@ -201,7 +204,7 @@ function buddyRow(elements, e, site, b) {
     if (svg !== b.sentSvg) b.svgFrame += 1
     b.sentSvg = svg
     const size = site.fill ? {} : { width: b.columns * PIXEL_PX, height: rows * 2 * PIXEL_PX }
-    const alt = nameOf(b.name) + (fighting && isOnStage(S.wild) ? ' vs. wild ' + displayName(S.wild.mon) : '')
+    const alt = nameOf(b.name) + (fighting && isOnStage(S.wild) ? ' vs. ' + foeAlt() : '')
     const image = elements.Svg({ source: svg, alt, ...size })
     // As the lead's, the spot spans the stretch the buddy walks
     const reach = buddyReach(b)

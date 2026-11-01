@@ -64,6 +64,7 @@ import { assignCommand, partyCommand, partyText } from './teams.js'
 import { backupCommand, cardCommand, favoriteCommand, restoreCommand } from './trainer.js'
 import { setProbe } from './probe.js'
 import { useCommand } from './using.js'
+import { KEY_ITEMS } from '../keyitems.js'
 
 // What a fainted mon can't do, and what a mon that's gone can't do either
 const DOWN_WAITS = ['pet', 'feed', 'attack', 'catch', 'evolve', 'sleep']
@@ -301,6 +302,8 @@ export async function pokemonCommand($, e) {
     panesChanged()
     $.ui.invalidate('ui.render')
     return { text: S.mapOn ? 'The Pokédex tab shows the map of Kanto under its mons.' : 'The Pokédex tab leaves the map out. /pokemon map still lists the places.' }
+  } else if (asked === 'bicycle on' || asked === 'bicycle off') {
+    return bicycleCommand($, asked === 'bicycle on')
   } else if (asked === 'birthday' || asked.startsWith('birthday ')) {
     return birthdayCommand($, asked.slice('birthday'.length).trim())
   } else if (asked === 'event') {
@@ -500,6 +503,9 @@ async function debugCommand($) {
   if ((await $.store.get('debug')) === true) {
     await $.store.delete('debug')
     setProbe(false)
+    // A place tried in debug ends with it
+    S.placeTried = null
+    $.ui.invalidate('ui.render')
     return { text: 'Debug is off. The probe stopped, its samples kept in the store under probe.' }
   }
   await $.store.set('debug', true)
@@ -512,7 +518,7 @@ async function debugCommand($) {
 // The commands Cozy mode sets aside, and what they're of
 // The commands of each feature the trainer's level opens, by their first word
 const OPENED_BY = {
-  box: 'collection', dex: 'collection', card: 'card', favorite: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
+  box: 'collection', dex: 'collection', map: 'collection', card: 'card', favorite: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
   bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
   difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection',
 }
@@ -555,4 +561,15 @@ async function difficultyCommand($, wanted) {
   await $.store.set('difficulty', key)
   panesChanged()
   return { text: DIFFICULTIES[key].name + ' it is. ' + DIFFICULTIES[key].about }
+}
+
+// Riding the Bicycle, once earned: on, wild mons come every 15 to 30 minutes of work, off,
+// every 20 to 40 as before it came
+async function bicycleCommand($, on) {
+  if (S.cozy) return cozyAside('The Bicycle')
+  if (!KEY_ITEMS.bicycle.earned()) return { text: 'The Bicycle comes ' + KEY_ITEMS.bicycle.when + '.' }
+  S.bikeOn = on
+  await $.store.set('bicycle', on)
+  panesChanged()
+  return { text: on ? 'You ride the Bicycle: wild mons come every 15 to 30 minutes of work.' : 'The Bicycle is put away: wild mons come every 20 to 40 minutes of work.' }
 }

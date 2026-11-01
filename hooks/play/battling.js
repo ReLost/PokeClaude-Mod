@@ -9,6 +9,7 @@ import { pickWild, shinyRolled, tierOf, WILD_BUGS } from '../dex.js'
 import { foeMoves, unmaskDitto, wildName } from '../encounter.js'
 import { startLevel } from '../evolutions.js'
 import { dropFor } from '../items.js'
+import { dayKey } from '../journal.js'
 import { homeX, isHome, wildAt } from '../layout.js'
 import { xpAt } from '../levels.js'
 import { startAttack } from '../motion.js'
@@ -27,13 +28,17 @@ import { questEvent } from './quests.js'
 import { countUp, freshen, markDex, saveRecords } from './saving.js'
 import { metRunaway, visitOf } from './spawning.js'
 
+// How long Snorlax naps across a road before it wanders off on its own
+const ROAD_NAP_MS = 30 * 60 * 1000
+
 // Send the foe off, with a toast unless quiet. One still calling just doesn't come.
 export function fleeWild($, quiet = false) {
   // A leader's mon leaves a gym battle quietly, the battle's end said by itself
   const shown = isOnStage(S.wild) && S.wild.phase !== 'fleeing' && !S.wild.gym
   if (shown && !quiet) {
-    smallToast($, 'Wild ' + displayName(S.wild.mon) + ' fled!')
-    note($, 'fled', 'Wild ' + displayName(S.wild.mon) + ' fled', S.wild.mon)
+    // A ghost no one could tell fades, its mon never named
+    smallToast($, S.wild.ghost ? 'The Ghost faded away.' : 'Wild ' + displayName(S.wild.mon) + ' fled!')
+    note($, 'fled', S.wild.ghost ? 'A Ghost faded away' : 'Wild ' + displayName(S.wild.mon) + ' fled', S.wild.ghost ? null : S.wild.mon)
   }
   S.wild = fleeingWild(S.wild, wildAt())
 }
@@ -57,15 +62,19 @@ export function stepWildPhase($) {
     const yours = S.wild.runaway ? ' It looks a lot like ' + (S.stats[S.wild.mon]?.nickname ?? 'your ' + displayName(S.wild.mon)) + '.' : ''
     const facing = atBuddy ? ' ' + nameOf(buddy.name) + ' stands up to it.' : ''
     const bug = S.wild.bug ? ' It crawled out of that failed command. Fix it to wear it out!' : ''
-    const hooked = S.wild.fished ? ' 🎣 It took the bait!' : ''
-    // A sleeping foe stays until it's woken
-    if (S.wild.asleep) S.wild = { ...S.wild, leaveAt: Infinity }
+    const hooked = S.wild.fished ? ' 🎣 The ' + S.wild.fished + ' hooked it!' : ''
+    const ghost = S.wild.ghost ? " It can't be identified, and nothing touches it. The Silph Scope, with your fourth badge, would show what it is." : ''
+    // A sleeping foe stays until it's woken, but one asleep across a road wanders off after a
+    // nap, so a day there isn't blocked for good, and it blocks no other session that day
+    if (S.wild.asleep) S.wild = { ...S.wild, leaveAt: S.wild.road ? S.tick + ROAD_NAP_MS / TICK_MS : Infinity }
+    if (S.wild.road && S.placeTried === null) $.store.set('roadBlock', dayKey(S.nowMs)).catch((err) => logOnce($, err))
     const asleep = S.wild.asleep ? ' It is fast asleep, blocking the way. /compact, or a Poké Flute, would wake it.' : ''
     const daily = S.wild.daily ? ' 🌟 The mon of the day!' : ''
-    $.ui.toast('A ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared!' + daily + bug + hooked + asleep + facing + yours)
-    tip($, 'wild', 'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.')
-    note($, S.wild.bug ? 'bug' : 'wild', (S.wild.bug ? 'A Bug crawled out of a failed command: ' : S.wild.fished ? 'Fished up: ' : '') + 'a ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared', S.wild.mon)
-    markDex($, S.wild.key, { seen: S.nowMs }).catch((err) => logOnce($, err))
+    $.ui.toast('A ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared!' + daily + bug + hooked + ghost + asleep + facing + yours)
+    if (!S.wild.ghost) tip($, 'wild', 'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.')
+    note($, S.wild.bug ? 'bug' : 'wild', (S.wild.bug ? 'A Bug crawled out of a failed command: ' : S.wild.fished ? 'Fished up with the ' + S.wild.fished + ': ' : '') + 'a ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared', S.wild.ghost ? null : S.wild.mon)
+    // A ghost unknown is no mon seen
+    if (!S.wild.ghost) markDex($, S.wild.key, { seen: S.nowMs }).catch((err) => logOnce($, err))
     // A special mon comes with its story, and counts for the year
     if (S.wild.story) tally($, 'specials', S.wild.mon)
     if (S.wild.runaway) metRunaway($, S.wild.mon).catch((err) => logOnce($, err))
@@ -109,6 +118,7 @@ export async function keepCaught($, caught) {
 async function caughtFoe($, caught) {
   const name = displayName(caught.mon)
   const kept = await keepCaught($, caught)
+  if (caught.masterBall) $.store.set('masterBall', 'used').catch((err) => logOnce($, err))
   if (kept === 'back') $.ui.toast('Gotcha! ' + nameOf(caught.mon) + ' came back to you.')
   else if (kept === 'known') $.ui.toast('Gotcha! ' + name + ' was caught! ' + name + ' is already in your box, so it\'s marked in your Pokédex.')
   else $.ui.toast('Gotcha! ' + name + ' was caught! It joined your box.')
@@ -128,7 +138,7 @@ const landsNow = (attack) => attack?.atFoe && !attack.landed && !attack.backing 
 
 // Whether there's banked work for a move at a foe that isn't worn out, and the last move
 // at it is long enough ago
-const canStrike = () => S.wild.hp > 0 && S.wild.charge > 0 && S.tick >= S.wild.nextAttackAt
+const canStrike = () => !S.wild.ghost && S.wild.hp > 0 && S.wild.charge > 0 && S.tick >= S.wild.nextAttackAt
 
 // Spend banked work on a random move of name's that reaches the foe, and say so
 function spendCharge($, name) {
@@ -163,7 +173,8 @@ function stepBuddyBattle($, buddy) {
 // A hit with a move of power resets the foe's wait for a fight. Worn out, it waits
 // WORN_OUT_MS for a ball.
 function hitFoe($, power) {
-  if (S.wild.hp === 0) return
+  // Nothing touches a ghost no one can see
+  if (S.wild.hp === 0 || S.wild.ghost) return
   if (S.wild.ditto) {
     smallToast($, unmaskDitto())
     markDex($, 'ditto', { seen: S.nowMs }).catch((err) => logOnce($, err))

@@ -83,12 +83,16 @@ export function stepClients($) {
 // They can't be disabled, so while the mon is evolving, busy or down they draw dim and a
 // press only says why, as /pokemon catch and attack would.
 export function battleButtons(elements) {
-  if (S.wild?.phase !== 'battle') return []
+  // Nothing touches a ghost, so it has no buttons
+  if (S.wild?.phase !== 'battle' || S.wild.ghost) return []
   const dimColor = battleWait() !== null
+  // A foe asleep across the way wakes to the Poké Flute, one in the bag as the panes last read it
+  const flute = S.wild.asleep && !S.cozy && isOpen('bag') && S.bagRead?.bag?.['Poké Flute'] > 0
   // A leader's mon can't be caught, so a gym battle has no Catch
   return [
     buttonsClient(elements, 'battle', [
-      ...(S.wild.gym ? [] : [{ key: 'catch', label: 'Catch', variant: 'primary', dimColor }]),
+      ...(flute ? [{ key: 'play-flute', label: '🎶 Poké Flute', variant: 'primary', dimColor }] : []),
+      ...(S.wild.gym ? [] : [{ key: 'catch', label: 'Catch', ...(flute ? {} : { variant: 'primary' }), dimColor }]),
       { key: 'attack', label: 'Attack', dimColor },
     ]),
   ]
@@ -167,7 +171,8 @@ export function touchSpots({ Client }) {
 // dex-next and dex-pick-<mon> turn its page or show a mon's entry, the journal's
 // journal-prev and journal-next turn to newer or older entries, journal-filter-<name> shows
 // only some of them, the box's keys go to pressBox, hatch-egg hatches the Egg ready, open-present opens a present, the
-// pane's open-<tab> open its tabs and open-card the Trainer Card, fold-buttons folds them or
+// pane's open-<tab> open its tabs and open-card the Trainer Card, play-flute plays the Poké
+// Flute at a sleeping foe, fold-buttons folds them or
 // unfolds them, and to-band and to-pane move the mon between the pane and the band, as
 // /pokemon pane does
 export async function pressButton($, key) {
@@ -177,6 +182,12 @@ export async function pressButton($, key) {
     return
   }
   if (key.startsWith('box-')) return pressBox($, key)
+  // Waking the foe toasts it; only a flute that wakes nothing says so
+  if (key === 'play-flute') {
+    const reply = await pokemonCommand($, { args: 'use poké flute' })
+    if (!S.wild || S.wild.asleep) $.ui.toast(reply.text)
+    return
+  }
   if (key.startsWith('trade-copy-')) {
     $.ui.toast((await copySent($, Number(key.slice('trade-copy-'.length)))).text)
     return
@@ -338,7 +349,8 @@ async function pressBox($, key) {
   let reply = null
   if (verb === 'order') S.boxOrder = name
   else if (verb === 'filter') S.boxFilter = name
-  if (verb === 'order' || verb === 'filter') S.boxPage = 0
+  else if (verb === 'type') S.boxType = name === 'all' ? null : name
+  if (verb === 'order' || verb === 'filter' || verb === 'type') S.boxPage = 0
   if (verb === 'pick') S.boxPicked = name
   else if (verb === 'prev' || verb === 'next') S.boxPage = Math.max(0, S.boxPage + (verb === 'next' ? 1 : -1))
   else if (verb === 'show') reply = await pokemonCommand($, { args: name })

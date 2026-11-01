@@ -12,6 +12,7 @@ import {
   conditionOf, downReply, EVOLVE_FRIENDSHIP, FRIENDSHIP_MAX, friendshipLine, friendshipOf, friendshipWords, fullNameOf, goneLine, levelOf,
   nameOf, ownsKind, readyToEvolve, recordXp, ribbonsAt, stoneButtonLevel, togetherOf, xpOf,
 } from './records.js'
+import { ROUTES } from './routes.js'
 import { MONS } from './sprites.js'
 import { S } from './state.js'
 import { hasRunAway, isDead, isFainted, isGone } from './status.js'
@@ -124,15 +125,19 @@ function metAt(name, dex) {
 }
 
 // The Box card's diary of a mon, like ["Met on Sep 3, 2026", "Together: 41 h of work over
-// 23 days, 212 turns", "🎀 Work Ribbon"], its time counted from the turns it was on show or
-// a buddy for. Cozy mode leaves the ribbons out.
+// 23 days, 212 turns", "Favorite place: 🌲 Viridian Forest", "🎀 Work Ribbon"], its time
+// counted from the turns it was on show or a buddy for. Cozy mode leaves the place and the
+// ribbons out.
 export function diaryLines(name, dex) {
   const met = metAt(name, dex)
   const together = togetherOf(name)
   const ribbons = together && !S.cozy ? ribbonsAt(together.ms).map((ribbon) => ribbon.name + ' Ribbon') : []
+  const [favorite] = Object.entries(together?.places ?? {}).filter(([i, ms]) => ROUTES[i] && Number.isFinite(ms)).sort((a, b) => b[1] - a[1])
+  const place = favorite && !S.cozy ? ROUTES[favorite[0]] : null
   return [
     met === null ? null : 'Met on ' + shortDate([new Date(met).getMonth() + 1, new Date(met).getDate()]) + ', ' + new Date(met).getFullYear(),
     together?.turns > 0 ? 'Together: ' + hours(together.ms) + ' of work over ' + plural(together.days, 'day') + ', ' + plural(together.turns, 'turn') : null,
+    place ? 'Favorite place: ' + place.icon + ' ' + place.name : null,
     ribbons.length > 0 ? '🎀 ' + ribbons.join(', ') : null,
   ].filter(Boolean)
 }
@@ -300,7 +305,7 @@ export const HELP = [
   ['Battle', [
     ['attack [move]', 'Use a random move, or the one named'],
     ['moves [mon]', 'List its moves, or another mon\'s'],
-    ['catch', 'Throw a Poké Ball at the wild mon'],
+    ['catch', 'Throw your ball at the wild mon: a Poké Ball, a Great or Ultra Ball as the badges bring them'],
     ['run', 'Send the wild mon away, or give up a gym battle'],
     ['gym', "Challenge the next gym's leader, once one of your mons is strong enough, and after eight badges the Elite Four; types matter"],
     ['gyms', 'Your gym badges, and the next gym. On the desktop it also opens the Gyms tab'],
@@ -348,7 +353,7 @@ export const HELP = [
     ['wander', 'Wander while idle', () => onOff(S.wander)],
     ['needs', 'Food and happiness', () => onOff(S.needsOn)],
     ['autogarden', 'Plant and pick the garden for you', () => onOff(S.autoGarden)],
-    ['autocatch', 'Throw a Poké Ball at a worn out wild mon for you; on by default in Cozy mode', () => onOff(isAuto('catch'))],
+    ['autocatch', 'Throw a ball at a worn out wild mon for you; on by default in Cozy mode', () => onOff(isAuto('catch'))],
     ['autohatch', 'Hatch the Egg for you once it is ready; on by default in Cozy mode', () => onOff(isAuto('hatch'))],
     ['autoopen', 'Open a present for you as it comes; on by default in Cozy mode', () => onOff(isAuto('open'))],
     ['autofeed', 'Feed a hungry mon a berry for you, up to half its food; on by default in Cozy mode', () => onOff(isAuto('feed'))],
@@ -366,6 +371,7 @@ export const HELP = [
     ['events', 'The calendar\'s events', () => onOff(S.eventsOn)],
     ['weather', 'Stars and the moon at night, clouds at dawn and dusk, rain after a run of errors', () => onOff(S.weatherOn)],
     ['map on|off', "The map of Kanto's places under the Pokédex tab", () => onOff(S.mapOn)],
+    ['bicycle on|off', 'Ride the Bicycle once a 15-day streak brings it: on, wild mons come every 15 to 30 minutes of work; off, every 20 to 40', () => onOff(S.bikeOn)],
     ['nuzlocke', 'A fainted mon is lost for good', () => onOff(S.nuzlockeOn)],
   ]],
 ]

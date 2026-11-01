@@ -5,12 +5,13 @@
 import { buddyBattleFits } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import { dailyPick, isDailyDue } from '../daily.js'
-import { encounterOf, pickWild, shinyRolled } from '../dex.js'
+import { encounterOf, isCaught, pickWild, shinyRolled } from '../dex.js'
 import { runawayFoe } from '../encounter.js'
 import {
-  activeEvent, disguised, encounterPick, eventPick, isLaprasTime, LEGEND_LEVEL, MEW_TURNS, nextEvent, specialPick, twiceAsShiny,
+  activeEvent, disguised, encounterPick, eventPick, isLaprasTime, LEGEND_LEVEL, MEW_TURNS, nextEvent, SNORLAX_LEVEL, specialPick, twiceAsShiny,
 } from '../events.js'
 import { DOZE_STAGE } from '../fatigue.js'
+import { dayKey } from '../journal.js'
 import { SPRITES } from '../frames.js'
 import { battleFits, wildAt } from '../layout.js'
 import { displayName } from '../names.js'
@@ -18,7 +19,7 @@ import { downReply, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDown, isTuckedIn } from '../status.js'
-import { placeLegend, placeNow, wildPool } from '../routes.js'
+import { isGhostHere, placeIndex, placeLegend, placeNow, surfLapras, wildPool } from '../routes.js'
 import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
 import { shortDate } from '../texts.js'
@@ -30,10 +31,13 @@ import { smallToast } from './modes.js'
 import { givePresent } from './presents.js'
 import { isChampion } from './league.js'
 import { freshen, saveRecords } from './saving.js'
+import { hasKey } from '../keyitems.js'
 
 const SPAWN_CHECK_TICKS = (30 * 1000) / TICK_MS
 const FIRST_WILD_MS = 5 * 60 * 1000
 const WILD_EVERY_MS = [20 * 60 * 1000, 40 * 60 * 1000]
+// With the Bicycle, the encounters come sooner
+const BIKE_EVERY_MS = [15 * 60 * 1000, 30 * 60 * 1000]
 
 // Every session shares one gate in the store, wildAt = { at, by }, so encounters come
 // every 20 to 40 minutes of work however many sessions run. A session finding it due
@@ -48,6 +52,10 @@ export async function maybeSpawn($) {
   const now = await $.clock.now()
   const gate = await $.store.get('wildAt')
   if (pick) {
+    // One of a place, its legend, its Snorlax, its Lapras, or its ghost, comes only while you
+    // are still there, out of Cozy mode; a ghost the Scope now shows comes as itself
+    if ((pick.place || pick.ghost) && pick.at !== placeIndex()) return
+    if (pick.ghost && !isGhostHere(pick.key)) pick.ghost = false
     const visit = gate?.by === S.sessionToken && !S.wild && !isDown() ? visitOf(pick) : null
     if (visit) S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit }
     return
@@ -76,16 +84,22 @@ export async function maybeSpawn($) {
     brought ??
     (await runawayPick($, now)) ??
     eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon])) ??
+    (await snorlaxHere($, now)) ??
     legendHere(seenDex) ??
+    laprasSurfing() ??
     daily ??
-    pickWild(Math.random, wildPool(Math.random))
+    chancePick(seenDex)
   markDaily(next, seenDex, now)
-  if (shinyRolled(next, seenDex, Math.random, twiceAsShiny(event, next.mon) ? 1 : 0)) next.variant = 'shiny'
+  // At the Pokémon Tower without the Silph Scope, its mons come as ghosts, never shiny
+  if (!next.runaway && !brought && !next.daily && !next.place && isGhostHere(next.key)) next.ghost = true
+  if (!next.ghost && shinyRolled(next, seenDex, Math.random, twiceAsShiny(event, next.mon) ? 1 : 0)) next.variant = 'shiny'
   if (!visitOf(next)) return
-  if (!next.runaway && !brought && !next.daily && !next.place) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
+  if (!next.runaway && !brought && !next.daily && !next.place && !next.ghost) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
   if (brought) next.story = storyNow(brought.mon, now)
   if (next.place) next.story = storyNow(next.mon, now, { place: next.place })
-  const wait = WILD_EVERY_MS[0] + Math.random() * (WILD_EVERY_MS[1] - WILD_EVERY_MS[0])
+  next.at = placeIndex()
+  const every = hasKey('bicycle') && S.bikeOn ? BIKE_EVERY_MS : WILD_EVERY_MS
+  const wait = every[0] + Math.random() * (every[1] - every[0])
   await $.store.set('wildAt', { at: now + Math.round(wait), by: S.sessionToken })
   S.claimedPick = next
 }
@@ -226,6 +240,29 @@ export async function birthdayCommand($, wanted) {
   await askBirthday($, false)
   await $.store.set('birthday', S.birthday)
   return { text: 'Birthday saved: ' + shortDate(S.birthday) + ". From the day before to the day after there's a party, and a present for you. 🎂" }
+}
+
+// Snorlax asleep across the road, the first encounter of a day at a place it blocks, as on
+// Route 12 and Cycling Road in the games, once a day across the sessions: the day is kept
+// under roadBlock as it shows up
+async function snorlaxHere($, now) {
+  const place = placeNow()
+  if (!place?.snorlax || (await $.store.get('roadBlock')) === dayKey(now)) return null
+  const snorlax = { ...encounterOf('snorlax', SNORLAX_LEVEL), asleep: true, road: true, place: place.icon + ' ' + place.name }
+  // One too big for the band waits for room, the day's other mons coming meanwhile
+  return visitOf(snorlax) ? snorlax : null
+}
+
+// The wild mon that comes by chance: of today's place or any, and with the Super Repel, one
+// of a species caught already is picked again one time in two, so new ones come more
+function chancePick(dex) {
+  const pick = pickWild(Math.random, wildPool(Math.random))
+  return hasKey('repel') && isCaught(dex[pick.key]) && Math.random() < 1 / 2 ? pickWild(Math.random, wildPool(Math.random)) : pick
+}
+
+// Surfing at a place with water, a Lapras now and then, with the place it came at
+function laprasSurfing() {
+  return surfLapras(Math.random) ? { ...encounterOf('lapras'), place: placeNow().icon + ' ' + placeNow().name } : null
 }
 
 // Today's place's legendary mon, when its odds come up, with the place it came at

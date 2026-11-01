@@ -4,6 +4,17 @@
 
 export const NEWS = [
   {
+    version: '0.67.0',
+    items: [
+      "Snorlax sleeps across Route 12 and Cycling Road, the day's first wild mon there, wandering off after half an hour's nap, and a Poké Flute button by the battle buttons wakes a sleeping foe at a press.",
+      "Ghosts at the Pokémon Tower: until your fourth badge brings the Silph Scope, its mons come as a Ghost no one can tell, hit, or catch, and fade away.",
+      "Fishing rods: the Old Rod from the start, biting one time in three and mostly hooking a Magikarp, the Good Rod with the third badge, the Super Rod with the sixth, which bites two times in three and now and then hooks a Dratini. The Bag shows the rod in hand with a picture of its own, and the Pokédex's Today line names it on a day to fish.",
+      "The day's summary tells the place it was worked at, a mon's Box card its favorite place, and the Trainer Card shows Kanto: the places worked at and the legends caught.",
+      "The Box filters by type, the types of your box's mons as radio buttons.",
+      "Key items that open the Pokédex in time, each in the Bag with a picture of its own: the Great Ball with the second badge and the Ultra Ball with the fifth, holding mons better; the Master Ball with the Hall of Fame, kept for Mewtwo or Mew; HM Surf and the Safari Pass with the fifth badge; HM Flash at 10 species caught, the Itemfinder at 30, the Super Repel at 50; and the Bicycle at a 15-day streak, which Settings can put away.",
+    ],
+  },
+  {
     version: '0.66.0',
     items: [
       'Legends at their places: Zapdos on Power Plant days, Articuno at Seafoam Islands, Moltres on Victory Road, and after the Hall of Fame Mewtwo in Cerulean Cave, now and then among the wild mons until caught, more often before your first legend.',

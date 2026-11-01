@@ -60,12 +60,14 @@ test('a catch gives an item a fifth of the time, and a rarer source a better one
 })
 
 test('/pokemon bag lists each item, its count, and what it evolves or does', () => {
-  expect(bagText({})).toBe('Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.')
+  expect(bagText({})).toMatch(/^Your bag is empty\. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks\.\n🎣 Old Rod: /)
   const text = bagText({ 'Fire Stone': 2, 'Rare Candy': 1, 'Link Cable': 1 })
   expect(text).toContain('Fire Stone ×2')
   expect(text).toContain('Evolves Vulpix, Growlithe, or Eevee')
   expect(text).toContain('Evolves Kadabra, Machoke, Graveler, or Haunter, as a trade would')
   expect(text).toContain('Raises a mon a level')
+  // The rod in hand, as the badges give it, and the next one
+  expect(text).toMatch(/\n🎣 Old Rod: A bite one time in three, mostly a Magikarp, at .+ The Good Rod comes with the third badge\.\nStill to come: Great Ball with the second badge, /)
 })
 
 test('a stone evolution needs the stone from the bag, and spends it', { timeoutMs: 60000 }, async ($, on) => {

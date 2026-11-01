@@ -233,9 +233,15 @@ function glassesStamps(eyes) {
 const swapped = new Map()
 export function wildColors(colors, ms) {
   if (!activeEvent(ms)?.swapColors) return colors
-  if (!swapped.has(colors)) {
-    const turn = (c) => (typeof c === 'number' && c <= 0xffffff ? ((c & 0xffff) << 8) | (c >> 16) : c)
-    swapped.set(colors, Array.isArray(colors) ? colors.map(turn) : Object.fromEntries(Object.entries(colors).map(([k, c]) => [k, turn(c)])))
+  return recolored(colors, (c) => ((c & 0xffff) << 8) | (c >> 16), swapped)
+}
+
+// A palette, a list or a map of colors, with each color turned, the rest as it was, kept in
+// cache for the next frame
+export function recolored(colors, turn, cache) {
+  if (!cache.has(colors)) {
+    const each = (c) => (typeof c === 'number' && c <= 0xffffff ? turn(c) : c)
+    cache.set(colors, Array.isArray(colors) ? colors.map(each) : Object.fromEntries(Object.entries(colors).map(([k, c]) => [k, each(c)])))
   }
-  return swapped.get(colors)
+  return cache.get(colors)
 }

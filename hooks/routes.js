@@ -5,17 +5,20 @@
 // where you are today. Kept in the store under route as { index, day }.
 
 import { isCaught, LEGENDARY, WILD } from './dex.js'
+import { rodNow } from './fishing.js'
 import { dayKey } from './journal.js'
 import { displayName } from './names.js'
 import { S } from './state.js'
 import { andList } from './texts.js'
+import { hasKey } from './keyitems.js'
 
 export const ROUTE_SHARE = 0.5
 
 // Each place: its name, its icon, the kind of scenery it shows, where it sits on the map,
 // out of 100 each way, as on Red and Blue's, the side its name goes on when not above it,
-// and its mons as Red and Blue have them. Some have more: the legendary mon found there,
-// the items Pickup finds there, fishing on long tool calls, and a mood of the sky.
+// and its mons as Red and Blue have them, the Safari Zone's rarest needing its pass. Some have more: the legendary mon found there,
+// the items Pickup finds there, fishing on long tool calls, a mood of the sky, Snorlax
+// asleep across the road, and ghosts no one can tell without the Silph Scope.
 export const ROUTES = [
   { name: 'Route 1', icon: '🌿', kind: 'grass', at: [18, 76], label: 'left', mons: ['pidgey', 'rattata'] },
   { name: 'Route 22', icon: '🌿', kind: 'grass', at: [6, 54], mons: ['rattata', 'spearow', 'nidoran_male', 'nidoran_female', 'mankey', 'poliwag', 'goldeen'] },
@@ -30,11 +33,11 @@ export const ROUTES = [
   { name: "Diglett's Cave", icon: '🕳️', kind: 'cave', at: [40, 58], mons: ['diglett'] },
   { name: 'Route 11', icon: '🌿', kind: 'grass', at: [80, 66], mons: ['drowzee', 'ekans', 'sandshrew', 'spearow'] },
   { name: 'Rock Tunnel', icon: '🪨', kind: 'cave', at: [88, 14], mons: ['zubat', 'geodude', 'machop', 'onix'] },
-  { name: 'Pokémon Tower', icon: '👻', kind: 'haunted', at: [88, 40], label: 'below', mons: ['gastly', 'haunter', 'cubone'], mood: 'night' },
+  { name: 'Pokémon Tower', icon: '👻', kind: 'haunted', at: [88, 40], label: 'below', mons: ['gastly', 'haunter', 'cubone'], mood: 'night', ghosts: true },
   { name: 'Celadon City', icon: '🏙️', kind: 'grass', at: [46, 44], mons: ['growlithe', 'vulpix', 'meowth', 'oddish', 'bellsprout', 'jigglypuff'], finds: ['Fire Stone', 'Water Stone', 'Thunder Stone', 'Leaf Stone', 'Moon Stone'] },
-  { name: 'Cycling Road', icon: '🚲', kind: 'grass', at: [30, 72], label: 'right', mons: ['doduo', 'spearow', 'rattata'] },
-  { name: 'Route 12', icon: '🎣', kind: 'grass', at: [90, 64], label: 'right', mons: ['venonat', 'oddish', 'gloom', 'bellsprout', 'weepinbell', 'pidgey', 'pidgeotto', 'farfetchd', 'slowpoke'] },
-  { name: 'Safari Zone', icon: '🌴', kind: 'grass', at: [58, 88], mons: ['nidoran_female', 'nidorina', 'nidoran_male', 'nidorino', 'exeggcute', 'rhyhorn', 'kangaskhan', 'scyther', 'pinsir', 'tauros', 'chansey', 'venonat', 'paras', 'dratini'] },
+  { name: 'Cycling Road', icon: '🚲', kind: 'grass', at: [30, 72], label: 'right', mons: ['doduo', 'spearow', 'rattata'], snorlax: true },
+  { name: 'Route 12', icon: '💤', kind: 'grass', at: [90, 64], label: 'right', mons: ['venonat', 'oddish', 'gloom', 'bellsprout', 'weepinbell', 'pidgey', 'pidgeotto', 'farfetchd', 'slowpoke'], snorlax: true },
+  { name: 'Safari Zone', icon: '🌴', kind: 'grass', at: [58, 88], mons: ['nidoran_female', 'nidorina', 'nidoran_male', 'nidorino', 'exeggcute', 'rhyhorn', 'kangaskhan', 'scyther', 'pinsir', 'tauros', 'chansey', 'venonat', 'paras', 'dratini'], pass: ['scyther', 'pinsir', 'kangaskhan', 'tauros', 'chansey', 'dratini'] },
   { name: 'Power Plant', icon: '⚡', kind: 'cave', at: [100, 26], mons: ['pikachu', 'raichu', 'magnemite', 'magneton', 'voltorb', 'electabuzz', 'grimer'], legend: 'zapdos', finds: ['Thunder Stone'], mood: 'sparks' },
   { name: 'Seafoam Islands', icon: '❄️', kind: 'cave', at: [36, 95], mons: ['seel', 'psyduck', 'slowpoke', 'horsea', 'shellder', 'staryu', 'krabby', 'zubat', 'golbat'], legend: 'articuno', finds: ['Water Stone'], fishing: true, mood: 'snow' },
   { name: 'Route 21', icon: '🌊', kind: 'water', at: [16, 88], label: 'left', mons: ['tentacool', 'staryu', 'horsea', 'goldeen', 'magikarp', 'tangela', 'pidgey', 'rattata'], fishing: true },
@@ -71,20 +74,29 @@ export function routeFor(saved, now) {
 // The place you are today, the next one already on a new day before its first turn moves
 // you on, or one /pokemon place tries; -1 in Cozy mode, which sets routes aside, and before
 // the first
-export const placeIndex = () => (S.cozy ? -1 : (S.placeTried ?? (S.route ? routeFor(S.route, S.nowMs).index : -1)))
+export const placeIndex = () => (S.cozy ? -1 : (S.placeTried ?? realPlaceIndex()))
 export const placeNow = () => ROUTES[placeIndex()] ?? null
+// The place of the journey itself, a tried one aside, for what the save keeps
+export const realPlaceIndex = () => (S.cozy || !S.route ? -1 : routeFor(S.route, S.nowMs).index)
 
 // A place's mons that come in the wild, its evolved forms and the mons that come only for a
 // reason left out
 export const wildOf = (place) => place.mons.filter((key) => WILD.includes(key))
 
 // Where a wild mon that comes by chance is picked from: today's place's mons that come in
-// the wild, about one time in ROUTE_SHARE, and any wild mon otherwise
+// the wild, about one time in ROUTE_SHARE, or LIT_SHARE at water with Surf and in a cave with
+// Flash, and any wild mon otherwise. The Safari Zone's rarest come only with the Safari Pass.
+const LIT_SHARE = 3 / 4
 export function wildPool(random) {
   const place = placeNow()
-  const here = place ? wildOf(place) : []
-  return here.length > 0 && random() < ROUTE_SHARE ? here : WILD
+  const here = place ? wildOf(place).filter((key) => !place.pass?.includes(key) || hasKey('safari')) : []
+  const lit = (place?.fishing && hasKey('surf')) || (place?.kind === 'cave' && hasKey('flash'))
+  return here.length > 0 && random() < (lit ? LIT_SHARE : ROUTE_SHARE) ? here : WILD
 }
+
+// Surfing at a place with water, now and then a Lapras comes, one chance mon in SURF_LAPRAS
+const SURF_LAPRAS = 1 / 30
+export const surfLapras = (random) => Boolean(placeNow()?.fishing) && hasKey('surf') && random() < SURF_LAPRAS
 
 // Today's place's legendary mon, while it isn't caught, comes as one of the wild mons that
 // come by chance: one in FIRST_LEGEND_ODDS until a legendary mon is caught, then one in
@@ -99,11 +111,21 @@ export function placeLegend(dex, champion, random) {
   return random() < (first ? FIRST_LEGEND_ODDS : LATER_LEGEND_ODDS) ? mon : null
 }
 
-// An item Pickup finds at today's place, one find in PLACE_FIND_SHARE, or null
+// The Silph Scope, which shows what a ghost at the Pokémon Tower is, comes with the fourth
+// badge, as it came in Celadon before the Tower in the games
+const SCOPE_BADGES = 4
+export const hasScope = () => Object.keys(S.gyms).length >= SCOPE_BADGES
+
+// A wild mon of today's place that comes as a ghost, at a place of ghosts without the Scope
+export const isGhostHere = (key) => Boolean(placeNow()?.ghosts) && !hasScope() && wildOf(placeNow()).includes(key)
+
+// An item Pickup finds at today's place, one find in PLACE_FIND_SHARE, or one in
+// ITEMFINDER_SHARE with the Itemfinder, or null
 const PLACE_FIND_SHARE = 1 / 3
-export function placeFind(random) {
+const ITEMFINDER_SHARE = 1 / 2
+export function placeFind(random, itemfinder = false) {
   const finds = placeNow()?.finds
-  return finds && random() < PLACE_FIND_SHARE ? finds[Math.floor(random() * finds.length)] : null
+  return finds && random() < (itemfinder ? ITEMFINDER_SHARE : PLACE_FIND_SHARE) ? finds[Math.floor(random() * finds.length)] : null
 }
 
 // The places a mon is found at: those it comes in the wild at, and its legendary place
@@ -121,6 +143,9 @@ export const placeCaught = (place, dex) => wildOf(place).filter((key) => isCaugh
 export function placeLine(dex) {
   const place = placeNow()
   if (!place) return 'Your journey starts at Route 1 with your next turn of work.'
-  const left = wildOf(place).filter((key) => !isCaught(dex[key]))
-  return 'Today: ' + place.icon + ' ' + place.name + '. ' + (left.length > 0 ? 'Not caught here yet: ' + andList(left.map(displayName)) + '.' : 'Every mon of it caught ✓')
+  const passed = (key) => !place.pass?.includes(key) || hasKey('safari')
+  const left = wildOf(place).filter((key) => !isCaught(dex[key]) && passed(key))
+  const rod = place.fishing ? ', 🎣 ' + rodNow().name : ''
+  const shut = wildOf(place).some((key) => !isCaught(dex[key]) && !passed(key)) ? ' The Safari Pass brings more.' : ''
+  return 'Today: ' + place.icon + ' ' + place.name + rod + '. ' + (left.length > 0 ? 'Not caught here yet: ' + andList(left.map(displayName)) + '.' : 'Every mon of it caught ✓') + shut
 }

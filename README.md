@@ -167,7 +167,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | **Battles and gyms** | |
 | `attack [move]` | Use a random move, or the one named |
 | `moves [mon]` | Its moves, the ones TMs taught it, and the TM it is closest to |
-| `catch` | Throw a Poké Ball at the wild mon |
+| `catch` | Throw your ball at the wild mon |
 | `run` | Send the wild mon away, or give up a gym battle |
 | `gym` | Challenge the next gym's leader; each badge brings their TM |
 | `gyms` | Your badges, the next gym, and your best mons for it |
@@ -175,6 +175,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `box` | Every mon you've raised; on the desktop the Box tab |
 | `dex [mon]` | The mons you've seen and caught, and the mon of the day |
 | `map`, `map on`, `map off` | Kanto's places, a new one each day of work, and each one's mons caught; `on` adds a map of them under the Pokédex tab |
+| `bicycle on`, `bicycle off` | Ride the Bicycle once a 15-day streak brings it (on by default): wild mons every 15 to 30 minutes of work, or every 20 to 40 with it off |
 | `party`, `party add <mon>`, `party remove <mon>` | The mons that come out for subagents, up to 5, and who each works for |
 | `party assign <agent> <mon>` | Send the same mon out for every subagent of a type, like `explore` |
 | `favorite <mon>` | Pick the mon your Trainer Card shows |

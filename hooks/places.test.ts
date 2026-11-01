@@ -1,9 +1,21 @@
 import { test, expect } from '../tests/kit.ts'
 import { RIBBONS, trainerStats } from './card.js'
 import { dexInfoLines } from './dexinfo.js'
-import { bobberStamps, isFishing } from './fishing.js'
+import { bobberStamps, isFishing, rodNow } from './fishing.js'
 import { reelIn } from './play/fishing.js'
-import { placeFind, placeLegend, placeNamed, placeNow, placesOf, ROUTES } from './routes.js'
+import { hasScope, isGhostHere, placeFind, placeIndex, placeLegend, placeNamed, placeNow, placesOf, realPlaceIndex, ROUTES } from './routes.js'
+import { attackCommand } from './commands.js'
+import { catchCommand } from './encounter.js'
+import { daySummary } from './journal.js'
+import { placeLine } from './routes.js'
+import { diaryLines } from './texts.js'
+import { battleButtons } from './play/buttons.js'
+import { boxEntries } from './play/panes.js'
+import { cardHtml } from './card.js'
+import { ballNamed, ballNow, hasKey, hasMasterBall, keyItemsComing, keyItemsHeld } from './keyitems.js'
+import { thrownWild } from './wild.js'
+import { wildPool } from './routes.js'
+import { WILD } from './dex.js'
 import { moodStamps } from './scenery.js'
 import { S } from './state.js'
 import { storyOf } from './stories.js'
@@ -90,9 +102,18 @@ test('a tool call of a minute at a place to fish casts a line, its bobber on the
   S.buddies = []
   await reelIn($, () => 0)
   expect(S.fishFrom).toBeNull()
-  expect(S.wild).toMatchObject({ fished: true })
+  // With no badge, the Old Rod, mostly a Magikarp
+  expect(S.wild).toMatchObject({ fished: 'Old Rod', mon: 'magikarp' })
+  // Three badges bring the Good Rod, hooking the place's own Water types
+  S.wild = null
+  S.gyms = { boulder: {}, cascade: {}, thunder: {} }
+  S.fishFrom = S.tick - 1200
+  S.lastFishAt = -Infinity
+  await reelIn($, () => 0)
+  expect(S.wild).toMatchObject({ fished: 'Good Rod' })
   expect(ROUTES.find((p) => p.name === 'Seafoam Islands').mons).toContain(S.wild.mon)
   S.wild = null
+  S.gyms = {}
 })
 
 test("a place's mood moves slowly, and a night one draws nothing of its own", () => {
@@ -113,6 +134,168 @@ test('/pokemon place tries a place in the session, by its name however typed, th
   S.placeTried = placeNamed('seafoam islands')
   expect(placeNow().name).toBe('Seafoam Islands')
   expect(S.route.index).toBe(0)
+  // What the save keeps, the day's tally and the diaries, stays with the journey's own place
+  expect(placeIndex()).not.toBe(realPlaceIndex())
+  expect(realPlaceIndex()).toBe(0)
   S.placeTried = null
   expect(placeNow().name).toBe('Route 1')
+})
+
+test('the rod in hand grows with the badges, Old, Good, then Super, and the Today line of a place to fish names it', () => {
+  S.gyms = {}
+  expect(rodNow().name).toBe('Old Rod')
+  at('Seafoam Islands')
+  expect(placeLine({})).toMatch(/^Today: ❄️ Seafoam Islands, 🎣 Old Rod\. /)
+  at('Route 1')
+  expect(placeLine({})).toMatch(/^Today: 🌿 Route 1\. /)
+  S.gyms = { a: {}, b: {}, c: {} }
+  expect(rodNow().name).toBe('Good Rod')
+  S.gyms = { a: {}, b: {}, c: {}, d: {}, e: {}, f: {} }
+  expect(rodNow()).toMatchObject({ name: 'Super Rod', special: ['dratini', 1 / 8] })
+  S.gyms = {}
+})
+
+test('at the Pokémon Tower its mons come as ghosts until the fourth badge brings the Silph Scope', () => {
+  at('Pokémon Tower')
+  S.gyms = {}
+  expect(hasScope()).toBe(false)
+  expect(isGhostHere('gastly')).toBe(true)
+  // A mon that isn't the Tower's comes as itself
+  expect(isGhostHere('pidgey')).toBe(false)
+  S.gyms = { a: {}, b: {}, c: {}, d: {} }
+  expect(isGhostHere('gastly')).toBe(false)
+  S.gyms = {}
+  S.wild = { mon: 'gastly', ghost: true, phase: 'battle' }
+  expect(attackCommand('').text).toMatch(/^Nothing touches the Ghost\./)
+  S.wild = null
+  at('Route 1')
+  expect(isGhostHere('gastly')).toBe(false)
+})
+
+test('a sleeping foe gets a Poké Flute button while the bag holds one', () => {
+  const elements = { Client: (p) => p, Text: (p) => p }
+  S.cozy = false
+  S.showAll = true
+  S.wild = { mon: 'snorlax', phase: 'battle', asleep: true }
+  S.bagRead = { version: 0, bag: { 'Poké Flute': 1 } }
+  const keys = () => battleButtons(elements)[0].props.buttons.map((b) => b.key)
+  expect(keys()).toEqual(['play-flute', 'catch', 'attack'])
+  S.bagRead = { version: 0, bag: {} }
+  expect(keys()).toEqual(['catch', 'attack'])
+  // Nothing touches a ghost, so it has no buttons
+  S.wild = { mon: 'gastly', phase: 'battle', ghost: true }
+  expect(battleButtons(elements)).toEqual([])
+  S.wild = null
+  S.showAll = false
+})
+
+test("the day's summary tells the place it was worked at the most, and a mon's diary its favorite", () => {
+  const summary = daySummary({ day: '2026-11-02', turns: 12, places: { 3: 10, 0: 2 }, levels: {} }, (n) => n)
+  expect(summary.text).toBe('Day at 🌲 Viridian Forest: 12 turns')
+  expect(daySummary({ day: '2026-11-02', turns: 12, levels: {} }, (n) => n).text).toBe('Day: 12 turns')
+  S.cozy = false
+  S.stats = { abra: { xp: 1000, met: 0, together: { ms: 9000, turns: 3, days: 1, day: '2026-11-02', places: { 0: 3000, 19: 6000 } } } }
+  expect(diaryLines('abra', {})).toContain('Favorite place: ❄️ Seafoam Islands')
+  S.cozy = true
+  expect(diaryLines('abra', {}).some((l) => l.startsWith('Favorite place'))).toBe(false)
+  S.cozy = false
+})
+
+test('the box shows the mons of one type, and the card shows Kanto', () => {
+  S.boxOrder = 'level'
+  S.boxFilter = 'all'
+  S.boxType = 'Water'
+  const stats = { squirtle: { xp: 1000 }, pidgey: { xp: 2000 }, psyduck: { xp: 3000 } }
+  expect(boxEntries(stats, {}, {}).map((m) => m.key)).toEqual(['psyduck', 'squirtle'])
+  S.boxType = null
+  expect(boxEntries(stats, {}, {})).toHaveLength(3)
+  const html = cardHtml({ tour: [0, 1, 2], dex: { zapdos: { seen: 1, caught: 1 } } }, NOON)
+  expect(html).toContain('Kanto · 3 / 25 places · 1 / 4 legends')
+  expect(html).toContain('<span class="on" title="Zapdos, at Power Plant">⚡ Zapdos</span>')
+})
+
+test('key items come with progress: balls by badges, Flash, the Itemfinder, and the Super Repel by species, the Bicycle by streak', () => {
+  S.cozy = false
+  S.gyms = {}
+  S.caughtCount = 0
+  S.streakBest = 0
+  S.league = { ...S.league, fame: [] }
+  S.masterBallUsed = false
+  expect(ballNow().name).toBe('Poké Ball')
+  expect(keyItemsHeld()).toEqual([])
+  expect(keyItemsComing()[0]).toBe('Great Ball with the second badge')
+  S.gyms = { a: {}, b: {} }
+  expect(ballNow()).toMatchObject({ name: 'Great Ball', boost: 1.5 })
+  S.gyms = { a: {}, b: {}, c: {}, d: {}, e: {} }
+  S.caughtCount = 30
+  S.streakBest = 15
+  expect(keyItemsHeld().map((k) => k.name)).toEqual(['Ultra Ball', 'HM Surf', 'HM Flash', 'Itemfinder', 'Safari Pass', 'Bicycle'])
+  expect(hasKey('repel')).toBe(false)
+  // Cozy mode sets them aside, but for the balls
+  S.cozy = true
+  expect(hasKey('surf')).toBe(false)
+  expect(ballNow().name).toBe('Ultra Ball')
+  S.cozy = false
+  // The Master Ball comes with the Hall of Fame, and goes once thrown
+  S.league = { ...S.league, fame: [{ at: 1 }] }
+  expect(hasMasterBall()).toBe(true)
+  S.masterBallUsed = true
+  expect(hasMasterBall()).toBe(false)
+  S.gyms = {}
+  S.caughtCount = 0
+  S.streakBest = 0
+  S.league = { ...S.league, fame: [] }
+  S.masterBallUsed = false
+})
+
+test('a better ball holds a mon better, Surf and Flash bring more of a place, and the Safari Pass its rarest', () => {
+  const wild = { tier: 'rare', hp: 5, maxHp: 10, throws: 0, seed: 1 }
+  const tries = (boost) => Array.from({ length: 400 }, (_, seed) => thrownWild({ ...wild, seed }, 0, 0, boost).throw.caught).filter(Boolean).length
+  expect(tries(2)).toBeGreaterThan(tries(1))
+  expect(tries(Infinity)).toBe(400)
+  at('Seafoam Islands')
+  S.gyms = {}
+  expect(wildPool(() => 0.7)).toBe(WILD)
+  S.gyms = { a: {}, b: {}, c: {}, d: {}, e: {} }
+  expect(wildPool(() => 0.7)).not.toBe(WILD)
+  at('Safari Zone')
+  S.gyms = {}
+  expect(wildPool(() => 0)).not.toContain('scyther')
+  expect(placeLine({})).toMatch(/ The Safari Pass brings more\.$/)
+  S.gyms = { a: {}, b: {}, c: {}, d: {}, e: {} }
+  expect(wildPool(() => 0)).toContain('scyther')
+  expect(placeLine({})).not.toMatch(/Safari Pass/)
+  S.gyms = {}
+})
+
+test('a sure ball, as the Master Ball is, holds a mon even at full HP, where any other breaks free', () => {
+  const full = { tier: 'legendary', hp: 10, maxHp: 10, throws: 0, seed: 7 }
+  expect(thrownWild(full, 0, 0, Infinity).throw).toMatchObject({ caught: true, shakes: 3 })
+  expect(thrownWild(full, 0, 0, 2).throw.caught).toBe(false)
+})
+
+test('the ball thrown is the ball held, and the throw is drawn in its colors', () => {
+  S.cozy = false
+  S.attack = null
+  S.mon = 'pikachu'
+  const foe = (mon) => ({ mon, variant: 'default', tier: 'common', phase: 'battle', hp: 5, maxHp: 10, throws: 0, seed: 1 })
+  S.gyms = { a: {}, b: {}, c: {}, d: {}, e: {} }
+  S.wild = foe('pidgey')
+  expect(catchCommand().text).toBe('You threw an Ultra Ball!')
+  expect(ballNamed(S.wild.ball)).toMatchObject({ name: 'Ultra Ball', top: 0x303038 })
+  S.league = { ...S.league, fame: [{ at: 1, team: [] }] }
+  S.masterBallUsed = false
+  // Your own Mewtwo come back keeps the Master Ball
+  S.wild = { ...foe('mewtwo'), runaway: true }
+  expect(catchCommand().text).toBe('You threw an Ultra Ball!')
+  S.wild = foe('mewtwo')
+  expect(catchCommand().text).toBe('You threw the Master Ball!')
+  expect(S.wild.ball).toBe('Master Ball')
+  S.gyms = {}
+  S.wild = foe('pidgey')
+  expect(catchCommand().text).toBe('You threw a Poké Ball!')
+  expect(ballNamed(S.wild.ball).name).toBe('Poké Ball')
+  S.wild = null
+  S.masterBallUsed = false
+  S.league = { ...S.league, fame: [] }
 })

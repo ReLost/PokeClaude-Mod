@@ -549,7 +549,7 @@ test('the Bag tab opens from the pane\'s top row and /pokemon bag, a tile for ea
   const tree = await bag.drawn()
   const tiles = async () => nodesOf(await bag.drawn()).filter((n) => n.type === 'Svg').map((n) => propsOf(n).alt)
   // Under their kinds, and only kinds with an item held
-  expect(await tiles()).toEqual(['Fire Stone', 'Potion', 'Rare Candy'])
+  expect(await tiles()).toEqual(['Fire Stone', 'Potion', 'Rare Candy', 'Old Rod'])
   expect(textOf(tree)).toContain('Evolution')
   expect(textOf(tree)).toContain('×2')
   expect(textOf(tree)).toContain('Click an item to see what it does and use it.')
@@ -558,9 +558,18 @@ test('the Bag tab opens from the pane\'s top row and /pokemon bag, a tile for ea
   expect(await filters()).toEqual(['● All', '○ Evolution', '○ Medicine', '○ Training'])
   await bag.press({ key: 'bag-filter-medicine', in: 'bag-filter' })
   expect(await filters()).toEqual(['○ All', '○ Evolution', '● Medicine', '○ Training'])
-  expect(await tiles()).toEqual(['Potion'])
+  // The rod in hand shows whatever the filter, as a key item
+  expect(await tiles()).toEqual(['Potion', 'Old Rod'])
   await bag.press({ key: 'bag-filter-all', in: 'bag-filter' })
-  expect(await tiles()).toEqual(['Fire Stone', 'Potion', 'Rare Candy'])
+  expect(await tiles()).toEqual(['Fire Stone', 'Potion', 'Rare Candy', 'Old Rod'])
+})
+
+test('the Bag shows the rod the badges give, the Super Rod with six', async ($, on) => {
+  const gyms = Object.fromEntries(['brock', 'misty', 'surge', 'erika', 'koga', 'sabrina'].map((key) => [key, { at: 1, mon: 'haunter', tm: true }]))
+  await startedWith($, on, { gyms, bag: { Potion: 1 } })
+  const bag = await mount($, 'bag', 'Bag')
+  expect(textOf(await bag.drawn())).toContain('🎣 Super Rod')
+  expect(nodesOf(await bag.drawn()).some((n) => n.type === 'Svg' && propsOf(n).alt === 'Super Rod')).toBe(true)
 })
 
 test('an item clicked in the Bag shows what it does and a button for each mon it works on now, and a press uses it', async ($, on) => {
@@ -582,7 +591,7 @@ test('an item clicked in the Bag shows what it does and a button for each mon it
   expect(saved.bag['Rare Candy']).toBeUndefined()
   expect(saved.stats.vulpix.xp).toBe(11 ** 3)
   // Used up, its tile is gone
-  expect(nodesOf(await bag.drawn()).filter((n) => n.type === 'Svg').map((n) => propsOf(n).alt)).toEqual(['Fire Stone', 'Potion'])
+  expect(nodesOf(await bag.drawn()).filter((n) => n.type === 'Svg').map((n) => propsOf(n).alt)).toEqual(['Fire Stone', 'Potion', 'Old Rod'])
   // A kind filtered to whose last item was used up shows them all again
   expect((await bag.drawn({ in: 'bag-filter' })).children.map((b) => (b.props ?? b).label)).toEqual(['● All', '○ Evolution', '○ Medicine'])
 })
@@ -766,6 +775,23 @@ test("the Pokédex shows the map of Kanto with today's place once turned on, but
   expect(nodesOf(await view.drawn()).filter((n) => n.type === 'Svg' && propsOf(n).alt === MAP)).toHaveLength(1)
   await run($, 'mode cozy')
   expect(textOf(await view.drawn())).not.toContain('🗺 Kanto')
+})
+
+test('the Bicycle shows in Settings once a 15-day streak brings it, on until put away, and not in Cozy mode', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { streak: { best: 14, run: 14, last: dayKey(0) } })
+  const view = await mount($, 'settings', 'Settings')
+  expect(textOf(await view.drawn())).not.toContain('Bicycle')
+  expect(await run($, 'bicycle off')).toBe('The Bicycle comes at a 15-day streak.')
+  expect(saved.bicycle).toBeUndefined()
+  saved.streak = { best: 15, run: 15, last: dayKey(0) }
+  await clock.advance(20000)
+  expect(textOf(await view.drawn())).toContain('Bicycle')
+  expect(await run($, 'settings')).toMatch(/ bicycle on\|off +on +Ride the Bicycle/)
+  expect(await run($, 'bicycle off')).toBe('The Bicycle is put away: wild mons come every 20 to 40 minutes of work.')
+  expect(saved.bicycle).toBe(false)
+  expect(await run($, 'settings')).toMatch(/ bicycle on\|off +off +Ride the Bicycle/)
+  await run($, 'mode cozy')
+  expect(textOf(await view.drawn())).not.toContain('Bicycle')
 })
 
 test('the box lists the mons released lately, and a click brings one back', async ($, on) => {

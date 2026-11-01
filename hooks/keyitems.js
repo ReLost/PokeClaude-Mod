@@ -1,0 +1,59 @@
+// Key items: earned as you go, by gym badges, species caught, a streak of days, and the Hall
+// of Fame, never used up but for the Master Ball, each opening more of the Pokédex in time.
+// The Bag shows the ones held, and the next to come. Cozy mode sets them aside, all but the
+// balls, as it does the routes most of them work at.
+
+import { S } from './state.js'
+
+const badges = () => Object.keys(S.gyms).length
+
+// The ball thrown: the Poké Ball, the Great Ball with the second badge, the Ultra Ball with
+// the fifth, each holding a mon that much better. Each has its top's color and a second
+// one, its marks, or the Poké Ball's shine, for its pictures in the Bag and in the throw.
+export const BALLS = [
+  { name: 'Poké Ball', badges: 0, boost: 1, when: '', does: 'The ball you throw', top: 0xe03030, mark: 0xff9090 },
+  { name: 'Great Ball', badges: 2, boost: 1.5, when: 'with the second badge', does: 'Holds a mon half again as well as a Poké Ball', top: 0x3a78e0, mark: 0xe03030 },
+  { name: 'Ultra Ball', badges: 5, boost: 2, when: 'with the fifth badge', does: 'Holds a mon twice as well as a Poké Ball', top: 0x303038, mark: 0xf0c830 },
+]
+export const ballNow = () => BALLS.findLast((ball) => badges() >= ball.badges)
+
+// The Master Ball, given with the Hall of Fame and kept for Mewtwo or Mew, whom it holds for sure
+export const MASTER_FOR = ['mewtwo', 'mew']
+export const MASTER_BALL = { name: 'Master Ball', top: 0x8a3ab8, mark: 0xf06898 }
+// A ball by its name, a Poké Ball for none
+export const ballNamed = (name) => [...BALLS, MASTER_BALL].find((b) => b.name === name) ?? BALLS[0]
+export const hasMasterBall = () => S.league.fame.length > 0 && !S.masterBallUsed
+
+// The other key items, each with what earns it, said as when it comes, and what it does
+export const KEY_ITEMS = {
+  surf: { name: 'HM Surf', earned: () => badges() >= 5, when: 'with the fifth badge', does: 'At places with water, more of their own mons, and now and then a Lapras' },
+  flash: { name: 'HM Flash', earned: () => S.caughtCount >= 10, when: 'at 10 species caught', does: 'At caves, more of their own mons' },
+  itemfinder: { name: 'Itemfinder', earned: () => S.caughtCount >= 30, when: 'at 30 species caught', does: "Pickup finds something every 30 turns, not 50, and a place's own item one time in two" },
+  repel: { name: 'Super Repel', earned: () => S.caughtCount >= 50, when: 'at 50 species caught', does: 'A wild mon of a species you have is passed over one time in two, so new ones come more' },
+  safari: { name: 'Safari Pass', earned: () => badges() >= 5, when: 'with the fifth badge', does: "The Safari Zone's rarest mons come on its days" },
+  bicycle: { name: 'Bicycle', earned: () => S.streakBest >= 15, when: 'at a 15-day streak', does: 'Wild mons come every 15 to 30 minutes of work, not 20 to 40' },
+}
+
+// A key item held and at work, never in Cozy mode
+export const hasKey = (key) => !S.cozy && KEY_ITEMS[key].earned()
+
+// The key items held, but the rod, each { name, does }, for the Bag
+export function keyItemsHeld() {
+  const ball = ballNow()
+  return [
+    ...(ball.badges > 0 ? [{ name: ball.name, does: ball.does }] : []),
+    ...(hasMasterBall() ? [{ name: 'Master Ball', does: 'Kept for Mewtwo or Mew, whom it holds for sure, once' }] : []),
+    ...Object.values(KEY_ITEMS).filter((item) => item.earned()).map(({ name, does }) => ({ name, does })),
+  ]
+}
+
+// The key items still to come, but the rod, each as its name and when, like "HM Flash at 10
+// species caught"
+export function keyItemsComing() {
+  const ball = BALLS.find((b) => b.badges > ballNow().badges)
+  return [
+    ...(ball ? [ball.name + ' ' + ball.when] : []),
+    ...(S.league.fame.length === 0 && !S.masterBallUsed ? ['Master Ball with the Hall of Fame'] : []),
+    ...Object.values(KEY_ITEMS).filter((item) => !item.earned()).map((item) => item.name + ' ' + item.when),
+  ]
+}

@@ -8,6 +8,7 @@ import { boxOf, hearts } from '../card.js'
 import { TICK_MS } from '../constants.js'
 import { dailyLine, monOfDay } from '../daily.js'
 import { dexKey, dexNumber, isCaught } from '../dex.js'
+import { MON_TYPES } from '../types.js'
 import { flavorFrom } from '../dexinfo.js'
 import { activeEvent } from '../events.js'
 import { SPRITES } from '../frames.js'
@@ -281,11 +282,13 @@ export const BOX_ORDERS = {
 }
 
 // The box's mons in the order picked, only those that could evolve now when its filter says
-// so, marked ★ on show, ☆ buddy, ◆ holding an Everstone, and ✨ able to evolve now
+// so and of the type picked, marked ★ on show, ☆ buddy, ◆ holding an Everstone, and ✨ able to
+// evolve now
 export function boxEntries(stats, dex, bag) {
   const order = BOX_ORDERS[S.boxOrder] ?? BOX_ORDERS.level
   const mons = boxOf({ stats }).sort((a, b) => order.compare(a, b, dex))
-  return mons.filter((m) => S.boxFilter !== 'ready' || canEvolveNow(m.name, bag)).map((m) => {
+  const typed = (m) => !S.boxType || MON_TYPES[dexKey(m.name)]?.includes(S.boxType)
+  return mons.filter((m) => (S.boxFilter !== 'ready' || canEvolveNow(m.name, bag)) && typed(m)).map((m) => {
     const marks = [m.name === S.mon && '★', buddyNamed(m.name) && '☆', stats[m.name]?.everstone && '◆', canEvolveNow(m.name, bag) && '✨'].filter(Boolean).join('')
     return {
       key: m.name,

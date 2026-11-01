@@ -17,7 +17,7 @@ import { clearSky, failedCall, isRaining } from './weather.js'
 import { logOnce } from './play/errors.js'
 import { gymLeaderLine, gymLeaderRow, LEADER_ROWS, switchPick } from './play/gyms.js'
 import { nextUpButtons } from './play/league.js'
-import { JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, sayBandWaits } from './play/panes.js'
+import { JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, sayBandWaits } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
 import { seedJournal, tally, tallyAll } from './play/journaling.js'
 import { frameDrawn, readFrame } from './play/blitting.js'
@@ -43,6 +43,7 @@ import { tick } from './play/ticking.js'
 import { markWorked } from './play/streak.js'
 import { questEvent } from './play/quests.js'
 import { stepRoute } from './play/routing.js'
+import { realPlaceIndex } from './routes.js'
 import { castLine } from './fishing.js'
 import { reelIn } from './play/fishing.js'
 
@@ -166,7 +167,8 @@ async function settleTurn($, e, calls) {
   const tools = Object.entries(calls).map(([tool, n]) => ['tools', tool, n])
   const project = projectOf(S.cwd)
   const spent = together.map((name) => ['together', name, e.durationMs ?? 0])
-  await tallyAll($, [['turns', null, 1], ['workMs', null, e.durationMs ?? 0], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent])
+  const place = realPlaceIndex() >= 0 ? [['places', String(realPlaceIndex()), 1]] : []
+  await tallyAll($, [['turns', null, 1], ['workMs', null, e.durationMs ?? 0], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place])
   await stepRoute($).catch((err) => logOnce($, err))
   await countUp($, 'turnsTotal').catch((err) => logOnce($, err))
   // The turn counted, a level it reaches opens first, so its Egg comes before the turn's own
@@ -227,6 +229,8 @@ export function register(on) {
     // Only now, the mon on show unparked and the meters caught up, does what waited go on,
     // and the pane, which drew nothing until now, draws
     saveLoaded()
+    // Tabs drawn before the save came in, the Bag's rod from the badges among them, draw anew
+    panesChanged()
     $.ui.invalidate('ui.render')
     $.clock.every(TICK_MS, () => tick($))
     return next(e)
