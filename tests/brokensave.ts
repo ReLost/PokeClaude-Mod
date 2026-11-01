@@ -15,6 +15,7 @@ export const KEYS = [
   'stats', 'streak', 'sync', 'tipsSeen', 'toolsSeen', 'trainer', 'trainerId', 'turnsTotal', 'tutorial', 'unlocked', 'variant',
   'wander', 'weather', 'week', 'wildAt', 'year', 'yearShown', 'autoCatch', 'autoFeed',
   'gyms', 'league', 'tradesOut', 'tradesIn',
+  'autoGarden', 'garden', 'gymOpenTold', 'newsSeen', 'probe', 'showAll', 'stoneButton', 'trainerLevel',
 ]
 const WRONG = [null, 'garbage', 7, [], { a: 1 }]
 

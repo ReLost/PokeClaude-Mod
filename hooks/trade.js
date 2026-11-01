@@ -21,8 +21,18 @@ const MAX_XP = 0xffffff
 // The longest nickname and trainer name a code carries, in bytes of UTF-8
 const MAX_NAME_BYTES = 24
 
-const utf8 = (text) => [...new TextEncoder().encode(String(text ?? ''))].slice(0, MAX_NAME_BYTES)
-const fromUtf8 = (bytes) => new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(bytes))
+// A name as UTF-8, as many whole characters as fit in MAX_NAME_BYTES
+function utf8(text) {
+  const bytes = []
+  for (const char of String(text ?? '')) {
+    const encoded = new TextEncoder().encode(char)
+    if (bytes.length + encoded.length > MAX_NAME_BYTES) break
+    bytes.push(...encoded)
+  }
+  return bytes
+}
+// A name read back, a character a code made before 0.64.1 cut in two left out
+const fromUtf8 = (bytes) => new TextDecoder('utf-8').decode(new Uint8Array(bytes)).replaceAll('\uFFFD', '')
 
 // A mon as a trade code: { trainer, ot, nonce, mon, xp, shiny, nickname, learned }, trainer
 // the sender's number, ot their name, nonce telling two codes of one mon apart
@@ -57,23 +67,17 @@ export function readTrade(typed) {
   const otLength = at(15)
   const nickAt = 16 + otLength
   const end = nickAt + 1 + at(nickAt)
-  if (end + 2 > bytes.length || otLength > MAX_NAME_BYTES || at(nickAt) > MAX_NAME_BYTES) return null
+  if (end + 2 !== bytes.length || otLength > MAX_NAME_BYTES || at(nickAt) > MAX_NAME_BYTES) return null
   const payload = bytes.slice(0, end)
   if (checkOf(payload) !== ((at(end) << 8) | at(end + 1)) || at(0) !== VERSION) return null
   const mon = DEX[at(7) - 1]
   if (!mon) return null
   const moves = (at(12) << 16) | (at(13) << 8) | at(14)
-  let ot, nickname
-  try {
-    ot = fromUtf8(bytes.slice(16, nickAt))
-    nickname = fromUtf8(bytes.slice(nickAt + 1, end))
-  } catch {
-    return null
-  }
+  const nickname = fromUtf8(bytes.slice(nickAt + 1, end))
   return {
-    code: [PREFIX, ...read.letters.slice(PREFIX.length).match(/.{1,4}/g)].join('-'),
+    code: [PREFIX, ...toLetters(bytes).match(/.{1,4}/g)].join('-'),
     trainer: ((at(1) << 24) | (at(2) << 16) | (at(3) << 8) | at(4)) >>> 0,
-    ot,
+    ot: fromUtf8(bytes.slice(16, nickAt)),
     mon,
     xp: (at(9) << 16) | (at(10) << 8) | at(11),
     shiny: (at(8) & 1) === 1,

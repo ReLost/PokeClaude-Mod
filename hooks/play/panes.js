@@ -214,7 +214,7 @@ export const panesChanged = () => {
 // settings as a sync may have changed them: the tabs draw again only once it changed, as
 // each draw sends them all to the desktop anew. However quiet, they draw again every
 // PANE_REDRAW_TICKS, for what time alone changes, as a day turning over.
-const TAB_KEYS = ['stats', 'dex', 'bag', 'journal', 'quests']
+const TAB_KEYS = ['stats', 'dex', 'bag', 'journal', 'quests', 'gyms', 'league', 'tradesOut']
 const PANE_REDRAW_TICKS = 60000 / TICK_MS
 let tabsSeen = null
 export async function refreshTabs($) {

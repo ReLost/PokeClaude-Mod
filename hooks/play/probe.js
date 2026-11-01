@@ -47,6 +47,11 @@ export function probeFault() {
 // The stretch since the last sample, saved as one, and a fresh one started
 export async function saveProbe($) {
   if (!S.probe || S.tick % PROBE_TICKS !== 0) return
+  // Debug turned off in another session stops this one's probe too
+  if ((await $.store.get('debug')) !== true) {
+    S.probe = null
+    return
+  }
   const p = S.probe
   const now = await $.clock.now()
   S.probe = fresh(now)

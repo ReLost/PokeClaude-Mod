@@ -88,11 +88,11 @@ export function registerTabs(on) {
     const elements = $.ui.resolve(e)
     const { Box, Svg, Text } = elements
     if (S.cozy) return Text({ children: [cozyAside('Gyms').text] })
+    const held = e.surface === 'desktop' ? heldPane(e) : null
+    if (held) return held
     const won = await loadGyms($)
     await loadLeague($)
     if (e.surface !== 'desktop') return Text({ children: [gymsText(won)] })
-    const held = heldPane(e)
-    if (held) return held
     const coming = nextGym(won) ?? nextMember()
     const tiles = GYMS.map((g) =>
       won[g.key] ? { key: g.key, alt: 'Leader ' + g.leader + ', the ' + g.badge + ' Badge', svg: gymTileSvg(g.key, true), lines: [g.badge, g.leader] } : { key: g.key, alt: 'A gym still to beat', svg: gymTileSvg(g.key, false), lines: ['???'] },
@@ -316,7 +316,7 @@ export function registerTabs(on) {
       children: [
         Text({ bold: true, children: ['🔁 Trades'] }),
         Text({ dimColor: true, children: ["Paste a friend's code to bring their mon in. A mon's card has a Trade button to send one."] }),
-        elements.Client({ key: clientKey('trade-code'), module: '../trade-client.js', props: {} }),
+        clientsDown() ? Text({ dimColor: true, children: ['/pokemon trade import <code> brings a mon in.'] }) : elements.Client({ key: clientKey('trade-code'), module: '../trade-client.js', props: {} }),
         ...(sent.length > 0
           ? [Text({ children: ['Sent lately, a click copies the code again:'] }), buttonsClient(elements, 'trade-sent', sent.map((t, i) => ({ key: 'trade-copy-' + i, label: '📋 ' + displayName(t.mon), plain: true })))]
           : []),

@@ -63,8 +63,11 @@ export async function useCommand($, wanted) {
 async function useTm($, item, name) {
   const move = tmTeaches(item)
   if (knowsMove(name, move)) return { text: nameOf(name) + ' knows ' + move + ' already.' }
-  await takeItem($, item)
-  await learnMove($, name, move, 'from ' + item)
+  if (!(await takeItem($, item))) return { text: 'You have no ' + item + '. /pokemon bag lists your items.' }
+  if (!(await learnMove($, name, move, 'from ' + item))) {
+    await $.store.set('bag', withItem(bagOf(await $.store.get('bag')), item))
+    return { text: displayName(name) + " isn't in your box." }
+  }
   return { text: '💿 ' + nameOf(name) + ' learned ' + move + ' from ' + item + '!' }
 }
 

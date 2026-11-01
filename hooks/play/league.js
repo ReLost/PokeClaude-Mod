@@ -63,6 +63,13 @@ const CHAMPION_MOMENT_TICKS = 20000 / TICK_MS
 export async function winMember($, member) {
   S.wild = null
   await loadLeague($)
+  if (S.leagueRoster.findIndex((m) => m.key === member.key) !== S.league.next) {
+    $.ui.toast('You beat ' + titled(member) + ', but your run at the Plateau moved on in another session, so this win leaves it as it is.')
+    showMoment(member, true)
+    panesChanged()
+    $.ui.invalidate('ui.render')
+    return
+  }
   const champion = S.league.next === S.leagueRoster.length - 1
   showMoment(member, true, champion ? CHAMPION_MOMENT_TICKS : undefined)
   if (champion) S.celebrateUntil = S.tick + CHAMPION_MOMENT_TICKS
@@ -137,7 +144,7 @@ export function teamFixes() {
 // for a mon missing more than a Potion gives back. The band, short of room, words them short.
 export function nextUpButtons(bag, compact) {
   const coming = nextMember()
-  if (S.wild || !coming || S.league.next === 0) return []
+  if (S.cozy || S.wild || !coming || S.league.next === 0) return []
   const missing = maxHpOf(S.mon) - hpOf(S.mon)
   const order = missing > POTIONS.Potion ? ['Super Potion', 'Potion'] : ['Potion', 'Super Potion']
   const potion = missing > 0 ? (order.find((item) => bag[item]) ?? null) : null

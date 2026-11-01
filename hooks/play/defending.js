@@ -84,7 +84,7 @@ async function takeHit($, power, name, foe) {
   await freshen($, [name])
   const down = name === S.mon ? isDown() : isFainted(name) || isGone(name)
   if (down || !S.stats[name]) return
-  if (foe.gym && S.wild?.gym?.key !== foe.gym.key) return
+  if (foe.gym && (S.wild?.gym?.key !== foe.gym.key || S.wild.phase === 'fleeing')) return
   const times = foe.gym ? gymHitTimes(foe.mon, name) : 1
   const left = hpOf(name) - foeDamage(name, power, foe.level ?? 1) * times
   if (foe.gym && left <= 0) return loseGym($, name)

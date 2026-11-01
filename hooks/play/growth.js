@@ -12,7 +12,7 @@ import { dayKey } from '../journal.js'
 import { careOf, turnXp } from '../levels.js'
 import { bumpStat, statNow } from '../meters.js'
 import { displayName } from '../names.js'
-import { bumpFriendship, FRIENDSHIP, friendshipWords, knownMoves, levelOf, nameOf, readyToEvolve, togetherOf, xpOf } from '../records.js'
+import { bumpFriendship, FRIENDSHIP, friendshipWords, knownMoves, levelOf, nameOf, ownsKind, readyToEvolve, togetherOf, xpOf } from '../records.js'
 import { S } from '../state.js'
 import { isDown, isFainted, isGone, isPetted, markActive } from '../status.js'
 import { andList } from '../texts.js'
@@ -66,11 +66,13 @@ export async function teachMoves($, calls) {
 // its calls toward the move dropped; from says whose, like "from Leader Brock's TM"
 export async function learnMove($, name, move, from) {
   await freshen($, [name])
+  if (!S.stats[name]) return false
   const { tm, ...record } = S.stats[name]
   const { [move]: _, ...counting } = tm ?? {}
   S.stats[name] = { ...record, ...(Object.keys(counting).length > 0 ? { tm: counting } : {}), learned: [...(record.learned ?? []), move] }
   await saveRecords($, [name])
   note($, 'tm', nameOf(name) + ' learned ' + move + ' ' + from, name)
+  return true
 }
 
 // A tired mon wakes with a hop
@@ -252,7 +254,7 @@ export function buddyGrew($, name, was) {
   const level = levelOf(name)
   if (level === was) return
   const evolution = levelEvolutionOf(name)
-  const ready = evolution && level >= evolution.level && was < evolution.level
+  const ready = evolution && level >= evolution.level && was < evolution.level && !ownsKind(evolution.into)
   $.ui.toast(nameOf(name) + ' grew to Lv. ' + level + '!' + (ready ? ' It can evolve into ' + displayName(evolution.into) + ' once you show it with /pokemon ' + name + '.' : ''))
   noteMilestone($, name, was)
   tally($, 'levels', name, level - was)

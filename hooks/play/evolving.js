@@ -8,9 +8,9 @@ import { SPRITES } from '../frames.js'
 import { clampX, homeX, isHome } from '../layout.js'
 import { startAttack } from '../motion.js'
 import { displayName } from '../names.js'
-import { EVOLVE_FRIENDSHIP, friendshipOf, levelOf, nameOf, ownsKind, xpOf } from '../records.js'
+import { EVOLVE_FRIENDSHIP, friendshipOf, levelOf, nameOf, ownsKind, RAN_AWAY_HELD, xpOf } from '../records.js'
 import { S } from '../state.js'
-import { isFree } from '../status.js'
+import { hasRunAway, isFree } from '../status.js'
 import { evolutionText, orList } from '../texts.js'
 import { takeItem, withArticle } from './bag.js'
 import { logOnce } from './errors.js'
@@ -107,6 +107,7 @@ export async function evolveCommand($, wanted, { traded = false } = {}) {
     return { text: name + ' can become ' + orList(entries.map(evolutionText)) + '. Try /pokemon evolve ' + example + '.' }
   }
   const [entry] = picked
+  if (hasRunAway(entry.into)) return { text: name + " can't evolve into " + displayName(entry.into) + ': your ' + displayName(entry.into) + ' ' + RAN_AWAY_HELD + '.' }
   if (ownsKind(entry.into)) return { text: name + " can't evolve into " + displayName(entry.into) + ': you have one already, and your box holds one of each kind. Trade or release yours first.' }
   // Cozy mode, setting items aside, leaves an Everstone held aside too, and needs no item for
   // an evolution that takes one

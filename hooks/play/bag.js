@@ -14,15 +14,17 @@ export const withArticle = (item) => (/^[AEIOU]/.test(item) ? 'an ' : 'a ') + it
 
 // An item into the bag, as last saved by any session, with a toast and a line in the
 // journal saying where it came from, like "held by the wild Pidgey". No item, nothing. In
-// Cozy mode, which sets items aside, it goes in quietly, for another mode to find.
+// Cozy mode, which sets items aside, it goes in quietly, for another mode to find. Answers
+// whether it went in.
 export async function giveItem($, item, from) {
   // Until the Bag opens, no item turns up
-  if (!item || !isOpen('bag')) return
+  if (!item || !isOpen('bag')) return false
   await $.store.set('bag', withItem(bagOf(await $.store.get('bag')), item))
   panesChanged()
-  if (S.cozy) return
+  if (S.cozy) return true
   $.ui.toast('You found ' + withArticle(item) + ' ' + from + '! /pokemon bag holds it.')
   note($, 'item', 'Found ' + withArticle(item) + ' ' + from)
+  return true
 }
 
 // Once every PICKUP_TURNS answered turns, turns being the count of them so far, the mon on

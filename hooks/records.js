@@ -53,10 +53,12 @@ const FRIENDSHIP_WORDS = [[EVOLVE_FRIENDSHIP, 'very friendly'], [150, 'friendly'
 export const friendshipWords = (name) => FRIENDSHIP_WORDS.find(([at]) => friendshipOf(name) >= at)[1]
 export const friendshipLine = (name) => 'Friendship ' + friendshipOf(name) + '/' + FRIENDSHIP_MAX + ', ' + friendshipWords(name)
 
-// Whether your box holds a mon of this kind, one lost or run away not counting. The box keeps
-// one of each kind, so no evolution goes into one held already: it would take that mon's
-// record over.
-export const ownsKind = (mon) => Boolean(S.stats[mon]) && !isDead(mon) && !hasRunAway(mon)
+// Whether your box holds a mon of this kind, one lost not counting. One that ran away counts,
+// as catching its kind brings it back. The box keeps one of each kind, so no evolution or
+// trade goes into one held already: it would take that mon's record over.
+export const ownsKind = (mon) => Boolean(S.stats[mon]) && !isDead(mon)
+// Why a kind held by a mon that ran away can't come to the box, after "Your Abra "
+export const RAN_AWAY_HELD = 'ran away, and your box keeps its place until you catch it back or release it'
 
 // The mon name's level lets it become, or its friendship at this time of day, or null, a
 // kind held already never

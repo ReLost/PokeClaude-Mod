@@ -30,6 +30,54 @@ test('a trade code holds the mon, its XP, colors, nickname, TM moves, and who se
   expect(readTrade('garbage')).toBeNull()
 })
 
+test('a nickname or name of characters wider than a byte is cut between characters, so its code still reads', () => {
+  for (const nickname of ['aあああああああああ', 'a😀😀😀😀😀😀', 'Łyżka😀']) {
+    const code = tradeCode({ ...KADABRA, ot: 'ああああああああああああああ', nickname })
+    const read = readTrade(code)
+    expect(read?.mon).toBe('kadabra')
+    expect(nickname.startsWith(read?.nickname ?? '-')).toBe(true)
+    expect('ああああああああああああああ'.startsWith(read?.ot ?? '-')).toBe(true)
+  }
+})
+
+test('one code a mon: letters added past its end or a last letter changed in its spare bits read as no code or the same one', () => {
+  const code = tradeCode(KADABRA)
+  expect(readTrade(code + '0000')).toBeNull()
+  const last = code.slice(-1)
+  for (const other of '0123456789ABCDEFGHJKMNPQRSTVWXYZ') {
+    const read = readTrade(code.slice(0, -1) + other)
+    if (read) expect(read.code).toBe(code)
+  }
+  expect(readTrade(code)?.code).toBe(code)
+  expect(last).toMatch(/[0-9A-Z]/)
+})
+
+test('a kind whose mon ran away is still yours, as it comes back when one is caught, so a trade of it is turned away', { timeoutMs: 60000 }, async ($, on) => {
+  const abra = { xp: xpAt(25), caught: true, nickname: 'Zip', ranAway: { at: 1, variant: 'default' } }
+  const { saved } = await trader($, on, { stats: { abra } })
+  const code = tradeCode({ ...KADABRA, mon: 'abra' })
+  expect(await run($, 'trade import ' + code)).toBe('Your Abra ran away, and your box keeps its place until you catch it back or release it.')
+  expect(saved.stats.abra).toEqual(abra)
+})
+
+test('words pasted after a code, like a thank-you, are left out', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved } = await trader($, on)
+  const code = tradeCode({ ...KADABRA, mon: 'abra' })
+  expect(await run($, 'trade import ' + code + ' thx a lot')).toContain('arrived from Misty')
+  expect(saved.stats.abra).toBeDefined()
+  expect(await run($, 'trade import ' + code)).toBe('That mon came in already.')
+})
+
+test('a trade confirmed twice at once sends the mon once, as one code', { timeoutMs: 60000 }, async ($, on) => {
+  const stats = { kadabra: { xp: xpAt(30), caught: true, everstone: true } }
+  const { saved } = await trader($, on, { stats })
+  const replies = await Promise.all([run($, 'trade kadabra confirm'), run($, 'trade kadabra confirm')])
+  expect(replies.filter((r) => /PKMN-/.test(r))).toHaveLength(1)
+  expect(replies).toContain('A trade is on its way already.')
+  expect(saved.tradesOut).toHaveLength(1)
+  expect(saved.bag.Everstone).toBe(1)
+})
+
 test('trading a mon away asks first, then backs it out of the box as a code, an Everstone back to the bag', { timeoutMs: 60000 }, async ($, on) => {
   const stats = { kadabra: { xp: xpAt(30), caught: true, nickname: 'Spoony', learned: ['Psychic'], everstone: true } }
   const { saved } = await trader($, on, { stats })

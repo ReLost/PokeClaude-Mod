@@ -4,6 +4,18 @@
 
 export const NEWS = [
   {
+    version: '0.64.1',
+    items: [
+      "Trades are safer: a nickname or trainer name in Japanese, emoji, or other wide characters no longer makes a code that can't be read, a code is read back before the mon leaves, a double click sends one code, and a code can't come in twice by adding letters to it.",
+      "A mon that ran away still counts as yours, since catching its kind brings it back, so no trade or evolution takes its record over, and its card and replies say it ran away rather than that you have one.",
+      "Words pasted after a trade code, like a thank-you, are left out rather than spoiling it, and the clipboard taking long no longer holds up the next trade.",
+      "Cozy mode hides the Plateau run's next-trainer and Potion buttons too, a buddy reaching its level no longer says it can evolve into a kind you have, and turning debug off stops the probe in every session.",
+      "A gym won before the Bag opens keeps its TM waiting, and gives it once the Bag opens, where it used to be lost when the mon knew its move already.",
+      "Two sessions can't win one badge twice or skip a trainer of a Plateau run between them, a hit landing after you run from a gym battle takes nothing, and a TM is only used once taken from the bag.",
+      "Gym battles draw lighter, the best mon to switch to worked out once a second rather than every frame, and the Gyms tab reads the save only when it draws anew, while badges, a Plateau run, and trades from another session show in the tabs at once.",
+    ],
+  },
+  {
     version: '0.64.0',
     items: ["A mon's diary: its card in the Box tab tells when you met and how long you have worked together, in hours, days, and turns, counted from the turns it is on show or a buddy for. A mon you had before tells its date from the Pokédex, and its time from now on."],
   },

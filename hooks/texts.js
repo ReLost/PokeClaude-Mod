@@ -135,7 +135,8 @@ export function diaryLines(name, dex) {
 }
 
 // An evolution in words, one into a kind your box holds already, which it can't take, marked
-const evolutionHeld = (e) => evolutionText(e) + (ownsKind(e.into) ? ' (you have one already)' : '')
+const heldWords = (mon) => (hasRunAway(mon) ? 'yours ran away' : 'you have one already')
+const evolutionHeld = (e) => evolutionText(e) + (ownsKind(e.into) ? ' (' + heldWords(e.into) + ')' : '')
 
 // How far the mon is from evolving: a level's levels to go, a friendship's points to go, a
 // stone's or a trade's item and the level its Evolve button shows from, several ways listed
@@ -146,7 +147,7 @@ function evolutionLine(name) {
   if (evolutions.length > 1) return 'Can become ' + orList(evolutions.map(evolutionHeld))
   const [entry] = evolutions
   const into = displayName(entry.into)
-  if (ownsKind(entry.into)) return 'Would evolve into ' + into + ', but you have one already'
+  if (ownsKind(entry.into)) return 'Would evolve into ' + into + ', but ' + heldWords(entry.into)
   const when = entry.time ? ' by ' + entry.time : ''
   if (entry.level) {
     const left = entry.level - levelOf(name)

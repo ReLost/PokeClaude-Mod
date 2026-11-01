@@ -118,11 +118,20 @@ async function winGym($, gym) {
   S.wild = null
   showMoment(gym, true)
   const now = await $.clock.now()
-  const won = { ...(await loadGyms($)), [gym.key]: { at: now, mon: S.mon, tm: true } }
+  const before = await loadGyms($)
+  if (before[gym.key]) {
+    $.ui.toast('You beat Leader ' + gym.leader + ' again, but the ' + gym.badge + ' Badge was won already, in another session.')
+    panesChanged()
+    $.ui.invalidate('ui.render')
+    return
+  }
+  const tm = canGiveTm(gym, S.mon)
+  const won = { ...before, [gym.key]: { at: now, mon: S.mon, tm } }
   S.gyms = won
   await $.store.set('gyms', won)
-  const learned = await giveTm($, gym, S.mon)
-  $.ui.toast('You beat Leader ' + gym.leader + ' and earned the ' + gym.badge + ' Badge! 🏅' + (learned ? ' With their TM, ' + learned + '. 💿' : ''))
+  const learned = tm ? await giveTm($, gym, S.mon) : null
+  const tmWords = learned ? ' With their TM, ' + learned + '. 💿' : tm ? '' : ' Their TM waits for you until your Bag opens.'
+  $.ui.toast('You beat Leader ' + gym.leader + ' and earned the ' + gym.badge + ' Badge! 🏅' + tmWords)
   note($, 'gym', 'Beat Leader ' + gym.leader + ' with ' + nameOf(S.mon) + ': the ' + gym.badge + ' Badge', S.mon)
   tally($, 'badges')
   await giveItem($, dropFor('gym', 'common', Math.random), 'from Leader ' + gym.leader)
@@ -130,25 +139,35 @@ async function winGym($, gym) {
   $.ui.invalidate('ui.render')
 }
 
+// Whether the mon can learn a gym's TM: in the box and not knowing its move yet
+const canLearnTm = (gym, name) => Boolean(S.stats[name]) && !isGone(name) && !knowsMove(name, gym.tm.move)
+// Whether a gym's TM can be given now: learned, or put in the Bag once it's open
+const canGiveTm = (gym, name) => canLearnTm(gym, name) || isOpen('bag')
+
 // A gym's TM: the mon that won it learns its move, or, knowing it already or gone from the
 // box, the TM goes to the bag, told as any item found is. Answers the mon learning it, as
 // "Dragonair learned Bide", or null.
 async function giveTm($, gym, name) {
   const move = gym.tm.move
-  if (!S.stats[name] || isGone(name) || knowsMove(name, move)) {
-    await giveItem($, tmItem(gym), 'from Leader ' + gym.leader)
-    return null
-  }
-  await learnMove($, name, move, "from Leader " + gym.leader + "'s TM")
-  return nameOf(name) + ' learned ' + move
+  if (canLearnTm(gym, name) && (await learnMove($, name, move, 'from Leader ' + gym.leader + "'s TM"))) return nameOf(name) + ' learned ' + move
+  if (!(await giveItem($, tmItem(gym), 'from Leader ' + gym.leader))) await oweTm($, gym)
+  return null
+}
+
+// A TM that went nowhere, its mon gone meanwhile and the Bag not open, owed again
+async function oweTm($, gym) {
+  const won = await loadGyms($)
+  if (!won[gym.key]) return
+  S.gyms = { ...won, [gym.key]: { ...won[gym.key], tm: false } }
+  await $.store.set('gyms', S.gyms)
 }
 
 // Badges won before the gyms gave TMs bring theirs once, each to the mon that won it, told
 // in one toast
 export async function grantGymTms($) {
-  if (S.cozy || !GYMS.some((g) => S.gyms[g.key] && !S.gyms[g.key].tm)) return
+  if (S.cozy || !GYMS.some((g) => S.gyms[g.key] && !S.gyms[g.key].tm && canGiveTm(g, S.gyms[g.key].mon))) return
   const won = await loadGyms($)
-  const owed = GYMS.filter((g) => won[g.key] && !won[g.key].tm)
+  const owed = GYMS.filter((g) => won[g.key] && !won[g.key].tm && canGiveTm(g, won[g.key].mon))
   if (owed.length === 0) return
   S.gyms = { ...won, ...Object.fromEntries(owed.map((g) => [g.key, { ...won[g.key], tm: true }])) }
   await $.store.set('gyms', S.gyms)
@@ -177,14 +196,25 @@ export async function loseGym($, name) {
 }
 
 // A mon of your box that would wear the leader's mon standing out in clearly fewer hits than
-// the one on show, by SWITCH_GAIN or more, the best such one, or null
+// the one on show, by SWITCH_GAIN or more, the best such one, or null. The band and the pane
+// ask each frame, so the pick is kept for a second while the foe and your mon stay the same.
 const SWITCH_GAIN = 0.75
+const SWITCH_KEPT_TICKS = 1000 / TICK_MS
+let switchKept = { key: null, pick: null }
 export function switchPick() {
   if (!S.wild?.gym || S.wild.phase === 'fleeing') return null
-  const hitsOf = (name) => foeHits(S.wild.mon, S.wild.level, name, levelOf(name))
+  const key = [S.wild.mon, S.wild.level, S.mon, Math.floor(S.tick / SWITCH_KEPT_TICKS)].join(' ')
+  if (switchKept.key !== key) switchKept = { key, pick: bestSwitch() }
+  return switchKept.pick
+}
+function bestSwitch() {
   const able = (name) => name !== S.mon && MONS.includes(name) && !isGone(name) && !isFainted(name) && !isHealing(name)
-  const best = Object.keys(S.stats).filter(able).sort((a, b) => hitsOf(a) - hitsOf(b) || levelOf(b) - levelOf(a))[0]
-  return best && hitsOf(best) < hitsOf(S.mon) * SWITCH_GAIN ? best : null
+  const ranked = Object.keys(S.stats)
+    .filter(able)
+    .map((name) => ({ name, level: levelOf(name), hits: foeHits(S.wild.mon, S.wild.level, name, levelOf(name)) }))
+    .sort((a, b) => a.hits - b.hits || b.level - a.level)
+  const best = ranked[0]
+  return best && best.hits < foeHits(S.wild.mon, S.wild.level, S.mon, levelOf(S.mon)) * SWITCH_GAIN ? best.name : null
 }
 
 // The mon on show changed mid-battle: the leader's mon standing takes hits as the new one

@@ -346,6 +346,21 @@ test("badges won before the gyms gave TMs bring theirs once, a move known alread
   expect(toasts.filter((t) => t.startsWith('💿 Your badges'))).toHaveLength(1)
 })
 
+test("a gym won before the Bag opens keeps its TM owed when the mon knows the move, and gives it once the Bag opens", async ($, on) => {
+  const stats = { squirtle: { xp: xpAt(25), food: FULL, happiness: FULL, learned: ['Bide'] } }
+  const gyms = { brock: { at: 1, mon: 'squirtle', tm: false } }
+  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 25, { stats, gyms, showAll: false, trainerLevel: 4, trainerXp: 60 })
+  await clock.advance(31000)
+  expect(saved.gyms.brock.tm).toBe(false)
+  expect(saved.bag?.['TM34 Bide']).toBeUndefined()
+  saved.trainerLevel = 7
+  saved.trainerXp = 250
+  await clock.advance(61000)
+  expect(saved.bag['TM34 Bide']).toBe(1)
+  expect(saved.gyms.brock.tm).toBe(true)
+  expect(toasts).toContain('You found a TM34 Bide from Leader Brock! /pokemon bag holds it.')
+})
+
 test("a TM from the bag teaches its move to a mon that doesn't know it, and is used up", async ($, on) => {
   const stats = { squirtle: { xp: xpAt(20), food: FULL, happiness: FULL, learned: ['Bide'] }, pikachu: { xp: xpAt(18), caught: true } }
   const { saved } = await gymReady($, on, 'squirtle', 20, { stats, bag: { 'TM34 Bide': 1 } })
@@ -474,6 +489,16 @@ test("between a run's battles the next trainer's button and a Potion wait over t
   expect(toasts).toContain('You face Elite Four Bruno at the Indigo Plateau! Dragonite steps up.')
   await clock.advance(5000)
   expect(JSON.stringify(await pane.drawn())).toContain('Fighting type  · 2/5')
+})
+
+test("in Cozy mode a run at the Plateau waits: no next trainer's button or Potion over the scene", { timeoutMs: 60000 }, async ($, on) => {
+  const stats = { dragonite: { xp: xpAt(100), food: FULL, happiness: FULL, hp: { value: 50, at: 0 } } }
+  const { clock } = await gymReady($, on, 'dragonite', 100, { stats, gyms: ALL_BADGES, league: { next: 1, run: ['dragonite'] }, bag: { 'Super Potion': 1 }, mode: 'cozy' })
+  const pane = await $.ui.mount(PANE)
+  await clock.advance(500)
+  const drawn = JSON.stringify(await pane.drawn())
+  expect(drawn).not.toContain('🏆 Face')
+  expect(drawn).not.toContain('🧪 Super Potion')
 })
 
 test("the Gyms tab lists your team against the Plateau's rule, and a button swaps a mon short of it for the best spare one", { timeoutMs: 60000 }, async ($, on) => {
