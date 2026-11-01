@@ -21,7 +21,8 @@ import { pictureGrid } from './panes.js'
 import { rodNow, rodWords } from '../fishing.js'
 import { keyItemsComing, keyItemsHeld } from '../keyitems.js'
 import { errandLines } from '../errands.js'
-import { errandsAhead } from '../routes.js'
+import { errandsAhead, storyAhead } from '../ahead.js'
+import { lootLines } from '../story.js'
 
 // A key item's picture in the Bag
 const KEY_PX = 48
@@ -94,6 +95,9 @@ export function bagScreen(elements, e, saved) {
       ...errandLines().map((line) => Text({ children: [line] })),
       // And the ones still to meet, where and when
       ...errandsAhead(bag).map((line) => Text({ dimColor: true, children: [line] })),
+      // Your rival's and Team Rocket's next stops, and what Team Rocket stole
+      ...storyAhead().map((line) => Text({ dimColor: true, children: [line] })),
+      ...lootLines().map((line) => Text({ children: [line] })),
     ],
   })
   if (held.length === 0) return Box({ flexDirection: 'column', gap: 1, children: [Text({ children: ['Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, quests, presents, and Mystery boxes.'] }), rod] })

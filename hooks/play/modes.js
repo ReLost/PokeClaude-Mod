@@ -12,7 +12,7 @@ import { fleeingWild } from '../wild.js'
 // Cozy would set aside half done
 export function modeBusy() {
   if (S.hatching) return 'Wait for the Egg to finish hatching.'
-  if (S.wild?.gym) return 'Finish the gym battle first, or give it up with /pokemon run.'
+  if (S.wild?.gym) return 'Finish the battle with the trainer first, or give it up with /pokemon run.'
   if (S.opening || S.opened) return 'Wait for the present to finish opening.'
   return null
 }

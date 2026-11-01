@@ -2,7 +2,8 @@ import { DEX } from './dex.js'
 import { BERRY_ITEMS } from './garden.js'
 import { evolutionsOf } from './evolutions.js'
 import { errandLines, FOSSILS } from './errands.js'
-import { errandsAhead } from './routes.js'
+import { errandsAhead, storyAhead } from './ahead.js'
+import { lootLines } from './story.js'
 import { rodText } from './fishing.js'
 import { keyItemsComing, keyItemsHeld } from './keyitems.js'
 import { GYMS, TM_ITEMS, tmItem, tmTeaches } from './gyms.js'
@@ -108,7 +109,7 @@ export function dropFor(source, tier, random) {
 // The key items as lines: the rod, the others held, and the ones still to come
 function keyItemsText(bag) {
   const coming = keyItemsComing()
-  return [rodText(), ...keyItemsHeld().map((item) => '🗝 ' + item.name + ': ' + item.does + '.'), ...(coming.length > 0 ? ['Still to come: ' + coming.join(', ') + '.'] : []), ...errandLines(), ...errandsAhead(bag)]
+  return [rodText(), ...keyItemsHeld().map((item) => '🗝 ' + item.name + ': ' + item.does + '.'), ...(coming.length > 0 ? ['Still to come: ' + coming.join(', ') + '.'] : []), ...errandLines(), ...errandsAhead(bag), ...storyAhead(), ...lootLines()]
 }
 
 export function bagText(bag) {

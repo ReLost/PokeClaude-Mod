@@ -3,7 +3,8 @@ import { ANSWERED, BAND, inBattle, run, startedWith, toastsOf, wearOut } from '.
 import { ERRANDS, errandsAfter, errandsOf, errandToMeet, fossilsIn } from './errands.js'
 import { xpAt } from './levels.js'
 import { npcSvg } from './npc-art.js'
-import { errandsAhead, placeLine, ROUTES, waitingAt } from './routes.js'
+import { placeLine, ROUTES } from './routes.js'
+import { errandsAhead, waitingAt } from './ahead.js'
 import { mapSvg } from './map-art.js'
 import { S } from './state.js'
 

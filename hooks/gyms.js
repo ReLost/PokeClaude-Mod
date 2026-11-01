@@ -39,6 +39,9 @@ const ELITE_FOUR = [
 const STARTER_FAMILIES = { bulbasaur: ['bulbasaur', 'ivysaur', 'venusaur'], charmander: ['charmander', 'charmeleon', 'charizard'], squirtle: ['squirtle', 'wartortle', 'blastoise'] }
 const RIVAL_STARTER = { bulbasaur: 'charizard', charmander: 'blastoise', squirtle: 'venusaur' }
 
+// Your rival's starter's family, the one that beats yours, the Squirtle line for none known
+export const rivalFamily = (starter) => Object.values(STARTER_FAMILIES).find((family) => family.includes(RIVAL_STARTER[starter] ?? 'blastoise'))
+
 // Your starter: the family of the three caught first, as the Pokédex saved has them, or null
 export function firstStarter(dex) {
   const caughtAt = (family) => Math.min(...family.map((mon) => dex?.[mon]?.caught ?? Infinity))

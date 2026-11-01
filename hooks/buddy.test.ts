@@ -1,5 +1,6 @@
 import { test, expect, mock } from '../tests/kit.ts'
 import { BERRIES, HEART_COLORS, INKS } from './art.js'
+import { dayKey } from './journal.js'
 
 const STATS = {
   haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } },
@@ -392,4 +393,12 @@ test('a press the Client posts acts as the button\'s own press does', async ($, 
   expect(saved.stats.dratini.happiness.value).toBeGreaterThan(30)
   await view.post({ press: 'nonsense' }, { in: 'care-pet-dratini' })
   expect(toasts.at(-1)).toMatch(/^Dratini .* ♥$/)
+})
+
+test("a buddy's row has today's place behind it too, as the lead's scene does", async ($, on) => {
+  const { clock } = await startedWith($, on, { buddy: 'dratini', route: { index: 0, day: dayKey(0) } })
+  const view = await pane($, 'desktop')
+  await clock.advance(50 * 40)
+  // Route 1's grass along the row's ground
+  expect(await buddySvgOf(view)).toContain(hex(0x3f7a45))
 })

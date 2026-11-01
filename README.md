@@ -29,7 +29,7 @@ terminal, `/pokemon choose` does the same.
 > }
 > ```
 
-[Why you'll keep it on](#why-youll-keep-it-on) · [Gameplay](#gameplay) · [Three ways to play](#three-ways-to-play) · [Commands](#commands) · [Requirements](#requirements) · [Learn more](#learn-more) · [Credits](#credits)
+[Why you'll keep it on](#why-youll-keep-it-on) · [Gameplay](#gameplay) · [Three ways to play](#three-ways-to-play) · [Kanto](#a-journey-through-kanto) · [Commands](#commands) · [Requirements](#requirements) · [Learn more](#learn-more) · [Credits](#credits)
 
 ## Why you'll keep it on
 
@@ -45,6 +45,9 @@ terminal, `/pokemon choose` does the same.
 - 🐛 **A failed command can bring a Bug.** Fix it to wear the Bug out, then catch it.
 - 🥚 **Eggs hatch as you work.** Every tool call that works is a step, and the mon inside is one you haven't caught yet. Its shell tells how rare it is, and some hold a baby from gen 2.
 - 🏟 **Gym leaders wait.** Eight of them, each with a type to read and a badge to win, and someone else past the last one.
+- 🗺️ **Every day of work is a step through Kanto.** A new place each day, with its own scenery, wild mons, and sometimes a legend or a lake to fish.
+- 💬 **People ask for a hand.** A fossil to dig out, a mon to care for, a dojo to prove yourself to, each a little mission that moves on with your work.
+- ⚔️ **Your rival and Team Rocket cross your path.** A rival always a step ahead, and a gang with plans of its own, each battled the way you battle a gym.
 - 🎨 **All 151 gen 1 Pokémon**, each in default and shiny.
 
 ## Gameplay
@@ -74,7 +77,7 @@ loses nothing: what one mode sets aside waits for you in the others.
 | Mons you can show | Your box | Any, and more fetched | Any |
 | Wild mons | Can hit back | Can hit back | Never hit back |
 | Fainting and running away | If you neglect it or lose a fight | Same | Never |
-| Items, Eggs, presents, quests, gyms, garden, trades, routes, errands, ribbons | Yes | Yes | Set aside |
+| Items, Eggs, presents, quests, gyms, garden, trades, routes, errands, story, ribbons | Yes | Yes | Set aside |
 | Autos (catch, hatch, feed, pet) | Off until you turn them on | Same | On |
 | Toasts | Everything | Everything | Only the big moments |
 
@@ -101,6 +104,37 @@ out one by one and your work fights them, so the right type matters, and the Gym
 who to bring. Each badge comes with the leader's TM. And past the last badge, someone waits at
 the top.
 
+### A journey through Kanto
+
+![Earned along the way: the Old and Super Rods, an Ultra Ball, HM Surf, and the Bicycle](docs/journey.svg)
+
+Each day of work takes you to the next of Kanto's 25 places, from Route 1 to Cerulean Cave.
+Its scenery stands behind your mon and its buddies, its wild mons turn up more often, and some
+places have more: a legend, water to fish in, a night sky of their own, or someone blocking the
+road. Days off skip nothing, as only the days you work move you on. Along the way, key items
+come with your badges, the species you catch, and your streak of work: better balls, rods,
+HMs, and a Bicycle. `/pokemon map` lists the places, and a map of Kanto can join the Pokédex.
+
+### People along the way
+
+![A Super Nerd, a Helix Fossil, a girl in Celadon, and the Karate Master](docs/errands.svg)
+
+At some places someone asks for a hand: fossils to dig out, a few rocks to find, mons to care
+for, a clean fight to prove yourself. They stand under your mon with what they say, and their
+task moves on with your work, on any day. They thank you with a fossil to bring back to life,
+or a mon of their own. The Bag tells who still waits, and where.
+
+### Your rival and Team Rocket
+
+![Your rival, Team Rocket, Jessie and James, and their boss still a secret](docs/story.svg)
+
+Your rival waits at a few stops along the journey, always a step ahead, his team growing with
+yours. Team Rocket has plans of its own, from Mt. Moon's fossils to Silph Co. Both come in place
+of a wild mon, and your work battles them as it does a gym's leader. Miss one on a short day,
+or lose, and they're back on your next day of work. On the Indigo League a Rocket who beats you
+takes an item from your Bag, until you beat them back. And now and then, a certain duo turns up
+with a motto.
+
 ### Wild mons and the Pokédex
 
 ![The Pokédex: a caught mon in color, a seen one in grey, one not seen yet in shadow, and the mon of the day](docs/pokedex.svg)
@@ -108,6 +142,8 @@ the top.
 Now and then a wild mon walks in. Your work fights it for you, and once it's worn out, a Poké
 Ball catches it. A few mons come only for a reason of their own. The Pokédex keeps track of
 the 151, and each day one you haven't caught yet is the mon of the day, turning up more often.
+The wild mons grow with you: the higher your Trainer level, the stronger the ones you meet, and
+they join your box at the level you met them.
 
 ### Eggs
 

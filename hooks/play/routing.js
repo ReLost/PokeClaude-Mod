@@ -3,10 +3,12 @@
 
 import { dayKey } from '../journal.js'
 import { cozyAside } from '../modes.js'
-import { placeCaught, placeLine, placeNamed, placeNow, routeFor, routeOf, ROUTES, waitingAt, wildOf } from '../routes.js'
+import { placeCaught, placeLine, placeNamed, placeNow, routeFor, routeOf, ROUTES, wildOf } from '../routes.js'
+import { someoneAt } from '../ahead.js'
 import { isOpen } from '../trainerlevel.js'
 import { S } from '../state.js'
 import { smallToast } from './modes.js'
+import { carryMissed } from './story.js'
 
 export async function loadRoute($) {
   S.route = routeOf(await $.store.get('route'))
@@ -23,6 +25,9 @@ export async function stepRoute($) {
   if (routeOf(saved)?.day === route.day) return
   await $.store.set('route', route)
   await visit($, [routeOf(saved)?.index, route.index])
+  // A stop of the story the place before had, missed there, comes on today wherever you are
+  const before = ROUTES[routeOf(saved)?.index]
+  if (before) await carryMissed($, before.name)
   // Told once the Pokédex, where today's place shows, is open
   const place = ROUTES[route.index]
   if (isOpen('collection')) smallToast($, place.icon + ' Today you work by ' + place.name + ', and its wild Pokémon turn up more often.')
@@ -64,6 +69,6 @@ export async function mapCommand($) {
   const saved = await $.store.get('dex')
   const dex = saved && typeof saved === 'object' ? saved : {}
   const place = placeNow()
-  const lines = ROUTES.map((p, i) => (p === place ? '▶ ' : '  ') + (i + 1 + '. ').padEnd(4) + p.name.padEnd(18) + (placeCaught(p, dex) + '/' + wildOf(p).length).padEnd(7) + p.icon + (waitingAt(p.name) ? ' 💬' : ''))
+  const lines = ROUTES.map((p, i) => (p === place ? '▶ ' : '  ') + (i + 1 + '. ').padEnd(4) + p.name.padEnd(18) + (placeCaught(p, dex) + '/' + wildOf(p).length).padEnd(7) + p.icon + (someoneAt(p.name) ? ' 💬' : ''))
   return { text: [placeLine(dex), 'Kanto, a place for each day of work:', ...lines].join('\n') }
 }

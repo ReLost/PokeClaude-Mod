@@ -3,7 +3,7 @@
 // is, and small at the band's left end, as the Egg and a present do.
 
 import { speechBubble } from '../band.js'
-import { countOf, ERRANDS, FOSSILS, isFinished, isGiven, isPicking, pickLabel, runningErrands } from '../errands.js'
+import { countOf, ERRANDS, FOSSILS, isFinished, isGiven, isPicking, pickLabel, pickShort, runningErrands, taskLine } from '../errands.js'
 import { SPRITES } from '../frames.js'
 import { itemSvg } from '../item-icons.js'
 import { displayName } from '../names.js'
@@ -25,13 +25,13 @@ function errandBar({ Box, Text }, key, cells) {
   return Box({ flexDirection: 'row', children: [Text({ color: '#76b852', children: ['■'.repeat(filled)] }), Text({ dimColor: true, children: ['□'.repeat(cells - filled)] })] })
 }
 
-// The band's buttons of a pick, each labelled as label has it, an "or" between them so they
-// read as two choices
-const pickButtons = (elements, id, key, label) =>
+// The band's buttons of a pick, each by its short name, an "or" between them so they read as
+// two choices
+const bandPickButtons = (elements, key) =>
   buttonsClient(
     elements,
-    id,
-    ERRANDS[key].picks.flatMap((pick, i) => [...(i > 0 ? [{ text: 'or', dimColor: true }] : []), { key: 'errand-pick-' + pick, label: label(pick), variant: 'primary' }]),
+    'band-errand-pick',
+    ERRANDS[key].picks.flatMap((pick, i) => [...(i > 0 ? [{ text: 'or', dimColor: true }] : []), { key: 'errand-pick-' + pick, label: pickShort(pick), variant: 'primary' }]),
   )
 
 // The choices of a pick side by side, each in a column of its own: its picture, a fossil's
@@ -83,7 +83,7 @@ export function drawErrandRow(elements) {
   const lines = [
     Text({ bold: true, children: [whoAt(errand)] }),
     ...(shown.words ? [speechBubble(elements, shown.words)] : []),
-    ...(bar ? [bar, Text({ dimColor: true, children: [errand.task(record.done)] })] : []),
+    ...(bar ? [bar, Text({ dimColor: true, children: [taskLine(shown.key, record.done)] })] : []),
     ...(isPicking(shown.key, record) ? [pickChoices(elements, shown.key)] : []),
   ]
   return [
@@ -112,7 +112,7 @@ export function drawBandErrand(elements) {
   const lines = [
     Text({ bold: true, children: [errand.short + (bar ? ' ' + countOf(shown.key, record.done) : '')] }),
     ...(bar ? [bar] : []),
-    ...(isPicking(shown.key, record) ? [pickButtons(elements, 'band-errand-pick', shown.key, (pick) => pickLabel(pick).split(' ')[0])] : []),
+    ...(isPicking(shown.key, record) ? [bandPickButtons(elements, shown.key)] : []),
   ]
   return [
     Box({

@@ -5,7 +5,7 @@
 import { buddyBattleFits } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import { dailyPick, isDailyDue } from '../daily.js'
-import { encounterOf, isCaught, pickWild, shinyRolled } from '../dex.js'
+import { encounterOf, isCaught, metLevel, pickWild, shinyRolled } from '../dex.js'
 import { runawayFoe } from '../encounter.js'
 import {
   activeEvent, disguised, encounterPick, eventPick, isLaprasTime, LEGEND_LEVEL, MEW_TURNS, nextEvent, SNORLAX_LEVEL, specialPick, twiceAsShiny,
@@ -32,12 +32,22 @@ import { givePresent } from './presents.js'
 import { isChampion } from './league.js'
 import { freshen, saveRecords } from './saving.js'
 import { hasKey } from '../keyitems.js'
+import { startTrainer, storyEncounter } from './story.js'
 
 const SPAWN_CHECK_TICKS = (30 * 1000) / TICK_MS
 const FIRST_WILD_MS = 5 * 60 * 1000
 const WILD_EVERY_MS = [20 * 60 * 1000, 40 * 60 * 1000]
 // With the Bicycle, the encounters come sooner
 const BIKE_EVERY_MS = [15 * 60 * 1000, 30 * 60 * 1000]
+// A wild mon at the level your Trainer level meets it at, or higher if it came higher, as a
+// legend does, a Ditto in disguise at Ditto's; one of yours come back keeps its own
+export const metPick = (pick) => (pick.runaway ? pick : { ...pick, level: Math.max(pick.level, metLevel(pick.ditto ? 'ditto' : pick.key, S.trainerLevel ?? 1, Math.random)) })
+
+// The wait until the next encounter, in ms
+function nextWait() {
+  const every = hasKey('bicycle') && S.bikeOn ? BIKE_EVERY_MS : WILD_EVERY_MS
+  return Math.round(every[0] + Math.random() * (every[1] - every[0]))
+}
 
 // Every session shares one gate in the store, wildAt = { at, by }, so encounters come
 // every 20 to 40 minutes of work however many sessions run. A session finding it due
@@ -51,6 +61,11 @@ export async function maybeSpawn($) {
   if (!S.turnRunning || S.wild || isTuckedIn() || isAsleep() || isDown()) return
   const now = await $.clock.now()
   const gate = await $.store.get('wildAt')
+  if (pick?.trainer) {
+    // Your rival or Team Rocket come once no other session's claim landed over this one's
+    if (gate?.by === S.sessionToken && !S.wild && !isDown()) startTrainer($, pick.trainer)
+    return
+  }
   if (pick) {
     // One of a place, its legend, its Snorlax, its Lapras, or its ghost, comes only while you
     // are still there, out of Cozy mode; a ghost the Scope now shows comes as itself
@@ -66,6 +81,14 @@ export async function maybeSpawn($) {
   if (specialVisit) return spawnSpecial($, special, specialVisit)
   if (typeof gate?.at !== 'number') return $.store.set('wildAt', { at: now + FIRST_WILD_MS, by: S.sessionToken })
   if (now < gate.at) return
+  // Your rival or Team Rocket, when the story has them due, come instead of a wild mon,
+  // claimed as one is
+  const trainer = await storyEncounter($, now)
+  if (trainer) {
+    await $.store.set('wildAt', { at: now + nextWait(), by: S.sessionToken })
+    S.claimedPick = { trainer }
+    return
+  }
   const event = activeEvent(now)
   const dex = await $.store.get('dex')
   const seenDex = dex && typeof dex === 'object' ? dex : {}
@@ -95,12 +118,11 @@ export async function maybeSpawn($) {
   if (!next.ghost && shinyRolled(next, seenDex, Math.random, twiceAsShiny(event, next.mon) ? 1 : 0)) next.variant = 'shiny'
   if (!visitOf(next)) return
   if (!next.runaway && !brought && !next.daily && !next.place && !next.ghost) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
+  Object.assign(next, metPick(next))
   if (brought) next.story = storyNow(brought.mon, now)
   if (next.place) next.story = storyNow(next.mon, now, { place: next.place })
   next.at = placeIndex()
-  const every = hasKey('bicycle') && S.bikeOn ? BIKE_EVERY_MS : WILD_EVERY_MS
-  const wait = every[0] + Math.random() * (every[1] - every[0])
-  await $.store.set('wildAt', { at: now + Math.round(wait), by: S.sessionToken })
+  await $.store.set('wildAt', { at: now + nextWait(), by: S.sessionToken })
   S.claimedPick = next
 }
 
@@ -175,7 +197,7 @@ async function dugIntoOldFile($, now) {
 async function spawnSpecial($, pick, visit) {
   const turns = Number(await $.store.get('turnsTotal')) || 0
   const story = storyNow(pick.mon, S.nowMs, { turns })
-  S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit, ...(pick.asleep ? { asleep: true } : {}), story }
+  S.wild = { ...newWild(metPick(pick), Math.floor(Math.random() * 0x7fffffff)), ...visit, ...(pick.asleep ? { asleep: true } : {}), story }
   if (pick.mon === 'snorlax') S.snorlaxCame = true
   if (pick.mon === 'dratini') S.dratiniCame = true
   if (pick.mon === 'porygon') S.newToolDue = false
@@ -322,7 +344,7 @@ export async function wildCommand($, rest) {
   if (isDown()) return downReply()
   if (name) await freshen($, [name])
   const own = name && hasRunAway(name) ? runawayFoe(name) : null
-  const pick = own ?? (name ? encounterOf(name) : pickWild(Math.random))
+  const pick = own ?? metPick(name ? encounterOf(name) : pickWild(Math.random))
   if (words.includes('shiny')) pick.variant = 'shiny'
   const dex = await $.store.get('dex')
   markDaily(pick, dex && typeof dex === 'object' ? dex : {}, await $.clock.now())

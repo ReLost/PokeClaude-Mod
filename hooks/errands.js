@@ -17,20 +17,25 @@ const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateStrin
 export const FOSSILS = { 'Helix Fossil': 'omanyte', 'Dome Fossil': 'kabuto', 'Old Amber': 'aerodactyl' }
 const HOUR_MS = 60 * 60 * 1000
 
-// Each errand: who asks, by a short name too, where they are met, the feature it waits on, what else it waits
-// for, said as when it comes, its task's goal and the event that moves it on, the words said,
-// and what it gives: an item, a mon at level as the games give it, or one of picks, chosen
+// Super Nerd Miguel, digging at Mt. Moon for both of his errands
+const MIGUEL = { npc: 'nerd', who: 'Super Nerd Miguel', short: 'Miguel', at: 'Mt. Moon', opens: 'bag', goal: 25, on: 'turn' }
+
+// Each errand: who asks, by a short name too, where they are met, the feature it waits on,
+// what else it waits for, said as when it comes, its task's goal and the event that moves it
+// on, its task in words with its count, the words said, and what it gives: an item, a mon at
+// level as the games give it, or one of picks, chosen
 export const ERRANDS = {
   dig: {
-    npc: 'nerd', who: 'Super Nerd Miguel', short: 'Miguel', at: 'Mt. Moon', opens: 'bag', goal: 25, on: 'turn',
-    task: (done) => 'Dig for fossils: ' + done + '/25 turns of work',
+    ...MIGUEL,
+    task: (count) => 'Dig for fossils: ' + count + ' turns of work',
     meet: "Hey, these fossils are mine! ...Fine, they're stuck fast. Dig with me for 25 turns of your work and we'll share.",
     thanks: 'We did it, two fossils! Pick one, and I keep the other for now.',
     picks: ['Helix Fossil', 'Dome Fossil'],
   },
   dig2: {
-    npc: 'nerd', who: 'Super Nerd Miguel', short: 'Miguel', at: 'Mt. Moon', opens: 'bag', goal: 25, on: 'turn', after: (e) => isGiven(e.dig) && !sameDay(e.dig.given, S.nowMs),
-    task: (done) => 'Dig out the other fossil: ' + done + '/25 turns of work',
+    ...MIGUEL,
+    after: (e) => isGiven(e.dig) && !sameDay(e.dig.given, S.nowMs),
+    task: (count) => 'Dig out the other fossil: ' + count + ' turns of work',
     meet: "You again! I can't get the other fossil out on my own. Another 25 turns of digging?",
     thanks: "There, it's out. Take it, it's yours. The Cinnabar Lab can bring it back to life!",
     gives: (e) => ERRANDS.dig.picks.find((p) => p !== e.dig.pick),
@@ -38,27 +43,27 @@ export const ERRANDS = {
   amber: {
     npc: 'museum', who: 'Museum Scientist', short: 'Museum', at: 'Route 3', opens: 'bag', goal: 3, on: 'caught', after: () => Boolean(S.gyms.brock), waits: "after Brock's badge",
     counts: (mon) => Boolean(MON_TYPES[dexKey(mon)]?.includes('Rock')),
-    task: (done) => 'Catch Rock-type mons for the Pewter Museum: ' + done + '/3',
+    task: (count) => 'Catch Rock-type mons for the Pewter Museum: ' + count,
     meet: "You beat Brock, so you know your rocks! Catch 3 Rock-type mons, and the museum will trust you with one of its finds.",
     thanks: 'Splendid! Take this Old Amber. There is a mon inside, they say. The Cinnabar Lab would know.',
     gives: () => 'Old Amber',
   },
   lab: {
     npc: 'lab', who: 'Cinnabar Lab Scientist', short: 'Cinnabar Lab', at: 'Cinnabar Mansion', opens: 'bag', goal: 3 * HOUR_MS, on: 'work', again: true, level: 30,
-    task: (done) => 'The Cinnabar Lab revives your fossil: ' + Math.floor(done / HOUR_MS) + '/3 hours of work',
+    task: (count) => 'The Cinnabar Lab revives your fossil: ' + count + ' of work',
     meet: "A fossil! I can bring it back to life. Leave it with me, and in 3 hours of your work it's done.",
     thanks: "It's alive! Here, your mon from long ago.",
   },
   eevee: {
     npc: 'girl', who: 'Girl in Celadon Mansion', short: 'Celadon girl', at: 'Celadon City', opens: 'collection', goal: 10, on: 'care', level: 25,
-    task: (done) => 'Show you care for your mons: ' + done + '/10 pets and feeds',
+    task: (count) => 'Show you care for your mons: ' + count + ' pets and feeds',
     meet: 'My Eevee needs a trainer who cares. Pet and feed your mons 10 times, and I will know it should go with you.',
     thanks: "You're so kind! Eevee, go with them. A stone will show what it becomes.",
     gives: () => 'eevee',
   },
   dojo: {
     npc: 'karate', who: 'Karate Master', short: 'Karate Master', at: 'Route 5', opens: 'collection', goal: 10, on: 'cleanWin', after: () => Boolean(S.gyms.sabrina), waits: "after Sabrina's badge", level: 30,
-    task: (done) => 'Prove your strength to the Saffron Dojo: ' + done + '/10 wild mons worn out before they land a hit' + (S.foesFight ? '' : ', which counts only while wild mons hit back (/pokemon foes)'),
+    task: (count) => 'Prove your strength to the Saffron Dojo: ' + count + ' wild mons worn out before they land a hit' + (S.foesFight ? '' : ', which counts only while wild mons hit back (/pokemon foes)'),
     meet: 'Hwaah! You beat Sabrina, but can you fight? Wear out 10 wild mons before they land a single hit on you, then come to my dojo!',
     thanks: 'Hiyah! You are strong. Take one of my fighting mons!',
     picks: ['hitmonlee', 'hitmonchan'],
@@ -112,30 +117,33 @@ export function errandsAfter(errands, event, detail) {
 // Lab, again, while fossils wait in the bag. isOpen says whether a feature is open, bag is
 // the bag's items.
 export function errandToMeet(errands, place, isOpen, bag) {
-  return (
-    Object.keys(ERRANDS).find((key) => {
-      const errand = ERRANDS[key]
-      if (errand.at !== place || !isOpen(errand.opens) || (errand.after && !errand.after(errands))) return false
-      if (errand.again) return !errands[key] && fossilsIn(bag).length > 0
-      return !errands[key]
-    }) ?? null
-  )
+  return Object.keys(ERRANDS).find((key) => ERRANDS[key].at === place && canMeet(errands, key, isOpen, bag) && (!ERRANDS[key].after || ERRANDS[key].after(errands))) ?? null
 }
+
+// Whether an errand can be met, what it waits for aside: not met yet, its feature open, and the
+// Lab only with fossils in the bag
+export const canMeet = (errands, key, isOpen, bag) => !errands[key] && isOpen(ERRANDS[key].opens) && (!ERRANDS[key].again || fossilsIn(bag).length > 0)
 
 // The fossils in the bag, in FOSSILS' order
 export const fossilsIn = (bag) => Object.keys(FOSSILS).filter((fossil) => bag[fossil] > 0)
 
 // A task's count, short: hours of work in hours, the rest as they are
 export const countOf = (key, done) => (ERRANDS[key].on === 'work' ? Math.floor(done / HOUR_MS) + '/' + ERRANDS[key].goal / HOUR_MS + ' h' : done + '/' + ERRANDS[key].goal)
+// An errand's task in words, with its count so far
+export const taskLine = (key, done) => ERRANDS[key].task(countOf(key, done))
 
 // A pick as said: a fossil by its name, a mon by its own
 export const pickLabel = (pick) => (FOSSILS[pick] ? pick : displayName(pick))
+// A pick in short, a fossil by its first word
+export const pickShort = (pick) => pickLabel(pick).split(' ')[0]
+// An errand's picks in words, like "Helix Fossil or Dome Fossil"
+export const picksWords = (key) => ERRANDS[key].picks.map(pickLabel).join(' or ')
 // How to pick what a done errand gives
-export const pickHint = (key) => 'Pick ' + ERRANDS[key].picks.map(pickLabel).join(' or ') + ' in the Pokémon tab, or with /pokemon pick.'
+export const pickHint = (key) => 'Pick ' + picksWords(key) + ' in the Pokémon tab, or with /pokemon pick.'
 
 // The errands still running, a line each, for the Bag
 export const errandLines = () =>
-  S.cozy ? [] : runningErrands(S.errands).map((key) => '💬 ' + ERRANDS[key].who + ': ' + (isPicking(key, S.errands[key]) ? pickHint(key) : ERRANDS[key].task(S.errands[key].done)))
+  S.cozy ? [] : runningErrands(S.errands).map((key) => '💬 ' + ERRANDS[key].who + ': ' + (isPicking(key, S.errands[key]) ? pickHint(key) : taskLine(key, S.errands[key].done)))
 
 // A pick by what was typed, like "helix" or "hitmonchan", of the errand waiting on one
 export const pickNamed = (key, typed) => ERRANDS[key].picks.find((p) => p.toLowerCase().startsWith(typed.trim().toLowerCase())) ?? null

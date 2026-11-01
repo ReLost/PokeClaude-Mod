@@ -10,6 +10,7 @@ import { S } from '../state.js'
 import { MON_TYPES } from '../types.js'
 import { newWild } from '../wild.js'
 import { visitOf } from './spawning.js'
+import { metPick } from './spawning.js'
 
 export async function reelIn($, random = Math.random) {
   const cast = isFishing()
@@ -21,7 +22,7 @@ export async function reelIn($, random = Math.random) {
   const here = wildOf(placeNow())
   const water = here.filter((key) => MON_TYPES[key].includes('Water'))
   const special = rod.special && random() < rod.special[1] ? { ...encounterOf(rod.special[0]), variant: random() < SHINY_ODDS ? 'shiny' : 'default' } : null
-  const pick = special ?? pickWild(random, water.length > 0 ? water : here)
+  const pick = metPick(special ?? pickWild(random, water.length > 0 ? water : here))
   if (shinyRolled(pick, await $.store.get('dex'), random)) pick.variant = 'shiny'
   const visit = visitOf(pick)
   if (!visit || S.wild || S.claimedPick) return

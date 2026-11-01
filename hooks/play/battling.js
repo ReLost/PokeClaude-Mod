@@ -26,7 +26,7 @@ import { note, tally } from './journaling.js'
 import { tip } from './tips.js'
 import { questEvent } from './quests.js'
 import { countUp, freshen, markDex, saveRecords } from './saving.js'
-import { metRunaway, visitOf } from './spawning.js'
+import { metPick, metRunaway, visitOf } from './spawning.js'
 import { errandEvent } from './errands.js'
 
 // How long Snorlax naps across a road before it wanders off on its own
@@ -111,7 +111,10 @@ export async function keepCaught($, caught) {
   }
   if (isDead(species)) delete S.stats[species]
   if (S.stats[species]) return 'known'
-  S.stats[species] = { xp: xpAt(caught.joinLevel ?? startLevel(species)), caught: true, met: S.nowMs, ...(species === S.mon ? {} : { parked: true }) }
+  // One met above its first level keeps the level it joined at, so Trainer XP counts only the
+  // levels it grows with you
+  const level = caught.level ?? startLevel(species)
+  S.stats[species] = { xp: xpAt(level), caught: true, met: S.nowMs, ...(level > startLevel(species) ? { joined: level } : {}), ...(species === S.mon ? {} : { parked: true }) }
   await saveRecords($, [species])
   return 'joined'
 }
@@ -220,7 +223,7 @@ export async function bugAfter($, tool, failed) {
   if (!failed || tool !== 'Bash' || !S.bugsOn || S.wild || isTuckedIn() || isAsleep() || isDown()) return
   const now = await $.clock.now()
   if (now - S.lastBugAt < BUG_GAP_MS || Math.random() >= BUG_ODDS) return
-  const pick = pickWild(Math.random, WILD_BUGS)
+  const pick = metPick(pickWild(Math.random, WILD_BUGS))
   if (shinyRolled(pick, await $.store.get('dex'), Math.random)) pick.variant = 'shiny'
   const visit = visitOf(pick)
   if (!visit) return

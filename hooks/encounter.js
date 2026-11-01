@@ -3,7 +3,8 @@ import { buddyRows, visitedBuddy } from './buddy.js'
 import { FALLBACK_MOVES } from './commands.js'
 import { dexKey, tierOf, TIERS } from './dex.js'
 import { revealedDitto } from './events.js'
-import { leaderByKey, titled } from './gyms.js'
+import { GYMS, titled } from './gyms.js'
+import { trainerByKey } from './story.js'
 import { bandRows, foeMiddle } from './layout.js'
 import { displayName } from './names.js'
 import { BALL } from './party.js'
@@ -20,7 +21,7 @@ import { ballNow, hasMasterBall, MASTER_FOR } from './keyitems.js'
 // The foe as a sentence names it after an article, which a leader's mon goes without
 export const aWildName = () => (S.wild.gym ? '' : 'a ') + wildName()
 
-export const wildName = () => S.wild.ghost ? 'Ghost' : (S.wild.gym ? titled(leaderByKey(S.wild.gym.key, S.leagueRoster)) + "'s " : S.wild.variant === 'shiny' ? 'shiny wild ' : 'wild ') + displayName(S.wild.mon)
+export const wildName = () => S.wild.ghost ? 'Ghost' : (S.wild.gym ? titled(trainerByKey(S.wild.gym.key)) + "'s " : S.wild.variant === 'shiny' ? 'shiny wild ' : 'wild ') + displayName(S.wild.mon)
 
 // Ditto in disguise shows itself, saying so
 export function unmaskDitto() {
@@ -34,7 +35,7 @@ export function unmaskDitto() {
 export function catchCommand() {
   if (S.wild?.phase !== 'battle' && S.wild?.phase !== 'throw') return { text: 'There\'s no wild Pokémon here.' }
   if (S.wild.ghost) return { text: "It's a Ghost! A ball can't catch what no one can see. The Silph Scope, with your fourth badge, would show what it is." }
-  if (S.wild.gym) return { text: S.leagueRoster.some((m) => m.key === S.wild.gym.key) ? "You can't catch a trainer's Pokémon!" : "You can't catch a Gym Leader's Pokémon!" }
+  if (S.wild.gym) return { text: GYMS.some((g) => g.key === S.wild.gym.key) ? "You can't catch a Gym Leader's Pokémon!" : "You can't catch a trainer's Pokémon!" }
   const buddy = visitedBuddy()
   if ((buddy ? buddy.attack : S.attack) || S.wild.phase === 'throw') return { text: 'Wait for the move to end.' }
   // A ball gives Ditto in disguise away

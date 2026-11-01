@@ -535,6 +535,6 @@ test('Cozy mode sets the gyms aside: no Gyms button, tab, battle, or toast, and 
   expect(JSON.stringify(await tab.drawn())).toContain('Gyms are set aside in Cozy mode.')
   await run($, 'mode trainer')
   expect(await run($, 'gym')).toBe('You challenge Leader Brock of the Rock-type gym! Squirtle steps up.')
-  expect(await run($, 'mode cozy')).toBe('Finish the gym battle first, or give it up with /pokemon run.')
+  expect(await run($, 'mode cozy')).toBe('Finish the battle with the trainer first, or give it up with /pokemon run.')
   expect(saved.mode).toBe('trainer')
 })

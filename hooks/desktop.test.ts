@@ -830,6 +830,21 @@ test("on the desktop band someone of an errand stands at its left end, small, wi
   expect(saved.bag['Dome Fossil']).toBe(1)
 })
 
+test('the line under the meters stays, empty without a battle, so the battle buttons take it and nothing moves', async ($, on) => {
+  const { clock } = await startedWith($, on, { debug: true })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  // The meters' column: the one holding the level's line
+  const meters = async () => nodesOf(await view.drawn()).find((n) => (propsOf(n).children ?? n.children ?? []).some((c) => typeof (c.children ?? propsOf(c).children)?.[0] === 'string' && /^Lv ?\d+$/.test((c.children ?? propsOf(c).children)[0])))
+  const lines = async () => (propsOf(await meters()).children ?? (await meters()).children)
+  const calm = await lines()
+  expect(calm.at(-1).type).toBe('Text')
+  await run($, 'wild pidgey')
+  await clock.advance(10000)
+  const battle = await lines()
+  expect(battle).toHaveLength(calm.length)
+  expect(battle.at(-1).type).toBe('Client')
+})
+
 test('the box lists the mons released lately, and a click brings one back', async ($, on) => {
   const stats = { ...structuredClone(STATS), dratini: { xp: 31 ** 3, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } } }
   const { saved } = await startedWith($, on, { stats })

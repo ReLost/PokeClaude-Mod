@@ -16,6 +16,7 @@ import { MON_TYPES, TYPES } from './types.js'
 import { levelForXp } from './trainerlevel.js'
 import { runOn } from './workdays.js'
 import { yearGroups, yearTitle, yearView } from './yearly.js'
+import { isWon, storyBeats, storyOf } from './story.js'
 
 // The Trainer Card, /pokemon card's page: the save as a whole, laid out like the card in
 // the gen 1 games, with the favorite mon and how close it is, the records, the eight gym
@@ -31,11 +32,14 @@ export function boxOf(save) {
   const stats = save.stats && typeof save.stats === 'object' ? save.stats : {}
   return Object.entries(stats)
     .filter(([name, r]) => MONS.includes(name) && r && typeof r === 'object' && !r.dead && !r.ranAway)
-    .map(([name, r]) => ({ name, nickname: r.nickname, xp: recordXp(name, r), level: levelAt(recordXp(name, r)), friendship: recordFriendship(name, r) }))
+    .map(([name, r]) => ({ name, nickname: r.nickname, xp: recordXp(name, r), level: levelAt(recordXp(name, r)), friendship: recordFriendship(name, r), joined: Number.isInteger(r.joined) ? r.joined : null }))
     .sort((a, b) => b.level - a.level || b.xp - a.xp || a.name.localeCompare(b.name))
 }
 
 const KANTO_PLACES = ROUTES.length
+// The story's beats, your rival's starter aside, and his stops among them
+const STORY_BEATS = storyBeats(null)
+const RIVAL_STOPS = STORY_BEATS.filter((beat) => beat.kind === 'rival').length
 
 // The ribbons, each earned from the save as it stands. They were the card's badges, named
 // after the gyms', until the gyms gave badges of their own; was is the badge each was.
@@ -50,6 +54,9 @@ export const RIBBONS = [
   { name: 'Great Collector', was: 'Earth', goal: 'Catch 50 Pokémon', earned: (s) => s.caught >= 50 },
   // Earned since the gyms came, so it was never a badge
   { name: 'Kanto Tour', was: null, goal: "Work a day at each of Kanto's " + KANTO_PLACES + ' places', earned: (s) => s.tour >= KANTO_PLACES },
+  // And the story's
+  { name: 'Rival', was: null, goal: 'Beat your rival Blue at each of his ' + RIVAL_STOPS + ' stops', earned: (s) => s.rivalWins >= RIVAL_STOPS },
+  { name: 'Rocket Buster', was: null, goal: 'Drive Team Rocket out of Silph Co.', earned: (s) => s.rocketBusted },
 ]
 
 // The unlocks a save keeps, with a badge the card gave before the ribbons named as its ribbon,
@@ -84,7 +91,7 @@ export const ACHIEVEMENTS = [
 ]
 
 // The store keys the records, badges, medals, and achievements are counted from
-export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed', 'tour']
+export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed', 'tour', 'story']
 
 // The numbers the card shows and the badges are earned by
 export function trainerStats(save) {
@@ -110,26 +117,33 @@ export function trainerStats(save) {
     tour: Array.isArray(save.tour) ? new Set(save.tour.filter((i) => Number.isInteger(i) && i >= 0 && i < KANTO_PLACES)).size : 0,
     bestFriend: box.toSorted((a, b) => b.friendship - a.friendship || b.level - a.level)[0] ?? null,
     shinies: caught.filter((key) => dex[key].shiny),
+    rivalWins: storyWon(storyOf(save.story), 'rival'),
+    rocketBusted: isWon(storyOf(save.story), 'silph'),
   }
 }
 
+// The beats of the story won, of the kind given
+const storyWon = (story, kind) => STORY_BEATS.filter((beat) => beat.kind === kind && isWon(story, beat.key)).length
+
 // The store keys the trainer XP is counted from
-export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'league']
+export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'league', 'story']
 
 // An answered turn 1, a catch 5, a level a mon grew 2, an evolved mon or an Egg hatched 10,
-// a gym badge 20, becoming Champion 50, once, and every 5 pets and feeds 1, so care counts
-// without clicks running it up
+// a gym badge 20, a beat of the story won 10, becoming Champion 50, once, and every 5 pets
+// and feeds 1, so care counts without clicks running it up
 const BADGE_XP = 20
+const STORY_XP = 10
 const CHAMPION_XP = 50
 export function trainerXp(save) {
   const s = trainerStats(save)
   const dex = save.dex && typeof save.dex === 'object' ? save.dex : {}
   const catches = Object.values(dex).filter((e) => e && typeof e === 'object' && isCaught(e)).reduce((sum, e) => sum + (Number(e.catches) || 1), 0)
-  const levels = s.box.reduce((sum, m) => sum + Math.max(0, m.level - startLevel(m.name)), 0)
+  const levels = s.box.reduce((sum, m) => sum + Math.max(0, m.level - Math.max(startLevel(m.name), m.joined ?? 0)), 0)
   const evolved = s.box.filter((m) => preEvolutionOf(dexKey(m.name)) !== null).length
   const badges = Object.keys(gymsOf(save.gyms)).length
   const champion = leagueStateOf(save.league).fame.length > 0 ? CHAMPION_XP : 0
-  return (Number(save.turnsTotal) || 0) + 5 * catches + 2 * levels + 10 * (evolved + s.hatched) + BADGE_XP * badges + champion + Math.floor((s.pets + s.feeds) / 5)
+  const beats = s.rivalWins + storyWon(storyOf(save.story), 'rocket')
+  return (Number(save.turnsTotal) || 0) + 5 * catches + 2 * levels + 10 * (evolved + s.hatched) + BADGE_XP * badges + STORY_XP * beats + champion + Math.floor((s.pets + s.feeds) / 5)
 }
 
 // What the save has unlocked on the card, each by its name: the badges, the achievements

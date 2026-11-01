@@ -21,6 +21,7 @@ import { giveItem } from './bag.js'
 import { showMoment } from './gyms.js'
 import { note, tally } from './journaling.js'
 import { panesChanged } from './panes.js'
+import { storyBeats } from '../story.js'
 
 // The run and the Hall of Fame as last saved by any session
 export async function loadLeague($) {
@@ -28,11 +29,13 @@ export async function loadLeague($) {
   return S.league
 }
 
-// The trainers of the Plateau, the Champion's last mon picked against your starter. The
-// Pokédex it reads is big, so it's read as the session starts and as a battle does, not as
-// the Gyms tab draws.
+// The trainers of the Plateau and of the story, the Champion's and your rival's starter picked
+// against yours. The Pokédex it reads is big, so it's read as the session starts and as a
+// battle does, not as the Gyms tab draws.
 export async function loadRoster($) {
-  S.leagueRoster = leagueOf(firstStarter(await $.store.get('dex')))
+  const starter = firstStarter(await $.store.get('dex'))
+  S.leagueRoster = leagueOf(starter)
+  S.storyBeats = storyBeats(starter)
 }
 
 // The trainer of the Plateau you face next, once all eight badges are won, or null

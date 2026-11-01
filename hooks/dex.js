@@ -77,6 +77,17 @@ const BY_TIER = Object.fromEntries(Object.keys(TIERS).map((tier) => [tier, DEX.f
 // A wild mon as an encounter brings it, at its first level unless given one
 export const encounterOf = (mon, level = startLevel(mon)) => ({ mon, variant: 'default', key: dexKey(mon), tier: tierOf(mon), level })
 
+// The level a wild mon is met at, by your Trainer level: WILD_LEAD over it, up to WILD_SPREAD
+// more by chance, never under the mon's own first level, and under the level it evolves at, so
+// a Caterpie met is still one
+const WILD_LEAD = 5
+const WILD_SPREAD = 3
+export function metLevel(key, trainerLevel, random) {
+  const evolvesAt = Math.min(...evolutionsOf(key).map((e) => e.level ?? Infinity))
+  const wanted = trainerLevel + WILD_LEAD + Math.floor(random() * (WILD_SPREAD + 1))
+  return Math.max(startLevel(key), Math.min(wanted, evolvesAt - 1))
+}
+
 // The gen 1 Bug-type mons
 export const BUGS = DEX.filter((key) => MON_TYPES[key].includes('Bug'))
 

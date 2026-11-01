@@ -121,7 +121,7 @@ test('the first use of a new MCP tool brings Porygon, and the same tool again br
   await $.tool.call({ tool: 'mcp__docs__search', query: 'x' })
   await clock.advance(MINUTE)
   expect(saved.toolsSeen).toEqual(['mcp__docs__search'])
-  expect(toasts.filter((t) => APPEARED.test(t))).toEqual(['A wild Porygon (Lv. 5) appeared!'])
+  expect(toasts.filter((t) => APPEARED.test(t))).toEqual([expect.stringMatching(/^A wild Porygon \(Lv\. \d+\) appeared!$/)])
 })
 
 test('every mon that comes only of its condition tells it in the Pokédex, and none comes from an Egg', () => {

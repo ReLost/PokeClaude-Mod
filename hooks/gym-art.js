@@ -152,6 +152,31 @@ const LEADERS = {
     ],
     colors: { h: 0x8a5a32, s: 0xe7b98e, A: 0x5a3a8a, Y: 0xd8d8e0, C: 0x3a3a48 },
   },
+  // Team Rocket: a grunt in black with the red R, and Jessie and James
+  grunt: {
+    rows: [
+      '...KKKKKK...', '..KKKKKKKK..', '..KssssssK..', '..skssssks..', '..ssssssss..', '...sssmss...', '....ssss....',
+      '..KKKKKKKK..', '.KKKRRRKKKK.', 'KKKKRKRKKKKK', 'sKKKRRKKKKKs', 'sKKKRKRKKKKs', '..WWWWWWWW..', '..KKK..KKK..',
+      '..KK....KK..', '..KK....KK..', '..WW....WW..',
+    ],
+    colors: { K: 0x26262e, s: 0xe7b98e, R: 0xd03030, W: 0xe8e8ee },
+  },
+  jessie: {
+    rows: [
+      '.hhhhhhhh...', 'hhhhhhhhhh..', 'hhhssssshhh.', 'hhskssksshhh', '.hssssssshhh', '.hhsssmsshhh', '..h.ssss.hhh',
+      '..WWRRRWW.hh', '.WWWRWRWWW.h', 'sWWWRRWWWWs.', 'sWWWRWRWWWs.', '..KKKKKKKK..', '..WWWWWWWW..', '...WW..WW...',
+      '...KK..KK...', '...KK..KK...', '...kk..kk...',
+    ],
+    colors: { h: 0xc0306a, s: 0xf2c9a0, W: 0xf4f4f4, R: 0xd03030, K: 0x26262e },
+  },
+  james: {
+    rows: [
+      '..hhhhhhhh..', '.hhhhhhhhhh.', '..hssssssh..', '..skssssks..', '..ssssssss..', '...sssmss...', '....ssss....',
+      '..WWRRRWWW..', '.WWWRWRWWWW.', 'WWWWRRWWWWWW', 'sWWWRWRWWWWs', 'sWWWWKKWWWWs', '..WWWWWWWW..', '..WWW..WWW..',
+      '..KK....KK..', '..KK....KK..', '..kk....kk..',
+    ],
+    colors: { h: 0x5a6ad0, s: 0xf2c9a0, W: 0xf4f4f4, R: 0xd03030, K: 0x26262e },
+  },
 }
 export const LEADER_INKS = { k: 0x2a2a2a, m: 0xb05040 }
 

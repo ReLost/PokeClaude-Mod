@@ -231,6 +231,12 @@ export const S = {
   // The Indigo Plateau's run and Hall of Fame, and its trainers, as play/league.js keeps them
   league: { next: 0, run: [], fame: [] },
   leagueRoster: [],
+  // The story's beats, your rival's starter set against yours, and the story as last read or
+  // written, as story.js keeps them
+  storyBeats: [],
+  story: { beats: {}, jjAt: null, loot: [] },
+  // Jessie and James as they came to the battle on now, their team kept as it was
+  jjTrainer: null,
   // The tick fireworks fly over the scene until, as for a new Champion
   celebrateUntil: 0,
   // The mon of the Box whose trade waits for a yes, or null

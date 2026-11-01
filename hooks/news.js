@@ -4,6 +4,18 @@
 
 export const NEWS = [
   {
+    version: '0.69.0',
+    items: [
+      "Your rival Blue: six stops on the way to the Indigo Plateau, from Route 22 to the S.S. Anne, the Pokémon Tower, and Silph Co., each on its place's day once you have the badges for it. He comes instead of a wild mon and your work battles him as it does a leader, his starter the one that beats yours. Lost, or missed on a short day, he's back the next day of work; all six won, the Rival Ribbon.",
+      "Team Rocket: a grunt after the fossils at Mt. Moon, the Rocket Hideout under Celadon's Game Corner with Giovanni at its end, the Pokémon Tower where they hold Mr. Fuji, and Silph Co., where Giovanni waits again. A Rare Candy, a Soothe Bell from Mr. Fuji, and a Lapras from Silph Co. come of it, and the Rocket Buster Ribbon.",
+      "Jessie, James, and Meowth turn up once a week or so, motto and all, and blast off again when beaten. On the Indigo League a Rocket who beats you steals an item from your Bag, never a key item or a TM, and you get it back by beating them.",
+      "The Bag, the Today line, and the map tell where your rival and Team Rocket wait next, and each stop won counts toward your Trainer level.",
+      "Your buddies are part of the journey too: their rows on the desktop have today's place, its mood, the sky, and an event's decorations behind them, as your mon's scene does.",
+      "On the desktop the line under your mon's meters stays put, empty until a battle's buttons take it, so nothing moves as one starts.",
+      "Wild mons grow with you: they're met at your Trainer level and 5, a few levels more by chance, and join your box at the level you met them, a legend at its own. Caterpie, Weedle, Metapod, and Kakuna stay under the level they evolve at.",
+    ],
+  },
+  {
     version: '0.68.0',
     items: [
       "Errands: people met on their place's day ask for a hand, under the scene on the desktop's Pokémon tab with their picture, what they say, and their task's bar, and small at the band's left end, the task moving on with your work on any day. The Bag lists the ones running, and who still waits where, the Today line and the map mark their places with 💬, and /pokemon pick takes what they offer.",

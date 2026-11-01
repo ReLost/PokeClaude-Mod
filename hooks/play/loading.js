@@ -27,6 +27,7 @@ import { saveStats } from './saving.js'
 import { keepVariantEarned, leaveBand, switchTo } from './switching.js'
 import { caughtCountOf } from '../dex.js'
 import { errandsOf } from '../errands.js'
+import { storyOf } from '../story.js'
 
 export async function loadPartyPicks($) {
   const saved = await $.store.get('partyPicks')
@@ -72,6 +73,7 @@ export async function loadSave($) {
   S.mapOn = (await $.store.get('kantoMap')) === true
   S.bikeOn = (await $.store.get('bicycle')) !== false
   S.errands = errandsOf(await $.store.get('errands'))
+  S.story = storyOf(await $.store.get('story'))
   S.caughtCount = caughtCountOf(await $.store.get('dex'))
   S.streakBest = Number((await $.store.get('streak'))?.best) || 0
   S.masterBallUsed = (await $.store.get('masterBall')) === 'used'

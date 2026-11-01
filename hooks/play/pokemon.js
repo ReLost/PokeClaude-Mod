@@ -66,6 +66,7 @@ import { setProbe } from './probe.js'
 import { useCommand } from './using.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { errandCommand, errandEvent, pickCommand } from './errands.js'
+import { storyCommand } from './story.js'
 
 // What a fainted mon can't do, and what a mon that's gone can't do either
 const DOWN_WAITS = ['pet', 'feed', 'attack', 'catch', 'evolve', 'sleep']
@@ -165,6 +166,8 @@ export async function pokemonCommand($, e) {
   } else if ((asked === 'place' || asked.startsWith('place ')) && (reply = await placeCommand($, asked.slice('place'.length).trim()))) {
     return reply
   } else if ((asked === 'errand' || asked.startsWith('errand ')) && (reply = await errandCommand($, asked.slice('errand'.length).trim()))) {
+    return reply
+  } else if ((asked === 'story' || asked.startsWith('story ')) && (reply = await storyCommand($, asked.slice('story'.length).trim()))) {
     return reply
   } else if (asked === 'pick' || asked.startsWith('pick ')) {
     return pickCommand($, asked.slice('pick'.length))

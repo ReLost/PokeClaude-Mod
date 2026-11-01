@@ -212,7 +212,8 @@ Each day of work takes you to the next of 25 places of Kanto, in the order Red a
 from Route 1 through Viridian Forest and Mt. Moon to Cerulean Cave, then round again. The
 first answered turn of the day moves you on and says where, every session takes the same
 place, and the band shows its scenery behind the mon: grass, a forest's trees, a cave's
-rocks, or the sea's waves. About half the wild mons that come by chance are ones found
+rocks, or the sea's waves, and so do your buddies' rows on the desktop, an event's
+decorations and the sky with it. About half the wild mons that come by chance are ones found
 there in Red and Blue. The Pokédex tab tells today's place and its mons not caught yet,
 `/pokemon map` lists the places, each one's mons caught, and today's, and `/pokemon map on`,
 or the World section of Settings, adds a map of them under the Pokédex tab (off by default).
@@ -258,6 +259,27 @@ Zone's rarest come on its days. The Bicycle, at a 15-day streak, brings wild mon
 to 30 minutes of work, unless /pokemon bicycle off puts it away. The Bag lists the ones held, each with its picture, and the ones
 still to come. Cozy mode keeps the balls and sets the rest aside.
 
+The story runs alongside the journey, once the gyms open with the Trainer Card. Your rival
+Blue waits at six stops: Route 22 from the start, Route 24 with one badge, Vermilion Harbor's
+S.S. Anne with two, the Pokémon Tower with three, Silph Co. (on Route 5, at Saffron's gate)
+with five, and Route 22 again with all eight, before the Champion's battle at the Plateau. His
+starter is the one that beats yours, growing as he does. Team Rocket's plot runs from a grunt
+after the fossils at Mt. Moon (one badge) to the Rocket Hideout under Celadon's Game Corner
+(four badges: two grunts, then Giovanni), the Pokémon Tower where they hold Mr. Fuji (three
+grunts), and Silph Co. (five badges: two grunts, then Giovanni again). Each stop comes on its
+place's day once the one before it is done, instead of a wild mon, and your work battles it as
+it does a gym's leader, a stop of several trainers bringing the next with each encounter until
+done. Lost or run from, a stop comes again the next day, wherever you are, and one missed at
+its place, as on a short day with no encounter, comes on the next day of work. The places
+move on only with days you work, so a weekend or a holiday skips nothing. Each stop won gives
+an item and Trainer XP; the Hideout a Rare Candy, Mr. Fuji a Soothe Bell, and Silph Co. a
+Lapras at Lv. 15. All six of your rival's stops won give the Rival Ribbon, Silph Co. the
+Rocket Buster Ribbon. Jessie and James, with Meowth, come now and then once a week, their mons
+growing with your badges. On the Indigo League a Rocket who beats you steals an item from the
+Bag, never a key item or a TM, and beating Team Rocket gives back all they hold; the Bag
+lists it. The Bag, the Today line, and the map tell where your rival and Team Rocket wait
+next. Cozy mode sets the story aside, as it does the gyms.
+
 Errands are asked by people met on their place's day, and their task then moves on with your
 work on any day. At Mt. Moon, Super Nerd Miguel digs with you for 25 turns, and you pick the
 Helix or the Dome Fossil; the other comes out with 25 more on a later visit. After Brock's
@@ -290,6 +312,12 @@ name it, and caught it shows ✓ for the rest of the day.
 Your work does the fighting. Each tool call and each answered turn banks a move, two at
 most, and the mon spends one every 6 to 8 s on a random move aimed at the foe. Each hit
 shrinks the HP bar over the foe's head. A common foe takes about 3 hits, a legendary about 10.
+
+A wild mon is met at your Trainer level and 5, up to 3 levels more by chance (Lv. 15 to 18 at
+Trainer Lv. 10), never under its own first level, as a Pidgeotto comes at 18, and under the
+level it evolves at, so Caterpie and Weedle stay under 7 and Metapod and Kakuna under 10. A
+legend or a mon an event brings comes at its own level if higher. Caught, a mon joins your box
+at the level it was met at; one of yours come back keeps its own.
 
 `/pokemon catch` throws your ball, a Poké Ball, or a Great or Ultra Ball as the badges bring
 them. The odds rise as HP falls. At full HP any but the Master Ball breaks free, and a worn

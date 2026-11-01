@@ -15,7 +15,7 @@ import { cardHtml } from './card.js'
 import { ballNamed, ballNow, hasKey, hasMasterBall, keyItemsComing, keyItemsHeld } from './keyitems.js'
 import { thrownWild } from './wild.js'
 import { wildPool } from './routes.js'
-import { WILD } from './dex.js'
+import { metLevel, WILD } from './dex.js'
 import { moodStamps } from './scenery.js'
 import { S } from './state.js'
 import { storyOf } from './stories.js'
@@ -298,4 +298,15 @@ test('the ball thrown is the ball held, and the throw is drawn in its colors', (
   S.wild = null
   S.masterBallUsed = false
   S.league = { ...S.league, fame: [] }
+})
+
+test('a wild mon is met at your Trainer level and 5, up to 3 more, never under its own first level, and under the level it evolves at', () => {
+  expect(metLevel('pidgey', 10, () => 0)).toBe(15)
+  expect(metLevel('pidgey', 10, () => 0.99)).toBe(17)
+  expect(metLevel('magikarp', 10, () => 0.99)).toBe(18)
+  expect(metLevel('pidgey', 1, () => 0)).toBe(6)
+  // Caterpie stays one, Metapod too, and Pidgeotto comes at no less than its own level
+  expect(metLevel('caterpie', 10, () => 0.99)).toBe(6)
+  expect(metLevel('metapod', 10, () => 0.99)).toBe(9)
+  expect(metLevel('pidgeotto', 1, () => 0)).toBe(18)
 })

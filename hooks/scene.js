@@ -434,11 +434,22 @@ function buddyDrawn(m, rows, asleep) {
   return { effect: NO_EFFECT, pixel: mate.pixel, ghost: () => null, overlay: null, underlay: null, body: mate.body, head: mate.head }
 }
 
+// Today's place behind a scene columns wide and pixels tall, the margin left of it given: its
+// mood in front of its scenery, and the sky the farthest back, a night mood keeping the night
+// sky all day, the moon in it only where withMoon says, the lead's scene alone having it
+function placeStamps(columns, pixels, margin, withMoon) {
+  const place = placeNow()
+  const mood = S.weatherOn && place?.mood ? moodStamps(place.mood, columns, pixels, S.tick) : []
+  const sky = !S.weatherOn ? [] : skyStamps(columns, S.nowMs, S.tick, withMoon, placeSky(S.nowMs))
+  return [...mood, ...(place ? [sceneryStamp(place.kind, margin, columns, pixels)] : []), ...sky]
+}
+
 // The buddy's row as drawn this tick, rows tall and columns wide, as frameNow draws the
 // lead's strip: a color or null per pixel, and its move's glyphs by cell. The buddy stands
 // on the row's ground with the flash it comes out in, its pets' hearts, and its Zs over it,
 // and its berry in front of it. A foe in its row is drawn as the lead's is, behind the
-// buddy, with its HP bar over it and the ball thrown from the buddy's head.
+// buddy, with its HP bar over it and the ball thrown from the buddy's head. Behind them stand
+// the season's decorations and today's place, as in the lead's scene.
 export function buddyFrame(b) {
   const m = b.crew[0]
   if (!m || !isShown(m, S.tick)) return { at: () => null, glyphs: new Map() }
@@ -459,6 +470,9 @@ export function buddyFrame(b) {
   ]
   const food = b.food
   const pixels = rows * 2
+  // A buddy's decorations of its own, apart from the lead's and the other buddies'
+  const salt = 2 + S.buddies.indexOf(b)
+  const under = [...ball.under, ...festiveStamps(columns, pixels, S.tick, S.nowMs, { upTo: columns, salt }), ...placeStamps(columns, pixels, 0, false)]
   const colorAt = (cx, py) => {
     if (py < 0 || py >= pixels) return null
     const i = cx >= 0 && cx < columns ? py * columns + cx : -1
@@ -480,7 +494,7 @@ export function buddyFrame(b) {
     }
     if (mon.underlay && i >= 0 && mon.underlay[i] >= 0) return mon.underlay[i]
     if (foe?.underlay && i >= 0 && foe.underlay[i] >= 0) return foe.underlay[i]
-    for (const s of ball.under) {
+    for (const s of under) {
       const u = stampPixel(s, cx, py)
       if (u !== null) return u
     }
@@ -593,15 +607,9 @@ export function frameNow(full = false) {
   const still = new Set(S.crew.filter((m) => m.outAt !== null).map((m) => m.id))
   const open = new Set(S.crew.filter((m) => ballOpen(m, S.tick)).map((m) => m.id))
   const balls = partyStamps(S.party, S.tick, { columns: S.columns, ground: rows * 2 - 1, label: S.ink.party, still, open })
-  // The sky is the farthest back, behind today's place's scenery, and the rain and a
-  // rainbow in front of both
-  // A place's mood falls in front of its scenery, and a night one keeps the night sky all day
-  const place = placeNow()
+  // The rain and a rainbow fall in front of today's place
   const rain = !S.weatherOn ? [] : [...rainStamps(S.columns, rows * 2, S.tick, S.nowMs), ...rainbowStamps(S.columns, rows * 2)]
-  const mood = S.weatherOn && place?.mood ? moodStamps(place.mood, S.columns, rows * 2, S.tick) : []
-  const sky = !S.weatherOn ? [] : skyStamps(S.columns, S.nowMs, S.tick, true, placeSky(S.nowMs))
-  const scenery = place ? [sceneryStamp(place.kind, S.margin, S.columns, rows * 2)] : []
-  const under = [...ball.under, ...(onStage ? [] : bubble), ...balls, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...bobberStamps(S.columns, rows * 2, S.tick), ...rain, ...mood, ...scenery, ...sky, ...celebrationStamps(S.columns, S.tick)]
+  const under = [...ball.under, ...(onStage ? [] : bubble), ...balls, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...bobberStamps(S.columns, rows * 2, S.tick), ...rain, ...placeStamps(S.columns, rows * 2, S.margin, true), ...celebrationStamps(S.columns, S.tick)]
   const pixels = rows * 2
   const colorAt = (cx, py) => {
     if (py < 0 || py >= pixels) return null

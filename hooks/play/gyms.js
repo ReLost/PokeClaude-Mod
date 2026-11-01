@@ -8,7 +8,7 @@ import { dexKey } from '../dex.js'
 import { displayName } from '../names.js'
 import { TICK_MS } from '../constants.js'
 import { BADGE_SIZE, badgeSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
-import { foeHits, GYMS, gymFoe, gymMatch, gymsOf, leaderByKey, matchupWords, nextGym, titled, tmItem, typeAdvice, typeWords } from '../gyms.js'
+import { foeHits, GYMS, gymFoe, gymMatch, gymsOf, matchupWords, nextGym, titled, tmItem, typeAdvice, typeWords } from '../gyms.js'
 import { withHp } from '../hp.js'
 import { dropFor } from '../items.js'
 import { battleFits, wildAt } from '../layout.js'
@@ -29,11 +29,15 @@ import { smallToast } from './modes.js'
 import { panesChanged } from './panes.js'
 import { markDex, saveRecords } from './saving.js'
 import { speechBubble } from '../band.js'
+import { trainerByKey } from '../story.js'
+import { backTomorrow, loseStory, winStory } from './story.js'
 
-export const gymOf = (wild) => leaderByKey(wild?.gym?.key, S.leagueRoster)
+export const gymOf = (wild) => trainerByKey(wild?.gym?.key)
 
 // Whether a trainer is one of the Indigo Plateau's rather than a gym's leader
-const isLeague = (gym) => !GYMS.includes(gym)
+const isLeague = (gym) => S.leagueRoster.includes(gym)
+// One of the story's, your rival or Team Rocket
+const isStory = (gym) => Boolean(gym.beat)
 
 // The trainer to take on next: the next gym's leader, or with all eight badges the Plateau's
 export const nextFoe = () => nextGym(S.gyms) ?? nextMember()
@@ -75,12 +79,18 @@ export async function startGym($) {
   if (isTuckedIn()) return { text: nameOf(S.mon) + ' is asleep.' }
   if (isDown() || S.evolving) return { text: nameOf(S.mon) + " can't battle right now." }
   if (!gym.team.every(([mon]) => battleFits(mon, 'default'))) return { text: 'The band is too narrow for a gym battle. Widen it and try again.' }
-  S.wild = { ...newWild(gymFoe(gym, 0, fighter()), Math.floor(Math.random() * 0x7fffffff)), to: 'lead' }
+  sendOut($, gym)
+  if (league) return { text: 'You face ' + titled(gym) + ' at the Indigo Plateau! ' + nameOf(S.mon) + ' steps up.' }
+  return { text: 'You challenge Leader ' + gym.leader + ' of the ' + gym.type + '-type gym! ' + nameOf(S.mon) + ' steps up.' }
+}
+
+// A trainer, a gym's, the Plateau's, or the story's, sends out their first mon, and the battle
+// is on
+export function sendOut($, trainer) {
+  S.wild = { ...newWild(gymFoe(trainer, 0, fighter()), Math.floor(Math.random() * 0x7fffffff)), to: 'lead' }
   S.wanderTarget = null
   panesChanged()
   $.ui.invalidate('ui.render')
-  if (league) return { text: 'You face ' + titled(gym) + ' at the Indigo Plateau! ' + nameOf(S.mon) + ' steps up.' }
-  return { text: 'You challenge Leader ' + gym.leader + ' of the ' + gym.type + '-type gym! ' + nameOf(S.mon) + ' steps up.' }
 }
 
 // The leader's mon walks in: it stays until the battle ends, and is marked seen
@@ -107,7 +117,7 @@ function gymFoeDown($) {
   const next = S.wild.gym.index + 1
   $.ui.toast(titled(gym) + "'s " + displayName(S.wild.mon) + ' fainted!')
   if (next < gym.team.length) S.wild = { ...newWild(gymFoe(gym, next, fighter()), Math.floor(Math.random() * 0x7fffffff)), to: 'lead' }
-  else (isLeague(gym) ? winMember($, gym) : winGym($, gym)).catch((err) => logOnce($, err))
+  else (isStory(gym) ? winStory($, gym) : isLeague(gym) ? winMember($, gym) : winGym($, gym)).catch((err) => logOnce($, err))
 }
 
 // A battle won or lost stays a moment over the scene: the leader saying their piece, and a
@@ -189,12 +199,21 @@ export async function loseGym($, name) {
   S.wild = fleeingWild(S.wild, wildAt())
   showMoment(gym, false)
   panesChanged()
-  $.ui.toast(nameOf(name) + " can't fight on! " + titled(gym) + ' wins this time' + (isLeague(gym) ? AGAIN : '. Rest up, then challenge the gym again.'))
+  $.ui.toast(nameOf(name) + " can't fight on! " + titled(gym) + ' wins this time' + againWords(gym, '. Rest up, then challenge the gym again.'))
   note($, 'gym', 'Lost to ' + titled(gym) + ' with ' + nameOf(name), name)
   S.stats[name] = withHp(name, 1)
   await saveRecords($, [name])
-  if (isLeague(gym)) await endRun($)
+  await closeLost($, gym, true)
 }
+
+// What follows a battle lost, given up, or ended: the Plateau's run starts over, and one of
+// the story's comes back, Team Rocket stealing on a loss beaten
+async function closeLost($, gym, beaten) {
+  if (isLeague(gym)) await endRun($)
+  if (isStory(gym)) await loseStory($, gym, beaten)
+}
+// The words after a battle lost, given up, or ended, a gym's own given
+const againWords = (gym, gymWords) => (isStory(gym) ? '.' + backTomorrow(gym) : isLeague(gym) ? AGAIN : gymWords)
 
 // A mon of your box that would wear the leader's mon standing out in clearly fewer hits than
 // the one on show, by SWITCH_GAIN or more, the best such one, or null. The band and the pane
@@ -224,14 +243,13 @@ export function gymSwitched() {
   if (S.wild?.gym) S.wild = { ...S.wild, hits: foeHits(S.wild.mon, S.wild.level, S.mon, levelOf(S.mon)), toldImmune: false }
 }
 
-// /pokemon run in a gym battle gives it up, and at the Plateau the run with it
+// /pokemon run in a trainer's battle gives it up, at the Plateau the run with it
 export async function forfeitGym($) {
   const gym = gymOf(S.wild)
   S.wild = fleeingWild(S.wild, wildAt())
   panesChanged()
-  if (!isLeague(gym)) return { text: 'You forfeit the battle with Leader ' + gym.leader + '. Challenge the gym again any time.' }
-  await endRun($)
-  return { text: 'You forfeit the battle with ' + titled(gym) + AGAIN }
+  await closeLost($, gym, false)
+  return { text: 'You forfeit the battle with ' + titled(gym) + againWords(gym, '. Challenge the gym again any time.') }
 }
 
 // The mon on show can't fight on, fainted or gone to the Pokémon Center, so the battle ends,
@@ -240,8 +258,8 @@ export function endGym($) {
   const gym = gymOf(S.wild)
   S.wild = fleeingWild(S.wild, wildAt())
   panesChanged()
-  smallToast($, 'The battle with ' + titled(gym) + ' ends: ' + nameOf(S.mon) + " can't fight on" + (isLeague(gym) ? AGAIN : '. Challenge the gym again any time.'))
-  if (isLeague(gym)) endRun($).catch((err) => logOnce($, err))
+  smallToast($, 'The battle with ' + titled(gym) + ' ends: ' + nameOf(S.mon) + " can't fight on" + againWords(gym, '. Challenge the gym again any time.'))
+  closeLost($, gym, false).catch((err) => logOnce($, err))
 }
 
 // In a gym battle the pane shows the leader over the scene: their picture, their name, and a
@@ -257,12 +275,20 @@ const BADGE_PX = 3
 function shownLeader() {
   const fighting = S.wild?.gym && S.wild.phase !== 'fleeing'
   const moment = !fighting && S.gymMoment && S.tick < S.gymMoment.until ? S.gymMoment : null
-  const gym = fighting ? gymOf(S.wild) : moment ? leaderByKey(moment.key, S.leagueRoster) : null
+  const gym = fighting ? gymOf(S.wild) : moment ? trainerByKey(moment.key) : null
   if (!gym) return null
   const balls = fighting ? gym.team.map((_, i) => (i < S.wild.gym.index ? '○' : '●')).join(' ') : ''
   // At the Plateau, which of the run's trainers this is, like 2/5
-  const step = fighting && isLeague(gym) ? S.leagueRoster.indexOf(gym) + 1 + '/' + S.leagueRoster.length : null
+  const step = fighting && isLeague(gym) ? S.leagueRoster.indexOf(gym) + 1 + '/' + S.leagueRoster.length : fighting && isStory(gym) ? storyStep(gym) : null
   return { gym, fighting, moment, balls, step }
+}
+
+// The leader's type in words beside their balls, none for one of the story's
+const kindWords = (gym) => (isStory(gym) ? '' : '  ' + typeWords(gym))
+// Which of a story beat's trainers this is, like 2/3, for a beat of more than one
+function storyStep(gym) {
+  const trainers = S.storyBeats.find((beat) => beat.key === gym.beat)?.trainers ?? []
+  return trainers.length > 1 ? trainers.findIndex((t) => t.key === gym.key) + 1 + '/' + trainers.length : null
 }
 
 export function gymLeaderRow({ Box, Svg, Text }, compact = false) {
@@ -272,7 +298,7 @@ export function gymLeaderRow({ Box, Svg, Text }, compact = false) {
   const [width, height] = LEADER_SIZE
   const words = compact
     ? fighting ? balls : moment.won ? (gym.badge ? gym.badge + ' Badge!' : 'beaten!') : 'wins this time'
-    : fighting ? balls + '  ' + typeWords(gym) + (step ? '  · ' + step : '') : moment.won ? gym.beaten : gym.wins
+    : fighting ? balls + kindWords(gym) + (step ? '  · ' + step : '') : moment.won ? gym.beaten : gym.wins
   // Once the battle is over, what the leader says in a speech bubble
   const said = [fighting || compact ? Text({ dimColor: Boolean(fighting), children: [words] }) : speechBubble({ Box, Text }, words)]
   const badge = moment?.won && gym.badge ? [Svg({ source: badgeSvg(gym.key), alt: gym.badge + ' Badge', width: BADGE_SIZE * BADGE_PX, height: BADGE_SIZE * BADGE_PX }), Text({ children: ['✨'] })] : []
@@ -284,7 +310,7 @@ export function gymLeaderRow({ Box, Svg, Text }, compact = false) {
       paddingLeft: compact ? 1 : 2,
       flexShrink: 0,
       children: [
-        Svg({ source: leaderSvg(gym.key), alt: titled(gym), width: width * LEADER_PX, height: height * LEADER_PX }),
+        ...(gym.portraits ?? [gym.key]).map((key) => Svg({ source: leaderSvg(key), alt: titled(gym), width: width * LEADER_PX, height: height * LEADER_PX })),
         Box({ flexDirection: 'column', ...(compact ? { flexShrink: 0 } : { flexShrink: 1, minWidth: 0 }), children: [Text({ bold: true, children: [compact ? gym.leader + (step ? ' ' + step : '') : titled(gym)] }), ...said] }),
         ...badge,
       ],
@@ -297,7 +323,7 @@ export function gymLeaderLine({ Box, Text }) {
   const shown = shownLeader()
   if (!shown) return []
   const { gym, fighting, moment, balls, step } = shown
-  const words = fighting ? balls + '  ' + typeWords(gym) + (step ? '  · ' + step : '') : !moment.won ? 'wins this time' : gym.badge ? 'the ' + gym.badge + ' Badge is yours! 🏅' : 'beaten! 🏆'
+  const words = fighting ? balls + kindWords(gym) + (step ? '  · ' + step : '') : !moment.won ? 'wins this time' : gym.badge ? 'the ' + gym.badge + ' Badge is yours! 🏅' : 'beaten! 🏆'
   return [Box({ paddingLeft: 2, children: [Text({ children: [Text({ bold: true, children: ['🏟 ' + titled(gym)] }), '  ' + words] })] })]
 }
 

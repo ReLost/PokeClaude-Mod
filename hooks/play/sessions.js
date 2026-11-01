@@ -28,6 +28,7 @@ import { gymsOf, leagueStateOf } from '../gyms.js'
 import { caughtCountOf } from '../dex.js'
 import { panesChanged } from './panes.js'
 import { errandsOf } from '../errands.js'
+import { storyOf } from '../story.js'
 
 // Saves both meters as they are now before the drain rate changes, so the slower
 // rate only covers the time asleep. The buddies are tucked in and woken with the mon.
@@ -179,6 +180,12 @@ async function syncBonuses($) {
   S.nuzlockeOn = (await $.store.get('nuzlocke')) === true
   S.mapOn = (await $.store.get('kantoMap')) === true
   S.bikeOn = (await $.store.get('bicycle')) !== false
+  // The story moved on in another session, in the Bag here too
+  const story = storyOf(await $.store.get('story'))
+  if (JSON.stringify(story) !== JSON.stringify(S.story)) {
+    S.story = story
+    panesChanged()
+  }
   // An errand moved on in another session, in the Bag here too
   const errands = errandsOf(await $.store.get('errands'))
   if (JSON.stringify(errands) !== JSON.stringify(S.errands)) {

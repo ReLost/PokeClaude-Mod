@@ -132,9 +132,12 @@ export function drawScene(elements, e, site) {
       S.sentCells = cellsNow()
       sprite = elements.Raster({ key: 'pokemon', columns: zoom.columns, rows: zoom.rows, cells: S.sentCells })
     }
-    // The battle buttons go under the meters of the mon facing the foe, here or the buddy's
+    // The battle buttons go under the meters of the mon facing the foe, here or the buddy's. On
+    // the desktop their line is kept empty without a battle, so the mon and its meters stay
+    // put, and the pane keeps its size, as one starts.
     const buttons = desktop && !isAtBuddy(S.wild) ? (site.buttons ?? []) : []
-    const meterLines = [level, ...boosts, ...(S.needsOn ? [meter('food'), meter('happiness')] : []), ...buttons]
+    const slot = desktop && buttons.length === 0 ? [Text({ children: [' '] })] : buttons
+    const meterLines = [level, ...boosts, ...(S.needsOn ? [meter('food'), meter('happiness')] : []), ...slot]
     if (S.panel > 0) {
       const meters = Box({ position: 'absolute', right: 0, bottom: 0, width: panelColumns, paddingLeft: 1, flexDirection: 'column', children: meterLines })
       corner = [Box({ position: 'relative', children: [sprite, meters] })]

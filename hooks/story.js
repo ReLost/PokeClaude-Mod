@@ -1,0 +1,145 @@
+// The story of the journey: your rival Blue at six stops on the way to the Indigo Plateau,
+// Team Rocket's plot from Mt. Moon to Silph Co., and Jessie, James, and Meowth now and then.
+// Each stop, a beat, is met on its place's day once the badges it waits for are won and the
+// beat before it is done. Its trainers come one after another instead of wild mons, your
+// work fighting them as it does a gym's. A beat lost comes again the next day, wherever you
+// are, and one begun comes on until done. The store keeps it under story as { beats: { [key]:
+// { step, won?, lost? } }, jjAt, loot }: step the beat's trainers beaten, won when it was
+// done, lost the day of its last loss, jjAt when Jessie and James last came, and loot what
+// Team Rocket stole on the Indigo League, given back when you beat them.
+
+import { leaderByKey, rivalFamily } from './gyms.js'
+import { ITEMS } from './items.js'
+import { S } from './state.js'
+import { isOpen } from './trainerlevel.js'
+
+const DAY_MS = 24 * 60 * 60 * 1000
+// Jessie and James come at most once a week, from a week after your rival's first stop is won,
+// at one in JJ_ODDS of the encounters due then
+export const JJ_EVERY_MS = 7 * DAY_MS
+export const JJ_ODDS = 1 / 3
+
+const RIVAL = { title: 'Rival', leader: 'Blue', portraits: ['blue'], type: null }
+const GRUNT = { title: 'Team Rocket', leader: 'Grunt', portraits: ['grunt'], type: null, beaten: 'Urgh! Team Rocket will remember this!', wins: 'Ha! Stay out of Team Rocket\'s business, kid!' }
+const BOSS = { title: 'Team Rocket Boss', leader: 'Giovanni', portraits: ['giovanni'], type: null }
+
+// The beats, in the order the story tells them, your rival's starter the one that beats
+// yours at the stage each stop has it. Each: its key, rival or rocket, its place, the badges
+// it waits for, the beat it comes after, its trainers, and its reward: an item, or a mon at a
+// level, given by someone.
+export function storyBeats(starter) {
+  const [first, middle, last] = rivalFamily(starter)
+  const rival = (key, at, badges, after, team, says, beaten, wins) => ({ key, kind: 'rival', at, badges, after, trainers: [{ ...RIVAL, key, team, says, beaten, wins }] })
+  const grunts = (key, teams, says) => teams.map((team, i) => ({ ...GRUNT, key: key + '-' + (i + 1), team, says }))
+  const beats = [
+    rival('rival1', 'Route 22', 0, null, [['pidgey', 9], [first, 8]],
+      "Hey! Heading for the Pokémon League? Forget it, I'm way ahead. Let's see what you've got!", 'What? Unbelievable! I picked the wrong Pokémon!', 'Yeah! Am I great or what? Smell ya later!'),
+    rival('rival2', 'Route 24', 1, 'rival1', [['pidgeotto', 17], ['abra', 16], ['rattata', 15], [first, 18]],
+      "Hey, slowpoke! Off to see Bill? Let's check out your Pokémon first!", 'Hey! Take it easy! You won already!', "Heh! You're no match for my genius!"),
+    rival('rival3', 'Vermilion Harbor', 2, 'rival2', [['pidgeotto', 19], ['raticate', 16], ['kadabra', 18], [middle, 20]],
+      "Bonjour! You're on the S.S. Anne too? Let me see how your Pokémon are doing!", "Humph! At least you're raising your Pokémon!", 'Ha! Is that all? Smell ya later!'),
+    rival('rival4', 'Pokémon Tower', 3, 'rival3', [['pidgeotto', 25], ['growlithe', 23], ['exeggcute', 22], ['kadabra', 20], [middle, 25]],
+      "Hey! What brings you here? Your Pokémon don't look dead! I can at least make them faint!", 'What? You stinker! I took it easy on you, too!', "Your Pokémon aren't dead, but they look awful. Smell ya later!"),
+    rival('rival5', 'Route 5', 5, 'rival4', [['pidgeot', 37], ['gyarados', 38], ['growlithe', 35], ['alakazam', 35], [last, 40]],
+      "Team Rocket took over Silph Co. in Saffron? I'll take care of them, right after I take care of you!", 'Arrgh! I lost again!?', "Hah! I'm way stronger. Smell ya later!"),
+    rival('rival6', 'Route 22', 8, 'rival5', [['pidgeot', 47], ['rhyhorn', 45], ['gyarados', 45], ['alakazam', 47], [last, 53]],
+      'So you won all eight badges too. One last warm-up before the Pokémon League!', 'What!? I was just careless... See you at the Plateau!', "That's what a real trainer looks like! See you at the Plateau!"),
+    {
+      key: 'rocket1', kind: 'rocket', at: 'Mt. Moon', badges: 1, after: null,
+      trainers: grunts('rocket1', [[['rattata', 13], ['zubat', 13]]], "We're Team Rocket! The fossils in this cave will fetch a fortune. Out of our way!"),
+    },
+    {
+      key: 'hideout', kind: 'rocket', at: 'Celadon City', badges: 4, after: 'rocket1', reward: { item: 'Rare Candy', from: 'the Rocket Hideout' },
+      trainers: [
+        ...grunts('hideout', [[['raticate', 20], ['zubat', 21]], [['koffing', 21], ['ekans', 22]]], 'A kid in the Game Corner? Nobody gets into the Rocket Hideout!'),
+        { ...BOSS, key: 'hideout-boss', team: [['onix', 25], ['rhyhorn', 24], ['kangaskhan', 29]], says: 'So! I must say, I am impressed you got here.', beaten: 'Blast it! I shall step aside for now. But Team Rocket is not finished.', wins: 'Such is the power of Team Rocket. Leave, child.' },
+      ],
+    },
+    {
+      key: 'tower', kind: 'rocket', at: 'Pokémon Tower', badges: 4, after: 'hideout', reward: { item: 'Soothe Bell', from: 'Mr. Fuji' },
+      trainers: grunts('tower', [[['zubat', 25], ['golbat', 25]], [['koffing', 26], ['drowzee', 26]], [['ekans', 27], ['raticate', 27]]], "Mr. Fuji stays with us. Team Rocket doesn't take orders from kids!"),
+    },
+    {
+      key: 'silph', kind: 'rocket', at: 'Route 5', badges: 5, after: 'tower', reward: { mon: 'lapras', level: 15, from: 'Silph Co. Worker', thanks: 'You saved Silph Co.! Please, take this Lapras with our thanks.' },
+      trainers: [
+        ...grunts('silph', [[['golbat', 33], ['koffing', 33]], [['arbok', 34], ['raticate', 34]]], 'Silph Co. belongs to Team Rocket now. Scram!'),
+        { ...BOSS, key: 'silph-boss', team: [['nidorino', 37], ['kangaskhan', 35], ['rhyhorn', 37], ['nidoqueen', 41]], says: 'Ah, you again. Silph Co. and its Master Ball will be mine.', beaten: 'Arrgh!! I lost again!? ...Team Rocket is finished here. But I am not.', wins: 'You are no match for Team Rocket. Begone.' },
+      ],
+    },
+  ]
+  // Each trainer knows its beat and its kind
+  return beats.map((beat) => ({ ...beat, trainers: beat.trainers.map((t) => ({ ...t, beat: beat.key, kind: beat.kind })) }))
+}
+
+// Jessie and James with Meowth, their mons growing with your badges
+export function jjTrainer(badges) {
+  const team = badges < 3 ? [['ekans', 12], ['koffing', 12]] : badges < 6 ? [['arbok', 25], ['weezing', 25], ['meowth', 24]] : [['arbok', 40], ['weezing', 40], ['persian', 38]]
+  return {
+    key: 'jj', beat: 'jj', kind: 'rocket', title: 'Team Rocket', leader: 'Jessie & James', portraits: ['jessie', 'james'], type: null, team,
+    says: 'Prepare for trouble! And make it double! Hand over your Pokémon, twerp!',
+    beaten: "Team Rocket's blasting off agaaain!",
+    wins: 'We won? ...We actually won! Meowth, that\'s right!',
+  }
+}
+
+// The saved story, made sound: steps whole numbers from 0, won a time, lost a day, jjAt a
+// time or null, and loot only items
+export function storyOf(saved) {
+  const ok = saved && typeof saved === 'object' && !Array.isArray(saved)
+  const beats = ok && saved.beats && typeof saved.beats === 'object' ? saved.beats : {}
+  const kept = Object.entries(beats).flatMap(([key, b]) => {
+    if (!b || typeof b !== 'object') return []
+    const step = Number.isInteger(b.step) && b.step >= 0 ? b.step : 0
+    return [[key, { step, ...(Number.isFinite(b.won) ? { won: b.won } : {}), ...(typeof b.lost === 'string' ? { lost: b.lost } : {}) }]]
+  })
+  return {
+    beats: Object.fromEntries(kept),
+    jjAt: ok && Number.isFinite(saved.jjAt) ? saved.jjAt : null,
+    loot: ok && Array.isArray(saved.loot) ? saved.loot.filter((item) => ITEMS.includes(item)) : [],
+  }
+}
+
+export const isWon = (story, key) => Number.isFinite(story.beats[key]?.won)
+
+// Whether a beat is open to you: not won, the beat before it won, and its badges won
+const beatOpen = (story, beat, badges) => !isWon(story, beat.key) && (!beat.after || isWon(story, beat.after)) && badges >= beat.badges
+
+// The beats due now, in the story's order, each with its trainer to face: open, and begun or
+// lost already and not lost today, or met fresh on its place's day. place is today's place's
+// name, today its day. A beat whose trainers are all beaten, its won lost to a broken save,
+// comes no more.
+export function dueBeats(story, beats, { place, badges, today }) {
+  return beats.flatMap((beat) => {
+    const saved = story.beats[beat.key]
+    if (!beatOpen(story, beat, badges) || (saved ? saved.lost === today : beat.at !== place)) return []
+    const trainer = beat.trainers[saved?.step ?? 0]
+    return trainer ? [{ beat, trainer }] : []
+  })
+}
+
+// Whether Jessie and James may come now: a week after they last did, or the first time a week
+// after your first battle with your rival was won, the story begun
+export function jjDue(story, now) {
+  const since = story.jjAt ?? story.beats.rival1?.won
+  return Number.isFinite(since) && now - since >= JJ_EVERY_MS
+}
+
+// The beats still to meet, for the Bag to tell where they wait
+export const beatsAhead = (story, beats, badges) => beats.filter((beat) => !story.beats[beat.key] && beatOpen(story, beat, badges))
+
+// A trainer you battle by key: a gym's leader, one of the Plateau's, or one of the story's,
+// Jessie and James with the team they came with, or as your badges now have it
+export const trainerByKey = (key) => leaderByKey(key, [...S.leagueRoster, ...S.storyBeats.flatMap((beat) => beat.trainers), S.jjTrainer ?? jjTrainer(Object.keys(S.gyms).length)])
+
+// Whether the story goes on: out of Cozy mode, once the gyms open
+export const storyOn = () => !S.cozy && isOpen('gyms')
+
+// How each side of the story is told: its icon, who it is in a line and in short, and whether
+// it is or they are
+export const SIDES = {
+  rival: { icon: '⚔️', who: 'Your rival Blue', short: 'Blue', is: 'is' },
+  rocket: { icon: '🚀', who: 'Team Rocket', short: 'Team Rocket', is: 'are' },
+}
+
+// What Team Rocket holds, for the Bag
+export const lootLines = () => (S.story.loot.length > 0 && !S.cozy ? ['🚀 Stolen by Team Rocket: ' + S.story.loot.join(', ') + '. Beat them to get it back.'] : [])
