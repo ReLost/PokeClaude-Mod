@@ -111,6 +111,47 @@ const LEADERS = {
     ],
     colors: { h: 0x1a1a1a, s: 0xe7b98e, m: 0x8a4030, A: 0xb8682a, R: 0xc0392b },
   },
+  // The Elite Four and the Champion
+  lorelei: {
+    rows: [
+      '...hhhhhh...', '..hhhhhhhh..', '.hhsssssshh.', '.hsggssggsh.', '.hssssssssh.', '.hhsssmsshh.', '.hh.ssss.hh.',
+      '.hhAAAAAAhh.', '.hAAAAAAAAh.', '.sAAAAAAAAs.', '.sAAAAAAAAs.', '..AAAAAAAA..', '..BBBBBBBB..', '..BBBBBBBB..',
+      '...ss..ss...', '...ss..ss...', '...kk..kk...',
+    ],
+    colors: { h: 0xa83a3a, s: 0xf2c9a0, g: 0x9ad0f0, A: 0x4a3a6a, B: 0x2a2a4a },
+  },
+  bruno: {
+    rows: [
+      '...hhhhhh...', '..hhhhhhhh..', '..hssssssh..', '..skksskks..', '..ssssssss..', '...ssmmss...', '....ssss....',
+      '.ssssssssss.', 'ssssssssssss', 'ssssksskssss', 'kksssssssskk', '..YYYYYYYY..', '..CCCCCCCC..', '..CCC..CCC..',
+      '..CC....CC..', '..CC....CC..', '..kk....kk..',
+    ],
+    colors: { h: 0x2a2a2a, s: 0xb87850, Y: 0xd8b040, C: 0x3a3a3a },
+  },
+  agatha: {
+    rows: [
+      '....hhhh....', '...hhhhhh...', '..hhhhhhhh..', '..hssssssh..', '..skksskks..', '..ssssssss..', '...smmmms...',
+      '..AAAAAAAA..', '.AAAAAAAAAA.', '.AAAAAAAAAsc', '.AAAAAAAAA.c', '.AAAAAAAAA.c', '.AAAAAAAAA.c', '..AAAAAAA..c',
+      '...ss..ss..c', '...ss..ss..c', '...kk..kk..c',
+    ],
+    colors: { h: 0xc8c8d0, s: 0xe8c0a0, A: 0x6a3a8a, c: 0x7a5a3a },
+  },
+  lance: {
+    rows: [
+      '.h.hh.hh.h..', '.hhhhhhhhhh.', '..hssssssh..', '..skksskks..', '..ssssssss..', '...sssmss...', '....ssss....',
+      'KKAAAAAAAAKK', 'KKAAAAAAAAKK', 'KRAAAAAAAARK', 'KRsAAAAAAsRK', 'KR.CCCCCC.RK', 'KR.CCCCCC.RK', 'KK.CC..CC.KK',
+      'K..CC..CC..K', '...CC..CC...', '...kk..kk...',
+    ],
+    colors: { h: 0xd83a2a, s: 0xe7b98e, A: 0x3a4a8a, K: 0x1a1a24, R: 0xc02a2a, C: 0x2a3a6a },
+  },
+  blue: {
+    rows: [
+      '..h.hhhh.h..', '.hhhhhhhhhh.', '..hssssssh..', '..skksskks..', '..ssssssss..', '...sssmss...', '....ssss....',
+      '..AAAAAAAA..', '.AAAAYAAAAA.', 'sAAAAAAAAAAs', 'sAAAAAAAAAAs', '..CCCCCCCC..', '..CCCCCCCC..', '..CCC..CCC..',
+      '..CC....CC..', '..CC....CC..', '..kk....kk..',
+    ],
+    colors: { h: 0x8a5a32, s: 0xe7b98e, A: 0x5a3a8a, Y: 0xd8d8e0, C: 0x3a3a48 },
+  },
 }
 const LEADER_INKS = { k: 0x2a2a2a, m: 0xb05040 }
 
@@ -122,7 +163,8 @@ const leaderStamp = (key, locked, x = 0, y = 0) => {
 
 export const LEADER_SIZE = [LEADER_WIDTH, LEADER_HEIGHT]
 
-// A gym's leader by key, in colors, or grey while still a secret
+// A gym's leader, or one of the Elite Four or the Champion, by key, in colors, or grey while
+// still a secret
 export function leaderSvg(key, locked = false) {
   const id = 'leader ' + key + ' ' + locked
   if (!svgs.has(id)) svgs.set(id, stampsSvg([leaderStamp(key, locked)], LEADER_WIDTH, LEADER_HEIGHT))

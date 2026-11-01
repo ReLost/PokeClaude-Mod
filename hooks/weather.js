@@ -66,6 +66,9 @@ export function fireworksNow(ms) {
   const [month, day, hour] = [date.getMonth() + 1, date.getDate(), date.getHours()]
   return (month === 12 && day === 31 && hour === 23) || (month === 1 && day === 1 && hour === 0)
 }
+// Fireworks for a celebration, as becoming Champion, whatever the sky and the weather
+export const celebrationStamps = (columns, tick) => (S.tick < S.celebrateUntil ? fireworkStamps(columns, tick) : [])
+
 function fireworkStamps(columns, tick) {
   const n = Math.floor(tick / FIREWORK_TICKS)
   const age = tick % FIREWORK_TICKS

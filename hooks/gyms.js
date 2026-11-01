@@ -24,6 +24,61 @@ export const tmItem = (gym) => 'TM' + String(gym.tm.number).padStart(2, '0') + '
 export const TM_ITEMS = GYMS.map(tmItem)
 export const tmTeaches = (item) => GYMS.find((g) => tmItem(g) === item).tm.move
 
+// The Indigo Plateau, once all eight badges are won and a mon reaches LEAGUE_OPENS_AT: the
+// Elite Four, then the Champion, your rival Blue, faced one after another in a run, their
+// mons from Red and Blue cut to three, the Champion's four. Blue's last mon is the starter
+// that beats yours, as in the games: yours being the starter family you caught first. A
+// trainer's title goes before their name, Leader for the gyms'.
+export const LEAGUE_OPENS_AT = 55
+const ELITE_FOUR = [
+  { key: 'lorelei', title: 'Elite Four', leader: 'Lorelei', type: 'Ice', beaten: "You froze me out. Go on, Bruno is waiting.", wins: "Frozen solid. The Plateau starts over for you.", says: 'No one gets past my Ice Pokémon. Ready to freeze?', team: [['dewgong', 54], ['cloyster', 53], ['lapras', 56]] },
+  { key: 'bruno', title: 'Elite Four', leader: 'Bruno', type: 'Fighting', beaten: "My muscles gave out! Agatha is next.", wins: "Hoo hah! Train your body and come back.", says: 'I trained with my Pokémon every day. Let us see whose strength is real!', team: [['onix', 56], ['hitmonchan', 55], ['machamp', 58]] },
+  { key: 'agatha', title: 'Elite Four', leader: 'Agatha', type: 'Ghost', beaten: "Oh my, you are good. Lance is waiting for you.", wins: "Hee hee. Not today, child.", says: "Pokémon are for fighting! I'll show you how a real trainer battles.", team: [['golbat', 56], ['haunter', 55], ['gengar', 60]] },
+  { key: 'lance', title: 'Elite Four', leader: 'Lance', type: 'Dragon', beaten: "My dragons fell... Go. The Champion waits.", wins: "Dragons are nearly beyond reach. So are you, today.", says: 'Dragons are mythical Pokémon, hard to catch and raise. Can you stand against them?', team: [['gyarados', 58], ['dragonair', 56], ['dragonite', 62]] },
+]
+const STARTER_FAMILIES = { bulbasaur: ['bulbasaur', 'ivysaur', 'venusaur'], charmander: ['charmander', 'charmeleon', 'charizard'], squirtle: ['squirtle', 'wartortle', 'blastoise'] }
+const RIVAL_STARTER = { bulbasaur: 'charizard', charmander: 'blastoise', squirtle: 'venusaur' }
+
+// Your starter: the family of the three caught first, as the Pokédex saved has them, or null
+export function firstStarter(dex) {
+  const caughtAt = (family) => Math.min(...family.map((mon) => dex?.[mon]?.caught ?? Infinity))
+  const [first] = Object.keys(STARTER_FAMILIES).filter((s) => caughtAt(STARTER_FAMILIES[s]) < Infinity).sort((a, b) => caughtAt(STARTER_FAMILIES[a]) - caughtAt(STARTER_FAMILIES[b]))
+  return first ?? null
+}
+
+// The Elite Four and the Champion, for a trainer whose starter is the one given
+export function leagueOf(starter) {
+  const champion = {
+    key: 'blue', title: 'Champion', leader: 'Blue', type: null,
+    beaten: "What? I lost to you? ...Fine. You're the Champion now.",
+    wins: "Smell ya later! Come back when you can beat me.",
+    says: "I'm the most powerful trainer in the world! You beat the Elite Four? Big deal.",
+    team: [['pidgeot', 61], ['alakazam', 59], ['rhydon', 61], [RIVAL_STARTER[starter] ?? 'blastoise', 65]],
+  }
+  return [...ELITE_FOUR.map((m) => ({ ...m, opensAt: LEAGUE_OPENS_AT })), { ...champion, opensAt: LEAGUE_OPENS_AT }]
+}
+
+// A gym's leader or one of the Plateau's trainers by key, from the gyms and the league given,
+// or null
+export const leaderByKey = (key, league) => [...GYMS, ...league].find((g) => g.key === key) ?? null
+
+// A trainer as named in a toast, "Leader Brock" or "Elite Four Lorelei"
+export const titled = (gym) => (gym.title ?? 'Leader') + ' ' + gym.leader
+
+// A trainer's type in words, the Champion's team being of all kinds
+export const typeWords = (gym) => (gym.type ? gym.type + ' type' : 'all types')
+
+// The run as saved under league: next, the index of the trainer you face next; run, the mons
+// that beat the ones before in this run; and fame, the Hall of Fame, a { at, team } for each
+// time you became Champion
+export function leagueStateOf(saved) {
+  const ok = saved && typeof saved === 'object' && !Array.isArray(saved)
+  const next = ok && Number.isInteger(saved.next) && saved.next >= 0 && saved.next <= ELITE_FOUR.length ? saved.next : 0
+  const run = ok && Array.isArray(saved.run) ? saved.run.filter((m) => typeof m === 'string').slice(0, next) : []
+  const fame = ok && Array.isArray(saved.fame) ? saved.fame.filter((f) => typeof f?.at === 'number' && Array.isArray(f.team)) : []
+  return { next: run.length === next ? next : 0, run: run.length === next ? run : [], fame }
+}
+
 // The badges won as saved, sound ones only
 export const gymsOf = (saved) =>
   saved && typeof saved === 'object' && !Array.isArray(saved) ? Object.fromEntries(GYMS.filter((g) => typeof saved[g.key]?.at === 'number').map((g) => [g.key, saved[g.key]])) : {}

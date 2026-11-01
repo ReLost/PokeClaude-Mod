@@ -23,7 +23,7 @@ import {
 } from './sprites.js'
 import { S } from './state.js'
 import { isAsleep, isBackingUp, isDown, isFainted, isHealing, isHopping, isShaking, isWincing } from './status.js'
-import { rainbowStamps, rainStamps, skyStamps } from './weather.js'
+import { celebrationStamps, rainbowStamps, rainStamps, skyStamps } from './weather.js'
 import { foeBlinks, foeJolt, foeX, HP_BAR, hpBar, isAtBuddy, isHere, isOnStage, THROW_TICKS, throwStage } from './wild.js'
 import { zoomedAt, zoomedPixel } from './zoom.js'
 
@@ -582,7 +582,7 @@ export function frameNow(full = false) {
   const balls = partyStamps(S.party, S.tick, { columns: S.columns, ground: rows * 2 - 1, label: S.ink.party, still, open })
   // The sky is the farthest back, behind the rain and a rainbow
   const weather = !S.weatherOn ? [] : [...rainStamps(S.columns, rows * 2, S.tick, S.nowMs), ...rainbowStamps(S.columns, rows * 2), ...skyStamps(S.columns, S.nowMs, S.tick)]
-  const under = [...ball.under, ...(onStage ? [] : bubble), ...balls, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...weather]
+  const under = [...ball.under, ...(onStage ? [] : bubble), ...balls, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...weather, ...celebrationStamps(S.columns, S.tick)]
   const pixels = rows * 2
   const colorAt = (cx, py) => {
     if (py < 0 || py >= pixels) return null

@@ -1,12 +1,14 @@
 // The gyms in play: a challenge you start, the leader's mons coming one after another as foes
 // the mon on show fights with your work, a badge, an item, and Trainer XP for the win, and for
-// a loss the mon left on 1 HP to try again. The battle runs on S.wild, marked gym.
+// a loss the mon left on 1 HP to try again. The battle runs on S.wild, marked gym. Once all
+// eight badges are won, the Indigo Plateau's trainers are battled the same way, their run
+// kept by play/league.js.
 
 import { dexKey } from '../dex.js'
 import { displayName } from '../names.js'
 import { TICK_MS } from '../constants.js'
 import { BADGE_SIZE, badgeSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
-import { foeHits, GYMS, gymFoe, gymMatch, gymsOf, matchupWords, nextGym, tmItem, typeAdvice } from '../gyms.js'
+import { foeHits, GYMS, gymFoe, gymMatch, gymsOf, leaderByKey, matchupWords, nextGym, titled, tmItem, typeAdvice, typeWords } from '../gyms.js'
 import { withHp } from '../hp.js'
 import { dropFor } from '../items.js'
 import { battleFits, wildAt } from '../layout.js'
@@ -22,11 +24,18 @@ import { giveItem } from './bag.js'
 import { logOnce } from './errors.js'
 import { learnMove } from './growth.js'
 import { note } from './journaling.js'
+import { endRun, loadLeague, loadRoster, nextMember, runLine, teamShortfall, winMember } from './league.js'
 import { smallToast } from './modes.js'
 import { panesChanged } from './panes.js'
 import { markDex, saveRecords } from './saving.js'
 
-export const gymOf = (wild) => GYMS.find((g) => g.key === wild?.gym?.key) ?? null
+export const gymOf = (wild) => leaderByKey(wild?.gym?.key, S.leagueRoster)
+
+// Whether a trainer is one of the Indigo Plateau's rather than a gym's leader
+const isLeague = (gym) => !GYMS.includes(gym)
+
+// The trainer to take on next: the next gym's leader, or with all eight badges the Plateau's
+export const nextFoe = () => nextGym(S.gyms) ?? nextMember()
 
 // The level of your best mon, which opens the gyms
 export const topLevel = () => Math.max(0, ...Object.keys(S.stats).filter((name) => !isGone(name)).map(levelOf))
@@ -43,16 +52,24 @@ export async function loadGyms($) {
 // The gym you can take on now, or null: the next one, once your best mon reaches its level,
 // with no foe here and your mon free to fight
 export function challengeReady() {
-  const gym = nextGym(S.gyms)
-  if (!isOpen('gyms') || !gym || S.wild || S.evolving || S.choosing || isDown() || topLevel() < gym.opensAt) return null
+  const gym = nextFoe()
+  if (!isOpen('gyms') || !gym || S.wild || S.evolving || S.choosing || isDown() || topLevel() < gym.opensAt || runWaits(gym)) return null
   return gym
 }
 
-// /pokemon gym and the Challenge button: the next gym's leader sends out the first mon
+// Whether the Plateau's run can't start yet, your team not ready for it
+const runWaits = (gym) => isLeague(gym) && S.league.next === 0 && teamShortfall() !== null
+
+// /pokemon gym and the Challenge button: the next gym's leader, or the Plateau's next trainer,
+// sends out the first mon
 export async function startGym($) {
-  const gym = nextGym(await loadGyms($))
-  if (!gym) return { text: "You've won all eight badges! " + nameOf(S.mon) + ' is a Champion.' }
-  if (topLevel() < gym.opensAt) return { text: 'Leader ' + gym.leader + "'s gym opens once one of your mons reaches Lv. " + gym.opensAt + '.' }
+  await loadGyms($)
+  await loadLeague($)
+  await loadRoster($)
+  const gym = nextFoe()
+  const league = isLeague(gym)
+  if (topLevel() < gym.opensAt) return { text: league ? 'The Elite Four wait at the Indigo Plateau until one of your mons reaches Lv. ' + gym.opensAt + '.' : 'Leader ' + gym.leader + "'s gym opens once one of your mons reaches Lv. " + gym.opensAt + '.' }
+  if (runWaits(gym)) return { text: 'The Elite Four face only a ready team. ' + teamShortfall() + ' /pokemon party add or remove <mon> changes the party.' }
   if (S.wild) return { text: 'Finish the battle here first.' }
   if (isTuckedIn()) return { text: nameOf(S.mon) + ' is asleep.' }
   if (isDown() || S.evolving) return { text: nameOf(S.mon) + " can't battle right now." }
@@ -61,6 +78,7 @@ export async function startGym($) {
   S.wanderTarget = null
   panesChanged()
   $.ui.invalidate('ui.render')
+  if (league) return { text: 'You face ' + titled(gym) + ' at the Indigo Plateau! ' + nameOf(S.mon) + ' steps up.' }
   return { text: 'You challenge Leader ' + gym.leader + ' of the ' + gym.type + '-type gym! ' + nameOf(S.mon) + ' steps up.' }
 }
 
@@ -70,7 +88,7 @@ export function gymArrived($) {
   S.wild = { ...S.wild, leaveAt: Infinity }
   const times = matchup(MON_TYPES[dexKey(S.mon)] ?? ['Normal'], MON_TYPES[S.wild.mon])
   const edge = times === 0 ? ' ' + nameOf(S.mon) + " can't hurt it! Switch to another mon." : times >= 2 ? ' ' + nameOf(S.mon) + ' has the edge!' : times < 1 ? ' ' + nameOf(S.mon) + ' is at a disadvantage.' : ''
-  $.ui.toast('Leader ' + gym.leader + ' sent out ' + displayName(S.wild.mon) + ' (Lv. ' + S.wild.level + ')!' + edge)
+  $.ui.toast(titled(gym) + ' sent out ' + displayName(S.wild.mon) + ' (Lv. ' + S.wild.level + ')!' + edge)
   markDex($, S.wild.key, { seen: S.nowMs }).catch((err) => logOnce($, err))
 }
 
@@ -86,15 +104,15 @@ export function gymHit($, hp) {
 function gymFoeDown($) {
   const gym = gymOf(S.wild)
   const next = S.wild.gym.index + 1
-  $.ui.toast('Leader ' + gym.leader + "'s " + displayName(S.wild.mon) + ' fainted!')
+  $.ui.toast(titled(gym) + "'s " + displayName(S.wild.mon) + ' fainted!')
   if (next < gym.team.length) S.wild = { ...newWild(gymFoe(gym, next, fighter()), Math.floor(Math.random() * 0x7fffffff)), to: 'lead' }
-  else winGym($, gym).catch((err) => logOnce($, err))
+  else (isLeague(gym) ? winMember($, gym) : winGym($, gym)).catch((err) => logOnce($, err))
 }
 
 // A battle won or lost stays a moment over the scene: the leader saying their piece, and a
 // badge won shining beside them
 const MOMENT_TICKS = 8000 / TICK_MS
-const showMoment = (gym, won) => (S.gymMoment = { key: gym.key, won, until: S.tick + MOMENT_TICKS })
+export const showMoment = (gym, won, ticks = MOMENT_TICKS) => (S.gymMoment = { key: gym.key, won, until: S.tick + ticks })
 
 async function winGym($, gym) {
   S.wild = null
@@ -142,16 +160,19 @@ export async function grantGymTms($) {
   panesChanged()
 }
 
-// The mon fighting the leader is out of HP: it stays on 1, and the leader wins this time
+// The mon fighting the leader is out of HP: it stays on 1, and the leader wins this time. At
+// the Plateau the run starts again.
+const AGAIN = ', and the run starts again from Elite Four Lorelei.'
 export async function loseGym($, name) {
   const gym = gymOf(S.wild)
   S.wild = fleeingWild(S.wild, wildAt())
   showMoment(gym, false)
   panesChanged()
-  $.ui.toast(nameOf(name) + " can't fight on! Leader " + gym.leader + ' wins this time. Rest up, then challenge the gym again.')
-  note($, 'gym', 'Lost to Leader ' + gym.leader + ' with ' + nameOf(name), name)
+  $.ui.toast(nameOf(name) + " can't fight on! " + titled(gym) + ' wins this time' + (isLeague(gym) ? AGAIN : '. Rest up, then challenge the gym again.'))
+  note($, 'gym', 'Lost to ' + titled(gym) + ' with ' + nameOf(name), name)
   S.stats[name] = withHp(name, 1)
   await saveRecords($, [name])
+  if (isLeague(gym)) await endRun($)
 }
 
 // A mon of your box that would wear the leader's mon standing out in clearly fewer hits than
@@ -171,12 +192,14 @@ export function gymSwitched() {
   if (S.wild?.gym) S.wild = { ...S.wild, hits: foeHits(S.wild.mon, S.wild.level, S.mon, levelOf(S.mon)), toldImmune: false }
 }
 
-// /pokemon run in a gym battle gives it up
-export function forfeitGym($) {
+// /pokemon run in a gym battle gives it up, and at the Plateau the run with it
+export async function forfeitGym($) {
   const gym = gymOf(S.wild)
   S.wild = fleeingWild(S.wild, wildAt())
   panesChanged()
-  return { text: 'You forfeit the battle with Leader ' + gym.leader + '. Challenge the gym again any time.' }
+  if (!isLeague(gym)) return { text: 'You forfeit the battle with Leader ' + gym.leader + '. Challenge the gym again any time.' }
+  await endRun($)
+  return { text: 'You forfeit the battle with ' + titled(gym) + AGAIN }
 }
 
 // The mon on show can't fight on, fainted or gone to the Pokémon Center, so the battle ends,
@@ -185,7 +208,8 @@ export function endGym($) {
   const gym = gymOf(S.wild)
   S.wild = fleeingWild(S.wild, wildAt())
   panesChanged()
-  smallToast($, 'The battle with Leader ' + gym.leader + ' ends: ' + nameOf(S.mon) + " can't fight on. Challenge the gym again any time.")
+  smallToast($, 'The battle with ' + titled(gym) + ' ends: ' + nameOf(S.mon) + " can't fight on" + (isLeague(gym) ? AGAIN : '. Challenge the gym again any time.'))
+  if (isLeague(gym)) endRun($).catch((err) => logOnce($, err))
 }
 
 // In a gym battle the pane shows the leader over the scene: their picture, their name, and a
@@ -201,22 +225,24 @@ const BADGE_PX = 3
 function shownLeader() {
   const fighting = S.wild?.gym && S.wild.phase !== 'fleeing'
   const moment = !fighting && S.gymMoment && S.tick < S.gymMoment.until ? S.gymMoment : null
-  const gym = fighting ? gymOf(S.wild) : moment ? GYMS.find((g) => g.key === moment.key) : null
+  const gym = fighting ? gymOf(S.wild) : moment ? leaderByKey(moment.key, S.leagueRoster) : null
   if (!gym) return null
   const balls = fighting ? gym.team.map((_, i) => (i < S.wild.gym.index ? '○' : '●')).join(' ') : ''
-  return { gym, fighting, moment, balls }
+  // At the Plateau, which of the run's trainers this is, like 2/5
+  const step = fighting && isLeague(gym) ? S.leagueRoster.indexOf(gym) + 1 + '/' + S.leagueRoster.length : null
+  return { gym, fighting, moment, balls, step }
 }
 
 export function gymLeaderRow({ Box, Svg, Text }, compact = false) {
   const shown = shownLeader()
   if (!shown) return []
-  const { gym, fighting, moment, balls } = shown
+  const { gym, fighting, moment, balls, step } = shown
   const [width, height] = LEADER_SIZE
   const words = compact
-    ? fighting ? balls : moment.won ? gym.badge + ' Badge!' : 'wins this time'
-    : fighting ? balls + '  ' + gym.type + ' type' : '“' + (moment.won ? gym.beaten : gym.wins) + '”'
+    ? fighting ? balls : moment.won ? (gym.badge ? gym.badge + ' Badge!' : 'beaten!') : 'wins this time'
+    : fighting ? balls + '  ' + typeWords(gym) + (step ? '  · ' + step : '') : '“' + (moment.won ? gym.beaten : gym.wins) + '”'
   const said = [Text({ dimColor: Boolean(fighting), children: [words] })]
-  const badge = moment?.won ? [Svg({ source: badgeSvg(gym.key), alt: gym.badge + ' Badge', width: BADGE_SIZE * BADGE_PX, height: BADGE_SIZE * BADGE_PX }), Text({ children: ['✨'] })] : []
+  const badge = moment?.won && gym.badge ? [Svg({ source: badgeSvg(gym.key), alt: gym.badge + ' Badge', width: BADGE_SIZE * BADGE_PX, height: BADGE_SIZE * BADGE_PX }), Text({ children: ['✨'] })] : []
   return [
     Box({
       flexDirection: 'row',
@@ -225,8 +251,8 @@ export function gymLeaderRow({ Box, Svg, Text }, compact = false) {
       paddingLeft: compact ? 1 : 2,
       flexShrink: 0,
       children: [
-        Svg({ source: leaderSvg(gym.key), alt: 'Leader ' + gym.leader, width: width * LEADER_PX, height: height * LEADER_PX }),
-        Box({ flexDirection: 'column', ...(compact ? { flexShrink: 0 } : { flexShrink: 1, minWidth: 0 }), children: [Text({ bold: true, children: [(compact ? '' : 'Leader ') + gym.leader] }), ...said] }),
+        Svg({ source: leaderSvg(gym.key), alt: titled(gym), width: width * LEADER_PX, height: height * LEADER_PX }),
+        Box({ flexDirection: 'column', ...(compact ? { flexShrink: 0 } : { flexShrink: 1, minWidth: 0 }), children: [Text({ bold: true, children: [compact ? gym.leader + (step ? ' ' + step : '') : titled(gym)] }), ...said] }),
         ...badge,
       ],
     }),
@@ -237,17 +263,24 @@ export function gymLeaderRow({ Box, Svg, Text }, compact = false) {
 export function gymLeaderLine({ Box, Text }) {
   const shown = shownLeader()
   if (!shown) return []
-  const { gym, fighting, moment, balls } = shown
-  const words = fighting ? balls + '  ' + gym.type + ' type' : moment.won ? 'the ' + gym.badge + ' Badge is yours! 🏅' : 'wins this time'
-  return [Box({ paddingLeft: 2, children: [Text({ children: [Text({ bold: true, children: ['🏟 Leader ' + gym.leader] }), '  ' + words] })] })]
+  const { gym, fighting, moment, balls, step } = shown
+  const words = fighting ? balls + '  ' + typeWords(gym) + (step ? '  · ' + step : '') : !moment.won ? 'wins this time' : gym.badge ? 'the ' + gym.badge + ' Badge is yours! 🏅' : 'beaten! 🏆'
+  return [Box({ paddingLeft: 2, children: [Text({ children: [Text({ bold: true, children: ['🏟 ' + titled(gym)] }), '  ' + words] })] })]
 }
 
 // Once a gym opens, as one of your mons reaches its level, it's told once, saved so no
 // session tells it again, as the Challenge button waits in the Gyms tab
 export async function tellGymOpen($) {
-  const gym = nextGym(S.gyms)
+  const gym = nextFoe()
   if (!isOpen('gyms') || !gym || topLevel() < gym.opensAt || (await $.store.get('gymOpenTold')) === gym.key) return
+  // The Plateau is told once as it opens, not for each trainer of a run
+  if (isLeague(gym) && gym !== S.leagueRoster[0]) return
   await $.store.set('gymOpenTold', gym.key)
+  if (isLeague(gym)) {
+    $.ui.toast('🏆 The Elite Four await you at the Indigo Plateau! The Gyms tab says what they ask of your team.')
+    note($, 'gym', 'The Indigo Plateau opened')
+    return
+  }
   $.ui.toast('🏟 Leader ' + gym.leader + "'s gym is open! The Gyms tab has your best picks for it, and the Challenge button.")
   note($, 'gym', 'Leader ' + gym.leader + "'s gym opened")
 }
@@ -273,15 +306,17 @@ export function adviceLine(gym) {
 // The mon on show, as it would fare in a gym
 export const onShowLine = (gym) => 'On show: ' + nameOf(S.mon) + ' Lv. ' + levelOf(S.mon) + ', ' + gymMatch(gym, S.mon, levelOf(S.mon)).word + '.'
 
-// The gym to take on next, its type, and when it opens or that it's open
+// The trainer to take on next, their type, when they can be challenged or that they can, and
+// a gym's prize or the Plateau's run
 export const nextGymLine = (gym) =>
-  'Next: Leader ' + gym.leader + ', ' + gym.type + ' type. ' + (topLevel() >= gym.opensAt ? 'Open now: /pokemon gym, or Challenge.' : 'Opens once one of your mons reaches Lv. ' + gym.opensAt + '.') +
-  ' Their prize: the ' + gym.badge + ' Badge and ' + tmItem(gym) + '.'
+  'Next: ' + titled(gym) + ', ' + typeWords(gym) + '. ' + (topLevel() < gym.opensAt ? 'Opens once one of your mons reaches Lv. ' + gym.opensAt + '.' : runWaits(gym) ? 'Open once your team is ready.' : 'Open now: /pokemon gym, or Challenge.') +
+  ' ' + (isLeague(gym) ? runLine() : 'Their prize: the ' + gym.badge + ' Badge and ' + tmItem(gym) + '.')
 
 // /pokemon gyms: each badge won, the gym to take on next and when it opens, and the rest a secret
 export function gymsText(won) {
-  const next = nextGym(won)
-  const lines = GYMS.map((g) => (won[g.key] ? '🏅 ' + g.badge + ' Badge, from ' + g.leader + ' (' + g.type + ')' : g === next ? '🏟 ' + nextGymLine(g) : '❔ ???'))
+  const next = nextGym(won) ?? nextMember()
+  const plateau = nextGym(won) || !next ? [] : ['🏆 Indigo Plateau. ' + nextGymLine(next)]
+  const lines = [...GYMS.map((g) => (won[g.key] ? '🏅 ' + g.badge + ' Badge, from ' + g.leader + ' (' + g.type + ')' : g === next ? '🏟 ' + nextGymLine(g) : '❔ ???')), ...plateau]
   const picks = next ? bestPicks(next).map((p) => nameOf(p.name) + ' Lv. ' + p.level + ' (' + p.word + ')') : []
   const advice = next ? ['', adviceLine(next), onShowLine(next), ...(picks.length > 0 ? ['Your best picks: ' + picks.join(', ') + '. /pokemon <mon> shows one.'] : [])] : []
   return ['Badges ' + Object.keys(won).length + ' of ' + GYMS.length + ':', ...lines, ...advice].join('\n')

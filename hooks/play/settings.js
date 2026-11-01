@@ -151,7 +151,7 @@ export function settingsScreen(elements, columns) {
   // the emblem it brings, a grey one until reached
   const reached = S.trainerLevel ?? 1
   const [level, ...steps] = roadmapLines(reached, S.trainerXp)
-  const emblem = (at, px, crowned = false) => Svg({ source: emblemSvg(at, at > reached, crowned), alt: 'Trainer emblem, Lv. ' + at, width: EMBLEM_WIDTH * px, height: EMBLEM_HEIGHT * px })
+  const emblem = (at, px, crowned = false, laurel = false) => Svg({ source: emblemSvg(at, at > reached, crowned, laurel), alt: 'Trainer emblem, Lv. ' + at, width: EMBLEM_WIDTH * px, height: EMBLEM_HEIGHT * px })
   const step = (line, i) => Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [emblem(i + 1, 1), Text({ dimColor: i + 1 > reached, children: [line] })] })
   const trainer = Box({
     flexDirection: 'column',
@@ -161,7 +161,7 @@ export function settingsScreen(elements, columns) {
         paddingLeft: 2,
         flexDirection: 'column',
         gap: 1,
-        children: [Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [emblem(reached, 4, Object.keys(S.gyms).length === GYMS.length), Text({ bold: true, children: [level] })] }), Box({ flexDirection: 'column', children: steps.map(step) })],
+        children: [Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [emblem(reached, 4, Object.keys(S.gyms).length === GYMS.length, S.league.fame.length > 0), Text({ bold: true, children: [level] })] }), Box({ flexDirection: 'column', children: steps.map(step) })],
       }),
     ],
   })

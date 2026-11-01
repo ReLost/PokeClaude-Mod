@@ -258,7 +258,7 @@ export const HELP = [
     ['moves [mon]', 'List its moves, or another mon\'s'],
     ['catch', 'Throw a Poké Ball at the wild mon'],
     ['run', 'Send the wild mon away, or give up a gym battle'],
-    ['gym', "Challenge the next gym's leader, once one of your mons is strong enough; types matter"],
+    ['gym', "Challenge the next gym's leader, once one of your mons is strong enough, and after eight badges the Elite Four; types matter"],
     ['gyms', 'Your gym badges, and the next gym. On the desktop it also opens the Gyms tab'],
   ]],
   ['Evolve', [

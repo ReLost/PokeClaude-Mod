@@ -1,7 +1,7 @@
 import { BUGS, DEX, dexKey, isCaught } from './dex.js'
 import { emblemSvg } from './emblem.js'
 import { badgeSvg } from './gym-art.js'
-import { GYMS, gymsOf } from './gyms.js'
+import { GYMS, gymsOf, leagueStateOf } from './gyms.js'
 import { preEvolutionOf, startLevel } from './evolutions.js'
 import { eventOn } from './events.js'
 import { bagOf, ITEMS, itemUse } from './items.js'
@@ -108,11 +108,13 @@ export function trainerStats(save) {
 }
 
 // The store keys the trainer XP is counted from
-export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms']
+export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'league']
 
 // An answered turn 1, a catch 5, a level a mon grew 2, an evolved mon or an Egg hatched 10,
-// a gym badge 20, and every 5 pets and feeds 1, so care counts without clicks running it up
+// a gym badge 20, becoming Champion 50, once, and every 5 pets and feeds 1, so care counts
+// without clicks running it up
 const BADGE_XP = 20
+const CHAMPION_XP = 50
 export function trainerXp(save) {
   const s = trainerStats(save)
   const dex = save.dex && typeof save.dex === 'object' ? save.dex : {}
@@ -120,7 +122,8 @@ export function trainerXp(save) {
   const levels = s.box.reduce((sum, m) => sum + Math.max(0, m.level - startLevel(m.name)), 0)
   const evolved = s.box.filter((m) => preEvolutionOf(dexKey(m.name)) !== null).length
   const badges = Object.keys(gymsOf(save.gyms)).length
-  return (Number(save.turnsTotal) || 0) + 5 * catches + 2 * levels + 10 * (evolved + s.hatched) + BADGE_XP * badges + Math.floor((s.pets + s.feeds) / 5)
+  const champion = leagueStateOf(save.league).fame.length > 0 ? CHAMPION_XP : 0
+  return (Number(save.turnsTotal) || 0) + 5 * catches + 2 * levels + 10 * (evolved + s.hatched) + BADGE_XP * badges + champion + Math.floor((s.pets + s.feeds) / 5)
 }
 
 // What the save has unlocked on the card, each by its name: the badges, the achievements
@@ -282,6 +285,10 @@ export function cardHtml(save, at) {
   const trainer = typeof save.trainer === 'string' && save.trainer ? save.trainer : 'Trainer'
   const beaten = gymsOf(save.gyms)
   const earned = Object.keys(beaten).length
+  // Each time you became Champion, newest first, its date over the mons that won it
+  const fame = leagueStateOf(save.league).fame
+  const entry = (f) => `<span class="label">${new Date(f.at).toISOString().slice(0, 10)}</span><div class="shinies">${[...new Set(f.team)].filter((m) => MONS.includes(m)).map((m) => `<figure>${stillSvg(m, 'default')}<figcaption>${displayName(m)}</figcaption></figure>`).join('')}</div>`
+  const hall = fame.length > 0 ? `<section><span class="label">Hall of Fame · ${fame.length}</span>${fame.toReversed().slice(0, 5).map(entry).join('')}</section>` : ''
   const best = fav && s.bestFriend?.name === fav.name ? ' · Best friend' : ''
   const favorite = fav
     ? `<section class="fav"><span class="label">Partner</span>${stillSvg(fav.name, 'default')}<h2>${monName(fav)}</h2><span>Lv. ${fav.level} · ${count(fav.xp)} XP</span><span><span class="hearts">${hearts(fav.friendship)}</span> ${fav.friendship}${best}</span></section>`
@@ -339,11 +346,12 @@ export function cardHtml(save, at) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600&family=Rubik:wght@400;500&display=swap">
 <style>${STYLE}${theme}</style>
 <main class="card">
-<header class="head"><div class="who"><div class="emblem">${emblemSvg(level, false, earned === GYMS.length)}</div><div><span class="label">Trainer Card${event}</span><h1>${escape(trainer)}</h1><span class="label">Trainer Lv. ${level}</span></div></div><span class="label">Badges ${earned} / ${GYMS.length}</span></header>
+<header class="head"><div class="who"><div class="emblem">${emblemSvg(level, false, earned === GYMS.length, fame.length > 0)}</div><div><span class="label">Trainer Card${event}</span><h1>${escape(trainer)}</h1><span class="label">Trainer Lv. ${level}</span></div></div><span class="label">Badges ${earned} / ${GYMS.length}</span></header>
 <div class="top">${favorite}<section><span class="label">Records</span>${stats}</section></div>
 ${year}
 <section><span class="label">Bag</span>${bagTiles(bagOf(save.bag))}</section>
 <section><span class="label">Badges</span><div class="badges">${badges}</div></section>
+${hall}
 <section><span class="label">Ribbons</span><div class="badges">${ribbons}</div></section>
 ${medals}
 ${feats}

@@ -219,6 +219,11 @@ export const S = {
   // The gym badges won, as play/gyms.js keeps them, and a battle's end shown over the scene
   gyms: {},
   gymMoment: null,
+  // The Indigo Plateau's run and Hall of Fame, and its trainers, as play/league.js keeps them
+  league: { next: 0, run: [], fame: [] },
+  leagueRoster: [],
+  // The tick fireworks fly over the scene until, as for a new Champion
+  celebrateUntil: 0,
   // The debug probe's stretch being counted, as play/probe.js keeps it, or null with debug off
   probe: null,
   garden: null,

@@ -20,6 +20,7 @@ import { applyMode } from './modes.js'
 import { loadTrainer } from './trainerlevel.js'
 import { claimOpening } from './presents.js'
 import { loadGyms } from './gyms.js'
+import { loadLeague, loadRoster } from './league.js'
 import { setProbe } from './probe.js'
 import { saveStats } from './saving.js'
 import { keepVariantEarned, leaveBand, switchTo } from './switching.js'
@@ -67,6 +68,8 @@ export async function loadSave($) {
   S.stoneButton = (await $.store.get('stoneButton')) !== false
   S.autoGarden = (await $.store.get('autoGarden')) !== false
   await loadGyms($)
+  await loadLeague($)
+  await loadRoster($)
   setProbe((await $.store.get('debug')) === true, await $.clock.now())
   for (const name of AUTOS) {
     const saved = await $.store.get(autoKey(name))

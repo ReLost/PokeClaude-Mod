@@ -19,7 +19,7 @@ import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { plotSvg } from '../garden-art.js'
 import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
-import { GYMS, gymFoe, nextGym } from '../gyms.js'
+import { GYMS, gymFoe, LEAGUE_OPENS_AT, nextGym, titled } from '../gyms.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
 import { NEWS, newsText } from '../news.js'
 import { monCard, settingsText } from '../texts.js'
@@ -32,6 +32,7 @@ import {
   GYMS_PANE_ID, NEWS_PANE_ID, pictureGrid, SETTINGS_PANE_ID, YEAR_PANE_ID, yearSave,
 } from './panes.js'
 import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nextGymLine, onShowLine } from './gyms.js'
+import { isChampion, loadLeague, nextMember, teamFixes, teamRows } from './league.js'
 import { settingsScreen } from './settings.js'
 
 // A leader's picture in the Gyms tab, as big as Professor Oak in the welcome, and the shade
@@ -75,20 +76,32 @@ export function registerTabs(on) {
   // it opens, the types strong and weak against it, your best mons for it with a button to
   // show each, how the one on show would fare, and the Challenge button once you can take it
   // on; then each gym as its leader with the badge at their feet, in colors once won and
-  // grey, a secret, till then
+  // grey, a secret, till then. Under them the Indigo Plateau: its five trainers, grey till
+  // all eight badges are won, the run so far, and the Hall of Fame. With the badges won, the
+  // Plateau's next trainer is the one shown on top, as a gym's leader is.
   on('ui.render', { component: 'Pane', requestId: GYMS_PANE_ID }, async ($, e, next) => {
     const elements = $.ui.resolve(e)
     const { Box, Svg, Text } = elements
     const won = await loadGyms($)
+    await loadLeague($)
     if (e.surface !== 'desktop') return Text({ children: [gymsText(won)] })
     const held = heldPane(e)
     if (held) return held
-    const coming = nextGym(won)
+    const coming = nextGym(won) ?? nextMember()
     const tiles = GYMS.map((g) =>
       won[g.key] ? { key: g.key, alt: 'Leader ' + g.leader + ', the ' + g.badge + ' Badge', svg: gymTileSvg(g.key, true), lines: [g.badge, g.leader] } : { key: g.key, alt: 'A gym still to beat', svg: gymTileSvg(g.key, false), lines: ['???'] },
     )
     const ready = challengeReady()
     const [width, height] = LEADER_SIZE
+    // Before a run at the Plateau, your team checked against what it asks, with buttons to fix it
+    const fixes = teamFixes()
+    const checklist = coming && !GYMS.includes(coming) && S.league.next === 0
+      ? [
+          Text({ children: ['Your team:'] }),
+          ...teamRows().map((m) => Text({ children: [(m.ready ? '✅ ' : '❌ ') + nameOf(m.name) + ' Lv. ' + m.level + (m.final ? ' · fully evolved' : ' · can still evolve')] })),
+          ...(fixes.length > 0 ? [buttonsClient(elements, 'league-fixes', fixes)] : []),
+        ]
+      : []
     // The leader's team, a mon seen anywhere before shown with its level against yours, and one
     // not seen yet as a shadow
     const seen = (await $.store.get('dex')) ?? {}
@@ -106,20 +119,44 @@ export function registerTabs(on) {
             gap: 2,
             alignItems: 'center',
             children: [
-              Svg({ source: leaderSvg(coming.key), alt: 'Leader ' + coming.leader, width: width * LEADER_TAB_PX, height: height * LEADER_TAB_PX }),
-              Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: ['Leader ' + coming.leader] }), Text({ children: [coming.says] })] }),
+              Svg({ source: leaderSvg(coming.key), alt: titled(coming), width: width * LEADER_TAB_PX, height: height * LEADER_TAB_PX }),
+              Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: [titled(coming)] }), Text({ children: [coming.says] })] }),
             ],
           }),
           Text({ children: [nextGymLine(coming)] }),
+          ...checklist,
           Text({ children: ['Their team:'] }),
           pictureGrid(elements, team, team.length, 'gym-team'),
           Text({ dimColor: true, children: [adviceLine(coming)] }),
           Text({ children: ['Your best picks, a click shows one:'] }),
           buttonsClient(elements, 'gym-picks', bestPicks(coming).map((p) => ({ key: 'gym-show-' + p.name, label: nameOf(p.name) + ' Lv. ' + p.level + ' · ' + p.word + (p.name === S.mon ? ' ★' : '') }))),
           Text({ children: [onShowLine(coming)] }),
-          ...(ready ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: '🏟 Challenge ' + ready.leader, variant: 'primary' }])] : []),
+          ...(ready ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: (GYMS.includes(ready) ? '🏟 Challenge ' : '🏆 Face ') + ready.leader, variant: 'primary' }])] : []),
         ]
-      : [Text({ children: ['All eight badges won!'] })]
+      : []
+    // The Plateau's trainers, each in colors once met in a run or ever beaten, and grey till then
+    const badges = Object.keys(won).length === GYMS.length
+    const met = (i) => isChampion() || (badges && i <= S.league.next)
+    const plateau = S.leagueRoster.map((m, i) =>
+      met(i)
+        ? { key: 'league-' + m.key, alt: titled(m), svg: leaderSvg(m.key), lines: [m.leader, i < S.league.next ? 'beaten' : m.title] }
+        : { key: 'league-' + m.key, alt: 'A trainer still to meet', svg: leaderSvg(m.key, true), lines: ['???'] },
+    )
+    // The Hall of Fame: how many times, and the mons of the latest
+    const fame = S.league.fame
+    const famed = fame.length > 0 ? [...new Set(fame.at(-1).team)].filter((m) => MONS.includes(m)) : []
+    const hall = fame.length > 0
+      ? [
+          Text({ children: ['Hall of Fame: ' + fame.length + (fame.length === 1 ? ' time' : ' times') + ', the latest on ' + new Date(fame.at(-1).at).toISOString().slice(0, 10) + ':'] }),
+          pictureGrid(elements, famed.map((m) => ({ key: 'fame-' + m, alt: displayName(m), svg: stillSvg(m, 'default'), lines: [nameOf(m)] })), Math.max(1, famed.length), 'fame'),
+        ]
+      : []
+    const indigo = [
+      Text({ bold: true, children: ['🏆 Indigo Plateau' + (isChampion() ? ' · Champion' : '')] }),
+      Text({ dimColor: true, children: [badges ? 'The Elite Four, then the Champion, one after another. Your mons keep their HP between battles, and a loss starts the run again.' : 'The Elite Four and the Champion wait for a trainer with all eight badges and a mon at Lv. ' + LEAGUE_OPENS_AT + '.'] }),
+      pictureGrid(elements, plateau, plateau.length, 'league'),
+      ...hall,
+    ]
     return holdPane(e, Box({
       flexDirection: 'column',
       gap: 1,
@@ -129,6 +166,7 @@ export function registerTabs(on) {
         Text({ dimColor: true, children: ["Your mon on show fights the leader's mons one by one with your work, and types matter: show one with the edge."] }),
         ...ahead,
         pictureGrid(elements, tiles, 4, 'gyms'),
+        ...indigo,
       ],
     }))
   })

@@ -1,7 +1,8 @@
 // The trainer's emblem, a picture that grows with each Trainer level: a Poké Ball, a Great
 // Ball, then an Ultra Ball, a wreath of bronze, silver, and gold around it, a ribbon under
 // it, a star over it, sparkles, and at the top level a Master Ball with all of them. All eight
-// gym badges won put a crown in the star's place.
+// gym badges won put a crown in the star's place, and becoming Champion a green laurel around
+// the whole.
 
 import { stamp } from './art.js'
 import { stampsSvg } from './paint.js'
@@ -11,6 +12,7 @@ export const EMBLEM_HEIGHT = 24
 const CENTER = [11, 12]
 const BALL_RADIUS = 6.2
 const WREATH = [7.6, 9.4]
+const LAUREL = [9.6, 11]
 
 // The ball each level holds, its top and its marks' colors
 const BALLS = {
@@ -45,8 +47,8 @@ const SHINE = [[8, 8], [7, 9]]
 
 // The emblem at a level as rows of letters: o outline, T the ball's top, R its marks, h its
 // shine, W white, L and D the wreath's leaves, r and q the ribbon, S the star or the crown,
-// whose jewel is r too, X a sparkle
-function emblemRows(level, crowned) {
+// whose jewel is r too, X a sparkle, G and g the laurel's leaves
+function emblemRows(level, crowned, laurel) {
   const leveled = TIERS[Math.max(1, Math.min(TIERS.length, level)) - 1]
   const tier = crowned ? { ...leveled, star: false, crown: true } : leveled
   const grid = Array.from({ length: EMBLEM_HEIGHT }, () => Array(EMBLEM_WIDTH).fill('.'))
@@ -54,6 +56,7 @@ function emblemRows(level, crowned) {
   for (let y = 0; y < EMBLEM_HEIGHT; y++) {
     for (let x = 0; x < EMBLEM_WIDTH; x++) {
       const d = at(x, y)
+      if (laurel && d > LAUREL[0] && d < LAUREL[1] && y + 0.5 > CENTER[1] - 6 && !(y > 19 && Math.abs(x + 0.5 - CENTER[0]) < 4)) grid[y][x] = (x + 2 * y) % 3 === 0 ? 'g' : 'G'
       if (tier.wreath && d > WREATH[0] && d < WREATH[1] && y + 0.5 > CENTER[1] - 3 && Math.abs(x + 0.5 - CENTER[0]) > 1.5) grid[y][x] = (x + y) % 3 === 0 ? 'D' : 'L'
       if (d > BALL_RADIUS) continue
       const dy = y + 0.5 - CENTER[1]
@@ -75,17 +78,17 @@ function emblemRows(level, crowned) {
     put(JEWEL, 'r')
   }
   if (tier.sparkles) put(SPARKLES, 'X')
-  const colors = { o: 0x16161a, h: 0xffffff, W: 0xf5f5f5, r: 0xd32f2f, q: 0xa52222, S: 0xffeb3b, X: 0xffffff, ...BALLS[tier.ball], ...(tier.wreath ? WREATHS[tier.wreath] : {}) }
+  const colors = { o: 0x16161a, h: 0xffffff, W: 0xf5f5f5, r: 0xd32f2f, q: 0xa52222, S: 0xffeb3b, X: 0xffffff, G: 0x43a047, g: 0x2e7d32, ...BALLS[tier.ball], ...(tier.wreath ? WREATHS[tier.wreath] : {}) }
   return { rows: grid.map((row) => row.join('')), colors }
 }
 
-// The emblem as SVG, crowned for all eight badges, or as a grey silhouette for a level not
-// reached yet; kept once made
+// The emblem as SVG, crowned for all eight badges and laureled for a Champion, or as a grey
+// silhouette for a level not reached yet; kept once made
 const svgs = new Map()
-export function emblemSvg(level, locked = false, crowned = false) {
-  const id = level + ' ' + locked + ' ' + crowned
+export function emblemSvg(level, locked = false, crowned = false, laurel = false) {
+  const id = level + ' ' + locked + ' ' + crowned + ' ' + laurel
   if (!svgs.has(id)) {
-    const { rows, colors } = emblemRows(level, crowned)
+    const { rows, colors } = emblemRows(level, crowned, laurel)
     const shown = locked ? Object.fromEntries(Object.keys(colors).map((k) => [k, 0x6a6a74])) : colors
     svgs.set(id, stampsSvg([stamp(0, 0, rows, shown)], EMBLEM_WIDTH, EMBLEM_HEIGHT))
   }

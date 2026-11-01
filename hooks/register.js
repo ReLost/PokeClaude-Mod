@@ -16,6 +16,7 @@ import { chargedWild, WILD_TURNS } from './wild.js'
 import { clearSky, failedCall, isRaining } from './weather.js'
 import { logOnce } from './play/errors.js'
 import { gymLeaderLine, gymLeaderRow, LEADER_ROWS, switchPick } from './play/gyms.js'
+import { nextUpButtons } from './play/league.js'
 import { JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, sayBandWaits } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
 import { seedJournal, tally, tallyAll } from './play/journaling.js'
@@ -78,12 +79,15 @@ const SWITCH_ROWS = 2
 
 // A gym's leader while the battle lasts, and a moment after, as the pane and the band draw
 // them: their row, and under it a button to switch to a mon of yours with the edge over the
-// leader's mon standing
-function gymSide(elements, compact = false) {
+// leader's mon standing. Between the battles of a run at the Plateau, the buttons are the
+// next trainer's and a Potion's, from the bag given.
+function gymSide(elements, bag, compact = false) {
   const leader = gymLeaderRow(elements, compact)
   const pick = switchPick()
   const label = () => (compact ? '🔁 ' + nameOf(pick) : '🔁 Switch to ' + nameOf(pick) + ', who has the edge')
-  const button = pick ? [elements.Box({ paddingLeft: compact ? 1 : 2, flexShrink: 0, children: [buttonsClient(elements, 'gym-switch', [{ key: 'gym-switch-' + pick, label: label() }])] })] : []
+  const nextUp = nextUpButtons(bag, compact)
+  const client = pick ? buttonsClient(elements, 'gym-switch', [{ key: 'gym-switch-' + pick, label: label() }]) : nextUp.length > 0 ? buttonsClient(elements, 'gym-next', nextUp) : null
+  const button = client ? [elements.Box({ paddingLeft: compact ? 1 : 2, flexShrink: 0, children: [client] })] : []
   return { leader, button }
 }
 // The turn.step chunks that start or end a subagent's thinking
@@ -334,10 +338,11 @@ export function register(on) {
     const hatchButton = ready ? buttonsClient(elements, 'hatch', [{ key: 'hatch-egg', label: '🥚 Hatch!', variant: 'primary' }]) : null
     const opens = desktop && S.presents.length > 0 && !S.opening && !S.opened
     const openButton = opens ? buttonsClient(elements, 'open-present', [{ key: 'open-present', label: '🎁 Open!', variant: 'primary' }]) : null
-    const evolveButton = desktop && !S.choosing ? evolveButtons(elements, await bagNow($)) : null
+    const bag = desktop && !S.choosing ? await bagNow($) : {}
+    const evolveButton = desktop && !S.choosing ? evolveButtons(elements, bag) : null
     // A gym's leader stands at the band's left end, its switch button under them
-    const gym = desktop && !S.choosing ? gymSide(elements, true) : { leader: [], button: [] }
-    const leader = gym.leader.length > 0 ? [elements.Box({ key: 'band-gym', flexDirection: 'column', flexShrink: 0, children: [...gym.leader, ...gym.button] })] : []
+    const gym = desktop && !S.choosing ? gymSide(elements, bag, true) : { leader: [], button: [] }
+    const leader = gym.leader.length > 0 || gym.button.length > 0 ? [elements.Box({ key: 'band-gym', flexDirection: 'column', flexShrink: 0, children: [...gym.leader, ...gym.button] })] : []
     // While a leader stands there, the Egg, a present, and an evolution's button step aside,
     // kept out of the scene too, so the battle, the meters, and the battle buttons all fit
     const aside = leader.length > 0
@@ -409,7 +414,7 @@ export function register(on) {
     const top = unfolded ? [Box({ flexDirection: 'row', justifyContent: 'space-between', paddingLeft: 2, paddingRight: 2, marginBottom: 1, children: topRow })] : []
     const fold = desktop && !unfolded ? [Box({ position: 'absolute', top: 0, right: 2, children: [buttonsClient(elements, 'card', [UNFOLD_BUTTON])] })] : []
     // A gym's leader stands over the scene, their switch button under them
-    const gym = desktop ? gymSide(elements) : { leader: gymLeaderLine(elements), button: [] }
+    const gym = desktop ? gymSide(elements, await bagNow($)) : { leader: gymLeaderLine(elements), button: [] }
     const leader = [...gym.leader, ...gym.button]
     const leaderRows = desktop ? LEADER_ROWS : 1
     const maxRows = e.props.scroll.bodyRows - (unfolded ? TOP_ROW_ROWS : 0) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS : 0)

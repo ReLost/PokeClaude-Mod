@@ -223,6 +223,21 @@ export async function pressButton($, key) {
     $.ui.toast((await pokemonCommand($, { args: key.slice(key.indexOf('-', 4) + 1) })).text)
     return
   }
+  if (key.startsWith('gym-heal-') && itemNamed(key.slice('gym-heal-'.length))) {
+    $.ui.toast((await pokemonCommand($, { args: 'use ' + itemNamed(key.slice('gym-heal-'.length)) })).text)
+    return
+  }
+  // The Gyms tab's buttons that ready your team for the Plateau, through /pokemon party
+  if (key.startsWith('league-swap-') && key.includes('-to-')) {
+    const [from, to] = key.slice('league-swap-'.length).split('-to-')
+    await pokemonCommand($, { args: 'party remove ' + from })
+    $.ui.toast((await pokemonCommand($, { args: 'party add ' + to })).text)
+    return
+  }
+  if (key.startsWith('league-add-')) {
+    $.ui.toast((await pokemonCommand($, { args: 'party add ' + key.slice('league-add-'.length) })).text)
+    return
+  }
   if (key === 'gym-challenge') {
     $.ui.toast((await pokemonCommand($, { args: 'gym' })).text)
     // A battle begun from the Gyms tab brings the mon's tab to the front, to be watched there

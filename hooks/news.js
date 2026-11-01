@@ -4,6 +4,15 @@
 
 export const NEWS = [
   {
+    version: '0.62.0',
+    items: [
+      "The Indigo Plateau: with all eight badges and a mon at Lv. 55, the Elite Four, Lorelei, Bruno, Agatha, and Lance, then Champion Blue, your rival, whose last mon is the starter that beats yours. /pokemon gym or the Gyms tab's Face button takes each on.",
+      "A run starts only with a ready team, the mon on show and its party: every one at Lv. 30 or more, and one fully evolved. They come one after another: your mons keep their HP between battles, so switch and heal as you go, and a loss starts the run again from Lorelei.",
+      "Between battles a Face button for the next trainer and a Potion button wait over the scene, and in battle the trainer shows which of the five they are. The Gyms tab checks your team against the rule, with buttons that swap a mon short of it for your best spare one.",
+      "Beating the Champion sets fireworks off over the scene and enters your mons into the Hall of Fame, in the Gyms tab, on the Trainer Card, and in the journal, with a Rare Candy, a Max Revive, and a green laurel around your Trainer emblem.",
+    ],
+  },
+  {
     version: '0.61.0',
     items: [
       "Gyms, opening with the Trainer Card at Trainer Lv. 3: eight leaders to beat one after another, each with a badge. Once one of your mons is strong enough, the gym is told open, and the Gyms tab's 🏟 Challenge, or /pokemon gym, takes it on.",

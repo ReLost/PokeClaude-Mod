@@ -42,6 +42,7 @@ import { evolveCommand, stopEvolution } from './evolving.js'
 import { loadCustom } from './fetching.js'
 import { applyMode, modeBusy } from './modes.js'
 import { forfeitGym, gymSwitched, gymsText, loadGyms, startGym } from './gyms.js'
+import { loadLeague } from './league.js'
 import { giftCommand, redeemCommand } from './gifting.js'
 import { loadedWithin } from './loaded.js'
 import { daycarePair, hatchCommand } from './hatching.js'
@@ -340,7 +341,9 @@ export async function pokemonCommand($, e) {
     return startGym($)
   } else if (asked === 'gyms') {
     if (S.bandSurface === 'desktop') await openGymsPane($, true)
-    return { text: gymsText(await loadGyms($)) }
+    const won = await loadGyms($)
+    await loadLeague($)
+    return { text: gymsText(won) }
   } else if (asked === 'trainer') {
     return { text: roadmapLines(S.trainerLevel ?? 1, S.trainerXp).join('\n') }
   } else if (asked === 'showall') {

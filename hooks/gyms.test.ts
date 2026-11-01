@@ -1,7 +1,8 @@
 import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, BAND, paneEngine, quickTools, startedWith, toastsOf } from '../tests/helpers.ts'
-import { renamedUnlocks, unlocksOf } from './card.js'
-import { GYMS, gymFoe, gymHitTimes, gymMatch, gymsOf, nextGym, typeAdvice } from './gyms.js'
+import { cardHtml, renamedUnlocks, trainerXp, unlocksOf } from './card.js'
+import { emblemSvg } from './emblem.js'
+import { firstStarter, GYMS, gymFoe, gymHitTimes, gymMatch, gymsOf, leagueOf, leagueStateOf, nextGym, typeAdvice } from './gyms.js'
 import { xpAt } from './levels.js'
 import { matchup, MON_TYPES } from './types.js'
 
@@ -362,4 +363,139 @@ test('the terminal band has the leader in a line of words beside the scene', { t
   const drawn = JSON.stringify(await band.drawn())
   expect(drawn).toContain('🏟 Leader Brock')
   expect(drawn).toContain('● ●  Rock type')
+})
+
+// Every gym's badge, as a save holding all eight has them
+const ALL_BADGES = Object.fromEntries(GYMS.map((g) => [g.key, { at: 1, mon: 'dragonite', tm: true }]))
+
+test("the Champion's last mon is the starter that beats yours, the starter family caught first", () => {
+  expect(firstStarter({ charmander: { caught: 5 }, wartortle: { caught: 3 }, bulbasaur: { seen: 1 } })).toBe('squirtle')
+  expect(firstStarter({ pidgey: { caught: 1 } })).toBeNull()
+  expect(leagueOf('squirtle').at(-1).team.at(-1)[0]).toBe('venusaur')
+  expect(leagueOf('bulbasaur').at(-1).team.at(-1)[0]).toBe('charizard')
+  expect(leagueOf(null).at(-1).team.at(-1)[0]).toBe('blastoise')
+  expect(leagueOf(null).map((m) => m.leader)).toEqual(['Lorelei', 'Bruno', 'Agatha', 'Lance', 'Blue'])
+  expect(leagueStateOf({ next: 2, run: ['onix'] })).toMatchObject({ next: 0, run: [] })
+  expect(leagueStateOf('garbage')).toEqual({ next: 0, run: [], fame: [] })
+})
+
+test('with all eight badges the Elite Four and then the Champion are battled in a run, and beating the Champion enters the Hall of Fame', { timeoutMs: 240000 }, async ($, on) => {
+  paneEngine(on)
+  const { saved, toasts, clock } = await gymReady($, on, 'dragonite', 100, { gyms: ALL_BADGES, mode: 'cozy', gymOpenTold: 'giovanni' })
+  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  await clock.advance(31000)
+  expect(toasts).toContain('🏆 The Elite Four await you at the Indigo Plateau! The Gyms tab says what they ask of your team.')
+  for (const [k, who] of ['Elite Four Lorelei', 'Elite Four Bruno', 'Elite Four Agatha', 'Elite Four Lance'].entries()) {
+    expect(await run($, 'gym')).toBe('You face ' + who + ' at the Indigo Plateau! Dragonite steps up.')
+    await workUntil($, clock, () => saved.league?.next === k + 1, 80)
+    expect(toasts.some((t) => t.startsWith('You beat ' + who + '!'))).toBe(true)
+  }
+  expect(await run($, 'gyms')).toContain('This run: Lorelei, Bruno, Agatha, and Lance beaten.')
+  expect(await run($, 'gym')).toBe('You face Champion Blue at the Indigo Plateau! Dragonite steps up.')
+  await workUntil($, clock, () => saved.league?.fame?.length === 1, 80)
+  expect(toasts).toContain('Champion Blue sent out Blastoise (Lv. 65)!')
+  expect(toasts).toContain('🏆 You beat Champion Blue! Dragonite entered the Hall of Fame. You are the Champion now!')
+  // Fireworks fly over the scene a while
+  const sky: string[] = []
+  for (let k = 0; k < 6; k++) {
+    sky.push(JSON.stringify(await pane.drawn()))
+    await clock.advance(300)
+  }
+  expect(sky.some((d) => /#(6ae0ff|c89aff|ff6a6a)/.test(d))).toBe(true)
+  expect(saved.league).toMatchObject({ next: 0, run: [], fame: [{ team: ['dragonite', 'dragonite', 'dragonite', 'dragonite', 'dragonite'] }] })
+  expect(saved.bag).toMatchObject({ 'Rare Candy': 1, 'Max Revive': 1 })
+  expect(saved.journal.some((e) => e.text === 'Became Champion: Dragonite entered the Hall of Fame')).toBe(true)
+})
+
+test("a forfeit at the Plateau starts the run again from Lorelei, and a trainer's mon can't be caught", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await gymReady($, on, 'dragonite', 100, { gyms: ALL_BADGES, league: { next: 2, run: ['dragonite', 'dragonite'] } })
+  expect(await run($, 'gym')).toBe('You face Elite Four Agatha at the Indigo Plateau! Dragonite steps up.')
+  await clock.advance(5000)
+  expect(await run($, 'catch')).toBe("You can't catch a trainer's Pokémon!")
+  expect(await run($, 'run')).toBe('You forfeit the battle with Elite Four Agatha, and the run starts again from Elite Four Lorelei.')
+  expect(saved.league).toMatchObject({ next: 0, run: [] })
+})
+
+test('before eight badges the Plateau waits, and the Gyms tab shows its trainers grey; once in a run, the next one leads the tab', async ($, on) => {
+  const { saved, clock } = await gymReady($, on, 'dragonite', 60, { gyms: { brock: { at: 1, mon: 'dragonite', tm: true } } })
+  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+  const before = JSON.stringify(await tab.drawn())
+  expect(before).toContain('🏆 Indigo Plateau')
+  expect(before).toContain('wait for a trainer with all eight badges and a mon at Lv. 55')
+  expect(before).not.toContain('"alt":"Elite Four Lorelei"')
+  expect(await run($, 'gyms')).not.toContain('Indigo Plateau')
+  saved.gyms = ALL_BADGES
+  saved.league = { next: 1, run: ['dragonite'] }
+  await clock.advance(61000)
+  const during = JSON.stringify(await tab.drawn())
+  expect(during).toContain('"alt":"Elite Four Lorelei"')
+  expect(during).toContain('Next: Elite Four Bruno, Fighting type.')
+  expect(during).toContain('🏆 Face Bruno')
+  expect(during).toContain('"alt":"A trainer still to meet"')
+})
+
+test("the Trainer Card keeps the Hall of Fame, a Champion's emblem wears a laurel, and becoming Champion is worth 50 Trainer XP", () => {
+  const save = { gyms: ALL_BADGES, trainerLevel: 10, stats: { dragonite: { xp: xpAt(70) } }, league: { next: 0, run: [], fame: [{ at: Date.UTC(2026, 10, 1), team: ['dragonite', 'gengar'] }] } }
+  const html = cardHtml(save, Date.UTC(2026, 10, 2))
+  expect(html).toContain('Hall of Fame · 1')
+  expect(html).toContain('2026-11-01')
+  expect(html).toContain(emblemSvg(10, false, true, true))
+  expect(emblemSvg(10, false, true, true)).not.toBe(emblemSvg(10, false, true))
+  expect(trainerXp(save) - trainerXp({ ...save, league: undefined })).toBe(50)
+})
+
+test('a run at the Plateau starts only with a ready team: the mon on show and its party all Lv. 30 or more, one fully evolved', { timeoutMs: 60000 }, async ($, on) => {
+  const stats = { dragonair: { xp: xpAt(60), food: FULL, happiness: FULL }, abra: { xp: xpAt(12), caught: true }, venomoth: { xp: xpAt(40), caught: true } }
+  const { saved } = await gymReady($, on, 'dragonair', 60, { stats, gyms: ALL_BADGES, partyPicks: ['abra'] })
+  expect(await run($, 'gym')).toBe('The Elite Four face only a ready team. Your team still needs Lv. 30 for Abra and a fully evolved mon. /pokemon party add or remove <mon> changes the party.')
+  expect(await run($, 'gyms')).toContain('Next: Elite Four Lorelei, Ice type. Open once your team is ready.')
+  await run($, 'party remove abra')
+  await run($, 'party add venomoth')
+  expect(saved.partyPicks).toEqual(['venomoth'])
+  expect(await run($, 'gyms')).toContain('Your team is ready.')
+  expect(await run($, 'gym')).toBe('You face Elite Four Lorelei at the Indigo Plateau! Dragonair steps up.')
+})
+
+const PANE = { plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } }
+
+test("between a run's battles the next trainer's button and a Potion wait over the scene, and in battle the trainer shows the run's progress", { timeoutMs: 60000 }, async ($, on) => {
+  const stats = { dragonite: { xp: xpAt(100), food: FULL, happiness: FULL, hp: { value: 50, at: 0 } } }
+  const { saved, toasts, clock } = await gymReady($, on, 'dragonite', 100, { stats, gyms: ALL_BADGES, league: { next: 1, run: ['dragonite'] }, bag: { 'Super Potion': 1 } })
+  const pane = await $.ui.mount(PANE)
+  await clock.advance(500)
+  const between = JSON.stringify(await pane.drawn())
+  expect(between).toContain('"label":"🏆 Face Elite Four Bruno"')
+  expect(between).toContain('"label":"🧪 Super Potion for Dragonite"')
+  await pane.press({ key: 'gym-heal-superpotion', in: 'gym-next' })
+  expect(saved.bag['Super Potion']).toBeUndefined()
+  expect(saved.stats.dragonite.hp.value).toBeGreaterThan(50)
+  await pane.press({ key: 'gym-challenge', in: 'gym-next' })
+  expect(toasts).toContain('You face Elite Four Bruno at the Indigo Plateau! Dragonite steps up.')
+  await clock.advance(5000)
+  expect(JSON.stringify(await pane.drawn())).toContain('Fighting type  · 2/5')
+})
+
+test("the Gyms tab lists your team against the Plateau's rule, and a button swaps a mon short of it for the best spare one", { timeoutMs: 60000 }, async ($, on) => {
+  const stats = { dragonair: { xp: xpAt(60), food: FULL, happiness: FULL }, abra: { xp: xpAt(12), caught: true }, venomoth: { xp: xpAt(40), caught: true }, gengar: { xp: xpAt(45), caught: true } }
+  const { saved, clock } = await gymReady($, on, 'dragonair', 60, { stats, gyms: ALL_BADGES, partyPicks: ['abra'] })
+  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+  const before = JSON.stringify(await tab.drawn())
+  expect(before).toContain('✅ Dragonair Lv. 60 · can still evolve')
+  expect(before).toContain('❌ Abra Lv. 12 · can still evolve')
+  expect(before).toContain('"label":"Swap Abra → Gengar"')
+  await tab.press({ key: 'league-swap-abra-to-gengar', in: 'league-fixes' })
+  expect(saved.partyPicks).toEqual(['gengar'])
+  await clock.advance(61000)
+  const after = JSON.stringify(await tab.drawn())
+  expect(after).toContain('Your team is ready.')
+  expect(after).toContain('"label":"🏆 Face Lorelei"')
+})
+
+test("the Hall of Fame shows in the Gyms tab with the latest Champion team's pictures", async ($, on) => {
+  await gymReady($, on, 'dragonite', 60, { gyms: ALL_BADGES, league: { next: 0, run: [], fame: [{ at: Date.UTC(2026, 10, 1, 12), team: ['dragonite', 'dragonite', 'gengar'] }] } })
+  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+  const drawn = JSON.stringify(await tab.drawn())
+  expect(drawn).toContain('🏆 Indigo Plateau · Champion')
+  expect(drawn).toContain('Hall of Fame: 1 time, the latest on 2026-11-01:')
+  expect(drawn).toContain('"alt":"Gengar"')
 })
