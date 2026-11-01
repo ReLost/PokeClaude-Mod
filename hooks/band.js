@@ -241,7 +241,7 @@ export function drawPresentRow(elements, site) {
   const { Box, Text } = elements
   const present = shownPresent()
   const used = bandRows() + S.buddies.filter((b) => b.shown).reduce((rows, b) => rows + 1 + buddyRows(b), 0) + (S.eggInRow ? 1 + EGG_ROW_ROWS : 0)
-  S.presentInRow = present !== null && bandZoom()?.scale === 1 && !isSmall() && used + 1 + PRESENT_ROW_ROWS <= site.maxRows
+  S.presentInRow = present !== null && (site.fill || (bandZoom()?.scale === 1 && !isSmall() && used + 1 + PRESENT_ROW_ROWS <= site.maxRows))
   if (!S.presentInRow) return []
   const picture = presentPicture(elements, EGG_PX)
   const more = S.presents.length - (S.opened ? 0 : 1)
@@ -322,7 +322,9 @@ export const eggRowSvg = () => onceATick('egg', '', () => stampsSvg(eggRowStamps
 export function drawEggRow(elements, site) {
   const { Box, Svg, Text } = elements
   const used = bandRows() + S.buddies.filter((b) => b.shown).reduce((rows, b) => rows + 1 + buddyRows(b), 0)
-  S.eggInRow = Boolean(S.egg || S.hatched) && bandZoom()?.scale === 1 && !isSmall() && used + 1 + EGG_ROW_ROWS <= site.maxRows
+  // A pane whose pictures fill its width draws them smaller than their rows count, so there
+  // the Egg always has its row, the pane scrolling to it if it must
+  S.eggInRow = Boolean(S.egg || S.hatched) && (site.fill || (bandZoom()?.scale === 1 && !isSmall() && used + 1 + EGG_ROW_ROWS <= site.maxRows))
   if (!S.eggInRow) return []
   let picture
   let lines

@@ -217,17 +217,17 @@ test('with room in the desktop pane, the Egg gets a row of its own, with a bar a
   expect(propsOf(spot).props.spots[0].card.some((line) => line.startsWith('Egg:'))).toBe(false)
 })
 
-test('a pane too short for the Egg\'s row draws the Egg in the scene beside the mon', async ($, on) => {
+test('the desktop pane, its pictures scaled to its width, gives the Egg its own row however short it is', async ($, on) => {
   const { clock } = await startedWith($, on, { egg: PIDGEY_EGG })
   const view = await mountPane($, 14)
   await clock.advance(100)
   const nodes = nodesOf(await view.drawn())
   const svgs = nodes.filter((n) => n.type === 'Svg')
-  expect(svgs.some((n) => propsOf(n).alt === 'Egg')).toBe(false)
-  expect(propsOf(svgs[0]).source).toContain(SHELL)
-  // With no row of its own, the mon's card tells how the Egg is doing
+  expect(svgs.some((n) => propsOf(n).alt === 'Egg')).toBe(true)
+  expect(propsOf(svgs[0]).source).not.toContain(SHELL)
+  // The row tells how the Egg is doing, so the mon's card doesn't
   const spot = nodes.find((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'touch-haunter')
-  expect(propsOf(spot).props.spots[0].card).toContain('Egg: It looks like it will take a while to hatch.')
+  expect(propsOf(spot).props.spots[0].card.join(' ')).not.toContain('Egg:')
 })
 
 test('a step makes the Egg hop with sparkles, and the mon hatched shows in its row a while', async ($, on) => {

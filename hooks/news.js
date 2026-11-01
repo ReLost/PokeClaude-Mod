@@ -4,6 +4,10 @@
 
 export const NEWS = [
   {
+    version: '0.63.1',
+    items: ["On the desktop the mon's pane always gives the Egg and a present a row of their own under the mon and its buddies, where it used to squeeze them into the scene though there was room."],
+  },
+  {
     version: '0.63.0',
     items: [
       "Trades: /pokemon trade <mon> sends a mon of your box to a friend as a code, with its level, colors, nickname, and TM moves, and /pokemon trade import <code> brings one in. It leaves your box for good once you confirm, the save backed up first, and on the desktop the Box card's 🔁 Trade button copies the code for you. The Box tab's Trades section takes a friend's code, and copies the ones you sent again.",
