@@ -46,6 +46,7 @@ export function registerTabs(on) {
   on('ui.render', { component: 'Pane', requestId: GARDEN_PANE_ID }, async ($, e, next) => {
     const elements = $.ui.resolve(e)
     const { Box, Text } = elements
+    if (S.cozy) return Text({ children: [cozyAside('The garden and its berries').text] })
     const garden = gardenOf(await $.store.get('garden'))
     if (e.surface !== 'desktop') return Text({ children: [gardenText(garden, S.autoGarden)] })
     const held = heldPane(e)
@@ -82,6 +83,7 @@ export function registerTabs(on) {
   on('ui.render', { component: 'Pane', requestId: GYMS_PANE_ID }, async ($, e, next) => {
     const elements = $.ui.resolve(e)
     const { Box, Svg, Text } = elements
+    if (S.cozy) return Text({ children: [cozyAside('Gyms').text] })
     const won = await loadGyms($)
     await loadLeague($)
     if (e.surface !== 'desktop') return Text({ children: [gymsText(won)] })

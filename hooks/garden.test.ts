@@ -96,3 +96,16 @@ test('a feed uses a berry from the garden first, which fills twice as much', asy
   // With none left, a feed tosses a berry from nowhere, as ever
   expect(await run($, 'feed')).not.toContain('from your garden')
 })
+
+test('Cozy mode sets the garden aside: work waters nothing, the feed keeps the garden berries, and the garden waits as it was', async ($, on) => {
+  const garden = { plots: [{ berry: 'oran', water: 10 }, { berry: null, water: 0 }, { berry: 'razz', water: 5 }] }
+  const { saved, clock } = await startedWith($, on, { mode: 'cozy', garden: structuredClone(garden), bag: { 'Oran Berry': 2 } })
+  await bash($, 'ok')
+  await clock.advance(5000)
+  expect(saved.garden).toEqual(garden)
+  expect(await run($, 'garden')).toBe('The garden and its berries are set aside in Cozy mode. /pokemon mode trainer brings them back as they were.')
+  await run($, 'feed')
+  expect(saved.bag['Oran Berry']).toBe(2)
+  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'garden', props: TAB })
+  expect(JSON.stringify(await tab.drawn())).toContain('The garden and its berries are set aside in Cozy mode.')
+})

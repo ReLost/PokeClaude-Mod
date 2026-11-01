@@ -489,7 +489,7 @@ const OPENED_BY = {
   bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
   difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms',
 }
-const COZY_ASIDE = { bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests' }
+const COZY_ASIDE = { bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy
@@ -497,12 +497,12 @@ const COZY_ASIDE = { bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs
 const MODE_NOW = {
   trainer: 'Trainer mode is on: you show only the mons in your box. /pokemon mode free lets you show any mon.',
   free: 'Free mode is on: you can show any mon. /pokemon mode trainer shows only the mons in your box.',
-  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, or quests. /pokemon mode trainer brings them back as they were.',
+  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, or garden. /pokemon mode trainer brings them back as they were.',
 }
 const MODE_SET = {
   trainer: 'Trainer mode is on: you show only the mons in your box.',
   free: 'Free mode is on: you can show any mon, and fetch more with /pokemon new.',
-  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, and quests set aside until another mode.',
+  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, and the garden set aside until another mode.',
 }
 async function modeCommand($, wanted) {
   if (!wanted) return { text: MODE_NOW[currentMode()] }

@@ -47,8 +47,8 @@ function canBeHit(wild) {
 // your mon at home.
 export function stepDefense($) {
   const wild = S.wild
-  // A gym's leader fights back whatever the setting, but not in Cozy mode
-  const fights = wild?.gym ? !S.cozy : S.foesFight
+  // A gym's leader fights back whatever the setting, Cozy mode having no gyms
+  const fights = wild?.gym ? true : S.foesFight
   if (!fights && wild?.attack) S.wild = { ...wild, attack: null }
   if (!fights || wild?.phase !== 'battle') return
   const every = Math.round(difficultyOf(S.difficulty).foeEveryMs / TICK_MS)

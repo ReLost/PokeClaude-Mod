@@ -381,7 +381,7 @@ test("the Champion's last mon is the starter that beats yours, the starter famil
 
 test('with all eight badges the Elite Four and then the Champion are battled in a run, and beating the Champion enters the Hall of Fame', { timeoutMs: 240000 }, async ($, on) => {
   paneEngine(on)
-  const { saved, toasts, clock } = await gymReady($, on, 'dragonite', 100, { gyms: ALL_BADGES, mode: 'cozy', gymOpenTold: 'giovanni' })
+  const { saved, toasts, clock } = await gymReady($, on, 'dragonite', 100, { gyms: ALL_BADGES, gymOpenTold: 'giovanni' })
   const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await clock.advance(31000)
   expect(toasts).toContain('🏆 The Elite Four await you at the Indigo Plateau! The Gyms tab says what they ask of your team.')
@@ -403,7 +403,8 @@ test('with all eight badges the Elite Four and then the Champion are battled in 
   }
   expect(sky.some((d) => /#(6ae0ff|c89aff|ff6a6a)/.test(d))).toBe(true)
   expect(saved.league).toMatchObject({ next: 0, run: [], fame: [{ team: ['dragonite', 'dragonite', 'dragonite', 'dragonite', 'dragonite'] }] })
-  expect(saved.bag).toMatchObject({ 'Rare Candy': 1, 'Max Revive': 1 })
+  expect(saved.bag['Max Revive']).toBe(1)
+  expect(saved.bag['Rare Candy']).toBeGreaterThanOrEqual(1)
   expect(saved.journal.some((e) => e.text === 'Became Champion: Dragonite entered the Hall of Fame')).toBe(true)
 })
 
@@ -498,4 +499,17 @@ test("the Hall of Fame shows in the Gyms tab with the latest Champion team's pic
   expect(drawn).toContain('🏆 Indigo Plateau · Champion')
   expect(drawn).toContain('Hall of Fame: 1 time, the latest on 2026-11-01:')
   expect(drawn).toContain('"alt":"Gengar"')
+})
+
+test('Cozy mode sets the gyms aside: no Gyms button, tab, battle, or toast, and a battle under way keeps the mode as it is', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 20, { mode: 'cozy' })
+  await clock.advance(31000)
+  expect(toasts.some((t) => t.includes('gym is open'))).toBe(false)
+  expect(await run($, 'gym')).toBe('Gyms are set aside in Cozy mode. /pokemon mode trainer brings them back as they were.')
+  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  expect(JSON.stringify(await tab.drawn())).toContain('Gyms are set aside in Cozy mode.')
+  await run($, 'mode trainer')
+  expect(await run($, 'gym')).toBe('You challenge Leader Brock of the Rock-type gym! Squirtle steps up.')
+  expect(await run($, 'mode cozy')).toBe('Finish the gym battle first, or give it up with /pokemon run.')
+  expect(saved.mode).toBe('trainer')
 })

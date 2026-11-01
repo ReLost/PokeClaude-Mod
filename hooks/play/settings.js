@@ -130,7 +130,7 @@ function section(elements, [icon, title, named], rows, columns) {
 }
 
 // The settings Cozy mode sets aside, which it leaves out
-const COZY_ASIDE = ['difficulty', 'foes', 'nuzlocke', 'quests', 'autohatch', 'autoopen']
+const COZY_ASIDE = ['difficulty', 'foes', 'nuzlocke', 'quests', 'autohatch', 'autoopen', 'autogarden']
 // The settings only the terminal heeds, which the desktop's tab leaves out: pixel images draw
 // the terminal's band, and a pane dragged wider on the desktop wins over its width
 const TERMINAL_ONLY = ['images', 'width']

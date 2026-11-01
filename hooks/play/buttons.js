@@ -17,7 +17,7 @@ import { displayName } from '../names.js'
 import { nameOf, readyToEvolve, stoneEvolutionsReady } from '../records.js'
 import { monCard } from '../texts.js'
 import { logOnce } from './errors.js'
-import { harvestGarden, plantBerry } from './garden.js'
+import { gardenOn, harvestGarden, plantBerry } from './garden.js'
 import { hatchCommand } from './hatching.js'
 import { openCommand } from './presents.js'
 import { chooseStarter, chooseWelcomeMode, nextWelcomeStep, pressBirthday } from './onboarding.js'
@@ -106,9 +106,9 @@ export function paneButtons() {
   return [
     ...(isOpen('collection') ? [{ key: 'open-dex', label: '📕 Pokédex', plain: true }, { key: 'open-box', label: '📦 Box', plain: true }] : []),
     ...(S.cozy || !isOpen('bag') ? [] : [{ key: 'open-bag', label: '🎒 Bag', plain: true }]),
-    ...(isOpen('garden') ? [{ key: 'open-garden', label: '🌱 Garden', plain: true }] : []),
+    ...(gardenOn() ? [{ key: 'open-garden', label: '🌱 Garden', plain: true }] : []),
     // A leader waiting for your challenge marks the Gyms button
-    ...(isOpen('gyms') ? [{ key: 'open-gyms', label: '🏟 Gyms' + (challengeReady() ? ' (!)' : ''), plain: true }] : []),
+    ...(!S.cozy && isOpen('gyms') ? [{ key: 'open-gyms', label: '🏟 Gyms' + (challengeReady() ? ' (!)' : ''), plain: true }] : []),
     ...(S.cozy || !isOpen('journal') ? [] : [{ key: 'open-journal', label: '📓 ' + journalTitle(), plain: true }]),
     { key: 'open-settings', label: '⚙ Settings', plain: true },
     ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-card', label: '🪪 Card', plain: true }]),

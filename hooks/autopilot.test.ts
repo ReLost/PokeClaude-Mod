@@ -36,9 +36,11 @@ test('in Cozy mode a hungry, lonely mon is fed and petted for you up to half its
   expect(saved.stats.abra.food.value).toBeGreaterThan(45)
   expect(saved.stats.abra.food.value).toBeLessThanOrEqual(50)
   expect(saved.stats.abra.happiness.value).toBe(50)
-  expect(await run($, 'feed')).toContain('from your garden')
+  // Your own feed is a plain berry too, Cozy mode setting the garden aside
+  expect(await run($, 'feed')).not.toContain('from your garden')
+  expect(saved.bag['Sitrus Berry']).toBe(1)
   await clock.advance(10000)
-  expect(saved.stats.abra.food.value).toBeGreaterThan(80)
+  expect(saved.stats.abra.food.value).toBeGreaterThan(65)
 })
 
 test('in the other modes a hungry mon waits for you, until auto feed is turned on', async ($, on) => {

@@ -1,7 +1,7 @@
 // The three ways to play, kept in the store as 'mode'. Trainer: the box's mons, caught and
 // hatched, with battles, items, Eggs, presents, and quests. Free: any mon, the rest as in
 // Trainer. Cozy: any mon, wild mons to catch that never hit back, no mon fainting from
-// neglect, and no items, Eggs, presents, Mystery boxes, or quests. Cozy only sets those aside
+// neglect, and no items, Eggs, presents, Mystery boxes, quests, gyms, or garden. Cozy only sets those aside
 // while it's on: nothing saved changes, and another mode finds them all as they were.
 
 import { S } from './state.js'
@@ -20,7 +20,7 @@ export const MODE_ROWS = [
   ['Mons on show', (m) => m.show],
   ['Wild mons hit back', (m) => m.fights],
   ['Mons can faint', (m) => m.faints],
-  ['Items, Eggs, quests', (m) => m.extras],
+  ['Items, Eggs, quests, gyms, garden', (m) => m.extras],
   ['Auto catch and care', (m) => m.auto],
 ]
 

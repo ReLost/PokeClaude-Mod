@@ -53,7 +53,7 @@ export async function loadGyms($) {
 // with no foe here and your mon free to fight
 export function challengeReady() {
   const gym = nextFoe()
-  if (!isOpen('gyms') || !gym || S.wild || S.evolving || S.choosing || isDown() || topLevel() < gym.opensAt || runWaits(gym)) return null
+  if (S.cozy || !isOpen('gyms') || !gym || S.wild || S.evolving || S.choosing || isDown() || topLevel() < gym.opensAt || runWaits(gym)) return null
   return gym
 }
 
@@ -145,7 +145,7 @@ async function giveTm($, gym, name) {
 // Badges won before the gyms gave TMs bring theirs once, each to the mon that won it, told
 // in one toast
 export async function grantGymTms($) {
-  if (!GYMS.some((g) => S.gyms[g.key] && !S.gyms[g.key].tm)) return
+  if (S.cozy || !GYMS.some((g) => S.gyms[g.key] && !S.gyms[g.key].tm)) return
   const won = await loadGyms($)
   const owed = GYMS.filter((g) => won[g.key] && !won[g.key].tm)
   if (owed.length === 0) return
@@ -272,7 +272,7 @@ export function gymLeaderLine({ Box, Text }) {
 // session tells it again, as the Challenge button waits in the Gyms tab
 export async function tellGymOpen($) {
   const gym = nextFoe()
-  if (!isOpen('gyms') || !gym || topLevel() < gym.opensAt || (await $.store.get('gymOpenTold')) === gym.key) return
+  if (S.cozy || !isOpen('gyms') || !gym || topLevel() < gym.opensAt || (await $.store.get('gymOpenTold')) === gym.key) return
   // The Plateau is told once as it opens, not for each trainer of a run
   if (isLeague(gym) && gym !== S.leagueRoster[0]) return
   await $.store.set('gymOpenTold', gym.key)

@@ -895,14 +895,14 @@ test('the box orders its mons by level, Pokédex number, friendship, or newest c
   expect(await cells()).toHaveLength(4)
 })
 
-test("the Pokédex shows how far along it is, the seen still to catch, the Type Medal nearest its next tier, and the mon of the day", async ($, on) => {
+test("the Pokédex shows how far along it is, the seen still to catch, and the mon of the day, but no Type Medal", async ($, on) => {
   await startedWith($, on, { dex: { pidgey: { seen: 1, caught: 1 }, rattata: { seen: 1 } } })
   const view = await mount($, 'pokedex', 'Pokédex')
   const shown = textOf(await view.drawn())
   expect(shown).toContain('Seen 2, caught 1 of 151.')
   expect(shown).toContain('1%')
   expect(shown).toContain('1 seen but not caught yet. Click one to see how to get it.')
-  expect(shown).toMatch(/Next Type Medal: \w+ (bronze|silver), \d+ more \w+ species to catch\./)
+  expect(shown).not.toContain('Type Medal')
   expect(shown).toMatch(/🌟 Mon of the day: .+, (turning up more often today\.|caught ✓)/)
 })
 

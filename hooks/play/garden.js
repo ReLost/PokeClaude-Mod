@@ -14,9 +14,12 @@ import { panesChanged } from './panes.js'
 
 export const GARDEN_TICKS = 5000 / TICK_MS
 
+// Whether the garden grows: once its level opens it, and not in Cozy mode, which sets it aside
+export const gardenOn = () => !S.cozy && isOpen('garden')
+
 // A tool call that worked waters the garden, counted here until the next tending
 export function waterGarden() {
-  if (isOpen('garden')) S.gardenWater += 1
+  if (gardenOn()) S.gardenWater += 1
 }
 
 // The waterings counted here added, and with auto garden on the ripe plots picked and the
@@ -25,7 +28,7 @@ export function waterGarden() {
 // counted shows with that, or the tabs' next redraw.
 const looks = (garden) => garden.plots.map((p) => p.berry + stageOf(p)).join()
 export async function tendGarden($) {
-  if (!isOpen('garden')) return
+  if (!gardenOn()) return
   const drops = S.gardenWater
   S.gardenWater = 0
   const saved = gardenOf(await $.store.get('garden'))
@@ -74,6 +77,7 @@ export async function harvestGarden($) {
 
 // A berry from the garden for a feed, taken from the bag, the rarest first, or null with none
 export async function takeGardenBerry($) {
+  if (S.cozy) return null
   const bag = bagOf(await $.store.get('bag'))
   const item = [...BERRY_ITEMS].reverse().find((i) => bag[i])
   if (!item || !(await takeItem($, item))) return null

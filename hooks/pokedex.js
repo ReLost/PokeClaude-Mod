@@ -1,4 +1,3 @@
-import { MEDAL_TIERS, typeMedals } from './card.js'
 import { DEX, dexNumber, isCaught } from './dex.js'
 import { dexInfoLines } from './dexinfo.js'
 import { displayName } from './names.js'
@@ -57,21 +56,12 @@ function entryOf(dex, key, flavorLine) {
   return { key, label, alt, svg: pictureOf(dex, key), detail: [head, ...dexInfoLines(dex, key, flavorLine), ...met] }
 }
 
-// How far along the Pokédex is: caught of all as a bar, how many seen are still to catch,
-// and the Type Medal nearest its next tier, as the Trainer Card counts them
+// How far along the Pokédex is: caught of all as a bar, and how many seen are still to catch
 const BAR = 20
-function dexGoals(dex, seen, caught) {
+function dexGoals(seen, caught) {
   const filled = Math.round((caught / DEX.length) * BAR)
   const lines = ['█'.repeat(filled) + '░'.repeat(BAR - filled) + ' ' + Math.round((caught / DEX.length) * 100) + '%']
   if (seen > caught) lines.push(seen - caught + ' seen but not caught yet. Click one to see how to get it.')
-  const next = typeMedals(dex)
-    .filter((m) => m.tier !== 'gold')
-    .map((m) => {
-      const tier = m.tier === null ? 0 : MEDAL_TIERS.indexOf(m.tier) + 1
-      return { ...m, next: MEDAL_TIERS[tier], left: m.goals[tier] - m.caught }
-    })
-    .sort((a, b) => a.left - b.left || a.type.localeCompare(b.type))[0]
-  if (next) lines.push('Next Type Medal: ' + next.type + ' ' + next.next + ', ' + next.left + ' more ' + next.type + ' species to catch.')
   return lines
 }
 
@@ -87,7 +77,7 @@ export function dexPage(dex, fit, first = null, flavorLine = () => null) {
     pages: pages.length,
     firsts: pages.map((keys) => keys[0]),
     head: 'Seen ' + met.length + ', caught ' + caught + ' of ' + DEX.length + '.',
-    goals: dexGoals(dex, met.length, caught),
+    goals: dexGoals(met.length, caught),
     entries: pages[page].map((key) => entryOf(dex, key, flavorLine)),
   }
 }

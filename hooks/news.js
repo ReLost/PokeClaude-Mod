@@ -4,6 +4,10 @@
 
 export const NEWS = [
   {
+    version: '0.62.1',
+    items: ['Cozy mode sets the gyms, the Indigo Plateau, and the berry garden aside too, so as little as can happens around your work. Your badges, your Hall of Fame, and your plots wait in the other modes as they were.', 'The Pokédex leaves out the Type Medal nearest its next tier, which the Trainer Card still counts.'],
+  },
+  {
     version: '0.62.0',
     items: [
       "The Indigo Plateau: with all eight badges and a mon at Lv. 55, the Elite Four, Lorelei, Bruno, Agatha, and Lance, then Champion Blue, your rival, whose last mon is the starter that beats yours. /pokemon gym or the Gyms tab's Face button takes each on.",
