@@ -26,6 +26,7 @@ import { diaryLines, monCard, settingsText } from '../texts.js'
 import { favoriteOf, newSpecies, yearRows, yearText, yearTitle, yearView } from '../yearly.js'
 import { bagScreen } from './bagpane.js'
 import { tradesSent } from './trading.js'
+import { daysLeft, releasedLevel, releasedOf } from './releasing.js'
 import { buttonsClient, radioButtons } from './buttons.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { logOnce } from './errors.js'
@@ -43,6 +44,9 @@ const LEADER_TAB_PX = 4
 const UNSEEN = 0x4a4a5a
 // How many codes sent lately the Box tab shows
 const SENT_SHOWN = 5
+// The characters a box page's pictures may take: the Pokédex's, less what the box draws
+// under them that the Pokédex doesn't, the card, quests, trades, and the release bin
+const BOX_BUDGET = PAGE_BUDGET - 10000
 
 export function registerTabs(on) {
   // The berry garden: each plot's picture over its berry and how far it has grown, and with
@@ -219,6 +223,8 @@ export function registerTabs(on) {
         rows,
         Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: ['Page ' + (page.page + 1) + ' of ' + page.pages] })] }),
         Box({ flexDirection: 'column', children: entry.map((line) => Text({ children: [line] })) }),
+        ...(page.place ? [Text({ bold: true, children: ['🗺 Kanto'] }), Text({ children: [page.place] })] : []),
+        ...(page.map ? [elements.Svg({ source: page.map, alt: 'Map of Kanto' })] : []),
       ],
     }))
   })
@@ -267,7 +273,7 @@ export function registerTabs(on) {
     if (total === 0) return Text({ children: ['Your box is empty. Catch a wild mon, or finish a turn, to start raising one.'] })
     const entries = boxEntries(stats, dex, bagOf(await $.store.get('bag')))
     const grid = dexGrid(e.props.bodyColumns, e.props.scroll.bodyRows - 8)
-    const pages = pagesWithin(entries, pageFit(grid), (m) => m.svg.length, PAGE_BUDGET)
+    const pages = pagesWithin(entries, pageFit(grid), (m) => m.svg.length, BOX_BUDGET)
     S.boxPage = Math.max(0, Math.min(S.boxPage, pages.length - 1))
     const picked = entries.find((m) => m.key === S.boxPicked)
     // The card tells the story of a special mon's first catch, as the Pokédex keeps it
@@ -309,6 +315,19 @@ export function registerTabs(on) {
       ],
     })
     const tiles = entries.length > 0 ? pictureGrid(elements, pages[S.boxPage], grid.across, 'box') : Text({ dimColor: true, children: ['No mon in your box can evolve now.'] })
+    // Released lately, a click bringing one back as it was
+    const released = S.cozy ? [] : await releasedOf($)
+    const bin = released.length === 0
+      ? []
+      : [
+          Box({
+            flexDirection: 'column',
+            children: [
+              Text({ bold: true, children: ['↩ Released lately'] }),
+              buttonsClient(elements, 'box-released', released.map((r) => ({ key: 'box-back-' + r.mon, label: '↩ ' + displayName(r.mon) + ' Lv. ' + releasedLevel(r) + ', ' + daysLeft(r.at), plain: true }))),
+            ],
+          }),
+        ]
     // Trades: a field for a friend's code, and the codes sent lately, a click copying one again
     const sent = (await tradesSent($)).slice(0, SENT_SHOWN)
     const trades = Box({
@@ -332,6 +351,7 @@ export function registerTabs(on) {
         tiles,
         ...(pages.length > 1 ? [Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: ['Page ' + (S.boxPage + 1) + ' of ' + pages.length] })] })] : []),
         ...card,
+        ...bin,
         ...(S.cozy ? [] : [trades]),
       ],
     }))
@@ -364,7 +384,7 @@ export function registerTabs(on) {
     const filters = buttonsClient(
       elements,
       'journal-filters',
-      Object.keys(JOURNAL_FILTERS).map((name) => ({ key: 'journal-filter-' + name, label: name, ...(name === S.journalFilter ? { variant: 'primary' } : {}) })),
+      radioButtons(Object.keys(JOURNAL_FILTERS).map((name) => ({ key: 'journal-filter-' + name, label: name })), 'journal-filter-' + S.journalFilter),
     )
     const picture = (entry) => (MONS.includes(entry.mon) ? stillSvg(entry.mon, entry.kind === 'shiny' ? 'shiny' : 'default') : null)
     const page = journalPage(journal, e.props.scroll.bodyRows, S.journalPage, (entry) => picture(entry)?.length ?? 0, JOURNAL_BUDGET)

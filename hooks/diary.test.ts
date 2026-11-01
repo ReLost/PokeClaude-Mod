@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { ANSWERED, BAND, HOUR, startedWith } from '../tests/helpers.ts'
+import { ANSWERED, BAND, HOUR, startedWith, toastsOf } from '../tests/helpers.ts'
 import { xpAt } from './levels.js'
 import { S } from './state.js'
 import { diaryLines } from './texts.js'
@@ -20,12 +20,32 @@ test('the turns a mon is on show for go in its diary, a day counted once', { tim
   await clock.advance(3 * 60 * 1000)
   await $.turn.complete(ANSWERED)
   expect(saved.stats.haunter.together).toMatchObject({ ms: 3 * ANSWERED.durationMs, turns: 3, days: 2 })
+  // The day's tally keeps the time too, for the mon of the week
+  expect(saved.day.together).toEqual({ haunter: ANSWERED.durationMs })
+})
+
+test('the hours worked together earn a mon its ribbons, each told once, and Cozy mode tells none', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const toasts = toastsOf(on)
+  const together = { ms: 10 * HOUR - 1000, turns: 500, days: 20, day: '2026-11-01' }
+  const saved: Record<string, any> = { mon: 'haunter', wander: false, journal: [], stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, together } } }
+  await startedWith($, on, saved, new Date(2026, 10, 1, 12).getTime())
+  await $.turn.complete(ANSWERED)
+  await $.turn.complete(ANSWERED)
+  const told = '🎀 Haunter earned the Work Ribbon: 10 h of work together!'
+  expect(toasts.filter((t) => t === told)).toHaveLength(1)
+  expect(saved.journal.filter((e) => e.kind === 'ribbon').map((e) => e.text)).toEqual(['Haunter earned the Work Ribbon, 10 h of work together'])
 })
 
 test('the diary tells when you met and how long you have worked together', () => {
   const met = new Date(2026, 8, 3, 10).getTime()
   S.stats = { haunter: { xp: 1000, met, together: { ms: 41 * HOUR, turns: 212, days: 23, day: '2026-10-31' } } }
-  expect(diaryLines('haunter', {})).toEqual(['Met on Sep 3, 2026', 'Together: 41 h of work over 23 days, 212 turns'])
+  expect(diaryLines('haunter', {})).toEqual(['Met on Sep 3, 2026', 'Together: 41 h of work over 23 days, 212 turns', '🎀 Work Ribbon'])
+  S.stats.haunter.together.ms = 120 * HOUR
+  expect(diaryLines('haunter', {}).at(-1)).toBe('🎀 Work Ribbon, Partner Ribbon, Best Friends Ribbon')
+  S.cozy = true
+  expect(diaryLines('haunter', {})).toHaveLength(2)
+  S.cozy = false
 })
 
 test('a mon met before the diary was kept takes its date from the first catch of its family', () => {

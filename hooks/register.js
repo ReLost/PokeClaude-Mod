@@ -20,7 +20,7 @@ import { nextUpButtons } from './play/league.js'
 import { JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, sayBandWaits } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
 import { seedJournal, tally, tallyAll } from './play/journaling.js'
-import { readFrame } from './play/blitting.js'
+import { frameDrawn, readFrame } from './play/blitting.js'
 import { probeDraw } from './play/probe.js'
 import { loadedWithin, saveLoaded, untilLoaded } from './play/loaded.js'
 import { announceEvent, LONG_THOUGHT_MS, maybeSpawn, noteTool } from './play/spawning.js'
@@ -42,6 +42,7 @@ import { registerTabs } from './play/tabs.js'
 import { tick } from './play/ticking.js'
 import { markWorked } from './play/streak.js'
 import { questEvent } from './play/quests.js'
+import { stepRoute } from './play/routing.js'
 
 // One pixel Pokémon lives in a strip at the right of the band above the prompt.
 // While Claude works it paces, with a thought bubble while Claude thinks. It
@@ -157,11 +158,14 @@ async function noteToolWhenLoaded($, name, e) {
 async function settleTurn($, e, calls) {
   await saveEggSteps($).catch((err) => logOnce($, err))
   if (!calls) return
-  await gainXp($, e.durationMs ?? 0).catch((err) => logOnce($, err))
-  // The turn, its time, its project, and the tools it called, for the year in review
+  const together = (await gainXp($, e.durationMs ?? 0).catch((err) => logOnce($, err))) ?? []
+  // The turn, its time, its project, and the tools it called, for the year in review, and
+  // each mon's time with you, for the week's
   const tools = Object.entries(calls).map(([tool, n]) => ['tools', tool, n])
   const project = projectOf(S.cwd)
-  await tallyAll($, [['turns', null, 1], ['workMs', null, e.durationMs ?? 0], ...(project ? [['projects', project, 1]] : []), ...tools])
+  const spent = together.map((name) => ['together', name, e.durationMs ?? 0])
+  await tallyAll($, [['turns', null, 1], ['workMs', null, e.durationMs ?? 0], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent])
+  await stepRoute($).catch((err) => logOnce($, err))
   await countUp($, 'turnsTotal').catch((err) => logOnce($, err))
   // The turn counted, a level it reaches opens first, so its Egg comes before the turn's own
   await checkTrainer($).catch((err) => logOnce($, err))
@@ -326,6 +330,7 @@ export function register(on) {
     if (!S.working) S.thinking = false
     if (S.paneShown) return next(e)
     probeDraw('band')
+    frameDrawn()
     await readFrame($)
     const elements = $.ui.resolve(e)
     const careButton = e.surface === 'desktop' ? careButtons(elements) : undefined
@@ -389,6 +394,7 @@ export function register(on) {
     // Nor does it draw before the save is loaded, which would show the defaults, Abra
     if ((e.surface !== 'terminal' && e.surface !== 'desktop') || S.paneClosed || !S.saveLoaded) return next(e)
     probeDraw('pane')
+    frameDrawn()
     await readFrame($)
     const wasShown = S.paneShown
     S.paneShown = true

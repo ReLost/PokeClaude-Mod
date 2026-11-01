@@ -11,7 +11,7 @@ export const JOURNAL_MAX = 150
 // Each kind's icon, beside the time in the pane and the command's list
 const JOURNAL_ICONS = {
   egg: '🥚', hatch: '🐣', catch: '◓', shiny: '✨', level: '🔼', evolve: '🌀', friend: '💗', unlock: '🏅',
-  bug: '🐛', wild: '🌿', fled: '💨', rested: '😴', faint: '💫', runaway: '🏃', lost: '🕯️', item: '🎒', day: '📅', event: '🎉', year: '🏆', quest: '📜', tm: '💿', garden: '🌱', gym: '🏟', trade: '🔁',
+  bug: '🐛', wild: '🌿', fled: '💨', rested: '😴', faint: '💫', runaway: '🏃', lost: '🕯️', item: '🎒', day: '📅', event: '🎉', year: '🏆', quest: '📜', tm: '💿', garden: '🌱', gym: '🏟', trade: '🔁', ribbon: '🎀',
 }
 
 // The journal pane's filters, by the kinds each shows, All showing every entry
@@ -19,7 +19,7 @@ export const JOURNAL_FILTERS = {
   All: null,
   Eggs: ['egg', 'hatch'],
   Catches: ['catch', 'shiny', 'wild', 'fled', 'bug', 'event', 'trade'],
-  Growth: ['level', 'evolve', 'friend', 'rested', 'faint', 'runaway', 'lost', 'tm'],
+  Growth: ['level', 'evolve', 'friend', 'rested', 'faint', 'runaway', 'lost', 'tm', 'ribbon'],
   Unlocks: ['unlock', 'item', 'quest', 'garden', 'gym'],
   Days: ['day', 'year'],
 }
@@ -65,11 +65,12 @@ export function journalDays(entries, now) {
 // The day's tally, kept in the store while the day lasts: { day, turns, caught, hatched,
 // evolved, levels: { mon: levels grown } } and for the year in review, as yearly.js folds
 // it, workMs, shiny, rains, bugsFixed, and maps of tools, projects, and specials counted by
-// name. Day like 2026-10-28 in local time.
+// name, and for the week's, together: { mon: ms spent with you }. Day like 2026-10-28 in
+// local time.
 export const dayKey = (at) => new Date(at).getFullYear() + '-' + pad2(new Date(at).getMonth() + 1) + '-' + pad2(new Date(at).getDate())
 export const tallyFor = (saved, at) =>
   saved && typeof saved === 'object' && saved.day === dayKey(at) ? saved : { day: dayKey(at), turns: 0, caught: 0, hatched: 0, evolved: 0, levels: {} }
-const MAP_FIELDS = ['levels', 'tools', 'projects', 'specials']
+const MAP_FIELDS = ['levels', 'tools', 'projects', 'specials', 'together']
 export const withTally = (tally, field, name, count) =>
   MAP_FIELDS.includes(field)
     ? { ...tally, [field]: { ...tally[field], [name]: (tally[field]?.[name] ?? 0) + count } }

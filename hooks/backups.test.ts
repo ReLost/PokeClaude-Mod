@@ -173,6 +173,89 @@ test('releasing a mon backs the save up first', async ($, on) => {
   expect(read(files, 'recent-1').data.stats.dratini.xp).toBe(8000)
 })
 
+test('a mon released waits a week in the bin, and comes back as it was', async ($, on) => {
+  const { saved } = await startedWith($, on)
+  saved.stats.dratini.xp = 8000
+  saved.stats.dratini.nickname = 'Noodle'
+  expect(await run($, 'release dratini')).toBe('You release Noodle. Bye-bye, Noodle! /pokemon release undo dratini brings it back within a week.')
+  expect(await run($, 'release undo')).toBe('Released lately, /pokemon release undo <mon> brings one back: Dratini (Lv. 20, 7 days left).')
+  // Two days on
+  saved.released[0].at -= 2 * 24 * HOUR
+  expect(await run($, 'release undo')).toContain('Dratini (Lv. 20, 5 days left)')
+  expect(await run($, 'release undo dratini')).toBe('Noodle comes back to your box, just as it was.')
+  expect(saved.stats.dratini).toMatchObject({ xp: 8000, nickname: 'Noodle', parked: true })
+  expect(saved.released).toEqual([])
+  expect(await run($, 'release undo dratini')).toBe('No Dratini released in the last 7 days waits to come back.')
+  // A week on, the bin lets it go for good
+  await run($, 'release dratini')
+  saved.released[0].at -= 7 * 24 * HOUR
+  expect(await run($, 'release undo')).toBe('No mon released in the last 7 days waits to come back.')
+})
+
+test('the mon on show released comes back over the fresh one that took its place, but not over one grown further', async ($, on) => {
+  const { saved } = await startedWith($, on)
+  await run($, 'release haunter')
+  saved.stats.haunter = { xp: 1000 }
+  expect(await run($, 'release undo haunter')).toBe('Haunter comes back to your box in place of the fresh one, just as it was.')
+  expect(saved.stats.haunter.xp).toBe(STATS.haunter.xp)
+  // Dratini caught again and grown, the one released stays in the bin
+  saved.stats.dratini.xp = 1000
+  await run($, 'release dratini')
+  saved.stats.dratini = { xp: 9000, caught: true }
+  expect(await run($, 'release undo dratini')).toContain('You have Dratini already')
+  expect(saved.stats.dratini.xp).toBe(9000)
+  expect(saved.released.map((r) => r.mon)).toEqual(['dratini'])
+})
+
+test('the bin keeps one of a kind, the further grown, and a mon comes back draining only if on show', async ($, on) => {
+  const { saved } = await startedWith($, on)
+  // Haunter on show drains; released, its meters stop where they were
+  await run($, 'release haunter')
+  expect(saved.released[0].record.parked).toBe(true)
+  // A fresh Haunter, released too at a lower level, leaves the further grown one in the bin
+  saved.stats.haunter = { xp: 1000 }
+  await run($, 'release haunter')
+  expect(saved.released.map((r) => [r.mon, r.record.xp])).toEqual([['haunter', STATS.haunter.xp]])
+  // A lower one released while the bin keeps a further grown one is gone, and the reply says so
+  saved.stats.haunter = { xp: 1000 }
+  expect(await run($, 'release haunter')).toContain('The bin keeps your further grown Haunter from before, so this one is gone for good.')
+  // Brought back while it's the mon on show, it drains again
+  expect(await run($, 'release undo haunter')).toContain('Haunter comes back to your box')
+  expect(saved.stats.haunter.parked).toBeUndefined()
+  // Brought back to the box, its meters wait as before
+  saved.stats.dratini.xp = 8000
+  await run($, 'release dratini')
+  await run($, 'release undo dratini')
+  expect(saved.stats.dratini.parked).toBe(true)
+})
+
+test('a mon of its kind caught or traded since, even on show, keeps its place', async ($, on) => {
+  const { saved } = await startedWith($, on)
+  await run($, 'release haunter')
+  saved.stats.haunter = { xp: 1000, traded: { from: 'Misty', at: 1, trainer: 9 } }
+  expect(await run($, 'release undo haunter')).toContain('You have Haunter already')
+  expect(saved.stats.haunter.traded.from).toBe('Misty')
+})
+
+test('a fresh one that started over is replaced in the box too, and a mon is named as the list writes it', async ($, on) => {
+  const { saved } = await startedWith($, on)
+  await run($, 'release haunter')
+  // The fresh Haunter that took its place, put back in the box for Dratini
+  saved.stats.haunter = { xp: 1000, parked: true }
+  await run($, 'dratini')
+  expect(await run($, 'release undo Haunter')).toBe('Haunter comes back to your box in place of the fresh one, just as it was.')
+  expect(saved.stats.haunter).toMatchObject({ xp: STATS.haunter.xp, parked: true })
+})
+
+test('Cozy mode fills the bin, and takes nothing back', async ($, on) => {
+  const { saved } = await startedWith($, on)
+  await run($, 'mode cozy')
+  expect(await run($, 'release dratini')).toBe('You release Dratini. Bye-bye, Dratini!')
+  expect(saved.released.map((r) => r.mon)).toEqual(['dratini'])
+  expect(await run($, 'release undo dratini')).toBe('Released mons are set aside in Cozy mode. /pokemon mode trainer brings them back as they were.')
+  expect(saved.stats.dratini).toBeUndefined()
+})
+
 test('losing a mon under nuzlocke backs the save up first', async ($, on) => {
   const { files, saved, clock } = await startedWith($, on)
   saved.nuzlocke = true

@@ -102,7 +102,7 @@ test('a mon brought in that evolves by trade goes on show and evolves, keeping i
   await clock.advance(20000)
   expect(saved.mon).toBe('alakazam')
   expect(saved.stats.kadabra).toBeUndefined()
-  expect(saved.stats.alakazam).toMatchObject({ nickname: 'Spoony', learned: ['Psychic', 'Bide'], friendship: 70, traded: { from: 'Misty' } })
+  expect(saved.stats.alakazam).toMatchObject({ nickname: 'Spoony', learned: ['Psychic', 'Bide'], friendship: 70, traded: { from: 'Misty', trainer: expect.any(Number) } })
   expect(saved.dex.kadabra.caught).toBeDefined()
   expect(saved.journal.some((e) => e.text === 'Spoony came in a trade from Misty')).toBe(true)
   expect(await run($, 'trade import ' + code)).toBe('That mon came in already.')

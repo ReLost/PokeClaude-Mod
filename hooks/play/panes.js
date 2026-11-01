@@ -14,9 +14,11 @@ import { SPRITES } from '../frames.js'
 import { meterColumns } from '../meters.js'
 import { displayName } from '../names.js'
 import { stillSvg } from '../paint.js'
-import { dexPage } from '../pokedex.js'
+import { dexPage, MAP_BUDGET, PAGE_BUDGET } from '../pokedex.js'
 import { canEvolveNow, nameOf } from '../records.js'
 import { S } from '../state.js'
+import { mapSvg } from '../map-art.js'
+import { placeIndex, placeLine } from '../routes.js'
 import { settingsText } from '../texts.js'
 import { yearView } from '../yearly.js'
 import { clientKey, clientsDown } from '../clients.js'
@@ -214,7 +216,7 @@ export const panesChanged = () => {
 // settings as a sync may have changed them: the tabs draw again only once it changed, as
 // each draw sends them all to the desktop anew. However quiet, they draw again every
 // PANE_REDRAW_TICKS, for what time alone changes, as a day turning over.
-const TAB_KEYS = ['stats', 'dex', 'bag', 'journal', 'quests', 'gyms', 'league', 'tradesOut']
+const TAB_KEYS = ['stats', 'dex', 'bag', 'journal', 'quests', 'gyms', 'league', 'tradesOut', 'released', 'route']
 const PANE_REDRAW_TICKS = 60000 / TICK_MS
 let tabsSeen = null
 export async function refreshTabs($) {
@@ -325,11 +327,16 @@ export async function dexPaneProps($, fit) {
     (flavors && typeof flavors[key] === 'string' ? flavors[key] : null) ??
     (S.flavorReading === key ? 'Reading its entry…' : "Its entry couldn't be read. Click it to try again.")
   const dex = saved && typeof saved === 'object' ? saved : {}
-  const page = dexPage(dex, fit, S.dexFirst, flavorLine)
+  const mapShown = S.mapOn && !S.cozy
+  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - (mapShown ? MAP_BUDGET : 0))
   S.dexFirsts = page.firsts
   S.dexFirst = page.firsts[page.page]
   // The mon of the day under the goals, its cell marked
   const now = await $.clock.now()
   const daily = dailyLine(dex, now)
-  return { ...page, daily: monOfDay(dex, now), goals: daily ? [...page.goals, daily] : page.goals }
+  // Today's place and the mons of it still to catch, and the map of the routes once turned
+  // on, but not in Cozy mode, which sets them aside
+  const place = S.cozy ? null : placeLine(dex)
+  const map = mapShown ? mapSvg(dex, placeIndex()) : null
+  return { ...page, daily: monOfDay(dex, now), goals: daily ? [...page.goals, daily] : page.goals, place, map }
 }

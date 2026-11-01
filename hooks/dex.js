@@ -46,6 +46,12 @@ export const TIERS = {
 
 const STAGE_TIERS = ['common', 'uncommon', 'rare']
 export const SHINY_ODDS = 1 / 128
+// More chances at a shiny, as the games roll again for them: CHARM_ROLLS with the Shiny
+// Charm, given for every mon of the Pokédex caught but the mythical Mew, and MASUDA_ROLLS for
+// an Egg from a mon another trainer sent
+export const CHARM_ROLLS = 2
+export const MASUDA_ROLLS = 3
+export const hasShinyCharm = (dex) => DEX.every((key) => key === 'mew' || isCaught(dex?.[key]))
 const FEMALE_FORM = Object.fromEntries(Object.entries(BASE_FORM).map(([female, base]) => [base, female]))
 
 // Outside the short lists, a family's base form is common and each evolution a tier
@@ -79,6 +85,13 @@ export const SPECIAL = [...LEGENDARY, 'snorlax', 'porygon', 'abra', 'dratini', '
 export const WILD = DEX.filter((key) => !SPECIAL.includes(key) && (preEvolutionOf(key) === null || evolutionsOf(key).length > 0))
 // The Bug-type mons a failed command may call
 export const WILD_BUGS = BUGS.filter((key) => WILD.includes(key))
+
+// A wild mon not shiny yet turns shiny on one of extra more rolls, and the Shiny Charm's.
+// One that ran away comes back as it was.
+export function shinyRolled(pick, dex, random, extra = 0) {
+  const rolls = extra + (hasShinyCharm(dex) ? CHARM_ROLLS : 0)
+  return !pick.runaway && pick.variant === 'default' && rolls > 0 && random() < SHINY_ODDS * rolls
+}
 
 // A tier by weight, then a mon from it, out of the tiers with a mon in pool. random()
 // returns a number in [0, 1).

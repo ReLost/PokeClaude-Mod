@@ -5,7 +5,7 @@ import { isAuto } from '../autopilot.js'
 import { isAlerted } from '../bubble.js'
 import { canShowBuddy, isBuddyAsleep, isBuddyHome, startBuddyAttack, visitedBuddy } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
-import { pickWild, tierOf, WILD_BUGS } from '../dex.js'
+import { pickWild, shinyRolled, tierOf, WILD_BUGS } from '../dex.js'
 import { foeMoves, unmaskDitto, wildName } from '../encounter.js'
 import { startLevel } from '../evolutions.js'
 import { dropFor } from '../items.js'
@@ -205,6 +205,7 @@ export async function bugAfter($, tool, failed) {
   const now = await $.clock.now()
   if (now - S.lastBugAt < BUG_GAP_MS || Math.random() >= BUG_ODDS) return
   const pick = pickWild(Math.random, WILD_BUGS)
+  if (shinyRolled(pick, await $.store.get('dex'), Math.random)) pick.variant = 'shiny'
   const visit = visitOf(pick)
   if (!visit) return
   S.lastBugAt = now

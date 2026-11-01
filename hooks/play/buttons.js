@@ -329,8 +329,9 @@ async function stoneTurnedDown($, item, name) {
 }
 
 // A press in the box pane: box-pick-<mon> shows its card, box-prev and box-next turn the
-// page, box-show-<mon> puts it on show, box-buddy-<mon> makes it a buddy or puts it away, and
-// box-trade-<mon> asks to trade it away, box-tradeyes-<mon> doing it
+// page, box-show-<mon> puts it on show, box-buddy-<mon> makes it a buddy or puts it away,
+// box-trade-<mon> asks to trade it away, box-tradeyes-<mon> doing it, and box-back-<mon>
+// brings a released mon back
 async function pressBox($, key) {
   const [, verb, ...rest] = key.split('-')
   const name = rest.join('-')
@@ -347,7 +348,7 @@ async function pressBox($, key) {
   else if (verb === 'tradeyes') {
     S.tradeAsk = null
     reply = await pokemonCommand($, { args: 'trade ' + name + ' confirm' })
-  }
+  } else if (verb === 'back') reply = await pokemonCommand($, { args: 'release undo ' + name })
   if (verb === 'trade' || verb === 'tradeno' || verb === 'tradeyes') panesChanged()
   if (reply?.text) $.ui.toast(reply.text)
   $.ui.invalidate('ui.render')

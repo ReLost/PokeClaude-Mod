@@ -1,8 +1,8 @@
 // The debug probe: while /pokemon debug is on, every PROBE_TICKS the session adds to the
 // store, under probe, how its last stretch went, so a desktop slow to draw can be told from a
-// mod slow to tick: the ticks run against the time gone by, the frames the scene put out, the
-// draws of the pane and the band the desktop asked for, how long after a frame its draw came,
-// and the Clients that failed. The newest PROBE_SAMPLES are kept, ten minutes of them.
+// mod slow to tick: the ticks run against the time gone by, the frames the scene put out and
+// those held back for a frame not drawn yet, the draws of the pane and the band the desktop
+// asked for, how long after a frame its draw came, and the Clients that failed. The newest PROBE_SAMPLES are kept, ten minutes of them.
 
 import { TICK_MS } from '../constants.js'
 import { S } from '../state.js'
@@ -10,7 +10,7 @@ import { S } from '../state.js'
 const PROBE_TICKS = 5000 / TICK_MS
 const PROBE_SAMPLES = 120
 
-const fresh = (at) => ({ at, ticks: 0, frames: 0, pane: 0, band: 0, lagged: 0, lagMs: 0, maxLagMs: 0, faults: 0, frameAt: null })
+const fresh = (at) => ({ at, ticks: 0, frames: 0, held: 0, pane: 0, band: 0, lagged: 0, lagMs: 0, maxLagMs: 0, faults: 0, frameAt: null })
 
 // The probe on, from at, or off
 export function setProbe(on, at) {
@@ -26,6 +26,11 @@ export function probeFrame() {
   if (!S.probe) return
   S.probe.frames += 1
   S.probe.frameAt ??= Date.now()
+}
+
+// A frame held back for one the desktop hasn't drawn yet
+export function probeHeld() {
+  if (S.probe) S.probe.held += 1
 }
 
 // A draw the desktop asked for, of kind pane or band
@@ -62,6 +67,7 @@ export async function saveProbe($) {
     ticks: p.ticks,
     ticksDue: Math.round(wallMs / TICK_MS),
     frames: p.frames,
+    held: p.held,
     pane: p.pane,
     band: p.band,
     avgLagMs: p.lagged > 0 ? Math.round(p.lagMs / p.lagged) : null,

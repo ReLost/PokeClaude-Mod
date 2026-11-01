@@ -1,5 +1,6 @@
 import { test, expect, mock } from '../tests/kit.ts'
 import { compareVersions, LATEST_NEWS, NEWS } from './news.js'
+import { dayKey } from './journal.js'
 import { ACHIEVEMENTS, cardHtml, RIBBONS, trainerStats, typeMedals } from './card.js'
 import { BUGS, DEX, mergedDexEntry } from './dex.js'
 import { flavorFrom, dexInfoLines } from './dexinfo.js'
@@ -73,6 +74,7 @@ async function startedWith($, on, extra: Record<string, unknown> = {}, env: Reco
 }
 
 const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
+const MAP = 'Map of Kanto'
 
 const mount = ($, requestId: string, title: string) =>
   $.ui.mount({
@@ -321,7 +323,7 @@ test('a page of the Pokédex has one click layer a row, not one a cell, each spo
   await startedWith($, on, { dex: { pidgey: { seen: 1, caught: 1 } } })
   const view = await mount($, 'pokedex', 'Pokédex')
   const nodes = nodesOf(await view.drawn())
-  const pictures = nodes.filter((n) => n.type === 'Svg').length
+  const pictures = nodes.filter((n) => n.type === 'Svg' && propsOf(n).alt !== MAP).length
   const layers = nodes.filter((n) => n.type === 'Client' && (n.key ?? propsOf(n).key).startsWith('dex-row-'))
   expect(layers.length).toBeLessThan(pictures)
   expect(layers.reduce((sum, n) => sum + propsOf(n).props.spots.length, 0)).toBe(pictures)
@@ -337,7 +339,7 @@ test('/pokemon dex on the desktop opens the Pokédex grid, a page at a time, wit
   expect(opened).toContain('pokedex')
 
   const view = await mount($, 'pokedex', 'Pokédex')
-  const pictures = async () => nodesOf(await view.drawn()).filter((n) => n.type === 'Svg').map((n) => propsOf(n).alt)
+  const pictures = async () => nodesOf(await view.drawn()).filter((n) => n.type === 'Svg' && propsOf(n).alt !== MAP).map((n) => propsOf(n).alt)
   const shown = async () => textOf(await view.drawn())
   expect(await shown()).toContain('Seen 2, caught 1 of 151.')
   expect(await shown()).toContain('Page 1 of 8')
@@ -373,7 +375,7 @@ test('the Pokédex pane fits more mons to a page as it grows, and keeps the page
   await mount($, 'pokemon', 'Pokémon')
   await run($, 'dex')
   const view = await mount($, 'pokedex', 'Pokédex')
-  const pictures = async () => nodesOf(await view.drawn()).filter((n) => n.type === 'Svg').length
+  const pictures = async () => nodesOf(await view.drawn()).filter((n) => n.type === 'Svg' && propsOf(n).alt !== MAP).length
   expect(await pictures()).toBe(20)
   await view.press({ key: 'dex-next', in: 'dex-pager' })
   await view.press({ key: 'dex-next', in: 'dex-pager' })
@@ -747,8 +749,34 @@ test('a page of the Pokédex shows 40 mons at most, however big the pane', async
     requestId: 'pokedex',
     props: { title: 'Pokédex', isFocused: false, bodyColumns: 200, placement: 'dock', scroll: { offset: 0, bodyRows: 200 }, view: {} },
   })
-  expect(nodesOf(await view.drawn()).filter((n) => n.type === 'Svg')).toHaveLength(40)
+  expect(nodesOf(await view.drawn()).filter((n) => n.type === 'Svg' && propsOf(n).alt !== MAP)).toHaveLength(40)
   expect(textOf(await view.drawn())).toContain('Page 1 of 4')
+})
+
+test("the Pokédex shows the map of Kanto with today's place once turned on, but not in Cozy mode", async ($, on) => {
+  const { saved } = await startedWith($, on, { route: { index: 3, day: dayKey(0) }, dex: { pikachu: { seen: 1, caught: 1 } } })
+  const view = await mount($, 'pokedex', 'Pokédex')
+  // The map is off by default, today's place told all the same
+  expect(nodesOf(await view.drawn()).filter((n) => n.type === 'Svg' && propsOf(n).alt === MAP)).toHaveLength(0)
+  expect(textOf(await view.drawn())).toContain('Today: 🌲 Viridian Forest. Not caught here yet: Caterpie, Metapod, Weedle, and Kakuna.')
+  expect(await run($, 'settings')).toMatch(/ map on\|off +off +The map of Kanto/)
+  expect(await run($, 'map on')).toBe('The Pokédex tab shows the map of Kanto under its mons.')
+  expect(saved.kantoMap).toBe(true)
+  expect(textOf(await view.drawn())).toContain('Today: 🌲 Viridian Forest. Not caught here yet: Caterpie, Metapod, Weedle, and Kakuna.')
+  expect(nodesOf(await view.drawn()).filter((n) => n.type === 'Svg' && propsOf(n).alt === MAP)).toHaveLength(1)
+  await run($, 'mode cozy')
+  expect(textOf(await view.drawn())).not.toContain('🗺 Kanto')
+})
+
+test('the box lists the mons released lately, and a click brings one back', async ($, on) => {
+  const stats = { ...structuredClone(STATS), dratini: { xp: 31 ** 3, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } } }
+  const { saved } = await startedWith($, on, { stats })
+  await run($, 'release dratini')
+  const view = await mount($, 'box', 'Box')
+  expect(textOf(await view.drawn())).toContain('↩ Released lately')
+  await view.press({ key: 'box-back-dratini', in: 'box-released' })
+  expect(saved.stats.dratini.xp).toBe(31 ** 3)
+  expect(textOf(await view.drawn())).not.toContain('↩ Released lately')
 })
 
 test('a mon\'s card in the box tells the story of its first catch, as the Pokédex keeps it', async ($, on) => {

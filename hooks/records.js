@@ -16,6 +16,17 @@ export const togetherOf = (name) => {
   return ['ms', 'turns', 'days'].every((key) => Number.isFinite(together?.[key])) ? together : null
 }
 
+// A mon that came in a trade from another trainer, not one you sent yourself. A trade from
+// before codes were kept with their sender's number counts as yours.
+export const fromAnotherTrainer = (trainerId) => (name) => {
+  const sender = S.stats[name]?.traded?.trainer
+  return Number.isFinite(sender) && sender !== trainerId
+}
+
+// The ribbons a mon earns for the hours of work you spend together
+export const TOGETHER_RIBBONS = [{ name: 'Work', hours: 10 }, { name: 'Partner', hours: 50 }, { name: 'Best Friends', hours: 100 }]
+export const ribbonsAt = (ms) => TOGETHER_RIBBONS.filter((ribbon) => ms >= ribbon.hours * 3600000)
+
 // A nickname lives in the mon's record too, so it follows the mon through evolution
 export const nameOf = (name) => S.stats[name]?.nickname ?? displayName(name)
 

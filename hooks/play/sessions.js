@@ -12,6 +12,7 @@ import { presentsOf } from '../present.js'
 import { questsOf } from '../quests.js'
 import { HEAL_MS, nameOf } from '../records.js'
 import { currentMode, modeOf } from '../modes.js'
+import { routeOf } from '../routes.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isFainted, isGone, isTuckedIn } from '../status.js'
@@ -172,10 +173,17 @@ async function syncBonuses($) {
   }
   S.syncOn = (await $.store.get('sync')) === true
   S.nuzlockeOn = (await $.store.get('nuzlocke')) === true
+  S.mapOn = (await $.store.get('kantoMap')) === true
   S.restedTurns = Number(await $.store.get('rested')) || 0
   S.luckyTurns = Number(await $.store.get('lucky')) || 0
   S.sootheTurns = Number(await $.store.get('soothe')) || 0
   S.quests = questsOf(await $.store.get('quests'), dayKey(S.nowMs))
+  // Today's place another session moved to, its scenery and map here too
+  const route = routeOf(await $.store.get('route'))
+  if (JSON.stringify(route) !== JSON.stringify(S.route)) {
+    S.route = route
+    $.ui.invalidate('ui.render')
+  }
   // Read first, so a present that started opening meanwhile keeps the list it opened from
   const presents = presentsOf(await $.store.get('presents'))
   if (!S.opening && !S.opened && !S.cozy) S.presents = presents

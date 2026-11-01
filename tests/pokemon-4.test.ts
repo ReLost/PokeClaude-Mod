@@ -398,7 +398,7 @@ test('release keeps a caught species in the Pokédex, and the box marks it when 
   const run = async (args: string) => (await $.command.run({ command: 'pokemon', args })).text
   expect(await run('box')).toContain('\nPidgey ◓, Lv. 5')
 
-  expect(await run('release pidgey')).toBe('You release Pidgey. Bye-bye, Pidgey!')
+  expect(await run('release pidgey')).toBe('You release Pidgey. Bye-bye, Pidgey! /pokemon release undo pidgey brings it back within a week.')
   expect(saved.stats.pidgey).toBeUndefined()
   expect(saved.dex.pidgey.caught).toEqual(expect.any(Number))
 

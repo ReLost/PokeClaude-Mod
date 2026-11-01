@@ -4,13 +4,13 @@
 import { eggRowSvg, presentRowSvg } from '../band.js'
 import { buddyRows } from '../buddy.js'
 import { hearts } from '../card.js'
-import { IMAGE_WAIT_TICKS } from '../constants.js'
+import { IMAGE_WAIT_TICKS, TICK_MS } from '../constants.js'
 import { bandZoom } from '../layout.js'
 import { filledIcons, STAT_ICONS } from '../meters.js'
 import { buddyCells, buddySvg, cellsNow, drawsHearts, drawsImage, heartsImage, imageNow, svgNow } from '../paint.js'
 import { S } from '../state.js'
 import { logOnce } from './errors.js'
-import { probeFrame } from './probe.js'
+import { probeFrame, probeHeld } from './probe.js'
 
 // Send the frame only when it differs from the last one sent or drawn. A resize can
 // remount the band, and the host then refuses frames for the old one, so a refused
@@ -132,12 +132,26 @@ export function redrawSvg($) {
 
 // A new frame draws again only what reads the frame count while drawing, the scene in the
 // pane or the band, where an invalidate would draw every one of the mod's tabs too, a turn's
-// streaming reply waiting behind them on the way to the desktop
+// streaming reply waiting behind them on the way to the desktop. A frame the desktop hasn't
+// drawn yet holds the next one back, so a desktop slow to draw is never sent frames faster
+// than it draws them, and gets the newest scene once it's ready; one not drawn in
+// FRAME_WAIT_TICKS, a second, as in a pane not shown, is let go of.
+const FRAME_WAIT_TICKS = 1000 / TICK_MS
 let frame = 0
+let waitingSince = null
 export function nextFrame($) {
+  if (waitingSince !== null && S.tick - waitingSince < FRAME_WAIT_TICKS) {
+    probeHeld()
+    return
+  }
+  waitingSince = S.tick
   frame += 1
   probeFrame()
   $.state.set({ plugin: 'pokemon-mod', key: 'frame' }, frame).catch((err) => logOnce($, err))
+}
+// The pane or the band drawn, which lets the next frame go
+export function frameDrawn() {
+  waitingSince = null
 }
 export function readFrame($) {
   return $.state.get({ plugin: 'pokemon-mod', key: 'frame' })

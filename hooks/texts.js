@@ -10,7 +10,7 @@ import { currentMode } from './modes.js'
 import { displayName } from './names.js'
 import {
   conditionOf, downReply, EVOLVE_FRIENDSHIP, FRIENDSHIP_MAX, friendshipLine, friendshipOf, friendshipWords, fullNameOf, goneLine, levelOf,
-  nameOf, ownsKind, readyToEvolve, recordXp, stoneButtonLevel, togetherOf, xpOf,
+  nameOf, ownsKind, readyToEvolve, recordXp, ribbonsAt, stoneButtonLevel, togetherOf, xpOf,
 } from './records.js'
 import { MONS } from './sprites.js'
 import { S } from './state.js'
@@ -124,13 +124,16 @@ function metAt(name, dex) {
 }
 
 // The Box card's diary of a mon, like ["Met on Sep 3, 2026", "Together: 41 h of work over
-// 23 days, 212 turns"], its time counted from the turns it was on show or a buddy for
+// 23 days, 212 turns", "🎀 Work Ribbon"], its time counted from the turns it was on show or
+// a buddy for. Cozy mode leaves the ribbons out.
 export function diaryLines(name, dex) {
   const met = metAt(name, dex)
   const together = togetherOf(name)
+  const ribbons = together && !S.cozy ? ribbonsAt(together.ms).map((ribbon) => ribbon.name + ' Ribbon') : []
   return [
     met === null ? null : 'Met on ' + shortDate([new Date(met).getMonth() + 1, new Date(met).getDate()]) + ', ' + new Date(met).getFullYear(),
     together?.turns > 0 ? 'Together: ' + hours(together.ms) + ' of work over ' + plural(together.days, 'day') + ', ' + plural(together.turns, 'turn') : null,
+    ribbons.length > 0 ? '🎀 ' + ribbons.join(', ') : null,
   ].filter(Boolean)
 }
 
@@ -322,10 +325,12 @@ export const HELP = [
     ['bag', 'Your items: evolution stones, a Link Cable, Rare Candy, a Lucky Egg, a Soothe Bell, an Everstone, the Poké Flute. On the desktop it also opens the Bag tab, where a click on an item uses it on a mon'],
     ['use <item> [mon]', 'Use an item from the bag, on the mon on show unless you name another'],
     ['garden', "Your berry garden: each tool call that works waters its plots, and ripe berries go to the bag, the next feed using one. On the desktop it also opens the Garden tab"],
+    ['map', "Kanto's places, a new one each day of work: today's, whose wild mons come more often and whose scenery the band shows, and each one's mons caught"],
     ['journal', 'What happened to your mons lately: Eggs, catches, levels, evolutions, friendship, unlocks, Bugs. On the desktop it also opens the Journal tab'],
     ['quests', "Today's three quests and how far along they are, like \"Catch a Water type\" or \"Pet 3 different mons\". Each done gives an item, all three a Rare Candy too, and they're new each day. /pokemon quests off turns them off, and on back on"],
     ['year', 'Your year so far: mons caught, levels, turns and hours with Claude, streaks, top tools and projects. On the desktop it also opens a tab of its own, which opens by itself the first session from Dec 31 on'],
     ['release <mon>', 'Release a mon, so it starts over'],
+    ['release undo [mon]', 'List the mons released in the last week, or bring one back as it was. The Box tab lists them too'],
     ['favorite [mon]', 'Pick the mon your Trainer Card shows'],
     ['card [name]', 'Save your Trainer Card as a web page, under your name if given. card theme red, blue, yellow, or gold colors its frame'],
     ['backup', 'Back up the save now. It also backs itself up as a session starts, and before a release or a loss'],
@@ -360,6 +365,7 @@ export const HELP = [
     ['bugs', 'A failed command may call a wild Bug', () => onOff(S.bugsOn)],
     ['events', 'The calendar\'s events', () => onOff(S.eventsOn)],
     ['weather', 'Stars and the moon at night, clouds at dawn and dusk, rain after a run of errors', () => onOff(S.weatherOn)],
+    ['map on|off', "The map of Kanto's places under the Pokédex tab", () => onOff(S.mapOn)],
     ['nuzlocke', 'A fainted mon is lost for good', () => onOff(S.nuzlockeOn)],
   ]],
 ]

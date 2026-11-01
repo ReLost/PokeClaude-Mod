@@ -1,9 +1,13 @@
 import { expect, mock, test } from './kit.ts'
 import { SPRITES } from '../hooks/frames.js'
+import { dayKey } from '../hooks/journal.js'
 import { encodePng } from '../hooks/png.js'
 import {
   BAND, THEIRS, RASTER, paints, rightEdge, started, BUBBLE_OUTLINE, HOUR, startedWith, shutFrames, shown, ANSWERED, START_XP, toastsOf, colorsOf, pngSize, imageColors, adler32, pngParts, SMALL, startedSmall, PIKACHU, startSession, run,
 } from './helpers.ts'
+
+// Today's route at the clock's 0, as saved by a turn before, so a first turn moves no further
+const ROUTE_AT_0 = { index: 0, day: dayKey(0) }
 
 test('shutting the eyes paints skin over each eye and a lid on its bottom row, and nothing else', async () => {
   const wrong: string[] = []
@@ -163,7 +167,7 @@ test('a release keeps the records other sessions saved, and one in another sessi
   const { clock } = await startedWith($, on, saved, 0)
   // Another session raises Bulbasaur after this one started
   saved.stats = { ...saved.stats, bulbasaur: { xp: 125 } }
-  expect((await $.command.run({ command: 'pokemon', args: 'release pikachu' })).text).toBe('You release Pikachu. Bye-bye, Pikachu!')
+  expect((await $.command.run({ command: 'pokemon', args: 'release pikachu' })).text).toBe('You release Pikachu. Bye-bye, Pikachu! /pokemon release undo pikachu brings it back within a week.')
   expect(Object.keys(saved.stats).sort()).toEqual(['abra', 'bulbasaur'])
   // Another session releases the shown mon
   saved.stats = { bulbasaur: { xp: 125 } }
@@ -331,7 +335,7 @@ test('a level-up evolves Charmander into Charmeleon, and its record moves along'
   const toasts = toastsOf(on)
   on('turn.complete', () => ({ text: '' }))
   // One XP short of Lv. 16, where Charmander evolves
-  const saved: Record<string, any> = { mon: 'charmander', wander: false, stats: { charmander: { xp: 16 ** 3 - 1 } } }
+  const saved: Record<string, any> = { mon: 'charmander', wander: false, route: ROUTE_AT_0, stats: { charmander: { xp: 16 ** 3 - 1 } } }
   const { clock, blits } = await startedWith($, on, saved, 0)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await ui.find({ key: 'pokemon' })).props.rows).toBe(10)
@@ -360,7 +364,7 @@ test('a level-up evolves Charmander into Charmeleon, and its record moves along'
 test('with autoevolve off, a level-up waits for /pokemon evolve, and turning it back on evolves once idle', { timeoutMs: 30000 }, async ($, on) => {
   const toasts = toastsOf(on)
   on('turn.complete', () => ({ text: '' }))
-  const saved: Record<string, any> = { mon: 'charmander', wander: false, stats: { charmander: { xp: 16 ** 3 - 1 } } }
+  const saved: Record<string, any> = { mon: 'charmander', wander: false, route: ROUTE_AT_0, stats: { charmander: { xp: 16 ** 3 - 1 } } }
   const { clock } = await startedWith($, on, saved, 0)
   const run = async (args: string) => (await $.command.run({ command: 'pokemon', args })).text
   expect(await run('autoevolve')).toBe('Charmander waits for /pokemon evolve when it reaches its evolution level.')
@@ -381,7 +385,7 @@ test('with autoevolve off, a level-up waits for /pokemon evolve, and turning it 
 test('/pokemon stop during the evolution keeps Charmander', { timeoutMs: 30000 }, async ($, on) => {
   const toasts = toastsOf(on)
   on('turn.complete', () => ({ text: '' }))
-  const saved: Record<string, any> = { mon: 'charmander', stats: { charmander: { xp: 16 ** 3 - 1 } } }
+  const saved: Record<string, any> = { mon: 'charmander', route: ROUTE_AT_0, stats: { charmander: { xp: 16 ** 3 - 1 } } }
   const { clock } = await startedWith($, on, saved, 0)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   const stop = () => $.command.run({ command: 'pokemon', args: 'stop' })
@@ -807,10 +811,10 @@ test('/pokemon release drops a mon from the box, so it starts over at its first 
   expect(await run('release agumon')).toBe('Unknown mon "agumon". /pokemon box lists yours.')
   expect(await run('release bulbasaur')).toBe('Bulbasaur isn\'t in your box.')
 
-  expect(await run('release charizard')).toBe('You release Charizard. Bye-bye, Charizard!')
+  expect(await run('release charizard')).toBe('You release Charizard. Bye-bye, Charizard! /pokemon release undo charizard brings it back within a week.')
   expect(Object.keys(saved.stats)).toEqual(['pikachu'])
 
-  expect(await run('release pikachu')).toBe('You release Pikachu. Bye-bye, Pikachu! A fresh Pikachu takes its place.')
+  expect(await run('release pikachu')).toBe('You release Pikachu. Bye-bye, Pikachu! A fresh Pikachu takes its place. /pokemon release undo pikachu brings it back within a week.')
   expect(saved.stats).toEqual({})
   expect(saved.mon).toBe('pikachu')
   expect(await run('box')).toBe('Your box is empty. Pet or feed Pikachu, or finish a turn, to start raising it.')
@@ -858,7 +862,7 @@ test('a nickname with no other record leaves no record behind when taken away, a
   expect(saved.stats).toEqual({})
 
   await run('nickname Spoony')
-  expect(await run('release abra')).toBe('You release Spoony. Bye-bye, Spoony! A fresh Abra takes its place.')
+  expect(await run('release abra')).toBe('You release Spoony. Bye-bye, Spoony! A fresh Abra takes its place. /pokemon release undo abra brings it back within a week.')
   expect(saved.stats).toEqual({})
 })
 

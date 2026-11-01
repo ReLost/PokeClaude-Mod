@@ -1,8 +1,9 @@
 // The mons' records and the Pokédex in the store every session shares: saved, read back
 // fresh, and counted.
 
-import { mergedDexEntry } from '../dex.js'
+import { hasShinyCharm, mergedDexEntry } from '../dex.js'
 import { S } from '../state.js'
+import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
 
 // Mark a mon in the Pokédex as last saved by any session, so two sessions marking at once
@@ -16,6 +17,10 @@ export async function markDex($, key, patch) {
   dex[key] = entry
   await $.store.set('dex', dex)
   panesChanged()
+  if (hasShinyCharm(dex) && !hasShinyCharm(saved)) {
+    $.ui.toast('✨ Every Pokémon but Mew caught! Professor Oak gives you the Shiny Charm: shiny Pokémon turn up three times as often.')
+    note($, 'unlock', 'Got the Shiny Charm for a Pokédex complete but for Mew')
+  }
 }
 
 // A count kept in the store for the Trainer Card's records and achievements, one more

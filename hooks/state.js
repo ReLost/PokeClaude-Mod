@@ -159,6 +159,8 @@ export const S = {
   compactHinted: false,
   // The context's percent full as last read, null until read
   contextPercent: null,
+  // Today's place along the routes, as routes.js keeps it, null before the first
+  route: null,
   // The Egg carried, as egg.js keeps it, and while it hatches here, the tick it started
   egg: null,
   hatching: null,
@@ -232,6 +234,8 @@ export const S = {
   gardenWater: 0,
   // A button for a stone's or a trade's evolution the mon is ready for, as /pokemon stones sets
   stoneButton: true,
+  // The map of Kanto under the Pokédex tab, as /pokemon map on and off set
+  mapOn: false,
   // The bag as last read for the panes, and the S.paneVersion it was read at
   bagRead: null,
   // With /pokemon bugs off, a failed command calls no Bug

@@ -84,7 +84,7 @@ async function foldWeek($, day, today) {
   const { week, finished } = withDayWeeked(await $.store.get('week'), day)
   const ended = [finished, weekOf(today) !== week.week ? week : null].filter(Boolean)
   for (const done of ended) {
-    const summary = weekSummary(done, nameOf)
+    const summary = weekSummary(done, nameOf, S.cozy)
     if (!summary) continue
     journalWrites = journalWrites.then(() => logEntry($, summary)).catch((err) => logOnce($, err))
     await journalWrites

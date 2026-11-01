@@ -1,6 +1,7 @@
 import { test, expect, mock } from '../tests/kit.ts'
 import { daySummary, filteredJournal, journalDays, journalPage, journalText, seededJournal, withEntry, JOURNAL_MAX } from './journal.js'
 import { xpAt } from './levels.js'
+import { nodesOf, propsOf } from '../tests/helpers.ts'
 
 const STATS = { haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } } }
 const PIDGEY_EGG = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 299, total: 300 }
@@ -212,6 +213,9 @@ test('the journal pane\'s filters show only some kinds of entry', async ($, on) 
   const view = await mountJournal($)
   expect(textOf(await view.drawn())).toContain('Caught a wild Pidgey')
   await view.press({ key: 'journal-filter-Eggs', in: 'journal-filters' })
+  // A choice of one, as radio buttons: the one picked filled
+  const filters = propsOf(nodesOf(await view.drawn()).find((n) => n.type === 'Client' && (n.key ?? propsOf(n).key).startsWith('journal-filters'))).props.buttons
+  expect(filters.map((b) => b.label).slice(0, 3)).toEqual(['○ All', '● Eggs', '○ Catches'])
   const eggs = textOf(await view.drawn())
   expect(eggs).toContain('A Tentacool hatched from the Egg')
   expect(eggs).not.toContain('Caught a wild Pidgey')

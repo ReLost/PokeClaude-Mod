@@ -11,7 +11,7 @@ import { SPRITES } from '../frames.js'
 import { dropFor } from '../items.js'
 import { step } from '../motion.js'
 import { displayName } from '../names.js'
-import { friendshipOf, nameOf } from '../records.js'
+import { friendshipOf, fromAnotherTrainer, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
@@ -20,6 +20,7 @@ import { giveItem } from './bag.js'
 import { keepCaught } from './battling.js'
 import { logOnce } from './errors.js'
 import { fetchedSprite, loadCustom } from './fetching.js'
+import { trainerIdOf } from './gifting.js'
 import { note, tally } from './journaling.js'
 import { tip } from './tips.js'
 import { countUp } from './saving.js'
@@ -39,10 +40,12 @@ export async function eggTurn($) {
   const pair = daycarePair()
   const together = pair ? Number((await $.store.get('daycareTurns')) ?? 0) + 1 : 0
   const turns = Number((await $.store.get('eggTurns')) ?? 0) + 1
-  if (together >= DAYCARE_TURNS) return foundEgg($, daycareEgg(pair, Math.random), 'Your Day Care pair, ' + andList(pair.map(nameOf)) + ', found an Egg!')
-  if (turns >= EGG_TURNS) {
-    const dex = await $.store.get('dex')
-    return foundEgg($, newEgg(dex && typeof dex === 'object' ? dex : {}, Math.random), nameOf(S.mon) + ' found an Egg!')
+  if (together >= DAYCARE_TURNS || turns >= EGG_TURNS) {
+    const saved = await $.store.get('dex')
+    const dex = saved && typeof saved === 'object' ? saved : {}
+    if (turns >= EGG_TURNS && together < DAYCARE_TURNS) return foundEgg($, newEgg(dex, Math.random), nameOf(S.mon) + ' found an Egg!')
+    const masuda = pair.some(fromAnotherTrainer(await trainerIdOf($)))
+    return foundEgg($, daycareEgg(pair, Math.random, { dex, masuda }), 'Your Day Care pair, ' + andList(pair.map(nameOf)) + ', found an Egg!')
   }
   await $.store.set('eggTurns', turns)
   if (pair) await $.store.set('daycareTurns', together)

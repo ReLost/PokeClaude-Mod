@@ -22,6 +22,7 @@ import { claimOpening } from './presents.js'
 import { loadGyms } from './gyms.js'
 import { loadLeague, loadRoster } from './league.js'
 import { setProbe } from './probe.js'
+import { loadRoute } from './routing.js'
 import { saveStats } from './saving.js'
 import { keepVariantEarned, leaveBand, switchTo } from './switching.js'
 
@@ -66,9 +67,11 @@ export async function loadSave($) {
   if (Object.hasOwn(MOTIONS, savedMotion)) S.motion = savedMotion
   S.autoEvolve = (await $.store.get('autoEvolve')) !== false
   S.stoneButton = (await $.store.get('stoneButton')) !== false
+  S.mapOn = (await $.store.get('kantoMap')) === true
   S.autoGarden = (await $.store.get('autoGarden')) !== false
   await loadGyms($)
   await loadLeague($)
+  await loadRoute($)
   await loadRoster($)
   setProbe((await $.store.get('debug')) === true, await $.clock.now())
   for (const name of AUTOS) {

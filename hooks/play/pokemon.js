@@ -15,7 +15,7 @@ import { aWildName, catchCommand } from '../encounter.js'
 import { bagOf, bagText } from '../items.js'
 import { journalOf, journalText } from '../journal.js'
 import { leadWild } from '../layout.js'
-import { iconsFor, isFull, isHappiest, statNow } from '../meters.js'
+import { iconsFor, isFull, isHappiest, park, statNow } from '../meters.js'
 import { feed, pet } from '../motion.js'
 import { cozyAside, currentMode, MODES } from '../modes.js'
 import { displayName } from '../names.js'
@@ -45,6 +45,8 @@ import { forfeitGym, gymSwitched, gymsText, loadGyms, startGym } from './gyms.js
 import { loadLeague } from './league.js'
 import { giftCommand, redeemCommand } from './gifting.js'
 import { tradeCommand } from './trading.js'
+import { binRelease, takeBackCommand } from './releasing.js'
+import { mapCommand } from './routing.js'
 import { loadedWithin } from './loaded.js'
 import { daycarePair, hatchCommand } from './hatching.js'
 import { openCommand, presentCommand } from './presents.js'
@@ -289,6 +291,14 @@ export async function pokemonCommand($, e) {
     const seen = dex && typeof dex === 'object' ? dex : {}
     const daily = asked === 'dex' ? dailyLine(seen, S.nowMs) : null
     return { text: dexText(seen, asked.slice('dex'.length).trim(), await $.store.get('graveyard')) + (daily ? '\n' + daily : '') }
+  } else if (asked === 'map') {
+    return mapCommand($)
+  } else if (asked === 'map on' || asked === 'map off') {
+    S.mapOn = asked === 'map on'
+    await $.store.set('kantoMap', S.mapOn)
+    panesChanged()
+    $.ui.invalidate('ui.render')
+    return { text: S.mapOn ? 'The Pokédex tab shows the map of Kanto under its mons.' : 'The Pokédex tab leaves the map out. /pokemon map still lists the places.' }
   } else if (asked === 'birthday' || asked.startsWith('birthday ')) {
     return birthdayCommand($, asked.slice('birthday'.length).trim())
   } else if (asked === 'event') {
@@ -380,6 +390,8 @@ export async function pokemonCommand($, e) {
     return backupCommand($)
   } else if (asked === 'restore' || asked.startsWith('restore ')) {
     return restoreCommand($, asked.slice('restore'.length).trim())
+  } else if (asked === 'release undo' || asked.startsWith('release undo ')) {
+    return takeBackCommand($, asked.slice('release undo'.length).trim())
   } else if (asked === 'release' || asked.startsWith('release ')) {
     const wanted = asked.slice('release'.length).trim()
     if (MONS.includes(wanted)) {
@@ -388,9 +400,19 @@ export async function pokemonCommand($, e) {
     }
     // The shown mon starts over, so a foe it faced leaves
     if (wanted === S.mon && S.stats[wanted] && S.wild) fleeWild($)
+    // The record as it was goes in the bin, to bring back within days, its meters parked
+    // One that ran away isn't binned: releasing it only frees its place
+    const binnable = MONS.includes(wanted) && S.stats[wanted] && !isDead(wanted) && !hasRunAway(wanted)
+    if (binnable) park(wanted)
+    const kept = binnable ? S.stats[wanted] : null
     const result = releaseCommand(wanted)
+    // In the bin before it leaves the box
+    const binned = kept ? await binRelease($, wanted, kept) : false
     if (MONS.includes(wanted)) await saveRecords($, [wanted])
     $.ui.invalidate('ui.render')
+    if (binned && !S.cozy) return { text: result.text + ' /pokemon release undo ' + wanted + ' brings it back within a week.' }
+    // The bin keeps the further grown of a kind, so this one is gone for good
+    if (kept && !binned) return { text: result.text + ' The bin keeps your further grown ' + displayName(wanted) + ' from before, so this one is gone for good.' }
     return result
   } else if (asked === 'nickname' || asked.startsWith('nickname ')) {
     await freshen($, [S.mon])

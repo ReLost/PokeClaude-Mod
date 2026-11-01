@@ -28,6 +28,16 @@ test('a week runs Monday to Sunday, adds up the days that end in it, and sums it
   expect(weekSummary({ week: '2026-10-26', days: 0, levels: {} }, NAME)).toBeNull()
 })
 
+test('the week names the mon you spent the most time with, but not in Cozy mode', () => {
+  let { week } = withDayWeeked(null, { day: '2026-10-26', turns: 100, levels: {}, together: { dragonair: 3 * 3600000, pikachu: 1800000 } })
+  ;({ week } = withDayWeeked(week, { day: '2026-10-27', turns: 80, levels: {}, together: { pikachu: 4 * 3600000, abra: 'garbage' } }))
+  expect(week.together).toEqual({ dragonair: 3 * 3600000, pikachu: 4.5 * 3600000 })
+  expect(weekSummary(week, NAME).text).toBe('Week: 2 days, 180 turns. Mon of the week: Pikachu, 5 h')
+  expect(weekSummary(week, NAME, true).text).toBe('Week: 2 days, 180 turns')
+  // A few seconds together make no mon of the week
+  expect(weekSummary({ week: '2026-10-26', days: 1, turns: 1, together: { abra: 5000 } }, NAME).text).toBe('Week: 1 day, 1 turn')
+})
+
 test("the first answered turn of a new week writes the last week's summary in the journal, after its last day's", async ($, on) => {
   on('turn.complete', () => ({ text: '' }))
   const sunday = { day: '2026-10-25', turns: 4, caught: 1, hatched: 0, evolved: 0, levels: { abra: 1 } }

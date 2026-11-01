@@ -74,7 +74,7 @@ loses nothing: what one mode sets aside waits for you in the others.
 | Mons you can show | Your box | Any, and more fetched | Any |
 | Wild mons | Can hit back | Can hit back | Never hit back |
 | Fainting and running away | If you neglect it or lose a fight | Same | Never |
-| Items, Eggs, presents, quests, gyms, garden, trades | Yes | Yes | Set aside |
+| Items, Eggs, presents, quests, gyms, garden, trades, routes, ribbons | Yes | Yes | Set aside |
 | Autos (catch, hatch, feed, pet) | Off until you turn them on | Same | On |
 | Toasts | Everything | Everything | Only the big moments |
 
@@ -174,12 +174,13 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | **Your collection** | |
 | `box` | Every mon you've raised; on the desktop the Box tab |
 | `dex [mon]` | The mons you've seen and caught, and the mon of the day |
+| `map`, `map on`, `map off` | Kanto's places, a new one each day of work, and each one's mons caught; `on` adds a map of them under the Pokédex tab |
 | `party`, `party add <mon>`, `party remove <mon>` | The mons that come out for subagents, up to 5, and who each works for |
 | `party assign <agent> <mon>` | Send the same mon out for every subagent of a type, like `explore` |
 | `favorite <mon>` | Pick the mon your Trainer Card shows |
 | `card [name]` | Save your Trainer Card as a web page |
 | `trade <mon>`, `trade import <code>` | Send a mon to a friend as a code, or bring one in; a trade evolution happens as it arrives |
-| `release <mon>` | Release a mon, so it starts over |
+| `release <mon>`, `release undo [mon]` | Release a mon, so it starts over; it waits a week to be brought back |
 | `list` | Every mon name |
 | `new <mon>`, `new random`, `new gen3` | In Free mode, fetch a mon from gen 2 to 5 |
 | **Items, Eggs, and events** | |

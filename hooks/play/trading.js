@@ -152,7 +152,7 @@ async function importMon($, words) {
     ...(traded.shiny ? { variant: 'shiny' } : {}),
     ...(nickname ? { nickname } : {}),
     ...(traded.learned.length > 0 ? { learned: traded.learned } : {}),
-    traded: { from, at: S.nowMs },
+    traded: { from, at: S.nowMs, trainer: traded.trainer },
     met: S.nowMs,
   }
   await saveRecords($, [mon])

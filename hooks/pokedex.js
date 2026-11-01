@@ -1,4 +1,4 @@
-import { DEX, dexNumber, isCaught } from './dex.js'
+import { DEX, dexNumber, hasShinyCharm, isCaught } from './dex.js'
 import { dexInfoLines } from './dexinfo.js'
 import { displayName } from './names.js'
 import { pagesWithin } from './pages.js'
@@ -12,8 +12,10 @@ import { dexEntryLines } from './texts.js'
 const SEEN_SHADE = 0x9a9ab0
 const UNSEEN_SHADE = 0x4a4a5a
 // The characters a page's pictures may take, under the 100,000 a drawn tree may hold. A
-// mon's SVG takes up to 7,000 in color and about 500 as a silhouette.
+// mon's SVG takes up to 7,000 in color and about 500 as a silhouette. The map of Kanto under
+// the Pokédex, when shown, takes MAP_BUDGET of it.
 export const PAGE_BUDGET = 80000
+export const MAP_BUDGET = 6000
 
 // A character cell's width over its height on the desktop, and the rows the pane gives the
 // count, the arrows, and the entry around the grid
@@ -44,8 +46,8 @@ const pictureOf = (dex, key) => {
   return stillSvg(key, 'default', entry ? SEEN_SHADE : UNSEEN_SHADE)
 }
 
-// The dex in pages of at most fit mons, each page's pictures within PAGE_BUDGET
-export const dexPages = (dex, fit) => pagesWithin(DEX, fit, (key) => pictureOf(dex, key).length, PAGE_BUDGET)
+// The dex in pages of at most fit mons, each page's pictures within budget
+export const dexPages = (dex, fit, budget = PAGE_BUDGET) => pagesWithin(DEX, fit, (key) => pictureOf(dex, key).length, budget)
 
 // A mon's cell: its number, its name once met, its picture, and its entry, the lines of
 // dexinfo.js after the first, with the entry's text from flavorLine
@@ -67,8 +69,8 @@ function dexGoals(seen, caught) {
 
 // The page holding the mon first, or the first page, with each page's first mon so the
 // arrows can turn to the next or the last
-export function dexPage(dex, fit, first = null, flavorLine = () => null) {
-  const pages = dexPages(dex, fit)
+export function dexPage(dex, fit, first = null, flavorLine = () => null, budget = PAGE_BUDGET) {
+  const pages = dexPages(dex, fit, budget)
   const page = Math.max(0, pages.findIndex((keys) => keys.includes(first)))
   const met = DEX.filter((key) => dex[key] && typeof dex[key] === 'object')
   const caught = met.filter((key) => isCaught(dex[key])).length
@@ -76,7 +78,7 @@ export function dexPage(dex, fit, first = null, flavorLine = () => null) {
     page,
     pages: pages.length,
     firsts: pages.map((keys) => keys[0]),
-    head: 'Seen ' + met.length + ', caught ' + caught + ' of ' + DEX.length + '.',
+    head: 'Seen ' + met.length + ', caught ' + caught + ' of ' + DEX.length + '.' + (hasShinyCharm(dex) ? ' ✨ Shiny Charm: shinies come three times as often.' : ''),
     goals: dexGoals(met.length, caught),
     entries: pages[page].map((key) => entryOf(dex, key, flavorLine)),
   }

@@ -4,6 +4,16 @@
 
 export const NEWS = [
   {
+    version: '0.65.0',
+    items: [
+      "Routes: each day of work takes you to the next place of Kanto, Route 1 to Cerulean Cave, its scenery behind your mon and about half the wild mons that come by chance ones found there. The Pokédex tab tells where you are and which of its mons you haven't caught, /pokemon map lists every place's mons caught, and a map of Kanto under the Pokédex tab can be turned on in Settings.",
+      'Ribbons for the hours you work together: Work at 10 h, Partner at 50 h, Best Friends at 100 h, on the Box card, and the week sums up with the mon of the week, the one you spent the most time with.',
+      'The Shiny Charm, for every mon of the Pokédex caught but Mew: shinies come three times as often. A Day Care Egg from a mon another trainer sent you is four times as likely to be shiny, the Masuda method.',
+      'A release bin: a mon released waits a week, and /pokemon release undo or the Box tab brings it back just as it was.',
+      'When the desktop app is slow to draw, the mod sends it the next frame only once it drew the last, so it never falls behind and shows the scene as it is now, a feed or a move included.',
+    ],
+  },
+  {
     version: '0.64.1',
     items: [
       "Trades are safer: a nickname or trainer name in Japanese, emoji, or other wide characters no longer makes a code that can't be read, a code is read back before the mon leaves, a double click sends one code, and a code can't come in twice by adding letters to it.",

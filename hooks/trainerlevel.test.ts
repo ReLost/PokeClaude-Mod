@@ -124,7 +124,9 @@ test('the emblem grows a part with each level, Settings shows the one reached wi
   await startedWith($, on, { trainerLevel: 3 })
   const settings = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'settings', props: { ...PANE, title: 'Settings', placement: 'tab' } })
   const alts: string[] = []
+  const texts: string[] = []
   const walk = (node) => {
+    if (typeof node === 'string') return texts.push(node)
     if (!node || typeof node !== 'object') return
     const p = node.props ?? node
     if (node.type === 'Svg') alts.push(p.alt)
@@ -133,6 +135,9 @@ test('the emblem grows a part with each level, Settings shows the one reached wi
   walk(await settings.drawn())
   expect(alts.slice(0, 2)).toEqual(['Trainer emblem, Lv. 3', 'Trainer emblem, Lv. 1'])
   expect(alts.filter((a) => a.startsWith('Trainer emblem'))).toHaveLength(11)
+  // What the levels open, a word each, the ones still shut locked with their level
+  expect(texts).toEqual(expect.arrayContaining(['🐣 Your mon', '📦 Box', '🏟 Gyms', '🔒 Eggs Lv. 4', '🔒 Settings Lv. 10']))
+  expect(texts.some((t) => t.includes('Every setting:'))).toBe(false)
   const html = cardHtml({ trainerLevel: 3, stats: {} }, 0)
   expect(html).toContain('Trainer Lv. 3')
   expect(html).toContain(emblemSvg(3))

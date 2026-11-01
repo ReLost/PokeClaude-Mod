@@ -7,7 +7,7 @@ import { currentMode, MODE_INFO, MODE_ROWS, MODES } from '../modes.js'
 import { S } from '../state.js'
 import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
 import { GYMS } from '../gyms.js'
-import { isOpen, roadmapLines } from '../trainerlevel.js'
+import { isOpen, roadmapLines, TRAINER_LEVELS } from '../trainerlevel.js'
 import { SETTINGS } from '../texts.js'
 import { buttonsClient, radioButtons } from './buttons.js'
 
@@ -81,7 +81,7 @@ const SECTIONS = [
   ['⚔️', 'Game', { showall: ['🔓', 'Show everything'], difficulty: ['🏆', 'Difficulty'], foes: ['🥊', 'Wild mons hit back'], nuzlocke: ['💀', 'Nuzlocke'], mode: ['🎮', 'Mode'], autoevolve: ['✨', 'Evolve on its own'], stones: ['💎', 'Stone evolution button'], quests: ['📜', 'Daily quests'] }],
   ['🐾', 'Care', { needs: ['🍓', 'Food and happiness'], autogarden: ['🌱', 'Auto garden'], wander: ['👣', 'Wander while idle'] }],
   ['🤖', 'Auto', { autocatch: ['🎯', 'Auto catch'], autohatch: ['🥚', 'Auto hatch'], autoopen: ['🎁', 'Auto open'], autofeed: ['🫐', 'Auto feed'], autopet: ['💗', 'Auto pet'] }],
-  ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'] }],
+  ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'], map: ['🗺️', 'Map of Kanto'] }],
   ['🖥️', 'Display', { pane: ['🪟', 'Docked pane'], width: ['↔️', 'Pane width'], size: ['🔍', 'Band size'], emoji: ['😀', 'Emoji meters'] }],
   ['⚡', 'Performance', { motion: ['🎞️', 'Smoothness'], images: ['🖼️', 'Pixel images'] }],
   ['🔗', 'Sessions', { sync: ['🔄', 'Same mon in every session'] }],
@@ -103,7 +103,7 @@ function settingRow(elements, [usage, does, value], [icon, label], columns) {
   const flip = choices.length > 0 ? ' ' + (now === 'on' ? 'off' : 'on') : ''
   const buttons = toggle
     ? [{ key: 'setting:' + name + flip, label: now === 'on' ? 'Turn off' : 'Turn on' }]
-    : choices.map((choice) => ({ key: 'setting:' + name + ' ' + choice, label: choice, ...(choice === now ? { variant: 'primary' } : {}) }))
+    : radioButtons(choices.map((choice) => ({ key: 'setting:' + name + ' ' + choice, label: choice })), 'setting:' + name + ' ' + now)
   return Box({
     flexDirection: 'row',
     gap: 1,
@@ -130,12 +130,12 @@ function section(elements, [icon, title, named], rows, columns) {
 }
 
 // The settings Cozy mode sets aside, which it leaves out
-const COZY_ASIDE = ['difficulty', 'foes', 'nuzlocke', 'quests', 'autohatch', 'autoopen', 'autogarden']
+const COZY_ASIDE = ['difficulty', 'foes', 'nuzlocke', 'quests', 'autohatch', 'autoopen', 'autogarden', 'map']
 // The settings only the terminal heeds, which the desktop's tab leaves out: pixel images draw
 // the terminal's band, and a pane dragged wider on the desktop wins over its width
 const TERMINAL_ONLY = ['images', 'width']
 // The settings of a feature the trainer's level opens, left out until then
-const OPENED_BY = { difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', quests: 'quests', autogarden: 'garden', stones: 'bag', autohatch: 'eggs', autoopen: 'bag' }
+const OPENED_BY = { difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', quests: 'quests', autogarden: 'garden', stones: 'bag', autohatch: 'eggs', autoopen: 'bag', map: 'collection' }
 
 // The Settings tab, columns wide: every setting, in its section
 export function settingsScreen(elements, columns) {
@@ -147,12 +147,14 @@ export function settingsScreen(elements, columns) {
   const sections = [...SECTIONS, ...(others.length > 0 ? [['⚙', 'Other', {}]] : [])].map((s) =>
     section(elements, s, s[1] === 'Other' ? others : Object.keys(s[2]).map((name) => shown.find((row) => nameOf(row) === name)).filter(Boolean), columns - 2),
   )
-  // The trainer's level on top, its emblem beside it, and what each level opens, each with
-  // the emblem it brings, a grey one until reached
+  // The trainer's level on top, its emblem beside it, then every level's emblem in a row, a
+  // grey one until reached, and what the levels open, a word each, one still shut locked
   const reached = S.trainerLevel ?? 1
-  const [level, ...steps] = roadmapLines(reached, S.trainerXp)
+  const [level] = roadmapLines(reached, S.trainerXp)
   const emblem = (at, px, crowned = false, laurel = false) => Svg({ source: emblemSvg(at, at > reached, crowned, laurel), alt: 'Trainer emblem, Lv. ' + at, width: EMBLEM_WIDTH * px, height: EMBLEM_HEIGHT * px })
-  const step = (line, i) => Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [emblem(i + 1, 1), Text({ dimColor: i + 1 > reached, children: [line] })] })
+  const unlock = (l) => ([icon, word]) => Text({ dimColor: l.level > reached, children: [(l.level > reached ? '🔒 ' : icon + ' ') + word + (l.level > reached ? ' Lv. ' + l.level : '')] })
+  const tiers = Box({ flexDirection: 'row', flexWrap: 'wrap', gap: 1, children: TRAINER_LEVELS.map((l) => emblem(l.level, 1)) })
+  const unlocks = Box({ flexDirection: 'row', flexWrap: 'wrap', columnGap: 3, children: TRAINER_LEVELS.flatMap((l) => l.unlocks.map(unlock(l))) })
   const trainer = Box({
     flexDirection: 'column',
     children: [
@@ -161,7 +163,7 @@ export function settingsScreen(elements, columns) {
         paddingLeft: 2,
         flexDirection: 'column',
         gap: 1,
-        children: [Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [emblem(reached, 4, Object.keys(S.gyms).length === GYMS.length, S.league.fame.length > 0), Text({ bold: true, children: [level] })] }), Box({ flexDirection: 'column', children: steps.map(step) })],
+        children: [Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [emblem(reached, 4, Object.keys(S.gyms).length === GYMS.length, S.league.fame.length > 0), Text({ bold: true, children: [level] })] }), tiers, unlocks],
       }),
     ],
   })

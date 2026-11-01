@@ -1,5 +1,5 @@
 import { SPARKLE, stamp } from './art.js'
-import { DEX, dexKey, isCaught, LEGENDARY, pickWild, SPECIAL, tierOf } from './dex.js'
+import { CHARM_ROLLS, DEX, dexKey, hasShinyCharm, isCaught, LEGENDARY, MASUDA_ROLLS, pickWild, SPECIAL, tierOf } from './dex.js'
 import { BABY_OF, preEvolutionOf } from './evolutions.js'
 import { MONS } from './sprites.js'
 
@@ -14,6 +14,11 @@ import { MONS } from './sprites.js'
 export const EGG_TURNS = 40
 export const EGG_STEPS = { common: 300, uncommon: 500, rare: 800 }
 const EGG_SHINY_ODDS = 1 / 64
+
+// An Egg's shiny or not, with the Shiny Charm's rolls and, for an Egg from a mon another
+// trainer sent, the Masuda method's
+const eggVariant = (dex, random, odds = EGG_SHINY_ODDS, masuda = false) =>
+  random() < odds * (1 + (hasShinyCharm(dex) ? CHARM_ROLLS : 0) + (masuda ? MASUDA_ROLLS : 0)) ? 'shiny' : 'default'
 // How long the Egg shakes before it bursts, and how long the burst takes
 export const HATCH_TICKS = 60
 const BURST_TICKS = 16
@@ -64,7 +69,7 @@ export function newEgg(dex, random) {
   const bases = DEX.filter((key) => preEvolutionOf(key) === null && !SPECIAL.includes(key))
   const uncaught = bases.filter((key) => !isCaught(dex[key]))
   const { mon, key, tier } = pickWild(random, uncaught.length > 0 ? uncaught : bases)
-  return { mon, key, tier, variant: random() < EGG_SHINY_ODDS ? 'shiny' : 'default', steps: 0, total: EGG_STEPS[tier] }
+  return { mon, key, tier, variant: eggVariant(dex, random), steps: 0, total: EGG_STEPS[tier] }
 }
 
 // An Egg of the tier given as a gift: a base form of that rarity, one not caught yet when there
@@ -74,7 +79,7 @@ export function tierEgg(dex, tier, random) {
   const uncaught = bases.filter((key) => !isCaught(dex[key]))
   const pool = uncaught.length > 0 ? uncaught : bases
   const mon = pool[Math.floor(random() * pool.length)]
-  return { mon, key: mon, tier, variant: random() < EGG_SHINY_ODDS ? 'shiny' : 'default', steps: 0, total: EGG_STEPS[tier] }
+  return { mon, key: mon, tier, variant: eggVariant(dex, random), steps: 0, total: EGG_STEPS[tier] }
 }
 
 // An event's present: an Egg holding one of its mons, base forms, one not caught yet when
@@ -84,13 +89,14 @@ export function giftEgg(mons, dex, random) {
   const pool = uncaught.length > 0 ? uncaught : mons
   const mon = pool[Math.floor(random() * pool.length)]
   const tier = tierOf(mon)
-  return { mon, key: mon, tier, variant: random() < EGG_SHINY_ODDS ? 'shiny' : 'default', steps: 0, total: EGG_STEPS[tier] }
+  return { mon, key: mon, tier, variant: eggVariant(dex, random), steps: 0, total: EGG_STEPS[tier] }
 }
 
 // Two buddies out together, both at DAYCARE_FRIENDSHIP or more, find an Egg every
 // DAYCARE_TURNS answered turns they spend so while no Egg is carried, as the Day Care's
 // pairs do in the games. Inside is the base form of one of their families, at twice the
-// odds of a shiny. A legendary mon never breeds.
+// odds of a shiny, and more when one of them came from another trainer. A legendary mon
+// never breeds.
 export const DAYCARE_TURNS = 20
 export const DAYCARE_FRIENDSHIP = 150
 const DAYCARE_SHINY_ODDS = 1 / 32
@@ -113,10 +119,10 @@ export function baseOf(name) {
 
 export const canBreed = (name) => !LEGENDARY.includes(baseOf(name))
 
-export function daycareEgg(pair, random) {
+export function daycareEgg(pair, random, { dex = {}, masuda = false } = {}) {
   const mon = baseOf(pair[Math.floor(random() * pair.length)])
   const tier = tierOf(mon)
-  return { mon, key: dexKey(mon), tier, variant: random() < DAYCARE_SHINY_ODDS ? 'shiny' : 'default', steps: 0, total: EGG_STEPS[tier], daycare: true }
+  return { mon, key: dexKey(mon), tier, variant: eggVariant(dex, random, DAYCARE_SHINY_ODDS, masuda), steps: 0, total: EGG_STEPS[tier], daycare: true }
 }
 
 // How far along it is, from 0 to 1

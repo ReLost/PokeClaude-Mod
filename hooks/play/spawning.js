@@ -5,7 +5,7 @@
 import { buddyBattleFits } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import { dailyPick, isDailyDue } from '../daily.js'
-import { encounterOf, pickWild, SHINY_ODDS } from '../dex.js'
+import { encounterOf, pickWild, shinyRolled } from '../dex.js'
 import { runawayFoe } from '../encounter.js'
 import {
   activeEvent, disguised, encounterPick, eventPick, isLaprasTime, MEW_TURNS, nextEvent, specialPick, twiceAsShiny,
@@ -18,6 +18,7 @@ import { downReply, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDown, isTuckedIn } from '../status.js'
+import { wildPool } from '../routes.js'
 import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
 import { shortDate } from '../texts.js'
@@ -70,9 +71,9 @@ export async function maybeSpawn($) {
   })
   // The mon of the day comes once the Pokédex is open to show it
   const daily = isOpen('collection') ? dailyPick(seenDex, now, Math.random) : null
-  const next = brought ?? (await runawayPick($, now)) ?? eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon])) ?? daily ?? pickWild(Math.random)
+  const next = brought ?? (await runawayPick($, now)) ?? eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon])) ?? daily ?? pickWild(Math.random, wildPool(Math.random))
   markDaily(next, seenDex, now)
-  if (!next.runaway && next.variant === 'default' && twiceAsShiny(event, next.mon) && Math.random() < SHINY_ODDS) next.variant = 'shiny'
+  if (shinyRolled(next, seenDex, Math.random, twiceAsShiny(event, next.mon) ? 1 : 0)) next.variant = 'shiny'
   if (!visitOf(next)) return
   if (!next.runaway && !brought && !next.daily) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
   if (brought) next.story = storyNow(brought.mon, now)

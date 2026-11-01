@@ -12,7 +12,7 @@ import { dayKey } from '../journal.js'
 import { careOf, turnXp } from '../levels.js'
 import { bumpStat, statNow } from '../meters.js'
 import { displayName } from '../names.js'
-import { bumpFriendship, FRIENDSHIP, friendshipWords, knownMoves, levelOf, nameOf, ownsKind, readyToEvolve, togetherOf, xpOf } from '../records.js'
+import { bumpFriendship, FRIENDSHIP, friendshipWords, knownMoves, levelOf, nameOf, ownsKind, readyToEvolve, ribbonsAt, togetherOf, xpOf } from '../records.js'
 import { S } from '../state.js'
 import { isDown, isFainted, isGone, isPetted, markActive } from '../status.js'
 import { andList } from '../texts.js'
@@ -163,6 +163,7 @@ async function payOwed($, gains) {
 
 // An answered turn earns XP, scaled by care, and each buddy out earns BUDDY_XP_SHARE of it.
 // A level-up toasts the new level once, and an evolution it reaches is due for the mon.
+// Gives the mons that spent the turn with you, for the day's tally.
 const RESTED_TURNS = 10
 const RESTED_XP = 1.5
 // A turn spent cared for, both meters at CARED_FOR or more, and each level grown bring the
@@ -180,7 +181,7 @@ export async function gainXp($, durationMs) {
   // Nothing awaits between taking the records fresh and saving them, so XP another session
   // saves meanwhile isn't written over
   await freshen($, [S.mon, ...buddies])
-  if (isDown()) return
+  if (isDown()) return []
   const was = levelOf(S.mon)
   const care = S.needsOn ? careOf(statNow(S.mon, 'food'), statNow(S.mon, 'happiness')) : 1
   const caredFor = !S.needsOn || (statNow(S.mon, 'food') >= CARED_FOR && statNow(S.mon, 'happiness') >= CARED_FOR)
@@ -194,7 +195,7 @@ export async function gainXp($, durationMs) {
     S.stats[name] = { ...S.stats[name], xp: xpOf(name) + Math.round(gained * BUDDY_XP_SHARE) }
     befriend($, name, FRIENDSHIP.level * (levelOf(name) - levels.get(name)))
   }
-  for (const name of [S.mon, ...earning]) spendTogether(name, durationMs)
+  for (const name of [S.mon, ...earning]) spendTogether($, name, durationMs)
   await saveStats($, [S.mon, ...earning])
   if (rested > 0) S.restedTurns = await spendTurn($, 'rested', rested)
   if (lucky > 0) S.luckyTurns = await spendTurn($, 'lucky', lucky)
@@ -202,16 +203,23 @@ export async function gainXp($, durationMs) {
   if (lucky > 0 || soothe > 0) $.ui.invalidate('ui.render')
   for (const name of earning) buddyGrew($, name, levels.get(name))
   monGrew($, was)
+  return [S.mon, ...earning]
 }
 
 // A turn spent with you, on show or as a buddy, in the mon's diary: its time, the turn, and
-// the day, once a day
-function spendTogether(name, durationMs) {
+// the day, once a day. A ribbon its hours earn is told, but not in Cozy mode.
+function spendTogether($, name, durationMs) {
   const was = togetherOf(name) ?? { ms: 0, turns: 0, days: 0, day: null }
   const day = dayKey(S.nowMs)
   S.stats[name] = {
     ...S.stats[name],
     together: { ms: was.ms + durationMs, turns: was.turns + 1, days: was.days + (was.day === day ? 0 : 1), day },
+  }
+  if (S.cozy) return
+  const had = ribbonsAt(was.ms).length
+  for (const ribbon of ribbonsAt(was.ms + durationMs).slice(had)) {
+    $.ui.toast('🎀 ' + nameOf(name) + ' earned the ' + ribbon.name + ' Ribbon: ' + ribbon.hours + ' h of work together!')
+    note($, 'ribbon', nameOf(name) + ' earned the ' + ribbon.name + ' Ribbon, ' + ribbon.hours + ' h of work together', name)
   }
 }
 

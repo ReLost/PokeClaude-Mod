@@ -1,0 +1,97 @@
+// Routes: each day of work takes you to the next place of Kanto, in the order Red and Blue
+// go, round again after Cerulean Cave. The band's scenery shows the kind of place, and about
+// one wild mon in ROUTE_SHARE of those that come by chance is one found there in Red and
+// Blue. The Pokédex's map shows the places, how many of each one's mons you have caught, and
+// where you are today. Kept in the store under route as { index, day }.
+
+import { isCaught, WILD } from './dex.js'
+import { dayKey } from './journal.js'
+import { displayName } from './names.js'
+import { S } from './state.js'
+import { andList } from './texts.js'
+
+export const ROUTE_SHARE = 0.5
+
+// Each place: its name, its icon, the kind of scenery it shows, where it sits on the map,
+// out of 100 each way, as on Red and Blue's, the side its name goes on when not above it,
+// and its mons as Red and Blue have them
+export const ROUTES = [
+  { name: 'Route 1', icon: '🌿', kind: 'grass', at: [18, 76], label: 'left', mons: ['pidgey', 'rattata'] },
+  { name: 'Route 22', icon: '🌿', kind: 'grass', at: [6, 54], mons: ['rattata', 'spearow', 'nidoran_male', 'nidoran_female', 'mankey', 'poliwag', 'goldeen'] },
+  { name: 'Route 2', icon: '🌿', kind: 'grass', at: [22, 52], mons: ['pidgey', 'rattata', 'caterpie', 'weedle'] },
+  { name: 'Viridian Forest', icon: '🌲', kind: 'forest', at: [22, 38], mons: ['caterpie', 'metapod', 'weedle', 'kakuna', 'pikachu'] },
+  { name: 'Route 3', icon: '🌿', kind: 'grass', at: [34, 24], mons: ['pidgey', 'spearow', 'jigglypuff', 'nidoran_male', 'nidoran_female'] },
+  { name: 'Mt. Moon', icon: '🌙', kind: 'cave', at: [46, 18], mons: ['zubat', 'geodude', 'paras', 'clefairy'] },
+  { name: 'Route 4', icon: '🌿', kind: 'grass', at: [58, 22], mons: ['rattata', 'spearow', 'ekans', 'sandshrew', 'mankey'] },
+  { name: 'Route 24', icon: '🌉', kind: 'grass', at: [66, 8], mons: ['caterpie', 'weedle', 'pidgey', 'oddish', 'bellsprout', 'abra'] },
+  { name: 'Route 5', icon: '🌿', kind: 'grass', at: [66, 34], label: 'right', mons: ['pidgey', 'meowth', 'mankey', 'oddish', 'bellsprout'] },
+  { name: 'Vermilion Harbor', icon: '⚓', kind: 'water', at: [64, 66], label: 'below', mons: ['tentacool', 'krabby', 'magikarp', 'shellder', 'horsea'] },
+  { name: "Diglett's Cave", icon: '🕳️', kind: 'cave', at: [40, 58], mons: ['diglett'] },
+  { name: 'Route 11', icon: '🌿', kind: 'grass', at: [80, 66], mons: ['drowzee', 'ekans', 'sandshrew', 'spearow'] },
+  { name: 'Rock Tunnel', icon: '🪨', kind: 'cave', at: [88, 14], mons: ['zubat', 'geodude', 'machop', 'onix'] },
+  { name: 'Pokémon Tower', icon: '👻', kind: 'haunted', at: [88, 40], label: 'below', mons: ['gastly', 'haunter', 'cubone'] },
+  { name: 'Celadon City', icon: '🏙️', kind: 'grass', at: [46, 44], mons: ['growlithe', 'vulpix', 'meowth', 'oddish', 'bellsprout', 'jigglypuff'] },
+  { name: 'Cycling Road', icon: '🚲', kind: 'grass', at: [30, 72], label: 'right', mons: ['doduo', 'spearow', 'rattata'] },
+  { name: 'Route 12', icon: '🎣', kind: 'grass', at: [90, 64], label: 'right', mons: ['venonat', 'oddish', 'gloom', 'bellsprout', 'weepinbell', 'pidgey', 'pidgeotto', 'farfetchd', 'slowpoke'] },
+  { name: 'Safari Zone', icon: '🌴', kind: 'grass', at: [58, 88], mons: ['nidoran_female', 'nidorina', 'nidoran_male', 'nidorino', 'exeggcute', 'rhyhorn', 'kangaskhan', 'scyther', 'pinsir', 'tauros', 'chansey', 'venonat', 'paras', 'dratini'] },
+  { name: 'Power Plant', icon: '⚡', kind: 'cave', at: [100, 26], mons: ['pikachu', 'raichu', 'magnemite', 'magneton', 'voltorb', 'electabuzz', 'grimer'] },
+  { name: 'Seafoam Islands', icon: '❄️', kind: 'cave', at: [36, 95], mons: ['seel', 'psyduck', 'slowpoke', 'horsea', 'shellder', 'staryu', 'krabby', 'zubat', 'golbat'] },
+  { name: 'Route 21', icon: '🌊', kind: 'water', at: [16, 88], label: 'left', mons: ['tentacool', 'staryu', 'horsea', 'goldeen', 'magikarp', 'tangela', 'pidgey', 'rattata'] },
+  { name: 'Cinnabar Mansion', icon: '🔥', kind: 'haunted', at: [6, 97], mons: ['ponyta', 'grimer', 'koffing', 'magmar', 'growlithe', 'vulpix', 'rattata'] },
+  { name: 'Route 23', icon: '🏅', kind: 'grass', at: [4, 34], mons: ['spearow', 'fearow', 'ekans', 'arbok', 'sandshrew', 'sandslash', 'mankey', 'primeape'] },
+  { name: 'Victory Road', icon: '🏆', kind: 'cave', at: [4, 16], mons: ['machop', 'machoke', 'geodude', 'graveler', 'onix', 'zubat', 'golbat', 'marowak'] },
+  { name: 'Cerulean Cave', icon: '🔮', kind: 'cave', at: [50, 6], mons: ['kadabra', 'golbat', 'parasect', 'electrode', 'wigglytuff', 'magneton', 'dodrio', 'rhydon', 'chansey', 'raichu'] },
+]
+
+// The roads between neighboring places, as the map draws them
+export const ROADS = [
+  ['Route 1', 'Route 2'], ['Route 1', 'Route 22'], ['Route 1', 'Route 21'], ['Route 22', 'Route 23'], ['Route 23', 'Victory Road'],
+  ['Route 2', 'Viridian Forest'], ['Route 2', "Diglett's Cave"], ['Viridian Forest', 'Route 3'], ['Route 3', 'Mt. Moon'], ['Mt. Moon', 'Route 4'],
+  ['Route 4', 'Route 24'], ['Route 24', 'Cerulean Cave'], ['Route 4', 'Route 5'], ['Route 4', 'Rock Tunnel'], ['Rock Tunnel', 'Power Plant'],
+  ['Rock Tunnel', 'Pokémon Tower'], ['Route 5', 'Celadon City'], ['Route 5', 'Vermilion Harbor'], ['Celadon City', 'Pokémon Tower'],
+  ['Celadon City', 'Cycling Road'], ['Vermilion Harbor', 'Route 11'], ["Diglett's Cave", 'Route 11'], ['Route 11', 'Route 12'],
+  ['Pokémon Tower', 'Route 12'], ['Route 12', 'Safari Zone'], ['Cycling Road', 'Safari Zone'], ['Safari Zone', 'Seafoam Islands'],
+  ['Seafoam Islands', 'Cinnabar Mansion'], ['Cinnabar Mansion', 'Route 21'],
+]
+
+// The route as saved, or null when what's saved isn't one
+export const routeOf = (saved) =>
+  saved && Number.isInteger(saved.index) && saved.index >= 0 && saved.index < ROUTES.length && typeof saved.day === 'string' ? saved : null
+
+// The route for a day of work, from the one saved: the same on the same day, the next on a
+// new one, and Route 1 to start
+export function routeFor(saved, now) {
+  const today = dayKey(now)
+  const kept = routeOf(saved)
+  if (kept?.day === today) return kept
+  return { index: kept ? (kept.index + 1) % ROUTES.length : 0, day: today }
+}
+
+// The place you are today, the next one already on a new day before its first turn moves
+// you on, or -1 in Cozy mode, which sets routes aside, and before the first
+export const placeIndex = () => (S.cozy || !S.route ? -1 : routeFor(S.route, S.nowMs).index)
+export const placeNow = () => ROUTES[placeIndex()] ?? null
+
+// A place's mons that come in the wild, its evolved forms and the mons that come only for a
+// reason left out
+export const wildOf = (place) => place.mons.filter((key) => WILD.includes(key))
+
+// Where a wild mon that comes by chance is picked from: today's place's mons that come in
+// the wild, about one time in ROUTE_SHARE, and any wild mon otherwise
+export function wildPool(random) {
+  const place = placeNow()
+  const here = place ? wildOf(place) : []
+  return here.length > 0 && random() < ROUTE_SHARE ? here : WILD
+}
+
+// A place's wild mons caught so far, of all of them
+export const placeCaught = (place, dex) => wildOf(place).filter((key) => isCaught(dex?.[key])).length
+
+// Today's place and its mons not caught yet, like "Today: Viridian Forest. Not caught here
+// yet: Kakuna and Pikachu."
+export function placeLine(dex) {
+  const place = placeNow()
+  if (!place) return 'Your journey starts at Route 1 with your next turn of work.'
+  const left = wildOf(place).filter((key) => !isCaught(dex[key]))
+  return 'Today: ' + place.icon + ' ' + place.name + '. ' + (left.length > 0 ? 'Not caught here yet: ' + andList(left.map(displayName)) + '.' : 'Every mon of it caught ✓')
+}

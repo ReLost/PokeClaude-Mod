@@ -1,6 +1,8 @@
 import { test, expect, mock } from '../tests/kit.ts'
-import { DEX, isCaught, LEGENDARY } from './dex.js'
-import { baseOf, canBreed, EGG_STEPS, eggRowStamps, newEgg, ROW_HEIGHT, ROW_WIDTH } from './egg.js'
+import { DEX, hasShinyCharm, isCaught, LEGENDARY, SHINY_ODDS, shinyRolled } from './dex.js'
+import { baseOf, canBreed, daycareEgg, EGG_STEPS, eggRowStamps, newEgg, ROW_HEIGHT, ROW_WIDTH } from './egg.js'
+import { fromAnotherTrainer } from './records.js'
+import { S } from './state.js'
 import { preEvolutionOf } from './evolutions.js'
 import { SPRITES } from './frames.js'
 import { stampsSvg } from './paint.js'
@@ -316,6 +318,27 @@ test('buddies not yet friendly enough make no Day Care pair', async ($, on) => {
   await answer($)
   expect(saved.daycareTurns).toBeUndefined()
   expect(await run($, 'stats')).not.toContain('Day Care')
+})
+
+test('every mon caught but Mew gives the Shiny Charm, and it and an Egg from another trainer roll more for a shiny', () => {
+  const full = Object.fromEntries(DEX.filter((key) => key !== 'mew').map((key) => [key, { seen: 1, caught: 1 }]))
+  expect(hasShinyCharm(full)).toBe(true)
+  expect(hasShinyCharm({ ...full, pidgey: { seen: 1 } })).toBe(false)
+  expect(hasShinyCharm(null)).toBe(false)
+  // A roll just past the odds is a shiny only with the charm's rolls, and one that ran away comes back as it was
+  const roll = () => SHINY_ODDS * 1.5
+  expect(shinyRolled({ variant: 'default' }, {}, roll)).toBe(false)
+  expect(shinyRolled({ variant: 'default' }, full, roll)).toBe(true)
+  expect(shinyRolled({ variant: 'default', runaway: true }, full, roll)).toBe(false)
+  // Day Care odds are 1 in 32: the Masuda method's rolls make 4 in 32, and the charm's 6 in 32
+  const egg = (at, options) => daycareEgg(['dratini', 'onix'], ((n) => () => (n++ === 0 ? 0 : at))(0), options).variant
+  expect(egg(3 / 32, {})).toBe('default')
+  expect(egg(3 / 32, { masuda: true })).toBe('shiny')
+  expect(egg(5 / 32, { masuda: true })).toBe('default')
+  expect(egg(5 / 32, { masuda: true, dex: full })).toBe('shiny')
+  // Only a mon sent by another trainer counts, not your own code, nor a trade from before senders were kept
+  S.stats = { abra: { traded: { from: 'Ash', at: 1, trainer: 7 } }, onix: { traded: { from: 'You', at: 1, trainer: 5 } }, pidgey: { traded: { from: 'Old', at: 1 } }, rattata: {} }
+  expect(['abra', 'onix', 'pidgey', 'rattata'].filter(fromAnotherTrainer(5))).toEqual(['abra'])
 })
 
 test('a Day Care Egg holds the first of a family, and a legendary never breeds', () => {

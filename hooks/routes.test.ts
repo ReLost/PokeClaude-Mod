@@ -1,0 +1,107 @@
+import { test, expect } from '../tests/kit.ts'
+import { ANSWERED, BAND, paints, run, startedWith, toastsOf } from '../tests/helpers.ts'
+import { WILD } from './dex.js'
+import { mapSvg } from './map-art.js'
+import { placeLine, ROADS, ROUTES, routeFor, wildPool } from './routes.js'
+import { sceneryStamp } from './scenery.js'
+import { S } from './state.js'
+import { xpAt } from './levels.js'
+
+const FULL = { value: 100, at: 0 }
+const NOON = new Date(2026, 10, 2, 12).getTime()
+const GRASS = 0x3f7a45
+
+test('each day of work takes you to the next place, round again after the last', () => {
+  expect(routeFor(null, NOON)).toEqual({ index: 0, day: '2026-11-02' })
+  expect(routeFor({ index: 3, day: '2026-11-02' }, NOON)).toEqual({ index: 3, day: '2026-11-02' })
+  expect(routeFor({ index: 3, day: '2026-10-30' }, NOON)).toEqual({ index: 4, day: '2026-11-02' })
+  expect(routeFor({ index: ROUTES.length - 1, day: '2026-11-01' }, NOON).index).toBe(0)
+  // A route a hand-edited save broke starts over
+  expect(routeFor({ index: 99, day: '2026-11-01' }, NOON).index).toBe(0)
+  expect(routeFor('garbage', NOON).index).toBe(0)
+})
+
+test("about half the wild mons that come by chance are today's place's, none in Cozy mode", () => {
+  S.cozy = false
+  S.nowMs = NOON
+  S.route = { index: 3, day: '2026-11-02' }
+  expect(wildPool(() => 0)).toEqual(['caterpie', 'metapod', 'weedle', 'kakuna', 'pikachu'])
+  expect(wildPool(() => 0.9)).toBe(WILD)
+  S.cozy = true
+  expect(wildPool(() => 0)).toBe(WILD)
+  S.cozy = false
+  S.route = null
+  expect(wildPool(() => 0)).toBe(WILD)
+})
+
+test("today's place tells which of its mons aren't caught yet, and the map marks it", () => {
+  S.cozy = false
+  S.nowMs = NOON
+  S.route = { index: 3, day: '2026-11-02' }
+  const dex = { caterpie: { seen: 1, caught: 1 }, metapod: { seen: 1, caught: 1 }, weedle: { seen: 1 } }
+  expect(placeLine(dex)).toBe('Today: 🌲 Viridian Forest. Not caught here yet: Weedle, Kakuna, and Pikachu.')
+  const svg = mapSvg(dex, 3)
+  expect(svg).toContain('Viridian Forest')
+  expect(svg).toContain("Diglett&#39;s Cave")
+  expect(svg.match(/stroke="#ff6a6a"/g)).toHaveLength(1)
+  // Every road joins two places of the routes, and every place is on one
+  const names = ROUTES.map((p) => p.name)
+  expect(ROADS.flat().every((name) => names.includes(name))).toBe(true)
+  expect(names.every((name) => ROADS.flat().includes(name))).toBe(true)
+  expect(svg.match(/<line /g)).toHaveLength(ROADS.length)
+  // A new day shows the next place already, before its first turn moves you on
+  S.nowMs = new Date(2026, 10, 3, 9).getTime()
+  expect(placeLine(dex)).toMatch(/^Today: 🌿 Route 3\./)
+  // Only the mons that come in the wild count: Cerulean Cave's evolved forms are left out
+  S.route = { index: 24, day: '2026-11-03' }
+  expect(placeLine({})).toBe('Today: 🔮 Cerulean Cave. Not caught here yet: Kadabra, Golbat, and Chansey.')
+  S.route = null
+  expect(placeLine(dex)).toBe('Your journey starts at Route 1 with your next turn of work.')
+})
+
+test("a place's scenery is made once for a band's size, grass at the ground and a cave's rocks at its roof", () => {
+  const grass = sceneryStamp('grass', 12, 48, 16)
+  expect(sceneryStamp('grass', 12, 48, 16)).toBe(grass)
+  // The margin left of the strip has scenery too
+  expect(grass.x).toBe(-12)
+  expect(grass.rows).toHaveLength(16)
+  expect(grass.rows.every((row) => row.length === 60)).toBe(true)
+  expect(grass.rows.slice(0, 14).every((row) => /^\.+$/.test(row))).toBe(true)
+  expect(grass.rows[15]).toContain('g')
+  const cave = sceneryStamp('cave', 12, 48, 16)
+  expect(cave.rows[0]).toContain('r')
+  expect(cave.rows[15]).toContain('r')
+})
+
+test('the first turn of a new day moves you on, told once, and the band shows the place', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const toasts = toastsOf(on)
+  const saved: Record<string, any> = { mon: 'haunter', wander: false, journal: [], stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL } } }
+  const { clock, blits } = await startedWith($, on, saved, new Date(2026, 10, 1, 23, 58).getTime())
+  await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await $.turn.complete(ANSWERED)
+  expect(saved.route).toEqual({ index: 0, day: '2026-11-01' })
+  await $.turn.complete(ANSWERED)
+  await clock.advance(3 * 60 * 1000)
+  await $.turn.complete(ANSWERED)
+  expect(saved.route).toEqual({ index: 1, day: '2026-11-02' })
+  expect(toasts.filter((t) => t.includes(' Today you work by '))).toEqual([
+    '🌿 Today you work by Route 1, and its wild Pokémon turn up more often.',
+    '🌿 Today you work by Route 22, and its wild Pokémon turn up more often.',
+  ])
+  await clock.advance(1000)
+  expect(paints(blits.at(-1), GRASS)).toBe(true)
+  expect(await run($, 'map')).toContain('▶ 2.  🌿 Route 22')
+})
+
+test('Cozy mode stays where it is, with no scenery and no map', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = { mon: 'haunter', mode: 'cozy', wander: false, journal: [], route: { index: 4, day: '2026-10-01' }, stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } } }
+  const { clock, blits } = await startedWith($, on, saved, NOON)
+  await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await $.turn.complete(ANSWERED)
+  await clock.advance(1000)
+  expect(saved.route).toEqual({ index: 4, day: '2026-10-01' })
+  expect(paints(blits.at(-1), GRASS)).toBe(false)
+  expect(await run($, 'map')).toBe('Routes and the map are set aside in Cozy mode. /pokemon mode trainer brings them back as they were.')
+})
