@@ -153,7 +153,7 @@ const LEADERS = {
     colors: { h: 0x8a5a32, s: 0xe7b98e, A: 0x5a3a8a, Y: 0xd8d8e0, C: 0x3a3a48 },
   },
 }
-const LEADER_INKS = { k: 0x2a2a2a, m: 0xb05040 }
+export const LEADER_INKS = { k: 0x2a2a2a, m: 0xb05040 }
 
 const greyed = (colors) => Object.fromEntries(Object.keys(colors).map((k) => [k, LOCKED]))
 const leaderStamp = (key, locked, x = 0, y = 0) => {

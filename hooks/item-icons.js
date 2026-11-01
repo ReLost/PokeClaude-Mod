@@ -250,6 +250,29 @@ function bicycle() {
   return { rows: g.map((r) => r.join('')), colors: { o: O, r: 0xe03030, g: 0xb8b8c8, d: 0x5a5a6a } }
 }
 const BICYCLE = bicycle()
+// The fossils of the errands: the Helix's spiral, the Dome's ridged shell, and the Old Amber
+// with a speck of something inside
+const HELIX_FOSSIL = {
+  rows: [
+    '................', '.....oooooo.....', '...ooLLLLLLoo...', '..oLLddddddLLo..', '.oLLdLLLLLLdLLo.', '.oLdLLddddLLdLo.', 'oLLdLdLLLLdLdLLo', 'oLdLdLLooLLdLdLo',
+    'oLdLdLLLLdLLdLLo', 'oLdLLddddLLdLLo.', '.oLdLLLLLLdLLo..', '.oLLddddddLLo...', '..oLLLLLLLLo....', '...ooLLLLoo.....', '.....oooo.......', '................',
+  ],
+  colors: { o: O, L: 0xd8b080, d: 0x8a5a30 },
+}
+const DOME_FOSSIL = {
+  rows: [
+    '................', '................', '................', '.....oooooo.....', '...ooLLLLLLoo...', '..oLLLdLLdLLLo..', '.oLLLdLLLLdLLLo.', '.oLLdLLLLLLdLLo.',
+    'oLLLdLLLLLLdLLLo', 'oLLdLLLLLLLLdLLo', 'oddddddddddddddo', 'oLLLLLLLLLLLLLLo', '.oooooooooooooo.', '................', '................', '................',
+  ],
+  colors: { o: O, L: 0xb89870, d: 0x6a5038 },
+}
+const OLD_AMBER = {
+  rows: [
+    '................', '.......oo.......', '......oAAo......', '.....oAwAAo.....', '....oAwAAAAo....', '...oAwAAAAAAo...', '...oAAAAAAAAo...', '..oAAAAddAAAAo..',
+    '..oAAAdkkdAAAo..', '..oAAAAddAAAAo..', '..oAAAAAAAAADo..', '...oAAAAAAADo...', '....oAAAAADo....', '.....oooooo.....', '................', '................',
+  ],
+  colors: { o: O, A: 0xf0a030, w: 0xffe0a0, D: 0xc07018, d: 0xb06818, k: 0x3a2a1a },
+}
 
 const ITEM_ICONS = {
   ...ITEM_ART,
@@ -264,6 +287,9 @@ const ITEM_ICONS = {
   'Super Repel': REPEL,
   'Safari Pass': SAFARI_PASS,
   Bicycle: BICYCLE,
+  'Helix Fossil': HELIX_FOSSIL,
+  'Dome Fossil': DOME_FOSSIL,
+  'Old Amber': OLD_AMBER,
   ...Object.fromEntries(BERRY_ITEMS.map((berry) => [berry, berryIcon(berry)])),
   ...Object.fromEntries(GYMS.map((gym) => [tmItem(gym), tmIcon(gym.type)])),
 }

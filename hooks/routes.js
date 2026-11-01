@@ -11,6 +11,8 @@ import { displayName } from './names.js'
 import { S } from './state.js'
 import { andList } from './texts.js'
 import { hasKey } from './keyitems.js'
+import { ERRANDS, errandToMeet, fossilsIn, runningErrands } from './errands.js'
+import { isOpen } from './trainerlevel.js'
 
 export const ROUTE_SHARE = 0.5
 
@@ -147,5 +149,30 @@ export function placeLine(dex) {
   const left = wildOf(place).filter((key) => !isCaught(dex[key]) && passed(key))
   const rod = place.fishing ? ', 🎣 ' + rodNow().name : ''
   const shut = wildOf(place).some((key) => !isCaught(dex[key]) && !passed(key)) ? ' The Safari Pass brings more.' : ''
-  return 'Today: ' + place.icon + ' ' + place.name + rod + '. ' + (left.length > 0 ? 'Not caught here yet: ' + andList(left.map(displayName)) + '.' : 'Every mon of it caught ✓') + shut
+  // Someone of an errand here, on the journey's own place, not one tried in debug
+  const waiting = S.placeTried === null ? waitingAt(place.name) : null
+  const met = waiting ? ' 💬 ' + ERRANDS[waiting].who + ' is here.' : ''
+  return 'Today: ' + place.icon + ' ' + place.name + rod + '. ' + (left.length > 0 ? 'Not caught here yet: ' + andList(left.map(displayName)) + '.' : 'Every mon of it caught ✓') + shut + met
+}
+
+// Who waits at a place, by its name: someone met there and still at it, or someone to meet
+// there now, the Lab only once met, as the fossils it waits for are the bag's
+export const waitingAt = (name) => runningErrands(S.errands).find((key) => ERRANDS[key].at === name) ?? errandToMeet(S.errands, name, isOpen, {})
+
+// The errands still to meet, each as where and when: today, in so many days of work as the
+// journey goes on, or after the badge it waits for. Nobody is named, so who stays a surprise.
+// The Lab is one of them while fossils wait in the bag.
+export function errandsAhead(bag) {
+  const today = realPlaceIndex()
+  if (S.cozy || today < 0) return []
+  const ahead = Object.keys(ERRANDS).flatMap((key) => {
+    const errand = ERRANDS[key]
+    if (S.errands[key] || !isOpen(errand.opens) || (errand.again && fossilsIn(bag).length === 0)) return []
+    const place = ROUTES.find((p) => p.name === errand.at)
+    const where = '💬 Someone waits at ' + place.icon + ' ' + errand.at + ', '
+    if (errand.after && !errand.after(S.errands)) return errand.waits ? [{ days: ROUTES.length, line: where + errand.waits }] : []
+    const days = (ROUTES.indexOf(place) - today + ROUTES.length) % ROUTES.length
+    return [{ days, line: where + (days === 0 ? 'today' : 'in ' + days + (days === 1 ? ' day' : ' days') + ' of work') }]
+  })
+  return ahead.toSorted((a, b) => a.days - b.days).map((a) => a.line)
 }

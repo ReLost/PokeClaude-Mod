@@ -90,6 +90,8 @@ async function takeHit($, power, name, foe) {
   const left = hpOf(name) - foeDamage(name, power, foe.level ?? 1) * times
   if (foe.gym && left <= 0) return loseGym($, name)
   S.stats[name] = withHp(name, left)
+  // A battle with a hit taken is no clean win
+  if (S.wild?.seed === foe.seed) S.wild = { ...S.wild, hurt: true }
   if (name === S.mon) flinch()
   else {
     const b = buddyNamed(name)

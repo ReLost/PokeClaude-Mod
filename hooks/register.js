@@ -46,6 +46,8 @@ import { stepRoute } from './play/routing.js'
 import { realPlaceIndex } from './routes.js'
 import { castLine } from './fishing.js'
 import { reelIn } from './play/fishing.js'
+import { errandEvent } from './play/errands.js'
+import { drawBandErrand, drawErrandRow } from './play/errandpane.js'
 
 // One pixel Pokémon lives in a strip at the right of the band above the prompt.
 // While Claude works it paces, with a thought bubble while Claude thinks. It
@@ -176,6 +178,7 @@ async function settleTurn($, e, calls) {
   await eggTurn($).catch((err) => logOnce($, err))
   await markWorked($, await $.clock.now()).catch((err) => logOnce($, err))
   await questEvent($, 'turn')
+  await errandEvent($, 'turn', e.durationMs ?? 0)
   await pickUp($, Number(await $.store.get('turnsTotal')) || 0).catch((err) => logOnce($, err))
   await teachMoves($, calls).catch((err) => logOnce($, err))
   await announceUnlocks($).catch((err) => logOnce($, err))
@@ -361,7 +364,7 @@ export function register(on) {
       S.eggInRow = S.egg !== null
       S.presentInRow = S.presents.length > 0
     }
-    const others = aside ? [] : [...drawBandEgg(elements, hatchButton), ...drawBandPresent(elements, openButton), ...(evolveButton ? [evolveButton] : [])]
+    const others = aside ? [] : [...drawBandEgg(elements, hatchButton), ...drawBandPresent(elements, openButton), ...drawBandErrand(elements), ...(evolveButton ? [evolveButton] : [])]
     const left = S.choosing ? [] : desktop ? [...leader, ...others] : gymLeaderLine(elements)
     // Until a partner is chosen the band says how to choose one in place of the scene
     const corner = S.choosing
@@ -445,13 +448,15 @@ export function register(on) {
     // And an evolution the mon is ready for that waits for you, its button under them all
     const evolveButton = desktop ? evolveButtons(elements, await bagNow($)) : null
     const evolve = evolveButton ? [Box({ marginTop: 1, paddingLeft: 2, children: [evolveButton] })] : []
+    // And someone of an errand, with something to say or to pick, last
+    const errand = desktop ? drawErrandRow(elements) : []
     const docked = e.props.placement === 'dock'
     return Box({
       flexDirection: 'column',
       justifyContent: 'flex-start',
       position: 'relative',
       height: docked ? e.props.scroll.bodyRows : undefined,
-      children: [...top, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...buddies, ...egg, ...present, ...evolve, ...fold],
+      children: [...top, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...buddies, ...egg, ...present, ...evolve, ...errand, ...fold],
     })
   })
 

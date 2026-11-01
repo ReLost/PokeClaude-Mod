@@ -5,7 +5,7 @@ import { evolutionsOf } from '../evolutions.js'
 import { hpLine, hpOf, maxHpOf, withHp } from '../hp.js'
 import { BERRY_ITEMS } from '../garden.js'
 import { TM_ITEMS, tmTeaches } from '../gyms.js'
-import { bagOf, itemNamed, LUCKY_TURNS, POTIONS, REVIVES, SOOTHE_TURNS, withItem } from '../items.js'
+import { bagOf, itemNamed, itemUse, LUCKY_TURNS, POTIONS, REVIVES, SOOTHE_TURNS, withItem } from '../items.js'
 import { homeX } from '../layout.js'
 import { MAX_LEVEL, xpAt } from '../levels.js'
 import { displayName } from '../names.js'
@@ -18,6 +18,7 @@ import { wakeFoe } from './battling.js'
 import { evolveCommand } from './evolving.js'
 import { befriend, buddyGrew, learnMove, monGrew } from './growth.js'
 import { freshen, saveRecords } from './saving.js'
+import { FOSSILS } from '../errands.js'
 
 // /pokemon use <item> [mon] uses an item from the bag, on the mon on show unless another in
 // the box is named. A stone or the Link Cable evolves the mon on show that it evolves, Rare
@@ -30,6 +31,8 @@ export async function useCommand($, wanted) {
   const item = at === -1 ? null : itemNamed(words.slice(0, at + 1).join(' '))
   if (!item) return { text: 'Use what? /pokemon bag lists your items.' }
   if (BERRY_ITEMS.includes(item)) return { text: 'Your garden\'s berries go to the next feed: /pokemon feed.' }
+  // A fossil waits for the Cinnabar Lab
+  if (FOSSILS[item]) return { text: itemUse(item) + '.' }
   // The Poké Flute plays for whatever is near, never used up
   if (item === 'Poké Flute') {
     if (!bagOf(await $.store.get('bag'))[item]) return { text: 'You have no Poké Flute. /pokemon bag lists your items.' }

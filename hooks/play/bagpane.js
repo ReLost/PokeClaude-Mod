@@ -20,6 +20,8 @@ import { buttonsClient, radioButtons } from './buttons.js'
 import { pictureGrid } from './panes.js'
 import { rodNow, rodWords } from '../fishing.js'
 import { keyItemsComing, keyItemsHeld } from '../keyitems.js'
+import { errandLines } from '../errands.js'
+import { errandsAhead } from '../routes.js'
 
 // A key item's picture in the Bag
 const KEY_PX = 48
@@ -88,6 +90,10 @@ export function bagScreen(elements, e, saved) {
       Text({ bold: true, children: ['Earned as you go'] }),
       ...[{ name: rodNow().name, label: '🎣 ' + rodNow().name, does: rodWords() }, ...keyItemsHeld()].map(keyRow),
       ...(coming.length > 0 ? [Text({ dimColor: true, children: ['Still to come: ' + coming.join(' · ')] })] : []),
+      // The errands running, how far along each is
+      ...errandLines().map((line) => Text({ children: [line] })),
+      // And the ones still to meet, where and when
+      ...errandsAhead(bag).map((line) => Text({ dimColor: true, children: [line] })),
     ],
   })
   if (held.length === 0) return Box({ flexDirection: 'column', gap: 1, children: [Text({ children: ['Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, quests, presents, and Mystery boxes.'] }), rod] })

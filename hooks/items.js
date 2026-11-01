@@ -1,6 +1,8 @@
 import { DEX } from './dex.js'
 import { BERRY_ITEMS } from './garden.js'
 import { evolutionsOf } from './evolutions.js'
+import { errandLines, FOSSILS } from './errands.js'
+import { errandsAhead } from './routes.js'
 import { rodText } from './fishing.js'
 import { keyItemsComing, keyItemsHeld } from './keyitems.js'
 import { GYMS, TM_ITEMS, tmItem, tmTeaches } from './gyms.js'
@@ -15,7 +17,7 @@ import { orList } from './texts.js'
 // unlocks, quests, and birthdays.
 
 export const STONES = ['Fire Stone', 'Water Stone', 'Thunder Stone', 'Leaf Stone', 'Moon Stone']
-export const ITEMS = [...STONES, 'Link Cable', 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Everstone', 'Poké Flute', 'Potion', 'Super Potion', 'Revive', 'Max Revive', ...BERRY_ITEMS, ...TM_ITEMS]
+export const ITEMS = [...STONES, 'Link Cable', 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Everstone', 'Poké Flute', ...Object.keys(FOSSILS), 'Potion', 'Super Potion', 'Revive', 'Max Revive', ...BERRY_ITEMS, ...TM_ITEMS]
 
 // The bag's kinds, each with its items in the order the bag shows them
 export const ITEM_KINDS = [
@@ -23,7 +25,7 @@ export const ITEM_KINDS = [
   { name: 'Medicine', items: ['Potion', 'Super Potion', 'Revive', 'Max Revive'] },
   { name: 'Training', items: ['Rare Candy', 'Lucky Egg', 'Soothe Bell'] },
   { name: 'TMs', items: TM_ITEMS },
-  { name: 'Key items', items: ['Poké Flute'] },
+  { name: 'Key items', items: ['Poké Flute', ...Object.keys(FOSSILS)] },
   { name: 'Berries', items: BERRY_ITEMS },
 ]
 
@@ -50,6 +52,7 @@ export const itemUse = (item) =>
     'Soothe Bell': 'Doubles the friendship the mon on show gains for ' + SOOTHE_TURNS + ' turns',
     Everstone: 'Held, it keeps a mon from evolving. Use it again to take it back',
     'Poké Flute': 'Wakes a sleeping Snorlax, and plays on, never used up',
+    ...Object.fromEntries(Object.entries(FOSSILS).map(([fossil, mon]) => [fossil, 'The Cinnabar Lab brings it back to life as ' + displayName(mon) + ', on a Cinnabar Mansion day'])),
     Potion: 'Gives a mon back ' + POTIONS.Potion + ' HP',
     'Super Potion': 'Gives a mon back ' + POTIONS['Super Potion'] + ' HP',
     Revive: 'Wakes a fainted mon at once with half its HP, no Pokémon Center needed',
@@ -103,15 +106,15 @@ export function dropFor(source, tier, random) {
 
 // /pokemon bag's answer: each item held, its count, and what it does
 // The key items as lines: the rod, the others held, and the ones still to come
-function keyItemsText() {
+function keyItemsText(bag) {
   const coming = keyItemsComing()
-  return [rodText(), ...keyItemsHeld().map((item) => '🗝 ' + item.name + ': ' + item.does + '.'), ...(coming.length > 0 ? ['Still to come: ' + coming.join(', ') + '.'] : [])]
+  return [rodText(), ...keyItemsHeld().map((item) => '🗝 ' + item.name + ': ' + item.does + '.'), ...(coming.length > 0 ? ['Still to come: ' + coming.join(', ') + '.'] : []), ...errandLines(), ...errandsAhead(bag)]
 }
 
 export function bagText(bag) {
   const held = ITEMS.filter((item) => bag[item])
-  if (held.length === 0) return ['Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.', ...keyItemsText()].join('\n')
+  if (held.length === 0) return ['Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.', ...keyItemsText(bag)].join('\n')
   const width = Math.max(...held.map((item) => item.length)) + 2
   const rows = held.map((item) => '  ' + (item + ' ×' + bag[item]).padEnd(width + 3) + itemUse(item))
-  return ['Your bag:', ...rows, '/pokemon use <item> [mon] uses one.', ...keyItemsText()].join('\n')
+  return ['Your bag:', ...rows, '/pokemon use <item> [mon] uses one.', ...keyItemsText(bag)].join('\n')
 }

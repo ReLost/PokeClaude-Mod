@@ -65,6 +65,7 @@ import { backupCommand, cardCommand, favoriteCommand, restoreCommand } from './t
 import { setProbe } from './probe.js'
 import { useCommand } from './using.js'
 import { KEY_ITEMS } from '../keyitems.js'
+import { errandCommand, errandEvent, pickCommand } from './errands.js'
 
 // What a fainted mon can't do, and what a mon that's gone can't do either
 const DOWN_WAITS = ['pet', 'feed', 'attack', 'catch', 'evolve', 'sleep']
@@ -163,6 +164,10 @@ export async function pokemonCommand($, e) {
     return reply
   } else if ((asked === 'place' || asked.startsWith('place ')) && (reply = await placeCommand($, asked.slice('place'.length).trim()))) {
     return reply
+  } else if ((asked === 'errand' || asked.startsWith('errand ')) && (reply = await errandCommand($, asked.slice('errand'.length).trim()))) {
+    return reply
+  } else if (asked === 'pick' || asked.startsWith('pick ')) {
+    return pickCommand($, asked.slice('pick'.length))
   } else if ((asked === 'present' || asked.startsWith('present ')) && (reply = await presentCommand($, asked.slice('present'.length).trim()))) {
     return reply
   } else if (asked === 'moves' || asked.startsWith('moves ')) {
@@ -468,6 +473,7 @@ export async function petMon($, upTo = null) {
   const pets = Number((await $.store.get('pets')) ?? 0) + 1
   await $.store.set('pets', pets)
   questEvent($, 'pet', S.mon)
+  errandEvent($, 'care')
   return { text: line }
 }
 
@@ -491,6 +497,7 @@ export async function feedMon($, upTo = null) {
   const feeds = Number((await $.store.get('feeds')) ?? 0) + 1
   await $.store.set('feeds', feeds)
   questEvent($, 'feed')
+  errandEvent($, 'care')
   return { text: tossed }
 }
 

@@ -28,6 +28,7 @@ import { endRun, loadLeague, loadRoster, nextMember, runLine, teamShortfall, win
 import { smallToast } from './modes.js'
 import { panesChanged } from './panes.js'
 import { markDex, saveRecords } from './saving.js'
+import { speechBubble } from '../band.js'
 
 export const gymOf = (wild) => leaderByKey(wild?.gym?.key, S.leagueRoster)
 
@@ -271,8 +272,9 @@ export function gymLeaderRow({ Box, Svg, Text }, compact = false) {
   const [width, height] = LEADER_SIZE
   const words = compact
     ? fighting ? balls : moment.won ? (gym.badge ? gym.badge + ' Badge!' : 'beaten!') : 'wins this time'
-    : fighting ? balls + '  ' + typeWords(gym) + (step ? '  · ' + step : '') : '“' + (moment.won ? gym.beaten : gym.wins) + '”'
-  const said = [Text({ dimColor: Boolean(fighting), children: [words] })]
+    : fighting ? balls + '  ' + typeWords(gym) + (step ? '  · ' + step : '') : moment.won ? gym.beaten : gym.wins
+  // Once the battle is over, what the leader says in a speech bubble
+  const said = [fighting || compact ? Text({ dimColor: Boolean(fighting), children: [words] }) : speechBubble({ Box, Text }, words)]
   const badge = moment?.won && gym.badge ? [Svg({ source: badgeSvg(gym.key), alt: gym.badge + ' Badge', width: BADGE_SIZE * BADGE_PX, height: BADGE_SIZE * BADGE_PX }), Text({ children: ['✨'] })] : []
   return [
     Box({

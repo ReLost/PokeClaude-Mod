@@ -27,6 +27,7 @@ import { pokemonCommand } from './pokemon.js'
 import { probeFault } from './probe.js'
 import { challengeReady } from './gyms.js'
 import { openCard } from './trainer.js'
+import { pickCommand } from './errands.js'
 
 // The desktop's buttons are drawn by a Client, buttons-client.js, which posts the key of
 // the one pressed. The desktop builds the pane anew on every redraw, many a second while
@@ -193,6 +194,10 @@ export async function pressButton($, key) {
     return
   }
   if (key.startsWith('bag-')) return pressBag($, key)
+  if (key.startsWith('errand-pick-')) {
+    $.ui.toast((await pickCommand($, key.slice('errand-pick-'.length))).text)
+    return
+  }
   if (key === 'fold-buttons') {
     S.paneButtonsOpen = !S.paneButtonsOpen
     await $.store.set('paneButtons', S.paneButtonsOpen)

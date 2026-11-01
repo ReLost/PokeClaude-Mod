@@ -3,7 +3,7 @@
 
 import { dayKey } from '../journal.js'
 import { cozyAside } from '../modes.js'
-import { placeCaught, placeLine, placeNamed, placeNow, routeFor, routeOf, ROUTES, wildOf } from '../routes.js'
+import { placeCaught, placeLine, placeNamed, placeNow, routeFor, routeOf, ROUTES, waitingAt, wildOf } from '../routes.js'
 import { isOpen } from '../trainerlevel.js'
 import { S } from '../state.js'
 import { smallToast } from './modes.js'
@@ -64,6 +64,6 @@ export async function mapCommand($) {
   const saved = await $.store.get('dex')
   const dex = saved && typeof saved === 'object' ? saved : {}
   const place = placeNow()
-  const lines = ROUTES.map((p, i) => (p === place ? '▶ ' : '  ') + (i + 1 + '. ').padEnd(4) + p.name.padEnd(18) + (placeCaught(p, dex) + '/' + wildOf(p).length).padEnd(7) + p.icon)
+  const lines = ROUTES.map((p, i) => (p === place ? '▶ ' : '  ') + (i + 1 + '. ').padEnd(4) + p.name.padEnd(18) + (placeCaught(p, dex) + '/' + wildOf(p).length).padEnd(7) + p.icon + (waitingAt(p.name) ? ' 💬' : ''))
   return { text: [placeLine(dex), 'Kanto, a place for each day of work:', ...lines].join('\n') }
 }

@@ -22,9 +22,10 @@ const LABELS = {
   right: ([x, y]) => [x + 4.4, y + 0.9, 'start'],
 }
 
+const TALK = '#4a90d9'
 const atOf = (name) => ROUTES.find((place) => place.name === name).at
 
-export function mapSvg(dex, today) {
+export function mapSvg(dex, today, waiting = () => false) {
   const roads = ROADS.map(([a, b]) => {
     const [[x1, y1], [x2, y2]] = [atOf(a), atOf(b)]
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`
@@ -36,7 +37,9 @@ export function mapSvg(dex, today) {
     const ring = i === today ? `<circle cx="${x}" cy="${y}" r="3.6" fill="none" stroke="${TODAY}" stroke-width="0.9"/>` : ''
     const [lx, ly, anchor] = LABELS[place.label ?? 'above'](place.at)
     const label = `<text x="${lx}" y="${ly}" text-anchor="${anchor}">${escaped(place.name)}</text>`
-    return `${ring}<circle cx="${x}" cy="${y}" r="2" fill="${fill}"/>${label}`
+    // Someone of an errand waiting there, as a small speech bubble by the dot
+    const talk = waiting(place.name) ? `<rect x="${x + 1.6}" y="${y - 4.6}" width="3.6" height="2.4" rx="0.8" fill="${TALK}"/><path d="M${x + 2.2} ${y - 2.3}l0.2 1.1l1-1.1z" fill="${TALK}"/>` : ''
+    return `${ring}<circle cx="${x}" cy="${y}" r="2" fill="${fill}"/>${label}${talk}`
   })
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 120 102" width="360" height="306">` +

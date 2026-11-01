@@ -74,7 +74,7 @@ loses nothing: what one mode sets aside waits for you in the others.
 | Mons you can show | Your box | Any, and more fetched | Any |
 | Wild mons | Can hit back | Can hit back | Never hit back |
 | Fainting and running away | If you neglect it or lose a fight | Same | Never |
-| Items, Eggs, presents, quests, gyms, garden, trades, routes, ribbons | Yes | Yes | Set aside |
+| Items, Eggs, presents, quests, gyms, garden, trades, routes, errands, ribbons | Yes | Yes | Set aside |
 | Autos (catch, hatch, feed, pet) | Off until you turn them on | Same | On |
 | Toasts | Everything | Everything | Only the big moments |
 
@@ -194,6 +194,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `event` | The event on now, or the next one |
 | `birthday <month-day>` | Save your birthday, like `12-03`, for a party and a present |
 | `quests` | Today's three quests, each worth an item |
+| `pick <what>` | Pick what someone you helped on an errand gives, like the Helix or the Dome Fossil |
 | **Your story** | |
 | `journal` | What happened to your mons lately, with a summary of each day and week |
 | `year` | Your year so far, in review |

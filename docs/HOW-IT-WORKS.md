@@ -258,6 +258,27 @@ Zone's rarest come on its days. The Bicycle, at a 15-day streak, brings wild mon
 to 30 minutes of work, unless /pokemon bicycle off puts it away. The Bag lists the ones held, each with its picture, and the ones
 still to come. Cozy mode keeps the balls and sets the rest aside.
 
+Errands are asked by people met on their place's day, and their task then moves on with your
+work on any day. At Mt. Moon, Super Nerd Miguel digs with you for 25 turns, and you pick the
+Helix or the Dome Fossil; the other comes out with 25 more on a later visit. After Brock's
+badge, the Pewter Museum's scientist on Route 3 gives the Old Amber for 3 Rock-type mons
+caught. On a Cinnabar Mansion day the Lab takes the fossils in the bag and, in 3 hours of
+your work, brings them back as Omanyte, Kabuto, and Aerodactyl. A girl in Celadon City gives
+her Eevee for 10 pets and feeds of your mons; after Sabrina's badge the Saffron Dojo's Karate
+Master, met on Route 5, gives Hitmonlee or Hitmonchan for 10 wild mons worn out before they
+land a hit, counted only while wild mons hit back, sooner on the Indigo League; and the
+Magikarp salesman on Route 4 gives his Magikarp at once. The mons come at the games' levels:
+the fossils' at 30, Eevee at 25, Hitmonlee and Hitmonchan at 30, Magikarp at 5; one of a kind
+already in your box comes as a Rare Candy instead. The fossil errands wait for the Bag
+to open, the gifts for the Box. On the desktop the person stands under the scene of the
+Pokémon tab with their picture, what they say, and their task's bar: on their place's day,
+for a while after they speak, and until you pick what they offer, with a button for each, or
+/pokemon pick, what they say in a speech bubble. The Bag lists who still waits, unnamed:
+where, and in how many days of work, or after which badge; the Today line names who is at
+today's place, and /pokemon map and the map of Kanto mark their places with 💬. The desktop's band has them at its left end, small, beside the Egg: their
+short name, the task's count and a short bar, or the pick's buttons. The Bag lists the errands running. Cozy mode sets them aside, their progress
+kept.
+
 The Shiny Charm comes with every mon of the Pokédex caught but Mew, as the games give it,
 told once: shiny wild mons and Eggs then come three times as often.
 
@@ -377,6 +398,7 @@ Below 4 rows it shows a line of text instead, like `Pikachu Lv 12 ●●●●�
 | `/pokemon events` | Toggle the calendar's events (on by default, saved across sessions): 🎃 Halloween (Oct 24 to Nov 1: Gastly, Haunter, Zubat, Golbat, Cubone, and Drowzee take half the encounters, shiny Ghosts come twice as often, an orange moon and bats fill the sky), ❄️ Winter (Dec 20 to 31: Seel, Shellder, Jynx, Lapras, and Delibird, and the rain falls as snow), 🎆 New Year (Dec 31 to Jan 1: Fire types, and fireworks from 23:00 to 1:00), 💝 Valentine's Day (Feb 14: Clefairy, Jigglypuff, Chansey, and the Nidoran, and friendship grows twice as fast), 🎮 Pokémon Day (Feb 27, the day Red and Green came out: Pikachu and the Kanto starters), 🤡 April Fools (Apr 1: Ditto hides as every third wild mon, and the wild mons come in the wrong colors), and 🎂 your birthday, as `/pokemon birthday` saves it. Each event gives a present once a year, the first session during it, which waits wrapped until you open it: half the time, while you carry no Egg, an Egg holding one of its mons (a rare one on your birthday: Hitmonlee, Hitmonchan, Chansey, Kangaskhan, Scyther, Pinsir, Tauros, or Eevee, one you haven't caught first), and otherwise one of its items, like a Rare Candy, a Moon Stone, or a Revive at Halloween. All day long an event also dresses the scene: pumpkins on the ground and will-o'-wisps in the air with a witch's hat on the mon for Halloween, a snowman, a few falling flakes, and a Santa hat for Winter, confetti, a spark now and then, a party hat for New Year, a rose, rising hearts, and a bow for Valentine's Day, a Poké Ball, confetti, and a trainer's cap for Pokémon Day, dark glasses over the mon's eyes for April Fools, and a cake, balloons, and a party hat for your birthday. The mon's tab and the Trainer Card wear the event's icon. A session starting during one says so once, and the journal notes it |
 | `/pokemon event` | Tell the event on now and until when, or the next one |
 | `/pokemon birthday <month-day>` | Save your birthday, month first, like `/pokemon birthday 12-03`. From the day before to the day after it's an event of its own, ahead of any other: a cake, balloons, and a party hat in the scene, and a present, once a year. `/pokemon birthday` tells the day saved, and `off` forgets it |
+| `/pokemon pick <what>` | Pick what someone you helped on an errand gives, like `helix`, `dome`, `hitmonlee`, or `hitmonchan` |
 | `/pokemon quests` | Today's three quests, picked at random as the day's first event comes, shared by every session: like "Catch a Water type", "Finish 5 turns in a row with no failed call", "Pet 3 different mons", "Fix a Bug", or "Wear out a wild mon in battle". Each one done gives an item, and all three a Rare Candy besides, with a word in the journal. On the desktop the Box tab shows them. `/pokemon quests off` turns them off, and `on` back on |
 | `/pokemon weather` | Toggle the sky behind the scene: stars and the moon at night, warm clouds at dawn and dusk by the computer's clock, rain after three failed tool calls within five minutes, and a rainbow when a test run passes again. Only drawn, it changes nothing the mon does, though with it off no rain brings Zapdos or Gyarados either (on by default, saved across sessions) |
 | `/pokemon emoji` | Toggle emoji meters, 🍓 and 💗 instead of ● and ♥ (off by default, saved across sessions) |

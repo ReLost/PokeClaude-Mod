@@ -27,6 +27,7 @@ import { tip } from './tips.js'
 import { questEvent } from './quests.js'
 import { countUp, freshen, markDex, saveRecords } from './saving.js'
 import { metRunaway, visitOf } from './spawning.js'
+import { errandEvent } from './errands.js'
 
 // How long Snorlax naps across a road before it wanders off on its own
 const ROAD_NAP_MS = 30 * 60 * 1000
@@ -110,7 +111,7 @@ export async function keepCaught($, caught) {
   }
   if (isDead(species)) delete S.stats[species]
   if (S.stats[species]) return 'known'
-  S.stats[species] = { xp: xpAt(startLevel(species)), caught: true, met: S.nowMs, ...(species === S.mon ? {} : { parked: true }) }
+  S.stats[species] = { xp: xpAt(caught.joinLevel ?? startLevel(species)), caught: true, met: S.nowMs, ...(species === S.mon ? {} : { parked: true }) }
   await saveRecords($, [species])
   return 'joined'
 }
@@ -126,6 +127,7 @@ async function caughtFoe($, caught) {
   if (kept !== 'back') tally($, 'caught')
   if (kept !== 'back' && caught.variant === 'shiny') tally($, 'shiny')
   if (kept !== 'back') questEvent($, 'caught', caught.mon)
+  if (kept !== 'back') errandEvent($, 'caught', caught.mon)
   const story = caught.story ? '. ' + caught.story : ''
   note($, shiny ? 'shiny' : 'catch', (kept === 'back' ? nameOf(caught.mon) + ' came back to you' : 'Caught a ' + (shiny ? 'shiny ' : 'wild ') + name) + story, caught.mon)
   if (caught.daily) note($, 'catch', '🌟 Caught the mon of the day: ' + name, caught.mon)
@@ -185,6 +187,8 @@ function hitFoe($, power) {
   S.wild = { ...S.wild, hp, hitAt: S.tick, leaveAt: S.tick + stay }
   if (hp === 0) $.ui.toast((S.wild.bug ? 'Bug fixed! ' : '') + 'Wild ' + displayName(S.wild.mon) + ' is worn out!' + (isAuto('catch') ? '' : ' Throw a ball with /pokemon catch.'))
   if (hp === 0) questEvent($, 'wornOut')
+  // Worn out with no hit taken, while wild mons hit back, is a clean win
+  if (hp === 0 && S.foesFight && !S.wild.hurt) errandEvent($, 'cleanWin')
   if (hp === 0 && S.wild.bug) {
     note($, 'bug', 'Bug fixed: wild ' + displayName(S.wild.mon) + ' is worn out', S.wild.mon)
     giveItem($, dropFor('bug', 'common', Math.random), 'where the Bug was').catch((err) => logOnce($, err))

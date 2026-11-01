@@ -794,6 +794,42 @@ test('the Bicycle shows in Settings once a 15-day streak brings it, on until put
   expect(textOf(await view.drawn())).not.toContain('Bicycle')
 })
 
+test("the Pokémon tab shows who waits on your pick under the scene, with a button for each", async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { bag: {}, errands: { dojo: { met: 1, done: 10 } } })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  expect(textOf(await view.drawn())).toContain('Karate Master at 🌿 Route 5')
+  expect(nodesOf(await view.drawn()).some((n) => n.type === 'Svg' && propsOf(n).alt === 'Karate Master')).toBe(true)
+  // The two choices side by side, each with its picture, and a Take button spread under each
+  expect(nodesOf(await view.drawn()).filter((n) => n.type === 'Svg' && ['Hitmonlee', 'Hitmonchan'].includes(propsOf(n).alt))).toHaveLength(2)
+  const picks = nodesOf(await view.drawn()).find((n) => n.type === 'Client' && propsOf(n).props?.buttons?.some((b) => b.key === 'errand-pick-hitmonlee'))
+  expect(propsOf(picks).props).toMatchObject({ spread: true, buttons: [{ key: 'errand-pick-hitmonlee', label: 'Take' }, { key: 'errand-pick-hitmonchan', label: 'Take' }] })
+  await view.press({ key: 'errand-pick-hitmonchan', in: 'errand-pick' })
+  expect(saved.stats.hitmonchan).toMatchObject({ caught: true })
+  expect(saved.errands.dojo).toMatchObject({ pick: 'hitmonchan' })
+  await clock.advance(1000)
+  expect(textOf(await view.drawn())).not.toContain('Hitmonlee')
+})
+
+test("on the desktop band someone of an errand stands at its left end, small, with a count and a bar, or their pick's buttons", async ($, on) => {
+  on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
+  const { saved, clock } = await startedWith($, on, { pane: false, bag: {}, route: { index: 5, day: dayKey(0) }, errands: { dig: { met: 1, done: 10 } } })
+  const band = await $.ui.mount({
+    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  })
+  await clock.advance(100)
+  let tree = await band.drawn()
+  expect(nodesOf(tree).some((n) => (n.key ?? propsOf(n).key) === 'band-errand')).toBe(true)
+  expect(textOf(tree)).toContain('Miguel 10/25')
+  expect(textOf(tree)).toContain('■■\n□□□□')
+  saved.errands = { dig: { met: 1, done: 25 } }
+  await clock.advance(20000)
+  tree = await band.drawn()
+  expect(textOf(tree)).not.toContain('Miguel 25/25')
+  await band.press({ key: 'errand-pick-Dome Fossil', in: 'band-errand-pick' })
+  expect(saved.bag['Dome Fossil']).toBe(1)
+})
+
 test('the box lists the mons released lately, and a click brings one back', async ($, on) => {
   const stats = { ...structuredClone(STATS), dratini: { xp: 31 ** 3, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } } }
   const { saved } = await startedWith($, on, { stats })

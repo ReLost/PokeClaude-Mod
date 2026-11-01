@@ -344,3 +344,14 @@ export function drawEggRow(elements, site) {
   const info = Box({ flexDirection: 'column', justifyContent: 'center', paddingLeft: 1, minWidth: 0, children: lines })
   return [Box({ key: 'egg-row', flexDirection: 'row', alignItems: 'center', marginTop: 1, paddingLeft: 2, children: [picture, info] })]
 }
+
+// What someone says, a gym's leader or someone of an errand, in a speech bubble: a rounded
+// frame in a light grey, its tail pointing back at them
+const BUBBLE = '#b8b8c8'
+export const speechBubble = ({ Box, Text }, words) =>
+  Box({
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    children: [Text({ color: BUBBLE, children: ['◀'] }), Box({ borderStyle: 'round', borderColor: BUBBLE, paddingX: 1, flexShrink: 1, children: [Text({ children: [words] })] })],
+  })

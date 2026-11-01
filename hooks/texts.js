@@ -16,6 +16,7 @@ import { ROUTES } from './routes.js'
 import { MONS } from './sprites.js'
 import { S } from './state.js'
 import { hasRunAway, isDead, isFainted, isGone } from './status.js'
+import { ERRANDS } from './errands.js'
 
 // The replies that tell you things: stats, the box, the Pokédex, and help
 
@@ -332,6 +333,7 @@ export const HELP = [
     ['garden', "Your berry garden: each tool call that works waters its plots, and ripe berries go to the bag, the next feed using one. On the desktop it also opens the Garden tab"],
     ['map', "Kanto's places, a new one each day of work: today's, whose wild mons come more often and whose scenery the band shows, and each one's mons caught"],
     ['journal', 'What happened to your mons lately: Eggs, catches, levels, evolutions, friendship, unlocks, Bugs. On the desktop it also opens the Journal tab'],
+    ['pick <what>', 'Pick what someone you helped on an errand gives, like the Helix or the Dome Fossil'],
     ['quests', "Today's three quests and how far along they are, like \"Catch a Water type\" or \"Pet 3 different mons\". Each done gives an item, all three a Rare Candy too, and they're new each day. /pokemon quests off turns them off, and on back on"],
     ['year', 'Your year so far: mons caught, levels, turns and hours with Claude, streaks, top tools and projects. On the desktop it also opens a tab of its own, which opens by itself the first session from Dec 31 on'],
     ['release <mon>', 'Release a mon, so it starts over'],
@@ -381,6 +383,7 @@ const DEBUG_HELP = ['Debug', [
   ['kill', 'Faint the mon now, or lose it under nuzlocke'],
   ['present [event]', "Wrap an event's present now, the one on unless you name another"],
   ['place <name>|off', "Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is"],
+  ['errand <name>|off <name>', 'Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: ' + Object.keys(ERRANDS).join(', ')],
   ['debug', 'Turn debug off'],
 ]]
 

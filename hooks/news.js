@@ -4,6 +4,14 @@
 
 export const NEWS = [
   {
+    version: '0.68.0',
+    items: [
+      "Errands: people met on their place's day ask for a hand, under the scene on the desktop's Pokémon tab with their picture, what they say, and their task's bar, and small at the band's left end, the task moving on with your work on any day. The Bag lists the ones running, and who still waits where, the Today line and the map mark their places with 💬, and /pokemon pick takes what they offer.",
+      "Fossils: at Mt. Moon, Super Nerd Miguel digs with you for 25 turns, and you pick the Helix or the Dome Fossil, the other dug out on a later visit; after Brock's badge the Pewter Museum's scientist on Route 3 gives the Old Amber for 3 Rock-type catches. On a Cinnabar Mansion day the Lab takes them, and in 3 hours of your work brings back Omanyte, Kabuto, or Aerodactyl, at Lv. 30.",
+      "Gifts: a girl in Celadon gives her Eevee, Lv. 25, for 10 pets and feeds of your mons, the Saffron Dojo's Karate Master on Route 5, after Sabrina's badge, Hitmonlee or Hitmonchan, Lv. 30, for 10 wild mons worn out before they land a hit, while wild mons hit back, and on Route 4 the Magikarp salesman his Magikarp, no refunds.",
+    ],
+  },
+  {
     version: '0.67.0',
     items: [
       "Snorlax sleeps across Route 12 and Cycling Road, the day's first wild mon there, wandering off after half an hour's nap, and a Poké Flute button by the battle buttons wakes a sleeping foe at a press.",

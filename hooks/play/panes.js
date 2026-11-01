@@ -19,7 +19,7 @@ import { dexPage, MAP_BUDGET, PAGE_BUDGET } from '../pokedex.js'
 import { canEvolveNow, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { mapSvg } from '../map-art.js'
-import { placeIndex, placeLine } from '../routes.js'
+import { placeIndex, placeLine, waitingAt } from '../routes.js'
 import { settingsText } from '../texts.js'
 import { yearView } from '../yearly.js'
 import { clientKey, clientsDown } from '../clients.js'
@@ -340,6 +340,6 @@ export async function dexPaneProps($, fit) {
   // Today's place and the mons of it still to catch, and the map of the routes once turned
   // on, but not in Cozy mode, which sets them aside
   const place = S.cozy ? null : placeLine(dex)
-  const map = mapShown ? mapSvg(dex, placeIndex()) : null
+  const map = mapShown ? mapSvg(dex, placeIndex(), (name) => Boolean(waitingAt(name))) : null
   return { ...page, daily: monOfDay(dex, now), goals: daily ? [...page.goals, daily] : page.goals, place, map }
 }

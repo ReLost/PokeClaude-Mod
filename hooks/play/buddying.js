@@ -14,6 +14,7 @@ import { andList } from '../texts.js'
 import { isHere } from '../wild.js'
 import { questEvent } from './quests.js'
 import { freshen, saveRecords, statSaving, statWrites } from './saving.js'
+import { errandEvent } from './errands.js'
 
 export const PET_LINES = ['loves it', 'wiggles happily', 'leans into your hand', 'does a little hop', 'looks very pleased']
 
@@ -138,6 +139,7 @@ export async function buddyCare($, b, verb, upTo = null) {
   const counter = petting ? 'pets' : 'feeds'
   await $.store.set(counter, Number((await $.store.get(counter)) ?? 0) + 1)
   questEvent($, petting ? 'pet' : 'feed', name)
+  errandEvent($, 'care')
   $.ui.invalidate('ui.render')
   return { text: line }
 }

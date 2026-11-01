@@ -199,7 +199,7 @@ test('/pokemon help puts the debug options first, only while debug is on', async
   expect(await help()).not.toContain('Debug')
   saved.debug = true
   const lines = await help()
-  expect(lines.slice(0, 9)).toEqual([
+  expect(lines.slice(0, 10)).toEqual([
     'Usage: /pokemon <option>',
     '',
     'Debug',
@@ -207,10 +207,11 @@ test('/pokemon help puts the debug options first, only while debug is on', async
     '  kill                          Faint the mon now, or lose it under nuzlocke',
     "  present [event]               Wrap an event's present now, the one on unless you name another",
     "  place <name>|off              Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is",
+    '  errand <name>|off <name>      Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: dig, dig2, amber, lab, eevee, dojo, magikarp',
     '  debug                         Turn debug off',
     '',
   ])
-  expect(lines[9]).toBe('Pick')
+  expect(lines[10]).toBe('Pick')
 })
 
 test('/pokemon charmander draws Charmander', async ($, on) => {

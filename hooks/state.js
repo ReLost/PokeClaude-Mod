@@ -243,6 +243,10 @@ export const S = {
   stoneButton: true,
   // The map of Kanto under the Pokédex tab, as /pokemon map on and off set
   mapOn: false,
+  // The errands as last read or written, as errands.js keeps them, and the last words one of
+  // their people said, { key, words, until }
+  errands: {},
+  npcSaid: null,
   // Riding the Bicycle once earned, on unless /pokemon bicycle off
   bikeOn: true,
   // What the key items are earned by: the species caught, the best streak of days, and the
