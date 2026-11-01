@@ -19,7 +19,7 @@ import { canWork, partyMons } from '../team.js'
 import { andList } from '../texts.js'
 import { giveItem } from './bag.js'
 import { showMoment } from './gyms.js'
-import { note } from './journaling.js'
+import { note, tally } from './journaling.js'
 import { panesChanged } from './panes.js'
 
 // The run and the Hall of Fame as last saved by any session
@@ -80,6 +80,7 @@ export async function winMember($, member) {
     const team = andList([...new Set(run)].map(nameOf))
     $.ui.toast('🏆 You beat ' + titled(member) + '! ' + team + ' entered the Hall of Fame.' + (first ? ' You are the Champion now!' : ''))
     note($, 'gym', (first ? 'Became Champion' : 'Beat the Champion again') + ': ' + team + ' entered the Hall of Fame')
+    tally($, 'champions')
     for (const item of CHAMPION_ITEMS) await giveItem($, item, 'at the Indigo Plateau')
   }
   panesChanged()

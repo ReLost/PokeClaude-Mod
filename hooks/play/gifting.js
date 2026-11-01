@@ -8,17 +8,22 @@ import { OPEN_HINT, wrap } from './presents.js'
 
 const redeemHint = (code) => 'They open it with /pokemon redeem ' + code + ' within ' + CODE_DAYS + ' days.'
 
-// Today's code, made once a day and the same all day, under this trainer's number, made the
-// first time it's needed
+// This trainer's number, made the first time it's needed, which tells their Mystery box and
+// trade codes apart from everyone else's
+export async function trainerIdOf($) {
+  const saved = await $.store.get('trainerId')
+  if (isTrainerId(saved)) return saved
+  const trainer = newTrainerId(Math.random)
+  await $.store.set('trainerId', trainer)
+  return trainer
+}
+
+// Today's code, made once a day and the same all day, under this trainer's number
 export async function giftCommand($) {
   const today = dayNumber(S.nowMs)
   const made = await $.store.get('giftCode')
   if (made?.day === today && readCode(made.code)) return { text: "Today's Mystery box for a friend is " + made.code + '. ' + redeemHint(made.code) + ' A new one comes tomorrow.' }
-  let trainer = await $.store.get('trainerId')
-  if (!isTrainerId(trainer)) {
-    trainer = newTrainerId(Math.random)
-    await $.store.set('trainerId', trainer)
-  }
+  const trainer = await trainerIdOf($)
   const code = makeCode(trainer, today, Math.floor(Math.random() * 0x10000))
   await $.store.set('giftCode', { day: today, code })
   return { text: '🎁 A Mystery box for a friend: ' + code + '. ' + redeemHint(code) + ' One code a day.' }

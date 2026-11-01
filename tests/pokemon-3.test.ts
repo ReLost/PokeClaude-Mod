@@ -374,7 +374,7 @@ test('/pokemon list names every mon, and the hint and status stay short', async 
   on('env.get', () => ({ value: undefined }))
   on('store.get', () => ({ value: undefined }))
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
-  expect(hint).toBe('[<mon>|default|shiny|new|list|buddy|pet|feed|sleep|revive|center|nickname|attack|moves|catch|run|gym|gyms|evolve|stop|stats|box|party|dex|event|choose|birthday|hatch|open|gift|redeem|bag|use|garden|journal|quests|year|release|favorite|card|backup|restore|settings|trainer|news|showall|difficulty|foes|mode|wander|needs|autogarden|autocatch|autohatch|autoopen|autofeed|autopet|emoji|size|images|motion|pane|width|sync|autoevolve|stones|bugs|events|weather|nuzlocke|help]')
+  expect(hint).toBe('[<mon>|default|shiny|new|list|buddy|pet|feed|sleep|revive|center|nickname|attack|moves|catch|run|gym|gyms|evolve|stop|stats|box|party|dex|event|choose|birthday|hatch|open|gift|redeem|trade|bag|use|garden|journal|quests|year|release|favorite|card|backup|restore|settings|trainer|news|showall|difficulty|foes|mode|wander|needs|autogarden|autocatch|autohatch|autoopen|autofeed|autopet|emoji|size|images|motion|pane|width|sync|autoevolve|stones|bugs|events|weather|nuzlocke|help]')
 
   const list = await $.command.run({ command: 'pokemon', args: 'list' })
   expect(list.text).toMatch(/^\d+ mons: abra, /)

@@ -656,3 +656,30 @@ export function paneEngine(on) {
   })
   return { opened, closed }
 }
+
+// Every element of a drawn tree, and an element's props
+export function nodesOf(tree) {
+  const nodes: any[] = []
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return
+    nodes.push(node)
+    for (const child of node.children ?? node.props?.children ?? []) walk(child)
+  }
+  walk(tree)
+  return nodes
+}
+export const propsOf = (node) => node.props ?? node
+// The row layer holding the spot that presses press, sized 40 columns, and the column at
+// the middle of that spot
+export async function spotFor(view, press: string) {
+  const layer = nodesOf(await view.drawn()).find((n) => n.type === 'Client' && propsOf(n).props?.spots?.some((s) => s.press === press))
+  const key = layer.key ?? propsOf(layer).key
+  const spot = propsOf(layer).props.spots.find((s) => s.press === press)
+  await view.resize({ columns: 40, rows: 6, in: key })
+  return { key, x: Math.floor(((spot.left + spot.right) / 2) * 40) }
+}
+export async function clickSpot(view, press: string) {
+  const { key, x } = await spotFor(view, press)
+  await view.pointer({ type: 'down', x, y: 3, button: 'left', in: key })
+  await view.pointer({ type: 'up', x, y: 3, button: 'left', in: key })
+}

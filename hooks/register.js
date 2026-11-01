@@ -454,6 +454,7 @@ export function register(on) {
     if (!(await loadedWithin($))) return next(e)
     if (typeof e.data?.press === 'string') await pressButton($, e.data.press)
     if (typeof e.data?.trainerName === 'string') await nameTrainer($, e.data.trainerName)
+    if (typeof e.data?.tradeCode === 'string') $.ui.toast((await pokemonCommand($, { args: 'trade import ' + e.data.tradeCode })).text)
     return next(e)
   })
 

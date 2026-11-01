@@ -8,7 +8,7 @@ import { SPRITES } from '../frames.js'
 import { clampX, homeX, isHome } from '../layout.js'
 import { startAttack } from '../motion.js'
 import { displayName } from '../names.js'
-import { EVOLVE_FRIENDSHIP, friendshipOf, levelOf, nameOf, xpOf } from '../records.js'
+import { EVOLVE_FRIENDSHIP, friendshipOf, levelOf, nameOf, ownsKind, xpOf } from '../records.js'
 import { S } from '../state.js'
 import { isFree } from '../status.js'
 import { evolutionText, orList } from '../texts.js'
@@ -33,6 +33,8 @@ function startEvolution($, into) {
 export function stepEvolution($) {
   if (S.evolving && !S.attack) finishEvolution($)
   else if (S.evolveDue && !SPRITES[S.evolveDue]) fetchEvolution($, S.evolveDue).catch((err) => logOnce($, err))
+  // One due into a kind that came to the box meanwhile is called off
+  else if (S.evolveDue && ownsKind(S.evolveDue)) S.evolveDue = null
   else if (S.evolveDue && isFree()) startEvolution($, S.evolveDue)
 }
 
@@ -92,8 +94,9 @@ export function stopEvolution($) {
 }
 
 // A stone, a trade, a level the mon has reached, or its friendship at the right time of day
-// starts its evolution now. Several ways and none named get a list.
-export async function evolveCommand($, wanted) {
+// starts its evolution now. Several ways and none named get a list. A mon that came in a
+// trade, traded, evolves by it with no Link Cable.
+export async function evolveCommand($, wanted, { traded = false } = {}) {
   const name = nameOf(S.mon)
   const entries = evolutionsOf(S.mon)
   if (entries.length === 0) return { text: name + ' doesn\'t evolve.' }
@@ -104,6 +107,7 @@ export async function evolveCommand($, wanted) {
     return { text: name + ' can become ' + orList(entries.map(evolutionText)) + '. Try /pokemon evolve ' + example + '.' }
   }
   const [entry] = picked
+  if (ownsKind(entry.into)) return { text: name + " can't evolve into " + displayName(entry.into) + ': you have one already, and your box holds one of each kind. Trade or release yours first.' }
   // Cozy mode, setting items aside, leaves an Everstone held aside too, and needs no item for
   // an evolution that takes one
   if (S.stats[S.mon]?.everstone && !S.cozy) return { text: name + " holds an Everstone, so it won't evolve. /pokemon use everstone takes it back." }
@@ -120,10 +124,11 @@ export async function evolveCommand($, wanted) {
     if (!(await fetchedSprite($, entry.into))) return { text: "Couldn't fetch " + displayName(entry.into) + '. Check the connection and try again.' }
   }
   const needs = entry.item ?? (entry.trade ? 'Link Cable' : null)
-  if (needs && !S.cozy && !(await takeItem($, needs))) {
+  if (needs && !S.cozy && !traded && !(await takeItem($, needs))) {
     return { text: name + ' needs ' + withArticle(needs) + ' to evolve into ' + displayName(entry.into) + '. Items turn up from catches, fixed Bugs, Eggs, and unlocks.' }
   }
   startEvolution($, entry.into)
+  if (traded) return { text: 'The trade sets something off: ' + name + ' is evolving!' }
   if (entry.item && S.cozy) return { text: name + ' evolves without a ' + entry.item + ', as Cozy mode lets it.' }
   if (entry.item) return { text: 'You use a ' + entry.item + ' on ' + name + '.' }
   if (entry.trade) return { text: 'You trade ' + name + ' to a friend, and they trade it right back.' }

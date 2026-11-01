@@ -57,12 +57,15 @@ export function releaseCommand(wanted) {
   return { text: 'You release ' + name + '. Bye-bye, ' + name + '! A fresh ' + displayName(S.mon) + ' takes its place.' }
 }
 
-const NICKNAME_MAX = 12
+export const NICKNAME_MAX = 12
+
+// A nickname as typed with control characters taken out and its spaces closed up
+export const cleanNickname = (wanted) => wanted.replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim()
 
 // Name the active mon. Its species name, as in the games, takes the nickname away.
 export function nicknameCommand(wanted) {
   const species = displayName(S.mon)
-  const nickname = wanted.replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim()
+  const nickname = cleanNickname(wanted)
   if (!nickname) {
     const now = S.stats[S.mon]?.nickname ? species + ' goes by ' + S.stats[S.mon].nickname + '. ' : ''
     return { text: now + 'Name it with /pokemon nickname <name>, up to ' + NICKNAME_MAX + ' characters.' }

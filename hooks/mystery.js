@@ -21,7 +21,7 @@ export const isTrainerId = (id) => Number.isInteger(id) && id > 0 && id <= 0xfff
 export const newTrainerId = (random) => 1 + Math.floor(random() * 0xfffffffe)
 
 // FNV-1a over the bytes, cut to 16 bits
-function checkOf(bytes) {
+export function checkOf(bytes) {
   let h = 0x811c9dc5
   for (const b of bytes) h = Math.imul(h ^ b, 0x01000193) >>> 0
   return (h ^ (h >>> 16)) & 0xffff
@@ -30,29 +30,26 @@ function checkOf(bytes) {
 // The trainer's 4 bytes, the day's 2, and a 2 byte nonce, then their check's 2
 const payloadOf = (trainer, day, nonce) => [trainer >>> 24, (trainer >>> 16) & 255, (trainer >>> 8) & 255, trainer & 255, (day >>> 8) & 255, day & 255, (nonce >>> 8) & 255, nonce & 255]
 
-export function makeCode(trainer, day, nonce) {
-  const payload = payloadOf(trainer, day, nonce)
-  const check = checkOf(payload)
-  const bytes = [...payload, check >>> 8, check & 255]
+// Bytes as base 32 letters, the last ones padded with zero bits, and letters typed in any
+// case, dashes and spaces anywhere, read back as their letters and bytes, or null when one
+// isn't base 32. The trade codes share them (see trade.js).
+export function toLetters(bytes) {
   let bits = 0
   let held = 0
   let letters = ''
   for (const b of bytes) {
-    held = (held << 8) | b
+    held = ((held << 8) | b) & 0xffff
     bits += 8
     while (bits >= 5) {
       bits -= 5
       letters += ALPHABET[(held >>> bits) & 31]
     }
   }
-  return letters.match(/.{4}/g).join('-')
+  return bits > 0 ? letters + ALPHABET[(held << (5 - bits)) & 31] : letters
 }
-
-// The code as typed, any case, dashes and spaces anywhere, read back as { code, trainer,
-// day }, the code in its own form, or null when it isn't one
-export function readCode(typed) {
+export function fromLetters(typed) {
   const letters = [...String(typed).toUpperCase().replace(/[\s-]/g, '')].map((c) => READ_AS[c] ?? c)
-  if (letters.length !== 16 || letters.some((c) => !ALPHABET.includes(c))) return null
+  if (letters.some((c) => !ALPHABET.includes(c))) return null
   let bits = 0
   let held = 0
   const bytes = []
@@ -64,6 +61,22 @@ export function readCode(typed) {
       bytes.push((held >>> bits) & 255)
     }
   }
+  return { letters: letters.join(''), bytes }
+}
+
+export function makeCode(trainer, day, nonce) {
+  const payload = payloadOf(trainer, day, nonce)
+  const check = checkOf(payload)
+  return toLetters([...payload, check >>> 8, check & 255]).match(/.{4}/g).join('-')
+}
+
+// The code as typed, any case, dashes and spaces anywhere, read back as { code, trainer,
+// day }, the code in its own form, or null when it isn't one
+export function readCode(typed) {
+  const read = fromLetters(typed)
+  if (!read || read.letters.length !== 16) return null
+  const { bytes } = read
+  const letters = [...read.letters]
   const payload = bytes.slice(0, 8)
   if (checkOf(payload) !== ((bytes[8] << 8) | bytes[9])) return null
   const trainer = ((payload[0] << 24) | (payload[1] << 16) | (payload[2] << 8) | payload[3]) >>> 0

@@ -9,6 +9,7 @@ import { MON_TYPES, TYPES } from './types.js'
 import { clientKey } from './clients.js'
 import { buttonsClient, clientFaulted, retryClients, stepClients, touchSpots } from './play/buttons.js'
 import { S } from './state.js'
+import { clickSpot, nodesOf, propsOf, spotFor } from '../tests/helpers.ts'
 
 const STATS = {
   haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 50, at: 0 } },
@@ -82,16 +83,6 @@ const mount = ($, requestId: string, title: string) =>
     props: { title, isFocused: false, bodyColumns: 53, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} },
   })
 
-function nodesOf(tree) {
-  const nodes: any[] = []
-  const walk = (node) => {
-    if (!node || typeof node !== 'object') return
-    nodes.push(node)
-    for (const child of node.children ?? node.props?.children ?? []) walk(child)
-  }
-  walk(tree)
-  return nodes
-}
 function textOf(tree) {
   const texts: string[] = []
   const walk = (node) => {
@@ -101,21 +92,6 @@ function textOf(tree) {
   }
   walk(tree)
   return texts.join('\n')
-}
-const propsOf = (node) => node.props ?? node
-// The row layer holding the spot that presses press, sized 40 columns, and the column at
-// the middle of that spot
-async function spotFor(view, press: string) {
-  const layer = nodesOf(await view.drawn()).find((n) => n.type === 'Client' && propsOf(n).props?.spots?.some((s) => s.press === press))
-  const key = layer.key ?? propsOf(layer).key
-  const spot = propsOf(layer).props.spots.find((s) => s.press === press)
-  await view.resize({ columns: 40, rows: 6, in: key })
-  return { key, x: Math.floor(((spot.left + spot.right) / 2) * 40) }
-}
-async function clickSpot(view, press: string) {
-  const { key, x } = await spotFor(view, press)
-  await view.pointer({ type: 'down', x, y: 3, button: 'left', in: key })
-  await view.pointer({ type: 'up', x, y: 3, button: 'left', in: key })
 }
 const clientIn = async (view, key: string) => propsOf(nodesOf(await view.drawn()).find((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === key))
 
@@ -906,11 +882,13 @@ test("the Pokédex shows how far along it is, the seen still to catch, and the m
   expect(shown).toMatch(/🌟 Mon of the day: .+, (turning up more often today\.|caught ✓)/)
 })
 
-test("the mon's card tells how far a friendship's or a stone's evolution is, and an Everstone holding it back", () => {
+test("the mon's card tells how far a friendship's or a stone's evolution is, an Everstone holding it back, and a kind held already", () => {
   const was = { stats: S.stats, cozy: S.cozy }
-  S.stats = { pichu: { xp: 1000, friendship: 200 }, pikachu: { xp: 20 ** 3 }, haunter: { xp: 45 ** 3, everstone: true } }
+  S.stats = { pichu: { xp: 1000, friendship: 200 }, haunter: { xp: 45 ** 3, everstone: true } }
   S.cozy = false
   expect(monCard('pichu')).toContain('Evolves into Pikachu with 20 more friendship')
+  S.stats = { ...S.stats, pikachu: { xp: 20 ** 3 } }
+  expect(monCard('pichu')).toContain('Would evolve into Pikachu, but you have one already')
   expect(monCard('pikachu')).toContain('Evolves into Raichu with a Thunder Stone, its button from Lv. 30')
   expect(monCard('haunter')).toContain("Holds an Everstone, so it won't evolve")
   S.cozy = true

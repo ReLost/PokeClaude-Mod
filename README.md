@@ -74,7 +74,7 @@ loses nothing: what one mode sets aside waits for you in the others.
 | Mons you can show | Your box | Any, and more fetched | Any |
 | Wild mons | Can hit back | Can hit back | Never hit back |
 | Fainting and running away | If you neglect it or lose a fight | Same | Never |
-| Items, Eggs, presents, quests, gyms, garden | Yes | Yes | Set aside |
+| Items, Eggs, presents, quests, gyms, garden, trades | Yes | Yes | Set aside |
 | Autos (catch, hatch, feed, pet) | Off until you turn them on | Same | On |
 | Toasts | Everything | Everything | Only the big moments |
 
@@ -136,7 +136,8 @@ than any other.
 ![Presents for Halloween, Winter, and a Mystery box](docs/presents.svg)
 
 Holidays through the year, and your birthday, change the wild mons and dress the scene, and
-each brings a present once a year. Once a day you can also send a friend a Mystery box.
+each brings a present once a year. Once a day you can also send a friend a Mystery box, and any
+time trade them a mon as a code, which evolves on arrival if it's one that evolves by trade.
 
 ### Autopilot
 
@@ -177,6 +178,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `party assign <agent> <mon>` | Send the same mon out for every subagent of a type, like `explore` |
 | `favorite <mon>` | Pick the mon your Trainer Card shows |
 | `card [name]` | Save your Trainer Card as a web page |
+| `trade <mon>`, `trade import <code>` | Send a mon to a friend as a code, or bring one in; a trade evolution happens as it arrives |
 | `release <mon>` | Release a mon, so it starts over |
 | `list` | Every mon name |
 | `new <mon>`, `new random`, `new gen3` | In Free mode, fetch a mon from gen 2 to 5 |

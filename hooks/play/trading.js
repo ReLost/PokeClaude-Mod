@@ -1,0 +1,148 @@
+// Trades between trainers: /pokemon trade <mon> sends a mon of your box away as a code to paste
+// to a friend, the mon leaving your box for good once you confirm, the save backed up first;
+// /pokemon trade import <code> brings one in, your own sent back included. A mon that evolves
+// by trade does as it arrives, as in the games. The codes sent and brought in are kept in the
+// store, under tradesOut, so a code sent can be read again, and tradesIn, so one comes in once.
+
+import { backUp } from '../backups.js'
+import { buddyNamed } from '../buddy.js'
+import { cleanNickname, NICKNAME_MAX } from '../commands.js'
+import { isOut } from '../crew.js'
+import { DEX } from '../dex.js'
+import { evolutionsOf } from '../evolutions.js'
+import { MAX_LEVEL, xpAt } from '../levels.js'
+import { bagOf, withItem } from '../items.js'
+import { displayName } from '../names.js'
+import { nameOf, ownsKind } from '../records.js'
+import { S } from '../state.js'
+import { hasRunAway, isDead, isFainted, isGone, isHealing } from '../status.js'
+import { readTrade, tradeCode } from '../trade.js'
+import { logOnce } from './errors.js'
+import { evolveCommand } from './evolving.js'
+import { trainerIdOf } from './gifting.js'
+import { note } from './journaling.js'
+import { panesChanged } from './panes.js'
+import { markDex, saveRecords } from './saving.js'
+import { switchTo } from './switching.js'
+import { trainerNameOf } from './trainer.js'
+
+// The friendship a mon comes in a trade with, as in the games
+const TRADED_FRIENDSHIP = 70
+// How many codes sent and brought in the store keeps
+const KEPT_OUT = 10
+const KEPT_IN = 100
+
+const tradeHint = 'Trade a mon of your box away with /pokemon trade <mon>, or bring one in with /pokemon trade import <code>.'
+
+// /pokemon trade: the codes sent lately, or a mon sent or brought in
+export async function tradeCommand($, args) {
+  const [first = '', ...rest] = args.split(/\s+/).filter(Boolean)
+  if (first === 'import') return importMon($, rest.join(''))
+  if (first.toUpperCase().startsWith('PKMN')) return importMon($, args)
+  if (!first) return sentLately($)
+  return sendMon($, first.toLowerCase(), rest[0] === 'confirm')
+}
+
+// The codes sent lately, newest first, so one lost in a chat can be found again
+export async function tradesSent($) {
+  const saved = await $.store.get('tradesOut')
+  return Array.isArray(saved) ? saved.filter((t) => typeof t?.code === 'string' && DEX.includes(t.mon)) : []
+}
+async function sentLately($) {
+  const lines = (await tradesSent($)).map((t) => '  ' + displayName(t.mon) + ': ' + t.code)
+  return { text: [tradeHint, ...(lines.length > 0 ? ['Sent lately:', ...lines] : [])].join('\n') }
+}
+
+// A code sent lately, the index-th, put on the clipboard again
+export async function copySent($, index) {
+  const sent = (await tradesSent($))[index]
+  if (!sent) return { text: 'That code is gone from the list.' }
+  const copied = await $.ui.copy({ text: sent.code }).catch(() => ({ isCopied: false }))
+  return { text: copied.isCopied ? displayName(sent.mon) + "'s code is on your clipboard." : displayName(sent.mon) + "'s code is " + sent.code + '.' }
+}
+
+// A mon of your box sent away: asked first, then on confirm the save is backed up, an
+// Everstone it held goes back to the bag, and the mon leaves the box as a code, put on the
+// clipboard where the surface lets it
+async function sendMon($, name, confirmed) {
+  if (!S.stats[name] || isGone(name) || isDead(name) || hasRunAway(name)) return { text: displayName(name) + " isn't in your box." }
+  if (!DEX.includes(name)) return { text: 'Only the 151 of gen 1 can be traded.' }
+  if (name === S.mon) return { text: 'Show another mon first: ' + nameOf(name) + ' is on show.' }
+  if (buddyNamed(name)) return { text: 'Put ' + nameOf(name) + ' away as a buddy first: /pokemon buddy off ' + name + '.' }
+  if (isFainted(name) || isHealing(name)) return { text: nameOf(name) + ' has to be back on its feet first.' }
+  if (S.crew.some((m) => m.mon === name && isOut(m, S.tick))) return { text: nameOf(name) + ' is out working for a subagent. Trade it once it is back.' }
+  if (!confirmed) return { text: 'Trading ' + nameOf(name) + ' away takes it out of your box for good: the code is the only way back. /pokemon trade ' + name + ' confirm sends it.' }
+  await backUp($).catch((err) => logOnce($, err))
+  const record = S.stats[name]
+  const label = nameOf(name)
+  const code = tradeCode({
+    trainer: await trainerIdOf($),
+    ot: (await $.store.get('trainer')) ?? '',
+    nonce: Math.floor(Math.random() * 0x10000),
+    mon: name,
+    xp: record.xp,
+    shiny: record.variant === 'shiny',
+    nickname: record.nickname ?? null,
+    learned: record.learned ?? [],
+  })
+  if (record.everstone) await $.store.set('bag', withItem(bagOf(await $.store.get('bag')), 'Everstone'))
+  delete S.stats[name]
+  await saveRecords($, [name])
+  await leaveParty($, name)
+  const sent = await $.store.get('tradesOut')
+  await $.store.set('tradesOut', [{ code, mon: name, at: S.nowMs }, ...(Array.isArray(sent) ? sent : [])].slice(0, KEPT_OUT))
+  note($, 'trade', 'Traded ' + label + ' away', name)
+  panesChanged()
+  const copied = await $.ui.copy({ text: code }).catch(() => ({ isCopied: false }))
+  return { text: '🔁 ' + label + ' is ready to travel' + (copied.isCopied ? ', its code on your clipboard' : '') + ': ' + code + '. Your friend brings it in with /pokemon trade import <code>.' }
+}
+
+// The mon sent away taken out of the party picked and of the agent types it was tied to
+async function leaveParty($, name) {
+  if (S.partyPicks?.includes(name)) {
+    S.partyPicks = S.partyPicks.filter((pick) => pick !== name)
+    await $.store.set('partyPicks', S.partyPicks)
+  }
+  const tied = Object.keys(S.partyAgents).filter((type) => S.partyAgents[type] === name)
+  if (tied.length === 0) return
+  for (const type of tied) delete S.partyAgents[type]
+  await $.store.set('partyAgents', S.partyAgents)
+}
+
+// A mon brought in from a code: once a code, never over a mon of its kind in your box, and
+// with a trade evolution it goes on show and evolves at once, unless you have the mon it
+// would become already, whose record the evolution would take over
+async function importMon($, typed) {
+  const traded = readTrade(typed)
+  if (!traded) return { text: "That trade code doesn't look right. Check it against the one you were sent." }
+  const came = await $.store.get('tradesIn')
+  const comeIn = Array.isArray(came) ? came.filter((c) => typeof c === 'string') : []
+  if (comeIn.includes(traded.code)) return { text: 'That mon came in already.' }
+  if (S.wild || S.evolving || S.hatching || S.choosing) return { text: 'Finish what is going on first, then bring the mon in.' }
+  const { mon } = traded
+  if (ownsKind(mon)) return { text: 'You have ' + displayName(mon) + ' already, and your box holds one of each kind. Trade or release yours first.' }
+  const from = trainerNameOf(traded.ot) || 'a trainer'
+  const nickname = [...cleanNickname(traded.nickname ?? '')].slice(0, NICKNAME_MAX).join('').trim()
+  S.stats[mon] = {
+    xp: Math.min(traded.xp, xpAt(MAX_LEVEL)),
+    caught: true,
+    parked: true,
+    friendship: TRADED_FRIENDSHIP,
+    ...(traded.shiny ? { variant: 'shiny' } : {}),
+    ...(nickname ? { nickname } : {}),
+    ...(traded.learned.length > 0 ? { learned: traded.learned } : {}),
+    traded: { from, at: S.nowMs },
+  }
+  await saveRecords($, [mon])
+  await markDex($, mon, { seen: S.nowMs, caught: S.nowMs, ...(traded.shiny ? { shiny: true } : {}) })
+  await $.store.set('tradesIn', [traded.code, ...comeIn].slice(0, KEPT_IN))
+  note($, 'trade', nameOf(mon) + ' came in a trade from ' + from, mon)
+  panesChanged()
+  const arrived = '🔁 ' + nameOf(mon) + ' arrived from ' + from + '!'
+  const evolves = evolutionsOf(mon).find((e) => e.trade)
+  if (!evolves) return { text: arrived + ' It joined your box.' }
+  if (ownsKind(evolves.into)) return { text: arrived + ' It would evolve in a trade, but you have ' + displayName(evolves.into) + ' already, so it joined your box as it is.' }
+  await switchTo($, mon)
+  const evolving = await evolveCommand($, evolves.into, { traded: true })
+  return { text: arrived + ' ' + evolving.text }
+}

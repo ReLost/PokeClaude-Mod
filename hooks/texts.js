@@ -10,7 +10,7 @@ import { currentMode } from './modes.js'
 import { displayName } from './names.js'
 import {
   conditionOf, downReply, EVOLVE_FRIENDSHIP, FRIENDSHIP_MAX, friendshipLine, friendshipOf, friendshipWords, fullNameOf, goneLine, levelOf,
-  nameOf, readyToEvolve, recordXp, stoneButtonLevel, xpOf,
+  nameOf, ownsKind, readyToEvolve, recordXp, stoneButtonLevel, xpOf,
 } from './records.js'
 import { MONS } from './sprites.js'
 import { S } from './state.js'
@@ -47,7 +47,7 @@ export function statsText(pets, feeds, daycare = null) {
   const ready = readyToEvolve()
   const becomes = ready
     ? 'Ready to evolve into ' + displayName(ready) + '. /pokemon evolve lets it'
-    : evolutions.length > 0 ? 'Can become ' + orList(evolutions.map(evolutionText)) : null
+    : evolutions.length > 0 ? 'Can become ' + orList(evolutions.map(evolutionHeld)) : null
   const meters = S.needsOn
     ? [statsRow('Food', Math.round(statNow(S.mon, 'food')) + '%'), statsRow('Happiness', Math.round(statNow(S.mon, 'happiness')) + '%')]
     : [statsRow('Needs', 'Off')]
@@ -97,8 +97,12 @@ export function monCard(name) {
   const next = level < MAX_LEVEL ? xpAt(level + 1) - xpOf(name) + ' XP to Lv. ' + (level + 1) : 'Top level'
   // The Egg's row says how it's doing, so the card does only while the Egg sits in the scene
   const own = name === S.mon ? [S.egg && !S.eggInRow ? eggLine() : null, tirednessLine(CARD_CONTEXT_STEP), restedLine(), ...boostLines()].filter(Boolean) : []
-  return [fullNameOf(name) + ', Lv. ' + level, hpLine(name), next, evolutionLine(name), friendshipLine(name), ...own]
+  const traded = typeof S.stats[name]?.traded?.from === 'string' ? ['Came in a trade from ' + S.stats[name].traded.from] : []
+  return [fullNameOf(name) + ', Lv. ' + level, hpLine(name), next, evolutionLine(name), friendshipLine(name), ...traded, ...own]
 }
+
+// An evolution in words, one into a kind your box holds already, which it can't take, marked
+const evolutionHeld = (e) => evolutionText(e) + (ownsKind(e.into) ? ' (you have one already)' : '')
 
 // How far the mon is from evolving: a level's levels to go, a friendship's points to go, a
 // stone's or a trade's item and the level its Evolve button shows from, several ways listed
@@ -106,9 +110,10 @@ function evolutionLine(name) {
   const evolutions = evolutionsOf(name)
   if (evolutions.length === 0) return 'Fully evolved'
   if (S.stats[name]?.everstone && !S.cozy) return "Holds an Everstone, so it won't evolve"
-  if (evolutions.length > 1) return 'Can become ' + orList(evolutions.map(evolutionText))
+  if (evolutions.length > 1) return 'Can become ' + orList(evolutions.map(evolutionHeld))
   const [entry] = evolutions
   const into = displayName(entry.into)
+  if (ownsKind(entry.into)) return 'Would evolve into ' + into + ', but you have one already'
   const when = entry.time ? ' by ' + entry.time : ''
   if (entry.level) {
     const left = entry.level - levelOf(name)
@@ -277,6 +282,7 @@ export const HELP = [
     ['open', 'Open a present an event brought. On the desktop its row has an Open button too'],
     ['gift', "Today's Mystery box code to send a friend, one a day, good for 7 days"],
     ['redeem <code>', "Open a friend's Mystery box code as a present, one a day: an item, or now and then an Egg"],
+    ['trade <mon>|import <code>', 'Trade a mon away as a code to send a friend, or bring one in from a code; a mon that evolves by trade does as it arrives'],
     ['bag', 'Your items: evolution stones, a Link Cable, Rare Candy, a Lucky Egg, a Soothe Bell, an Everstone, the Poké Flute. On the desktop it also opens the Bag tab, where a click on an item uses it on a mon'],
     ['use <item> [mon]', 'Use an item from the bag, on the mon on show unless you name another'],
     ['garden', "Your berry garden: each tool call that works waters its plots, and ripe berries go to the bag, the next feed using one. On the desktop it also opens the Garden tab"],

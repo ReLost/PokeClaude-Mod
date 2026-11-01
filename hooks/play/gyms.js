@@ -23,7 +23,7 @@ import { fleeingWild, newWild } from '../wild.js'
 import { giveItem } from './bag.js'
 import { logOnce } from './errors.js'
 import { learnMove } from './growth.js'
-import { note } from './journaling.js'
+import { note, tally } from './journaling.js'
 import { endRun, loadLeague, loadRoster, nextMember, runLine, teamShortfall, winMember } from './league.js'
 import { smallToast } from './modes.js'
 import { panesChanged } from './panes.js'
@@ -124,6 +124,7 @@ async function winGym($, gym) {
   const learned = await giveTm($, gym, S.mon)
   $.ui.toast('You beat Leader ' + gym.leader + ' and earned the ' + gym.badge + ' Badge! 🏅' + (learned ? ' With their TM, ' + learned + '. 💿' : ''))
   note($, 'gym', 'Beat Leader ' + gym.leader + ' with ' + nameOf(S.mon) + ': the ' + gym.badge + ' Badge', S.mon)
+  tally($, 'badges')
   await giveItem($, dropFor('gym', 'common', Math.random), 'from Leader ' + gym.leader)
   panesChanged()
   $.ui.invalidate('ui.render')

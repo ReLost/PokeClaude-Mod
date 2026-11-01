@@ -25,7 +25,9 @@ import { NEWS, newsText } from '../news.js'
 import { monCard, settingsText } from '../texts.js'
 import { favoriteOf, newSpecies, yearRows, yearText, yearTitle, yearView } from '../yearly.js'
 import { bagScreen } from './bagpane.js'
+import { tradesSent } from './trading.js'
 import { buttonsClient, radioButtons } from './buttons.js'
+import { clientKey, clientsDown } from '../clients.js'
 import { logOnce } from './errors.js'
 import {
   BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
@@ -39,6 +41,8 @@ import { settingsScreen } from './settings.js'
 // of a mon of theirs not seen yet, as the Pokédex draws one
 const LEADER_TAB_PX = 4
 const UNSEEN = 0x4a4a5a
+// How many codes sent lately the Box tab shows
+const SENT_SHOWN = 5
 
 export function registerTabs(on) {
   // The berry garden: each plot's picture over its berry and how far it has grown, and with
@@ -280,7 +284,18 @@ export function registerTabs(on) {
           buttonsClient(elements, 'box-actions', [
             picked.key === S.mon ? { key: 'box-show-' + picked.key, label: 'On show', dimColor: true } : { key: 'box-show-' + picked.key, label: 'Show', variant: 'primary' },
             ...(isOpen('buddies') ? [{ key: 'box-buddy-' + picked.key, label: buddyNamed(picked.key) ? 'Unbuddy' : 'Buddy' }] : []),
+            ...(picked.key !== S.mon && !S.cozy ? [{ key: 'box-trade-' + picked.key, label: '🔁 Trade' }] : []),
           ]),
+          // A trade asked for waits for a yes, the mon leaving the box for good
+          ...(S.tradeAsk === picked.key
+            ? [
+                Text({ children: ['Trade ' + nameOf(picked.key) + ' away for good? Its code, on your clipboard, is the only way back.'] }),
+                buttonsClient(elements, 'box-trade-ask', [
+                  { key: 'box-tradeyes-' + picked.key, label: '🔁 Yes, trade', variant: 'primary' },
+                  { key: 'box-tradeno-' + picked.key, label: 'Cancel', plain: true },
+                ]),
+              ]
+            : []),
         ]
       : [Text({ dimColor: true, children: ['Click a mon to see its card. ★ on show, ☆ buddy, ◆ holds an Everstone, ✨ can evolve now.'] })]
     // How the mons are ordered, and whether all show or only those that can evolve now
@@ -294,6 +309,19 @@ export function registerTabs(on) {
       ],
     })
     const tiles = entries.length > 0 ? pictureGrid(elements, pages[S.boxPage], grid.across, 'box') : Text({ dimColor: true, children: ['No mon in your box can evolve now.'] })
+    // Trades: a field for a friend's code, and the codes sent lately, a click copying one again
+    const sent = (await tradesSent($)).slice(0, SENT_SHOWN)
+    const trades = Box({
+      flexDirection: 'column',
+      children: [
+        Text({ bold: true, children: ['🔁 Trades'] }),
+        Text({ dimColor: true, children: ["Paste a friend's code to bring their mon in. A mon's card has a Trade button to send one."] }),
+        elements.Client({ key: clientKey('trade-code'), module: '../trade-client.js', props: {} }),
+        ...(sent.length > 0
+          ? [Text({ children: ['Sent lately, a click copies the code again:'] }), buttonsClient(elements, 'trade-sent', sent.map((t, i) => ({ key: 'trade-copy-' + i, label: '📋 ' + displayName(t.mon), plain: true })))]
+          : []),
+      ],
+    })
     return holdPane(e, Box({
       flexDirection: 'column',
       gap: 1,
@@ -304,6 +332,7 @@ export function registerTabs(on) {
         tiles,
         ...(pages.length > 1 ? [Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: ['Page ' + (S.boxPage + 1) + ' of ' + pages.length] })] })] : []),
         ...card,
+        ...(S.cozy ? [] : [trades]),
       ],
     }))
   })

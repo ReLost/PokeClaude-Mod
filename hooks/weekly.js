@@ -1,12 +1,12 @@
 // The week's tally, kept in the store from its Monday while it lasts, each finished day's
-// tally added as the day ends: { week, days, turns, caught, hatched, evolved, dailies,
+// tally added as the day ends: { week, days, turns, caught, hatched, evolved, dailies, badges, champions,
 // levels: { mon: levels grown } }, days counting the ones worked. As the week ends its
 // summary goes in the journal, like "Week: 5 days, 640 turns, 9 caught. Dragonair +3 lv".
 
 import { dayKey, endOfDay, partsText, tallyParts } from './journal.js'
 import { plural } from './texts.js'
 
-const SUMS = ['turns', 'caught', 'hatched', 'evolved', 'dailies']
+const SUMS = ['turns', 'caught', 'hatched', 'evolved', 'dailies', 'badges', 'champions']
 // The mons that grew the most, as many as the summary names
 const TOP_GROWN = 3
 

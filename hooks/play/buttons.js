@@ -18,6 +18,7 @@ import { nameOf, readyToEvolve, stoneEvolutionsReady } from '../records.js'
 import { monCard } from '../texts.js'
 import { logOnce } from './errors.js'
 import { gardenOn, harvestGarden, plantBerry } from './garden.js'
+import { copySent } from './trading.js'
 import { hatchCommand } from './hatching.js'
 import { openCommand } from './presents.js'
 import { chooseStarter, chooseWelcomeMode, nextWelcomeStep, pressBirthday } from './onboarding.js'
@@ -176,6 +177,10 @@ export async function pressButton($, key) {
     return
   }
   if (key.startsWith('box-')) return pressBox($, key)
+  if (key.startsWith('trade-copy-')) {
+    $.ui.toast((await copySent($, Number(key.slice('trade-copy-'.length)))).text)
+    return
+  }
   if (key.startsWith('bag-')) return pressBag($, key)
   if (key === 'fold-buttons') {
     S.paneButtonsOpen = !S.paneButtonsOpen
@@ -324,7 +329,8 @@ async function stoneTurnedDown($, item, name) {
 }
 
 // A press in the box pane: box-pick-<mon> shows its card, box-prev and box-next turn the
-// page, box-show-<mon> puts it on show, and box-buddy-<mon> makes it a buddy or puts it away
+// page, box-show-<mon> puts it on show, box-buddy-<mon> makes it a buddy or puts it away, and
+// box-trade-<mon> asks to trade it away, box-tradeyes-<mon> doing it
 async function pressBox($, key) {
   const [, verb, ...rest] = key.split('-')
   const name = rest.join('-')
@@ -336,6 +342,13 @@ async function pressBox($, key) {
   else if (verb === 'prev' || verb === 'next') S.boxPage = Math.max(0, S.boxPage + (verb === 'next' ? 1 : -1))
   else if (verb === 'show') reply = await pokemonCommand($, { args: name })
   else if (verb === 'buddy') reply = await pokemonCommand($, { args: (buddyNamed(name) ? 'buddy off ' : 'buddy ') + name })
+  else if (verb === 'trade') S.tradeAsk = name
+  else if (verb === 'tradeno') S.tradeAsk = null
+  else if (verb === 'tradeyes') {
+    S.tradeAsk = null
+    reply = await pokemonCommand($, { args: 'trade ' + name + ' confirm' })
+  }
+  if (verb === 'trade' || verb === 'tradeno' || verb === 'tradeyes') panesChanged()
   if (reply?.text) $.ui.toast(reply.text)
   $.ui.invalidate('ui.render')
 }

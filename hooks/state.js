@@ -224,6 +224,8 @@ export const S = {
   leagueRoster: [],
   // The tick fireworks fly over the scene until, as for a new Champion
   celebrateUntil: 0,
+  // The mon of the Box whose trade waits for a yes, or null
+  tradeAsk: null,
   // The debug probe's stretch being counted, as play/probe.js keeps it, or null with debug off
   probe: null,
   garden: null,

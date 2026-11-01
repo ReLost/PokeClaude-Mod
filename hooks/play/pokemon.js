@@ -44,6 +44,7 @@ import { applyMode, modeBusy } from './modes.js'
 import { forfeitGym, gymSwitched, gymsText, loadGyms, startGym } from './gyms.js'
 import { loadLeague } from './league.js'
 import { giftCommand, redeemCommand } from './gifting.js'
+import { tradeCommand } from './trading.js'
 import { loadedWithin } from './loaded.js'
 import { daycarePair, hatchCommand } from './hatching.js'
 import { openCommand, presentCommand } from './presents.js'
@@ -298,6 +299,8 @@ export async function pokemonCommand($, e) {
     return openCommand($)
   } else if (asked === 'gift') {
     return giftCommand($)
+  } else if (asked === 'trade' || asked.startsWith('trade ')) {
+    return tradeCommand($, asked.slice('trade'.length).trim())
   } else if (asked === 'redeem' || asked.startsWith('redeem ')) {
     return redeemCommand($, asked.slice('redeem'.length).trim())
   } else if (asked === 'bag') {
@@ -487,9 +490,9 @@ async function debugCommand($) {
 const OPENED_BY = {
   box: 'collection', dex: 'collection', card: 'card', favorite: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
   bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
-  difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms',
+  difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection',
 }
-const COZY_ASIDE = { bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries' }
+const COZY_ASIDE = { bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', trade: 'Trades' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy

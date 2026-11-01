@@ -47,12 +47,18 @@ const FRIENDSHIP_WORDS = [[EVOLVE_FRIENDSHIP, 'very friendly'], [150, 'friendly'
 export const friendshipWords = (name) => FRIENDSHIP_WORDS.find(([at]) => friendshipOf(name) >= at)[1]
 export const friendshipLine = (name) => 'Friendship ' + friendshipOf(name) + '/' + FRIENDSHIP_MAX + ', ' + friendshipWords(name)
 
-// The mon name's level lets it become, or its friendship at this time of day, or null
+// Whether your box holds a mon of this kind, one lost or run away not counting. The box keeps
+// one of each kind, so no evolution goes into one held already: it would take that mon's
+// record over.
+export const ownsKind = (mon) => Boolean(S.stats[mon]) && !isDead(mon) && !hasRunAway(mon)
+
+// The mon name's level lets it become, or its friendship at this time of day, or null, a
+// kind held already never
 function levelReadyInto(name) {
   const evolution = levelEvolutionOf(name, S.nowMs)
-  if (evolution && levelOf(name) >= evolution.level) return evolution.into
+  if (evolution && levelOf(name) >= evolution.level) return ownsKind(evolution.into) ? null : evolution.into
   const friendly = friendshipEvolutionOf(name, S.nowMs)
-  return friendly && friendshipOf(name) >= EVOLVE_FRIENDSHIP ? friendly.into : null
+  return friendly && friendshipOf(name) >= EVOLVE_FRIENDSHIP && !ownsKind(friendly.into) ? friendly.into : null
 }
 
 // The mon on show's, while it isn't evolving already or holding an Everstone, which Cozy mode
@@ -71,7 +77,7 @@ const STONE_BUTTON_LEVELS = [30, 40]
 export const stoneButtonLevel = (name) => STONE_BUTTON_LEVELS[preEvolutionOf(name) ? 1 : 0]
 function stoneReadyFor(name, bag) {
   if (levelOf(name) < stoneButtonLevel(name)) return []
-  return evolutionsOf(name).filter((e) => (e.item || e.trade) && (S.cozy || bag[e.item ?? 'Link Cable'] > 0))
+  return evolutionsOf(name).filter((e) => (e.item || e.trade) && !ownsKind(e.into) && (S.cozy || bag[e.item ?? 'Link Cable'] > 0))
 }
 export function stoneEvolutionsReady(bag) {
   if (!S.stoneButton || !isOpen('bag') || S.evolving || S.evolveDue || isDown() || (S.stats[S.mon]?.everstone && !S.cozy)) return []

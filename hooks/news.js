@@ -4,6 +4,16 @@
 
 export const NEWS = [
   {
+    version: '0.63.0',
+    items: [
+      "Trades: /pokemon trade <mon> sends a mon of your box to a friend as a code, with its level, colors, nickname, and TM moves, and /pokemon trade import <code> brings one in. It leaves your box for good once you confirm, the save backed up first, and on the desktop the Box card's 🔁 Trade button copies the code for you. The Box tab's Trades section takes a friend's code, and copies the ones you sent again.",
+      'A Kadabra, Machoke, Graveler, or Haunter that comes in a trade evolves as it arrives, as in the games, and your own code sent back to yourself counts as a trade too.',
+      "The day's and the week's journal summaries count the gym badges you won, and a 🏆 Hall of Fame entry.",
+      'Cozy mode sets trades aside, as it does gyms and the garden.',
+      "A mon no longer evolves into a kind your box holds already, which took over that mon's record: its card says so, and its Evolve button stays away until you trade or release the other.",
+    ],
+  },
+  {
     version: '0.62.1',
     items: ['Cozy mode sets the gyms, the Indigo Plateau, and the berry garden aside too, so as little as can happens around your work. Your badges, your Hall of Fame, and your plots wait in the other modes as they were.', 'The Pokédex leaves out the Type Medal nearest its next tier, which the Trainer Card still counts.'],
   },
