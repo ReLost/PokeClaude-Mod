@@ -1,0 +1,94 @@
+# Hack on it
+
+How to run the mod from a clone, test it, and find your way around its files. Back to the
+[README](../README.md).
+
+```bash
+git clone <this repository> pokemon-mod
+claude plugin marketplace add ./pokemon-mod
+claude plugin install pokemon-mod@local-mods
+```
+
+A local marketplace loads the mod in place, so your edits apply on `/reload-plugins`.
+
+To call a wild mon without waiting, turn on debug mode:
+
+1. Open the mod's store file, `~/.claude/plugins/store/pokemon-mod_local-mods-<hash>.json`.
+2. Add `"debug": true` to the top-level object.
+3. Run `/reload-plugins`.
+
+Then `/pokemon wild`, `/pokemon wild <mon>`, or `/pokemon wild <mon> shiny` calls one in
+without waiting for the shared timer. `/pokemon kill` faints the mon on show, or loses it for good
+with nuzlocke on. Without debug, `wild` and `kill` reply as unknown options.
+
+`/pokemon debug` turns debug on and off from a session, and while it's on a probe adds a sample to the
+store every 5 s, under `probe`, the newest 120 kept: the ticks run against the ticks due, the frames
+the scene put out, the draws of the pane and the band the desktop asked for, how long after a frame
+its draw came, and the Clients that failed, so a desktop slow to draw can be told from a mod slow to tick.
+
+<details>
+<summary>Development</summary>
+
+```bash
+claude plugin validate .
+claude plugin test .
+claude --plugin-dir .                            # live-reloading session
+```
+
+To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
+
+| Path | Contents |
+| --- | --- |
+| `hooks/register.js` | The hooks |
+| `hooks/play/ticking.js` | The tick: the scene's step, and each job that runs now and then |
+| `hooks/play/` | What the hooks set going, a module a part, each function there handed `$`: `pokemon` (the command), `panes` and `tabs` (the desktop's tabs), `buttons`, `spawning`, `battling`, `evolving`, `hatching`, `growth`, `health`, `sessions`, `switching`, `loading`, `fetching`, `saving`, `journaling`, `bag`, `using`, `buddying`, `teams`, `trainer`, `gyms`, `league` (the Indigo Plateau's run and Hall of Fame), `blitting`, and `errors`. Past the hooks module the engine follows `$` only into a function declaration, so each one taking `$` is declared, never an arrow function |
+| `hooks/buttons-client.js`, `hooks/name-client.js`, `hooks/touch-client.js`, `hooks/clients.js` | The desktop's Clients, its buttons, the trainer's name field, and the spots over the mons, and their keys, which change to draw them anew in a fresh frame |
+| `hooks/state.js` | The session's band state, shared by the modules below |
+| `hooks/constants.js` | The tick, and the timings and sizes the band's parts share |
+| `hooks/art.js` | Pixel art for hearts, berries, bubbles, and tool icons, and the theme inks |
+| `hooks/sprites.js` | Each mon's sprite measured, and its frames asleep, fainted, or resized |
+| `hooks/layout.js` | The band's rows, columns, and scale, and where the mon, crew, and foe stand |
+| `hooks/status.js` | Whether the mon is asleep, petted, fainted, gone, and so on |
+| `hooks/motion.js` | Walking, hopping, eating, petting, flinching, and moves along the strip |
+| `hooks/bubble.js` | The thought bubble, the "!", Zs, and the sweat drop |
+| `hooks/scene.js` | One frame of the scene put together, party mons included |
+| `hooks/paint.js` | A frame as Raster cells, an Image PNG, or an Svg, and the pixel hearts |
+| `hooks/band.js` | The scene laid out in the band or pane with its meters |
+| `hooks/meters.js` | Food and happiness: drain, fill, park, and icons |
+| `hooks/records.js` | A mon's name, level, and condition as read from its record |
+| `hooks/encounter.js` | The wild mon on show as the home mon faces it |
+| `hooks/team.js` | Which boxed mons work for subagents, and the crew's walk each tick |
+| `hooks/texts.js` | The stats, box, Pokédex, and help replies |
+| `hooks/commands.js` | The `/pokemon` options that need nothing from the engine |
+| `hooks/attacks.js` | Attack registry: each move's pose, aim, and frame |
+| `hooks/effects/*.js` | Attack animations, one file per family |
+| `hooks/moves.js` | Each move's effect, and each mon's moveset |
+| `hooks/names.js` | Display names, like `Nidoran♀` and `Mr. Mime` |
+| `hooks/levels.js` | The XP curve, and the XP a turn earns |
+| `hooks/evolutions.js` | Gen 1 evolutions, and each mon's start level |
+| `hooks/party.js` | The Poké Balls of running subagents |
+| `hooks/crew.js` | The party mons out of those balls: lanes, strolling, coming out, and going back in |
+| `hooks/dex.js` | The Pokédex, and how rare each mon is in the wild |
+| `hooks/wild.js` | A wild mon's visit: walking in, battle, throws, and fleeing |
+| `hooks/zoom.js` | Shrinks the band to its size and to fit a short pane |
+| `hooks/png.js` | Encodes the small band's frames as PNGs for terminals that draw images |
+| `hooks/eyes.js` | Each mon's eyes on every frame, shut while it sleeps |
+| `hooks/faint.js` | A fainted mon's frame, X eyes in faded colors, and the dizzy stars over it |
+| `hooks/joy.js` | Nurse Joy and her sparkles while a fainted mon heals |
+| `hooks/frames.js` | Generated pixel frames. Don't edit by hand |
+| `hooks/items-art.js` | Generated pixel art of the items, from PokéAPI's item sprites. Don't edit by hand |
+| `hooks/item-icons.js` | Each item's picture for the Bag tab, the Link Cable drawn by hand |
+| `hooks/garden.js`, `hooks/garden-art.js` | The berry garden's plots and berries, and their pictures |
+| `hooks/trainerlevel.js`, `hooks/emblem.js` | Trainer levels and what each opens, and the emblem that grows with them |
+| `hooks/news.js` | What's new, newest first, as the tab lists it |
+| `types/state.d.ts` | The mod's named values in `$.state`: the scene's frame count |
+| `docs/*.svg` | The pictures in the README's Gameplay section, drawn from the mod's own pixel art |
+| `docs/HOW-IT-WORKS.md`, `docs/HACKING.md` | What the mon reacts to and every command in detail, and this page |
+| `tests/pokemon-1.test.ts` … `tests/pokemon-4.test.ts` | The main `claude plugin test` suite, in four files so each finishes well within the runner's 10 minutes a file |
+| `tests/helpers.ts`, `tests/kit.ts` | What those tests share, and the kit's `test` with 30 s a test unless one says otherwise |
+
+Each change moves the version in `.claude-plugin/plugin.json` on, and a change worth telling
+adds an entry at the top of `hooks/news.js`, which the What's new tab shows once after the
+update.
+
+</details>
