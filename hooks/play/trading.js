@@ -132,6 +132,7 @@ async function importMon($, typed) {
     ...(nickname ? { nickname } : {}),
     ...(traded.learned.length > 0 ? { learned: traded.learned } : {}),
     traded: { from, at: S.nowMs },
+    met: S.nowMs,
   }
   await saveRecords($, [mon])
   await markDex($, mon, { seen: S.nowMs, caught: S.nowMs, ...(traded.shiny ? { shiny: true } : {}) })

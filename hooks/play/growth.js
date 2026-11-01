@@ -8,10 +8,11 @@ import { activeEvent } from '../events.js'
 import { levelEvolutionOf } from '../evolutions.js'
 import { DOZE_STAGE, tirednessOf } from '../fatigue.js'
 import { dropFor, LUCKY_XP, SOOTHE_FRIENDSHIP } from '../items.js'
+import { dayKey } from '../journal.js'
 import { careOf, turnXp } from '../levels.js'
 import { bumpStat, statNow } from '../meters.js'
 import { displayName } from '../names.js'
-import { bumpFriendship, FRIENDSHIP, friendshipWords, knownMoves, levelOf, nameOf, readyToEvolve, xpOf } from '../records.js'
+import { bumpFriendship, FRIENDSHIP, friendshipWords, knownMoves, levelOf, nameOf, readyToEvolve, togetherOf, xpOf } from '../records.js'
 import { S } from '../state.js'
 import { isDown, isFainted, isGone, isPetted, markActive } from '../status.js'
 import { andList } from '../texts.js'
@@ -191,6 +192,7 @@ export async function gainXp($, durationMs) {
     S.stats[name] = { ...S.stats[name], xp: xpOf(name) + Math.round(gained * BUDDY_XP_SHARE) }
     befriend($, name, FRIENDSHIP.level * (levelOf(name) - levels.get(name)))
   }
+  for (const name of [S.mon, ...earning]) spendTogether(name, durationMs)
   await saveStats($, [S.mon, ...earning])
   if (rested > 0) S.restedTurns = await spendTurn($, 'rested', rested)
   if (lucky > 0) S.luckyTurns = await spendTurn($, 'lucky', lucky)
@@ -198,6 +200,17 @@ export async function gainXp($, durationMs) {
   if (lucky > 0 || soothe > 0) $.ui.invalidate('ui.render')
   for (const name of earning) buddyGrew($, name, levels.get(name))
   monGrew($, was)
+}
+
+// A turn spent with you, on show or as a buddy, in the mon's diary: its time, the turn, and
+// the day, once a day
+function spendTogether(name, durationMs) {
+  const was = togetherOf(name) ?? { ms: 0, turns: 0, days: 0, day: null }
+  const day = dayKey(S.nowMs)
+  S.stats[name] = {
+    ...S.stats[name],
+    together: { ms: was.ms + durationMs, turns: was.turns + 1, days: was.days + (was.day === day ? 0 : 1), day },
+  }
 }
 
 // A party mon earns XP for the subagent it came out for, id, as an answered turn of its own

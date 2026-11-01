@@ -1,7 +1,7 @@
 import { isCaught } from './dex.js'
 import { displayName } from './names.js'
 import { toolLabel } from './stories.js'
-import { plural, shortDate, statsRow } from './texts.js'
+import { hours, plural, shortDate, statsRow } from './texts.js'
 import { withWorkday } from './workdays.js'
 
 // The year in review: each finished day's tally, as journal.js keeps it, folded into the
@@ -81,7 +81,6 @@ export const newSpecies = (dex, yearNumber) =>
     .map(([key]) => key)
 
 const top = (map, n = 3) => Object.entries(map ?? {}).sort((a, b) => b[1] - a[1]).slice(0, n)
-const hours = (ms) => (ms >= 3600000 ? Math.round(ms / 3600000) + ' h' : Math.round(ms / 60000) + ' min')
 const dayText = (day) => shortDate(day.slice(5).split('-').map(Number))
 const sinceText = (view) => (view.since.endsWith('-01-01') ? '' : ' (counted since ' + dayText(view.since) + ')')
 

@@ -1,0 +1,53 @@
+import { test, expect } from '../tests/kit.ts'
+import { ANSWERED, BAND, HOUR, startedWith } from '../tests/helpers.ts'
+import { xpAt } from './levels.js'
+import { S } from './state.js'
+import { diaryLines } from './texts.js'
+
+const FULL = { value: 100, at: 0 }
+
+// A mon's diary counts the turns spent with you, on show or as a buddy: their time, the
+// turns, and the days they fell on
+test('the turns a mon is on show for go in its diary, a day counted once', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = { mon: 'haunter', wander: false, journal: [], stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL } } }
+  // Two minutes before midnight, so a short wait takes the last turn into the next day
+  const { clock } = await startedWith($, on, saved, new Date(2026, 10, 1, 23, 58).getTime())
+  await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await clock.advance(1000)
+  await $.turn.complete(ANSWERED)
+  await $.turn.complete(ANSWERED)
+  await clock.advance(3 * 60 * 1000)
+  await $.turn.complete(ANSWERED)
+  expect(saved.stats.haunter.together).toMatchObject({ ms: 3 * ANSWERED.durationMs, turns: 3, days: 2 })
+})
+
+test('the diary tells when you met and how long you have worked together', () => {
+  const met = new Date(2026, 8, 3, 10).getTime()
+  S.stats = { haunter: { xp: 1000, met, together: { ms: 41 * HOUR, turns: 212, days: 23, day: '2026-10-31' } } }
+  expect(diaryLines('haunter', {})).toEqual(['Met on Sep 3, 2026', 'Together: 41 h of work over 23 days, 212 turns'])
+})
+
+test('a mon met before the diary was kept takes its date from the first catch of its family', () => {
+  S.stats = { haunter: { xp: 1000 } }
+  const dex = { gastly: { seen: 1, caught: new Date(2026, 6, 14).getTime() }, haunter: { seen: 2, caught: new Date(2026, 9, 1).getTime() } }
+  expect(diaryLines('haunter', dex)).toEqual(['Met on Jul 14, 2026'])
+})
+
+test('a mon whose first catch evolved into one still in the box takes the last catch of its kind', () => {
+  S.stats = { squirtle: { xp: 1000 }, blastoise: { xp: 90000 } }
+  const dex = { squirtle: { seen: 1, caught: new Date(2026, 9, 18).getTime(), lastCaught: new Date(2026, 9, 30).getTime() }, blastoise: { seen: 2, caught: new Date(2026, 9, 25).getTime() } }
+  expect(diaryLines('squirtle', dex)).toEqual(['Met on Oct 30, 2026'])
+  expect(diaryLines('blastoise', dex)).toEqual(['Met on Oct 18, 2026'])
+})
+
+test('a few seconds together read as under a minute, and a diary a hand-edited save broke is left out', () => {
+  S.stats = { abra: { xp: 1000, met: 0, together: { ms: 9000, turns: 1, days: 1, day: '2026-11-01' } }, kadabra: { xp: 1000, met: 0, together: 'garbage' } }
+  expect(diaryLines('abra', {})[1]).toBe('Together: under a minute of work over 1 day, 1 turn')
+  expect(diaryLines('kadabra', {})).toHaveLength(1)
+})
+
+test('a mon from a trade met you on the day it came', () => {
+  S.stats = { kadabra: { xp: 1000, traded: { from: 'Ash', at: new Date(2026, 10, 1).getTime() } } }
+  expect(diaryLines('kadabra', {})).toEqual(['Met on Nov 1, 2026'])
+})

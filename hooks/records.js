@@ -10,6 +10,12 @@ import { hasRunAway, isDead, isDown, isFainted, isGone, isHealing } from './stat
 // A mon's record as this session reads it: its name, XP, level, and friendship, what they
 // let it evolve into, and whether it has fainted, is healing, or is gone
 
+// The mon's diary of the turns spent with you, or null for none or one a hand-edited save broke
+export const togetherOf = (name) => {
+  const together = S.stats[name]?.together
+  return ['ms', 'turns', 'days'].every((key) => Number.isFinite(together?.[key])) ? together : null
+}
+
 // A nickname lives in the mon's record too, so it follows the mon through evolution
 export const nameOf = (name) => S.stats[name]?.nickname ?? displayName(name)
 

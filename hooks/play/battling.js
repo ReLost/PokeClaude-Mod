@@ -100,7 +100,7 @@ export async function keepCaught($, caught) {
   }
   if (isDead(species)) delete S.stats[species]
   if (S.stats[species]) return 'known'
-  S.stats[species] = { xp: xpAt(startLevel(species)), caught: true, ...(species === S.mon ? {} : { parked: true }) }
+  S.stats[species] = { xp: xpAt(startLevel(species)), caught: true, met: S.nowMs, ...(species === S.mon ? {} : { parked: true }) }
   await saveRecords($, [species])
   return 'joined'
 }

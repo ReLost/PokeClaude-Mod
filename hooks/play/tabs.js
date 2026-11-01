@@ -22,7 +22,7 @@ import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { GYMS, gymFoe, LEAGUE_OPENS_AT, nextGym, titled } from '../gyms.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
 import { NEWS, newsText } from '../news.js'
-import { monCard, settingsText } from '../texts.js'
+import { diaryLines, monCard, settingsText } from '../texts.js'
 import { favoriteOf, newSpecies, yearRows, yearText, yearTitle, yearView } from '../yearly.js'
 import { bagScreen } from './bagpane.js'
 import { tradesSent } from './trading.js'
@@ -280,7 +280,7 @@ export function registerTabs(on) {
     ])
     const card = picked
       ? [
-          Box({ flexDirection: 'column', children: [...monCard(picked.key), ...(typeof story === 'string' ? [story] : [])].map((line) => Text({ children: [line] })) }),
+          Box({ flexDirection: 'column', children: [...monCard(picked.key), ...diaryLines(picked.key, dex), ...(typeof story === 'string' ? [story] : [])].map((line) => Text({ children: [line] })) }),
           buttonsClient(elements, 'box-actions', [
             picked.key === S.mon ? { key: 'box-show-' + picked.key, label: 'On show', dimColor: true } : { key: 'box-show-' + picked.key, label: 'Show', variant: 'primary' },
             ...(isOpen('buddies') ? [{ key: 'box-buddy-' + picked.key, label: buddyNamed(picked.key) ? 'Unbuddy' : 'Buddy' }] : []),

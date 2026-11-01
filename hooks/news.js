@@ -4,6 +4,10 @@
 
 export const NEWS = [
   {
+    version: '0.64.0',
+    items: ["A mon's diary: its card in the Box tab tells when you met and how long you have worked together, in hours, days, and turns, counted from the turns it is on show or a buddy for. A mon you had before tells its date from the Pokédex, and its time from now on."],
+  },
+  {
     version: '0.63.1',
     items: ["On the desktop the mon's pane always gives the Egg and a present a row of their own under the mon and its buddies, where it used to squeeze them into the scene though there was room."],
   },

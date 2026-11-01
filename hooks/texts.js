@@ -2,7 +2,7 @@ import { isAuto } from './autopilot.js'
 import { DEX, dexKey, dexNumber, isCaught, tierOf } from './dex.js'
 import { difficultyOf } from './difficulty.js'
 import { eggWords } from './egg.js'
-import { evolutionsOf } from './evolutions.js'
+import { evolutionsOf, preEvolutionOf } from './evolutions.js'
 import { hpLine } from './hp.js'
 import { levelAt, MAX_LEVEL, xpAt } from './levels.js'
 import { iconsFor, statNow } from './meters.js'
@@ -10,7 +10,7 @@ import { currentMode } from './modes.js'
 import { displayName } from './names.js'
 import {
   conditionOf, downReply, EVOLVE_FRIENDSHIP, FRIENDSHIP_MAX, friendshipLine, friendshipOf, friendshipWords, fullNameOf, goneLine, levelOf,
-  nameOf, ownsKind, readyToEvolve, recordXp, stoneButtonLevel, xpOf,
+  nameOf, ownsKind, readyToEvolve, recordXp, stoneButtonLevel, togetherOf, xpOf,
 } from './records.js'
 import { MONS } from './sprites.js'
 import { S } from './state.js'
@@ -99,6 +99,39 @@ export function monCard(name) {
   const own = name === S.mon ? [S.egg && !S.eggInRow ? eggLine() : null, tirednessLine(CARD_CONTEXT_STEP), restedLine(), ...boostLines()].filter(Boolean) : []
   const traded = typeof S.stats[name]?.traded?.from === 'string' ? ['Came in a trade from ' + S.stats[name].traded.from] : []
   return [fullNameOf(name) + ', Lv. ' + level, hpLine(name), next, evolutionLine(name), friendshipLine(name), ...traded, ...own]
+}
+
+// A mon's kind and the kinds it evolved from, like ['blastoise', 'wartortle', 'squirtle']
+function lineOf(name) {
+  const keys = []
+  for (let key = dexKey(name); key; key = preEvolutionOf(key)) keys.push(key)
+  return keys
+}
+
+// When you met the mon: as its record keeps it, or, for one met before that was kept, its
+// trade, else the first catch of its kind or of a kind it evolved from, as the Pokédex has
+// it. One whose first catch evolved into a mon still in the box was caught again later, so
+// it takes the last catch of its kind
+function metAt(name, dex) {
+  const record = S.stats[name]
+  if (typeof record?.met === 'number') return record.met
+  if (typeof record?.traded?.at === 'number') return record.traded.at
+  const key = dexKey(name)
+  const caughtAgain = Object.keys(S.stats).some((other) => other !== name && !isGone(other) && lineOf(other).slice(1).includes(key))
+  if (caughtAgain && typeof dex?.[key]?.lastCaught === 'number') return dex[key].lastCaught
+  const caught = lineOf(name).map((kind) => dex?.[kind]?.caught).filter((at) => typeof at === 'number')
+  return caught.length > 0 ? Math.min(...caught) : null
+}
+
+// The Box card's diary of a mon, like ["Met on Sep 3, 2026", "Together: 41 h of work over
+// 23 days, 212 turns"], its time counted from the turns it was on show or a buddy for
+export function diaryLines(name, dex) {
+  const met = metAt(name, dex)
+  const together = togetherOf(name)
+  return [
+    met === null ? null : 'Met on ' + shortDate([new Date(met).getMonth() + 1, new Date(met).getDate()]) + ', ' + new Date(met).getFullYear(),
+    together?.turns > 0 ? 'Together: ' + hours(together.ms) + ' of work over ' + plural(together.days, 'day') + ', ' + plural(together.turns, 'turn') : null,
+  ].filter(Boolean)
 }
 
 // An evolution in words, one into a kind your box holds already, which it can't take, marked
@@ -196,6 +229,8 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export const shortDate = ([month, day]) => MONTHS[month - 1] + ' ' + day
 // Like "1 turn" or "3 turns"
 export const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's')
+// Like "41 h", "35 min", or "under a minute"
+export const hours = (ms) => (ms >= 3600000 ? Math.round(ms / 3600000) + ' h' : ms > 0 && ms < 30000 ? 'under a minute' : Math.round(ms / 60000) + ' min')
 const localStamp = (at) => {
   const d = new Date(at)
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes())
