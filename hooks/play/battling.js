@@ -18,6 +18,7 @@ import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDead, isDown, isFainted, isFlinching, isTuckedIn } from '../status.js'
 import { damageOf, fleeingWild, isAtBuddy, isOnStage, newWild, stepWild, WILD_STAY_MS, WORN_OUT_MS } from '../wild.js'
 import { giveItem } from './bag.js'
+import { endGym, gymArrived, gymHit } from './gyms.js'
 import { logOnce } from './errors.js'
 import { smallToast } from './modes.js'
 import { note, tally } from './journaling.js'
@@ -28,7 +29,8 @@ import { metRunaway, visitOf } from './spawning.js'
 
 // Send the foe off, with a toast unless quiet. One still calling just doesn't come.
 export function fleeWild($, quiet = false) {
-  const shown = isOnStage(S.wild) && S.wild.phase !== 'fleeing'
+  // A leader's mon leaves a gym battle quietly, the battle's end said by itself
+  const shown = isOnStage(S.wild) && S.wild.phase !== 'fleeing' && !S.wild.gym
   if (shown && !quiet) {
     smallToast($, 'Wild ' + displayName(S.wild.mon) + ' fled!')
     note($, 'fled', 'Wild ' + displayName(S.wild.mon) + ' fled', S.wild.mon)
@@ -44,13 +46,14 @@ export function stepWildPhase($) {
   const atBuddy = isAtBuddy(S.wild)
   const buddy = visitedBuddy()
   const unable = isTuckedIn() || isAsleep() || (atBuddy ? !buddy?.shown || !canShowBuddy(buddy) || isFainted(buddy.name) : isDown())
-  // A sleeping foe sleeps on whatever the mon does
-  if (S.wild.phase !== 'fleeing' && unable && !S.wild.asleep) return fleeWild($)
+  // A sleeping foe sleeps on whatever the mon does, and a gym's leader waits for your mon to wake
+  if (S.wild.phase !== 'fleeing' && unable && !S.wild.asleep) return S.wild.gym ? isDown() && endGym($) : fleeWild($)
   const atHome = atBuddy ? Boolean(buddy) && isBuddyHome(buddy) : isHome() && !S.attack
   const result = stepWild(S.wild, { tick: S.tick, atHome, at: wildAt(), stayTicks: WILD_STAY_MS / TICK_MS })
   if (result.event === 'timeout') fleeWild($)
   else S.wild = result.wild
-  if (result.event === 'arrived') {
+  if (result.event === 'arrived' && S.wild.gym) gymArrived($)
+  else if (result.event === 'arrived') {
     const yours = S.wild.runaway ? ' It looks a lot like ' + (S.stats[S.wild.mon]?.nickname ?? 'your ' + displayName(S.wild.mon)) + '.' : ''
     const facing = atBuddy ? ' ' + nameOf(buddy.name) + ' stands up to it.' : ''
     const bug = S.wild.bug ? ' It crawled out of that failed command. Fix it to wear it out!' : ''
@@ -165,6 +168,7 @@ function hitFoe($, power) {
     markDex($, 'ditto', { seen: S.nowMs }).catch((err) => logOnce($, err))
   }
   const hp = Math.max(0, Math.round(S.wild.hp - damageOf(S.wild, power, Math.random())))
+  if (S.wild.gym) return gymHit($, hp)
   const stay = (hp === 0 ? WORN_OUT_MS : WILD_STAY_MS) / TICK_MS
   S.wild = { ...S.wild, hp, hitAt: S.tick, leaveAt: S.tick + stay }
   if (hp === 0) $.ui.toast((S.wild.bug ? 'Bug fixed! ' : '') + 'Wild ' + displayName(S.wild.mon) + ' is worn out!' + (isAuto('catch') ? '' : ' Throw a ball with /pokemon catch.'))

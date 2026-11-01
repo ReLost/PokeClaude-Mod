@@ -21,8 +21,10 @@ import { harvestGarden, plantBerry } from './garden.js'
 import { hatchCommand } from './hatching.js'
 import { openCommand } from './presents.js'
 import { chooseStarter, chooseWelcomeMode, nextWelcomeStep, pressBirthday } from './onboarding.js'
-import { journalTitle, openBagPane, openGardenPane, openBoxPane, openDexPane, openJournalPane, openSettingsPane, paneCommand, panesChanged, readFlavor } from './panes.js'
+import { journalTitle, openBagPane, openGardenPane, openGymsPane, openBoxPane, openDexPane, openJournalPane, openPane, openSettingsPane, paneCommand, panesChanged, readFlavor } from './panes.js'
 import { pokemonCommand } from './pokemon.js'
+import { probeFault } from './probe.js'
+import { challengeReady } from './gyms.js'
 import { openCard } from './trainer.js'
 
 // The desktop's buttons are drawn by a Client, buttons-client.js, which posts the key of
@@ -52,6 +54,7 @@ export function buttonsClient(elements, key, buttons, spread = false) {
 const FAULT_TICKS = 10000 / TICK_MS
 const FAULT_MAX_TICKS = 60000 / TICK_MS
 export function clientFaulted($, phase) {
+  probeFault()
   logOnce($, new Error('a desktop Client failed (' + phase + '), so they are drawn anew'))
   S.clientsFaulted = true
   stepClients($)
@@ -81,9 +84,10 @@ export function stepClients($) {
 export function battleButtons(elements) {
   if (S.wild?.phase !== 'battle') return []
   const dimColor = battleWait() !== null
+  // A leader's mon can't be caught, so a gym battle has no Catch
   return [
     buttonsClient(elements, 'battle', [
-      { key: 'catch', label: 'Catch', variant: 'primary', dimColor },
+      ...(S.wild.gym ? [] : [{ key: 'catch', label: 'Catch', variant: 'primary', dimColor }]),
       { key: 'attack', label: 'Attack', dimColor },
     ]),
   ]
@@ -103,6 +107,8 @@ export function paneButtons() {
     ...(isOpen('collection') ? [{ key: 'open-dex', label: '📕 Pokédex', plain: true }, { key: 'open-box', label: '📦 Box', plain: true }] : []),
     ...(S.cozy || !isOpen('bag') ? [] : [{ key: 'open-bag', label: '🎒 Bag', plain: true }]),
     ...(isOpen('garden') ? [{ key: 'open-garden', label: '🌱 Garden', plain: true }] : []),
+    // A leader waiting for your challenge marks the Gyms button
+    ...(isOpen('gyms') ? [{ key: 'open-gyms', label: '🏟 Gyms' + (challengeReady() ? ' (!)' : ''), plain: true }] : []),
     ...(S.cozy || !isOpen('journal') ? [] : [{ key: 'open-journal', label: '📓 ' + journalTitle(), plain: true }]),
     { key: 'open-settings', label: '⚙ Settings', plain: true },
     ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-card', label: '🪪 Card', plain: true }]),
@@ -117,6 +123,7 @@ async function openTab($, key) {
   else if (key === 'open-box') await openBoxPane($, true)
   else if (key === 'open-bag') await openBagPane($, true)
   else if (key === 'open-garden') await openGardenPane($, true)
+  else if (key === 'open-gyms') await openGymsPane($, true)
   else if (key === 'open-journal') await openJournalPane($, true)
   else if (key === 'open-settings') await openSettingsPane($, true)
   else return false
@@ -210,6 +217,16 @@ export async function pressButton($, key) {
   }
   if (key === 'garden-harvest') {
     $.ui.toast((await harvestGarden($)).text)
+    return
+  }
+  if (key.startsWith('gym-show-') || key.startsWith('gym-switch-')) {
+    $.ui.toast((await pokemonCommand($, { args: key.slice(key.indexOf('-', 4) + 1) })).text)
+    return
+  }
+  if (key === 'gym-challenge') {
+    $.ui.toast((await pokemonCommand($, { args: 'gym' })).text)
+    // A battle begun from the Gyms tab brings the mon's tab to the front, to be watched there
+    if (S.wild?.gym && S.paneShown) await openPane($, true)
     return
   }
   if (key.startsWith('evolve-into-')) {

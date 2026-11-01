@@ -8,6 +8,8 @@ import { buddyNamed, isBuddyAsleep, visitedBuddy } from '../buddy.js'
 import { FALLBACK_MOVES } from '../commands.js'
 import { TICK_MS } from '../constants.js'
 import { difficultyOf } from '../difficulty.js'
+import { wildName } from '../encounter.js'
+import { gymHitTimes } from '../gyms.js'
 import { foeDamage, hpOf, withHp } from '../hp.js'
 import { wildAt } from '../layout.js'
 import { flinch } from '../motion.js'
@@ -17,6 +19,7 @@ import { S } from '../state.js'
 import { isAsleep, isDown, isFainted, isGone } from '../status.js'
 import { foeX, isAtBuddy } from '../wild.js'
 import { logOnce } from './errors.js'
+import { loseGym } from './gyms.js'
 import { faintMon, loseMon } from './health.js'
 import { freshen, saveRecords } from './saving.js'
 
@@ -44,14 +47,16 @@ function canBeHit(wild) {
 // your mon at home.
 export function stepDefense($) {
   const wild = S.wild
-  if (!S.foesFight && wild?.attack) S.wild = { ...wild, attack: null }
-  if (!S.foesFight || wild?.phase !== 'battle') return
+  // A gym's leader fights back whatever the setting, but not in Cozy mode
+  const fights = wild?.gym ? !S.cozy : S.foesFight
+  if (!fights && wild?.attack) S.wild = { ...wild, attack: null }
+  if (!fights || wild?.phase !== 'battle') return
   const every = Math.round(difficultyOf(S.difficulty).foeEveryMs / TICK_MS)
   if (wild.attack) {
     const age = S.tick - wild.attack.start
     if (!wild.attack.landed && age >= Math.round(wild.attack.ticks * LANDS_AT)) {
       S.wild = { ...wild, attack: { ...wild.attack, landed: true } }
-      takeHit($, wild.attack.power, fighterOf(wild)).catch((err) => logOnce($, err))
+      takeHit($, wild.attack.power, fighterOf(wild), wild).catch((err) => logOnce($, err))
     }
     if (age >= wild.attack.ticks) S.wild = { ...S.wild, attack: null, foeNextAt: S.tick + every }
     return
@@ -66,18 +71,23 @@ export function stepDefense($) {
   const x = foeX(wild, wildAt())
   const seed = Math.floor(Math.random() * 0x7fffffff)
   S.wild = { ...wild, attack: { move, ...prepareAttack(move, { side: 'right', seed, x, home: x }), start: S.tick, landed: false } }
-  $.ui.toast('Wild ' + displayName(wild.mon) + ' used ' + move.name + '!')
+  $.ui.toast((wild.gym ? wildName() : 'Wild ' + displayName(wild.mon)) + ' used ' + move.name + '!')
 }
 
-// The mon named takes the foe's move, of power, and faints with no HP left, or under
-// nuzlocke is lost. Its record is taken as last saved first, so the hit lands on XP another
-// session saved since the last sync. Your mon flinches, and a buddy flinches in its row.
-async function takeHit($, power, name) {
+// The mon named takes the move of power the foe made, and faints with no HP left, or under
+// nuzlocke is lost. A gym's leader hits harder or softer by the two mons' types, and a mon
+// it leaves with no HP loses the battle on 1 HP instead; a battle over by the time the move
+// lands takes nothing. Its record is taken as last saved first, so the hit lands on XP
+// another session saved since the last sync. Your mon flinches, and a buddy flinches in its row.
+async function takeHit($, power, name, foe) {
   if (!name) return
   await freshen($, [name])
   const down = name === S.mon ? isDown() : isFainted(name) || isGone(name)
   if (down || !S.stats[name]) return
-  const left = hpOf(name) - foeDamage(name, power, S.wild?.level ?? 1)
+  if (foe.gym && S.wild?.gym?.key !== foe.gym.key) return
+  const times = foe.gym ? gymHitTimes(foe.mon, name) : 1
+  const left = hpOf(name) - foeDamage(name, power, foe.level ?? 1) * times
+  if (foe.gym && left <= 0) return loseGym($, name)
   S.stats[name] = withHp(name, left)
   if (name === S.mon) flinch()
   else {

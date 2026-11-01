@@ -11,7 +11,7 @@ import {
 } from '../commands.js'
 import { dexKey } from '../dex.js'
 import { DIFFICULTIES, difficultyOf } from '../difficulty.js'
-import { catchCommand, wildName } from '../encounter.js'
+import { aWildName, catchCommand } from '../encounter.js'
 import { bagOf, bagText } from '../items.js'
 import { journalOf, journalText } from '../journal.js'
 import { leadWild } from '../layout.js'
@@ -41,6 +41,7 @@ import { logOnce } from './errors.js'
 import { evolveCommand, stopEvolution } from './evolving.js'
 import { loadCustom } from './fetching.js'
 import { applyMode, modeBusy } from './modes.js'
+import { forfeitGym, gymSwitched, gymsText, loadGyms, startGym } from './gyms.js'
 import { giftCommand, redeemCommand } from './gifting.js'
 import { loadedWithin } from './loaded.js'
 import { daycarePair, hatchCommand } from './hatching.js'
@@ -48,7 +49,7 @@ import { openCommand, presentCommand } from './presents.js'
 import { centerCommand, killCommand, nuzlockeCommand, reviveCommand, stillHealing } from './health.js'
 import { CHOOSE_HINT, chooseStarter } from './onboarding.js'
 import {
-  openBagPane, openBoxPane, openDexPane, openGardenPane, openJournalPane, openNewsPane, openSettingsPane, openYearPane, paneCommand, panesChanged, widthCommand, yearSave,
+  openBagPane, openBoxPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openNewsPane, openSettingsPane, openYearPane, paneCommand, panesChanged, widthCommand, yearSave,
 } from './panes.js'
 import { questEvent, todaysQuests } from './quests.js'
 import { freshen, saveMon, saveRecords } from './saving.js'
@@ -57,6 +58,7 @@ import { birthdayCommand, eventCommand, wildCommand } from './spawning.js'
 import { newCommand, switchTo } from './switching.js'
 import { assignCommand, partyCommand, partyText } from './teams.js'
 import { backupCommand, cardCommand, favoriteCommand, restoreCommand } from './trainer.js'
+import { setProbe } from './probe.js'
 import { useCommand } from './using.js'
 
 // What a fainted mon can't do, and what a mon that's gone can't do either
@@ -105,6 +107,8 @@ export async function pokemonCommand($, e) {
     // A buddy shown in its place is no longer a buddy
     if (buddyNamed(asked)) await removeBuddies($, [asked])
     await switchTo($, asked)
+    // In a gym battle it steps in for the one that was fighting
+    gymSwitched()
   } else if (asked === 'choose' || asked.startsWith('choose ')) {
     return chooseStarter($, asked.slice('choose'.length).trim())
   } else if (asked === 'mode' || asked.startsWith('mode ')) {
@@ -145,6 +149,7 @@ export async function pokemonCommand($, e) {
     return catchCommand()
   } else if (asked === 'run') {
     if (!S.wild || S.wild.phase === 'fleeing') return { text: 'There\'s no wild Pokémon here.' }
+    if (S.wild.gym) return forfeitGym($)
     fleeWild($, true)
     return { text: 'Got away safely!' }
   } else if ((asked === 'wild' || asked.startsWith('wild ')) && (reply = await wildCommand($, asked.slice('wild'.length)))) {
@@ -331,6 +336,11 @@ export async function pokemonCommand($, e) {
     await $.store.set(autoKey(name), S.autos[name])
     panesChanged()
     return { text: AUTO_SAID[name][S.autos[name] ? 0 : 1] }
+  } else if (asked === 'gym') {
+    return startGym($)
+  } else if (asked === 'gyms') {
+    if (S.bandSurface === 'desktop') await openGymsPane($, true)
+    return { text: gymsText(await loadGyms($)) }
   } else if (asked === 'trainer') {
     return { text: roadmapLines(S.trainerLevel ?? 1, S.trainerXp).join('\n') }
   } else if (asked === 'showall') {
@@ -393,7 +403,7 @@ export async function pokemonCommand($, e) {
   } else {
     if (isGone(S.mon)) return { text: goneLine(S.mon) + ' /pokemon <mon> picks another. Options: ' + OPTIONS.join(', ') + '.' }
     const condition = conditionOf(S.mon)
-    const mode = (condition ? ', ' + condition : '') + (isTuckedIn() ? ', asleep' : '') + (S.wander ? ', wandering' : '') + (isHere(S.wild) ? ', a ' + wildName() + ' is here' : '')
+    const mode = (condition ? ', ' + condition : '') + (isTuckedIn() ? ', asleep' : '') + (S.wander ? ', wandering' : '') + (isHere(S.wild) ? ', ' + aWildName() + ' is here' : '')
     const levels = 'food ' + Math.round(statNow(S.mon, 'food')) + '%, happiness ' + Math.round(statNow(S.mon, 'happiness')) + '%'
     const shown = nameOf(S.mon) + ' Lv. ' + levelOf(S.mon)
     return { text: 'Showing ' + S.variant + ' ' + shown + mode + ' (' + (S.needsOn ? levels : 'needs off') + '). Options: ' + OPTIONS.join(', ') + '. /pokemon help says what each does.' }
@@ -432,7 +442,7 @@ export async function petMon($, upTo = null) {
 // upTo when one is given. A full mon, every food icon filled, still eats the berry, but it
 // fills no meter and doesn't count as a feed.
 export async function feedMon($, upTo = null) {
-  if (isHere(leadWild())) return { text: 'Not now, a ' + wildName() + ' is right there!' }
+  if (isHere(leadWild())) return { text: 'Not now, ' + aWildName() + ' is right there!' }
   const full = isFull()
   // A berry from the garden goes first, unless the mon is too full to make use of it, or the
   // feed fills only up to a point, which would waste it
@@ -459,10 +469,14 @@ const WHILE_CHOOSING = ['choose', 'birthday', 'difficulty', 'mode', 'settings', 
 async function debugCommand($) {
   if ((await $.store.get('debug')) === true) {
     await $.store.delete('debug')
-    return { text: 'Debug is off.' }
+    setProbe(false)
+    return { text: 'Debug is off. The probe stopped, its samples kept in the store under probe.' }
   }
   await $.store.set('debug', true)
-  return { text: 'Debug is on. /pokemon help lists its options first, and /pokemon debug turns it off.' }
+  // Each debug run probes afresh
+  await $.store.delete('probe')
+  setProbe(true, S.nowMs)
+  return { text: 'Debug is on. /pokemon help lists its options first, the probe saves how drawing goes every 5 s, and /pokemon debug turns it off.' }
 }
 
 // The commands Cozy mode sets aside, and what they're of
@@ -470,7 +484,7 @@ async function debugCommand($) {
 const OPENED_BY = {
   box: 'collection', dex: 'collection', card: 'card', favorite: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
   bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
-  difficulty: 'settings', foes: 'settings', nuzlocke: 'settings',
+  difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms',
 }
 const COZY_ASIDE = { bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests' }
 

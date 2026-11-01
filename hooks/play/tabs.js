@@ -18,6 +18,8 @@ import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { plotSvg } from '../garden-art.js'
+import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
+import { GYMS, gymFoe, nextGym } from '../gyms.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
 import { NEWS, newsText } from '../news.js'
 import { monCard, settingsText } from '../texts.js'
@@ -27,9 +29,15 @@ import { buttonsClient, radioButtons } from './buttons.js'
 import { logOnce } from './errors.js'
 import {
   BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
-  NEWS_PANE_ID, pictureGrid, SETTINGS_PANE_ID, YEAR_PANE_ID, yearSave,
+  GYMS_PANE_ID, NEWS_PANE_ID, pictureGrid, SETTINGS_PANE_ID, YEAR_PANE_ID, yearSave,
 } from './panes.js'
+import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nextGymLine, onShowLine } from './gyms.js'
 import { settingsScreen } from './settings.js'
+
+// A leader's picture in the Gyms tab, as big as Professor Oak in the welcome, and the shade
+// of a mon of theirs not seen yet, as the Pokédex draws one
+const LEADER_TAB_PX = 4
+const UNSEEN = 0x4a4a5a
 
 export function registerTabs(on) {
   // The berry garden: each plot's picture over its berry and how far it has grown, and with
@@ -59,6 +67,68 @@ export function registerTabs(on) {
         Text({ dimColor: true, children: ['Each tool call that works waters every plot. Ripe berries go to the bag, and the next feed uses one: it fills twice as much.'] }),
         pictureGrid(elements, plots, plots.length, 'garden'),
         ...tending,
+      ],
+    }))
+  })
+
+  // The gyms: the next gym's leader in pixels, saying their piece, what the gym is and when
+  // it opens, the types strong and weak against it, your best mons for it with a button to
+  // show each, how the one on show would fare, and the Challenge button once you can take it
+  // on; then each gym as its leader with the badge at their feet, in colors once won and
+  // grey, a secret, till then
+  on('ui.render', { component: 'Pane', requestId: GYMS_PANE_ID }, async ($, e, next) => {
+    const elements = $.ui.resolve(e)
+    const { Box, Svg, Text } = elements
+    const won = await loadGyms($)
+    if (e.surface !== 'desktop') return Text({ children: [gymsText(won)] })
+    const held = heldPane(e)
+    if (held) return held
+    const coming = nextGym(won)
+    const tiles = GYMS.map((g) =>
+      won[g.key] ? { key: g.key, alt: 'Leader ' + g.leader + ', the ' + g.badge + ' Badge', svg: gymTileSvg(g.key, true), lines: [g.badge, g.leader] } : { key: g.key, alt: 'A gym still to beat', svg: gymTileSvg(g.key, false), lines: ['???'] },
+    )
+    const ready = challengeReady()
+    const [width, height] = LEADER_SIZE
+    // The leader's team, a mon seen anywhere before shown with its level against yours, and one
+    // not seen yet as a shadow
+    const seen = (await $.store.get('dex')) ?? {}
+    const team = coming
+      ? coming.team.map(([mon], i) =>
+          seen[mon]
+            ? { key: mon, alt: displayName(mon), svg: stillSvg(mon, 'default'), lines: [displayName(mon), 'Lv. ' + gymFoe(coming, i, fighter()).level] }
+            : { key: 'unseen-' + i, alt: 'A mon not seen yet', svg: stillSvg(mon, 'default', UNSEEN), lines: ['???'] },
+        )
+      : []
+    const ahead = coming
+      ? [
+          Box({
+            flexDirection: 'row',
+            gap: 2,
+            alignItems: 'center',
+            children: [
+              Svg({ source: leaderSvg(coming.key), alt: 'Leader ' + coming.leader, width: width * LEADER_TAB_PX, height: height * LEADER_TAB_PX }),
+              Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: ['Leader ' + coming.leader] }), Text({ children: [coming.says] })] }),
+            ],
+          }),
+          Text({ children: [nextGymLine(coming)] }),
+          Text({ children: ['Their team:'] }),
+          pictureGrid(elements, team, team.length, 'gym-team'),
+          Text({ dimColor: true, children: [adviceLine(coming)] }),
+          Text({ children: ['Your best picks, a click shows one:'] }),
+          buttonsClient(elements, 'gym-picks', bestPicks(coming).map((p) => ({ key: 'gym-show-' + p.name, label: nameOf(p.name) + ' Lv. ' + p.level + ' · ' + p.word + (p.name === S.mon ? ' ★' : '') }))),
+          Text({ children: [onShowLine(coming)] }),
+          ...(ready ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: '🏟 Challenge ' + ready.leader, variant: 'primary' }])] : []),
+        ]
+      : [Text({ children: ['All eight badges won!'] })]
+    return holdPane(e, Box({
+      flexDirection: 'column',
+      gap: 1,
+      paddingX: 1,
+      children: [
+        Text({ bold: true, children: ['Gyms · Badges ' + Object.keys(won).length + ' of ' + GYMS.length] }),
+        Text({ dimColor: true, children: ["Your mon on show fights the leader's mons one by one with your work, and types matter: show one with the edge."] }),
+        ...ahead,
+        pictureGrid(elements, tiles, 4, 'gyms'),
       ],
     }))
   })

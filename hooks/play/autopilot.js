@@ -23,7 +23,7 @@ export async function stepAuto($) {
   if (stepping || S.choosing || S.evolving) return
   stepping = true
   try {
-    if (isAuto('catch') && S.wild?.phase === 'battle' && S.wild.hp === 0 && !S.wild.asleep) catchCommand()
+    if (isAuto('catch') && S.wild?.phase === 'battle' && S.wild.hp === 0 && !S.wild.asleep && !S.wild.gym) catchCommand()
     if (isAuto('hatch') && S.egg?.ready && !S.egg.hatching && !S.hatching) await hatchCommand($)
     if (isAuto('open') && S.presents.length > 0 && !S.opening && !S.opened) await openCommand($)
     if (S.needsOn) await tendNeeds($)
@@ -37,6 +37,8 @@ export async function stepAuto($) {
 const AUTO_UP_TO = 50
 const needs = (name, key) => statNow(name, key) < NEEDY_BELOW
 async function tendNeeds($) {
+  // A gain on its way fills a meter in a moment, so it waits rather than give twice
+  if (S.owed.length > 0 || S.paying > 0) return
   if (!isDown()) {
     if (isAuto('feed') && !S.food && !isAsleep() && needs(S.mon, 'food')) await feedMon($, AUTO_UP_TO)
     if (isAuto('pet') && S.pettingFills === null && S.tick >= S.petUntil && needs(S.mon, 'happiness')) await petMon($, AUTO_UP_TO)

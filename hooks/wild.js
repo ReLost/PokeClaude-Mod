@@ -84,9 +84,9 @@ export function throwStage(thrown, tick) {
   return { stage: 'done', t }
 }
 
-// What a move takes off the foe: a share of its HP by tier, 0.8 to 1.2 of it by roll,
-// and half again for a power 2 move
-export const damageOf = (wild, power, roll) => (wild.maxHp / TIERS[wild.tier].hits) * (0.8 + 0.4 * roll) * (power >= 2 ? 1.5 : 1)
+// What a move takes off the foe: a share of its HP by tier, or by its own hits as a gym
+// leader's mon has them, 0.8 to 1.2 of it by roll, and half again for a power 2 move
+export const damageOf = (wild, power, roll) => (wild.maxHp / (wild.hits ?? TIERS[wild.tier].hits)) * (0.8 + 0.4 * roll) * (power >= 2 ? 1.5 : 1)
 
 export const foeJolt = (wild, tick) =>
   wild.hitAt !== null && tick - wild.hitAt < JOLT_TICKS ? (Math.floor((tick - wild.hitAt) / 2) % 2 === 0 ? -1 : 1) : 0

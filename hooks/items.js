@@ -1,23 +1,26 @@
 import { DEX } from './dex.js'
 import { BERRY_ITEMS } from './garden.js'
 import { evolutionsOf } from './evolutions.js'
+import { GYMS, TM_ITEMS, tmItem, tmTeaches } from './gyms.js'
 import { displayName } from './names.js'
 import { orList } from './texts.js'
 
 // The bag: items kept in the store as { name: count }. Stones and the Link Cable are spent on
 // the evolutions that call for them, Rare Candy, the Lucky Egg, the Soothe Bell, the Potions,
 // and the Revives when used, and the Everstone is held by a mon, stopping it from evolving,
-// until taken back. Items turn up from catches, fixed Bugs, hatched Eggs, the Trainer Card's
+// until taken back. A gym leader's TM, given to a mon that knew its move already, teaches it
+// to another. Items turn up from catches, fixed Bugs, hatched Eggs, the Trainer Card's
 // unlocks, quests, and birthdays.
 
 export const STONES = ['Fire Stone', 'Water Stone', 'Thunder Stone', 'Leaf Stone', 'Moon Stone']
-export const ITEMS = [...STONES, 'Link Cable', 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Everstone', 'Poké Flute', 'Potion', 'Super Potion', 'Revive', 'Max Revive', ...BERRY_ITEMS]
+export const ITEMS = [...STONES, 'Link Cable', 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Everstone', 'Poké Flute', 'Potion', 'Super Potion', 'Revive', 'Max Revive', ...BERRY_ITEMS, ...TM_ITEMS]
 
 // The bag's kinds, each with its items in the order the bag shows them
 export const ITEM_KINDS = [
   { name: 'Evolution', items: [...STONES, 'Link Cable', 'Everstone'] },
   { name: 'Medicine', items: ['Potion', 'Super Potion', 'Revive', 'Max Revive'] },
   { name: 'Training', items: ['Rare Candy', 'Lucky Egg', 'Soothe Bell'] },
+  { name: 'TMs', items: TM_ITEMS },
   { name: 'Key items', items: ['Poké Flute'] },
   { name: 'Berries', items: BERRY_ITEMS },
 ]
@@ -50,6 +53,7 @@ export const itemUse = (item) =>
     Revive: 'Wakes a fainted mon at once with half its HP, no Pokémon Center needed',
     'Max Revive': 'Wakes a fainted mon at once with all its HP',
     ...Object.fromEntries(BERRY_ITEMS.map((berry) => [berry, 'Grown in your garden. The next feed uses one, and it fills twice as much as a berry tossed from nowhere'])),
+    ...Object.fromEntries(GYMS.map((gym) => [tmItem(gym), 'Leader ' + gym.leader + "'s TM. Teaches " + tmTeaches(tmItem(gym)) + " to a mon that doesn't know it yet"])),
   })[item] ?? 'Evolves ' + orList(evolvedBy(item))
 
 // The bag as saved, keeping only items it knows with a count above 0
@@ -72,7 +76,7 @@ export const itemNamed = (typed) => ITEMS.find((item) => squeeze(item) === squee
 export const itemKey = (item) => squeeze(item)
 
 // What each source may give, by the tier of the mon or Egg it came of. A catch gives one
-// now and then; a fixed Bug, a hatched Egg, an unlock, and a quest done always do. An
+// now and then; a fixed Bug, a hatched Egg, an unlock, a quest done, and a gym won always do. An
 // event's present is drawn from its own, in events.js.
 const CATCH_ODDS = 1 / 5
 const many = (count, item) => Array(count).fill(item)
@@ -83,6 +87,7 @@ const DROPS = {
   hatch: { common: STONES, uncommon: ['Rare Candy', 'Soothe Bell', 'Super Potion'], rare: ['Lucky Egg', 'Link Cable', 'Revive'] },
   unlock: { common: ['Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Link Cable', 'Revive', ...STONES] },
   quest: { common: [...STONES, 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Potion', 'Super Potion', 'Revive'] },
+  gym: { common: ['Rare Candy', 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Super Potion', 'Revive', ...STONES] },
   // Mostly berries and Potions, Rare Candy one time in twenty, as Pickup finds in the games
   pickup: { common: [...many(4, 'Oran Berry'), ...many(4, 'Pecha Berry'), ...many(3, 'Razz Berry'), ...many(4, 'Potion'), ...many(2, 'Sitrus Berry'), ...many(2, 'Super Potion'), 'Rare Candy'] },
 }

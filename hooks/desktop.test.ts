@@ -1,6 +1,6 @@
 import { test, expect, mock } from '../tests/kit.ts'
 import { compareVersions, LATEST_NEWS, NEWS } from './news.js'
-import { ACHIEVEMENTS, BADGES, cardHtml, trainerStats, typeMedals } from './card.js'
+import { ACHIEVEMENTS, cardHtml, RIBBONS, trainerStats, typeMedals } from './card.js'
 import { BUGS, DEX, mergedDexEntry } from './dex.js'
 import { flavorFrom, dexInfoLines } from './dexinfo.js'
 import { dexGrid, dexPage, dexPages, pageFit } from './pokedex.js'
@@ -208,7 +208,7 @@ test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settin
   await view.press({ key: 'fold-buttons', in: 'card' })
   expect(saved.paneButtons).toBe(true)
   const row = await clientIn(view, 'card')
-  expect(row.props.buttons.map((b) => b.label)).toEqual(['📕 Pokédex', '📦 Box', '🎒 Bag', '🌱 Garden', '📓 Journal', '⚙ Settings', '🪪 Card', '⌃'])
+  expect(row.props.buttons.map((b) => b.label)).toEqual(['📕 Pokédex', '📦 Box', '🎒 Bag', '🌱 Garden', '🏟 Gyms (!)', '📓 Journal', '⚙ Settings', '🪪 Card', '⌃'])
   // The band's button stands apart, on the row's left, the rest on its right
   const nodes = nodesOf(await view.drawn())
   const keyOf = (n) => n.key ?? propsOf(n).key
@@ -225,7 +225,7 @@ test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settin
   // A new entry while the Journal's tab isn't shown counts on its button
   await run($, 'kill')
   await clock.advance(100)
-  expect((await clientIn(view, 'card')).props.buttons[4].label).toMatch(/^📓 Journal \(\d+\)$/)
+  expect((await clientIn(view, 'card')).props.buttons[5].label).toMatch(/^📓 Journal \(\d+\)$/)
 })
 
 test('⇩ Band moves the mon to the band above the prompt, and the band\'s ⇧ Pane moves it back', async ($, on) => {
@@ -466,10 +466,11 @@ test('/pokemon favorite picks a mon from the box for the Trainer Card', async ($
   expect(await run($, 'favorite')).toBe('Dratini is your favorite. /pokemon favorite <mon> picks one.')
 })
 
-test('/pokemon card saves the Trainer Card under ~/.claude, with the badges the save has earned', async ($, on) => {
+test('/pokemon card saves the Trainer Card under ~/.claude, with the gym badges won and the ribbons the save has earned', async ($, on) => {
   const dex = { caterpie: { seen: 1, caught: 2 }, pikachu: { seen: 1, caught: 2, shiny: true }, rattata: { seen: 1 } }
   const stats = { ...structuredClone(STATS), dratini: { xp: 3375, nickname: 'Noodle' } }
-  const { saved, files } = await startedWith($, on, { dex, stats, pets: 120, feeds: 7, favorite: 'dratini' }, { USERPROFILE: 'C:\\Users\\trainer' })
+  const gyms = { brock: { at: 1, mon: 'haunter' } }
+  const { saved, files } = await startedWith($, on, { dex, stats, pets: 120, feeds: 7, favorite: 'dratini', gyms }, { USERPROFILE: 'C:\\Users\\trainer' })
   const path = 'C:/Users/trainer/.claude/pokemon-trainer-card.html'
   expect(await run($, 'card Ash <Ketchum>')).toBe('Saved your Trainer Card to ' + path + '. Ask Claude to publish it as an Artifact to share it.')
   expect(saved.trainer).toBe('Ash <Ketchum>')
@@ -478,8 +479,12 @@ test('/pokemon card saves the Trainer Card under ~/.claude, with the badges the 
   expect(html.startsWith('<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>')).toBe(true)
   expect(html).toContain("<title>Ash &lt;Ketchum&gt;'s Trainer Card</title>")
   expect(html).not.toContain('<Ketchum>')
-  // Boulder for a catch, Rainbow for Haunter, Soul for 100 pets, Marsh for Caterpie
-  expect(html).toContain('Badges 4 / 8')
+  // The Boulder Badge from Brock, the next gyms still a secret
+  expect(html).toContain('Badges 1 / 8')
+  expect(html).toContain('<b>Boulder</b><span>Brock</span>')
+  expect(html).toContain('<b>???</b><span>A gym to beat</span>')
+  // First Catch for a catch, Evolution for Haunter, Care for 100 pets, Bug Catcher for Caterpie
+  for (const ribbon of ['First Catch', 'Evolution', 'Care', 'Bug Catcher']) expect(html).toContain('<div class="ribbon on"><i></i><b>' + ribbon + '</b>')
   expect(html).toContain('Noodle <small>Dratini</small>')
   expect(html).toContain('<dt>Pokédex caught</dt><dd>2 / 151</dd>')
   expect(html).toContain('<dt>Shiny caught</dt><dd>1</dd>')
@@ -495,7 +500,7 @@ test('the pane\'s card button saves a fresh Trainer Card and opens it in the bro
   expect(await clientIn(view, 'card')).toBeDefined()
   saved.pets = 100
   await view.press({ key: 'open-card', in: 'card' })
-  expect(files['C:/Users/trainer/.claude/pokemon-trainer-card.html']).toContain('<div class="badge on"><i></i><b>Soul</b>')
+  expect(files['C:/Users/trainer/.claude/pokemon-trainer-card.html']).toContain('<div class="ribbon on"><i></i><b>Care</b>')
   expect(ran).toEqual([['cmd', '/c', 'start', '', 'C:\\Users\\trainer\\.claude\\pokemon-trainer-card.html']])
   expect(toasts.at(-1)).toBe('Opened your Trainer Card.')
 })
@@ -645,8 +650,8 @@ test('the terminal pane has no card button', async ($, on) => {
   expect(nodesOf(await view.drawn()).some((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'card')).toBe(false)
 })
 
-test('the badges come from the save: catches, levels, an evolved mon, pets, and a Bug', () => {
-  const earned = (save) => BADGES.filter((b) => b.earned(trainerStats(save))).map((b) => b.name)
+test('the ribbons come from the save: catches, levels, an evolved mon, pets, and a Bug', () => {
+  const earned = (save) => RIBBONS.filter((r) => r.earned(trainerStats(save))).map((r) => r.was)
   expect(earned({})).toEqual([])
   const dex = Object.fromEntries(['caterpie', 'pidgey', 'rattata', 'spearow', 'ekans', 'zubat', 'oddish', 'paras', 'diglett', 'meowth'].map((k) => [k, { seen: 1, caught: 1 }]))
   expect(earned({ dex, stats: { pidgeot: { xp: 125000 } }, pets: 99 })).toEqual(['Boulder', 'Cascade', 'Thunder', 'Rainbow', 'Marsh', 'Volcano'])

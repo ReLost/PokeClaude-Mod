@@ -3,6 +3,7 @@ import { buddyRows, visitedBuddy } from './buddy.js'
 import { FALLBACK_MOVES } from './commands.js'
 import { dexKey, tierOf, TIERS } from './dex.js'
 import { revealedDitto } from './events.js'
+import { GYMS } from './gyms.js'
 import { bandRows, foeMiddle } from './layout.js'
 import { displayName } from './names.js'
 import { BALL } from './party.js'
@@ -15,7 +16,10 @@ import { thrownWild } from './wild.js'
 // The wild mon on show, kept as data in wild.js, as the home mon faces it: its name, the
 // moves that reach it, the ball thrown at it, and a mon that ran away coming back as one
 
-export const wildName = () => (S.wild.variant === 'shiny' ? 'shiny wild ' : 'wild ') + displayName(S.wild.mon)
+// The foe as a sentence names it after an article, which a leader's mon goes without
+export const aWildName = () => (S.wild.gym ? '' : 'a ') + wildName()
+
+export const wildName = () => (S.wild.gym ? 'Leader ' + GYMS.find((g) => g.key === S.wild.gym.key).leader + "'s " : S.wild.variant === 'shiny' ? 'shiny wild ' : 'wild ') + displayName(S.wild.mon)
 
 // Ditto in disguise shows itself, saying so
 export function unmaskDitto() {
@@ -28,6 +32,7 @@ export function unmaskDitto() {
 // from the foe's middle to the ground.
 export function catchCommand() {
   if (S.wild?.phase !== 'battle' && S.wild?.phase !== 'throw') return { text: 'There\'s no wild Pokémon here.' }
+  if (S.wild.gym) return { text: "You can't catch a Gym Leader's Pokémon!" }
   const buddy = visitedBuddy()
   if ((buddy ? buddy.attack : S.attack) || S.wild.phase === 'throw') return { text: 'Wait for the move to end.' }
   // A ball gives Ditto in disguise away

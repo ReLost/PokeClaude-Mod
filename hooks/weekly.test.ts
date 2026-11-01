@@ -48,8 +48,8 @@ test('Pickup digs up mostly berries and Potions, now and then something better',
   expect(found.has('Oran Berry') && found.has('Potion')).toBe(true)
 })
 
-test('now and then the mon digs up an item into the bag, and never in Cozy mode', async () => {
-  // The kit can't fix Math.random, so pickUp runs here on the module's state with its own
+test('once every 50 answered turns the mon digs up an item into the bag, and never in Cozy mode', async () => {
+  // Run here on the module's state, with a fake $
   const saved: Record<string, any> = {}
   const toasts: string[] = []
   const $ = {
@@ -58,14 +58,18 @@ test('now and then the mon digs up an item into the bag, and never in Cozy mode'
     clock: { now: async () => WEDNESDAY },
   }
   Object.assign(S, { mon: 'abra', stats: { abra: { xp: 125 } }, showAll: true, cozy: false, tick: 10 })
-  await pickUp($, () => 0.99)
+  for (const turns of [1, 24, 26, 49, 50, 100]) await pickUp($, turns)
   expect(saved.bag).toBeUndefined()
-  await pickUp($, () => 0)
-  expect(saved.bag).toEqual({ 'Oran Berry': 1 })
-  expect(toasts).toEqual(['You found an Oran Berry that Abra dug up! /pokemon bag holds it.'])
+  await pickUp($, 25)
+  await pickUp($, 75)
+  const found = Object.keys(saved.bag)
+  expect(Object.values(saved.bag).reduce((sum: number, n) => sum + (n as number), 0)).toBe(2)
+  expect(toasts).toHaveLength(2)
+  expect(toasts[0]).toMatch(/^You found an? .+ that Abra dug up! \/pokemon bag holds it\.$/)
+  expect(found.every((item) => ['Oran Berry', 'Pecha Berry', 'Razz Berry', 'Sitrus Berry', 'Potion', 'Super Potion', 'Rare Candy'].includes(item))).toBe(true)
   expect(S.hopStart).toBe(10)
   S.cozy = true
-  await pickUp($, () => 0)
-  expect(saved.bag).toEqual({ 'Oran Berry': 1 })
+  await pickUp($, 125)
+  expect(toasts).toHaveLength(2)
   S.cozy = false
 })

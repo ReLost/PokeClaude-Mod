@@ -1,5 +1,7 @@
 import { BUGS, DEX, dexKey, isCaught } from './dex.js'
 import { emblemSvg } from './emblem.js'
+import { badgeSvg } from './gym-art.js'
+import { GYMS, gymsOf } from './gyms.js'
 import { preEvolutionOf, startLevel } from './evolutions.js'
 import { eventOn } from './events.js'
 import { bagOf, ITEMS, itemUse } from './items.js'
@@ -15,8 +17,8 @@ import { runOn } from './workdays.js'
 import { yearRows, yearTitle, yearView } from './yearly.js'
 
 // The Trainer Card, /pokemon card's page: the save as a whole, laid out like the card in
-// the gen 1 games, with the favorite mon and how close it is, the records, eight badges, a
-// Type Medal for each type, longer achievements, the items in the bag, the box's top six,
+// the gen 1 games, with the favorite mon and how close it is, the records, the eight gym
+// badges, eight ribbons, a Type Medal for each type, longer achievements, the items in the bag, the box's top six,
 // the shinies caught, the Pokédex as a strip, and the mons lost in a nuzlocke. A page for an Artifact, so it has no
 // <html> or <body>. /pokemon card theme picks the frame's color.
 
@@ -32,17 +34,25 @@ export function boxOf(save) {
     .sort((a, b) => b.level - a.level || b.xp - a.xp || a.name.localeCompare(b.name))
 }
 
-// The badges, in the order the gyms give them, each earned from the save as it stands
-export const BADGES = [
-  { name: 'Boulder', goal: 'Catch a wild Pokémon', earned: (s) => s.caught >= 1 },
-  { name: 'Cascade', goal: 'Catch 10 Pokémon', earned: (s) => s.caught >= 10 },
-  { name: 'Thunder', goal: 'Raise a Pokémon to Lv. 30', earned: (s) => s.top >= 30 },
-  { name: 'Rainbow', goal: 'Have an evolved Pokémon in your box', earned: (s) => s.evolved },
-  { name: 'Soul', goal: 'Pet your Pokémon 100 times', earned: (s) => s.pets >= 100 },
-  { name: 'Marsh', goal: 'Catch a Bug-type Pokémon', earned: (s) => s.bug },
-  { name: 'Volcano', goal: 'Raise a Pokémon to Lv. 50', earned: (s) => s.top >= 50 },
-  { name: 'Earth', goal: 'Catch 50 Pokémon', earned: (s) => s.caught >= 50 },
+// The ribbons, each earned from the save as it stands. They were the card's badges, named
+// after the gyms', until the gyms gave badges of their own; was is the badge each was.
+export const RIBBONS = [
+  { name: 'First Catch', was: 'Boulder', goal: 'Catch a wild Pokémon', earned: (s) => s.caught >= 1 },
+  { name: 'Collector', was: 'Cascade', goal: 'Catch 10 Pokémon', earned: (s) => s.caught >= 10 },
+  { name: 'Veteran', was: 'Thunder', goal: 'Raise a Pokémon to Lv. 30', earned: (s) => s.top >= 30 },
+  { name: 'Evolution', was: 'Rainbow', goal: 'Have an evolved Pokémon in your box', earned: (s) => s.evolved },
+  { name: 'Care', was: 'Soul', goal: 'Pet your Pokémon 100 times', earned: (s) => s.pets >= 100 },
+  { name: 'Bug Catcher', was: 'Marsh', goal: 'Catch a Bug-type Pokémon', earned: (s) => s.bug },
+  { name: 'Expert', was: 'Volcano', goal: 'Raise a Pokémon to Lv. 50', earned: (s) => s.top >= 50 },
+  { name: 'Great Collector', was: 'Earth', goal: 'Catch 50 Pokémon', earned: (s) => s.caught >= 50 },
 ]
+
+// The unlocks a save keeps, with a badge the card gave before the ribbons named as its ribbon,
+// so a ribbon held already isn't unlocked again
+export const renamedUnlocks = (known) => known.map((name) => {
+  const ribbon = RIBBONS.find((r) => name === r.was + ' Badge')
+  return ribbon ? ribbon.name + ' Ribbon' : name
+})
 
 // The Type Medals, one for each gen 1 type: bronze for a species of the type caught, silver
 // for half its species, and gold for all of them. A mon of two types counts for both.
@@ -98,17 +108,19 @@ export function trainerStats(save) {
 }
 
 // The store keys the trainer XP is counted from
-export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal']
+export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms']
 
 // An answered turn 1, a catch 5, a level a mon grew 2, an evolved mon or an Egg hatched 10,
-// and every 5 pets and feeds 1, so care counts without clicks running it up
+// a gym badge 20, and every 5 pets and feeds 1, so care counts without clicks running it up
+const BADGE_XP = 20
 export function trainerXp(save) {
   const s = trainerStats(save)
   const dex = save.dex && typeof save.dex === 'object' ? save.dex : {}
   const catches = Object.values(dex).filter((e) => e && typeof e === 'object' && isCaught(e)).reduce((sum, e) => sum + (Number(e.catches) || 1), 0)
   const levels = s.box.reduce((sum, m) => sum + Math.max(0, m.level - startLevel(m.name)), 0)
   const evolved = s.box.filter((m) => preEvolutionOf(dexKey(m.name)) !== null).length
-  return (Number(save.turnsTotal) || 0) + 5 * catches + 2 * levels + 10 * (evolved + s.hatched) + Math.floor((s.pets + s.feeds) / 5)
+  const badges = Object.keys(gymsOf(save.gyms)).length
+  return (Number(save.turnsTotal) || 0) + 5 * catches + 2 * levels + 10 * (evolved + s.hatched) + BADGE_XP * badges + Math.floor((s.pets + s.feeds) / 5)
 }
 
 // What the save has unlocked on the card, each by its name: the badges, the achievements
@@ -116,7 +128,7 @@ export function trainerXp(save) {
 export function unlocksOf(save) {
   const s = trainerStats(save)
   return [
-    ...BADGES.filter((b) => b.earned(s)).map((b) => b.name + ' Badge'),
+    ...RIBBONS.filter((r) => r.earned(s)).map((r) => r.name + ' Ribbon'),
     ...ACHIEVEMENTS.filter((a) => a.value(s) >= a.target).map((a) => a.name),
     ...s.medals.filter((m) => m.tier).map((m) => tierName(m.tier) + ' ' + m.type + ' Medal'),
   ]
@@ -217,11 +229,12 @@ h1 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0; 
 dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; font-variant-numeric: tabular-nums }
 dt { color: var(--muted) } dd { margin: 0; text-align: right; font-weight: 500 }
 .badges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px }
-.badge { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 13px }
-.badge i { width: 34px; height: 34px; border-radius: 50%; background: var(--locked); display: block }
-.badge.on i { background: var(--badge); box-shadow: inset -5px -5px 0 rgba(0, 0, 0, 0.18) }
-.badge b { font-family: var(--display); font-weight: 500 }
-.badge span { color: var(--muted); font-size: 12px }
+.badge, .ribbon { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 13px }
+.badge svg { width: 36px; height: 36px }
+.ribbon i { width: 34px; height: 34px; border-radius: 50%; background: var(--locked); display: block }
+.ribbon.on i { background: var(--badge); box-shadow: inset -5px -5px 0 rgba(0, 0, 0, 0.18) }
+.badge b, .ribbon b { font-family: var(--display); font-weight: 500 }
+.badge span, .ribbon span { color: var(--muted); font-size: 12px }
 .medals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 12px }
 .medal { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 13px; min-width: 0 }
 .medal i { width: 30px; height: 30px; border-radius: 50%; display: block; background: var(--locked); border: 3px solid var(--locked); box-shadow: inset 0 0 0 3px var(--card) }
@@ -267,7 +280,8 @@ export function cardHtml(save, at) {
   const level = Number(save.trainerLevel) || levelForXp(trainerXp(save))
   const fav = favoriteOf(save, s.box)
   const trainer = typeof save.trainer === 'string' && save.trainer ? save.trainer : 'Trainer'
-  const earned = BADGES.filter((b) => b.earned(s)).length
+  const beaten = gymsOf(save.gyms)
+  const earned = Object.keys(beaten).length
   const best = fav && s.bestFriend?.name === fav.name ? ' · Best friend' : ''
   const favorite = fav
     ? `<section class="fav"><span class="label">Partner</span>${stillSvg(fav.name, 'default')}<h2>${monName(fav)}</h2><span>Lv. ${fav.level} · ${count(fav.xp)} XP</span><span><span class="hearts">${hearts(fav.friendship)}</span> ${fav.friendship}${best}</span></section>`
@@ -288,7 +302,9 @@ export function cardHtml(save, at) {
     ...(s.lost > 0 ? [['Lost in a nuzlocke', s.lost]] : []),
   ]
   const stats = `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`
-  const badges = BADGES.map((b) => `<div class="badge${b.earned(s) ? ' on' : ''}"><i></i><b>${b.name}</b><span>${b.goal}</span></div>`).join('')
+  // A badge not won yet shows grey, its leader still a secret
+  const badges = GYMS.map((g) => `<div class="badge${beaten[g.key] ? ' on' : ''}">${badgeSvg(g.key, !beaten[g.key])}<b>${beaten[g.key] ? g.badge : '???'}</b><span>${beaten[g.key] ? g.leader : 'A gym to beat'}</span></div>`).join('')
+  const ribbons = RIBBONS.map((r) => `<div class="ribbon${r.earned(s) ? ' on' : ''}"><i></i><b>${r.name}</b><span>${r.goal}</span></div>`).join('')
   const party = s.box
     .slice(0, 6)
     .map((m) => `<figure>${stillSvg(m.name, 'default')}<figcaption>${m.nickname ? escape(m.nickname) : displayName(m.name)}<br>Lv. ${m.level}<br><span class="hearts">${hearts(m.friendship)}</span></figcaption></figure>`)
@@ -323,11 +339,12 @@ export function cardHtml(save, at) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600&family=Rubik:wght@400;500&display=swap">
 <style>${STYLE}${theme}</style>
 <main class="card">
-<header class="head"><div class="who"><div class="emblem">${emblemSvg(level)}</div><div><span class="label">Trainer Card${event}</span><h1>${escape(trainer)}</h1><span class="label">Trainer Lv. ${level}</span></div></div><span class="label">Badges ${earned} / ${BADGES.length}</span></header>
+<header class="head"><div class="who"><div class="emblem">${emblemSvg(level, false, earned === GYMS.length)}</div><div><span class="label">Trainer Card${event}</span><h1>${escape(trainer)}</h1><span class="label">Trainer Lv. ${level}</span></div></div><span class="label">Badges ${earned} / ${GYMS.length}</span></header>
 <div class="top">${favorite}<section><span class="label">Records</span>${stats}</section></div>
 ${year}
 <section><span class="label">Bag</span>${bagTiles(bagOf(save.bag))}</section>
 <section><span class="label">Badges</span><div class="badges">${badges}</div></section>
+<section><span class="label">Ribbons</span><div class="badges">${ribbons}</div></section>
 ${medals}
 ${feats}
 <section><span class="label">Top of the box</span><div class="party">${party}</div></section>

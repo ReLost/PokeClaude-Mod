@@ -128,3 +128,5 @@ export function knownMoves(name) {
   const taught = (S.stats[name]?.learned ?? []).filter((move) => !own.some((m) => m.name === move))
   return [...own, ...taught.map((move) => ({ name: move, tm: true, ...MOVE_FX[move] }))]
 }
+
+export const knowsMove = (name, move) => knownMoves(name).some((m) => m.name === move)

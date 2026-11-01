@@ -4,6 +4,21 @@
 
 export const NEWS = [
   {
+    version: '0.61.0',
+    items: [
+      "Gyms, opening with the Trainer Card at Trainer Lv. 3: eight leaders to beat one after another, each with a badge. Once one of your mons is strong enough, the gym is told open, and the Gyms tab's 🏟 Challenge, or /pokemon gym, takes it on.",
+      "In Indigo League the leaders' mons come up close to your mon's level, so the gyms stay a fight. Win or lose, the leader has their say over the scene.",
+      "Big wild mons, like Onix and Gyarados, now come to a narrow pane on the desktop too: the scene scales down to fit the battle, where they used to skip it.",
+      "A leader waiting for your challenge marks the 🏟 Gyms button with (!). On the desktop band, an event's decorations now run its whole width, under the Egg and the leader.",
+      "The leader's mons come out in turn and your work fights them, and types matter: the Gyms tab shows the leader's team, tells the types strong there, picks your best mons for it, and shows one at a click.",
+      "Mid-battle, a mon of yours with the edge over the leader's mon gets a 🔁 Switch button, which sends it in without ending the battle. The leader and the button show in the pane, and in the band too when the mon is there.",
+      'Each leader is drawn in pixels, as Professor Oak is: in the Gyms tab with a word for you, and over the scene while you battle them.',
+      "Each leader also gives their TM from Red and Blue, Brock's Bide to Giovanni's Fissure: the mon that won learns it, or, knowing it already, it goes to the Bag's TMs for another mon. Badges won before bring their TMs once.",
+      'In the terminal, the leader you battle is named in a line beside the scene, with a ball for each of their mons.',
+      'The 🏟 Gyms tab and the Trainer Card show your badges, and all eight crown your Trainer emblem. The card\'s old badges are Ribbons now, each one you held kept.',
+    ],
+  },
+  {
     version: '0.60.0',
     items: [
       'Pickup: now and then, as a turn ends, your mon hops and digs something up, mostly a berry or a Potion, and once in a while something better.',

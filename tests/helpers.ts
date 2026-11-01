@@ -597,7 +597,8 @@ export async function wearOut($, clock, toasts: string[]) {
 }
 
 export const MINUTE = 60 * 1000
-export const APPEARED = /^A (shiny )?wild .+ \(Lv\. \d+\) appeared!$/
+// The mon of the day says so after it, as Pidgey does on the test clock's day
+export const APPEARED = /^A (shiny )?wild .+ \(Lv\. \d+\) appeared!( 🌟 The mon of the day!)?$/
 
 // Start a session at an hour in with the band drawn and a turn running, so work can
 // bring a wild mon

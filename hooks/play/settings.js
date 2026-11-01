@@ -6,6 +6,7 @@ import { DIFFICULTIES, DIFFICULTY_ROWS } from '../difficulty.js'
 import { currentMode, MODE_INFO, MODE_ROWS, MODES } from '../modes.js'
 import { S } from '../state.js'
 import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
+import { GYMS } from '../gyms.js'
 import { isOpen, roadmapLines } from '../trainerlevel.js'
 import { SETTINGS } from '../texts.js'
 import { buttonsClient, radioButtons } from './buttons.js'
@@ -150,7 +151,7 @@ export function settingsScreen(elements, columns) {
   // the emblem it brings, a grey one until reached
   const reached = S.trainerLevel ?? 1
   const [level, ...steps] = roadmapLines(reached, S.trainerXp)
-  const emblem = (at, px) => Svg({ source: emblemSvg(at, at > reached), alt: 'Trainer emblem, Lv. ' + at, width: EMBLEM_WIDTH * px, height: EMBLEM_HEIGHT * px })
+  const emblem = (at, px, crowned = false) => Svg({ source: emblemSvg(at, at > reached, crowned), alt: 'Trainer emblem, Lv. ' + at, width: EMBLEM_WIDTH * px, height: EMBLEM_HEIGHT * px })
   const step = (line, i) => Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [emblem(i + 1, 1), Text({ dimColor: i + 1 > reached, children: [line] })] })
   const trainer = Box({
     flexDirection: 'column',
@@ -160,7 +161,7 @@ export function settingsScreen(elements, columns) {
         paddingLeft: 2,
         flexDirection: 'column',
         gap: 1,
-        children: [Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [emblem(reached, 4), Text({ bold: true, children: [level] })] }), Box({ flexDirection: 'column', children: steps.map(step) })],
+        children: [Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [emblem(reached, 4, Object.keys(S.gyms).length === GYMS.length), Text({ bold: true, children: [level] })] }), Box({ flexDirection: 'column', children: steps.map(step) })],
       }),
     ],
   })

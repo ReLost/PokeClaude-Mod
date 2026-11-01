@@ -16,11 +16,13 @@ import { stepDefense } from './defending.js'
 import { logOnce } from './errors.js'
 import { stepEvolution } from './evolving.js'
 import { GARDEN_TICKS, tendGarden } from './garden.js'
+import { grantGymTms, tellGymOpen } from './gyms.js'
 import { checkTiredness, STAT_REDRAW_TICKS, stepOwed } from './growth.js'
 import { EGG_SAVE_TICKS, saveEggSteps, stepHatch } from './hatching.js'
 import { checkNeglect, stepDown } from './health.js'
 import { openPane, PANE_REFRESH_TICKS, paneTitle, refreshTabs } from './panes.js'
 import { stepOpen } from './presents.js'
+import { probeTick, saveProbe } from './probe.js'
 import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
 import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
 
@@ -29,6 +31,7 @@ const WELCOME_FRAME_TICKS = 3
 
 export function tick($) {
   try {
+    probeTick()
     stepDown($)
     step()
     stepEvolution($)
@@ -67,8 +70,9 @@ export function tick($) {
     if (S.tick % PANE_REFRESH_TICKS === 0 && S.paneShown && paneTitle(S.nowMs) !== S.paneTitle) openPane($).catch((err) => logOnce($, err))
     if (S.tick % EGG_SAVE_TICKS === 0) saveEggSteps($).catch((err) => logOnce($, err))
     if (S.tick % GARDEN_TICKS === 0 && !S.choosing) tendGarden($).catch((err) => logOnce($, err))
-    if (S.tick % TRAINER_TICKS === 0 && !S.choosing) checkTrainer($).catch((err) => logOnce($, err))
+    if (S.tick % TRAINER_TICKS === 0 && !S.choosing) checkTrainer($).then(() => tellGymOpen($)).then(() => grantGymTms($)).catch((err) => logOnce($, err))
     if (S.tick % AUTO_TICKS === 0) stepAuto($).catch((err) => logOnce($, err))
+    saveProbe($).catch((err) => logOnce($, err))
     if (S.tick % SYNC_TICKS === 0) syncBuddies($).catch((err) => logOnce($, err))
     if (S.tick % PARTY_SYNC_TICKS === 0) syncParty($).catch((err) => logOnce($, err))
     if (S.tick % BEAT_TICKS === 0) beat($).then(() => checkNeglect($)).catch((err) => logOnce($, err))

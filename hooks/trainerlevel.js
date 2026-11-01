@@ -8,7 +8,7 @@ import { S } from './state.js'
 export const TRAINER_LEVELS = [
   { level: 1, xp: 0, opens: [], text: 'Your mon, petting and feeding, wild mons to catch, levels and evolutions, and the calendar\'s events' },
   { level: 2, xp: 15, opens: ['collection'], text: '📦 Box and 📕 Pokédex' },
-  { level: 3, xp: 30, opens: ['card'], text: '🪪 Trainer Card, with its badges and long goals' },
+  { level: 3, xp: 30, opens: ['card', 'gyms'], text: '🪪 Trainer Card, with its ribbons and long goals, and 🏟 Gyms, each opening as your mons grow strong enough' },
   { level: 4, xp: 50, opens: ['eggs'], text: '🥚 Eggs, the first a gift' },
   { level: 5, xp: 80, opens: ['journal'], text: '📓 Journal' },
   { level: 6, xp: 120, opens: ['garden'], text: '🌱 Garden' },
@@ -17,6 +17,8 @@ export const TRAINER_LEVELS = [
   { level: 9, xp: 700, opens: ['quests'], text: '📜 Daily quests' },
   { level: 10, xp: 1000, opens: ['settings'], text: '⚙ Every setting: difficulty, wild mons hitting back, and Nuzlocke' },
 ]
+// The top level, which a level saved higher, as one there was once, comes down to
+export const TOP_LEVEL = TRAINER_LEVELS.at(-1).level
 
 export const levelForXp = (xp) => TRAINER_LEVELS.findLast((l) => xp >= l.xp).level
 const opensAt = (feature) => TRAINER_LEVELS.find((l) => l.opens.includes(feature)).level

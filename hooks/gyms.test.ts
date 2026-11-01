@@ -1,0 +1,365 @@
+import { test, expect } from '../tests/kit.ts'
+import { ANSWERED, BAND, paneEngine, quickTools, startedWith, toastsOf } from '../tests/helpers.ts'
+import { renamedUnlocks, unlocksOf } from './card.js'
+import { GYMS, gymFoe, gymHitTimes, gymMatch, gymsOf, nextGym, typeAdvice } from './gyms.js'
+import { xpAt } from './levels.js'
+import { matchup, MON_TYPES } from './types.js'
+
+const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
+const FULL = { value: 100, at: 0 }
+
+// A session showing mon at level, its band drawn so a battle has room, its tools working
+async function gymReady($, on, mon: string, level: number, extra: Record<string, any> = {}) {
+  const toasts = toastsOf(on)
+  quickTools(on)
+  on('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = { mon, wander: false, journal: [], stats: { [mon]: { xp: xpAt(level), food: FULL, happiness: FULL } }, ...extra }
+  const { clock } = await startedWith($, on, saved, 0)
+  const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await clock.advance(1000)
+  return { saved, toasts, clock, band }
+}
+
+// Work until done says so, or the work runs out
+async function workUntil($, clock, done: () => boolean, rounds = 40) {
+  for (let k = 0; k < rounds && !done(); k++) {
+    await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
+    await $.turn.complete(ANSWERED)
+    await clock.advance(8000)
+  }
+}
+
+test('types hit as in Red and Blue, and a leader\'s mon is as tough as its level and the matchup make it', () => {
+  const vs = (a: string, d: string) => matchup(MON_TYPES[a], MON_TYPES[d])
+  expect([vs('squirtle', 'onix'), vs('pikachu', 'dugtrio'), vs('charmander', 'vileplume'), vs('rattata', 'gastly'), vs('dratini', 'dragonair')]).toEqual([4, 0, 2, 0, 2])
+  const brock = GYMS[0]
+  expect(gymFoe(brock, 0, { name: 'squirtle', level: 12 })).toMatchObject({ mon: 'geodude', level: 12, hits: 2, gym: { key: 'brock', index: 0 } })
+  expect(gymFoe(brock, 0, { name: 'abra', level: 12 }).hits).toBe(5)
+  expect(gymFoe(brock, 0, { name: 'rattata', level: 12 }).hits).toBe(10)
+  expect(gymFoe(brock, 1, { name: 'abra', level: 7 }).hits).toBe(10)
+  expect(gymFoe(brock, 0, { name: 'pikachu', level: 30 }).hits).toBe(Infinity)
+  // Scaled, as in Indigo League, the leader's mon comes up to two levels short of yours
+  expect(gymFoe(brock, 1, { name: 'abra', level: 40, scaled: true })).toMatchObject({ level: 38, hits: 5 })
+  expect(gymFoe(brock, 1, { name: 'abra', level: 10, scaled: true }).level).toBe(14)
+  expect(gymHitTimes('onix', 'charmander')).toBe(2)
+  expect(gymsOf({ brock: { at: 5, mon: 'squirtle' }, misty: 'garbage', mewtwo: { at: 1 } })).toEqual({ brock: { at: 5, mon: 'squirtle' } })
+  expect(gymsOf('garbage')).toEqual({})
+  expect(nextGym({ brock: { at: 1 } })?.leader).toBe('Misty')
+  expect(nextGym(Object.fromEntries(GYMS.map((g) => [g.key, { at: 1 }])))).toBeNull()
+})
+
+test('a challenge sends the leader\'s mons out one after another, and beating the last earns the badge, the leader\'s TM, an item, and Trainer XP', { timeoutMs: 120000 }, async ($, on) => {
+  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 20)
+  expect(await run($, 'gym')).toBe('You challenge Leader Brock of the Rock-type gym! Squirtle steps up.')
+  await clock.advance(5000)
+  expect(toasts).toContain('Leader Brock sent out Geodude (Lv. 12)! Squirtle has the edge!')
+  expect(await run($, 'catch')).toBe("You can't catch a Gym Leader's Pokémon!")
+  await workUntil($, clock, () => Boolean(saved.gyms?.brock))
+  expect(toasts).toContain("Leader Brock's Geodude fainted!")
+  expect(toasts).toContain('Leader Brock sent out Onix (Lv. 14)! Squirtle has the edge!')
+  expect(toasts).toContain('You beat Leader Brock and earned the Boulder Badge! 🏅 With their TM, Squirtle learned Bide. 💿')
+  expect(saved.gyms.brock).toMatchObject({ mon: 'squirtle', tm: true })
+  expect(saved.stats.squirtle.learned).toEqual(['Bide'])
+  expect(saved.journal.some((e) => e.kind === 'tm' && e.text === "Squirtle learned Bide from Leader Brock's TM")).toBe(true)
+  expect(Object.keys(saved.bag ?? {})).toHaveLength(1)
+  expect(saved.journal.some((e) => e.kind === 'gym' && e.text === 'Beat Leader Brock with Squirtle: the Boulder Badge')).toBe(true)
+  expect(await run($, 'gyms')).toContain('🏅 Boulder Badge, from Brock (Rock)')
+  expect(await run($, 'gyms')).toContain('🏟 Next: Leader Misty, Water type. Opens once one of your mons reaches Lv. 21.')
+  expect(await run($, 'gym')).toBe("Leader Misty's gym opens once one of your mons reaches Lv. 21.")
+})
+
+test('a mon that can\'t touch the leader\'s mons is told so, and losing leaves it on 1 HP with no badge', { timeoutMs: 120000 }, async ($, on) => {
+  const { saved, toasts, clock } = await gymReady($, on, 'pikachu', 15, { difficulty: 'indigo' })
+  saved.stats.pikachu.hp = { value: 3, at: 0 }
+  await run($, 'gym')
+  await clock.advance(5000)
+  expect(toasts).toContain("Leader Brock sent out Geodude (Lv. 13)! Pikachu can't hurt it! Switch to another mon.")
+  await workUntil($, clock, () => toasts.some((t) => t.includes('wins this time')))
+  expect(toasts).toContain("Pikachu can't fight on! Leader Brock wins this time. Rest up, then challenge the gym again.")
+  expect(toasts.some((t) => t.startsWith("It doesn't affect Geodude"))).toBe(true)
+  expect(saved.stats.pikachu.hp.value).toBe(1)
+  expect(saved.stats.pikachu.fainted).toBeUndefined()
+  expect(saved.gyms).toBeUndefined()
+})
+
+test('/pokemon run gives a gym battle up', async ($, on) => {
+  const { saved, clock } = await gymReady($, on, 'squirtle', 20)
+  await run($, 'gym')
+  await clock.advance(5000)
+  expect(await run($, 'run')).toBe('You forfeit the battle with Leader Brock. Challenge the gym again any time.')
+  expect(saved.gyms).toBeUndefined()
+})
+
+test('the gyms open with the Trainer Card at Trainer Lv. 3', async ($, on) => {
+  const { saved } = await gymReady($, on, 'squirtle', 20, { showAll: false, trainerLevel: 2 })
+  expect(await run($, 'gym')).toBe('🔒 That opens at Trainer Lv. 3. /pokemon trainer shows what each level opens.')
+  expect(saved.gyms).toBeUndefined()
+})
+
+test('a Trainer level saved past the top, as Lv. 11 was once, comes down to Lv. 10', async ($, on) => {
+  const { saved } = await gymReady($, on, 'squirtle', 20, { showAll: false, trainerLevel: 11 })
+  expect(saved.trainerLevel).toBe(10)
+  expect(await run($, 'trainer')).toMatch(/^Trainer Lv\. 10, \d+ XP, the top level/)
+})
+
+test('the card\'s old badges are ribbons now, and one held already is not unlocked again', async ($, on) => {
+  expect(renamedUnlocks(['Boulder Badge', 'Bronze Fire Medal', 'Earth Badge'])).toEqual(['First Catch Ribbon', 'Bronze Fire Medal', 'Great Collector Ribbon'])
+  expect(unlocksOf({ dex: { pidgey: { seen: 1, caught: 1 } } })).toContain('First Catch Ribbon')
+  const toasts = toastsOf(on)
+  on('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = { dex: { pidgey: { seen: 1, caught: 1 } }, unlocked: ['Boulder Badge'] }
+  await startedWith($, on, saved, 0)
+  await $.turn.complete(ANSWERED)
+  expect(saved.unlocked).toContain('First Catch Ribbon')
+  expect(saved.unlocked).not.toContain('Boulder Badge')
+  expect(toasts.some((t) => t.includes('First Catch Ribbon'))).toBe(false)
+})
+
+test('the Gyms tab shows the badges, the next gym, and its Challenge button once it\'s open', async ($, on) => {
+  await gymReady($, on, 'squirtle', 20, { gyms: { brock: { at: 1, mon: 'squirtle' } } })
+  await run($, 'squirtle')
+  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const text = JSON.stringify(await tab.drawn())
+  expect(text).toContain('Gyms · Badges 1 of 8')
+  // The next leader in pixels, saying their piece, and each gym as its leader with its badge
+  expect(text).toContain('"alt":"Leader Misty"')
+  expect(text).toContain('My water Pokémon will wash you right out of my gym!')
+  expect(text).toContain('Leader Brock, the Boulder Badge')
+  expect(text).toContain('A gym still to beat')
+  expect(text).toContain('Next: Leader Misty, Water type. Opens once one of your mons reaches Lv. 21.')
+  expect(text).not.toContain('Challenge Misty')
+})
+
+test('in a gym battle the pane shows the leader over the scene, a ball for each of their mons', async ($, on) => {
+  const { clock } = await gymReady($, on, 'squirtle', 20)
+  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  expect(JSON.stringify(await pane.drawn())).not.toContain('Leader Brock')
+  await run($, 'gym')
+  await clock.advance(5000)
+  const drawn = JSON.stringify(await pane.drawn())
+  expect(drawn).toContain('"alt":"Leader Brock"')
+  expect(drawn).toContain('● ●  Rock type')
+})
+
+test('a mon taken to the Pokémon Center mid-battle ends it with a word, and a feed waits for the leader\'s mon', async ($, on) => {
+  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 20)
+  saved.stats.squirtle.hp = { value: 10, at: 0 }
+  await run($, 'gym')
+  await clock.advance(5000)
+  expect(await run($, 'feed')).toBe("Not now, Leader Brock's Geodude is right there!")
+  await run($, 'center')
+  await clock.advance(500)
+  expect(toasts).toContain("The battle with Leader Brock ends: Squirtle can't fight on. Challenge the gym again any time.")
+  expect(saved.gyms).toBeUndefined()
+})
+
+test('each gym tells the types strong and weak against its team, and how a mon would fare', () => {
+  expect(typeAdvice(GYMS[0])).toEqual({ strong: ['Water', 'Grass', 'Ice'], weak: ['Electric', 'Poison', 'Normal'] })
+  expect(typeAdvice(GYMS[1]).strong).toEqual(['Grass', 'Electric', 'Bug'])
+  expect(gymMatch(GYMS[0], 'squirtle', 14).word).toBe('strong')
+  expect(gymMatch(GYMS[0], 'rattata', 14).word).toBe('weak')
+  expect(gymMatch(GYMS[0], 'abra', 14).word).toBe('even')
+  expect(gymMatch(GYMS[0], 'pikachu', 14)).toEqual({ hits: Infinity, word: "can't hurt them all" })
+})
+
+test('the Gyms tab names your best mons for the next gym, a click shows one, and says how the one on show would fare', async ($, on) => {
+  const stats = { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL }, squirtle: { xp: xpAt(15), caught: true }, rattata: { xp: xpAt(30), caught: true } }
+  await gymReady($, on, 'pikachu', 20, { stats })
+  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  let text = JSON.stringify(await tab.drawn())
+  expect(text).toContain('Strong here: Water, Grass, Ice · weak here: Electric, Poison, Normal')
+  expect(text).toContain('Squirtle Lv. 15 · strong')
+  expect(text).toContain("On show: Pikachu Lv. 20, can't hurt them all.")
+  // Squirtle first, then Rattata, and Pikachu, which can't touch Brock's mons, last
+  expect(text.indexOf('Squirtle Lv. 15')).toBeLessThan(text.indexOf('Rattata Lv. 30'))
+  expect(text.indexOf('Rattata Lv. 30')).toBeLessThan(text.indexOf('Pikachu Lv. 20'))
+  await tab.press({ key: 'gym-show-squirtle', in: 'gym-picks' })
+  text = JSON.stringify(await tab.drawn())
+  expect(text).toContain('On show: Squirtle Lv. 15, strong.')
+  expect(text).toContain('Squirtle Lv. 15 · strong ★')
+  expect(await run($, 'gyms')).toContain("Your best picks: Squirtle Lv. 15 (strong), Rattata Lv. 30 (weak), Pikachu Lv. 20 (can't hurt them all).")
+})
+
+test('a win leaves the leader over the scene a moment, saying their piece beside the badge, and in Indigo League their mons come up to yours', { timeoutMs: 120000 }, async ($, on) => {
+  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 40, { difficulty: 'indigo' })
+  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  await run($, 'gym')
+  await clock.advance(5000)
+  expect(toasts).toContain('Leader Brock sent out Geodude (Lv. 38)! Squirtle has the edge!')
+  await workUntil($, clock, () => Boolean(saved.gyms?.brock))
+  const drawn = JSON.stringify(await pane.drawn())
+  expect(drawn).toContain('Your Pokémon cracked my defense. The Boulder Badge is yours.')
+  expect(drawn).toContain('"alt":"Boulder Badge"')
+  await clock.advance(10000)
+  expect(JSON.stringify(await pane.drawn())).not.toContain('Leader Brock')
+})
+
+test('a gym opening is told once, and its Challenge waits in the Gyms tab, not under the scene', async ($, on) => {
+  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 20)
+  await clock.advance(31000)
+  const told = "🏟 Leader Brock's gym is open! The Gyms tab has your best picks for it, and the Challenge button."
+  expect(toasts.filter((t) => t === told)).toHaveLength(1)
+  expect(saved.gymOpenTold).toBe('brock')
+  await clock.advance(31000)
+  expect(toasts.filter((t) => t === told)).toHaveLength(1)
+  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  expect(JSON.stringify(await pane.drawn())).not.toContain('Challenge Brock')
+  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  await tab.press({ key: 'gym-challenge', in: 'gym-tab' })
+  expect(toasts).toContain('You challenge Leader Brock of the Rock-type gym! Squirtle steps up.')
+})
+
+test("with the mon in its pane, the Gyms tab's Challenge brings the mon's tab to the front, and with it in the band it doesn't", async ($, on) => {
+  const { opened } = paneEngine(on)
+  const { clock } = await gymReady($, on, 'squirtle', 20)
+  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  await tab.press({ key: 'gym-challenge', in: 'gym-tab' })
+  expect(opened.some((e) => e.id === 'pokemon' && e.focus)).toBe(false)
+  await run($, 'run')
+  await clock.advance(20000)
+  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  await pane.drawn()
+  await tab.press({ key: 'gym-challenge', in: 'gym-tab' })
+  expect(opened.some((e) => e.id === 'pokemon' && e.focus)).toBe(true)
+})
+
+test('on the desktop the pane\'s picture scales, so a gym battle takes the room it needs however narrow the pane is', { timeoutMs: 60000 }, async ($, on) => {
+  const { toasts, clock } = await gymReady($, on, 'venomoth', 40)
+  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 30, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  await pane.drawn()
+  expect(await run($, 'gym')).toBe('You challenge Leader Brock of the Rock-type gym! Venomoth steps up.')
+  await clock.advance(5000)
+  expect(toasts.some((t) => t.startsWith('Leader Brock sent out Geodude'))).toBe(true)
+  expect(JSON.stringify(await pane.drawn())).toContain('"alt":"Leader Brock"')
+})
+
+test('a terminal band too narrow for the leader\'s mons says so', async ($, on) => {
+  const saved: Record<string, any> = { mon: 'venomoth', wander: false, stats: { venomoth: { xp: xpAt(40), food: FULL, happiness: FULL } } }
+  const { clock } = await startedWith($, on, saved, 0)
+  await $.ui.mount({ ...BAND, surface: 'terminal', viewport: { columns: 30, rows: 40 }, props: { ...BAND.props, bodyColumns: 30 } })
+  await clock.advance(500)
+  expect(await run($, 'gym')).toBe('The band is too narrow for a gym battle. Widen it and try again.')
+})
+
+test('a big wild mon comes to a narrow desktop pane too, the picture scaling down for it', { timeoutMs: 60000 }, async ($, on) => {
+  const { toasts, clock } = await gymReady($, on, 'venomoth', 40, { debug: true })
+  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 30, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  await pane.drawn()
+  expect(await run($, 'wild onix')).toBe('A wild Onix is on its way.')
+  await clock.advance(8000)
+  expect(toasts.some((t) => t.startsWith('A wild Onix (Lv.'))).toBe(true)
+})
+
+test('in a gym battle a mon of yours with the edge gets a Switch button, which sends it in, the battle going on', { timeoutMs: 120000 }, async ($, on) => {
+  const stats = { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL }, squirtle: { xp: xpAt(18), caught: true } }
+  const { saved, toasts, clock } = await gymReady($, on, 'pikachu', 20, { stats })
+  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  await run($, 'gym')
+  await clock.advance(5000)
+  expect(JSON.stringify(await pane.drawn())).toContain('🔁 Switch to Squirtle, who has the edge')
+  await pane.press({ key: 'gym-switch-squirtle', in: 'gym-switch' })
+  expect(toasts.at(-1)).toMatch(/Squirtle/)
+  expect(JSON.stringify(await pane.drawn())).not.toContain('Switch to')
+  await workUntil($, clock, () => Boolean(saved.gyms?.brock))
+  expect(saved.gyms.brock).toMatchObject({ mon: 'squirtle' })
+})
+
+test("the Gyms tab shows the next leader's team, a mon seen before with its level and one not seen yet as a shadow", async ($, on) => {
+  await gymReady($, on, 'squirtle', 20, { dex: { geodude: { seen: 1 } } })
+  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const text = JSON.stringify(await tab.drawn())
+  expect(text).toContain('Their team:')
+  expect(text).toContain('"alt":"Geodude"')
+  expect(text).toContain('Lv. 12')
+  expect(text).toContain('A mon not seen yet')
+  expect(text).not.toContain('"alt":"Onix"')
+})
+
+test('with the mon in the band, the desktop band shows the leader at its left end, the switch button under them, and no Catch', { timeoutMs: 60000 }, async ($, on) => {
+  const stats = { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL }, squirtle: { xp: xpAt(18), caught: true } }
+  const saved: Record<string, any> = { mon: 'pikachu', wander: false, pane: false, journal: [], stats }
+  quickTools(on)
+  const toasts = toastsOf(on)
+  const { clock } = await startedWith($, on, saved, 0)
+  const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  await clock.advance(1000)
+  expect(JSON.stringify(await band.drawn())).not.toContain('Leader Brock')
+  await run($, 'gym')
+  await clock.advance(5000)
+  const drawn = JSON.stringify(await band.drawn())
+  // Compact beside the scene and the Egg, keeping its width rather than wrapping a letter a line
+  expect(drawn).toContain('"alt":"Leader Brock"')
+  expect(drawn).toContain('"label":"🔁 Squirtle"')
+  // A leader's mon can't be caught, so only Attack shows
+  expect(drawn).toContain('"label":"Attack"')
+  expect(drawn).not.toContain('"label":"Catch"')
+  expect(drawn).toMatch(/"key":"band-gym"[^}]*"flexShrink":0/)
+  await band.press({ key: 'gym-switch-squirtle', in: 'gym-switch' })
+  expect(saved.mon).toBe('squirtle')
+  expect(toasts.some((t) => t.startsWith('Leader Brock sent out Geodude'))).toBe(true)
+})
+
+test("an event's decorations show in the desktop band beside the Egg", async ($, on) => {
+  const egg = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 10, total: 300 }
+  const saved: Record<string, any> = { mon: 'squirtle', wander: false, pane: false, events: true, egg, stats: { squirtle: { xp: xpAt(20), food: FULL, happiness: FULL } } }
+  const { clock } = await startedWith($, on, saved, new Date(2026, 9, 30, 22).getTime())
+  const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  await clock.advance(500)
+  const drawn = JSON.stringify(await band.drawn())
+  // The decorations and the Egg both show in the band
+  expect(drawn).toContain('Event decorations')
+  expect(drawn).toContain('band-egg')
+})
+
+test('in the desktop band a gym battle has the Egg step aside, and the scene and its meters keep their width', { timeoutMs: 60000 }, async ($, on) => {
+  const egg = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 10, total: 300 }
+  const saved: Record<string, any> = { mon: 'squirtle', wander: false, pane: false, egg, journal: [], stats: { squirtle: { xp: xpAt(20), food: FULL, happiness: FULL } } }
+  quickTools(on)
+  const { clock } = await startedWith($, on, saved, 0)
+  const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  await clock.advance(1000)
+  expect(JSON.stringify(await band.drawn())).toContain('band-egg')
+  await run($, 'gym')
+  await clock.advance(5000)
+  const drawn = JSON.stringify(await band.drawn())
+  expect(drawn).toContain('band-gym')
+  expect(drawn).not.toContain('band-egg')
+  expect(drawn).not.toContain('"alt":"Egg"')
+  expect(drawn).toContain('"flexDirection":"row","flexShrink":0')
+  await run($, 'run')
+  await clock.advance(20000)
+  expect(JSON.stringify(await band.drawn())).toContain('band-egg')
+})
+
+test("badges won before the gyms gave TMs bring theirs once, a move known already going to the bag as its TM", async ($, on) => {
+  const stats = { squirtle: { xp: xpAt(25), food: FULL, happiness: FULL, learned: ['Bide'] } }
+  const gyms = { brock: { at: 1, mon: 'squirtle' }, misty: { at: 2, mon: 'squirtle' } }
+  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 25, { stats, gyms })
+  await clock.advance(31000)
+  expect(toasts).toContain('💿 Your badges brought their TMs: Squirtle learned Bubble Beam.')
+  expect(toasts).toContain('You found a TM34 Bide from Leader Brock! /pokemon bag holds it.')
+  expect(saved.stats.squirtle.learned).toEqual(['Bide', 'Bubble Beam'])
+  expect(saved.bag['TM34 Bide']).toBe(1)
+  expect(saved.gyms.brock.tm && saved.gyms.misty.tm).toBe(true)
+  await clock.advance(31000)
+  expect(toasts.filter((t) => t.startsWith('💿 Your badges'))).toHaveLength(1)
+})
+
+test("a TM from the bag teaches its move to a mon that doesn't know it, and is used up", async ($, on) => {
+  const stats = { squirtle: { xp: xpAt(20), food: FULL, happiness: FULL, learned: ['Bide'] }, pikachu: { xp: xpAt(18), caught: true } }
+  const { saved } = await gymReady($, on, 'squirtle', 20, { stats, bag: { 'TM34 Bide': 1 } })
+  expect(await run($, 'use tm34 bide')).toBe('Squirtle knows Bide already.')
+  expect(await run($, 'use tm34 bide pikachu')).toBe('💿 Pikachu learned Bide from TM34 Bide!')
+  expect(saved.stats.pikachu.learned).toEqual(['Bide'])
+  expect(saved.bag['TM34 Bide']).toBeUndefined()
+  expect(await run($, 'bag')).not.toContain('TM34')
+})
+
+test('the terminal band has the leader in a line of words beside the scene', { timeoutMs: 60000 }, async ($, on) => {
+  const { clock, band } = await gymReady($, on, 'squirtle', 20)
+  await run($, 'gym')
+  await clock.advance(5000)
+  const drawn = JSON.stringify(await band.drawn())
+  expect(drawn).toContain('🏟 Leader Brock')
+  expect(drawn).toContain('● ●  Rock type')
+})

@@ -15,6 +15,7 @@ import { presentName, presentRowStamps } from './present.js'
 import { conditionOf, goneLine, levelLine, nameOf } from './records.js'
 import { S } from './state.js'
 import { isGone } from './status.js'
+import { skyStamps } from './weather.js'
 import { isAtBuddy, isOnStage } from './wild.js'
 
 // The scene laid out in the band or the pane, with the level and meters beside or over it
@@ -38,6 +39,7 @@ export function drawScene(elements, e, site) {
   const wasHome = isHome()
   S.bandId = e.requestId
   S.bandSurface = e.surface
+  S.sceneFills = Boolean(site.fill)
   S.maxRows = site.maxRows
   // The panel goes over the scene's right end when the band shows at full size and
   // has room for it, and beside a shrunk band otherwise. The desktop draws text in its
@@ -250,16 +252,17 @@ export function drawPresentRow(elements, site) {
   return [Box({ key: 'present-row', flexDirection: 'row', alignItems: 'center', marginTop: 1, paddingLeft: 2, children: [picture, info] })]
 }
 
-// On the desktop's band, while an event dresses the scene, its decorations run on behind the
-// band's left side up to the scene, at the scene's size, shrunk as it is: drawn
+// On the desktop's band, an event's decorations and the sky's stars, bats, and clouds run on
+// behind the band's left side up to the scene, at the scene's size, shrunk as it is: drawn
 // BACKDROP_COLUMNS wide and cut on the left where the band's room ends, so the scene and the
-// mon's walk stay as they are
+// mon's walk stay as they are. The moon stays in the scene's sky alone.
 const BACKDROP_COLUMNS = 120
 export function festiveBackdrop({ Box, Svg }) {
   const zoom = bandZoom()
   if (!zoom) return []
   const pixels = bandRows() * 2
-  const stamps = festiveStamps(BACKDROP_COLUMNS, pixels, S.tick, S.nowMs, { upTo: BACKDROP_COLUMNS, salt: 1 })
+  const sky = S.weatherOn ? skyStamps(BACKDROP_COLUMNS, S.nowMs, S.tick, false) : []
+  const stamps = [...festiveStamps(BACKDROP_COLUMNS, pixels, S.tick, S.nowMs, { upTo: BACKDROP_COLUMNS, salt: 1 }), ...sky]
   if (stamps.length === 0) return []
   const svg = stampsSvg(stamps, BACKDROP_COLUMNS, pixels)
   const height = zoom.rows * 2 * PIXEL_PX

@@ -1,4 +1,5 @@
 import { test, expect, mock } from '../tests/kit.ts'
+import { BAND, startedWith } from '../tests/helpers.ts'
 import { skyOf } from './weather.js'
 
 const at = (hour: number) => new Date(2026, 9, 28, hour, 30).getTime()
@@ -7,6 +8,7 @@ const STATS = { haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { v
 const STAR = 'fill="#c8c8e8"'
 const RAIN = 'fill="#6a9ad8"'
 const RAINBOW = 'fill="#e8504a"'
+const MOON = 'fill="#f4ecc0"'
 
 // A session showing Haunter on the desktop at the hour given, with the weather on, whose
 // Bash calls fail when they say FAIL
@@ -72,6 +74,27 @@ test('by day the sky stays empty', async ($, on) => {
   const day = await startedAt($, on, 12)
   await day.clock.advance(200)
   expect(await day.svg()).not.toContain(STAR)
+})
+
+// The desktop band at the hour given, with the weather on, and its backdrop's picture, if any
+async function bandBackdrop($, on, hour: number) {
+  const saved: Record<string, any> = { mon: 'haunter', wander: false, pane: false, bugs: false, weather: true, stats: structuredClone(STATS) }
+  const { clock } = await startedWith($, on, saved, at(hour))
+  const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  await clock.advance(200)
+  const drawn = JSON.stringify(await band.drawn())
+  const alt = drawn.indexOf('"alt":"Event decorations"')
+  return alt === -1 ? null : drawn.slice(drawn.lastIndexOf('"source"', alt), alt).replaceAll('\\"', '"')
+}
+
+test("at night the desktop band's stars run on behind its left side, without a second moon", async ($, on) => {
+  const backdrop = await bandBackdrop($, on, 23)
+  expect(backdrop).toContain(STAR)
+  expect(backdrop).not.toContain(MOON)
+})
+
+test("by day the desktop band has no sky behind its left side", async ($, on) => {
+  expect(await bandBackdrop($, on, 12)).toBeNull()
 })
 
 test('three failed calls in a few minutes bring rain, and a test run that passes a rainbow', async ($, on) => {

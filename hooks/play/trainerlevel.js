@@ -5,7 +5,7 @@ import { TICK_MS } from '../constants.js'
 import { tierEgg } from '../egg.js'
 import { S } from '../state.js'
 import { TRAINER_KEYS, trainerXp } from '../card.js'
-import { levelForXp, TRAINER_LEVELS } from '../trainerlevel.js'
+import { levelForXp, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
 import { logOnce } from './errors.js'
 import { foundEgg, savedEgg } from './hatching.js'
 import { note } from './journaling.js'
@@ -24,16 +24,16 @@ export async function loadTrainer($) {
   S.showAll = (await $.store.get('showAll')) === true
   S.trainerXp = await xpNow($)
   const saved = Number(await $.store.get('trainerLevel')) || 0
-  S.trainerLevel = saved || levelForXp(S.trainerXp)
+  S.trainerLevel = Math.min(TOP_LEVEL, saved || levelForXp(S.trainerXp))
   // A save that can't be written still starts, its level counted again next time
-  if (!saved) await $.store.set('trainerLevel', S.trainerLevel).catch((err) => logOnce($, err))
+  if (saved !== S.trainerLevel) await $.store.set('trainerLevel', S.trainerLevel).catch((err) => logOnce($, err))
 }
 
 // The XP counted again, and each level it reached since told: never lower than saved, so a
 // mon released takes nothing back
 export async function checkTrainer($) {
   S.trainerXp = await xpNow($)
-  const saved = Number(await $.store.get('trainerLevel')) || S.trainerLevel || 1
+  const saved = Math.min(TOP_LEVEL, Number(await $.store.get('trainerLevel')) || S.trainerLevel || 1)
   const level = Math.max(saved, levelForXp(S.trainerXp))
   S.trainerLevel = level
   if (level === saved) return

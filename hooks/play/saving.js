@@ -10,7 +10,10 @@ import { panesChanged } from './panes.js'
 export async function markDex($, key, patch) {
   const saved = await $.store.get('dex')
   const dex = saved && typeof saved === 'object' ? { ...saved } : {}
-  dex[key] = mergedDexEntry(dex[key], patch)
+  const entry = mergedDexEntry(dex[key], patch)
+  // A mon seen before, seen again, changes nothing, so the tabs aren't drawn anew for it
+  if (JSON.stringify(entry) === JSON.stringify(dex[key])) return
+  dex[key] = entry
   await $.store.set('dex', dex)
   panesChanged()
 }

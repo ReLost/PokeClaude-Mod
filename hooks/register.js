@@ -8,16 +8,19 @@ import { applyImageMode, drawsImages } from './paint.js'
 import { joinParty } from './party.js'
 import { birthdayPicker, welcomeLine, welcomeScreen } from './play/welcome.js'
 import { S } from './state.js'
+import { nameOf } from './records.js'
 import { markActive } from './status.js'
 import { projectOf } from './stories.js'
 import { endAgent } from './team.js'
 import { chargedWild, WILD_TURNS } from './wild.js'
 import { clearSky, failedCall, isRaining } from './weather.js'
 import { logOnce } from './play/errors.js'
+import { gymLeaderLine, gymLeaderRow, LEADER_ROWS, switchPick } from './play/gyms.js'
 import { JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, sayBandWaits } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
 import { seedJournal, tally, tallyAll } from './play/journaling.js'
 import { readFrame } from './play/blitting.js'
+import { probeDraw } from './play/probe.js'
 import { loadedWithin, saveLoaded, untilLoaded } from './play/loaded.js'
 import { announceEvent, LONG_THOUGHT_MS, maybeSpawn, noteTool } from './play/spawning.js'
 import { bugAfter, fleeWild } from './play/battling.js'
@@ -70,6 +73,19 @@ import { questEvent } from './play/quests.js'
 
 // How long the TM disc stays up after a skill is typed as /name
 const DISC_TICKS = 60
+// The rows the gym battle's switch button takes over the scene
+const SWITCH_ROWS = 2
+
+// A gym's leader while the battle lasts, and a moment after, as the pane and the band draw
+// them: their row, and under it a button to switch to a mon of yours with the edge over the
+// leader's mon standing
+function gymSide(elements, compact = false) {
+  const leader = gymLeaderRow(elements, compact)
+  const pick = switchPick()
+  const label = () => (compact ? '🔁 ' + nameOf(pick) : '🔁 Switch to ' + nameOf(pick) + ', who has the edge')
+  const button = pick ? [elements.Box({ paddingLeft: compact ? 1 : 2, flexShrink: 0, children: [buttonsClient(elements, 'gym-switch', [{ key: 'gym-switch-' + pick, label: label() }])] })] : []
+  return { leader, button }
+}
 // The turn.step chunks that start or end a subagent's thinking
 const THOUGHT_KINDS = new Set(['thinking', 'text', 'tool', 'stop'])
 // Tools that ask you something
@@ -148,7 +164,7 @@ async function settleTurn($, e, calls) {
   await eggTurn($).catch((err) => logOnce($, err))
   await markWorked($, await $.clock.now()).catch((err) => logOnce($, err))
   await questEvent($, 'turn')
-  await pickUp($).catch((err) => logOnce($, err))
+  await pickUp($, Number(await $.store.get('turnsTotal')) || 0).catch((err) => logOnce($, err))
   await teachMoves($, calls).catch((err) => logOnce($, err))
   await announceUnlocks($).catch((err) => logOnce($, err))
 }
@@ -268,8 +284,8 @@ export function register(on) {
       S.idleAlertAt = S.tick + IDLE_WAIT_MS / TICK_MS
       S.wild = chargedWild(S.wild)
     }
-    // A foe left uncaught for WILD_TURNS main turns moves on
-    if (!e.agentId && S.wild?.phase === 'battle' && !S.wild.asleep) {
+    // A foe left uncaught for WILD_TURNS main turns moves on, but not a gym's leader
+    if (!e.agentId && S.wild?.phase === 'battle' && !S.wild.asleep && !S.wild.gym) {
       S.wild = { ...S.wild, turns: S.wild.turns + 1 }
       if (S.wild.turns >= WILD_TURNS) fleeWild($)
     }
@@ -305,6 +321,7 @@ export function register(on) {
     }
     if (!S.working) S.thinking = false
     if (S.paneShown) return next(e)
+    probeDraw('band')
     await readFrame($)
     const elements = $.ui.resolve(e)
     const careButton = e.surface === 'desktop' ? careButtons(elements) : undefined
@@ -318,7 +335,18 @@ export function register(on) {
     const opens = desktop && S.presents.length > 0 && !S.opening && !S.opened
     const openButton = opens ? buttonsClient(elements, 'open-present', [{ key: 'open-present', label: '🎁 Open!', variant: 'primary' }]) : null
     const evolveButton = desktop && !S.choosing ? evolveButtons(elements, await bagNow($)) : null
-    const left = desktop && !S.choosing ? [...drawBandEgg(elements, hatchButton), ...drawBandPresent(elements, openButton), ...(evolveButton ? [evolveButton] : [])] : []
+    // A gym's leader stands at the band's left end, its switch button under them
+    const gym = desktop && !S.choosing ? gymSide(elements, true) : { leader: [], button: [] }
+    const leader = gym.leader.length > 0 ? [elements.Box({ key: 'band-gym', flexDirection: 'column', flexShrink: 0, children: [...gym.leader, ...gym.button] })] : []
+    // While a leader stands there, the Egg, a present, and an evolution's button step aside,
+    // kept out of the scene too, so the battle, the meters, and the battle buttons all fit
+    const aside = leader.length > 0
+    if (aside) {
+      S.eggInRow = S.egg !== null
+      S.presentInRow = S.presents.length > 0
+    }
+    const others = aside ? [] : [...drawBandEgg(elements, hatchButton), ...drawBandPresent(elements, openButton), ...(evolveButton ? [evolveButton] : [])]
+    const left = S.choosing ? [] : desktop ? [...leader, ...others] : gymLeaderLine(elements)
     // Until a partner is chosen the band says how to choose one in place of the scene
     const corner = S.choosing
       ? [welcomeLine(elements)]
@@ -328,11 +356,21 @@ export function register(on) {
     // mon back to its pane
     const toPane = desktop ? [buttonsClient(elements, 'to-pane', [PANE_BUTTON])] : []
     const theirs = await next(e)
-    const right = Box({ flexDirection: 'row', children: [...corner, ...toPane] })
-    // An event's decorations fill the band's room left of the scene, sharing it with whatever
-    // the engine draws there
+    // The scene, its meters, and its buttons keep their width
+    const right = Box({ flexDirection: 'row', flexShrink: 0, children: [...corner, ...toPane] })
     const backdrop = desktop && !S.choosing ? festiveBackdrop(elements) : []
     const middle = [...(theirs ? [Box({ flexGrow: 1, children: [theirs] })] : []), ...backdrop]
+    // With nothing of the engine's there, the decorations run the band's whole room up to the
+    // scene, and the gym's leader, the Egg, and a present stand over their left end
+    if (backdrop.length > 0 && !theirs && left.length > 0) {
+      return Box({
+        position: 'relative',
+        children: [
+          Box({ flexDirection: 'row', justifyContent: 'space-between', children: [...backdrop, right] }),
+          Box({ position: 'absolute', top: 0, left: 0, flexDirection: 'row', children: left }),
+        ],
+      })
+    }
     return Box({
       flexDirection: 'row',
       justifyContent: theirs || left.length > 0 ? 'space-between' : 'flex-end',
@@ -345,6 +383,7 @@ export function register(on) {
     // A last draw of the pane as it closes leaves the scene on the band
     // Nor does it draw before the save is loaded, which would show the defaults, Abra
     if ((e.surface !== 'terminal' && e.surface !== 'desktop') || S.paneClosed || !S.saveLoaded) return next(e)
+    probeDraw('pane')
     await readFrame($)
     const wasShown = S.paneShown
     S.paneShown = true
@@ -369,7 +408,11 @@ export function register(on) {
     const topRow = unfolded ? [buttonsClient(elements, 'to-band', [BAND_BUTTON]), buttonsClient(elements, 'card', paneButtons())] : []
     const top = unfolded ? [Box({ flexDirection: 'row', justifyContent: 'space-between', paddingLeft: 2, paddingRight: 2, marginBottom: 1, children: topRow })] : []
     const fold = desktop && !unfolded ? [Box({ position: 'absolute', top: 0, right: 2, children: [buttonsClient(elements, 'card', [UNFOLD_BUTTON])] })] : []
-    const maxRows = e.props.scroll.bodyRows - (unfolded ? TOP_ROW_ROWS : 0)
+    // A gym's leader stands over the scene, their switch button under them
+    const gym = desktop ? gymSide(elements) : { leader: gymLeaderLine(elements), button: [] }
+    const leader = [...gym.leader, ...gym.button]
+    const leaderRows = desktop ? LEADER_ROWS : 1
+    const maxRows = e.props.scroll.bodyRows - (unfolded ? TOP_ROW_ROWS : 0) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS : 0)
     const site = { maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), fill: desktop, careButton, touchSpot, hatchButton, openButton }
     const corner = drawScene(elements, e, site)
     // Each buddy gets a row of its own under the scene while the pane has room for it
@@ -391,7 +434,7 @@ export function register(on) {
       justifyContent: 'flex-start',
       position: 'relative',
       height: docked ? e.props.scroll.bodyRows : undefined,
-      children: [...top, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...buddies, ...egg, ...present, ...evolve, ...fold],
+      children: [...top, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...buddies, ...egg, ...present, ...evolve, ...fold],
     })
   })
 

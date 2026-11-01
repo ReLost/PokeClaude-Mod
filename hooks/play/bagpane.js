@@ -9,10 +9,11 @@ import { evolutionsOf } from '../evolutions.js'
 import { hpOf, maxHpOf } from '../hp.js'
 import { itemSvg } from '../item-icons.js'
 import { BERRY_ITEMS } from '../garden.js'
+import { TM_ITEMS, tmTeaches } from '../gyms.js'
 import { bagOf, ITEM_KINDS, ITEMS, itemKey, itemUse, POTIONS, REVIVES, STONES } from '../items.js'
 import { MAX_LEVEL } from '../levels.js'
 import { dexGrid } from '../pokedex.js'
-import { nameOf } from '../records.js'
+import { knowsMove, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { isFainted, isGone, isHealing } from '../status.js'
 import { buttonsClient, radioButtons } from './buttons.js'
@@ -26,6 +27,7 @@ function worksOn(item, name, level) {
   if (POTIONS[item]) return !isFainted(name) && !isHealing(name) && hpOf(name) < maxHpOf(name)
   if (REVIVES[item]) return isFainted(name)
   if (item === 'Everstone') return Boolean(record.everstone) || evolutionsOf(name).length > 0
+  if (TM_ITEMS.includes(item)) return !knowsMove(name, tmTeaches(item))
   return false
 }
 

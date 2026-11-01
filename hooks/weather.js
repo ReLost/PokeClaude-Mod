@@ -29,7 +29,8 @@ const TWINKLE_TICKS = 40
 
 const at = (share, columns, width) => Math.max(0, Math.min(columns - width, Math.round(share * columns)))
 
-export function skyStamps(columns, ms, tick) {
+// The moon left out where the scene's sky already has one
+export function skyStamps(columns, ms, tick, withMoon = true) {
   const sky = skyOf(ms)
   if (sky === 'day') return []
   const clouds = sky === 'night' ? [] : CLOUDS.map(([x, y]) => stamp(at(x, columns, CLOUD[0].length), y, CLOUD, { c: S.ink.cloud }))
@@ -38,7 +39,7 @@ export function skyStamps(columns, ms, tick) {
     return big ? stamp(at(x, columns, 3) - 1, Math.max(0, y - 1), BIG_STAR, { s: S.ink.star }) : stamp(at(x, columns, 1), y, ['s'], { s: S.ink.skyStar })
   })
   const event = activeEvent(ms)?.sky
-  const moon = sky === 'night' ? [stamp(at(0.25, columns, MOON[0].length), 0, MOON, { m: event === 'halloween' ? HALLOWEEN_MOON : S.ink.moon })] : []
+  const moon = sky === 'night' && withMoon ? [stamp(at(0.25, columns, MOON[0].length), 0, MOON, { m: event === 'halloween' ? HALLOWEEN_MOON : S.ink.moon })] : []
   const bats = event === 'halloween' ? batStamps(columns, tick) : []
   const bursts = fireworksNow(ms) ? fireworkStamps(columns, tick) : []
   return [...bursts, ...bats, ...moon, ...clouds, ...stars]

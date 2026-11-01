@@ -66,6 +66,8 @@ export const S = {
   nextBerries: {},
   // Meter gains a berry or a pet has earned, paid once its animation ends
   owed: [],
+  // Gains taken from owed and still being paid
+  paying: 0,
   // The pet whose hearts are still floating, while it has a gain to pay, and the most its
   // meter fills to, or null for full
   pettingFills: null,
@@ -139,6 +141,9 @@ export const S = {
   drawnColumns: null,
   // The band's width as last drawn, for whether a battle fits
   lastBodyColumns: 0,
+  // Whether the scene's picture fills the desktop pane's width, scaling to it, so a strip wider
+  // than the pane's columns only draws its pixels smaller
+  sceneFills: false,
   // The wild mon visiting this session, as in wild.js
   wild: null,
   // Marks this session's claims on the shared encounter gate
@@ -211,6 +216,11 @@ export const S = {
   autoGarden: true,
   // The autos of autopilot.js as saved, true or false, each null until set
   autos: {},
+  // The gym badges won, as play/gyms.js keeps them, and a battle's end shown over the scene
+  gyms: {},
+  gymMoment: null,
+  // The debug probe's stretch being counted, as play/probe.js keeps it, or null with debug off
+  probe: null,
   garden: null,
   gardenWater: 0,
   // A button for a stone's or a trade's evolution the mon is ready for, as /pokemon stones sets

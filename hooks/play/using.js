@@ -4,18 +4,19 @@
 import { evolutionsOf } from '../evolutions.js'
 import { hpLine, hpOf, maxHpOf, withHp } from '../hp.js'
 import { BERRY_ITEMS } from '../garden.js'
+import { TM_ITEMS, tmTeaches } from '../gyms.js'
 import { bagOf, itemNamed, LUCKY_TURNS, POTIONS, REVIVES, SOOTHE_TURNS, withItem } from '../items.js'
 import { homeX } from '../layout.js'
 import { MAX_LEVEL, xpAt } from '../levels.js'
 import { displayName } from '../names.js'
-import { FRIENDSHIP, levelOf, nameOf, revivedMeters } from '../records.js'
+import { FRIENDSHIP, knowsMove, levelOf, nameOf, revivedMeters } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isFainted, isGone, isHealing, markActive } from '../status.js'
 import { takeItem, withArticle } from './bag.js'
 import { wakeFoe } from './battling.js'
 import { evolveCommand } from './evolving.js'
-import { befriend, buddyGrew, monGrew } from './growth.js'
+import { befriend, buddyGrew, learnMove, monGrew } from './growth.js'
 import { freshen, saveRecords } from './saving.js'
 
 // /pokemon use <item> [mon] uses an item from the bag, on the mon on show unless another in
@@ -54,7 +55,17 @@ export async function useCommand($, wanted) {
   if (item === 'Lucky Egg' || item === 'Soothe Bell') return useBonus($, item)
   if (POTIONS[item]) return usePotion($, item, name)
   if (REVIVES[item]) return useRevive($, item, name)
+  if (TM_ITEMS.includes(item)) return useTm($, item, name)
   return useEvolutionItem($, item, name)
+}
+
+// A gym's TM teaches its move to a mon that doesn't know it yet, and is used up
+async function useTm($, item, name) {
+  const move = tmTeaches(item)
+  if (knowsMove(name, move)) return { text: nameOf(name) + ' knows ' + move + ' already.' }
+  await takeItem($, item)
+  await learnMove($, name, move, 'from ' + item)
+  return { text: '💿 ' + nameOf(name) + ' learned ' + move + ' from ' + item + '!' }
 }
 
 // A Potion gives a mon that's on its feet some of its HP back

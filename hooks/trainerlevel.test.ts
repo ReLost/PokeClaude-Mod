@@ -115,8 +115,10 @@ test('a save from before Trainer levels counts its whole past at once, telling n
 
 test('the emblem grows a part with each level, Settings shows the one reached with each level\'s beside it, and the card shows it too', async ($, on) => {
   const sizes = Array.from({ length: 10 }, (_, i) => emblemSvg(i + 1).length)
-  // Each level's emblem differs from the one before, and a level not reached is a grey silhouette
+  // Each level's emblem differs from the one before, a level not reached is a grey silhouette,
+  // and all eight gym badges crown it
   expect(new Set(Array.from({ length: 10 }, (_, i) => emblemSvg(i + 1))).size).toBe(10)
+  expect(emblemSvg(10, false, true)).not.toBe(emblemSvg(10))
   expect(sizes[9]).toBeGreaterThan(sizes[0])
   expect(emblemSvg(7, true)).not.toBe(emblemSvg(7))
   await startedWith($, on, { trainerLevel: 3 })

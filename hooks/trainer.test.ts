@@ -342,7 +342,7 @@ test('in Cozy mode Settings leaves out what it sets aside, and the pane\'s top r
     return null
   }
   const row = find(await pane.drawn(), (n) => n.type === 'Client' && (n.props ?? n).key === 'card')
-  expect((row.props ?? row).props.buttons.map((b) => b.label)).toEqual(['📕 Pokédex', '📦 Box', '🌱 Garden', '⚙ Settings', '⌃'])
+  expect((row.props ?? row).props.buttons.map((b) => b.label)).toEqual(['📕 Pokédex', '📦 Box', '🌱 Garden', '🏟 Gyms', '⚙ Settings', '⌃'])
 })
 
 test('in Cozy mode a wild mon arriving is told, and a tip waits, unsaid, for another mode', async ($, on) => {

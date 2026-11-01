@@ -3,7 +3,7 @@
 // Card's unlocks.
 
 import { BUDDY_XP_SHARE, canShowBuddy } from '../buddy.js'
-import { RECORD_KEYS, unlocksOf } from '../card.js'
+import { RECORD_KEYS, renamedUnlocks, unlocksOf } from '../card.js'
 import { activeEvent } from '../events.js'
 import { levelEvolutionOf } from '../evolutions.js'
 import { DOZE_STAGE, tirednessOf } from '../fatigue.js'
@@ -61,6 +61,17 @@ export async function teachMoves($, calls) {
   }
 }
 
+// A move the mon named learns from a gym's TM, kept with the moves its tools taught it, and
+// its calls toward the move dropped; from says whose, like "from Leader Brock's TM"
+export async function learnMove($, name, move, from) {
+  await freshen($, [name])
+  const { tm, ...record } = S.stats[name]
+  const { [move]: _, ...counting } = tm ?? {}
+  S.stats[name] = { ...record, ...(Object.keys(counting).length > 0 ? { tm: counting } : {}), learned: [...(record.learned ?? []), move] }
+  await saveRecords($, [name])
+  note($, 'tm', nameOf(name) + ' learned ' + move + ' ' + from, name)
+}
+
 // A tired mon wakes with a hop
 function wakeRefreshed($) {
   if (S.wild?.asleep) wakeFoe($, 'stirs as the room empties')
@@ -83,12 +94,15 @@ function wakeRefreshed($) {
 // What the Trainer Card has unlocked since the last turn ended, in one toast. The first
 // time, with nothing saved yet, it notes what's there without a word.
 export async function announceUnlocks($) {
-  const known = await $.store.get('unlocked')
+  const saved = await $.store.get('unlocked')
+  // Old badges kept as unlocks are saved under their ribbons' names
+  const known = Array.isArray(saved) ? renamedUnlocks(saved) : saved
+  const renamed = Array.isArray(known) && known.some((name, i) => name !== saved[i])
   const save = {}
   for (const key of RECORD_KEYS) save[key] = await $.store.get(key)
   const now = unlocksOf(save)
   const fresh = Array.isArray(known) ? now.filter((name) => !known.includes(name)) : []
-  if (Array.isArray(known) && fresh.length === 0) return
+  if (Array.isArray(known) && fresh.length === 0 && !renamed) return
   await $.store.set('unlocked', [...new Set([...(Array.isArray(known) ? known : []), ...now])])
   if (fresh.length > 0) smallToast($, 'Unlocked on your Trainer Card: ' + andList(fresh) + '!')
   for (const name of fresh) {
@@ -124,7 +138,12 @@ export function stepOwed($) {
     S.owed.push(pettedOwed(b.name, b.pettingUpTo))
     b.pettingFillsAt = null
   }
-  if (S.owed.length > 0) payOwed($, S.owed.splice(0)).catch((err) => logOnce($, err))
+  if (S.owed.length === 0) return
+  // Counted while it awaits, so what reads the meters knows a gain is on its way
+  S.paying += 1
+  payOwed($, S.owed.splice(0))
+    .catch((err) => logOnce($, err))
+    .finally(() => (S.paying -= 1))
 }
 
 async function payOwed($, gains) {

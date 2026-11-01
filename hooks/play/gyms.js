@@ -1,0 +1,288 @@
+// The gyms in play: a challenge you start, the leader's mons coming one after another as foes
+// the mon on show fights with your work, a badge, an item, and Trainer XP for the win, and for
+// a loss the mon left on 1 HP to try again. The battle runs on S.wild, marked gym.
+
+import { dexKey } from '../dex.js'
+import { displayName } from '../names.js'
+import { TICK_MS } from '../constants.js'
+import { BADGE_SIZE, badgeSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
+import { foeHits, GYMS, gymFoe, gymMatch, gymsOf, matchupWords, nextGym, tmItem, typeAdvice } from '../gyms.js'
+import { withHp } from '../hp.js'
+import { dropFor } from '../items.js'
+import { battleFits, wildAt } from '../layout.js'
+import { knowsMove, levelOf, nameOf } from '../records.js'
+import { S } from '../state.js'
+import { MONS } from '../sprites.js'
+import { isDown, isFainted, isGone, isHealing, isTuckedIn } from '../status.js'
+import { andList } from '../texts.js'
+import { isOpen } from '../trainerlevel.js'
+import { matchup, MON_TYPES } from '../types.js'
+import { fleeingWild, newWild } from '../wild.js'
+import { giveItem } from './bag.js'
+import { logOnce } from './errors.js'
+import { learnMove } from './growth.js'
+import { note } from './journaling.js'
+import { smallToast } from './modes.js'
+import { panesChanged } from './panes.js'
+import { markDex, saveRecords } from './saving.js'
+
+export const gymOf = (wild) => GYMS.find((g) => g.key === wild?.gym?.key) ?? null
+
+// The level of your best mon, which opens the gyms
+export const topLevel = () => Math.max(0, ...Object.keys(S.stats).filter((name) => !isGone(name)).map(levelOf))
+
+// The mon on show as a leader's mons face it, they coming up to its level in Indigo League
+export const fighter = () => ({ name: S.mon, level: levelOf(S.mon), scaled: S.difficulty === 'indigo' })
+
+// The badges won, as last saved by any session
+export async function loadGyms($) {
+  S.gyms = gymsOf(await $.store.get('gyms'))
+  return S.gyms
+}
+
+// The gym you can take on now, or null: the next one, once your best mon reaches its level,
+// with no foe here and your mon free to fight
+export function challengeReady() {
+  const gym = nextGym(S.gyms)
+  if (!isOpen('gyms') || !gym || S.wild || S.evolving || S.choosing || isDown() || topLevel() < gym.opensAt) return null
+  return gym
+}
+
+// /pokemon gym and the Challenge button: the next gym's leader sends out the first mon
+export async function startGym($) {
+  const gym = nextGym(await loadGyms($))
+  if (!gym) return { text: "You've won all eight badges! " + nameOf(S.mon) + ' is a Champion.' }
+  if (topLevel() < gym.opensAt) return { text: 'Leader ' + gym.leader + "'s gym opens once one of your mons reaches Lv. " + gym.opensAt + '.' }
+  if (S.wild) return { text: 'Finish the battle here first.' }
+  if (isTuckedIn()) return { text: nameOf(S.mon) + ' is asleep.' }
+  if (isDown() || S.evolving) return { text: nameOf(S.mon) + " can't battle right now." }
+  if (!gym.team.every(([mon]) => battleFits(mon, 'default'))) return { text: 'The band is too narrow for a gym battle. Widen it and try again.' }
+  S.wild = { ...newWild(gymFoe(gym, 0, fighter()), Math.floor(Math.random() * 0x7fffffff)), to: 'lead' }
+  S.wanderTarget = null
+  panesChanged()
+  $.ui.invalidate('ui.render')
+  return { text: 'You challenge Leader ' + gym.leader + ' of the ' + gym.type + '-type gym! ' + nameOf(S.mon) + ' steps up.' }
+}
+
+// The leader's mon walks in: it stays until the battle ends, and is marked seen
+export function gymArrived($) {
+  const gym = gymOf(S.wild)
+  S.wild = { ...S.wild, leaveAt: Infinity }
+  const times = matchup(MON_TYPES[dexKey(S.mon)] ?? ['Normal'], MON_TYPES[S.wild.mon])
+  const edge = times === 0 ? ' ' + nameOf(S.mon) + " can't hurt it! Switch to another mon." : times >= 2 ? ' ' + nameOf(S.mon) + ' has the edge!' : times < 1 ? ' ' + nameOf(S.mon) + ' is at a disadvantage.' : ''
+  $.ui.toast('Leader ' + gym.leader + ' sent out ' + displayName(S.wild.mon) + ' (Lv. ' + S.wild.level + ')!' + edge)
+  markDex($, S.wild.key, { seen: S.nowMs }).catch((err) => logOnce($, err))
+}
+
+// A hit lands on the leader's mon, hp left after it; one no type of your mon's can touch says
+// so once
+export function gymHit($, hp) {
+  if (S.wild.hits === Infinity && !S.wild.toldImmune) smallToast($, matchupWords(0) + ' ' + displayName(S.wild.mon) + '...')
+  S.wild = { ...S.wild, hp, hitAt: S.tick, toldImmune: true }
+  if (hp === 0) gymFoeDown($)
+}
+
+// The leader's mon is down: the next comes out, or the leader is beaten
+function gymFoeDown($) {
+  const gym = gymOf(S.wild)
+  const next = S.wild.gym.index + 1
+  $.ui.toast('Leader ' + gym.leader + "'s " + displayName(S.wild.mon) + ' fainted!')
+  if (next < gym.team.length) S.wild = { ...newWild(gymFoe(gym, next, fighter()), Math.floor(Math.random() * 0x7fffffff)), to: 'lead' }
+  else winGym($, gym).catch((err) => logOnce($, err))
+}
+
+// A battle won or lost stays a moment over the scene: the leader saying their piece, and a
+// badge won shining beside them
+const MOMENT_TICKS = 8000 / TICK_MS
+const showMoment = (gym, won) => (S.gymMoment = { key: gym.key, won, until: S.tick + MOMENT_TICKS })
+
+async function winGym($, gym) {
+  S.wild = null
+  showMoment(gym, true)
+  const now = await $.clock.now()
+  const won = { ...(await loadGyms($)), [gym.key]: { at: now, mon: S.mon, tm: true } }
+  S.gyms = won
+  await $.store.set('gyms', won)
+  const learned = await giveTm($, gym, S.mon)
+  $.ui.toast('You beat Leader ' + gym.leader + ' and earned the ' + gym.badge + ' Badge! 🏅' + (learned ? ' With their TM, ' + learned + '. 💿' : ''))
+  note($, 'gym', 'Beat Leader ' + gym.leader + ' with ' + nameOf(S.mon) + ': the ' + gym.badge + ' Badge', S.mon)
+  await giveItem($, dropFor('gym', 'common', Math.random), 'from Leader ' + gym.leader)
+  panesChanged()
+  $.ui.invalidate('ui.render')
+}
+
+// A gym's TM: the mon that won it learns its move, or, knowing it already or gone from the
+// box, the TM goes to the bag, told as any item found is. Answers the mon learning it, as
+// "Dragonair learned Bide", or null.
+async function giveTm($, gym, name) {
+  const move = gym.tm.move
+  if (!S.stats[name] || isGone(name) || knowsMove(name, move)) {
+    await giveItem($, tmItem(gym), 'from Leader ' + gym.leader)
+    return null
+  }
+  await learnMove($, name, move, "from Leader " + gym.leader + "'s TM")
+  return nameOf(name) + ' learned ' + move
+}
+
+// Badges won before the gyms gave TMs bring theirs once, each to the mon that won it, told
+// in one toast
+export async function grantGymTms($) {
+  if (!GYMS.some((g) => S.gyms[g.key] && !S.gyms[g.key].tm)) return
+  const won = await loadGyms($)
+  const owed = GYMS.filter((g) => won[g.key] && !won[g.key].tm)
+  if (owed.length === 0) return
+  S.gyms = { ...won, ...Object.fromEntries(owed.map((g) => [g.key, { ...won[g.key], tm: true }])) }
+  await $.store.set('gyms', S.gyms)
+  const learned = []
+  for (const gym of owed) {
+    const what = await giveTm($, gym, won[gym.key].mon)
+    if (what) learned.push(what)
+  }
+  if (learned.length > 0) $.ui.toast('💿 Your badges brought their TMs: ' + andList(learned) + '.')
+  panesChanged()
+}
+
+// The mon fighting the leader is out of HP: it stays on 1, and the leader wins this time
+export async function loseGym($, name) {
+  const gym = gymOf(S.wild)
+  S.wild = fleeingWild(S.wild, wildAt())
+  showMoment(gym, false)
+  panesChanged()
+  $.ui.toast(nameOf(name) + " can't fight on! Leader " + gym.leader + ' wins this time. Rest up, then challenge the gym again.')
+  note($, 'gym', 'Lost to Leader ' + gym.leader + ' with ' + nameOf(name), name)
+  S.stats[name] = withHp(name, 1)
+  await saveRecords($, [name])
+}
+
+// A mon of your box that would wear the leader's mon standing out in clearly fewer hits than
+// the one on show, by SWITCH_GAIN or more, the best such one, or null
+const SWITCH_GAIN = 0.75
+export function switchPick() {
+  if (!S.wild?.gym || S.wild.phase === 'fleeing') return null
+  const hitsOf = (name) => foeHits(S.wild.mon, S.wild.level, name, levelOf(name))
+  const able = (name) => name !== S.mon && MONS.includes(name) && !isGone(name) && !isFainted(name) && !isHealing(name)
+  const best = Object.keys(S.stats).filter(able).sort((a, b) => hitsOf(a) - hitsOf(b) || levelOf(b) - levelOf(a))[0]
+  return best && hitsOf(best) < hitsOf(S.mon) * SWITCH_GAIN ? best : null
+}
+
+// The mon on show changed mid-battle: the leader's mon standing takes hits as the new one
+// deals them, its level as it came out
+export function gymSwitched() {
+  if (S.wild?.gym) S.wild = { ...S.wild, hits: foeHits(S.wild.mon, S.wild.level, S.mon, levelOf(S.mon)), toldImmune: false }
+}
+
+// /pokemon run in a gym battle gives it up
+export function forfeitGym($) {
+  const gym = gymOf(S.wild)
+  S.wild = fleeingWild(S.wild, wildAt())
+  panesChanged()
+  return { text: 'You forfeit the battle with Leader ' + gym.leader + '. Challenge the gym again any time.' }
+}
+
+// The mon on show can't fight on, fainted or gone to the Pokémon Center, so the battle ends,
+// as a forfeit does
+export function endGym($) {
+  const gym = gymOf(S.wild)
+  S.wild = fleeingWild(S.wild, wildAt())
+  panesChanged()
+  smallToast($, 'The battle with Leader ' + gym.leader + ' ends: ' + nameOf(S.mon) + " can't fight on. Challenge the gym again any time.")
+}
+
+// In a gym battle the pane shows the leader over the scene: their picture, their name, and a
+// ball for each of their mons, filled for one still standing and empty for one down. For a
+// moment after it, the leader says their piece, and a badge won shines beside them. The
+// band, sharing its row with the scene and the Egg, has them compact: a few words that keep
+// their width rather than wrap a letter a line.
+export const LEADER_ROWS = 3
+const LEADER_PX = 2
+const BADGE_PX = 3
+// The leader to show now, as { gym, fighting, moment, balls }, or null: the one you battle, or
+// for a moment after it the one you beat or lost to
+function shownLeader() {
+  const fighting = S.wild?.gym && S.wild.phase !== 'fleeing'
+  const moment = !fighting && S.gymMoment && S.tick < S.gymMoment.until ? S.gymMoment : null
+  const gym = fighting ? gymOf(S.wild) : moment ? GYMS.find((g) => g.key === moment.key) : null
+  if (!gym) return null
+  const balls = fighting ? gym.team.map((_, i) => (i < S.wild.gym.index ? '○' : '●')).join(' ') : ''
+  return { gym, fighting, moment, balls }
+}
+
+export function gymLeaderRow({ Box, Svg, Text }, compact = false) {
+  const shown = shownLeader()
+  if (!shown) return []
+  const { gym, fighting, moment, balls } = shown
+  const [width, height] = LEADER_SIZE
+  const words = compact
+    ? fighting ? balls : moment.won ? gym.badge + ' Badge!' : 'wins this time'
+    : fighting ? balls + '  ' + gym.type + ' type' : '“' + (moment.won ? gym.beaten : gym.wins) + '”'
+  const said = [Text({ dimColor: Boolean(fighting), children: [words] })]
+  const badge = moment?.won ? [Svg({ source: badgeSvg(gym.key), alt: gym.badge + ' Badge', width: BADGE_SIZE * BADGE_PX, height: BADGE_SIZE * BADGE_PX }), Text({ children: ['✨'] })] : []
+  return [
+    Box({
+      flexDirection: 'row',
+      gap: 1,
+      alignItems: 'center',
+      paddingLeft: compact ? 1 : 2,
+      flexShrink: 0,
+      children: [
+        Svg({ source: leaderSvg(gym.key), alt: 'Leader ' + gym.leader, width: width * LEADER_PX, height: height * LEADER_PX }),
+        Box({ flexDirection: 'column', ...(compact ? { flexShrink: 0 } : { flexShrink: 1, minWidth: 0 }), children: [Text({ bold: true, children: [(compact ? '' : 'Leader ') + gym.leader] }), ...said] }),
+        ...badge,
+      ],
+    }),
+  ]
+}
+
+// The terminal, with no pictures beside the scene, has the leader in a line of words over it
+export function gymLeaderLine({ Box, Text }) {
+  const shown = shownLeader()
+  if (!shown) return []
+  const { gym, fighting, moment, balls } = shown
+  const words = fighting ? balls + '  ' + gym.type + ' type' : moment.won ? 'the ' + gym.badge + ' Badge is yours! 🏅' : 'wins this time'
+  return [Box({ paddingLeft: 2, children: [Text({ children: [Text({ bold: true, children: ['🏟 Leader ' + gym.leader] }), '  ' + words] })] })]
+}
+
+// Once a gym opens, as one of your mons reaches its level, it's told once, saved so no
+// session tells it again, as the Challenge button waits in the Gyms tab
+export async function tellGymOpen($) {
+  const gym = nextGym(S.gyms)
+  if (!isOpen('gyms') || !gym || topLevel() < gym.opensAt || (await $.store.get('gymOpenTold')) === gym.key) return
+  await $.store.set('gymOpenTold', gym.key)
+  $.ui.toast('🏟 Leader ' + gym.leader + "'s gym is open! The Gyms tab has your best picks for it, and the Challenge button.")
+  note($, 'gym', 'Leader ' + gym.leader + "'s gym opened")
+}
+
+// The mons of your box best for a gym, as many as PICKS: the ones whose work wears its team
+// out in the fewest hits, the higher level first among equals, any that can't touch a
+// leader's mon last; each with how it would fare in a word
+const PICKS = 3
+export function bestPicks(gym) {
+  return Object.keys(S.stats)
+    .filter((name) => MONS.includes(name) && !isGone(name) && !isFainted(name))
+    .map((name) => ({ name, level: levelOf(name), ...gymMatch(gym, name, levelOf(name)) }))
+    .sort((a, b) => a.hits - b.hits || b.level - a.level)
+    .slice(0, PICKS)
+}
+
+// What a gym asks of your mons, in words: the types strong and weak against its team
+export function adviceLine(gym) {
+  const { strong, weak } = typeAdvice(gym)
+  return ['Strong here: ' + (strong.join(', ') || 'none in particular'), 'weak here: ' + (weak.join(', ') || 'none in particular')].join(' · ')
+}
+
+// The mon on show, as it would fare in a gym
+export const onShowLine = (gym) => 'On show: ' + nameOf(S.mon) + ' Lv. ' + levelOf(S.mon) + ', ' + gymMatch(gym, S.mon, levelOf(S.mon)).word + '.'
+
+// The gym to take on next, its type, and when it opens or that it's open
+export const nextGymLine = (gym) =>
+  'Next: Leader ' + gym.leader + ', ' + gym.type + ' type. ' + (topLevel() >= gym.opensAt ? 'Open now: /pokemon gym, or Challenge.' : 'Opens once one of your mons reaches Lv. ' + gym.opensAt + '.') +
+  ' Their prize: the ' + gym.badge + ' Badge and ' + tmItem(gym) + '.'
+
+// /pokemon gyms: each badge won, the gym to take on next and when it opens, and the rest a secret
+export function gymsText(won) {
+  const next = nextGym(won)
+  const lines = GYMS.map((g) => (won[g.key] ? '🏅 ' + g.badge + ' Badge, from ' + g.leader + ' (' + g.type + ')' : g === next ? '🏟 ' + nextGymLine(g) : '❔ ???'))
+  const picks = next ? bestPicks(next).map((p) => nameOf(p.name) + ' Lv. ' + p.level + ' (' + p.word + ')') : []
+  const advice = next ? ['', adviceLine(next), onShowLine(next), ...(picks.length > 0 ? ['Your best picks: ' + picks.join(', ') + '. /pokemon <mon> shows one.'] : [])] : []
+  return ['Badges ' + Object.keys(won).length + ' of ' + GYMS.length + ':', ...lines, ...advice].join('\n')
+}

@@ -121,21 +121,21 @@ test('only a test runner that passes cheers, not a failing run or another comman
 
 test('the end of a turn toasts what the Trainer Card unlocked since the last one', async ($, on) => {
   const { saved, toasts } = await startedWith($, on)
-  // The first time it only notes what's there, like Haunter's Rainbow Badge
+  // The first time it only notes what's there, like Haunter's Evolution Ribbon
   await answer($)
-  expect(saved.unlocked).toContain('Rainbow Badge')
+  expect(saved.unlocked).toContain('Evolution Ribbon')
   // What was unlocked stays noted, so one lost and earned again pays nothing twice
-  saved.unlocked = [...saved.unlocked, 'Thunder Badge']
+  saved.unlocked = [...saved.unlocked, 'Veteran Ribbon']
   expect(toasts.filter((t) => t.startsWith('Unlocked'))).toEqual([])
   saved.dex = { pidgey: { seen: 1, caught: 1 } }
   await answer($)
   const unlocked = toasts.filter((t) => t.startsWith('Unlocked'))
   expect(unlocked).toHaveLength(1)
-  expect(unlocked[0]).toContain('Boulder Badge')
+  expect(unlocked[0]).toContain('First Catch Ribbon')
   expect(unlocked[0]).toContain('Bronze Normal Medal')
   expect(unlocked[0]).toContain('Bronze Flying Medal')
-  expect(unlocked[0]).not.toContain('Rainbow')
-  expect(saved.unlocked).toContain('Thunder Badge')
+  expect(unlocked[0]).not.toContain('Evolution')
+  expect(saved.unlocked).toContain('Veteran Ribbon')
   // Nothing new, nothing said
   await answer($)
   expect(toasts.filter((t) => t.startsWith('Unlocked'))).toHaveLength(1)

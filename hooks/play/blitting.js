@@ -10,6 +10,7 @@ import { filledIcons, STAT_ICONS } from '../meters.js'
 import { buddyCells, buddySvg, cellsNow, drawsHearts, drawsImage, heartsImage, imageNow, svgNow } from '../paint.js'
 import { S } from '../state.js'
 import { logOnce } from './errors.js'
+import { probeFrame } from './probe.js'
 
 // Send the frame only when it differs from the last one sent or drawn. A resize can
 // remount the band, and the host then refuses frames for the old one, so a refused
@@ -135,6 +136,7 @@ export function redrawSvg($) {
 let frame = 0
 export function nextFrame($) {
   frame += 1
+  probeFrame()
   $.state.set({ plugin: 'pokemon-mod', key: 'frame' }, frame).catch((err) => logOnce($, err))
 }
 export function readFrame($) {

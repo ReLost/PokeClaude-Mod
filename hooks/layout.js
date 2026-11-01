@@ -100,7 +100,9 @@ export function sceneRoom(bodyColumns) {
   return (small ? Math.floor(bodyColumns / small.scale) : bodyColumns) - S.panel
 }
 
-export const battleFits = (foe, foeVariant) => battleNeeds(foeAs(foe), foeVariant) <= sceneRoom(S.lastBodyColumns)
+// Whether a battle with foe fits the home mon's strip: always in a picture that fills the pane,
+// as it scales down to fit, and in the band only with the columns for it
+export const battleFits = (foe, foeVariant) => S.sceneFills || battleNeeds(foeAs(foe), foeVariant) <= sceneRoom(S.lastBodyColumns)
 
 // The lead's strip in room scene columns, grown on the left while a foe is on stage or
 // the mon heals at the Pokémon Center. A foe in a buddy's row grows it as wide as that
@@ -108,7 +110,9 @@ export const battleFits = (foe, foeVariant) => battleNeeds(foeAs(foe), foeVarian
 export function baseStrip(room) {
   const strip = Math.max(SPRITES[S.mon].width, Math.min(STRIP_COLUMNS, room))
   if (isOnStage(S.wild) && isAtBuddy(S.wild)) return Math.max(strip, Math.min(buddyBattleNeeds(visitedBuddy(), S.wild.mon, S.wild.variant), room))
-  if (isOnStage(S.wild)) return Math.max(strip, Math.min(battleNeeds(foeName(), S.wild.variant), room))
+  // A battle in a picture that fills the pane takes the room it needs, the picture scaling
+  // down to fit, so a big foe comes however narrow the pane is
+  if (isOnStage(S.wild)) return Math.max(strip, Math.min(battleNeeds(foeName(), S.wild.variant), S.sceneFills ? Infinity : room))
   return isHealing(S.mon) ? Math.max(strip, Math.min(healNeeds(), room)) : strip
 }
 

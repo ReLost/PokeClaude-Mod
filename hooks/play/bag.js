@@ -25,13 +25,14 @@ export async function giveItem($, item, from) {
   note($, 'item', 'Found ' + withArticle(item) + ' ' + from)
 }
 
-// Now and then, one answered turn in PICKUP_ODDS, the mon on show hops and digs up an item, as
-// Pickup does in the games. Cozy mode, which sets items aside, finds none.
-const PICKUP_ODDS = 1 / 50
-export async function pickUp($, random = Math.random) {
-  if (S.cozy || !isOpen('bag') || isDown() || random() >= PICKUP_ODDS) return
+// Once every PICKUP_TURNS answered turns, turns being the count of them so far, the mon on
+// show hops and digs up an item, as Pickup does in the games. It's the turn halfway through,
+// off the round counts Mew and the like come at. Cozy mode, which sets items aside, finds none.
+const PICKUP_TURNS = 50
+export async function pickUp($, turns) {
+  if (S.cozy || !isOpen('bag') || isDown() || turns % PICKUP_TURNS !== PICKUP_TURNS / 2) return
   S.hopStart = S.tick
-  await giveItem($, dropFor('pickup', 'common', random), 'that ' + nameOf(S.mon) + ' dug up')
+  await giveItem($, dropFor('pickup', 'common', Math.random), 'that ' + nameOf(S.mon) + ' dug up')
 }
 
 // The bag as last saved, read again only once what the panes show may have changed, so a

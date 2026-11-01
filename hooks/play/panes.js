@@ -42,6 +42,8 @@ export const SETTINGS_PANE_ID = 'settings'
 export const NEWS_PANE_ID = 'whatsnew'
 // The berry garden's plots, a tab of its own on the desktop
 export const GARDEN_PANE_ID = 'garden'
+// The gyms and their badges, a tab of its own on the desktop
+export const GYMS_PANE_ID = 'gyms'
 
 // The pane is wide enough for the mon, its meters, and the bubble on its left, unless
 // /pokemon width set its columns. A width the person drags the dock to wins over both.
@@ -51,17 +53,17 @@ const paneWidthText = () => (S.paneWidth === null ? fitPaneColumns() + ' columns
 // The mon's tab wears the icon of the event on
 export const paneTitle = (ms) => 'Pokémon' + (activeEvent(ms) ? ' ' + activeEvent(ms).icon : '')
 
-export async function openPane($) {
-  S.paneClosed = false
-  S.paneTitle = paneTitle(await $.clock.now())
-  const opened = await $.ui.open({ id: PANE_ID, title: S.paneTitle, columns: S.paneWidth ?? fitPaneColumns() })
-  if (!opened.isPlaced) leavePane($)
-  return opened
-}
-
 // A tab opened for a command or a button asks to come to the front, focus true. The surface
 // grants it only while the prompt holds the keys, so it's a request, not a promise.
 const front = (focus) => (focus ? { focus: true } : {})
+
+export async function openPane($, focus = false) {
+  S.paneClosed = false
+  S.paneTitle = paneTitle(await $.clock.now())
+  const opened = await $.ui.open({ id: PANE_ID, title: S.paneTitle, columns: S.paneWidth ?? fitPaneColumns(), ...front(focus) })
+  if (!opened.isPlaced) leavePane($)
+  return opened
+}
 
 // The Pokédex grid in a pane of its own, a tab beside the mon's on the desktop, shown
 // as /pokemon dex opens it
@@ -94,6 +96,10 @@ export function openSettingsPane($, focus = false) {
 
 export function openGardenPane($, focus = false) {
   return $.ui.open({ id: GARDEN_PANE_ID, title: 'Garden', ...front(focus) })
+}
+
+export function openGymsPane($, focus = false) {
+  return $.ui.open({ id: GYMS_PANE_ID, title: 'Gyms', ...front(focus) })
 }
 
 export function openNewsPane($, focus = false) {
