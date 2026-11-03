@@ -15,7 +15,7 @@ import { itemKey, POTIONS } from '../items.js'
 import { levelOf, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { CREW_SIZE } from '../crew.js'
-import { canWork, partyMons } from '../team.js'
+import { canWork, partyList } from '../team.js'
 import { andList } from '../texts.js'
 import { giveItem } from './bag.js'
 import { showMoment } from './gyms.js'
@@ -49,7 +49,7 @@ export const isChampion = () => S.league.fame.length > 0
 // once every one is at TEAM_LEVEL or more and one can't evolve any further
 export const TEAM_LEVEL = 30
 const isFinal = (name) => evolutionsOf(dexKey(name)).length === 0
-const teamOf = () => [S.mon, ...partyMons()]
+const teamOf = () => [S.mon, ...partyList()]
 export function teamShortfall() {
   const team = teamOf()
   const low = team.filter((name) => levelOf(name) < TEAM_LEVEL)

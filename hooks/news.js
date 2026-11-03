@@ -4,6 +4,18 @@
 
 export const NEWS = [
   {
+    version: '0.73.0',
+    items: [
+      "Pickup shows: a mound of earth comes up beside your mon, clods flying, and what it found rises out of it for a moment, its picture in the mon's bubble.",
+      "The Pokémon tab's buttons drawn as icons name their tab in a chip to their left as you point at them, and the 🎧 says its words over it, nothing in the row moving.",
+      "Focus keeps the pane quiet: its buttons as icons, and the Today strip down to Today, the day behind ▾. The minutes left show over the 🎧 in the corner, Cozy mode as well.",
+      "A ✈ Trip in the Today strip while a trip is still to take today, opening the map.",
+      "The Party tab tells what a working mon is at: the tool its subagent runs, or its thinking.",
+      "A buddy is one of the party now: any party mon of Lv. 30 or more can be made a ☆ Buddy in the Party tab, walking beside your mon instead of working, and one taken out of the party goes back in its ball.",
+      "The map rings the next day's place faintly beside today's, and pointing at a place names it, and a click on it shows its card under the map: its mons caught and those still missing, when the journey comes there, and a hint of who waits there. Fast Travel goes to the place clicked.",
+    ],
+  },
+  {
     version: '0.72.1',
     items: [
       "A feed counts, for the card, the day's quests, and the errands, once the berry is eaten, not when it's thrown, and a buddy takes one berry at a time, as the mon on show does.",

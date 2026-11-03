@@ -4,7 +4,9 @@
 
 import { canMeet, ERRANDS, errandToMeet, runningErrands } from './errands.js'
 import { dayKey } from './journal.js'
-import { daysTo, placeWords, realPlaceIndex, ROUTES, whenWords } from './routes.js'
+import { daysTo, placeWords, realPlaceIndex, ROUTES, whenWords, wildOf } from './routes.js'
+import { isCaught } from './dex.js'
+import { displayName } from './names.js'
 import { S } from './state.js'
 import { beatsAhead, isWon, SIDES, storyOn } from './story.js'
 import { isOpen } from './trainerlevel.js'
@@ -54,6 +56,31 @@ const storyAt = (name) => storyNext().find((beat) => beat.at === name) ?? null
 
 // Whether anyone waits at a place, by its name, for the map
 export const someoneAt = (name) => Boolean(waitingAt(name) || storyAt(name))
+
+// Who waits at a place, hinted at, never named, for its card
+const HINTS = { errand: 'Someone here could use a hand.', rival: 'A familiar face waits here.', rocket: 'Something shady is going on here.' }
+
+// A place's details, by its index, as its card under the map shows them: its title, its mons
+// caught and those missing, seen ones named and the rest ???, whether none is, and notes: when the journey comes
+// there, and a hint of who waits there
+export function placeDetails(i, dex) {
+  const place = ROUTES[i]
+  const mons = wildOf(place)
+  const caught = mons.filter((key) => isCaught(dex[key]))
+  const missing = mons.filter((key) => !isCaught(dex[key])).map((key) => (dex[key]?.seen ? displayName(key) : '???'))
+  const journey = realPlaceIndex()
+  const days = journey === -1 ? null : (i - journey + ROUTES.length) % ROUTES.length
+  const when = days === null ? [] : [days === 0 ? 'The journey is here today.' : days === 1 ? 'The journey comes here the next day of work.' : 'The journey comes here in ' + days + ' days of work.']
+  const beat = storyAt(place.name)
+  const hint = waitingAt(place.name) ? HINTS.errand : beat ? HINTS[beat.kind] : null
+  return {
+    title: place.icon + ' ' + place.name + ' · ' + caught.length + '/' + mons.length + ' caught',
+    caught: caught.length > 0 ? 'Caught: ' + caught.map(displayName).join(', ') : 'Caught: none yet',
+    missing: missing.length > 0 ? 'Missing: ' + missing.join(', ') : 'Every mon of it caught ✓',
+    complete: missing.length === 0,
+    notes: [...when, ...(hint ? [hint] : [])],
+  }
+}
 
 // Who is here, at the journey's own place by its name, as words for the Today line
 export function hereWords(name) {

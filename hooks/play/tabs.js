@@ -38,10 +38,10 @@ import {
 import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nextGymLine, onShowLine } from './gyms.js'
 import { isChampion, loadLeague, nextMember, teamFixes, teamRows } from './league.js'
 import { settingsScreen } from './settings.js'
-import { fastTravelOpen, placeCaught, placeLine, realPlaceIndex, ROUTES, tripIndex, visitIndex, wildOf } from '../routes.js'
-import { mapSvg } from '../map-art.js'
-import { someoneAt } from '../ahead.js'
-import { partyScreen } from './partypane.js'
+import { fastTravelOpen, nextPlaceIndex, placeLine, realPlaceIndex, ROUTES, tripIndex, visitIndex } from '../routes.js'
+import { MAP_SIZE, mapSpots, mapSvg } from '../map-art.js'
+import { placeDetails, someoneAt } from '../ahead.js'
+import { partyScreen, partyWork } from './partypane.js'
 import { partyText } from './teams.js'
 import { loadPartyPicks } from './loading.js'
 import { inParty } from '../team.js'
@@ -115,29 +115,63 @@ function typeProgress(elements, types) {
   return [Box({ flexDirection: 'column', children: [fold, ...types.map(row)] })]
 }
 
-// Fast Travel under the map: when it opens, while closed; a trip today with its button back;
-// or each place to pick, with its mons caught, and a button to go
+// The map as wide as the pane has room for, under a region that names the place under the
+// pointer and picks the one clicked, laid over it as the Pokédex's grid lays its spots
+function mapElement(elements, source) {
+  const { Box, Client, Svg } = elements
+  const spots = mapSpots().map((spot, i) => ({ ...spot, press: 'travel-pick-' + i }))
+  const props = { spots, aspect: MAP_SIZE[1] / MAP_SIZE[0], debug: Boolean(S.probe) }
+  const layer = clientsDown() ? [] : [Client({ key: clientKey('map-spots'), module: '../map-client.js', width: '100%', height: '100%', props })]
+  return Box({ flexDirection: 'column', position: 'relative', children: [Svg({ source, alt: 'Map of Kanto' }), Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: layer })] })
+}
+
+// Under the map the card of the place clicked on it, today's at first, and Fast Travel
 function travelSection(elements, dex) {
-  const { Text } = elements
-  const title = Text({ bold: true, children: ['✈ Fast Travel'] })
+  const { Box, Text } = elements
   const journey = realPlaceIndex()
   const trip = tripIndex()
-  if (!fastTravelOpen()) return [title, Text({ dimColor: true, children: ["It opens once you've worked a day at each of Kanto's " + ROUTES.length + ' places: ' + S.tourCount + ' so far.'] })]
+  const pick = S.travelPick ?? trip ?? journey
+  const card = pick === -1 ? [] : [placeCard(elements, placeDetails(pick, dex))]
+  return [
+    Text({ dimColor: true, children: ["A click on a place shows its card here, ringed in white on the map."] }),
+    ...card,
+    Text({ bold: true, children: ['✈ Fast Travel'] }),
+    ...travelLines(elements, pick, journey, trip),
+  ]
+}
+
+// A place's card: its title, its mons caught and those missing, each on a line of its own, the
+// missing in the gold of what's still to do, or none missing in green, and its notes dim
+function placeCard({ Box, Text }, { title, caught, missing, complete, notes }) {
+  return Box({
+    flexDirection: 'column',
+    borderStyle: 'round',
+    borderColor: FRAME_GREY,
+    paddingX: 1,
+    children: [
+      Text({ bold: true, children: [title] }),
+      Text({ color: 'success', children: [caught] }),
+      Text({ color: complete ? 'success' : 'warning', children: [missing] }),
+      ...notes.map((note) => Text({ dimColor: true, children: [note] })),
+    ],
+  })
+}
+
+// Fast Travel: when it opens, while closed; a trip today with its button back; or a button to
+// go to the place picked
+function travelLines(elements, pick, journey, trip) {
+  const { Text } = elements
+  if (!fastTravelOpen()) return [Text({ dimColor: true, children: ["It opens once you've worked a day at each of Kanto's " + ROUTES.length + ' places: ' + S.tourCount + ' so far.'] })]
   if (trip !== null) {
     const here = ROUTES[trip]
     return [
-      title,
       Text({ children: ['On a trip to ' + here.icon + ' ' + here.name + ' today: its wild Pokémon and fishing. The journey waits at ' + ROUTES[journey].icon + ' ' + ROUTES[journey].name + '.'] }),
       buttonsClient(elements, 'travel-back', [{ key: 'travel-back', label: '↩ Back to the journey', frame: FRAME_GREY }]),
     ]
   }
-  if (S.trip?.day === dayKey(S.nowMs)) return [title, Text({ dimColor: true, children: ["Today's trip is over. Another tomorrow."] })]
-  const pick = S.travelPick ?? journey
-  const choices = ROUTES.map((place, i) => ({ key: 'travel-pick-' + i, label: place.icon + ' ' + place.name + ' ' + placeCaught(place, dex) + '/' + wildOf(place).length + (i === journey ? ' · today' : '') }))
+  if (S.trip?.day === dayKey(S.nowMs)) return [Text({ dimColor: true, children: ["Today's trip is over. Another tomorrow."] })]
   return [
-    title,
-    Text({ dimColor: true, children: ['One trip a day, to any place: its wild Pokémon and fishing till the day ends. The story and the errands wait on the journey.'] }),
-    buttonsClient(elements, 'travel-pick', radioButtons(choices, 'travel-pick-' + pick)),
+    Text({ dimColor: true, children: ["One trip a day, to any place but today's: its wild Pokémon and fishing till the day ends. The story and the errands wait on the journey."] }),
     ...(pick !== journey ? [buttonsClient(elements, 'travel-go', [{ key: 'travel-go', label: '✈ Travel to ' + ROUTES[pick].name, variant: 'primary', frame: FRAME_GOLD }])] : []),
   ]
 }
@@ -320,7 +354,7 @@ export function registerTabs(on) {
         ...(page.types ? typeProgress(elements, page.types) : []),
         ...(page.place ? [Text({ bold: true, children: ['🗺 Kanto'] }), Text({ children: [page.place] })] : []),
         // The map here with Fast Travel under it, or a button that opens them in a tab of their own
-        ...(page.map ? [elements.Svg({ source: page.map, alt: 'Map of Kanto' }), ...travelSection(elements, page.dex)] : []),
+        ...(page.map ? [mapElement(elements, page.map), ...travelSection(elements, page.dex)] : []),
         ...(page.place && !page.map ? [buttonsClient(elements, 'open-map', [{ key: 'open-map', label: '🗺 Map & Fast Travel', frame: FRAME_GREY }])] : []),
       ],
     }))
@@ -342,6 +376,12 @@ export function registerTabs(on) {
     const elements = $.ui.resolve(e)
     if (S.cozy) return elements.Text({ children: [cozyAside('The Party tab', 'is').text] })
     if (e.surface !== 'desktop') return elements.Text({ children: [await partyText($)] })
+    // What the party's mons work at changes this tab alone
+    const work = partyWork()
+    if (work !== S.partyWork) {
+      S.partyWork = work
+      S.paneTrees.delete(PARTY_PANE_ID)
+    }
     const held = heldPane(e)
     if (held) return held
     await loadPartyPicks($)
@@ -366,7 +406,7 @@ export function registerTabs(on) {
       children: [
         Text({ bold: true, children: ['🗺 Kanto'] }),
         Text({ children: [placeLine(dex)] }),
-        elements.Svg({ source: mapSvg(dex, visitIndex(), someoneAt), alt: 'Map of Kanto' }),
+        mapElement(elements, mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex() })),
         ...travelSection(elements, dex),
       ],
     }))

@@ -314,12 +314,31 @@ test('on the desktop the battle buttons sit under the buddy facing the foe, and 
   expect(await run($, 'attack')).toBe('Dratini is still attacking.')
 })
 
-test('the buddy can\'t join the party or be assigned to an agent type while it\'s the buddy', async ($, on) => {
-  await startedWith($, on, { buddy: 'dratini' })
-  expect(await run($, 'party add dratini')).toBe('Dratini is your buddy. Put it away with /pokemon buddy off dratini first.')
+test('the buddy is one of the party, walking beside the mon rather than working, and no agent type takes it', async ($, on) => {
+  const { saved } = await startedWith($, on, { buddy: 'dratini' })
+  expect(await run($, 'party add dratini')).toBe('Dratini is already in your party.')
+  expect(await run($, 'party')).toContain('your buddy, beside')
   expect(await run($, 'party assign explore dratini')).toBe('Dratini is your buddy. Put it away with /pokemon buddy off dratini first.')
-  await run($, 'buddy off')
-  expect(await run($, 'party add dratini')).not.toContain('is your buddy')
+  // Taken out of the party, it goes back in its ball
+  await run($, 'party picked')
+  expect(await run($, 'party remove dratini')).toBe('Dratini leaves your party.')
+  expect(saved.buddies).toEqual([])
+})
+
+test('a buddy takes a place of the party, so none comes past a full one', async ($, on) => {
+  const stats = Object.fromEntries(['abra', 'pidgey', 'rattata', 'oddish', 'zubat', 'dratini'].map((name) => [name, { xp: 30000, food: { value: 100, at: 0 }, happiness: { value: 100, at: 0 } }]))
+  const { saved } = await startedWith($, on, { stats, partyPicks: ['abra', 'pidgey', 'rattata', 'oddish', 'zubat'] })
+  expect(await run($, 'buddy dratini')).toBe('Your party is full at 5, and a buddy is one of it. /pokemon party remove <mon> makes room.')
+  await run($, 'party remove zubat')
+  expect(await run($, 'buddy dratini')).toContain('comes out to keep')
+  expect(saved.partyPicks).toEqual(['abra', 'pidgey', 'rattata', 'oddish', 'dratini'])
+})
+
+test('a buddy picked before it was of the party is ordered with the picks', async ($, on) => {
+  const stats = Object.fromEntries(['abra', 'pidgey', 'dratini'].map((name) => [name, { xp: 30000, food: { value: 100, at: 0 }, happiness: { value: 100, at: 0 } }]))
+  const { saved } = await startedWith($, on, { stats, buddies: ['dratini'], partyPicks: ['abra', 'pidgey'] })
+  expect(await run($, 'party up dratini')).toBe('Dratini is 2nd in your party now.')
+  expect(saved.partyPicks).toEqual(['abra', 'dratini', 'pidgey'])
 })
 
 // The desktop's buttons are drawn by Clients: each one's key, and the Buttons its module draws
@@ -414,4 +433,20 @@ test("a buddy's row has today's place behind it too, as the lead's scene does", 
   await clock.advance(50 * 40)
   // Route 1's grass along the row's ground
   expect(await buddySvgOf(view)).toContain(hex(0x3f7a45))
+})
+
+test('a party picking itself makes room for a buddy by its last, and lists a mon given an agent type once', async ($, on) => {
+  const names = ['abra', 'pidgey', 'rattata', 'oddish', 'zubat', 'dratini']
+  const stats = Object.fromEntries(names.map((name, i) => [name, { xp: 30000 + (10 - i) * 1000, food: { value: 100, at: 0 }, happiness: { value: 100, at: 0 } }]))
+  const { saved } = await startedWith($, on, { stats })
+  expect(await run($, 'buddy dratini')).toContain('comes out to keep')
+  const party = await run($, 'party')
+  expect(party).toMatch(/^5 mons in your party/)
+  expect(party).toContain('Dratini, Lv. ')
+  expect(party).not.toContain('Zubat')
+  expect(saved.partyPicks ?? null).toBe(null)
+  // Given an agent type, a pick is listed once
+  await run($, 'party picked')
+  await run($, 'party assign explore abra')
+  expect((await run($, 'party')).match(/Abra, Lv\./g)).toHaveLength(1)
 })

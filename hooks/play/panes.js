@@ -19,7 +19,7 @@ import { dexPage, MAP_BUDGET, PAGE_BUDGET } from '../pokedex.js'
 import { canEvolveNow, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { mapSvg } from '../map-art.js'
-import { placeLine, visitIndex } from '../routes.js'
+import { nextPlaceIndex, placeLine, visitIndex } from '../routes.js'
 import { someoneAt } from '../ahead.js'
 import { settingsText } from '../texts.js'
 import { yearView } from '../yearly.js'
@@ -372,7 +372,7 @@ export async function dexPaneProps($, fit) {
   // Today's place and the mons of it still to catch, and the map of the routes once turned
   // on, but not in Cozy mode, which sets them aside
   const place = S.cozy ? null : placeLine(dex)
-  const map = mapShown ? mapSvg(dex, visitIndex(), someoneAt) : null
+  const map = mapShown ? mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex() }) : null
   // Each type's species caught, as its Type Medal counts them, but not in Cozy mode
   const types = S.cozy ? null : typeMedals(dex)
   return { ...page, daily: monOfDay(dex, now), goals: daily ? [...page.goals, daily] : page.goals, place, map, types, dex }

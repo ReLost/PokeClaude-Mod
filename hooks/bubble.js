@@ -3,6 +3,7 @@ import {
   SMALL_Z, stamp, STAR, SWEAT, TOOL_ICONS, TOOL_KINDS, YAWN,
 } from './art.js'
 import { DRIP_TICKS, TICK_MS } from './constants.js'
+import { digIcon, isDigging } from './dig.js'
 import { isYawning } from './fatigue.js'
 import { stripColumns } from './layout.js'
 import { NEEDY_BELOW, statNow, STATS } from './meters.js'
@@ -52,6 +53,8 @@ export function toolIcon(kind) {
 export function bubbleIcon() {
   if (S.attack || isDown()) return null
   if (isAlerted()) return ALERT_ICON
+  // What it's digging up, while it does
+  if (isDigging()) return digIcon(S.dig.item)
   if (S.tick < S.yumUntil) return { rows: STAR, small: SMALL_STAR, colors: { s: S.ink.star } }
   if (S.tick < S.cheerUntil) return { rows: CHECK, small: SMALL_CHECK, colors: { c: S.ink.check } }
   if (isYawning()) return { rows: YAWN, small: SMALL_YAWN, colors: { y: S.ink.dots } }

@@ -1,8 +1,10 @@
-// The Party tab beside the mon's on the desktop: the mon on show, the party that works beside
-// subagents, and the buddies, each with its picture, level, HP, and what it's up to, and the
-// buttons to heal it, show it, order the party, and give a mon to an agent type.
+// The Party tab beside the mon's on the desktop: the mon on show and the party, its buddies
+// among it and the rest working beside subagents, each with its picture, level, HP, and what
+// it's up to, and the buttons to heal it, show it, order the party, make it a buddy, and give a
+// mon to an agent type.
 
-import { CREW_SIZE } from '../crew.js'
+import { CREW_SIZE, crewTool } from '../crew.js'
+import { toolKind } from '../bubble.js'
 import { SPRITES } from '../frames.js'
 import { GYMS, TM_ITEMS, tmTeaches } from '../gyms.js'
 import { hpOf, maxHpOf } from '../hp.js'
@@ -13,7 +15,8 @@ import { S } from '../state.js'
 import { nextTm, TM_USES } from '../tms.js'
 import { evolutionLine } from '../texts.js'
 import { isFainted, isGone, isHealing } from '../status.js'
-import { canWork, partyMons, typesOf } from '../team.js'
+import { canWork, partyList, typesOf } from '../team.js'
+import { BUDDY_LEVEL, buddyNamed } from '../buddy.js'
 import { buttonsClient, FRAME_GREY, radioButtons } from './buttons.js'
 import { teamShortfall } from './league.js'
 import { AGENT_TYPES, pickShows } from './teams.js'
@@ -34,12 +37,33 @@ function hpBar({ Box, Text }, name) {
   })
 }
 
-// What a mon is up to, in a few words
+// What a mon is up to, in a few words: working, with the tool its agent runs or its thinking
 function stateWords(name) {
   if (isFainted(name)) return isHealing(name) ? 'at the Pokémon Center' : 'fainted'
-  const working = S.crew.some((m) => m.mon === name && m.endAt === null)
+  if (buddyNamed(name)) return '☆ buddy, beside ' + nameOf(S.mon)
+  const work = workWords(name)
   const types = typesOf(name)
-  return [working ? 'working' : 'free', ...(types.length > 0 ? ['comes out for ' + types.join(' and ')] : [])].join(' · ')
+  return [work ?? 'free', ...(types.length > 0 ? ['comes out for ' + types.join(' and ')] : [])].join(' · ')
+}
+
+// A tool's kind, as the bubbles draw it, by an emoji
+const TOOL_EMOJI = { pencil: '✏️', lens: '🔍', shell: '💻', ball: '⚪', disc: '💿', wrench: '🔧' }
+export function workWords(name) {
+  const member = S.crew.find((m) => m.mon === name && m.endAt === null)
+  if (!member) return null
+  const tool = crewTool(member)
+  return 'working' + (tool ? ': ' + TOOL_EMOJI[toolKind(tool)] + ' ' + tool : member.thinking ? ': 💭 thinking' : '')
+}
+
+// What every working mon of the crew is at, as one string, so the tab is drawn anew as it changes
+export const partyWork = () => S.crew.filter((m) => m.endAt === null).map((m) => m.mon + ' ' + workWords(m.mon)).join('|')
+
+// A party mon's buddy button, and its agent type's for one that works: a buddy goes back in
+// its ball, one of Lv. BUDDY_LEVEL or more comes out beside the mon on show
+function buddyButton(name) {
+  if (buddyNamed(name)) return [{ key: 'party-unbuddy-' + name, label: '☆ Unbuddy' }]
+  const can = levelOf(name) >= BUDDY_LEVEL && workWords(name) === null
+  return [...(can ? [{ key: 'party-buddy-' + name, label: '☆ Buddy' }] : []), { key: 'party-assign-' + name, label: '🤝' }]
 }
 
 // The bag's best way to heal a mon: a Revive for one fainted, else a Potion for one short of
@@ -129,9 +153,8 @@ const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpper
 export function partyScreen(elements, bag) {
   const { Box, Text } = elements
   const picked = S.partyPicks !== null
-  // The picks, those resting among them, or the party as it picks itself, never the mon on show
-  // or a buddy, then the mons given to agent types that aren't among them
-  const party = picked ? S.partyPicks.filter(pickShows) : partyMons()
+  // The party, its buddies among it, then the mons given to agent types that aren't in it
+  const party = partyList()
   const assigned = [...new Set(Object.values(S.partyAgents))].filter((name) => pickShows(name) && !party.includes(name))
   const plateau = Object.keys(S.gyms).length === GYMS.length
   const short = plateau ? teamShortfall() : null
@@ -148,7 +171,7 @@ export function partyScreen(elements, bag) {
           { key: 'party-remove-' + name, label: '✕', plain: true },
         ]
       : []
-    const buttons = [...order, { key: 'party-show-' + name, label: 'Show' }, ...healButton(name, bag), movesButton(name), { key: 'party-assign-' + name, label: '🤝' }]
+    const buttons = [...order, { key: 'party-show-' + name, label: 'Show' }, ...healButton(name, bag), movesButton(name), ...buddyButton(name)]
     return [monRow(elements, name, buttons, bag), ...withMoves(elements, name, bag), ...(S.partyAssigning === name ? [assignRow(elements, name)] : [])]
   })
   // The box's best mons not in the party yet, to add while there's room
@@ -159,7 +182,8 @@ export function partyScreen(elements, bag) {
   const adding = picked && party.length < CREW_SIZE && spare.length > 0
     ? [Text({ dimColor: true, children: ['Add to the party:'] }), buttonsClient(elements, 'party-add', spare.map((name) => ({ key: 'party-add-' + name, label: '➕ ' + nameOf(name) + ' Lv. ' + levelOf(name), frame: FRAME_GREY })))]
     : []
-  const buddies = S.buddies.map((b) => b.name).filter((name) => S.stats[name] && !isGone(name))
+  // A buddy the party has no room for, as one from before buddies were of it
+  const buddies = S.buddies.map((b) => b.name).filter((name) => S.stats[name] && !isGone(name) && !party.includes(name))
   return Box({
     flexDirection: 'column',
     gap: 1,
@@ -171,7 +195,7 @@ export function partyScreen(elements, bag) {
       monRow(elements, S.mon, onShow, bag),
       ...withMoves(elements, S.mon, bag),
       heading(elements, 'Party · ' + party.length + ' of ' + CREW_SIZE),
-      Text({ dimColor: true, children: ['They come out of subagents\' Poké Balls to work beside ' + nameOf(S.mon) + ', in this order.'] }),
+      Text({ dimColor: true, children: ['They come out of subagents\' Poké Balls to work beside ' + nameOf(S.mon) + ', in this order; a ☆ buddy walks beside it instead. From Lv. ' + BUDDY_LEVEL + ' one can be a buddy.'] }),
       buttonsClient(elements, 'party-mode', radioButtons([{ key: 'party-mode-auto', label: 'Auto: the box\'s best' }, { key: 'party-mode-picked', label: 'Picked' }], picked ? 'party-mode-picked' : 'party-mode-auto')),
       ...rows.flat(),
       ...(party.length === 0 ? [Text({ dimColor: true, children: [picked ? 'No one picked yet.' : 'No other mon can work yet.'] })] : []),

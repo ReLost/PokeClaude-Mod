@@ -5,6 +5,7 @@ import { tip } from './play/tips.js'
 import { dayKey } from './journal.js'
 import { xpAt } from './levels.js'
 import { S } from './state.js'
+import { workWords } from './play/partypane.js'
 
 const FULL = { value: 100, at: 0 }
 
@@ -172,8 +173,13 @@ test('the Focus button in the corner of the Pokémon tab starts focus for as lon
   await view.press({ key: 'focus-start', in: 'focus' })
   expect(saved.focus).toEqual({ until: HOUR + 100 + 60 * MINUTE, minutes: 60 })
   await clock.advance(100)
-  // A 🎧 alone, its words as the tip the pointer shows to its left
-  expect(JSON.stringify(await view.drawn())).toContain('"label":"🎧","tip":"60 min of focus left, click to stop","tipBefore":true')
+  // A 🎧 alone, the minutes left over it, its words there while the pointer is, so it and the 📷 stay put
+  expect(JSON.stringify(await view.drawn())).toContain('"label":"🎧"')
+  expect(texts(await view.drawn()).join('\n')).toContain('60 min')
+  expect(texts(await view.drawn()).join('\n')).not.toContain('min of focus left')
+  await view.post({ hover: 'focus', over: true }, { in: 'focus' })
+  await clock.advance(100)
+  expect(texts(await view.drawn()).join('\n')).toContain('60 min of focus left, click to stop')
   await view.press({ key: 'focus-stop', in: 'focus' })
   expect(saved.focus).toEqual({ until: 0, minutes: 60 })
   // Once set for another while, the button starts it for that long
@@ -220,15 +226,25 @@ test('Fast Travel opens once every place was worked a day at: one trip a day fro
   expect(await run($, 'travel seafoam islands')).toBe("✈ Fast Travel opens once you've worked a day at each of Kanto's 25 places: 3 so far.")
   saved.tour = [...Array(25).keys()]
   await clock.advance(11000)
+  // The Today strip has a ✈ for the trip still to take, a click away from the map
+  const pane = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 110 }, requestId: 'pokemon', surface: 'desktop' })
+  await clock.advance(100)
+  expect(JSON.stringify(await pane.drawn())).toContain('"key":"open-map","label":"✈ Trip"')
   // The Pokédex leaves the map out by default, a button opening it in a tab of its own
   const dex = await $.ui.mount({ ...PANE, requestId: 'pokedex', surface: 'desktop' })
   expect(JSON.stringify(await dex.drawn())).toContain('🗺 Map & Fast Travel')
   const map = await $.ui.mount({ ...PANE, requestId: 'map', surface: 'desktop' })
-  await map.press({ key: 'travel-pick-15', in: 'travel-pick' })
+  // Today's place's card under the map at first, and a place clicked on the map has its own
+  expect(JSON.stringify(await map.drawn())).toContain('Route 1 · 0/2 caught')
+  await map.post({ press: 'travel-pick-15' }, { in: 'map-spots' })
   await clock.advance(100)
   expect(JSON.stringify(await map.drawn())).toContain('✈ Travel to')
+  // The place picked has its card under the grid
+  expect(JSON.stringify(await map.drawn())).toContain('🚲 Cycling Road · 0/3 caught')
   await map.press({ key: 'travel-go', in: 'travel-go' })
   expect(saved.trip).toEqual({ index: 15, day: dayKey(HOUR) })
+  await clock.advance(100)
+  expect(JSON.stringify(await pane.drawn())).not.toContain('✈ Trip')
   expect(await run($, 'travel route 1')).toMatch(/^✈ On a trip to .+ today\. \/pokemon travel back returns to the journey\.$/)
   expect(await run($, 'travel back')).toMatch(/^↩ Back on the journey at .+Route 1\. Another trip tomorrow\.$/)
   expect(await run($, 'travel viridian city')).toBe("Today's trip is over. Another tomorrow.")
@@ -335,6 +351,37 @@ test("the top buttons wrap onto a second line before they go as icons", { timeou
   expect(JSON.stringify(await three.drawn())).toContain('"label":"📕"')
 })
 
+test('while focus is on, the top buttons stay icons, each naming its tab as you point at it, and the Today strip shows only the minutes left', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = {
+    mon: 'haunter', showAll: true, paneButtons: true, route: { index: 0, day: dayKey(HOUR) }, streak: { best: 4, run: 4, last: dayKey(HOUR) },
+    stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } },
+  }
+  const { clock } = await working($, on, saved)
+  const view = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 110 }, requestId: 'pokemon', surface: 'desktop' })
+  await clock.advance(100)
+  expect(JSON.stringify(await view.drawn())).toContain('"label":"📕 Pokédex"')
+  await run($, 'focus 60')
+  await clock.advance(100)
+  const drawn = JSON.stringify(await view.drawn())
+  expect(drawn).toContain('"label":"📕"')
+  // Each icon with its tab's name, in a Client that shows it in a chip under the pointer
+  expect(drawn).toContain('"tip":"Pokédex"')
+  expect(drawn).toContain('icons-client.js')
+  const line = async () => texts(await view.drawn()).join('\n')
+  // The strip's word alone, the minutes left over the 🎧 in the corner
+  expect(await line()).toContain('Today')
+  expect(await line()).not.toContain('🎧 60 min')
+  expect(await line()).toContain('60 min')
+  expect(await line()).not.toContain('🔥 4 days')
+  // The rest of the day behind the click
+  await view.press({ key: 'today-fold', in: 'today-fold' })
+  await clock.advance(100)
+  expect(await line()).toContain('🔥 4 days')
+  await run($, 'focus off')
+  await clock.advance(100)
+  expect(JSON.stringify(await view.drawn())).toContain('"label":"📕 Pokédex"')
+})
+
 test('the Trainer Card tab shows the card simple, picks its frame, and saves the simple and the full card to files', { timeoutMs: 60000 }, async ($, on) => {
   const saved: Record<string, any> = { mon: 'haunter', showAll: true, trainer: 'Ash', stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } } }
   const written: Record<string, string> = {}
@@ -371,4 +418,14 @@ test('a pick on show or a buddy takes no place in a full party, so another can j
   expect(await run($, 'party add onix')).toBe('Onix joins your party.')
   expect(saved.partyPicks).toEqual(['haunter', 'abra', 'pidgey', 'rattata', 'zubat', 'onix'])
   expect(await run($, 'party add geodude')).toBe('Your party is full at 5. Take one out with /pokemon party remove <mon> first.')
+})
+
+test("the Party tab tells the tool a working mon's agent runs, or its thinking", () => {
+  S.crew = [{ mon: 'abra', endAt: null, thinking: false, tools: [{ call: 1, name: 'Read' }] }]
+  expect(workWords('abra')).toBe('working: 🔍 Read')
+  S.crew = [{ mon: 'abra', endAt: null, thinking: true, tools: [] }]
+  expect(workWords('abra')).toBe('working: 💭 thinking')
+  S.crew = [{ mon: 'abra', endAt: 5, thinking: false, tools: [] }]
+  expect(workWords('abra')).toBe(null)
+  S.crew = []
 })

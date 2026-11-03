@@ -56,7 +56,7 @@ import {
   openBagPane, openBoxPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openNewsPane, openSettingsPane, openYearPane, paneCommand, panesChanged, widthCommand, yearSave,
 } from './panes.js'
 import { questEvent, todaysQuests } from './quests.js'
-import { freshen, saveMon, saveRecords } from './saving.js'
+import { forgetCaught, freshen, saveMon, saveRecords } from './saving.js'
 import { setAsleep } from './sessions.js'
 import { birthdayCommand, eventCommand, wildCommand } from './spawning.js'
 import { newCommand, switchTo } from './switching.js'
@@ -421,27 +421,9 @@ export async function pokemonCommand($, e) {
   } else if (asked === 'release undo' || asked.startsWith('release undo ')) {
     return takeBackCommand($, asked.slice('release undo'.length).trim())
   } else if (asked === 'release' || asked.startsWith('release ')) {
-    const wanted = asked.slice('release'.length).trim()
-    if (MONS.includes(wanted)) {
-      await backUp($).catch((err) => logOnce($, err))
-      await freshen($, [wanted])
-    }
-    // The shown mon starts over, so a foe it faced leaves
-    if (wanted === S.mon && S.stats[wanted] && S.wild) fleeWild($)
-    // The record as it was goes in the bin, to bring back within days, its meters parked
-    // One that ran away isn't binned: releasing it only frees its place
-    const binnable = MONS.includes(wanted) && S.stats[wanted] && !isDead(wanted) && !hasRunAway(wanted)
-    if (binnable) park(wanted)
-    const kept = binnable ? S.stats[wanted] : null
-    const result = releaseCommand(wanted)
-    // In the bin before it leaves the box
-    const binned = kept ? await binRelease($, wanted, kept) : false
-    if (MONS.includes(wanted)) await saveRecords($, [wanted])
-    $.ui.invalidate('ui.render')
-    if (binned && !S.cozy) return { text: result.text + ' /pokemon release undo ' + wanted + ' brings it back within a week.' }
-    // The bin keeps the further grown of a kind, so this one is gone for good
-    if (kept && !binned) return { text: result.text + ' The bin keeps your further grown ' + displayName(wanted) + ' from before, so this one is gone for good.' }
-    return result
+    return releaseMon($, asked.slice('release'.length).trim())
+  } else if ((asked === 'uncatch' || asked.startsWith('uncatch ')) && (reply = await uncatchCommand($, asked.slice('uncatch'.length).trim()))) {
+    return reply
   } else if (asked === 'nickname' || asked.startsWith('nickname ')) {
     await freshen($, [S.mon])
     const result = nicknameCommand(e.args.trim().slice('nickname'.length))
@@ -617,4 +599,52 @@ async function focusCommand($, typed) {
   await $.store.set('focus', focus)
   panesChanged()
   return { text: typed === 'off' ? 'Focus is off: wild mons come again, and the toasts as you set them.' : '🎧 Focus for ' + minutes + ' minutes: no wild mons, and only the important toasts. Your mon still grows with your work.' }
+}
+
+// /pokemon release <mon>: out of the box, its record as it was in the bin for a week, unless
+// the bin holds a further grown one of its kind
+// backedUp, the save was backed up already, as uncatch does once for all it releases
+async function releaseMon($, wanted, backedUp = false) {
+  if (MONS.includes(wanted)) {
+    if (!backedUp) await backUp($).catch((err) => logOnce($, err))
+    await freshen($, [wanted])
+  }
+  // The shown mon starts over, so a foe it faced leaves
+  if (wanted === S.mon && S.stats[wanted] && S.wild) fleeWild($)
+  // The record as it was goes in the bin, to bring back within days, its meters parked
+  // One that ran away isn't binned: releasing it only frees its place
+  const binnable = MONS.includes(wanted) && S.stats[wanted] && !isDead(wanted) && !hasRunAway(wanted)
+  if (binnable) park(wanted)
+  const kept = binnable ? S.stats[wanted] : null
+  const result = releaseCommand(wanted)
+  // In the bin before it leaves the box
+  const binned = kept ? await binRelease($, wanted, kept) : false
+  if (MONS.includes(wanted)) await saveRecords($, [wanted])
+  $.ui.invalidate('ui.render')
+  if (binned && !S.cozy) return { text: result.text + ' /pokemon release undo ' + wanted + ' brings it back within a week.' }
+  // The bin keeps the further grown of a kind, so this one is gone for good
+  if (kept && !binned) return { text: result.text + ' The bin keeps your further grown ' + displayName(wanted) + ' from before, so this one is gone for good.' }
+  return result
+}
+
+// Debug: mons out of the box, each to the release bin as /pokemon release puts it, and the
+// Pokédex forgetting they were caught, seen only, as for mons caught before a rule said they
+// couldn't be
+async function uncatchCommand($, typed) {
+  if ((await $.store.get('debug')) !== true) return null
+  const names = typed.toLowerCase().split(/[\s,]+/).filter(Boolean)
+  if (names.length === 0) return { text: 'Name the mons, like /pokemon uncatch rapidash omastar.' }
+  // Once, before any of it, so the save as it stood can be brought back
+  await backUp($).catch((err) => logOnce($, err))
+  const lines = []
+  for (const name of names) {
+    if (!MONS.includes(name)) {
+      lines.push('No mon "' + name + '".')
+      continue
+    }
+    const released = S.stats[name] ? (await releaseMon($, name, true)).text : displayName(name) + ' is not in your box.'
+    const forgot = await forgetCaught($, dexKey(name))
+    lines.push(released + (forgot ? ' The Pokédex has it as seen now.' : ''))
+  }
+  return { text: lines.join('\n') }
 }

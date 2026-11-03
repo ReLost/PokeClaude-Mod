@@ -79,6 +79,8 @@ export const placeIndex = () => (S.cozy ? -1 : (S.placeTried ?? realPlaceIndex()
 export const placeNow = () => ROUTES[placeIndex()] ?? null
 // The place of the journey itself, a tried one aside, for what the save keeps
 export const realPlaceIndex = () => (S.cozy || !S.route ? -1 : routeFor(S.route, S.nowMs).index)
+// The place the journey goes on to the next day of work, or -1 with none yet
+export const nextPlaceIndex = () => (realPlaceIndex() === -1 ? -1 : (realPlaceIndex() + 1) % ROUTES.length)
 
 // Fast Travel, open once a day of work was spent at each place: one trip a day, to a place
 // whose wild mons and fishing come instead of the journey's till the day ends or you go back.

@@ -58,15 +58,18 @@ export const FRAME_GREY = 'inactive'
 export const FRAME_ROWS = 2
 
 // The Focus button in the pane's bottom right corner, a 🎧 alone, dim while focus is off, its
-// words showing to its left under the pointer: off, it starts focus for as long as last time;
-// on, it says the minutes left and stops it
+// words, focusTip's, shown over it by the pane under the pointer, so it and the 📷 stay put:
+// off, it starts focus for as long as last time; on, it says the minutes left and stops it
 // The photo button beside it, a 📷 alone, its words to its left under the pointer
 export const photoButton = (elements) => buttonsClient(elements, 'photo', [{ key: 'photo', label: '📷', tip: 'Photo of the scene', tipBefore: true, dimColor: true }])
 
+export const focusTip = () => (focusOn() ? focusLeft() + ' min of focus left, click to stop' : 'Focus for ' + (S.focusMinutes || FOCUS_FIRST) + ' min')
+
 export function focusButton(elements) {
   const on = focusOn()
-  const tip = on ? focusLeft() + ' min of focus left, click to stop' : 'Focus for ' + (S.focusMinutes || FOCUS_FIRST) + ' min'
-  return buttonsClient(elements, 'focus', [{ key: on ? 'focus-stop' : 'focus-start', label: '🎧', tip, tipBefore: true, dimColor: !on }])
+  const buttons = [{ key: on ? 'focus-stop' : 'focus-start', label: '🎧', dimColor: !on }]
+  if (clientsDown()) return buttonsClient(elements, 'focus', buttons)
+  return elements.Client({ key: clientKey('focus'), props: { buttons, hoverKey: 'focus' }, module: '../buttons-client.js' })
 }
 
 // Spread, the buttons take even columns across the whole row, as under a picture grid
@@ -105,6 +108,8 @@ export function stepClients($) {
   S.clientsFaulted = false
   S.clientsRedrawnAt = S.tick
   S.clientGen += 1
+  // The Clients drawn anew say nothing of a pointer over them before
+  S.focusHover = false
   panesChanged()
   $.ui.invalidate('ui.render')
 }
@@ -164,8 +169,13 @@ export function paneButtons() {
     { key: 'fold-buttons', label: '⌃', plain: true },
   ]
   const shown = buttons.filter((b) => !S.openTabs.has(TAB_OF[b.key]))
-  // The names wrap onto a second line first, and only past that go as icons
-  return rowLines(shown) <= TOP_ROW_LINES ? shown : shown.map((b) => ({ ...b, label: iconOf(b.label) }))
+  // The names wrap onto a second line first, and only past that go as icons, as they do while
+  // focus keeps the pane quiet; an icon names its tab as you point at it
+  if (!focusOn() && rowLines(shown) <= TOP_ROW_LINES) return shown
+  return shown.map((b) => {
+    const name = b.label.split(' ').slice(1).join(' ')
+    return { ...b, label: iconOf(b.label), ...(name ? { tip: name, tipLeft: true } : {}) }
+  })
 }
 
 const TOP_ROW_LINES = 2
@@ -189,8 +199,30 @@ function rowLines(buttons) {
   return lines
 }
 
+// The lines the icons wrap into in icons-client.js's even cells, as wide as the widest label
+function iconLines(buttons) {
+  const stride = Math.max(...buttons.map((b) => cellsOf(b.label))) + 1
+  const perLine = Math.max(1, Math.floor((S.paneColumns - BAND_ROW_COLUMNS + 1) / stride))
+  return Math.ceil(buttons.length / perLine)
+}
+
 // The rows the top row takes, its lines and the empty one under them
-export const topRowRows = () => rowLines(paneButtons()) + 1
+export function topRowRows() {
+  const buttons = paneButtons()
+  return (buttons.some((b) => b.tipLeft) ? iconLines(buttons) : rowLines(buttons)) + 1
+}
+
+// The pane's top buttons: by name, or as icons naming their tab under the pointer, in a Client
+// as wide as the row's free room, so the name has room to the left of the first icon too
+export function topButtons(elements) {
+  const buttons = paneButtons()
+  if (!buttons.some((b) => b.tipLeft) || clientsDown()) return buttonsClient(elements, 'card', buttons)
+  const cell = Math.max(...buttons.map((b) => cellsOf(b.label)))
+  return elements.Client({ key: clientKey('card-icons'), flexGrow: 1, props: { buttons: buttons.map(({ tipLeft, ...b }) => b), cell }, module: '../icons-client.js' })
+}
+
+// The columns a label takes: two for an emoji, none for a variation selector, one for the rest
+const cellsOf = (label) => [...label].reduce((n, ch) => n + (ch.codePointAt(0) >= 0x1f000 ? 2 : ch.codePointAt(0) === 0xfe0f ? 0 : 1), 0)
 
 // A button's label as its icon, with what its brackets say, like "📓 3" for "📓 Journal (3)"
 function iconOf(label) {
@@ -317,7 +349,7 @@ export async function pressButton($, key) {
     await openMapPane($, true)
     return
   }
-  // A place picked in the map's list, then the trip there, or back from one
+  // A place clicked on the map, then the trip there, or back from one
   if (key.startsWith('travel-pick-')) {
     S.travelPick = Number(key.slice('travel-pick-'.length))
     panesChanged()
@@ -502,6 +534,7 @@ async function pressParty($, key) {
     args = 'use ' + item.replace(/_/g, ' ') + ' ' + mon.join('-')
   } else if (key.startsWith('party-show-')) args = after('party-show-')
   else if (key.startsWith('party-unbuddy-')) args = 'buddy off ' + after('party-unbuddy-')
+  else if (key.startsWith('party-buddy-')) args = 'buddy ' + after('party-buddy-')
   else if (key.startsWith('party-moves-')) S.partyMovesOf = S.partyMovesOf === after('party-moves-') ? null : after('party-moves-')
   else if (key.startsWith('party-tm-')) {
     const [i, ...mon] = after('party-tm-').split('-')

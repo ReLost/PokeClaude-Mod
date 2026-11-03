@@ -4,6 +4,8 @@
 // row, as a tooltip would: an arrow saying where it moves the mon. The tip follows the label,
 // or with tipBelow shows under it, in a column as wide as the tip, so nothing beside it moves,
 // or with tipBefore shows before it, so a button at the row's right end stays where it is.
+// With props.hoverKey it posts { hover, over } as the pointer comes and goes, for the pane to
+// show the tip somewhere the Client's region doesn't reach.
 // With props.spread the buttons take even columns across the row, each centered in its own,
 // so they line up under a grid of as many cells. An entry with text and no key is words
 // between the buttons, bold or dim as it says, so a row of both is one Client. One with a
@@ -13,7 +15,9 @@ export default function Buttons(props, surface) {
   const { Box, Button, Text } = surface.elements
   surface.onPointer((e) => {
     const over = e.type !== 'leave'
-    if (over !== (surface.state?.over ?? false)) surface.setState({ over })
+    if (over === (surface.state?.over ?? false)) return
+    surface.setState({ over })
+    if (props.hoverKey) surface.post({ hover: props.hoverKey, over })
   })
   const over = surface.state?.over ?? false
   const press = (key) => () => surface.post({ press: key })

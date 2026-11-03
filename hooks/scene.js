@@ -7,6 +7,7 @@ import { ballOpen, crewFlash, crewHidden, crewHopping, crewPhase, crewRed, crewT
 import { EGG, eggArt, eggColors, eggWobble } from './egg.js'
 import { PRESENT, presentColors, presentShake } from './present.js'
 import { dizzyStamps } from './faint.js'
+import { digStamps } from './dig.js'
 import { isDozing, isYawning } from './fatigue.js'
 import { festiveStamps, hatStamps, recolored, wildColors } from './festive.js'
 import { SPRITES } from './frames.js'
@@ -601,6 +602,7 @@ export function frameNow(full = false) {
     ...ball.over,
     ...(onStage ? [...bubble, ...hpStamps(rows), ...ownHpStamps(sleeper, head)] : []),
     ...heartStamps(),
+    ...(shrunk ? [] : digStamps(rows * 2)),
     ...(isWincing() ? sweatStamps(head, top + box.top, bubbleSide) : []),
     ...mates.flatMap((m) => m.front),
     ...mateBubbles,

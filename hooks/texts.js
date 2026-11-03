@@ -295,7 +295,7 @@ export const HELP = [
     ['shiny', 'Show its shiny colors'],
     ['new <mon>', 'Fetch a mon from gen 2 to 5, or new random, new gen3'],
     ['list', 'List every mon name'],
-    ['buddy <mon>|off', 'Show a mon of Lv. 30+ under yours in the pane, more stacking below; pet and feed it by name; off [mon] puts one or all away'],
+    ['buddy <mon>|off', "Show a mon of Lv. 30+ under yours in the pane, more stacking below, each taking one of the party's 5 places; pet and feed it by name; off [mon] puts one or all away"],
   ]],
   ['Care', [
     ['pet', 'Pet it'],
@@ -320,7 +320,7 @@ export const HELP = [
   ['Records', [
     ['stats', 'Its level, XP, evolution, and meters'],
     ['box', "Every mon you've raised"],
-    ['party', "The mons that come out for subagents. party add or remove <mon> picks them, party up or down <mon> orders them, party auto lets the box's best come again, party picked keeps the party as it stands to pick from, party assign <agent> <mon> ties one to an agent type and party unassign <agent> takes it back. On the desktop the Party tab does it all"],
+    ['party', "Your party of 5, buddies among them, the rest coming out for subagents. party add or remove <mon> picks them, party up or down <mon> orders them, party auto lets the box's best come again, party picked keeps the party as it stands to pick from, party assign <agent> <mon> ties one to an agent type and party unassign <agent> takes it back. On the desktop the Party tab does it all"],
     ['dex [mon]', "The wild mons you've seen and caught. On the desktop it also opens the Pokédex as a grid"],
     ['event', "The event on now, or the next one: Valentine's Day, Pokémon Day, April Fools, Halloween, Winter, New Year, and your birthday"],
     ['choose', 'Choose your partner, Bulbasaur, Charmander, or Squirtle, as a save with no mon starts in Trainer mode'],
@@ -387,6 +387,7 @@ export const HELP = [
 const DEBUG_HELP = ['Debug', [
   ['wild [mon]', 'Call a wild mon now, or the one named; add shiny for its shiny colors, or buddy to send it to a buddy'],
   ['kill', 'Faint the mon now, or lose it under nuzlocke'],
+  ['uncatch <mon> [mon…]', 'Release mons from the box to the bin, and have the Pokédex forget they were caught, seen only'],
   ['present [event]', "Wrap an event's present now, the one on unless you name another"],
   ['place <name>|off', "Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is"],
   ['story <beat>|off <beat>', 'Battle a beat of the story now, your rival or Team Rocket at the step it has come to, or jj for Jessie and James; off sets a beat aside as if never met'],

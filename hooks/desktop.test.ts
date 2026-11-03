@@ -479,7 +479,7 @@ test('/pokemon card saves the Trainer Card under ~/.claude, with the gym badges 
 test('the pane\'s card button opens the Trainer Card tab, whose button saves a fresh full card and opens it in the browser', async ($, on) => {
   const windows = { USERPROFILE: 'C:\\Users\\trainer', OS: 'Windows_NT' }
   const { files, ran, toasts, saved } = await startedWith($, on, { paneButtons: true }, windows)
-  const view = await mount($, 'pokemon', 'Pokémon')
+  const view = await mount($, 'pokemon', 'Pokémon', 110)
   expect(await clientIn(view, 'card')).toBeDefined()
   saved.pets = 100
   await view.press({ key: 'open-card', in: 'card' })

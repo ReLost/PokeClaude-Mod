@@ -79,14 +79,28 @@ export const canWork = (name) => name !== S.mon && !S.buddies.some((b) => b.name
 // party the other subagents draw from
 const isAssigned = (name) => Object.values(S.partyAgents).includes(name)
 
-export function partyMons() {
-  const able = (name) => canWork(name) && !isAssigned(name)
-  if (S.partyPicks) return S.partyPicks.filter(able).slice(0, CREW_SIZE)
-  return Object.keys(S.stats)
+const able = (name) => canWork(name) && !isAssigned(name)
+// A mon the party can hold: in the box and still around, not the mon on show
+const holdable = (name) => name !== S.mon && MONS.includes(name) && Boolean(S.stats[name]) && !isGone(name)
+
+// The party, up to CREW_SIZE: the picks, a buddy among them, and a buddy picked elsewhere after
+// them; or, as it picks itself, the buddies and then the box's best that can work. A buddy
+// takes a place of the party, walking beside the mon on show rather than working.
+export function partyList() {
+  const buddies = S.buddies.map((b) => b.name).filter(holdable)
+  if (S.partyPicks) {
+    const picks = S.partyPicks.filter(holdable)
+    return [...picks, ...buddies.filter((name) => !picks.includes(name))].slice(0, CREW_SIZE)
+  }
+  const best = Object.keys(S.stats)
     .filter(able)
     .sort((a, b) => levelOf(b) - levelOf(a) || displayName(a).localeCompare(displayName(b)) || a.localeCompare(b))
-    .slice(0, CREW_SIZE)
+  return [...buddies, ...best].slice(0, CREW_SIZE)
 }
+
+// The party's mons that come out of subagents' balls: all but the buddies, the fainted, and
+// those given to an agent type
+export const partyMons = () => partyList().filter(able)
 
 // The mon assigned to an agent type, or undefined
 // An agent with no type is a general-purpose one
@@ -103,4 +117,4 @@ export function crewVariant(name, dex) {
 }
 
 // Whether a mon is in the party, picked or as it picks itself, for the Box's mark and button
-export const inParty = (name) => (S.partyPicks ?? partyMons()).includes(name)
+export const inParty = (name) => partyList().includes(name)

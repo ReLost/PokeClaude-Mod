@@ -15,6 +15,9 @@ import { isHere } from '../wild.js'
 import { questEvent } from './quests.js'
 import { freshen, saveRecords, statSaving, statWrites } from './saving.js'
 import { errandEvent } from './errands.js'
+import { CREW_SIZE } from '../crew.js'
+import { partyList } from '../team.js'
+import { loadPartyPicks } from './loading.js'
 
 export const PET_LINES = ['loves it', 'wiggles happily', 'leans into your hand', 'does a little hop', 'looks very pleased']
 
@@ -45,6 +48,15 @@ export async function buddyCommand($, wanted) {
   if (!S.stats[wanted] || isGone(wanted)) return { text: displayName(wanted) + " isn't in your box. /pokemon box lists yours." }
   if (isFainted(wanted)) return { text: nameOf(wanted) + ' has fainted. /pokemon revive ' + wanted + ' takes it to a Pokémon Center.' }
   if (levelOf(wanted) < BUDDY_LEVEL) return { text: nameOf(wanted) + ' needs to be Lv. ' + BUDDY_LEVEL + " to be a buddy. It's Lv. " + levelOf(wanted) + '.' }
+  // At work for a subagent, it's out already, and comes beside the mon once that's done
+  if (S.crew.some((m) => m.mon === wanted && m.endAt === null)) return { text: nameOf(wanted) + " is working for a subagent. It can be a buddy once that's done." }
+  // A buddy is one of the party, taking a place of its own, and one picked joins the picks; a
+  // party picking itself makes room by its last, but for five buddies
+  await loadPartyPicks($)
+  const party = partyList()
+  const full = S.partyPicks ? !party.includes(wanted) && party.length >= CREW_SIZE : S.buddies.length >= CREW_SIZE
+  if (full) return { text: 'Your party is full at ' + CREW_SIZE + ', and a buddy is one of it. /pokemon party remove <mon> makes room.' }
+  if (S.partyPicks && !S.partyPicks.includes(wanted)) await $.store.set('partyPicks', (S.partyPicks = [...S.partyPicks, wanted]))
   await addBuddy($, wanted)
   return { text: nameOf(wanted) + ' comes out to keep ' + nameOf(S.mon) + ' company.' }
 }

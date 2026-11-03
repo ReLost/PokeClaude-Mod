@@ -36,7 +36,7 @@ import { waterGarden } from './play/garden.js'
 import { newsOnDesktop, openNewsOnce } from './play/news.js'
 import { checkTrainer } from './play/trainerlevel.js'
 import { OPTIONS, pokemonCommand } from './play/pokemon.js'
-import { BAND_BUTTON, battleButtons, clientFaulted, focusButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, PANE_BUTTON, retryClients, UNFOLD_BUTTON, buttonsClient, careButtons, paneButtons, evolveButtons, pressButton, topRowRows, TOP_ROW_GAP, touchSpots } from './play/buttons.js'
+import { BAND_BUTTON, battleButtons, clientFaulted, focusButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, PANE_BUTTON, retryClients, UNFOLD_BUTTON, buttonsClient, careButtons, evolveButtons, pressButton, topButtons, topRowRows, TOP_ROW_GAP, focusTip, touchSpots } from './play/buttons.js'
 import { bagNow, pickUp } from './play/bag.js'
 import { registerTabs } from './play/tabs.js'
 import { tick } from './play/ticking.js'
@@ -49,6 +49,7 @@ import { reelIn } from './play/fishing.js'
 import { errandEvent } from './play/errands.js'
 import { drawBandErrand, drawErrandRow, errandRows } from './play/errandpane.js'
 import { flushToasts, replyToast } from './play/toasts.js'
+import { focusLeft, focusOn } from './focus.js'
 import { drawTodayStrip, todayRows } from './play/today.js'
 import { noteAgentType } from './play/teams.js'
 import { bandRows } from './layout.js'
@@ -446,7 +447,7 @@ export function register(on) {
     S.narrow = desktop && e.props.bodyColumns < NARROW_COLUMNS
     S.paneColumns = e.props.bodyColumns
     const unfolded = desktop && S.paneButtonsOpen
-    const topRow = unfolded ? [buttonsClient(elements, 'to-band', [BAND_BUTTON]), buttonsClient(elements, 'card', paneButtons())] : []
+    const topRow = unfolded ? [buttonsClient(elements, 'to-band', [BAND_BUTTON]), topButtons(elements)] : []
     // ⇩ keeps a gap of its own from the rest, however they wrap beside it
     const top = unfolded ? [Box({ flexDirection: 'row', justifyContent: 'space-between', columnGap: TOP_ROW_GAP, paddingLeft: 2, paddingRight: 2, marginBottom: 1, children: topRow })] : []
     const fold = desktop && !unfolded ? [Box({ position: 'absolute', top: 0, right: 2, children: [buttonsClient(elements, 'card', [UNFOLD_BUTTON])] })] : []
@@ -463,7 +464,7 @@ export function register(on) {
       const rows = trainer === null ? 0 : trainerRowRows(e.props.bodyColumns)
       // The scene as tall as the trainer's tallest mon makes it, whichever is out now
       const scene = trainer === null ? 0 : Math.max(0, trainerTeamRows() - bandRows())
-      const spare = e.props.scroll.bodyRows - FOCUS_ROWS - others - rowsWanted() - scene
+      const spare = e.props.scroll.bodyRows - FOCUS_ROWS - (desktop && focusOn() ? 1 : 0) - others - rowsWanted() - scene
       S.trainerRowFor = sized
       S.trainerRows = rows > 0 && spare >= 1 + rows ? rows : 0
       S.trainerFit = trainer === null ? null : rows + 1 + ' rows wanted, ' + spare + ' spare'
@@ -475,8 +476,14 @@ export function register(on) {
     // Focus at hand in the bottom right corner, Cozy mode too, and a small DEBUG in the left one
     // while debug is on, a docked pane's spare rows pushing them down to the corners
     const debugMark = S.probe ? elements.Text({ dimColor: true, children: ['DEBUG' + (trainer !== null && S.trainerFit ? '  · trainer row: ' + S.trainerFit : '')] }) : Box({})
-    const focus = desktop ? [Box({ flexGrow: 1 }), Box({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingX: 2, children: [debugMark, Box({ flexDirection: 'row', gap: 1, children: [photoButton(elements), focusButton(elements)] })] })] : []
-    const maxRows = e.props.scroll.bodyRows - (desktop ? FOCUS_ROWS : 0) - (unfolded ? topRowRows() : 0) - todayRows(today) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS + (gym.framed ? FRAME_ROWS : 0) : 0) - (big ? 1 + S.trainerRows : 0)
+    // Over the 🎧 its words while the pointer is, and else the minutes of focus left while it's
+    // on, the corner's own Client too small to hold them
+    const overFocus = S.focusHover ? focusTip() : focusOn() ? focusLeft() + ' min' : null
+    const words = (text) => elements.Text({ dimColor: true, wrap: 'truncate-end', children: [text] })
+    const focusRow = desktop && focusOn() ? [Box({ flexDirection: 'row', justifyContent: 'flex-end', paddingX: 2, children: [words(overFocus)] })] : []
+    const focusWords = overFocus && focusRow.length === 0 ? [Box({ position: 'absolute', top: -1, right: 2, children: [words(overFocus)] })] : []
+    const focus = desktop ? [Box({ flexGrow: 1 }), ...focusRow, Box({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingX: 2, children: [debugMark, Box({ flexDirection: 'row', gap: 1, children: [photoButton(elements), focusButton(elements)] }), ...focusWords] })] : []
+    const maxRows = e.props.scroll.bodyRows - (desktop ? FOCUS_ROWS + focusRow.length : 0) - (unfolded ? topRowRows() : 0) - todayRows(today) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS + (gym.framed ? FRAME_ROWS : 0) : 0) - (big ? 1 + S.trainerRows : 0)
     // An evolution the mon is ready for that waits for you has its button under the mon's meters
     const evolveButton = desktop ? evolveButtons(elements, await bagNow($), true) : null
     const site = { maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), fill: desktop, careButton, touchSpot, hatchButton, openButton, evolveButton }
@@ -516,6 +523,11 @@ export function register(on) {
       await pressButton($, e.data.press)
       // What the press changed, the tabs show once it's done
       panesChanged()
+    }
+    // The pointer over the 🎧, for the pane to show its words
+    if (e.data?.hover === 'focus') {
+      S.focusHover = e.data.over === true
+      $.ui.invalidate('ui.render')
     }
     if (typeof e.data?.trainerName === 'string') await nameTrainer($, e.data.trainerName)
     if (typeof e.data?.tradeCode === 'string') replyToast($, (await pokemonCommand($, { args: 'trade import ' + e.data.tradeCode })).text)

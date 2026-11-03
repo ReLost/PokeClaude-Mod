@@ -187,7 +187,7 @@ test("the Bag tells who waits ahead, where and in how many days of work, and the
   expect(errandsAhead({})[0]).toBe('💬 Someone waits at 🌙 Mt. Moon, today')
   expect(placeLine({})).toMatch(/ 💬 Super Nerd Miguel is here\.$/)
   // The map marks the places someone waits at with a small bubble
-  expect(mapSvg({}, indexOf('Mt. Moon'), (name) => Boolean(waitingAt(name))).match(/fill="#4a90d9"/g)?.length).toBeGreaterThan(0)
+  expect(mapSvg({}, { today: indexOf('Mt. Moon'), waiting: (name) => Boolean(waitingAt(name)) }).match(/fill="#4a90d9"/g)?.length).toBeGreaterThan(0)
   S.cozy = true
   expect(errandsAhead({})).toEqual([])
   S.cozy = false

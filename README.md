@@ -182,7 +182,8 @@ time trade them a mon as a code, which evolves on arrival if it's one that evolv
 The Today strip at the top of the desktop's Pokémon tab tells the day at a glance: where you
 are, the day's quests, your streak, and the errand under way. Toasts that come together come out as
 one, and Settings, which you can search, can keep only the important ones. When you need to
-concentrate, focus keeps wild mons and story battles away for 30, 60, or 120 minutes.
+concentrate, focus keeps wild mons and story battles away for 30, 60, or 120 minutes, the pane
+quiet the while: its buttons as icons, the Today strip down to Today and its ▾, and the minutes left over the 🎧.
 
 ### Autopilot
 
@@ -205,7 +206,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `sleep` | Tuck it in so its meters drain slower, or wake it |
 | `stats` | Its level, XP, evolution, meters, and friendship |
 | `nickname <name>` | Give it a nickname |
-| `buddy <mon>`, `buddy off` | Show a mon of Lv. 30+ beside yours, or put it away |
+| `buddy <mon>`, `buddy off` | Show a mon of Lv. 30+ beside yours, one of your party's five, or put it away |
 | `center` | Get its HP back at a Pokémon Center |
 | `revive [mon]` | Take a fainted mon to a Pokémon Center |
 | `evolve [mon]`, `stop` | Evolve with a stone, a trade, or friendship, pick what Eevee becomes, or cancel |
@@ -223,7 +224,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `photo` | A photo of the scene as it is now, saved as a page under `~/.claude/pokemon-photos` and opened; the 📷 at the pane's foot does it too |
 | `travel <place>`, `travel back` | Fast Travel, once you've worked a day at every place: a trip a day to a place for its wild Pokémon and fishing, and back to the journey |
 | `bicycle on`, `bicycle off` | Ride the Bicycle once a 15-day streak brings it (on by default): wild mons every 15 to 30 minutes of work, or every 20 to 40 with it off |
-| `party`, `party add <mon>`, `party remove <mon>` | The mons that come out for subagents, up to 5, and who each works for; on the desktop the 👥 Party tab shows them with the mon on show and the buddies, their HP, and buttons to heal, order, and assign them |
+| `party`, `party add <mon>`, `party remove <mon>` | Your party, up to 5, its buddies among them, the rest coming out for subagents, and who each works for; on the desktop the 👥 Party tab shows them with the mon on show, their HP, and buttons to heal, order, assign, and make one a buddy |
 | `party up <mon>`, `party down <mon>`, `party auto`, `party picked` | Order the picks, or let the box's best come out again, or pick them yourself |
 | `party assign <agent> <mon>`, `party unassign <agent>` | Send the same mon out for every subagent of a type, like `explore`, or stop |
 | `favorite [mon]` | Pick the mon your Trainer Card shows |

@@ -19,7 +19,7 @@ the end, [every command in detail](#every-command-in-detail).
 | A subagent runs | Drops a Poké Ball that wobbles while the subagent works and pops when it ends, or when the agent list stops reporting it at work, as for a teammate in its own pane. Past six, the last slot shows `+n`. With other mons in your box, the ball opens and one steps out to work beside yours, showing that subagent's thinking and tools in its own bubble, flinching when its calls fail, and hopping when it finishes before it goes back in. Each agent type met is kept for the Party tab, where a mon can be tied to it | `agent.spawn`, `turn.step`, `tool.call` (that agent), `turn.complete`, `$.agent.list()` |
 | A turn ends | Hops twice, unless you interrupted it | `turn.complete` (main agent only) |
 | A turn ends with an answer | Earns XP, and may level up or evolve | `turn.complete` (main agent only) |
-| A turn ends with an answer, now and then | Hops and digs up an item, as Pickup does in the games: one turn in 50, mostly a berry or a Potion, now and then a Sitrus Berry or a Super Potion, and one time in twenty a Rare Candy. Once the Bag is open, and never in Cozy mode | `turn.complete` (main agent only) |
+| A turn ends with an answer, now and then | Hops and digs up an item, as Pickup does in the games: one turn in 50, mostly a berry or a Potion, now and then a Sitrus Berry or a Super Potion, and one time in twenty a Rare Candy. Beside it a mound of earth comes up, clods flying, and the item rises out of it to sit there a moment, its picture in the mon's bubble the while. Once the Bag is open, and never in Cozy mode | `turn.complete` (main agent only) |
 | A turn ends | Toasts, in one line, any ribbon, achievement, or Type Medal tier the Trainer Card unlocked since the last turn, whatever the toast level. The first time it only notes what is already there. Of the toasts the turn brought, the first goes out at once, the rest together as it ends | `turn.complete` (main agent only) |
 | You close a tab on the desktop | Its button comes back to the pane's top row. The mon's own pane, closed by hand, goes back to the band and stays there | `ui.close` |
 | A wild mon is due | Walks home, and the strip widens as the foe walks in from the left | `tool.call` (main agent only), the shared `wildAt` store key |
@@ -78,12 +78,17 @@ other mons than the one on show, the subagent gets the next one free, highest le
 in the variant and nickname it was saved with. `/pokemon party add <mon>` and `/pokemon
 party remove <mon>` pick the party yourself, and then mons come out in their order, which
 `/pokemon party up <mon>` and `party down <mon>` change; `party auto` lets the box's best come
-out again, and `party picked` keeps the party as it stands to pick from. On the desktop the
-👥 Party tab, a button along the pane's top, shows the mon on show, the party, and the buddies,
-each with its picture, level, HP bar, and what it's up to (free, working, fainted, at the
+out again, and `party picked` keeps the party as it stands to pick from. A buddy is one of
+the party's five, walking beside the mon on show rather than working: `/pokemon buddy <mon>`
+brings it into the party, added to the picks when you pick them, or, a party you pick being full, says so; a party picking itself makes room by its last, and a mon at work for a subagent becomes a buddy once it's done, and one taken out of the party
+goes back in its ball. On the desktop the
+👥 Party tab, a button along the pane's top, shows the mon on show and the party, its buddies ☆ among it,
+each with its picture, level, HP bar, and what it's up to (free, working with the tool its
+subagent runs or its thinking, a ☆ buddy beside the mon on show, fainted, at the
 Pokémon Center, the agent types it comes out for), with buttons to show it, heal it with the
 Bag's Potion, Super Potion, or Revive, send the mon on show to the Center, order and take out
-the picks, add the box's best, choose Auto or Picked, and tie a mon to an agent type from
+the picks, add the box's best, choose Auto or Picked, make a mon of Lv. 30 or more a ☆ Buddy
+or put one away, and tie a mon to an agent type from
 those met so far. Each mon there tells how far it is from evolving (levels to go, friendship as
 X/220, or the stone or Link Cable and whether the Bag holds one), and its ⚔ opens its moves,
 the next TM its tool calls bring, and a button for each TM in the Bag it doesn't know yet. On
@@ -230,9 +235,12 @@ decorations and the sky with it. About half the wild mons that come by chance ar
 there in Red and Blue. The Pokédex tab tells today's place and its mons not caught yet,
 `/pokemon map` lists the places, each one's mons caught, and today's, and `/pokemon map on`,
 or the World section of Settings, shows a map of them under the Pokédex tab; off, the default,
-a Map button there opens it in a tab of its own. Under the map is Fast Travel, which opens once
-you've worked a day at each of the 25 places, told in a toast: one trip a day, picked from the
-places with their mons caught, `/pokemon travel <place>` too, brings that place's wild mons,
+a Map button there opens it in a tab of its own. Pointing at a place's dot names it, and a click on it
+shows its card under the map, the dot ringed in white: its mons caught and, apart, those missing, seen ones
+named and the rest ???, when the journey comes there, and a hint of who waits there, never named. Under it is
+Fast Travel, which opens once
+you've worked a day at each of the 25 places, told in a toast: one trip a day, to the place
+clicked on the map, `/pokemon travel <place>` too, brings that place's wild mons,
 fishing, and scenery till the day ends or you go back, ↩ or `/pokemon travel back`. The
 journey stays where it is, and so do what goes by it: the story's moments, the errands, the
 legends, Snorlax, Pickup's finds, the tour, and the day's tallies. The Tower's mons come as
@@ -281,9 +289,11 @@ to 30 minutes of work, unless /pokemon bicycle off puts it away. The Bag lists t
 still to come. Cozy mode keeps the balls and sets the rest aside.
 
 The desktop's Pokémon tab has the Today strip at its top: today's place, the day's quests
-done, your streak of workdays, focus's minutes left, and the first errand running, in one
+done, your streak of workdays, and the first errand running, in one
 line, the Egg keeping its own row, with ▾ to show the quests still to do, the errands, the
-story's next steps, and what Team Rocket holds under it. On the Indigo League a wild battle takes its line while it lasts: the foe, its level and
+story's next steps, and what Team Rocket holds under it. While focus is on the strip says Today alone,
+the day behind ▾, the minutes left over the 🎧 in the corner. While a trip is still to take today, a ✈ Trip
+in the strip opens the map. On the Indigo League a wild battle takes its line while it lasts: the foe, its level and
 types, and how the mon facing it fares by type. Cozy mode leaves the strip out. The Settings
 tab has a search field that filters the settings as you type, and each section's title folds it
 away, as last left in any session.
@@ -370,7 +380,8 @@ fits, the picture scaling down for a big foe. It grows with the pane only up to 
 pixels a pixel; past that the scene widens on its left instead, its ground, scenery, and
 decorations running on, and a wild mon takes longer strides to come in as soon as before.
 The pane's top buttons wrap onto a second line when their names don't fit on one, and go as
-their icons only once two lines aren't enough. Under 48 columns the pane draws compact: the Today strip as
+their icons only once two lines aren't enough, or while focus is on; an icon names its tab in
+a chip to its left as you point at it, nothing in the row moving. Under 48 columns the pane draws compact: the Today strip as
 icons and numbers, and the big rows' pictures smaller. The frames, the speech bubbles, and
 the bars take their colors from the app's theme, light or dark, and with debug on a small
 DEBUG sits in the pane's bottom left corner.
@@ -472,8 +483,8 @@ Below 4 rows it shows a line of text instead, like `Pikachu Lv 12 ●●●●�
 | `/pokemon pane` | Move the mon out of the band into a pane half the terminal wide, docked beside the transcript in the fullscreen layout so Claude's replies keep the left half. Run it again, or close the pane, to bring it back to the band (saved across sessions). On the main screen the pane sits above the prompt instead. On the desktop only the mon's tab opens as a session starts, with a row of buttons along its top for the Pokédex, Box, Party, Bag, Garden, Gyms, Journal, Settings, and Trainer Card tabs as each opens, a tab open already leaving its button out until it closes, and ⇩ Band to move the mon to the band; there a ⇧ Pane button moves it back. The row starts folded under a ⋯ in the pane's corner, and ⌃ folds it again, as you last left it |
 | `/pokemon stats` | Show the level, XP to the next one, how it evolves, the meters, its friendship, and your pets and feeds. Friendship (0 to 255) grows 3 a pet, 2 a feed, 1 a turn answered with both meters at half or more, and 2 a level, and drops 10 when the mon faints and to 0 when it runs away. A mon raised before friendship was counted starts at 70 plus its level, at most 150 |
 | `/pokemon box` | List every mon you've raised, highest level first. On the desktop it also opens the Box, a tab the 📦 Box button along the top of the mon's pane opens too: your mons as a grid with their levels, friendship hearts, and marks (★ on show, ☆ buddy, ◆ holds an Everstone, ✨ can evolve now, by its level, its friendship, or a stone or trade the Evolve button would offer). Radio rows above the grid order it by level, Pokédex number, friendship, or newest catch, show all or only the mons that can evolve now, and all types or one. Click one for its card and buttons to put it on show or make it a buddy. The card ends with the mon's diary: when you met (for a mon from before 0.64, its kind's first catch in the Pokédex) and the time, days, and turns you have worked together, counted from each answered turn it was on show or a buddy for. 10, 50, and 100 hours together earn it the Work, Partner, and Best Friends Ribbons, each toasted and written in the journal once, and the week's summary in the journal names the mon of the week, the one you spent the most time with. Cozy mode leaves the ribbons and the mon of the week out. Under the card, the mons released in the last week, a click bringing one back |
-| `/pokemon party` | List your party, the mons in your box beside the one on show, highest level first, up to 5, and the subagent each one works for. Fainted mons, ones that ran away, and ones lost in a nuzlocke stay out of it |
-| `/pokemon party add <mon>`, `/pokemon party remove <mon>`, `party up <mon>`, `party down <mon>`, `party auto`, `party picked` | Pick your party from your box, up to 5, saved across sessions, or let the box's best come out (auto). Mons come out in their order, which up and down change. The first change starts from the party as it stands, and a mon you take out while it works finishes its subagent first |
+| `/pokemon party` | List your party, up to 5: its buddies first and then the box's best by level, or your picks in their order, with the subagent each one works for or, for a buddy, that it walks beside the mon on show. Fainted mons, ones that ran away, and ones lost in a nuzlocke stay out of it |
+| `/pokemon party add <mon>`, `/pokemon party remove <mon>`, `party up <mon>`, `party down <mon>`, `party auto`, `party picked` | Pick your party from your box, up to 5, saved across sessions, or let the box's best come out (auto). Mons come out in their order, which up and down change. The first change starts from the party as it stands, and a mon you take out while it works finishes its subagent, a buddy you take out going back in its ball, first |
 | `/pokemon party assign <agent> <mon>`, `/pokemon party unassign <agent>` | Tie a mon from your box to an agent type, like `explore`, `plan`, or one of your own agents' names, so you can tell which agent is working or done by who steps out (saved across sessions). The mon comes out for that type alone, outside the party of 5, and a mon works for one type at a time, so assigning it again moves it. When it's busy with another subagent of its type, or fainted, that subagent gets the next mon from the party |
 | `/pokemon new <mon>` | In free mode, fetch a mon from any generation of the sprites in Credits (gen 1 to 5) and show it. It's saved in the mod's store, so it stays through plugin updates and shows up in every session. Moves come from its types, using gen 1 animations. A mon takes 3 to 16 KB of the store, which holds 4 MiB at most, so it fetches no more once the save passes 3 MiB, leaving room for the mons evolutions, Eggs, and events fetch |
 | `/pokemon new random`, `/pokemon new gen<N>` | Fetch a random mon you don't have yet, from gen 2 to 5 or from gen N |
@@ -483,10 +494,10 @@ Below 4 rows it shows a line of text instead, like `Pikachu Lv 12 ●●●●�
 | `/pokemon photo` | Save a photo of the scene as it is drawn now, the mon with its foe or party and today's place, its buddies' rows under it, as a page under `~/.claude/pokemon-photos` named by the moment, with a caption, and open it in the browser; the 📷 beside the 🎧 at the Pokémon tab's foot does the same, Cozy mode too |
 | `/pokemon map` | Kanto's 25 places, a new one each day of work, today's marked, with each one's mons caught of all of them, and today's not caught yet |
 | `/pokemon toasts all`, `/pokemon toasts important` | Which toasts show (all by default, saved): every one, or only the important ones, a mon met or caught, a level, an evolution, a badge, a ribbon or another Trainer Card unlock, the story's and the errands' people, what you must act on; the rest, an item found, a foe's move, a tip, a quest, is left out, the journal still noting the items found. Either way toasts that come within a second and a half of each other come out as one, the first at once, or as soon as the turn, command, or click that brought them ends |
-| `/pokemon focus 30`, `focus 60`, `focus 120`, `focus off` | Focus for that many minutes, in every session: no wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, told when it is over; your mon still grows with your work. In Settings as radio buttons, and on the desktop a 🎧 in the Pokémon tab's bottom right corner, Cozy mode too, its words showing to its left as you point at it, starts it for as long as last time, an hour at first, and while it lasts says the minutes left and stops it |
+| `/pokemon focus 30`, `focus 60`, `focus 120`, `focus off` | Focus for that many minutes, in every session: no wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, told when it is over; your mon still grows with your work. In Settings as radio buttons, and on the desktop a 🎧 in the Pokémon tab's bottom right corner, Cozy mode too, its words showing over it as you point at it, so it and the 📷 stay put, starts it for as long as last time, an hour at first, and while it lasts says the minutes left and stops it, the minutes left showing over it, so it stays put. While it lasts the pane keeps quiet: the top buttons as icons, and the Today strip only Today and its ▾, the day behind it |
 | `/pokemon bicycle on`, `/pokemon bicycle off` | Ride the Bicycle, or put it away (on once earned, saved; shown in Settings only once earned, and not in Cozy mode): wild mons every 15 to 30 minutes of work, or every 20 to 40 |
 | `/pokemon travel <place>`, `/pokemon travel back`, `/pokemon travel` | Fast Travel, once you've worked a day at each of Kanto's 25 places: one trip a day to a place other than today's, its wild Pokémon, fishing, and scenery till the day ends; `back` returns to the journey, and `travel` alone says how it stands. The story, the errands, the legends, and Snorlax stay with the journey. Cozy mode sets it aside |
-| `/pokemon map on`, `/pokemon map off` | Show the map of Kanto, and Fast Travel under it, in the Pokédex tab, or in a Map tab of its own that a button there opens (off by default, saved): the places joined by their roads, each dot green with every mon of it caught, gold with some, today's ringed |
+| `/pokemon map on`, `/pokemon map off` | Show the map of Kanto, and Fast Travel under it, in the Pokédex tab, or in a Map tab of its own that a button there opens (off by default, saved): the places joined by their roads, each dot green with every mon of it caught, gold with some, today's ringed and the next day's in a faint dashed ring, a blue speech bubble by a place where someone waits: a person of an errand, or your rival or Team Rocket |
 | `/pokemon backup` | Back up the whole save to `~/.claude/pokemon-mod-backups`, outside the store's own file. Backups from before, in `~/.claude/pokemon-pane-backups`, are copied there once. It also backs itself up as a session starts (at most once an hour) and before a release or a nuzlocke loss. The newest 10 backups are kept, plus the first of each of the last 7 days |
 | `/pokemon restore`, `/pokemon restore <backup>` | List the backups, newest first, with the mon each shows, or bring one back at once. The save as it stands is backed up first, so a restore can be undone. Other open sessions pick it up on `/reload-plugins` |
 | `/pokemon catch` | Throw your ball at the wild mon. The odds rise as its HP falls |

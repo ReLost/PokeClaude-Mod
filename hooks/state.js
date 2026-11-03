@@ -45,7 +45,7 @@ export const S = {
   // The mon whose moves the Party tab shows
   partyMovesOf: null,
   // Fast Travel: the day's trip as saved, the places of Kanto worked a day at, and the place
-  // picked in the map's list before travelling
+  // clicked on the map, its card shown, before travelling
   trip: null,
   tourCount: 0,
   travelPick: null,
@@ -86,6 +86,12 @@ export const S = {
   facing: 'left',
   lastActive: 0,
   hopStart: -HOP_TICKS,
+  // Pickup's find being dug up beside the mon, { item, at, x }, as dig.js draws it
+  dig: null,
+  // The pointer over the Focus button, as its Client says, for the pane to show its words
+  focusHover: false,
+  // What the party's working mons are at, as the Party tab was last drawn
+  partyWork: '',
   wanderTarget: null,
   restUntil: 0,
   petUntil: 0,

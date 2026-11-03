@@ -2,7 +2,8 @@ import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, BAND, paints, run, startedWith, toastsOf } from '../tests/helpers.ts'
 import { WILD } from './dex.js'
 import { mapSvg } from './map-art.js'
-import { placeLine, ROADS, ROUTES, routeFor, wildPool } from './routes.js'
+import { placeDetails } from './ahead.js'
+import { nextPlaceIndex, placeLine, ROADS, ROUTES, routeFor, wildPool } from './routes.js'
 import { sceneryStamp } from './scenery.js'
 import { S } from './state.js'
 import { xpAt } from './levels.js'
@@ -40,7 +41,7 @@ test("today's place tells which of its mons aren't caught yet, and the map marks
   S.route = { index: 3, day: '2026-11-02' }
   const dex = { caterpie: { seen: 1, caught: 1 }, metapod: { seen: 1, caught: 1 }, weedle: { seen: 1 } }
   expect(placeLine(dex)).toBe('Today: 🌲 Viridian Forest. Not caught here yet: Weedle, Kakuna, and Pikachu.')
-  const svg = mapSvg(dex, 3)
+  const svg = mapSvg(dex, { today: 3 })
   expect(svg).toContain('Viridian Forest')
   expect(svg).toContain("Diglett&#39;s Cave")
   expect(svg.match(/stroke="#ff6a6a"/g)).toHaveLength(1)
@@ -106,4 +107,29 @@ test('Cozy mode stays where it is, with no scenery and no map', { timeoutMs: 600
   expect(saved.route).toEqual({ index: 4, day: '2026-10-01' })
   expect(paints(blits.at(-1), GRASS)).toBe(false)
   expect(await run($, 'map')).toBe('Routes and the map are set aside in Cozy mode. /pokemon mode trainer brings them back as they were.')
+})
+
+test("the map rings the next day's place faintly beside today's, the journey going round Kanto", () => {
+  const dashed = (svg: string) => svg.match(/stroke-dasharray="0.9 0.7"/g)?.length ?? 0
+  expect(dashed(mapSvg({}, { today: 0, next: 1 }))).toBe(1)
+  expect(dashed(mapSvg({}, { today: 0 }))).toBe(0)
+  Object.assign(S, { cozy: false, nowMs: 0, route: { index: ROUTES.length - 1, day: '1970-01-01' } })
+  expect(nextPlaceIndex()).toBe(0)
+  S.route = null
+  expect(nextPlaceIndex()).toBe(-1)
+})
+
+test("a place's card tells its mons, caught ticked and seen named, and when the journey comes, the place ringed on the map", () => {
+  Object.assign(S, { cozy: false, nowMs: 0, errands: {}, route: { index: 0, day: '1970-01-01' } })
+  const dex = { pidgey: { seen: 1, caught: 1 }, rattata: { seen: 1 } }
+  expect(placeDetails(0, dex)).toEqual({ title: ROUTES[0].icon + ' Route 1 · 1/2 caught', caught: 'Caught: Pidgey', missing: 'Missing: Rattata', complete: false, notes: ['The journey is here today.'] })
+  expect(placeDetails(1, {}).caught).toBe('Caught: none yet')
+  expect(placeDetails(1, {}).missing).toBe('Missing: ' + ROUTES[1].mons.map(() => '???').join(', '))
+  expect(placeDetails(0, { pidgey: { caught: 1 }, rattata: { caught: 1 } }).missing).toBe('Every mon of it caught ✓')
+  expect(placeDetails(1, {}).notes).toEqual(['The journey comes here the next day of work.'])
+  expect(placeDetails(5, {}).notes[0]).toBe('The journey comes here in 5 days of work.')
+  // The place picked is ringed in white on the map
+  expect(mapSvg(dex, { today: 0, picked: 3 })).toContain('stroke="#ffffff"')
+  expect(mapSvg(dex, { today: 0 })).not.toContain('stroke="#ffffff"')
+  S.route = null
 })

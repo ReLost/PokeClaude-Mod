@@ -1,7 +1,7 @@
 // The mons' records and the Pokédex in the store every session shares: saved, read back
 // fresh, and counted.
 
-import { caughtCountOf, hasShinyCharm, mergedDexEntry } from '../dex.js'
+import { caughtCountOf, hasShinyCharm, isCaught, mergedDexEntry } from '../dex.js'
 import { S } from '../state.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
@@ -23,6 +23,19 @@ export async function markDex($, key, patch) {
     toast($, '✨ Every Pokémon but Mew caught! Professor Oak gives you the Shiny Charm: shiny Pokémon turn up three times as often.')
     note($, 'unlock', 'Got the Shiny Charm for a Pokédex complete but for Mew')
   }
+}
+
+// The Pokédex forgets a species was caught, as debug's uncatch asks: seen it stays, its catches,
+// shiny catch, and story gone. Gives whether it had it as caught.
+export async function forgetCaught($, key) {
+  const saved = await $.store.get('dex')
+  const dex = saved && typeof saved === 'object' ? { ...saved } : {}
+  if (!isCaught(dex[key])) return false
+  dex[key] = { seen: dex[key].seen ?? dex[key].caught }
+  await $.store.set('dex', dex)
+  S.caughtCount = caughtCountOf(dex)
+  panesChanged()
+  return true
 }
 
 // A count kept in the store for the Trainer Card's records and achievements, one more

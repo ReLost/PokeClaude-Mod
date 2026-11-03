@@ -1,0 +1,63 @@
+// The desktop pane's top buttons drawn as icons alone, for play/buttons.js: props.buttons are
+// the buttons' keys, labels, and tips naming what each opens, props.cell the columns each icon
+// takes. The icons stand right-aligned in cells of that width, a column between, wrapping onto
+// lines of as many as fit, so where each one is follows from the Client's columns. The pointer
+// over one shows its tip in a chip to its left, in place of the icons it covers and as wide as
+// they are, so nothing moves; a click on one posts its press. They are words, not Buttons, as
+// the mon's spots are, since a Button keeps the pointer's moves over it from the Client.
+// The Client grows into the row's free width, so a chip left of the first icon has room.
+
+// No icon under the pointer, and none pressed
+const NONE = { over: -1, down: -1 }
+
+export default function Icons(props, surface) {
+  const { Box, Text } = surface.elements
+  const stride = props.cell + 1
+  const perLine = Math.max(1, Math.floor((surface.columns + 1) / stride))
+  const lines = []
+  for (let i = 0; i < props.buttons.length; i += perLine) lines.push(props.buttons.slice(i, i + perLine))
+  // Where a line's first icon starts, the line right-aligned
+  const startOf = (line) => surface.columns - (lines[line].length * stride - 1)
+  // The icon at a cell of the region, or -1
+  const iconAt = (x, y) => {
+    if (y < 0 || y >= lines.length) return -1
+    const j = Math.floor((x - startOf(y)) / stride)
+    const within = (x - startOf(y)) % stride < props.cell
+    return j >= 0 && j < lines[y].length && within ? y * perLine + j : -1
+  }
+  // An event can come before the draw after the last one, so it reads the state as it is now
+  const current = () => surface.state ?? NONE
+  const set = (next) => {
+    const now = current()
+    if (next.over !== now.over || next.down !== now.down) surface.setState(next)
+  }
+  surface.onPointer((e) => {
+    const over = e.type === 'leave' ? -1 : iconAt(e.x, e.y)
+    if (e.type === 'down' && e.button === 'left') return set({ over, down: over })
+    if (e.type === 'up' && e.button === 'left') {
+      if (over !== -1 && current().down === over) surface.post({ press: props.buttons[over].key })
+      return set({ over, down: -1 })
+    }
+    set({ over, down: current().down === over ? over : -1 })
+  })
+  const { over } = surface.state ?? NONE
+  const cell = ({ key, label, bold }) => Box({ key: 'cell-' + key, width: props.cell, flexShrink: 0, children: [Text({ bold, children: [label] })] })
+  const rows = lines.map((line, l) => Box({ key: 'line-' + l, width: '100%', flexDirection: 'row', justifyContent: 'flex-end', columnGap: 1, children: lineCells(line, l) }))
+  return Box({ flexDirection: 'column', width: '100%', children: rows })
+
+  // A line's cells, the one under the pointer with its tip in a chip in place of the cells it
+  // covers to its left, as wide as they are, so the line keeps its width and nothing moves
+  function lineCells(line, l) {
+    const j = over - l * perLine
+    const tip = line[j]?.tip
+    if (!tip) return line.map(cell)
+    const width = tip.length + 2
+    const covered = Math.min(j, Math.ceil((width + 1) / stride))
+    // No wider than the room left of the icon, a column short of it, so the line keeps its width
+    const room = startOf(l) + j * stride - 1
+    const slot = Math.min(Math.max(width, covered * stride - 1), room)
+    // The cells don't give way, and the tip, on one line, is cut short only where room runs out
+    const chip = Box({ key: 'chip', width: slot, flexShrink: 0, justifyContent: 'flex-end', children: [Box({ flexShrink: 1, minWidth: 0, paddingX: 1, backgroundColor: 'text', children: [Text({ color: 'inverseText', wrap: 'truncate-end', children: [tip] })] })] })
+    return [...line.slice(0, j - covered).map(cell), chip, ...line.slice(j).map(cell)]
+  }
+}
