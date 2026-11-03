@@ -17,12 +17,6 @@ export function modeBusy() {
   return null
 }
 
-// A toast Cozy mode leaves out, keeping to the big moments: a mon met or caught, a level, an
-// evolution
-export function smallToast($, text) {
-  if (!S.cozy) $.ui.toast(text)
-}
-
 // The mode as saved, and what it sets aside for now, the saved settings, Egg, and presents
 // left as they are
 export async function applyMode($) {

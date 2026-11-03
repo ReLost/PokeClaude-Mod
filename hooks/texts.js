@@ -373,6 +373,8 @@ export const HELP = [
     ['events', 'The calendar\'s events', () => onOff(S.eventsOn)],
     ['weather', 'Stars and the moon at night, clouds at dawn and dusk, rain after a run of errors', () => onOff(S.weatherOn)],
     ['map on|off', "The map of Kanto's places under the Pokédex tab", () => onOff(S.mapOn)],
+    ['toasts all|important', 'Which toasts show: all, or only the important ones, a catch, a level, an evolution, a badge, the story', () => (S.toastsImportant ? 'important' : 'all')],
+    ['focus off|30|60|120', 'Focus for a while: no wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, for 30, 60, or 120 minutes', () => (S.nowMs < S.focusUntil ? String(S.focusMinutes) : 'off')],
     ['bicycle on|off', 'Ride the Bicycle once a 15-day streak brings it: on, wild mons come every 15 to 30 minutes of work; off, every 20 to 40', () => onOff(S.bikeOn)],
     ['nuzlocke', 'A fainted mon is lost for good', () => onOff(S.nuzlockeOn)],
   ]],

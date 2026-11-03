@@ -29,7 +29,7 @@ import { gardenOf, gardenText } from '../garden.js'
 import { takeGardenBerry } from './garden.js'
 import { newsText } from '../news.js'
 import { isOpen, roadmapLines, shutReply } from '../trainerlevel.js'
-import { andList, boxText, dexText, HELP, helpText, settingsText, statsText } from '../texts.js'
+import { andList, boxText, dexText, HELP, helpText, orList, settingsText, statsText } from '../texts.js'
 import { isHere } from '../wild.js'
 import { runOn } from '../workdays.js'
 import { yearText, yearView } from '../yearly.js'
@@ -67,6 +67,7 @@ import { useCommand } from './using.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { errandCommand, errandEvent, pickCommand } from './errands.js'
 import { storyCommand } from './story.js'
+import { FOCUS_MINUTES } from '../focus.js'
 
 // What a fainted mon can't do, and what a mon that's gone can't do either
 const DOWN_WAITS = ['pet', 'feed', 'attack', 'catch', 'evolve', 'sleep']
@@ -312,6 +313,10 @@ export async function pokemonCommand($, e) {
     return { text: S.mapOn ? 'The Pokédex tab shows the map of Kanto under its mons.' : 'The Pokédex tab leaves the map out. /pokemon map still lists the places.' }
   } else if (asked === 'bicycle on' || asked === 'bicycle off') {
     return bicycleCommand($, asked === 'bicycle on')
+  } else if (asked === 'toasts all' || asked === 'toasts important') {
+    return toastsCommand($, asked === 'toasts important')
+  } else if (asked === 'focus' || asked.startsWith('focus ')) {
+    return focusCommand($, asked.slice('focus'.length).trim())
   } else if (asked === 'birthday' || asked.startsWith('birthday ')) {
     return birthdayCommand($, asked.slice('birthday'.length).trim())
   } else if (asked === 'event') {
@@ -582,4 +587,27 @@ async function bicycleCommand($, on) {
   await $.store.set('bicycle', on)
   panesChanged()
   return { text: on ? 'You ride the Bicycle: wild mons come every 15 to 30 minutes of work.' : 'The Bicycle is put away: wild mons come every 20 to 40 minutes of work.' }
+}
+
+// /pokemon toasts all|important: every toast, or only the important ones, a catch, a level,
+// an evolution, a badge, the story's
+async function toastsCommand($, important) {
+  S.toastsImportant = important
+  await $.store.set('toasts', important ? 'important' : 'all')
+  panesChanged()
+  return { text: important ? 'Only the important toasts show now: a catch, a level, an evolution, a badge, the story. The journal keeps the rest.' : 'Every toast shows again.' }
+}
+
+// /pokemon focus 30|60|120|off: no wild mons, rival, or Team Rocket, and only the important
+// toasts, for that many minutes, in every session; off ends it now
+async function focusCommand($, typed) {
+  const minutes = Number(typed)
+  if (typed !== 'off' && !FOCUS_MINUTES.includes(minutes)) return { text: 'Focus for ' + orList(FOCUS_MINUTES) + ' minutes, like /pokemon focus 60, or /pokemon focus off.' }
+  const now = await $.clock.now()
+  const focus = typed === 'off' ? { until: 0, minutes: S.focusMinutes } : { until: now + minutes * 60 * 1000, minutes }
+  S.focusUntil = focus.until
+  S.focusMinutes = focus.minutes
+  await $.store.set('focus', focus)
+  panesChanged()
+  return { text: typed === 'off' ? 'Focus is off: wild mons come again, and the toasts as you set them.' : '🎧 Focus for ' + minutes + ' minutes: no wild mons, and only the important toasts. Your mon still grows with your work.' }
 }

@@ -16,7 +16,7 @@ export const KEYS = [
   'wander', 'weather', 'week', 'wildAt', 'year', 'yearShown', 'autoCatch', 'autoFeed',
   'gyms', 'league', 'tradesOut', 'tradesIn',
   'autoGarden', 'garden', 'gymOpenTold', 'newsSeen', 'probe', 'showAll', 'stoneButton', 'trainerLevel',
-  'released', 'route', 'kantoMap', 'tour', 'roadBlock', 'bicycle', 'masterBall', 'errands', 'story',
+  'released', 'route', 'kantoMap', 'tour', 'roadBlock', 'bicycle', 'masterBall', 'errands', 'story', 'toasts', 'focus', 'todayOpen', 'settingsFolded',
 ]
 const WRONG = [null, 'garbage', 7, [], { a: 1 }]
 

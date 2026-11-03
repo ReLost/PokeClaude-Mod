@@ -16,7 +16,7 @@ import { dexGrid } from '../pokedex.js'
 import { knowsMove, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { isFainted, isGone, isHealing } from '../status.js'
-import { buttonsClient, radioButtons } from './buttons.js'
+import { buttonsClient, FRAME_GREY, radioButtons } from './buttons.js'
 import { pictureGrid } from './panes.js'
 import { rodNow, rodWords } from '../fishing.js'
 import { keyItemsComing, keyItemsHeld } from '../keyitems.js'
@@ -62,7 +62,7 @@ function itemCard(elements, item, count) {
   const use = BERRY_ITEMS.includes(item) ? []
     : buttons.length === 0
     ? [Text({ dimColor: true, children: ['No mon in your box can use it now.'] })]
-    : [...(buttons[0].plain ? [Text({ dimColor: true, children: ['Use it on:'] })] : []), buttonsClient(elements, 'bag-use', buttons)]
+    : [...(buttons[0].plain ? [Text({ dimColor: true, children: ['Use it on:'] })] : []), buttonsClient(elements, 'bag-use', buttons.map((b) => ({ ...b, frame: FRAME_GREY })))]
   return [Box({ flexDirection: 'column', children: [Text({ bold: true, children: [item + ' ×' + count] }), Text({ children: [itemUse(item)] }), ...use] })]
 }
 

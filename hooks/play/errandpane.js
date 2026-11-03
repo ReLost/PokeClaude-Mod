@@ -7,11 +7,11 @@ import { countOf, ERRANDS, FOSSILS, isFinished, isGiven, isPicking, pickLabel, p
 import { SPRITES } from '../frames.js'
 import { itemSvg } from '../item-icons.js'
 import { displayName } from '../names.js'
-import { NPC_SIZE, npcSvg } from '../npc-art.js'
+import { bigNpcSvg, NPC_SIZE, npcSvg } from '../npc-art.js'
 import { stillSvg } from '../paint.js'
 import { realPlaceIndex, ROUTES } from '../routes.js'
 import { S } from '../state.js'
-import { buttonsClient } from './buttons.js'
+import { buttonsClient, FRAME_GREY } from './buttons.js'
 import { whoAt } from './errands.js'
 
 const NPC_PX = 2
@@ -22,7 +22,7 @@ function errandBar({ Box, Text }, key, cells) {
   const record = S.errands[key]
   if (!record || isGiven(record) || isFinished(key, record)) return null
   const filled = Math.min(cells, Math.max(0, Math.floor((record.done / ERRANDS[key].goal) * cells)))
-  return Box({ flexDirection: 'row', children: [Text({ color: '#76b852', children: ['■'.repeat(filled)] }), Text({ dimColor: true, children: ['□'.repeat(cells - filled)] })] })
+  return Box({ flexDirection: 'row', children: [Text({ color: 'success', children: ['■'.repeat(filled)] }), Text({ dimColor: true, children: ['□'.repeat(cells - filled)] })] })
 }
 
 // The band's buttons of a pick, each by its short name, an "or" between them so they read as
@@ -48,7 +48,7 @@ function pickChoices(elements, key) {
     return sprite ? [Svg({ source: stillSvg(pick, 'default'), alt: displayName(pick), width: Math.round((sprite.width * CHOICE_HEIGHT) / sprite.height), height: CHOICE_HEIGHT })] : []
   }
   const choice = (pick) => Box({ width: CHOICE_COLUMNS, flexDirection: 'column', alignItems: 'center', children: [...picture(pick), Text({ bold: true, children: [pickLabel(pick)] })] })
-  const take = picks.map((pick) => ({ key: 'errand-pick-' + pick, label: 'Take', variant: 'primary' }))
+  const take = picks.map((pick) => ({ key: 'errand-pick-' + pick, label: 'Take', variant: 'primary', frame: FRAME_GREY }))
   return Box({
     flexDirection: 'column',
     width: CHOICE_COLUMNS * picks.length,
@@ -68,6 +68,15 @@ function shownErrand() {
   const here = ROUTES[realPlaceIndex()]?.name
   const today = running.find((key) => ERRANDS[key].at === here)
   return today ? { key: today, words: null } : null
+}
+
+// The rows the person's row takes, for the room under the scene: their picture beside their
+// lines, and a pick's choices under them
+const ERRAND_ROW_ROWS = 6
+const PICK_ROWS = 6
+export function errandRows() {
+  const shown = shownErrand()
+  return shown === null ? 0 : 1 + ERRAND_ROW_ROWS + (isPicking(shown.key, S.errands[shown.key]) ? PICK_ROWS : 0)
 }
 
 // The desktop's row under the scene for the person shown: their picture, who and where, what
@@ -92,8 +101,8 @@ export function drawErrandRow(elements) {
       flexDirection: 'row',
       alignItems: 'center',
       marginTop: 1,
-      paddingLeft: 2,
-      children: [Svg({ source: npcSvg(errand.npc), alt: errand.who, width: width * NPC_PX, height: height * NPC_PX }), Box({ flexDirection: 'column', paddingLeft: 1, flexShrink: 1, minWidth: 0, children: lines })],
+      paddingLeft: S.narrow ? 1 : 2,
+      children: [Svg({ source: bigNpcSvg(errand.npc), alt: errand.who, width: width * NPC_PX, height: height * NPC_PX }), Box({ flexDirection: 'column', paddingLeft: 1, flexShrink: 1, minWidth: 0, children: lines })],
     }),
   ]
 }

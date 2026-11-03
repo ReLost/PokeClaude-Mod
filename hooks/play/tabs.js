@@ -28,7 +28,7 @@ import { favoriteOf, newSpecies, yearRows, yearText, yearTitle, yearView } from 
 import { bagScreen } from './bagpane.js'
 import { tradesSent } from './trading.js'
 import { daysLeft, releasedLevel, releasedOf } from './releasing.js'
-import { buttonsClient, radioButtons } from './buttons.js'
+import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from './buttons.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { logOnce } from './errors.js'
 import {
@@ -49,6 +49,36 @@ const SENT_SHOWN = 5
 // under them that the Pokédex doesn't, the card, quests, trades, and the release bin
 const BOX_BUDGET = PAGE_BUDGET - 10000
 
+// A section's title, bold in capitals, as the Settings tab's are
+const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpperCase()] })
+
+// The fight to take on next, in a gold frame of its own over the rest: which it is, its type
+// and prize or when it opens, its button once you can take it on, and how the mon on show
+// would fare
+function challengeCard(elements, coming, ready) {
+  const { Box, Text } = elements
+  const gym = GYMS.includes(coming)
+  const which = gym
+    ? '🏟  Gym ' + (GYMS.indexOf(coming) + 1) + ' of ' + GYMS.length + ' · ' + coming.leader
+    : '🏆  Indigo Plateau · ' + (S.league.next + 1) + ' of ' + S.leagueRoster.length + ' · ' + coming.leader
+  const button = ready ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: (gym ? '🏟 Challenge ' : '🏆 Face ') + ready.leader, variant: 'primary', frame: FRAME_GOLD }])] : []
+  return Box({
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 1,
+    borderStyle: 'round',
+    borderColor: FRAME_GOLD,
+    paddingX: 2,
+    paddingY: 1,
+    children: [
+      Text({ bold: true, color: FRAME_GOLD, children: [which.toUpperCase()] }),
+      Text({ dimColor: true, children: [nextGymLine(coming)] }),
+      ...button,
+      Text({ children: [onShowLine(coming)] }),
+    ],
+  })
+}
+
 export function registerTabs(on) {
   // The berry garden: each plot's picture over its berry and how far it has grown, and with
   // auto garden off, buttons to plant the empty plots and pick the ripe ones
@@ -67,7 +97,7 @@ export function registerTabs(on) {
       ? [Text({ dimColor: true, children: ['Auto garden plants the empty plots and picks the ripe berries for you. /pokemon autogarden, or Settings, turns it off.'] })]
       : [
           ...(empty ? [Text({ children: ['Plant:'] }), buttonsClient(elements, 'garden-plant', Object.entries(GARDEN_BERRIES).map(([key, b]) => ({ key: 'garden-plant-' + key, label: b.emoji + ' ' + b.item })))] : []),
-          ...(ripe ? [buttonsClient(elements, 'garden-harvest', [{ key: 'garden-harvest', label: '🧺 Pick the ripe berries', variant: 'primary' }])] : []),
+          ...(ripe ? [buttonsClient(elements, 'garden-harvest', [{ key: 'garden-harvest', label: '🧺 Pick the ripe berries', variant: 'primary', frame: FRAME_GREY }])] : []),
         ]
     return holdPane(e, Box({
       flexDirection: 'column',
@@ -108,9 +138,9 @@ export function registerTabs(on) {
     const fixes = teamFixes()
     const checklist = coming && !GYMS.includes(coming) && S.league.next === 0
       ? [
-          Text({ children: ['Your team:'] }),
+          heading(elements, 'Your team'),
           ...teamRows().map((m) => Text({ children: [(m.ready ? '✅ ' : '❌ ') + nameOf(m.name) + ' Lv. ' + m.level + (m.final ? ' · fully evolved' : ' · can still evolve')] })),
-          ...(fixes.length > 0 ? [buttonsClient(elements, 'league-fixes', fixes)] : []),
+          ...(fixes.length > 0 ? [buttonsClient(elements, 'league-fixes', fixes.map((f) => ({ ...f, frame: FRAME_GREY })))] : []),
         ]
       : []
     // The leader's team, a mon seen anywhere before shown with its level against yours, and one
@@ -134,15 +164,15 @@ export function registerTabs(on) {
               Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: [titled(coming)] }), Text({ children: [coming.says] })] }),
             ],
           }),
-          Text({ children: [nextGymLine(coming)] }),
+          challengeCard(elements, coming, ready),
           ...checklist,
-          Text({ children: ['Their team:'] }),
+          heading(elements, 'Their team'),
           pictureGrid(elements, team, team.length, 'gym-team'),
           Text({ dimColor: true, children: [adviceLine(coming)] }),
-          Text({ children: ['Your best picks, a click shows one:'] }),
-          buttonsClient(elements, 'gym-picks', bestPicks(coming).map((p) => ({ key: 'gym-show-' + p.name, label: nameOf(p.name) + ' Lv. ' + p.level + ' · ' + p.word + (p.name === S.mon ? ' ★' : '') }))),
-          Text({ children: [onShowLine(coming)] }),
-          ...(ready ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: (GYMS.includes(ready) ? '🏟 Challenge ' : '🏆 Face ') + ready.leader, variant: 'primary' }])] : []),
+          heading(elements, 'Your best picks'),
+          Text({ dimColor: true, children: ['A click puts one on show:'] }),
+          // Each in a frame, so the picks read as the buttons they are
+          buttonsClient(elements, 'gym-picks', bestPicks(coming).map((p) => ({ key: 'gym-show-' + p.name, label: nameOf(p.name) + ' Lv. ' + p.level + ' · ' + p.word + (p.name === S.mon ? ' ★' : ''), frame: FRAME_GREY }))),
         ]
       : []
     // The Plateau's trainers, each in colors once met in a run or ever beaten, and grey till then
@@ -296,13 +326,13 @@ export function registerTabs(on) {
             picked.key === S.mon ? { key: 'box-show-' + picked.key, label: 'On show', dimColor: true } : { key: 'box-show-' + picked.key, label: 'Show', variant: 'primary' },
             ...(isOpen('buddies') ? [{ key: 'box-buddy-' + picked.key, label: buddyNamed(picked.key) ? 'Unbuddy' : 'Buddy' }] : []),
             ...(picked.key !== S.mon && !S.cozy ? [{ key: 'box-trade-' + picked.key, label: '🔁 Trade' }] : []),
-          ]),
+          ].map((b) => ({ ...b, frame: FRAME_GREY }))),
           // A trade asked for waits for a yes, the mon leaving the box for good
           ...(S.tradeAsk === picked.key
             ? [
                 Text({ children: ['Trade ' + nameOf(picked.key) + ' away for good? Its code, on your clipboard, is the only way back.'] }),
                 buttonsClient(elements, 'box-trade-ask', [
-                  { key: 'box-tradeyes-' + picked.key, label: '🔁 Yes, trade', variant: 'primary' },
+                  { key: 'box-tradeyes-' + picked.key, label: '🔁 Yes, trade', variant: 'primary', frame: FRAME_GREY },
                   { key: 'box-tradeno-' + picked.key, label: 'Cancel', plain: true },
                 ]),
               ]
@@ -341,7 +371,7 @@ export function registerTabs(on) {
       children: [
         Text({ bold: true, children: ['🔁 Trades'] }),
         Text({ dimColor: true, children: ["Paste a friend's code to bring their mon in. A mon's card has a Trade button to send one."] }),
-        clientsDown() ? Text({ dimColor: true, children: ['/pokemon trade import <code> brings a mon in.'] }) : elements.Client({ key: clientKey('trade-code'), module: '../trade-client.js', props: {} }),
+        clientsDown() ? Text({ dimColor: true, children: ['/pokemon trade import <code> brings a mon in.'] }) : elements.Client({ key: clientKey('trade-code'), module: '../trade-client.js', props: { frame: FRAME_GREY } }),
         ...(sent.length > 0
           ? [Text({ children: ['Sent lately, a click copies the code again:'] }), buttonsClient(elements, 'trade-sent', sent.map((t, i) => ({ key: 'trade-copy-' + i, label: '📋 ' + displayName(t.mon), plain: true })))]
           : []),

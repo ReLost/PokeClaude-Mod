@@ -5,6 +5,7 @@ import { caughtCountOf, hasShinyCharm, mergedDexEntry } from '../dex.js'
 import { S } from '../state.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
+import { toast } from './toasts.js'
 
 // Mark a mon in the Pokédex as last saved by any session, so two sessions marking at once
 // lose a mark at worst
@@ -19,7 +20,7 @@ export async function markDex($, key, patch) {
   S.caughtCount = caughtCountOf(dex)
   panesChanged()
   if (hasShinyCharm(dex) && !hasShinyCharm(saved)) {
-    $.ui.toast('✨ Every Pokémon but Mew caught! Professor Oak gives you the Shiny Charm: shiny Pokémon turn up three times as often.')
+    toast($, '✨ Every Pokémon but Mew caught! Professor Oak gives you the Shiny Charm: shiny Pokémon turn up three times as often.')
     note($, 'unlock', 'Got the Shiny Charm for a Pokédex complete but for Mew')
   }
 }

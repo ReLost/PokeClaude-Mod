@@ -48,7 +48,8 @@ test('draws Abra as pixels in an Svg on desktop, with the level and meters besid
   expect(svg.props.height).toBe(11 * 2 * PIXEL_PX)
   expect(svg.props.alt).toBe('Abra')
   const source = svgOf(svg)
-  expect(source).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 52 22"/)
+  // Its own size the largest it is drawn at, 7.92 CSS pixels a pixel, so a wider pane leaves the room on its left
+  expect(source).toMatch(/^<svg width="412" height="174" xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 52 22"/)
   const abra = SPRITES.abra.variants.default.palette
   expect(abra.some((hex) => source.includes(`fill="${hex.toLowerCase()}"`))).toBe(true)
   expect(await ui.find({ type: 'Text', text: '●●●●○' })).toBeDefined()

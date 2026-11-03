@@ -3,7 +3,7 @@ import { cardHtml, trainerXp } from './card.js'
 import { emblemSvg } from './emblem.js'
 import { levelForXp, roadmapLines, TRAINER_LEVELS } from './trainerlevel.js'
 
-const PANE = { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} }
+const PANE = { title: 'Pokémon', isFocused: false, bodyColumns: 110, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} }
 
 // A session showing Pidgey on the desktop, its pane's buttons out, every feature opening by the
 // Trainer level unless the save says showAll
@@ -29,7 +29,8 @@ async function startedWith($, on, extra: Record<string, unknown> = {}) {
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('ui.close', () => ({ value: undefined }))
   on('ui.toast', ($, e) => {
-    toasts.push(e.text)
+    // A toast of several, as the mod groups a burst, counts as each of them
+    toasts.push(...e.text.split('\n'))
     return { value: undefined }
   })
   on('ui.log', () => ({ value: undefined }))

@@ -52,7 +52,8 @@ async function startedWith($, on, { files = {} as Record<string, string>, now = 
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('ui.close', () => ({ value: undefined }))
   on('ui.toast', ($, e) => {
-    toasts.push(e.text)
+    // A toast of several, as the mod groups a burst, counts as each of them
+    toasts.push(...e.text.split('\n'))
     return { value: undefined }
   })
   on('ui.log', () => ({ value: undefined }))

@@ -15,9 +15,9 @@ import { isAtBuddy } from './wild.js'
 
 // Petting, feeding, sleeping, attacking, releasing, and switching mons wait while it evolves
 const WAITS_FOR_EVOLUTION = ['pet', 'feed', 'sleep', 'attack', 'release', 'catch', 'new']
-// While it eats a berry or enjoys a pet, only the commands that just show something run,
-// so nothing changes the record the berry or pet is about to fill
-const SHOWS_ONLY = ['', 'list', 'help', 'stats', 'box', 'party', 'moves', 'dex']
+// While it eats a berry or enjoys a pet, only the commands that just show something, or set
+// focus or the toasts, run, so nothing changes the record the berry or pet is about to fill
+const SHOWS_ONLY = ['', 'list', 'help', 'stats', 'box', 'party', 'moves', 'dex', 'focus', 'toasts']
 export const waitsForCare = (asked) => (S.food !== null || isPetted()) && !SHOWS_ONLY.includes(asked.split(' ')[0]) && asked !== 'attack list' && !buddyFights(asked)
 
 // A foe in a buddy's row is that buddy's to fight, so attacking and throwing a ball at it

@@ -22,12 +22,16 @@ import { copySent } from './trading.js'
 import { hatchCommand } from './hatching.js'
 import { openCommand } from './presents.js'
 import { chooseStarter, chooseWelcomeMode, nextWelcomeStep, pressBirthday } from './onboarding.js'
-import { journalTitle, openBagPane, openGardenPane, openGymsPane, openBoxPane, openDexPane, openJournalPane, openPane, openSettingsPane, paneCommand, panesChanged, readFlavor } from './panes.js'
+import {
+  BAG_PANE_ID, BOX_PANE_ID, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, journalTitle, openBagPane, openBoxPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openSettingsPane, paneCommand, panesChanged, readFlavor, SETTINGS_PANE_ID,
+} from './panes.js'
 import { pokemonCommand } from './pokemon.js'
 import { probeFault } from './probe.js'
 import { challengeReady } from './gyms.js'
 import { openCard } from './trainer.js'
 import { pickCommand } from './errands.js'
+import { replyToast } from './toasts.js'
+import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
 
 // The desktop's buttons are drawn by a Client, buttons-client.js, which posts the key of
 // the one pressed. The desktop builds the pane anew on every redraw, many a second while
@@ -38,6 +42,22 @@ import { pickCommand } from './errands.js'
 // dim with an empty one. choices are { key, label } and chosen the key of the one on.
 export const radioButtons = (choices, chosen) =>
   choices.map(({ key, label }) => (key === chosen ? { key, label: '● ' + label, variant: 'primary' } : { key, label: '○ ' + label, dimColor: true }))
+
+// The frames a big button stands in, so it reads as one where the desktop draws it as bare
+// text: gold for a fight or a moment to celebrate, grey for the rest, as theme keys, so they
+// follow the app's light or dark theme. A frame takes a row over the button and one under it.
+export const FRAME_GOLD = 'warning'
+export const FRAME_GREY = 'inactive'
+export const FRAME_ROWS = 2
+
+// The Focus button in the pane's bottom right corner, a 🎧 alone, dim while focus is off, its
+// words showing to its left under the pointer: off, it starts focus for as long as last time;
+// on, it says the minutes left and stops it
+export function focusButton(elements) {
+  const on = focusOn()
+  const tip = on ? focusLeft() + ' min of focus left, click to stop' : 'Focus for ' + (S.focusMinutes || FOCUS_FIRST) + ' min'
+  return buttonsClient(elements, 'focus', [{ key: on ? 'focus-stop' : 'focus-start', label: '🎧', tip, tipBefore: true, dimColor: !on }])
+}
 
 // Spread, the buttons take even columns across the whole row, as under a picture grid
 export function buttonsClient(elements, key, buttons, spread = false) {
@@ -103,13 +123,23 @@ export function battleButtons(elements) {
 // prompt, where the mon moves back to, and on its right the Pokédex, Box, and Journal tabs,
 // the Journal counting what's new, the settings, and the Trainer Card. They fold away under
 // ⋯ in the pane's corner, as they start, and ⌃ folds them again, as last left in any session.
-export const TOP_ROW_ROWS = 2
 export const BAND_BUTTON = { key: 'to-band', label: '⇩', tip: 'Band', plain: true }
 export const UNFOLD_BUTTON = { key: 'fold-buttons', label: '⋯', plain: true }
 // In the band the tip shows under the arrow, so the mon and its meters beside it stay put
 export const PANE_BUTTON = { key: 'to-pane', label: '⇧', tip: 'Pane', tipBelow: true, plain: true }
+// The tab each of the pane's top buttons opens, its button left out while the tab is open
+const TAB_OF = {
+  'open-dex': DEX_PANE_ID,
+  'open-box': BOX_PANE_ID,
+  'open-bag': BAG_PANE_ID,
+  'open-garden': GARDEN_PANE_ID,
+  'open-gyms': GYMS_PANE_ID,
+  'open-journal': JOURNAL_PANE_ID,
+  'open-settings': SETTINGS_PANE_ID,
+}
+
 export function paneButtons() {
-  return [
+  const buttons = [
     ...(isOpen('collection') ? [{ key: 'open-dex', label: '📕 Pokédex', plain: true }, { key: 'open-box', label: '📦 Box', plain: true }] : []),
     ...(S.cozy || !isOpen('bag') ? [] : [{ key: 'open-bag', label: '🎒 Bag', plain: true }]),
     ...(gardenOn() ? [{ key: 'open-garden', label: '🌱 Garden', plain: true }] : []),
@@ -120,6 +150,39 @@ export function paneButtons() {
     ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-card', label: '🪪 Card', plain: true }]),
     { key: 'fold-buttons', label: '⌃', plain: true },
   ]
+  const shown = buttons.filter((b) => !S.openTabs.has(TAB_OF[b.key]))
+  // The names wrap onto a second line first, and only past that go as icons
+  return rowLines(shown) <= TOP_ROW_LINES ? shown : shown.map((b) => ({ ...b, label: iconOf(b.label) }))
+}
+
+const TOP_ROW_LINES = 2
+// The gap between ⇩ Band and the rest of the top row
+export const TOP_ROW_GAP = 2
+const BAND_ROW_COLUMNS = 6 + TOP_ROW_GAP
+
+// The lines the top row's buttons wrap into beside ⇩ Band, each as wide as its label and two
+function rowLines(buttons) {
+  const room = S.paneColumns - BAND_ROW_COLUMNS
+  let lines = 1
+  let used = 0
+  for (const { label } of buttons) {
+    const width = label.length + 2
+    if (used > 0 && used + width > room) {
+      lines++
+      used = 0
+    }
+    used += width
+  }
+  return lines
+}
+
+// The rows the top row takes, its lines and the empty one under them
+export const topRowRows = () => rowLines(paneButtons()) + 1
+
+// A button's label as its icon, with what its brackets say, like "📓 3" for "📓 Journal (3)"
+function iconOf(label) {
+  const said = label.match(/\(([^)]*)\)$/)?.[1]
+  return label.split(' ')[0] + (said ? ' ' + said : '')
 }
 
 // Open the tab one of the pane's buttons stands for, asked to the front, and answer whether
@@ -138,13 +201,15 @@ async function openTab($, key) {
 
 // A button for each evolution the mon on show is ready for and that waits for you, or null
 // with none: a level's or friendship's while it doesn't evolve on its own, and a stone's or a
-// trade's, given the bag, naming the item it takes
-export function evolveButtons(elements, bag) {
+// trade's, given the bag, naming the item it takes. Beside the mon's meters, where the column
+// is narrow, it names just the form it evolves into.
+export function evolveButtons(elements, bag, beside = false) {
   const waiting = S.autoEvolve ? null : readyToEvolve()
   const ready = [...(waiting ? [{ into: waiting }] : []), ...stoneEvolutionsReady(bag)]
   if (ready.length === 0) return null
   const takes = (e) => (S.cozy || !(e.item || e.trade) ? '' : ' (' + (e.item ?? 'Link Cable') + ')')
-  return buttonsClient(elements, 'evolve', ready.map((e) => ({ key: 'evolve-into-' + e.into, label: '✨ Evolve into ' + displayName(e.into) + takes(e), variant: 'primary' })))
+  const label = (e) => (beside ? '✨ ' + displayName(e.into) : '✨ Evolve into ' + displayName(e.into) + takes(e))
+  return buttonsClient(elements, 'evolve', ready.map((e) => ({ key: 'evolve-into-' + e.into, label: label(e), variant: 'primary' })))
 }
 
 // On the desktop a meter that isn't full has a button beside it, pressed as /pokemon feed
@@ -186,16 +251,39 @@ export async function pressButton($, key) {
   // Waking the foe toasts it; only a flute that wakes nothing says so
   if (key === 'play-flute') {
     const reply = await pokemonCommand($, { args: 'use poké flute' })
-    if (!S.wild || S.wild.asleep) $.ui.toast(reply.text)
+    if (!S.wild || S.wild.asleep) replyToast($, reply.text)
     return
   }
   if (key.startsWith('trade-copy-')) {
-    $.ui.toast((await copySent($, Number(key.slice('trade-copy-'.length)))).text)
+    replyToast($, (await copySent($, Number(key.slice('trade-copy-'.length)))).text)
     return
   }
   if (key.startsWith('bag-')) return pressBag($, key)
   if (key.startsWith('errand-pick-')) {
-    $.ui.toast((await pickCommand($, key.slice('errand-pick-'.length))).text)
+    replyToast($, (await pickCommand($, key.slice('errand-pick-'.length))).text)
+    return
+  }
+  if (key.startsWith('settings-fold-')) {
+    // A search holds every section open, so a fold would only be seen once it's cleared
+    if (S.settingsFilter !== '') return
+    const title = key.slice('settings-fold-'.length)
+    const saved = await $.store.get('settingsFolded')
+    S.settingsFolded = Array.isArray(saved) ? saved.filter((t) => typeof t === 'string') : S.settingsFolded
+    S.settingsFolded = S.settingsFolded.includes(title) ? S.settingsFolded.filter((t) => t !== title) : [...S.settingsFolded, title]
+    await $.store.set('settingsFolded', S.settingsFolded)
+    panesChanged()
+    $.ui.invalidate('ui.render')
+    return
+  }
+  if (key === 'focus-start' || key === 'focus-stop') {
+    replyToast($, (await pokemonCommand($, { args: key === 'focus-stop' ? 'focus off' : 'focus ' + (S.focusMinutes || FOCUS_FIRST) })).text)
+    $.ui.invalidate('ui.render')
+    return
+  }
+  if (key === 'today-fold') {
+    S.todayOpen = (await $.store.get('todayOpen')) !== true
+    await $.store.set('todayOpen', S.todayOpen)
+    $.ui.invalidate('ui.render')
     return
   }
   if (key === 'fold-buttons') {
@@ -207,66 +295,66 @@ export async function pressButton($, key) {
   if (await openTab($, key)) return
   // A press from a button drawn before the mon moved does nothing
   if ((key === 'to-band' && S.paneOn) || (key === 'to-pane' && !S.paneOn)) {
-    $.ui.toast((await paneCommand($)).text)
+    replyToast($, (await paneCommand($)).text)
     return
   }
   // A setting's button runs its option as typed, and says what it did
   if (key.startsWith('setting:')) {
-    $.ui.toast((await pokemonCommand($, { args: key.slice('setting:'.length) })).text)
+    replyToast($, (await pokemonCommand($, { args: key.slice('setting:'.length) })).text)
     panesChanged()
     $.ui.invalidate('ui.render')
     return
   }
   if (key.startsWith('starter-pick-')) {
-    $.ui.toast((await chooseStarter($, key.slice('starter-pick-'.length))).text)
+    replyToast($, (await chooseStarter($, key.slice('starter-pick-'.length))).text)
     return
   }
   if (key.startsWith('bday-')) return pressBirthday($, key)
   if (key === 'welcome-next') return nextWelcomeStep($)
   if (key.startsWith('welcome-mode-')) return chooseWelcomeMode($, key.slice('welcome-mode-'.length))
   if (key === 'hatch-egg') {
-    $.ui.toast((await hatchCommand($)).text)
+    replyToast($, (await hatchCommand($)).text)
     return
   }
   if (key === 'open-present') {
-    $.ui.toast((await openCommand($)).text)
+    replyToast($, (await openCommand($)).text)
     return
   }
   if (key.startsWith('garden-plant-')) {
-    $.ui.toast((await plantBerry($, key.slice('garden-plant-'.length))).text)
+    replyToast($, (await plantBerry($, key.slice('garden-plant-'.length))).text)
     return
   }
   if (key === 'garden-harvest') {
-    $.ui.toast((await harvestGarden($)).text)
+    replyToast($, (await harvestGarden($)).text)
     return
   }
   if (key.startsWith('gym-show-') || key.startsWith('gym-switch-')) {
-    $.ui.toast((await pokemonCommand($, { args: key.slice(key.indexOf('-', 4) + 1) })).text)
+    replyToast($, (await pokemonCommand($, { args: key.slice(key.indexOf('-', 4) + 1) })).text)
     return
   }
   if (key.startsWith('gym-heal-') && itemNamed(key.slice('gym-heal-'.length))) {
-    $.ui.toast((await pokemonCommand($, { args: 'use ' + itemNamed(key.slice('gym-heal-'.length)) })).text)
+    replyToast($, (await pokemonCommand($, { args: 'use ' + itemNamed(key.slice('gym-heal-'.length)) })).text)
     return
   }
   // The Gyms tab's buttons that ready your team for the Plateau, through /pokemon party
   if (key.startsWith('league-swap-') && key.includes('-to-')) {
     const [from, to] = key.slice('league-swap-'.length).split('-to-')
     await pokemonCommand($, { args: 'party remove ' + from })
-    $.ui.toast((await pokemonCommand($, { args: 'party add ' + to })).text)
+    replyToast($, (await pokemonCommand($, { args: 'party add ' + to })).text)
     return
   }
   if (key.startsWith('league-add-')) {
-    $.ui.toast((await pokemonCommand($, { args: 'party add ' + key.slice('league-add-'.length) })).text)
+    replyToast($, (await pokemonCommand($, { args: 'party add ' + key.slice('league-add-'.length) })).text)
     return
   }
   if (key === 'gym-challenge') {
-    $.ui.toast((await pokemonCommand($, { args: 'gym' })).text)
+    replyToast($, (await pokemonCommand($, { args: 'gym' })).text)
     // A battle begun from the Gyms tab brings the mon's tab to the front, to be watched there
     if (S.wild?.gym && S.paneShown) await openPane($, true)
     return
   }
   if (key.startsWith('evolve-into-')) {
-    $.ui.toast((await pokemonCommand($, { args: 'evolve ' + key.slice('evolve-into-'.length) })).text)
+    replyToast($, (await pokemonCommand($, { args: 'evolve ' + key.slice('evolve-into-'.length) })).text)
     return
   }
   if (key.startsWith('journal-filter-') && Object.hasOwn(JOURNAL_FILTERS, key.slice('journal-filter-'.length))) {
@@ -304,7 +392,7 @@ export async function pressButton($, key) {
     if (verb !== 'feed' && verb !== 'pet') return
     reply = await pokemonCommand($, { args: verb + ' ' + name.join('-') })
   }
-  if (reply?.text) $.ui.toast(reply.text)
+  if (reply?.text) replyToast($, reply.text)
   $.ui.invalidate('ui.render')
 }
 
@@ -318,7 +406,7 @@ async function pressBag($, key) {
   else if (key.startsWith('bag-use-')) {
     const [slug, ...mon] = key.slice('bag-use-'.length).split('-')
     const item = itemNamed(slug)
-    if (item) $.ui.toast((await useFromBag($, item, mon.join('-'))).text)
+    if (item) replyToast($, (await useFromBag($, item, mon.join('-'))).text)
   }
   panesChanged()
   $.ui.invalidate('ui.render')
@@ -367,6 +455,6 @@ async function pressBox($, key) {
     reply = await pokemonCommand($, { args: 'trade ' + name + ' confirm' })
   } else if (verb === 'back') reply = await pokemonCommand($, { args: 'release undo ' + name })
   if (verb === 'trade' || verb === 'tradeno' || verb === 'tradeyes') panesChanged()
-  if (reply?.text) $.ui.toast(reply.text)
+  if (reply?.text) replyToast($, reply.text)
   $.ui.invalidate('ui.render')
 }

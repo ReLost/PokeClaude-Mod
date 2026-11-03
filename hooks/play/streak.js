@@ -6,7 +6,7 @@ import { S } from '../state.js'
 import { rewardAt, withWorkday } from '../workdays.js'
 import { giveItem } from './bag.js'
 import { note } from './journaling.js'
-import { smallToast } from './modes.js'
+import { smallToast } from './toasts.js'
 
 // Mark the day of now worked. The first answered turn of a day carrying a run to a reward's
 // days gives it: an item, or a shiny Egg as the next one found.
@@ -16,6 +16,7 @@ export async function markWorked($, now) {
   const next = withWorkday(streak, dayKey(now))
   if (next === streak) return
   await $.store.set('streak', next)
+  S.streak = next
   S.streakBest = Number(next.best) || 0
   const reward = rewardAt(next.run)
   if (!reward) return

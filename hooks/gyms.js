@@ -118,6 +118,13 @@ export function foeHits(mon, level, fighter, fighterLevel) {
 export const gymHitTimes = (foe, fighter) => matchup(MON_TYPES[foe] ?? ['Normal'], MON_TYPES[dexKey(fighter)] ?? ['Normal'])
 
 // A word on a matchup, for toasts
+// How a mon fares against a foe's mon by their types: the times its best type hits, and in
+// words, null for an even match
+export function edgeOf(mon, foe) {
+  const times = matchup(MON_TYPES[dexKey(mon)] ?? ['Normal'], MON_TYPES[dexKey(foe)] ?? ['Normal'])
+  return { times, words: times === 0 ? "can't hurt it" : times >= 2 ? 'has the edge' : times < 1 ? 'is at a disadvantage' : null }
+}
+
 export const matchupWords = (times) => (times === 0 ? "It doesn't affect" : times >= 2 ? "It's super effective on" : times < 1 ? "It's not very effective on" : null)
 
 // Which types hit a gym's team hard and which softly, by how each does on average against

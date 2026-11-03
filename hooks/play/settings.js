@@ -9,8 +9,9 @@ import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
 import { GYMS } from '../gyms.js'
 import { isOpen, roadmapLines, TRAINER_LEVELS } from '../trainerlevel.js'
 import { SETTINGS } from '../texts.js'
-import { buttonsClient, radioButtons } from './buttons.js'
+import { buttonsClient, FRAME_GREY, radioButtons } from './buttons.js'
 import { KEY_ITEMS } from '../keyitems.js'
+import { clientKey, clientsDown } from '../clients.js'
 
 // A choice of one, radio style, and under it a bulleted row for each thing that sets the
 // choices apart, the one on bright and the others dim, so what changes shows at a glance. In
@@ -79,11 +80,11 @@ const choicesOf = (usage) => {
 // The tab's sections, each setting in them by its option with its icon and short name. A
 // setting no section names shows under Other.
 const SECTIONS = [
-  ['⚔️', 'Game', { showall: ['🔓', 'Show everything'], difficulty: ['🏆', 'Difficulty'], foes: ['🥊', 'Wild mons hit back'], nuzlocke: ['💀', 'Nuzlocke'], mode: ['🎮', 'Mode'], autoevolve: ['✨', 'Evolve on its own'], stones: ['💎', 'Stone evolution button'], quests: ['📜', 'Daily quests'] }],
+  ['⚔️', 'Game', { showall: ['🔓', 'Show everything'], difficulty: ['🏆', 'Difficulty'], foes: ['🥊', 'Wild mons hit back'], nuzlocke: ['💀', 'Nuzlocke'], mode: ['🎮', 'Mode'], autoevolve: ['✨', 'Evolve on its own'], stones: ['💎', 'Stone evolution button'], quests: ['📜', 'Daily quests'], focus: ['🎧', 'Focus'] }],
   ['🐾', 'Care', { needs: ['🍓', 'Food and happiness'], autogarden: ['🌱', 'Auto garden'], wander: ['👣', 'Wander while idle'] }],
   ['🤖', 'Auto', { autocatch: ['🎯', 'Auto catch'], autohatch: ['🥚', 'Auto hatch'], autoopen: ['🎁', 'Auto open'], autofeed: ['🫐', 'Auto feed'], autopet: ['💗', 'Auto pet'] }],
   ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'], map: ['🗺️', 'Map of Kanto'], bicycle: ['🚲', 'Bicycle'] }],
-  ['🖥️', 'Display', { pane: ['🪟', 'Docked pane'], width: ['↔️', 'Pane width'], size: ['🔍', 'Band size'], emoji: ['😀', 'Emoji meters'] }],
+  ['🖥️', 'Display', { pane: ['🪟', 'Docked pane'], width: ['↔️', 'Pane width'], size: ['🔍', 'Band size'], emoji: ['😀', 'Emoji meters'], toasts: ['🔔', 'Toasts'] }],
   ['⚡', 'Performance', { motion: ['🎞️', 'Smoothness'], images: ['🖼️', 'Pixel images'] }],
   ['🔗', 'Sessions', { sync: ['🔄', 'Same mon in every session'] }],
 ]
@@ -118,17 +119,20 @@ function settingRow(elements, [usage, does, value], [icon, label], columns) {
 
 // A section: its icon and title, then its settings, a row each, indented within the columns
 const SECTION_INDENT = 2
+// Its title a button that folds it away and opens it again, a search showing it open
 function section(elements, [icon, title, named], rows, columns) {
-  const { Box, Text } = elements
+  const { Box } = elements
+  const open = S.settingsFilter !== '' || !S.settingsFolded.includes(title)
+  const fold = buttonsClient(elements, 'settings-fold-' + title, [{ key: 'settings-fold-' + title, label: (open ? '▾ ' : '▸ ') + icon + '  ' + title.toUpperCase(), plain: true, bold: true }])
   return Box({
     flexDirection: 'column',
     gap: 1,
-    children: [
-      Text({ bold: true, children: [icon + '  ' + title.toUpperCase()] }),
-      ...rows.map((row) => Box({ paddingLeft: SECTION_INDENT, children: [settingRow(elements, row, named[nameOf(row)] ?? ['⚙', nameOf(row)], columns - SECTION_INDENT)] })),
-    ],
+    children: [fold, ...(open ? rows.map((row) => Box({ paddingLeft: SECTION_INDENT, children: [settingRow(elements, row, named[nameOf(row)] ?? ['⚙', nameOf(row)], columns - SECTION_INDENT)] })) : [])],
   })
 }
+
+// Whether a setting answers the search: its name, its label, or what it does holds the text
+const answersSearch = (row, label) => [nameOf(row), label, row[1]].some((words) => words.toLowerCase().includes(S.settingsFilter))
 
 // The settings Cozy mode sets aside, which it leaves out
 const COZY_ASIDE = ['difficulty', 'foes', 'nuzlocke', 'quests', 'autohatch', 'autoopen', 'autogarden', 'map', 'bicycle']
@@ -143,13 +147,20 @@ const OPENED_BY = { difficulty: 'settings', foes: 'settings', nuzlocke: 'setting
 // The Settings tab, columns wide: every setting, in its section
 export function settingsScreen(elements, columns) {
   const { Box, Svg, Text } = elements
+  // With the Clients down there's no field to clear a search with, so none is kept
+  if (clientsDown()) S.settingsFilter = ''
   const shut = (name) => (OPENED_BY[name] && !isOpen(OPENED_BY[name])) || (EARNED_BY[name] && !EARNED_BY[name]())
   const shown = SETTINGS.filter((row) => !TERMINAL_ONLY.includes(nameOf(row)) && !shut(nameOf(row)) && !(S.cozy && COZY_ASIDE.includes(nameOf(row))))
   const placed = new Set(SECTIONS.flatMap(([, , named]) => Object.keys(named)))
   const others = shown.filter((row) => !placed.has(nameOf(row)))
-  const sections = [...SECTIONS, ...(others.length > 0 ? [['⚙', 'Other', {}]] : [])].map((s) =>
-    section(elements, s, s[1] === 'Other' ? others : Object.keys(s[2]).map((name) => shown.find((row) => nameOf(row) === name)).filter(Boolean), columns - 2),
-  )
+  // Each section's settings that answer the search, a section with none left out
+  const rowsOf = (s) => (s[1] === 'Other' ? others : Object.keys(s[2]).map((name) => shown.find((row) => nameOf(row) === name)).filter(Boolean)).filter((row) => answersSearch(row, s[2][nameOf(row)]?.[1] ?? ''))
+  const sections = [...SECTIONS, ...(others.length > 0 ? [['⚙', 'Other', {}]] : [])].flatMap((s) => {
+    const rows = rowsOf(s)
+    return rows.length > 0 ? [section(elements, s, rows, columns - 2)] : []
+  })
+  const search = clientsDown() ? [] : [elements.Client({ key: clientKey('settings-search'), module: '../search-client.js', props: { value: S.settingsFilter, frame: FRAME_GREY } })]
+  const nothing = S.settingsFilter !== '' && sections.length === 0 ? [Text({ dimColor: true, children: ['No setting has "' + S.settingsFilter + '".'] })] : []
   // The trainer's level on top, its emblem beside it, then every level's emblem in a row, a
   // grey one until reached, and what the levels open, a word each, one still shut locked
   const reached = S.trainerLevel ?? 1
@@ -170,5 +181,6 @@ export function settingsScreen(elements, columns) {
       }),
     ],
   })
-  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: ['Settings'] }), trainer, ...sections] })
+  // While searching, the trainer's level steps aside for the settings found
+  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: ['Settings'] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...nothing] })
 }

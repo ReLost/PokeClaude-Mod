@@ -9,6 +9,7 @@ import { giveItem } from './bag.js'
 import { logOnce } from './errors.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
+import { smallToast } from './toasts.js'
 
 // Today's quests as saved by any session, rolled now when the day has none yet. Rolled
 // for an event, a toast tells what they are.
@@ -22,7 +23,7 @@ export async function todaysQuests($, { announce = false } = {}) {
   const quests = rolledQuests(day, Math.random)
   await $.store.set('quests', quests)
   S.quests = quests
-  if (announce) $.ui.toast("📜 Today's quests: " + quests.list.map(questText).join(', ') + '. /pokemon quests shows how far along they are.')
+  if (announce) smallToast($, "📜 Today's quests: " + quests.list.map(questText).join(', ') + '. /pokemon quests shows how far along they are.')
   return quests
 }
 

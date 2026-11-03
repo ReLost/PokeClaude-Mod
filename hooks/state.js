@@ -33,6 +33,23 @@ export const S = {
   paneShown: false,
   // The buttons along the top of the mon's pane unfolded, as saved
   paneButtonsOpen: false,
+  // The Today strip's lines shown, as last left in any session, and the streak as saved
+  todayOpen: false,
+  // The mon's pane drawn narrow, under NARROW_COLUMNS, as its last draw found it: its top
+  // buttons as icons, the Today strip short, and the big rows' pictures smaller
+  narrow: false,
+  paneColumns: Infinity,
+  // The ids of the tabs beside the mon's open now, as play/panes.js opens them and ui.close shuts them
+  openTabs: new Set(),
+  // The trainer and pane size the big row was decided for, and the rows it takes, 0 for none
+  trainerRowFor: null,
+  trainerRows: 0,
+  // For debug: the rows the big row wanted against those spare when it was decided
+  trainerFit: null,
+  // The Settings tab's search, lower case, and its sections folded away by title, saved
+  settingsFilter: '',
+  settingsFolded: [],
+  streak: null,
   // Closed since it was last opened, so a last draw of it leaves the scene on the band
   paneClosed: false,
   // The mon's tab's title as last opened
@@ -237,6 +254,12 @@ export const S = {
   story: { beats: {}, jjAt: null, loot: [] },
   // Jessie and James as they came to the battle on now, their team kept as it was
   jjTrainer: null,
+  // Only the important toasts, as /pokemon toasts important sets, and focus on until then, in ms
+  toastsImportant: false,
+  focusUntil: 0,
+  focusMinutes: 0,
+  // Whether focus was on as the last sync found it, so its end is told once
+  focusWas: false,
   // The tick fireworks fly over the scene until, as for a new Champion
   celebrateUntil: 0,
   // The mon of the Box whose trade waits for a yes, or null

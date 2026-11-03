@@ -39,7 +39,8 @@ async function startedWith($, on, extra: Record<string, unknown> = {}, surfaces 
   on('ui.close', () => ({ value: undefined }))
   on('ui.panes', () => ({ value: panes.map((p) => ({ ...p, title: p.id, isFocused: false, isPlaced: true })) }))
   on('ui.toast', ($, e) => {
-    toasts.push(e.text)
+    // A toast of several, as the mod groups a burst, counts as each of them
+    toasts.push(...e.text.split('\n'))
     return { value: undefined }
   })
   on('ui.log', () => ({ value: undefined }))

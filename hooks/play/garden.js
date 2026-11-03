@@ -9,7 +9,7 @@ import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { takeItem } from './bag.js'
 import { note } from './journaling.js'
-import { smallToast } from './modes.js'
+import { smallToast } from './toasts.js'
 import { panesChanged } from './panes.js'
 
 export const GARDEN_TICKS = 5000 / TICK_MS

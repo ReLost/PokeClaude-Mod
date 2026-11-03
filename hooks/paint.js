@@ -1,6 +1,6 @@
 import { HEART_CELL, HEART_ICON, HEART_TOP, METER_STYLES, stampPixel } from './art.js'
 import { buddyRows } from './buddy.js'
-import { DEFAULT_COLOR, IMAGE_UP, IMAGE_WAIT_TICKS } from './constants.js'
+import { DEFAULT_COLOR, IMAGE_UP, IMAGE_WAIT_TICKS, SCENE_MAX_PX } from './constants.js'
 import { SPRITES } from './frames.js'
 import { bandRows, bandZoom, isSmall, sceneColumns, underPanel } from './layout.js'
 import { STAT_ICONS } from './meters.js'
@@ -196,6 +196,7 @@ function svgOf(runs, width, height, text = '') {
 // A frame as SVG for the desktop, which has no Raster. Each pixel is a unit square, runs
 // of one color in a row merged into one path per color. A glyph takes its whole cell, two
 // pixels tall, over the cell's top color or else its bottom. The cells blank says are left out.
+// Its own size is the largest it's drawn at, a narrower slot drawing it smaller.
 function frameSvg(at, glyphs, width, height, blank = () => false) {
   const pixelAt = (cx, py) => {
     const cy = py >> 1
@@ -211,7 +212,7 @@ function frameSvg(at, glyphs, width, height, blank = () => false) {
     if (under !== null) fill(under, `M${cx} ${cy * 2}h1v2h-1z`)
     text += `<text x="${cx + 0.5}" y="${cy * 2 + 1.6}" fill="${hexOf(color)}">&#${code};</text>`
   }
-  return svgOf(runs, width, height, text)
+  return svgOf(runs, width, height, text).replace('<svg ', `<svg width="${Math.round(width * SCENE_MAX_PX)}" height="${Math.round(height * SCENE_MAX_PX)}" `)
 }
 
 // Stamps over a width by height pixel box as SVG, the first stamp holding a pixel drawing it

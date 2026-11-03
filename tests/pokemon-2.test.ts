@@ -342,14 +342,16 @@ test('a level-up evolves Charmander into Charmeleon, and its record moves along'
 
   await $.turn.complete(ANSWERED)
   expect(toasts).toEqual(['Charmander grew to Lv. 16!'])
-  await clock.advance(50)
+  // The evolution's toast follows the level's within the toasts' grouping window, the
+  // evolution drawing meanwhile
+  const seen = blits.length
+  await clock.advance(1600)
   expect(toasts[1]).toBe('What? Charmander is evolving!')
   // The band grows to fit Charmeleon, the taller of the two
   const band = (await ui.find({ key: 'pokemon' })).props
   expect(band.rows).toBe(12)
 
-  const seen = blits.length
-  await clock.advance(7100)
+  await clock.advance(5500)
   const frames = blits.slice(seen)
   expect(frames.length).toBeGreaterThan(50)
   expect(frames.every((cells) => cells.length === band.cells.length)).toBe(true)
@@ -378,7 +380,7 @@ test('with autoevolve off, a level-up waits for /pokemon evolve, and turning it 
   expect(await run('stats')).toContain('\n  Evolution   Ready to evolve into Charmeleon. /pokemon evolve lets it\n')
 
   expect(await run('autoevolve')).toBe('Charmander evolves on its own once idle at its evolution level.')
-  await clock.advance(50)
+  await clock.advance(1600)
   expect(toasts[2]).toBe('What? Charmander is evolving!')
 })
 

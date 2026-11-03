@@ -13,6 +13,7 @@ import { keepCaught } from './battling.js'
 import { logOnce } from './errors.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
+import { toast } from './toasts.js'
 
 // How long the person stays under the scene after a word, while nothing waits on you
 const SAID_MS = 10 * 60 * 1000
@@ -41,7 +42,7 @@ async function moveErrands($, event, detail) {
   let errands = event === 'turn' ? errandsAfter(errandsAfter(saved, 'turn'), 'work', detail) : errandsAfter(saved, event, detail)
   // Met by another session meanwhile, the fossils the Lab took here go back
   const meets = meeting && !errands[meeting.key]
-  if (meeting && !meets) for (const fossil of meeting.record.took ?? []) await giveItem($, fossil, 'back from the Cinnabar Lab')
+  if (meeting && !meets) for (const fossil of meeting.record.took ?? []) await giveItem($, fossil, 'back from the Cinnabar Lab', true)
   if (meets) errands = { ...errands, [meeting.key]: meeting.record }
   if (JSON.stringify(errands) === JSON.stringify(saved)) return
   // Done ones that give without a pick are marked given before they give, so no other session
@@ -52,7 +53,7 @@ async function moveErrands($, event, detail) {
   if (meets) meetSaid($, meeting.key)
   for (const key of runningErrands(errands).filter((k) => isPicking(k, errands[k]) && !isPicking(k, saved[k]))) {
     said(key, ERRANDS[key].thanks)
-    $.ui.toast('💬 ' + whoAt(ERRANDS[key]) + ': “' + ERRANDS[key].thanks + '” ' + pickHint(key))
+    toast($, '💬 ' + whoAt(ERRANDS[key]) + ': “' + ERRANDS[key].thanks + '” ' + pickHint(key))
   }
   for (const key of giving) await giveFor($, key, saved[key] ?? errands[key], errands)
 }
@@ -83,7 +84,7 @@ function meetSaid($, key) {
   const errand = ERRANDS[key]
   said(key, errand.meet)
   const task = errand.goal > 0 ? ' ' + taskLine(key, 0) + '.' : ''
-  $.ui.toast('💬 ' + whoAt(errand) + ': “' + errand.meet + '”' + task)
+  toast($, '💬 ' + whoAt(errand) + ': “' + errand.meet + '”' + task)
   note($, 'errand', 'Met ' + whoAt(errand) + (task ? ':' + task : ''))
 }
 
@@ -104,8 +105,8 @@ async function giveFor($, key, record, errands) {
   }
   const gift = errand.gives(errands)
   if (FOSSILS[gift]) {
-    $.ui.toast('💬 ' + whoAt(errand) + ': “' + errand.thanks + '”')
-    await giveItem($, gift, 'from ' + errand.who)
+    toast($, '💬 ' + whoAt(errand) + ': “' + errand.thanks + '”')
+    await giveItem($, gift, 'from ' + errand.who, true)
   } else await giveMon($, errand, gift)
 }
 
@@ -121,9 +122,9 @@ export async function giveMon($, giver, mon, story = 'A gift from the ' + giver.
     known: candy ? 'You have ' + withArticle(name) + ' already? Then take this Rare Candy instead!' : name + ' is already in your box, so it is marked in your Pokédex.',
     joined: name + ' (Lv. ' + giver.level + ') joined your box!',
   }[kept]
-  $.ui.toast('💬 ' + whoAt(giver) + ': “' + giver.thanks + '” ' + joined)
+  toast($, '💬 ' + whoAt(giver) + ': “' + giver.thanks + '” ' + joined)
   note($, 'gift', story + ': ' + name, mon)
-  if (candy) await giveItem($, 'Rare Candy', 'from ' + giver.who)
+  if (candy) await giveItem($, 'Rare Candy', 'from ' + giver.who, true)
 }
 
 // /pokemon pick <what>: the pick of an errand waiting on one, given, in turn with the events
@@ -145,7 +146,7 @@ async function pickNow($, typed) {
   await saveErrands($, { ...errands, [key]: { ...errands[key], pick, given: S.nowMs } })
   said(key, 'Good choice!')
   if (FOSSILS[pick]) {
-    await giveItem($, pick, 'from ' + errand.who)
+    await giveItem($, pick, 'from ' + errand.who, true)
     return { text: 'You took the ' + pick + '. The Cinnabar Lab can bring it back to life.' }
   }
   await giveMon($, errand, pick)
@@ -180,7 +181,7 @@ async function errandOff($, key) {
   const errands = errandsOf(await $.store.get('errands'))
   if (!ERRANDS[key] || !errands[key]) return { text: 'Errands met: ' + (runningErrands(errands).join(', ') || 'none') + '. /pokemon errand off <name> sets one aside.' }
   const { [key]: record, ...rest } = errands
-  for (const fossil of record.took ?? []) await giveItem($, fossil, 'back from the Cinnabar Lab')
+  for (const fossil of record.took ?? []) await giveItem($, fossil, 'back from the Cinnabar Lab', true)
   if (S.npcSaid?.key === key) S.npcSaid = null
   await saveErrands($, rest)
   return { text: ERRANDS[key].who + ' is gone, as if never met.' }

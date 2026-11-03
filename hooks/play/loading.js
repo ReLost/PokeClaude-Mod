@@ -28,6 +28,7 @@ import { keepVariantEarned, leaveBand, switchTo } from './switching.js'
 import { caughtCountOf } from '../dex.js'
 import { errandsOf } from '../errands.js'
 import { storyOf } from '../story.js'
+import { focusOf } from '../focus.js'
 
 export async function loadPartyPicks($) {
   const saved = await $.store.get('partyPicks')
@@ -74,8 +75,13 @@ export async function loadSave($) {
   S.bikeOn = (await $.store.get('bicycle')) !== false
   S.errands = errandsOf(await $.store.get('errands'))
   S.story = storyOf(await $.store.get('story'))
+  S.toastsImportant = (await $.store.get('toasts')) === 'important'
+  const focus = focusOf(await $.store.get('focus'))
+  S.focusUntil = focus.until
+  S.focusMinutes = focus.minutes
   S.caughtCount = caughtCountOf(await $.store.get('dex'))
-  S.streakBest = Number((await $.store.get('streak'))?.best) || 0
+  S.streak = await $.store.get('streak')
+  S.streakBest = Number(S.streak?.best) || 0
   S.masterBallUsed = (await $.store.get('masterBall')) === 'used'
   S.autoGarden = (await $.store.get('autoGarden')) !== false
   await loadGyms($)
@@ -98,6 +104,10 @@ export async function loadSave($) {
   // The pane is on unless /pokemon pane or closing it by hand put the mon back in the band
   S.paneOn = (await $.store.get('pane')) !== false
   S.paneButtonsOpen = (await $.store.get('paneButtons')) === true
+  S.todayOpen = (await $.store.get('todayOpen')) === true
+  S.openTabs = new Set((await $.ui.panes().catch(() => [])).map((pane) => pane.id))
+  const folded = await $.store.get('settingsFolded')
+  S.settingsFolded = Array.isArray(folded) ? folded.filter((title) => typeof title === 'string') : []
   const savedWidth = await $.store.get('paneWidth')
   S.paneWidth = Number.isInteger(savedWidth) && savedWidth > 0 ? savedWidth : null
   const savedStats = await $.store.get('stats')

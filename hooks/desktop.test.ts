@@ -62,7 +62,8 @@ async function startedWith($, on, extra: Record<string, unknown> = {}, env: Reco
     return { value: undefined }
   })
   on('ui.toast', ($, e) => {
-    toasts.push(e.text)
+    // A toast of several, as the mod groups a burst, counts as each of them
+    toasts.push(...e.text.split('\n'))
     return { value: undefined }
   })
   on('ui.log', () => ({ value: undefined }))
@@ -76,13 +77,14 @@ async function startedWith($, on, extra: Record<string, unknown> = {}, env: Reco
 const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
 const MAP = 'Map of Kanto'
 
-const mount = ($, requestId: string, title: string) =>
+// A pane bodyColumns wide, 53 unless said, wide enough for the top row's names at 110
+const mount = ($, requestId: string, title: string, bodyColumns = 53) =>
   $.ui.mount({
     plugin: 'pokemon-mod',
     surface: 'desktop',
     component: 'Pane',
     requestId,
-    props: { title, isFocused: false, bodyColumns: 53, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} },
+    props: { title, isFocused: false, bodyColumns, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} },
   })
 
 function textOf(tree) {
@@ -177,9 +179,9 @@ test('the desktop app joining after the session starts opens no tabs beside the 
   expect(opened).toEqual(['pokemon'])
 })
 
-test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settings tabs in front, the Journal counting what\'s new', async ($, on) => {
+test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settings tabs in front, the Journal counting what\'s new, and leaves out a tab open', async ($, on) => {
   const { opened, closed, focused, clock, saved } = await startedWith($, on, { journal: [], debug: true })
-  const view = await mount($, 'pokemon', 'Pokémon')
+  const view = await mount($, 'pokemon', 'Pokémon', 110)
   // Folded as it starts, only ⋯ shows, in the corner, and it unfolds the row, saved
   expect((await clientIn(view, 'card')).props.buttons).toEqual([{ key: 'fold-buttons', label: '⋯', plain: true }])
   expect(nodesOf(await view.drawn()).some((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'to-band')).toBe(false)
@@ -193,6 +195,10 @@ test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settin
   const rowBox = nodes.find((n) => (n.props?.children ?? n.children ?? []).some((c) => c?.type === 'Client' && keyOf(c) === 'card'))
   expect((rowBox.props?.children ?? rowBox.children).map(keyOf)).toEqual(['to-band', 'card'])
   expect(propsOf(rowBox).justifyContent).toBe('space-between')
+  // A new entry while the Journal's tab isn't open counts on its button
+  await run($, 'kill')
+  await clock.advance(100)
+  expect((await clientIn(view, 'card')).props.buttons[5].label).toMatch(/^📓 Journal \(\d+\)$/)
   opened.length = 0
   closed.length = 0
   for (const key of ['open-dex', 'open-box', 'open-journal', 'open-settings']) await view.press({ key, in: 'card' })
@@ -200,10 +206,9 @@ test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settin
   expect(focused).toEqual(['pokedex', 'box', 'journal', 'settings'])
   expect(closed).toEqual([])
   expect(opened).toEqual(['pokedex', 'box', 'journal', 'settings'])
-  // A new entry while the Journal's tab isn't shown counts on its button
-  await run($, 'kill')
+  // A tab open leaves its button out of the row
   await clock.advance(100)
-  expect((await clientIn(view, 'card')).props.buttons[5].label).toMatch(/^📓 Journal \(\d+\)$/)
+  expect((await clientIn(view, 'card')).props.buttons.map((b) => b.label)).toEqual(['🎒 Bag', '🌱 Garden', '🏟 Gyms', '🪪 Card', '⌃'])
 })
 
 test('⇩ Band moves the mon to the band above the prompt, and the band\'s ⇧ Pane moves it back', async ($, on) => {
@@ -538,7 +543,7 @@ const BAG = { Potion: 2, 'Rare Candy': 1, 'Fire Stone': 1, Revive: 0 }
 
 test('the Bag tab opens from the pane\'s top row and /pokemon bag, a tile for each item held and none for one used up', async ($, on) => {
   const { focused } = await startedWith($, on, { stats: structuredClone(BAG_STATS), bag: { ...BAG }, paneButtons: true })
-  const pane = await mount($, 'pokemon', 'Pokémon')
+  const pane = await mount($, 'pokemon', 'Pokémon', 110)
   const row = nodesOf(await pane.drawn()).find((n) => n.type === 'Client' && propsOf(n).key === 'card')
   expect(propsOf(row).props.buttons.map((b) => b.label)).toContain('🎒 Bag')
   await pane.press({ key: 'open-bag', in: 'card' })
@@ -575,7 +580,7 @@ test('the Bag shows the rod the badges give, the Super Rod with six', async ($, 
 test('an item clicked in the Bag shows what it does and a button for each mon it works on now, and a press uses it', async ($, on) => {
   const { saved, toasts } = await startedWith($, on, { stats: structuredClone(BAG_STATS), bag: { ...BAG } })
   const bag = await mount($, 'bag', 'Bag')
-  const uses = async () => (await bag.drawn({ in: 'bag-use' })).children.map((b) => (b.props ?? b).label)
+  const uses = async () => (await bag.drawn({ in: 'bag-use' })).children.map(buttonLabel)
   // A Potion works on the hurt Dratini alone
   await clickSpot(bag, 'bag-medicine-pick-potion')
   expect(textOf(await bag.drawn())).toContain('Gives a mon back 20 HP')
@@ -600,7 +605,7 @@ test('a stone from the Bag lists only the mons it evolves, and puts the one pres
   const { saved } = await startedWith($, on, { stats: structuredClone(BAG_STATS), bag: { 'Fire Stone': 1 } })
   const bag = await mount($, 'bag', 'Bag')
   await clickSpot(bag, 'bag-evolution-pick-firestone')
-  expect((await bag.drawn({ in: 'bag-use' })).children.map((b) => (b.props ?? b).label)).toEqual(['Vulpix Lv. 10'])
+  expect((await bag.drawn({ in: 'bag-use' })).children.map(buttonLabel)).toEqual(['Vulpix Lv. 10'])
   await bag.press({ key: 'bag-use-firestone-vulpix', in: 'bag-use' })
   expect(saved.mon).toBe('vulpix')
 })
@@ -622,7 +627,7 @@ test('an item no mon can use now says so in the Bag, and a Lucky Egg has one but
   await clickSpot(bag, 'bag-medicine-pick-revive')
   expect(textOf(await bag.drawn())).toContain('No mon in your box can use it now.')
   await clickSpot(bag, 'bag-training-pick-luckyegg')
-  expect((await bag.drawn({ in: 'bag-use' })).children.map((b) => (b.props ?? b).label)).toEqual(['Use on Haunter'])
+  expect((await bag.drawn({ in: 'bag-use' })).children.map(buttonLabel)).toEqual(['Use on Haunter'])
 })
 
 test('the terminal pane has no card button', async ($, on) => {
@@ -1040,3 +1045,9 @@ test('while a fault waits for its redraw, buttons draw as plain text and the spo
   expect(S.clientsFaulted).toBe(false)
   expect(buttonsClient(elements, 'card', buttons).type).toBe('Client')
 })
+
+// A drawn button's label, the button itself or the frame it stands in
+function buttonLabel(node) {
+  return node.props?.label ?? node.label ?? buttonLabel((node.children ?? node.props.children)[0])
+}
+

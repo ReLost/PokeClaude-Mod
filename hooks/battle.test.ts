@@ -19,6 +19,18 @@ function textOf(tree) {
   return texts.join('\n')
 }
 
+// The labels of every button the tree's Clients draw
+function labelsOf(tree) {
+  const labels: string[] = []
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return
+    if (node.type === 'Client') labels.push(...((node.props ?? node).props?.buttons ?? []).map((b) => b.label))
+    for (const child of node.children ?? node.props?.children ?? []) walk(child)
+  }
+  walk(tree)
+  return labels
+}
+
 test("a mon's HP grows with its level, comes back over the difficulty's time, twice as fast asleep", () => {
   S.difficulty = 'pallet'
   S.stats = { abra: { xp: 1000, hp: { value: 0, at: 0 } } }
@@ -66,6 +78,8 @@ test('a mon with no HP left faints in battle, and the foe leaves', { timeoutMs: 
   const { clock, toasts } = await inBattle($, on, saved)
   for (let k = 0; k < 60 && !saved.stats.abra.fainted; k++) await clock.advance(1000)
   expect(saved.stats.abra.fainted).toBeTruthy()
+  // Toasts close together come out as one a moment later
+  await clock.advance(1600)
   expect(toasts).toContain('Abra fainted! /pokemon revive takes it to a Pokémon Center.')
   await clock.advance(1000)
   expect(toasts).toContain('Wild Pidgey fled!')
@@ -119,10 +133,12 @@ test('/pokemon settings lists every setting with its value, and the Settings tab
   expect(text).toContain('difficulty')
   expect(text).toContain('Pallet Town')
   const view = await $.ui.mount({ ...PANE, requestId: 'settings', surface: 'desktop' })
-  const drawn = textOf(await view.drawn())
+  const tree = await view.drawn()
+  const drawn = textOf(tree)
   expect(drawn).toContain('Wild mons hit back in battle')
-  // In sections, each setting with its icon, and none left over
-  for (const title of ['⚔️  GAME', '🐾  CARE', '🌍  WORLD', '🖥️  DISPLAY', '⚡  PERFORMANCE', '🔗  SESSIONS', '🥊 Wild mons hit back', '🎞️ Smoothness']) expect(drawn).toContain(title)
+  // In sections, each title a button that folds it, each setting with its icon, and none left over
+  for (const title of ['⚔️  GAME', '🐾  CARE', '🌍  WORLD', '🖥️  DISPLAY', '⚡  PERFORMANCE', '🔗  SESSIONS']) expect(labelsOf(tree)).toContain('▾ ' + title)
+  for (const title of ['🥊 Wild mons hit back', '🎞️ Smoothness']) expect(drawn).toContain(title)
   // The settings only the terminal heeds are left out, /pokemon images and width still there
   for (const title of ['↔️ Pane width', '🖼️ Pixel images']) expect(drawn).not.toContain(title)
   expect(drawn).not.toContain('OTHER')

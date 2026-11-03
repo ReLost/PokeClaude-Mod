@@ -1,7 +1,7 @@
 // The eight gym badges as pixel pictures, each in its own shape and colors, or as a grey
 // silhouette for one not won yet
 
-import { stamp } from './art.js'
+import { scale2x, stamp } from './art.js'
 import { stampsSvg } from './paint.js'
 
 export const BADGE_SIZE = 9
@@ -178,6 +178,286 @@ const LEADERS = {
     colors: { h: 0x5a6ad0, s: 0xf2c9a0, W: 0xf4f4f4, R: 0xd03030, K: 0x26262e },
   },
 }
+// The big row's pictures at twice the size: eyes ahead with a glint, brows or lashes, the
+// mouth centered, the jaw in shadow, light in the hair, and the clothes shaded, none of which
+// the small ones have room for. The first six are drawn wholly by hand. Their colors beside
+// the small picture's: S skin in shadow, e an eye's white, H the hair's light, and the rest,
+// the digits among them, the clothes' shades.
+const BIG_SKIN = { S: 0xc99a70, e: 0xffffff }
+const BIG_LEADERS = {
+  brock: {
+    rows: [
+      '..hh....hh....hh....hh..', '..hhh..hHHh..hHHh..hhh..', '..hhHhhhhhhhhhhhhhhHhh..',
+      '...hhhhhhhHHhhhhhhhhh...', '...hhhhsssssssssshhhh...', '....hssssssssssssssh....',
+      '....sshhhhsssshhhhss....', '....sskkkksssskkkkss....', '....ssssssssssssssss....',
+      '.....sssssssSssssss.....', '.....sssssmssssmsss.....', '.......ssssmmmmss.......',
+      '.......SssssssssS.......', '........SssssssS........', '.....AAAAABBBBAAAAA.....',
+      '...AAAAAAaBBBBaAAAAAA...', '...AAAAAAaBBBBaAAAAAA...', '.aAAAAAAAaBBBBaAAAAAAAa.',
+      '.aAAAAAAAaBBBBaAAAAAAAa.', 'aAAAAAAAAaBBBBaAAAAAAAAa', 'sAAAAAAAAABBBBAAAAAAAAAs',
+      'ssAAAAAAABBBBBBAAAAAAAss', 'ssBBBBBBBBBkkBBBBBBBBBss', '.sBBBBBBBBkkkkBBBBBBBBs.',
+      '....CCCCCCCCCCCCCCCC....', '....CCCCCCCCCCCCCCCC....', '....CCCCCCC..CCCCCCC....',
+      '....CCCCc......cCCCC....', '....CCCCc......cCCCC....', '....CCCc........cCCC....',
+      '....CCCc........cCCC....', '....CCCc........cCCC....', '....kkkk........kkkk....',
+      '.....kk..........kk.....',
+    ],
+    colors: { ...BIG_SKIN, S: 0xa87448, H: 0x7a5432, a: 0x356a2a, c: 0x553a32 },
+  },
+  misty: {
+    rows: [
+      '.......hhhhhhhh.........', '.....hhHHHhhhhhhh.......', '.....hHHhhhhhhhhh...Hh..',
+      '....hHhhhhhhhhhhhh..hh..', '....hhhsssssssshhhHhhh..', '....hssssssssssshhhhh...',
+      '....ssskksssssskksss....', '....ssseksssssseksss....', '....ssskksssssskksss....',
+      '.....spsssssSssssps.....', '.....ssssssssssssss.....', '.......ssssmmssss.......',
+      '.......SssssssssS.......', '........ssssssss........', '.......ARRAAAARRA.......',
+      '......AARRAAAARRAA......', '.....sAARRAAAARRAAs.....', '...sssAARRAAAARRAAsss...',
+      '...sss.AyAAAAAAAy.sss...', '..sss...yAAAAAAy...sss..', '..sss...yAAAAAAy...sss..',
+      '..ss....yAAAAAAy....ss..', '........CCCCCCCC........', '.......CCCCCCCCCC.......',
+      '.......cCCCCCCCCc.......', '......cCCCCCCCCCCc......', '......ssss....ssss......',
+      '......sssS....Ssss......', '......sssS....Ssss......', '......sssS....Ssss......',
+      '......ssss....ssss......', '......ssss....ssss......', '......kkkk....kkkk......',
+      '.......kk......kk.......',
+    ],
+    colors: { ...BIG_SKIN, H: 0xffa860, p: 0xf0a0a0, y: 0xd8b830, c: 0x2a54b0 },
+  },
+  blue: {
+    rows: [
+      '....hh...hhhhhh...hh....', '...hhh..hHHhhhhh..hhh...', '..hhhhHHhhhhhhHHhhhhhh..',
+      '..hhhHhhhhhhhhhhhHhhhh..', '...hhhhsssssssssshhhh...', '....hssshsssssshsssh....',
+      '....sshhhsssssshhhss....', '....ssseksssssseksss....', '....ssskksssssskksss....',
+      '.....sssssssSssssss.....', '.....sssssssssmssss.....', '.......ssssmmmsss.......',
+      '.......SssssssssS.......', '........SssssssS........', '.....AAAYAAAAYAAAAA.....',
+      '...AAAAAAYAAYAAAAAAAA...', '...AAAAAAAYYAAAAAAAAA...', '..aAAAAAAAYYAAAAAAAAAa..',
+      '.saAAAAAAAAAAAAAAAAAAas.', 'ssaAAAAAAAAAAAAAAAAAAass', 'ssaAAAAAAAAAAAAAAAAAAass',
+      '.saAAAAAAAAAAAAAAAAAAas.', '....kkkkkkkYYkkkkkkk....', '....CCCCCCCCCCCCCCCC....',
+      '....CCCCCCCCCCCCCCCC....', '....CCCCCCCCCCCCCCCC....', '....CCCCCCC..CCCCCCC....',
+      '....CCCCc......cCCCC....', '....CCCCc......cCCCC....', '....CCCc........cCCC....',
+      '....CCCc........cCCC....', '....CCCc........cCCC....', '....kkkk........kkkk....',
+      '.....kk..........kk.....',
+    ],
+    colors: { ...BIG_SKIN, H: 0xb07a48, a: 0x43296a, c: 0x2a2a36 },
+  },
+  jessie: {
+    rows: [
+      '...hhhhhhhhhhhhhh.......', '.hhhHHHhhhhhhhhhhhh.....', '.hhHHhhhhhhhhhhhhhh.....',
+      'hhHhhhhhhhhhhhhhhhhhh...', 'hhhhhhhsssssssshhhhhH...', 'hhhhhsssssssssssshhhhhh.',
+      'hhhhhsssssssssssshhhhHh.', '.hhhsssekssssekssshhhhhh', '.hhhssskksssskkssshhHHhh',
+      '..hhhsssssSssssssshhhhhh', '..hhhssssssssssssshhhHhh', '...hhhssssRRsssssshhhhhh',
+      '...hhhSssssssssSs.hHhhhh', '....hh..ssssssss...hhhhh', '....WWWWRRRRRRWWW..hHhhh',
+      '...WWWWWRRRRRRWWWWW..hhh', '...WWWWWRRWWRRWWWWW..hhh', '..WWWWWWRRWWRRWWWWWW..hh',
+      '.swWWWWWRRRRWWWWWWWws...', 'sswWWWWWRRRRWWWWWWWwss..', 'sswWWWWWRRWWRRWWWWWwss..',
+      '.swWWWWWRRWWRRWWWWWws...', '....KKKKKKKKKKKKKKKK....', '....KKKKKKKKKKKKKKKK....',
+      '....WWWWWWWWWWWWWWWW....', '.....WWWWWWWWWWWWWW.....', '.....WwWWWW..WWWWwW.....',
+      '......WwWW....WWwW......', '......KwKK....KKwK......', '......KKKK....KKKK......',
+      '......KKKK....KKKK......', '......KKKK....KKKK......', '......kkkk....kkkk......',
+      '.......kk......kk.......',
+    ],
+    colors: { ...BIG_SKIN, H: 0xe0609a, w: 0xc8c8d4 },
+  },
+  james: {
+    rows: [
+      '.....hhhhhhhhhhhhhh.....', '...hhhHHHhhhhhhhhhhhh...', '..hhHHhhhhhhhhhHHhhhhh..',
+      '..hhhhhhhhHHHhhhhhhhhh..', '...hhhhsssssssssshhhh...', '....hsssshhhsssssssh....',
+      '....ssshhsssssshhsss....', '....ssseksssssseksss....', '....ssskksssssskksss....',
+      '.....sssssssSssssss.....', '.....ssssssssssssss.....', '.......ssssmmssss.......',
+      '.......SssssssssS.......', '........ssssssss........', '.....WWWRRRRRRWWWWW.....',
+      '...WWWWWRRRRRRWWWWWWW...', '...WWWWWRRWWRRWWWWWWW...', '.WWWWWWWRRWWRRWWWWWWWWW.',
+      '.WWWWWWWRRRRWWWWWWWWWWW.', 'WwWWWWWWRRRRWWWWWWWWWWwW', 'sWwWWWWWRRWWRRWWWWWWWwWs',
+      'sswWWWWWRRWWRRWWWWWWWwss', 'ssWWWWWWWWKKKKWWWWWWWWss', '.sWWWWWWWWKKKWWWWWWWWWs.',
+      '...WwWWWWWWWWWWWWWWwW...', '....WWWWWWWWWWWWWWWW....', '....WWWWWWW..WWWWWWW....',
+      '....WWWWW......WWWWW....', '....KKKK........KKKK....', '....KKKK........KKKK....',
+      '....KKKK........KKKK....', '....KKKK........KKKK....', '....kkkk........kkkk....',
+      '.....kk..........kk.....',
+    ],
+    colors: { ...BIG_SKIN, H: 0x8a9af0, w: 0xc8c8d4 },
+  },
+  giovanni: {
+    rows: [
+      '.......hhhhhhhhhh.......', '.....hhhHHhhhhhhhhh.....', '.....hhhhhhhhHHhhhh.....',
+      '....hhhhhhhhhhhhhhhh....', '....hhhhhsssssssshhh....', '....hhhhsssssssssssh....',
+      '....sskkksssssskkkss....', '....ssskksssssskksss....', '....ssssssssssssssss....',
+      '.....sssssssSssssss.....', '.....ssssssssssssss.....', '.......ssssmmmsss.......',
+      '.......SssssssssS.......', '........SssssssS........', '.....AAAAAkkkkAAAAA.....',
+      '...AAAAAAAkkkkAAAAAAA...', '...AAAAAAAkkkRAAAAAAA...', '.AAAAAAAAAkkRRAAAAAAAAA.',
+      '.AaAAAAAAAkkRRAAAAAAAaA.', 'AAaAAAAAAAkkRRAAAAAAAaAA', 'sAaAAAAAAAkkRRAAAAAAAaAs',
+      'ssaAAAAAAAkkkRAAAAAAAass', 'ssAAAAAAAAkkkkAAAAAAAAss', '.sAAAAAAAAAkkAAAAAAAAAs.',
+      '..AAAAAAAAAAAAAAAAAAAA..', '..AAAAAAAAAAAAAAAAAAAA..', '..AAAAAAAAA..AAAAAAAAA..',
+      '...AAAAAa......aAAAAA...', '...AAAAAa......aAAAAA...', '....AAAA........AAAA....',
+      '....AAAA........AAAA....', '....AAAA........AAAA....', '....kkkk........kkkk....',
+      '.....kk..........kk.....',
+    ],
+    colors: { ...BIG_SKIN, H: 0x3a3a3a, a: 0x8a4a1a },
+  },
+  surge: {
+    rows: [
+      '.....hhhhhhhhhhhhhh.....', '....hhHHHhhhhhhhhhhh....', '....hhHhhhhhhhhhhhhh....',
+      '....hhhhhhhhhhhhhhhh....', '....hhhsssssssssshhh....', '....hssssssssssssssh....',
+      '....sshhhsssssshhhss....', '....ssseksssssseksss....', '....ssskksssssskksss....',
+      '....ssssssssSsssssss....', '....ssssssssssssssss....', '.....ssssssmmmsssss.....',
+      '.....SssssssssssssS.....', '......SssssssssssS......', '...0AAAAAAAAAAAAAAAA0...',
+      '.0AAAAAAAAAAAAAAAAAAAA0.', '.0AAAADDAAAAAAAADDAAAA0.', '0AAAAADDAAAAAAAADDAAAAA0',
+      '0AAAAAAAAAAADDAAAAAAAAA0', '0AAAAAAAAAAADDAAAAAAAAA0', 's0AAAADDAAAAAAAAAADDAA0s',
+      'ss0AAADDAAAAAAAAAADDA0ss', 'ss0AAAAAAAAkkAAAAAAAA0ss', '.s0AAAAAAAkkkkAAAAAAA0s.',
+      '..1CCCCCCCCCCCCCCCCCC1..', '..1CCCCCCCCCCCCCCCCCC1..', '..1CCCCCCC1..1CCCCCCC1..',
+      '..1CCCCC1......1CCCCC1..', '..1CCCCC1......1CCCCC1..', '..1CCCC1........1CCCC1..',
+      '..1CCCC1........1CCCC1..', '..1CCCC1........1CCCC1..', '..kkkkkk........kkkkkk..',
+      '...kkkk..........kkkk...',
+    ],
+    colors: { 0: 0x4a5f2d, 1: 0x8d7853, S: 0xc29b77, e: 0xffffff, H: 0xf6e084 },
+  },
+  erika: {
+    rows: [
+      '.......hhhhhhhhhh.......', '......hhHHHhhhhhhh......', '.....RRRRRRRRRRRRRR.....',
+      '....RRRRRRRRRRRRRRRR....', '....hhsssssssssssshh....', '...hhsssssssssssssshh...',
+      '...hhsskksssssskksshh...', '..hhsssekssssssekssshh..', '..hhssskksssssskkssshh..',
+      '..hhhsssssssSsssssshhh..', '..hhhsssssssssssssshhh..', '...hhhsssssmmssssshhh...',
+      '.......SssssssssS.......', '........SssssssS........', '.....0AAAABBBBAAAA0.....',
+      '...0AAAAAABBBBAAAAAA0...', '...0AAAAAABBBBAAAAAA0...', '.0AAAAAAAABBBBAAAAAAAA0.',
+      '.0AAAAAAAABBBBAAAAAAAA0.', '0AAAAAAAAAABBAAAAAAAAAA0', 's0AAAAAAAAAAAAAAAAAAAA0s',
+      'ss0AAAAAAAAAAAAAAAAAA0ss', 'ss1YYYYYYYYYYYYYYYYYY1ss', '.s1YYYYYYYYYYYYYYYYYY1s.',
+      '..0AAAAAAAAAAAAAAAAAA0..', '..0AAAAAAAAAAAAAAAAAA0..', '..0AAAAAAAAAAAAAAAAAA0..',
+      '...0AAAAAAAAAAAAAAAA0...', '...0AAAAAAAAAAAAAAAA0...', '.....0AAAAAAAAAAAA0.....',
+      '.....0AAAAAAAAAAAA0.....', '......0AAAAAAAAAA0......', '......kkkk....kkkk......',
+      '.......kk......kk.......',
+    ],
+    colors: { 0: 0x3b893e, 1: 0xbd9d3b, S: 0xcba986, e: 0xffffff, H: 0x505059 },
+  },
+  koga: {
+    rows: [
+      '.......hhhhhhhhhh.......', '......hhHHHhhhhhhh......', '.....GGGGGGGGGGGGGG.....',
+      '....GGGGGGGGGGGGGGGG....', '....hhsssssssssssshh....', '....hssssssssssssssh....',
+      '....sshhhsssssshhhss....', '....ssseksssssseksss....', '....AAAkkAAAAAAkkAAA....',
+      '.....AAAAAAAAAAAAAA.....', '.....AAAAAAAAAAAAAA.....', '.......AAAAAAAAAA.......',
+      '........AAAAAAAA........', '........AAAAAAAA........', '.....0AAAAAAAAAAAA0.....',
+      '...0AAAAAAAAAAAAAAAA0...', '...0AAAAAAAAAAAAAAAA0...', '.0AAAAAAAAAAAAAAAAAAAA0.',
+      '.0AAAAAAAAAAAAAAAAAAAA0.', '0AAAAAAAAAAAAAAAAAAAAAA0', 's0AAAAAAAAAAAAAAAAAAAA0s',
+      'ss0AAAAAAAAAAAAAAAAAA0ss', 'ss0AAAAAAAkkkkAAAAAAA0ss', '.s0AAAAAAAkkkkAAAAAAA0s.',
+      '...0AAAAAAAAAAAAAAAA0...', '....0AAAAAAAAAAAAAA0....', '....0AAAAA0..0AAAAA0....',
+      '....0AAA0......0AAA0....', '....0AAA0......0AAA0....', '....0AA0........0AA0....',
+      '....1GG1........1GG1....', '....1GG1........1GG1....', '....kkkk........kkkk....',
+      '.....kk..........kk.....',
+    ],
+    colors: { 0: 0x533070, 1: 0x787883, S: 0xbc9774, e: 0xffffff, H: 0x4c4c4c },
+  },
+  sabrina: {
+    rows: [
+      '.......hhhhhhhhhh.......', '.....hhHHHhhhhhhhhh.....', '.....hhHhhhhhhhhhhh.....',
+      '...hhhhhhhhhhhhhhhhhh...', '...hhhhsssssssssshhhh...', '..hhhsssssssssssssshhh..',
+      '..hhhsskksssssskksshhh..', '..hhsssekssssssekssshh..', '..hhssskksssssskkssshh..',
+      '..hhhsssssssSsssssshhh..', '..hhhsssssssssssssshhh..', '..hhhhsssssmmssssshhhh..',
+      '..hhhh.SssssssssS.hhhh..', '..hhhh..SssssssS..hhhh..', '..hhhhAAAAAAAAAAAAhhhh..',
+      '..hhhAAAAAAAAAAAAAAhhh..', '..hhhAAAAAAAAAAAAAAhhh..', '..hhAAAAAAAAAAAAAAAAhh..',
+      '..hhAAAAAAAAAAAAAAAAhh..', '..hAAAAAAAAAAAAAAAAAAh..', '.s0AAAAAAAAAAAAAAAAAA0s.',
+      'ss0AAAAAAAAAAAAAAAAAA0ss', 'ss0AAAAAAAAkkAAAAAAAA0ss', '.s0AAAAAAAkkkkAAAAAAA0s.',
+      '....1CCCCCCCCCCCCCC1....', '....1CCCCCCCCCCCCCC1....', '....1CCCCC1..1CCCCC1....',
+      '....1CCC1......1CCC1....', '....1CCC1......1CCC1....', '....1CC1........1CC1....',
+      '....1CC1........1CC1....', '....1CC1........1CC1....', '....kkkk........kkkk....',
+      '.....kk..........kk.....',
+    ],
+    colors: { 0: 0x962c22, 1: 0x22222d, S: 0xcbaf94, e: 0xffffff, H: 0x4e4e5c },
+  },
+  blaine: {
+    rows: [
+      '........................', '........................', '.......ssssssssss.......',
+      '.....ssssssssssssss.....', '.....ssssssssssssss.....', '....ssssssssssssssss....',
+      '....kkWkkksssskkWkkk....', '....kkkkkksssskkkkkk....', '....ssssssssssssssss....',
+      '....ssssssssSsssssss....', '....sssWWWWWWWWWWsss....', '.....sWWWWWWWWWWWWs.....',
+      '........SssssssS........', '........SssssssS........', '.....0WWWWRRRRWWWW0.....',
+      '...0WWWWWWRRRRWWWWWW0...', '...0WWWWWWRRRRWWWWWW0...', '.0WWWWWWWWRRRRWWWWWWWW0.',
+      '.0WWWWWWWWRRRRWWWWWWWW0.', '0WWWWWWWWWRRRRWWWWWWWWW0', 's0WWWWWWWWRRRRWWWWWWWW0s',
+      'ss0WWWWWWWRRRRWWWWWWW0ss', 'ss0WWWWWWWkkkkWWWWWWW0ss', '.s0WWWWWWWkkkkWWWWWWW0s.',
+      '..0WWWWWWWBBBBWWWWWWW0..', '..0WWWWWWBBBBBBWWWWWW0..', '..0WWWWWWBBBBBBWWWWWW0..',
+      '...0WWWBBBBBBBBBBWWW0...', '...0WWWBBB1..1BBBWWW0...', '.....0BBB1....1BBB0.....',
+      '......1BB1....1BB1......', '......1BB1....1BB1......', '......kkkk....kkkk......',
+      '.......kk......kk.......',
+    ],
+    colors: { 0: 0xbebebe, 1: 0x6c2114, S: 0xbc9774, e: 0xffffff },
+  },
+  lorelei: {
+    rows: [
+      '.......hhhhhhhhhh.......', '.....hhHHHhhhhhhhhh.....', '.....hhHhhhhhhhhhhh.....',
+      '...hhhhhhhhhhhhhhhhhh...', '...hhhhsssssssssshhhh...', '..hhhsssssssssssssshhh..',
+      '..hhhsggggssssggggshhh..', '..hhssgkkgssssgkkgsshh..', '..hhsssssssssssssssshh..',
+      '..hhhsssssssSsssssshhh..', '..hhhsssssssssssssshhh..', '..hhhhsssssmmssssshhhh..',
+      '..hhhh.SssssssssS.hhhh..', '..hhhh..SssssssS..hhhh..', '..hhhhAAAAAAAAAAAAhhhh..',
+      '..hhhAAAAAAAAAAAAAAhhh..', '..hhhAAAAAAAAAAAAAAhhh..', '..hhAAAAAAAAAAAAAAAAhh..',
+      '..ss0AAAAAAAAAAAAAA0ss..', '..ss0AAAAAAAAAAAAAA0ss..', '..ss0AAAAAAAAAAAAAA0ss..',
+      '...s0AAAAAAAAAAAAAA0s...', '....0AAAAAAAAAAAAAA0....', '....0AAAAAAAAAAAAAA0....',
+      '....1BBBBBBBBBBBBBB1....', '....1BBBBBBBBBBBBBB1....', '....1BBBBBBBBBBBBBB1....',
+      '.....1BBBBBBBBBBBB1.....', '......ssss....ssss......', '......ssss....ssss......',
+      '......ssss....ssss......', '......ssss....ssss......', '......kkkk....kkkk......',
+      '.......kk......kk.......',
+    ],
+    colors: { 0: 0x3a2d53, 1: 0x21213a, S: 0xcba986, e: 0xffffff, H: 0xc47979 },
+  },
+  bruno: {
+    rows: [
+      '.......hhhhhhhhhh.......', '.....hhHHHhhhhhhhhh.....', '.....hhHhhhhhhhhhhh.....',
+      '....hhhhhhhhhhhhhhhh....', '....hhhsssssssssshhh....', '....hssssssssssssssh....',
+      '....sshhhsssssshhhss....', '....ssseksssssseksss....', '....ssskksssssskksss....',
+      '.....sssssssSssssss.....', '.....ssssssssssssss.....', '.......ssssmmmsss.......',
+      '........SssssssS........', '........SssssssS........', '...ssssssssssssssssss...',
+      '.ssssssssssssssssssssss.', '.ssssssssssssssssssssss.', 'ssssssssssssssssssssssss',
+      'sssssssskksssskkssssssss', 'sssssssskksssskkssssssss', 'kkksssssssssssssssssskkk',
+      '.kkksssssssssssssssskkk.', '....0YYYYYYYYYYYYYY0....', '....0YYYYYYYYYYYYYY0....',
+      '....1CCCCCCCCCCCCCC1....', '....1CCCCCCCCCCCCCC1....', '....1CCCCC1..1CCCCC1....',
+      '....1CCC1......1CCC1....', '....1CCC1......1CCC1....', '....1CC1........1CC1....',
+      '....1CC1........1CC1....', '....1CC1........1CC1....', '....kkkk........kkkk....',
+      '.....kk..........kk.....',
+    ],
+    colors: { 0: 0xa88932, 1: 0x2d2d2d, S: 0x9b6543, e: 0xffffff, H: 0x595959 },
+  },
+  agatha: {
+    rows: [
+      '.........hhhhhh.........', '.......hhHHHhhhhh.......', '.......hhHhhhhhhh.......',
+      '.....hhhhhhhhhhhhhh.....', '.....hhhhhhhhhhhhhh.....', '....hhhhhhhhhhhhhhhh....',
+      '....hhhsssssssssshhh....', '....hssssssssssssssh....', '....ssshhsssssshhsss....',
+      '....ssseksssssseksss....', '....ssskksssssskksss....', '.....sssssssSssssss.....',
+      '.....ssssssssssssss.....', '......sssssmmmssss......', '.....0AAAAAAAAAAAA0.....',
+      '...0AAAAAAAAAAAAAAAA0...', '...0AAAAAAAAAAAAAAAA0...', '..0AAAAAAAAAAAAAAAAAA0..',
+      '..0AAAAAAAAAAAAAAAAA0sc.', '..0AAAAAAAAAAAAAAAA0sscc', '..0AAAAAAAAAAAAAAAA0..cc',
+      '..0AAAAAAAAAAAAAAAA0..cc', '..0AAAAAAAAAAAAAAAA0..cc', '..0AAAAAAAAAAAAAAAA0..cc',
+      '..0AAAAAAAAAAAAAAAA0..cc', '...0AAAAAAAAAAAAAA0...cc', '...0AAAAAAAAAAAAAA0...cc',
+      '.....0AAAAAAAAAAA0....cc', '......ssss....ssss....cc', '......ssss....ssss....cc',
+      '......ssss....ssss....cc', '......ssss....ssss....cc', '......kkkk....kkkk....cc',
+      '.......kk......kk.....cc',
+    ],
+    colors: { 0: 0x532d6c, S: 0xc3a186, e: 0xffffff, H: 0xdadadf },
+  },
+  lance: {
+    rows: [
+      '..hh...hh....hh...hh....', '..hh..Hhhh..hhhh..hhh...', '..hhHhhhhhhhhhhhhhhhhh..',
+      '...hhhhhhhhhhhhhhhhhhh..', '...hhhhsssssssssshhhh...', '....hssssssssssssssh....',
+      '....sshhhsssssshhhss....', '....ssseksssssseksss....', '....ssskksssssskksss....',
+      '.....sssssssSssssss.....', '.....ssssssssssssss.....', '.......ssssmmssss.......',
+      '.......SssssssssS.......', '........SssssssS........', '.KKKAAAAAAAAAAAAAAAAKKK.',
+      'KKKKAAAAAAAAAAAAAAAAKKKK', 'KKKKAAAAAAAAAAAAAAAAKKKK', 'KKKKAAAAAAAAAAAAAAAAKKKK',
+      'KKKRAAAAAAAAAAAAAAAARKKK', 'KKRRAAAAAAAAAAAAAAAARRKK', 'KKR0s1AAAAAAAAAAAA1s0RKK',
+      'KKR0ss1AAAAAAAAAA1ss0RKK', 'KKR0..2CCCCCCCCCC2..0RKK', 'KKR0..2CCCCCCCCCC2..0RKK',
+      'KKR0..2CCCCCCCCCC2..0RKK', 'KKK0..2CCCCCCCCCC2..0KKK', 'KKKK..2CCC2..2CCC2..KKKK',
+      'KKK...2CC2....2CC2...KKK', 'KKK...2CC2....2CC2...KKK', 'KK....2CC2....2CC2....KK',
+      '......2CC2....2CC2......', '......2CC2....2CC2......', '......kkkk....kkkk......',
+      '.......kk......kk.......',
+    ],
+    colors: { 0: 0x962121, 1: 0x2d3a6c, 2: 0x212d53, S: 0xc29b77, e: 0xffffff, H: 0xe4796e },
+  },
+  grunt: {
+    rows: [
+      '.......KKKKKKKKKK.......', '.....KKHHHKKKKKKKKK.....', '.....KKHKKKKKKKKKKK.....',
+      '....KKKKKKKKKKKKKKKK....', '....KKKssssssssssKKK....', '....KssssssssssssssK....',
+      '....sssKKssssssKKsss....', '....ssseksssssseksss....', '....ssskksssssskksss....',
+      '.....sssssssSssssss.....', '.....ssssssssssssss.....', '.......ssssmmssss.......',
+      '.......SssssssssS.......', '........SssssssS........', '.....0KKKKKKKKKKKK0.....',
+      '...0KKKKKKKKKKKKKKKK0...', '...0KKKKKRRRRKKKKKKK0...', '.0KKKKKKRRRRRRKKKKKKKK0.',
+      '.0KKKKKKRRKKRRKKKKKKKK0.', '0KKKKKKKRRKKRRKKKKKKKKK0', 's0KKKKKKRRRRKKKKKKKKKK0s',
+      'ss0KKKKKRRRRKKKKKKKKK0ss', 'ss0KKKKKRRKKRRKKKKKKK0ss', '.s0KKKKKRRKKRRKKKKKKK0s.',
+      '....1WWWWWWWWWWWWWW1....', '....1WWWWWWWWWWWWWW1....', '....0KKKK0....0KKKK0....',
+      '....0KKK0......0KKK0....', '....0KKK0......0KKK0....', '....0KK0........0KK0....',
+      '....0KK0........0KK0....', '....0KK0........0KK0....', '....1WW1........1WW1....',
+      '.....11..........11.....',
+    ],
+    colors: { 0: 0x1e1e24, 1: 0xb5b5ba, S: 0xc29b77, e: 0xffffff, H: 0x56565c },
+  },
+}
 export const LEADER_INKS = { k: 0x2a2a2a, m: 0xb05040 }
 
 const greyed = (colors) => Object.fromEntries(Object.keys(colors).map((k) => [k, LOCKED]))
@@ -193,6 +473,18 @@ export const LEADER_SIZE = [LEADER_WIDTH, LEADER_HEIGHT]
 export function leaderSvg(key, locked = false) {
   const id = 'leader ' + key + ' ' + locked
   if (!svgs.has(id)) svgs.set(id, stampsSvg([leaderStamp(key, locked)], LEADER_WIDTH, LEADER_HEIGHT))
+  return svgs.get(id)
+}
+
+// A trainer at twice the size, for their big row: drawn by hand for the ones met most, and
+// the small picture by Scale2x for the rest
+export function bigLeaderSvg(key) {
+  const id = 'big ' + key
+  if (!svgs.has(id)) {
+    const rows = BIG_LEADERS[key]?.rows ?? scale2x(LEADERS[key].rows)
+    const colors = { ...LEADER_INKS, ...LEADERS[key].colors, ...BIG_LEADERS[key]?.colors }
+    svgs.set(id, stampsSvg([stamp(0, 0, rows, colors)], LEADER_WIDTH * 2, LEADER_HEIGHT * 2))
+  }
   return svgs.get(id)
 }
 

@@ -1,6 +1,6 @@
 import { BUBBLE_SPAN } from './art.js'
 import { buddyBattleNeeds, buddyWildAt, visitedBuddy } from './buddy.js'
-import { HEAD_ROWS, STRIP_COLUMNS } from './constants.js'
+import { DESKTOP_CELL_PX, HEAD_ROWS, SCENE_MAX_PX, STRIP_COLUMNS } from './constants.js'
 import { SPRITES } from './frames.js'
 import { CENTER_ROWS, centerSpan } from './joy.js'
 import { addSprite, dizzyRows, idleBox, resizedSprite, RIGHT_GAP, rowsOf, WALK_HEAD_RIGHT } from './sprites.js'
@@ -9,6 +9,7 @@ import { isFainted, isHealing } from './status.js'
 import { crewWanted } from './team.js'
 import { battleColumns, foeSpotX, foeX, isAtBuddy, isOnStage } from './wild.js'
 import { SIZES, zoomFor } from './zoom.js'
+import { meterColumns } from './meters.js'
 
 // Where the band's parts go: its rows, columns, and scale, the strip, the mon's home at
 // its right edge, and the foe's spot
@@ -118,12 +119,23 @@ export function baseStrip(room) {
 
 // The strip's width in a band bodyColumns wide. While a party mon is out, or one is due
 // out and fits, it takes all the room the band has, the lead's strip and any foe's first.
+// A picture filling a desktop pane wider than the scene at its largest takes the strip as wide
+// as the pane has room for, on its left, so the ground and the decorations run on while the
+// mons grow no bigger.
 export function stripTarget(bodyColumns) {
-  const room = sceneRoom(bodyColumns)
-  const base = baseStrip(room)
+  const wide = S.sceneFills ? wideStrip(bodyColumns) : 0
+  const base = baseStrip(sceneRoom(bodyColumns))
+  // A pane wide enough gives the party mons the widened strip, so they come at the scene's size
+  const room = wide > base ? wide : sceneRoom(bodyColumns)
   const crewing = S.crew.some((m) => m.outAt !== null) || crewWanted(room - base).length > 0
-  return crewing ? Math.max(base, room) : base
+  return Math.max(crewing ? Math.max(base, room) : base, wide)
 }
+
+// The strip columns a filling pane has room for at the scene's largest pixels, beside the
+// meters' column at its widest, a meter's button or the battle's beside it, the pane's right
+// margin, and the bubble's room, as near as the desktop's cell width tells
+const METERS_SLACK = 8
+const wideStrip = (bodyColumns) => Math.floor(((bodyColumns - meterColumns() - METERS_SLACK - 3) * DESKTOP_CELL_PX) / SCENE_MAX_PX) - BUBBLE_SPAN
 
 // The foe's spot facing the home mon, and the column just out of sight past the scene's
 // left edge, or in a buddy's row, facing that buddy at its home

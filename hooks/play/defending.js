@@ -22,6 +22,7 @@ import { logOnce } from './errors.js'
 import { loseGym } from './gyms.js'
 import { faintMon, loseMon } from './health.js'
 import { freshen, saveRecords } from './saving.js'
+import { smallToast } from './toasts.js'
 
 // The share of a move's ticks after which it lands, as your mon's do
 const LANDS_AT = 0.6
@@ -72,7 +73,7 @@ export function stepDefense($) {
   const x = foeX(wild, wildAt())
   const seed = Math.floor(Math.random() * 0x7fffffff)
   S.wild = { ...wild, attack: { move, ...prepareAttack(move, { side: 'right', seed, x, home: x }), start: S.tick, landed: false } }
-  $.ui.toast((wild.gym ? wildName() : 'Wild ' + displayName(wild.mon)) + ' used ' + move.name + '!')
+  smallToast($, (wild.gym ? wildName() : 'Wild ' + displayName(wild.mon)) + ' used ' + move.name + '!')
 }
 
 // The mon named takes the move of power the foe made, and faints with no HP left, or under

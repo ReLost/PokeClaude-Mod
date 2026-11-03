@@ -2,6 +2,7 @@ import { test, expect } from '../tests/kit.ts'
 import { APPEARED, MINUTE, run, working } from '../tests/helpers.ts'
 import { DEX, SPECIAL, WILD } from './dex.js'
 import { newEgg } from './egg.js'
+import { isWaking, stepWild, wakeHop } from './wild.js'
 import {
   disguised, encounterPick, EVENTS, eventOn, eventPick, isLaprasTime, nextEvent, revealedDitto, SPECIAL_HOW, specialPick, twiceAsShiny,
 } from './events.js'
@@ -127,4 +128,19 @@ test('the first use of a new MCP tool brings Porygon, and the same tool again br
 test('every mon that comes only of its condition tells it in the Pokédex, and none comes from an Egg', () => {
   expect(Object.keys(SPECIAL_HOW).toSorted()).toEqual([...SPECIAL].toSorted())
   for (let k = 0; k < 300; k++) expect(SPECIAL).not.toContain(newEgg({}, Math.random).key)
+})
+
+test('a sleeping Snorlax lies across the way already, and once woken hops for a moment', () => {
+  const at = { spot: 20, offLeft: -30 }
+  const asleep = { mon: 'snorlax', phase: 'entering', walked: 0, asleep: true }
+  const { wild, event } = stepWild(asleep, { tick: 1, atHome: true, at, stayTicks: 100 })
+  expect(event).toBe('arrived')
+  expect(wild.phase).toBe('battle')
+  // An awake foe walks in a step at a time
+  expect(stepWild({ ...asleep, asleep: false }, { tick: 2, atHome: true, at, stayTicks: 100 }).wild.phase).toBe('entering')
+  const woken = { ...wild, asleep: false, wokeAt: 10 }
+  expect(isWaking(woken, 10)).toBe(true)
+  expect(wakeHop(woken, 10)).toBe(-2)
+  expect(isWaking(woken, 40)).toBe(false)
+  expect(isWaking(wild, 10)).toBe(false)
 })

@@ -120,7 +120,9 @@ export function drawScene(elements, e, site) {
       const spot = site.touchSpot?.(S.mon, (S.margin + leadFloor()) / sceneColumns(), (S.margin + homeX() + SPRITES[S.mon].width) / sceneColumns())
       // Only the picture goes under each frame's key, so the spot's Client over it keeps its
       // place, and the desktop isn't handed a new one to start with every frame
-      const fill = site.fill ? { flexGrow: 1, minWidth: 0 } : {}
+      // Filling, it shrinks with the pane but grows no bigger than its own size, the room left
+      // over going to its left
+      const fill = site.fill ? { flexShrink: 1, minWidth: 0 } : {}
       sprite = Box({ key: 'scene', position: 'relative', ...fill, children: [Box({ key: 'pokemon-' + S.svgFrame, ...fill, children: [image] }), ...over(elements, spot)] })
     } else if (drawsImage()) {
       const source = imageNow(zoom)
@@ -136,7 +138,9 @@ export function drawScene(elements, e, site) {
     // the desktop their line is kept empty without a battle, so the mon and its meters stay
     // put, and the pane keeps its size, as one starts.
     const buttons = desktop && !isAtBuddy(S.wild) ? (site.buttons ?? []) : []
-    const slot = desktop && buttons.length === 0 ? [Text({ children: [' '] })] : buttons
+    // An evolution's button goes under them, in their empty line without a battle
+    const evolve = site.evolveButton ? [site.evolveButton] : []
+    const slot = desktop && buttons.length === 0 && evolve.length === 0 ? [Text({ children: [' '] })] : [...buttons, ...evolve]
     const meterLines = [level, ...boosts, ...(S.needsOn ? [meter('food'), meter('happiness')] : []), ...slot]
     if (S.panel > 0) {
       const meters = Box({ position: 'absolute', right: 0, bottom: 0, width: panelColumns, paddingLeft: 1, flexDirection: 'column', children: meterLines })
@@ -146,14 +150,14 @@ export function drawScene(elements, e, site) {
       // A filling image shrinks to fit beside the meters, so there they always show
       corner = site.fill || site.bodyColumns >= zoom.columns + panelColumns ? [sprite, meters] : [sprite]
       // The desktop clips the band's right edge, so its meters keep clear of it
-      if (desktop) corner = [Box({ flexDirection: 'row', ...(site.fill ? { flexGrow: 1, minWidth: 0 } : { flexShrink: 0 }), paddingRight: 2, children: corner })]
+      if (desktop) corner = [Box({ flexDirection: 'row', ...(site.fill ? { flexGrow: 1, minWidth: 0, justifyContent: 'flex-end' } : { flexShrink: 0 }), paddingRight: 2, children: corner })]
     }
   } else {
     // Too short even for a shrunk mon: its name, level, and meters on one line, and no blits
     S.bandId = null
     const name = Text({ children: [nameOf(S.mon) + ' ' + levelLine() + (conditionOf(S.mon) ? ' ' + conditionOf(S.mon) : '')] })
     const meters = S.needsOn ? [meter('food', ' '), meter('happiness', ' ')] : []
-    corner = [Box({ flexDirection: 'row', children: [name, ...meters] })]
+    corner = [Box({ flexDirection: 'row', children: [name, ...meters, ...(site.evolveButton ? [site.evolveButton] : [])] })]
   }
 
   return corner
@@ -212,7 +216,7 @@ function buddyRow(elements, e, site, b) {
     // As the lead's, the spot spans the stretch the buddy walks
     const reach = buddyReach(b)
     const spot = m ? site.touchSpot?.(b.name, Math.max(0, reach.lo) / b.columns, (reach.hi + SPRITES[b.name].width) / b.columns) : null
-    const fill = site.fill ? { flexGrow: 1, minWidth: 0 } : {}
+    const fill = site.fill ? { flexShrink: 1, minWidth: 0 } : {}
     sprite = Box({ key: 'buddy-scene-' + b.name, position: 'relative', ...fill, children: [Box({ key: 'buddy-' + b.name + '-' + b.svgFrame, ...fill, children: [image] }), ...over(elements, spot)] })
   } else {
     b.sentCells = buddyCells(b)
@@ -224,7 +228,7 @@ function buddyRow(elements, e, site, b) {
   const lines = [...(S.needsOn ? [level, meter('food'), meter('happiness')] : [level]), ...buttons]
   const meters = Box({ flexDirection: 'column', justifyContent: 'flex-end', flexShrink: 0, paddingLeft: 1, children: lines })
   // The desktop clips the pane's right edge, so its meters keep clear of it, as the scene's do
-  const row = Box({ flexDirection: 'row', ...(site.fill ? { flexGrow: 1, minWidth: 0 } : { flexShrink: 0 }), paddingRight: desktop ? 2 : 0, children: [sprite, meters] })
+  const row = Box({ flexDirection: 'row', ...(site.fill ? { flexGrow: 1, minWidth: 0, justifyContent: 'flex-end' } : { flexShrink: 0 }), paddingRight: desktop ? 2 : 0, children: [sprite, meters] })
   return Box({ key: 'buddy-row-' + b.name, flexDirection: 'row', justifyContent: 'flex-end', marginTop: 1, children: [row] })
 }
 
@@ -243,6 +247,15 @@ const PRESENT_ROW_ROWS = EGG_ROW_ROWS
 const shownPresent = () => S.opened?.present ?? S.presents[0] ?? null
 export const presentRowSvg = () =>
   onceATick('present', '', () => stampsSvg(presentRowStamps(shownPresent(), { opening: S.opening, opened: S.opened, tick: S.tick, width: ROW_WIDTH, height: ROW_HEIGHT }), ROW_WIDTH, ROW_HEIGHT))
+
+// The rows the scene and every row under it ahead of a trainer's want, all buddies that can
+// show, the Egg, and a present, whether or not the pane has room for them now: a trainer's big
+// row takes only what they leave, so it never pushes one out
+export const rowsWanted = () =>
+  bandRows() +
+  S.buddies.filter(canShowBuddy).reduce((rows, b) => rows + 1 + buddyRows(b), 0) +
+  (S.egg || S.hatched ? 1 + EGG_ROW_ROWS : 0) +
+  (S.presents.length > 0 || S.opened ? 1 + PRESENT_ROW_ROWS : 0)
 
 export function drawPresentRow(elements, site) {
   const { Box, Text } = elements
@@ -309,7 +322,7 @@ function eggBar({ Box, Text }, cells) {
   const filled = Math.floor(eggShare(S.egg) * cells)
   return Box({
     flexDirection: 'row',
-    children: [Text({ color: '#76b852', children: ['■'.repeat(filled)] }), Text({ dimColor: true, children: ['□'.repeat(cells - filled)] })],
+    children: [Text({ color: 'success', children: ['■'.repeat(filled)] }), Text({ dimColor: true, children: ['□'.repeat(cells - filled)] })],
   })
 }
 
@@ -349,8 +362,8 @@ export function drawEggRow(elements, site) {
 }
 
 // What someone says, a gym's leader or someone of an errand, in a speech bubble: a rounded
-// frame in a light grey, its tail pointing back at them
-const BUBBLE = '#b8b8c8'
+// frame in the theme's grey, its tail pointing back at them
+const BUBBLE = 'inactive'
 export const speechBubble = ({ Box, Text }, words) =>
   Box({
     flexDirection: 'row',

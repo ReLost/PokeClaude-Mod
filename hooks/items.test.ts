@@ -27,7 +27,8 @@ async function startedWith($, on, saved: Record<string, any>) {
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('ui.close', () => ({ value: undefined }))
   on('ui.toast', ($, e) => {
-    toasts.push(e.text)
+    // A toast of several, as the mod groups a burst, counts as each of them
+    toasts.push(...e.text.split('\n'))
     return { value: undefined }
   })
   on('ui.log', () => ({ value: undefined }))
@@ -138,6 +139,8 @@ test('a hatched Egg leaves an item, in the bag and the journal', { timeoutMs: 60
   await $.tool.call({ tool: 'Bash', command: 'ok' })
   await run($, 'hatch')
   await clock.advance(4000)
+  // Toasts close together come out as one a moment later
+  await clock.advance(1600)
   const [item] = Object.keys(saved.bag)
   expect(['Lucky Egg', 'Link Cable', 'Revive']).toContain(item)
   expect(toasts).toContain('You found a ' + item + " in the Egg's shell! /pokemon bag holds it.")
@@ -173,7 +176,7 @@ test("a button offers a stone's evolution from Lv. 30 with the stone in the bag,
   const { pane, labels } = await stonePane($)
   expect(await labels()).toEqual([])
   await run($, 'use rare candy')
-  expect(await labels()).toEqual(['✨ Evolve into Raichu (Thunder Stone)'])
+  expect(await labels()).toEqual(['✨ Raichu'])
   await pane.press({ key: 'evolve-into-raichu', in: 'evolve' })
   expect(toasts.at(-1)).toBe('You use a Thunder Stone on Pikachu.')
   expect(saved.bag).toEqual({})
@@ -188,14 +191,14 @@ test("a family's third form waits for Lv. 40 before its button shows, and one wi
   const { labels } = await stonePane($)
   expect(await labels()).toEqual([])
   await run($, 'use rare candy')
-  expect(await labels()).toEqual(['✨ Evolve into Vileplume (Leaf Stone)'])
+  expect(await labels()).toEqual(['✨ Vileplume'])
 })
 
 test("in Cozy mode the button needs no stone, and /pokemon stones turns it off", async ($, on) => {
   const saved: Record<string, any> = { mode: 'cozy', mon: 'pikachu', stats: { pikachu: { xp: xpAt(30), caught: true, ...full() } } }
   await startedWith($, on, saved)
   const { labels } = await stonePane($)
-  expect(await labels()).toEqual(['✨ Evolve into Raichu'])
+  expect(await labels()).toEqual(['✨ Raichu'])
   expect(await run($, 'stones')).toMatch(/^No button offers/)
   expect(saved.stoneButton).toBe(false)
   expect(await labels()).toEqual([])
@@ -207,7 +210,7 @@ test('with autoevolve off, a mon at its evolution level gets a button for it, wh
   const { pane, labels } = await stonePane($)
   expect(await labels()).toEqual([])
   await run($, 'use rare candy')
-  expect(await labels()).toEqual(['✨ Evolve into Charmeleon'])
+  expect(await labels()).toEqual(['✨ Charmeleon'])
   await pane.press({ key: 'evolve-into-charmeleon', in: 'evolve' })
   expect(toasts.at(-1)).toBe('You let Charmander evolve.')
   await clock.advance(20000)

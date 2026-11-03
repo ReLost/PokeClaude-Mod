@@ -22,6 +22,7 @@ import { showMoment } from './gyms.js'
 import { note, tally } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { storyBeats } from '../story.js'
+import { toast } from './toasts.js'
 
 // The run and the Hall of Fame as last saved by any session
 export async function loadLeague($) {
@@ -67,7 +68,7 @@ export async function winMember($, member) {
   S.wild = null
   await loadLeague($)
   if (S.leagueRoster.findIndex((m) => m.key === member.key) !== S.league.next) {
-    $.ui.toast('You beat ' + titled(member) + ', but your run at the Plateau moved on in another session, so this win leaves it as it is.')
+    toast($, 'You beat ' + titled(member) + ', but your run at the Plateau moved on in another session, so this win leaves it as it is.')
     showMoment(member, true)
     panesChanged()
     $.ui.invalidate('ui.render')
@@ -82,16 +83,16 @@ export async function winMember($, member) {
     S.league = { ...S.league, next: S.league.next + 1, run }
     await $.store.set('league', S.league)
     const coming = S.leagueRoster[S.league.next]
-    $.ui.toast('You beat ' + titled(member) + '! ' + titled(coming) + ' is next. Switch or heal your mon if you like, then face them from the Gyms tab.')
+    toast($, 'You beat ' + titled(member) + '! ' + titled(coming) + ' is next. Switch or heal your mon if you like, then face them from the Gyms tab.')
   } else {
     const first = !isChampion()
     S.league = { next: 0, run: [], fame: [...S.league.fame, { at: await $.clock.now(), team: run }] }
     await $.store.set('league', S.league)
     const team = andList([...new Set(run)].map(nameOf))
-    $.ui.toast('🏆 You beat ' + titled(member) + '! ' + team + ' entered the Hall of Fame.' + (first ? ' You are the Champion now!' : ''))
+    toast($, '🏆 You beat ' + titled(member) + '! ' + team + ' entered the Hall of Fame.' + (first ? ' You are the Champion now!' : ''))
     note($, 'gym', (first ? 'Became Champion' : 'Beat the Champion again') + ': ' + team + ' entered the Hall of Fame')
     tally($, 'champions')
-    for (const item of CHAMPION_ITEMS) await giveItem($, item, 'at the Indigo Plateau')
+    for (const item of CHAMPION_ITEMS) await giveItem($, item, 'at the Indigo Plateau', true)
   }
   panesChanged()
   $.ui.invalidate('ui.render')

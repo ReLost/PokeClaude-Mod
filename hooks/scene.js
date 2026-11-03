@@ -28,7 +28,7 @@ import { bobberStamps } from './fishing.js'
 import { placeNow } from './routes.js'
 import { moodStamps, placeSky, sceneryStamp } from './scenery.js'
 import { celebrationStamps, rainbowStamps, rainStamps, skyStamps } from './weather.js'
-import { foeBlinks, foeJolt, foeX, HP_BAR, hpBar, isAtBuddy, isHere, isOnStage, THROW_TICKS, throwStage } from './wild.js'
+import { foeBlinks, foeJolt, foeX, HP_BAR, hpBar, isAtBuddy, isHere, isOnStage, isWaking, THROW_TICKS, throwStage, wakeHop } from './wild.js'
 import { zoomedAt, zoomedPixel } from './zoom.js'
 
 // One frame of the scene put together: the mon as its pose and move leave it, the foe,
@@ -248,6 +248,9 @@ const GHOST_SHADE = 0x7a6a9a
 const ghosted = new WeakMap()
 const ghostColors = (colors) => recolored(colors, () => GHOST_SHADE, ghosted)
 
+// The "!" beside a woken foe's head, on its side facing your mon
+const wokeStamp = (body, rows) => stamp(body.right + 2, body.top, rows, ALERT_ICON.colors)
+
 function foePixel(rows, target, columns = stripColumns()) {
   if (foeBlinks(S.wild, S.tick)) return () => null
   const held = S.wild.phase === 'throw' ? throwStage(S.wild.throw, S.tick) : null
@@ -259,7 +262,7 @@ function foePixel(rows, target, columns = stripColumns()) {
   const frame = frameAt(walking ? sheet.walk : sheet.idle, S.tick * TICK_MS)
   const colors = S.wild.ghost ? ghostColors(COLORS[foe][S.wild.variant]) : wildColors(COLORS[foe][S.wild.variant], S.nowMs)
   const flip = S.wild.phase === 'fleeing'
-  const top = rows * 2 - sprite.height + (walking ? WALK_DROP[foe][S.wild.variant] : 0)
+  const top = rows * 2 - sprite.height + (walking ? WALK_DROP[foe][S.wild.variant] : 0) + wakeHop(S.wild, S.tick)
   const left = foeX(S.wild, wildAt()) + foeJolt(S.wild, S.tick)
   const pixel = (cx, py) => {
     const px = cx - left
@@ -578,6 +581,10 @@ export function frameNow(full = false) {
   const wanted = bubbleIcon()
   const icon = onStage && wanted !== ALERT_ICON ? null : wanted
   const bubbleSide = walking ? S.facing : 'left'
+  // A foe asleep across the way has its Zs, and one just woken its "!"
+  const foeBody = onStage ? foeBox(rows) : null
+  const foeAsleep = onStage && S.wild.asleep && S.wild.phase === 'battle'
+  const foeWoken = onStage && isWaking(S.wild, S.tick)
   // The Pokémon Center stands on the ground at the right of the mon's columns, clear of the panel
   const center = { ground: rows * 2 - 1, right: S.columns - 1 }
   // Stars circle over a fainted mon until it goes to the Pokémon Center
@@ -598,6 +605,8 @@ export function frameNow(full = false) {
     ...mates.flatMap((m) => m.front),
     ...mateBubbles,
     ...(asleep && !shrunk ? sleepStamps(sleeper) : []),
+    ...(foeAsleep && !shrunk ? sleepStamps(foeBody) : []),
+    ...(foeWoken && !shrunk ? [wokeStamp(foeBody, ALERT_ICON.rows)] : []),
     ...(dizzy && !shrunk ? dizzyStamps(S.tick, sleeper, { light: S.ink === INKS.light }) : []),
     ...flashStamps(heal, sleeper),
     ...(away && !shrunk ? sparkleStamps(heal, S.tick, center, { light: S.ink === INKS.light }) : []),
@@ -667,10 +676,13 @@ export function frameNow(full = false) {
   // The Zs and the berry, in front of the shrunk scene as they are at full size
   const zoomedX = (c) => zoomedAt(c + S.margin + shakeX, zoom.scale)
   const zoomedY = (py) => zoomedAt(py + shakeY, zoom.scale)
-  const zoomedSleeper = { left: zoomedX(sleeper.left), right: zoomedX(sleeper.right), top: zoomedY(sleeper.top), bottom: zoomedY(sleeper.bottom) }
+  const zoomedBox = (b) => ({ left: zoomedX(b.left), right: zoomedX(b.right), top: zoomedY(b.top), bottom: zoomedY(b.bottom) })
+  const zoomedSleeper = zoomedBox(sleeper)
   const front = shrunk
     ? [
         ...(asleep ? sleepStamps(zoomedSleeper, SMALL_ZS) : []),
+        ...(foeAsleep ? sleepStamps(zoomedBox(foeBody), SMALL_ZS) : []),
+        ...(foeWoken ? [wokeStamp(zoomedBox(foeBody), ALERT_ICON.small)] : []),
         ...(dizzy ? dizzyStamps(S.tick, zoomedSleeper, { light: S.ink === INKS.light, small: true }) : []),
         ...(S.food ? [smallBerryStamp(zoom.scale, S.margin + shakeX)] : []),
       ]

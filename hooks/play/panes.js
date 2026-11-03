@@ -69,10 +69,19 @@ export async function openPane($, focus = false) {
   return opened
 }
 
+// A tab beside the mon's opened, kept among the open ones until it closes, so the pane's
+// buttons leave out those open already
+async function openTabbed($, options) {
+  const opened = await $.ui.open(options)
+  S.openTabs.add(options.id)
+  $.ui.invalidate('ui.render')
+  return opened
+}
+
 // The Pokédex grid in a pane of its own, a tab beside the mon's on the desktop, shown
 // as /pokemon dex opens it
 export function openDexPane($, focus = false) {
-  return $.ui.open({ id: DEX_PANE_ID, title: 'Pokédex', ...front(focus) })
+  return openTabbed($, { id: DEX_PANE_ID, title: 'Pokédex', ...front(focus) })
 }
 
 // The characters the journal pane's pictures may take, under the 100,000 a drawn tree may hold
@@ -82,36 +91,36 @@ export const JOURNAL_BUDGET = 70000
 export const journalTitle = () => 'Journal' + (S.journalUnread > 0 ? ' (' + S.journalUnread + ')' : '')
 export async function openJournalPane($, focus = false) {
   S.journalOpen = true
-  return $.ui.open({ id: JOURNAL_PANE_ID, title: journalTitle(), ...front(focus) })
+  return openTabbed($, { id: JOURNAL_PANE_ID, title: journalTitle(), ...front(focus) })
 }
 
 export function openBoxPane($, focus = false) {
-  return $.ui.open({ id: BOX_PANE_ID, title: 'Box', ...front(focus) })
+  return openTabbed($, { id: BOX_PANE_ID, title: 'Box', ...front(focus) })
 }
 
 export function openBagPane($, focus = false) {
-  return $.ui.open({ id: BAG_PANE_ID, title: 'Bag', ...front(focus) })
+  return openTabbed($, { id: BAG_PANE_ID, title: 'Bag', ...front(focus) })
 }
 
 // The year in review's tab, for the year S.reviewYear
 export function openSettingsPane($, focus = false) {
-  return $.ui.open({ id: SETTINGS_PANE_ID, title: 'Settings', ...front(focus) })
+  return openTabbed($, { id: SETTINGS_PANE_ID, title: 'Settings', ...front(focus) })
 }
 
 export function openGardenPane($, focus = false) {
-  return $.ui.open({ id: GARDEN_PANE_ID, title: 'Garden', ...front(focus) })
+  return openTabbed($, { id: GARDEN_PANE_ID, title: 'Garden', ...front(focus) })
 }
 
 export function openGymsPane($, focus = false) {
-  return $.ui.open({ id: GYMS_PANE_ID, title: 'Gyms', ...front(focus) })
+  return openTabbed($, { id: GYMS_PANE_ID, title: 'Gyms', ...front(focus) })
 }
 
 export function openNewsPane($, focus = false) {
-  return $.ui.open({ id: NEWS_PANE_ID, title: "What's new", ...front(focus) })
+  return openTabbed($, { id: NEWS_PANE_ID, title: "What's new", ...front(focus) })
 }
 
 export function openYearPane($) {
-  return $.ui.open({ id: YEAR_PANE_ID, title: S.reviewYear + ' in review' })
+  return openTabbed($, { id: YEAR_PANE_ID, title: S.reviewYear + ' in review' })
 }
 
 // What the year in review reads from the store
@@ -222,7 +231,10 @@ const TAB_KEYS = ['stats', 'dex', 'bag', 'journal', 'quests', 'gyms', 'league', 
 const PANE_REDRAW_TICKS = 60000 / TICK_MS
 let tabsSeen = null
 export async function refreshTabs($) {
-  const seen = JSON.stringify(await Promise.all(TAB_KEYS.map((key) => $.store.get(key)))) + settingsText()
+  // The tabs open now, as the engine keeps them, should the desktop have gone and come back
+  const open = (await $.ui.panes().catch(() => null))?.map((pane) => pane.id)
+  if (open && JSON.stringify(open.toSorted()) !== JSON.stringify([...S.openTabs].sort())) S.openTabs = new Set(open)
+  const seen = JSON.stringify(await Promise.all(TAB_KEYS.map((key) => $.store.get(key)))) + settingsText() + [...S.openTabs].sort().join()
   if (seen !== tabsSeen || S.tick % PANE_REDRAW_TICKS === 0) panesChanged()
   tabsSeen = seen
 }

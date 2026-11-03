@@ -13,7 +13,7 @@ import { STARTERS } from '../starters.js'
 import { S } from '../state.js'
 import { shortDate } from '../texts.js'
 import { MON_TYPES } from '../types.js'
-import { buttonsClient } from './buttons.js'
+import { buttonsClient, FRAME_GREY } from './buttons.js'
 import { CHOOSE_HINT, welcomeMode } from './onboarding.js'
 import { pictureGrid } from './panes.js'
 import { difficultyChoice, modeChoice } from './settings.js'
@@ -48,17 +48,17 @@ const starterFrame = (key) => {
 }
 
 // The welcome's next step, as a button
-const next = (elements) => buttonsClient(elements, 'welcome-next', [{ key: 'welcome-next', label: 'Next ▸', variant: 'primary' }])
+const next = (elements) => buttonsClient(elements, 'welcome-next', [{ key: 'welcome-next', label: 'Next ▸', variant: 'primary', frame: FRAME_GREY }])
 
 // What the welcome's step asks for under Oak's words, columns wide
 function stepBody(elements, columns) {
   if (S.welcomeStep === 'oak') return [modeChoice(elements, { client: 'welcome-mode', prefix: 'welcome-mode-', chosen: welcomeMode(), columns }), next(elements)]
-  if (S.welcomeStep === 'name') return [elements.Client({ key: clientKey('trainer-name'), module: '../name-client.js', props: {} })]
+  if (S.welcomeStep === 'name') return [elements.Client({ key: clientKey('trainer-name'), module: '../name-client.js', props: { frame: FRAME_GREY } })]
   if (S.welcomeStep === 'difficulty') return [difficultyChoice(elements, columns), next(elements)]
   const starters = STARTERS.map((key) => ({ key, alt: displayName(key), svg: stillSvg(key, 'default', null, starterFrame(key)), lines: [MON_TYPES[dexKey(key)].join(' / ')] }))
   return [
     pictureGrid(elements, starters, STARTERS.length, 'starter'),
-    buttonsClient(elements, 'starters', STARTERS.map((key) => ({ key: 'starter-pick-' + key, label: displayName(key), variant: 'primary' })), true),
+    buttonsClient(elements, 'starters', STARTERS.map((key) => ({ key: 'starter-pick-' + key, label: displayName(key), variant: 'primary', frame: FRAME_GREY })), true),
   ]
 }
 

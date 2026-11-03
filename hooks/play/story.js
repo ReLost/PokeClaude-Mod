@@ -16,6 +16,7 @@ import { giveMon } from './errands.js'
 import { sendOut, showMoment } from './gyms.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
+import { smallToast, toast } from './toasts.js'
 
 const badges = () => Object.keys(S.gyms).length
 
@@ -48,7 +49,7 @@ export async function carryMissed($, place) {
 export function startTrainer($, trainer) {
   if (trainer.beat === 'jj') S.jjTrainer = trainer
   sendOut($, trainer)
-  $.ui.toast(SIDES[trainer.kind].icon + ' ' + titled(trainer) + ': “' + trainer.says + '”')
+  toast($, SIDES[trainer.kind].icon + ' ' + titled(trainer) + ': “' + trainer.says + '”')
 }
 
 async function saveStory($, story) {
@@ -68,7 +69,7 @@ export async function winStory($, trainer) {
   const beat = S.storyBeats.find((b) => b.key === trainer.beat) ?? null
   const step = beat ? beat.trainers.findIndex((t) => t.key === trainer.key) + 1 : 0
   if (beat && (isWon(story, beat.key) || (story.beats[beat.key]?.step ?? 0) >= step)) {
-    $.ui.toast('You beat ' + titled(trainer) + ' again, but that was settled already, in another session.')
+    smallToast($, 'You beat ' + titled(trainer) + ' again, but that was settled already, in another session.')
     panesChanged()
     $.ui.invalidate('ui.render')
     return
@@ -81,11 +82,11 @@ export async function winStory($, trainer) {
     loot: trainer.kind === 'rocket' ? [] : story.loot,
   })
   const more = beat && !done ? ' More of ' + SIDES[beat.kind].short + ' ahead.' : ''
-  $.ui.toast('You beat ' + titled(trainer) + '! “' + trainer.beaten + '”' + more)
+  toast($, 'You beat ' + titled(trainer) + '! “' + trainer.beaten + '”' + more)
   note($, 'trainer', 'Beat ' + titled(trainer) + ' with ' + nameOf(S.mon), S.mon)
   await giveItem($, dropFor('gym', 'common', Math.random), 'from ' + titled(trainer))
-  for (const item of loot) await giveItem($, item, 'back from Team Rocket')
-  if (done && beat.reward?.item) await giveItem($, beat.reward.item, 'from ' + beat.reward.from)
+  for (const item of loot) await giveItem($, item, 'back from Team Rocket', true)
+  if (done && beat.reward?.item) await giveItem($, beat.reward.item, 'from ' + beat.reward.from, true)
   if (done && beat.reward?.mon) await giveMon($, { who: beat.reward.from, at: beat.at, level: beat.reward.level, thanks: beat.reward.thanks }, beat.reward.mon)
 }
 
@@ -102,7 +103,7 @@ export async function loseStory($, trainer, beaten) {
     beats: lost ? { ...story.beats, [trainer.beat]: { step: story.beats[trainer.beat]?.step ?? 0, lost: dayKey(now) } } : story.beats,
     loot: stolen ? [...story.loot, stolen] : story.loot,
   })
-  if (stolen) $.ui.toast('🚀 Team Rocket stole your ' + stolen + '! Beat them next time to get it back.')
+  if (stolen) toast($, '🚀 Team Rocket stole your ' + stolen + '! Beat them next time to get it back.')
 }
 
 // The items Team Rocket may take: any but key items and TMs

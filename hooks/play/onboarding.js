@@ -16,6 +16,7 @@ import { saveMon } from './saving.js'
 import { askBirthday, birthdayCommand } from './spawning.js'
 import { tip } from './tips.js'
 import { trainerNameOf } from './trainer.js'
+import { replyToast, toast } from './toasts.js'
 
 export const WELCOME_STEPS = ['oak', 'name', 'difficulty', 'starter']
 
@@ -44,7 +45,7 @@ export async function nameTrainer($, typed) {
   const name = trainerNameOf(typed)
   if (name) {
     await $.store.set('trainer', name)
-    $.ui.toast('Nice to meet you, ' + name + '!')
+    toast($, 'Nice to meet you, ' + name + '!')
   }
   nextWelcomeStep($)
 }
@@ -87,5 +88,5 @@ export async function pressBirthday($, key) {
     return
   }
   await askBirthday($, false)
-  if (key === 'bday-save') $.ui.toast((await birthdayCommand($, S.birthdayDraft.join('-'))).text)
+  if (key === 'bday-save') replyToast($, (await birthdayCommand($, S.birthdayDraft.join('-'))).text)
 }

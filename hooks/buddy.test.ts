@@ -34,7 +34,8 @@ async function startedWith($, on, extra: Record<string, unknown> = {}) {
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('ui.close', () => ({ value: undefined }))
   on('ui.toast', ($, e) => {
-    toasts.push(e.text)
+    // A toast of several, as the mod groups a burst, counts as each of them
+    toasts.push(...e.text.split('\n'))
     return { value: undefined }
   })
   on('ui.log', () => ({ value: undefined }))
@@ -267,8 +268,9 @@ test('with foes on, the wild mon in a buddy\'s row hits the buddy as it does the
   for (let k = 0; k < 90 && !saved.stats.dratini.fainted; k++) await clock.advance(1000)
   expect(toasts.some((t) => /^Wild Pidgey used .+!$/.test(t))).toBe(true)
   expect(saved.stats.dratini.fainted).toBeTruthy()
-  expect(toasts).toContain('Dratini fainted! /pokemon revive dratini takes it to a Pokémon Center.')
+  // Toasts close together come out a moment later, as one
   await clock.advance(2000)
+  expect(toasts).toContain('Dratini fainted! /pokemon revive dratini takes it to a Pokémon Center.')
   expect(toasts).toContain('Wild Pidgey fled!')
   // The mon on show was never in it
   expect(saved.stats.haunter.hp).toBeUndefined()

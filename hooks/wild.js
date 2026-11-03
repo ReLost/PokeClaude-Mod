@@ -18,11 +18,15 @@ export const ATTACK_JITTER_MS = 2000
 // Main turns that may end before an uncaught foe leaves
 export const WILD_TURNS = 4
 const WALK_TICKS = 2
+// A walk in or out longer than this many columns, across a scene a wide pane widened, takes
+// strides as long as it needs to take no longer than this one would
+const WALK_SPAN = 60
 const MAX_HP = 100
 const MAX_CHARGE = 2
 // A hit jolts the foe a pixel to either side in turn, and blinks it, in 2-tick phases
 const JOLT_TICKS = 12
 const BLINK_TICKS = 8
+const WAKE_TICKS = 30
 export const HP_BAR = 12
 const HP_COLORS = [[0.5, 0x48c858], [0.2, 0xe8c030], [0, 0xe04040]]
 
@@ -92,6 +96,10 @@ export const damageOf = (wild, power, roll) => (wild.maxHp / (wild.hits ?? TIERS
 export const foeJolt = (wild, tick) =>
   wild.hitAt !== null && tick - wild.hitAt < JOLT_TICKS ? (Math.floor((tick - wild.hitAt) / 2) % 2 === 0 ? -1 : 1) : 0
 
+// A foe just woken hops, a "!" beside it, for WAKE_TICKS
+export const isWaking = (wild, tick) => wild.wokeAt !== undefined && tick - wild.wokeAt < WAKE_TICKS
+export const wakeHop = (wild, tick) => (isWaking(wild, tick) && Math.floor((tick - wild.wokeAt) / 3) % 2 === 0 ? -2 : 0)
+
 export const foeBlinks = (wild, tick) => wild.hitAt !== null && tick - wild.hitAt < BLINK_TICKS && Math.floor((tick - wild.hitAt) / 2) % 2 === 1
 
 // The HP bar as stamp rows and colors: filled from the left in green, yellow, or red by
@@ -140,10 +148,12 @@ export function fleeingWild(wild, at) {
 // at holds spot and offLeft as foeX takes them, and stayTicks is how long it waits for a fight.
 export function stepWild(wild, { tick, atHome, at, stayTicks }) {
   const moves = tick % WALK_TICKS === 0
+  const stride = Math.max(1, Math.ceil((at.spot - at.offLeft) / WALK_SPAN))
   if (wild.phase === 'calling') return { wild: atHome ? { ...wild, phase: 'entering', walked: 0 } : wild }
   if (wild.phase === 'entering') {
-    if (!moves) return { wild }
-    const next = { ...wild, walked: wild.walked + 1 }
+    // A sleeping foe doesn't walk in: it's lying across the way already
+    if (!moves && !wild.asleep) return { wild }
+    const next = { ...wild, walked: wild.asleep ? at.spot - at.offLeft : wild.walked + stride }
     if (at.offLeft + next.walked < at.spot) return { wild: next }
     return { wild: { ...next, phase: 'battle', leaveAt: tick + stayTicks }, event: 'arrived' }
   }
@@ -160,6 +170,6 @@ export function stepWild(wild, { tick, atHome, at, stayTicks }) {
     return { wild: { ...wild, phase: 'battle', throw: null, leaveAt: tick + stayTicks } }
   }
   if (!moves) return { wild }
-  if (wild.x - 1 <= at.offLeft) return { wild: null, event: 'gone' }
-  return { wild: { ...wild, x: wild.x - 1 } }
+  if (wild.x - stride <= at.offLeft) return { wild: null, event: 'gone' }
+  return { wild: { ...wild, x: wild.x - stride } }
 }

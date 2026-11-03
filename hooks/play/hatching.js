@@ -24,6 +24,7 @@ import { trainerIdOf } from './gifting.js'
 import { note, tally } from './journaling.js'
 import { tip } from './tips.js'
 import { countUp } from './saving.js'
+import { toast } from './toasts.js'
 
 // The Egg as last saved by any session. A baby in it has a gen 2 sprite the session that
 // found the Egg fetched and kept, which this one loads before it reads the Egg.
@@ -64,7 +65,7 @@ export async function foundEgg($, found, text) {
   await $.store.set('egg', egg)
   await $.store.set('eggTurns', 0)
   await $.store.set('daycareTurns', 0)
-  $.ui.toast(text + ' It hatches as you work, a step for each tool call that works.')
+  toast($, text + ' It hatches as you work, a step for each tool call that works.')
   tip($, 'egg', 'The Egg hatches by itself as you work. Once it is ready, press Hatch, or /pokemon hatch.')
   note($, 'egg', text)
   $.ui.invalidate('ui.render')
@@ -101,7 +102,7 @@ export async function saveEggSteps($) {
   const next = { ...egg, steps: Math.min(egg.total, egg.steps + steps) }
   if (next.steps >= next.total) {
     next.ready = true
-    $.ui.toast('The Egg is ready to hatch!' + (isAuto('hatch') ? '' : ' Press Hatch, or /pokemon hatch.'))
+    toast($, 'The Egg is ready to hatch!' + (isAuto('hatch') ? '' : ' Press Hatch, or /pokemon hatch.'))
     note($, 'egg', 'The Egg is ready to hatch')
   }
   if (!S.hatching) S.egg = next
@@ -146,7 +147,7 @@ async function hatchEgg($, egg) {
   const name = (egg.variant === 'shiny' ? 'shiny ' : '') + displayName(egg.mon)
   const kept = await keepCaught($, egg)
   const joined = kept === 'back' ? nameOf(egg.mon) + ' is back in your box.' : kept === 'known' ? displayName(egg.mon) + " is in your box already, so it's marked in your Pokédex." : 'It joined your box.'
-  $.ui.toast('Congratulations! A ' + name + ' hatched from the Egg! ' + joined)
+  toast($, 'Congratulations! A ' + name + ' hatched from the Egg! ' + joined)
   note($, 'hatch', 'A ' + name + ' hatched from the Egg', egg.mon)
   tally($, 'hatched')
   await giveItem($, dropFor('hatch', egg.tier, Math.random), "in the Egg's shell")

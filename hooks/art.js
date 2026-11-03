@@ -158,3 +158,21 @@ export const HEART_ICON = [
 ]
 export const HEART_CELL = 14
 export const HEART_TOP = 10
+
+// A picture's rows at twice the size, by Scale2x: each pixel becomes four, and a corner takes
+// the color its two neighbors there share, so slopes come out smooth rather than stepped
+export function scale2x(rows) {
+  const at = (x, y) => rows[y]?.[x] ?? '.'
+  const out = []
+  for (let y = 0; y < rows.length; y++) {
+    let top = ''
+    let bottom = ''
+    for (let x = 0; x < rows[y].length; x++) {
+      const [p, a, b, c, d] = [at(x, y), at(x, y - 1), at(x + 1, y), at(x - 1, y), at(x, y + 1)]
+      top += (c === a && c !== d && a !== b ? a : p) + (a === b && a !== c && b !== d ? b : p)
+      bottom += (d === c && d !== b && c !== a ? c : p) + (b === d && b !== a && d !== c ? d : p)
+    }
+    out.push(top, bottom)
+  }
+  return out
+}

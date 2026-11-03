@@ -4,6 +4,24 @@
 
 export const NEWS = [
   {
+    version: '0.70.0',
+    items: [
+      "The Today strip at the top of the desktop's Pokémon tab: today's place, the day's quests, your streak, focus, and the errand under way, in one line, and a click on ▾ shows the lines behind it. Cozy mode leaves it out.",
+      "Toasts that come close together come out as one, the first at once and the rest a moment later, or as soon as the turn, command, or click that brought them ends. /pokemon toasts important, or Settings, keeps only the important ones: a catch, a level, an evolution, a badge, the story.",
+      "Focus, for 30, 60, or 120 minutes from /pokemon focus or Settings: no wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, in every session, told when it is over. Your mon still grows with your work. The 🎧 in the Pokémon tab's bottom right corner, its words showing as you point at it, starts it for as long as last time, an hour at first, and stops it.",
+      "On the Indigo League, a wild battle shows in the Today strip: the foe, its level and types, and how your mon fares against it.",
+      "Settings can be searched, the settings filtering as you type, and each section folds away by a click on its title.",
+      "A sleeping Snorlax lies across the way already, its Zs rising, and once woken hops up with a \"!\" before the fight.",
+      "A ✨ button naming the form stands beside the mon that's ready to evolve, under its meters.",
+      "The Gyms tab puts the fight ahead in a gold frame under the leader, its Challenge or Face button big in the middle, with its sections titled.",
+      "The mons grow with a wider Pokémon tab up to a size of their own, and past it the scene widens on its left instead, its ground, scenery, and decorations running on, a wild mon striding in as soon as before. The buttons along its top wrap onto a second line, and go as their icons only once two lines aren't enough. A narrow Pokémon tab draws compact: the Today strip as icons and numbers, and the big rows' pictures smaller.",
+      "The frames, the speech bubbles, and the bars take their colors from the app's theme, light or dark.",
+      "The buttons along the top of the Pokémon tab leave out the tabs open already, each coming back once its tab is closed, and debug mode says DEBUG small in the tab's bottom left corner.",
+      "A gym leader, your rival, or Team Rocket gets a big row of their own under the scene when the pane has room for it, as an errand's person does: a picture twice as detailed, with eyes, brows, and shading the small one has no room for, their words in a speech bubble through the battle and after it, the balls of their team, and their buttons. Without the room they stay in the strip over the scene.",
+      "Big buttons stand in frames so they read as buttons: gold for a fight, 🥚 Hatch!, and 🎁 Open!, grey for your gym picks, 🧺 picking the garden, using an item, a mon's card in the Box, an errand's Take, and the welcome's. The fields to type in stand in frames too: a friend's trade code in the Box, with a 📥 Bring in button beside it, the Settings search, and your name in the welcome.",
+    ],
+  },
+  {
     version: '0.69.0',
     items: [
       "Your rival Blue: six stops on the way to the Indigo Plateau, from Route 22 to the S.S. Anne, the Pokémon Tower, and Silph Co., each on its place's day once you have the badges for it. He comes instead of a wild mon and your work battles him as it does a leader, his starter the one that beats yours. Lost, or missed on a short day, he's back the next day of work; all six won, the Rival Ribbon.",

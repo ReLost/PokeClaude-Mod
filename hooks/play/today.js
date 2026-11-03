@@ -1,0 +1,87 @@
+// The Today strip at the top of the desktop's Pokémon tab: the day at a glance, in one line,
+// today's place, the day's quests, your streak, focus, and who of an errand is next, the Egg
+// having its own row; a click opens the lines behind it. On the Indigo League a wild battle
+// takes its line while it lasts, the foe's types and how your mon fares. Cozy mode, setting
+// most of it aside, has none.
+
+import { storyAhead } from '../ahead.js'
+import { visitedBuddy } from '../buddy.js'
+import { dexKey } from '../dex.js'
+import { countOf, ERRANDS, errandLines, isPicking, runningErrands } from '../errands.js'
+import { focusLeft, focusOn } from '../focus.js'
+import { edgeOf } from '../gyms.js'
+import { dayKey } from '../journal.js'
+import { displayName } from '../names.js'
+import { questText } from '../quests.js'
+import { nameOf } from '../records.js'
+import { placeNow } from '../routes.js'
+import { S } from '../state.js'
+import { lootLines } from '../story.js'
+import { MON_TYPES } from '../types.js'
+import { runOn } from '../workdays.js'
+import { buttonsClient } from './buttons.js'
+
+// The day's quests, if rolled for today and on
+const todaysQuests = () => (S.questsOn && S.quests?.day === dayKey(S.nowMs) ? S.quests.list : null)
+
+// The strip's bits, each short, for what is on now
+function todayBits() {
+  const place = placeNow()
+  const quests = todaysQuests()
+  const run = runOn(S.streak, dayKey(S.nowMs))
+  const errand = runningErrands(S.errands)[0]
+  return [
+    ...(place ? [place.icon + (S.narrow ? '' : ' ' + place.name)] : []),
+    ...(quests ? ['📜 ' + quests.filter((q) => q.done >= q.goal).length + '/' + quests.length] : []),
+    ...(run > 1 ? ['🔥 ' + run + (S.narrow ? '' : ' days')] : []),
+    ...(focusOn() ? ['🎧 ' + focusLeft() + (S.narrow ? '′' : ' min')] : []),
+    ...(errand ? ['💬 ' + (S.narrow ? '' : ERRANDS[errand].short + (isPicking(errand, S.errands[errand]) ? '' : ' ')) + (isPicking(errand, S.errands[errand]) ? (S.narrow ? 'pick' : ': pick') : countOf(errand, S.errands[errand].done))] : []),
+  ]
+}
+
+// On the Indigo League, a wild battle's foe and how the mon facing it fares by their types, in
+// the strip's line while it lasts, or null
+function battleLine() {
+  if (S.difficulty !== 'indigo' || S.wild?.phase !== 'battle' || S.wild.gym || S.wild.ghost) return null
+  const fighter = visitedBuddy()?.name ?? S.mon
+  const { times, words } = edgeOf(fighter, S.wild.mon)
+  const edge = words ? nameOf(fighter) + ' ' + words + ' (×' + times + ')' : 'an even match'
+  return '⚔️ Wild ' + displayName(S.wild.mon) + ' Lv. ' + S.wild.level + ', ' + (MON_TYPES[dexKey(S.wild.mon)] ?? ['Normal']).join('/') + ' · ' + edge
+}
+
+// The lines behind the strip: the day's quests still to do, the errands, and the story's next
+// steps; a quest done leaves the list, the strip's count keeping it
+function todayLines() {
+  const left = (todaysQuests() ?? []).filter((q) => q.done < q.goal)
+  return [...left.map((q) => '📜 ' + questText(q) + ' ' + q.done + '/' + q.goal), ...errandLines(), ...storyAhead(), ...lootLines()]
+}
+
+// The strip, as rows of the pane, or none in Cozy mode or with nothing to tell
+const FOLD_CLEARANCE = 6
+
+export function drawTodayStrip(elements) {
+  if (S.cozy) return []
+  const battle = battleLine()
+  const bits = battle ? [battle] : todayBits()
+  if (bits.length === 0) return []
+  const { Box, Text } = elements
+  const lines = S.todayOpen ? todayLines() : []
+  const fold = buttonsClient(elements, 'today-fold', [{ key: 'today-fold', label: S.todayOpen ? '▴' : '▾', plain: true }])
+  return [
+    Box({
+      key: 'today',
+      flexDirection: 'column',
+      paddingLeft: 2,
+      // Clear of the ⋯ button over the pane's top right corner while the buttons are folded
+      paddingRight: S.paneButtonsOpen ? 2 : FOLD_CLEARANCE,
+      marginBottom: 1,
+      children: [
+        Box({ flexDirection: 'row', gap: 1, children: [Box({ flexShrink: 1, minWidth: 0, children: [Text({ dimColor: !battle, bold: Boolean(battle), wrap: 'truncate-end', children: [bits.join('  ·  ')] })] }), fold] }),
+        ...lines.map((line) => Text({ dimColor: true, wrap: 'truncate-end', children: [line] })),
+      ],
+    }),
+  ]
+}
+
+// The rows the strip takes, for the scene's room under it
+export const todayRows = (strip) => (strip.length === 0 ? 0 : 2 + (S.todayOpen ? todayLines().length : 0))

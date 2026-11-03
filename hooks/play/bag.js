@@ -10,21 +10,24 @@ import { isOpen } from '../trainerlevel.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { hasKey } from '../keyitems.js'
+import { smallToast, toast } from './toasts.js'
 
 // An item's name with a or an before it
 export const withArticle = (item) => (/^[AEIOU]/.test(item) ? 'an ' : 'a ') + item
 
 // An item into the bag, as last saved by any session, with a toast and a line in the
 // journal saying where it came from, like "held by the wild Pidgey". No item, nothing. In
-// Cozy mode, which sets items aside, it goes in quietly, for another mode to find. Answers
-// whether it went in.
-export async function giveItem($, item, from) {
+// Cozy mode, which sets items aside, it goes in quietly, for another mode to find. One someone
+// hands over, important, shows whatever the toast level. Answers whether it went in.
+export async function giveItem($, item, from, important = false) {
   // Until the Bag opens, no item turns up
   if (!item || !isOpen('bag')) return false
   await $.store.set('bag', withItem(bagOf(await $.store.get('bag')), item))
   panesChanged()
   if (S.cozy) return true
-  $.ui.toast('You found ' + withArticle(item) + ' ' + from + '! /pokemon bag holds it.')
+  const found = 'You found ' + withArticle(item) + ' ' + from + '! /pokemon bag holds it.'
+  if (important) toast($, found)
+  else smallToast($, found)
   note($, 'item', 'Found ' + withArticle(item) + ' ' + from)
   return true
 }

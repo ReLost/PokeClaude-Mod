@@ -11,6 +11,7 @@ import { foundEgg, savedEgg } from './hatching.js'
 import { note } from './journaling.js'
 import { applyMode } from './modes.js'
 import { panesChanged } from './panes.js'
+import { toast } from './toasts.js'
 
 export const TRAINER_TICKS = 30000 / TICK_MS
 
@@ -46,7 +47,7 @@ export async function checkTrainer($) {
 }
 
 async function reached($, step) {
-  $.ui.toast('🎓 Trainer Lv. ' + step.level + '! Open now: ' + step.text + '.')
+  toast($, '🎓 Trainer Lv. ' + step.level + '! Open now: ' + step.text + '.')
   note($, 'unlock', 'Trainer Lv. ' + step.level + ': ' + step.text)
   // Eggs open with an uncommon one from Professor Oak, unless one is carried, or Cozy mode
   // sets them aside

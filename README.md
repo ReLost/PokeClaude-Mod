@@ -79,7 +79,7 @@ loses nothing: what one mode sets aside waits for you in the others.
 | Fainting and running away | If you neglect it or lose a fight | Same | Never |
 | Items, Eggs, presents, quests, gyms, garden, trades, routes, errands, story, ribbons | Yes | Yes | Set aside |
 | Autos (catch, hatch, feed, pet) | Off until you turn them on | Same | On |
-| Toasts | Everything | Everything | Only the big moments |
+| Toasts | Everything, or the important ones | Everything, or the important ones | Only the big moments |
 
 ### Your mon
 
@@ -175,6 +175,13 @@ Holidays through the year, and your birthday, change the wild mons and dress the
 each brings a present once a year. Once a day you can also send a friend a Mystery box, and any
 time trade them a mon as a code, which evolves on arrival if it's one that evolves by trade.
 
+### Keeping it calm
+
+The Today strip at the top of the desktop's Pokémon tab tells the day at a glance: where you
+are, the day's quests, your streak, and the errand under way. Toasts that come together come out as
+one, and Settings, which you can search, can keep only the important ones. When you need to
+concentrate, focus keeps wild mons and story battles away for 30, 60, or 120 minutes.
+
 ### Autopilot
 
 Auto catch, hatch, open, feed, and pet do the chores for you, each switched on its own in
@@ -244,6 +251,8 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | Command | What it does |
 | --- | --- |
 | `settings` | Every setting; on the desktop a tab with a button for each |
+| `toasts all`, `toasts important` | Every toast, or only the important ones: a catch, a level, an evolution, a badge, the story |
+| `focus 30`, `focus 60`, `focus 120`, `focus off` | No wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, for 30, 60, or 120 minutes |
 | `mode trainer`, `free`, `cozy` | How you play; see [Three ways to play](#three-ways-to-play) |
 | `difficulty pallet`, `indigo` | How hard wild mons hit, and how fast your mon heals |
 | `foes` | Wild mons hit back |

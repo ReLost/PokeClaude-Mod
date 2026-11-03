@@ -65,7 +65,8 @@ test('once every 50 answered turns the mon digs up an item into the bag, and nev
   const $ = {
     store: { get: async (key) => saved[key], set: async (key, value) => void (saved[key] = value) },
     ui: { toast: (text) => void toasts.push(text), invalidate: () => {}, log: () => {} },
-    clock: { now: async () => WEDNESDAY },
+    // A toast's grouping window closes at once here
+    clock: { now: async () => WEDNESDAY, after: (ms, fn) => (fn(), { cancel: () => {} }) },
   }
   Object.assign(S, { mon: 'abra', stats: { abra: { xp: 125 } }, showAll: true, cozy: false, tick: 10 })
   for (const turns of [1, 24, 26, 49, 50, 100]) await pickUp($, turns)

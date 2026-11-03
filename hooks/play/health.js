@@ -18,6 +18,7 @@ import { note } from './journaling.js'
 import { freshen, saveRecords } from './saving.js'
 import { OFF_AFTER_MS } from './sessions.js'
 import { leaveBand } from './switching.js'
+import { smallToast, toast } from './toasts.js'
 
 // The hidden debug faint, /pokemon kill. It faints the shown mon as neglect would, or
 // loses it under nuzlocke. Null when debug is off, so it reads as an unknown option.
@@ -46,7 +47,7 @@ export async function faintMon($, name = S.mon) {
   S.stats[name] = { ...record, food: { value: 0, at: S.nowMs }, happiness: { value: 0, at: S.nowMs }, fainted: { ms: 0, at: S.nowMs } }
   befriend($, name, FRIENDSHIP.faint)
   await saveRecords($, [name])
-  $.ui.toast(nameOf(name) + ' fainted! /pokemon revive' + (name === S.mon ? '' : ' ' + name) + ' takes it to a Pokémon Center.')
+  toast($, nameOf(name) + ' fainted! /pokemon revive' + (name === S.mon ? '' : ' ' + name) + ' takes it to a Pokémon Center.')
   note($, 'faint', nameOf(name) + ' fainted', name)
   $.ui.invalidate('ui.render')
 }
@@ -59,7 +60,7 @@ async function runAway($) {
   S.stats[S.mon] = { ...record, friendship: 0, ranAway: { at: S.nowMs, variant: S.variant } }
   await saveRecords($, [S.mon])
   const next = await leaveBand($)
-  $.ui.toast(name + ' ran away! It may turn up in the wild.' + (next ? ' ' + nameOf(next) + ' takes its place.' : ''))
+  toast($, name + ' ran away! It may turn up in the wild.' + (next ? ' ' + nameOf(next) + ' takes its place.' : ''))
   note($, 'runaway', name + ' ran away')
 }
 
@@ -74,7 +75,7 @@ export async function loseMon($, name) {
   S.stats[name] = { dead: { at: S.nowMs } }
   await saveRecords($, [name])
   const next = name === S.mon ? await leaveBand($) : null
-  $.ui.toast(shownName + ' fainted for good. Rest well.' + (next ? ' ' + nameOf(next) + ' takes its place.' : ''))
+  toast($, shownName + ' fainted for good. Rest well.' + (next ? ' ' + nameOf(next) + ' takes its place.' : ''))
   note($, 'lost', shownName + ' fainted for good', name)
 }
 
@@ -134,7 +135,7 @@ async function finishHeal($) {
       markActive()
       S.hopStart = S.tick
       S.releasedAt = S.tick
-      $.ui.toast(nameOf(S.mon) + ' is healed and back on its feet!')
+      smallToast($, nameOf(S.mon) + ' is healed and back on its feet!')
       $.ui.invalidate('ui.render')
     }
   } finally {

@@ -23,8 +23,8 @@ import { giveItem, spendTurn } from './bag.js'
 import { wakeFoe } from './battling.js'
 import { logOnce } from './errors.js'
 import { note, tally } from './journaling.js'
-import { smallToast } from './modes.js'
 import { freshen, saveRecords, saveStats } from './saving.js'
+import { smallToast, toast } from './toasts.js'
 
 // How full this session's context is, read every few seconds, tires the mon to match, as
 // fatigue.js has it. Past the last stage it says once that /compact would help, and the
@@ -109,7 +109,7 @@ export async function announceUnlocks($) {
   const fresh = Array.isArray(known) ? now.filter((name) => !known.includes(name)) : []
   if (Array.isArray(known) && fresh.length === 0 && !renamed) return
   await $.store.set('unlocked', [...new Set([...(Array.isArray(known) ? known : []), ...now])])
-  if (fresh.length > 0) smallToast($, 'Unlocked on your Trainer Card: ' + andList(fresh) + '!')
+  if (fresh.length > 0) toast($, 'Unlocked on your Trainer Card: ' + andList(fresh) + '!')
   for (const name of fresh) {
     await note($, 'unlock', 'Unlocked ' + name)
     await giveItem($, dropFor('unlock', 'common', Math.random), 'for the ' + name)
@@ -223,7 +223,7 @@ function spendTogether($, name, durationMs) {
   if (S.cozy || !isOpen('collection')) return
   const had = ribbonsAt(was.ms).length
   for (const ribbon of ribbonsAt(was.ms + durationMs).slice(had)) {
-    $.ui.toast('🎀 ' + nameOf(name) + ' earned the ' + ribbon.name + ' Ribbon: ' + ribbon.hours + ' h of work together!')
+    toast($, '🎀 ' + nameOf(name) + ' earned the ' + ribbon.name + ' Ribbon: ' + ribbon.hours + ' h of work together!')
     note($, 'ribbon', nameOf(name) + ' earned the ' + ribbon.name + ' Ribbon, ' + ribbon.hours + ' h of work together', name)
   }
 }
@@ -248,7 +248,7 @@ export async function crewXp($, id, durationMs) {
 export function monGrew($, was) {
   const level = levelOf(S.mon)
   if (level === was) return
-  $.ui.toast(nameOf(S.mon) + ' grew to Lv. ' + level + '!')
+  toast($, nameOf(S.mon) + ' grew to Lv. ' + level + '!')
   noteMilestone($, S.mon, was)
   tally($, 'levels', S.mon, level - was)
   $.ui.invalidate('ui.render')
@@ -256,7 +256,7 @@ export function monGrew($, was) {
   if (!into) return
   if (S.autoEvolve) S.evolveDue = into
   else {
-    $.ui.toast(nameOf(S.mon) + ' is ready to evolve into ' + displayName(into) + '! /pokemon evolve lets it.')
+    toast($, nameOf(S.mon) + ' is ready to evolve into ' + displayName(into) + '! /pokemon evolve lets it.')
     note($, 'level', nameOf(S.mon) + ' is ready to evolve into ' + displayName(into), S.mon)
   }
 }
@@ -268,7 +268,7 @@ export function buddyGrew($, name, was) {
   if (level === was) return
   const evolution = levelEvolutionOf(name)
   const ready = evolution && level >= evolution.level && was < evolution.level && !ownsKind(evolution.into)
-  $.ui.toast(nameOf(name) + ' grew to Lv. ' + level + '!' + (ready ? ' It can evolve into ' + displayName(evolution.into) + ' once you show it with /pokemon ' + name + '.' : ''))
+  toast($, nameOf(name) + ' grew to Lv. ' + level + '!' + (ready ? ' It can evolve into ' + displayName(evolution.into) + ' once you show it with /pokemon ' + name + '.' : ''))
   noteMilestone($, name, was)
   tally($, 'levels', name, level - was)
   if (ready) note($, 'level', nameOf(name) + ' can evolve into ' + displayName(evolution.into), name)

@@ -2,6 +2,8 @@ import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, BAND, paneEngine, quickTools, startedWith, toastsOf } from '../tests/helpers.ts'
 import { cardHtml, renamedUnlocks, trainerXp, unlocksOf } from './card.js'
 import { emblemSvg } from './emblem.js'
+import { bigLeaderSvg, leaderSvg } from './gym-art.js'
+import { bigNpcSvg, npcSvg } from './npc-art.js'
 import { firstStarter, GYMS, gymFoe, gymHitTimes, gymMatch, gymsOf, leagueOf, leagueStateOf, nextGym, typeAdvice } from './gyms.js'
 import { xpAt } from './levels.js'
 import { matchup, MON_TYPES } from './types.js'
@@ -56,6 +58,8 @@ test('a challenge sends the leader\'s mons out one after another, and beating th
   expect(toasts).toContain('Leader Brock sent out Geodude (Lv. 12)! Squirtle has the edge!')
   expect(await run($, 'catch')).toBe("You can't catch a Gym Leader's Pokémon!")
   await workUntil($, clock, () => Boolean(saved.gyms?.brock))
+  // Toasts close together come out as one a moment later
+  await clock.advance(1600)
   expect(toasts).toContain("Leader Brock's Geodude fainted!")
   expect(toasts).toContain('Leader Brock sent out Onix (Lv. 14)! Squirtle has the edge!')
   expect(toasts).toContain('You beat Leader Brock and earned the Boulder Badge! 🏅 With their TM, Squirtle learned Bide. 💿')
@@ -173,7 +177,7 @@ test('the Gyms tab names your best mons for the next gym, a click shows one, and
   expect(text).toContain("On show: Pikachu Lv. 20, can't hurt them all.")
   // Squirtle first, then Rattata, and Pikachu, which can't touch Brock's mons, last
   expect(text.indexOf('Squirtle Lv. 15')).toBeLessThan(text.indexOf('Rattata Lv. 30'))
-  expect(text.indexOf('Rattata Lv. 30')).toBeLessThan(text.indexOf('Pikachu Lv. 20'))
+  expect(text.indexOf('Rattata Lv. 30')).toBeLessThan(text.indexOf('Pikachu Lv. 20 ·'))
   await tab.press({ key: 'gym-show-squirtle', in: 'gym-picks' })
   text = JSON.stringify(await tab.drawn())
   expect(text).toContain('On show: Squirtle Lv. 15, strong.')
@@ -269,7 +273,9 @@ test("the Gyms tab shows the next leader's team, a mon seen before with its leve
   await gymReady($, on, 'squirtle', 20, { dex: { geodude: { seen: 1 } } })
   const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   const text = JSON.stringify(await tab.drawn())
-  expect(text).toContain('Their team:')
+  expect(text).toContain('THEIR TEAM')
+  // The fight ahead, in a gold frame over the rest, its button in it once it's open
+  expect(text).toMatch(/"borderColor":"warning".*🏟  GYM 1 OF 8 · BROCK.*gym-challenge/)
   expect(text).toContain('"alt":"Geodude"')
   expect(text).toContain('Lv. 12')
   expect(text).toContain('A mon not seen yet')
@@ -403,11 +409,14 @@ test('with all eight badges the Elite Four and then the Champion are battled in 
   for (const [k, who] of ['Elite Four Lorelei', 'Elite Four Bruno', 'Elite Four Agatha', 'Elite Four Lance'].entries()) {
     expect(await run($, 'gym')).toBe('You face ' + who + ' at the Indigo Plateau! Dragonite steps up.')
     await workUntil($, clock, () => saved.league?.next === k + 1, 80)
+    // Toasts close together come out as one a moment later
+    await clock.advance(1600)
     expect(toasts.some((t) => t.startsWith('You beat ' + who + '!'))).toBe(true)
   }
   expect(await run($, 'gyms')).toContain('This run: Lorelei, Bruno, Agatha, and Lance beaten.')
   expect(await run($, 'gym')).toBe('You face Champion Blue at the Indigo Plateau! Dragonite steps up.')
   await workUntil($, clock, () => saved.league?.fame?.length === 1, 80)
+  await clock.advance(1600)
   expect(toasts).toContain('Champion Blue sent out Blastoise (Lv. 65)!')
   expect(toasts).toContain('🏆 You beat Champion Blue! Dragonite entered the Hall of Fame. You are the Champion now!')
   // Fireworks fly over the scene a while
@@ -474,7 +483,7 @@ test('a run at the Plateau starts only with a ready team: the mon on show and it
 
 const PANE = { plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } }
 
-test("between a run's battles the next trainer's button and a Potion wait over the scene, and in battle the trainer shows the run's progress", { timeoutMs: 60000 }, async ($, on) => {
+test("between a run's battles the next trainer's button and a Potion wait by the trainer, and in battle the trainer shows the run's progress", { timeoutMs: 60000 }, async ($, on) => {
   const stats = { dragonite: { xp: xpAt(100), food: FULL, happiness: FULL, hp: { value: 50, at: 0 } } }
   const { saved, toasts, clock } = await gymReady($, on, 'dragonite', 100, { stats, gyms: ALL_BADGES, league: { next: 1, run: ['dragonite'] }, bag: { 'Super Potion': 1 } })
   const pane = await $.ui.mount(PANE)
@@ -488,7 +497,8 @@ test("between a run's battles the next trainer's button and a Potion wait over t
   await pane.press({ key: 'gym-challenge', in: 'gym-next' })
   expect(toasts).toContain('You face Elite Four Bruno at the Indigo Plateau! Dragonite steps up.')
   await clock.advance(5000)
-  expect(JSON.stringify(await pane.drawn())).toContain('Fighting type  · 2/5')
+  // The pane has room for the trainer's big row: which of the run they are by their name
+  expect(JSON.stringify(await pane.drawn())).toContain('Elite Four Bruno  · 2/5')
 })
 
 test("in Cozy mode a run at the Plateau waits: no next trainer's button or Potion over the scene", { timeoutMs: 60000 }, async ($, on) => {
@@ -537,4 +547,37 @@ test('Cozy mode sets the gyms aside: no Gyms button, tab, battle, or toast, and 
   expect(await run($, 'gym')).toBe('You challenge Leader Brock of the Rock-type gym! Squirtle steps up.')
   expect(await run($, 'mode cozy')).toBe('Finish the battle with the trainer first, or give it up with /pokemon run.')
   expect(saved.mode).toBe('trainer')
+})
+
+test('with room under the scene the trainer gets a big row of their own, saying their piece in a bubble, and the strip over the scene otherwise', { timeoutMs: 120000 }, async ($, on) => {
+  const { clock } = await gymReady($, on, 'squirtle', 20)
+  await run($, 'gym')
+  await clock.advance(5000)
+  const pane = (bodyRows: number) => $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows }, view: {} } })
+  const tall = await pane(60)
+  await clock.advance(100)
+  let drawn = JSON.stringify(await tall.drawn())
+  expect(drawn).toContain('"key":"trainer-row"')
+  expect(drawn).toContain(GYMS[0].says)
+  await tall.unmount()
+  const short = await pane(16)
+  await clock.advance(100)
+  drawn = JSON.stringify(await short.drawn())
+  expect(drawn).not.toContain('"key":"trainer-row"')
+  expect(drawn).toContain('Leader Brock')
+  expect(drawn).not.toContain(GYMS[0].says)
+})
+
+test('the big row draws every trainer at twice the size, with eyes, brows, and shading the small pictures have no room for', () => {
+  for (const key of ['brock', 'misty', 'surge', 'erika', 'koga', 'sabrina', 'blaine', 'giovanni', 'lorelei', 'bruno', 'agatha', 'lance', 'blue', 'grunt', 'jessie', 'james']) {
+    expect(leaderSvg(key)).toContain('viewBox="0 0 12 17"')
+    expect(bigLeaderSvg(key)).toContain('viewBox="0 0 24 34"')
+  }
+  for (const key of ['nerd', 'museum', 'lab', 'girl', 'karate', 'salesman']) {
+    expect(npcSvg(key)).toContain('viewBox="0 0 12 17"')
+    expect(bigNpcSvg(key)).toContain('viewBox="0 0 24 34"')
+  }
+  // The big ones have an eye's white the small pictures have no room for
+  expect(bigLeaderSvg('jessie')).toContain('#ffffff')
+  expect(leaderSvg('jessie')).not.toContain('#ffffff')
 })

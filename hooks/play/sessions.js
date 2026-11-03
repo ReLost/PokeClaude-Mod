@@ -29,6 +29,8 @@ import { caughtCountOf } from '../dex.js'
 import { panesChanged } from './panes.js'
 import { errandsOf } from '../errands.js'
 import { storyOf } from '../story.js'
+import { toast } from './toasts.js'
+import { focusOf, focusOn } from '../focus.js'
 
 // Saves both meters as they are now before the drain rate changes, so the slower
 // rate only covers the time asleep. The buddies are tucked in and woken with the mon.
@@ -90,7 +92,7 @@ function followEvolution($, into, record) {
   if (wasHome) S.x = homeX()
   clampX()
   S.sentCells = null
-  $.ui.toast('Congratulations! Your ' + name + ' evolved into ' + displayName(into) + '!')
+  toast($, 'Congratulations! Your ' + name + ' evolved into ' + displayName(into) + '!')
   $.ui.invalidate('ui.render')
 }
 
@@ -165,7 +167,7 @@ export async function syncSessions($) {
   } else {
     const wasFainted = isFainted(S.mon)
     S.stats[S.mon] = theirs
-    if (!wasFainted && isFainted(S.mon)) $.ui.toast(nameOf(S.mon) + ' fainted! /pokemon revive takes it to a Pokémon Center.')
+    if (!wasFainted && isFainted(S.mon)) toast($, nameOf(S.mon) + ' fainted! /pokemon revive takes it to a Pokémon Center.')
   }
   $.ui.invalidate('ui.render')
 }
@@ -179,7 +181,21 @@ async function syncBonuses($) {
   S.syncOn = (await $.store.get('sync')) === true
   S.nuzlockeOn = (await $.store.get('nuzlocke')) === true
   S.mapOn = (await $.store.get('kantoMap')) === true
+  // The Today strip's and the Pokédex's types' folds as any session last left them
+  S.todayOpen = (await $.store.get('todayOpen')) === true
   S.bikeOn = (await $.store.get('bicycle')) !== false
+  // Toasts and focus as another session set them, focus over told once, as this sync finds
+  // it ended since the last
+  S.toastsImportant = (await $.store.get('toasts')) === 'important'
+  const focus = focusOf(await $.store.get('focus'))
+  if (focus.until !== S.focusUntil) {
+    panesChanged()
+    $.ui.invalidate('ui.render')
+  }
+  S.focusUntil = focus.until
+  S.focusMinutes = focus.minutes
+  if (S.focusWas && !focusOn() && focus.until > 0) toast($, '🎧 Focus is over: wild mons come again.')
+  S.focusWas = focusOn()
   // The story moved on in another session, in the Bag here too
   const story = storyOf(await $.store.get('story'))
   if (JSON.stringify(story) !== JSON.stringify(S.story)) {
@@ -195,7 +211,8 @@ async function syncBonuses($) {
   // The Master Ball spent, or a best streak reached, in another session changes the Bag here
   const keys = S.masterBallUsed + ' ' + S.streakBest
   S.masterBallUsed = (await $.store.get('masterBall')) === 'used'
-  S.streakBest = Math.max(S.streakBest, Number((await $.store.get('streak'))?.best) || 0)
+  S.streak = await $.store.get('streak')
+  S.streakBest = Math.max(S.streakBest, Number(S.streak?.best) || 0)
   if (keys !== S.masterBallUsed + ' ' + S.streakBest) panesChanged()
   // Badges, the Hall of Fame, and the species caught, as the key items and the ghosts read
   // them; each only grows, so one this session has and hasn't saved yet stays

@@ -1,5 +1,5 @@
 import { backUp, moveOldBackups, SESSION_GAP_MS } from './backups.js'
-import { drawBandEgg, drawBandPresent, drawBuddies, festiveBackdrop, drawEggRow, drawPresentRow, drawScene, inkFor } from './band.js'
+import { drawBandEgg, drawBandPresent, drawBuddies, festiveBackdrop, drawEggRow, drawPresentRow, drawScene, inkFor, rowsWanted } from './band.js'
 import { clearAlert, raiseAlert } from './bubble.js'
 import { TICK_MS } from './constants.js'
 import { crewThinking, crewToolEnds, crewToolStarts } from './crew.js'
@@ -15,7 +15,7 @@ import { endAgent } from './team.js'
 import { chargedWild, WILD_TURNS } from './wild.js'
 import { clearSky, failedCall, isRaining } from './weather.js'
 import { logOnce } from './play/errors.js'
-import { gymLeaderLine, gymLeaderRow, LEADER_ROWS, switchPick } from './play/gyms.js'
+import { gymLeaderLine, gymLeaderRow, gymTrainerRow, LEADER_ROWS, shownTrainerKey, switchPick, trainerRowRows, trainerTeamRows } from './play/gyms.js'
 import { nextUpButtons } from './play/league.js'
 import { JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, sayBandWaits } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
@@ -36,7 +36,7 @@ import { waterGarden } from './play/garden.js'
 import { newsOnDesktop, openNewsOnce } from './play/news.js'
 import { checkTrainer } from './play/trainerlevel.js'
 import { OPTIONS, pokemonCommand } from './play/pokemon.js'
-import { BAND_BUTTON, battleButtons, clientFaulted, PANE_BUTTON, retryClients, UNFOLD_BUTTON, buttonsClient, careButtons, paneButtons, evolveButtons, pressButton, TOP_ROW_ROWS, touchSpots } from './play/buttons.js'
+import { BAND_BUTTON, battleButtons, clientFaulted, focusButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, PANE_BUTTON, retryClients, UNFOLD_BUTTON, buttonsClient, careButtons, paneButtons, evolveButtons, pressButton, topRowRows, TOP_ROW_GAP, touchSpots } from './play/buttons.js'
 import { bagNow, pickUp } from './play/bag.js'
 import { registerTabs } from './play/tabs.js'
 import { tick } from './play/ticking.js'
@@ -47,7 +47,10 @@ import { realPlaceIndex } from './routes.js'
 import { castLine } from './fishing.js'
 import { reelIn } from './play/fishing.js'
 import { errandEvent } from './play/errands.js'
-import { drawBandErrand, drawErrandRow } from './play/errandpane.js'
+import { drawBandErrand, drawErrandRow, errandRows } from './play/errandpane.js'
+import { flushToasts, replyToast } from './play/toasts.js'
+import { drawTodayStrip, todayRows } from './play/today.js'
+import { bandRows } from './layout.js'
 
 // One pixel Pokémon lives in a strip at the right of the band above the prompt.
 // While Claude works it paces, with a thought bubble while Claude thinks. It
@@ -82,19 +85,25 @@ import { drawBandErrand, drawErrandRow } from './play/errandpane.js'
 const DISC_TICKS = 60
 // The rows the gym battle's switch button takes over the scene
 const SWITCH_ROWS = 2
+// The row the Focus button takes at the pane's foot
+const FOCUS_ROWS = 1
+// A mon's pane narrower than this draws compact
+const NARROW_COLUMNS = 48
 
 // A gym's leader while the battle lasts, and a moment after, as the pane and the band draw
 // them: their row, and under it a button to switch to a mon of yours with the edge over the
 // leader's mon standing. Between the battles of a run at the Plateau, the buttons are the
-// next trainer's and a Potion's, from the bag given.
-function gymSide(elements, bag, compact = false) {
-  const leader = gymLeaderRow(elements, compact)
+// next trainer's and a Potion's, from the bag given. With big, the pane has room for the
+// trainer's big row under the rest, and they and their buttons go there instead, in row.
+function gymSide(elements, bag, compact = false, big = false) {
   const pick = switchPick()
   const label = () => (compact ? '🔁 ' + nameOf(pick) : '🔁 Switch to ' + nameOf(pick) + ', who has the edge')
-  const nextUp = nextUpButtons(bag, compact)
+  // The pane frames the next trainer's button and the Potion's, the band too short for frames
+  const nextUp = nextUpButtons(bag, compact).map((b) => (compact ? b : { ...b, frame: b.key === 'gym-challenge' ? FRAME_GOLD : FRAME_GREY }))
   const client = pick ? buttonsClient(elements, 'gym-switch', [{ key: 'gym-switch-' + pick, label: label() }]) : nextUp.length > 0 ? buttonsClient(elements, 'gym-next', nextUp) : null
+  if (big) return { leader: [], button: [], framed: false, row: gymTrainerRow(elements, client ? [client] : []) }
   const button = client ? [elements.Box({ paddingLeft: compact ? 1 : 2, flexShrink: 0, children: [client] })] : []
-  return { leader, button }
+  return { leader: gymLeaderRow(elements, compact), button, framed: !pick && nextUp.length > 0 && !compact, row: [] }
 }
 // The turn.step chunks that start or end a subagent's thinking
 const THOUGHT_KINDS = new Set(['thinking', 'text', 'tool', 'stop'])
@@ -235,6 +244,8 @@ export function register(on) {
     // Tabs drawn before the save came in, the Bag's rod from the badges among them, draw anew
     panesChanged()
     $.ui.invalidate('ui.render')
+    // What the start brought, a birthday and its present, out as one
+    flushToasts($)
     $.clock.every(TICK_MS, () => tick($))
     return next(e)
   })
@@ -249,7 +260,11 @@ export function register(on) {
     return result
   })
 
-  on('command.run', { command: 'pokemon' }, pokemonCommand)
+  on('command.run', { command: 'pokemon' }, async ($, e) => {
+    const reply = await pokemonCommand($, e)
+    flushToasts($)
+    return reply
+  })
 
   // Typing or sending a prompt wakes the mon up and answers its "!"
   on('prompt.edit', async ($, e, next) => {
@@ -312,6 +327,7 @@ export function register(on) {
       settling = settling
         .then(untilLoaded)
         .then(() => settleTurn($, e, calls === undefined ? answeredCalls(e) : calls))
+        .then(() => flushToasts($))
         .catch((err) => logOnce($, err))
     }
     return next(e)
@@ -418,22 +434,49 @@ export function register(on) {
     const touchSpot = desktop ? touchSpots(elements) : undefined
     // An Egg ready to hatch waits for its button
     const ready = desktop && S.egg?.ready && !S.hatching
-    const hatchButton = ready ? buttonsClient(elements, 'hatch', [{ key: 'hatch-egg', label: '🥚 Hatch!', variant: 'primary' }]) : null
+    const hatchButton = ready ? buttonsClient(elements, 'hatch', [{ key: 'hatch-egg', label: '🥚 Hatch!', variant: 'primary', frame: FRAME_GOLD }]) : null
     // A present waits for its button too
     const opens = desktop && S.presents.length > 0 && !S.opening && !S.opened
-    const openButton = opens ? buttonsClient(elements, 'open-present', [{ key: 'open-present', label: '🎁 Open!', variant: 'primary' }]) : null
+    const openButton = opens ? buttonsClient(elements, 'open-present', [{ key: 'open-present', label: '🎁 Open!', variant: 'primary', frame: FRAME_GOLD }]) : null
     // The desktop keeps a row of buttons along the pane's top, over the scene: the band's on
     // its left, the rest on its right. Folded, only ⋯ shows, in the corner over the scene.
+    S.narrow = desktop && e.props.bodyColumns < NARROW_COLUMNS
+    S.paneColumns = e.props.bodyColumns
     const unfolded = desktop && S.paneButtonsOpen
     const topRow = unfolded ? [buttonsClient(elements, 'to-band', [BAND_BUTTON]), buttonsClient(elements, 'card', paneButtons())] : []
-    const top = unfolded ? [Box({ flexDirection: 'row', justifyContent: 'space-between', paddingLeft: 2, paddingRight: 2, marginBottom: 1, children: topRow })] : []
+    // ⇩ keeps a gap of its own from the rest, however they wrap beside it
+    const top = unfolded ? [Box({ flexDirection: 'row', justifyContent: 'space-between', columnGap: TOP_ROW_GAP, paddingLeft: 2, paddingRight: 2, marginBottom: 1, children: topRow })] : []
     const fold = desktop && !unfolded ? [Box({ position: 'absolute', top: 0, right: 2, children: [buttonsClient(elements, 'card', [UNFOLD_BUTTON])] })] : []
-    // A gym's leader stands over the scene, their switch button under them
-    const gym = desktop ? gymSide(elements, await bagNow($)) : { leader: gymLeaderLine(elements), button: [] }
+    // The day at a glance, under the buttons along the top
+    const today = desktop ? drawTodayStrip(elements) : []
+    // A gym's leader stands over the scene, their switch button under them, or has a big row
+    // under the rest when the rows the scene and those under it want leave room for it. That's
+    // decided once a trainer and pane size, so the row doesn't come and go as their mons walk in
+    // or a row under the scene comes or goes.
+    const trainer = desktop ? shownTrainerKey() : null
+    const others = (unfolded ? topRowRows() : 0) + todayRows(today) + errandRows()
+    const sized = [trainer, e.props.scroll.bodyRows, e.props.bodyColumns, others].join(' ')
+    if (S.trainerRowFor !== sized) {
+      const rows = trainer === null ? 0 : trainerRowRows(e.props.bodyColumns)
+      // The scene as tall as the trainer's tallest mon makes it, whichever is out now
+      const scene = trainer === null ? 0 : Math.max(0, trainerTeamRows() - bandRows())
+      const spare = e.props.scroll.bodyRows - FOCUS_ROWS - others - rowsWanted() - scene
+      S.trainerRowFor = sized
+      S.trainerRows = rows > 0 && spare >= 1 + rows ? rows : 0
+      S.trainerFit = trainer === null ? null : rows + 1 + ' rows wanted, ' + spare + ' spare'
+    }
+    const big = trainer !== null && S.trainerRows > 0
+    const gym = desktop ? gymSide(elements, await bagNow($), false, big) : { leader: gymLeaderLine(elements), button: [], row: [] }
     const leader = [...gym.leader, ...gym.button]
     const leaderRows = desktop ? LEADER_ROWS : 1
-    const maxRows = e.props.scroll.bodyRows - (unfolded ? TOP_ROW_ROWS : 0) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS : 0)
-    const site = { maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), fill: desktop, careButton, touchSpot, hatchButton, openButton }
+    // Focus at hand in the bottom right corner, Cozy mode too, and a small DEBUG in the left one
+    // while debug is on, a docked pane's spare rows pushing them down to the corners
+    const debugMark = S.probe ? elements.Text({ dimColor: true, children: ['DEBUG' + (trainer !== null && S.trainerFit ? '  · trainer row: ' + S.trainerFit : '')] }) : Box({})
+    const focus = desktop ? [Box({ flexGrow: 1 }), Box({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingX: 2, children: [debugMark, Box({ flexDirection: 'row', gap: 1, children: [focusButton(elements)] })] })] : []
+    const maxRows = e.props.scroll.bodyRows - (desktop ? FOCUS_ROWS : 0) - (unfolded ? topRowRows() : 0) - todayRows(today) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS + (gym.framed ? FRAME_ROWS : 0) : 0) - (big ? 1 + S.trainerRows : 0)
+    // An evolution the mon is ready for that waits for you has its button under the mon's meters
+    const evolveButton = desktop ? evolveButtons(elements, await bagNow($), true) : null
+    const site = { maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), fill: desktop, careButton, touchSpot, hatchButton, openButton, evolveButton }
     const corner = drawScene(elements, e, site)
     // Each buddy gets a row of its own under the scene while the pane has room for it
     const buddies = drawBuddies(elements, e, site)
@@ -445,9 +488,6 @@ export function register(on) {
     const present = desktop ? drawPresentRow(elements, site) : []
     if (!desktop) S.presentInRow = false
     if (openButton && !S.presentInRow) present.push(Box({ marginTop: 1, paddingLeft: 2, children: [openButton] }))
-    // And an evolution the mon is ready for that waits for you, its button under them all
-    const evolveButton = desktop ? evolveButtons(elements, await bagNow($)) : null
-    const evolve = evolveButton ? [Box({ marginTop: 1, paddingLeft: 2, children: [evolveButton] })] : []
     // And someone of an errand, with something to say or to pick, last
     const errand = desktop ? drawErrandRow(elements) : []
     const docked = e.props.placement === 'dock'
@@ -456,7 +496,7 @@ export function register(on) {
       justifyContent: 'flex-start',
       position: 'relative',
       height: docked ? e.props.scroll.bodyRows : undefined,
-      children: [...top, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...buddies, ...egg, ...present, ...evolve, ...errand, ...fold],
+      children: [...top, ...today, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...buddies, ...egg, ...present, ...gym.row, ...errand, ...focus, ...fold],
     })
   })
 
@@ -471,7 +511,14 @@ export function register(on) {
     if (!(await loadedWithin($))) return next(e)
     if (typeof e.data?.press === 'string') await pressButton($, e.data.press)
     if (typeof e.data?.trainerName === 'string') await nameTrainer($, e.data.trainerName)
-    if (typeof e.data?.tradeCode === 'string') $.ui.toast((await pokemonCommand($, { args: 'trade import ' + e.data.tradeCode })).text)
+    if (typeof e.data?.tradeCode === 'string') replyToast($, (await pokemonCommand($, { args: 'trade import ' + e.data.tradeCode })).text)
+    // The Settings tab's search, as typed
+    if (typeof e.data?.settingsFilter === 'string') {
+      S.settingsFilter = e.data.settingsFilter.trim().toLowerCase()
+      panesChanged()
+      $.ui.invalidate('ui.render')
+    }
+    flushToasts($)
     return next(e)
   })
 
@@ -492,6 +539,9 @@ export function register(on) {
   on('ui.close', async ($, e, next) => {
     const result = await next(e)
     if (e.id === JOURNAL_PANE_ID) S.journalOpen = false
+    // Its button comes back to the pane's top row
+    S.openTabs.delete(e.id)
+    $.ui.invalidate('ui.render')
     if (e.id !== PANE_ID) return result
     S.paneClosed = true
     leavePane($)

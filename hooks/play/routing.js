@@ -7,7 +7,7 @@ import { placeCaught, placeLine, placeNamed, placeNow, routeFor, routeOf, ROUTES
 import { someoneAt } from '../ahead.js'
 import { isOpen } from '../trainerlevel.js'
 import { S } from '../state.js'
-import { smallToast } from './modes.js'
+import { smallToast, toast } from './toasts.js'
 import { carryMissed } from './story.js'
 
 export async function loadRoute($) {

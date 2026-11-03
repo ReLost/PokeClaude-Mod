@@ -220,7 +220,8 @@ export const START_XP = 125
 export function toastsOf(on): string[] {
   const toasts: string[] = []
   on('ui.toast', ($, e) => {
-    toasts.push(e.text)
+    // A toast of several, as the mod groups a burst, counts as each of them
+    toasts.push(...e.text.split('\n'))
     return { value: undefined }
   })
   return toasts

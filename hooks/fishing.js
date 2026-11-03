@@ -8,6 +8,7 @@ import { placeNow, ROUTES } from './routes.js'
 import { S } from './state.js'
 import { andList } from './texts.js'
 import { isAsleep, isDown, isTuckedIn } from './status.js'
+import { focusOn } from './focus.js'
 
 const FISH_TICKS = 60000 / TICK_MS
 // The least time between two bites
@@ -47,6 +48,7 @@ export const isFishing = () =>
   Boolean(placeNow()?.fishing) &&
   !S.wild &&
   !S.claimedPick &&
+  !focusOn() &&
   !isTuckedIn() &&
   !isAsleep() &&
   !isDown() &&

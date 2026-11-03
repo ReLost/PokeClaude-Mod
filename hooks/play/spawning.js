@@ -27,7 +27,8 @@ import { fireworksNow, isRaining, isSnowing } from '../weather.js'
 import { newWild } from '../wild.js'
 import { fetchedSprite } from './fetching.js'
 import { note } from './journaling.js'
-import { smallToast } from './modes.js'
+import { smallToast } from './toasts.js'
+import { focusOn } from '../focus.js'
 import { givePresent } from './presents.js'
 import { isChampion } from './league.js'
 import { freshen, saveRecords } from './saving.js'
@@ -56,6 +57,8 @@ function nextWait() {
 export async function maybeSpawn($) {
   if (S.tick - S.lastSpawnCheck < SPAWN_CHECK_TICKS) return
   S.lastSpawnCheck = S.tick
+  // A pick claimed before focus began waits for its end
+  if (focusOn()) return
   const pick = S.claimedPick
   S.claimedPick = null
   if (!S.turnRunning || S.wild || isTuckedIn() || isAsleep() || isDown()) return

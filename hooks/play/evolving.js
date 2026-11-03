@@ -17,10 +17,11 @@ import { logOnce } from './errors.js'
 import { fetchedSprite } from './fetching.js'
 import { note, tally } from './journaling.js'
 import { freshen, markDex, saveMon, saveStats } from './saving.js'
+import { toast } from './toasts.js'
 
 // Play the evolve effect with the evolved mon swapped in, in a band grown to fit both
 function startEvolution($, into) {
-  $.ui.toast('What? ' + nameOf(S.mon) + ' is evolving!')
+  toast($, 'What? ' + nameOf(S.mon) + ' is evolving!')
   startAttack({ effect: 'evolve', color: S.ink.silhouette })
   S.attack.swap = into
   S.evolving = { from: S.mon, into }
@@ -46,7 +47,7 @@ async function fetchEvolution($, into) {
   S.fetchingSprite = false
   if (fetched || S.evolveDue !== into) return
   S.evolveDue = null
-  $.ui.toast("Couldn't fetch " + displayName(into) + ', so ' + nameOf(S.mon) + ' waits to evolve. /pokemon evolve tries again.')
+  toast($, "Couldn't fetch " + displayName(into) + ', so ' + nameOf(S.mon) + ' waits to evolve. /pokemon evolve tries again.')
 }
 
 // The evolved mon takes over the record as last saved, so XP earned elsewhere comes along.
@@ -76,7 +77,7 @@ function finishEvolution($) {
   }
   saveMon($).catch((err) => logOnce($, err))
   moveRecord($, from, into).catch((err) => logOnce($, err))
-  $.ui.toast('Congratulations! Your ' + name + ' evolved into ' + displayName(into) + '!')
+  toast($, 'Congratulations! Your ' + name + ' evolved into ' + displayName(into) + '!')
   note($, 'evolve', name + ' evolved into ' + displayName(into), into)
   tally($, 'evolved')
   $.ui.invalidate('ui.render')

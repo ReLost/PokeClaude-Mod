@@ -12,6 +12,7 @@ import { logOnce } from './errors.js'
 import { foundEgg, savedEgg } from './hatching.js'
 import { note } from './journaling.js'
 import { tip } from './tips.js'
+import { toast } from './toasts.js'
 
 async function savedPresents($) {
   return presentsOf(await $.store.get('presents'))
@@ -36,7 +37,7 @@ export async function givePresent($, event, given) {
   if (S.cozy || !isOpen('bag') || (await $.store.get('eventGift')) === given) return
   await $.store.set('eventGift', given)
   const told = await wrap($, event.name)
-  $.ui.toast('🎁 ' + told + (isAuto('open') ? '!' : OPEN_HINT))
+  toast($, '🎁 ' + told + (isAuto('open') ? '!' : OPEN_HINT))
   note($, 'item', told)
   tip($, 'present', 'Each event brings a present once a year. What is inside is drawn as you open it.')
 }

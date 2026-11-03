@@ -2,7 +2,7 @@
 // skin, k eyes, belt, and shoes, m mouth, G glasses' rims and w their lenses, and each
 // one's clothes in letters of their own
 
-import { stamp } from './art.js'
+import { scale2x, stamp } from './art.js'
 import { LEADER_INKS, LEADER_SIZE } from './gym-art.js'
 import { stampsSvg } from './paint.js'
 
@@ -56,6 +56,127 @@ export const NPC_SIZE = LEADER_SIZE
 
 // One of the errands' people, by key, as SVG, kept once made
 const svgs = new Map()
+// The people at twice the size for their row under the scene, each drawn as the trainers'
+// big pictures are: eyes ahead with a glint, a nose, the mouth centered, the jaw in shadow,
+// a streak of light in the hair, and the clothes shaded at their edges. Their colors beside
+// the small picture's: S skin in shadow, e an eye's white, H or J the hair's light, and the
+// digits the clothes' shades.
+const BIG_NPCS = {
+  nerd: {
+    rows: [
+      '.....hhhhhhhhhhhhhh.....', '...hhHHHhhhhhhhhhhhhh...', '..hhhHhhhhhhhhhhhhhhhh..',
+      '..hhhhhhhhhhhhhhhhhhhh..', '...hhhhsssssssssshhhh...', '....hhsssssssssssshh....',
+      '....GGwwGGssssGGwwGG....', '....GGkkGGssssGGkkGG....', '....ssssssssssssssss....',
+      '.....sssssssSssssss.....', '.....ssssssssssssss.....', '.......ssssmmssss.......',
+      '.......SssssssssS.......', '........SssssssS........', '.....0AAAAAAAAAAAA0.....',
+      '...0AAAAAAAAAAAAAAAA0...', '...0AAAAAAAAAAAAAAAA0...', '.0AAAAAAAAAAAAAAAAAAAA0.',
+      '.0AAAAAAAAAAAAAAAAAAAA0.', '0AAAAAAAAAAAAAAAAAAAAAA0', 's0AAAAAAAAAAAAAAAAAAAA0s',
+      'ss0AAAAAAAAAAAAAAAAAA0ss', 'ss0AAAAAAAAkkAAAAAAAA0ss', '.s0AAAAAAAkkkkAAAAAAA0s.',
+      '....1CCCCCCCCCCCCCC1....', '....1CCCCCCCCCCCCCC1....', '....1CCCCC1..1CCCCC1....',
+      '....1CCC1......1CCC1....', '....1CCC1......1CCC1....', '....1CC1........1CC1....',
+      '....1CC1........1CC1....', '....1CC1........1CC1....', '....kkkk........kkkk....',
+      '.....kk..........kk.....',
+    ],
+    colors: { 0: 0x466c96, 1: 0x6c5f3e, S: 0xc29b77, e: 0xffffff, H: 0x65594c },
+  },
+  museum: {
+    rows: [
+      '........................', '........................', '.......ssssssssss.......',
+      '......ssssssssssss......', '.....hssssssssssssh.....', '....hssssssssssssssh....',
+      '....ssGGwwssssGGwwss....', '....ssGGkkssssGGkkss....', '....ssssssssssssssss....',
+      '.....sssssssSssssss.....', '.....ssssssssssssss.....', '.......ssssmmssss.......',
+      '.......SssssssssS.......', '........SssssssS........', '.....0WWWWBBBBWWWW0.....',
+      '...0WWWWWWBBBBWWWWWW0...', '...0WWWWWWRRRRWWWWWW0...', '.0WWWWWWWWRRRRWWWWWWWW0.',
+      '.0WWWWWWWWRRRRWWWWWWWW0.', '0WWWWWWWWWRRRRWWWWWWWWW0', 's0WWWWWWWWBBBBWWWWWWWW0s',
+      'ss0WWWWWWWWBBWWWWWWWW0ss', 'ss0WWWWWWWWWWWWWWWWWW0ss', '.s0WWWWWWWWWWWWWWWWWW0s.',
+      '....1CCCCCCCCCCCCCC1....', '....1CCCCCCCCCCCCCC1....', '....1CCCCC1..1CCCCC1....',
+      '....1CCC1......1CCC1....', '....1CCC1......1CCC1....', '....1CC1........1CC1....',
+      '....1CC1........1CC1....', '....1CC1........1CC1....', '....kkkk........kkkk....',
+      '.....kk..........kk.....',
+    ],
+    colors: { 0: 0xbebebe, 1: 0x3a3a40, S: 0xc29b77, e: 0xffffff, H: 0xc9c9c9 },
+  },
+  lab: {
+    rows: [
+      '.......hhhhhhhhhh.......', '.....hhHHHhhhhhhhhh.....', '.....hhHhhhhhhhhhhh.....',
+      '....hhhhhhhhhhhhhhhh....', '....hhhsssssssssshhh....', '....hssssssssssssssh....',
+      '....ssGGwwssssGGwwss....', '....ssGGkkssssGGkkss....', '....ssssssssssssssss....',
+      '.....sssssssSssssss.....', '.....ssssssssssssss.....', '.......ssssmmssss.......',
+      '.......SssssssssS.......', '........SssssssS........', '.....0WWWWBBBBWWWW0.....',
+      '...0WWWWWWBBBBWWWWWW0...', '...0WWWWWWRRRRWWWWWW0...', '.0WWWWWWWWRRRRWWWWWWWW0.',
+      '.0WWWWWWWWRRRRWWWWWWWW0.', '0WWWWWWWWWRRRRWWWWWWWWW0', 's0WWWWWWWWBBBBWWWWWWWW0s',
+      'ss0WWWWWWWWBBWWWWWWWW0ss', 'ss0WWWWWWWWWWWWWWWWWW0ss', '.s0WWWWWWWWWWWWWWWWWW0s.',
+      '....1CCCCCCCCCCCCCC1....', '....1CCCCCCCCCCCCCC1....', '....1CCCCC1..1CCCCC1....',
+      '....1CCC1......1CCC1....', '....1CCC1......1CCC1....', '....1CC1........1CC1....',
+      '....1CC1........1CC1....', '....1CC1........1CC1....', '....kkkk........kkkk....',
+      '.....kk..........kk.....',
+    ],
+    colors: { 0: 0xbebebe, 1: 0x2d2d38, S: 0xcba986, e: 0xffffff, H: 0x9a846e },
+  },
+  girl: {
+    rows: [
+      '.......hhhhhhhhhh.......', '.....hhHHHhhhhhhhhh.....', '.....hhHhhhhhhhhhhh.....',
+      '...hhhhhhhhhhhhhhhhhh...', '...hhhhsssssssssshhhh...', '..hhhsssssssssssssshhh..',
+      '..hhhsskksssssskksshhh..', '..hhsssekssssssekssshh..', '..hhssskksssssskkssshh..',
+      '..hhhsssssssSsssssshhh..', '..hhhsssssssssssssshhh..', '..hhhhsssssmmssssshhhh..',
+      '..hhhh.SssssssssS.hhhh..', '...hhh..SssssssS..hhh...', '....0AAAAABBBBAAAAA0....',
+      '....0AAAAAABBAAAAAA0....', '...s0AAAAAAAAAAAAAA0s...', '..ss0AAAAAAAAAAAAAA0ss..',
+      '..ss.0AAAAAAAAAAAA0.ss..', '..ss..0AAAAAAAAAA0..ss..', '......0AAAAAAAAAA0......',
+      '.....0AAAAAAAAAAAA0.....', '.....0AAAAAAAAAAAA0.....', '...0AAAAAAAAAAAAAAAA0...',
+      '...0AAAAAAAAAAAAAAAA0...', '..0AAAAAAAAAAAAAAAAAA0..', '..0AAAAAAAAAAAAAAAAAA0..',
+      '...0AAAAAAAAAAAAAAAA0...', '......ssss....ssss......', '......ssss....ssss......',
+      '......ssss....ssss......', '......ssss....ssss......', '......kkkk....kkkk......',
+      '.......kk......kk.......',
+    ],
+    colors: { 0: 0xb56483, S: 0xcba986, e: 0xffffff, H: 0xdaa379 },
+  },
+  karate: {
+    rows: [
+      '.......hhhhhhhhhh.......', '......hhHHHhhhhhhh......', '.....RRRRRRRRRRRRRR.....',
+      '....RRRRRRRRRRRRRRRR....', '....hhsssssssssssshh....', '....hssssssssssssssh....',
+      '....sshhhsssssshhhss....', '....ssseksssssseksss....', '....ssskksssssskksss....',
+      '.....sssssssSssssss.....', '.....ssssssssssssss.....', '.......ssssmmssss.......',
+      '.......SssssssssS.......', '........SssssssS........', '.....0WW0ssssss0WW0.....',
+      '...0WWWWW0ssss0WWWWW0...', '...0WWWWW0ssss0WWWWW0...', '.0WWWWWWW0ssss0WWWWWWW0.',
+      '.0WWWWWWW0ssss0WWWWWWW0.', '0WWWWWWWWW0ss0WWWWWWWWW0', 's0WWWWWWWWWWWWWWWWWWWW0s',
+      'ss0WWWWWWWWWWWWWWWWWW0ss', 'sskkkkkkkkkkkkkkkkkkkkss', '.skkkkkkkkkkkkkkkkkkkks.',
+      '....0WWWWWWWWWWWWWW0....', '....0WWWWWWWWWWWWWW0....', '....0WWWWW0..0WWWWW0....',
+      '....0WWW0......0WWW0....', '....0WWW0......0WWW0....', '....0WW0........0WW0....',
+      '....0WW0........0WW0....', '....0WW0........0WW0....', '....ssss........ssss....',
+      '.....ss..........ss.....',
+    ],
+    colors: { 0: 0xbebebe, S: 0xb5865e, e: 0xffffff, H: 0x4c4c4c },
+  },
+  salesman: {
+    rows: [
+      '.....HHHHHHHHHHHHHH.....', '...HHHHHHHHHHHHHHHHHH...', '..HHHHHHHHHHHHHHHHHHHH..',
+      '..HHHHHHHHHHHHHHHHHHHH..', '....hhsssssssssssshh....', '....hssssssssssssssh....',
+      '....ssshhsssssshhsss....', '....ssseksssssseksss....', '....ssskksssssskksss....',
+      '....ssssssssSsssssss....', '....sssMMMMMMMMMMsss....', '.....sMMMMMMMMMMMMs.....',
+      '........SssssssS........', '........SssssssS........', '.....0AAAAWWWWAAAA0.....',
+      '...0AAAAAAWWWWAAAAAA0...', '...0AAAAAAWWWRAAAAAA0...', '.0AAAAAAAAWWRRAAAAAAAA0.',
+      '.0AAAAAAAAWWRRAAAAAAAA0.', '0AAAAAAAAAWWWRAAAAAAAAA0', 's0AAAAAAAAWWWWAAAAAAAA0s',
+      'ss0AAAAAAAAWWAAAAAAAA0ss', 'ss0AAAAAAAAAAAAAAAAAA0ss', '.s0AAAAAAAAAAAAAAAAAA0s.',
+      '...0AAAAAAAAAAAAAAAA0...', '....0AAAAAAAAAAAAAA0....', '....0AAAAA0..0AAAAA0....',
+      '....0AAA0......0AAA0....', '....0AAA0......0AAA0....', '....0AA0........0AA0....',
+      '....0AA0........0AA0....', '....0AA0........0AA0....', '....kkkk........kkkk....',
+      '.....kk..........kk.....',
+    ],
+    colors: { 0: 0x5f3a78, S: 0xc29b77, e: 0xffffff, J: 0x65594c },
+  },
+}
+
+// A person at twice the size, for their row under the scene: drawn as above, or the small
+// picture by Scale2x for one not drawn yet
+export function bigNpcSvg(key) {
+  const id = 'big ' + key
+  if (!svgs.has(id)) {
+    const rows = BIG_NPCS[key]?.rows ?? scale2x(NPCS[key].rows)
+    svgs.set(id, stampsSvg([stamp(0, 0, rows, { ...LEADER_INKS, ...NPCS[key].colors, ...BIG_NPCS[key]?.colors })], LEADER_SIZE[0] * 2, LEADER_SIZE[1] * 2))
+  }
+  return svgs.get(id)
+}
+
 export function npcSvg(key) {
   if (!svgs.has(key)) svgs.set(key, stampsSvg([stamp(0, 0, NPCS[key].rows, { ...LEADER_INKS, ...NPCS[key].colors })], ...LEADER_SIZE))
   return svgs.get(key)
