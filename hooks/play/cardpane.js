@@ -94,6 +94,7 @@ export function cardScreen(elements, save, at) {
       buttonsClient(elements, 'card-actions', [
         { key: 'card-full', label: '🌐 Open the full card', variant: 'primary', frame: FRAME_GOLD },
         { key: 'card-save-simple', label: '💾 Save the simple card', frame: FRAME_GREY },
+        { key: 'card-png', label: '🖼 Save it as a picture', frame: FRAME_GREY },
         { key: 'card-save-full', label: '💾 Save the full card', frame: FRAME_GREY },
       ]),
     ],

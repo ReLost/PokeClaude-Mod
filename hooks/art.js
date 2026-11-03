@@ -43,6 +43,8 @@ export const BUBBLE_ICONS = {
   happiness: { rows: ['pp.pp', 'ppppp', '.ppp.', '..p..'], small: ['p.p', 'ppp', '.p.'], colors: { p: 0xf0609a } },
 }
 export const STAR = ['..s..', 'sssss', '.sss.', '.s.s.']
+// A warm heart of comfort, after a run of failed calls
+export const COMFORT = { rows: ['hh.hh', 'hhhhh', '.hhh.', '..h..'], small: ['h.h', 'hhh', '.h.'], colors: { h: 0xffa040 } }
 export const SMALL_STAR = ['.s.', 'sss', 's.s']
 export const SMALL_Z = ['zzz', '.z.', 'zzz']
 export const BIG_Z = ['zzzz', '..z.', '.z..', 'zzzz']

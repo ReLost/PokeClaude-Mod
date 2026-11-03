@@ -55,6 +55,8 @@ export const MAP_PANE_ID = 'map'
 export const PARTY_PANE_ID = 'party'
 // The Trainer Card, simple, with its theme and the full card a button away
 export const CARD_PANE_ID = 'card'
+// Friends and Mystery Gift, codes to copy and fields to paste a friend's in
+export const FRIENDS_PANE_ID = 'friends'
 
 // The pane is wide enough for the mon, its meters, and the bubble on its left, unless
 // /pokemon width set its columns. A width the person drags the dock to wins over both.
@@ -124,6 +126,10 @@ export function openGymsPane($, focus = false) {
 
 export function openCardPane($, focus = false) {
   return openTabbed($, { id: CARD_PANE_ID, title: 'Trainer Card', ...front(focus) })
+}
+
+export function openFriendsPane($, focus = false) {
+  return openTabbed($, { id: FRIENDS_PANE_ID, title: 'Friends', ...front(focus) })
 }
 
 export function openPartyPane($, focus = false) {
@@ -246,7 +252,7 @@ export const panesChanged = () => {
 // settings as a sync may have changed them: the tabs draw again only once it changed, as
 // each draw sends them all to the desktop anew. However quiet, they draw again every
 // PANE_REDRAW_TICKS, for what time alone changes, as a day turning over.
-const TAB_KEYS = ['stats', 'dex', 'bag', 'journal', 'quests', 'gyms', 'league', 'tradesOut', 'released', 'route', 'trip', 'tour', 'cardTheme', 'trainer', 'partyPicks', 'partyAgents', 'buddies']
+const TAB_KEYS = ['stats', 'dex', 'bag', 'journal', 'quests', 'gyms', 'league', 'tradesOut', 'released', 'route', 'trip', 'tour', 'cardTheme', 'trainer', 'partyPicks', 'partyAgents', 'buddies', 'friends', 'giftCode', 'favorite', 'bonds', 'redeemed']
 const PANE_REDRAW_TICKS = 60000 / TICK_MS
 let tabsSeen = null
 export async function refreshTabs($) {
@@ -259,9 +265,17 @@ export async function refreshTabs($) {
 }
 const paneKey = (e) => S.paneVersion + ' ' + e.props.bodyColumns + ' ' + e.props.scroll.bodyRows
 export const heldPane = (e) => (S.paneTrees.get(e.requestId)?.key === paneKey(e) ? S.paneTrees.get(e.requestId).tree : null)
-export function holdPane(e, tree) {
-  S.paneTrees.set(e.requestId, { key: paneKey(e), tree })
-  return tree
+export function holdPane(elements, e, tree) {
+  const held = debugCorner(elements, e, tree)
+  S.paneTrees.set(e.requestId, { key: paneKey(e), tree: held })
+  return held
+}
+
+// A tab's tree with a small DEBUG in its bottom left corner while debug is on, as the
+// Pokémon tab has: the tab at least its rows tall, the rows the tree leaves pushing it down
+export function debugCorner({ Box, Text }, e, tree) {
+  if (!S.probe) return tree
+  return Box({ flexDirection: 'column', minHeight: e.props.scroll.bodyRows, children: [tree, Box({ flexGrow: 1 }), Box({ paddingX: 2, children: [Text({ dimColor: true, children: ['DEBUG'] })] })] })
 }
 
 // A grid of pictures, across to a row: each cell an entry's picture over its lines. A row

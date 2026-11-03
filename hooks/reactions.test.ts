@@ -78,6 +78,22 @@ test('a test run that passes puts a check mark in the bubble for a moment', { ti
   expect(await svg()).not.toContain(CHECK)
 })
 
+test('a run of failed calls puts a warm heart in the bubble, and the first that works after it a check mark', { timeoutMs: 30000 }, async ($, on) => {
+  const { clock } = await startedWith($, on)
+  const svg = await mounted($)
+  const HEART = 'fill="#ffa040"'
+  for (const command of ['make FAIL', 'make FAIL']) await bash($, command)
+  await clock.advance(200)
+  expect(await svg()).not.toContain(HEART)
+  await bash($, 'make FAIL')
+  await clock.advance(200)
+  expect(await svg()).toContain(HEART)
+  await bash($, 'ls')
+  await clock.advance(200)
+  expect(await svg()).not.toContain(HEART)
+  expect(await svg()).toContain(CHECK)
+})
+
 test('a commit or a push that works cheers too, and a failed one or another git command does not', { timeoutMs: 30000 }, async ($, on) => {
   const { clock } = await startedWith($, on)
   const svg = await mounted($)

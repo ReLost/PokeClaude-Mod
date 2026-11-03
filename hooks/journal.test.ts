@@ -158,7 +158,7 @@ test('on the desktop the Journal tab opens from the mon\'s pane, counts new entr
   expect(opened.map(([id]) => id)).toEqual(['pokemon'])
   const pane = await $.ui.mount({
     plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon',
-    props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} },
+    props: { title: 'Pokémon', isFocused: false, bodyColumns: 110, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} },
   })
   await pane.press({ key: 'open-journal', in: 'card' })
   expect(opened.at(-1)).toEqual(['journal', 'Journal'])

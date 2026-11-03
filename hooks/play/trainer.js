@@ -92,6 +92,45 @@ export async function saveCardCommand($, simple) {
   return { text: 'Saved your ' + (simple ? 'simple ' : '') + 'Trainer Card to ' + path + '. Ask Claude to publish it as an Artifact to share it.' }
 }
 
+// The simple card as a picture to paste anywhere: its page taken by a browser with no window,
+// Edge or Chrome as the host has them, at the size the simple card fills, saved beside it as
+// pokemon-trainer-card-simple.png and shown in its folder
+const PNG_SIZE = [840, 1440]
+export async function cardPngCommand($) {
+  const page = await saveCard($, true)
+  if (!page) return NO_HOME
+  const png = page.replace(/\.html$/, '.png')
+  const windows = (await $.env.get('OS')) === 'Windows_NT'
+  const native = (path) => (windows ? path.replaceAll('/', '\\') : path)
+  for (const browser of await browsersOf($, windows)) {
+    const argv = [browser, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--window-size=' + PNG_SIZE.join(','), '--screenshot=' + native(png), 'file:///' + page.replace(/^\//, '')]
+    const { exitCode } = await $.process.run(argv, { timeoutMs: 60000 }).catch(() => ({ exitCode: -1 }))
+    if (exitCode === 0 && (await $.fs.exists(png))) {
+      await revealOnHost($, png, windows).catch(() => null)
+      return { text: '🖼 Saved your Trainer Card as a picture: ' + png + '.' }
+    }
+  }
+  return { text: "Couldn't take a picture with a browser, so the card is saved as a page: " + page + '.' }
+}
+
+// The browsers a picture of the card can be taken with, those a host keeps first
+async function browsersOf($, windows) {
+  if (windows) {
+    const roots = [await $.env.get('ProgramFiles(x86)'), await $.env.get('ProgramFiles'), await $.env.get('LOCALAPPDATA')].filter(Boolean)
+    return roots.flatMap((root) => [root + '\\Microsoft\\Edge\\Application\\msedge.exe', root + '\\Google\\Chrome\\Application\\chrome.exe'])
+  }
+  const { stdout } = await $.process.run(['uname', '-s']).catch(() => ({ stdout: '' }))
+  if (stdout.trim() === 'Darwin') return ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Chromium.app/Contents/MacOS/Chromium']
+  return ['google-chrome', 'chromium', 'chromium-browser', 'microsoft-edge']
+}
+
+// A file shown in its folder: selected in Explorer on Windows and the Finder on macOS, its
+// folder opened elsewhere
+function revealOnHost($, path, windows) {
+  if (windows) return $.process.run(['explorer', '/select,' + path.replaceAll('/', '\\')])
+  return $.process.run(['open', '-R', path]).catch(() => $.process.run(['xdg-open', path.replace(/\/[^/]*$/, '')]))
+}
+
 // The card's frame color by theme, or default for the card's own red, saved for every card
 export async function cardThemeCommand($, color) {
   if (color === 'default') await $.store.delete('cardTheme')
@@ -106,6 +145,7 @@ export async function cardThemeCommand($, color) {
 export async function cardCommand($, trainer) {
   const [first, color] = trainer.toLowerCase().split(/\s+/)
   if (first === 'simple' && !color) return saveCardCommand($, true)
+  if (first === 'png' && !color) return cardPngCommand($)
   if (first === 'theme' && color === 'default') {
     await $.store.delete('cardTheme')
     trainer = ''

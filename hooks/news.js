@@ -4,6 +4,23 @@
 
 export const NEWS = [
   {
+    version: '0.74.0',
+    items: [
+      "Friends: /pokemon friend gives your code and adds a friend's, and once a day at most their partner drops by your scene while you work, hopping with a heart beside your mon.",
+      "The 💌 Friends tab along the Pokémon tab's top, opening with the Trainer Card at Trainer Lv. 3: your friend code to copy, a field to add a friend's, your friends, a field for what a friend sent you, a box, a thank-you, or a cheer, and Mystery Gift: today's box made with its note, its redeem line or code copied at a press.",
+      "A friend's code carries their Trainer level, badges, and mons caught, shown beside them in the Friends tab, and their partner leaves a berry or a Potion as it visits, once the Bag opens.",
+      "Thanks and cheers: /pokemon thanks, or the Friends tab's 💌 thank-you button, gives a thank-you for a friend's Mystery box, /pokemon cheer <friend>, or 📣 Cheer, a cheer for a friend, once a day; opened with /pokemon redeem, their mon warms to them twice as fast for 10 turns.",
+      "Your bond with each friend grows with their visits, boxes, thanks, and cheers, from Acquaintance to Pal to Best Friends, and your first Best Friends earn the Friendship Ribbon.",
+      "Your Trainer Card as a picture: /pokemon card png, or the Card tab's 🖼 button, saves the simple card as a PNG, taken by Edge or Chrome with no window, and shows it in its folder, ready to paste in a chat.",
+      "/pokemon check looks your save over, its mons, its Pokédex, and its backups, and says it's healthy or what's wrong; the Settings tab ends with a Save section saying the same, with the newest backups.",
+      "With several Claude sessions open on your save, a dim 🔗 and the number open sit in the Pokémon tab's bottom left corner, naming their projects as you point at it.",
+      "A note with your Mystery box: /pokemon gift <words> hides up to 40 characters of them in the code under your name, and your friend sees them with 💌 only as the box opens.",
+      "With debug on, every tab says DEBUG in its bottom left corner, as the Pokémon tab does.",
+      "After a run of failed calls your mon's bubble holds a warm heart, and the first call that works after it, it hops with you.",
+      "A tired mon no longer dozes off between its moves at a foe awake in front of it, a Snorlax the Poké Flute woke among them: it stays up for the fight.",
+    ],
+  },
+  {
     version: '0.73.0',
     items: [
       "Pickup shows: a mound of earth comes up beside your mon, clods flying, and what it found rises out of it for a moment, its picture in the mon's bubble.",

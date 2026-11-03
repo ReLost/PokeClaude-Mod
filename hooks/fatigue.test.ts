@@ -1,5 +1,7 @@
 import { test, expect, mock } from '../tests/kit.ts'
-import { tirednessOf } from './fatigue.js'
+import { DOZE_STAGE, isDozing, tirednessOf } from './fatigue.js'
+import { homeX } from './layout.js'
+import { S } from './state.js'
 import { careOf, turnXp } from './levels.js'
 
 const STATS = { haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } } }
@@ -76,6 +78,20 @@ async function startedWith($, on) {
 
 test('the mon tires a stage past 60, 80, and 95 percent of the context', () => {
   expect([0, 59, 60, 79, 80, 94, 95, 100].map(tirednessOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3])
+})
+
+test("a tired mon dozes beside a sleeping foe, and wakes for one awake, a Poké Flute's Snorlax among them", () => {
+  Object.assign(S, { mon: 'haunter', columns: 80, tiredness: DOZE_STAGE, working: false, stats: structuredClone(STATS) })
+  S.x = homeX()
+  S.wild = { mon: 'snorlax', phase: 'battle', asleep: true }
+  expect(isDozing()).toBe(true)
+  S.wild = { ...S.wild, asleep: false }
+  expect(isDozing()).toBe(false)
+  // A foe at a buddy's row isn't in front of it
+  S.wild = { ...S.wild, to: 'buddy' }
+  expect(isDozing()).toBe(true)
+  S.wild = null
+  expect(isDozing()).toBe(true)
 })
 
 test('a nearly full context sends the mon to doze, and says once that /compact would help', { timeoutMs: 30000 }, async ($, on) => {

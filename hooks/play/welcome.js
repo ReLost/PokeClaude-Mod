@@ -58,7 +58,7 @@ function stepBody(elements, columns) {
   const starters = STARTERS.map((key) => ({ key, alt: displayName(key), svg: stillSvg(key, 'default', null, starterFrame(key)), lines: [MON_TYPES[dexKey(key)].join(' / ')] }))
   return [
     pictureGrid(elements, starters, STARTERS.length, 'starter'),
-    buttonsClient(elements, 'starters', STARTERS.map((key) => ({ key: 'starter-pick-' + key, label: displayName(key), variant: 'primary', frame: FRAME_GREY })), true),
+    buttonsClient(elements, 'starters', STARTERS.map((key) => ({ key: 'starter-pick-' + key, label: displayName(key), variant: 'primary', frame: FRAME_GREY })), 'spread'),
   ]
 }
 

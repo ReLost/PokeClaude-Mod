@@ -188,7 +188,7 @@ test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settin
   await view.press({ key: 'fold-buttons', in: 'card' })
   expect(saved.paneButtons).toBe(true)
   const row = await clientIn(view, 'card')
-  expect(row.props.buttons.map((b) => b.label)).toEqual(['📕 Pokédex', '📦 Box', '👥 Party', '🎒 Bag', '🌱 Garden', '🏟 Gyms (!)', '📓 Journal', '⚙ Settings', '🪪 Card', '⌃'])
+  expect(row.props.buttons.map((b) => b.label)).toEqual(['📕 Pokédex', '📦 Box', '👥 Party', '🎒 Bag', '🌱 Garden', '🏟 Gyms (!)', '📓 Journal', '💌 Friends', '🪪 Card', '⚙ Settings', '⌃'])
   // The band's button stands apart, on the row's left, the rest on its right
   const nodes = nodesOf(await view.drawn())
   const keyOf = (n) => n.key ?? propsOf(n).key
@@ -208,7 +208,7 @@ test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settin
   expect(opened).toEqual(['pokedex', 'box', 'journal', 'settings'])
   // A tab open leaves its button out of the row
   await clock.advance(100)
-  expect((await clientIn(view, 'card')).props.buttons.map((b) => b.label)).toEqual(['👥 Party', '🎒 Bag', '🌱 Garden', '🏟 Gyms', '🪪 Card', '⌃'])
+  expect((await clientIn(view, 'card')).props.buttons.map((b) => b.label)).toEqual(['👥 Party', '🎒 Bag', '🌱 Garden', '🏟 Gyms', '💌 Friends', '🪪 Card', '⌃'])
 })
 
 test('⇩ Band moves the mon to the band above the prompt, and the band\'s ⇧ Pane moves it back', async ($, on) => {

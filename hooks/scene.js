@@ -1,4 +1,5 @@
-import { ALERT_ICON, INKS, shrunkBubble, SMALL_ZS, SPARKLE, SPARKLES, stamp, stampPixel } from './art.js'
+import { ALERT_ICON, BUBBLE_ICONS, INKS, shrunkBubble, SMALL_ZS, SPARKLE, SPARKLES, stamp, stampPixel } from './art.js'
+import { visitorAt } from './friends.js'
 import { attackFrame, attackPose } from './attacks.js'
 import { bubbleIcon, bubbleStamps, dotsIcon, sleepStamps, sweatStamps, toolIcon, toolKind } from './bubble.js'
 import { buddyRows, isBuddyAsleep, visitedBuddy } from './buddy.js'
@@ -399,6 +400,30 @@ function mateDrawn(m, rows, { frameFor = (frame) => frame, drop = 0 } = {}) {
   return { m, pixel, pupils, head, body, side: walking ? m.facing : 'left', since, icon: crewIcon(m) }
 }
 
+// A friend's partner on its visit, drawn as a party mon is, hopping now and then with a heart
+// in its bubble, away from the mon on show, while it stays, or null with none or once it's gone
+const VISIT_HEART = BUBBLE_ICONS.happiness
+function visitorDrawn(rows) {
+  const v = S.visitor
+  const sprite = v && SPRITES[v.mon]
+  if (!sprite) return null
+  const at = visitorAt(S.tick - v.start, sprite.width, v.stop)
+  if (!at) return null
+  const view = at.staying ? 'idle' : 'walk'
+  const frame = frameAt(sprite.variants[v.variant][view], S.tick * TICK_MS)
+  const colors = COLORS[v.mon][v.variant]
+  const flip = at.facing === 'left'
+  const hop = at.staying && Math.floor((S.tick - v.start) / 6) % 4 === 0 ? 2 : 0
+  const top = rows * 2 - sprite.height + (at.staying ? 0 : WALK_DROP[v.mon][v.variant]) - hop
+  const local = (px, py) => {
+    if (py < 0 || px < 0 || px >= sprite.width) return null
+    const row = frame[py]
+    return row ? (colors[row[flip ? sprite.width - 1 - px : px]] ?? null) : null
+  }
+  const head = headColumns(local, sprite.width, at.x)
+  return { pixel: (cx, py) => local(cx - at.x, py - top), bubble: at.staying ? bubbleStamps(VISIT_HEART, head, 'left') : [] }
+}
+
 // The buddy blinks for BLINK_TICKS every BLINK_EVERY while it stands
 const BLINK_EVERY = 90
 const BLINK_TICKS = 3
@@ -596,6 +621,7 @@ export function frameNow(full = false) {
   const zoom = (!full && bandZoom()) || { scale: 1, columns: scene, rows }
   const shrunk = zoom.scale < 1
   const bubble = icon && !shrunk ? bubbleStamps(icon, head, bubbleSide) : []
+  const visitor = shrunk ? null : visitorDrawn(rows)
   const mateBubbles = shrunk ? [] : mates.flatMap((m) => (m.icon ? bubbleStamps(m.icon, m.head, m.side, m.room) : []))
   const ball = onStage ? throwStamps(rows, { x: Math.round((head[0] + head[1]) / 2), y: top + box.top }) : NO_STAMPS
   const over = [
@@ -606,6 +632,7 @@ export function frameNow(full = false) {
     ...(isWincing() ? sweatStamps(head, top + box.top, bubbleSide) : []),
     ...mates.flatMap((m) => m.front),
     ...mateBubbles,
+    ...(visitor?.bubble ?? []),
     ...(asleep && !shrunk ? sleepStamps(sleeper) : []),
     ...(foeAsleep && !shrunk ? sleepStamps(foeBody) : []),
     ...(foeWoken && !shrunk ? [wokeStamp(foeBody, ALERT_ICON.rows)] : []),
@@ -640,6 +667,8 @@ export function frameNow(full = false) {
       const p = m.pixel(cx, py)
       if (p !== null) return p
     }
+    const v = visitor ? visitor.pixel(cx, py) : null
+    if (v !== null) return v
     const w = foe ? foe(cx, py) : null
     if (w !== null) return w
     if (effect.ghosts.length > 0) {

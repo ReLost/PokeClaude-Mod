@@ -33,6 +33,7 @@ import { toast } from './toasts.js'
 import { focusOf, focusOn } from '../focus.js'
 import { loadTrip, tellFastTravel } from './routing.js'
 import { gymSwitched } from './gyms.js'
+import { maybeVisit } from './friending.js'
 
 // Saves both meters as they are now before the drain rate changes, so the slower
 // rate only covers the time asleep. The buddies are tucked in and woken with the mon.
@@ -296,6 +297,52 @@ export async function beat($) {
   S.nowMs = now
   if (typeof since === 'number' && now - since > OFF_AFTER_MS) await slowMeters($, now, now - since - BEAT_MS)
   if (typeof since !== 'number' || now - since >= SEEN_WRITE_MS) await $.store.set('seenAt', now)
+  await markSession($, now)
+  await maybeVisit($)
+}
+
+// Every open session keeps a mark under sessions, { at, place }, rewritten once SEEN_WRITE_MS
+// old or as soon as another session's write left it out, a mark SESSION_GONE_MS old counting
+// for none; the pane tells the open ones' places, this session's project folders
+const SESSION_GONE_MS = 90 * 1000
+
+// The session's own id, the same across /reload-plugins, so a reload leaves no second mark
+async function markId($) {
+  if (!S.markId) {
+    try {
+      S.markId = (await $.session.id()) || S.sessionToken
+    } catch {
+      S.markId = S.sessionToken
+    }
+  }
+  return S.markId
+}
+
+async function markSession($, now) {
+  const saved = await $.store.get('sessions')
+  const marks = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
+  const open = Object.fromEntries(Object.entries(marks).filter(([, m]) => typeof m?.at === 'number' && now - m.at < SESSION_GONE_MS && typeof m.place === 'string'))
+  const id = await markId($)
+  const mine = open[id]
+  if (!mine || now - mine.at >= SEEN_WRITE_MS) {
+    open[id] = { at: now, place: placeOf(S.cwd) }
+    await $.store.set('sessions', open)
+  }
+  const places = Object.values(open).map((m) => m.place).sort()
+  if (places.join() !== S.sessionsOpen.join()) {
+    S.sessionsOpen = places
+    $.ui.invalidate('ui.render')
+  }
+}
+const placeOf = (cwd) => (typeof cwd === 'string' ? cwd.replaceAll('\\', '/').replace(/\/$/, '').split('/').pop() || cwd : 'a session')
+
+// A session ending takes its mark away, so the others count it gone at once
+export async function unmarkSession($) {
+  const saved = await $.store.get('sessions')
+  const id = await markId($)
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved) || !(id in saved)) return
+  const { [id]: _, ...rest } = saved
+  await $.store.set('sessions', rest)
 }
 
 export async function resyncMeters($) {

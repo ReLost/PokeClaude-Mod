@@ -18,9 +18,10 @@ async function savedPresents($) {
   return presentsOf(await $.store.get('presents'))
 }
 
-// A present for the event named name, wrapped after any waiting, answering what to say of it
-export async function wrap($, name) {
-  const present = { event: name }
+// A present for the event named name, wrapped after any waiting, answering what to say of it;
+// a friend's note, given, goes in with it, told as it opens
+export async function wrap($, name, note = null) {
+  const present = { event: name, ...(note ? { note } : {}) }
   S.presents = [...(await savedPresents($)), present]
   await $.store.set('presents', S.presents)
   $.ui.invalidate('ui.render')
@@ -104,6 +105,11 @@ async function unwrap($, present) {
     return
   }
   await $.store.set('presents', saved.slice(1))
+  // A friend's words sent with it, told as it opens and kept in the journal
+  if (typeof present.note === 'string' && present.note) {
+    toast($, '💌 ' + present.note)
+    note($, 'item', 'A note in the Mystery box: ' + present.note)
+  }
   const { items, eggs } = giftsOf(present.event) ?? NO_GIFTS
   const inside = 'in the ' + presentName(present)
   if (eggs.length > 0 && !(await savedEgg($)) && Math.random() < EGG_ODDS) {

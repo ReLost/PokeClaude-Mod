@@ -4,6 +4,7 @@ import { badgeSvg } from './gym-art.js'
 import { GYMS, gymsOf, leagueStateOf } from './gyms.js'
 import { preEvolutionOf, startLevel } from './evolutions.js'
 import { eventOn } from './events.js'
+import { BEST_FRIENDS_AT, bondsOf } from './friends.js'
 import { bagOf, ITEMS, itemUse } from './items.js'
 import { dayKey } from './journal.js'
 import { levelAt } from './levels.js'
@@ -57,6 +58,8 @@ export const RIBBONS = [
   // And the story's
   { name: 'Rival', was: null, goal: 'Beat your rival Blue at each of his ' + RIVAL_STOPS + ' stops', earned: (s) => s.rivalWins >= RIVAL_STOPS },
   { name: 'Rocket Buster', was: null, goal: 'Drive Team Rocket out of Silph Co.', earned: (s) => s.rocketBusted },
+  // And the friends'
+  { name: 'Friendship', was: null, goal: 'Become Best Friends with another trainer', earned: (s) => s.bestFriends },
 ]
 
 // The unlocks a save keeps, with a badge the card gave before the ribbons named as its ribbon,
@@ -93,7 +96,7 @@ export const ACHIEVEMENTS = [
 ]
 
 // The store keys the records, badges, medals, and achievements are counted from
-export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed', 'tour', 'story', 'giftCode', 'giftOpened', 'redeemed', 'tradesOut', 'tradesIn']
+export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed', 'tour', 'story', 'giftCode', 'giftOpened', 'redeemed', 'tradesOut', 'tradesIn', 'bonds']
 
 // The numbers the card shows and the badges are earned by
 export function trainerStats(save) {
@@ -127,6 +130,7 @@ export function trainerStats(save) {
     giftOpened: save.giftOpened === true || (Array.isArray(save.redeemed) && save.redeemed.length > 0),
     tradedOut: Array.isArray(save.tradesOut) && save.tradesOut.length > 0,
     tradedIn: Array.isArray(save.tradesIn) && save.tradesIn.length > 0,
+    bestFriends: Object.values(bondsOf(save.bonds)).some((points) => points >= BEST_FRIENDS_AT),
   }
 }
 

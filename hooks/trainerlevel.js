@@ -9,7 +9,7 @@ import { S } from './state.js'
 export const TRAINER_LEVELS = [
   { level: 1, xp: 0, opens: [], text: 'Your mon, petting and feeding, wild mons to catch, levels and evolutions, and the calendar\'s events', unlocks: [['🐣', 'Your mon']] },
   { level: 2, xp: 15, opens: ['collection'], text: '📦 Box and 📕 Pokédex', unlocks: [['📦', 'Box'], ['📕', 'Pokédex']] },
-  { level: 3, xp: 30, opens: ['card', 'gyms'], text: '🪪 Trainer Card, with its ribbons and long goals, and 🏟 Gyms, each opening as your mons grow strong enough', unlocks: [['🪪', 'Card'], ['🏟', 'Gyms']] },
+  { level: 3, xp: 30, opens: ['card', 'gyms'], text: '🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, and 🏟 Gyms, the gyms opening as your mons grow strong enough', unlocks: [['🪪', 'Card'], ['💌', 'Friends'], ['🏟', 'Gyms']] },
   { level: 4, xp: 50, opens: ['eggs'], text: '🥚 Eggs, the first a gift', unlocks: [['🥚', 'Eggs']] },
   { level: 5, xp: 80, opens: ['journal'], text: '📓 Journal', unlocks: [['📓', 'Journal']] },
   { level: 6, xp: 120, opens: ['garden'], text: '🌱 Garden', unlocks: [['🌱', 'Garden']] },

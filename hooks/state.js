@@ -60,6 +60,8 @@ export const S = {
   trainerFit: null,
   // The Settings tab's search, lower case, and its sections folded away by title, saved
   settingsFilter: '',
+  // The characters typed in the Friends tab's note field, for its count
+  noteTyped: 0,
   settingsFolded: [],
   streak: null,
   // Closed since it was last opened, so a last draw of it leaves the scene on the band
@@ -90,8 +92,19 @@ export const S = {
   dig: null,
   // The pointer over the Focus button, as its Client says, for the pane to show its words
   focusHover: false,
+  // Failed calls in a row, and the tick the bubble's warm heart of comfort lasts till
+  failStreak: 0,
+  // A friend's partner dropping by, { name, mon, variant, start, stop }, as friends.js moves it
+  visitor: null,
+  comfortUntil: 0,
   // What the party's working mons are at, as the Party tab was last drawn
   partyWork: '',
+  // The places, project folders, of the sessions open now, this one among them, as their marks say
+  sessionsOpen: [],
+  // The key this session's mark goes under, its own id
+  markId: null,
+  // The save's health as the Settings tab last read it, { at, health }
+  saveHealth: null,
   wanderTarget: null,
   restUntil: 0,
   petUntil: 0,

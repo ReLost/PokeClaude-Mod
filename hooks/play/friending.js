@@ -1,0 +1,104 @@
+// Friends: /pokemon friend gives your code and adds a friend's, and a friend's partner drops
+// by your scene once a day at most while you work, as friends.js draws it, leaving a berry or a
+// Potion and growing your bond.
+
+import { DEX, isCaught } from '../dex.js'
+import { focusOn } from '../focus.js'
+import { FRIENDS_MAX, friendCode, friendsOf, readFriend, sameFriend, statsWords, visitTicks } from '../friends.js'
+import { gymsOf } from '../gyms.js'
+import { dropFor } from '../items.js'
+import { dayKey } from '../journal.js'
+import { displayName } from '../names.js'
+import { SPRITES } from '../frames.js'
+import { S } from '../state.js'
+import { giveItem } from './bag.js'
+import { addBond } from './bonds.js'
+import { trainerIdOf } from './gifting.js'
+import { smallToast } from './toasts.js'
+
+// Your code: your Trainer Card's name, your partner, the card's favorite or the mon on show,
+// and your trainer number, Trainer level, badges, and mons caught
+export async function ownCode($) {
+  const saved = await $.store.get('trainer')
+  const name = typeof saved === 'string' && saved ? saved : 'A trainer'
+  const favorite = await $.store.get('favorite')
+  const mon = DEX.includes(favorite) && S.stats[favorite] ? favorite : DEX.includes(S.mon) ? S.mon : 'pikachu'
+  const dex = (await $.store.get('dex')) ?? {}
+  const stats = { trainer: await trainerIdOf($), level: S.trainerLevel ?? 1, badges: Object.keys(gymsOf(await $.store.get('gyms'))).length, caught: DEX.filter((key) => isCaught(dex[key])).length }
+  return friendCode({ name, mon, variant: S.stats[mon]?.variant === 'shiny' ? 'shiny' : 'default', ...stats })
+}
+
+const friendWords = (f) => f.name + ' (' + (f.variant === 'shiny' ? 'shiny ' : '') + displayName(f.mon) + (statsWords(f) ? ', ' + statsWords(f) : '') + ')'
+
+// /pokemon friend [code | remove <name>]: your code and your friends, a friend's code added,
+// or one taken off
+export async function friendCommand($, typed) {
+  const friends = friendsOf(await $.store.get('friends'))
+  if (!typed) {
+    const list = friends.length > 0 ? ' Your friends: ' + friends.map(friendWords).join(', ') + '.' : ''
+    return { text: '👥 Your friend code: ' + (await ownCode($)) + '. Send it to a friend; /pokemon friend <code> adds theirs, and their partner drops by now and then.' + list }
+  }
+  if (typed.toLowerCase().startsWith('remove ')) {
+    const name = typed.slice('remove '.length).trim().toLowerCase()
+    const left = friends.filter((f) => f.name.toLowerCase() !== name)
+    if (left.length === friends.length) return { text: 'No friend named "' + typed.slice('remove '.length).trim() + '".' }
+    await $.store.set('friends', left)
+    return { text: 'Taken off your friends.' }
+  }
+  const found = readFriend(typed)
+  if (!found) return { text: "That doesn't look like a friend code. It starts FRND-, like the one /pokemon friend gives you." }
+  if (typed.trim().toUpperCase() === (await ownCode($)).toUpperCase() || found.trainer === (await trainerIdOf($))) return { text: "That's your own code. Send it to a friend." }
+  // The same friend's newer code takes the place of the older, whatever name it carries now
+  const others = friends.filter((f) => !sameFriend(f, found))
+  if (others.length >= FRIENDS_MAX) return { text: 'You have ' + FRIENDS_MAX + ' friends already. /pokemon friend remove <name> makes room.' }
+  await $.store.set('friends', [...others, { ...found, added: S.nowMs }])
+  return { text: '👥 ' + friendWords(found) + ' is your friend now. Their partner drops by now and then while you work.' }
+}
+
+// The friend at place i in your list taken off, as the Friends tab's ✕ does
+export async function removeFriendAt($, i) {
+  const friends = friendsOf(await $.store.get('friends'))
+  if (!friends[i]) return null
+  await $.store.set('friends', friends.filter((_, k) => k !== i))
+  return 'Taken off your friends.'
+}
+
+// A friend's day of visits is kept under their trainer number, or their name from an older code
+const visitKey = (f) => (f.trainer ? String(f.trainer) : f.name)
+
+// Once a day at most each, while Claude works and nothing else is on the scene, a friend's
+// partner comes, about once in VISIT_ODDS beats; the day's visits are kept across sessions
+const VISIT_ODDS = 120
+export async function maybeVisit($, random = Math.random) {
+  if (S.visitor && S.tick - S.visitor.start > visitTicks(SPRITES[S.visitor.mon]?.width ?? 0, S.visitor.stop)) S.visitor = null
+  if (S.visitor || !S.working || S.wild || focusOn() || random() >= 1 / VISIT_ODDS) return
+  await startVisit($, random)
+}
+
+// A friend not visited today, their partner on its way in; with debug, now
+export async function startVisit($, random = Math.random) {
+  const today = dayKey(S.nowMs)
+  const saved = await $.store.get('friendVisits')
+  const visits = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
+  const waiting = friendsOf(await $.store.get('friends')).filter((f) => visits[visitKey(f)] !== today && SPRITES[f.mon])
+  if (waiting.length === 0) return null
+  const friend = waiting[Math.floor(random() * waiting.length)]
+  await $.store.set('friendVisits', { ...visits, [visitKey(friend)]: today })
+  // Its spot beside the mon on show, on the side with room
+  const width = SPRITES[friend.mon].width
+  const left = S.x - width - 3
+  const stop = left >= 1 ? left : Math.min(S.columns - width, S.x + (SPRITES[S.mon]?.width ?? 0) + 3)
+  S.visitor = { ...friend, start: S.tick, stop }
+  smallToast($, '👋 ' + friend.name + "'s " + displayName(friend.mon) + ' came to say hi!')
+  await giveItem($, dropFor('visit', 'common', random), 'left by ' + friend.name + "'s " + displayName(friend.mon))
+  await addBond($, friend.trainer, 'visit')
+  return friend
+}
+
+// /pokemon visit, debug: a friend's partner comes now
+export async function visitCommand($) {
+  if ((await $.store.get('debug')) !== true) return null
+  await $.store.delete('friendVisits')
+  const friend = await startVisit($)
+  return { text: friend ? friendWords(friend) + ' drops by.' : 'No friend to drop by. /pokemon friend <code> adds one.' }
+}

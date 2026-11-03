@@ -53,7 +53,7 @@ function pickChoices(elements, key) {
     flexDirection: 'column',
     width: CHOICE_COLUMNS * picks.length,
     marginTop: 1,
-    children: [Box({ flexDirection: 'row', children: picks.map(choice) }), buttonsClient(elements, 'errand-pick', take, true)],
+    children: [Box({ flexDirection: 'row', children: picks.map(choice) }), buttonsClient(elements, 'errand-pick', take, 'spread')],
   })
 }
 

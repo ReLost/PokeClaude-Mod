@@ -96,6 +96,8 @@ const DROPS = {
   gym: { common: ['Rare Candy', 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Super Potion', 'Revive', ...STONES] },
   // Mostly berries and Potions, Rare Candy one time in twenty, as Pickup finds in the games
   pickup: { common: [...many(4, 'Oran Berry'), ...many(4, 'Pecha Berry'), ...many(3, 'Razz Berry'), ...many(4, 'Potion'), ...many(2, 'Sitrus Berry'), ...many(2, 'Super Potion'), 'Rare Candy'] },
+  // A friend's partner leaves Pickup's berries and Potions, never a Rare Candy
+  visit: { common: [...many(4, 'Oran Berry'), ...many(4, 'Pecha Berry'), ...many(3, 'Razz Berry'), ...many(4, 'Potion'), ...many(2, 'Sitrus Berry'), ...many(2, 'Super Potion')] },
 }
 
 // The item a source gives, or null. random() returns a number in [0, 1).

@@ -341,7 +341,7 @@ test("the top buttons wrap onto a second line before they go as icons", { timeou
   const saved: Record<string, any> = { mon: 'haunter', showAll: true, paneButtons: true, stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } } }
   const { clock } = await working($, on, saved)
   // Too wide for one line, the names take two
-  const two = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 64 }, requestId: 'pokemon', surface: 'desktop' })
+  const two = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 72 }, requestId: 'pokemon', surface: 'desktop' })
   await clock.advance(100)
   expect(JSON.stringify(await two.drawn())).toContain('"label":"📕 Pokédex"')
   await two.unmount()

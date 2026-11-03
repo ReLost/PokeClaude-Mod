@@ -1,0 +1,81 @@
+// Thanks and cheers: /pokemon thanks gives the code that thanks the friend whose Mystery box
+// you opened today, /pokemon cheer <friend> one that cheers a friend on, once a day each, and
+// /pokemon redeem opens one sent to you: your mon warms to you twice as fast a few turns, with
+// a heart, and the bond with its sender grows. The codes are kudos.js's.
+
+import { TICK_MS } from '../constants.js'
+import { friendsOf } from '../friends.js'
+import { KUDOS, kudosCode, readKudos } from '../kudos.js'
+import { CODE_DAYS, dayNumber, openedCodesOf, readCode } from '../mystery.js'
+import { nameOf } from '../records.js'
+import { S } from '../state.js'
+import { addBond, friendNumbered } from './bonds.js'
+import { trainerIdOf } from './gifting.js'
+
+// The turns a thanks or cheer doubles friendship for, as a Soothe Bell does, added to any left
+export const KUDOS_TURNS = 10
+// How long the mon's bubble holds a heart for one
+const HEART_TICKS = 20000 / TICK_MS
+
+// Whether words typed to /pokemon redeem start as a thanks or a cheer
+export const isKudos = (typed) => Object.values(KUDOS).some((k) => String(typed).trim().toUpperCase().startsWith(k.prefix))
+
+const redeemLine = (code) => '/pokemon redeem ' + code
+
+// The line thanking the friend whose box you opened today, or null with none opened
+export async function thanksLine($) {
+  const today = dayNumber(S.nowMs)
+  const opened = openedCodesOf(await $.store.get('redeemed'), today).findLast((r) => r.on === today)
+  const box = opened ? readCode(opened.code) : null
+  return box ? redeemLine(kudosCode('thanks', await trainerIdOf($), box.trainer, today)) : null
+}
+
+// The line cheering the friend at place i in your list on, or null for one whose code is from
+// before codes carried trainer numbers
+export async function cheerLine($, i) {
+  const friend = friendsOf(await $.store.get('friends'))[i]
+  return friend?.trainer ? redeemLine(kudosCode('cheer', await trainerIdOf($), friend.trainer, dayNumber(S.nowMs))) : null
+}
+
+// /pokemon thanks
+export async function thanksCommand($) {
+  const line = await thanksLine($)
+  if (!line) return { text: "Open a friend's Mystery box first, and a thank-you goes back for it." }
+  return { text: '💌 Send your friend this line to thank them for the box: ' + line + ' Opening it warms their mon to them for ' + KUDOS_TURNS + ' turns.' }
+}
+
+// /pokemon cheer <friend>
+export async function cheerCommand($, typed) {
+  const friends = friendsOf(await $.store.get('friends'))
+  if (!typed) return { text: 'Cheer whom? /pokemon cheer <friend>, a friend from /pokemon friend.' }
+  const i = friends.findIndex((f) => f.name.toLowerCase() === typed.toLowerCase())
+  if (i === -1) return { text: 'No friend named "' + typed + '". /pokemon friend lists them.' }
+  const line = await cheerLine($, i)
+  if (!line) return { text: friends[i].name + "'s code is from before cheers. Ask them for a new one: /pokemon friend gives it." }
+  return { text: '📣 Send ' + friends[i].name + ' this line to cheer them on: ' + line + ' One a day, and opening it warms their mon to them for ' + KUDOS_TURNS + ' turns.' }
+}
+
+// A thanks or cheer opened: one for another trainer, unless debug is on, one past its days, or
+// one opened before, is turned down
+export async function openKudos($, typed) {
+  const found = readKudos(typed)
+  const today = dayNumber(S.nowMs)
+  if (!found || found.day > today + 1) return { text: "That code doesn't look right. Check it against the one your friend sent." }
+  const mine = await trainerIdOf($)
+  const debug = (await $.store.get('debug')) === true
+  if (found.to !== mine && !debug) return { text: "That one's for another trainer." }
+  if (found.from === mine && !debug) return { text: "That's your own. Send it to a friend." }
+  if (today - found.day > CODE_DAYS) return { text: 'That one ran out: it opens within ' + CODE_DAYS + ' days of being sent.' }
+  const opened = openedCodesOf(await $.store.get('kudosOpened'), today)
+  if (opened.some((r) => r.code === found.code)) return { text: 'You opened that one already.' }
+  await $.store.set('kudosOpened', [...opened, { code: found.code, on: today }])
+  const turns = (Number(await $.store.get('soothe')) || 0) + KUDOS_TURNS
+  await $.store.set('soothe', turns)
+  S.sootheTurns = turns
+  S.comfortUntil = S.tick + HEART_TICKS
+  S.hopStart = S.tick
+  await addBond($, found.from, found.kind)
+  const who = (await friendNumbered($, found.from))?.name ?? 'A friend'
+  const said = found.kind === 'thanks' ? '💌 ' + who + ' thanks you for the Mystery box!' : '📣 ' + who + ' cheers you on!'
+  return { text: said + ' ' + nameOf(S.mon) + ' warms to you twice as fast for ' + KUDOS_TURNS + ' turns.' }
+}

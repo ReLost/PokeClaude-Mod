@@ -23,12 +23,12 @@ import { hatchCommand } from './hatching.js'
 import { openCommand } from './presents.js'
 import { chooseStarter, chooseWelcomeMode, nextWelcomeStep, pressBirthday } from './onboarding.js'
 import {
-  BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, journalTitle, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID,
+  BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, FRIENDS_PANE_ID, openFriendsPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, journalTitle, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID,
 } from './panes.js'
 import { pokemonCommand } from './pokemon.js'
 import { probeFault } from './probe.js'
 import { challengeReady } from './gyms.js'
-import { cardThemeCommand, openCard, saveCardCommand } from './trainer.js'
+import { cardPngCommand, cardThemeCommand, openCard, saveCardCommand } from './trainer.js'
 import { pickCommand } from './errands.js'
 import { replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
@@ -39,6 +39,9 @@ import { inParty } from '../team.js'
 import { typesOf } from '../team.js'
 import { TM_ITEMS } from '../gyms.js'
 import { photoCommand } from './photo.js'
+import { ownCode, removeFriendAt } from './friending.js'
+import { giftCodeToSend, giftLine } from './gifting.js'
+import { cheerLine, thanksLine } from './kudos.js'
 
 // The desktop's buttons are drawn by a Client, buttons-client.js, which posts the key of
 // the one pressed. The desktop builds the pane anew on every redraw, many a second while
@@ -63,6 +66,16 @@ export const FRAME_ROWS = 2
 // The photo button beside it, a 📷 alone, its words to its left under the pointer
 export const photoButton = (elements) => buttonsClient(elements, 'photo', [{ key: 'photo', label: '📷', tip: 'Photo of the scene', tipBefore: true, dimColor: true }])
 
+// The mark of the sessions open, 🔗 and how many, dim, their projects named after it under the
+// pointer, the bottom left corner leaving room for them to the right
+export function sessionsButton(elements) {
+  const counts = [...new Set(S.sessionsOpen)].map((place) => {
+    const many = S.sessionsOpen.filter((p) => p === place).length
+    return place + (many > 1 ? ' ×' + many : '')
+  })
+  return buttonsClient(elements, 'sessions', [{ key: 'sessions-info', label: '🔗 ' + S.sessionsOpen.length, tip: counts.join(', '), dimColor: true, plain: true }])
+}
+
 export const focusTip = () => (focusOn() ? focusLeft() + ' min of focus left, click to stop' : 'Focus for ' + (S.focusMinutes || FOCUS_FIRST) + ' min')
 
 export function focusButton(elements) {
@@ -72,10 +85,11 @@ export function focusButton(elements) {
   return elements.Client({ key: clientKey('focus'), props: { buttons, hoverKey: 'focus' }, module: '../buttons-client.js' })
 }
 
-// Spread, the buttons take even columns across the whole row, as under a picture grid
-export function buttonsClient(elements, key, buttons, spread = false) {
+// Laid out 'spread', the buttons take even columns across the whole row, as under a picture
+// grid; 'end', the lines a long row wraps into keep to the right
+export function buttonsClient(elements, key, buttons, layout = null) {
   if (clientsDown()) return elements.Text({ dimColor: true, children: [buttons.map((b) => b.label).join('   ')] })
-  const room = spread ? { width: '100%', props: { buttons, spread } } : { props: { buttons } }
+  const room = layout === 'spread' ? { width: '100%', props: { buttons, spread: true } } : { props: { buttons, ...(layout === 'end' ? { end: true } : {}) } }
   return elements.Client({ key: clientKey(key), ...room, module: '../buttons-client.js' })
 }
 
@@ -153,6 +167,7 @@ const TAB_OF = {
   'open-settings': SETTINGS_PANE_ID,
   'open-party': PARTY_PANE_ID,
   'open-card': CARD_PANE_ID,
+  'open-friends': FRIENDS_PANE_ID,
 }
 
 export function paneButtons() {
@@ -164,8 +179,10 @@ export function paneButtons() {
     // A leader waiting for your challenge marks the Gyms button
     ...(!S.cozy && isOpen('gyms') ? [{ key: 'open-gyms', label: '🏟 Gyms' + (challengeReady() ? ' (!)' : ''), plain: true }] : []),
     ...(S.cozy || !isOpen('journal') ? [] : [{ key: 'open-journal', label: '📓 ' + journalTitle(), plain: true }]),
-    { key: 'open-settings', label: '⚙ Settings', plain: true },
+    // Friends, the Card, and Settings at the right end, before the fold
+    ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-friends', label: '💌 Friends', plain: true }]),
     ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-card', label: '🪪 Card', plain: true }]),
+    { key: 'open-settings', label: '⚙ Settings', plain: true },
     { key: 'fold-buttons', label: '⌃', plain: true },
   ]
   const shown = buttons.filter((b) => !S.openTabs.has(TAB_OF[b.key]))
@@ -216,7 +233,7 @@ export function topRowRows() {
 // as wide as the row's free room, so the name has room to the left of the first icon too
 export function topButtons(elements) {
   const buttons = paneButtons()
-  if (!buttons.some((b) => b.tipLeft) || clientsDown()) return buttonsClient(elements, 'card', buttons)
+  if (!buttons.some((b) => b.tipLeft) || clientsDown()) return buttonsClient(elements, 'card', buttons, 'end')
   const cell = Math.max(...buttons.map((b) => cellsOf(b.label)))
   return elements.Client({ key: clientKey('card-icons'), flexGrow: 1, props: { buttons: buttons.map(({ tipLeft, ...b }) => b), cell }, module: '../icons-client.js' })
 }
@@ -239,6 +256,7 @@ async function openTab($, key) {
   else if (key === 'open-garden') await openGardenPane($, true)
   else if (key === 'open-gyms') await openGymsPane($, true)
   else if (key === 'open-party') await openPartyPane($, true)
+  else if (key === 'open-friends') await openFriendsPane($, true)
   else if (key === 'open-journal') await openJournalPane($, true)
   else if (key === 'open-settings') await openSettingsPane($, true)
   else return false
@@ -295,6 +313,13 @@ export async function pressButton($, key) {
   }
   if (key === 'card-full') {
     replyToast($, (await openCard($)).text)
+    return
+  }
+  // The sessions' mark only names them
+  if (key === 'sessions-info') return
+  if (key.startsWith('friend-') || key.startsWith('gift-')) return pressFriends($, key)
+  if (key === 'card-png') {
+    replyToast($, (await cardPngCommand($)).text)
     return
   }
   if (key === 'card-save-simple' || key === 'card-save-full') {
@@ -523,6 +548,61 @@ async function stoneTurnedDown($, item, name) {
 // page, box-show-<mon> puts it on show, box-buddy-<mon> makes it a buddy or puts it away,
 // box-trade-<mon> asks to trade it away, box-tradeyes-<mon> doing it, and box-back-<mon>
 // brings a released mon back
+// The Friends tab's copy buttons, what each says once it's copied, and what it copies
+const COPIED = {
+  'friend-copy': 'Your friend code is on your clipboard.',
+  'gift-copy-line': 'The line to send is on your clipboard.',
+  'gift-copy-code': 'The code to send is on your clipboard.',
+  'gift-thanks': 'The thank-you to send is on your clipboard.',
+  'friend-cheer': 'The cheer to send is on your clipboard.',
+}
+const copyKey = (key) => (key.startsWith('friend-cheer-') ? 'friend-cheer' : key)
+async function copyOf($, key) {
+  if (key === 'friend-copy') return ownCode($)
+  if (key === 'gift-thanks') return thanksLine($)
+  if (key.startsWith('friend-cheer-')) return cheerLine($, Number(key.slice('friend-cheer-'.length)))
+  return key === 'gift-copy-line' ? giftLine($) : giftCodeToSend($)
+}
+
+// A press in the Friends tab: a code or the line to send copied, today's box made, or a friend
+// taken off, the rest run as the /pokemon command they stand for
+async function pressFriends($, key) {
+  let text = null
+  if (COPIED[copyKey(key)]) {
+    const what = await copyOf($, key)
+    const copied = what ? await $.ui.copy({ text: what }).catch(() => ({ isCopied: false })) : { isCopied: false }
+    text = !what ? 'Nothing to copy yet.' : copied.isCopied ? COPIED[copyKey(key)] : what
+  } else if (key === 'gift-make') text = (await pokemonCommand($, { args: 'gift' })).text
+  else if (key.startsWith('friend-remove-')) text = await removeFriendAt($, Number(key.slice('friend-remove-'.length)))
+  if (text) replyToast($, text)
+  panesChanged()
+  $.ui.invalidate('ui.render')
+}
+
+// The fields' commands, by the field's key, for what's typed in it; a friend's line may come
+// with its command's start, as it was sent
+const FIELD_COMMANDS = {
+  tradeCode: (text) => 'trade import ' + text,
+  friendCode: (text) => 'friend ' + text.replace(/^\/?pokemon\s+friend\s+/i, ''),
+  giftNote: (text) => 'gift ' + text,
+  redeemLine: (text) => 'redeem ' + text.replace(/^\/?pokemon\s+redeem\s+/i, ''),
+}
+export const isField = (key) => Object.hasOwn(FIELD_COMMANDS, key)
+
+// A field to type or paste into, by field-client.js, in a frame as wide as the pane, grey, or
+// red with field.alert, what's typed posted under field.key; with the Clients down,
+// field.command, the command that does the same, as words
+export function fieldClient(elements, { key, command, alert, ...field }) {
+  if (clientsDown()) return elements.Text({ dimColor: true, children: [command] })
+  return elements.Client({ key: clientKey(key), module: '../field-client.js', width: '100%', props: { frame: FRAME_GREY, post: key, alert: Boolean(alert), ...field } })
+}
+
+// What's typed in a field, run as its command, the reply toasted
+export async function sendField($, key, text) {
+  if (text.trim() === '') return
+  replyToast($, (await pokemonCommand($, { args: FIELD_COMMANDS[key](text.trim()) })).text)
+}
+
 // A press in the Party tab, most of them run as the /pokemon command they stand for
 async function pressParty($, key) {
   const after = (prefix) => key.slice(prefix.length)

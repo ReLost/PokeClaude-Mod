@@ -2,6 +2,7 @@ import { TICK_MS } from './constants.js'
 import { isHome } from './layout.js'
 import { S } from './state.js'
 import { isDown } from './status.js'
+import { isAtBuddy, isOnStage } from './wild.js'
 
 // Tiredness: how full this session's context is, shown by the mon. Past each of TIRED_AT,
 // as a share of the context window, it tires a stage more: it yawns now and then, then
@@ -23,8 +24,10 @@ export const tirednessOf = (percent) => TIRED_AT.filter((at) => percent >= at).l
 
 export const isYawning = () => S.tick < S.yawnUntil
 
-// Dozing, it sleeps at home while Claude isn't working, as it would after five quiet minutes
-export const isDozing = () => S.tiredness >= DOZE_STAGE && !S.working && isHome() && !isDown()
+// Dozing, it sleeps at home while Claude isn't working, as it would after five quiet minutes,
+// but not with a foe awake in front of it, one a Poké Flute woke among them
+const facingFoe = () => isOnStage(S.wild) && !S.wild.asleep && !isAtBuddy(S.wild)
+export const isDozing = () => S.tiredness >= DOZE_STAGE && !S.working && isHome() && !isDown() && !facingFoe()
 
 // A tired mon yawns every so often, more often the more tired it is
 export function stepYawn() {

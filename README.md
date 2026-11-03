@@ -77,7 +77,7 @@ loses nothing: what one mode sets aside waits for you in the others.
 | Mons you can show | Your box | Any, and more fetched | Any |
 | Wild mons | Can hit back | Can hit back | Never hit back |
 | Fainting and running away | If you neglect it or lose a fight | Same | Never |
-| Items, Eggs, presents, quests, gyms, garden, trades, routes, errands, story, ribbons | Yes | Yes | Set aside |
+| Items, Eggs, presents, quests, gyms, garden, trades, thanks and cheers, routes, errands, story, ribbons | Yes | Yes | Set aside |
 | Autos (catch, hatch, feed, pet) | Off until you turn them on | Same | On |
 | Toasts | Everything, or the important ones | Everything, or the important ones | Only the big moments |
 
@@ -228,7 +228,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `party up <mon>`, `party down <mon>`, `party auto`, `party picked` | Order the picks, or let the box's best come out again, or pick them yourself |
 | `party assign <agent> <mon>`, `party unassign <agent>` | Send the same mon out for every subagent of a type, like `explore`, or stop |
 | `favorite [mon]` | Pick the mon your Trainer Card shows |
-| `card [name]`, `card simple`, `card theme <color>` | Save your Trainer Card as a web page, full or simple, its frame red, blue, yellow, gold, or default; on the desktop the 🪪 Card tab shows it simple, picks its frame, opens the full one, and saves either |
+| `card [name]`, `card simple`, `card png`, `card theme <color>` | Save your Trainer Card as a web page, full or simple, or the simple one as a picture to paste anywhere, its frame red, blue, yellow, gold, or default; on the desktop the 🪪 Card tab shows it simple, picks its frame, opens the full one, and saves either |
 | `trade <mon>`, `trade import <code>` | Send a mon to a friend as a code, or bring one in; a trade evolution happens as it arrives |
 | `release <mon>`, `release undo [mon]` | Release a mon, so it starts over; it waits a week to be brought back |
 | `list` | Every mon name |
@@ -239,7 +239,9 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `garden` | Your berry garden, watered by your work |
 | `hatch` | Hatch the Egg once it is ready |
 | `open` | Open a present |
-| `gift`, `redeem <code>` | Send a friend today's Mystery box, or open theirs, one a day |
+| `gift [note]`, `redeem <code>` | Send a friend today's Mystery box, a note hidden in its code if you like, or open theirs, one a day |
+| `friend`, `friend <code>` | Your friend code, or add a friend's: their partner drops by your scene once a day at most, leaving a berry or a Potion; on the desktop the 💌 Friends tab does it, and Mystery Gift, with buttons and fields |
+| `thanks`, `cheer <friend>` | A thank-you for a friend's Mystery box, or a cheer for a friend, as a code they open with `redeem`: their mon warms to them twice as fast for 10 turns, and your bond grows from Acquaintance to Pal to Best Friends, the first Best Friends earning the Friendship Ribbon |
 | `event` | The event on now, or the next one |
 | `birthday <month-day>` | Save your birthday, like `12-03`, for a party and a present |
 | `quests` | Today's three quests, each worth an item |
@@ -249,7 +251,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `year` | Your year so far, in review |
 | `trainer` | Your Trainer level, your XP, and what the next level opens |
 | `news` | What the latest updates added |
-| `backup`, `restore [backup]` | Back up the save, or bring a backup back |
+| `backup`, `restore [backup]`, `check` | Back up the save, bring a backup back, or look the save over: its mons, its Pokédex, and its backups |
 
 <details>
 <summary>Settings</summary>

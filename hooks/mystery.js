@@ -64,24 +64,69 @@ export function fromLetters(typed) {
   return { letters: letters.join(''), bytes }
 }
 
+// Text as its UTF-8 bytes, and back, the module having no TextEncoder
+export function utf8Bytes(text) {
+  const bytes = []
+  for (const ch of text) {
+    const c = ch.codePointAt(0)
+    if (c < 0x80) bytes.push(c)
+    else if (c < 0x800) bytes.push(0xc0 | (c >> 6), 0x80 | (c & 63))
+    else if (c < 0x10000) bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63))
+    else bytes.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63))
+  }
+  return bytes
+}
+export function utf8Text(bytes) {
+  let text = ''
+  for (let i = 0; i < bytes.length; ) {
+    const b = bytes[i]
+    const size = b < 0x80 ? 1 : b < 0xe0 ? 2 : b < 0xf0 ? 3 : 4
+    let c = size === 1 ? b : b & (0xff >> (size + 1))
+    for (let k = 1; k < size; k++) c = (c << 6) | ((bytes[i + k] ?? 0) & 63)
+    text += c <= 0x10ffff ? String.fromCodePoint(c) : '\ufffd'
+    i += size
+  }
+  return text
+}
+
 export function makeCode(trainer, day, nonce) {
   const payload = payloadOf(trainer, day, nonce)
   const check = checkOf(payload)
   return toLetters([...payload, check >>> 8, check & 255]).match(/.{4}/g).join('-')
 }
 
+// A note hidden in a code: its UTF-8 bytes and their check's 2, as base 32 letters in fours
+// after the code's own 16, so it's read only as the box opens
+export function withNote(code, note) {
+  if (typeof note !== 'string' || !note) return code
+  const bytes = utf8Bytes(note)
+  const check = checkOf(bytes)
+  return code + '-' + toLetters([...bytes, check >>> 8, check & 255]).match(/.{1,4}/g).join('-')
+}
+
+// The note in the letters after a code's 16, or null when they aren't one
+function noteIn(letters) {
+  const { bytes } = fromLetters(letters)
+  const note = bytes.slice(0, -2)
+  if (note.length === 0 || checkOf(note) !== ((bytes.at(-2) << 8) | bytes.at(-1))) return null
+  return utf8Text(note)
+}
+
 // The code as typed, any case, dashes and spaces anywhere, read back as { code, trainer,
-// day }, the code in its own form, or null when it isn't one
+// day }, the code in its own form, with { note } when one is hidden in it, or null when it
+// isn't one
 export function readCode(typed) {
   const read = fromLetters(typed)
-  if (!read || read.letters.length !== 16) return null
+  if (!read || read.letters.length < 16) return null
   const { bytes } = read
-  const letters = [...read.letters]
+  const letters = read.letters.slice(0, 16)
   const payload = bytes.slice(0, 8)
   if (checkOf(payload) !== ((bytes[8] << 8) | bytes[9])) return null
+  const note = read.letters.length > 16 ? noteIn(read.letters.slice(16)) : ''
+  if (note === null) return null
   const trainer = ((payload[0] << 24) | (payload[1] << 16) | (payload[2] << 8) | payload[3]) >>> 0
   const day = (payload[4] << 8) | payload[5]
-  return { code: letters.join('').match(/.{4}/g).join('-'), trainer, day }
+  return { code: letters.match(/.{4}/g).join('-'), trainer, day, ...(note ? { note } : {}) }
 }
 
 // The codes opened, as the store keeps them, { code, on } each, less those too old to

@@ -57,6 +57,9 @@ import {
 } from './panes.js'
 import { questEvent, todaysQuests } from './quests.js'
 import { forgetCaught, freshen, saveMon, saveRecords } from './saving.js'
+import { checkCommand } from './checkup.js'
+import { friendCommand, visitCommand } from './friending.js'
+import { cheerCommand, isKudos, openKudos, thanksCommand } from './kudos.js'
 import { setAsleep } from './sessions.js'
 import { birthdayCommand, eventCommand, wildCommand } from './spawning.js'
 import { newCommand, switchTo } from './switching.js'
@@ -97,8 +100,12 @@ export async function pokemonCommand($, e) {
   if (waitsForEvolution(asked)) return evolvingReply()
   if (waitsForCare(asked)) return careReply()
   const verb = asked.split(' ')[0]
-  if (S.cozy && COZY_ASIDE[verb]) return cozyAside(COZY_ASIDE[verb])
-  if (OPENED_BY[verb] && !isOpen(OPENED_BY[verb])) return shutReply(OPENED_BY[verb])
+  // A thanks or cheer to open goes as thanks and cheers do, not as a Mystery box
+  const kudos = verb === 'redeem' && isKudos(asked.slice('redeem'.length))
+  const asideOf = kudos ? COZY_ASIDE.thanks : COZY_ASIDE[verb]
+  const openedBy = kudos ? OPENED_BY.thanks : OPENED_BY[verb]
+  if (S.cozy && asideOf) return cozyAside(asideOf)
+  if (openedBy && !isOpen(openedBy)) return shutReply(openedBy)
   const blocked = (DOWN_WAITS.includes(verb) || (isGone(S.mon) && GONE_WAITS.includes(verb))) && !buddyFights(asked)
   if (asked !== 'attack list' && isDown() && blocked) {
     // Healed or caught back in another session since the last sync, it carries on
@@ -335,12 +342,23 @@ export async function pokemonCommand($, e) {
     return hatchCommand($)
   } else if (asked === 'open') {
     return openCommand($)
-  } else if (asked === 'gift') {
-    return giftCommand($)
+  } else if (asked === 'gift' || asked.startsWith('gift ')) {
+    // A note keeps its words as typed
+    return giftCommand($, e.args.trim().slice('gift'.length).trim())
   } else if (asked === 'trade' || asked.startsWith('trade ')) {
     return tradeCommand($, asked.slice('trade'.length).trim())
+  } else if (asked === 'friend' || asked.startsWith('friend ')) {
+    return friendCommand($, e.args.trim().slice('friend'.length).trim())
+  } else if (asked === 'visit' && (reply = await visitCommand($))) {
+    return reply
+  } else if (kudos) {
+    return openKudos($, asked.slice('redeem'.length).trim())
   } else if (asked === 'redeem' || asked.startsWith('redeem ')) {
-    return redeemCommand($, asked.slice('redeem'.length).trim())
+    return redeemCommand($, e.args.trim().slice('redeem'.length).trim())
+  } else if (asked === 'thanks') {
+    return thanksCommand($)
+  } else if (asked === 'cheer' || asked.startsWith('cheer ')) {
+    return cheerCommand($, e.args.trim().slice('cheer'.length).trim())
   } else if (asked === 'bag') {
     if (S.bandSurface === 'desktop') await openBagPane($, true)
     return { text: bagText(bagOf(await $.store.get('bag'))) }
@@ -416,6 +434,8 @@ export async function pokemonCommand($, e) {
     return cardCommand($, e.args.trim().slice('card'.length).trim())
   } else if (asked === 'backup') {
     return backupCommand($)
+  } else if (asked === 'check') {
+    return checkCommand($)
   } else if (asked === 'restore' || asked.startsWith('restore ')) {
     return restoreCommand($, asked.slice('restore'.length).trim())
   } else if (asked === 'release undo' || asked.startsWith('release undo ')) {
@@ -516,17 +536,18 @@ async function debugCommand($) {
   // Each debug run probes afresh
   await $.store.delete('probe')
   setProbe(true, S.nowMs)
+  $.ui.invalidate('ui.render')
   return { text: 'Debug is on. /pokemon help lists its options first, the probe saves how drawing goes every 5 s, and /pokemon debug turns it off.' }
 }
 
 // The commands Cozy mode sets aside, and what they're of
 // The commands of each feature the trainer's level opens, by their first word
 const OPENED_BY = {
-  box: 'collection', dex: 'collection', map: 'collection', travel: 'collection', card: 'card', favorite: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
+  box: 'collection', dex: 'collection', map: 'collection', travel: 'collection', card: 'card', favorite: 'card', friend: 'card', thanks: 'card', cheer: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
   bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
   difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection',
 }
-const COZY_ASIDE = { bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', trade: 'Trades' }
+const COZY_ASIDE = { bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy

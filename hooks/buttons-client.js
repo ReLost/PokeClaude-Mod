@@ -7,7 +7,8 @@
 // With props.hoverKey it posts { hover, over } as the pointer comes and goes, for the pane to
 // show the tip somewhere the Client's region doesn't reach.
 // With props.spread the buttons take even columns across the row, each centered in its own,
-// so they line up under a grid of as many cells. An entry with text and no key is words
+// so they line up under a grid of as many cells; with props.end, the lines a long row wraps
+// into keep to the right. An entry with text and no key is words
 // between the buttons, bold or dim as it says, so a row of both is one Client. One with a
 // frame, a color, stands in a round frame of it.
 
@@ -38,5 +39,5 @@ export default function Buttons(props, surface) {
   // A column between buttons, and no empty row between the rows a long one wraps into. Beside a
   // framed one the rest line up by their middles; elsewhere a tip shown under one moves none.
   const framed = props.buttons.some((b) => b.frame)
-  return Box({ flexDirection: 'row', flexWrap: 'wrap', ...(framed ? { alignItems: 'center' } : {}), columnGap: 1, rowGap: 0, children: buttons })
+  return Box({ flexDirection: 'row', flexWrap: 'wrap', ...(framed ? { alignItems: 'center' } : {}), ...(props.end ? { justifyContent: 'flex-end' } : {}), columnGap: 1, rowGap: 0, children: buttons })
 }

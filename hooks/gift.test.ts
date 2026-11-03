@@ -1,8 +1,8 @@
 import { test, expect } from '../tests/kit.ts'
-import { run, startedWith } from '../tests/helpers.ts'
+import { run, startedWith, toastsOf } from '../tests/helpers.ts'
 import { unlocksOf } from './card.js'
 import { giftsOf } from './events.js'
-import { CODE_DAYS, dayNumber, makeCode, readCode } from './mystery.js'
+import { CODE_DAYS, dayNumber, makeCode, readCode, withNote } from './mystery.js'
 import { MYSTERY } from './present.js'
 
 const at = (month: number, day: number, year = 2026) => new Date(year, month - 1, day, 12).getTime()
@@ -32,7 +32,7 @@ test("/pokemon gift makes today's code under your own number, the same all day a
   const { clock } = await startedWith($, hooks, saved, LATE)
   const first = await run($, 'gift')
   const code = first.match(/[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}/)[0]
-  expect(first).toBe('🎁 A Mystery box for a friend: ' + code + '. They open it with /pokemon redeem ' + code + ' within 7 days. One code a day.')
+  expect(first).toBe('🎁 A Mystery box for a friend: ' + code + '. They open it with /pokemon redeem ' + code + ' within 7 days. /pokemon gift <words> adds a note to it. One code a day.')
   expect(readCode(code)).toEqual({ code, trainer: saved.trainerId, day: dayNumber(at(3, 10)) })
   expect(await run($, 'gift')).toBe("Today's Mystery box for a friend is " + code + '. They open it with /pokemon redeem ' + code + ' within 7 days. A new one comes tomorrow.')
   await clock.advance(PAST_MIDNIGHT)
@@ -79,4 +79,46 @@ test("the Mystery Gift achievement takes a gift made and a friend's opened, and 
   expect(unlocksOf({ giftCode: { day: 1, code: 'ABCD' }, redeemed: [{ code: 'EFGH', on: 1 }] })).toContain('Mystery Gift')
   expect(unlocksOf({ tradesOut: [{ code: 'X', mon: 'abra', at: 1 }] })).not.toContain('Trader')
   expect(unlocksOf({ tradesOut: [{ code: 'X', mon: 'abra', at: 1 }], tradesIn: ['Y'] })).toContain('Trader')
+})
+
+test('a note hides in a code, read back whole, and a typo in it makes the code none', () => {
+  const code = makeCode(FRIEND, 20750, 513)
+  const hidden = withNote(code, 'Łucja: Powodzenia! 🍀')
+  expect(hidden.startsWith(code + '-')).toBe(true)
+  expect(hidden).not.toContain('Powodzenia')
+  expect(readCode(hidden)).toEqual({ code, trainer: FRIEND, day: 20750, note: 'Łucja: Powodzenia! 🍀' })
+  expect(readCode(hidden.toLowerCase())?.note).toBe('Łucja: Powodzenia! 🍀')
+  expect(withNote(code, '')).toBe(code)
+  const typo = hidden.slice(0, -1) + (hidden.at(-1) === 'A' ? 'B' : 'A')
+  expect(readCode(typo)).toBeNull()
+  expect(readCode(code + '-A')).toBeNull()
+})
+
+test("a note goes with a box: your name and words hidden in the code, told as your friend opens it", async ($, hooks) => {
+  const saved: Record<string, any> = { events: false, journal: [], trainer: 'Ash', egg: PIDGEY_EGG, trainerId: 99 }
+  const toasts = toastsOf(hooks)
+  const { clock } = await startedWith($, hooks, saved, LATE)
+  const made = await run($, 'gift Good luck with the release!')
+  const code = made.match(/[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}/)[0]
+  expect(made).toContain('/pokemon redeem ' + withNote(code, 'Ash: Good luck with the release!') + ' within 7 days. Your note is hidden in the code, read as the box opens.')
+  expect(made).not.toContain('Good luck')
+  expect(saved.giftCode.note).toBe('Ash: Good luck with the release!')
+  // Words past 40 characters are cut
+  await run($, 'gift ' + 'x'.repeat(50))
+  expect(saved.giftCode.note).toBe('Ash: ' + 'x'.repeat(40))
+  await run($, 'gift Good luck with the release!')
+  // A friend's code opens their box, its note inside
+  const theirs = withNote(codeOn(at(3, 10)), 'Misty: You got this!')
+  expect(await run($, 'redeem ' + theirs)).toBe('🎁 A Mystery box came for you! Press Open, or /pokemon open.')
+  expect(saved.presents).toEqual([{ event: MYSTERY, note: 'Misty: You got this!' }])
+  // With debug on, your own code opens too, its note and all
+  saved.debug = true
+  saved.redeemed = []
+  expect(await run($, 'redeem ' + withNote(code, 'Ash: Good luck with the release!'))).toBe('🎁 A Mystery box came for you! Press Open, or /pokemon open.')
+  expect(saved.presents.at(-1)).toEqual({ event: MYSTERY, note: 'Ash: Good luck with the release!' })
+  saved.debug = false
+  await run($, 'open')
+  await clock.advance(6000)
+  expect(toasts.some((t) => t.includes('💌 Misty: You got this!'))).toBe(true)
+  expect(saved.journal.some((e) => e.text === 'A note in the Mystery box: Misty: You got this!')).toBe(true)
 })

@@ -1,5 +1,5 @@
 import {
-  ALERT_ICON, BIG_Z, BUBBLE_ICONS, BUBBLE_TAIL_ROW, bubbleSpan, CHECK, FULL_BUBBLE, SMALL_CHECK, SMALL_STAR, SMALL_TOOL_ICONS, SMALL_YAWN,
+  ALERT_ICON, BIG_Z, BUBBLE_ICONS, COMFORT, BUBBLE_TAIL_ROW, bubbleSpan, CHECK, FULL_BUBBLE, SMALL_CHECK, SMALL_STAR, SMALL_TOOL_ICONS, SMALL_YAWN,
   SMALL_Z, stamp, STAR, SWEAT, TOOL_ICONS, TOOL_KINDS, YAWN,
 } from './art.js'
 import { DRIP_TICKS, TICK_MS } from './constants.js'
@@ -55,6 +55,7 @@ export function bubbleIcon() {
   if (isAlerted()) return ALERT_ICON
   // What it's digging up, while it does
   if (isDigging()) return digIcon(S.dig.item)
+  if (S.tick < S.comfortUntil) return COMFORT
   if (S.tick < S.yumUntil) return { rows: STAR, small: SMALL_STAR, colors: { s: S.ink.star } }
   if (S.tick < S.cheerUntil) return { rows: CHECK, small: SMALL_CHECK, colors: { c: S.ink.check } }
   if (isYawning()) return { rows: YAWN, small: SMALL_YAWN, colors: { y: S.ink.dots } }

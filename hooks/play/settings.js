@@ -145,7 +145,18 @@ const EARNED_BY = { bicycle: () => KEY_ITEMS.bicycle.earned() }
 const OPENED_BY = { difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', quests: 'quests', autogarden: 'garden', stones: 'bag', autohatch: 'eggs', autoopen: 'bag', map: 'collection' }
 
 // The Settings tab, columns wide: every setting, in its section
-export function settingsScreen(elements, columns) {
+// The Save section: the save's health and its newest backups, restoring left to the command
+function saveSection({ Box, Text }, health) {
+  const lines = [
+    Text({ children: [(health.healthy ? '✅ Healthy: ' : '⚠ ') + health.summary + '.'] }),
+    ...health.problems.map((problem) => Text({ color: 'warning', children: [problem] })),
+    ...(health.backups.length > 0 ? [Text({ dimColor: true, children: ['Newest backups, in ' + health.dir + ':'] }), ...health.backups.map((line) => Text({ dimColor: true, children: ['  ' + line] }))] : []),
+    Text({ dimColor: true, children: ['/pokemon backup makes one, /pokemon restore <backup> brings one back.'] }),
+  ]
+  return Box({ flexDirection: 'column', children: [Text({ bold: true, children: ['💾  SAVE'] }), Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', children: lines })] })
+}
+
+export function settingsScreen(elements, columns, health = null) {
   const { Box, Svg, Text } = elements
   // With the Clients down there's no field to clear a search with, so none is kept
   if (clientsDown()) S.settingsFilter = ''
@@ -182,5 +193,6 @@ export function settingsScreen(elements, columns) {
     ],
   })
   // While searching, the trainer's level steps aside for the settings found
-  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: ['Settings'] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...nothing] })
+  const save = health && S.settingsFilter === '' ? [saveSection(elements, health)] : []
+  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: ['Settings'] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...save, ...nothing] })
 }

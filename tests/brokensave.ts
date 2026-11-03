@@ -11,12 +11,12 @@ export const KEYS = [
   'daycareTurns', 'debug', 'dex', 'dexFlavor', 'difficulty', 'egg', 'eggTurns', 'emoji', 'eventGift', 'eventSeen',
   'events', 'evolved', 'favorite', 'feeds', 'foesFight', 'giftCode', 'graveyard', 'hatched', 'images', 'journal', 'lastYear',
   'lucky', 'mewAt', 'mode', 'mon', 'motion', 'needs', 'nuzlocke', 'pane', 'paneButtons', 'paneWidth', 'partyAgents',
-  'partyPicks', 'pets', 'presents', 'questing', 'quests', 'redeemed', 'rested', 'seenAt', 'shinyEggDue', 'size', 'soothe',
+  'partyPicks', 'pets', 'presents', 'questing', 'quests', 'redeemed', 'bonds', 'kudosOpened', 'rested', 'seenAt', 'shinyEggDue', 'size', 'soothe',
   'stats', 'streak', 'sync', 'tipsSeen', 'toolsSeen', 'trainer', 'trainerId', 'turnsTotal', 'tutorial', 'unlocked', 'variant',
   'wander', 'weather', 'week', 'wildAt', 'year', 'yearShown', 'autoCatch', 'autoFeed',
   'gyms', 'league', 'tradesOut', 'tradesIn',
   'autoGarden', 'garden', 'gymOpenTold', 'newsSeen', 'probe', 'showAll', 'stoneButton', 'trainerLevel',
-  'released', 'route', 'kantoMap', 'tour', 'roadBlock', 'bicycle', 'masterBall', 'errands', 'story', 'toasts', 'focus', 'todayOpen', 'settingsFolded', 'dexTypesOpen', 'trip', 'agentTypes', 'travelTold', 'giftOpened', 'storyFight', 'fishAt',
+  'released', 'route', 'kantoMap', 'tour', 'roadBlock', 'bicycle', 'masterBall', 'errands', 'story', 'toasts', 'focus', 'todayOpen', 'settingsFolded', 'dexTypesOpen', 'trip', 'agentTypes', 'travelTold', 'giftOpened', 'storyFight', 'fishAt', 'sessions', 'friends', 'friendVisits',
 ]
 const WRONG = [null, 'garbage', 7, [], { a: 1 }]
 
@@ -91,7 +91,9 @@ export function brokenSaveTest(i: number) {
       await $.command.run({ command: 'pokemon', args })
     }
     await clock.advance(31000)
-    expect(logged).toEqual([])
+    // A sprite fetched from GitHub fails as the mock above answers every fetch, which says
+    // nothing of the broken save
+    expect(logged.filter((line) => !line.includes('GitHub answered'))).toEqual([])
     if (key !== 'stats') {
       expect(saved.stats.pidgeotto.xp).toBeGreaterThanOrEqual(before.stats.pidgeotto.xp)
       expect(saved.stats.gastly.xp).toBeGreaterThanOrEqual(before.stats.gastly.xp)

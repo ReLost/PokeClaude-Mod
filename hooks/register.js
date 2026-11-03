@@ -17,7 +17,7 @@ import { clearSky, failedCall, isRaining } from './weather.js'
 import { logOnce } from './play/errors.js'
 import { gymLeaderLine, gymLeaderRow, gymTrainerRow, LEADER_ROWS, shownTrainerKey, switchPick, trainerRowRows, trainerTeamRows } from './play/gyms.js'
 import { nextUpButtons } from './play/league.js'
-import { JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, sayBandWaits } from './play/panes.js'
+import { FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, sayBandWaits } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
 import { seedJournal, tally, tallyAll } from './play/journaling.js'
 import { frameDrawn, readFrame } from './play/blitting.js'
@@ -29,14 +29,14 @@ import { announceUnlocks, crewXp, gainXp, teachMoves } from './play/growth.js'
 import { eggStep, eggTurn, saveEggSteps } from './play/hatching.js'
 import { nameTrainer } from './play/onboarding.js'
 import { loadSave, settleShown, themeInk } from './play/loading.js'
-import { beat, joinCrewFor } from './play/sessions.js'
+import { beat, joinCrewFor, unmarkSession } from './play/sessions.js'
 import { checkNeglect } from './play/health.js'
 import { syncBuddies } from './play/buddying.js'
 import { waterGarden } from './play/garden.js'
 import { newsOnDesktop, openNewsOnce } from './play/news.js'
 import { checkTrainer } from './play/trainerlevel.js'
 import { OPTIONS, pokemonCommand } from './play/pokemon.js'
-import { BAND_BUTTON, battleButtons, clientFaulted, focusButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, PANE_BUTTON, retryClients, UNFOLD_BUTTON, buttonsClient, careButtons, evolveButtons, pressButton, topButtons, topRowRows, TOP_ROW_GAP, focusTip, touchSpots } from './play/buttons.js'
+import { BAND_BUTTON, battleButtons, clientFaulted, focusButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, PANE_BUTTON, retryClients, UNFOLD_BUTTON, buttonsClient, careButtons, evolveButtons, pressButton, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots, isField, sendField } from './play/buttons.js'
 import { bagNow, pickUp } from './play/bag.js'
 import { registerTabs } from './play/tabs.js'
 import { tick } from './play/ticking.js'
@@ -48,7 +48,7 @@ import { castLine } from './fishing.js'
 import { reelIn } from './play/fishing.js'
 import { errandEvent } from './play/errands.js'
 import { drawBandErrand, drawErrandRow, errandRows } from './play/errandpane.js'
-import { flushToasts, replyToast } from './play/toasts.js'
+import { flushToasts } from './play/toasts.js'
 import { focusLeft, focusOn } from './focus.js'
 import { drawTodayStrip, todayRows } from './play/today.js'
 import { noteAgentType } from './play/teams.js'
@@ -133,6 +133,24 @@ const CHEER_TICKS = 2000 / TICK_MS
 // A shell command that lands work in git: a commit or a push. A conflict fails its command,
 // so the mon flinches at it as at any failed call.
 const GIT_LANDS = /\bgit\s+(?:-C\s+\S+\s+)?(?:commit|push)\b/i
+
+// A run of failed calls has the mon's bubble hold a warm heart a while, a word of comfort; the
+// first call that works after one, it hops with the check mark, glad with you
+const COMFORT_AFTER = 3
+const COMFORT_TICKS = 20000 / TICK_MS
+function comfortOrCheer(failed) {
+  if (failed) {
+    S.failStreak += 1
+    if (S.failStreak >= COMFORT_AFTER) S.comfortUntil = S.tick + COMFORT_TICKS
+    return
+  }
+  if (S.failStreak >= COMFORT_AFTER) {
+    S.comfortUntil = 0
+    S.cheerUntil = S.tick + CHEER_TICKS
+    S.hopStart = S.tick
+  }
+  S.failStreak = 0
+}
 
 // A test run that passes, and a commit or a push that works, make the mon hop with a check
 // mark in its bubble; tests passing clear the sky too
@@ -342,6 +360,7 @@ export function register(on) {
   on('session.end', async ($, e, next) => {
     // A session whose save never loaded has no turn to settle, and mustn't wait on one
     if (S.saveLoaded) await settling
+    await unmarkSession($).catch((err) => logOnce($, err))
     return next(e)
   })
 
@@ -475,7 +494,10 @@ export function register(on) {
     const leaderRows = desktop ? LEADER_ROWS : 1
     // Focus at hand in the bottom right corner, Cozy mode too, and a small DEBUG in the left one
     // while debug is on, a docked pane's spare rows pushing them down to the corners
-    const debugMark = S.probe ? elements.Text({ dimColor: true, children: ['DEBUG' + (trainer !== null && S.trainerFit ? '  · trainer row: ' + S.trainerFit : '')] }) : Box({})
+    const debugWords = S.probe ? [elements.Text({ dimColor: true, children: ['DEBUG' + (trainer !== null && S.trainerFit ? '  · trainer row: ' + S.trainerFit : '')] })] : []
+    // With more sessions open than this one, how many, their projects named under the pointer
+    const sessions = S.sessionsOpen.length > 1 ? [sessionsButton(elements)] : []
+    const debugMark = Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [...sessions, ...debugWords] })
     // Over the 🎧 its words while the pointer is, and else the minutes of focus left while it's
     // on, the corner's own Client too small to hold them
     const overFocus = S.focusHover ? focusTip() : focusOn() ? focusLeft() + ' min' : null
@@ -530,7 +552,18 @@ export function register(on) {
       $.ui.invalidate('ui.render')
     }
     if (typeof e.data?.trainerName === 'string') await nameTrainer($, e.data.trainerName)
-    if (typeof e.data?.tradeCode === 'string') replyToast($, (await pokemonCommand($, { args: 'trade import ' + e.data.tradeCode })).text)
+    // The note's field typed in, the Friends tab drawn again with its count, the field left be
+    if (e.data?.typing === 'giftNote' && Number.isInteger(e.data.length)) {
+      S.noteTyped = e.data.length
+      S.paneTrees.delete(FRIENDS_PANE_ID)
+      $.ui.invalidate('ui.render')
+    }
+    // The tabs' fields, what's typed in one
+    for (const [key, text] of Object.entries(e.data ?? {})) {
+      if (!isField(key) || typeof text !== 'string') continue
+      await sendField($, key, text)
+      panesChanged()
+    }
     // The Settings tab's search, as typed
     if (typeof e.data?.settingsFilter === 'string') {
       S.settingsFilter = e.data.settingsFilter.trim().toLowerCase()
@@ -627,6 +660,7 @@ export function register(on) {
         if (counts && !failed && !S.choosing) await eggStep($).catch((err) => logOnce($, err))
         if (counts && !failed && !S.choosing) waterGarden()
         if (counts && !failed) cheerWork(name, e.command, result)
+        if (counts) comfortOrCheer(failed)
         // The calls all over, a line out long enough may hook something
         if (S.runningTools.size === 0) {
           if (counts && !S.choosing) await reelIn($).catch((err) => logOnce($, err))
