@@ -5,7 +5,7 @@
 import { claudeDir } from '../backups.js'
 import { buddySvg, svgNow } from '../paint.js'
 import { levelOf, nameOf } from '../records.js'
-import { placeNow } from '../routes.js'
+import { visitNow } from '../routes.js'
 import { S } from '../state.js'
 import { openOnHost } from './trainer.js'
 
@@ -24,7 +24,7 @@ export async function photoCommand($) {
   const when = new Date(await $.clock.now())
   const day = when.getFullYear() + '-' + two(when.getMonth() + 1) + '-' + two(when.getDate())
   const time = two(when.getHours()) + ':' + two(when.getMinutes())
-  const place = placeNow()
+  const place = visitNow()
   const caption = [nameOf(S.mon) + ', Lv. ' + levelOf(S.mon), ...(place ? [place.icon + ' ' + place.name] : []), day + ' ' + time].join(' · ')
   const shots = [svgNow(), ...S.buddies.filter((b) => b.shown).map(buddySvg)].map((svg) => '<div class="shot">' + svg + '</div>').join('\n')
   const path = dir + '/pokemon-photos/' + day + '_' + time.replace(':', '-') + '-' + two(when.getSeconds()) + '.html'

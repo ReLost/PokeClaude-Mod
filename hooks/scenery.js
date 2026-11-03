@@ -3,7 +3,7 @@
 // It never moves, so it's made once for a band's size and kept as a single stamp.
 
 import { INKS, stamp } from './art.js'
-import { placeNow } from './routes.js'
+import { visitNow } from './routes.js'
 import { S } from './state.js'
 import { skyOf } from './weather.js'
 
@@ -60,7 +60,7 @@ export function moodStamps(mood, columns, pixels, tick) {
 }
 
 // The sky of the hour, or night all day at a place whose mood is night
-export const placeSky = (ms) => (placeNow()?.mood === 'night' ? 'night' : skyOf(ms))
+export const placeSky = (ms) => (visitNow()?.mood === 'night' ? 'night' : skyOf(ms))
 
 // A piece's column, nudged a little in turn, so a row of them doesn't look ruled
 const NUDGES = [0, 3, -2, 4, -1, 2]

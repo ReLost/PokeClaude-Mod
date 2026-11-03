@@ -14,7 +14,7 @@ import { dayKey } from '../journal.js'
 import { displayName } from '../names.js'
 import { questText } from '../quests.js'
 import { nameOf } from '../records.js'
-import { placeNow } from '../routes.js'
+import { tripIndex, visitNow } from '../routes.js'
 import { S } from '../state.js'
 import { lootLines } from '../story.js'
 import { MON_TYPES } from '../types.js'
@@ -26,12 +26,12 @@ const todaysQuests = () => (S.questsOn && S.quests?.day === dayKey(S.nowMs) ? S.
 
 // The strip's bits, each short, for what is on now
 function todayBits() {
-  const place = placeNow()
+  const place = visitNow()
   const quests = todaysQuests()
   const run = runOn(S.streak, dayKey(S.nowMs))
   const errand = runningErrands(S.errands)[0]
   return [
-    ...(place ? [place.icon + (S.narrow ? '' : ' ' + place.name)] : []),
+    ...(place ? [(tripIndex() !== null ? '✈ ' : '') + place.icon + (S.narrow ? '' : ' ' + place.name)] : []),
     ...(quests ? ['📜 ' + quests.filter((q) => q.done >= q.goal).length + '/' + quests.length] : []),
     ...(run > 1 ? ['🔥 ' + run + (S.narrow ? '' : ' days')] : []),
     ...(focusOn() ? ['🎧 ' + focusLeft() + (S.narrow ? '′' : ' min')] : []),

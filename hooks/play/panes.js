@@ -19,12 +19,13 @@ import { dexPage, MAP_BUDGET, PAGE_BUDGET } from '../pokedex.js'
 import { canEvolveNow, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { mapSvg } from '../map-art.js'
-import { placeIndex, placeLine } from '../routes.js'
+import { placeLine, visitIndex } from '../routes.js'
 import { someoneAt } from '../ahead.js'
 import { settingsText } from '../texts.js'
 import { yearView } from '../yearly.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { fetchWithin } from './fetching.js'
+import { typeMedals } from '../card.js'
 
 // /pokemon pane moves the scene from the band into a pane, docked beside the transcript in
 // the fullscreen layout so Claude's replies keep the rest of the screen. It's drawn there
@@ -48,6 +49,8 @@ export const NEWS_PANE_ID = 'whatsnew'
 export const GARDEN_PANE_ID = 'garden'
 // The gyms and their badges, a tab of its own on the desktop
 export const GYMS_PANE_ID = 'gyms'
+// Kanto's map in a tab of its own, with Fast Travel, while the Pokédex leaves it out
+export const MAP_PANE_ID = 'map'
 // The party, the mon on show, and the buddies, with their HP and what they're up to
 export const PARTY_PANE_ID = 'party'
 // The Trainer Card, simple, with its theme and the full card a button away
@@ -125,6 +128,10 @@ export function openCardPane($, focus = false) {
 
 export function openPartyPane($, focus = false) {
   return openTabbed($, { id: PARTY_PANE_ID, title: 'Party', ...front(focus) })
+}
+
+export function openMapPane($, focus = false) {
+  return openTabbed($, { id: MAP_PANE_ID, title: 'Map', ...front(focus) })
 }
 
 export function openNewsPane($, focus = false) {
@@ -239,7 +246,7 @@ export const panesChanged = () => {
 // settings as a sync may have changed them: the tabs draw again only once it changed, as
 // each draw sends them all to the desktop anew. However quiet, they draw again every
 // PANE_REDRAW_TICKS, for what time alone changes, as a day turning over.
-const TAB_KEYS = ['stats', 'dex', 'bag', 'journal', 'quests', 'gyms', 'league', 'tradesOut', 'released', 'route', 'cardTheme', 'trainer', 'partyPicks', 'partyAgents', 'buddies']
+const TAB_KEYS = ['stats', 'dex', 'bag', 'journal', 'quests', 'gyms', 'league', 'tradesOut', 'released', 'route', 'trip', 'tour', 'cardTheme', 'trainer', 'partyPicks', 'partyAgents', 'buddies']
 const PANE_REDRAW_TICKS = 60000 / TICK_MS
 let tabsSeen = null
 export async function refreshTabs($) {
@@ -365,6 +372,8 @@ export async function dexPaneProps($, fit) {
   // Today's place and the mons of it still to catch, and the map of the routes once turned
   // on, but not in Cozy mode, which sets them aside
   const place = S.cozy ? null : placeLine(dex)
-  const map = mapShown ? mapSvg(dex, placeIndex(), someoneAt) : null
-  return { ...page, daily: monOfDay(dex, now), goals: daily ? [...page.goals, daily] : page.goals, place, map }
+  const map = mapShown ? mapSvg(dex, visitIndex(), someoneAt) : null
+  // Each type's species caught, as its Type Medal counts them, but not in Cozy mode
+  const types = S.cozy ? null : typeMedals(dex)
+  return { ...page, daily: monOfDay(dex, now), goals: daily ? [...page.goals, daily] : page.goals, place, map, types, dex }
 }

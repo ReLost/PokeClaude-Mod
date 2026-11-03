@@ -19,7 +19,7 @@ import { downReply, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDown, isTuckedIn } from '../status.js'
-import { isGhostHere, placeIndex, placeLegend, placeNow, surfLapras, wildPool } from '../routes.js'
+import { isGhostHere, placeIndex, placeLegend, placeNow, surfLapras, visitIndex, visitNow, wildPool } from '../routes.js'
 import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
 import { shortDate } from '../texts.js'
@@ -72,7 +72,7 @@ export async function maybeSpawn($) {
   if (pick) {
     // One of a place, its legend, its Snorlax, its Lapras, or its ghost, comes only while you
     // are still there, out of Cozy mode; a ghost the Scope now shows comes as itself
-    if ((pick.place || pick.ghost) && pick.at !== placeIndex()) return
+    if ((pick.place || pick.ghost) && pick.at !== (pick.onTrip || pick.ghost ? visitIndex() : placeIndex())) return
     if (pick.ghost && !isGhostHere(pick.key)) pick.ghost = false
     const visit = gate?.by === S.sessionToken && !S.wild && !isDown() ? visitOf(pick) : null
     if (visit) S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit }
@@ -124,7 +124,7 @@ export async function maybeSpawn($) {
   Object.assign(next, metPick(next))
   if (brought) next.story = storyNow(brought.mon, now)
   if (next.place) next.story = storyNow(next.mon, now, { place: next.place })
-  next.at = placeIndex()
+  next.at = next.onTrip || next.ghost ? visitIndex() : placeIndex()
   await $.store.set('wildAt', { at: now + nextWait(), by: S.sessionToken })
   S.claimedPick = next
 }
@@ -287,7 +287,7 @@ function chancePick(dex) {
 
 // Surfing at a place with water, a Lapras now and then, with the place it came at
 function laprasSurfing() {
-  return surfLapras(Math.random) ? { ...encounterOf('lapras'), place: placeNow().icon + ' ' + placeNow().name } : null
+  return surfLapras(Math.random) ? { ...encounterOf('lapras'), place: visitNow().icon + ' ' + visitNow().name, onTrip: true } : null
 }
 
 // Today's place's legendary mon, when its odds come up, with the place it came at

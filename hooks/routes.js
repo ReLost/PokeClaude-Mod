@@ -80,6 +80,16 @@ export const placeNow = () => ROUTES[placeIndex()] ?? null
 // The place of the journey itself, a tried one aside, for what the save keeps
 export const realPlaceIndex = () => (S.cozy || !S.route ? -1 : routeFor(S.route, S.nowMs).index)
 
+// Fast Travel, open once a day of work was spent at each place: one trip a day, to a place
+// whose wild mons and fishing come instead of the journey's till the day ends or you go back.
+// The journey, and the story, the errands, the legends, Snorlax, the ghosts, and the finds
+// that go by it, stay where they are. The trip is saved under trip as { index, day, back }.
+export const fastTravelOpen = () => S.tourCount >= ROUTES.length
+export const tripIndex = () => (!S.cozy && S.trip && !S.trip.back && S.trip.day === dayKey(S.nowMs) ? S.trip.index : null)
+// Where the wild mons and the fishing are today: a place tried, the day's trip, or the journey's
+export const visitIndex = () => (S.cozy ? -1 : (S.placeTried ?? tripIndex() ?? realPlaceIndex()))
+export const visitNow = () => ROUTES[visitIndex()] ?? null
+
 // A place's mons that come in the wild, its evolved forms and the mons that come only for a
 // reason left out
 export const wildOf = (place) => place.mons.filter((key) => WILD.includes(key))
@@ -89,7 +99,7 @@ export const wildOf = (place) => place.mons.filter((key) => WILD.includes(key))
 // Flash, and any wild mon otherwise. The Safari Zone's rarest come only with the Safari Pass.
 const LIT_SHARE = 3 / 4
 export function wildPool(random) {
-  const place = placeNow()
+  const place = visitNow()
   const here = place ? wildOf(place).filter((key) => !place.pass?.includes(key) || hasKey('safari')) : []
   const lit = (place?.fishing && hasKey('surf')) || (place?.kind === 'cave' && hasKey('flash'))
   return here.length > 0 && random() < (lit ? LIT_SHARE : ROUTE_SHARE) ? here : WILD
@@ -97,7 +107,7 @@ export function wildPool(random) {
 
 // Surfing at a place with water, now and then a Lapras comes, one chance mon in SURF_LAPRAS
 const SURF_LAPRAS = 1 / 30
-export const surfLapras = (random) => Boolean(placeNow()?.fishing) && hasKey('surf') && random() < SURF_LAPRAS
+export const surfLapras = (random) => Boolean(visitNow()?.fishing) && hasKey('surf') && random() < SURF_LAPRAS
 
 // Today's place's legendary mon, while it isn't caught, comes as one of the wild mons that
 // come by chance: one in FIRST_LEGEND_ODDS until a legendary mon is caught, then one in
@@ -118,7 +128,7 @@ const SCOPE_BADGES = 4
 export const hasScope = () => Object.keys(S.gyms).length >= SCOPE_BADGES
 
 // A wild mon of today's place that comes as a ghost, at a place of ghosts without the Scope
-export const isGhostHere = (key) => Boolean(placeNow()?.ghosts) && !hasScope() && wildOf(placeNow()).includes(key)
+export const isGhostHere = (key) => Boolean(visitNow()?.ghosts) && !hasScope() && wildOf(visitNow()).includes(key)
 
 // An item Pickup finds at today's place, one find in PLACE_FIND_SHARE, or one in
 // ITEMFINDER_SHARE with the Itemfinder, or null
@@ -140,17 +150,18 @@ export const placeNamed = (typed) => ROUTES.findIndex((place) => plain(place.nam
 export const placeCaught = (place, dex) => wildOf(place).filter((key) => isCaught(dex?.[key])).length
 
 // Today's place and its mons not caught yet, like "Today: Viridian Forest. Not caught here
-// yet: Kakuna and Pikachu."
+// yet: Kakuna and Pikachu.", the day's trip's while on one
 export function placeLine(dex) {
-  const place = placeNow()
+  const place = visitNow()
   if (!place) return 'Your journey starts at Route 1 with your next turn of work.'
   const passed = (key) => !place.pass?.includes(key) || hasKey('safari')
   const left = wildOf(place).filter((key) => !isCaught(dex[key]) && passed(key))
   const rod = place.fishing ? ', 🎣 ' + rodNow().name : ''
   const shut = wildOf(place).some((key) => !isCaught(dex[key]) && !passed(key)) ? ' The Safari Pass brings more.' : ''
-  // Who is here, at the journey's own place, not one tried in debug
-  const met = S.placeTried === null ? hereWords(place.name) : ''
-  return 'Today: ' + place.icon + ' ' + place.name + rod + '. ' + (left.length > 0 ? 'Not caught here yet: ' + andList(left.map(displayName)) + '.' : 'Every mon of it caught ✓') + shut + met
+  // Who is here, at the journey's own place, not one tried in debug nor a trip
+  const trip = tripIndex() !== null && S.placeTried === null
+  const met = S.placeTried === null && !trip ? hereWords(place.name) : ''
+  return (trip ? '✈ On a trip to ' : 'Today: ') + place.icon + ' ' + place.name + rod + '. ' + (left.length > 0 ? 'Not caught here yet: ' + andList(left.map(displayName)) + '.' : 'Every mon of it caught ✓') + shut + met
 }
 
 // A place by its name with its icon, the days of work until you get there from today's, and

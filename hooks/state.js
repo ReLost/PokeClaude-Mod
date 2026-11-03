@@ -44,6 +44,13 @@ export const S = {
   partyAssigning: null,
   // The mon whose moves the Party tab shows
   partyMovesOf: null,
+  // Fast Travel: the day's trip as saved, the places of Kanto worked a day at, and the place
+  // picked in the map's list before travelling
+  trip: null,
+  tourCount: 0,
+  travelPick: null,
+  // The Pokédex tab's progress by type shown, saved
+  dexTypesOpen: false,
   // The ids of the tabs beside the mon's open now, as play/panes.js opens them and ui.close shuts them
   openTabs: new Set(),
   // The trainer and pane size the big row was decided for, and the rows it takes, 0 for none

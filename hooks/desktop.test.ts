@@ -775,8 +775,8 @@ test("the Pokédex shows the map of Kanto with today's place once turned on, but
   // The map is off by default, today's place told all the same
   expect(nodesOf(await view.drawn()).filter((n) => n.type === 'Svg' && propsOf(n).alt === MAP)).toHaveLength(0)
   expect(textOf(await view.drawn())).toContain('Today: 🌲 Viridian Forest. Not caught here yet: Caterpie, Metapod, Weedle, and Kakuna.')
-  expect(await run($, 'settings')).toMatch(/ map on\|off +off +The map of Kanto/)
-  expect(await run($, 'map on')).toBe('The Pokédex tab shows the map of Kanto under its mons.')
+  expect(await run($, 'settings')).toMatch(/ map on\|off +off +Where the map of Kanto/)
+  expect(await run($, 'map on')).toBe('The Pokédex tab shows the map of Kanto under its mons, Fast Travel with it.')
   expect(saved.kantoMap).toBe(true)
   expect(textOf(await view.drawn())).toContain('Today: 🌲 Viridian Forest. Not caught here yet: Caterpie, Metapod, Weedle, and Kakuna.')
   expect(nodesOf(await view.drawn()).filter((n) => n.type === 'Svg' && propsOf(n).alt === MAP)).toHaveLength(1)
@@ -1053,3 +1053,19 @@ function buttonLabel(node) {
   return node.props?.label ?? node.label ?? buttonLabel((node.children ?? node.props.children)[0])
 }
 
+test("the Pokédex folds each type's species caught under its pager, opened by its title, and leaves it out in Cozy mode", async ($, on) => {
+  const dex = { bulbasaur: { seen: 1, caught: 1 }, charmander: { seen: 1, caught: 1 } }
+  const { saved } = await startedWith($, on, { dex })
+  const view = await mount($, 'pokedex', 'Pokédex')
+  const shown = async () => textOf(await view.drawn())
+  // The fold's title is a button in a Client, its label in the Client's props
+  const json = async () => JSON.stringify(await view.drawn())
+  expect(await json()).toContain('▸ By type: 0 of 15 complete')
+  expect(await shown()).not.toContain('Fire ')
+  await view.press({ key: 'dex-types-fold', in: 'dex-types-fold' })
+  expect(saved.dexTypesOpen).toBe(true)
+  expect(await shown()).toContain('🥉')
+  expect(await shown()).toMatch(/Fire +/)
+  await run($, 'mode cozy')
+  expect(await json()).not.toContain('By type')
+})

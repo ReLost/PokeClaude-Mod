@@ -14,7 +14,7 @@ import { boxEntries } from './play/panes.js'
 import { cardHtml } from './card.js'
 import { ballNamed, ballNow, hasKey, hasMasterBall, keyItemsComing, keyItemsHeld } from './keyitems.js'
 import { thrownWild } from './wild.js'
-import { wildPool } from './routes.js'
+import { tripIndex, visitNow, wildPool } from './routes.js'
 import { metLevel, WILD } from './dex.js'
 import { moodStamps } from './scenery.js'
 import { S } from './state.js'
@@ -309,4 +309,38 @@ test('a wild mon is met at your Trainer level and 5, up to 3 more, never under i
   expect(metLevel('caterpie', 10, () => 0.99)).toBe(6)
   expect(metLevel('metapod', 10, () => 0.99)).toBe(9)
   expect(metLevel('pidgeotto', 1, () => 0)).toBe(18)
+})
+
+test("a day's trip brings its place's wild mons and fishing, the journey, its legend, and the story staying where they are", () => {
+  at('Route 1')
+  const seafoam = ROUTES.findIndex((p) => p.name === 'Seafoam Islands')
+  S.trip = { index: seafoam, day: '2026-11-02' }
+  expect(tripIndex()).toBe(seafoam)
+  expect(visitNow().name).toBe('Seafoam Islands')
+  expect(placeNow().name).toBe('Route 1')
+  expect(realPlaceIndex()).toBe(0)
+  expect(wildPool(rolls(0)).every((key) => ROUTES[seafoam].mons.includes(key))).toBe(true)
+  expect(placeLine({})).toMatch(/^✈ On a trip to .+ Seafoam Islands/)
+  // Its legend stays with the journey, so a trip can't farm it
+  S.trip = { index: ROUTES.findIndex((p) => p.name === 'Power Plant'), day: '2026-11-02' }
+  expect(placeLegend({}, false, rolls(0))).toBe(null)
+  // Back, or the next day, the journey's place again
+  S.trip = { ...S.trip, back: true }
+  expect(visitNow().name).toBe('Route 1')
+  S.trip = { index: seafoam, day: '2026-11-01' }
+  expect(tripIndex()).toBe(null)
+  S.trip = null
+})
+
+test("a trip to the Pokémon Tower brings its mons as ghosts until the Silph Scope, and a trip away from it none", () => {
+  const tower = ROUTES.findIndex((p) => p.name === 'Pokémon Tower')
+  const ghostly = ROUTES[tower].mons.find((key) => WILD.includes(key))
+  at('Route 1')
+  S.gyms = {}
+  S.trip = { index: tower, day: '2026-11-02' }
+  expect(isGhostHere(ghostly)).toBe(true)
+  at('Pokémon Tower')
+  S.trip = { index: 0, day: '2026-11-02' }
+  expect(isGhostHere(ghostly)).toBe(false)
+  S.trip = null
 })

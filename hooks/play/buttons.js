@@ -32,6 +32,9 @@ import { cardThemeCommand, openCard, saveCardCommand } from './trainer.js'
 import { pickCommand } from './errands.js'
 import { replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
+import { openMapPane } from './panes.js'
+import { travelCommand } from './routing.js'
+import { ROUTES } from '../routes.js'
 import { inParty } from '../team.js'
 import { typesOf } from '../team.js'
 import { TM_ITEMS } from '../gyms.js'
@@ -308,6 +311,28 @@ export async function pressButton($, key) {
   if (key.startsWith('party-')) return pressParty($, key)
   if (key === 'photo') {
     replyToast($, (await photoCommand($)).text)
+    return
+  }
+  if (key === 'open-map') {
+    await openMapPane($, true)
+    return
+  }
+  // A place picked in the map's list, then the trip there, or back from one
+  if (key.startsWith('travel-pick-')) {
+    S.travelPick = Number(key.slice('travel-pick-'.length))
+    panesChanged()
+    $.ui.invalidate('ui.render')
+    return
+  }
+  if (key === 'travel-go' || key === 'travel-back') {
+    replyToast($, (await travelCommand($, key === 'travel-back' ? 'back' : ROUTES[S.travelPick]?.name ?? '')).text)
+    return
+  }
+  if (key === 'dex-types-fold') {
+    S.dexTypesOpen = (await $.store.get('dexTypesOpen')) !== true
+    await $.store.set('dexTypesOpen', S.dexTypesOpen)
+    panesChanged()
+    $.ui.invalidate('ui.render')
     return
   }
   if (key === 'today-fold') {

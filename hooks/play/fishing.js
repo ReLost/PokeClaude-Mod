@@ -5,7 +5,7 @@
 
 import { encounterOf, pickWild, SHINY_ODDS, shinyRolled } from '../dex.js'
 import { isFishing, rodNow } from '../fishing.js'
-import { placeNow, wildOf } from '../routes.js'
+import { visitNow, wildOf } from '../routes.js'
 import { S } from '../state.js'
 import { MON_TYPES } from '../types.js'
 import { newWild } from '../wild.js'
@@ -18,8 +18,8 @@ export async function reelIn($, random = Math.random) {
   const rod = rodNow()
   if (!cast || random() >= rod.bite) return
   const now = await $.clock.now()
-  if (!placeNow()) return
-  const here = wildOf(placeNow())
+  if (!visitNow()) return
+  const here = wildOf(visitNow())
   const water = here.filter((key) => MON_TYPES[key].includes('Water'))
   const special = rod.special && random() < rod.special[1] ? { ...encounterOf(rod.special[0]), variant: random() < SHINY_ODDS ? 'shiny' : 'default' } : null
   const pick = metPick(special ?? pickWild(random, water.length > 0 ? water : here))

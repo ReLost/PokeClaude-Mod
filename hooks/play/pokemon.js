@@ -46,7 +46,7 @@ import { loadLeague } from './league.js'
 import { giftCommand, redeemCommand } from './gifting.js'
 import { tradeCommand } from './trading.js'
 import { binRelease, takeBackCommand } from './releasing.js'
-import { mapCommand, placeCommand } from './routing.js'
+import { mapCommand, placeCommand, travelCommand } from './routing.js'
 import { loadedWithin } from './loaded.js'
 import { daycarePair, hatchCommand } from './hatching.js'
 import { openCommand, presentCommand } from './presents.js'
@@ -313,12 +313,14 @@ export async function pokemonCommand($, e) {
     return mapCommand($)
   } else if (asked === 'photo') {
     return photoCommand($)
+  } else if (asked === 'travel' || asked.startsWith('travel ')) {
+    return travelCommand($, asked.slice('travel'.length).trim())
   } else if (asked === 'map on' || asked === 'map off') {
     S.mapOn = asked === 'map on'
     await $.store.set('kantoMap', S.mapOn)
     panesChanged()
     $.ui.invalidate('ui.render')
-    return { text: S.mapOn ? 'The Pokédex tab shows the map of Kanto under its mons.' : 'The Pokédex tab leaves the map out. /pokemon map still lists the places.' }
+    return { text: S.mapOn ? 'The Pokédex tab shows the map of Kanto under its mons, Fast Travel with it.' : 'The Pokédex tab has a Map button in place of the map, which opens it in a tab of its own, Fast Travel with it.' }
   } else if (asked === 'bicycle on' || asked === 'bicycle off') {
     return bicycleCommand($, asked === 'bicycle on')
   } else if (asked === 'toasts all' || asked === 'toasts important') {
@@ -541,7 +543,7 @@ async function debugCommand($) {
 // The commands Cozy mode sets aside, and what they're of
 // The commands of each feature the trainer's level opens, by their first word
 const OPENED_BY = {
-  box: 'collection', dex: 'collection', map: 'collection', card: 'card', favorite: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
+  box: 'collection', dex: 'collection', map: 'collection', travel: 'collection', card: 'card', favorite: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
   bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
   difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection',
 }

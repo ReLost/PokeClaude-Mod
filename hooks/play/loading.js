@@ -107,6 +107,7 @@ export async function loadSave($) {
   S.paneOn = (await $.store.get('pane')) !== false
   S.paneButtonsOpen = (await $.store.get('paneButtons')) === true
   S.todayOpen = (await $.store.get('todayOpen')) === true
+  S.dexTypesOpen = (await $.store.get('dexTypesOpen')) === true
   S.openTabs = new Set((await $.ui.panes().catch(() => [])).map((pane) => pane.id))
   const folded = await $.store.get('settingsFolded')
   S.settingsFolded = Array.isArray(folded) ? folded.filter((title) => typeof title === 'string') : []

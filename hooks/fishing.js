@@ -4,7 +4,7 @@
 
 import { stamp } from './art.js'
 import { TICK_MS } from './constants.js'
-import { placeNow, ROUTES } from './routes.js'
+import { ROUTES, visitNow } from './routes.js'
 import { S } from './state.js'
 import { andList } from './texts.js'
 import { isAsleep, isDown, isTuckedIn } from './status.js'
@@ -45,7 +45,7 @@ export function castLine() {
 export const isFishing = () =>
   S.fishFrom !== null &&
   S.tick - S.fishFrom >= FISH_TICKS &&
-  Boolean(placeNow()?.fishing) &&
+  Boolean(visitNow()?.fishing) &&
   !S.wild &&
   !S.claimedPick &&
   !focusOn() &&

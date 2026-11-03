@@ -113,7 +113,9 @@ Its scenery stands behind your mon and its buddies, its wild mons turn up more o
 places have more: a legend, water to fish in, a night sky of their own, or someone blocking the
 road. Days off skip nothing, as only the days you work move you on. Along the way, key items
 come with your badges, the species you catch, and your streak of work: better balls, rods,
-HMs, and a Bicycle. `/pokemon map` lists the places, and a map of Kanto can join the Pokédex.
+HMs, and a Bicycle. `/pokemon map` lists the places, and a map of Kanto shows in the Pokédex or
+its own Map tab. Once you've worked a day at every place, Fast Travel takes you on a trip a day
+to any of them, for its wild Pokémon and fishing, the story and the errands waiting on the journey.
 
 ### People along the way
 
@@ -217,8 +219,9 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | **Your collection** | |
 | `box` | Every mon you've raised; on the desktop the Box tab |
 | `dex [mon]` | The mons you've seen and caught, and the mon of the day |
-| `map`, `map on`, `map off` | Kanto's places, a new one each day of work, and each one's mons caught; `on` adds a map of them under the Pokédex tab |
+| `map`, `map on`, `map off` | Kanto's places, a new one each day of work, and each one's mons caught; `on` shows the map under the Pokédex tab, `off` behind a Map button there that opens it in a tab of its own |
 | `photo` | A photo of the scene as it is now, saved as a page under `~/.claude/pokemon-photos` and opened; the 📷 at the pane's foot does it too |
+| `travel <place>`, `travel back` | Fast Travel, once you've worked a day at every place: a trip a day to a place for its wild Pokémon and fishing, and back to the journey |
 | `bicycle on`, `bicycle off` | Ride the Bicycle once a 15-day streak brings it (on by default): wild mons every 15 to 30 minutes of work, or every 20 to 40 with it off |
 | `party`, `party add <mon>`, `party remove <mon>` | The mons that come out for subagents, up to 5, and who each works for; on the desktop the 👥 Party tab shows them with the mon on show and the buddies, their HP, and buttons to heal, order, and assign them |
 | `party up <mon>`, `party down <mon>`, `party auto`, `party picked` | Order the picks, or let the box's best come out again, or pick them yourself |

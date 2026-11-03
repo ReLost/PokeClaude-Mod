@@ -33,11 +33,14 @@ import { clientKey, clientsDown } from '../clients.js'
 import { logOnce } from './errors.js'
 import {
   BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
-  CARD_PANE_ID, GYMS_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, SETTINGS_PANE_ID, YEAR_PANE_ID, yearSave,
+  CARD_PANE_ID, GYMS_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, SETTINGS_PANE_ID, YEAR_PANE_ID, yearSave,
 } from './panes.js'
 import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nextGymLine, onShowLine } from './gyms.js'
 import { isChampion, loadLeague, nextMember, teamFixes, teamRows } from './league.js'
 import { settingsScreen } from './settings.js'
+import { fastTravelOpen, placeCaught, placeLine, realPlaceIndex, ROUTES, tripIndex, visitIndex, wildOf } from '../routes.js'
+import { mapSvg } from '../map-art.js'
+import { someoneAt } from '../ahead.js'
 import { partyScreen } from './partypane.js'
 import { partyText } from './teams.js'
 import { loadPartyPicks } from './loading.js'
@@ -84,6 +87,59 @@ function challengeCard(elements, coming, ready) {
       Text({ children: [onShowLine(coming)] }),
     ],
   })
+}
+
+// The Pokédex's species caught of each type, as a bar and a count beside its Type Medal, under
+// a title that folds them away, as they start
+const TYPE_BAR = 12
+const MEDAL_MARKS = { bronze: '🥉', silver: '🥈', gold: '🥇' }
+function typeProgress(elements, types) {
+  const { Box, Text } = elements
+  const caught = types.filter((t) => t.caught === t.total).length
+  const fold = buttonsClient(elements, 'dex-types-fold', [{ key: 'dex-types-fold', label: (S.dexTypesOpen ? '▾ ' : '▸ ') + 'By type: ' + caught + ' of ' + types.length + ' complete', plain: true, bold: true }])
+  if (!S.dexTypesOpen) return [fold]
+  const width = Math.max(...types.map((t) => t.type.length))
+  const row = (t) => {
+    const filled = Math.round((t.caught / t.total) * TYPE_BAR)
+    return Box({
+      flexDirection: 'row',
+      gap: 1,
+      children: [
+        Text({ children: [t.type.padEnd(width)] }),
+        Text({ color: 'success', children: ['■'.repeat(filled)] }),
+        Text({ dimColor: true, children: ['□'.repeat(TYPE_BAR - filled) + ' ' + t.caught + '/' + t.total] }),
+        ...(t.tier ? [Text({ children: [MEDAL_MARKS[t.tier]] })] : []),
+      ],
+    })
+  }
+  return [Box({ flexDirection: 'column', children: [fold, ...types.map(row)] })]
+}
+
+// Fast Travel under the map: when it opens, while closed; a trip today with its button back;
+// or each place to pick, with its mons caught, and a button to go
+function travelSection(elements, dex) {
+  const { Text } = elements
+  const title = Text({ bold: true, children: ['✈ Fast Travel'] })
+  const journey = realPlaceIndex()
+  const trip = tripIndex()
+  if (!fastTravelOpen()) return [title, Text({ dimColor: true, children: ["It opens once you've worked a day at each of Kanto's " + ROUTES.length + ' places: ' + S.tourCount + ' so far.'] })]
+  if (trip !== null) {
+    const here = ROUTES[trip]
+    return [
+      title,
+      Text({ children: ['On a trip to ' + here.icon + ' ' + here.name + ' today: its wild Pokémon and fishing. The journey waits at ' + ROUTES[journey].icon + ' ' + ROUTES[journey].name + '.'] }),
+      buttonsClient(elements, 'travel-back', [{ key: 'travel-back', label: '↩ Back to the journey', frame: FRAME_GREY }]),
+    ]
+  }
+  if (S.trip?.day === dayKey(S.nowMs)) return [title, Text({ dimColor: true, children: ["Today's trip is over. Another tomorrow."] })]
+  const pick = S.travelPick ?? journey
+  const choices = ROUTES.map((place, i) => ({ key: 'travel-pick-' + i, label: place.icon + ' ' + place.name + ' ' + placeCaught(place, dex) + '/' + wildOf(place).length + (i === journey ? ' · today' : '') }))
+  return [
+    title,
+    Text({ dimColor: true, children: ['One trip a day, to any place: its wild Pokémon and fishing till the day ends. The story and the errands wait on the journey.'] }),
+    buttonsClient(elements, 'travel-pick', radioButtons(choices, 'travel-pick-' + pick)),
+    ...(pick !== journey ? [buttonsClient(elements, 'travel-go', [{ key: 'travel-go', label: '✈ Travel to ' + ROUTES[pick].name, variant: 'primary', frame: FRAME_GOLD }])] : []),
+  ]
 }
 
 export function registerTabs(on) {
@@ -261,8 +317,11 @@ export function registerTabs(on) {
         rows,
         Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: ['Page ' + (page.page + 1) + ' of ' + page.pages] })] }),
         Box({ flexDirection: 'column', children: entry.map((line) => Text({ children: [line] })) }),
+        ...(page.types ? typeProgress(elements, page.types) : []),
         ...(page.place ? [Text({ bold: true, children: ['🗺 Kanto'] }), Text({ children: [page.place] })] : []),
-        ...(page.map ? [elements.Svg({ source: page.map, alt: 'Map of Kanto' })] : []),
+        // The map here with Fast Travel under it, or a button that opens them in a tab of their own
+        ...(page.map ? [elements.Svg({ source: page.map, alt: 'Map of Kanto' }), ...travelSection(elements, page.dex)] : []),
+        ...(page.place && !page.map ? [buttonsClient(elements, 'open-map', [{ key: 'open-map', label: '🗺 Map & Fast Travel', frame: FRAME_GREY }])] : []),
       ],
     }))
   })
@@ -287,6 +346,30 @@ export function registerTabs(on) {
     if (held) return held
     await loadPartyPicks($)
     return holdPane(e, partyScreen(elements, await bagNow($)))
+  })
+
+  // Kanto's map in a tab of its own, today's place over it and Fast Travel under it, while the
+  // Pokédex leaves the map out; Cozy mode sets the routes aside
+  on('ui.render', { component: 'Pane', requestId: MAP_PANE_ID }, async ($, e, next) => {
+    const elements = $.ui.resolve(e)
+    const { Box, Text } = elements
+    if (S.cozy) return Text({ children: [cozyAside('Routes and the map').text] })
+    const saved = await $.store.get('dex')
+    const dex = saved && typeof saved === 'object' ? saved : {}
+    if (e.surface !== 'desktop') return Text({ children: [placeLine(dex)] })
+    const held = heldPane(e)
+    if (held) return held
+    return holdPane(e, Box({
+      flexDirection: 'column',
+      gap: 1,
+      paddingX: 1,
+      children: [
+        Text({ bold: true, children: ['🗺 Kanto'] }),
+        Text({ children: [placeLine(dex)] }),
+        elements.Svg({ source: mapSvg(dex, visitIndex(), someoneAt), alt: 'Map of Kanto' }),
+        ...travelSection(elements, dex),
+      ],
+    }))
   })
 
   // The year in review: the year's favorite and its new species as pictures, over its

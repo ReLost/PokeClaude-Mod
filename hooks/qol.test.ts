@@ -195,6 +195,29 @@ test('the Pokémon tab says DEBUG small in its bottom left corner while debug is
   expect(texts(await view.drawn())).not.toContain('DEBUG')
 })
 
+test('Fast Travel opens once every place was worked a day at: one trip a day from the map, and back', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = {
+    mon: 'haunter', showAll: true, route: { index: 0, day: dayKey(HOUR) }, tour: [0, 1, 2],
+    stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } },
+  }
+  const { clock } = await working($, on, saved)
+  expect(await run($, 'travel seafoam islands')).toBe("✈ Fast Travel opens once you've worked a day at each of Kanto's 25 places: 3 so far.")
+  saved.tour = [...Array(25).keys()]
+  await clock.advance(11000)
+  // The Pokédex leaves the map out by default, a button opening it in a tab of its own
+  const dex = await $.ui.mount({ ...PANE, requestId: 'pokedex', surface: 'desktop' })
+  expect(JSON.stringify(await dex.drawn())).toContain('🗺 Map & Fast Travel')
+  const map = await $.ui.mount({ ...PANE, requestId: 'map', surface: 'desktop' })
+  await map.press({ key: 'travel-pick-15', in: 'travel-pick' })
+  await clock.advance(100)
+  expect(JSON.stringify(await map.drawn())).toContain('✈ Travel to')
+  await map.press({ key: 'travel-go', in: 'travel-go' })
+  expect(saved.trip).toEqual({ index: 15, day: dayKey(HOUR) })
+  expect(await run($, 'travel route 1')).toMatch(/^✈ On a trip to .+ today\. \/pokemon travel back returns to the journey\.$/)
+  expect(await run($, 'travel back')).toMatch(/^↩ Back on the journey at .+Route 1\. Another trip tomorrow\.$/)
+  expect(await run($, 'travel viridian city')).toBe("Today's trip is over. Another tomorrow.")
+})
+
 test('the Party tab shows the mon on show, the party, and the buddies with their HP, orders the picks, heals, and gives a mon to an agent type', { timeoutMs: 60000 }, async ($, on) => {
   const saved: Record<string, any> = {
     mon: 'haunter', showAll: true, bag: { Potion: 2, Revive: 1 },

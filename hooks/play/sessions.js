@@ -31,6 +31,7 @@ import { errandsOf } from '../errands.js'
 import { storyOf } from '../story.js'
 import { toast } from './toasts.js'
 import { focusOf, focusOn } from '../focus.js'
+import { loadTrip, tellFastTravel } from './routing.js'
 
 // Saves both meters as they are now before the drain rate changes, so the slower
 // rate only covers the time asleep. The buddies are tucked in and woken with the mon.
@@ -183,6 +184,12 @@ async function syncBonuses($) {
   S.mapOn = (await $.store.get('kantoMap')) === true
   // The Today strip's and the Pokédex's types' folds as any session last left them
   S.todayOpen = (await $.store.get('todayOpen')) === true
+  const typesOpen = (await $.store.get('dexTypesOpen')) === true
+  if (typesOpen !== S.dexTypesOpen) panesChanged()
+  S.dexTypesOpen = typesOpen
+  // A trip another session began or ended, and the places it worked a day at
+  await loadTrip($)
+  await tellFastTravel($)
   S.bikeOn = (await $.store.get('bicycle')) !== false
   // Toasts and focus as another session set them, focus over told once, as this sync finds
   // it ended since the last

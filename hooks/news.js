@@ -4,6 +4,13 @@
 
 export const NEWS = [
   {
+    version: '0.72.0',
+    items: [
+      "Fast Travel, once you've worked a day at every place of Kanto: one trip a day, from the map or /pokemon travel <place>, brings a place's wild Pokémon and fishing till the day ends, the journey, the story, and the errands waiting where they are. The map shows under the Pokédex, or with map off in a Map tab of its own that a button there opens.",
+      "The Pokédex tab folds a list of each type under its pages: the species of it caught, as a bar and a count, and its Type Medal, opened by a click on its title. Cozy mode leaves it out.",
+    ],
+  },
+  {
     version: '0.71.0',
     items: [
       "The 👥 Party tab: the mon on show, your party, and your buddies, each with its HP and what it's up to, and buttons to heal them from the Bag, send the mon on show to the Pokémon Center, order and pick the party or let it pick itself, and tie a mon to an agent type. /pokemon party up, down, auto, and picked do it too, and the Box marks a pick ⚑.",

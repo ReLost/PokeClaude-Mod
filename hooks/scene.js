@@ -25,7 +25,7 @@ import {
 import { S } from './state.js'
 import { isAsleep, isBackingUp, isDown, isFainted, isHealing, isHopping, isShaking, isWincing } from './status.js'
 import { bobberStamps } from './fishing.js'
-import { placeNow } from './routes.js'
+import { visitNow } from './routes.js'
 import { moodStamps, placeSky, sceneryStamp } from './scenery.js'
 import { celebrationStamps, rainbowStamps, rainStamps, skyStamps } from './weather.js'
 import { foeBlinks, foeJolt, foeX, HP_BAR, hpBar, isAtBuddy, isHere, isOnStage, isWaking, THROW_TICKS, throwStage, wakeHop } from './wild.js'
@@ -441,7 +441,7 @@ function buddyDrawn(m, rows, asleep) {
 // mood in front of its scenery, and the sky the farthest back, a night mood keeping the night
 // sky all day, the moon in it only where withMoon says, the lead's scene alone having it
 function placeStamps(columns, pixels, margin, withMoon) {
-  const place = placeNow()
+  const place = visitNow()
   const mood = S.weatherOn && place?.mood ? moodStamps(place.mood, columns, pixels, S.tick) : []
   const sky = !S.weatherOn ? [] : skyStamps(columns, S.nowMs, S.tick, withMoon, placeSky(S.nowMs))
   return [...mood, ...(place ? [sceneryStamp(place.kind, margin, columns, pixels)] : []), ...sky]
