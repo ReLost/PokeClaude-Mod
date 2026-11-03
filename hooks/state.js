@@ -39,6 +39,11 @@ export const S = {
   // buttons as icons, the Today strip short, and the big rows' pictures smaller
   narrow: false,
   paneColumns: Infinity,
+  // The agent types met, saved, and the party mon whose agent types the Party tab lists
+  agentTypes: [],
+  partyAssigning: null,
+  // The mon whose moves the Party tab shows
+  partyMovesOf: null,
   // The ids of the tabs beside the mon's open now, as play/panes.js opens them and ui.close shuts them
   openTabs: new Set(),
   // The trainer and pane size the big row was decided for, and the rows it takes, 0 for none

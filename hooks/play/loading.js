@@ -33,6 +33,8 @@ import { focusOf } from '../focus.js'
 export async function loadPartyPicks($) {
   const saved = await $.store.get('partyPicks')
   S.partyPicks = Array.isArray(saved) ? saved.filter((name) => MONS.includes(name)) : null
+  const types = await $.store.get('agentTypes')
+  S.agentTypes = Array.isArray(types) ? types.filter((type) => typeof type === 'string') : []
   const agents = await $.store.get('partyAgents')
   S.partyAgents = {}
   if (agents && typeof agents === 'object') {

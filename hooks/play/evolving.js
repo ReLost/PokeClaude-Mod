@@ -18,6 +18,7 @@ import { fetchedSprite } from './fetching.js'
 import { note, tally } from './journaling.js'
 import { freshen, markDex, saveMon, saveStats } from './saving.js'
 import { toast } from './toasts.js'
+import { loadPartyPicks } from './loading.js'
 
 // Play the evolve effect with the evolved mon swapped in, in a band grown to fit both
 function startEvolution($, into) {
@@ -59,6 +60,12 @@ async function moveRecord($, from, into) {
   await saveStats($, [from, into])
   const evolved = (await $.store.get('evolved')) ?? {}
   await $.store.set('evolved', { ...evolved, [from]: into })
+  // A pick and an agent type's mon go on as the evolved one
+  await loadPartyPicks($)
+  if (S.partyPicks?.includes(from)) await $.store.set('partyPicks', (S.partyPicks = S.partyPicks.map((pick) => (pick === from ? into : pick))))
+  const tied = Object.keys(S.partyAgents).filter((type) => S.partyAgents[type] === from)
+  for (const type of tied) S.partyAgents[type] = into
+  if (tied.length > 0) await $.store.set('partyAgents', S.partyAgents)
 }
 
 // The mon becomes the evolved one. Its record moves along, so level, XP, and meters carry over.

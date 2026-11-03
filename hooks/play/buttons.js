@@ -23,15 +23,19 @@ import { hatchCommand } from './hatching.js'
 import { openCommand } from './presents.js'
 import { chooseStarter, chooseWelcomeMode, nextWelcomeStep, pressBirthday } from './onboarding.js'
 import {
-  BAG_PANE_ID, BOX_PANE_ID, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, journalTitle, openBagPane, openBoxPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openSettingsPane, paneCommand, panesChanged, readFlavor, SETTINGS_PANE_ID,
+  BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, journalTitle, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID,
 } from './panes.js'
 import { pokemonCommand } from './pokemon.js'
 import { probeFault } from './probe.js'
 import { challengeReady } from './gyms.js'
-import { openCard } from './trainer.js'
+import { cardThemeCommand, openCard, saveCardCommand } from './trainer.js'
 import { pickCommand } from './errands.js'
 import { replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
+import { inParty } from '../team.js'
+import { typesOf } from '../team.js'
+import { TM_ITEMS } from '../gyms.js'
+import { photoCommand } from './photo.js'
 
 // The desktop's buttons are drawn by a Client, buttons-client.js, which posts the key of
 // the one pressed. The desktop builds the pane anew on every redraw, many a second while
@@ -53,6 +57,9 @@ export const FRAME_ROWS = 2
 // The Focus button in the pane's bottom right corner, a 🎧 alone, dim while focus is off, its
 // words showing to its left under the pointer: off, it starts focus for as long as last time;
 // on, it says the minutes left and stops it
+// The photo button beside it, a 📷 alone, its words to its left under the pointer
+export const photoButton = (elements) => buttonsClient(elements, 'photo', [{ key: 'photo', label: '📷', tip: 'Photo of the scene', tipBefore: true, dimColor: true }])
+
 export function focusButton(elements) {
   const on = focusOn()
   const tip = on ? focusLeft() + ' min of focus left, click to stop' : 'Focus for ' + (S.focusMinutes || FOCUS_FIRST) + ' min'
@@ -136,11 +143,14 @@ const TAB_OF = {
   'open-gyms': GYMS_PANE_ID,
   'open-journal': JOURNAL_PANE_ID,
   'open-settings': SETTINGS_PANE_ID,
+  'open-party': PARTY_PANE_ID,
+  'open-card': CARD_PANE_ID,
 }
 
 export function paneButtons() {
   const buttons = [
     ...(isOpen('collection') ? [{ key: 'open-dex', label: '📕 Pokédex', plain: true }, { key: 'open-box', label: '📦 Box', plain: true }] : []),
+    ...(isOpen('collection') && !S.cozy ? [{ key: 'open-party', label: '👥 Party', plain: true }] : []),
     ...(S.cozy || !isOpen('bag') ? [] : [{ key: 'open-bag', label: '🎒 Bag', plain: true }]),
     ...(gardenOn() ? [{ key: 'open-garden', label: '🌱 Garden', plain: true }] : []),
     // A leader waiting for your challenge marks the Gyms button
@@ -193,6 +203,7 @@ async function openTab($, key) {
   else if (key === 'open-bag') await openBagPane($, true)
   else if (key === 'open-garden') await openGardenPane($, true)
   else if (key === 'open-gyms') await openGymsPane($, true)
+  else if (key === 'open-party') await openPartyPane($, true)
   else if (key === 'open-journal') await openJournalPane($, true)
   else if (key === 'open-settings') await openSettingsPane($, true)
   else return false
@@ -244,7 +255,21 @@ export function touchSpots({ Client }) {
 export async function pressButton($, key) {
   panesChanged()
   if (key === 'open-card') {
-    $.ui.toast((await openCard($)).text)
+    await openCardPane($, true)
+    return
+  }
+  if (key === 'card-full') {
+    replyToast($, (await openCard($)).text)
+    return
+  }
+  if (key === 'card-save-simple' || key === 'card-save-full') {
+    replyToast($, (await saveCardCommand($, key === 'card-save-simple')).text)
+    return
+  }
+  if (key.startsWith('card-theme-')) {
+    replyToast($, (await cardThemeCommand($, key.slice('card-theme-'.length))).text)
+    panesChanged()
+    $.ui.invalidate('ui.render')
     return
   }
   if (key.startsWith('box-')) return pressBox($, key)
@@ -278,6 +303,11 @@ export async function pressButton($, key) {
   if (key === 'focus-start' || key === 'focus-stop') {
     replyToast($, (await pokemonCommand($, { args: key === 'focus-stop' ? 'focus off' : 'focus ' + (S.focusMinutes || FOCUS_FIRST) })).text)
     $.ui.invalidate('ui.render')
+    return
+  }
+  if (key.startsWith('party-')) return pressParty($, key)
+  if (key === 'photo') {
+    replyToast($, (await photoCommand($)).text)
     return
   }
   if (key === 'today-fold') {
@@ -436,6 +466,37 @@ async function stoneTurnedDown($, item, name) {
 // page, box-show-<mon> puts it on show, box-buddy-<mon> makes it a buddy or puts it away,
 // box-trade-<mon> asks to trade it away, box-tradeyes-<mon> doing it, and box-back-<mon>
 // brings a released mon back
+// A press in the Party tab, most of them run as the /pokemon command they stand for
+async function pressParty($, key) {
+  const after = (prefix) => key.slice(prefix.length)
+  let args = null
+  if (key === 'party-center') args = 'center'
+  else if (key === 'party-mode-auto' || key === 'party-mode-picked') args = 'party ' + after('party-mode-')
+  else if (key.startsWith('party-use-')) {
+    const [item, ...mon] = after('party-use-').split('-')
+    args = 'use ' + item.replace(/_/g, ' ') + ' ' + mon.join('-')
+  } else if (key.startsWith('party-show-')) args = after('party-show-')
+  else if (key.startsWith('party-unbuddy-')) args = 'buddy off ' + after('party-unbuddy-')
+  else if (key.startsWith('party-moves-')) S.partyMovesOf = S.partyMovesOf === after('party-moves-') ? null : after('party-moves-')
+  else if (key.startsWith('party-tm-')) {
+    const [i, ...mon] = after('party-tm-').split('-')
+    if (TM_ITEMS[i]) args = 'use ' + TM_ITEMS[i] + ' ' + mon.join('-')
+  } else if (key.startsWith('party-assign-')) S.partyAssigning = S.partyAssigning === after('party-assign-') ? null : after('party-assign-')
+  else if (key.startsWith('party-agent-') && S.partyAssigning) {
+    const type = after('party-agent-')
+    const mon = S.partyAssigning
+    S.partyAssigning = null
+    if (type) args = 'party assign ' + type + ' ' + mon
+    else for (const held of typesOf(mon)) replyToast($, (await pokemonCommand($, { args: 'party unassign ' + held })).text)
+  } else {
+    const [verb, ...mon] = after('party-').split('-')
+    if (['up', 'down', 'add', 'remove'].includes(verb)) args = 'party ' + verb + ' ' + mon.join('-')
+  }
+  if (args !== null) replyToast($, (await pokemonCommand($, { args })).text)
+  panesChanged()
+  $.ui.invalidate('ui.render')
+}
+
 async function pressBox($, key) {
   const [, verb, ...rest] = key.split('-')
   const name = rest.join('-')
@@ -448,13 +509,14 @@ async function pressBox($, key) {
   else if (verb === 'prev' || verb === 'next') S.boxPage = Math.max(0, S.boxPage + (verb === 'next' ? 1 : -1))
   else if (verb === 'show') reply = await pokemonCommand($, { args: name })
   else if (verb === 'buddy') reply = await pokemonCommand($, { args: (buddyNamed(name) ? 'buddy off ' : 'buddy ') + name })
+  else if (verb === 'party') reply = await pokemonCommand($, { args: (inParty(name) ? 'party remove ' : 'party add ') + name })
   else if (verb === 'trade') S.tradeAsk = name
   else if (verb === 'tradeno') S.tradeAsk = null
   else if (verb === 'tradeyes') {
     S.tradeAsk = null
     reply = await pokemonCommand($, { args: 'trade ' + name + ' confirm' })
   } else if (verb === 'back') reply = await pokemonCommand($, { args: 'release undo ' + name })
-  if (verb === 'trade' || verb === 'tradeno' || verb === 'tradeyes') panesChanged()
+  if (verb === 'trade' || verb === 'tradeno' || verb === 'tradeyes' || verb === 'party') panesChanged()
   if (reply?.text) replyToast($, reply.text)
   $.ui.invalidate('ui.render')
 }

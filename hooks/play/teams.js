@@ -37,6 +37,9 @@ export async function partyText($) {
   return count + ' in your party, beside ' + nameOf(S.mon) + ':\n' + lines.join('\n')
 }
 
+// A pick the party shows and counts: in the box and still there, neither on show nor a buddy
+export const pickShows = (name) => Boolean(S.stats[name]) && !isGone(name) && name !== S.mon && !buddyNamed(name)
+
 // Add a box mon to the party or take one out. The first change starts from the party as
 // it stands, and a mon taken out while it works finishes its subagent first.
 export async function partyCommand($, verb, wanted) {
@@ -60,11 +63,61 @@ export async function partyCommand($, verb, wanted) {
   if (!S.stats[wanted] || isDead(wanted)) return { text: displayName(wanted) + ' isn\'t in your box. Catch one, or pick it with /pokemon ' + wanted + '.' }
   if (isGone(wanted)) return { text: name + ' ran away. Catch it in the wild to bring it back.' }
   if (picks.includes(wanted)) return { text: name + ' is already in your party.' }
-  if (picks.length >= CREW_SIZE) return { text: 'Your party is full at ' + CREW_SIZE + '. Take one out with /pokemon party remove <mon> first.' }
-  S.partyPicks = [...picks, wanted]
+  if (picks.filter(pickShows).length >= CREW_SIZE) return { text: 'Your party is full at ' + CREW_SIZE + '. Take one out with /pokemon party remove <mon> first.' }
+  // Picks no longer in the box, run away, lost, or released, go as one comes
+  S.partyPicks = [...picks.filter((pick) => S.stats[pick] && !isDead(pick)), wanted]
   await $.store.set('partyPicks', S.partyPicks)
   const resting = isFainted(wanted) ? ' It rests until it\'s revived.' : ''
   return { text: name + ' joins your party.' + resting }
+}
+
+// The agent types a mon can be given to in the Party tab before any is met: those every
+// session has
+export const AGENT_TYPES = ['general-purpose', 'explore', 'plan']
+
+// An agent type met, kept under agentTypes, so the Party tab offers it
+export async function noteAgentType($, type) {
+  const met = String(type || 'general-purpose').toLowerCase()
+  if (S.agentTypes.includes(met)) return
+  const saved = await $.store.get('agentTypes')
+  S.agentTypes = [...new Set([...(Array.isArray(saved) ? saved.filter((t) => typeof t === 'string') : []), ...S.agentTypes, met])]
+  await $.store.set('agentTypes', S.agentTypes)
+}
+
+// /pokemon party up|down <mon>: a pick one place sooner or later, the first out of a
+// subagent's ball first. The first change starts from the party as it stands.
+export async function partyOrderCommand($, verb, wanted) {
+  await loadPartyPicks($)
+  const picks = S.partyPicks ?? partyMons()
+  // Moved among the picks that can show, those gone, on show, or buddies kept where they are
+  const shown = picks.filter(pickShows)
+  const at = shown.indexOf(wanted)
+  if (at === -1) return { text: (MONS.includes(wanted) ? nameOf(wanted) : 'That mon') + " isn't in your party." }
+  const to = verb === 'up' ? at - 1 : at + 1
+  if (to < 0 || to >= shown.length) return { text: nameOf(wanted) + ' is ' + (verb === 'up' ? 'first' : 'last') + ' already.' }
+  const [a, b] = [picks.indexOf(shown[at]), picks.indexOf(shown[to])]
+  const order = [...picks]
+  ;[order[a], order[b]] = [order[b], order[a]]
+  S.partyPicks = order
+  await $.store.set('partyPicks', S.partyPicks)
+  return { text: nameOf(wanted) + ' is ' + ordinal(to + 1) + ' in your party now.' }
+}
+const ordinal = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th')
+
+// /pokemon party auto|picked: the party as it picks itself, the box's best that can work, or
+// the picks, starting from the party as it stands
+export async function partyModeCommand($, mode) {
+  await loadPartyPicks($)
+  if (mode === 'auto') {
+    S.partyPicks = null
+    await $.store.set('partyPicks', null)
+    return { text: 'Your party picks itself again: the best mons of your box that can work.' }
+  }
+  if (S.partyPicks === null) {
+    S.partyPicks = partyMons()
+    await $.store.set('partyPicks', S.partyPicks)
+  }
+  return { text: 'Your party is yours to pick: /pokemon party add, remove, up, or down, or the Party tab.' }
 }
 
 // Assign a box mon to an agent type, so every subagent of that type comes out as it, or

@@ -42,5 +42,7 @@ export async function redeemCommand($, typed) {
   if (opened.some((r) => r.code === found.code)) return { text: 'You opened that box already.' }
   if (opened.some((r) => r.on === today)) return { text: 'You opened a box from a friend today. One a day, so come back tomorrow.' }
   await $.store.set('redeemed', [...opened, { code: found.code, on: today }])
+  // Kept for good, for the Trainer Card, as the codes opened are forgotten after their days
+  await $.store.set('giftOpened', true)
   return { text: '🎁 ' + (await wrap($, MYSTERY)) + OPEN_HINT }
 }

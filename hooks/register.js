@@ -36,7 +36,7 @@ import { waterGarden } from './play/garden.js'
 import { newsOnDesktop, openNewsOnce } from './play/news.js'
 import { checkTrainer } from './play/trainerlevel.js'
 import { OPTIONS, pokemonCommand } from './play/pokemon.js'
-import { BAND_BUTTON, battleButtons, clientFaulted, focusButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, PANE_BUTTON, retryClients, UNFOLD_BUTTON, buttonsClient, careButtons, paneButtons, evolveButtons, pressButton, topRowRows, TOP_ROW_GAP, touchSpots } from './play/buttons.js'
+import { BAND_BUTTON, battleButtons, clientFaulted, focusButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, PANE_BUTTON, retryClients, UNFOLD_BUTTON, buttonsClient, careButtons, paneButtons, evolveButtons, pressButton, topRowRows, TOP_ROW_GAP, touchSpots } from './play/buttons.js'
 import { bagNow, pickUp } from './play/bag.js'
 import { registerTabs } from './play/tabs.js'
 import { tick } from './play/ticking.js'
@@ -50,6 +50,7 @@ import { errandEvent } from './play/errands.js'
 import { drawBandErrand, drawErrandRow, errandRows } from './play/errandpane.js'
 import { flushToasts, replyToast } from './play/toasts.js'
 import { drawTodayStrip, todayRows } from './play/today.js'
+import { noteAgentType } from './play/teams.js'
 import { bandRows } from './layout.js'
 
 // One pixel Pokémon lives in a strip at the right of the band above the prompt.
@@ -472,7 +473,7 @@ export function register(on) {
     // Focus at hand in the bottom right corner, Cozy mode too, and a small DEBUG in the left one
     // while debug is on, a docked pane's spare rows pushing them down to the corners
     const debugMark = S.probe ? elements.Text({ dimColor: true, children: ['DEBUG' + (trainer !== null && S.trainerFit ? '  · trainer row: ' + S.trainerFit : '')] }) : Box({})
-    const focus = desktop ? [Box({ flexGrow: 1 }), Box({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingX: 2, children: [debugMark, Box({ flexDirection: 'row', gap: 1, children: [focusButton(elements)] })] })] : []
+    const focus = desktop ? [Box({ flexGrow: 1 }), Box({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingX: 2, children: [debugMark, Box({ flexDirection: 'row', gap: 1, children: [photoButton(elements), focusButton(elements)] })] })] : []
     const maxRows = e.props.scroll.bodyRows - (desktop ? FOCUS_ROWS : 0) - (unfolded ? topRowRows() : 0) - todayRows(today) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS + (gym.framed ? FRAME_ROWS : 0) : 0) - (big ? 1 + S.trainerRows : 0)
     // An evolution the mon is ready for that waits for you has its button under the mon's meters
     const evolveButton = desktop ? evolveButtons(elements, await bagNow($), true) : null
@@ -645,6 +646,7 @@ export function register(on) {
     if (result?.agentId) {
       S.party = joinParty(S.party, result.agentId, S.tick)
       await joinCrewFor($, result.agentId, e.subagentType).catch((err) => logOnce($, err))
+      await noteAgentType($, e.subagentType).catch((err) => logOnce($, err))
     }
     return result
   })

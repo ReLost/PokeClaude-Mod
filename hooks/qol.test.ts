@@ -195,6 +195,79 @@ test('the Pokémon tab says DEBUG small in its bottom left corner while debug is
   expect(texts(await view.drawn())).not.toContain('DEBUG')
 })
 
+test('the Party tab shows the mon on show, the party, and the buddies with their HP, orders the picks, heals, and gives a mon to an agent type', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = {
+    mon: 'haunter', showAll: true, bag: { Potion: 2, Revive: 1 },
+    stats: {
+      haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true },
+      abra: { xp: xpAt(20), food: FULL, happiness: FULL, caught: true, hp: { value: 10, at: HOUR } },
+      pidgey: { xp: xpAt(15), food: FULL, happiness: FULL, caught: true },
+      rattata: { xp: xpAt(12), food: FULL, happiness: FULL, caught: true, fainted: true },
+    },
+  }
+  const { clock } = await working($, on, saved)
+  const tab = await $.ui.mount({ ...PANE, requestId: 'party', surface: 'desktop' })
+  await clock.advance(100)
+  let drawn = JSON.stringify(await tab.drawn())
+  expect(drawn).toContain('Haunter · Lv. 30')
+  expect(drawn).toContain('Abra · Lv. 20')
+  // Auto picks the box's best, so no order buttons yet
+  expect(drawn).not.toContain('party-up-')
+  await tab.press({ key: 'party-mode-picked', in: 'party-mode' })
+  expect(saved.partyPicks).toEqual(['abra', 'pidgey'])
+  await tab.press({ key: 'party-down-abra', in: 'party-row-abra' })
+  expect(saved.partyPicks).toEqual(['pidgey', 'abra'])
+  // Abra short of HP gets a Potion button
+  drawn = JSON.stringify(await tab.drawn())
+  expect(drawn).toContain('party-use-potion-abra')
+  await tab.press({ key: 'party-use-potion-abra', in: 'party-row-abra' })
+  expect(saved.bag.Potion).toBe(1)
+  await tab.press({ key: 'party-assign-abra', in: 'party-row-abra' })
+  await tab.press({ key: 'party-agent-explore', in: 'party-agents' })
+  expect(saved.partyAgents).toEqual({ explore: 'abra' })
+  await tab.press({ key: 'party-remove-pidgey', in: 'party-row-pidgey' })
+  expect(saved.partyPicks).toEqual(['abra'])
+  await tab.press({ key: 'party-mode-auto', in: 'party-mode' })
+  expect(saved.partyPicks).toBe(null)
+})
+
+test('the Party tab tells how far each mon is from evolving, lists its moves, and teaches a TM from the Bag', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = {
+    mon: 'pikachu', showAll: true, bag: { 'Thunder Stone': 1, 'TM34 Bide': 1 },
+    stats: { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL, caught: true }, charmander: { xp: xpAt(10), food: FULL, happiness: FULL, caught: true } },
+  }
+  const { clock } = await working($, on, saved)
+  const tab = await $.ui.mount({ ...PANE, requestId: 'party', surface: 'desktop' })
+  await clock.advance(100)
+  let drawn = JSON.stringify(await tab.drawn())
+  expect(drawn).toContain('✨ Evolves into Raichu with a Thunder Stone (one in your Bag), its button from Lv. 30')
+  expect(drawn).toContain('✨ Evolves into Charmeleon in 6 levels')
+  await tab.press({ key: 'party-moves-pikachu', in: 'party-row-pikachu' })
+  drawn = JSON.stringify(await tab.drawn())
+  expect(drawn).toMatch(/Knows [A-Z]/)
+  expect(drawn).toContain('💿 TM34 Bide')
+  await tab.press({ key: 'party-tm-0-pikachu', in: 'party-tms' })
+  expect(saved.stats.pikachu.learned).toContain('Bide')
+  expect(saved.bag['TM34 Bide']).toBeUndefined()
+})
+
+test('the 📷 saves a photo of the scene as a page under ~/.claude/pokemon-photos and opens it', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { mon: 'haunter', stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } } }
+  const written: Record<string, string> = {}
+  const ran: string[][] = []
+  on('fs.write', ($, e) => { written[e.path] = e.text; return { value: undefined } })
+  on('process.run', ($, e) => { ran.push(e.argv ?? e.command ?? e); return { value: { exitCode: 0, stdout: '', stderr: '' } } })
+  const { clock } = await startedWith($, on, saved, HOUR, { HOME: '/home/ash' })
+  await $.ui.mount({ ...PANE, requestId: 'pokemon', surface: 'desktop' })
+  await clock.advance(100)
+  const reply = await run($, 'photo')
+  expect(reply).toMatch(/^📷 Photo saved to .+\/pokemon-photos\/\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d\.html and opened\.$/)
+  const [path] = Object.keys(written).filter((p) => p.includes('pokemon-photos'))
+  expect(written[path]).toContain('<svg')
+  expect(written[path]).toContain('Haunter, Lv. 30')
+  expect(ran.length).toBeGreaterThan(0)
+})
+
 test('a narrow Pokémon tab draws its top buttons as icons and the Today strip short', { timeoutMs: 60000 }, async ($, on) => {
   const saved: Record<string, any> = {
     mon: 'haunter', showAll: true, paneButtons: true, route: { index: 0, day: dayKey(HOUR) }, streak: { best: 4, run: 4, last: dayKey(HOUR) },
@@ -221,4 +294,42 @@ test("the top buttons wrap onto a second line before they go as icons", { timeou
   const three = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 50 }, requestId: 'pokemon', surface: 'desktop' })
   await clock.advance(100)
   expect(JSON.stringify(await three.drawn())).toContain('"label":"📕"')
+})
+
+test('the Trainer Card tab shows the card simple, picks its frame, and saves the simple and the full card to files', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { mon: 'haunter', showAll: true, trainer: 'Ash', stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } } }
+  const written: Record<string, string> = {}
+  on('fs.write', ($, e) => { written[e.path] = e.text; return { value: undefined } })
+  const { clock } = await startedWith($, on, saved, HOUR, { HOME: '/home/ash' })
+  const tab = await $.ui.mount({ ...PANE, requestId: 'card', surface: 'desktop' })
+  await clock.advance(100)
+  let drawn = JSON.stringify(await tab.drawn())
+  expect(drawn).toContain('Ash')
+  expect(drawn).toContain('Trainer Lv. ')
+  expect(drawn).toContain('🏅 Achievements ')
+  expect(drawn).toContain('"borderColor":"error"')
+  await tab.press({ key: 'card-theme-blue', in: 'card-theme' })
+  expect(saved.cardTheme).toBe('blue')
+  await clock.advance(100)
+  expect(JSON.stringify(await tab.drawn())).toContain('"borderColor":"#2f5fb8"')
+  await tab.press({ key: 'card-save-simple', in: 'card-actions' })
+  await tab.press({ key: 'card-save-full', in: 'card-actions' })
+  const file = (name: string) => written[Object.keys(written).find((path) => path.replaceAll('\\', '/').endsWith('/.claude/' + name)) ?? '']
+  expect(file('pokemon-trainer-card-simple.html')).toContain('Top of the box')
+  expect(file('pokemon-trainer-card-simple.html')).not.toContain('Ribbons')
+  expect(file('pokemon-trainer-card.html')).toContain('Ribbons')
+  await tab.press({ key: 'card-theme-default', in: 'card-theme' })
+  expect(saved.cardTheme).toBeUndefined()
+})
+
+test('a pick on show or a buddy takes no place in a full party, so another can join', { timeoutMs: 60000 }, async ($, on) => {
+  const mons = ['haunter', 'abra', 'pidgey', 'rattata', 'zubat', 'geodude', 'onix']
+  const saved: Record<string, any> = {
+    mon: 'haunter', showAll: true, partyPicks: ['haunter', 'abra', 'pidgey', 'rattata', 'zubat'],
+    stats: Object.fromEntries(mons.map((m) => [m, { xp: xpAt(20), food: FULL, happiness: FULL, caught: true }])),
+  }
+  await working($, on, saved)
+  expect(await run($, 'party add onix')).toBe('Onix joins your party.')
+  expect(saved.partyPicks).toEqual(['haunter', 'abra', 'pidgey', 'rattata', 'zubat', 'onix'])
+  expect(await run($, 'party add geodude')).toBe('Your party is full at 5. Take one out with /pokemon party remove <mon> first.')
 })

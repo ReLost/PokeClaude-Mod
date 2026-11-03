@@ -1,5 +1,6 @@
 import { test, expect } from '../tests/kit.ts'
 import { run, startedWith } from '../tests/helpers.ts'
+import { unlocksOf } from './card.js'
 import { giftsOf } from './events.js'
 import { CODE_DAYS, dayNumber, makeCode, readCode } from './mystery.js'
 import { MYSTERY } from './present.js'
@@ -69,4 +70,13 @@ test('a Mystery box holds everyday items, or an Egg of a common or uncommon base
   expect(gifts.eggs).not.toContain('pidgeotto')
   expect(gifts.eggs).not.toContain('dratini')
   expect(gifts.eggs).not.toContain('mewtwo')
+})
+
+test("the Mystery Gift achievement takes a gift made and a friend's opened, and Trader a mon traded away and one taken in", () => {
+  expect(unlocksOf({ giftCode: { day: 1, code: 'ABCD' } })).not.toContain('Mystery Gift')
+  expect(unlocksOf({ giftCode: { day: 1, code: 'ABCD' }, giftOpened: true })).toContain('Mystery Gift')
+  // A code opened before the Trainer Card kept it counts as long as the store still has it
+  expect(unlocksOf({ giftCode: { day: 1, code: 'ABCD' }, redeemed: [{ code: 'EFGH', on: 1 }] })).toContain('Mystery Gift')
+  expect(unlocksOf({ tradesOut: [{ code: 'X', mon: 'abra', at: 1 }] })).not.toContain('Trader')
+  expect(unlocksOf({ tradesOut: [{ code: 'X', mon: 'abra', at: 1 }], tradesIn: ['Y'] })).toContain('Trader')
 })

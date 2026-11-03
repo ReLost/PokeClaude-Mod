@@ -60,7 +60,7 @@ import { freshen, saveMon, saveRecords } from './saving.js'
 import { setAsleep } from './sessions.js'
 import { birthdayCommand, eventCommand, wildCommand } from './spawning.js'
 import { newCommand, switchTo } from './switching.js'
-import { assignCommand, partyCommand, partyText } from './teams.js'
+import { assignCommand, partyCommand, partyModeCommand, partyOrderCommand, partyText } from './teams.js'
 import { backupCommand, cardCommand, favoriteCommand, restoreCommand } from './trainer.js'
 import { setProbe } from './probe.js'
 import { useCommand } from './using.js'
@@ -68,6 +68,7 @@ import { KEY_ITEMS } from '../keyitems.js'
 import { errandCommand, errandEvent, pickCommand } from './errands.js'
 import { storyCommand } from './story.js'
 import { FOCUS_MINUTES } from '../focus.js'
+import { photoCommand } from './photo.js'
 
 // What a fainted mon can't do, and what a mon that's gone can't do either
 const DOWN_WAITS = ['pet', 'feed', 'attack', 'catch', 'evolve', 'sleep']
@@ -292,6 +293,11 @@ export async function pokemonCommand($, e) {
   } else if (asked.startsWith('party assign') || asked.startsWith('party unassign')) {
     const [, verb, ...rest] = asked.split(/\s+/)
     return assignCommand($, verb, rest)
+  } else if (asked.startsWith('party up ') || asked.startsWith('party down ')) {
+    const [, verb, ...rest] = asked.split(/\s+/)
+    return partyOrderCommand($, verb, rest.join(' '))
+  } else if (asked === 'party auto' || asked === 'party picked') {
+    return partyModeCommand($, asked.slice('party '.length))
   } else if (asked.startsWith('party add') || asked.startsWith('party remove')) {
     const [, verb, ...rest] = asked.split(/\s+/)
     return partyCommand($, verb, rest.join(' '))
@@ -305,6 +311,8 @@ export async function pokemonCommand($, e) {
     return { text: dexText(seen, asked.slice('dex'.length).trim(), await $.store.get('graveyard')) + (daily ? '\n' + daily : '') }
   } else if (asked === 'map') {
     return mapCommand($)
+  } else if (asked === 'photo') {
+    return photoCommand($)
   } else if (asked === 'map on' || asked === 'map off') {
     S.mapOn = asked === 'map on'
     await $.store.set('kantoMap', S.mapOn)

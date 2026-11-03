@@ -94,13 +94,13 @@ const eggLine = () => 'Egg: ' + eggWords(S.egg, S.hatching)
 
 // The card the desktop shows while the pointer is over a mon, like ["Pikachu, Lv. 12",
 // "377 XP to Lv. 13", "Can become Raichu with a Thunder Stone", "Friendship 82/255, wary of you"]
-export function monCard(name) {
+export function monCard(name, bag = null) {
   const level = levelOf(name)
   const next = level < MAX_LEVEL ? xpAt(level + 1) - xpOf(name) + ' XP to Lv. ' + (level + 1) : 'Top level'
   // The Egg's row says how it's doing, so the card does only while the Egg sits in the scene
   const own = name === S.mon ? [S.egg && !S.eggInRow ? eggLine() : null, tirednessLine(CARD_CONTEXT_STEP), restedLine(), ...boostLines()].filter(Boolean) : []
   const traded = typeof S.stats[name]?.traded?.from === 'string' ? ['Came in a trade from ' + S.stats[name].traded.from] : []
-  return [fullNameOf(name) + ', Lv. ' + level, hpLine(name), next, evolutionLine(name), friendshipLine(name), ...traded, ...own]
+  return [fullNameOf(name) + ', Lv. ' + level, hpLine(name), next, evolutionLine(name, bag), friendshipLine(name), ...traded, ...own]
 }
 
 // A mon's kind and the kinds it evolved from, like ['blastoise', 'wartortle', 'squirtle']
@@ -147,9 +147,10 @@ export function diaryLines(name, dex) {
 const heldWords = (mon) => (hasRunAway(mon) ? 'yours ran away' : 'you have one already')
 const evolutionHeld = (e) => evolutionText(e) + (ownsKind(e.into) ? ' (' + heldWords(e.into) + ')' : '')
 
-// How far the mon is from evolving: a level's levels to go, a friendship's points to go, a
-// stone's or a trade's item and the level its Evolve button shows from, several ways listed
-function evolutionLine(name) {
+// How far the mon is from evolving: a level's levels to go, a friendship's points of those it
+// needs, a stone's or a trade's item, whether the bag given holds one, and the level its Evolve
+// button shows from, several ways listed
+export function evolutionLine(name, bag = null) {
   const evolutions = evolutionsOf(name)
   if (evolutions.length === 0) return 'Fully evolved'
   if (S.stats[name]?.everstone && !S.cozy) return "Holds an Everstone, so it won't evolve"
@@ -163,12 +164,13 @@ function evolutionLine(name) {
     return left <= 0 ? 'Ready to evolve into ' + into + when : 'Evolves into ' + into + ' in ' + plural(left, 'level') + when
   }
   if (entry.friendship) {
-    const left = EVOLVE_FRIENDSHIP - friendshipOf(name)
-    return left <= 0 ? 'Ready to evolve into ' + into + when : 'Evolves into ' + into + ' with ' + left + ' more friendship' + when
+    const friendship = friendshipOf(name)
+    return friendship >= EVOLVE_FRIENDSHIP ? 'Ready to evolve into ' + into + when : 'Evolves into ' + into + ' at friendship ' + EVOLVE_FRIENDSHIP + ': ' + friendship + '/' + EVOLVE_FRIENDSHIP + when
   }
   const item = entry.item ?? 'Link Cable'
   const button = levelOf(name) < stoneButtonLevel(name) ? ', its button from Lv. ' + stoneButtonLevel(name) : ''
-  return 'Evolves into ' + into + (S.cozy ? ', no ' + item + ' needed in Cozy mode' : ' with a ' + item) + button
+  const held = bag && !S.cozy ? (bag[item] ? ' (one in your Bag)' : ' (none in your Bag yet)') : ''
+  return 'Evolves into ' + into + (S.cozy ? ', no ' + item + ' needed in Cozy mode' : ' with a ' + item + held) + button
 }
 
 // Every mon with a saved record, one a line, like "Charizard ◓, Lv. 36 ●●●○○ ♥♥♥♡♡ (active)",
@@ -318,7 +320,7 @@ export const HELP = [
   ['Records', [
     ['stats', 'Its level, XP, evolution, and meters'],
     ['box', "Every mon you've raised"],
-    ['party', 'The mons that come out for subagents. party add or remove <mon> picks them, party assign <agent> <mon> ties one to an agent type'],
+    ['party', "The mons that come out for subagents. party add or remove <mon> picks them, party up or down <mon> orders them, party auto lets the box's best come again, party picked keeps the party as it stands to pick from, party assign <agent> <mon> ties one to an agent type and party unassign <agent> takes it back. On the desktop the Party tab does it all"],
     ['dex [mon]', "The wild mons you've seen and caught. On the desktop it also opens the Pokédex as a grid"],
     ['event', "The event on now, or the next one: Valentine's Day, Pokémon Day, April Fools, Halloween, Winter, New Year, and your birthday"],
     ['choose', 'Choose your partner, Bulbasaur, Charmander, or Squirtle, as a save with no mon starts in Trainer mode'],
@@ -332,6 +334,7 @@ export const HELP = [
     ['use <item> [mon]', 'Use an item from the bag, on the mon on show unless you name another'],
     ['garden', "Your berry garden: each tool call that works waters its plots, and ripe berries go to the bag, the next feed using one. On the desktop it also opens the Garden tab"],
     ['map', "Kanto's places, a new one each day of work: today's, whose wild mons come more often and whose scenery the band shows, and each one's mons caught"],
+    ['photo', "A photo of the scene as it is now, the mon, its buddies, and today's place, saved as a page under ~/.claude/pokemon-photos and opened; the 📷 at the pane's foot does the same"],
     ['journal', 'What happened to your mons lately: Eggs, catches, levels, evolutions, friendship, unlocks, Bugs. On the desktop it also opens the Journal tab'],
     ['pick <what>', 'Pick what someone you helped on an errand gives, like the Helix or the Dome Fossil'],
     ['quests', "Today's three quests and how far along they are, like \"Catch a Water type\" or \"Pet 3 different mons\". Each done gives an item, all three a Rare Candy too, and they're new each day. /pokemon quests off turns them off, and on back on"],
@@ -339,7 +342,7 @@ export const HELP = [
     ['release <mon>', 'Release a mon, so it starts over'],
     ['release undo [mon]', 'List the mons released in the last week, or bring one back as it was. The Box tab lists them too'],
     ['favorite [mon]', 'Pick the mon your Trainer Card shows'],
-    ['card [name]', 'Save your Trainer Card as a web page, under your name if given. card theme red, blue, yellow, or gold colors its frame'],
+    ['card [name]', 'Save your Trainer Card as a web page, under your name if given; card simple saves the simple one. card theme red, blue, yellow, gold, or default colors its frame. On the desktop the Card tab shows it'],
     ['backup', 'Back up the save now. It also backs itself up as a session starts, and before a release or a loss'],
     ['restore [backup]', 'List the backups, or bring one back'],
   ]],

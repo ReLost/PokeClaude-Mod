@@ -4,6 +4,16 @@
 
 export const NEWS = [
   {
+    version: '0.71.0',
+    items: [
+      "The 👥 Party tab: the mon on show, your party, and your buddies, each with its HP and what it's up to, and buttons to heal them from the Bag, send the mon on show to the Pokémon Center, order and pick the party or let it pick itself, and tie a mon to an agent type. /pokemon party up, down, auto, and picked do it too, and the Box marks a pick ⚑.",
+      "In the Party tab each mon tells how far it is from evolving, the Bag's stone or Link Cable and its friendship of 220 counted, and its ⚔ opens its moves, the next TM its work brings, and a button for each TM in the Bag it doesn't know. The Box's card tells the same of evolving.",
+      "The 🪪 Card button opens a Trainer Card tab: the card simple, framed in its theme, with radio buttons for the frame, a button opening the full card in the browser, and buttons saving the simple or the full card to a file. /pokemon card simple saves the simple one.",
+      "Two new achievements on the Trainer Card: Mystery Gift, for a gift made for a friend and one opened from them, and Trader, for a Pokémon traded away and one taken in.",
+      "📷 at the Pokémon tab's foot, or /pokemon photo, saves a photo of the scene, the mon, its buddies, and today's place, as a page under ~/.claude/pokemon-photos, and opens it.",
+    ],
+  },
+  {
     version: '0.70.0',
     items: [
       "The Today strip at the top of the desktop's Pokémon tab: today's place, the day's quests, your streak, focus, and the errand under way, in one line, and a click on ▾ shows the lines behind it. Cozy mode leaves it out.",

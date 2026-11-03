@@ -33,11 +33,18 @@ import { clientKey, clientsDown } from '../clients.js'
 import { logOnce } from './errors.js'
 import {
   BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
-  GYMS_PANE_ID, NEWS_PANE_ID, pictureGrid, SETTINGS_PANE_ID, YEAR_PANE_ID, yearSave,
+  CARD_PANE_ID, GYMS_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, SETTINGS_PANE_ID, YEAR_PANE_ID, yearSave,
 } from './panes.js'
 import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nextGymLine, onShowLine } from './gyms.js'
 import { isChampion, loadLeague, nextMember, teamFixes, teamRows } from './league.js'
 import { settingsScreen } from './settings.js'
+import { partyScreen } from './partypane.js'
+import { partyText } from './teams.js'
+import { loadPartyPicks } from './loading.js'
+import { inParty } from '../team.js'
+import { bagNow } from './bag.js'
+import { cardScreen } from './cardpane.js'
+import { snapshot } from '../backups.js'
 
 // A leader's picture in the Gyms tab, as big as Professor Oak in the welcome, and the shade
 // of a mon of theirs not seen yet, as the Pokédex draws one
@@ -260,6 +267,28 @@ export function registerTabs(on) {
     }))
   })
 
+  // The Trainer Card, simple, from the save as it stands; Cozy mode sets the card aside
+  on('ui.render', { component: 'Pane', requestId: CARD_PANE_ID }, async ($, e, next) => {
+    const elements = $.ui.resolve(e)
+    if (S.cozy) return elements.Text({ children: [cozyAside('The Trainer Card tab', 'is').text] })
+    if (e.surface !== 'desktop') return elements.Text({ children: ['The Trainer Card shows on the desktop. /pokemon card saves it as a page.'] })
+    const held = heldPane(e)
+    if (held) return held
+    return holdPane(e, cardScreen(elements, await snapshot($), await $.clock.now()))
+  })
+
+  // The party, the mon on show, and the buddies; in the terminal the list /pokemon party gives.
+  // Cozy mode sets the party's tab aside.
+  on('ui.render', { component: 'Pane', requestId: PARTY_PANE_ID }, async ($, e, next) => {
+    const elements = $.ui.resolve(e)
+    if (S.cozy) return elements.Text({ children: [cozyAside('The Party tab', 'is').text] })
+    if (e.surface !== 'desktop') return elements.Text({ children: [await partyText($)] })
+    const held = heldPane(e)
+    if (held) return held
+    await loadPartyPicks($)
+    return holdPane(e, partyScreen(elements, await bagNow($)))
+  })
+
   // The year in review: the year's favorite and its new species as pictures, over its
   // numbers, as /pokemon year has them
   on('ui.render', { component: 'Pane', requestId: YEAR_PANE_ID }, async ($, e, next) => {
@@ -321,10 +350,11 @@ export function registerTabs(on) {
     ])
     const card = picked
       ? [
-          Box({ flexDirection: 'column', children: [...monCard(picked.key), ...diaryLines(picked.key, dex), ...(typeof story === 'string' ? [story] : [])].map((line) => Text({ children: [line] })) }),
+          Box({ flexDirection: 'column', children: [...monCard(picked.key, await bagNow($)), ...diaryLines(picked.key, dex), ...(typeof story === 'string' ? [story] : [])].map((line) => Text({ children: [line] })) }),
           buttonsClient(elements, 'box-actions', [
             picked.key === S.mon ? { key: 'box-show-' + picked.key, label: 'On show', dimColor: true } : { key: 'box-show-' + picked.key, label: 'Show', variant: 'primary' },
             ...(isOpen('buddies') ? [{ key: 'box-buddy-' + picked.key, label: buddyNamed(picked.key) ? 'Unbuddy' : 'Buddy' }] : []),
+            ...(picked.key !== S.mon && !buddyNamed(picked.key) && !S.cozy ? [{ key: 'box-party-' + picked.key, label: inParty(picked.key) ? '➖ Party' : '➕ Party' }] : []),
             ...(picked.key !== S.mon && !S.cozy ? [{ key: 'box-trade-' + picked.key, label: '🔁 Trade' }] : []),
           ].map((b) => ({ ...b, frame: FRAME_GREY }))),
           // A trade asked for waits for a yes, the mon leaving the box for good
@@ -338,7 +368,7 @@ export function registerTabs(on) {
               ]
             : []),
         ]
-      : [Text({ dimColor: true, children: ['Click a mon to see its card. ★ on show, ☆ buddy, ◆ holds an Everstone, ✨ can evolve now.'] })]
+      : [Text({ dimColor: true, children: ['Click a mon to see its card. ★ on show, ☆ buddy, ⚑ picked for the party, ◆ holds an Everstone, ✨ can evolve now.'] })]
     // How the mons are ordered, and whether all show or only those that can evolve now
     const orders = Object.entries(BOX_ORDERS).map(([key, o]) => ({ key: 'box-order-' + key, label: o.label }))
     const filters = [{ key: 'box-filter-all', label: 'All' }, { key: 'box-filter-ready', label: '✨ Can evolve' }]

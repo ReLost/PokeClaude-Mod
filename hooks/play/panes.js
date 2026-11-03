@@ -48,6 +48,10 @@ export const NEWS_PANE_ID = 'whatsnew'
 export const GARDEN_PANE_ID = 'garden'
 // The gyms and their badges, a tab of its own on the desktop
 export const GYMS_PANE_ID = 'gyms'
+// The party, the mon on show, and the buddies, with their HP and what they're up to
+export const PARTY_PANE_ID = 'party'
+// The Trainer Card, simple, with its theme and the full card a button away
+export const CARD_PANE_ID = 'card'
 
 // The pane is wide enough for the mon, its meters, and the bubble on its left, unless
 // /pokemon width set its columns. A width the person drags the dock to wins over both.
@@ -113,6 +117,14 @@ export function openGardenPane($, focus = false) {
 
 export function openGymsPane($, focus = false) {
   return openTabbed($, { id: GYMS_PANE_ID, title: 'Gyms', ...front(focus) })
+}
+
+export function openCardPane($, focus = false) {
+  return openTabbed($, { id: CARD_PANE_ID, title: 'Trainer Card', ...front(focus) })
+}
+
+export function openPartyPane($, focus = false) {
+  return openTabbed($, { id: PARTY_PANE_ID, title: 'Party', ...front(focus) })
 }
 
 export function openNewsPane($, focus = false) {
@@ -227,7 +239,7 @@ export const panesChanged = () => {
 // settings as a sync may have changed them: the tabs draw again only once it changed, as
 // each draw sends them all to the desktop anew. However quiet, they draw again every
 // PANE_REDRAW_TICKS, for what time alone changes, as a day turning over.
-const TAB_KEYS = ['stats', 'dex', 'bag', 'journal', 'quests', 'gyms', 'league', 'tradesOut', 'released', 'route']
+const TAB_KEYS = ['stats', 'dex', 'bag', 'journal', 'quests', 'gyms', 'league', 'tradesOut', 'released', 'route', 'cardTheme', 'trainer', 'partyPicks', 'partyAgents', 'buddies']
 const PANE_REDRAW_TICKS = 60000 / TICK_MS
 let tabsSeen = null
 export async function refreshTabs($) {
@@ -302,7 +314,7 @@ export function boxEntries(stats, dex, bag) {
   const mons = boxOf({ stats }).sort((a, b) => order.compare(a, b, dex))
   const typed = (m) => !S.boxType || MON_TYPES[dexKey(m.name)]?.includes(S.boxType)
   return mons.filter((m) => (S.boxFilter !== 'ready' || canEvolveNow(m.name, bag)) && typed(m)).map((m) => {
-    const marks = [m.name === S.mon && '★', buddyNamed(m.name) && '☆', stats[m.name]?.everstone && '◆', canEvolveNow(m.name, bag) && '✨'].filter(Boolean).join('')
+    const marks = [m.name === S.mon && '★', buddyNamed(m.name) && '☆', !S.cozy && S.partyPicks?.includes(m.name) && '⚑', stats[m.name]?.everstone && '◆', canEvolveNow(m.name, bag) && '✨'].filter(Boolean).join('')
     return {
       key: m.name,
       alt: m.nickname ? m.nickname + ' (' + displayName(m.name) + ')' : displayName(m.name),

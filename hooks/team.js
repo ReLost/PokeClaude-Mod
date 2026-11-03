@@ -89,7 +89,8 @@ export function partyMons() {
 }
 
 // The mon assigned to an agent type, or undefined
-export const assignedTo = (type) => S.partyAgents[String(type ?? '').toLowerCase()]
+// An agent with no type is a general-purpose one
+export const assignedTo = (type) => S.partyAgents[String(type || 'general-purpose').toLowerCase()]
 
 // The agent types a mon is assigned to, as typed
 export const typesOf = (name) => Object.keys(S.partyAgents).filter((type) => S.partyAgents[type] === name)
@@ -100,3 +101,6 @@ export function crewVariant(name, dex) {
   if (VARIANTS.includes(saved)) return saved
   return S.stats[name]?.caught && dex?.[dexKey(name)]?.shiny ? 'shiny' : 'default'
 }
+
+// Whether a mon is in the party, picked or as it picks itself, for the Box's mark and button
+export const inParty = (name) => (S.partyPicks ?? partyMons()).includes(name)

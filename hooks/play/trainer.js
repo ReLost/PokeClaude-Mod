@@ -75,14 +75,29 @@ export const trainerNameOf = (typed) => [...typed.replace(/\p{C}/gu, '')].slice(
 const CARD_HEAD = '<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
 const NO_HOME = { text: 'No home folder to save the Trainer Card in.' }
 
-// The Trainer Card saved as a page under ~/.claude, from the save as it stands. Answers
-// its path, or null with no home folder.
-async function saveCard($) {
+// The Trainer Card saved as a page under ~/.claude, from the save as it stands, the full one
+// or the simple one beside it. Answers its path, or null with no home folder.
+async function saveCard($, simple = false) {
   const dir = await claudeDir($)
   if (!dir) return null
-  const path = dir + '/pokemon-trainer-card.html'
-  await $.fs.write(path, CARD_HEAD + cardHtml(await snapshot($), await $.clock.now()))
+  const path = dir + (simple ? '/pokemon-trainer-card-simple.html' : '/pokemon-trainer-card.html')
+  await $.fs.write(path, CARD_HEAD + cardHtml(await snapshot($), await $.clock.now(), simple))
   return path
+}
+
+// The Card tab's save buttons, and /pokemon card simple: the card saved, said where
+export async function saveCardCommand($, simple) {
+  const path = await saveCard($, simple)
+  if (!path) return NO_HOME
+  return { text: 'Saved your ' + (simple ? 'simple ' : '') + 'Trainer Card to ' + path + '. Ask Claude to publish it as an Artifact to share it.' }
+}
+
+// The card's frame color by theme, or default for the card's own red, saved for every card
+export async function cardThemeCommand($, color) {
+  if (color === 'default') await $.store.delete('cardTheme')
+  else if (Object.hasOwn(CARD_THEMES, color)) await $.store.set('cardTheme', color)
+  else return { text: 'Pick a theme of ' + orList([...Object.keys(CARD_THEMES), 'default']) + ', like /pokemon card theme blue.' }
+  return { text: 'Your Trainer Card is framed in ' + color + ' now.' }
 }
 
 // /pokemon card saves the Trainer Card, to open or to have Claude publish as an Artifact.
@@ -90,7 +105,11 @@ async function saveCard($) {
 // frame's color for them.
 export async function cardCommand($, trainer) {
   const [first, color] = trainer.toLowerCase().split(/\s+/)
-  if (first === 'theme') {
+  if (first === 'simple' && !color) return saveCardCommand($, true)
+  if (first === 'theme' && color === 'default') {
+    await $.store.delete('cardTheme')
+    trainer = ''
+  } else if (first === 'theme') {
     if (!Object.hasOwn(CARD_THEMES, color)) return { text: 'Pick a theme of ' + orList(Object.keys(CARD_THEMES)) + ', like /pokemon card theme blue.' }
     await $.store.set('cardTheme', color)
     trainer = ''
@@ -103,7 +122,7 @@ export async function cardCommand($, trainer) {
 
 // Open a file in the app the host opens it with: start on Windows, open on macOS, and
 // xdg-open elsewhere
-async function openOnHost($, path) {
+export async function openOnHost($, path) {
   if ((await $.env.get('OS')) === 'Windows_NT') return $.process.run(['cmd', '/c', 'start', '', path.replaceAll('/', '\\')])
   const { stdout } = await $.process.run(['uname', '-s'])
   return $.process.run([stdout.trim() === 'Darwin' ? 'open' : 'xdg-open', path])

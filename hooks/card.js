@@ -88,10 +88,12 @@ export const ACHIEVEMENTS = [
   { name: 'Researcher', goal: 'See 100 Pokémon', target: 100, value: (s) => s.seen },
   { name: 'Champion', goal: 'Raise a Pokémon to Lv. 100', target: 100, value: (s) => s.top },
   { name: 'Caretaker', goal: 'Pet and feed 500 times', target: 500, value: (s) => s.pets + s.feeds },
+  { name: 'Mystery Gift', goal: "Make a Mystery Gift for a friend and open a friend's", target: 2, value: (s) => Number(s.giftMade) + Number(s.giftOpened) },
+  { name: 'Trader', goal: 'Trade a Pokémon away and take one in', target: 2, value: (s) => Number(s.tradedOut) + Number(s.tradedIn) },
 ]
 
 // The store keys the records, badges, medals, and achievements are counted from
-export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed', 'tour', 'story']
+export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed', 'tour', 'story', 'giftCode', 'giftOpened', 'redeemed', 'tradesOut', 'tradesIn']
 
 // The numbers the card shows and the badges are earned by
 export function trainerStats(save) {
@@ -119,6 +121,12 @@ export function trainerStats(save) {
     shinies: caught.filter((key) => dex[key].shiny),
     rivalWins: storyWon(storyOf(save.story), 'rival'),
     rocketBusted: isWon(storyOf(save.story), 'silph'),
+    // A Mystery Gift made, and one opened, as giftOpened keeps it past the codes the store
+    // forgets, or a code still kept from before it did
+    giftMade: Boolean(save.giftCode),
+    giftOpened: save.giftOpened === true || (Array.isArray(save.redeemed) && save.redeemed.length > 0),
+    tradedOut: Array.isArray(save.tradesOut) && save.tradesOut.length > 0,
+    tradedIn: Array.isArray(save.tradesIn) && save.tradesIn.length > 0,
   }
 }
 
@@ -313,22 +321,16 @@ footer { color: var(--muted); font-size: 12px; border-top: 2px solid var(--rule)
 `
 
 // The card's page from a save, every store key, as /pokemon backup copies it
-export function cardHtml(save, at) {
+// The card's head, as the page and the Trainer Card tab show it: the trainer's name and level,
+// the badges won, the partner, the records as label and value, and the Hall of Fame
+export function cardSummary(save, at) {
   const s = trainerStats(save)
   // The Trainer level as saved, or for a save from before levels, its past counted
   const level = Number(save.trainerLevel) || levelForXp(trainerXp(save))
   const fav = favoriteOf(save, s.box)
   const trainer = typeof save.trainer === 'string' && save.trainer ? save.trainer : 'Trainer'
   const beaten = gymsOf(save.gyms)
-  const earned = Object.keys(beaten).length
-  // Each time you became Champion, newest first, its date over the mons that won it
   const fame = leagueStateOf(save.league).fame
-  const entry = (f) => `<span class="label">${new Date(f.at).toISOString().slice(0, 10)}</span><div class="shinies">${[...new Set(f.team)].filter((m) => MONS.includes(m)).map((m) => `<figure>${stillSvg(m, 'default')}<figcaption>${displayName(m)}</figcaption></figure>`).join('')}</div>`
-  const hall = fame.length > 0 ? `<section><span class="label">Hall of Fame · ${fame.length}</span>${fame.toReversed().slice(0, 5).map(entry).join('')}</section>` : ''
-  const best = fav && s.bestFriend?.name === fav.name ? ' · Best friend' : ''
-  const favorite = fav
-    ? `<section class="fav"><span class="label">Partner</span>${stillSvg(fav.name, 'default')}<h2>${monName(fav)}</h2><span>Lv. ${fav.level} · ${count(fav.xp)} XP</span><span><span class="hearts">${hearts(fav.friendship)}</span> ${fav.friendship}${best}</span></section>`
-    : '<section class="fav"><span class="label">Partner</span><p>No Pokémon raised yet.</p></section>'
   const rows = [
     ['Pokédex seen', s.seen + ' / ' + DEX.length],
     ['Pokédex caught', s.caught + ' / ' + DEX.length],
@@ -344,6 +346,19 @@ export function cardHtml(save, at) {
     ...(s.bestFriend ? [['Best friend', displayName(s.bestFriend.name) + ' · ' + s.bestFriend.friendship]] : []),
     ...(s.lost > 0 ? [['Lost in a nuzlocke', s.lost]] : []),
   ]
+  return { s, level, fav, trainer, beaten, earned: Object.keys(beaten).length, fame, rows }
+}
+
+// The Trainer Card as a page: the full one, or, simple, its head, partner, records, badges,
+// achievements, and the top of the box alone
+export function cardHtml(save, at, simple = false) {
+  const { s, level, fav, trainer, beaten, earned, fame, rows } = cardSummary(save, at)
+  const entry = (f) => `<span class="label">${new Date(f.at).toISOString().slice(0, 10)}</span><div class="shinies">${[...new Set(f.team)].filter((m) => MONS.includes(m)).map((m) => `<figure>${stillSvg(m, 'default')}<figcaption>${displayName(m)}</figcaption></figure>`).join('')}</div>`
+  const hall = fame.length > 0 ? `<section><span class="label">Hall of Fame · ${fame.length}</span>${fame.toReversed().slice(0, 5).map(entry).join('')}</section>` : ''
+  const best = fav && s.bestFriend?.name === fav.name ? ' · Best friend' : ''
+  const favorite = fav
+    ? `<section class="fav"><span class="label">Partner</span>${stillSvg(fav.name, 'default')}<h2>${monName(fav)}</h2><span>Lv. ${fav.level} · ${count(fav.xp)} XP</span><span><span class="hearts">${hearts(fav.friendship)}</span> ${fav.friendship}${best}</span></section>`
+    : '<section class="fav"><span class="label">Partner</span><p>No Pokémon raised yet.</p></section>'
   const stats = `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`
   // A badge not won yet shows grey, its leader still a secret
   const badges = GYMS.map((g) => `<div class="badge${beaten[g.key] ? ' on' : ''}">${badgeSvg(g.key, !beaten[g.key])}<b>${beaten[g.key] ? g.badge : '???'}</b><span>${beaten[g.key] ? g.leader : 'A gym to beat'}</span></div>`).join('')
@@ -386,7 +401,9 @@ export function cardHtml(save, at) {
 <main class="card">
 <header class="head"><div class="who"><div class="emblem">${emblemSvg(level, false, earned === GYMS.length, fame.length > 0)}</div><div><span class="label">Trainer Card${event}</span><h1>${escape(trainer)}</h1><span class="label">Trainer Lv. ${level}</span></div></div><span class="label">Badges ${earned} / ${GYMS.length}</span></header>
 <div class="top">${favorite}<section><span class="label">Records</span>${stats}</section></div>
-${year}
+${simple ? `<section><span class="label">Badges</span><div class="badges">${badges}</div></section>
+${feats}
+<section><span class="label">Top of the box</span><div class="party">${party}</div></section>` : `${year}
 <section><span class="label">Bag</span>${bagTiles(bagOf(save.bag))}</section>
 <section><span class="label">Badges</span><div class="badges">${badges}</div></section>
 ${hall}
@@ -397,7 +414,7 @@ ${feats}
 <section><span class="label">Top of the box</span><div class="party">${party}</div></section>
 ${shinies}
 <section><span class="label">Pokédex · ${s.caught} caught, ${s.seen} seen of ${DEX.length}</span>${dexStrip(dex)}</section>
-${memory}
+${memory}`}
 <footer>Made with Pokemon Mod for Claude Code on ${date}.</footer>
 </main>
 `

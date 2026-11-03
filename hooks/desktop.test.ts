@@ -188,7 +188,7 @@ test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settin
   await view.press({ key: 'fold-buttons', in: 'card' })
   expect(saved.paneButtons).toBe(true)
   const row = await clientIn(view, 'card')
-  expect(row.props.buttons.map((b) => b.label)).toEqual(['📕 Pokédex', '📦 Box', '🎒 Bag', '🌱 Garden', '🏟 Gyms (!)', '📓 Journal', '⚙ Settings', '🪪 Card', '⌃'])
+  expect(row.props.buttons.map((b) => b.label)).toEqual(['📕 Pokédex', '📦 Box', '👥 Party', '🎒 Bag', '🌱 Garden', '🏟 Gyms (!)', '📓 Journal', '⚙ Settings', '🪪 Card', '⌃'])
   // The band's button stands apart, on the row's left, the rest on its right
   const nodes = nodesOf(await view.drawn())
   const keyOf = (n) => n.key ?? propsOf(n).key
@@ -198,7 +198,7 @@ test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settin
   // A new entry while the Journal's tab isn't open counts on its button
   await run($, 'kill')
   await clock.advance(100)
-  expect((await clientIn(view, 'card')).props.buttons[5].label).toMatch(/^📓 Journal \(\d+\)$/)
+  expect((await clientIn(view, 'card')).props.buttons[6].label).toMatch(/^📓 Journal \(\d+\)$/)
   opened.length = 0
   closed.length = 0
   for (const key of ['open-dex', 'open-box', 'open-journal', 'open-settings']) await view.press({ key, in: 'card' })
@@ -208,7 +208,7 @@ test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settin
   expect(opened).toEqual(['pokedex', 'box', 'journal', 'settings'])
   // A tab open leaves its button out of the row
   await clock.advance(100)
-  expect((await clientIn(view, 'card')).props.buttons.map((b) => b.label)).toEqual(['🎒 Bag', '🌱 Garden', '🏟 Gyms', '🪪 Card', '⌃'])
+  expect((await clientIn(view, 'card')).props.buttons.map((b) => b.label)).toEqual(['👥 Party', '🎒 Bag', '🌱 Garden', '🏟 Gyms', '🪪 Card', '⌃'])
 })
 
 test('⇩ Band moves the mon to the band above the prompt, and the band\'s ⇧ Pane moves it back', async ($, on) => {
@@ -476,13 +476,15 @@ test('/pokemon card saves the Trainer Card under ~/.claude, with the gym badges 
   expect(files[path]).toContain("<title>Ash &lt;Ketchum&gt;'s Trainer Card</title>")
 })
 
-test('the pane\'s card button saves a fresh Trainer Card and opens it in the browser', async ($, on) => {
+test('the pane\'s card button opens the Trainer Card tab, whose button saves a fresh full card and opens it in the browser', async ($, on) => {
   const windows = { USERPROFILE: 'C:\\Users\\trainer', OS: 'Windows_NT' }
   const { files, ran, toasts, saved } = await startedWith($, on, { paneButtons: true }, windows)
   const view = await mount($, 'pokemon', 'Pokémon')
   expect(await clientIn(view, 'card')).toBeDefined()
   saved.pets = 100
   await view.press({ key: 'open-card', in: 'card' })
+  const card = await mount($, 'card', 'Trainer Card')
+  await card.press({ key: 'card-full', in: 'card-actions' })
   expect(files['C:/Users/trainer/.claude/pokemon-trainer-card.html']).toContain('<div class="ribbon on"><i></i><b>Care</b>')
   expect(ran).toEqual([['cmd', '/c', 'start', '', 'C:\\Users\\trainer\\.claude\\pokemon-trainer-card.html']])
   expect(toasts.at(-1)).toBe('Opened your Trainer Card.')
@@ -490,8 +492,8 @@ test('the pane\'s card button saves a fresh Trainer Card and opens it in the bro
 
 test('the card button opens the card with open on macOS and xdg-open elsewhere', async ($, on) => {
   const { ran } = await startedWith($, on, { paneButtons: true }, { HOME: '/home/ash' })
-  const view = await mount($, 'pokemon', 'Pokémon')
-  await view.press({ key: 'open-card', in: 'card' })
+  const card = await mount($, 'card', 'Trainer Card')
+  await card.press({ key: 'card-full', in: 'card-actions' })
   expect(ran).toEqual([['uname', '-s'], ['xdg-open', '/home/ash/.claude/pokemon-trainer-card.html']])
 })
 
@@ -996,7 +998,7 @@ test("the mon's card tells how far a friendship's or a stone's evolution is, an 
   const was = { stats: S.stats, cozy: S.cozy }
   S.stats = { pichu: { xp: 1000, friendship: 200 }, haunter: { xp: 45 ** 3, everstone: true } }
   S.cozy = false
-  expect(monCard('pichu')).toContain('Evolves into Pikachu with 20 more friendship')
+  expect(monCard('pichu')).toContain('Evolves into Pikachu at friendship 220: 200/220')
   S.stats = { ...S.stats, pikachu: { xp: 20 ** 3 } }
   expect(monCard('pichu')).toContain('Would evolve into Pikachu, but you have one already')
   expect(monCard('pikachu')).toContain('Evolves into Raichu with a Thunder Stone, its button from Lv. 30')

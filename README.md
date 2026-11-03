@@ -218,11 +218,13 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `box` | Every mon you've raised; on the desktop the Box tab |
 | `dex [mon]` | The mons you've seen and caught, and the mon of the day |
 | `map`, `map on`, `map off` | Kanto's places, a new one each day of work, and each one's mons caught; `on` adds a map of them under the Pokédex tab |
+| `photo` | A photo of the scene as it is now, saved as a page under `~/.claude/pokemon-photos` and opened; the 📷 at the pane's foot does it too |
 | `bicycle on`, `bicycle off` | Ride the Bicycle once a 15-day streak brings it (on by default): wild mons every 15 to 30 minutes of work, or every 20 to 40 with it off |
-| `party`, `party add <mon>`, `party remove <mon>` | The mons that come out for subagents, up to 5, and who each works for |
-| `party assign <agent> <mon>` | Send the same mon out for every subagent of a type, like `explore` |
-| `favorite <mon>` | Pick the mon your Trainer Card shows |
-| `card [name]` | Save your Trainer Card as a web page |
+| `party`, `party add <mon>`, `party remove <mon>` | The mons that come out for subagents, up to 5, and who each works for; on the desktop the 👥 Party tab shows them with the mon on show and the buddies, their HP, and buttons to heal, order, and assign them |
+| `party up <mon>`, `party down <mon>`, `party auto`, `party picked` | Order the picks, or let the box's best come out again, or pick them yourself |
+| `party assign <agent> <mon>`, `party unassign <agent>` | Send the same mon out for every subagent of a type, like `explore`, or stop |
+| `favorite [mon]` | Pick the mon your Trainer Card shows |
+| `card [name]`, `card simple`, `card theme <color>` | Save your Trainer Card as a web page, full or simple, its frame red, blue, yellow, gold, or default; on the desktop the 🪪 Card tab shows it simple, picks its frame, opens the full one, and saves either |
 | `trade <mon>`, `trade import <code>` | Send a mon to a friend as a code, or bring one in; a trade evolution happens as it arrives |
 | `release <mon>`, `release undo [mon]` | Release a mon, so it starts over; it waits a week to be brought back |
 | `list` | Every mon name |
