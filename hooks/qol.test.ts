@@ -147,6 +147,22 @@ function texts(tree) {
   return out
 }
 
+test('one berry at a time: another waits until the mon eats it, and the feed counts once it is eaten', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = {
+    mon: 'haunter', showAll: true, quests: { day: dayKey(HOUR), list: [{ kind: 'feeds', goal: 5, done: 0 }] },
+    stats: { haunter: { xp: xpAt(30), food: { value: 20, at: HOUR }, happiness: FULL, caught: true } },
+  }
+  const { clock } = await working($, on, saved)
+  await run($, 'quests on')
+  expect(await run($, 'feed')).toMatch(/^You toss Haunter an? .+ berry/)
+  expect(await run($, 'feed')).toBe('Haunter is busy eating. Try again in a moment.')
+  // Thrown, not eaten yet: nothing counted
+  expect(saved.feeds).toBeUndefined()
+  for (let k = 0; k < 30 && saved.feeds === undefined; k++) await clock.advance(1000)
+  expect(saved.feeds).toBe(1)
+  expect(saved.quests.list[0].done).toBe(1)
+})
+
 test('the Focus button in the corner of the Pokémon tab starts focus for as long as last time, and stops it, Cozy mode too', { timeoutMs: 60000 }, async ($, on) => {
   const saved: Record<string, any> = { mode: 'cozy', mon: 'haunter', stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } } }
   const { clock } = await working($, on, saved)

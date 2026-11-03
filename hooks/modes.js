@@ -25,4 +25,4 @@ export const MODE_ROWS = [
 ]
 
 // What a command set aside in Cozy mode says
-export const cozyAside = (things) => ({ text: things + ' are set aside in Cozy mode. /pokemon mode trainer brings them back as they were.' })
+export const cozyAside = (things, verb = 'are') => ({ text: things + ' ' + verb + ' set aside in Cozy mode. /pokemon mode trainer brings them back as they were.' })

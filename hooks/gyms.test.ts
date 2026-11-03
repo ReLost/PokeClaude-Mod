@@ -158,6 +158,17 @@ test('a mon taken to the Pokémon Center mid-battle ends it with a word, and a f
   expect(saved.gyms).toBeUndefined()
 })
 
+test('the mon on show running away in another session mid-battle ends the battle as fainting does', async ($, on) => {
+  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 20, { sync: true })
+  saved.stats.pidgey = { xp: xpAt(12), food: FULL, happiness: FULL }
+  await run($, 'gym')
+  await clock.advance(5000)
+  saved.stats = { ...saved.stats, squirtle: { ...saved.stats.squirtle, ranAway: { at: 1, variant: 'default' } } }
+  await clock.advance(3000)
+  expect(toasts).toContain("The battle with Leader Brock ends: Squirtle can't fight on. Challenge the gym again any time.")
+  expect(saved.gyms).toBeUndefined()
+})
+
 test('each gym tells the types strong and weak against its team, and how a mon would fare', () => {
   expect(typeAdvice(GYMS[0])).toEqual({ strong: ['Water', 'Grass', 'Ice'], weak: ['Electric', 'Poison', 'Normal'] })
   expect(typeAdvice(GYMS[1]).strong).toEqual(['Grass', 'Electric', 'Bug'])

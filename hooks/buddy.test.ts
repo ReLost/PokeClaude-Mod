@@ -351,6 +351,17 @@ test('on the desktop a meter short of full has a button beside it that fills it,
   expect(saved.stats.dratini.happiness.value).toBeGreaterThan(30)
 })
 
+test("a buddy takes one berry at a time, its feed counted once it's eaten", async ($, on) => {
+  const { saved, toasts, clock } = await startedWith($, on, { buddy: 'dratini' })
+  const view = await pane($, 'desktop')
+  await view.press({ key: 'feed-dratini' })
+  await view.press({ key: 'feed-dratini' })
+  expect(toasts.at(-1)).toBe('Dratini is busy eating. Try again in a moment.')
+  expect(saved.feeds).toBeUndefined()
+  await clock.advance(15000)
+  expect(saved.feeds).toBe(1)
+})
+
 test('the mon on show gets a button once its meter drops, a full meter none, and a terminal pane draws none', async ($, on) => {
   const stats = { ...structuredClone(STATS), haunter: { ...STATS.haunter, food: { value: 50, at: 0 } } }
   const { toasts } = await startedWith($, on, { stats })

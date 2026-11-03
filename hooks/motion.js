@@ -149,8 +149,9 @@ export function smallBerryStamp(scale, offset) {
   return stamp(left, top, rows, S.food.berry.colors)
 }
 
-// What a mon fed earns, paid once it has eaten the berry, times as much for one grown
-export const fedOwed = (name, times = 1, upTo = null) => ({ name, food: FEED_FOOD * times, happiness: FEED_HAPPINESS * times, friendship: FRIENDSHIP.feed * times, upTo })
+// What a mon fed earns, paid once it has eaten the berry, times as much for one grown, fed
+// marking it a feed for the counts
+export const fedOwed = (name, times = 1, upTo = null) => ({ name, food: FEED_FOOD * times, happiness: FEED_HAPPINESS * times, friendship: FRIENDSHIP.feed * times, upTo, fed: true })
 const GARDEN_FEED = 2
 
 // Walk to the berry once it lands, eat it, then hop with a "yum!"

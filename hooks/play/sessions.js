@@ -32,6 +32,7 @@ import { storyOf } from '../story.js'
 import { toast } from './toasts.js'
 import { focusOf, focusOn } from '../focus.js'
 import { loadTrip, tellFastTravel } from './routing.js'
+import { gymSwitched } from './gyms.js'
 
 // Saves both meters as they are now before the drain rate changes, so the slower
 // rate only covers the time asleep. The buddies are tucked in and woken with the mon.
@@ -90,6 +91,7 @@ function followEvolution($, into, record) {
   S.stats[into] = record
   S.evolveDue = null
   S.mon = into
+  gymSwitched()
   if (wasHome) S.x = homeX()
   clampX()
   S.sentCells = null
@@ -217,7 +219,8 @@ async function syncBonuses($) {
   }
   // The Master Ball spent, or a best streak reached, in another session changes the Bag here
   const keys = S.masterBallUsed + ' ' + S.streakBest
-  S.masterBallUsed = (await $.store.get('masterBall')) === 'used'
+  // One thrown here and still shaking is spent, though the store hears of it only once it holds
+  S.masterBallUsed = (S.masterBallUsed && Boolean(S.wild?.masterBall)) || (await $.store.get('masterBall')) === 'used'
   S.streak = await $.store.get('streak')
   S.streakBest = Math.max(S.streakBest, Number(S.streak?.best) || 0)
   if (keys !== S.masterBallUsed + ' ' + S.streakBest) panesChanged()

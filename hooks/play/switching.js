@@ -11,6 +11,7 @@ import { addCustom, MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isFainted, isGone } from '../status.js'
 import { fleeWild } from './battling.js'
+import { endGym } from './gyms.js'
 import { fetchWithin, roomToFetch } from './fetching.js'
 import { panesChanged } from './panes.js'
 import { freshen, saveMon, saveRecords } from './saving.js'
@@ -27,7 +28,8 @@ export async function leaveBand($, { save = true } = {}) {
   S.food = null
   S.evolving = null
   S.evolveDue = null
-  if (S.wild) fleeWild($, true)
+  if (S.wild?.gym && S.wild.phase !== 'fleeing') endGym($)
+  else if (S.wild) fleeWild($, true)
   if (next) await switchTo($, next, { save })
   S.sentCells = null
   $.ui.invalidate('ui.render')

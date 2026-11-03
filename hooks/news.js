@@ -4,6 +4,17 @@
 
 export const NEWS = [
   {
+    version: '0.72.1',
+    items: [
+      "A feed counts, for the card, the day's quests, and the errands, once the berry is eaten, not when it's thrown, and a buddy takes one berry at a time, as the mon on show does.",
+      "Your rival and Team Rocket start in one session at a time, Jessie and James count for the week only once they come, and a trainer due as Cozy mode comes on waits for another mode.",
+      "A legend, Snorlax, or a trainer due while another battle or a Bug is on waits up to half an hour instead of being missed, a caught Snorlax blocks the road no more, and a Ditto in disguise comes at the level of the mon it looks like.",
+      "A mon traded in counts toward your Trainer level only for the levels it grows with you, and a backup restored keeps your unlocks and a Master Ball spent.",
+      "Fishing's ten minutes between bites hold across all your sessions, a mon that evolves mid-battle fights a trainer's mon as its new form, and a trainer's battle ends as a faint would when your mon runs away or is lost in another session.",
+      "The tabs show what a command or a click changed at once, and a Master Ball thrown stays spent while it shakes.",
+    ],
+  },
+  {
     version: '0.72.0',
     items: [
       "Fast Travel, once you've worked a day at every place of Kanto: one trip a day, from the map or /pokemon travel <place>, brings a place's wild Pokémon and fishing till the day ends, the journey, the story, and the errands waiting where they are. The map shows under the Pokédex, or with map off in a Map tab of its own that a button there opens.",
@@ -66,7 +77,7 @@ export const NEWS = [
       "Fishing rods: the Old Rod from the start, biting one time in three and mostly hooking a Magikarp, the Good Rod with the third badge, the Super Rod with the sixth, which bites two times in three and now and then hooks a Dratini. The Bag shows the rod in hand with a picture of its own, and the Pokédex's Today line names it on a day to fish.",
       "The day's summary tells the place it was worked at, a mon's Box card its favorite place, and the Trainer Card shows Kanto: the places worked at and the legends caught.",
       "The Box filters by type, the types of your box's mons as radio buttons.",
-      "Key items that open the Pokédex in time, each in the Bag with a picture of its own: the Great Ball with the second badge and the Ultra Ball with the fifth, holding mons better; the Master Ball with the Hall of Fame, kept for Mewtwo or Mew; HM Surf and the Safari Pass with the fifth badge; HM Flash at 10 species caught, the Itemfinder at 30, the Super Repel at 50; and the Bicycle at a 15-day streak, which Settings can put away.",
+      "Key items that come with your progress, each in the Bag with a picture of its own: the Great Ball with the second badge and the Ultra Ball with the fifth, holding mons better; the Master Ball with the Hall of Fame, kept for Mewtwo or Mew; HM Surf and the Safari Pass with the fifth badge; HM Flash at 10 species caught, the Itemfinder at 30, the Super Repel at 50; and the Bicycle at a 15-day streak, which Settings can put away.",
     ],
   },
   {

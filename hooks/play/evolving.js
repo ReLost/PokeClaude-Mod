@@ -19,6 +19,7 @@ import { note, tally } from './journaling.js'
 import { freshen, markDex, saveMon, saveStats } from './saving.js'
 import { toast } from './toasts.js'
 import { loadPartyPicks } from './loading.js'
+import { gymSwitched } from './gyms.js'
 
 // Play the evolve effect with the evolved mon swapped in, in a band grown to fit both
 function startEvolution($, into) {
@@ -74,6 +75,7 @@ function finishEvolution($) {
   const wasHome = isHome()
   S.evolving = null
   S.mon = into
+  gymSwitched()
   if (wasHome) S.x = homeX()
   clampX()
   const name = nameOf(from)

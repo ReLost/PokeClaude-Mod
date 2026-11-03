@@ -142,7 +142,7 @@ more often, even worn out. Catching it brings it back with 50% food and 30% happ
 `/pokemon nuzlocke` makes fainting final. A mon that faints is lost: its level, XP, and
 meters are gone, it leaves your box, and the Pokédex marks its species with †. `/pokemon
 dex` lists the mons you lost with their level and the date. The species can only be
-raised again by catching a new one in the wild, which starts at its first level. A mon
+raised again by catching a new one in the wild, which joins at the level it was met at. A mon
 fainted already when you turn nuzlocke on is lost at the next check, unless it's being
 healed. Turning nuzlocke off brings no one back.
 
@@ -150,7 +150,7 @@ healed. Turning nuzlocke off brings no one back.
 | --- | --- | --- |
 | Fainted | 3 h of open time at empty meters, past a session's first 10 min | `/pokemon revive`, 5 min |
 | Ran away | 24 h of open time fainted | Catching it in the wild, first encounter 30 min on, then one in four |
-| Lost (nuzlocke) | The moment it would faint | Catching a new one, from its first level |
+| Lost (nuzlocke) | The moment it would faint | Catching a new one, at the level it was met at |
 
 </details>
 
@@ -160,7 +160,7 @@ healed. Turning nuzlocke off brings no one back.
 Each answered turn of the main agent earns `10 + 2 × level` XP, doubled for turns of two
 minutes or more and scaled by the meters. Levels follow the games' medium fast curve, where
 level L takes L³ XP. A new mon starts at 5, or at the level it evolves at, so Charmeleon
-starts at 16. With 30 s turns and full meters, 5 to 16 takes about 75 turns.
+starts at 16; a caught mon starts at the level it was met at. With 30 s turns and full meters, 5 to 16 takes about 75 turns.
 
 When the mon reaches its evolution level from Red and Blue, it evolves once idle. It glows,
 flickers between its two shapes, and flashes into its new form. `/pokemon stop` cancels,
@@ -246,12 +246,12 @@ place's item one time in three where it has one: a Moon Stone at Mt. Moon, a Thu
 at the Power Plant, a Water Stone at Seafoam, a Fire Stone at Cinnabar, any stone in
 Celadon. At Vermilion Harbor, Route 21, and Seafoam, a tool call of Claude's running a
 minute or more casts a line, its bobber floating on the band, and as the calls end
-something bites one time in two, at most once in ten minutes: a wild Water-type mon of the
-place, unless one came meanwhile. A question waiting on your answer casts no line. Some
+something may bite, as often as the rod in hand lets it, at most once in ten minutes: a wild
+Water-type mon of the place, or the rod's own catch, unless one came meanwhile. A question waiting on your answer casts no line. Some
 places have a mood, drawn with the weather: the night sky over Mt. Moon and the Pokémon
 Tower all day, snow at Seafoam, embers at Cinnabar, sparks at the Power Plant. A
 day's work at each of the 25 places earns the Kanto Tour Ribbon on the Trainer Card.
-Snorlax sleeps across Route 12 and Cycling Road as the first wild mon of their day, once a
+Snorlax, until you catch it, sleeps across Route 12 and Cycling Road as the first wild mon of their day, once a
 day across your sessions, until /compact or the Poké Flute wakes it, or half an hour on it
 wanders off. It doesn't walk in: it lies there already, its Zs rising, and once woken hops
 up with a "!" before the fight. A sleeping foe in battle
@@ -265,7 +265,7 @@ next comes, and the Pokédex's Today line names it on a day to fish. The day's s
 place worked at the most that day, a mon's Box card its favorite place, the one it spent
 the most time at, and the Trainer Card shows Kanto: each place's icon, bright once worked
 a day at, and the four legends, bright once caught. Cozy mode sets all of it aside but the
-card's Kanto. The Box tab can show the mons of one type only, its types as radio buttons.
+card's Kanto.
 
 Key items come with your progress and are never used up, but for the Master Ball. The ball
 you throw is a Poké Ball, a Great Ball with the second badge, holding a mon half again as
@@ -291,7 +291,7 @@ away, as last left in any session.
 The story runs alongside the journey, once the gyms open with the Trainer Card. Your rival
 Blue waits at six stops: Route 22 from the start, Route 24 with one badge, Vermilion Harbor's
 S.S. Anne with two, the Pokémon Tower with three, Silph Co. (on Route 5, at Saffron's gate)
-with five, and Route 22 again with all eight, before the Champion's battle at the Plateau. His
+with five, and Route 22 again with all eight, on its next day, whether or not you've been to the Plateau yet. His
 starter is the one that beats yours, growing as he does. Team Rocket's plot runs from a grunt
 after the fossils at Mt. Moon (one badge) to the Rocket Hideout under Celadon's Game Corner
 (four badges: two grunts, then Giovanni), the Pokémon Tower where they hold Mr. Fuji (three
@@ -300,13 +300,13 @@ place's day once the one before it is done, instead of a wild mon, and your work
 it does a gym's leader, a stop of several trainers bringing the next with each encounter until
 done. Lost or run from, a stop comes again the next day, wherever you are, and one missed at
 its place, as on a short day with no encounter, comes on the next day of work. The places
-move on only with days you work, so a weekend or a holiday skips nothing. Each stop won gives
-an item and Trainer XP; the Hideout a Rare Candy, Mr. Fuji a Soothe Bell, and Silph Co. a
+move on only with days you work, so a weekend or a holiday skips nothing. Each trainer beaten
+gives an item, and each stop won Trainer XP; the Hideout a Rare Candy, Mr. Fuji a Soothe Bell, and Silph Co. a
 Lapras at Lv. 15. All six of your rival's stops won give the Rival Ribbon, Silph Co. the
 Rocket Buster Ribbon. Jessie and James, with Meowth, come now and then once a week, their mons
 growing with your badges. On the Indigo League a Rocket who beats you steals an item from the
 Bag, never a key item or a TM, and beating Team Rocket gives back all they hold; the Bag
-lists it. The Bag, the Today line, and the map tell where your rival and Team Rocket wait
+lists it. The Bag, the Pokédex's Today line, and the map tell where your rival and Team Rocket wait
 next. Cozy mode sets the story aside, as it does the gyms.
 
 Errands are asked by people met on their place's day, and their task then moves on with your
@@ -317,17 +317,17 @@ caught. On a Cinnabar Mansion day the Lab takes the fossils in the bag and, in 3
 your work, brings them back as Omanyte, Kabuto, and Aerodactyl. A girl in Celadon City gives
 her Eevee for 10 pets and feeds of your mons; after Sabrina's badge the Saffron Dojo's Karate
 Master, met on Route 5, gives Hitmonlee or Hitmonchan for 10 wild mons worn out before they
-land a hit, counted only while wild mons hit back, sooner on the Indigo League; and the
+land a hit, counted only while wild mons hit back, and harder on the Indigo League, where they hit every 25 s rather than 45; and the
 Magikarp salesman on Route 4 gives his Magikarp at once. The mons come at the games' levels:
 the fossils' at 30, Eevee at 25, Hitmonlee and Hitmonchan at 30, Magikarp at 5; one of a kind
-already in your box comes as a Rare Candy instead. The fossil errands wait for the Bag
+already in your box comes as a Rare Candy instead once the Bag is open, and before that is only marked in the Pokédex. The fossil errands wait for the Bag
 to open, the gifts for the Box. On the desktop the person stands under the scene of the
 Pokémon tab with their picture, what they say, and their task's bar: on their place's day,
 for a while after they speak, and until you pick what they offer, with a button for each, or
-/pokemon pick, what they say in a speech bubble. The Bag lists who still waits, unnamed:
-where, and in how many days of work, or after which badge; the Today line names who is at
+/pokemon pick, what they say in a speech bubble. The Bag lists the errands running, and who still waits, unnamed:
+where, and in how many days of work, or after which badge; the Pokédex's Today line names who is at
 today's place, and /pokemon map and the map of Kanto mark their places with 💬. The desktop's band has them at its left end, small, beside the Egg: their
-short name, the task's count and a short bar, or the pick's buttons. The Bag lists the errands running. Cozy mode sets them aside, their progress
+short name, the task's count and a short bar, or the pick's buttons. Cozy mode sets them aside, their progress
 kept.
 
 The Shiny Charm comes with every mon of the Pokédex caught but Mew, as the games give it,
@@ -343,10 +343,10 @@ most, and the mon spends one every 6 to 8 s on a random move aimed at the foe. E
 shrinks the HP bar over the foe's head. A common foe takes about 3 hits, a legendary about 10.
 
 A wild mon is met at your Trainer level and 5, up to 3 levels more by chance (Lv. 15 to 18 at
-Trainer Lv. 10), never under its own first level, as a Pidgeotto comes at 18, and under the
+Trainer Lv. 10, the top level, so no higher), never under its own first level, as a Pidgeotto comes at 18, and under the
 level it evolves at, so Caterpie and Weedle stay under 7 and Metapod and Kakuna under 10. A
 legend or a mon an event brings comes at its own level if higher. Caught, a mon joins your box
-at the level it was met at; one of yours come back keeps its own.
+at the level it was met at; one of yours that comes back keeps its own.
 
 `/pokemon catch` throws your ball, a Poké Ball, or a Great or Ultra Ball as the badges bring
 them. The odds rise as HP falls. At full HP any but the Master Ball breaks free, and a worn
@@ -358,7 +358,7 @@ without a catch, when the mon falls asleep, or on `/pokemon run`. `/pokemon feed
 until it's gone, and so does an evolution that comes due.
 
 The Pokédex counts wild mons only, seen when one shows up and caught when you catch it. A
-caught species joins your box at its first level, unless it's there already, and
+caught species joins your box at the level it was met at, unless it's there already, and
 its line in `/pokemon box` shows ◓. `/pokemon <mon>` still picks any mon, and a mon
 evolved from a caught one keeps its ◓. Releasing a mon keeps it in the dex, and raising that species again
 shows ◓ too.
@@ -430,8 +430,8 @@ Below 4 rows it shows a line of text instead, like `Pikachu Lv 12 ●●●●�
 | --- | --- |
 | `/pokemon` | Show the active mon, its variant, level, meters, and the options |
 | `/pokemon <mon>` | Pick the mon for this session, from your box in Trainer mode, or for every open session with `/pokemon sync` on. A new session starts with the one picked last |
-| `/pokemon choose <starter>` | In Trainer or Cozy mode, Trainer on by default, a save with no mon yet starts by choosing a partner: Bulbasaur, Charmander, or Squirtle. Until then the game waits, and every option but `choose`, `birthday`, `mode`, `help`, and `list` says how to choose. On the desktop Professor Oak welcomes you in the mon's pane a step at a time, each with a Next button: his greeting with how you would like to play, Trainer, Free, or Cozy, compared side by side, your name for the Trainer Card (Enter saves it, or Skip), the difficulty to pick, Pallet Town or Indigo League with what each means, then the three starters breathing in their idle frames, a click on one or its button choosing it. Then he asks your birthday with buttons for the month and the day, Save, and Skip. A save started so hears a tip, once each, the first time something comes up: petting and feeding, a wild mon, an Egg, and a present. In the terminal `/pokemon birthday 07-29` or `/pokemon birthday skip` does the same. The partner joins your box at Lv. 5, as a catch would |
-| `/pokemon mode`, `/pokemon mode trainer`, `/pokemon mode free`, `/pokemon mode cozy` | Trainer mode (on by default, saved): you show only the mons in your box, caught, hatched, evolved, or raised; `/pokemon new` fetches none; and a mon shows shiny only once one of its kind was caught or hatched shiny. A session showing a mon not in the box shows the highest level one that is. Free mode shows any mon, as the mod did before, and lets `/pokemon new` fetch more. Cozy mode shows any mon too, and wild mons still come to be caught, but they never hit back, no mon faints, however hungry and lonely, and items, the Bag, Eggs, presents, Mystery boxes, quests, gyms, the garden, and trades are set aside: their commands say so, and Settings leaves out the difficulty, fights, nuzlocke, and quests. Mons still evolve: one that a stone or a trade evolves does so with `/pokemon evolve` and no item, and an Everstone held is left aside. To keep it quiet the pane's top row keeps only the Pokédex, Box, and Settings, and only the big moments toast: a wild mon arriving or caught, a level, an evolution; tips wait for another mode. It turns the autos on too, as `/pokemon autocatch` tells, unless you set them yourself. It only sets them aside while it is on: nothing saved changes, and another mode finds them all as they were. In Settings the three are compared side by side, or, in a pane too narrow for that, listed under each row |
+| `/pokemon choose <starter>` | In Trainer or Cozy mode, Trainer on by default, a save with no mon yet starts by choosing a partner: Bulbasaur, Charmander, or Squirtle. Until then the game waits, and every option but `choose`, `birthday`, `mode`, `difficulty`, `settings`, `help`, and `list` says how to choose. On the desktop Professor Oak welcomes you in the mon's pane a step at a time, each with a Next button: his greeting with how you would like to play, Trainer, Free, or Cozy, compared side by side, your name for the Trainer Card (Enter saves it, or Skip), the difficulty to pick, Pallet Town or Indigo League with what each means, then the three starters breathing in their idle frames, a click on one or its button choosing it. Then he asks your birthday with buttons for the month and the day, Save, and Skip. A save started so hears a tip, once each, the first time something comes up: petting and feeding, a wild mon, an Egg, and a present. In the terminal `/pokemon birthday 07-29` or `/pokemon birthday skip` does the same. The partner joins your box at Lv. 5, as a catch would |
+| `/pokemon mode`, `/pokemon mode trainer`, `/pokemon mode free`, `/pokemon mode cozy` | Trainer mode (on by default, saved): you show only the mons in your box, caught, hatched, evolved, or raised; `/pokemon new` fetches none; and a mon shows shiny only once one of its kind was caught or hatched shiny. A session showing a mon not in the box shows the highest level one that is. Free mode shows any mon, as the mod did before, and lets `/pokemon new` fetch more. Cozy mode shows any mon too, and wild mons still come to be caught, but they never hit back, no mon faints, however hungry and lonely, and items, the Bag, Eggs, presents, Mystery boxes, quests, gyms, the garden, trades, the routes, the map and Fast Travel, the errands, the story, and the Party and Trainer Card tabs are set aside: their commands say so, but for `/pokemon party` and `/pokemon card`, which still work, and Settings leaves out the difficulty, fights, nuzlocke, quests, autohatch, autoopen, autogarden, the map, and the Bicycle. Mons still evolve: one that a stone or a trade evolves does so with `/pokemon evolve` and no item, and an Everstone held is left aside. To keep it quiet the pane's top row keeps only the Pokédex, Box, and Settings, and only the big moments toast: a wild mon arriving or caught, a level, an evolution; tips wait for another mode. It turns the autos on too, as `/pokemon autocatch` tells, unless you set them yourself. It only sets them aside while it is on: nothing saved changes, and another mode finds them all as they were. In Settings the three are compared side by side, or, in a pane too narrow for that, listed under each row |
 | `/pokemon list` | List every mon name |
 | `/pokemon help` | List every option and what it does, with each toggle's setting |
 | `/pokemon shiny`, `/pokemon default` | Pick a variant, saved across sessions. In Trainer mode shiny only for a mon of a kind caught or hatched shiny |
@@ -466,12 +466,12 @@ Below 4 rows it shows a line of text instead, like `Pikachu Lv 12 ●●●●�
 | `/pokemon quests` | Today's three quests, picked at random as the day's first event comes, shared by every session: like "Catch a Water type", "Finish 5 turns in a row with no failed call", "Pet 3 different mons", "Fix a Bug", or "Wear out a wild mon in battle". Each one done gives an item, and all three a Rare Candy besides, with a word in the journal. On the desktop the Box tab shows them. `/pokemon quests off` turns them off, and `on` back on |
 | `/pokemon weather` | Toggle the sky behind the scene: stars and the moon at night, warm clouds at dawn and dusk by the computer's clock, rain after three failed tool calls within five minutes, and a rainbow when a test run passes again. Only drawn, it changes nothing the mon does, though with it off no rain brings Zapdos or Gyarados either (on by default, saved across sessions) |
 | `/pokemon emoji` | Toggle emoji meters, 🍓 and 💗 instead of ● and ♥ (off by default, saved across sessions) |
-| `/pokemon size small`, `/pokemon size large` | Draw the band at half size or full size (large by default, saved across sessions). A short pane still shrinks it further. See [How it works](#how-it-works) for crisp small mons in iTerm2 |
+| `/pokemon size small`, `/pokemon size large` | Draw the band at half size or full size (large by default, saved across sessions). A short pane still shrinks it further. See Sprites and sizing above for crisp small mons in iTerm2 |
 | `/pokemon images auto`, `on`, `off` | Draw the small band and the hearts as pixel images, or in half blocks and text (auto by default, saved across sessions). `auto` uses images only in kitty, Ghostty, and iTerm2 builds that draw them. `off` fixes a terminal that shows boxes, and `on` tries images in a terminal not on that list |
 | `/pokemon motion smooth`, `balanced`, `saver` | How often the scene's frame is looked at and drawn: smooth up to 10 times a second on the desktop and 20 in the terminal, balanced, the default, a little under 7 and 10, saver 4 and 5, for the least work. Saved. On the desktop it's under Performance in the Settings tab, which leaves out the settings only the terminal heeds, `/pokemon images` and `/pokemon width` |
 | `/pokemon pane` | Move the mon out of the band into a pane half the terminal wide, docked beside the transcript in the fullscreen layout so Claude's replies keep the left half. Run it again, or close the pane, to bring it back to the band (saved across sessions). On the main screen the pane sits above the prompt instead. On the desktop only the mon's tab opens as a session starts, with a row of buttons along its top for the Pokédex, Box, Party, Bag, Garden, Gyms, Journal, Settings, and Trainer Card tabs as each opens, a tab open already leaving its button out until it closes, and ⇩ Band to move the mon to the band; there a ⇧ Pane button moves it back. The row starts folded under a ⋯ in the pane's corner, and ⌃ folds it again, as you last left it |
 | `/pokemon stats` | Show the level, XP to the next one, how it evolves, the meters, its friendship, and your pets and feeds. Friendship (0 to 255) grows 3 a pet, 2 a feed, 1 a turn answered with both meters at half or more, and 2 a level, and drops 10 when the mon faints and to 0 when it runs away. A mon raised before friendship was counted starts at 70 plus its level, at most 150 |
-| `/pokemon box` | List every mon you've raised, highest level first. On the desktop it also opens the Box, a tab the 📦 Box button along the top of the mon's pane opens too: your mons as a grid with their levels, friendship hearts, and marks (★ on show, ☆ buddy, ◆ holds an Everstone, ✨ can evolve now, by its level, its friendship, or a stone or trade the Evolve button would offer). Radio rows above the grid order it by level, Pokédex number, friendship, or newest catch, and show all or only the mons that can evolve now. Click one for its card and buttons to put it on show or make it a buddy. The card ends with the mon's diary: when you met (for a mon from before 0.64, its kind's first catch in the Pokédex) and the time, days, and turns you have worked together, counted from each answered turn it was on show or a buddy for. 10, 50, and 100 hours together earn it the Work, Partner, and Best Friends Ribbons, each toasted and written in the journal once, and the week's summary in the journal names the mon of the week, the one you spent the most time with. Cozy mode leaves the ribbons and the mon of the week out. Under the card, the mons released in the last week, a click bringing one back |
+| `/pokemon box` | List every mon you've raised, highest level first. On the desktop it also opens the Box, a tab the 📦 Box button along the top of the mon's pane opens too: your mons as a grid with their levels, friendship hearts, and marks (★ on show, ☆ buddy, ◆ holds an Everstone, ✨ can evolve now, by its level, its friendship, or a stone or trade the Evolve button would offer). Radio rows above the grid order it by level, Pokédex number, friendship, or newest catch, show all or only the mons that can evolve now, and all types or one. Click one for its card and buttons to put it on show or make it a buddy. The card ends with the mon's diary: when you met (for a mon from before 0.64, its kind's first catch in the Pokédex) and the time, days, and turns you have worked together, counted from each answered turn it was on show or a buddy for. 10, 50, and 100 hours together earn it the Work, Partner, and Best Friends Ribbons, each toasted and written in the journal once, and the week's summary in the journal names the mon of the week, the one you spent the most time with. Cozy mode leaves the ribbons and the mon of the week out. Under the card, the mons released in the last week, a click bringing one back |
 | `/pokemon party` | List your party, the mons in your box beside the one on show, highest level first, up to 5, and the subagent each one works for. Fainted mons, ones that ran away, and ones lost in a nuzlocke stay out of it |
 | `/pokemon party add <mon>`, `/pokemon party remove <mon>`, `party up <mon>`, `party down <mon>`, `party auto`, `party picked` | Pick your party from your box, up to 5, saved across sessions, or let the box's best come out (auto). Mons come out in their order, which up and down change. The first change starts from the party as it stands, and a mon you take out while it works finishes its subagent first |
 | `/pokemon party assign <agent> <mon>`, `/pokemon party unassign <agent>` | Tie a mon from your box to an agent type, like `explore`, `plan`, or one of your own agents' names, so you can tell which agent is working or done by who steps out (saved across sessions). The mon comes out for that type alone, outside the party of 5, and a mon works for one type at a time, so assigning it again moves it. When it's busy with another subagent of its type, or fainted, that subagent gets the next mon from the party |

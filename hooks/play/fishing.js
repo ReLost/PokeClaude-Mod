@@ -4,7 +4,7 @@
 // came meanwhile.
 
 import { encounterOf, pickWild, SHINY_ODDS, shinyRolled } from '../dex.js'
-import { isFishing, rodNow } from '../fishing.js'
+import { FISH_GAP_MS, isFishing, rodNow } from '../fishing.js'
 import { visitNow, wildOf } from '../routes.js'
 import { S } from '../state.js'
 import { MON_TYPES } from '../types.js'
@@ -18,7 +18,10 @@ export async function reelIn($, random = Math.random) {
   const rod = rodNow()
   if (!cast || random() >= rod.bite) return
   const now = await $.clock.now()
-  if (!visitNow()) return
+  // The gap is every session's, so more of them hook no more
+  const fishedAt = Number(await $.store.get('fishAt'))
+  if (fishedAt <= now) S.lastFishAt = Math.max(S.lastFishAt, fishedAt)
+  if (now - S.lastFishAt < FISH_GAP_MS || !visitNow()) return
   const here = wildOf(visitNow())
   const water = here.filter((key) => MON_TYPES[key].includes('Water'))
   const special = rod.special && random() < rod.special[1] ? { ...encounterOf(rod.special[0]), variant: random() < SHINY_ODDS ? 'shiny' : 'default' } : null
@@ -27,5 +30,6 @@ export async function reelIn($, random = Math.random) {
   const visit = visitOf(pick)
   if (!visit || S.wild || S.claimedPick) return
   S.lastFishAt = now
+  await $.store.set('fishAt', now)
   S.wild = { ...newWild(pick, Math.floor(random() * 0x7fffffff)), ...visit, fished: rod.name }
 }

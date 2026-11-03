@@ -144,8 +144,8 @@ with a motto.
 Now and then a wild mon walks in. Your work fights it for you, and once it's worn out, a Poké
 Ball catches it. A few mons come only for a reason of their own. The Pokédex keeps track of
 the 151, and each day one you haven't caught yet is the mon of the day, turning up more often.
-The wild mons grow with you: the higher your Trainer level, the stronger the ones you meet, and
-they join your box at the level you met them.
+The wild mons grow with you: the higher your Trainer level, the stronger the ones you meet, up to
+Lv. 15 to 18 at the top Trainer level, 10, and they join your box at the level you met them.
 
 ### Eggs
 

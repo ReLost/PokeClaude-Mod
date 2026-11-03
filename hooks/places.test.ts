@@ -95,7 +95,8 @@ test('a tool call of a minute at a place to fish casts a line, its bobber on the
   expect(isFishing()).toBe(false)
   // Reeled in at Seafoam, a bite brings a Water-type wild mon of the place, hooked
   at('Seafoam Islands')
-  const $ = { clock: { now: async () => NOON }, store: { get: async () => ({}) } }
+  const kept: Record<string, unknown> = {}
+  const $ = { clock: { now: async () => NOON }, store: { get: async (key: string) => kept[key] ?? {}, set: async (key: string, value: unknown) => void (kept[key] = value) } }
   S.lastFishAt = -Infinity
   // As in a pane the scene fills, so any foe fits
   S.sceneFills = true
@@ -104,6 +105,15 @@ test('a tool call of a minute at a place to fish casts a line, its bobber on the
   expect(S.fishFrom).toBeNull()
   // With no badge, the Old Rod, mostly a Magikarp
   expect(S.wild).toMatchObject({ fished: 'Old Rod', mon: 'magikarp' })
+  expect(kept.fishAt).toBe(NOON)
+  // Another session's bite a minute ago keeps this one's line empty
+  S.wild = null
+  S.fishFrom = S.tick - 1200
+  S.lastFishAt = -Infinity
+  kept.fishAt = NOON - 60 * 1000
+  await reelIn($, () => 0)
+  expect(S.wild).toBeNull()
+  delete kept.fishAt
   // Three badges bring the Good Rod, hooking the place's own Water types
   S.wild = null
   S.gyms = { boulder: {}, cascade: {}, thunder: {} }

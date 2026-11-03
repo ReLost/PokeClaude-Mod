@@ -470,7 +470,7 @@ export async function pokemonCommand($, e) {
 
 // What /pokemon auto<name> says, turned on and off
 const AUTO_SAID = {
-  catch: ['Auto catch is on: a worn out wild mon gets a Poké Ball thrown at it for you.', 'Auto catch is off: throw a ball with Catch, or /pokemon catch.'],
+  catch: ['Auto catch is on: a worn out wild mon gets your ball thrown at it for you.', 'Auto catch is off: throw a ball with Catch, or /pokemon catch.'],
   hatch: ['Auto hatch is on: a ready Egg hatches by itself.', 'Auto hatch is off: press Hatch, or /pokemon hatch, once the Egg is ready.'],
   open: ['Auto open is on: a present opens as soon as it comes.', 'Auto open is off: press Open, or /pokemon open.'],
   feed: ['Auto feed is on: a hungry mon eats a berry by itself, up to half its food. The rest, and the garden\'s berries, are yours to give.', 'Auto feed is off: /pokemon feed feeds it.'],
@@ -497,7 +497,8 @@ export async function petMon($, upTo = null) {
 
 // Feed the mon on show, as /pokemon feed and auto feed do, the meters filled no higher than
 // upTo when one is given. A full mon, every food icon filled, still eats the berry, but it
-// fills no meter and doesn't count as a feed.
+// fills no meter and doesn't count as a feed. The feed counts once the berry is eaten, as
+// play/growth.js pays it.
 export async function feedMon($, upTo = null) {
   if (isHere(leadWild())) return { text: 'Not now, ' + aWildName() + ' is right there!' }
   const full = isFull()
@@ -512,10 +513,6 @@ export async function feedMon($, upTo = null) {
   S.food.fills = S.mon
   S.food.grown = Boolean(grown)
   S.food.upTo = upTo
-  const feeds = Number((await $.store.get('feeds')) ?? 0) + 1
-  await $.store.set('feeds', feeds)
-  questEvent($, 'feed')
-  errandEvent($, 'care')
   return { text: tossed }
 }
 
@@ -555,12 +552,12 @@ const COZY_ASIDE = { bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs
 const MODE_NOW = {
   trainer: 'Trainer mode is on: you show only the mons in your box. /pokemon mode free lets you show any mon.',
   free: 'Free mode is on: you can show any mon. /pokemon mode trainer shows only the mons in your box.',
-  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, or garden. /pokemon mode trainer brings them back as they were.',
+  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, garden, trades, routes, errands, or story. /pokemon mode trainer brings them back as they were.',
 }
 const MODE_SET = {
   trainer: 'Trainer mode is on: you show only the mons in your box.',
   free: 'Free mode is on: you can show any mon, and fetch more with /pokemon new.',
-  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, and the garden set aside until another mode.',
+  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, the garden, trades, the routes, errands, and the story set aside until another mode.',
 }
 async function modeCommand($, wanted) {
   if (!wanted) return { text: MODE_NOW[currentMode()] }
@@ -591,7 +588,7 @@ async function difficultyCommand($, wanted) {
 // Riding the Bicycle, once earned: on, wild mons come every 15 to 30 minutes of work, off,
 // every 20 to 40 as before it came
 async function bicycleCommand($, on) {
-  if (S.cozy) return cozyAside('The Bicycle')
+  if (S.cozy) return cozyAside('The Bicycle', 'is')
   if (!KEY_ITEMS.bicycle.earned()) return { text: 'The Bicycle comes ' + KEY_ITEMS.bicycle.when + '.' }
   S.bikeOn = on
   await $.store.set('bicycle', on)

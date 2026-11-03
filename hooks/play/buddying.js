@@ -120,6 +120,8 @@ export async function buddyCare($, b, verb, upTo = null) {
   const name = b.name
   const petting = verb === 'pet'
   if (!petting && isHere(S.wild) && visitedBuddy() === b) return { text: 'Not now, a ' + wildName() + ' is right there!' }
+  // One berry at a time, as for the mon on show: a new one waits until this one is eaten
+  if (!petting && b.shown && b.food) return { text: nameOf(name) + ' is busy eating. Try again in a moment.' }
   await freshen($, [name])
   let berry = null
   if (petting) petBuddy(b)
@@ -136,10 +138,12 @@ export async function buddyCare($, b, verb, upTo = null) {
     b.pettingUpTo = upTo
   } else if (b.shown && b.food) b.food = { ...b.food, fills: name, upTo }
   else S.owed.push(fedOwed(name, 1, upTo))
-  const counter = petting ? 'pets' : 'feeds'
-  await $.store.set(counter, Number((await $.store.get(counter)) ?? 0) + 1)
-  questEvent($, petting ? 'pet' : 'feed', name)
-  errandEvent($, 'care')
+  // A pet counts now; a feed once its berry is eaten, as play/growth.js pays it
+  if (petting) {
+    await $.store.set('pets', Number((await $.store.get('pets')) ?? 0) + 1)
+    questEvent($, 'pet', name)
+    errandEvent($, 'care')
+  }
   $.ui.invalidate('ui.render')
   return { text: line }
 }

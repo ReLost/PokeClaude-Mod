@@ -263,6 +263,8 @@ export function register(on) {
 
   on('command.run', { command: 'pokemon' }, async ($, e) => {
     const reply = await pokemonCommand($, e)
+    // What it changed, the tabs show once it's done
+    panesChanged()
     flushToasts($)
     return reply
   })
@@ -510,7 +512,11 @@ export function register(on) {
   // A desktop button pressed, posted by the Client that draws it
   on('ui.message', async ($, e, next) => {
     if (!(await loadedWithin($))) return next(e)
-    if (typeof e.data?.press === 'string') await pressButton($, e.data.press)
+    if (typeof e.data?.press === 'string') {
+      await pressButton($, e.data.press)
+      // What the press changed, the tabs show once it's done
+      panesChanged()
+    }
     if (typeof e.data?.trainerName === 'string') await nameTrainer($, e.data.trainerName)
     if (typeof e.data?.tradeCode === 'string') replyToast($, (await pokemonCommand($, { args: 'trade import ' + e.data.tradeCode })).text)
     // The Settings tab's search, as typed
@@ -647,6 +653,8 @@ export function register(on) {
       S.party = joinParty(S.party, result.agentId, S.tick)
       await joinCrewFor($, result.agentId, e.subagentType).catch((err) => logOnce($, err))
       await noteAgentType($, e.subagentType).catch((err) => logOnce($, err))
+      // The Party tab tells who works now
+      panesChanged()
     }
     return result
   })

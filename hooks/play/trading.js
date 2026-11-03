@@ -9,8 +9,8 @@ import { buddyNamed } from '../buddy.js'
 import { cleanNickname, NICKNAME_MAX } from '../commands.js'
 import { isOut } from '../crew.js'
 import { DEX } from '../dex.js'
-import { evolutionsOf } from '../evolutions.js'
-import { MAX_LEVEL, xpAt } from '../levels.js'
+import { evolutionsOf, startLevel } from '../evolutions.js'
+import { levelAt, MAX_LEVEL, xpAt } from '../levels.js'
 import { bagOf, withItem } from '../items.js'
 import { displayName } from '../names.js'
 import { nameOf, ownsKind, RAN_AWAY_HELD } from '../records.js'
@@ -144,9 +144,12 @@ async function importMon($, words) {
   if (ownsKind(mon)) return { text: 'You have ' + displayName(mon) + ' already, and your box holds one of each kind. Trade or release yours first.' }
   const from = trainerNameOf(traded.ot) || 'a trainer'
   const nickname = [...cleanNickname(traded.nickname ?? '')].slice(0, NICKNAME_MAX).join('').trim()
+  const xp = Math.min(traded.xp, xpAt(MAX_LEVEL))
   S.stats[mon] = {
-    xp: Math.min(traded.xp, xpAt(MAX_LEVEL)),
+    xp,
     caught: true,
+    // The levels it grew with its trainer before aren't yours: Trainer XP counts from here
+    ...(levelAt(xp) > startLevel(mon) ? { joined: levelAt(xp) } : {}),
     parked: true,
     friendship: TRADED_FRIENDSHIP,
     ...(traded.shiny ? { variant: 'shiny' } : {}),

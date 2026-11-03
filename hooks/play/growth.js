@@ -25,6 +25,8 @@ import { logOnce } from './errors.js'
 import { note, tally } from './journaling.js'
 import { freshen, saveRecords, saveStats } from './saving.js'
 import { smallToast, toast } from './toasts.js'
+import { errandEvent } from './errands.js'
+import { questEvent } from './quests.js'
 
 // How full this session's context is, read every few seconds, tires the mon to match, as
 // fatigue.js has it. Past the last stage it says once that /compact would help, and the
@@ -143,7 +145,8 @@ export function stepOwed($) {
     S.owed.push(pettedOwed(b.name, b.pettingUpTo))
     b.pettingFillsAt = null
   }
-  if (S.owed.length === 0) return
+  // What comes owed while a payment awaits waits for it, so their counts don't race
+  if (S.owed.length === 0 || S.paying > 0) return
   // Counted while it awaits, so what reads the meters knows a gain is on its way
   S.paying += 1
   payOwed($, S.owed.splice(0))
@@ -155,12 +158,18 @@ async function payOwed($, gains) {
   S.nowMs = await $.clock.now()
   const names = [...new Set(gains.map((g) => g.name))]
   await freshen($, names)
-  for (const { name, friendship, upTo, ...meters } of gains) {
+  for (const { name, friendship, upTo, fed, ...meters } of gains) {
     for (const [key, amount] of Object.entries(meters)) bumpStat(key, upTo == null ? amount : Math.min(amount, Math.max(0, upTo - statNow(name, key))), name)
     if (friendship) befriend($, name, friendship)
   }
   await saveRecords($, names)
   $.ui.invalidate('ui.render')
+  // A feed counts once its berry is eaten: for the card, the day's quests, and the errands
+  for (const { name } of gains.filter((g) => g.fed)) {
+    await $.store.set('feeds', Number((await $.store.get('feeds')) ?? 0) + 1)
+    questEvent($, 'feed', name)
+    errandEvent($, 'care')
+  }
 }
 
 // An answered turn earns XP, scaled by care, and each buddy out earns BUDDY_XP_SHARE of it.

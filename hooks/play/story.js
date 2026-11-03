@@ -26,13 +26,18 @@ export async function storyEncounter($, now) {
   if (!storyOn()) return null
   const story = storyOf(await $.store.get('story'))
   const fits = (trainer) => trainer.team.every(([mon]) => battleFits(mon, 'default'))
-  const due = dueBeats(story, S.storyBeats, { place: ROUTES[realPlaceIndex()]?.name, badges: badges(), today: dayKey(now) }).find(({ trainer }) => fits(trainer))
+  // A beat another session is fighting now waits for it to end there
+  const fight = await $.store.get('storyFight')
+  const elsewhere = fight?.by !== S.sessionToken && now - Number(fight?.at) < STORY_FIGHT_MS ? fight.beat : null
+  const due = dueBeats(story, S.storyBeats, { place: ROUTES[realPlaceIndex()]?.name, badges: badges(), today: dayKey(now) }).find(({ beat, trainer }) => beat.key !== elsewhere && fits(trainer))
   if (due) return due.trainer
   const jj = jjDue(story, now) && Math.random() < JJ_ODDS ? jjTrainer(badges()) : null
-  if (!jj || !fits(jj)) return null
-  await saveStory($, { ...story, jjAt: now })
-  return jj
+  return jj && fits(jj) ? jj : null
 }
+
+// How long a story battle begun in one session keeps another from starting it too, its end
+// letting it go at once
+const STORY_FIGHT_MS = 60 * 60 * 1000
 
 // A stop due at the place you worked at the day before but never met there, as on a short day
 // with no encounter, comes on the next day of work, wherever you are, as one lost does
@@ -46,8 +51,14 @@ export async function carryMissed($, place) {
 
 // The trainer steps up, says their piece, and sends out their first mon; Jessie and James keep
 // the team they came with
-export function startTrainer($, trainer) {
-  if (trainer.beat === 'jj') S.jjTrainer = trainer
+// Your rival or Team Rocket sent out: a beat of the story marked as fought here, so no other
+// session starts it too, and Jessie and James spent for the week only as they come
+export async function startTrainer($, trainer) {
+  const now = await $.clock.now()
+  if (trainer.beat === 'jj') {
+    S.jjTrainer = trainer
+    await saveStory($, { ...storyOf(await $.store.get('story')), jjAt: now })
+  } else await $.store.set('storyFight', { beat: trainer.beat, by: S.sessionToken, at: now })
   sendOut($, trainer)
   toast($, SIDES[trainer.kind].icon + ' ' + titled(trainer) + ': “' + trainer.says + '”')
 }
@@ -61,8 +72,15 @@ async function saveStory($, story) {
 
 // A story trainer beaten: their beat moves on, done once its last trainer is, and Team Rocket
 // gives back what they stole. One beaten already, in another session, gives nothing again.
+// The battle over here, another session may start the beat again
+async function endFight($) {
+  const fight = await $.store.get('storyFight')
+  if (fight?.by === S.sessionToken) await $.store.delete('storyFight')
+}
+
 export async function winStory($, trainer) {
   S.wild = null
+  await endFight($)
   showMoment(trainer, true)
   const now = await $.clock.now()
   const story = storyOf(await $.store.get('story'))
@@ -94,6 +112,7 @@ export async function winStory($, trainer) {
 // beating you on the Indigo League, steals an item. A run from them or a mon that can't fight
 // on steals nothing. A beat won meanwhile, in another session, stays won.
 export async function loseStory($, trainer, beaten) {
+  await endFight($)
   const now = await $.clock.now()
   const stolen = beaten && trainer.kind === 'rocket' && S.difficulty === 'indigo' ? await stealItem($) : null
   const story = storyOf(await $.store.get('story'))
@@ -133,7 +152,7 @@ export async function storyCommand($, typed) {
   const trainer = typed === 'jj' ? jjTrainer(badges()) : beat ? beat.trainers[Math.min(story.beats[beat.key]?.step ?? 0, beat.trainers.length - 1)] : null
   if (!trainer) return { text: 'Story beats: ' + [...S.storyBeats.map((b) => b.key), 'jj'].join(', ') + '.' }
   if (S.wild) return { text: 'Finish the battle here first.' }
-  startTrainer($, trainer)
+  await startTrainer($, trainer)
   return { text: 'You meet ' + titled(trainer) + '.' }
 }
 

@@ -34,6 +34,7 @@ import { isChampion } from './league.js'
 import { freshen, saveRecords } from './saving.js'
 import { hasKey } from '../keyitems.js'
 import { startTrainer, storyEncounter } from './story.js'
+import { storyOn } from '../story.js'
 
 const SPAWN_CHECK_TICKS = (30 * 1000) / TICK_MS
 const FIRST_WILD_MS = 5 * 60 * 1000
@@ -42,7 +43,8 @@ const WILD_EVERY_MS = [20 * 60 * 1000, 40 * 60 * 1000]
 const BIKE_EVERY_MS = [15 * 60 * 1000, 30 * 60 * 1000]
 // A wild mon at the level your Trainer level meets it at, or higher if it came higher, as a
 // legend does, a Ditto in disguise at Ditto's; one of yours come back keeps its own
-export const metPick = (pick) => (pick.runaway ? pick : { ...pick, level: Math.max(pick.level, metLevel(pick.ditto ? 'ditto' : pick.key, S.trainerLevel ?? 1, Math.random)) })
+// A Ditto in disguise is met at the level of the mon it looks like, so its level gives nothing away
+export const metPick = (pick) => (pick.runaway ? pick : { ...pick, level: Math.max(pick.level, metLevel(pick.key, S.trainerLevel ?? 1, Math.random)) })
 
 // The wait until the next encounter, in ms
 function nextWait() {
@@ -54,6 +56,9 @@ function nextWait() {
 // every 20 to 40 minutes of work however many sessions run. A session finding it due
 // claims it with its token and checks on its next call that no other session's claim
 // landed over its own before the mon shows up.
+// How long a claimed pick waits to show while it can't
+const CLAIM_KEEP_MS = 30 * 60 * 1000
+
 export async function maybeSpawn($) {
   if (S.tick - S.lastSpawnCheck < SPAWN_CHECK_TICKS) return
   S.lastSpawnCheck = S.tick
@@ -61,12 +66,18 @@ export async function maybeSpawn($) {
   if (focusOn()) return
   const pick = S.claimedPick
   S.claimedPick = null
-  if (!S.turnRunning || S.wild || isTuckedIn() || isAsleep() || isDown()) return
+  // A pick that can't show now, a battle or a Bug on, the mon resting, waits for the next check,
+  // up to CLAIM_KEEP_MS from its claim, so a legend caught or a day turned since never comes
+  if (!S.turnRunning || S.wild || isTuckedIn() || isAsleep() || isDown()) {
+    if (pick && S.nowMs - pick.claimedAt < CLAIM_KEEP_MS) S.claimedPick = pick
+    return
+  }
   const now = await $.clock.now()
+  if (pick && !(now - pick.claimedAt < CLAIM_KEEP_MS)) return
   const gate = await $.store.get('wildAt')
   if (pick?.trainer) {
     // Your rival or Team Rocket come once no other session's claim landed over this one's
-    if (gate?.by === S.sessionToken && !S.wild && !isDown()) startTrainer($, pick.trainer)
+    if (gate?.by === S.sessionToken && !S.wild && !isDown() && storyOn()) await startTrainer($, pick.trainer)
     return
   }
   if (pick) {
@@ -89,7 +100,7 @@ export async function maybeSpawn($) {
   const trainer = await storyEncounter($, now)
   if (trainer) {
     await $.store.set('wildAt', { at: now + nextWait(), by: S.sessionToken })
-    S.claimedPick = { trainer }
+    S.claimedPick = { trainer, claimedAt: now }
     return
   }
   const event = activeEvent(now)
@@ -110,7 +121,7 @@ export async function maybeSpawn($) {
     brought ??
     (await runawayPick($, now)) ??
     eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon])) ??
-    (await snorlaxHere($, now)) ??
+    (await snorlaxHere($, now, seenDex)) ??
     legendHere(seenDex) ??
     laprasSurfing() ??
     daily ??
@@ -126,6 +137,7 @@ export async function maybeSpawn($) {
   if (next.place) next.story = storyNow(next.mon, now, { place: next.place })
   next.at = next.onTrip || next.ghost ? visitIndex() : placeIndex()
   await $.store.set('wildAt', { at: now + nextWait(), by: S.sessionToken })
+  next.claimedAt = now
   S.claimedPick = next
 }
 
@@ -270,9 +282,10 @@ export async function birthdayCommand($, wanted) {
 // Snorlax asleep across the road, the first encounter of a day at a place it blocks, as on
 // Route 12 and Cycling Road in the games, once a day across the sessions: the day is kept
 // under roadBlock as it shows up
-async function snorlaxHere($, now) {
+async function snorlaxHere($, now, dex) {
   const place = placeNow()
-  if (!place?.snorlax || (await $.store.get('roadBlock')) === dayKey(now)) return null
+  // Caught, it sleeps across no road again, as it came once in the games
+  if (!place?.snorlax || isCaught(dex?.snorlax) || (await $.store.get('roadBlock')) === dayKey(now)) return null
   const snorlax = { ...encounterOf('snorlax', SNORLAX_LEVEL), asleep: true, road: true, place: place.icon + ' ' + place.name }
   // One too big for the band waits for room, the day's other mons coming meanwhile
   return visitOf(snorlax) ? snorlax : null

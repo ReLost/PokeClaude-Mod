@@ -91,8 +91,9 @@ export async function listBackups($) {
 }
 
 // The trainer's number and the Mystery box codes made and opened stay as they are, so a
-// backup from before them lets no one open their own code, or one twice
-const KEPT_ON_RESTORE = ['trainerId', 'giftCode', 'redeemed']
+// backup from before them lets no one open their own code, or one twice, and so do what's been
+// had once, the unlocks and the Master Ball, so none is rewarded again nor the ball thrown twice
+const KEPT_ON_RESTORE = ['trainerId', 'giftCode', 'redeemed', 'giftOpened', 'unlocked', 'masterBall']
 
 // Put the backup in slot back as the save, every key it lacks dropped, once the save as it
 // stands is backed up. Answers that backup and the slot holding the old save, or null when
