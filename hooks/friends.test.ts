@@ -132,3 +132,15 @@ test('a code with bytes past Unicode reads with a stand-in, never throwing', () 
   const code = 'FRND-' + toLetters([...bytes, checkOf(bytes) >>> 8, checkOf(bytes) & 255])
   expect(readFriend(code)?.name).toBe('�')
 })
+
+test("a name read from a friend's code loses what would draw nothing and is cut to 12", () => {
+  const code = friendCode({ name: 'Ab\u001b[31mcdefghijklmnopq', mon: 'psyduck', variant: 'default' })
+  expect(readFriend(code)?.name).toBe('Ab[31mcdefg')
+})
+
+test('thanks and cheers stack their turns no higher than a Soothe Bell gives', async ($, on) => {
+  const saved: Record<string, any> = { mon: 'haunter', trainer: 'Ash', trainerId: 99, showAll: true, soothe: 45, stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } } }
+  await startedWith($, on, saved, HOUR)
+  await run($, 'redeem ' + kudosCode('cheer', 5, 99, dayNumber(HOUR)))
+  expect(saved.soothe).toBe(50)
+})

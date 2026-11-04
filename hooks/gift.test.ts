@@ -89,9 +89,10 @@ test('a note hides in a code, read back whole, and a typo in it makes the code n
   expect(readCode(hidden)).toEqual({ code, trainer: FRIEND, day: 20750, note: 'Łucja: Powodzenia! 🍀' })
   expect(readCode(hidden.toLowerCase())?.note).toBe('Łucja: Powodzenia! 🍀')
   expect(withNote(code, '')).toBe(code)
+  // A typo in the note, or the note cut short, loses the note, not the box
   const typo = hidden.slice(0, -1) + (hidden.at(-1) === 'A' ? 'B' : 'A')
-  expect(readCode(typo)).toBeNull()
-  expect(readCode(code + '-A')).toBeNull()
+  expect(readCode(typo)).toEqual({ code, trainer: FRIEND, day: 20750, noteLost: true })
+  expect(readCode(code + '-A')).toEqual({ code, trainer: FRIEND, day: 20750, noteLost: true })
 })
 
 test("a note goes with a box: your name and words hidden in the code, told as your friend opens it", async ($, hooks) => {

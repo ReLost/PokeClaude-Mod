@@ -2,7 +2,7 @@
 // Pokédex, the year in review, the Box, the Bag, and the Journal, most kept between redraws.
 
 import { buddyNamed } from '../buddy.js'
-import { boxOf } from '../card.js'
+import { boxOf, CARD_KEYS } from '../card.js'
 import { dexKey } from '../dex.js'
 import { MON_TYPES, TYPES } from '../types.js'
 import { SPRITES } from '../frames.js'
@@ -38,7 +38,7 @@ import { clientKey, clientsDown } from '../clients.js'
 import { logOnce } from './errors.js'
 import {
   BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, debugCorner, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
-  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, SETTINGS_PANE_ID, YEAR_PANE_ID, yearSave,
+  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, SETTINGS_PANE_ID, YEAR_PANE_ID, yearSave,
 } from './panes.js'
 import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nextGymLine, onShowLine } from './gyms.js'
 import { isChampion, loadLeague, nextMember, teamFixes, teamRows } from './league.js'
@@ -53,7 +53,6 @@ import { loadPartyPicks } from './loading.js'
 import { inParty } from '../team.js'
 import { bagNow } from './bag.js'
 import { cardScreen } from './cardpane.js'
-import { snapshot } from '../backups.js'
 
 // A leader's picture in the Gyms tab, as big as Professor Oak in the welcome, and the shade
 // of a mon of theirs not seen yet, as the Pokédex draws one
@@ -123,16 +122,16 @@ function typeProgress(elements, types) {
 
 // The map as wide as the pane has room for, under a region that names the place under the
 // pointer and picks the one clicked, laid over it as the Pokédex's grid lays its spots
-function mapElement(elements, source) {
+function mapElement(elements, source, tab) {
   const { Box, Client, Svg } = elements
   const spots = mapSpots().map((spot, i) => ({ ...spot, press: 'travel-pick-' + i }))
   const props = { spots, aspect: MAP_SIZE[1] / MAP_SIZE[0], debug: Boolean(S.probe) }
-  const layer = clientsDown() ? [] : [Client({ key: clientKey('map-spots'), module: '../map-client.js', width: '100%', height: '100%', props })]
+  const layer = clientsDown() ? [] : [Client({ key: clientKey('map-spots-' + tab), module: '../map-client.js', width: '100%', height: '100%', props })]
   return Box({ flexDirection: 'column', position: 'relative', children: [Svg({ source, alt: 'Map of Kanto' }), Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: layer })] })
 }
 
 // Under the map the card of the place clicked on it, today's at first, and Fast Travel
-function travelSection(elements, dex) {
+function travelSection(elements, dex, tab) {
   const { Box, Text } = elements
   const journey = realPlaceIndex()
   const trip = tripIndex()
@@ -142,7 +141,7 @@ function travelSection(elements, dex) {
     Text({ dimColor: true, children: ["A click on a place shows its card here, ringed in white on the map."] }),
     ...card,
     Text({ bold: true, children: ['✈ Fast Travel'] }),
-    ...travelLines(elements, pick, journey, trip),
+    ...travelLines(elements, { pick, journey, trip }, tab),
   ]
 }
 
@@ -165,29 +164,36 @@ function placeCard({ Box, Text }, { title, caught, missing, complete, notes }) {
 
 // Fast Travel: when it opens, while closed; a trip today with its button back; or a button to
 // go to the place picked
-function travelLines(elements, pick, journey, trip) {
+function travelLines(elements, { pick, journey, trip }, tab) {
   const { Text } = elements
   if (!fastTravelOpen()) return [Text({ dimColor: true, children: ["It opens once you've worked a day at each of Kanto's " + ROUTES.length + ' places: ' + S.tourCount + ' so far.'] })]
   if (trip !== null) {
     const here = ROUTES[trip]
     return [
       Text({ children: ['On a trip to ' + here.icon + ' ' + here.name + ' today: its wild Pokémon and fishing. The journey waits at ' + ROUTES[journey].icon + ' ' + ROUTES[journey].name + '.'] }),
-      buttonsClient(elements, 'travel-back', [{ key: 'travel-back', label: '↩ Back to the journey', frame: FRAME_GREY }]),
+      buttonsClient(elements, 'travel-back-' + tab, [{ key: 'travel-back', label: '↩ Back to the journey', frame: FRAME_GREY }]),
     ]
   }
   if (S.trip?.day === dayKey(S.nowMs)) return [Text({ dimColor: true, children: ["Today's trip is over. Another tomorrow."] })]
   return [
     Text({ dimColor: true, children: ["One trip a day, to any place but today's: its wild Pokémon and fishing till the day ends. The story and the errands wait on the journey."] }),
-    ...(pick !== journey ? [buttonsClient(elements, 'travel-go', [{ key: 'travel-go', label: '✈ Travel to ' + ROUTES[pick].name, variant: 'primary', frame: FRAME_GOLD }])] : []),
+    ...(pick !== journey ? [buttonsClient(elements, 'travel-go-' + tab, [{ key: 'travel-go', label: '✈ Travel to ' + ROUTES[pick].name, variant: 'primary', frame: FRAME_GOLD }])] : []),
   ]
 }
 
 const HEALTH_MS = 60 * 1000
 
+// The save as the Card tab shows it, the keys it reads read together
+async function cardSave($) {
+  const values = await Promise.all(CARD_KEYS.map((key) => $.store.get(key)))
+  return Object.fromEntries(CARD_KEYS.map((key, i) => [key, values[i]]))
+}
+
 export function registerTabs(on) {
   // The berry garden: each plot's picture over its berry and how far it has grown, and with
   // auto garden off, buttons to plant the empty plots and pick the ripe ones
   on('ui.render', { component: 'Pane', requestId: GARDEN_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     const { Box, Text } = elements
     if (S.cozy) return Text({ children: [cozyAside('The garden and its berries').text] })
@@ -225,6 +231,7 @@ export function registerTabs(on) {
   // all eight badges are won, the run so far, and the Hall of Fame. With the badges won, the
   // Plateau's next trainer is the one shown on top, as a gym's leader is.
   on('ui.render', { component: 'Pane', requestId: GYMS_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     const { Box, Svg, Text } = elements
     if (S.cozy) return Text({ children: [cozyAside('Gyms').text] })
@@ -319,6 +326,7 @@ export function registerTabs(on) {
 
   // What the latest updates added, newest first, a version's bullets under it
   on('ui.render', { component: 'Pane', requestId: NEWS_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
     const { Box, Text } = $.ui.resolve(e)
     if (e.surface !== 'desktop') return Text({ children: [newsText()] })
     const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), ...n.items.map((item) => Text({ children: ['• ' + item] }))] })
@@ -327,6 +335,7 @@ export function registerTabs(on) {
 
   // Every setting, a row each with its buttons; in the terminal the list /pokemon settings gives
   on('ui.render', { component: 'Pane', requestId: SETTINGS_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     if (e.surface !== 'desktop') return elements.Text({ children: [settingsText()] })
     const held = heldPane(e)
@@ -341,6 +350,7 @@ export function registerTabs(on) {
   // cell. A Client draws no Svg, so the pictures are the pane's own, and the arrows and the
   // spot over each picture that takes its click and shows its name are Clients.
   on('ui.render', { component: 'Pane', requestId: DEX_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     const { Box, Text } = elements
     if (e.surface !== 'desktop') return Text({ children: ['The Pokédex grid shows on the desktop. /pokemon dex lists it here.'] })
@@ -367,7 +377,7 @@ export function registerTabs(on) {
         ...(page.types ? typeProgress(elements, page.types) : []),
         ...(page.place ? [Text({ bold: true, children: ['🗺 Kanto'] }), Text({ children: [page.place] })] : []),
         // The map here with Fast Travel under it, or a button that opens them in a tab of their own
-        ...(page.map ? [mapElement(elements, page.map), ...travelSection(elements, page.dex)] : []),
+        ...(page.map ? [mapElement(elements, page.map, 'dex'), ...travelSection(elements, page.dex, 'dex')] : []),
         ...(page.place && !page.map ? [buttonsClient(elements, 'open-map', [{ key: 'open-map', label: '🗺 Map & Fast Travel', frame: FRAME_GREY }])] : []),
       ],
     }))
@@ -375,6 +385,7 @@ export function registerTabs(on) {
 
   // Friends and Mystery Gift; Cozy mode sets the tab aside
   on('ui.render', { component: 'Pane', requestId: FRIENDS_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     if (S.cozy) return elements.Text({ children: [cozyAside('The Friends tab', 'is').text] })
     // It opens with the Trainer Card, your code carrying the card's name
@@ -391,17 +402,20 @@ export function registerTabs(on) {
 
   // The Trainer Card, simple, from the save as it stands; Cozy mode sets the card aside
   on('ui.render', { component: 'Pane', requestId: CARD_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     if (S.cozy) return elements.Text({ children: [cozyAside('The Trainer Card tab', 'is').text] })
+    if (!isOpen('card')) return elements.Text({ children: [shutReply('card').text] })
     if (e.surface !== 'desktop') return elements.Text({ children: ['The Trainer Card shows on the desktop. /pokemon card saves it as a page.'] })
     const held = heldPane(e)
     if (held) return held
-    return holdPane(elements, e, cardScreen(elements, await snapshot($), await $.clock.now()))
+    return holdPane(elements, e, cardScreen(elements, await cardSave($), await $.clock.now()))
   })
 
   // The party, the mon on show, and the buddies; in the terminal the list /pokemon party gives.
   // Cozy mode sets the party's tab aside.
   on('ui.render', { component: 'Pane', requestId: PARTY_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     if (S.cozy) return elements.Text({ children: [cozyAside('The Party tab', 'is').text] })
     if (e.surface !== 'desktop') return elements.Text({ children: [await partyText($)] })
@@ -420,6 +434,7 @@ export function registerTabs(on) {
   // Kanto's map in a tab of its own, today's place over it and Fast Travel under it, while the
   // Pokédex leaves the map out; Cozy mode sets the routes aside
   on('ui.render', { component: 'Pane', requestId: MAP_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     const { Box, Text } = elements
     if (S.cozy) return Text({ children: [cozyAside('Routes and the map').text] })
@@ -435,8 +450,8 @@ export function registerTabs(on) {
       children: [
         Text({ bold: true, children: ['🗺 Kanto'] }),
         Text({ children: [placeLine(dex)] }),
-        mapElement(elements, mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex() })),
-        ...travelSection(elements, dex),
+        mapElement(elements, mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex() }), 'map'),
+        ...travelSection(elements, dex, 'map'),
       ],
     }))
   })
@@ -444,6 +459,7 @@ export function registerTabs(on) {
   // The year in review: the year's favorite and its new species as pictures, over its
   // numbers, as /pokemon year has them
   on('ui.render', { component: 'Pane', requestId: YEAR_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     const { Box, Text } = elements
     const save = await yearSave($)
@@ -472,6 +488,7 @@ export function registerTabs(on) {
   // The box pane: your mons as a grid, a page at a time, and the one clicked's card with
   // buttons to show it or make it a buddy
   on('ui.render', { component: 'Pane', requestId: BOX_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     const { Box, Text } = elements
     if (e.surface !== 'desktop') return Text({ children: ['The box grid shows on the desktop. /pokemon box lists it here.'] })
@@ -578,6 +595,7 @@ export function registerTabs(on) {
   // The bag, a tile for each item held, and the one clicked with a button for each mon it
   // works on; in the terminal the list /pokemon bag gives
   on('ui.render', { component: 'Pane', requestId: BAG_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     if (S.cozy) return elements.Text({ children: [cozyAside('Items').text] })
     if (e.surface !== 'desktop') return elements.Text({ children: [bagText(bagOf(await $.store.get('bag')))] })
@@ -587,6 +605,7 @@ export function registerTabs(on) {
   // The journal pane: the latest entries by day, a page at a time, each with its mon's
   // picture or its icon. Shown, it clears the count on its tab.
   on('ui.render', { component: 'Pane', requestId: JOURNAL_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     const { Box, Svg, Text } = elements
     if (S.journalUnread > 0 && (await $.ui.panes()).find((p) => p.id === JOURNAL_PANE_ID)?.isShown) {

@@ -2,21 +2,21 @@
 // care owed for a pet or a berry, how tired a full context makes the mon, and the Trainer
 // Card's unlocks.
 
-import { BUDDY_XP_SHARE, canShowBuddy } from '../buddy.js'
+import { BUDDY_XP_SHARE, callBuddy, canShowBuddy } from '../buddy.js'
 import { RECORD_KEYS, renamedUnlocks, unlocksOf } from '../card.js'
 import { activeEvent } from '../events.js'
 import { levelEvolutionOf } from '../evolutions.js'
 import { DOZE_STAGE, tirednessOf } from '../fatigue.js'
 import { dropFor, LUCKY_XP, SOOTHE_FRIENDSHIP } from '../items.js'
 import { dayKey } from '../journal.js'
-import { careOf, turnXp } from '../levels.js'
+import { careOf, turnXp, xpAt } from '../levels.js'
 import { bumpStat, statNow } from '../meters.js'
 import { displayName } from '../names.js'
-import { bumpFriendship, FRIENDSHIP, friendshipWords, knownMoves, levelOf, nameOf, ownsKind, readyToEvolve, ribbonsAt, togetherOf, xpOf } from '../records.js'
+import { bumpFriendship, favoriteBerryOf, FRIENDSHIP, friendshipWords, knownMoves, levelOf, movesLearnedSince, nameOf, ownsKind, readyToEvolve, ribbonsAt, togetherOf, tricksOf, xpOf } from '../records.js'
 import { realPlaceIndex } from '../routes.js'
 import { S } from '../state.js'
 import { isDown, isFainted, isGone, isPetted, markActive } from '../status.js'
-import { andList } from '../texts.js'
+import { andList, berryTitle } from '../texts.js'
 import { TM_USES, withToolCalls } from '../tms.js'
 import { isOpen } from '../trainerlevel.js'
 import { giveItem, spendTurn } from './bag.js'
@@ -121,13 +121,24 @@ export async function announceUnlocks($) {
 // Friendship changes by amount, and the journal notes it passing into other words
 export function befriend($, name, amount) {
   const was = friendshipWords(name)
+  const knew = tricksOf(name)
   const soothed = amount > 0 && name === S.mon && S.sootheTurns > 0
   // An event like Valentine's Day grows friendship faster
   const boost = amount > 0 ? (activeEvent(S.nowMs)?.friendship ?? 1) : 1
   bumpFriendship(name, (soothed ? amount * SOOTHE_FRIENDSHIP : amount) * boost)
   const now = friendshipWords(name)
   if (now !== was) note($, 'friend', nameOf(name) + ' is now ' + now, name)
+  const told = S.stats[name]?.tricks ?? knew
+  const fresh = tricksOf(name).filter((t) => !told.includes(t))
+  if (S.stats[name] && (fresh.length > 0 || !S.stats[name].tricks)) S.stats[name] = { ...S.stats[name], tricks: [...told, ...fresh] }
+  for (const trick of fresh) {
+    toast($, '🎩 ' + nameOf(name) + ' learned a trick: the ' + trick + '!' + (name === S.mon ? ' Pet it now and then to see it.' : ' Pet it now and then on show to see it.'))
+    note($, 'friend', nameOf(name) + ' learned a trick: the ' + trick, name)
+  }
 }
+
+// A berry a mon loves grows its friendship twice as much, and it hops for it; the first one it
+// eats tells you which it is
 
 const PET_HAPPINESS = 25
 export const STAT_REDRAW_TICKS = 1200
@@ -156,13 +167,27 @@ export function stepOwed($) {
 
 async function payOwed($, gains) {
   S.nowMs = await $.clock.now()
-  const names = [...new Set(gains.map((g) => g.name))]
-  await freshen($, names)
-  for (const { name, friendship, upTo, fed, ...meters } of gains) {
+  const asked = [...new Set(gains.map((g) => g.name))]
+  await freshen($, asked)
+  // The mon on show is kept even with no record yet, as a pet or a feed starts its record
+  const kept = (name) => name === S.mon || S.stats[name]
+  const names = asked.filter(kept)
+  for (const { name, friendship, upTo, fed, berry, ...meters } of gains.filter((g) => kept(g.name))) {
     for (const [key, amount] of Object.entries(meters)) bumpStat(key, upTo == null ? amount : Math.min(amount, Math.max(0, upTo - statNow(name, key))), name)
     if (friendship) befriend($, name, friendship)
   }
+  const lovedGains = gains.filter((g) => g.fed && kept(g.name) && g.berry === favoriteBerryOf(g.name))
+  for (const { name, friendship } of lovedGains) {
+    befriend($, name, friendship)
+    if (name === S.mon) S.hopStart = S.tick
+  }
+  const found = [...new Set(lovedGains.map((g) => g.name))].filter((name) => S.stats[name]?.lovesBerry !== favoriteBerryOf(name))
+  for (const name of found) S.stats[name] = { ...S.stats[name], lovesBerry: favoriteBerryOf(name) }
   await saveRecords($, names)
+  for (const name of found) {
+    toast($, '💖 ' + nameOf(name) + "'s favorite berry is the " + berryTitle(favoriteBerryOf(name)) + '!')
+    note($, 'friend', nameOf(name) + "'s favorite berry is the " + berryTitle(favoriteBerryOf(name)), name)
+  }
   $.ui.invalidate('ui.render')
   // A feed counts once its berry is eaten: for the card, the day's quests, and the errands
   for (const { name } of gains.filter((g) => g.fed)) {
@@ -200,7 +225,7 @@ export async function gainXp($, durationMs) {
   const gained = Math.round(turnXp({ level: was, durationMs, care }) * (rested > 0 ? RESTED_XP : 1) * (lucky > 0 ? LUCKY_XP : 1))
   S.stats[S.mon] = { ...S.stats[S.mon], xp: xpOf(S.mon) + gained }
   befriend($, S.mon, (caredFor ? FRIENDSHIP.turn : 0) + FRIENDSHIP.level * (levelOf(S.mon) - was))
-  const earning = buddies.filter((name) => !isFainted(name))
+  const earning = buddies.filter((name) => S.stats[name] && !isFainted(name))
   const levels = new Map(earning.map((name) => [name, levelOf(name)]))
   for (const name of earning) {
     S.stats[name] = { ...S.stats[name], xp: xpOf(name) + Math.round(gained * BUDDY_XP_SHARE) }
@@ -220,7 +245,10 @@ export async function gainXp($, durationMs) {
 // A turn spent with you, on show or as a buddy, in the mon's diary: its time, the turn, the
 // day, once a day, and the time at today's place. A ribbon its hours earn is told, but not
 // in Cozy mode.
-function spendTogether($, name, durationMs) {
+// A turn spanning a night's wait or a sleeping laptop counts an hour together at most
+const TOGETHER_TURN_MS = 60 * 60 * 1000
+function spendTogether($, name, turnMs) {
+  const durationMs = Math.min(turnMs, TOGETHER_TURN_MS)
   const was = togetherOf(name) ?? { ms: 0, turns: 0, days: 0, day: null }
   const day = dayKey(S.nowMs)
   const place = realPlaceIndex()
@@ -252,12 +280,30 @@ export async function crewXp($, id, durationMs) {
   buddyGrew($, name, was)
 }
 
+// A spar with a buddy earns the mon on show and the buddy a hundredth of a level each
+const SPAR_SHARE = 0.01
+export async function sparXp($, buddy) {
+  S.nowMs = await $.clock.now()
+  const asked = [S.mon, buddy].filter((name) => S.stats[name] && !isFainted(name) && !isGone(name))
+  await freshen($, asked)
+  const names = asked.filter((name) => S.stats[name])
+  const was = Object.fromEntries(names.map((name) => [name, levelOf(name)]))
+  for (const name of names) S.stats[name] = { ...S.stats[name], xp: xpOf(name) + Math.max(1, Math.round((xpAt(was[name] + 1) - xpAt(was[name])) * SPAR_SHARE)) }
+  await saveStats($, names)
+  for (const name of names) {
+    if (name === S.mon) monGrew($, was[name])
+    else buddyGrew($, name, was[name])
+  }
+}
+
 // The mon on show that grew past was toasts its new level once, and an evolution it
 // reached is due, or waits for /pokemon evolve with autoevolve off
 export function monGrew($, was) {
   const level = levelOf(S.mon)
   if (level === was) return
   toast($, nameOf(S.mon) + ' grew to Lv. ' + level + '!')
+  announceMoves($, S.mon, was)
+  callBuddy('cheer')
   noteMilestone($, S.mon, was)
   tally($, 'levels', S.mon, level - was)
   $.ui.invalidate('ui.render')
@@ -278,10 +324,19 @@ export function buddyGrew($, name, was) {
   const evolution = levelEvolutionOf(name)
   const ready = evolution && level >= evolution.level && was < evolution.level && !ownsKind(evolution.into)
   toast($, nameOf(name) + ' grew to Lv. ' + level + '!' + (ready ? ' It can evolve into ' + displayName(evolution.into) + ' once you show it with /pokemon ' + name + '.' : ''))
+  announceMoves($, name, was)
   noteMilestone($, name, was)
   tally($, 'levels', name, level - was)
   if (ready) note($, 'level', nameOf(name) + ' can evolve into ' + displayName(evolution.into), name)
   $.ui.invalidate('ui.render')
+}
+
+// Each move a mon learned growing past was, toasted and noted in the journal
+function announceMoves($, name, was) {
+  for (const move of movesLearnedSince(name, was)) {
+    smallToast($, nameOf(name) + ' learned ' + move + '!')
+    note($, 'level', nameOf(name) + ' learned ' + move, name)
+  }
 }
 
 // The journal notes every LEVEL_MILESTONE levels a mon grows past

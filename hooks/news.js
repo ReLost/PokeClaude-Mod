@@ -4,6 +4,22 @@
 
 export const NEWS = [
   {
+    version: '0.75.0',
+    items: [
+      "Buddies keep your mon company: now and then, while your mon is free, a buddy leaves its row and walks into your mon's, hearts rise as they meet, and they kick a ball to each other a while, a little happier for it; with a buddy out your mon eats its berry's edges, still a full feed, and drops the middle to each buddy, which walks over and eats it, even when your mon is already full; and asleep with your mon, a buddy walks home under it to nap.",
+      "Each play is a game picked at random: ball, or one of its type or your mon's, a floating ball for Psychic types, hide-and-seek for Ghosts, splashing for Water, sparks for Electric; now and then a friendly spar instead, and once a day a gift for the Bag. Cozy mode keeps the visits and leaves spars and gifts out.",
+      "Buddies come over to cheer your mon's new level, a catch, a badge, or an evolution, keep it company after failed calls or a faint, and greet you back after a break; each kind of visit noted in the journal once a day.",
+      "Lighter tabs: a journal entry or a mon's records now draw again only the tabs that show them, not every tab, the Trainer Card reads only what it shows, the tabs check the save only for the tabs open, and a quiet tab draws again once an hour, not every minute, so the desktop gets less to draw while Claude works.",
+      "In a fight your buddies cheer your mon on, named as the foe arrives, each lending a Helping Hand: 10% more to its moves.",
+      "More with buddies: a race across your mon's strip, the faster by level winning; games two types make together, steam for Fire and Water, a little storm for Electric and Water, a flower for Grass and Water; a buddy copying a move your mon just used, not always well; with auto feed on, a buddy bringing your hungry mon its berry; tests that pass bring a buddy over to cheer, tests that fail to comfort; and once a battle, a buddy close to your mon and to you joining its move, the hit landing half again as hard.",
+      "Games grow livelier: now and then a kick falls short and its kicker runs after the ball; the floating ball is lobbed from head to head, and the Psychic of the two lifts the other off the ground a while; hide-and-seek has the buddy fade away and pop up on either side of your mon. And a buddy and your mon grow a bond with every game they finish: at 10 they dance together, at 25 one gives the other a piggyback ride, a Ghost floating over it, and at 50 the buddy teaches your mon one of its moves now and then, once a day at most. The Party tab shows each buddy's bond; Cozy mode grows no bond and leaves dances and rides out, but a bond earned before still teaches its moves.",
+      "Anniversaries: a year to the day after you met your mon or a buddy, and every year after, a buddy brings a cake, the day is noted in the journal, and a Rare Candy goes in the Bag, Cozy mode leaving it out. Mons met before dates were kept get theirs from the Pokédex, written down once.",
+      "Each kind of mon has a favorite berry, growing its friendship twice as fast, found out the first time it eats one; and as a mon grows fond of you it learns tricks, the spin, the dance, and the flip, playing one now and then when petted. /pokemon stats shows both.",
+      "Mon size in Settings, or /pokemon monsize: large, big, medium, or small caps how big the mon grows on the desktop as the pane widens; big is the size it always had.",
+      "Moves come with levels: a mon knows its first two moves from the start and learns the rest as it grows, all of them before it evolves, each one toasted and noted in the journal. An evolved mon takes its new form's moves, those its level has reached.",
+    ],
+  },
+  {
     version: '0.74.0',
     items: [
       "Friends: /pokemon friend gives your code and adds a friend's, and once a day at most their partner drops by your scene while you work, hopping with a heart beside your mon.",

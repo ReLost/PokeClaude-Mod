@@ -81,7 +81,33 @@ party remove <mon>` pick the party yourself, and then mons come out in their ord
 out again, and `party picked` keeps the party as it stands to pick from. A buddy is one of
 the party's five, walking beside the mon on show rather than working: `/pokemon buddy <mon>`
 brings it into the party, added to the picks when you pick them, or, a party you pick being full, says so; a party picking itself makes room by its last, and a mon at work for a subagent becomes a buddy once it's done, and one taken out of the party
-goes back in its ball. On the desktop the
+goes back in its ball. A buddy keeps the mon on show company, Cozy mode too: after about 10
+minutes, give or take 3, of the mon free and awake, a buddy small enough for the mon's strip
+walks off its row to the left, into the strip as a friend's partner visits, to a spot left of
+the mon, which goes home for it; hearts rise over both as it gets there, they kick a ball to
+each other for 10 seconds, each hopping as it kicks, and it walks back out and comes out of its
+ball in its own row, 5 happiness each. The game is the first of the buddy's types, then the
+mon's, that has one: a ball floating between them for Psychic, hide-and-seek for Ghost, the
+buddy hiding and popping up nearer every other time, the mon starting with a "!", splashed drops for
+Water, a spark at each high five for Electric, and ball for the rest, headed over them when
+they stand too close to kick it. One play in 4 is a friendly spar instead, lunges and sparks,
+each earning a hundredth of a level; and once a day, the Bag open, the buddy brings a berry or a
+Potion for the Bag. The buddy comes over too, Claude working or not, to cheer when the mon grows a level,
+a catch is made, or a badge won, watching an evolution to its end; to keep the mon company,
+a heart in its bubble, as a run of failed calls begins or after a faint, as long as it lasts, 30 s
+at most; and to
+greet you as a session starts or 30 minutes after the last turn ended. Each kind of visit is
+noted in the journal once a day, in every session, under Growth, and a gift as an item found.
+A visit takes one buddy at a time, out of its ball, awake, not fainted or healing, with room
+for its body left of the mon's, and ends early, nothing paid for it, when a foe comes, or when
+the buddy is put away or reset. Cozy mode leaves spars and gifts out. With debug,
+`/pokemon play [kind|game]` calls one now; with a
+buddy out, the mon eats a berry counted as a feed from its edges in, half, and the middle half
+drops into each buddy's row out, awake, and with no berry of its own, which walks over and eats
+it, for half the berry's food and happiness, not counted as a feed of its own; a mon already
+full, which would just nibble it, nibbles half and drops the rest all the same; asleep with the mon, it walks home under it before it naps;
+and while the mon fights a foe in its own strip, each buddy out and awake hops to cheer it
+on, named in the foe's toast, and lends a Helping Hand: 10% more to each of the mon's hits. On the desktop the
 👥 Party tab, a button along the pane's top, shows the mon on show and the party, its buddies ☆ among it,
 each with its picture, level, HP bar, and what it's up to (free, working with the tool its
 subagent runs or its thinking, a ☆ buddy beside the mon on show, fainted, at the
@@ -450,7 +476,7 @@ Below 4 rows it shows a line of text instead, like `Pikachu Lv 12 ●●●●�
 | `/pokemon shiny`, `/pokemon default` | Pick a variant, saved across sessions. In Trainer mode shiny only for a mon of a kind caught or hatched shiny |
 | `/pokemon wander` | Toggle idle wandering (on by default) |
 | `/pokemon pet` | Pet the mon. A sleeping mon stays asleep. Counts pets across sessions |
-| `/pokemon feed` | Toss it a random oran 🫐, pecha 🍑, razz 🍓, or sitrus 🍋 berry |
+| `/pokemon feed` | Toss it a random oran 🫐, pecha 🍑, razz 🍓, or sitrus 🍋 berry; with buddies out it eats the edges and drops the middle to them, full or not |
 | `/pokemon attack` | Use a random move from the mon's moveset |
 | `/pokemon attack <move>` | Use a named move, ignoring case, spaces, and dashes |
 | `/pokemon moves`, `/pokemon attack list` | List the active mon's moves, the ones TMs taught it marked (TM), and the TM it's closest to. A gym leader's TM in the bag teaches its move to any mon that doesn't know it: `/pokemon use tm34 bide pikachu`, or its button in the Bag tab. The mon on show learns a move from the tools Claude calls: at 50 calls of one it learns that tool's move for good, as a TM teaches one in the games. Grep and Glob teach Supersonic, Read Psychic, Edit Cut, Write Swift, Bash Thunderbolt, an agent Double Team, a web search or fetch Fly, the todo list Focus Energy, a question for you Sing, a skill Transform, and an MCP tool Tri Attack. Each mon counts its own calls, while it's on show |

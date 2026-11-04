@@ -14,6 +14,8 @@ test('/pokemon card png takes a picture of the simple card with a browser with n
   const written = new Set<string>()
   on('fs.write', ($, e) => (written.add(slashed(e.path)), { value: undefined }))
   on('fs.exists', ($, e) => ({ value: written.has(slashed(e.path)) }))
+  // A picture written now, as the browser just took it
+  on('fs.stat', ($, e) => ({ value: { kind: 'file', size: written.has(slashed(e.path)) ? 1 : 0, mtimeMs: written.has(slashed(e.path)) ? Number.MAX_SAFE_INTEGER : 0, isLink: false } }))
   on('process.run', ($, e) => {
     ran.push([...e.argv])
     // The browser writes its picture where it's told
@@ -87,12 +89,12 @@ test("the Friends tab adds a friend from a pasted code, makes and copies a box w
   const row = JSON.stringify(await tab.drawn())
   expect(row).toContain('Misty · Psyduck · 💞 Acquaintance')
   expect(row).toContain('Lv. 7 · 5 🏅 · 82 caught')
-  await tab.press({ key: 'friend-cheer-0', in: 'friend-row-0' })
+  await tab.press({ key: 'friend-cheer-t' + 0x1234abcd, in: 'friend-row-0' })
   // A friend's whole line pasted in the field adds them as the code alone does
   await tab.post({ friendCode: '/pokemon friend ' + friendCode({ name: 'Brock', mon: 'onix', variant: 'default' }) }, { in: 'friendCode' })
   expect(saved.friends.map((f) => f.name)).toEqual(['Misty', 'Brock'])
   await clock.advance(100)
-  await tab.press({ key: 'friend-remove-1', in: 'friend-row-1' })
+  await tab.press({ key: 'friend-remove-nBrock', in: 'friend-row-1' })
   expect(saved.friends.map((f) => f.name)).toEqual(['Misty'])
   expect(copied.at(-1)).toMatch(/^\/pokemon redeem CHEER-/)
   await tab.press({ key: 'gift-make', in: 'gift-actions' })

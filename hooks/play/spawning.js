@@ -117,6 +117,8 @@ export async function maybeSpawn($) {
   })
   // The mon of the day comes once the Pokédex is open to show it
   const daily = isOpen('collection') ? dailyPick(seenDex, now, Math.random) : null
+  // The random pool rolls its own shininess; a mon picked any other way takes the roll here
+  let pooled = false
   const next =
     brought ??
     (await runawayPick($, now)) ??
@@ -125,11 +127,12 @@ export async function maybeSpawn($) {
     legendHere(seenDex) ??
     laprasSurfing() ??
     daily ??
-    chancePick(seenDex)
+    ((pooled = true), chancePick(seenDex))
   markDaily(next, seenDex, now)
   // At the Pokémon Tower without the Silph Scope, its mons come as ghosts, never shiny
   if (!next.runaway && !brought && !next.daily && !next.place && isGhostHere(next.key)) next.ghost = true
-  if (!next.ghost && shinyRolled(next, seenDex, Math.random, twiceAsShiny(event, next.mon) ? 1 : 0)) next.variant = 'shiny'
+  const rolls = (twiceAsShiny(event, next.mon) ? 1 : 0) + (pooled || brought ? 0 : 1)
+  if (!next.ghost && shinyRolled(next, seenDex, Math.random, rolls)) next.variant = 'shiny'
   if (!visitOf(next)) return
   if (!next.runaway && !brought && !next.daily && !next.place && !next.ghost) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
   Object.assign(next, metPick(next))
@@ -190,14 +193,23 @@ const DOWNPOUR_FAILS = 6
 const CLEAN_MS = 2 * 60 * 60 * 1000
 const OLD_FILE_MS = 365 * 24 * 60 * 60 * 1000
 
+// The most files a session asks git about before it starts over, and how long it waits
+const CHECKED_FILES = 5000
+const GIT_WAIT_MS = 5000
+
 // Whether the file last read or edited, looked up once, was last committed over a year ago
 async function dugIntoOldFile($, now) {
   const file = S.lastFile
   if (!file || S.checkedFiles.has(file)) return false
+  // Kept to a few thousand files a session
+  if (S.checkedFiles.size >= CHECKED_FILES) S.checkedFiles.clear()
   S.checkedFiles.add(file)
   const dir = file.replace(/[\\/][^\\/]*$/, '') || '.'
   try {
-    const { exitCode, stdout } = await $.process.run(['git', '-C', dir, 'log', '-1', '--format=%ct', '--', file])
+    // A repo's own config may name programs for git to run, as a signature check or a file
+    // monitor would, so those are turned off for the one log asked of it
+    const argv = ['git', '-c', 'core.fsmonitor=false', '-C', dir, 'log', '--no-show-signature', '-1', '--format=%ct', '--', file]
+    const { exitCode, stdout } = await $.process.run(argv, { timeoutMs: GIT_WAIT_MS })
     const at = Number(stdout.trim()) * 1000
     S.oldFileDue = exitCode === 0 && at > 0 && now - at > OLD_FILE_MS
     if (S.oldFileDue) S.oldFile = { file, at }

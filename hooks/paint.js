@@ -1,8 +1,8 @@
 import { HEART_CELL, HEART_ICON, HEART_TOP, METER_STYLES, stampPixel } from './art.js'
 import { buddyRows } from './buddy.js'
-import { DEFAULT_COLOR, IMAGE_UP, IMAGE_WAIT_TICKS, SCENE_MAX_PX } from './constants.js'
+import { DEFAULT_COLOR, IMAGE_UP, IMAGE_WAIT_TICKS } from './constants.js'
 import { SPRITES } from './frames.js'
-import { bandRows, bandZoom, isSmall, sceneColumns, underPanel } from './layout.js'
+import { bandRows, bandZoom, isSmall, sceneColumns, sceneMaxPx, underPanel } from './layout.js'
 import { STAT_ICONS } from './meters.js'
 import { encodePng } from './png.js'
 import { buddyFrame, frameNow } from './scene.js'
@@ -152,7 +152,8 @@ export function cellsNow() {
 const hexOf = (color) => '#' + color.toString(16).padStart(6, '0')
 
 // Each color's pixels as one path of rectangles: a run of one color in a row, grown down over
-// the rows under it that repeat the run, so the SVG sent many times a second stays small
+// the rows under it that repeat the run, so the SVG sent many times a second stays small. Each
+// rectangle's path is left open, as a fill closes it all the same.
 function runsOf(pixelAt, width, height) {
   const rects = []
   const below = new Map()
@@ -181,7 +182,7 @@ function runsOf(pixelAt, width, height) {
     }
   }
   const runs = new Map()
-  for (const { color, left, top, width: w, bottom } of rects) runs.set(color, (runs.get(color) ?? '') + `M${left} ${top}h${w}v${bottom - top}h${-w}z`)
+  for (const { color, left, top, width: w, bottom } of rects) runs.set(color, (runs.get(color) ?? '') + `M${left} ${top}h${w}v${bottom - top}h${-w}`)
   return runs
 }
 
@@ -209,10 +210,10 @@ function frameSvg(at, glyphs, width, height, blank = () => false) {
     const [cx, cy] = cell.split(',').map(Number)
     if (cx < 0 || cx >= width || cy < 0 || cy >= height / 2) continue
     const under = at(cx, cy * 2) ?? at(cx, cy * 2 + 1)
-    if (under !== null) fill(under, `M${cx} ${cy * 2}h1v2h-1z`)
+    if (under !== null) fill(under, `M${cx} ${cy * 2}h1v2h-1`)
     text += `<text x="${cx + 0.5}" y="${cy * 2 + 1.6}" fill="${hexOf(color)}">&#${code};</text>`
   }
-  return svgOf(runs, width, height, text).replace('<svg ', `<svg width="${Math.round(width * SCENE_MAX_PX)}" height="${Math.round(height * SCENE_MAX_PX)}" `)
+  return svgOf(runs, width, height, text).replace('<svg ', `<svg width="${Math.round(width * sceneMaxPx())}" height="${Math.round(height * sceneMaxPx())}" `)
 }
 
 // Stamps over a width by height pixel box as SVG, the first stamp holding a pixel drawing it

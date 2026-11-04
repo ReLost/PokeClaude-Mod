@@ -8,7 +8,7 @@ import { S } from './state.js'
 import { isFainted, isHealing } from './status.js'
 import { crewWanted } from './team.js'
 import { battleColumns, foeSpotX, foeX, isAtBuddy, isOnStage } from './wild.js'
-import { SIZES, zoomFor } from './zoom.js'
+import { MON_SIZES, SIZES, zoomFor } from './zoom.js'
 import { meterColumns } from './meters.js'
 
 // Where the band's parts go: its rows, columns, and scale, the strip, the mon's home at
@@ -41,6 +41,8 @@ const homeRows = () => {
   if (isFainted(S.mon)) return Math.max(rowsOf(S.mon), dizzyRows(S.mon))
   if (S.evolving) return Math.max(rowsOf(S.evolving.from), rowsOf(S.evolving.into))
   if (S.attack?.move.effect === 'transform') return Math.max(rowsOf(S.mon), rowsOf(S.attack.swap))
+  // A ride or a lift needs the rows over the two of them
+  if (S.visitor?.rows) return Math.max(rowsOf(S.mon), S.visitor.rows)
   return rowsOf(S.mon)
 }
 // A foe on stage makes the band tall enough for it too, and so does a party mon out
@@ -135,7 +137,9 @@ export function stripTarget(bodyColumns) {
 // meters' column at its widest, a meter's button or the battle's beside it, the pane's right
 // margin, and the bubble's room, as near as the desktop's cell width tells
 const METERS_SLACK = 8
-const wideStrip = (bodyColumns) => Math.floor(((bodyColumns - meterColumns() - METERS_SLACK - 3) * DESKTOP_CELL_PX) / SCENE_MAX_PX) - BUBBLE_SPAN
+const wideStrip = (bodyColumns) => Math.floor(((bodyColumns - meterColumns() - METERS_SLACK - 3) * DESKTOP_CELL_PX) / sceneMaxPx()) - BUBBLE_SPAN
+// The most CSS pixels a scene's pixel takes on the desktop, at the chosen /pokemon monsize
+export const sceneMaxPx = () => SCENE_MAX_PX * MON_SIZES[S.monSize]
 
 // The foe's spot facing the home mon, and the column just out of sight past the scene's
 // left edge, or in a buddy's row, facing that buddy at its home

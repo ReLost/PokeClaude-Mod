@@ -43,7 +43,7 @@ export function readFriend(typed) {
   if (payload.length !== size || read.bytes.length < size + 2) return null
   const check = (read.bytes[size] << 8) | read.bytes[size + 1]
   if (checkOf(payload) !== check || !DEX[number - 1]) return null
-  const name = utf8Text(payload.slice(3, 3 + length)).trim()
+  const name = [...utf8Text(payload.slice(3, 3 + length)).replace(/\p{C}/gu, '')].slice(0, NAME_MAX).join('').trim()
   if (!name) return null
   const friend = { name, mon: DEX[number - 1], variant: flags & SHINY ? 'shiny' : 'default' }
   if (!(flags & STATS)) return friend
@@ -69,6 +69,10 @@ export const rankOf = (points) => BOND_RANKS.findLast((r) => points >= r.at)
 export const bondsOf = (saved) =>
   saved && typeof saved === 'object' && !Array.isArray(saved) ? Object.fromEntries(Object.entries(saved).filter(([, points]) => Number.isInteger(points) && points > 0)) : {}
 
+// A friend's key for the Friends tab's buttons: their trainer number, or their name from an
+// older code, so a press finds them however the list has moved
+export const friendKey = (f) => (f.trainer ? 't' + f.trainer : 'n' + f.name)
+
 // Whether two entries are the same friend: one trainer number, or, from a code before them,
 // one name
 export const sameFriend = (a, b) => (a.trainer && b.trainer ? a.trainer === b.trainer : a.name.toLowerCase() === b.name.toLowerCase())
@@ -84,12 +88,14 @@ export const friendsOf = (saved) =>
 // visit, as { x, facing, staying }, or null once it's gone.
 export const VISIT_STAY_TICKS = 200
 const STEP_TICKS = 2
-// How long a visit lasts, its walks in and out with its stay
-export const visitTicks = (width, stop) => 2 * (stop + width) * STEP_TICKS + VISIT_STAY_TICKS
-export function visitorAt(age, width, stop) {
-  const walk = (stop + width) * STEP_TICKS
+// How long the walk in takes, and the whole visit, its walks in and out with its stay; a
+// visit stays VISIT_STAY_TICKS unless it says otherwise, as a buddy come to play does
+export const walkInTicks = (width, stop) => (stop + width) * STEP_TICKS
+export const visitTicks = (width, stop, stay = VISIT_STAY_TICKS) => 2 * walkInTicks(width, stop) + stay
+export function visitorAt(age, width, stop, stay = VISIT_STAY_TICKS) {
+  const walk = walkInTicks(width, stop)
   if (age < walk) return { x: -width + Math.floor(age / STEP_TICKS), facing: 'right', staying: false }
-  if (age < walk + VISIT_STAY_TICKS) return { x: stop, facing: 'right', staying: true }
-  const x = stop - Math.floor((age - walk - VISIT_STAY_TICKS) / STEP_TICKS)
+  if (age < walk + stay) return { x: stop, facing: 'right', staying: true }
+  const x = stop - Math.floor((age - walk - stay) / STEP_TICKS)
   return x <= -width ? null : { x, facing: 'left', staying: false }
 }

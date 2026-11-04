@@ -6,6 +6,7 @@ import { TICK_MS } from '../constants.js'
 import { joinCrew } from '../crew.js'
 import { dayKey } from '../journal.js'
 import { clampX, homeX, isHome } from '../layout.js'
+import { hpOf, withHp } from '../hp.js'
 import { bumpStat, STATS } from '../meters.js'
 import { displayName } from '../names.js'
 import { presentsOf } from '../present.js'
@@ -26,7 +27,7 @@ import { freshen, saveRecords, saveStats, statSaving, statWrites } from './savin
 import { leaveBand, switchTo } from './switching.js'
 import { gymsOf, leagueStateOf } from '../gyms.js'
 import { caughtCountOf } from '../dex.js'
-import { panesChanged } from './panes.js'
+import { panesChanged, tabsChanged, tabsShowing } from './panes.js'
 import { errandsOf } from '../errands.js'
 import { storyOf } from '../story.js'
 import { toast } from './toasts.js'
@@ -38,10 +39,13 @@ import { maybeVisit } from './friending.js'
 // Saves both meters as they are now before the drain rate changes, so the slower
 // rate only covers the time asleep. The buddies are tucked in and woken with the mon.
 export async function setAsleep($, asleep) {
-  const names = [S.mon, ...S.buddies.filter(canShowBuddy).map((b) => b.name)]
-  await freshen($, names)
+  const asked = [S.mon, ...S.buddies.filter(canShowBuddy).map((b) => b.name)]
+  await freshen($, asked)
+  const names = asked.filter((name) => name === S.mon || S.stats[name])
   for (const name of names) {
     for (const key of Object.keys(STATS)) bumpStat(key, 0, name)
+    // HP as it is now, so the pace that changes covers only the time from here
+    if (S.stats[name]?.hp) S.stats[name] = withHp(name, hpOf(name))
     S.stats[name] = { ...S.stats[name], asleep }
   }
   await saveStats($, names)
@@ -114,6 +118,7 @@ async function followPick($) {
   await freshen($, [pick])
   if (isGone(pick)) return false
   await switchTo($, pick, { save: false })
+  gymSwitched()
   S.sentCells = null
   $.ui.invalidate('ui.render')
   return true
@@ -171,6 +176,7 @@ export async function syncSessions($) {
   } else {
     const wasFainted = isFainted(S.mon)
     S.stats[S.mon] = theirs
+    tabsChanged(tabsShowing('stats'))
     if (!wasFainted && isFainted(S.mon)) toast($, nameOf(S.mon) + ' fainted! /pokemon revive takes it to a Pokémon Center.')
   }
   $.ui.invalidate('ui.render')
@@ -239,6 +245,7 @@ async function syncBonuses($) {
   const route = routeOf(await $.store.get('route'))
   if (JSON.stringify(route) !== JSON.stringify(S.route)) {
     S.route = route
+    panesChanged()
     $.ui.invalidate('ui.render')
   }
   // Read first, so a present that started opening meanwhile keeps the list it opened from

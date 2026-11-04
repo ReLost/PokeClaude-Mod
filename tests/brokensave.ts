@@ -11,7 +11,7 @@ export const KEYS = [
   'daycareTurns', 'debug', 'dex', 'dexFlavor', 'difficulty', 'egg', 'eggTurns', 'emoji', 'eventGift', 'eventSeen',
   'events', 'evolved', 'favorite', 'feeds', 'foesFight', 'giftCode', 'graveyard', 'hatched', 'images', 'journal', 'lastYear',
   'lucky', 'mewAt', 'mode', 'mon', 'motion', 'needs', 'nuzlocke', 'pane', 'paneButtons', 'paneWidth', 'partyAgents',
-  'partyPicks', 'pets', 'presents', 'questing', 'quests', 'redeemed', 'bonds', 'kudosOpened', 'rested', 'seenAt', 'shinyEggDue', 'size', 'soothe',
+  'partyPicks', 'pets', 'presents', 'questing', 'quests', 'redeemed', 'bonds', 'kudosOpened', 'rested', 'seenAt', 'shinyEggDue', 'size', 'monSize', 'soothe',
   'stats', 'streak', 'sync', 'tipsSeen', 'toolsSeen', 'trainer', 'trainerId', 'turnsTotal', 'tutorial', 'unlocked', 'variant',
   'wander', 'weather', 'week', 'wildAt', 'year', 'yearShown', 'autoCatch', 'autoFeed',
   'gyms', 'league', 'tradesOut', 'tradesIn',

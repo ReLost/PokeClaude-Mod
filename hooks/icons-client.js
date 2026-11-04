@@ -55,6 +55,7 @@ export default function Icons(props, surface) {
     const covered = Math.min(j, Math.ceil((width + 1) / stride))
     // No wider than the room left of the icon, a column short of it, so the line keeps its width
     const room = startOf(l) + j * stride - 1
+    if (room < 1) return line.map(cell)
     const slot = Math.min(Math.max(width, covered * stride - 1), room)
     // The cells don't give way, and the tip, on one line, is cut short only where room runs out
     const chip = Box({ key: 'chip', width: slot, flexShrink: 0, justifyContent: 'flex-end', children: [Box({ flexShrink: 1, minWidth: 0, paddingX: 1, backgroundColor: 'text', children: [Text({ color: 'inverseText', wrap: 'truncate-end', children: [tip] })] })] })

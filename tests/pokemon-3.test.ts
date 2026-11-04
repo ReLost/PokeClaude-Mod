@@ -374,7 +374,7 @@ test('/pokemon list names every mon, and the hint and status stay short', async 
   on('env.get', () => ({ value: undefined }))
   on('store.get', () => ({ value: undefined }))
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
-  expect(hint).toBe('[<mon>|default|shiny|new|list|buddy|pet|feed|sleep|revive|center|nickname|attack|moves|catch|run|gym|gyms|evolve|stop|stats|box|party|dex|event|choose|birthday|hatch|open|gift|friend|thanks|cheer|redeem|trade|bag|use|garden|map|photo|travel|journal|pick|quests|year|release|favorite|card|backup|check|restore|settings|trainer|news|showall|difficulty|foes|mode|wander|needs|autogarden|autocatch|autohatch|autoopen|autofeed|autopet|emoji|size|images|motion|pane|width|sync|autoevolve|stones|bugs|events|weather|toasts|focus|bicycle|nuzlocke|help]')
+  expect(hint).toBe('[<mon>|default|shiny|new|list|buddy|pet|feed|sleep|revive|center|nickname|attack|moves|catch|run|gym|gyms|evolve|stop|stats|box|party|dex|event|choose|birthday|hatch|open|gift|friend|thanks|cheer|redeem|trade|bag|use|garden|map|photo|travel|journal|pick|quests|year|release|favorite|card|backup|check|restore|settings|trainer|news|showall|difficulty|foes|mode|wander|needs|autogarden|autocatch|autohatch|autoopen|autofeed|autopet|emoji|size|monsize|images|motion|pane|width|sync|autoevolve|stones|bugs|events|weather|toasts|focus|bicycle|nuzlocke|help]')
 
   const list = await $.command.run({ command: 'pokemon', args: 'list' })
   expect(list.text).toMatch(/^\d+ mons: abra, /)
@@ -949,7 +949,7 @@ test('/pokemon new fetches a mon from the generation that has it, saves it, and 
   const asked = serveMons(on, { 3: ['mudkip'] })
   await startSession($, on)
   const answer = await $.command.run({ command: 'pokemon', args: 'new mudkip' })
-  expect(answer.text).toBe('Fetched gen 3 Mudkip. It knows Water Gun, Bubble Beam, Tackle. Now showing default Mudkip.')
+  expect(answer.text).toBe('Fetched gen 3 Mudkip. It knows Water Gun, Bubble Beam. Now showing default Mudkip.')
   expect(asked.some((url) => url.includes('/gen1/mudkip/'))).toBe(true)
   expect(store.get('mon')).toBe('mudkip')
   const saved = store.get('custom:mudkip') as { gen: number; sprite: typeof SPRITES.diglett }
@@ -959,7 +959,7 @@ test('/pokemon new fetches a mon from the generation that has it, saves it, and 
   expect(saved.sprite.variants.default.palette).toEqual(palette)
   expect(saved.sprite.variants.shiny.walk.map((f) => f.ms)).toEqual(idle.map((f) => f.ms))
   expect(saved.sprite.variants.default.idle.map((f) => f.rows.join('').replace(/\./g, ''))).toEqual(idle.map((f) => f.rows.join('').replace(/\./g, '')))
-  expect((await $.command.run({ command: 'pokemon', args: 'attack list' })).text).toBe('Mudkip knows Water Gun, Bubble Beam, Tackle.')
+  expect((await $.command.run({ command: 'pokemon', args: 'attack list' })).text).toBe('Mudkip knows Water Gun, Bubble Beam.')
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await ui.find({ key: 'pokemon' })).props.rows).toBe(7)
 })
@@ -986,7 +986,7 @@ test('/pokemon new gen3 picks a gen 3 mon you do not have yet', async ($, on) =>
   serveMons(on, { 3: ['mudkip', 'treecko'] }, { types: ['grass'] })
   await startSession($, on)
   const answer = await $.command.run({ command: 'pokemon', args: 'new gen3' })
-  expect(answer.text).toMatch(/^Fetched gen 3 Treecko\. It knows Vine Whip, Razor Leaf, Tackle\./)
+  expect(answer.text).toMatch(/^Fetched gen 3 Treecko\. It knows Vine Whip, Razor Leaf\./)
   expect((await $.command.run({ command: 'pokemon', args: 'new random gen3' })).text).toBe('You already have every gen 3 mon.')
 })
 

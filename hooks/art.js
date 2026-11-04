@@ -68,6 +68,10 @@ export const bubbleSpan = (look) => look.frame[0].length + 3
 export const SWEAT = ['..d.', '.dd.', 'dhdd', 'dddd', '.dd.']
 // The "!" of a trainer who spots you, shown while Claude waits on you
 export const ALERT_ICON = { rows: ['..a..', '..a..', '.....', '..a..'], small: ['a', 'a', '.', 'a'], colors: { a: 0xff3d3d } }
+// The ball a buddy and the lead kick to each other
+export const PLAY_BALL = ['.w.', 'wbw', '.w.']
+export const PLAY_BALL_COLORS = { w: 0xf4f4f4, b: 0x303030 }
+export const QUESTION_ICON = { rows: ['.qqq.', '...q.', '.....', '..q..'], small: ['qq', '.q', '..', '.q'], colors: { q: 0x5aa0ff } }
 // A yawn's wavy line, drawn in the ink of the thinking dots
 export const YAWN = ['.....', '.y...', 'y.y.y', '...y.']
 export const SMALL_YAWN = ['.y..', 'y.yy']

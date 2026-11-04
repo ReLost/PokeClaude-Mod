@@ -1,3 +1,4 @@
+import { BERRIES } from './art.js'
 import { TICK_MS } from './constants.js'
 import { evolutionsOf, friendshipEvolutionOf, levelEvolutionOf, preEvolutionOf, startLevel } from './evolutions.js'
 import { levelAt, MAX_LEVEL, xpAt } from './levels.js'
@@ -54,6 +55,22 @@ export const FRIENDSHIP = { pet: 3, feed: 2, turn: 1, level: 2, faint: -10 }
 
 export const recordFriendship = (name, record) => record?.friendship ?? Math.min(FIRST_FRIENDSHIP_MAX, FIRST_FRIENDSHIP + levelAt(recordXp(name, record)))
 export const friendshipOf = (name) => recordFriendship(name, S.stats[name])
+
+// The tricks a mon learns as it grows fond of you, each at its friendship; petted, it plays one
+// now and then
+export const TRICKS = [
+  { name: 'spin', at: 120 },
+  { name: 'dance', at: 170 },
+  { name: 'flip', at: 220 },
+]
+export const tricksOf = (name) => TRICKS.filter((t) => friendshipOf(name) >= t.at).map((t) => t.name)
+
+// A kind's favorite berry, one of BERRIES, the same for every mon of it
+export function favoriteBerryOf(name) {
+  let hash = 0
+  for (const ch of name) hash = (hash * 31 + ch.codePointAt(0)) >>> 0
+  return BERRIES[hash % BERRIES.length].name
+}
 
 export function bumpFriendship(name, amount) {
   S.stats[name] = { ...S.stats[name], friendship: Math.max(0, Math.min(FRIENDSHIP_MAX, friendshipOf(name) + amount)) }
@@ -147,11 +164,39 @@ export function settleHeal(name) {
 
 export const healingReply = () => ({ text: downReply().text + ' Wait for it before switching.' })
 
-// A mon's moves: its own, then the ones TMs taught it, as tms.js keeps them in its record
-export function knownMoves(name) {
+// A mon knows the first MOVES_AT_START of its own moves from the start, and learns the rest
+// spread evenly before the level it evolves at, or before LEARN_SPAN levels past the one it
+// starts at when no level evolves it
+const MOVES_AT_START = 2
+const LEARN_SPAN = 25
+
+// The level each of a mon's own moves is learned at, in its moves' order
+export function moveLevels(name) {
   const own = movesOf(name)
-  const taught = (S.stats[name]?.learned ?? []).filter((move) => !own.some((m) => m.name === move))
-  return [...own, ...taught.map((move) => ({ name: move, tm: true, ...MOVE_FX[move] }))]
+  const start = startLevel(name)
+  const end = levelEvolutionOf(name)?.level ?? start + LEARN_SPAN
+  const later = own.length - MOVES_AT_START
+  return own.map((_, i) => (i < MOVES_AT_START ? 0 : Math.round(start + ((end - start) * (i - MOVES_AT_START + 1)) / (later + 1))))
 }
+
+// The own moves a mon learned growing past level was, but none a TM taught it first
+export function movesLearnedSince(name, was) {
+  const levels = moveLevels(name)
+  const level = levelOf(name)
+  const taught = S.stats[name]?.learned ?? []
+  return movesOf(name).filter((m, i) => levels[i] > was && levels[i] <= level && !taught.includes(m.name)).map((m) => m.name)
+}
+
+// A mon's moves: the own ones its level has taught it, then the ones TMs taught it, as tms.js
+// keeps them in its record
+export function knownMoves(name) {
+  const levels = moveLevels(name)
+  const level = levelOf(name)
+  const own = movesOf(name).filter((_, i) => levels[i] <= level)
+  const taught = (S.stats[name]?.learned ?? []).filter((move) => !own.some((m) => m.name === move))
+  return [...own, ...taught.map((move) => ({ name: move, tm: true, teacher: S.stats[name]?.taughtBy?.[move] ?? null, ...MOVE_FX[move] }))]
+}
+// A move as the lists name it: one a TM taught marked so, one a buddy taught with its name
+export const moveLabel = (m) => m.name + (m.teacher ? ' (from ' + nameOf(m.teacher) + ')' : m.tm ? ' (TM)' : '')
 
 export const knowsMove = (name, move) => knownMoves(name).some((m) => m.name === move)

@@ -113,8 +113,8 @@ function noteIn(letters) {
 }
 
 // The code as typed, any case, dashes and spaces anywhere, read back as { code, trainer,
-// day }, the code in its own form, with { note } when one is hidden in it, or null when it
-// isn't one
+// day }, the code in its own form, with { note } when one is hidden in it, or { noteLost }
+// when letters after it don't read as one, or null when it isn't one
 export function readCode(typed) {
   const read = fromLetters(typed)
   if (!read || read.letters.length < 16) return null
@@ -123,10 +123,9 @@ export function readCode(typed) {
   const payload = bytes.slice(0, 8)
   if (checkOf(payload) !== ((bytes[8] << 8) | bytes[9])) return null
   const note = read.letters.length > 16 ? noteIn(read.letters.slice(16)) : ''
-  if (note === null) return null
   const trainer = ((payload[0] << 24) | (payload[1] << 16) | (payload[2] << 8) | payload[3]) >>> 0
   const day = (payload[4] << 8) | payload[5]
-  return { code: letters.match(/.{4}/g).join('-'), trainer, day, ...(note ? { note } : {}) }
+  return { code: letters.match(/.{4}/g).join('-'), trainer, day, ...(note ? { note } : note === null ? { noteLost: true } : {}) }
 }
 
 // The codes opened, as the store keeps them, { code, on } each, less those too old to

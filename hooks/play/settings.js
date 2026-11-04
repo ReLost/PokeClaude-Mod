@@ -84,7 +84,7 @@ const SECTIONS = [
   ['🐾', 'Care', { needs: ['🍓', 'Food and happiness'], autogarden: ['🌱', 'Auto garden'], wander: ['👣', 'Wander while idle'] }],
   ['🤖', 'Auto', { autocatch: ['🎯', 'Auto catch'], autohatch: ['🥚', 'Auto hatch'], autoopen: ['🎁', 'Auto open'], autofeed: ['🫐', 'Auto feed'], autopet: ['💗', 'Auto pet'] }],
   ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'], map: ['🗺️', 'Map of Kanto'], bicycle: ['🚲', 'Bicycle'] }],
-  ['🖥️', 'Display', { pane: ['🪟', 'Docked pane'], width: ['↔️', 'Pane width'], size: ['🔍', 'Band size'], emoji: ['😀', 'Emoji meters'], toasts: ['🔔', 'Toasts'] }],
+  ['🖥️', 'Display', { pane: ['🪟', 'Docked pane'], width: ['↔️', 'Pane width'], size: ['🔍', 'Band size'], monsize: ['📏', 'Mon size'], emoji: ['😀', 'Emoji meters'], toasts: ['🔔', 'Toasts'] }],
   ['⚡', 'Performance', { motion: ['🎞️', 'Smoothness'], images: ['🖼️', 'Pixel images'] }],
   ['🔗', 'Sessions', { sync: ['🔄', 'Same mon in every session'] }],
 ]

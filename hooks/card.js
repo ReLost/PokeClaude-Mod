@@ -140,6 +140,9 @@ const storyWon = (story, kind) => STORY_BEATS.filter((beat) => beat.kind === kin
 // The store keys the trainer XP is counted from
 export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'league', 'story']
 
+// The store keys the Card tab shows, its records, its Trainer level, and its look
+export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLevel', 'favorite', 'cardTheme', 'streak'])]
+
 // An answered turn 1, a catch 5, a level a mon grew 2, an evolved mon or an Egg hatched 10,
 // a gym badge 20, a beat of the story won 10, becoming Champion 50, once, and every 5 pets
 // and feeds 1, so care counts without clicks running it up

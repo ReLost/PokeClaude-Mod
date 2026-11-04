@@ -16,12 +16,13 @@ import { bagOf, bagText } from '../items.js'
 import { journalOf, journalText } from '../journal.js'
 import { leadWild } from '../layout.js'
 import { iconsFor, isFull, isHappiest, park, statNow } from '../meters.js'
-import { feed, pet } from '../motion.js'
+import { PET_TICKS } from '../constants.js'
+import { berrySharers, feed, pet, startTrick } from '../motion.js'
 import { cozyAside, currentMode, MODES } from '../modes.js'
 import { displayName } from '../names.js'
 import { applyImageMode, IMAGE_MODES } from '../paint.js'
 import { questsText } from '../quests.js'
-import { conditionOf, downReply, goneLine, healingReply, levelOf, nameOf, readyToEvolve, settleHeal } from '../records.js'
+import { conditionOf, downReply, goneLine, healingReply, levelOf, nameOf, readyToEvolve, settleHeal, tricksOf } from '../records.js'
 import { MONS, VARIANTS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDead, isDown, isFainted, isGone, isTuckedIn, markActive } from '../status.js'
@@ -33,10 +34,11 @@ import { andList, boxText, dexText, HELP, helpText, orList, settingsText, statsT
 import { isHere } from '../wild.js'
 import { runOn } from '../workdays.js'
 import { yearText, yearView } from '../yearly.js'
-import { SIZES } from '../zoom.js'
+import { MON_SIZES, SIZES } from '../zoom.js'
 import { fleeWild } from './battling.js'
 import { MOTIONS } from './blitting.js'
-import { buddyCare, buddyCommand, PET_LINES, removeBuddies } from './buddying.js'
+import { anniversaryCommand, metCommand } from './anniversary.js'
+import { buddyCare, buddyCommand, PET_LINES, playCommand, removeBuddies } from './buddying.js'
 import { logOnce } from './errors.js'
 import { evolveCommand, stopEvolution } from './evolving.js'
 import { loadCustom } from './fetching.js'
@@ -105,7 +107,8 @@ export async function pokemonCommand($, e) {
   const asideOf = kudos ? COZY_ASIDE.thanks : COZY_ASIDE[verb]
   const openedBy = kudos ? OPENED_BY.thanks : OPENED_BY[verb]
   if (S.cozy && asideOf) return cozyAside(asideOf)
-  if (openedBy && !isOpen(openedBy)) return shutReply(openedBy)
+  // The welcome's choices, as the difficulty, are open while a partner is chosen
+  if (openedBy && !isOpen(openedBy) && !(S.choosing && WHILE_CHOOSING.includes(verb))) return shutReply(openedBy)
   const blocked = (DOWN_WAITS.includes(verb) || (isGone(S.mon) && GONE_WAITS.includes(verb))) && !buddyFights(asked)
   if (asked !== 'attack list' && isDown() && blocked) {
     // Healed or caught back in another session since the last sync, it carries on
@@ -208,6 +211,15 @@ export async function pokemonCommand($, e) {
     await $.store.set('size', S.size)
     $.ui.invalidate('ui.render')
     return { text: 'The band is ' + S.size + '.' }
+  } else if (asked === 'monsize' || asked.startsWith('monsize ')) {
+    const wanted = asked.slice('monsize'.length).trim()
+    const sizes = Object.keys(MON_SIZES).join(', ')
+    if (!wanted) return { text: 'On the desktop the mon grows at most ' + S.monSize + '. Sizes: ' + sizes + '.' }
+    if (!Object.hasOwn(MON_SIZES, wanted)) return { text: 'Unknown size "' + wanted + '". Try one of: ' + sizes + '.' }
+    S.monSize = wanted
+    await $.store.set('monSize', S.monSize)
+    $.ui.invalidate('ui.render')
+    return { text: 'On the desktop the mon grows at most ' + S.monSize + '.' }
   } else if (asked === 'motion' || asked.startsWith('motion ')) {
     const wanted = asked.slice('motion'.length).trim()
     const motions = Object.keys(MOTIONS).join(', ')
@@ -351,6 +363,8 @@ export async function pokemonCommand($, e) {
     return friendCommand($, e.args.trim().slice('friend'.length).trim())
   } else if (asked === 'visit' && (reply = await visitCommand($))) {
     return reply
+  } else if ((asked === 'play' || asked.startsWith('play ')) && (reply = await playCommand($, asked.slice('play'.length).trim()))) {
+    return reply
   } else if (kudos) {
     return openKudos($, asked.slice('redeem'.length).trim())
   } else if (asked === 'redeem' || asked.startsWith('redeem ')) {
@@ -444,6 +458,10 @@ export async function pokemonCommand($, e) {
     return releaseMon($, asked.slice('release'.length).trim())
   } else if ((asked === 'uncatch' || asked.startsWith('uncatch ')) && (reply = await uncatchCommand($, asked.slice('uncatch'.length).trim()))) {
     return reply
+  } else if ((asked === 'met' || asked.startsWith('met ')) && (reply = await metCommand($, asked.slice('met'.length).trim()))) {
+    return reply
+  } else if ((asked === 'anniversary' || asked.startsWith('anniversary ')) && (reply = await anniversaryCommand($, asked.slice('anniversary'.length).trim()))) {
+    return reply
   } else if (asked === 'nickname' || asked.startsWith('nickname ')) {
     await freshen($, [S.mon])
     const result = nicknameCommand(e.args.trim().slice('nickname'.length))
@@ -482,10 +500,14 @@ const AUTO_SAID = {
 // Pet the mon on show, as /pokemon pet and auto pet do, the meter filled no higher than upTo
 // when one is given. A mon as happy as can be, every heart filled, still enjoys it, but it
 // fills no meter and doesn't count as a pet.
+// One pet in TRICK_ODDS has a mon that knows tricks play one
+const TRICK_ODDS = 3
 export async function petMon($, upTo = null) {
   const happiest = isHappiest()
   const sleeping = isAsleep()
   pet()
+  const tricks = tricksOf(S.mon)
+  if (!sleeping && tricks.length > 0 && Math.random() < 1 / TRICK_ODDS) startTrick(tricks[Math.floor(Math.random() * tricks.length)], S.tick + PET_TICKS)
   const line = nameOf(S.mon) + ' ' + (sleeping ? 'smiles in its sleep' : PET_LINES[Math.floor(Math.random() * PET_LINES.length)]) + ' ♥'
   if (happiest) return { text: line + ' ' + nameOf(S.mon) + ' is already as happy as can be.' }
   S.pettingFills = S.mon
@@ -510,6 +532,13 @@ export async function feedMon($, upTo = null) {
   const berry = feed(grown ?? undefined)
   const article = /^[aeiou]/.test(berry.name) ? 'an ' : 'a '
   const tossed = 'You toss ' + nameOf(S.mon) + ' ' + article + berry.name + ' ' + berry.emoji + (grown ? ' from your garden' : '')
+  // Full, it nibbles half and drops the rest to its buddies out, or just nibbles it with none
+  const sharers = full ? berrySharers() : []
+  if (sharers.length > 0) {
+    S.food.shareOnly = true
+    S.food.upTo = upTo
+    return { text: tossed + '. ' + nameOf(S.mon) + ' is already full, so it nibbles half and drops the rest to ' + andList(sharers.map((b) => nameOf(b.name))) + '.' }
+  }
   if (full) return { text: tossed + '. ' + nameOf(S.mon) + ' is already full, so it just nibbles it.' }
   // The meters fill once it has eaten the berry
   S.food.fills = S.mon
@@ -626,6 +655,8 @@ async function focusCommand($, typed) {
 // the bin holds a further grown one of its kind
 // backedUp, the save was backed up already, as uncatch does once for all it releases
 async function releaseMon($, wanted, backedUp = false) {
+  // A leader's, a rival's, or Team Rocket's battle under way, not a wild's
+  if (wanted === S.mon && S.wild?.gym && S.wild.phase !== 'fleeing') return { text: 'Not now, ' + nameOf(S.mon) + ' is in the middle of a battle.' }
   if (MONS.includes(wanted)) {
     if (!backedUp) await backUp($).catch((err) => logOnce($, err))
     await freshen($, [wanted])
@@ -638,14 +669,33 @@ async function releaseMon($, wanted, backedUp = false) {
   if (binnable) park(wanted)
   const kept = binnable ? S.stats[wanted] : null
   const result = releaseCommand(wanted)
+  const left = S.stats[wanted]
   // In the bin before it leaves the box
   const binned = kept ? await binRelease($, wanted, kept) : false
+  // As releaseCommand left it, whatever a fresh read meanwhile brought back
+  if (left) S.stats[wanted] = left
+  else delete S.stats[wanted]
   if (MONS.includes(wanted)) await saveRecords($, [wanted])
+  if (MONS.includes(wanted) && !S.stats[wanted]) await leaveTeams($, wanted)
   $.ui.invalidate('ui.render')
   if (binned && !S.cozy) return { text: result.text + ' /pokemon release undo ' + wanted + ' brings it back within a week.' }
   // The bin keeps the further grown of a kind, so this one is gone for good
   if (kept && !binned) return { text: result.text + ' The bin keeps your further grown ' + displayName(wanted) + ' from before, so this one is gone for good.' }
   return result
+}
+
+// A mon gone from the box leaves the buddies, the party's picks, and the agents it came out for
+async function leaveTeams($, name) {
+  if (buddyNamed(name)) await removeBuddies($, [name])
+  if (S.partyPicks?.includes(name)) {
+    S.partyPicks = S.partyPicks.filter((pick) => pick !== name)
+    await $.store.set('partyPicks', S.partyPicks)
+  }
+  const agents = Object.entries(S.partyAgents).filter(([, mon]) => mon === name)
+  if (agents.length > 0) {
+    for (const [type] of agents) delete S.partyAgents[type]
+    await $.store.set('partyAgents', S.partyAgents)
+  }
 }
 
 // Debug: mons out of the box, each to the release bin as /pokemon release puts it, and the

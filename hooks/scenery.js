@@ -40,14 +40,25 @@ const MOODS = {
   sparks: { every: 9, color: { dark: 0xffd54f, light: 0xe0a000 } },
 }
 const SPARK = ['m.m', '.m.', 'm.m']
-let moodMade = { key: null, stamps: [] }
+// The last few made, the lead's strip and each buddy's row asking with their own sizes
+const MADE_KEPT = 8
+const kept = (made, key, make) => {
+  if (!made.has(key)) {
+    if (made.size >= MADE_KEPT) made.clear()
+    made.set(key, make())
+  }
+  return made.get(key)
+}
+const moodsMade = new Map()
 export function moodStamps(mood, columns, pixels, tick) {
   const kind = MOODS[mood]
   if (!kind) return []
   const step = Math.floor(tick / MOOD_STEP_TICKS)
   const theme = S.ink === INKS.light ? 'light' : 'dark'
   const key = mood + '|' + columns + '|' + pixels + '|' + theme + '|' + step
-  if (moodMade.key === key) return moodMade.stamps
+  return kept(moodsMade, key, () => moodOf(kind, mood, columns, pixels, step, theme))
+}
+function moodOf(kind, mood, columns, pixels, step, theme) {
   const rows = Array.from({ length: pixels }, () => Array(columns + 2).fill('.'))
   const put = (x, y, art) => art.forEach((line, dy) => [...line].forEach((c, dx) => c !== '.' && rows[y + dy]?.[x + dx] !== undefined && (rows[y + dy][x + dx] = c)))
   for (let x = 2; x < columns; x += kind.every) {
@@ -55,8 +66,7 @@ export function moodStamps(mood, columns, pixels, tick) {
     else if (mood === 'embers') put(x, pixels - 1 - ((step + x * 5) % pixels), ['m'])
     else if ((step + x) % 6 === 0) put(x, (x * 3) % Math.max(1, pixels - 4), SPARK)
   }
-  moodMade = { key, stamps: [stamp(0, 0, rows.map((row) => row.join('')), { m: kind.color[theme] })] }
-  return moodMade.stamps
+  return [stamp(0, 0, rows.map((row) => row.join('')), { m: kind.color[theme] })]
 }
 
 // The sky of the hour, or night all day at a place whose mood is night
@@ -66,12 +76,14 @@ export const placeSky = (ms) => (visitNow()?.mood === 'night' ? 'night' : skyOf(
 const NUDGES = [0, 3, -2, 4, -1, 2]
 
 // The scenery for a kind of place as one stamp over a band columns wide and pixels tall,
-// and the margin left of it, the last made kept for the next frame
-let made = { key: null, stamp: null }
+// and the margin left of it, the last few made kept for the next frames
+const sceneriesMade = new Map()
 export function sceneryStamp(kind, margin, columns, pixels) {
   const theme = S.ink === INKS.light ? 'light' : 'dark'
   const key = kind + '|' + margin + '|' + columns + '|' + pixels + '|' + theme
-  if (made.key === key) return made.stamp
+  return kept(sceneriesMade, key, () => sceneryOf(kind, margin, columns, pixels, theme))
+}
+function sceneryOf(kind, margin, columns, pixels, theme) {
   const width = margin + columns
   const rows = Array.from({ length: pixels }, () => Array(width).fill('.'))
   for (const piece of KINDS[kind] ?? []) {
@@ -84,6 +96,5 @@ export function sceneryStamp(kind, margin, columns, pixels) {
       })
     }
   }
-  made = { key, stamp: stamp(-margin, 0, rows.map((row) => row.join('')), COLORS[theme][kind] ?? {}) }
-  return made.stamp
+  return stamp(-margin, 0, rows.map((row) => row.join('')), COLORS[theme][kind] ?? {})
 }

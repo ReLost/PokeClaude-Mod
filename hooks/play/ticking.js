@@ -11,6 +11,8 @@ import { AUTO_TICKS, stepAuto } from './autopilot.js'
 import { stepWildPhase } from './battling.js'
 import { blitBuddy, blitFrame, frameTicks, nextFrame, redrawSvg } from './blitting.js'
 import { syncBuddies } from './buddying.js'
+import { stepAnniversaries } from './anniversary.js'
+import { stepBuddyVisits } from './buddyvisits.js'
 import { stepClients } from './buttons.js'
 import { stepDefense } from './defending.js'
 import { logOnce } from './errors.js'
@@ -19,8 +21,8 @@ import { GARDEN_TICKS, tendGarden } from './garden.js'
 import { grantGymTms, tellGymOpen } from './gyms.js'
 import { checkTiredness, STAT_REDRAW_TICKS, stepOwed } from './growth.js'
 import { EGG_SAVE_TICKS, saveEggSteps, stepHatch } from './hatching.js'
-import { checkNeglect, stepDown } from './health.js'
-import { openPane, PANE_REFRESH_TICKS, paneTitle, refreshTabs } from './panes.js'
+import { checkNeglect, settleAway, stepDown } from './health.js'
+import { drawTabs, openPane, PANE_REFRESH_TICKS, paneTitle, refreshTabs } from './panes.js'
 import { stepOpen } from './presents.js'
 import { probeTick, saveProbe } from './probe.js'
 import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
@@ -29,22 +31,33 @@ import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
 // How often the welcome's breathing starters draw again
 const WELCOME_FRAME_TICKS = 3
 
+// A step of the tick that throws is logged, and the steps after it still run, the clock with them
+function guarded($, run) {
+  try {
+    run()
+  } catch (err) {
+    logOnce($, err)
+  }
+}
+
 export function tick($) {
   try {
     probeTick()
-    stepDown($)
+    guarded($, () => stepDown($))
     step()
-    stepEvolution($)
-    stepHatch($)
+    guarded($, () => stepEvolution($))
+    guarded($, () => stepHatch($))
     if (S.choosing && S.paneShown && S.welcomeStep === 'starter' && S.tick % WELCOME_FRAME_TICKS === 0) nextFrame($)
-    stepOpen($)
-    stepClients($)
-    stepWildPhase($)
-    stepDefense($)
-    stepCrewMons()
-    stepBuddies()
-    stepWake($)
-    stepOwed($)
+    guarded($, () => stepOpen($))
+    guarded($, () => stepClients($))
+    guarded($, () => stepWildPhase($))
+    guarded($, () => stepDefense($))
+    guarded($, () => stepCrewMons())
+    guarded($, () => stepBuddies())
+    guarded($, () => stepBuddyVisits($))
+    guarded($, () => stepAnniversaries($))
+    guarded($, () => stepWake($))
+    guarded($, () => stepOwed($))
     // The band grows and shrinks back around a Transform
     if (bandRows() !== S.drawnRows) {
       S.drawnRows = bandRows()
@@ -64,8 +77,11 @@ export function tick($) {
     // What the tabs show changed, so they draw again, once a tick however often it changed
     if (S.paneVersion !== S.drawnPaneVersion) {
       S.drawnPaneVersion = S.paneVersion
+      S.tabsDirty.clear()
       $.ui.invalidate('ui.render')
     }
+    // What only some tabs show changed, so those draw again, and the pane and the band
+    if (S.tabsDirty.size > 0) drawTabs($)
     // An event starting or ending, or turned off, retitles the mon's tab
     if (S.tick % PANE_REFRESH_TICKS === 0 && S.paneShown && paneTitle(S.nowMs) !== S.paneTitle) openPane($).catch((err) => logOnce($, err))
     if (S.tick % EGG_SAVE_TICKS === 0) saveEggSteps($).catch((err) => logOnce($, err))
@@ -75,7 +91,7 @@ export function tick($) {
     saveProbe($).catch((err) => logOnce($, err))
     if (S.tick % SYNC_TICKS === 0) syncBuddies($).catch((err) => logOnce($, err))
     if (S.tick % PARTY_SYNC_TICKS === 0) syncParty($).catch((err) => logOnce($, err))
-    if (S.tick % BEAT_TICKS === 0) beat($).then(() => checkNeglect($)).catch((err) => logOnce($, err))
+    if (S.tick % BEAT_TICKS === 0) beat($).then(() => checkNeglect($)).then(() => settleAway($)).catch((err) => logOnce($, err))
     const terminalFrame = S.bandId !== null && S.bandSurface === 'terminal' && S.tick % frameTicks('terminal') === 0
     if (terminalFrame) blitFrame($)
     if (terminalFrame && S.paneShown) for (const b of S.buddies) if (b.shown) blitBuddy($, b)

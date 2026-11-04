@@ -173,8 +173,9 @@ export function drawBuddies(elements, e, site) {
   let fits = fullSize
   const rows = []
   for (const b of S.buddies) {
-    fits = fits && canShowBuddy(b) && used + 1 + buddyRows(b) <= site.maxRows
-    if (!fits) {
+    const shows = canShowBuddy(b)
+    fits = fits && (!shows || used + 1 + buddyRows(b) <= site.maxRows)
+    if (!fits || !shows) {
       if (b.shown) resetBuddy(b)
       b.shown = false
       continue

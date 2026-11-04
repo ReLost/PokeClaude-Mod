@@ -1,5 +1,5 @@
 import {
-  ALERT_ICON, BIG_Z, BUBBLE_ICONS, COMFORT, BUBBLE_TAIL_ROW, bubbleSpan, CHECK, FULL_BUBBLE, SMALL_CHECK, SMALL_STAR, SMALL_TOOL_ICONS, SMALL_YAWN,
+  ALERT_ICON, BIG_Z, BUBBLE_ICONS, COMFORT, BUBBLE_TAIL_ROW, bubbleSpan, CHECK, FULL_BUBBLE, QUESTION_ICON, SMALL_CHECK, SMALL_STAR, SMALL_TOOL_ICONS, SMALL_YAWN,
   SMALL_Z, stamp, STAR, SWEAT, TOOL_ICONS, TOOL_KINDS, YAWN,
 } from './art.js'
 import { DRIP_TICKS, TICK_MS } from './constants.js'
@@ -53,6 +53,9 @@ export function toolIcon(kind) {
 export function bubbleIcon() {
   if (S.attack || isDown()) return null
   if (isAlerted()) return ALERT_ICON
+  // An anniversary's words over the cake take the bubble's place
+  if (S.visitor?.kind === 'cake') return null
+  if (S.tick < S.reactionUntil) return S.reaction === 'search' ? QUESTION_ICON : ALERT_ICON
   // What it's digging up, while it does
   if (isDigging()) return digIcon(S.dig.item)
   if (S.tick < S.comfortUntil) return COMFORT

@@ -10,7 +10,17 @@
 // so they line up under a grid of as many cells; with props.end, the lines a long row wraps
 // into keep to the right. An entry with text and no key is words
 // between the buttons, bold or dim as it says, so a row of both is one Client. One with a
-// frame, a color, stands in a round frame of it.
+// frame, a color, stands in a round frame of it. One with a short label shows that instead
+// while the region is too narrow for every full label on one line.
+
+// The cells a label takes, roughly: an emoji two, a variation selector none, the rest one
+const cellsOf = (text) => [...text].reduce((n, ch) => n + (ch === '\uFE0F' ? 0 : ch.codePointAt(0) >= 0x1f000 ? 2 : 1), 0)
+// The cells a row of buttons takes on one line: each label, its frame and padding or a
+// native button's, and the column between two
+const FRAMED_CELLS = 4
+const BUTTON_CELLS = 2
+const rowCells = (buttons) =>
+  buttons.reduce((n, b) => n + cellsOf(b.text ?? b.label) + (b.text !== undefined || b.plain ? 0 : b.frame ? FRAMED_CELLS : BUTTON_CELLS), 0) + buttons.length - 1
 
 export default function Buttons(props, surface) {
   const { Box, Button, Text } = surface.elements
@@ -22,8 +32,10 @@ export default function Buttons(props, surface) {
   })
   const over = surface.state?.over ?? false
   const press = (key) => () => surface.post({ press: key })
-  const buttons = props.buttons.map(({ key, tip, tipBelow, tipBefore, label, text, bold, frame, ...look }) => {
+  const roomy = surface.columns === 0 || rowCells(props.buttons) <= surface.columns
+  const buttons = props.buttons.map(({ key, tip, tipBelow, tipBefore, label: full, short, text, bold, frame, ...look }) => {
     if (text !== undefined) return Text({ bold, dimColor: look.dimColor, children: [text] })
+    const label = short && !roomy ? short : full
     const shown = over && tip ? [Text({ dimColor: true, children: [tip] })] : []
     const button = Button({ key, label: shown.length > 0 && !tipBelow && !tipBefore ? label + ' ' + tip : label, ...look, onPress: press(key) })
     // A frame in its color sets it apart as a button where the desktop draws one as bare text

@@ -134,7 +134,7 @@ export async function assignCommand($, verb, words) {
   if (verb === 'unassign') {
     const type = words.join(' ')
     if (!type) return { text: 'Name the agent type, like /pokemon party unassign explore.' }
-    if (!S.partyAgents[type]) return { text: 'No mon is assigned to ' + type + '.' }
+    if (!Object.hasOwn(S.partyAgents, type)) return { text: 'No mon is assigned to ' + type + '.' }
     const name = nameOf(S.partyAgents[type])
     delete S.partyAgents[type]
     await $.store.set('partyAgents', S.partyAgents)

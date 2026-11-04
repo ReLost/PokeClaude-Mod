@@ -180,7 +180,7 @@ test("the Box tab brings a friend's mon in from its code field, copies a code se
     copied.push(e.text)
     return { value: { isCopied: true } }
   })
-  const { saved, toasts } = await trader($, on, { stats: { abra: { xp: xpAt(10), caught: true } } })
+  const { saved, toasts, clock } = await trader($, on, { stats: { abra: { xp: xpAt(10), caught: true } } })
   const code = (await run($, 'trade abra confirm')).match(/PKMN[-0-9A-Z]+/)[0]
   const box = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'box', props: { title: 'Box', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
   const drawn = JSON.stringify(await box.drawn())
@@ -192,6 +192,8 @@ test("the Box tab brings a friend's mon in from its code field, copies a code se
   await box.post({ tradeCode: tradeCode({ ...KADABRA, mon: 'gengar', nickname: null, learned: [] }) }, { in: 'tradeCode' })
   expect(saved.stats.gengar.traded.from).toBe('Misty')
   expect(toasts.at(-1)).toBe('🔁 Gengar arrived from Misty! It joined your box.')
+  // The tab draws again at the next tick
+  await clock.advance(100)
   await clickSpot(box, 'box-pick-gengar')
   expect(JSON.stringify(await box.drawn())).toContain('Came in a trade from Misty')
 })

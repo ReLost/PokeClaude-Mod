@@ -169,13 +169,13 @@ test('/pokemon help lists every option in groups, with each setting\'s value', a
   const lines = await help()
   expect(lines[0]).toBe('Usage: /pokemon <option>')
   expect(lines).toContain('Care')
-  expect(lines).toContain('  pet                           Pet it')
-  expect(lines).toContain('  attack [move]                 Use a random move, or the one named')
-  expect(lines).toContain('  wander                        on     Wander while idle')
-  expect(lines).toContain('  size small|large              large  Band size')
-  expect(lines).toContain('  images auto|on|off            auto   Pixel images or half blocks')
+  expect(lines).toContain('  pet                             Pet it')
+  expect(lines).toContain('  attack [move]                   Use a random move, or the one named')
+  expect(lines).toContain('  wander                          on     Wander while idle')
+  expect(lines).toContain('  size small|large                large  Band size')
+  expect(lines).toContain('  images auto|on|off              auto   Pixel images or half blocks')
   await $.command.run({ command: 'pokemon', args: 'wander' })
-  expect(await help()).toContain('  wander                        off    Wander while idle')
+  expect(await help()).toContain('  wander                          off    Wander while idle')
   // Every option in the status line is in the help, which leaves out only itself
   const status = await $.command.run({ command: 'pokemon', args: '' })
   const options = status.text.match(/Options: (.*)\. \/pokemon help/)[1].split(', ')
@@ -200,22 +200,25 @@ test('/pokemon help puts the debug options first, only while debug is on', async
   expect(await help()).not.toContain('Debug')
   saved.debug = true
   const lines = await help()
-  expect(lines.slice(0, 13)).toEqual([
+  expect(lines.slice(0, 16)).toEqual([
     'Usage: /pokemon <option>',
     '',
     'Debug',
-    '  wild [mon]                    Call a wild mon now, or the one named; add shiny for its shiny colors, or buddy to send it to a buddy',
-    '  kill                          Faint the mon now, or lose it under nuzlocke',
-    "  visit                         A friend's partner drops by now",
-    '  uncatch <mon> [mon…]          Release mons from the box to the bin, and have the Pokédex forget they were caught, seen only',
-    "  present [event]               Wrap an event's present now, the one on unless you name another",
-    "  place <name>|off              Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is",
-    '  story <beat>|off <beat>       Battle a beat of the story now, your rival or Team Rocket at the step it has come to, or jj for Jessie and James; off sets a beat aside as if never met',
-    '  errand <name>|off <name>      Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: dig, dig2, amber, lab, eevee, dojo, magikarp',
-    '  debug                         Turn debug off',
+    '  wild [mon]                      Call a wild mon now, or the one named; add shiny for its shiny colors, or buddy to send it to a buddy',
+    '  kill                            Faint the mon now, or lose it under nuzlocke',
+    "  visit                           A friend's partner drops by now",
+    '  play [kind|game]                A buddy comes to play with the mon now, or over for a spar, gift, race, feed, cheer, comfort, or greet, or to play ball, float, hide, splash, spark, steam, storm, or bloom',
+    '  uncatch <mon> [mon…]            Release mons from the box to the bin, and have the Pokédex forget they were caught, seen only',
+    '  met <mon> <YYYY-MM-DD>          Set the day you met a mon, for its anniversary',
+    "  anniversary [mon]               Show the mon's anniversary now, or the named one's, with nothing kept",
+    "  present [event]                 Wrap an event's present now, the one on unless you name another",
+    "  place <name>|off                Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is",
+    '  story <beat>|off <beat>         Battle a beat of the story now, your rival or Team Rocket at the step it has come to, or jj for Jessie and James; off sets a beat aside as if never met',
+    '  errand <name>|off <name>        Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: dig, dig2, amber, lab, eevee, dojo, magikarp',
+    '  debug                           Turn debug off',
     '',
   ])
-  expect(lines[13]).toBe('Pick')
+  expect(lines[16]).toBe('Pick')
 })
 
 test('/pokemon charmander draws Charmander', async ($, on) => {

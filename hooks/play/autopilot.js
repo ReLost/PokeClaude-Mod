@@ -3,7 +3,7 @@
 // mon, and a pet for a lonely one, its buddies too, up to half a meter
 
 import { isAuto } from '../autopilot.js'
-import { canShowBuddy } from '../buddy.js'
+import { bringsBerry, canShowBuddy, visitNow } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import { catchCommand } from '../encounter.js'
 import { NEEDY_BELOW, statNow } from '../meters.js'
@@ -34,16 +34,18 @@ export async function stepAuto($) {
 
 // A plain berry for a hungry mon and a pet for a lonely one, once the last has filled its
 // meter, each filling it no higher than AUTO_UP_TO, so the rest is yours to give
-const AUTO_UP_TO = 50
+export const AUTO_UP_TO = 50
 const needs = (name, key) => statNow(name, key) < NEEDY_BELOW
 async function tendNeeds($) {
   // A gain on its way fills a meter in a moment, so it waits rather than give twice
   if (S.owed.length > 0 || S.paying > 0) return
   if (!isDown()) {
-    if (isAuto('feed') && !S.food && !isAsleep() && needs(S.mon, 'food')) await feedMon($, AUTO_UP_TO)
+    // A buddy free to come over brings the berry, else it's tossed as ever
+    if (isAuto('feed') && !S.food && !isAsleep() && needs(S.mon, 'food') && !bringsBerry() && !visitNow('feed')) await feedMon($, AUTO_UP_TO)
     if (isAuto('pet') && S.pettingFills === null && S.tick >= S.petUntil && needs(S.mon, 'happiness')) await petMon($, AUTO_UP_TO)
   }
-  for (const b of S.buddies.filter((b) => canShowBuddy(b) && !isFainted(b.name))) {
+  // A buddy over in the mon's strip is cared for once it's back
+  for (const b of S.buddies.filter((b) => canShowBuddy(b) && !isFainted(b.name) && !b.play && !isAsleep())) {
     if (isAuto('feed') && !b.food && needs(b.name, 'food')) await buddyCare($, b, 'feed', AUTO_UP_TO)
     if (isAuto('pet') && b.pettingFillsAt == null && needs(b.name, 'happiness')) await buddyCare($, b, 'pet', AUTO_UP_TO)
   }

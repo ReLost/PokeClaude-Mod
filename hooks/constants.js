@@ -3,8 +3,9 @@
 export const TICK_MS = 50
 // CSS pixels per sprite pixel on the desktop
 export const PIXEL_PX = 4
-// The most CSS pixels a scene's pixel takes on the desktop, and about how many a cell of its
-// text is wide, so a pane wider than the scene drawn so widens the scene instead
+// The most CSS pixels a scene's pixel takes on the desktop at the big /pokemon monsize, and
+// about how many a cell of its text is wide, so a pane wider than the scene drawn so widens
+// the scene instead
 export const SCENE_MAX_PX = 7.92
 export const DESKTOP_CELL_PX = 8
 // Image pixels per sprite pixel. The terminal scales the Image to its box, so sending

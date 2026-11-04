@@ -1,15 +1,15 @@
 // Buddies: /pokemon buddy, the buddies other sessions picked, and petting or feeding one.
 
-import { BUDDY_LEVEL, buddyNamed, canShowBuddy, feedBuddy, newBuddy, petBuddy, visitedBuddy } from '../buddy.js'
+import { BUDDY_LEVEL, buddyNamed, canShowBuddy, feedBuddy, GAME_WORDS, newBuddy, petBuddy, PLAY_GAMES, visitedBuddy, VISIT_KINDS, visitNow } from '../buddy.js'
 import { PET_TICKS } from '../constants.js'
 import { wildName } from '../encounter.js'
 import { filledIcons, park, STAT_ICONS, unpark } from '../meters.js'
-import { fedOwed, pet } from '../motion.js'
+import { fedOwed, pet, takeBerry } from '../motion.js'
 import { displayName } from '../names.js'
 import { fullNameOf, levelOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
-import { isFainted, isGone, isTuckedIn } from '../status.js'
+import { isFainted, isGone, isHealing, isTuckedIn } from '../status.js'
 import { andList } from '../texts.js'
 import { isHere } from '../wild.js'
 import { questEvent } from './quests.js'
@@ -20,6 +20,16 @@ import { partyList } from '../team.js'
 import { loadPartyPicks } from './loading.js'
 
 export const PET_LINES = ['loves it', 'wiggles happily', 'leans into your hand', 'does a little hop', 'looks very pleased']
+
+// /pokemon play [kind or game], debug: a buddy comes over now, to play its own game or the one
+// named, or for the visit named
+export async function playCommand($, wanted = '') {
+  if ((await $.store.get('debug')) !== true) return null
+  if (wanted && !VISIT_KINDS.includes(wanted) && !PLAY_GAMES.includes(wanted)) return { text: 'Play what? ' + [...VISIT_KINDS, ...PLAY_GAMES].join(', ') + '.' }
+  const b = PLAY_GAMES.includes(wanted) ? visitNow('play', wanted) : visitNow(wanted || 'play')
+  if (!b) return { text: "No buddy can come over now: one needs to be out, awake, idle, and with room in the mon's strip, with no foe or friend over; play, spar, and gift need the mon free too, and Cozy mode leaves spar and gift out." }
+  return { text: nameOf(b.name) + (b.play.game ? ' comes to ' + GAME_WORDS[b.play.game] + ' with ' + nameOf(S.mon) + '.' : ' comes over: ' + wanted + '.') }
+}
 
 // /pokemon buddy lists the buddies, a mon from the box of Lv. BUDDY_LEVEL or more becomes
 // one more, off <mon> puts one away, and off puts them all away
@@ -131,13 +141,15 @@ export async function syncBuddies($) {
 export async function buddyCare($, b, verb, upTo = null) {
   const name = b.name
   const petting = verb === 'pet'
+  if (isFainted(name) || isHealing(name)) return { text: nameOf(name) + (isHealing(name) ? ' is at the Pokémon Center.' : ' has fainted. /pokemon revive ' + name + ' takes it to the Pokémon Center.') }
   if (!petting && isHere(S.wild) && visitedBuddy() === b) return { text: 'Not now, a ' + wildName() + ' is right there!' }
   // One berry at a time, as for the mon on show: a new one waits until this one is eaten
   if (!petting && b.shown && b.food) return { text: nameOf(name) + ' is busy eating. Try again in a moment.' }
   await freshen($, [name])
   let berry = null
   if (petting) petBuddy(b)
-  else berry = feedBuddy(b)
+  else if (b.shown) berry = feedBuddy(b)
+  else berry = takeBerry(name)
   const tossed = berry && 'You toss ' + nameOf(name) + ' ' + (/^[aeiou]/.test(berry.name) ? 'an ' : 'a ') + berry.name + ' ' + berry.emoji
   const line = petting ? nameOf(name) + ' ' + PET_LINES[Math.floor(Math.random() * PET_LINES.length)] + ' ♥' : tossed
   if (filledIcons(petting ? 'happiness' : 'food', name) === STAT_ICONS) {
@@ -149,7 +161,7 @@ export async function buddyCare($, b, verb, upTo = null) {
     b.pettingFillsAt = S.tick + (b.shown ? PET_TICKS : 0)
     b.pettingUpTo = upTo
   } else if (b.shown && b.food) b.food = { ...b.food, fills: name, upTo }
-  else S.owed.push(fedOwed(name, 1, upTo))
+  else S.owed.push(fedOwed(name, 1, upTo, berry?.name ?? null))
   // A pet counts now; a feed once its berry is eaten, as play/growth.js pays it
   if (petting) {
     await $.store.set('pets', Number((await $.store.get('pets')) ?? 0) + 1)

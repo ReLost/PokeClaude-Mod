@@ -9,8 +9,8 @@ import { iconsFor, statNow } from './meters.js'
 import { currentMode } from './modes.js'
 import { displayName } from './names.js'
 import {
-  conditionOf, downReply, EVOLVE_FRIENDSHIP, FRIENDSHIP_MAX, friendshipLine, friendshipOf, friendshipWords, fullNameOf, goneLine, levelOf,
-  nameOf, ownsKind, readyToEvolve, recordXp, ribbonsAt, stoneButtonLevel, togetherOf, xpOf,
+  conditionOf, downReply, EVOLVE_FRIENDSHIP, favoriteBerryOf, FRIENDSHIP_MAX, friendshipLine, friendshipOf, friendshipWords, fullNameOf, goneLine, levelOf,
+  nameOf, ownsKind, readyToEvolve, recordXp, ribbonsAt, stoneButtonLevel, togetherOf, tricksOf, xpOf,
 } from './records.js'
 import { ROUTES } from './routes.js'
 import { MONS } from './sprites.js'
@@ -61,6 +61,8 @@ export function statsText(pets, feeds, daycare = null) {
     isFainted(S.mon) && statsRow('Status', downReply().text),
     ...meters,
     statsRow('Friendship', friendshipOf(S.mon) + '/' + FRIENDSHIP_MAX + ', ' + friendshipWords(S.mon)),
+    tricksOf(S.mon).length > 0 && statsRow('Tricks', andList(tricksOf(S.mon).map((t) => 'the ' + t))),
+    S.stats[S.mon]?.lovesBerry === favoriteBerryOf(S.mon) && statsRow('Favorite', berryTitle(favoriteBerryOf(S.mon))),
     tirednessLine() && statsRow('Context', tirednessLine()),
     S.restedTurns > 0 && statsRow('Rested', 'Half again the XP for ' + plural(S.restedTurns, 'more turn')),
     S.luckyTurns > 0 && statsRow('Lucky Egg', luckyText()),
@@ -114,7 +116,7 @@ function lineOf(name) {
 // trade, else the first catch of its kind or of a kind it evolved from, as the Pokédex has
 // it. One whose first catch evolved into a mon still in the box was caught again later, so
 // it takes the last catch of its kind
-function metAt(name, dex) {
+export function metAt(name, dex) {
   const record = S.stats[name]
   if (typeof record?.met === 'number') return record.met
   if (typeof record?.traded?.at === 'number') return record.traded.at
@@ -240,6 +242,8 @@ export const pad2 = (n) => String(n).padStart(2, '0')
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 export const shortDate = ([month, day]) => MONTHS[month - 1] + ' ' + day
 // Like "1 turn" or "3 turns"
+// A count as an ordinal, like "1st", "2nd", "11th", or "23rd"
+export const ordinal = (n) => n + (Math.floor(n / 10) % 10 === 1 ? 'th' : (['st', 'nd', 'rd'][(n % 10) - 1] ?? 'th'))
 export const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's')
 // Like "41 h", "35 min", or "under a minute"
 export const hours = (ms) => (ms >= 3600000 ? Math.round(ms / 3600000) + ' h' : ms > 0 && ms < 30000 ? 'under a minute' : Math.round(ms / 60000) + ' min')
@@ -295,11 +299,11 @@ export const HELP = [
     ['shiny', 'Show its shiny colors'],
     ['new <mon>', 'Fetch a mon from gen 2 to 5, or new random, new gen3'],
     ['list', 'List every mon name'],
-    ['buddy <mon>|off', "Show a mon of Lv. 30+ under yours in the pane, more stacking below, each taking one of the party's 5 places; pet and feed it by name; off [mon] puts one or all away"],
+    ['buddy <mon>|off', "Show a mon of Lv. 30+ under yours in the pane, more stacking below, each taking one of the party's 5 places; pet and feed it by name; off [mon] puts one or all away. A buddy comes over to play, cheer, comfort, and greet, gets half your mon's berries, and adds 10% to its moves in a fight"],
   ]],
   ['Care', [
     ['pet', 'Pet it'],
-    ['feed', 'Toss it a berry'],
+    ['feed', 'Toss it a berry, the middle dropped to any buddies out'],
     ['sleep', 'Tuck it in, or wake it'],
     ['revive [mon]', 'Take a fainted mon to a Pokémon Center'],
     ['center', 'Take the mon on show to a Pokémon Center to get its HP back; how long it takes goes by the difficulty'],
@@ -370,6 +374,7 @@ export const HELP = [
     ['autopet', 'Pet a lonely mon for you, up to half its happiness; on by default in Cozy mode', () => onOff(isAuto('pet'))],
     ['emoji', 'Emoji meters', () => onOff(S.emojiOn)],
     ['size small|large', 'Band size', () => S.size],
+    ['monsize large|big|medium|small', 'How big the mon grows at most on the desktop, as the pane widens', () => S.monSize],
     ['images auto|on|off', 'Pixel images or half blocks', () => S.imageMode],
     ['motion smooth|balanced|saver', 'How smoothly the mon moves: smooth draws the most frames, saver the fewest and the least work', () => S.motion],
     ['pane', 'Show the mon in a docked pane, not the band', () => onOff(S.paneOn)],
@@ -392,7 +397,10 @@ const DEBUG_HELP = ['Debug', [
   ['wild [mon]', 'Call a wild mon now, or the one named; add shiny for its shiny colors, or buddy to send it to a buddy'],
   ['kill', 'Faint the mon now, or lose it under nuzlocke'],
   ['visit', "A friend's partner drops by now"],
+  ['play [kind|game]', 'A buddy comes to play with the mon now, or over for a spar, gift, race, feed, cheer, comfort, or greet, or to play ball, float, hide, splash, spark, steam, storm, or bloom'],
   ['uncatch <mon> [mon…]', 'Release mons from the box to the bin, and have the Pokédex forget they were caught, seen only'],
+  ['met <mon> <YYYY-MM-DD>', 'Set the day you met a mon, for its anniversary'],
+  ['anniversary [mon]', "Show the mon's anniversary now, or the named one's, with nothing kept"],
   ['present [event]', "Wrap an event's present now, the one on unless you name another"],
   ['place <name>|off', "Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is"],
   ['story <beat>|off <beat>', 'Battle a beat of the story now, your rival or Team Rocket at the step it has come to, or jj for Jessie and James; off sets a beat aside as if never met'],
@@ -412,5 +420,21 @@ export function helpText(debug) {
 export const SETTINGS = HELP.find(([title]) => title === 'Settings')[1].filter(([, , value]) => value)
 export const settingsText = () => 'Settings, /pokemon <option> to change one:\n' + helpRows(SETTINGS)
 
+// A berry's name as a title, like "Oran Berry"
+export const berryTitle = (berry) => berry.replace(/\b\w/g, (c) => c.toUpperCase())
+
 // Joins items as "A", "A and B", or "A, B, and C"
 export const andList = (items) => (items.length < 3 ? items.join(' and ') : items.slice(0, -1).join(', ') + ', and ' + items.at(-1))
+
+// A line longer than LONG_LINE, split in two at the space nearest its middle, so a column of
+// text stays narrow; a shorter one, or one with no space, whole
+const LONG_LINE = 40
+export function halvedLine(text) {
+  if (text.length <= LONG_LINE) return [text]
+  const middle = text.length / 2
+  let best = -1
+  for (let i = text.indexOf(' '); i !== -1; i = text.indexOf(' ', i + 1)) {
+    if (best === -1 || Math.abs(i - middle) < Math.abs(best - middle)) best = i
+  }
+  return best === -1 ? [text] : [text.slice(0, best), text.slice(best + 1)]
+}

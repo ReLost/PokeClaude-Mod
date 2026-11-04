@@ -14,9 +14,9 @@ import { FRIENDSHIP } from './records.js'
 import { boxOf, COLORS, MONS } from './sprites.js'
 import { S } from './state.js'
 import {
-  isAsleep, isBackingUp, isDown, isDrowsy, isFlinching, isHopping, isPetted, isShaking, isTuckedIn, markActive,
+  isAsleep, isBackingUp, isDown, isDrowsy, isFainted, isFlinching, isHopping, isPetted, isShaking, isTuckedIn, markActive,
 } from './status.js'
-import { ATTACK_GAP_MS, ATTACK_JITTER_MS } from './wild.js'
+import { ATTACK_GAP_MS, ATTACK_JITTER_MS, isAtBuddy } from './wild.js'
 
 // The mon's moves along the strip each tick: wandering, pacing while Claude works,
 // hopping, walking to a berry and eating it, enjoying a pet, flinching, and playing a move
@@ -38,13 +38,20 @@ function foodTarget() {
 function idleTarget() {
   if (S.food) return S.food.eatStart === null ? foodTarget() : S.x
   if (isAsleep() || isHopping() || isPetted()) return S.x
+  // A buddy come over to play finds it at home, the ball between them, or for hide-and-seek
+  // where there's room behind it
+  if (S.visitor?.buddy && !leadWild()) return S.visitor.leadAt ?? homeX()
   if (leadWild() || !S.wander || isTuckedIn() || isDrowsy() || S.tiredness >= DOZE_STAGE) return homeX()
   return S.wanderTarget ?? S.x
 }
 
+// It paces while Claude works, unless a foe is on its way or a buddy has come to play, when it
+// keeps home
+const isPacing = () => S.working && !leadWild() && !S.visitor?.buddy
+
 export function isWalking() {
   if (S.attack || isAlerted() || isFlinching() || isDown()) return false
-  return S.food ? idleTarget() !== S.x : (S.working && !leadWild()) || idleTarget() !== S.x
+  return S.food ? idleTarget() !== S.x : isPacing() || idleTarget() !== S.x
 }
 
 // A tool call that failed makes the mon wince: it shakes in place, then holds still
@@ -121,12 +128,17 @@ export const berryTop = (food, ground) => Math.min(ground - BERRY_SIZE, -BERRY_S
 const foodTop = () => berryTop(S.food, bandRows() * 2)
 
 // Whether column fx of a berry size pixels wide is eaten yet. Bites take a column at a
-// time from either edge in turn, until the middle is gone too.
+// time from either edge in turn, until the middle is gone too. A half berry, the middle a
+// mon shared, comes with its edges eaten already.
 function bitten(food, fx, size) {
-  if (food.eatStart === null) return false
-  const bites = Math.floor(((S.tick - food.eatStart) / EAT_TICKS) * size)
+  const shared = food.half ? Math.floor(size / 2) : 0
+  if (food.eatStart === null && shared === 0) return false
+  const bites = shared + (food.eatStart === null ? 0 : Math.floor(((S.tick - food.eatStart) / EAT_TICKS) * size))
   return fx < Math.ceil(bites / 2) || size - 1 - fx < Math.floor(bites / 2)
 }
+
+// The ticks a berry takes to eat, a half berry half as long
+export const eatTicksOf = (food) => (food.half ? EAT_TICKS / 2 : EAT_TICKS)
 
 // A berry's color at a column and pixel row of a scene whose ground is that pixel row, or null
 export function berryPixel(food, ground, cx, py) {
@@ -151,16 +163,24 @@ export function smallBerryStamp(scale, offset) {
 
 // What a mon fed earns, paid once it has eaten the berry, times as much for one grown, fed
 // marking it a feed for the counts
-export const fedOwed = (name, times = 1, upTo = null) => ({ name, food: FEED_FOOD * times, happiness: FEED_HAPPINESS * times, friendship: FRIENDSHIP.feed * times, upTo, fed: true })
+export const fedOwed = (name, times = 1, upTo = null, berry = null) => ({ name, food: FEED_FOOD * times, happiness: FEED_HAPPINESS * times, friendship: FRIENDSHIP.feed * times, upTo, fed: true, berry })
 const GARDEN_FEED = 2
 
-// Walk to the berry once it lands, eat it, then hop with a "yum!"
+// The buddies a berry is shared with: out, with no berry of their own, and not fainted
+export const berrySharers = () =>
+  S.buddies.filter((b) => b.shown && b.crew.length > 0 && !b.food && !b.attack && !isFainted(b.name) && !(isAtBuddy(S.wild) && S.wild.buddy === b.name))
+
+// Walk to the berry once it lands, eat it, then hop with a "yum!". With a buddy out it eats
+// its edges, half, and the middle drops to the buddies, as buddy.js gives it.
 function stepFood() {
   markActive()
   const landed = foodTop() === bandRows() * 2 - BERRY_SIZE
   if (S.food.eatStart !== null) {
-    if (S.tick - S.food.eatStart < EAT_TICKS) return
-    if (S.food.fills) S.owed.push(fedOwed(S.food.fills, S.food.grown ? GARDEN_FEED : 1, S.food.upTo))
+    // A full mon shares its berry all the same, the buddies filling as it doesn't
+    const sharing = Boolean(S.food.fills || S.food.shareOnly) && berrySharers().length > 0
+    if (S.tick - S.food.eatStart < (sharing ? EAT_TICKS / 2 : EAT_TICKS)) return
+    if (S.food.fills) S.owed.push(fedOwed(S.food.fills, S.food.grown ? GARDEN_FEED : 1, S.food.upTo, S.food.berry.name))
+    if (sharing) S.sharedBerry = { times: S.food.grown ? GARDEN_FEED : 1, upTo: S.food.upTo, berry: S.food.berry }
     S.food = null
     S.yumUntil = S.tick + YUM_TICKS
     S.hopStart = S.tick
@@ -255,17 +275,20 @@ export function step() {
   if (isAlerted()) return markActive()
   if (isFlinching()) return
   if (S.food) return stepFood()
+  if (stepTrick()) return
   if (S.working) markActive()
   planWander()
   hopForJoy()
   if (S.tick % moveTicks() !== 0) return
 
-  if (S.working && !leadWild()) {
+  if (isPacing()) {
     if (S.facing === 'left' && S.x <= leadFloor()) S.facing = 'right'
     else if (S.facing === 'right' && S.x >= workTurnX()) S.facing = 'left'
   } else {
     const target = idleTarget()
     if (target === S.x) {
+      // Home for a buddy come to play, it turns to it
+      if (S.visitor?.buddy) S.facing = 'left'
       if (S.wanderTarget !== null) {
         S.wanderTarget = null
         const pace = S.tiredness >= SLOW_STAGE ? TIRED_PACE : 1
@@ -277,6 +300,29 @@ export function step() {
   }
   S.x += S.facing === 'left' ? -1 : 1
   clampX()
+}
+
+// A trick, played where it stands once petting's over: a spin turns it about, a dance hops it
+// from side to side, a flip hops it twice
+const TRICK_TICKS = { spin: 24, dance: 48, flip: 2 * HOP_TICKS }
+export function startTrick(name, at) {
+  S.trick = { name, start: at }
+}
+function stepTrick() {
+  const trick = S.trick
+  if (!trick || S.tick < trick.start) return false
+  const age = S.tick - trick.start
+  if (age >= TRICK_TICKS[trick.name] || isAsleep()) {
+    S.trick = null
+    return false
+  }
+  if (trick.name === 'spin') S.facing = Math.floor(age / 3) % 2 === 0 ? 'right' : 'left'
+  else if (trick.name === 'dance') {
+    S.facing = Math.floor(age / 12) % 2 === 0 ? 'right' : 'left'
+    if (age % 12 === 0) S.hopStart = S.tick
+  } else if (age % HOP_TICKS === 0) S.hopStart = S.tick
+  markActive()
+  return true
 }
 
 const HUNGRY_MOVE_TICKS = 5

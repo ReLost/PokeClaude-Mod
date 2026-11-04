@@ -1,6 +1,7 @@
 // Evolving: started by a level, an item, or /pokemon evolve, played out, and the record
 // moved over to the new form.
 
+import { callBuddy, pairKey } from '../buddy.js'
 import { moveKey } from '../commands.js'
 import { DEX, dexKey } from '../dex.js'
 import { evolutionsOf, timeOfDay } from '../evolutions.js'
@@ -8,11 +9,11 @@ import { SPRITES } from '../frames.js'
 import { clampX, homeX, isHome } from '../layout.js'
 import { startAttack } from '../motion.js'
 import { displayName } from '../names.js'
-import { EVOLVE_FRIENDSHIP, friendshipOf, levelOf, nameOf, ownsKind, RAN_AWAY_HELD, xpOf } from '../records.js'
+import { downReply, EVOLVE_FRIENDSHIP, friendshipOf, levelOf, nameOf, ownsKind, RAN_AWAY_HELD, xpOf } from '../records.js'
 import { S } from '../state.js'
-import { hasRunAway, isFree } from '../status.js'
+import { hasRunAway, isDown, isFree } from '../status.js'
 import { evolutionText, orList } from '../texts.js'
-import { takeItem, withArticle } from './bag.js'
+import { giveItem, takeItem, withArticle } from './bag.js'
 import { logOnce } from './errors.js'
 import { fetchedSprite } from './fetching.js'
 import { note, tally } from './journaling.js'
@@ -22,11 +23,13 @@ import { loadPartyPicks } from './loading.js'
 import { gymSwitched } from './gyms.js'
 
 // Play the evolve effect with the evolved mon swapped in, in a band grown to fit both
-function startEvolution($, into) {
+function startEvolution($, into, item = null) {
   toast($, 'What? ' + nameOf(S.mon) + ' is evolving!')
   startAttack({ effect: 'evolve', color: S.ink.silhouette })
   S.attack.swap = into
-  S.evolving = { from: S.mon, into }
+  S.evolving = { from: S.mon, into, ...(item ? { item } : {}) }
+  // A buddy comes to watch it, and cheers once it's done
+  callBuddy('cheer')
   S.evolveDue = null
   $.ui.invalidate('ui.render')
 }
@@ -38,7 +41,7 @@ export function stepEvolution($) {
   else if (S.evolveDue && !SPRITES[S.evolveDue]) fetchEvolution($, S.evolveDue).catch((err) => logOnce($, err))
   // One due into a kind that came to the box meanwhile is called off
   else if (S.evolveDue && ownsKind(S.evolveDue)) S.evolveDue = null
-  else if (S.evolveDue && isFree()) startEvolution($, S.evolveDue)
+  else if (S.evolveDue && isFree() && !S.visitor?.buddy) startEvolution($, S.evolveDue)
 }
 
 // A due evolution waits for its sprite, and is called off when it can't be fetched
@@ -67,6 +70,17 @@ async function moveRecord($, from, into) {
   const tied = Object.keys(S.partyAgents).filter((type) => S.partyAgents[type] === from)
   for (const type of tied) S.partyAgents[type] = into
   if (tied.length > 0) await $.store.set('partyAgents', S.partyAgents)
+  // The favorite, and its bonds with the buddies, too
+  if ((await $.store.get('favorite')) === from) await $.store.set('favorite', into)
+  const bonds = (await $.store.get('buddyBonds')) ?? {}
+  if (Object.keys(bonds).some((key) => key.split('+').includes(from))) {
+    const moved = {}
+    for (const [key, bond] of Object.entries(bonds)) {
+      const to = pairKey(...key.split('+').map((n) => (n === from ? into : n)))
+      moved[to] = Math.max(moved[to] ?? 0, bond)
+    }
+    await $.store.set('buddyBonds', (S.pairBonds = moved))
+  }
 }
 
 // The mon becomes the evolved one. Its record moves along, so level, XP, and meters carry over.
@@ -97,10 +111,18 @@ export function stopEvolution($) {
   const name = nameOf(S.mon)
   if (!S.evolving && !S.evolveDue) return { text: name + ' isn\'t evolving.' }
   if (S.evolving) S.attack = null
-  S.evolving = null
-  S.evolveDue = null
+  dropEvolution($)
   $.ui.invalidate('ui.render')
   return { text: 'Huh? ' + name + ' stopped evolving!' }
+}
+
+// An evolution called off, as /pokemon stop, a faint, or the mon leaving does: the stone or Link
+// Cable it took goes back in the Bag
+export function dropEvolution($) {
+  const item = S.evolving?.item
+  S.evolving = null
+  S.evolveDue = null
+  if (item) giveItem($, item, 'back, as the evolution stopped').catch((err) => logOnce($, err))
 }
 
 // A stone, a trade, a level the mon has reached, or its friendship at the right time of day
@@ -110,6 +132,7 @@ export async function evolveCommand($, wanted, { traded = false } = {}) {
   const name = nameOf(S.mon)
   const entries = evolutionsOf(S.mon)
   if (entries.length === 0) return { text: name + ' doesn\'t evolve.' }
+  if (isDown()) return downReply()
   if (S.attack || S.food) return { text: name + ' is busy right now.' }
   const picked = wanted ? entries.filter((entry) => moveKey(entry.into) === moveKey(wanted)) : entries
   if (picked.length !== 1) {
@@ -135,10 +158,11 @@ export async function evolveCommand($, wanted, { traded = false } = {}) {
     if (!(await fetchedSprite($, entry.into))) return { text: "Couldn't fetch " + displayName(entry.into) + '. Check the connection and try again.' }
   }
   const needs = entry.item ?? (entry.trade ? 'Link Cable' : null)
-  if (needs && !S.cozy && !traded && !(await takeItem($, needs))) {
+  const taken = needs && !S.cozy && !traded
+  if (taken && !(await takeItem($, needs))) {
     return { text: name + ' needs ' + withArticle(needs) + ' to evolve into ' + displayName(entry.into) + '. Items turn up from catches, fixed Bugs, Eggs, and unlocks.' }
   }
-  startEvolution($, entry.into)
+  startEvolution($, entry.into, taken ? needs : null)
   if (traded) return { text: 'The trade sets something off: ' + name + ' is evolving!' }
   if (entry.item && S.cozy) return { text: name + ' evolves without a ' + entry.item + ', as Cozy mode lets it.' }
   if (entry.item) return { text: 'You use a ' + entry.item + ' on ' + name + '.' }

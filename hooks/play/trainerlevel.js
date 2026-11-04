@@ -10,7 +10,7 @@ import { logOnce } from './errors.js'
 import { foundEgg, savedEgg } from './hatching.js'
 import { note } from './journaling.js'
 import { applyMode } from './modes.js'
-import { panesChanged } from './panes.js'
+import { panesChanged, SETTINGS_PANE_ID, tabsChanged } from './panes.js'
 import { toast } from './toasts.js'
 
 export const TRAINER_TICKS = 30000 / TICK_MS
@@ -33,11 +33,22 @@ export async function loadTrainer($) {
 // The XP counted again, and each level it reached since told: never lower than saved, so a
 // mon released takes nothing back
 export async function checkTrainer($) {
+  const was = S.trainerXp
   S.trainerXp = await xpNow($)
+  // The Settings tab tells the XP
+  if (S.trainerXp !== was) tabsChanged([SETTINGS_PANE_ID])
   const saved = Math.min(TOP_LEVEL, Number(await $.store.get('trainerLevel')) || S.trainerLevel || 1)
   const level = Math.max(saved, levelForXp(S.trainerXp))
+  const had = S.trainerLevel
   S.trainerLevel = level
-  if (level === saved) return
+  if (level === saved) {
+    // Reached in another session, its unlocks and quests open here
+    if (had && had < level) {
+      await applyMode($)
+      panesChanged()
+    }
+    return
+  }
   await $.store.set('trainerLevel', level)
   for (const step of TRAINER_LEVELS.filter((l) => l.level > saved && l.level <= level)) await reached($, step)
   // Quests, set aside until their level, may be open now

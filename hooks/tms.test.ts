@@ -33,6 +33,6 @@ test('the mon on show learns a tool\'s move at its fiftieth call, and knows it f
   expect(saved.stats.haunter.tm).toBeUndefined()
   expect(toasts).toContain('💿 Haunter learned Supersonic! 50 calls of its tool taught it, as a TM would.')
   expect(saved.journal.some((e) => e.kind === 'tm' && e.text === 'Haunter learned Supersonic by TM')).toBe(true)
-  expect(await run($, 'moves')).toBe('Haunter knows Lick, Night Shade, Hypnosis, Confuse Ray, Supersonic (TM).')
+  expect(await run($, 'moves')).toBe('Haunter knows Lick, Night Shade, Supersonic (TM).')
   expect(await run($, 'attack supersonic')).toMatch(/^Haunter used Supersonic!/)
 })

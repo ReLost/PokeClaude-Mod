@@ -486,7 +486,7 @@ test('the pane\'s card button opens the Trainer Card tab, whose button saves a f
   const card = await mount($, 'card', 'Trainer Card')
   await card.press({ key: 'card-full', in: 'card-actions' })
   expect(files['C:/Users/trainer/.claude/pokemon-trainer-card.html']).toContain('<div class="ribbon on"><i></i><b>Care</b>')
-  expect(ran).toEqual([['cmd', '/c', 'start', '', 'C:\\Users\\trainer\\.claude\\pokemon-trainer-card.html']])
+  expect(ran).toEqual([['rundll32', 'url.dll,FileProtocolHandler', 'C:\\Users\\trainer\\.claude\\pokemon-trainer-card.html']])
   expect(toasts.at(-1)).toBe('Opened your Trainer Card.')
 })
 

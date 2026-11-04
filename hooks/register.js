@@ -1,3 +1,4 @@
+import { callBuddy } from './buddy.js'
 import { backUp, moveOldBackups, SESSION_GAP_MS } from './backups.js'
 import { drawBandEgg, drawBandPresent, drawBuddies, festiveBackdrop, drawEggRow, drawPresentRow, drawScene, inkFor, rowsWanted } from './band.js'
 import { clearAlert, raiseAlert } from './bubble.js'
@@ -6,6 +7,7 @@ import { crewThinking, crewToolEnds, crewToolStarts } from './crew.js'
 import { feed, flinch, pet, step } from './motion.js'
 import { applyImageMode, drawsImages } from './paint.js'
 import { joinParty } from './party.js'
+import { keepMetDates } from './play/anniversary.js'
 import { birthdayPicker, welcomeLine, welcomeScreen } from './play/welcome.js'
 import { S } from './state.js'
 import { nameOf } from './records.js'
@@ -17,7 +19,7 @@ import { clearSky, failedCall, isRaining } from './weather.js'
 import { logOnce } from './play/errors.js'
 import { gymLeaderLine, gymLeaderRow, gymTrainerRow, LEADER_ROWS, shownTrainerKey, switchPick, trainerRowRows, trainerTeamRows } from './play/gyms.js'
 import { nextUpButtons } from './play/league.js'
-import { FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, sayBandWaits } from './play/panes.js'
+import { FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, readTab, sayBandWaits, SETTINGS_PANE_ID, tabsChanged } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
 import { seedJournal, tally, tallyAll } from './play/journaling.js'
 import { frameDrawn, readFrame } from './play/blitting.js'
@@ -138,10 +140,13 @@ const GIT_LANDS = /\bgit\s+(?:-C\s+\S+\s+)?(?:commit|push)\b/i
 // first call that works after one, it hops with the check mark, glad with you
 const COMFORT_AFTER = 3
 const COMFORT_TICKS = 20000 / TICK_MS
+// The while without a turn after which a buddy comes over to greet you
+const GREET_AFTER_MS = 30 * 60 * 1000
 function comfortOrCheer(failed) {
   if (failed) {
     S.failStreak += 1
     if (S.failStreak >= COMFORT_AFTER) S.comfortUntil = S.tick + COMFORT_TICKS
+    if (S.failStreak === COMFORT_AFTER) callBuddy('comfort')
     return
   }
   if (S.failStreak >= COMFORT_AFTER) {
@@ -153,15 +158,25 @@ function comfortOrCheer(failed) {
 }
 
 // A test run that passes, and a commit or a push that works, make the mon hop with a check
-// mark in its bubble; tests passing clear the sky too
-function cheerWork(tool, command, result) {
+// mark in its bubble; tests passing clear the sky too, and call a buddy over to cheer. Tests
+// that fail have the mon's bubble hold a warm heart a while, and a buddy come to comfort it.
+function cheerWork(tool, command, result, failed) {
   if (!['Bash', 'PowerShell'].includes(tool)) return
   const tests = TEST_RUN.test(String(command ?? ''))
   if (!tests && !GIT_LANDS.test(String(command ?? ''))) return
   const output = [result?.text, result?.result?.stdout, result?.result?.stderr].filter((t) => typeof t === 'string').join('\n')
-  if (tests && TESTS_FAILED.test(output)) return
+  if (tests && (failed || TESTS_FAILED.test(output))) {
+    S.comfortUntil = S.tick + COMFORT_TICKS
+    callBuddy('comfort')
+    return
+  }
+  if (failed) return
   S.cheerUntil = S.tick + CHEER_TICKS
-  if (tests) clearSky()
+  if (tests) {
+    S.comfortUntil = 0
+    clearSky()
+    callBuddy('cheer')
+  }
   S.hopStart = S.tick
   markActive()
 }
@@ -228,6 +243,7 @@ export function register(on) {
     await moveOldBackups($).catch((err) => logOnce($, err))
     await backUp($, { gapMs: SESSION_GAP_MS }).catch((err) => logOnce($, err))
     await loadSave($)
+    await keepMetDates($).catch((err) => logOnce($, err))
     await seedJournal($).catch((err) => logOnce($, err))
     announceEvent($).catch((err) => logOnce($, err))
     forgetOldKeys($).catch((err) => logOnce($, err))
@@ -255,8 +271,10 @@ export function register(on) {
       kittyWindow: await $.env.get('KITTY_WINDOW_ID').catch(unread),
     })
     applyImageMode()
+    // The mon on show unparked before the beat's fresh reads, which would drop its parked mark
+    // and leave its meters draining from when it was parked
+    await settleShown($).catch((err) => logOnce($, err))
     await beat($).catch((err) => logOnce($, err))
-    await settleShown($)
     await checkNeglect($).catch((err) => logOnce($, err))
     // Only now, the mon on show unparked and the meters caught up, does what waited go on,
     // and the pane, which drew nothing until now, draws
@@ -315,6 +333,11 @@ export function register(on) {
 
   on('turn.start', async ($, e, next) => {
     S.turnRunning = true
+    // Back after a long while without a turn, a buddy comes over to greet you, by the clock as it
+    // reads now, the computer maybe just woken
+    S.nowMs = await $.clock.now()
+    if (S.lastTurnAt !== null && S.nowMs - S.lastTurnAt >= GREET_AFTER_MS) callBuddy('greet')
+    S.lastTurnAt = S.nowMs
     // A turn that goes on with no prompt typed keeps the last one
     if (e.text) S.lastPrompt = e.text
     return next(e)
@@ -325,6 +348,7 @@ export function register(on) {
   // turn ending earns its party mon XP, sends it back, and pops its Poké Ball.
   on('turn.complete', async ($, e, next) => {
     S.thinking = false
+    if (!e.agentId) S.lastTurnAt = S.nowMs
     markActive()
     if (e.agentId) crewXp($, e.agentId, e.durationMs ?? 0).catch((err) => logOnce($, err))
     if (e.agentId) endAgent(e.agentId)
@@ -339,7 +363,7 @@ export function register(on) {
       S.wild = chargedWild(S.wild)
     }
     // A foe left uncaught for WILD_TURNS main turns moves on, but not a gym's leader
-    if (!e.agentId && S.wild?.phase === 'battle' && !S.wild.asleep && !S.wild.gym) {
+    if (!e.agentId && S.wild?.phase === 'battle' && !S.wild.asleep && !S.wild.gym && S.wild.hp > 0) {
       S.wild = { ...S.wild, turns: S.wild.turns + 1 }
       if (S.wild.turns >= WILD_TURNS) fleeWild($)
     }
@@ -380,6 +404,7 @@ export function register(on) {
     probeDraw('band')
     frameDrawn()
     await readFrame($)
+    await readTab($, 'main')
     const elements = $.ui.resolve(e)
     const careButton = e.surface === 'desktop' ? careButtons(elements) : undefined
     const touchSpot = e.surface === 'desktop' ? touchSpots(elements) : undefined
@@ -444,6 +469,7 @@ export function register(on) {
     probeDraw('pane')
     frameDrawn()
     await readFrame($)
+    await readTab($, 'main')
     const wasShown = S.paneShown
     S.paneShown = true
     // The band stops drawing the scene once the pane does
@@ -567,8 +593,7 @@ export function register(on) {
     // The Settings tab's search, as typed
     if (typeof e.data?.settingsFilter === 'string') {
       S.settingsFilter = e.data.settingsFilter.trim().toLowerCase()
-      panesChanged()
-      $.ui.invalidate('ui.render')
+      tabsChanged([SETTINGS_PANE_ID])
     }
     flushToasts($)
     return next(e)
@@ -659,7 +684,7 @@ export function register(on) {
         if (counts && !S.choosing) await bugAfter($, name, failed).catch((err) => logOnce($, err))
         if (counts && !failed && !S.choosing) await eggStep($).catch((err) => logOnce($, err))
         if (counts && !failed && !S.choosing) waterGarden()
-        if (counts && !failed) cheerWork(name, e.command, result)
+        if (counts) cheerWork(name, e.command, result, failed)
         if (counts) comfortOrCheer(failed)
         // The calls all over, a line out long enough may hook something
         if (S.runningTools.size === 0) {
@@ -685,8 +710,12 @@ export function register(on) {
   // denies isn't taken for a tool failing
   on('tool.check', async ($, e, next) => {
     const result = await next(e)
-    const crewCall = S.crew.some((m) => m.tools.some((t) => t.call === e.tool_use_id))
-    if (e.tool_use_id !== undefined && (S.runningTools.has(e.tool_use_id) || crewCall)) S.verdicts.set(e.tool_use_id, result?.decision)
+    try {
+      const crewCall = S.crew.some((m) => (m.tools ?? []).some((t) => t.call === e.tool_use_id))
+      if (e.tool_use_id !== undefined && (S.runningTools.has(e.tool_use_id) || crewCall)) S.verdicts.set(e.tool_use_id, result?.decision)
+    } catch (err) {
+      logOnce($, err)
+    }
     return result
   })
 

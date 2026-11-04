@@ -14,7 +14,7 @@ import { fleeWild } from './battling.js'
 import { syncBuddies } from './buddying.js'
 import { loadSave, settleShown } from './loading.js'
 import { leavePane, openPane, PANE_ID } from './panes.js'
-import { freshen } from './saving.js'
+import { freshen, holdRecords, releaseRecords } from './saving.js'
 
 export async function backupCommand($) {
   const { dir, slot } = await backUp($)
@@ -31,12 +31,20 @@ export async function restoreCommand($, wanted) {
     return { text: backupsText(dir, slots) }
   }
   if (S.evolving) return { text: 'Wait for ' + nameOf(S.mon) + ' to finish evolving.' }
-  const result = await restore($, wanted)
-  if (!result) return { text: 'No backup named "' + wanted + '". /pokemon restore lists them.' }
-  if (S.wild) fleeWild($)
-  S.attack = null
-  S.evolveDue = null
-  await loadSave($)
+  if (S.hatching || S.opening) return { text: 'Wait for the ' + (S.hatching ? 'Egg to hatch' : 'present to open') + ' first.' }
+  // The saves under way land before the backup goes in, and none from before it lands after
+  await holdRecords()
+  let result
+  try {
+    result = await restore($, wanted)
+    if (!result) return { text: 'No backup named "' + wanted + '". /pokemon restore lists them.' }
+    if (S.wild) fleeWild($)
+    S.attack = null
+    S.evolveDue = null
+    await loadSave($)
+  } finally {
+    releaseRecords()
+  }
   S.nowMs = await $.clock.now()
   if (!S.firstShown.has(S.mon)) S.firstShown.set(S.mon, S.nowMs)
   await syncBuddies($)
@@ -102,16 +110,22 @@ export async function cardPngCommand($) {
   const png = page.replace(/\.html$/, '.png')
   const windows = (await $.env.get('OS')) === 'Windows_NT'
   const native = (path) => (windows ? path.replaceAll('/', '\\') : path)
+  const started = await $.clock.now()
   for (const browser of await browsersOf($, windows)) {
-    const argv = [browser, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--window-size=' + PNG_SIZE.join(','), '--screenshot=' + native(png), 'file:///' + page.replace(/^\//, '')]
+    const argv = [browser, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--window-size=' + PNG_SIZE.join(','), '--screenshot=' + native(png), fileUrl(page)]
     const { exitCode } = await $.process.run(argv, { timeoutMs: 60000 }).catch(() => ({ exitCode: -1 }))
-    if (exitCode === 0 && (await $.fs.exists(png))) {
+    // Written now, not a picture left from an earlier run
+    const fresh = exitCode === 0 && (await $.fs.stat(png).then((s) => s.size > 0 && s.mtimeMs >= started - 2000).catch(() => false))
+    if (fresh) {
       await revealOnHost($, png, windows).catch(() => null)
       return { text: '🖼 Saved your Trainer Card as a picture: ' + png + '.' }
     }
   }
   return { text: "Couldn't take a picture with a browser, so the card is saved as a page: " + page + '.' }
 }
+
+// A page's file:// address, each part of its path encoded but a drive's letter
+const fileUrl = (path) => 'file:///' + path.replace(/^\//, '').split('/').map((part, i) => (i === 0 && /^[A-Za-z]:$/.test(part) ? part : encodeURIComponent(part))).join('/')
 
 // The browsers a picture of the card can be taken with, those a host keeps first
 async function browsersOf($, windows) {
@@ -160,10 +174,10 @@ export async function cardCommand($, trainer) {
   return { text: 'Saved your Trainer Card to ' + path + '. Ask Claude to publish it as an Artifact to share it.' }
 }
 
-// Open a file in the app the host opens it with: start on Windows, open on macOS, and
+// Open a file in the app the host opens it with: the shell's file handler on Windows, open on macOS, and
 // xdg-open elsewhere
 export async function openOnHost($, path) {
-  if ((await $.env.get('OS')) === 'Windows_NT') return $.process.run(['cmd', '/c', 'start', '', path.replaceAll('/', '\\')])
+  if ((await $.env.get('OS')) === 'Windows_NT') return $.process.run(['rundll32', 'url.dll,FileProtocolHandler', path.replaceAll('/', '\\')])
   const { stdout } = await $.process.run(['uname', '-s'])
   return $.process.run([stdout.trim() === 'Darwin' ? 'open' : 'xdg-open', path])
 }

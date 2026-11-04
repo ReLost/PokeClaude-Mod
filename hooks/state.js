@@ -60,6 +60,32 @@ export const S = {
   trainerFit: null,
   // The Settings tab's search, lower case, and its sections folded away by title, saved
   settingsFilter: '',
+  // The ticks of the lead free and awake left till a buddy comes to play, and a berry the lead
+  // ate for the buddies to share
+  playIn: null,
+  sharedBerry: null,
+  // A reason waiting for a buddy to come over, and the visits done, for the play layer to note
+  // and pay, and whether today's gift from a buddy is still to come
+  buddyCall: null,
+  // The lead's move out of battle, for a buddy to copy a moment after, and a trick it plays
+  mimic: null,
+  trick: null,
+  // The day the anniversaries were last looked at, as a date's string, and the years the cake a
+  // buddy brings is for
+  anniversariesOn: null,
+  cakeYears: 1,
+  cakeDue: false,
+  // Each lead and buddy's bond, by pairKey, as the store keeps it under buddyBonds, and how many
+  // pixels a game lifts the lead off the ground
+  pairBonds: {},
+  leadLift: 0,
+  buddyVisits: [],
+  buddyGiftDue: false,
+  // When the last turn ended
+  lastTurnAt: null,
+  // This trainer's number once read, and the read under way
+  trainerId: null,
+  trainerIdAsked: null,
   // The characters typed in the Friends tab's note field, for its count
   noteTyped: 0,
   settingsFolded: [],
@@ -97,6 +123,9 @@ export const S = {
   // A friend's partner dropping by, { name, mon, variant, start, stop }, as friends.js moves it
   visitor: null,
   comfortUntil: 0,
+  // The lead's reaction to a game, 'search' or 'surprise', shown in its bubble till reactionUntil
+  reaction: null,
+  reactionUntil: 0,
   // What the party's working mons are at, as the Party tab was last drawn
   partyWork: '',
   // The places, project folders, of the sessions open now, this one among them, as their marks say
@@ -180,6 +209,11 @@ export const S = {
   // that moves on whenever what they show may have changed, as play/panes.js keeps them
   paneTrees: new Map(),
   paneVersion: 0,
+  // Each tab's own draw count, moved on by what only it shows, and those changed since a tick
+  tabDraws: new Map(),
+  // The key each tab began drawing at, kept with its tree once drawn
+  paneDrawing: new Map(),
+  tabsDirty: new Set(),
   // The version the tabs were last asked to draw again at
   drawnPaneVersion: 0,
   // Egg steps taken here and not saved yet, so a run of tool calls costs one write
@@ -260,6 +294,7 @@ export const S = {
   emojiOn: false,
   // The band's size from /pokemon size, a key of SIZES
   size: 'large',
+  monSize: 'big',
   // How smoothly the scene moves, from /pokemon motion, a key of MOTIONS
   motion: 'balanced',
   autoEvolve: true,

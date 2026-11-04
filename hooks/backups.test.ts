@@ -293,3 +293,14 @@ test('backups under the old folder name are copied once into the folder they go 
   expect(JSON.parse(files[DIR + '/recent-1.json']).data.mon).toBe(saved.mon)
   expect(JSON.parse(files[DIR + '/recent-0.json']).data).toEqual({ mon: 'abra' })
 })
+
+test("restoring today's weekday backup from last week leaves that backup as it was", async ($, on) => {
+  const lastWeek = { mon: 'dratini', stats: { dratini: { xp: 3375, food: { value: 50, at: NOON }, happiness: { value: 50, at: NOON } } } }
+  const kept = backupFile(NOON - 7 * 24 * HOUR, lastWeek)
+  // A backup ten minutes old, so the session's start makes none and only the restore writes
+  const recent = backupFile(NOON - 10 * 60 * 1000, { mon: 'haunter', stats: structuredClone(STATS) })
+  const { saved, files } = await startedWith($, on, { files: { [DIR + '/' + TODAY + '.json']: kept, [DIR + '/recent-0.json']: recent }, now: NOON })
+  await run($, 'restore ' + TODAY)
+  expect(saved.mon).toBe('dratini')
+  expect(files[DIR + '/' + TODAY + '.json']).toBe(kept)
+})

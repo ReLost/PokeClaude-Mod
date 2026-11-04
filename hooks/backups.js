@@ -11,7 +11,8 @@ const SLOT_FILE = /^((?:recent|daily)-\d+)\.json$/
 
 // ~/.claude, or null with no home folder
 export async function claudeDir($) {
-  const home = (await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME'))
+  const unread = () => undefined
+  const home = (await $.env.get('USERPROFILE').catch(unread)) ?? (await $.env.get('HOME').catch(unread))
   return home ? home.replaceAll('\\', '/').replace(/\/$/, '') + '/.claude' : null
 }
 
@@ -28,7 +29,7 @@ export async function moveOldBackups($) {
   const dir = await backupDir($)
   if (!dir) return
   const old = (await claudeDir($)) + '/' + OLD_BACKUPS
-  if (!(await $.fs.exists(old)) || (await readSlots($, dir)).length > 0) return
+  if (!(await $.fs.exists(old)) || ((await $.fs.exists(dir)) && (await $.fs.list(dir)).some((f) => f.name.endsWith('.json')))) return
   for (const { slot } of await readSlots($, old)) await $.fs.write(dir + '/' + slot + '.json', await $.fs.read(old + '/' + slot + '.json'))
 }
 
@@ -56,10 +57,10 @@ export async function snapshot($) {
   return data
 }
 
-// The first free recent slot, else the one holding the oldest backup
-function nextRecent(slots) {
+// The first free recent slot, else the one holding the oldest backup, but never keep
+function nextRecent(slots, keep = null) {
   const recent = new Map(slots.filter((b) => b.slot.startsWith('recent-')).map((b) => [b.slot, b.at]))
-  const names = Array.from({ length: RECENT_SLOTS }, (_, i) => 'recent-' + i)
+  const names = Array.from({ length: RECENT_SLOTS }, (_, i) => 'recent-' + i).filter((name) => name !== keep)
   return names.find((name) => !recent.has(name)) ?? names.reduce((oldest, name) => (recent.get(name) < recent.get(oldest) ? name : oldest))
 }
 
@@ -67,7 +68,7 @@ const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateStrin
 
 // Back the save up, unless the newest backup holds it already or is younger than gapMs.
 // Answers the folder, or null without one, and the recent slot written, or null.
-export async function backUp($, { gapMs = 0 } = {}) {
+export async function backUp($, { gapMs = 0, keep = null } = {}) {
   const dir = await backupDir($)
   if (!dir) return { dir: null, slot: null }
   const now = await $.clock.now()
@@ -76,11 +77,11 @@ export async function backUp($, { gapMs = 0 } = {}) {
   const newest = slots[0]
   if (newest && (now - newest.at < gapMs || JSON.stringify(newest.data) === JSON.stringify(data))) return { dir, slot: null }
   const text = JSON.stringify({ at: now, data }, null, 2)
-  const slot = nextRecent(slots)
+  const slot = nextRecent(slots, keep)
   await $.fs.write(dir + '/' + slot + '.json', text)
   const daily = 'daily-' + new Date(now).getDay()
   const kept = slots.find((b) => b.slot === daily)
-  if (!kept || !sameDay(kept.at, now)) await $.fs.write(dir + '/' + daily + '.json', text)
+  if (daily !== keep && (!kept || !sameDay(kept.at, now))) await $.fs.write(dir + '/' + daily + '.json', text)
   return { dir, slot }
 }
 
@@ -93,7 +94,7 @@ export async function listBackups($) {
 // The trainer's number and the Mystery box codes made and opened stay as they are, so a
 // backup from before them lets no one open their own code, or one twice, and so do what's been
 // had once, the unlocks and the Master Ball, so none is rewarded again nor the ball thrown twice
-const KEPT_ON_RESTORE = ['trainerId', 'giftCode', 'redeemed', 'giftOpened', 'unlocked', 'masterBall']
+const KEPT_ON_RESTORE = ['trainerId', 'giftCode', 'redeemed', 'giftOpened', 'unlocked', 'masterBall', 'kudosOpened', 'friendVisits', 'bonds', 'buddyGift', 'tradesIn', 'buddyTaught']
 
 // Put the backup in slot back as the save, every key it lacks dropped, once the save as it
 // stands is backed up. Answers that backup and the slot holding the old save, or null when
@@ -103,7 +104,7 @@ export async function restore($, slot) {
   const restored = slots.find((b) => b.slot === slot)
   if (!restored) return null
   // Not written means the newest backup holds the save as it stands already
-  const { slot: written } = await backUp($)
+  const { slot: written } = await backUp($, { keep: slot })
   const taken = (key) => !KEPT_ON_RESTORE.includes(key)
   for (const key of await $.store.keys()) if (taken(key) && !Object.hasOwn(restored.data, key)) await $.store.delete(key)
   for (const [key, value] of Object.entries(restored.data)) if (taken(key)) await $.store.set(key, value)

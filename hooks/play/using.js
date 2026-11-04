@@ -90,6 +90,7 @@ async function usePotion($, item, name) {
 // as the Pokémon Center leaves it; one on its way there comes straight back
 async function useRevive($, item, name) {
   if (!isFainted(name)) return { text: nameOf(name) + " hasn't fainted." }
+  if (S.nuzlockeOn) return { text: 'Under nuzlocke a fainted mon is gone for good. Nothing brings it back.' }
   await takeItem($, item)
   const { fainted, healing, starving, hp, ...record } = S.stats[name]
   S.stats[name] = { ...record, ...revivedMeters() }
@@ -107,6 +108,7 @@ async function useRevive($, item, name) {
 // The Everstone given to a mon to hold
 async function holdEverstone($, name) {
   await takeItem($, 'Everstone')
+  if (name === S.mon) S.evolveDue = null
   S.stats[name] = { ...S.stats[name], everstone: true }
   await saveRecords($, [name])
   return { text: nameOf(name) + " holds the Everstone. It won't evolve until you take it back." }

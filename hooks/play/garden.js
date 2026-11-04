@@ -10,7 +10,7 @@ import { isOpen } from '../trainerlevel.js'
 import { takeItem } from './bag.js'
 import { note } from './journaling.js'
 import { smallToast } from './toasts.js'
-import { panesChanged } from './panes.js'
+import { GARDEN_PANE_ID, panesChanged, tabsChanged } from './panes.js'
 
 export const GARDEN_TICKS = 5000 / TICK_MS
 
@@ -40,7 +40,10 @@ export async function tendGarden($) {
   S.garden = garden
   if (JSON.stringify(garden) === JSON.stringify(saved)) return
   await $.store.set('garden', garden)
+  // A plot grown to look different draws every tab, the Today strip and the Bag among them;
+  // water alone draws the Garden tab, its drops counted as they come
   if (looks(garden) !== looks(saved)) panesChanged()
+  else tabsChanged([GARDEN_PANE_ID])
 }
 
 // Plot i's berries into the bag, the plot left empty

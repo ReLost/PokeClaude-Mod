@@ -4,7 +4,7 @@
 
 import { DEX, isCaught } from '../dex.js'
 import { focusOn } from '../focus.js'
-import { FRIENDS_MAX, friendCode, friendsOf, readFriend, sameFriend, statsWords, visitTicks } from '../friends.js'
+import { FRIENDS_MAX, friendCode, friendKey, friendsOf, readFriend, sameFriend, statsWords, visitTicks } from '../friends.js'
 import { gymsOf } from '../gyms.js'
 import { dropFor } from '../items.js'
 import { dayKey } from '../journal.js'
@@ -55,11 +55,11 @@ export async function friendCommand($, typed) {
   return { text: '👥 ' + friendWords(found) + ' is your friend now. Their partner drops by now and then while you work.' }
 }
 
-// The friend at place i in your list taken off, as the Friends tab's ✕ does
-export async function removeFriendAt($, i) {
+// The friend with key taken off, as the Friends tab's ✕ does
+export async function removeFriendKeyed($, key) {
   const friends = friendsOf(await $.store.get('friends'))
-  if (!friends[i]) return null
-  await $.store.set('friends', friends.filter((_, k) => k !== i))
+  if (!friends.some((f) => friendKey(f) === key)) return null
+  await $.store.set('friends', friends.filter((f) => friendKey(f) !== key))
   return 'Taken off your friends.'
 }
 
@@ -70,7 +70,7 @@ const visitKey = (f) => (f.trainer ? String(f.trainer) : f.name)
 // partner comes, about once in VISIT_ODDS beats; the day's visits are kept across sessions
 const VISIT_ODDS = 120
 export async function maybeVisit($, random = Math.random) {
-  if (S.visitor && S.tick - S.visitor.start > visitTicks(SPRITES[S.visitor.mon]?.width ?? 0, S.visitor.stop)) S.visitor = null
+  if (S.visitor && !S.visitor.buddy && S.tick - S.visitor.start > visitTicks(SPRITES[S.visitor.mon]?.width ?? 0, S.visitor.stop)) S.visitor = null
   if (S.visitor || !S.working || S.wild || focusOn() || random() >= 1 / VISIT_ODDS) return
   await startVisit($, random)
 }

@@ -4,6 +4,7 @@
 // eight badges are won, the Indigo Plateau's trainers are battled the same way, their run
 // kept by play/league.js.
 
+import { callBuddy } from '../buddy.js'
 import { displayName } from '../names.js'
 import { TICK_MS } from '../constants.js'
 import { BADGE_SIZE, badgeSvg, bigLeaderSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
@@ -143,6 +144,7 @@ async function winGym($, gym) {
   const learned = tm ? await giveTm($, gym, S.mon) : null
   const tmWords = learned ? ' With their TM, ' + learned + '. 💿' : tm ? '' : ' Their TM waits for you until your Bag opens.'
   toast($, 'You beat Leader ' + gym.leader + ' and earned the ' + gym.badge + ' Badge! 🏅' + tmWords)
+  callBuddy('cheer')
   note($, 'gym', 'Beat Leader ' + gym.leader + ' with ' + nameOf(S.mon) + ': the ' + gym.badge + ' Badge', S.mon)
   tally($, 'badges')
   await giveItem($, dropFor('gym', 'common', Math.random), 'from Leader ' + gym.leader)

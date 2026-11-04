@@ -38,6 +38,8 @@ export function tmMoveOf(tool) {
 // names of the moves it knows already.
 export function withToolCalls(record, calls, known) {
   const tm = { ...record.tm }
+  // A move its level taught it meanwhile counts no more
+  for (const move of known) delete tm[move]
   for (const [tool, count] of Object.entries(calls)) {
     const move = tmMoveOf(tool)
     if (move && !known.includes(move)) tm[move] = Math.min(TM_USES, (tm[move] ?? 0) + count)
@@ -49,8 +51,9 @@ export function withToolCalls(record, calls, known) {
   return { record: next, learned }
 }
 
-// The TM a mon is closest to learning, as { move, calls }, or null
-export function nextTm(record) {
-  const [best] = Object.entries(record?.tm ?? {}).sort((a, b) => b[1] - a[1])
+// The TM a mon is closest to learning, as { move, calls }, or null; known names the moves it
+// knows already, by level meanwhile
+export function nextTm(record, known = []) {
+  const [best] = Object.entries(record?.tm ?? {}).filter(([move]) => !known.includes(move)).sort((a, b) => b[1] - a[1])
   return best ? { move: best[0], calls: best[1] } : null
 }

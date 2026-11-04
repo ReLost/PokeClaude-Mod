@@ -7,7 +7,7 @@ import { S } from '../state.js'
 import { weekOf, weekSummary, withDayWeeked } from '../weekly.js'
 import { seededYear, withDayFolded, yearSummary } from '../yearly.js'
 import { logOnce } from './errors.js'
-import { openJournalPane, panesChanged } from './panes.js'
+import { JOURNAL_PANE_ID, openJournalPane, tabsChanged, YEAR_PANE_ID } from './panes.js'
 
 // Write what happened in the journal, as last saved by any session, and count it on the
 // journal's tab until the tab is shown. kind picks its icon, and mon the one pictured.
@@ -17,10 +17,9 @@ async function logEvent($, kind, text, mon) {
 async function logEntry($, entry) {
   const journal = journalOf(await $.store.get('journal'))
   await $.store.set('journal', withEntry(journal, entry))
-  panesChanged()
   S.journalUnread += 1
+  tabsChanged([JOURNAL_PANE_ID, YEAR_PANE_ID])
   if (S.journalOpen) await openJournalPane($)
-  $.ui.invalidate('ui.render')
 }
 
 // Entries are written one after another, so two at once don't both read the journal

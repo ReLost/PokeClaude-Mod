@@ -78,6 +78,8 @@ loses nothing: what one mode sets aside waits for you in the others.
 | Wild mons | Can hit back | Can hit back | Never hit back |
 | Fainting and running away | If you neglect it or lose a fight | Same | Never |
 | Items, Eggs, presents, quests, gyms, garden, trades, thanks and cheers, routes, errands, story, ribbons | Yes | Yes | Set aside |
+| The Friends tab | Yes | Yes | Set aside; friends' partners still visit, their gifts going to the Bag |
+| Buddy visits | Yes | Yes | Yes, but spars and gifts |
 | Autos (catch, hatch, feed, pet) | Off until you turn them on | Same | On |
 | Toasts | Everything, or the important ones | Everything, or the important ones | Only the big moments |
 
@@ -206,13 +208,13 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `sleep` | Tuck it in so its meters drain slower, or wake it |
 | `stats` | Its level, XP, evolution, meters, and friendship |
 | `nickname <name>` | Give it a nickname |
-| `buddy <mon>`, `buddy off` | Show a mon of Lv. 30+ beside yours, one of your party's five, or put it away |
+| `buddy <mon>`, `buddy off` | Show a mon of Lv. 30+ beside yours, one of your party's five, or put it away. A buddy comes over to your mon's strip now and then to play a game of its type or your mon's, spar, or bring a gift, and to cheer, comfort, and greet, gets the half of each berry your mon drops for it, naps under it, and cheers it on in a fight, each buddy adding 10% to its moves |
 | `center` | Get its HP back at a Pokémon Center |
 | `revive [mon]` | Take a fainted mon to a Pokémon Center |
 | `evolve [mon]`, `stop` | Evolve with a stone, a trade, or friendship, pick what Eevee becomes, or cancel |
 | **Battles and gyms** | |
 | `attack [move]` | Use a random move, or the one named |
-| `moves [mon]` | Its moves, the ones TMs taught it, and the TM it is closest to |
+| `moves [mon]` | The moves its level has taught it, the ones TMs taught it, and the TM it is closest to. A mon knows its first two moves from the start and learns the rest as it grows, all before it evolves |
 | `catch` | Throw your ball at the wild mon |
 | `run` | Send the wild mon away, or give up a gym battle |
 | `gym` | Challenge the next gym's leader; each badge brings their TM |
@@ -271,7 +273,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `autogarden` | Plant and pick the garden for you |
 | `autoevolve`, `stones` | Evolve at its level on its own, and a button for a stone's evolution |
 | `bugs`, `events`, `weather` | Bugs from failed commands, the calendar's events, and the sky behind the scene |
-| `wander`, `emoji`, `size`, `images`, `motion` | How the mon moves and how it is drawn |
+| `wander`, `emoji`, `size`, `monsize`, `images`, `motion` | How the mon moves and how it is drawn; `monsize large\|big\|medium\|small` caps how big it grows on the desktop |
 | `pane`, `width [n]` | Move the mon to a pane beside the transcript, and set its width |
 | `sync` | The same mon in every open session |
 | Ctrl+X Ctrl+A | Collapse or expand the band (Claude Code's own binding) |

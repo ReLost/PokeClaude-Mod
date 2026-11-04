@@ -1,15 +1,17 @@
 // Showing another mon: switching to it, /pokemon new fetching one, and leaving the band
 // when the mon on show is gone.
 
+import { resetBuddy } from '../buddy.js'
 import { CUSTOM_PREFIX, fetchMon, monsOfGen } from '../custom.js'
 import { dexKey } from '../dex.js'
 import { SPRITES } from '../frames.js'
 import { clampX, homeX, isHome } from '../layout.js'
 import { park, unpark } from '../meters.js'
-import { levelOf, nameOf, settleHeal } from '../records.js'
+import { knownMoves, levelOf, nameOf, settleHeal } from '../records.js'
 import { addCustom, MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isFainted, isGone } from '../status.js'
+import { dropEvolution } from './evolving.js'
 import { fleeWild } from './battling.js'
 import { endGym } from './gyms.js'
 import { fetchWithin, roomToFetch } from './fetching.js'
@@ -26,8 +28,7 @@ export async function leaveBand($, { save = true } = {}) {
     .sort((a, b) => isFainted(a) - isFainted(b) || levelOf(b) - levelOf(a) || a.localeCompare(b))[0]
   S.attack = null
   S.food = null
-  S.evolving = null
-  S.evolveDue = null
+  dropEvolution($)
   if (S.wild?.gym && S.wild.phase !== 'fleeing') endGym($)
   else if (S.wild) fleeWild($, true)
   if (next) await switchTo($, next, { save })
@@ -42,6 +43,14 @@ export async function switchTo($, asked, { save = true } = {}) {
   S.evolveDue = null
   const left = S.mon
   S.nowMs = await $.clock.now()
+  // The mon shown now is looked at for an anniversary today at the next minute's check
+  S.anniversariesOn = null
+  // A buddy over for the mon shown before goes back to its row
+  const visiting = S.buddies.find((b) => b.play?.away)
+  if (visiting) {
+    S.visitor = null
+    resetBuddy(visiting)
+  }
   await freshen($, [left, asked])
   settleHeal(asked)
   if (!S.firstShown.has(asked)) S.firstShown.set(asked, S.nowMs)
@@ -81,7 +90,7 @@ export async function newCommand($, wanted) {
     }
     if (random) {
       gen = genAsked ? Number(genAsked[1]) : 2 + Math.floor(Math.random() * 4)
-      const fresh = (await monsOfGen(get, gen)).filter((n) => !SPRITES[n])
+      const fresh = (await monsOfGen(get, gen)).filter((n) => !SPRITES[n] && /^[a-z0-9_.-]+$/.test(n))
       if (fresh.length === 0) return { text: 'You already have every gen ' + gen + ' mon.' }
       name = fresh[Math.floor(Math.random() * fresh.length)]
     } else if (SPRITES[name]) {
@@ -94,7 +103,7 @@ export async function newCommand($, wanted) {
     addCustom(name, entry)
     await switchTo($, name)
     $.ui.invalidate('ui.render')
-    return { text: 'Fetched gen ' + entry.gen + ' ' + nameOf(name) + '. It knows ' + entry.moves.join(', ') + '. Now showing ' + S.variant + ' ' + nameOf(name) + '.' }
+    return { text: 'Fetched gen ' + entry.gen + ' ' + nameOf(name) + '. It knows ' + knownMoves(name).map((m) => m.name).join(', ') + '. Now showing ' + S.variant + ' ' + nameOf(name) + '.' }
   } catch (err) {
     return { text: "Couldn't fetch " + (name || 'a mon') + ': ' + (err?.message ?? String(err)) }
   }

@@ -3,7 +3,8 @@
 
 import { isAuto } from '../autopilot.js'
 import { isAlerted } from '../bubble.js'
-import { canShowBuddy, isBuddyAsleep, isBuddyHome, startBuddyAttack, visitedBuddy } from '../buddy.js'
+import { andList } from '../texts.js'
+import { callBuddy, canShowBuddy, COMBO_POWER, comboBuddy, helpers, helpingHand, isBuddyAsleep, isBuddyHome, joinCombo, startBuddyAttack, visitedBuddy } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import { pickWild, shinyRolled, tierOf, WILD_BUGS } from '../dex.js'
 import { foeMoves, unmaskDitto, wildName } from '../encounter.js'
@@ -27,6 +28,7 @@ import { questEvent } from './quests.js'
 import { countUp, freshen, markDex, saveRecords } from './saving.js'
 import { metPick, metRunaway, visitOf } from './spawning.js'
 import { errandEvent } from './errands.js'
+import { forgetBonds } from './buddyvisits.js'
 import { smallToast, toast } from './toasts.js'
 import { focusOn } from '../focus.js'
 
@@ -63,6 +65,8 @@ export function stepWildPhase($) {
   else if (result.event === 'arrived') {
     const yours = S.wild.runaway ? ' It looks a lot like ' + (S.stats[S.wild.mon]?.nickname ?? 'your ' + displayName(S.wild.mon)) + '.' : ''
     const facing = atBuddy ? ' ' + nameOf(buddy.name) + ' stands up to it.' : ''
+    const cheering = atBuddy ? [] : helpers().map((b) => nameOf(b.name))
+    const cheer = cheering.length > 0 ? ' ' + andList(cheering) + ' cheer' + (cheering.length === 1 ? 's ' : ' ') + nameOf(S.mon) + ' on.' : ''
     const bug = S.wild.bug ? ' It crawled out of that failed command. Fix it to wear it out!' : ''
     const hooked = S.wild.fished ? ' 🎣 The ' + S.wild.fished + ' hooked it!' : ''
     const ghost = S.wild.ghost ? " It can't be identified, and nothing touches it. The Silph Scope, with your fourth badge, would show what it is." : ''
@@ -72,7 +76,7 @@ export function stepWildPhase($) {
     if (S.wild.road && S.placeTried === null) $.store.set('roadBlock', dayKey(S.nowMs)).catch((err) => logOnce($, err))
     const asleep = S.wild.asleep ? ' It is fast asleep, blocking the way. /compact, or a Poké Flute, would wake it.' : ''
     const daily = S.wild.daily ? ' 🌟 The mon of the day!' : ''
-    toast($, 'A ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared!' + daily + bug + hooked + ghost + asleep + facing + yours)
+    toast($, 'A ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared!' + daily + bug + hooked + ghost + asleep + facing + cheer + yours)
     if (!S.wild.ghost) tip($, 'wild', 'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.')
     note($, S.wild.bug ? 'bug' : 'wild', (S.wild.bug ? 'A Bug crawled out of a failed command: ' : S.wild.fished ? 'Fished up with the ' + S.wild.fished + ': ' : '') + 'a ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared', S.wild.ghost ? null : S.wild.mon)
     // A ghost unknown is no mon seen
@@ -117,6 +121,8 @@ export async function keepCaught($, caught) {
   const level = caught.level ?? startLevel(species)
   S.stats[species] = { xp: xpAt(level), caught: true, met: S.nowMs, ...(level > startLevel(species) ? { joined: level } : {}), ...(species === S.mon ? {} : { parked: true }) }
   await saveRecords($, [species])
+  // A new one of the kind starts its bonds over, whatever one released before had
+  await forgetBonds($, species)
   return 'joined'
 }
 
@@ -127,6 +133,7 @@ async function caughtFoe($, caught) {
   if (kept === 'back') toast($, 'Gotcha! ' + nameOf(caught.mon) + ' came back to you.')
   else if (kept === 'known') toast($, 'Gotcha! ' + name + ' was caught! ' + name + ' is already in your box, so it\'s marked in your Pokédex.')
   else toast($, 'Gotcha! ' + name + ' was caught! It joined your box.')
+  callBuddy('cheer')
   const shiny = caught.variant === 'shiny'
   if (kept !== 'back') tally($, 'caught')
   if (kept !== 'back' && caught.variant === 'shiny') tally($, 'shiny')
@@ -160,11 +167,25 @@ function spendCharge($, name) {
 function stepBattle($) {
   if (landsNow(S.attack)) {
     S.attack.landed = true
-    hitFoe($, S.attack.power)
+    // Each buddy cheering it on lends a Helping Hand, and one in a combo with it more
+    hitFoe($, S.attack.power * helpingHand() * (S.attack.combo ? COMBO_POWER : 1))
   }
   // A foe's move at it plays out before it makes its own
   const ready = !S.attack && !S.wild.attack && !S.food && !S.evolving && !isAlerted() && !isFlinching() && !isAsleep() && S.x === homeX()
-  if (ready && canStrike()) startAttack(spendCharge($, S.mon), { foe: true })
+  if (ready && canStrike()) {
+    startAttack(spendCharge($, S.mon), { foe: true })
+    combo($)
+  }
+}
+
+// Once a battle, a buddy close enough to the mon and to you joins its move from its row
+function combo($) {
+  const b = comboBuddy()
+  if (!b) return
+  const moves = foeMoves(b.name)
+  joinCombo(b, moves[Math.floor(Math.random() * moves.length)])
+  S.attack.combo = b.name
+  smallToast($, '💥 ' + nameOf(S.mon) + ' and ' + nameOf(b.name) + ' attack together!')
 }
 
 // The same, for a foe in a buddy's row, fought by that buddy from its home
@@ -218,7 +239,7 @@ const BUG_GAP_MS = 10 * 60 * 1000
 export async function bugAfter($, tool, failed) {
   if (S.wild?.bug && S.wild.phase === 'battle') {
     if (!failed) hitFoe($, 1)
-    else if (tool === 'Bash') healFoe($)
+    else if (tool === 'Bash' && S.wild.hp > 0) healFoe($)
     return
   }
   if (!failed || tool !== 'Bash' || !S.bugsOn || S.wild || isTuckedIn() || isAsleep() || isDown() || focusOn()) return
@@ -227,7 +248,7 @@ export async function bugAfter($, tool, failed) {
   const pick = metPick(pickWild(Math.random, WILD_BUGS))
   if (shinyRolled(pick, await $.store.get('dex'), Math.random)) pick.variant = 'shiny'
   const visit = visitOf(pick)
-  if (!visit) return
+  if (!visit || S.wild) return
   S.lastBugAt = now
   S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit, bug: true }
 }

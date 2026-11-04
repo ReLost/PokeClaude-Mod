@@ -3,7 +3,7 @@
 // field for what a friend sent; and Mystery Gift, today's box with its note, the line to send
 // a friend copied at a press, and a thank-you for a box opened. Cozy mode sets it aside.
 
-import { rankOf, statsWords } from '../friends.js'
+import { friendKey, rankOf, statsWords } from '../friends.js'
 import { clientsDown } from '../clients.js'
 import { displayName } from '../names.js'
 import { buttonsClient, fieldClient, FRAME_GREY } from './buttons.js'
@@ -32,7 +32,7 @@ export function friendsScreen(elements, { code, friends, bonds, giftOpen, gift, 
             ...(statsWords(f) ? [Text({ dimColor: true, children: [statsWords(f)] })] : []),
           ],
         }),
-        buttonsClient(elements, 'friend-row-' + i, [...(f.trainer ? [{ key: 'friend-cheer-' + i, label: '📣 Cheer', frame: FRAME_GREY }] : []), { key: 'friend-remove-' + i, label: '✕', plain: true }]),
+        buttonsClient(elements, 'friend-row-' + i, [...(f.trainer ? [{ key: 'friend-cheer-' + friendKey(f), label: '📣 Cheer', frame: FRAME_GREY }] : []), { key: 'friend-remove-' + friendKey(f), label: '✕', plain: true }]),
       ],
     }),
   )

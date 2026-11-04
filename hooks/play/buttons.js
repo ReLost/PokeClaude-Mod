@@ -19,13 +19,12 @@ import { monCard } from '../texts.js'
 import { logOnce } from './errors.js'
 import { gardenOn, harvestGarden, plantBerry } from './garden.js'
 import { copySent } from './trading.js'
-import { hatchCommand } from './hatching.js'
-import { openCommand } from './presents.js'
 import { chooseStarter, chooseWelcomeMode, nextWelcomeStep, pressBirthday } from './onboarding.js'
 import {
   BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, FRIENDS_PANE_ID, openFriendsPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, journalTitle, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID,
 } from './panes.js'
 import { pokemonCommand } from './pokemon.js'
+import { cozyAside } from '../modes.js'
 import { probeFault } from './probe.js'
 import { challengeReady } from './gyms.js'
 import { cardPngCommand, cardThemeCommand, openCard, saveCardCommand } from './trainer.js'
@@ -39,7 +38,8 @@ import { inParty } from '../team.js'
 import { typesOf } from '../team.js'
 import { TM_ITEMS } from '../gyms.js'
 import { photoCommand } from './photo.js'
-import { ownCode, removeFriendAt } from './friending.js'
+import { ownCode, removeFriendKeyed } from './friending.js'
+import { friendKey, friendsOf } from '../friends.js'
 import { giftCodeToSend, giftLine } from './gifting.js'
 import { cheerLine, thanksLine } from './kudos.js'
 
@@ -89,7 +89,9 @@ export function focusButton(elements) {
 // grid; 'end', the lines a long row wraps into keep to the right
 export function buttonsClient(elements, key, buttons, layout = null) {
   if (clientsDown()) return elements.Text({ dimColor: true, children: [buttons.map((b) => b.label).join('   ')] })
-  const room = layout === 'spread' ? { width: '100%', props: { buttons, spread: true } } : { props: { buttons, ...(layout === 'end' ? { end: true } : {}) } }
+  const room = layout === 'spread'
+    ? { width: '100%', props: { buttons, spread: true } }
+    : { ...(layout === 'grow' ? { flexGrow: 1 } : {}), props: { buttons, ...(layout === 'end' ? { end: true } : {}) } }
   return elements.Client({ key: clientKey(key), ...room, module: '../buttons-client.js' })
 }
 
@@ -425,11 +427,15 @@ export async function pressButton($, key) {
   if (key === 'welcome-next') return nextWelcomeStep($)
   if (key.startsWith('welcome-mode-')) return chooseWelcomeMode($, key.slice('welcome-mode-'.length))
   if (key === 'hatch-egg') {
-    replyToast($, (await hatchCommand($)).text)
+    replyToast($, (await pokemonCommand($, { args: 'hatch' })).text)
     return
   }
   if (key === 'open-present') {
-    replyToast($, (await openCommand($)).text)
+    replyToast($, (await pokemonCommand($, { args: 'open' })).text)
+    return
+  }
+  if (key.startsWith('garden-') && S.cozy) {
+    replyToast($, cozyAside('The garden and its berries').text)
     return
   }
   if (key.startsWith('garden-plant-')) {
@@ -560,7 +566,7 @@ const copyKey = (key) => (key.startsWith('friend-cheer-') ? 'friend-cheer' : key
 async function copyOf($, key) {
   if (key === 'friend-copy') return ownCode($)
   if (key === 'gift-thanks') return thanksLine($)
-  if (key.startsWith('friend-cheer-')) return cheerLine($, Number(key.slice('friend-cheer-'.length)))
+  if (key.startsWith('friend-cheer-')) return cheerLine($, friendsOf(await $.store.get('friends')).find((f) => friendKey(f) === key.slice('friend-cheer-'.length)))
   return key === 'gift-copy-line' ? giftLine($) : giftCodeToSend($)
 }
 
@@ -573,7 +579,7 @@ async function pressFriends($, key) {
     const copied = what ? await $.ui.copy({ text: what }).catch(() => ({ isCopied: false })) : { isCopied: false }
     text = !what ? 'Nothing to copy yet.' : copied.isCopied ? COPIED[copyKey(key)] : what
   } else if (key === 'gift-make') text = (await pokemonCommand($, { args: 'gift' })).text
-  else if (key.startsWith('friend-remove-')) text = await removeFriendAt($, Number(key.slice('friend-remove-'.length)))
+  else if (key.startsWith('friend-remove-')) text = await removeFriendKeyed($, key.slice('friend-remove-'.length))
   if (text) replyToast($, text)
   panesChanged()
   $.ui.invalidate('ui.render')
@@ -582,7 +588,7 @@ async function pressFriends($, key) {
 // The fields' commands, by the field's key, for what's typed in it; a friend's line may come
 // with its command's start, as it was sent
 const FIELD_COMMANDS = {
-  tradeCode: (text) => 'trade import ' + text,
+  tradeCode: (text) => 'trade import ' + text.replace(/^\/?pokemon\s+trade\s+import\s+/i, ''),
   friendCode: (text) => 'friend ' + text.replace(/^\/?pokemon\s+friend\s+/i, ''),
   giftNote: (text) => 'gift ' + text,
   redeemLine: (text) => 'redeem ' + text.replace(/^\/?pokemon\s+redeem\s+/i, ''),

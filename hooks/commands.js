@@ -1,14 +1,15 @@
 import { aimsAhead } from './attacks.js'
-import { isBuddyHome, startBuddyAttack, visitedBuddy } from './buddy.js'
+import { isBuddyHome, mimicLead, startBuddyAttack, visitedBuddy } from './buddy.js'
 import { foeMoves, wildName } from './encounter.js'
 import { startAttack } from './motion.js'
 import { displayName } from './names.js'
-import { downReply, knownMoves, nameOf } from './records.js'
+import { downReply, knownMoves, moveLabel, nameOf } from './records.js'
 import { MONS } from './sprites.js'
 import { S } from './state.js'
 import { isDead, isDown, isPetted } from './status.js'
 import { nextTm, TM_USES } from './tms.js'
 import { isAtBuddy } from './wild.js'
+import { SETTINGS } from './texts.js'
 
 // The /pokemon options that need nothing from the engine, and which options wait while
 // the mon evolves, eats, or enjoys a pet
@@ -17,8 +18,11 @@ import { isAtBuddy } from './wild.js'
 const WAITS_FOR_EVOLUTION = ['pet', 'feed', 'sleep', 'attack', 'release', 'catch', 'new']
 // While it eats a berry or enjoys a pet, only the commands that just show something, or set
 // focus or the toasts, run, so nothing changes the record the berry or pet is about to fill
-const SHOWS_ONLY = ['', 'list', 'help', 'stats', 'box', 'party', 'moves', 'dex', 'focus', 'toasts']
-export const waitsForCare = (asked) => (S.food !== null || isPetted()) && !SHOWS_ONLY.includes(asked.split(' ')[0]) && asked !== 'attack list' && !buddyFights(asked)
+const SHOWS_ONLY = ['', 'list', 'help', 'stats', 'box', 'party', 'moves', 'dex', 'focus', 'toasts', 'settings', 'bag', 'journal', 'gyms', 'year', 'map', 'card', 'friend', 'news']
+// The settings change nothing the berry or the pet is about to fill
+const isSetting = (verb) => SETTINGS.some(([usage]) => usage.split(' ')[0] === verb)
+export const waitsForCare = (asked) =>
+  (S.food !== null || isPetted()) && !SHOWS_ONLY.includes(asked.split(' ')[0]) && !isSetting(asked.split(' ')[0]) && asked !== 'attack list' && !buddyFights(asked)
 
 // A foe in a buddy's row is that buddy's to fight, so attacking and throwing a ball at it
 // don't wait on the mon
@@ -60,7 +64,7 @@ export function releaseCommand(wanted) {
 export const NICKNAME_MAX = 12
 
 // A nickname as typed with control characters taken out and its spaces closed up
-export const cleanNickname = (wanted) => wanted.replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim()
+export const cleanNickname = (wanted) => wanted.replace(/(?!\u200d)\p{C}/gu, '').replace(/\s+/g, ' ').trim()
 
 // Name the active mon. Its species name, as in the games, takes the nickname away.
 export function nicknameCommand(wanted) {
@@ -91,9 +95,9 @@ export const moveKey = (name) => name.toLowerCase().replace(/[\s\-_'.]/g, '')
 export function movesText(name) {
   const known = knownMoves(name)
   const moves = known.length > 0 ? known : FALLBACK_MOVES
-  const next = nextTm(S.stats[name])
+  const next = nextTm(S.stats[name], known.map((m) => m.name))
   const tm = next ? ' Next TM: ' + next.move + ', ' + next.calls + '/' + TM_USES + ' calls.' : ''
-  return { text: nameOf(name) + ' knows ' + moves.map((m) => m.name + (m.tm ? ' (TM)' : '')).join(', ') + '.' + tm }
+  return { text: nameOf(name) + ' knows ' + moves.map(moveLabel).join(', ') + '.' + tm }
 }
 
 // Play a random move, or the one named, and announce it. "list" lists the moves instead.
@@ -112,6 +116,7 @@ export function attackCommand(wanted) {
   const move = wanted ? moves.find((m) => moveKey(m.name) === moveKey(wanted)) : pool[Math.floor(Math.random() * pool.length)]
   if (!move) return { text: name + ' doesn\'t know "' + wanted + '". Its moves: ' + moves.map((m) => m.name).join(', ') + '.' }
   startAttack(move, { foe: battle && aimsAhead(move) })
+  if (!battle) mimicLead(move)
   return { text: name + ' used ' + move.name + '!' + (move.text ? '\n' + move.text : '') }
 }
 

@@ -6,6 +6,7 @@ import { dayKey } from './journal.js'
 import { xpAt } from './levels.js'
 import { S } from './state.js'
 import { workWords } from './play/partypane.js'
+import { halvedLine } from './texts.js'
 
 const FULL = { value: 100, at: 0 }
 
@@ -128,6 +129,8 @@ test('the Settings tab finds a setting as you type, and folds its sections away 
   await clock.advance(100)
   expect(texts(await view.drawn()).join('\n')).toContain('No setting has "zzz".')
   await view.post({ settingsFilter: '' }, { in: 'settings-search' })
+  // The search draws the Settings tab again at the next tick
+  await clock.advance(100)
   await view.press({ key: 'settings-fold-Care', in: 'settings-fold-Care' })
   await clock.advance(100)
   drawn = texts(await view.drawn()).join('\n')
@@ -236,12 +239,12 @@ test('Fast Travel opens once every place was worked a day at: one trip a day fro
   const map = await $.ui.mount({ ...PANE, requestId: 'map', surface: 'desktop' })
   // Today's place's card under the map at first, and a place clicked on the map has its own
   expect(JSON.stringify(await map.drawn())).toContain('Route 1 · 0/2 caught')
-  await map.post({ press: 'travel-pick-15' }, { in: 'map-spots' })
+  await map.post({ press: 'travel-pick-15' }, { in: 'map-spots-map' })
   await clock.advance(100)
   expect(JSON.stringify(await map.drawn())).toContain('✈ Travel to')
   // The place picked has its card under the grid
   expect(JSON.stringify(await map.drawn())).toContain('🚲 Cycling Road · 0/3 caught')
-  await map.press({ key: 'travel-go', in: 'travel-go' })
+  await map.press({ key: 'travel-go', in: 'travel-go-map' })
   expect(saved.trip).toEqual({ index: 15, day: dayKey(HOUR) })
   await clock.advance(100)
   expect(JSON.stringify(await pane.drawn())).not.toContain('✈ Trip')
@@ -295,7 +298,8 @@ test('the Party tab tells how far each mon is from evolving, lists its moves, an
   const tab = await $.ui.mount({ ...PANE, requestId: 'party', surface: 'desktop' })
   await clock.advance(100)
   let drawn = JSON.stringify(await tab.drawn())
-  expect(drawn).toContain('✨ Evolves into Raichu with a Thunder Stone (one in your Bag), its button from Lv. 30')
+  // A line this long is split in two near its middle, so the row's buttons stay close
+  for (const half of halvedLine('✨ Evolves into Raichu with a Thunder Stone (one in your Bag), its button from Lv. 30')) expect(drawn).toContain(JSON.stringify(half))
   expect(drawn).toContain('✨ Evolves into Charmeleon in 6 levels')
   await tab.press({ key: 'party-moves-pikachu', in: 'party-row-pikachu' })
   drawn = JSON.stringify(await tab.drawn())

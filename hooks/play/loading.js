@@ -11,7 +11,7 @@ import { IMAGE_MODES } from '../paint.js'
 import { MONS, VARIANTS } from '../sprites.js'
 import { S } from '../state.js'
 import { isGone } from '../status.js'
-import { SIZES } from '../zoom.js'
+import { MON_SIZES, SIZES } from '../zoom.js'
 import { MOTIONS } from './blitting.js'
 import { logOnce } from './errors.js'
 import { loadCustom } from './fetching.js'
@@ -65,8 +65,12 @@ export async function loadSave($) {
   S.wander = (await $.store.get('wander')) !== false
   S.needsOn = (await $.store.get('needs')) !== false
   S.emojiOn = (await $.store.get('emoji')) === true
+  const bonds = await $.store.get('buddyBonds')
+  S.pairBonds = bonds && typeof bonds === 'object' ? bonds : {}
   const savedSize = await $.store.get('size')
   if (Object.hasOwn(SIZES, savedSize)) S.size = savedSize
+  const savedMonSize = await $.store.get('monSize')
+  S.monSize = Object.hasOwn(MON_SIZES, savedMonSize) ? savedMonSize : 'big'
   const savedImages = await $.store.get('images')
   if (Object.hasOwn(IMAGE_MODES, savedImages)) S.imageMode = savedImages
   const savedMotion = await $.store.get('motion')

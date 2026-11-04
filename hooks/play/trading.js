@@ -13,7 +13,7 @@ import { evolutionsOf, startLevel } from '../evolutions.js'
 import { levelAt, MAX_LEVEL, xpAt } from '../levels.js'
 import { bagOf, withItem } from '../items.js'
 import { displayName } from '../names.js'
-import { nameOf, ownsKind, RAN_AWAY_HELD } from '../records.js'
+import { nameOf, ownsKind, RAN_AWAY_HELD, xpOf } from '../records.js'
 import { S } from '../state.js'
 import { hasRunAway, isDead, isFainted, isGone, isHealing } from '../status.js'
 import { readTrade, tradeCode } from '../trade.js'
@@ -98,7 +98,7 @@ async function sendChecked($, name, confirmed) {
     ot: (await $.store.get('trainer')) ?? '',
     nonce: Math.floor(Math.random() * 0x10000),
     mon: name,
-    xp: record.xp,
+    xp: xpOf(name),
     shiny: record.variant === 'shiny',
     nickname: record.nickname ?? null,
     learned: record.learned ?? [],

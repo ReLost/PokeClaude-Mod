@@ -2,9 +2,11 @@
 // that open behind the mon's, the pane's width, the trees the tabs keep between redraws and
 // when they draw again, and the picture grid they share.
 
+import { hpOf } from '../hp.js'
+import { partyList } from '../team.js'
 import { BUBBLE_SPAN } from '../art.js'
 import { buddyNamed } from '../buddy.js'
-import { boxOf, hearts } from '../card.js'
+import { boxOf, CARD_KEYS, hearts } from '../card.js'
 import { TICK_MS } from '../constants.js'
 import { dailyLine, monOfDay } from '../daily.js'
 import { dexKey, dexNumber, isCaught } from '../dex.js'
@@ -248,26 +250,111 @@ export const panesChanged = () => {
   S.paneVersion += 1
 }
 
+// What only some tabs show changed, as a journal entry or a mon's records: those tabs draw
+// again, through their draw counts in $.state, and the pane and the band with them, not every
+// tab as an invalidate would. Each tab keeps its tree under its own count too.
+export function tabsChanged(ids) {
+  for (const id of ids) S.tabDraws.set(id, (S.tabDraws.get(id) ?? 0) + 1)
+  for (const id of ['main', ...ids]) S.tabsDirty.add(id)
+}
+// Read as a tab, or the pane and the band as 'main', draws, so its count changing draws it
+export function readTab($, id) {
+  return id === 'main' || TAB_KEYS[id] ? $.state.get({ plugin: 'pokemon-mod', key: 'tab', id }) : null
+}
+// The counts changed since the last tick set, for what reads them to draw again
+export function drawTabs($) {
+  for (const id of S.tabsDirty) $.state.set({ plugin: 'pokemon-mod', key: 'tab', id }, (S.tabDraws.get(id) ?? 0) + S.tick).catch(() => null)
+  S.tabsDirty.clear()
+}
+// The tabs that show a key, as a write of it changes them
+export const tabsShowing = (key) => Object.keys(TAB_KEYS).filter((id) => TAB_KEYS[id].includes(key))
+
 // Every PANE_REFRESH_TICKS, what the tabs show that another session may write, and the
 // settings as a sync may have changed them: the tabs draw again only once it changed, as
-// each draw sends them all to the desktop anew. However quiet, they draw again every
-// PANE_REDRAW_TICKS, for what time alone changes, as a day turning over.
-const TAB_KEYS = ['stats', 'dex', 'bag', 'journal', 'quests', 'gyms', 'league', 'tradesOut', 'released', 'route', 'trip', 'tour', 'cardTheme', 'trainer', 'partyPicks', 'partyAgents', 'buddies', 'friends', 'giftCode', 'favorite', 'bonds', 'redeemed']
-const PANE_REDRAW_TICKS = 60000 / TICK_MS
-let tabsSeen = null
+// each draw sends them all to the desktop anew. However quiet, they draw again as the hour
+// turns, for what time alone changes: a day turning over, or day and night at 6:00 and 18:00.
+const TAB_KEYS = {
+  [DEX_PANE_ID]: ['dex', 'route', 'trip', 'tour', 'stats'],
+  [BOX_PANE_ID]: ['stats', 'dex', 'released', 'tradesOut', 'quests', 'buddies', 'partyPicks', 'favorite', 'bag'],
+  [PARTY_PANE_ID]: ['stats', 'partyPicks', 'partyAgents', 'buddies', 'bag', 'buddyBonds'],
+  [BAG_PANE_ID]: ['bag', 'stats', 'quests'],
+  // The garden is written as each call waters it, too often to draw the tabs again for
+  [GARDEN_PANE_ID]: ['bag'],
+  [GYMS_PANE_ID]: ['gyms', 'league', 'stats', 'bag', 'dex', 'partyPicks'],
+  [JOURNAL_PANE_ID]: ['journal'],
+  [YEAR_PANE_ID]: ['journal', 'stats', 'day', 'year', 'lastYear'],
+  [CARD_PANE_ID]: CARD_KEYS,
+  [FRIENDS_PANE_ID]: ['friends', 'giftCode', 'bonds', 'redeemed', 'trainer', 'favorite', 'stats', 'dex', 'gyms', 'trainerLevel'],
+  [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex'],
+  // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
+  [SETTINGS_PANE_ID]: [],
+}
+// The keys the tabs open show, none for a tab that shows none, as the pane on show or What's new
+const openTabKeys = () => [...new Set([...S.openTabs].flatMap((id) => TAB_KEYS[id] ?? []))]
+const MINUTE_TICKS = 60000 / TICK_MS
+// The hour of the day the tabs were last drawn in, as the clock reads it here
+const hourOf = (ms) => new Date(ms).toDateString() + ' ' + new Date(ms).getHours()
+let hourSeen = null
+let bagSeen = null
+let hpSeen = null
+let minuteSeen = null
+// Each open tab's keys as last read, and the settings and the tabs open
+const tabsSeen = new Map()
+let sharedSeen = null
 export async function refreshTabs($) {
   // The tabs open now, as the engine keeps them, should the desktop have gone and come back
   const open = (await $.ui.panes().catch(() => null))?.map((pane) => pane.id)
   if (open && JSON.stringify(open.toSorted()) !== JSON.stringify([...S.openTabs].sort())) S.openTabs = new Set(open)
-  const seen = JSON.stringify(await Promise.all(TAB_KEYS.map((key) => $.store.get(key)))) + settingsText() + [...S.openTabs].sort().join()
-  if (seen !== tabsSeen || S.tick % PANE_REDRAW_TICKS === 0) panesChanged()
-  tabsSeen = seen
+  const keys = [...new Set([...openTabKeys(), 'bag', 'buddyBonds'])]
+  const values = await Promise.all(keys.map((key) => $.store.get(key)))
+  const valueOf = new Map(keys.map((key, i) => [key, JSON.stringify(values[i])]))
+  // A setting, the tabs open, or the hour's turn draws every tab again; else the tabs whose
+  // keys changed, as another session wrote them, draw again alone
+  const shared = settingsText() + [...S.openTabs].sort().join()
+  const changed = []
+  for (const id of S.openTabs) {
+    if (!TAB_KEYS[id]) continue
+    const seen = TAB_KEYS[id].map((key) => valueOf.get(key)).join('|')
+    if (tabsSeen.has(id) && tabsSeen.get(id) !== seen) changed.push(id)
+    tabsSeen.set(id, seen)
+  }
+  // A party mon's HP, the mon on show's, or a buddy's comes back with time, so the Party tab
+  // draws again as one's whole HP moves
+  const hp = [S.mon, ...partyList(), ...S.buddies.map((b) => b.name)].map((name) => (S.stats[name] ? Math.floor(hpOf(name)) : null)).join()
+  if (S.openTabs.has(PARTY_PANE_ID) && !changed.includes(PARTY_PANE_ID) && hpSeen !== null && hp !== hpSeen) changed.push(PARTY_PANE_ID)
+  hpSeen = hp
+  // Settings tells how long ago the newest backup was, by the minute
+  const minute = Math.floor(S.tick / MINUTE_TICKS)
+  if (S.openTabs.has(SETTINGS_PANE_ID) && minute !== minuteSeen) {
+    S.saveHealth = null
+    changed.push(SETTINGS_PANE_ID)
+  }
+  minuteSeen = minute
+  // The bonds as any session grew them, for the games picked and the Party tab
+  const bonds = values[keys.indexOf('buddyBonds')]
+  S.pairBonds = bonds && typeof bonds === 'object' ? bonds : {}
+  // Another session's bag: the bag kept for drawing is read again, and the pane draws with it
+  const bag = valueOf.get('bag')
+  const bagChanged = bagSeen !== null && bag !== bagSeen
+  if (bagChanged) S.bagRead = null
+  bagSeen = bag
+  const hour = hourOf(await $.clock.now())
+  if (shared !== sharedSeen || hour !== hourSeen) panesChanged()
+  else if (changed.length > 0 || bagChanged) tabsChanged(changed)
+  hourSeen = hour
+  sharedSeen = shared
 }
-const paneKey = (e) => S.paneVersion + ' ' + e.props.bodyColumns + ' ' + e.props.scroll.bodyRows
-export const heldPane = (e) => (S.paneTrees.get(e.requestId)?.key === paneKey(e) ? S.paneTrees.get(e.requestId).tree : null)
+const paneKey = (e) => S.paneVersion + ' ' + (S.tabDraws.get(e.requestId) ?? 0) + ' ' + e.props.bodyColumns + ' ' + e.props.scroll.bodyRows
+export function heldPane(e) {
+  const key = paneKey(e)
+  if (S.paneTrees.get(e.requestId)?.key === key) return S.paneTrees.get(e.requestId).tree
+  S.paneDrawing.set(e.requestId, key)
+  return null
+}
 export function holdPane(elements, e, tree) {
   const held = debugCorner(elements, e, tree)
-  S.paneTrees.set(e.requestId, { key: paneKey(e), tree: held })
+  S.paneTrees.set(e.requestId, { key: S.paneDrawing.get(e.requestId) ?? paneKey(e), tree: held })
+  S.paneDrawing.delete(e.requestId)
   return held
 }
 

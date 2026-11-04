@@ -14,6 +14,9 @@ const EPSILON = 1e-9
 // votes stay even across the mon.
 export const SIZES = { small: 0.5, large: 1 }
 
+// The share of SCENE_MAX_PX each /pokemon monsize lets a scene's pixel grow to on the desktop
+export const MON_SIZES = { large: 4 / 3, big: 1, medium: 0.75, small: 0.5 }
+
 // The band at the chosen size when it fits or the room is unknown. A band that doesn't
 // fit shrinks to the room, and null means the room is too short even for that.
 export function zoomFor({ columns, rows, maxRows, size = 1 }) {

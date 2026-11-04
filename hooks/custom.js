@@ -59,6 +59,7 @@ export function fromBase64(text) {
 
 // GIF LZW, least significant bit first, into count palette indices
 function lzw(minSize, data, count) {
+  if (minSize < 1 || minSize > LZW_MAX_SIZE) throw new Error('GIF code size out of range')
   const clear = 1 << minSize
   const eoi = clear + 1
   const prefix = new Int32Array(4096)
@@ -118,6 +119,11 @@ function lzw(minSize, data, count) {
   return out
 }
 
+// The largest GIF side and frame count a sprite may have, and LZW's largest code size
+const GIF_MAX_SIDE = 256
+const GIF_MAX_FRAMES = 64
+const LZW_MAX_SIZE = 11
+
 // Every frame composited onto the canvas, as 0xRRGGBB or null where it's transparent
 function decodeGif(bytes) {
   const sig = String.fromCharCode(...bytes.subarray(0, 3))
@@ -125,6 +131,7 @@ function decodeGif(bytes) {
   const u16 = (p) => bytes[p] | (bytes[p + 1] << 8)
   const width = u16(6)
   const height = u16(8)
+  if (width > GIF_MAX_SIDE || height > GIF_MAX_SIDE) throw new Error('GIF too large')
   const flags = bytes[10]
   let p = 13
   const table = (n) => {
@@ -181,6 +188,7 @@ function decodeGif(bytes) {
           if (x < width && index !== control.transparent) canvas[y * width + x] = colors[index] ?? null
         }
       })
+      if (frames.length >= GIF_MAX_FRAMES) break
       frames.push({ ms: control.delay < 2 ? 100 : control.delay * 10, px: canvas.slice() })
       if (control.disposal === 2) {
         for (let y = fy; y < Math.min(fy + fh, height); y++) for (let x = fx; x < Math.min(fx + fw, width); x++) canvas[y * width + x] = null

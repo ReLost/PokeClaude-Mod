@@ -1,6 +1,9 @@
 // When care runs out: fainting, running away, and losing a mon under nuzlocke, the
 // Pokémon Center's heal, /pokemon revive, nuzlocke, and kill.
 
+import { buddyNamed, callBuddy } from '../buddy.js'
+import { dropEvolution } from './evolving.js'
+import { removeBuddies } from './buddying.js'
 import { backUp } from '../backups.js'
 import { difficultyOf } from '../difficulty.js'
 import { hpOf, maxHpOf } from '../hp.js'
@@ -43,6 +46,7 @@ const FAINT_GRACE_MS = 10 * 60 * 1000
 const COUNTED_GAP_MS = OFF_AFTER_MS
 
 export async function faintMon($, name = S.mon) {
+  if (name === S.mon) callBuddy('comfort')
   const { starving, asleep, ...record } = S.stats[name]
   S.stats[name] = { ...record, food: { value: 0, at: S.nowMs }, happiness: { value: 0, at: S.nowMs }, fainted: { ms: 0, at: S.nowMs } }
   befriend($, name, FRIENDSHIP.faint)
@@ -74,6 +78,8 @@ export async function loseMon($, name) {
   await $.store.set('graveyard', [...(Array.isArray(graveyard) ? graveyard : []), grave])
   S.stats[name] = { dead: { at: S.nowMs } }
   await saveRecords($, [name])
+  // Lost, it's no buddy anymore
+  if (buddyNamed(name)) await removeBuddies($, [name])
   const next = name === S.mon ? await leaveBand($) : null
   toast($, shownName + ' fainted for good. Rest well.' + (next ? ' ' + nameOf(next) + ' takes its place.' : ''))
   note($, 'lost', shownName + ' fainted for good', name)
@@ -90,6 +96,15 @@ async function loseFainted($) {
 }
 
 // Move the shown mon's faint clock or runaway clock on, as often as the beat
+export async function settleAway($) {
+  S.nowMs = await $.clock.now()
+  const done = Object.keys(S.stats).filter((name) => name !== S.mon && isHealing(name) && S.nowMs >= S.stats[name].healing.until)
+  if (done.length === 0) return
+  await freshen($, done)
+  const healed = done.filter((name) => S.stats[name] && settleHeal(name))
+  if (healed.length > 0) await saveRecords($, healed)
+}
+
 export async function checkNeglect($) {
   // Cozy mode lets no mon faint, or run away, however hungry and lonely
   if (S.checkingNeglect || S.cozy) return
@@ -148,8 +163,7 @@ export function stepDown($) {
   if (!isDown()) return
   if (isHealing(S.mon) && !S.finishingHeal && S.nowMs >= S.stats[S.mon].healing.until) finishHeal($).catch((err) => logOnce($, err))
   S.attack = null
-  S.evolving = null
-  S.evolveDue = null
+  dropEvolution($)
   S.food = null
 }
 

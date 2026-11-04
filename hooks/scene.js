@@ -1,14 +1,14 @@
-import { ALERT_ICON, BUBBLE_ICONS, INKS, shrunkBubble, SMALL_ZS, SPARKLE, SPARKLES, stamp, stampPixel } from './art.js'
-import { visitorAt } from './friends.js'
+import { ALERT_ICON, BERRY, BUBBLE_ICONS, INKS, PLAY_BALL, PLAY_BALL_COLORS, shrunkBubble, SMALL_ZS, SPARKLE, SPARKLES, stamp, stampPixel } from './art.js'
+import { visitorAt, walkInTicks } from './friends.js'
 import { attackFrame, attackPose } from './attacks.js'
 import { bubbleIcon, bubbleStamps, dotsIcon, sleepStamps, sweatStamps, toolIcon, toolKind } from './bubble.js'
-import { buddyRows, isBuddyAsleep, visitedBuddy } from './buddy.js'
+import { ballAt, buddyRows, danceAt, FEED_DROP, hideAt, hideBefore, hideBehind, isBuddyNapping, kickAt, liftAt, raceAt, rideAt, rideRise, visitedBuddy } from './buddy.js'
 import { FLINCH_TICKS, HEAD_PIXELS, SHAKE_TICKS, TICK_MS } from './constants.js'
 import { ballOpen, crewFlash, crewHidden, crewHopping, crewPhase, crewRed, crewTool, crewWalking, isShown } from './crew.js'
 import { EGG, eggArt, eggColors, eggWobble } from './egg.js'
 import { PRESENT, presentColors, presentShake } from './present.js'
 import { dizzyStamps } from './faint.js'
-import { digStamps } from './dig.js'
+import { digIcon, digStamps } from './dig.js'
 import { isDozing, isYawning } from './fatigue.js'
 import { festiveStamps, hatStamps, recolored, wildColors } from './festive.js'
 import { SPRITES } from './frames.js'
@@ -17,18 +17,19 @@ import { atCenter, centerStamps, RECALL_RED, recallFlash, recallTint, sparkleSta
 import {
   bandRows, bandZoom, foeBox, foeMiddle, foeName, homeXOf, isHome, isSmall, leadWild, sceneColumns, stripColumns, wildAt,
 } from './layout.js'
-import { berryPixel, flinchJolt, foodPixel, heartStamps, isWalking, smallBerryStamp } from './motion.js'
+import { berryPixel, flinchJolt, foodPixel, heartStamps, isWalking, nextBerry, smallBerryStamp } from './motion.js'
 import { BALL, BALL_COLORS, FLASH, LEANS, LIGHT_COLORS, OPEN, partyStamps } from './party.js'
 import { ballNamed } from './keyitems.js'
 import { healTicks } from './records.js'
 import {
-  bodyOf, boxOf, COLORS, eyeBoxesAt, faintedColors, faintedFrame, frameAt, gapOf, gapUnder, headOf, pupilsAt, sleepingFrame, WALK_DROP,
+  bodyOf, boxOf, COLORS, eyeBoxesAt, faintedColors, faintedFrame, frameAt, gapOf, gapUnder, headOf, idleBox, pupilsAt, sleepingFrame, WALK_DROP,
 } from './sprites.js'
 import { S } from './state.js'
 import { isAsleep, isBackingUp, isDown, isFainted, isHealing, isHopping, isShaking, isWincing } from './status.js'
 import { bobberStamps } from './fishing.js'
 import { visitNow } from './routes.js'
 import { moodStamps, placeSky, sceneryStamp } from './scenery.js'
+import { ordinal } from './texts.js'
 import { celebrationStamps, rainbowStamps, rainStamps, skyStamps } from './weather.js'
 import { foeBlinks, foeJolt, foeX, HP_BAR, hpBar, isAtBuddy, isHere, isOnStage, isWaking, THROW_TICKS, throwStage, wakeHop } from './wild.js'
 import { zoomedAt, zoomedPixel } from './zoom.js'
@@ -400,28 +401,166 @@ function mateDrawn(m, rows, { frameFor = (frame) => frame, drop = 0 } = {}) {
   return { m, pixel, pupils, head, body, side: walking ? m.facing : 'left', since, icon: crewIcon(m) }
 }
 
+// Where a pixel falls in a sprite's fading away, 0 to 1, scattered over the sprite
+const fadeOrder = (px, py) => (((px * 73856093) ^ (py * 19349663)) >>> 0) % 997 / 997
+
 // A friend's partner on its visit, drawn as a party mon is, hopping now and then with a heart
-// in its bubble, away from the mon on show, while it stays, or null with none or once it's gone
+// in its bubble, away from the mon on show, while it stays, or null with none or once it's gone.
+// A buddy over draws what it came for instead, as buddyVisit gives it.
 const VISIT_HEART = BUBBLE_ICONS.happiness
 function visitorDrawn(rows) {
   const v = S.visitor
   const sprite = v && SPRITES[v.mon]
   if (!sprite) return null
-  const at = visitorAt(S.tick - v.start, sprite.width, v.stop)
+  const at = visitorAt(S.tick - v.start, sprite.width, v.stop, v.stay)
   if (!at) return null
-  const view = at.staying ? 'idle' : 'walk'
+  const stayed = S.tick - v.start - walkInTicks(sprite.width, v.stop)
+  const visit = v.buddy && at.staying ? buddyVisit(v, rows, stayed) : null
+  if (visit?.hidden) return { pixel: () => null, bubble: visit.stamps }
+  const walking = !at.staying || Boolean(visit?.running)
+  const view = walking ? 'walk' : 'idle'
   const frame = frameAt(sprite.variants[v.variant][view], S.tick * TICK_MS)
   const colors = COLORS[v.mon][v.variant]
-  const flip = at.facing === 'left'
-  const hop = at.staying && Math.floor((S.tick - v.start) / 6) % 4 === 0 ? 2 : 0
-  const top = rows * 2 - sprite.height + (at.staying ? 0 : WALK_DROP[v.mon][v.variant]) - hop
+  const flip = (visit?.facing ?? at.facing) === 'left'
+  const hop = !at.staying ? 0 : v.buddy ? (visit?.hop ? 2 : 0) : Math.floor((S.tick - v.start) / 6) % 4 === 0 ? 2 : 0
+  const x = at.x + (visit?.dx ?? 0)
+  const top = rows * 2 - sprite.height + (walking ? WALK_DROP[v.mon][v.variant] : 0) - hop - (visit?.rise ?? 0)
   const local = (px, py) => {
     if (py < 0 || px < 0 || px >= sprite.width) return null
     const row = frame[py]
     return row ? (colors[row[flip ? sprite.width - 1 - px : px]] ?? null) : null
   }
-  const head = headColumns(local, sprite.width, at.x)
-  return { pixel: (cx, py) => local(cx - at.x, py - top), bubble: at.staying ? bubbleStamps(VISIT_HEART, head, 'left') : [] }
+  const head = headColumns(local, sprite.width, x)
+  const hearted = at.staying && (!v.buddy || v.kind === 'comfort')
+  const fade = visit?.fade ?? 0
+  const shown = fade > 0 ? (px, py) => (fadeOrder(px, py) < fade ? null : local(px, py)) : local
+  return { chars: visit?.chars ?? [], pixel: (cx, py) => shown(cx - x, py - top), bubble: [...(hearted ? bubbleStamps(VISIT_HEART, head, 'left') : []), ...(visit?.stamps ?? [])] }
+}
+
+// What a buddy over to the mon's strip draws stayed ticks into its stay, as buddy.js steps it:
+// the ball kicked along the ground, or headed over them standing close; a ball floating
+// between them for a Psychic; drops splashed for a Water; a spark at each high five for an
+// Electric; a Ghost hiding and popping up nearer, the mon starting; a spar's lunges and hits;
+// hops and stars as they celebrate or greet; and the gift it brought, rising between them.
+// As { stamps, hop, dx, hidden }.
+const FLOAT_BALL_COLORS = { w: 0xe8c8ff, b: 0x9050d0 }
+const DROPS = ['d.', '.d']
+const DROP_COLORS = { d: 0x4aa8ff }
+const STAR = ['.s.', 'sws', '.s.']
+// Steam puffing up between a Fire and a Water, and a flower a Grass and a Water grow, stage by
+// stage over the stay
+// An anniversary's cake of two tiers, its candle lit, and the words over it, in the gold of
+// its flame
+const CAKE = ['....f....', '....w....', '..ccccc..', '..ppppp..', '..cyccy..', 'ccccccccc', 'ppppppppp', 'cycccccyc', 'ccccccccc']
+const CAKE_COLORS = { f: 0xffb300, w: 0xf5f5f5, c: 0xfff3e0, p: 0xf06292, y: 0xffd54f }
+const CAKE_WORDS = 0xffd54f
+const PUFF = ['.p.', 'ppp']
+// A music note rising as they dance, and how high a floating ball is lobbed between heads
+const NOTE = ['.nn', '.n.', 'nn.']
+const NOTE_COLORS = { n: 0xffd54f }
+const FLOAT_LOB = 6
+const PUFF_COLORS = { p: 0xe8ecf4 }
+const BLOOM = [['g'], ['.g.', 'g.g', '.g.'], ['.r.', 'rwr', '.g.', 'ggg'], ['r.r', '.w.', 'r.r', '.g.', 'ggg']]
+const BLOOM_COLORS = { g: 0x3c9a3c, r: 0xf06292, w: 0xfff59d }
+function buddyVisit(v, rows, stayed) {
+  const own = idleBox(v.mon, v.variant)
+  if (v.kind === 'race') {
+    const { buddy } = raceAt(v.race, stayed)
+    return { stamps: [], dx: Math.min(buddy.dx, S.columns - 1 - own.right - v.stop), facing: buddy.facing, running: buddy.running, hop: buddy.hop }
+  }
+  const lead = idleBox(S.mon, S.variant)
+  const ground = rows * 2
+  const heads = Math.min(ground - SPRITES[v.mon].height + own.top, ground - SPRITES[S.mon].height + lead.top)
+  const from = v.stop + own.right + 1
+  const to = S.x + lead.left - PLAY_BALL[0].length
+  const middle = (box, x) => x + Math.floor((box.left + box.right) / 2) - 1
+  const between = Math.round((from + to) / 2)
+  const turn = to > from ? kickAt(stayed, from, to, v.stay) : kickAt(stayed, middle(own, v.stop), middle(lead, S.x), v.stay)
+  if (!turn) return null
+  const since = stayed - turn.kickedAt
+  const hop = turn.kicker === 'buddy' && since < 4
+  // What flies over their heads goes there with the rows for it, and in a strip with few rows
+  // over them, over their faces: the top row of something tall over them
+  const over = (tall) => (heads >= tall + 2 ? heads - tall - 1 : heads + 2)
+  // Along the ground with room, over their heads standing close
+  const y = to > from ? ground - PLAY_BALL.length - turn.rise : Math.max(0, over(PLAY_BALL.length + 4) + 4 - 2 * turn.rise)
+  const star = (x, top) => stamp(x, Math.max(0, top), STAR, SPARKLE)
+  if (v.kind === 'cheer') return { stamps: stayed % 12 < 6 && !S.evolving ? [star(v.stop + own.left + 2, over(STAR.length))] : [], hop: !S.evolving && stayed % 12 < 4 }
+  if (v.kind === 'greet') return { stamps: [], hop: stayed < 6 || (stayed >= 18 && stayed < 24) }
+  if (v.kind === 'comfort') return { stamps: [] }
+  if (v.kind === 'feed') {
+    // Held up over its head till it drops it for the lead
+    const berry = nextBerry(S.mon)
+    return { stamps: stayed < FEED_DROP ? [stamp(v.stop + middle(own, 0) - 1, Math.max(0, over(BERRY.length)), BERRY, berry.colors)] : [], hop: stayed === 0 }
+  }
+  if (v.kind === 'cake') {
+    // A cake with its candle lit, held up between them, and which anniversary it is over it
+    const rise = Math.min(6, Math.floor(stayed / 3))
+    const top = Math.max(2, ground - CAKE.length - 2 - rise)
+    const words = ordinal(S.cakeYears) + ' anniversary'
+    const row = Math.max(0, Math.floor(top / 2) - 2)
+    const chars = [...words].flatMap((ch, i) => [between - Math.floor(words.length / 2) + i, row, ch.codePointAt(0), CAKE_WORDS])
+    return { stamps: [stamp(between - Math.floor(CAKE[0].length / 2), top, CAKE, CAKE_COLORS)], hop: stayed < 6 || (stayed >= 30 && stayed < 36), chars }
+  }
+  if (v.kind === 'gift') {
+    // Rising from between their bodies
+    const icon = digIcon(v.item)
+    const rise = Math.min(8, Math.floor(stayed / 3))
+    return { stamps: stayed < 60 ? [stamp(between - 1, Math.max(0, Math.round(ground * 0.55) - icon.rows.length - rise), icon.rows, icon.colors)] : [], hop: stayed < 6 }
+  }
+  if (v.kind === 'spar') {
+    // Its turn, it lunges at the mon, and each turn's first ticks a hit sparks between them
+    return { stamps: since < 4 ? [star(between, heads + 4)] : [], dx: turn.kicker === 'buddy' && since < 6 ? 2 : 0 }
+  }
+  if (v.game === 'float') {
+    // Lobbed from head to head, bouncing off each with a sparkle, and the one lifted sparkling
+    const ball = stamp(turn.x, Math.max(0, heads - PLAY_BALL.length - Math.round(FLOAT_LOB * Math.sin(Math.PI * turn.t))), PLAY_BALL, FLOAT_BALL_COLORS)
+    const bounce = since < 3 ? [star(turn.x, Math.max(0, heads - PLAY_BALL.length - 1))] : []
+    const lifted = liftAt(stayed)
+    const glow = v.lift && lifted > 0 && stayed % 6 < 3 ? [star(v.lift === 'buddy' ? v.stop + own.left - 2 : S.x + lead.right + 1, Math.max(0, heads - 2))] : []
+    return { stamps: [ball, ...bounce, ...glow], rise: v.lift === 'buddy' ? lifted : 0 }
+  }
+  if (v.game === 'dance') {
+    // Turning about in turn, hopping, notes rising between them
+    const steps = danceAt(stayed)
+    const note = stamp(between - 1 + (Math.floor(stayed / 8) % 2 === 0 ? -2 : 2), Math.max(0, over(NOTE.length) - (stayed % 16) / 4), NOTE, NOTE_COLORS)
+    return { stamps: [note], facing: steps.buddy, hop: steps.buddyHop }
+  }
+  if (v.game === 'ride') {
+    // On the lead's back, or floating over it, facing its way, hopping on and off
+    const { riding, lead: carrier } = rideAt(v, stayed)
+    if (!riding) return { stamps: [], hop: stayed < 6 || stayed > v.stay - 6 }
+    const middleOf = (box) => Math.floor((box.left + box.right) / 2)
+    return { stamps: [], dx: Math.min(S.x + middleOf(lead) - middleOf(own), S.columns - 1 - own.right) - v.stop, rise: rideRise(v.mon, own, lead, stayed), facing: carrier.facing }
+  }
+  if (v.game === 'splash') return { stamps: [stamp(turn.x, y, DROPS, DROP_COLORS), stamp(turn.x + (turn.kicker === 'buddy' ? -2 : 2), y + 1, DROPS, DROP_COLORS)], hop }
+  if (v.game === 'spark') return { stamps: since < 6 && turn.kicker === 'buddy' ? [star(between, heads + 2)] : [], hop }
+  if (v.game === 'steam') return { stamps: since < 12 ? [stamp(between - 1, Math.max(0, over(PUFF.length) - Math.floor(since / 3)), PUFF, PUFF_COLORS)] : [], hop }
+  if (v.game === 'storm') {
+    const drops = [stamp(turn.x, y, DROPS, DROP_COLORS), stamp(turn.x + 2, y + 1, DROPS, DROP_COLORS)]
+    return { stamps: [...drops, ...(since < 6 ? [star(between, heads + 2)] : [])], hop }
+  }
+  if (v.game === 'bloom') {
+    const stage = BLOOM[Math.min(BLOOM.length - 1, Math.floor((stayed * BLOOM.length) / v.stay))]
+    return { stamps: [stamp(between - 1, ground - stage.length, stage, BLOOM_COLORS), ...(turn.kicker === 'buddy' && since < 6 ? [stamp(between, ground - stage.length - 3, DROPS, DROP_COLORS)] : [])], hop }
+  }
+  if (v.game === 'hide') {
+    // Fading away pixel by pixel, gone while the lead looks about, then popping up behind it,
+    // half hidden by its body, on the round's side, facing it, as far as the strip lets it
+    const { round, phase, age, fade } = hideAt(stayed)
+    if (phase === 'gone' || phase === 'back') return { stamps: [], hidden: true }
+    if (phase === 'seen') return { stamps: [], hop: false, fade }
+    const right = v.hideSides[round % v.hideSides.length] === 'right'
+    const spot = right ? Math.min(hideBehind(S.x, own, lead), S.columns - 1 - own.right) : Math.max(-own.left, hideBefore(S.x, own, lead))
+    return { stamps: [], dx: spot - v.stop, facing: right ? 'left' : 'right', hop: age >= 4 && age < 10, fade }
+  }
+  if (v.ball) {
+    // Kicked along the ground between the spots they stood at, a short one chased by its kicker
+    const kick = ballAt(v.ball, stayed)
+    const chased = kick.chaser?.who === 'buddy' ? { dx: kick.chaser.gone, facing: kick.chaser.facing, running: true } : {}
+    return { stamps: [stamp(kick.x, ground - PLAY_BALL.length - kick.rise, PLAY_BALL, PLAY_BALL_COLORS)], hop: kick.kicker === 'buddy' && stayed - kick.kickedAt < 4, ...chased }
+  }
+  return { stamps: [stamp(turn.x, y, PLAY_BALL, PLAY_BALL_COLORS)], hop }
 }
 
 // The buddy blinks for BLINK_TICKS every BLINK_EVERY while it stands
@@ -481,10 +620,10 @@ function placeStamps(columns, pixels, margin, withMoon) {
 // the season's decorations and today's place, as in the lead's scene.
 export function buddyFrame(b) {
   const m = b.crew[0]
-  if (!m || !isShown(m, S.tick)) return { at: () => null, glyphs: new Map() }
+  if (!m || !isShown(m, S.tick)) return emptyRow(b)
   const rows = buddyRows(b)
   const columns = b.columns
-  const asleep = !b.attack && isBuddyAsleep(b)
+  const asleep = !b.attack && isBuddyNapping(b)
   const mon = b.attack ? buddyMoveDrawn(m, b.attack, rows, columns) : buddyDrawn(m, rows, asleep)
   const visit = isOnStage(S.wild) && visitedBuddy() === b
   // The foe's moves aim at the buddy's body, played across its row
@@ -499,9 +638,7 @@ export function buddyFrame(b) {
   ]
   const food = b.food
   const pixels = rows * 2
-  // A buddy's decorations of its own, apart from the lead's and the other buddies'
-  const salt = 2 + S.buddies.indexOf(b)
-  const under = [...ball.under, ...festiveStamps(columns, pixels, S.tick, S.nowMs, { upTo: columns, salt }), ...placeStamps(columns, pixels, 0, false)]
+  const under = [...ball.under, ...rowDecorations(b, columns, pixels)]
   const colorAt = (cx, py) => {
     if (py < 0 || py >= pixels) return null
     const i = cx >= 0 && cx < columns ? py * columns + cx : -1
@@ -536,6 +673,29 @@ export function buddyFrame(b) {
   const chars = mon.effect.chars
   for (let k = 0; k < chars.length; k += 4) glyphs.set(chars[k] + shakeX + ',' + chars[k + 1], [chars[k + 2], chars[k + 3]])
   return { at, glyphs }
+}
+
+// A buddy's decorations of its own, apart from the lead's and the other buddies'
+function rowDecorations(b, columns, pixels) {
+  const salt = 2 + S.buddies.indexOf(b)
+  return [...festiveStamps(columns, pixels, S.tick, S.nowMs, { upTo: columns, salt }), ...placeStamps(columns, pixels, 0, false)]
+}
+
+// A buddy's row with the buddy in its ball, or over in the lead's strip to play: its
+// decorations alone, so the row shows standing empty
+function emptyRow(b) {
+  const columns = b.columns
+  const pixels = buddyRows(b) * 2
+  const under = rowDecorations(b, columns, pixels)
+  const at = (cx, py) => {
+    if (py < 0 || py >= pixels || cx < 0 || cx >= columns) return null
+    for (const s of under) {
+      const u = stampPixel(s, cx, py)
+      if (u !== null) return u
+    }
+    return null
+  }
+  return { at, glyphs: new Map() }
 }
 
 // Each party mon on stage as drawn this tick, as mateDrawn gives it, with its stamps in
@@ -591,7 +751,7 @@ export function frameNow(full = false) {
   const hopUp = !S.attack && !down && !isShaking() && isHopping() && Math.floor((S.tick - S.hopStart) / 3) % 2 === 0
   const width = stripColumns()
   const { box, top, left, mirrored, overlay, underlay, body, ghost } = effectLayers(effect, {
-    sprite, frame, colors, flip, baseX, baseTop, rows, width, dx: jolt, dy: hopUp ? -2 : 0,
+    sprite, frame, colors, flip, baseX, baseTop, rows, width, dx: jolt, dy: (hopUp ? -2 : 0) - S.leadLift,
   })
   const head = headColumns(pixel, sprite.width, left)
   // With a foe on stage the bubble has no room, so only the "!" shows, over the foe. A
@@ -741,5 +901,8 @@ export function frameNow(full = false) {
     const gx = zoomedAt(effect.chars[k] + shakeX + S.margin, zoom.scale)
     glyphs.set(gx + ',' + zoomedAt(effect.chars[k + 1], zoom.scale), [effect.chars[k + 2], effect.chars[k + 3]])
   }
+  // Words a buddy over brings, as an anniversary's
+  const words = visitor?.chars ?? []
+  for (let k = 0; k < words.length; k += 4) glyphs.set(words[k] + S.margin + ',' + words[k + 1], [words[k + 2], words[k + 3]])
   return { at, glyphs, zoom }
 }

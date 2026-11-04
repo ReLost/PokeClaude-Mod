@@ -56,8 +56,9 @@ export function dexInfoLines(dex, key, flavorLine) {
 // The Pokédex entry in PokéAPI's species answer, from Red or Blue when there's one, on
 // one line
 const VERSIONS = ['red', 'blue', 'yellow']
+const FLAVOR_MAX = 400
 export function flavorFrom(species) {
   const english = (species.flavor_text_entries ?? []).filter((e) => e.language?.name === 'en')
   const picked = VERSIONS.map((v) => english.find((e) => e.version?.name === v)).find(Boolean) ?? english[0]
-  return picked ? picked.flavor_text.replace(/\s+/g, ' ').trim() : null
+  return picked && typeof picked.flavor_text === 'string' ? picked.flavor_text.replace(/\s+/g, ' ').trim().slice(0, FLAVOR_MAX) : null
 }
