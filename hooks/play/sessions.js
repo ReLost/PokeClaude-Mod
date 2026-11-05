@@ -16,6 +16,7 @@ import { currentMode, modeOf } from '../modes.js'
 import { routeOf } from '../routes.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
+import { ballsUsedOf } from '../keyitems.js'
 import { isFainted, isGone, isTuckedIn } from '../status.js'
 import { assignedTo, canWork, crewVariant, endAgent, partyMons } from '../team.js'
 import { logOnce } from './errors.js'
@@ -224,13 +225,14 @@ async function syncBonuses($) {
     S.errands = errands
     panesChanged()
   }
-  // The Master Ball spent, or a best streak reached, in another session changes the Bag here
-  const keys = S.masterBallUsed + ' ' + S.streakBest
+  // A Master Ball spent, or a best streak reached, in another session changes the Bag here
+  const keys = S.masterBallsUsed + ' ' + S.streakBest
   // One thrown here and still shaking is spent, though the store hears of it only once it holds
-  S.masterBallUsed = (S.masterBallUsed && Boolean(S.wild?.masterBall)) || (await $.store.get('masterBall')) === 'used'
+  const spent = ballsUsedOf(await $.store.get('masterBall'))
+  S.masterBallsUsed = S.wild?.masterBall ? Math.max(S.masterBallsUsed, spent) : spent
   S.streak = await $.store.get('streak')
   S.streakBest = Math.max(S.streakBest, Number(S.streak?.best) || 0)
-  if (keys !== S.masterBallUsed + ' ' + S.streakBest) panesChanged()
+  if (keys !== S.masterBallsUsed + ' ' + S.streakBest) panesChanged()
   // Badges, the Hall of Fame, and the species caught, as the key items and the ghosts read
   // them; each only grows, so one this session has and hasn't saved yet stays
   S.gyms = { ...S.gyms, ...gymsOf(await $.store.get('gyms')) }

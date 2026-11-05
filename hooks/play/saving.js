@@ -1,7 +1,7 @@
 // The mons' records and the Pokédex in the store every session shares: saved, read back
 // fresh, and counted.
 
-import { caughtCountOf, hasShinyCharm, isCaught, mergedDexEntry } from '../dex.js'
+import { caughtCountOf, DEX, dexKey, hasShinyCharm, isCaught, mergedDexEntry } from '../dex.js'
 import { S } from '../state.js'
 import { note } from './journaling.js'
 import { panesChanged, tabsChanged, tabsShowing } from './panes.js'
@@ -24,6 +24,26 @@ export async function markDex($, key, patch) {
   if (hasShinyCharm(dex) && !hasShinyCharm(saved)) {
     toast($, '✨ Every Pokémon but Mew caught! Professor Oak gives you the Shiny Charm: shiny Pokémon turn up three times as often.')
     note($, 'unlock', 'Got the Shiny Charm for a Pokédex complete but for Mew')
+  }
+}
+
+// A mon caught or hatched marks what it evolves into as caught in the Pokédex, as in the games,
+// and so does one of a kind you have caught, as records older than their caught mark are. One
+// only picked to show doesn't, or showing a mon would fill the Pokédex.
+export const evolvesIntoDex = (dex, from, recordCaught) => Boolean(recordCaught) || isCaught(dex?.[dexKey(from)])
+
+export async function markEvolved($, from, into, recordCaught, now) {
+  if (!DEX.includes(dexKey(into)) || !evolvesIntoDex(await $.store.get('dex'), from, recordCaught)) return
+  await markDex($, dexKey(into), { seen: now, caught: now, evolved: true })
+}
+
+// The evolutions of a caught kind the Pokédex missed, as an older record's did, marked as the
+// save loads
+export async function markMissedEvolutions($, now) {
+  const evolved = await $.store.get('evolved')
+  if (!evolved || typeof evolved !== 'object') return
+  for (const [from, into] of Object.entries(evolved)) {
+    if (typeof into === 'string') await markEvolved($, from, into, false, now)
   }
 }
 

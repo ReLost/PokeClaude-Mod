@@ -4,7 +4,7 @@
 // Blue. The Pokédex's map shows the places, how many of each one's mons you have caught, and
 // where you are today. Kept in the store under route as { index, day }.
 
-import { isCaught, LEGENDARY, WILD } from './dex.js'
+import { isCaught, LEGENDARY, WILD, wildWith } from './dex.js'
 import { rodNow } from './fishing.js'
 import { dayKey } from './journal.js'
 import { displayName } from './names.js'
@@ -91,6 +91,9 @@ export const tripIndex = () => (!S.cozy && S.trip && !S.trip.back && S.trip.day 
 // Where the wild mons and the fishing are today: a place tried, the day's trip, or the journey's
 export const visitIndex = () => (S.cozy ? -1 : (S.placeTried ?? tripIndex() ?? realPlaceIndex()))
 export const visitNow = () => ROUTES[visitIndex()] ?? null
+// The places where the story's people and the errands' are met today: the journey's, and the
+// day's trip's while on one
+export const placesToday = () => [realPlaceIndex(), tripIndex() ?? -1].filter((i) => i >= 0).map((i) => ROUTES[i])
 
 // A place's mons that come in the wild, its evolved forms and the mons that come only for a
 // reason left out
@@ -98,36 +101,36 @@ export const wildOf = (place) => place.mons.filter((key) => WILD.includes(key))
 
 // Where a wild mon that comes by chance is picked from: today's place's mons that come in
 // the wild, about one time in ROUTE_SHARE, or LIT_SHARE at water with Surf and in a cave with
-// Flash, and any wild mon otherwise. The Safari Zone's rarest come only with the Safari Pass.
+// Flash, and any wild mon otherwise. The Safari Zone's rarest come only with the Safari Pass,
+// and a middle form of three only once the Pokédex dex has its first form caught.
 const LIT_SHARE = 3 / 4
-export function wildPool(random) {
+export function wildPool(random, dex) {
   const place = visitNow()
-  const here = place ? wildOf(place).filter((key) => !place.pass?.includes(key) || hasKey('safari')) : []
+  const here = place ? wildWith(wildOf(place), dex).filter((key) => !place.pass?.includes(key) || hasKey('safari')) : []
   const lit = (place?.fishing && hasKey('surf')) || (place?.kind === 'cave' && hasKey('flash'))
-  return here.length > 0 && random() < (lit ? LIT_SHARE : ROUTE_SHARE) ? here : WILD
+  return here.length > 0 && random() < (lit ? LIT_SHARE : ROUTE_SHARE) ? here : wildWith(WILD, dex)
 }
 
 // Surfing at a place with water, now and then a Lapras comes, one chance mon in SURF_LAPRAS
 const SURF_LAPRAS = 1 / 30
 export const surfLapras = (random) => Boolean(visitNow()?.fishing) && hasKey('surf') && random() < SURF_LAPRAS
 
-// Today's place's legendary mon, while it isn't caught, comes as one of the wild mons that
-// come by chance: one in FIRST_LEGEND_ODDS until a legendary mon is caught, then one in
-// LATER_LEGEND_ODDS, so the first shows what a place can bring. Mewtwo waits for the Hall
-// of Fame, as it did in the games.
+// A place's legendary mon, today's unless another is given, while it isn't caught, comes as one
+// of the wild mons that come by chance: one in FIRST_LEGEND_ODDS until a legendary mon is
+// caught, then one in LATER_LEGEND_ODDS, so the first shows what a place can bring. Mewtwo
+// waits for the Hall of Fame, as it did in the games.
 const FIRST_LEGEND_ODDS = 1 / 8
 const LATER_LEGEND_ODDS = 1 / 12
-export function placeLegend(dex, champion, random) {
-  const mon = placeNow()?.legend
+export function placeLegend(dex, champion, random, place = placeNow()) {
+  const mon = place?.legend
   if (!mon || isCaught(dex?.[mon]) || (mon === 'mewtwo' && !champion)) return null
   const first = !LEGENDARY.some((key) => key !== 'mew' && isCaught(dex?.[key]))
   return random() < (first ? FIRST_LEGEND_ODDS : LATER_LEGEND_ODDS) ? mon : null
 }
 
-// The Silph Scope, which shows what a ghost at the Pokémon Tower is, comes with the fourth
-// badge, as it came in Celadon before the Tower in the games
-const SCOPE_BADGES = 4
-export const hasScope = () => Object.keys(S.gyms).length >= SCOPE_BADGES
+// The Silph Scope, which shows what a ghost at the Pokémon Tower is, comes from the Rocket
+// Hideout, as it did in the games
+export const hasScope = () => hasKey('scope')
 
 // A wild mon of today's place that comes as a ghost, at a place of ghosts without the Scope
 export const isGhostHere = (key) => Boolean(visitNow()?.ghosts) && !hasScope() && wildOf(visitNow()).includes(key)
@@ -160,9 +163,9 @@ export function placeLine(dex) {
   const left = wildOf(place).filter((key) => !isCaught(dex[key]) && passed(key))
   const rod = place.fishing ? ', 🎣 ' + rodNow().name : ''
   const shut = wildOf(place).some((key) => !isCaught(dex[key]) && !passed(key)) ? ' The Safari Pass brings more.' : ''
-  // Who is here, at the journey's own place, not one tried in debug nor a trip
+  // Who is here, at the journey's own place or the trip's, not one tried in debug
   const trip = tripIndex() !== null && S.placeTried === null
-  const met = S.placeTried === null && !trip ? hereWords(place.name) : ''
+  const met = S.placeTried === null ? hereWords(place.name) : ''
   return (trip ? '✈ On a trip to ' : 'Today: ') + place.icon + ' ' + place.name + rod + '. ' + (left.length > 0 ? 'Not caught here yet: ' + andList(left.map(displayName)) + '.' : 'Every mon of it caught ✓') + shut + met
 }
 
@@ -170,4 +173,4 @@ export function placeLine(dex) {
 // those days in words
 export const placeWords = (name) => ROUTES.find((p) => p.name === name).icon + ' ' + name
 export const daysTo = (name, today) => (ROUTES.findIndex((p) => p.name === name) - today + ROUTES.length) % ROUTES.length
-export const whenWords = (days) => (days === 0 ? 'today' : 'in ' + days + (days === 1 ? ' day' : ' days') + ' of work')
+export const whenWords = (days) => (days === 0 ? 'today' : 'in ' + days + (days === 1 ? ' day' : ' days') + ' of work' + (fastTravelOpen() ? ', or ✈ on a trip' : ''))

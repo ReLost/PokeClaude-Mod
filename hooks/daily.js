@@ -1,8 +1,8 @@
-// The mon of the day: one wild species not caught before the day began, picked by the day
-// alone so every session agrees on it with nothing saved, which turns up in DAILY_SHARE of
-// the day's encounters until it's caught
+// The mon of the day: one wild species not caught before the day began, a middle form of three
+// only once its first form was, picked by the day alone so every session agrees on it with
+// nothing saved, which turns up in DAILY_SHARE of the day's encounters until it's caught
 
-import { encounterOf, isCaught, WILD } from './dex.js'
+import { encounterOf, isCaught, waitsOn, WILD } from './dex.js'
 import { dayKey } from './journal.js'
 import { displayName } from './names.js'
 
@@ -12,11 +12,14 @@ const DAILY_SHARE = 1 / 8
 const caughtBefore = (entry, day) => isCaught(entry) && dayKey(entry.caught) < day
 const hashOf = (text) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
 
-// The day's species at now, or null once every wild one is caught
+// The day's species at now, or null once every wild one is caught. A middle form still waiting
+// on its first passes the day on to the next one ready, so the others' days stay as they were.
 export function monOfDay(dex, now) {
   const day = dayKey(now)
   const pool = WILD.filter((key) => !caughtBefore(dex[key], day))
-  return pool.length > 0 ? pool[hashOf(day) % pool.length] : null
+  const ready = (key) => !waitsOn(key) || caughtBefore(dex[waitsOn(key)], day)
+  const start = hashOf(day) % pool.length
+  return pool.map((_, i) => pool[(start + i) % pool.length]).find(ready) ?? null
 }
 
 // Whether key is the day's species, not caught yet

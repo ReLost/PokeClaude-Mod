@@ -111,7 +111,7 @@ export function dropFor(source, tier, random) {
 // The key items as lines: the rod, the others held, and the ones still to come
 function keyItemsText(bag) {
   const coming = keyItemsComing()
-  return [rodText(), ...keyItemsHeld().map((item) => '🗝 ' + item.name + ': ' + item.does + '.'), ...(coming.length > 0 ? ['Still to come: ' + coming.join(', ') + '.'] : []), ...errandLines(), ...errandsAhead(bag), ...storyAhead(), ...lootLines()]
+  return [rodText(), ...keyItemsHeld().map((item) => '🗝 ' + (item.label ?? item.name) + ': ' + item.does + '.'), ...(coming.length > 0 ? ['Still to come: ' + coming.join(', ') + '.'] : []), ...errandLines(), ...errandsAhead(bag), ...storyAhead(), ...lootLines()]
 }
 
 export function bagText(bag) {

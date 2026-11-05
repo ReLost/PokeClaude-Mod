@@ -8,7 +8,7 @@
 import { storyAhead } from '../ahead.js'
 import { visitedBuddy } from '../buddy.js'
 import { dexKey } from '../dex.js'
-import { countOf, ERRANDS, errandLines, isPicking, runningErrands } from '../errands.js'
+import { countOf, ERRANDS, errandLines, errandsToTell, isPicking, pickWord } from '../errands.js'
 import { focusOn } from '../focus.js'
 import { edgeOf } from '../gyms.js'
 import { dayKey } from '../journal.js'
@@ -30,12 +30,12 @@ function todayBits() {
   const place = visitNow()
   const quests = todaysQuests()
   const run = runOn(S.streak, dayKey(S.nowMs))
-  const errand = runningErrands(S.errands)[0]
+  const errand = errandsToTell(S.errands)[0]
   return [
     ...(place ? [(tripIndex() !== null ? '✈ ' : '') + place.icon + (S.narrow ? '' : ' ' + place.name)] : []),
     ...(quests ? ['📜 ' + quests.filter((q) => q.done >= q.goal).length + '/' + quests.length] : []),
     ...(run > 1 ? ['🔥 ' + run + (S.narrow ? '' : ' days')] : []),
-    ...(errand ? ['💬 ' + (S.narrow ? '' : ERRANDS[errand].short + (isPicking(errand, S.errands[errand]) ? '' : ' ')) + (isPicking(errand, S.errands[errand]) ? (S.narrow ? 'pick' : ': pick') : countOf(errand, S.errands[errand].done))] : []),
+    ...(errand ? ['💬 ' + (S.narrow ? '' : ERRANDS[errand].short + (isPicking(errand, S.errands[errand]) ? '' : ' ')) + (isPicking(errand, S.errands[errand]) ? (S.narrow ? '' : ': ') + pickWord(errand) : countOf(errand, S.errands[errand].done))] : []),
   ]
 }
 

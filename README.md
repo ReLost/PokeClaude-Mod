@@ -117,7 +117,7 @@ road. Days off skip nothing, as only the days you work move you on. Along the wa
 come with your badges, the species you catch, and your streak of work: better balls, rods,
 HMs, and a Bicycle. `/pokemon map` lists the places, and a map of Kanto shows in the Pokédex or
 its own Map tab. Once you've worked a day at every place, Fast Travel takes you on a trip a day
-to any of them, for its wild Pokémon and fishing, the story and the errands waiting on the journey.
+to any of them, for its wild Pokémon and fishing, and the story and the errands waiting there.
 
 ### People along the way
 

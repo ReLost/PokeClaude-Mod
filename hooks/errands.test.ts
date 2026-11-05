@@ -13,6 +13,8 @@ const NOON = new Date(2026, 10, 2, 12).getTime()
 const HOUR = 60 * 60 * 1000
 const indexOf = (name: string) => ROUTES.findIndex((p) => p.name === name)
 const open = () => true
+// Every Trader and starter gift met and done, for the tests of the other errands
+const TRADED = Object.fromEntries(Object.keys(ERRANDS).filter((key) => ERRANDS[key].trade || key.startsWith('gift')).map((key) => [key, { met: 1, done: 0, given: 1 }]))
 
 test("an errand is met at its place once what it waits for holds, and the Lab again for each fossil", () => {
   S.gyms = {}
@@ -27,8 +29,8 @@ test("an errand is met at its place once what it waits for holds, and the Lab ag
   expect(errandToMeet({}, 'Route 5', open, {})).toBe('dojo')
   S.gyms = {}
   // The Lab only with a fossil in the bag, and the fossil errands only once the Bag opens
-  expect(errandToMeet({}, 'Cinnabar Mansion', open, {})).toBe(null)
-  expect(errandToMeet({}, 'Cinnabar Mansion', open, { 'Old Amber': 1 })).toBe('lab')
+  expect(errandToMeet(TRADED, 'Cinnabar Mansion', open, {})).toBe(null)
+  expect(errandToMeet(TRADED, 'Cinnabar Mansion', open, { 'Old Amber': 1 })).toBe('lab')
   expect(errandToMeet({}, 'Mt. Moon', (feature) => feature !== 'bag', {})).toBe(null)
   expect(errandToMeet({}, 'Route 4', (feature) => feature !== 'bag', {})).toBe('magikarp')
   expect(fossilsIn({ 'Dome Fossil': 1, 'Old Amber': 0, Potion: 2 })).toEqual(['Dome Fossil'])
@@ -168,7 +170,7 @@ test("the Bag tells who waits ahead, where and in how many days of work, and the
   S.showAll = true
   S.nowMs = NOON
   S.gyms = {}
-  S.errands = {}
+  S.errands = TRADED
   S.placeTried = null
   S.route = { index: indexOf('Route 2'), day: '2026-11-02' }
   const days = (name: string) => indexOf(name) - indexOf('Route 2')
@@ -180,7 +182,7 @@ test("the Bag tells who waits ahead, where and in how many days of work, and the
     "💬 Someone waits at 🌿 Route 5, after Sabrina's badge",
   ])
   // The Lab once a fossil waits in the bag, nobody met already
-  S.errands = { dig: { met: 1, done: 25, given: 2, pick: 'Helix Fossil' }, magikarp: { met: 1, done: 0, given: 1 } }
+  S.errands = { ...TRADED, dig: { met: 1, done: 25, given: 2, pick: 'Helix Fossil' }, magikarp: { met: 1, done: 0, given: 1 } }
   expect(errandsAhead({ 'Helix Fossil': 1 })).toContain('💬 Someone waits at 🔥 Cinnabar Mansion, in ' + days('Cinnabar Mansion') + ' days of work')
   expect(errandsAhead({}).some((line) => line.includes('Route 4'))).toBe(false)
   S.route = { index: indexOf('Mt. Moon'), day: '2026-11-02' }

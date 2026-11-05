@@ -250,7 +250,9 @@ Smog. An unknown effect plays `impact`.
 About every 20 to 40 minutes of work, a wild mon walks in from the left. Open sessions
 share one timer, so running several brings no more, and the first one comes about 5
 minutes into your work. Base forms turn up most. Evolved mons, fossils, and the likes of
-Lapras and Snorlax are rarer, the five legendaries rarest, and 1 in 128 is shiny.
+Lapras and Snorlax are rarer, the five legendaries rarest, and 1 in 128 is shiny. A middle
+form, like Ivysaur or Kadabra, comes wild only once you have caught its first form, and Mr.
+Mime, Jynx, Lickitung, Hitmonlee, and Hitmonchan never do: they are given or traded.
 
 Each day of work takes you to the next of 25 places of Kanto, in the order Red and Blue go,
 from Route 1 through Viridian Forest and Mt. Moon to Cerulean Cave, then round again. The
@@ -267,10 +269,12 @@ named and the rest ???, when the journey comes there, and a hint of who waits th
 Fast Travel, which opens once
 you've worked a day at each of the 25 places, told in a toast: one trip a day, to the place
 clicked on the map, `/pokemon travel <place>` too, brings that place's wild mons,
-fishing, and scenery till the day ends or you go back, ↩ or `/pokemon travel back`. The
-journey stays where it is, and so do what goes by it: the story's moments, the errands, the
-legends, Snorlax, Pickup's finds, the tour, and the day's tallies. The Tower's mons come as
-ghosts wherever you are at the Tower, a trip there too, until the Silph Scope.
+fishing, and scenery till the day ends or you go back, ↩ or `/pokemon travel back`, and
+the story's stops and the errands' people waiting there meet you there too. The journey
+stays where it is, and so do Snorlax, Pickup's finds, the tour, and the day's tallies, and
+the legends but once the story is won and you are in the Hall of Fame, when a trip brings
+the place's legend too. The Tower's mons come as ghosts wherever you are at the Tower, a
+trip there too, until the Silph Scope.
 Cozy mode stays where it is, with no scenery, map, or Fast Travel.
 A mon's Pokédex entry tells the places it's found at. Four places have their legendary mon:
 Zapdos at the Power Plant, Articuno at Seafoam Islands, Moltres on Victory Road, and, after
@@ -290,7 +294,7 @@ day across your sessions, until /compact or the Poké Flute wakes it, or half an
 wanders off. It doesn't walk in: it lies there already, its Zs rising, and once woken hops
 up with a "!" before the fight. A sleeping foe in battle
 has a Poké Flute button beside Catch and Attack while the Bag holds one. At the Pokémon
-Tower its own mons come as a Ghost until the fourth badge brings the Silph Scope: a grey
+Tower its own mons come as a Ghost until the Rocket Hideout gives the Silph Scope: a grey
 shape no one can tell, hit, or catch, which never fights and fades away. The rod in hand
 grows with the badges: the Old Rod bites one time in three, two bites in three a Magikarp;
 the Good Rod, with the third badge, one time in two; the Super Rod, with the sixth, two
@@ -303,8 +307,8 @@ card's Kanto.
 
 Key items come with your progress and are never used up, but for the Master Ball. The ball
 you throw is a Poké Ball, a Great Ball with the second badge, holding a mon half again as
-well, and an Ultra Ball with the fifth, twice as well. The Master Ball comes with the Hall of
-Fame and is kept for Mewtwo or Mew, whom it holds for sure, once. HM Surf, with the fifth
+well, and an Ultra Ball with the fifth, twice as well. A Master Ball comes from Silph Co. and
+another with the Hall of Fame, each kept for Mewtwo or Mew, whom it holds for sure, once. HM Surf, with the fifth
 badge, brings three wild mons in four of a place with water's own, and now and then a
 Lapras; HM Flash, at 10 species caught, does the same in caves. The Itemfinder, at 30
 species, makes Pickup find something every 30 turns, a place's own item one time in two.
@@ -331,14 +335,17 @@ with five, and Route 22 again with all eight, on its next day, whether or not yo
 starter is the one that beats yours, growing as he does. Team Rocket's plot runs from a grunt
 after the fossils at Mt. Moon (one badge) to the Rocket Hideout under Celadon's Game Corner
 (four badges: two grunts, then Giovanni), the Pokémon Tower where they hold Mr. Fuji (three
-grunts), and Silph Co. (five badges: two grunts, then Giovanni again). Each stop comes on its
+grunts, once Marowak's ghost there is at rest), and Silph Co. (five badges: two grunts, then
+Giovanni again). With the Silph Scope, Marowak's ghost blocks the Tower first: it can't be
+caught, but worn out it rests, and the Channeler gives you its Cubone at Lv. 25; run from, it
+waits at the Tower for your next day there. Each stop comes on its
 place's day once the one before it is done, instead of a wild mon, and your work battles it as
 it does a gym's leader, a stop of several trainers bringing the next with each encounter until
 done. Lost or run from, a stop comes again the next day, wherever you are, and one missed at
 its place, as on a short day with no encounter, comes on the next day of work. The places
 move on only with days you work, so a weekend or a holiday skips nothing. Each trainer beaten
-gives an item, and each stop won Trainer XP; the Hideout a Rare Candy, Mr. Fuji a Soothe Bell, and Silph Co. a
-Lapras at Lv. 15. All six of your rival's stops won give the Rival Ribbon, Silph Co. the
+gives an item, and each stop won Trainer XP; the Hideout a Rare Candy and the Silph Scope, Mr. Fuji a Soothe Bell and a Poké Flute, and Silph Co. a
+Lapras at Lv. 15 and a Master Ball. A stop waiting at a place you take a Fast Travel trip to comes there too. All six of your rival's stops won give the Rival Ribbon, Silph Co. the
 Rocket Buster Ribbon. Jessie and James, with Meowth, come now and then once a week, their mons
 growing with your badges. On the Indigo League a Rocket who beats you steals an item from the
 Bag, never a key item or a TM, and beating Team Rocket gives back all they hold; the Bag
@@ -354,7 +361,16 @@ your work, brings them back as Omanyte, Kabuto, and Aerodactyl. A girl in Celado
 her Eevee for 10 pets and feeds of your mons; after Sabrina's badge the Saffron Dojo's Karate
 Master, met on Route 5, gives Hitmonlee or Hitmonchan for 10 wild mons worn out before they
 land a hit, counted only while wild mons hit back, and harder on the Indigo League, where they hit every 25 s rather than 45; and the
-Magikarp salesman on Route 4 gives his Magikarp at once. The mons come at the games' levels:
+Magikarp salesman on Route 4 gives his Magikarp at once. The starters come as in Yellow: a
+girl on Route 4 gives Bulbasaur for 15 pets and feeds, a trainer on Route 24 his Charmander at
+once, and Officer Jenny at Vermilion Harbor Squirtle after Lt. Surge's badge, each at Lv. 10.
+Traders make the trades of Red and Blue, each your mon for theirs at your mon's level: an Abra
+for Mr. Mime on Route 2, a Poliwhirl for Jynx on Route 24, a Spearow for Farfetch'd at
+Vermilion Harbor, a Nidorino for Nidorina on Route 11, a Slowbro for Lickitung on Cycling
+Road, and at Cinnabar Mansion a Raichu for Electrode, a Ponyta for
+Seel, and a Venonat for Tangela. A trade asks first, backs the save up, and waits while a mon of
+the kind they give is in your box, one that ran away too; the Bag tells of one only once you
+can make it. The mons come at the games' levels:
 the fossils' at 30, Eevee at 25, Hitmonlee and Hitmonchan at 30, Magikarp at 5; one of a kind
 already in your box comes as a Rare Candy instead once the Bag is open, and before that is only marked in the Pokédex. The fossil errands wait for the Bag
 to open, the gifts for the Box. On the desktop the person stands under the scene of the
@@ -501,7 +517,7 @@ Below 4 rows it shows a line of text instead, like `Pikachu Lv 12 ●●●●�
 | `/pokemon events` | Toggle the calendar's events (on by default, saved across sessions): 🎃 Halloween (Oct 24 to Nov 1: Gastly, Haunter, Zubat, Golbat, Cubone, and Drowzee take half the encounters, shiny Ghosts come twice as often, an orange moon and bats fill the sky), ❄️ Winter (Dec 20 to 31: Seel, Shellder, Jynx, Lapras, and Delibird, and the rain falls as snow), 🎆 New Year (Dec 31 to Jan 1: Fire types, and fireworks from 23:00 to 1:00), 💝 Valentine's Day (Feb 14: Clefairy, Jigglypuff, Chansey, and the Nidoran, and friendship grows twice as fast), 🎮 Pokémon Day (Feb 27, the day Red and Green came out: Pikachu and the Kanto starters), 🤡 April Fools (Apr 1: Ditto hides as every third wild mon, and the wild mons come in the wrong colors), and 🎂 your birthday, as `/pokemon birthday` saves it. Each event gives a present once a year, the first session during it, which waits wrapped until you open it: half the time, while you carry no Egg, an Egg holding one of its mons (a rare one on your birthday: Hitmonlee, Hitmonchan, Chansey, Kangaskhan, Scyther, Pinsir, Tauros, or Eevee, one you haven't caught first), and otherwise one of its items, like a Rare Candy, a Moon Stone, or a Revive at Halloween. All day long an event also dresses the scene: pumpkins on the ground and will-o'-wisps in the air with a witch's hat on the mon for Halloween, a snowman, a few falling flakes, and a Santa hat for Winter, confetti, a spark now and then, a party hat for New Year, a rose, rising hearts, and a bow for Valentine's Day, a Poké Ball, confetti, and a trainer's cap for Pokémon Day, dark glasses over the mon's eyes for April Fools, and a cake, balloons, and a party hat for your birthday. The mon's tab and the Trainer Card wear the event's icon. A session starting during one says so once, and the journal notes it |
 | `/pokemon event` | Tell the event on now and until when, or the next one |
 | `/pokemon birthday <month-day>` | Save your birthday, month first, like `/pokemon birthday 12-03`. From the day before to the day after it's an event of its own, ahead of any other: a cake, balloons, and a party hat in the scene, and a present, once a year. `/pokemon birthday` tells the day saved, and `off` forgets it |
-| `/pokemon pick <what>` | Pick what someone you helped on an errand gives, like `helix`, `dome`, `hitmonlee`, or `hitmonchan` |
+| `/pokemon pick <what>`, `/pokemon pick <mon> confirm` | Pick what someone you helped on an errand gives, like `helix`, `dome`, `hitmonlee`, or `hitmonchan`; or trade a Trader the mon they want, like `abra`, asked first and made with `confirm` |
 | `/pokemon quests` | Today's three quests, picked at random as the day's first event comes, shared by every session: like "Catch a Water type", "Finish 5 turns in a row with no failed call", "Pet 3 different mons", "Fix a Bug", or "Wear out a wild mon in battle". Each one done gives an item, and all three a Rare Candy besides, with a word in the journal. On the desktop the Box tab shows them. `/pokemon quests off` turns them off, and `on` back on |
 | `/pokemon weather` | Toggle the sky behind the scene: stars and the moon at night, warm clouds at dawn and dusk by the computer's clock, rain after three failed tool calls within five minutes, and a rainbow when a test run passes again. Only drawn, it changes nothing the mon does, though with it off no rain brings Zapdos or Gyarados either (on by default, saved across sessions) |
 | `/pokemon emoji` | Toggle emoji meters, 🍓 and 💗 instead of ● and ♥ (off by default, saved across sessions) |
@@ -524,7 +540,7 @@ Below 4 rows it shows a line of text instead, like `Pikachu Lv 12 ●●●●�
 | `/pokemon toasts all`, `/pokemon toasts important` | Which toasts show (all by default, saved): every one, or only the important ones, a mon met or caught, a level, an evolution, a badge, a ribbon or another Trainer Card unlock, the story's and the errands' people, what you must act on; the rest, an item found, a foe's move, a tip, a quest, is left out, the journal still noting the items found. Either way toasts that come within a second and a half of each other come out as one, the first at once, or as soon as the turn, command, or click that brought them ends |
 | `/pokemon focus 30`, `focus 60`, `focus 120`, `focus off` | Focus for that many minutes, in every session: no wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, told when it is over; your mon still grows with your work. In Settings as radio buttons, and on the desktop a 🎧 in the Pokémon tab's bottom right corner, Cozy mode too, its words showing over it as you point at it, so it and the 📷 stay put, starts it for as long as last time, an hour at first, and while it lasts says the minutes left and stops it, the minutes left showing over it, so it stays put. While it lasts the pane keeps quiet: the top buttons as icons, and the Today strip only Today and its ▾, the day behind it |
 | `/pokemon bicycle on`, `/pokemon bicycle off` | Ride the Bicycle, or put it away (on once earned, saved; shown in Settings only once earned, and not in Cozy mode): wild mons every 15 to 30 minutes of work, or every 20 to 40 |
-| `/pokemon travel <place>`, `/pokemon travel back`, `/pokemon travel` | Fast Travel, once you've worked a day at each of Kanto's 25 places: one trip a day to a place other than today's, its wild Pokémon, fishing, and scenery till the day ends; `back` returns to the journey, and `travel` alone says how it stands. The story, the errands, the legends, and Snorlax stay with the journey. Cozy mode sets it aside |
+| `/pokemon travel <place>`, `/pokemon travel back`, `/pokemon travel` | Fast Travel, once you've worked a day at each of Kanto's 25 places: one trip a day to a place other than today's, its wild Pokémon, fishing, and scenery till the day ends, and the story and the errands waiting there; `back` returns to the journey, and `travel` alone says how it stands. Snorlax stays with the journey, and so do the legends until the story is won and you are in the Hall of Fame. Cozy mode sets it aside |
 | `/pokemon map on`, `/pokemon map off` | Show the map of Kanto, and Fast Travel under it, in the Pokédex tab, or in a Map tab of its own that a button there opens (off by default, saved): the places joined by their roads, each dot green with every mon of it caught, gold with some, today's ringed and the next day's in a faint dashed ring, a blue speech bubble by a place where someone waits: a person of an errand, or your rival or Team Rocket |
 | `/pokemon check` | Look the save over: its mons, the Pokédex's catches, and its backups, how many and how old the newest, saying it's healthy or naming what's wrong, a box entry unreadable or a backup over two days old. The Settings tab ends with a Save section saying the same, with the five newest backups; restoring stays the command's, `/pokemon restore`, Cozy mode too |
 | `/pokemon backup` | Back up the whole save to `~/.claude/pokemon-mod-backups`, outside the store's own file. Backups from before, in `~/.claude/pokemon-pane-backups`, are copied there once. It also backs itself up as a session starts (at most once an hour) and before a release or a nuzlocke loss. The newest 10 backups are kept, plus the first of each of the last 7 days |
@@ -550,6 +566,6 @@ Below 4 rows it shows a line of text instead, like `Pikachu Lv 12 ●●●●�
 | `/pokemon dex <mon>` | Show one mon's Pokédex number, how rare it is, and whether you've seen or caught it |
 | `/pokemon favorite <mon>` | Pick the mon your Trainer Card shows. Without one, it shows your highest level mon |
 | `/pokemon card png` | Save the simple Trainer Card as a picture, `~/.claude/pokemon-trainer-card-simple.png`, taken of its page by Edge or Chrome with no window, and show it in its folder, to paste in a chat or a post; the Card tab's 🖼 button does the same. With neither browser it says so and saves the page. Cozy mode too |
-| `/pokemon card simple` | Save the simple Trainer Card to `~/.claude/pokemon-trainer-card-simple.html`: the trainer, the partner, the records, the badges, the achievements, and the top of the box. On the desktop the 🪪 Card button along the Pokémon tab's top opens the Trainer Card tab, the card simple in its frame's color: the emblem, name, level, and badges won, the partner, the main records, the badges, and the achievements, Type Medals, and ribbons counted, with radio buttons for the frame (default, red, blue, yellow, gold), a button opening the full card in the browser, and buttons saving the simple or the full one. Cozy mode sets the Trainer Card tab aside; `/pokemon card` still saves the card |
+| `/pokemon card simple` | Save the simple Trainer Card to `~/.claude/pokemon-trainer-card-simple.html`: the trainer, the partner, the records, the badges, the achievements, and the top of the box. On the desktop the 🪪 Card button along the Pokémon tab's top opens the Trainer Card tab, the card simple in its frame's color: the emblem, name, level, and badges won, the partner, the main records, the badges, and the achievements, Type Medals, and ribbons counted, with radio buttons for the frame (default, red, blue, yellow, gold), a button opening the full card in the browser, and buttons saving the simple or the full one, under it the Journey: your badges, the story, Kanto, and the Pokédex as bars, and your next three goals. Cozy mode sets the Trainer Card tab aside; `/pokemon card` still saves the card |
 | `/pokemon card [name]` | Save your Trainer Card to `~/.claude/pokemon-trainer-card.html`: your partner, your records, the top six of your box, the eight gym badges, those still to win in grey, twelve ribbons earned from the save (catches, levels, an evolved mon, 100 pets, a Bug, the Kanto tour, your rival, Team Rocket, a Best Friend), and a Type Medal for each of the 15 gen 1 types: bronze for a species of the type caught, silver for half of its species, gold for all of them. Also the year so far, its mons and its work side by side, the items in your bag as small chips with their counts, what each does on hover, ten longer achievements with their progress (Eggs hatched, Bugs fixed, a friendship of 255, shinies, a gold medal, mons seen, Lv. 100, pets and feeds, a Mystery Gift made and one opened, a mon traded away and one taken in), friendship in hearts with your best friend named, a gallery of the shinies you caught, the Pokédex as a strip of 151 cells, and the mons lost in a nuzlocke. `/pokemon card theme red|blue|yellow|gold|default` colors its frame. A name given is kept for later cards. Ask Claude to publish it as an Artifact to share it. On the desktop the 🪪 Card button along the top of the mon's pane opens the Trainer Card tab, whose 🌐 button saves a fresh card and opens it in your browser |
 | Ctrl+X Ctrl+A | Collapse or expand the band (Claude Code's own binding) |

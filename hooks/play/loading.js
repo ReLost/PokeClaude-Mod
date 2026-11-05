@@ -10,6 +10,7 @@ import { unpark } from '../meters.js'
 import { IMAGE_MODES } from '../paint.js'
 import { MONS, VARIANTS } from '../sprites.js'
 import { S } from '../state.js'
+import { ballsUsedOf } from '../keyitems.js'
 import { isGone } from '../status.js'
 import { MON_SIZES, SIZES } from '../zoom.js'
 import { MOTIONS } from './blitting.js'
@@ -23,7 +24,7 @@ import { loadGyms } from './gyms.js'
 import { loadLeague, loadRoster } from './league.js'
 import { setProbe } from './probe.js'
 import { loadRoute } from './routing.js'
-import { saveStats } from './saving.js'
+import { markMissedEvolutions, saveStats } from './saving.js'
 import { keepVariantEarned, leaveBand, switchTo } from './switching.js'
 import { caughtCountOf } from '../dex.js'
 import { errandsOf } from '../errands.js'
@@ -88,7 +89,7 @@ export async function loadSave($) {
   S.caughtCount = caughtCountOf(await $.store.get('dex'))
   S.streak = await $.store.get('streak')
   S.streakBest = Number(S.streak?.best) || 0
-  S.masterBallUsed = (await $.store.get('masterBall')) === 'used'
+  S.masterBallsUsed = ballsUsedOf(await $.store.get('masterBall'))
   S.autoGarden = (await $.store.get('autoGarden')) !== false
   await loadGyms($)
   await loadLeague($)
@@ -120,6 +121,7 @@ export async function loadSave($) {
   const savedStats = await $.store.get('stats')
   // None saved, as in a restored backup without any, is an empty box, not the one in memory
   S.stats = savedStats && typeof savedStats === 'object' ? savedStats : {}
+  await markMissedEvolutions($, await $.clock.now())
   // The trainer's level, which opens features as it grows, then the mode, and what Cozy sets
   // aside: fights, quests, the Egg, and presents
   await loadTrainer($)

@@ -1,5 +1,6 @@
-import { isCaught, tierOf, WILD } from './dex.js'
+import { isCaught, tierOf, waitsOn, WILD } from './dex.js'
 import { baseOf } from './egg.js'
+import { givenHow } from './errands.js'
 import { evolutionsOf, preEvolutionOf } from './evolutions.js'
 import { SPECIAL_HOW } from './events.js'
 import { displayName } from './names.js'
@@ -14,14 +15,21 @@ import { MON_TYPES } from './types.js'
 
 const typesLine = (key) => (MON_TYPES[key].length === 1 ? 'Type: ' : 'Types: ') + MON_TYPES[key].join(' / ')
 
-// A mon met in the wild, a special one by its condition, or the last form of a family,
-// which only comes of evolving
+// A mon met in the wild, a middle form once its first is caught, a special one by its
+// condition, one only given by who gives it or trades it, or the last form of a family, which
+// only comes of evolving
 function howToGet(key) {
   if (SPECIAL_HOW[key]) return SPECIAL_HOW[key]
-  if (WILD.includes(key)) return ['rare', 'legendary'].includes(tierOf(key)) ? 'Found in the wild, rarely' : 'Found in the wild'
+  if (WILD.includes(key)) {
+    const found = ['rare', 'legendary'].includes(tierOf(key)) ? 'Found in the wild, rarely' : 'Found in the wild'
+    return waitsOn(key) ? found + ', once you have caught ' + displayName(waitsOn(key)) : found
+  }
+  const given = givenHow(key)
   const from = preEvolutionOf(key)
+  if (!from) return given
   const entry = evolutionsOf(from).find((e) => e.into === key)
-  return 'Evolve ' + displayName(from) + ' into ' + evolutionText(entry)
+  const evolve = 'Evolve ' + displayName(from) + ' into ' + evolutionText(entry)
+  return given ? evolve + ', or ' + given[0].toLowerCase() + given.slice(1) : evolve
 }
 
 // The places of the routes a mon comes at, like "Found at: 🌲 Viridian Forest, 🌿 Route 2",

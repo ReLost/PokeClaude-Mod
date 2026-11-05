@@ -24,9 +24,9 @@ const GRUNT = { title: 'Team Rocket', leader: 'Grunt', portraits: ['grunt'], typ
 const BOSS = { title: 'Team Rocket Boss', leader: 'Giovanni', portraits: ['giovanni'], type: null }
 
 // The beats, in the order the story tells them, your rival's starter the one that beats
-// yours at the stage each stop has it. Each: its key, rival or rocket, its place, the badges
-// it waits for, the beat it comes after, its trainers, and its reward: an item, or a mon at a
-// level, given by someone.
+// yours at the stage each stop has it. Each: its key, rival, rocket, or ghost, its place, the
+// badges it waits for, the beat it comes after, its trainers, or a ghost's spirit, met as a
+// wild mon is, and its reward: items, a key item, or a mon at a level, given by someone.
 export function storyBeats(starter) {
   const [first, middle, last] = rivalFamily(starter)
   const rival = (key, at, badges, after, team, says, beaten, wins) => ({ key, kind: 'rival', at, badges, after, trainers: [{ ...RIVAL, key, team, says, beaten, wins }] })
@@ -49,18 +49,27 @@ export function storyBeats(starter) {
       trainers: grunts('rocket1', [[['rattata', 13], ['zubat', 13]]], "We're Team Rocket! The fossils in this cave will fetch a fortune. Out of our way!"),
     },
     {
-      key: 'hideout', kind: 'rocket', at: 'Celadon City', badges: 4, after: 'rocket1', reward: { item: 'Rare Candy', from: 'the Rocket Hideout' },
+      key: 'hideout', kind: 'rocket', at: 'Celadon City', badges: 4, after: 'rocket1', reward: { items: ['Rare Candy'], key: { name: 'Silph Scope', from: 'the Rocket Hideout' }, from: 'the Rocket Hideout' },
       trainers: [
         ...grunts('hideout', [[['raticate', 20], ['zubat', 21]], [['koffing', 21], ['ekans', 22]]], 'A kid in the Game Corner? Nobody gets into the Rocket Hideout!'),
         { ...BOSS, key: 'hideout-boss', team: [['onix', 25], ['rhyhorn', 24], ['kangaskhan', 29]], says: 'So! I must say, I am impressed you got here.', beaten: 'Blast it! I shall step aside for now. But Team Rocket is not finished.', wins: 'Such is the power of Team Rocket. Leave, child.' },
       ],
     },
     {
-      key: 'tower', kind: 'rocket', at: 'Pokémon Tower', badges: 4, after: 'hideout', reward: { item: 'Soothe Bell', from: 'Mr. Fuji' },
+      key: 'marowak', kind: 'ghost', at: 'Pokémon Tower', badges: 4, after: 'hideout', trainers: [],
+      spirit: {
+        mon: 'marowak', level: 30,
+        about: "The Silph Scope shows it: Cubone's mother, who can't rest. Wear it out, and it may find its rest.",
+        rests: "Marowak's ghost is at peace, and fades away.",
+      },
+      reward: { mon: 'cubone', level: 25, from: 'Channeler', thanks: 'Marowak can rest now. Its little Cubone wants to go with you.' },
+    },
+    {
+      key: 'tower', kind: 'rocket', at: 'Pokémon Tower', badges: 4, after: 'marowak', reward: { items: ['Soothe Bell', 'Poké Flute'], from: 'Mr. Fuji' },
       trainers: grunts('tower', [[['zubat', 25], ['golbat', 25]], [['koffing', 26], ['drowzee', 26]], [['ekans', 27], ['raticate', 27]]], "Mr. Fuji stays with us. Team Rocket doesn't take orders from kids!"),
     },
     {
-      key: 'silph', kind: 'rocket', at: 'Route 5', badges: 5, after: 'tower', reward: { mon: 'lapras', level: 15, from: 'Silph Co. Worker', thanks: 'You saved Silph Co.! Please, take this Lapras with our thanks.' },
+      key: 'silph', kind: 'rocket', at: 'Route 5', badges: 5, after: 'tower', reward: { mon: 'lapras', level: 15, from: 'Silph Co. Worker', thanks: 'You saved Silph Co.! Please, take this Lapras with our thanks.', key: { name: 'Master Ball', from: 'the President of Silph Co.' } },
       trainers: [
         ...grunts('silph', [[['golbat', 33], ['koffing', 33]], [['arbok', 34], ['raticate', 34]]], 'Silph Co. belongs to Team Rocket now. Scram!'),
         { ...BOSS, key: 'silph-boss', team: [['nidorino', 37], ['kangaskhan', 35], ['rhyhorn', 37], ['nidoqueen', 41]], says: 'Ah, you again. Silph Co. and its Master Ball will be mine.', beaten: 'Arrgh!! I lost again!? ...Team Rocket is finished here. But I am not.', wins: 'You are no match for Team Rocket. Begone.' },
@@ -102,16 +111,19 @@ export function storyOf(saved) {
 export const isWon = (story, key) => Number.isFinite(story.beats[key]?.won)
 
 // Whether a beat is open to you: not won, the beat before it won, and its badges won
-const beatOpen = (story, beat, badges) => !isWon(story, beat.key) && (!beat.after || isWon(story, beat.after)) && badges >= beat.badges
+export const beatOpen = (story, beat, badges) => !isWon(story, beat.key) && (!beat.after || isWon(story, beat.after)) && badges >= beat.badges
+
+// The ghost's beat to meet now, if any: open, and at one of today's places, places their names
+export const spiritDue = (story, beats, { places, badges }) => beats.find((beat) => beat.spirit && beatOpen(story, beat, badges) && places.includes(beat.at)) ?? null
 
 // The beats due now, in the story's order, each with its trainer to face: open, and begun or
-// lost already and not lost today, or met fresh on its place's day. place is today's place's
-// name, today its day. A beat whose trainers are all beaten, its won lost to a broken save,
+// lost already and not lost today, or met fresh on its place's day. places are the names of
+// today's places, the journey's and a trip's, today its day. A beat whose trainers are all beaten, its won lost to a broken save,
 // comes no more.
-export function dueBeats(story, beats, { place, badges, today }) {
+export function dueBeats(story, beats, { places, badges, today }) {
   return beats.flatMap((beat) => {
     const saved = story.beats[beat.key]
-    if (!beatOpen(story, beat, badges) || (saved ? saved.lost === today : beat.at !== place)) return []
+    if (!beatOpen(story, beat, badges) || (saved ? saved.lost === today : !places.includes(beat.at))) return []
     const trainer = beat.trainers[saved?.step ?? 0]
     return trainer ? [{ beat, trainer }] : []
   })
@@ -139,6 +151,7 @@ export const storyOn = () => !S.cozy && isOpen('gyms')
 export const SIDES = {
   rival: { icon: '⚔️', who: 'Your rival Blue', short: 'Blue', is: 'is' },
   rocket: { icon: '🚀', who: 'Team Rocket', short: 'Team Rocket', is: 'are' },
+  ghost: { icon: '👻', who: 'A restless ghost', short: 'The ghost', is: 'is' },
 }
 
 // What Team Rocket holds, for the Bag

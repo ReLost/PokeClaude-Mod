@@ -21,6 +21,7 @@ import { isOpen } from '../trainerlevel.js'
 import { buttonsClient, FRAME_GREY, radioButtons } from './buttons.js'
 import { teamShortfall } from './league.js'
 import { AGENT_TYPES, pickShows } from './teams.js'
+import { sectionBreak } from './panes.js'
 
 const PICTURE_PX = 28
 const HP_CELLS = 10
@@ -155,7 +156,7 @@ const movesButton = (name) => {
 
 const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpperCase()] })
 
-export function partyScreen(elements, bag) {
+export function partyScreen(elements, bag, columns) {
   const { Box, Text } = elements
   const picked = S.partyPicks !== null
   // The party, its buddies among it, then the mons given to agent types that aren't in it
@@ -199,14 +200,14 @@ export function partyScreen(elements, bag) {
       heading(elements, 'On show'),
       monRow(elements, S.mon, onShow, bag),
       ...withMoves(elements, S.mon, bag),
-      heading(elements, 'Party · ' + party.length + ' of ' + CREW_SIZE),
+      sectionBreak(elements, ('Party · ' + party.length + ' of ' + CREW_SIZE).toUpperCase(), columns),
       Text({ dimColor: true, children: ['They come out of subagents\' Poké Balls to work beside ' + nameOf(S.mon) + ', in this order' + (isOpen('buddies') ? '; a ☆ buddy walks beside it instead. From Lv. ' + BUDDY_LEVEL + ' one can be a buddy.' : '.')] }),
       buttonsClient(elements, 'party-mode', radioButtons([{ key: 'party-mode-auto', label: 'Auto: the box\'s best' }, { key: 'party-mode-picked', label: 'Picked' }], picked ? 'party-mode-picked' : 'party-mode-auto')),
       ...rows.flat(),
       ...(party.length === 0 ? [Text({ dimColor: true, children: [picked ? 'No one picked yet.' : 'No other mon can work yet.'] })] : []),
       ...adding,
       ...(buddies.length > 0
-        ? [heading(elements, 'Buddies'), ...buddies.flatMap((name) => [monRow(elements, name, [{ key: 'party-show-' + name, label: 'Show' }, ...healButton(name, bag), movesButton(name), ...buddyButton(name)], bag), ...withMoves(elements, name, bag)])]
+        ? [sectionBreak(elements, 'BUDDIES', columns), ...buddies.flatMap((name) => [monRow(elements, name, [{ key: 'party-show-' + name, label: 'Show' }, ...healButton(name, bag), movesButton(name), ...buddyButton(name)], bag), ...withMoves(elements, name, bag)])]
         : []),
     ],
   })

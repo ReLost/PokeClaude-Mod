@@ -3,7 +3,6 @@
 
 import { callBuddy, pairKey } from '../buddy.js'
 import { moveKey } from '../commands.js'
-import { DEX, dexKey } from '../dex.js'
 import { evolutionsOf, timeOfDay } from '../evolutions.js'
 import { SPRITES } from '../frames.js'
 import { clampX, homeX, isHome } from '../layout.js'
@@ -17,7 +16,7 @@ import { giveItem, takeItem, withArticle } from './bag.js'
 import { logOnce } from './errors.js'
 import { fetchedSprite } from './fetching.js'
 import { note, tally } from './journaling.js'
-import { freshen, markDex, saveMon, saveStats } from './saving.js'
+import { freshen, markEvolved, saveMon, saveStats } from './saving.js'
 import { toast } from './toasts.js'
 import { loadPartyPicks } from './loading.js'
 import { gymSwitched } from './gyms.js'
@@ -93,11 +92,7 @@ function finishEvolution($) {
   if (wasHome) S.x = homeX()
   clampX()
   const name = nameOf(from)
-  // A mon caught or hatched marks what it becomes as caught in the Pokédex, as in the games.
-  // One only picked to show doesn't, or showing a mon would fill the Pokédex.
-  if (S.stats[from]?.caught && DEX.includes(dexKey(into))) {
-    markDex($, dexKey(into), { seen: S.nowMs, caught: S.nowMs, evolved: true }).catch((err) => logOnce($, err))
-  }
+  markEvolved($, from, into, S.stats[from]?.caught, S.nowMs).catch((err) => logOnce($, err))
   saveMon($).catch((err) => logOnce($, err))
   moveRecord($, from, into).catch((err) => logOnce($, err))
   toast($, 'Congratulations! Your ' + name + ' evolved into ' + displayName(into) + '!')

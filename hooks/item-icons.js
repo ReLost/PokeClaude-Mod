@@ -2,34 +2,31 @@
 // the gyms' TMs, and the fishing rods, which have none there, drawn here in their style.
 
 import { stamp } from './art.js'
-import { BERRY_ITEMS, berryIcon } from './garden.js'
 import { GYMS, tmItem } from './gyms.js'
 import { ITEM_ART } from './items-art.js'
 import { ballNamed } from './keyitems.js'
 import { stampsSvg } from './paint.js'
 
-// o outline, w shine, g grey, d dark grey, p cable, q cable's light side
+// A Link Cable coiled, its two plugs up: o outline, w shine, g grey, d dark grey, p cable, q
+// its light side
 const LINK_CABLE = {
   rows: [
-    '..ooooo.............',
-    '..owwgo.............',
-    '..owggo.............',
-    '..oggdo.............',
-    '..odddo.............',
-    '...oqpo.............',
-    '...oqpo.............',
-    '..oqqpo.............',
-    '.oqqpo..............',
-    '.oqpo.........ooooo.',
-    '.oqpo.........owwgo.',
-    '.oqpo.........owggo.',
-    '.oqqpo........oggdo.',
-    '..oqqpo.......odddo.',
-    '...oqqpo.......oqpo.',
-    '....oqqpoo....oqqpo.',
-    '.....ooqqppoooqqpo..',
-    '.......ooqqqqqqpo...',
-    '.........oooooo.....',
+    '..oooo....oooo..',
+    '..owgo....owgo..',
+    '..oggo....oggo..',
+    '..oddo....oddo..',
+    '...oqo....oqo...',
+    '...oqo....oqo...',
+    '..oqpo....oqpo..',
+    '.oqpo......oqpo.',
+    '.oqpo......oqpo.',
+    'oqpo........oqpo',
+    'oqpo........oqpo',
+    'oqpo........oqpo',
+    '.oqpo......oqpo.',
+    '..oqppo..oqppo..',
+    '...ooqqppqqoo...',
+    '.....oooooo.....',
   ],
   colors: { o: 0x313131, w: 0xefefff, g: 0xb5b5c5, d: 0x7b7b8c, p: 0x8c63c5, q: 0xb59cef },
 }
@@ -158,120 +155,235 @@ const great = tinted('Great Ball', (x, y) => y >= 3 && y <= 5 && (x === 3 || x =
 const ultra = tinted('Ultra Ball', (x, y) => (x === 3 || x === 4 || x === 11 || x === 12) && y >= 2 && y <= 6)
 const master = tinted('Master Ball', (x, y) => (y === 4 && (x === 3 || x === 12)) || (y >= 3 && y <= 5 && x >= 6 && x <= 9 && (x === 6 || x === 9 || y === 3)))
 
+// The Itemfinder: a screen of green dots, a blinking red light up its antenna, and buttons; w
+// its light edge, d its body, e its shade, L and l the screen, x a button
 const ITEMFINDER = {
   rows: [
-    '...........oo...',
-    '..........oro...',
-    '.........oo.....',
-    '....oooooooo....',
-    '...oddddddddo...',
-    '...odggggggdo...',
-    '...odgllllgdo...',
-    '...odgllllgdo...',
-    '...odggggggdo...',
-    '...oddddddddo...',
-    '...odxoddxodo...',
-    '...oddddddddo...',
-    '...odxoddxodo...',
-    '...oddddddddo...',
-    '....oooooooo....',
-    '................',
+    '..........ooo...',
+    '..........oRo...',
+    '...........o....',
+    '...ooooooooooo..',
+    '..owwwwwwwwwweo.',
+    '..owoooooooooeo.',
+    '..owoLlLlLlLoeo.',
+    '..owolLlLlLloeo.',
+    '..owoLlLlLlLoeo.',
+    '..owoooooooooeo.',
+    '..owddddddddeeo.',
+    '..owdxodxodxdeo.',
+    '..owddddddddeeo.',
+    '..owdxodxodxdeo.',
+    '..oeeeeeeeeeeeo.',
+    '...ooooooooooo..',
   ],
-  colors: { o: O, d: 0x9090a4, g: 0x2a4a2a, l: 0x8ef07a, r: 0xe03030, x: 0x5a5a6a },
+  colors: { o: O, w: 0xd8d8e4, d: 0x9090a4, e: 0x5a5a6a, L: 0x8ef07a, l: 0x4aa040, x: 0x3a3a48, R: 0xe03030 },
 }
+// The Super Repel: a spray can, its gold nozzle, a label with a red band; w its shine, p and v
+// its body and shade, k the label's rim
 const REPEL = {
   rows: [
-    '.....oooooo.....',
+    '......oooo......',
+    '.....oYYyyo.....',
     '.....oyyyyo.....',
     '....oooooooo....',
-    '....owppppvo....',
+    '...owppppppvo...',
+    '...owppppppvo...',
     '...owpppppvvo...',
+    '...okkkkkkkko...',
+    '...okWWWWWWko...',
+    '...okWRRRRWko...',
+    '...okWWWWWWko...',
+    '...okkkkkkkko...',
     '...owppppppvo...',
-    '...owpwwwwpvo...',
-    '...owpwppwpvo...',
-    '...owpwwwwpvo...',
-    '...owppppppvo...',
-    '...owppppppvo...',
-    '...owppppppvo...',
-    '...owppppppvo...',
-    '...oppppppvvo...',
+    '...owpppppvvo...',
+    '...ovvvvvvvvo...',
     '....oooooooo....',
-    '................',
   ],
-  colors: { o: O, y: 0xf0c830, p: 0x9a5ad0, v: 0x6a3a98, w: 0xd8b8f8 },
+  colors: { o: O, Y: 0xf8e070, y: 0xd0a020, w: 0xd8b8f8, p: 0x9a5ad0, v: 0x6a3a98, k: 0x4a2a6a, W: 0xf4f4f8, R: 0xe03030 },
 }
+// The Safari Pass: a green card with a photo and lines of print; L its light edge, D its shade
 const SAFARI_PASS = {
   rows: [
     '................',
     '................',
     '.oooooooooooooo.',
-    '.ogggggggggggdo.',
-    '.ogwwgggggggggo.',
-    '.owwwwgddddddgo.',
-    '.owwwwgggggggg..',
-    '.ogwwgddddddgo..',
-    '.oggggggggggggo.',
-    '.oggggdddddgggo.',
-    '.ogggggggggggdo.',
+    '.oLLLLLLLLLLLLo.',
+    '.oLwwwwLgggggDo.',
+    '.oLwkkwLgYYYgDo.',
+    '.oLwkkwLgggggDo.',
+    '.oLwwwwLgYYYYDo.',
+    '.oLLLLLLgggggDo.',
+    '.ogggggggggggDo.',
+    '.oDDDDDDDDDDDDo.',
     '.oooooooooooooo.',
     '................',
     '................',
     '................',
     '................',
   ],
-  colors: { o: O, g: 0x58b048, d: 0x2a7a2a, w: 0xf4f4e0 },
+  colors: { o: O, L: 0x8fd878, g: 0x58b048, D: 0x2a7a2a, w: 0xf4f4e0, k: 0x5a3a20, Y: 0xf4f4e0 },
 }
-// A bicycle: two wheels, grey rims round dark tires, and a red frame from hub to seat to bars
+// A bicycle: two wheels, dark tires round grey rims and spokes, a red frame from hub to seat to
+// bars with its light side, a brown seat, and black grips
 function bicycle() {
   const N = 16
   const g = Array.from({ length: N }, () => Array(N).fill('.'))
   const put = (x, y, c) => x >= 0 && x < N && y >= 0 && y < N && (g[y][x] = c)
-  for (const [cx, cy] of [[3.5, 11], [12.5, 11]]) {
+  for (const cx of [3, 12]) {
+    const cy = 11
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const d = Math.hypot(x + 0.5 - cx - 0.5, y + 0.5 - cy - 0.5)
-      if (d < 3.6 && d >= 2.6) put(x, y, 'o')
-      else if (d < 2.6 && d >= 1.7) put(x, y, 'g')
+      const d = Math.hypot(x - cx, y - cy)
+      if (d < 4.4 && d >= 3.5) put(x, y, 'o')
+      else if (d < 3.5 && d >= 2.5) put(x, y, 't')
+      else if (d < 2.5 && d >= 1.8) put(x, y, 'g')
+      else if (d < 1.8 && (x === cx || y === cy)) put(x, y, 's')
     }
-    put(Math.round(cx), cy, 'd')
+    put(cx, cy, 'd')
   }
   const line = (x0, y0, x1, y1, c) => {
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))
     for (let i = 0; i <= n; i++) put(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), c)
   }
-  line(4, 11, 7, 6, 'r')
-  line(7, 6, 12, 6, 'r')
-  line(7, 6, 8, 11, 'r')
-  line(4, 11, 8, 11, 'r')
-  line(8, 11, 12, 6, 'r')
-  line(12, 6, 13, 11, 'r')
-  line(11, 3, 12, 6, 'r')
-  put(10, 3, 'o'); put(11, 3, 'o'); put(12, 3, 'o')
-  put(6, 5, 'o'); put(7, 5, 'o'); put(8, 5, 'o')
-  return { rows: g.map((r) => r.join('')), colors: { o: O, r: 0xe03030, g: 0xb8b8c8, d: 0x5a5a6a } }
+  line(3, 11, 6, 6, 'r')
+  line(6, 6, 11, 6, 'R')
+  line(6, 6, 7, 11, 'r')
+  line(3, 11, 7, 11, 'r')
+  line(7, 11, 11, 6, 'r')
+  line(11, 6, 12, 11, 'r')
+  line(10, 3, 11, 6, 'r')
+  put(4, 5, 'b'); put(5, 5, 'b'); put(6, 5, 'b'); put(7, 5, 'b')
+  put(9, 3, 'k'); put(10, 3, 'o'); put(11, 3, 'k')
+  return { rows: g.map((r) => r.join('')), colors: { o: O, t: 0x3a3a48, g: 0xb8b8c8, s: 0x8a8a9a, d: 0x5a5a6a, r: 0xd02828, R: 0xff6a5a, b: 0x7a4a28, k: 0x202028 } }
 }
 const BICYCLE = bicycle()
 // The fossils of the errands: the Helix's spiral, the Dome's ridged shell, and the Old Amber
-// with a speck of something inside
+// with a speck of something inside, each lit at its top left and shaded at its bottom right
+const lit = (art, body) => ({
+  ...art,
+  rows: art.rows.map((row, y) => [...row].map((c, x) => (c !== body ? c : x + y < 11 ? 'W' : x + y > 19 ? 'M' : c)).join('')),
+})
 const HELIX_FOSSIL = {
   rows: [
     '................', '.....oooooo.....', '...ooLLLLLLoo...', '..oLLddddddLLo..', '.oLLdLLLLLLdLLo.', '.oLdLLddddLLdLo.', 'oLLdLdLLLLdLdLLo', 'oLdLdLLooLLdLdLo',
     'oLdLdLLLLdLLdLLo', 'oLdLLddddLLdLLo.', '.oLdLLLLLLdLLo..', '.oLLddddddLLo...', '..oLLLLLLLLo....', '...ooLLLLoo.....', '.....oooo.......', '................',
   ],
-  colors: { o: O, L: 0xd8b080, d: 0x8a5a30 },
+  colors: { o: O, L: 0xd8b080, d: 0x8a5a30, W: 0xf0d4a8, M: 0xb08858 },
 }
 const DOME_FOSSIL = {
   rows: [
     '................', '................', '................', '.....oooooo.....', '...ooLLLLLLoo...', '..oLLLdLLdLLLo..', '.oLLLdLLLLdLLLo.', '.oLLdLLLLLLdLLo.',
     'oLLLdLLLLLLdLLLo', 'oLLdLLLLLLLLdLLo', 'oddddddddddddddo', 'oLLLLLLLLLLLLLLo', '.oooooooooooooo.', '................', '................', '................',
   ],
-  colors: { o: O, L: 0xb89870, d: 0x6a5038 },
+  colors: { o: O, L: 0xb89870, d: 0x6a5038, W: 0xd8c0a0, M: 0x947858 },
 }
 const OLD_AMBER = {
   rows: [
     '................', '.......oo.......', '......oAAo......', '.....oAwAAo.....', '....oAwAAAAo....', '...oAwAAAAAAo...', '...oAAAAAAAAo...', '..oAAAAddAAAAo..',
     '..oAAAdkkdAAAo..', '..oAAAAddAAAAo..', '..oAAAAAAAAADo..', '...oAAAAAAADo...', '....oAAAAADo....', '.....oooooo.....', '................', '................',
   ],
-  colors: { o: O, A: 0xf0a030, w: 0xffe0a0, D: 0xc07018, d: 0xb06818, k: 0x3a2a1a },
+  colors: { o: O, A: 0xf0a030, w: 0xffe0a0, D: 0xc07018, d: 0xb06818, k: 0x3a2a1a, W: 0xf8c060, M: 0xd88820 },
+}
+
+// The berries, 16x16, each its own shape as in the games: o outline, g leaf, G dark leaf, s
+// stem, h shine, L light, B body, D shade
+const BERRY_LEAVES = { o: 0x313131, g: 0x58a040, G: 0x3a7a2a, s: 0x7a5230 }
+const BERRY_ICONS = {
+  'Oran Berry': { rows: [
+    '......gg.gg.....',
+    '.....gGGgGGg....',
+    '......ggsgg.....',
+    '....oooosoooo...',
+    '...oLLLBBBBDDo..',
+    '..oLhhLBBBBBDDo.',
+    '..oLhLBBBBBBBDo.',
+    '.oLLBBBBBDBBBDDo',
+    '.oLBBBBBDDDBBBDo',
+    '.oBBBBBBBDBBBBDo',
+    '.oBBBBBBBBBBBDDo',
+    '..oBBBBBBBBBDDo.',
+    '..oDBBBBBBBDDDo.',
+    '...oDDBBBDDDDo..',
+    '....ooDDDDDoo...',
+    '......ooooo.....',
+  ], colors: { ...BERRY_LEAVES, h: 0xe6ecff, L: 0x9fb4ff, B: 0x4a63d8, D: 0x2c3f9e } },
+  'Pecha Berry': { rows: [
+    '.......gg.......',
+    '......gGGg......',
+    '...ooo.gg.ooo...',
+    '..oLLLo..oBBBo..',
+    '.oLhhLBooBBBBDo.',
+    '.oLhLBBBBBBBBDo.',
+    '.oLLBBBBBBBBBDo.',
+    '.oLBBBBBBBBBBDo.',
+    '.oBBBBBBBBBBDDo.',
+    '..oBBBBBBBBBDo..',
+    '..oBBBBBBBBDDo..',
+    '...oBBBBBBDDo...',
+    '....oBBBBDDo....',
+    '.....oBBDDo.....',
+    '......oDDo......',
+    '.......oo.......',
+  ], colors: { ...BERRY_LEAVES, h: 0xfff0f6, L: 0xffd1e3, B: 0xf48fb1, D: 0xc2477a } },
+  'Razz Berry': { rows: [
+    '....g..gg..g....',
+    '....gGgGGgGg....',
+    '.....gGGGGg.....',
+    '....ooBBBBoo....',
+    '...oBhBDBhBDo...',
+    '..oBhhBDBBBDBo..',
+    '..oBBDBBhBDBBo..',
+    '..oDBBBDBBBBDo..',
+    '..oBhBDBBhBDBo..',
+    '...oBBBDBBDBo...',
+    '...oDBhBBDBDo...',
+    '....oBBBDBBo....',
+    '....oDBBBDDo....',
+    '.....oBDBDo.....',
+    '......oDDo......',
+    '.......oo.......',
+  ], colors: { ...BERRY_LEAVES, h: 0xff9ec4, B: 0xd81b60, D: 0x8e1240 } },
+  'Sitrus Berry': { rows: [
+    '........s.......',
+    '......ggsgg.....',
+    '.....gGGsGGg....',
+    '....oooBBBooo...',
+    '...oLLBBBBBBDo..',
+    '..oLhLBBBDBBBDo.',
+    '..oLhBBBDBBBBDo.',
+    '.oLBBBBBDBBBBBDo',
+    '.oBBBBBDBBBBBBDo',
+    '.oBBBBBDBBBBBDDo',
+    '.oDBBBBBDBBBBDDo',
+    '..oBBBBBDBBBDDo.',
+    '..oDBBBBBDBDDDo.',
+    '...oDDBBBBDDDo..',
+    '....ooDDDDDoo...',
+    '......ooooo.....',
+  ], colors: { ...BERRY_LEAVES, h: 0xfffde7, L: 0xfff59d, B: 0xfdd835, D: 0xc9a400 } },
+}
+
+// The Silph Scope: goggles, their lenses on a red bridge; w their shine, L and D the glass, k
+// the strap
+const SILPH_SCOPE = {
+  rows: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '..oooo....oooo..',
+    '.oLwwLo..oLwwLo.',
+    'kowLLLoRRowLLLok',
+    'koLLLLoRRoLLLLok',
+    '.oLLLDo..oLLLDo.',
+    '.oLLDDo..oLLDDo.',
+    '..oooo....oooo..',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+  colors: { o: O, w: 0xe8fbff, L: 0x7fd8e8, D: 0x3a8aa8, R: 0xd03030, k: 0x3a3a48 },
 }
 
 const ITEM_ICONS = {
@@ -287,12 +399,16 @@ const ITEM_ICONS = {
   'Super Repel': REPEL,
   'Safari Pass': SAFARI_PASS,
   Bicycle: BICYCLE,
-  'Helix Fossil': HELIX_FOSSIL,
-  'Dome Fossil': DOME_FOSSIL,
-  'Old Amber': OLD_AMBER,
-  ...Object.fromEntries(BERRY_ITEMS.map((berry) => [berry, berryIcon(berry)])),
+  'Silph Scope': SILPH_SCOPE,
+  'Helix Fossil': lit(HELIX_FOSSIL, 'L'),
+  'Dome Fossil': lit(DOME_FOSSIL, 'L'),
+  'Old Amber': lit(OLD_AMBER, 'A'),
+  ...BERRY_ICONS,
   ...Object.fromEntries(GYMS.map((gym) => [tmItem(gym), tmIcon(gym.type)])),
 }
+
+// An item's picture's size in pixels, [width, height]
+export const itemSize = (item) => [ITEM_ICONS[item].rows[0].length, ITEM_ICONS[item].rows.length]
 
 // An item's picture as SVG, kept once made, since the bag draws them all at a time
 const itemSvgs = new Map()

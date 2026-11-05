@@ -92,10 +92,19 @@ export function metLevel(key, trainerLevel, random) {
 export const BUGS = DEX.filter((key) => MON_TYPES[key].includes('Bug'))
 
 // The mons met in the wild: every one but the last form of a family, like Blastoise, which
-// only comes of evolving, and the legendaries, Snorlax, and the mons that come for a reason,
-// which come only as events.js has them. A mon that never evolves, like Tauros, is met as ever.
+// only comes of evolving, the legendaries, Snorlax, and the mons that come for a reason,
+// which come only as events.js has them, and the Karate Master's and the trades', which are
+// only given. A mon that never evolves, like Tauros, is met as ever.
 export const SPECIAL = [...LEGENDARY, 'snorlax', 'porygon', 'abra', 'dratini', 'omanyte', 'kabuto', 'aerodactyl', 'lapras', 'gyarados', 'ditto']
-export const WILD = DEX.filter((key) => !SPECIAL.includes(key) && (preEvolutionOf(key) === null || evolutionsOf(key).length > 0))
+const GIVEN_ONLY = ['hitmonlee', 'hitmonchan', 'jynx', 'mrmime', 'lickitung']
+export const WILD = DEX.filter((key) => !SPECIAL.includes(key) && !GIVEN_ONLY.includes(key) && (preEvolutionOf(key) === null || evolutionsOf(key).length > 0))
+
+// The first form a middle one of three, like Ivysaur, waits on to be caught before it comes in
+// the wild, or null for any other mon
+export const waitsOn = (key) => (evolutionsOf(key).length > 0 ? preEvolutionOf(key) : null)
+export const comesWild = (key, dex) => !waitsOn(key) || isCaught(dex?.[waitsOn(key)])
+// The mons of pool that come in the wild with the Pokédex dex
+export const wildWith = (pool, dex) => pool.filter((key) => comesWild(key, dex))
 // The Bug-type mons a failed command may call
 export const WILD_BUGS = BUGS.filter((key) => WILD.includes(key))
 

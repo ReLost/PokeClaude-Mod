@@ -184,7 +184,7 @@ test("the Box tab brings a friend's mon in from its code field, copies a code se
   const code = (await run($, 'trade abra confirm')).match(/PKMN[-0-9A-Z]+/)[0]
   const box = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'box', props: { title: 'Box', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
   const drawn = JSON.stringify(await box.drawn())
-  expect(drawn).toContain('🔁 Trades')
+  expect(drawn).toContain('🔁 TRADES')
   expect(drawn).toContain('"label":"📋 Abra"')
   await box.press({ key: 'trade-copy-0', in: 'trade-sent' })
   expect(copied.at(-1)).toBe(code)

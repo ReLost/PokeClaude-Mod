@@ -80,13 +80,34 @@ async function sendMon($, name, confirmed) {
   const copied = await $.ui.copy({ text: sent.code }).catch(() => ({ isCopied: false }))
   return { text: '🔁 ' + sent.label + ' is ready to travel' + (copied.isCopied ? ', its code on your clipboard' : '') + ': ' + sent.code + '. Your friend brings it in with /pokemon trade import <code>.' }
 }
-async function sendChecked($, name, confirmed) {
+// Why a mon of your box can't leave it now, as a reply, or null when it can
+export function leaveBlock(name) {
   if (!S.stats[name] || isGone(name) || isDead(name) || hasRunAway(name)) return { text: displayName(name) + " isn't in your box." }
-  if (!DEX.includes(name)) return { text: 'Only the 151 of gen 1 can be traded.' }
   if (name === S.mon) return { text: 'Show another mon first: ' + nameOf(name) + ' is on show.' }
   if (buddyNamed(name)) return { text: 'Put ' + nameOf(name) + ' away as a buddy first: /pokemon buddy off ' + name + '.' }
   if (isFainted(name) || isHealing(name)) return { text: nameOf(name) + ' has to be back on its feet first.' }
   if (S.crew.some((m) => m.mon === name && isOut(m, S.tick))) return { text: nameOf(name) + ' is out working for a subagent. Trade it once it is back.' }
+  return null
+}
+
+// A mon traded away leaves the box for good, as read fresh: an Everstone it held back in the
+// bag, and it out of the party picked and the agent types; false when it was gone already
+export async function leaveBox($, name, words) {
+  const record = S.stats[name]
+  if (!record || isGone(name)) return false
+  if (record.everstone) await $.store.set('bag', withItem(bagOf(await $.store.get('bag')), 'Everstone'))
+  delete S.stats[name]
+  await saveRecords($, [name])
+  await leaveParty($, name)
+  note($, 'trade', words, name)
+  panesChanged()
+  return true
+}
+
+async function sendChecked($, name, confirmed) {
+  const blocked = leaveBlock(name)
+  if (blocked) return blocked
+  if (!DEX.includes(name)) return { text: 'Only the 151 of gen 1 can be traded.' }
   if (!confirmed) return { text: 'Trading ' + nameOf(name) + ' away takes it out of your box for good: the code is the only way back. /pokemon trade ' + name + ' confirm sends it.' }
   await backUp($).catch((err) => logOnce($, err))
   await freshen($, [name])
@@ -106,12 +127,7 @@ async function sendChecked($, name, confirmed) {
   if (readTrade(code)?.mon !== name) return { text: "Something went wrong making the code, so " + label + ' stays in your box.' }
   const sent = await $.store.get('tradesOut')
   await $.store.set('tradesOut', [{ code, mon: name, at: S.nowMs }, ...(Array.isArray(sent) ? sent : [])].slice(0, KEPT_OUT))
-  if (record.everstone) await $.store.set('bag', withItem(bagOf(await $.store.get('bag')), 'Everstone'))
-  delete S.stats[name]
-  await saveRecords($, [name])
-  await leaveParty($, name)
-  note($, 'trade', 'Traded ' + label + ' away', name)
-  panesChanged()
+  await leaveBox($, name, 'Traded ' + label + ' away')
   return { code, label }
 }
 

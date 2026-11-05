@@ -432,9 +432,10 @@ export const onShowLine = (gym) => 'On show: ' + nameOf(S.mon) + ' Lv. ' + level
 
 // The trainer to take on next, their type, when they can be challenged or that they can, and
 // a gym's prize or the Plateau's run
+export const gymWhen = (gym) =>
+  topLevel() < gym.opensAt ? 'Opens once one of your mons reaches Lv. ' + gym.opensAt + '.' : runWaits(gym) ? 'Open once your team is ready.' : 'Open now: /pokemon gym, or Challenge.'
 export const nextGymLine = (gym) =>
-  'Next: ' + titled(gym) + ', ' + typeWords(gym) + '. ' + (topLevel() < gym.opensAt ? 'Opens once one of your mons reaches Lv. ' + gym.opensAt + '.' : runWaits(gym) ? 'Open once your team is ready.' : 'Open now: /pokemon gym, or Challenge.') +
-  ' ' + (isLeague(gym) ? runLine() : 'Their prize: the ' + gym.badge + ' Badge and ' + tmItem(gym) + '.')
+  'Next: ' + titled(gym) + ', ' + typeWords(gym) + '. ' + gymWhen(gym) + ' ' + (isLeague(gym) ? runLine() : 'Their prize: the ' + gym.badge + ' Badge and ' + tmItem(gym) + '.')
 
 // /pokemon gyms: each badge won, the gym to take on next and when it opens, and the rest a secret
 export function gymsText(won) {

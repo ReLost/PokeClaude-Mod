@@ -365,11 +365,17 @@ export function debugCorner({ Box, Text }, e, tree) {
   return Box({ flexDirection: 'column', minHeight: e.props.scroll.bodyRows, children: [tree, Box({ flexGrow: 1 }), Box({ paddingX: 2, children: [Text({ dimColor: true, children: ['DEBUG'] })] })] })
 }
 
+// A dim rule across the pane, columns wide, and a section's title under it, so the section
+// reads apart from what is above it
+export const sectionBreak = ({ Box, Text }, title, columns) =>
+  Box({ flexDirection: 'column', children: [Text({ dimColor: true, wrap: 'truncate', children: ['─'.repeat(Math.max(1, columns))] }), Text({ bold: true, children: [title] })] })
+
 // A grid of pictures, across to a row: each cell an entry's picture over its lines. A row
 // has one spot layer over it, which shows the alt of the cell under the pointer and takes a
 // click, pressing <prefix>-pick-<key>: one Client a row, not one a cell, since the desktop
 // drops every Client of the mod when one of many is slow to answer. The Pokédex and the box
-// draw their mons so.
+// draw their mons so. A picture fills its cell, or with a size, [width, height], stands that
+// big in its middle.
 export function pictureGrid(elements, entries, across, prefix) {
   const { Box, Client, Svg, Text } = elements
   const share = Math.floor(100 / across)
@@ -378,8 +384,9 @@ export function pictureGrid(elements, entries, across, prefix) {
       width: share + '%',
       flexDirection: 'column',
       paddingX: 1,
+      ...(m.size ? { alignItems: 'center' } : {}),
       children: [
-        Svg({ source: m.svg, alt: m.alt }),
+        Svg({ source: m.svg, alt: m.alt, ...(m.size ? { width: m.size[0], height: m.size[1] } : {}) }),
         ...m.lines.map((line) => Box({ justifyContent: 'center', children: [Text({ dimColor: true, children: [line] })] })),
       ],
     })

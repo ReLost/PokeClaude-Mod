@@ -29,7 +29,7 @@ test("the rival's starter beats yours, at the stage each stop has it, and every 
 })
 
 test("a beat is due on its place's day once its badges are won and the one before it is done, again the day after a loss, and on until done once begun", () => {
-  const at = (place: string, badges = 0, story = fresh, today = '2026-11-02') => dueBeats(story, BEATS, { place, badges, today })[0]?.beat.key ?? null
+  const at = (place: string, badges = 0, story = fresh, today = '2026-11-02') => dueBeats(story, BEATS, { places: [place], badges, today })[0]?.beat.key ?? null
   expect(at('Route 22')).toBe('rival1')
   expect(at('Route 1')).toBe(null)
   // The next stop waits for the one before and for its badges
@@ -43,7 +43,7 @@ test("a beat is due on its place's day once its badges are won and the one befor
   expect(at('Route 1', 0, lost, '2026-11-03')).toBe('rival1')
   // A beat of three trainers, one beaten, brings the next one anywhere
   const begun = storyOf({ beats: { rocket1: { step: 1, won: 1 }, hideout: { step: 1 }, rival1: { step: 1, won: 1 } } })
-  expect(dueBeats(begun, BEATS, { place: 'Route 1', badges: 4, today: '2026-11-02' })[0]?.trainer.key).toBe('hideout-2')
+  expect(dueBeats(begun, BEATS, { places: ['Route 1'], badges: 4, today: '2026-11-02' })[0]?.trainer.key).toBe('hideout-2')
   // Jessie and James a week after your rival's first stop is won, then once a week
   expect(jjDue(fresh, JJ_EVERY_MS * 9)).toBe(false)
   expect(jjDue(won('rival1'), JJ_EVERY_MS)).toBe(false)
@@ -124,7 +124,7 @@ test('a stop missed at its place, on a day with no encounter, comes the next day
   expect(saved.route.index).toBe(indexOf('Route 2'))
   expect(saved.story.beats.rival1).toEqual({ step: 0 })
   expect(await run($, 'bag')).toContain('⚔️ Your rival Blue is looking for you, any encounter now')
-  expect(dueBeats(storyOf(saved.story), BEATS, { place: 'Route 2', badges: 0, today: '2026-11-02' })[0]?.beat.key).toBe('rival1')
+  expect(dueBeats(storyOf(saved.story), BEATS, { places: ['Route 2'], badges: 0, today: '2026-11-02' })[0]?.beat.key).toBe('rival1')
 })
 
 test('a battle lost after its beat was won in another session leaves the beat won, and the story goes on', { timeoutMs: 120000 }, async ($, on) => {

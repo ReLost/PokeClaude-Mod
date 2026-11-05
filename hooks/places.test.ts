@@ -15,7 +15,7 @@ import { cardHtml } from './card.js'
 import { ballNamed, ballNow, hasKey, hasMasterBall, keyItemsComing, keyItemsHeld } from './keyitems.js'
 import { thrownWild } from './wild.js'
 import { tripIndex, visitNow, wildPool } from './routes.js'
-import { metLevel, WILD } from './dex.js'
+import { metLevel, WILD, wildWith } from './dex.js'
 import { moodStamps } from './scenery.js'
 import { S } from './state.js'
 import { storyOf } from './stories.js'
@@ -165,15 +165,17 @@ test('the rod in hand grows with the badges, Old, Good, then Super, and the Toda
   S.gyms = {}
 })
 
-test('at the Pokémon Tower its mons come as ghosts until the fourth badge brings the Silph Scope', () => {
+test('at the Pokémon Tower its mons come as ghosts until the Rocket Hideout brings the Silph Scope', () => {
   at('Pokémon Tower')
-  S.gyms = {}
+  S.gyms = { a: {}, b: {}, c: {}, d: {} }
+  S.story = { beats: {}, jjAt: null, loot: [] }
   expect(hasScope()).toBe(false)
   expect(isGhostHere('gastly')).toBe(true)
   // A mon that isn't the Tower's comes as itself
   expect(isGhostHere('pidgey')).toBe(false)
-  S.gyms = { a: {}, b: {}, c: {}, d: {} }
+  S.story = { beats: { hideout: { step: 3, won: 1 } }, jjAt: null, loot: [] }
   expect(isGhostHere('gastly')).toBe(false)
+  S.story = { beats: {}, jjAt: null, loot: [] }
   S.gyms = {}
   S.wild = { mon: 'gastly', ghost: true, phase: 'battle' }
   expect(attackCommand('').text).toMatch(/^Nothing touches the Ghost\./)
@@ -230,7 +232,7 @@ test('key items come with progress: balls by badges, Flash, the Itemfinder, and 
   S.caughtCount = 0
   S.streakBest = 0
   S.league = { ...S.league, fame: [] }
-  S.masterBallUsed = false
+  S.masterBallsUsed = 0
   expect(ballNow().name).toBe('Poké Ball')
   expect(keyItemsHeld()).toEqual([])
   expect(keyItemsComing()[0]).toBe('Great Ball with the second badge')
@@ -249,13 +251,13 @@ test('key items come with progress: balls by badges, Flash, the Itemfinder, and 
   // The Master Ball comes with the Hall of Fame, and goes once thrown
   S.league = { ...S.league, fame: [{ at: 1 }] }
   expect(hasMasterBall()).toBe(true)
-  S.masterBallUsed = true
+  S.masterBallsUsed = 1
   expect(hasMasterBall()).toBe(false)
   S.gyms = {}
   S.caughtCount = 0
   S.streakBest = 0
   S.league = { ...S.league, fame: [] }
-  S.masterBallUsed = false
+  S.masterBallsUsed = 0
 })
 
 test('a better ball holds a mon better, Surf and Flash bring more of a place, and the Safari Pass its rarest', () => {
@@ -265,9 +267,9 @@ test('a better ball holds a mon better, Surf and Flash bring more of a place, an
   expect(tries(Infinity)).toBe(400)
   at('Seafoam Islands')
   S.gyms = {}
-  expect(wildPool(() => 0.7)).toBe(WILD)
+  expect(wildPool(() => 0.7)).toEqual(wildWith(WILD, undefined))
   S.gyms = { a: {}, b: {}, c: {}, d: {}, e: {} }
-  expect(wildPool(() => 0.7)).not.toBe(WILD)
+  expect(wildPool(() => 0.7)).not.toEqual(wildWith(WILD, undefined))
   at('Safari Zone')
   S.gyms = {}
   expect(wildPool(() => 0)).not.toContain('scyther')
@@ -294,7 +296,7 @@ test('the ball thrown is the ball held, and the throw is drawn in its colors', (
   expect(catchCommand().text).toBe('You threw an Ultra Ball!')
   expect(ballNamed(S.wild.ball)).toMatchObject({ name: 'Ultra Ball', top: 0x303038 })
   S.league = { ...S.league, fame: [{ at: 1, team: [] }] }
-  S.masterBallUsed = false
+  S.masterBallsUsed = 0
   // Your own Mewtwo come back keeps the Master Ball
   S.wild = { ...foe('mewtwo'), runaway: true }
   expect(catchCommand().text).toBe('You threw an Ultra Ball!')
@@ -306,7 +308,7 @@ test('the ball thrown is the ball held, and the throw is drawn in its colors', (
   expect(catchCommand().text).toBe('You threw a Poké Ball!')
   expect(ballNamed(S.wild.ball).name).toBe('Poké Ball')
   S.wild = null
-  S.masterBallUsed = false
+  S.masterBallsUsed = 0
   S.league = { ...S.league, fame: [] }
 })
 

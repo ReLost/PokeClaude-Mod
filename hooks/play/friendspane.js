@@ -8,13 +8,14 @@ import { clientsDown } from '../clients.js'
 import { displayName } from '../names.js'
 import { buttonsClient, fieldClient, FRAME_GREY } from './buttons.js'
 import { NOTE_WORDS } from './gifting.js'
+import { sectionBreak } from './panes.js'
 
 const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpperCase()] })
 
 // data: { code, friends, bonds, giftOpen, gift: { code, note } or null, thanks, noteTyped }:
 // bonds the points by trainer number, thanks whether a box was opened today to thank for, and
 // noteTyped the characters typed in the note's field
-export function friendsScreen(elements, { code, friends, bonds, giftOpen, gift, thanks, noteTyped }) {
+export function friendsScreen(elements, { code, friends, bonds, giftOpen, gift, thanks, noteTyped, columns }) {
   const { Box, Text } = elements
   // A friend's partner and name, how far along they are, and your bond, from a code with their
   // trainer number, which a cheer needs too
@@ -47,9 +48,9 @@ export function friendsScreen(elements, { code, friends, bonds, giftOpen, gift, 
   ]
   const tooLong = noteTyped > NOTE_WORDS
   const giftPart = !giftOpen
-    ? [heading(elements, 'Mystery Gift'), Text({ dimColor: true, children: ['Mystery boxes open with the Bag.'] })]
+    ? [sectionBreak(elements, '🎁 MYSTERY GIFT', columns), Text({ dimColor: true, children: ['Mystery boxes open with the Bag.'] })]
     : [
-        heading(elements, 'Mystery Gift'),
+        sectionBreak(elements, '🎁 MYSTERY GIFT', columns),
         gift
           ? Text({ children: ["Today's box: " + gift.code + (gift.note ? ' · 💌 ' + gift.note : '')] })
           : Text({ dimColor: true, children: ['One box a day to send a friend, a note with it if you like.'] }),
@@ -85,5 +86,5 @@ export function friendsScreen(elements, { code, friends, bonds, giftOpen, gift, 
         // A box opened today, a thank-you to send back for it
         ...(thanks ? [buttonsClient(elements, 'gift-thanks', [{ key: 'gift-thanks', label: "💌 Copy a thank-you for today's box", frame: FRAME_GREY }])] : []),
       ]
-  return Box({ flexDirection: 'column', gap: 1, children: [Text({ bold: true, children: ['💌 Friends'] }), ...friendsPart, Text({ children: [' '] }), ...giftPart] })
+  return Box({ flexDirection: 'column', gap: 1, children: [Text({ bold: true, children: ['💌 Friends'] }), ...friendsPart, ...giftPart] })
 }

@@ -8,14 +8,19 @@ import { ITEM_KINDS, bagOf, dropFor } from '../items.js'
 import { dayKey } from '../journal.js'
 import { battleFits } from '../layout.js'
 import { nameOf } from '../records.js'
-import { realPlaceIndex, ROUTES } from '../routes.js'
+import { encounterOf } from '../dex.js'
+import { displayName } from '../names.js'
+import { placesToday, ROUTES, tripIndex } from '../routes.js'
 import { S } from '../state.js'
-import { beatsAhead, dueBeats, isWon, JJ_ODDS, jjDue, jjTrainer, SIDES, storyOf, storyOn } from '../story.js'
+import { beatsAhead, dueBeats, isWon, JJ_ODDS, jjDue, jjTrainer, SIDES, spiritDue, storyOf, storyOn } from '../story.js'
+import { newWild } from '../wild.js'
+import { keyDoes } from '../keyitems.js'
 import { giveItem, takeItem } from './bag.js'
 import { giveMon } from './errands.js'
 import { sendOut, showMoment } from './gyms.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
+import { visitOf } from './spawning.js'
 import { smallToast, toast } from './toasts.js'
 
 const badges = () => Object.keys(S.gyms).length
@@ -29,10 +34,38 @@ export async function storyEncounter($, now) {
   // A beat another session is fighting now waits for it to end there
   const fight = await $.store.get('storyFight')
   const elsewhere = fight?.by !== S.sessionToken && now - Number(fight?.at) < STORY_FIGHT_MS ? fight.beat : null
-  const due = dueBeats(story, S.storyBeats, { place: ROUTES[realPlaceIndex()]?.name, badges: badges(), today: dayKey(now) }).find(({ beat, trainer }) => beat.key !== elsewhere && fits(trainer))
+  const due = dueBeats(story, S.storyBeats, { places: placesToday().map((place) => place.name), badges: badges(), today: dayKey(now) }).find(({ beat, trainer }) => beat.key !== elsewhere && fits(trainer))
   if (due) return due.trainer
   const jj = jjDue(story, now) && Math.random() < JJ_ODDS ? jjTrainer(badges()) : null
   return jj && fits(jj) ? jj : null
+}
+
+// The story's ghost to meet at today's places, as a wild mon's pick, or null
+export function spiritPick() {
+  if (!storyOn()) return null
+  const beat = spiritDue(S.story, S.storyBeats, { places: placesToday().map((place) => place.name), badges: badges() })
+  if (!beat) return null
+  const place = ROUTES.find((p) => p.name === beat.at)
+  return { ...encounterOf(beat.spirit.mon, beat.spirit.level), spirit: beat.key, place: place.icon + ' ' + place.name, ...(ROUTES[tripIndex()] === place ? { onTrip: true } : {}) }
+}
+
+// A ghost's beat's spirit, by the beat's key
+export const spiritOf = (key) => S.storyBeats.find((beat) => beat.key === key)?.spirit ?? null
+
+// A ghost worn out finds its rest: it fades, its beat is won, and the mon it leaves goes with
+// you. One laid to rest in another session meanwhile gives nothing again.
+export async function calmSpirit($) {
+  const key = S.wild.spirit
+  const beat = S.storyBeats.find((b) => b.key === key)
+  S.wild = null
+  $.ui.invalidate('ui.render')
+  if (!beat) return
+  toast($, beat.spirit.rests)
+  const story = storyOf(await $.store.get('story'))
+  if (isWon(story, key)) return
+  await saveStory($, { ...story, beats: { ...story.beats, [key]: { step: 0, won: await $.clock.now() } } })
+  note($, 'trainer', 'Laid the ghost of ' + displayName(beat.spirit.mon) + ' to rest at the ' + beat.at, S.mon)
+  await giveMon($, { who: beat.reward.from, at: beat.at, level: beat.reward.level, thanks: beat.reward.thanks }, beat.reward.mon)
 }
 
 // How long a story battle begun in one session keeps another from starting it too, its end
@@ -40,11 +73,12 @@ export async function storyEncounter($, now) {
 const STORY_FIGHT_MS = 60 * 60 * 1000
 
 // A stop due at the place you worked at the day before but never met there, as on a short day
-// with no encounter, comes on the next day of work, wherever you are, as one lost does
+// with no encounter, comes on the next day of work, wherever you are, as one lost does. A
+// ghost isn't: it waits where it rests.
 export async function carryMissed($, place) {
   if (!storyOn()) return
   const story = storyOf(await $.store.get('story'))
-  const missed = beatsAhead(story, S.storyBeats, badges()).filter((beat) => beat.at === place)
+  const missed = beatsAhead(story, S.storyBeats, badges()).filter((beat) => beat.at === place && !beat.spirit)
   if (missed.length === 0) return
   await saveStory($, { ...story, beats: { ...story.beats, ...Object.fromEntries(missed.map((beat) => [beat.key, { step: 0 }])) } })
 }
@@ -104,8 +138,15 @@ export async function winStory($, trainer) {
   note($, 'trainer', 'Beat ' + titled(trainer) + ' with ' + nameOf(S.mon), S.mon)
   await giveItem($, dropFor('gym', 'common', Math.random), 'from ' + titled(trainer))
   for (const item of loot) await giveItem($, item, 'back from Team Rocket', true)
-  if (done && beat.reward?.item) await giveItem($, beat.reward.item, 'from ' + beat.reward.from, true)
+  for (const item of (done && beat.reward?.items) || []) await giveItem($, item, 'from ' + beat.reward.from, true)
+  if (done && beat.reward?.key) gotKey($, beat.reward.key)
   if (done && beat.reward?.mon) await giveMon($, { who: beat.reward.from, at: beat.at, level: beat.reward.level, thanks: beat.reward.thanks }, beat.reward.mon)
+}
+
+// A key item the story gives, told and noted, the Bag showing it from then on
+function gotKey($, { name, from }) {
+  toast($, '🔑 You got the ' + name + ' from ' + from + '! ' + keyDoes(name) + '.')
+  note($, 'item', 'Got the ' + name + ' from ' + from)
 }
 
 // A story battle lost, run from, or ended: the beat comes again tomorrow, and Team Rocket,
@@ -149,11 +190,22 @@ export async function storyCommand($, typed) {
   if (typed.startsWith('off')) return storyOff($, story, typed.slice('off'.length).trim())
   const beat = S.storyBeats.find((b) => b.key === typed)
   if (beat && isWon(story, beat.key)) return { text: 'The ' + beat.key + ' beat is won already. /pokemon story off ' + beat.key + ' sets it aside first.' }
+  if (beat?.spirit) return spiritNow(beat)
   const trainer = typed === 'jj' ? jjTrainer(badges()) : beat ? beat.trainers[Math.min(story.beats[beat.key]?.step ?? 0, beat.trainers.length - 1)] : null
   if (!trainer) return { text: 'Story beats: ' + [...S.storyBeats.map((b) => b.key), 'jj'].join(', ') + '.' }
   if (S.wild) return { text: 'Finish the battle here first.' }
   await startTrainer($, trainer)
   return { text: 'You meet ' + titled(trainer) + '.' }
+}
+
+// A ghost's beat, met now, wherever you are
+function spiritNow(beat) {
+  if (S.wild) return { text: 'Finish the battle here first.' }
+  const pick = { ...encounterOf(beat.spirit.mon, beat.spirit.level), spirit: beat.key }
+  const visit = visitOf(pick)
+  if (!visit) return { text: 'The band is too narrow for the ghost. Widen the pane and try again.' }
+  S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit }
+  return { text: displayName(beat.spirit.mon) + "'s ghost is on its way." }
 }
 
 async function storyOff($, story, key) {

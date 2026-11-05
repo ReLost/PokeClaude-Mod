@@ -774,15 +774,15 @@ test('/pokemon box says when the box is empty, or holds only the active mon', as
 test('/pokemon dex counts nothing before any wild mon turns up', async ($, on) => {
   await startedWith($, on, {}, 0)
   const run = async (args: string) => (await $.command.run({ command: 'pokemon', args })).text
-  // The test clock's day, Jan 1 1970, has Pidgey for its mon of the day
-  expect(await run('dex')).toBe('Pokédex: seen 0, caught 0 of 151. No wild mons met yet.\n🌟 Mon of the day: Pidgey, turning up more often today.')
+  // The test clock's day, Jan 1 1970, has Nidoran♂ for its mon of the day
+  expect(await run('dex')).toBe('Pokédex: seen 0, caught 0 of 151. No wild mons met yet.\n🌟 Mon of the day: Nidoran♂, turning up more often today.')
   expect(await run('dex pidgey')).toBe('#016 Pidgey, common. Not seen yet.')
   expect(await run('dex agumon')).toBe('Unknown mon "agumon". See /pokemon list for every mon.')
 })
 
 test('/pokemon dex lists caught mons in dex order, then the ones only seen', async ($, on) => {
-  // Pidgey, the mon of the day on the test clock's day, was caught that day
-  const CAUGHT_TODAY = '🌟 Mon of the day: Pidgey, caught ✓'
+  // Nidoran♂ is the mon of the day on the test clock's day, still to catch
+  const DAY_LINE = '🌟 Mon of the day: Nidoran♂, turning up more often today.'
   // Only a caught entry's shiny flag counts
   const dex = {
     snorlax: { seen: 3, caught: 4 },
@@ -794,7 +794,7 @@ test('/pokemon dex lists caught mons in dex order, then the ones only seen', asy
   await startedWith($, on, { dex }, 0)
   const run = async (args: string) => (await $.command.run({ command: 'pokemon', args })).text
   expect(await run('dex')).toBe(
-    ['Pokédex: seen 4, caught 2 of 151 (1 shiny).', '#016 Pidgey ◓ ✦', '#143 Snorlax ◓', 'Seen: Venusaur, Rattata', CAUGHT_TODAY].join('\n'),
+    ['Pokédex: seen 4, caught 2 of 151 (1 shiny).', '#016 Pidgey ◓ ✦', '#143 Snorlax ◓', 'Seen: Venusaur, Rattata', DAY_LINE].join('\n'),
   )
   expect(await run('dex pidgey')).toBe('#016 Pidgey, common. Caught ◓ ✦.')
   expect(await run('dex snorlax')).toBe('#143 Snorlax, rare. Caught ◓.')

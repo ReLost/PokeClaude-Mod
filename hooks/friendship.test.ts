@@ -172,7 +172,8 @@ test('an Egg holds the baby of its mon in its place, and now and then a Togepi',
   expect(babyEgg(egg('pidgey'), () => 0.01)).toMatchObject({ mon: 'togepi', tier: 'rare', total: 800 })
   // The babies leave the gen 1 families as they were
   expect(preEvolutionOf('pikachu')).toBe(null)
-  expect(WILD).toEqual(expect.arrayContaining(['pikachu', 'jynx', 'hitmonlee', 'electabuzz']))
+  expect(WILD).toEqual(expect.arrayContaining(['pikachu', 'electabuzz']))
+  expect(preEvolutionOf('hitmonlee')).toBe(null)
   expect(levelEvolutionOf('tyrogue', NOON)?.into).toBe('hitmonlee')
   expect(levelEvolutionOf('tyrogue', MIDNIGHT)?.into).toBe('hitmonchan')
 })

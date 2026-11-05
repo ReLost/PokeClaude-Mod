@@ -145,7 +145,7 @@ export function berryPixel(food, ground, cx, py) {
   const fx = cx - food.x
   const fy = py - berryTop(food, ground)
   if (fx < 0 || fx >= BERRY_SIZE || fy < 0 || fy >= BERRY_SIZE || bitten(food, fx, BERRY_SIZE)) return null
-  return food.berry.colors[BERRY[fy][fx]] ?? null
+  return food.berry.colors[(food.berry.rows ?? BERRY)[fy][fx]] ?? null
 }
 
 // The mon's berry's color at a strip column and pixel row, or null

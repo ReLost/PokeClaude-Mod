@@ -190,8 +190,8 @@ test('a wild mon leaves when the shown mon goes to sleep', async ($, on) => {
   await clock.advance(10000)
   await $.command.run({ command: 'pokemon', args: 'sleep' })
   await clock.advance(100)
-  // Pidgey is the mon of the day on the test clock's day
-  expect(toasts).toEqual([expect.stringMatching(/^A wild Pidgey \(Lv\. \d+\) appeared! 🌟 The mon of the day!$/), 'Wild Pidgey fled!'])
+  // Nidoran♂, not Pidgey, is the mon of the day on the test clock's day
+  expect(toasts).toEqual([expect.stringMatching(/^A wild Pidgey \(Lv\. \d+\) appeared!$/), 'Wild Pidgey fled!'])
 })
 
 test('the widest battles fit the desktop Svg in its size limit', { timeoutMs: 60000 }, async ($, on) => {
@@ -414,7 +414,7 @@ test('release keeps a caught species in the Pokédex, and the box marks it when 
 test('a shiny foe paints the shiny palette, and catching it marks the Pokédex shiny', async ($, on) => {
   const saved: Record<string, any> = {}
   const { clock, blits, widths, toasts } = await inBattle($, on, saved, 'pidgey shiny')
-  expect(toasts[0]).toMatch(/^A shiny wild Pidgey \(Lv\. \d+\) appeared! 🌟 The mon of the day!$/)
+  expect(toasts[0]).toMatch(/^A shiny wild Pidgey \(Lv\. \d+\) appeared!$/)
   const shiny = foeColor('abra', 'pidgey', 'shiny')
   expect(SPRITES.pidgey.variants.default.palette.map((hex) => parseInt(hex.slice(1), 16))).not.toContain(shiny)
   expect(columnsIn(blits[blits.length - 1], widths[widths.length - 1], shiny).length).toBeGreaterThan(0)
@@ -423,7 +423,7 @@ test('a shiny foe paints the shiny palette, and catching it marks the Pokédex s
   await clock.advance(6000)
   expect(saved.dex.pidgey.shiny).toBe(true)
   const dex = await $.command.run({ command: 'pokemon', args: 'dex' })
-  expect(dex.text).toBe('Pokédex: seen 1, caught 1 of 151 (1 shiny).\n#016 Pidgey ◓ ✦\n🌟 Mon of the day: Pidgey, caught ✓')
+  expect(dex.text).toBe('Pokédex: seen 1, caught 1 of 151 (1 shiny).\n#016 Pidgey ◓ ✦\n🌟 Mon of the day: Nidoran♂, turning up more often today.')
 })
 
 test('a due encounter gate is claimed on a tool call, and the wild mon comes on the next check', async ($, on) => {
@@ -757,7 +757,7 @@ test('/pokemon nuzlocke makes a faint final: the mon is lost, marked † in the 
   expect(await ui.find({ type: 'Text', text: 'Abra fainted for good. Rest well.' })).toBeDefined()
   expect(await run($, 'abra')).toBe('Abra is gone. Catch a new one in the wild to raise it again.')
   expect(await run($, 'revive')).toBe('Abra fainted for good. Rest well. /pokemon <mon> picks another.')
-  expect(await run($, 'dex')).toBe('Pokédex: seen 1, caught 1 of 151.\n#063 Abra ◓ †\nRest well: Spoon (Abra), Lv. 35, on 1970-01-01.\n🌟 Mon of the day: Pidgey, turning up more often today.')
+  expect(await run($, 'dex')).toBe('Pokédex: seen 1, caught 1 of 151.\n#063 Abra ◓ †\nRest well: Spoon (Abra), Lv. 35, on 1970-01-01.\n🌟 Mon of the day: Nidoran♂, turning up more often today.')
   expect(await run($, 'release abra')).toBe('Abra isn\'t in your box.')
   expect(await run($, 'nuzlocke')).toBe('Nuzlocke is off. A mon that faints can be revived again. The ones you lost stay gone.')
   expect(await run($, 'abra')).toBe('Abra is gone. Catch a new one in the wild to raise it again.')
@@ -779,13 +779,13 @@ test('a species lost in a nuzlocke comes back only by catching a new one, at the
   const saved: Record<string, any> = { nuzlocke: true, stats: { pidgey: { dead: { at: 0 } } }, graveyard: [{ mon: 'pidgey', level: 30, at: 0 }], dex: { pidgey: { seen: 0, caught: 0 } } }
   const { clock, toasts } = await inBattle($, on, saved)
   expect(await run($, 'pidgey')).toBe('Pidgey is gone. Catch a new one in the wild to raise it again.')
-  expect(await run($, 'dex')).toBe('Pokédex: seen 1, caught 1 of 151.\n#016 Pidgey ◓ †\nRest well: Pidgey, Lv. 30, on 1970-01-01.\n🌟 Mon of the day: Pidgey, caught ✓')
+  expect(await run($, 'dex')).toBe('Pokédex: seen 1, caught 1 of 151.\n#016 Pidgey ◓ †\nRest well: Pidgey, Lv. 30, on 1970-01-01.\n🌟 Mon of the day: Nidoran♂, turning up more often today.')
   await wearOut($, clock, toasts)
   await run($, 'catch')
   await clock.advance(6000)
   expect(toasts).toContain('Gotcha! Pidgey was caught! It joined your box.')
   expect(saved.stats.pidgey).toEqual({ xp: metAt(toasts) ** 3, caught: true, met: expect.any(Number), joined: metAt(toasts), parked: true })
-  expect(await run($, 'dex')).toBe('Pokédex: seen 1, caught 1 of 151.\n#016 Pidgey ◓\nRest well: Pidgey, Lv. 30, on 1970-01-01.\n🌟 Mon of the day: Pidgey, caught ✓')
+  expect(await run($, 'dex')).toBe('Pokédex: seen 1, caught 1 of 151.\n#016 Pidgey ◓\nRest well: Pidgey, Lv. 30, on 1970-01-01.\n🌟 Mon of the day: Nidoran♂, turning up more often today.')
   expect(await run($, 'pidgey')).toBe('Now showing default Pidgey.')
 })
 

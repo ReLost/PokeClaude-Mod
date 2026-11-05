@@ -2,18 +2,18 @@
 // meet, for the Bag's lines, the Today line's "is here", and the marks on the map. Each tells
 // where and in how many days of work, as the places come one a day of work.
 
-import { canMeet, ERRANDS, errandToMeet, runningErrands } from './errands.js'
+import { canMeet, ERRANDS, errandsToTell, errandToMeet } from './errands.js'
 import { dayKey } from './journal.js'
 import { daysTo, placeWords, realPlaceIndex, ROUTES, whenWords, wildOf } from './routes.js'
 import { isCaught } from './dex.js'
 import { displayName } from './names.js'
 import { S } from './state.js'
-import { beatsAhead, isWon, SIDES, storyOn } from './story.js'
+import { beatOpen, beatsAhead, SIDES, storyOn } from './story.js'
 import { isOpen } from './trainerlevel.js'
 
 // Who waits at a place, by its name: someone met there and still at it, or someone to meet
 // there now, the Lab only once met, as the fossils it waits for are the bag's
-export const waitingAt = (name) => runningErrands(S.errands).find((key) => ERRANDS[key].at === name) ?? errandToMeet(S.errands, name, isOpen, {})
+export const waitingAt = (name) => errandsToTell(S.errands).find((key) => ERRANDS[key].at === name) ?? errandToMeet(S.errands, name, isOpen, {})
 
 // The errands still to meet, each as where and when: today, in so many days of work, or after
 // the badge it waits for. Nobody is named, so who stays a surprise. The Lab is one of them
@@ -42,7 +42,7 @@ export function storyAhead() {
   const today = realPlaceIndex()
   if (today < 0 || !storyOn()) return []
   const after = S.storyBeats
-    .filter((beat) => S.story.beats[beat.key] && !isWon(S.story, beat.key))
+    .filter((beat) => S.story.beats[beat.key] && beatOpen(S.story, beat, Object.keys(S.gyms).length))
     .map((beat) => sideWords(beat) + ' ' + SIDES[beat.kind].is + ' looking for you' + (S.story.beats[beat.key].lost === dayKey(S.nowMs) ? ', from your next day of work' : ', any encounter now'))
   const ahead = storyNext()
     .map((beat) => ({ days: daysTo(beat.at, today), beat }))

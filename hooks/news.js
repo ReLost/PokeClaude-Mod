@@ -4,6 +4,19 @@
 
 export const NEWS = [
   {
+    version: '0.76.0',
+    items: [
+      "The story and the errands come on Fast Travel trips too: a stop or a person waiting at the place you travel to meets you there, so the story no longer takes rounds of the journey to finish. Once the story is won and you are in the Hall of Fame, a trip brings that place's legend too.",
+      "Marowak's ghost haunts the Pokémon Tower once the Silph Scope is yours, before Team Rocket and Mr. Fuji there: it can't be caught, but worn out it finds its rest, and the Channeler gives you its Cubone.",
+      "The story gives key items: the Silph Scope now comes from the Rocket Hideout, Mr. Fuji gives the Poké Flute with the Soothe Bell, and the President of Silph Co. a Master Ball, a second one coming with the Hall of Fame.",
+      "The trades of Red and Blue: Traders at Kanto's places swap their Mr. Mime, Jynx, Farfetch'd, Nidorina, Lickitung, Electrode, Seel, and Tangela for a mon of yours, asking first; the first five come no other way. And the starters come as gifts, as in Yellow: Bulbasaur from a girl on Route 4 once you have cared for your mons, Charmander on Route 24, and Squirtle from Officer Jenny after Lt. Surge's badge.",
+      "A middle form, like Ivysaur or Kadabra, comes wild only once you have caught its first form, and the Pokédex says so.",
+      "The Trainer Card's Journey: your badges, the story, Kanto, and the Pokédex as bars, and your next three goals. The tabs are split into sections with a title and a line, like Kanto in the Pokédex and Earned as you go in the Bag.",
+      "Smaller item pictures in the Bag, new berries and garden plants, berries for your mon drawn sharper, and redrawn Link Cable, Itemfinder, Super Repel, Safari Pass, Bicycle, and fossils.",
+      "A mon that evolved from a kind you caught now always marks its new form in the Pokédex, older records included, like a Dragonite evolved from a Dragonair of long ago.",
+    ],
+  },
+  {
     version: '0.75.0',
     items: [
       "Buddies keep your mon company: now and then, while your mon is free, a buddy leaves its row and walks into your mon's, hearts rise as they meet, and they kick a ball to each other a while, a little happier for it; with a buddy out your mon eats its berry's edges, still a full feed, and drops the middle to each buddy, which walks over and eats it, even when your mon is already full; and asleep with your mon, a buddy walks home under it to nap.",

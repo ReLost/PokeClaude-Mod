@@ -1,4 +1,4 @@
-import { dexKey, WILD } from './dex.js'
+import { dexKey, waitsOn, WILD } from './dex.js'
 import { MON_TYPES, TYPES } from './types.js'
 
 // The day's quests: three a day, picked at random from QUESTS as the day's first answered
@@ -24,8 +24,9 @@ const QUESTS = {
   wornOut: { goal: 1, on: 'wornOut', text: () => 'Wear out a wild mon in battle' },
 }
 
-// The types a wild mon may be, so a catch of each can happen any day
-const WILD_TYPES = TYPES.filter((type) => WILD.some((key) => MON_TYPES[key]?.includes(type)))
+// The types a wild mon of a first form may be, so a catch of each can happen any day, as a
+// middle form waits on its first one caught
+export const WILD_TYPES = TYPES.filter((type) => WILD.some((key) => !waitsOn(key) && MON_TYPES[key]?.includes(type)))
 
 // QUESTS_A_DAY quests of different kinds for day, by random
 export function rolledQuests(day, random) {

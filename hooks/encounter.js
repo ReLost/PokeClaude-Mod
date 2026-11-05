@@ -34,7 +34,8 @@ export function unmaskDitto() {
 // from the foe's middle to the ground.
 export function catchCommand() {
   if (S.wild?.phase !== 'battle' && S.wild?.phase !== 'throw') return { text: 'There\'s no wild Pokémon here.' }
-  if (S.wild.ghost) return { text: "It's a Ghost! A ball can't catch what no one can see. The Silph Scope, with your fourth badge, would show what it is." }
+  if (S.wild.ghost) return { text: "It's a Ghost! A ball can't catch what no one can see. The Silph Scope, from the Rocket Hideout in Celadon City, would show what it is." }
+  if (S.wild.spirit) return { text: "The ghost can't be caught. Wear it out, and it may find its rest." }
   if (S.wild.gym) return { text: GYMS.some((g) => g.key === S.wild.gym.key) ? "You can't catch a Gym Leader's Pokémon!" : "You can't catch a trainer's Pokémon!" }
   const buddy = visitedBuddy()
   if ((buddy ? buddy.attack : S.attack) || S.wild.phase === 'throw') return { text: 'Wait for the move to end.' }
@@ -45,7 +46,7 @@ export function catchCommand() {
   // The Master Ball, kept for Mewtwo or Mew, holds one for sure, and goes; one worn out, which
   // any ball holds, or your own come back, keeps it
   if (MASTER_FOR.includes(S.wild.mon) && S.wild.hp > 0 && !S.wild.runaway && hasMasterBall()) {
-    S.masterBallUsed = true
+    S.masterBallsUsed += 1
     S.wild = { ...thrownWild(S.wild, S.tick, drop, Infinity), masterBall: true, ball: 'Master Ball' }
     return { text: unmasked + 'You threw the Master Ball!' }
   }

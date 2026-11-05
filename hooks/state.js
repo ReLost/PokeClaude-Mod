@@ -348,7 +348,9 @@ export const S = {
   // Master Ball thrown already
   caughtCount: 0,
   streakBest: 0,
-  masterBallUsed: false,
+  masterBallsUsed: 0,
+  // The Trader's trade asked about, { key, until }, its Yes shown till then
+  npcTradeAsk: null,
   // The bag as last read for the panes, and the S.paneVersion it was read at
   bagRead: null,
   // With /pokemon bugs off, a failed command calls no Bug

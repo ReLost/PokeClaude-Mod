@@ -38,7 +38,7 @@ import { clientKey, clientsDown } from '../clients.js'
 import { logOnce } from './errors.js'
 import {
   BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, debugCorner, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
-  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, SETTINGS_PANE_ID, YEAR_PANE_ID, yearSave,
+  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, sectionBreak, SETTINGS_PANE_ID, YEAR_PANE_ID, yearSave,
 } from './panes.js'
 import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nextGymLine, onShowLine } from './gyms.js'
 import { isChampion, loadLeague, nextMember, teamFixes, teamRows } from './league.js'
@@ -130,8 +130,9 @@ function mapElement(elements, source, tab) {
   return Box({ flexDirection: 'column', position: 'relative', children: [Svg({ source, alt: 'Map of Kanto' }), Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: layer })] })
 }
 
-// Under the map the card of the place clicked on it, today's at first, and Fast Travel
-function travelSection(elements, dex, tab) {
+// Under the map the card of the place clicked on it, today's at first, and Fast Travel set
+// apart, columns wide
+function travelSection(elements, dex, tab, columns) {
   const { Box, Text } = elements
   const journey = realPlaceIndex()
   const trip = tripIndex()
@@ -140,7 +141,7 @@ function travelSection(elements, dex, tab) {
   return [
     Text({ dimColor: true, children: ["A click on a place shows its card here, ringed in white on the map."] }),
     ...card,
-    Text({ bold: true, children: ['✈ Fast Travel'] }),
+    sectionBreak(elements, '✈ FAST TRAVEL', columns),
     ...travelLines(elements, { pick, journey, trip }, tab),
   ]
 }
@@ -305,7 +306,7 @@ export function registerTabs(on) {
         ]
       : []
     const indigo = [
-      Text({ bold: true, children: ['🏆 Indigo Plateau' + (isChampion() ? ' · Champion' : '')] }),
+      sectionBreak(elements, '🏆 INDIGO PLATEAU' + (isChampion() ? ' · CHAMPION' : ''), e.props.bodyColumns - 2),
       Text({ dimColor: true, children: [badges ? 'The Elite Four, then the Champion, one after another. Your mons keep their HP between battles, and a loss starts the run again.' : 'The Elite Four and the Champion wait for a trainer with all eight badges and a mon at Lv. ' + LEAGUE_OPENS_AT + '.'] }),
       pictureGrid(elements, plateau, plateau.length, 'league'),
       ...hall,
@@ -375,9 +376,9 @@ export function registerTabs(on) {
         Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: ['Page ' + (page.page + 1) + ' of ' + page.pages] })] }),
         Box({ flexDirection: 'column', children: entry.map((line) => Text({ children: [line] })) }),
         ...(page.types ? typeProgress(elements, page.types) : []),
-        ...(page.place ? [Text({ bold: true, children: ['🗺 Kanto'] }), Text({ children: [page.place] })] : []),
+        ...(page.place ? [sectionBreak(elements, '🗺 KANTO', e.props.bodyColumns), Text({ children: [page.place] })] : []),
         // The map here with Fast Travel under it, or a button that opens them in a tab of their own
-        ...(page.map ? [mapElement(elements, page.map, 'dex'), ...travelSection(elements, page.dex, 'dex')] : []),
+        ...(page.map ? [mapElement(elements, page.map, 'dex'), ...travelSection(elements, page.dex, 'dex', e.props.bodyColumns)] : []),
         ...(page.place && !page.map ? [buttonsClient(elements, 'open-map', [{ key: 'open-map', label: '🗺 Map & Fast Travel', frame: FRAME_GREY }])] : []),
       ],
     }))
@@ -397,7 +398,7 @@ export function registerTabs(on) {
     const gift = made?.day === dayNumber(S.nowMs) && readCode(made.code) ? { code: made.code, note: typeof made.note === 'string' ? made.note : null } : null
     const thanks = Boolean(await thanksLine($))
     const data = { code: await ownCode($), friends: friendsOf(await $.store.get('friends')), bonds: bondsOf(await $.store.get('bonds')), giftOpen: isOpen('bag'), gift, thanks, noteTyped: S.noteTyped }
-    return holdPane(elements, e, friendsScreen(elements, data))
+    return holdPane(elements, e, friendsScreen(elements, { ...data, columns: e.props.bodyColumns }))
   })
 
   // The Trainer Card, simple, from the save as it stands; Cozy mode sets the card aside
@@ -409,7 +410,7 @@ export function registerTabs(on) {
     if (e.surface !== 'desktop') return elements.Text({ children: ['The Trainer Card shows on the desktop. /pokemon card saves it as a page.'] })
     const held = heldPane(e)
     if (held) return held
-    return holdPane(elements, e, cardScreen(elements, await cardSave($), await $.clock.now()))
+    return holdPane(elements, e, cardScreen(elements, await cardSave($), await $.clock.now(), e.props.bodyColumns - 2))
   })
 
   // The party, the mon on show, and the buddies; in the terminal the list /pokemon party gives.
@@ -428,7 +429,7 @@ export function registerTabs(on) {
     const held = heldPane(e)
     if (held) return held
     await loadPartyPicks($)
-    return holdPane(elements, e, partyScreen(elements, await bagNow($)))
+    return holdPane(elements, e, partyScreen(elements, await bagNow($), e.props.bodyColumns - 2))
   })
 
   // Kanto's map in a tab of its own, today's place over it and Fast Travel under it, while the
@@ -451,7 +452,7 @@ export function registerTabs(on) {
         Text({ bold: true, children: ['🗺 Kanto'] }),
         Text({ children: [placeLine(dex)] }),
         mapElement(elements, mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex() }), 'map'),
-        ...travelSection(elements, dex, 'map'),
+        ...travelSection(elements, dex, 'map', e.props.bodyColumns - 2),
       ],
     }))
   })
@@ -558,7 +559,7 @@ export function registerTabs(on) {
           Box({
             flexDirection: 'column',
             children: [
-              Text({ bold: true, children: ['↩ Released lately'] }),
+              sectionBreak(elements, '↩ RELEASED LATELY', e.props.bodyColumns),
               buttonsClient(elements, 'box-released', released.map((r) => ({ key: 'box-back-' + r.mon, label: '↩ ' + displayName(r.mon) + ' Lv. ' + releasedLevel(r) + ', ' + daysLeft(r.at), plain: true }))),
             ],
           }),
@@ -568,7 +569,7 @@ export function registerTabs(on) {
     const trades = Box({
       flexDirection: 'column',
       children: [
-        Text({ bold: true, children: ['🔁 Trades'] }),
+        sectionBreak(elements, '🔁 TRADES', e.props.bodyColumns),
         Text({ dimColor: true, children: ["Paste a friend's code to bring their mon in. A mon's card has a Trade button to send one."] }),
         fieldClient(elements, { key: 'tradeCode', icon: '🔑', placeholder: 'Paste a PKMN-… code', button: '📥 Bring in', command: '/pokemon trade import <code> brings a mon in.' }),
         ...(sent.length > 0

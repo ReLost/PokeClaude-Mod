@@ -20,10 +20,22 @@ const HOUR_MS = 60 * 60 * 1000
 // Super Nerd Miguel, digging at Mt. Moon for both of his errands
 const MIGUEL = { npc: 'nerd', who: 'Super Nerd Miguel', short: 'Miguel', at: 'Mt. Moon', opens: 'bag', goal: 25, on: 'turn' }
 
+// A mon by its name with a or an, as a Trader asks for it
+const anOf = (mon) => (/^[AEIOU]/.test(displayName(mon)) ? 'an ' : 'a ') + displayName(mon)
+
+// A trade of Red and Blue's: a Trader at a place asks for a mon of yours, wants, and gives
+// theirs, gives, at its level, once you say so
+const trade = (at, wants, gives) => ({
+  npc: 'trader', who: 'Trader', short: 'Trader', at, opens: 'collection', goal: 0, on: null, trade: { wants, gives },
+  task: () => 'Trade ' + anOf(wants) + ' for their ' + displayName(gives),
+  meet: "I'm looking for " + anOf(wants) + '. Trade me one, and my ' + displayName(gives) + ' goes with you!',
+  thanks: 'Thanks, pal! Take good care of my ' + displayName(gives) + '.',
+})
+
 // Each errand: who asks, by a short name too, where they are met, the feature it waits on,
 // what else it waits for, said as when it comes, its task's goal and the event that moves it
 // on, its task in words with its count, the words said, and what it gives: an item, a mon at
-// level as the games give it, or one of picks, chosen
+// level as the games give it, one of picks, chosen, or a mon of theirs traded for yours
 export const ERRANDS = {
   dig: {
     ...MIGUEL,
@@ -75,6 +87,37 @@ export const ERRANDS = {
     thanks: 'Treat it well! It may grow into something big. Maybe.',
     gives: () => 'magikarp',
   },
+  // The starters as Yellow gives them
+  giftBulbasaur: {
+    npc: 'girl', who: 'Girl from Cerulean', short: 'Cerulean girl', at: 'Route 4', opens: 'collection', goal: 15, on: 'care', level: 10,
+    task: (count) => 'Show Bulbasaur how you care for your mons: ' + count + ' pets and feeds',
+    meet: "My Bulbasaur won't listen to anyone. If it sees how kind you are to your mons, maybe it will go with you. Pet and feed them 15 times!",
+    thanks: 'Bulbasaur trusts you now. Please take good care of it!',
+    gives: () => 'bulbasaur',
+  },
+  giftCharmander: {
+    npc: 'ace', who: 'Trainer on Nugget Bridge', short: 'Trainer', at: 'Route 24', opens: 'collection', goal: 0, on: null, level: 10,
+    task: () => '',
+    meet: "This Charmander is too weak for me. I left it here to wait for a trainer who wants it.",
+    thanks: "Take it. It'll be happier with you than it ever was with me.",
+    gives: () => 'charmander',
+  },
+  giftSquirtle: {
+    npc: 'officer', who: 'Officer Jenny', short: 'Jenny', at: 'Vermilion Harbor', opens: 'collection', goal: 0, on: null, level: 10,
+    after: () => Boolean(S.gyms.surge), waits: "after Lt. Surge's badge",
+    task: () => '',
+    meet: 'The Squirtle Squad caused trouble all over town, but their leader has turned over a new leaf.',
+    thanks: "You beat Lt. Surge! Squirtle wants to go with a trainer like you. Take care of it!",
+    gives: () => 'squirtle',
+  },
+  tradeMime: trade('Route 2', 'abra', 'mrmime'),
+  tradeJynx: trade('Route 24', 'poliwhirl', 'jynx'),
+  tradeFarfetchd: trade('Vermilion Harbor', 'spearow', 'farfetchd'),
+  tradeNidorina: trade('Route 11', 'nidorino', 'nidorina'),
+  tradeLickitung: trade('Cycling Road', 'slowbro', 'lickitung'),
+  tradeElectrode: trade('Cinnabar Mansion', 'raichu', 'electrode'),
+  tradeSeel: trade('Cinnabar Mansion', 'ponyta', 'seel'),
+  tradeTangela: trade('Cinnabar Mansion', 'venonat', 'tangela'),
 }
 
 // The saved errands, leaving out any that aren't one, and of each its count no less than 0
@@ -93,11 +136,25 @@ export function errandsOf(saved) {
 // Whether an errand's task is done, and whether it has given what it gives
 export const isFinished = (key, e) => (e?.done ?? 0) >= ERRANDS[key].goal
 export const isGiven = (e) => typeof e?.given === 'number'
-// One done, waiting for you to pick what it gives
-export const isPicking = (key, e) => Boolean(ERRANDS[key].picks) && isFinished(key, e) && !isGiven(e)
+// One done, waiting for you to pick what it gives, or a trade waiting for you to make it
+export const isPicking = (key, e) => Boolean(ERRANDS[key].picks || ERRANDS[key].trade) && isFinished(key, e) && !isGiven(e)
 
 // The errands met and still running, or done and waiting on a pick
 export const runningErrands = (errands) => Object.keys(ERRANDS).filter((key) => errands[key] && !isGiven(errands[key]))
+
+// A trade you can make now: the mon it wants in your box, and none of the kind it gives, one
+// that ran away included, as it would only come back. Read off the records as status.js
+// reads them, which errands.js can't import without a cycle back to it.
+export function tradeReady(key) {
+  const { wants, gives } = ERRANDS[key].trade
+  const sent = S.stats[wants]
+  const held = S.stats[gives]
+  return Boolean(sent) && !sent.dead && !sent.ranAway && !(held && !held.dead)
+}
+
+// The running errands to tell of, a trade only once you can make it, so the ones waiting on a
+// mon you lack stay quiet
+export const errandsToTell = (errands) => runningErrands(errands).filter((key) => !ERRANDS[key].trade || tradeReady(key))
 
 // An event moves each running errand on, as ERRANDS has it: turn, work with its ms, caught
 // with its mon, care, and cleanWin, a foe worn out with no hit taken
@@ -138,12 +195,23 @@ export const pickLabel = (pick) => (FOSSILS[pick] ? pick : displayName(pick))
 export const pickShort = (pick) => pickLabel(pick).split(' ')[0]
 // An errand's picks in words, like "Helix Fossil or Dome Fossil"
 export const picksWords = (key) => ERRANDS[key].picks.map(pickLabel).join(' or ')
-// How to pick what a done errand gives
-export const pickHint = (key) => 'Pick ' + picksWords(key) + ' in the Pokémon tab, or with /pokemon pick.'
+// How to pick what a done errand gives, or to make a trade
+export const pickHint = (key) =>
+  ERRANDS[key].trade
+    ? 'Trade ' + anOf(ERRANDS[key].trade.wants) + ' for their ' + displayName(ERRANDS[key].trade.gives) + ' on their day in the Pokémon tab, or with /pokemon pick ' + ERRANDS[key].trade.wants + '.'
+    : 'Pick ' + picksWords(key) + ' in the Pokémon tab, or with /pokemon pick.'
+// What a waiting errand asks of you, in a word
+export const pickWord = (key) => (ERRANDS[key].trade ? 'trade' : 'pick')
+// How a mon only given comes, a trade's or a pick's, or null
+export function givenHow(mon) {
+  const errand = Object.values(ERRANDS).find((e) => e.picks?.includes(mon) || e.trade?.gives === mon)
+  if (!errand) return null
+  return errand.trade ? 'Traded for ' + anOf(errand.trade.wants) + ' at ' + errand.at : 'Given by the ' + errand.who + ' at ' + errand.at
+}
 
 // The errands still running, a line each, for the Bag
 export const errandLines = () =>
-  S.cozy ? [] : runningErrands(S.errands).map((key) => '💬 ' + ERRANDS[key].who + ': ' + (isPicking(key, S.errands[key]) ? pickHint(key) : taskLine(key, S.errands[key].done)))
+  S.cozy ? [] : errandsToTell(S.errands).map((key) => '💬 ' + ERRANDS[key].who + ': ' + (isPicking(key, S.errands[key]) ? pickHint(key) : taskLine(key, S.errands[key].done)))
 
 // A pick by what was typed, like "helix" or "hitmonchan", of the errand waiting on one
 export const pickNamed = (key, typed) => ERRANDS[key].picks.find((p) => p.toLowerCase().startsWith(typed.trim().toLowerCase())) ?? null

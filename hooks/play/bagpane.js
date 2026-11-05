@@ -7,7 +7,7 @@
 import { boxOf } from '../card.js'
 import { evolutionsOf } from '../evolutions.js'
 import { hpOf, maxHpOf } from '../hp.js'
-import { itemSvg } from '../item-icons.js'
+import { itemSize, itemSvg } from '../item-icons.js'
 import { BERRY_ITEMS } from '../garden.js'
 import { TM_ITEMS, tmTeaches } from '../gyms.js'
 import { bagOf, ITEM_KINDS, ITEMS, itemKey, itemUse, POTIONS, REVIVES, STONES } from '../items.js'
@@ -17,7 +17,7 @@ import { knowsMove, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { isFainted, isGone, isHealing } from '../status.js'
 import { buttonsClient, FRAME_GREY, radioButtons } from './buttons.js'
-import { pictureGrid } from './panes.js'
+import { pictureGrid, sectionBreak } from './panes.js'
 import { rodNow, rodWords } from '../fishing.js'
 import { keyItemsComing, keyItemsHeld } from '../keyitems.js'
 import { errandLines } from '../errands.js'
@@ -26,6 +26,9 @@ import { lootLines } from '../story.js'
 
 // A key item's picture in the Bag
 const KEY_PX = 48
+// The screen pixels to an item picture's pixel in the grid, so each keeps its size beside the
+// others, as in the games
+const ITEM_PX = 2
 
 // Whether item works on the mon named now, for the items used on a mon
 function worksOn(item, name, level) {
@@ -88,7 +91,7 @@ export function bagScreen(elements, e, saved) {
   const rod = Box({
     flexDirection: 'column',
     children: [
-      Text({ bold: true, children: ['Earned as you go'] }),
+      sectionBreak(elements, '🗝 EARNED AS YOU GO', e.props.bodyColumns),
       ...[{ name: rodNow().name, label: '🎣 ' + rodNow().name, does: rodWords() }, ...keyItemsHeld()].map(keyRow),
       ...(coming.length > 0 ? [Text({ dimColor: true, children: ['Still to come: ' + coming.join(' · ')] })] : []),
       // The errands running, how far along each is
@@ -106,7 +109,7 @@ export function bagScreen(elements, e, saved) {
   const filter = kinds.some((kind) => kindKey(kind.name) === S.bagFilter) ? S.bagFilter : 'all'
   const choices = [{ key: 'bag-filter-all', label: 'All' }, ...kinds.map((kind) => ({ key: 'bag-filter-' + kindKey(kind.name), label: kind.name }))]
   const grid = dexGrid(e.props.bodyColumns, e.props.scroll.bodyRows)
-  const tile = (item) => ({ key: itemKey(item), alt: item, svg: itemSvg(item), lines: [item, '×' + bag[item]] })
+  const tile = (item) => ({ key: itemKey(item), alt: item, svg: itemSvg(item), size: itemSize(item).map((n) => n * ITEM_PX), lines: [item, '×' + bag[item]] })
   const sections = kinds
     .filter((kind) => filter === 'all' || kindKey(kind.name) === filter)
     .map((kind) =>

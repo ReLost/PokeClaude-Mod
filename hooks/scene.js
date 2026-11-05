@@ -1,4 +1,4 @@
-import { ALERT_ICON, BERRY, BUBBLE_ICONS, INKS, PLAY_BALL, PLAY_BALL_COLORS, shrunkBubble, SMALL_ZS, SPARKLE, SPARKLES, stamp, stampPixel } from './art.js'
+import { ALERT_ICON, BERRY, BERRY_SIZE, BUBBLE_ICONS, INKS, PLAY_BALL, PLAY_BALL_COLORS, shrunkBubble, SMALL_ZS, SPARKLE, SPARKLES, stamp, stampPixel } from './art.js'
 import { visitorAt, walkInTicks } from './friends.js'
 import { attackFrame, attackPose } from './attacks.js'
 import { bubbleIcon, bubbleStamps, dotsIcon, sleepStamps, sweatStamps, toolIcon, toolKind } from './bubble.js'
@@ -491,7 +491,7 @@ function buddyVisit(v, rows, stayed) {
   if (v.kind === 'feed') {
     // Held up over its head till it drops it for the lead
     const berry = nextBerry(S.mon)
-    return { stamps: stayed < FEED_DROP ? [stamp(v.stop + middle(own, 0) - 1, Math.max(0, over(BERRY.length)), BERRY, berry.colors)] : [], hop: stayed === 0 }
+    return { stamps: stayed < FEED_DROP ? [stamp(v.stop + middle(own, 0) - BERRY_SIZE / 2 + 1, Math.max(0, over(BERRY_SIZE)), berry.rows ?? BERRY, berry.colors)] : [], hop: stayed === 0 }
   }
   if (v.kind === 'cake') {
     // A cake with its candle lit, held up between them, and which anniversary it is over it

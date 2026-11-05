@@ -1,7 +1,8 @@
 // The Trainer Card tab beside the mon's on the desktop: the card simple, framed in its theme,
 // the trainer's emblem, name, and level over the partner and the records, the badges, and how
 // far along the achievements, medals, and ribbons are, with buttons to pick the theme, open the
-// full card, and save either one to a file.
+// full card, and save either one to a file, these under the card. Then, set apart by a rule,
+// the journey: how far along it is, and what comes next.
 
 import { ACHIEVEMENTS, CARD_THEMES, cardSummary, hearts, MEDAL_TIERS, RIBBONS } from '../card.js'
 import { emblemSvg } from '../emblem.js'
@@ -10,7 +11,10 @@ import { GYMS } from '../gyms.js'
 import { displayName } from '../names.js'
 import { stillSvg } from '../paint.js'
 import { SPRITES } from '../frames.js'
+import { S } from '../state.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from './buttons.js'
+import { journeyBars, nextGoals } from './journey.js'
+import { sectionBreak } from './panes.js'
 
 const EMBLEM_PX = 56
 const BADGE_PX = 3
@@ -20,7 +24,7 @@ const RECORDS = ['Pokédex caught', 'Pokédex seen', 'Shiny caught', 'Pokémon r
 
 const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpperCase()] })
 
-export function cardScreen(elements, save, at) {
+export function cardScreen(elements, save, at, columns) {
   const { Box, Svg, Text } = elements
   const { s, level, fav, trainer, beaten, earned, fame, rows } = cardSummary(save, at)
   const theme = CARD_THEMES[save.cardTheme] ? save.cardTheme : 'default'
@@ -97,6 +101,9 @@ export function cardScreen(elements, save, at) {
         { key: 'card-png', label: '🖼 Save it as a picture', frame: FRAME_GREY },
         { key: 'card-save-full', label: '💾 Save the full card', frame: FRAME_GREY },
       ]),
+      sectionBreak(elements, '🧭 JOURNEY', columns),
+      Box({ flexDirection: 'column', children: journeyBars().map((line) => Text({ children: [line] })) }),
+      Box({ flexDirection: 'column', children: [Text({ bold: true, children: ['Next'] }), ...nextGoals(S.bagRead?.bag ?? {}).map((line) => Text({ children: [line] }))] }),
     ],
   })
 }

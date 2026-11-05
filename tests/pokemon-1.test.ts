@@ -213,8 +213,8 @@ test('/pokemon help puts the debug options first, only while debug is on', async
     "  anniversary [mon]               Show the mon's anniversary now, or the named one's, with nothing kept",
     "  present [event]                 Wrap an event's present now, the one on unless you name another",
     "  place <name>|off                Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is",
-    '  story <beat>|off <beat>         Battle a beat of the story now, your rival or Team Rocket at the step it has come to, or jj for Jessie and James; off sets a beat aside as if never met',
-    '  errand <name>|off <name>        Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: dig, dig2, amber, lab, eevee, dojo, magikarp',
+    '  story <beat>|off <beat>         Battle a beat of the story now, your rival or Team Rocket at the step it has come to, the ghost of Marowak, or jj for Jessie and James; off sets a beat aside as if never met',
+    '  errand <name>|off <name>        Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: dig, dig2, amber, lab, eevee, dojo, magikarp, giftBulbasaur, giftCharmander, giftSquirtle, tradeMime, tradeJynx, tradeFarfetchd, tradeNidorina, tradeLickitung, tradeElectrode, tradeSeel, tradeTangela',
     '  debug                           Turn debug off',
     '',
   ])

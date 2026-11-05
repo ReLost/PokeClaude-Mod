@@ -1,6 +1,6 @@
 import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, BAND, paints, run, startedWith, toastsOf } from '../tests/helpers.ts'
-import { WILD } from './dex.js'
+import { WILD, wildWith } from './dex.js'
 import { mapSvg } from './map-art.js'
 import { placeDetails } from './ahead.js'
 import { nextPlaceIndex, placeLine, ROADS, ROUTES, routeFor, wildPool } from './routes.js'
@@ -26,13 +26,14 @@ test("about half the wild mons that come by chance are today's place's, none in 
   S.cozy = false
   S.nowMs = NOON
   S.route = { index: 3, day: '2026-11-02' }
-  expect(wildPool(() => 0)).toEqual(['caterpie', 'metapod', 'weedle', 'kakuna', 'pikachu'])
-  expect(wildPool(() => 0.9)).toBe(WILD)
+  expect(wildPool(() => 0)).toEqual(['caterpie', 'weedle', 'pikachu'])
+  expect(wildPool(() => 0, { caterpie: { caught: 1 }, weedle: { caught: 1 } })).toEqual(['caterpie', 'metapod', 'weedle', 'kakuna', 'pikachu'])
+  expect(wildPool(() => 0.9)).toEqual(wildWith(WILD, {}))
   S.cozy = true
-  expect(wildPool(() => 0)).toBe(WILD)
+  expect(wildPool(() => 0)).toEqual(wildWith(WILD, {}))
   S.cozy = false
   S.route = null
-  expect(wildPool(() => 0)).toBe(WILD)
+  expect(wildPool(() => 0)).toEqual(wildWith(WILD, {}))
 })
 
 test("today's place tells which of its mons aren't caught yet, and the map marks it", () => {

@@ -10,6 +10,30 @@ const LAB_COAT = ['..WWWBBWWW..', '.WWWWRRWWWW.', 'WWWWWRRWWWWW', 'sWWWWBBWWWWs'
 const GLASSES = { G: 0x2a2a2a, w: 0xd0e8f0 }
 
 const NPCS = {
+  ace: {
+    rows: [
+      '..hhhhhhhh..', '.hhhhhhhhhh.', '.hhssssssh..', '..skssssks..', '..ssssssss..', '...sssmss...', '....ssss....', '..AAAWWAAA..',
+      '.AAAAWWAAAA.', 'AAAAAWWAAAAA', 'sAAAAAAAAAAs', 'sAAAAkkAAAAs', '..BBBBBBBB..', '..BBB..BBB..', '..BB....BB..', '..BB....BB..',
+      '..kk....kk..',
+    ],
+    colors: { h: 0x2a2a6a, s: 0xe7b98e, A: 0x303038, W: 0xd03030, B: 0x5a5a68 },
+  },
+  officer: {
+    rows: [
+      '..CCCCCCCC..', '.CCCCYYCCCC.', 'CCCCCCCCCCCC', '.hhssssssh..', 'hhskssssksh.', 'hhssssssssh.', 'hh.sssmss.h.', '....ssss....',
+      '..AAAYYAAA..', '.AAAAAAAAAA.', 'AAAAAAAAAAAA', 'sAAAAAAAAAAs', '..AAAkkAAA..', '..AAA..AAA..', '..AA....AA..', '..AA....AA..',
+      '..kk....kk..',
+    ],
+    colors: { C: 0x2a4a9a, Y: 0xf0c830, h: 0x3aa890, s: 0xf2c9a0, A: 0x3a5ab0 },
+  },
+  trader: {
+    rows: [
+      '...CCCCCC...', '..CCCCCCCC..', '..CCCCCCCCCC', '..hssssssh..', '..skssssks..', '..ssssssss..', '...sssmss...', '....ssss....',
+      '..AAAAAAAA..', '.AAAAAAAAAA.', 'AAAAAAAAAAAA', 'sAAAAAAAAAAs', '..BBBBBBBB..', '..BBB..BBB..', '..BB....BB..', '..ss....ss..',
+      '..kk....kk..',
+    ],
+    colors: { C: 0xd04040, h: 0x5a3a1a, s: 0xf2c9a0, A: 0x4caf50, B: 0x3a4a8a },
+  },
   nerd: {
     rows: [
       '..hhhhhhhh..', '.hhhhhhhhhh.', '..hssssssh..', '..GwGssGwG..', '..ssssssss..', '...sssmss...', '....ssss....',

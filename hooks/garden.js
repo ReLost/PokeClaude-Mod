@@ -2,7 +2,7 @@
 // watering every plot planted, and give a few berries once ripe. Kept in the store as
 // { plots: [{ berry, water }] }, berry a key of GARDEN_BERRIES or null for a plot empty.
 
-import { BERRIES, BERRY } from './art.js'
+import { BERRIES } from './art.js'
 
 // Each berry the garden grows: its bag item, the waterings it takes to ripen, how often auto
 // seeding picks it, and its colors, as the fed berries' art has them. A busy day's thousand
@@ -51,9 +51,6 @@ export function stageOf(plot) {
   const share = plot.water / GARDEN_BERRIES[plot.berry].water
   return share < 0.3 ? 1 : share < 0.7 ? 2 : 3
 }
-
-// A berry item's picture for the bag, the fed berry's art in its colors
-export const berryIcon = (item) => ({ rows: BERRY, colors: Object.values(GARDEN_BERRIES).find((b) => b.item === item).colors })
 
 // A plot in words, like "Oran Berry, 12/40 💧", "Sitrus Berry, ripe", or "Empty"
 export const plotText = (plot) => (plot.berry === null ? 'Empty' : GARDEN_BERRIES[plot.berry].item + (isRipe(plot) ? ', ripe' : ', ' + plot.water + '/' + GARDEN_BERRIES[plot.berry].water + ' 💧'))

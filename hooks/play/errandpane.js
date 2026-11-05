@@ -3,15 +3,15 @@
 // is, and small at the band's left end, as the Egg and a present do.
 
 import { speechBubble } from '../band.js'
-import { countOf, ERRANDS, FOSSILS, isFinished, isGiven, isPicking, pickLabel, pickShort, runningErrands, taskLine } from '../errands.js'
+import { countOf, ERRANDS, FOSSILS, isFinished, isGiven, isPicking, pickLabel, pickShort, runningErrands, taskLine, tradeReady } from '../errands.js'
 import { SPRITES } from '../frames.js'
 import { itemSvg } from '../item-icons.js'
 import { displayName } from '../names.js'
 import { bigNpcSvg, NPC_SIZE, npcSvg } from '../npc-art.js'
 import { stillSvg } from '../paint.js'
-import { realPlaceIndex, ROUTES } from '../routes.js'
+import { placesToday } from '../routes.js'
 import { S } from '../state.js'
-import { buttonsClient, FRAME_GREY } from './buttons.js'
+import { buttonsClient, FRAME_GOLD, FRAME_GREY } from './buttons.js'
 import { whoAt } from './errands.js'
 
 const NPC_PX = 2
@@ -25,13 +25,23 @@ function errandBar({ Box, Text }, key, cells) {
   return Box({ flexDirection: 'row', children: [Text({ color: 'success', children: ['■'.repeat(filled)] }), Text({ dimColor: true, children: ['□'.repeat(cells - filled)] })] })
 }
 
+// A trade's button: Trade, then, once asked, Yes to make it
+function tradeButton(key) {
+  const { wants } = ERRANDS[key].trade
+  return S.npcTradeAsk?.key === key && S.nowMs < S.npcTradeAsk.until
+    ? { key: 'errand-pick-' + wants + ' confirm', label: 'Yes, trade ' + displayName(wants), variant: 'primary', frame: FRAME_GOLD }
+    : { key: 'errand-pick-' + wants, label: 'Trade ' + displayName(wants), variant: 'primary', frame: FRAME_GREY }
+}
+
 // The band's buttons of a pick, each by its short name, an "or" between them so they read as
-// two choices
+// two choices, or a trade's
 const bandPickButtons = (elements, key) =>
   buttonsClient(
     elements,
     'band-errand-pick',
-    ERRANDS[key].picks.flatMap((pick, i) => [...(i > 0 ? [{ text: 'or', dimColor: true }] : []), { key: 'errand-pick-' + pick, label: pickShort(pick), variant: 'primary' }]),
+    ERRANDS[key].trade
+      ? [tradeButton(key)]
+      : ERRANDS[key].picks.flatMap((pick, i) => [...(i > 0 ? [{ text: 'or', dimColor: true }] : []), { key: 'errand-pick-' + pick, label: pickShort(pick), variant: 'primary' }]),
   )
 
 // The choices of a pick side by side, each in a column of its own: its picture, a fossil's
@@ -41,14 +51,14 @@ const CHOICE_HEIGHT = 32
 const CHOICE_COLUMNS = 18
 function pickChoices(elements, key) {
   const { Box, Svg, Text } = elements
-  const picks = ERRANDS[key].picks
+  const picks = ERRANDS[key].trade ? [ERRANDS[key].trade.gives] : ERRANDS[key].picks
   const picture = (pick) => {
     if (FOSSILS[pick]) return [Svg({ source: itemSvg(pick), alt: pick, width: CHOICE_HEIGHT, height: CHOICE_HEIGHT })]
     const sprite = SPRITES[pick]
     return sprite ? [Svg({ source: stillSvg(pick, 'default'), alt: displayName(pick), width: Math.round((sprite.width * CHOICE_HEIGHT) / sprite.height), height: CHOICE_HEIGHT })] : []
   }
   const choice = (pick) => Box({ width: CHOICE_COLUMNS, flexDirection: 'column', alignItems: 'center', children: [...picture(pick), Text({ bold: true, children: [pickLabel(pick)] })] })
-  const take = picks.map((pick) => ({ key: 'errand-pick-' + pick, label: 'Take', variant: 'primary', frame: FRAME_GREY }))
+  const take = ERRANDS[key].trade ? [tradeButton(key)] : picks.map((pick) => ({ key: 'errand-pick-' + pick, label: 'Take', variant: 'primary', frame: FRAME_GREY }))
   return Box({
     flexDirection: 'column',
     width: CHOICE_COLUMNS * picks.length,
@@ -57,16 +67,18 @@ function pickChoices(elements, key) {
   })
 }
 
-// The person to show: one waiting on your pick, one who just spoke, or today's place's with a
-// task running
+// The person to show: one waiting on your pick, one who just spoke, or one of today's places'
+// with a task running
 function shownErrand() {
   if (S.cozy) return null
   const running = runningErrands(S.errands)
-  const picking = running.find((key) => isPicking(key, S.errands[key]))
+  // A trade waits on its place's day, not everywhere
+  const picking = running.find((key) => isPicking(key, S.errands[key]) && !ERRANDS[key].trade)
   if (picking) return { key: picking, words: ERRANDS[picking].thanks }
   if (S.npcSaid && S.nowMs < S.npcSaid.until) return S.npcSaid
-  const here = ROUTES[realPlaceIndex()]?.name
-  const today = running.find((key) => ERRANDS[key].at === here)
+  const here = placesToday().map((place) => place.name)
+  const order = (key) => (!ERRANDS[key].trade ? 1 : tradeReady(key) ? 0 : 2)
+  const today = running.filter((key) => here.includes(ERRANDS[key].at)).toSorted((a, b) => order(a) - order(b))[0]
   return today ? { key: today, words: null } : null
 }
 

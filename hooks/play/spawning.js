@@ -5,7 +5,7 @@
 import { buddyBattleFits } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import { dailyPick, isDailyDue } from '../daily.js'
-import { encounterOf, isCaught, metLevel, pickWild, shinyRolled } from '../dex.js'
+import { comesWild, encounterOf, isCaught, metLevel, pickWild, shinyRolled } from '../dex.js'
 import { runawayFoe } from '../encounter.js'
 import {
   activeEvent, disguised, encounterPick, eventPick, isLaprasTime, LEGEND_LEVEL, MEW_TURNS, nextEvent, SNORLAX_LEVEL, specialPick, twiceAsShiny,
@@ -33,8 +33,8 @@ import { givePresent } from './presents.js'
 import { isChampion } from './league.js'
 import { freshen, saveRecords } from './saving.js'
 import { hasKey } from '../keyitems.js'
-import { startTrainer, storyEncounter } from './story.js'
-import { storyOn } from '../story.js'
+import { spiritPick, startTrainer, storyEncounter } from './story.js'
+import { isWon, storyOn } from '../story.js'
 
 const SPAWN_CHECK_TICKS = (30 * 1000) / TICK_MS
 const FIRST_WILD_MS = 5 * 60 * 1000
@@ -106,7 +106,9 @@ export async function maybeSpawn($) {
   const event = activeEvent(now)
   const dex = await $.store.get('dex')
   const seenDex = dex && typeof dex === 'object' ? dex : {}
-  const brought = encounterPick({
+  // The story's ghost at its place comes before any wild mon
+  const spirit = spiritPick()
+  const brought = spirit ? null : encounterPick({
     raining: isRaining(),
     snowing: isSnowing(now),
     fireworks: fireworksNow(now),
@@ -120,9 +122,10 @@ export async function maybeSpawn($) {
   // The random pool rolls its own shininess; a mon picked any other way takes the roll here
   let pooled = false
   const next =
+    spirit ??
     brought ??
     (await runawayPick($, now)) ??
-    eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon])) ??
+    eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon]) && comesWild(mon, seenDex)) ??
     (await snorlaxHere($, now, seenDex)) ??
     legendHere(seenDex) ??
     laprasSurfing() ??
@@ -132,7 +135,7 @@ export async function maybeSpawn($) {
   // At the Pokémon Tower without the Silph Scope, its mons come as ghosts, never shiny
   if (!next.runaway && !brought && !next.daily && !next.place && isGhostHere(next.key)) next.ghost = true
   const rolls = (twiceAsShiny(event, next.mon) ? 1 : 0) + (pooled || brought ? 0 : 1)
-  if (!next.ghost && shinyRolled(next, seenDex, Math.random, rolls)) next.variant = 'shiny'
+  if (!next.ghost && !next.spirit && shinyRolled(next, seenDex, Math.random, rolls)) next.variant = 'shiny'
   if (!visitOf(next)) return
   if (!next.runaway && !brought && !next.daily && !next.place && !next.ghost) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
   Object.assign(next, metPick(next))
@@ -147,7 +150,7 @@ export async function maybeSpawn($) {
 // A pick of the day's species while it's still to catch, however it came, is the mon of the
 // day, once the Pokédex is open to show it
 function markDaily(pick, dex, now) {
-  if (isOpen('collection') && !pick.runaway && isDailyDue(dex, now, pick.key)) pick.daily = true
+  if (isOpen('collection') && !pick.runaway && !pick.spirit && isDailyDue(dex, now, pick.key)) pick.daily = true
 }
 
 // A main-loop call, read for the reasons a mon comes: the first use of an MCP tool or a
@@ -306,8 +309,8 @@ async function snorlaxHere($, now, dex) {
 // The wild mon that comes by chance: of today's place or any, and with the Super Repel, one
 // of a species caught already is picked again one time in two, so new ones come more
 function chancePick(dex) {
-  const pick = pickWild(Math.random, wildPool(Math.random))
-  return hasKey('repel') && isCaught(dex[pick.key]) && Math.random() < 1 / 2 ? pickWild(Math.random, wildPool(Math.random)) : pick
+  const pick = pickWild(Math.random, wildPool(Math.random, dex))
+  return hasKey('repel') && isCaught(dex[pick.key]) && Math.random() < 1 / 2 ? pickWild(Math.random, wildPool(Math.random, dex)) : pick
 }
 
 // Surfing at a place with water, a Lapras now and then, with the place it came at
@@ -315,10 +318,18 @@ function laprasSurfing() {
   return surfLapras(Math.random) ? { ...encounterOf('lapras'), place: visitNow().icon + ' ' + visitNow().name, onTrip: true } : null
 }
 
-// Today's place's legendary mon, when its odds come up, with the place it came at
+// Where a place's legend comes: the journey's place, or the day's trip's once the story is won
+// and the Hall of Fame reached, which takes every badge, so a game played out can seek them
+export function legendPlace() {
+  const maxed = isChampion() && S.storyBeats.every((beat) => isWon(S.story, beat.key))
+  return maxed ? visitNow() : placeNow()
+}
+
+// That place's legendary mon, when its odds come up, with the place it came at
 function legendHere(dex) {
-  const mon = placeLegend(dex, isChampion(), Math.random)
-  return mon ? { ...encounterOf(mon, LEGEND_LEVEL), place: placeNow().icon + ' ' + placeNow().name } : null
+  const place = legendPlace()
+  const mon = placeLegend(dex, isChampion(), Math.random, place)
+  return mon ? { ...encounterOf(mon, LEGEND_LEVEL), place: place.icon + ' ' + place.name, ...(place !== placeNow() ? { onTrip: true } : {}) } : null
 }
 
 // The share of encounters that go to a buddy's row while a battle fits one

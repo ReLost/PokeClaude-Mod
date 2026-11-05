@@ -857,10 +857,10 @@ test('the box lists the mons released lately, and a click brings one back', asyn
   const { saved } = await startedWith($, on, { stats })
   await run($, 'release dratini')
   const view = await mount($, 'box', 'Box')
-  expect(textOf(await view.drawn())).toContain('↩ Released lately')
+  expect(textOf(await view.drawn())).toContain('↩ RELEASED LATELY')
   await view.press({ key: 'box-back-dratini', in: 'box-released' })
   expect(saved.stats.dratini.xp).toBe(31 ** 3)
-  expect(textOf(await view.drawn())).not.toContain('↩ Released lately')
+  expect(textOf(await view.drawn())).not.toContain('↩ RELEASED LATELY')
 })
 
 test('a mon\'s card in the box tells the story of its first catch, as the Pokédex keeps it', async ($, on) => {

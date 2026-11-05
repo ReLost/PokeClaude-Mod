@@ -104,7 +104,7 @@ export function movesText(name) {
 export function attackCommand(wanted) {
   const name = nameOf(S.mon)
   if (wanted === 'list') return movesText(S.mon)
-  if (S.wild?.ghost) return { text: 'Nothing touches the Ghost. The Silph Scope, with your fourth badge, would show what it is.' }
+  if (S.wild?.ghost) return { text: 'Nothing touches the Ghost. The Silph Scope, from the Rocket Hideout in Celadon City, would show what it is.' }
   if (visitedBuddy() && S.wild.phase === 'battle') return buddyAttackCommand(visitedBuddy(), wanted)
   if (S.attack) return { text: name + ' is still attacking.' }
   if (S.food) return { text: name + ' is busy eating.' }

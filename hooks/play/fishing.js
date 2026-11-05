@@ -3,7 +3,7 @@
 // of the place's Water types, or of its other wild mons where it has none, hooked, unless one
 // came meanwhile.
 
-import { encounterOf, pickWild, SHINY_ODDS, shinyRolled } from '../dex.js'
+import { encounterOf, pickWild, SHINY_ODDS, shinyRolled, wildWith } from '../dex.js'
 import { FISH_GAP_MS, isFishing, rodNow } from '../fishing.js'
 import { visitNow, wildOf } from '../routes.js'
 import { S } from '../state.js'
@@ -22,11 +22,12 @@ export async function reelIn($, random = Math.random) {
   const fishedAt = Number(await $.store.get('fishAt'))
   if (fishedAt <= now) S.lastFishAt = Math.max(S.lastFishAt, fishedAt)
   if (now - S.lastFishAt < FISH_GAP_MS || !visitNow()) return
-  const here = wildOf(visitNow())
+  const dex = await $.store.get('dex')
+  const here = wildWith(wildOf(visitNow()), dex)
   const water = here.filter((key) => MON_TYPES[key].includes('Water'))
   const special = rod.special && random() < rod.special[1] ? { ...encounterOf(rod.special[0]), variant: random() < SHINY_ODDS ? 'shiny' : 'default' } : null
   const pick = metPick(special ?? pickWild(random, water.length > 0 ? water : here))
-  if (shinyRolled(pick, await $.store.get('dex'), random)) pick.variant = 'shiny'
+  if (shinyRolled(pick, dex, random)) pick.variant = 'shiny'
   const visit = visitOf(pick)
   if (!visit || S.wild || S.claimedPick) return
   S.lastFishAt = now

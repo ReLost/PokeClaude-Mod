@@ -4,15 +4,16 @@ export const HEART_COLORS = [0xff4f8b, 0xff9ec4]
 // Pixel hearts, big and small in turn: p body, h highlight
 export const HEARTS = [['pp.pp', 'phppp', '.ppp.', '..p..'], ['p.p', 'ppp', '.p.']]
 export const HEART_SHINE = 0xffe0ec
-// A 4x4 pixel berry: k leaf, b rim, B body, h highlight. Each kind recolors it.
-export const BERRY = ['.kk.', 'bBBb', 'bBhb', '.bb.']
-export const BERRY_SIZE = 4
+// A 6x6 pixel berry: k leaf, b rim, B body, h highlight. Each kind has its own shape, as the
+// Bag's pictures have it, a round one for any other, and its own colors.
+export const BERRY = ['.k..k.', '..kk..', '.bbbb.', 'bhBBBb', 'bBBBBb', '.bbbb.']
+export const BERRY_SIZE = 6
 const LEAF_COLOR = 0x3a7a2a
 export const BERRIES = [
-  { name: 'oran berry', emoji: '🫐', colors: { k: LEAF_COLOR, b: 0x2c3f9e, B: 0x4a63d8, h: 0x9fb4ff } },
-  { name: 'pecha berry', emoji: '🍑', colors: { k: LEAF_COLOR, b: 0xc2477a, B: 0xf48fb1, h: 0xffd1e3 } },
-  { name: 'razz berry', emoji: '🍓', colors: { k: LEAF_COLOR, b: 0x8e1240, B: 0xd81b60, h: 0xff7aa8 } },
-  { name: 'sitrus berry', emoji: '🍋', colors: { k: LEAF_COLOR, b: 0xc9a400, B: 0xfdd835, h: 0xfff59d } },
+  { name: 'oran berry', emoji: '🫐', rows: BERRY, colors: { k: LEAF_COLOR, b: 0x2c3f9e, B: 0x4a63d8, h: 0x9fb4ff } },
+  { name: 'pecha berry', emoji: '🍑', rows: ['...k..', '.bb.bb', 'bhBbBb', 'bBBBBb', '.bBBb.', '..bb..'], colors: { k: LEAF_COLOR, b: 0xc2477a, B: 0xf48fb1, h: 0xffd1e3 } },
+  { name: 'razz berry', emoji: '🍓', rows: ['.kkkk.', '.bBBb.', 'bBhBBb', 'bBBhBb', '.bBBb.', '..bb..'], colors: { k: LEAF_COLOR, b: 0x8e1240, B: 0xd81b60, h: 0xff7aa8 } },
+  { name: 'sitrus berry', emoji: '🍋', rows: ['...k..', '.bbbb.', 'bhBbBb', 'bBBbBb', 'bBBbBb', '.bbbb.'], colors: { k: LEAF_COLOR, b: 0xc9a400, B: 0xfdd835, h: 0xfff59d } },
 ]
 // Colors the band draws straight on the terminal background, one set per theme
 export const INKS = {
