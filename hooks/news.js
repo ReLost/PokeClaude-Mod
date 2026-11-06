@@ -4,6 +4,17 @@
 
 export const NEWS = [
   {
+    version: '0.77.0',
+    items: [
+      "Professor Oak under the scene of the Pokémon tab tells what you've won as it comes: each Trainer level and what it opens, Fast Travel, each key item and rod, each badge with its TM, the story's rewards, and the Hall of Fame, with a button to the tab it's about. His news waits its turn, Got it bringing the next, and he has a portrait of his own, big when the pane has room.",
+      "Oak also tells, once, what a happening means the first time it comes: the rain, a downpour, a rainbow, a Bug, Pickup's find, a bite on the line, the Day Care's Egg, the mon tiring and waking refreshed, a faint, a mon ready to be a buddy and what buddies do together, evolving by friendship, a stone, or a trade, a favorite berry, a trick, a shiny, a Ditto, the mon of the day, and each special mon with how it comes.",
+      "A task's reward now waits for you to take it, with 🎁 Take in the Pokémon tab or /pokemon pick, wherever you are. Its giver stays a while with their thanks, a ✕ sending them off, and someone waiting on you stays in view while Oak talks.",
+      "Fast Travel opens the first time a place you've worked a day at holds something for you: someone to meet or to trade with, the story, or more the Silph Scope or the Safari Pass opens there. Trips go only to the places you've worked at, the rest faint on the map till the journey comes there.",
+      "A new trainer meets each tab with a word on what it's for, hears a tip the first time a catch, a level, an evolution, an errand, the story, or a buddy comes, and sees the next Trainer level's unlocks in the Today line.",
+      "The Bag opens at Trainer Lv. 5 now, and the Journal at Lv. 7. The feed button shows the berry the next feed tosses, your garden's best first.",
+    ],
+  },
+  {
     version: '0.76.0',
     items: [
       "The story and the errands come on Fast Travel trips too: a stop or a person waiting at the place you travel to meets you there, so the story no longer takes rounds of the journey to finish. Once the story is won and you are in the Hall of Fame, a trip brings that place's legend too.",

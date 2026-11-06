@@ -20,10 +20,12 @@ import { freshen, markEvolved, saveMon, saveStats } from './saving.js'
 import { toast } from './toasts.js'
 import { loadPartyPicks } from './loading.js'
 import { gymSwitched } from './gyms.js'
+import { tip } from './tips.js'
 
 // Play the evolve effect with the evolved mon swapped in, in a band grown to fit both
 function startEvolution($, into, item = null) {
   toast($, 'What? ' + nameOf(S.mon) + ' is evolving!')
+  tip($, 'evolve', "An evolution plays out over the scene. /pokemon stop calls it off, if you'd rather your mon waited.").catch((err) => logOnce($, err))
   startAttack({ effect: 'evolve', color: S.ink.silhouette })
   S.attack.swap = into
   S.evolving = { from: S.mon, into, ...(item ? { item } : {}) }

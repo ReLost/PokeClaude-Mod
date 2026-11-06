@@ -61,6 +61,8 @@ test('with Fast Travel open, who waits ahead says a trip gets you there sooner',
   S.tourCount = 0
   expect(errandsAhead({})[0]).toMatch(/ of work$/)
   S.tourCount = ROUTES.length
+  S.toured = new Set(ROUTES.keys())
   expect(errandsAhead({})[0]).toMatch(/ of work, or ✈ on a trip$/)
   S.tourCount = 0
+  S.toured = new Set()
 })

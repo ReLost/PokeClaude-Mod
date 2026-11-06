@@ -23,6 +23,7 @@ import { keyItemsComing, keyItemsHeld } from '../keyitems.js'
 import { errandLines } from '../errands.js'
 import { errandsAhead, storyAhead } from '../ahead.js'
 import { lootLines } from '../story.js'
+import { roomUnderIntro } from './guide.js'
 
 // A key item's picture in the Bag
 const KEY_PX = 48
@@ -108,7 +109,7 @@ export function bagScreen(elements, e, saved) {
   // A kind filtered to whose last item was used up shows them all again
   const filter = kinds.some((kind) => kindKey(kind.name) === S.bagFilter) ? S.bagFilter : 'all'
   const choices = [{ key: 'bag-filter-all', label: 'All' }, ...kinds.map((kind) => ({ key: 'bag-filter-' + kindKey(kind.name), label: kind.name }))]
-  const grid = dexGrid(e.props.bodyColumns, e.props.scroll.bodyRows)
+  const grid = dexGrid(e.props.bodyColumns, roomUnderIntro(e))
   const tile = (item) => ({ key: itemKey(item), alt: item, svg: itemSvg(item), size: itemSize(item).map((n) => n * ITEM_PX), lines: [item, '×' + bag[item]] })
   const sections = kinds
     .filter((kind) => filter === 'all' || kindKey(kind.name) === filter)

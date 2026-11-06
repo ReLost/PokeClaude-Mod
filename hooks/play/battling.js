@@ -23,6 +23,8 @@ import { damageOf, fleeingWild, isAtBuddy, isOnStage, newWild, stepWild, WILD_ST
 import { giveItem } from './bag.js'
 import { endGym, gymArrived, gymHit } from './gyms.js'
 import { logOnce } from './errors.js'
+import { oakExplains, specialLore } from './lore.js'
+import { SPECIAL_HOW } from '../events.js'
 import { note, tally } from './journaling.js'
 import { tip } from './tips.js'
 import { questEvent } from './quests.js'
@@ -54,6 +56,11 @@ export function fleeWild($, quiet = false) {
 // and waits for the buddy, not the home mon, to be home before it walks in.
 export function stepWildPhase($) {
   if (!S.wild) return
+  // A Ditto a ball or a move gave away, told by Professor Oak once
+  if (S.wild.unmasked) {
+    S.wild = { ...S.wild, unmasked: false }
+    oakExplains($, 'ditto').catch((err) => logOnce($, err))
+  }
   const atBuddy = isAtBuddy(S.wild)
   const buddy = visitedBuddy()
   const unable = isTuckedIn() || isAsleep() || (atBuddy ? !buddy?.shown || !canShowBuddy(buddy) || isFainted(buddy.name) : isDown())
@@ -81,7 +88,14 @@ export function stepWildPhase($) {
     const spirit = S.wild.spirit ? spiritOf(S.wild.spirit) : null
     if (spirit) toast($, 'The ghost of ' + displayName(S.wild.mon) + ' (Lv. ' + S.wild.level + ') blocks the way! ' + spirit.about + facing + cheer)
     else toast($, 'A ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared!' + daily + bug + hooked + ghost + asleep + facing + cheer + yours)
-    if (!S.wild.ghost) tip($, 'wild', 'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.')
+    const lore = [
+      S.wild.bug ? 'bug' : S.wild.fished ? 'fishing' : S.wild.story && !S.wild.place && Object.hasOwn(SPECIAL_HOW, S.wild.mon) ? specialLore(S.wild.mon) : null,
+      S.wild.variant === 'shiny' ? 'shiny' : null,
+      S.wild.daily ? 'daily' : null,
+      cheering.length > 0 ? 'buddyHelp' : null,
+    ]
+    for (const id of lore.filter(Boolean)) oakExplains($, id).catch((err) => logOnce($, err))
+    if (!S.wild.ghost) tip($, 'wild', S.cozy ? 'Your work wears wild mons down. Once one is worn out, Catch it with a ball, or auto catch throws one for you.' : 'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.').catch((err) => logOnce($, err))
     note($, S.wild.bug ? 'bug' : 'wild', (S.wild.bug ? 'A Bug crawled out of a failed command: ' : S.wild.fished ? 'Fished up with the ' + S.wild.fished + ': ' : '') + 'a ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared', S.wild.ghost ? null : S.wild.mon)
     // A ghost unknown is no mon seen
     if (!S.wild.ghost) markDex($, S.wild.key, { seen: S.nowMs }).catch((err) => logOnce($, err))
@@ -145,6 +159,7 @@ async function caughtFoe($, caught) {
   if (kept === 'back') toast($, 'Gotcha! ' + nameOf(caught.mon) + ' came back to you.')
   else if (kept === 'known') toast($, 'Gotcha! ' + name + ' was caught! ' + name + ' is already in your box, so it\'s marked in your Pokédex.')
   else toast($, 'Gotcha! ' + name + ' was caught! It joined your box.')
+  if (kept === 'joined') tip($, 'catch', 'Caught mons join your box, and /pokemon <name> puts one on show in place of yours.').catch((err) => logOnce($, err))
   callBuddy('cheer')
   const shiny = caught.variant === 'shiny'
   if (kept !== 'back') tally($, 'caught')

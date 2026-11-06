@@ -48,6 +48,10 @@ export const S = {
   // clicked on the map, its card shown, before travelling
   trip: null,
   tourCount: 0,
+  // The places worked a day at on the journey, by their index, the places a trip goes to, and
+  // whether Fast Travel opened before every place was worked at
+  toured: new Set(),
+  travelOpen: false,
   travelPick: null,
   // The Pokédex tab's progress by type shown, saved
   dexTypesOpen: false,
@@ -58,6 +62,12 @@ export const S = {
   trainerRows: 0,
   // For debug: the rows the big row wanted against those spare when it was decided
   trainerFit: null,
+  // Professor Oak's news and the pane size his picture's size was decided for, and whether
+  // it's big
+  oakSizedFor: null,
+  oakBig: false,
+  // The news Oak's row was last drawn with, for his buttons' press
+  oakShown: null,
   // The Settings tab's search, lower case, and its sections folded away by title, saved
   settingsFilter: '',
   // The ticks of the lead free and awake left till a buddy comes to play, and a berry the lead
@@ -384,6 +394,15 @@ export const S = {
   welcomeMode: null,
   tutorial: false,
   tipsSeen: [],
+  // The Trainer level Professor Oak tells under the scene till you're done with him, as
+  // guide.js keeps it, or null
+  oakNews: [],
+  // A save started with the welcome since the guide came, which hears the tabs' first looks and
+  // the guide's tips, Cozy mode too
+  guided: false,
+  // /pokemon guide's try in this session, with debug on: the level Oak tells, or null once
+  // done with, and the tabs whose first look was put away; null with none
+  guideTried: null,
   // Whether the day's quests are on, as /pokemon quests off and on keep it in 'questing'
   questsOn: true,
   // With /pokemon sync on, every open session follows the last mon picked in any of them

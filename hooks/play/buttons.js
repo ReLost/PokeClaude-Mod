@@ -17,7 +17,7 @@ import { displayName } from '../names.js'
 import { nameOf, readyToEvolve, stoneEvolutionsReady } from '../records.js'
 import { monCard } from '../texts.js'
 import { logOnce } from './errors.js'
-import { gardenOn, harvestGarden, plantBerry } from './garden.js'
+import { gardenBerryIn, gardenOn, harvestGarden, plantBerry } from './garden.js'
 import { copySent } from './trading.js'
 import { chooseStarter, chooseWelcomeMode, nextWelcomeStep, pressBirthday } from './onboarding.js'
 import {
@@ -28,8 +28,9 @@ import { cozyAside } from '../modes.js'
 import { probeFault } from './probe.js'
 import { challengeReady } from './gyms.js'
 import { cardPngCommand, cardThemeCommand, openCard, saveCardCommand } from './trainer.js'
-import { pickCommand } from './errands.js'
-import { replyToast } from './toasts.js'
+import { pickCommand, sendOff } from './errands.js'
+import { introSeen, oakDone } from './guide.js'
+import { flushToasts, replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
 import { openMapPane } from './panes.js'
 import { travelCommand } from './routing.js'
@@ -279,13 +280,15 @@ export function evolveButtons(elements, bag, beside = false) {
 }
 
 // On the desktop a meter that isn't full has a button beside it, pressed as /pokemon feed
-// or pet <mon> is. The feed button shows the berry it tosses next.
+// or pet <mon> is. The feed button shows the berry it tosses next: for the mon on show the
+// garden's best in the bag as last read, as a feed takes it first.
 
 export function careButtons(elements) {
   return (key, name) => {
     if (filledIcons(key, name) === STAT_ICONS || clientsDown()) return null
     const verb = key === 'food' ? 'feed' : 'pet'
-    const label = key === 'food' ? nextBerry(name).emoji : METER_STYLES.emoji.happiness.icon
+    const berry = (name === S.mon && gardenBerryIn(S.bagRead?.bag)) || nextBerry(name)
+    const label = key === 'food' ? berry.emoji : METER_STYLES.emoji.happiness.icon
     return buttonsClient(elements, 'care-' + verb + '-' + name, [{ key: verb + '-' + name, label, plain: true }])
   }
 }
@@ -346,8 +349,15 @@ export async function pressButton($, key) {
     return
   }
   if (key.startsWith('bag-')) return pressBag($, key)
+  if (key === 'errand-close') {
+    sendOff()
+    $.ui.invalidate('ui.render')
+    return
+  }
   if (key.startsWith('errand-pick-')) {
-    replyToast($, (await pickCommand($, key.slice('errand-pick-'.length))).text)
+    const reply = await pickCommand($, key.slice('errand-pick-'.length))
+    if (reply.told) flushToasts($)
+    else replyToast($, reply.text)
     return
   }
   if (key.startsWith('settings-fold-')) {
@@ -392,6 +402,17 @@ export async function pressButton($, key) {
     await $.store.set('dexTypesOpen', S.dexTypesOpen)
     panesChanged()
     $.ui.invalidate('ui.render')
+    return
+  }
+  if (key === 'oak-show' || key === 'oak-ok') {
+    const tab = await oakDone($, key === 'oak-show')
+    if (tab) await pressButton($, tab)
+    $.ui.invalidate('ui.render')
+    return
+  }
+  if (key.startsWith('intro-ok-')) {
+    await introSeen($, key.slice('intro-ok-'.length))
+    panesChanged()
     return
   }
   if (key === 'today-fold') {

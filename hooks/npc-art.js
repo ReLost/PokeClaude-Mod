@@ -10,6 +10,15 @@ const LAB_COAT = ['..WWWBBWWW..', '.WWWWRRWWWW.', 'WWWWWRRWWWWW', 'sWWWWBBWWWWs'
 const GLASSES = { G: 0x2a2a2a, w: 0xd0e8f0 }
 
 const NPCS = {
+  // Professor Oak: h hair, s skin, k eyes and shoes, m mouth, w lab coat, r shirt, b trousers
+  oak: {
+    rows: [
+      '...hhhhhh...', '..hhhhhhhh..', '..hssssssh..', '..skssssks..', '..ssssssss..', '...sssmss...', '....ssss....',
+      '..wwwrrwww..', '.wwwwrrwwww.', 'wwwwwrrwwwww', 'swwwwrrwwwws', 'swwwwkkwwwws', '.wwwwbbwwww.', '.wwwbbbbwww.',
+      '..wbb..bbw..', '...bb..bb...', '...kk..kk...',
+    ],
+    colors: { h: 0x9e8e7e, s: 0xf2c9a0, k: 0x2a2a2a, m: 0xb05040, w: 0xf0f0f0, r: 0xc0392b, b: 0x6d4c41 },
+  },
   ace: {
     rows: [
       '..hhhhhhhh..', '.hhhhhhhhhh.', '.hhssssssh..', '..skssssks..', '..ssssssss..', '...sssmss...', '....ssss....', '..AAAWWAAA..',
@@ -86,6 +95,25 @@ const svgs = new Map()
 // the small picture's: S skin in shadow, e an eye's white, H or J the hair's light, and the
 // digits the clothes' shades.
 const BIG_NPCS = {
+  // Professor Oak: his grey hair swept back and full at the sides, its brows, his lab coat open
+  // on a red shirt, its lapels in the coat's shade, and brown trousers
+  oak: {
+    rows: [
+      '.......hhhhhhhhhh.......', '.....hhHHHhhhhhhhhh.....', '....hhhHhhhhhhhhhhhh....',
+      '...hhhhhhhhhhhhhhhhhh...', '...hhhhsssssssssshhhh...', '...hhsssssssssssssshh...',
+      '...hsshhhsssssshhhssh...', '....ssseksssssseksss....', '....ssskksssssskksss....',
+      '.....sssssssSssssss.....', '.....ssssssssssssss.....', '.......ssssmmssss.......',
+      '.......SssssssssS.......', '........SssssssS........', '.....0wwwwrrrrwwww0.....',
+      '...0wwwwwwrrrrwwwwww0...', '...0wwwww0rrrr0wwwww0...', '.0wwwwwww0rrrr0wwwwwww0.',
+      '.0wwwwwwww0rr0wwwwwwww0.', '0wwwwwwwwww00wwwwwwwwww0', 's0wwwwwwwwwwwwwwwwwwww0s',
+      'ss0wwwwwwwwwwwwwwwwww0ss', 'ss0wwwwwwwwwwwwwwwwww0ss', '.s0wwwwwwwwwwwwwwwwww0s.',
+      '....1bbbbbbbbbbbbbb1....', '....1bbbbbbbbbbbbbb1....', '....1bbbbb1..1bbbbb1....',
+      '....1bbb1......1bbb1....', '....1bbb1......1bbb1....', '....1bb1........1bb1....',
+      '....1bb1........1bb1....', '....1bb1........1bb1....', '....kkkk........kkkk....',
+      '.....kk..........kk.....',
+    ],
+    colors: { h: 0xb0aca4, H: 0xdedad2, 0: 0xbebebe, 1: 0x4e342e, S: 0xc29b77, e: 0xffffff },
+  },
   nerd: {
     rows: [
       '.....hhhhhhhhhhhhhh.....', '...hhHHHhhhhhhhhhhhhh...', '..hhhHhhhhhhhhhhhhhhhh..',

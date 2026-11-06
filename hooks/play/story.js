@@ -14,14 +14,17 @@ import { placesToday, ROUTES, tripIndex } from '../routes.js'
 import { S } from '../state.js'
 import { beatsAhead, dueBeats, isWon, JJ_ODDS, jjDue, jjTrainer, SIDES, spiritDue, storyOf, storyOn } from '../story.js'
 import { newWild } from '../wild.js'
-import { keyDoes } from '../keyitems.js'
 import { giveItem, takeItem } from './bag.js'
 import { giveMon } from './errands.js'
+import { tellKeyItems } from './keynews.js'
+import { oakTells } from './guide.js'
 import { sendOut, showMoment } from './gyms.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { visitOf } from './spawning.js'
 import { smallToast, toast } from './toasts.js'
+import { tip } from './tips.js'
+import { logOnce } from './errors.js'
 
 const badges = () => Object.keys(S.gyms).length
 
@@ -95,6 +98,7 @@ export async function startTrainer($, trainer) {
   } else await $.store.set('storyFight', { beat: trainer.beat, by: S.sessionToken, at: now })
   sendOut($, trainer)
   toast($, SIDES[trainer.kind].icon + ' ' + titled(trainer) + ': “' + trainer.says + '”')
+  tip($, 'story', "Your rival and Team Rocket battle you in place of a wild mon, your work fighting them as it does a gym's leader.").catch((err) => logOnce($, err))
 }
 
 async function saveStory($, story) {
@@ -139,14 +143,9 @@ export async function winStory($, trainer) {
   await giveItem($, dropFor('gym', 'common', Math.random), 'from ' + titled(trainer))
   for (const item of loot) await giveItem($, item, 'back from Team Rocket', true)
   for (const item of (done && beat.reward?.items) || []) await giveItem($, item, 'from ' + beat.reward.from, true)
-  if (done && beat.reward?.key) gotKey($, beat.reward.key)
+  if (done && beat.reward?.key) await tellKeyItems($)
   if (done && beat.reward?.mon) await giveMon($, { who: beat.reward.from, at: beat.at, level: beat.reward.level, thanks: beat.reward.thanks }, beat.reward.mon)
-}
-
-// A key item the story gives, told and noted, the Bag showing it from then on
-function gotKey($, { name, from }) {
-  toast($, '🔑 You got the ' + name + ' from ' + from + '! ' + keyDoes(name) + '.')
-  note($, 'item', 'Got the ' + name + ' from ' + from)
+  if (done && beat.reward) await oakTells($, 'story:' + beat.key)
 }
 
 // A story battle lost, run from, or ended: the beat comes again tomorrow, and Team Rocket,

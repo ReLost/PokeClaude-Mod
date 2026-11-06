@@ -2,7 +2,7 @@
 // care owed for a pet or a berry, how tired a full context makes the mon, and the Trainer
 // Card's unlocks.
 
-import { BUDDY_XP_SHARE, callBuddy, canShowBuddy } from '../buddy.js'
+import { BUDDY_LEVEL, BUDDY_XP_SHARE, callBuddy, canShowBuddy } from '../buddy.js'
 import { RECORD_KEYS, renamedUnlocks, unlocksOf } from '../card.js'
 import { activeEvent } from '../events.js'
 import { levelEvolutionOf } from '../evolutions.js'
@@ -22,11 +22,13 @@ import { isOpen } from '../trainerlevel.js'
 import { giveItem, spendTurn } from './bag.js'
 import { wakeFoe } from './battling.js'
 import { logOnce } from './errors.js'
+import { oakExplains } from './lore.js'
 import { note, tally } from './journaling.js'
 import { freshen, saveRecords, saveStats } from './saving.js'
 import { smallToast, toast } from './toasts.js'
 import { errandEvent } from './errands.js'
 import { questEvent } from './quests.js'
+import { tip } from './tips.js'
 
 // How full this session's context is, read every few seconds, tires the mon to match, as
 // fatigue.js has it. Past the last stage it says once that /compact would help, and the
@@ -47,6 +49,7 @@ export async function checkTiredness($) {
     S.compactHinted = true
     smallToast($, nameOf(S.mon) + ' can barely keep its eyes open. /compact would refresh it.')
   }
+  if (S.tiredness === 0) oakExplains($, 'tired').catch((err) => logOnce($, err))
   S.tiredness = stage
   S.nextYawnAt = null
   $.ui.invalidate('ui.render')
@@ -94,6 +97,7 @@ function wakeRefreshed($) {
   S.restedTurns = RESTED_TURNS
   $.store.set('rested', RESTED_TURNS).catch((err) => logOnce($, err))
   smallToast($, nameOf(S.mon) + ' wakes up refreshed! Well rested, it earns half again the XP for ' + RESTED_TURNS + ' turns.')
+  oakExplains($, 'rested').catch((err) => logOnce($, err))
   note($, 'rested', nameOf(S.mon) + ' woke up refreshed: half again the XP for ' + RESTED_TURNS + ' turns', S.mon)
   $.ui.invalidate('ui.render')
 }
@@ -134,6 +138,7 @@ export function befriend($, name, amount) {
   for (const trick of fresh) {
     toast($, '🎩 ' + nameOf(name) + ' learned a trick: the ' + trick + '!' + (name === S.mon ? ' Pet it now and then to see it.' : ' Pet it now and then on show to see it.'))
     note($, 'friend', nameOf(name) + ' learned a trick: the ' + trick, name)
+    oakExplains($, 'trick').catch((err) => logOnce($, err))
   }
 }
 
@@ -187,6 +192,7 @@ async function payOwed($, gains) {
   for (const name of found) {
     toast($, '💖 ' + nameOf(name) + "'s favorite berry is the " + berryTitle(favoriteBerryOf(name)) + '!')
     note($, 'friend', nameOf(name) + "'s favorite berry is the " + berryTitle(favoriteBerryOf(name)), name)
+    oakExplains($, 'favorite').catch((err) => logOnce($, err))
   }
   $.ui.invalidate('ui.render')
   // A feed counts once its berry is eaten: for the card, the day's quests, and the errands
@@ -302,10 +308,12 @@ export function monGrew($, was) {
   const level = levelOf(S.mon)
   if (level === was) return
   toast($, nameOf(S.mon) + ' grew to Lv. ' + level + '!')
+  tip($, 'level', 'Each turn Claude answers gives your mon XP. Its levels bring new moves and, in time, an evolution.').catch((err) => logOnce($, err))
   announceMoves($, S.mon, was)
   callBuddy('cheer')
   noteMilestone($, S.mon, was)
   tally($, 'levels', S.mon, level - was)
+  buddyReady($, level, was)
   $.ui.invalidate('ui.render')
   const into = readyToEvolve()
   if (!into) return
@@ -327,8 +335,15 @@ export function buddyGrew($, name, was) {
   announceMoves($, name, was)
   noteMilestone($, name, was)
   tally($, 'levels', name, level - was)
+  buddyReady($, level, was)
   if (ready) note($, 'level', nameOf(name) + ' can evolve into ' + displayName(evolution.into), name)
   $.ui.invalidate('ui.render')
+}
+
+// A mon reaching a buddy's level, while the buddies are open and none is picked yet, has
+// Professor Oak tell what a buddy is
+function buddyReady($, level, was) {
+  if (level >= BUDDY_LEVEL && was < BUDDY_LEVEL && isOpen('buddies') && S.buddies.length === 0) oakExplains($, 'buddyReady').catch((err) => logOnce($, err))
 }
 
 // Each move a mon learned growing past was, toasted and noted in the journal

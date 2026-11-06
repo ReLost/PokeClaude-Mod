@@ -16,6 +16,7 @@ import { S } from '../state.js'
 import { hasRunAway, isDead, isDown, isFainted, isGone, isHealing, markActive } from '../status.js'
 import { andList } from '../texts.js'
 import { logOnce } from './errors.js'
+import { oakExplains } from './lore.js'
 import { befriend } from './growth.js'
 import { note } from './journaling.js'
 import { freshen, saveRecords } from './saving.js'
@@ -53,6 +54,7 @@ export async function faintMon($, name = S.mon) {
   await saveRecords($, [name])
   toast($, nameOf(name) + ' fainted! /pokemon revive' + (name === S.mon ? '' : ' ' + name) + ' takes it to a Pokémon Center.')
   note($, 'faint', nameOf(name) + ' fainted', name)
+  await oakExplains($, 'faint')
   $.ui.invalidate('ui.render')
 }
 

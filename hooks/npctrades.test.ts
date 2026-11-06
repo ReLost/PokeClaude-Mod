@@ -3,7 +3,7 @@ import { ANSWERED, BAND, run, startedWith, toastsOf, working } from '../tests/he
 import { WILD } from './dex.js'
 import { dexInfoLines } from './dexinfo.js'
 import { ERRANDS, errandLines } from './errands.js'
-import { errandRows } from './play/errandpane.js'
+import { drawErrandRow, errandRows } from './play/errandpane.js'
 import { S } from './state.js'
 import { dayKey } from './journal.js'
 import { xpAt } from './levels.js'
@@ -202,4 +202,23 @@ test('Charmander, given at once, joins your box as it is met on Route 24', { tim
   expect(saved.stats.charmander).toMatchObject({ caught: true })
   expect(saved.errands.giftCharmander.given).toEqual(expect.any(Number))
   expect(toasts.some((t) => t.includes('Charmander (Lv. 10) joined your box!'))).toBe(true)
+})
+
+test("a task's reward waiting for its Take leaves the pane to a trade you can make today, and comes after", () => {
+  const NOON = new Date(2026, 10, 2, 12).getTime()
+  const node = (type: string) => (props: any) => ({ type, props })
+  const elements = { Box: node('Box'), Text: node('Text'), Svg: node('Svg'), Client: node('Client') }
+  S.cozy = false
+  S.nowMs = NOON
+  S.trip = null
+  S.placeTried = null
+  S.npcSaid = null
+  S.route = { index: ROUTES.findIndex((p) => p.name === 'Cinnabar Mansion'), day: dayKey(NOON) }
+  S.errands = { amber: { met: 1, done: 3 }, tradeSeel: { met: 1, done: 0 } }
+  S.stats = { ponyta: mon(30) }
+  expect(JSON.stringify(drawErrandRow(elements))).toContain('Trader')
+  S.stats = {}
+  expect(JSON.stringify(drawErrandRow(elements))).toContain('Museum Scientist')
+  S.errands = {}
+  S.route = null
 })

@@ -2,13 +2,13 @@
 // ending with the three starters to choose from as pictures with buttons, in the terminal as
 // words, and on the desktop the birthday picker over the scene once the partner is chosen.
 
-import { stamp } from '../art.js'
 import { clientKey } from '../clients.js'
 import { TICK_MS } from '../constants.js'
 import { dexKey } from '../dex.js'
 import { SPRITES } from '../frames.js'
 import { displayName } from '../names.js'
-import { stampsSvg, stillSvg } from '../paint.js'
+import { bigNpcSvg, NPC_SIZE } from '../npc-art.js'
+import { stillSvg } from '../paint.js'
 import { STARTERS } from '../starters.js'
 import { S } from '../state.js'
 import { shortDate } from '../texts.js'
@@ -22,16 +22,8 @@ const WELCOME = 'Welcome to the world of Pokémon! Professor Oak has three Poké
 // The terminal's welcome says how to pick the difficulty too
 const DIFFICULTY_HINT = 'Pallet Town is gentle, Indigo League a challenge: /pokemon difficulty indigo picks it.'
 
-// Professor Oak in pixels: h hair, s skin, k eyes and shoes, m mouth, w lab coat, r shirt,
-// b trousers
-const OAK = [
-  '...hhhhhh...', '..hhhhhhhh..', '..hssssssh..', '..skssssks..', '..ssssssss..', '...sssmss...', '....ssss....',
-  '..wwwrrwww..', '.wwwwrrwwww.', 'wwwwwrrwwwww', 'swwwwrrwwwws', 'swwwwkkwwwws', '.wwwwbbwwww.', '.wwwbbbbwww.',
-  '..wbb..bbw..', '...bb..bb...', '...kk..kk...',
-]
-const OAK_COLORS = { h: 0x9e8e7e, s: 0xf2c9a0, k: 0x2a2a2a, m: 0xb05040, w: 0xf0f0f0, r: 0xc0392b, b: 0x6d4c41 }
+// Professor Oak, as npc-art.js draws him
 const OAK_PX = 4
-const oakSvg = stampsSvg([stamp(0, 0, OAK, OAK_COLORS)], OAK[0].length, OAK.length)
 
 // What Professor Oak says at each of the welcome's steps
 const OAK_SAYS = {
@@ -68,7 +60,7 @@ function stepBody(elements, columns) {
 export function welcomeScreen(elements, e) {
   const { Box, Svg, Text } = elements
   if (e.surface !== 'desktop') return Text({ children: [WELCOME + ' ' + DIFFICULTY_HINT + ' ' + CHOOSE_HINT] })
-  const oak = Svg({ source: oakSvg, alt: 'Professor Oak', width: OAK[0].length * OAK_PX, height: OAK.length * OAK_PX })
+  const oak = Svg({ source: bigNpcSvg('oak'), alt: 'Professor Oak', width: NPC_SIZE[0] * OAK_PX, height: NPC_SIZE[1] * OAK_PX })
   const says = Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: ['Professor Oak'] }), Text({ children: [OAK_SAYS[S.welcomeStep]] })] })
   return Box({
     flexDirection: 'column',

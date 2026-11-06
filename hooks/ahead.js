@@ -27,14 +27,14 @@ export function errandsAhead(bag) {
     const where = '💬 Someone waits at ' + placeWords(errand.at) + ', '
     if (errand.after && !errand.after(S.errands)) return errand.waits ? [{ days: ROUTES.length, line: where + errand.waits }] : []
     const days = daysTo(errand.at, today)
-    return [{ days, line: where + whenWords(days) }]
+    return [{ days, line: where + whenWords(days, errand.at) }]
   })
   return ahead.toSorted((a, b) => a.days - b.days).map((a) => a.line)
 }
 
 // The story's beats still to meet, your rival's and Team Rocket's next
 const storyNext = () => (storyOn() ? beatsAhead(S.story, S.storyBeats, Object.keys(S.gyms).length) : [])
-const sideWords = (beat) => SIDES[beat.kind].icon + ' ' + SIDES[beat.kind].who
+export const sideWords = (beat) => SIDES[beat.kind].icon + ' ' + SIDES[beat.kind].who
 
 // The story's lines for the Bag: a beat begun, lost, or missed at its place, which comes
 // wherever you are, then the next ones, where and when
@@ -47,7 +47,7 @@ export function storyAhead() {
   const ahead = storyNext()
     .map((beat) => ({ days: daysTo(beat.at, today), beat }))
     .toSorted((a, b) => a.days - b.days)
-    .map(({ days, beat }) => sideWords(beat) + (beat.kind === 'rival' ? ' waits at ' : ' was seen at ') + placeWords(beat.at) + ', ' + whenWords(days))
+    .map(({ days, beat }) => sideWords(beat) + (beat.kind === 'rival' ? ' waits at ' : ' was seen at ') + placeWords(beat.at) + ', ' + whenWords(days, beat.at))
   return [...after, ...ahead]
 }
 

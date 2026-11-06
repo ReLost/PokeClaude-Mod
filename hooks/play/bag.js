@@ -12,6 +12,7 @@ import { panesChanged } from './panes.js'
 import { hasKey } from '../keyitems.js'
 import { smallToast, toast } from './toasts.js'
 import { startDig } from '../dig.js'
+import { oakExplains } from './lore.js'
 
 // An item's name with a or an before it
 export const withArticle = (item) => (/^[AEIOU]/.test(item) ? 'an ' : 'a ') + item
@@ -51,6 +52,7 @@ export async function pickUp($, turns) {
   // Dug up beside the mon, for the scene to show, as it goes to the Bag
   startDig(item)
   await giveItem($, item, 'that ' + nameOf(S.mon) + ' dug up' + at)
+  await oakExplains($, 'pickup')
 }
 
 // The bag as last saved, read again only once what the panes show may have changed, so a

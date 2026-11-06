@@ -226,7 +226,7 @@ test('Fast Travel opens once every place was worked a day at: one trip a day fro
     stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } },
   }
   const { clock } = await working($, on, saved)
-  expect(await run($, 'travel seafoam islands')).toBe("✈ Fast Travel opens once you've worked a day at each of Kanto's 25 places: 3 so far.")
+  expect(await run($, 'travel seafoam islands')).toBe("✈ Fast Travel opens the first time a place you've worked a day at holds something for you, or once you've worked a day at each of Kanto's 25 places: 3 so far.")
   saved.tour = [...Array(25).keys()]
   await clock.advance(11000)
   // The Today strip has a ✈ for the trip still to take, a click away from the map

@@ -81,6 +81,8 @@ test('a mon with no HP left faints in battle, and the foe leaves', { timeoutMs: 
   // Toasts close together come out as one a moment later
   await clock.advance(1600)
   expect(toasts).toContain('Abra fainted! /pokemon revive takes it to a Pokémon Center.')
+  expect(saved.loreTold).toContain('faint')
+  expect(saved.oakNews).toContain('lore:faint')
   await clock.advance(1000)
   expect(toasts).toContain('Wild Pidgey fled!')
 })

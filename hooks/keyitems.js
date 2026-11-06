@@ -20,9 +20,10 @@ export const BALLS = [
 export const ballNow = () => BALLS.findLast((ball) => badges() >= ball.badges)
 
 // The Master Balls, one from Silph Co.'s president as Team Rocket leaves it and one with the
-// Hall of Fame, kept for Mewtwo or Mew, whom one holds for sure
+// Hall of Fame, kept for Mewtwo or Mew, whom one holds for sure; its when is the Hall of
+// Fame's, the story telling its own
 export const MASTER_FOR = ['mewtwo', 'mew']
-export const MASTER_BALL = { name: 'Master Ball', top: 0x8a3ab8, mark: 0xf06898, does: 'Kept for Mewtwo or Mew, whom it holds for sure, once' }
+export const MASTER_BALL = { name: 'Master Ball', top: 0x8a3ab8, mark: 0xf06898, when: 'with the Hall of Fame', does: 'Kept for Mewtwo or Mew, whom it holds for sure, once' }
 // A ball by its name, a Poké Ball for none
 export const ballNamed = (name) => [...BALLS, MASTER_BALL].find((b) => b.name === name) ?? BALLS[0]
 const masterBallsEarned = () => (isWon(S.story, 'silph') ? 1 : 0) + (S.league.fame.length > 0 ? 1 : 0)
@@ -41,9 +42,6 @@ export const KEY_ITEMS = {
   bicycle: { name: 'Bicycle', earned: () => S.streakBest >= 15, when: 'at a 15-day streak', does: 'Wild mons come every 15 to 30 minutes of work, not 20 to 40' },
   scope: { name: 'Silph Scope', earned: () => isWon(S.story, 'hideout'), when: 'from the Rocket Hideout', does: 'Shows what the ghosts at the Pokémon Tower are' },
 }
-// What a key item does, by its name, as the story tells it when it gives one
-export const keyDoes = (name) => [MASTER_BALL, ...Object.values(KEY_ITEMS)].find((item) => item.name === name)?.does ?? ''
-
 // A key item held and at work, never in Cozy mode
 export const hasKey = (key) => !S.cozy && KEY_ITEMS[key].earned()
 

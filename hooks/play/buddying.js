@@ -18,6 +18,8 @@ import { errandEvent } from './errands.js'
 import { CREW_SIZE } from '../crew.js'
 import { partyList } from '../team.js'
 import { loadPartyPicks } from './loading.js'
+import { tip } from './tips.js'
+import { logOnce } from './errors.js'
 
 export const PET_LINES = ['loves it', 'wiggles happily', 'leans into your hand', 'does a little hop', 'looks very pleased']
 
@@ -94,6 +96,7 @@ async function addBuddy($, name) {
   await saveRecords($, [name])
   S.buddies = [...S.buddies, newBuddy(name)]
   await $.store.set('buddies', S.buddies.map((b) => b.name))
+  tip($, 'buddy', 'A buddy walks in a row of its own, earns a tenth of the XP your mon does, and now and then comes over to play.').catch((err) => logOnce($, err))
   $.ui.invalidate('ui.render')
 }
 

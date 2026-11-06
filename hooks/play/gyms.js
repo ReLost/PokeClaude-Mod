@@ -21,6 +21,7 @@ import { isOpen } from '../trainerlevel.js'
 import { fleeingWild, newWild } from '../wild.js'
 import { giveItem } from './bag.js'
 import { logOnce } from './errors.js'
+import { badgeNews, oakTells } from './guide.js'
 import { learnMove } from './growth.js'
 import { note, tally } from './journaling.js'
 import { endRun, loadLeague, loadRoster, nextMember, runLine, teamShortfall, winMember } from './league.js'
@@ -141,6 +142,7 @@ async function winGym($, gym) {
   const won = { ...before, [gym.key]: { at: now, mon: S.mon, tm } }
   S.gyms = won
   await $.store.set('gyms', won)
+  await oakTells($, badgeNews(gym))
   const learned = tm ? await giveTm($, gym, S.mon) : null
   const tmWords = learned ? ' With their TM, ' + learned + '. 💿' : tm ? '' : ' Their TM waits for you until your Bag opens.'
   toast($, 'You beat Leader ' + gym.leader + ' and earned the ' + gym.badge + ' Badge! 🏅' + tmWords)

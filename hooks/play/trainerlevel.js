@@ -7,6 +7,7 @@ import { S } from '../state.js'
 import { TRAINER_KEYS, trainerXp } from '../card.js'
 import { levelForXp, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
 import { logOnce } from './errors.js'
+import { oakTells } from './guide.js'
 import { foundEgg, savedEgg } from './hatching.js'
 import { note } from './journaling.js'
 import { applyMode } from './modes.js'
@@ -28,6 +29,19 @@ export async function loadTrainer($) {
   S.trainerLevel = Math.min(TOP_LEVEL, saved || levelForXp(S.trainerXp))
   // A save that can't be written still starts, its level counted again next time
   if (saved !== S.trainerLevel) await $.store.set('trainerLevel', S.trainerLevel).catch((err) => logOnce($, err))
+  return saved > 0
+}
+
+// The Bag opens at Lv. 5 now and the Journal at Lv. 7, once the other way round: a save whose
+// level was saved between them as it first loads, its mode known, so hears from Professor Oak
+// of its Bag and its Journal, once; one counting its level for the first time hears of nothing,
+// as with every level
+const opensAt = (feature) => TRAINER_LEVELS.find((l) => l.opens.includes(feature)).level
+export async function tellBagMoved($, levelWasSaved) {
+  // Cozy mode, which sets the Bag aside, leaves it to tell once Cozy ends
+  if (S.cozy || (await $.store.get('bagMoved')) === true) return
+  await $.store.set('bagMoved', true)
+  if (levelWasSaved && S.trainerLevel >= opensAt('bag') && S.trainerLevel < opensAt('journal')) await oakTells($, 'moved')
 }
 
 // The XP counted again, and each level it reached since told: never lower than saved, so a
@@ -60,6 +74,7 @@ export async function checkTrainer($) {
 async function reached($, step) {
   toast($, '🎓 Trainer Lv. ' + step.level + '! Open now: ' + step.text + '.')
   note($, 'unlock', 'Trainer Lv. ' + step.level + ': ' + step.text)
+  await oakTells($, step.level)
   // Eggs open with an uncommon one from Professor Oak, unless one is carried, or Cozy mode
   // sets them aside
   if (step.opens.includes('eggs') && !S.cozy && !(await savedEgg($))) {

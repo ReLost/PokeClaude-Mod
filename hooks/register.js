@@ -15,7 +15,8 @@ import { markActive } from './status.js'
 import { projectOf } from './stories.js'
 import { endAgent } from './team.js'
 import { chargedWild, WILD_TURNS } from './wild.js'
-import { clearSky, failedCall, isRaining } from './weather.js'
+import { clearSky, failedCall, isDownpour, isRaining } from './weather.js'
+import { oakExplains } from './play/lore.js'
 import { logOnce } from './play/errors.js'
 import { gymLeaderLine, gymLeaderRow, gymTrainerRow, LEADER_ROWS, shownTrainerKey, switchPick, trainerRowRows, trainerTeamRows } from './play/gyms.js'
 import { nextUpButtons } from './play/league.js'
@@ -49,7 +50,7 @@ import { realPlaceIndex } from './routes.js'
 import { castLine } from './fishing.js'
 import { reelIn } from './play/fishing.js'
 import { errandEvent } from './play/errands.js'
-import { drawBandErrand, drawErrandRow, errandRows } from './play/errandpane.js'
+import { drawBandErrand, drawErrandRow, errandRows, sizeOak } from './play/errandpane.js'
 import { flushToasts } from './play/toasts.js'
 import { focusLeft, focusOn } from './focus.js'
 import { drawTodayStrip, todayRows } from './play/today.js'
@@ -503,7 +504,13 @@ export function register(on) {
     // decided once a trainer and pane size, so the row doesn't come and go as their mons walk in
     // or a row under the scene comes or goes.
     const trainer = desktop ? shownTrainerKey() : null
-    const others = (unfolded ? topRowRows() : 0) + todayRows(today) + errandRows()
+    // Professor Oak big when the rows the scene and those under it want leave room for him
+    const over = (unfolded ? topRowRows() : 0) + todayRows(today)
+    // A trainer's leader line and button over the scene, the most they take
+    const leaderMost = trainer === null ? 0 : LEADER_ROWS + SWITCH_ROWS + FRAME_ROWS
+    const room = e.props.scroll.bodyRows - FOCUS_ROWS - (desktop && focusOn() ? 1 : 0) - over - rowsWanted() - leaderMost
+    if (desktop) sizeOak(room, [e.props.scroll.bodyRows, e.props.bodyColumns, over, trainer].join(' '))
+    const others = over + errandRows()
     const sized = [trainer, e.props.scroll.bodyRows, e.props.bodyColumns, others].join(' ')
     if (S.trainerRowFor !== sized) {
       const rows = trainer === null ? 0 : trainerRowRows(e.props.bodyColumns)
@@ -676,15 +683,21 @@ export function register(on) {
         if (failed && counts) {
           flinch()
           const dry = !isRaining()
+          const calm = !isDownpour()
           failedCall()
           if (dry && isRaining()) tally($, 'rains')
+          if (dry && isRaining()) await oakExplains($, 'rain').catch((err) => logOnce($, err))
+          if (calm && isDownpour()) await oakExplains($, 'downpour').catch((err) => logOnce($, err))
           questEvent($, 'failed')
           S.cleanSince = S.tick
         }
         if (counts && !S.choosing) await bugAfter($, name, failed).catch((err) => logOnce($, err))
         if (counts && !failed && !S.choosing) await eggStep($).catch((err) => logOnce($, err))
         if (counts && !failed && !S.choosing) waterGarden()
+        // Tests passing in the rain clear it with a rainbow
+        const wet = isRaining()
         if (counts) cheerWork(name, e.command, result, failed)
+        if (wet && !isRaining()) await oakExplains($, 'rainbow').catch((err) => logOnce($, err))
         if (counts) comfortOrCheer(failed)
         // The calls all over, a line out long enough may hook something
         if (S.runningTools.size === 0) {

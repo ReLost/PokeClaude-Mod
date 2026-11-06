@@ -83,7 +83,7 @@ test('a new trainer starts with the mon alone: the tabs, items, and Eggs wait fo
   expect(saved.trainerLevel).toBe(1)
   expect(await topRow($)).toEqual(['⚙ Settings', '⌃'])
   expect(await run($, 'box')).toBe('🔒 That opens at Trainer Lv. 2. /pokemon trainer shows what each level opens.')
-  expect(await run($, 'bag')).toBe('🔒 That opens at Trainer Lv. 7. /pokemon trainer shows what each level opens.')
+  expect(await run($, 'bag')).toBe('🔒 That opens at Trainer Lv. 5. /pokemon trainer shows what each level opens.')
   expect(await run($, 'trainer')).toMatch(/^Trainer Lv\. 1, \d+ XP, \d+ to Lv\. 2\n✅ Lv\. 1: /)
   // No Egg turns up, however many turns go by, until Eggs open
   saved.eggTurns = 39

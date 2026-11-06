@@ -64,6 +64,7 @@ test('a challenge sends the leader\'s mons out one after another, and beating th
   expect(toasts).toContain('Leader Brock sent out Onix (Lv. 14)! Squirtle has the edge!')
   expect(toasts).toContain('You beat Leader Brock and earned the Boulder Badge! 🏅 With their TM, Squirtle learned Bide. 💿')
   expect(saved.gyms.brock).toMatchObject({ mon: 'squirtle', tm: true })
+  expect(saved.oakNews).toContain('badge:brock:1')
   expect(saved.stats.squirtle.learned).toEqual(['Bide'])
   expect(saved.journal.some((e) => e.kind === 'tm' && e.text === "Squirtle learned Bide from Leader Brock's TM")).toBe(true)
   expect(Object.keys(saved.bag ?? {})).toHaveLength(1)
@@ -430,6 +431,7 @@ test('with all eight badges the Elite Four and then the Champion are battled in 
   await clock.advance(1600)
   expect(toasts).toContain('Champion Blue sent out Blastoise (Lv. 65)!')
   expect(toasts).toContain('🏆 You beat Champion Blue! Dragonite entered the Hall of Fame. You are the Champion now!')
+  expect(saved.oakNews).toContain('fame')
   // Fireworks fly over the scene a while
   const sky: string[] = []
   for (let k = 0; k < 6; k++) {

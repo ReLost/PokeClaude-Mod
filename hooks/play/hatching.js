@@ -19,6 +19,7 @@ import { andList } from '../texts.js'
 import { giveItem } from './bag.js'
 import { keepCaught } from './battling.js'
 import { logOnce } from './errors.js'
+import { oakExplains } from './lore.js'
 import { fetchedSprite, loadCustom } from './fetching.js'
 import { trainerIdOf } from './gifting.js'
 import { note, tally } from './journaling.js'
@@ -46,7 +47,8 @@ export async function eggTurn($) {
     const dex = saved && typeof saved === 'object' ? saved : {}
     if (turns >= EGG_TURNS && together < DAYCARE_TURNS) return foundEgg($, newEgg(dex, Math.random), nameOf(S.mon) + ' found an Egg!')
     const masuda = pair.some(fromAnotherTrainer(await trainerIdOf($)))
-    return foundEgg($, daycareEgg(pair, Math.random, { dex, masuda }), 'Your Day Care pair, ' + andList(pair.map(nameOf)) + ', found an Egg!')
+    await foundEgg($, daycareEgg(pair, Math.random, { dex, masuda }), 'Your Day Care pair, ' + andList(pair.map(nameOf)) + ', found an Egg!')
+    return oakExplains($, 'daycare')
   }
   await $.store.set('eggTurns', turns)
   if (pair) await $.store.set('daycareTurns', together)

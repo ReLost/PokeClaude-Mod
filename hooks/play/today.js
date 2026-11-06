@@ -15,18 +15,21 @@ import { dayKey } from '../journal.js'
 import { displayName } from '../names.js'
 import { questText } from '../quests.js'
 import { nameOf } from '../records.js'
-import { fastTravelOpen, tripIndex, visitNow } from '../routes.js'
+import { tripIndex, tripLeft, visitNow } from '../routes.js'
 import { S } from '../state.js'
 import { lootLines } from '../story.js'
 import { MON_TYPES } from '../types.js'
 import { runOn } from '../workdays.js'
 import { buttonsClient } from './buttons.js'
+import { EARLY_XP, earlyGoal } from './guide.js'
 
 // The day's quests, if rolled for today and on
 const todaysQuests = () => (S.questsOn && S.quests?.day === dayKey(S.nowMs) ? S.quests.list : null)
 
-// The strip's bits, each short, for what is on now
+// The strip's bits, each short, for what is on now; in Cozy mode only a new trainer's next step
 function todayBits() {
+  const goal = earlyGoal()
+  if (S.cozy) return goal ? [goal] : []
   const place = visitNow()
   const quests = todaysQuests()
   const run = runOn(S.streak, dayKey(S.nowMs))
@@ -36,6 +39,7 @@ function todayBits() {
     ...(quests ? ['📜 ' + quests.filter((q) => q.done >= q.goal).length + '/' + quests.length] : []),
     ...(run > 1 ? ['🔥 ' + run + (S.narrow ? '' : ' days')] : []),
     ...(errand ? ['💬 ' + (S.narrow ? '' : ERRANDS[errand].short + (isPicking(errand, S.errands[errand]) ? '' : ' ')) + (isPicking(errand, S.errands[errand]) ? (S.narrow ? '' : ': ') + pickWord(errand) : countOf(errand, S.errands[errand].done))] : []),
+    ...(goal ? [goal] : []),
   ]
 }
 
@@ -54,22 +58,24 @@ function battleLine() {
 function todayLines() {
   const left = (todaysQuests() ?? []).filter((q) => q.done < q.goal)
   const day = focusOn() ? todayBits() : []
-  return [...(day.length > 0 ? [day.join('  ·  ')] : []), ...left.map((q) => '📜 ' + questText(q) + ' ' + q.done + '/' + q.goal), ...errandLines(), ...storyAhead(), ...lootLines()]
+  return [...(day.length > 0 ? [day.join('  ·  ')] : []), ...(earlyGoal() ? [EARLY_XP] : []), ...left.map((q) => '📜 ' + questText(q) + ' ' + q.done + '/' + q.goal), ...errandLines(), ...storyAhead(), ...lootLines()]
 }
 
-// The strip, as rows of the pane, or none in Cozy mode or with nothing to tell
+// The strip, as rows of the pane, or none with nothing to tell; in Cozy mode no more than a
+// new trainer's next step, with nothing to unfold
 const FOLD_CLEARANCE = 6
+const unfolds = () => S.todayOpen && !S.cozy
 
 export function drawTodayStrip(elements) {
-  if (S.cozy) return []
-  const battle = battleLine()
-  const bits = battle ? [battle] : focusOn() ? ['Today'] : todayBits()
+  if (S.cozy && !earlyGoal()) return []
+  const battle = S.cozy ? null : battleLine()
+  const bits = battle ? [battle] : focusOn() && !S.cozy ? ['Today'] : todayBits()
   if (bits.length === 0) return []
   const { Box, Text } = elements
-  const lines = S.todayOpen ? todayLines() : []
-  const fold = buttonsClient(elements, 'today-fold', [{ key: 'today-fold', label: S.todayOpen ? '▴' : '▾', plain: true }])
+  const lines = unfolds() ? todayLines() : []
+  const fold = S.cozy ? [] : [buttonsClient(elements, 'today-fold', [{ key: 'today-fold', label: S.todayOpen ? '▴' : '▾', plain: true }])]
   // A trip still to take today, the map a click away, but not while focus keeps the strip quiet
-  const tripReady = !focusOn() && !battle && fastTravelOpen() && tripIndex() === null && S.trip?.day !== dayKey(S.nowMs)
+  const tripReady = !S.cozy && !focusOn() && !battle && tripLeft()
   const travel = tripReady ? [buttonsClient(elements, 'today-travel', [{ key: 'open-map', label: S.narrow ? '✈' : '✈ Trip', plain: true }])] : []
   return [
     Box({
@@ -80,7 +86,7 @@ export function drawTodayStrip(elements) {
       paddingRight: S.paneButtonsOpen ? 2 : FOLD_CLEARANCE,
       marginBottom: 1,
       children: [
-        Box({ flexDirection: 'row', gap: 1, children: [Box({ flexShrink: 1, minWidth: 0, children: [Text({ dimColor: !battle, bold: Boolean(battle), wrap: 'truncate-end', children: [bits.join('  ·  ')] })] }), ...travel, fold] }),
+        Box({ flexDirection: 'row', gap: 1, children: [Box({ flexShrink: 1, minWidth: 0, children: [Text({ dimColor: !battle, bold: Boolean(battle), wrap: 'truncate-end', children: [bits.join('  ·  ')] })] }), ...travel, ...fold] }),
         ...lines.map((line) => Text({ dimColor: true, wrap: 'truncate-end', children: [line] })),
       ],
     }),
@@ -88,4 +94,4 @@ export function drawTodayStrip(elements) {
 }
 
 // The rows the strip takes, for the scene's room under it
-export const todayRows = (strip) => (strip.length === 0 ? 0 : 2 + (S.todayOpen ? todayLines().length : 0))
+export const todayRows = (strip) => (strip.length === 0 ? 0 : 2 + (unfolds() ? todayLines().length : 0))

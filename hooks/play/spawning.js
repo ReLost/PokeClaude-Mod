@@ -23,7 +23,7 @@ import { isGhostHere, placeIndex, placeLegend, placeNow, surfLapras, visitIndex,
 import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
 import { shortDate } from '../texts.js'
-import { fireworksNow, isRaining, isSnowing } from '../weather.js'
+import { fireworksNow, isDownpour, isRaining, isSnowing } from '../weather.js'
 import { newWild } from '../wild.js'
 import { fetchedSprite } from './fetching.js'
 import { note } from './journaling.js'
@@ -112,7 +112,7 @@ export async function maybeSpawn($) {
     raining: isRaining(),
     snowing: isSnowing(now),
     fireworks: fireworksNow(now),
-    downpour: isRaining() && S.failedAt.length >= DOWNPOUR_FAILS,
+    downpour: isDownpour(),
     laprasTime: isLaprasTime(now),
     dex: seenDex,
     random: Math.random,
@@ -190,9 +190,7 @@ async function specialFor($, now) {
   return specialPick(when) ?? ((await dugIntoOldFile($, now)) ? specialPick({ ...when, oldFile: true }) : null)
 }
 
-// Errors in the rain that make a downpour, two hours of work with no failed call, and a
-// file a year untouched
-const DOWNPOUR_FAILS = 6
+// Two hours of work with no failed call, and a file a year untouched
 const CLEAN_MS = 2 * 60 * 60 * 1000
 const OLD_FILE_MS = 365 * 24 * 60 * 60 * 1000
 

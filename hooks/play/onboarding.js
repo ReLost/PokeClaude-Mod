@@ -17,6 +17,7 @@ import { askBirthday, birthdayCommand } from './spawning.js'
 import { tip } from './tips.js'
 import { trainerNameOf } from './trainer.js'
 import { replyToast, toast } from './toasts.js'
+import { logOnce } from './errors.js'
 
 export const WELCOME_STEPS = ['oak', 'name', 'difficulty', 'starter']
 
@@ -73,7 +74,10 @@ export async function chooseStarter($, name) {
   note($, 'catch', 'You chose ' + displayName(name) + ' as your partner', name)
   S.tutorial = true
   await $.store.set('tutorial', true)
-  await tip($, 'care', 'Click ' + displayName(name) + ' to pet it, and the berry by its meters feeds it. Keep both meters up and it stays happy.')
+  S.guided = true
+  await $.store.set('guided', true)
+  // A tip that can't be kept doesn't keep the partner's reply
+  await tip($, 'care', 'Click ' + displayName(name) + ' to pet it, and the berry by its meters feeds it. Keep both meters up and it stays happy.').catch((err) => logOnce($, err))
   $.ui.invalidate('ui.render')
   const birthday = S.askBirthday ? ' When is your birthday? /pokemon birthday 07-29 saves it, for a party and a present, or /pokemon birthday skip.' : ''
   return { text: displayName(name) + ' is your partner! Raise it, and catch more to show them too.' + birthday }

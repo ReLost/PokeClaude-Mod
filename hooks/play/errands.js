@@ -3,7 +3,7 @@
 // the person.
 
 import { displayName } from '../names.js'
-import { ERRANDS, errandsAfter, errandsOf, errandToMeet, FOSSILS, fossilsIn, isFinished, isPicking, pickHint, pickNamed, pickShort, picksWords, runningErrands, taskLine } from '../errands.js'
+import { ERRANDS, errandsAfter, errandsOf, errandToMeet, FOSSILS, fossilsIn, isClaim, isFinished, isPicking, pickHint, pickLabel, rewardsOf, rewardWords, pickNamed, pickShort, picksWords, runningErrands, taskLine } from '../errands.js'
 import { bagOf } from '../items.js'
 import { placesToday, ROUTES } from '../routes.js'
 import { S } from '../state.js'
@@ -19,14 +19,22 @@ import { panesChanged } from './panes.js'
 import { toast } from './toasts.js'
 import { leaveBlock, leaveBox } from './trading.js'
 import { freshen } from './saving.js'
+import { tip } from './tips.js'
 
-// How long the person stays under the scene after a word, while nothing waits on you
+// How long the person stays under the scene after a word, while nothing waits on you, and
+// after their thanks for what they gave
 const SAID_MS = 10 * 60 * 1000
+const THANKS_MS = 2 * 60 * 1000
 
 const placeOf = (errand) => ROUTES.find((p) => p.name === errand.at)
 export const whoAt = (errand) => errand.who + ' at ' + placeOf(errand).icon + ' ' + errand.at
-const said = (key, words) => {
-  S.npcSaid = { key, words, until: S.nowMs + SAID_MS }
+const said = (key, words, ms = SAID_MS) => {
+  S.npcSaid = { key, words, until: S.nowMs + ms }
+}
+
+// The person under the scene sent off, as their ✕ asks
+export function sendOff() {
+  S.npcSaid = null
 }
 
 // What happened moves the errands on: turn, with the turn's ms of work, after which today's
@@ -50,24 +58,44 @@ async function moveErrands($, event, detail) {
   if (meeting && !meets) for (const fossil of meeting.record.took ?? []) await giveItem($, fossil, 'back from the Cinnabar Lab', true)
   if (meets) errands = { ...errands, [meeting.key]: meeting.record }
   if (JSON.stringify(errands) === JSON.stringify(saved)) return
-  // Done ones that give without a pick are marked given before they give, so no other session
-  // gives them twice; one of the Bag's waits for the Bag to open
-  const giving = runningErrands(errands).filter((key) => isFinished(key, errands[key]) && !ERRANDS[key].picks && !ERRANDS[key].trade && (ERRANDS[key].opens !== 'bag' || isOpen('bag')))
+  // Gifts given as they are met are marked given before they give, so no other session gives
+  // them twice; one of the Bag's waits for the Bag to open. A task's reward waits for your Take.
+  const giving = runningErrands(errands).filter((key) => isFinished(key, errands[key]) && !ERRANDS[key].picks && !ERRANDS[key].trade && !isClaim(key) && (ERRANDS[key].opens !== 'bag' || isOpen('bag')))
   for (const key of giving) errands = withGiven(errands, key)
-  await saveErrands($, errands)
+  errands = await saveChanges($, saved, errands)
   if (meets) meetSaid($, meeting.key)
   for (const key of runningErrands(errands).filter((k) => isPicking(k, errands[k]) && !isPicking(k, saved[k]) && !ERRANDS[k].trade)) {
-    said(key, ERRANDS[key].thanks)
-    toast($, '💬 ' + whoAt(ERRANDS[key]) + ': “' + ERRANDS[key].thanks + '” ' + pickHint(key))
+    const words = isClaim(key) ? READY : ERRANDS[key].thanks
+    said(key, words)
+    toast($, '💬 ' + whoAt(ERRANDS[key]) + ': “' + words + '” ' + pickHint(key))
   }
   for (const key of giving) await giveFor($, key, saved[key] ?? errands[key], errands)
 }
+
+// What a person says as your task is done, its reward waiting for your Take
+export const READY = "It's ready for you!"
 
 async function saveErrands($, errands) {
   await $.store.set('errands', errands)
   S.errands = errands
   panesChanged()
   $.ui.invalidate('ui.render')
+}
+
+// The errands this session changed from base, written over what any session saved since: only
+// its own changes go in, an errand another session ended or gave meanwhile staying so, so no
+// reward comes twice and none is lost; the errands as written
+async function saveChanges($, base, ours) {
+  const latest = errandsOf(await $.store.get('errands'))
+  const merged = { ...latest }
+  for (const key of new Set([...Object.keys(base), ...Object.keys(ours)])) {
+    if (JSON.stringify(ours[key]) === JSON.stringify(base[key])) continue
+    if ((key in base && !(key in latest)) || (latest[key]?.given && !ours[key]?.given)) continue
+    if (key in ours) merged[key] = ours[key]
+    else delete merged[key]
+  }
+  await saveErrands($, merged)
+  return merged
 }
 
 // The errand to meet at today's places, the journey's or a trip's, if any, as { key, record }:
@@ -91,6 +119,7 @@ function meetSaid($, key) {
   said(key, errand.meet)
   const task = errand.goal > 0 ? ' ' + taskLine(key, 0) + '.' : ''
   toast($, '💬 ' + whoAt(errand) + ': “' + errand.meet + '”' + task)
+  if (errand.goal > 0) tip($, 'errand', "Someone along the way asked you for a hand. Their task moves on as you work, and the Today line's ▾ lists it.").catch((err) => logOnce($, err))
   note($, 'errand', 'Met ' + whoAt(errand) + (task ? ':' + task : ''))
 }
 
@@ -101,19 +130,21 @@ function withGiven(errands, key) {
   return { ...rest, revived: [...(errands.revived ?? []), ...(done.took ?? [])] }
 }
 
-// What a done errand gives: an item, a mon, or the Lab's fossils brought back
+// What a done errand gives: an item, a mon, or the Lab's fossils brought back; gives what came,
+// a line each
 async function giveFor($, key, record, errands) {
   const errand = ERRANDS[key]
-  said(key, errand.thanks)
+  said(key, errand.thanks, THANKS_MS)
   if (errand.again) {
-    for (const fossil of record.took ?? []) await giveMon($, errand, FOSSILS[fossil], 'Revived from the ' + fossil + ' at the Cinnabar Lab')
-    return
+    const came = []
+    for (const fossil of record.took ?? []) came.push(await giveMon($, errand, FOSSILS[fossil], 'Revived from the ' + fossil + ' at the Cinnabar Lab'))
+    return came
   }
   const gift = errand.gives(errands)
-  if (FOSSILS[gift]) {
-    toast($, '💬 ' + whoAt(errand) + ': “' + errand.thanks + '”')
-    await giveItem($, gift, 'from ' + errand.who, true)
-  } else await giveMon($, errand, gift)
+  if (!FOSSILS[gift]) return [await giveMon($, errand, gift)]
+  toast($, '💬 ' + whoAt(errand) + ': “' + errand.thanks + '”')
+  await giveItem($, gift, 'from ' + errand.who, true)
+  return ['You took the ' + gift + '.']
 }
 
 // A mon given by someone, giver as { who, at, level, thanks }, an errand's or the story's,
@@ -131,6 +162,7 @@ export async function giveMon($, giver, mon, story = 'A gift from the ' + giver.
   toast($, '💬 ' + whoAt(giver) + ': “' + giver.thanks + '” ' + joined)
   note($, 'gift', story + ': ' + name, mon)
   if (candy) await giveItem($, 'Rare Candy', 'from ' + giver.who, true)
+  return joined
 }
 
 // /pokemon pick <what>: the pick of an errand waiting on one, given, in turn with the events
@@ -146,20 +178,51 @@ async function pickNow($, typed) {
   const [wants, confirm] = typed.toLowerCase().split(/\s+/)
   const trading = runningErrands(errands).find((k) => ERRANDS[k].trade?.wants === wants && isPicking(k, errands[k]))
   if (trading) return tradeNow($, errands, trading, confirm === 'confirm')
-  const key = runningErrands(errands).find((k) => isPicking(k, errands[k]) && !ERRANDS[k].trade)
-  if (!key) return { text: 'Nobody is waiting on a pick of yours.' }
+  const waiting = runningErrands(errands).filter((k) => isPicking(k, errands[k]) && !ERRANDS[k].trade)
+  if (waiting.length === 0) return { text: typed.toLowerCase().startsWith(TAKE_WORD + ' ') ? "That's been taken already." : 'Nobody is waiting on a pick of yours.' }
+  const key = waitingFor(waiting, errands, typed)
+  if (!key) return { text: typed.toLowerCase().startsWith(TAKE_WORD + ' ') ? "That's been taken already." : 'Nothing waiting goes by that name. ' + pickHint(waiting[0]) }
+  if (isClaim(key)) return claimNow($, errands, key)
   const errand = ERRANDS[key]
   const pick = typed ? pickNamed(key, typed) : null
   if (!pick) return { text: 'Pick ' + picksWords(key) + ', like /pokemon pick ' + pickShort(errand.picks[0]).toLowerCase() + '.' }
   if (FOSSILS[pick] && !isOpen('bag')) return { text: 'The ' + pick + ' waits for your Bag to open.' }
-  await saveErrands($, { ...errands, [key]: { ...errands[key], pick, given: S.nowMs } })
-  said(key, 'Good choice!')
+  await saveChanges($, errands, { ...errands, [key]: { ...errands[key], pick, given: S.nowMs } })
+  said(key, 'Good choice!', THANKS_MS)
   if (FOSSILS[pick]) {
     await giveItem($, pick, 'from ' + errand.who, true)
     return { text: 'You took the ' + pick + '. The Cinnabar Lab can bring it back to life.' }
   }
   await giveMon($, errand, pick)
-  return { text: 'You picked ' + displayName(pick) + '.' }
+  return { text: 'You picked ' + displayName(pick) + '.', told: true }
+}
+
+// Of the errands waiting, the one a pick names, by one of its picks or what it gives, a Take
+// the errand it names, a bare pick the first task done, or else the first with picks to name,
+// to say what they are; null for a Take of one no longer waiting, or a word naming none
+function waitingFor(waiting, errands, typed) {
+  const [word, named] = typed.toLowerCase().split(/\s+/)
+  if (word === TAKE_WORD && named) return waiting.find((k) => k.toLowerCase() === named) ?? null
+  const names = (k) => (ERRANDS[k].picks ? Boolean(pickNamed(k, typed)) : rewardsOf(k, errands).some((r) => pickLabel(r).toLowerCase().includes(word)))
+  const bare = word === '' || word === TAKE_WORD
+  return (bare ? null : waiting.find(names)) ?? (bare ? (takeableFirst(waiting).find(isClaim) ?? null) : null) ?? waiting.find((k) => !isClaim(k)) ?? null
+}
+// The errands waiting, those you can take now first: one of the Bag's waits for the Bag
+export const heldBack = (key) => ERRANDS[key].opens === 'bag' && !isOpen('bag')
+export const takeableFirst = (waiting) => [...waiting.filter((k) => !heldBack(k)), ...waiting.filter(heldBack)]
+// What the Take button picks, with the errand's key after it
+export const TAKE_WORD = 'take'
+
+// A done task's reward taken, as its Take or /pokemon pick asks: marked given before it gives,
+// so no other session gives it twice; one of the Bag's waits for the Bag to open. Says what
+// came, a mon of a kind you have as the Rare Candy or Pokédex mark it gave instead.
+async function claimNow($, errands, key) {
+  const words = rewardWords(key, errands)
+  if (heldBack(key)) return { text: words[0].toUpperCase() + words.slice(1) + (rewardsOf(key, errands).length > 1 ? ' wait' : ' waits') + ' for your Bag to open.' }
+  const record = errands[key]
+  await saveChanges($, errands, withGiven(errands, key))
+  // Told already in the giver's toasts, so a button says it no more
+  return { text: (await giveFor($, key, record, errands)).join(' '), told: true }
 }
 
 // A trade with a Trader: asked first, then on confirm theirs joins at your mon's level, the save
@@ -184,11 +247,11 @@ async function tradeNow($, errands, key, confirmed) {
   await backUp($).catch((err) => logOnce($, err))
   const label = nameOf(wants)
   const level = levelOf(wants)
-  said(key, errand.thanks)
+  said(key, errand.thanks, THANKS_MS)
   await giveMon($, { ...errand, level }, gives, 'Traded for ' + withArticle(displayName(wants)) + ' at ' + errand.at)
   await saveErrands($, { ...errandsOf(await $.store.get('errands')), [key]: { ...errands[key], given: S.nowMs } })
   await leaveBox($, wants, 'Traded ' + label + ' to the Trader at ' + errand.at + ' for ' + displayName(gives))
-  return { text: 'You traded ' + label + ' for ' + displayName(gives) + '.' }
+  return { text: 'You traded ' + label + ' for ' + displayName(gives) + '.', told: true }
 }
 
 // An errand by its key however typed, as commands come in lower case, like giftcharmander

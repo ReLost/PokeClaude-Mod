@@ -86,7 +86,11 @@ export const nextPlaceIndex = () => (realPlaceIndex() === -1 ? -1 : (realPlaceIn
 // whose wild mons and fishing come instead of the journey's till the day ends or you go back.
 // The journey, and the story, the errands, the legends, Snorlax, the ghosts, and the finds
 // that go by it, stay where they are. The trip is saved under trip as { index, day, back }.
-export const fastTravelOpen = () => S.tourCount >= ROUTES.length
+// Fast Travel: open once a place worked a day at held something you needed there, as
+// travelOpen keeps it, or once every place was worked a day at
+export const fastTravelOpen = () => S.travelOpen || S.tourCount >= ROUTES.length
+// Whether a trip goes to a place, by its name: one worked a day at on the journey
+export const canTravelTo = (name) => S.toured.has(ROUTES.findIndex((p) => p.name === name))
 export const tripIndex = () => (!S.cozy && S.trip && !S.trip.back && S.trip.day === dayKey(S.nowMs) ? S.trip.index : null)
 // Where the wild mons and the fishing are today: a place tried, the day's trip, or the journey's
 export const visitIndex = () => (S.cozy ? -1 : (S.placeTried ?? tripIndex() ?? realPlaceIndex()))
@@ -132,6 +136,16 @@ export function placeLegend(dex, champion, random, place = placeNow()) {
 // Hideout, as it did in the games
 export const hasScope = () => hasKey('scope')
 
+// The key item held that opens a place to you, calling you back there while a mon it opens
+// is left to catch, by its name, or null: the Silph Scope the Tower's ghosts, and the Safari
+// Pass the Safari Zone's rarest
+export function keyOpening(place, dex) {
+  const left = (mons) => mons.some((key) => !isCaught(dex[key]))
+  if (place.ghosts && hasScope() && left(wildOf(place))) return 'Silph Scope'
+  if (place.pass && hasKey('safari') && left(place.pass)) return 'Safari Pass'
+  return null
+}
+
 // A wild mon of today's place that comes as a ghost, at a place of ghosts without the Scope
 export const isGhostHere = (key) => Boolean(visitNow()?.ghosts) && !hasScope() && wildOf(visitNow()).includes(key)
 
@@ -173,4 +187,7 @@ export function placeLine(dex) {
 // those days in words
 export const placeWords = (name) => ROUTES.find((p) => p.name === name).icon + ' ' + name
 export const daysTo = (name, today) => (ROUTES.findIndex((p) => p.name === name) - today + ROUTES.length) % ROUTES.length
-export const whenWords = (days) => (days === 0 ? 'today' : 'in ' + days + (days === 1 ? ' day' : ' days') + ' of work' + (fastTravelOpen() ? ', or ✈ on a trip' : ''))
+// A trip still to take today
+export const tripLeft = () => fastTravelOpen() && tripIndex() === null && S.trip?.day !== dayKey(S.nowMs)
+export const whenWords = (days, name) =>
+  ROUTES[tripIndex()]?.name === name ? 'today, on your trip' : days === 0 ? 'today' : 'in ' + days + (days === 1 ? ' day' : ' days') + ' of work' + (tripLeft() && canTravelTo(name) ? ', or ✈ on a trip' : '')

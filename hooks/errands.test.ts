@@ -98,7 +98,7 @@ test('Miguel digs fossils with you at Mt. Moon, and once your work has dug them 
   expect(logged).toEqual([])
 })
 
-test('the Cinnabar Lab takes the fossils in the bag and in 3 hours of work brings them back to life', { timeoutMs: 60000 }, async ($, on) => {
+test('the Cinnabar Lab takes the fossils in the bag and in 3 hours of work brings them back to life, for you to take', { timeoutMs: 60000 }, async ($, on) => {
   on('turn.complete', () => ({ text: '' }))
   const toasts = toastsOf(on)
   on('ui.open', () => ({ value: { isPlaced: true } }))
@@ -115,6 +115,10 @@ test('the Cinnabar Lab takes the fossils in the bag and in 3 hours of work bring
   expect(saved.bag['Helix Fossil'] ?? 0).toBe(0)
   expect(saved.errands.lab).toMatchObject({ took: ['Helix Fossil'] })
   await $.turn.complete({ ...ANSWERED, durationMs: 3 * HOUR })
+  // Brought back, it waits for you to take it
+  expect(saved.stats.omanyte).toBeUndefined()
+  expect(toasts).toContain("💬 Cinnabar Lab Scientist at 🔥 Cinnabar Mansion: “It's ready for you!” Take Omanyte in the Pokémon tab, or with /pokemon pick.")
+  expect(await run($, 'pick')).toBe('Omanyte (Lv. 30) joined your box!')
   expect(saved.stats.omanyte).toMatchObject({ caught: true, xp: xpAt(30) })
   expect(saved.dex.omanyte.story).toBe('Revived from the Helix Fossil at the Cinnabar Lab')
   expect(saved.errands.lab).toBeUndefined()
@@ -201,11 +205,59 @@ test('a gift of a kind already in the box comes as a Rare Candy', { timeoutMs: 6
   on('turn.complete', () => ({ text: '' }))
   const toasts = toastsOf(on)
   const saved: Record<string, any> = { mon: 'haunter', wander: false, journal: [], bag: {}, errands: { eevee: { met: 1, done: 9 } }, stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true }, eevee: { xp: xpAt(12), food: FULL, happiness: FULL, caught: true, parked: true } } }
-  await startedWith($, on, saved, NOON)
+  const { clock } = await startedWith($, on, saved, NOON)
   await $.ui.mount({ ...BAND, surface: 'terminal' })
   await run($, 'pet')
   await $.turn.complete(ANSWERED)
+  expect(saved.bag['Rare Candy']).toBeUndefined()
+  await clock.advance(5000)
+  expect(await run($, 'pick')).toBe('You have an Eevee already? Then take this Rare Candy instead!')
   expect(saved.stats.eevee.xp).toBe(xpAt(12))
   expect(saved.bag['Rare Candy']).toBe(1)
   expect(toasts.some((t) => t.endsWith('You have an Eevee already? Then take this Rare Candy instead!'))).toBe(true)
+})
+
+test("a bare pick takes the reward you can take now, not one the shut Bag holds back", { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = { mon: 'geodude', showAll: false, trainerLevel: 4, wander: false, journal: [], bag: {}, errands: { ...TRADED, amber: { met: 1, done: 3 }, eevee: { met: 1, done: 10 } }, gyms: { brock: { at: 1 } }, stats: { geodude: { xp: xpAt(20), food: FULL, happiness: FULL, caught: true } } }
+  await startedWith($, on, saved, NOON)
+  await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await run($, 'pick')).toBe('Eevee (Lv. 25) joined your box!')
+  expect(await run($, 'pick')).toBe('The Old Amber waits for your Bag to open.')
+})
+
+test('a Take gives the reward of the errand it names, and a word naming nothing waiting gives nothing', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = { mon: 'geodude', showAll: false, trainerLevel: 4, wander: false, journal: [], bag: {}, errands: { ...TRADED, amber: { met: 1, done: 3 }, eevee: { met: 1, done: 10 } }, gyms: { brock: { at: 1 } }, stats: { geodude: { xp: xpAt(20), food: FULL, happiness: FULL, caught: true } } }
+  await startedWith($, on, saved, NOON)
+  await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await run($, 'pick helix')).toMatch(/^Nothing waiting goes by that name\./)
+  expect(await run($, 'pick take eevee')).toBe('Eevee (Lv. 25) joined your box!')
+  expect(saved.errands.eevee.given).toEqual(expect.any(Number))
+  expect(saved.errands.amber.given).toBeUndefined()
+})
+
+test("a task's reward waits for your Take, anywhere, and one of the Bag's for the Bag to open", { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = { mon: 'geodude', showAll: false, trainerLevel: 4, wander: false, journal: [], bag: {}, errands: { ...TRADED, amber: { met: 1, done: 3 } }, gyms: { brock: { at: 1 } }, stats: { geodude: { xp: xpAt(20), food: FULL, happiness: FULL, caught: true } } }
+  await startedWith($, on, saved, NOON)
+  await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await run($, 'pick')).toBe('The Old Amber waits for your Bag to open.')
+  expect(saved.errands.amber.given).toBeUndefined()
+  await run($, 'showall')
+  expect(await run($, 'pick amber')).toBe('You took the Old Amber.')
+  expect(saved.bag['Old Amber']).toBe(1)
+  expect(saved.errands.amber.given).toEqual(expect.any(Number))
+  expect(await run($, 'pick')).toBe('Nobody is waiting on a pick of yours.')
+})
+
+test('a pick typed or pressed goes to its own errand, though a task done waits for its Take too', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = { mon: 'haunter', wander: false, journal: [], bag: {}, gyms: { sabrina: { at: 1 } }, errands: { ...TRADED, eevee: { met: 1, done: 10 }, dojo: { met: 1, done: 10 } }, stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } } }
+  await startedWith($, on, saved, NOON)
+  await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await run($, 'pick hitmonchan')).toBe('You picked Hitmonchan.')
+  expect(saved.errands.eevee.given).toBeUndefined()
+  expect(await run($, 'pick eevee')).toBe('Eevee (Lv. 25) joined your box!')
+  expect(saved.stats.hitmonchan).toMatchObject({ caught: true })
 })

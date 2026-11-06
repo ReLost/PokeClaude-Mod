@@ -7,7 +7,7 @@ import { hpLine } from './hp.js'
 import { levelAt, MAX_LEVEL, xpAt } from './levels.js'
 import { iconsFor, statNow } from './meters.js'
 import { currentMode } from './modes.js'
-import { displayName } from './names.js'
+import { andList, displayName } from './names.js'
 import {
   conditionOf, downReply, EVOLVE_FRIENDSHIP, favoriteBerryOf, FRIENDSHIP_MAX, friendshipLine, friendshipOf, friendshipWords, fullNameOf, goneLine, levelOf,
   nameOf, ownsKind, readyToEvolve, recordXp, ribbonsAt, stoneButtonLevel, togetherOf, tricksOf, xpOf,
@@ -342,9 +342,9 @@ export const HELP = [
     ['garden', "Your berry garden: each tool call that works waters its plots, and ripe berries go to the bag, the next feed using one. On the desktop it also opens the Garden tab"],
     ['map', "Kanto's places, a new one each day of work: today's, whose wild mons come more often and whose scenery the band shows, and each one's mons caught"],
     ['photo', "A photo of the scene as it is now, the mon, its buddies, and today's place, saved as a page under ~/.claude/pokemon-photos and opened; the 📷 at the pane's foot does the same"],
-    ['travel <place>|back', "Fast Travel, once you've worked a day at every place: a trip a day to a place whose wild mons and fishing come till the day ends, the journey, the story, and the errands staying where they are; back returns"],
+    ['travel <place>|back', "Fast Travel, once a place you've worked a day at holds something for you, or once you've worked a day at each of the 25: a trip a day to a place worked at, its wild mons and fishing, and the story and the errands waiting there, till the day ends; back returns"],
     ['journal', 'What happened to your mons lately: Eggs, catches, levels, evolutions, friendship, unlocks, Bugs. On the desktop it also opens the Journal tab'],
-    ['pick <what>', 'Pick what someone you helped on an errand gives, like the Helix or the Dome Fossil'],
+    ['pick <what>', 'Pick what someone you helped on an errand gives, like the Helix or the Dome Fossil, or take what a task done gives'],
     ['quests', "Today's three quests and how far along they are, like \"Catch a Water type\" or \"Pet 3 different mons\". Each done gives an item, all three a Rare Candy too, and they're new each day. /pokemon quests off turns them off, and on back on"],
     ['year', 'Your year so far: mons caught, levels, turns and hours with Claude, streaks, top tools and projects. On the desktop it also opens a tab of its own, which opens by itself the first session from Dec 31 on'],
     ['release <mon>', 'Release a mon, so it starts over'],
@@ -404,6 +404,7 @@ const DEBUG_HELP = ['Debug', [
   ['present [event]', "Wrap an event's present now, the one on unless you name another"],
   ['place <name>|off', "Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is"],
   ['story <beat>|off <beat>', 'Battle a beat of the story now, your rival or Team Rocket at the step it has come to, the ghost of Marowak, or jj for Jessie and James; off sets a beat aside as if never met'],
+  ['guide [level]|off', "Show Professor Oak telling a Trainer level, or with travel, key, or queue Fast Travel, a key item, or three news in turn, and each tab's first look, in this session; off puts them away"],
   ['errand <name>|off <name>', 'Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: ' + Object.keys(ERRANDS).join(', ')],
   ['debug', 'Turn debug off'],
 ]]
@@ -423,8 +424,8 @@ export const settingsText = () => 'Settings, /pokemon <option> to change one:\n'
 // A berry's name as a title, like "Oran Berry"
 export const berryTitle = (berry) => berry.replace(/\b\w/g, (c) => c.toUpperCase())
 
-// Joins items as "A", "A and B", or "A, B, and C"
-export const andList = (items) => (items.length < 3 ? items.join(' and ') : items.slice(0, -1).join(', ') + ', and ' + items.at(-1))
+// Joins items as "A", "A and B", or "A, B, and C", kept in names.js, which errands.js can import
+export { andList }
 
 // A line longer than LONG_LINE, split in two at the space nearest its middle, so a column of
 // text stays narrow; a shorter one, or one with no space, whole

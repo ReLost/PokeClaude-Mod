@@ -17,8 +17,9 @@ import { MOTIONS } from './blitting.js'
 import { logOnce } from './errors.js'
 import { loadCustom } from './fetching.js'
 import { WELCOME_STEPS } from './onboarding.js'
+import { oakNewsLoaded } from './guide.js'
 import { applyMode } from './modes.js'
-import { loadTrainer } from './trainerlevel.js'
+import { loadTrainer, tellBagMoved } from './trainerlevel.js'
 import { claimOpening } from './presents.js'
 import { loadGyms } from './gyms.js'
 import { loadLeague, loadRoster } from './league.js'
@@ -30,6 +31,7 @@ import { caughtCountOf } from '../dex.js'
 import { errandsOf } from '../errands.js'
 import { storyOf } from '../story.js'
 import { focusOf } from '../focus.js'
+import { tellKeyItems } from './keynews.js'
 
 export async function loadPartyPicks($) {
   const saved = await $.store.get('partyPicks')
@@ -124,8 +126,9 @@ export async function loadSave($) {
   await markMissedEvolutions($, await $.clock.now())
   // The trainer's level, which opens features as it grows, then the mode, and what Cozy sets
   // aside: fights, quests, the Egg, and presents
-  await loadTrainer($)
+  const levelWasSaved = await loadTrainer($)
   const mode = await applyMode($)
+  await tellBagMoved($, levelWasSaved).catch((err) => logOnce($, err))
   S.restedTurns = Number(await $.store.get('rested')) || 0
   S.luckyTurns = Number(await $.store.get('lucky')) || 0
   S.sootheTurns = Number(await $.store.get('soothe')) || 0
@@ -136,8 +139,13 @@ export async function loadSave($) {
   S.choosing = mode !== 'free' && savedMon == null && Object.keys(S.stats).length === 0
   S.welcomeStep = WELCOME_STEPS[0]
   S.tutorial = (await $.store.get('tutorial')) === true
+  S.oakNews = oakNewsLoaded(await $.store.get('oakNews'))
+  S.guided = (await $.store.get('guided')) === true
   const seen = await $.store.get('tipsSeen')
   S.tipsSeen = Array.isArray(seen) ? seen : []
+  // Key items earned with no session to tell them, told; a save meeting this for the first
+  // time holds all its own told already
+  await tellKeyItems($).catch((err) => logOnce($, err))
 }
 
 // The mon loaded from the save goes on show: a parked one's meters pick up where they

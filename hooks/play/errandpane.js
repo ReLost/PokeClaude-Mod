@@ -3,7 +3,7 @@
 // is, and small at the band's left end, as the Egg and a present do.
 
 import { speechBubble } from '../band.js'
-import { countOf, ERRANDS, FOSSILS, isFinished, isGiven, isPicking, pickLabel, pickShort, runningErrands, taskLine, tradeReady } from '../errands.js'
+import { countOf, ERRANDS, FOSSILS, isClaim, isFinished, isGiven, isPicking, pickLabel, pickShort, rewardsOf, runningErrands, taskLine, tradeReady } from '../errands.js'
 import { SPRITES } from '../frames.js'
 import { itemSvg } from '../item-icons.js'
 import { displayName } from '../names.js'
@@ -11,8 +11,9 @@ import { bigNpcSvg, NPC_SIZE, npcSvg } from '../npc-art.js'
 import { stillSvg } from '../paint.js'
 import { placesToday } from '../routes.js'
 import { S } from '../state.js'
-import { buttonsClient, FRAME_GOLD, FRAME_GREY } from './buttons.js'
-import { whoAt } from './errands.js'
+import { buttonsClient, FRAME_GOLD, FRAME_GREY, FRAME_ROWS } from './buttons.js'
+import { heldBack, READY, TAKE_WORD, takeableFirst, whoAt } from './errands.js'
+import { oakDrawn, oakNow } from './guide.js'
 
 const NPC_PX = 2
 const BAR_CELLS = 10
@@ -24,6 +25,9 @@ function errandBar({ Box, Text }, key, cells) {
   const filled = Math.min(cells, Math.max(0, Math.floor((record.done / ERRANDS[key].goal) * cells)))
   return Box({ flexDirection: 'row', children: [Text({ color: 'success', children: ['■'.repeat(filled)] }), Text({ dimColor: true, children: ['□'.repeat(cells - filled)] })] })
 }
+
+// A done task's one button, taking all it gives
+const takeButton = (key) => ({ key: 'errand-pick-' + TAKE_WORD + ' ' + key, label: '🎁 Take', variant: 'primary' })
 
 // A trade's button: Trade, then, once asked, Yes to make it
 function tradeButton(key) {
@@ -41,7 +45,9 @@ const bandPickButtons = (elements, key) =>
     'band-errand-pick',
     ERRANDS[key].trade
       ? [tradeButton(key)]
-      : ERRANDS[key].picks.flatMap((pick, i) => [...(i > 0 ? [{ text: 'or', dimColor: true }] : []), { key: 'errand-pick-' + pick, label: pickShort(pick), variant: 'primary' }]),
+      : isClaim(key)
+        ? [takeButton(key)]
+        : ERRANDS[key].picks.flatMap((pick, i) => [...(i > 0 ? [{ text: 'or', dimColor: true }] : []), { key: 'errand-pick-' + pick, label: pickShort(pick), variant: 'primary' }]),
   )
 
 // The choices of a pick side by side, each in a column of its own: its picture, a fossil's
@@ -49,72 +55,146 @@ const bandPickButtons = (elements, key) =>
 // across the same columns so each stands under its own choice
 const CHOICE_HEIGHT = 32
 const CHOICE_COLUMNS = 18
+// The narrowest a choice gets, and the columns the person's picture and padding take beside them
+const CHOICE_MIN_COLUMNS = 12
+const CHOICE_SIDE = 8
 function pickChoices(elements, key) {
   const { Box, Svg, Text } = elements
-  const picks = ERRANDS[key].trade ? [ERRANDS[key].trade.gives] : ERRANDS[key].picks
+  const picks = ERRANDS[key].trade ? [ERRANDS[key].trade.gives] : isClaim(key) ? rewardsOf(key, S.errands) : ERRANDS[key].picks
   const picture = (pick) => {
     if (FOSSILS[pick]) return [Svg({ source: itemSvg(pick), alt: pick, width: CHOICE_HEIGHT, height: CHOICE_HEIGHT })]
     const sprite = SPRITES[pick]
     return sprite ? [Svg({ source: stillSvg(pick, 'default'), alt: displayName(pick), width: Math.round((sprite.width * CHOICE_HEIGHT) / sprite.height), height: CHOICE_HEIGHT })] : []
   }
-  const choice = (pick) => Box({ width: CHOICE_COLUMNS, flexDirection: 'column', alignItems: 'center', children: [...picture(pick), Text({ bold: true, children: [pickLabel(pick)] })] })
-  const take = ERRANDS[key].trade ? [tradeButton(key)] : picks.map((pick) => ({ key: 'errand-pick-' + pick, label: 'Take', variant: 'primary', frame: FRAME_GREY }))
+  const columns = Math.max(CHOICE_MIN_COLUMNS, Math.min(CHOICE_COLUMNS, Math.floor(((S.paneColumns ?? Infinity) - CHOICE_SIDE) / picks.length)))
+  const choice = (pick) => Box({ width: columns, flexDirection: 'column', alignItems: 'center', children: [...picture(pick), Text({ bold: true, children: [pickLabel(pick)] })] })
+  const take = ERRANDS[key].trade ? [tradeButton(key)] : isClaim(key) ? [{ ...takeButton(key), frame: FRAME_GOLD }] : picks.map((pick) => ({ key: 'errand-pick-' + pick, label: 'Take', variant: 'primary', frame: FRAME_GREY }))
   return Box({
     flexDirection: 'column',
-    width: CHOICE_COLUMNS * picks.length,
+    width: columns * picks.length,
     marginTop: 1,
     children: [Box({ flexDirection: 'row', children: picks.map(choice) }), buttonsClient(elements, 'errand-pick', take, 'spread')],
   })
 }
 
-// The person to show: one waiting on your pick, one who just spoke, or one of today's places'
-// with a task running
+// The person to show: one waiting on your pick, one who just spoke, a trade you can make at
+// today's places, one whose task is done waiting for your Take, or one of today's places' with
+// a task running
 function shownErrand() {
   if (S.cozy) return null
   const running = runningErrands(S.errands)
   // A trade waits on its place's day, not everywhere
-  const picking = running.find((key) => isPicking(key, S.errands[key]) && !ERRANDS[key].trade)
+  const waiting = takeableFirst(running.filter((key) => isPicking(key, S.errands[key]) && !ERRANDS[key].trade))
+  const picking = waiting.find((key) => !isClaim(key))
   if (picking) return { key: picking, words: ERRANDS[picking].thanks }
-  if (S.npcSaid && S.nowMs < S.npcSaid.until) return S.npcSaid
+  // Their reward taken in another session, the words that it's ready go
+  const said = S.npcSaid && S.nowMs < S.npcSaid.until && !(S.npcSaid.words === READY && !waiting.includes(S.npcSaid.key)) ? S.npcSaid : null
+  // Words said stand till they end, unless they'd hide a reward you can take now, not their own
+  const takeNow = waiting.find((key) => !heldBack(key))
+  if (said && (!takeNow || said.key === takeNow)) return said
   const here = placesToday().map((place) => place.name)
   const order = (key) => (!ERRANDS[key].trade ? 1 : tradeReady(key) ? 0 : 2)
-  const today = running.filter((key) => here.includes(ERRANDS[key].at)).toSorted((a, b) => order(a) - order(b))[0]
-  return today ? { key: today, words: null } : null
+  const today = running.filter((key) => here.includes(ERRANDS[key].at)).toSorted((a, b) => order(a) - order(b))
+  if (today[0] && order(today[0]) === 0) return { key: today[0], words: null }
+  if (takeNow) return { key: takeNow, words: READY }
+  if (said) return said
+  if (waiting[0]) return { key: waiting[0], words: READY }
+  return today[0] ? { key: today[0], words: null } : null
 }
 
 // The rows the person's row takes, for the room under the scene: their picture beside their
 // lines, and a pick's choices under them
 const ERRAND_ROW_ROWS = 6
 const PICK_ROWS = 6
-export function errandRows() {
+// Oak's row: its gap, his name, his words in a bubble wrapped to the room beside his picture,
+// and his framed buttons, on two lines in a narrow pane; at least his picture's height. His
+// picture is a trainer's size, big, when the pane has room for it, and an errand's else.
+const OAK_SIDE = 11
+const OAK_BIG_SIDE = 16
+const OAK_BIG_PX = 5
+const OAK_BIG_ROWS = 8
+const BUBBLE_EDGES = 2
+// His buttons' columns: each label framed, 4 more, with a gap between
+const FRAMED_BUTTON = 4
+const oakButtonColumns = (told) => [told.show?.label, 'Got it'].filter(Boolean).reduce((sum, label) => sum + label.length + FRAMED_BUTTON + 1, 0)
+function oakRows(told, big) {
+  const width = Math.max(10, (S.paneColumns ?? 0) - (big ? OAK_BIG_SIDE : OAK_SIDE))
+  // Words wrap at spaces, so a line of slack once they wrap at all
+  const words = Math.ceil(told.says.length / width) + (told.says.length > width ? 1 : 0)
+  const buttonLines = oakButtonColumns(told) > width ? 2 : 1
+  return Math.max(big ? OAK_BIG_ROWS : 1 + ERRAND_ROW_ROWS, 2 + BUBBLE_EDGES + words + buttonLines * (1 + FRAME_ROWS))
+}
+// Whether Oak is big, given the rows the pane leaves under the scene and the rows over it,
+// decided once for his news and the pane's size, so he doesn't grow and shrink as buddies come
+// and go
+export function sizeOak(room, sizedFor) {
+  const told = oakNow()
   const shown = shownErrand()
-  return shown === null ? 0 : 1 + ERRAND_ROW_ROWS + (isPicking(shown.key, S.errands[shown.key]) ? PICK_ROWS : 0)
+  const under = waitsOnYou(shown) ? personRows(shown) : 0
+  const sized = [told?.says, sizedFor, under].join(' ')
+  if (S.oakSizedFor === sized) return
+  S.oakSizedFor = sized
+  S.oakBig = Boolean(told) && !S.narrow && room - under >= oakRows(told, true)
+}
+// While Oak tells his news he stands in the place of the person of an errand, who comes back
+// once he's done; one waiting on your Take, pick, or trade stays, under him
+const waitsOnYou = (shown) => shown !== null && isPicking(shown.key, S.errands[shown.key]) && (!ERRANDS[shown.key].trade || tradeReady(shown.key))
+const personRows = (shown) => (shown === null ? 0 : 1 + ERRAND_ROW_ROWS + (waitsOnYou(shown) ? PICK_ROWS : 0))
+export function errandRows() {
+  const told = oakNow()
+  const shown = shownErrand()
+  if (!told) return personRows(shown)
+  return oakRows(told, S.oakBig) + (waitsOnYou(shown) ? personRows(shown) : 0)
 }
 
-// The desktop's row under the scene for the person shown: their picture, who and where, what
-// they say in a speech bubble, their task's bar, and the choices of a pick
+// The desktop's rows under the scene: Professor Oak telling his news, and the person shown if
+// they wait on you, or else the person shown: their picture, who and where, what they say in a
+// speech bubble, their task's bar, and the choices of a pick
 export function drawErrandRow(elements) {
+  const told = oakNow()
+  if (!told) return drawPersonRow(elements)
+  return [...drawOakRow(elements, told), ...(waitsOnYou(shownErrand()) ? drawPersonRow(elements) : [])]
+}
+
+function drawPersonRow(elements) {
   const shown = shownErrand()
   if (!shown) return []
-  const { Box, Svg, Text } = elements
+  const { Box, Text } = elements
   const errand = ERRANDS[shown.key]
   const record = S.errands[shown.key]
-  const [width, height] = NPC_SIZE
   const bar = errandBar(elements, shown.key, BAR_CELLS)
-  const lines = [
-    Text({ bold: true, children: [whoAt(errand)] }),
+  // One here only for a word they said, waiting on nothing of yours, has a ✕ to send them off
+  const name = Text({ bold: true, children: [whoAt(errand)] })
+  const closing = shown === S.npcSaid && !isPicking(shown.key, record)
+  const named = closing ? Box({ flexDirection: 'row', gap: 1, children: [name, buttonsClient(elements, 'errand-close', [{ key: 'errand-close', label: '✕', plain: true }])] }) : name
+  return personRow(elements, 'errand-row', { npc: errand.npc, who: errand.who, px: NPC_PX }, [
+    named,
     ...(shown.words ? [speechBubble(elements, shown.words)] : []),
     ...(bar ? [bar, Text({ dimColor: true, children: [taskLine(shown.key, record.done)] })] : []),
     ...(isPicking(shown.key, record) ? [pickChoices(elements, shown.key)] : []),
-  ]
+  ])
+}
+
+// Professor Oak telling his news: his words, a button to its tab, and Got it
+function drawOakRow(elements, told) {
+  oakDrawn()
+  const buttons = [...(told.show ? [{ key: 'oak-show', label: told.show.label, variant: 'primary', frame: FRAME_GOLD }] : []), { key: 'oak-ok', label: 'Got it', frame: FRAME_GREY }]
+  const oak = { npc: 'oak', who: 'Professor Oak', px: S.oakBig ? OAK_BIG_PX : NPC_PX }
+  return personRow(elements, 'oak-row', oak, [elements.Text({ bold: true, children: ['Professor Oak'] }), speechBubble(elements, told.says), buttonsClient(elements, 'oak', buttons)])
+}
+
+// A person's row under the scene, by its key: their picture, drawn at twice its size, px CSS
+// pixels a pixel, beside their lines
+function personRow({ Box, Svg }, key, { npc, who, px }, lines) {
+  const [width, height] = NPC_SIZE
   return [
     Box({
-      key: 'errand-row',
+      key,
       flexDirection: 'row',
       alignItems: 'center',
       marginTop: 1,
       paddingLeft: S.narrow ? 1 : 2,
-      children: [Svg({ source: bigNpcSvg(errand.npc), alt: errand.who, width: width * NPC_PX, height: height * NPC_PX }), Box({ flexDirection: 'column', paddingLeft: 1, flexShrink: 1, minWidth: 0, children: lines })],
+      children: [Svg({ source: bigNpcSvg(npc), alt: who, width: width * px, height: height * px }), Box({ flexDirection: 'column', paddingLeft: 1, flexShrink: 1, minWidth: 0, children: lines })],
     }),
   ]
 }

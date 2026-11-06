@@ -32,7 +32,8 @@ export const mapSpots = () => ROUTES.map((place) => ({ x: (place.at[0] - VIEW.le
 const atOf = (name) => ROUTES.find((place) => place.name === name).at
 
 // With picked, that place's dot ringed in white, its card shown under the map
-export function mapSvg(dex, { today = -1, next = -1, waiting = () => false, picked = -1 } = {}) {
+// A place not known yet, known saying so by its index, has a faint dot
+export function mapSvg(dex, { today = -1, next = -1, waiting = () => false, picked = -1, known = () => true } = {}) {
   const roads = ROADS.map(([a, b]) => {
     const [[x1, y1], [x2, y2]] = [atOf(a), atOf(b)]
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`
@@ -53,7 +54,8 @@ export function mapSvg(dex, { today = -1, next = -1, waiting = () => false, pick
     // Someone of an errand waiting there, as a small speech bubble by the dot
     const talk = waiting(place.name) ? `<rect x="${x + 1.6}" y="${y - 4.6}" width="3.6" height="2.4" rx="0.8" fill="${TALK}"/><path d="M${x + 2.2} ${y - 2.3}l0.2 1.1l1-1.1z" fill="${TALK}"/>` : ''
     const mark = i === picked ? `<circle cx="${x}" cy="${y}" r="2.7" fill="none" stroke="${PICKED}" stroke-width="0.6"/>` : ''
-    return `${ring}${mark}<circle cx="${x}" cy="${y}" r="2" fill="${fill}"/>${label}${talk}`
+    const faint = known(i) ? '' : ' opacity="0.35"'
+    return `${ring}${mark}<circle cx="${x}" cy="${y}" r="2" fill="${fill}"${faint}/>${label}${talk}`
   })
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.left} 0 ${VIEW.width} ${VIEW.height}" width="${MAP_SIZE[0]}" height="${MAP_SIZE[1]}">` +

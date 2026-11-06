@@ -234,7 +234,8 @@ test('the buddy falls asleep with the tucked-in mon, draining slower, and wakes 
 })
 
 // The alt of each Svg drawn now, the mon's first and the buddy's second
-const altsOf = async (view) => nodesOf(await view.drawn()).filter((n) => n.type === 'Svg').map((n) => (n.props ?? n).alt)
+// The scene's figures, Professor Oak under it left out
+const altsOf = async (view) => nodesOf(await view.drawn()).filter((n) => n.type === 'Svg').map((n) => (n.props ?? n).alt).filter((alt) => alt !== 'Professor Oak')
 
 // A session with debug on and Dratini as the buddy, its pane drawn, and a wild Pidgey
 // called to the buddy's row and walked in
@@ -764,6 +765,8 @@ test('games finished together grow the pair\'s bond, its steps told, the bond in
   expect(saved.buddyBonds['dratini+haunter']).toBe(10)
   expect(toasts).toContain('🤝 Dratini and Haunter are close enough to dance together now!')
   expect(saved.journal.map((e) => e.text)).toContain('Dratini and Haunter are close enough to dance together now!')
+  // Professor Oak tells what a game and the bond's first step mean, once
+  expect(saved.loreTold).toEqual(expect.arrayContaining(['buddyPlay', 'bondDance']))
   await run($, 'mode cozy')
   expect(await run($, 'play splash')).toMatch(/^Dratini comes/)
   await clock.advance(45000)

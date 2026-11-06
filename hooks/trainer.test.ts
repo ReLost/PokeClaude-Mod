@@ -345,17 +345,17 @@ test('in Cozy mode Settings leaves out what it sets aside, and the pane\'s top r
   expect((row.props ?? row).props.buttons.map((b) => b.label)).toEqual(['📕 Pokédex', '📦 Box', '⚙ Settings', '⌃'])
 })
 
-test('in Cozy mode a wild mon arriving is told, and a tip waits, unsaid, for another mode', async ($, on) => {
+test("in Cozy mode a wild mon arriving is told, with the tip worded for Cozy mode's auto catch", async ($, on) => {
   const toasts = toastsOf(on)
-  const saved: Record<string, any> = { mode: 'cozy', tutorial: true, debug: true, wander: false, mon: 'pidgey', stats: { pidgey: { xp: 216, caught: true } } }
+  const saved: Record<string, any> = { mode: 'cozy', tutorial: true, guided: true, debug: true, wander: false, mon: 'pidgey', stats: { pidgey: { xp: 216, caught: true } } }
   const { clock } = await startedWith($, on, saved, 0)
   await $.ui.mount({ ...BAND, surface: 'terminal' })
   await clock.advance(1000)
   expect(await run($, 'wild rattata')).toBe('A wild Rattata is on its way.')
   await clock.advance(10000)
   expect(toasts.filter((t) => t.startsWith('A wild Rattata'))).toHaveLength(1)
-  expect(toasts.some((t) => t.startsWith('💡 '))).toBe(false)
-  expect(saved.tipsSeen).toBeUndefined()
+  expect(toasts.some((t) => t.startsWith('💡 Your work wears wild mons down. Once one is worn out, Catch it with a ball, or auto catch throws one for you.'))).toBe(true)
+  expect(saved.tipsSeen).toEqual(['wild'])
 })
 
 test('the mode waits for a present to finish opening, then Cozy sets the rest aside, an item found in it waiting in the bag', async ($, on) => {

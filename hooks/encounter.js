@@ -26,7 +26,7 @@ export const wildName = () => S.wild.ghost ? 'Ghost' : (S.wild.gym ? titled(trai
 // Ditto in disguise shows itself, saying so
 export function unmaskDitto() {
   const said = 'The wild ' + displayName(S.wild.mon) + ' was Ditto in disguise!'
-  S.wild = { ...revealedDitto(S.wild), story: storyNow('ditto', S.nowMs, { disguise: S.wild.mon }) }
+  S.wild = { ...revealedDitto(S.wild), story: storyNow('ditto', S.nowMs, { disguise: S.wild.mon }), unmasked: true }
   return said
 }
 

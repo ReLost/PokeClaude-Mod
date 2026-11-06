@@ -18,6 +18,7 @@ import { CREW_SIZE } from '../crew.js'
 import { canWork, partyList } from '../team.js'
 import { andList } from '../texts.js'
 import { giveItem } from './bag.js'
+import { oakTells } from './guide.js'
 import { showMoment } from './gyms.js'
 import { note, tally } from './journaling.js'
 import { panesChanged } from './panes.js'
@@ -93,6 +94,7 @@ export async function winMember($, member) {
     note($, 'gym', (first ? 'Became Champion' : 'Beat the Champion again') + ': ' + team + ' entered the Hall of Fame')
     tally($, 'champions')
     for (const item of CHAMPION_ITEMS) await giveItem($, item, 'at the Indigo Plateau', true)
+    if (first) await oakTells($, 'fame')
   }
   panesChanged()
   $.ui.invalidate('ui.render')

@@ -40,6 +40,7 @@ import { MOTIONS } from './blitting.js'
 import { anniversaryCommand, metCommand } from './anniversary.js'
 import { buddyCare, buddyCommand, PET_LINES, playCommand, removeBuddies } from './buddying.js'
 import { logOnce } from './errors.js'
+import { oakExplains } from './lore.js'
 import { evolveCommand, stopEvolution } from './evolving.js'
 import { loadCustom } from './fetching.js'
 import { applyMode, modeBusy } from './modes.js'
@@ -49,6 +50,7 @@ import { giftCommand, redeemCommand } from './gifting.js'
 import { tradeCommand } from './trading.js'
 import { binRelease, takeBackCommand } from './releasing.js'
 import { mapCommand, placeCommand, travelCommand } from './routing.js'
+import { guideCommand } from './guide.js'
 import { loadedWithin } from './loaded.js'
 import { daycarePair, hatchCommand } from './hatching.js'
 import { openCommand, presentCommand } from './presents.js'
@@ -178,6 +180,8 @@ export async function pokemonCommand($, e) {
   } else if ((asked === 'place' || asked.startsWith('place ')) && (reply = await placeCommand($, asked.slice('place'.length).trim()))) {
     return reply
   } else if ((asked === 'errand' || asked.startsWith('errand ')) && (reply = await errandCommand($, asked.slice('errand'.length).trim()))) {
+    return reply
+  } else if ((asked === 'guide' || asked.startsWith('guide ')) && (reply = await guideCommand($, asked.slice('guide'.length).trim()))) {
     return reply
   } else if ((asked === 'story' || asked.startsWith('story ')) && (reply = await storyCommand($, asked.slice('story'.length).trim()))) {
     return reply
@@ -532,6 +536,7 @@ export async function feedMon($, upTo = null) {
   const berry = feed(grown ?? undefined)
   const article = /^[aeiou]/.test(berry.name) ? 'an ' : 'a '
   const tossed = 'You toss ' + nameOf(S.mon) + ' ' + article + berry.name + ' ' + berry.emoji + (grown ? ' from your garden' : '')
+  if (berrySharers().length > 0) oakExplains($, 'buddyBerry').catch((err) => logOnce($, err))
   // Full, it nibbles half and drops the rest to its buddies out, or just nibbles it with none
   const sharers = full ? berrySharers() : []
   if (sharers.length > 0) {
@@ -556,8 +561,9 @@ async function debugCommand($) {
   if ((await $.store.get('debug')) === true) {
     await $.store.delete('debug')
     setProbe(false)
-    // A place tried in debug ends with it
+    // A place or the guide tried in debug ends with it
     S.placeTried = null
+    S.guideTried = null
     $.ui.invalidate('ui.render')
     return { text: 'Debug is off. The probe stopped, its samples kept in the store under probe.' }
   }

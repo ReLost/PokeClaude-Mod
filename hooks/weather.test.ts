@@ -113,6 +113,34 @@ test('three failed calls in a few minutes bring rain, and a test run that passes
   expect(await svg()).not.toContain(RAINBOW)
 })
 
+test('Professor Oak tells once what rain, a downpour, and a rainbow are, the first time each comes', async ($, on) => {
+  const { saved, clock, svg } = await startedAt($, on, 12)
+  for (let k = 0; k < 3; k++) await $.tool.call({ tool: 'Bash', command: 'make FAIL' })
+  await clock.advance(200)
+  expect(saved.oakNews).toEqual(['lore:rain'])
+  for (let k = 0; k < 3; k++) await $.tool.call({ tool: 'Bash', command: 'make FAIL' })
+  await clock.advance(200)
+  expect(saved.oakNews).toEqual(['lore:rain', 'lore:downpour'])
+  await $.tool.call({ tool: 'Bash', command: 'npm test' })
+  await clock.advance(200)
+  expect(saved.oakNews).toEqual(['lore:rain', 'lore:downpour', 'lore:rainbow'])
+  expect(saved.loreTold).toEqual(['rain', 'downpour', 'rainbow'])
+  // Rain again is told no more
+  saved.oakNews = []
+  for (let k = 0; k < 3; k++) await $.tool.call({ tool: 'Bash', command: 'make FAIL' })
+  await clock.advance(200)
+  expect(await svg()).toContain(RAIN)
+  expect(saved.oakNews).toEqual([])
+})
+
+test("the first rain into a full queue of Oak's news is kept, the oldest news making way", async ($, on) => {
+  const { saved, clock } = await startedAt($, on, 12)
+  saved.oakNews = ['travel', 'key:Great Ball', 'badge:brock:1', 'fame', 'story:tower']
+  for (let k = 0; k < 3; k++) await $.tool.call({ tool: 'Bash', command: 'make FAIL' })
+  await clock.advance(200)
+  expect(saved.oakNews).toEqual(['key:Great Ball', 'badge:brock:1', 'fame', 'story:tower', 'lore:rain'])
+})
+
 test('/pokemon weather turns the sky off and on', async ($, on) => {
   const { saved, clock, svg } = await startedAt($, on, 23)
   expect((await $.command.run({ command: 'pokemon', args: 'weather' })).text).toBe('Weather is off. The sky stays clear.')

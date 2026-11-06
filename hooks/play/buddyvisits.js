@@ -14,6 +14,7 @@ import { isAsleep, isDown } from '../status.js'
 import { AUTO_UP_TO } from './autopilot.js'
 import { giveItem } from './bag.js'
 import { logOnce } from './errors.js'
+import { oakExplains } from './lore.js'
 import { sparXp } from './growth.js'
 import { note } from './journaling.js'
 import { freshen, saveRecords } from './saving.js'
@@ -58,9 +59,9 @@ async function giftDue($) {
 
 // A game finished grows the pair's bond by one, outside Cozy mode, each step it reaches told
 const BOND_STEPS = [
-  [BOND_DANCE, (a, b) => a + ' and ' + b + ' are close enough to dance together now!'],
-  [BOND_RIDE, (a, b) => a + ' and ' + b + ' are close enough for piggyback rides now!'],
-  [BOND_TEACH, (a, b) => a + ' is close enough to ' + b + ' to teach it a move now and then!'],
+  [BOND_DANCE, (a, b) => a + ' and ' + b + ' are close enough to dance together now!', 'bondDance'],
+  [BOND_RIDE, (a, b) => a + ' and ' + b + ' are close enough for piggyback rides now!', 'bondRide'],
+  [BOND_TEACH, (a, b) => a + ' is close enough to ' + b + ' to teach it a move now and then!', 'bondTeach'],
 ]
 async function growBond($, name, lead) {
   // A lead evolved or released meanwhile has no bond left to grow under that name
@@ -72,10 +73,11 @@ async function growBond($, name, lead) {
   bonds[key] = was + 1
   await $.store.set('buddyBonds', bonds)
   S.pairBonds = bonds
-  for (const [at, words] of BOND_STEPS.filter(([at]) => was < at && bonds[key] >= at)) {
+  for (const [at, words, lore] of BOND_STEPS.filter(([at]) => was < at && bonds[key] >= at)) {
     const text = words(nameOf(name), nameOf(lead))
     toast($, '🤝 ' + text)
     await note($, 'buddy', text, name)
+    oakExplains($, lore).catch((err) => logOnce($, err))
   }
 }
 
@@ -118,10 +120,12 @@ async function metVisit($, { kind, game, name, item, winner, lead }) {
     await $.store.set('buddyGift', dayKey(S.nowMs))
     S.buddyGiftDue = false
     await giveItem($, item, 'that ' + nameOf(name) + ' brought ' + nameOf(S.mon))
+    await oakExplains($, 'buddyGift')
     return
   }
   // A visit to a lead switched for another meanwhile pays and tells nothing more
   if (lead && lead !== S.mon) return
+  if (['play', 'race', 'spar'].includes(kind)) oakExplains($, 'buddyPlay').catch((err) => logOnce($, err))
   if (kind === 'spar' && !S.cozy) await sparXp($, name)
   if ((kind === 'play' || kind === 'race') && lead) {
     await growBond($, name, lead)

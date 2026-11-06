@@ -1,0 +1,243 @@
+// The guidance a new trainer gets after the welcome: Professor Oak under the scene telling what
+// each Trainer level opened, and what was won along the way, a button there taking you to its
+// tab, his news told one at a time; a line atop each tab the
+// first time it opens, in a save the welcome started; and the next level's unlocks in the
+// Today line, till the Trainer Card's Journey tells them. Cozy mode hears only of what it has.
+
+import { S } from '../state.js'
+import { isOpen, TRAINER_LEVELS } from '../trainerlevel.js'
+import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, MAP_PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, panesChanged } from './panes.js'
+import { markSeen } from './tips.js'
+import { KEY_ITEMS } from '../keyitems.js'
+import { GYMS, tmItem } from '../gyms.js'
+import { andList, displayName } from '../names.js'
+import { keyNews, keyNewsOf } from './keynews.js'
+import { withArticle } from './bag.js'
+import { loreOf } from './lore.js'
+
+// What Professor Oak says as each Trainer level opens, the tab his button opens, and whether
+// Cozy mode has what the level opens
+const OAK = {
+  2: { cozy: true, show: { key: 'open-dex', label: '📕 Open the Pokédex' }, says: 'Your Box and Pokédex are open! The Box keeps every mon you raise, and the Pokédex counts each kind you have seen and caught.' },
+  3: { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'Your Trainer Card is ready, with Friends and the Gyms! The Card shows your records and your next goals, and a gym opens once a mon of yours is strong enough.' },
+  4: { says: "Eggs! Carry one as you work, and it hatches into a mon you haven't caught yet." },
+  5: { show: { key: 'open-bag', label: '🎒 Open the Bag' }, says: 'Your Bag is open! Items come from catches, Bugs, and presents, and key items come as you go.' },
+  6: { show: { key: 'open-garden', label: '🌱 Open the Garden' }, says: 'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much.' },
+  7: { show: { key: 'open-journal', label: '📓 Open the Journal' }, says: 'Your Journal is open! It has written down your days with your mons from the start, and sums each one up.' },
+  8: {
+    cozy: true,
+    show: () => (S.cozy ? null : { key: 'open-party', label: '👥 Open the Party' }),
+    says: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. /pokemon buddy and its name pick one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them.'),
+  },
+  9: { says: "Daily quests! Three small goals a day, in the Today line's ▾ and the Box." },
+  10: { show: { key: 'open-settings', label: '⚙ Open Settings' }, says: 'Every setting is yours now: the difficulty, wild mons hitting back, and Nuzlocke, all in Settings.' },
+  travel: { show: { key: 'open-map', label: '🗺 Open the map' }, says: "Fast Travel is open! Once a day you can fly to any place you've worked a day at, for its wild Pokémon and whoever waits there." },
+  // For a save past Lv. 5 when the Bag moved there from Lv. 7, and the Journal from Lv. 5 to 7
+  moved: { show: { key: 'open-bag', label: '🎒 Open the Bag' }, says: 'Your Bag opens at Trainer Lv. 5 now, and it is yours! The Journal now opens at Lv. 7. It still writes your days down meanwhile, all there for you once it opens.' },
+}
+
+// What was won along the way, as Oak tells it: a story beat's reward, like "story:tower", a
+// gym's badge, like "badge:brock", and the first Hall of Fame. None of it comes in Cozy mode.
+const BAG_BUTTON = { key: 'open-bag', label: '🎒 Open the Bag' }
+// A mon alone the one who gives it tells under the scene. A key item someone else gives is
+// named apart, with its giver.
+function storyNewsOf(key) {
+  const reward = S.storyBeats.find((beat) => beat.key === key)?.reward
+  if (!reward?.items && !reward?.key) return null
+  const apart = reward.key && reward.key.from !== reward.from
+  const gifts = [...(reward.mon ? [displayName(reward.mon) + ' at Lv. ' + reward.level] : []), ...(reward.items ?? []).map(withArticle), ...(reward.key && !apart ? ['the ' + reward.key.name] : [])]
+  const bagged = (reward.items?.length ?? 0) + (reward.key ? 1 : 0)
+  const says = 'A reward from ' + reward.from + ': ' + andList(gifts) + '!' + (apart ? ' And from ' + reward.key.from + ', the ' + reward.key.name + '!' : '') + ' The Bag tells what ' + (bagged > 1 ? 'each does.' : 'it does.')
+  return { show: isOpen('bag') ? BAG_BUTTON : null, says }
+}
+// A badge's news names its gym and the badges won with it, like "badge:koga:5"
+export const badgeNews = (gym) => 'badge:' + gym.key + ':' + Object.keys(S.gyms).length
+function badgeNewsOf(key, count) {
+  const gym = GYMS.find((g) => g.key === key)
+  if (!gym) return null
+  const all = Number(count) === GYMS.length
+  return {
+    show: { key: 'open-gyms', label: '🏟 Open the Gyms' },
+    says: 'The ' + gym.badge + ' Badge is yours, ' + (S.gyms[key]?.tm === false ? 'and its ' + tmItem(gym) + ' waits for your Bag to open!' : 'and with it ' + tmItem(gym) + '!') + (all ? ' All eight badges: the Indigo Plateau waits for you.' : ' The next gym opens once a mon of yours is strong enough.'),
+  }
+}
+const FAME = { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'You are the Champion! Your team entered the Hall of Fame, a laurel crowns your Trainer emblem, and a Master Ball is yours.' }
+const milestoneOf = (news) => {
+  const [kind, key, count] = news.split(':')
+  return news === 'fame' ? FAME : kind === 'story' ? storyNewsOf(key) : kind === 'badge' ? badgeNewsOf(key, count) : null
+}
+
+// What Oak says of news, a level, travel, key items, something won, or what a happening
+// means, like "lore:rain", or null
+const LORE_NEWS = 'lore:'
+// An entry's show and words, either of which may hang on the mode, as they read now
+const resolved = ({ cozy, show, says }) => ({ cozy, show: (typeof show === 'function' ? show() : show) ?? null, says: typeof says === 'function' ? says() : says })
+const oakOf = (news) => {
+  if (Number.isInteger(news) || news === 'travel' || news === 'moved') return Object.hasOwn(OAK, news) ? resolved(OAK[news]) : null
+  if (typeof news !== 'string') return null
+  if (news.startsWith(LORE_NEWS)) return loreOf(news.slice(LORE_NEWS.length))
+  return keyNewsOf(news) ?? milestoneOf(news)
+}
+// Oak's news waiting, oldest first, as saved: a list, or one news as saved before the list.
+// Past OAK_WAITING the oldest of what a happening means goes first, then the oldest of any.
+const OAK_WAITING = 5
+// News just told, kept, is never the one dropped.
+function trimmed(list, kept = null) {
+  const left = [...list]
+  while (left.length > OAK_WAITING) {
+    const lore = left.findIndex((news) => news !== kept && typeof news === 'string' && news.startsWith(LORE_NEWS))
+    left.splice(lore >= 0 ? lore : left.findIndex((news) => news !== kept), 1)
+  }
+  return left
+}
+export const oakNewsOf = (saved) => trimmed((Array.isArray(saved) ? saved : [saved]).filter((news) => oakOf(news)))
+// As the save loads, its level known, a level past the trainer's, as a broken save may hold, is
+// no news; later another session may tell one this session hasn't counted yet
+const reached = (news) => !Number.isInteger(news) || S.trainerLevel === null || news <= S.trainerLevel
+export const oakNewsLoaded = (saved) => oakNewsOf(saved).filter(reached)
+
+// Oak's news changed one change at a time, as this session's events and its sync read and write
+// it, so none of them is lost to another landing between. Sessions apart can still cross, as
+// with every key they share.
+let oakWrites = Promise.resolve()
+export function oakInTurn(change) {
+  const done = oakWrites.then(change)
+  oakWrites = done.catch(() => {})
+  return done
+}
+
+// /pokemon guide tried in this session while debug stays on
+const trying = () => Boolean(S.guideTried && S.probe)
+
+// The news Oak tells now, the oldest waiting but one Cozy mode, turned on since, sets aside,
+// or undefined
+const newsNow = () => S.oakNews.find((news) => !S.cozy || oakOf(news)?.cozy)
+
+// What Oak tells now, { says, show }, or null: a level tried, or the save's news
+const TRIED = 'tried'
+const shownNow = () => (trying() && S.guideTried.news.length > 0 ? TRIED : newsNow())
+export function oakNow() {
+  if (trying() && S.guideTried.news.length > 0) return oakOf(S.guideTried.news[0])
+  const news = newsNow()
+  return news === undefined ? null : oakOf(news)
+}
+// The news his row was drawn with, so a press lands on the news seen, never on the next one
+export function oakDrawn() {
+  S.oakShown = shownNow()
+}
+
+// A Trainer level opened, Fast Travel, key items, or something won: Oak tells it after what
+// waits already, a level taking the place of an older one, unless Cozy mode sets aside what it
+// opens
+export function oakTells($, news) {
+  return oakInTurn(() => addNews($, news))
+}
+// The same, as a change already in turn
+export async function addNews($, news) {
+  const told = oakOf(news)
+  if (!told || (S.cozy && !told.cozy)) return
+  const kept = oakNewsOf(await $.store.get('oakNews')).filter((n) => n !== news && !(Number.isInteger(n) && Number.isInteger(news)))
+  S.oakNews = trimmed([...kept, news], news)
+  await $.store.set('oakNews', S.oakNews)
+}
+
+// Oak's row done with, by Got it or his button, which gives the key of the tab it opens; the
+// next news waiting comes, news another session told since staying for its turn. A second
+// press before his row is drawn again does nothing.
+export function oakDone($, show) {
+  return oakInTurn(() => doneNow($, show))
+}
+async function doneNow($, show) {
+  const shown = S.oakShown
+  if (shown === undefined || shown === null || shown !== shownNow()) return null
+  S.oakShown = null
+  const told = oakNow()
+  if (shown === TRIED) S.guideTried = { ...S.guideTried, news: S.guideTried.news.slice(1) }
+  else {
+    S.oakNews = oakNewsOf(await $.store.get('oakNews')).filter((news) => news !== shown)
+    await $.store.set('oakNews', S.oakNews)
+  }
+  return show ? (told?.show?.key ?? null) : null
+}
+
+// What each tab is for, said atop it the first time it opens
+const INTROS = {
+  [DEX_PANE_ID]: 'The Pokédex: every gen 1 mon you have seen or caught. Click one for its entry and how to get it.',
+  [BOX_PANE_ID]: 'Your Box: every mon you caught, hatched, or raised. Click one for its card, and to put it on show.',
+  [PARTY_PANE_ID]: 'Your Party: up to five mons that come out as Claude starts a subagent, and from Trainer Lv. 8 your buddies, who walk beside your mon.',
+  [BAG_PANE_ID]: 'Your Bag: items from catches, Bugs, and presents. Click one to see what it does and use it; key items come as you go.',
+  [GARDEN_PANE_ID]: 'Your Garden: plant berries, and your work waters them. A ripe berry fills twice as much at its feed.',
+  [GYMS_PANE_ID]: 'The Gyms: beat the eight leaders one by one with your work, for badges and TMs. Each opens once a mon of yours is strong enough.',
+  [JOURNAL_PANE_ID]: 'Your Journal: your days with your mons, written down for you, each day summed up as it ends.',
+  [FRIENDS_PANE_ID]: 'Friends: swap codes with friends, and their partner visits you. Send a thank-you or a cheer, and a Mystery box once your Bag opens.',
+  [CARD_PANE_ID]: 'Your Trainer Card: your records, badges, ribbons, and medals, and under them your journey and next goals.',
+  [MAP_PANE_ID]: 'Kanto: your journey moves on a place a day of work. Click a place for its mons and who waits there.',
+  [SETTINGS_PANE_ID]: 'Settings: how the mod looks and plays. Anything here can be changed again any time.',
+}
+
+// What a tab is for, while its first look waits in a save the guide started, or in this
+// session's try of it, or null
+export function introOf(id) {
+  if (!INTROS[id]) return null
+  if (trying()) return S.guideTried.seen.includes(id) ? null : INTROS[id]
+  return S.tutorial && S.guided && !S.tipsSeen.includes('tab-' + id) ? INTROS[id] : null
+}
+// The rows a tab's first look takes atop it, columns wide: its words wrapped beside a plain
+// Got it in a frame, and the gap under them; none once seen
+const INTRO_SIDE = 12
+const INTRO_FRAME_ROWS = 2
+export function introRows(id, columns) {
+  const intro = introOf(id)
+  if (!intro) return 0
+  const width = Math.max(10, columns - INTRO_SIDE)
+  const length = ('💡 ' + intro).length
+  // Words wrap at spaces, so a line of slack once they wrap at all
+  return Math.ceil(length / width) + (length > width ? 1 : 0) + INTRO_FRAME_ROWS + 1
+}
+// The rows a tab has for itself under its first look
+export const roomUnderIntro = (e) => e.props.scroll.bodyRows - introRows(e.requestId, e.props.bodyColumns)
+
+export function introSeen($, id) {
+  if (!trying()) return markSeen($, 'tab-' + id)
+  S.guideTried = { ...S.guideTried, seen: [...S.guideTried.seen, id] }
+  return Promise.resolve(true)
+}
+
+// /pokemon guide [level|travel|key|queue]|off, with debug on: Professor Oak tells a Trainer
+// level now, the second or the one named, Fast Travel, a key item, or three news in turn, and
+// each tab shows its first look, in this session alone and with nothing saved, for a save past
+// them; off, or debug off, ends it. Null with debug off, so it answers as an unknown command.
+const queueTried = () => ['badge:misty:2', keyNews(['Great Ball']), 'story:tower']
+const LEVELS_TOLD = Object.keys(OAK).map(Number).filter(Number.isInteger)
+export async function guideCommand($, typed) {
+  if (!S.probe) return null
+  if (typed === 'off') {
+    S.guideTried = null
+    panesChanged()
+    $.ui.invalidate('ui.render')
+    return { text: "Professor Oak and the tabs' first looks are put away." }
+  }
+  const level = typed === '' ? LEVELS_TOLD[0] : typed === 'travel' ? typed : typed === 'key' ? keyNews([KEY_ITEMS.flash.name]) : Number(typed)
+  const span = LEVELS_TOLD[0] + ' to ' + LEVELS_TOLD.at(-1)
+  const news = typed === 'queue' ? queueTried() : [level]
+  if (!news.every(oakOf)) return { text: 'Professor Oak tells Trainer Lv. ' + span + ', travel, key, or queue.' }
+  S.guideTried = { news, seen: [] }
+  panesChanged()
+  $.ui.invalidate('ui.render')
+  if (typed === 'queue') return { text: 'Professor Oak tells three news in turn under the scene, a badge, the key item it brought, and a reward of the story, Got it bringing the next, in this session. /pokemon guide off ends it.' }
+  return { text: 'Professor Oak tells ' + (level === 'travel' ? 'Fast Travel' : typed === 'key' ? 'a key item' : 'Trainer Lv. ' + level) + ' under the scene, and each tab shows its first look, in this session. /pokemon guide <' + LEVELS_TOLD[0] + '-' + LEVELS_TOLD.at(-1) + '> tells another level, /pokemon guide off ends it.' }
+}
+
+// The next Trainer level that opens something for the mode, or null
+export const nextUnlock = () => (S.trainerLevel === null ? null : (TRAINER_LEVELS.find((l) => l.level > S.trainerLevel && (!S.cozy || OAK[l.level]?.cozy)) ?? null))
+// Like "Lv. 2 in 12 XP: 📦 Box, 📕 Pokédex"
+export const unlockWords = (step) => 'Lv. ' + step.level + ' in ' + Math.max(0, step.xp - S.trainerXp) + ' XP: ' + step.unlocks.map((unlock) => unlock.join(' ')).join(', ')
+
+// The Today line's next step for a new trainer, till the Trainer Card's Journey tells it, and
+// in Cozy mode, which sets the card aside, while Cozy has more to open; or null
+export function earlyGoal() {
+  if (isOpen('card') && !S.cozy) return null
+  const step = nextUnlock()
+  return step ? '⭐ ' + unlockWords(step) : null
+}
+export const EARLY_XP = 'Trainer XP comes from the turns Claude answers, catches, levels, evolutions, Eggs hatched, pets and feeds, badges, and the story.'

@@ -80,9 +80,15 @@ export async function harvestGarden($) {
 
 // A berry from the garden for a feed, taken from the bag, the rarest first, or null with none
 export async function takeGardenBerry($) {
-  if (S.cozy) return null
-  const bag = bagOf(await $.store.get('bag'))
+  const berry = gardenBerryIn(bagOf(await $.store.get('bag')))
+  if (!berry || !(await takeItem($, berry.item))) return null
+  return berry
+}
+
+// The garden berry the next feed takes from bag, the best one there, or null with none or in
+// Cozy mode, which sets the bag aside
+export function gardenBerryIn(bag) {
+  if (S.cozy || !bag) return null
   const item = [...BERRY_ITEMS].reverse().find((i) => bag[i])
-  if (!item || !(await takeItem($, item))) return null
-  return Object.values(GARDEN_BERRIES).find((b) => b.item === item)
+  return item ? Object.values(GARDEN_BERRIES).find((b) => b.item === item) : null
 }

@@ -11,7 +11,7 @@ import { bumpStat, STATS } from '../meters.js'
 import { displayName } from '../names.js'
 import { presentsOf } from '../present.js'
 import { questsOf } from '../quests.js'
-import { HEAL_MS, nameOf } from '../records.js'
+import { HEAL_MS, nameOf, stoneEvolutionsReady } from '../records.js'
 import { currentMode, modeOf } from '../modes.js'
 import { routeOf } from '../routes.js'
 import { MONS } from '../sprites.js'
@@ -36,6 +36,10 @@ import { focusOf, focusOn } from '../focus.js'
 import { loadTrip, tellFastTravel } from './routing.js'
 import { gymSwitched } from './gyms.js'
 import { maybeVisit } from './friending.js'
+import { oakInTurn, oakNewsOf } from './guide.js'
+import { tellKeyItems } from './keynews.js'
+import { oakExplains } from './lore.js'
+import { bagOf } from '../items.js'
 
 // Saves both meters as they are now before the drain rate changes, so the slower
 // rate only covers the time asleep. The buddies are tucked in and woken with the mon.
@@ -199,8 +203,14 @@ async function syncBonuses($) {
   S.dexTypesOpen = typesOpen
   // A trip another session began or ended, and the places it worked a day at
   await loadTrip($)
-  await tellFastTravel($)
   S.bikeOn = (await $.store.get('bicycle')) !== false
+  // Professor Oak's news told or done with in another session, read in turn with this one's
+  await oakInTurn(async () => {
+    const oak = oakNewsOf(await $.store.get('oakNews'))
+    if (JSON.stringify(oak) === JSON.stringify(S.oakNews)) return
+    S.oakNews = oak
+    $.ui.invalidate('ui.render')
+  })
   // Toasts and focus as another session set them, focus over told once, as this sync finds
   // it ended since the last
   S.toastsImportant = (await $.store.get('toasts')) === 'important'
@@ -239,6 +249,13 @@ async function syncBonuses($) {
   const fame = leagueStateOf(await $.store.get('league')).fame
   if (fame.length > S.league.fame.length) S.league = { ...S.league, fame }
   S.caughtCount = Math.max(S.caughtCount, caughtCountOf(await $.store.get('dex')))
+  // Fast Travel opened, and key items earned, once the story, the errands, and the badges are
+  // as saved
+  await tellFastTravel($)
+  await tellKeyItems($)
+  // A stone's or a trade's evolution ready, its ✨ Evolve button showing, has Oak tell the ways
+  // a mon evolves
+  if (stoneEvolutionsReady(bagOf(await $.store.get('bag'))).length > 0) await oakExplains($, 'evolveWays')
   S.restedTurns = Number(await $.store.get('rested')) || 0
   S.luckyTurns = Number(await $.store.get('lucky')) || 0
   S.sootheTurns = Number(await $.store.get('soothe')) || 0

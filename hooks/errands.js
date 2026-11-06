@@ -8,7 +8,7 @@
 // it brought back under revived. Cozy mode sets them aside, as it does the places.
 
 import { dexKey } from './dex.js'
-import { displayName } from './names.js'
+import { andList, displayName } from './names.js'
 import { S } from './state.js'
 import { MON_TYPES } from './types.js'
 
@@ -50,7 +50,7 @@ export const ERRANDS = {
     task: (count) => 'Dig out the other fossil: ' + count + ' turns of work',
     meet: "You again! I can't get the other fossil out on my own. Another 25 turns of digging?",
     thanks: "There, it's out. Take it, it's yours. The Cinnabar Lab can bring it back to life!",
-    gives: (e) => ERRANDS.dig.picks.find((p) => p !== e.dig.pick),
+    gives: (e) => ERRANDS.dig.picks.find((p) => p !== e.dig?.pick),
   },
   amber: {
     npc: 'museum', who: 'Museum Scientist', short: 'Museum', at: 'Route 3', opens: 'bag', goal: 3, on: 'caught', after: () => Boolean(S.gyms.brock), waits: "after Brock's badge",
@@ -136,8 +136,17 @@ export function errandsOf(saved) {
 // Whether an errand's task is done, and whether it has given what it gives
 export const isFinished = (key, e) => (e?.done ?? 0) >= ERRANDS[key].goal
 export const isGiven = (e) => typeof e?.given === 'number'
-// One done, waiting for you to pick what it gives, or a trade waiting for you to make it
-export const isPicking = (key, e) => Boolean(ERRANDS[key].picks || ERRANDS[key].trade) && isFinished(key, e) && !isGiven(e)
+// A task with no choice in what it gives, its reward waiting for your Take once done: a count
+// of catches, care, or work, the Lab's too; a gift given as it is met has none
+export const isClaim = (key) => !ERRANDS[key].picks && !ERRANDS[key].trade && ERRANDS[key].goal > 0
+// One done, waiting for you to pick what it gives or take it, or a trade waiting for you to
+// make it
+export const isPicking = (key, e) => Boolean(ERRANDS[key].picks || ERRANDS[key].trade || isClaim(key)) && isFinished(key, e) && !isGiven(e)
+// What a done task gives, mons by their keys and items by their names: the Lab the mons of the
+// fossils it took, the rest their one gift
+export const rewardsOf = (key, errands) => (ERRANDS[key].again ? (errands[key]?.took ?? []).map((fossil) => FOSSILS[fossil]) : [ERRANDS[key].gives(errands)])
+// A done task's rewards in words, like "the Old Amber" or "Omanyte and Kabuto"
+export const rewardWords = (key, errands) => andList(rewardsOf(key, errands).map((r) => (FOSSILS[r] ? 'the ' + r : displayName(r))))
 
 // The errands met and still running, or done and waiting on a pick
 export const runningErrands = (errands) => Object.keys(ERRANDS).filter((key) => errands[key] && !isGiven(errands[key]))
@@ -199,9 +208,11 @@ export const picksWords = (key) => ERRANDS[key].picks.map(pickLabel).join(' or '
 export const pickHint = (key) =>
   ERRANDS[key].trade
     ? 'Trade ' + anOf(ERRANDS[key].trade.wants) + ' for their ' + displayName(ERRANDS[key].trade.gives) + ' on their day in the Pokémon tab, or with /pokemon pick ' + ERRANDS[key].trade.wants + '.'
-    : 'Pick ' + picksWords(key) + ' in the Pokémon tab, or with /pokemon pick.'
+    : isClaim(key)
+      ? 'Take ' + rewardWords(key, S.errands) + ' in the Pokémon tab, or with /pokemon pick.'
+      : 'Pick ' + picksWords(key) + ' in the Pokémon tab, or with /pokemon pick.'
 // What a waiting errand asks of you, in a word
-export const pickWord = (key) => (ERRANDS[key].trade ? 'trade' : 'pick')
+export const pickWord = (key) => (ERRANDS[key].trade ? 'trade' : isClaim(key) ? 'take' : 'pick')
 // How a mon only given comes, a trade's or a pick's, or null
 export function givenHow(mon) {
   const errand = Object.values(ERRANDS).find((e) => e.picks?.includes(mon) || e.trade?.gives === mon)

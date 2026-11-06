@@ -103,6 +103,9 @@ export function clearSky() {
 
 // With /pokemon weather off it never rains, drawn or bringing a mon
 export const isRaining = () => S.weatherOn && S.tick < S.rainUntil
+// A downpour: rain with the errors still coming, DOWNPOUR_FAILS of them close together
+const DOWNPOUR_FAILS = 6
+export const isDownpour = () => isRaining() && S.failedAt.length >= DOWNPOUR_FAILS
 // In Winter the rain falls as snow
 export const isSnowing = (ms) => isRaining() && activeEvent(ms)?.sky === 'snow'
 

@@ -480,7 +480,7 @@ export async function dexPaneProps($, fit) {
   // Today's place and the mons of it still to catch, and the map of the routes once turned
   // on, but not in Cozy mode, which sets them aside
   const place = S.cozy ? null : placeLine(dex)
-  const map = mapShown ? mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex() }) : null
+  const map = mapShown ? mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex(), known: (i) => S.toured.has(i) }) : null
   // Each type's species caught, as its Type Medal counts them, but not in Cozy mode
   const types = S.cozy ? null : typeMedals(dex)
   return { ...page, daily: monOfDay(dex, now), goals: daily ? [...page.goals, daily] : page.goals, place, map, types, dex }

@@ -18,6 +18,7 @@ import { nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isOpen, shutReply } from '../trainerlevel.js'
+import { introOf, roomUnderIntro } from './guide.js'
 import { plotSvg } from '../garden-art.js'
 import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { GYMS, gymFoe, LEAGUE_OPENS_AT, nextGym, titled } from '../gyms.js'
@@ -53,6 +54,7 @@ import { loadPartyPicks } from './loading.js'
 import { inParty } from '../team.js'
 import { bagNow } from './bag.js'
 import { cardScreen } from './cardpane.js'
+import { notYet, travelShut } from './routing.js'
 
 // A leader's picture in the Gyms tab, as big as Professor Oak in the welcome, and the shade
 // of a mon of theirs not seen yet, as the Pokédex draws one
@@ -167,18 +169,18 @@ function placeCard({ Box, Text }, { title, caught, missing, complete, notes }) {
 // go to the place picked
 function travelLines(elements, { pick, journey, trip }, tab) {
   const { Text } = elements
-  if (!fastTravelOpen()) return [Text({ dimColor: true, children: ["It opens once you've worked a day at each of Kanto's " + ROUTES.length + ' places: ' + S.tourCount + ' so far.'] })]
+  if (!fastTravelOpen()) return [Text({ dimColor: true, children: [travelShut()] })]
   if (trip !== null) {
     const here = ROUTES[trip]
     return [
-      Text({ children: ['On a trip to ' + here.icon + ' ' + here.name + ' today: its wild Pokémon and fishing. The journey waits at ' + ROUTES[journey].icon + ' ' + ROUTES[journey].name + '.'] }),
+      Text({ children: ['On a trip to ' + here.icon + ' ' + here.name + ' today: its wild Pokémon and fishing, and the story and the errands waiting there. The journey waits at ' + ROUTES[journey].icon + ' ' + ROUTES[journey].name + '.'] }),
       buttonsClient(elements, 'travel-back-' + tab, [{ key: 'travel-back', label: '↩ Back to the journey', frame: FRAME_GREY }]),
     ]
   }
   if (S.trip?.day === dayKey(S.nowMs)) return [Text({ dimColor: true, children: ["Today's trip is over. Another tomorrow."] })]
   return [
-    Text({ dimColor: true, children: ["One trip a day, to any place but today's: its wild Pokémon and fishing till the day ends. The story and the errands wait on the journey."] }),
-    ...(pick !== journey ? [buttonsClient(elements, 'travel-go-' + tab, [{ key: 'travel-go', label: '✈ Travel to ' + ROUTES[pick].name, variant: 'primary', frame: FRAME_GOLD }])] : []),
+    Text({ dimColor: true, children: ["One trip a day, to a place you've worked a day at, faint on the map till then: its wild Pokémon and fishing, and the story and the errands waiting there, till the day ends."] }),
+    ...(pick === journey ? [] : S.toured.has(pick) ? [buttonsClient(elements, 'travel-go-' + tab, [{ key: 'travel-go', label: '✈ Travel to ' + ROUTES[pick].name, variant: 'primary', frame: FRAME_GOLD }])] : [Text({ children: [notYet(pick)] })]),
   ]
 }
 
@@ -188,6 +190,27 @@ const HEALTH_MS = 60 * 1000
 async function cardSave($) {
   const values = await Promise.all(CARD_KEYS.map((key) => $.store.get(key)))
   return Object.fromEntries(CARD_KEYS.map((key, i) => [key, values[i]]))
+}
+
+// A tab's tree kept for its next draw, with, the first time it opens in a save the guide
+// started, a framed line atop it on what it is for and its Got it
+function holdTab(elements, e, tree) {
+  const intro = introOf(e.requestId)
+  if (!intro) return holdPane(elements, e, tree)
+  const { Box, Text } = elements
+  const line = Box({
+    flexDirection: 'row',
+    gap: 1,
+    paddingX: 1,
+    alignItems: 'center',
+    borderStyle: 'round',
+    borderColor: 'suggestion',
+    children: [
+      Box({ flexShrink: 1, minWidth: 0, children: [Text({ children: ['💡 ' + intro] })] }),
+      buttonsClient(elements, 'intro-' + e.requestId, [{ key: 'intro-ok-' + e.requestId, label: 'Got it', plain: true }]),
+    ],
+  })
+  return holdPane(elements, e, Box({ flexDirection: 'column', gap: 1, children: [line, tree] }))
 }
 
 export function registerTabs(on) {
@@ -211,7 +234,7 @@ export function registerTabs(on) {
           ...(empty ? [Text({ children: ['Plant:'] }), buttonsClient(elements, 'garden-plant', Object.entries(GARDEN_BERRIES).map(([key, b]) => ({ key: 'garden-plant-' + key, label: b.emoji + ' ' + b.item })))] : []),
           ...(ripe ? [buttonsClient(elements, 'garden-harvest', [{ key: 'garden-harvest', label: '🧺 Pick the ripe berries', variant: 'primary', frame: FRAME_GREY }])] : []),
         ]
-    return holdPane(elements, e, Box({
+    return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
       paddingX: 1,
@@ -311,7 +334,7 @@ export function registerTabs(on) {
       pictureGrid(elements, plateau, plateau.length, 'league'),
       ...hall,
     ]
-    return holdPane(elements, e, Box({
+    return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
       paddingX: 1,
@@ -344,7 +367,7 @@ export function registerTabs(on) {
     // The save's health read again a minute at most after the last, as it reads every backup
     const now = await $.clock.now()
     if (!S.saveHealth || now - S.saveHealth.at > HEALTH_MS) S.saveHealth = { at: now, health: await saveHealth($) }
-    return holdPane(elements, e, settingsScreen(elements, e.props.bodyColumns, S.saveHealth.health))
+    return holdTab(elements, e, settingsScreen(elements, e.props.bodyColumns, S.saveHealth.health))
   })
 
   // The Pokédex, as many mons to a page as the pane has room for, each picture filling its
@@ -357,7 +380,7 @@ export function registerTabs(on) {
     if (e.surface !== 'desktop') return Text({ children: ['The Pokédex grid shows on the desktop. /pokemon dex lists it here.'] })
     const held = heldPane(e)
     if (held) return held
-    const grid = dexGrid(e.props.bodyColumns, e.props.scroll.bodyRows)
+    const grid = dexGrid(e.props.bodyColumns, roomUnderIntro(e))
     const page = await dexPaneProps($, pageFit(grid))
     const picked = page.entries.find((m) => m.key === S.dexPicked)
     const rows = pictureGrid(elements, page.entries.map((m) => ({ ...m, lines: [m.label + (m.key === page.daily ? ' 🌟' : '')] })), grid.across, 'dex')
@@ -366,7 +389,7 @@ export function registerTabs(on) {
       { key: 'dex-next', label: '▶', plain: true },
     ])
     const entry = picked ? picked.detail : ['Click a mon to see its entry.']
-    return holdPane(elements, e, Box({
+    return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
       children: [
@@ -398,7 +421,7 @@ export function registerTabs(on) {
     const gift = made?.day === dayNumber(S.nowMs) && readCode(made.code) ? { code: made.code, note: typeof made.note === 'string' ? made.note : null } : null
     const thanks = Boolean(await thanksLine($))
     const data = { code: await ownCode($), friends: friendsOf(await $.store.get('friends')), bonds: bondsOf(await $.store.get('bonds')), giftOpen: isOpen('bag'), gift, thanks, noteTyped: S.noteTyped }
-    return holdPane(elements, e, friendsScreen(elements, { ...data, columns: e.props.bodyColumns }))
+    return holdTab(elements, e, friendsScreen(elements, { ...data, columns: e.props.bodyColumns }))
   })
 
   // The Trainer Card, simple, from the save as it stands; Cozy mode sets the card aside
@@ -410,7 +433,7 @@ export function registerTabs(on) {
     if (e.surface !== 'desktop') return elements.Text({ children: ['The Trainer Card shows on the desktop. /pokemon card saves it as a page.'] })
     const held = heldPane(e)
     if (held) return held
-    return holdPane(elements, e, cardScreen(elements, await cardSave($), await $.clock.now(), e.props.bodyColumns - 2))
+    return holdTab(elements, e, cardScreen(elements, await cardSave($), await $.clock.now(), e.props.bodyColumns - 2))
   })
 
   // The party, the mon on show, and the buddies; in the terminal the list /pokemon party gives.
@@ -429,7 +452,7 @@ export function registerTabs(on) {
     const held = heldPane(e)
     if (held) return held
     await loadPartyPicks($)
-    return holdPane(elements, e, partyScreen(elements, await bagNow($), e.props.bodyColumns - 2))
+    return holdTab(elements, e, partyScreen(elements, await bagNow($), e.props.bodyColumns - 2))
   })
 
   // Kanto's map in a tab of its own, today's place over it and Fast Travel under it, while the
@@ -444,14 +467,14 @@ export function registerTabs(on) {
     if (e.surface !== 'desktop') return Text({ children: [placeLine(dex)] })
     const held = heldPane(e)
     if (held) return held
-    return holdPane(elements, e, Box({
+    return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
       paddingX: 1,
       children: [
         Text({ bold: true, children: ['🗺 Kanto'] }),
         Text({ children: [placeLine(dex)] }),
-        mapElement(elements, mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex() }), 'map'),
+        mapElement(elements, mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex(), known: (i) => S.toured.has(i) }), 'map'),
         ...travelSection(elements, dex, 'map', e.props.bodyColumns - 2),
       ],
     }))
@@ -475,7 +498,7 @@ export function registerTabs(on) {
       ...(favorite && SPRITES[favorite.name] ? [{ key: favorite.name, lines: ['Favorite'] }] : []),
       ...fresh.map((key) => ({ key, lines: ['New'] })),
     ].slice(0, pageFit(grid)).map((m) => ({ ...m, alt: nameOf(m.key), svg: stillSvg(m.key, 'default') }))
-    return holdPane(elements, e, Box({
+    return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
       children: [
@@ -506,7 +529,7 @@ export function registerTabs(on) {
     const types = [{ key: 'box-type-all', label: 'All types' }, ...TYPES.filter((t) => boxTypes.some((ts) => ts.includes(t))).map((t) => ({ key: 'box-type-' + t, label: t }))]
     if (S.boxType && !types.some((t) => t.label === S.boxType)) S.boxType = null
     const entries = boxEntries(stats, dex, bagOf(await $.store.get('bag')))
-    const grid = dexGrid(e.props.bodyColumns, e.props.scroll.bodyRows - 8)
+    const grid = dexGrid(e.props.bodyColumns, roomUnderIntro(e) - 8)
     const pages = pagesWithin(entries, pageFit(grid), (m) => m.svg.length, BOX_BUDGET)
     S.boxPage = Math.max(0, Math.min(S.boxPage, pages.length - 1))
     const picked = entries.find((m) => m.key === S.boxPicked)
@@ -577,7 +600,7 @@ export function registerTabs(on) {
           : []),
       ],
     })
-    return holdPane(elements, e, Box({
+    return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
       children: [
@@ -600,7 +623,7 @@ export function registerTabs(on) {
     const elements = $.ui.resolve(e)
     if (S.cozy) return elements.Text({ children: [cozyAside('Items').text] })
     if (e.surface !== 'desktop') return elements.Text({ children: [bagText(bagOf(await $.store.get('bag')))] })
-    return heldPane(e) ?? holdPane(elements, e, bagScreen(elements, e, await $.store.get('bag')))
+    return heldPane(e) ?? holdTab(elements, e, bagScreen(elements, e, await $.store.get('bag')))
   })
 
   // The journal pane: the latest entries by day, a page at a time, each with its mon's
@@ -625,7 +648,7 @@ export function registerTabs(on) {
       radioButtons(Object.keys(JOURNAL_FILTERS).map((name) => ({ key: 'journal-filter-' + name, label: name })), 'journal-filter-' + S.journalFilter),
     )
     const picture = (entry) => (MONS.includes(entry.mon) ? stillSvg(entry.mon, entry.kind === 'shiny' ? 'shiny' : 'default') : null)
-    const page = journalPage(journal, e.props.scroll.bodyRows, S.journalPage, (entry) => picture(entry)?.length ?? 0, JOURNAL_BUDGET)
+    const page = journalPage(journal, roomUnderIntro(e), S.journalPage, (entry) => picture(entry)?.length ?? 0, JOURNAL_BUDGET)
     S.journalPage = page.page
     const row = (entry) => {
       const svg = picture(entry)
@@ -650,6 +673,6 @@ export function registerTabs(on) {
         ] })]
       : []
     const shown = journal.length === 0 ? [Text({ dimColor: true, children: ['Nothing here yet.'] })] : [...days, ...pager]
-    return holdPane(elements, e, Box({ flexDirection: 'column', gap: 1, children: [filters, Text({ children: [all.length + ' entries in your journal.'] }), ...shown] }))
+    return holdTab(elements, e, Box({ flexDirection: 'column', gap: 1, children: [filters, Text({ children: [all.length + ' entries in your journal.'] }), ...shown] }))
   })
 }

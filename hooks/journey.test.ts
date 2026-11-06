@@ -71,12 +71,16 @@ test("the story's rewards: the Scope from the Hideout, the Poké Flute and Sooth
   expect(toasts.some((t) => t.startsWith('🔑 You got the Silph Scope from the Rocket Hideout! Shows what the ghosts at the Pokémon Tower are.'))).toBe(true)
   expect(saved.story.beats.hideout.won).toEqual(expect.any(Number))
   expect(saved.bag['Rare Candy']).toBeGreaterThanOrEqual(1)
+  // Oak tells the Scope with the rest of the reward, not on its own
+  expect(saved.oakNews).toContain('story:hideout')
+  expect(saved.oakNews).not.toContain('key:Silph Scope')
   saved.story = { ...saved.story, beats: { ...saved.story.beats, tower: { step: 2 } } }
   expect(await run($, 'story tower')).toMatch(/^You meet /)
   await clock.advance(10000)
   await beat($, clock, toasts, 'You found a Poké Flute from Mr. Fuji!')
   expect(saved.bag['Poké Flute']).toBeGreaterThanOrEqual(1)
   expect(saved.bag['Soothe Bell']).toBeGreaterThanOrEqual(1)
+  expect(saved.oakNews).toContain('story:tower')
 })
 
 test("the Trainer Card's journey: badges, story, Kanto, and Pokédex as bars, and the next three goals", () => {
