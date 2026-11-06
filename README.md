@@ -78,9 +78,9 @@ loses nothing: what one mode sets aside waits for you in the others.
 | Wild mons | Can hit back | Can hit back | Never hit back |
 | Fainting and running away | If you neglect it or lose a fight | Same | Never |
 | Items, Eggs, presents, quests, gyms, garden, trades, thanks and cheers, routes, errands, story, ribbons | Yes | Yes | Set aside |
-| The Friends tab | Yes | Yes | Set aside; friends' partners still visit, their gifts going to the Bag |
-| Buddy visits | Yes | Yes | Yes, but spars and gifts |
-| Autos (catch, hatch, feed, pet) | Off until you turn them on | Same | On |
+| The Friends, Party, and Card tabs | Yes | Yes | Set aside; friends' partners still visit, their gifts going to the Bag |
+| Buddy visits | Yes | Yes | Yes, without spars, gifts, or a growing bond |
+| Autos (catch, hatch, open, feed, pet) | Off until you turn them on | Same | On |
 | Toasts | Everything, or the important ones | Everything, or the important ones | Only the big moments |
 
 ### Your mon
@@ -88,14 +88,28 @@ loses nothing: what one mode sets aside waits for you in the others.
 ![A few mons: Bulbasaur, Charmander, Squirtle, Pikachu, Eevee, Dragonair, and a shiny Gengar](docs/box.svg)
 
 Your mon walks beside the transcript and acts out what Claude does. Pet it and feed it now and
-then, and it grows with every answered turn, until one day it evolves.
+then, and it grows with every answered turn, until one day it evolves. Each kind has a favorite
+berry for you to find, a mon fond of you learns tricks to play as you pet it, and every year to
+the day after you met, a buddy brings it a cake.
 
 ### Trainer levels
 
 ![The Trainer emblem at its first levels, and the shape of what's to come](docs/emblems.svg)
 
 A new save starts with your mon alone. Everything you do earns Trainer XP, and each level opens
-something new, with an emblem that grows along. What comes next is for you to find out.
+something new, with an emblem that grows along. `/pokemon trainer` lists every level and what
+it opens, and the Today strip names what the next one brings.
+
+### Professor Oak
+
+![Professor Oak](docs/oak.svg)
+
+Professor Oak stands under the scene of the Pokémon tab with news as it comes: each Trainer
+level and what it opens, Fast Travel, each key item, rod, and badge with its TM, the story's
+rewards, and the Hall of Fame, each with a button to the tab it's about. His news waits its
+turn, Got it bringing the next. The first time something happens, like the rain, a Bug, a bite
+on the line, or a mon ready to be a buddy, he tells you once what it means, and each tab greets
+a new trainer with a word on what it's for.
 
 ### Gyms
 
@@ -114,7 +128,7 @@ Each day of work takes you to the next of Kanto's 25 places, from Route 1 to Cer
 Its scenery stands behind your mon and its buddies, its wild mons turn up more often, and some
 places have more: a legend, water to fish in, a night sky of their own, or someone blocking the
 road. Days off skip nothing, as only the days you work move you on. Along the way, key items
-come with your badges, the species you catch, and your streak of work: better balls, rods,
+come with your badges, the species you catch, the story, and your streak of work: better balls, rods,
 HMs, and a Bicycle, each told by Professor Oak as it comes. `/pokemon map` lists the places, and a map of Kanto shows in the Pokédex or
 its own Map tab. The first time a place you've worked a day at holds something for you, someone
 to meet, the story, or a place the Silph Scope or the Safari Pass opens, Fast Travel takes you on a trip a day to any place
@@ -127,7 +141,9 @@ you've worked at, for its wild Pokémon and fishing, and the story and the erran
 At some places someone asks for a hand: fossils to dig out, a few rocks to find, mons to care
 for, a clean fight to prove yourself. They stand under your mon with what they say, and their
 task moves on with your work, on any day. They thank you with a fossil to bring back to life,
-or a mon of their own. The Bag tells who still waits, and where.
+or a mon of their own, which waits under your mon for 🎁 Take or `/pokemon pick`. Traders at a
+few places swap a mon of theirs for one of yours, as in Red and Blue, asking first, and as in
+Yellow the three starters come as gifts along the way. The Bag tells who still waits, and where.
 
 ### Your rival and Team Rocket
 
@@ -137,8 +153,9 @@ Your rival waits at a few stops along the journey, always a step ahead, his team
 yours. Team Rocket has plans of its own, from Mt. Moon's fossils to Silph Co. Both come in place
 of a wild mon, and your work battles them as it does a gym's leader. Miss one on a short day,
 or lose, and they're back on your next day of work. On the Indigo League a Rocket who beats you
-takes an item from your Bag, until you beat them back. And now and then, a certain duo turns up
-with a motto.
+takes an item from your Bag, until you beat them back. Once the Silph Scope is yours, Marowak's
+ghost haunts the Pokémon Tower until your work lays it to rest. And now and then, a certain duo
+turns up with a motto.
 
 ### Wild mons and the Pokédex
 
@@ -147,6 +164,7 @@ with a motto.
 Now and then a wild mon walks in. Your work fights it for you, and once it's worn out, a Poké
 Ball catches it. A few mons come only for a reason of their own. The Pokédex keeps track of
 the 151, and each day one you haven't caught yet is the mon of the day, turning up more often.
+A middle form, like Ivysaur or Kadabra, comes wild only once you've caught its first form.
 The wild mons grow with you: the higher your Trainer level, the stronger the ones you meet, up to
 Lv. 15 to 18 at the top Trainer level, 10, and they join your box at the level you met them.
 
@@ -183,7 +201,7 @@ time trade them a mon as a code, which evolves on arrival if it's one that evolv
 ### Keeping it calm
 
 The Today strip at the top of the desktop's Pokémon tab tells the day at a glance: where you
-are, the day's quests, your streak, and the errand under way. Toasts that come together come out as
+are, the day's quests, your streak, the errand under way, and what the next Trainer level opens. Toasts that come together come out as
 one, and Settings, which you can search, can keep only the important ones. When you need to
 concentrate, focus keeps wild mons and story battles away for 30, 60, or 120 minutes, the pane
 quiet the while: its buttons as icons, the Today strip down to Today and its ▾, and the minutes left over the 🎧.
@@ -203,13 +221,14 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | Command | What it does |
 | --- | --- |
 | **Your mon** | |
+| `choose <starter>` | Choose your partner, Bulbasaur, Charmander, or Squirtle, while a new save has none yet |
 | `<mon>` | Show a mon from your box, like `/pokemon charmander` |
 | `shiny`, `default` | Show its shiny or its default colors |
-| `pet`, `feed` | Pet it, or toss it a berry |
+| `pet [buddy]`, `feed [buddy]` | Pet it, or toss it a berry; a buddy named gets it instead |
 | `sleep` | Tuck it in so its meters drain slower, or wake it |
-| `stats` | Its level, XP, evolution, meters, and friendship |
+| `stats` | Its level, XP, evolution, meters, and friendship, and once found its favorite berry and tricks |
 | `nickname <name>` | Give it a nickname |
-| `buddy <mon>`, `buddy off` | Show a mon of Lv. 30+ beside yours, one of your party's five, or put it away. A buddy comes over to your mon's strip now and then to play a game of its type or your mon's, spar, or bring a gift, and to cheer, comfort, and greet, gets the half of each berry your mon drops for it, naps under it, and cheers it on in a fight, each buddy adding 10% to its moves |
+| `buddy <mon>`, `buddy off [mon]` | Show a mon of Lv. 30+ beside yours, one of your party's five, or put one or all away. A buddy comes over to your mon's strip now and then to play a game of its type or your mon's, spar, or bring a gift, and to cheer, comfort, and greet, gets the half of each berry your mon drops for it, naps under it, and cheers it on in a fight, each buddy adding 10% to its moves. Every game they finish grows their bond: at 10 they dance, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon one of its moves now and then |
 | `center` | Get its HP back at a Pokémon Center |
 | `revive [mon]` | Take a fainted mon to a Pokémon Center |
 | `evolve [mon]`, `stop` | Evolve with a stone, a trade, or friendship, pick what Eevee becomes, or cancel |
@@ -231,7 +250,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `party up <mon>`, `party down <mon>`, `party auto`, `party picked` | Order the picks, or let the box's best come out again, or pick them yourself |
 | `party assign <agent> <mon>`, `party unassign <agent>` | Send the same mon out for every subagent of a type, like `explore`, or stop |
 | `favorite [mon]` | Pick the mon your Trainer Card shows |
-| `card [name]`, `card simple`, `card png`, `card theme <color>` | Save your Trainer Card as a web page, full or simple, or the simple one as a picture to paste anywhere, its frame red, blue, yellow, gold, or default; on the desktop the 🪪 Card tab shows it simple, picks its frame, opens the full one, and saves either |
+| `card [name]`, `card simple`, `card png`, `card theme <color>` | Save your Trainer Card as a web page, full or simple, or the simple one as a picture to paste anywhere, its frame red, blue, yellow, gold, or default; on the desktop the 🪪 Card tab shows it simple, picks its frame, opens the full one, and saves either into `~/.claude/pokemon-photos/trainer-cards`, and its 📂 opens `~/.claude/pokemon-photos`, the photos and the cards together |
 | `trade <mon>`, `trade import <code>` | Send a mon to a friend as a code, or bring one in; a trade evolution happens as it arrives |
 | `release <mon>`, `release undo [mon]` | Release a mon, so it starts over; it waits a week to be brought back |
 | `list` | Every mon name |
@@ -243,18 +262,18 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `hatch` | Hatch the Egg once it is ready |
 | `open` | Open a present |
 | `gift [note]`, `redeem <code>` | Send a friend today's Mystery box, a note hidden in its code if you like, or open theirs, one a day |
-| `friend`, `friend <code>` | Your friend code, or add a friend's: their partner drops by your scene once a day at most, leaving a berry or a Potion; on the desktop the 💌 Friends tab does it, and Mystery Gift, with buttons and fields |
+| `friend`, `friend <code>`, `friend remove <name>` | Your friend code, add a friend's, or take one off: their partner drops by your scene once a day at most, leaving a berry or a Potion; on the desktop the 💌 Friends tab does it, and Mystery Gift, with buttons and fields |
 | `thanks`, `cheer <friend>` | A thank-you for a friend's Mystery box, or a cheer for a friend, as a code they open with `redeem`: their mon warms to them twice as fast for 10 turns, and your bond grows from Acquaintance to Pal to Best Friends, the first Best Friends earning the Friendship Ribbon |
 | `event` | The event on now, or the next one |
-| `birthday <month-day>` | Save your birthday, like `12-03`, for a party and a present |
-| `quests` | Today's three quests, each worth an item |
-| `pick <what>` | Pick or take what someone you helped on an errand gives, like the Helix or the Dome Fossil |
+| `birthday <month-day>`, `birthday off` | Save your birthday, like `12-03`, for a party and a present, or forget it |
+| `quests`, `quests off`, `quests on` | Today's three quests, each worth an item, or turn them off and on |
+| `pick <what>` | Pick or take what someone you helped on an errand gives, like the Helix or the Dome Fossil, or trade with a Trader, as `pick <mon> confirm` |
 | **Your story** | |
 | `journal` | What happened to your mons lately, with a summary of each day and week |
 | `year` | Your year so far, in review |
-| `trainer` | Your Trainer level, your XP, and what the next level opens |
+| `trainer` | Your Trainer level, your XP, and what each level opens |
 | `news` | What the latest updates added |
-| `backup`, `restore [backup]`, `check` | Back up the save, bring a backup back, or look the save over: its mons, its Pokédex, and its backups |
+| `backup`, `restore [backup]`, `check` | Back up the save into `~/.claude/pokemon-mod-backups`, bring a backup back, or look the save over: its mons, its Pokédex, and its backups. The Settings tab's Save section does the same with buttons, a Restore asking a Yes first, and each new version of the mod first keeps the save as it was, as `before-<version>` |
 
 <details>
 <summary>Settings</summary>
@@ -275,7 +294,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `autoevolve`, `stones` | Evolve at its level on its own, and a button for a stone's evolution |
 | `bugs`, `events`, `weather` | Bugs from failed commands, the calendar's events, and the sky behind the scene |
 | `wander`, `emoji`, `size`, `monsize`, `images`, `motion` | How the mon moves and how it is drawn; `monsize large\|big\|medium\|small` caps how big it grows on the desktop |
-| `pane`, `width [n]` | Move the mon to a pane beside the transcript, and set its width |
+| `pane`, `width [n]`, `width auto` | Move the mon to a pane beside the transcript, and set its width, or let it fit the mon |
 | `sync` | The same mon in every open session |
 | Ctrl+X Ctrl+A | Collapse or expand the band (Claude Code's own binding) |
 
@@ -314,7 +333,10 @@ GitHub, and a caught mon's Pokédex entry and types from [PokéAPI](https://poke
 
 The item pictures in the Bag tab are built from the item sprites of
 [PokéAPI's sprites](https://github.com/PokeAPI/sprites) (`sprites/items`), cropped and
-kept in `hooks/items-art.js`; the Link Cable, which has none there, is drawn in their style.
+kept in `hooks/items-art.js`. The ones with none there are drawn in their style in
+`hooks/item-icons.js`: the Link Cable, the gyms' TMs, the rods, the balls and HMs among the key
+items, the Itemfinder, the Super Repel, the Safari Pass, the Bicycle, the Silph Scope, the
+fossils, and the berries.
 
 ## Disclaimer
 

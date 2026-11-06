@@ -24,12 +24,14 @@ test('/pokemon card png takes a picture of the simple card with a browser with n
     return { value: { exitCode: 0, stdout: '', stderr: '' } }
   })
   await startedWith($, on, SAVE(), HOUR, WINDOWS)
-  expect(await run($, 'card png')).toBe('🖼 Saved your Trainer Card as a picture: C:/Users/ash/.claude/pokemon-trainer-card-simple.png.')
+  expect(await run($, 'card png')).toBe('🖼 Saved your Trainer Card as a picture: C:/Users/ash/.claude/pokemon-photos/trainer-cards/pokemon-trainer-card-simple.png.')
   const [browser] = ran.filter((argv) => argv.some((arg) => arg.startsWith('--screenshot=')))
   expect(browser[0]).toBe('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe')
-  expect(browser).toContain('--screenshot=C:\\Users\\ash\\.claude\\pokemon-trainer-card-simple.png')
-  expect(browser.at(-1)).toBe('file:///C:/Users/ash/.claude/pokemon-trainer-card-simple.html')
-  expect(ran.at(-1)).toEqual(['explorer', '/select,C:\\Users\\ash\\.claude\\pokemon-trainer-card-simple.png'])
+  expect(browser).toContain('--screenshot=C:\\Users\\ash\\.claude\\pokemon-photos\\trainer-cards\\pokemon-trainer-card-simple.png')
+  expect(browser.at(-1)).toBe('file:///C:/Users/ash/.claude/pokemon-photos/trainer-cards/pokemon-trainer-card-simple.html')
+  // Its folder shown, as Explorer started from the host opens hidden
+  expect(ran.at(-1)[0]).toBe('powershell')
+  expect(ran.at(-1).at(-1)).toContain("$p = 'C:\\Users\\ash\\.claude\\pokemon-photos\\trainer-cards'")
 })
 
 test('with no browser to take it, the card is saved as a page and says so', { timeoutMs: 60000 }, async ($, on) => {
@@ -37,7 +39,7 @@ test('with no browser to take it, the card is saved as a page and says so', { ti
   on('fs.exists', () => ({ value: false }))
   on('process.run', () => ({ value: { exitCode: 1, stdout: '', stderr: '' } }))
   await startedWith($, on, SAVE(), HOUR, WINDOWS)
-  expect(await run($, 'card png')).toBe("Couldn't take a picture with a browser, so the card is saved as a page: C:/Users/ash/.claude/pokemon-trainer-card-simple.html.")
+  expect(await run($, 'card png')).toBe("Couldn't take a picture with a browser, so the card is saved as a page: C:/Users/ash/.claude/pokemon-photos/trainer-cards/pokemon-trainer-card-simple.html.")
 })
 
 test('/pokemon check tells the save healthy or what is wrong, and Settings shows it in a Save section', { timeoutMs: 60000 }, async ($, on) => {

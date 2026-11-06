@@ -1,6 +1,7 @@
 // /pokemon photo and the pane's 📷: the scene as it's drawn now, the mon with its foe or its
 // party and today's place, its buddies' rows under it, saved as a page under
-// ~/.claude/pokemon-photos named by the moment, with a caption, and opened in the browser.
+// ~/.claude/pokemon-photos named by the moment, with a caption, and opened in the browser. The
+// Trainer Cards saved go in a folder of their own in it, so the pictures are all in one place.
 
 import { claudeDir } from '../backups.js'
 import { buddySvg, svgNow } from '../paint.js'
@@ -18,8 +19,18 @@ const STYLE =
 const escaped = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const two = (n) => String(n).padStart(2, '0')
 
-export async function photoCommand($) {
+// The folder the photos go in, and the Trainer Cards' folder in it, or null with no home folder
+export async function photosDir($) {
   const dir = await claudeDir($)
+  return dir ? dir + '/pokemon-photos' : null
+}
+export async function cardsDir($) {
+  const dir = await photosDir($)
+  return dir ? dir + '/trainer-cards' : null
+}
+
+export async function photoCommand($) {
+  const dir = await photosDir($)
   if (!dir) return { text: 'No home folder to save the photo in.' }
   const when = new Date(await $.clock.now())
   const day = when.getFullYear() + '-' + two(when.getMonth() + 1) + '-' + two(when.getDate())
@@ -27,7 +38,7 @@ export async function photoCommand($) {
   const place = visitNow()
   const caption = [nameOf(S.mon) + ', Lv. ' + levelOf(S.mon), ...(place ? [place.icon + ' ' + place.name] : []), day + ' ' + time].join(' · ')
   const shots = [svgNow(), ...S.buddies.filter((b) => b.shown).map(buddySvg)].map((svg) => '<div class="shot">' + svg + '</div>').join('\n')
-  const path = dir + '/pokemon-photos/' + day + '_' + time.replace(':', '-') + '-' + two(when.getSeconds()) + '.html'
+  const path = dir + '/' + day + '_' + time.replace(':', '-') + '-' + two(when.getSeconds()) + '.html'
   await $.fs.write(path, PAGE_HEAD + '<title>' + escaped(caption) + '</title>\n' + STYLE + '<figure>\n' + shots + '\n<figcaption>' + escaped(caption) + '</figcaption>\n</figure>\n')
   const { exitCode } = await openOnHost($, path)
   return { text: '📷 Photo saved to ' + path + (exitCode === 0 ? ' and opened.' : '.') }

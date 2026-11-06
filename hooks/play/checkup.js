@@ -40,7 +40,7 @@ export async function saveHealth($) {
   else if (now - slots[0].at > STALE_BACKUP_MS) problems.push('The newest backup is ' + agoWords(slots[0].at, now) + ': /pokemon backup makes a fresh one.')
   const backups = slots.length === 0 ? 'no backups' : slots.length + (slots.length === 1 ? ' backup' : ' backups') + ', newest ' + agoWords(slots[0].at, now)
   const summary = mons + (mons === 1 ? ' mon' : ' mons') + ', ' + caught + ' of 151 caught, ' + backups
-  return { healthy: problems.length === 0, summary, problems, backups: slots.slice(0, 5).map(backupLine), dir }
+  return { healthy: problems.length === 0, summary, problems, backups: slots.slice(0, 5).map((s) => ({ slot: s.slot, at: s.at, line: backupLine(s) })), dir }
 }
 
 // /pokemon check: the save's health in a few lines

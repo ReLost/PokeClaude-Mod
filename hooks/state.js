@@ -342,6 +342,16 @@ export const S = {
   tradeAsk: null,
   // The debug probe's stretch being counted, as play/probe.js keeps it, or null with debug off
   probe: null,
+  // Each pane's draws timed, by id, by the measure started at drawPerfSince, till drawPerfUntil
+  // while it runs, or as it ended at drawPerfEnded, as play/drawperf.js keeps them
+  drawPerf: new Map(),
+  drawPerfSince: null,
+  drawPerfUntil: null,
+  drawPerfEnded: null,
+  // When each tab's fresh draw began, by id, for its timing
+  drawStarts: new Map(),
+  // The backup a Restore in the Settings tab asks to bring back, till its Yes, or null
+  restoreAsk: null,
   garden: null,
   gardenWater: 0,
   // A button for a stone's or a trade's evolution the mon is ready for, as /pokemon stones sets

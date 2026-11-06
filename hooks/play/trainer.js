@@ -1,7 +1,7 @@
 // The Trainer Card and the save's backups: /pokemon favorite, card, backup, and restore,
 // and opening the card in the browser.
 
-import { backUp, claudeDir, listBackups, restore, snapshot } from '../backups.js'
+import { backUp, listBackups, restore, snapshot } from '../backups.js'
 import { CARD_THEMES, cardHtml } from '../card.js'
 import { clampX } from '../layout.js'
 import { displayName } from '../names.js'
@@ -12,6 +12,7 @@ import { isGone } from '../status.js'
 import { backupLine, backupsText, orList } from '../texts.js'
 import { fleeWild } from './battling.js'
 import { syncBuddies } from './buddying.js'
+import { cardsDir } from './photo.js'
 import { loadSave, settleShown } from './loading.js'
 import { leavePane, openPane, PANE_ID } from './panes.js'
 import { freshen, holdRecords, releaseRecords } from './saving.js'
@@ -83,10 +84,10 @@ export const trainerNameOf = (typed) => [...typed.replace(/\p{C}/gu, '')].slice(
 const CARD_HEAD = '<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
 const NO_HOME = { text: 'No home folder to save the Trainer Card in.' }
 
-// The Trainer Card saved as a page under ~/.claude, from the save as it stands, the full one
-// or the simple one beside it. Answers its path, or null with no home folder.
+// The Trainer Card saved as a page in the photos' folder of cards, from the save as it stands,
+// the full one or the simple one beside it. Answers its path, or null with no home folder.
 async function saveCard($, simple = false) {
-  const dir = await claudeDir($)
+  const dir = await cardsDir($)
   if (!dir) return null
   const path = dir + (simple ? '/pokemon-trainer-card-simple.html' : '/pokemon-trainer-card.html')
   await $.fs.write(path, CARD_HEAD + cardHtml(await snapshot($), await $.clock.now(), simple))
@@ -138,10 +139,11 @@ async function browsersOf($, windows) {
   return ['google-chrome', 'chromium', 'chromium-browser', 'microsoft-edge']
 }
 
-// A file shown in its folder: selected in Explorer on Windows and the Finder on macOS, its
-// folder opened elsewhere
+// A file shown in its folder: its folder opened in Explorer on Windows, as Explorer run from the
+// host to select it opens hidden, selected in the Finder on macOS, and its folder opened
+// elsewhere
 function revealOnHost($, path, windows) {
-  if (windows) return $.process.run(['explorer', '/select,' + path.replaceAll('/', '\\')])
+  if (windows) return openOnHost($, path.replace(/\/[^/]*$/, ''), true)
   return $.process.run(['open', '-R', path]).catch(() => $.process.run(['xdg-open', path.replace(/\/[^/]*$/, '')]))
 }
 
@@ -174,10 +176,31 @@ export async function cardCommand($, trainer) {
   return { text: 'Saved your Trainer Card to ' + path + '. Ask Claude to publish it as an Artifact to share it.' }
 }
 
-// Open a file in the app the host opens it with: the shell's file handler on Windows, open on macOS, and
-// xdg-open elsewhere
-export async function openOnHost($, path) {
-  if ((await $.env.get('OS')) === 'Windows_NT') return $.process.run(['rundll32', 'url.dll,FileProtocolHandler', path.replaceAll('/', '\\')])
+// A folder opened in Explorer on Windows and shown: started from the host, Explorer's window
+// opens hidden, whether run straight or by cmd's start, so the shell opens it and then is told
+// to show it, once it's there, within three seconds
+const showFolderScript = (folder) => {
+  // PowerShell ends a quoted string at a curly quote as at a straight one, so each is doubled
+  const path = "'" + folder.replace(/['‘-‛]/g, '$&$&') + "'"
+  return '$p = ' + path + '; $s = New-Object -ComObject Shell.Application; $s.Open($p); for ($i = 0; $i -lt 30; $i++) { Start-Sleep -Milliseconds 100; $w = @($s.Windows() | Where-Object { $_.Document.Folder.Self.Path -eq $p }); if ($w.Count -gt 0) { $w | ForEach-Object { $_.Visible = $true }; break } }'
+}
+
+// A folder opened for a button, the reply said only when it couldn't be, what stood in the way
+// with it, or null when it opened
+export async function openFolderReply($, dir, none) {
+  if (!dir) return none
+  const opened = await openOnHost($, dir, true).catch((err) => ({ exitCode: -1, stderr: err?.message ?? String(err) }))
+  if (opened.exitCode === 0) return null
+  return "Couldn't open " + dir + (opened.stderr ? ': ' + String(opened.stderr).trim().slice(0, 120) : '.')
+}
+
+// Open a file in the app the host opens it with, or a folder: the shell's file handler on
+// Windows, or for a folder the shell's own window, open on macOS, and xdg-open elsewhere
+export async function openOnHost($, path, folder = false) {
+  // A path on a drive letter is Windows, whatever the environment tells
+  const windows = /^[A-Za-z]:[\\/]/.test(path) || (await $.env.get('OS')) === 'Windows_NT'
+  if (windows && folder) return $.process.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', showFolderScript(path.replaceAll('/', '\\'))], { timeoutMs: 15000 })
+  if (windows) return $.process.run(['rundll32', 'url.dll,FileProtocolHandler', path.replaceAll('/', '\\')])
   const { stdout } = await $.process.run(['uname', '-s'])
   return $.process.run([stdout.trim() === 'Darwin' ? 'open' : 'xdg-open', path])
 }

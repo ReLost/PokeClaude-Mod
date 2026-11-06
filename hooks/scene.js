@@ -523,7 +523,7 @@ function buddyVisit(v, rows, stayed) {
   if (v.game === 'dance') {
     // Turning about in turn, hopping, notes rising between them
     const steps = danceAt(stayed)
-    const note = stamp(between - 1 + (Math.floor(stayed / 8) % 2 === 0 ? -2 : 2), Math.max(0, over(NOTE.length) - (stayed % 16) / 4), NOTE, NOTE_COLORS)
+    const note = stamp(between - 1 + (Math.floor(stayed / 8) % 2 === 0 ? -2 : 2), Math.max(0, over(NOTE.length) - Math.floor((stayed % 16) / 4)), NOTE, NOTE_COLORS)
     return { stamps: [note], facing: steps.buddy, hop: steps.buddyHop }
   }
   if (v.game === 'ride') {

@@ -1,4 +1,6 @@
 import { test, expect, mock } from '../tests/kit.ts'
+import { pressButton } from './play/buttons.js'
+import { S } from './state.js'
 
 const DIR = 'C:/Users/trainer/.claude/pokemon-mod-backups'
 // Local noon, so two hours either side is the same day wherever the test runs
@@ -15,7 +17,7 @@ const backupFile = (at: number, data: Record<string, unknown>) => JSON.stringify
 
 // A session showing Haunter with Dratini in the box, or the store given, started at now with
 // the backups in files already on disk. saved is the store and files the disk, by path.
-async function startedWith($, on, { files = {} as Record<string, string>, now = NOON, home = 'C:\\Users\\trainer', store = null as Record<string, any> | null } = {}) {
+async function startedWith($, on, { files = {} as Record<string, string>, now = NOON, home = 'C:\\Users\\trainer', store = null as Record<string, any> | null, version = null as string | null } = {}) {
   const saved: Record<string, any> = store ?? { mon: 'haunter', stats: structuredClone(STATS) }
   const toasts: string[] = []
   const clock = mock.clock(on, { now })
@@ -39,6 +41,8 @@ async function startedWith($, on, { files = {} as Record<string, string>, now = 
       .map((path) => ({ name: path.slice(at(e).length + 1), kind: 'file', size: files[path].length, mtimeMs: 0, isLink: false })),
   }))
   on('fs.read', ($, e) => {
+    // The mod's own plugin.json, its version as given
+    if (version && at(e).endsWith('/.claude-plugin/plugin.json')) return { value: JSON.stringify({ name: 'pokemon-mod', version }) }
     if (!(at(e) in files)) throw new Error('ENOENT: ' + at(e))
     return { value: files[at(e)] }
   })
@@ -303,4 +307,87 @@ test("restoring today's weekday backup from last week leaves that backup as it w
   await run($, 'restore ' + TODAY)
   expect(saved.mon).toBe('dratini')
   expect(files[DIR + '/' + TODAY + '.json']).toBe(kept)
+})
+
+// The Settings tab on the desktop, as the engine draws it
+const settingsTab = ($) =>
+  $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'settings', props: { title: 'Settings', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 120 }, view: {} } })
+const textIn = (tree) => JSON.stringify(tree)
+
+test("the Settings tab's Save section backs up now, and brings a backup back after Restore and its Yes", async ($, on) => {
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } } }
+  const { saved, files, clock, toasts } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) } })
+  saved.stats.haunter.xp = 27000
+  const tab = await settingsTab($)
+  await clock.advance(100)
+  expect(textIn(await tab.drawn())).toContain('recent-0, 2026-10-27 09:00: Dratini Lv. 15, 1 mon')
+  await tab.press({ key: 'backup-now', in: 'backup-actions' })
+  expect(read(files, 'recent-2').data.stats.haunter.xp).toBe(27000)
+  // Restore asks first, and only its Yes brings the backup back
+  const named = 'recent-0-' + (NOON - 3 * HOUR)
+  await clock.advance(100)
+  await tab.press({ key: 'backup-restore-' + named, in: 'backup-recent-0' })
+  await clock.advance(1000)
+  expect(saved.mon).toBe('haunter')
+  expect(textIn(await tab.drawn())).toContain('after backing the save up as it stands')
+  await tab.press({ key: 'backup-yes-' + named, in: 'backup-recent-0' })
+  expect(saved.mon).toBe('dratini')
+  expect(toasts.some((t) => t.startsWith('Restored recent-0'))).toBe(true)
+})
+
+test('a Restore pressed asks of the backup its button names, and has the Settings tab drawn again', async () => {
+  const draws = S.tabDraws.get('settings') ?? 0
+  await pressButton({ clock: { now: async () => 1000 } }, 'backup-restore-before-0.78.0-5')
+  expect(S.restoreAsk).toEqual({ slot: 'before-0.78.0', at: 5, asked: 1000 })
+  expect(S.tabDraws.get('settings')).toBe(draws + 1)
+  S.restoreAsk = null
+})
+
+test("a Yes clicked with its Restore, or long after, or once the backup is written over, restores nothing", async ($, on) => {
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } } }
+  const { saved, files, clock, toasts } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) } })
+  const tab = await settingsTab($)
+  const named = 'recent-0-' + (NOON - 3 * HOUR)
+  const ask = async () => {
+    await clock.advance(100)
+    await tab.press({ key: 'backup-restore-' + named, in: 'backup-recent-0' })
+    await clock.advance(1000)
+  }
+  // The second click of a double one on Restore, and the Yes it drew left as it was long after
+  await clock.advance(100)
+  await tab.press({ key: 'backup-restore-' + named, in: 'backup-recent-0' })
+  await clock.advance(100)
+  await tab.press({ key: 'backup-yes-' + named, in: 'backup-recent-0' })
+  expect(saved.mon).toBe('haunter')
+  await clock.advance(30 * 1000)
+  await tab.press({ key: 'backup-yes-' + named, in: 'backup-recent-0' })
+  expect(saved.mon).toBe('haunter')
+  expect(toasts.at(-1)).toBe('That Restore was a while ago. Press it again to be sure.')
+  // The slot written over with another backup since
+  await ask()
+  files[DIR + '/recent-0.json'] = backupFile(NOON - HOUR, older)
+  await tab.press({ key: 'backup-yes-' + named, in: 'backup-recent-0' })
+  expect(saved.mon).toBe('haunter')
+  expect(toasts.at(-1)).toBe('That backup was written over since. Pick one again.')
+})
+
+test('a new version of the mod keeps the save as it stood before it, for good, once', async ($, on) => {
+  const store = { mon: 'haunter', stats: structuredClone(STATS), versionSeen: '0.77.0' }
+  const before = structuredClone(store)
+  const { files, saved } = await startedWith($, on, { store, version: '0.78.0' })
+  expect(read(files, 'before-0.78.0')).toEqual({ at: NOON, data: before })
+  expect(saved.versionSeen).toBe('0.78.0')
+  expect(await run($, 'restore')).toContain('before-0.78.0, 2026-10-27 12:00: Haunter Lv. 27')
+})
+
+test('a backup before a version kept already stays as it is, the version seen all the same', async ($, on) => {
+  const kept = backupFile(NOON - 24 * HOUR, { mon: 'dratini' })
+  const { files, saved } = await startedWith($, on, { files: { [DIR + '/before-0.78.0.json']: kept }, store: { mon: 'haunter', stats: structuredClone(STATS), versionSeen: '0.77.0' }, version: '0.78.0' })
+  expect(files[DIR + '/before-0.78.0.json']).toBe(kept)
+  expect(saved.versionSeen).toBe('0.78.0')
+})
+
+test('the same version again keeps no second backup of its own', async ($, on) => {
+  const { files } = await startedWith($, on, { store: { mon: 'haunter', stats: structuredClone(STATS), versionSeen: '0.78.0' }, version: '0.78.0' })
+  expect(Object.keys(files).some((path) => path.includes('before-'))).toBe(false)
 })

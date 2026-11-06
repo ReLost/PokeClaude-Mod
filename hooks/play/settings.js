@@ -9,7 +9,8 @@ import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
 import { GYMS } from '../gyms.js'
 import { isOpen, roadmapLines, TRAINER_LEVELS } from '../trainerlevel.js'
 import { SETTINGS } from '../texts.js'
-import { buttonsClient, FRAME_GREY, radioButtons } from './buttons.js'
+import { buttonsClient, FRAME_GREY, radioButtons, restoreAsked } from './buttons.js'
+import { drawPerfRows, measuredMs, measureLeft, measuring } from './drawperf.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { clientKey, clientsDown } from '../clients.js'
 
@@ -145,15 +146,47 @@ const EARNED_BY = { bicycle: () => KEY_ITEMS.bicycle.earned() }
 const OPENED_BY = { difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', quests: 'quests', autogarden: 'garden', stones: 'bag', autohatch: 'eggs', autoopen: 'bag', map: 'collection' }
 
 // The Settings tab, columns wide: every setting, in its section
-// The Save section: the save's health and its newest backups, restoring left to the command
-function saveSection({ Box, Text }, health) {
+// The Save section: the save's health, a backup made now, the backups' folder opened, and the
+// newest backups, each brought back by Restore and then Yes, the save as it stands backed up
+// first
+function saveSection(elements, health) {
+  const { Box, Text } = elements
+  const asked = restoreAsked()
+  const restore = ({ slot, at, line }) =>
+    Box({
+      flexDirection: 'row',
+      gap: 1,
+      alignItems: 'center',
+      children: [
+        Text({ dimColor: true, children: [line] }),
+        buttonsClient(elements, 'backup-' + slot, [asked === slot + '-' + at ? { key: 'backup-yes-' + slot + '-' + at, label: 'Yes, restore', variant: 'primary', frame: FRAME_GREY } : { key: 'backup-restore-' + slot + '-' + at, label: 'Restore', frame: FRAME_GREY }]),
+      ],
+    })
   const lines = [
     Text({ children: [(health.healthy ? '✅ Healthy: ' : '⚠ ') + health.summary + '.'] }),
     ...health.problems.map((problem) => Text({ color: 'warning', children: [problem] })),
-    ...(health.backups.length > 0 ? [Text({ dimColor: true, children: ['Newest backups, in ' + health.dir + ':'] }), ...health.backups.map((line) => Text({ dimColor: true, children: ['  ' + line] }))] : []),
-    Text({ dimColor: true, children: ['/pokemon backup makes one, /pokemon restore <backup> brings one back.'] }),
+    ...(health.dir ? [buttonsClient(elements, 'backup-actions', [{ key: 'backup-now', label: '💾 Back up now', frame: FRAME_GREY }, { key: 'backup-folder', label: '📂 Open the folder', frame: FRAME_GREY }])] : []),
+    ...(health.backups.length > 0 ? [Text({ dimColor: true, children: ['Newest backups, in ' + health.dir + ':'] }), ...health.backups.map(restore)] : []),
+    ...(asked ? [Text({ color: 'warning', children: ['Restoring brings back that backup in place of the save, after backing the save up as it stands.'] })] : []),
   ]
-  return Box({ flexDirection: 'column', children: [Text({ bold: true, children: ['💾  SAVE'] }), Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', children: lines })] })
+  return Box({ flexDirection: 'column', children: [Text({ bold: true, children: ['💾  SAVE'] }), Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', gap: 1, children: lines })] })
+}
+
+// While debug is on, how long each pane takes to draw, as drawperf.js times them
+// Each draw timed while a measure runs, started by its button: how often, how long, and the size
+// of its last tree, the last measure's numbers kept once it ends
+function perfSection(elements) {
+  const { Box, Text } = elements
+  const rows = drawPerfRows(S.nowMs)
+  const round = (n) => (n < 10 ? n.toFixed(1) : String(Math.round(n)))
+  const lines = rows.map((r) => Text({ children: [r.name.padEnd(13) + round(r.perMinute) + '/min  ·  mean ' + round(r.meanMs) + ' ms  ·  max ' + r.maxMs + ' ms  ·  ' + round(r.kb) + ' KB'] }))
+  const about = measuring()
+    ? 'Timing each draw, ' + measureLeft(S.nowMs) + ' s left: how often, how long, and the size of its last tree.'
+    : rows.length > 0
+      ? 'Each draw over ' + Math.round(measuredMs(S.nowMs) / 1000) + ' s of measuring: how often, how long, and the size of its last tree.'
+      : 'Nothing is timed till you measure: two minutes of each draw timed.'
+  const button = measuring() ? { key: 'drawperf-stop', label: '⏹ Stop', frame: FRAME_GREY } : { key: 'drawperf-start', label: '⏱ Measure', frame: FRAME_GREY }
+  return Box({ flexDirection: 'column', children: [Text({ bold: true, children: ['⏱  DRAWING'] }), Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', children: [Text({ dimColor: true, children: [about] }), buttonsClient(elements, 'drawperf', [button]), ...lines] })] })
 }
 
 export function settingsScreen(elements, columns, health = null) {
@@ -194,5 +227,6 @@ export function settingsScreen(elements, columns, health = null) {
   })
   // While searching, the trainer's level steps aside for the settings found
   const save = health && S.settingsFilter === '' ? [saveSection(elements, health)] : []
-  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: ['Settings'] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...save, ...nothing] })
+  const perf = S.probe && S.settingsFilter === '' ? [perfSection(elements)] : []
+  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: ['Settings'] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...save, ...perf, ...nothing] })
 }

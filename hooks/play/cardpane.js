@@ -100,6 +100,7 @@ export function cardScreen(elements, save, at, columns) {
         { key: 'card-save-simple', label: '💾 Save the simple card', frame: FRAME_GREY },
         { key: 'card-png', label: '🖼 Save it as a picture', frame: FRAME_GREY },
         { key: 'card-save-full', label: '💾 Save the full card', frame: FRAME_GREY },
+        { key: 'card-folder', label: '📂 Open the photos', frame: FRAME_GREY },
       ]),
       sectionBreak(elements, '🧭 JOURNEY', columns),
       Box({ flexDirection: 'column', children: journeyBars().map((line) => Text({ children: [line] })) }),

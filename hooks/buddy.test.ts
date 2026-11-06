@@ -789,6 +789,24 @@ test("an evolution carries the mon's bonds with its buddies along", { timeoutMs:
   expect(saved.buddyBonds).toEqual({ 'charmeleon+dratini': 12, 'dratini+onix': 3 })
 })
 
+test("a dance draws at any tick, not just a frame's, its notes on whole pixels", { timeoutMs: 120000 }, async ($, on) => {
+  const { clock } = await startedWith($, on, { buddy: 'dratini', debug: true, showAll: true, buddyBonds: { 'dratini+haunter': 60 } }, new Date(2026, 5, 15, 12).getTime())
+  const view = await pane($, 'desktop', 60, 100)
+  await clock.advance(25000)
+  let reply = await run($, 'play dance')
+  for (let k = 0; k < 20 && reply.startsWith('No buddy'); k++) {
+    await clock.advance(2000)
+    reply = await run($, 'play dance')
+  }
+  expect(reply).toMatch(/^Dratini comes/)
+  // A draw between frames, as any redraw may ask for, finds the scene whole
+  for (let k = 0; k < 400; k++) {
+    await clock.advance(50)
+    const scene = nodesOf(await view.drawn()).filter((n) => n.type === 'Svg')[0]
+    expect(typeof (scene.props ?? scene).source).toBe('string')
+  }
+})
+
 test('every kind of visit and game draws its frames from walking in to walking out', { timeoutMs: 300000 }, async ($, on) => {
   const { clock } = await startedWith($, on, { buddy: 'dratini', debug: true, showAll: true, buddyBonds: { 'dratini+haunter': 60 } }, new Date(2026, 5, 15, 12).getTime())
   const view = await pane($, 'desktop', 60, 100)

@@ -404,7 +404,7 @@ test('the Trainer Card tab shows the card simple, picks its frame, and saves the
   expect(JSON.stringify(await tab.drawn())).toContain('"borderColor":"#2f5fb8"')
   await tab.press({ key: 'card-save-simple', in: 'card-actions' })
   await tab.press({ key: 'card-save-full', in: 'card-actions' })
-  const file = (name: string) => written[Object.keys(written).find((path) => path.replaceAll('\\', '/').endsWith('/.claude/' + name)) ?? '']
+  const file = (name: string) => written[Object.keys(written).find((path) => path.replaceAll('\\', '/').endsWith('/.claude/pokemon-photos/trainer-cards/' + name)) ?? '']
   expect(file('pokemon-trainer-card-simple.html')).toContain('Top of the box')
   expect(file('pokemon-trainer-card-simple.html')).not.toContain('Ribbons')
   expect(file('pokemon-trainer-card.html')).toContain('Ribbons')

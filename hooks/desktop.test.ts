@@ -48,7 +48,9 @@ async function startedWith($, on, extra: Record<string, unknown> = {}, env: Reco
     files[e.path.replaceAll('\\', '/')] = e.text
     return { value: undefined }
   })
-  on('fs.exists', () => ({ value: false }))
+  // Of all the folders only the photos' is there, once something is written in it, so nothing
+  // written is read back
+  on('fs.exists', ($, e) => ({ value: e.path.endsWith('pokemon-photos') && Object.keys(files).some((path) => path.startsWith(e.path.replaceAll('\\', '/') + '/')) }))
   on('session.start', () => ({ cwd: '/' }))
   on('session.surfaces', () => ({ value: surfaces }))
   on('command.register', () => ({ value: undefined }))
@@ -454,7 +456,7 @@ test('/pokemon card saves the Trainer Card under ~/.claude, with the gym badges 
   const stats = { ...structuredClone(STATS), dratini: { xp: 3375, nickname: 'Noodle' } }
   const gyms = { brock: { at: 1, mon: 'haunter' } }
   const { saved, files } = await startedWith($, on, { dex, stats, pets: 120, feeds: 7, favorite: 'dratini', gyms }, { USERPROFILE: 'C:\\Users\\trainer' })
-  const path = 'C:/Users/trainer/.claude/pokemon-trainer-card.html'
+  const path = 'C:/Users/trainer/.claude/pokemon-photos/trainer-cards/pokemon-trainer-card.html'
   expect(await run($, 'card Ash <Ketchum>')).toBe('Saved your Trainer Card to ' + path + '. Ask Claude to publish it as an Artifact to share it.')
   expect(saved.trainer).toBe('Ash <Ketchum>')
   const html = files[path]
@@ -485,16 +487,42 @@ test('the pane\'s card button opens the Trainer Card tab, whose button saves a f
   await view.press({ key: 'open-card', in: 'card' })
   const card = await mount($, 'card', 'Trainer Card')
   await card.press({ key: 'card-full', in: 'card-actions' })
-  expect(files['C:/Users/trainer/.claude/pokemon-trainer-card.html']).toContain('<div class="ribbon on"><i></i><b>Care</b>')
-  expect(ran).toEqual([['rundll32', 'url.dll,FileProtocolHandler', 'C:\\Users\\trainer\\.claude\\pokemon-trainer-card.html']])
+  expect(files['C:/Users/trainer/.claude/pokemon-photos/trainer-cards/pokemon-trainer-card.html']).toContain('<div class="ribbon on"><i></i><b>Care</b>')
+  expect(ran).toEqual([['rundll32', 'url.dll,FileProtocolHandler', 'C:\\Users\\trainer\\.claude\\pokemon-photos\\trainer-cards\\pokemon-trainer-card.html']])
   expect(toasts.at(-1)).toBe('Opened your Trainer Card.')
+})
+
+test("the Card tab's folder button shows the photos' folder, the cards' folder in it", async ($, on) => {
+  const { ran, files } = await startedWith($, on, {}, { OS: 'Windows_NT', USERPROFILE: 'C:\\Users\\trainer' })
+  const card = await mount($, 'card', 'Trainer Card')
+  await card.press({ key: 'card-save-simple', in: 'card-actions' })
+  expect(Object.keys(files)).toContain('C:/Users/trainer/.claude/pokemon-photos/trainer-cards/pokemon-trainer-card-simple.html')
+  await card.press({ key: 'card-folder', in: 'card-actions' })
+  expect(ran.at(-1)[0]).toBe('powershell')
+  expect(ran.at(-1).at(-1)).toContain("$p = 'C:\\Users\\trainer\\.claude\\pokemon-photos'")
+})
+
+test("the Card tab's folder button says so while there's no photo nor card yet", async ($, on) => {
+  const { ran, toasts } = await startedWith($, on, {}, { OS: 'Windows_NT', USERPROFILE: 'C:\\Users\\trainer' })
+  const card = await mount($, 'card', 'Trainer Card')
+  await card.press({ key: 'card-folder', in: 'card-actions' })
+  expect(ran.some((argv) => argv[0] === 'powershell')).toBe(false)
+  expect(toasts.at(-1)).toBe('No photos yet: a 📷 or a saved card makes the folder.')
+})
+
+test('a folder opened on Windows has its straight and curly quotes doubled, so PowerShell reads its path whole', async ($, on) => {
+  const { ran } = await startedWith($, on, {}, { OS: 'Windows_NT', USERPROFILE: "C:\\Users\\O'Bri\u2019en" })
+  const card = await mount($, 'card', 'Trainer Card')
+  await card.press({ key: 'card-save-simple', in: 'card-actions' })
+  await card.press({ key: 'card-folder', in: 'card-actions' })
+  expect(ran.at(-1).at(-1)).toContain("$p = 'C:\\Users\\O''Bri\u2019\u2019en\\.claude\\pokemon-photos'")
 })
 
 test('the card button opens the card with open on macOS and xdg-open elsewhere', async ($, on) => {
   const { ran } = await startedWith($, on, { paneButtons: true }, { HOME: '/home/ash' })
   const card = await mount($, 'card', 'Trainer Card')
   await card.press({ key: 'card-full', in: 'card-actions' })
-  expect(ran).toEqual([['uname', '-s'], ['xdg-open', '/home/ash/.claude/pokemon-trainer-card.html']])
+  expect(ran).toEqual([['uname', '-s'], ['xdg-open', '/home/ash/.claude/pokemon-photos/trainer-cards/pokemon-trainer-card.html']])
 })
 
 test('a Client the desktop says failed has every Client drawn anew under fresh keys, at once, then after a wait that doubles while faults keep coming', () => {
@@ -719,7 +747,7 @@ test('/pokemon card theme colors the frame, and saves it for later cards', async
   expect(await run($, 'card theme blue')).toMatch(/^Saved your Trainer Card/)
   expect(saved.cardTheme).toBe('blue')
   expect(saved.trainer).toBeUndefined()
-  expect(files['C:/Users/trainer/.claude/pokemon-trainer-card.html']).toContain(':root { --frame: #2f5fb8 }')
+  expect(files['C:/Users/trainer/.claude/pokemon-photos/trainer-cards/pokemon-trainer-card.html']).toContain(':root { --frame: #2f5fb8 }')
 })
 
 test('the box pane shows your mons with their levels, marks, and hearts, and a click opens a card that shows one or makes it a buddy', async ($, on) => {
@@ -1265,6 +1293,47 @@ test('in Cozy mode Professor Oak tells of a buddy without the Party tab Cozy set
   const shown = textOf(await view.drawn())
   expect(shown).toContain('/pokemon buddy and its name make it walk beside your mon')
   expect(shown).not.toContain('Party tab')
+})
+
+test("the Save section's folder button opens the backups' folder in Explorer, shown, on Windows", async ($, on) => {
+  const { ran, clock } = await startedWith($, on, {}, { OS: 'Windows_NT', USERPROFILE: 'C:\\Users\\trainer' })
+  const settings = await mount($, 'settings', 'Settings', 80)
+  await clock.advance(100)
+  await settings.drawn()
+  await settings.press({ key: 'backup-folder', in: 'backup-actions' })
+  const shown = ran.find((argv) => argv[0] === 'powershell')
+  expect(shown?.at(-1)).toContain("$p = 'C:\\Users\\trainer\\.claude\\pokemon-mod-backups'")
+  expect(shown?.at(-1)).toContain('$_.Visible = $true')
+})
+
+test("with debug on the Settings tab times each pane's drawing for two minutes once Measure is pressed, and with it off says nothing of it", async ($, on) => {
+  const { clock } = await startedWith($, on, { debug: true })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  const settings = await mount($, 'settings', 'Settings', 80)
+  const pokemonRow = /Pokémon\s+[\d.]+\/min  ·  mean [\d.]+ ms  ·  max \d+ ms  ·  ([\d.]+) KB/
+  // Nothing is timed till the measure starts
+  await view.drawn()
+  await clock.advance(6000)
+  let shown = textOf(await settings.drawn())
+  expect(shown).toContain('Nothing is timed till you measure')
+  expect(shown).not.toMatch(pokemonRow)
+  await settings.press({ key: 'drawperf-start', in: 'drawperf' })
+  await view.drawn()
+  await clock.advance(1000)
+  await view.drawn()
+  await clock.advance(6000)
+  shown = textOf(await settings.drawn())
+  expect(shown).toContain('s left')
+  expect(Number(shown.match(pokemonRow)?.[1])).toBeGreaterThan(1)
+  // Two minutes on, the measure stops by itself and its numbers stay
+  await clock.advance(2 * 60 * 1000)
+  shown = textOf(await settings.drawn())
+  expect(shown).toContain('over 120 s of measuring')
+  expect(JSON.stringify(await settings.drawn())).toContain('drawperf-start')
+  expect(shown).toMatch(pokemonRow)
+  await run($, 'debug')
+  await clock.advance(6000)
+  expect(textOf(await settings.drawn())).not.toContain('DRAWING')
 })
 
 test('a save told of the Bag moving hears it no more', async ($, on) => {

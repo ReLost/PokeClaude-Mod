@@ -111,12 +111,14 @@ export const stamp = (x, y, rows, colors) => ({ x, y, rows, colors })
 
 // A stamp's color at a strip column and pixel row, or null. Most pixels of a frame fall
 // outside a given stamp, and an array or string read at an index out of its range takes
-// the engine's slow path, so the bounds are checked first.
+// the engine's slow path, so the bounds are checked first. A stamp placed between pixels, as
+// a rise or a step worked out in fractions puts one, starts on the next whole pixel down and
+// right, so a draw at any moment finds every row.
 export function stampPixel(s, cx, py) {
-  const y = py - s.y
+  const y = Math.floor(py - s.y)
   if (y < 0 || y >= s.rows.length) return null
   const row = s.rows[y]
-  const x = cx - s.x
+  const x = Math.floor(cx - s.x)
   if (x < 0 || x >= row.length) return null
   return s.colors[row[x]] ?? null
 }

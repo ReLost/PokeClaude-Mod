@@ -7,7 +7,7 @@
 const RECENT_SLOTS = 10
 // A session started sooner than this after the newest backup makes no new one
 export const SESSION_GAP_MS = 60 * 60 * 1000
-const SLOT_FILE = /^((?:recent|daily)-\d+)\.json$/
+const SLOT_FILE = /^((?:recent|daily)-\d+|before-\d+\.\d+\.\d+)\.json$/
 
 // ~/.claude, or null with no home folder
 export async function claudeDir($) {
@@ -17,7 +17,7 @@ export async function claudeDir($) {
 }
 
 // The folder the backups go in, or null with no home folder to put it under
-async function backupDir($) {
+export async function backupDir($) {
   const dir = await claudeDir($)
   return dir ? dir + '/pokemon-mod-backups' : null
 }
@@ -83,6 +83,28 @@ export async function backUp($, { gapMs = 0, keep = null } = {}) {
   const kept = slots.find((b) => b.slot === daily)
   if (daily !== keep && (!kept || !sameDay(kept.at, now))) await $.fs.write(dir + '/' + daily + '.json', text)
   return { dir, slot }
+}
+
+// A backup kept for good before a version of the mod first runs, before-<version>, the save
+// as it stood, before the version reads it, so a version that goes wrong can be undone however
+// many backups come after; the version is the one the mod's plugin.json gives
+const VERSION = /^\d+\.\d+\.\d+$/
+async function modVersion($) {
+  try {
+    const { version } = JSON.parse(await $.fs.read($.plugin.root + '/.claude-plugin/plugin.json'))
+    return VERSION.test(version) ? version : null
+  } catch {
+    return null
+  }
+}
+export async function backUpForVersion($) {
+  const version = await modVersion($)
+  if (!version || (await $.store.get('versionSeen')) === version) return
+  // A backup before this version made already holds the save from before it: kept as it is
+  const dir = await backupDir($)
+  const file = dir + '/before-' + version + '.json'
+  if (dir && !(await $.fs.exists(file))) await $.fs.write(file, JSON.stringify({ at: await $.clock.now(), data: await snapshot($) }, null, 2))
+  await $.store.set('versionSeen', version)
 }
 
 // Every backup, newest first, as { slot, at, data }

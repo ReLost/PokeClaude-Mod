@@ -28,6 +28,7 @@ import { yearView } from '../yearly.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { fetchWithin } from './fetching.js'
 import { typeMedals } from '../card.js'
+import { drawTimed } from './drawperf.js'
 
 // /pokemon pane moves the scene from the band into a pane, docked beside the transcript in
 // the fullscreen layout so Claude's replies keep the rest of the screen. It's drawn there
@@ -347,14 +348,21 @@ export async function refreshTabs($) {
 const paneKey = (e) => S.paneVersion + ' ' + (S.tabDraws.get(e.requestId) ?? 0) + ' ' + e.props.bodyColumns + ' ' + e.props.scroll.bodyRows
 export function heldPane(e) {
   const key = paneKey(e)
-  if (S.paneTrees.get(e.requestId)?.key === key) return S.paneTrees.get(e.requestId).tree
+  if (S.paneTrees.get(e.requestId)?.key === key) return drawTimed(e.requestId, Date.now(), S.paneTrees.get(e.requestId).tree)
   S.paneDrawing.set(e.requestId, key)
+  S.drawStarts.set(e.requestId, Date.now())
   return null
+}
+// A fresh draw of a tab timed from now on, a slow read before it left out
+export function timeDrawFromNow(e) {
+  if (S.drawStarts.has(e.requestId)) S.drawStarts.set(e.requestId, Date.now())
 }
 export function holdPane(elements, e, tree) {
   const held = debugCorner(elements, e, tree)
   S.paneTrees.set(e.requestId, { key: S.paneDrawing.get(e.requestId) ?? paneKey(e), tree: held })
   S.paneDrawing.delete(e.requestId)
+  drawTimed(e.requestId, S.drawStarts.get(e.requestId), held)
+  S.drawStarts.delete(e.requestId)
   return held
 }
 

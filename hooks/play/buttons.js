@@ -21,13 +21,16 @@ import { gardenBerryIn, gardenOn, harvestGarden, plantBerry } from './garden.js'
 import { copySent } from './trading.js'
 import { chooseStarter, chooseWelcomeMode, nextWelcomeStep, pressBirthday } from './onboarding.js'
 import {
-  BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, FRIENDS_PANE_ID, openFriendsPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, journalTitle, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID,
+  BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, FRIENDS_PANE_ID, openFriendsPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, journalTitle, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID, tabsChanged,
 } from './panes.js'
 import { pokemonCommand } from './pokemon.js'
 import { cozyAside } from '../modes.js'
 import { probeFault } from './probe.js'
 import { challengeReady } from './gyms.js'
-import { cardPngCommand, cardThemeCommand, openCard, saveCardCommand } from './trainer.js'
+import { backupCommand, cardPngCommand, cardThemeCommand, openCard, openFolderReply, restoreCommand, saveCardCommand } from './trainer.js'
+import { photosDir } from './photo.js'
+import { backupDir, listBackups } from '../backups.js'
+import { startDrawPerf, stopDrawPerf } from './drawperf.js'
 import { pickCommand, sendOff } from './errands.js'
 import { introSeen, oakDone } from './guide.js'
 import { flushToasts, replyToast } from './toasts.js'
@@ -43,6 +46,11 @@ import { ownCode, removeFriendKeyed } from './friending.js'
 import { friendKey, friendsOf } from '../friends.js'
 import { giftCodeToSend, giftLine } from './gifting.js'
 import { cheerLine, thanksLine } from './kudos.js'
+
+// How long a Restore waits for its Yes, and how long before a Yes counts, so a double click
+// on Restore can't restore
+const RESTORE_ASK_MS = 30 * 1000
+const RESTORE_SURE_MS = 1000
 
 // The desktop's buttons are drawn by a Client, buttons-client.js, which posts the key of
 // the one pressed. The desktop builds the pane anew on every redraw, many a second while
@@ -301,43 +309,34 @@ export function touchSpots({ Client }) {
     clientsDown() ? null : Client({ key: clientKey('touch-' + name), module: '../touch-client.js', width: '100%', height: '100%', props: { spots: [{ press: 'pet-' + name, left, right, card: monCard(name) }] } })
 }
 
-// A press on one of the desktop's buttons, by its key: catch and attack act on the battle,
-// feed-<mon> and pet-<mon> run as /pokemon feed or pet <mon>, the Pokédex's dex-prev,
-// dex-next and dex-pick-<mon> turn its page or show a mon's entry, the journal's
-// journal-prev and journal-next turn to newer or older entries, journal-filter-<name> shows
-// only some of them, the box's keys go to pressBox, hatch-egg hatches the Egg ready, open-present opens a present, the
-// pane's open-<tab> open its tabs and open-card the Trainer Card, play-flute plays the Poké
-// Flute at a sleeping foe, fold-buttons folds them or
-// unfolds them, and to-band and to-pane move the mon between the pane and the band, as
-// /pokemon pane does
+// A press on one of the desktop's buttons, by its key, sent on by its prefix to the part of
+// the mod it belongs to, each a function of its own, as the engine follows $ only into
+// functions declared at the top of a file: the Trainer Card's, the save's, an errand's,
+// travel's, Professor Oak's and the tabs' first looks, the garden's, the gyms', the Pokédex's
+// and the journal's pages, and the welcome's. The rest are the pane's own: catch and attack
+// act on the battle, feed-<mon> and pet-<mon> run as /pokemon feed or pet <mon>, open-<tab>
+// opens a tab, play-flute plays the Poké Flute at a sleeping foe, fold-buttons folds the top
+// row or unfolds it, and to-band and to-pane move the mon between the pane and the band, as
+// /pokemon pane does.
 export async function pressButton($, key) {
   panesChanged()
-  if (key === 'open-card') {
-    await openCardPane($, true)
-    return
-  }
-  if (key === 'card-full') {
-    replyToast($, (await openCard($)).text)
-    return
-  }
   // The sessions' mark only names them
   if (key === 'sessions-info') return
   if (key.startsWith('friend-') || key.startsWith('gift-')) return pressFriends($, key)
-  if (key === 'card-png') {
-    replyToast($, (await cardPngCommand($)).text)
-    return
-  }
-  if (key === 'card-save-simple' || key === 'card-save-full') {
-    replyToast($, (await saveCardCommand($, key === 'card-save-simple')).text)
-    return
-  }
-  if (key.startsWith('card-theme-')) {
-    replyToast($, (await cardThemeCommand($, key.slice('card-theme-'.length))).text)
-    panesChanged()
-    $.ui.invalidate('ui.render')
-    return
-  }
   if (key.startsWith('box-')) return pressBox($, key)
+  if (key.startsWith('bag-')) return pressBag($, key)
+  if (key.startsWith('party-')) return pressParty($, key)
+  if (key.startsWith('bday-')) return pressBirthday($, key)
+  if (key === 'open-card' || key.startsWith('card-')) return pressCard($, key)
+  if (key.startsWith('backup-')) return pressSave($, key)
+  if (key.startsWith('drawperf-')) return pressDrawPerf($, key)
+  if (key.startsWith('errand-')) return pressErrand($, key)
+  if (key === 'open-map' || key.startsWith('travel-')) return pressTravel($, key)
+  if (key.startsWith('oak-') || key.startsWith('intro-ok-')) return pressGuide($, key)
+  if (key.startsWith('garden-')) return pressGarden($, key)
+  if (key.startsWith('gym-') || key.startsWith('league-')) return pressGym($, key)
+  if (key.startsWith('dex-') || key.startsWith('journal-')) return pressPages($, key)
+  if (key.startsWith('welcome-') || key.startsWith('starter-pick-')) return pressWelcome($, key)
   // Waking the foe toasts it; only a flute that wakes nothing says so
   if (key === 'play-flute') {
     const reply = await pokemonCommand($, { args: 'use poké flute' })
@@ -346,18 +345,6 @@ export async function pressButton($, key) {
   }
   if (key.startsWith('trade-copy-')) {
     replyToast($, (await copySent($, Number(key.slice('trade-copy-'.length)))).text)
-    return
-  }
-  if (key.startsWith('bag-')) return pressBag($, key)
-  if (key === 'errand-close') {
-    sendOff()
-    $.ui.invalidate('ui.render')
-    return
-  }
-  if (key.startsWith('errand-pick-')) {
-    const reply = await pickCommand($, key.slice('errand-pick-'.length))
-    if (reply.told) flushToasts($)
-    else replyToast($, reply.text)
     return
   }
   if (key.startsWith('settings-fold-')) {
@@ -377,42 +364,8 @@ export async function pressButton($, key) {
     $.ui.invalidate('ui.render')
     return
   }
-  if (key.startsWith('party-')) return pressParty($, key)
   if (key === 'photo') {
     replyToast($, (await photoCommand($)).text)
-    return
-  }
-  if (key === 'open-map') {
-    await openMapPane($, true)
-    return
-  }
-  // A place clicked on the map, then the trip there, or back from one
-  if (key.startsWith('travel-pick-')) {
-    S.travelPick = Number(key.slice('travel-pick-'.length))
-    panesChanged()
-    $.ui.invalidate('ui.render')
-    return
-  }
-  if (key === 'travel-go' || key === 'travel-back') {
-    replyToast($, (await travelCommand($, key === 'travel-back' ? 'back' : ROUTES[S.travelPick]?.name ?? '')).text)
-    return
-  }
-  if (key === 'dex-types-fold') {
-    S.dexTypesOpen = (await $.store.get('dexTypesOpen')) !== true
-    await $.store.set('dexTypesOpen', S.dexTypesOpen)
-    panesChanged()
-    $.ui.invalidate('ui.render')
-    return
-  }
-  if (key === 'oak-show' || key === 'oak-ok') {
-    const tab = await oakDone($, key === 'oak-show')
-    if (tab) await pressButton($, tab)
-    $.ui.invalidate('ui.render')
-    return
-  }
-  if (key.startsWith('intro-ok-')) {
-    await introSeen($, key.slice('intro-ok-'.length))
-    panesChanged()
     return
   }
   if (key === 'today-fold') {
@@ -440,13 +393,6 @@ export async function pressButton($, key) {
     $.ui.invalidate('ui.render')
     return
   }
-  if (key.startsWith('starter-pick-')) {
-    replyToast($, (await chooseStarter($, key.slice('starter-pick-'.length))).text)
-    return
-  }
-  if (key.startsWith('bday-')) return pressBirthday($, key)
-  if (key === 'welcome-next') return nextWelcomeStep($)
-  if (key.startsWith('welcome-mode-')) return chooseWelcomeMode($, key.slice('welcome-mode-'.length))
   if (key === 'hatch-egg') {
     replyToast($, (await pokemonCommand($, { args: 'hatch' })).text)
     return
@@ -455,70 +401,8 @@ export async function pressButton($, key) {
     replyToast($, (await pokemonCommand($, { args: 'open' })).text)
     return
   }
-  if (key.startsWith('garden-') && S.cozy) {
-    replyToast($, cozyAside('The garden and its berries').text)
-    return
-  }
-  if (key.startsWith('garden-plant-')) {
-    replyToast($, (await plantBerry($, key.slice('garden-plant-'.length))).text)
-    return
-  }
-  if (key === 'garden-harvest') {
-    replyToast($, (await harvestGarden($)).text)
-    return
-  }
-  if (key.startsWith('gym-show-') || key.startsWith('gym-switch-')) {
-    replyToast($, (await pokemonCommand($, { args: key.slice(key.indexOf('-', 4) + 1) })).text)
-    return
-  }
-  if (key.startsWith('gym-heal-') && itemNamed(key.slice('gym-heal-'.length))) {
-    replyToast($, (await pokemonCommand($, { args: 'use ' + itemNamed(key.slice('gym-heal-'.length)) })).text)
-    return
-  }
-  // The Gyms tab's buttons that ready your team for the Plateau, through /pokemon party
-  if (key.startsWith('league-swap-') && key.includes('-to-')) {
-    const [from, to] = key.slice('league-swap-'.length).split('-to-')
-    await pokemonCommand($, { args: 'party remove ' + from })
-    replyToast($, (await pokemonCommand($, { args: 'party add ' + to })).text)
-    return
-  }
-  if (key.startsWith('league-add-')) {
-    replyToast($, (await pokemonCommand($, { args: 'party add ' + key.slice('league-add-'.length) })).text)
-    return
-  }
-  if (key === 'gym-challenge') {
-    replyToast($, (await pokemonCommand($, { args: 'gym' })).text)
-    // A battle begun from the Gyms tab brings the mon's tab to the front, to be watched there
-    if (S.wild?.gym && S.paneShown) await openPane($, true)
-    return
-  }
   if (key.startsWith('evolve-into-')) {
     replyToast($, (await pokemonCommand($, { args: 'evolve ' + key.slice('evolve-into-'.length) })).text)
-    return
-  }
-  if (key.startsWith('journal-filter-') && Object.hasOwn(JOURNAL_FILTERS, key.slice('journal-filter-'.length))) {
-    S.journalFilter = key.slice('journal-filter-'.length)
-    S.journalPage = 0
-    $.ui.invalidate('ui.render')
-    return
-  }
-  if (key === 'journal-prev' || key === 'journal-next') {
-    S.journalPage = Math.max(0, S.journalPage + (key === 'journal-next' ? 1 : -1))
-    $.ui.invalidate('ui.render')
-    return
-  }
-  if (key === 'dex-prev' || key === 'dex-next' || key.startsWith('dex-pick-')) {
-    if (key.startsWith('dex-pick-')) {
-      S.dexPicked = key.slice('dex-pick-'.length)
-      readFlavor($, S.dexPicked).catch((err) => logOnce($, err))
-    }
-    else {
-      const pages = S.dexFirsts.length
-      const at = Math.max(0, S.dexFirsts.indexOf(S.dexFirst)) + (key === 'dex-next' ? 1 : -1)
-      S.dexFirst = S.dexFirsts[(at + pages) % pages] ?? null
-      S.dexPicked = null
-    }
-    $.ui.invalidate('ui.render')
     return
   }
   const battle = { catch: catchCommand, attack: () => attackCommand('') }[key]
@@ -533,6 +417,173 @@ export async function pressButton($, key) {
   }
   if (reply?.text) replyToast($, reply.text)
   $.ui.invalidate('ui.render')
+}
+
+// The Trainer Card's buttons: its tab opened, the full card opened, saved, or taken as a
+// picture, its frame's color, and the photos' folder with the cards' in it
+async function pressCard($, key) {
+  if (key === 'open-card') await openCardPane($, true)
+  else if (key === 'card-full') replyToast($, (await openCard($)).text)
+  else if (key === 'card-png') replyToast($, (await cardPngCommand($)).text)
+  else if (key === 'card-save-simple' || key === 'card-save-full') replyToast($, (await saveCardCommand($, key === 'card-save-simple')).text)
+  else if (key === 'card-folder') {
+    const dir = await photosDir($)
+    const reply = dir && !(await $.fs.exists(dir)) ? 'No photos yet: a 📷 or a saved card makes the folder.' : await openFolderReply($, dir, 'No home folder to keep pictures in.')
+    if (reply) replyToast($, reply)
+  } else if (key.startsWith('card-theme-')) {
+    replyToast($, (await cardThemeCommand($, key.slice('card-theme-'.length))).text)
+    panesChanged()
+    $.ui.invalidate('ui.render')
+  }
+}
+
+// The Settings tab's Save section: a backup now, one brought back after its Restore and Yes,
+// and the backups' folder opened
+async function pressSave($, key) {
+  if (key === 'backup-now') {
+    S.restoreAsk = null
+    await saveReply($, await backupCommand($))
+  } else if (key.startsWith('backup-yes-')) {
+    await restorePressed($, backupNamed(key.slice('backup-yes-'.length)))
+  } else if (key.startsWith('backup-restore-')) {
+    S.restoreAsk = { ...backupNamed(key.slice('backup-restore-'.length)), asked: await $.clock.now() }
+    tabsChanged([SETTINGS_PANE_ID])
+  } else if (key === 'backup-folder') {
+    const reply = await openFolderReply($, await backupDir($), 'No home folder to keep backups in.')
+    if (reply) replyToast($, reply)
+  }
+}
+
+// The backup a Restore asked of while its ask stands, named as its buttons name it, or null
+export function restoreAsked() {
+  const ask = S.restoreAsk
+  return ask && S.nowMs <= ask.asked + RESTORE_ASK_MS ? ask.slot + '-' + ask.at : null
+}
+
+// A backup's buttons name its slot and when it was made, as <slot>-<at>
+function backupNamed(name) {
+  const cut = name.lastIndexOf('-')
+  return { slot: name.slice(0, cut), at: Number(name.slice(cut + 1)) }
+}
+
+// A Yes restores the backup its Restore asked of, while the ask stands and the slot still holds
+// that backup. A Yes in the moment after the ask is the second click of a double one; one long
+// after has the ask asked again.
+async function restorePressed($, { slot, at }) {
+  const ask = S.restoreAsk
+  const now = await $.clock.now()
+  if (ask?.slot !== slot || ask.at !== at || now < ask.asked + RESTORE_SURE_MS) return
+  S.restoreAsk = null
+  if (now > ask.asked + RESTORE_ASK_MS) {
+    replyToast($, 'That Restore was a while ago. Press it again to be sure.')
+    tabsChanged([SETTINGS_PANE_ID])
+    return
+  }
+  const still = (await listBackups($)).slots.some((b) => b.slot === slot && b.at === at)
+  await saveReply($, still ? await restoreCommand($, slot) : { text: 'That backup was written over since. Pick one again.' })
+}
+
+async function saveReply($, reply) {
+  S.saveHealth = null
+  replyToast($, reply.text)
+  panesChanged()
+}
+
+// The Settings tab's Drawing section: a measure started or stopped
+async function pressDrawPerf($, key) {
+  const now = await $.clock.now()
+  if (key === 'drawperf-start') startDrawPerf(now)
+  else stopDrawPerf(now)
+  tabsChanged([SETTINGS_PANE_ID])
+}
+
+// The person of an errand under the scene: sent off by their ✕, or their pick or Take
+async function pressErrand($, key) {
+  if (key === 'errand-close') {
+    sendOff()
+    $.ui.invalidate('ui.render')
+  } else if (key.startsWith('errand-pick-')) {
+    const reply = await pickCommand($, key.slice('errand-pick-'.length))
+    if (reply.told) flushToasts($)
+    else replyToast($, reply.text)
+  }
+}
+
+// The map: its tab opened, a place clicked on it, then the trip there, or back from one
+async function pressTravel($, key) {
+  if (key === 'open-map') await openMapPane($, true)
+  else if (key.startsWith('travel-pick-')) {
+    S.travelPick = Number(key.slice('travel-pick-'.length))
+    panesChanged()
+    $.ui.invalidate('ui.render')
+  } else if (key === 'travel-go' || key === 'travel-back') replyToast($, (await travelCommand($, key === 'travel-back' ? 'back' : ROUTES[S.travelPick]?.name ?? '')).text)
+}
+
+// Professor Oak's buttons, his news done with and the tab it's about opened, and a tab's
+// first look's Got it
+async function pressGuide($, key) {
+  if (key === 'oak-show' || key === 'oak-ok') {
+    const tab = await oakDone($, key === 'oak-show')
+    if (tab) await pressButton($, tab)
+    $.ui.invalidate('ui.render')
+  } else if (key.startsWith('intro-ok-')) {
+    await introSeen($, key.slice('intro-ok-'.length))
+    panesChanged()
+  }
+}
+
+// The garden's buttons, set aside in Cozy mode: a berry planted, the ripe ones picked
+async function pressGarden($, key) {
+  if (S.cozy) replyToast($, cozyAside('The garden and its berries').text)
+  else if (key.startsWith('garden-plant-')) replyToast($, (await plantBerry($, key.slice('garden-plant-'.length))).text)
+  else if (key === 'garden-harvest') replyToast($, (await harvestGarden($)).text)
+}
+
+// The gyms' buttons: a mon shown or switched in, a Potion between battles, the team readied for
+// the Plateau through /pokemon party, and a challenge
+async function pressGym($, key) {
+  if (key.startsWith('gym-show-') || key.startsWith('gym-switch-')) replyToast($, (await pokemonCommand($, { args: key.slice(key.indexOf('-', 4) + 1) })).text)
+  else if (key.startsWith('gym-heal-') && itemNamed(key.slice('gym-heal-'.length))) replyToast($, (await pokemonCommand($, { args: 'use ' + itemNamed(key.slice('gym-heal-'.length)) })).text)
+  else if (key.startsWith('league-swap-') && key.includes('-to-')) {
+    const [from, to] = key.slice('league-swap-'.length).split('-to-')
+    await pokemonCommand($, { args: 'party remove ' + from })
+    replyToast($, (await pokemonCommand($, { args: 'party add ' + to })).text)
+  } else if (key.startsWith('league-add-')) replyToast($, (await pokemonCommand($, { args: 'party add ' + key.slice('league-add-'.length) })).text)
+  else if (key === 'gym-challenge') {
+    replyToast($, (await pokemonCommand($, { args: 'gym' })).text)
+    // A battle begun from the Gyms tab brings the mon's tab to the front, to be watched there
+    if (S.wild?.gym && S.paneShown) await openPane($, true)
+  }
+}
+
+// The Pokédex's and the journal's pages: the Pokédex's types folded, its page turned or a
+// mon's entry shown, and the journal's filter and its pages, newer or older
+async function pressPages($, key) {
+  if (key === 'dex-types-fold') {
+    S.dexTypesOpen = (await $.store.get('dexTypesOpen')) !== true
+    await $.store.set('dexTypesOpen', S.dexTypesOpen)
+    panesChanged()
+  } else if (key.startsWith('dex-pick-')) {
+    S.dexPicked = key.slice('dex-pick-'.length)
+    readFlavor($, S.dexPicked).catch((err) => logOnce($, err))
+  } else if (key === 'dex-prev' || key === 'dex-next') {
+    const pages = S.dexFirsts.length
+    const at = Math.max(0, S.dexFirsts.indexOf(S.dexFirst)) + (key === 'dex-next' ? 1 : -1)
+    S.dexFirst = S.dexFirsts[(at + pages) % pages] ?? null
+    S.dexPicked = null
+  } else if (key.startsWith('journal-filter-') && Object.hasOwn(JOURNAL_FILTERS, key.slice('journal-filter-'.length))) {
+    S.journalFilter = key.slice('journal-filter-'.length)
+    S.journalPage = 0
+  } else if (key === 'journal-prev' || key === 'journal-next') S.journalPage = Math.max(0, S.journalPage + (key === 'journal-next' ? 1 : -1))
+  else return
+  $.ui.invalidate('ui.render')
+}
+
+// The welcome's buttons: its next step, the way to play, and the starter chosen
+async function pressWelcome($, key) {
+  if (key === 'welcome-next') return nextWelcomeStep($)
+  if (key.startsWith('welcome-mode-')) return chooseWelcomeMode($, key.slice('welcome-mode-'.length))
+  if (key.startsWith('starter-pick-')) replyToast($, (await chooseStarter($, key.slice('starter-pick-'.length))).text)
 }
 
 // A press in the bag pane: bag-filter-<kind> shows that kind or all, bag-<kind>-pick-<item>

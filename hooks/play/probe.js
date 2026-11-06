@@ -6,14 +6,16 @@
 
 import { TICK_MS } from '../constants.js'
 import { S } from '../state.js'
+import { stopDrawPerf } from './drawperf.js'
 
 const PROBE_TICKS = 5000 / TICK_MS
 const PROBE_SAMPLES = 120
 
 const fresh = (at) => ({ at, ticks: 0, frames: 0, held: 0, pane: 0, band: 0, lagged: 0, lagMs: 0, maxLagMs: 0, faults: 0, frameAt: null })
 
-// The probe on, from at, or off
+// The probe on, from at, or off; turned on, the draws' timing starts over
 export function setProbe(on, at) {
+  if (!on) stopDrawPerf(at ?? S.nowMs)
   S.probe = on ? fresh(at) : null
 }
 

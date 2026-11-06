@@ -14,7 +14,7 @@ export const KEYS = [
   'partyPicks', 'pets', 'presents', 'questing', 'quests', 'redeemed', 'bonds', 'kudosOpened', 'rested', 'seenAt', 'shinyEggDue', 'size', 'monSize', 'soothe',
   'stats', 'streak', 'sync', 'tipsSeen', 'toolsSeen', 'trainer', 'trainerId', 'turnsTotal', 'tutorial', 'unlocked', 'variant',
   'wander', 'weather', 'week', 'wildAt', 'year', 'yearShown', 'autoCatch', 'autoFeed',
-  'gyms', 'league', 'tradesOut', 'tradesIn', 'buddyBonds', 'buddyGift', 'buddyNoted', 'buddyTaught', 'oakNews', 'guided', 'travelOpen', 'keysTold', 'loreTold', 'bagMoved',
+  'gyms', 'league', 'tradesOut', 'tradesIn', 'buddyBonds', 'buddyGift', 'buddyNoted', 'buddyTaught', 'oakNews', 'guided', 'travelOpen', 'keysTold', 'loreTold', 'bagMoved', 'versionSeen',
   'autoGarden', 'garden', 'gymOpenTold', 'newsSeen', 'probe', 'showAll', 'stoneButton', 'trainerLevel',
   'released', 'route', 'kantoMap', 'tour', 'roadBlock', 'bicycle', 'masterBall', 'errands', 'story', 'toasts', 'focus', 'todayOpen', 'settingsFolded', 'dexTypesOpen', 'trip', 'agentTypes', 'travelTold', 'giftOpened', 'storyFight', 'fishAt', 'sessions', 'friends', 'friendVisits',
 ]

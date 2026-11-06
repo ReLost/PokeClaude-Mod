@@ -22,11 +22,16 @@ import { grantGymTms, tellGymOpen } from './gyms.js'
 import { checkTiredness, STAT_REDRAW_TICKS, stepOwed } from './growth.js'
 import { EGG_SAVE_TICKS, saveEggSteps, stepHatch } from './hatching.js'
 import { checkNeglect, settleAway, stepDown } from './health.js'
-import { drawTabs, openPane, PANE_REFRESH_TICKS, paneTitle, refreshTabs } from './panes.js'
+import { drawTabs, openPane, PANE_REFRESH_TICKS, paneTitle, refreshTabs, SETTINGS_PANE_ID, tabsChanged } from './panes.js'
+import { TICK_MS } from '../constants.js'
 import { stepOpen } from './presents.js'
 import { probeTick, saveProbe } from './probe.js'
+import { drawPerfDue } from './drawperf.js'
 import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
 import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
+
+// How often the Settings tab's draw timings are drawn again, while a measure runs
+const PERF_REDRAW_TICKS = 5000 / TICK_MS
 
 // How often the welcome's breathing starters draw again
 const WELCOME_FRAME_TICKS = 3
@@ -89,6 +94,7 @@ export function tick($) {
     if (S.tick % TRAINER_TICKS === 0 && !S.choosing) checkTrainer($).then(() => tellGymOpen($)).then(() => grantGymTms($)).catch((err) => logOnce($, err))
     if (S.tick % AUTO_TICKS === 0) stepAuto($).catch((err) => logOnce($, err))
     saveProbe($).catch((err) => logOnce($, err))
+    if (S.tick % PERF_REDRAW_TICKS === 0 && drawPerfDue(S.nowMs)) tabsChanged([SETTINGS_PANE_ID])
     if (S.tick % SYNC_TICKS === 0) syncBuddies($).catch((err) => logOnce($, err))
     if (S.tick % PARTY_SYNC_TICKS === 0) syncParty($).catch((err) => logOnce($, err))
     if (S.tick % BEAT_TICKS === 0) beat($).then(() => checkNeglect($)).then(() => settleAway($)).catch((err) => logOnce($, err))
