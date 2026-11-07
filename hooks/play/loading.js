@@ -86,7 +86,8 @@ export async function loadSave($) {
   if (Object.hasOwn(IMAGE_MODES, savedImages)) S.imageMode = savedImages
   const savedMotion = await $.store.get('motion')
   if (Object.hasOwn(MOTIONS, savedMotion)) S.motion = savedMotion
-  S.autoEvolve = (await $.store.get('autoEvolve')) !== false
+  // Off unless turned on, so an evolution waits to be seen and chosen, a milestone kept in view
+  S.autoEvolve = (await $.store.get('autoEvolve')) === true
   S.stoneButton = (await $.store.get('stoneButton')) !== false
   S.mapOn = (await $.store.get('kantoMap')) === true
   S.bikeOn = (await $.store.get('bicycle')) !== false

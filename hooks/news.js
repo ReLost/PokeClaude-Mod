@@ -4,6 +4,13 @@
 
 export const NEWS = [
   {
+    version: '0.78.1',
+    items: [
+      "A new save waits for you to evolve your mon: /pokemon evolve or the ✨ button, so you see it happen. /pokemon autoevolve has it evolve on its own, as before.",
+      "The map of Kanto has a legend under it: what its dots and rings mean, from the mons caught at a place to someone waiting there.",
+    ],
+  },
+  {
     version: '0.78.0',
     items: [
       "Make your trainer: a gender, skin, hair, a cap, and colors for your clothes and backpack, picked part by part or rolled at random, in the welcome after your name, and any time in a Your Trainer tab of its own, opened by 🎨 Change look on the Trainer Card or /pokemon look. Keep up to six looks as presets to wear again, beside Ash's, always there.",

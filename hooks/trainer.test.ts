@@ -726,3 +726,8 @@ test('spaces run together in a command read as one', async ($, on) => {
   expect(doubled).not.toContain('Unknown option')
   expect(doubled).toBe(await run($, 'toasts important'))
 })
+
+test('a new save leaves its evolutions for you to start, autoevolve off till turned on', async ($, on) => {
+  await startedWith($, on, { autoEvolve: null, mon: 'pikachu', stats: { pikachu: { xp: 1000, caught: true } } }, 0)
+  expect(await run($, 'autoevolve')).toBe('Pikachu evolves on its own once idle at its evolution level.')
+})

@@ -193,11 +193,11 @@ minutes or more and scaled by the meters. Levels follow the games' medium fast c
 level L takes L³ XP. A new mon starts at 5, or at the level it evolves at, so Charmeleon
 starts at 16; a caught mon starts at the level it was met at. With 30 s turns and full meters, 5 to 16 takes about 75 turns.
 
-When the mon reaches its evolution level from Red and Blue, it evolves once idle. It glows,
-flickers between its two shapes, and flashes into its new form. `/pokemon stop` cancels,
-and the next level-up tries again. Level, XP, and meters carry over. With
-`/pokemon autoevolve` off, reaching the level only makes the mon ready, and it evolves when
-you run `/pokemon evolve`.
+When the mon reaches its evolution level from Red and Blue, it's ready to evolve, and does
+when you run `/pokemon evolve` or press the ✨ button under its meters. It glows, flickers
+between its two shapes, and flashes into its new form. `/pokemon stop` cancels, and the next
+level-up tries again. Level, XP, and meters carry over. With `/pokemon autoevolve` on, it
+evolves on its own once idle as it reaches the level.
 
 The 19 mons that evolve with a stone or a trade, like Pikachu, Eevee, and Kadabra, use
 `/pokemon evolve`. Eevee needs a pick, like `/pokemon evolve jolteon`.
@@ -263,7 +263,7 @@ decorations and the sky with it. About half the wild mons that come by chance ar
 there in Red and Blue. The Pokédex tab tells today's place and its mons not caught yet,
 `/pokemon map` lists the places, each one's mons caught, and today's, and `/pokemon map on`,
 or the World section of Settings, shows a map of them under the Pokédex tab; off, the default,
-a Map button there opens it in a tab of its own. Pointing at a place's dot names it, and a click on it
+a Map button there opens it in a tab of its own. A legend under the map says what each mark means: a dot grey, gold, or green by how many of the place's mons you've caught, faint for a place not worked at yet, today's place ringed in red and the next day's in a dashed ring, the place picked ringed in white, and a blue speech bubble where someone waits for you. Pointing at a place's dot names it, and a click on it
 shows its card under the map, the dot ringed in white: its mons caught and, apart, those missing, seen ones
 named and the rest ???, when the journey comes there, and a hint of who waits there, never named. Under it is
 Fast Travel, which opens the first time a place you've worked a day at, other than today's,
@@ -534,7 +534,7 @@ Below 4 rows it shows a line of text instead, like `Pikachu Lv 12 ●●●●�
 | `/pokemon sync` | Toggle syncing the mon across sessions (off by default, saved across sessions). On, every open session switches to the mon picked last in any of them, fetched mons included. Off, each session keeps its own. Open sessions take each other's feeds, XP, and the Egg's steps within 2 seconds, and sync or nuzlocke turned on in another within 10 |
 | `/pokemon autogarden` | Turn auto garden on or off (on by default, saved): the garden plants its empty plots, picking a berry by how common it is, and picks the ripe ones for you. Off, the Garden tab has buttons to plant and to pick |
 | `/pokemon autocatch`, `autohatch`, `autoopen`, `autofeed`, `autopet` | Turn an auto on or off, saved: auto catch throws a ball at a wild mon worn out to 0 HP, a sure catch; auto hatch hatches the Egg once it is ready; auto open opens a present as it comes; auto feed feeds a hungry mon, under 30% food, a berry, and auto pet pets a lonely one, under 30% happiness, its buddies as well, each filling the meter no higher than half, so the rest is yours to give, and a plain berry, the garden's kept for your own feeds. An auto never set is on in Cozy mode and off in the others, and once set it stays as you set it in every mode. Settings lists them under Auto, auto hatch from Trainer Lv. 4 and auto open from Lv. 5, and leaves those two out in Cozy mode, which sets Eggs and presents aside |
-| `/pokemon autoevolve` | Toggle level evolutions starting on their own once idle (on by default). Off, the mon waits for `/pokemon evolve`, or on the desktop a ✨ button naming the form under the mon's meters, which shows once it reaches its level or friendship |
+| `/pokemon autoevolve` | Toggle level evolutions starting on their own once idle (off by default). Off, the mon waits for `/pokemon evolve`, or on the desktop a ✨ button naming the form under the mon's meters, which shows once it reaches its level or friendship |
 | `/pokemon stones` | Turn the stone evolution button on or off (on by default, saved). On the desktop a ✨ button naming the form, under the mon's meters, evolves the mon on show with a stone or the Link Cable once it has the item and reaches Lv. 30, or Lv. 40 for a family's third form, a baby counting for none; in Cozy mode it needs no item. /pokemon evolve and the Bag evolve at any level |
 | `/pokemon bugs` | Toggle wild Bugs crawling out of failed commands (on by default, saved across sessions) |
 | `/pokemon events` | Toggle the calendar's events (on by default, saved across sessions): 🎃 Halloween (Oct 24 to Nov 1: Gastly, Haunter, Zubat, Golbat, Cubone, and Drowzee take half the encounters, shiny Ghosts come twice as often, an orange moon and bats fill the sky), ❄️ Winter (Dec 20 to 31: Seel, Shellder, Jynx, Lapras, and Delibird, and the rain falls as snow), 🎆 New Year (Dec 31 to Jan 1: Fire types, and fireworks from 23:00 to 1:00), 💝 Valentine's Day (Feb 14: Clefairy, Jigglypuff, Chansey, and the Nidoran, and friendship grows twice as fast), 🎮 Pokémon Day (Feb 27, the day Red and Green came out: Pikachu and the Kanto starters), 🤡 April Fools (Apr 1: Ditto hides as every third wild mon, and the wild mons come in the wrong colors), and 🎂 your birthday, as `/pokemon birthday` saves it. Each event gives a present once a year, the first session during it, which waits wrapped until you open it: half the time, while you carry no Egg, an Egg holding one of its mons (a rare one on your birthday: Hitmonlee, Hitmonchan, Chansey, Kangaskhan, Scyther, Pinsir, Tauros, or Eevee, one you haven't caught first), and otherwise one of its items, like a Rare Candy, a Moon Stone, or a Revive at Halloween. All day long an event also dresses the scene: pumpkins on the ground and will-o'-wisps in the air with a witch's hat on the mon for Halloween, a snowman, a few falling flakes, and a Santa hat for Winter, confetti, a spark now and then, a party hat for New Year, a rose, rising hearts, and a bow for Valentine's Day, a Poké Ball, confetti, and a trainer's cap for Pokémon Day, dark glasses over the mon's eyes for April Fools, and a cake, balloons, and a party hat for your birthday. The mon's tab and the Trainer Card wear the event's icon. A session starting during one says so once, and the journal notes it |

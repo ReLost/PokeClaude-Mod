@@ -31,6 +31,16 @@ const VIEW = { left: -10, width: 120, height: 102 }
 export const mapSpots = () => ROUTES.map((place) => ({ x: (place.at[0] - VIEW.left) / VIEW.width, y: place.at[1] / VIEW.height, name: place.icon + ' ' + place.name }))
 const atOf = (name) => ROUTES.find((place) => place.name === name).at
 
+// The marks a place's dot can carry, each at x, y, so the map and its legend draw them alike:
+// today's place ringed, the next day's faintly in a thin dashed ring, the one picked ringed in
+// white, someone of an errand waiting there as a small speech bubble, and the dot itself, faint
+// for a place not worked at yet
+const todayRing = (x, y) => `<circle cx="${x}" cy="${y}" r="3.6" fill="none" stroke="${TODAY}" stroke-width="0.9"/>`
+const nextRing = (x, y) => `<circle cx="${x}" cy="${y}" r="3.1" fill="none" stroke="${TODAY}" stroke-width="0.45" stroke-dasharray="0.9 0.7" opacity="0.6"/>`
+const pickedRing = (x, y) => `<circle cx="${x}" cy="${y}" r="2.7" fill="none" stroke="${PICKED}" stroke-width="0.6"/>`
+const talkMark = (x, y) => `<rect x="${x + 1.6}" y="${y - 4.6}" width="3.6" height="2.4" rx="0.8" fill="${TALK}"/><path d="M${x + 2.2} ${y - 2.3}l0.2 1.1l1-1.1z" fill="${TALK}"/>`
+const placeDot = (x, y, fill, faint = false) => `<circle cx="${x}" cy="${y}" r="2" fill="${fill}"${faint ? ' opacity="0.35"' : ''}/>`
+
 // With picked, that place's dot ringed in white, its card shown under the map
 // A place not known yet, known saying so by its index, has a faint dot
 export function mapSvg(dex, { today = -1, next = -1, waiting = () => false, picked = -1, known = () => true } = {}) {
@@ -42,24 +52,44 @@ export function mapSvg(dex, { today = -1, next = -1, waiting = () => false, pick
     const caught = placeCaught(place, dex)
     const fill = caught === 0 ? NONE : caught === wildOf(place).length ? ALL : SOME
     const [x, y] = place.at
-    // Today's place ringed, and the next day's faintly, in a thin dashed ring
-    const ring =
-      i === today
-        ? `<circle cx="${x}" cy="${y}" r="3.6" fill="none" stroke="${TODAY}" stroke-width="0.9"/>`
-        : i === next
-          ? `<circle cx="${x}" cy="${y}" r="3.1" fill="none" stroke="${TODAY}" stroke-width="0.45" stroke-dasharray="0.9 0.7" opacity="0.6"/>`
-          : ''
+    const ring = i === today ? todayRing(x, y) : i === next ? nextRing(x, y) : ''
     const [lx, ly, anchor] = LABELS[place.label ?? 'above'](place.at)
     const label = `<text x="${lx}" y="${ly}" text-anchor="${anchor}">${escaped(place.name)}</text>`
-    // Someone of an errand waiting there, as a small speech bubble by the dot
-    const talk = waiting(place.name) ? `<rect x="${x + 1.6}" y="${y - 4.6}" width="3.6" height="2.4" rx="0.8" fill="${TALK}"/><path d="M${x + 2.2} ${y - 2.3}l0.2 1.1l1-1.1z" fill="${TALK}"/>` : ''
-    const mark = i === picked ? `<circle cx="${x}" cy="${y}" r="2.7" fill="none" stroke="${PICKED}" stroke-width="0.6"/>` : ''
-    const faint = known(i) ? '' : ' opacity="0.35"'
-    return `${ring}${mark}<circle cx="${x}" cy="${y}" r="2" fill="${fill}"${faint}/>${label}${talk}`
+    const talk = waiting(place.name) ? talkMark(x, y) : ''
+    const mark = i === picked ? pickedRing(x, y) : ''
+    return `${ring}${mark}${placeDot(x, y, fill, !known(i))}${label}${talk}`
   })
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.left} 0 ${VIEW.width} ${VIEW.height}" width="${MAP_SIZE[0]}" height="${MAP_SIZE[1]}">` +
     `<g stroke="${LINE}" stroke-width="0.5" stroke-dasharray="1.2 1">${roads.join('')}</g>` +
     `<g font-size="2.6" fill="${LINE}" font-family="sans-serif">${dots.join('')}</g></svg>`
+  )
+}
+
+// What each mark on the map means, as a strip under it in the map's own scale and look: the
+// dots by the mons caught there, a place not worked at yet, today's and the next day's place,
+// the one picked, and someone waiting there
+const LEGEND = [
+  [(x, y) => placeDot(x, y, NONE), 'No mons caught there yet'],
+  [(x, y) => placeDot(x, y, SOME), 'Some of its mons caught'],
+  [(x, y) => placeDot(x, y, ALL), 'Every one of its mons caught'],
+  [(x, y) => placeDot(x, y, NONE, true), 'Not worked at yet, no Fast Travel'],
+  [(x, y) => todayRing(x, y) + placeDot(x, y, SOME), "Today's place"],
+  [(x, y) => nextRing(x, y) + placeDot(x, y, SOME), "The next day's place"],
+  [(x, y) => pickedRing(x, y) + placeDot(x, y, SOME), 'Picked, its card under the map'],
+  [(x, y) => talkMark(x, y) + placeDot(x, y, SOME), 'Someone waits there for you'],
+]
+const LEGEND_ROW = 7
+const LEGEND_ROWS = Math.ceil(LEGEND.length / 2)
+const LEGEND_HEIGHT = LEGEND_ROWS * LEGEND_ROW + 3
+export function mapLegendSvg() {
+  const entries = LEGEND.map(([mark, words], i) => {
+    const x = VIEW.left + 6 + (i >= LEGEND_ROWS ? VIEW.width / 2 : 0)
+    const y = 5 + (i % LEGEND_ROWS) * LEGEND_ROW
+    return `${mark(x, y)}<text x="${x + 6}" y="${y + 0.9}">${escaped(words)}</text>`
+  })
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.left} 0 ${VIEW.width} ${LEGEND_HEIGHT}" width="${MAP_SIZE[0]}" height="${Math.round((MAP_SIZE[0] * LEGEND_HEIGHT) / VIEW.width)}">` +
+    `<g font-size="2.6" fill="${LINE}" font-family="sans-serif">${entries.join('')}</g></svg>`
   )
 }

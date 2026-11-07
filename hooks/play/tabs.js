@@ -46,7 +46,7 @@ import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nex
 import { isChampion, loadLeague, nextMember, teamFixes, teamRows } from './league.js'
 import { settingsScreen } from './settings.js'
 import { fastTravelOpen, nextPlaceIndex, placeLine, realPlaceIndex, ROUTES, tripIndex, visitIndex } from '../routes.js'
-import { MAP_SIZE, mapSpots, mapSvg } from '../map-art.js'
+import { MAP_SIZE, mapLegendSvg, mapSpots, mapSvg } from '../map-art.js'
 import { placeDetails, someoneAt } from '../ahead.js'
 import { saveHealth } from './checkup.js'
 import { partyScreen, partyWork } from './partypane.js'
@@ -124,13 +124,15 @@ function typeProgress(elements, types) {
 }
 
 // The map as wide as the pane has room for, under a region that names the place under the
-// pointer and picks the one clicked, laid over it as the Pokédex's grid lays its spots
+// pointer and picks the one clicked, laid over it as the Pokédex's grid lays its spots, and
+// what its marks mean under it
 function mapElement(elements, source, tab) {
   const { Box, Client, Svg } = elements
   const spots = mapSpots().map((spot, i) => ({ ...spot, press: 'travel-pick-' + i }))
   const props = { spots, aspect: MAP_SIZE[1] / MAP_SIZE[0], debug: Boolean(S.probe) }
   const layer = clientsDown() ? [] : [Client({ key: clientKey('map-spots-' + tab), module: '../map-client.js', width: '100%', height: '100%', props })]
-  return Box({ flexDirection: 'column', position: 'relative', children: [Svg({ source, alt: 'Map of Kanto' }), Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: layer })] })
+  const map = Box({ flexDirection: 'column', position: 'relative', children: [Svg({ source, alt: 'Map of Kanto' }), Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: layer })] })
+  return Box({ flexDirection: 'column', children: [map, Svg({ source: mapLegendSvg(), alt: 'What the marks on the map mean' })] })
 }
 
 // Under the map the card of the place clicked on it, today's at first, and Fast Travel set

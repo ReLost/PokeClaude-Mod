@@ -307,7 +307,7 @@ export const S = {
   monSize: 'big',
   // How smoothly the scene moves, from /pokemon motion, a key of MOTIONS
   motion: 'balanced',
-  autoEvolve: true,
+  autoEvolve: false,
   // The trainer's level and XP as trainerlevel.js counts them, null until the save is read,
   // and whether /pokemon showall opens every feature whatever the level
   trainerLevel: null,
