@@ -7,6 +7,7 @@ import { walkAt, walkKindAt, walkRows } from './trainerwalk.js'
 import { callForCatch, callTrainerScene, callTrainerWalk, SCENE_WAIT_MS, stepTrainerWalk } from './play/trainerwalking.js'
 import { nextToEarn } from './play/outfits.js'
 import { firstStarter } from './gyms.js'
+import { DEX } from './dex.js'
 
 const answer = ($) => $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 1000, isAborted: false, reason: 'answer' })
 const HINT = 'Choose your partner: /pokemon choose bulbasaur, charmander, or squirtle.'
@@ -730,4 +731,38 @@ test('spaces run together in a command read as one', async ($, on) => {
 test('a new save leaves its evolutions for you to start, autoevolve off till turned on', async ($, on) => {
   await startedWith($, on, { autoEvolve: null, mon: 'pikachu', stats: { pikachu: { xp: 1000, caught: true } } }, 0)
   expect(await run($, 'autoevolve')).toBe('Pikachu evolves on its own once idle at its evolution level.')
+})
+
+const DAY_MS = 24 * 60 * 60 * 1000
+const MONDAY = new Date(2026, 10, 9, 9).getTime()
+
+test('early in the week Professor Oak calls about the week gone by, once, on one of its first five turns', async ($, on) => {
+  hooksForTurns(on)
+  const saved: Record<string, any> = {
+    mon: 'pikachu',
+    stats: { pikachu: { xp: 1000, caught: true } },
+    dex: { pikachu: { seen: MONDAY - 3 * DAY_MS, caught: MONDAY - 3 * DAY_MS }, rattata: { seen: MONDAY - 20 * DAY_MS, caught: MONDAY - 20 * DAY_MS } },
+  }
+  await startedWith($, on, saved, MONDAY)
+  for (let turn = 0; turn < 6; turn++) await answer($)
+  const calls = (saved.oakNews ?? []).filter((news) => String(news).startsWith('call:'))
+  expect(calls).toHaveLength(1)
+  expect(calls[0]).toMatch(/^call:2026-11-09:1:2:/)
+  expect(saved.oakCall).toMatchObject({ week: '2026-11-09', told: true })
+  expect(saved.oakNotes.map((n) => n.text)).toContainEqual(expect.stringMatching(/^📞 Ah, 1 new kind last week, 2 in all! Good going\./))
+})
+
+test('the Pokédex is rated as its count passes 10, 25, 50, 75, 100, 125, and 151, a save past some hearing the highest alone', async ($, on) => {
+  const caught = Object.fromEntries(DEX.slice(0, 80).map((key) => [key, { seen: 1, caught: 1 }]))
+  const saved: Record<string, any> = { mon: 'pikachu', stats: { pikachu: { xp: 1000, caught: true } }, dex: caught }
+  const { clock } = await startedWith($, on, saved, MONDAY)
+  await clock.advance(31000)
+  expect((saved.oakNews ?? []).filter((news) => String(news).startsWith('rating:'))).toEqual([expect.stringMatching(/^rating:75:/)])
+  expect(saved.dexRated).toBe(75)
+  expect(await run($, 'oak')).toMatch(/^Professor Oak's notes, newest first:\n  11-09 09:0\d  75 kinds! That's half of Kanto\./)
+})
+
+test("/pokemon oak says when Professor Oak has told nothing yet", async ($, on) => {
+  await startedWith($, on, { mon: 'pikachu', stats: { pikachu: { xp: 1000, caught: true } } }, 0)
+  expect(await run($, 'oak')).toBe('Professor Oak has told you nothing yet. His news comes under the scene as you play.')
 })

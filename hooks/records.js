@@ -110,7 +110,8 @@ export function readyToEvolve() {
 // Everstone hold it back.
 export function dueEvolution() {
   const record = S.stats[S.mon]
-  const owed = record?.evolveOwed
+  // Only one of its own evolutions counts, whatever a save edited by hand holds
+  const owed = evolutionsOf(S.mon).some((e) => e.into === record?.evolveOwed) ? record.evolveOwed : null
   // A level's waits on autoevolve, as it did as it came due; a trade's doesn't
   const byLevel = levelReadyInto(S.mon) === owed
   return owed && (S.autoEvolve || !byLevel) && !ownsKind(owed) && !S.evolving && !isDown() && !record.everstone ? owed : null

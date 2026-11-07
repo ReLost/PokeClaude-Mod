@@ -341,6 +341,19 @@ gift, a mon on show that evolves other than by level, a favorite berry, a trick,
 Ditto unmasked, the mon of the day, and each special mon, Abra, Dratini, the legendary birds,
 and the rest, with how it comes. Cozy mode hears only of what it has.
 
+Once the Pokédex is open he calls early each week, on one of the week's first five answered
+turns, the same one in every session and told by one of them, its turn picked by the week:
+the kinds you first caught the week before, the Pokédex's count, and the type with the most
+kinds still to catch in the wild with a place of the journey one of them is found at (no place
+in Cozy mode, which sets the journey aside), or a word on a quiet week. As the kinds caught
+pass 10, 25, 50, 75, 100, 125, and 151 he rates the Pokédex, once each, with the same kind of
+hint, a save meeting the ratings past some of them hearing the highest alone (`dexRated`). A
+call and a rating keep the facts they were told with, so his words stay as he said them, and
+count as milestones in his queue. Everything he tells is kept the first time he tells it, the
+newest 30 under `oakNotes`: the Journal shows them among its entries and under its Oak filter,
+the 📜 Notes beside his buttons opens it there while the Journal is open (not in Cozy mode,
+which sets the Journal aside), and `/pokemon oak` lists the newest ten.
+
 The desktop's Pokémon tab has the Today strip at its top: today's place, the day's quests
 done, your streak of workdays, and the first errand running, in one
 line, the Egg keeping its own row, with ▾ to show the quests still to do, the errands, the

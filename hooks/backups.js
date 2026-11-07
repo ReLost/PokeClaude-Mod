@@ -118,13 +118,16 @@ export async function listBackups($) {
 // backup from before them lets no one open their own code, or one twice, and so do what's been
 // had once, the unlocks and the Master Ball, so none is rewarded again nor the ball thrown twice,
 // and the trainer's look, its presets, and the outfits told and tried, which are the trainer's
-// own and what the year's days gave for good, not the save's progress. The open sessions' marks
+// own and what the year's days gave for good, not the save's progress, and Professor Oak's
+// notes, ratings, and week's call, told for good. The open sessions' marks
 // stay as they are too, so none takes the backup's age for time it was closed, and so does when
 // the last restore was, which this one moves on, under RESTORED_KEY.
 export const RESTORED_KEY = 'restoredAt'
+// The stamp as saved, or null for none or one of another kind, compared by value
+export const restoredOf = (saved) => (typeof saved === 'number' ? saved : null)
 const KEPT_ON_RESTORE = [
   'trainerId', 'giftCode', 'redeemed', 'giftOpened', 'unlocked', 'masterBall', 'kudosOpened', 'friendVisits', 'bonds', 'buddyGift', 'tradesIn', 'buddyTaught',
-  'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY,
+  'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY, 'oakNotes', 'dexRated', 'oakCall',
 ]
 
 // Put the backup in slot back as the save, every key it lacks dropped, once the save as it

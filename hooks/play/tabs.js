@@ -18,7 +18,7 @@ import { nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isOpen, shutReply } from '../trainerlevel.js'
-import { introOf, roomUnderIntro } from './guide.js'
+import { introOf, oakNotesOf, roomUnderIntro } from './guide.js'
 import { plotSvg } from '../garden-art.js'
 import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { GYMS, gymFoe, LEAGUE_OPENS_AT, nextGym, titled } from '../gyms.js'
@@ -650,7 +650,8 @@ export function registerTabs(on) {
     }
     const held = e.surface === 'desktop' ? heldPane(e) : null
     if (held) return held
-    const all = journalOf(await $.store.get('journal'))
+    // Professor Oak's notes among the entries, by when he told them
+    const all = [...journalOf(await $.store.get('journal')), ...oakNotesOf(await $.store.get('oakNotes'))].toSorted((a, b) => a.at - b.at)
     const now = await $.clock.now()
     if (e.surface !== 'desktop' || all.length === 0) return Text({ children: [journalText(all, now)] })
     const journal = filteredJournal(all, S.journalFilter)

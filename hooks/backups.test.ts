@@ -438,3 +438,10 @@ test('a backup restored in another session is loaded here within seconds, before
   expect(await run($, '')).toContain('Showing default Dratini Lv. 15')
   expect(Object.keys(saved.stats)).toEqual(['dratini'])
 })
+
+test("a restore's mark of another kind, as a save edited by hand may hold, is no restore to load", async ($, on) => {
+  const { saved, clock, toasts } = await startedWith($, on)
+  saved.restoredAt = { a: 1 }
+  await clock.advance(6000)
+  expect(toasts).not.toContain('The save was restored from a backup in another session.')
+})

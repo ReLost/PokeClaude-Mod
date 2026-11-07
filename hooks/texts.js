@@ -358,6 +358,7 @@ export const HELP = [
   ['Settings', [
     ['settings', 'Every setting at once; on the desktop a tab of its own, with a button for each'],
     ['trainer', 'Your Trainer level and XP, and what each level opens: a new save starts with the mon alone and meets the rest as it plays'],
+    ['oak', "Professor Oak's notes: everything he told you, newest first; on the desktop the Journal shows them too"],
     ['look', 'Make your trainer: gender, skin, hair, cap, clothes, and backpack, in a tab of its own on the desktop, and keep up to six looks as presets. Trainer levels, the gyms, the story, your collection, the journey, the year, and friends bring more'],
     ['news', "What the latest updates added. On the desktop the What's new tab, which also opens by itself once after each update"],
     ['showall', 'Open every feature at once, whatever your Trainer level', () => onOff(S.showAll)],
@@ -406,7 +407,7 @@ const DEBUG_HELP = ['Debug', [
   ['present [event]', "Wrap an event's present now, the one on unless you name another"],
   ['place <name>|off', "Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is"],
   ['story <beat>|off <beat>', 'Battle a beat of the story now, your rival or Team Rocket at the step it has come to, the ghost of Marowak, or jj for Jessie and James; off sets a beat aside as if never met'],
-  ['guide [level]|off', "Show Professor Oak telling a Trainer level, or with travel, key, or queue Fast Travel, a key item, or three news in turn, and each tab's first look, in this session; off puts them away"],
+  ['guide [level]|off', "Show Professor Oak telling a Trainer level, or with travel, key, call, rating, or queue Fast Travel, a key item, this week's call, his rating of the Pokédex, or three news in turn, and each tab's first look, in this session; off puts them away"],
   ['errand <name>|off <name>', 'Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: ' + Object.keys(ERRANDS).join(', ')],
   ['debug', 'Turn debug off'],
 ]]

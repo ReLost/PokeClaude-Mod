@@ -62,27 +62,14 @@ Bulbasaur, Charmander, or Squirtle, each showing off its move in turn.
 
 ![A few trainers: Ash, one in a hat, Misty's and Lt. Surge's looks, a Champion in a cape, and a witch's hat for Halloween](docs/trainers.svg)
 
-Make your trainer as you start, or any time with 🎨 on the Trainer Card or `/pokemon look` (in Cozy
-mode, the look command alone): a
-gender, skin, hair, a cap, and colors for your clothes and backpack, or a roll of the dice, with
-up to six looks kept as presets to wear again, beside Ash's from the show, always there. You
-stand on your Trainer Card, and walk over to your mon on the first turn of each morning with a
-coffee and of each evening with a torch, come over for a high five when you win a badge, wave
-at a legend caught, and cheer your mon on through a battle with a trainer.
+Make your trainer as you start, and change the look any time with 🎨 on the Trainer Card or
+`/pokemon look`: pick each part or roll the dice, and keep your favorite looks as presets. Your
+trainer stands on your Trainer Card and now and then walks over to your mon: with a coffee in
+the morning, to celebrate a badge, or to cheer through a battle.
 
-More of your look comes along the way, each new one marked ✨ till you try it on and told by
-Professor Oak, and the four still nearest to earn shown under the presets with how far along you
-are:
-
-| How | What it brings |
-| --- | --- |
-| Trainer levels 2, 4, 6, 8, 10 | Two hairstyles, pink, teal, and grey, glasses, a scarf, gold and silver |
-| Each gym's leader beaten | A part of their look and their whole look as a preset: Brock's squint, Misty's side ponytail and suspenders, Lt. Surge's camo, Erika's kimono and headband, Koga's mask, Sabrina's straight hair, Blaine's bald head and moustache, Giovanni's suit |
-| The story | Goggles from Mt. Moon, a Team Rocket uniform, a medium's robe, a lab coat, your rival's sweater and look, and for the Hall of Fame the Champion's cap and cape |
-| Your collection | Pokédex patches at 50, 100, and 151, a shiny cap for your first shiny, and a type's color for each gold Type Medal |
-| The journey | A Safari outfit, a bike helmet, a fisher's hat, an explorer's hat and a map, and at a 30-day streak an Ace Trainer's look |
-| The year's days | A witch's hat at Halloween, a bobble hat and mittens in winter, a party hat on your birthday, and a Poké Ball pin a year after you met a mon |
-| Friends | A heart pin with your first Best Friend, and a Link Cable with your first trade |
+New clothes, hairstyles, and accessories come as you play: from Trainer levels, gym leaders,
+the story, your Pokédex, the journey, the year's holidays, and friends. Professor Oak tells you
+of each, and the creator shows what's nearest to earn next.
 
 ### Three ways to play
 
@@ -135,6 +122,11 @@ rewards, and the Hall of Fame, each with a button to the tab it's about. His new
 turn, Got it bringing the next. The first time something happens, like the rain, a Bug, a bite
 on the line, or a mon ready to be a buddy, he tells you once what it means, and each tab greets
 a new trainer with a word on what it's for.
+
+Early each week he calls about the week gone by: the kinds you caught, your Pokédex's count,
+and a hint of what's still missing and where to look. As your Pokédex passes 10, 25, 50, 75,
+100, 125, and 151 kinds, he rates it. Everything he tells is kept as his notes, under 📜 Notes
+beside his buttons, in the Journal's Oak filter, and with `/pokemon oak`.
 
 ### Gyms
 
@@ -312,6 +304,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | Command | What it does |
 | --- | --- |
 | `journal` | What happened to your mons lately, with a summary of each day and week |
+| `oak` | Professor Oak's notes: everything he told you, newest first |
 | `year` | Your year so far, in review |
 | `trainer` | Your Trainer level, your XP, and what each level opens |
 | `look` | Make your trainer in a tab of its own on the desktop, and keep up to six looks as presets; outfits earned add choices |

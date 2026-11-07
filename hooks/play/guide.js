@@ -14,6 +14,7 @@ import { andList, displayName } from '../names.js'
 import { keyNews, keyNewsOf } from './keynews.js'
 import { withArticle } from './bag.js'
 import { loreOf } from './lore.js'
+import { RATED_AT, reportNewsOf, sampleReports } from './oakreports.js'
 
 // What Professor Oak says as each Trainer level opens, the tab his button opens, and whether
 // Cozy mode has what the level opens
@@ -93,6 +94,7 @@ const oakOf = (news) => {
   if (Number.isInteger(news) || news === 'travel' || news === 'moved') return Object.hasOwn(OAK, news) ? resolved(OAK[news]) : null
   if (typeof news !== 'string') return null
   if (news.startsWith(LORE_NEWS)) return loreOf(news.slice(LORE_NEWS.length))
+  if (news.startsWith('call:') || news.startsWith('rating:')) return reportNewsOf(news)
   if (news.startsWith(UNLOCK_NEWS)) return Object.hasOwn(UNLOCKS, news.slice(UNLOCK_NEWS.length)) ? resolved(UNLOCKS[news.slice(UNLOCK_NEWS.length)]) : null
   return keyNewsOf(news) ?? milestoneOf(news)
 }
@@ -154,9 +156,21 @@ export function oakTells($, news) {
 export async function addNews($, news) {
   const told = oakOf(news)
   if (!told || (S.cozy && !told.cozy)) return
-  const kept = oakNewsOf(await $.store.get('oakNews')).filter((n) => n !== news)
+  const waiting = oakNewsOf(await $.store.get('oakNews'))
+  const kept = waiting.filter((n) => n !== news)
   S.oakNews = trimmed([...kept, news], news)
   await $.store.set('oakNews', S.oakNews)
+  // Told for the first time, it goes in his notes, as he says it now
+  if (kept.length === waiting.length) await keepNote($, told.says)
+}
+
+// Everything Oak tells, the newest OAK_NOTES_KEPT, kept under oakNotes as journal entries of the
+// kind 'oak', to read again in the Journal's Oak filter or with /pokemon oak
+const OAK_NOTES_KEPT = 30
+export const oakNotesOf = (saved) => (Array.isArray(saved) ? saved.filter((n) => n && typeof n.at === 'number' && typeof n.text === 'string') : [])
+async function keepNote($, says) {
+  const notes = oakNotesOf(await $.store.get('oakNotes'))
+  await $.store.set('oakNotes', [...notes, { at: S.nowMs, kind: 'oak', text: says }].slice(-OAK_NOTES_KEPT))
 }
 
 // Oak's row done with, by Got it or his button, which gives the key of the tab it opens; the
@@ -235,15 +249,18 @@ export async function guideCommand($, typed) {
     $.ui.invalidate('ui.render')
     return { text: "Professor Oak and the tabs' first looks are put away." }
   }
-  const level = typed === '' ? LEVELS_TOLD[0] : typed === 'travel' ? typed : typed === 'key' ? keyNews([KEY_ITEMS.flash.name]) : Number(typed)
+  // His week's call and his rating of the Pokédex, as the save stands now
+  const reports = typed === 'call' || typed === 'rating' ? await sampleReports($) : null
+  if (typed === 'rating' && !reports.rating) return { text: 'Professor Oak rates the Pokédex from ' + RATED_AT[0] + ' kinds caught.' }
+  const level = typed === '' ? LEVELS_TOLD[0] : typed === 'travel' ? typed : typed === 'key' ? keyNews([KEY_ITEMS.flash.name]) : reports ? reports[typed] : Number(typed)
   const span = LEVELS_TOLD[0] + ' to ' + LEVELS_TOLD.at(-1)
   const news = typed === 'queue' ? queueTried() : Number.isInteger(level) ? levelNews(level) : [level]
-  if (!news.every(oakOf)) return { text: 'Professor Oak tells Trainer Lv. ' + span + ', travel, key, or queue.' }
+  if (!news.every(oakOf)) return { text: 'Professor Oak tells Trainer Lv. ' + span + ', travel, key, call, rating, or queue.' }
   S.guideTried = { news, seen: [] }
   panesChanged()
   $.ui.invalidate('ui.render')
   if (typed === 'queue') return { text: 'Professor Oak tells three news in turn under the scene, a badge, the key item it brought, and a reward of the story, Got it bringing the next, in this session. /pokemon guide off ends it.' }
-  return { text: 'Professor Oak tells ' + (level === 'travel' ? 'Fast Travel' : typed === 'key' ? 'a key item' : 'Trainer Lv. ' + level) + ' under the scene, and each tab shows its first look, in this session. /pokemon guide <' + LEVELS_TOLD[0] + '-' + LEVELS_TOLD.at(-1) + '> tells another level, /pokemon guide off ends it.' }
+  return { text: 'Professor Oak tells ' + (level === 'travel' ? 'Fast Travel' : typed === 'key' ? 'a key item' : typed === 'call' ? "this week's call" : typed === 'rating' ? 'his rating of your Pokédex' : 'Trainer Lv. ' + level) + ' under the scene, and each tab shows its first look, in this session. /pokemon guide <' + LEVELS_TOLD[0] + '-' + LEVELS_TOLD.at(-1) + '> tells another level, /pokemon guide off ends it.' }
 }
 
 // The next Trainer level that opens something for the mode, or null

@@ -12,7 +12,7 @@ export const JOURNAL_MAX = 150
 // Each kind's icon, beside the time in the pane and the command's list
 const JOURNAL_ICONS = {
   egg: '🥚', hatch: '🐣', catch: '◓', shiny: '✨', level: '🔼', evolve: '🌀', friend: '💗', unlock: '🏅',
-  bug: '🐛', wild: '🌿', fled: '💨', rested: '😴', faint: '💫', runaway: '🏃', lost: '🕯️', item: '🎒', day: '📅', event: '🎉', year: '🏆', quest: '📜', tm: '💿', garden: '🌱', gym: '🏟', trade: '🔁', ribbon: '🎀', errand: '💬', gift: '🤝', trainer: '⚔️', buddy: '☆',
+  bug: '🐛', wild: '🌿', fled: '💨', rested: '😴', faint: '💫', runaway: '🏃', lost: '🕯️', item: '🎒', day: '📅', event: '🎉', year: '🏆', quest: '📜', tm: '💿', garden: '🌱', gym: '🏟', trade: '🔁', ribbon: '🎀', errand: '💬', gift: '🤝', trainer: '⚔️', buddy: '☆', oak: '👴',
 }
 
 // The journal pane's filters, by the kinds each shows, All showing every entry
@@ -23,6 +23,7 @@ export const JOURNAL_FILTERS = {
   Growth: ['level', 'evolve', 'friend', 'rested', 'faint', 'runaway', 'lost', 'tm', 'ribbon', 'buddy'],
   Unlocks: ['unlock', 'item', 'quest', 'garden', 'gym', 'errand', 'trainer'],
   Days: ['day', 'year'],
+  Oak: ['oak'],
 }
 export const filteredJournal = (journal, filter) => (JOURNAL_FILTERS[filter] ? journal.filter((e) => JOURNAL_FILTERS[filter].includes(e.kind)) : journal)
 

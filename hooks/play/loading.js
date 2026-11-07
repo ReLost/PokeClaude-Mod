@@ -35,7 +35,7 @@ import { tellKeyItems } from './keynews.js'
 import { loadLook } from './looking.js'
 import { claimHatch, hatchStale } from './hatching.js'
 import { dueEvolution } from '../records.js'
-import { RESTORED_KEY } from '../backups.js'
+import { RESTORED_KEY, restoredOf } from '../backups.js'
 
 export async function loadPartyPicks($) {
   const saved = await $.store.get('partyPicks')
@@ -63,7 +63,7 @@ export async function loadSave($) {
   // The clock as the save loads, for what it reads by the day: an outfit of the year's days
   S.nowMs = await $.clock.now()
   // The last restore, any session's, as this save has it, so a newer one is loaded as it comes
-  S.restoredSeen = (await $.store.get(RESTORED_KEY)) ?? null
+  S.restoredSeen = restoredOf(await $.store.get(RESTORED_KEY))
   await loadCustom($).catch((err) => logOnce($, err))
   const savedMon = await $.store.get('mon')
   if (MONS.includes(savedMon)) S.mon = savedMon

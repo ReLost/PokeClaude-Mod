@@ -30,6 +30,7 @@ import { drawPerfDue } from './drawperf.js'
 import { stepTrainerWalk } from './trainerwalking.js'
 import { tellOutfits } from './outfits.js'
 import { refreshLook } from './looking.js'
+import { rateDex } from './oakreports.js'
 import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
 import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
 
@@ -95,7 +96,7 @@ export function tick($) {
     if (S.tick % PANE_REFRESH_TICKS === 0 && S.paneShown && paneTitle(S.nowMs) !== S.paneTitle) openPane($).catch((err) => logOnce($, err))
     if (S.tick % EGG_SAVE_TICKS === 0) saveEggSteps($).catch((err) => logOnce($, err))
     if (S.tick % GARDEN_TICKS === 0 && !S.choosing) tendGarden($).catch((err) => logOnce($, err))
-    if (S.tick % TRAINER_TICKS === 0 && !S.choosing) checkTrainer($).then(() => tellGymOpen($)).then(() => grantGymTms($)).then(() => tellOutfits($)).then(() => refreshLook($)).catch((err) => logOnce($, err))
+    if (S.tick % TRAINER_TICKS === 0 && !S.choosing) checkTrainer($).then(() => tellGymOpen($)).then(() => grantGymTms($)).then(() => tellOutfits($)).then(() => rateDex($)).then(() => refreshLook($)).catch((err) => logOnce($, err))
     if (S.tick % AUTO_TICKS === 0) stepAuto($).catch((err) => logOnce($, err))
     saveProbe($).catch((err) => logOnce($, err))
     if (S.tick % PERF_REDRAW_TICKS === 0 && drawPerfDue(S.nowMs)) tabsChanged([SETTINGS_PANE_ID])

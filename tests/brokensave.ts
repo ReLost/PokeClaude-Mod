@@ -16,7 +16,7 @@ export const KEYS = [
   'wander', 'weather', 'week', 'wildAt', 'year', 'yearShown', 'autoCatch', 'autoFeed',
   'gyms', 'league', 'tradesOut', 'tradesIn', 'buddyBonds', 'buddyGift', 'buddyNoted', 'buddyTaught', 'oakNews', 'guided', 'travelOpen', 'keysTold', 'loreTold', 'bagMoved', 'versionSeen',
   'autoGarden', 'garden', 'gymOpenTold', 'newsSeen', 'probe', 'showAll', 'stoneButton', 'trainerLevel',
-  'released', 'route', 'kantoMap', 'tour', 'roadBlock', 'bicycle', 'masterBall', 'errands', 'story', 'toasts', 'focus', 'todayOpen', 'settingsFolded', 'dexTypesOpen', 'trip', 'agentTypes', 'travelTold', 'giftOpened', 'storyFight', 'fishAt', 'sessions', 'friends', 'friendVisits',
+  'released', 'route', 'kantoMap', 'tour', 'roadBlock', 'bicycle', 'masterBall', 'errands', 'story', 'toasts', 'focus', 'todayOpen', 'settingsFolded', 'dexTypesOpen', 'trip', 'agentTypes', 'travelTold', 'giftOpened', 'storyFight', 'fishAt', 'sessions', 'restoredAt', 'cozyLevels', 'streakClaim', 'gardenClaim', 'levelClaim', 'oakCall', 'oakCallClaim', 'dexRated', 'dexRatedClaim', 'oakNotes', 'friends', 'friendVisits',
 ]
 const WRONG = [null, 'garbage', 7, [], { a: 1 }]
 

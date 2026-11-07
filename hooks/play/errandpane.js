@@ -11,6 +11,7 @@ import { bigNpcSvg, NPC_SIZE, npcSvg } from '../npc-art.js'
 import { stillSvg } from '../paint.js'
 import { placesToday } from '../routes.js'
 import { S } from '../state.js'
+import { isOpen } from '../trainerlevel.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, FRAME_ROWS } from './buttons.js'
 import { heldBack, READY, TAKE_WORD, takeableFirst, whoAt } from './errands.js'
 import { oakDrawn, oakNow } from './guide.js'
@@ -178,7 +179,9 @@ function drawPersonRow(elements) {
 // Professor Oak telling his news: his words, a button to its tab, and Got it
 function drawOakRow(elements, told) {
   oakDrawn()
-  const buttons = [...(told.show ? [{ key: 'oak-show', label: told.show.label, variant: 'primary', frame: FRAME_GOLD }] : []), { key: 'oak-ok', label: 'Got it', frame: FRAME_GREY }]
+  // His notes a press away while the Journal is open, which Cozy mode sets aside
+  const notes = isOpen('journal') && !S.cozy ? [{ key: 'oak-notes', label: '📜 Notes', frame: FRAME_GREY }] : []
+  const buttons = [...(told.show ? [{ key: 'oak-show', label: told.show.label, variant: 'primary', frame: FRAME_GOLD }] : []), { key: 'oak-ok', label: 'Got it', frame: FRAME_GREY }, ...notes]
   const oak = { npc: 'oak', who: 'Professor Oak', px: S.oakBig ? OAK_BIG_PX : NPC_PX }
   return personRow(elements, 'oak-row', oak, [elements.Text({ bold: true, children: ['Professor Oak'] }), speechBubble(elements, told.says), buttonsClient(elements, 'oak', buttons)])
 }

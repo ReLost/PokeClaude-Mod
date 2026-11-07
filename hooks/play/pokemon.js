@@ -13,7 +13,7 @@ import { dexKey } from '../dex.js'
 import { DIFFICULTIES, difficultyOf } from '../difficulty.js'
 import { aWildName } from '../encounter.js'
 import { bagOf, bagText } from '../items.js'
-import { journalOf, journalText } from '../journal.js'
+import { dayKey, journalOf, journalText } from '../journal.js'
 import { leadWild } from '../layout.js'
 import { iconsFor, isFull, isHappiest, park, statNow } from '../meters.js'
 import { PET_TICKS } from '../constants.js'
@@ -52,7 +52,7 @@ import { giftCommand, redeemCommand } from './gifting.js'
 import { tradeCommand } from './trading.js'
 import { binRelease, takeBackCommand } from './releasing.js'
 import { mapCommand, placeCommand, travelCommand } from './routing.js'
-import { guideCommand } from './guide.js'
+import { guideCommand, oakNotesOf } from './guide.js'
 import { loadedWithin } from './loaded.js'
 import { daycarePair, hatchCommand } from './hatching.js'
 import { openCommand, presentCommand } from './presents.js'
@@ -425,6 +425,8 @@ export async function pokemonCommand($, e) {
     const won = await loadGyms($)
     await loadLeague($)
     return { text: gymsText(won) }
+  } else if (asked === 'oak') {
+    return oakNotesCommand($)
   } else if (asked === 'look') {
     return lookCommand($)
   } else if (asked === 'trainer') {
@@ -732,4 +734,15 @@ async function uncatchCommand($, typed) {
     lines.push(released + (forgot ? ' The Pokédex has it as seen now.' : ''))
   }
   return { text: lines.join('\n') }
+}
+
+// /pokemon oak: Professor Oak's notes, the newest NOTES_SHOWN of them, newest first, each with
+// when he told it
+const NOTES_SHOWN = 10
+async function oakNotesCommand($) {
+  const notes = oakNotesOf(await $.store.get('oakNotes')).toReversed()
+  if (notes.length === 0) return { text: 'Professor Oak has told you nothing yet. His news comes under the scene as you play.' }
+  const when = (at) => dayKey(at).slice(5) + ' ' + new Date(at).toTimeString().slice(0, 5)
+  const older = notes.length > NOTES_SHOWN ? ['…and ' + (notes.length - NOTES_SHOWN) + ' older, in the Journal under Oak.'] : []
+  return { text: ["Professor Oak's notes, newest first:", ...notes.slice(0, NOTES_SHOWN).map((n) => '  ' + when(n.at) + '  ' + n.text), ...older].join('\n') }
 }

@@ -288,7 +288,7 @@ const TAB_KEYS = {
   // The garden is written as each call waters it, too often to draw the tabs again for
   [GARDEN_PANE_ID]: ['bag'],
   [GYMS_PANE_ID]: ['gyms', 'league', 'stats', 'bag', 'dex', 'partyPicks'],
-  [JOURNAL_PANE_ID]: ['journal'],
+  [JOURNAL_PANE_ID]: ['journal', 'oakNotes'],
   [YEAR_PANE_ID]: ['journal', 'stats', 'day', 'year', 'lastYear'],
   [CARD_PANE_ID]: CARD_KEYS,
   [FRIENDS_PANE_ID]: ['friends', 'giftCode', 'bonds', 'redeemed', 'trainer', 'favorite', 'stats', 'dex', 'gyms', 'trainerLevel'],

@@ -4,6 +4,14 @@
 
 export const NEWS = [
   {
+    version: '0.79.0',
+    items: [
+      "Professor Oak calls early each week: the kinds you caught the week before, your Pokédex's count, and a hint of what's still missing and where to look.",
+      "He rates your Pokédex as it passes 10, 25, 50, 75, 100, 125, and 151 kinds, each with a hint.",
+      "Everything he tells is kept as his notes: 📜 Notes beside his buttons, the Journal's Oak filter, and /pokemon oak.",
+    ],
+  },
+  {
     version: '0.78.1',
     items: [
       "A new save waits for you to evolve your mon: /pokemon evolve or the ✨ button, so you see it happen. /pokemon autoevolve has it evolve on its own, as before.",

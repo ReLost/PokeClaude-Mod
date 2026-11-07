@@ -32,7 +32,7 @@ import { panesChanged, tabsChanged, tabsShowing } from './panes.js'
 import { errandsOf } from '../errands.js'
 import { storyOf } from '../story.js'
 import { toast } from './toasts.js'
-import { RESTORED_KEY } from '../backups.js'
+import { RESTORED_KEY, restoredOf } from '../backups.js'
 import { reloadSave } from './trainer.js'
 import { focusOf, focusOn } from '../focus.js'
 import { loadTrip, tellFastTravel } from './routing.js'
@@ -140,7 +140,7 @@ const BONUS_SYNC_TICKS = 10000 / TICK_MS
 export async function syncSessions($) {
   // A backup another session restored is loaded here too, before anything here is saved over
   // it; an evolution, a hatch, or a present opening finishes first
-  const restored = (await $.store.get(RESTORED_KEY)) ?? null
+  const restored = restoredOf(await $.store.get(RESTORED_KEY))
   if (restored !== S.restoredSeen && !S.evolving && !S.hatching && !S.opening) {
     await reloadSave($)
     toast($, 'The save was restored from a backup in another session.')

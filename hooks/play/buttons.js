@@ -526,7 +526,12 @@ async function pressTravel($, key) {
 // Professor Oak's buttons, his news done with and the tab it's about opened, and a tab's
 // first look's Got it
 async function pressGuide($, key) {
-  if (key === 'oak-show' || key === 'oak-ok') {
+  if (key === 'oak-notes') {
+    S.journalFilter = 'Oak'
+    S.journalPage = 0
+    tabsChanged([JOURNAL_PANE_ID])
+    await openJournalPane($, true)
+  } else if (key === 'oak-show' || key === 'oak-ok') {
     const tab = await oakDone($, key === 'oak-show')
     if (tab) await pressButton($, tab)
     $.ui.invalidate('ui.render')
