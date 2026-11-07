@@ -28,6 +28,7 @@ import { S } from './state.js'
 import { isAsleep, isBackingUp, isDown, isFainted, isHealing, isHopping, isShaking, isWincing } from './status.js'
 import { bobberStamps } from './fishing.js'
 import { visitNow } from './routes.js'
+import { walkStamps } from './trainerwalk.js'
 import { moodStamps, placeSky, sceneryStamp } from './scenery.js'
 import { ordinal } from './texts.js'
 import { celebrationStamps, rainbowStamps, rainStamps, skyStamps } from './weather.js'
@@ -204,13 +205,15 @@ function bodyPixel(effect, pixel, box, width, mirrored, left, top) {
 }
 
 // The effect's afterimages, a color per strip pixel or null. A flipped ghost mirrors
-// within the sprite's opaque box, so at dx 0 it covers the body.
+// within the sprite's opaque box, so at dx 0 it covers the body; a turned one mirrors across
+// the sprite's whole width, as the body does with flipX, so it stands where the body stood
+// turned that way.
 function ghostPixel(ghosts, pixel, box, width, flip, baseX, baseTop) {
   const span = flip ? 2 * width - 2 - box.left - box.right : box.left + box.right
   return (cx, py) => {
     for (const g of ghosts) {
       const px = cx - baseX - g.dx
-      const c = pixel(g.flip ? span - px : px, py - baseTop - g.dy)
+      const c = pixel(g.turned ? width - 1 - px : g.flip ? span - px : px, py - baseTop - g.dy)
       const k = c === null || !g.shade ? c : g.shade(c, cx, py)
       if (k !== null) return k
     }
@@ -592,6 +595,30 @@ function buddyMoveDrawn(m, attack, rows, columns) {
   }
 }
 
+// A mon alone in a row columns wide and rows tall, at its left end facing right: playing
+// attack when one is given, its move's pixels over and under it and its afterimages, or
+// standing in its idle frame. A color per pixel, or null, as the welcome shows a starter's move.
+export function soloFrame(mon, attack, columns, rows) {
+  const sprite = SPRITES[mon]
+  const colors = COLORS[mon].default
+  const age = attack ? S.tick - attack.start : 0
+  const pose = attack ? attackPose(attack, age) : null
+  const { frame, flip, drop } = posedFrame(mon, 'default', { attack, age, pose, walking: false, facing: 'right', asleep: pose?.asleep ?? false })
+  const baseTop = rows * 2 - sprite.height + drop
+  const effect = attack ? attackFrame(attack, age, attackGeometry(sprite, frame, colors, flip, 0, baseTop, rows, framePixel(sprite, frame, colors, flip), { columns, attack })) : NO_EFFECT
+  const { overlay, underlay, body, ghost } = effectLayers(effect, { sprite, frame, colors, flip, baseX: 0, baseTop, rows, width: columns })
+  return (cx, py) => {
+    const i = cx >= 0 && cx < columns && py >= 0 && py < rows * 2 ? py * columns + cx : -1
+    if (i < 0) return null
+    if (overlay && overlay[i] >= 0) return overlay[i]
+    const c = effect.hidden ? null : body(cx, py)
+    if (c !== null) return c
+    const g = effect.ghosts.length > 0 ? ghost(cx, py) : null
+    if (g !== null) return g
+    return underlay && underlay[i] >= 0 ? underlay[i] : null
+  }
+}
+
 // The buddy standing or walking this tick: asleep with its eyes shut, lowered as the
 // mon's sleeping frame is, or now and then blinking
 function buddyDrawn(m, rows, asleep) {
@@ -807,7 +834,9 @@ export function frameNow(full = false) {
   const balls = partyStamps(S.party, S.tick, { columns: S.columns, ground: rows * 2 - 1, label: S.ink.party, still, open })
   // The rain and a rainbow fall in front of today's place
   const rain = !S.weatherOn ? [] : [...rainStamps(S.columns, rows * 2, S.tick, S.nowMs), ...rainbowStamps(S.columns, rows * 2)]
-  const under = [...ball.under, ...(onStage ? [] : bubble), ...balls, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...bobberStamps(S.columns, rows * 2, S.tick), ...rain, ...placeStamps(S.columns, rows * 2, S.margin, true), ...celebrationStamps(S.columns, S.tick)]
+  // You walking in stand behind the mon and in front of the rest
+  const walk = S.trainerWalk && S.look && !shrunk ? walkStamps(S.trainerWalk, S.look, rows, S.tick) : []
+  const under = [...walk, ...ball.under, ...(onStage ? [] : bubble), ...balls, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...bobberStamps(S.columns, rows * 2, S.tick), ...rain, ...placeStamps(S.columns, rows * 2, S.margin, true), ...celebrationStamps(S.columns, S.tick)]
   const pixels = rows * 2
   const colorAt = (cx, py) => {
     if (py < 0 || py >= pixels) return null

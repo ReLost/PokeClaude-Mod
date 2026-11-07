@@ -888,7 +888,7 @@ function seismictoss(out, t, a, g, c) {
     out.sy = 1.12
     out.sx = 0.92
     out.flipX = spunAt(t)
-    if (t >= TOSS_LEAP + 2) out.ghosts = [1, 2].map((k) => ({ ...ghost(g.side * dxAt(t - k), dyAt(t - k), light(c, 0.2 * k), 0.4 + 0.2 * k), flip: spunAt(t - k) }))
+    if (t >= TOSS_LEAP + 2) out.ghosts = [1, 2].map((k) => ({ ...ghost(g.side * dxAt(t - k), dyAt(t - k), light(c, 0.2 * k), 0.4 + 0.2 * k), turned: spunAt(t - k) }))
   } else if (t >= TOSS_FALL && t < S) {
     out.sy = 1.1
     out.sx = 0.92

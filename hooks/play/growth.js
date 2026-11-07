@@ -126,7 +126,8 @@ export async function announceUnlocks($) {
 export function befriend($, name, amount) {
   const was = friendshipWords(name)
   const knew = tricksOf(name)
-  const soothed = amount > 0 && name === S.mon && S.sootheTurns > 0
+  // A Soothe Bell's turns wait out Cozy mode, as a Lucky Egg's do
+  const soothed = amount > 0 && name === S.mon && S.sootheTurns > 0 && !S.cozy
   // An event like Valentine's Day grows friendship faster
   const boost = amount > 0 ? (activeEvent(S.nowMs)?.friendship ?? 1) : 1
   bumpFriendship(name, (soothed ? amount * SOOTHE_FRIENDSHIP : amount) * boost)
@@ -168,6 +169,17 @@ export function stepOwed($) {
   payOwed($, S.owed.splice(0))
     .catch((err) => logOnce($, err))
     .finally(() => (S.paying -= 1))
+}
+
+// Every gain owed paid now, a pet's whose hearts still float too, as a session ends
+export async function settleOwed($) {
+  if (S.pettingFills) S.owed.push(pettedOwed(S.pettingFills, S.pettingUpTo))
+  S.pettingFills = null
+  for (const b of S.buddies.filter((b) => b.pettingFillsAt != null)) {
+    S.owed.push(pettedOwed(b.name, b.pettingUpTo))
+    b.pettingFillsAt = null
+  }
+  if (S.owed.length > 0) await payOwed($, S.owed.splice(0))
 }
 
 async function payOwed($, gains) {
@@ -302,6 +314,13 @@ export async function sparXp($, buddy) {
   }
 }
 
+// An evolution come due saved on the mon's record, so it plays once the mon is shown and free,
+// even in a session started after this one closed
+function oweEvolution($, name, into) {
+  S.stats[name] = { ...S.stats[name], evolveOwed: into }
+  saveStats($, [name]).catch((err) => logOnce($, err))
+}
+
 // The mon on show that grew past was toasts its new level once, and an evolution it
 // reached is due, or waits for /pokemon evolve with autoevolve off
 export function monGrew($, was) {
@@ -317,8 +336,10 @@ export function monGrew($, was) {
   $.ui.invalidate('ui.render')
   const into = readyToEvolve()
   if (!into) return
-  if (S.autoEvolve) S.evolveDue = into
-  else {
+  if (S.autoEvolve) {
+    S.evolveDue = into
+    oweEvolution($, S.mon, into)
+  } else {
     toast($, nameOf(S.mon) + ' is ready to evolve into ' + displayName(into) + '! /pokemon evolve lets it.')
     note($, 'level', nameOf(S.mon) + ' is ready to evolve into ' + displayName(into), S.mon)
   }
@@ -331,6 +352,7 @@ export function buddyGrew($, name, was) {
   if (level === was) return
   const evolution = levelEvolutionOf(name)
   const ready = evolution && level >= evolution.level && was < evolution.level && !ownsKind(evolution.into)
+  if (ready && S.autoEvolve) oweEvolution($, name, evolution.into)
   toast($, nameOf(name) + ' grew to Lv. ' + level + '!' + (ready ? ' It can evolve into ' + displayName(evolution.into) + ' once you show it with /pokemon ' + name + '.' : ''))
   announceMoves($, name, was)
   noteMilestone($, name, was)

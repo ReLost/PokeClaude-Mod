@@ -66,9 +66,9 @@ test('a rod past the Old Rod is told with its badge', { timeoutMs: 60000 }, asyn
   expect(keyToasts(toasts)).toEqual(["🔑 You got the Good Rod with the third badge! A bite one time in two, the place's Water types."])
 })
 
-test("past five of Oak's news, what a happening means goes first, then the oldest of any", () => {
-  expect(oakNewsOf([2, 'lore:rain', 'key:Great Ball', 'lore:bug', 'lore:tired', 'travel'])).toEqual([2, 'key:Great Ball', 'lore:bug', 'lore:tired', 'travel'])
-  expect(oakNewsOf([2, 3, 'travel', 'key:Great Ball', 'badge:brock:1', 'fame'])).toEqual([3, 'travel', 'key:Great Ball', 'badge:brock:1', 'fame'])
+test("past eight of Oak's news, what a happening means goes first, then the oldest of any", () => {
+  expect(oakNewsOf([2, 'lore:rain', 'key:Great Ball', 'lore:bug', 'lore:tired', 'travel', 'fame', 'badge:brock:1', 'badge:misty:2'])).toEqual([2, 'key:Great Ball', 'lore:bug', 'lore:tired', 'travel', 'fame', 'badge:brock:1', 'badge:misty:2'])
+  expect(oakNewsOf([2, 3, 'travel', 'key:Great Ball', 'badge:brock:1', 'fame', 'badge:misty:2', 'badge:surge:3', 'badge:erika:4'])).toEqual([3, 'travel', 'key:Great Ball', 'badge:brock:1', 'fame', 'badge:misty:2', 'badge:surge:3', 'badge:erika:4'])
   // As saved before the list, and nonsense
   expect(oakNewsOf(4)).toEqual([4])
   expect(oakNewsOf(null)).toEqual([])

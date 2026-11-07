@@ -58,3 +58,8 @@ test('the Trainer Card tells the run as it stands, and the best', () => {
   expect(cardHtml({ streak: { run: 3, best: 7, last: '2026-10-30' } }, at)).toContain('<dd>0 days, best 7</dd>')
   expect(cardHtml({}, at)).not.toContain('Work streak')
 })
+
+test('a day before the last one worked, as a time zone moved west leaves, keeps the run', () => {
+  const streak = { run: 5, best: 5, last: '2026-11-07' }
+  expect(withWorkday(streak, '2026-11-06')).toBe(streak)
+})

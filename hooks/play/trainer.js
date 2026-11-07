@@ -23,26 +23,24 @@ export async function backupCommand($) {
   return { text: slot ? 'Backed up the save to ' + dir + '/' + slot + '.json.' : 'The newest backup holds the save as it stands already. /pokemon restore lists them.' }
 }
 
-// /pokemon restore lists the backups, and restore <backup> brings one back here at once.
-// Another open session takes the shown mon's record on its next sync, and the rest of the
-// save on /reload-plugins.
-export async function restoreCommand($, wanted) {
-  if (!wanted) {
-    const { dir, slots } = await listBackups($)
-    return { text: backupsText(dir, slots) }
-  }
-  if (S.evolving) return { text: 'Wait for ' + nameOf(S.mon) + ' to finish evolving.' }
-  if (S.hatching || S.opening) return { text: 'Wait for the ' + (S.hatching ? 'Egg to hatch' : 'present to open') + ' first.' }
-  // The saves under way land before the backup goes in, and none from before it lands after
+// The save loaded again as the store holds it, after change, when given, has changed the store:
+// the saves under way land first and none from before lands after, a wild mon and a move under
+// way are let go, and the scene and the pane start over from the save. A change failing partway
+// still has the save loaded as the store holds it, before its error goes on. Answers what change
+// did, the save not loaded again when that's nothing.
+export async function reloadSave($, change = null) {
   await holdRecords()
-  let result
+  let result = true
   try {
-    result = await restore($, wanted)
-    if (!result) return { text: 'No backup named "' + wanted + '". /pokemon restore lists them.' }
+    result = change ? await change() : true
+    if (!result) return result
     if (S.wild) fleeWild($)
     S.attack = null
     S.evolveDue = null
     await loadSave($)
+  } catch (err) {
+    await loadSave($).catch(() => null)
+    throw err
   } finally {
     releaseRecords()
   }
@@ -58,7 +56,28 @@ export async function restoreCommand($, wanted) {
     leavePane($)
   }
   $.ui.invalidate('ui.render')
-  return { text: 'Restored ' + backupLine(result.restored) + '. The save as it was is in ' + result.savedTo + ', so /pokemon restore ' + result.savedTo + ' takes it back. Other open sessions pick it up on /reload-plugins.' }
+  return result
+}
+
+// /pokemon restore lists the backups, and restore <backup> brings one back here at once, once
+// the turn ending has saved what it earned. The other open sessions load it as they next sync.
+export async function restoreCommand($, wanted) {
+  if (!wanted) {
+    const { dir, slots } = await listBackups($)
+    return { text: backupsText(dir, slots) }
+  }
+  if (S.evolving) return { text: 'Wait for ' + nameOf(S.mon) + ' to finish evolving.' }
+  if (S.hatching || S.opening) return { text: 'Wait for the ' + (S.hatching ? 'Egg to hatch' : 'present to open') + ' first.' }
+  await S.settling
+  let result
+  try {
+    result = await reloadSave($, () => restore($, wanted))
+  } catch (err) {
+    if (!err.savedTo) throw err
+    return { text: 'Restoring stopped partway: ' + err.message + '. The save as it was is in ' + err.savedTo + ', so /pokemon restore ' + err.savedTo + ' takes it back.' }
+  }
+  if (!result) return { text: 'No backup named "' + wanted + '". /pokemon restore lists them.' }
+  return { text: 'Restored ' + backupLine(result.restored) + '. The save as it was is in ' + result.savedTo + ', so /pokemon restore ' + result.savedTo + ' takes it back. Other open sessions load it within seconds.' }
 }
 
 // /pokemon favorite <mon> picks the mon the Trainer Card shows, from the box

@@ -336,7 +336,7 @@ function petaldance(out, t, a, g, c) {
     out.skew = lean(g, Math.round(Math.sin((beat / 5) * Math.PI) * 2) * (turn % 2 ? 1 : -1), out.dy)
     if (beat === 0 && turn > 0) {
       const was = (turn - 1) % 2 === 1
-      out.ghosts = [{ dx: was ? side : 0, dy: -1, flip: was, shade: (col) => mix(col, light(c, 0.3), 0.6) }]
+      out.ghosts = [{ dx: was ? side : 0, dy: -1, turned: was, shade: (col) => mix(col, light(c, 0.3), 0.6) }]
     }
     if (beat === 4) {
       out.sy = 0.92
@@ -500,7 +500,8 @@ function leechseed(out, t, a, g, c) {
     const tail = bend(heart, mid, home, easeIn(Math.max(0, f - 0.12)))
     dot(out, tail.x, tail.y, dark(col, 0.3))
     plus(out, p.x, p.y, col, WHITE)
-    if (age === SEED_LIFE - 1) glow = 1
+    // A mote's last tick home, its age a fraction for all but the first
+    if (age >= SEED_LIFE - 1) glow = 1
   })
   const lastIn = SEED_SIPHON + (SEED_MOTES - 1) * SEED_GAP + SEED_LIFE
   if (t >= SEED_SIPHON + SEED_LIFE - 1 && t < lastIn + 4) {

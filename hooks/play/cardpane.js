@@ -6,6 +6,7 @@
 
 import { ACHIEVEMENTS, CARD_THEMES, cardSummary, hearts, MEDAL_TIERS, RIBBONS } from '../card.js'
 import { emblemSvg } from '../emblem.js'
+import { BIG_TRAINER_SIZE, lookOf, trainerSvg } from '../trainer-art.js'
 import { BADGE_SIZE, badgeSvg } from '../gym-art.js'
 import { GYMS } from '../gyms.js'
 import { displayName } from '../names.js'
@@ -17,6 +18,8 @@ import { journeyBars, nextGoals } from './journey.js'
 import { sectionBreak } from './panes.js'
 
 const EMBLEM_PX = 56
+// The trainer beside the emblem, at twice its pixels
+const TRAINER_PX = 2
 const BADGE_PX = 3
 const PARTNER_PX = 72
 // The records the tab shows, of the card's, the rest on the full one
@@ -28,6 +31,7 @@ export function cardScreen(elements, save, at, columns) {
   const { Box, Svg, Text } = elements
   const { s, level, fav, trainer, beaten, earned, fame, rows } = cardSummary(save, at)
   const theme = CARD_THEMES[save.cardTheme] ? save.cardTheme : 'default'
+  const look = lookOf(save.trainerLook)
   const frame = theme === 'default' ? 'error' : CARD_THEMES[theme][0]
   const done = ACHIEVEMENTS.filter((a) => a.value(s) >= a.target).length
   const medals = MEDAL_TIERS.toReversed()
@@ -70,11 +74,18 @@ export function cardScreen(elements, save, at, columns) {
         gap: 2,
         alignItems: 'center',
         children: [
+          ...(look ? [Svg({ source: trainerSvg(look), alt: 'Your trainer', width: BIG_TRAINER_SIZE[0] * TRAINER_PX, height: BIG_TRAINER_SIZE[1] * TRAINER_PX })] : []),
           Svg({ source: emblemSvg(level, false, earned === GYMS.length, fame.length > 0), alt: 'Trainer emblem', width: EMBLEM_PX, height: EMBLEM_PX }),
           Box({
             flexDirection: 'column',
+            flexGrow: 1,
+            flexShrink: 1,
+            minWidth: 0,
             children: [Text({ bold: true, children: [trainer] }), Text({ dimColor: true, children: ['Trainer Lv. ' + level + ' · Badges ' + earned + ' / ' + GYMS.length] })],
           }),
+          // The look changed from the card's top right corner, its icon one the desktop draws two
+          // columns wide as the button's region is measured, which ✏ is not
+          Box({ alignSelf: 'flex-start', flexShrink: 0, children: [buttonsClient(elements, 'card-look', [{ key: 'look-edit', label: look ? '🎨 Change look' : '🎨 Make your trainer', variant: 'primary', frame: FRAME_GOLD }])] }),
         ],
       }),
       heading(elements, 'Partner'),

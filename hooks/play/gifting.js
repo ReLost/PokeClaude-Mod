@@ -45,7 +45,9 @@ async function readTrainerId($) {
   if (isTrainerId(saved)) return saved
   const trainer = newTrainerId(Math.random)
   await $.store.set('trainerId', trainer)
-  return trainer
+  // Another session making one at the same moment may have written last: its number is the save's
+  const kept = await $.store.get('trainerId')
+  return isTrainerId(kept) ? kept : trainer
 }
 
 // Today's code, made once a day and the same all day, under this trainer's number

@@ -186,7 +186,7 @@ test("the Box tab brings a friend's mon in from its code field, copies a code se
   const drawn = JSON.stringify(await box.drawn())
   expect(drawn).toContain('🔁 TRADES')
   expect(drawn).toContain('"label":"📋 Abra"')
-  await box.press({ key: 'trade-copy-0', in: 'trade-sent' })
+  await box.press({ key: 'trade-copy-' + code, in: 'trade-sent' })
   expect(copied.at(-1)).toBe(code)
   expect(toasts.at(-1)).toBe("Abra's code is on your clipboard.")
   await box.post({ tradeCode: tradeCode({ ...KADABRA, mon: 'gengar', nickname: null, learned: [] }) }, { in: 'tradeCode' })

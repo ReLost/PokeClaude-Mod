@@ -7,7 +7,7 @@ import { dexKey } from '../dex.js'
 import { SPRITES } from '../frames.js'
 import { clampX, homeX, isHome } from '../layout.js'
 import { park, unpark } from '../meters.js'
-import { knownMoves, levelOf, nameOf, settleHeal } from '../records.js'
+import { dueEvolution, knownMoves, levelOf, nameOf, settleHeal } from '../records.js'
 import { addCustom, MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isFainted, isGone } from '../status.js'
@@ -60,6 +60,7 @@ export async function switchTo($, asked, { save = true } = {}) {
     await saveRecords($, [left, asked])
   }
   S.mon = asked
+  S.evolveDue = dueEvolution()
   panesChanged()
   if (wasHome) S.x = homeX()
   clampX()

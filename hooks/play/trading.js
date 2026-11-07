@@ -11,7 +11,8 @@ import { isOut } from '../crew.js'
 import { DEX } from '../dex.js'
 import { evolutionsOf, startLevel } from '../evolutions.js'
 import { levelAt, MAX_LEVEL, xpAt } from '../levels.js'
-import { bagOf, withItem } from '../items.js'
+import { withItem } from '../items.js'
+import { changeBag } from './bag.js'
 import { displayName } from '../names.js'
 import { nameOf, ownsKind, RAN_AWAY_HELD, xpOf } from '../records.js'
 import { S } from '../state.js'
@@ -23,6 +24,7 @@ import { trainerIdOf } from './gifting.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { freshen, markDex, saveRecords } from './saving.js'
+import { forgetBonds } from './buddyvisits.js'
 import { switchTo } from './switching.js'
 import { trainerNameOf } from './trainer.js'
 
@@ -55,9 +57,10 @@ async function sentLately($) {
   return { text: [tradeHint, ...(lines.length > 0 ? ['Sent lately:', ...lines] : [])].join('\n') }
 }
 
-// A code sent lately, the index-th, put on the clipboard again
-export async function copySent($, index) {
-  const sent = (await tradesSent($))[index]
+// A code sent lately put on the clipboard again, found by the code its button carries, so
+// another session sending one meanwhile can't shift the list under it
+export async function copySent($, code) {
+  const sent = (await tradesSent($)).find((t) => t.code === code)
   if (!sent) return { text: 'That code is gone from the list.' }
   const copied = await $.ui.copy({ text: sent.code }).catch(() => ({ isCopied: false }))
   return { text: copied.isCopied ? displayName(sent.mon) + "'s code is on your clipboard." : displayName(sent.mon) + "'s code is " + sent.code + '.' }
@@ -95,7 +98,7 @@ export function leaveBlock(name) {
 export async function leaveBox($, name, words) {
   const record = S.stats[name]
   if (!record || isGone(name)) return false
-  if (record.everstone) await $.store.set('bag', withItem(bagOf(await $.store.get('bag')), 'Everstone'))
+  if (record.everstone) await changeBag($, (bag) => withItem(bag, 'Everstone'))
   delete S.stats[name]
   await saveRecords($, [name])
   await leaveParty($, name)
@@ -173,8 +176,12 @@ async function importMon($, words) {
     ...(traded.learned.length > 0 ? { learned: traded.learned } : {}),
     traded: { from, at: S.nowMs, trainer: traded.trainer },
     met: S.nowMs,
+    // The evolution the trade brings, owed till it plays, should the mon be busy as it arrives
+    ...(owedEvolution(mon) ? { evolveOwed: owedEvolution(mon) } : {}),
   }
   await saveRecords($, [mon])
+  // A new one of the kind starts its bonds over, whatever one traded or released before had
+  await forgetBonds($, mon)
   await markDex($, mon, { seen: S.nowMs, caught: S.nowMs, ...(traded.shiny ? { shiny: true } : {}) })
   await $.store.set('tradesIn', [traded.code, ...comeIn].slice(0, KEPT_IN))
   note($, 'trade', nameOf(mon) + ' came in a trade from ' + from, mon)
@@ -187,6 +194,14 @@ async function importMon($, words) {
     return { text: arrived + ' It would evolve in a trade, but ' + held + ', so it joined your box as it is.' }
   }
   await switchTo($, mon)
+  // Busy now, it evolves once free, as its record owes it
+  if (S.attack || S.food) return { text: arrived + ' It evolves in the trade as soon as it is free.' }
   const evolving = await evolveCommand($, evolves.into, { traded: true })
   return { text: arrived + ' ' + evolving.text }
+}
+
+// The evolution a mon coming in a trade takes, unless its evolved kind is owned already
+function owedEvolution(mon) {
+  const into = evolutionsOf(mon).find((e) => e.trade)?.into
+  return into && !ownsKind(into) ? into : null
 }

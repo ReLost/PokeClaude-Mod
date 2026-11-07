@@ -1,12 +1,12 @@
 // Trainer mode's start: a save with no mon yet starts with choosing a partner from the gen 1
 // starters, which joins the box as a catch does, and then, if you like, your birthday. On the
-// desktop Professor Oak walks you through it a step at a time: his greeting, your name, the
-// difficulty, then the partner. Until the partner is chosen the game waits. A save started
+// desktop Professor Oak walks you through it a step at a time: his greeting, your name, your
+// look, the difficulty, then the partner. Until the partner is chosen the game waits. A save started
 // so hears the mini-tutorial's tips after.
 
 import { currentMode, MODES } from '../modes.js'
 import { displayName } from '../names.js'
-import { movedDay, STARTERS } from '../starters.js'
+import { movedDay, SECRET_STARTER, SECRET_TAPS, STARTERS } from '../starters.js'
 import { S } from '../state.js'
 import { orList } from '../texts.js'
 import { keepCaught } from './battling.js'
@@ -18,8 +18,10 @@ import { tip } from './tips.js'
 import { trainerNameOf } from './trainer.js'
 import { replyToast, toast } from './toasts.js'
 import { logOnce } from './errors.js'
+import { oakExplains } from './lore.js'
+import { lookOf } from '../trainer-art.js'
 
-export const WELCOME_STEPS = ['oak', 'name', 'difficulty', 'starter']
+export const WELCOME_STEPS = ['oak', 'name', 'look', 'difficulty', 'starter']
 
 // The welcome's next step, the partner's the last, and in Cozy mode, with no fights, no
 // difficulty to pick
@@ -51,6 +53,17 @@ export async function nameTrainer($, typed) {
   nextWelcomeStep($)
 }
 
+// A click on the empty spot under the starters' buttons, the last of SECRET_TAPS bringing
+// Pikachu to choose too, as Yellow gave it
+export function tapForSecret($) {
+  if (!S.choosing || S.secretStarter) return
+  S.secretTaps = (S.secretTaps ?? 0) + 1
+  if (S.secretTaps < SECRET_TAPS) return
+  S.secretStarter = true
+  toast($, 'Pika pika! Someone wants to come along.')
+  $.ui.invalidate('ui.render')
+}
+
 // What every reply says while no partner is chosen
 export const CHOOSE_HINT = 'Choose your partner: /pokemon choose ' + orList(STARTERS) + '.'
 
@@ -58,13 +71,14 @@ export const CHOOSE_HINT = 'Choose your partner: /pokemon choose ' + orList(STAR
 // The birthday picker comes next, unless a birthday is saved already.
 export async function chooseStarter($, name) {
   if (!S.choosing) return { text: 'You chose your partner already. /pokemon box lists your mons.' }
-  if (!STARTERS.includes(name)) return { text: CHOOSE_HINT }
+  if (!STARTERS.includes(name) && !(name === SECRET_STARTER && S.secretStarter)) return { text: CHOOSE_HINT }
+  // Chosen from here on, so a second press while this one saves finds the partner chosen
+  S.choosing = false
   if (S.welcomeMode) {
     await $.store.set('mode', S.welcomeMode)
     await applyMode($)
     S.welcomeMode = null
   }
-  S.choosing = false
   S.mon = name
   S.variant = 'default'
   await $.store.set('variant', S.variant)
@@ -78,6 +92,12 @@ export async function chooseStarter($, name) {
   await $.store.set('guided', true)
   // A tip that can't be kept doesn't keep the partner's reply
   await tip($, 'care', 'Click ' + displayName(name) + ' to pet it, and the berry by its meters feeds it. Keep both meters up and it stays happy.').catch((err) => logOnce($, err))
+  // A partner chosen with no look saved, as the terminal's choose has no look step, has Oak ask
+  // for one; a look the welcome only drew, never kept, is let go
+  if (!lookOf(await $.store.get('trainerLook'))) {
+    S.look = null
+    await oakExplains($, 'look').catch((err) => logOnce($, err))
+  }
   $.ui.invalidate('ui.render')
   const birthday = S.askBirthday ? ' When is your birthday? /pokemon birthday 07-29 saves it, for a party and a present, or /pokemon birthday skip.' : ''
   return { text: displayName(name) + ' is your partner! Raise it, and catch more to show them too.' + birthday }

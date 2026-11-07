@@ -107,8 +107,8 @@ export async function maybeSpawn($) {
   const dex = await $.store.get('dex')
   const seenDex = dex && typeof dex === 'object' ? dex : {}
   // The story's ghost at its place comes before any wild mon
-  const spirit = spiritPick()
-  const brought = spirit ? null : encounterPick({
+  let spirit = spiritPick()
+  let brought = spirit ? null : encounterPick({
     raining: isRaining(),
     snowing: isSnowing(now),
     fireworks: fireworksNow(now),
@@ -121,7 +121,7 @@ export async function maybeSpawn($) {
   const daily = isOpen('collection') ? dailyPick(seenDex, now, Math.random) : null
   // The random pool rolls its own shininess; a mon picked any other way takes the roll here
   let pooled = false
-  const next =
+  let next =
     spirit ??
     brought ??
     (await runawayPick($, now)) ??
@@ -131,6 +131,14 @@ export async function maybeSpawn($) {
     laprasSurfing() ??
     daily ??
     ((pooled = true), chancePick(seenDex))
+  // The story's ghost or a mon a reason brings that the band has no room for gives way to one of
+  // the pool, so it never holds every wild mon back while the band stays narrow
+  if ((spirit || brought) && !visitOf(next)) {
+    spirit = null
+    brought = null
+    pooled = true
+    next = chancePick(seenDex)
+  }
   markDaily(next, seenDex, now)
   // At the Pokémon Tower without the Silph Scope, its mons come as ghosts, never shiny
   if (!next.runaway && !brought && !next.daily && !next.place && isGhostHere(next.key)) next.ghost = true
@@ -224,6 +232,9 @@ async function dugIntoOldFile($, now) {
 // MEW_TURNS turns on.
 async function spawnSpecial($, pick, visit) {
   const turns = Number(await $.store.get('turnsTotal')) || 0
+  // A battle that began meanwhile, a gym's or the story's, keeps the strip; the special mon's
+  // reason stays due for later
+  if (S.wild || isDown()) return
   const story = storyNow(pick.mon, S.nowMs, { turns })
   S.wild = { ...newWild(metPick(pick), Math.floor(Math.random() * 0x7fffffff)), ...visit, ...(pick.asleep ? { asleep: true } : {}), story }
   if (pick.mon === 'snorlax') S.snorlaxCame = true

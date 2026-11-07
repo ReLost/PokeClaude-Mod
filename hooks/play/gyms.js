@@ -33,6 +33,7 @@ import { backTomorrow, loseStory, winStory } from './story.js'
 import { smallToast, toast } from './toasts.js'
 import { rowsOf } from '../sprites.js'
 import { FRAME_ROWS } from './buttons.js'
+import { callTrainerScene } from './trainerwalking.js'
 
 export const gymOf = (wild) => trainerByKey(wild?.gym?.key)
 
@@ -143,6 +144,7 @@ async function winGym($, gym) {
   S.gyms = won
   await $.store.set('gyms', won)
   await oakTells($, badgeNews(gym))
+  callTrainerScene('highfive')
   const learned = tm ? await giveTm($, gym, S.mon) : null
   const tmWords = learned ? ' With their TM, ' + learned + '. 💿' : tm ? '' : ' Their TM waits for you until your Bag opens.'
   toast($, 'You beat Leader ' + gym.leader + ' and earned the ' + gym.badge + ' Badge! 🏅' + tmWords)

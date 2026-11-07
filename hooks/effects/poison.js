@@ -284,12 +284,12 @@ function acid(out, t, a, g, c) {
       const x = g.target.x + (rnd(a.seed, i, 4) - 0.5) * (w - 2)
       fume(out, x, floor - 2, age, c, i)
     })
-    // Sizzles pop on the surface
+    // Sizzles pop on the surface, the two a tick apart
     for (let k = 0; k < 2; k++) {
-      const beat = Math.floor((t + k * 3) / 3)
+      const beat = Math.floor((t + k) / 3)
       const x = g.target.x + Math.round((rnd(a.seed, k + 20, beat) - 0.5) * (w - 3))
-      if ((t + k * 3) % 3 === 0) spark(out, x, floor - 2, 1, light(c, 0.5))
-      else if ((t + k * 3) % 3 === 1) dot(out, x, floor - 2, ACID_FIZZ)
+      if ((t + k) % 3 === 0) spark(out, x, floor - 2, 1, light(c, 0.5))
+      else if ((t + k) % 3 === 1) dot(out, x, floor - 2, ACID_FIZZ)
     }
   }
 }

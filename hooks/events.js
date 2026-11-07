@@ -104,7 +104,7 @@ export function eventPick(event, random, available) {
 export const twiceAsShiny = (event, mon) => Boolean(event?.shinyTypes?.some((type) => MON_TYPES[dexKey(mon)]?.includes(type)))
 
 // How many answered turns bring Mew, again each time it's missed
-export const MEW_TURNS = 1000
+export const MEW_TURNS = 1500
 
 // How each special mon comes, for its Pokédex entry
 export const SPECIAL_HOW = {

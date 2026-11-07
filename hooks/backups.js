@@ -75,7 +75,8 @@ export async function backUp($, { gapMs = 0, keep = null } = {}) {
   const slots = await readSlots($, dir)
   const data = await snapshot($)
   const newest = slots[0]
-  if (newest && (now - newest.at < gapMs || JSON.stringify(newest.data) === JSON.stringify(data))) return { dir, slot: null }
+  // A newest backup dated ahead of the clock, as a clock set wrong once leaves, isn't a recent one
+  if (newest && ((newest.at <= now && now - newest.at < gapMs) || JSON.stringify(newest.data) === JSON.stringify(data))) return { dir, slot: null }
   const text = JSON.stringify({ at: now, data }, null, 2)
   const slot = nextRecent(slots, keep)
   await $.fs.write(dir + '/' + slot + '.json', text)
@@ -115,20 +116,35 @@ export async function listBackups($) {
 
 // The trainer's number and the Mystery box codes made and opened stay as they are, so a
 // backup from before them lets no one open their own code, or one twice, and so do what's been
-// had once, the unlocks and the Master Ball, so none is rewarded again nor the ball thrown twice
-const KEPT_ON_RESTORE = ['trainerId', 'giftCode', 'redeemed', 'giftOpened', 'unlocked', 'masterBall', 'kudosOpened', 'friendVisits', 'bonds', 'buddyGift', 'tradesIn', 'buddyTaught']
+// had once, the unlocks and the Master Ball, so none is rewarded again nor the ball thrown twice,
+// and the trainer's look, its presets, and the outfits told and tried, which are the trainer's
+// own and what the year's days gave for good, not the save's progress. The open sessions' marks
+// stay as they are too, so none takes the backup's age for time it was closed, and so does when
+// the last restore was, which this one moves on, under RESTORED_KEY.
+export const RESTORED_KEY = 'restoredAt'
+const KEPT_ON_RESTORE = [
+  'trainerId', 'giftCode', 'redeemed', 'giftOpened', 'unlocked', 'masterBall', 'kudosOpened', 'friendVisits', 'bonds', 'buddyGift', 'tradesIn', 'buddyTaught',
+  'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY,
+]
 
 // Put the backup in slot back as the save, every key it lacks dropped, once the save as it
-// stands is backed up. Answers that backup and the slot holding the old save, or null when
-// no backup is in slot.
+// stands is backed up, and mark when, under RESTORED_KEY, for the other open sessions to load it
+// too. Answers that backup and the slot holding the old save, or null when no backup is in
+// slot. A write failing partway throws, the error naming that slot as savedTo.
 export async function restore($, slot) {
   const { slots } = await listBackups($)
   const restored = slots.find((b) => b.slot === slot)
   if (!restored) return null
   // Not written means the newest backup holds the save as it stands already
   const { slot: written } = await backUp($, { keep: slot })
+  const savedTo = written ?? slots[0].slot
   const taken = (key) => !KEPT_ON_RESTORE.includes(key)
-  for (const key of await $.store.keys()) if (taken(key) && !Object.hasOwn(restored.data, key)) await $.store.delete(key)
-  for (const [key, value] of Object.entries(restored.data)) if (taken(key)) await $.store.set(key, value)
-  return { restored, savedTo: written ?? slots[0].slot }
+  try {
+    for (const key of await $.store.keys()) if (taken(key) && !Object.hasOwn(restored.data, key)) await $.store.delete(key)
+    for (const [key, value] of Object.entries(restored.data)) if (taken(key)) await $.store.set(key, value)
+    await $.store.set(RESTORED_KEY, await $.clock.now())
+  } catch (err) {
+    throw Object.assign(new Error(String(err?.message ?? err)), { savedTo })
+  }
+  return { restored, savedTo }
 }

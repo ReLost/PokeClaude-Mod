@@ -31,8 +31,9 @@ export default function Touch(props, surface) {
     }
     set({ over, down: current().down === over ? over : -1 })
   })
+  // A spot with no card shows nothing as the pointer comes, a press its only sign
   const spot = props.spots[state.over]
-  if (!spot) return Box({ width: '100%', height: FILL_ROWS })
+  if (!spot || spot.card.length === 0) return Box({ width: '100%', height: FILL_ROWS })
   const margin = Math.max(0, Math.min(Math.floor(spot.left * surface.columns), surface.columns - 30))
   const card = Box({
     flexDirection: 'column',

@@ -879,7 +879,8 @@ const drillPos = (t, far) => keys(t, [
 // target and grinds, spraying sparks and shaking the strip, until it bursts
 function horndrill(out, t, a, g, c) {
   const horn = headOf(g)
-  const room = g.side > 0 ? g.columns - 1 - horn.x : horn.x
+  // In battle the drill's reach is the foe's distance, its tip landing on the foe
+  const room = g.foe ? Math.abs(g.target.x - horn.x) + 6 : g.side > 0 ? g.columns - 1 - horn.x : horn.x
   const len = clamp(room - 6, 5, 9)
   const far = clamp(room - len - 6, 0, 6)
   const tones = [WHITE, mix(c, 0xd8e8ff, 0.6), mix(c, 0x9ab4dc, 0.7), mix(c, 0x50648e, 0.8)]

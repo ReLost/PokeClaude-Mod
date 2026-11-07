@@ -135,10 +135,10 @@ test('Professor Oak tells once what rain, a downpour, and a rainbow are, the fir
 
 test("the first rain into a full queue of Oak's news is kept, the oldest news making way", async ($, on) => {
   const { saved, clock } = await startedAt($, on, 12)
-  saved.oakNews = ['travel', 'key:Great Ball', 'badge:brock:1', 'fame', 'story:tower']
+  saved.oakNews = ['travel', 'key:Great Ball', 'badge:brock:1', 'fame', 'story:tower', 'badge:misty:2', 'badge:surge:3', 'badge:erika:4']
   for (let k = 0; k < 3; k++) await $.tool.call({ tool: 'Bash', command: 'make FAIL' })
   await clock.advance(200)
-  expect(saved.oakNews).toEqual(['key:Great Ball', 'badge:brock:1', 'fame', 'story:tower', 'lore:rain'])
+  expect(saved.oakNews).toEqual(['key:Great Ball', 'badge:brock:1', 'fame', 'story:tower', 'badge:misty:2', 'badge:surge:3', 'badge:erika:4', 'lore:rain'])
 })
 
 test('/pokemon weather turns the sky off and on', async ($, on) => {

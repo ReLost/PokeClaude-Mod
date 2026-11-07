@@ -72,8 +72,8 @@ test('trainer XP counts turns, catches, levels grown, evolutions and Eggs, and c
   expect(trainerXp(save)).toBe(10 + 5 * 2 + 2 * 2 + 10 * 2 + 2)
   expect(TRAINER_LEVELS.map((l) => levelForXp(l.xp))).toEqual(TRAINER_LEVELS.map((l) => l.level))
   expect(levelForXp(14)).toBe(1)
-  const lines = roadmapLines(2, 20)
-  expect(lines[0]).toBe('Trainer Lv. 2, 20 XP, 10 to Lv. 3')
+  const lines = roadmapLines(2, 60)
+  expect(lines[0]).toBe('Trainer Lv. 2, 60 XP, 10 to Lv. 3')
   expect(lines[2]).toBe('✅ Lv. 2: 📦 Box and 📕 Pokédex')
   expect(lines[3]).toMatch(/^🔒 Lv\. 3: 🪪 Trainer Card/)
 })
@@ -95,7 +95,7 @@ test('a new trainer starts with the mon alone: the tabs, items, and Eggs wait fo
 })
 
 test('reaching a level says what it opens, once, and the Eggs\' level gives an uncommon Egg', async ($, on) => {
-  const { saved, toasts } = await startedWith($, on, { trainerLevel: 3, turnsTotal: 49, stats: { pidgey: { xp: 8, caught: true } } })
+  const { saved, toasts } = await startedWith($, on, { trainerLevel: 3, turnsTotal: 149, stats: { pidgey: { xp: 8, caught: true } } })
   expect(saved.egg).toBeUndefined()
   await answer($)
   expect(saved.trainerLevel).toBe(4)
@@ -108,7 +108,7 @@ test('reaching a level says what it opens, once, and the Eggs\' level gives an u
 
 test('a save from before Trainer levels counts its whole past at once, telling nothing', async ($, on) => {
   const stats = Object.fromEntries(['charizard', 'blastoise', 'venusaur', 'pidgeot'].map((name) => [name, { xp: 50 ** 3, caught: true }]))
-  const { saved, toasts } = await startedWith($, on, { mon: 'charizard', stats, turnsTotal: 900 })
+  const { saved, toasts } = await startedWith($, on, { mon: 'charizard', stats, turnsTotal: 1100 })
   expect(saved.trainerLevel).toBe(10)
   expect(toasts.some((t) => t.startsWith('🎓'))).toBe(false)
   expect(await topRow($)).toContain('🪪 Card')
@@ -137,9 +137,22 @@ test('the emblem grows a part with each level, Settings shows the one reached wi
   expect(alts.slice(0, 2)).toEqual(['Trainer emblem, Lv. 3', 'Trainer emblem, Lv. 1'])
   expect(alts.filter((a) => a.startsWith('Trainer emblem'))).toHaveLength(11)
   // What the levels open, a word each, the ones still shut locked with their level
-  expect(texts).toEqual(expect.arrayContaining(['🐣 Your mon', '📦 Box', '🏟 Gyms', '🔒 Eggs Lv. 4', '🔒 Settings Lv. 10']))
-  expect(texts.some((t) => t.includes('Every setting:'))).toBe(false)
+  expect(texts).toEqual(expect.arrayContaining(['🐣 Your mon', '📦 Box', '🏟 Gyms', '🔒 Eggs Lv. 4', '🔒 Challenge Lv. 10']))
+  expect(texts.some((t) => t.includes('Challenge:'))).toBe(false)
   const html = cardHtml({ trainerLevel: 3, stats: {} }, 0)
   expect(html).toContain('Trainer Lv. 3')
   expect(html).toContain(emblemSvg(3))
+})
+
+test("levels reached in Cozy mode tell what Cozy set aside once it ends: Oak's words and the Eggs' gift", async ($, on) => {
+  const { saved } = await startedWith($, on, { mode: 'cozy', trainerLevel: 2, turnsTotal: TRAINER_LEVELS[3].xp })
+  await answer($)
+  expect(saved.trainerLevel).toBe(4)
+  expect(saved.cozyLevels).toEqual([3, 4])
+  expect(saved.egg).toBeUndefined()
+  await run($, 'mode trainer')
+  await answer($)
+  expect(saved.cozyLevels).toBeUndefined()
+  expect(saved.oakNews).toEqual(expect.arrayContaining(['unlock:card', 'unlock:friends', 'unlock:gyms', 4]))
+  expect(saved.egg).toBeDefined()
 })

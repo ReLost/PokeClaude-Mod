@@ -7,7 +7,7 @@ import { andList } from '../texts.js'
 import { callBuddy, canShowBuddy, COMBO_POWER, comboBuddy, helpers, helpingHand, isBuddyAsleep, isBuddyHome, joinCombo, startBuddyAttack, visitedBuddy } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import { pickWild, shinyRolled, tierOf, WILD_BUGS, wildWith } from '../dex.js'
-import { foeMoves, unmaskDitto, wildName } from '../encounter.js'
+import { catchCommand, foeMoves, unmaskDitto, wildName } from '../encounter.js'
 import { startLevel } from '../evolutions.js'
 import { dropFor } from '../items.js'
 import { dayKey } from '../journal.js'
@@ -35,6 +35,7 @@ import { forgetBonds } from './buddyvisits.js'
 import { smallToast, toast } from './toasts.js'
 import { focusOn } from '../focus.js'
 import { calmSpirit, spiritOf } from './story.js'
+import { callForCatch } from './trainerwalking.js'
 
 // How long Snorlax naps across a road before it wanders off on its own
 const ROAD_NAP_MS = 30 * 60 * 1000
@@ -64,8 +65,9 @@ export function stepWildPhase($) {
   const atBuddy = isAtBuddy(S.wild)
   const buddy = visitedBuddy()
   const unable = isTuckedIn() || isAsleep() || (atBuddy ? !buddy?.shown || !canShowBuddy(buddy) || isFainted(buddy.name) : isDown())
-  // A sleeping foe sleeps on whatever the mon does, and a gym's leader waits for your mon to wake
-  if (S.wild.phase !== 'fleeing' && unable && !S.wild.asleep) return S.wild.gym ? isDown() && endGym($) : fleeWild($)
+  // A sleeping foe sleeps on whatever the mon does, and a gym's leader waits for your mon to wake;
+  // a ball in the air lands first, a catch kept and a break free then sending the foe off
+  if (S.wild.phase !== 'fleeing' && S.wild.phase !== 'throw' && unable && !S.wild.asleep) return S.wild.gym ? isDown() && endGym($) : fleeWild($)
   const atHome = atBuddy ? Boolean(buddy) && isBuddyHome(buddy) : isHome() && !S.attack
   const result = stepWild(S.wild, { tick: S.tick, atHome, at: wildAt(), stayTicks: WILD_STAY_MS / TICK_MS })
   if (result.event === 'timeout') fleeWild($)
@@ -138,6 +140,7 @@ export async function keepCaught($, caught) {
   // levels it grows with you
   const level = caught.level ?? startLevel(species)
   S.stats[species] = { xp: xpAt(level), caught: true, met: S.nowMs, ...(level > startLevel(species) ? { joined: level } : {}), ...(species === S.mon ? {} : { parked: true }) }
+  callForCatch(species)
   await saveRecords($, [species])
   // A new one of the kind starts its bonds over, whatever one released before had
   await forgetBonds($, species)
@@ -222,6 +225,15 @@ function stepBuddyBattle($, buddy) {
     hitFoe($, buddy.attack.power)
   }
   if (isBuddyHome(buddy) && !buddy.food && !isBuddyAsleep(buddy) && canStrike()) startBuddyAttack(buddy, spendCharge($, buddy.name))
+}
+
+// A ball thrown, as /pokemon catch and auto catch throw it: a Ditto it shows is marked seen in
+// the Pokédex, as a move showing one marks it
+export function throwBall($) {
+  const ditto = Boolean(S.wild?.ditto)
+  const reply = catchCommand()
+  if (ditto && S.wild?.unmasked) markDex($, 'ditto', { seen: S.nowMs }).catch((err) => logOnce($, err))
+  return reply
 }
 
 // A hit with a move of power resets the foe's wait for a fight. Worn out, it waits

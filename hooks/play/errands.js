@@ -62,6 +62,7 @@ async function moveErrands($, event, detail) {
   // them twice; one of the Bag's waits for the Bag to open. A task's reward waits for your Take.
   const giving = runningErrands(errands).filter((key) => isFinished(key, errands[key]) && !ERRANDS[key].picks && !ERRANDS[key].trade && !isClaim(key) && (ERRANDS[key].opens !== 'bag' || isOpen('bag')))
   for (const key of giving) errands = withGiven(errands, key)
+  const wanted = errands
   errands = await saveChanges($, saved, errands)
   if (meets) meetSaid($, meeting.key)
   for (const key of runningErrands(errands).filter((k) => isPicking(k, errands[k]) && !isPicking(k, saved[k]) && !ERRANDS[k].trade)) {
@@ -69,7 +70,8 @@ async function moveErrands($, event, detail) {
     said(key, words)
     toast($, '💬 ' + whoAt(ERRANDS[key]) + ': “' + words + '” ' + pickHint(key))
   }
-  for (const key of giving) await giveFor($, key, saved[key] ?? errands[key], errands)
+  // Each gift given here only as marked given here, not by another session meanwhile
+  for (const key of giving.filter((k) => errands[k]?.given === wanted[k]?.given)) await giveFor($, key, saved[key] ?? errands[key], errands)
 }
 
 // What a person says as your task is done, its reward waiting for your Take
@@ -90,7 +92,8 @@ async function saveChanges($, base, ours) {
   const merged = { ...latest }
   for (const key of new Set([...Object.keys(base), ...Object.keys(ours)])) {
     if (JSON.stringify(ours[key]) === JSON.stringify(base[key])) continue
-    if ((key in base && !(key in latest)) || (latest[key]?.given && !ours[key]?.given)) continue
+    // Given by another session meanwhile, as its own stamp says, it stays as that session left it
+    if ((key in base && !(key in latest)) || (latest[key]?.given && latest[key].given !== ours[key]?.given)) continue
     if (key in ours) merged[key] = ours[key]
     else delete merged[key]
   }
@@ -187,7 +190,8 @@ async function pickNow($, typed) {
   const pick = typed ? pickNamed(key, typed) : null
   if (!pick) return { text: 'Pick ' + picksWords(key) + ', like /pokemon pick ' + pickShort(errand.picks[0]).toLowerCase() + '.' }
   if (FOSSILS[pick] && !isOpen('bag')) return { text: 'The ' + pick + ' waits for your Bag to open.' }
-  await saveChanges($, errands, { ...errands, [key]: { ...errands[key], pick, given: S.nowMs } })
+  const picked = { ...errands[key], pick, given: S.nowMs }
+  if ((await saveChanges($, errands, { ...errands, [key]: picked }))[key]?.given !== picked.given) return { text: "That's been taken already." }
   said(key, 'Good choice!', THANKS_MS)
   if (FOSSILS[pick]) {
     await giveItem($, pick, 'from ' + errand.who, true)
@@ -220,7 +224,8 @@ async function claimNow($, errands, key) {
   const words = rewardWords(key, errands)
   if (heldBack(key)) return { text: words[0].toUpperCase() + words.slice(1) + (rewardsOf(key, errands).length > 1 ? ' wait' : ' waits') + ' for your Bag to open.' }
   const record = errands[key]
-  await saveChanges($, errands, withGiven(errands, key))
+  const wanted = withGiven(errands, key)
+  if ((await saveChanges($, errands, wanted))[key]?.given !== wanted[key]?.given) return { text: "That's been taken already." }
   // Told already in the giver's toasts, so a button says it no more
   return { text: (await giveFor($, key, record, errands)).join(' '), told: true }
 }

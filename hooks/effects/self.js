@@ -597,10 +597,19 @@ function explosion(out, t, a, g, c) {
     return
   }
   out.hidden = t < BOOM_BACK || (t < BOOM_BACK + 6 && t % 2 === 1)
+  // Smoke billows up from the cooling fireball and drifts apart, on past the mon coming back
+  const smoke = () =>
+    emit(t, { count: big ? 9 : 6, gap: 1.6, start: BOOM_FIRE + 7, life: 18 }, (i, life, f) => {
+      const x = cx + (rnd(a.seed, i, 4) - 0.5) * reach * 1.1 + Math.sin(life * 0.3 + i) * 1.5
+      const y = cy - reach * 0.1 - life * 0.4 - rnd(a.seed, i, 5) * 3
+      const size = (big ? 2.8 : 2) + life * 0.13
+      puff(out, x, y, f > 0.8 ? size * 0.7 : size, mix(0x5a5252, 0x9a9292, f), a.seed + i)
+    })
   if (t >= BOOM_BACK) {
     const soot = 0.55 * (1 - phase(t, BOOM_BACK, a.ticks - 2))
     if (soot > 0) out.shade = tint(SOOT, soot)
     if (t < BOOM_BACK + 8) puff(out, cx + 2, g.top - 1 - (t - BOOM_BACK) * 0.5, 1.5, 0x8a8282, a.seed + t)
+    smoke()
     return
   }
   const age = t - BOOM_FIRE
@@ -629,13 +638,7 @@ function explosion(out, t, a, g, c) {
     }
   }
 
-  // Smoke billows up from the cooling fireball and drifts apart
-  emit(t, { count: big ? 9 : 6, gap: 1.6, start: BOOM_FIRE + 7, life: 18 }, (i, life, f) => {
-    const x = cx + (rnd(a.seed, i, 4) - 0.5) * reach * 1.1 + Math.sin(life * 0.3 + i) * 1.5
-    const y = cy - reach * 0.1 - life * 0.4 - rnd(a.seed, i, 5) * 3
-    const size = (big ? 2.8 : 2) + life * 0.13
-    puff(out, x, y, f > 0.8 ? size * 0.7 : size, mix(0x5a5252, 0x9a9292, f), a.seed + i)
-  })
+  smoke()
 
   // Debris flies out in chunks and rolls to a stop on the ground
   emit(t, { count: big ? 14 : 8, gap: 0, start: BOOM_FIRE, life: BOOM_BACK - BOOM_FIRE }, (i, life) => {

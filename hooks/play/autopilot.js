@@ -5,7 +5,7 @@
 import { isAuto } from '../autopilot.js'
 import { bringsBerry, canShowBuddy, visitNow } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
-import { catchCommand } from '../encounter.js'
+import { throwBall } from './battling.js'
 import { NEEDY_BELOW, statNow } from '../meters.js'
 import { S } from '../state.js'
 import { isAsleep, isDown, isFainted } from '../status.js'
@@ -23,7 +23,7 @@ export async function stepAuto($) {
   if (stepping || S.choosing || S.evolving) return
   stepping = true
   try {
-    if (isAuto('catch') && S.wild?.phase === 'battle' && S.wild.hp === 0 && !S.wild.asleep && !S.wild.gym && !S.wild.ghost) catchCommand()
+    if (isAuto('catch') && S.wild?.phase === 'battle' && S.wild.hp === 0 && !S.wild.asleep && !S.wild.gym && !S.wild.ghost) throwBall($)
     if (isAuto('hatch') && S.egg?.ready && !S.egg.hatching && !S.hatching) await hatchCommand($)
     if (isAuto('open') && S.presents.length > 0 && !S.opening && !S.opened) await openCommand($)
     if (S.needsOn) await tendNeeds($)

@@ -1,5 +1,6 @@
 import { BUGS, DEX, dexKey, isCaught } from './dex.js'
 import { emblemSvg } from './emblem.js'
+import { lookOf, trainerSvg } from './trainer-art.js'
 import { badgeSvg } from './gym-art.js'
 import { GYMS, gymsOf, leagueStateOf } from './gyms.js'
 import { preEvolutionOf, startLevel } from './evolutions.js'
@@ -141,7 +142,7 @@ const storyWon = (story, kind) => STORY_BEATS.filter((beat) => beat.kind === kin
 export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'league', 'story']
 
 // The store keys the Card tab shows, its records, its Trainer level, and its look
-export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLevel', 'favorite', 'cardTheme', 'streak'])]
+export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLook', 'trainerLevel', 'favorite', 'cardTheme', 'streak'])]
 
 // An answered turn 1, a catch 5, a level a mon grew 2, an evolved mon or an Egg hatched 10,
 // a gym badge 20, a beat of the story won 10, becoming Champion 50, once, and every 5 pets
@@ -274,6 +275,7 @@ h1 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0; 
 .fav svg { width: 100%; max-width: 220px; height: auto; image-rendering: pixelated }
 .who { display: flex; gap: 14px; align-items: center }
 .emblem svg { width: 66px; height: auto; image-rendering: pixelated }
+.trainer svg { width: 48px; height: auto; image-rendering: pixelated }
 .fav h2 { font-family: var(--display); font-size: 22px; margin: 0 }
 .fav h2 small { font-family: var(--body); font-size: 14px; color: var(--muted) }
 dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; font-variant-numeric: tabular-nums }
@@ -360,6 +362,7 @@ export function cardSummary(save, at) {
 // achievements, and the top of the box alone
 export function cardHtml(save, at, simple = false) {
   const { s, level, fav, trainer, beaten, earned, fame, rows } = cardSummary(save, at)
+  const look = lookOf(save.trainerLook)
   const entry = (f) => `<span class="label">${new Date(f.at).toISOString().slice(0, 10)}</span><div class="shinies">${[...new Set(f.team)].filter((m) => MONS.includes(m)).map((m) => `<figure>${stillSvg(m, 'default')}<figcaption>${displayName(m)}</figcaption></figure>`).join('')}</div>`
   const hall = fame.length > 0 ? `<section><span class="label">Hall of Fame · ${fame.length}</span>${fame.toReversed().slice(0, 5).map(entry).join('')}</section>` : ''
   const best = fav && s.bestFriend?.name === fav.name ? ' · Best friend' : ''
@@ -406,7 +409,7 @@ export function cardHtml(save, at, simple = false) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600&family=Rubik:wght@400;500&display=swap">
 <style>${STYLE}${theme}</style>
 <main class="card">
-<header class="head"><div class="who"><div class="emblem">${emblemSvg(level, false, earned === GYMS.length, fame.length > 0)}</div><div><span class="label">Trainer Card${event}</span><h1>${escape(trainer)}</h1><span class="label">Trainer Lv. ${level}</span></div></div><span class="label">Badges ${earned} / ${GYMS.length}</span></header>
+<header class="head"><div class="who">${look ? `<div class="trainer">${trainerSvg(look)}</div>` : ''}<div class="emblem">${emblemSvg(level, false, earned === GYMS.length, fame.length > 0)}</div><div><span class="label">Trainer Card${event}</span><h1>${escape(trainer)}</h1><span class="label">Trainer Lv. ${level}</span></div></div><span class="label">Badges ${earned} / ${GYMS.length}</span></header>
 <div class="top">${favorite}<section><span class="label">Records</span>${stats}</section></div>
 ${simple ? `<section><span class="label">Badges</span><div class="badges">${badges}</div></section>
 ${feats}

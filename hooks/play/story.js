@@ -92,6 +92,8 @@ export async function carryMissed($, place) {
 // session starts it too, and Jessie and James spent for the week only as they come
 export async function startTrainer($, trainer) {
   const now = await $.clock.now()
+  // A battle that began meanwhile keeps the strip, the trainer coming another time
+  if (S.wild) return
   if (trainer.beat === 'jj') {
     S.jjTrainer = trainer
     await saveStory($, { ...storyOf(await $.store.get('story')), jjAt: now })

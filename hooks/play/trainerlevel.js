@@ -7,12 +7,13 @@ import { S } from '../state.js'
 import { TRAINER_KEYS, trainerXp } from '../card.js'
 import { levelForXp, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
 import { logOnce } from './errors.js'
-import { oakTells } from './guide.js'
+import { cozyNews, levelNews, oakTells } from './guide.js'
 import { foundEgg, savedEgg } from './hatching.js'
 import { note } from './journaling.js'
 import { applyMode } from './modes.js'
 import { panesChanged, SETTINGS_PANE_ID, tabsChanged } from './panes.js'
 import { toast } from './toasts.js'
+import { claimed } from './saving.js'
 
 export const TRAINER_TICKS = 30000 / TICK_MS
 
@@ -46,7 +47,14 @@ export async function tellBagMoved($, levelWasSaved) {
 
 // The XP counted again, and each level it reached since told: never lower than saved, so a
 // mon released takes nothing back
-export async function checkTrainer($) {
+let checks = Promise.resolve()
+export function checkTrainer($) {
+  const run = checks.then(() => checkNow($))
+  checks = run.catch(() => null)
+  return run
+}
+async function checkNow($) {
+  await tellCozyLevels($)
   const was = S.trainerXp
   S.trainerXp = await xpNow($)
   // The Settings tab tells the XP
@@ -64,7 +72,8 @@ export async function checkTrainer($) {
     return
   }
   await $.store.set('trainerLevel', level)
-  for (const step of TRAINER_LEVELS.filter((l) => l.level > saved && l.level <= level)) await reached($, step)
+  // Two sessions reaching it together tell it once
+  if (await claimed($, 'levelClaim')) for (const step of TRAINER_LEVELS.filter((l) => l.level > saved && l.level <= level)) await reached($, step)
   // Quests, set aside until their level, may be open now
   await applyMode($)
   panesChanged()
@@ -74,11 +83,51 @@ export async function checkTrainer($) {
 async function reached($, step) {
   toast($, '🎓 Trainer Lv. ' + step.level + '! Open now: ' + step.text + '.')
   note($, 'unlock', 'Trainer Lv. ' + step.level + ': ' + step.text)
-  await oakTells($, step.level)
-  // Eggs open with an uncommon one from Professor Oak, unless one is carried, or Cozy mode
-  // sets them aside
-  if (step.opens.includes('eggs') && !S.cozy && !(await savedEgg($))) {
-    const dex = await $.store.get('dex')
-    await foundEgg($, tierEgg(dex && typeof dex === 'object' ? dex : {}, 'uncommon', Math.random), 'Professor Oak sends you an Egg as a gift!')
+  for (const news of levelNews(step.level)) await oakTells($, news)
+  // Cozy mode keeps the level, for what it sets aside to be told once it ends
+  if (S.cozy) await $.store.set(COZY_LEVELS, [...cozyLevels(await $.store.get(COZY_LEVELS)), step.level])
+  else await giftEgg($, step)
+}
+
+// Eggs open with an uncommon one from Professor Oak, unless one is carried
+async function giftEgg($, step) {
+  if (!step.opens.includes('eggs') || (await savedEgg($))) return
+  const dex = await $.store.get('dex')
+  await foundEgg($, tierEgg(dex && typeof dex === 'object' ? dex : {}, 'uncommon', Math.random), 'Professor Oak sends you an Egg as a gift!')
+}
+
+// The levels reached in Cozy mode, saved under COZY_LEVELS, tell what Cozy set aside once it
+// ends: Oak's words Cozy mode has none of, and the Eggs' gift
+const COZY_LEVELS = 'cozyLevels'
+const cozyLevels = (saved) => (Array.isArray(saved) ? saved.filter((level) => Number.isInteger(level)) : [])
+async function tellCozyLevels($) {
+  if (S.cozy) return
+  const levels = cozyLevels(await $.store.get(COZY_LEVELS))
+  if (levels.length === 0) return
+  await $.store.delete(COZY_LEVELS)
+  for (const step of TRAINER_LEVELS.filter((l) => levels.includes(l.level))) {
+    for (const news of levelNews(step.level).filter((n) => !cozyNews(n))) await oakTells($, news)
+    await giftEgg($, step)
   }
+}
+
+// /pokemon trainerlevel <n>, with debug on: the Trainer level set as if reached, each level up
+// to it told as it would be, its unlocks, Oak's word, and the Eggs' gift; a lower one taken back
+// to, telling nothing, but never under what the save's XP counts
+export async function trainerLevelCommand($, typed) {
+  if ((await $.store.get('debug')) !== true) return null
+  const level = Number(typed)
+  if (!Number.isInteger(level) || level < 1 || level > TOP_LEVEL) return { text: 'A Trainer level from 1 to ' + TOP_LEVEL + ', like /pokemon trainerlevel 5.' }
+  // A level under what the save's XP counts would be counted straight back up, each level told
+  // again, so it isn't set
+  const earned = levelForXp(S.trainerXp)
+  if (level < earned) return { text: 'Your XP counts Trainer Lv. ' + earned + ' already, so a lower level would come straight back.' }
+  const saved = S.trainerLevel ?? 1
+  S.trainerLevel = level
+  await $.store.set('trainerLevel', level)
+  for (const step of TRAINER_LEVELS.filter((l) => l.level > saved && l.level <= level)) await reached($, step)
+  await applyMode($)
+  panesChanged()
+  $.ui.invalidate('ui.render')
+  return { text: 'Trainer Lv. ' + level + ' set.' }
 }

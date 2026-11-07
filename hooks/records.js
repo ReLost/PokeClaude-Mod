@@ -97,11 +97,23 @@ function levelReadyInto(name) {
   return friendly && friendshipOf(name) >= EVOLVE_FRIENDSHIP && !ownsKind(friendly.into) ? friendly.into : null
 }
 
-// The mon on show's, while it isn't evolving already or holding an Everstone, which Cozy mode
-// leaves aside
+// The mon on show's, while it isn't evolving already or holding an Everstone, in Cozy mode too,
+// as an evolution can't be taken back
 export function readyToEvolve() {
-  if (S.evolving || isDown() || (S.stats[S.mon]?.everstone && !S.cozy)) return null
+  if (S.evolving || isDown() || S.stats[S.mon]?.everstone) return null
   return levelReadyInto(S.mon)
+}
+
+// The evolution owed the mon on show as it's shown, the save loads, or it comes back: saved on
+// its record as evolveOwed as it came due, its level's with autoevolve on or a trade's, so none
+// is lost to a session closing before the mon was free to evolve. /pokemon stop and an
+// Everstone hold it back.
+export function dueEvolution() {
+  const record = S.stats[S.mon]
+  const owed = record?.evolveOwed
+  // A level's waits on autoevolve, as it did as it came due; a trade's doesn't
+  const byLevel = levelReadyInto(S.mon) === owed
+  return owed && (S.autoEvolve || !byLevel) && !ownsKind(owed) && !S.evolving && !isDown() && !record.everstone ? owed : null
 }
 
 // The evolutions a stone or a trade takes the mon on show to that its button offers, given
@@ -116,14 +128,14 @@ function stoneReadyFor(name, bag) {
   return evolutionsOf(name).filter((e) => (e.item || e.trade) && !ownsKind(e.into) && (S.cozy || bag[e.item ?? 'Link Cable'] > 0))
 }
 export function stoneEvolutionsReady(bag) {
-  if (!S.stoneButton || !isOpen('bag') || S.evolving || S.evolveDue || isDown() || (S.stats[S.mon]?.everstone && !S.cozy)) return []
+  if (!S.stoneButton || !isOpen('bag') || S.evolving || S.evolveDue || isDown() || S.stats[S.mon]?.everstone) return []
   return stoneReadyFor(S.mon, bag)
 }
 
 // Whether a mon in the box could evolve now, given the bag: by its level or friendship, or by
 // a stone or a trade as the button would offer it, unless an Everstone holds it back
 export const canEvolveNow = (name, bag) =>
-  !(S.stats[name]?.everstone && !S.cozy) && (levelReadyInto(name) !== null || stoneReadyFor(name, bag).length > 0)
+  !S.stats[name]?.everstone && (levelReadyInto(name) !== null || stoneReadyFor(name, bag).length > 0)
 
 export const HEAL_MS = 5 * 60 * 1000
 const REVIVED = { food: 50, happiness: 30 }

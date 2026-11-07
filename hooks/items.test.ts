@@ -217,3 +217,11 @@ test('with autoevolve off, a mon at its evolution level gets a button for it, wh
   expect(saved.mon).toBe('charmeleon')
   expect(await labels()).toEqual([])
 })
+
+test("a Lucky Egg used with turns left adds its turns to them", async ($, on) => {
+  const saved: Record<string, any> = { mon: 'dragonair', lucky: 15, bag: { 'Lucky Egg': 1 }, stats: { dragonair: { xp: xpAt(40) + 10, caught: true, ...full() } } }
+  await startedWith($, on, saved)
+  expect(await run($, 'use lucky egg')).toBe('You use a Lucky Egg. Dragonair earns double the XP for 35 turns.')
+  expect(saved.lucky).toBe(35)
+  expect(saved.bag['Lucky Egg'] ?? 0).toBe(0)
+})

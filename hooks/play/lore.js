@@ -9,6 +9,7 @@ import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { addNews, oakInTurn } from './guide.js'
+import { outfitNewsOf } from './outfits.js'
 
 const LORE = {
   rain: { cozy: true, says: 'Rain! It comes when a few commands fail close together, and clears in a few minutes, or at once when the tests pass. They say something rare flies in on the rain.' },
@@ -48,16 +49,20 @@ const LORE = {
   shiny: { cozy: true, says: 'A shiny! Its colors are rare among wild mons, and some events make them twice as likely. Catch it while you can.' },
   ditto: { cozy: true, says: 'That was a Ditto in disguise! Now and then a wild mon is one, until a ball or a move gives it away.' },
   daily: { cozy: true, says: 'The mon of the day! Each day one mon comes more often, marked with a 🌟 in the Pokédex.' },
+  look: { cozy: true, show: { key: 'look-edit', label: '🎨 Make your trainer' }, says: "Let me get a look at you! Make your trainer: your gender, hair, cap, clothes, and backpack. You'll stand on your Trainer Card, and now and then beside your mon." },
 }
 
 // What Oak says of a happening, by its id, like "rain" or "special:abra", or null
 const SPECIAL = 'special:'
+// An outfit earned, like "outfit:brock", as outfits.js tells it
+const OUTFIT = 'outfit:'
 export function loreOf(id) {
   if (Object.hasOwn(LORE, id)) {
     const { cozy, show, says } = LORE[id]
     const now = (part) => (typeof part === 'function' ? part() : part)
     return { cozy, show: now(show) ?? null, says: now(says) }
   }
+  if (typeof id === 'string' && id.startsWith(OUTFIT)) return outfitNewsOf(id.slice(OUTFIT.length))
   const mon = typeof id === 'string' && id.startsWith(SPECIAL) ? id.slice(SPECIAL.length) : null
   if (!mon || !Object.hasOwn(SPECIAL_HOW, mon)) return null
   const how = SPECIAL_HOW[mon]

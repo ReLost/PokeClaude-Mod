@@ -47,11 +47,12 @@ export function catchCommand() {
   // any ball holds, or your own come back, keeps it
   if (MASTER_FOR.includes(S.wild.mon) && S.wild.hp > 0 && !S.wild.runaway && hasMasterBall()) {
     S.masterBallsUsed += 1
-    S.wild = { ...thrownWild(S.wild, S.tick, drop, Infinity), masterBall: true, ball: 'Master Ball' }
+    S.wild = { ...thrownWild(S.wild, S.tick, drop, Infinity), attack: null, masterBall: true, ball: 'Master Ball' }
     return { text: unmasked + 'You threw the Master Ball!' }
   }
   const ball = ballNow()
-  S.wild = { ...thrownWild(S.wild, S.tick, drop, ball.boost), ball: ball.name }
+  // The foe's move in flight is let go, so a break free doesn't land it at once
+  S.wild = { ...thrownWild(S.wild, S.tick, drop, ball.boost), attack: null, ball: ball.name }
   return { text: unmasked + 'You threw ' + (ball.name === 'Ultra Ball' ? 'an ' : 'a ') + ball.name + '!' }
 }
 

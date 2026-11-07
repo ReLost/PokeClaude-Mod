@@ -11,6 +11,8 @@ const leanBack = (g, top) => (y) => -g.side * top * Math.min(1, Math.max(0, (g.b
 // Pixels from column x to the strip edge ahead, and to the target
 const roomAhead = (g, x) => (g.side > 0 ? g.columns - 1 - x : x)
 const toTarget = (g, x) => Math.max(5, Math.abs(g.target.x - x))
+// How far a beam runs: to the foe in battle, and to the strip's end otherwise
+const beamRoom = (g, x) => (g.foe ? toTarget(g, x) : roomAhead(g, x))
 
 // How deep a beam pixel sits, from 3 on the rim to 0 at the core
 function depthOf(h, dy) {
@@ -137,7 +139,7 @@ function hyperTone(pal, age) {
 function hyperRay(out, t, a, g, pal, m) {
   if (t < HYPER_FIRE || t >= HYPER_GONE) return
   const age = t - HYPER_FIRE
-  const room = roomAhead(g, m.x)
+  const room = beamRoom(g, m.x)
   const len = Math.round(room * easeOut(phase(t, HYPER_FIRE - 1, HYPER_FULL)))
   const thin = 1 - phase(t, HYPER_STOP, HYPER_GONE)
   const swell = (age < 3 ? 3.5 : t % 3 === 0 ? 3.5 : 3) * thin
@@ -165,9 +167,10 @@ function hyperRay(out, t, a, g, pal, m) {
 function hyperBlast(out, t, a, g, pal, m) {
   const age = t - HYPER_FULL
   if (age < 0) return
-  const x = g.side > 0 ? g.columns - 3 : 2
+  // The blast lands on the foe in battle, and at the strip's end otherwise
+  const x = g.foe ? g.target.x : g.side > 0 ? g.columns - 3 : 2
   const y = m.y
-  const room = roomAhead(g, m.x)
+  const room = beamRoom(g, m.x)
   if (t < HYPER_STOP + 3) {
     const big = Math.min(6, 1.5 + room * 0.22)
     const shrink = phase(t, HYPER_STOP, HYPER_STOP + 3)
@@ -308,7 +311,7 @@ function solarSun(out, t, a, g, pal, m) {
 function solarRay(out, t, a, g, pal, m) {
   if (t < SOLAR_FIRE || t >= SOLAR_GONE) return
   const age = t - SOLAR_FIRE
-  const room = roomAhead(g, m.x)
+  const room = beamRoom(g, m.x)
   const len = Math.round(room * easeOut(phase(t, SOLAR_FIRE - 1, SOLAR_FULL)))
   const thin = 1 - phase(t, SOLAR_STOP, SOLAR_GONE)
   const wide = age < 3 ? 4.5 : 3.7 + 0.5 * Math.sin(age * 0.8)
@@ -335,7 +338,7 @@ function solarBloom(out, t, a, g, pal, m) {
     }
     orb(out, x, m.y, r, pal)
   }
-  const room = roomAhead(g, m.x)
+  const room = beamRoom(g, m.x)
   emit(t, { count: 20, start: SOLAR_STOP, gap: 0.4, life: 8 }, (i, k, f) => {
     const x0 = m.x + g.side * rnd(a.seed, i, 33) * room
     const y = m.y + (rnd(a.seed, i, 34) - 0.5) * 6 - k * 0.8

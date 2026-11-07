@@ -210,8 +210,12 @@ function stepMimic() {
   if (free.length === 0) return
   const b = free[Math.floor(Math.random() * free.length)]
   playBuddyMove(b, move, b.crew[0].x, false)
-  if (Math.random() < 1 / MIMIC_FLOPS) b.attack = { ...b.attack, ticks: Math.round(b.attack.ticks * MIMIC_SHARE), flop: true }
+  // A flop stops partway, its move drawn on its own timeline till then, never squeezed into a
+  // shorter one its fades and phases weren't made for
+  if (Math.random() < 1 / MIMIC_FLOPS) b.attack = { ...b.attack, stopsAt: Math.round(b.attack.ticks * MIMIC_SHARE), flop: true }
 }
+// The ticks a buddy's move plays for: all of them, or till a flop stops it
+const playsFor = (a) => a.stopsAt ?? a.ticks
 
 // Combo: once a battle, a buddy cheering the lead on, both of them COMBO_FRIENDSHIP friends
 // with you or more, joins its move in from its row, and the lead's hit lands COMBO_POWER times
@@ -235,9 +239,12 @@ function stepBuddy(b) {
   const facing = visitedBuddy() === b && S.wild.phase !== 'fleeing'
   if (b.play && !keepsVisiting(b)) b.play = null
   if (b.attack) {
-    const flopped = S.tick - b.attack.start >= b.attack.ticks && b.attack.flop
-    if (S.tick - b.attack.start >= b.attack.ticks) b.attack = null
-    b.crew = [flopped ? { ...held(m, FLINCH_TICKS), flinchAt: S.tick } : held(m, 1)]
+    const done = S.tick - b.attack.start >= playsFor(b.attack)
+    const flopped = done && b.attack.flop
+    // A move that moves the mover, as Teleport and Dig do, leaves the buddy where it took it
+    const at = done && !flopped && Number.isFinite(b.attack.toX) ? { ...m, x: b.attack.toX } : m
+    if (done) b.attack = null
+    b.crew = [flopped ? { ...held(at, FLINCH_TICKS), flinchAt: S.tick } : held(at, 1)]
   } else if (b.food) b.crew = [stepFood(b, m)]
   else if (isBuddyAsleep(b)) b.crew = [goHome(b, m)]
   else if (facing) b.crew = [goHome(b, m)]

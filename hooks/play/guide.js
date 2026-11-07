@@ -30,7 +30,7 @@ const OAK = {
     says: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. /pokemon buddy and its name pick one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them.'),
   },
   9: { says: "Daily quests! Three small goals a day, in the Today line's ▾ and the Box." },
-  10: { show: { key: 'open-settings', label: '⚙ Open Settings' }, says: 'Every setting is yours now: the difficulty, wild mons hitting back, and Nuzlocke, all in Settings.' },
+  10: { show: { key: 'open-settings', label: '⚙ Open Settings' }, says: 'Challenge is yours now! The difficulty, wild mons hitting back, and Nuzlocke wait for you in Settings.' },
   travel: { show: { key: 'open-map', label: '🗺 Open the map' }, says: "Fast Travel is open! Once a day you can fly to any place you've worked a day at, for its wild Pokémon and whoever waits there." },
   // For a save past Lv. 5 when the Bag moved there from Lv. 7, and the Journal from Lv. 5 to 7
   moved: { show: { key: 'open-bag', label: '🎒 Open the Bag' }, says: 'Your Bag opens at Trainer Lv. 5 now, and it is yours! The Journal now opens at Lv. 7. It still writes your days down meanwhile, all there for you once it opens.' },
@@ -67,25 +67,44 @@ const milestoneOf = (news) => {
   return news === 'fame' ? FAME : kind === 'story' ? storyNewsOf(key) : kind === 'badge' ? badgeNewsOf(key, count) : null
 }
 
+// A level that opens more than one tab told a word for each, like "unlock:box", each with its
+// own button, so none of them goes unseen
+const UNLOCK_NEWS = 'unlock:'
+const UNLOCKS = {
+  box: { cozy: true, show: { key: 'open-box', label: '📦 Open the Box' }, says: 'Trainer Lv. 2! Your Box is open: it keeps every mon you raise, and a click on one shows it or makes it a buddy.' },
+  dex: { cozy: true, show: { key: 'open-dex', label: '📕 Open the Pokédex' }, says: 'And your Pokédex is open: it counts each kind you have seen and caught, and the mon of the day is one to look out for.' },
+  card: { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'Trainer Lv. 3! Your Trainer Card is ready: your records, your ribbons, and your next goals.' },
+  friends: { show: { key: 'open-friends', label: '💌 Open Friends' }, says: 'Friends are open too: swap codes with other trainers, and their partners drop by with a gift now and then.' },
+  gyms: { show: { key: 'open-gyms', label: '🏟 Open the Gyms' }, says: 'And the Gyms: each opens once a mon of yours is strong enough, and the Gyms tab tells who to bring.' },
+}
+const LEVEL_NEWS = { 2: ['unlock:box', 'unlock:dex'], 3: ['unlock:card', 'unlock:friends', 'unlock:gyms'] }
+// What Oak tells as a level opens: a word for each tab it opens, or one for the level
+export const levelNews = (level) => LEVEL_NEWS[level] ?? [level]
+// Whether Cozy mode tells news, as it tells only what Cozy mode has
+export const cozyNews = (news) => Boolean(oakOf(news)?.cozy)
+
 // What Oak says of news, a level, travel, key items, something won, or what a happening
 // means, like "lore:rain", or null
 const LORE_NEWS = 'lore:'
+const OUTFIT_NEWS = LORE_NEWS + 'outfit:'
 // An entry's show and words, either of which may hang on the mode, as they read now
 const resolved = ({ cozy, show, says }) => ({ cozy, show: (typeof show === 'function' ? show() : show) ?? null, says: typeof says === 'function' ? says() : says })
 const oakOf = (news) => {
   if (Number.isInteger(news) || news === 'travel' || news === 'moved') return Object.hasOwn(OAK, news) ? resolved(OAK[news]) : null
   if (typeof news !== 'string') return null
   if (news.startsWith(LORE_NEWS)) return loreOf(news.slice(LORE_NEWS.length))
+  if (news.startsWith(UNLOCK_NEWS)) return Object.hasOwn(UNLOCKS, news.slice(UNLOCK_NEWS.length)) ? resolved(UNLOCKS[news.slice(UNLOCK_NEWS.length)]) : null
   return keyNewsOf(news) ?? milestoneOf(news)
 }
 // Oak's news waiting, oldest first, as saved: a list, or one news as saved before the list.
-// Past OAK_WAITING the oldest of what a happening means goes first, then the oldest of any.
-const OAK_WAITING = 5
+// Past OAK_WAITING the oldest of what a happening means goes first, then the oldest of any; an
+// outfit earned counts as a milestone, as it is told once and never again.
+const OAK_WAITING = 8
 // News just told, kept, is never the one dropped.
 function trimmed(list, kept = null) {
   const left = [...list]
   while (left.length > OAK_WAITING) {
-    const lore = left.findIndex((news) => news !== kept && typeof news === 'string' && news.startsWith(LORE_NEWS))
+    const lore = left.findIndex((news) => news !== kept && typeof news === 'string' && news.startsWith(LORE_NEWS) && !news.startsWith(OUTFIT_NEWS))
     left.splice(lore >= 0 ? lore : left.findIndex((news) => news !== kept), 1)
   }
   return left
@@ -127,8 +146,7 @@ export function oakDrawn() {
 }
 
 // A Trainer level opened, Fast Travel, key items, or something won: Oak tells it after what
-// waits already, a level taking the place of an older one, unless Cozy mode sets aside what it
-// opens
+// waits already, each level in its turn, unless Cozy mode sets aside what it opens
 export function oakTells($, news) {
   return oakInTurn(() => addNews($, news))
 }
@@ -136,7 +154,7 @@ export function oakTells($, news) {
 export async function addNews($, news) {
   const told = oakOf(news)
   if (!told || (S.cozy && !told.cozy)) return
-  const kept = oakNewsOf(await $.store.get('oakNews')).filter((n) => n !== news && !(Number.isInteger(n) && Number.isInteger(news)))
+  const kept = oakNewsOf(await $.store.get('oakNews')).filter((n) => n !== news)
   S.oakNews = trimmed([...kept, news], news)
   await $.store.set('oakNews', S.oakNews)
 }
@@ -219,7 +237,7 @@ export async function guideCommand($, typed) {
   }
   const level = typed === '' ? LEVELS_TOLD[0] : typed === 'travel' ? typed : typed === 'key' ? keyNews([KEY_ITEMS.flash.name]) : Number(typed)
   const span = LEVELS_TOLD[0] + ' to ' + LEVELS_TOLD.at(-1)
-  const news = typed === 'queue' ? queueTried() : [level]
+  const news = typed === 'queue' ? queueTried() : Number.isInteger(level) ? levelNews(level) : [level]
   if (!news.every(oakOf)) return { text: 'Professor Oak tells Trainer Lv. ' + span + ', travel, key, or queue.' }
   S.guideTried = { news, seen: [] }
   panesChanged()

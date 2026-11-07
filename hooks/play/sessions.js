@@ -32,6 +32,8 @@ import { panesChanged, tabsChanged, tabsShowing } from './panes.js'
 import { errandsOf } from '../errands.js'
 import { storyOf } from '../story.js'
 import { toast } from './toasts.js'
+import { RESTORED_KEY } from '../backups.js'
+import { reloadSave } from './trainer.js'
 import { focusOf, focusOn } from '../focus.js'
 import { loadTrip, tellFastTravel } from './routing.js'
 import { gymSwitched } from './gyms.js'
@@ -136,6 +138,14 @@ async function followPick($) {
 // seldom, so they're read every BONUS_SYNC_TICKS, not every sync
 const BONUS_SYNC_TICKS = 10000 / TICK_MS
 export async function syncSessions($) {
+  // A backup another session restored is loaded here too, before anything here is saved over
+  // it; an evolution, a hatch, or a present opening finishes first
+  const restored = (await $.store.get(RESTORED_KEY)) ?? null
+  if (restored !== S.restoredSeen && !S.evolving && !S.hatching && !S.opening) {
+    await reloadSave($)
+    toast($, 'The save was restored from a backup in another session.')
+    return
+  }
   if (S.tick % BONUS_SYNC_TICKS === 0) await syncBonuses($)
   // The Egg walks on with every session's work, so each shows its steps as last saved, unless
   // Cozy mode set it aside
@@ -321,10 +331,18 @@ export async function beat($) {
   const since = await $.store.get('seenAt')
   const now = await $.clock.now()
   S.nowMs = now
+  S.beatAt = now
   if (typeof since === 'number' && now - since > OFF_AFTER_MS) await slowMeters($, now, now - since - BEAT_MS)
   if (typeof since !== 'number' || now - since >= SEEN_WRITE_MS) await $.store.set('seenAt', now)
   await markSession($, now)
   await maybeVisit($)
+}
+
+// A gap since the last beat long enough to count as time off, as the computer waking leaves,
+// has the beat run first, so a turn, a pet, or a feed in the seconds after saves the meters with
+// the time off's lighter drain, not the whole night's
+export async function catchUpBeat($) {
+  if (S.beatAt !== null && (await $.clock.now()) - S.beatAt > OFF_AFTER_MS) await beat($)
 }
 
 // Every open session keeps a mark under sessions, { at, place }, rewritten once SEEN_WRITE_MS

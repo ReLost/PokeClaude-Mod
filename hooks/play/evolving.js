@@ -8,7 +8,7 @@ import { SPRITES } from '../frames.js'
 import { clampX, homeX, isHome } from '../layout.js'
 import { startAttack } from '../motion.js'
 import { displayName } from '../names.js'
-import { downReply, EVOLVE_FRIENDSHIP, friendshipOf, levelOf, nameOf, ownsKind, RAN_AWAY_HELD, xpOf } from '../records.js'
+import { downReply, EVOLVE_FRIENDSHIP, friendshipOf, levelOf, nameOf, ownsKind, RAN_AWAY_HELD, recordXp, xpOf } from '../records.js'
 import { S } from '../state.js'
 import { hasRunAway, isDown, isFree } from '../status.js'
 import { evolutionText, orList } from '../texts.js'
@@ -56,15 +56,23 @@ async function fetchEvolution($, into) {
   toast($, "Couldn't fetch " + displayName(into) + ', so ' + nameOf(S.mon) + ' waits to evolve. /pokemon evolve tries again.')
 }
 
-// The evolved mon takes over the record as last saved, so XP earned elsewhere comes along.
-// 'evolved' tells another session showing the old mon that it evolved rather than being released.
+// The evolved mon takes over the record as last saved, so XP earned elsewhere comes along, or as
+// it was here when another session let it go meanwhile. 'evolved' is saved first, so another
+// session showing the old mon finds it evolved, not released, as its record goes. One of the
+// evolved kind another session brought to the box meanwhile keeps its record, unless this one
+// has grown further.
 async function moveRecord($, from, into) {
-  await freshen($, [from])
-  S.stats[into] = { ...S.stats[from], xp: xpOf(from) }
+  const before = S.stats[from]
+  await freshen($, [from, into])
+  // The evolution owed is paid now
+  const { evolveOwed, ...record } = S.stats[from] ?? before ?? {}
+  const moving = S.stats[from] || before ? { ...record, xp: S.stats[from] ? xpOf(from) : record.xp } : null
+  const owned = S.stats[into]
+  if (moving && !(owned && recordXp(into, owned) >= moving.xp)) S.stats[into] = moving
   delete S.stats[from]
-  await saveStats($, [from, into])
   const evolved = (await $.store.get('evolved')) ?? {}
   await $.store.set('evolved', { ...evolved, [from]: into })
+  await saveStats($, [from, into])
   // A pick and an agent type's mon go on as the evolved one
   await loadPartyPicks($)
   if (S.partyPicks?.includes(from)) await $.store.set('partyPicks', (S.partyPicks = S.partyPicks.map((pick) => (pick === from ? into : pick))))
@@ -109,6 +117,12 @@ export function stopEvolution($) {
   if (!S.evolving && !S.evolveDue) return { text: name + ' isn\'t evolving.' }
   if (S.evolving) S.attack = null
   dropEvolution($)
+  // The evolution owed, its level's or a trade's, is let go too
+  if (S.stats[S.mon]?.evolveOwed) {
+    const { evolveOwed, ...record } = S.stats[S.mon]
+    S.stats[S.mon] = record
+    saveStats($, [S.mon]).catch((err) => logOnce($, err))
+  }
   $.ui.invalidate('ui.render')
   return { text: 'Huh? ' + name + ' stopped evolving!' }
 }
@@ -139,9 +153,9 @@ export async function evolveCommand($, wanted, { traded = false } = {}) {
   const [entry] = picked
   if (hasRunAway(entry.into)) return { text: name + " can't evolve into " + displayName(entry.into) + ': your ' + displayName(entry.into) + ' ' + RAN_AWAY_HELD + '.' }
   if (ownsKind(entry.into)) return { text: name + " can't evolve into " + displayName(entry.into) + ': you have one already, and your box holds one of each kind. Trade or release yours first.' }
-  // Cozy mode, setting items aside, leaves an Everstone held aside too, and needs no item for
-  // an evolution that takes one
-  if (S.stats[S.mon]?.everstone && !S.cozy) return { text: name + " holds an Everstone, so it won't evolve. /pokemon use everstone takes it back." }
+  // An Everstone holds in Cozy mode too, as an evolution can't be taken back; Cozy mode needs no
+  // item for an evolution that takes one
+  if (S.stats[S.mon]?.everstone) return { text: name + " holds an Everstone, so it won't evolve. /pokemon use everstone takes it back." }
   const level = levelOf(S.mon)
   if (entry.level && level < entry.level) {
     return { text: name + ' evolves into ' + displayName(entry.into) + ' at Lv. ' + entry.level + '. It\'s Lv. ' + level + '.' }

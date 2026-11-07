@@ -85,7 +85,8 @@ export function registerScreen(on) {
       S.eggInRow = S.egg !== null
       S.presentInRow = S.presents.length > 0
     }
-    const others = aside ? [] : [...drawBandEgg(elements, hatchButton), ...drawBandPresent(elements, openButton), ...drawBandErrand(elements), ...(evolveButton ? [evolveButton] : [])]
+    // Drawn at the band's left end on the desktop only, so the terminal's scene keeps the Egg and a present
+    const others = aside || !desktop ? [] : [...drawBandEgg(elements, hatchButton), ...drawBandPresent(elements, openButton), ...drawBandErrand(elements), ...(evolveButton ? [evolveButton] : [])]
     const left = S.choosing ? [] : desktop ? [...leader, ...others] : gymLeaderLine(elements)
     // Until a partner is chosen the band says how to choose one in place of the scene
     const corner = S.choosing

@@ -7,7 +7,8 @@ import { BERRY_ITEMS, GARDEN_BERRIES, gardenOf, HARVEST, isRipe, pickSeed, stage
 import { bagOf, withItem } from '../items.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
-import { takeItem } from './bag.js'
+import { changeBag, takeItem } from './bag.js'
+import { claimed } from './saving.js'
 import { note } from './journaling.js'
 import { smallToast } from './toasts.js'
 import { GARDEN_PANE_ID, panesChanged, tabsChanged } from './panes.js'
@@ -32,6 +33,12 @@ export async function tendGarden($) {
   const drops = S.gardenWater
   S.gardenWater = 0
   const saved = gardenOf(await $.store.get('garden'))
+  // Ripe plots are picked by one of the open sessions: another picking them now, this one's
+  // water waits for its next tending, the garden left as that session writes it
+  if (S.autoGarden && saved.plots.some(isRipe) && !(await claimed($, 'gardenClaim'))) {
+    S.gardenWater += drops
+    return
+  }
   let garden = drops > 0 ? withWater(saved, drops) : saved
   if (S.autoGarden) {
     for (const i of garden.plots.keys()) if (isRipe(garden.plots[i])) garden = await harvest($, garden, i)
@@ -50,7 +57,7 @@ export async function tendGarden($) {
 async function harvest($, garden, i) {
   const { item } = GARDEN_BERRIES[garden.plots[i].berry]
   const count = HARVEST[0] + Math.floor(Math.random() * (HARVEST[1] - HARVEST[0] + 1))
-  await $.store.set('bag', withItem(bagOf(await $.store.get('bag')), item, count))
+  await changeBag($, (bag) => withItem(bag, item, count))
   const picked = count + ' ' + item.slice(0, -1) + 'ies'
   smallToast($, '🧺 You picked ' + picked + ' from your garden.')
   note($, 'garden', 'Picked ' + picked + ' from the garden')

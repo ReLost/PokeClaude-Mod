@@ -9,11 +9,11 @@ import { bagOf, itemNamed, itemUse, LUCKY_TURNS, POTIONS, REVIVES, SOOTHE_TURNS,
 import { homeX } from '../layout.js'
 import { MAX_LEVEL, xpAt } from '../levels.js'
 import { displayName } from '../names.js'
-import { FRIENDSHIP, knowsMove, levelOf, nameOf, revivedMeters } from '../records.js'
+import { FRIENDSHIP, knowsMove, levelOf, nameOf, revivedMeters, xpOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isFainted, isGone, isHealing, markActive } from '../status.js'
-import { takeItem, withArticle } from './bag.js'
+import { changeBag, takeItem, withArticle } from './bag.js'
 import { wakeFoe } from './battling.js'
 import { evolveCommand } from './evolving.js'
 import { befriend, buddyGrew, learnMove, monGrew } from './growth.js'
@@ -48,7 +48,7 @@ export async function useCommand($, wanted) {
     const { everstone, ...record } = S.stats[name]
     S.stats[name] = record
     await saveRecords($, [name])
-    await $.store.set('bag', withItem(bagOf(await $.store.get('bag')), item))
+    await changeBag($, (bag) => withItem(bag, item))
     return { text: 'You take the Everstone back from ' + nameOf(name) + '.' }
   }
   const bag = bagOf(await $.store.get('bag'))
@@ -68,11 +68,14 @@ async function useTm($, item, name) {
   if (knowsMove(name, move)) return { text: nameOf(name) + ' knows ' + move + ' already.' }
   if (!(await takeItem($, item))) return { text: 'You have no ' + item + '. /pokemon bag lists your items.' }
   if (!(await learnMove($, name, move, 'from ' + item))) {
-    await $.store.set('bag', withItem(bagOf(await $.store.get('bag')), item))
+    await changeBag($, (bag) => withItem(bag, item))
     return { text: displayName(name) + " isn't in your box." }
   }
   return { text: '💿 ' + nameOf(name) + ' learned ' + move + ' from ' + item + '!' }
 }
+
+// What's said of an item another session used up meanwhile
+const noItem = (item) => ({ text: 'You have no ' + item + '. /pokemon bag lists your items.' })
 
 // A Potion gives a mon that's on its feet some of its HP back
 async function usePotion($, item, name) {
@@ -80,8 +83,9 @@ async function usePotion($, item, name) {
   if (isHealing(name)) return { text: nameOf(name) + ' is at the Pokémon Center already.' }
   const was = hpOf(name)
   if (was >= maxHpOf(name)) return { text: nameOf(name) + ' is in full health already.' }
-  await takeItem($, item)
-  S.stats[name] = withHp(name, was + POTIONS[item])
+  if (!(await takeItem($, item))) return noItem(item)
+  await freshen($, [name])
+  S.stats[name] = withHp(name, hpOf(name) + POTIONS[item])
   await saveRecords($, [name])
   return { text: 'You use ' + withArticle(item) + '. ' + nameOf(name) + ' is back to ' + hpLine(name) + '.' }
 }
@@ -91,7 +95,8 @@ async function usePotion($, item, name) {
 async function useRevive($, item, name) {
   if (!isFainted(name)) return { text: nameOf(name) + " hasn't fainted." }
   if (S.nuzlockeOn) return { text: 'Under nuzlocke a fainted mon is gone for good. Nothing brings it back.' }
-  await takeItem($, item)
+  if (!(await takeItem($, item))) return noItem(item)
+  await freshen($, [name])
   const { fainted, healing, starving, hp, ...record } = S.stats[name]
   S.stats[name] = { ...record, ...revivedMeters() }
   S.stats[name] = withHp(name, maxHpOf(name) * REVIVES[item])
@@ -107,17 +112,20 @@ async function useRevive($, item, name) {
 
 // The Everstone given to a mon to hold
 async function holdEverstone($, name) {
-  await takeItem($, 'Everstone')
+  if (!(await takeItem($, 'Everstone'))) return noItem('Everstone')
+  await freshen($, [name])
   if (name === S.mon) S.evolveDue = null
   S.stats[name] = { ...S.stats[name], everstone: true }
   await saveRecords($, [name])
   return { text: nameOf(name) + " holds the Everstone. It won't evolve until you take it back." }
 }
 
-// A Lucky Egg's double XP or a Soothe Bell's double friendship, for the mon on show's next turns
+// A Lucky Egg's double XP or a Soothe Bell's double friendship, for the mon on show's next turns,
+// added to the turns one used before has left
 async function useBonus($, item) {
-  const [key, turns] = item === 'Lucky Egg' ? ['lucky', LUCKY_TURNS] : ['soothe', SOOTHE_TURNS]
-  await takeItem($, item)
+  const [key, more] = item === 'Lucky Egg' ? ['lucky', LUCKY_TURNS] : ['soothe', SOOTHE_TURNS]
+  if (!(await takeItem($, item))) return { text: 'You have no ' + item + '. /pokemon bag lists your items.' }
+  const turns = (Number(await $.store.get(key)) || 0) + more
   await $.store.set(key, turns)
   if (key === 'lucky') S.luckyTurns = turns
   else S.sootheTurns = turns
@@ -138,8 +146,9 @@ function useEvolutionItem($, item, name) {
 async function rareCandy($, name) {
   const was = levelOf(name)
   if (was >= MAX_LEVEL) return { text: nameOf(name) + ' is at the top level already.' }
-  await takeItem($, 'Rare Candy')
-  S.stats[name] = { ...S.stats[name], xp: xpAt(was + 1) }
+  if (!(await takeItem($, 'Rare Candy'))) return noItem('Rare Candy')
+  await freshen($, [name])
+  S.stats[name] = { ...S.stats[name], xp: Math.max(xpOf(name), xpAt(was + 1)) }
   befriend($, name, FRIENDSHIP.level)
   await saveRecords($, [name])
   if (name === S.mon) monGrew($, was)

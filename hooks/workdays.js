@@ -24,7 +24,9 @@ export function followsOn(last, day) {
 // already in it
 export function withWorkday(streak, day) {
   const last = streak?.last ?? null
-  if (last === day) return streak
+  // A day before the last one worked, as a time zone moved west or a clock set back leaves,
+  // keeps the run as it was
+  if (last === day || (last && day < last)) return streak
   const run = last && followsOn(last, day) ? streak.run + 1 : 1
   return { run, best: Math.max(streak?.best ?? 0, run), last: day }
 }

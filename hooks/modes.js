@@ -12,11 +12,12 @@ export const currentMode = () => (S.cozy ? 'cozy' : S.trainerMode ? 'trainer' : 
 
 // Each mode as the welcome and Settings compare them, a row each for what sets them apart
 export const MODE_INFO = {
-  trainer: { name: 'Trainer', label: 'Trainer (recommended)', show: 'your box', fights: 'yes', faints: 'yes', extras: 'yes', auto: 'off' },
-  free: { name: 'Free', label: 'Free', show: 'any mon', fights: 'yes', faints: 'yes', extras: 'yes', auto: 'off' },
-  cozy: { name: 'Cozy', label: 'Cozy', show: 'any mon', fights: 'never', faints: 'never', extras: 'off', auto: 'on' },
+  trainer: { name: 'Trainer', label: 'Trainer (recommended)', kind: 'full story', show: 'your box', fights: 'yes', faints: 'yes', extras: 'yes', auto: 'off' },
+  free: { name: 'Free', label: 'Free', kind: 'sandbox', show: 'any mon', fights: 'yes', faints: 'yes', extras: 'yes', auto: 'off' },
+  cozy: { name: 'Cozy', label: 'Cozy', kind: 'idle', show: 'any mon', fights: 'never', faints: 'never', extras: 'off', auto: 'on' },
 }
 export const MODE_ROWS = [
+  ['Type of play', (m) => m.kind],
   ['Mons on show', (m) => m.show],
   ['Wild mons hit back', (m) => m.fights],
   ['Mons can faint', (m) => m.faints],

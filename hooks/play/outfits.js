@@ -1,0 +1,198 @@
+// The outfits earned along the way, what earns each, and how Professor Oak tells it, and the
+// looks built in as presets: Ash's from the start, and each gym leader's, your rival's, and an
+// Ace Trainer's once earned. An outfit is earned by what the save holds now, or for good once
+// told, saved under outfitsTold, so one the year's days bring stays after they pass. Cozy mode
+// keeps what was earned.
+
+import { DEFAULT_LOOK, TYPE_COLORS } from '../trainer-art.js'
+import { KEY_ITEMS } from '../keyitems.js'
+import { isWon } from '../story.js'
+import { eventOn } from '../events.js'
+import { typeMedals } from '../card.js'
+import { DEX, isCaught } from '../dex.js'
+import { BEST_FRIENDS_AT, bondsOf } from '../friends.js'
+import { ROUTES } from '../routes.js'
+import { S } from '../state.js'
+import { oakTells } from './guide.js'
+import { LOOK_PANE_ID, tabsChanged } from './panes.js'
+
+// What the store holds that earns an outfit, read now and then into S.outfitFacts: the kinds
+// caught and whether a shiny is among them, the gold Type Medals, the places worked at, whether
+// a friend is a Best Friend, whether a mon was traded, and the outfits told
+export async function readOutfitFacts($) {
+  const saved = await $.store.get('dex')
+  const dex = saved && typeof saved === 'object' ? saved : {}
+  const caught = DEX.filter((key) => isCaught(dex[key]))
+  const tour = await $.store.get('tour')
+  const traded = [await $.store.get('tradesOut'), await $.store.get('tradesIn')].some((list) => Array.isArray(list) && list.length > 0)
+  const told = await $.store.get('outfitsTold')
+  const medals = typeMedals(dex)
+  S.outfitFacts = {
+    caught: caught.length,
+    shiny: caught.some((key) => dex[key].shiny),
+    golds: medals.filter((m) => m.tier === 'gold').map((m) => m.type),
+    medals: Object.fromEntries(medals.map((m) => [m.type, [m.caught, m.total]])),
+    tour: Array.isArray(tour) ? new Set(tour.filter((i) => Number.isInteger(i))).size : 0,
+    bond: Math.max(0, ...Object.values(bondsOf(await $.store.get('bonds')))),
+    traded,
+    told: Array.isArray(told) ? told.filter((t) => typeof t === 'string') : null,
+  }
+}
+
+const level = () => S.trainerLevel ?? 1
+const badges = () => Object.keys(S.gyms ?? {}).length
+const facts = () => S.outfitFacts ?? { caught: 0, shiny: false, golds: [], medals: {}, tour: 0, bond: 0, traded: false, told: null }
+const eventNow = (name) => S.eventsOn !== false && eventOn(S.nowMs, S.birthday)?.name === name
+const beaten = (gym) => Boolean(S.gyms?.[gym])
+
+// What the outfits' goals count
+const DAY_MS = 24 * 60 * 60 * 1000
+const rivalWins = () => [1, 2, 3, 4, 5, 6].filter((n) => isWon(S.story, 'rival' + n)).length
+const firstMet = () => Math.min(...Object.values(S.stats ?? {}).map((record) => record?.met).filter(Number.isFinite))
+const daysTogether = () => (Number.isFinite(firstMet()) ? Math.floor((S.nowMs - firstMet()) / DAY_MS) : 0)
+const won = (beat) => (isWon(S.story, beat) ? 1 : 0)
+
+// Each outfit: its name, its goal and how far along it is, have of need, as the creator's Next
+// to earn shows it, and what Oak says of it once earned. An outfit is earned once it has its
+// need, or by earned where the goal can't count it: a day of the year, or a key item's own
+// rule; aside, those Cozy mode can't earn.
+const TRY = "Try it on in your trainer's look."
+const atLevel = (need, name, says) => ({ name, goal: 'Trainer Lv. ' + need, have: level, need, says: says + ' ' + TRY })
+const leader = (gym, name, says) => ({ name: name + "'s look", goal: 'Beat ' + name, have: () => (beaten(gym) ? 1 : 0), need: 1, aside: true, says: says + ' ' + TRY })
+const story = (beat, name, goal, says) => ({ name, goal, have: () => won(beat), need: 1, aside: true, says: says + ' ' + TRY })
+const OUTFIT_GOALS = {
+  hairstyles: atLevel(2, 'Messy and braided hair', 'New hairstyles for a new Trainer level: messy, and braided.'),
+  brights: atLevel(4, 'Pink, teal, and grey', 'Pink, teal, and grey for your clothes, with your Trainer level.'),
+  glasses: atLevel(6, 'Glasses', 'A Trainer of your level reads a lot of Pokédex entries. Here, glasses!'),
+  scarf: atLevel(8, 'A scarf', "A scarf for the road, in your cap's color."),
+  metals: atLevel(10, 'Gold and silver', 'The top Trainer level! Gold and silver for your clothes.'),
+  brock: leader('brock', 'Brock', "Brock's look is yours: his steady squint, and his style as a preset."),
+  misty: leader('misty', 'Misty', "Misty's look is yours: her side ponytail, suspenders, and her style as a preset."),
+  surge: leader('surge', 'Lt. Surge', "Lt. Surge's look is yours: his camo, and his style as a preset."),
+  erika: leader('erika', 'Erika', "Erika's look is yours: a kimono, a headband, and her style as a preset."),
+  koga: leader('koga', 'Koga', "Koga's look is yours: a ninja's mask, and his style as a preset."),
+  sabrina: leader('sabrina', 'Sabrina', "Sabrina's look is yours: long straight hair, and her style as a preset."),
+  blaine: leader('blaine', 'Blaine', "Blaine's look is yours, hah! Bald, a moustache, and his style as a preset."),
+  giovanni: leader('giovanni', 'Giovanni', "Giovanni's look is yours: a sharp suit, and his style as a preset."),
+  goggles: story('rocket1', 'Goggles', 'Beat Team Rocket at Mt. Moon', 'You stood up to Team Rocket at Mt. Moon! Take these goggles, for the caves ahead.'),
+  hideout: story('hideout', 'A Team Rocket uniform', 'Clear the Rocket Hideout', 'A Team Rocket uniform from their hideout, red R and all. Wear it as a joke!'),
+  tower: story('tower', "A medium's robe", 'Free the Pokémon Tower', "The Channelers of the Pokémon Tower gave you a medium's robe."),
+  silph: story('silph', 'A lab coat', 'Free Silph Co.', "Silph Co.'s thanks: a lab coat like mine!"),
+  rival: { name: "Blue's look", goal: 'Beat your rival at each stop', have: rivalWins, need: 6, aside: true, says: "You beat your rival for good! His sweater, and his style as a preset. " + TRY },
+  champion: { name: "The Champion's cap and cape", goal: 'Enter the Hall of Fame', have: () => (S.league?.fame?.length ? 1 : 0), need: 1, aside: true, says: "A Champion should look the part! The Champion's cap, gold to the brim, and a cape. " + TRY },
+  safari: { name: 'A Safari outfit', goal: 'Five badges', have: badges, need: 5, aside: true, earned: () => KEY_ITEMS.safari.earned(), says: 'The Safari Pass comes with a Safari outfit: a khaki helmet, and khaki for your clothes. ' + TRY },
+  dex50: { name: 'A bronze Pokédex patch', goal: 'Catch 50 kinds', have: () => facts().caught, need: 50, says: '50 kinds caught! A bronze Pokédex patch for your backpack. ' + TRY },
+  dex100: { name: 'A silver Pokédex patch', goal: 'Catch 100 kinds', have: () => facts().caught, need: 100, says: '100 kinds caught! A silver Pokédex patch for your backpack. ' + TRY },
+  dex151: { name: 'The gold Pokédex patch', goal: 'Catch all 151', have: () => facts().caught, need: 151, says: 'Every one of the 151! The gold Pokédex patch is yours. ' + TRY },
+  shiny: { name: 'A shiny cap', goal: 'Catch a shiny', have: () => (facts().shiny ? 1 : 0), need: 1, says: 'Your first shiny! A cap that shines in its colors. ' + TRY },
+  bicycle: { name: 'A bike helmet', goal: 'A 15-day streak', have: () => S.streakBest ?? 0, need: 15, earned: () => KEY_ITEMS.bicycle.earned(), says: 'A Bicycle needs a helmet! ' + TRY },
+  fisher: { name: "A fisher's hat", goal: 'Six badges, for the Super Rod', have: badges, need: 6, aside: true, says: "With the Super Rod comes a fisher's bucket hat. " + TRY },
+  tour: { name: "An explorer's hat and a map", goal: 'Work a day at each place in Kanto', have: () => facts().tour, need: ROUTES.length, aside: true, says: "You've worked a day at every place in Kanto! An explorer's hat, and a map for your backpack. " + TRY },
+  ace: { name: "An Ace Trainer's look", goal: 'A 30-day streak', have: () => S.streakBest ?? 0, need: 30, says: 'A 30-day streak! You train like an Ace Trainer: their uniform, and their style as a preset. ' + TRY },
+  halloween: { name: "A witch's hat", goal: 'Play during Halloween, Oct 24 to Nov 1', have: () => 0, need: 1, earned: () => eventNow('Halloween'), says: "Happy Halloween! A witch's hat, yours for good. " + TRY },
+  winter: { name: 'A bobble hat and mittens', goal: 'Play in winter, Dec 20 to 31', have: () => 0, need: 1, earned: () => eventNow('Winter'), says: 'Winter is here! A bobble hat and mittens, yours for good. ' + TRY },
+  birthday: { name: 'A party hat', goal: () => (S.birthday ? 'Play on your birthday' : 'Save your birthday, then play on it'), have: () => 0, need: 1, earned: () => eventNow('Birthday'), says: 'Happy birthday! A party hat, yours for good. ' + TRY },
+  // A year since you met your first mon, or any mon's anniversary celebrated
+  anniversary: {
+    name: 'A Poké Ball pin',
+    goal: 'A year with a mon',
+    have: daysTogether,
+    need: 365,
+    earned: () => daysTogether() >= 365 || Object.values(S.stats ?? {}).some((record) => Number.isInteger(record?.celebrated)),
+    says: 'A year together! A Poké Ball pin to wear for it. ' + TRY,
+  },
+  friendship: { name: 'A heart pin', goal: 'Become Best Friends with a friend', have: () => facts().bond, need: BEST_FRIENDS_AT, says: 'Best Friends with another trainer! A heart pin for the two of you. ' + TRY },
+  trade: { name: 'A Link Cable', goal: 'Trade a mon', have: () => (facts().traded ? 1 : 0), need: 1, aside: true, says: 'Your first trade! A Link Cable to wear over your shoulder. ' + TRY },
+  ...Object.fromEntries(
+    Object.keys(TYPE_COLORS).map((type) => [
+      'medal' + type,
+      {
+        name: 'The ' + type + ' color',
+        goal: 'A gold ' + type + ' Medal: every ' + type + ' kind caught',
+        have: () => facts().medals[type]?.[0] ?? 0,
+        need: () => facts().medals[type]?.[1] ?? 1,
+        earned: () => facts().golds.includes(type),
+        says: 'A gold ' + type + ' Medal! The ' + type + " type's color for your clothes. " + TRY,
+      },
+    ]),
+  ),
+}
+const valueOf = (part) => (typeof part === 'function' ? part() : part)
+
+// The outfits still to earn nearest their goals, most of the way first, those under way ahead
+// of those not begun, as many as given: each { name, goal, have, need }
+export function nextToEarn(most) {
+  return Object.keys(OUTFIT_GOALS)
+    .filter((outfit) => !isEarned(outfit) && !(S.cozy && OUTFIT_GOALS[outfit].aside))
+    .map((outfit, order) => {
+      const { name, goal, have, need } = OUTFIT_GOALS[outfit]
+      const needed = valueOf(need)
+      const had = Math.min(valueOf(have), needed)
+      return { name, goal: valueOf(goal), have: had, need: needed, order }
+    })
+    .toSorted((a, b) => b.have / b.need - a.have / a.need || a.order - b.order)
+    .slice(0, most)
+}
+
+// Earned by its goal reached, its own rule, or for good once told
+const reached = ({ have, need, earned }) => (earned ? earned() : valueOf(have) >= valueOf(need))
+export const isEarned = (outfit) => reached(OUTFIT_GOALS[outfit]) || Boolean(facts().told?.includes(outfit))
+export const outfitsEarned = () => Object.keys(OUTFIT_GOALS).filter(isEarned)
+
+// What Oak says of an outfit, as lore.js tells it, or null for one there's none of; for a save
+// meeting the outfits with some earned already, one word for them all
+const CATCH_UP = "Your journey so far has earned you new looks for your trainer! Each one shines with a ✨ in your trainer's look. " + TRY
+export function outfitNewsOf(outfit) {
+  const says = outfit === 'catchup' ? CATCH_UP : Object.hasOwn(OUTFIT_GOALS, outfit) ? OUTFIT_GOALS[outfit].says : null
+  return says ? { cozy: true, show: { key: 'look-edit', label: '🎨 Try it on' }, says } : null
+}
+
+// What the Your Trainer tab shows of the outfits, as last read, the tab drawn again as it
+// changes: an outfit earned, or a goal come closer
+let goalsShown = null
+function goalsRead() {
+  const now = JSON.stringify([outfitsEarned(), nextToEarn(Infinity)])
+  if (goalsShown !== null && now !== goalsShown) tabsChanged([LOOK_PANE_ID])
+  goalsShown = now
+}
+
+// The outfits earned and not told yet told by Oak, each once, and saved as told. A save meeting
+// the outfits for the first time has those it earned already told at once, in one word.
+export async function tellOutfits($) {
+  if (S.choosing) return
+  await readOutfitFacts($)
+  goalsRead()
+  const told = facts().told
+  const earned = outfitsEarned()
+  const fresh = told ? earned.filter((o) => !told.includes(o)) : earned
+  if (fresh.length === 0 && told) return
+  // Merged with what another session saved as told meanwhile, so neither's is lost
+  const latest = await $.store.get('outfitsTold')
+  const all = [...new Set([...(Array.isArray(latest) ? latest.filter((t) => typeof t === 'string') : []), ...(told ?? []), ...fresh])]
+  await $.store.set('outfitsTold', all)
+  S.outfitFacts = { ...facts(), told: all }
+  if (!told) {
+    if (fresh.length > 0) await oakTells($, 'lore:outfit:catchup')
+    return
+  }
+  for (const outfit of fresh) await oakTells($, 'lore:outfit:' + outfit)
+}
+
+// The looks built in, each worn with a press and never dropped: Ash's always, and the rest
+// once their outfit is earned, each wearing only what's open from the start or its own outfit
+// opens, so a preset never hands out another outfit before it's earned
+const look = (parts) => ({ ...DEFAULT_LOOK, cap: 'none', ...parts })
+const BUILT_IN = [
+  { id: 'ash', name: 'Ash', outfit: null, look: look({ cap: 'cap', capColor: 'red', hair: 'spiky', hairColor: 1, jacket: 'blue', legs: 'blue', pack: 'green' }) },
+  { id: 'brock', name: 'Brock', outfit: 'brock', look: look({ skin: 2, eyes: 'squint', hair: 'spiky', hairColor: 0, jacket: 'green', legs: 'black', pack: 'orange' }) },
+  { id: 'misty', name: 'Misty', outfit: 'misty', look: look({ build: 'girl', skin: 0, hair: 'side', hairColor: 3, top: 'suspenders', jacket: 'red', legs: 'blue', pack: 'yellow' }) },
+  { id: 'surge', name: 'Lt. Surge', outfit: 'surge', look: look({ hair: 'spiky', hairColor: 2, top: 'camo', jacket: 'green', legs: 'green', pack: 'green' }) },
+  { id: 'erika', name: 'Erika', outfit: 'erika', look: look({ build: 'girl', skin: 0, hair: 'bob', hairColor: 1, top: 'kimono', jacket: 'yellow', legs: 'red', extra: 'headband' }) },
+  { id: 'koga', name: 'Koga', outfit: 'koga', look: look({ hair: 'short', hairColor: 1, jacket: 'purple', legs: 'black', pack: 'black', extra: 'mask' }) },
+  { id: 'sabrina', name: 'Sabrina', outfit: 'sabrina', look: look({ build: 'girl', skin: 0, hair: 'straight', hairColor: 1, jacket: 'red', legs: 'white', pack: 'black' }) },
+  { id: 'blaine', name: 'Blaine', outfit: 'blaine', look: look({ skin: 0, hair: 'bald', hairColor: 6, jacket: 'white', legs: 'black', pack: 'red', extra: 'moustache' }) },
+  { id: 'giovanni', name: 'Giovanni', outfit: 'giovanni', look: look({ hair: 'short', hairColor: 1, top: 'suit', jacket: 'orange', legs: 'orange', pack: 'black' }) },
+  { id: 'blue', name: 'Blue', outfit: 'rival', look: look({ hair: 'spiky', hairColor: 0, top: 'sweater', jacket: 'purple', legs: 'black', pack: 'yellow' }) },
+  { id: 'ace', name: 'Ace Trainer', outfit: 'ace', look: look({ build: 'girl', hair: 'long', hairColor: 0, cap: 'cap', capColor: 'blue', top: 'ace', jacket: 'blue', legs: 'white', pack: 'red' }) },
+]
+export const builtInPresets = () => BUILT_IN.filter((preset) => preset.outfit === null || isEarned(preset.outfit))

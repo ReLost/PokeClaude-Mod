@@ -110,7 +110,7 @@ test('the last step leaves the Egg ready, and once told it hatches, the mon in i
   expect(saved.egg).toMatchObject({ steps: 300, ready: true })
   expect(await run($, 'stats')).toContain("It's ready to hatch!")
   expect(await run($, 'hatch')).toBe('Oh? The Egg is hatching!')
-  expect(saved.egg.hatching).toBe(true)
+  expect(saved.egg.hatching).toEqual(expect.any(String))
   expect(await run($, 'hatch')).toBe('The Egg is hatching already!')
   await clock.advance(4000)
   expect(toasts).toContain('Congratulations! A Pidgey hatched from the Egg! It joined your box.')
@@ -363,4 +363,30 @@ test('an Egg holding a baby another session found walks on here too, its sprite 
   saved.eggTurns = 39
   await answer($)
   expect(saved.egg.mon).toBe('pichu')
+})
+
+test("an Egg another session is hatching now is left to it, and one whose session closed partway is taken over", async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, steps: 300, ready: true, hatching: 'another', hatchAt: 0 } })
+  await clock.advance(4000)
+  expect(saved.egg).toMatchObject({ hatching: 'another' })
+  expect(await run($, 'hatch')).toBe('The Egg is hatching already!')
+  // A minute on, that session never finished it
+  await clock.advance(60000)
+  expect(await run($, 'hatch')).toBe('Oh? The Egg is hatching!')
+  await clock.advance(4000)
+  expect(saved.egg).toBeUndefined()
+  expect(saved.stats.pidgey).toBeDefined()
+  expect(saved.hatched).toBe(1)
+})
+
+test('an evolution owed as a session closed plays once the save loads and the mon is free, and a mon only past its level, as /pokemon stop leaves it, waits', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { mon: 'charmander', stats: { charmander: { xp: 16 ** 3 + 5, caught: true, evolveOwed: 'charmeleon', food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } }, squirtle: { xp: 16 ** 3 + 5, caught: true, parked: true } } })
+  await clock.advance(30000)
+  expect(saved.stats.charmeleon).toBeDefined()
+  expect(saved.stats.charmander).toBeUndefined()
+  expect(saved.evolved).toEqual({ charmander: 'charmeleon' })
+  expect(saved.stats.charmeleon.evolveOwed).toBeUndefined()
+  await run($, 'squirtle')
+  await clock.advance(30000)
+  expect(saved.stats.wartortle).toBeUndefined()
 })

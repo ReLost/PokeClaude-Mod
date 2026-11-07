@@ -58,6 +58,8 @@ export const MAP_PANE_ID = 'map'
 export const PARTY_PANE_ID = 'party'
 // The Trainer Card, simple, with its theme and the full card a button away
 export const CARD_PANE_ID = 'card'
+// Your trainer's look made, a tab of its own, opened in front and closed by its ✔ Done
+export const LOOK_PANE_ID = 'look'
 // Friends and Mystery Gift, codes to copy and fields to paste a friend's in
 export const FRIENDS_PANE_ID = 'friends'
 
@@ -88,6 +90,10 @@ async function openTabbed($, options) {
   S.openTabs.add(options.id)
   $.ui.invalidate('ui.render')
   return opened
+}
+
+export function openLookPane($) {
+  return openTabbed($, { id: LOOK_PANE_ID, title: 'Your Trainer', focus: true })
 }
 
 // The Pokédex grid in a pane of its own, a tab beside the mon's on the desktop, shown
@@ -289,6 +295,8 @@ const TAB_KEYS = {
   [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex'],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],
+  // The creator's presses draw it again
+  [LOOK_PANE_ID]: [],
 }
 // The keys the tabs open show, none for a tab that shows none, as the pane on show or What's new
 const openTabKeys = () => [...new Set([...S.openTabs].flatMap((id) => TAB_KEYS[id] ?? []))]

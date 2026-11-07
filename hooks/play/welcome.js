@@ -2,21 +2,24 @@
 // ending with the three starters to choose from as pictures with buttons, in the terminal as
 // words, and on the desktop the birthday picker over the scene once the partner is chosen.
 
-import { clientKey } from '../clients.js'
+import { clientKey, clientsDown } from '../clients.js'
 import { TICK_MS } from '../constants.js'
 import { dexKey } from '../dex.js'
 import { SPRITES } from '../frames.js'
 import { displayName } from '../names.js'
 import { bigNpcSvg, NPC_SIZE } from '../npc-art.js'
-import { stillSvg } from '../paint.js'
-import { STARTERS } from '../starters.js'
+import { soloSvg } from '../paint.js'
+import { MOVE_FX, movesOf } from '../moves.js'
+import { prepareAttack } from '../attacks.js'
+import { SECRET_STARTER, SHOWN_MOVES, STARTERS } from '../starters.js'
 import { S } from '../state.js'
 import { shortDate } from '../texts.js'
 import { MON_TYPES } from '../types.js'
-import { buttonsClient, FRAME_GREY } from './buttons.js'
+import { buttonsClient, FRAME_GOLD, FRAME_GREY } from './buttons.js'
 import { CHOOSE_HINT, welcomeMode } from './onboarding.js'
 import { pictureGrid } from './panes.js'
 import { difficultyChoice, modeChoice } from './settings.js'
+import { lookBody } from './lookscreen.js'
 
 const WELCOME = 'Welcome to the world of Pokémon! Professor Oak has three Pokémon for you.'
 // The terminal's welcome says how to pick the difficulty too
@@ -29,33 +32,97 @@ const OAK_PX = 4
 const OAK_SAYS = {
   oak: 'Hello there! Welcome to the world of Pokémon! My name is Oak, and I have three Pokémon for you. Your partner will work beside you, grow with your work, and meet wild mons along the way. First, how would you like to play? You can change it any time in Settings.',
   name: 'First, what is your name? It goes on your Trainer Card.',
+  look: "Let me get a look at you! Pick each part, or roll the dice. You'll stand on your Trainer Card, and now and then beside your partner.",
   difficulty: 'How hard should your journey be? You can change it any time in Settings.',
   starter: 'Now choose your partner! It joins your box, and in Trainer mode only the mons you catch and raise can join it.',
 }
 
-// The starters stand breathing, each idle frame for its own time, as the scene plays them
-const starterFrame = (key) => {
-  const idle = SPRITES[key].variants.default.idle
-  return Math.floor((S.tick * TICK_MS) / idle[0].ms) % idle.length
+// The starters to choose from: the three, and Pikachu once the secret is found
+const startersShown = () => (S.secretStarter ? [...STARTERS, SECRET_STARTER] : STARTERS)
+
+// The starters stand breathing, and every SHOW_MS the next shows off its move, each in a row
+// as wide and tall as the widest and tallest needs, so they all draw at one scale
+const SHOW_MS = 2000
+// The rows of the empty spot under the starters' buttons
+const SECRET_ROWS = 3
+const SHOW_TICKS = SHOW_MS / TICK_MS
+const MOVE_ROOM = 18
+const HEAD_ROOM = 3
+const SHOWN = [...STARTERS, SECRET_STARTER]
+const SHOW_COLUMNS = Math.max(...SHOWN.map((key) => SPRITES[key].width)) + MOVE_ROOM
+const SHOW_ROWS = Math.max(...SHOWN.map((key) => Math.ceil(SPRITES[key].height / 2))) + HEAD_ROOM
+// The move playing in the turn under way, made once a turn
+let shown = null
+function showing() {
+  const turn = Math.floor(S.tick / SHOW_TICKS)
+  const starters = startersShown()
+  if (shown?.turn !== turn || shown.count !== starters.length) {
+    const mon = starters[turn % starters.length]
+    // Its own move as it knows it, or one of the moves' it doesn't, as Pikachu's
+    const move = movesOf(mon).find((m) => m.name === SHOWN_MOVES[mon]) ?? { name: SHOWN_MOVES[mon], ...MOVE_FX[SHOWN_MOVES[mon]] }
+    shown = { turn, mon, count: starters.length, attack: { ...prepareAttack(move, { side: 'right', seed: turn, x: 0, home: 0 }), start: turn * SHOW_TICKS } }
+  }
+  const playing = S.tick - shown.attack.start < shown.attack.ticks
+  return playing ? shown : null
+}
+const starterSvg = (key) => {
+  const now = showing()
+  return soloSvg(key, now?.mon === key ? now.attack : null, SHOW_COLUMNS, SHOW_ROWS)
 }
 
 // The welcome's next step, as a button
-const next = (elements) => buttonsClient(elements, 'welcome-next', [{ key: 'welcome-next', label: 'Next ▸', variant: 'primary', frame: FRAME_GREY }])
+// Its key names the step it moves on from, so a second press after the step moved on does nothing
+const nextKey = () => 'welcome-next-' + S.welcomeStep
+const next = (elements) => buttonsClient(elements, 'welcome-next', [{ key: nextKey(), label: 'Next ▸', variant: 'primary', frame: FRAME_GREY }])
+
+// Pikachu found, centered under the three and a little bigger, its types and move under it, a
+// click on it or its gold-framed button choosing it
+const SECRET_SHARE = '40%'
+function secretStarter(elements, m) {
+  const { Box, Client, Svg, Text } = elements
+  const touch = clientsDown() ? [] : [Client({ key: clientKey('starter-secret-pick'), module: '../touch-client.js', width: '100%', height: '100%', props: { spots: [{ press: 'starter-pick-' + m.key, left: 0, right: 1, card: [m.alt] }] } })]
+  return Box({
+    flexDirection: 'column',
+    alignItems: 'center',
+    marginTop: 1,
+    children: [
+      Box({
+        width: SECRET_SHARE,
+        flexDirection: 'column',
+        alignItems: 'center',
+        position: 'relative',
+        children: [
+          Svg({ source: m.svg, alt: m.alt }),
+          ...m.lines.map((line) => Text({ dimColor: true, children: [line] })),
+          Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: touch }),
+        ],
+      }),
+      // Its region across the whole row, the button centered in it, as the three's are, so the
+      // frame is never cut by a region fit too close
+      buttonsClient(elements, 'starter-secret-pick-button', [{ key: 'starter-pick-' + m.key, label: m.alt, variant: 'primary', frame: FRAME_GOLD }], 'spread'),
+    ],
+  })
+}
 
 // What the welcome's step asks for under Oak's words, columns wide
 function stepBody(elements, columns) {
   if (S.welcomeStep === 'oak') return [modeChoice(elements, { client: 'welcome-mode', prefix: 'welcome-mode-', chosen: welcomeMode(), columns }), next(elements)]
   if (S.welcomeStep === 'name') return [elements.Client({ key: clientKey('trainer-name'), module: '../name-client.js', props: { frame: FRAME_GREY } })]
-  if (S.welcomeStep === 'difficulty') return [difficultyChoice(elements, columns), next(elements)]
-  const starters = STARTERS.map((key) => ({ key, alt: displayName(key), svg: stillSvg(key, 'default', null, starterFrame(key)), lines: [MON_TYPES[dexKey(key)].join(' / ')] }))
+  if (S.welcomeStep === 'look') return lookBody(elements, [{ key: nextKey(), label: 'Next ▸', variant: 'primary', frame: FRAME_GREY }], 'welcome-look-')
+  if (S.welcomeStep === 'difficulty') return [difficultyChoice(elements, columns, 'welcome-difficulty'), next(elements)]
+  const entry = (key) => ({ key, alt: displayName(key), svg: starterSvg(key), lines: [MON_TYPES[dexKey(key)].join(' / '), '✨ ' + SHOWN_MOVES[key]] })
+  // Under the buttons, an empty spot that takes clicks and shows nothing, till Pikachu comes and
+  // stands there, a little bigger than the three
+  const secret = S.secretStarter ? [secretStarter(elements, entry(SECRET_STARTER))] : clientsDown() ? [] : [elements.Client({ key: clientKey('starter-secret'), module: '../touch-client.js', width: '100%', height: SECRET_ROWS, props: { spots: [{ press: 'starter-secret', left: 0, right: 1, card: [] }] } })]
   return [
-    pictureGrid(elements, starters, STARTERS.length, 'starter'),
+    pictureGrid(elements, STARTERS.map(entry), STARTERS.length, 'starter'),
     buttonsClient(elements, 'starters', STARTERS.map((key) => ({ key: 'starter-pick-' + key, label: displayName(key), variant: 'primary', frame: FRAME_GREY })), 'spread'),
+    ...secret,
   ]
 }
 
 // The welcome in the mon's pane: in the terminal the words, on the desktop Professor Oak a
-// step at a time, his greeting, your name, the difficulty, then the starters, a click on one
+// step at a time, his greeting, your name, your look, the difficulty, then the starters, a click on one
 // or its button choosing it
 export function welcomeScreen(elements, e) {
   const { Box, Svg, Text } = elements

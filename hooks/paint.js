@@ -5,7 +5,7 @@ import { SPRITES } from './frames.js'
 import { bandRows, bandZoom, isSmall, sceneColumns, sceneMaxPx, underPanel } from './layout.js'
 import { STAT_ICONS } from './meters.js'
 import { encodePng } from './png.js'
-import { buddyFrame, frameNow } from './scene.js'
+import { buddyFrame, frameNow, soloFrame } from './scene.js'
 import { COLORS } from './sprites.js'
 import { S } from './state.js'
 import { zoomedAt } from './zoom.js'
@@ -254,6 +254,11 @@ export function buddySvg(b) {
     const { at, glyphs } = buddyFrame(b)
     return frameSvg(at, glyphs, b.columns, buddyRows(b) * 2)
   })
+}
+
+// A mon alone in its row, playing attack or standing, as SVG, as scene.js's soloFrame draws it
+export function soloSvg(mon, attack, columns, rows) {
+  return frameSvg(soloFrame(mon, attack, columns, rows), new Map(), columns, rows * 2)
 }
 
 // The current frame as SVG, the cells under the panel left out. A small band draws every

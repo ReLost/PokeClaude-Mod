@@ -42,7 +42,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/register.js` | The hooks |
 | `hooks/play/screen.js` | The band above the prompt and the mon's pane, drawn on each ui.render, hooked through `registerScreen(on)` |
 | `hooks/play/ticking.js` | The tick: the scene's step, and each job that runs now and then |
-| `hooks/play/` | What the hooks set going, a module a part, each function there handed `$`: `pokemon` (the command), `panes` and `tabs` (the desktop's tabs), `buttons` (a press sent by its key's prefix to its part's own function, as a table of handlers taking `$` would not load), `spawning`, `battling`, `evolving`, `hatching`, `growth`, `health`, `sessions`, `switching`, `loading`, `fetching`, `saving`, `journaling`, `bag`, `using`, `buddying`, `teams`, `trainer`, `gyms`, `league` (the Indigo Plateau's run and Hall of Fame), `blitting`, and `errors`. Past the hooks module the engine follows `$` only into a function declaration, so each one taking `$` is declared, never an arrow function |
+| `hooks/play/` | What the hooks set going, a module a part, each function there handed `$`: `pokemon` (the command), `panes` and `tabs` (the desktop's tabs), `looking` and `lookscreen` (the trainer's creator), `outfits` (what earns each outfit, and the presets built in), `trainerwalking` (the trainer's walks onto the strip), `buttons` (a press sent by its key's prefix to its part's own function, as a table of handlers taking `$` would not load), `spawning`, `battling`, `evolving`, `hatching`, `growth`, `health`, `sessions`, `switching`, `loading`, `fetching`, `saving`, `journaling`, `bag`, `using`, `buddying`, `teams`, `trainer`, `gyms`, `league` (the Indigo Plateau's run and Hall of Fame), `blitting`, and `errors`. Past the hooks module the engine follows `$` only into a function declaration, so each one taking `$` is declared, never an arrow function |
 | `hooks/buttons-client.js`, `hooks/name-client.js`, `hooks/touch-client.js`, `hooks/clients.js` | The desktop's Clients, its buttons, the trainer's name field, and the spots over the mons, and their keys, which change to draw them anew in a fresh frame |
 | `hooks/state.js` | The session's band state, shared by the modules below |
 | `hooks/constants.js` | The tick, and the timings and sizes the band's parts share |
@@ -81,6 +81,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/item-icons.js` | Each item's picture for the Bag tab, the Link Cable drawn by hand |
 | `hooks/garden.js`, `hooks/garden-art.js` | The berry garden's plots and berries, and their pictures |
 | `hooks/trainerlevel.js`, `hooks/emblem.js` | Trainer levels and what each opens, and the emblem that grows with them |
+| `hooks/trainer-art.js`, `hooks/trainerwalk.js` | Your trainer in pixels, put together from parts, and its walks onto the strip: a coffee, a torch, a high five, a wave, and a cheer |
 | `hooks/news.js` | What's new, newest first, as the tab lists it |
 | `types/state.d.ts` | The mod's named values in `$.state`: the scene's frame count |
 | `docs/*.svg` | The pictures in the README's Gameplay section, drawn from the mod's own pixel art |

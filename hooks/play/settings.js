@@ -19,19 +19,29 @@ import { clientKey, clientsDown } from '../clients.js'
 // columns wide enough the choices stand side by side; in fewer, each row lists them under it,
 // one a line, as a narrow pane would squeeze side by side columns into one another. Each
 // choice is { key, name, label }, and whatever its rows read.
+// The widest the column of a table's row labels gets, a longer label wrapping in it
 const LABEL_COLUMNS = 23
+// The columns between a table's cells, and those its frame and padding take
+const TABLE_GAP = 2
+const TABLE_FRAME = 4
 function choiceTable(elements, { client, choices, chosen, rows, columns }) {
   const { Box, Text } = elements
   const buttons = radioButtons(choices.map((c) => ({ key: c.key, label: c.label ?? c.name })), chosen)
   const cell = (c, text) => Text({ dimColor: c.key !== chosen, bold: c.key === chosen, children: [text] })
-  const widths = choices.map((c) => Math.max(c.name.length, ...rows.map(([, value]) => value(c).length)) + 1)
-  const sideBySide = columns >= LABEL_COLUMNS + widths.reduce((a, b) => a + b, 0)
-  const row = (label, value) =>
+  // Side by side, a table in a frame as wide as its cells: each choice a column as wide as its
+  // widest cell, the names on top, and a line's space between the rows; too narrow for it, each
+  // row's values under it
+  const labels = Math.min(LABEL_COLUMNS, Math.max(...rows.map(([label]) => label.length)) + TABLE_GAP)
+  const widths = choices.map((c) => Math.max(c.name.length, ...rows.map(([, value]) => value(c).length)) + TABLE_GAP)
+  const inner = labels + widths.reduce((a, b) => a + b, 0)
+  const sideBySide = columns >= inner + TABLE_FRAME
+  const row = (label, value, head = false) =>
     Box({
       flexDirection: 'row',
+      alignItems: 'flex-start',
       children: [
-        Box({ width: LABEL_COLUMNS, flexShrink: 0, children: [Text({ children: [label] })] }),
-        ...choices.map((c, i) => Box({ flexGrow: 1, minWidth: widths[i], children: [cell(c, value(c))] })),
+        Box({ width: labels, flexShrink: 0, paddingRight: TABLE_GAP, children: [Text({ bold: head, children: [label] })] }),
+        ...choices.map((c, i) => Box({ width: widths[i], flexShrink: 0, children: [cell(c, value(c))] })),
       ],
     })
   const stacked = ([label, value]) =>
@@ -39,7 +49,10 @@ function choiceTable(elements, { client, choices, chosen, rows, columns }) {
       flexDirection: 'column',
       children: [Text({ children: ['• ' + label] }), ...choices.map((c) => Box({ paddingLeft: 2, children: [cell(c, c.name + ': ' + value(c))] }))],
     })
-  const table = sideBySide ? [row('', (c) => c.name), ...rows.map(([label, value]) => row('• ' + label, value))] : rows.map(stacked)
+  const lines = [row('', (c) => c.name, true), ...rows.map(([label, value]) => row(label, value))]
+  const table = sideBySide
+    ? [Box({ flexDirection: 'column', alignSelf: 'flex-start', gap: 1, borderStyle: 'round', borderColor: 'inactive', paddingX: 1, children: lines })]
+    : rows.map(stacked)
   return Box({
     flexDirection: 'column',
     children: [
@@ -50,10 +63,11 @@ function choiceTable(elements, { client, choices, chosen, rows, columns }) {
   })
 }
 
-// The difficulties, each pressed as /pokemon difficulty is, laid out in columns as wide
-export const difficultyChoice = (elements, columns) =>
+// The difficulties, each pressed as /pokemon difficulty is, laid out in columns as wide, their
+// buttons in the client named, so the welcome's and the Settings tab's never share one
+export const difficultyChoice = (elements, columns, client = 'setting-difficulty') =>
   choiceTable(elements, {
-    client: 'setting-difficulty',
+    client,
     choices: Object.entries(DIFFICULTIES).map(([key, d]) => ({ ...d, key: 'setting:difficulty ' + key })),
     chosen: 'setting:difficulty ' + S.difficulty,
     rows: DIFFICULTY_ROWS,
@@ -120,11 +134,19 @@ function settingRow(elements, [usage, does, value], [icon, label], columns) {
 
 // A section: its icon and title, then its settings, a row each, indented within the columns
 const SECTION_INDENT = 2
+
+// Whether what's under a title shows: unless it was folded away, which is kept, and always while
+// searching
+const unfolded = (title) => S.settingsFilter !== '' || !S.settingsFolded.includes(title)
+// A title as a button that folds what's under it away and opens it again, labeled as given
+const foldTitle = (elements, title, label, bold = true) =>
+  buttonsClient(elements, 'settings-fold-' + title, [{ key: 'settings-fold-' + title, label: (unfolded(title) ? '▾ ' : '▸ ') + label, plain: true, bold }])
+
 // Its title a button that folds it away and opens it again, a search showing it open
 function section(elements, [icon, title, named], rows, columns) {
   const { Box } = elements
-  const open = S.settingsFilter !== '' || !S.settingsFolded.includes(title)
-  const fold = buttonsClient(elements, 'settings-fold-' + title, [{ key: 'settings-fold-' + title, label: (open ? '▾ ' : '▸ ') + icon + '  ' + title.toUpperCase(), plain: true, bold: true }])
+  const open = unfolded(title)
+  const fold = foldTitle(elements, title, icon + '  ' + title.toUpperCase())
   return Box({
     flexDirection: 'column',
     gap: 1,
@@ -146,9 +168,9 @@ const EARNED_BY = { bicycle: () => KEY_ITEMS.bicycle.earned() }
 const OPENED_BY = { difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', quests: 'quests', autogarden: 'garden', stones: 'bag', autohatch: 'eggs', autoopen: 'bag', map: 'collection' }
 
 // The Settings tab, columns wide: every setting, in its section
-// The Save section: the save's health, a backup made now, the backups' folder opened, and the
-// newest backups, each brought back by Restore and then Yes, the save as it stands backed up
-// first
+// The Save section, folded away as the others are: the save's health, a backup made now, the
+// backups' folder opened, and the newest backups, folded away on their own, each brought back by
+// Restore and then Yes, the save as it stands backed up first
 function saveSection(elements, health) {
   const { Box, Text } = elements
   const asked = restoreAsked()
@@ -162,14 +184,20 @@ function saveSection(elements, health) {
         buttonsClient(elements, 'backup-' + slot, [asked === slot + '-' + at ? { key: 'backup-yes-' + slot + '-' + at, label: 'Yes, restore', variant: 'primary', frame: FRAME_GREY } : { key: 'backup-restore-' + slot + '-' + at, label: 'Restore', frame: FRAME_GREY }]),
       ],
     })
+  const backups = [
+    Text({ dimColor: true, children: ['In ' + health.dir + ':'] }),
+    ...health.backups.map(restore),
+    ...(asked ? [Text({ color: 'warning', children: ['Restoring brings back that backup in place of the save, after backing the save up as it stands.'] })] : []),
+  ]
   const lines = [
     Text({ children: [(health.healthy ? '✅ Healthy: ' : '⚠ ') + health.summary + '.'] }),
     ...health.problems.map((problem) => Text({ color: 'warning', children: [problem] })),
     ...(health.dir ? [buttonsClient(elements, 'backup-actions', [{ key: 'backup-now', label: '💾 Back up now', frame: FRAME_GREY }, { key: 'backup-folder', label: '📂 Open the folder', frame: FRAME_GREY }])] : []),
-    ...(health.backups.length > 0 ? [Text({ dimColor: true, children: ['Newest backups, in ' + health.dir + ':'] }), ...health.backups.map(restore)] : []),
-    ...(asked ? [Text({ color: 'warning', children: ['Restoring brings back that backup in place of the save, after backing the save up as it stands.'] })] : []),
+    ...(health.backups.length > 0
+      ? [Box({ flexDirection: 'column', children: [foldTitle(elements, 'Backups', '🗂  Newest backups', false), ...(unfolded('Backups') ? [Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', children: backups })] : [])] })]
+      : []),
   ]
-  return Box({ flexDirection: 'column', children: [Text({ bold: true, children: ['💾  SAVE'] }), Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', gap: 1, children: lines })] })
+  return Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Save', '💾  SAVE'), ...(unfolded('Save') ? [Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', gap: 1, children: lines })] : [])] })
 }
 
 // While debug is on, how long each pane takes to draw, as drawperf.js times them

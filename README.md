@@ -2,11 +2,8 @@
 
 # Pokemon Mod
 
-**A pixel Pokémon that lives above your Claude Code prompt and reacts to everything Claude does.**
-
-![151 Pokémon](https://img.shields.io/badge/Pok%C3%A9mon-151-ffcb05)
-![135 moves](https://img.shields.io/badge/moves-135-ee1515)
-
+**A Pokémon journey that lives beside your Claude Code session: a pixel partner that reacts to
+everything Claude does, grows with your work, and sets out with you across Kanto.**
 
 </div>
 
@@ -19,7 +16,7 @@ Then start a session: Professor Oak welcomes you and helps you pick your partner
 terminal, `/pokemon choose` does the same.
 
 > [!TIP]
-> It works best in kitty, Ghostty, or a recent iTerm2, which draw images, so the small band keeps every pixel. iTerm2 also needs images turned on in the `env` block of `~/.claude/settings.json`:
+> In the terminal, it works best in kitty, Ghostty, or a recent iTerm2, which draw images, so the small band keeps every pixel. iTerm2 also needs images turned on in the `env` block of `~/.claude/settings.json`:
 >
 > ```json
 > {
@@ -57,8 +54,35 @@ runs on what Claude does, and what's left for you takes a click.
 
 ### Your first day
 
-Professor Oak welcomes you in the mon's pane, asks how you'd like to play, and lets you pick
-your partner: Bulbasaur, Charmander, or Squirtle.
+Professor Oak welcomes you in the mon's pane, asks how you'd like to play and what your name
+is, lets you make your trainer, has you pick a difficulty, and has you pick your partner:
+Bulbasaur, Charmander, or Squirtle, each showing off its move in turn.
+
+### Your trainer
+
+![A few trainers: Ash, one in a hat, Misty's and Lt. Surge's looks, a Champion in a cape, and a witch's hat for Halloween](docs/trainers.svg)
+
+Make your trainer as you start, or any time with 🎨 on the Trainer Card or `/pokemon look` (in Cozy
+mode, the look command alone): a
+gender, skin, hair, a cap, and colors for your clothes and backpack, or a roll of the dice, with
+up to six looks kept as presets to wear again, beside Ash's from the show, always there. You
+stand on your Trainer Card, and walk over to your mon on the first turn of each morning with a
+coffee and of each evening with a torch, come over for a high five when you win a badge, wave
+at a legend caught, and cheer your mon on through a battle with a trainer.
+
+More of your look comes along the way, each new one marked ✨ till you try it on and told by
+Professor Oak, and the four still nearest to earn shown under the presets with how far along you
+are:
+
+| How | What it brings |
+| --- | --- |
+| Trainer levels 2, 4, 6, 8, 10 | Two hairstyles, pink, teal, and grey, glasses, a scarf, gold and silver |
+| Each gym's leader beaten | A part of their look and their whole look as a preset: Brock's squint, Misty's side ponytail and suspenders, Lt. Surge's camo, Erika's kimono and headband, Koga's mask, Sabrina's straight hair, Blaine's bald head and moustache, Giovanni's suit |
+| The story | Goggles from Mt. Moon, a Team Rocket uniform, a medium's robe, a lab coat, your rival's sweater and look, and for the Hall of Fame the Champion's cap and cape |
+| Your collection | Pokédex patches at 50, 100, and 151, a shiny cap for your first shiny, and a type's color for each gold Type Medal |
+| The journey | A Safari outfit, a bike helmet, a fisher's hat, an explorer's hat and a map, and at a 30-day streak an Ace Trainer's look |
+| The year's days | A witch's hat at Halloween, a bobble hat and mittens in winter, a party hat on your birthday, and a Poké Ball pin a year after you met a mon |
+| Friends | A heart pin with your first Best Friend, and a Link Cable with your first trade |
 
 ### Three ways to play
 
@@ -74,6 +98,7 @@ loses nothing: what one mode sets aside waits for you in the others.
 
 | | 🎒 Trainer | 🎨 Free | ☕ Cozy |
 | --- | --- | --- | --- |
+| Type of play | Full story | Sandbox | Idle |
 | Mons you can show | Your box | Any, and more fetched | Any |
 | Wild mons | Can hit back | Can hit back | Never hit back |
 | Fainting and running away | If you neglect it or lose a fight | Same | Never |
@@ -105,7 +130,7 @@ it opens, and the Today strip names what the next one brings.
 ![Professor Oak](docs/oak.svg)
 
 Professor Oak stands under the scene of the Pokémon tab with news as it comes: each Trainer
-level and what it opens, Fast Travel, each key item, rod, and badge with its TM, the story's
+level and each tab it opens, Fast Travel, each key item, rod, and badge with its TM, the story's
 rewards, and the Hall of Fame, each with a button to the tab it's about. His news waits its
 turn, Got it bringing the next. The first time something happens, like the rain, a Bug, a bite
 on the line, or a mon ready to be a buddy, he tells you once what it means, and each tab greets
@@ -218,9 +243,10 @@ Every command starts with `/pokemon`, like `/pokemon feed`, and `/pokemon help` 
 On the desktop most of them also have a tab or a button. For the fine print, see
 [every command in detail](docs/HOW-IT-WORKS.md#every-command-in-detail).
 
+### Your mon
+
 | Command | What it does |
 | --- | --- |
-| **Your mon** | |
 | `choose <starter>` | Choose your partner, Bulbasaur, Charmander, or Squirtle, while a new save has none yet |
 | `<mon>` | Show a mon from your box, like `/pokemon charmander` |
 | `shiny`, `default` | Show its shiny or its default colors |
@@ -232,14 +258,22 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `center` | Get its HP back at a Pokémon Center |
 | `revive [mon]` | Take a fainted mon to a Pokémon Center |
 | `evolve [mon]`, `stop` | Evolve with a stone, a trade, or friendship, pick what Eevee becomes, or cancel |
-| **Battles and gyms** | |
+
+### Battles and gyms
+
+| Command | What it does |
+| --- | --- |
 | `attack [move]` | Use a random move, or the one named |
 | `moves [mon]` | The moves its level has taught it, the ones TMs taught it, and the TM it is closest to. A mon knows its first two moves from the start and learns the rest as it grows, all before it evolves |
 | `catch` | Throw your ball at the wild mon |
 | `run` | Send the wild mon away, or give up a gym battle |
 | `gym` | Challenge the next gym's leader; each badge brings their TM |
 | `gyms` | Your badges, the next gym, and your best mons for it |
-| **Your collection** | |
+
+### Your collection
+
+| Command | What it does |
+| --- | --- |
 | `box` | Every mon you've raised; on the desktop the Box tab |
 | `dex [mon]` | The mons you've seen and caught, and the mon of the day |
 | `map`, `map on`, `map off` | Kanto's places, a new one each day of work, and each one's mons caught; `on` shows the map under the Pokédex tab, `off` behind a Map button there that opens it in a tab of its own |
@@ -255,7 +289,11 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `release <mon>`, `release undo [mon]` | Release a mon, so it starts over; it waits a week to be brought back |
 | `list` | Every mon name |
 | `new <mon>`, `new random`, `new gen3` | In Free mode, fetch a mon from gen 2 to 5 |
-| **Items, Eggs, and events** | |
+
+### Items, Eggs, and events
+
+| Command | What it does |
+| --- | --- |
 | `bag` | Your items; on the desktop the Bag tab, where a click uses one on a mon |
 | `use <item> [mon]` | Use an item, like `/pokemon use rare candy pidgey` |
 | `garden` | Your berry garden, watered by your work |
@@ -268,10 +306,15 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `birthday <month-day>`, `birthday off` | Save your birthday, like `12-03`, for a party and a present, or forget it |
 | `quests`, `quests off`, `quests on` | Today's three quests, each worth an item, or turn them off and on |
 | `pick <what>` | Pick or take what someone you helped on an errand gives, like the Helix or the Dome Fossil, or trade with a Trader, as `pick <mon> confirm` |
-| **Your story** | |
+
+### Your story
+
+| Command | What it does |
+| --- | --- |
 | `journal` | What happened to your mons lately, with a summary of each day and week |
 | `year` | Your year so far, in review |
 | `trainer` | Your Trainer level, your XP, and what each level opens |
+| `look` | Make your trainer in a tab of its own on the desktop, and keep up to six looks as presets; outfits earned add choices |
 | `news` | What the latest updates added |
 | `backup`, `restore [backup]`, `check` | Back up the save into `~/.claude/pokemon-mod-backups`, bring a backup back, or look the save over: its mons, its Pokédex, and its backups. The Settings tab's Save section does the same with buttons, a Restore asking a Yes first, and each new version of the mod first keeps the save as it was, as `before-<version>` |
 

@@ -136,7 +136,7 @@ test('/pokemon restore brings a backup back at once, and the save it replaced ca
   saved.graveyard = [{ mon: 'onix', level: 30, at: 0 }]
 
   const reply = await run($, 'restore recent-0')
-  expect(reply).toBe('Restored recent-0, 2026-10-27 09:00: Dratini Lv. 15, 1 mon. The save as it was is in recent-2, so /pokemon restore recent-2 takes it back. Other open sessions pick it up on /reload-plugins.')
+  expect(reply).toBe('Restored recent-0, 2026-10-27 09:00: Dratini Lv. 15, 1 mon. The save as it was is in recent-2, so /pokemon restore recent-2 takes it back. Other open sessions load it within seconds.')
   expect(saved.mon).toBe('dratini')
   expect(saved.emoji).toBe(true)
   expect(Object.keys(saved.stats)).toEqual(['dratini'])
@@ -390,4 +390,51 @@ test('a backup before a version kept already stays as it is, the version seen al
 test('the same version again keeps no second backup of its own', async ($, on) => {
   const { files } = await startedWith($, on, { store: { mon: 'haunter', stats: structuredClone(STATS), versionSeen: '0.78.0' }, version: '0.78.0' })
   expect(Object.keys(files).some((path) => path.includes('before-'))).toBe(false)
+})
+
+test("the Save section folds away as the other sections do, and its backups with their Restore buttons fold on their own", async ($, on) => {
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } } }
+  const { saved, clock } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) } })
+  const tab = await settingsTab($)
+  await clock.advance(100)
+  expect(textIn(await tab.drawn())).toContain('backup-restore-recent-0')
+  await tab.press({ key: 'settings-fold-Backups', in: 'settings-fold-Backups' })
+  await clock.advance(100)
+  let shown = textIn(await tab.drawn())
+  expect(shown).not.toContain('backup-restore-recent-0')
+  expect(shown).toContain('newest just now')
+  expect(shown).toContain('▸ 🗂  Newest backups')
+  await tab.press({ key: 'settings-fold-Save', in: 'settings-fold-Save' })
+  await clock.advance(100)
+  shown = textIn(await tab.drawn())
+  expect(shown).not.toContain('newest just now')
+  expect(shown).toContain('▸ 💾  SAVE')
+  expect(saved.settingsFolded).toEqual(['Backups', 'Save'])
+})
+
+test("/pokemon restore keeps your trainer's look, its presets, and the outfits told and tried", async ($, on) => {
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } } }
+  const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) } })
+  const kept = { trainerLook: { build: 'girl' }, lookPresets: [{ build: 'girl' }], looksTried: ['extra:goggles'], outfitsTold: ['goggles'] }
+  Object.assign(saved, structuredClone(kept))
+  await run($, 'restore recent-0')
+  expect(saved.mon).toBe('dratini')
+  expect(saved).toMatchObject(kept)
+})
+
+test('a newest backup dated ahead of the clock, as a clock once set wrong leaves, holds no backup back', async ($, on) => {
+  const ahead = { mon: 'dratini', stats: { dratini: { xp: 3375 } } }
+  const { files } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON + 30 * 24 * HOUR, ahead) } })
+  expect(Object.keys(files).filter((path) => /\/recent-\d\.json$/.test(path))).toHaveLength(2)
+})
+
+test('a backup restored in another session is loaded here within seconds, before anything here is saved over it', async ($, on) => {
+  const { saved, clock, toasts } = await startedWith($, on)
+  saved.mon = 'dratini'
+  saved.stats = { dratini: { xp: 3375, food: { value: 50, at: NOON }, happiness: { value: 50, at: NOON } } }
+  saved.restoredAt = NOON + 1000
+  await clock.advance(3000)
+  expect(toasts).toContain('The save was restored from a backup in another session.')
+  expect(await run($, '')).toContain('Showing default Dratini Lv. 15')
+  expect(Object.keys(saved.stats)).toEqual(['dratini'])
 })

@@ -2,6 +2,12 @@
 // birthday picker's day, moved a month or a day at a time.
 
 export const STARTERS = ['bulbasaur', 'charmander', 'squirtle']
+// Pikachu, as Yellow gave it, a fourth to choose from once the empty spot under the starters'
+// buttons is clicked SECRET_TAPS times
+export const SECRET_STARTER = 'pikachu'
+export const SECRET_TAPS = 5
+// The move each starter shows off as you choose
+export const SHOWN_MOVES = { bulbasaur: 'Vine Whip', charmander: 'Ember', squirtle: 'Water Gun', pikachu: 'Thunder Shock' }
 
 // A leap year's month lengths, so Feb 29 can be picked
 const daysIn = (month) => new Date(2024, month, 0).getDate()

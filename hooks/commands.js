@@ -15,7 +15,7 @@ import { SETTINGS } from './texts.js'
 // the mon evolves, eats, or enjoys a pet
 
 // Petting, feeding, sleeping, attacking, releasing, and switching mons wait while it evolves
-const WAITS_FOR_EVOLUTION = ['pet', 'feed', 'sleep', 'attack', 'release', 'catch', 'new']
+const WAITS_FOR_EVOLUTION = ['pet', 'feed', 'sleep', 'attack', 'release', 'catch', 'new', 'use']
 // While it eats a berry or enjoys a pet, only the commands that just show something, or set
 // focus or the toasts, run, so nothing changes the record the berry or pet is about to fill
 const SHOWS_ONLY = ['', 'list', 'help', 'stats', 'box', 'party', 'moves', 'dex', 'focus', 'toasts', 'settings', 'bag', 'journal', 'gyms', 'year', 'map', 'card', 'friend', 'news']

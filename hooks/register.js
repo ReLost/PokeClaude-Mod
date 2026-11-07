@@ -16,20 +16,21 @@ import { chargedWild, WILD_TURNS } from './wild.js'
 import { clearSky, failedCall, isDownpour, isRaining } from './weather.js'
 import { oakExplains } from './play/lore.js'
 import { logOnce } from './play/errors.js'
+import { callTrainerWalk } from './play/trainerwalking.js'
 import { FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, sayBandWaits, SETTINGS_PANE_ID, tabsChanged } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
 import { seedJournal, tally, tallyAll } from './play/journaling.js'
 import { loadedWithin, saveLoaded, untilLoaded } from './play/loaded.js'
 import { announceEvent, LONG_THOUGHT_MS, maybeSpawn, noteTool } from './play/spawning.js'
 import { bugAfter, fleeWild } from './play/battling.js'
-import { announceUnlocks, crewXp, gainXp, teachMoves } from './play/growth.js'
+import { announceUnlocks, crewXp, gainXp, settleOwed, teachMoves } from './play/growth.js'
 import { eggStep, eggTurn, saveEggSteps } from './play/hatching.js'
 import { nameTrainer } from './play/onboarding.js'
 import { loadSave, settleShown, themeInk } from './play/loading.js'
-import { beat, joinCrewFor, unmarkSession } from './play/sessions.js'
+import { beat, catchUpBeat, joinCrewFor, unmarkSession } from './play/sessions.js'
 import { checkNeglect } from './play/health.js'
 import { syncBuddies } from './play/buddying.js'
-import { waterGarden } from './play/garden.js'
+import { tendGarden, waterGarden } from './play/garden.js'
 import { newsOnDesktop, openNewsOnce } from './play/news.js'
 import { checkTrainer } from './play/trainerlevel.js'
 import { OPTIONS, pokemonCommand } from './play/pokemon.js'
@@ -306,9 +307,11 @@ export function register(on) {
     S.turnRunning = true
     // Back after a long while without a turn, a buddy comes over to greet you, by the clock as it
     // reads now, the computer maybe just woken
+    await catchUpBeat($).catch((err) => logOnce($, err))
     S.nowMs = await $.clock.now()
     if (S.lastTurnAt !== null && S.nowMs - S.lastTurnAt >= GREET_AFTER_MS) callBuddy('greet')
     S.lastTurnAt = S.nowMs
+    await callTrainerWalk($).catch((err) => logOnce($, err))
     // A turn that goes on with no prompt typed keeps the last one
     if (e.text) S.lastPrompt = e.text
     return next(e)
@@ -346,6 +349,7 @@ export function register(on) {
         .then(() => settleTurn($, e, calls === undefined ? answeredCalls(e) : calls))
         .then(() => flushToasts($))
         .catch((err) => logOnce($, err))
+      S.settling = settling
     }
     return next(e)
   })
@@ -355,6 +359,13 @@ export function register(on) {
   on('session.end', async ($, e, next) => {
     // A session whose save never loaded has no turn to settle, and mustn't wait on one
     if (S.saveLoaded) await settling
+    // What this session counted and hadn't saved yet goes in: the Egg's steps, the garden's
+    // water, and a pet whose hearts were still floating
+    if (S.saveLoaded) {
+      await saveEggSteps($).catch((err) => logOnce($, err))
+      await tendGarden($).catch((err) => logOnce($, err))
+      await settleOwed($).catch((err) => logOnce($, err))
+    }
     await unmarkSession($).catch((err) => logOnce($, err))
     return next(e)
   })

@@ -7,6 +7,7 @@ import { addSprite, dizzyRows, idleBox, resizedSprite, RIGHT_GAP, rowsOf, WALK_H
 import { S } from './state.js'
 import { isFainted, isHealing } from './status.js'
 import { crewWanted } from './team.js'
+import { walkRows } from './trainerwalk.js'
 import { battleColumns, foeSpotX, foeX, isAtBuddy, isOnStage } from './wild.js'
 import { MON_SIZES, SIZES, zoomFor } from './zoom.js'
 import { meterColumns } from './meters.js'
@@ -43,8 +44,12 @@ const homeRows = () => {
   if (S.attack?.move.effect === 'transform') return Math.max(rowsOf(S.mon), rowsOf(S.attack.swap))
   // A ride or a lift needs the rows over the two of them
   if (S.visitor?.rows) return Math.max(rowsOf(S.mon), S.visitor.rows)
+  // You walking in, whole, only while the band has the rows for it
+  if (S.trainerWalk && walkFits()) return Math.max(rowsOf(S.mon), walkRows())
   return rowsOf(S.mon)
 }
+// Whether the band has the rows for the trainer walking in without shrinking the scene
+export const walkFits = () => walkRows() <= S.maxRows
 // A foe on stage makes the band tall enough for it too, and so does a party mon out
 const crewRows = () => Math.max(0, ...S.crew.filter((m) => m.outAt !== null).map((m) => rowsOf(m.mon)))
 export const bandRows = () => Math.max(isOnStage(leadWild()) ? Math.max(homeRows(), rowsOf(foeName())) : homeRows(), crewRows())

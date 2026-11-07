@@ -32,6 +32,10 @@ import { errandsOf } from '../errands.js'
 import { storyOf } from '../story.js'
 import { focusOf } from '../focus.js'
 import { tellKeyItems } from './keynews.js'
+import { loadLook } from './looking.js'
+import { claimHatch, hatchStale } from './hatching.js'
+import { dueEvolution } from '../records.js'
+import { RESTORED_KEY } from '../backups.js'
 
 export async function loadPartyPicks($) {
   const saved = await $.store.get('partyPicks')
@@ -56,6 +60,10 @@ export async function themeInk($) {
 
 // Take the save from the store: as a session starts, and once a backup is restored
 export async function loadSave($) {
+  // The clock as the save loads, for what it reads by the day: an outfit of the year's days
+  S.nowMs = await $.clock.now()
+  // The last restore, any session's, as this save has it, so a newer one is loaded as it comes
+  S.restoredSeen = (await $.store.get(RESTORED_KEY)) ?? null
   await loadCustom($).catch((err) => logOnce($, err))
   const savedMon = await $.store.get('mon')
   if (MONS.includes(savedMon)) S.mon = savedMon
@@ -132,11 +140,20 @@ export async function loadSave($) {
   S.restedTurns = Number(await $.store.get('rested')) || 0
   S.luckyTurns = Number(await $.store.get('lucky')) || 0
   S.sootheTurns = Number(await $.store.get('soothe')) || 0
-  // An Egg left hatching when its session closed hatches here, and so does a present opening
-  S.hatching = S.egg?.hatching ? { start: S.tick } : null
+  // An Egg left hatching when its session closed hatches here, claimed so no other session
+  // hatches it too, unless a session hatching it now has it, and so does a present opening
+  const hatching = S.egg?.hatching && hatchStale(S.egg) ? await claimHatch($, S.egg) : null
+  if (hatching) S.egg = hatching
+  S.hatching = hatching ? { start: S.tick } : null
   S.opening = S.presents[0]?.opening && (await claimOpening($, S.presents)) ? { start: S.tick } : null
   // Trainer and Cozy mode start a save with no mon yet by choosing a partner
   S.choosing = mode !== 'free' && savedMon == null && Object.keys(S.stats).length === 0
+  // A save loaded starts with no walk and no secret starter found, as a welcome begun again does
+  S.trainerWalk = null
+  S.trainerCalls = []
+  S.walksHad = null
+  S.secretTaps = 0
+  S.secretStarter = false
   S.welcomeStep = WELCOME_STEPS[0]
   S.tutorial = (await $.store.get('tutorial')) === true
   S.oakNews = oakNewsLoaded(await $.store.get('oakNews'))
@@ -146,6 +163,7 @@ export async function loadSave($) {
   // Key items earned with no session to tell them, told; a save meeting this for the first
   // time holds all its own told already
   await tellKeyItems($).catch((err) => logOnce($, err))
+  await loadLook($).catch((err) => logOnce($, err))
 }
 
 // The mon loaded from the save goes on show: a parked one's meters pick up where they
@@ -160,4 +178,6 @@ export async function settleShown($) {
     await saveStats($, [S.mon]).catch((err) => logOnce($, err))
   }
   if (isGone(S.mon)) await leaveBand($).catch((err) => logOnce($, err))
+  // An evolution due when the save was last left, its level's or a trade's, comes due again
+  else S.evolveDue = dueEvolution()
 }

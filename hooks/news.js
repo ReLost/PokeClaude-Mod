@@ -4,6 +4,21 @@
 
 export const NEWS = [
   {
+    version: '0.78.0',
+    items: [
+      "Make your trainer: a gender, skin, hair, a cap, and colors for your clothes and backpack, picked part by part or rolled at random, in the welcome after your name, and any time in a Your Trainer tab of its own, opened by 🎨 Change look on the Trainer Card or /pokemon look. Keep up to six looks as presets to wear again, beside Ash's, always there.",
+      "Your trainer stands on the Trainer Card, and walks over to your mon: with a coffee on the first turn of a morning and a torch on the first of an evening, for a high five when you win a badge, waving at a legend caught, and cheering it on through a battle with a trainer.",
+      "More of your look comes along the way, marked ✨ till you try it on, and told by Professor Oak: hairstyles, colors, glasses, and a scarf with your Trainer levels; each gym leader's style, and their look as a preset; Team Rocket's uniform, a medium's robe, a lab coat, your rival's look, and the Champion's cap and cape from the story; Pokédex patches, a shiny cap, and a type's color for each gold Type Medal; a bike helmet, a fisher's and an explorer's hat, and an Ace Trainer's look on the journey; hats and a Poké Ball pin for the year's days; and a heart pin and a Link Cable with friends. Next to earn shows the four nearest, and how far along you are.",
+      "The welcome and Settings compare the ways to play and the difficulties in tables, the ways to play starting with the type of play: full story, sandbox, or idle. As you choose your partner, the starters show off their moves in turn.",
+      "Professor Oak tells each tab a Trainer level opens on its own, with its own button, and keeps every level's news for its turn, up to eight waiting.",
+      "The Settings tab's Save section backs up now, opens the backups' folder, and brings a backup back with Restore and a Yes. It folds away like the other sections, its backups on their own. Each new version keeps the save as it was before it, as before-<version>.",
+      "Trainer Cards are saved in ~/.claude/pokemon-photos/trainer-cards, beside the photos, and the Card tab's 📂 opens them.",
+      "Trainer levels come at a calmer pace: the first ones spread over your first days, not a single afternoon, and Lv. 10 a few days later than before. A level reached already stays.",
+      "Mew comes once every 1500 answered turns, not every 1000, so meeting it means a little more.",
+      "Fixes from a full check of the mod: a restore reaches every open session at once; an Egg, a trade's evolution, and an evolution due are never lost to a busy moment or a session closing; a Lucky Egg or Soothe Bell adds to the turns left; an Everstone holds in Cozy mode too, and Cozy mode tells what its levels set aside once it ends; two sessions no longer give one reward twice; and moves aim at the foe in battle.",
+    ],
+  },
+  {
     version: '0.77.0',
     items: [
       "Professor Oak under the scene of the Pokémon tab tells what you've won as it comes: each Trainer level and what it opens, Fast Travel, each key item and rod, each badge with its TM, the story's rewards, and the Hall of Fame, with a button to the tab it's about. His news waits its turn, Got it bringing the next, and he has a portrait of his own, big when the pane has room.",

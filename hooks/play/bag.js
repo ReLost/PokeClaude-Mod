@@ -17,6 +17,20 @@ import { oakExplains } from './lore.js'
 // An item's name with a or an before it
 export const withArticle = (item) => (/^[AEIOU]/.test(item) ? 'an ' : 'a ') + item
 
+// The bag changed by change, given it as last saved and answering it changed or null for no
+// change, one change at a time, so two of this session's never write over each other.
+// Answers what change answered.
+let bagWrites = Promise.resolve()
+export function changeBag($, change) {
+  const run = bagWrites.then(async () => {
+    const changed = change(bagOf(await $.store.get('bag')))
+    if (changed) await $.store.set('bag', changed)
+    return changed
+  })
+  bagWrites = run.catch(() => null)
+  return run
+}
+
 // An item into the bag, as last saved by any session, with a toast and a line in the
 // journal saying where it came from, like "held by the wild Pidgey". No item, nothing. In
 // Cozy mode, which sets items aside, it goes in quietly, for another mode to find. One someone
@@ -24,7 +38,7 @@ export const withArticle = (item) => (/^[AEIOU]/.test(item) ? 'an ' : 'a ') + it
 export async function giveItem($, item, from, important = false) {
   // Until the Bag opens, no item turns up
   if (!item || !isOpen('bag')) return false
-  await $.store.set('bag', withItem(bagOf(await $.store.get('bag')), item))
+  await changeBag($, (bag) => withItem(bag, item))
   panesChanged()
   if (S.cozy) return true
   const found = 'You found ' + withArticle(item) + ' ' + from + '! /pokemon bag holds it.'
@@ -64,9 +78,7 @@ export async function bagNow($) {
 
 // Take one of item from the bag, as last saved by any session; false with none in it
 export async function takeItem($, item) {
-  const bag = bagOf(await $.store.get('bag'))
-  if (!bag[item]) return false
-  await $.store.set('bag', withItem(bag, item, -1))
+  if (!(await changeBag($, (bag) => (bag[item] ? withItem(bag, item, -1) : null)))) return false
   panesChanged()
   return true
 }

@@ -799,22 +799,24 @@ function drillpeck(out, t, a, g, c) {
   const dist = Math.hypot(tx - bx, ty - by) || 1
   const len = Math.max(3, Math.min(dist, 13) * grow)
   drill(out, t, bx, by, tx, ty, len, 3.5 * grow, c)
+  const tipX = bx + ((tx - bx) / dist) * len
+  const tipY = by + ((ty - by) / dist) * len
+  // Sparks fly while the drill turns, and those in the air as it stops fly on and fade
+  emit(t, { count: 34, start: DRILL_START + 2, gap: 0.55, life: 6 }, (i, age, f) => {
+    if (DRILL_START + 2 + i * 0.55 >= DRILL_END) return
+    const ang = turn(g, Math.PI + (rnd(a.seed, i, 5) - 0.5) * 2.8)
+    const sp = 1 + rnd(a.seed, i, 6)
+    dot(out, tipX + Math.cos(ang) * sp * age, tipY + Math.sin(ang) * sp * age + 0.12 * age * age, f < 0.4 ? WHITE : f < 0.7 ? light(c, 0.3) : c)
+  })
   if (!rolling) return
   // Each turn of the drill bites in with a flash at the tip and a jolt
   const turnLen = (DRILL_END - DRILL_START - 2) / DRILL_HITS
   const k = Math.floor((t - DRILL_START - 2) / turnLen)
   const within = t - DRILL_START - 2 - k * turnLen
-  const tipX = bx + ((tx - bx) / dist) * len
-  const tipY = by + ((ty - by) / dist) * len
   if (k >= 0 && k < DRILL_HITS && within < 1) {
     burst(out, tipX, tipY, 3, WHITE)
     out.shake = [k % 2 ? g.side : -g.side, 0]
   }
-  emit(t, { count: 34, start: DRILL_START + 2, gap: 0.55, life: 6 }, (i, age, f) => {
-    const ang = turn(g, Math.PI + (rnd(a.seed, i, 5) - 0.5) * 2.8)
-    const sp = 1 + rnd(a.seed, i, 6)
-    dot(out, tipX + Math.cos(ang) * sp * age, tipY + Math.sin(ang) * sp * age + 0.12 * age * age, f < 0.4 ? WHITE : f < 0.7 ? light(c, 0.3) : c)
-  })
 }
 
 const JABS = [5, 11, 17, 23, 29]
@@ -942,15 +944,16 @@ function bonemerang(out, t, a, g, c) {
   const ty = g.target.y
   const len = 9
   const midX = (hx + tx) / 2
-  const midY = (hy + ty) / 2
   const rx = Math.abs(tx - hx) / 2
   const ry = clamp(2 + rx * 0.5, 3, 7)
-  // Out along the bottom of a loop, then back along its top, slowing at the far end
+  // Out along the bottom of a loop, then back along its top, slowing at the far end: it leaves
+  // the grip, meets the target where the burst lands, and comes back to the grip
   const at = (tick) => {
     const f = phase(tick, throwT, catchT)
     const q = f < 0.5 ? 0.5 * easeOut(f * 2) : 0.5 + 0.5 * easeIn((f - 0.5) * 2)
     const ang = Math.PI * (1 - 2 * q)
-    return { x: midX + g.side * rx * Math.cos(ang), y: midY + ry * Math.sin(ang) }
+    const baseY = lerp(hy, ty, 1 - Math.abs(1 - 2 * q))
+    return { x: midX + g.side * rx * Math.cos(ang), y: baseY + ry * Math.sin(ang) }
   }
   if (t < throwT) {
     const ang = keys(t, [[0, -1.6], [throwT - 1, -2.7], [throwT, -1.2, easeIn]])

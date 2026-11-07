@@ -357,7 +357,8 @@ function hypnosis(out, t, a, g, c) {
       dot(out, x, y + 1, f < 0.8 ? c : deep)
     }
   })
-  emit(t, { count: 4, gap: 5, start: 27, life: 17 }, (i, age, f) => {
+  // Four Zs float up from the target, the last gone as the move ends
+  emit(t, { count: 4, gap: 3, start: 27, life: 12 }, (i, age, f) => {
     const x = g.target.x + (i % 2 ? 1 : -3) + Math.sin(age * 0.35 + i) * 1.5
     const y = g.target.y - 5 - age * 0.6
     if (y < -3 || (f > 0.8 && t % 2)) return

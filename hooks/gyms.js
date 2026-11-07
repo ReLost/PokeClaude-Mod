@@ -42,10 +42,13 @@ const RIVAL_STARTER = { bulbasaur: 'charizard', charmander: 'blastoise', squirtl
 // Your rival's starter's family, the one that beats yours, the Squirtle line for none known
 export const rivalFamily = (starter) => Object.values(STARTER_FAMILIES).find((family) => family.includes(RIVAL_STARTER[starter] ?? 'blastoise'))
 
-// Your starter: the family of the three caught first, as the Pokédex saved has them, or null
+// Your starter: the family of the three, or Pikachu's, as the welcome's secret gives it, caught
+// first, as the Pokédex saved has them, or null. Pikachu's rival keeps the Squirtle line, so a
+// starter caught after it never changes your rival's.
+const FIRST_FAMILIES = { ...STARTER_FAMILIES, pikachu: ['pikachu', 'raichu'] }
 export function firstStarter(dex) {
   const caughtAt = (family) => Math.min(...family.map((mon) => dex?.[mon]?.caught ?? Infinity))
-  const [first] = Object.keys(STARTER_FAMILIES).filter((s) => caughtAt(STARTER_FAMILIES[s]) < Infinity).sort((a, b) => caughtAt(STARTER_FAMILIES[a]) - caughtAt(STARTER_FAMILIES[b]))
+  const [first] = Object.keys(FIRST_FAMILIES).filter((s) => caughtAt(FIRST_FAMILIES[s]) < Infinity).sort((a, b) => caughtAt(FIRST_FAMILIES[a]) - caughtAt(FIRST_FAMILIES[b]))
   return first ?? null
 }
 

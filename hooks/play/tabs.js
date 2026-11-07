@@ -31,6 +31,7 @@ import { tradesSent } from './trading.js'
 import { daysLeft, releasedLevel, releasedOf } from './releasing.js'
 import { buttonsClient, fieldClient, FRAME_GOLD, FRAME_GREY, radioButtons } from './buttons.js'
 import { friendsScreen } from './friendspane.js'
+import { lookScreen } from './lookscreen.js'
 import { ownCode } from './friending.js'
 import { bondsOf, friendsOf } from '../friends.js'
 import { thanksLine } from './kudos.js'
@@ -39,7 +40,7 @@ import { clientKey, clientsDown } from '../clients.js'
 import { logOnce } from './errors.js'
 import {
   BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, debugCorner, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
-  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
+  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
 } from './panes.js'
 import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nextGymLine, onShowLine } from './gyms.js'
 import { isChampion, loadLeague, nextMember, teamFixes, teamRows } from './league.js'
@@ -348,6 +349,14 @@ export function registerTabs(on) {
     }))
   })
 
+  // Your trainer's look, made part by part, and its presets
+  on('ui.render', { component: 'Pane', requestId: LOOK_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
+    const elements = $.ui.resolve(e)
+    if (e.surface !== 'desktop') return elements.Text({ children: ['Your trainer is made on the desktop.'] })
+    return debugCorner(elements, e, lookScreen(elements))
+  })
+
   // What the latest updates added, newest first, a version's bullets under it
   on('ui.render', { component: 'Pane', requestId: NEWS_PANE_ID }, async ($, e, next) => {
     await readTab($, e.requestId)
@@ -597,7 +606,7 @@ export function registerTabs(on) {
         Text({ dimColor: true, children: ["Paste a friend's code to bring their mon in. A mon's card has a Trade button to send one."] }),
         fieldClient(elements, { key: 'tradeCode', icon: '🔑', placeholder: 'Paste a PKMN-… code', button: '📥 Bring in', command: '/pokemon trade import <code> brings a mon in.' }),
         ...(sent.length > 0
-          ? [Text({ children: ['Sent lately, a click copies the code again:'] }), buttonsClient(elements, 'trade-sent', sent.map((t, i) => ({ key: 'trade-copy-' + i, label: '📋 ' + displayName(t.mon), plain: true })))]
+          ? [Text({ children: ['Sent lately, a click copies the code again:'] }), buttonsClient(elements, 'trade-sent', sent.map((t) => ({ key: 'trade-copy-' + t.code, label: '📋 ' + displayName(t.mon), plain: true })))]
           : []),
       ],
     })

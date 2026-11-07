@@ -127,8 +127,12 @@ const EMBER_FLIGHT = 6
 const EMBER_BURN = 14
 const EMBER_SPREAD = [-3, 2, 0]
 
+// The strip's columns ahead of the mouth, whatever the target: g.reach is the foe's distance in
+// battle, which would pull the embers and the vortex short of the foe
+const stripAhead = (g) => (g.side > 0 ? g.columns - 1 - g.mouth.x : g.mouth.x)
+
 // Where the ith ember lands, around the target and inside the strip
-const emberX = (g, i) => g.ahead(clamp(Math.abs(g.target.x - g.mouth.x) + EMBER_SPREAD[i], 3, g.reach - 2))
+const emberX = (g, i) => g.ahead(clamp(Math.abs(g.target.x - g.mouth.x) + EMBER_SPREAD[i], 3, stripAhead(g) - 2))
 
 // A lobbed ember, f of the way from the mouth to the ground by the target
 function lob(g, i, f) {
@@ -244,7 +248,7 @@ function firespin(out, t, a, g, c) {
   const ramp = heat(c)
   const { x: mx, y: my } = g.mouth
   const r0 = clamp((g.reach - 2) / 2, 3, 5.5)
-  const dist = clamp(Math.abs(g.target.x - mx), r0 + 1, g.reach - r0 - 1)
+  const dist = clamp(Math.abs(g.target.x - mx), r0 + 1, stripAhead(g) - r0 - 1)
   const cx = g.ahead(dist)
   if (t >= 1 && t < SPIN_SPIT) out.dx = -g.side
   else if (t >= SPIN_SPIT && t < SPIN_SPIT + 2) out.dx = g.side

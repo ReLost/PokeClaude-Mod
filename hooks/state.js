@@ -350,8 +350,28 @@ export const S = {
   drawPerfEnded: null,
   // When each tab's fresh draw began, by id, for its timing
   drawStarts: new Map(),
+  // The clicks on the empty spot under the starters' buttons, and whether they brought Pikachu
+  secretTaps: 0,
+  secretStarter: false,
+  // The trainer's look as made, or null before any is, and the looks kept as presets
+  look: null,
+  lookPresets: [],
+  // The outfits' choices worn once, as part:value, the rest earned marked new in the creator
+  looksTried: [],
+  // Your walk onto the strip under way, { kind, start, stop }, and those called, { kind, at },
+  // waiting in turn for the strip to be clear, as play/trainerwalking.js keeps them
+  trainerWalk: null,
+  trainerCalls: [],
+  // The day each of the day's walks was had, as last read, so a turn after it reads nothing
+  walksHad: null,
   // The backup a Restore in the Settings tab asks to bring back, till its Yes, or null
   restoreAsk: null,
+  // When the last restore was, as this session last loaded the save, and the turn ending's
+  // saves, which a restore waits on
+  restoredSeen: null,
+  settling: Promise.resolve(),
+  // When this session's last beat ran, for the time off a wake leaves to be counted first
+  beatAt: null,
   garden: null,
   gardenWater: 0,
   // A button for a stone's or a trade's evolution the mon is ready for, as /pokemon stones sets

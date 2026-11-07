@@ -10,6 +10,10 @@ import { MON_TYPES, TYPES } from './types.js'
 import { clientKey } from './clients.js'
 import { buttonsClient, clientFaulted, retryClients, stepClients, touchSpots } from './play/buttons.js'
 import { S } from './state.js'
+import { builtInPresets, outfitsEarned } from './play/outfits.js'
+import { oakNewsOf } from './play/guide.js'
+import { TRAINER_LEVELS } from './trainerlevel.js'
+import { choicesOpen, DEFAULT_LOOK, LOOK_PARTS, lookOf, OUTFITS, randomLook } from './trainer-art.js'
 import { clickSpot, nodesOf, propsOf, spotFor } from '../tests/helpers.ts'
 
 const STATS = {
@@ -942,8 +946,8 @@ test('the Settings tab compares the choices side by side when wide enough, and l
   const props = (bodyColumns) => ({ title: 'Settings', isFocused: false, bodyColumns, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} })
   const view = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'settings', props: props(48) })
   const narrow = await textsOf(view)
-  expect(narrow).toContain('Pallet Town: soft, every 45 s')
-  expect(narrow).toContain('Indigo League: hard, every 25 s (dim)')
+  expect(narrow).toContain('Pallet Town: soft')
+  expect(narrow).toContain('Indigo League: 25 s (dim)')
   // Tests play in Free mode unless told otherwise
   expect(narrow).toContain('Trainer: your box (dim)')
   expect(narrow).toContain('Free: any mon')
@@ -954,8 +958,8 @@ test('the Settings tab compares the choices side by side when wide enough, and l
   expect((await view.drawn({ in: 'setting-quests' })).children.map((b) => (b.props ?? b).label)).toEqual(['Turn off'])
   await view.redraw(props(100))
   const wide = await textsOf(view)
-  expect(wide).toContain('soft, every 45 s')
-  expect(wide).not.toContain('Pallet Town: soft, every 45 s')
+  expect(wide).toContain('45 s')
+  expect(wide).not.toContain('Pallet Town: 45 s')
 })
 
 test("What's new opens in front once after an update, and /pokemon news again any time", async ($, on) => {
@@ -1103,15 +1107,21 @@ const TUTORIAL = { tutorial: true, guided: true, trainerLevel: 1, showAll: false
 const TRAINER_CHECK_MS = 31000
 
 test('Professor Oak tells each Trainer level as it opens, under the scene, with a button to its tab', async ($, on) => {
-  // Haunter's levels and its evolution count 14 XP, a turn more Lv. 2
-  const { saved, clock, opened } = await startedWith($, on, { ...TUTORIAL, turnsTotal: 1 })
+  // Haunter's levels and its evolution count 14 XP, 11 turns more Lv. 2
+  const { saved, clock, opened } = await startedWith($, on, { ...TUTORIAL, turnsTotal: 11 })
   const view = await mount($, 'pokemon', 'Pokémon')
   expect(textOf(await view.drawn())).not.toContain('Professor Oak')
   await clock.advance(TRAINER_CHECK_MS)
-  expect(saved.oakNews).toEqual([2])
+  // A word for each tab the level opens, each with its own button
+  expect(saved.oakNews).toEqual(['unlock:box', 'unlock:dex'])
   const shown = textOf(await view.drawn())
   expect(shown).toContain('Professor Oak')
-  expect(shown).toContain('Your Box and Pokédex are open!')
+  expect(shown).toContain('Trainer Lv. 2! Your Box is open')
+  await view.press({ key: 'oak-show', in: 'oak' })
+  expect(opened).toContain('box')
+  expect(saved.oakNews).toEqual(['unlock:dex'])
+  await clock.advance(100)
+  expect(textOf(await view.drawn())).toContain('And your Pokédex is open')
   await view.press({ key: 'oak-show', in: 'oak' })
   expect(opened).toContain('pokedex')
   expect(saved.oakNews).toEqual([])
@@ -1119,7 +1129,7 @@ test('Professor Oak tells each Trainer level as it opens, under the scene, with 
 })
 
 test('in Cozy mode Professor Oak tells only what Cozy mode has', async ($, on) => {
-  const { saved, clock } = await startedWith($, on, { ...TUTORIAL, mode: 'cozy', trainerLevel: 2, turnsTotal: 16 })
+  const { saved, clock } = await startedWith($, on, { ...TUTORIAL, mode: 'cozy', trainerLevel: 2, turnsTotal: 56 })
   await clock.advance(TRAINER_CHECK_MS)
   expect(saved.trainerLevel).toBe(3)
   expect(saved.oakNews).toBeUndefined()
@@ -1142,7 +1152,7 @@ test('a save from before the welcome gets no first look at its tabs', async ($, 
 })
 
 test("a new trainer's Today line tells the next level's unlocks, in Cozy mode too, till the Trainer Card takes over", async ($, on) => {
-  const { clock } = await startedWith($, on, { ...TUTORIAL, turnsTotal: 0 })
+  const { clock } = await startedWith($, on, { ...TUTORIAL, turnsTotal: 10 })
   const view = await mount($, 'pokemon', 'Pokémon')
   await clock.advance(TRAINER_CHECK_MS)
   expect(textOf(await view.drawn())).toContain('⭐ Lv. 2 in 1 XP: 📦 Box, 📕 Pokédex')
@@ -1177,7 +1187,7 @@ test('with debug on, /pokemon guide shows Professor Oak and the tabs\' first loo
   const box = await mount($, 'box', 'Box')
   expect(await run($, 'guide')).toBe('Professor Oak tells Trainer Lv. 2 under the scene, and each tab shows its first look, in this session. /pokemon guide <2-10> tells another level, /pokemon guide off ends it.')
   await clock.advance(1000)
-  expect(textOf(await view.drawn())).toContain('Your Box and Pokédex are open!')
+  expect(textOf(await view.drawn())).toContain('Trainer Lv. 2! Your Box is open')
   expect(textOf(await box.drawn())).toContain('Your Box: every mon you caught')
   expect(await run($, 'guide 5')).toContain('Trainer Lv. 5')
   await clock.advance(1000)
@@ -1471,4 +1481,303 @@ test("a giver's ✕ sends them off at once", async ($, on) => {
   await view.press({ key: 'errand-close', in: 'errand-close' })
   await clock.advance(1000)
   expect(textOf(await view.drawn())).not.toContain('Girl in Celadon Mansion')
+})
+
+test("a save made before trainers had a look hears from Oak once, whose 🎨 opens the creator in a tab of its own, closed by ✔ Done", async ($, on) => {
+  const { saved, clock, opened, closed } = await startedWith($, on, { trainerLook: null, trainerLevel: 10, showAll: false })
+  const view = await mount($, 'pokemon', 'Pokémon', 110)
+  await clock.advance(1000)
+  expect(saved.oakNews).toEqual(['lore:look'])
+  expect(saved.loreTold).toContain('look')
+  expect(textOf(await view.drawn())).toContain('Let me get a look at you! Make your trainer')
+  await view.press({ key: 'oak-show', in: 'oak' })
+  expect(opened).toContain('look')
+  // The Pokémon tab keeps its scene
+  expect(textOf(await view.drawn())).not.toContain('Pick each part')
+  const tab = await mount($, 'look', 'Your Trainer', 110)
+  const creator = textOf(await tab.drawn())
+  expect(creator).toContain('Pick each part, or roll the dice.')
+  // The cap's color shows only while a cap or a scarf wears it, which a look rolled at random may not
+  for (const title of ['BODY', 'Gender', 'Skin', 'HAIR', 'Hair color', 'CAP', 'CLOTHES', 'Top color', 'Legs', 'BACKPACK', 'Color']) expect(creator).toContain(title)
+  // A look rolled at random to start from, saved as each part is picked
+  await tab.press({ key: 'look-build-girl', in: 'look-build' })
+  await tab.press({ key: 'look-skin-3', in: 'look-skin' })
+  expect(saved.trainerLook).toMatchObject({ build: 'girl', skin: 3 })
+  await tab.press({ key: 'look-done', in: 'look-actions' })
+  expect(closed).toContain('look')
+})
+
+test("the creator keeps up to six presets beside Ash's, which is always there, each worn again with a press, the kept ones dropped, the one worn marked", async ($, on) => {
+  const { saved, clock, toasts } = await startedWith($, on, { lookPresets: [] })
+  const tab = await mount($, 'look', 'Your Trainer', 110)
+  let shown = JSON.stringify(await tab.drawn())
+  expect(shown).toContain('PRESETS  0 / 6 kept')
+  expect(shown).toContain('"alt":"Ash"')
+  expect(shown).not.toContain('look-forget-ash')
+  await tab.press({ key: 'look-wear-ash', in: 'look-preset-ash' })
+  expect(saved.trainerLook).toMatchObject({ hair: 'spiky', capColor: 'red', jacket: 'blue', pack: 'green' })
+  // Ash's look is a preset already
+  await tab.press({ key: 'look-keep', in: 'look-actions' })
+  expect(toasts.at(-1)).toBe('That look is a preset already.')
+  await tab.press({ key: 'look-hair-long', in: 'look-hair' })
+  await tab.press({ key: 'look-keep', in: 'look-actions' })
+  await tab.press({ key: 'look-hair-bob', in: 'look-hair' })
+  await tab.press({ key: 'look-keep', in: 'look-actions' })
+  expect(saved.lookPresets.map((p) => p.hair)).toEqual(['long', 'bob'])
+  await clock.advance(100)
+  shown = JSON.stringify(await tab.drawn())
+  expect(shown).toContain('PRESETS  2 / 6 kept')
+  expect(shown).toContain('"key":"look-wear-1","label":"● Worn"')
+  await tab.press({ key: 'look-wear-0', in: 'look-preset-0' })
+  expect(saved.trainerLook.hair).toBe('long')
+  await tab.press({ key: 'look-forget-0', in: 'look-preset-0' })
+  expect(saved.lookPresets.map((p) => p.hair)).toEqual(['bob'])
+  // Six kept at most
+  for (const hair of ['short', 'ponytail']) {
+    await tab.press({ key: 'look-hair-' + hair, in: 'look-hair' })
+    await tab.press({ key: 'look-keep', in: 'look-actions' })
+  }
+  for (const cap of ['none', 'beanie', 'hat']) {
+    await tab.press({ key: 'look-cap-' + cap, in: 'look-cap' })
+    await tab.press({ key: 'look-keep', in: 'look-actions' })
+  }
+  expect(saved.lookPresets).toHaveLength(6)
+  await tab.press({ key: 'look-jacket-red', in: 'look-jacket' })
+  await tab.press({ key: 'look-keep', in: 'look-actions' })
+  expect(saved.lookPresets).toHaveLength(6)
+  expect(toasts.at(-1)).toBe('6 presets are kept already: ✕ one to make room.')
+})
+
+test('a saved look keeps each part that is one of its choices and fills the rest, and anything else is no look', () => {
+  for (const wrong of [null, 'garbage', 7, [], undefined]) expect(lookOf(wrong)).toBeNull()
+  expect(lookOf({ build: 'girl', skin: 9, hair: 'long', cap: 'crown' })).toEqual({ ...DEFAULT_LOOK, build: 'girl', hair: 'long' })
+})
+
+test('/pokemon look in the terminal says the trainer is made on the desktop', async ($, on) => {
+  await startedWith($, on, {}, {}, ['terminal'])
+  expect(await run($, 'look')).toBe('Your trainer is made on the desktop: /pokemon look there opens it in a tab.')
+})
+
+test('the Trainer Card shows your trainer beside the emblem, with 🎨 to change the look, and the saved card does too', async ($, on) => {
+  await startedWith($, on)
+  const card = await mount($, 'card', 'Trainer Card')
+  const tree = await card.drawn()
+  expect(JSON.stringify(tree)).toContain('"alt":"Your trainer"')
+  expect(JSON.stringify(tree)).toContain('look-edit')
+  expect(cardHtml({ trainerLook: DEFAULT_LOOK }, 0)).toContain('<div class="trainer"><svg')
+  expect(cardHtml({}, 0)).not.toContain('class="trainer"')
+})
+
+test('an outfit earned, the goggles at Mt. Moon, is told by Oak once and opens its choice in the creator, the rest kept out of reach', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 1, showAll: false, outfitsTold: [], story: { beats: { rocket1: { step: 3, won: 1 } } } })
+  const view = await mount($, 'pokemon', 'Pokémon', 110)
+  await clock.advance(1000)
+  expect(saved.oakNews).toEqual(['lore:outfit:goggles'])
+  expect(saved.outfitsTold).toEqual(['goggles'])
+  expect(textOf(await view.drawn())).toContain('Take these goggles')
+  await view.press({ key: 'oak-show', in: 'oak' })
+  const tab = await mount($, 'look', 'Your Trainer', 110)
+  const creator = JSON.stringify(await tab.drawn())
+  expect(creator).toContain('look-extra-goggles')
+  expect(creator).not.toContain('look-cap-champion')
+  expect(creator).not.toContain('look-jacket-khaki')
+  // New till first worn: a ✨ in a gold frame
+  expect(creator).toContain('"label":"○ ✨ Goggles","dimColor":true,"frame":"warning"')
+  await tab.press({ key: 'look-extra-goggles', in: 'look-extra' })
+  expect(saved.trainerLook.extra).toBe('goggles')
+  expect(saved.looksTried).toEqual(['extra:goggles'])
+  await clock.advance(100)
+  expect(JSON.stringify(await tab.drawn())).not.toContain('✨ Goggles')
+})
+
+test("a look rolled at random keeps to the outfits earned, and each outfit's choices open only with it", () => {
+  let seed = 3
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const rolled = Array.from({ length: 300 }, () => randomLook(rand))
+  expect(rolled.some((look) => look.cap === 'champion' || look.cap === 'safari' || look.extra === 'goggles' || Object.values(look).includes('khaki'))).toBe(false)
+  const caps = LOOK_PARTS.find(([part]) => part === 'cap')[2]
+  expect(choicesOpen('cap', caps, ['champion']).map(([value]) => value)).toEqual(['none', 'cap', 'beanie', 'hat', 'champion'])
+  expect(rolled.every((look) => lookOf(look) !== null)).toBe(true)
+})
+
+
+test('a save meeting the outfits with some earned already hears one word for them all, each then marked new in the creator', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, outfitsTold: null, gyms: { brock: { at: 1 } } })
+  await mount($, 'pokemon', 'Pokémon', 110)
+  await clock.advance(1000)
+  expect(saved.oakNews).toEqual(['lore:outfit:catchup'])
+  expect(saved.outfitsTold).toEqual(expect.arrayContaining(['hairstyles', 'brights', 'glasses', 'scarf', 'metals', 'brock']))
+  const tab = await mount($, 'look', 'Your Trainer', 110)
+  const creator = JSON.stringify(await tab.drawn())
+  expect(creator).toContain('✨ Squint')
+  expect(creator).toContain('✨ Messy')
+  expect(creator).toContain('"alt":"Brock"')
+})
+
+test("a gym's leader beaten is told by Oak, and brings their look as a preset built in, named, with no ✕", async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 1, showAll: false, outfitsTold: [], gyms: { misty: { at: 1 } } })
+  await mount($, 'pokemon', 'Pokémon', 110)
+  await clock.advance(1000)
+  expect(saved.oakNews).toEqual(['lore:outfit:misty'])
+  const tab = await mount($, 'look', 'Your Trainer', 110)
+  const shown = JSON.stringify(await tab.drawn())
+  expect(shown).toContain('"alt":"Misty"')
+  expect(shown).not.toContain('"alt":"Brock"')
+  expect(shown).not.toContain('look-forget-misty')
+  await tab.press({ key: 'look-wear-misty', in: 'look-preset-misty' })
+  expect(saved.trainerLook).toMatchObject({ build: 'girl', hair: 'side', top: 'suspenders' })
+})
+
+test("an outfit of the year's days is earned while they last, and kept for good once told", () => {
+  Object.assign(S, { nowMs: new Date(2026, 9, 31, 12).getTime(), eventsOn: true, birthday: null, outfitFacts: { caught: 0, shiny: false, golds: [], tour: 0, bestFriends: false, traded: false, told: [] } })
+  expect(outfitsEarned()).toContain('halloween')
+  S.nowMs = new Date(2026, 10, 20, 12).getTime()
+  expect(outfitsEarned()).not.toContain('halloween')
+  S.outfitFacts = { ...S.outfitFacts, told: ['halloween'] }
+  expect(outfitsEarned()).toContain('halloween')
+})
+
+test("the creator leaves the cap's color out while nothing wears it, and shows it again for a scarf", async ($, on) => {
+  const { clock } = await startedWith($, on)
+  const tab = await mount($, 'look', 'Your Trainer', 110)
+  expect(JSON.stringify(await tab.drawn())).toContain('look-capColor-red')
+  await tab.press({ key: 'look-cap-none', in: 'look-cap' })
+  await clock.advance(100)
+  expect(JSON.stringify(await tab.drawn())).not.toContain('look-capColor-red')
+  await tab.press({ key: 'look-extra-scarf', in: 'look-extra' })
+  await clock.advance(100)
+  expect(JSON.stringify(await tab.drawn())).toContain('look-capColor-red')
+})
+
+test('Your Trainer tab shows what is next to earn, each with its goal and a bar', async ($, on) => {
+  await startedWith($, on, { trainerLevel: 3, showAll: false, outfitsTold: [] })
+  const tab = await mount($, 'look', 'Your Trainer', 110)
+  const shown = textOf(await tab.drawn())
+  expect(shown).toContain('NEXT TO EARN')
+  expect(shown).toContain('🔒 Pink, teal, and grey · Trainer Lv. 4  ▰▰▰▱▱ 3/4')
+})
+
+test('/pokemon trainerlevel with debug on sets the Trainer level, each level up to it told as if reached', async ($, on) => {
+  const { saved, toasts } = await startedWith($, on, { debug: true, trainerLevel: 1, showAll: false })
+  expect(await run($, 'trainerlevel 11')).toBe('A Trainer level from 1 to 10, like /pokemon trainerlevel 5.')
+  expect(await run($, 'trainerlevel 4')).toBe('Trainer Lv. 4 set.')
+  expect(saved.trainerLevel).toBe(4)
+  for (const level of [2, 3, 4]) expect(toasts.some((t) => t.startsWith('🎓 Trainer Lv. ' + level + '!'))).toBe(true)
+  // Each level told in its turn, a word for each tab it opens
+  expect(saved.oakNews).toEqual(['unlock:box', 'unlock:dex', 'unlock:card', 'unlock:friends', 'unlock:gyms', 4])
+})
+
+test('with debug on, /pokemon guide 2 tells each tab Trainer Lv. 2 opens in turn, Got it bringing the next', async ($, on) => {
+  const { clock } = await startedWith($, on, { debug: true, trainerLevel: 10, showAll: false })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await run($, 'guide 2')
+  await clock.advance(1000)
+  expect(textOf(await view.drawn())).toContain('Your Box is open')
+  await view.press({ key: 'oak-ok', in: 'oak' })
+  await clock.advance(1000)
+  expect(textOf(await view.drawn())).toContain('your Pokédex is open')
+})
+
+test("Oak's queue, past its eight, lets a tip go before an outfit earned", () => {
+  const tips = ['rain', 'downpour', 'rainbow', 'bug', 'pickup', 'fishing', 'daycare', 'tired'].map((lore) => 'lore:' + lore)
+  const kept = oakNewsOf(['lore:outfit:goggles', ...tips])
+  expect(kept).toHaveLength(8)
+  expect(kept[0]).toBe('lore:outfit:goggles')
+  expect(kept).not.toContain('lore:rain')
+})
+
+test('a creator opened with no look yet saves the look it rolled, so ✔ Done with nothing pressed keeps it', async ($, on) => {
+  const { saved, closed } = await startedWith($, on, { trainerLook: null })
+  await mount($, 'pokemon', 'Pokémon', 110)
+  expect(await run($, 'look')).toBe('Make your trainer in the Your Trainer tab.')
+  const rolled = saved.trainerLook
+  expect(lookOf(rolled)).toEqual(rolled)
+  const tab = await mount($, 'look', 'Your Trainer', 110)
+  await tab.press({ key: 'look-done', in: 'look-actions' })
+  expect(closed).toContain('look')
+  expect(saved.trainerLook).toEqual(rolled)
+})
+
+test("a press in the creator keeps what another session saved since: its look's parts, its presets, and the one it moved dropped by its look", async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { lookPresets: [] })
+  const tab = await mount($, 'look', 'Your Trainer', 110)
+  await clock.advance(100)
+  // Another session dresses the trainer as a girl with long hair, and keeps it
+  saved.trainerLook = { ...DEFAULT_LOOK, build: 'girl', hair: 'long' }
+  saved.lookPresets = [saved.trainerLook]
+  await tab.press({ key: 'look-skin-3', in: 'look-skin' })
+  expect(saved.trainerLook).toMatchObject({ build: 'girl', hair: 'long', skin: 3 })
+  await tab.press({ key: 'look-keep', in: 'look-actions' })
+  expect(saved.lookPresets.map((p) => p.skin)).toEqual([DEFAULT_LOOK.skin, 3])
+  // The other session puts a preset ahead of the two; ✕ on the first shown drops that one still
+  await clock.advance(100)
+  const ahead = { ...DEFAULT_LOOK, hair: 'bob' }
+  saved.lookPresets = [ahead, ...saved.lookPresets]
+  await tab.press({ key: 'look-forget-0', in: 'look-preset-0' })
+  expect(saved.lookPresets.map((p) => [p.hair, p.skin])).toEqual([['bob', DEFAULT_LOOK.skin], ['long', 3]])
+})
+
+test("each preset built in wears only what's open from the start or with its own outfit", () => {
+  Object.assign(S, { trainerLevel: 10, gyms: Object.fromEntries(['brock', 'misty', 'surge', 'erika', 'koga', 'sabrina', 'blaine', 'giovanni'].map((gym) => [gym, { at: 1 }])), cozy: false, outfitFacts: { caught: 151, shiny: true, golds: [], medals: {}, tour: 0, bond: 0, traded: false, told: Object.keys(OUTFITS) } })
+  const presets = builtInPresets()
+  expect(presets.length).toBeGreaterThan(8)
+  for (const preset of presets) {
+    const own = preset.outfit ? [preset.outfit] : []
+    for (const [part, , choices] of LOOK_PARTS) expect([preset.id, part, choicesOpen(part, choices, own).some(([v]) => v === preset.look[part])]).toEqual([preset.id, part, true])
+  }
+})
+
+test("a year since the first mon was met earns the Poké Ball pin, an anniversary celebrated or not", () => {
+  const day = 24 * 3600 * 1000
+  const now = new Date(2026, 10, 6, 12).getTime()
+  Object.assign(S, { nowMs: now, trainerLevel: 1, gyms: {}, eventsOn: false, outfitFacts: { caught: 1, shiny: false, golds: [], medals: {}, tour: 0, bond: 0, traded: false, told: [] } })
+  S.stats = { pikachu: { met: now - 364 * day } }
+  expect(outfitsEarned()).not.toContain('anniversary')
+  S.stats = { pikachu: { met: now - 365 * day } }
+  expect(outfitsEarned()).toContain('anniversary')
+})
+
+test('an outfit told keeps the ones another session told meanwhile', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 1, showAll: false, outfitsTold: [] })
+  await mount($, 'pokemon', 'Pokémon', 110)
+  await clock.advance(1000)
+  // Another session reaches Trainer Lv. 2, and tells one just after this one read what was told just after this one read what was told
+  let told: string[] = []
+  let read = false
+  Object.defineProperty(saved, 'outfitsTold', {
+    get: () => {
+      const now = told
+      if (!read) told = [...told, 'halloween']
+      read = true
+      return now
+    },
+    set: (value) => (told = value),
+  })
+  saved.trainerLevel = 2
+  await clock.advance(30000)
+  expect(saved.outfitsTold).toEqual(['halloween', 'hairstyles'])
+})
+
+test('/pokemon trainerlevel turns down a level under what the XP counts, which would only come back', async ($, on) => {
+  const { saved } = await startedWith($, on, { debug: true, trainerLevel: 4, turnsTotal: TRAINER_LEVELS.find((l) => l.level === 4).xp, showAll: false })
+  expect(await run($, 'trainerlevel 2')).toBe('Your XP counts Trainer Lv. 4 already, so a lower level would come straight back.')
+  expect(saved.trainerLevel).toBe(4)
+  expect(await run($, 'trainerlevel 5')).toBe('Trainer Lv. 5 set.')
+})
+
+test('a creator drawn with no look yet, as a tab the desktop opens again with the session, keeps the look it rolled on ✔ Done', async ($, on) => {
+  const { saved, closed } = await startedWith($, on, { trainerLook: null })
+  const tab = await mount($, 'look', 'Your Trainer', 110)
+  await tab.drawn()
+  expect(saved.trainerLook).toBeNull()
+  await tab.press({ key: 'look-done', in: 'look-actions' })
+  expect(closed).toContain('look')
+  expect(lookOf(saved.trainerLook)).toEqual(saved.trainerLook)
+})
+
+test('two picks pressed together in the creator are both kept, each saved before the next reads the look', async ($, on) => {
+  const { saved } = await startedWith($, on)
+  const tab = await mount($, 'look', 'Your Trainer', 110)
+  await Promise.all([tab.press({ key: 'look-hair-ponytail', in: 'look-hair' }), tab.press({ key: 'look-skin-3', in: 'look-skin' })])
+  expect(saved.trainerLook).toMatchObject({ hair: 'ponytail', skin: 3 })
 })

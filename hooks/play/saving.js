@@ -165,6 +165,14 @@ async function writeRecords($, records) {
 
 // A backup put back: the saves under way land first, none is asked for until it's done, and
 // the records waiting are dropped, as the backup's take their place
+// A claim among the open sessions on what key names, as two may reach the same reward at once:
+// this session's token written and read back, so of two claiming together one mostly wins.
+// Answers whether this session holds it.
+export async function claimed($, key) {
+  await $.store.set(key, { by: S.sessionToken, at: S.nowMs })
+  return (await $.store.get(key))?.by === S.sessionToken
+}
+
 export async function holdRecords() {
   recordsHeld = true
   await recordWrites

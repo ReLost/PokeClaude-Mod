@@ -112,17 +112,30 @@ export async function saveEggSteps($) {
   $.ui.invalidate('ui.render')
 }
 
-// The Egg ready, as last saved by any session, starts hatching, marked in the store so no
-// other session hatches it too
+// The Egg's hatch claimed for this session: marked with its token and when, and read back, so of
+// two sessions hatching it at once only one does. Answers the Egg claimed, or null.
+export async function claimHatch($, egg) {
+  await $.store.set('egg', { ...egg, hatching: S.sessionToken, hatchAt: S.nowMs })
+  const saved = await savedEgg($)
+  return saved?.hatching === S.sessionToken ? saved : null
+}
+// A hatch claimed longer ago than a hatch takes, as one whose session closed partway leaves,
+// is anyone's to take over
+const HATCH_STALE_MS = 60 * 1000
+export const hatchStale = (egg) => !Number.isFinite(egg.hatchAt) || S.nowMs - egg.hatchAt >= HATCH_STALE_MS
+
+// The Egg ready, as last saved by any session, starts hatching, claimed so no other session
+// hatches it too
 export async function hatchCommand($) {
   const egg = await savedEgg($)
   if (!egg) return { text: 'You have no Egg. ' + nameOf(S.mon) + ' finds one now and then as you work.' }
-  if (egg.hatching || S.hatching) return { text: 'The Egg is hatching already!' }
+  if (S.hatching || (egg.hatching && !hatchStale(egg))) return { text: 'The Egg is hatching already!' }
   if (!egg.ready) return { text: 'The Egg isn\'t ready yet. ' + eggWords(egg, null) }
   if (!SPRITES[egg.mon] && !(await fetchedSprite($, egg.mon))) return { text: "The Egg won't hatch until its mon's picture can be fetched. Check the connection and try again." }
-  S.egg = { ...egg, hatching: true }
+  const claimed = await claimHatch($, egg)
+  if (!claimed) return { text: 'The Egg is hatching already!' }
+  S.egg = claimed
   S.hatching = { start: S.tick }
-  await $.store.set('egg', S.egg)
   $.ui.invalidate('ui.render')
   return { text: 'Oh? The Egg is hatching!' }
 }
@@ -143,11 +156,12 @@ export function stepHatch($) {
   hatchEgg($, egg).catch((err) => logOnce($, err))
 }
 
+// The mon kept before the Egg goes, so a save failing between them loses no mon
 async function hatchEgg($, egg) {
+  const kept = await keepCaught($, egg)
   await $.store.delete('egg')
   await countUp($, 'hatched')
   const name = (egg.variant === 'shiny' ? 'shiny ' : '') + displayName(egg.mon)
-  const kept = await keepCaught($, egg)
   const joined = kept === 'back' ? nameOf(egg.mon) + ' is back in your box.' : kept === 'known' ? displayName(egg.mon) + " is in your box already, so it's marked in your Pokédex." : 'It joined your box.'
   toast($, 'Congratulations! A ' + name + ' hatched from the Egg! ' + joined)
   note($, 'hatch', 'A ' + name + ' hatched from the Egg', egg.mon)

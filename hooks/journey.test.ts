@@ -86,7 +86,7 @@ test("the story's rewards: the Scope from the Hideout, the Poké Flute and Sooth
 test("the Trainer Card's journey: badges, story, Kanto, and Pokédex as bars, and the next three goals", () => {
   S.cozy = false
   S.trainerLevel = 7
-  S.trainerXp = 300
+  S.trainerXp = 500
   S.gyms = { brock: { at: 1 } }
   S.storyBeats = BEATS
   S.story = won('rival1', 'rocket1')

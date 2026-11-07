@@ -78,17 +78,17 @@ test('a nearly full context brings a sleeping Snorlax, which only a compact or t
   expect(saved.bag).toEqual({ 'Poké Flute': 1 })
 })
 
-test('the thousandth answered turn brings Mew', async ($, hooks) => {
+test('the 1500th answered turn brings Mew', async ($, hooks) => {
   hooks('turn.complete', () => ({ text: '' }))
-  const saved: Record<string, any> = { turnsTotal: 999 }
+  const saved: Record<string, any> = { turnsTotal: 1499 }
   const { toasts, clock, read } = await working($, hooks, saved)
   await $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 1000, isAborted: false, reason: 'answer' })
-  expect(saved.turnsTotal).toBe(1000)
+  expect(saved.turnsTotal).toBe(1500)
   await $.turn.start({ text: 'hi', turnId: 't2' })
   await read()
   await clock.advance(MINUTE)
   expect(toasts.filter((t) => APPEARED.test(t) || t.startsWith('A wild Mew'))).toEqual(['A wild Mew (Lv. 50) appeared!'])
-  expect(saved.mewAt).toBe(2000)
+  expect(saved.mewAt).toBe(3000)
 })
 
 test('the rarer mons come for a reason: a new tool, a long thought, an old file, clean work, a downpour, a Friday', () => {

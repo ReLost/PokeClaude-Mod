@@ -156,9 +156,10 @@ test('the welcome asks the difficulty before the partner, Pallet Town lit until 
   const saved: Record<string, any> = { mode: 'trainer' }
   await startedWith($, on, saved, 0)
   const view = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  await view.press({ key: 'welcome-next', in: 'welcome-next' })
+  await view.press({ key: 'welcome-next-oak', in: 'welcome-next' })
   // Skipped, the name is none
   await view.post({ trainerName: '' }, { in: 'trainer-name' })
+  await view.press({ key: 'welcome-next-look', in: 'welcome-look-actions' })
   expect(saved.trainer).toBeUndefined()
   const drawn = textOf(await view.drawn())
   expect(drawn).toContain('How hard should your journey be?')
@@ -175,16 +176,15 @@ test('the welcome asks the difficulty before the partner, Pallet Town lit until 
     walk(await view.drawn())
     return found
   }
-  for (const row of ['• Wild hits', '• Higher-level foes', '• HP refills in', '• Pokémon Center', '• Neglect faints in']) expect(drawn).toContain(row)
-  expect(drawn).toContain('soft, every 45 s')
-  expect(drawn).toContain('hard, every 25 s')
+  for (const row of ['Wild hits', 'A hit every', 'Higher-level foes', 'HP refills in', 'Pokémon Center', 'Neglect faints in']) expect(drawn).toContain(row)
+  for (const value of ['soft', 'hard', '45 s', '25 s']) expect(drawn).toContain(value)
   // HP, the Center, then neglect, which Pallet Town lets go 3 h
   expect(await cells()).toEqual(['30 min lit', '3 h dim', '1 min lit', '10 min dim', '3 h lit'])
   // A choice of one, radio style: the one on with a full dot, the other dim with an empty one
   expect(drawn).toContain('Choose one:')
-  const choices = async () => (await view.drawn({ in: 'setting-difficulty' })).children.map((b) => [(b.props ?? b).label, (b.props ?? b).dimColor ?? false])
+  const choices = async () => (await view.drawn({ in: 'welcome-difficulty' })).children.map((b) => [(b.props ?? b).label, (b.props ?? b).dimColor ?? false])
   expect(await choices()).toEqual([['● Pallet Town', false], ['○ Indigo League', true]])
-  await view.press({ key: 'setting:difficulty indigo', in: 'setting-difficulty' })
+  await view.press({ key: 'setting:difficulty indigo', in: 'welcome-difficulty' })
   expect(saved.difficulty).toBe('indigo')
   expect(await cells()).toEqual(['30 min dim', '3 h lit', '1 min dim', '10 min lit', '3 h dim'])
   expect(await choices()).toEqual([['○ Pallet Town', true], ['● Indigo League', false]])

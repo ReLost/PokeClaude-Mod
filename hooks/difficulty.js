@@ -34,7 +34,8 @@ export const DIFFICULTIES = {
 // a difficulty sets it, from the same values the game plays by
 const spanOf = (ms) => (ms >= HOUR ? ms / HOUR + ' h' : ms / MINUTE + ' min')
 export const DIFFICULTY_ROWS = [
-  ['Wild hits', (d) => (d.foeHit < 1 ? 'soft' : 'hard') + ', every ' + d.foeEveryMs / 1000 + ' s'],
+  ['Wild hits', (d) => (d.foeHit < 1 ? 'soft' : 'hard')],
+  ['A hit every', (d) => d.foeEveryMs / 1000 + ' s'],
   ['Higher-level foes', (d) => (d.levelGap ? 'hit harder' : 'no extra')],
   ['HP refills in', (d) => spanOf(d.regenMs)],
   ['Pokémon Center', (d) => spanOf(d.centerMs)],

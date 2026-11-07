@@ -11,7 +11,7 @@ import {
 } from '../commands.js'
 import { dexKey } from '../dex.js'
 import { DIFFICULTIES, difficultyOf } from '../difficulty.js'
-import { aWildName, catchCommand } from '../encounter.js'
+import { aWildName } from '../encounter.js'
 import { bagOf, bagText } from '../items.js'
 import { journalOf, journalText } from '../journal.js'
 import { leadWild } from '../layout.js'
@@ -30,12 +30,14 @@ import { gardenOf, gardenText } from '../garden.js'
 import { takeGardenBerry } from './garden.js'
 import { newsText } from '../news.js'
 import { isOpen, roadmapLines, shutReply } from '../trainerlevel.js'
+import { lookCommand } from './looking.js'
+import { trainerLevelCommand } from './trainerlevel.js'
 import { andList, boxText, dexText, HELP, helpText, orList, settingsText, statsText } from '../texts.js'
 import { isHere } from '../wild.js'
 import { runOn } from '../workdays.js'
 import { yearText, yearView } from '../yearly.js'
 import { MON_SIZES, SIZES } from '../zoom.js'
-import { fleeWild } from './battling.js'
+import { fleeWild, throwBall } from './battling.js'
 import { MOTIONS } from './blitting.js'
 import { anniversaryCommand, metCommand } from './anniversary.js'
 import { buddyCare, buddyCommand, PET_LINES, playCommand, removeBuddies } from './buddying.js'
@@ -64,7 +66,7 @@ import { forgetCaught, freshen, saveMon, saveRecords } from './saving.js'
 import { checkCommand } from './checkup.js'
 import { friendCommand, visitCommand } from './friending.js'
 import { cheerCommand, isKudos, openKudos, thanksCommand } from './kudos.js'
-import { setAsleep } from './sessions.js'
+import { catchUpBeat, setAsleep } from './sessions.js'
 import { birthdayCommand, eventCommand, wildCommand } from './spawning.js'
 import { newCommand, switchTo } from './switching.js'
 import { assignCommand, partyCommand, partyModeCommand, partyOrderCommand, partyText } from './teams.js'
@@ -86,8 +88,10 @@ export const OPTIONS = [...new Set([...HELP.flatMap(([, rows]) => rows.map(([usa
 // /pokemon, also run by the care buttons
 export async function pokemonCommand($, e) {
   if (!(await loadedWithin($))) return { text: 'Pokemon Mod is still starting. Try again in a moment.' }
+  await catchUpBeat($).catch((err) => logOnce($, err))
   panesChanged()
-  const typed = e.args.trim().toLowerCase()
+  // Spaces run together read as one, so `quests  off` is `quests off`
+  const typed = e.args.trim().toLowerCase().replace(/\s+/g, ' ')
   // pet or feed with the shown mon's name is plain pet or feed
   const asked = typed === 'pet ' + S.mon || typed === 'feed ' + S.mon ? typed.split(' ')[0] : typed
   let reply
@@ -167,7 +171,7 @@ export async function pokemonCommand($, e) {
   } else if (asked === 'attack' || asked.startsWith('attack ')) {
     return attackCommand(asked.slice('attack'.length).trim())
   } else if (asked === 'catch') {
-    return catchCommand()
+    return throwBall($)
   } else if (asked === 'run') {
     if (!S.wild || S.wild.phase === 'fleeing') return { text: 'There\'s no wild Pokémon here.' }
     if (S.wild.gym) return forfeitGym($)
@@ -421,6 +425,8 @@ export async function pokemonCommand($, e) {
     const won = await loadGyms($)
     await loadLeague($)
     return { text: gymsText(won) }
+  } else if (asked === 'look') {
+    return lookCommand($)
   } else if (asked === 'trainer') {
     return { text: roadmapLines(S.trainerLevel ?? 1, S.trainerXp).join('\n') }
   } else if (asked === 'showall') {
@@ -465,6 +471,8 @@ export async function pokemonCommand($, e) {
   } else if ((asked === 'met' || asked.startsWith('met ')) && (reply = await metCommand($, asked.slice('met'.length).trim()))) {
     return reply
   } else if ((asked === 'anniversary' || asked.startsWith('anniversary ')) && (reply = await anniversaryCommand($, asked.slice('anniversary'.length).trim()))) {
+    return reply
+  } else if ((asked === 'trainerlevel' || asked.startsWith('trainerlevel ')) && (reply = await trainerLevelCommand($, asked.slice('trainerlevel'.length).trim()))) {
     return reply
   } else if (asked === 'nickname' || asked.startsWith('nickname ')) {
     await freshen($, [S.mon])

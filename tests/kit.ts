@@ -1,4 +1,5 @@
 import { expect, mock, test as kitTest } from 'claude-code/testing'
+import { OUTFITS } from '../hooks/trainer-art.js'
 
 // The test kit's test, with DEFAULT_TIMEOUT_MS for a test that gives no timeout of its own.
 // Many tests play the scene frame by frame for minutes of clock, taking seconds, close to
@@ -11,8 +12,10 @@ const DEFAULT_TIMEOUT_MS = 30000
 // pixels many of them count, New Year's event would greet them, their clocks starting at 1:00
 // on New Year's Day 1970, quests rolled at random would hand out items and toasts, they show
 // any mon, wild mons don't hit back, as most were written before they did, and no What's new
-// tab opens beside the ones they count.
-const UNLESS_SAID = { weather: false, events: false, questing: false, mode: 'free', foesFight: false, newsSeen: '999.0.0', showAll: true }
+// tab opens beside the ones they count. Their trainer has a look made and every outfit told,
+// so Professor Oak asks for none and tells none.
+const LOOK = { build: 'boy', skin: 1, hair: 'spiky', hairColor: 1, cap: 'cap', capColor: 'red', jacket: 'blue', legs: 'blue', pack: 'yellow' }
+const UNLESS_SAID = { weather: false, events: false, questing: false, mode: 'free', foesFight: false, newsSeen: '999.0.0', showAll: true, trainerLook: LOOK, outfitsTold: Object.keys(OUTFITS) }
 const withoutWeather = (on) => (event, ...rest) => {
   if (event !== 'store.get') return on(event, ...rest)
   const hook = rest.at(-1)

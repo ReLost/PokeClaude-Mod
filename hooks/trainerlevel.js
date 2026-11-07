@@ -8,15 +8,15 @@ import { S } from './state.js'
 // each thing it opens in a word with its icon, as the Settings tab lists them
 export const TRAINER_LEVELS = [
   { level: 1, xp: 0, opens: [], text: 'Your mon, petting and feeding, wild mons to catch, levels and evolutions, and the calendar\'s events', unlocks: [['🐣', 'Your mon']] },
-  { level: 2, xp: 15, opens: ['collection'], text: '📦 Box and 📕 Pokédex', unlocks: [['📦', 'Box'], ['📕', 'Pokédex']] },
-  { level: 3, xp: 30, opens: ['card', 'gyms'], text: '🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, and 🏟 Gyms, the gyms opening as your mons grow strong enough', unlocks: [['🪪', 'Card'], ['💌', 'Friends'], ['🏟', 'Gyms']] },
-  { level: 4, xp: 50, opens: ['eggs'], text: '🥚 Eggs, the first a gift', unlocks: [['🥚', 'Eggs']] },
-  { level: 5, xp: 80, opens: ['bag'], text: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and the stone Evolve button', unlocks: [['🎒', 'Bag']] },
-  { level: 6, xp: 120, opens: ['garden'], text: '🌱 Garden', unlocks: [['🌱', 'Garden']] },
-  { level: 7, xp: 250, opens: ['journal'], text: '📓 Journal', unlocks: [['📓', 'Journal']] },
-  { level: 8, xp: 450, opens: ['buddies'], text: '🐾 Buddies', unlocks: [['🐾', 'Buddies']] },
-  { level: 9, xp: 700, opens: ['quests'], text: '📜 Daily quests', unlocks: [['📜', 'Quests']] },
-  { level: 10, xp: 1000, opens: ['settings'], text: '⚙ Every setting: difficulty, wild mons hitting back, and Nuzlocke', unlocks: [['⚙', 'Settings']] },
+  { level: 2, xp: 25, opens: ['collection'], text: '📦 Box and 📕 Pokédex', unlocks: [['📦', 'Box'], ['📕', 'Pokédex']] },
+  { level: 3, xp: 70, opens: ['card', 'gyms'], text: '🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, and 🏟 Gyms, the gyms opening as your mons grow strong enough', unlocks: [['🪪', 'Card'], ['💌', 'Friends'], ['🏟', 'Gyms']] },
+  { level: 4, xp: 150, opens: ['eggs'], text: '🥚 Eggs, the first a gift', unlocks: [['🥚', 'Eggs']] },
+  { level: 5, xp: 230, opens: ['bag'], text: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and the stone Evolve button', unlocks: [['🎒', 'Bag']] },
+  { level: 6, xp: 320, opens: ['garden'], text: '🌱 Garden', unlocks: [['🌱', 'Garden']] },
+  { level: 7, xp: 450, opens: ['journal'], text: '📓 Journal', unlocks: [['📓', 'Journal']] },
+  { level: 8, xp: 650, opens: ['buddies'], text: '🐾 Buddies', unlocks: [['🐾', 'Buddies']] },
+  { level: 9, xp: 900, opens: ['quests'], text: '📜 Daily quests', unlocks: [['📜', 'Quests']] },
+  { level: 10, xp: 1200, opens: ['settings'], text: '⚔️ Challenge: the difficulty, wild mons hitting back, and Nuzlocke, in Settings', unlocks: [['⚔️', 'Challenge']] },
 ]
 // The top level, which a level saved higher, as one there was once, comes down to
 export const TOP_LEVEL = TRAINER_LEVELS.at(-1).level
