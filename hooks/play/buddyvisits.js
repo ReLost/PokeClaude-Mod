@@ -20,25 +20,26 @@ import { note } from './journaling.js'
 import { freshen, saveRecords } from './saving.js'
 import { toast } from './toasts.js'
 import { feedMon } from './pokemon.js'
+import { t } from '../i18n.js'
 
 // The journal's words for each visit, with the buddy first and the mon on show second
 const NOTES = {
-  ball: (a, b) => a + ' and ' + b + ' kicked a ball around',
-  float: (a, b) => a + ' and ' + b + ' played catch with a floating ball',
-  hide: (a, b) => a + ' played hide-and-seek with ' + b,
-  splash: (a, b) => a + ' and ' + b + ' splashed about',
-  spark: (a, b) => a + ' and ' + b + ' high-fived, sparks flying',
-  steam: (a, b) => a + ' and ' + b + ' made clouds of steam together',
-  storm: (a, b) => a + ' and ' + b + ' made a little storm, rain and sparks',
-  bloom: (a, b) => a + ' and ' + b + ' grew a flower together',
-  race: (a, b, winner) => (winner === 'lead' ? b + ' won a race against ' + a : a + ' won a race against ' + b),
-  feed: (a, b) => a + ' brought ' + b + ' a berry',
-  dance: (a, b) => a + ' and ' + b + ' danced together',
-  ride: (a, b) => a + ' had a piggyback ride with ' + b,
-  spar: (a, b) => a + ' and ' + b + ' had a friendly spar',
-  cheer: (a, b) => a + ' cheered ' + b + ' on',
-  comfort: (a, b) => a + ' kept ' + b + ' company',
-  greet: (a, b) => a + ' came over to say hi to ' + b,
+  ball: (a, b) => t('{a} and {b} kicked a ball around', { a, b }),
+  float: (a, b) => t('{a} and {b} played catch with a floating ball', { a, b }),
+  hide: (a, b) => t('{a} played hide-and-seek with {b}', { a, b }),
+  splash: (a, b) => t('{a} and {b} splashed about', { a, b }),
+  spark: (a, b) => t('{a} and {b} high-fived, sparks flying', { a, b }),
+  steam: (a, b) => t('{a} and {b} made clouds of steam together', { a, b }),
+  storm: (a, b) => t('{a} and {b} made a little storm, rain and sparks', { a, b }),
+  bloom: (a, b) => t('{a} and {b} grew a flower together', { a, b }),
+  race: (a, b, winner) => t('{winner} won a race against {loser}', winner === 'lead' ? { winner: b, loser: a } : { winner: a, loser: b }),
+  feed: (a, b) => t('{a} brought {b} a berry', { a, b }),
+  dance: (a, b) => t('{a} and {b} danced together', { a, b }),
+  ride: (a, b) => t('{a} had a piggyback ride with {b}', { a, b }),
+  spar: (a, b) => t('{a} and {b} had a friendly spar', { a, b }),
+  cheer: (a, b) => t('{a} cheered {b} on', { a, b }),
+  comfort: (a, b) => t('{a} kept {b} company', { a, b }),
+  greet: (a, b) => t('{a} came over to say hi to {b}', { a, b }),
 }
 
 // How often whether today's gift is still to come is read
@@ -59,9 +60,9 @@ async function giftDue($) {
 
 // A game finished grows the pair's bond by one, outside Cozy mode, each step it reaches told
 const BOND_STEPS = [
-  [BOND_DANCE, (a, b) => a + ' and ' + b + ' are close enough to dance together now!', 'bondDance'],
-  [BOND_RIDE, (a, b) => a + ' and ' + b + ' are close enough for piggyback rides now!', 'bondRide'],
-  [BOND_TEACH, (a, b) => a + ' is close enough to ' + b + ' to teach it a move now and then!', 'bondTeach'],
+  [BOND_DANCE, (a, b) => t('{a} and {b} are close enough to dance together now!', { a, b }), 'bondDance'],
+  [BOND_RIDE, (a, b) => t('{a} and {b} are close enough for piggyback rides now!', { a, b }), 'bondRide'],
+  [BOND_TEACH, (a, b) => t('{a} is close enough to {b} to teach it a move now and then!', { a, b }), 'bondTeach'],
 ]
 async function growBond($, name, lead) {
   // A lead evolved or released meanwhile has no bond left to grow under that name
@@ -105,8 +106,8 @@ async function maybeTeach($, name, lead) {
   const record = S.stats[lead]
   S.stats[lead] = { ...record, learned: [...(record.learned ?? []), move], taughtBy: { ...record.taughtBy, [move]: name } }
   await saveRecords($, [lead])
-  toast($, '📖 ' + nameOf(name) + ' taught ' + nameOf(S.mon) + ' ' + move + '!')
-  await note($, 'tm', nameOf(S.mon) + ' learned ' + move + ' from ' + nameOf(name), S.mon)
+  toast($, '📖 ' + t('{a} taught {b} {move}!', { a: nameOf(name), b: nameOf(S.mon), move }))
+  await note($, 'tm', t('{name} learned {move} from {from}', { name: nameOf(S.mon), move, from: nameOf(name) }), S.mon)
 }
 
 async function metVisit($, { kind, game, name, item, winner, lead }) {
@@ -119,7 +120,7 @@ async function metVisit($, { kind, game, name, item, winner, lead }) {
     if (S.cozy || (await $.store.get('buddyGift')) === dayKey(S.nowMs)) return
     await $.store.set('buddyGift', dayKey(S.nowMs))
     S.buddyGiftDue = false
-    await giveItem($, item, 'that ' + nameOf(name) + ' brought ' + nameOf(S.mon))
+    await giveItem($, item, t('that {a} brought {b}', { a: nameOf(name), b: nameOf(S.mon) }))
     await oakExplains($, 'buddyGift')
     return
   }

@@ -14,6 +14,7 @@ import { S } from '../state.js'
 import { smallToast, toast } from './toasts.js'
 import { carryMissed } from './story.js'
 import { panesChanged } from './panes.js'
+import { itemName, t } from '../i18n.js'
 
 export async function loadRoute($) {
   S.route = routeOf(await $.store.get('route'))
@@ -61,7 +62,7 @@ async function tellTravelOnce($) {
   await $.store.set('travelTold', true)
   // Open already, as a session that closed before telling left it, it's said plainly
   const every = S.tourCount >= ROUTES.length
-  toast($, toured ? '✈ Fast Travel is open! ' + toured + '. Once a day the map takes you to any place you have worked a day at.' : every ? "✈ You've worked a day at every place of Kanto! Fast Travel is open: the map takes you to any place for a day, its wild Pokémon and fishing with it." : '✈ Fast Travel is open! Once a day the map takes you to any place you have worked a day at.')
+  toast($, '✈ ' + (toured ? t('Fast Travel is open! {reason}. Once a day the map takes you to any place you have worked a day at.', { reason: toured }) : every ? t("You've worked a day at every place of Kanto! Fast Travel is open: the map takes you to any place for a day, its wild Pokémon and fishing with it.") : t('Fast Travel is open! Once a day the map takes you to any place you have worked a day at.')))
   await oakTells($, 'travel')
 }
 
@@ -81,11 +82,11 @@ async function travelNeed($) {
   const beats = storyOn() ? beatsAhead(S.story, S.storyBeats, Object.keys(S.gyms).length).filter((b) => b.spirit || b.at !== carried) : []
   for (const [i, place] of ROUTES.entries()) {
     if (!S.toured.has(i) || i === today) continue
-    if (errandToMeet(S.errands, place.name, isOpen, bag) || tradeAt(place.name)) return 'Someone waits for you at ' + placeWords(place.name)
+    if (errandToMeet(S.errands, place.name, isOpen, bag) || tradeAt(place.name)) return t('Someone waits for you at {place}', { place: placeWords(place.name) })
     const beat = beats.find((b) => b.at === place.name)
-    if (beat) return sideWords(beat) + ' ' + SIDES[beat.kind].is + ' waiting at ' + placeWords(place.name)
+    if (beat) return SIDES[beat.kind].is === 'are' ? t('{side} are waiting at {place}', { side: sideWords(beat), place: placeWords(place.name) }) : t('{side} is waiting at {place}', { side: sideWords(beat), place: placeWords(place.name) })
     const item = keyOpening(place, dex)
-    if (item) return 'Your ' + item + ' opens more at ' + placeWords(place.name)
+    if (item) return t('Your {item} opens more at {place}', { item: itemName(item), place: placeWords(place.name) })
   }
   return null
 }
@@ -108,7 +109,7 @@ export async function stepRoute($) {
   // Told once the Pokédex, where today's place shows, is open
   const place = ROUTES[route.index]
   const trip = ROUTES[tripIndex()]
-  if (isOpen('collection')) smallToast($, place.icon + ' Today you work by ' + place.name + (trip ? ', while your trip to ' + trip.icon + ' ' + trip.name + ' lasts the day.' : ', and its wild Pokémon turn up more often.'))
+  if (isOpen('collection')) smallToast($, place.icon + ' ' + (trip ? t('Today you work by {place}, while your trip to {trip} lasts the day.', { place: place.name, trip: trip.icon + ' ' + trip.name }) : t('Today you work by {place}, and its wild Pokémon turn up more often.', { place: place.name })))
 }
 
 // The places worked a day at, under tour, for the Kanto Tour Ribbon
@@ -134,7 +135,7 @@ export async function placeCommand($, typed) {
   if (off) {
     S.placeTried = null
     $.ui.invalidate('ui.render')
-    return { text: 'Back to today\'s place' + (placeNow() ? ', ' + placeNow().icon + ' ' + placeNow().name : '') + '.' }
+    return { text: placeNow() ? t("Back to today's place, {place}.", { place: placeNow().icon + ' ' + placeNow().name }) : t("Back to today's place.") }
   }
   const index = placeNamed(typed)
   if (index === -1) return { text: 'No place "' + typed + '". /pokemon map lists them.' }
@@ -151,35 +152,35 @@ export async function travelCommand($, typed) {
   const journey = ROUTES[realPlaceIndex()]
   const trip = tripIndex()
   if (typed === 'back') {
-    if (trip === null) return { text: "You're on the journey already." }
+    if (trip === null) return { text: t("You're on the journey already.") }
     S.trip = { ...S.trip, back: true }
     await $.store.set('trip', S.trip)
     tripMoved($)
-    return { text: '↩ Back on the journey' + (journey ? ' at ' + journey.icon + ' ' + journey.name : '') + '. Another trip tomorrow.' }
+    return { text: '↩ ' + (journey ? t('Back on the journey at {place}. Another trip tomorrow.', { place: journey.icon + ' ' + journey.name }) : t('Back on the journey. Another trip tomorrow.')) }
   }
   if (!fastTravelOpen()) return { text: '✈ ' + travelShut() }
-  if (trip !== null) return { text: '✈ On a trip to ' + ROUTES[trip].icon + ' ' + ROUTES[trip].name + ' today. /pokemon travel back returns to the journey.' }
-  if (S.trip?.day === dayKey(S.nowMs)) return { text: "Today's trip is over. Another tomorrow." }
-  if (typed === '') return { text: "✈ One trip a day, to any place you've worked a day at: /pokemon travel <place>, like /pokemon travel route 1. /pokemon map marks them with ✈." }
+  if (trip !== null) return { text: '✈ ' + t('On a trip to {place} today. /pokemon travel back returns to the journey.', { place: ROUTES[trip].icon + ' ' + ROUTES[trip].name }) }
+  if (S.trip?.day === dayKey(S.nowMs)) return { text: t("Today's trip is over. Another tomorrow.") }
+  if (typed === '') return { text: '✈ ' + t("One trip a day, to any place you've worked a day at: /pokemon travel <place>, like /pokemon travel route 1. /pokemon map marks them with ✈.") }
   const index = placeNamed(typed)
-  if (index === -1) return { text: 'No place "' + typed + '". /pokemon map lists them, ✈ by the ones a trip goes to.' }
-  if (index === realPlaceIndex()) return { text: 'The journey is at ' + ROUTES[index].icon + ' ' + ROUTES[index].name + ' today already.' }
+  if (index === -1) return { text: t('No place "{place}". /pokemon map lists them, ✈ by the ones a trip goes to.', { place: typed }) }
+  if (index === realPlaceIndex()) return { text: t('The journey is at {place} today already.', { place: ROUTES[index].icon + ' ' + ROUTES[index].name }) }
   if (!S.toured.has(index)) return { text: '✈ ' + notYet(index) }
   S.trip = { index, day: dayKey(S.nowMs) }
   S.travelPick = null
   await $.store.set('trip', S.trip)
   tripMoved($)
   const place = ROUTES[index]
-  return { text: '✈ You fly to ' + place.icon + ' ' + place.name + ' for the day: its wild Pokémon and fishing, and the story and the errands waiting there, are yours till it ends.' }
+  return { text: '✈ ' + t('You fly to {place} for the day: its wild Pokémon and fishing, and the story and the errands waiting there, are yours till it ends.', { place: place.icon + ' ' + place.name }) }
 }
 
 // Why Fast Travel is shut still, and when it opens
-export const travelShut = () => "Fast Travel opens the first time a place you've worked a day at holds something for you, or once you've worked a day at each of Kanto's " + ROUTES.length + ' places: ' + S.tourCount + ' so far.'
+export const travelShut = () => t("Fast Travel opens the first time a place you've worked a day at holds something for you, or once you've worked a day at each of Kanto's {places} places: {count} so far.", { places: ROUTES.length, count: S.tourCount })
 
 // A place no trip goes to yet, as the journey comes there
 export function notYet(index) {
   const days = daysTo(ROUTES[index].name, realPlaceIndex())
-  return ROUTES[index].icon + ' ' + ROUTES[index].name + " isn't on your map yet: the journey comes there in " + days + (days === 1 ? ' day' : ' days') + ' of work.'
+  return days === 1 ? t("{place} isn't on your map yet: the journey comes there in {n} day of work.", { place: ROUTES[index].icon + ' ' + ROUTES[index].name, n: days }) : t("{place} isn't on your map yet: the journey comes there in {n} days of work.", { place: ROUTES[index].icon + ' ' + ROUTES[index].name, n: days })
 }
 
 // A trip begun or ended redraws the scene and the tabs, and the wild mon on its way stays
@@ -195,5 +196,5 @@ export async function mapCommand($) {
   const dex = saved && typeof saved === 'object' ? saved : {}
   const place = visitNow()
   const lines = ROUTES.map((p, i) => (p === place ? (tripIndex() === i ? '✈ ' : '▶ ') : '  ') + (i + 1 + '. ').padEnd(4) + p.name.padEnd(18) + (placeCaught(p, dex) + '/' + wildOf(p).length).padEnd(7) + p.icon + (someoneAt(p.name) ? ' 💬' : '') + (tripLeft() && S.toured.has(i) && i !== realPlaceIndex() ? ' ✈' : ''))
-  return { text: [placeLine(dex), 'Kanto, a place for each day of work:', ...lines].join('\n') }
+  return { text: [placeLine(dex), t('Kanto, a place for each day of work:'), ...lines].join('\n') }
 }

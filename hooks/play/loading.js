@@ -36,6 +36,7 @@ import { loadLook } from './looking.js'
 import { claimHatch, hatchStale } from './hatching.js'
 import { dueEvolution } from '../records.js'
 import { RESTORED_KEY, restoredOf } from '../backups.js'
+import { languageOf } from '../i18n.js'
 
 export async function loadPartyPicks($) {
   const saved = await $.store.get('partyPicks')
@@ -94,6 +95,7 @@ export async function loadSave($) {
   S.errands = errandsOf(await $.store.get('errands'))
   S.story = storyOf(await $.store.get('story'))
   S.toastsImportant = (await $.store.get('toasts')) === 'important'
+  S.language = languageOf(await $.store.get('language'))
   const focus = focusOf(await $.store.get('focus'))
   S.focusUntil = focus.until
   S.focusMinutes = focus.minutes

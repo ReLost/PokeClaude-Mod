@@ -13,6 +13,7 @@ import { foundEgg, savedEgg } from './hatching.js'
 import { note } from './journaling.js'
 import { tip } from './tips.js'
 import { toast } from './toasts.js'
+import { itemName, t } from '../i18n.js'
 
 async function savedPresents($) {
   return presentsOf(await $.store.get('presents'))
@@ -26,7 +27,7 @@ export async function wrap($, name, note = null) {
   await $.store.set('presents', S.presents)
   $.ui.invalidate('ui.render')
   const came = withArticle(presentName(present))
-  return came[0].toUpperCase() + came.slice(1) + ' came'
+  return t('{A} came', { A: came[0].toUpperCase() + came.slice(1), present: presentName(present) })
 }
 export const OPEN_HINT = ' for you! Press Open, or /pokemon open.'
 
@@ -38,9 +39,9 @@ export async function givePresent($, event, given) {
   if (S.cozy || !isOpen('bag') || (await $.store.get('eventGift')) === given) return
   await $.store.set('eventGift', given)
   const told = await wrap($, event.name)
-  toast($, '🎁 ' + told + (isAuto('open') ? '!' : OPEN_HINT))
+  toast($, '🎁 ' + told + (isAuto('open') ? '!' : t(OPEN_HINT)))
   note($, 'item', told)
-  tip($, 'present', 'Each event brings a present once a year. What is inside is drawn as you open it.')
+  tip($, 'present', t('Each event brings a present once a year. What is inside is drawn as you open it.'))
 }
 
 // The hidden debug present, /pokemon present [event], wrapped for the event named, its name's
@@ -51,7 +52,7 @@ export async function presentCommand($, wanted) {
   const names = [...EVENTS.map((event) => event.name), 'Birthday', MYSTERY]
   const name = wanted ? names.find((n) => n.toLowerCase().startsWith(wanted.toLowerCase())) : (activeEvent(await $.clock.now())?.name ?? names[0])
   if (!name) return { text: 'Unknown event "' + wanted + '". Pick one of ' + names.join(', ') + '.' }
-  return { text: '🎁 ' + (await wrap($, name)) + OPEN_HINT }
+  return { text: '🎁 ' + (await wrap($, name)) + t(OPEN_HINT) }
 }
 
 // The oldest present marked opening by this session, in the store, so no other session opens
@@ -67,13 +68,13 @@ export async function claimOpening($, presents) {
 // The oldest present, as last saved by any session, starts opening
 export async function openCommand($) {
   const presents = await savedPresents($)
-  if (presents.length === 0) return { text: 'You have no present to open. Each event brings one, once a year.' }
-  if (S.opening || presents[0].opening) return { text: 'The present is opening already!' }
-  if (!(await claimOpening($, presents))) return { text: 'The present is opening already!' }
+  if (presents.length === 0) return { text: t('You have no present to open. Each event brings one, once a year.') }
+  if (S.opening || presents[0].opening) return { text: t('The present is opening already!') }
+  if (!(await claimOpening($, presents))) return { text: t('The present is opening already!') }
   S.opening = { start: S.tick }
   S.opened = null
   $.ui.invalidate('ui.render')
-  return { text: 'You untie the ribbon...' }
+  return { text: t('You untie the ribbon...') }
 }
 
 // The present shakes for OPEN_TICKS and its lid flies off, then what was inside shows in its
@@ -108,18 +109,18 @@ async function unwrap($, present) {
   // A friend's words sent with it, told as it opens and kept in the journal
   if (typeof present.note === 'string' && present.note) {
     toast($, '💌 ' + present.note)
-    note($, 'item', 'A note in the Mystery box: ' + present.note)
+    note($, 'item', t('A note in the Mystery box: {note}', { note: present.note }))
   }
   const { items, eggs } = giftsOf(present.event) ?? NO_GIFTS
-  const inside = 'in the ' + presentName(present)
+  const inside = t('in the {present}', { present: presentName(present) })
   if (eggs.length > 0 && !(await savedEgg($)) && Math.random() < EGG_ODDS) {
     const dex = await $.store.get('dex')
-    if (S.opened) S.opened.found = 'an Egg'
-    await foundEgg($, giftEgg(eggs, dex && typeof dex === 'object' ? dex : {}, Math.random), 'An Egg was ' + inside + '!')
+    if (S.opened) S.opened.found = t('an Egg')
+    await foundEgg($, giftEgg(eggs, dex && typeof dex === 'object' ? dex : {}, Math.random), t('An Egg was {inside}!', { inside, present: presentName(present) }))
     return
   }
   const item = items[Math.floor(Math.random() * items.length)]
-  if (S.opened) S.opened.found = withArticle(item)
+  if (S.opened) S.opened.found = t('{an}', { an: withArticle(item), item: itemName(item) })
   await giveItem($, item, inside)
   $.ui.invalidate('ui.render')
 }

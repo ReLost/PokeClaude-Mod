@@ -18,10 +18,10 @@ export default function Name(props, surface) {
         paddingX: 1,
         children: [
           Text({ children: ['✏️ '] }),
-          Box({ flexGrow: 1, minWidth: 0, children: [Input({ key: 'trainer-name', placeholder: 'Your name', submitLabel: 'save', autoFocus: true, onSubmit: (value) => surface.post({ trainerName: value }) })] }),
+          Box({ flexGrow: 1, minWidth: 0, children: [Input({ key: 'trainer-name', placeholder: props.placeholder ?? 'Your name', submitLabel: props.submit ?? 'save', autoFocus: true, onSubmit: (value) => surface.post({ trainerName: value }) })] }),
         ],
       }),
-      Button({ key: 'skip-name', label: 'Skip', onPress: () => surface.post({ trainerName: '' }) }),
+      Button({ key: 'skip-name', label: props.skip ?? 'Skip', onPress: () => surface.post({ trainerName: '' }) }),
     ],
   })
 }

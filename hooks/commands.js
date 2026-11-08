@@ -10,6 +10,7 @@ import { isDead, isDown, isPetted } from './status.js'
 import { nextTm, TM_USES } from './tms.js'
 import { isAtBuddy } from './wild.js'
 import { SETTINGS } from './texts.js'
+import { t } from './i18n.js'
 
 // The /pokemon options that need nothing from the engine, and which options wait while
 // the mon evolves, eats, or enjoys a pet
@@ -28,15 +29,15 @@ export const waitsForCare = (asked) =>
 // don't wait on the mon
 export const buddyFights = (asked) => isAtBuddy(S.wild) && ['attack', 'catch'].includes(asked.split(' ')[0]) && asked !== 'attack list'
 
-export const evolvingReply = () => ({ text: nameOf(S.mon) + ' is evolving! /pokemon stop cancels it.' })
-export const careReply = () => ({ text: nameOf(S.mon) + (S.food ? ' is busy eating.' : ' is enjoying the pets.') + ' Try again in a moment.' })
+export const evolvingReply = () => ({ text: t('{name} is evolving! /pokemon stop cancels it.', { name: nameOf(S.mon) }) })
+export const careReply = () => ({ text: t(S.food ? '{name} is busy eating. Try again in a moment.' : '{name} is enjoying the pets. Try again in a moment.', { name: nameOf(S.mon) }) })
 
 // What stops the mon fighting now, as the command's reply, or null when it's free. A foe
 // in a buddy's row waits only on that buddy.
 export function battleWait() {
   if (S.wild?.asleep) return asleepFoeReply()
   const buddy = visitedBuddy()
-  if (buddy) return buddy.food !== null ? { text: nameOf(buddy.name) + ' is busy eating. Try again in a moment.' } : null
+  if (buddy) return buddy.food !== null ? { text: t('{name} is busy eating. Try again in a moment.', { name: nameOf(buddy.name) }) } : null
   if (S.evolving !== null) return evolvingReply()
   if (S.food !== null || isPetted()) return careReply()
   if (isDown()) return downReply()
@@ -44,21 +45,21 @@ export function battleWait() {
 }
 
 // What a sleeping foe gets you, as Snorlax does until it's woken
-export const asleepFoeReply = () => ({ text: 'The wild Snorlax is fast asleep. /compact, or a Poké Flute from your bag, would wake it.' })
+export const asleepFoeReply = () => ({ text: t('The wild Snorlax is fast asleep. /compact, or a Poké Flute from your bag, would wake it.') })
 
 export const waitsForEvolution = (asked) => S.evolving !== null && (MONS.includes(asked) || WAITS_FOR_EVOLUTION.includes(asked.split(' ')[0])) && !buddyFights(asked)
 
 // Drop a mon's record from the box, so it starts over at its first level with fresh
 // meters. The active mon stays on screen and starts over in place.
 export function releaseCommand(wanted) {
-  if (!wanted) return { text: 'Name the mon to release, like /pokemon release ' + S.mon + '. /pokemon box lists yours.' }
-  if (!MONS.includes(wanted)) return { text: 'Unknown mon "' + wanted + '". /pokemon box lists yours.' }
-  if (!S.stats[wanted] || isDead(wanted)) return { text: displayName(wanted) + ' isn\'t in your box.' }
+  if (!wanted) return { text: t('Name the mon to release, like /pokemon release {mon}. /pokemon box lists yours.', { mon: S.mon }) }
+  if (!MONS.includes(wanted)) return { text: t('Unknown mon "{mon}". /pokemon box lists yours.', { mon: wanted }) }
+  if (!S.stats[wanted] || isDead(wanted)) return { text: t("{name} isn't in your box.", { name: displayName(wanted) }) }
   const name = nameOf(wanted)
   delete S.stats[wanted]
-  if (wanted !== S.mon) return { text: 'You release ' + name + '. Bye-bye, ' + name + '!' }
+  if (wanted !== S.mon) return { text: t('You release {name}. Bye-bye, {name}!', { name }) }
   S.evolveDue = null
-  return { text: 'You release ' + name + '. Bye-bye, ' + name + '! A fresh ' + displayName(S.mon) + ' takes its place.' }
+  return { text: t('You release {name}. Bye-bye, {name}! A fresh {species} takes its place.', { name, species: displayName(S.mon) }) }
 }
 
 export const NICKNAME_MAX = 12
@@ -71,20 +72,20 @@ export function nicknameCommand(wanted) {
   const species = displayName(S.mon)
   const nickname = cleanNickname(wanted)
   if (!nickname) {
-    const now = S.stats[S.mon]?.nickname ? species + ' goes by ' + S.stats[S.mon].nickname + '. ' : ''
-    return { text: now + 'Name it with /pokemon nickname <name>, up to ' + NICKNAME_MAX + ' characters.' }
+    const now = S.stats[S.mon]?.nickname ? t('{species} goes by {nickname}. ', { species, nickname: S.stats[S.mon].nickname }) : ''
+    return { text: now + t('Name it with /pokemon nickname <name>, up to {max} characters.', { max: NICKNAME_MAX }) }
   }
-  if ([...nickname].length > NICKNAME_MAX) return { text: 'That\'s too long. A nickname fits ' + NICKNAME_MAX + ' characters.' }
+  if ([...nickname].length > NICKNAME_MAX) return { text: t("That's too long. A nickname fits {max} characters.", { max: NICKNAME_MAX }) }
   const old = S.stats[S.mon]?.nickname
   if (moveKey(nickname) === moveKey(species) || moveKey(nickname) === moveKey(S.mon)) {
-    if (!old) return { text: species + ' has no nickname.' }
+    if (!old) return { text: t('{species} has no nickname.', { species }) }
     const { nickname: _, ...rest } = S.stats[S.mon]
     if (Object.keys(rest).length > 0) S.stats[S.mon] = rest
     else delete S.stats[S.mon]
-    return { text: old + ' is just ' + species + ' again.' }
+    return { text: t('{old} is just {species} again.', { old, species }) }
   }
   S.stats[S.mon] = { ...S.stats[S.mon], nickname }
-  return { text: (old ?? species) + ' is now ' + nickname + '!' }
+  return { text: t('{old} is now {nickname}!', { old: old ?? species, nickname }) }
 }
 
 export const FALLBACK_MOVES = [{ name: 'Tackle', effect: 'tackle' }]
@@ -96,39 +97,39 @@ export function movesText(name) {
   const known = knownMoves(name)
   const moves = known.length > 0 ? known : FALLBACK_MOVES
   const next = nextTm(S.stats[name], known.map((m) => m.name))
-  const tm = next ? ' Next TM: ' + next.move + ', ' + next.calls + '/' + TM_USES + ' calls.' : ''
-  return { text: nameOf(name) + ' knows ' + moves.map(moveLabel).join(', ') + '.' + tm }
+  const tm = next ? t(' Next TM: {move}, {calls}/{uses} calls.', { move: next.move, calls: next.calls, uses: TM_USES }) : ''
+  return { text: t('{name} knows {moves}.', { name: nameOf(name), moves: moves.map(moveLabel).join(', ') }) + tm }
 }
 
 // Play a random move, or the one named, and announce it. "list" lists the moves instead.
 export function attackCommand(wanted) {
   const name = nameOf(S.mon)
   if (wanted === 'list') return movesText(S.mon)
-  if (S.wild?.ghost) return { text: 'Nothing touches the Ghost. The Silph Scope, from the Rocket Hideout in Celadon City, would show what it is.' }
+  if (S.wild?.ghost) return { text: t('Nothing touches the Ghost. The Silph Scope, from the Rocket Hideout in Celadon City, would show what it is.') }
   if (visitedBuddy() && S.wild.phase === 'battle') return buddyAttackCommand(visitedBuddy(), wanted)
-  if (S.attack) return { text: name + ' is still attacking.' }
-  if (S.food) return { text: name + ' is busy eating.' }
+  if (S.attack) return { text: t('{name} is still attacking.', { name }) }
+  if (S.food) return { text: t('{name} is busy eating.', { name }) }
   const known = knownMoves(S.mon)
   const moves = known.length > 0 ? known : FALLBACK_MOVES
   // Facing a foe, a random move is one that reaches it, and any such move is aimed at it
   const battle = S.wild?.phase === 'battle'
   const pool = battle && !wanted ? foeMoves() : moves
   const move = wanted ? moves.find((m) => moveKey(m.name) === moveKey(wanted)) : pool[Math.floor(Math.random() * pool.length)]
-  if (!move) return { text: name + ' doesn\'t know "' + wanted + '". Its moves: ' + moves.map((m) => m.name).join(', ') + '.' }
+  if (!move) return { text: t('{name} doesn\'t know "{move}". Its moves: {moves}.', { name, move: wanted, moves: moves.map((m) => m.name).join(', ') }) }
   startAttack(move, { foe: battle && aimsAhead(move) })
   if (!battle) mimicLead(move)
-  return { text: name + ' used ' + move.name + '!' + (move.text ? '\n' + move.text : '') }
+  return { text: t('{name} used {move}!', { name, move: move.name }) + (move.text ? '\n' + t(move.text) : '') }
 }
 
 // /pokemon attack while a foe is in a buddy's row: that buddy uses a move at it from its
 // home, a random one that reaches it or the one named, if it can
 function buddyAttackCommand(buddy, wanted) {
   const name = nameOf(buddy.name)
-  if (buddy.attack) return { text: name + ' is still attacking.' }
-  if (!isBuddyHome(buddy)) return { text: name + " isn't ready to face the " + wildName() + ' yet.' }
+  if (buddy.attack) return { text: t('{name} is still attacking.', { name }) }
+  if (!isBuddyHome(buddy)) return { text: t("{name} isn't ready to face the {wild} yet.", { name, wild: wildName() }) }
   const moves = foeMoves(buddy.name)
   const move = wanted ? moves.find((m) => moveKey(m.name) === moveKey(wanted)) : moves[Math.floor(Math.random() * moves.length)]
-  if (!move) return { text: name + " can't reach the foe with \"" + wanted + '". Moves that can: ' + moves.map((m) => m.name).join(', ') + '.' }
+  if (!move) return { text: t('{name} can\'t reach the foe with "{move}". Moves that can: {moves}.', { name, move: wanted, moves: moves.map((m) => m.name).join(', ') }) }
   startBuddyAttack(buddy, move)
-  return { text: name + ' used ' + move.name + '!' + (move.text ? '\n' + move.text : '') }
+  return { text: t('{name} used {move}!', { name, move: move.name }) + (move.text ? '\n' + t(move.text) : '') }
 }

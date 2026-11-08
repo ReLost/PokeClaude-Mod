@@ -7,13 +7,14 @@ import { presentsOf } from '../present.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { fleeingWild } from '../wild.js'
+import { t } from '../i18n.js'
 
 // Why the mode can't change just now, or null: an Egg hatching or a present opening, which
 // Cozy would set aside half done
 export function modeBusy() {
-  if (S.hatching) return 'Wait for the Egg to finish hatching.'
-  if (S.wild?.gym) return 'Finish the battle with the trainer first, or give it up with /pokemon run.'
-  if (S.opening || S.opened) return 'Wait for the present to finish opening.'
+  if (S.hatching) return t('Wait for the Egg to finish hatching.')
+  if (S.wild?.gym) return t('Finish the battle with the trainer first, or give it up with /pokemon run.')
+  if (S.opening || S.opened) return t('Wait for the present to finish opening.')
   return null
 }
 

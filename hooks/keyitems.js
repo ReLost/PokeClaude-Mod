@@ -6,6 +6,7 @@
 
 import { S } from './state.js'
 import { isWon } from './story.js'
+import { itemName, t } from './i18n.js'
 
 const badges = () => Object.keys(S.gyms).length
 
@@ -50,9 +51,9 @@ export const hasKey = (key) => !S.cozy && KEY_ITEMS[key].earned()
 export function keyItemsHeld() {
   const ball = ballNow()
   return [
-    ...(ball.badges > 0 ? [{ name: ball.name, does: ball.does }] : []),
-    ...(hasMasterBall() ? [{ name: 'Master Ball', label: 'Master Ball' + (masterBallsLeft() > 1 ? ' ×' + masterBallsLeft() : ''), does: MASTER_BALL.does }] : []),
-    ...Object.values(KEY_ITEMS).filter((item) => item.earned()).map(({ name, does }) => ({ name, does })),
+    ...(ball.badges > 0 ? [{ name: ball.name, does: t(ball.does) }] : []),
+    ...(hasMasterBall() ? [{ name: 'Master Ball', label: 'Master Ball' + (masterBallsLeft() > 1 ? ' ×' + masterBallsLeft() : ''), does: t(MASTER_BALL.does) }] : []),
+    ...Object.values(KEY_ITEMS).filter((item) => item.earned()).map(({ name, does }) => ({ name, does: t(does) })),
   ]
 }
 
@@ -61,9 +62,9 @@ export function keyItemsHeld() {
 export function keyItemsComing() {
   const ball = BALLS.find((b) => b.badges > ballNow().badges)
   return [
-    ...(ball ? [ball.name + ' ' + ball.when] : []),
-    ...(isWon(S.story, 'silph') ? [] : ['Master Ball from Silph Co.']),
-    ...(S.league.fame.length > 0 ? [] : ['Master Ball with the Hall of Fame']),
-    ...Object.values(KEY_ITEMS).filter((item) => !item.earned()).map((item) => item.name + ' ' + item.when),
+    ...(ball ? [ball.name + ' ' + t(ball.when)] : []),
+    ...(isWon(S.story, 'silph') ? [] : [t('Master Ball from Silph Co.')]),
+    ...(S.league.fame.length > 0 ? [] : [t('Master Ball with the Hall of Fame')]),
+    ...Object.values(KEY_ITEMS).filter((item) => !item.earned()).map((item) => itemName(item.name) + ' ' + t(item.when)),
   ]
 }

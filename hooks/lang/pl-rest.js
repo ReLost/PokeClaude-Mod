@@ -1,0 +1,340 @@
+// The Polish words of the texts the other parts share and build from: a mon's condition and
+// friendship, items' and key items' words, Eggs, friends, the garden, the journey and Kanto's
+// places, the modes' asides, and the toasts left between the parts; as lang/pl.js joins them.
+
+import { plural } from './plural.js'
+import { typePl } from './types-pl.js'
+import { leaderTitled, ofWhom } from './cases.js'
+import { EVENT_NAMES, eventPresent } from './events-pl.js'
+
+const TURNS = (n) => n + ' ' + plural(n, 'turę', 'tury', 'tur')
+const WORK_DAYS = (v) => 'za ' + v.n + ' ' + plural(v.n, 'dzień', 'dni', 'dni') + ' pracy'
+const DAYS_AGO = (v) => v.n + ' ' + plural(v.n, 'dzień', 'dni', 'dni') + ' temu'
+const BACKUPS = (v) => v.n + ' ' + plural(v.n, 'backup', 'backupy', 'backupów') + ', najnowszy ' + v.ago
+const SAVE_SUMMARY = (v) => v.mons + ' ' + plural(v.mons, 'mon', 'mony', 'monów') + ', złapane ' + v.caught + ' ze 151, ' + v.backups
+const COLUMNS = (v) => v.n + ' ' + plural(v.n, 'kolumna', 'kolumny', 'kolumn')
+const UNREADABLE = 'Nieczytelne wpisy w Boxie, odłożone na bok ({n}): {names}.'
+const LOOKING_FOR_YOU = (when) => '{side} szuka Cię, ' + when
+
+export const PL_REST = {
+  '🎓 Trainer Lv. {level}! Open now: {opens}.': '🎓 Poziom trenera {level}! Odblokowane: {opens}.',
+  'Trainer Lv. {level}: {opens}': 'Poziom trenera {level}: {opens}',
+  // A mon's condition, and what a command it can't do says
+  'ran away': 'uciekł',
+  healing: 'w leczeniu',
+  '{name} ran away. It may turn up in the wild.': '{name} uciekł. Może jeszcze pojawić się w dziczy.',
+  "{name} is resting at the Pokémon Center. It's back in {minutes} min.": '{name} odpoczywa w Centrum Pokémon. Wróci za {minutes} min.',
+  '{name} has fainted. /pokemon revive takes it to a Pokémon Center.': '{name} zemdlał. /pokemon revive zabierze go do Centrum Pokémon.',
+  ' Wait for it before switching.': ' Poczekaj na niego, zanim zmienisz mona.',
+  ' (from {name})': ' (od {name})',
+
+  // What Cozy mode sets aside, and why the mode can't change just now
+  '{things} {verb} set aside in Cozy mode. /pokemon mode trainer brings them back as they were.':
+    '{things}: tryb Cozy odkłada to na bok. /pokemon mode trainer przywraca wszystko tak, jak było.',
+  Items: 'Przedmioty',
+  Presents: 'Prezenty',
+  'Mystery boxes': 'Tajemnicze prezenty',
+  Trades: 'Wymiany',
+  'Thanks and cheers': 'Podziękowania i doping',
+  'The garden and its berries': 'Ogród i jego jagody',
+  'The Bicycle': 'Rower',
+  'Released mons': 'Wypuszczanie monów',
+  'Routes and the map': 'Trasy i mapa',
+  'The Friends tab': 'Zakładka Znajomi',
+  'The Trainer Card tab': 'Zakładka Karta Trenera',
+  'The Party tab': 'Zakładka Drużyna',
+  'Wait for the Egg to finish hatching.': 'Poczekaj, aż jajko skończy się wykluwać.',
+  'Finish the battle with the trainer first, or give it up with /pokemon run.': 'Najpierw dokończ walkę z trenerem albo poddaj ją przez /pokemon run.',
+  'Wait for the present to finish opening.': 'Poczekaj, aż prezent skończy się otwierać.',
+
+  // Choosing a partner
+  'Nice to meet you, {name}!': 'Miło Cię poznać, {name}!',
+  'Pika pika! Someone wants to come along.': 'Pika pika! Ktoś chce iść z Tobą.',
+  'Choose your partner: /pokemon choose {starters}.': 'Wybierz partnera: /pokemon choose {starters}.',
+  'You chose your partner already. /pokemon box lists your mons.': {
+    boy: 'Już wybrałeś partnera. /pokemon box wypisuje Twoje mony.',
+    girl: 'Już wybrałaś partnera. /pokemon box wypisuje Twoje mony.',
+  },
+  'You chose {name} as your partner': { boy: 'Wybrałeś {name} na partnera', girl: 'Wybrałaś {name} na partnera' },
+  'Click {name} to pet it, and the berry by its meters feeds it. Keep both meters up and it stays happy.':
+    'Kliknij {name}, żeby go pogłaskać, a jagoda przy wskaźnikach go nakarmi. Trzymaj oba wskaźniki wysoko, a będzie szczęśliwy.',
+  ' When is your birthday? /pokemon birthday 07-29 saves it, for a party and a present, or /pokemon birthday skip.':
+    ' Kiedy masz urodziny? /pokemon birthday 07-29 je zapisze, na imprezę i prezent, albo /pokemon birthday skip.',
+  '{name} is your partner! Raise it, and catch more to show them too.': '{name} jest Twoim partnerem! Wychowuj go i łap kolejne mony, żeby też je pokazywać.',
+
+  // What each item does, and the Bag in the terminal
+  'Evolves {mons}, as a trade would': 'Ewoluuje {mons}, jak zrobiłaby to wymiana',
+  'Evolves {mons}': 'Ewoluuje {mons}',
+  '✨ Evolve into {mon}': '✨ Ewoluuj w {mon}',
+  'Raises a mon a level': 'Podnosi mona o poziom',
+  "Doubles the XP the mon on show earns, and its buddies' share of it, for {n} turns": (v) => 'Podwaja XP wystawionego mona i udział w nim jego buddy przez ' + TURNS(v.n),
+  'Doubles the friendship the mon on show gains for {n} turns': (v) => 'Podwaja przyjaźń, którą zyskuje wystawiony mon, przez ' + TURNS(v.n),
+  'Held, it keeps a mon from evolving. Use it again to take it back': 'Trzymany nie pozwala monowi ewoluować. Użyj go ponownie, by go zabrać',
+  'Wakes a sleeping Snorlax, and plays on, never used up': 'Budzi śpiącego Snorlaxa i gra dalej, nigdy się nie zużywa',
+  'The Cinnabar Lab brings it back to life as {mon}, on a Cinnabar Mansion day': 'Cinnabar Lab przywraca go do życia jako {mon}, w dniu Cinnabar Mansion',
+  'Gives a mon back {hp} HP': 'Przywraca monowi {hp} HP',
+  'Wakes a fainted mon at once with half its HP, no Pokémon Center needed': 'Od razu cuci omdlałego mona z połową HP, bez Centrum Pokémon',
+  'Wakes a fainted mon at once with all its HP': 'Od razu cuci omdlałego mona z pełnym HP',
+  'Grown in your garden. The next feed uses one, and it fills twice as much as a berry tossed from nowhere':
+    'Wyhodowana w Twoim ogrodzie. Następne karmienie zużywa jedną, a syci dwa razy bardziej niż jagoda rzucona znikąd',
+  "Leader {leader}'s TM. Teaches {move} to a mon that doesn't know it yet": (v) => 'TM ' + ofWhom(leaderTitled(v.leader)) + '. Uczy mona ruchu ' + v.move + ', jeśli jeszcze go nie zna',
+  'Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.':
+    'Twój Plecak jest pusty. Przedmioty pojawiają się ze złapań, naprawionych Bugów, wyklutych jajek i odblokowań Karty Trenera.',
+  'Your bag:': 'Twój Plecak:',
+  '/pokemon use <item> [mon] uses one.': '/pokemon use <item> [mon] używa jednego.',
+  'from {item}': 'z {item}',
+
+  // Key items and rods: what they do, and when they come
+  'Holds a mon half again as well as a Poké Ball': 'Łapie o połowę skuteczniej niż Pokéball',
+  'Holds a mon twice as well as a Poké Ball': 'Łapie dwa razy skuteczniej niż Pokéball',
+  'Kept for Mewtwo or Mew, whom it holds for sure, once': 'Tylko na Mewtwo albo Mew: łapie na pewno, jednorazowo',
+  'At places with water, more of their own mons, and now and then a Lapras': 'W miejscach z wodą więcej ich własnych monów, a czasem Lapras',
+  'At caves, more of their own mons': 'W jaskiniach więcej ich własnych monów',
+  "Pickup finds something every 30 turns, not 50, and a place's own item one time in two": 'Pickup znajduje coś co 30 tur, nie co 50, a przedmiot danego miejsca co drugi raz',
+  'A wild mon of a species you have is passed over one time in two, so new ones come more': 'Dziki mon gatunku, który już masz, jest pomijany co drugi raz, więc nowe przychodzą częściej',
+  "The Safari Zone's rarest mons come on its days": 'Najrzadsze mony Safari Zone przychodzą w jego dni',
+  'Wild mons come every 15 to 30 minutes of work, not 20 to 40': 'Dzikie mony przychodzą co 15 do 30 minut pracy, nie co 20 do 40',
+  'Shows what the ghosts at the Pokémon Tower are': 'Pokazuje, czym są duchy w Pokémon Tower',
+  'with the second badge': 'z drugą odznaką',
+  'with the third badge': 'z trzecią odznaką',
+  'with the fifth badge': 'z piątą odznaką',
+  'with the sixth badge': 'z szóstą odznaką',
+  'with the Hall of Fame': 'z Hall of Fame',
+  'at 10 species caught': 'przy 10 złapanych gatunkach',
+  'at 30 species caught': 'przy 30 złapanych gatunkach',
+  'at 50 species caught': 'przy 50 złapanych gatunkach',
+  'from the Rocket Hideout': 'z Kryjówki Zespołu R',
+  'Master Ball from Silph Co.': 'Master Ball od Silph Co.',
+  'Master Ball with the Hall of Fame': 'Master Ball z Hall of Fame',
+  'a bite one time in three, mostly a Magikarp': 'branie co trzeci raz, głównie Magikarp',
+  "a bite one time in two, the place's Water types": 'branie co drugi raz, mony typu wodnego z danego miejsca',
+  'a bite two times in three, now and then a Dratini': 'branie dwa razy na trzy, czasem Dratini',
+  '{does}, at {places} on a tool call of a minute or more.': '{does}, w miejscach: {places}, przy wywołaniu narzędzia trwającym minutę lub dłużej.',
+  ' The {rod} comes {when}.': ' {rod} przyjdzie {when}.',
+
+  // The Egg
+  "Sounds come from inside! It's going to hatch soon!": 'Ze środka dochodzą dźwięki! Zaraz się wykluje!',
+  'It wobbles now and then. It may be close to hatching.': 'Czasem się chwieje. Może być blisko wyklucia.',
+  'It moves around inside sometimes.': 'Czasem coś się w nim rusza.',
+  'It looks like it will take a while to hatch.': 'Wygląda na to, że wyklucie trochę potrwa.',
+  'Oh? It is hatching!': 'Oho? Wykluwa się!',
+  "It's ready to hatch!": 'Jest gotowe do wyklucia!',
+  'A shiny {name} hatched!': 'Wykluł się shiny {name}!',
+  'A {name} hatched!': 'Wykluł się {name}!',
+
+  // Presents
+  'Birthday present': 'Prezent urodzinowy',
+  'Mystery box': 'Tajemniczy prezent',
+  '{event} present': (v) => eventPresent(v.event),
+  ...EVENT_NAMES,
+  'an Egg': 'jajko',
+  '{an}': '{item}',
+  ', {n} more waiting': ', czeka jeszcze {n}',
+  'Inside was {found}!': 'W środku było: {found}!',
+  'Inside: {found}!': 'W środku: {found}!',
+  'Opening...': 'Otwieranie…',
+  'The ribbon comes undone...': 'Wstążka się rozwiązuje…',
+  'What could be inside?': 'Co może być w środku?',
+  'Event decorations': 'Dekoracje wydarzenia',
+
+  // A move's words
+  'Coins scattered everywhere!': 'Monety rozsypały się wszędzie!',
+  'It started sleeping!': 'Zasnął!',
+  'But nothing happened!': 'Ale nic się nie stało!',
+
+  // Friends and bonds
+  'Lv. {level} · {badges} 🏅 · {caught} caught': 'Lv. {level} · {badges} 🏅 · złapane: {caught}',
+  Acquaintance: 'Znajomy',
+  Pal: 'Kumpel',
+  acquainted: 'znajomi',
+  Pals: 'kumple',
+  '💞 You and {name} are {together} now!': (v) => '💞 Ty i ' + v.name + ' – teraz ' + v.together.toLowerCase() + '!',
+  "👋 {friend}'s {mon} came to say hi!": '👋 {mon} od {friend} wpadł się przywitać!',
+  "left by {friend}'s {mon}": 'zostawiony przez {mon} od {friend}',
+
+  // The journey under the Trainer Card
+  Story: 'Fabuła',
+  ' places': ' miejsc',
+  '⭐ Trainer {words}': '⭐ Trener {words}',
+  '📕 {n} species still to catch': (v) => '📕 Jeszcze ' + v.n + ' ' + plural(v.n, 'gatunek', 'gatunki', 'gatunków') + ' do złapania',
+
+  // Kanto's places, and who waits along the way
+  'Your journey starts at Route 1 with your next turn of work.': 'Twoja podróż zaczyna się na Route 1 z następną turą pracy.',
+  ' The Safari Pass brings more.': ' Wejściówka Safari przyniesie więcej.',
+  '✈ On a trip to {place}. ': '✈ Wycieczka: {place}. ',
+  'Today: {place}. ': 'Dziś: {place}. ',
+  'Not caught here yet: {mons}.': 'Jeszcze tu niezłapane: {mons}.',
+  'Every mon of it caught ✓': 'Wszystkie tutejsze mony złapane ✓',
+  'today, on your trip': 'dziś, na wycieczce',
+  today: 'dziś',
+  'in {n} day of work': WORK_DAYS,
+  'in {n} days of work': WORK_DAYS,
+  ', or ✈ on a trip': ' albo ✈ na wycieczce',
+  'Kanto, a place for each day of work:': 'Kanto, jedno miejsce na każdy dzień pracy:',
+  '💬 Someone waits at {place}, ': '💬 Ktoś czeka w miejscu {place}, ',
+  "after Brock's badge": 'po odznace Brocka',
+  "after Sabrina's badge": 'po odznace Sabriny',
+  "after Lt. Surge's badge": "po odznace Lt. Surge'a",
+  'Your rival Blue': 'Twój rywal Blue',
+  'Team Rocket': 'Zespół R',
+  'A restless ghost': 'Niespokojny duch',
+  '{side} {is} looking for you, from your next day of work': LOOKING_FOR_YOU('od następnego dnia pracy'),
+  '{side} {is} looking for you, any encounter now': LOOKING_FOR_YOU('w każdym spotkaniu od teraz'),
+  '{side} waits at {place}, {when}': '{side} czeka w miejscu {place}, {when}',
+  '{side} was seen at {place}, {when}': '{side}: widziano w miejscu {place}, {when}',
+  'The journey is here today.': 'Podróż jest tu dzisiaj.',
+  'The journey comes here the next day of work.': 'Podróż dotrze tu następnego dnia pracy.',
+  'The journey comes here in {n} days of work.': 'Podróż dotrze tu za {n} dni pracy.',
+  'Someone here could use a hand.': 'Komuś tutaj przyda się pomoc.',
+  'A familiar face waits here.': 'Czeka tu znajoma twarz.',
+  'Something shady is going on here.': 'Dzieje się tu coś podejrzanego.',
+  '{place} · {caught}/{total} caught': '{place} · złapane {caught}/{total}',
+  'Caught: {mons}': 'Złapane: {mons}',
+  'Caught: none yet': 'Złapane: jeszcze żadne',
+  'Missing: {mons}': 'Brakuje: {mons}',
+  ' 💬 {who} is here.': ' 💬 {who} jest tutaj.',
+  ' {side} {is} here.': ' {side} jest tutaj.',
+
+  // The garden
+  Empty: 'Pusta',
+  ', ripe': ', dojrzała',
+  'Your garden:': 'Twój Ogród:',
+  '  Plot {n}: {plot}': '  Grządka {n}: {plot}',
+  'Each tool call that works waters every plot. ': 'Każde udane wywołanie narzędzia podlewa każdą grządkę. ',
+  'Auto garden plants and picks them for you; /pokemon autogarden turns it off.': 'Automatyczny ogród sadzi i zbiera za Ciebie; /pokemon autogarden go wyłącza.',
+  'Plant and pick them in the Garden tab, or /pokemon autogarden does it for you.': 'Sadź i zbieraj w zakładce Ogród albo /pokemon autogarden zrobi to za Ciebie.',
+
+  // Evolving
+  'What? {name} is evolving!': 'Co? {name} ewoluuje!',
+  "An evolution plays out over the scene. /pokemon stop calls it off, if you'd rather your mon waited.":
+    'Ewolucja rozgrywa się na scenie. /pokemon stop ją przerywa, jeśli wolisz, żeby Twój mon poczekał.',
+  "Couldn't fetch {into}, so {name} waits to evolve. /pokemon evolve tries again.": 'Nie udało się pobrać {into}, więc {name} czeka z ewolucją. /pokemon evolve spróbuje ponownie.',
+  '{name} evolved into {into}': '{name} ewoluował w {into}',
+  'back, as the evolution stopped': 'z powrotem, bo ewolucja została przerwana',
+
+  // Your trainer's look
+  'That look is a preset already.': 'Ten wygląd już jest presetem.',
+  '{n} presets are kept already: ✕ one to make room.': (v) => 'Masz już ' + v.n + ' ' + plural(v.n, 'preset', 'presety', 'presetów') + ': usuń jeden ✕, by zrobić miejsce.',
+  'Your trainer is made on the desktop: /pokemon look there opens it in a tab.': 'Trenera tworzysz na desktopie: /pokemon look otwiera tam kreator w zakładce.',
+  'Make your trainer in the Your Trainer tab.': 'Stwórz trenera w zakładce Twój trener.',
+
+  // The save's check, for /pokemon check and Settings
+  'just now': 'przed chwilą',
+  '{n} min ago': '{n} min temu',
+  '{n} h ago': '{n} h temu',
+  '{n} day ago': DAYS_AGO,
+  '{n} days ago': DAYS_AGO,
+  'The box holds no mons.': 'W Boxie nie ma żadnych monów.',
+  '{n} box entry is unreadable and left aside: {names}.': UNREADABLE,
+  '{n} box entries are unreadable and left aside: {names}.': UNREADABLE,
+  'The Pokédex is unreadable.': 'Pokédex jest nieczytelny.',
+  'No backups yet: /pokemon backup makes one.': 'Brak backupów: /pokemon backup zrobi pierwszy.',
+  'The newest backup is {ago}: /pokemon backup makes a fresh one.': 'Najnowszy backup powstał {ago}: /pokemon backup zrobi świeży.',
+  'no backups': 'brak backupów',
+  '{n} backup, newest {ago}': BACKUPS,
+  '{n} backups, newest {ago}': BACKUPS,
+  '{mons} mon, {caught} of 151 caught, {backups}': SAVE_SUMMARY,
+  '{mons} mons, {caught} of 151 caught, {backups}': SAVE_SUMMARY,
+  '✅ Your save is healthy: ': '✅ Twój save jest w porządku: ',
+  '⚠ Your save: ': '⚠ Twój save: ',
+
+  // A photo, the Shiny Charm, the pane's width, a Pokédex entry
+  'No home folder to save the photo in.': 'Brak folderu domowego na zdjęcie.',
+  '📷 Photo saved to {path} and opened.': '📷 Zdjęcie zapisane w {path} i otwarte.',
+  '📷 Photo saved to {path}.': '📷 Zdjęcie zapisane w {path}.',
+  '✨ Every Pokémon but Mew caught! Professor Oak gives you the Shiny Charm: shiny Pokémon turn up three times as often.':
+    '✨ Złapane wszystkie Pokémony poza Mew! Profesor Oak daje Ci Shiny Charm: shiny Pokémony pojawiają się trzy razy częściej.',
+  'Got the Shiny Charm for a Pokédex complete but for Mew': 'Shiny Charm za Pokédex pełny poza Mew',
+  '{n} columns (auto)': (v) => COLUMNS(v) + ' (auto)',
+  '{n} columns': COLUMNS,
+  ', drawn at {n}': ', rysowany na {n}',
+  'Pane width: {width}{drawn}. Change it with /pokemon width <columns|auto>.': 'Szerokość panelu: {width}{drawn}. Zmienisz ją przez /pokemon width <columns|auto>.',
+  'Pane width must be a whole number of columns, or auto.': 'Szerokość panelu musi być całkowitą liczbą kolumn albo auto.',
+  'Pane width set to {width}.': 'Szerokość panelu ustawiona na {width}.',
+  'Reading its entry…': 'Wczytuję wpis…',
+  "Its entry couldn't be read. Click it to try again.": 'Nie udało się wczytać wpisu. Kliknij, by spróbować ponownie.',
+
+  // The pane's and the band's replies, the buttons' tips and replies, the special mons' stories, the mon of the day,
+  // the League's fixes, the welcome in the terminal, Professor Oak's name, and /pokemon new's failures
+  // The mon moving between the band and its pane
+  '{name} is above the prompt, where it shows once you send your next message.': '{name} jest nad polem wiadomości, gdzie pokaże się, gdy wyślesz kolejną wiadomość.',
+  '{name} is back above the prompt, where it shows once you send your next message.': '{name} wraca nad pole wiadomości, gdzie pokaże się, gdy wyślesz kolejną wiadomość.',
+  '{name} is back above the prompt.': '{name} wraca nad pole wiadomości.',
+  "{name}'s pane is open but waits for a wider terminal. /pokemon pane brings it back to the band.":
+    'Panel mona {name} jest otwarty, ale czeka na szerszy terminal. /pokemon pane przenosi go z powrotem na pasek.',
+  '{name} moved to a pane above the prompt. It docks beside the transcript in the fullscreen layout. /pokemon pane brings it back to the band.':
+    '{name} przenosi się do panelu nad polem wiadomości. W układzie pełnoekranowym panel staje obok rozmowy. /pokemon pane przenosi go z powrotem na pasek.',
+  '{name} moved to a pane beside the transcript. /pokemon pane brings it back to the band.': '{name} przenosi się do panelu obok rozmowy. /pokemon pane przenosi go z powrotem na pasek.',
+  Band: 'Pasek',
+  Pane: 'Panel',
+  // The mon of the day, in the Pokédex
+  '🌟 Mon of the day: {name}, caught ✓': '🌟 Mon dnia: {name}, złapany ✓',
+  '🌟 Mon of the day: {name}, turning up more often today.': '🌟 Mon dnia: {name}, dziś pojawia się częściej.',
+  // Why a special mon came, kept with its first catch
+  'the skill {name}': 'skilla {name}',
+  'the MCP tool {name} ({server})': 'narzędzia MCP {name} ({server})',
+  'Came to sleep in the way with the context {percent}% full': 'Przyszedł spać na drodze, gdy kontekst był pełny w {percent}%',
+  'Came on answered turn {turns}': 'Przyszedł w turze z odpowiedzią nr {turns}',
+  'Came once every other mon was caught': 'Przyszedł, gdy wszystkie inne mony były złapane',
+  'Came when Claude first used {tool}': 'Przyszedł, gdy Claude pierwszy raz użył {tool}',
+  'Came after Claude thought for {time}': 'Przyszedł, gdy Claude myślał przez {time}',
+  'Dug up from {file}, untouched since {day}': 'Wykopany z {file}, nieruszanego od {day}',
+  'Came after {time} of work with no failed call': 'Przyszedł po {time} pracy bez nieudanego wywołania',
+  'Came in the rain, after {n} failed calls': (v) => 'Przyszedł w deszczu, po ' + v.n + ' ' + plural(v.n, 'nieudanym wywołaniu', 'nieudanych wywołaniach', 'nieudanych wywołaniach'),
+  "Came in Winter's snow": 'Przyszedł w śniegu podczas Zimy',
+  "Came with the fireworks of New Year's {year}": 'Przyszedł z fajerwerkami na Nowy Rok {year}',
+  'Came on a Friday afternoon': 'Przyszedł w piątkowe popołudnie',
+  'Came in a downpour of {n} errors': (v) => 'Przyszedł w ulewie ' + v.n + ' ' + plural(v.n, 'błędu', 'błędów', 'błędów'),
+  'Hid as a wild {name} until it was found out': 'Udawał dzikiego {name}, dopóki go nie przejrzano',
+  'Came at {place}': 'Przyszedł w miejscu {place}',
+  ', in {project}': ', w projekcie {project}',
+  ', as you asked: "{prompt}"': ', na Twoją prośbę: „{prompt}”',
+  // The League's fixes to the team, as buttons
+  'Swap {from} → {to}': 'Zamień {from} → {to}',
+  'Show {name}': 'Pokaż {name}',
+  'Add {name}': 'Dodaj {name}',
+  // The buttons' tips and replies
+  'Photo of the scene': 'Zdjęcie sceny',
+  '{minutes} min of focus left, click to stop': 'Zostało {minutes} min skupienia, kliknij, by zakończyć',
+  'Focus for {minutes} min': 'Skupienie na {minutes} min',
+  Catch: 'Złap',
+  Attack: 'Atak',
+  'No photos yet: a 📷 or a saved card makes the folder.': 'Nie ma jeszcze zdjęć: folder powstanie po 📷 albo zapisaniu karty.',
+  'No home folder to keep pictures in.': 'Brak folderu domowego na obrazki.',
+  'That Restore was a while ago. Press it again to be sure.': '„Przywróć” było jakiś czas temu. Naciśnij je jeszcze raz, by mieć pewność.',
+  'That backup was written over since. Pick one again.': 'Ten backup został w międzyczasie nadpisany. Wybierz jeszcze raz.',
+  "{name} holds an Everstone, so it won't evolve.": '{name} trzyma Everstone, więc nie ewoluuje.',
+  '{name} is busy right now. Try again in a moment.': '{name} jest teraz zajęty. Spróbuj za chwilę.',
+  'Your friend code is on your clipboard.': 'Twój kod znajomego jest w schowku.',
+  'The line to send is on your clipboard.': 'Linijka do wysłania jest w schowku.',
+  'The code to send is on your clipboard.': 'Kod do wysłania jest w schowku.',
+  'The thank-you to send is on your clipboard.': 'Podziękowanie do wysłania jest w schowku.',
+  'The cheer to send is on your clipboard.': 'Doping do wysłania jest w schowku.',
+  'Nothing to copy yet.': 'Na razie nie ma czego skopiować.',
+  // The mon's colors, before its name: "Now showing default Pikachu."
+  default: 'zwykłego',
+  // Professor Oak, his Egg, and the welcome in the terminal
+  'Professor Oak': 'Profesor Oak',
+  'Professor Oak sends you an Egg as a gift!': 'Profesor Oak przysyła Ci jajko w prezencie!',
+  'Welcome to the world of Pokémon! Professor Oak has three Pokémon for you.': 'Witaj w świecie Pokémonów! Profesor Oak ma dla Ciebie trzy Pokémony.',
+  'Pallet Town is gentle, Indigo League a challenge: /pokemon difficulty indigo picks it.': 'Pallet Town to łagodny poziom, Indigo League to wyzwanie: /pokemon difficulty indigo go wybiera.',
+  // The rest
+  '{name} came in a trade from {from}': '{name} przybył z wymiany od {from}',
+  'The ghost': 'Duch',
+  'What the marks on the map mean': 'Co znaczą oznaczenia na mapie',
+  Present: 'Prezent',
+  // /pokemon new's failures
+  "GitHub's hourly limit for anonymous requests is used up. Try again in a while.": 'Godzinny limit GitHuba na anonimowe zapytania się wyczerpał. Spróbuj za jakiś czas.',
+  'GitHub answered {status}.': 'GitHub odpowiedział kodem {status}.',
+  '{name} is missing some of its GIFs.': 'Monowi {name} brakuje części GIF-ów.',
+  'No mon named "{name}" in generations {gens}.': 'Nie ma mona o nazwie „{name}” w generacjach {gens}.',
+
+  // The /pokemon command as the command menu lists it, and a grunt in the narrow trainer row
+  'Pick the Pokémon above the prompt, pet it, feed it, put it to sleep, make it attack, list its moves, evolve it, or check your Pokédex':
+    'Wybierz Pokémona nad polem wiadomości, pogłaszcz go, nakarm, połóż spać, każ mu atakować, wypisz jego ruchy, ewoluuj go albo zajrzyj do Pokédexu',
+  Grunt: 'Członek Zespołu R',
+
+  // An unlock's name in the toast, the journal, and its reward: a ribbon, and a Type Medal at its tier
+  '{ribbon} Ribbon': 'wstęga {ribbon}',
+  '{tier} {type} Medal': (v) => ({ Bronze: 'brązowy', Silver: 'srebrny', Gold: 'złoty' }[v.tier] ?? v.tier) + ' medal typu ' + typePl(v.type, 'of'),
+}

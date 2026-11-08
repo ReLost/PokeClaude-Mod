@@ -56,6 +56,7 @@ import { inParty } from '../team.js'
 import { bagNow } from './bag.js'
 import { cardScreen } from './cardpane.js'
 import { notYet, travelShut } from './routing.js'
+import { t, typeName } from '../i18n.js'
 
 // A leader's picture in the Gyms tab, as big as Professor Oak in the welcome, and the shade
 // of a mon of theirs not seen yet, as the Pokédex draws one
@@ -77,9 +78,9 @@ function challengeCard(elements, coming, ready) {
   const { Box, Text } = elements
   const gym = GYMS.includes(coming)
   const which = gym
-    ? '🏟  Gym ' + (GYMS.indexOf(coming) + 1) + ' of ' + GYMS.length + ' · ' + coming.leader
-    : '🏆  Indigo Plateau · ' + (S.league.next + 1) + ' of ' + S.leagueRoster.length + ' · ' + coming.leader
-  const button = ready ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: (gym ? '🏟 Challenge ' : '🏆 Face ') + ready.leader, variant: 'primary', frame: FRAME_GOLD }])] : []
+    ? t('🏟  Gym {n} of {total} · {leader}', { n: GYMS.indexOf(coming) + 1, total: GYMS.length, leader: coming.leader })
+    : t('🏆  Indigo Plateau · {n} of {total} · {leader}', { n: S.league.next + 1, total: S.leagueRoster.length, leader: coming.leader })
+  const button = ready ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: t(gym ? '🏟 Challenge {leader}' : '🏆 Face {leader}', { leader: ready.leader }), variant: 'primary', frame: FRAME_GOLD }])] : []
   return Box({
     flexDirection: 'column',
     alignItems: 'center',
@@ -104,16 +105,16 @@ const MEDAL_MARKS = { bronze: '🥉', silver: '🥈', gold: '🥇' }
 function typeProgress(elements, types) {
   const { Box, Text } = elements
   const caught = types.filter((t) => t.caught === t.total).length
-  const fold = buttonsClient(elements, 'dex-types-fold', [{ key: 'dex-types-fold', label: (S.dexTypesOpen ? '▾ ' : '▸ ') + 'By type: ' + caught + ' of ' + types.length + ' complete', plain: true, bold: true }])
+  const fold = buttonsClient(elements, 'dex-types-fold', [{ key: 'dex-types-fold', label: (S.dexTypesOpen ? '▾ ' : '▸ ') + t('By type: {caught} of {total} complete', { caught, total: types.length }), plain: true, bold: true }])
   if (!S.dexTypesOpen) return [fold]
-  const width = Math.max(...types.map((t) => t.type.length))
+  const width = Math.max(...types.map((t) => typeName(t.type).length))
   const row = (t) => {
     const filled = Math.round((t.caught / t.total) * TYPE_BAR)
     return Box({
       flexDirection: 'row',
       gap: 1,
       children: [
-        Text({ children: [t.type.padEnd(width)] }),
+        Text({ children: [typeName(t.type).padEnd(width)] }),
         Text({ color: 'success', children: ['■'.repeat(filled)] }),
         Text({ dimColor: true, children: ['□'.repeat(TYPE_BAR - filled) + ' ' + t.caught + '/' + t.total] }),
         ...(t.tier ? [Text({ children: [MEDAL_MARKS[t.tier]] })] : []),
@@ -131,8 +132,8 @@ function mapElement(elements, source, tab) {
   const spots = mapSpots().map((spot, i) => ({ ...spot, press: 'travel-pick-' + i }))
   const props = { spots, aspect: MAP_SIZE[1] / MAP_SIZE[0], debug: Boolean(S.probe) }
   const layer = clientsDown() ? [] : [Client({ key: clientKey('map-spots-' + tab), module: '../map-client.js', width: '100%', height: '100%', props })]
-  const map = Box({ flexDirection: 'column', position: 'relative', children: [Svg({ source, alt: 'Map of Kanto' }), Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: layer })] })
-  return Box({ flexDirection: 'column', children: [map, Svg({ source: mapLegendSvg(), alt: 'What the marks on the map mean' })] })
+  const map = Box({ flexDirection: 'column', position: 'relative', children: [Svg({ source, alt: t('Map of Kanto') }), Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: layer })] })
+  return Box({ flexDirection: 'column', children: [map, Svg({ source: mapLegendSvg(), alt: t('What the marks on the map mean') })] })
 }
 
 // Under the map the card of the place clicked on it, today's at first, and Fast Travel set
@@ -144,9 +145,9 @@ function travelSection(elements, dex, tab, columns) {
   const pick = S.travelPick ?? trip ?? journey
   const card = pick === -1 ? [] : [placeCard(elements, placeDetails(pick, dex))]
   return [
-    Text({ dimColor: true, children: ["A click on a place shows its card here, ringed in white on the map."] }),
+    Text({ dimColor: true, children: [t('A click on a place shows its card here, ringed in white on the map.')] }),
     ...card,
-    sectionBreak(elements, '✈ FAST TRAVEL', columns),
+    sectionBreak(elements, t('✈ FAST TRAVEL'), columns),
     ...travelLines(elements, { pick, journey, trip }, tab),
   ]
 }
@@ -176,14 +177,14 @@ function travelLines(elements, { pick, journey, trip }, tab) {
   if (trip !== null) {
     const here = ROUTES[trip]
     return [
-      Text({ children: ['On a trip to ' + here.icon + ' ' + here.name + ' today: its wild Pokémon and fishing, and the story and the errands waiting there. The journey waits at ' + ROUTES[journey].icon + ' ' + ROUTES[journey].name + '.'] }),
-      buttonsClient(elements, 'travel-back-' + tab, [{ key: 'travel-back', label: '↩ Back to the journey', frame: FRAME_GREY }]),
+      Text({ children: [t('On a trip to {trip} today: its wild Pokémon and fishing, and the story and the errands waiting there. The journey waits at {journey}.', { trip: here.icon + ' ' + here.name, journey: ROUTES[journey].icon + ' ' + ROUTES[journey].name })] }),
+      buttonsClient(elements, 'travel-back-' + tab, [{ key: 'travel-back', label: t('↩ Back to the journey'), frame: FRAME_GREY }]),
     ]
   }
-  if (S.trip?.day === dayKey(S.nowMs)) return [Text({ dimColor: true, children: ["Today's trip is over. Another tomorrow."] })]
+  if (S.trip?.day === dayKey(S.nowMs)) return [Text({ dimColor: true, children: [t("Today's trip is over. Another tomorrow.")] })]
   return [
-    Text({ dimColor: true, children: ["One trip a day, to a place you've worked a day at, faint on the map till then: its wild Pokémon and fishing, and the story and the errands waiting there, till the day ends."] }),
-    ...(pick === journey ? [] : S.toured.has(pick) ? [buttonsClient(elements, 'travel-go-' + tab, [{ key: 'travel-go', label: '✈ Travel to ' + ROUTES[pick].name, variant: 'primary', frame: FRAME_GOLD }])] : [Text({ children: [notYet(pick)] })]),
+    Text({ dimColor: true, children: [t("One trip a day, to a place you've worked a day at, faint on the map till then: its wild Pokémon and fishing, and the story and the errands waiting there, till the day ends.")] }),
+    ...(pick === journey ? [] : S.toured.has(pick) ? [buttonsClient(elements, 'travel-go-' + tab, [{ key: 'travel-go', label: t('✈ Travel to {place}', { place: ROUTES[pick].name }), variant: 'primary', frame: FRAME_GOLD }])] : [Text({ children: [notYet(pick)] })]),
   ]
 }
 
@@ -210,7 +211,7 @@ function holdTab(elements, e, tree) {
     borderColor: 'suggestion',
     children: [
       Box({ flexShrink: 1, minWidth: 0, children: [Text({ children: ['💡 ' + intro] })] }),
-      buttonsClient(elements, 'intro-' + e.requestId, [{ key: 'intro-ok-' + e.requestId, label: 'Got it', plain: true }]),
+      buttonsClient(elements, 'intro-' + e.requestId, [{ key: 'intro-ok-' + e.requestId, label: t('Got it'), plain: true }]),
     ],
   })
   return holdPane(elements, e, Box({ flexDirection: 'column', gap: 1, children: [line, tree] }))
@@ -232,18 +233,18 @@ export function registerTabs(on) {
     const empty = garden.plots.some((p) => p.berry === null)
     const ripe = garden.plots.some(isRipe)
     const tending = S.autoGarden
-      ? [Text({ dimColor: true, children: ['Auto garden plants the empty plots and picks the ripe berries for you. /pokemon autogarden, or Settings, turns it off.'] })]
+      ? [Text({ dimColor: true, children: [t('Auto garden plants the empty plots and picks the ripe berries for you. /pokemon autogarden, or Settings, turns it off.')] })]
       : [
-          ...(empty ? [Text({ children: ['Plant:'] }), buttonsClient(elements, 'garden-plant', Object.entries(GARDEN_BERRIES).map(([key, b]) => ({ key: 'garden-plant-' + key, label: b.emoji + ' ' + b.item })))] : []),
-          ...(ripe ? [buttonsClient(elements, 'garden-harvest', [{ key: 'garden-harvest', label: '🧺 Pick the ripe berries', variant: 'primary', frame: FRAME_GREY }])] : []),
+          ...(empty ? [Text({ children: [t('Plant:')] }), buttonsClient(elements, 'garden-plant', Object.entries(GARDEN_BERRIES).map(([key, b]) => ({ key: 'garden-plant-' + key, label: b.emoji + ' ' + b.item })))] : []),
+          ...(ripe ? [buttonsClient(elements, 'garden-harvest', [{ key: 'garden-harvest', label: t('🧺 Pick the ripe berries'), variant: 'primary', frame: FRAME_GREY }])] : []),
         ]
     return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
       paddingX: 1,
       children: [
-        Text({ bold: true, children: ['Garden'] }),
-        Text({ dimColor: true, children: ['Each tool call that works waters every plot. Ripe berries go to the bag, and the next feed uses one: it fills twice as much.'] }),
+        Text({ bold: true, children: [t('Garden')] }),
+        Text({ dimColor: true, children: [t('Each tool call that works waters every plot. Ripe berries go to the bag, and the next feed uses one: it fills twice as much.')] }),
         pictureGrid(elements, plots, plots.length, 'garden'),
         ...tending,
       ],
@@ -269,7 +270,7 @@ export function registerTabs(on) {
     if (e.surface !== 'desktop') return Text({ children: [gymsText(won)] })
     const coming = nextGym(won) ?? nextMember()
     const tiles = GYMS.map((g) =>
-      won[g.key] ? { key: g.key, alt: 'Leader ' + g.leader + ', the ' + g.badge + ' Badge', svg: gymTileSvg(g.key, true), lines: [g.badge, g.leader] } : { key: g.key, alt: 'A gym still to beat', svg: gymTileSvg(g.key, false), lines: ['???'] },
+      won[g.key] ? { key: g.key, alt: t('Leader {leader}, the {badge} Badge', { leader: g.leader, badge: g.badge }), svg: gymTileSvg(g.key, true), lines: [g.badge, g.leader] } : { key: g.key, alt: t('A gym still to beat'), svg: gymTileSvg(g.key, false), lines: ['???'] },
     )
     const ready = challengeReady()
     const [width, height] = LEADER_SIZE
@@ -277,8 +278,8 @@ export function registerTabs(on) {
     const fixes = teamFixes()
     const checklist = coming && !GYMS.includes(coming) && S.league.next === 0
       ? [
-          heading(elements, 'Your team'),
-          ...teamRows().map((m) => Text({ children: [(m.ready ? '✅ ' : '❌ ') + nameOf(m.name) + ' Lv. ' + m.level + (m.final ? ' · fully evolved' : ' · can still evolve')] })),
+          heading(elements, t('Your team')),
+          ...teamRows().map((m) => Text({ children: [(m.ready ? '✅ ' : '❌ ') + t(m.final ? '{mon} Lv. {level} · fully evolved' : '{mon} Lv. {level} · can still evolve', { mon: nameOf(m.name), level: m.level })] })),
           ...(fixes.length > 0 ? [buttonsClient(elements, 'league-fixes', fixes.map((f) => ({ ...f, frame: FRAME_GREY })))] : []),
         ]
       : []
@@ -289,7 +290,7 @@ export function registerTabs(on) {
       ? coming.team.map(([mon], i) =>
           seen[mon]
             ? { key: mon, alt: displayName(mon), svg: stillSvg(mon, 'default'), lines: [displayName(mon), 'Lv. ' + gymFoe(coming, i, fighter()).level] }
-            : { key: 'unseen-' + i, alt: 'A mon not seen yet', svg: stillSvg(mon, 'default', UNSEEN), lines: ['???'] },
+            : { key: 'unseen-' + i, alt: t('A mon not seen yet'), svg: stillSvg(mon, 'default', UNSEEN), lines: ['???'] },
         )
       : []
     const ahead = coming
@@ -300,16 +301,16 @@ export function registerTabs(on) {
             alignItems: 'center',
             children: [
               Svg({ source: leaderSvg(coming.key), alt: titled(coming), width: width * LEADER_TAB_PX, height: height * LEADER_TAB_PX }),
-              Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: [titled(coming)] }), Text({ children: [coming.says] })] }),
+              Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: [titled(coming)] }), Text({ children: [t(coming.says)] })] }),
             ],
           }),
           challengeCard(elements, coming, ready),
           ...checklist,
-          heading(elements, 'Their team'),
+          heading(elements, t('Their team')),
           pictureGrid(elements, team, team.length, 'gym-team'),
           Text({ dimColor: true, children: [adviceLine(coming)] }),
-          heading(elements, 'Your best picks'),
-          Text({ dimColor: true, children: ['A click puts one on show:'] }),
+          heading(elements, t('Your best picks')),
+          Text({ dimColor: true, children: [t('A click puts one on show:')] }),
           // Each in a frame, so the picks read as the buttons they are
           buttonsClient(elements, 'gym-picks', bestPicks(coming).map((p) => ({ key: 'gym-show-' + p.name, label: nameOf(p.name) + ' Lv. ' + p.level + ' · ' + p.word + (p.name === S.mon ? ' ★' : ''), frame: FRAME_GREY }))),
         ]
@@ -319,21 +320,21 @@ export function registerTabs(on) {
     const met = (i) => isChampion() || (badges && i <= S.league.next)
     const plateau = S.leagueRoster.map((m, i) =>
       met(i)
-        ? { key: 'league-' + m.key, alt: titled(m), svg: leaderSvg(m.key), lines: [m.leader, i < S.league.next ? 'beaten' : m.title] }
-        : { key: 'league-' + m.key, alt: 'A trainer still to meet', svg: leaderSvg(m.key, true), lines: ['???'] },
+        ? { key: 'league-' + m.key, alt: titled(m), svg: leaderSvg(m.key), lines: [m.leader, i < S.league.next ? t('beaten') : t(m.title)] }
+        : { key: 'league-' + m.key, alt: t('A trainer still to meet'), svg: leaderSvg(m.key, true), lines: ['???'] },
     )
     // The Hall of Fame: how many times, and the mons of the latest
     const fame = S.league.fame
     const famed = fame.length > 0 ? [...new Set(fame.at(-1).team)].filter((m) => MONS.includes(m)) : []
     const hall = fame.length > 0
       ? [
-          Text({ children: ['Hall of Fame: ' + fame.length + (fame.length === 1 ? ' time' : ' times') + ', the latest on ' + new Date(fame.at(-1).at).toISOString().slice(0, 10) + ':'] }),
+          Text({ children: [t(fame.length === 1 ? 'Hall of Fame: {n} time, the latest on {date}:' : 'Hall of Fame: {n} times, the latest on {date}:', { n: fame.length, date: new Date(fame.at(-1).at).toISOString().slice(0, 10) })] }),
           pictureGrid(elements, famed.map((m) => ({ key: 'fame-' + m, alt: displayName(m), svg: stillSvg(m, 'default'), lines: [nameOf(m)] })), Math.max(1, famed.length), 'fame'),
         ]
       : []
     const indigo = [
-      sectionBreak(elements, '🏆 INDIGO PLATEAU' + (isChampion() ? ' · CHAMPION' : ''), e.props.bodyColumns - 2),
-      Text({ dimColor: true, children: [badges ? 'The Elite Four, then the Champion, one after another. Your mons keep their HP between battles, and a loss starts the run again.' : 'The Elite Four and the Champion wait for a trainer with all eight badges and a mon at Lv. ' + LEAGUE_OPENS_AT + '.'] }),
+      sectionBreak(elements, '🏆 INDIGO PLATEAU' + (isChampion() ? t(' · CHAMPION') : ''), e.props.bodyColumns - 2),
+      Text({ dimColor: true, children: [badges ? t('The Elite Four, then the Champion, one after another. Your mons keep their HP between battles, and a loss starts the run again.') : t('The Elite Four and the Champion wait for a trainer with all eight badges and a mon at Lv. {level}.', { level: LEAGUE_OPENS_AT })] }),
       pictureGrid(elements, plateau, plateau.length, 'league'),
       ...hall,
     ]
@@ -342,8 +343,8 @@ export function registerTabs(on) {
       gap: 1,
       paddingX: 1,
       children: [
-        Text({ bold: true, children: ['Gyms · Badges ' + Object.keys(won).length + ' of ' + GYMS.length] }),
-        Text({ dimColor: true, children: ["Your mon on show fights the leader's mons one by one with your work, and types matter: show one with the edge."] }),
+        Text({ bold: true, children: [t('Gyms · Badges {n} of {total}', { n: Object.keys(won).length, total: GYMS.length })] }),
+        Text({ dimColor: true, children: [t("Your mon on show fights the leader's mons one by one with your work, and types matter: show one with the edge.")] }),
         ...ahead,
         pictureGrid(elements, tiles, 4, 'gyms'),
         ...indigo,
@@ -355,7 +356,7 @@ export function registerTabs(on) {
   on('ui.render', { component: 'Pane', requestId: LOOK_PANE_ID }, async ($, e, next) => {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
-    if (e.surface !== 'desktop') return elements.Text({ children: ['Your trainer is made on the desktop.'] })
+    if (e.surface !== 'desktop') return elements.Text({ children: [t('Your trainer is made on the desktop.')] })
     return debugCorner(elements, e, lookScreen(elements))
   })
 
@@ -364,8 +365,8 @@ export function registerTabs(on) {
     await readTab($, e.requestId)
     const { Box, Text } = $.ui.resolve(e)
     if (e.surface !== 'desktop') return Text({ children: [newsText()] })
-    const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), ...n.items.map((item) => Text({ children: ['• ' + item] }))] })
-    return debugCorner({ Box, Text }, e, Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [Text({ bold: true, children: ["What's new"] }), ...NEWS.map(entry)] }))
+    const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), ...n.items.map((item) => Text({ children: ['• ' + t(item)] }))] })
+    return debugCorner({ Box, Text }, e, Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [Text({ bold: true, children: [t("What's new")] }), ...NEWS.map(entry)] }))
   })
 
   // Every setting, a row each with its buttons; in the terminal the list /pokemon settings gives
@@ -389,7 +390,7 @@ export function registerTabs(on) {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     const { Box, Text } = elements
-    if (e.surface !== 'desktop') return Text({ children: ['The Pokédex grid shows on the desktop. /pokemon dex lists it here.'] })
+    if (e.surface !== 'desktop') return Text({ children: [t('The Pokédex grid shows on the desktop. /pokemon dex lists it here.')] })
     const held = heldPane(e)
     if (held) return held
     const grid = dexGrid(e.props.bodyColumns, roomUnderIntro(e))
@@ -400,7 +401,7 @@ export function registerTabs(on) {
       { key: 'dex-prev', label: '◀', plain: true },
       { key: 'dex-next', label: '▶', plain: true },
     ])
-    const entry = picked ? picked.detail : ['Click a mon to see its entry.']
+    const entry = picked ? picked.detail : [t('Click a mon to see its entry.')]
     return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
@@ -408,13 +409,13 @@ export function registerTabs(on) {
         Text({ children: [page.head] }),
         ...page.goals.map((line) => Text({ dimColor: true, children: [line] })),
         rows,
-        Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: ['Page ' + (page.page + 1) + ' of ' + page.pages] })] }),
+        Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: [t('Page {n} of {total}', { n: page.page + 1, total: page.pages })] })] }),
         Box({ flexDirection: 'column', children: entry.map((line) => Text({ children: [line] })) }),
         ...(page.types ? typeProgress(elements, page.types) : []),
         ...(page.place ? [sectionBreak(elements, '🗺 KANTO', e.props.bodyColumns), Text({ children: [page.place] })] : []),
         // The map here with Fast Travel under it, or a button that opens them in a tab of their own
         ...(page.map ? [mapElement(elements, page.map, 'dex'), ...travelSection(elements, page.dex, 'dex', e.props.bodyColumns)] : []),
-        ...(page.place && !page.map ? [buttonsClient(elements, 'open-map', [{ key: 'open-map', label: '🗺 Map & Fast Travel', frame: FRAME_GREY }])] : []),
+        ...(page.place && !page.map ? [buttonsClient(elements, 'open-map', [{ key: 'open-map', label: t('🗺 Map & Fast Travel'), frame: FRAME_GREY }])] : []),
       ],
     }))
   })
@@ -426,7 +427,7 @@ export function registerTabs(on) {
     if (S.cozy) return elements.Text({ children: [cozyAside('The Friends tab', 'is').text] })
     // It opens with the Trainer Card, your code carrying the card's name
     if (!isOpen('card')) return elements.Text({ children: [shutReply('card').text] })
-    if (e.surface !== 'desktop') return elements.Text({ children: ['The Friends tab shows on the desktop. /pokemon friend and /pokemon gift do the same.'] })
+    if (e.surface !== 'desktop') return elements.Text({ children: [t('The Friends tab shows on the desktop. /pokemon friend and /pokemon gift do the same.')] })
     const held = heldPane(e)
     if (held) return held
     const made = await $.store.get('giftCode')
@@ -442,7 +443,7 @@ export function registerTabs(on) {
     const elements = $.ui.resolve(e)
     if (S.cozy) return elements.Text({ children: [cozyAside('The Trainer Card tab', 'is').text] })
     if (!isOpen('card')) return elements.Text({ children: [shutReply('card').text] })
-    if (e.surface !== 'desktop') return elements.Text({ children: ['The Trainer Card shows on the desktop. /pokemon card saves it as a page.'] })
+    if (e.surface !== 'desktop') return elements.Text({ children: [t('The Trainer Card shows on the desktop. /pokemon card saves it as a page.')] })
     const held = heldPane(e)
     if (held) return held
     return holdTab(elements, e, cardScreen(elements, await cardSave($), await $.clock.now(), e.props.bodyColumns - 2))
@@ -507,8 +508,8 @@ export function registerTabs(on) {
     const fresh = newSpecies(save.dex, view.year).filter((key) => SPRITES[key] && key !== favorite?.name)
     const grid = dexGrid(e.props.bodyColumns, e.props.scroll.bodyRows - 12)
     const shown = [
-      ...(favorite && SPRITES[favorite.name] ? [{ key: favorite.name, lines: ['Favorite'] }] : []),
-      ...fresh.map((key) => ({ key, lines: ['New'] })),
+      ...(favorite && SPRITES[favorite.name] ? [{ key: favorite.name, lines: [t('Favorite')] }] : []),
+      ...fresh.map((key) => ({ key, lines: [t('New')] })),
     ].slice(0, pageFit(grid)).map((m) => ({ ...m, alt: nameOf(m.key), svg: stillSvg(m.key, 'default') }))
     return holdTab(elements, e, Box({
       flexDirection: 'column',
@@ -516,7 +517,7 @@ export function registerTabs(on) {
       children: [
         Text({ bold: true, children: [yearTitle(view)] }),
         ...(shown.length > 0 ? [pictureGrid(elements, shown, grid.across, 'year')] : []),
-        Box({ flexDirection: 'column', children: yearRows(view, save.dex, nameOf).map(([label, value]) => Text({ children: [label.padEnd(10) + value] })) }),
+        Box({ flexDirection: 'column', children: yearRows(view, save.dex, nameOf).map(([label, value]) => Text({ children: [t(label).padEnd(10) + value] })) }),
       ],
     }))
   })
@@ -527,7 +528,7 @@ export function registerTabs(on) {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     const { Box, Text } = elements
-    if (e.surface !== 'desktop') return Text({ children: ['The box grid shows on the desktop. /pokemon box lists it here.'] })
+    if (e.surface !== 'desktop') return Text({ children: [t('The box grid shows on the desktop. /pokemon box lists it here.')] })
     const held = heldPane(e)
     if (held) return held
     const saved = await $.store.get('stats')
@@ -535,11 +536,11 @@ export function registerTabs(on) {
     const savedDex = await $.store.get('dex')
     const dex = savedDex && typeof savedDex === 'object' ? savedDex : {}
     const total = boxOf({ stats }).length
-    if (total === 0) return Text({ children: ['Your box is empty. Catch a wild mon, or finish a turn, to start raising one.'] })
+    if (total === 0) return Text({ children: [t('Your box is empty. Catch a wild mon, or finish a turn, to start raising one.')] })
     // The types of the mons in the box, to show only one; one none has any more shows all
     const boxTypes = boxOf({ stats }).map((m) => MON_TYPES[dexKey(m.name)] ?? [])
-    const types = [{ key: 'box-type-all', label: 'All types' }, ...TYPES.filter((t) => boxTypes.some((ts) => ts.includes(t))).map((t) => ({ key: 'box-type-' + t, label: t }))]
-    if (S.boxType && !types.some((t) => t.label === S.boxType)) S.boxType = null
+    const types = [{ key: 'box-type-all', label: t('All types') }, ...TYPES.filter((t) => boxTypes.some((ts) => ts.includes(t))).map((t) => ({ key: 'box-type-' + t, label: typeName(t) }))]
+    if (S.boxType && !types.some((t) => t.key === 'box-type-' + S.boxType)) S.boxType = null
     const entries = boxEntries(stats, dex, bagOf(await $.store.get('bag')))
     const grid = dexGrid(e.props.bodyColumns, roomUnderIntro(e) - 8)
     const pages = pagesWithin(entries, pageFit(grid), (m) => m.svg.length, BOX_BUDGET)
@@ -557,26 +558,26 @@ export function registerTabs(on) {
       ? [
           Box({ flexDirection: 'column', children: [...monCard(picked.key, await bagNow($)), ...diaryLines(picked.key, dex), ...(typeof story === 'string' ? [story] : [])].map((line) => Text({ children: [line] })) }),
           buttonsClient(elements, 'box-actions', [
-            picked.key === S.mon ? { key: 'box-show-' + picked.key, label: 'On show', dimColor: true } : { key: 'box-show-' + picked.key, label: 'Show', variant: 'primary' },
-            ...(isOpen('buddies') ? [{ key: 'box-buddy-' + picked.key, label: buddyNamed(picked.key) ? 'Unbuddy' : 'Buddy' }] : []),
-            ...(picked.key !== S.mon && !buddyNamed(picked.key) && !S.cozy ? [{ key: 'box-party-' + picked.key, label: inParty(picked.key) ? '➖ Party' : '➕ Party' }] : []),
-            ...(picked.key !== S.mon && !S.cozy ? [{ key: 'box-trade-' + picked.key, label: '🔁 Trade' }] : []),
+            picked.key === S.mon ? { key: 'box-show-' + picked.key, label: t('On show'), dimColor: true } : { key: 'box-show-' + picked.key, label: t('Show'), variant: 'primary' },
+            ...(isOpen('buddies') ? [{ key: 'box-buddy-' + picked.key, label: buddyNamed(picked.key) ? t('Unbuddy') : t('Buddy') }] : []),
+            ...(picked.key !== S.mon && !buddyNamed(picked.key) && !S.cozy ? [{ key: 'box-party-' + picked.key, label: inParty(picked.key) ? t('➖ Party') : t('➕ Party') }] : []),
+            ...(picked.key !== S.mon && !S.cozy ? [{ key: 'box-trade-' + picked.key, label: t('🔁 Trade') }] : []),
           ].map((b) => ({ ...b, frame: FRAME_GREY }))),
           // A trade asked for waits for a yes, the mon leaving the box for good
           ...(S.tradeAsk === picked.key
             ? [
-                Text({ children: ['Trade ' + nameOf(picked.key) + ' away for good? Its code, on your clipboard, is the only way back.'] }),
+                Text({ children: [t('Trade {mon} away for good? Its code, on your clipboard, is the only way back.', { mon: nameOf(picked.key) })] }),
                 buttonsClient(elements, 'box-trade-ask', [
-                  { key: 'box-tradeyes-' + picked.key, label: '🔁 Yes, trade', variant: 'primary', frame: FRAME_GREY },
-                  { key: 'box-tradeno-' + picked.key, label: 'Cancel', plain: true },
+                  { key: 'box-tradeyes-' + picked.key, label: t('🔁 Yes, trade'), variant: 'primary', frame: FRAME_GREY },
+                  { key: 'box-tradeno-' + picked.key, label: t('Cancel'), plain: true },
                 ]),
               ]
             : []),
         ]
-      : [Text({ dimColor: true, children: ['Click a mon to see its card. ★ on show, ☆ buddy, ⚑ picked for the party, ◆ holds an Everstone, ✨ can evolve now.'] })]
+      : [Text({ dimColor: true, children: [t('Click a mon to see its card. ★ on show, ☆ buddy, ⚑ picked for the party, ◆ holds an Everstone, ✨ can evolve now.')] })]
     // How the mons are ordered, and whether all show or only those that can evolve now
-    const orders = Object.entries(BOX_ORDERS).map(([key, o]) => ({ key: 'box-order-' + key, label: o.label }))
-    const filters = [{ key: 'box-filter-all', label: 'All' }, { key: 'box-filter-ready', label: '✨ Can evolve' }]
+    const orders = Object.entries(BOX_ORDERS).map(([key, o]) => ({ key: 'box-order-' + key, label: t(o.label) }))
+    const filters = [{ key: 'box-filter-all', label: t('All') }, { key: 'box-filter-ready', label: t('✨ Can evolve') }]
     const choose = Box({
       flexDirection: 'column',
       children: [
@@ -585,7 +586,7 @@ export function registerTabs(on) {
         buttonsClient(elements, 'box-type', radioButtons(types, 'box-type-' + (S.boxType ?? 'all'))),
       ],
     })
-    const tiles = entries.length > 0 ? pictureGrid(elements, pages[S.boxPage], grid.across, 'box') : Text({ dimColor: true, children: [S.boxType ? 'No ' + S.boxType + '-type mon in your box can evolve now.' : 'No mon in your box can evolve now.'] })
+    const tiles = entries.length > 0 ? pictureGrid(elements, pages[S.boxPage], grid.across, 'box') : Text({ dimColor: true, children: [S.boxType ? t('No {type}-type mon in your box can evolve now.', { type: S.boxType }) : t('No mon in your box can evolve now.')] })
     // Released lately, a click bringing one back as it was
     const released = S.cozy ? [] : await releasedOf($)
     const bin = released.length === 0
@@ -594,7 +595,7 @@ export function registerTabs(on) {
           Box({
             flexDirection: 'column',
             children: [
-              sectionBreak(elements, '↩ RELEASED LATELY', e.props.bodyColumns),
+              sectionBreak(elements, t('↩ RELEASED LATELY'), e.props.bodyColumns),
               buttonsClient(elements, 'box-released', released.map((r) => ({ key: 'box-back-' + r.mon, label: '↩ ' + displayName(r.mon) + ' Lv. ' + releasedLevel(r) + ', ' + daysLeft(r.at), plain: true }))),
             ],
           }),
@@ -604,11 +605,11 @@ export function registerTabs(on) {
     const trades = Box({
       flexDirection: 'column',
       children: [
-        sectionBreak(elements, '🔁 TRADES', e.props.bodyColumns),
-        Text({ dimColor: true, children: ["Paste a friend's code to bring their mon in. A mon's card has a Trade button to send one."] }),
-        fieldClient(elements, { key: 'tradeCode', icon: '🔑', placeholder: 'Paste a PKMN-… code', button: '📥 Bring in', command: '/pokemon trade import <code> brings a mon in.' }),
+        sectionBreak(elements, t('🔁 TRADES'), e.props.bodyColumns),
+        Text({ dimColor: true, children: [t("Paste a friend's code to bring their mon in. A mon's card has a Trade button to send one.")] }),
+        fieldClient(elements, { key: 'tradeCode', icon: '🔑', placeholder: t('Paste a PKMN-… code'), button: t('📥 Bring in'), command: t('/pokemon trade import <code> brings a mon in.') }),
         ...(sent.length > 0
-          ? [Text({ children: ['Sent lately, a click copies the code again:'] }), buttonsClient(elements, 'trade-sent', sent.map((t) => ({ key: 'trade-copy-' + t.code, label: '📋 ' + displayName(t.mon), plain: true })))]
+          ? [Text({ children: [t('Sent lately, a click copies the code again:')] }), buttonsClient(elements, 'trade-sent', sent.map((t) => ({ key: 'trade-copy-' + t.code, label: '📋 ' + displayName(t.mon), plain: true })))]
           : []),
       ],
     })
@@ -616,11 +617,11 @@ export function registerTabs(on) {
       flexDirection: 'column',
       gap: 1,
       children: [
-        Text({ children: [total + (total === 1 ? ' mon' : ' mons') + ' in your box.'] }),
-        ...(quests ? [Box({ flexDirection: 'column', children: [Text({ bold: true, children: ["Today's quests"] }), ...questLines(quests).map((line) => Text({ children: [line] }))] })] : []),
+        Text({ children: [t(total === 1 ? '{n} mon in your box.' : '{n} mons in your box.', { n: total })] }),
+        ...(quests ? [Box({ flexDirection: 'column', children: [Text({ bold: true, children: [t("Today's quests")] }), ...questLines(quests).map((line) => Text({ children: [line] }))] })] : []),
         choose,
         tiles,
-        ...(pages.length > 1 ? [Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: ['Page ' + (S.boxPage + 1) + ' of ' + pages.length] })] })] : []),
+        ...(pages.length > 1 ? [Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: [t('Page {n} of {total}', { n: S.boxPage + 1, total: pages.length })] })] })] : []),
         ...card,
         ...bin,
         ...(S.cozy ? [] : [trades]),
@@ -658,7 +659,7 @@ export function registerTabs(on) {
     const filters = buttonsClient(
       elements,
       'journal-filters',
-      radioButtons(Object.keys(JOURNAL_FILTERS).map((name) => ({ key: 'journal-filter-' + name, label: name })), 'journal-filter-' + S.journalFilter),
+      radioButtons(Object.keys(JOURNAL_FILTERS).map((name) => ({ key: 'journal-filter-' + name, label: t(name) })), 'journal-filter-' + S.journalFilter),
     )
     const picture = (entry) => (MONS.includes(entry.mon) ? stillSvg(entry.mon, entry.kind === 'shiny' ? 'shiny' : 'default') : null)
     const page = journalPage(journal, roomUnderIntro(e), S.journalPage, (entry) => picture(entry)?.length ?? 0, JOURNAL_BUDGET)
@@ -682,10 +683,10 @@ export function registerTabs(on) {
             { key: 'journal-prev', label: '◀', plain: true },
             { key: 'journal-next', label: '▶', plain: true },
           ]),
-          Text({ children: ['Page ' + (page.page + 1) + ' of ' + page.pages + ', newest first'] }),
+          Text({ children: [t('Page {n} of {total}, newest first', { n: page.page + 1, total: page.pages })] }),
         ] })]
       : []
-    const shown = journal.length === 0 ? [Text({ dimColor: true, children: ['Nothing here yet.'] })] : [...days, ...pager]
-    return holdTab(elements, e, Box({ flexDirection: 'column', gap: 1, children: [filters, Text({ children: [all.length + ' entries in your journal.'] }), ...shown] }))
+    const shown = journal.length === 0 ? [Text({ dimColor: true, children: [t('Nothing here yet.')] })] : [...days, ...pager]
+    return holdTab(elements, e, Box({ flexDirection: 'column', gap: 1, children: [filters, Text({ children: [t('{n} entries in your journal.', { n: all.length })] }), ...shown] }))
   })
 }

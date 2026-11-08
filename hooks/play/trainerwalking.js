@@ -13,7 +13,7 @@ import { S } from '../state.js'
 import { isDown } from '../status.js'
 import { focusOn } from '../focus.js'
 import { STAYS, walkAt, walkDone, walkInTicksOf, walkKindAt, WALKS, walkWidth } from '../trainerwalk.js'
-import { walkFits } from '../layout.js'
+import { homeX, walkFits } from '../layout.js'
 import { SPRITES } from '../frames.js'
 
 // The mons whose catch you wave at
@@ -82,13 +82,23 @@ export const callForCatch = (species) => LEGENDS.includes(species) && callTraine
 const trainerBattle = () => Boolean(S.wild?.gym) && S.wild.phase !== 'fleeing'
 
 // Where the trainer stands, a gap from the mon, on the side with room, or null with room on
-// neither, as a narrow strip leaves
+// neither, as a narrow strip leaves. Through a battle with a trainer the foe takes the mon's
+// left, so you stand half behind the mon, showing past its right: your side of the strip.
 const GAP = 3
 function stopBySide() {
+  if (trainerBattle()) return behindMon()
   const left = S.x - width() - GAP
   if (left >= 1) return left
   const right = S.x + (SPRITES[S.mon]?.width ?? 0) + GAP
   return right + width() <= S.columns ? right : null
+}
+
+// Half behind the mon at its home, where it fights, past its right edge as far as the strip
+// allows, or null where that would leave you wholly behind it
+function behindMon() {
+  const home = homeX()
+  const stop = Math.min(home + (SPRITES[S.mon]?.width ?? 0) - Math.ceil(width() / 2), S.columns - width())
+  return stop > home ? stop : null
 }
 
 // The walk sent off now, walking back out from where it stands, or on as it was when it's

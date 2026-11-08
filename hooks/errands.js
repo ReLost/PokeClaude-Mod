@@ -11,6 +11,7 @@ import { dexKey } from './dex.js'
 import { andList, displayName } from './names.js'
 import { S } from './state.js'
 import { MON_TYPES } from './types.js'
+import { itemName, t } from './i18n.js'
 
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString()
 
@@ -24,22 +25,25 @@ const MIGUEL = { npc: 'nerd', who: 'Super Nerd Miguel', short: 'Miguel', at: 'Mt
 const anOf = (mon) => (/^[AEIOU]/.test(displayName(mon)) ? 'an ' : 'a ') + displayName(mon)
 
 // A trade of Red and Blue's: a Trader at a place asks for a mon of yours, wants, and gives
-// theirs, gives, at its level, once you say so
-const trade = (at, wants, gives) => ({
-  npc: 'trader', who: 'Trader', short: 'Trader', at, opens: 'collection', goal: 0, on: null, trade: { wants, gives },
-  task: () => 'Trade ' + anOf(wants) + ' for their ' + displayName(gives),
-  meet: "I'm looking for " + anOf(wants) + '. Trade me one, and my ' + displayName(gives) + ' goes with you!',
-  thanks: 'Thanks, pal! Take good care of my ' + displayName(gives) + '.',
-})
+// theirs, gives, at its level, once you say so; their words' marks filled from vars
+const trade = (at, wants, gives) => {
+  const vars = { a: anOf(wants), mon: displayName(wants), gives: displayName(gives) }
+  return {
+    npc: 'trader', who: 'Trader', short: 'Trader', at, opens: 'collection', goal: 0, on: null, trade: { wants, gives }, vars,
+    task: () => t('Trade {a} for their {gives}', vars),
+    meet: "I'm looking for {a}. Trade me one, and my {gives} goes with you!",
+    thanks: 'Thanks, pal! Take good care of my {gives}.',
+  }
+}
 
 // Each errand: who asks, by a short name too, where they are met, the feature it waits on,
 // what else it waits for, said as when it comes, its task's goal and the event that moves it
-// on, its task in words with its count, the words said, and what it gives: an item, a mon at
+// on, its task in words with its count, the words said, in English as t takes them, and what it gives: an item, a mon at
 // level as the games give it, one of picks, chosen, or a mon of theirs traded for yours
 export const ERRANDS = {
   dig: {
     ...MIGUEL,
-    task: (count) => 'Dig for fossils: ' + count + ' turns of work',
+    task: (count) => t('Dig for fossils: {count} turns of work', { count }),
     meet: "Hey, these fossils are mine! ...Fine, they're stuck fast. Dig with me for 25 turns of your work and we'll share.",
     thanks: 'We did it, two fossils! Pick one, and I keep the other for now.',
     picks: ['Helix Fossil', 'Dome Fossil'],
@@ -47,7 +51,7 @@ export const ERRANDS = {
   dig2: {
     ...MIGUEL,
     after: (e) => isGiven(e.dig) && !sameDay(e.dig.given, S.nowMs),
-    task: (count) => 'Dig out the other fossil: ' + count + ' turns of work',
+    task: (count) => t('Dig out the other fossil: {count} turns of work', { count }),
     meet: "You again! I can't get the other fossil out on my own. Another 25 turns of digging?",
     thanks: "There, it's out. Take it, it's yours. The Cinnabar Lab can bring it back to life!",
     gives: (e) => ERRANDS.dig.picks.find((p) => p !== e.dig?.pick),
@@ -55,27 +59,27 @@ export const ERRANDS = {
   amber: {
     npc: 'museum', who: 'Museum Scientist', short: 'Museum', at: 'Route 3', opens: 'bag', goal: 3, on: 'caught', after: () => Boolean(S.gyms.brock), waits: "after Brock's badge",
     counts: (mon) => Boolean(MON_TYPES[dexKey(mon)]?.includes('Rock')),
-    task: (count) => 'Catch Rock-type mons for the Pewter Museum: ' + count,
+    task: (count) => t('Catch Rock-type mons for the Pewter Museum: {count}', { count }),
     meet: "You beat Brock, so you know your rocks! Catch 3 Rock-type mons, and the museum will trust you with one of its finds.",
     thanks: 'Splendid! Take this Old Amber. There is a mon inside, they say. The Cinnabar Lab would know.',
     gives: () => 'Old Amber',
   },
   lab: {
     npc: 'lab', who: 'Cinnabar Lab Scientist', short: 'Cinnabar Lab', at: 'Cinnabar Mansion', opens: 'bag', goal: 3 * HOUR_MS, on: 'work', again: true, level: 30,
-    task: (count) => 'The Cinnabar Lab revives your fossil: ' + count + ' of work',
+    task: (count) => t('The Cinnabar Lab revives your fossil: {count} of work', { count }),
     meet: "A fossil! I can bring it back to life. Leave it with me, and in 3 hours of your work it's done.",
     thanks: "It's alive! Here, your mon from long ago.",
   },
   eevee: {
     npc: 'girl', who: 'Girl in Celadon Mansion', short: 'Celadon girl', at: 'Celadon City', opens: 'collection', goal: 10, on: 'care', level: 25,
-    task: (count) => 'Show you care for your mons: ' + count + ' pets and feeds',
+    task: (count) => t('Show you care for your mons: {count} pets and feeds', { count }),
     meet: 'My Eevee needs a trainer who cares. Pet and feed your mons 10 times, and I will know it should go with you.',
     thanks: "You're so kind! Eevee, go with them. A stone will show what it becomes.",
     gives: () => 'eevee',
   },
   dojo: {
     npc: 'karate', who: 'Karate Master', short: 'Karate Master', at: 'Route 5', opens: 'collection', goal: 10, on: 'cleanWin', after: () => Boolean(S.gyms.sabrina), waits: "after Sabrina's badge", level: 30,
-    task: (count) => 'Prove your strength to the Saffron Dojo: ' + count + ' wild mons worn out before they land a hit' + (S.foesFight ? '' : ', which counts only while wild mons hit back (/pokemon foes)'),
+    task: (count) => t('Prove your strength to the Saffron Dojo: {count} wild mons worn out before they land a hit', { count }) + (S.foesFight ? '' : t(', which counts only while wild mons hit back (/pokemon foes)')),
     meet: 'Hwaah! You beat Sabrina, but can you fight? Wear out 10 wild mons before they land a single hit on you, then come to my dojo!',
     thanks: 'Hiyah! You are strong. Take one of my fighting mons!',
     picks: ['hitmonlee', 'hitmonchan'],
@@ -90,7 +94,7 @@ export const ERRANDS = {
   // The starters as Yellow gives them
   giftBulbasaur: {
     npc: 'girl', who: 'Girl from Cerulean', short: 'Cerulean girl', at: 'Route 4', opens: 'collection', goal: 15, on: 'care', level: 10,
-    task: (count) => 'Show Bulbasaur how you care for your mons: ' + count + ' pets and feeds',
+    task: (count) => t('Show Bulbasaur how you care for your mons: {count} pets and feeds', { count }),
     meet: "My Bulbasaur won't listen to anyone. If it sees how kind you are to your mons, maybe it will go with you. Pet and feed them 15 times!",
     thanks: 'Bulbasaur trusts you now. Please take good care of it!',
     gives: () => 'bulbasaur',
@@ -146,7 +150,7 @@ export const isPicking = (key, e) => Boolean(ERRANDS[key].picks || ERRANDS[key].
 // fossils it took, the rest their one gift
 export const rewardsOf = (key, errands) => (ERRANDS[key].again ? (errands[key]?.took ?? []).map((fossil) => FOSSILS[fossil]) : [ERRANDS[key].gives(errands)])
 // A done task's rewards in words, like "the Old Amber" or "Omanyte and Kabuto"
-export const rewardWords = (key, errands) => andList(rewardsOf(key, errands).map((r) => (FOSSILS[r] ? 'the ' + r : displayName(r))))
+export const rewardWords = (key, errands) => andList(rewardsOf(key, errands).map((r) => (FOSSILS[r] ? t('the {fossil}', { fossil: itemName(r) }) : displayName(r))))
 
 // The errands met and still running, or done and waiting on a pick
 export const runningErrands = (errands) => Object.keys(ERRANDS).filter((key) => errands[key] && !isGiven(errands[key]))
@@ -203,26 +207,26 @@ export const pickLabel = (pick) => (FOSSILS[pick] ? pick : displayName(pick))
 // A pick in short, a fossil by its first word
 export const pickShort = (pick) => pickLabel(pick).split(' ')[0]
 // An errand's picks in words, like "Helix Fossil or Dome Fossil"
-export const picksWords = (key) => ERRANDS[key].picks.map(pickLabel).join(' or ')
+export const picksWords = (key) => ERRANDS[key].picks.map((pick) => itemName(pickLabel(pick))).join(t(' or '))
 // How to pick what a done errand gives, or to make a trade
 export const pickHint = (key) =>
   ERRANDS[key].trade
-    ? 'Trade ' + anOf(ERRANDS[key].trade.wants) + ' for their ' + displayName(ERRANDS[key].trade.gives) + ' on their day in the Pokémon tab, or with /pokemon pick ' + ERRANDS[key].trade.wants + '.'
+    ? t('Trade {a} for their {gives} on their day in the Pokémon tab, or with /pokemon pick {wants}.', { ...ERRANDS[key].vars, wants: ERRANDS[key].trade.wants })
     : isClaim(key)
-      ? 'Take ' + rewardWords(key, S.errands) + ' in the Pokémon tab, or with /pokemon pick.'
-      : 'Pick ' + picksWords(key) + ' in the Pokémon tab, or with /pokemon pick.'
+      ? t('Take {rewards} in the Pokémon tab, or with /pokemon pick.', { rewards: rewardWords(key, S.errands) })
+      : t('Pick {picks} in the Pokémon tab, or with /pokemon pick.', { picks: picksWords(key) })
 // What a waiting errand asks of you, in a word
-export const pickWord = (key) => (ERRANDS[key].trade ? 'trade' : isClaim(key) ? 'take' : 'pick')
+export const pickWord = (key) => (ERRANDS[key].trade ? t('trade') : isClaim(key) ? t('take') : t('pick'))
 // How a mon only given comes, a trade's or a pick's, or null
 export function givenHow(mon) {
   const errand = Object.values(ERRANDS).find((e) => e.picks?.includes(mon) || e.trade?.gives === mon)
   if (!errand) return null
-  return errand.trade ? 'Traded for ' + anOf(errand.trade.wants) + ' at ' + errand.at : 'Given by the ' + errand.who + ' at ' + errand.at
+  return errand.trade ? t('Traded for {a} at {at}', { ...errand.vars, at: errand.at }) : t('Given by the {who} at {at}', { who: t(errand.who), at: errand.at })
 }
 
 // The errands still running, a line each, for the Bag
 export const errandLines = () =>
-  S.cozy ? [] : errandsToTell(S.errands).map((key) => '💬 ' + ERRANDS[key].who + ': ' + (isPicking(key, S.errands[key]) ? pickHint(key) : taskLine(key, S.errands[key].done)))
+  S.cozy ? [] : errandsToTell(S.errands).map((key) => '💬 ' + t(ERRANDS[key].who) + ': ' + (isPicking(key, S.errands[key]) ? pickHint(key) : taskLine(key, S.errands[key].done)))
 
 // A pick by what was typed, like "helix" or "hitmonchan", of the errand waiting on one
 export const pickNamed = (key, typed) => ERRANDS[key].picks.find((p) => p.toLowerCase().startsWith(typed.trim().toLowerCase())) ?? null

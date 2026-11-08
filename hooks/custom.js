@@ -4,6 +4,8 @@
 // Each mon is saved in the store under 'custom:<mon>', so it outlives plugin updates.
 // Every fetch goes through the get passed in, (url, init) => fetchWithin($, url, init).
 
+import { t } from './i18n.js'
+
 const REPO = 'https://api.github.com/repos/jakobhoeg/vscode-pokemon/contents/media'
 const GENS = [1, 2, 3, 4, 5]
 const VARIANTS = ['default', 'shiny']
@@ -263,8 +265,8 @@ function buildSprite(sheets) {
 
 // A failed GitHub request as a line for the person
 function githubError(res) {
-  if (res.status === 403 || res.status === 429) return "GitHub's hourly limit for anonymous requests is used up. Try again in a while."
-  return 'GitHub answered ' + res.status + '.'
+  if (res.status === 403 || res.status === 429) return t("GitHub's hourly limit for anonymous requests is used up. Try again in a while.")
+  return t('GitHub answered {status}.', { status: res.status })
 }
 
 async function fetchGif(get, gen, name, file) {
@@ -304,10 +306,10 @@ export async function fetchMon(get, name, gen) {
       VARIANTS.flatMap((v) => ANIMS.map((a) => [v, a])).slice(1).map(([v, a]) => fetchGif(get, g, name, `${v}_${a}_8fps.gif`)),
     )
     const failed = rest.find((r) => r.error)
-    if (failed) throw new Error(failed.status === 404 ? `${name} is missing some of its GIFs.` : failed.error)
+    if (failed) throw new Error(failed.status === 404 ? t('{name} is missing some of its GIFs.', { name }) : failed.error)
     const gifs = [first, ...rest].map((r) => r.gif)
     const sheets = { default: { idle: gifs[0], walk: gifs[1] }, shiny: { idle: gifs[2], walk: gifs[3] } }
     return { gen: g, sprite: buildSprite(sheets), moves: movesForTypes(await typesOf(get, name)) }
   }
-  throw new Error(`No mon named "${name}" in generations ${(gen ? [gen] : GENS).join(', ')}.`)
+  throw new Error(t('No mon named "{name}" in generations {gens}.', { name, gens: (gen ? [gen] : GENS).join(', ') }))
 }

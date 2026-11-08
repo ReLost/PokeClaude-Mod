@@ -309,7 +309,9 @@ const CALL_TICKS = 30000 / TICK_MS
 const nextPlayIn = () => Math.round(((0.7 + Math.random() * 0.6) * PLAY_MS) / TICK_MS)
 
 // The games a play can be: ball, one two of their types make together, and those of the
-// buddy's types and the lead's that have one of their own; each play picks one at random
+// buddy's types and the lead's that have one of their own; each play picks one at random, a
+// game of their types TYPE_GAME_WEIGHT times as likely as ball or a bond's, so the games only
+// some mons have show the most
 const GAMES = { Psychic: 'float', Ghost: 'hide', Water: 'splash', Electric: 'spark' }
 const DUETS = [
   { types: ['Fire', 'Water'], game: 'steam' },
@@ -322,8 +324,10 @@ function duetOf(buddy, lead) {
 }
 export const gamesOf = (buddy, lead) =>
   [...new Set(['ball', duetOf(buddy, lead), ...[...(MON_TYPES[buddy] ?? []), ...(MON_TYPES[lead] ?? [])].map((t) => GAMES[t])].filter(Boolean))]
+const TYPE_GAME_WEIGHT = 3
 function gameOf(buddy, lead) {
-  const games = [...gamesOf(buddy, lead), ...bondGames(buddy)]
+  const own = gamesOf(buddy, lead).filter((game) => game !== 'ball')
+  const games = ['ball', ...bondGames(buddy), ...own.flatMap((game) => Array(TYPE_GAME_WEIGHT).fill(game))]
   return games[Math.floor(Math.random() * games.length)]
 }
 

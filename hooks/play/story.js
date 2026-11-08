@@ -25,6 +25,7 @@ import { visitOf } from './spawning.js'
 import { smallToast, toast } from './toasts.js'
 import { tip } from './tips.js'
 import { logOnce } from './errors.js'
+import { t } from '../i18n.js'
 
 const badges = () => Object.keys(S.gyms).length
 
@@ -63,12 +64,12 @@ export async function calmSpirit($) {
   S.wild = null
   $.ui.invalidate('ui.render')
   if (!beat) return
-  toast($, beat.spirit.rests)
+  toast($, t(beat.spirit.rests))
   const story = storyOf(await $.store.get('story'))
   if (isWon(story, key)) return
   await saveStory($, { ...story, beats: { ...story.beats, [key]: { step: 0, won: await $.clock.now() } } })
-  note($, 'trainer', 'Laid the ghost of ' + displayName(beat.spirit.mon) + ' to rest at the ' + beat.at, S.mon)
-  await giveMon($, { who: beat.reward.from, at: beat.at, level: beat.reward.level, thanks: beat.reward.thanks }, beat.reward.mon)
+  note($, 'trainer', t('Laid the ghost of {name} to rest at the {place}', { name: displayName(beat.spirit.mon), place: beat.at }), S.mon)
+  await giveMon($, { who: beat.reward.from, at: beat.at, level: beat.reward.level, thanks: t(beat.reward.thanks) }, beat.reward.mon)
 }
 
 // How long a story battle begun in one session keeps another from starting it too, its end
@@ -99,8 +100,8 @@ export async function startTrainer($, trainer) {
     await saveStory($, { ...storyOf(await $.store.get('story')), jjAt: now })
   } else await $.store.set('storyFight', { beat: trainer.beat, by: S.sessionToken, at: now })
   sendOut($, trainer)
-  toast($, SIDES[trainer.kind].icon + ' ' + titled(trainer) + ': “' + trainer.says + '”')
-  tip($, 'story', "Your rival and Team Rocket battle you in place of a wild mon, your work fighting them as it does a gym's leader.").catch((err) => logOnce($, err))
+  toast($, SIDES[trainer.kind].icon + ' ' + t('{trainer}: “{words}”', { trainer: titled(trainer), words: t(trainer.says) }))
+  tip($, 'story', t("Your rival and Team Rocket battle you in place of a wild mon, your work fighting them as it does a gym's leader.")).catch((err) => logOnce($, err))
 }
 
 async function saveStory($, story) {
@@ -127,7 +128,7 @@ export async function winStory($, trainer) {
   const beat = S.storyBeats.find((b) => b.key === trainer.beat) ?? null
   const step = beat ? beat.trainers.findIndex((t) => t.key === trainer.key) + 1 : 0
   if (beat && (isWon(story, beat.key) || (story.beats[beat.key]?.step ?? 0) >= step)) {
-    smallToast($, 'You beat ' + titled(trainer) + ' again, but that was settled already, in another session.')
+    smallToast($, t('You beat {trainer} again, but that was settled already, in another session.', { trainer: titled(trainer) }))
     panesChanged()
     $.ui.invalidate('ui.render')
     return
@@ -139,14 +140,14 @@ export async function winStory($, trainer) {
     beats: beat ? { ...story.beats, [beat.key]: done ? { step, won: now } : { step } } : story.beats,
     loot: trainer.kind === 'rocket' ? [] : story.loot,
   })
-  const more = beat && !done ? ' More of ' + SIDES[beat.kind].short + ' ahead.' : ''
-  toast($, 'You beat ' + titled(trainer) + '! “' + trainer.beaten + '”' + more)
-  note($, 'trainer', 'Beat ' + titled(trainer) + ' with ' + nameOf(S.mon), S.mon)
-  await giveItem($, dropFor('gym', 'common', Math.random), 'from ' + titled(trainer))
-  for (const item of loot) await giveItem($, item, 'back from Team Rocket', true)
-  for (const item of (done && beat.reward?.items) || []) await giveItem($, item, 'from ' + beat.reward.from, true)
+  const more = beat && !done ? t(' More of {side} ahead.', { side: sideShort(beat.kind) }) : ''
+  toast($, t('You beat {trainer}! “{words}”', { trainer: titled(trainer), words: t(trainer.beaten) }) + more)
+  note($, 'trainer', t('Beat {trainer} with {name}', { trainer: titled(trainer), name: nameOf(S.mon) }), S.mon)
+  await giveItem($, dropFor('gym', 'common', Math.random), t('from {trainer}', { trainer: titled(trainer) }))
+  for (const item of loot) await giveItem($, item, t('back from Team Rocket'), true)
+  for (const item of (done && beat.reward?.items) || []) await giveItem($, item, t('from {giver}', { giver: beat.reward.from }), true)
   if (done && beat.reward?.key) await tellKeyItems($)
-  if (done && beat.reward?.mon) await giveMon($, { who: beat.reward.from, at: beat.at, level: beat.reward.level, thanks: beat.reward.thanks }, beat.reward.mon)
+  if (done && beat.reward?.mon) await giveMon($, { who: beat.reward.from, at: beat.at, level: beat.reward.level, thanks: t(beat.reward.thanks) }, beat.reward.mon)
   if (done && beat.reward) await oakTells($, 'story:' + beat.key)
 }
 
@@ -164,7 +165,7 @@ export async function loseStory($, trainer, beaten) {
     beats: lost ? { ...story.beats, [trainer.beat]: { step: story.beats[trainer.beat]?.step ?? 0, lost: dayKey(now) } } : story.beats,
     loot: stolen ? [...story.loot, stolen] : story.loot,
   })
-  if (stolen) toast($, '🚀 Team Rocket stole your ' + stolen + '! Beat them next time to get it back.')
+  if (stolen) toast($, '🚀 ' + t('Team Rocket stole your {item}! Beat them next time to get it back.', { item: stolen }))
 }
 
 // The items Team Rocket may take: any but key items and TMs
@@ -179,8 +180,11 @@ async function stealItem($) {
   return (await takeItem($, item)) ? item : null
 }
 
+// A side of the story in short, in the language picked: Blue is a name
+const sideShort = (kind) => (kind === 'rival' ? SIDES.rival.short : t(SIDES[kind].short))
+
 // A trainer of the story's, as the toast that they come back tomorrow says
-export const backTomorrow = (trainer) => (trainer.beat === 'jj' ? '' : ' ' + SIDES[trainer.kind].short + ' will be back tomorrow.')
+export const backTomorrow = (trainer) => (trainer.beat === 'jj' ? '' : t(' {side} will be back tomorrow.', { side: sideShort(trainer.kind) }))
 
 // /pokemon story <beat>|jj, with debug on: that beat's trainer, at the step it has come to, or
 // Jessie and James, battles you now; story off <beat> sets a beat aside as if never met

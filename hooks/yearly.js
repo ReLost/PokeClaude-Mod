@@ -1,7 +1,9 @@
 import { isCaught } from './dex.js'
 import { displayName } from './names.js'
 import { toolLabel } from './stories.js'
-import { hours, plural, shortDate, statsRow } from './texts.js'
+import { hours, shortDate, statsRow } from './texts.js'
+import { counted } from './journal.js'
+import { t } from './i18n.js'
 import { withWorkday } from './workdays.js'
 
 // The year in review: each finished day's tally, as journal.js keeps it, folded into the
@@ -82,7 +84,7 @@ export const newSpecies = (dex, yearNumber) =>
 
 const top = (map, n = 3) => Object.entries(map ?? {}).sort((a, b) => b[1] - a[1]).slice(0, n)
 const dayText = (day) => shortDate(day.slice(5).split('-').map(Number))
-const sinceText = (view) => (view.since.endsWith('-01-01') ? '' : ' (counted since ' + dayText(view.since) + ')')
+const sinceText = (view) => (view.since.endsWith('-01-01') ? '' : t(' (counted since {date})', { date: dayText(view.since) }))
 
 // The mon that grew the most levels in the year, with how many, or null
 export function favoriteOf(view) {
@@ -96,16 +98,16 @@ function yearFacts(view, dex, nameOf) {
   const fresh = newSpecies(dex, view.year).length
   const favorite = favoriteOf(view)
   return {
-    fresh: fresh > 0 ? fresh + ' new species' : null,
-    favorite: favorite ? nameOf(favorite.name) + ', +' + plural(favorite.levels, 'level') : null,
-    turns: plural(view.turns, 'turn') + ' over ' + plural(view.days, 'day'),
-    hours: hours(view.workMs) + ' with Claude',
-    streak: view.streak.best > 0 ? plural(view.streak.best, 'day') + ' in a row' : null,
-    busiest: view.bestDay ? dayText(view.bestDay.day) + ', ' + plural(view.bestDay.turns, 'turn') : null,
+    fresh: fresh > 0 ? t('{n} new species', { n: fresh }) : null,
+    favorite: favorite ? nameOf(favorite.name) + ', +' + counted(favorite.levels, 'level') : null,
+    turns: t('{turns} over {days}', { turns: counted(view.turns, 'turn'), days: counted(view.days, 'day') }),
+    hours: t('{time} with Claude', { time: hours(view.workMs) }),
+    streak: view.streak.best > 0 ? t('{days} in a row', { days: counted(view.streak.best, 'day') }) : null,
+    busiest: view.bestDay ? dayText(view.bestDay.day) + ', ' + counted(view.bestDay.turns, 'turn') : null,
     tools: top(view.tools).map(([tool, n]) => toolLabel(tool).short + ' ' + n.toLocaleString('en-US')).join(' · ') || null,
     projects: top(view.projects).map(([name, n]) => name + ' ' + n).join(' · ') || null,
     specials: Object.keys(view.specials ?? {}).map(displayName).join(', ') || null,
-    weather: [plural(view.rains, 'rain'), view.bugsFixed > 0 && plural(view.bugsFixed, 'Bug') + ' fixed'].filter(Boolean).join(', '),
+    weather: [counted(view.rains, 'rain'), view.bugsFixed > 0 && t(view.bugsFixed === 1 ? '{n} Bug fixed' : '{n} Bugs fixed', { n: view.bugsFixed })].filter(Boolean).join(', '),
   }
 }
 
@@ -113,10 +115,10 @@ function yearFacts(view, dex, nameOf) {
 export function yearRows(view, dex, nameOf) {
   const f = yearFacts(view, dex, nameOf)
   return [
-    ['Mons', [view.caught + ' caught', f.fresh, view.shiny > 0 && view.shiny + ' shiny', view.hatched > 0 && view.hatched + ' hatched', view.evolved > 0 && plural(view.evolved, 'evolution')].filter(Boolean).join(', ')],
+    ['Mons', [t('{n} caught', { n: view.caught }), f.fresh, view.shiny > 0 && t('{n} shiny', { n: view.shiny }), view.hatched > 0 && t('{n} hatched', { n: view.hatched }), view.evolved > 0 && counted(view.evolved, 'evolution')].filter(Boolean).join(', ')],
     f.favorite && ['Favorite', f.favorite],
     ['Work', f.turns + ', ' + f.hours],
-    f.streak && ['Streak', f.streak + (f.busiest ? '; busiest ' + f.busiest : '')],
+    f.streak && ['Streak', f.streak + (f.busiest ? t('; busiest {day}', { day: f.busiest }) : '')],
     f.tools && ['Tools', f.tools],
     f.projects && ['Projects', f.projects],
     f.specials && ['Specials', f.specials],
@@ -134,18 +136,18 @@ export function yearGroups(view, dex, nameOf) {
   ]
 }
 
-export const yearTitle = (view) => view.year + ' in review' + sinceText(view)
+export const yearTitle = (view) => t('{year} in review', { year: view.year }) + sinceText(view)
 
 // /pokemon year's answer
 export function yearText(view, dex, nameOf) {
-  if (!view) return 'Nothing counted for this year yet. Finish a turn to start.'
-  return [yearTitle(view) + ':', ...yearRows(view, dex, nameOf).map(([label, value]) => statsRow(label, value))].join('\n')
+  if (!view) return t('Nothing counted for this year yet. Finish a turn to start.')
+  return [yearTitle(view) + ':', ...yearRows(view, dex, nameOf).map(([label, value]) => statsRow(t(label), value))].join('\n')
 }
 
 // The journal's entry as a year ends, at its last second, like "2026 in review: 120 caught,
 // 30 new species. 2,400 turns over 200 days. Favorite: Gengar"
 export function yearSummary(view, dex, nameOf) {
   const rows = Object.fromEntries(yearRows(view, dex, nameOf))
-  const text = [rows.Mons, rows.Work, rows.Favorite && 'Favorite: ' + rows.Favorite].filter(Boolean).join('. ')
-  return { at: new Date(view.year, 11, 31, 23, 59, 59).getTime(), kind: 'year', text: view.year + ' in review: ' + text }
+  const text = [rows.Mons, rows.Work, rows.Favorite && t('Favorite: {mon}', { mon: rows.Favorite })].filter(Boolean).join('. ')
+  return { at: new Date(view.year, 11, 31, 23, 59, 59).getTime(), kind: 'year', text: t('{year} in review: {text}', { year: view.year, text }) }
 }

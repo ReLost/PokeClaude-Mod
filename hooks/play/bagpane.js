@@ -24,6 +24,7 @@ import { errandLines } from '../errands.js'
 import { errandsAhead, storyAhead } from '../ahead.js'
 import { lootLines } from '../story.js'
 import { roomUnderIntro } from './guide.js'
+import { itemName, t } from '../i18n.js'
 
 // A key item's picture in the Bag
 const KEY_PX = 48
@@ -46,15 +47,15 @@ function worksOn(item, name, level) {
 // The buttons that use an item: one for each mon in the box it works on, the mon on show
 // first, then by level, or for an item that works on the mon on show alone, or plays, just one
 function useButtons(item) {
-  if (item === 'Poké Flute') return [{ key: 'bag-use-' + itemKey(item), label: 'Play it', variant: 'primary' }]
-  if (item === 'Lucky Egg' || item === 'Soothe Bell') return isGone(S.mon) ? [] : [{ key: 'bag-use-' + itemKey(item), label: 'Use on ' + nameOf(S.mon), variant: 'primary' }]
+  if (item === 'Poké Flute') return [{ key: 'bag-use-' + itemKey(item), label: t('Play it'), variant: 'primary' }]
+  if (item === 'Lucky Egg' || item === 'Soothe Bell') return isGone(S.mon) ? [] : [{ key: 'bag-use-' + itemKey(item), label: t('Use on {mon}', { mon: nameOf(S.mon) }), variant: 'primary' }]
   const box = boxOf({ stats: S.stats })
   const ordered = [...box.filter((m) => m.name === S.mon), ...box.filter((m) => m.name !== S.mon)]
   return ordered
     .filter((m) => worksOn(item, m.name, m.level))
     .map((m) => ({
       key: 'bag-use-' + itemKey(item) + '-' + m.name,
-      label: (item === 'Everstone' && S.stats[m.name].everstone ? 'Take from ' : '') + nameOf(m.name) + ' Lv. ' + m.level,
+      label: item === 'Everstone' && S.stats[m.name].everstone ? t('Take from {mon} Lv. {level}', { mon: nameOf(m.name), level: m.level }) : nameOf(m.name) + ' Lv. ' + m.level,
       plain: true,
     }))
 }
@@ -65,9 +66,9 @@ function itemCard(elements, item, count) {
   const buttons = useButtons(item)
   const use = BERRY_ITEMS.includes(item) ? []
     : buttons.length === 0
-    ? [Text({ dimColor: true, children: ['No mon in your box can use it now.'] })]
-    : [...(buttons[0].plain ? [Text({ dimColor: true, children: ['Use it on:'] })] : []), buttonsClient(elements, 'bag-use', buttons.map((b) => ({ ...b, frame: FRAME_GREY })))]
-  return [Box({ flexDirection: 'column', children: [Text({ bold: true, children: [item + ' ×' + count] }), Text({ children: [itemUse(item)] }), ...use] })]
+    ? [Text({ dimColor: true, children: [t('No mon in your box can use it now.')] })]
+    : [...(buttons[0].plain ? [Text({ dimColor: true, children: [t('Use it on:')] })] : []), buttonsClient(elements, 'bag-use', buttons.map((b) => ({ ...b, frame: FRAME_GREY })))]
+  return [Box({ flexDirection: 'column', children: [Text({ bold: true, children: [itemName(item) + ' ×' + count] }), Text({ children: [itemUse(item)] }), ...use] })]
 }
 
 // A kind as a key for its filter and its grid, like "keyitems"
@@ -81,20 +82,20 @@ export function bagScreen(elements, e, saved) {
   // The key items held, the rod first, as progress gives them, never used up, each its picture
   // by what it does, and the ones still to come
   const { Svg } = elements
-  const keyRow = ({ name, label = name, does }) =>
+  const keyRow = ({ name, label = itemName(name), does }) =>
     Box({
       flexDirection: 'row',
       gap: 1,
       alignItems: 'center',
-      children: [Svg({ source: itemSvg(name), alt: name, width: KEY_PX, height: KEY_PX }), Box({ flexDirection: 'column', flexShrink: 1, children: [Text({ bold: true, children: [label] }), Text({ dimColor: true, children: [does] })] })],
+      children: [Svg({ source: itemSvg(name), alt: itemName(name), width: KEY_PX, height: KEY_PX }), Box({ flexDirection: 'column', flexShrink: 1, children: [Text({ bold: true, children: [label] }), Text({ dimColor: true, children: [does] })] })],
     })
   const coming = keyItemsComing()
   const rod = Box({
     flexDirection: 'column',
     children: [
-      sectionBreak(elements, '🗝 EARNED AS YOU GO', e.props.bodyColumns),
-      ...[{ name: rodNow().name, label: '🎣 ' + rodNow().name, does: rodWords() }, ...keyItemsHeld()].map(keyRow),
-      ...(coming.length > 0 ? [Text({ dimColor: true, children: ['Still to come: ' + coming.join(' · ')] })] : []),
+      sectionBreak(elements, t('🗝 EARNED AS YOU GO'), e.props.bodyColumns),
+      ...[{ name: rodNow().name, label: '🎣 ' + itemName(rodNow().name), does: rodWords() }, ...keyItemsHeld()].map(keyRow),
+      ...(coming.length > 0 ? [Text({ dimColor: true, children: [t('Still to come: {items}', { items: coming.join(' · ') })] })] : []),
       // The errands running, how far along each is
       ...errandLines().map((line) => Text({ children: [line] })),
       // And the ones still to meet, where and when
@@ -104,19 +105,19 @@ export function bagScreen(elements, e, saved) {
       ...lootLines().map((line) => Text({ children: [line] })),
     ],
   })
-  if (held.length === 0) return Box({ flexDirection: 'column', gap: 1, children: [Text({ children: ['Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, quests, presents, and Mystery boxes.'] }), rod] })
+  if (held.length === 0) return Box({ flexDirection: 'column', gap: 1, children: [Text({ children: [t('Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, quests, presents, and Mystery boxes.')] }), rod] })
   const kinds = ITEM_KINDS.map((kind) => ({ ...kind, items: kind.items.filter((item) => bag[item]) })).filter((kind) => kind.items.length > 0)
   // A kind filtered to whose last item was used up shows them all again
   const filter = kinds.some((kind) => kindKey(kind.name) === S.bagFilter) ? S.bagFilter : 'all'
-  const choices = [{ key: 'bag-filter-all', label: 'All' }, ...kinds.map((kind) => ({ key: 'bag-filter-' + kindKey(kind.name), label: kind.name }))]
+  const choices = [{ key: 'bag-filter-all', label: t('All') }, ...kinds.map((kind) => ({ key: 'bag-filter-' + kindKey(kind.name), label: t(kind.name) }))]
   const grid = dexGrid(e.props.bodyColumns, roomUnderIntro(e))
-  const tile = (item) => ({ key: itemKey(item), alt: item, svg: itemSvg(item), size: itemSize(item).map((n) => n * ITEM_PX), lines: [item, '×' + bag[item]] })
+  const tile = (item) => ({ key: itemKey(item), alt: itemName(item), svg: itemSvg(item), size: itemSize(item).map((n) => n * ITEM_PX), lines: [itemName(item), '×' + bag[item]] })
   const sections = kinds
     .filter((kind) => filter === 'all' || kindKey(kind.name) === filter)
     .map((kind) =>
       Box({
         flexDirection: 'column',
-        children: [Text({ bold: true, children: [kind.name] }), pictureGrid(elements, kind.items.map(tile), grid.across, 'bag-' + kindKey(kind.name))],
+        children: [Text({ bold: true, children: [t(kind.name)] }), pictureGrid(elements, kind.items.map(tile), grid.across, 'bag-' + kindKey(kind.name))],
       }),
     )
   const picked = held.includes(S.bagPicked) ? S.bagPicked : null
@@ -126,7 +127,7 @@ export function bagScreen(elements, e, saved) {
     children: [
       buttonsClient(elements, 'bag-filter', radioButtons(choices, 'bag-filter-' + filter)),
       ...sections,
-      ...(picked ? itemCard(elements, picked, bag[picked]) : [Text({ dimColor: true, children: ['Click an item to see what it does and use it.'] })]),
+      ...(picked ? itemCard(elements, picked, bag[picked]) : [Text({ dimColor: true, children: [t('Click an item to see what it does and use it.')] })]),
       rod,
     ],
   })

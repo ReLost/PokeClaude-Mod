@@ -3,7 +3,7 @@
 // Card's unlocks.
 
 import { BUDDY_LEVEL, BUDDY_XP_SHARE, callBuddy, canShowBuddy } from '../buddy.js'
-import { RECORD_KEYS, renamedUnlocks, unlocksOf } from '../card.js'
+import { RECORD_KEYS, renamedUnlocks, unlockName, unlocksOf } from '../card.js'
 import { activeEvent } from '../events.js'
 import { levelEvolutionOf } from '../evolutions.js'
 import { DOZE_STAGE, tirednessOf } from '../fatigue.js'
@@ -29,6 +29,7 @@ import { smallToast, toast } from './toasts.js'
 import { errandEvent } from './errands.js'
 import { questEvent } from './quests.js'
 import { tip } from './tips.js'
+import { t } from '../i18n.js'
 
 // How full this session's context is, read every few seconds, tires the mon to match, as
 // fatigue.js has it. Past the last stage it says once that /compact would help, and the
@@ -47,7 +48,7 @@ export async function checkTiredness($) {
   if (stage === 0) return wakeRefreshed($)
   if (stage >= DOZE_STAGE && !S.compactHinted) {
     S.compactHinted = true
-    smallToast($, nameOf(S.mon) + ' can barely keep its eyes open. /compact would refresh it.')
+    smallToast($, t('{name} can barely keep its eyes open. /compact would refresh it.', { name: nameOf(S.mon) }))
   }
   if (S.tiredness === 0) oakExplains($, 'tired').catch((err) => logOnce($, err))
   S.tiredness = stage
@@ -64,8 +65,8 @@ export async function teachMoves($, calls) {
   S.stats[S.mon] = record
   await saveRecords($, [S.mon])
   for (const move of learned) {
-    smallToast($, '💿 ' + nameOf(S.mon) + ' learned ' + move + '! ' + TM_USES + ' calls of its tool taught it, as a TM would.')
-    note($, 'tm', nameOf(S.mon) + ' learned ' + move + ' by TM', S.mon)
+    smallToast($, '💿 ' + t('{name} learned {move}! {uses} calls of its tool taught it, as a TM would.', { name: nameOf(S.mon), move, uses: TM_USES }))
+    note($, 'tm', t('{name} learned {move} by TM', { name: nameOf(S.mon), move }), S.mon)
   }
 }
 
@@ -78,7 +79,7 @@ export async function learnMove($, name, move, from) {
   const { [move]: _, ...counting } = tm ?? {}
   S.stats[name] = { ...record, ...(Object.keys(counting).length > 0 ? { tm: counting } : {}), learned: [...(record.learned ?? []), move] }
   await saveRecords($, [name])
-  note($, 'tm', nameOf(name) + ' learned ' + move + ' ' + from, name)
+  note($, 'tm', t('{name} learned {move} {from}', { name: nameOf(name), move, from }), name)
   return true
 }
 
@@ -96,9 +97,9 @@ function wakeRefreshed($) {
   // Rested, it earns more XP for a while, as saved, so a reload keeps it
   S.restedTurns = RESTED_TURNS
   $.store.set('rested', RESTED_TURNS).catch((err) => logOnce($, err))
-  smallToast($, nameOf(S.mon) + ' wakes up refreshed! Well rested, it earns half again the XP for ' + RESTED_TURNS + ' turns.')
+  smallToast($, t('{name} wakes up refreshed! Well rested, it earns half again the XP for {turns} turns.', { name: nameOf(S.mon), turns: RESTED_TURNS }))
   oakExplains($, 'rested').catch((err) => logOnce($, err))
-  note($, 'rested', nameOf(S.mon) + ' woke up refreshed: half again the XP for ' + RESTED_TURNS + ' turns', S.mon)
+  note($, 'rested', t('{name} woke up refreshed: half again the XP for {turns} turns', { name: nameOf(S.mon), turns: RESTED_TURNS }), S.mon)
   $.ui.invalidate('ui.render')
 }
 
@@ -115,10 +116,10 @@ export async function announceUnlocks($) {
   const fresh = Array.isArray(known) ? now.filter((name) => !known.includes(name)) : []
   if (Array.isArray(known) && fresh.length === 0 && !renamed) return
   await $.store.set('unlocked', [...new Set([...(Array.isArray(known) ? known : []), ...now])])
-  if (fresh.length > 0) toast($, 'Unlocked on your Trainer Card: ' + andList(fresh) + '!')
+  if (fresh.length > 0) toast($, t('Unlocked on your Trainer Card: {names}!', { names: andList(fresh.map(unlockName)) }))
   for (const name of fresh) {
-    await note($, 'unlock', 'Unlocked ' + name)
-    await giveItem($, dropFor('unlock', 'common', Math.random), 'for the ' + name)
+    await note($, 'unlock', t('Unlocked {name}', { name: unlockName(name) }))
+    await giveItem($, dropFor('unlock', 'common', Math.random), t('for the {name}', { name: unlockName(name) }))
   }
 }
 
@@ -132,13 +133,13 @@ export function befriend($, name, amount) {
   const boost = amount > 0 ? (activeEvent(S.nowMs)?.friendship ?? 1) : 1
   bumpFriendship(name, (soothed ? amount * SOOTHE_FRIENDSHIP : amount) * boost)
   const now = friendshipWords(name)
-  if (now !== was) note($, 'friend', nameOf(name) + ' is now ' + now, name)
+  if (now !== was) note($, 'friend', t('{name} is now {words}', { name: nameOf(name), words: t(now) }), name)
   const told = S.stats[name]?.tricks ?? knew
   const fresh = tricksOf(name).filter((t) => !told.includes(t))
   if (S.stats[name] && (fresh.length > 0 || !S.stats[name].tricks)) S.stats[name] = { ...S.stats[name], tricks: [...told, ...fresh] }
   for (const trick of fresh) {
-    toast($, '🎩 ' + nameOf(name) + ' learned a trick: the ' + trick + '!' + (name === S.mon ? ' Pet it now and then to see it.' : ' Pet it now and then on show to see it.'))
-    note($, 'friend', nameOf(name) + ' learned a trick: the ' + trick, name)
+    toast($, '🎩 ' + t('{name} learned a trick: the {trick}!', { name: nameOf(name), trick: t(trick) }) + ' ' + (name === S.mon ? t('Pet it now and then to see it.') : t('Pet it now and then on show to see it.')))
+    note($, 'friend', t('{name} learned a trick: the {trick}', { name: nameOf(name), trick: t(trick) }), name)
     oakExplains($, 'trick').catch((err) => logOnce($, err))
   }
 }
@@ -202,8 +203,8 @@ async function payOwed($, gains) {
   for (const name of found) S.stats[name] = { ...S.stats[name], lovesBerry: favoriteBerryOf(name) }
   await saveRecords($, names)
   for (const name of found) {
-    toast($, '💖 ' + nameOf(name) + "'s favorite berry is the " + berryTitle(favoriteBerryOf(name)) + '!')
-    note($, 'friend', nameOf(name) + "'s favorite berry is the " + berryTitle(favoriteBerryOf(name)), name)
+    toast($, '💖 ' + t("{name}'s favorite berry is the {berry}!", { name: nameOf(name), berry: berryTitle(favoriteBerryOf(name)) }))
+    note($, 'friend', t("{name}'s favorite berry is the {berry}", { name: nameOf(name), berry: berryTitle(favoriteBerryOf(name)) }), name)
     oakExplains($, 'favorite').catch((err) => logOnce($, err))
   }
   $.ui.invalidate('ui.render')
@@ -278,8 +279,8 @@ function spendTogether($, name, turnMs) {
   if (S.cozy || !isOpen('collection')) return
   const had = ribbonsAt(was.ms).length
   for (const ribbon of ribbonsAt(was.ms + durationMs).slice(had)) {
-    toast($, '🎀 ' + nameOf(name) + ' earned the ' + ribbon.name + ' Ribbon: ' + ribbon.hours + ' h of work together!')
-    note($, 'ribbon', nameOf(name) + ' earned the ' + ribbon.name + ' Ribbon, ' + ribbon.hours + ' h of work together', name)
+    toast($, '🎀 ' + t('{name} earned the {ribbon} Ribbon: {hours} h of work together!', { name: nameOf(name), ribbon: ribbon.name, hours: ribbon.hours }))
+    note($, 'ribbon', t('{name} earned the {ribbon} Ribbon, {hours} h of work together', { name: nameOf(name), ribbon: ribbon.name, hours: ribbon.hours }), name)
   }
 }
 
@@ -326,8 +327,8 @@ function oweEvolution($, name, into) {
 export function monGrew($, was) {
   const level = levelOf(S.mon)
   if (level === was) return
-  toast($, nameOf(S.mon) + ' grew to Lv. ' + level + '!')
-  tip($, 'level', 'Each turn Claude answers gives your mon XP. Its levels bring new moves and, in time, an evolution.').catch((err) => logOnce($, err))
+  toast($, t('{name} grew to Lv. {level}!', { name: nameOf(S.mon), level }))
+  tip($, 'level', t('Each turn Claude answers gives your mon XP. Its levels bring new moves and, in time, an evolution.')).catch((err) => logOnce($, err))
   announceMoves($, S.mon, was)
   callBuddy('cheer')
   noteMilestone($, S.mon, was)
@@ -340,8 +341,8 @@ export function monGrew($, was) {
     S.evolveDue = into
     oweEvolution($, S.mon, into)
   } else {
-    toast($, nameOf(S.mon) + ' is ready to evolve into ' + displayName(into) + '! /pokemon evolve lets it.')
-    note($, 'level', nameOf(S.mon) + ' is ready to evolve into ' + displayName(into), S.mon)
+    toast($, t('{name} is ready to evolve into {into}! /pokemon evolve lets it.', { name: nameOf(S.mon), into: displayName(into) }))
+    note($, 'level', t('{name} is ready to evolve into {into}', { name: nameOf(S.mon), into: displayName(into) }), S.mon)
   }
 }
 
@@ -353,12 +354,12 @@ export function buddyGrew($, name, was) {
   const evolution = levelEvolutionOf(name)
   const ready = evolution && level >= evolution.level && was < evolution.level && !ownsKind(evolution.into)
   if (ready && S.autoEvolve) oweEvolution($, name, evolution.into)
-  toast($, nameOf(name) + ' grew to Lv. ' + level + '!' + (ready ? ' It can evolve into ' + displayName(evolution.into) + ' once you show it with /pokemon ' + name + '.' : ''))
+  toast($, t('{name} grew to Lv. {level}!', { name: nameOf(name), level }) + (ready ? ' ' + t('It can evolve into {into} once you show it with /pokemon {key}.', { into: displayName(evolution.into), key: name }) : ''))
   announceMoves($, name, was)
   noteMilestone($, name, was)
   tally($, 'levels', name, level - was)
   buddyReady($, level, was)
-  if (ready) note($, 'level', nameOf(name) + ' can evolve into ' + displayName(evolution.into), name)
+  if (ready) note($, 'level', t('{name} can evolve into {into}', { name: nameOf(name), into: displayName(evolution.into) }), name)
   $.ui.invalidate('ui.render')
 }
 
@@ -371,8 +372,8 @@ function buddyReady($, level, was) {
 // Each move a mon learned growing past was, toasted and noted in the journal
 function announceMoves($, name, was) {
   for (const move of movesLearnedSince(name, was)) {
-    smallToast($, nameOf(name) + ' learned ' + move + '!')
-    note($, 'level', nameOf(name) + ' learned ' + move, name)
+    smallToast($, t('{name} learned {move}!', { name: nameOf(name), move }))
+    note($, 'level', t('{name} learned {move}', { name: nameOf(name), move }), name)
   }
 }
 
@@ -380,5 +381,5 @@ function announceMoves($, name, was) {
 const LEVEL_MILESTONE = 10
 function noteMilestone($, name, was) {
   const level = levelOf(name)
-  if (Math.floor(level / LEVEL_MILESTONE) > Math.floor(was / LEVEL_MILESTONE)) note($, 'level', nameOf(name) + ' reached Lv. ' + level, name)
+  if (Math.floor(level / LEVEL_MILESTONE) > Math.floor(was / LEVEL_MILESTONE)) note($, 'level', t('{name} reached Lv. {level}', { name: nameOf(name), level }), name)
 }

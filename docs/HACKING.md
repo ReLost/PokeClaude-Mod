@@ -83,6 +83,8 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/trainerlevel.js`, `hooks/emblem.js` | Trainer levels and what each opens, and the emblem that grows with them |
 | `hooks/trainer-art.js`, `hooks/trainerwalk.js` | Your trainer in pixels, put together from parts, and its walks onto the strip: a coffee, a torch, a high five, a wave, and a cheer |
 | `hooks/news.js` | What's new, newest first, as the tab lists it |
+| `hooks/i18n.js` | The language picked: `t(text, vars)` puts a text in it, the English text the key, and `typeName` and `itemName` do so for the types and the few items Polish names |
+| `hooks/lang/` | The Polish: `pl.js` joining the dictionaries by part (`pl-tabs`, `pl-replies`, `pl-toasts`, `pl-rest`, `pl-oak`, `pl-errands`, `pl-story`, `pl-help`, `pl-news`), and the words that change form, a trainer's title and name (`cases.js`), the types, the holidays, the items, and a count (`plural.js`) |
 | `types/state.d.ts` | The mod's named values in `$.state`: the scene's frame count |
 | `docs/*.svg` | The pictures in the README's Gameplay section, drawn from the mod's own pixel art |
 | `docs/HOW-IT-WORKS.md`, `docs/HACKING.md` | What the mon reacts to and every command in detail, and this page |
@@ -91,6 +93,8 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 
 Each change moves the version in `.claude-plugin/plugin.json` on, and a change worth telling
 adds an entry at the top of `hooks/news.js`, which the What's new tab shows once after the
-update.
+update. Every text the player reads, a new What's new entry among them, needs its Polish in
+`hooks/lang/` too: `hooks/i18n.test.ts` checks the tables, the help, the types, the unlocks, and
+every What's new item.
 
 </details>

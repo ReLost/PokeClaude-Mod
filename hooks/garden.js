@@ -3,6 +3,7 @@
 // { plots: [{ berry, water }] }, berry a key of GARDEN_BERRIES or null for a plot empty.
 
 import { BERRIES } from './art.js'
+import { t } from './i18n.js'
 
 // Each berry the garden grows: its bag item, the waterings it takes to ripen, how often auto
 // seeding picks it, and its colors, as the fed berries' art has them. A busy day's thousand
@@ -53,9 +54,9 @@ export function stageOf(plot) {
 }
 
 // A plot in words, like "Oran Berry, 12/40 💧", "Sitrus Berry, ripe", or "Empty"
-export const plotText = (plot) => (plot.berry === null ? 'Empty' : GARDEN_BERRIES[plot.berry].item + (isRipe(plot) ? ', ripe' : ', ' + plot.water + '/' + GARDEN_BERRIES[plot.berry].water + ' 💧'))
+export const plotText = (plot) => (plot.berry === null ? t('Empty') : GARDEN_BERRIES[plot.berry].item + (isRipe(plot) ? t(', ripe') : ', ' + plot.water + '/' + GARDEN_BERRIES[plot.berry].water + ' 💧'))
 
 // The garden as /pokemon garden says it in the terminal
 export const gardenText = (garden, auto) =>
-  'Your garden:\n' + garden.plots.map((p, i) => '  Plot ' + (i + 1) + ': ' + plotText(p)).join('\n') +
-  '\nEach tool call that works waters every plot. ' + (auto ? 'Auto garden plants and picks them for you; /pokemon autogarden turns it off.' : 'Plant and pick them in the Garden tab, or /pokemon autogarden does it for you.')
+  t('Your garden:') + '\n' + garden.plots.map((p, i) => t('  Plot {n}: {plot}', { n: i + 1, plot: plotText(p) })).join('\n') +
+  '\n' + t('Each tool call that works waters every plot. ') + (auto ? t('Auto garden plants and picks them for you; /pokemon autogarden turns it off.') : t('Plant and pick them in the Garden tab, or /pokemon autogarden does it for you.'))

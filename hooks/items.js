@@ -9,6 +9,7 @@ import { keyItemsComing, keyItemsHeld } from './keyitems.js'
 import { GYMS, TM_ITEMS, tmItem, tmTeaches } from './gyms.js'
 import { displayName } from './names.js'
 import { orList } from './texts.js'
+import { itemName, t } from './i18n.js'
 
 // The bag: items kept in the store as { name: count }. Stones and the Link Cable are spent on
 // the evolutions that call for them, Rare Candy, the Lucky Egg, the Soothe Bell, the Potions,
@@ -47,20 +48,20 @@ const evolvedBy = (item) =>
 // What each item does, for the bag's list and the Trainer Card
 export const itemUse = (item) =>
   ({
-    'Link Cable': 'Evolves ' + orList(evolvedBy(item)) + ', as a trade would',
-    'Rare Candy': 'Raises a mon a level',
-    'Lucky Egg': 'Doubles the XP the mon on show earns, and its buddies\' share of it, for ' + LUCKY_TURNS + ' turns',
-    'Soothe Bell': 'Doubles the friendship the mon on show gains for ' + SOOTHE_TURNS + ' turns',
-    Everstone: 'Held, it keeps a mon from evolving. Use it again to take it back',
-    'Poké Flute': 'Wakes a sleeping Snorlax, and plays on, never used up',
-    ...Object.fromEntries(Object.entries(FOSSILS).map(([fossil, mon]) => [fossil, 'The Cinnabar Lab brings it back to life as ' + displayName(mon) + ', on a Cinnabar Mansion day'])),
-    Potion: 'Gives a mon back ' + POTIONS.Potion + ' HP',
-    'Super Potion': 'Gives a mon back ' + POTIONS['Super Potion'] + ' HP',
-    Revive: 'Wakes a fainted mon at once with half its HP, no Pokémon Center needed',
-    'Max Revive': 'Wakes a fainted mon at once with all its HP',
-    ...Object.fromEntries(BERRY_ITEMS.map((berry) => [berry, 'Grown in your garden. The next feed uses one, and it fills twice as much as a berry tossed from nowhere'])),
-    ...Object.fromEntries(GYMS.map((gym) => [tmItem(gym), 'Leader ' + gym.leader + "'s TM. Teaches " + tmTeaches(tmItem(gym)) + " to a mon that doesn't know it yet"])),
-  })[item] ?? 'Evolves ' + orList(evolvedBy(item))
+    'Link Cable': t('Evolves {mons}, as a trade would', { mons: orList(evolvedBy(item)) }),
+    'Rare Candy': t('Raises a mon a level'),
+    'Lucky Egg': t("Doubles the XP the mon on show earns, and its buddies' share of it, for {n} turns", { n: LUCKY_TURNS }),
+    'Soothe Bell': t('Doubles the friendship the mon on show gains for {n} turns', { n: SOOTHE_TURNS }),
+    Everstone: t('Held, it keeps a mon from evolving. Use it again to take it back'),
+    'Poké Flute': t('Wakes a sleeping Snorlax, and plays on, never used up'),
+    ...Object.fromEntries(Object.entries(FOSSILS).map(([fossil, mon]) => [fossil, t('The Cinnabar Lab brings it back to life as {mon}, on a Cinnabar Mansion day', { mon: displayName(mon) })])),
+    Potion: t('Gives a mon back {hp} HP', { hp: POTIONS.Potion }),
+    'Super Potion': t('Gives a mon back {hp} HP', { hp: POTIONS['Super Potion'] }),
+    Revive: t('Wakes a fainted mon at once with half its HP, no Pokémon Center needed'),
+    'Max Revive': t('Wakes a fainted mon at once with all its HP'),
+    ...Object.fromEntries(BERRY_ITEMS.map((berry) => [berry, t('Grown in your garden. The next feed uses one, and it fills twice as much as a berry tossed from nowhere')])),
+    ...Object.fromEntries(GYMS.map((gym) => [tmItem(gym), t("Leader {leader}'s TM. Teaches {move} to a mon that doesn't know it yet", { leader: gym.leader, move: tmTeaches(tmItem(gym)) })])),
+  })[item] ?? t('Evolves {mons}', { mons: orList(evolvedBy(item)) })
 
 // The bag as saved, keeping only items it knows with a count above 0
 export function bagOf(saved) {
@@ -111,13 +112,13 @@ export function dropFor(source, tier, random) {
 // The key items as lines: the rod, the others held, and the ones still to come
 function keyItemsText(bag) {
   const coming = keyItemsComing()
-  return [rodText(), ...keyItemsHeld().map((item) => '🗝 ' + (item.label ?? item.name) + ': ' + item.does + '.'), ...(coming.length > 0 ? ['Still to come: ' + coming.join(', ') + '.'] : []), ...errandLines(), ...errandsAhead(bag), ...storyAhead(), ...lootLines()]
+  return [rodText(), ...keyItemsHeld().map((item) => '🗝 ' + itemName(item.label ?? item.name) + ': ' + item.does + '.'), ...(coming.length > 0 ? [t('Still to come: {items}', { items: coming.join(', ') }) + '.'] : []), ...errandLines(), ...errandsAhead(bag), ...storyAhead(), ...lootLines()]
 }
 
 export function bagText(bag) {
   const held = ITEMS.filter((item) => bag[item])
-  if (held.length === 0) return ['Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.', ...keyItemsText(bag)].join('\n')
-  const width = Math.max(...held.map((item) => item.length)) + 2
-  const rows = held.map((item) => '  ' + (item + ' ×' + bag[item]).padEnd(width + 3) + itemUse(item))
-  return ['Your bag:', ...rows, '/pokemon use <item> [mon] uses one.', ...keyItemsText(bag)].join('\n')
+  if (held.length === 0) return [t('Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.'), ...keyItemsText(bag)].join('\n')
+  const width = Math.max(...held.map((item) => itemName(item).length)) + 2
+  const rows = held.map((item) => '  ' + (itemName(item) + ' ×' + bag[item]).padEnd(width + 3) + itemUse(item))
+  return [t('Your bag:'), ...rows, t('/pokemon use <item> [mon] uses one.'), ...keyItemsText(bag)].join('\n')
 }

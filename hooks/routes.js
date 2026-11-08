@@ -12,6 +12,7 @@ import { S } from './state.js'
 import { andList } from './texts.js'
 import { hasKey } from './keyitems.js'
 import { hereWords } from './ahead.js'
+import { itemName, t } from './i18n.js'
 
 export const ROUTE_SHARE = 0.5
 
@@ -172,15 +173,16 @@ export const placeCaught = (place, dex) => wildOf(place).filter((key) => isCaugh
 // yet: Kakuna and Pikachu.", the day's trip's while on one
 export function placeLine(dex) {
   const place = visitNow()
-  if (!place) return 'Your journey starts at Route 1 with your next turn of work.'
+  if (!place) return t('Your journey starts at Route 1 with your next turn of work.')
   const passed = (key) => !place.pass?.includes(key) || hasKey('safari')
   const left = wildOf(place).filter((key) => !isCaught(dex[key]) && passed(key))
-  const rod = place.fishing ? ', 🎣 ' + rodNow().name : ''
-  const shut = wildOf(place).some((key) => !isCaught(dex[key]) && !passed(key)) ? ' The Safari Pass brings more.' : ''
+  const rod = place.fishing ? ', 🎣 ' + itemName(rodNow().name) : ''
+  const shut = wildOf(place).some((key) => !isCaught(dex[key]) && !passed(key)) ? t(' The Safari Pass brings more.') : ''
   // Who is here, at the journey's own place or the trip's, not one tried in debug
   const trip = tripIndex() !== null && S.placeTried === null
   const met = S.placeTried === null ? hereWords(place.name) : ''
-  return (trip ? '✈ On a trip to ' : 'Today: ') + place.icon + ' ' + place.name + rod + '. ' + (left.length > 0 ? 'Not caught here yet: ' + andList(left.map(displayName)) + '.' : 'Every mon of it caught ✓') + shut + met
+  const here = place.icon + ' ' + place.name + rod
+  return (trip ? t('✈ On a trip to {place}. ', { place: here }) : t('Today: {place}. ', { place: here })) + (left.length > 0 ? t('Not caught here yet: {mons}.', { mons: andList(left.map(displayName)) }) : t('Every mon of it caught ✓')) + shut + met
 }
 
 // A place by its name with its icon, the days of work until you get there from today's, and
@@ -190,4 +192,4 @@ export const daysTo = (name, today) => (ROUTES.findIndex((p) => p.name === name)
 // A trip still to take today
 export const tripLeft = () => fastTravelOpen() && tripIndex() === null && S.trip?.day !== dayKey(S.nowMs)
 export const whenWords = (days, name) =>
-  ROUTES[tripIndex()]?.name === name ? 'today, on your trip' : days === 0 ? 'today' : 'in ' + days + (days === 1 ? ' day' : ' days') + ' of work' + (tripLeft() && canTravelTo(name) ? ', or ✈ on a trip' : '')
+  ROUTES[tripIndex()]?.name === name ? t('today, on your trip') : days === 0 ? t('today') : t(days === 1 ? 'in {n} day of work' : 'in {n} days of work', { n: days }) + (tripLeft() && canTravelTo(name) ? t(', or ✈ on a trip') : '')

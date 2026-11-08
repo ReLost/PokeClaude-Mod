@@ -15,6 +15,7 @@ import { giveItem } from './bag.js'
 import { addBond } from './bonds.js'
 import { trainerIdOf } from './gifting.js'
 import { smallToast } from './toasts.js'
+import { t } from '../i18n.js'
 
 // Your code: your Trainer Card's name, your partner, the card's favorite or the mon on show,
 // and your trainer number, Trainer level, badges, and mons caught
@@ -35,24 +36,24 @@ const friendWords = (f) => f.name + ' (' + (f.variant === 'shiny' ? 'shiny ' : '
 export async function friendCommand($, typed) {
   const friends = friendsOf(await $.store.get('friends'))
   if (!typed) {
-    const list = friends.length > 0 ? ' Your friends: ' + friends.map(friendWords).join(', ') + '.' : ''
-    return { text: '👥 Your friend code: ' + (await ownCode($)) + '. Send it to a friend; /pokemon friend <code> adds theirs, and their partner drops by now and then.' + list }
+    const list = friends.length > 0 ? t(' Your friends: {friends}.', { friends: friends.map(friendWords).join(', ') }) : ''
+    return { text: t('👥 Your friend code: {code}. Send it to a friend; /pokemon friend <code> adds theirs, and their partner drops by now and then.', { code: await ownCode($) }) + list }
   }
   if (typed.toLowerCase().startsWith('remove ')) {
     const name = typed.slice('remove '.length).trim().toLowerCase()
     const left = friends.filter((f) => f.name.toLowerCase() !== name)
-    if (left.length === friends.length) return { text: 'No friend named "' + typed.slice('remove '.length).trim() + '".' }
+    if (left.length === friends.length) return { text: t('No friend named "{name}".', { name: typed.slice('remove '.length).trim() }) }
     await $.store.set('friends', left)
-    return { text: 'Taken off your friends.' }
+    return { text: t('Taken off your friends.') }
   }
   const found = readFriend(typed)
-  if (!found) return { text: "That doesn't look like a friend code. It starts FRND-, like the one /pokemon friend gives you." }
-  if (typed.trim().toUpperCase() === (await ownCode($)).toUpperCase() || found.trainer === (await trainerIdOf($))) return { text: "That's your own code. Send it to a friend." }
+  if (!found) return { text: t("That doesn't look like a friend code. It starts FRND-, like the one /pokemon friend gives you.") }
+  if (typed.trim().toUpperCase() === (await ownCode($)).toUpperCase() || found.trainer === (await trainerIdOf($))) return { text: t("That's your own code. Send it to a friend.") }
   // The same friend's newer code takes the place of the older, whatever name it carries now
   const others = friends.filter((f) => !sameFriend(f, found))
-  if (others.length >= FRIENDS_MAX) return { text: 'You have ' + FRIENDS_MAX + ' friends already. /pokemon friend remove <name> makes room.' }
+  if (others.length >= FRIENDS_MAX) return { text: t('You have {n} friends already. /pokemon friend remove <name> makes room.', { n: FRIENDS_MAX }) }
   await $.store.set('friends', [...others, { ...found, added: S.nowMs }])
-  return { text: '👥 ' + friendWords(found) + ' is your friend now. Their partner drops by now and then while you work.' }
+  return { text: t('👥 {friend} is your friend now. Their partner drops by now and then while you work.', { friend: friendWords(found) }) }
 }
 
 // The friend with key taken off, as the Friends tab's ✕ does
@@ -60,7 +61,7 @@ export async function removeFriendKeyed($, key) {
   const friends = friendsOf(await $.store.get('friends'))
   if (!friends.some((f) => friendKey(f) === key)) return null
   await $.store.set('friends', friends.filter((f) => friendKey(f) !== key))
-  return 'Taken off your friends.'
+  return t('Taken off your friends.')
 }
 
 // A friend's day of visits is kept under their trainer number, or their name from an older code
@@ -89,8 +90,8 @@ export async function startVisit($, random = Math.random) {
   const left = S.x - width - 3
   const stop = left >= 1 ? left : Math.min(S.columns - width, S.x + (SPRITES[S.mon]?.width ?? 0) + 3)
   S.visitor = { ...friend, start: S.tick, stop }
-  smallToast($, '👋 ' + friend.name + "'s " + displayName(friend.mon) + ' came to say hi!')
-  await giveItem($, dropFor('visit', 'common', random), 'left by ' + friend.name + "'s " + displayName(friend.mon))
+  smallToast($, t("👋 {friend}'s {mon} came to say hi!", { friend: friend.name, mon: displayName(friend.mon) }))
+  await giveItem($, dropFor('visit', 'common', random), t("left by {friend}'s {mon}", { friend: friend.name, mon: displayName(friend.mon) }))
   await addBond($, friend.trainer, 'visit')
   return friend
 }

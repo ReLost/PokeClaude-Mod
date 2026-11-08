@@ -2,7 +2,8 @@ import { DEX, isCaught } from './dex.js'
 import { displayName } from './names.js'
 import { pagesWithin } from './pages.js'
 import { ROUTES } from './routes.js'
-import { pad2, plural, shortDate } from './texts.js'
+import { pad2, shortDate } from './texts.js'
+import { t } from './i18n.js'
 
 // The journal: what happened to your mons, kept in the store, oldest first, JOURNAL_MAX
 // entries at most. Each entry is { at, kind, text, mon? }, mon the one to picture by it.
@@ -36,7 +37,7 @@ export const withEntry = (journal, entry) => [...journal, entry].toSorted((a, b)
 // A journal for a save from before it, from the Pokédex: each species' first catch
 export function seededJournal(dex) {
   return DEX.filter((key) => isCaught(dex[key]))
-    .map((key) => ({ at: dex[key].caught, kind: dex[key].shiny ? 'shiny' : 'catch', text: 'Caught ' + (dex[key].shiny ? 'a shiny ' : 'a wild ') + displayName(key), mon: key }))
+    .map((key) => ({ at: dex[key].caught, kind: dex[key].shiny ? 'shiny' : 'catch', text: t(dex[key].shiny ? 'Caught a shiny {mon}' : 'Caught a wild {mon}', { mon: displayName(key) }), mon: key }))
     .sort((a, b) => a.at - b.at)
     .slice(-JOURNAL_MAX)
 }
@@ -47,8 +48,8 @@ const dayStart = (at) => new Date(at).setHours(0, 0, 0, 0)
 // Today, Yesterday, or the date, as of now
 function dayLabel(at, now) {
   const days = Math.round((dayStart(now) - dayStart(at)) / (24 * 60 * 60 * 1000))
-  if (days === 0) return 'Today'
-  if (days === 1) return 'Yesterday'
+  if (days === 0) return t('Today')
+  if (days === 1) return t('Yesterday')
   const date = new Date(at)
   return shortDate([date.getMonth() + 1, date.getDate()]) + (date.getFullYear() === new Date(now).getFullYear() ? '' : ', ' + date.getFullYear())
 }
@@ -78,18 +79,21 @@ export const withTally = (tally, field, name, count) =>
     ? { ...tally, [field]: { ...tally[field], [name]: (tally[field]?.[name] ?? 0) + count } }
     : { ...tally, [field]: (tally[field] ?? 0) + count }
 
+// A count and its word in the language picked, like "1 turn" or "3 turns", as texts.js's plural
+export const counted = (n, word) => t('{n} ' + word + (n === 1 ? '' : 's'), { n })
+
 // A tally in words, its counts like "120 turns", "3 caught" and its levels like
 // "Dragonair +2 lv", as the day's and the week's summaries put it
 export function tallyParts(tally, nameOf) {
   const counts = [
-    tally.turns > 0 && plural(tally.turns, 'turn'),
-    tally.caught > 0 && tally.caught + ' caught',
-    tally.hatched > 0 && tally.hatched + ' hatched',
-    tally.evolved > 0 && plural(tally.evolved, 'evolution'),
-    tally.badges > 0 && plural(tally.badges, 'badge'),
+    tally.turns > 0 && counted(tally.turns, 'turn'),
+    tally.caught > 0 && t('{n} caught', { n: tally.caught }),
+    tally.hatched > 0 && t('{n} hatched', { n: tally.hatched }),
+    tally.evolved > 0 && counted(tally.evolved, 'evolution'),
+    tally.badges > 0 && counted(tally.badges, 'badge'),
     tally.champions > 0 && '🏆 Hall of Fame' + (tally.champions > 1 ? ' ×' + tally.champions : ''),
   ].filter(Boolean)
-  const grown = Object.entries(tally.levels ?? {}).map(([name, levels]) => nameOf(name) + ' +' + levels + ' lv')
+  const grown = Object.entries(tally.levels ?? {}).map(([name, levels]) => t('{mon} +{n} lv', { mon: nameOf(name), n: levels }))
   return { counts, grown }
 }
 // The parts as one line, like "120 turns, 3 caught. Dragonair +2 lv"
@@ -107,7 +111,7 @@ export function daySummary(tally, nameOf) {
   const parts = tallyParts(tally, nameOf)
   if (parts.counts.length + parts.grown.length === 0) return null
   const place = dayPlace(tally)
-  return { at: endOfDay(tally.day), kind: 'day', text: (place ? 'Day at ' + place.icon + ' ' + place.name + ': ' : 'Day: ') + partsText(parts) }
+  return { at: endOfDay(tally.day), kind: 'day', text: place ? t('Day at {place}: {parts}', { place: place.icon + ' ' + place.name, parts: partsText(parts) }) : t('Day: {parts}', { parts: partsText(parts) }) }
 }
 
 // The place of the routes a day was worked at the most, or null
@@ -118,11 +122,11 @@ function dayPlace(tally) {
 
 // /pokemon journal's answer: the latest count entries, by day
 export function journalText(journal, now, count = 20) {
-  if (journal.length === 0) return 'Your journal is empty. What happens to your mons shows up here.'
+  if (journal.length === 0) return t('Your journal is empty. What happens to your mons shows up here.')
   const shown = journal.slice(-count)
   const lines = journalDays(shown, now).flatMap(({ day, entries }) => [day + ':', ...entries.map((e) => '  ' + e.time + ' ' + e.icon + ' ' + e.text)])
-  const older = journal.length > shown.length ? ['…and ' + (journal.length - shown.length) + ' older entries.'] : []
-  return ['Journal, latest first:', ...lines, ...older].join('\n')
+  const older = journal.length > shown.length ? [t('…and {n} older entries.', { n: journal.length - shown.length })] : []
+  return [t('Journal, latest first:'), ...lines, ...older].join('\n')
 }
 
 // The pane's rows for a page's frame (its count, the arrows, and the gaps), and for an

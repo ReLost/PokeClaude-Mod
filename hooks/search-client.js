@@ -17,7 +17,7 @@ export default function SettingsSearch(props, surface) {
     paddingX: 1,
     children: [
       Text({ children: ['🔍 '] }),
-      Box({ flexGrow: 1, minWidth: 0, children: [Input({ key: 'settings-search', placeholder: 'Search settings', value: typed, submitLabel: 'search', onInput: post, onSubmit: post })] }),
+      Box({ flexGrow: 1, minWidth: 0, children: [Input({ key: 'settings-search', placeholder: props.placeholder ?? 'Search settings', value: typed, submitLabel: '↵', onInput: post, onSubmit: post })] }),
     ],
   })
 }

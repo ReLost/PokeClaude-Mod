@@ -9,6 +9,7 @@ import { S } from './state.js'
 import { andList } from './texts.js'
 import { isAsleep, isDown, isTuckedIn } from './status.js'
 import { focusOn } from './focus.js'
+import { itemName, t } from './i18n.js'
 
 const FISH_TICKS = 60000 / TICK_MS
 // The least time between two bites
@@ -29,10 +30,11 @@ export function rodWords() {
   const rod = rodNow()
   const next = RODS.find((r) => r.badges > rod.badges)
   const places = andList(ROUTES.filter((place) => place.fishing).map((place) => place.icon + ' ' + place.name))
-  const does = rod.does[0].toUpperCase() + rod.does.slice(1)
-  return does + ', at ' + places + ' on a tool call of a minute or more.' + (next ? ' The ' + next.name + ' comes ' + next.when + '.' : '')
+  const words = t(rod.does)
+  const does = words[0].toUpperCase() + words.slice(1)
+  return t('{does}, at {places} on a tool call of a minute or more.', { does, places }) + (next ? t(' The {rod} comes {when}.', { rod: itemName(next.name), when: t(next.when) }) : '')
 }
-export const rodText = () => '🎣 ' + rodNow().name + ': ' + rodWords()
+export const rodText = () => '🎣 ' + itemName(rodNow().name) + ': ' + rodWords()
 
 // A tool call starting casts the line, unless one already did
 export function castLine() {

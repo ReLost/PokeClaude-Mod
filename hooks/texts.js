@@ -17,19 +17,24 @@ import { MONS } from './sprites.js'
 import { S } from './state.js'
 import { hasRunAway, isDead, isFainted, isGone } from './status.js'
 import { ERRANDS } from './errands.js'
+import { t } from './i18n.js'
 
 // The replies that tell you things: stats, the box, the Pokédex, and help
 
-// Joins items as "A", "A or B", or "A, B, or C"
-export const orList = (items) => (items.length < 3 ? items.join(' or ') : items.slice(0, -1).join(', ') + ', or ' + items.at(-1))
+// Joins items as "A", "A or B", or "A, B, or C", in the language picked
+const joined = (items, two, last) => (items.length < 3 ? items.join(two) : items.slice(0, -1).join(', ') + last + items.at(-1))
+export const orList = (items) => joined(items, t(' or '), t(', or '))
+
+// The time of day an evolution waits for, like " by night", or nothing for any time
+const byTime = (time) => (time ? t(' by {time}', { time }) : '')
 
 // How one entry evolves the mon, like "Jolteon with a Thunder Stone" or "Espeon with high
 // friendship by day"
 export function evolutionText(entry) {
   const into = displayName(entry.into)
-  if (entry.item) return into + ' with a ' + entry.item
-  if (entry.friendship) return into + ' with high friendship' + (entry.time ? ' by ' + entry.time : '')
-  return entry.trade ? into + ' by trade' : into + ' at Lv. ' + entry.level + (entry.time ? ' by ' + entry.time : '')
+  if (entry.item) return t('{into} with a {item}', { into, item: entry.item })
+  if (entry.friendship) return t('{into} with high friendship', { into }) + byTime(entry.time)
+  return entry.trade ? t('{into} by trade', { into }) : t('{into} at Lv. {level}', { into, level: entry.level }) + byTime(entry.time)
 }
 
 // The mon's name and level, then a row for each thing about it, its label padded so the
@@ -42,66 +47,68 @@ export function evolutionText(entry) {
 const STATS_LABEL_WIDTH = 12
 export const statsRow = (label, value) => '  ' + label.padEnd(STATS_LABEL_WIDTH) + value
 export function statsText(pets, feeds, daycare = null) {
-  if (isGone(S.mon)) return goneLine(S.mon) + ' /pokemon <mon> picks another.'
+  if (isGone(S.mon)) return goneLine(S.mon) + t(' /pokemon <mon> picks another.')
   const level = levelOf(S.mon)
-  const next = level < MAX_LEVEL ? ', ' + (xpAt(level + 1) - xpOf(S.mon)) + ' to Lv. ' + (level + 1) : ''
+  const next = level < MAX_LEVEL ? t(', {xp} to Lv. {level}', { xp: xpAt(level + 1) - xpOf(S.mon), level: level + 1 }) : ''
   const evolutions = evolutionsOf(S.mon)
   const ready = readyToEvolve()
   const becomes = ready
-    ? 'Ready to evolve into ' + displayName(ready) + '. /pokemon evolve lets it'
-    : evolutions.length > 0 ? 'Can become ' + orList(evolutions.map(evolutionHeld)) : null
+    ? t('Ready to evolve into {into}. /pokemon evolve lets it', { into: displayName(ready) })
+    : evolutions.length > 0 ? t('Can become {list}', { list: orList(evolutions.map(evolutionHeld)) }) : null
   const meters = S.needsOn
-    ? [statsRow('Food', Math.round(statNow(S.mon, 'food')) + '%'), statsRow('Happiness', Math.round(statNow(S.mon, 'happiness')) + '%')]
-    : [statsRow('Needs', 'Off')]
+    ? [statsRow(t('Food'), Math.round(statNow(S.mon, 'food')) + '%'), statsRow(t('Happiness'), Math.round(statNow(S.mon, 'happiness')) + '%')]
+    : [statsRow(t('Needs'), t('Off'))]
   return [
     fullNameOf(S.mon) + ', Lv. ' + level,
     statsRow('HP', hpLine(S.mon).slice('HP '.length)),
     statsRow('XP', xpOf(S.mon) + next),
-    becomes && statsRow('Evolution', becomes),
-    isFainted(S.mon) && statsRow('Status', downReply().text),
+    becomes && statsRow(t('Evolution'), becomes),
+    isFainted(S.mon) && statsRow(t('Status'), downReply().text),
     ...meters,
-    statsRow('Friendship', friendshipOf(S.mon) + '/' + FRIENDSHIP_MAX + ', ' + friendshipWords(S.mon)),
-    tricksOf(S.mon).length > 0 && statsRow('Tricks', andList(tricksOf(S.mon).map((t) => 'the ' + t))),
-    S.stats[S.mon]?.lovesBerry === favoriteBerryOf(S.mon) && statsRow('Favorite', berryTitle(favoriteBerryOf(S.mon))),
-    tirednessLine() && statsRow('Context', tirednessLine()),
-    S.restedTurns > 0 && statsRow('Rested', 'Half again the XP for ' + plural(S.restedTurns, 'more turn')),
+    statsRow(t('Friendship'), friendshipOf(S.mon) + '/' + FRIENDSHIP_MAX + ', ' + t(friendshipWords(S.mon))),
+    tricksOf(S.mon).length > 0 && statsRow(t('Tricks'), andList(tricksOf(S.mon).map((trick) => t('the {trick}', { trick: t(trick) })))),
+    S.stats[S.mon]?.lovesBerry === favoriteBerryOf(S.mon) && statsRow(t('Favorite'), berryTitle(favoriteBerryOf(S.mon))),
+    tirednessLine() && statsRow(t('Context'), tirednessLine()),
+    S.restedTurns > 0 && statsRow(t('Rested'), t('Half again the XP for {turns}', moreTurns(S.restedTurns))),
     S.luckyTurns > 0 && statsRow('Lucky Egg', luckyText()),
     S.sootheTurns > 0 && statsRow('Soothe Bell', sootheText()),
-    S.stats[S.mon]?.everstone && statsRow('Holds', 'An Everstone, so it won\'t evolve'),
-    S.egg && statsRow('Egg', eggWords(S.egg, S.hatching)),
-    daycare && statsRow('Day Care', andList(daycare) + ' are getting along'),
-    statsRow('Care', pets + ' pets, ' + feeds + ' feeds'),
+    S.stats[S.mon]?.everstone && statsRow(t('Holds'), t("An Everstone, so it won't evolve")),
+    S.egg && statsRow(t('Egg'), eggWords(S.egg, S.hatching)),
+    daycare && statsRow('Day Care', t('{mons} are getting along', { mons: andList(daycare) })),
+    statsRow(t('Care'), t('{pets} pets, {feeds} feeds', { pets, feeds })),
   ].filter(Boolean).join('\n')
 }
 
 // How tired the session's context leaves the mon, as fatigue.js tires it, like "Sleepy,
 // context 77% full", or null until the context is read
 const TIREDNESS_WORDS = ['Wide awake', 'Sleepy', 'Very sleepy', 'Dozing off']
+// The turns a bonus has left, as t's vars: the words, like "7 more turns", and the count
+const moreTurns = (n) => ({ turns: plural(n, 'more turn'), n })
 // The XP bonus left from a compact, like "Rested: half again the XP for 7 more turns"
-const restedLine = () => (S.restedTurns > 0 ? 'Rested: half again the XP for ' + plural(S.restedTurns, 'more turn') : null)
+const restedLine = () => (S.restedTurns > 0 ? t('Rested: half again the XP for {turns}', moreTurns(S.restedTurns)) : null)
 // What a Lucky Egg or a Soothe Bell used still does, and the card's line for each while it
 // works, which Cozy mode, setting items aside, pauses
-const luckyText = () => 'Double the XP for ' + plural(S.luckyTurns, 'more turn')
-const sootheText = () => 'Double the friendship for ' + plural(S.sootheTurns, 'more turn')
+const luckyText = () => t('Double the XP for {turns}', moreTurns(S.luckyTurns))
+const sootheText = () => t('Double the friendship for {turns}', moreTurns(S.sootheTurns))
 const boostLines = () => (S.cozy ? [] : [S.luckyTurns > 0 && '🥚 Lucky Egg: ' + luckyText(), S.sootheTurns > 0 && '🔔 Soothe Bell: ' + sootheText()])
 const tirednessLine = (step = 1) =>
-  S.contextPercent === null ? null : TIREDNESS_WORDS[S.tiredness] + ', context ' + (step > 1 ? '~' : '') + Math.round(S.contextPercent / step) * step + '% full'
+  S.contextPercent === null ? null : t('{tired}, context {percent}% full', { tired: t(TIREDNESS_WORDS[S.tiredness]), percent: (step > 1 ? '~' : '') + Math.round(S.contextPercent / step) * step })
 // The card on the desktop is drawn by a Client, drawn again each time its lines change, so it
 // tells the context to the nearest CARD_CONTEXT_STEP percent
 const CARD_CONTEXT_STEP = 10
 
 // The Egg carried, in words that never tell what's inside, like "Egg: It moves around
 // inside sometimes."
-const eggLine = () => 'Egg: ' + eggWords(S.egg, S.hatching)
+const eggLine = () => t('Egg: {words}', { words: eggWords(S.egg, S.hatching) })
 
 // The card the desktop shows while the pointer is over a mon, like ["Pikachu, Lv. 12",
 // "377 XP to Lv. 13", "Can become Raichu with a Thunder Stone", "Friendship 82/255, wary of you"]
 export function monCard(name, bag = null) {
   const level = levelOf(name)
-  const next = level < MAX_LEVEL ? xpAt(level + 1) - xpOf(name) + ' XP to Lv. ' + (level + 1) : 'Top level'
+  const next = level < MAX_LEVEL ? t('{xp} XP to Lv. {level}', { xp: xpAt(level + 1) - xpOf(name), level: level + 1 }) : t('Top level')
   // The Egg's row says how it's doing, so the card does only while the Egg sits in the scene
   const own = name === S.mon ? [S.egg && !S.eggInRow ? eggLine() : null, tirednessLine(CARD_CONTEXT_STEP), restedLine(), ...boostLines()].filter(Boolean) : []
-  const traded = typeof S.stats[name]?.traded?.from === 'string' ? ['Came in a trade from ' + S.stats[name].traded.from] : []
+  const traded = typeof S.stats[name]?.traded?.from === 'string' ? [t('Came in a trade from {from}', { from: S.stats[name].traded.from })] : []
   return [fullNameOf(name) + ', Lv. ' + level, hpLine(name), next, evolutionLine(name, bag), friendshipLine(name), ...traded, ...own]
 }
 
@@ -138,15 +145,17 @@ export function diaryLines(name, dex) {
   const [favorite] = Object.entries(together?.places ?? {}).filter(([i, ms]) => ROUTES[i] && Number.isFinite(ms)).sort((a, b) => b[1] - a[1])
   const place = favorite && !S.cozy ? ROUTES[favorite[0]] : null
   return [
-    met === null ? null : 'Met on ' + shortDate([new Date(met).getMonth() + 1, new Date(met).getDate()]) + ', ' + new Date(met).getFullYear(),
-    together?.turns > 0 ? 'Together: ' + hours(together.ms) + ' of work over ' + plural(together.days, 'day') + ', ' + plural(together.turns, 'turn') : null,
-    place ? 'Favorite place: ' + place.icon + ' ' + place.name : null,
+    met === null ? null : t('Met on {date}, {year}', { date: shortDate([new Date(met).getMonth() + 1, new Date(met).getDate()]), year: new Date(met).getFullYear() }),
+    together?.turns > 0
+      ? t('Together: {hours} of work over {days}, {turns}', { hours: hours(together.ms), days: plural(together.days, 'day'), turns: plural(together.turns, 'turn'), dayCount: together.days, turnCount: together.turns })
+      : null,
+    place ? t('Favorite place: {place}', { place: place.icon + ' ' + place.name }) : null,
     ribbons.length > 0 ? '🎀 ' + ribbons.join(', ') : null,
   ].filter(Boolean)
 }
 
 // An evolution in words, one into a kind your box holds already, which it can't take, marked
-const heldWords = (mon) => (hasRunAway(mon) ? 'yours ran away' : 'you have one already')
+const heldWords = (mon) => t(hasRunAway(mon) ? 'yours ran away' : 'you have one already')
 const evolutionHeld = (e) => evolutionText(e) + (ownsKind(e.into) ? ' (' + heldWords(e.into) + ')' : '')
 
 // How far the mon is from evolving: a level's levels to go, a friendship's points of those it
@@ -154,25 +163,26 @@ const evolutionHeld = (e) => evolutionText(e) + (ownsKind(e.into) ? ' (' + heldW
 // button shows from, several ways listed
 export function evolutionLine(name, bag = null) {
   const evolutions = evolutionsOf(name)
-  if (evolutions.length === 0) return 'Fully evolved'
-  if (S.stats[name]?.everstone && !S.cozy) return "Holds an Everstone, so it won't evolve"
-  if (evolutions.length > 1) return 'Can become ' + orList(evolutions.map(evolutionHeld))
+  if (evolutions.length === 0) return t('Fully evolved')
+  if (S.stats[name]?.everstone && !S.cozy) return t("Holds an Everstone, so it won't evolve")
+  if (evolutions.length > 1) return t('Can become {list}', { list: orList(evolutions.map(evolutionHeld)) })
   const [entry] = evolutions
   const into = displayName(entry.into)
-  if (ownsKind(entry.into)) return 'Would evolve into ' + into + ', but ' + heldWords(entry.into)
-  const when = entry.time ? ' by ' + entry.time : ''
+  if (ownsKind(entry.into)) return t('Would evolve into {into}, but {held}', { into, held: heldWords(entry.into) })
+  const when = byTime(entry.time)
   if (entry.level) {
     const left = entry.level - levelOf(name)
-    return left <= 0 ? 'Ready to evolve into ' + into + when : 'Evolves into ' + into + ' in ' + plural(left, 'level') + when
+    return (left <= 0 ? t('Ready to evolve into {into}', { into }) : t('Evolves into {into} in {levels}', { into, levels: plural(left, 'level'), n: left })) + when
   }
   if (entry.friendship) {
     const friendship = friendshipOf(name)
-    return friendship >= EVOLVE_FRIENDSHIP ? 'Ready to evolve into ' + into + when : 'Evolves into ' + into + ' at friendship ' + EVOLVE_FRIENDSHIP + ': ' + friendship + '/' + EVOLVE_FRIENDSHIP + when
+    const said = friendship >= EVOLVE_FRIENDSHIP ? t('Ready to evolve into {into}', { into }) : t('Evolves into {into} at friendship {need}: {now}/{need}', { into, need: EVOLVE_FRIENDSHIP, now: friendship })
+    return said + when
   }
   const item = entry.item ?? 'Link Cable'
-  const button = levelOf(name) < stoneButtonLevel(name) ? ', its button from Lv. ' + stoneButtonLevel(name) : ''
-  const held = bag && !S.cozy ? (bag[item] ? ' (one in your Bag)' : ' (none in your Bag yet)') : ''
-  return 'Evolves into ' + into + (S.cozy ? ', no ' + item + ' needed in Cozy mode' : ' with a ' + item + held) + button
+  const button = levelOf(name) < stoneButtonLevel(name) ? t(', its button from Lv. {level}', { level: stoneButtonLevel(name) }) : ''
+  const held = bag && !S.cozy ? t(bag[item] ? ' (one in your Bag)' : ' (none in your Bag yet)') : ''
+  return t('Evolves into {into}', { into }) + (S.cozy ? t(', no {item} needed in Cozy mode', { item }) : t(' with a {item}', { item }) + held) + button
 }
 
 // Every mon with a saved record, one a line, like "Charizard ◓, Lv. 36 ●●●○○ ♥♥♥♡♡ (active)",
@@ -180,17 +190,17 @@ export function evolutionLine(name, bag = null) {
 // caught, and one saved before that counts as caught when its species is in the dex.
 export function boxText(dex = {}) {
   const raised = Object.keys(S.stats).filter((name) => MONS.includes(name) && S.stats[name] && typeof S.stats[name] === 'object' && !isDead(name))
-  if (raised.length === 0) return 'Your box is empty. Pet or feed ' + displayName(S.mon) + ', or finish a turn, to start raising it.'
+  if (raised.length === 0) return t('Your box is empty. Pet or feed {name}, or finish a turn, to start raising it.', { name: displayName(S.mon) })
   const caught = (name) => Boolean(S.stats[name].caught || isCaught(dex[dexKey(name)]))
   raised.sort((a, b) => levelOf(b) - levelOf(a) || displayName(a).localeCompare(displayName(b)) || a.localeCompare(b))
   const lines = raised.map((name) => {
     const meters = S.needsOn && !hasRunAway(name) ? ' ' + iconsFor('food', name).trimEnd() + ' ' + iconsFor('happiness', name).trimEnd() : ''
-    const tags = [name === S.mon && !hasRunAway(name) ? 'active' : null, conditionOf(name)].filter(Boolean)
+    const tags = [name === S.mon && !hasRunAway(name) ? t('active') : null, conditionOf(name)].filter(Boolean)
     return fullNameOf(name) + (caught(name) ? ' ◓' : '') + ', Lv. ' + levelOf(name) + meters + (tags.length > 0 ? ' (' + tags.join(', ') + ')' : '')
   })
-  const count = raised.length + (raised.length === 1 ? ' mon' : ' mons')
-  const alone = raised.length === 1 && raised[0] === S.mon ? '\nOnly ' + nameOf(S.mon) + ' so far. /pokemon <mon> picks another.' : ''
-  return count + ' in your box:\n' + lines.join('\n') + alone
+  const count = t(raised.length === 1 ? '{n} mon in your box:' : '{n} mons in your box:', { n: raised.length })
+  const alone = raised.length === 1 && raised[0] === S.mon ? '\n' + t('Only {name} so far. /pokemon <mon> picks another.', { name: nameOf(S.mon) }) : ''
+  return count + '\n' + lines.join('\n') + alone
 }
 
 const dexLabel = (key) => '#' + String(dexNumber(key)).padStart(3, '0') + ' ' + displayName(key)
@@ -200,15 +210,17 @@ const LOST_MARK = ' †'
 function dexMark(key) {
   const own = Object.keys(S.stats).filter((name) => dexKey(name) === key)
   if (own.some(isDead)) return LOST_MARK
-  return own.some(hasRunAway) ? ' (ran away)' : ''
+  return own.some(hasRunAway) ? t(' (ran away)') : ''
 }
 
 // The graveyard as saved, a list of { mon, level, nickname?, at }, like
 // "Rest well: Spoon (Abra), Lv. 35, on 2026-10-10."
 function graveyardText(graveyard) {
   if (!Array.isArray(graveyard) || graveyard.length === 0) return ''
-  const lines = graveyard.map((g) => (g.nickname ? g.nickname + ' (' + displayName(g.mon) + ')' : displayName(g.mon)) + ', Lv. ' + g.level + ', on ' + new Date(g.at).toISOString().slice(0, 10))
-  return '\nRest well: ' + lines.join('; ') + '.'
+  const lines = graveyard.map((g) =>
+    t('{mon}, Lv. {level}, on {date}', { mon: g.nickname ? g.nickname + ' (' + displayName(g.mon) + ')' : displayName(g.mon), level: g.level, date: new Date(g.at).toISOString().slice(0, 10) }),
+  )
+  return '\n' + t('Rest well: {list}.', { list: lines.join('; ') })
 }
 
 // The Pokédex as saved, { [dexKey]: { seen, caught?, shiny? } }, where shiny marks a shiny
@@ -217,36 +229,36 @@ function graveyardText(graveyard) {
 export function dexText(dex, wanted, graveyard) {
   const entries = DEX.filter((key) => dex[key] && typeof dex[key] === 'object')
   if (wanted) {
-    if (!MONS.includes(wanted)) return 'Unknown mon "' + wanted + '". See /pokemon list for every mon.'
+    if (!MONS.includes(wanted)) return t('Unknown mon "{mon}". See /pokemon list for every mon.', { mon: wanted })
     const key = dexKey(wanted)
-    if (!DEX.includes(key)) return displayName(wanted) + " isn't in the Pokédex. Only gen 1 mons appear in the wild."
+    if (!DEX.includes(key)) return t("{name} isn't in the Pokédex. Only gen 1 mons appear in the wild.", { name: displayName(wanted) })
     const entry = entries.includes(key) ? dex[key] : null
-    const status = isCaught(entry) ? 'Caught ◓' + (entry.shiny ? ' ✦' : '') + '.' : entry ? 'Seen, not caught yet.' : 'Not seen yet.'
+    const status = isCaught(entry) ? t('Caught ◓') + (entry.shiny ? ' ✦' : '') + '.' : t(entry ? 'Seen, not caught yet.' : 'Not seen yet.')
     const mark = dexMark(key)
-    const lost = mark === LOST_MARK ? ' Gone for good †. Catch a new one to raise it again.' : mark ? ' Ran away. It may turn up in the wild.' : ''
-    return dexLabel(key) + ', ' + tierOf(key) + '. ' + status + lost
+    const lost = mark === LOST_MARK ? t(' Gone for good †. Catch a new one to raise it again.') : mark ? t(' Ran away. It may turn up in the wild.') : ''
+    return dexLabel(key) + ', ' + t(tierOf(key)) + '. ' + status + lost
   }
   const caught = entries.filter((key) => isCaught(dex[key]))
   const seen = entries.filter((key) => !isCaught(dex[key]))
   const shiny = caught.filter((key) => dex[key].shiny).length
-  const head = 'Pokédex: seen ' + entries.length + ', caught ' + caught.length + ' of ' + DEX.length + (shiny ? ' (' + shiny + ' shiny)' : '') + '.'
+  const head = t('Pokédex: seen {seen}, caught {caught} of {total}', { seen: entries.length, caught: caught.length, total: DEX.length }) + (shiny ? ' (' + shiny + ' shiny)' : '') + '.'
   const rest = graveyardText(graveyard)
-  if (entries.length === 0) return head + ' No wild mons met yet.' + rest
+  if (entries.length === 0) return head + t(' No wild mons met yet.') + rest
   const lines = caught.map((key) => dexLabel(key) + ' ◓' + (dex[key].shiny ? ' ✦' : '') + dexMark(key))
-  if (seen.length > 0) lines.push('Seen: ' + seen.map((key) => displayName(key) + dexMark(key)).join(', '))
+  if (seen.length > 0) lines.push(t('Seen: {list}', { list: seen.map((key) => displayName(key) + dexMark(key)).join(', ') }))
   return head + '\n' + lines.join('\n') + rest
 }
 
 export const pad2 = (n) => String(n).padStart(2, '0')
-// Like "Oct 24", for a [month, day]
+// Like "Oct 24", for a [month, day], in the language picked
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-export const shortDate = ([month, day]) => MONTHS[month - 1] + ' ' + day
+export const shortDate = ([month, day]) => t('{month} {day}', { month: t(MONTHS[month - 1]), day })
 // Like "1 turn" or "3 turns"
 // A count as an ordinal, like "1st", "2nd", "11th", or "23rd"
 export const ordinal = (n) => n + (Math.floor(n / 10) % 10 === 1 ? 'th' : (['st', 'nd', 'rd'][(n % 10) - 1] ?? 'th'))
 export const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's')
 // Like "41 h", "35 min", or "under a minute"
-export const hours = (ms) => (ms >= 3600000 ? Math.round(ms / 3600000) + ' h' : ms > 0 && ms < 30000 ? 'under a minute' : Math.round(ms / 60000) + ' min')
+export const hours = (ms) => (ms >= 3600000 ? Math.round(ms / 3600000) + ' h' : ms > 0 && ms < 30000 ? t('under a minute') : Math.round(ms / 60000) + ' min')
 const localStamp = (at) => {
   const d = new Date(at)
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes())
@@ -256,18 +268,18 @@ const localStamp = (at) => {
 // seen, first and last caught, how many times, and the level of each of its kind in the box
 export function dexEntryLines(dex, key) {
   const entry = dex[key] && typeof dex[key] === 'object' ? dex[key] : null
-  if (!entry) return ['#' + String(dexNumber(key)).padStart(3, '0') + ' ???. Not seen yet.']
+  if (!entry) return ['#' + String(dexNumber(key)).padStart(3, '0') + ' ???. ' + t('Not seen yet.')]
   const lines = [dexText(dex, key)]
-  if (typeof entry.seen === 'number') lines.push('First seen ' + localStamp(entry.seen))
+  if (typeof entry.seen === 'number') lines.push(t('First seen {at}', { at: localStamp(entry.seen) }))
   if (isCaught(entry)) {
-    lines.push('First caught ' + localStamp(entry.caught))
-    if (typeof entry.lastCaught === 'number' && entry.lastCaught !== entry.caught) lines.push('Last caught ' + localStamp(entry.lastCaught))
+    lines.push(t('First caught {at}', { at: localStamp(entry.caught) }))
+    if (typeof entry.lastCaught === 'number' && entry.lastCaught !== entry.caught) lines.push(t('Last caught {at}', { at: localStamp(entry.lastCaught) }))
     // Catches made before they were counted leave only the first one known
-    lines.push(entry.catches === undefined ? 'Caught at least once' : 'Caught ' + entry.catches + (entry.catches === 1 ? ' time' : ' times'))
+    lines.push(entry.catches === undefined ? t('Caught at least once') : t(entry.catches === 1 ? 'Caught {n} time' : 'Caught {n} times', { n: entry.catches }))
     if (typeof entry.story === 'string') lines.push(entry.story)
   }
   const raised = Object.keys(S.stats).filter((name) => dexKey(name) === key && S.stats[name] && typeof S.stats[name] === 'object' && !isGone(name))
-  if (raised.length > 0) lines.push('In your box: ' + raised.map((name) => fullNameOf(name) + ', Lv. ' + levelOf(name)).join('; '))
+  if (raised.length > 0) lines.push(t('In your box: {list}', { list: raised.map((name) => fullNameOf(name) + ', Lv. ' + levelOf(name)).join('; ') }))
   return lines
 }
 
@@ -276,17 +288,18 @@ export function dexEntryLines(dex, key) {
 export function backupLine({ slot, at, data }) {
   const stats = data.stats && typeof data.stats === 'object' ? data.stats : {}
   const record = stats[data.mon]
-  const mon = typeof data.mon === 'string' ? (record?.nickname ? record.nickname + ' (' + displayName(data.mon) + ')' : displayName(data.mon)) : 'no mon'
+  const mon = typeof data.mon === 'string' ? (record?.nickname ? record.nickname + ' (' + displayName(data.mon) + ')' : displayName(data.mon)) : t('no mon')
   const level = MONS.includes(data.mon) ? ' Lv. ' + levelAt(recordXp(data.mon, record)) : ''
   const mons = Object.values(stats).filter((r) => r && typeof r === 'object' && !r.dead).length
-  return slot + ', ' + localStamp(at) + ': ' + mon + level + ', ' + mons + (mons === 1 ? ' mon' : ' mons')
+  return slot + ', ' + localStamp(at) + ': ' + mon + level + ', ' + t(mons === 1 ? '{n} mon' : '{n} mons', { n: mons })
 }
 
 // /pokemon restore with no backup named lists them all, newest first
 export function backupsText(dir, slots) {
-  if (!dir) return 'No home folder to keep backups in.'
-  if (slots.length === 0) return 'No backups in ' + dir + ' yet. /pokemon backup makes one.'
-  return 'Backups in ' + dir + ', newest first:\n' + slots.map(backupLine).join('\n') + '\n/pokemon restore <backup> brings one back, like /pokemon restore ' + slots[0].slot + '. The save as it stands is backed up first.'
+  if (!dir) return t('No home folder to keep backups in.')
+  if (slots.length === 0) return t('No backups in {dir} yet. /pokemon backup makes one.', { dir })
+  const restoring = t('/pokemon restore <backup> brings one back, like /pokemon restore {slot}. The save as it stands is backed up first.', { slot: slots[0].slot })
+  return t('Backups in {dir}, newest first:', { dir }) + '\n' + slots.map(backupLine).join('\n') + '\n' + restoring
 }
 
 // Every option with what it does, in groups for /pokemon help. A setting's third field
@@ -388,6 +401,7 @@ export const HELP = [
     ['events', 'The calendar\'s events', () => onOff(S.eventsOn)],
     ['weather', 'Stars and the moon at night, clouds at dawn and dusk, rain after a run of errors', () => onOff(S.weatherOn)],
     ['map on|off', "Where the map of Kanto and Fast Travel show: on under the Pokédex tab, off in a Map tab of their own that a button there opens", () => onOff(S.mapOn)],
+    ['language en|pl', 'The language the mod speaks: English, or Polish', () => S.language],
     ['toasts all|important', 'Which toasts show: all, or only the important ones, a catch, a level, an evolution, a badge, the story', () => (S.toastsImportant ? 'important' : 'all')],
     ['focus off|30|60|120', 'Focus for a while: no wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, for 30, 60, or 120 minutes', () => (S.nowMs < S.focusUntil ? String(S.focusMinutes) : 'off')],
     ['bicycle on|off', 'Ride the Bicycle once a 15-day streak brings it: on, wild mons come every 15 to 30 minutes of work; off, every 20 to 40', () => onOff(S.bikeOn)],
@@ -414,20 +428,24 @@ const DEBUG_HELP = ['Debug', [
 
 const USAGE_WIDTH = Math.max(...[DEBUG_HELP, ...HELP].flatMap(([, rows]) => rows.map(([usage]) => usage.length))) + 2
 // A setting shows its value ahead of what it does, so the values line up in a column
-const helpRows = (rows) => rows.map(([usage, does, value]) => '  ' + usage.padEnd(USAGE_WIDTH) + (value ? value().padEnd(7) : '') + does).join('\n')
+const helpRows = (rows) => rows.map(([usage, does, value]) => '  ' + usage.padEnd(USAGE_WIDTH) + (value ? value().padEnd(7) : '') + t(does)).join('\n')
 export function helpText(debug) {
-  const groups = (debug ? [DEBUG_HELP, ...HELP] : HELP).map(([title, rows]) => title + '\n' + helpRows(rows))
-  return 'Usage: /pokemon <option>\n\n' + groups.join('\n\n')
+  const groups = (debug ? [DEBUG_HELP, ...HELP] : HELP).map(([title, rows]) => t(title) + '\n' + helpRows(rows))
+  return t('Usage: /pokemon <option>') + '\n\n' + groups.join('\n\n')
 }
+
+// Every option's word, as /pokemon takes it
+export const OPTIONS = [...new Set([...HELP.flatMap(([, rows]) => rows.map(([usage]) => usage.split(' ')[0])), 'help'])]
 
 // The settings, as /pokemon help has them, each with its value
 export const SETTINGS = HELP.find(([title]) => title === 'Settings')[1].filter(([, , value]) => value)
-export const settingsText = () => 'Settings, /pokemon <option> to change one:\n' + helpRows(SETTINGS)
+export const settingsText = () => t('Settings, /pokemon <option> to change one:') + '\n' + helpRows(SETTINGS)
 
 // A berry's name as a title, like "Oran Berry"
 export const berryTitle = (berry) => berry.replace(/\b\w/g, (c) => c.toUpperCase())
 
-// Joins items as "A", "A and B", or "A, B, and C", kept in names.js, which errands.js can import
+// Joins items as "A", "A and B", or "A, B, and C", in the language picked, from names.js, which
+// errands.js can import
 export { andList }
 
 // A line longer than LONG_LINE, split in two at the space nearest its middle, so a column of

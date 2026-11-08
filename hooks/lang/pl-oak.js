@@ -1,0 +1,304 @@
+// The Polish words of Professor Oak's news, what a happening means, the tabs' first looks, his week's call and ratings, and the outfits and what earns them, as lang/pl.js joins them; see there for the form of an entry.
+
+import { plural } from './plural.js'
+import { leaderTitled, whom } from './cases.js'
+import { typePl } from './types-pl.js'
+import { itemCase } from './items-pl.js'
+
+// Who gave a reward or a key item, as Polish says "from" them: a place, or a person
+const GIVERS = {
+  'the Rocket Hideout': 'z Kryjówki Zespołu R',
+  Channeler: 'od Channelerki',
+  'Mr. Fuji': 'od pana Fuji',
+  'Silph Co. Worker': 'od pracownika Silph Co.',
+  'the President of Silph Co.': 'od prezesa Silph Co.',
+}
+const fromWho = (who) => GIVERS[who] ?? 'od ' + who
+
+// A Bug's lore, its last words hanging on the mode and the Bag
+const BUG = 'A Bug crawled out of a failed command! Each command that works hits it, and each one that fails heals it. Wear it out, then catch it.'
+const BUG_PL = 'Z nieudanego polecenia wypełzł Bug! Każde udane polecenie go rani, a każde nieudane leczy. Osłab go, a potem złap.'
+
+export const PL_OAK = {
+  // His buttons to the tabs
+  '📕 Open the Pokédex': '📕 Otwórz Pokédex',
+  '🪪 Open the Trainer Card': '🪪 Otwórz Kartę Trenera',
+  '🎒 Open the Bag': '🎒 Otwórz Plecak',
+  '🌱 Open the Garden': '🌱 Otwórz Ogród',
+  '📓 Open the Journal': '📓 Otwórz Dziennik',
+  '👥 Open the Party': '👥 Otwórz Drużynę',
+  '⚙ Open Settings': '⚙ Otwórz Ustawienia',
+  '🗺 Open the map': '🗺 Otwórz mapę',
+  '📦 Open the Box': '📦 Otwórz Box',
+  '💌 Open Friends': '💌 Otwórz Znajomych',
+  '🏟 Open the Gyms': '🏟 Otwórz Sale',
+  '🎨 Try it on': '🎨 Przymierz',
+
+  // Each Trainer level as it opens, Fast Travel, and the Bag and Journal moved
+  'Your Box and Pokédex are open! The Box keeps every mon you raise, and the Pokédex counts each kind you have seen and caught.':
+    'Twój Box i Pokédex są otwarte! Box przechowuje każdego mona, którego wychowasz, a Pokédex liczy każdy widziany i złapany gatunek.',
+  'Your Trainer Card is ready, with Friends and the Gyms! The Card shows your records and your next goals, and a gym opens once a mon of yours is strong enough.':
+    'Twoja Karta Trenera jest gotowa, a z nią Znajomi i Sale! Karta pokazuje Twoje rekordy i kolejne cele, a Sala otwiera się, gdy któryś z Twoich monów jest dość silny.',
+  "Eggs! Carry one as you work, and it hatches into a mon you haven't caught yet.": {
+    boy: 'Jajka! Noś jedno przy pracy, a wykluje się z niego mon, którego jeszcze nie złapałeś.',
+    girl: 'Jajka! Noś jedno przy pracy, a wykluje się z niego mon, którego jeszcze nie złapałaś.',
+  },
+  'Your Bag is open! Items come from catches, Bugs, and presents, and key items come as you go.':
+    'Twój Plecak jest otwarty! Przedmioty przynoszą złapania, Bugi i prezenty, a przedmioty kluczowe przychodzą z czasem.',
+  'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much.': 'Ogród dla Ciebie! Sadź jagody, Twoja praca je podlewa, a dojrzała jagoda syci dwa razy bardziej.',
+  'Your Journal is open! It has written down your days with your mons from the start, and sums each one up.': 'Twój Dziennik jest otwarty! Od początku zapisuje Twoje dni z monami i podsumowuje każdy z nich.',
+  'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. /pokemon buddy and its name pick one.':
+    'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego i bawić się z nim. Wybierasz go przez /pokemon buddy i jego imię.',
+  'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them.':
+    'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego, bawić się z nim i pomagać mu w walce. Wybierasz go w zakładce Drużyna.',
+  "Daily quests! Three small goals a day, in the Today line's ▾ and the Box.": 'Dzienne zadania! Trzy małe cele dziennie, pod ▾ w linii Dziś i w Boxie.',
+  'Challenge is yours now! The difficulty, wild mons hitting back, and Nuzlocke wait for you in Settings.': 'Wyzwanie należy teraz do Ciebie! Poziom trudności, dzikie mony oddające ciosy i Nuzlocke czekają w Ustawieniach.',
+  "Fast Travel is open! Once a day you can fly to any place you've worked a day at, for its wild Pokémon and whoever waits there.": {
+    boy: 'Szybka Podróż otwarta! Raz dziennie możesz polecieć do każdego miejsca, w którym przepracowałeś dzień, po jego dzikie Pokémony i tych, którzy tam czekają.',
+    girl: 'Szybka Podróż otwarta! Raz dziennie możesz polecieć do każdego miejsca, w którym przepracowałaś dzień, po jego dzikie Pokémony i tych, którzy tam czekają.',
+  },
+  'Your Bag opens at Trainer Lv. 5 now, and it is yours! The Journal now opens at Lv. 7. It still writes your days down meanwhile, all there for you once it opens.':
+    'Plecak otwiera się teraz na poziomie trenera 5 i już jest Twój! Dziennik otwiera się teraz na poziomie 7. Do tego czasu nadal zapisuje Twoje dni i wszystko będzie na Ciebie czekać, gdy się otworzy.',
+
+  // A level that opens more than one tab, a word for each
+  'Trainer Lv. 2! Your Box is open: it keeps every mon you raise, and a click on one shows it or makes it a buddy.':
+    'Poziom trenera 2! Twój Box jest otwarty: przechowuje każdego mona, którego wychowasz, a kliknięcie w jednego pokazuje go albo robi z niego buddy.',
+  'And your Pokédex is open: it counts each kind you have seen and caught, and the mon of the day is one to look out for.':
+    'A Twój Pokédex jest otwarty: liczy każdy widziany i złapany gatunek, a za monem dnia warto się rozglądać.',
+  'Trainer Lv. 3! Your Trainer Card is ready: your records, your ribbons, and your next goals.': 'Poziom trenera 3! Twoja Karta Trenera jest gotowa: Twoje rekordy, wstęgi i kolejne cele.',
+  'Friends are open too: swap codes with other trainers, and their partners drop by with a gift now and then.':
+    'Znajomi też są otwarci: wymieniaj się kodami z innymi trenerami, a ich partnerzy od czasu do czasu wpadną z prezentem.',
+  'And the Gyms: each opens once a mon of yours is strong enough, and the Gyms tab tells who to bring.': 'I Sale: każda otwiera się, gdy któryś z Twoich monów jest dość silny, a zakładka Sale podpowiada, kogo zabrać.',
+
+  // What was won along the way: a story beat's reward, a badge, and the Hall of Fame
+  'the {item}': '{item}',
+  'A reward from {from}: {gifts}!': (v) => 'Nagroda ' + fromWho(v.from) + ': ' + v.gifts + '!',
+  ' And from {from}, the {item}!': (v) => ' A ' + fromWho(v.from) + ': ' + v.item + '!',
+  ' The Bag tells what each does.': ' W Plecaku sprawdzisz, do czego każdy służy.',
+  ' The Bag tells what it does.': ' W Plecaku sprawdzisz, do czego służy.',
+  'The {badge} Badge is yours, and its {tm} waits for your Bag to open!': 'Odznaka {badge} jest Twoja, a {tm} czeka, aż otworzy się Twój Plecak!',
+  'The {badge} Badge is yours, and with it {tm}!': 'Odznaka {badge} jest Twoja, a z nią {tm}!',
+  ' All eight badges: the Indigo Plateau waits for you.': ' Wszystkie osiem odznak: Indigo Plateau czeka na Ciebie.',
+  ' The next gym opens once a mon of yours is strong enough.': ' Następna Sala otworzy się, gdy któryś z Twoich monów będzie dość silny.',
+  'You are the Champion! Your team entered the Hall of Fame, a laurel crowns your Trainer emblem, and a Master Ball is yours.': {
+    boy: 'Jesteś Mistrzem! Twoja drużyna weszła do Hall of Fame, wieniec laurowy zdobi Twój emblemat trenera, a Master Ball jest Twój.',
+    girl: 'Jesteś Mistrzynią! Twoja drużyna weszła do Hall of Fame, wieniec laurowy zdobi Twój emblemat trenera, a Master Ball jest Twój.',
+  },
+
+  // Key items and rods as they come
+  'from {giver}': (v) => fromWho(v.giver),
+  'New key items: {items}! The Bag tells what each does.': 'Nowe przedmioty kluczowe: {items}! W Plecaku sprawdzisz, do czego każdy służy.',
+  'New key items: {items}! The Bag tells what each does once it opens.': 'Nowe przedmioty kluczowe: {items}! Gdy Plecak się otworzy, sprawdzisz w nim, do czego każdy służy.',
+  'You got {item} {when}! {does}.': {
+    boy: (v) => 'Zdobyłeś ' + itemCase(v.item, 'whom') + ' {when}! {does}.',
+    girl: (v) => 'Zdobyłaś ' + itemCase(v.item, 'whom') + ' {when}! {does}.',
+  },
+  'Got {item} {when}': (v) => 'Zdobyto ' + itemCase(v.item, 'whom') + ' {when}',
+
+  // The tabs' first looks
+  'The Pokédex: every gen 1 mon you have seen or caught. Click one for its entry and how to get it.': 'Pokédex: wszystkie widziane i złapane mony 1. generacji. Kliknij jednego, by zobaczyć jego wpis i jak go zdobyć.',
+  'Your Box: every mon you caught, hatched, or raised. Click one for its card, and to put it on show.': 'Twój Box: każdy złapany, wykluty albo wychowany mon. Kliknij jednego, by zobaczyć jego kartę i wystawić go na pokaz.',
+  'Your Party: up to five mons that come out as Claude starts a subagent, and from Trainer Lv. 8 your buddies, who walk beside your mon.':
+    'Twoja Drużyna: do pięciu monów, które wychodzą, gdy Claude uruchamia subagenta, a od poziomu trenera 8 także Twoje buddy, które chodzą obok Twojego mona.',
+  'Your Bag: items from catches, Bugs, and presents. Click one to see what it does and use it; key items come as you go.':
+    'Twój Plecak: przedmioty ze złapań, Bugów i prezentów. Kliknij jeden, by zobaczyć, co robi, i go użyć; przedmioty kluczowe przychodzą z czasem.',
+  'Your Garden: plant berries, and your work waters them. A ripe berry fills twice as much at its feed.': 'Twój Ogród: sadź jagody, a Twoja praca je podlewa. Dojrzała jagoda przy karmieniu syci dwa razy bardziej.',
+  'The Gyms: beat the eight leaders one by one with your work, for badges and TMs. Each opens once a mon of yours is strong enough.':
+    'Sale: pokonuj swoją pracą ośmiu Liderów po kolei, po odznaki i TM-y. Każda otwiera się, gdy któryś z Twoich monów jest dość silny.',
+  'Your Journal: your days with your mons, written down for you, each day summed up as it ends.': 'Twój Dziennik: Twoje dni z monami, spisane dla Ciebie, a każdy dzień podsumowany, gdy się kończy.',
+  'Friends: swap codes with friends, and their partner visits you. Send a thank-you or a cheer, and a Mystery box once your Bag opens.':
+    'Znajomi: wymieniaj się kodami ze znajomymi, a ich partner Cię odwiedzi. Wyślij podziękowanie albo doping, a gdy otworzy się Plecak, także tajemniczy prezent.',
+  'Your Trainer Card: your records, badges, ribbons, and medals, and under them your journey and next goals.': 'Twoja Karta Trenera: rekordy, odznaki, wstęgi i medale, a pod nimi Twoja podróż i kolejne cele.',
+  'Kanto: your journey moves on a place a day of work. Click a place for its mons and who waits there.': 'Kanto: Twoja podróż posuwa się o jedno miejsce na dzień pracy. Kliknij miejsce, by zobaczyć jego mony i kto tam czeka.',
+  'Settings: how the mod looks and plays. Anything here can be changed again any time.': 'Ustawienia: jak mod wygląda i jak się w niego gra. Wszystko tu możesz zmienić w każdej chwili.',
+
+  // The next level's unlocks, in the Today line and the Trainer Card's Journey
+  'Lv. {level} in {xp} XP: {unlocks}': 'Lv. {level} za {xp} XP: {unlocks}',
+  'Trainer XP comes from the turns Claude answers, catches, levels, evolutions, Eggs hatched, pets and feeds, badges, and the story.':
+    'XP trenera dają tury, na które odpowiada Claude, złapania, poziomy, ewolucje, wyklute jajka, głaskanie i karmienie, odznaki i fabuła.',
+
+  // What a happening means, told the first time it comes
+  'Rain! It comes when a few commands fail close together, and clears in a few minutes, or at once when the tests pass. They say something rare flies in on the rain.':
+    'Deszcz! Przychodzi, gdy kilka poleceń zawiedzie jedno po drugim, i przechodzi po kilku minutach albo od razu, gdy testy przejdą. Mówią, że z deszczem przylatuje coś rzadkiego.',
+  'A downpour! The errors kept coming in the rain. Something big and angry stirs in weather like this.': 'Ulewa! W deszczu wciąż sypały się błędy. W taką pogodę budzi się coś wielkiego i rozgniewanego.',
+  'A rainbow! Tests passing clear the rain away at once.': 'Tęcza! Testy, które przechodzą, od razu przeganiają deszcz.',
+  [BUG]: BUG_PL,
+  [BUG + ' A Bug fixed always leaves an item in the Bag.']: BUG_PL + ' Naprawiony Bug zawsze zostawia przedmiot w Plecaku.',
+  [BUG + ' Once your Bag opens, a Bug fixed leaves an item in it.']: BUG_PL + ' Gdy otworzy się Twój Plecak, naprawiony Bug zostawi w nim przedmiot.',
+  'Your mon dug something up! Like Pickup in the games, it finds an item every 50 answers, and with the Itemfinder every 30.':
+    'Twój mon coś wykopał! Jak Pickup w grach, znajduje przedmiot co 50 odpowiedzi, a z Itemfinderem co 30.',
+  'A bite! At a place with water, a tool call running a minute or more casts a line, and a better rod bites more often.':
+    'Bierze! W miejscu z wodą wywołanie narzędzia trwające minutę lub dłużej zarzuca wędkę, a na lepszą wędkę bierze częściej.',
+  'Your buddies found an Egg together! Two friendly buddies out together now and then find one of their own family.':
+    'Twoje buddy razem znalazły jajko! Dwa zaprzyjaźnione buddy, gdy są razem, od czasu do czasu znajdują jajko ze swojej rodziny.',
+  "Your mon is getting tired: this session's context is filling up. It only looks so, and /compact or /clear wakes it refreshed.":
+    'Twój mon robi się zmęczony: kontekst tej sesji się zapełnia. To tylko na pokaz, a /compact albo /clear budzi go wypoczętego.',
+  'Your mon woke up refreshed! Once a tired mon has its context cleared, by /compact or /clear, it earns half again the XP for a while.':
+    'Twój mon obudził się wypoczęty! Gdy zmęczony mon ma wyczyszczony kontekst, przez /compact albo /clear, przez jakiś czas zdobywa o połowę więcej XP.',
+  'Your mon fainted: its meters ran out. /pokemon revive takes it to a Pokémon Center to heal, and one left fainted a day runs away.':
+    'Twój mon zemdlał: jego wskaźniki się wyczerpały. /pokemon revive zabiera go do Centrum Pokémon na leczenie, a mon zostawiony w omdleniu na dzień ucieka.',
+  'Your mon fainted: its meters ran out, or a fight wore it down. /pokemon revive takes it to a Pokémon Center to heal, and one left fainted a day runs away.':
+    'Twój mon zemdlał: jego wskaźniki się wyczerpały albo walka go wykończyła. /pokemon revive zabiera go do Centrum Pokémon na leczenie, a mon zostawiony w omdleniu na dzień ucieka.',
+  'A mon of yours reached Lv. 30, strong enough to be a buddy! /pokemon buddy and its name make it walk beside your mon and play with it.':
+    'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! /pokemon buddy i jego imię sprawią, że będzie chodzić obok Twojego mona i się z nim bawić.',
+  'A mon of yours reached Lv. 30, strong enough to be a buddy! Pick it with ☆ in the Party tab, and it walks beside your mon, plays with it, and helps it in battle.':
+    'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! Wybierz go przez ☆ w zakładce Drużyna, a będzie chodzić obok Twojego mona, bawić się z nim i pomagać mu w walce.',
+  'Your buddy came over to play! Buddies drop by for a game now and then, cheer your mon on, and keep it company when things go wrong. Some types have a game of their own, which comes up most: hide-and-seek for a Ghost, floating for a Psychic, splashing for a Water, and sparks for an Electric.':
+    'Twój buddy przyszedł się pobawić! Buddy wpadają czasem na zabawę, dopingują Twojego mona i dotrzymują mu towarzystwa, gdy coś idzie nie tak. Niektóre typy mają własną zabawę, która wypada najczęściej: zabawa w chowanego dla typu duchowego, unoszenie się dla psychicznego, chlapanie dla wodnego i iskry dla elektrycznego.',
+  'Your buddy came over to play! Every game they finish grows their bond: at 10 they dance together, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon a move. Now and then they race, or spar for a little XP. Some types have a game of their own, which comes up most: hide-and-seek for a Ghost, floating for a Psychic, splashing for a Water, and sparks for an Electric.':
+    'Twój buddy przyszedł się pobawić! Każda skończona zabawa wzmacnia ich więź: przy 10 tańczą razem, przy 25 jeden nosi drugiego na barana, a przy 50 buddy uczy Twojego mona ruchu. Czasem się ścigają albo sparują dla odrobiny XP. Niektóre typy mają własną zabawę, która wypada najczęściej: zabawa w chowanego dla typu duchowego, unoszenie się dla psychicznego, chlapanie dla wodnego i iskry dla elektrycznego.',
+  'Your buddy and your mon are close enough to dance together! At 25 games, piggyback rides come next.': 'Twój buddy i Twój mon są już tak blisko, że tańczą razem! Przy 25 zabawach przyjdzie czas na jazdę na barana.',
+  'Piggyback rides! Their bond keeps growing: at 50 games, the buddy starts teaching your mon its moves.': 'Jazda na barana! Ich więź wciąż rośnie: przy 50 zabawach buddy zacznie uczyć Twojego mona swoich ruchów.',
+  'Their bond is at its strongest: now and then, once a day at most, the buddy teaches your mon one of its own moves.':
+    'Ich więź jest najsilniejsza: od czasu do czasu, najwyżej raz dziennie, buddy uczy Twojego mona jednego ze swoich ruchów.',
+  'Your buddies cheer your mon on in a fight: each lends a Helping Hand, 10% more to its moves.': 'Twoje buddy dopingują Twojego mona w walce: każdy podaje mu Helping Hand, 10% więcej mocy jego ruchów.',
+  'Your buddies cheer your mon on in a fight: each lends a Helping Hand, 10% more to its moves, and a buddy close to it and to you may join in with a move of its own.':
+    'Twoje buddy dopingują Twojego mona w walce: każdy podaje mu Helping Hand, 10% więcej mocy jego ruchów, a buddy bliski jemu i Tobie może dołączyć własnym ruchem.',
+  'With a buddy out, your mon eats the edges of its berry, still a full feed, and drops the middle for each buddy.':
+    'Gdy buddy jest obok, Twój mon zjada brzegi swojej jagody, wciąż jako pełne karmienie, a środek zostawia każdemu buddy.',
+  'A present from your buddy! Once a day a buddy may bring something for the Bag when it comes over to play.': 'Prezent od Twojego buddy! Raz dziennie buddy może przynieść coś do Plecaka, gdy przychodzi się pobawić.',
+  "Not every mon evolves by level: some need a friendship of 220, some an evolution stone or a trade. Its card tells how far it is, and a ✨ Evolve button shows under its meters once it's ready.":
+    'Nie każdy mon ewoluuje przez poziom: niektóre potrzebują przyjaźni 220, inne kamienia ewolucji albo wymiany. Jego karta pokazuje, ile mu brakuje, a gdy będzie gotowy, pod wskaźnikami pojawi się przycisk „✨ Ewoluuj”.',
+  'Your mon found its favorite berry! Each kind of mon has one, and it grows friendship twice as fast.': 'Twój mon znalazł ulubioną jagodę! Każdy gatunek ma swoją, a ona buduje przyjaźń dwa razy szybciej.',
+  'A trick! As a mon grows fond of you it learns the spin, the dance, and the flip, and plays one now and then when petted.':
+    'Sztuczka! Gdy mon coraz bardziej Cię lubi, uczy się obrotu, tańca i salta, a czasem pokazuje któreś z nich, gdy go głaszczesz.',
+  'A shiny! Its colors are rare among wild mons, and some events make them twice as likely. Catch it while you can.':
+    'Shiny! Takie kolory są rzadkie wśród dzikich monów, a niektóre wydarzenia podwajają ich szansę. Złap go, póki możesz.',
+  'That was a Ditto in disguise! Now and then a wild mon is one, until a ball or a move gives it away.': 'To był przebrany Ditto! Od czasu do czasu Ditto udaje dzikiego mona, dopóki Pokéball albo ruch go nie zdradzi.',
+  'The mon of the day! Each day one mon comes more often, marked with a 🌟 in the Pokédex.': 'Mon dnia! Każdego dnia jeden mon przychodzi częściej, oznaczony 🌟 w Pokédexie.',
+  "Let me get a look at you! Make your trainer: your gender, hair, cap, clothes, and backpack. You'll stand on your Trainer Card, and now and then beside your mon.":
+    'Pokaż się! Stwórz swojego trenera: płeć, włosy, czapkę, ubranie i plecak. Staniesz na swojej Karcie Trenera, a czasem obok swojego mona.',
+  // A special mon, and how each comes
+  'A wild {name}! It {how}.': 'Dziki {name}! {told}.',
+  'Comes in the rain, now and then': 'Przychodzi czasem w deszczu',
+  "Comes in Winter's snow, now and then": 'Przychodzi czasem w śniegu podczas Zimy',
+  "Comes with New Year's fireworks, now and then": 'Przychodzi czasem z fajerwerkami na Nowy Rok',
+  'Comes once every 1500 answered turns': 'Przychodzi raz na 1500 tur z odpowiedzią',
+  'Comes once every other mon is caught, or in Cerulean Cave after the Hall of Fame': 'Przychodzi, gdy złapiesz wszystkie inne mony, albo w Cerulean Cave po Hall of Fame',
+  'Comes to sleep in the way when the context is nearly full': 'Przychodzi spać na drodze, gdy kontekst jest prawie pełny',
+  'Comes when Claude first uses a new MCP tool or skill': 'Przychodzi, gdy Claude pierwszy raz użyje nowego narzędzia MCP albo skilla',
+  'Comes after Claude thinks for over a minute': 'Przychodzi, gdy Claude myśli dłużej niż minutę',
+  'Comes after two hours of work with no failed call': 'Przychodzi po dwóch godzinach pracy bez nieudanego wywołania',
+  'Comes when Claude digs into a file untouched for over a year': 'Przychodzi, gdy Claude zagląda do pliku nieruszanego od ponad roku',
+  'Comes on Friday afternoons, now and then': 'Przychodzi czasem w piątkowe popołudnia',
+  'Comes in a downpour, when the errors keep coming in the rain': 'Przychodzi w ulewie, gdy w deszczu wciąż sypią się błędy',
+  'Hides as another wild mon, now and then, until a ball or a move gives it away': 'Czasem udaje innego dzikiego mona, dopóki Pokéball albo ruch go nie zdradzi',
+
+  // His week's call and his ratings of the Pokédex, with a hint of what's missing
+  ' Not many {type} types caught yet: try {place}.': (v) => ' Wciąż mało złapanych monów typu ' + typePl(v.type, 'of') + '. Spróbuj tutaj: {place}.',
+  ' Not many {type} types caught yet.': (v) => ' Wciąż mało złapanych monów typu ' + typePl(v.type, 'of') + '.',
+  'A quiet week: no new kinds, {total} in all. Rest is good for a trainer too.': 'Spokojny tydzień: żadnych nowych gatunków, razem {total}. Trenerowi też należy się odpoczynek.',
+  'Ah, {fresh} new {kinds} last week, {total} in all!': (v) =>
+    'Ach, ' + v.fresh + ' ' + plural(Number(v.fresh), 'nowy gatunek', 'nowe gatunki', 'nowych gatunków') + ' w zeszłym tygodniu, razem ' + v.total + '!',
+  'Impressive!': 'Imponujące!',
+  'Good going.': 'Tak trzymaj.',
+  ' The Pokédex is complete, and every week with you is a pleasure.': ' Pokédex jest kompletny, a każdy tydzień z Tobą to przyjemność.',
+  "Ten kinds already! You're getting the hang of it. Each new place has mons of its own, so keep moving.": 'Już dziesięć gatunków! Łapiesz, o co chodzi. Każde nowe miejsce ma własne mony, więc ruszaj dalej.',
+  "25 kinds! Your Pokédex is filling up nicely. Caves and water hold kinds you won't find in the grass.": '25 gatunków! Twój Pokédex ładnie się zapełnia. W jaskiniach i w wodzie żyją gatunki, których nie znajdziesz w trawie.',
+  '50 kinds! Some mons come only in the rain, at night, or for a reason of their own. Keep your eyes open.': '50 gatunków! Niektóre mony przychodzą tylko w deszczu, nocą albo z własnego powodu. Miej oczy szeroko otwarte.',
+  "75 kinds! That's half of Kanto. Trades and Eggs bring the ones the wild never will.": '75 gatunków! To połowa Kanto. Wymiany i jajka przyniosą te, których dzicz nigdy nie da.',
+  "100 kinds! Now that's a real Pokédex. The rarest come at special places, or once your story is done.": '100 gatunków! To jest prawdziwy Pokédex. Najrzadsze przychodzą w szczególnych miejscach albo gdy Twoja fabuła dobiegnie końca.',
+  '125 kinds! Only a few remain, legends and gifts most of them.': '125 gatunków! Zostało tylko kilka, głównie legendy i prezenty.',
+  "Every one of the 151! Your Pokédex is complete. I couldn't be prouder.": 'Wszystkie 151! Twój Pokédex jest kompletny. Nie mógłbym być bardziej dumny.',
+
+  // The outfits: Oak's word as one is earned, and the creator's Next to earn, each a name and a goal
+  "Try it on in your trainer's look.": 'Przymierz w zakładce Twój trener.',
+  "Your journey so far has earned you new looks for your trainer! Each one shines with a ✨ in your trainer's look.":
+    'Twoja dotychczasowa podróż przyniosła Twojemu trenerowi nowe stroje! Każdy lśni ✨ w zakładce Twój trener.',
+  "{name}'s look": 'Wygląd: {name}',
+  'Beat {name}': (v) => 'Pokonaj ' + whom(leaderTitled(v.name)),
+  'Messy and braided hair': 'Rozczochrane włosy i warkocze',
+  'New hairstyles for a new Trainer level: messy, and braided.': 'Nowe fryzury na nowy poziom trenera: rozczochrane i warkocze.',
+  'Pink, teal, and grey': 'Różowy, morski i szary',
+  'Pink, teal, and grey for your clothes, with your Trainer level.': 'Różowy, morski i szary dla Twoich ubrań, razem z poziomem trenera.',
+  Glasses: 'Okulary',
+  'A Trainer of your level reads a lot of Pokédex entries. Here, glasses!': 'Trener na Twoim poziomie czyta mnóstwo wpisów w Pokédexie. Proszę, okulary!',
+  'A scarf': 'Szalik',
+  "A scarf for the road, in your cap's color.": 'Szalik na drogę, w kolorze Twojej czapki.',
+  'Gold and silver': 'Złoto i srebro',
+  'The top Trainer level! Gold and silver for your clothes.': 'Najwyższy poziom trenera! Złoto i srebro dla Twoich ubrań.',
+  "Brock's look is yours: his steady squint, and his style as a preset.": 'Wygląd Brocka jest Twój: jego spokojnie zmrużone oczy i jego styl jako preset.',
+  "Misty's look is yours: her side ponytail, suspenders, and her style as a preset.": 'Wygląd Misty jest Twój: jej boczny kucyk, szelki i jej styl jako preset.',
+  "Lt. Surge's look is yours: his camo, and his style as a preset.": "Wygląd Lt. Surge'a jest Twój: jego moro i jego styl jako preset.",
+  "Erika's look is yours: a kimono, a headband, and her style as a preset.": 'Wygląd Eriki jest Twój: kimono, opaska i jej styl jako preset.',
+  "Koga's look is yours: a ninja's mask, and his style as a preset.": 'Wygląd Kogi jest Twój: maska ninja i jego styl jako preset.',
+  "Sabrina's look is yours: long straight hair, and her style as a preset.": 'Wygląd Sabriny jest Twój: długie proste włosy i jej styl jako preset.',
+  "Blaine's look is yours, hah! Bald, a moustache, and his style as a preset.": "Wygląd Blaine'a jest Twój, ha! Łysina, wąsy i jego styl jako preset.",
+  "Giovanni's look is yours: a sharp suit, and his style as a preset.": 'Wygląd Giovanniego jest Twój: elegancki garnitur i jego styl jako preset.',
+  Goggles: 'Gogle',
+  'Beat Team Rocket at Mt. Moon': 'Pokonaj Zespół R na Mt. Moon',
+  'You stood up to Team Rocket at Mt. Moon! Take these goggles, for the caves ahead.': {
+    boy: 'Stawiłeś czoła Zespołowi R na Mt. Moon! Weź te gogle na jaskinie, które przed Tobą.',
+    girl: 'Stawiłaś czoła Zespołowi R na Mt. Moon! Weź te gogle na jaskinie, które przed Tobą.',
+  },
+  'A Team Rocket uniform': 'Mundur Zespołu R',
+  'Clear the Rocket Hideout': 'Oczyść Kryjówkę Zespołu R',
+  'A Team Rocket uniform from their hideout, red R and all. Wear it as a joke!': 'Mundur Zespołu R z ich kryjówki, z czerwonym R i całą resztą. Noś go dla żartu!',
+  "A medium's robe": 'Szata medium',
+  'Free the Pokémon Tower': 'Uwolnij Pokémon Tower',
+  "The Channelers of the Pokémon Tower gave you a medium's robe.": 'Channelerki z Pokémon Tower dały Ci szatę medium.',
+  'A lab coat': 'Fartuch laboratoryjny',
+  'Free Silph Co.': 'Uwolnij Silph Co.',
+  "Silph Co.'s thanks: a lab coat like mine!": 'Podziękowanie od Silph Co.: fartuch laboratoryjny, taki jak mój!',
+  "Blue's look": 'Wygląd: Blue',
+  'Beat your rival at each stop': 'Pokonaj rywala na każdym przystanku',
+  'You beat your rival for good! His sweater, and his style as a preset.': {
+    boy: 'Pokonałeś rywala na dobre! Jego sweter i jego styl jako preset.',
+    girl: 'Pokonałaś rywala na dobre! Jego sweter i jego styl jako preset.',
+  },
+  "The Champion's cap and cape": 'Czapka i peleryna Mistrza',
+  'Enter the Hall of Fame': 'Wejdź do Hall of Fame',
+  "A Champion should look the part! The Champion's cap, gold to the brim, and a cape.": 'Mistrz powinien wyglądać jak Mistrz! Czapka Mistrza, złota aż po daszek, i peleryna.',
+  'A Safari outfit': 'Strój Safari',
+  'Five badges': 'Pięć odznak',
+  'The Safari Pass comes with a Safari outfit: a khaki helmet, and khaki for your clothes.': 'Do Wejściówki Safari dołączony jest strój Safari: kask w kolorze khaki i kolor khaki dla Twoich ubrań.',
+  'A bronze Pokédex patch': 'Brązowa naszywka Pokédexu',
+  'Catch 50 kinds': 'Złap 50 gatunków',
+  '50 kinds caught! A bronze Pokédex patch for your backpack.': '50 złapanych gatunków! Brązowa naszywka Pokédexu na Twój plecak.',
+  'A silver Pokédex patch': 'Srebrna naszywka Pokédexu',
+  'Catch 100 kinds': 'Złap 100 gatunków',
+  '100 kinds caught! A silver Pokédex patch for your backpack.': '100 złapanych gatunków! Srebrna naszywka Pokédexu na Twój plecak.',
+  'The gold Pokédex patch': 'Złota naszywka Pokédexu',
+  'Catch all 151': 'Złap wszystkie 151',
+  'Every one of the 151! The gold Pokédex patch is yours.': 'Wszystkie 151! Złota naszywka Pokédexu jest Twoja.',
+  'A shiny cap': 'Czapka shiny',
+  'Catch a shiny': 'Złap shiny',
+  'Your first shiny! A cap that shines in its colors.': 'Twój pierwszy shiny! Czapka, która lśni jego kolorami.',
+  'A bike helmet': 'Kask rowerowy',
+  'A 15-day streak': 'Seria 15 dni',
+  'A Bicycle needs a helmet!': 'Rower potrzebuje kasku!',
+  "A fisher's hat": 'Kapelusz wędkarza',
+  'Six badges, for the Super Rod': 'Sześć odznak i Super wędka',
+  "With the Super Rod comes a fisher's bucket hat.": 'Z Super wędką przychodzi kapelusz wędkarza.',
+  "An explorer's hat and a map": 'Kapelusz odkrywcy i mapa',
+  'Work a day at each place in Kanto': 'Przepracuj dzień w każdym miejscu Kanto',
+  "You've worked a day at every place in Kanto! An explorer's hat, and a map for your backpack.": {
+    boy: 'Przepracowałeś dzień w każdym miejscu Kanto! Kapelusz odkrywcy i mapa do plecaka.',
+    girl: 'Przepracowałaś dzień w każdym miejscu Kanto! Kapelusz odkrywcy i mapa do plecaka.',
+  },
+  "An Ace Trainer's look": 'Wygląd Ace Trainera',
+  'A 30-day streak': 'Seria 30 dni',
+  'A 30-day streak! You train like an Ace Trainer: their uniform, and their style as a preset.': 'Seria 30 dni! Trenujesz jak Ace Trainerzy: ich mundur i ich styl jako preset.',
+  "A witch's hat": 'Kapelusz wiedźmy',
+  'Play during Halloween, Oct 24 to Nov 1': 'Graj w Halloween, od 24 października do 1 listopada',
+  "Happy Halloween! A witch's hat, yours for good.": 'Wesołego Halloween! Kapelusz wiedźmy, Twój na zawsze.',
+  'A bobble hat and mittens': 'Czapka z pomponem i rękawiczki',
+  'Play in winter, Dec 20 to 31': 'Graj podczas Zimy, od 20 do 31 grudnia',
+  'Winter is here! A bobble hat and mittens, yours for good.': 'Nadeszła Zima! Czapka z pomponem i rękawiczki, Twoje na zawsze.',
+  'A party hat': 'Czapka imprezowa',
+  'Play on your birthday': 'Graj w swoje urodziny',
+  'Save your birthday, then play on it': 'Zapisz swoje urodziny i zagraj w ten dzień',
+  'Happy birthday! A party hat, yours for good.': 'Wszystkiego najlepszego! Czapka imprezowa, Twoja na zawsze.',
+  'A Poké Ball pin': 'Przypinka z Pokéballem',
+  'A year with a mon': 'Rok z monem',
+  'A year together! A Poké Ball pin to wear for it.': 'Rok razem! Przypinka z Pokéballem na tę okazję.',
+  'A heart pin': 'Przypinka z sercem',
+  'Become Best Friends with a friend': 'Zdobądź poziom Najlepsi Przyjaciele ze znajomym',
+  'Best Friends with another trainer! A heart pin for the two of you.': 'Najlepsi Przyjaciele z innym trenerem! Przypinka z sercem dla Was dwojga.',
+  'A Link Cable': 'Link Cable',
+  'Trade a mon': 'Wymień mona',
+  'Your first trade! A Link Cable to wear over your shoulder.': 'Twoja pierwsza wymiana! Link Cable do noszenia przez ramię.',
+  'The {type} color': (v) => 'Kolor typu ' + typePl(v.type, 'of'),
+  'A gold {type} Medal: every {type} kind caught': (v) => 'Złoty medal typu ' + typePl(v.type, 'of') + ': każdy gatunek tego typu złapany',
+  "A gold {type} Medal! The {type} type's color for your clothes.": (v) => 'Złoty medal typu ' + typePl(v.type, 'of') + '! Kolor tego typu dla Twoich ubrań.',
+}

@@ -20,6 +20,7 @@ import { replyToast, toast } from './toasts.js'
 import { logOnce } from './errors.js'
 import { oakExplains } from './lore.js'
 import { lookOf } from '../trainer-art.js'
+import { t } from '../i18n.js'
 
 export const WELCOME_STEPS = ['oak', 'name', 'look', 'difficulty', 'starter']
 
@@ -48,7 +49,7 @@ export async function nameTrainer($, typed) {
   const name = trainerNameOf(typed)
   if (name) {
     await $.store.set('trainer', name)
-    toast($, 'Nice to meet you, ' + name + '!')
+    toast($, t('Nice to meet you, {name}!', { name }))
   }
   nextWelcomeStep($)
 }
@@ -60,18 +61,18 @@ export function tapForSecret($) {
   S.secretTaps = (S.secretTaps ?? 0) + 1
   if (S.secretTaps < SECRET_TAPS) return
   S.secretStarter = true
-  toast($, 'Pika pika! Someone wants to come along.')
+  toast($, t('Pika pika! Someone wants to come along.'))
   $.ui.invalidate('ui.render')
 }
 
 // What every reply says while no partner is chosen
-export const CHOOSE_HINT = 'Choose your partner: /pokemon choose ' + orList(STARTERS) + '.'
+export const chooseHint = () => t('Choose your partner: /pokemon choose {starters}.', { starters: orList(STARTERS) })
 
 // /pokemon choose <starter>: the partner joins the box at its first level and goes on show.
 // The birthday picker comes next, unless a birthday is saved already.
 export async function chooseStarter($, name) {
-  if (!S.choosing) return { text: 'You chose your partner already. /pokemon box lists your mons.' }
-  if (!STARTERS.includes(name) && !(name === SECRET_STARTER && S.secretStarter)) return { text: CHOOSE_HINT }
+  if (!S.choosing) return { text: t('You chose your partner already. /pokemon box lists your mons.') }
+  if (!STARTERS.includes(name) && !(name === SECRET_STARTER && S.secretStarter)) return { text: chooseHint() }
   // Chosen from here on, so a second press while this one saves finds the partner chosen
   S.choosing = false
   if (S.welcomeMode) {
@@ -85,13 +86,13 @@ export async function chooseStarter($, name) {
   await keepCaught($, { mon: name, key: name, variant: 'default' })
   await saveMon($)
   await askBirthday($, !S.birthday)
-  note($, 'catch', 'You chose ' + displayName(name) + ' as your partner', name)
+  note($, 'catch', t('You chose {name} as your partner', { name: displayName(name) }), name)
   S.tutorial = true
   await $.store.set('tutorial', true)
   S.guided = true
   await $.store.set('guided', true)
   // A tip that can't be kept doesn't keep the partner's reply
-  await tip($, 'care', 'Click ' + displayName(name) + ' to pet it, and the berry by its meters feeds it. Keep both meters up and it stays happy.').catch((err) => logOnce($, err))
+  await tip($, 'care', t('Click {name} to pet it, and the berry by its meters feeds it. Keep both meters up and it stays happy.', { name: displayName(name) })).catch((err) => logOnce($, err))
   // A partner chosen with no look saved, as the terminal's choose has no look step, has Oak ask
   // for one; a look the welcome only drew, never kept, is let go
   if (!lookOf(await $.store.get('trainerLook'))) {
@@ -99,8 +100,8 @@ export async function chooseStarter($, name) {
     await oakExplains($, 'look').catch((err) => logOnce($, err))
   }
   $.ui.invalidate('ui.render')
-  const birthday = S.askBirthday ? ' When is your birthday? /pokemon birthday 07-29 saves it, for a party and a present, or /pokemon birthday skip.' : ''
-  return { text: displayName(name) + ' is your partner! Raise it, and catch more to show them too.' + birthday }
+  const birthday = S.askBirthday ? t(' When is your birthday? /pokemon birthday 07-29 saves it, for a party and a present, or /pokemon birthday skip.') : ''
+  return { text: t('{name} is your partner! Raise it, and catch more to show them too.', { name: displayName(name) }) + birthday }
 }
 
 // The birthday picker's presses: a month or a day back or on, save, or skip

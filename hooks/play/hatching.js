@@ -26,6 +26,7 @@ import { note, tally } from './journaling.js'
 import { tip } from './tips.js'
 import { countUp } from './saving.js'
 import { toast } from './toasts.js'
+import { t } from '../i18n.js'
 
 // The Egg as last saved by any session. A baby in it has a gen 2 sprite the session that
 // found the Egg fetched and kept, which this one loads before it reads the Egg.
@@ -45,9 +46,9 @@ export async function eggTurn($) {
   if (together >= DAYCARE_TURNS || turns >= EGG_TURNS) {
     const saved = await $.store.get('dex')
     const dex = saved && typeof saved === 'object' ? saved : {}
-    if (turns >= EGG_TURNS && together < DAYCARE_TURNS) return foundEgg($, newEgg(dex, Math.random), nameOf(S.mon) + ' found an Egg!')
+    if (turns >= EGG_TURNS && together < DAYCARE_TURNS) return foundEgg($, newEgg(dex, Math.random), t('{name} found an Egg!', { name: nameOf(S.mon) }))
     const masuda = pair.some(fromAnotherTrainer(await trainerIdOf($)))
-    await foundEgg($, daycareEgg(pair, Math.random, { dex, masuda }), 'Your Day Care pair, ' + andList(pair.map(nameOf)) + ', found an Egg!')
+    await foundEgg($, daycareEgg(pair, Math.random, { dex, masuda }), t('Your Day Care pair, {pair}, found an Egg!', { pair: andList(pair.map(nameOf)) }))
     return oakExplains($, 'daycare')
   }
   await $.store.set('eggTurns', turns)
@@ -67,8 +68,8 @@ export async function foundEgg($, found, text) {
   await $.store.set('egg', egg)
   await $.store.set('eggTurns', 0)
   await $.store.set('daycareTurns', 0)
-  toast($, text + ' It hatches as you work, a step for each tool call that works.')
-  tip($, 'egg', 'The Egg hatches by itself as you work. Once it is ready, press Hatch, or /pokemon hatch.')
+  toast($, text + ' ' + t('It hatches as you work, a step for each tool call that works.'))
+  tip($, 'egg', t('The Egg hatches by itself as you work. Once it is ready, press Hatch, or /pokemon hatch.'))
   note($, 'egg', text)
   $.ui.invalidate('ui.render')
 }
@@ -104,8 +105,8 @@ export async function saveEggSteps($) {
   const next = { ...egg, steps: Math.min(egg.total, egg.steps + steps) }
   if (next.steps >= next.total) {
     next.ready = true
-    toast($, 'The Egg is ready to hatch!' + (isAuto('hatch') ? '' : ' Press Hatch, or /pokemon hatch.'))
-    note($, 'egg', 'The Egg is ready to hatch')
+    toast($, t('The Egg is ready to hatch!') + (isAuto('hatch') ? '' : ' ' + t('Press Hatch, or /pokemon hatch.')))
+    note($, 'egg', t('The Egg is ready to hatch'))
   }
   if (!S.hatching) S.egg = next
   await $.store.set('egg', next)
@@ -128,16 +129,16 @@ export const hatchStale = (egg) => !Number.isFinite(egg.hatchAt) || S.nowMs - eg
 // hatches it too
 export async function hatchCommand($) {
   const egg = await savedEgg($)
-  if (!egg) return { text: 'You have no Egg. ' + nameOf(S.mon) + ' finds one now and then as you work.' }
-  if (S.hatching || (egg.hatching && !hatchStale(egg))) return { text: 'The Egg is hatching already!' }
-  if (!egg.ready) return { text: 'The Egg isn\'t ready yet. ' + eggWords(egg, null) }
-  if (!SPRITES[egg.mon] && !(await fetchedSprite($, egg.mon))) return { text: "The Egg won't hatch until its mon's picture can be fetched. Check the connection and try again." }
+  if (!egg) return { text: t('You have no Egg. {name} finds one now and then as you work.', { name: nameOf(S.mon) }) }
+  if (S.hatching || (egg.hatching && !hatchStale(egg))) return { text: t('The Egg is hatching already!') }
+  if (!egg.ready) return { text: t("The Egg isn't ready yet.") + ' ' + eggWords(egg, null) }
+  if (!SPRITES[egg.mon] && !(await fetchedSprite($, egg.mon))) return { text: t("The Egg won't hatch until its mon's picture can be fetched. Check the connection and try again.") }
   const claimed = await claimHatch($, egg)
-  if (!claimed) return { text: 'The Egg is hatching already!' }
+  if (!claimed) return { text: t('The Egg is hatching already!') }
   S.egg = claimed
   S.hatching = { start: S.tick }
   $.ui.invalidate('ui.render')
-  return { text: 'Oh? The Egg is hatching!' }
+  return { text: t('Oh? The Egg is hatching!') }
 }
 
 // The Egg cracks for HATCH_TICKS, then the mon in it joins the box as a catch does, and
@@ -161,11 +162,11 @@ async function hatchEgg($, egg) {
   const kept = await keepCaught($, egg)
   await $.store.delete('egg')
   await countUp($, 'hatched')
-  const name = (egg.variant === 'shiny' ? 'shiny ' : '') + displayName(egg.mon)
-  const joined = kept === 'back' ? nameOf(egg.mon) + ' is back in your box.' : kept === 'known' ? displayName(egg.mon) + " is in your box already, so it's marked in your Pokédex." : 'It joined your box.'
-  toast($, 'Congratulations! A ' + name + ' hatched from the Egg! ' + joined)
-  note($, 'hatch', 'A ' + name + ' hatched from the Egg', egg.mon)
+  const name = egg.variant === 'shiny' ? t('shiny {name}', { name: displayName(egg.mon) }) : displayName(egg.mon)
+  const joined = kept === 'back' ? t('{name} is back in your box.', { name: nameOf(egg.mon) }) : kept === 'known' ? t("{name} is in your box already, so it's marked in your Pokédex.", { name: displayName(egg.mon) }) : t('It joined your box.')
+  toast($, t('Congratulations! A {name} hatched from the Egg!', { name }) + ' ' + joined)
+  note($, 'hatch', t('A {name} hatched from the Egg', { name }), egg.mon)
   tally($, 'hatched')
-  await giveItem($, dropFor('hatch', egg.tier, Math.random), "in the Egg's shell")
+  await giveItem($, dropFor('hatch', egg.tier, Math.random), t("in the Egg's shell"))
   $.ui.invalidate('ui.render')
 }

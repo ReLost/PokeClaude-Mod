@@ -14,6 +14,7 @@ import { hasRunAway, isDead } from '../status.js'
 import { andList } from '../texts.js'
 import { panesChanged } from './panes.js'
 import { freshen, saveRecords } from './saving.js'
+import { t } from '../i18n.js'
 
 const RELEASED_DAYS = 7
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -32,7 +33,7 @@ export async function releasedOf($) {
 // The days a mon released at at has left in the bin, like "6 days left"
 export const daysLeft = (at) => {
   const days = Math.max(1, Math.ceil((at + RELEASED_DAYS * DAY_MS - S.nowMs) / DAY_MS))
-  return days + (days === 1 ? ' day left' : ' days left')
+  return t(days === 1 ? '{n} day left' : '{n} days left', { n: days })
 }
 
 // A released mon's level as it left
@@ -65,19 +66,20 @@ export async function takeBackCommand($, wanted) {
   S.nowMs = await $.clock.now()
   const bin = await releasedOf($)
   if (!wanted) {
-    if (bin.length === 0) return { text: 'No mon released in the last ' + RELEASED_DAYS + ' days waits to come back.' }
-    return { text: 'Released lately, /pokemon release undo <mon> brings one back: ' + andList(bin.map((r) => displayName(r.mon) + ' (Lv. ' + releasedLevel(r) + ', ' + daysLeft(r.at) + ')')) + '.' }
+    if (bin.length === 0) return { text: t('No mon released in the last {days} days waits to come back.', { days: RELEASED_DAYS }) }
+    const list = andList(bin.map((r) => displayName(r.mon) + ' (Lv. ' + releasedLevel(r) + ', ' + daysLeft(r.at) + ')'))
+    return { text: t('Released lately, /pokemon release undo <mon> brings one back: {list}.', { list }) }
   }
   const entry = bin.find((r) => r.mon === wanted || displayName(r.mon).toLowerCase() === wanted)
   if (entry) wanted = entry.mon
-  if (!entry) return { text: 'No ' + (MONS.includes(wanted) ? displayName(wanted) : '"' + wanted + '"') + ' released in the last ' + RELEASED_DAYS + ' days waits to come back.' }
-  if (wanted === S.mon && (S.wild || S.evolving || S.attack)) return { text: 'Finish what is going on first, then bring ' + displayName(wanted) + ' back.' }
+  if (!entry) return { text: t('No {what} released in the last {days} days waits to come back.', { what: MONS.includes(wanted) ? displayName(wanted) : '"' + wanted + '"', days: RELEASED_DAYS }) }
+  if (wanted === S.mon && (S.wild || S.evolving || S.attack)) return { text: t('Finish what is going on first, then bring {name} back.', { name: displayName(wanted) }) }
   await backUp($)
   await freshen($, [wanted])
-  if (hasRunAway(wanted)) return { text: 'Your ' + displayName(wanted) + ' ' + RAN_AWAY_HELD + '.' }
+  if (hasRunAway(wanted)) return { text: t('Your {mon} {held}.', { mon: displayName(wanted), held: RAN_AWAY_HELD }) }
   const held = S.stats[wanted] && !isDead(wanted)
   if (held && !startedOver(wanted, S.stats[wanted], entry.record)) {
-    return { text: 'You have ' + nameOf(wanted) + ' already, and your box holds one of each kind. Release that one first, and the bin keeps the further grown of the two.' }
+    return { text: t('You have {name} already, and your box holds one of each kind. Release that one first, and the bin keeps the further grown of the two.', { name: nameOf(wanted) }) }
   }
   S.stats[wanted] = entry.record
   // The mon on show drains again from now, and one in the box waits
@@ -88,5 +90,5 @@ export async function takeBackCommand($, wanted) {
   await $.store.set('released', (await releasedOf($)).filter((r) => r.mon !== wanted))
   panesChanged()
   $.ui.invalidate('ui.render')
-  return { text: nameOf(wanted) + ' comes back to your box' + (held ? ' in place of the fresh one' : '') + ', just as it was.' }
+  return { text: t(held ? '{name} comes back to your box in place of the fresh one, just as it was.' : '{name} comes back to your box, just as it was.', { name: nameOf(wanted) }) }
 }

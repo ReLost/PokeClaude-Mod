@@ -332,6 +332,8 @@ export const S = {
   jjTrainer: null,
   // Only the important toasts, as /pokemon toasts important sets, and focus on until then, in ms
   toastsImportant: false,
+  // The language the mod speaks, as i18n.js's LANGUAGES name them
+  language: 'en',
   focusUntil: 0,
   focusMinutes: 0,
   // Whether focus was on as the last sync found it, so its end is told once

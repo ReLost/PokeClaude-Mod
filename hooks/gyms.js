@@ -6,6 +6,7 @@
 
 import { dexKey } from './dex.js'
 import { matchup, MON_TYPES, TYPES } from './types.js'
+import { t } from './i18n.js'
 
 export const GYMS = [
   { key: 'brock', tm: { number: 34, move: 'Bide' }, leader: 'Brock', type: 'Rock', badge: 'Boulder', opensAt: 12, beaten: "Your Pokémon cracked my defense. The Boulder Badge is yours.", wins: "Rock-hard, just as I said. Train up and come back.", says: 'My rock-hard Pokémon take any hit you throw. Show me what you have!', team: [['geodude', 12], ['onix', 14]] },
@@ -69,10 +70,10 @@ export function leagueOf(starter) {
 export const leaderByKey = (key, league) => [...GYMS, ...league].find((g) => g.key === key) ?? null
 
 // A trainer as named in a toast, "Leader Brock" or "Elite Four Lorelei"
-export const titled = (gym) => (gym.title ?? 'Leader') + ' ' + gym.leader
+export const titled = (gym) => t('{title} {leader}', { title: t(gym.title ?? 'Leader'), leader: gym.leader, kind: gym.title ?? 'Leader' })
 
 // A trainer's type in words, the Champion's team being of all kinds
-export const typeWords = (gym) => (gym.type ? gym.type + ' type' : 'all types')
+export const typeWords = (gym) => (gym.type ? t('{type} type', { type: gym.type }) : t('all types'))
 
 // The run as saved under league: next, the index of the trainer you face next; run, the mons
 // that beat the ones before in this run; and fame, the Hall of Fame, a { at, team } for each
@@ -125,10 +126,10 @@ export const gymHitTimes = (foe, fighter) => matchup(MON_TYPES[foe] ?? ['Normal'
 // words, null for an even match
 export function edgeOf(mon, foe) {
   const times = matchup(MON_TYPES[dexKey(mon)] ?? ['Normal'], MON_TYPES[dexKey(foe)] ?? ['Normal'])
-  return { times, words: times === 0 ? "can't hurt it" : times >= 2 ? 'has the edge' : times < 1 ? 'is at a disadvantage' : null }
+  return { times, words: times === 0 ? t("can't hurt it") : times >= 2 ? t('has the edge') : times < 1 ? t('is at a disadvantage') : null }
 }
 
-export const matchupWords = (times) => (times === 0 ? "It doesn't affect" : times >= 2 ? "It's super effective on" : times < 1 ? "It's not very effective on" : null)
+export const matchupWords = (times) => (times === 0 ? t("It doesn't affect") : times >= 2 ? t("It's super effective on") : times < 1 ? t("It's not very effective on") : null)
 
 // Which types hit a gym's team hard and which softly, by how each does on average against
 // the leader's mons, their own types and not the gym's alone: up to three of each
@@ -148,6 +149,6 @@ export function typeAdvice(gym) {
 export function gymMatch(gym, name, level) {
   const hits = gym.team.reduce((sum, _, i) => sum + gymFoe(gym, i, { name, level }).hits, 0)
   const even = GYM_HITS * gym.team.length
-  const word = hits === Infinity ? "can't hurt them all" : hits <= even * 0.6 ? 'strong' : hits <= even * 1.1 ? 'even' : 'weak'
+  const word = hits === Infinity ? t("can't hurt them all") : hits <= even * 0.6 ? t('strong') : hits <= even * 1.1 ? t('even') : t('weak')
   return { hits, word }
 }

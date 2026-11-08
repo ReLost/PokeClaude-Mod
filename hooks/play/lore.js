@@ -10,6 +10,7 @@ import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { addNews, oakInTurn } from './guide.js'
 import { outfitNewsOf } from './outfits.js'
+import { t } from '../i18n.js'
 
 const LORE = {
   rain: { cozy: true, says: 'Rain! It comes when a few commands fail close together, and clears in a few minutes, or at once when the tests pass. They say something rare flies in on the rain.' },
@@ -34,8 +35,8 @@ const LORE = {
     cozy: true,
     says: () =>
       S.cozy
-        ? 'Your buddy came over to play! Buddies drop by for a game now and then, cheer your mon on, and keep it company when things go wrong.'
-        : 'Your buddy came over to play! Every game they finish grows their bond: at 10 they dance together, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon a move. Now and then they race, or spar for a little XP.',
+        ? 'Your buddy came over to play! Buddies drop by for a game now and then, cheer your mon on, and keep it company when things go wrong. Some types have a game of their own, which comes up most: hide-and-seek for a Ghost, floating for a Psychic, splashing for a Water, and sparks for an Electric.'
+        : 'Your buddy came over to play! Every game they finish grows their bond: at 10 they dance together, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon a move. Now and then they race, or spar for a little XP. Some types have a game of their own, which comes up most: hide-and-seek for a Ghost, floating for a Psychic, splashing for a Water, and sparks for an Electric.',
   },
   bondDance: { cozy: false, says: 'Your buddy and your mon are close enough to dance together! At 25 games, piggyback rides come next.' },
   bondRide: { cozy: false, says: 'Piggyback rides! Their bond keeps growing: at 50 games, the buddy starts teaching your mon its moves.' },
@@ -60,13 +61,13 @@ export function loreOf(id) {
   if (Object.hasOwn(LORE, id)) {
     const { cozy, show, says } = LORE[id]
     const now = (part) => (typeof part === 'function' ? part() : part)
-    return { cozy, show: now(show) ?? null, says: now(says) }
+    return { cozy, show: now(show) ?? null, says: t(now(says)) }
   }
   if (typeof id === 'string' && id.startsWith(OUTFIT)) return outfitNewsOf(id.slice(OUTFIT.length))
   const mon = typeof id === 'string' && id.startsWith(SPECIAL) ? id.slice(SPECIAL.length) : null
   if (!mon || !Object.hasOwn(SPECIAL_HOW, mon)) return null
   const how = SPECIAL_HOW[mon]
-  return { cozy: true, show: null, says: 'A wild ' + displayName(mon) + '! It ' + how[0].toLowerCase() + how.slice(1) + '.' }
+  return { cozy: true, show: null, says: t('A wild {name}! It {how}.', { name: displayName(mon), how: how[0].toLowerCase() + how.slice(1), told: t(how) }) }
 }
 export const specialLore = (mon) => SPECIAL + mon
 

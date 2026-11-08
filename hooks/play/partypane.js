@@ -22,6 +22,7 @@ import { buttonsClient, FRAME_GREY, radioButtons } from './buttons.js'
 import { teamShortfall } from './league.js'
 import { AGENT_TYPES, pickShows } from './teams.js'
 import { sectionBreak } from './panes.js'
+import { t } from '../i18n.js'
 
 const PICTURE_PX = 28
 const HP_CELLS = 10
@@ -41,11 +42,11 @@ function hpBar({ Box, Text }, name) {
 
 // What a mon is up to, in a few words: working, with the tool its agent runs or its thinking
 function stateWords(name) {
-  if (isFainted(name)) return isHealing(name) ? 'at the Pokémon Center' : 'fainted'
-  if (buddyNamed(name)) return '☆ buddy, beside ' + nameOf(S.mon) + (!S.cozy && bondOf(name) > 0 ? ' · bond ' + bondOf(name) : '')
+  if (isFainted(name)) return isHealing(name) ? t('at the Pokémon Center') : t('fainted')
+  if (buddyNamed(name)) return t('☆ buddy, beside {mon}', { mon: nameOf(S.mon) }) + (!S.cozy && bondOf(name) > 0 ? t(' · bond {n}', { n: bondOf(name) }) : '')
   const work = workWords(name)
   const types = typesOf(name)
-  return [work ?? 'free', ...(types.length > 0 ? ['comes out for ' + types.join(' and ')] : [])].join(' · ')
+  return [work ?? t('free'), ...(types.length > 0 ? [t('comes out for {types}', { types: types.join(t(' and ')) })] : [])].join(' · ')
 }
 
 // A tool's kind, as the bubbles draw it, by an emoji
@@ -54,7 +55,7 @@ export function workWords(name) {
   const member = S.crew.find((m) => m.mon === name && m.endAt === null)
   if (!member) return null
   const tool = crewTool(member)
-  return 'working' + (tool ? ': ' + TOOL_EMOJI[toolKind(tool)] + ' ' + tool : member.thinking ? ': 💭 thinking' : '')
+  return t('working') + (tool ? ': ' + TOOL_EMOJI[toolKind(tool)] + ' ' + tool : member.thinking ? ': 💭 ' + t('thinking') : '')
 }
 
 // What every working mon of the crew is at, as one string, so the tab is drawn anew as it changes
@@ -63,7 +64,7 @@ export const partyWork = () => S.crew.filter((m) => m.endAt === null).map((m) =>
 // A party mon's buddy button, and its agent type's for one that works: a buddy goes back in
 // its ball, one of Lv. BUDDY_LEVEL or more comes out beside the mon on show
 function buddyButton(name) {
-  if (buddyNamed(name)) return [{ key: 'party-unbuddy-' + name, label: '★ Unbuddy', short: '★' }]
+  if (buddyNamed(name)) return [{ key: 'party-unbuddy-' + name, label: t('★ Unbuddy'), short: '★' }]
   const can = isOpen('buddies') && levelOf(name) >= BUDDY_LEVEL && workWords(name) === null
   return [...(can ? [{ key: 'party-buddy-' + name, label: '☆ Buddy', short: '☆' }] : []), { key: 'party-assign-' + name, label: '🤝 Agent', short: '🤝' }]
 }
@@ -119,12 +120,12 @@ function healButton(name, bag) {
 // and the ones given already, each a radio button, None taking it back
 function assignRow(elements, name) {
   const types = [...new Set([...AGENT_TYPES, ...S.agentTypes, ...Object.keys(S.partyAgents)])]
-  const choices = [...types.map((type) => ({ key: 'party-agent-' + type, label: type })), { key: 'party-agent-', label: 'none' }]
+  const choices = [...types.map((type) => ({ key: 'party-agent-' + type, label: type })), { key: 'party-agent-', label: t('none') }]
   const chosen = 'party-agent-' + (typesOf(name)[0] ?? '')
   return elements.Box({
     flexDirection: 'column',
     paddingLeft: 4,
-    children: [elements.Text({ dimColor: true, children: ['Comes out of every subagent of type:'] }), buttonsClient(elements, 'party-agents', radioButtons(choices, chosen))],
+    children: [elements.Text({ dimColor: true, children: [t('Comes out of every subagent of type:')] }), buttonsClient(elements, 'party-agents', radioButtons(choices, chosen))],
   })
 }
 
@@ -138,10 +139,10 @@ function movesRow(elements, name, bag) {
     flexDirection: 'column',
     paddingLeft: 4,
     children: [
-      Text({ children: ['Knows ' + knownMoves(name).map(moveLabel).join(', ')] }),
-      ...(next ? [Text({ dimColor: true, children: ['Next TM from its work: ' + next.move + ', ' + next.calls + '/' + TM_USES + ' tool calls'] })] : []),
+      Text({ children: [t('Knows {moves}', { moves: knownMoves(name).map(moveLabel).join(', ') })] }),
+      ...(next ? [Text({ dimColor: true, children: [t('Next TM from its work: {move}, {calls}/{most} tool calls', { move: next.move, calls: next.calls, most: TM_USES })] })] : []),
       ...(teach.length > 0 && isOpen('bag')
-        ? [Text({ dimColor: true, children: ['Teach from the Bag:'] }), buttonsClient(elements, 'party-tms', teach.map(({ item, i }) => ({ key: 'party-tm-' + i + '-' + name, label: '💿 ' + item, frame: FRAME_GREY })))]
+        ? [Text({ dimColor: true, children: [t('Teach from the Bag:')] }), buttonsClient(elements, 'party-tms', teach.map(({ item, i }) => ({ key: 'party-tm-' + i + '-' + name, label: '💿 ' + item, frame: FRAME_GREY })))]
         : []),
     ],
   })
@@ -151,7 +152,7 @@ function movesRow(elements, name, bag) {
 const withMoves = (elements, name, bag) => (S.partyMovesOf === name ? [movesRow(elements, name, bag)] : [])
 const movesButton = (name) => {
   const open = S.partyMovesOf === name ? ' ▴' : ''
-  return { key: 'party-moves-' + name, label: '⚔ Moves' + open, short: '⚔' + open }
+  return { key: 'party-moves-' + name, label: t('⚔ Moves') + open, short: '⚔' + open }
 }
 
 const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpperCase()] })
@@ -177,7 +178,7 @@ export function partyScreen(elements, bag, columns) {
           { key: 'party-remove-' + name, label: '✕', plain: true },
         ]
       : []
-    const buttons = [...order, { key: 'party-show-' + name, label: 'Show' }, ...healButton(name, bag), movesButton(name), ...buddyButton(name)]
+    const buttons = [...order, { key: 'party-show-' + name, label: t('Show') }, ...healButton(name, bag), movesButton(name), ...buddyButton(name)]
     return [monRow(elements, name, buttons, bag), ...withMoves(elements, name, bag), ...(S.partyAssigning === name ? [assignRow(elements, name)] : [])]
   })
   // The box's best mons not in the party yet, to add while there's room
@@ -186,7 +187,7 @@ export function partyScreen(elements, bag, columns) {
     .sort((a, b) => levelOf(b) - levelOf(a))
     .slice(0, CREW_SIZE)
   const adding = picked && party.length < CREW_SIZE && spare.length > 0
-    ? [Text({ dimColor: true, children: ['Add to the party:'] }), buttonsClient(elements, 'party-add', spare.map((name) => ({ key: 'party-add-' + name, label: '➕ ' + nameOf(name) + ' Lv. ' + levelOf(name), frame: FRAME_GREY })))]
+    ? [Text({ dimColor: true, children: [t('Add to the party:')] }), buttonsClient(elements, 'party-add', spare.map((name) => ({ key: 'party-add-' + name, label: '➕ ' + nameOf(name) + ' Lv. ' + levelOf(name), frame: FRAME_GREY })))]
     : []
   // A buddy the party has no room for, as one from before buddies were of it
   const buddies = S.buddies.map((b) => b.name).filter((name) => S.stats[name] && !isGone(name) && !party.includes(name))
@@ -195,19 +196,19 @@ export function partyScreen(elements, bag, columns) {
     gap: 1,
     paddingX: 1,
     children: [
-      Text({ bold: true, children: ['👥 Party'] }),
-      ...(plateau ? [Text({ children: ['🏆 Indigo Plateau: ' + (short ? '❌ ' + short : '✅ your team is ready')] })] : []),
-      heading(elements, 'On show'),
+      Text({ bold: true, children: [t('👥 Party')] }),
+      ...(plateau ? [Text({ children: ['🏆 Indigo Plateau: ' + (short ? '❌ ' + short : t('✅ your team is ready'))] })] : []),
+      heading(elements, t('On show')),
       monRow(elements, S.mon, onShow, bag),
       ...withMoves(elements, S.mon, bag),
-      sectionBreak(elements, ('Party · ' + party.length + ' of ' + CREW_SIZE).toUpperCase(), columns),
-      Text({ dimColor: true, children: ['They come out of subagents\' Poké Balls to work beside ' + nameOf(S.mon) + ', in this order' + (isOpen('buddies') ? '; a ☆ buddy walks beside it instead. From Lv. ' + BUDDY_LEVEL + ' one can be a buddy.' : '.')] }),
-      buttonsClient(elements, 'party-mode', radioButtons([{ key: 'party-mode-auto', label: 'Auto: the box\'s best' }, { key: 'party-mode-picked', label: 'Picked' }], picked ? 'party-mode-picked' : 'party-mode-auto')),
+      sectionBreak(elements, t('Party · {n} of {most}', { n: party.length, most: CREW_SIZE }).toUpperCase(), columns),
+      Text({ dimColor: true, children: [t(isOpen('buddies') ? "They come out of subagents' Poké Balls to work beside {mon}, in this order; a ☆ buddy walks beside it instead. From Lv. {level} one can be a buddy." : "They come out of subagents' Poké Balls to work beside {mon}, in this order.", { mon: nameOf(S.mon), level: BUDDY_LEVEL })] }),
+      buttonsClient(elements, 'party-mode', radioButtons([{ key: 'party-mode-auto', label: t("Auto: the box's best") }, { key: 'party-mode-picked', label: t('Picked') }], picked ? 'party-mode-picked' : 'party-mode-auto')),
       ...rows.flat(),
-      ...(party.length === 0 ? [Text({ dimColor: true, children: [picked ? 'No one picked yet.' : 'No other mon can work yet.'] })] : []),
+      ...(party.length === 0 ? [Text({ dimColor: true, children: [picked ? t('No one picked yet.') : t('No other mon can work yet.')] })] : []),
       ...adding,
       ...(buddies.length > 0
-        ? [sectionBreak(elements, 'BUDDIES', columns), ...buddies.flatMap((name) => [monRow(elements, name, [{ key: 'party-show-' + name, label: 'Show' }, ...healButton(name, bag), movesButton(name), ...buddyButton(name)], bag), ...withMoves(elements, name, bag)])]
+        ? [sectionBreak(elements, t('BUDDIES'), columns), ...buddies.flatMap((name) => [monRow(elements, name, [{ key: 'party-show-' + name, label: t('Show') }, ...healButton(name, bag), movesButton(name), ...buddyButton(name)], bag), ...withMoves(elements, name, bag)])]
         : []),
     ],
   })

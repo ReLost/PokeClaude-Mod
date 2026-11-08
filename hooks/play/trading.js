@@ -27,6 +27,7 @@ import { freshen, markDex, saveRecords } from './saving.js'
 import { forgetBonds } from './buddyvisits.js'
 import { switchTo } from './switching.js'
 import { trainerNameOf } from './trainer.js'
+import { t } from '../i18n.js'
 
 // The friendship a mon comes in a trade with, as in the games
 const TRADED_FRIENDSHIP = 70
@@ -54,16 +55,16 @@ export async function tradesSent($) {
 }
 async function sentLately($) {
   const lines = (await tradesSent($)).map((t) => '  ' + displayName(t.mon) + ': ' + t.code)
-  return { text: [tradeHint, ...(lines.length > 0 ? ['Sent lately:', ...lines] : [])].join('\n') }
+  return { text: [t(tradeHint), ...(lines.length > 0 ? [t('Sent lately:'), ...lines] : [])].join('\n') }
 }
 
 // A code sent lately put on the clipboard again, found by the code its button carries, so
 // another session sending one meanwhile can't shift the list under it
 export async function copySent($, code) {
   const sent = (await tradesSent($)).find((t) => t.code === code)
-  if (!sent) return { text: 'That code is gone from the list.' }
+  if (!sent) return { text: t('That code is gone from the list.') }
   const copied = await $.ui.copy({ text: sent.code }).catch(() => ({ isCopied: false }))
-  return { text: copied.isCopied ? displayName(sent.mon) + "'s code is on your clipboard." : displayName(sent.mon) + "'s code is " + sent.code + '.' }
+  return { text: t(copied.isCopied ? "{mon}'s code is on your clipboard." : "{mon}'s code is {code}.", { mon: displayName(sent.mon), code: sent.code }) }
 }
 
 // A mon of your box sent away: asked first, then on confirm the save is backed up, an
@@ -71,7 +72,7 @@ export async function copySent($, code) {
 // clipboard where the surface lets it
 let sending = false
 async function sendMon($, name, confirmed) {
-  if (sending) return { text: 'A trade is on its way already.' }
+  if (sending) return { text: t('A trade is on its way already.') }
   sending = true
   let sent
   try {
@@ -81,15 +82,18 @@ async function sendMon($, name, confirmed) {
   }
   if (!sent.code) return sent
   const copied = await $.ui.copy({ text: sent.code }).catch(() => ({ isCopied: false }))
-  return { text: '🔁 ' + sent.label + ' is ready to travel' + (copied.isCopied ? ', its code on your clipboard' : '') + ': ' + sent.code + '. Your friend brings it in with /pokemon trade import <code>.' }
+  const said = copied.isCopied
+    ? '🔁 {name} is ready to travel, its code on your clipboard: {code}. Your friend brings it in with /pokemon trade import <code>.'
+    : '🔁 {name} is ready to travel: {code}. Your friend brings it in with /pokemon trade import <code>.'
+  return { text: t(said, { name: sent.label, code: sent.code }) }
 }
 // Why a mon of your box can't leave it now, as a reply, or null when it can
 export function leaveBlock(name) {
-  if (!S.stats[name] || isGone(name) || isDead(name) || hasRunAway(name)) return { text: displayName(name) + " isn't in your box." }
-  if (name === S.mon) return { text: 'Show another mon first: ' + nameOf(name) + ' is on show.' }
-  if (buddyNamed(name)) return { text: 'Put ' + nameOf(name) + ' away as a buddy first: /pokemon buddy off ' + name + '.' }
-  if (isFainted(name) || isHealing(name)) return { text: nameOf(name) + ' has to be back on its feet first.' }
-  if (S.crew.some((m) => m.mon === name && isOut(m, S.tick))) return { text: nameOf(name) + ' is out working for a subagent. Trade it once it is back.' }
+  if (!S.stats[name] || isGone(name) || isDead(name) || hasRunAway(name)) return { text: t("{name} isn't in your box.", { name: displayName(name) }) }
+  if (name === S.mon) return { text: t('Show another mon first: {name} is on show.', { name: nameOf(name) }) }
+  if (buddyNamed(name)) return { text: t('Put {name} away as a buddy first: /pokemon buddy off {mon}.', { name: nameOf(name), mon: name }) }
+  if (isFainted(name) || isHealing(name)) return { text: t('{name} has to be back on its feet first.', { name: nameOf(name) }) }
+  if (S.crew.some((m) => m.mon === name && isOut(m, S.tick))) return { text: t('{name} is out working for a subagent. Trade it once it is back.', { name: nameOf(name) }) }
   return null
 }
 
@@ -110,12 +114,12 @@ export async function leaveBox($, name, words) {
 async function sendChecked($, name, confirmed) {
   const blocked = leaveBlock(name)
   if (blocked) return blocked
-  if (!DEX.includes(name)) return { text: 'Only the 151 of gen 1 can be traded.' }
-  if (!confirmed) return { text: 'Trading ' + nameOf(name) + ' away takes it out of your box for good: the code is the only way back. /pokemon trade ' + name + ' confirm sends it.' }
+  if (!DEX.includes(name)) return { text: t('Only the 151 of gen 1 can be traded.') }
+  if (!confirmed) return { text: t('Trading {name} away takes it out of your box for good: the code is the only way back. /pokemon trade {mon} confirm sends it.', { name: nameOf(name), mon: name }) }
   await backUp($).catch((err) => logOnce($, err))
   await freshen($, [name])
   const record = S.stats[name]
-  if (!record || isGone(name)) return { text: displayName(name) + " isn't in your box." }
+  if (!record || isGone(name)) return { text: t("{name} isn't in your box.", { name: displayName(name) }) }
   const label = nameOf(name)
   const code = tradeCode({
     trainer: await trainerIdOf($),
@@ -127,7 +131,7 @@ async function sendChecked($, name, confirmed) {
     nickname: record.nickname ?? null,
     learned: record.learned ?? [],
   })
-  if (readTrade(code)?.mon !== name) return { text: "Something went wrong making the code, so " + label + ' stays in your box.' }
+  if (readTrade(code)?.mon !== name) return { text: t('Something went wrong making the code, so {name} stays in your box.', { name: label }) }
   const sent = await $.store.get('tradesOut')
   await $.store.set('tradesOut', [{ code, mon: name, at: S.nowMs }, ...(Array.isArray(sent) ? sent : [])].slice(0, KEPT_OUT))
   await leaveBox($, name, 'Traded ' + label + ' away')
@@ -152,15 +156,15 @@ async function leaveParty($, name) {
 async function importMon($, words) {
   const tried = words.slice(0, CODE_WORDS)
   const traded = tried.map((_, i) => readTrade(tried.slice(0, tried.length - i).join(''))).find(Boolean)
-  if (!traded) return { text: "That trade code doesn't look right. Check it against the one you were sent." }
+  if (!traded) return { text: t("That trade code doesn't look right. Check it against the one you were sent.") }
   const came = await $.store.get('tradesIn')
   const comeIn = Array.isArray(came) ? came.filter((c) => typeof c === 'string') : []
-  if (comeIn.includes(traded.code)) return { text: 'That mon came in already.' }
-  if (S.wild || S.evolving || S.hatching || S.choosing) return { text: 'Finish what is going on first, then bring the mon in.' }
+  if (comeIn.includes(traded.code)) return { text: t('That mon came in already.') }
+  if (S.wild || S.evolving || S.hatching || S.choosing) return { text: t('Finish what is going on first, then bring the mon in.') }
   const { mon } = traded
   await freshen($, [mon])
-  if (hasRunAway(mon)) return { text: 'Your ' + displayName(mon) + ' ' + RAN_AWAY_HELD + '.' }
-  if (ownsKind(mon)) return { text: 'You have ' + displayName(mon) + ' already, and your box holds one of each kind. Trade or release yours first.' }
+  if (hasRunAway(mon)) return { text: t('Your {mon} {held}.', { mon: displayName(mon), held: RAN_AWAY_HELD }) }
+  if (ownsKind(mon)) return { text: t('You have {mon} already, and your box holds one of each kind. Trade or release yours first.', { mon: displayName(mon) }) }
   const from = trainerNameOf(traded.ot) || 'a trainer'
   const nickname = [...cleanNickname(traded.nickname ?? '')].slice(0, NICKNAME_MAX).join('').trim()
   const xp = Math.min(traded.xp, xpAt(MAX_LEVEL))
@@ -184,18 +188,19 @@ async function importMon($, words) {
   await forgetBonds($, mon)
   await markDex($, mon, { seen: S.nowMs, caught: S.nowMs, ...(traded.shiny ? { shiny: true } : {}) })
   await $.store.set('tradesIn', [traded.code, ...comeIn].slice(0, KEPT_IN))
-  note($, 'trade', nameOf(mon) + ' came in a trade from ' + from, mon)
+  note($, 'trade', t('{name} came in a trade from {from}', { name: nameOf(mon), from: trainerNameOf(traded.ot) || t('a trainer') }), mon)
   panesChanged()
-  const arrived = '🔁 ' + nameOf(mon) + ' arrived from ' + from + '!'
+  const arrived = t('🔁 {name} arrived from {from}!', { name: nameOf(mon), from: trainerNameOf(traded.ot) || t('a trainer') })
   const evolves = evolutionsOf(mon).find((e) => e.trade)
-  if (!evolves) return { text: arrived + ' It joined your box.' }
+  if (!evolves) return { text: arrived + t(' It joined your box.') }
   if (ownsKind(evolves.into)) {
-    const held = hasRunAway(evolves.into) ? 'your ' + displayName(evolves.into) + ' ' + RAN_AWAY_HELD : 'you have ' + displayName(evolves.into) + ' already'
-    return { text: arrived + ' It would evolve in a trade, but ' + held + ', so it joined your box as it is.' }
+    const into = displayName(evolves.into)
+    const held = hasRunAway(evolves.into) ? t('your {mon} {held}', { mon: into, held: RAN_AWAY_HELD }) : t('you have {mon} already', { mon: into })
+    return { text: arrived + t(' It would evolve in a trade, but {held}, so it joined your box as it is.', { held }) }
   }
   await switchTo($, mon)
   // Busy now, it evolves once free, as its record owes it
-  if (S.attack || S.food) return { text: arrived + ' It evolves in the trade as soon as it is free.' }
+  if (S.attack || S.food) return { text: arrived + t(' It evolves in the trade as soon as it is free.') }
   const evolving = await evolveCommand($, evolves.into, { traded: true })
   return { text: arrived + ' ' + evolving.text }
 }

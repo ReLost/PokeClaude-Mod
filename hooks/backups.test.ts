@@ -412,10 +412,10 @@ test("the Save section folds away as the other sections do, and its backups with
   expect(saved.settingsFolded).toEqual(['Backups', 'Save'])
 })
 
-test("/pokemon restore keeps your trainer's look, its presets, and the outfits told and tried", async ($, on) => {
+test("/pokemon restore keeps your trainer's look, its presets, the outfits told and tried, and the language", async ($, on) => {
   const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } } }
   const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) } })
-  const kept = { trainerLook: { build: 'girl' }, lookPresets: [{ build: 'girl' }], looksTried: ['extra:goggles'], outfitsTold: ['goggles'] }
+  const kept = { trainerLook: { build: 'girl' }, lookPresets: [{ build: 'girl' }], looksTried: ['extra:goggles'], outfitsTold: ['goggles'], language: 'pl' }
   Object.assign(saved, structuredClone(kept))
   await run($, 'restore recent-0')
   expect(saved.mon).toBe('dratini')

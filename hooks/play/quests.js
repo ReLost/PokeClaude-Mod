@@ -10,6 +10,7 @@ import { logOnce } from './errors.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { smallToast } from './toasts.js'
+import { t } from '../i18n.js'
 
 // Today's quests as saved by any session, rolled now when the day has none yet. Rolled
 // for an event, a toast tells what they are.
@@ -23,7 +24,7 @@ export async function todaysQuests($, { announce = false } = {}) {
   const quests = rolledQuests(day, Math.random)
   await $.store.set('quests', quests)
   S.quests = quests
-  if (announce) smallToast($, "📜 Today's quests: " + quests.list.map(questText).join(', ') + '. /pokemon quests shows how far along they are.')
+  if (announce) smallToast($, '📜 ' + t("Today's quests: {quests}. /pokemon quests shows how far along they are.", { quests: quests.list.map(questText).join(', ') }))
   return quests
 }
 
@@ -50,8 +51,8 @@ async function moveQuests($, event, detail) {
   S.quests = next
   panesChanged()
   for (const i of justDone) {
-    note($, 'quest', 'Quest done: ' + questText(next.list[i]))
-    await giveItem($, dropFor('quest', 'common', Math.random), 'for a quest done')
+    note($, 'quest', t('Quest done: {quest}', { quest: questText(next.list[i]) }))
+    await giveItem($, dropFor('quest', 'common', Math.random), t('for a quest done'))
   }
-  if (justDone.length > 0 && allDone(next)) await giveItem($, ALL_DONE_ITEM, "for all of today's quests")
+  if (justDone.length > 0 && allDone(next)) await giveItem($, ALL_DONE_ITEM, t("for all of today's quests"))
 }

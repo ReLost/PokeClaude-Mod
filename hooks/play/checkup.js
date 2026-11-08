@@ -5,6 +5,7 @@ import { isCaught } from '../dex.js'
 import { listBackups } from '../backups.js'
 import { MONS } from '../sprites.js'
 import { backupLine } from '../texts.js'
+import { t } from '../i18n.js'
 
 // A newest backup older than this is worth a word
 const STALE_BACKUP_MS = 2 * 24 * 60 * 60 * 1000
@@ -12,12 +13,12 @@ const STALE_BACKUP_MS = 2 * 24 * 60 * 60 * 1000
 // How long ago a moment was, in words, like "5 min ago" or "3 days ago"
 export function agoWords(at, now) {
   const minutes = Math.max(0, Math.round((now - at) / 60000))
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return minutes + ' min ago'
+  if (minutes < 1) return t('just now')
+  if (minutes < 60) return t('{n} min ago', { n: minutes })
   const hours = Math.round(minutes / 60)
-  if (hours < 24) return hours + ' h ago'
+  if (hours < 24) return t('{n} h ago', { n: hours })
   const days = Math.round(hours / 24)
-  return days + (days === 1 ? ' day ago' : ' days ago')
+  return t(days === 1 ? '{n} day ago' : '{n} days ago', { n: days })
 }
 
 // The save as the store holds it now: { healthy, summary, problems, backups }, backups the
@@ -27,24 +28,24 @@ export async function saveHealth($) {
   const problems = []
   const stats = await $.store.get('stats')
   const records = stats && typeof stats === 'object' && !Array.isArray(stats) ? Object.entries(stats) : []
-  if (records.length === 0) problems.push('The box holds no mons.')
+  if (records.length === 0) problems.push(t('The box holds no mons.'))
   const broken = records.filter(([name, record]) => !MONS.includes(name) || !record || typeof record !== 'object')
-  if (broken.length > 0) problems.push(broken.length + (broken.length === 1 ? ' box entry is' : ' box entries are') + " unreadable and left aside: " + broken.map(([name]) => name).join(', ') + '.')
+  if (broken.length > 0) problems.push(t(broken.length === 1 ? '{n} box entry is unreadable and left aside: {names}.' : '{n} box entries are unreadable and left aside: {names}.', { n: broken.length, names: broken.map(([name]) => name).join(', ') }))
   const mons = records.filter(([name, record]) => MONS.includes(name) && record && typeof record === 'object' && !record.dead).length
   const dex = await $.store.get('dex')
   const caught = dex && typeof dex === 'object' ? Object.values(dex).filter(isCaught).length : 0
-  if (!dex || typeof dex !== 'object') problems.push('The Pokédex is unreadable.')
+  if (!dex || typeof dex !== 'object') problems.push(t('The Pokédex is unreadable.'))
   const { dir, slots } = await listBackups($)
-  if (!dir) problems.push('No home folder to keep backups in.')
-  else if (slots.length === 0) problems.push('No backups yet: /pokemon backup makes one.')
-  else if (now - slots[0].at > STALE_BACKUP_MS) problems.push('The newest backup is ' + agoWords(slots[0].at, now) + ': /pokemon backup makes a fresh one.')
-  const backups = slots.length === 0 ? 'no backups' : slots.length + (slots.length === 1 ? ' backup' : ' backups') + ', newest ' + agoWords(slots[0].at, now)
-  const summary = mons + (mons === 1 ? ' mon' : ' mons') + ', ' + caught + ' of 151 caught, ' + backups
+  if (!dir) problems.push(t('No home folder to keep backups in.'))
+  else if (slots.length === 0) problems.push(t('No backups yet: /pokemon backup makes one.'))
+  else if (now - slots[0].at > STALE_BACKUP_MS) problems.push(t('The newest backup is {ago}: /pokemon backup makes a fresh one.', { ago: agoWords(slots[0].at, now) }))
+  const backups = slots.length === 0 ? t('no backups') : t(slots.length === 1 ? '{n} backup, newest {ago}' : '{n} backups, newest {ago}', { n: slots.length, ago: agoWords(slots[0].at, now) })
+  const summary = t(mons === 1 ? '{mons} mon, {caught} of 151 caught, {backups}' : '{mons} mons, {caught} of 151 caught, {backups}', { mons, caught, backups })
   return { healthy: problems.length === 0, summary, problems, backups: slots.slice(0, 5).map((s) => ({ slot: s.slot, at: s.at, line: backupLine(s) })), dir }
 }
 
 // /pokemon check: the save's health in a few lines
 export async function checkCommand($) {
   const { healthy, summary, problems } = await saveHealth($)
-  return { text: (healthy ? '✅ Your save is healthy: ' : '⚠ Your save: ') + summary + '.' + (problems.length > 0 ? '\n' + problems.join('\n') : '') }
+  return { text: (healthy ? t('✅ Your save is healthy: ') : t('⚠ Your save: ')) + summary + '.' + (problems.length > 0 ? '\n' + problems.join('\n') : '') }
 }

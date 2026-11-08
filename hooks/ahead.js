@@ -10,6 +10,7 @@ import { displayName } from './names.js'
 import { S } from './state.js'
 import { beatOpen, beatsAhead, SIDES, storyOn } from './story.js'
 import { isOpen } from './trainerlevel.js'
+import { t } from './i18n.js'
 
 // Who waits at a place, by its name: someone met there and still at it, or someone to meet
 // there now, the Lab only once met, as the fossils it waits for are the bag's
@@ -24,8 +25,8 @@ export function errandsAhead(bag) {
   const ahead = Object.keys(ERRANDS).flatMap((key) => {
     const errand = ERRANDS[key]
     if (!canMeet(S.errands, key, isOpen, bag)) return []
-    const where = '💬 Someone waits at ' + placeWords(errand.at) + ', '
-    if (errand.after && !errand.after(S.errands)) return errand.waits ? [{ days: ROUTES.length, line: where + errand.waits }] : []
+    const where = t('💬 Someone waits at {place}, ', { place: placeWords(errand.at) })
+    if (errand.after && !errand.after(S.errands)) return errand.waits ? [{ days: ROUTES.length, line: where + t(errand.waits) }] : []
     const days = daysTo(errand.at, today)
     return [{ days, line: where + whenWords(days, errand.at) }]
   })
@@ -34,7 +35,7 @@ export function errandsAhead(bag) {
 
 // The story's beats still to meet, your rival's and Team Rocket's next
 const storyNext = () => (storyOn() ? beatsAhead(S.story, S.storyBeats, Object.keys(S.gyms).length) : [])
-export const sideWords = (beat) => SIDES[beat.kind].icon + ' ' + SIDES[beat.kind].who
+export const sideWords = (beat) => SIDES[beat.kind].icon + ' ' + t(SIDES[beat.kind].who)
 
 // The story's lines for the Bag: a beat begun, lost, or missed at its place, which comes
 // wherever you are, then the next ones, where and when
@@ -43,11 +44,11 @@ export function storyAhead() {
   if (today < 0 || !storyOn()) return []
   const after = S.storyBeats
     .filter((beat) => S.story.beats[beat.key] && beatOpen(S.story, beat, Object.keys(S.gyms).length))
-    .map((beat) => sideWords(beat) + ' ' + SIDES[beat.kind].is + ' looking for you' + (S.story.beats[beat.key].lost === dayKey(S.nowMs) ? ', from your next day of work' : ', any encounter now'))
+    .map((beat) => t(S.story.beats[beat.key].lost === dayKey(S.nowMs) ? '{side} {is} looking for you, from your next day of work' : '{side} {is} looking for you, any encounter now', { side: sideWords(beat), is: SIDES[beat.kind].is }))
   const ahead = storyNext()
     .map((beat) => ({ days: daysTo(beat.at, today), beat }))
     .toSorted((a, b) => a.days - b.days)
-    .map(({ days, beat }) => sideWords(beat) + (beat.kind === 'rival' ? ' waits at ' : ' was seen at ') + placeWords(beat.at) + ', ' + whenWords(days, beat.at))
+    .map(({ days, beat }) => t(beat.kind === 'rival' ? '{side} waits at {place}, {when}' : '{side} was seen at {place}, {when}', { side: sideWords(beat), place: placeWords(beat.at), when: whenWords(days, beat.at) }))
   return [...after, ...ahead]
 }
 
@@ -70,15 +71,15 @@ export function placeDetails(i, dex) {
   const missing = mons.filter((key) => !isCaught(dex[key])).map((key) => (dex[key]?.seen ? displayName(key) : '???'))
   const journey = realPlaceIndex()
   const days = journey === -1 ? null : (i - journey + ROUTES.length) % ROUTES.length
-  const when = days === null ? [] : [days === 0 ? 'The journey is here today.' : days === 1 ? 'The journey comes here the next day of work.' : 'The journey comes here in ' + days + ' days of work.']
+  const when = days === null ? [] : [days === 0 ? t('The journey is here today.') : days === 1 ? t('The journey comes here the next day of work.') : t('The journey comes here in {n} days of work.', { n: days })]
   const beat = storyAt(place.name)
   const hint = waitingAt(place.name) ? HINTS.errand : beat ? HINTS[beat.kind] : null
   return {
-    title: place.icon + ' ' + place.name + ' · ' + caught.length + '/' + mons.length + ' caught',
-    caught: caught.length > 0 ? 'Caught: ' + caught.map(displayName).join(', ') : 'Caught: none yet',
-    missing: missing.length > 0 ? 'Missing: ' + missing.join(', ') : 'Every mon of it caught ✓',
+    title: t('{place} · {caught}/{total} caught', { place: place.icon + ' ' + place.name, caught: caught.length, total: mons.length }),
+    caught: caught.length > 0 ? t('Caught: {mons}', { mons: caught.map(displayName).join(', ') }) : t('Caught: none yet'),
+    missing: missing.length > 0 ? t('Missing: {mons}', { mons: missing.join(', ') }) : t('Every mon of it caught ✓'),
     complete: missing.length === 0,
-    notes: [...when, ...(hint ? [hint] : [])],
+    notes: [...when, ...(hint ? [t(hint)] : [])],
   }
 }
 
@@ -86,5 +87,5 @@ export function placeDetails(i, dex) {
 export function hereWords(name) {
   const waiting = waitingAt(name)
   const beat = storyAt(name)
-  return (waiting ? ' 💬 ' + ERRANDS[waiting].who + ' is here.' : '') + (beat ? ' ' + sideWords(beat) + ' ' + SIDES[beat.kind].is + ' here.' : '')
+  return (waiting ? t(' 💬 {who} is here.', { who: t(ERRANDS[waiting].who) }) : '') + (beat ? t(' {side} {is} here.', { side: sideWords(beat), is: SIDES[beat.kind].is }) : '')
 }

@@ -12,6 +12,7 @@ import { claimed } from './saving.js'
 import { note } from './journaling.js'
 import { smallToast } from './toasts.js'
 import { GARDEN_PANE_ID, panesChanged, tabsChanged } from './panes.js'
+import { t } from '../i18n.js'
 
 export const GARDEN_TICKS = 5000 / TICK_MS
 
@@ -59,8 +60,8 @@ async function harvest($, garden, i) {
   const count = HARVEST[0] + Math.floor(Math.random() * (HARVEST[1] - HARVEST[0] + 1))
   await changeBag($, (bag) => withItem(bag, item, count))
   const picked = count + ' ' + item.slice(0, -1) + 'ies'
-  smallToast($, '🧺 You picked ' + picked + ' from your garden.')
-  note($, 'garden', 'Picked ' + picked + ' from the garden')
+  smallToast($, '🧺 ' + t('You picked {picked} from your garden.', { picked }))
+  note($, 'garden', t('Picked {picked} from the garden', { picked }))
   return { plots: garden.plots.map((p, j) => (j === i ? { berry: null, water: 0 } : p)) }
 }
 
@@ -68,21 +69,21 @@ async function harvest($, garden, i) {
 export async function plantBerry($, berry) {
   const garden = gardenOf(await $.store.get('garden'))
   const empty = garden.plots.findIndex((p) => p.berry === null)
-  if (!GARDEN_BERRIES[berry] || empty === -1) return { text: 'Every plot is planted.' }
+  if (!GARDEN_BERRIES[berry] || empty === -1) return { text: t('Every plot is planted.') }
   S.garden = { plots: garden.plots.map((p, i) => (i === empty ? { berry, water: 0 } : p)) }
   await $.store.set('garden', S.garden)
   panesChanged()
-  return { text: 'You plant ' + GARDEN_BERRIES[berry].item + ' seeds. Each tool call that works waters them.' }
+  return { text: t('You plant {berry} seeds. Each tool call that works waters them.', { berry: GARDEN_BERRIES[berry].item }) }
 }
 
 export async function harvestGarden($) {
   let garden = gardenOf(await $.store.get('garden'))
-  if (!garden.plots.some(isRipe)) return { text: 'Nothing is ripe yet.' }
+  if (!garden.plots.some(isRipe)) return { text: t('Nothing is ripe yet.') }
   for (const i of garden.plots.keys()) if (isRipe(garden.plots[i])) garden = await harvest($, garden, i)
   S.garden = garden
   await $.store.set('garden', garden)
   panesChanged()
-  return { text: 'Your berries are in the bag. The next feeds use them.' }
+  return { text: t('Your berries are in the bag. The next feeds use them.') }
 }
 
 // A berry from the garden for a feed, taken from the bag, the rarest first, or null with none

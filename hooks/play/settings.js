@@ -13,6 +13,7 @@ import { buttonsClient, FRAME_GREY, radioButtons, restoreAsked } from './buttons
 import { drawPerfRows, measuredMs, measureLeft, measuring } from './drawperf.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { clientKey, clientsDown } from '../clients.js'
+import { LANGUAGES, t } from '../i18n.js'
 
 // A choice of one, radio style, and under it a bulleted row for each thing that sets the
 // choices apart, the one on bright and the others dim, so what changes shows at a glance. In
@@ -26,13 +27,13 @@ const TABLE_GAP = 2
 const TABLE_FRAME = 4
 function choiceTable(elements, { client, choices, chosen, rows, columns }) {
   const { Box, Text } = elements
-  const buttons = radioButtons(choices.map((c) => ({ key: c.key, label: c.label ?? c.name })), chosen)
+  const buttons = radioButtons(choices.map((c) => ({ key: c.key, label: t(c.label ?? c.name) })), chosen)
   const cell = (c, text) => Text({ dimColor: c.key !== chosen, bold: c.key === chosen, children: [text] })
   // Side by side, a table in a frame as wide as its cells: each choice a column as wide as its
   // widest cell, the names on top, and a line's space between the rows; too narrow for it, each
   // row's values under it
-  const labels = Math.min(LABEL_COLUMNS, Math.max(...rows.map(([label]) => label.length)) + TABLE_GAP)
-  const widths = choices.map((c) => Math.max(c.name.length, ...rows.map(([, value]) => value(c).length)) + TABLE_GAP)
+  const labels = Math.min(LABEL_COLUMNS, Math.max(...rows.map(([label]) => t(label).length)) + TABLE_GAP)
+  const widths = choices.map((c) => Math.max(t(c.name).length, ...rows.map(([, value]) => t(value(c)).length)) + TABLE_GAP)
   const inner = labels + widths.reduce((a, b) => a + b, 0)
   const sideBySide = columns >= inner + TABLE_FRAME
   const row = (label, value, head = false) =>
@@ -47,16 +48,16 @@ function choiceTable(elements, { client, choices, chosen, rows, columns }) {
   const stacked = ([label, value]) =>
     Box({
       flexDirection: 'column',
-      children: [Text({ children: ['• ' + label] }), ...choices.map((c) => Box({ paddingLeft: 2, children: [cell(c, c.name + ': ' + value(c))] }))],
+      children: [Text({ children: ['• ' + t(label)] }), ...choices.map((c) => Box({ paddingLeft: 2, children: [cell(c, t(c.name) + ': ' + t(value(c)))] }))],
     })
-  const lines = [row('', (c) => c.name, true), ...rows.map(([label, value]) => row(label, value))]
+  const lines = [row('', (c) => t(c.name), true), ...rows.map(([label, value]) => row(t(label), (c) => t(value(c))))]
   const table = sideBySide
     ? [Box({ flexDirection: 'column', alignSelf: 'flex-start', gap: 1, borderStyle: 'round', borderColor: 'inactive', paddingX: 1, children: lines })]
     : rows.map(stacked)
   return Box({
     flexDirection: 'column',
     children: [
-      Text({ dimColor: true, children: ['Choose one:'] }),
+      Text({ dimColor: true, children: [t('Choose one:')] }),
       buttonsClient(elements, client, buttons),
       Box({ flexDirection: 'column', marginTop: 1, children: table }),
     ],
@@ -99,18 +100,20 @@ const SECTIONS = [
   ['🐾', 'Care', { needs: ['🍓', 'Food and happiness'], autogarden: ['🌱', 'Auto garden'], wander: ['👣', 'Wander while idle'] }],
   ['🤖', 'Auto', { autocatch: ['🎯', 'Auto catch'], autohatch: ['🥚', 'Auto hatch'], autoopen: ['🎁', 'Auto open'], autofeed: ['🫐', 'Auto feed'], autopet: ['💗', 'Auto pet'] }],
   ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'], map: ['🗺️', 'Map of Kanto'], bicycle: ['🚲', 'Bicycle'] }],
-  ['🖥️', 'Display', { pane: ['🪟', 'Docked pane'], width: ['↔️', 'Pane width'], size: ['🔍', 'Band size'], monsize: ['📏', 'Mon size'], emoji: ['😀', 'Emoji meters'], toasts: ['🔔', 'Toasts'] }],
+  ['🖥️', 'Display', { pane: ['🪟', 'Docked pane'], width: ['↔️', 'Pane width'], size: ['🔍', 'Band size'], monsize: ['📏', 'Mon size'], emoji: ['😀', 'Emoji meters'], toasts: ['🔔', 'Toasts'], language: ['🌐', 'Language'] }],
   ['⚡', 'Performance', { motion: ['🎞️', 'Smoothness'], images: ['🖼️', 'Pixel images'] }],
   ['🔗', 'Sessions', { sync: ['🔄', 'Same mon in every session'] }],
 ]
 const nameOf = ([usage]) => usage.split(' ')[0]
+// A choice's button label where its option's word isn't one to show, as the languages' names
+const CHOICE_LABELS = { language: LANGUAGES }
 
 // One setting's row: its icon and name over what it does, and its buttons on the right, or
 // its value where it takes a number; a choice of one laid out in columns as wide
 function settingRow(elements, [usage, does, value], [icon, label], columns) {
   const { Box, Text } = elements
   const name = nameOf([usage])
-  const title = Text({ bold: true, children: [icon + ' ' + label] })
+  const title = Text({ bold: true, children: [icon + ' ' + t(label)] })
   if (name === 'difficulty') return Box({ flexDirection: 'column', children: [title, difficultyChoice(elements, columns)] })
   if (name === 'mode') return Box({ flexDirection: 'column', children: [title, modeChoice(elements, { client: 'setting-mode', prefix: 'setting:mode ', columns })] })
   const choices = choicesOf(usage)
@@ -119,14 +122,14 @@ function settingRow(elements, [usage, does, value], [icon, label], columns) {
   const toggle = (now === 'on' || now === 'off') && (choices.length === 0 || choices.join('|') === 'on|off')
   const flip = choices.length > 0 ? ' ' + (now === 'on' ? 'off' : 'on') : ''
   const buttons = toggle
-    ? [{ key: 'setting:' + name + flip, label: now === 'on' ? 'Turn off' : 'Turn on' }]
-    : radioButtons(choices.map((choice) => ({ key: 'setting:' + name + ' ' + choice, label: choice })), 'setting:' + name + ' ' + now)
+    ? [{ key: 'setting:' + name + flip, label: t(now === 'on' ? 'Turn off' : 'Turn on') }]
+    : radioButtons(choices.map((choice) => ({ key: 'setting:' + name + ' ' + choice, label: CHOICE_LABELS[name]?.[choice] ?? t(choice) })), 'setting:' + name + ' ' + now)
   return Box({
     flexDirection: 'row',
     gap: 1,
     alignItems: 'center',
     children: [
-      Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, children: [title, Text({ dimColor: true, children: [does] })] }),
+      Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, children: [title, Text({ dimColor: true, children: [t(does)] })] }),
       buttons.length > 0 ? buttonsClient(elements, 'setting-' + name, buttons) : Text({ children: [now] }),
     ],
   })
@@ -146,7 +149,7 @@ const foldTitle = (elements, title, label, bold = true) =>
 function section(elements, [icon, title, named], rows, columns) {
   const { Box } = elements
   const open = unfolded(title)
-  const fold = foldTitle(elements, title, icon + '  ' + title.toUpperCase())
+  const fold = foldTitle(elements, title, icon + '  ' + t(title).toUpperCase())
   return Box({
     flexDirection: 'column',
     gap: 1,
@@ -155,7 +158,7 @@ function section(elements, [icon, title, named], rows, columns) {
 }
 
 // Whether a setting answers the search: its name, its label, or what it does holds the text
-const answersSearch = (row, label) => [nameOf(row), label, row[1]].some((words) => words.toLowerCase().includes(S.settingsFilter))
+const answersSearch = (row, label) => [nameOf(row), label, row[1], t(label), t(row[1])].some((words) => words.toLowerCase().includes(S.settingsFilter))
 
 // The settings Cozy mode sets aside, which it leaves out
 const COZY_ASIDE = ['difficulty', 'foes', 'nuzlocke', 'quests', 'autohatch', 'autoopen', 'autogarden', 'map', 'bicycle']
@@ -181,23 +184,23 @@ function saveSection(elements, health) {
       alignItems: 'center',
       children: [
         Text({ dimColor: true, children: [line] }),
-        buttonsClient(elements, 'backup-' + slot, [asked === slot + '-' + at ? { key: 'backup-yes-' + slot + '-' + at, label: 'Yes, restore', variant: 'primary', frame: FRAME_GREY } : { key: 'backup-restore-' + slot + '-' + at, label: 'Restore', frame: FRAME_GREY }]),
+        buttonsClient(elements, 'backup-' + slot, [asked === slot + '-' + at ? { key: 'backup-yes-' + slot + '-' + at, label: t('Yes, restore'), variant: 'primary', frame: FRAME_GREY } : { key: 'backup-restore-' + slot + '-' + at, label: t('Restore'), frame: FRAME_GREY }]),
       ],
     })
   const backups = [
-    Text({ dimColor: true, children: ['In ' + health.dir + ':'] }),
+    Text({ dimColor: true, children: [t('In {dir}:', { dir: health.dir })] }),
     ...health.backups.map(restore),
-    ...(asked ? [Text({ color: 'warning', children: ['Restoring brings back that backup in place of the save, after backing the save up as it stands.'] })] : []),
+    ...(asked ? [Text({ color: 'warning', children: [t('Restoring brings back that backup in place of the save, after backing the save up as it stands.')] })] : []),
   ]
   const lines = [
-    Text({ children: [(health.healthy ? '✅ Healthy: ' : '⚠ ') + health.summary + '.'] }),
+    Text({ children: [(health.healthy ? t('✅ Healthy: ') : '⚠ ') + health.summary + '.'] }),
     ...health.problems.map((problem) => Text({ color: 'warning', children: [problem] })),
-    ...(health.dir ? [buttonsClient(elements, 'backup-actions', [{ key: 'backup-now', label: '💾 Back up now', frame: FRAME_GREY }, { key: 'backup-folder', label: '📂 Open the folder', frame: FRAME_GREY }])] : []),
+    ...(health.dir ? [buttonsClient(elements, 'backup-actions', [{ key: 'backup-now', label: t('💾 Back up now'), frame: FRAME_GREY }, { key: 'backup-folder', label: t('📂 Open the folder'), frame: FRAME_GREY }])] : []),
     ...(health.backups.length > 0
-      ? [Box({ flexDirection: 'column', children: [foldTitle(elements, 'Backups', '🗂  Newest backups', false), ...(unfolded('Backups') ? [Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', children: backups })] : [])] })]
+      ? [Box({ flexDirection: 'column', children: [foldTitle(elements, 'Backups', t('🗂  Newest backups'), false), ...(unfolded('Backups') ? [Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', children: backups })] : [])] })]
       : []),
   ]
-  return Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Save', '💾  SAVE'), ...(unfolded('Save') ? [Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', gap: 1, children: lines })] : [])] })
+  return Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Save', t('💾  SAVE')), ...(unfolded('Save') ? [Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', gap: 1, children: lines })] : [])] })
 }
 
 // While debug is on, how long each pane takes to draw, as drawperf.js times them
@@ -231,20 +234,20 @@ export function settingsScreen(elements, columns, health = null) {
     const rows = rowsOf(s)
     return rows.length > 0 ? [section(elements, s, rows, columns - 2)] : []
   })
-  const search = clientsDown() ? [] : [elements.Client({ key: clientKey('settings-search'), module: '../search-client.js', props: { value: S.settingsFilter, frame: FRAME_GREY } })]
-  const nothing = S.settingsFilter !== '' && sections.length === 0 ? [Text({ dimColor: true, children: ['No setting has "' + S.settingsFilter + '".'] })] : []
+  const search = clientsDown() ? [] : [elements.Client({ key: clientKey('settings-search'), module: '../search-client.js', props: { value: S.settingsFilter, frame: FRAME_GREY, placeholder: t('Search settings') } })]
+  const nothing = S.settingsFilter !== '' && sections.length === 0 ? [Text({ dimColor: true, children: [t('No setting has "{text}".', { text: S.settingsFilter })] })] : []
   // The trainer's level on top, its emblem beside it, then every level's emblem in a row, a
   // grey one until reached, and what the levels open, a word each, one still shut locked
   const reached = S.trainerLevel ?? 1
   const [level] = roadmapLines(reached, S.trainerXp)
-  const emblem = (at, px, crowned = false, laurel = false) => Svg({ source: emblemSvg(at, at > reached, crowned, laurel), alt: 'Trainer emblem, Lv. ' + at, width: EMBLEM_WIDTH * px, height: EMBLEM_HEIGHT * px })
-  const unlock = (l) => ([icon, word]) => Text({ dimColor: l.level > reached, children: [(l.level > reached ? '🔒 ' : icon + ' ') + word + (l.level > reached ? ' Lv. ' + l.level : '')] })
+  const emblem = (at, px, crowned = false, laurel = false) => Svg({ source: emblemSvg(at, at > reached, crowned, laurel), alt: t('Trainer emblem') + ', Lv. ' + at, width: EMBLEM_WIDTH * px, height: EMBLEM_HEIGHT * px })
+  const unlock = (l) => ([icon, word]) => Text({ dimColor: l.level > reached, children: [(l.level > reached ? '🔒 ' : icon + ' ') + t(word) + (l.level > reached ? ' Lv. ' + l.level : '')] })
   const tiers = Box({ flexDirection: 'row', flexWrap: 'wrap', gap: 1, children: TRAINER_LEVELS.map((l) => emblem(l.level, 1)) })
   const unlocks = Box({ flexDirection: 'row', flexWrap: 'wrap', columnGap: 3, children: TRAINER_LEVELS.flatMap((l) => l.unlocks.map(unlock(l))) })
   const trainer = Box({
     flexDirection: 'column',
     children: [
-      Text({ bold: true, children: ['🎓  TRAINER'] }),
+      Text({ bold: true, children: ['🎓  ' + t('TRAINER')] }),
       Box({
         paddingLeft: 2,
         flexDirection: 'column',
@@ -256,5 +259,5 @@ export function settingsScreen(elements, columns, health = null) {
   // While searching, the trainer's level steps aside for the settings found
   const save = health && S.settingsFilter === '' ? [saveSection(elements, health)] : []
   const perf = S.probe && S.settingsFilter === '' ? [perfSection(elements)] : []
-  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: ['Settings'] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...save, ...perf, ...nothing] })
+  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: [t('Settings')] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...save, ...perf, ...nothing] })
 }

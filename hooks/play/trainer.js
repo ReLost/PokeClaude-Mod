@@ -16,11 +16,12 @@ import { cardsDir } from './photo.js'
 import { loadSave, settleShown } from './loading.js'
 import { leavePane, openPane, PANE_ID } from './panes.js'
 import { freshen, holdRecords, releaseRecords } from './saving.js'
+import { t } from '../i18n.js'
 
 export async function backupCommand($) {
   const { dir, slot } = await backUp($)
-  if (!dir) return { text: 'No home folder to keep backups in.' }
-  return { text: slot ? 'Backed up the save to ' + dir + '/' + slot + '.json.' : 'The newest backup holds the save as it stands already. /pokemon restore lists them.' }
+  if (!dir) return { text: t('No home folder to keep backups in.') }
+  return { text: slot ? t('Backed up the save to {dir}/{slot}.json.', { dir, slot }) : t('The newest backup holds the save as it stands already. /pokemon restore lists them.') }
 }
 
 // The save loaded again as the store holds it, after change, when given, has changed the store:
@@ -66,32 +67,32 @@ export async function restoreCommand($, wanted) {
     const { dir, slots } = await listBackups($)
     return { text: backupsText(dir, slots) }
   }
-  if (S.evolving) return { text: 'Wait for ' + nameOf(S.mon) + ' to finish evolving.' }
-  if (S.hatching || S.opening) return { text: 'Wait for the ' + (S.hatching ? 'Egg to hatch' : 'present to open') + ' first.' }
+  if (S.evolving) return { text: t('Wait for {name} to finish evolving.', { name: nameOf(S.mon) }) }
+  if (S.hatching || S.opening) return { text: t(S.hatching ? 'Wait for the Egg to hatch first.' : 'Wait for the present to open first.') }
   await S.settling
   let result
   try {
     result = await reloadSave($, () => restore($, wanted))
   } catch (err) {
     if (!err.savedTo) throw err
-    return { text: 'Restoring stopped partway: ' + err.message + '. The save as it was is in ' + err.savedTo + ', so /pokemon restore ' + err.savedTo + ' takes it back.' }
+    return { text: t('Restoring stopped partway: {error}. The save as it was is in {savedTo}, so /pokemon restore {savedTo} takes it back.', { error: err.message, savedTo: err.savedTo }) }
   }
-  if (!result) return { text: 'No backup named "' + wanted + '". /pokemon restore lists them.' }
-  return { text: 'Restored ' + backupLine(result.restored) + '. The save as it was is in ' + result.savedTo + ', so /pokemon restore ' + result.savedTo + ' takes it back. Other open sessions load it within seconds.' }
+  if (!result) return { text: t('No backup named "{name}". /pokemon restore lists them.', { name: wanted }) }
+  return { text: t('Restored {backup}. The save as it was is in {savedTo}, so /pokemon restore {savedTo} takes it back. Other open sessions load it within seconds.', { backup: backupLine(result.restored), savedTo: result.savedTo }) }
 }
 
 // /pokemon favorite <mon> picks the mon the Trainer Card shows, from the box
 export async function favoriteCommand($, wanted) {
   if (!wanted) {
     const saved = await $.store.get('favorite')
-    const now = typeof saved === 'string' && S.stats[saved] && !isGone(saved) ? nameOf(saved) + ' is your favorite.' : 'No favorite picked, so your Trainer Card shows your highest level mon.'
-    return { text: now + ' /pokemon favorite <mon> picks one.' }
+    const now = typeof saved === 'string' && S.stats[saved] && !isGone(saved) ? t('{name} is your favorite.', { name: nameOf(saved) }) : t('No favorite picked, so your Trainer Card shows your highest level mon.')
+    return { text: now + t(' /pokemon favorite <mon> picks one.') }
   }
-  if (!MONS.includes(wanted)) return { text: 'Unknown mon "' + wanted + '". /pokemon box lists yours.' }
+  if (!MONS.includes(wanted)) return { text: t('Unknown mon "{mon}". /pokemon box lists yours.', { mon: wanted }) }
   await freshen($, [wanted])
-  if (!S.stats[wanted] || isGone(wanted)) return { text: displayName(wanted) + " isn't in your box." }
+  if (!S.stats[wanted] || isGone(wanted)) return { text: t("{name} isn't in your box.", { name: displayName(wanted) }) }
   await $.store.set('favorite', wanted)
-  return { text: nameOf(wanted) + ' is your favorite now. /pokemon card shows it on your Trainer Card.' }
+  return { text: t('{name} is your favorite now. /pokemon card shows it on your Trainer Card.', { name: nameOf(wanted) }) }
 }
 
 const TRAINER_MAX = 24
@@ -101,7 +102,7 @@ export const trainerNameOf = (typed) => [...typed.replace(/\p{C}/gu, '')].slice(
 // A browser opening the card's file needs these, which an Artifact's page gets from the
 // skeleton it's published in, so a publish takes the page from the line after them
 const CARD_HEAD = '<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-const NO_HOME = { text: 'No home folder to save the Trainer Card in.' }
+const noHome = () => ({ text: t('No home folder to save the Trainer Card in.') })
 
 // The Trainer Card saved as a page in the photos' folder of cards, from the save as it stands,
 // the full one or the simple one beside it. Answers its path, or null with no home folder.
@@ -116,8 +117,9 @@ async function saveCard($, simple = false) {
 // The Card tab's save buttons, and /pokemon card simple: the card saved, said where
 export async function saveCardCommand($, simple) {
   const path = await saveCard($, simple)
-  if (!path) return NO_HOME
-  return { text: 'Saved your ' + (simple ? 'simple ' : '') + 'Trainer Card to ' + path + '. Ask Claude to publish it as an Artifact to share it.' }
+  if (!path) return noHome()
+  const said = simple ? 'Saved your simple Trainer Card to {path}. Ask Claude to publish it as an Artifact to share it.' : 'Saved your Trainer Card to {path}. Ask Claude to publish it as an Artifact to share it.'
+  return { text: t(said, { path }) }
 }
 
 // The simple card as a picture to paste anywhere: its page taken by a browser with no window,
@@ -126,7 +128,7 @@ export async function saveCardCommand($, simple) {
 const PNG_SIZE = [840, 1440]
 export async function cardPngCommand($) {
   const page = await saveCard($, true)
-  if (!page) return NO_HOME
+  if (!page) return noHome()
   const png = page.replace(/\.html$/, '.png')
   const windows = (await $.env.get('OS')) === 'Windows_NT'
   const native = (path) => (windows ? path.replaceAll('/', '\\') : path)
@@ -138,10 +140,10 @@ export async function cardPngCommand($) {
     const fresh = exitCode === 0 && (await $.fs.stat(png).then((s) => s.size > 0 && s.mtimeMs >= started - 2000).catch(() => false))
     if (fresh) {
       await revealOnHost($, png, windows).catch(() => null)
-      return { text: '🖼 Saved your Trainer Card as a picture: ' + png + '.' }
+      return { text: t('🖼 Saved your Trainer Card as a picture: {path}.', { path: png }) }
     }
   }
-  return { text: "Couldn't take a picture with a browser, so the card is saved as a page: " + page + '.' }
+  return { text: t("Couldn't take a picture with a browser, so the card is saved as a page: {path}.", { path: page }) }
 }
 
 // A page's file:// address, each part of its path encoded but a drive's letter
@@ -170,8 +172,8 @@ function revealOnHost($, path, windows) {
 export async function cardThemeCommand($, color) {
   if (color === 'default') await $.store.delete('cardTheme')
   else if (Object.hasOwn(CARD_THEMES, color)) await $.store.set('cardTheme', color)
-  else return { text: 'Pick a theme of ' + orList([...Object.keys(CARD_THEMES), 'default']) + ', like /pokemon card theme blue.' }
-  return { text: 'Your Trainer Card is framed in ' + color + ' now.' }
+  else return { text: t('Pick a theme of {themes}, like /pokemon card theme blue.', { themes: orList([...Object.keys(CARD_THEMES), 'default']) }) }
+  return { text: t('Your Trainer Card is framed in {color} now.', { color: t(color[0].toUpperCase() + color.slice(1)).toLowerCase() }) }
 }
 
 // /pokemon card saves the Trainer Card, to open or to have Claude publish as an Artifact.
@@ -185,14 +187,14 @@ export async function cardCommand($, trainer) {
     await $.store.delete('cardTheme')
     trainer = ''
   } else if (first === 'theme') {
-    if (!Object.hasOwn(CARD_THEMES, color)) return { text: 'Pick a theme of ' + orList(Object.keys(CARD_THEMES)) + ', like /pokemon card theme blue.' }
+    if (!Object.hasOwn(CARD_THEMES, color)) return { text: t('Pick a theme of {themes}, like /pokemon card theme blue.', { themes: orList(Object.keys(CARD_THEMES)) }) }
     await $.store.set('cardTheme', color)
     trainer = ''
   }
   if (trainer) await $.store.set('trainer', trainerNameOf(trainer))
   const path = await saveCard($)
-  if (!path) return NO_HOME
-  return { text: 'Saved your Trainer Card to ' + path + '. Ask Claude to publish it as an Artifact to share it.' }
+  if (!path) return noHome()
+  return { text: t('Saved your Trainer Card to {path}. Ask Claude to publish it as an Artifact to share it.', { path }) }
 }
 
 // A folder opened in Explorer on Windows and shown: started from the host, Explorer's window
@@ -210,7 +212,7 @@ export async function openFolderReply($, dir, none) {
   if (!dir) return none
   const opened = await openOnHost($, dir, true).catch((err) => ({ exitCode: -1, stderr: err?.message ?? String(err) }))
   if (opened.exitCode === 0) return null
-  return "Couldn't open " + dir + (opened.stderr ? ': ' + String(opened.stderr).trim().slice(0, 120) : '.')
+  return t("Couldn't open {dir}", { dir }) + (opened.stderr ? ': ' + String(opened.stderr).trim().slice(0, 120) : '.')
 }
 
 // Open a file in the app the host opens it with, or a folder: the shell's file handler on
@@ -227,7 +229,7 @@ export async function openOnHost($, path, folder = false) {
 // The desktop's card button: a fresh Trainer Card, opened in the browser
 export async function openCard($) {
   const path = await saveCard($)
-  if (!path) return NO_HOME
+  if (!path) return noHome()
   const { exitCode } = await openOnHost($, path)
-  return { text: exitCode === 0 ? 'Opened your Trainer Card.' : 'Saved your Trainer Card to ' + path + ", but couldn't open it." }
+  return { text: exitCode === 0 ? t('Opened your Trainer Card.') : t("Saved your Trainer Card to {path}, but couldn't open it.", { path }) }
 }

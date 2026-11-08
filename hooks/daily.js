@@ -5,6 +5,7 @@
 import { encounterOf, isCaught, waitsOn, WILD } from './dex.js'
 import { dayKey } from './journal.js'
 import { displayName } from './names.js'
+import { t } from './i18n.js'
 
 const DAILY_SHARE = 1 / 8
 
@@ -36,5 +37,5 @@ export function dailyPick(dex, now, random) {
 export function dailyLine(dex, now) {
   const key = monOfDay(dex, now)
   if (!key) return null
-  return '🌟 Mon of the day: ' + displayName(key) + (isCaught(dex[key]) ? ', caught ✓' : ', turning up more often today.')
+  return t(isCaught(dex[key]) ? '🌟 Mon of the day: {name}, caught ✓' : '🌟 Mon of the day: {name}, turning up more often today.', { name: displayName(key) })
 }

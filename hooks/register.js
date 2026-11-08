@@ -18,7 +18,7 @@ import { oakExplains } from './play/lore.js'
 import { logOnce } from './play/errors.js'
 import { callTrainerWalk } from './play/trainerwalking.js'
 import { weeklyCall } from './play/oakreports.js'
-import { FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, sayBandWaits, SETTINGS_PANE_ID, tabsChanged } from './play/panes.js'
+import { FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, registerCommand, sayBandWaits, SETTINGS_PANE_ID, tabsChanged } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
 import { seedJournal, tally, tallyAll } from './play/journaling.js'
 import { loadedWithin, saveLoaded, untilLoaded } from './play/loaded.js'
@@ -34,7 +34,7 @@ import { syncBuddies } from './play/buddying.js'
 import { tendGarden, waterGarden } from './play/garden.js'
 import { newsOnDesktop, openNewsOnce } from './play/news.js'
 import { checkTrainer } from './play/trainerlevel.js'
-import { OPTIONS, pokemonCommand } from './play/pokemon.js'
+import { pokemonCommand } from './play/pokemon.js'
 import { clientFaulted, retryClients, pressButton, isField, sendField } from './play/buttons.js'
 import { pickUp } from './play/bag.js'
 import { registerTabs } from './play/tabs.js'
@@ -206,17 +206,14 @@ export function register(on) {
   on('session.start', async ($, e, next) => {
     S.sessionToken = Math.random().toString(36).slice(2)
     S.cwd = e.cwd ?? null
-    await $.command.register({
-      name: 'pokemon',
-      description: 'Pick the Pokémon above the prompt, pet it, feed it, put it to sleep, make it attack, list its moves, evolve it, or check your Pokédex',
-      argumentHint: '[' + OPTIONS.join('|') + ']',
-      immediate: true,
-    })
+    await registerCommand($)
     // Backups kept under the mod's old name join the ones kept now, before the next is made
     await moveOldBackups($).catch((err) => logOnce($, err))
     await backUp($, { gapMs: SESSION_GAP_MS }).catch((err) => logOnce($, err))
     await backUpForVersion($).catch((err) => logOnce($, err))
     await loadSave($)
+    // Registered before the save was read, in English; again in the language it picks
+    if (S.language !== 'en') await registerCommand($)
     await keepMetDates($).catch((err) => logOnce($, err))
     await seedJournal($).catch((err) => logOnce($, err))
     announceEvent($).catch((err) => logOnce($, err))

@@ -35,6 +35,7 @@ import { freshen, saveRecords } from './saving.js'
 import { hasKey } from '../keyitems.js'
 import { spiritPick, startTrainer, storyEncounter } from './story.js'
 import { isWon, storyOn } from '../story.js'
+import { t } from '../i18n.js'
 
 const SPAWN_CHECK_TICKS = (30 * 1000) / TICK_MS
 const FIRST_WILD_MS = 5 * 60 * 1000
@@ -257,20 +258,20 @@ export async function announceEvent($) {
   const seen = event.name + ' ' + year
   if ((await $.store.get('eventSeen')) !== seen) {
     await $.store.set('eventSeen', seen)
-    smallToast($, event.icon + ' ' + event.name + ' is on! ' + event.about + '.')
-    note($, 'event', event.name + ' began: ' + event.about)
+    smallToast($, event.icon + ' ' + t('{event} is on! {about}.', { event: event.name, about: t(event.about) }))
+    note($, 'event', t('{event} began: {about}', { event: event.name, about: t(event.about) }))
   }
   await givePresent($, event, seen)
 }
 
 // /pokemon event: the event on now and until when, or the next one and when it starts
 export async function eventCommand($) {
-  if (!S.eventsOn) return { text: 'Events are off. /pokemon events turns them back on.' }
+  if (!S.eventsOn) return { text: t('Events are off. /pokemon events turns them back on.') }
   const now = await $.clock.now()
   const event = activeEvent(now)
-  if (event) return { text: event.icon + ' ' + event.name + ', until ' + shortDate(event.to) + ': ' + event.about + '.' }
+  if (event) return { text: event.icon + ' ' + t('{event}, until {date}: {about}.', { event: event.name, date: shortDate(event.to), about: t(event.about) }) }
   const next = nextEvent(now)
-  return { text: 'No event on now. Next: ' + next.event.icon + ' ' + next.event.name + ', from ' + shortDate(next.event.from) + '.' }
+  return { text: t('No event on now. Next: {event}, from {date}.', { event: next.event.icon + ' ' + t(next.event.name), date: shortDate(next.event.from) }) }
 }
 
 // Whether the birthday picker asks for your birthday, kept in the store so it asks again
@@ -282,25 +283,25 @@ export async function askBirthday($, ask) {
 
 // /pokemon birthday: the birthday saved; a day, month first like 12-03, saved as it; or off
 export async function birthdayCommand($, wanted) {
-  if (!wanted) return { text: S.birthday ? 'Your birthday is ' + shortDate(S.birthday) + '. 🎂' : 'No birthday saved. /pokemon birthday 12-03 saves Dec 3.' }
+  if (!wanted) return { text: S.birthday ? t('Your birthday is {date}. 🎂', { date: shortDate(S.birthday) }) : t('No birthday saved. /pokemon birthday 12-03 saves Dec 3.') }
   if (wanted === 'skip') {
     await askBirthday($, false)
-    return { text: 'No birthday then. /pokemon birthday 07-29 saves one any time.' }
+    return { text: t('No birthday then. /pokemon birthday 07-29 saves one any time.') }
   }
   if (wanted === 'off') {
     S.birthday = null
     await $.store.delete('birthday')
-    return { text: 'Birthday forgotten.' }
+    return { text: t('Birthday forgotten.') }
   }
   const [, month, day] = (wanted.match(/^(\d{1,2})-(\d{1,2})$/) ?? []).map(Number)
   // A leap year's month lengths, so Feb 29 counts
   if (!(month >= 1 && month <= 12 && day >= 1 && day <= new Date(2024, month, 0).getDate())) {
-    return { text: 'Give the day month first, like /pokemon birthday 12-03 for Dec 3.' }
+    return { text: t('Give the day month first, like /pokemon birthday 12-03 for Dec 3.') }
   }
   S.birthday = [month, day]
   await askBirthday($, false)
   await $.store.set('birthday', S.birthday)
-  return { text: 'Birthday saved: ' + shortDate(S.birthday) + ". From the day before to the day after there's a party, and a present for you. 🎂" }
+  return { text: t("Birthday saved: {date}. From the day before to the day after there's a party, and a present for you. 🎂", { date: shortDate(S.birthday) }) }
 }
 
 // Snorlax asleep across the road, the first encounter of a day at a place it blocks, as on

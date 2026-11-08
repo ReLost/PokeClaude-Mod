@@ -17,6 +17,7 @@ import { endGym } from './gyms.js'
 import { fetchWithin, roomToFetch } from './fetching.js'
 import { panesChanged } from './panes.js'
 import { freshen, saveMon, saveRecords } from './saving.js'
+import { t } from '../i18n.js'
 
 // The mon on show ran away or died, so the band shows the next one in the box: the
 // highest level one still standing, else a fainted one. With none, the band is a line of
@@ -84,28 +85,28 @@ export async function newCommand($, wanted) {
   let name = random ? '' : wanted.replace(/\s+/g, '_')
   let gen
   const get = (url, init) => fetchWithin($, url, init)
-  if (!wanted) return { text: 'Name a mon to fetch, like /pokemon new mudkip, or try /pokemon new random or /pokemon new gen3.' }
+  if (!wanted) return { text: t('Name a mon to fetch, like /pokemon new mudkip, or try /pokemon new random or /pokemon new gen3.') }
   try {
     if (!(await roomToFetch($))) {
-      return { text: 'Your save is past 3 MiB, mostly mons fetched with /pokemon new, and holds 4 MiB at most, so no more can be fetched. Evolutions, Eggs, and events still fetch the mons they need.' }
+      return { text: t('Your save is past 3 MiB, mostly mons fetched with /pokemon new, and holds 4 MiB at most, so no more can be fetched. Evolutions, Eggs, and events still fetch the mons they need.') }
     }
     if (random) {
       gen = genAsked ? Number(genAsked[1]) : 2 + Math.floor(Math.random() * 4)
       const fresh = (await monsOfGen(get, gen)).filter((n) => !SPRITES[n] && /^[a-z0-9_.-]+$/.test(n))
-      if (fresh.length === 0) return { text: 'You already have every gen ' + gen + ' mon.' }
+      if (fresh.length === 0) return { text: t('You already have every gen {gen} mon.', { gen }) }
       name = fresh[Math.floor(Math.random() * fresh.length)]
     } else if (SPRITES[name]) {
-      return { text: nameOf(name) + ' is already here. /pokemon ' + name + ' shows it.' }
+      return { text: t('{name} is already here. /pokemon {key} shows it.', { name: nameOf(name), key: name }) }
     } else if (!/^[a-z0-9_.-]+$/.test(name)) {
-      return { text: 'Unknown mon "' + wanted + '". Names are like mudkip or mr._mime.' }
+      return { text: t('Unknown mon "{name}". Names are like mudkip or mr._mime.', { name: wanted }) }
     }
     const entry = await fetchMon(get, name, gen)
     await $.store.set(CUSTOM_PREFIX + name, entry)
     addCustom(name, entry)
     await switchTo($, name)
     $.ui.invalidate('ui.render')
-    return { text: 'Fetched gen ' + entry.gen + ' ' + nameOf(name) + '. It knows ' + knownMoves(name).map((m) => m.name).join(', ') + '. Now showing ' + S.variant + ' ' + nameOf(name) + '.' }
+    return { text: t('Fetched gen {gen} {name}. It knows {moves}. Now showing {variant} {name}.', { gen: entry.gen, name: nameOf(name), moves: knownMoves(name).map((m) => m.name).join(', '), variant: S.variant }) }
   } catch (err) {
-    return { text: "Couldn't fetch " + (name || 'a mon') + ': ' + (err?.message ?? String(err)) }
+    return { text: t("Couldn't fetch {name}", { name: name || t('a mon') }) + ': ' + (err?.message ?? String(err)) }
   }
 }

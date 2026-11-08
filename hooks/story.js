@@ -12,6 +12,7 @@ import { leaderByKey, rivalFamily } from './gyms.js'
 import { ITEMS } from './items.js'
 import { S } from './state.js'
 import { isOpen } from './trainerlevel.js'
+import { t } from './i18n.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 // Jessie and James come at most once a week, from a week after your rival's first stop is won,
@@ -155,4 +156,4 @@ export const SIDES = {
 }
 
 // What Team Rocket holds, for the Bag
-export const lootLines = () => (S.story.loot.length > 0 && !S.cozy ? ['🚀 Stolen by Team Rocket: ' + S.story.loot.join(', ') + '. Beat them to get it back.'] : [])
+export const lootLines = () => (S.story.loot.length > 0 && !S.cozy ? ['🚀 ' + t('Stolen by Team Rocket: {items}. Beat them to get it back.', { items: S.story.loot.join(', ') })] : [])

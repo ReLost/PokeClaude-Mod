@@ -5,6 +5,7 @@
 // The desktop draws it as wide as the pane has room for, its height keeping the proportions.
 
 import { placeCaught, ROADS, ROUTES, wildOf } from './routes.js'
+import { t } from './i18n.js'
 
 const LINE = '#8a8aa0'
 const NONE = '#5a5a6a'
@@ -86,7 +87,7 @@ export function mapLegendSvg() {
   const entries = LEGEND.map(([mark, words], i) => {
     const x = VIEW.left + 6 + (i >= LEGEND_ROWS ? VIEW.width / 2 : 0)
     const y = 5 + (i % LEGEND_ROWS) * LEGEND_ROW
-    return `${mark(x, y)}<text x="${x + 6}" y="${y + 0.9}">${escaped(words)}</text>`
+    return `${mark(x, y)}<text x="${x + 6}" y="${y + 0.9}">${escaped(t(words))}</text>`
   })
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.left} 0 ${VIEW.width} ${LEGEND_HEIGHT}" width="${MAP_SIZE[0]}" height="${Math.round((MAP_SIZE[0] * LEGEND_HEIGHT) / VIEW.width)}">` +

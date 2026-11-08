@@ -15,6 +15,7 @@ import { logOnce } from './errors.js'
 import { note } from './journaling.js'
 import { freshen, saveRecords } from './saving.js'
 import { toast } from './toasts.js'
+import { t } from '../i18n.js'
 
 // The mons with no met yet get the day the Pokédex gives them
 export async function keepMetDates($) {
@@ -35,15 +36,15 @@ export async function metCommand($, typed) {
   if ((await $.store.get('debug')) !== true) return null
   const [name, day] = typed.toLowerCase().split(/\s+/)
   const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day ?? '')
-  if (!name || !date) return { text: 'Name the mon and the day, like /pokemon met gengar 2026-10-07.' }
+  if (!name || !date) return { text: t('Name the mon and the day, like /pokemon met gengar 2026-10-07.') }
   await freshen($, [name])
-  if (!S.stats[name] || isGone(name)) return { text: 'No ' + name + ' in your box.' }
+  if (!S.stats[name] || isGone(name)) return { text: t('No {name} in your box.', { name }) }
   const at = new Date(Number(date[1]), Number(date[2]) - 1, Number(date[3]), 12).getTime()
-  if (Number.isNaN(at) || new Date(at).getDate() !== Number(date[3]) || at > S.nowMs) return { text: 'That day is no day you could have met it.' }
+  if (Number.isNaN(at) || new Date(at).getDate() !== Number(date[3]) || at > S.nowMs) return { text: t('That day is no day you could have met it.') }
   S.stats[name] = { ...S.stats[name], met: at }
   await saveRecords($, [name])
   const met = new Date(at)
-  return { text: 'You met ' + nameOf(name) + ' on ' + shortDate([met.getMonth() + 1, met.getDate()]) + ', ' + met.getFullYear() + '.' }
+  return { text: t('You met {name} on {date}, {year}.', { name: nameOf(name), date: shortDate([met.getMonth() + 1, met.getDate()]), year: met.getFullYear() }) }
 }
 
 // Once a minute, whether a day turned since the last look, and if so the day's anniversaries
@@ -86,15 +87,16 @@ async function celebrate($) {
   S.cakeDue = true
   callBuddy('cake')
   for (const name of fresh) {
-    const years = plural(yearsOn(S.stats[name].met, S.nowMs), 'year')
-    toast($, anniversaryLine(name, years))
-    await note($, 'friend', years + ' with ' + nameOf(name) + ' today', name)
-    if (!S.cozy) await giveItem($, 'Rare Candy', 'for ' + years + ' with ' + nameOf(name))
+    const n = yearsOn(S.stats[name].met, S.nowMs)
+    const years = plural(n, 'year')
+    toast($, anniversaryLine(name, n))
+    await note($, 'friend', t('{years} with {name} today', { years, n, name: nameOf(name) }), name)
+    if (!S.cozy) await giveItem($, 'Rare Candy', t('for {years} with {name}', { years, n, name: nameOf(name) }))
   }
 }
-const anniversaryLine = (name, years) => {
+const anniversaryLine = (name, n) => {
   const met = new Date(S.stats[name].met)
-  return '🎂 ' + years + ' with ' + nameOf(name) + ' today, since ' + shortDate([met.getMonth() + 1, met.getDate()]) + ', ' + met.getFullYear() + '!'
+  return '🎂 ' + t('{years} with {name} today, since {date}, {year}!', { years: plural(n, 'year'), n, name: nameOf(name), date: shortDate([met.getMonth() + 1, met.getDate()]), year: met.getFullYear() })
 }
 
 // /pokemon anniversary [mon], debug: the mon on show's anniversary, or the named one's, shown now
@@ -106,6 +108,6 @@ export async function anniversaryCommand($, typed) {
   if (typeof S.stats[name].met !== 'number') return { text: 'No day kept for meeting ' + nameOf(name) + '. /pokemon met sets one.' }
   S.cakeYears = 1
   callBuddy('cake')
-  toast($, anniversaryLine(name, '1 year'))
+  toast($, anniversaryLine(name, 1))
   return { text: 'Showing ' + nameOf(name) + "'s anniversary as it will look, with no Rare Candy and no journal entry." }
 }

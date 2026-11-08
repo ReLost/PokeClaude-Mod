@@ -8,6 +8,7 @@ import { giveItem } from './bag.js'
 import { claimed } from './saving.js'
 import { note } from './journaling.js'
 import { smallToast } from './toasts.js'
+import { t } from '../i18n.js'
 
 // Mark the day of now worked. The first answered turn of a day carrying a run to a reward's
 // days gives it: an item, or a shiny Egg as the next one found.
@@ -22,12 +23,12 @@ export async function markWorked($, now) {
   const reward = rewardAt(next.run)
   // Two sessions carrying the run on together give its reward once
   if (!reward || !(await claimed($, 'streakClaim'))) return
-  const days = next.run + ' days of work in a row'
+  const days = t('{n} days of work in a row', { n: next.run })
   if (reward === 'shiny Egg') {
     await $.store.set('shinyEggDue', true)
-    smallToast($, '🔥 ' + days + '! The next Egg you find will be shiny.')
-    note($, 'unlock', days + ': the next Egg will be shiny')
+    smallToast($, '🔥 ' + t('{days}! The next Egg you find will be shiny.', { days }))
+    note($, 'unlock', t('{days}: the next Egg will be shiny', { days }))
     return
   }
-  await giveItem($, reward, 'for ' + days)
+  await giveItem($, reward, t('for {days}', { days }))
 }

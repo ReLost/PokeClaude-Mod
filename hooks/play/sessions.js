@@ -28,7 +28,7 @@ import { freshen, saveRecords, saveStats, statSaving, statWrites } from './savin
 import { leaveBand, switchTo } from './switching.js'
 import { gymsOf, leagueStateOf } from '../gyms.js'
 import { caughtCountOf } from '../dex.js'
-import { panesChanged, tabsChanged, tabsShowing } from './panes.js'
+import { panesChanged, registerCommand, retitleTabs, tabsChanged, tabsShowing } from './panes.js'
 import { errandsOf } from '../errands.js'
 import { storyOf } from '../story.js'
 import { toast } from './toasts.js'
@@ -42,6 +42,7 @@ import { oakInTurn, oakNewsOf } from './guide.js'
 import { tellKeyItems } from './keynews.js'
 import { oakExplains } from './lore.js'
 import { bagOf } from '../items.js'
+import { languageOf, t } from '../i18n.js'
 
 // Saves both meters as they are now before the drain rate changes, so the slower
 // rate only covers the time asleep. The buddies are tucked in and woken with the mon.
@@ -107,7 +108,7 @@ function followEvolution($, into, record) {
   if (wasHome) S.x = homeX()
   clampX()
   S.sentCells = null
-  toast($, 'Congratulations! Your ' + name + ' evolved into ' + displayName(into) + '!')
+  toast($, t('Congratulations! Your {name} evolved into {into}!', { name, into: displayName(into) }))
   $.ui.invalidate('ui.render')
 }
 
@@ -143,7 +144,7 @@ export async function syncSessions($) {
   const restored = restoredOf(await $.store.get(RESTORED_KEY))
   if (restored !== S.restoredSeen && !S.evolving && !S.hatching && !S.opening) {
     await reloadSave($)
-    toast($, 'The save was restored from a backup in another session.')
+    toast($, t('The save was restored from a backup in another session.'))
     return
   }
   if (S.tick % BONUS_SYNC_TICKS === 0) await syncBonuses($)
@@ -192,7 +193,7 @@ export async function syncSessions($) {
     const wasFainted = isFainted(S.mon)
     S.stats[S.mon] = theirs
     tabsChanged(tabsShowing('stats'))
-    if (!wasFainted && isFainted(S.mon)) toast($, nameOf(S.mon) + ' fainted! /pokemon revive takes it to a Pokémon Center.')
+    if (!wasFainted && isFainted(S.mon)) toast($, t('{name} fainted! /pokemon revive takes it to a Pokémon Center.', { name: nameOf(S.mon) }))
   }
   $.ui.invalidate('ui.render')
 }
@@ -224,6 +225,15 @@ async function syncBonuses($) {
   // Toasts and focus as another session set them, focus over told once, as this sync finds
   // it ended since the last
   S.toastsImportant = (await $.store.get('toasts')) === 'important'
+  // The language another session picked, every tab drawn again in it
+  const language = languageOf(await $.store.get('language'))
+  if (language !== S.language) {
+    S.language = language
+    await retitleTabs($)
+    await registerCommand($)
+    panesChanged()
+    $.ui.invalidate('ui.render')
+  }
   const focus = focusOf(await $.store.get('focus'))
   if (focus.until !== S.focusUntil) {
     panesChanged()
@@ -231,7 +241,7 @@ async function syncBonuses($) {
   }
   S.focusUntil = focus.until
   S.focusMinutes = focus.minutes
-  if (S.focusWas && !focusOn() && focus.until > 0) toast($, '🎧 Focus is over: wild mons come again.')
+  if (S.focusWas && !focusOn() && focus.until > 0) toast($, '🎧 ' + t('Focus is over: wild mons come again.'))
   S.focusWas = focusOn()
   // The story moved on in another session, in the Bag here too
   const story = storyOf(await $.store.get('story'))

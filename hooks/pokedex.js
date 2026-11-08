@@ -4,6 +4,7 @@ import { displayName } from './names.js'
 import { pagesWithin } from './pages.js'
 import { stillSvg } from './paint.js'
 import { dexEntryLines } from './texts.js'
+import { t } from './i18n.js'
 
 // The Pokédex pane's pages, for play/: the gen 1 mons in dex order, as many to a page
 // as the pane has room for. A caught mon shows in its colors, shiny if caught shiny, and
@@ -63,7 +64,7 @@ const BAR = 20
 function dexGoals(seen, caught) {
   const filled = Math.round((caught / DEX.length) * BAR)
   const lines = ['█'.repeat(filled) + '░'.repeat(BAR - filled) + ' ' + Math.round((caught / DEX.length) * 100) + '%']
-  if (seen > caught) lines.push(seen - caught + ' seen but not caught yet. Click one to see how to get it.')
+  if (seen > caught) lines.push(t('{n} seen but not caught yet. Click one to see how to get it.', { n: seen - caught }))
   return lines
 }
 
@@ -78,7 +79,7 @@ export function dexPage(dex, fit, first = null, flavorLine = () => null, budget 
     page,
     pages: pages.length,
     firsts: pages.map((keys) => keys[0]),
-    head: 'Seen ' + met.length + ', caught ' + caught + ' of ' + DEX.length + '.' + (hasShinyCharm(dex) ? ' ✨ Shiny Charm: shinies come three times as often.' : ''),
+    head: t('Seen {seen}, caught {caught} of {total}.', { seen: met.length, caught, total: DEX.length }) + (hasShinyCharm(dex) ? t(' ✨ Shiny Charm: shinies come three times as often.') : ''),
     goals: dexGoals(met.length, caught),
     entries: pages[page].map((key) => entryOf(dex, key, flavorLine)),
   }

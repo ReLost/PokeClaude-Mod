@@ -6,8 +6,9 @@ import { MYSTERY } from '../present.js'
 import { S } from '../state.js'
 import { addBond } from './bonds.js'
 import { OPEN_HINT, wrap } from './presents.js'
+import { t } from '../i18n.js'
 
-const redeemHint = (code) => 'They open it with /pokemon redeem ' + code + ' within ' + CODE_DAYS + ' days.'
+const redeemHint = (code) => t('They open it with /pokemon redeem {code} within {days} days.', { code, days: CODE_DAYS })
 
 // A note sent with a box: its words, no control characters, NOTE_MAX characters at most
 const NOTE_MAX = 80
@@ -74,20 +75,20 @@ export async function giftCommand($, words = '') {
     if (note) await $.store.set('giftCode', { ...made, note })
     const kept = note || made.note
     const full = withNote(made.code, kept)
-    return { text: "Today's Mystery box for a friend is " + full + '. ' + redeemHint(full) + (kept ? HIDDEN : '') + ' A new one comes tomorrow.' }
+    return { text: t("Today's Mystery box for a friend is {code}. ", { code: full }) + redeemHint(full) + (kept ? t(HIDDEN) : '') + t(' A new one comes tomorrow.') }
   }
   const trainer = await trainerIdOf($)
   const code = makeCode(trainer, today, Math.floor(Math.random() * 0x10000))
   await $.store.set('giftCode', { day: today, code, ...(note ? { note } : {}) })
   const full = withNote(code, note)
-  return { text: '🎁 A Mystery box for a friend: ' + full + '. ' + redeemHint(full) + (note ? HIDDEN : ' /pokemon gift <words> adds a note to it.') + ' One code a day.' }
+  return { text: t('🎁 A Mystery box for a friend: {code}. ', { code: full }) + redeemHint(full) + t(note ? HIDDEN : ' /pokemon gift <words> adds a note to it.') + t(' One code a day.') }
 }
 
 // A friend's code wraps a Mystery box to open: one that's no code or this trainer's own,
 // one past its days, one opened before, or a second one in a day, is turned down
 let redeeming = false
 export async function redeemCommand($, typed) {
-  if (redeeming) return { text: 'Opening it already.' }
+  if (redeeming) return { text: t('Opening it already.') }
   redeeming = true
   try {
     return await redeem($, typed)
@@ -96,20 +97,20 @@ export async function redeemCommand($, typed) {
   }
 }
 async function redeem($, typed) {
-  if (!typed) return { text: 'Type the code a friend sent you, like /pokemon redeem ABCD-EFGH-JKMN-PQRS.' }
+  if (!typed) return { text: t('Type the code a friend sent you, like /pokemon redeem ABCD-EFGH-JKMN-PQRS.') }
   const found = readCode(typed)
   const today = dayNumber(S.nowMs)
-  if (!found || found.day > today + 1) return { text: "That code doesn't look right. Check it against the one your friend sent." }
+  if (!found || found.day > today + 1) return { text: t("That code doesn't look right. Check it against the one your friend sent.") }
   // With debug on, your own code opens too, to try a box and its note alone
-  if (found.trainer === (await $.store.get('trainerId')) && (await $.store.get('debug')) !== true) return { text: "That's your own code. Send it to a friend, and they open the box." }
-  if (today - found.day > CODE_DAYS) return { text: 'That code ran out: a code opens within ' + CODE_DAYS + ' days of being made.' }
+  if (found.trainer === (await $.store.get('trainerId')) && (await $.store.get('debug')) !== true) return { text: t("That's your own code. Send it to a friend, and they open the box.") }
+  if (today - found.day > CODE_DAYS) return { text: t('That code ran out: a code opens within {days} days of being made.', { days: CODE_DAYS }) }
   const opened = openedCodesOf(await $.store.get('redeemed'), today)
-  if (opened.some((r) => r.code === found.code)) return { text: 'You opened that box already.' }
-  if (opened.some((r) => r.on === today)) return { text: 'You opened a box from a friend today. One a day, so come back tomorrow.' }
+  if (opened.some((r) => r.code === found.code)) return { text: t('You opened that box already.') }
+  if (opened.some((r) => r.on === today)) return { text: t('You opened a box from a friend today. One a day, so come back tomorrow.') }
   await $.store.set('redeemed', [...opened, { code: found.code, on: today }])
   await addBond($, found.trainer, 'gift')
   // Kept for good, for the Trainer Card, as the codes opened are forgotten after their days
   await $.store.set('giftOpened', true)
-  const lost = found.noteLost ? " The note after its code didn't read, so it's left out." : ''
-  return { text: '🎁 ' + (await wrap($, MYSTERY, noteOf(found.note ?? ''))) + OPEN_HINT + lost }
+  const lost = found.noteLost ? t(" The note after its code didn't read, so it's left out.") : ''
+  return { text: '🎁 ' + (await wrap($, MYSTERY, noteOf(found.note ?? ''))) + t(OPEN_HINT) + lost }
 }

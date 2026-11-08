@@ -1,5 +1,6 @@
 import { dexKey, waitsOn, WILD } from './dex.js'
 import { MON_TYPES, TYPES } from './types.js'
+import { t } from './i18n.js'
 
 // The day's quests: three a day, picked at random from QUESTS as the day's first answered
 // turn or /pokemon quests finds a new day, and kept in the store for every session as
@@ -14,14 +15,14 @@ export const ALL_DONE_ITEM = 'Rare Candy'
 // with its mon), turn (an answered turn), failed (a failed call, which starts a clean run
 // over), pet (with the mon petted), feed, bugFixed, and wornOut (a foe worn out)
 const QUESTS = {
-  catch: { goal: 3, on: 'caught', text: () => 'Catch 3 wild mons' },
-  catchType: { goal: 1, on: 'caught', text: (q) => 'Catch a ' + q.type + ' type' },
-  turns: { goal: 15, on: 'turn', text: () => 'Answer 15 turns' },
-  clean: { goal: 5, on: 'turn', text: () => 'Finish 5 turns in a row with no failed call' },
-  pets: { goal: 3, on: 'pet', text: () => 'Pet 3 different mons' },
-  feeds: { goal: 5, on: 'feed', text: () => 'Feed your mons 5 berries' },
-  bug: { goal: 1, on: 'bugFixed', text: () => 'Fix a Bug' },
-  wornOut: { goal: 1, on: 'wornOut', text: () => 'Wear out a wild mon in battle' },
+  catch: { goal: 3, on: 'caught', text: () => t('Catch 3 wild mons') },
+  catchType: { goal: 1, on: 'caught', text: (q) => t('Catch a {type} type', { type: q.type }) },
+  turns: { goal: 15, on: 'turn', text: () => t('Answer 15 turns') },
+  clean: { goal: 5, on: 'turn', text: () => t('Finish 5 turns in a row with no failed call') },
+  pets: { goal: 3, on: 'pet', text: () => t('Pet 3 different mons') },
+  feeds: { goal: 5, on: 'feed', text: () => t('Feed your mons 5 berries') },
+  bug: { goal: 1, on: 'bugFixed', text: () => t('Fix a Bug') },
+  wornOut: { goal: 1, on: 'wornOut', text: () => t('Wear out a wild mon in battle') },
 }
 
 // The types a wild mon of a first form may be, so a catch of each can happen any day, as a
@@ -75,7 +76,7 @@ export const questLines = (quests) =>
 
 // /pokemon quests's answer, with the run of days of work in a row
 export function questsText(quests, run) {
-  const streak = run > 0 ? ' (' + run + (run === 1 ? ' day' : ' days') + ' of work in a row)' : ''
-  const tail = allDone(quests) ? 'All done for today. New quests come tomorrow.' : 'Each gives an item, and all three a ' + ALL_DONE_ITEM + ' besides.'
-  return ["Today's quests" + streak + ':', ...questLines(quests).map((line) => '  ' + line), tail].join('\n')
+  const streak = run > 0 ? ' (' + (run === 1 ? t('{n} day of work in a row', { n: run }) : t('{n} days of work in a row', { n: run })) + ')' : ''
+  const tail = allDone(quests) ? t('All done for today. New quests come tomorrow.') : t('Each gives an item, and all three a {item} besides.', { item: ALL_DONE_ITEM })
+  return [t("Today's quests") + streak + ':', ...questLines(quests).map((line) => '  ' + line), tail].join('\n')
 }

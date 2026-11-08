@@ -12,6 +12,7 @@ import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { addBond, friendNumbered } from './bonds.js'
 import { trainerIdOf } from './gifting.js'
+import { t } from '../i18n.js'
 
 // The turns a thanks or cheer doubles friendship for, as a Soothe Bell does, added to any left
 export const KUDOS_TURNS = 10
@@ -40,26 +41,26 @@ export async function cheerLine($, friend) {
 // /pokemon thanks
 export async function thanksCommand($) {
   const line = await thanksLine($)
-  if (!line) return { text: "Open a friend's Mystery box first, and a thank-you goes back for it." }
-  return { text: '💌 Send your friend this line to thank them for the box: ' + line + ' Opening it warms their mon to them for ' + KUDOS_TURNS + ' turns.' }
+  if (!line) return { text: t("Open a friend's Mystery box first, and a thank-you goes back for it.") }
+  return { text: t('💌 Send your friend this line to thank them for the box: {line} Opening it warms their mon to them for {turns} turns.', { line, turns: KUDOS_TURNS }) }
 }
 
 // /pokemon cheer <friend>
 export async function cheerCommand($, typed) {
   const friends = friendsOf(await $.store.get('friends'))
-  if (!typed) return { text: 'Cheer whom? /pokemon cheer <friend>, a friend from /pokemon friend.' }
+  if (!typed) return { text: t('Cheer whom? /pokemon cheer <friend>, a friend from /pokemon friend.') }
   const i = friends.findIndex((f) => f.name.toLowerCase() === typed.toLowerCase())
-  if (i === -1) return { text: 'No friend named "' + typed + '". /pokemon friend lists them.' }
+  if (i === -1) return { text: t('No friend named "{name}". /pokemon friend lists them.', { name: typed }) }
   const line = await cheerLine($, friends[i])
-  if (!line) return { text: friends[i].name + "'s code is from before cheers. Ask them for a new one: /pokemon friend gives it." }
-  return { text: '📣 Send ' + friends[i].name + ' this line to cheer them on: ' + line + ' One a day, and opening it warms their mon to them for ' + KUDOS_TURNS + ' turns.' }
+  if (!line) return { text: t("{name}'s code is from before cheers. Ask them for a new one: /pokemon friend gives it.", { name: friends[i].name }) }
+  return { text: t('📣 Send {name} this line to cheer them on: {line} One a day, and opening it warms their mon to them for {turns} turns.', { name: friends[i].name, line, turns: KUDOS_TURNS }) }
 }
 
 // A thanks or cheer opened: one for another trainer, unless debug is on, one past its days, or
 // one opened before, is turned down
 let opening = false
 export async function openKudos($, typed) {
-  if (opening) return { text: 'Opening it already.' }
+  if (opening) return { text: t('Opening it already.') }
   opening = true
   try {
     return await openOne($, typed)
@@ -70,14 +71,14 @@ export async function openKudos($, typed) {
 async function openOne($, typed) {
   const found = readKudos(typed)
   const today = dayNumber(S.nowMs)
-  if (!found || found.day > today + 1) return { text: "That code doesn't look right. Check it against the one your friend sent." }
+  if (!found || found.day > today + 1) return { text: t("That code doesn't look right. Check it against the one your friend sent.") }
   const mine = await trainerIdOf($)
   const debug = (await $.store.get('debug')) === true
-  if (found.to !== mine && !debug) return { text: "That one's for another trainer." }
-  if (found.from === mine && !debug) return { text: "That's your own. Send it to a friend." }
-  if (today - found.day > CODE_DAYS) return { text: 'That one ran out: it opens within ' + CODE_DAYS + ' days of being sent.' }
+  if (found.to !== mine && !debug) return { text: t("That one's for another trainer.") }
+  if (found.from === mine && !debug) return { text: t("That's your own. Send it to a friend.") }
+  if (today - found.day > CODE_DAYS) return { text: t('That one ran out: it opens within {days} days of being sent.', { days: CODE_DAYS }) }
   const opened = openedCodesOf(await $.store.get('kudosOpened'), today)
-  if (opened.some((r) => r.code === found.code)) return { text: 'You opened that one already.' }
+  if (opened.some((r) => r.code === found.code)) return { text: t('You opened that one already.') }
   await $.store.set('kudosOpened', [...opened, { code: found.code, on: today }])
   const turns = Math.min(SOOTHE_TURNS, (Number(await $.store.get('soothe')) || 0) + KUDOS_TURNS)
   await $.store.set('soothe', turns)
@@ -85,7 +86,7 @@ async function openOne($, typed) {
   S.comfortUntil = S.tick + HEART_TICKS
   S.hopStart = S.tick
   await addBond($, found.from, found.kind)
-  const who = (await friendNumbered($, found.from))?.name ?? 'A friend'
-  const said = found.kind === 'thanks' ? '💌 ' + who + ' thanks you for the Mystery box!' : '📣 ' + who + ' cheers you on!'
-  return { text: said + ' ' + nameOf(S.mon) + ' warms to you twice as fast for ' + KUDOS_TURNS + ' turns.' }
+  const who = (await friendNumbered($, found.from))?.name ?? t('A friend')
+  const said = t(found.kind === 'thanks' ? '💌 {who} thanks you for the Mystery box!' : '📣 {who} cheers you on!', { who })
+  return { text: said + t(' {name} warms to you twice as fast for {turns} turns.', { name: nameOf(S.mon), turns: KUDOS_TURNS }) }
 }

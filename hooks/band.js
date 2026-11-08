@@ -18,11 +18,14 @@ import { isGone } from './status.js'
 import { skyStamps } from './weather.js'
 import { placeSky } from './scenery.js'
 import { isAtBuddy, isOnStage } from './wild.js'
+import { t } from './i18n.js'
+import { wildName } from './encounter.js'
 
 // The scene laid out in the band or the pane, with the level and meters beside or over it
 
-// The foe as the pictures' alt names it, a ghost no one can tell as a Ghost
-const foeAlt = () => (S.wild.ghost ? 'Ghost' : 'wild ' + displayName(S.wild.mon))
+// The foe as the pictures' alt names it, a ghost no one can tell as a Ghost, and a trainer's
+// mon as theirs
+const foeAlt = () => (S.wild.ghost ? t('Ghost') : S.wild.gym ? wildName() : t('wild {name}', { name: displayName(S.wild.mon) }))
 
 // Any light theme takes the light ink. Every other theme, or none, takes the dark.
 export const inkFor = (theme) => (typeof theme === 'string' && theme.startsWith('light') ? INKS.light : INKS.dark)
@@ -266,8 +269,8 @@ export function drawPresentRow(elements, site) {
   if (!S.presentInRow) return []
   const picture = presentPicture(elements, EGG_PX)
   const more = S.presents.length - (S.opened ? 0 : 1)
-  const title = Text({ bold: true, children: [presentName(present) + (more > 0 ? ', ' + more + ' more waiting' : '')] })
-  const words = S.opened ? (S.opened.found ? 'Inside was ' + S.opened.found + '!' : 'Opening...') : S.opening ? 'The ribbon comes undone...' : 'What could be inside?'
+  const title = Text({ bold: true, children: [presentName(present) + (more > 0 ? t(', {n} more waiting', { n: more }) : '')] })
+  const words = S.opened ? (S.opened.found ? t('Inside was {found}!', { found: S.opened.found }) : t('Opening...')) : S.opening ? t('The ribbon comes undone...') : t('What could be inside?')
   const lines = [title, Text({ dimColor: true, children: [words] }), ...(site.openButton ? [site.openButton] : [])]
   const info = Box({ flexDirection: 'column', justifyContent: 'center', paddingLeft: 1, minWidth: 0, children: lines })
   return [Box({ key: 'present-row', flexDirection: 'row', alignItems: 'center', marginTop: 1, paddingLeft: 2, children: [picture, info] })]
@@ -287,7 +290,7 @@ export function festiveBackdrop({ Box, Svg }) {
   if (stamps.length === 0) return []
   const svg = stampsSvg(stamps, BACKDROP_COLUMNS, pixels)
   const height = zoom.rows * 2 * PIXEL_PX
-  const image = Svg({ source: svg, alt: 'Event decorations', width: Math.round((BACKDROP_COLUMNS * height) / pixels), height })
+  const image = Svg({ source: svg, alt: t('Event decorations'), width: Math.round((BACKDROP_COLUMNS * height) / pixels), height })
   return [Box({ key: 'backdrop', flexGrow: 1, minWidth: 0, overflow: 'hidden', flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'flex-end', children: [image] })]
 }
 
@@ -296,7 +299,7 @@ function presentPicture({ Box, Svg }, px) {
   const svg = presentRowSvg()
   if (svg !== S.presentSentSvg) S.presentSvgFrame += 1
   S.presentSentSvg = svg
-  return Box({ key: 'present-' + S.presentSvgFrame, children: [Svg({ source: svg, alt: 'Present', width: ROW_WIDTH * px, height: ROW_HEIGHT * px })] })
+  return Box({ key: 'present-' + S.presentSvgFrame, children: [Svg({ source: svg, alt: t('Present'), width: ROW_WIDTH * px, height: ROW_HEIGHT * px })] })
 }
 
 // On the desktop's band a present stands beside the Egg at its left end, small, with its Open
@@ -305,7 +308,7 @@ export function drawBandPresent(elements, openButton) {
   const present = shownPresent()
   S.presentInRow = present !== null
   if (!S.presentInRow) return []
-  const found = S.opened ? [elements.Text({ dimColor: true, children: [S.opened.found ? 'Inside: ' + S.opened.found + '!' : 'Opening...'] })] : []
+  const found = S.opened ? [elements.Text({ dimColor: true, children: [S.opened.found ? t('Inside: {found}!', { found: S.opened.found }) : t('Opening...')] })] : []
   const children = [presentPicture(elements, BAND_EGG_PX), ...found, ...(openButton ? [openButton] : [])]
   return [elements.Box({ key: 'band-present', flexDirection: 'column', alignItems: 'center', paddingLeft: 1, children })]
 }
@@ -315,7 +318,7 @@ function eggPicture({ Box, Svg }, px) {
   const svg = eggRowSvg()
   if (svg !== S.eggSentSvg) S.eggSvgFrame += 1
   S.eggSentSvg = svg
-  return Box({ key: 'egg-' + S.eggSvgFrame, children: [Svg({ source: svg, alt: 'Egg', width: ROW_WIDTH * px, height: ROW_HEIGHT * px })] })
+  return Box({ key: 'egg-' + S.eggSvgFrame, children: [Svg({ source: svg, alt: t('Egg'), width: ROW_WIDTH * px, height: ROW_HEIGHT * px })] })
 }
 
 // How far along the Egg is, as a bar of cells
@@ -353,10 +356,10 @@ export function drawEggRow(elements, site) {
     const { mon, variant } = S.hatched
     const sprite = SPRITES[mon]
     picture = Svg({ source: stillSvg(mon, variant), alt: displayName(mon), width: sprite.width * HATCHED_PX, height: sprite.height * HATCHED_PX })
-    lines = [Text({ bold: true, children: [(variant === 'shiny' ? 'A shiny ' : 'A ') + displayName(mon) + ' hatched!'] }), Text({ dimColor: true, children: ['It joined your box.'] })]
+    lines = [Text({ bold: true, children: [t(variant === 'shiny' ? 'A shiny {name} hatched!' : 'A {name} hatched!', { name: displayName(mon) })] }), Text({ dimColor: true, children: [t('It joined your box.')] })]
   } else {
     picture = eggPicture(elements, EGG_PX)
-    lines = [Text({ bold: true, children: ['Egg'] }), eggBar(elements, EGG_BAR_CELLS), Text({ dimColor: true, children: [eggWords(S.egg, S.hatching)] }), ...(site.hatchButton ? [site.hatchButton] : [])]
+    lines = [Text({ bold: true, children: [t('Egg')] }), eggBar(elements, EGG_BAR_CELLS), Text({ dimColor: true, children: [eggWords(S.egg, S.hatching)] }), ...(site.hatchButton ? [site.hatchButton] : [])]
   }
   const info = Box({ flexDirection: 'column', justifyContent: 'center', paddingLeft: 1, minWidth: 0, children: lines })
   return [Box({ key: 'egg-row', flexDirection: 'row', alignItems: 'center', marginTop: 1, paddingLeft: 2, children: [picture, info] })]

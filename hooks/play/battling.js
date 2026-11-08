@@ -36,6 +36,7 @@ import { smallToast, toast } from './toasts.js'
 import { focusOn } from '../focus.js'
 import { calmSpirit, spiritOf } from './story.js'
 import { callForCatch } from './trainerwalking.js'
+import { itemName, t } from '../i18n.js'
 
 // How long Snorlax naps across a road before it wanders off on its own
 const ROAD_NAP_MS = 30 * 60 * 1000
@@ -46,8 +47,8 @@ export function fleeWild($, quiet = false) {
   const shown = isOnStage(S.wild) && S.wild.phase !== 'fleeing' && !S.wild.gym
   if (shown && !quiet) {
     // A ghost no one could tell fades, its mon never named
-    smallToast($, S.wild.ghost ? 'The Ghost faded away.' : S.wild.spirit ? 'The ghost of ' + displayName(S.wild.mon) + ' faded away.' : 'Wild ' + displayName(S.wild.mon) + ' fled!')
-    note($, 'fled', S.wild.ghost ? 'A Ghost faded away' : 'Wild ' + displayName(S.wild.mon) + ' fled', S.wild.ghost ? null : S.wild.mon)
+    smallToast($, S.wild.ghost ? t('The Ghost faded away.') : S.wild.spirit ? t('The ghost of {name} faded away.', { name: displayName(S.wild.mon) }) : t('Wild {name} fled!', { name: displayName(S.wild.mon) }))
+    note($, 'fled', S.wild.ghost ? t('A Ghost faded away') : t('Wild {name} fled', { name: displayName(S.wild.mon) }), S.wild.ghost ? null : S.wild.mon)
   }
   S.wild = fleeingWild(S.wild, wildAt())
 }
@@ -74,22 +75,22 @@ export function stepWildPhase($) {
   else S.wild = result.wild
   if (result.event === 'arrived' && S.wild.gym) gymArrived($)
   else if (result.event === 'arrived') {
-    const yours = S.wild.runaway ? ' It looks a lot like ' + (S.stats[S.wild.mon]?.nickname ?? 'your ' + displayName(S.wild.mon)) + '.' : ''
-    const facing = atBuddy ? ' ' + nameOf(buddy.name) + ' stands up to it.' : ''
+    const yours = S.wild.runaway ? ' ' + t('It looks a lot like {name}.', { name: S.stats[S.wild.mon]?.nickname ?? t('your {mon}', { mon: displayName(S.wild.mon) }) }) : ''
+    const facing = atBuddy ? ' ' + t('{name} stands up to it.', { name: nameOf(buddy.name) }) : ''
     const cheering = atBuddy ? [] : helpers().map((b) => nameOf(b.name))
-    const cheer = cheering.length > 0 ? ' ' + andList(cheering) + ' cheer' + (cheering.length === 1 ? 's ' : ' ') + nameOf(S.mon) + ' on.' : ''
-    const bug = S.wild.bug ? ' It crawled out of that failed command. Fix it to wear it out!' : ''
-    const hooked = S.wild.fished ? ' 🎣 The ' + S.wild.fished + ' hooked it!' : ''
-    const ghost = S.wild.ghost ? " It can't be identified, and nothing touches it. The Silph Scope, from the Rocket Hideout in Celadon City, would show what it is." : ''
+    const cheer = cheering.length > 0 ? ' ' + (cheering.length === 1 ? t('{names} cheers {mon} on.', { names: andList(cheering), mon: nameOf(S.mon) }) : t('{names} cheer {mon} on.', { names: andList(cheering), mon: nameOf(S.mon) })) : ''
+    const bug = S.wild.bug ? ' ' + t('It crawled out of that failed command. Fix it to wear it out!') : ''
+    const hooked = S.wild.fished ? ' 🎣 ' + t('The {rod} hooked it!', { rod: itemName(S.wild.fished) }) : ''
+    const ghost = S.wild.ghost ? ' ' + t("It can't be identified, and nothing touches it. The Silph Scope, from the Rocket Hideout in Celadon City, would show what it is.") : ''
     // A sleeping foe stays until it's woken, but one asleep across a road wanders off after a
     // nap, so a day there isn't blocked for good, and it blocks no other session that day
     if (S.wild.asleep) S.wild = { ...S.wild, leaveAt: S.wild.road ? S.tick + ROAD_NAP_MS / TICK_MS : Infinity }
     if (S.wild.road && S.placeTried === null) $.store.set('roadBlock', dayKey(S.nowMs)).catch((err) => logOnce($, err))
-    const asleep = S.wild.asleep ? ' It is fast asleep, blocking the way. /compact, or a Poké Flute, would wake it.' : ''
-    const daily = S.wild.daily ? ' 🌟 The mon of the day!' : ''
+    const asleep = S.wild.asleep ? ' ' + t('It is fast asleep, blocking the way. /compact, or a Poké Flute, would wake it.') : ''
+    const daily = S.wild.daily ? ' 🌟 ' + t('The mon of the day!') : ''
     const spirit = S.wild.spirit ? spiritOf(S.wild.spirit) : null
-    if (spirit) toast($, 'The ghost of ' + displayName(S.wild.mon) + ' (Lv. ' + S.wild.level + ') blocks the way! ' + spirit.about + facing + cheer)
-    else toast($, 'A ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared!' + daily + bug + hooked + ghost + asleep + facing + cheer + yours)
+    if (spirit) toast($, t('The ghost of {name} (Lv. {level}) blocks the way!', { name: displayName(S.wild.mon), level: S.wild.level }) + ' ' + t(spirit.about) + facing + cheer)
+    else toast($, t('A {wild} (Lv. {level}) appeared!', { wild: wildName(), level: S.wild.level }) + daily + bug + hooked + ghost + asleep + facing + cheer + yours)
     const lore = [
       S.wild.bug ? 'bug' : S.wild.fished ? 'fishing' : S.wild.story && !S.wild.place && Object.hasOwn(SPECIAL_HOW, S.wild.mon) ? specialLore(S.wild.mon) : null,
       S.wild.variant === 'shiny' ? 'shiny' : null,
@@ -97,8 +98,8 @@ export function stepWildPhase($) {
       cheering.length > 0 ? 'buddyHelp' : null,
     ]
     for (const id of lore.filter(Boolean)) oakExplains($, id).catch((err) => logOnce($, err))
-    if (!S.wild.ghost) tip($, 'wild', S.cozy ? 'Your work wears wild mons down. Once one is worn out, Catch it with a ball, or auto catch throws one for you.' : 'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.').catch((err) => logOnce($, err))
-    note($, S.wild.bug ? 'bug' : 'wild', (S.wild.bug ? 'A Bug crawled out of a failed command: ' : S.wild.fished ? 'Fished up with the ' + S.wild.fished + ': ' : '') + 'a ' + wildName() + ' (Lv. ' + S.wild.level + ') appeared', S.wild.ghost ? null : S.wild.mon)
+    if (!S.wild.ghost) tip($, 'wild', S.cozy ? t('Your work wears wild mons down. Once one is worn out, Catch it with a ball, or auto catch throws one for you.') : t('Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.')).catch((err) => logOnce($, err))
+    note($, S.wild.bug ? 'bug' : 'wild', (S.wild.bug ? t('A Bug crawled out of a failed command: ') : S.wild.fished ? t('Fished up with the {rod}: ', { rod: itemName(S.wild.fished) }) : '') + t('a {wild} (Lv. {level}) appeared', { wild: wildName(), level: S.wild.level }), S.wild.ghost ? null : S.wild.mon)
     // A ghost unknown is no mon seen
     if (!S.wild.ghost) markDex($, S.wild.key, { seen: S.nowMs }).catch((err) => logOnce($, err))
     // A special mon comes with its story, and counts for the year
@@ -107,7 +108,7 @@ export function stepWildPhase($) {
   } else if (result.event === 'caught') {
     caughtFoe($, S.wild).catch((err) => logOnce($, err))
   } else if (result.event === 'brokefree') {
-    toast($, BROKE_FREE[S.wild.throw.shakes])
+    toast($, t(BROKE_FREE[S.wild.throw.shakes]))
   }
   if (S.wild?.phase !== 'battle') return
   if (atBuddy) stepBuddyBattle($, buddy)
@@ -159,10 +160,10 @@ async function caughtFoe($, caught) {
   const name = displayName(caught.mon)
   const kept = await keepCaught($, caught)
   if (caught.masterBall) spendMasterBall($).catch((err) => logOnce($, err))
-  if (kept === 'back') toast($, 'Gotcha! ' + nameOf(caught.mon) + ' came back to you.')
-  else if (kept === 'known') toast($, 'Gotcha! ' + name + ' was caught! ' + name + ' is already in your box, so it\'s marked in your Pokédex.')
-  else toast($, 'Gotcha! ' + name + ' was caught! It joined your box.')
-  if (kept === 'joined') tip($, 'catch', 'Caught mons join your box, and /pokemon <name> puts one on show in place of yours.').catch((err) => logOnce($, err))
+  if (kept === 'back') toast($, t('Gotcha! {name} came back to you.', { name: nameOf(caught.mon) }))
+  else if (kept === 'known') toast($, t("Gotcha! {name} was caught! {name} is already in your box, so it's marked in your Pokédex.", { name }))
+  else toast($, t('Gotcha! {name} was caught! It joined your box.', { name }))
+  if (kept === 'joined') tip($, 'catch', t('Caught mons join your box, and /pokemon <name> puts one on show in place of yours.')).catch((err) => logOnce($, err))
   callBuddy('cheer')
   const shiny = caught.variant === 'shiny'
   if (kept !== 'back') tally($, 'caught')
@@ -170,10 +171,10 @@ async function caughtFoe($, caught) {
   if (kept !== 'back') questEvent($, 'caught', caught.mon)
   if (kept !== 'back') errandEvent($, 'caught', caught.mon)
   const story = caught.story ? '. ' + caught.story : ''
-  note($, shiny ? 'shiny' : 'catch', (kept === 'back' ? nameOf(caught.mon) + ' came back to you' : 'Caught a ' + (shiny ? 'shiny ' : 'wild ') + name) + story, caught.mon)
-  if (caught.daily) note($, 'catch', '🌟 Caught the mon of the day: ' + name, caught.mon)
+  note($, shiny ? 'shiny' : 'catch', (kept === 'back' ? t('{name} came back to you', { name: nameOf(caught.mon) }) : shiny ? t('Caught a shiny {name}', { name }) : t('Caught a wild {name}', { name })) + story, caught.mon)
+  if (caught.daily) note($, 'catch', t('🌟 Caught the mon of the day: {name}', { name }), caught.mon)
   if (caught.daily) tally($, 'dailies')
-  await giveItem($, dropFor('catch', caught.tier ?? tierOf(caught.mon), Math.random), 'held by the wild ' + name)
+  await giveItem($, dropFor('catch', caught.tier ?? tierOf(caught.mon), Math.random), t('held by the wild {name}', { name }))
 }
 
 // A move at the foe lands on it 60% of the way through
@@ -188,7 +189,7 @@ function spendCharge($, name) {
   const moves = foeMoves(name)
   const move = moves[Math.floor(Math.random() * moves.length)]
   S.wild = { ...S.wild, charge: S.wild.charge - 1 }
-  smallToast($, nameOf(name) + ' used ' + move.name + '!')
+  smallToast($, t('{name} used {move}!', { name: nameOf(name), move: move.name }))
   return move
 }
 
@@ -215,7 +216,7 @@ function combo($) {
   const moves = foeMoves(b.name)
   joinCombo(b, moves[Math.floor(Math.random() * moves.length)])
   S.attack.combo = b.name
-  smallToast($, '💥 ' + nameOf(S.mon) + ' and ' + nameOf(b.name) + ' attack together!')
+  smallToast($, '💥 ' + t('{a} and {b} attack together!', { a: nameOf(S.mon), b: nameOf(b.name) }))
 }
 
 // The same, for a foe in a buddy's row, fought by that buddy from its home
@@ -251,13 +252,13 @@ function hitFoe($, power) {
   S.wild = { ...S.wild, hp, hitAt: S.tick, leaveAt: S.tick + stay }
   // A ghost of the story worn out finds its rest
   if (hp === 0 && S.wild.spirit) return void calmSpirit($).catch((err) => logOnce($, err))
-  if (hp === 0) toast($, (S.wild.bug ? 'Bug fixed! ' : '') + 'Wild ' + displayName(S.wild.mon) + ' is worn out!' + (isAuto('catch') ? '' : ' Throw a ball with /pokemon catch.'))
+  if (hp === 0) toast($, (S.wild.bug ? t('Bug fixed!') + ' ' : '') + t('Wild {name} is worn out!', { name: displayName(S.wild.mon) }) + (isAuto('catch') ? '' : ' ' + t('Throw a ball with /pokemon catch.')))
   if (hp === 0) questEvent($, 'wornOut')
   // Worn out with no hit taken, while wild mons hit back, is a clean win
   if (hp === 0 && S.foesFight && !S.wild.hurt) errandEvent($, 'cleanWin')
   if (hp === 0 && S.wild.bug) {
-    note($, 'bug', 'Bug fixed: wild ' + displayName(S.wild.mon) + ' is worn out', S.wild.mon)
-    giveItem($, dropFor('bug', 'common', Math.random), 'where the Bug was').catch((err) => logOnce($, err))
+    note($, 'bug', t('Bug fixed: wild {name} is worn out', { name: displayName(S.wild.mon) }), S.wild.mon)
+    giveItem($, dropFor('bug', 'common', Math.random), t('where the Bug was')).catch((err) => logOnce($, err))
     countUp($, 'bugsFixed').catch((err) => logOnce($, err))
     tally($, 'bugsFixed')
     questEvent($, 'bugFixed')
@@ -268,7 +269,7 @@ function hitFoe($, power) {
 function healFoe($) {
   const hp = Math.min(S.wild.maxHp, Math.round(S.wild.hp + damageOf(S.wild, 1, Math.random())))
   S.wild = { ...S.wild, hp, leaveAt: S.tick + WILD_STAY_MS / TICK_MS }
-  smallToast($, 'Another error! Wild ' + displayName(S.wild.mon) + ' grows stronger.')
+  smallToast($, t('Another error! Wild {name} grows stronger.', { name: displayName(S.wild.mon) }))
 }
 
 const BUG_ODDS = 1 / 3
@@ -298,6 +299,6 @@ export async function bugAfter($, tool, failed) {
 // A sleeping foe wakes, how saying why, and then fights and leaves as any foe does
 export function wakeFoe($, how) {
   S.wild = { ...S.wild, asleep: false, wokeAt: S.tick, leaveAt: S.tick + WILD_STAY_MS / TICK_MS }
-  toast($, 'The wild ' + displayName(S.wild.mon) + ' ' + how + ' and wakes up! It looks ready for a fight.')
+  toast($, t('The wild {name} {how} and wakes up! It looks ready for a fight.', { name: displayName(S.wild.mon), how: t(how) }))
   $.ui.invalidate('ui.render')
 }

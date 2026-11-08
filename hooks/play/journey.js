@@ -13,6 +13,7 @@ import { isOpen } from '../trainerlevel.js'
 import { nextUnlock, unlockWords } from './guide.js'
 import { gymWhen } from './gyms.js'
 import { nextMember } from './league.js'
+import { t } from '../i18n.js'
 
 const BAR_CELLS = 10
 const LABEL_WIDTH = 9
@@ -26,9 +27,9 @@ const bar = (label, done, total, unit = '') => {
 export function journeyBars() {
   const beats = S.storyBeats
   return [
-    bar('Badges', Object.keys(S.gyms).length, GYMS.length),
-    ...(storyOn() && beats.length > 0 ? [bar('Story', beats.filter((beat) => isWon(S.story, beat.key)).length, beats.length)] : []),
-    bar('Kanto', S.tourCount, ROUTES.length, ' places'),
+    bar(t('Badges'), Object.keys(S.gyms).length, GYMS.length),
+    ...(storyOn() && beats.length > 0 ? [bar(t('Story'), beats.filter((beat) => isWon(S.story, beat.key)).length, beats.length)] : []),
+    bar('Kanto', S.tourCount, ROUTES.length, t(' places')),
     bar('Pokédex', S.caughtCount, DEX.length),
   ]
 }
@@ -40,11 +41,11 @@ export function nextGoals(bag) {
   const level = nextUnlock()
   const gym = isOpen('gyms') ? (nextGym(S.gyms) ?? nextMember()) : null
   return [
-    ...(level ? ['⭐ Trainer ' + unlockWords(level)] : []),
+    ...(level ? [t('⭐ Trainer {words}', { words: unlockWords(level) })] : []),
     ...storyAhead().slice(0, 1),
     ...(gym ? ['🏟 ' + titled(gym) + ', ' + typeWords(gym) + '. ' + gymWhen(gym)] : []),
     ...errandsAhead(bag).slice(0, 1),
     ...keyItemsComing().slice(0, 1).map((item) => '🔑 ' + item),
-    ...(S.caughtCount < DEX.length ? ['📕 ' + (DEX.length - S.caughtCount) + ' species still to catch'] : []),
+    ...(S.caughtCount < DEX.length ? [t('📕 {n} species still to catch', { n: DEX.length - S.caughtCount })] : []),
   ].slice(0, GOALS)
 }

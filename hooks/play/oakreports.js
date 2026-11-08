@@ -11,6 +11,7 @@ import { isOpen } from '../trainerlevel.js'
 import { MON_TYPES, TYPES } from '../types.js'
 import { oakTells } from './guide.js'
 import { claimed } from './saving.js'
+import { t } from '../i18n.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const SHOW_DEX = { key: 'open-dex', label: '📕 Open the Pokédex' }
@@ -27,7 +28,7 @@ function missingHint(dex) {
   return [type, place]
 }
 const hintWords = (type, place) =>
-  !type ? '' : ' Not many ' + type + ' types caught yet' + (ROUTES[place] ? ': try ' + ROUTES[place].icon + ' ' + ROUTES[place].name + '.' : '.')
+  !type ? '' : ROUTES[place] ? t(' Not many {type} types caught yet: try {place}.', { type, place: ROUTES[place].icon + ' ' + ROUTES[place].name }) : t(' Not many {type} types caught yet.', { type })
 
 // The week as Monday's day key, Monday to Sunday in local time
 const mondayOf = (ms) => {
@@ -116,13 +117,16 @@ export function reportNewsOf(news) {
   const [kind, ...facts] = news.split(':')
   if (kind === 'call' && facts.length === 5) {
     const [, fresh, total, type, place] = facts
-    const week = Number(fresh) === 0 ? 'A quiet week: no new kinds, ' + total + ' in all. Rest is good for a trainer too.' : 'Ah, ' + fresh + ' new ' + (Number(fresh) === 1 ? 'kind' : 'kinds') + ' last week, ' + total + ' in all! ' + (Number(fresh) >= 5 ? 'Impressive!' : 'Good going.')
-    const done = Number(total) >= DEX.length ? ' The Pokédex is complete, and every week with you is a pleasure.' : hintWords(type, Number(place))
+    const week =
+      Number(fresh) === 0
+        ? t('A quiet week: no new kinds, {total} in all. Rest is good for a trainer too.', { total })
+        : t('Ah, {fresh} new {kinds} last week, {total} in all!', { fresh, total, kinds: Number(fresh) === 1 ? 'kind' : 'kinds' }) + ' ' + t(Number(fresh) >= 5 ? 'Impressive!' : 'Good going.')
+    const done = Number(total) >= DEX.length ? t(' The Pokédex is complete, and every week with you is a pleasure.') : hintWords(type, Number(place))
     return { cozy: true, show: SHOW_DEX, says: '📞 ' + week + done }
   }
   if (kind === 'rating' && facts.length === 3 && Object.hasOwn(RATINGS, facts[0])) {
     const [rated, type, place] = facts
-    return { cozy: true, show: SHOW_DEX, says: RATINGS[rated] + hintWords(type, Number(place)) }
+    return { cozy: true, show: SHOW_DEX, says: t(RATINGS[rated]) + hintWords(type, Number(place)) }
   }
   return null
 }

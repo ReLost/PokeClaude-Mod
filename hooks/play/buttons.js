@@ -48,6 +48,7 @@ import { ownCode, removeFriendKeyed } from './friending.js'
 import { friendKey, friendsOf } from '../friends.js'
 import { giftCodeToSend, giftLine } from './gifting.js'
 import { cheerLine, thanksLine } from './kudos.js'
+import { itemName, t } from '../i18n.js'
 
 // How long a Restore waits for its Yes, and how long before a Yes counts, so a double click
 // on Restore can't restore
@@ -75,7 +76,7 @@ export const FRAME_ROWS = 2
 // words, focusTip's, shown over it by the pane under the pointer, so it and the 📷 stay put:
 // off, it starts focus for as long as last time; on, it says the minutes left and stops it
 // The photo button beside it, a 📷 alone, its words to its left under the pointer
-export const photoButton = (elements) => buttonsClient(elements, 'photo', [{ key: 'photo', label: '📷', tip: 'Photo of the scene', tipBefore: true, dimColor: true }])
+export const photoButton = (elements) => buttonsClient(elements, 'photo', [{ key: 'photo', label: '📷', tip: t('Photo of the scene'), tipBefore: true, dimColor: true }])
 
 // The mark of the sessions open, 🔗 and how many, dim, their projects named after it under the
 // pointer, the bottom left corner leaving room for them to the right
@@ -87,7 +88,7 @@ export function sessionsButton(elements) {
   return buttonsClient(elements, 'sessions', [{ key: 'sessions-info', label: '🔗 ' + S.sessionsOpen.length, tip: counts.join(', '), dimColor: true, plain: true }])
 }
 
-export const focusTip = () => (focusOn() ? focusLeft() + ' min of focus left, click to stop' : 'Focus for ' + (S.focusMinutes || FOCUS_FIRST) + ' min')
+export const focusTip = () => (focusOn() ? t('{minutes} min of focus left, click to stop', { minutes: focusLeft() }) : t('Focus for {minutes} min', { minutes: S.focusMinutes || FOCUS_FIRST }))
 
 export function focusButton(elements) {
   const on = focusOn()
@@ -154,9 +155,9 @@ export function battleButtons(elements) {
   // A leader's mon can't be caught, so a gym battle has no Catch
   return [
     buttonsClient(elements, 'battle', [
-      ...(flute ? [{ key: 'play-flute', label: '🎶 Poké Flute', variant: 'primary', dimColor }] : []),
-      ...(S.wild.gym ? [] : [{ key: 'catch', label: 'Catch', ...(flute ? {} : { variant: 'primary' }), dimColor }]),
-      { key: 'attack', label: 'Attack', dimColor },
+      ...(flute ? [{ key: 'play-flute', label: '🎶 ' + itemName('Poké Flute'), variant: 'primary', dimColor }] : []),
+      ...(S.wild.gym ? [] : [{ key: 'catch', label: t('Catch'), ...(flute ? {} : { variant: 'primary' }), dimColor }]),
+      { key: 'attack', label: t('Attack'), dimColor },
     ]),
   ]
 }
@@ -185,17 +186,17 @@ const TAB_OF = {
 
 export function paneButtons() {
   const buttons = [
-    ...(isOpen('collection') ? [{ key: 'open-dex', label: '📕 Pokédex', plain: true }, { key: 'open-box', label: '📦 Box', plain: true }] : []),
-    ...(isOpen('collection') && !S.cozy ? [{ key: 'open-party', label: '👥 Party', plain: true }] : []),
-    ...(S.cozy || !isOpen('bag') ? [] : [{ key: 'open-bag', label: '🎒 Bag', plain: true }]),
-    ...(gardenOn() ? [{ key: 'open-garden', label: '🌱 Garden', plain: true }] : []),
+    ...(isOpen('collection') ? [{ key: 'open-dex', label: '📕 ' + t('Pokédex'), plain: true }, { key: 'open-box', label: '📦 ' + t('Box'), plain: true }] : []),
+    ...(isOpen('collection') && !S.cozy ? [{ key: 'open-party', label: '👥 ' + t('Party'), plain: true }] : []),
+    ...(S.cozy || !isOpen('bag') ? [] : [{ key: 'open-bag', label: '🎒 ' + t('Bag'), plain: true }]),
+    ...(gardenOn() ? [{ key: 'open-garden', label: '🌱 ' + t('Garden'), plain: true }] : []),
     // A leader waiting for your challenge marks the Gyms button
-    ...(!S.cozy && isOpen('gyms') ? [{ key: 'open-gyms', label: '🏟 Gyms' + (challengeReady() ? ' (!)' : ''), plain: true }] : []),
+    ...(!S.cozy && isOpen('gyms') ? [{ key: 'open-gyms', label: '🏟 ' + t('Gyms') + (challengeReady() ? ' (!)' : ''), plain: true }] : []),
     ...(S.cozy || !isOpen('journal') ? [] : [{ key: 'open-journal', label: '📓 ' + journalTitle(), plain: true }]),
     // Friends, the Card, and Settings at the right end, before the fold
-    ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-friends', label: '💌 Friends', plain: true }]),
-    ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-card', label: '🪪 Card', plain: true }]),
-    { key: 'open-settings', label: '⚙ Settings', plain: true },
+    ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-friends', label: '💌 ' + t('Friends'), plain: true }]),
+    ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-card', label: '🪪 ' + t('Card'), plain: true }]),
+    { key: 'open-settings', label: '⚙ ' + t('Settings'), plain: true },
     { key: 'fold-buttons', label: '⌃', plain: true },
   ]
   const shown = buttons.filter((b) => !S.openTabs.has(TAB_OF[b.key]))
@@ -251,6 +252,10 @@ export function topButtons(elements) {
   return elements.Client({ key: clientKey('card-icons'), flexGrow: 1, props: { buttons: buttons.map(({ tipLeft, ...b }) => b), cell }, module: '../icons-client.js' })
 }
 
+// The columns a framed button takes: its label, the frame and padding, and two to spare, as a
+// label's letters may draw wider than the columns counted
+export const framedColumns = (label) => cellsOf(label) + 6
+
 // The columns a label takes: two for an emoji, none for a variation selector, one for the rest
 const cellsOf = (label) => [...label].reduce((n, ch) => n + (ch.codePointAt(0) >= 0x1f000 ? 2 : ch.codePointAt(0) === 0xfe0f ? 0 : 1), 0)
 
@@ -285,7 +290,7 @@ export function evolveButtons(elements, bag, beside = false) {
   const ready = [...(waiting ? [{ into: waiting }] : []), ...stoneEvolutionsReady(bag)]
   if (ready.length === 0) return null
   const takes = (e) => (S.cozy || !(e.item || e.trade) ? '' : ' (' + (e.item ?? 'Link Cable') + ')')
-  const label = (e) => (beside ? '✨ ' + displayName(e.into) : '✨ Evolve into ' + displayName(e.into) + takes(e))
+  const label = (e) => (beside ? '✨ ' + displayName(e.into) : t('✨ Evolve into {mon}', { mon: displayName(e.into) }) + takes(e))
   return buttonsClient(elements, 'evolve', ready.map((e) => ({ key: 'evolve-into-' + e.into, label: label(e), variant: 'primary' })))
 }
 
@@ -432,7 +437,7 @@ async function pressCard($, key) {
   else if (key === 'card-save-simple' || key === 'card-save-full') replyToast($, (await saveCardCommand($, key === 'card-save-simple')).text)
   else if (key === 'card-folder') {
     const dir = await photosDir($)
-    const reply = dir && !(await $.fs.exists(dir)) ? 'No photos yet: a 📷 or a saved card makes the folder.' : await openFolderReply($, dir, 'No home folder to keep pictures in.')
+    const reply = dir && !(await $.fs.exists(dir)) ? t('No photos yet: a 📷 or a saved card makes the folder.') : await openFolderReply($, dir, t('No home folder to keep pictures in.'))
     if (reply) replyToast($, reply)
   } else if (key.startsWith('card-theme-')) {
     replyToast($, (await cardThemeCommand($, key.slice('card-theme-'.length))).text)
@@ -453,7 +458,7 @@ async function pressSave($, key) {
     S.restoreAsk = { ...backupNamed(key.slice('backup-restore-'.length)), asked: await $.clock.now() }
     tabsChanged([SETTINGS_PANE_ID])
   } else if (key === 'backup-folder') {
-    const reply = await openFolderReply($, await backupDir($), 'No home folder to keep backups in.')
+    const reply = await openFolderReply($, await backupDir($), t('No home folder to keep backups in.'))
     if (reply) replyToast($, reply)
   }
 }
@@ -479,12 +484,12 @@ async function restorePressed($, { slot, at }) {
   if (ask?.slot !== slot || ask.at !== at || now < ask.asked + RESTORE_SURE_MS) return
   S.restoreAsk = null
   if (now > ask.asked + RESTORE_ASK_MS) {
-    replyToast($, 'That Restore was a while ago. Press it again to be sure.')
+    replyToast($, t('That Restore was a while ago. Press it again to be sure.'))
     tabsChanged([SETTINGS_PANE_ID])
     return
   }
   const still = (await listBackups($)).slots.some((b) => b.slot === slot && b.at === at)
-  await saveReply($, still ? await restoreCommand($, slot) : { text: 'That backup was written over since. Pick one again.' })
+  await saveReply($, still ? await restoreCommand($, slot) : { text: t('That backup was written over since. Pick one again.') })
 }
 
 async function saveReply($, reply) {
@@ -633,10 +638,10 @@ async function useFromBag($, item, name) {
 // What would turn a stone or the Link Cable down for the mon named, before it goes on show:
 // none left in the bag, an Everstone held, the mon down, or the mon on show busy
 async function stoneTurnedDown($, item, name) {
-  if (!bagOf(await $.store.get('bag'))[item]) return { text: 'You have no ' + item + '. /pokemon bag lists your items.' }
-  if (S.stats[name]?.everstone) return { text: nameOf(name) + " holds an Everstone, so it won't evolve." }
-  if (isFainted(name) || isHealing(name)) return { text: nameOf(name) + ' has to be back on its feet first.' }
-  if (S.attack || S.evolving) return { text: nameOf(S.mon) + ' is busy right now. Try again in a moment.' }
+  if (!bagOf(await $.store.get('bag'))[item]) return { text: t('You have no {item}. /pokemon bag lists your items.', { item }) }
+  if (S.stats[name]?.everstone) return { text: t("{name} holds an Everstone, so it won't evolve.", { name: nameOf(name) }) }
+  if (isFainted(name) || isHealing(name)) return { text: t('{name} has to be back on its feet first.', { name: nameOf(name) }) }
+  if (S.attack || S.evolving) return { text: t('{name} is busy right now. Try again in a moment.', { name: nameOf(S.mon) }) }
   return null
 }
 
@@ -667,7 +672,7 @@ async function pressFriends($, key) {
   if (COPIED[copyKey(key)]) {
     const what = await copyOf($, key)
     const copied = what ? await $.ui.copy({ text: what }).catch(() => ({ isCopied: false })) : { isCopied: false }
-    text = !what ? 'Nothing to copy yet.' : copied.isCopied ? COPIED[copyKey(key)] : what
+    text = !what ? t('Nothing to copy yet.') : copied.isCopied ? t(COPIED[copyKey(key)]) : what
   } else if (key === 'gift-make') text = (await pokemonCommand($, { args: 'gift' })).text
   else if (key.startsWith('friend-remove-')) text = await removeFriendKeyed($, key.slice('friend-remove-'.length))
   if (text) replyToast($, text)

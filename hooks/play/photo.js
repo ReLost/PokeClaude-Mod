@@ -9,6 +9,7 @@ import { levelOf, nameOf } from '../records.js'
 import { visitNow } from '../routes.js'
 import { S } from '../state.js'
 import { openOnHost } from './trainer.js'
+import { t } from '../i18n.js'
 
 const PAGE_HEAD = '<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
 const STYLE =
@@ -31,7 +32,7 @@ export async function cardsDir($) {
 
 export async function photoCommand($) {
   const dir = await photosDir($)
-  if (!dir) return { text: 'No home folder to save the photo in.' }
+  if (!dir) return { text: t('No home folder to save the photo in.') }
   const when = new Date(await $.clock.now())
   const day = when.getFullYear() + '-' + two(when.getMonth() + 1) + '-' + two(when.getDate())
   const time = two(when.getHours()) + ':' + two(when.getMinutes())
@@ -41,5 +42,5 @@ export async function photoCommand($) {
   const path = dir + '/' + day + '_' + time.replace(':', '-') + '-' + two(when.getSeconds()) + '.html'
   await $.fs.write(path, PAGE_HEAD + '<title>' + escaped(caption) + '</title>\n' + STYLE + '<figure>\n' + shots + '\n<figcaption>' + escaped(caption) + '</figcaption>\n</figure>\n')
   const { exitCode } = await openOnHost($, path)
-  return { text: '📷 Photo saved to ' + path + (exitCode === 0 ? ' and opened.' : '.') }
+  return { text: t(exitCode === 0 ? '📷 Photo saved to {path} and opened.' : '📷 Photo saved to {path}.', { path }) }
 }

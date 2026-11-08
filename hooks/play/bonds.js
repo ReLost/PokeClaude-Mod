@@ -6,6 +6,7 @@ import { BOND_POINTS, bondsOf, friendsOf, rankOf } from '../friends.js'
 import { isTrainerId } from '../mystery.js'
 import { panesChanged } from './panes.js'
 import { smallToast } from './toasts.js'
+import { t } from '../i18n.js'
 
 // The friend a trainer number is, or null for one not added or from an older code
 export async function friendNumbered($, trainer) {
@@ -21,5 +22,5 @@ export async function addBond($, trainer, gesture) {
   await $.store.set('bonds', { ...bonds, [trainer]: now })
   panesChanged()
   const friend = await friendNumbered($, trainer)
-  if (friend && rankOf(now) !== rankOf(was)) smallToast($, '💞 You and ' + friend.name + ' are ' + rankOf(now).together + ' now!')
+  if (friend && rankOf(now) !== rankOf(was)) smallToast($, t('💞 You and {name} are {together} now!', { name: friend.name, together: t(rankOf(now).together) }))
 }

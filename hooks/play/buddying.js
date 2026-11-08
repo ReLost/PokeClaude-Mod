@@ -20,6 +20,7 @@ import { partyList } from '../team.js'
 import { loadPartyPicks } from './loading.js'
 import { tip } from './tips.js'
 import { logOnce } from './errors.js'
+import { t } from '../i18n.js'
 
 export const PET_LINES = ['loves it', 'wiggles happily', 'leans into your hand', 'does a little hop', 'looks very pleased']
 
@@ -37,40 +38,40 @@ export async function playCommand($, wanted = '') {
 // one more, off <mon> puts one away, and off puts them all away
 export async function buddyCommand($, wanted) {
   if (!wanted) {
-    if (S.buddies.length === 0) return { text: 'No buddies yet. /pokemon buddy <mon> picks one of Lv. ' + BUDDY_LEVEL + ' or more from your box.' }
-    const lines = S.buddies.map((b) => fullNameOf(b.name) + ', Lv. ' + levelOf(b.name) + (b.shown ? '' : ', waiting for room in the pane'))
-    return { text: 'Your buddies, under ' + nameOf(S.mon) + ':\n' + lines.join('\n') + '\n/pokemon buddy off <mon> puts one away.' }
+    if (S.buddies.length === 0) return { text: t('No buddies yet. /pokemon buddy <mon> picks one of Lv. {level} or more from your box.', { level: BUDDY_LEVEL }) }
+    const lines = S.buddies.map((b) => fullNameOf(b.name) + ', Lv. ' + levelOf(b.name) + (b.shown ? '' : ', ' + t('waiting for room in the pane')))
+    return { text: t('Your buddies, under {name}:', { name: nameOf(S.mon) }) + '\n' + lines.join('\n') + '\n' + t('/pokemon buddy off <mon> puts one away.') }
   }
   if (wanted === 'off') {
-    if (S.buddies.length === 0) return { text: 'No buddies to put away.' }
+    if (S.buddies.length === 0) return { text: t('No buddies to put away.') }
     const names = andList(S.buddies.map((b) => nameOf(b.name)))
     await removeBuddies($, S.buddies.map((b) => b.name))
-    return { text: names + (names.includes(' and ') ? ' go back in their balls.' : ' goes back in its ball.') }
+    return { text: names.includes(' and ') ? t('{names} go back in their balls.', { names }) : t('{names} goes back in its ball.', { names }) }
   }
   if (wanted.startsWith('off ')) {
     const name = wanted.slice('off '.length).trim()
-    if (!buddyNamed(name)) return { text: (MONS.includes(name) ? nameOf(name) : 'Unknown mon "' + name + '"') + " isn't one of your buddies." }
+    if (!buddyNamed(name)) return { text: t("{name} isn't one of your buddies.", { name: MONS.includes(name) ? nameOf(name) : t('Unknown mon "{name}"', { name }) }) }
     await removeBuddies($, [name])
-    return { text: nameOf(name) + ' goes back in its ball.' }
+    return { text: t('{names} goes back in its ball.', { names: nameOf(name) }) }
   }
-  if (!MONS.includes(wanted)) return { text: 'Unknown mon "' + wanted + '". /pokemon box lists yours.' }
-  if (wanted === S.mon) return { text: nameOf(wanted) + ' is already on show.' }
-  if (buddyNamed(wanted)) return { text: nameOf(wanted) + ' is already your buddy.' }
+  if (!MONS.includes(wanted)) return { text: t('Unknown mon "{name}". /pokemon box lists yours.', { name: wanted }) }
+  if (wanted === S.mon) return { text: t('{name} is already on show.', { name: nameOf(wanted) }) }
+  if (buddyNamed(wanted)) return { text: t('{name} is already your buddy.', { name: nameOf(wanted) }) }
   await freshen($, [wanted])
-  if (!S.stats[wanted] || isGone(wanted)) return { text: displayName(wanted) + " isn't in your box. /pokemon box lists yours." }
-  if (isFainted(wanted)) return { text: nameOf(wanted) + ' has fainted. /pokemon revive ' + wanted + ' takes it to a Pokémon Center.' }
-  if (levelOf(wanted) < BUDDY_LEVEL) return { text: nameOf(wanted) + ' needs to be Lv. ' + BUDDY_LEVEL + " to be a buddy. It's Lv. " + levelOf(wanted) + '.' }
+  if (!S.stats[wanted] || isGone(wanted)) return { text: t("{name} isn't in your box. /pokemon box lists yours.", { name: displayName(wanted) }) }
+  if (isFainted(wanted)) return { text: t('{name} has fainted. /pokemon revive {key} takes it to a Pokémon Center.', { name: nameOf(wanted), key: wanted }) }
+  if (levelOf(wanted) < BUDDY_LEVEL) return { text: t("{name} needs to be Lv. {need} to be a buddy. It's Lv. {level}.", { name: nameOf(wanted), need: BUDDY_LEVEL, level: levelOf(wanted) }) }
   // At work for a subagent, it's out already, and comes beside the mon once that's done
-  if (S.crew.some((m) => m.mon === wanted && m.endAt === null)) return { text: nameOf(wanted) + " is working for a subagent. It can be a buddy once that's done." }
+  if (S.crew.some((m) => m.mon === wanted && m.endAt === null)) return { text: t("{name} is working for a subagent. It can be a buddy once that's done.", { name: nameOf(wanted) }) }
   // A buddy is one of the party, taking a place of its own, and one picked joins the picks; a
   // party picking itself makes room by its last, but for five buddies
   await loadPartyPicks($)
   const party = partyList()
   const full = S.partyPicks ? !party.includes(wanted) && party.length >= CREW_SIZE : S.buddies.length >= CREW_SIZE
-  if (full) return { text: 'Your party is full at ' + CREW_SIZE + ', and a buddy is one of it. /pokemon party remove <mon> makes room.' }
+  if (full) return { text: t('Your party is full at {size}, and a buddy is one of it. /pokemon party remove <mon> makes room.', { size: CREW_SIZE }) }
   if (S.partyPicks && !S.partyPicks.includes(wanted)) await $.store.set('partyPicks', (S.partyPicks = [...S.partyPicks, wanted]))
   await addBuddy($, wanted)
-  return { text: nameOf(wanted) + ' comes out to keep ' + nameOf(S.mon) + ' company.' }
+  return { text: t('{name} comes out to keep {mon} company.', { name: nameOf(wanted), mon: nameOf(S.mon) }) }
 }
 
 // The buddies picked, as saved for every session. A save from before there could be
@@ -96,7 +97,7 @@ async function addBuddy($, name) {
   await saveRecords($, [name])
   S.buddies = [...S.buddies, newBuddy(name)]
   await $.store.set('buddies', S.buddies.map((b) => b.name))
-  tip($, 'buddy', 'A buddy walks in a row of its own, earns a tenth of the XP your mon does, and now and then comes over to play.').catch((err) => logOnce($, err))
+  tip($, 'buddy', t('A buddy walks in a row of its own, earns a tenth of the XP your mon does, and now and then comes over to play.')).catch((err) => logOnce($, err))
   $.ui.invalidate('ui.render')
 }
 
@@ -144,19 +145,19 @@ export async function syncBuddies($) {
 export async function buddyCare($, b, verb, upTo = null) {
   const name = b.name
   const petting = verb === 'pet'
-  if (isFainted(name) || isHealing(name)) return { text: nameOf(name) + (isHealing(name) ? ' is at the Pokémon Center.' : ' has fainted. /pokemon revive ' + name + ' takes it to the Pokémon Center.') }
-  if (!petting && isHere(S.wild) && visitedBuddy() === b) return { text: 'Not now, a ' + wildName() + ' is right there!' }
+  if (isFainted(name) || isHealing(name)) return { text: isHealing(name) ? t('{name} is at the Pokémon Center.', { name: nameOf(name) }) : t('{name} has fainted. /pokemon revive {key} takes it to the Pokémon Center.', { name: nameOf(name), key: name }) }
+  if (!petting && isHere(S.wild) && visitedBuddy() === b) return { text: t('Not now, a {wild} is right there!', { wild: wildName() }) }
   // One berry at a time, as for the mon on show: a new one waits until this one is eaten
-  if (!petting && b.shown && b.food) return { text: nameOf(name) + ' is busy eating. Try again in a moment.' }
+  if (!petting && b.shown && b.food) return { text: t('{name} is busy eating. Try again in a moment.', { name: nameOf(name) }) }
   await freshen($, [name])
   let berry = null
   if (petting) petBuddy(b)
   else if (b.shown) berry = feedBuddy(b)
   else berry = takeBerry(name)
-  const tossed = berry && 'You toss ' + nameOf(name) + ' ' + (/^[aeiou]/.test(berry.name) ? 'an ' : 'a ') + berry.name + ' ' + berry.emoji
-  const line = petting ? nameOf(name) + ' ' + PET_LINES[Math.floor(Math.random() * PET_LINES.length)] + ' ♥' : tossed
+  const tossed = berry && t('You toss {name} {an} {berry}', { name: nameOf(name), an: /^[aeiou]/.test(berry.name) ? 'an' : 'a', berry: berry.name }) + ' ' + berry.emoji
+  const line = petting ? nameOf(name) + ' ' + t(PET_LINES[Math.floor(Math.random() * PET_LINES.length)]) + ' ♥' : tossed
   if (filledIcons(petting ? 'happiness' : 'food', name) === STAT_ICONS) {
-    return { text: line + ' ' + nameOf(name) + (petting ? ' is already as happy as can be.' : ' is already full, so it just nibbles it.') }
+    return { text: line + ' ' + (petting ? t('{name} is already as happy as can be.', { name: nameOf(name) }) : t('{name} is already full, so it just nibbles it.', { name: nameOf(name) })) }
   }
   // Its meters fill once its hearts float off or it has eaten the berry, as the mon's do,
   // and at once for a buddy not shown, with nothing to watch

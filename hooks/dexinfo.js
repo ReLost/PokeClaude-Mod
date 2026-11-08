@@ -8,35 +8,36 @@ import { evolutionText } from './texts.js'
 import { placesOf } from './routes.js'
 import { S } from './state.js'
 import { MON_TYPES } from './types.js'
+import { t, typeName } from './i18n.js'
 
 // What the Pokédex pane tells of a mon beyond when you met it. Seen, its types and how to
 // get it; caught, also its entry from PokéAPI and its family, the ones you haven't met in
 // it as ???, so there's more to find.
 
-const typesLine = (key) => (MON_TYPES[key].length === 1 ? 'Type: ' : 'Types: ') + MON_TYPES[key].join(' / ')
+const typesLine = (key) => t(MON_TYPES[key].length === 1 ? 'Type: {types}' : 'Types: {types}', { types: MON_TYPES[key].map((type) => typeName(type)).join(' / ') })
 
 // A mon met in the wild, a middle form once its first is caught, a special one by its
 // condition, one only given by who gives it or trades it, or the last form of a family, which
 // only comes of evolving
 function howToGet(key) {
-  if (SPECIAL_HOW[key]) return SPECIAL_HOW[key]
+  if (SPECIAL_HOW[key]) return t(SPECIAL_HOW[key])
   if (WILD.includes(key)) {
-    const found = ['rare', 'legendary'].includes(tierOf(key)) ? 'Found in the wild, rarely' : 'Found in the wild'
-    return waitsOn(key) ? found + ', once you have caught ' + displayName(waitsOn(key)) : found
+    const found = ['rare', 'legendary'].includes(tierOf(key)) ? t('Found in the wild, rarely') : t('Found in the wild')
+    return waitsOn(key) ? t('{found}, once you have caught {mon}', { found, mon: displayName(waitsOn(key)) }) : found
   }
   const given = givenHow(key)
   const from = preEvolutionOf(key)
   if (!from) return given
   const entry = evolutionsOf(from).find((e) => e.into === key)
-  const evolve = 'Evolve ' + displayName(from) + ' into ' + evolutionText(entry)
-  return given ? evolve + ', or ' + given[0].toLowerCase() + given.slice(1) : evolve
+  const evolve = t('Evolve {mon} into {how}', { mon: displayName(from), how: evolutionText(entry) })
+  return given ? t('{evolve}, or {given}', { evolve, given: given[0].toLowerCase() + given.slice(1) }) : evolve
 }
 
 // The places of the routes a mon comes at, like "Found at: 🌲 Viridian Forest, 🌿 Route 2",
 // or null for one found at none or in Cozy mode, which sets the routes aside
 function foundAtLine(key) {
   const places = S.cozy ? [] : placesOf(key)
-  return places.length > 0 ? 'Found at: ' + places.map((place) => place.icon + ' ' + place.name).join(', ') : null
+  return places.length > 0 ? t('Found at: {places}', { places: places.map((place) => place.icon + ' ' + place.name).join(', ') }) : null
 }
 
 // Its family from the first form on, like "Squirtle → Wartortle → Blastoise", branching as
@@ -50,7 +51,7 @@ function familyLine(key, dex) {
     if (tails.length === 0) return name(k)
     return name(k) + ' → ' + (tails.length === 1 ? tails[0] : '(' + tails.join(' / ') + ')')
   }
-  return 'Family: ' + branch(base)
+  return t('Family: {family}', { family: branch(base) })
 }
 
 // The lines for a mon met, its entry's text from flavorLine(key) once caught
@@ -58,7 +59,7 @@ export function dexInfoLines(dex, key, flavorLine) {
   const entry = dex[key] && typeof dex[key] === 'object' ? dex[key] : null
   if (!entry) return []
   const caught = isCaught(entry)
-  return [caught && flavorLine(key), typesLine(key), caught && familyLine(key, dex), howToGet(key), foundAtLine(key), !caught && 'Catch it to read its Pokédex entry.'].filter(Boolean)
+  return [caught && flavorLine(key), typesLine(key), caught && familyLine(key, dex), howToGet(key), foundAtLine(key), !caught && t('Catch it to read its Pokédex entry.')].filter(Boolean)
 }
 
 // The Pokédex entry in PokéAPI's species answer, from Red or Blue when there's one, on

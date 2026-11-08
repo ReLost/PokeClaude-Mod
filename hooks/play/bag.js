@@ -13,6 +13,7 @@ import { hasKey } from '../keyitems.js'
 import { smallToast, toast } from './toasts.js'
 import { startDig } from '../dig.js'
 import { oakExplains } from './lore.js'
+import { itemName, t } from '../i18n.js'
 
 // An item's name with a or an before it
 export const withArticle = (item) => (/^[AEIOU]/.test(item) ? 'an ' : 'a ') + item
@@ -41,10 +42,10 @@ export async function giveItem($, item, from, important = false) {
   await changeBag($, (bag) => withItem(bag, item))
   panesChanged()
   if (S.cozy) return true
-  const found = 'You found ' + withArticle(item) + ' ' + from + '! /pokemon bag holds it.'
+  const found = t('You found {an} {from}! /pokemon bag holds it.', { an: withArticle(item), item: itemName(item), from })
   if (important) toast($, found)
   else smallToast($, found)
-  note($, 'item', 'Found ' + withArticle(item) + ' ' + from)
+  note($, 'item', t('Found {an} {from}', { an: withArticle(item), item: itemName(item), from }))
   return true
 }
 
@@ -61,11 +62,11 @@ export async function pickUp($, turns) {
   S.hopStart = S.tick
   // A place tried in debug finds nothing of its own
   const found = S.placeTried === null ? placeFind(Math.random, hasKey('itemfinder')) : null
-  const at = found ? ' at ' + placeNow().icon + ' ' + placeNow().name : ''
+  const at = found ? ' ' + t('at {place}', { place: placeNow().icon + ' ' + placeNow().name }) : ''
   const item = found ?? dropFor('pickup', 'common', Math.random)
   // Dug up beside the mon, for the scene to show, as it goes to the Bag
   startDig(item)
-  await giveItem($, item, 'that ' + nameOf(S.mon) + ' dug up' + at)
+  await giveItem($, item, t('that {name} dug up', { name: nameOf(S.mon) }) + at)
   await oakExplains($, 'pickup')
 }
 

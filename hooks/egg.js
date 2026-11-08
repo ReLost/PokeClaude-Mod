@@ -2,6 +2,7 @@ import { SPARKLE, stamp } from './art.js'
 import { CHARM_ROLLS, DEX, dexKey, hasShinyCharm, isCaught, LEGENDARY, MASUDA_ROLLS, pickWild, SPECIAL, tierOf } from './dex.js'
 import { BABY_OF, preEvolutionOf } from './evolutions.js'
 import { MONS } from './sprites.js'
+import { t } from './i18n.js'
 
 // The Egg, kept as plain data in the store, so every session carries the same one. The mon
 // on show finds one every EGG_TURNS answered turns while you carry none. As in the games,
@@ -136,7 +137,7 @@ const EGG_WORDS = [
   [0, 'It looks like it will take a while to hatch.'],
 ]
 export const eggWords = (egg, hatching) =>
-  hatching ? 'Oh? It is hatching!' : egg.ready ? "It's ready to hatch!" : EGG_WORDS.find(([at]) => eggShare(egg) >= at)[1]
+  hatching ? t('Oh? It is hatching!') : egg.ready ? t("It's ready to hatch!") : t(EGG_WORDS.find(([at]) => eggShare(egg) >= at)[1])
 
 export const eggArt = (egg, hatching) => (hatching ? CRACKS.at(-1)[1] : CRACKS.findLast(([at]) => eggShare(egg) >= at)?.[1] ?? EGG)
 

@@ -16,10 +16,11 @@ import { S } from '../state.js'
 import { shortDate } from '../texts.js'
 import { MON_TYPES } from '../types.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY } from './buttons.js'
-import { CHOOSE_HINT, welcomeMode } from './onboarding.js'
+import { chooseHint, welcomeMode } from './onboarding.js'
 import { pictureGrid } from './panes.js'
 import { difficultyChoice, modeChoice } from './settings.js'
 import { lookBody } from './lookscreen.js'
+import { LANGUAGES, t, typeName } from '../i18n.js'
 
 const WELCOME = 'Welcome to the world of Pokémon! Professor Oak has three Pokémon for you.'
 // The terminal's welcome says how to pick the difficulty too
@@ -73,7 +74,7 @@ const starterSvg = (key) => {
 // The welcome's next step, as a button
 // Its key names the step it moves on from, so a second press after the step moved on does nothing
 const nextKey = () => 'welcome-next-' + S.welcomeStep
-const next = (elements) => buttonsClient(elements, 'welcome-next', [{ key: nextKey(), label: 'Next ▸', variant: 'primary', frame: FRAME_GREY }])
+const next = (elements) => buttonsClient(elements, 'welcome-next', [{ key: nextKey(), label: t('Next ▸'), variant: 'primary', frame: FRAME_GREY }])
 
 // Pikachu found, centered under the three and a little bigger, its types and move under it, a
 // click on it or its gold-framed button choosing it
@@ -107,10 +108,10 @@ function secretStarter(elements, m) {
 // What the welcome's step asks for under Oak's words, columns wide
 function stepBody(elements, columns) {
   if (S.welcomeStep === 'oak') return [modeChoice(elements, { client: 'welcome-mode', prefix: 'welcome-mode-', chosen: welcomeMode(), columns }), next(elements)]
-  if (S.welcomeStep === 'name') return [elements.Client({ key: clientKey('trainer-name'), module: '../name-client.js', props: { frame: FRAME_GREY } })]
-  if (S.welcomeStep === 'look') return lookBody(elements, [{ key: nextKey(), label: 'Next ▸', variant: 'primary', frame: FRAME_GREY }], 'welcome-look-')
+  if (S.welcomeStep === 'name') return [elements.Client({ key: clientKey('trainer-name'), module: '../name-client.js', props: { frame: FRAME_GREY, placeholder: t('Your name'), skip: t('Skip'), submit: t('save') } })]
+  if (S.welcomeStep === 'look') return lookBody(elements, [{ key: nextKey(), label: t('Next ▸'), variant: 'primary', frame: FRAME_GREY }], 'welcome-look-')
   if (S.welcomeStep === 'difficulty') return [difficultyChoice(elements, columns, 'welcome-difficulty'), next(elements)]
-  const entry = (key) => ({ key, alt: displayName(key), svg: starterSvg(key), lines: [MON_TYPES[dexKey(key)].join(' / '), '✨ ' + SHOWN_MOVES[key]] })
+  const entry = (key) => ({ key, alt: displayName(key), svg: starterSvg(key), lines: [MON_TYPES[dexKey(key)].map((type) => typeName(type)).join(' / '), '✨ ' + SHOWN_MOVES[key]] })
   // Under the buttons, an empty spot that takes clicks and shows nothing, till Pikachu comes and
   // stands there, a little bigger than the three
   const secret = S.secretStarter ? [secretStarter(elements, entry(SECRET_STARTER))] : clientsDown() ? [] : [elements.Client({ key: clientKey('starter-secret'), module: '../touch-client.js', width: '100%', height: SECRET_ROWS, props: { spots: [{ press: 'starter-secret', left: 0, right: 1, card: [] }] } })]
@@ -126,19 +127,22 @@ function stepBody(elements, columns) {
 // or its button choosing it
 export function welcomeScreen(elements, e) {
   const { Box, Svg, Text } = elements
-  if (e.surface !== 'desktop') return Text({ children: [WELCOME + ' ' + DIFFICULTY_HINT + ' ' + CHOOSE_HINT] })
-  const oak = Svg({ source: bigNpcSvg('oak'), alt: 'Professor Oak', width: NPC_SIZE[0] * OAK_PX, height: NPC_SIZE[1] * OAK_PX })
-  const says = Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: ['Professor Oak'] }), Text({ children: [OAK_SAYS[S.welcomeStep]] })] })
+  if (e.surface !== 'desktop') return Text({ children: [t(WELCOME) + ' ' + t(DIFFICULTY_HINT) + ' ' + chooseHint()] })
+  const oak = Svg({ source: bigNpcSvg('oak'), alt: t('Professor Oak'), width: NPC_SIZE[0] * OAK_PX, height: NPC_SIZE[1] * OAK_PX })
+  const says = Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: [t('Professor Oak')] }), Text({ children: [t(OAK_SAYS[S.welcomeStep])] })] })
+  // The language in the top right corner, a press switching to the other
+  const other = S.language === 'pl' ? 'en' : 'pl'
+  const language = Box({ alignSelf: 'flex-start', flexShrink: 0, children: [buttonsClient(elements, 'welcome-language', [{ key: 'setting:language ' + other, label: '🌐 ' + LANGUAGES[other], frame: FRAME_GREY }])] })
   return Box({
     flexDirection: 'column',
     gap: 1,
     paddingX: 1,
-    children: [Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [oak, says] }), ...stepBody(elements, e.props.bodyColumns - 2)],
+    children: [Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [oak, says, language] }), ...stepBody(elements, e.props.bodyColumns - 2)],
   })
 }
 
 // The band's line while no partner is chosen
-export const welcomeLine = ({ Text }) => Text({ children: [CHOOSE_HINT] })
+export const welcomeLine = ({ Text }) => Text({ children: [chooseHint()] })
 
 // The birthday picker, a month and a day moved with arrows, then saved or skipped. Its words
 // stop short of the Card button in the pane's top right corner.
@@ -159,14 +163,14 @@ export function birthdayPicker(elements) {
     paddingRight: CARD_ROOM,
     marginBottom: 1,
     children: [
-      Text({ children: ["When is your birthday? From the day before to the day after there's a party, and a present for you."] }),
+      Text({ children: [t("When is your birthday? From the day before to the day after there's a party, and a present for you.")] }),
       buttonsClient(elements, 'birthday', [
         { text: shortDate(S.birthdayDraft), bold: true },
-        ...arrows('month', 'Month'),
+        ...arrows('month', t('Month')),
         { text: '│', dimColor: true },
-        ...arrows('day', 'Day'),
-        { key: 'bday-save', label: 'Save', variant: 'primary' },
-        { key: 'bday-skip', label: 'Skip' },
+        ...arrows('day', t('Day')),
+        { key: 'bday-save', label: t('Save'), variant: 'primary' },
+        { key: 'bday-skip', label: t('Skip') },
       ]),
     ],
   })

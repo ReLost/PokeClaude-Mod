@@ -229,6 +229,14 @@ Auto catch, hatch, open, feed, and pet do the chores for you, each switched on i
 Settings, and on by default in Cozy mode. Feeding and petting stop at half the meter, so the
 rest of caring for your mon stays yours.
 
+### In Polish
+
+The mod speaks English or Polish: pick it in Settings, with `/pokemon language pl`, or from the
+corner of Professor Oak's welcome. The Polish follows the anime's Polish dub where it has words
+of its own, Zespół R, Centrum Pokémon, the Elitarna Czwórka, and Jessie and James's motto, and
+the types, the holidays, and a few key items speak Polish too, while mons, moves, and places
+keep their names.
+
 ## Commands
 
 Every command starts with `/pokemon`, like `/pokemon feed`, and `/pokemon help` lists them all.
@@ -246,7 +254,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `sleep` | Tuck it in so its meters drain slower, or wake it |
 | `stats` | Its level, XP, evolution, meters, and friendship, and once found its favorite berry and tricks |
 | `nickname <name>` | Give it a nickname |
-| `buddy <mon>`, `buddy off [mon]` | Show a mon of Lv. 30+ beside yours, one of your party's five, or put one or all away. A buddy comes over to your mon's strip now and then to play a game of its type or your mon's, spar, or bring a gift, and to cheer, comfort, and greet, gets the half of each berry your mon drops for it, naps under it, and cheers it on in a fight, each buddy adding 10% to its moves. Every game they finish grows their bond: at 10 they dance, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon one of its moves now and then |
+| `buddy <mon>`, `buddy off [mon]` | Show a mon of Lv. 30+ beside yours, one of your party's five, or put one or all away. A buddy comes over to your mon's strip now and then to play a game, most often one of its type or your mon's, spar, or bring a gift, and to cheer, comfort, and greet, gets the half of each berry your mon drops for it, naps under it, and cheers it on in a fight, each buddy adding 10% to its moves. Every game they finish grows their bond: at 10 they dance, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon one of its moves now and then |
 | `center` | Get its HP back at a Pokémon Center |
 | `revive [mon]` | Take a fainted mon to a Pokémon Center |
 | `evolve [mon]`, `stop` | Evolve with a stone, a trade, or friendship, pick what Eevee becomes, or cancel |
@@ -317,6 +325,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | Command | What it does |
 | --- | --- |
 | `settings` | Every setting; on the desktop a tab with a button for each |
+| `language en`, `language pl` | The language the mod speaks: English, or Polish |
 | `toasts all`, `toasts important` | Every toast, or only the important ones: a catch, a level, an evolution, a badge, the story |
 | `focus 30`, `focus 60`, `focus 120`, `focus off` | No wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, for 30, 60, or 120 minutes |
 | `mode trainer`, `free`, `cozy` | How you play; see [Three ways to play](#three-ways-to-play) |

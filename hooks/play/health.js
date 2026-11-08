@@ -23,6 +23,7 @@ import { freshen, saveRecords } from './saving.js'
 import { OFF_AFTER_MS } from './sessions.js'
 import { leaveBand } from './switching.js'
 import { smallToast, toast } from './toasts.js'
+import { t } from '../i18n.js'
 
 // The hidden debug faint, /pokemon kill. It faints the shown mon as neglect would, or
 // loses it under nuzlocke. Null when debug is off, so it reads as an unknown option.
@@ -33,7 +34,7 @@ export async function killCommand($) {
   if (isDown()) return downReply()
   const name = nameOf(S.mon)
   await (S.nuzlockeOn ? loseMon($, S.mon) : faintMon($))
-  return { text: name + (S.nuzlockeOn ? ' fainted for good.' : ' fainted.') }
+  return { text: S.nuzlockeOn ? t('{name} fainted for good.', { name }) : t('{name} fainted.', { name }) }
 }
 
 // A mon faints once food and happiness have both sat empty for the difficulty's neglectMs of open
@@ -52,8 +53,8 @@ export async function faintMon($, name = S.mon) {
   S.stats[name] = { ...record, food: { value: 0, at: S.nowMs }, happiness: { value: 0, at: S.nowMs }, fainted: { ms: 0, at: S.nowMs } }
   befriend($, name, FRIENDSHIP.faint)
   await saveRecords($, [name])
-  toast($, nameOf(name) + ' fainted! /pokemon revive' + (name === S.mon ? '' : ' ' + name) + ' takes it to a Pokémon Center.')
-  note($, 'faint', nameOf(name) + ' fainted', name)
+  toast($, t('{name} fainted! /pokemon revive{key} takes it to a Pokémon Center.', { name: nameOf(name), key: name === S.mon ? '' : ' ' + name }))
+  note($, 'faint', t('{name} fainted', { name: nameOf(name) }), name)
   await oakExplains($, 'faint')
   $.ui.invalidate('ui.render')
 }
@@ -66,8 +67,8 @@ async function runAway($) {
   S.stats[S.mon] = { ...record, friendship: 0, ranAway: { at: S.nowMs, variant: S.variant } }
   await saveRecords($, [S.mon])
   const next = await leaveBand($)
-  toast($, name + ' ran away! It may turn up in the wild.' + (next ? ' ' + nameOf(next) + ' takes its place.' : ''))
-  note($, 'runaway', name + ' ran away')
+  toast($, t('{name} ran away! It may turn up in the wild.', { name }) + (next ? ' ' + t('{name} takes its place.', { name: nameOf(next) }) : ''))
+  note($, 'runaway', t('{name} ran away', { name }))
 }
 
 // Under nuzlocke a fainted mon is lost. Its record goes for a dead mark that locks the
@@ -83,8 +84,8 @@ export async function loseMon($, name) {
   // Lost, it's no buddy anymore
   if (buddyNamed(name)) await removeBuddies($, [name])
   const next = name === S.mon ? await leaveBand($) : null
-  toast($, shownName + ' fainted for good. Rest well.' + (next ? ' ' + nameOf(next) + ' takes its place.' : ''))
-  note($, 'lost', shownName + ' fainted for good', name)
+  toast($, t('{name} fainted for good. Rest well.', { name: shownName }) + (next ? ' ' + t('{name} takes its place.', { name: nameOf(next) }) : ''))
+  note($, 'lost', t('{name} fainted for good', { name: shownName }), name)
 }
 
 // With nuzlocke on, every fainted mon in the box is lost, except one already being healed
@@ -152,7 +153,7 @@ async function finishHeal($) {
       markActive()
       S.hopStart = S.tick
       S.releasedAt = S.tick
-      smallToast($, nameOf(S.mon) + ' is healed and back on its feet!')
+      smallToast($, t('{name} is healed and back on its feet!', { name: nameOf(S.mon) }))
       $.ui.invalidate('ui.render')
     }
   } finally {
@@ -172,27 +173,27 @@ export function stepDown($) {
 // /pokemon revive [<mon>] takes a fainted mon to a Pokémon Center, for the difficulty's centerMs
 export async function reviveCommand($, wanted) {
   const name = wanted || S.mon
-  if (!MONS.includes(name)) return { text: 'Unknown mon "' + wanted + '". /pokemon box lists yours.' }
+  if (!MONS.includes(name)) return { text: t('Unknown mon "{name}". /pokemon box lists yours.', { name: wanted }) }
   await freshen($, [name])
   if (name === S.mon && isDown()) {
     if (isGone(S.mon) || isHealing(S.mon)) return downReply()
   } else if (isDead(name)) {
-    return { text: displayName(name) + ' is gone.' }
+    return { text: t('{name} is gone.', { name: displayName(name) }) }
   } else if (hasRunAway(name)) {
     return { text: goneLine(name) }
   }
   const shown = nameOf(name)
-  if (!isFainted(name)) return { text: shown + ' hasn\'t fainted.' }
-  if (isHealing(name)) return { text: shown + ' is already at the Pokémon Center.' }
-  if (S.nuzlockeOn) return { text: 'Nuzlocke is on, so ' + shown + ' can\'t be revived.' }
+  if (!isFainted(name)) return { text: t("{name} hasn't fainted.", { name: shown }) }
+  if (isHealing(name)) return { text: t('{name} is already at the Pokémon Center.', { name: shown }) }
+  if (S.nuzlockeOn) return { text: t("Nuzlocke is on, so {name} can't be revived.", { name: shown }) }
   await sendToCenter($, name)
-  return { text: 'You take ' + shown + ' to a Pokémon Center. It\'ll be back on its feet in ' + centerMinutes() + '.' }
+  return { text: t("You take {name} to a Pokémon Center. It'll be back on its feet in {time}.", { name: shown, time: centerMinutes() }) }
 }
 
 // How long the Pokémon Center takes, in words
 const centerMinutes = () => {
   const minutes = difficultyOf(S.difficulty).centerMs / 60000
-  return minutes + (minutes === 1 ? ' minute' : ' minutes')
+  return minutes === 1 ? t('{n} minute', { n: minutes }) : t('{n} minutes', { n: minutes })
 }
 
 async function sendToCenter($, name) {
@@ -210,10 +211,10 @@ export async function centerCommand($) {
   await freshen($, [S.mon])
   if (!S.stats[S.mon] || isGone(S.mon)) return downReply()
   if (isFainted(S.mon)) return reviveCommand($, '')
-  if (isHealing(S.mon)) return { text: nameOf(S.mon) + ' is already at the Pokémon Center.' }
-  if (hpOf(S.mon) >= maxHpOf(S.mon)) return { text: nameOf(S.mon) + ' is in full health already.' }
+  if (isHealing(S.mon)) return { text: t('{name} is already at the Pokémon Center.', { name: nameOf(S.mon) }) }
+  if (hpOf(S.mon) >= maxHpOf(S.mon)) return { text: t('{name} is in full health already.', { name: nameOf(S.mon) }) }
   await sendToCenter($, S.mon)
-  return { text: 'You take ' + nameOf(S.mon) + ' to a Pokémon Center. It\'ll be back at full HP in ' + centerMinutes() + '.' }
+  return { text: t("You take {name} to a Pokémon Center. It'll be back at full HP in {time}.", { name: nameOf(S.mon), time: centerMinutes() }) }
 }
 
 // The shown mon is at the Pokémon Center, so it can't be swapped out until it's back
@@ -225,11 +226,12 @@ export async function stillHealing($) {
 export async function nuzlockeCommand($) {
   S.nuzlockeOn = !S.nuzlockeOn
   await $.store.set('nuzlocke', S.nuzlockeOn)
-  if (!S.nuzlockeOn) return { text: 'Nuzlocke is off. A mon that faints can be revived again. The ones you lost stay gone.' }
+  if (!S.nuzlockeOn) return { text: t('Nuzlocke is off. A mon that faints can be revived again. The ones you lost stay gone.') }
   const saved = await $.store.get('stats')
   if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
   const doomed = Object.keys(S.stats).filter((name) => MONS.includes(name) && isFainted(name) && !isHealing(name))
-  const fate = doomed.length === 1 ? ' has fainted already, so it\'s gone for good in a moment.' : ' have fainted already, so they\'re gone for good in a moment.'
-  const warning = doomed.length > 0 ? ' ' + andList(doomed.map(nameOf)) + fate : ''
-  return { text: 'Nuzlocke is on. A mon that faints is gone for good, with no revive and no coming back. Keep them fed and happy.' + warning }
+  const names = andList(doomed.map(nameOf))
+  const fate = doomed.length === 1 ? t("{names} has fainted already, so it's gone for good in a moment.", { names }) : t("{names} have fainted already, so they're gone for good in a moment.", { names })
+  const warning = doomed.length > 0 ? ' ' + fate : ''
+  return { text: t('Nuzlocke is on. A mon that faints is gone for good, with no revive and no coming back. Keep them fed and happy.') + warning }
 }

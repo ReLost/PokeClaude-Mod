@@ -24,6 +24,7 @@ import { note, tally } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { storyBeats } from '../story.js'
 import { toast } from './toasts.js'
+import { t } from '../i18n.js'
 
 // The run and the Hall of Fame as last saved by any session
 export async function loadLeague($) {
@@ -55,8 +56,8 @@ export function teamShortfall() {
   const team = teamOf()
   const low = team.filter((name) => levelOf(name) < TEAM_LEVEL)
   const evolved = team.some(isFinal)
-  const lacks = [...(low.length > 0 ? ['Lv. ' + TEAM_LEVEL + ' for ' + andList(low.map(nameOf))] : []), ...(evolved ? [] : ['a fully evolved mon'])]
-  return lacks.length > 0 ? 'Your team still needs ' + lacks.join(' and ') + '.' : null
+  const lacks = [...(low.length > 0 ? [t('Lv. {level} for {names}', { level: TEAM_LEVEL, names: andList(low.map(nameOf)) })] : []), ...(evolved ? [] : [t('a fully evolved mon')])]
+  return lacks.length > 0 ? t('Your team still needs {lacks}.', { lacks: lacks.join(t(' and ')) }) : null
 }
 
 // The prizes for becoming Champion, each time
@@ -69,7 +70,7 @@ export async function winMember($, member) {
   S.wild = null
   await loadLeague($)
   if (S.leagueRoster.findIndex((m) => m.key === member.key) !== S.league.next) {
-    toast($, 'You beat ' + titled(member) + ', but your run at the Plateau moved on in another session, so this win leaves it as it is.')
+    toast($, t('You beat {trainer}, but your run at the Plateau moved on in another session, so this win leaves it as it is.', { trainer: titled(member) }))
     showMoment(member, true)
     panesChanged()
     $.ui.invalidate('ui.render')
@@ -79,21 +80,21 @@ export async function winMember($, member) {
   showMoment(member, true, champion ? CHAMPION_MOMENT_TICKS : undefined)
   if (champion) S.celebrateUntil = S.tick + CHAMPION_MOMENT_TICKS
   const run = [...S.league.run, S.mon]
-  note($, 'gym', 'Beat ' + titled(member) + ' with ' + nameOf(S.mon), S.mon)
+  note($, 'gym', t('Beat {trainer} with {name}', { trainer: titled(member), name: nameOf(S.mon) }), S.mon)
   if (!champion) {
     S.league = { ...S.league, next: S.league.next + 1, run }
     await $.store.set('league', S.league)
     const coming = S.leagueRoster[S.league.next]
-    toast($, 'You beat ' + titled(member) + '! ' + titled(coming) + ' is next. Switch or heal your mon if you like, then face them from the Gyms tab.')
+    toast($, t('You beat {trainer}! {next} is next. Switch or heal your mon if you like, then face them from the Gyms tab.', { trainer: titled(member), next: titled(coming) }))
   } else {
     const first = !isChampion()
     S.league = { next: 0, run: [], fame: [...S.league.fame, { at: await $.clock.now(), team: run }] }
     await $.store.set('league', S.league)
     const team = andList([...new Set(run)].map(nameOf))
-    toast($, '🏆 You beat ' + titled(member) + '! ' + team + ' entered the Hall of Fame.' + (first ? ' You are the Champion now!' : ''))
-    note($, 'gym', (first ? 'Became Champion' : 'Beat the Champion again') + ': ' + team + ' entered the Hall of Fame')
+    toast($, '🏆 ' + t('You beat {trainer}! {team} entered the Hall of Fame.', { trainer: titled(member), team }) + (first ? ' ' + t('You are the Champion now!') : ''))
+    note($, 'gym', first ? t('Became Champion: {team} entered the Hall of Fame', { team }) : t('Beat the Champion again: {team} entered the Hall of Fame', { team }))
     tally($, 'champions')
-    for (const item of CHAMPION_ITEMS) await giveItem($, item, 'at the Indigo Plateau', true)
+    for (const item of CHAMPION_ITEMS) await giveItem($, item, t('at the Indigo Plateau'), true)
     if (first) await oakTells($, 'fame')
   }
   panesChanged()
@@ -128,18 +129,18 @@ export function teamFixes() {
     return at === -1 ? null : spare.splice(at, 1)[0]
   }
   const fixes = []
-  const swap = (from, to) => fixes.push({ key: 'league-swap-' + from + '-to-' + to, label: 'Swap ' + nameOf(from) + ' → ' + nameOf(to), plain: true })
+  const swap = (from, to) => fixes.push({ key: 'league-swap-' + from + '-to-' + to, label: t('Swap {from} → {to}', { from: nameOf(from), to: nameOf(to) }), plain: true })
   for (const name of party.filter((n) => levelOf(n) < TEAM_LEVEL)) {
     const into = take(() => true)
     if (into) swap(name, into)
   }
   const shown = levelOf(S.mon) < TEAM_LEVEL ? take(() => true) : null
-  if (shown) fixes.push({ key: 'gym-show-' + shown, label: 'Show ' + nameOf(shown), plain: true })
+  if (shown) fixes.push({ key: 'gym-show-' + shown, label: t('Show {name}', { name: nameOf(shown) }), plain: true })
   const gaining = fixes.map((f) => f.key.split('-to-')[1] ?? f.key.slice('gym-show-'.length))
   if (![...team, ...gaining].some(isFinal)) {
     const final = take(isFinal)
     const out = party.find((n) => !isFinal(n) && !fixes.some((f) => f.key.startsWith('league-swap-' + n + '-to-')))
-    if (final && party.length < CREW_SIZE) fixes.push({ key: 'league-add-' + final, label: 'Add ' + nameOf(final), plain: true })
+    if (final && party.length < CREW_SIZE) fixes.push({ key: 'league-add-' + final, label: t('Add {name}', { name: nameOf(final) }), plain: true })
     else if (final && out) swap(out, final)
   }
   return fixes.slice(0, FIXES)
@@ -155,8 +156,8 @@ export function nextUpButtons(bag, compact) {
   const order = missing > POTIONS.Potion ? ['Super Potion', 'Potion'] : ['Potion', 'Super Potion']
   const potion = missing > 0 ? (order.find((item) => bag[item]) ?? null) : null
   return [
-    { key: 'gym-challenge', label: '🏆 ' + (compact ? coming.leader : 'Face ' + titled(coming)), variant: 'primary' },
-    ...(potion ? [{ key: 'gym-heal-' + itemKey(potion), label: '🧪 ' + (compact ? 'Heal' : potion + ' for ' + nameOf(S.mon)) }] : []),
+    { key: 'gym-challenge', label: '🏆 ' + (compact ? coming.leader : t('Face {trainer}', { trainer: titled(coming) })), variant: 'primary' },
+    ...(potion ? [{ key: 'gym-heal-' + itemKey(potion), label: '🧪 ' + (compact ? t('Heal') : t('{potion} for {mon}', { potion, mon: nameOf(S.mon) })) }] : []),
   ]
 }
 
@@ -164,8 +165,8 @@ export function nextUpButtons(bag, compact) {
 // run, what the Plateau asks of your team and what it still lacks
 export function runLine() {
   const beaten = S.leagueRoster.slice(0, S.league.next).map((m) => m.leader)
-  const rules = 'Your mons keep their HP between battles, and a loss starts the run again.'
-  if (beaten.length > 0) return 'This run: ' + andList(beaten) + ' beaten. ' + rules
-  const ask = 'A run asks your team, the mon on show and its party, to be Lv. ' + TEAM_LEVEL + ' or more, with one fully evolved. '
-  return ask + (teamShortfall() ?? 'Your team is ready.') + ' ' + rules
+  const rules = t('Your mons keep their HP between battles, and a loss starts the run again.')
+  if (beaten.length > 0) return t('This run: {names} beaten.', { names: andList(beaten) }) + ' ' + rules
+  const ask = t('A run asks your team, the mon on show and its party, to be Lv. {level} or more, with one fully evolved.', { level: TEAM_LEVEL }) + ' '
+  return ask + (teamShortfall() ?? t('Your team is ready.')) + ' ' + rules
 }

@@ -8,6 +8,7 @@ import { callForCatch, callTrainerScene, callTrainerWalk, SCENE_WAIT_MS, stepTra
 import { nextToEarn } from './play/outfits.js'
 import { firstStarter } from './gyms.js'
 import { DEX } from './dex.js'
+import { homeX } from './layout.js'
 
 const answer = ($) => $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 1000, isAborted: false, reason: 'answer' })
 const HINT = 'Choose your partner: /pokemon choose bulbasaur, charmander, or squirtle.'
@@ -491,7 +492,9 @@ test('a badge won brings you over for a high five, the mon hopping as it lands, 
 test('through a battle with a trainer you stand beside the mon cheering, and walk off as it ends', () => {
   Object.assign(S, { tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, wild: { gym: { key: 'brock', index: 0 }, phase: 'battle' } })
   stepTrainerWalk()
+  // Half behind the mon at its home, where it fights, past its right, as the foe takes its left
   expect(S.trainerWalk).toMatchObject({ kind: 'cheer' })
+  expect(S.trainerWalk.stop).toBeGreaterThan(homeX())
   for (; S.tick < 3000; S.tick++) stepTrainerWalk()
   expect(S.trainerWalk?.kind).toBe('cheer')
   S.wild = null
@@ -765,4 +768,16 @@ test('the Pokédex is rated as its count passes 10, 25, 50, 75, 100, 125, and 15
 test("/pokemon oak says when Professor Oak has told nothing yet", async ($, on) => {
   await startedWith($, on, { mon: 'pikachu', stats: { pikachu: { xp: 1000, caught: true } } }, 0)
   expect(await run($, 'oak')).toBe('Professor Oak has told you nothing yet. His news comes under the scene as you play.')
+})
+
+test("the welcome's top right corner switches the language, Professor Oak speaking Polish at once", async ($, on) => {
+  const saved: Record<string, any> = { mode: 'trainer' }
+  await startedWith($, on, saved, 0)
+  const view = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(JSON.stringify(await view.drawn())).toContain('"label":"🌐 Polski"')
+  await view.press({ key: 'setting:language pl', in: 'welcome-language' })
+  expect(saved.language).toBe('pl')
+  const shown = textOf(await view.drawn())
+  expect(shown).toContain('Witaj w świecie Pokémonów!')
+  expect(JSON.stringify(await view.drawn())).toContain('"label":"🌐 English"')
 })

@@ -1,4 +1,5 @@
 import { SPARKLE, stamp } from './art.js'
+import { t } from './i18n.js'
 
 // Presents an event gives, once a year, kept in the store as a list, oldest first, each
 // { event } and, while it opens, opening: the token of the session opening it, so no other
@@ -15,7 +16,7 @@ export const OPENED_TICKS = 100
 export const MYSTERY = 'Mystery'
 
 export const presentsOf = (saved) => (Array.isArray(saved) ? saved.filter((p) => p && typeof p === 'object' && typeof p.event === 'string') : [])
-export const presentName = (present) => (present.event === 'Birthday' ? 'Birthday present' : present.event === MYSTERY ? 'Mystery box' : present.event + ' present')
+export const presentName = (present) => (present.event === 'Birthday' ? t('Birthday present') : present.event === MYSTERY ? t('Mystery box') : t('{event} present', { event: present.event }))
 
 // o outline, b box, r ribbon, k bow, h shine
 const WRAPS = {

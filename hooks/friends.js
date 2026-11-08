@@ -5,6 +5,7 @@
 
 import { DEX } from './dex.js'
 import { checkOf, fromLetters, isTrainerId, toLetters, utf8Bytes, utf8Text } from './mystery.js'
+import { t } from './i18n.js'
 
 // The codes start so, telling them from Mystery box and trade codes at a glance
 const PREFIX = 'FRND-'
@@ -52,7 +53,7 @@ export function readFriend(typed) {
 }
 
 // A friend's stats as words, like "Lv. 7 · 5 🏅 · 82 caught", or none from an older code
-export const statsWords = (f) => ([f.level, f.badges, f.caught].every(Number.isInteger) ? 'Lv. ' + f.level + ' · ' + f.badges + ' 🏅 · ' + f.caught + ' caught' : '')
+export const statsWords = (f) => ([f.level, f.badges, f.caught].every(Number.isInteger) ? t('Lv. {level} · {badges} 🏅 · {caught} caught', { level: f.level, badges: f.badges, caught: f.caught }) : '')
 
 // A bond with a friend grows by the points each gesture of theirs brings: a visit from their
 // partner, a Mystery box of theirs opened, their thanks or cheer, each rank from its points

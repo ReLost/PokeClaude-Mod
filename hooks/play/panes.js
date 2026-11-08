@@ -23,12 +23,13 @@ import { S } from '../state.js'
 import { mapSvg } from '../map-art.js'
 import { nextPlaceIndex, placeLine, visitIndex } from '../routes.js'
 import { someoneAt } from '../ahead.js'
-import { settingsText } from '../texts.js'
+import { OPTIONS, settingsText } from '../texts.js'
 import { yearView } from '../yearly.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { fetchWithin } from './fetching.js'
 import { typeMedals } from '../card.js'
 import { drawTimed } from './drawperf.js'
+import { t } from '../i18n.js'
 
 // /pokemon pane moves the scene from the band into a pane, docked beside the transcript in
 // the fullscreen layout so Claude's replies keep the rest of the screen. It's drawn there
@@ -66,7 +67,7 @@ export const FRIENDS_PANE_ID = 'friends'
 // The pane is wide enough for the mon, its meters, and the bubble on its left, unless
 // /pokemon width set its columns. A width the person drags the dock to wins over both.
 const fitPaneColumns = () => SPRITES[S.mon].width + meterColumns() + 1 + BUBBLE_SPAN
-const paneWidthText = () => (S.paneWidth === null ? fitPaneColumns() + ' columns (auto)' : S.paneWidth + ' columns')
+const paneWidthText = () => (S.paneWidth === null ? t('{n} columns (auto)', { n: fitPaneColumns() }) : t('{n} columns', { n: S.paneWidth }))
 
 // The mon's tab wears the icon of the event on
 export const paneTitle = (ms) => 'Pokémon' + (activeEvent(ms) ? ' ' + activeEvent(ms).icon : '')
@@ -86,75 +87,99 @@ export async function openPane($, focus = false) {
 // A tab beside the mon's opened, kept among the open ones until it closes, so the pane's
 // buttons leave out those open already
 async function openTabbed($, options) {
-  const opened = await $.ui.open(options)
+  const opened = await $.ui.open({ ...options, title: tabTitle(options.id) })
   S.openTabs.add(options.id)
   $.ui.invalidate('ui.render')
   return opened
 }
 
+// Each tab's title, in English as the code keeps it, put in the language picked as it's drawn
+const TAB_TITLES = {
+  [LOOK_PANE_ID]: 'Your Trainer', [DEX_PANE_ID]: 'Pokédex', [BOX_PANE_ID]: 'Box', [BAG_PANE_ID]: 'Bag', [SETTINGS_PANE_ID]: 'Settings',
+  [GARDEN_PANE_ID]: 'Garden', [GYMS_PANE_ID]: 'Gyms', [CARD_PANE_ID]: 'Trainer Card', [FRIENDS_PANE_ID]: 'Friends', [PARTY_PANE_ID]: 'Party',
+  [MAP_PANE_ID]: 'Map', [NEWS_PANE_ID]: "What's new",
+}
+const tabTitle = (id) => (id === JOURNAL_PANE_ID ? journalTitle() : id === YEAR_PANE_ID ? t('{year} in review', { year: S.reviewYear }) : t(TAB_TITLES[id]))
+
+// The open tabs' titles drawn again in the language picked now, those the engine kept open
+// from before this load among them
+export async function retitleTabs($) {
+  for (const id of S.openTabs) if (Object.hasOwn(TAB_TITLES, id) || id === JOURNAL_PANE_ID || id === YEAR_PANE_ID) await $.ui.open({ id, title: tabTitle(id) })
+}
+
 export function openLookPane($) {
-  return openTabbed($, { id: LOOK_PANE_ID, title: 'Your Trainer', focus: true })
+  return openTabbed($, { id: LOOK_PANE_ID, focus: true })
 }
 
 // The Pokédex grid in a pane of its own, a tab beside the mon's on the desktop, shown
 // as /pokemon dex opens it
 export function openDexPane($, focus = false) {
-  return openTabbed($, { id: DEX_PANE_ID, title: 'Pokédex', ...front(focus) })
+  return openTabbed($, { id: DEX_PANE_ID, ...front(focus) })
 }
 
 // The characters the journal pane's pictures may take, under the 100,000 a drawn tree may hold
 export const JOURNAL_BUDGET = 70000
 
+// /pokemon as the command menu lists it, in the language picked, registered again as it changes
+export async function registerCommand($) {
+  await $.command.register({
+    name: 'pokemon',
+    description: t('Pick the Pokémon above the prompt, pet it, feed it, put it to sleep, make it attack, list its moves, evolve it, or check your Pokédex'),
+    argumentHint: '[' + OPTIONS.join('|') + ']',
+    immediate: true,
+  })
+}
+
 // The journal's pane, its tab counting the entries written since it was last shown
-export const journalTitle = () => 'Journal' + (S.journalUnread > 0 ? ' (' + S.journalUnread + ')' : '')
+export const journalTitle = () => t('Journal') + (S.journalUnread > 0 ? ' (' + S.journalUnread + ')' : '')
 export async function openJournalPane($, focus = false) {
   S.journalOpen = true
-  return openTabbed($, { id: JOURNAL_PANE_ID, title: journalTitle(), ...front(focus) })
+  return openTabbed($, { id: JOURNAL_PANE_ID, ...front(focus) })
 }
 
 export function openBoxPane($, focus = false) {
-  return openTabbed($, { id: BOX_PANE_ID, title: 'Box', ...front(focus) })
+  return openTabbed($, { id: BOX_PANE_ID, ...front(focus) })
 }
 
 export function openBagPane($, focus = false) {
-  return openTabbed($, { id: BAG_PANE_ID, title: 'Bag', ...front(focus) })
+  return openTabbed($, { id: BAG_PANE_ID, ...front(focus) })
 }
 
 // The year in review's tab, for the year S.reviewYear
 export function openSettingsPane($, focus = false) {
-  return openTabbed($, { id: SETTINGS_PANE_ID, title: 'Settings', ...front(focus) })
+  return openTabbed($, { id: SETTINGS_PANE_ID, ...front(focus) })
 }
 
 export function openGardenPane($, focus = false) {
-  return openTabbed($, { id: GARDEN_PANE_ID, title: 'Garden', ...front(focus) })
+  return openTabbed($, { id: GARDEN_PANE_ID, ...front(focus) })
 }
 
 export function openGymsPane($, focus = false) {
-  return openTabbed($, { id: GYMS_PANE_ID, title: 'Gyms', ...front(focus) })
+  return openTabbed($, { id: GYMS_PANE_ID, ...front(focus) })
 }
 
 export function openCardPane($, focus = false) {
-  return openTabbed($, { id: CARD_PANE_ID, title: 'Trainer Card', ...front(focus) })
+  return openTabbed($, { id: CARD_PANE_ID, ...front(focus) })
 }
 
 export function openFriendsPane($, focus = false) {
-  return openTabbed($, { id: FRIENDS_PANE_ID, title: 'Friends', ...front(focus) })
+  return openTabbed($, { id: FRIENDS_PANE_ID, ...front(focus) })
 }
 
 export function openPartyPane($, focus = false) {
-  return openTabbed($, { id: PARTY_PANE_ID, title: 'Party', ...front(focus) })
+  return openTabbed($, { id: PARTY_PANE_ID, ...front(focus) })
 }
 
 export function openMapPane($, focus = false) {
-  return openTabbed($, { id: MAP_PANE_ID, title: 'Map', ...front(focus) })
+  return openTabbed($, { id: MAP_PANE_ID, ...front(focus) })
 }
 
 export function openNewsPane($, focus = false) {
-  return openTabbed($, { id: NEWS_PANE_ID, title: "What's new", ...front(focus) })
+  return openTabbed($, { id: NEWS_PANE_ID, ...front(focus) })
 }
 
 export function openYearPane($) {
-  return openTabbed($, { id: YEAR_PANE_ID, title: S.reviewYear + ' in review' })
+  return openTabbed($, { id: YEAR_PANE_ID })
 }
 
 // What the year in review reads from the store
@@ -189,15 +214,15 @@ export async function openReviewBehind($) {
 // and auto fits it to the mon again
 export async function widthCommand($, wanted) {
   if (!wanted) {
-    const drawn = S.paneShown && S.lastBodyColumns !== (S.paneWidth ?? fitPaneColumns()) ? ', drawn at ' + S.lastBodyColumns : ''
-    return { text: 'Pane width: ' + paneWidthText() + drawn + '. Change it with /pokemon width <columns|auto>.' }
+    const drawn = S.paneShown && S.lastBodyColumns !== (S.paneWidth ?? fitPaneColumns()) ? t(', drawn at {n}', { n: S.lastBodyColumns }) : ''
+    return { text: t('Pane width: {width}{drawn}. Change it with /pokemon width <columns|auto>.', { width: paneWidthText(), drawn }) }
   }
   if (wanted === 'auto') {
     S.paneWidth = null
     await $.store.delete('paneWidth')
   } else {
     const asked = Number(wanted)
-    if (!Number.isInteger(asked) || asked <= 0) return { text: 'Pane width must be a whole number of columns, or auto.' }
+    if (!Number.isInteger(asked) || asked <= 0) return { text: t('Pane width must be a whole number of columns, or auto.') }
     S.paneWidth = Math.max(SPRITES[S.mon].width, asked)
     await $.store.set('paneWidth', S.paneWidth)
   }
@@ -206,7 +231,7 @@ export async function widthCommand($, wanted) {
     await $.ui.close({ id: PANE_ID })
     await openPane($)
   }
-  return { text: 'Pane width set to ' + paneWidthText() + '.' }
+  return { text: t('Pane width set to {width}.', { width: paneWidthText() }) }
 }
 
 // The band draws the scene again, and blits go to it
@@ -218,15 +243,13 @@ export function leavePane($) {
   $.ui.invalidate('ui.render')
 }
 
-// The desktop draws an empty band again only when its turn state changes, and no redraw the
-// mod asks for brings it sooner, so the mon on the band shows once the next message is sent
-const BAND_WAITS = ', where it shows once you send your next message.'
-
 // A session starting with the mon on the band, or the desktop joining it, says so on the
-// desktop, where the band waits for that message
+// desktop, where the band waits for that message. The desktop draws an empty band again only
+// when its turn state changes, and no redraw the mod asks for brings it sooner, so the mon on
+// the band shows once the next message is sent.
 export async function sayBandWaits($) {
   if (S.paneOn || S.choosing || !(await $.session.surfaces()).includes('desktop')) return
-  $.ui.toast(nameOf(S.mon) + ' is above the prompt' + BAND_WAITS)
+  $.ui.toast(t('{name} is above the prompt, where it shows once you send your next message.', { name: nameOf(S.mon) }))
 }
 
 export async function paneCommand($, presentation) {
@@ -235,16 +258,16 @@ export async function paneCommand($, presentation) {
     await $.store.set('pane', false)
     await $.ui.close({ id: PANE_ID })
     leavePane($)
-    if (S.bandSurface === 'desktop') return { text: nameOf(S.mon) + ' is back above the prompt' + BAND_WAITS }
-    return { text: nameOf(S.mon) + ' is back above the prompt.' }
+    if (S.bandSurface === 'desktop') return { text: t('{name} is back above the prompt, where it shows once you send your next message.', { name: nameOf(S.mon) }) }
+    return { text: t('{name} is back above the prompt.', { name: nameOf(S.mon) }) }
   }
   S.paneOn = true
   await $.store.set('pane', true)
   const opened = await openPane($)
   if (opened.isPlaced && S.bandSurface === 'desktop') await openReviewBehind($)
-  if (!opened.isPlaced) return { text: nameOf(S.mon) + "'s pane is open but waits for a wider terminal. /pokemon pane brings it back to the band." }
-  if (presentation?.isFullscreen === false) return { text: nameOf(S.mon) + ' moved to a pane above the prompt. It docks beside the transcript in the fullscreen layout. /pokemon pane brings it back to the band.' }
-  return { text: nameOf(S.mon) + ' moved to a pane beside the transcript. /pokemon pane brings it back to the band.' }
+  if (!opened.isPlaced) return { text: t("{name}'s pane is open but waits for a wider terminal. /pokemon pane brings it back to the band.", { name: nameOf(S.mon) }) }
+  if (presentation?.isFullscreen === false) return { text: t('{name} moved to a pane above the prompt. It docks beside the transcript in the fullscreen layout. /pokemon pane brings it back to the band.', { name: nameOf(S.mon) }) }
+  return { text: t('{name} moved to a pane beside the transcript. /pokemon pane brings it back to the band.', { name: nameOf(S.mon) }) }
 }
 
 // The Pokédex, Journal, and Box panes draw again only when what they show may have changed.
@@ -484,7 +507,7 @@ export async function dexPaneProps($, fit) {
   const flavors = await $.store.get('dexFlavor')
   const flavorLine = (key) =>
     (flavors && typeof flavors[key] === 'string' ? flavors[key] : null) ??
-    (S.flavorReading === key ? 'Reading its entry…' : "Its entry couldn't be read. Click it to try again.")
+    (S.flavorReading === key ? t('Reading its entry…') : t("Its entry couldn't be read. Click it to try again."))
   const dex = saved && typeof saved === 'object' ? saved : {}
   const mapShown = S.mapOn && !S.cozy
   const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - (mapShown ? MAP_BUDGET : 0))

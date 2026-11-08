@@ -10,11 +10,13 @@ import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, G
 import { markSeen } from './tips.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { GYMS, tmItem } from '../gyms.js'
-import { andList, displayName } from '../names.js'
+import { displayName } from '../names.js'
+import { andList } from '../texts.js'
 import { keyNews, keyNewsOf } from './keynews.js'
 import { withArticle } from './bag.js'
 import { loreOf } from './lore.js'
 import { RATED_AT, reportNewsOf, sampleReports } from './oakreports.js'
+import { itemName, t } from '../i18n.js'
 
 // What Professor Oak says as each Trainer level opens, the tab his button opens, and whether
 // Cozy mode has what the level opens
@@ -46,9 +48,16 @@ function storyNewsOf(key) {
   const reward = S.storyBeats.find((beat) => beat.key === key)?.reward
   if (!reward?.items && !reward?.key) return null
   const apart = reward.key && reward.key.from !== reward.from
-  const gifts = [...(reward.mon ? [displayName(reward.mon) + ' at Lv. ' + reward.level] : []), ...(reward.items ?? []).map(withArticle), ...(reward.key && !apart ? ['the ' + reward.key.name] : [])]
+  const gifts = [
+    ...(reward.mon ? [t('{into} at Lv. {level}', { into: displayName(reward.mon), level: reward.level })] : []),
+    ...(reward.items ?? []).map((item) => t('{an}', { an: withArticle(item), item: itemName(item) })),
+    ...(reward.key && !apart ? [t('the {item}', { item: itemName(reward.key.name) })] : []),
+  ]
   const bagged = (reward.items?.length ?? 0) + (reward.key ? 1 : 0)
-  const says = 'A reward from ' + reward.from + ': ' + andList(gifts) + '!' + (apart ? ' And from ' + reward.key.from + ', the ' + reward.key.name + '!' : '') + ' The Bag tells what ' + (bagged > 1 ? 'each does.' : 'it does.')
+  const says =
+    t('A reward from {from}: {gifts}!', { from: reward.from, gifts: andList(gifts) }) +
+    (apart ? t(' And from {from}, the {item}!', { from: reward.key.from, item: itemName(reward.key.name) }) : '') +
+    t(bagged > 1 ? ' The Bag tells what each does.' : ' The Bag tells what it does.')
   return { show: isOpen('bag') ? BAG_BUTTON : null, says }
 }
 // A badge's news names its gym and the badges won with it, like "badge:koga:5"
@@ -59,13 +68,15 @@ function badgeNewsOf(key, count) {
   const all = Number(count) === GYMS.length
   return {
     show: { key: 'open-gyms', label: '🏟 Open the Gyms' },
-    says: 'The ' + gym.badge + ' Badge is yours, ' + (S.gyms[key]?.tm === false ? 'and its ' + tmItem(gym) + ' waits for your Bag to open!' : 'and with it ' + tmItem(gym) + '!') + (all ? ' All eight badges: the Indigo Plateau waits for you.' : ' The next gym opens once a mon of yours is strong enough.'),
+    says:
+      t(S.gyms[key]?.tm === false ? 'The {badge} Badge is yours, and its {tm} waits for your Bag to open!' : 'The {badge} Badge is yours, and with it {tm}!', { badge: gym.badge, tm: tmItem(gym) }) +
+      t(all ? ' All eight badges: the Indigo Plateau waits for you.' : ' The next gym opens once a mon of yours is strong enough.'),
   }
 }
 const FAME = { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'You are the Champion! Your team entered the Hall of Fame, a laurel crowns your Trainer emblem, and a Master Ball is yours.' }
 const milestoneOf = (news) => {
   const [kind, key, count] = news.split(':')
-  return news === 'fame' ? FAME : kind === 'story' ? storyNewsOf(key) : kind === 'badge' ? badgeNewsOf(key, count) : null
+  return news === 'fame' ? resolved(FAME) : kind === 'story' ? storyNewsOf(key) : kind === 'badge' ? badgeNewsOf(key, count) : null
 }
 
 // A level that opens more than one tab told a word for each, like "unlock:box", each with its
@@ -88,8 +99,9 @@ export const cozyNews = (news) => Boolean(oakOf(news)?.cozy)
 // means, like "lore:rain", or null
 const LORE_NEWS = 'lore:'
 const OUTFIT_NEWS = LORE_NEWS + 'outfit:'
-// An entry's show and words, either of which may hang on the mode, as they read now
-const resolved = ({ cozy, show, says }) => ({ cozy, show: (typeof show === 'function' ? show() : show) ?? null, says: typeof says === 'function' ? says() : says })
+// An entry's show and words, either of which may hang on the mode, as they read now, the words
+// in the language picked
+const resolved = ({ cozy, show, says }) => ({ cozy, show: (typeof show === 'function' ? show() : show) ?? null, says: t(typeof says === 'function' ? says() : says) })
 const oakOf = (news) => {
   if (Number.isInteger(news) || news === 'travel' || news === 'moved') return Object.hasOwn(OAK, news) ? resolved(OAK[news]) : null
   if (typeof news !== 'string') return null
@@ -211,8 +223,8 @@ const INTROS = {
 // session's try of it, or null
 export function introOf(id) {
   if (!INTROS[id]) return null
-  if (trying()) return S.guideTried.seen.includes(id) ? null : INTROS[id]
-  return S.tutorial && S.guided && !S.tipsSeen.includes('tab-' + id) ? INTROS[id] : null
+  if (trying()) return S.guideTried.seen.includes(id) ? null : t(INTROS[id])
+  return S.tutorial && S.guided && !S.tipsSeen.includes('tab-' + id) ? t(INTROS[id]) : null
 }
 // The rows a tab's first look takes atop it, columns wide: its words wrapped beside a plain
 // Got it in a frame, and the gap under them; none once seen
@@ -266,7 +278,8 @@ export async function guideCommand($, typed) {
 // The next Trainer level that opens something for the mode, or null
 export const nextUnlock = () => (S.trainerLevel === null ? null : (TRAINER_LEVELS.find((l) => l.level > S.trainerLevel && (!S.cozy || OAK[l.level]?.cozy)) ?? null))
 // Like "Lv. 2 in 12 XP: 📦 Box, 📕 Pokédex"
-export const unlockWords = (step) => 'Lv. ' + step.level + ' in ' + Math.max(0, step.xp - S.trainerXp) + ' XP: ' + step.unlocks.map((unlock) => unlock.join(' ')).join(', ')
+export const unlockWords = (step) =>
+  t('Lv. {level} in {xp} XP: {unlocks}', { level: step.level, xp: Math.max(0, step.xp - S.trainerXp), unlocks: step.unlocks.map(([icon, word]) => icon + ' ' + t(word)).join(', ') })
 
 // The Today line's next step for a new trainer, till the Trainer Card's Journey tells it, and
 // in Cozy mode, which sets the card aside, while Cozy has more to open; or null

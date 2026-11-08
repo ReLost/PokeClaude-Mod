@@ -14,6 +14,7 @@ import { applyMode } from './modes.js'
 import { panesChanged, SETTINGS_PANE_ID, tabsChanged } from './panes.js'
 import { toast } from './toasts.js'
 import { claimed } from './saving.js'
+import { t } from '../i18n.js'
 
 export const TRAINER_TICKS = 30000 / TICK_MS
 
@@ -81,8 +82,8 @@ async function checkNow($) {
 }
 
 async function reached($, step) {
-  toast($, '🎓 Trainer Lv. ' + step.level + '! Open now: ' + step.text + '.')
-  note($, 'unlock', 'Trainer Lv. ' + step.level + ': ' + step.text)
+  toast($, t('🎓 Trainer Lv. {level}! Open now: {opens}.', { level: step.level, opens: t(step.text) }))
+  note($, 'unlock', t('Trainer Lv. {level}: {opens}', { level: step.level, opens: t(step.text) }))
   for (const news of levelNews(step.level)) await oakTells($, news)
   // Cozy mode keeps the level, for what it sets aside to be told once it ends
   if (S.cozy) await $.store.set(COZY_LEVELS, [...cozyLevels(await $.store.get(COZY_LEVELS)), step.level])
@@ -93,7 +94,7 @@ async function reached($, step) {
 async function giftEgg($, step) {
   if (!step.opens.includes('eggs') || (await savedEgg($))) return
   const dex = await $.store.get('dex')
-  await foundEgg($, tierEgg(dex && typeof dex === 'object' ? dex : {}, 'uncommon', Math.random), 'Professor Oak sends you an Egg as a gift!')
+  await foundEgg($, tierEgg(dex && typeof dex === 'object' ? dex : {}, 'uncommon', Math.random), t('Professor Oak sends you an Egg as a gift!'))
 }
 
 // The levels reached in Cozy mode, saved under COZY_LEVELS, tell what Cozy set aside once it

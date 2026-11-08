@@ -5,6 +5,7 @@
 // while it's on: nothing saved changes, and another mode finds them all as they were.
 
 import { S } from './state.js'
+import { t } from './i18n.js'
 
 export const MODES = ['trainer', 'free', 'cozy']
 export const modeOf = (saved) => (MODES.includes(saved) ? saved : 'trainer')
@@ -26,4 +27,4 @@ export const MODE_ROWS = [
 ]
 
 // What a command set aside in Cozy mode says
-export const cozyAside = (things, verb = 'are') => ({ text: things + ' ' + verb + ' set aside in Cozy mode. /pokemon mode trainer brings them back as they were.' })
+export const cozyAside = (things, verb = 'are') => ({ text: t('{things} {verb} set aside in Cozy mode. /pokemon mode trainer brings them back as they were.', { things: t(things), verb }) })

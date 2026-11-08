@@ -22,6 +22,7 @@ import { MON_TYPES } from '../types.js'
 import { runOn } from '../workdays.js'
 import { buttonsClient } from './buttons.js'
 import { EARLY_XP, earlyGoal } from './guide.js'
+import { t, typeName } from '../i18n.js'
 
 // The day's quests, if rolled for today and on
 const todaysQuests = () => (S.questsOn && S.quests?.day === dayKey(S.nowMs) ? S.quests.list : null)
@@ -37,8 +38,8 @@ function todayBits() {
   return [
     ...(place ? [(tripIndex() !== null ? '✈ ' : '') + place.icon + (S.narrow ? '' : ' ' + place.name)] : []),
     ...(quests ? ['📜 ' + quests.filter((q) => q.done >= q.goal).length + '/' + quests.length] : []),
-    ...(run > 1 ? ['🔥 ' + run + (S.narrow ? '' : ' days')] : []),
-    ...(errand ? ['💬 ' + (S.narrow ? '' : ERRANDS[errand].short + (isPicking(errand, S.errands[errand]) ? '' : ' ')) + (isPicking(errand, S.errands[errand]) ? (S.narrow ? '' : ': ') + pickWord(errand) : countOf(errand, S.errands[errand].done))] : []),
+    ...(run > 1 ? ['🔥 ' + (S.narrow ? run : t('{n} days', { n: run }))] : []),
+    ...(errand ? ['💬 ' + (S.narrow ? '' : t(ERRANDS[errand].short) + (isPicking(errand, S.errands[errand]) ? '' : ' ')) + (isPicking(errand, S.errands[errand]) ? (S.narrow ? '' : ': ') + pickWord(errand) : countOf(errand, S.errands[errand].done))] : []),
     ...(goal ? [goal] : []),
   ]
 }
@@ -49,8 +50,8 @@ function battleLine() {
   if (S.difficulty !== 'indigo' || S.wild?.phase !== 'battle' || S.wild.gym || S.wild.ghost) return null
   const fighter = visitedBuddy()?.name ?? S.mon
   const { times, words } = edgeOf(fighter, S.wild.mon)
-  const edge = words ? nameOf(fighter) + ' ' + words + ' (×' + times + ')' : 'an even match'
-  return '⚔️ Wild ' + displayName(S.wild.mon) + ' Lv. ' + S.wild.level + ', ' + (MON_TYPES[dexKey(S.wild.mon)] ?? ['Normal']).join('/') + ' · ' + edge
+  const edge = words ? nameOf(fighter) + ' ' + words + ' (×' + times + ')' : t('an even match')
+  return t('⚔️ Wild {mon} Lv. {level}, {types} · {edge}', { mon: displayName(S.wild.mon), level: S.wild.level, types: (MON_TYPES[dexKey(S.wild.mon)] ?? ['Normal']).map((type) => typeName(type)).join('/'), edge })
 }
 
 // The lines behind the strip: the day's quests still to do, the errands, and the story's next
@@ -58,7 +59,7 @@ function battleLine() {
 function todayLines() {
   const left = (todaysQuests() ?? []).filter((q) => q.done < q.goal)
   const day = focusOn() ? todayBits() : []
-  return [...(day.length > 0 ? [day.join('  ·  ')] : []), ...(earlyGoal() ? [EARLY_XP] : []), ...left.map((q) => '📜 ' + questText(q) + ' ' + q.done + '/' + q.goal), ...errandLines(), ...storyAhead(), ...lootLines()]
+  return [...(day.length > 0 ? [day.join('  ·  ')] : []), ...(earlyGoal() ? [t(EARLY_XP)] : []), ...left.map((q) => '📜 ' + questText(q) + ' ' + q.done + '/' + q.goal), ...errandLines(), ...storyAhead(), ...lootLines()]
 }
 
 // The strip, as rows of the pane, or none with nothing to tell; in Cozy mode no more than a
@@ -69,14 +70,14 @@ const unfolds = () => S.todayOpen && !S.cozy
 export function drawTodayStrip(elements) {
   if (S.cozy && !earlyGoal()) return []
   const battle = S.cozy ? null : battleLine()
-  const bits = battle ? [battle] : focusOn() && !S.cozy ? ['Today'] : todayBits()
+  const bits = battle ? [battle] : focusOn() && !S.cozy ? [t('Today')] : todayBits()
   if (bits.length === 0) return []
   const { Box, Text } = elements
   const lines = unfolds() ? todayLines() : []
   const fold = S.cozy ? [] : [buttonsClient(elements, 'today-fold', [{ key: 'today-fold', label: S.todayOpen ? '▴' : '▾', plain: true }])]
   // A trip still to take today, the map a click away, but not while focus keeps the strip quiet
   const tripReady = !S.cozy && !focusOn() && !battle && tripLeft()
-  const travel = tripReady ? [buttonsClient(elements, 'today-travel', [{ key: 'open-map', label: S.narrow ? '✈' : '✈ Trip', plain: true }])] : []
+  const travel = tripReady ? [buttonsClient(elements, 'today-travel', [{ key: 'open-map', label: S.narrow ? '✈' : t('✈ Trip'), plain: true }])] : []
   return [
     Box({
       key: 'today',

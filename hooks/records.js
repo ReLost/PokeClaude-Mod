@@ -7,6 +7,7 @@ import { displayName } from './names.js'
 import { S } from './state.js'
 import { isOpen } from './trainerlevel.js'
 import { hasRunAway, isDead, isDown, isFainted, isGone, isHealing } from './status.js'
+import { t } from './i18n.js'
 
 // A mon's record as this session reads it: its name, XP, level, and friendship, what they
 // let it evolve into, and whether it has fainted, is healing, or is gone
@@ -79,7 +80,7 @@ export function bumpFriendship(name, amount) {
 // Like "Friendship 180/255, friendly", in words close to the games'
 const FRIENDSHIP_WORDS = [[EVOLVE_FRIENDSHIP, 'very friendly'], [150, 'friendly'], [100, 'getting used to you'], [50, 'wary of you'], [0, 'not fond of you']]
 export const friendshipWords = (name) => FRIENDSHIP_WORDS.find(([at]) => friendshipOf(name) >= at)[1]
-export const friendshipLine = (name) => 'Friendship ' + friendshipOf(name) + '/' + FRIENDSHIP_MAX + ', ' + friendshipWords(name)
+export const friendshipLine = (name) => t('Friendship') + ' ' + friendshipOf(name) + '/' + FRIENDSHIP_MAX + ', ' + t(friendshipWords(name))
 
 // Whether your box holds a mon of this kind, one lost not counting. One that ran away counts,
 // as catching its kind brings it back. The box keeps one of each kind, so no evolution or
@@ -143,19 +144,19 @@ const REVIVED = { food: 50, happiness: 30 }
 
 export const revivedMeters = () => ({ food: { value: REVIVED.food, at: S.nowMs }, happiness: { value: REVIVED.happiness, at: S.nowMs } })
 
-export const conditionOf = (name) => (hasRunAway(name) ? 'ran away' : isHealing(name) ? 'healing' : isFainted(name) ? 'fainted' : null)
+export const conditionOf = (name) => (hasRunAway(name) ? t('ran away') : isHealing(name) ? t('healing') : isFainted(name) ? t('fainted') : null)
 
-export const goneLine = (name) => (isDead(name) ? displayName(name) + ' fainted for good. Rest well.' : nameOf(name) + ' ran away. It may turn up in the wild.')
+export const goneLine = (name) => (isDead(name) ? t('{name} fainted for good. Rest well.', { name: displayName(name) }) : t('{name} ran away. It may turn up in the wild.', { name: nameOf(name) }))
 
 // What a command the shown mon can't do while it's down says instead
 export function downReply() {
   const name = nameOf(S.mon)
-  if (isGone(S.mon)) return { text: goneLine(S.mon) + ' /pokemon <mon> picks another.' }
+  if (isGone(S.mon)) return { text: goneLine(S.mon) + t(' /pokemon <mon> picks another.') }
   if (isHealing(S.mon)) {
     const minutes = Math.max(1, Math.ceil((S.stats[S.mon].healing.until - S.nowMs) / 60000))
-    return { text: name + ' is resting at the Pokémon Center. It\'s back in ' + minutes + ' min.' }
+    return { text: t("{name} is resting at the Pokémon Center. It's back in {minutes} min.", { name, minutes }) }
   }
-  return { text: name + ' has fainted. /pokemon revive takes it to a Pokémon Center.' }
+  return { text: t('{name} has fainted. /pokemon revive takes it to a Pokémon Center.', { name }) }
 }
 
 // The heal in this session's ticks, from its saved times, so a session started midway
@@ -175,7 +176,7 @@ export function settleHeal(name) {
   return true
 }
 
-export const healingReply = () => ({ text: downReply().text + ' Wait for it before switching.' })
+export const healingReply = () => ({ text: downReply().text + t(' Wait for it before switching.') })
 
 // A mon knows the first MOVES_AT_START of its own moves from the start, and learns the rest
 // spread evenly before the level it evolves at, or before LEARN_SPAN levels past the one it
@@ -210,6 +211,6 @@ export function knownMoves(name) {
   return [...own, ...taught.map((move) => ({ name: move, tm: true, teacher: S.stats[name]?.taughtBy?.[move] ?? null, ...MOVE_FX[move] }))]
 }
 // A move as the lists name it: one a TM taught marked so, one a buddy taught with its name
-export const moveLabel = (m) => m.name + (m.teacher ? ' (from ' + nameOf(m.teacher) + ')' : m.tm ? ' (TM)' : '')
+export const moveLabel = (m) => m.name + (m.teacher ? t(' (from {name})', { name: nameOf(m.teacher) }) : m.tm ? ' (TM)' : '')
 
 export const knowsMove = (name, move) => knownMoves(name).some((m) => m.name === move)

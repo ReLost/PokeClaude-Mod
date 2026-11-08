@@ -30,6 +30,8 @@ async function startedWith($, on, extra: Record<string, unknown> = {}, env: Reco
   const ran: string[][] = []
   const toasts: string[] = []
   const opened: string[] = []
+  // Each tab's title as opened, in the language of the moment
+  const titles: string[] = []
   const closed: string[] = []
   const focused: string[] = []
   const clock = mock.clock(on, { now: 0 })
@@ -60,6 +62,7 @@ async function startedWith($, on, extra: Record<string, unknown> = {}, env: Reco
   on('command.register', () => ({ value: undefined }))
   on('ui.open', ($, e) => {
     opened.push(e.id)
+    titles.push(e.title)
     if (e.focus) focused.push(e.id)
     return { value: { isPlaced: true } }
   })
@@ -77,7 +80,7 @@ async function startedWith($, on, extra: Record<string, unknown> = {}, env: Reco
   on('turn.complete', () => ({ text: '' }))
   on('agent.list', () => ({ value: [] }))
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  return { saved, toasts, opened, closed, focused, clock, files, ran }
+  return { saved, toasts, opened, titles, closed, focused, clock, files, ran }
 }
 
 const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
@@ -1810,4 +1813,40 @@ test("with debug on, /pokemon guide call and guide rating show Professor Oak's w
   expect(textOf(await view.drawn())).toContain('25 kinds! Your Pokédex is filling up nicely.')
   expect(saved.oakNotes).toBeUndefined()
   expect(saved.oakCall).toBeUndefined()
+})
+
+test('/pokemon language pl puts the interface in Polish, saved, the open tabs retitled, and en back in English', async ($, on) => {
+  const { saved, titles } = await startedWith($, on, { trainerLevel: 10, showAll: false, paneButtons: true })
+  const pane = await mount($, 'pokemon', 'Pokémon', 110)
+  await pane.press({ key: 'open-settings', in: 'card' })
+  expect(titles).toContain('Settings')
+  const settings = await mount($, 'settings', 'Settings', 110)
+  expect(await run($, 'language pl')).toBe('Język moda to teraz polski.')
+  expect(saved.language).toBe('pl')
+  expect(titles).toContain('Ustawienia')
+  const shown = textOf(await settings.drawn())
+  for (const words of ['Ustawienia', '🌐 Język', 'Język moda: angielski albo polski', 'Wybierz jedno:', 'Rodzaj gry', 'pełna fabuła']) expect(shown).toContain(words)
+  // The top row in Polish, Settings left out as its tab is open
+  expect(JSON.stringify(await pane.drawn())).toContain('🎒 Plecak')
+  expect(await run($, 'language en')).toBe('The mod speaks English now.')
+  expect(textOf(await settings.drawn())).toContain('Choose one:')
+})
+
+test('a tab the desktop kept open from before the mod loaded takes the new language too', async ($, on) => {
+  on('ui.panes', () => ({ value: [{ id: 'settings' }, { id: 'journal' }] }))
+  const { titles } = await startedWith($, on)
+  await run($, 'language pl')
+  expect(titles).toEqual(expect.arrayContaining(['Ustawienia', 'Dziennik']))
+})
+
+test("the creator and the map's legend speak Polish too, names left as the games have them", async ($, on) => {
+  const { clock } = await startedWith($, on, { language: 'pl', kantoMap: true })
+  const tab = await mount($, 'look', 'Your Trainer', 110)
+  const creator = textOf(await tab.drawn())
+  for (const words of ['CIAŁO', 'Płeć', 'Kolor włosów', 'PRESETY  ']) expect(creator).toContain(words)
+  expect(JSON.stringify(await tab.drawn())).toContain('Chłopak')
+  const dex = await mount($, 'pokedex', 'Pokédex', 110)
+  await clock.advance(1000)
+  const legend = nodesOf(await dex.drawn()).find((n) => n.type === 'Svg' && propsOf(n).alt === 'Co znaczą oznaczenia na mapie')
+  expect(propsOf(legend).source).toContain('Dzisiejsze miejsce')
 })

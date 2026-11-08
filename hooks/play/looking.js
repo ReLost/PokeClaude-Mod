@@ -9,6 +9,7 @@ import { S } from '../state.js'
 import { oakExplains } from './lore.js'
 import { LOOK_PANE_ID, openLookPane, tabsChanged } from './panes.js'
 import { replyToast } from './toasts.js'
+import { t } from '../i18n.js'
 
 export const PRESETS_MOST = 6
 
@@ -88,8 +89,8 @@ export const sameLook = (a, b) => LOOK_PARTS.every(([part]) => a[part] === b[par
 // The look worn kept as a preset, unless it's kept already or the presets are full
 async function keepPreset($) {
   const look = lookMade()
-  if ([...builtInPresets().map((p) => p.look), ...S.lookPresets].some((p) => sameLook(p, look))) return replyToast($, 'That look is a preset already.')
-  if (S.lookPresets.length >= PRESETS_MOST) return replyToast($, PRESETS_MOST + ' presets are kept already: ✕ one to make room.')
+  if ([...builtInPresets().map((p) => p.look), ...S.lookPresets].some((p) => sameLook(p, look))) return replyToast($, t('That look is a preset already.'))
+  if (S.lookPresets.length >= PRESETS_MOST) return replyToast($, t('{n} presets are kept already: ✕ one to make room.', { n: PRESETS_MOST }))
   S.lookPresets = [...S.lookPresets, look]
   await $.store.set('lookPresets', S.lookPresets)
 }
@@ -142,7 +143,7 @@ async function pressNow($, key) {
 
 // /pokemon look: the creator, on the desktop
 export async function lookCommand($) {
-  if (S.bandSurface !== 'desktop') return { text: 'Your trainer is made on the desktop: /pokemon look there opens it in a tab.' }
+  if (S.bandSurface !== 'desktop') return { text: t('Your trainer is made on the desktop: /pokemon look there opens it in a tab.') }
   await lookInTurn(() => editLook($))
-  return { text: 'Make your trainer in the Your Trainer tab.' }
+  return { text: t('Make your trainer in the Your Trainer tab.') }
 }

@@ -19,6 +19,7 @@ import { drawErrandRow, errandRows, sizeOak, drawBandErrand } from './errandpane
 import { focusLeft, focusOn } from '../focus.js'
 import { drawTodayStrip, todayRows } from './today.js'
 import { bandRows } from '../layout.js'
+import { t } from '../i18n.js'
 
 // The rows the gym battle's switch button takes over the scene
 const SWITCH_ROWS = 2
@@ -33,7 +34,7 @@ const NARROW_COLUMNS = 48
 // trainer's big row under the rest, and they and their buttons go there instead, in row.
 function gymSide(elements, bag, compact = false, big = false) {
   const pick = switchPick()
-  const label = () => (compact ? '🔁 ' + nameOf(pick) : '🔁 Switch to ' + nameOf(pick) + ', who has the edge')
+  const label = () => (compact ? '🔁 ' + nameOf(pick) : t('🔁 Switch to {mon}, who has the edge', { mon: nameOf(pick) }))
   // The pane frames the next trainer's button and the Potion's, the band too short for frames
   const nextUp = nextUpButtons(bag, compact).map((b) => (compact ? b : { ...b, frame: b.key === 'gym-challenge' ? FRAME_GOLD : FRAME_GREY }))
   const client = pick ? buttonsClient(elements, 'gym-switch', [{ key: 'gym-switch-' + pick, label: label() }]) : nextUp.length > 0 ? buttonsClient(elements, 'gym-next', nextUp) : null
@@ -70,9 +71,9 @@ export function registerScreen(on) {
     S.eggInRow = false
     S.presentInRow = false
     const ready = desktop && S.egg?.ready && !S.hatching
-    const hatchButton = ready ? buttonsClient(elements, 'hatch', [{ key: 'hatch-egg', label: '🥚 Hatch!', variant: 'primary' }]) : null
+    const hatchButton = ready ? buttonsClient(elements, 'hatch', [{ key: 'hatch-egg', label: t('🥚 Hatch!'), variant: 'primary' }]) : null
     const opens = desktop && S.presents.length > 0 && !S.opening && !S.opened
-    const openButton = opens ? buttonsClient(elements, 'open-present', [{ key: 'open-present', label: '🎁 Open!', variant: 'primary' }]) : null
+    const openButton = opens ? buttonsClient(elements, 'open-present', [{ key: 'open-present', label: t('🎁 Open!'), variant: 'primary' }]) : null
     const bag = desktop && !S.choosing ? await bagNow($) : {}
     const evolveButton = desktop && !S.choosing ? evolveButtons(elements, bag) : null
     // A gym's leader stands at the band's left end, its switch button under them
@@ -95,7 +96,7 @@ export function registerScreen(on) {
     const { Box } = elements
     // On the desktop a button at the band's right end, past the mon and its meters, moves the
     // mon back to its pane
-    const toPane = desktop ? [buttonsClient(elements, 'to-pane', [PANE_BUTTON])] : []
+    const toPane = desktop ? [buttonsClient(elements, 'to-pane', [{ ...PANE_BUTTON, tip: t(PANE_BUTTON.tip) }])] : []
     const nextAsked = Date.now()
     const theirs = await next(e)
     drawStarted += Date.now() - nextAsked
@@ -144,16 +145,16 @@ export function registerScreen(on) {
     const touchSpot = desktop ? touchSpots(elements) : undefined
     // An Egg ready to hatch waits for its button
     const ready = desktop && S.egg?.ready && !S.hatching
-    const hatchButton = ready ? buttonsClient(elements, 'hatch', [{ key: 'hatch-egg', label: '🥚 Hatch!', variant: 'primary', frame: FRAME_GOLD }]) : null
+    const hatchButton = ready ? buttonsClient(elements, 'hatch', [{ key: 'hatch-egg', label: t('🥚 Hatch!'), variant: 'primary', frame: FRAME_GOLD }]) : null
     // A present waits for its button too
     const opens = desktop && S.presents.length > 0 && !S.opening && !S.opened
-    const openButton = opens ? buttonsClient(elements, 'open-present', [{ key: 'open-present', label: '🎁 Open!', variant: 'primary', frame: FRAME_GOLD }]) : null
+    const openButton = opens ? buttonsClient(elements, 'open-present', [{ key: 'open-present', label: t('🎁 Open!'), variant: 'primary', frame: FRAME_GOLD }]) : null
     // The desktop keeps a row of buttons along the pane's top, over the scene: the band's on
     // its left, the rest on its right. Folded, only ⋯ shows, in the corner over the scene.
     S.narrow = desktop && e.props.bodyColumns < NARROW_COLUMNS
     S.paneColumns = e.props.bodyColumns
     const unfolded = desktop && S.paneButtonsOpen
-    const topRow = unfolded ? [buttonsClient(elements, 'to-band', [BAND_BUTTON]), topButtons(elements)] : []
+    const topRow = unfolded ? [buttonsClient(elements, 'to-band', [{ ...BAND_BUTTON, tip: t(BAND_BUTTON.tip) }]), topButtons(elements)] : []
     // ⇩ keeps a gap of its own from the rest, however they wrap beside it
     const top = unfolded ? [Box({ flexDirection: 'row', justifyContent: 'space-between', columnGap: TOP_ROW_GAP, paddingLeft: 2, paddingRight: 2, marginBottom: 1, children: topRow })] : []
     const fold = desktop && !unfolded ? [Box({ position: 'absolute', top: 0, right: 2, children: [buttonsClient(elements, 'card', [UNFOLD_BUTTON])] })] : []

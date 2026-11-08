@@ -1,0 +1,101 @@
+import { test, expect } from '../tests/kit.ts'
+import { itemName, plural, t } from './i18n.js'
+import { TYPE_FORMS, typePl } from './lang/types-pl.js'
+import { itemCase } from './lang/items-pl.js'
+import { PL } from './lang/pl.js'
+import { HELP, SETTINGS } from './texts.js'
+import { NEWS } from './news.js'
+import { MODE_INFO, MODE_ROWS } from './modes.js'
+import { DIFFICULTIES, DIFFICULTY_ROWS } from './difficulty.js'
+import { LOOK_PARTS } from './trainer-art.js'
+import { TRAINER_LEVELS } from './trainerlevel.js'
+import { TYPES } from './types.js'
+import { ACHIEVEMENTS, MEDAL_TIERS, RIBBONS, unlockName } from './card.js'
+import { S } from './state.js'
+
+test("every word of the interface's tables has its Polish", () => {
+  const missing: string[] = []
+  const need = (text) => {
+    if (!Object.hasOwn(PL, text)) missing.push(text)
+  }
+  for (const [, does] of SETTINGS) need(does)
+  for (const [label, value] of MODE_ROWS) {
+    need(label)
+    for (const mode of Object.values(MODE_INFO)) need(value(mode))
+  }
+  for (const [label, value] of DIFFICULTY_ROWS) {
+    need(label)
+    for (const difficulty of Object.values(DIFFICULTIES)) if (!/^\d/.test(value(difficulty))) need(value(difficulty))
+  }
+  // A part's title and choices, but the colors' swatches and the types, which are names
+  for (const [, title, choices] of LOOK_PARTS) {
+    need(title)
+    for (const [, label] of choices) if (/[a-z]/i.test(label) && !TYPES.includes(label)) need(label)
+  }
+  for (const level of TRAINER_LEVELS) for (const [, word] of level.unlocks) need(word)
+  for (const [title, rows] of HELP) {
+    need(title)
+    for (const [, does] of rows) need(does)
+  }
+  need('Usage: /pokemon <option>')
+  for (const entry of NEWS) for (const item of entry.items) need(item)
+  expect(missing).toEqual([])
+})
+
+test('every type has its Polish in each form, none left English', () => {
+  const missing = TYPES.flatMap((type) => TYPE_FORMS.filter((form) => !typePl(type, form) || typePl(type, form) === type).map((form) => type + ' ' + form))
+  expect(missing).toEqual([])
+  expect([typePl('Fire'), typePl('Fire', 'word'), typePl('Fire', 'of')]).toEqual(['Ognisty', 'ognisty', 'ognistego'])
+})
+
+test('the items Polish names have theirs through itemName, declined as a sentence takes them, the rest staying English', () => {
+  const POLISH = {
+    'Poké Flute': 'Poké flet',
+    'Helix Fossil': 'Skamieniałość Helix',
+    'Dome Fossil': 'Skamieniałość Dome',
+    'Old Amber': 'Stary Bursztyn',
+    'Old Rod': 'Stara wędka',
+    'Good Rod': 'Dobra wędka',
+    'Super Rod': 'Super wędka',
+    'Safari Pass': 'Wejściówka Safari',
+    Bicycle: 'Rower',
+  }
+  const names = Object.keys(POLISH)
+  const kept = ['Potion', 'Rare Candy', 'Poké Ball', 'Fire Stone', 'Silph Scope', 'Link Cable']
+  expect([...names, ...kept].map(itemName)).toEqual([...names, ...kept])
+  const look = S.look
+  S.language = 'pl'
+  try {
+    expect(Object.fromEntries(names.map((name) => [name, itemName(name)]))).toEqual(POLISH)
+    expect(kept.map(itemName)).toEqual(kept)
+    expect(itemCase('Stara wędka, Poké flet i Potion', 'whom')).toBe('Starą wędkę, Poké flet i Potion')
+    expect(itemCase('Skamieniałość Helix', 'of')).toBe('Skamieniałości Helix')
+    expect(t('Your {item} opens more at {place}', { item: itemName('Safari Pass'), place: 'Safari Zone' })).toBe('Dzięki Wejściówce Safari więcej czeka w miejscu Safari Zone')
+    S.look = { ...look, build: 'girl' }
+    expect(t('You got {item} {when}! {does}.', { item: itemName('Super Rod'), when: 'z szóstą odznaką', does: 'Bierze' })).toBe('Zdobyłaś Super wędkę z szóstą odznaką! Bierze.')
+  } finally {
+    S.language = 'en'
+    S.look = look
+  }
+})
+
+test('every unlock the Trainer Card tells of is named in Polish, and as saved in English', () => {
+  const names = [
+    ...RIBBONS.map((r) => r.name + ' Ribbon'),
+    ...ACHIEVEMENTS.map((a) => a.name),
+    ...MEDAL_TIERS.flatMap((tier) => TYPES.map((type) => tier[0].toUpperCase() + tier.slice(1) + ' ' + type + ' Medal')),
+  ]
+  expect(names.map(unlockName)).toEqual(names)
+  S.language = 'pl'
+  try {
+    expect(names.filter((name) => unlockName(name) === name)).toEqual([])
+    expect(unlockName('Gold Fire Medal')).toBe('złoty medal typu ognistego')
+  } finally {
+    S.language = 'en'
+  }
+})
+
+test("a Polish count's word: one, a few, or many, 12 to 14 counting as many", () => {
+  const kinds = (n) => plural(n, 'gatunek', 'gatunki', 'gatunków')
+  expect([1, 2, 4, 5, 12, 14, 22, 25, 101, 112].map(kinds)).toEqual(['gatunek', 'gatunki', 'gatunki', 'gatunków', 'gatunków', 'gatunków', 'gatunki', 'gatunków', 'gatunków', 'gatunków'])
+})

@@ -2,6 +2,7 @@ import { TICK_MS } from './constants.js'
 import { displayName } from './names.js'
 import { S } from './state.js'
 import { pad2 } from './texts.js'
+import { t } from './i18n.js'
 
 // The story of a special mon's coming, kept with its first catch in the Pokédex: why it came,
 // as the moment that brought it left it, the project the session worked in, and the first
@@ -22,9 +23,9 @@ function duration(ms) {
 // A tool, a skill as skill:<name>, as its name reads to a person: long in a sentence, like
 // "the MCP tool search (github)", and short in a list, like "search (github)"
 export function toolLabel(tool) {
-  if (tool.startsWith('skill:')) return { long: 'the skill ' + tool.slice('skill:'.length), short: tool.slice('skill:'.length) + ' (skill)' }
+  if (tool.startsWith('skill:')) return { long: t('the skill {name}', { name: tool.slice('skill:'.length) }), short: tool.slice('skill:'.length) + ' (skill)' }
   const [, server, name] = tool.match(/^mcp__(.+?)__(.+)$/) ?? []
-  return server ? { long: 'the MCP tool ' + name + ' (' + server + ')', short: name + ' (' + server + ')' } : { long: tool, short: tool }
+  return server ? { long: t('the MCP tool {name} ({server})', { name, server }), short: name + ' (' + server + ')' } : { long: tool, short: tool }
 }
 
 // A file's path from the project down, or its last two parts when it lies elsewhere
@@ -39,19 +40,19 @@ const dayText = (ms) => new Date(ms).getFullYear() + '-' + pad2(new Date(ms).get
 
 // Why each special mon came, from the facts read as it came
 const REASONS = {
-  snorlax: (f) => 'Came to sleep in the way with the context ' + f.percent + '% full',
-  mew: (f) => 'Came on answered turn ' + f.turns,
-  mewtwo: () => 'Came once every other mon was caught',
-  porygon: (f) => 'Came when Claude first used ' + toolLabel(f.tool).long,
-  abra: (f) => 'Came after Claude thought for ' + duration(f.thoughtMs),
-  omanyte: (f) => 'Dug up from ' + fileText(f.file, f.cwd) + ', untouched since ' + dayText(f.fileAt),
-  dratini: (f) => 'Came after ' + duration(f.cleanMs) + ' of work with no failed call',
-  zapdos: (f) => 'Came in the rain, after ' + f.fails + ' failed calls',
-  articuno: () => "Came in Winter's snow",
-  moltres: (f) => "Came with the fireworks of New Year's " + f.year,
-  lapras: () => 'Came on a Friday afternoon',
-  gyarados: (f) => 'Came in a downpour of ' + f.fails + ' errors',
-  ditto: (f) => 'Hid as a wild ' + displayName(f.disguise) + ' until it was found out',
+  snorlax: (f) => t('Came to sleep in the way with the context {percent}% full', { percent: f.percent }),
+  mew: (f) => t('Came on answered turn {turns}', { turns: f.turns }),
+  mewtwo: () => t('Came once every other mon was caught'),
+  porygon: (f) => t('Came when Claude first used {tool}', { tool: toolLabel(f.tool).long }),
+  abra: (f) => t('Came after Claude thought for {time}', { time: duration(f.thoughtMs) }),
+  omanyte: (f) => t('Dug up from {file}, untouched since {day}', { file: fileText(f.file, f.cwd), day: dayText(f.fileAt) }),
+  dratini: (f) => t('Came after {time} of work with no failed call', { time: duration(f.cleanMs) }),
+  zapdos: (f) => t('Came in the rain, after {n} failed calls', { n: f.fails }),
+  articuno: () => t("Came in Winter's snow"),
+  moltres: (f) => t("Came with the fireworks of New Year's {year}", { year: f.year }),
+  lapras: () => t('Came on a Friday afternoon'),
+  gyarados: (f) => t('Came in a downpour of {n} errors', { n: f.fails }),
+  ditto: (f) => t('Hid as a wild {name} until it was found out', { name: displayName(f.disguise) }),
 }
 REASONS.kabuto = REASONS.omanyte
 REASONS.aerodactyl = REASONS.omanyte
@@ -69,11 +70,11 @@ function promptText(prompt) {
 // came. Null for a mon that comes of no reason.
 export function storyOf(mon, facts) {
   // One that came at today's place, its legendary mon, says where
-  const reason = facts.place ? (f) => 'Came at ' + f.place : REASONS[mon]
+  const reason = facts.place ? (f) => t('Came at {place}', { place: f.place }) : REASONS[mon]
   if (!reason) return null
   const project = projectOf(facts.cwd)
-  const where = project ? ', in ' + project : ''
-  const asked = facts.prompt?.trim() ? ', as you asked: "' + promptText(facts.prompt) + '"' : ''
+  const where = project ? t(', in {project}', { project }) : ''
+  const asked = facts.prompt?.trim() ? t(', as you asked: "{prompt}"', { prompt: promptText(facts.prompt) }) : ''
   return reason(facts) + where + asked
 }
 

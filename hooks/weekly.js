@@ -4,8 +4,9 @@
 // ones worked. As the week ends its summary goes in the journal, like "Week: 5 days, 640
 // turns, 9 caught. Dragonair +3 lv. Mon of the week: Dragonair, 12 h".
 
-import { dayKey, endOfDay, partsText, tallyParts } from './journal.js'
-import { hours, plural } from './texts.js'
+import { counted, dayKey, endOfDay, partsText, tallyParts } from './journal.js'
+import { hours } from './texts.js'
+import { t } from './i18n.js'
 
 const SUMS = ['turns', 'caught', 'hatched', 'evolved', 'dailies', 'badges', 'champions']
 // The mons that grew the most, as many as the summary names
@@ -50,7 +51,7 @@ function summed(base, day) {
 // The mon you spent the most time with in a week, like "Mon of the week: Dragonair, 12 h"
 function monOfWeek(week, nameOf) {
   const [top] = Object.entries(week.together ?? {}).filter(([, ms]) => Number.isFinite(ms)).sort((a, b) => b[1] - a[1])
-  return top && top[1] >= MON_OF_WEEK_MS ? 'Mon of the week: ' + nameOf(top[0]) + ', ' + hours(top[1]) : null
+  return top && top[1] >= MON_OF_WEEK_MS ? t('Mon of the week: {mon}, {time}', { mon: nameOf(top[0]), time: hours(top[1]) }) : null
 }
 
 // A week's tally as the journal's entry at the end of its Sunday, or null for a week with
@@ -59,10 +60,10 @@ export function weekSummary(week, nameOf, cozy = false) {
   const levels = Object.fromEntries(Object.entries(week.levels ?? {}).sort((a, b) => b[1] - a[1]).slice(0, TOP_GROWN))
   const { counts, grown } = tallyParts({ ...week, levels }, nameOf)
   if (counts.length + grown.length === 0) return null
-  const dailies = week.dailies > 0 ? [week.dailies + (week.dailies === 1 ? ' mon of the day' : ' mons of the day')] : []
+  const dailies = week.dailies > 0 ? [t(week.dailies === 1 ? '{n} mon of the day' : '{n} mons of the day', { n: week.dailies })] : []
   const sunday = new Date(endOfDay(week.week))
   sunday.setDate(sunday.getDate() + 6)
-  const text = 'Week: ' + partsText({ counts: [plural(week.days, 'day'), ...counts, ...dailies], grown })
+  const text = t('Week: {parts}', { parts: partsText({ counts: [counted(week.days, 'day'), ...counts, ...dailies], grown }) })
   const top = cozy ? null : monOfWeek(week, nameOf)
   return { at: sunday.getTime(), kind: 'day', text: top ? text + '. ' + top : text }
 }

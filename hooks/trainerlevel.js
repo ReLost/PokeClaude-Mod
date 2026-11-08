@@ -3,6 +3,7 @@
 // rest as they play. A save from before it counts its whole past at once.
 
 import { S } from './state.js'
+import { t } from './i18n.js'
 
 // Each level, the trainer XP it takes, the features it opens, what it says of them, and
 // each thing it opens in a word with its icon, as the Settings tab lists them
@@ -29,13 +30,13 @@ const opensAt = (feature) => TRAINER_LEVELS.find((l) => l.opens.includes(feature
 export const isOpen = (feature) => S.showAll || S.trainerLevel === null || S.trainerLevel >= opensAt(feature)
 
 // What a command of a feature still shut says
-export const shutReply = (feature) => ({ text: '🔒 That opens at Trainer Lv. ' + opensAt(feature) + '. /pokemon trainer shows what each level opens.' })
+export const shutReply = (feature) => ({ text: t('🔒 That opens at Trainer Lv. {level}. /pokemon trainer shows what each level opens.', { level: opensAt(feature) }) })
 
 // The trainer's level and XP, and every level with ✅ once reached and 🔒 until then
 export function roadmapLines(level, xp) {
   const next = TRAINER_LEVELS.find((l) => l.level === level + 1)
   return [
-    'Trainer Lv. ' + level + ', ' + xp + ' XP' + (next ? ', ' + (next.xp - xp) + ' to Lv. ' + next.level : ', the top level'),
-    ...TRAINER_LEVELS.map((l) => (l.level <= level ? '✅' : '🔒') + ' Lv. ' + l.level + ': ' + l.text),
+    t('Trainer Lv. {level}, {xp} XP', { level, xp }) + (next ? t(', {left} to Lv. {level}', { left: next.xp - xp, level: next.level }) : t(', the top level')),
+    ...TRAINER_LEVELS.map((l) => (l.level <= level ? '✅' : '🔒') + ' Lv. ' + l.level + ': ' + t(l.text)),
   ]
 }

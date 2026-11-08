@@ -2,7 +2,18 @@
 // new tab lists it, once after each update, and /pokemon news. An update with nothing to tell
 // adds no entry, so the tab doesn't open for it.
 
+import { t } from './i18n.js'
+
 export const NEWS = [
+  {
+    version: '0.80.0',
+    items: [
+      "Pokemon Mod speaks Polish: pick Polski in Settings, with /pokemon language pl, or in the corner of Professor Oak's welcome. The Polish follows the anime's Polish dub: Zespół R and their motto, Centrum Pokémon, the Elitarna Czwórka, and the types, the holidays, and a few key items in Polish.",
+      "Buddies play the games of their types most often: hide-and-seek for a Ghost, floating for a Psychic, splashing for a Water, and sparks for an Electric.",
+      "Through a battle with a trainer, your trainer cheers from behind your mon, on your side of the strip, and a trainer's mon is named as theirs, not as a wild one.",
+      "A restore keeps the language you picked, and someone who gives you a mon as you meet them keeps what they said first in their bubble.",
+    ],
+  },
   {
     version: '0.79.0',
     items: [
@@ -372,4 +383,4 @@ export function compareVersions(a, b) {
 }
 
 // Every entry as /pokemon news says it in the terminal
-export const newsText = () => "What's new:\n" + NEWS.map((n) => n.version + '\n' + n.items.map((item) => '  • ' + item).join('\n')).join('\n')
+export const newsText = () => t("What's new") + ':\n' + NEWS.map((n) => n.version + '\n' + n.items.map((item) => '  • ' + t(item)).join('\n')).join('\n')
