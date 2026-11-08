@@ -14,6 +14,7 @@ import { S } from '../state.js'
 import { smallToast, toast } from './toasts.js'
 import { carryMissed } from './story.js'
 import { panesChanged } from './panes.js'
+import { callTrainerScene } from './trainerwalking.js'
 import { itemName, t } from '../i18n.js'
 
 export async function loadRoute($) {
@@ -156,6 +157,7 @@ export async function travelCommand($, typed) {
     S.trip = { ...S.trip, back: true }
     await $.store.set('trip', S.trip)
     tripMoved($)
+    callTrainerScene('trip')
     return { text: '↩ ' + (journey ? t('Back on the journey at {place}. Another trip tomorrow.', { place: journey.icon + ' ' + journey.name }) : t('Back on the journey. Another trip tomorrow.')) }
   }
   if (!fastTravelOpen()) return { text: '✈ ' + travelShut() }
@@ -170,6 +172,7 @@ export async function travelCommand($, typed) {
   S.travelPick = null
   await $.store.set('trip', S.trip)
   tripMoved($)
+  callTrainerScene('trip')
   const place = ROUTES[index]
   return { text: '✈ ' + t('You fly to {place} for the day: its wild Pokémon and fishing, and the story and the errands waiting there, are yours till it ends.', { place: place.icon + ' ' + place.name }) }
 }

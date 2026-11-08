@@ -6,7 +6,7 @@ import { SPRITES } from './frames.js'
 import { bandRows, homeX, leadFloor } from './layout.js'
 import { dropFor } from './items.js'
 import { FEED_FOOD, FEED_HAPPINESS, meterColumns } from './meters.js'
-import { berrySharers, berryTop, eatTicksOf, fedOwed, moveTicksFor, newHearts, nextAttackTick, nextJoyHop, stillRising, takeBerry } from './motion.js'
+import { berrySharers, berryTop, berryWorth, eatTicksOf, fedOwed, moveTicksFor, newHearts, nextAttackTick, nextJoyHop, stillRising, takeBerry } from './motion.js'
 import { friendshipOf, levelOf } from './records.js'
 import { idleBox, MONS, rowsOf } from './sprites.js'
 import { S } from './state.js'
@@ -152,7 +152,7 @@ function stepFood(b, m) {
   const food = b.food
   if (food.eatStart !== null) {
     if (S.tick - food.eatStart < eatTicksOf(food)) return held(m, 1)
-    if (food.fills) S.owed.push(fedOwed(food.fills, 1, food.upTo, food.berry.name))
+    if (food.fills) S.owed.push(fedOwed(food.fills, berryWorth(food.berry), food.upTo, food.berry.name))
     if (food.share) S.owed.push({ name: b.name, food: (FEED_FOOD * food.share.times) / 2, happiness: (FEED_HAPPINESS * food.share.times) / 2, upTo: food.share.upTo })
     b.food = null
     return { ...held(m, 1), hopAt: S.tick }
@@ -774,15 +774,17 @@ export function raceAt(race, stayed) {
 }
 
 // The half of a berry the lead shared, counted as a feed, drops into each buddy's row out,
-// awake, and with no berry of its own, for it to walk over and eat, filling half of what the
-// whole one gave the lead
+// awake, and with no berry of its own, for it to walk over and eat, the half split among them,
+// as drawn and as filled: one buddy's piece half of what the whole berry gave the lead, two
+// buddies' a quarter each
 function shareBerry() {
   const shared = S.sharedBerry
   if (!shared) return
   S.sharedBerry = null
-  for (const b of berrySharers()) {
+  const sharers = berrySharers()
+  for (const b of sharers) {
     feedBuddy(b, shared.berry)
-    b.food = { ...b.food, half: true, share: { times: shared.times, upTo: shared.upTo } }
+    b.food = { ...b.food, piece: 0.5 / sharers.length, share: { times: shared.times / sharers.length, upTo: shared.upTo } }
   }
 }
 

@@ -154,8 +154,8 @@ export const PL_OAK = {
   'Your buddies cheer your mon on in a fight: each lends a Helping Hand, 10% more to its moves.': 'Twoje buddy dopingują Twojego mona w walce: każdy podaje mu Helping Hand, 10% więcej mocy jego ruchów.',
   'Your buddies cheer your mon on in a fight: each lends a Helping Hand, 10% more to its moves, and a buddy close to it and to you may join in with a move of its own.':
     'Twoje buddy dopingują Twojego mona w walce: każdy podaje mu Helping Hand, 10% więcej mocy jego ruchów, a buddy bliski jemu i Tobie może dołączyć własnym ruchem.',
-  'With a buddy out, your mon eats the edges of its berry, still a full feed, and drops the middle for each buddy.':
-    'Gdy buddy jest obok, Twój mon zjada brzegi swojej jagody, wciąż jako pełne karmienie, a środek zostawia każdemu buddy.',
+  'With a buddy out, your mon eats the edges of its berry, still a full feed, and drops the middle for its buddy, split in two when two are out.':
+    'Gdy buddy jest obok, Twój mon zjada brzegi swojej jagody, wciąż jako pełne karmienie, a środek zostawia buddy, a gdy są dwa, dzielą go na pół.',
   'A present from your buddy! Once a day a buddy may bring something for the Bag when it comes over to play.': 'Prezent od Twojego buddy! Raz dziennie buddy może przynieść coś do Plecaka, gdy przychodzi się pobawić.',
   "Not every mon evolves by level: some need a friendship of 220, some an evolution stone or a trade. Its card tells how far it is, and a ✨ Evolve button shows under its meters once it's ready.":
     'Nie każdy mon ewoluuje przez poziom: niektóre potrzebują przyjaźni 220, inne kamienia ewolucji albo wymiany. Jego karta pokazuje, ile mu brakuje, a gdy będzie gotowy, pod wskaźnikami pojawi się przycisk „✨ Ewoluuj”.',

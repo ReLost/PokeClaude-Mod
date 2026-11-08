@@ -4,7 +4,7 @@ import { BUDDY_LEVEL, buddyNamed, canShowBuddy, feedBuddy, GAME_WORDS, newBuddy,
 import { PET_TICKS } from '../constants.js'
 import { wildName } from '../encounter.js'
 import { filledIcons, park, STAT_ICONS, unpark } from '../meters.js'
-import { fedOwed, pet, takeBerry } from '../motion.js'
+import { berryWorth, fedOwed, pet, takeBerry } from '../motion.js'
 import { displayName } from '../names.js'
 import { fullNameOf, levelOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
@@ -165,7 +165,7 @@ export async function buddyCare($, b, verb, upTo = null) {
     b.pettingFillsAt = S.tick + (b.shown ? PET_TICKS : 0)
     b.pettingUpTo = upTo
   } else if (b.shown && b.food) b.food = { ...b.food, fills: name, upTo }
-  else S.owed.push(fedOwed(name, 1, upTo, berry?.name ?? null))
+  else S.owed.push(fedOwed(name, berryWorth(berry), upTo, berry?.name ?? null))
   // A pet counts now; a feed once its berry is eaten, as play/growth.js pays it
   if (petting) {
     await $.store.set('pets', Number((await $.store.get('pets')) ?? 0) + 1)

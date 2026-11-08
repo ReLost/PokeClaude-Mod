@@ -15,6 +15,18 @@ import { itemPl } from './lang/items-pl.js'
 export const LANGUAGES = { en: 'English', pl: 'Polski' }
 export const languageOf = (saved) => (Object.hasOwn(LANGUAGES, saved) ? saved : 'en')
 
+// The language a locale like "pl-PL" speaks, of those the mod has, English for any other
+export const languageOfLocale = (locale) => languageOf(String(locale ?? '').toLowerCase().split(/[-_]/)[0])
+
+// The system's language, as a new save starts in it, English where the system can't tell
+export function systemLanguage() {
+  try {
+    return languageOfLocale(Intl.DateTimeFormat().resolvedOptions().locale)
+  } catch {
+    return 'en'
+  }
+}
+
 export { plural } from './lang/plural.js'
 
 // A Pokémon type's name, never through t, where 'Ghost' is the Pokémon Tower's ghost: English as

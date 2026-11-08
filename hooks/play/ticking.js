@@ -1,6 +1,7 @@
 // The band's clock: every tick the scene steps on, and each job that runs now and then runs
 // at its own cadence; a part that throws is logged, and the rest of the tick goes on
 
+import { backUpWhenDue } from '../backups.js'
 import { buddyRows, stepBuddies } from '../buddy.js'
 import { TIREDNESS_TICKS } from '../fatigue.js'
 import { bandRows, stripTarget } from '../layout.js'
@@ -28,6 +29,7 @@ import { stepOpen } from './presents.js'
 import { probeTick, saveProbe } from './probe.js'
 import { drawPerfDue } from './drawperf.js'
 import { stepTrainerWalk } from './trainerwalking.js'
+import { stepCardGesture } from './cardpane.js'
 import { tellOutfits } from './outfits.js'
 import { refreshLook } from './looking.js'
 import { rateDex } from './oakreports.js'
@@ -36,6 +38,9 @@ import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
 
 // How often the Settings tab's draw timings are drawn again, while a measure runs
 const PERF_REDRAW_TICKS = 5000 / TICK_MS
+
+// How often a session looks whether a backup is due, a long one backing up hourly
+const BACKUP_TICKS = 60 * 1000 / TICK_MS
 
 // How often the welcome's breathing starters draw again
 const WELCOME_FRAME_TICKS = 3
@@ -59,6 +64,7 @@ export function tick($) {
     if (S.choosing && S.paneShown && S.welcomeStep === 'starter' && S.tick % WELCOME_FRAME_TICKS === 0) nextFrame($)
     guarded($, () => stepOpen($))
     guarded($, () => stepTrainerWalk())
+    guarded($, () => stepCardGesture())
     guarded($, () => stepClients($))
     guarded($, () => stepWildPhase($))
     guarded($, () => stepDefense($))
@@ -102,6 +108,7 @@ export function tick($) {
     if (S.tick % PERF_REDRAW_TICKS === 0 && drawPerfDue(S.nowMs)) tabsChanged([SETTINGS_PANE_ID])
     if (S.tick % SYNC_TICKS === 0) syncBuddies($).catch((err) => logOnce($, err))
     if (S.tick % PARTY_SYNC_TICKS === 0) syncParty($).catch((err) => logOnce($, err))
+    if (S.tick % BACKUP_TICKS === 0) backUpWhenDue($).catch((err) => logOnce($, err))
     if (S.tick % BEAT_TICKS === 0) beat($).then(() => checkNeglect($)).then(() => settleAway($)).catch((err) => logOnce($, err))
     const terminalFrame = S.bandId !== null && S.bandSurface === 'terminal' && S.tick % frameTicks('terminal') === 0
     if (terminalFrame) blitFrame($)

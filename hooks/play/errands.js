@@ -229,6 +229,9 @@ async function claimNow($, errands, key) {
   const words = rewardWords(key, errands)
   if (heldBack(key)) return { text: t(rewardsOf(key, errands).length > 1 ? '{rewards} wait for your Bag to open.' : '{rewards} waits for your Bag to open.', { rewards: words[0].toUpperCase() + words.slice(1) }) }
   const record = errands[key]
+  // The Lab's record leaves the errands as it gives, so one gone from them as saved now was
+  // taken in another session
+  if (ERRANDS[key].again && !(key in errandsOf(await $.store.get('errands')))) return { text: t("That's been taken already.") }
   const wanted = withGiven(errands, key)
   if ((await saveChanges($, errands, wanted))[key]?.given !== wanted[key]?.given) return { text: t("That's been taken already.") }
   // Told already in the giver's toasts, so a button says it no more

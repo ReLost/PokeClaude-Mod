@@ -499,4 +499,6 @@ export const PL_REPLIES = {
   'Professor Oak has told you nothing yet. His news comes under the scene as you play.': 'Profesor Oak jeszcze nic Ci nie powiedział. Jego wieści pojawiają się pod sceną, gdy grasz.',
   '…and {n} older, in the Journal under Oak.': (v) => '…i ' + v.n + ' ' + plural(v.n, 'starsza', 'starsze', 'starszych') + ' w Dzienniku, w filtrze Oak.',
   "Professor Oak's notes, newest first:": 'Notatki Profesora Oaka, od najnowszych:',
+  '{slot} was written over since you listed it, and now holds {backup}. /pokemon restore {slot} confirm brings that one back.':
+    '{slot} został nadpisany od czasu wypisania i teraz zawiera {backup}. /pokemon restore {slot} confirm przywraca właśnie ten backup.',
 }

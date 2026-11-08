@@ -15,7 +15,7 @@ const DEFAULT_TIMEOUT_MS = 30000
 // tab opens beside the ones they count. Their trainer has a look made and every outfit told,
 // so Professor Oak asks for none and tells none.
 const LOOK = { build: 'boy', skin: 1, hair: 'spiky', hairColor: 1, cap: 'cap', capColor: 'red', jacket: 'blue', legs: 'blue', pack: 'yellow' }
-const UNLESS_SAID = { weather: false, events: false, questing: false, mode: 'free', foesFight: false, newsSeen: '999.0.0', showAll: true, autoEvolve: true, trainerLook: LOOK, outfitsTold: Object.keys(OUTFITS) }
+const UNLESS_SAID = { language: 'en', weather: false, events: false, questing: false, mode: 'free', foesFight: false, newsSeen: '999.0.0', showAll: true, autoEvolve: true, trainerLook: LOOK, outfitsTold: Object.keys(OUTFITS) }
 const withoutWeather = (on) => (event, ...rest) => {
   if (event !== 'store.get') return on(event, ...rest)
   const hook = rest.at(-1)

@@ -9,6 +9,9 @@ const EVENTS_PL = {
   "Valentine's Day": { name: 'Walentynki', many: true, present: 'Prezent na Walentynki' },
   'Pokémon Day': { name: 'Dzień Pokémon', present: 'Prezent na Dzień Pokémon' },
   'April Fools': { name: 'Prima aprilis', present: 'Prezent na Prima aprilis' },
+  'Fat Thursday': { name: 'Tłusty czwartek', present: 'Prezent na Tłusty czwartek' },
+  'Dyngus Day': { name: 'Śmigus-dyngus', present: 'Prezent na Śmigus-dyngus' },
+  "Children's Day": { name: 'Dzień Dziecka', present: 'Prezent na Dzień Dziecka' },
   Birthday: { name: 'Urodziny', many: true, present: 'Prezent urodzinowy' },
 }
 

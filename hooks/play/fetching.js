@@ -2,8 +2,12 @@
 // with /pokemon new in any session.
 
 import { CUSTOM_PREFIX, fetchMon } from '../custom.js'
+import { BABIES, laterForms } from '../evolutions.js'
 import { SPRITES } from '../frames.js'
+import { ownsKind } from '../records.js'
 import { addCustom } from '../sprites.js'
+import { S } from '../state.js'
+import { isOpen } from '../trainerlevel.js'
 import { logOnce } from './errors.js'
 
 // $.http.fetch waits as long as the host does, so a fetch with no answer within
@@ -29,8 +33,9 @@ export async function roomToFetch($) {
 }
 
 // A mon past gen 1 that one evolves into is fetched the first time it's needed, as
-// /pokemon new fetches one, and kept in the store. Answers whether its sprite is here.
-export async function fetchedSprite($, name) {
+// /pokemon new fetches one, and kept in the store. Answers whether its sprite is here. One
+// fetched ahead, quiet, logs no failure: offline is no fault there.
+export async function fetchedSprite($, name, quiet = false) {
   if (SPRITES[name]) return true
   try {
     const entry = await fetchMon((url, init) => fetchWithin($, url, init), name, 2)
@@ -38,9 +43,29 @@ export async function fetchedSprite($, name) {
     addCustom(name, entry)
     return true
   } catch (err) {
-    logOnce($, err)
+    if (!quiet) logOnce($, err)
     return false
   }
+}
+
+// A while into a session, the mons past gen 1 it may need are fetched ahead, so an evolution
+// or an Egg's baby needn't wait for a connection: one at a time, PREFETCH_GAP_MS apart, while
+// the store has room. The first that fails ends it, as offline the next session tries again.
+export const PREFETCH_DELAY_MS = 60 * 1000
+const PREFETCH_GAP_MS = 10 * 1000
+export async function prefetchSprites($) {
+  for (const mon of spritesAhead()) {
+    if (!(await roomToFetch($)) || !(await fetchedSprite($, mon, true))) return
+    await new Promise((resolve) => $.clock.after(PREFETCH_GAP_MS, resolve))
+  }
+}
+
+// What the mon on show and the box can still evolve into, then the babies an Egg can hold
+// while Eggs are found, those not here yet
+function spritesAhead() {
+  const mons = [S.mon, ...Object.keys(S.stats).filter(ownsKind)]
+  const babies = isOpen('eggs') && !S.cozy ? BABIES : []
+  return [...new Set([...mons.flatMap(laterForms), ...babies])].filter((mon) => !SPRITES[mon])
 }
 
 // Load the mons fetched with /pokemon new, in this session or another, not loaded yet

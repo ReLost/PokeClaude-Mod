@@ -7,6 +7,7 @@ import { presentsOf } from '../present.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { fleeingWild } from '../wild.js'
+import { endFight } from './story.js'
 import { t } from '../i18n.js'
 
 // Why the mode can't change just now, or null: an Egg hatching or a present opening, which
@@ -28,7 +29,11 @@ export async function applyMode($) {
   S.questsOn = !S.cozy && isOpen('quests') && (await $.store.get('questing')) !== false
   S.egg = S.cozy ? null : eggOf(await $.store.get('egg'))
   S.presents = S.cozy ? [] : presentsOf(await $.store.get('presents'))
-  // Cozy set by another session ends a gym battle here quietly, a Plateau run kept as it was
-  if (S.cozy && S.wild?.gym) S.wild = fleeingWild(S.wild, wildAt())
+  // Cozy set by another session ends a gym battle here quietly, a Plateau run kept as it was,
+  // and a story beat fought here free for another session again
+  if (S.cozy && S.wild?.gym) {
+    S.wild = fleeingWild(S.wild, wildAt())
+    await endFight($)
+  }
   return mode
 }

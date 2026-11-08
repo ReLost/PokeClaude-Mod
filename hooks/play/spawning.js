@@ -29,7 +29,7 @@ import { fetchedSprite } from './fetching.js'
 import { note } from './journaling.js'
 import { smallToast } from './toasts.js'
 import { focusOn } from '../focus.js'
-import { givePresent } from './presents.js'
+import { givePresent, yearDone } from './presents.js'
 import { isChampion } from './league.js'
 import { freshen, saveRecords } from './saving.js'
 import { hasKey } from '../keyitems.js'
@@ -255,13 +255,11 @@ export async function announceEvent($) {
   for (const mon of event.mons) if (!SPRITES[mon]) await fetchedSprite($, mon)
   // An event that runs into the next year is said under the year it began
   const year = new Date(now).getFullYear() - (new Date(now).getMonth() + 1 < event.from[0] ? 1 : 0)
-  const seen = event.name + ' ' + year
-  if ((await $.store.get('eventSeen')) !== seen) {
-    await $.store.set('eventSeen', seen)
+  if (!(await yearDone($, 'eventSeenYears', 'eventSeen', event, year))) {
     smallToast($, event.icon + ' ' + t('{event} is on! {about}.', { event: event.name, about: t(event.about) }))
     note($, 'event', t('{event} began: {about}', { event: event.name, about: t(event.about) }))
   }
-  await givePresent($, event, seen)
+  await givePresent($, event, year)
 }
 
 // /pokemon event: the event on now and until when, or the next one and when it starts

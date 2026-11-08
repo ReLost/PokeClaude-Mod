@@ -196,6 +196,7 @@ export const PL_TOASTS = {
   // The garden
   'You picked {picked} from your garden.': 'Zbierasz {picked} z ogrodu.',
   'Picked {picked} from the garden': 'Zebrano {picked} z ogrodu',
+  'Another session is picking your berries now.': 'Inna sesja właśnie zbiera Twoje jagody.',
   'Every plot is planted.': 'Każda grządka jest obsadzona.',
   'You plant {berry} seeds. Each tool call that works waters them.': 'Sadzisz nasiona {berry}. Każde udane wywołanie narzędzia je podlewa.',
   'Nothing is ripe yet.': 'Nic jeszcze nie dojrzało.',
@@ -219,6 +220,9 @@ export const PL_TOASTS = {
   'Pikachu and the Kanto starters turn up more often, for the day Red and Green came out in 1996': 'Pikachu i startery z Kanto pojawiają się częściej, na pamiątkę premiery Red i Green w 1996 roku',
   'Ditto hides as every third wild mon, and the wild mons come in the wrong colors': 'Ditto ukrywa się w co trzecim dzikim monie, a dzikie mony mają pomylone kolory',
   'Happy birthday! A party for three days, and a present for you': 'Wszystkiego najlepszego! Trzy dni imprezy i prezent dla Ciebie',
+  'Mons that love their food turn up more often, and every feed is a pączek that fills twice as much': 'Mony, które lubią zjeść, pojawiają się częściej, a każde karmienie to pączek, który syci dwa razy bardziej niż jagoda',
+  'Water types turn up more often, shiny Water types twice as often, and water splashes all day': 'Mony typu wodnego pojawiają się częściej, ich shiny dwa razy częściej, a przez cały dzień chlapie woda',
+  'First forms turn up more often, and an Egg hatches twice as fast': 'Mony w pierwszej formie pojawiają się częściej, a jajko wykluwa się dwa razy szybciej',
   'Events are off. /pokemon events turns them back on.': 'Wydarzenia są wyłączone. /pokemon events włącza je z powrotem.',
   '{event}, until {date}: {about}.': (v) => eventName(v.event) + ', do ' + v.date + ': ' + v.about + '.',
   'No event on now. Next: {event}, from {date}.': 'Teraz nie ma wydarzenia. Następne: {event}, od {date}.',

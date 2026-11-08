@@ -12,12 +12,12 @@ import {
 import { dexKey } from '../dex.js'
 import { DIFFICULTIES, difficultyOf } from '../difficulty.js'
 import { aWildName } from '../encounter.js'
-import { bagOf, bagText } from '../items.js'
+import { bagOf, bagText, withItem } from '../items.js'
 import { dayKey, journalOf, journalText } from '../journal.js'
 import { leadWild } from '../layout.js'
 import { iconsFor, isFull, isHappiest, park, statNow } from '../meters.js'
 import { PET_TICKS } from '../constants.js'
-import { berrySharers, feed, pet, startTrick } from '../motion.js'
+import { berrySharers, eventBerry, feed, pet, startTrick } from '../motion.js'
 import { cozyAside, currentMode, MODES } from '../modes.js'
 import { displayName } from '../names.js'
 import { applyImageMode, IMAGE_MODES } from '../paint.js'
@@ -51,6 +51,7 @@ import { loadLeague } from './league.js'
 import { giftCommand, redeemCommand } from './gifting.js'
 import { tradeCommand } from './trading.js'
 import { binRelease, takeBackCommand } from './releasing.js'
+import { changeBag } from './bag.js'
 import { mapCommand, placeCommand, travelCommand } from './routing.js'
 import { guideCommand, oakNotesOf } from './guide.js'
 import { loadedWithin } from './loaded.js'
@@ -543,9 +544,9 @@ export async function petMon($, upTo = null) {
 export async function feedMon($, upTo = null) {
   if (isHere(leadWild())) return { text: t('Not now, {wild} is right there!', { wild: aWildName() }) }
   const full = isFull()
-  // A berry from the garden goes first, unless the mon is too full to make use of it, or the
-  // feed fills only up to a point, which would waste it
-  const grown = full || upTo !== null ? null : await takeGardenBerry($)
+  // A berry from the garden goes first, unless the mon is too full to make use of it, the
+  // feed fills only up to a point, which would waste it, or an event tosses its treat instead
+  const grown = full || upTo !== null || eventBerry() ? null : await takeGardenBerry($)
   const berry = feed(grown ?? undefined)
   const article = /^[aeiou]/.test(berry.name) ? 'an ' : 'a '
   const tossing = grown ? 'You toss {name} {aBerry} {emoji} from your garden' : 'You toss {name} {aBerry} {emoji}'
@@ -699,9 +700,12 @@ async function releaseMon($, wanted, backedUp = false) {
   // One that ran away isn't binned: releasing it only frees its place
   const binnable = MONS.includes(wanted) && S.stats[wanted] && !isDead(wanted) && !hasRunAway(wanted)
   if (binnable) park(wanted)
-  const kept = binnable ? S.stats[wanted] : null
+  // An Everstone it held goes back in the Bag, so the record binned holds none
+  const { everstone: held = false, ...record } = (MONS.includes(wanted) && S.stats[wanted]) || {}
+  const kept = binnable ? record : null
   const result = releaseCommand(wanted)
   const left = S.stats[wanted]
+  if (held && !left) await changeBag($, (bag) => withItem(bag, 'Everstone'))
   // In the bin before it leaves the box
   const binned = kept ? await binRelease($, wanted, kept) : false
   // As releaseCommand left it, whatever a fresh read meanwhile brought back

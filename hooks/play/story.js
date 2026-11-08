@@ -114,7 +114,7 @@ async function saveStory($, story) {
 // A story trainer beaten: their beat moves on, done once its last trainer is, and Team Rocket
 // gives back what they stole. One beaten already, in another session, gives nothing again.
 // The battle over here, another session may start the beat again
-async function endFight($) {
+export async function endFight($) {
   const fight = await $.store.get('storyFight')
   if (fight?.by === S.sessionToken) await $.store.delete('storyFight')
 }

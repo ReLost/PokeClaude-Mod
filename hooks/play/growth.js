@@ -351,7 +351,7 @@ export function monGrew($, was) {
 export function buddyGrew($, name, was) {
   const level = levelOf(name)
   if (level === was) return
-  const evolution = levelEvolutionOf(name)
+  const evolution = S.stats[name]?.everstone ? null : levelEvolutionOf(name, S.nowMs)
   const ready = evolution && level >= evolution.level && was < evolution.level && !ownsKind(evolution.into)
   if (ready && S.autoEvolve) oweEvolution($, name, evolution.into)
   toast($, t('{name} grew to Lv. {level}!', { name: nameOf(name), level }) + (ready ? ' ' + t('It can evolve into {into} once you show it with /pokemon {key}.', { into: displayName(evolution.into), key: name }) : ''))

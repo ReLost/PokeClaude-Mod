@@ -12,11 +12,16 @@ import { t } from './i18n.js'
 
 const SEEN_SHADE = 0x9a9ab0
 const UNSEEN_SHADE = 0x4a4a5a
-// The characters a page's pictures may take, under the 100,000 a drawn tree may hold. A
-// mon's SVG takes up to 7,000 in color and about 500 as a silhouette. The map of Kanto under
-// the Pokédex, when shown, takes MAP_BUDGET of it.
+// The characters a page's cells may take, under the 100,000 a drawn tree may hold: each mon's
+// picture as the tree carries it, up to about 7,500 in color and 600 as a silhouette, and
+// CELL_CHARS more for its cell, its number, and the spot over it. The map of Kanto under the
+// Pokédex, when shown, takes its own length of it, and the rest of the tab, its entry, the
+// types, and Fast Travel, stays within the 20,000 left.
 export const PAGE_BUDGET = 80000
-export const MAP_BUDGET = 6000
+const CELL_CHARS = 450
+// The characters a picture takes in a drawn tree, as JSON, and a grid's cell with it
+export const drawnLength = (svg) => (svg ? JSON.stringify(svg).length : 0)
+export const cellLength = (svg) => drawnLength(svg) + CELL_CHARS
 
 // A character cell's width over its height on the desktop, and the rows the pane gives the
 // count, the arrows, and the entry around the grid
@@ -47,8 +52,8 @@ const pictureOf = (dex, key) => {
   return stillSvg(key, 'default', entry ? SEEN_SHADE : UNSEEN_SHADE)
 }
 
-// The dex in pages of at most fit mons, each page's pictures within budget
-export const dexPages = (dex, fit, budget = PAGE_BUDGET) => pagesWithin(DEX, fit, (key) => pictureOf(dex, key).length, budget)
+// The dex in pages of at most fit mons, each page's cells within budget
+export const dexPages = (dex, fit, budget = PAGE_BUDGET) => pagesWithin(DEX, fit, (key) => cellLength(pictureOf(dex, key)), budget)
 
 // A mon's cell: its number, its name once met, its picture, and its entry, the lines of
 // dexinfo.js after the first, with the entry's text from flavorLine

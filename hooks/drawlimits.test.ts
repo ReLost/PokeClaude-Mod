@@ -1,0 +1,143 @@
+import { test, expect, mock } from '../tests/kit.ts'
+import { run } from '../tests/helpers.ts'
+import { textOf } from '../tests/desktop.ts'
+import { DEX } from './dex.js'
+import { stillSvg } from './paint.js'
+import { CARD_KEYS } from './card.js'
+import { NEWS } from './news.js'
+import { withDayFolded } from './yearly.js'
+
+// A drawn tree may hold 100,000 characters, as JSON. Each tab here stays under it with room to
+// spare, in the save that draws it biggest: every mon caught, shiny, in Polish, its folds open.
+const LIMIT = 100000
+const MARGIN = 5000
+const sizeOf = (tree) => JSON.stringify(tree).length
+const SIZES = [[80, 60], [200, 120]]
+const FLAVOR = 'Gdy się złości, wyrzuca z siebie płomienie, które potrafią stopić nawet żelazo. Żyje w górach, z dala od ludzi, i rzadko schodzi do dolin, chyba że szuka pożywienia zimą.'
+const CAUGHT_AT = new Date(2026, 5, 1).getTime()
+
+function everyMonCaught(extra: Record<string, unknown> = {}) {
+  const dex = Object.fromEntries(DEX.map((key) => [key, { seen: CAUGHT_AT, caught: CAUGHT_AT, shiny: true }]))
+  const stats = Object.fromEntries(DEX.map((key) => [key, { xp: 125000, caught: true, parked: true, friendship: 255, nickname: 'Pączuś Żółwik' }]))
+  const dexFlavor = Object.fromEntries(DEX.map((key) => [key, FLAVOR]))
+  return { mon: 'charizard', dex, stats, dexFlavor, kantoMap: true, mapLegendOpen: true, dexTypesOpen: true, language: 'pl', ...extra }
+}
+
+// A desktop session at now on the save, which it reads and writes; reads counts each key read
+async function startedAt($, on, saved: Record<string, any>, now: number) {
+  const reads = new Map<string, number>()
+  const clock = mock.clock(on, { now })
+  on('store.get', ($, e) => {
+    reads.set(e.key, (reads.get(e.key) ?? 0) + 1)
+    return { value: saved[e.key] }
+  })
+  on('store.set', ($, e) => {
+    saved[e.key] = structuredClone(e.value)
+    return { value: undefined }
+  })
+  on('store.keys', () => ({ value: Object.keys(saved) }))
+  on('store.delete', ($, e) => {
+    delete saved[e.key]
+    return { value: undefined }
+  })
+  on('env.get', () => ({ value: undefined }))
+  on('http.fetch', () => ({ value: { status: 500, ok: false, headers: {}, text: '' } }))
+  on('session.start', () => ({ cwd: '/' }))
+  on('session.surfaces', () => ({ value: ['terminal', 'desktop'] }))
+  on('command.register', () => ({ value: undefined }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.close', () => ({ value: undefined }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('ui.log', () => ({ value: undefined }))
+  on('ui.blit', () => ({ value: {} }))
+  on('agent.list', () => ({ value: [] }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  return { clock, reads }
+}
+
+const mountTab = ($, requestId: string, [columns, rows]: number[]) =>
+  $.ui.mount({
+    plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId,
+    props: { title: requestId, isFocused: false, bodyColumns: columns, placement: 'dock', scroll: { offset: 0, bodyRows: rows }, view: {} },
+  })
+
+test('every page of the Pokédex stays under the limit with every mon caught shiny, the map, its legend, and the types open, in Polish', { timeoutMs: 300000 }, async ($, on) => {
+  const { clock } = await startedAt($, on, everyMonCaught(), new Date(2026, 11, 30, 15).getTime())
+  for (const size of SIZES) {
+    const view = await mountTab($, 'pokedex', size)
+    await clock.advance(200)
+    const total = Number(textOf(await view.drawn()).match(/Strona \d+ z (\d+)/)[1])
+    const sizes: number[] = []
+    for (let page = 0; page < total; page++) {
+      // The page's first mon picked, its entry shown under the grid
+      const first = JSON.stringify(await view.drawn()).match(/"press":"(dex-pick-[a-z-]+)"/)[1]
+      await view.post({ press: first }, { in: 'dex-row-0' })
+      await clock.advance(200)
+      const tree = await view.drawn()
+      expect(textOf(tree)).toContain(FLAVOR)
+      sizes.push(sizeOf(tree))
+      await view.press({ key: 'dex-next', in: 'dex-pager' })
+      await clock.advance(200)
+    }
+    console.log('Pokédex ' + size.join('x') + ': ' + total + ' pages, the biggest ' + Math.max(...sizes))
+    for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
+    await view.unmount()
+  }
+})
+
+test('the year in review draws as many new species as stay under the limit, with every mon new this year, the biggest first', { timeoutMs: 120000 }, async ($, on) => {
+  const biggest = DEX.toSorted((a, b) => stillSvg(b, 'default').length - stillSvg(a, 'default').length)
+  const dex = Object.fromEntries(biggest.map((key) => [key, { seen: CAUGHT_AT, caught: CAUGHT_AT }]))
+  const saved = everyMonCaught({ dex, lastYear: withDayFolded(null, { day: '2026-11-02', turns: 9, levels: { charizard: 40 } }).year })
+  const { clock } = await startedAt($, on, saved, new Date(2027, 0, 3, 12).getTime())
+  for (const size of SIZES) {
+    const view = await mountTab($, 'year', size)
+    await clock.advance(200)
+    const tree = await view.drawn()
+    const pictures = (JSON.stringify(tree).match(/"type":"Svg"/g) ?? []).length
+    console.log('Year ' + size.join('x') + ': ' + sizeOf(tree) + ', ' + pictures + ' pictures')
+    expect(pictures).toBeGreaterThan(3)
+    expect(sizeOf(tree)).toBeLessThan(LIMIT - MARGIN)
+    await view.unmount()
+  }
+})
+
+test("What's new draws the latest updates and points to /pokemon news for the rest, which lists them all", { timeoutMs: 60000 }, async ($, on) => {
+  const { clock } = await startedAt($, on, everyMonCaught(), new Date(2026, 11, 30, 15).getTime())
+  const view = await mountTab($, 'whatsnew', [80, 60])
+  await clock.advance(200)
+  const tree = await view.drawn()
+  const drawn = textOf(tree)
+  console.log("What's new: " + sizeOf(tree))
+  expect(drawn).toContain(NEWS[0].version)
+  expect(drawn).not.toContain(NEWS.at(-1).version)
+  expect(drawn).toContain('/pokemon news')
+  expect(sizeOf(tree)).toBeLessThan(LIMIT / 4)
+  expect(await run($, 'news')).toContain(NEWS.at(-1).version)
+})
+
+test("a gesture of your trainer on the Trainer Card draws the card alone, from the save read as it started", { timeoutMs: 60000 }, async ($, on) => {
+  // The tabs drawn again, by id, 'main' for the mon's pane and the band
+  const drawn: string[] = []
+  on('state.set', ($, e, next) => {
+    if (e.key === 'tab') drawn.push(e.id)
+    return next(e)
+  })
+  const { clock, reads } = await startedAt($, on, { mon: 'pikachu', trainer: 'Ash', stats: { pikachu: { xp: 8000, caught: true } } }, new Date(2026, 11, 30, 15).getTime())
+  await mountTab($, 'pokemon', [60, 30])
+  const card = await mountTab($, 'card', [80, 60])
+  await clock.advance(1000)
+  await card.post({ press: 'card-trainer' }, { in: 'card-trainer' })
+  await clock.advance(100)
+  const theme = 'cardTheme'
+  expect(CARD_KEYS).toContain(theme)
+  const readsBefore = reads.get(theme) ?? 0
+  drawn.length = 0
+  // The gesture's frames, eight of them, and the card at rest after
+  await clock.advance(3000)
+  console.log('GESTURE tab draws ' + drawn.join(',') + ' reads of ' + theme + ' ' + ((reads.get(theme) ?? 0) - readsBefore))
+  expect(drawn.filter((id) => id === 'card').length).toBeGreaterThan(4)
+  expect(drawn).not.toContain('main')
+  // Read once more at most, as the gesture ends
+  expect((reads.get(theme) ?? 0) - readsBefore).toBeLessThan(2)
+})

@@ -1,6 +1,17 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.81.0
+  "Three Polish holidays, in either language: Fat Thursday tosses pączki that feed twice as much, Dyngus Day splashes the scene and brings Water types, and Children's Day brings first forms, hatches Eggs twice as fast, and gives an Egg holding a gen 2 baby.":
+    "Trzy polskie święta, w obu językach: w Tłusty czwartek zamiast jagód lecą pączki, które karmią dwa razy mocniej, Śmigus-dyngus chlapie po scenie i sprowadza mony wodne, a Dzień Dziecka sprowadza pierwsze formy, kluje Jajka dwa razy szybciej i daje Jajko z maluchem z 2. generacji.",
+  "Your trainer rides a bicycle across the scene on a trip and once a day with the Bicycle on, holds an umbrella in the rain and wears a bobble hat in Winter, raises the ball a special catch was made with, a legend's in a shower of sparkles, and hops at each Trainer level. A click on them on the Trainer Card plays a gesture.":
+    "Twój trener przejeżdża przez scenę na rowerze podczas wycieczki i raz dziennie z włączonym Rowerem, w deszczu trzyma parasol, a w Zimę nosi czapkę z pomponem, unosi piłkę, którą złapałeś wyjątkowego mona, przy legendzie wśród deszczu iskierek, i podskakuje przy każdym poziomie trenera. Kliknięcie w niego na Karcie Trenera odtwarza gest.",
+  "Buddies play the games of their types most often, and two buddies share the berry's dropped half between them.":
+    "Buddy najczęściej bawią się w gry swoich typów, a dwóch buddy dzieli się połówką jagody, którą zostawia Twój mon.",
+  "The map's legend folds away under its title, the Trainer Card leaves your projects off, a new save starts in your system's language, and gen 2 sprites are fetched ahead, so evolving and hatching work offline.":
+    "Legenda mapy chowa się pod swoim tytułem, Karta Trenera nie pokazuje Twoich projektów, nowy zapis startuje w języku systemu, a sprite'y z 2. generacji pobierają się z wyprzedzeniem, więc ewolucja i wyklucie działają bez internetu.",
+  "Safer saves: a mon just caught is never lost to two sessions saving at once, a restore holds the other sessions off, and a long session backs up every hour. Plus fixes from a full check of the mod: the Pokédex stays within what a tab can draw, What's new shows the latest ten, and more.":
+    "Bezpieczniejszy zapis: świeżo złapany mon nie ginie, gdy dwie sesje zapisują naraz, przywracanie backupu wstrzymuje inne sesje, a długa sesja robi backup co godzinę. Do tego poprawki z pełnego przeglądu moda: Pokédex mieści się w tym, co zakładka może narysować, Co nowego pokazuje dziesięć najnowszych wydań i nie tylko.",
   // 0.80.0
   "Pokemon Mod speaks Polish: pick Polski in Settings, with /pokemon language pl, or in the corner of Professor Oak's welcome. The Polish follows the anime's Polish dub: Zespół R and their motto, Centrum Pokémon, the Elitarna Czwórka, and the types, the holidays, and a few key items in Polish.":
     "Pokemon Mod mówi po polsku: wybierz Polski w Ustawieniach, wpisz /pokemon language pl albo kliknij w rogu powitania Profesora Oaka. Polska wersja idzie za polskim dubbingiem: Zespół R i jego wierszyk, Centrum Pokémon, Elitarna Czwórka, a do tego polskie typy, święta i kilka przedmiotów kluczowych.",

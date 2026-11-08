@@ -13,6 +13,7 @@ import { note } from './journaling.js'
 import { applyMode } from './modes.js'
 import { panesChanged, SETTINGS_PANE_ID, tabsChanged } from './panes.js'
 import { toast } from './toasts.js'
+import { callTrainerScene } from './trainerwalking.js'
 import { claimed } from './saving.js'
 import { t } from '../i18n.js'
 
@@ -83,6 +84,7 @@ async function checkNow($) {
 
 async function reached($, step) {
   toast($, t('🎓 Trainer Lv. {level}! Open now: {opens}.', { level: step.level, opens: t(step.text) }))
+  callTrainerScene('levelup')
   note($, 'unlock', t('Trainer Lv. {level}: {opens}', { level: step.level, opens: t(step.text) }))
   for (const news of levelNews(step.level)) await oakTells($, news)
   // Cozy mode keeps the level, for what it sets aside to be told once it ends

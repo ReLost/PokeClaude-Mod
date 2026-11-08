@@ -4,7 +4,7 @@ import { movedDay } from './starters.js'
 import { S } from './state.js'
 import { DEFAULT_LOOK } from './trainer-art.js'
 import { walkAt, walkKindAt, walkRows } from './trainerwalk.js'
-import { callForCatch, callTrainerScene, callTrainerWalk, SCENE_WAIT_MS, stepTrainerWalk } from './play/trainerwalking.js'
+import { callForCaught, callTrainerScene, callTrainerWalk, SCENE_WAIT_MS, stepTrainerWalk } from './play/trainerwalking.js'
 import { nextToEarn } from './play/outfits.js'
 import { firstStarter } from './gyms.js'
 import { DEX } from './dex.js'
@@ -474,7 +474,7 @@ test('you walk onto the strip with a coffee the first turn of a morning and a to
   expect(S.trainerCalls.map((c) => c.kind)).toEqual(['torch'])
 })
 
-test('a badge won brings you over for a high five, the mon hopping as it lands, and a legend caught for a wave', () => {
+test('a badge won brings you over for a high five, the mon hopping as it lands, and a legend caught raises its ball', () => {
   Object.assign(S, { tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, hopStart: -100 })
   callTrainerScene('highfive')
   stepTrainerWalk()
@@ -483,10 +483,10 @@ test('a badge won brings you over for a high five, the mon hopping as it lands, 
   expect(S.hopStart).toBeGreaterThan(0)
   for (; S.trainerWalk && S.tick < 2000; S.tick++) stepTrainerWalk()
   expect(S.trainerWalk).toBeNull()
-  callForCatch('pidgey')
+  callForCaught({ mon: 'pidgey', variant: 'default' }, false)
   expect(S.trainerCalls).toEqual([])
-  callForCatch('mewtwo')
-  expect(S.trainerCalls.map((c) => c.kind)).toEqual(['wave'])
+  callForCaught({ mon: 'mewtwo', variant: 'default', ball: 'Master Ball' }, false)
+  expect(S.trainerCalls).toMatchObject([{ kind: 'catch', legend: true, ball: { top: 0x8a3ab8 } }])
 })
 
 test('through a battle with a trainer you stand beside the mon cheering, and walk off as it ends', () => {
@@ -541,13 +541,13 @@ test("five clicks on the empty spot under the starters' buttons bring Pikachu to
 
 test('a walk comes only while the band has the rows for it, and ends as the band loses them', () => {
   Object.assign(S, { tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, maxRows: walkRows() - 1 })
-  callTrainerScene('wave')
+  callTrainerScene('catch')
   stepTrainerWalk()
   expect(S.trainerWalk).toBeNull()
-  expect(S.trainerCalls.map((c) => c.kind)).toEqual(['wave'])
+  expect(S.trainerCalls.map((c) => c.kind)).toEqual(['catch'])
   S.maxRows = walkRows()
   stepTrainerWalk()
-  expect(S.trainerWalk).toMatchObject({ kind: 'wave' })
+  expect(S.trainerWalk).toMatchObject({ kind: 'catch' })
   S.maxRows = walkRows() - 1
   stepTrainerWalk()
   expect(S.trainerWalk).toBeNull()
@@ -600,28 +600,28 @@ test('a save loaded on your birthday earns the party hat as it loads', async ($,
   expect(saved.outfitsTold).toContain('birthday')
 })
 
-test("a high five or a wave goes ahead of the day's walk still waiting, which keeps its turn after it", () => {
+test("a high five or a ball raised goes ahead of the day's walk still waiting, which keeps its turn after it", () => {
   const morning = new Date(2026, 10, 6, 9).getTime()
   Object.assign(S, { nowMs: morning, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, choosing: false, maxRows: Infinity, wild: { mon: 'pidgey', phase: 'arriving' }, trainerCalls: [{ kind: 'coffee', at: morning }] })
   callTrainerScene('highfive')
-  callForCatch('mew')
-  expect(S.trainerCalls.map((c) => c.kind)).toEqual(['highfive', 'wave', 'coffee'])
+  callTrainerScene('catch')
+  expect(S.trainerCalls.map((c) => c.kind)).toEqual(['highfive', 'catch', 'coffee'])
   S.wild = null
   stepTrainerWalk()
   expect(S.trainerWalk.kind).toBe('highfive')
-  expect(S.trainerCalls.map((c) => c.kind)).toEqual(['wave', 'coffee'])
+  expect(S.trainerCalls.map((c) => c.kind)).toEqual(['catch', 'coffee'])
 })
 
-test("a call goes stale once its moment has passed: a high five or a wave after a while, the day's walk with its hours", () => {
+test("a call goes stale once its moment has passed: a high five or a ball raised after a while, the day's walk with its hours", () => {
   const morning = new Date(2026, 10, 6, 11, 59).getTime()
   Object.assign(S, { nowMs: morning, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, choosing: false, maxRows: Infinity, wild: { mon: 'pidgey', phase: 'arriving' }, trainerCalls: [{ kind: 'coffee', at: morning }] })
-  callTrainerScene('wave')
+  callTrainerScene('catch')
   stepTrainerWalk()
-  expect(S.trainerCalls.map((c) => c.kind)).toEqual(['wave', 'coffee'])
-  // Noon ends the morning's walk, and the wave waits no more than its while
+  expect(S.trainerCalls.map((c) => c.kind)).toEqual(['catch', 'coffee'])
+  // Noon ends the morning's walk, and the ball raised waits no more than its while
   S.nowMs = morning + 60 * 1000
   stepTrainerWalk()
-  expect(S.trainerCalls.map((c) => c.kind)).toEqual(['wave'])
+  expect(S.trainerCalls.map((c) => c.kind)).toEqual(['catch'])
   S.nowMs = morning + SCENE_WAIT_MS
   stepTrainerWalk()
   expect(S.trainerCalls).toEqual([])
@@ -668,13 +668,13 @@ test('two turns starting together call the day\'s walk once', async () => {
 
 test('a strip with room beside the mon on neither side keeps the trainer away, the call waiting', () => {
   Object.assign(S, { nowMs: new Date(2026, 10, 6, 9).getTime(), tick: 0, look: DEFAULT_LOOK, x: 3, columns: 30, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, choosing: false, maxRows: Infinity, trainerCalls: [] })
-  callTrainerScene('wave')
+  callTrainerScene('catch')
   stepTrainerWalk()
   expect(S.trainerWalk).toBeNull()
-  expect(S.trainerCalls.map((c) => c.kind)).toEqual(['wave'])
+  expect(S.trainerCalls.map((c) => c.kind)).toEqual(['catch'])
   S.columns = 60
   stepTrainerWalk()
-  expect(S.trainerWalk).toMatchObject({ kind: 'wave' })
+  expect(S.trainerWalk).toMatchObject({ kind: 'catch' })
   expect(S.trainerWalk.stop + 12).toBeLessThanOrEqual(60)
 })
 

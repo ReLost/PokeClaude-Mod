@@ -66,24 +66,58 @@ function nextRecent(slots, keep = null) {
 
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString()
 
-// Back the save up, unless the newest backup holds it already or is younger than gapMs.
-// Answers the folder, or null without one, and the recent slot written, or null.
+// A save whose box holds no mon, as a store file gone missing reads
+const boxEmpty = (data) => !data?.stats || typeof data.stats !== 'object' || Object.keys(data.stats).length === 0
+
+// Back the save up, unless the newest backup holds it already or is younger than gapMs, or a
+// restore is writing the save back. One made on a gap, as a session's start and its hours make,
+// keeps no empty box over a newest backup with mons in it, so a store file lost fills no ring.
+// Answers the folder, or null without one, the recent slot written, or null, and when the
+// newest backup before it was made, or null.
 export async function backUp($, { gapMs = 0, keep = null } = {}) {
   const dir = await backupDir($)
-  if (!dir) return { dir: null, slot: null }
+  if (!dir) return { dir: null, slot: null, newestAt: null }
   const now = await $.clock.now()
   const slots = await readSlots($, dir)
-  const data = await snapshot($)
   const newest = slots[0]
+  const newestAt = newest?.at ?? null
+  if (restoringOf(await $.store.get(RESTORED_KEY), now)) return { dir, slot: null, newestAt }
+  const data = await snapshot($)
   // A newest backup dated ahead of the clock, as a clock set wrong once leaves, isn't a recent one
-  if (newest && ((newest.at <= now && now - newest.at < gapMs) || JSON.stringify(newest.data) === JSON.stringify(data))) return { dir, slot: null }
+  if (newest && ((newest.at <= now && now - newest.at < gapMs) || JSON.stringify(newest.data) === JSON.stringify(data))) return { dir, slot: null, newestAt }
+  if (gapMs > 0 && newest && boxEmpty(data) && !boxEmpty(newest.data)) return { dir, slot: null, newestAt }
   const text = JSON.stringify({ at: now, data }, null, 2)
   const slot = nextRecent(slots, keep)
   await $.fs.write(dir + '/' + slot + '.json', text)
   const daily = 'daily-' + new Date(now).getDay()
   const kept = slots.find((b) => b.slot === daily)
   if (daily !== keep && (!kept || !sameDay(kept.at, now))) await $.fs.write(dir + '/' + daily + '.json', text)
-  return { dir, slot }
+  return { dir, slot, newestAt }
+}
+
+// A session open for hours backs the save up as a session starting does, once SESSION_GAP_MS
+// past the newest backup. When that is is kept, so the tick looks at the backups only then.
+let backupDue = 0
+export async function backUpWhenDue($) {
+  const now = await $.clock.now()
+  if (now < backupDue) return
+  const { slot, newestAt } = await backUp($, { gapMs: SESSION_GAP_MS })
+  const young = !slot && newestAt !== null && newestAt <= now && now - newestAt < SESSION_GAP_MS
+  backupDue = (young ? newestAt : now) + SESSION_GAP_MS
+}
+
+// The backups last listed in this session, each slot with when its backup was made, so a
+// restore typed by its slot can tell a backup written there since
+const listed = new Map()
+export function noteListed(slots) {
+  for (const { slot, at } of slots) listed.set(slot, at)
+}
+export const listedAt = (slot) => listed.get(slot)
+
+// A save loaded, as a session starts or a restore lands, has the backups looked at anew
+export function backupsLoaded() {
+  backupDue = 0
+  listed.clear()
 }
 
 // A backup kept for good before a version of the mod first runs, before-<version>, the save
@@ -125,6 +159,11 @@ export async function listBackups($) {
 export const RESTORED_KEY = 'restoredAt'
 // The stamp as saved, or null for none or one of another kind, compared by value
 export const restoredOf = (saved) => (typeof saved === 'number' ? saved : null)
+// While a restore writes the backup back key by key, RESTORED_KEY holds { restoring: when }, so
+// no session saves over it or loads it half written. One older than RESTORING_STALE_MS, as a
+// restore whose session closed partway leaves, holds nothing back.
+const RESTORING_STALE_MS = 60 * 1000
+export const restoringOf = (saved, now) => typeof saved?.restoring === 'number' && Math.abs(now - saved.restoring) < RESTORING_STALE_MS
 const KEPT_ON_RESTORE = [
   'trainerId', 'giftCode', 'redeemed', 'giftOpened', 'unlocked', 'masterBall', 'kudosOpened', 'friendVisits', 'bonds', 'buddyGift', 'tradesIn', 'buddyTaught',
   'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY, 'oakNotes', 'dexRated', 'oakCall', 'language',
@@ -143,10 +182,13 @@ export async function restore($, slot) {
   const savedTo = written ?? slots[0].slot
   const taken = (key) => !KEPT_ON_RESTORE.includes(key)
   try {
+    await $.store.set(RESTORED_KEY, { restoring: await $.clock.now() })
     for (const key of await $.store.keys()) if (taken(key) && !Object.hasOwn(restored.data, key)) await $.store.delete(key)
     for (const [key, value] of Object.entries(restored.data)) if (taken(key)) await $.store.set(key, value)
     await $.store.set(RESTORED_KEY, await $.clock.now())
   } catch (err) {
+    // Stopped partway, the save as the store holds it is loaded everywhere, nothing waiting on it
+    await $.store.set(RESTORED_KEY, await $.clock.now()).catch(() => null)
     throw Object.assign(new Error(String(err?.message ?? err)), { savedTo })
   }
   return { restored, savedTo }

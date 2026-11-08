@@ -113,6 +113,8 @@ const BABY_EVOLUTIONS = {
     { into: 'hitmonchan', level: 20, time: 'night' },
   ],
 }
+// Every baby an Egg can hold
+export const BABIES = Object.keys(BABY_EVOLUTIONS)
 // The baby an Egg holds in place of each gen 1 mon that has one
 export const BABY_OF = Object.fromEntries(
   Object.entries(BABY_EVOLUTIONS).flatMap(([baby, entries]) => entries.filter((e) => e.into !== 'togetic').map((e) => [e.into, baby])),
@@ -128,6 +130,9 @@ for (const [from, entries] of Object.entries(EVOLUTIONS)) {
 const parentOf = (mon) => PARENTS.get(BASE_FORM[mon] ?? mon)
 
 export const evolutionsOf = (mon) => EVOLUTIONS[mon] ?? BABY_EVOLUTIONS[mon] ?? []
+
+// Every mon the mon can still become, through each step of its family
+export const laterForms = (mon) => evolutionsOf(mon).flatMap((entry) => [entry.into, ...laterForms(entry.into)])
 
 // The evolution a level takes the mon to, at the time ms when one goes by the time of day,
 // or its first with no time given

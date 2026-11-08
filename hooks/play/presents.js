@@ -31,13 +31,27 @@ export async function wrap($, name, note = null) {
 }
 export const OPEN_HINT = ' for you! Press Open, or /pokemon open.'
 
-// Each event gives a present once a year, at the first session during it, given as given
-// (the event and its year), which waits wrapped until you open it
-export async function givePresent($, event, given) {
+// Whether this year's of the event is given or told already, as saved under key, each event's
+// name to its last year, so an event inside another, as a birthday in Halloween, leaves the
+// other's year as it was; if not, it's marked so now. Older versions kept only the last one,
+// under oldKey as "<event> <year>", which counts too, and is still kept for them.
+export async function yearDone($, key, oldKey, event, year) {
+  const saved = await $.store.get(key)
+  const years = saved && typeof saved === 'object' && !Array.isArray(saved) ? { ...saved } : {}
+  const old = String(await $.store.get(oldKey)).match(/^(.+) (\d+)$/)
+  if (old && years[old[1]] === undefined) years[old[1]] = Number(old[2])
+  if (years[event.name] === year) return true
+  await $.store.set(key, { ...years, [event.name]: year })
+  await $.store.set(oldKey, event.name + ' ' + year)
+  return false
+}
+
+// Each event gives a present once a year, at the first session during it, which waits wrapped
+// until you open it
+export async function givePresent($, event, year) {
   // Cozy mode sets presents aside, so the year's waits for another mode while the event lasts
   // A present holds items or an Egg, so it waits for the Bag to open too
-  if (S.cozy || !isOpen('bag') || (await $.store.get('eventGift')) === given) return
-  await $.store.set('eventGift', given)
+  if (S.cozy || !isOpen('bag') || (await yearDone($, 'eventGiftYears', 'eventGift', event, year))) return
   const told = await wrap($, event.name)
   toast($, '🎁 ' + told + (isAuto('open') ? '!' : t(OPEN_HINT)))
   note($, 'item', told)
@@ -55,12 +69,21 @@ export async function presentCommand($, wanted) {
   return { text: '🎁 ' + (await wrap($, name)) + t(OPEN_HINT) }
 }
 
-// The oldest present marked opening by this session, in the store, so no other session opens
-// it too. The store can't write only if unchanged, so the mark is read back: of two sessions
+// A present marked opening longer ago than an opening takes, as one whose session closed
+// partway leaves, is anyone's to open
+const OPENING_STALE_MS = 60 * 1000
+const openingStale = (present) => !Number.isFinite(present.openingAt) || S.nowMs - present.openingAt >= OPENING_STALE_MS
+
+// The oldest present, as read fresh, marked opening by this session, in the store, so no other
+// session opens it too: one not opening, or with leftOpening only one left opening by a session
+// gone. The store can't write only if unchanged, so the mark is read back: of two sessions
 // marking it at once, the one whose mark was written last opens it. Answers whether this
 // session did.
-export async function claimOpening($, presents) {
-  await $.store.set('presents', [{ ...presents[0], opening: S.sessionToken }, ...presents.slice(1)])
+export async function claimOpening($, { leftOpening = false } = {}) {
+  const presents = await savedPresents($)
+  const first = presents[0]
+  if (!first || (first.opening ? !openingStale(first) : leftOpening)) return false
+  await $.store.set('presents', [{ ...first, opening: S.sessionToken, openingAt: S.nowMs }, ...presents.slice(1)])
   S.presents = await savedPresents($)
   return S.presents[0]?.opening === S.sessionToken
 }
@@ -69,8 +92,8 @@ export async function claimOpening($, presents) {
 export async function openCommand($) {
   const presents = await savedPresents($)
   if (presents.length === 0) return { text: t('You have no present to open. Each event brings one, once a year.') }
-  if (S.opening || presents[0].opening) return { text: t('The present is opening already!') }
-  if (!(await claimOpening($, presents))) return { text: t('The present is opening already!') }
+  if (S.opening || (presents[0].opening && !openingStale(presents[0]))) return { text: t('The present is opening already!') }
+  if (!(await claimOpening($))) return { text: t('The present is opening already!') }
   S.opening = { start: S.tick }
   S.opened = null
   $.ui.invalidate('ui.render')
@@ -92,8 +115,8 @@ export function stepOpen($) {
   unwrap($, present).catch((err) => logOnce($, err))
 }
 
-// What's inside: an Egg holding one of its event's mons half the time while no Egg is
-// carried, and else one of its items
+// What's inside: an Egg holding one of its event's mons half the time, or at the event's own
+// odds, while no Egg is carried, and else one of its items
 const EGG_ODDS = 1 / 2
 const NO_GIFTS = { items: ['Rare Candy'], eggs: [] }
 async function unwrap($, present) {
@@ -111,9 +134,9 @@ async function unwrap($, present) {
     toast($, '💌 ' + present.note)
     note($, 'item', t('A note in the Mystery box: {note}', { note: present.note }))
   }
-  const { items, eggs } = giftsOf(present.event) ?? NO_GIFTS
+  const { items, eggs, eggOdds = EGG_ODDS } = giftsOf(present.event) ?? NO_GIFTS
   const inside = t('in the {present}', { present: presentName(present) })
-  if (eggs.length > 0 && !(await savedEgg($)) && Math.random() < EGG_ODDS) {
+  if (eggs.length > 0 && !(await savedEgg($)) && Math.random() < eggOdds) {
     const dex = await $.store.get('dex')
     if (S.opened) S.opened.found = t('an Egg')
     await foundEgg($, giftEgg(eggs, dex && typeof dex === 'object' ? dex : {}, Math.random), t('An Egg was {inside}!', { inside, present: presentName(present) }))

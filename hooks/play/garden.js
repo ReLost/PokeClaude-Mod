@@ -25,7 +25,8 @@ export function waterGarden() {
 }
 
 // The waterings counted here added, and with auto garden on the ripe plots picked and the
-// empty ones planted; saved only when it changed. The tabs draw again only once a plot looks
+// empty ones planted; saved only when it changed, onto the garden as saved by then, so a pick or
+// a plant another session wrote meanwhile stands. The tabs draw again only once a plot looks
 // different, planted, grown a stage, or picked, as every draw sends them all anew: the water
 // counted shows with that, or the tabs' next redraw.
 const looks = (garden) => garden.plots.map((p) => p.berry + stageOf(p)).join()
@@ -34,19 +35,25 @@ export async function tendGarden($) {
   const drops = S.gardenWater
   S.gardenWater = 0
   const saved = gardenOf(await $.store.get('garden'))
+  const watered = drops > 0 ? withWater(saved, drops) : saved
   // Ripe plots are picked by one of the open sessions: another picking them now, this one's
   // water waits for its next tending, the garden left as that session writes it
-  if (S.autoGarden && saved.plots.some(isRipe) && !(await claimed($, 'gardenClaim'))) {
+  if (S.autoGarden && watered.plots.some(isRipe) && !(await claimed($, 'gardenClaim'))) {
     S.gardenWater += drops
     return
   }
-  let garden = drops > 0 ? withWater(saved, drops) : saved
+  let garden = watered
+  // The plots auto garden picks or plants, the others taking only the water
+  const tended = (i) => S.autoGarden && (isRipe(watered.plots[i]) || watered.plots[i].berry === null)
   if (S.autoGarden) {
     for (const i of garden.plots.keys()) if (isRipe(garden.plots[i])) garden = await harvest($, garden, i)
     garden = { plots: garden.plots.map((p) => (p.berry === null ? { berry: pickSeed(Math.random()), water: 0 } : p)) }
   }
   S.garden = garden
   if (JSON.stringify(garden) === JSON.stringify(saved)) return
+  const now = withWater(gardenOf(await $.store.get('garden')), drops)
+  garden = { plots: now.plots.map((p, i) => (tended(i) ? garden.plots[i] : p)) }
+  S.garden = garden
   await $.store.set('garden', garden)
   // A plot grown to look different draws every tab, the Today strip and the Bag among them;
   // water alone draws the Garden tab, its drops counted as they come
@@ -76,7 +83,11 @@ export async function plantBerry($, berry) {
   return { text: t('You plant {berry} seeds. Each tool call that works waters them.', { berry: GARDEN_BERRIES[berry].item }) }
 }
 
+// The ripe plots are picked under the claim auto garden takes, read again once it's held, so
+// two sessions never pick them both
 export async function harvestGarden($) {
+  if (!gardenOf(await $.store.get('garden')).plots.some(isRipe)) return { text: t('Nothing is ripe yet.') }
+  if (!(await claimed($, 'gardenClaim'))) return { text: t('Another session is picking your berries now.') }
   let garden = gardenOf(await $.store.get('garden'))
   if (!garden.plots.some(isRipe)) return { text: t('Nothing is ripe yet.') }
   for (const i of garden.plots.keys()) if (isRipe(garden.plots[i])) garden = await harvest($, garden, i)

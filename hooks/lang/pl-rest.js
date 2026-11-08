@@ -321,7 +321,7 @@ export const PL_REST = {
   // The rest
   '{name} came in a trade from {from}': '{name} przybył z wymiany od {from}',
   'The ghost': 'Duch',
-  'What the marks on the map mean': 'Co znaczą oznaczenia na mapie',
+  'What the marks on the map mean': 'Co oznaczają znaki na mapie',
   Present: 'Prezent',
   // /pokemon new's failures
   "GitHub's hourly limit for anonymous requests is used up. Try again in a while.": 'Godzinny limit GitHuba na anonimowe zapytania się wyczerpał. Spróbuj za jakiś czas.',

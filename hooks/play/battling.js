@@ -6,7 +6,7 @@ import { isAlerted } from '../bubble.js'
 import { andList } from '../texts.js'
 import { callBuddy, canShowBuddy, COMBO_POWER, comboBuddy, helpers, helpingHand, isBuddyAsleep, isBuddyHome, joinCombo, startBuddyAttack, visitedBuddy } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
-import { pickWild, shinyRolled, tierOf, WILD_BUGS, wildWith } from '../dex.js'
+import { isCaught, pickWild, shinyRolled, tierOf, WILD_BUGS, wildWith } from '../dex.js'
 import { catchCommand, foeMoves, unmaskDitto, wildName } from '../encounter.js'
 import { startLevel } from '../evolutions.js'
 import { dropFor } from '../items.js'
@@ -35,7 +35,7 @@ import { forgetBonds } from './buddyvisits.js'
 import { smallToast, toast } from './toasts.js'
 import { focusOn } from '../focus.js'
 import { calmSpirit, spiritOf } from './story.js'
-import { callForCatch } from './trainerwalking.js'
+import { callForCaught } from './trainerwalking.js'
 import { itemName, t } from '../i18n.js'
 
 // How long Snorlax naps across a road before it wanders off on its own
@@ -141,7 +141,6 @@ export async function keepCaught($, caught) {
   // levels it grows with you
   const level = caught.level ?? startLevel(species)
   S.stats[species] = { xp: xpAt(level), caught: true, met: S.nowMs, ...(level > startLevel(species) ? { joined: level } : {}), ...(species === S.mon ? {} : { parked: true }) }
-  callForCatch(species)
   await saveRecords($, [species])
   // A new one of the kind starts its bonds over, whatever one released before had
   await forgetBonds($, species)
@@ -158,7 +157,10 @@ async function spendMasterBall($) {
 
 async function caughtFoe($, caught) {
   const name = displayName(caught.mon)
+  const dex = await $.store.get('dex')
+  const first = !isCaught(dex?.[caught.key])
   const kept = await keepCaught($, caught)
+  callForCaught(caught, first)
   if (caught.masterBall) spendMasterBall($).catch((err) => logOnce($, err))
   if (kept === 'back') toast($, t('Gotcha! {name} came back to you.', { name: nameOf(caught.mon) }))
   else if (kept === 'known') toast($, t("Gotcha! {name} was caught! {name} is already in your box, so it's marked in your Pokédex.", { name }))

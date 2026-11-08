@@ -84,9 +84,9 @@ export function tierEgg(dex, tier, random) {
 }
 
 // An event's present: an Egg holding one of its mons, base forms, one not caught yet when
-// there is one
+// there is one, as the mon that hatches, a baby where it has one
 export function giftEgg(mons, dex, random) {
-  const uncaught = mons.filter((key) => !isCaught(dex[key]))
+  const uncaught = mons.filter((key) => !isCaught(dex[BABY_OF[key] ?? key]))
   const pool = uncaught.length > 0 ? uncaught : mons
   const mon = pool[Math.floor(random() * pool.length)]
   const tier = tierOf(mon)

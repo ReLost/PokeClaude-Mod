@@ -8,6 +8,7 @@ import {
   babyEgg, canBreed, DAYCARE_FRIENDSHIP, DAYCARE_TURNS, daycareEgg, EGG_TURNS, eggOf, eggWords, HATCH_TICKS, newEgg,
 } from '../egg.js'
 import { SPRITES } from '../frames.js'
+import { activeEvent } from '../events.js'
 import { dropFor } from '../items.js'
 import { step } from '../motion.js'
 import { displayName } from '../names.js'
@@ -24,7 +25,7 @@ import { fetchedSprite, loadCustom } from './fetching.js'
 import { trainerIdOf } from './gifting.js'
 import { note, tally } from './journaling.js'
 import { tip } from './tips.js'
-import { countUp } from './saving.js'
+import { countUp, restoreSettled } from './saving.js'
 import { toast } from './toasts.js'
 import { t } from '../i18n.js'
 
@@ -87,8 +88,10 @@ export function daycarePair() {
 export const EGG_SAVE_TICKS = 5000 / TICK_MS
 export async function eggStep($) {
   if (!S.egg || S.egg.hatching || S.egg.ready || S.hatching) return
-  S.eggSteps += 1
-  S.egg = { ...S.egg, steps: S.egg.steps + 1 }
+  // An event like Children's Day counts each step more than once
+  const steps = activeEvent(S.nowMs)?.eggSteps ?? 1
+  S.eggSteps += steps
+  S.egg = { ...S.egg, steps: S.egg.steps + steps }
   S.eggSteppedAt = S.tick
   $.ui.invalidate('ui.render')
   if (S.egg.steps >= S.egg.total) await saveEggSteps($)
@@ -101,7 +104,8 @@ export async function saveEggSteps($) {
   const steps = S.eggSteps
   S.eggSteps = 0
   const egg = await savedEgg($)
-  if (!egg || egg.hatching || egg.ready) return
+  // Steps from before a restore don't walk the Egg it brought back
+  if (!egg || egg.hatching || egg.ready || !(await restoreSettled($))) return
   const next = { ...egg, steps: Math.min(egg.total, egg.steps + steps) }
   if (next.steps >= next.total) {
     next.ready = true
@@ -114,8 +118,10 @@ export async function saveEggSteps($) {
 }
 
 // The Egg's hatch claimed for this session: marked with its token and when, and read back, so of
-// two sessions hatching it at once only one does. Answers the Egg claimed, or null.
+// two sessions hatching it at once only one does, and never over an Egg a restore brought back.
+// Answers the Egg claimed, or null.
 export async function claimHatch($, egg) {
+  if (!(await restoreSettled($))) return null
   await $.store.set('egg', { ...egg, hatching: S.sessionToken, hatchAt: S.nowMs })
   const saved = await savedEgg($)
   return saved?.hatching === S.sessionToken ? saved : null
@@ -157,10 +163,11 @@ export function stepHatch($) {
   hatchEgg($, egg).catch((err) => logOnce($, err))
 }
 
-// The mon kept before the Egg goes, so a save failing between them loses no mon
+// The mon kept before the Egg goes, so a save failing between them loses no mon. The Egg goes
+// only while it is still the one hatching here, not one a restore brought back meanwhile.
 async function hatchEgg($, egg) {
   const kept = await keepCaught($, egg)
-  await $.store.delete('egg')
+  if ((await savedEgg($))?.hatching === S.sessionToken) await $.store.delete('egg')
   await countUp($, 'hatched')
   const name = egg.variant === 'shiny' ? t('shiny {name}', { name: displayName(egg.mon) }) : displayName(egg.mon)
   const joined = kept === 'back' ? t('{name} is back in your box.', { name: nameOf(egg.mon) }) : kept === 'known' ? t("{name} is in your box already, so it's marked in your Pokédex.", { name: displayName(egg.mon) }) : t('It joined your box.')

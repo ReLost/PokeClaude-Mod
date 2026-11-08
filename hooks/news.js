@@ -6,6 +6,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.81.0',
+    items: [
+      "Three Polish holidays, in either language: Fat Thursday tosses pączki that feed twice as much, Dyngus Day splashes the scene and brings Water types, and Children's Day brings first forms, hatches Eggs twice as fast, and gives an Egg holding a gen 2 baby.",
+      "Your trainer rides a bicycle across the scene on a trip and once a day with the Bicycle on, holds an umbrella in the rain and wears a bobble hat in Winter, raises the ball a special catch was made with, a legend's in a shower of sparkles, and hops at each Trainer level. A click on them on the Trainer Card plays a gesture.",
+      "Buddies play the games of their types most often, and two buddies share the berry's dropped half between them.",
+      "The map's legend folds away under its title, the Trainer Card leaves your projects off, a new save starts in your system's language, and gen 2 sprites are fetched ahead, so evolving and hatching work offline.",
+      "Safer saves: a mon just caught is never lost to two sessions saving at once, a restore holds the other sessions off, and a long session backs up every hour. Plus fixes from a full check of the mod: the Pokédex stays within what a tab can draw, What's new shows the latest ten, and more.",
+    ],
+  },
+  {
     version: '0.80.0',
     items: [
       "Pokemon Mod speaks Polish: pick Polski in Settings, with /pokemon language pl, or in the corner of Professor Oak's welcome. The Polish follows the anime's Polish dub: Zespół R and their motto, Centrum Pokémon, the Elitarna Czwórka, and the types, the holidays, and a few key items in Polish.",

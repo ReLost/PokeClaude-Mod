@@ -1,7 +1,7 @@
 import { isCaught } from './dex.js'
 import { displayName } from './names.js'
 import { toolLabel } from './stories.js'
-import { hours, shortDate, statsRow } from './texts.js'
+import { hours, shortDate } from './texts.js'
 import { counted } from './journal.js'
 import { t } from './i18n.js'
 import { withWorkday } from './workdays.js'
@@ -126,14 +126,23 @@ export function yearRows(view, dex, nameOf) {
   ].filter(Boolean)
 }
 
-// The year's rows in two groups, its mons and its work, a fact a row, for the Trainer Card
+// The year's rows in two groups, its mons and its work, a fact a row, for the Trainer Card,
+// which is made to be shared, so the projects worked on stay off it
 export function yearGroups(view, dex, nameOf) {
   const f = yearFacts(view, dex, nameOf)
   const rows = (pairs) => pairs.filter(([, value]) => value)
   return [
     ['Mons', rows([['Caught', [view.caught, f.fresh].filter(Boolean).join(', ')], ['Shiny', view.shiny], ['Hatched', view.hatched], ['Evolved', view.evolved], ['Favorite', f.favorite], ['Specials', f.specials]])],
-    ['Work', rows([['Turns', f.turns], ['Time', f.hours], ['Streak', f.streak], ['Busiest', f.busiest], ['Tools', f.tools], ['Projects', f.projects], ['Weather', f.weather]])],
+    ['Work', rows([['Turns', f.turns], ['Time', f.hours], ['Streak', f.streak], ['Busiest', f.busiest], ['Tools', f.tools], ['Weather', f.weather]])],
   ]
+}
+
+// The year's rows as lines, each label padded to the longest in the language picked and two
+// more, for /pokemon year and its pane
+export function yearLines(view, dex, nameOf) {
+  const rows = yearRows(view, dex, nameOf).map(([label, value]) => [t(label), value])
+  const width = Math.max(...rows.map(([label]) => label.length)) + 2
+  return rows.map(([label, value]) => label.padEnd(width) + value)
 }
 
 export const yearTitle = (view) => t('{year} in review', { year: view.year }) + sinceText(view)
@@ -141,7 +150,7 @@ export const yearTitle = (view) => t('{year} in review', { year: view.year }) + 
 // /pokemon year's answer
 export function yearText(view, dex, nameOf) {
   if (!view) return t('Nothing counted for this year yet. Finish a turn to start.')
-  return [yearTitle(view) + ':', ...yearRows(view, dex, nameOf).map(([label, value]) => statsRow(t(label), value))].join('\n')
+  return [yearTitle(view) + ':', ...yearLines(view, dex, nameOf).map((line) => '  ' + line)].join('\n')
 }
 
 // The journal's entry as a year ends, at its last second, like "2026 in review: 120 caught,

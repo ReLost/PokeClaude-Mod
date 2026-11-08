@@ -42,7 +42,7 @@ const LORE = {
   bondRide: { cozy: false, says: 'Piggyback rides! Their bond keeps growing: at 50 games, the buddy starts teaching your mon its moves.' },
   bondTeach: { cozy: false, says: 'Their bond is at its strongest: now and then, once a day at most, the buddy teaches your mon one of its own moves.' },
   buddyHelp: { cozy: true, says: () => 'Your buddies cheer your mon on in a fight: each lends a Helping Hand, 10% more to its moves' + (S.cozy ? '.' : ', and a buddy close to it and to you may join in with a move of its own.') },
-  buddyBerry: { cozy: true, says: 'With a buddy out, your mon eats the edges of its berry, still a full feed, and drops the middle for each buddy.' },
+  buddyBerry: { cozy: true, says: 'With a buddy out, your mon eats the edges of its berry, still a full feed, and drops the middle for its buddy, split in two when two are out.' },
   buddyGift: { cozy: false, says: 'A present from your buddy! Once a day a buddy may bring something for the Bag when it comes over to play.' },
   evolveWays: { cozy: true, says: "Not every mon evolves by level: some need a friendship of 220, some an evolution stone or a trade. Its card tells how far it is, and a ✨ Evolve button shows under its meters once it's ready." },
   favorite: { cozy: true, says: 'Your mon found its favorite berry! Each kind of mon has one, and it grows friendship twice as fast.' },

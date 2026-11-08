@@ -339,7 +339,7 @@ export const HELP = [
     ['box', "Every mon you've raised"],
     ['party', "Your party of 5, buddies among them, the rest coming out for subagents. party add or remove <mon> picks them, party up or down <mon> orders them, party auto lets the box's best come again, party picked keeps the party as it stands to pick from, party assign <agent> <mon> ties one to an agent type and party unassign <agent> takes it back. On the desktop the Party tab does it all"],
     ['dex [mon]', "The wild mons you've seen and caught. On the desktop it also opens the Pokédex as a grid"],
-    ['event', "The event on now, or the next one: Valentine's Day, Pokémon Day, April Fools, Halloween, Winter, New Year, and your birthday"],
+    ['event', "The event on now, or the next one: Fat Thursday, Valentine's Day, Pokémon Day, April Fools, Dyngus Day, Children's Day, Halloween, Winter, New Year, and your birthday"],
     ['choose', 'Choose your partner, Bulbasaur, Charmander, or Squirtle, as a save with no mon starts in Trainer mode'],
     ['birthday', 'Save your birthday, month first, like /pokemon birthday 12-03, for a party from the day before to the day after, and a present; off forgets it'],
     ['hatch', 'Hatch the Egg once it is ready. On the desktop its row has a Hatch button too'],
@@ -366,7 +366,7 @@ export const HELP = [
     ['card [name]', 'Save your Trainer Card as a web page in ~/.claude/pokemon-photos/trainer-cards, under your name if given; card simple saves the simple one, card png a picture of it to paste anywhere. card theme red, blue, yellow, gold, or default colors its frame. On the desktop the Card tab shows it, and its 📂 opens the photos and the cards'],
     ['backup', 'Back up the save now, in ~/.claude/pokemon-mod-backups. It also backs itself up as a session starts, before a release or a loss, and before each new version of the mod as before-<version>. The Settings tab\'s Save section has buttons for it'],
     ['check', "Look the save over: its mons, its Pokédex, and its backups, healthy or what's wrong named"],
-    ['restore [backup]', 'List the backups, or bring one back; the Settings tab\'s Save section does it with a button and a Yes'],
+    ['restore [backup]', 'List the backups, or bring one back, with confirm when its slot changed since listed; the Settings tab\'s Save section does it with a button and a Yes'],
   ]],
   ['Settings', [
     ['settings', 'Every setting at once; on the desktop a tab of its own, with a button for each'],

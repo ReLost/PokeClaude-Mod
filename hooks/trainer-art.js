@@ -354,7 +354,7 @@ export const CLOTHES = {
 export const CLOTHES_KEYS = Object.keys(CLOTHES)
 
 // A look's colors by letter
-function inks(look) {
+export function inks(look) {
   const [skin, skinShade] = SKINS[look.skin]
   const [hair, hairLight] = HAIR_COLORS[look.hairColor]
   const [cap, capShade] = CLOTHES[look.capColor]
@@ -404,6 +404,17 @@ export function trainerStamps(look, size, x = 0, y = 0) {
   return [PINS[look.pin][size], EXTRAS[look.extra][size], cap, front, pack.front?.[size] ?? [], straps, bodyRows(look, size), hair.back?.length ? hair.back : [], carried, packBack]
     .filter((rows) => rows.length > 0)
     .map(at)
+}
+
+// The hands as the body holds them at its sides, by size, the box each falls in either build,
+// and a look's stamps at x, y with the right one, or the left too, taken away, for a pose that
+// raises them: skin, or mittens. Only the big trainer has a left hand to free.
+const HANDS = { right: { big: { x: [21, 23], y: [18, 21] }, small: { x: [10, 11], y: [9, 10] } }, left: { big: { x: [0, 2], y: [18, 21] } } }
+export function handFreed(stamps, size, x = 0, y = 0, side = 'right') {
+  const freed = side === 'left' ? handFreed(stamps, size, x, y) : stamps
+  const box = HANDS[side][size]
+  const inBox = (px, py) => px >= x + box.x[0] && px <= x + box.x[1] && py >= y + box.y[0] && py <= y + box.y[1]
+  return freed.map((s) => ({ ...s, rows: s.rows.map((row, ry) => [...row].map((c, rx) => ('sSc'.includes(c) && inBox(s.x + rx, s.y + ry) ? '.' : c)).join('')) }))
 }
 
 const svgs = new Map()

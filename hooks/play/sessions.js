@@ -24,7 +24,7 @@ import { loadCustom } from './fetching.js'
 import { savedEgg } from './hatching.js'
 import { loadPartyPicks } from './loading.js'
 import { applyMode, modeBusy } from './modes.js'
-import { freshen, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
+import { freshen, lostFresh, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
 import { leaveBand, switchTo } from './switching.js'
 import { gymsOf, leagueStateOf } from '../gyms.js'
 import { caughtCountOf } from '../dex.js'
@@ -32,7 +32,7 @@ import { panesChanged, registerCommand, retitleTabs, tabsChanged, tabsShowing } 
 import { errandsOf } from '../errands.js'
 import { storyOf } from '../story.js'
 import { toast } from './toasts.js'
-import { RESTORED_KEY, restoredOf } from '../backups.js'
+import { RESTORED_KEY, restoredOf, restoringOf } from '../backups.js'
 import { reloadSave } from './trainer.js'
 import { focusOf, focusOn } from '../focus.js'
 import { loadTrip, tellFastTravel } from './routing.js'
@@ -140,8 +140,11 @@ async function followPick($) {
 const BONUS_SYNC_TICKS = 10000 / TICK_MS
 export async function syncSessions($) {
   // A backup another session restored is loaded here too, before anything here is saved over
-  // it; an evolution, a hatch, or a present opening finishes first
-  const restored = restoredOf(await $.store.get(RESTORED_KEY))
+  // it; an evolution, a hatch, or a present opening finishes first. One still being written back
+  // is waited for, nothing read from it.
+  const mark = await $.store.get(RESTORED_KEY)
+  if (restoringOf(mark, S.nowMs)) return
+  const restored = restoredOf(mark)
   if (restored !== S.restoredSeen && !S.evolving && !S.hatching && !S.opening) {
     await reloadSave($)
     toast($, t('The save was restored from a backup in another session.'))
@@ -159,8 +162,14 @@ export async function syncSessions($) {
   const saved = await $.store.get('stats')
   // What the shown mon evolved into matters only once its record is gone
   const evolved = saved?.[S.mon] ? null : await $.store.get('evolved')
+  const lost = saved && typeof saved === 'object' ? await lostFresh($, saved, Object.keys(S.stats)) : []
   // Nothing may await between this check and acting on what was read
   if (statSaving > 0 || writes !== statWrites) return
+  // A mon met here moments ago that another session's save took out goes back in
+  if (lost.length > 0) {
+    await saveRecords($, lost)
+    return
+  }
   // Evolved in another session, the shown mon evolves here too. Released, it starts over.
   if (!saved?.[S.mon]) {
     const into = evolved?.[S.mon]
@@ -207,11 +216,14 @@ async function syncBonuses($) {
   S.syncOn = (await $.store.get('sync')) === true
   S.nuzlockeOn = (await $.store.get('nuzlocke')) === true
   S.mapOn = (await $.store.get('kantoMap')) === true
-  // The Today strip's and the Pokédex's types' folds as any session last left them
+  // The Today strip's, the Pokédex's types', and the map's legend's folds as any session last
+  // left them
   S.todayOpen = (await $.store.get('todayOpen')) === true
   const typesOpen = (await $.store.get('dexTypesOpen')) === true
-  if (typesOpen !== S.dexTypesOpen) panesChanged()
+  const legendOpen = (await $.store.get('mapLegendOpen')) === true
+  if (typesOpen !== S.dexTypesOpen || legendOpen !== S.mapLegendOpen) panesChanged()
   S.dexTypesOpen = typesOpen
+  S.mapLegendOpen = legendOpen
   // A trip another session began or ended, and the places it worked a day at
   await loadTrip($)
   S.bikeOn = (await $.store.get('bicycle')) !== false

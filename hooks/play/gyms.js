@@ -132,6 +132,9 @@ export const showMoment = (gym, won, ticks = MOMENT_TICKS) => (S.gymMoment = { k
 async function winGym($, gym) {
   S.wild = null
   showMoment(gym, true)
+  // Before anything is awaited, so the tick can't send the cheer off first; a badge won already
+  // here has none
+  if (!S.gyms[gym.key]) callTrainerScene('highfive')
   const now = await $.clock.now()
   const before = await loadGyms($)
   if (before[gym.key]) {
@@ -145,7 +148,6 @@ async function winGym($, gym) {
   S.gyms = won
   await $.store.set('gyms', won)
   await oakTells($, badgeNews(gym))
-  callTrainerScene('highfive')
   const learned = tm ? await giveTm($, gym, S.mon) : null
   const tmWords = learned ? ' ' + t('With their TM, {learned}.', { learned }) + ' 💿' : tm ? '' : ' ' + t('Their TM waits for you until your Bag opens.')
   toast($, t('You beat Leader {leader} and earned the {badge} Badge!', { leader: gym.leader, badge: gym.badge }) + ' 🏅' + tmWords)

@@ -55,6 +55,8 @@ export const S = {
   travelPick: null,
   // The Pokédex tab's progress by type shown, saved
   dexTypesOpen: false,
+  // The map's legend shown under it, saved
+  mapLegendOpen: false,
   // The ids of the tabs beside the mon's open now, as play/panes.js opens them and ui.close shuts them
   openTabs: new Set(),
   // The trainer and pane size the big row was decided for, and the rows it takes, 0 for none
@@ -364,6 +366,10 @@ export const S = {
   // waiting in turn for the strip to be clear, as play/trainerwalking.js keeps them
   trainerWalk: null,
   trainerCalls: [],
+  // The gesture your trainer plays on the Trainer Card, { kind, start, drawn }, or null, and the
+  // next one a click plays, by its place in play/cardpane.js's turn
+  cardGesture: null,
+  cardGestureNext: 0,
   // The day each of the day's walks was had, as last read, so a turn after it reads nothing
   walksHad: null,
   // The backup a Restore in the Settings tab asks to bring back, till its Yes, or null

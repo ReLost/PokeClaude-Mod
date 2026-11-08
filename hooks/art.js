@@ -15,6 +15,13 @@ export const BERRIES = [
   { name: 'razz berry', emoji: '🍓', rows: ['.kkkk.', '.bBBb.', 'bBhBBb', 'bBBhBb', '.bBBb.', '..bb..'], colors: { k: LEAF_COLOR, b: 0x8e1240, B: 0xd81b60, h: 0xff7aa8 } },
   { name: 'sitrus berry', emoji: '🍋', rows: ['...k..', '.bbbb.', 'bhBbBb', 'bBBbBb', 'bBBbBb', '.bbbb.'], colors: { k: LEAF_COLOR, b: 0xc9a400, B: 0xfdd835, h: 0xfff59d } },
 ]
+// Fat Thursday's pączek, tossed in place of every berry that day and filling twice as much as
+// one, worth two: a berry's size, its glaze and candied orange peel on top. k peel, b crust,
+// B dough, h glaze.
+export const PACZEK = {
+  name: 'pączek', emoji: '🍩', worth: 2, rows: ['..kk..', '.hhhh.', 'bhhhhb', 'bBhBBb', 'bBBBBb', '.bbbb.'],
+  colors: { k: 0xf08a2a, b: 0x8a4a1a, B: 0xd8963e, h: 0xfff4e0 },
+}
 // Colors the band draws straight on the terminal background, one set per theme
 export const INKS = {
   dark: {

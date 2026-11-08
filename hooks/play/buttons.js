@@ -6,7 +6,7 @@ import { attackCommand, battleWait } from '../commands.js'
 import { catchCommand } from '../encounter.js'
 import { JOURNAL_FILTERS } from '../journal.js'
 import { filledIcons, STAT_ICONS } from '../meters.js'
-import { feed, nextBerry, pet } from '../motion.js'
+import { eventBerry, feed, nextBerry, pet } from '../motion.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { isFainted, isHealing, markActive } from '../status.js'
@@ -30,6 +30,7 @@ import { probeFault } from './probe.js'
 import { challengeReady } from './gyms.js'
 import { backupCommand, cardPngCommand, cardThemeCommand, openCard, openFolderReply, restoreCommand, saveCardCommand } from './trainer.js'
 import { photosDir } from './photo.js'
+import { nextCardGesture } from './cardpane.js'
 import { backupDir, listBackups } from '../backups.js'
 import { startDrawPerf, stopDrawPerf } from './drawperf.js'
 import { lookInTurn, pressLook, saveLook } from './looking.js'
@@ -296,13 +297,13 @@ export function evolveButtons(elements, bag, beside = false) {
 
 // On the desktop a meter that isn't full has a button beside it, pressed as /pokemon feed
 // or pet <mon> is. The feed button shows the berry it tosses next: for the mon on show the
-// garden's best in the bag as last read, as a feed takes it first.
+// garden's best in the bag as last read, as a feed takes it first, or the event's treat.
 
 export function careButtons(elements) {
   return (key, name) => {
     if (filledIcons(key, name) === STAT_ICONS || clientsDown()) return null
     const verb = key === 'food' ? 'feed' : 'pet'
-    const berry = (name === S.mon && gardenBerryIn(S.bagRead?.bag)) || nextBerry(name)
+    const berry = (name === S.mon && !eventBerry() && gardenBerryIn(S.bagRead?.bag)) || nextBerry(name)
     const label = key === 'food' ? berry.emoji : METER_STYLES.emoji.happiness.icon
     return buttonsClient(elements, 'care-' + verb + '-' + name, [{ key: verb + '-' + name, label, plain: true }])
   }
@@ -327,7 +328,8 @@ export function touchSpots({ Client }) {
 // /pokemon pane does.
 export async function pressButton($, key) {
   await catchUpBeat($).catch((err) => logOnce($, err))
-  panesChanged()
+  // A click on the trainer on the card plays a gesture, which redraws the card alone
+  if (key !== 'card-trainer') panesChanged()
   // The sessions' mark only names them
   if (key === 'sessions-info') return
   if (key.startsWith('friend-') || key.startsWith('gift-')) return pressFriends($, key)
@@ -429,9 +431,11 @@ export async function pressButton($, key) {
 }
 
 // The Trainer Card's buttons: its tab opened, the full card opened, saved, or taken as a
-// picture, its frame's color, and the photos' folder with the cards' in it
+// picture, its frame's color, the photos' folder with the cards' in it, and a click on your
+// trainer, which plays a gesture
 async function pressCard($, key) {
   if (key === 'open-card') await openCardPane($, true)
+  else if (key === 'card-trainer') nextCardGesture()
   else if (key === 'card-full') replyToast($, (await openCard($)).text)
   else if (key === 'card-png') replyToast($, (await cardPngCommand($)).text)
   else if (key === 'card-save-simple' || key === 'card-save-full') replyToast($, (await saveCardCommand($, key === 'card-save-simple')).text)
@@ -576,6 +580,10 @@ async function pressPages($, key) {
   if (key === 'dex-types-fold') {
     S.dexTypesOpen = (await $.store.get('dexTypesOpen')) !== true
     await $.store.set('dexTypesOpen', S.dexTypesOpen)
+    panesChanged()
+  } else if (key === 'dex-legend-fold') {
+    S.mapLegendOpen = (await $.store.get('mapLegendOpen')) !== true
+    await $.store.set('mapLegendOpen', S.mapLegendOpen)
     panesChanged()
   } else if (key.startsWith('dex-pick-')) {
     S.dexPicked = key.slice('dex-pick-'.length)

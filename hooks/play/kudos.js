@@ -80,7 +80,9 @@ async function openOne($, typed) {
   const opened = openedCodesOf(await $.store.get('kudosOpened'), today)
   if (opened.some((r) => r.code === found.code)) return { text: t('You opened that one already.') }
   await $.store.set('kudosOpened', [...opened, { code: found.code, on: today }])
-  const turns = Math.min(SOOTHE_TURNS, (Number(await $.store.get('soothe')) || 0) + KUDOS_TURNS)
+  // Added up to a Soothe Bell's turns, never cutting more left from bells
+  const left = Number(await $.store.get('soothe')) || 0
+  const turns = Math.max(left, Math.min(SOOTHE_TURNS, left + KUDOS_TURNS))
   await $.store.set('soothe', turns)
   S.sootheTurns = turns
   S.comfortUntil = S.tick + HEART_TICKS

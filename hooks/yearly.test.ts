@@ -2,7 +2,9 @@ import { test, expect, mock } from '../tests/kit.ts'
 import { run, working } from '../tests/helpers.ts'
 import { cardHtml } from './card.js'
 import { displayName } from './names.js'
-import { seededYear, withDayFolded, yearText, yearView } from './yearly.js'
+import { seededYear, withDayFolded, yearLines, yearText, yearView } from './yearly.js'
+import { S } from './state.js'
+import { t } from './i18n.js'
 
 const day = (date: string, extra: Record<string, any> = {}) => ({ day: date, turns: 0, caught: 0, hatched: 0, evolved: 0, levels: {}, ...extra })
 
@@ -52,15 +54,31 @@ test('/pokemon year tells the year in rows, a partial year since when it was cou
   const dex = { gengar: { seen: 1, caught: new Date(2026, 9, 29).getTime() } }
   expect(yearText(view, dex, displayName)).toBe([
     '2026 in review (counted since Oct 29):',
-    '  Mons        3 caught, 1 new species',
-    '  Favorite    Gengar, +2 levels',
-    '  Work        61 turns over 1 day, 2 h with Claude',
-    '  Streak      1 day in a row; busiest Oct 29, 61 turns',
-    '  Tools       Read 1,203 · translate (skill) 4 · search (github) 2',
-    '  Projects    my-app 60 · side-project 1',
-    '  Specials    Snorlax',
-    '  Weather     1 rain, 2 Bugs fixed',
+    '  Mons      3 caught, 1 new species',
+    '  Favorite  Gengar, +2 levels',
+    '  Work      61 turns over 1 day, 2 h with Claude',
+    '  Streak    1 day in a row; busiest Oct 29, 61 turns',
+    '  Tools     Read 1,203 · translate (skill) 4 · search (github) 2',
+    '  Projects  my-app 60 · side-project 1',
+    '  Specials  Snorlax',
+    '  Weather   1 rain, 2 Bugs fixed',
   ].join('\n'))
+})
+
+test("the year's labels pad to the longest in the language picked and two more, in Polish too", () => {
+  const view = withDayFolded(null, day('2026-10-29', { turns: 61, caught: 3, levels: { gengar: 2 }, tools: { Read: 12 }, projects: { 'my-app': 60 }, specials: { snorlax: 1 }, rains: 1 })).year
+  const dex = { gengar: { seen: 1, caught: new Date(2026, 9, 29).getTime() } }
+  S.language = 'pl'
+  try {
+    const labels = ['Mons', 'Favorite', 'Work', 'Streak', 'Tools', 'Projects', 'Specials', 'Weather'].map((label) => t(label))
+    const width = Math.max(...labels.map((label) => label.length)) + 2
+    const lines = yearLines(view, dex, displayName)
+    expect(lines.map((line) => line.slice(0, width))).toEqual(labels.map((label) => label.padEnd(width)))
+    for (const line of lines) expect(line[width]).not.toBe(' ')
+    expect(yearText(view, dex, displayName).split('\n').slice(1)).toEqual(lines.map((line) => '  ' + line))
+  } finally {
+    S.language = 'en'
+  }
 })
 
 test('an answered turn tallies its time, project, and tools, and the next day folds the last into the year', async ($, hooks) => {
@@ -140,9 +158,11 @@ test('the year in review opens behind the mon\'s pane once, the first desktop se
   expect(opened).not.toContain('year')
 })
 
-test('the Trainer Card shows the year so far, its mons and its work apart', () => {
+test('the Trainer Card shows the year so far, its mons and its work apart, the projects worked on left off it', () => {
   const at = new Date(2026, 10, 2, 12).getTime()
-  const html = cardHtml({ day: day('2026-11-02', { turns: 9, caught: 2 }) }, at)
+  const html = cardHtml({ day: day('2026-11-02', { turns: 9, caught: 2, projects: { 'secret-project': 9 } }) }, at)
+  expect(html).not.toContain('secret-project')
+  expect(html).not.toContain('Projects')
   expect(html).toContain('2026 in review (counted since Nov 2)')
   expect(html).toContain('<div><h3>Mons</h3><dl><dt>Caught</dt><dd>2</dd>')
   expect(html).toContain('<div><h3>Work</h3><dl><dt>Turns</dt><dd>9 turns over 1 day</dd><dt>Time</dt><dd>0 min with Claude</dd>')

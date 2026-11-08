@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { itemName, plural, t } from './i18n.js'
+import { itemName, languageOfLocale, plural, t } from './i18n.js'
 import { TYPE_FORMS, typePl } from './lang/types-pl.js'
 import { itemCase } from './lang/items-pl.js'
 import { PL } from './lang/pl.js'
@@ -93,6 +93,10 @@ test('every unlock the Trainer Card tells of is named in Polish, and as saved in
   } finally {
     S.language = 'en'
   }
+})
+
+test("a new save speaks the system's language, Polish for a Polish locale and English for any other", () => {
+  expect(['pl-PL', 'pl', 'PL_pl', 'en-US', 'de-DE', '', undefined].map(languageOfLocale)).toEqual(['pl', 'pl', 'pl', 'en', 'en', 'en', 'en'])
 })
 
 test("a Polish count's word: one, a few, or many, 12 to 14 counting as many", () => {

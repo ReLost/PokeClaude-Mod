@@ -65,7 +65,10 @@ Bulbasaur, Charmander, or Squirtle, each showing off its move in turn.
 Make your trainer as you start, and change the look any time with 🎨 on the Trainer Card or
 `/pokemon look`: pick each part or roll the dice, and keep your favorite looks as presets. Your
 trainer stands on your Trainer Card and now and then walks over to your mon: with a coffee in
-the morning, to celebrate a badge, or to cheer through a battle.
+the morning, to celebrate a badge, or to cheer through a battle. They ride by on a bicycle for a
+Fast Travel trip, raise the ball over a special catch, the one they caught it in, with a shower
+of sparkles for a legend, hop at a new Trainer level, wear a bobble hat in Winter and hold an
+umbrella in the rain, and gesture when clicked on the card.
 
 New clothes, hairstyles, and accessories come as you play: from Trainer levels, gym leaders,
 the story, your Pokédex, the journey, the year's holidays, and friends. Professor Oak tells you
@@ -141,15 +144,16 @@ the top.
 
 ![Earned along the way: the Old and Super Rods, an Ultra Ball, HM Surf, and the Bicycle](docs/journey.svg)
 
-Each day of work takes you to the next of Kanto's 25 places, from Route 1 to Cerulean Cave.
-Its scenery stands behind your mon and its buddies, its wild mons turn up more often, and some
+Each day of work takes you to the next of Kanto's 25 places, from Route 1 to Cerulean Cave. Its
+scenery stands behind your mon and its buddies, its wild mons turn up more often, and some
 places have more: a legend, water to fish in, a night sky of their own, or someone blocking the
 road. Days off skip nothing, as only the days you work move you on. Along the way, key items
-come with your badges, the species you catch, the story, and your streak of work: better balls, rods,
-HMs, and a Bicycle, each told by Professor Oak as it comes. `/pokemon map` lists the places, and a map of Kanto shows in the Pokédex or
-its own Map tab. The first time a place you've worked a day at holds something for you, someone
-to meet, the story, or a place the Silph Scope or the Safari Pass opens, Fast Travel takes you on a trip a day to any place
-you've worked at, for its wild Pokémon and fishing, and the story and the errands waiting there.
+come with your badges, the species you catch, the story, and your streak of work: better balls,
+rods, HMs, and a Bicycle, each told by Professor Oak as it comes. `/pokemon map` lists the
+places, and a map of Kanto shows in the Pokédex or its own Map tab. The first time a place
+you've worked a day at holds something for you, someone to meet, the story, or a place the Silph
+Scope or the Safari Pass opens, Fast Travel takes you on a trip a day to any place you've worked
+at, for its wild Pokémon and fishing, and the story and the errands waiting there.
 
 ### People along the way
 
@@ -211,17 +215,19 @@ than any other.
 
 ![Presents for Halloween, Winter, and a Mystery box](docs/presents.svg)
 
-Holidays through the year, and your birthday, change the wild mons and dress the scene, and
-each brings a present once a year. Once a day you can also send a friend a Mystery box, and any
-time trade them a mon as a code, which evolves on arrival if it's one that evolves by trade.
+Holidays through the year (Poland's Fat Thursday, Dyngus Day, and Children's Day among them) and
+your birthday change the wild mons and dress the scene, and each brings a present once a year.
+Once a day you can also send a friend a Mystery box, and any time trade them a mon as a code,
+which evolves on arrival if it's one that evolves by trade.
 
 ### Keeping it calm
 
 The Today strip at the top of the desktop's Pokémon tab tells the day at a glance: where you
-are, the day's quests, your streak, the errand under way, and what the next Trainer level opens. Toasts that come together come out as
-one, and Settings, which you can search, can keep only the important ones. When you need to
-concentrate, focus keeps wild mons and story battles away for 30, 60, or 120 minutes, the pane
-quiet the while: its buttons as icons, the Today strip down to Today and its ▾, and the minutes left over the 🎧.
+are, the day's quests, your streak, the errand under way, and what the next Trainer level opens.
+Toasts that come together come out as one, and Settings, which you can search, can keep only the
+important ones. When you need to concentrate, focus keeps wild mons and story battles away for
+30, 60, or 120 minutes, the pane quiet the while: its buttons as icons, the Today strip down to
+Today and its ▾, and the minutes left over the 🎧.
 
 ### Autopilot
 
@@ -231,11 +237,11 @@ rest of caring for your mon stays yours.
 
 ### In Polish
 
-The mod speaks English or Polish: pick it in Settings, with `/pokemon language pl`, or from the
-corner of Professor Oak's welcome. The Polish follows the anime's Polish dub where it has words
-of its own, Zespół R, Centrum Pokémon, the Elitarna Czwórka, and Jessie and James's motto, and
-the types, the holidays, and a few key items speak Polish too, while mons, moves, and places
-keep their names.
+The mod speaks English or Polish: a new save starts in your system's language, and you can
+switch in Settings, with `/pokemon language pl`, or from the corner of Professor Oak's welcome.
+The Polish follows the anime's Polish dub where it has words of its own, Zespół R, Centrum
+Pokémon, the Elitarna Czwórka, and Jessie and James's motto, and the types, the holidays, and a
+few key items speak Polish too, while mons, moves, and places keep their names.
 
 ## Commands
 
@@ -254,7 +260,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `sleep` | Tuck it in so its meters drain slower, or wake it |
 | `stats` | Its level, XP, evolution, meters, and friendship, and once found its favorite berry and tricks |
 | `nickname <name>` | Give it a nickname |
-| `buddy <mon>`, `buddy off [mon]` | Show a mon of Lv. 30+ beside yours, one of your party's five, or put one or all away. A buddy comes over to your mon's strip now and then to play a game, most often one of its type or your mon's, spar, or bring a gift, and to cheer, comfort, and greet, gets the half of each berry your mon drops for it, naps under it, and cheers it on in a fight, each buddy adding 10% to its moves. Every game they finish grows their bond: at 10 they dance, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon one of its moves now and then |
+| `buddy <mon>`, `buddy off [mon]` | Show a mon of Lv. 30+ beside yours, one of your party's five, or put one or all away. A buddy comes over to your mon's strip now and then to play a game, most often one of its type or your mon's, spar, or bring a gift, and to cheer, comfort, and greet, gets the half of each berry your mon drops for it, split with another buddy out, naps under it, and cheers it on in a fight, each buddy adding 10% to its moves. Every game they finish grows their bond: at 10 they dance, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon one of its moves now and then |
 | `center` | Get its HP back at a Pokémon Center |
 | `revive [mon]` | Take a fainted mon to a Pokémon Center |
 | `evolve [mon]`, `stop` | Evolve with a stone, a trade, or friendship, pick what Eevee becomes, or cancel |
@@ -276,10 +282,10 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | --- | --- |
 | `box` | Every mon you've raised; on the desktop the Box tab |
 | `dex [mon]` | The mons you've seen and caught, and the mon of the day |
-| `map`, `map on`, `map off` | Kanto's places, a new one each day of work, and each one's mons caught; `on` shows the map under the Pokédex tab, `off` behind a Map button there that opens it in a tab of its own; a legend under the map says what its dots and rings mean |
+| `map`, `map on`, `map off` | Kanto's places, a new one each day of work, and each one's mons caught; `on` shows the map under the Pokédex tab, `off` behind a Map button there that opens it in a tab of its own; a legend under the map, folded till you open it, says what its dots and rings mean |
 | `photo` | A photo of the scene as it is now, saved as a page under `~/.claude/pokemon-photos` and opened; the 📷 at the pane's foot does it too |
 | `travel <place>`, `travel back` | Fast Travel, once a place you've worked a day at holds something for you, or once you've worked a day at each of the 25: a trip a day to a place worked at, for its wild Pokémon and fishing, and back to the journey |
-| `bicycle on`, `bicycle off` | Ride the Bicycle once a 15-day streak brings it (on by default): wild mons every 15 to 30 minutes of work, or every 20 to 40 with it off |
+| `bicycle on`, `bicycle off` | Ride the Bicycle once a 15-day streak brings it (on by default): wild mons every 15 to 30 minutes of work, or every 20 to 40 with it off, which also stops your trainer's afternoon ride |
 | `party`, `party add <mon>`, `party remove <mon>` | Your party, up to 5, its buddies among them, the rest coming out for subagents, and who each works for; on the desktop the 👥 Party tab shows them with the mon on show, their HP, and buttons to heal, order, assign, and make one a buddy |
 | `party up <mon>`, `party down <mon>`, `party auto`, `party picked` | Order the picks, or let the box's best come out again, or pick them yourself |
 | `party assign <agent> <mon>`, `party unassign <agent>` | Send the same mon out for every subagent of a type, like `explore`, or stop |

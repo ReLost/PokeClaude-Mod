@@ -28,6 +28,7 @@ import { announceUnlocks, crewXp, gainXp, settleOwed, teachMoves } from './play/
 import { eggStep, eggTurn, saveEggSteps } from './play/hatching.js'
 import { nameTrainer } from './play/onboarding.js'
 import { loadSave, settleShown, themeInk } from './play/loading.js'
+import { PREFETCH_DELAY_MS, prefetchSprites } from './play/fetching.js'
 import { beat, catchUpBeat, joinCrewFor, unmarkSession } from './play/sessions.js'
 import { checkNeglect } from './play/health.js'
 import { syncBuddies } from './play/buddying.js'
@@ -217,6 +218,8 @@ export function register(on) {
     await keepMetDates($).catch((err) => logOnce($, err))
     await seedJournal($).catch((err) => logOnce($, err))
     announceEvent($).catch((err) => logOnce($, err))
+    // The sprites an evolution or an Egg may need, fetched ahead once the start has settled
+    $.clock.after(PREFETCH_DELAY_MS, () => prefetchSprites($).catch((err) => logOnce($, err)))
     forgetOldKeys($).catch((err) => logOnce($, err))
     S.paneShown = false
     // What's new opens after the mon's pane, so it's the tab in front
@@ -383,8 +386,9 @@ export function register(on) {
     if (!(await loadedWithin($))) return next(e)
     if (typeof e.data?.press === 'string') {
       await pressButton($, e.data.press)
-      // What the press changed, the tabs show once it's done
-      panesChanged()
+      // What the press changed, the tabs show once it's done; a click on your trainer only
+      // plays a gesture, which draws the Trainer Card alone
+      if (e.data.press !== 'card-trainer') panesChanged()
     }
     // The pointer over the 🎧, for the pane to show its words
     if (e.data?.hover === 'focus') {

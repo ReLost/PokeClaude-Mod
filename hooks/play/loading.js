@@ -35,8 +35,8 @@ import { tellKeyItems } from './keynews.js'
 import { loadLook } from './looking.js'
 import { claimHatch, hatchStale } from './hatching.js'
 import { dueEvolution } from '../records.js'
-import { RESTORED_KEY, restoredOf } from '../backups.js'
-import { languageOf } from '../i18n.js'
+import { backupsLoaded, RESTORED_KEY, restoredOf } from '../backups.js'
+import { languageOf, systemLanguage } from '../i18n.js'
 
 export async function loadPartyPicks($) {
   const saved = await $.store.get('partyPicks')
@@ -65,6 +65,7 @@ export async function loadSave($) {
   S.nowMs = await $.clock.now()
   // The last restore, any session's, as this save has it, so a newer one is loaded as it comes
   S.restoredSeen = restoredOf(await $.store.get(RESTORED_KEY))
+  backupsLoaded()
   await loadCustom($).catch((err) => logOnce($, err))
   const savedMon = await $.store.get('mon')
   if (MONS.includes(savedMon)) S.mon = savedMon
@@ -95,7 +96,8 @@ export async function loadSave($) {
   S.errands = errandsOf(await $.store.get('errands'))
   S.story = storyOf(await $.store.get('story'))
   S.toastsImportant = (await $.store.get('toasts')) === 'important'
-  S.language = languageOf(await $.store.get('language'))
+  const savedLanguage = await $.store.get('language')
+  S.language = languageOf(savedLanguage)
   const focus = focusOf(await $.store.get('focus'))
   S.focusUntil = focus.until
   S.focusMinutes = focus.minutes
@@ -126,6 +128,7 @@ export async function loadSave($) {
   S.paneButtonsOpen = (await $.store.get('paneButtons')) === true
   S.todayOpen = (await $.store.get('todayOpen')) === true
   S.dexTypesOpen = (await $.store.get('dexTypesOpen')) === true
+  S.mapLegendOpen = (await $.store.get('mapLegendOpen')) === true
   S.openTabs = new Set((await $.ui.panes().catch(() => [])).map((pane) => pane.id))
   const folded = await $.store.get('settingsFolded')
   S.settingsFolded = Array.isArray(folded) ? folded.filter((title) => typeof title === 'string') : []
@@ -144,13 +147,18 @@ export async function loadSave($) {
   S.luckyTurns = Number(await $.store.get('lucky')) || 0
   S.sootheTurns = Number(await $.store.get('soothe')) || 0
   // An Egg left hatching when its session closed hatches here, claimed so no other session
-  // hatches it too, unless a session hatching it now has it, and so does a present opening
+  // hatches it too, unless a session hatching it now has it, and so does a present left opening
   const hatching = S.egg?.hatching && hatchStale(S.egg) ? await claimHatch($, S.egg) : null
   if (hatching) S.egg = hatching
   S.hatching = hatching ? { start: S.tick } : null
-  S.opening = S.presents[0]?.opening && (await claimOpening($, S.presents)) ? { start: S.tick } : null
+  S.opening = S.presents[0]?.opening && (await claimOpening($, { leftOpening: true })) ? { start: S.tick } : null
   // Trainer and Cozy mode start a save with no mon yet by choosing a partner
   S.choosing = mode !== 'free' && savedMon == null && Object.keys(S.stats).length === 0
+  // A new save speaks the system's language from its welcome on, kept so every session agrees
+  if (savedLanguage == null && savedMon == null && Object.keys(S.stats).length === 0) {
+    S.language = systemLanguage()
+    await $.store.set('language', S.language)
+  }
   // A save loaded starts with no walk and no secret starter found, as a welcome begun again does
   S.trainerWalk = null
   S.trainerCalls = []

@@ -386,4 +386,5 @@ export const PL_TABS = {
   Turns: 'Tury',
   Time: 'Czas',
   Busiest: 'Rekordowy dzień',
+  '/pokemon news lists the older ones too.': '/pokemon news pokazuje też starsze.',
 }

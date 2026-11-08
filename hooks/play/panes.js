@@ -17,10 +17,10 @@ import { SPRITES } from '../frames.js'
 import { meterColumns } from '../meters.js'
 import { displayName } from '../names.js'
 import { stillSvg } from '../paint.js'
-import { dexPage, MAP_BUDGET, PAGE_BUDGET } from '../pokedex.js'
+import { dexPage, drawnLength, PAGE_BUDGET } from '../pokedex.js'
 import { canEvolveNow, nameOf } from '../records.js'
 import { S } from '../state.js'
-import { mapSvg } from '../map-art.js'
+import { mapLegendSvg, mapSvg } from '../map-art.js'
 import { nextPlaceIndex, placeLine, visitIndex } from '../routes.js'
 import { someoneAt } from '../ahead.js'
 import { OPTIONS, settingsText } from '../texts.js'
@@ -284,8 +284,14 @@ export const panesChanged = () => {
 // again, through their draw counts in $.state, and the pane and the band with them, not every
 // tab as an invalidate would. Each tab keeps its tree under its own count too.
 export function tabsChanged(ids) {
-  for (const id of ids) S.tabDraws.set(id, (S.tabDraws.get(id) ?? 0) + 1)
-  for (const id of ['main', ...ids]) S.tabsDirty.add(id)
+  for (const id of ids) tabChangedAlone(id)
+  S.tabsDirty.add('main')
+}
+// What only one tab shows changed, as a gesture on the Trainer Card: that tab draws again
+// alone, the pane and the band left as they are
+export function tabChangedAlone(id) {
+  S.tabDraws.set(id, (S.tabDraws.get(id) ?? 0) + 1)
+  S.tabsDirty.add(id)
 }
 // Read as a tab, or the pane and the band as 'main', draws, so its count changing draws it
 export function readTab($, id) {
@@ -509,17 +515,18 @@ export async function dexPaneProps($, fit) {
     (flavors && typeof flavors[key] === 'string' ? flavors[key] : null) ??
     (S.flavorReading === key ? t('Reading its entry…') : t("Its entry couldn't be read. Click it to try again."))
   const dex = saved && typeof saved === 'object' ? saved : {}
-  const mapShown = S.mapOn && !S.cozy
-  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - (mapShown ? MAP_BUDGET : 0))
+  // The map of the routes once turned on, but not in Cozy mode, which sets it aside, and its
+  // legend when open, taking their length of the page's budget
+  const map = S.mapOn && !S.cozy ? mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex(), known: (i) => S.toured.has(i) }) : null
+  const legend = map && S.mapLegendOpen ? mapLegendSvg() : null
+  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - drawnLength(map) - drawnLength(legend))
   S.dexFirsts = page.firsts
   S.dexFirst = page.firsts[page.page]
   // The mon of the day under the goals, its cell marked
   const now = await $.clock.now()
   const daily = dailyLine(dex, now)
-  // Today's place and the mons of it still to catch, and the map of the routes once turned
-  // on, but not in Cozy mode, which sets them aside
+  // Today's place and the mons of it still to catch, but not in Cozy mode
   const place = S.cozy ? null : placeLine(dex)
-  const map = mapShown ? mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex(), known: (i) => S.toured.has(i) }) : null
   // Each type's species caught, as its Type Medal counts them, but not in Cozy mode
   const types = S.cozy ? null : typeMedals(dex)
   return { ...page, daily: monOfDay(dex, now), goals: daily ? [...page.goals, daily] : page.goals, place, map, types, dex }

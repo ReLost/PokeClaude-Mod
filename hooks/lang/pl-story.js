@@ -102,7 +102,7 @@ export const PL_STORY = {
   'My muscles gave out! Agatha is next.': 'Moje mięśnie wysiadły! Następna jest Agatha.',
   'Hoo hah! Train your body and come back.': 'Hu hah! Wytrenuj ciało i wróć.',
   'I trained with my Pokémon every day. Let us see whose strength is real!': 'Trenowałem z moimi Pokémonami każdego dnia. Zobaczmy, czyja siła jest prawdziwa!',
-  'Oh my, you are good. Lance is waiting for you.': 'Ojej, a to ci talent. Lance na Ciebie czeka.',
+  'Oh my, you are good. Lance is waiting for you.': 'Ojej, ale z Ciebie talent. Lance na Ciebie czeka.',
   'Hee hee. Not today, child.': 'Hi hi. Nie dziś, dziecko.',
   "Pokémon are for fighting! I'll show you how a real trainer battles.": 'Pokémony są do walki! Pokażę Ci, jak walczy prawdziwy trener.',
   'My dragons fell... Go. The Champion waits.': 'Moje smoki padły… Idź. Mistrz czeka.',

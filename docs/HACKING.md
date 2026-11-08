@@ -81,7 +81,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/item-icons.js` | Each item's picture for the Bag tab, the Link Cable drawn by hand |
 | `hooks/garden.js`, `hooks/garden-art.js` | The berry garden's plots and berries, and their pictures |
 | `hooks/trainerlevel.js`, `hooks/emblem.js` | Trainer levels and what each opens, and the emblem that grows with them |
-| `hooks/trainer-art.js`, `hooks/trainerwalk.js` | Your trainer in pixels, put together from parts, and its walks onto the strip: a coffee, a torch, a high five, a wave, and a cheer |
+| `hooks/trainer-art.js`, `hooks/trainerwalk.js`, `hooks/trainer-poses.js` | Your trainer in pixels, put together from parts, its walks onto the strip: a coffee, a torch, a high five, a ball raised, a hop, a cheer, and a bicycle ride, with an umbrella in the rain and a bobble hat in Winter, and its gestures on the Trainer Card |
 | `hooks/news.js` | What's new, newest first, as the tab lists it |
 | `hooks/i18n.js` | The language picked: `t(text, vars)` puts a text in it, the English text the key, and `typeName` and `itemName` do so for the types and the few items Polish names |
 | `hooks/lang/` | The Polish: `pl.js` joining the dictionaries by part (`pl-tabs`, `pl-replies`, `pl-toasts`, `pl-rest`, `pl-oak`, `pl-errands`, `pl-story`, `pl-help`, `pl-news`), and the words that change form, a trainer's title and name (`cases.js`), the types, the holidays, the items, and a count (`plural.js`) |
@@ -90,6 +90,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `docs/HOW-IT-WORKS.md`, `docs/HACKING.md` | What the mon reacts to and every command in detail, and this page |
 | `tests/pokemon-1.test.ts` … `tests/pokemon-4.test.ts` | The main `claude plugin test` suite, in four files so each finishes well within the runner's 10 minutes a file |
 | `tests/helpers.ts`, `tests/kit.ts` | What those tests share, and the kit's `test` with 30 s a test unless one says otherwise |
+| `tests/desktop.ts`, `tests/buddy.ts` | What the desktop's tests (`hooks/desktop.test.ts`, `hooks/oak.test.ts`) and the buddy's (`hooks/buddy.test.ts`, `hooks/buddygames.test.ts`) share, each split in two files so the runner runs them side by side |
 
 Each change moves the version in `.claude-plugin/plugin.json` on, and a change worth telling
 adds an entry at the top of `hooks/news.js`, which the What's new tab shows once after the

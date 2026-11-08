@@ -1,5 +1,6 @@
-import { DEX, dexKey, encounterOf, isCaught, SPECIAL, tierOf } from './dex.js'
-import { preEvolutionOf } from './evolutions.js'
+import { PACZEK } from './art.js'
+import { DEX, dexKey, encounterOf, isCaught, SPECIAL, tierOf, WILD } from './dex.js'
+import { BABY_OF, evolutionsOf, preEvolutionOf } from './evolutions.js'
 import { MYSTERY } from './present.js'
 import { S } from './state.js'
 import { MON_TYPES } from './types.js'
@@ -8,13 +9,27 @@ import { MON_TYPES } from './types.js'
 // mons that come for a reason, which never turn up at random, each coming only of its own
 // condition.
 
+// Fat Thursday's mons that love their food, Dyngus Day's Water types, and Children's Day's
+// first forms, of the families that grow up. Children's Day's present is an Egg of a mon with
+// a gen 2 baby, which an Egg holds in its place.
+const FOOD_LOVERS = ['slowpoke', 'jigglypuff', 'chansey', 'exeggcute', 'rattata']
+const SPLASHERS = ['squirtle', 'psyduck', 'poliwag', 'horsea', 'staryu', 'goldeen']
+const FIRST_FORMS = WILD.filter((key) => preEvolutionOf(key) === null && evolutionsOf(key).length > 0)
+
 // Each event: its days, from and to as [month, day] in local time and wrapping the year when
-// from comes after to, the mons that turn up more often meanwhile, the types whose shinies
-// come twice as often, and what the sky shows. Some change the play too: friendship grown
-// so many times as fast, Ditto hiding at its own odds, and the wild mons' colors swapped.
+// from comes after to, or for a day that moves with Easter, easter, the days from Easter
+// Sunday to it; the mons that turn up more often meanwhile, the types whose shinies come
+// twice as often, and what the sky shows. Some change the play too: friendship grown so many
+// times as fast, Ditto hiding at its own odds, the wild mons' colors swapped, a treat tossed
+// in place of every berry, and an Egg's steps counted so many times over.
 // On a day two events share, the first wins, your birthday ahead of them all.
 // gifts is what its present, once a year, is drawn from: one of its items, or an Egg holding
-// one of its eggs' mons, each a base form of the Pokédex no special encounter brings.
+// one of its eggs' mons, each a base form of the Pokédex no special encounter brings, half
+// the time or at its eggOdds.
+// One mon whose Egg holds each gen 2 baby, so every baby comes as often, Tyrogue's two
+// Hitmons counted once
+const BABY_PARENTS = [...new Map(Object.entries(BABY_OF).map(([parent, baby]) => [baby, parent])).values()]
+
 export const EVENTS = [
   {
     name: 'New Year', icon: '🎆', from: [12, 31], to: [1, 1], mons: ['vulpix', 'growlithe', 'ponyta', 'magmar'], sky: 'fireworks',
@@ -46,6 +61,21 @@ export const EVENTS = [
     about: 'Ditto hides as every third wild mon, and the wild mons come in the wrong colors',
     gifts: { items: ['Everstone', 'Poké Flute'], eggs: [] },
   },
+  {
+    name: 'Fat Thursday', icon: '🍩', easter: -52, mons: FOOD_LOVERS, berry: PACZEK,
+    about: 'Mons that love their food turn up more often, and every feed is a pączek that fills twice as much',
+    gifts: { items: ['Rare Candy', 'Rare Candy', 'Sitrus Berry', 'Razz Berry', 'Pecha Berry', 'Oran Berry'], eggs: FOOD_LOVERS },
+  },
+  {
+    name: 'Dyngus Day', icon: '💦', easter: 1, mons: SPLASHERS, shinyTypes: ['Water'],
+    about: 'Water types turn up more often, shiny Water types twice as often, and water splashes all day',
+    gifts: { items: ['Water Stone', 'Super Potion'], eggs: SPLASHERS },
+  },
+  {
+    name: "Children's Day", icon: '🧸', from: [6, 1], to: [6, 1], mons: FIRST_FORMS, eggSteps: 2,
+    about: 'First forms turn up more often, and an Egg hatches twice as fast',
+    gifts: { items: ['Soothe Bell', 'Rare Candy'], eggs: BABY_PARENTS, eggOdds: 1 },
+  },
 ]
 
 // A birthday's present: one of the items it always gave, or an Egg holding a rare base form
@@ -68,6 +98,34 @@ function birthdayOf([month, day], ms) {
 }
 
 const dayOf = (ms) => [new Date(ms).getMonth() + 1, new Date(ms).getDate()]
+
+// Easter Sunday of a year as [month, day], by the anonymous Gregorian algorithm
+export function easterOf(year) {
+  const a = year % 19
+  const b = Math.floor(year / 100)
+  const c = year % 100
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7
+  const m = Math.floor((a + 11 * h + 22 * l) / 451)
+  const n = h + l - 7 * m + 114
+  return [Math.floor(n / 31), (n % 31) + 1]
+}
+
+// An event with its days as the calendar of ms's year has them: one that moves with Easter
+// on its day that year, kept for the year so it stays the same event all day
+const dated = new Map()
+function datedOf(event, ms) {
+  if (event.easter === undefined) return event
+  const year = new Date(ms).getFullYear()
+  const id = event.name + ' ' + year
+  if (!dated.has(id)) {
+    const [month, day] = easterOf(year)
+    const on = dayOf(new Date(year, month - 1, day + event.easter).getTime())
+    dated.set(id, { ...event, from: on, to: on })
+  }
+  return dated.get(id)
+}
+
 const before = ([m1, d1], [m2, d2]) => m1 < m2 || (m1 === m2 && d1 < d2)
 function inRange(day, { from, to }) {
   const after = !before(day, from)
@@ -77,7 +135,7 @@ function inRange(day, { from, to }) {
 
 // The event on at ms, birthday the [month, day] saved or none
 export const eventOn = (ms, birthday = S.birthday) =>
-  [...(birthday ? [birthdayOf(birthday, ms)] : []), ...EVENTS].find((event) => inRange(dayOf(ms), event)) ?? null
+  [...(birthday ? [birthdayOf(birthday, ms)] : []), ...EVENTS.map((event) => datedOf(event, ms))].find((event) => inRange(dayOf(ms), event)) ?? null
 // The event on now, unless /pokemon events turned them off
 export const activeEvent = (ms) => (S.eventsOn ? eventOn(ms) : null)
 

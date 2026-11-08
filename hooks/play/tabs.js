@@ -12,7 +12,7 @@ import { dayKey, filteredJournal, JOURNAL_FILTERS, journalDays, journalOf, journ
 import { displayName } from '../names.js'
 import { pagesWithin } from '../pages.js'
 import { stillSvg } from '../paint.js'
-import { dexGrid, PAGE_BUDGET, pageFit } from '../pokedex.js'
+import { cellLength, dexGrid, PAGE_BUDGET, pageFit } from '../pokedex.js'
 import { questLines, questsOf } from '../quests.js'
 import { nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
@@ -25,7 +25,7 @@ import { GYMS, gymFoe, LEAGUE_OPENS_AT, nextGym, titled } from '../gyms.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
 import { NEWS, newsText } from '../news.js'
 import { diaryLines, monCard, settingsText } from '../texts.js'
-import { favoriteOf, newSpecies, yearRows, yearText, yearTitle, yearView } from '../yearly.js'
+import { favoriteOf, newSpecies, yearLines, yearText, yearTitle, yearView } from '../yearly.js'
 import { bagScreen } from './bagpane.js'
 import { tradesSent } from './trading.js'
 import { daysLeft, releasedLevel, releasedOf } from './releasing.js'
@@ -67,6 +67,9 @@ const SENT_SHOWN = 5
 // The characters a box page's pictures may take: the Pokédex's, less what the box draws
 // under them that the Pokédex doesn't, the card, quests, trades, and the release bin
 const BOX_BUDGET = PAGE_BUDGET - 10000
+
+// What's new draws the latest updates, /pokemon news every one
+const NEWS_SHOWN = 10
 
 // A section's title, bold in capitals, as the Settings tab's are
 const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpperCase()] })
@@ -126,14 +129,16 @@ function typeProgress(elements, types) {
 
 // The map as wide as the pane has room for, under a region that names the place under the
 // pointer and picks the one clicked, laid over it as the Pokédex's grid lays its spots, and
-// what its marks mean under it
+// what its marks mean under it, under a title that folds them away, as they start
 function mapElement(elements, source, tab) {
   const { Box, Client, Svg } = elements
   const spots = mapSpots().map((spot, i) => ({ ...spot, press: 'travel-pick-' + i }))
   const props = { spots, aspect: MAP_SIZE[1] / MAP_SIZE[0], debug: Boolean(S.probe) }
   const layer = clientsDown() ? [] : [Client({ key: clientKey('map-spots-' + tab), module: '../map-client.js', width: '100%', height: '100%', props })]
   const map = Box({ flexDirection: 'column', position: 'relative', children: [Svg({ source, alt: t('Map of Kanto') }), Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: layer })] })
-  return Box({ flexDirection: 'column', children: [map, Svg({ source: mapLegendSvg(), alt: t('What the marks on the map mean') })] })
+  const fold = buttonsClient(elements, 'dex-legend-fold-' + tab, [{ key: 'dex-legend-fold', label: (S.mapLegendOpen ? '▾ ' : '▸ ') + t('What the marks on the map mean'), plain: true, bold: true }])
+  const legend = S.mapLegendOpen ? [Svg({ source: mapLegendSvg(), alt: t('What the marks on the map mean') })] : []
+  return Box({ flexDirection: 'column', children: [map, fold, ...legend] })
 }
 
 // Under the map the card of the place clicked on it, today's at first, and Fast Travel set
@@ -190,10 +195,16 @@ function travelLines(elements, { pick, journey, trip }, tab) {
 
 const HEALTH_MS = 60 * 1000
 
-// The save as the Card tab shows it, the keys it reads read together
+// The save as the Card tab shows it, the keys it reads read together; while a gesture of your
+// trainer plays, the one read as it started, kept till a press or a refresh moves the panes'
+// version on, as only the trainer's frame changes
 async function cardSave($) {
+  const held = S.cardGesture?.save
+  if (held?.version === S.paneVersion) return held.save
   const values = await Promise.all(CARD_KEYS.map((key) => $.store.get(key)))
-  return Object.fromEntries(CARD_KEYS.map((key, i) => [key, values[i]]))
+  const save = Object.fromEntries(CARD_KEYS.map((key, i) => [key, values[i]]))
+  if (S.cardGesture) S.cardGesture.save = { version: S.paneVersion, save }
+  return save
 }
 
 // A tab's tree kept for its next draw, with, the first time it opens in a save the guide
@@ -360,13 +371,15 @@ export function registerTabs(on) {
     return debugCorner(elements, e, lookScreen(elements))
   })
 
-  // What the latest updates added, newest first, a version's bullets under it
+  // What the latest updates added, newest first, a version's bullets under it, and a dim line
+  // pointing to /pokemon news for the older ones
   on('ui.render', { component: 'Pane', requestId: NEWS_PANE_ID }, async ($, e, next) => {
     await readTab($, e.requestId)
     const { Box, Text } = $.ui.resolve(e)
     if (e.surface !== 'desktop') return Text({ children: [newsText()] })
     const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), ...n.items.map((item) => Text({ children: ['• ' + t(item)] }))] })
-    return debugCorner({ Box, Text }, e, Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [Text({ bold: true, children: [t("What's new")] }), ...NEWS.map(entry)] }))
+    const older = NEWS.length > NEWS_SHOWN ? [Text({ dimColor: true, children: [t('/pokemon news lists the older ones too.')] })] : []
+    return debugCorner({ Box, Text }, e, Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [Text({ bold: true, children: [t("What's new")] }), ...NEWS.slice(0, NEWS_SHOWN).map(entry), ...older] }))
   })
 
   // Every setting, a row each with its buttons; in the terminal the list /pokemon settings gives
@@ -507,17 +520,18 @@ export function registerTabs(on) {
     const favorite = favoriteOf(view)
     const fresh = newSpecies(save.dex, view.year).filter((key) => SPRITES[key] && key !== favorite?.name)
     const grid = dexGrid(e.props.bodyColumns, e.props.scroll.bodyRows - 12)
-    const shown = [
+    // As many as the grid fits, their cells within a page of the Pokédex's budget
+    const [shown] = pagesWithin([
       ...(favorite && SPRITES[favorite.name] ? [{ key: favorite.name, lines: [t('Favorite')] }] : []),
       ...fresh.map((key) => ({ key, lines: [t('New')] })),
-    ].slice(0, pageFit(grid)).map((m) => ({ ...m, alt: nameOf(m.key), svg: stillSvg(m.key, 'default') }))
+    ].map((m) => ({ ...m, alt: nameOf(m.key), svg: stillSvg(m.key, 'default') })), pageFit(grid), (m) => cellLength(m.svg), PAGE_BUDGET)
     return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
       children: [
         Text({ bold: true, children: [yearTitle(view)] }),
         ...(shown.length > 0 ? [pictureGrid(elements, shown, grid.across, 'year')] : []),
-        Box({ flexDirection: 'column', children: yearRows(view, save.dex, nameOf).map(([label, value]) => Text({ children: [t(label).padEnd(10) + value] })) }),
+        Box({ flexDirection: 'column', children: yearLines(view, save.dex, nameOf).map((line) => Text({ children: [line] })) }),
       ],
     }))
   })

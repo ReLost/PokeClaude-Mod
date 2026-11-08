@@ -7,6 +7,7 @@ import {
 } from './constants.js'
 import { SPRITES } from './frames.js'
 import { bandRows, clampX, edgeBehind, homeX, leadFloor, leadWild, workTurnX } from './layout.js'
+import { activeEvent } from './events.js'
 import { DOZE_STAGE, SLOW_STAGE, stepYawn } from './fatigue.js'
 import { FEED_FOOD, FEED_HAPPINESS, NEEDY_BELOW, statNow } from './meters.js'
 import { prunedParty } from './party.js'
@@ -95,8 +96,13 @@ export function newHearts(x, width, lowest) {
 // The hearts still on their way up
 export const stillRising = (hearts) => hearts.filter((heart) => S.tick - heart.born <= (heart.y + heart.rows.length) * HEART_RISE_TICKS)
 
-// The berry name gets next, picked at random and kept until it's tossed
-export const nextBerry = (name) => (S.nextBerries[name] ??= BERRIES[Math.floor(Math.random() * BERRIES.length)])
+// The treat an event tosses in place of every berry, as Fat Thursday's pączek, or null
+export const eventBerry = () => activeEvent(S.nowMs)?.berry ?? null
+// How many berries' worth a berry fills, a treat's own worth or one
+export const berryWorth = (berry) => berry?.worth ?? 1
+
+// The berry name gets next, picked at random and kept until it's tossed, or the event's treat
+export const nextBerry = (name) => eventBerry() ?? (S.nextBerries[name] ??= BERRIES[Math.floor(Math.random() * BERRIES.length)])
 
 // The berry name gets now, and a new one picked for next time
 export function takeBerry(name) {
@@ -128,17 +134,18 @@ export const berryTop = (food, ground) => Math.min(ground - BERRY_SIZE, -BERRY_S
 const foodTop = () => berryTop(S.food, bandRows() * 2)
 
 // Whether column fx of a berry size pixels wide is eaten yet. Bites take a column at a
-// time from either edge in turn, until the middle is gone too. A half berry, the middle a
-// mon shared, comes with its edges eaten already.
+// time from either edge in turn, until the middle is gone too. A piece of the middle a mon
+// shared, food.piece of the whole berry, comes with the rest eaten already: a half for one
+// buddy, a quarter each for two, a column at least.
 function bitten(food, fx, size) {
-  const shared = food.half ? Math.floor(size / 2) : 0
+  const shared = food.piece ? size - Math.max(1, Math.round(size * food.piece)) : 0
   if (food.eatStart === null && shared === 0) return false
   const bites = shared + (food.eatStart === null ? 0 : Math.floor(((S.tick - food.eatStart) / EAT_TICKS) * size))
   return fx < Math.ceil(bites / 2) || size - 1 - fx < Math.floor(bites / 2)
 }
 
-// The ticks a berry takes to eat, a half berry half as long
-export const eatTicksOf = (food) => (food.half ? EAT_TICKS / 2 : EAT_TICKS)
+// The ticks a berry takes to eat, a piece of one as much shorter as it is smaller
+export const eatTicksOf = (food) => EAT_TICKS * (food.piece ?? 1)
 
 // A berry's color at a column and pixel row of a scene whose ground is that pixel row, or null
 export function berryPixel(food, ground, cx, py) {
@@ -179,8 +186,9 @@ function stepFood() {
     // A full mon shares its berry all the same, the buddies filling as it doesn't
     const sharing = Boolean(S.food.fills || S.food.shareOnly) && berrySharers().length > 0
     if (S.tick - S.food.eatStart < (sharing ? EAT_TICKS / 2 : EAT_TICKS)) return
-    if (S.food.fills) S.owed.push(fedOwed(S.food.fills, S.food.grown ? GARDEN_FEED : 1, S.food.upTo, S.food.berry.name))
-    if (sharing) S.sharedBerry = { times: S.food.grown ? GARDEN_FEED : 1, upTo: S.food.upTo, berry: S.food.berry }
+    const times = S.food.grown ? GARDEN_FEED : berryWorth(S.food.berry)
+    if (S.food.fills) S.owed.push(fedOwed(S.food.fills, times, S.food.upTo, S.food.berry.name))
+    if (sharing) S.sharedBerry = { times, upTo: S.food.upTo, berry: S.food.berry }
     S.food = null
     S.yumUntil = S.tick + YUM_TICKS
     S.hopStart = S.tick

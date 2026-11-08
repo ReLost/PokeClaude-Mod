@@ -2,7 +2,7 @@
 // backups, healthy or with what's wrong named, so you can tell at a glance it's safe.
 
 import { isCaught } from '../dex.js'
-import { listBackups } from '../backups.js'
+import { listBackups, noteListed } from '../backups.js'
 import { MONS } from '../sprites.js'
 import { backupLine } from '../texts.js'
 import { t } from '../i18n.js'
@@ -39,6 +39,8 @@ export async function saveHealth($) {
   if (!dir) problems.push(t('No home folder to keep backups in.'))
   else if (slots.length === 0) problems.push(t('No backups yet: /pokemon backup makes one.'))
   else if (now - slots[0].at > STALE_BACKUP_MS) problems.push(t('The newest backup is {ago}: /pokemon backup makes a fresh one.', { ago: agoWords(slots[0].at, now) }))
+  // The Settings tab lists these, each with its Restore
+  noteListed(slots.slice(0, 5))
   const backups = slots.length === 0 ? t('no backups') : t(slots.length === 1 ? '{n} backup, newest {ago}' : '{n} backups, newest {ago}', { n: slots.length, ago: agoWords(slots[0].at, now) })
   const summary = t(mons === 1 ? '{mons} mon, {caught} of 151 caught, {backups}' : '{mons} mons, {caught} of 151 caught, {backups}', { mons, caught, backups })
   return { healthy: problems.length === 0, summary, problems, backups: slots.slice(0, 5).map((s) => ({ slot: s.slot, at: s.at, line: backupLine(s) })), dir }

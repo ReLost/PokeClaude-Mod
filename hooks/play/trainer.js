@@ -1,7 +1,7 @@
 // The Trainer Card and the save's backups: /pokemon favorite, card, backup, and restore,
 // and opening the card in the browser.
 
-import { backUp, listBackups, restore, snapshot } from '../backups.js'
+import { backUp, listBackups, listedAt, noteListed, restore, snapshot } from '../backups.js'
 import { CARD_THEMES, cardHtml } from '../card.js'
 import { clampX } from '../layout.js'
 import { displayName } from '../names.js'
@@ -62,10 +62,20 @@ export async function reloadSave($, change = null) {
 
 // /pokemon restore lists the backups, and restore <backup> brings one back here at once, once
 // the turn ending has saved what it earned. The other open sessions load it as they next sync.
-export async function restoreCommand($, wanted) {
-  if (!wanted) {
+// A slot written over since this session listed it says what it holds now, and restore <backup>
+// confirm brings that back.
+export async function restoreCommand($, typed) {
+  if (!typed) {
     const { dir, slots } = await listBackups($)
+    noteListed(slots)
     return { text: backupsText(dir, slots) }
+  }
+  const confirmed = typed.endsWith(' confirm')
+  const wanted = confirmed ? typed.slice(0, -' confirm'.length).trim() : typed
+  const now = confirmed || listedAt(wanted) === undefined ? null : (await listBackups($)).slots.find((b) => b.slot === wanted)
+  if (now && now.at !== listedAt(wanted)) {
+    noteListed([now])
+    return { text: t('{slot} was written over since you listed it, and now holds {backup}. /pokemon restore {slot} confirm brings that one back.', { slot: wanted, backup: backupLine(now) }) }
   }
   if (S.evolving) return { text: t('Wait for {name} to finish evolving.', { name: nameOf(S.mon) }) }
   if (S.hatching || S.opening) return { text: t(S.hatching ? 'Wait for the Egg to hatch first.' : 'Wait for the present to open first.') }

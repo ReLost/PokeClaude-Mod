@@ -90,6 +90,38 @@ const DRESS = {
     hat: ['..w..', '..p..', '.ppp.', '.yyy.', 'ppppp'],
     hatColors: { w: 0xf4f4f4, p: 0xff7aa8, y: 0xffd54f },
   },
+  'Fat Thursday': {
+    ground: [
+      ['..kk..', '.hhhh.', 'bhhhhb', 'bBBBBb', '.bbbb.', 'pppppp'],
+      ['.kk.', 'hhhh', 'bhBb', '.bb.'],
+      ['.k..k.', 'hhhhhh', 'bBbbBb', 'pppppp'],
+    ],
+    colors: { k: 0xf08a2a, b: 0x8a4a1a, B: 0xd8963e, h: 0xfff4e0, p: 0xd8d8e0 },
+    motes: () => [],
+    hat: ['.ww.ww.', 'wwwwwww', '.wwwww.', '.wwwww.', '.ggggg.'],
+    hatColors: { w: 0xf8f8f8, g: 0xc8c8d0 },
+  },
+  'Dyngus Day': {
+    ground: [
+      ['.k...k.', '..kkk..', 'bbbbbbb', 'bwwwwwb', '.bbbbb.', '.bbbbb.'],
+      ['..www..', 'wwwwwww'],
+    ],
+    colors: { k: 0x9aa0a6, b: 0x1e88e5, w: 0x81d4fa },
+    motes: splashStamps,
+    hat: ['..yyy..', '.yyyyy.', 'yyyyyyy'],
+    hatColors: { y: 0xffd54f },
+  },
+  "Children's Day": {
+    ground: [
+      ['.rry.', 'rryyb', 'wwybb', '.wbb.'],
+      ['..w..', '.ww..', 'www..', 'bbbbb', '.bbb.'],
+      ['gggg', 'gyyg', 'gggg'],
+    ],
+    colors: { r: 0xe53935, y: 0xffd54f, b: 0x42a5f5, w: 0xf4f4f4, g: 0x43a047 },
+    motes: balloonStamps,
+    hat: ['...w...', '..www..', '.wgwgw.', 'wwwwwww'],
+    hatColors: { w: 0xf0ece0, g: 0x9a9aa0 },
+  },
 }
 
 const dressOf = (ms) => DRESS[activeEvent(ms)?.name] ?? null
@@ -194,6 +226,20 @@ const BALLOONS = {
 }
 function balloonStamps(columns, pixels, tick) {
   return risingStamps(columns, pixels, tick, BALLOONS)
+}
+
+// Dyngus Day's splashes: a handful of drops thrown across the strip in an arc every
+// SPLASH_TICKS, from either side in turn, as buckets are on Easter Monday
+const SPLASH_TICKS = 60
+const SPLASH_DROPS = [[0, 0], [-2, 1], [-3, -1], [-5, 1]]
+function splashStamps(columns, pixels, tick) {
+  const span = columns + 6
+  const along = Math.floor(((tick % SPLASH_TICKS) * span) / SPLASH_TICKS)
+  const fromLeft = Math.floor(tick / SPLASH_TICKS) % 2 === 0
+  const x = fromLeft ? along - 3 : columns + 2 - along
+  const share = along / span
+  const y = Math.round(pixels - 2 - 4 * (pixels - 3) * share * (1 - share))
+  return SPLASH_DROPS.map(([dx, dy]) => stamp(x + (fromLeft ? dx : -dx), y + dy, ['d'], { d: S.ink.rain }))
 }
 
 // The event's hat on the mon's head: centered over its head's columns, as head gives them
