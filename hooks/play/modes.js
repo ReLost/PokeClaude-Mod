@@ -1,6 +1,6 @@
 // The mode as saved put in play: what Cozy mode sets aside, see modes.js
 
-import { eggOf } from '../egg.js'
+import { eggOf, eggsWaitingOf } from '../egg.js'
 import { wildAt } from '../layout.js'
 import { modeOf } from '../modes.js'
 import { presentsOf } from '../present.js'
@@ -19,7 +19,7 @@ export function modeBusy() {
   return null
 }
 
-// The mode as saved, and what it sets aside for now, the saved settings, Egg, and presents
+// The mode as saved, and what it sets aside for now, the saved settings, Eggs, and presents
 // left as they are
 export async function applyMode($) {
   const mode = modeOf(await $.store.get('mode'))
@@ -28,6 +28,7 @@ export async function applyMode($) {
   S.foesFight = !S.cozy && (await $.store.get('foesFight')) !== false
   S.questsOn = !S.cozy && isOpen('quests') && (await $.store.get('questing')) !== false
   S.egg = S.cozy ? null : eggOf(await $.store.get('egg'))
+  S.eggsWaiting = S.cozy ? 0 : eggsWaitingOf(await $.store.get('eggsWaiting')).length
   S.presents = S.cozy ? [] : presentsOf(await $.store.get('presents'))
   // Cozy set by another session ends a gym battle here quietly, a Plateau run kept as it was,
   // and a story beat fought here free for another session again

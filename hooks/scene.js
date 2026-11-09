@@ -1,8 +1,8 @@
-import { ALERT_ICON, BERRY, BERRY_SIZE, BUBBLE_ICONS, INKS, PLAY_BALL, PLAY_BALL_COLORS, shrunkBubble, SMALL_ZS, SPARKLE, SPARKLES, stamp, stampPixel } from './art.js'
+import { ALERT_ICON, BERRY, BUBBLE_ICONS, INKS, PLAY_BALL, PLAY_BALL_COLORS, shrunkBubble, SMALL_ZS, SPARKLE, SPARKLES, stamp, stampPixel } from './art.js'
 import { visitorAt, walkInTicks } from './friends.js'
 import { attackFrame, attackPose } from './attacks.js'
 import { bubbleIcon, bubbleStamps, dotsIcon, sleepStamps, sweatStamps, toolIcon, toolKind } from './bubble.js'
-import { ballAt, buddyRows, danceAt, FEED_DROP, hideAt, hideBefore, hideBehind, isBuddyNapping, kickAt, liftAt, raceAt, rideAt, rideRise, visitedBuddy } from './buddy.js'
+import { ballAt, buddyRows, circleAt, danceAt, hideAt, hideBefore, hideBehind, isBuddyNapping, kickAt, liftAt, passAt, raceAt, rideAt, rideRise, secondAt, slideAt, tagAt, towerAt, visitBerryAt, visitedBuddy } from './buddy.js'
 import { FLINCH_TICKS, HEAD_PIXELS, SHAKE_TICKS, TICK_MS } from './constants.js'
 import { ballOpen, crewFlash, crewHidden, crewHopping, crewPhase, crewRed, crewTool, crewWalking, isShown } from './crew.js'
 import { EGG, eggArt, eggColors, eggWobble } from './egg.js'
@@ -13,11 +13,12 @@ import { isDozing, isYawning } from './fatigue.js'
 import { festiveStamps, hatStamps, recolored, wildColors } from './festive.js'
 import { SPRITES } from './frames.js'
 import { hpOf, maxHpOf } from './hp.js'
+import { idleFade, idleJolt, idleMoveNow, idleStamps } from './idlemoves.js'
 import { atCenter, centerStamps, RECALL_RED, recallFlash, recallTint, sparkleStamps } from './joy.js'
 import {
   bandRows, bandZoom, foeBox, foeMiddle, foeName, homeXOf, isHome, isSmall, leadWild, sceneColumns, stripColumns, wildAt,
 } from './layout.js'
-import { berryPixel, flinchJolt, foodPixel, heartStamps, isWalking, nextBerry, smallBerryStamp } from './motion.js'
+import { berryPixel, flinchJolt, foodPixel, heartStamps, isWalking, smallBerryStamp } from './motion.js'
 import { BALL, BALL_COLORS, FLASH, LEANS, LIGHT_COLORS, OPEN, partyStamps } from './party.js'
 import { ballNamed } from './keyitems.js'
 import { healTicks } from './records.js'
@@ -418,34 +419,59 @@ function visitorDrawn(rows) {
   const at = visitorAt(S.tick - v.start, sprite.width, v.stop, v.stay)
   if (!at) return null
   const stayed = S.tick - v.start - walkInTicks(sprite.width, v.stop)
-  const visit = v.buddy && at.staying ? buddyVisit(v, rows, stayed) : null
+  const visit = !v.buddy || !at.staying ? null : v.second ? trioVisit(v, rows, stayed) : buddyVisit(v, rows, stayed)
   if (visit?.hidden) return { pixel: () => null, bubble: visit.stamps }
+  const hop = !at.staying ? 0 : v.buddy ? (visit?.hop ? 2 : 0) : Math.floor((S.tick - v.start) / 6) % 4 === 0 ? 2 : 0
+  const one = walkerDrawn(v.mon, v.variant, at, visit, hop, rows)
+  const hearted = at.staying && (!v.buddy || v.kind === 'comfort')
+  const bubble = [...(hearted ? bubbleStamps(VISIT_HEART, one.head, 'left') : []), ...(visit?.stamps ?? []), ...berryCarriedIn(v, rows, one.x)]
+  // The second of two buddies over, walking in behind the first, behind it where they cross
+  const secondly = v.second && secondAt(v, S.tick - v.start)
+  const second = secondly ? walkerDrawn(v.second.mon, v.second.variant, secondly, visit?.second, visit?.second?.hop ? 2 : 0, rows) : null
+  // The one looking on in a round of tag stands behind the two running, the lead too
+  const [front, back] = visit?.bystander === 'buddy' && second ? [second, one] : [one, second]
+  const pixel = second ? (cx, py) => front.pixel(cx, py) ?? back.pixel(cx, py) : one.pixel
+  return { chars: visit?.chars ?? [], pixel, bubble, under: visit?.under ?? [], overLead: visit?.bystander === 'lead' }
+}
+
+// One mon over as drawn, at where its walk has it, moved, turned, hopping hop pixels, lifted, and
+// faded as its visit has it, walking while it walks in or out or runs: its left column, its head's
+// columns, and a color per strip pixel or null
+function walkerDrawn(mon, variant, at, visit, hop, rows) {
+  const sprite = SPRITES[mon]
   const walking = !at.staying || Boolean(visit?.running)
   const view = walking ? 'walk' : 'idle'
-  const frame = frameAt(sprite.variants[v.variant][view], S.tick * TICK_MS)
-  const colors = COLORS[v.mon][v.variant]
+  const frame = frameAt(sprite.variants[variant][view], S.tick * TICK_MS)
+  const colors = COLORS[mon][variant]
   const flip = (visit?.facing ?? at.facing) === 'left'
-  const hop = !at.staying ? 0 : v.buddy ? (visit?.hop ? 2 : 0) : Math.floor((S.tick - v.start) / 6) % 4 === 0 ? 2 : 0
   const x = at.x + (visit?.dx ?? 0)
-  const top = rows * 2 - sprite.height + (walking ? WALK_DROP[v.mon][v.variant] : 0) - hop - (visit?.rise ?? 0)
+  const top = rows * 2 - sprite.height + (walking ? WALK_DROP[mon][variant] : 0) - hop - (visit?.rise ?? 0)
   const local = (px, py) => {
     if (py < 0 || px < 0 || px >= sprite.width) return null
     const row = frame[py]
     return row ? (colors[row[flip ? sprite.width - 1 - px : px]] ?? null) : null
   }
-  const head = headColumns(local, sprite.width, x)
-  const hearted = at.staying && (!v.buddy || v.kind === 'comfort')
   const fade = visit?.fade ?? 0
   const shown = fade > 0 ? (px, py) => (fadeOrder(px, py) < fade ? null : local(px, py)) : local
-  return { chars: visit?.chars ?? [], pixel: (cx, py) => shown(cx - x, py - top), bubble: [...(hearted ? bubbleStamps(VISIT_HEART, head, 'left') : []), ...(visit?.stamps ?? [])] }
+  return { x, head: headColumns(local, sprite.width, x), pixel: (cx, py) => shown(cx - x, py - top) }
+}
+
+// The lead's berry a buddy over carries in, held up over its head as it walks in and stands
+// there, till it puts it down in front of the lead
+function berryCarriedIn(v, rows, x) {
+  if (!v.buddy || v.kind !== 'feed' || !S.food?.carried) return []
+  const held = visitBerryAt(v, rows, x)
+  return [stamp(held.x, held.top, S.food.berry.rows ?? BERRY, S.food.berry.colors)]
 }
 
 // What a buddy over to the mon's strip draws stayed ticks into its stay, as buddy.js steps it:
 // the ball kicked along the ground, or headed over them standing close; a ball floating
 // between them for a Psychic; drops splashed for a Water; a spark at each high five for an
-// Electric; a Ghost hiding and popping up nearer, the mon starting; a spar's lunges and hits;
-// hops and stars as they celebrate or greet; and the gift it brought, rising between them.
-// As { stamps, hop, dx, hidden }.
+// Electric; a Ghost hiding and popping up nearer, the mon starting; the games two types make
+// together, steam, a storm, a flower, smoke rings over a campfire, a mind game, a kite, an ice
+// slide, a tower of stones, a butterfly over a flower, and a play fight; a
+// spar's lunges and hits; hops and stars as they celebrate or greet; and the gift it brought,
+// rising between them. As { stamps, hop, dx, hidden }, with under for what lies behind them.
 const FLOAT_BALL_COLORS = { w: 0xe8c8ff, b: 0x9050d0 }
 const DROPS = ['d.', '.d']
 const DROP_COLORS = { d: 0x4aa8ff }
@@ -465,6 +491,75 @@ const FLOAT_LOB = 6
 const PUFF_COLORS = { p: 0xe8ecf4 }
 const BLOOM = [['g'], ['.g.', 'g.g', '.g.'], ['.r.', 'rwr', '.g.', 'ggg'], ['r.r', '.w.', 'r.r', '.g.', 'ggg']]
 const BLOOM_COLORS = { g: 0x3c9a3c, r: 0xf06292, w: 0xfff59d }
+// A campfire a Fire and a Grass light, flickering, and the rings of its smoke they blow
+const CAMPFIRE = [['..o..', '.oyo.', 'oyyyo', 'bBbBb'], ['.o...', '.oo.o', 'oyyyo', 'bBbBb']]
+const CAMPFIRE_COLORS = { o: 0xff7a1a, y: 0xffd84a, b: 0x8a5a2b, B: 0x5e3a1a }
+const SMOKE_RING = ['.ss.', 's..s', '.ss.']
+const SMOKE_COLORS = { s: 0xb4b4bc }
+// The spoon a Ghost and a Psychic float to each other with a ball, its round bowl up, h its
+// shine, and the faint glow round each
+const SPOON = ['.ss.', 'shss', 'ssss', '.ss.', '.s..', 's...']
+const SPOON_COLORS = { s: 0xc8c8dc, h: 0xf4f4ff }
+const GLOW = ['.g.g.', 'g...g', '.....', 'g...g', '.g.g.']
+const GLOW_COLORS = { g: 0x7a5aa8 }
+// The kite an Electric and a Flying fly, its tail flapping, and its line
+const KITE = [
+  ['..r..', '.rkr.', 'rkwkr', '.rkr.', '..r..', '...t.', '..t..', '...t.'],
+  ['..r..', '.rkr.', 'rkwkr', '.rkr.', '..r..', '..t..', '...t.', '..t..'],
+]
+const KITE_COLORS = { r: 0xffd84a, k: 0xe84848, w: 0xfff3c0, t: 0x7ec8ff }
+// How far over their heads the kite flies, its line running up to it
+const KITE_LINE = 8
+// An ice slide an Ice and a Water freeze along the ground between them, a glint running along it
+const ICE_COLORS = { i: 0xbfe8ff, w: 0xffffff }
+// A tower of stones a Rock and a Ground stack between them, the Rock's grey and the Ground's
+// brown in turn, S the darker shade under each
+const STONE = ['.sss.', 'sssss', '.SSS.']
+const STONE_COLORS = [
+  { s: 0x8a8a90, S: 0x5e5e66 },
+  { s: 0xb8865a, S: 0x7a5634 },
+]
+// A butterfly a Bug and a Grass watch circle the flower they grow, its wings open and shut, b
+// its body
+const BUTTERFLY = [['yy.yy', 'yybyy', '.y.y.'], ['.y.y.', '.yby.', '..b..']]
+const BUTTERFLY_COLORS = { y: 0xffb74d, b: 0x3a3a44 }
+// The dust cloud a play fight raises where the two meet, wide twice as it's tall, its edge
+// ragged, each size kept once drawn
+const clouds = new Map()
+function cloudArt(tall) {
+  if (clouds.has(tall)) return clouds.get(tall)
+  const wide = 2 * tall
+  const art = Array.from({ length: tall }, (_, y) =>
+    Array.from({ length: wide }, (_, x) => {
+      const r = ((x + 0.5 - wide / 2) / (wide / 2)) ** 2 + ((y + 0.5 - tall / 2) / (tall / 2)) ** 2
+      return r <= 1 && !(r > 0.6 && (x + 2 * y) % 3 === 0) ? 'p' : '.'
+    }).join(''),
+  )
+  clouds.set(tall, art)
+  return art
+}
+// The ball passed round a triangle, its top half red, so it shows apart from the sparkle a header
+// gives it
+const RED_TOP_BALL = ['.r.', 'rbr', '.w.']
+const RED_TOP_BALL_COLORS = { r: 0xe03838, w: 0xf4f4f4, b: 0x303030 }
+const BUTTERFLY_LANDS = 8
+const LINE_COLORS = { l: 0xb8b8b8 }
+// A line of pixels dx across and dy down from its first pixel, as art from its top-left corner,
+// each kept once drawn
+const lines = new Map()
+function lineArt(dx, dy) {
+  const key = dx + ',' + dy
+  if (lines.has(key)) return lines.get(key)
+  const steps = Math.max(Math.abs(dx), Math.abs(dy), 1)
+  const rows = Array.from({ length: Math.abs(dy) + 1 }, () => Array(Math.abs(dx) + 1).fill('.'))
+  for (let k = 0; k <= steps; k++) rows[Math.round((dy * k) / steps) - Math.min(0, dy)][Math.round((dx * k) / steps) - Math.min(0, dx)] = 'l'
+  const art = rows.map((row) => row.join(''))
+  lines.set(key, art)
+  return art
+}
+// What flies over heads whose top is at heads goes there with the rows for it, and in a strip with
+// few rows over them, over their faces: the top row of something tall over them
+const overHeads = (heads, tall) => (heads >= tall + 2 ? heads - tall - 1 : heads + 2)
 function buddyVisit(v, rows, stayed) {
   const own = idleBox(v.mon, v.variant)
   if (v.kind === 'race') {
@@ -482,20 +577,14 @@ function buddyVisit(v, rows, stayed) {
   if (!turn) return null
   const since = stayed - turn.kickedAt
   const hop = turn.kicker === 'buddy' && since < 4
-  // What flies over their heads goes there with the rows for it, and in a strip with few rows
-  // over them, over their faces: the top row of something tall over them
-  const over = (tall) => (heads >= tall + 2 ? heads - tall - 1 : heads + 2)
+  const over = (tall) => overHeads(heads, tall)
   // Along the ground with room, over their heads standing close
   const y = to > from ? ground - PLAY_BALL.length - turn.rise : Math.max(0, over(PLAY_BALL.length + 4) + 4 - 2 * turn.rise)
   const star = (x, top) => stamp(x, Math.max(0, top), STAR, SPARKLE)
   if (v.kind === 'cheer') return { stamps: stayed % 12 < 6 && !S.evolving ? [star(v.stop + own.left + 2, over(STAR.length))] : [], hop: !S.evolving && stayed % 12 < 4 }
   if (v.kind === 'greet') return { stamps: [], hop: stayed < 6 || (stayed >= 18 && stayed < 24) }
   if (v.kind === 'comfort') return { stamps: [] }
-  if (v.kind === 'feed') {
-    // Held up over its head till it drops it for the lead
-    const berry = nextBerry(S.mon)
-    return { stamps: stayed < FEED_DROP ? [stamp(v.stop + middle(own, 0) - BERRY_SIZE / 2 + 1, Math.max(0, over(BERRY_SIZE)), berry.rows ?? BERRY, berry.colors)] : [], hop: stayed === 0 }
-  }
+  if (v.kind === 'feed') return { stamps: [], hop: stayed === 0 }
   if (v.kind === 'cake') {
     // A cake with its candle lit, held up between them, and which anniversary it is over it
     const rise = Math.min(6, Math.floor(stayed / 3))
@@ -547,6 +636,88 @@ function buddyVisit(v, rows, stayed) {
     const stage = BLOOM[Math.min(BLOOM.length - 1, Math.floor((stayed * BLOOM.length) / v.stay))]
     return { stamps: [stamp(between - 1, ground - stage.length, stage, BLOOM_COLORS), ...(turn.kicker === 'buddy' && since < 6 ? [stamp(between, ground - stage.length - 3, DROPS, DROP_COLORS)] : [])], hop }
   }
+  if (v.game === 'smoke') {
+    // A campfire between them, and at each turn a ring of its smoke drifting up toward the one
+    // not blowing it
+    const fire = CAMPFIRE[Math.floor(stayed / 3) % 2]
+    const toward = turn.kicker === 'buddy' ? 1 : -1
+    const ring = stamp(between - 2 + toward * Math.floor(since / 2), Math.max(0, ground - fire.length - SMOKE_RING.length - Math.floor(since / 2)), SMOKE_RING, SMOKE_COLORS)
+    return { stamps: [stamp(between - 2, ground - fire.length, fire, CAMPFIRE_COLORS), ring], hop }
+  }
+  if (v.game === 'mind') {
+    // A ball and a spoon float over their heads and swap places at each turn, the ball arcing
+    // over the spoon, each in a faint glow now and then
+    const swap = kickAt(stayed, middle(own, v.stop), middle(lead, S.x), v.stay)
+    const base = over(SPOON.length + 4) + 4
+    const things = [
+      stamp(swap.x, Math.max(0, base - swap.rise), PLAY_BALL, FLOAT_BALL_COLORS),
+      stamp(middle(own, v.stop) + middle(lead, S.x) - swap.x, Math.max(0, base + Math.floor(swap.rise / 2)), SPOON, SPOON_COLORS),
+    ]
+    const glows = Math.floor(stayed / 4) % 2 === 0 ? things.map((s) => stamp(s.x - 1, s.y - 1, GLOW, GLOW_COLORS)) : []
+    return { stamps: [...things, ...glows], hop }
+  }
+  if (v.game === 'kite') {
+    // Flown on a line from the buddy's front, tugged up at each turn, a spark running up the line
+    const tug = since < 4 ? 2 : since < 8 ? 1 : 0
+    const art = KITE[Math.floor(stayed / 3) % 2]
+    const kite = { x: between - 2 + Math.round(2 * Math.sin(stayed / 7)), y: Math.max(0, over(art.length + KITE_LINE) - tug) }
+    const hand = { x: v.stop + own.right + 1, y: ground - SPRITES[v.mon].height + Math.round((own.top + own.bottom) / 2) }
+    const knot = { x: kite.x + 2, y: kite.y + 4 }
+    const spark = { x: Math.round(hand.x + (knot.x - hand.x) * turn.t), y: Math.round(hand.y + (knot.y - hand.y) * turn.t) }
+    const line = stamp(Math.min(hand.x, knot.x), Math.min(hand.y, knot.y), lineArt(knot.x - hand.x, knot.y - hand.y), LINE_COLORS)
+    return { stamps: [stamp(kite.x, kite.y, art, KITE_COLORS), star(spark.x - 1, spark.y - 1), line], hop }
+  }
+  if (v.game === 'slide') {
+    // Ice frozen along the whole strip's ground, under their feet, a glint running along it; the
+    // two slide on it in turn as buddy.js glides them, a sparkle at the slider's feet as it sets off
+    const ice = stamp(0, ground - 1, ['i'.repeat(S.columns)], ICE_COLORS)
+    const glint = stamp(stayed % S.columns, ground - 1, ['w'], ICE_COLORS)
+    const slid = slideAt(v.slide, stayed)
+    const feet = slid.slider === 'buddy' ? middle(own, v.stop + slid.buddy.dx) : middle(lead, S.x)
+    const spark = slid.slider && slid.since < 6 ? [star(feet, ground - 4)] : []
+    return { stamps: spark, under: [glint, ice], dx: slid.buddy.dx, facing: slid.buddy.facing, running: slid.buddy.walking }
+  }
+  if (v.game === 'tower') {
+    // A stone stacked between them at each turn, each a little off the one under it, in front of
+    // them, as many as the band has the rows for; toppled, it tips to its side and the stones lie
+    // along the ground that way, a stone's width and a column apart, the row kept in the strip
+    const tower = towerAt(v.tower, stayed)
+    const stones = Math.min(tower.stones, Math.floor(ground / STONE.length))
+    const wide = STONE[0].length
+    const way = v.tower.side === 'left' ? -1 : 1
+    const base = Math.max(0, Math.min(S.columns - wide - 1, between - 3))
+    const row = (stones - 1) * (wide + 1)
+    const first = Math.max(way < 0 ? row : 0, Math.min(S.columns - wide - (way > 0 ? row : 0), base))
+    const along = (a, z) => Math.round(a + (z - a) * tower.tip)
+    const fallen = Array.from({ length: stones }, (_, i) =>
+      stamp(along(base + (i % 2), first + way * i * (wide + 1)), along(ground - STONE.length * (i + 1), ground - STONE.length), STONE, STONE_COLORS[i % 2]),
+    )
+    return { stamps: fallen, hop: tower.buddyHop }
+  }
+  if (v.game === 'flutter') {
+    // A flower between them and a butterfly circling over it, landing on it at each turn
+    const flower = BLOOM.at(-1)
+    const top = ground - flower.length
+    const landed = since < BUTTERFLY_LANDS
+    const wings = BUTTERFLY[landed ? 0 : Math.floor(stayed / 2) % 2]
+    const x = between - 1 + (landed ? 0 : Math.round(4 * Math.cos(stayed / 4)))
+    const y = Math.max(0, top - (landed ? 2 : 6 - Math.round(2 * Math.sin(stayed / 4))))
+    return { stamps: [stamp(between - 1, top, flower, BLOOM_COLORS), stamp(x, y, wings, BUTTERFLY_COLORS)], hop }
+  }
+  if (v.game === 'wrestle') {
+    // On its turns the buddy tumbles into the mon till their bodies touch, a cloud of dust a third
+    // of the shorter one's height over the two of them where they meet, stars popping round it, no
+    // hits taken, and on the mon's turns both hop
+    const tumbling = turn.kicker === 'buddy' && since < 10
+    const meet = Math.max(0, S.x + lead.left - (v.stop + own.right + 1))
+    const shorter = Math.min(own.bottom - own.top, lead.bottom - lead.top) + 1
+    const tall = Math.max(3, Math.round(shorter / 3))
+    const cloud = { x: S.x + lead.left - tall, y: Math.max(0, ground - Math.round(shorter / 2) - Math.floor(tall / 2)) }
+    const pops = [[-2, -1], [2 * tall, 0], [tall - 1, -3], [-2, tall - 1], [2 * tall - 1, tall]]
+    const [px, py] = pops[Math.floor(since / 2) % pops.length]
+    const dust = tumbling && since >= 3 ? [star(cloud.x + px - 1, cloud.y + py - 1), stamp(cloud.x, cloud.y, cloudArt(tall), PUFF_COLORS)] : []
+    return { stamps: dust, dx: tumbling ? Math.round(meet * Math.min(1, since / 3)) : 0, hop: turn.kicker === 'lead' && since < 4 }
+  }
   if (v.game === 'hide') {
     // Fading away pixel by pixel, gone while the lead looks about, then popping up behind it,
     // half hidden by its body, on the round's side, facing it, as far as the strip lets it
@@ -564,6 +735,74 @@ function buddyVisit(v, rows, stayed) {
     return { stamps: [stamp(kick.x, ground - PLAY_BALL.length - kick.rise, PLAY_BALL, PLAY_BALL_COLORS)], hop: kick.kicker === 'buddy' && stayed - kick.kickedAt < 4, ...chased }
   }
   return { stamps: [stamp(turn.x, y, PLAY_BALL, PLAY_BALL_COLORS)], hop }
+}
+
+// What two buddies over draw stayed ticks into a game of three with the mon, as buddy.js steps
+// it: tag, all three running, a star where the one "it" tags another; a ring dance, hopping in
+// turn left to right and turning about, a note rising over the one hopping; or a ball passed
+// round a triangle, kicked up from the far one to the near one, headed on by it with a sparkle to
+// the mon, and lobbed by the mon back over the near one's head to the far one. As buddyVisit gives
+// the near one's, with second for the far one's.
+function trioVisit(v, rows, stayed) {
+  const s = v.second
+  const own = idleBox(v.mon, v.variant)
+  const far = idleBox(s.mon, s.variant)
+  const lead = idleBox(S.mon, S.variant)
+  const ground = rows * 2
+  const headTop = (name, box) => ground - SPRITES[name].height + box.top
+  const heads = Math.min(headTop(v.mon, own), headTop(s.mon, far), headTop(S.mon, lead))
+  const middle = (box, x) => x + Math.floor((box.left + box.right) / 2) - 1
+  const star = (x, top) => stamp(x, Math.max(0, top), STAR, SPARKLE)
+  // Each one's body and where it stands, moved by its run in tag
+  const bodiesAt = (dx = {}) => ({
+    second: { box: far, x: s.stop + (dx.second ?? 0), top: headTop(s.mon, far) },
+    buddy: { box: own, x: v.stop + (dx.buddy ?? 0), top: headTop(v.mon, own) },
+    lead: { box: lead, x: S.x, top: headTop(S.mon, lead) },
+  })
+  if (v.tag) {
+    // A star on the one tagged, at its edge facing the one "it", high on its body
+    const now = tagAt(v.tag, stayed)
+    const bodies = bodiesAt({ second: now.second.dx, buddy: now.buddy.dx })
+    const tagged = now.tagged && bodies[now.tagged.who]
+    const by = now.tagged && bodies[now.tagged.by]
+    const edge = tagged && (middle(by.box, by.x) < middle(tagged.box, tagged.x) ? tagged.x + tagged.box.left - 1 : tagged.x + tagged.box.right - 1)
+    return { stamps: tagged ? [star(edge, tagged.top + 1)] : [], ...now.buddy, second: now.second, bystander: now.by }
+  }
+  if (v.game === 'circle') {
+    // A note rising over whoever's turn it is to hop, or with no room over their heads, beside the
+    // hopper's head, on the side the strip has room for
+    const ring = circleAt(stayed)
+    const hopper = bodiesAt()[ring.hopper]
+    const rise = Math.floor(ring.beat / 2)
+    const right = hopper.x + hopper.box.right + 1
+    const beside = right + NOTE[0].length <= S.columns ? right : hopper.x + hopper.box.left - NOTE[0].length - 1
+    const roomy = heads >= NOTE.length + 2
+    const note = roomy ? stamp(middle(hopper.box, hopper.x), Math.max(0, overHeads(heads, NOTE.length) - rise), NOTE, NOTE_COLORS) : stamp(beside, Math.max(0, hopper.top + 2 - rise), NOTE, NOTE_COLORS)
+    return { stamps: [note], ...ring.buddy, second: ring.second }
+  }
+  // The triangle's corners: the far one's feet, the top of the near one's head, and the mon's feet
+  const { kicker, t, since } = passAt(stayed)
+  const low = ground - PLAY_BALL.length
+  const corners = [
+    { x: s.stop + far.right + 1, y: low },
+    { x: middle(own, v.stop), y: Math.max(0, headTop(v.mon, own) - PLAY_BALL.length) },
+    { x: S.x + lead.left - PLAY_BALL[0].length, y: low },
+  ]
+  const k = ['second', 'buddy', 'lead'].indexOf(kicker)
+  const [a, z] = [corners[k], corners[(k + 1) % 3]]
+  // An arc a few pixels high, and the mon's lob high enough to clear the near one's head where it
+  // passes over it
+  const across = Math.max(0.2, Math.min(0.8, (corners[1].x - a.x) / (z.x - a.x || 1)))
+  const clear = Math.ceil((a.y + (z.y - a.y) * across - corners[1].y + 2) / (4 * across * (1 - across)))
+  const high = kicker === 'lead' ? Math.max(4, clear) : 4
+  const ball = stamp(Math.round(a.x + (z.x - a.x) * t), Math.max(0, Math.round(a.y + (z.y - a.y) * t - 4 * high * t * (1 - t))), RED_TOP_BALL, RED_TOP_BALL_COLORS)
+  const header = kicker === 'buddy' && since < 3 ? [star(corners[1].x, corners[1].y - 2)] : []
+  return {
+    stamps: [ball, ...header],
+    hop: kicker === 'buddy' && since < 4,
+    facing: kicker === 'second' ? 'left' : 'right',
+    second: { hop: kicker === 'second' && since < 4, facing: 'right' },
+  }
 }
 
 // The buddy blinks for BLINK_TICKS every BLINK_EVERY while it stands
@@ -642,7 +881,7 @@ function placeStamps(columns, pixels, margin, withMoon) {
 // The buddy's row as drawn this tick, rows tall and columns wide, as frameNow draws the
 // lead's strip: a color or null per pixel, and its move's glyphs by cell. The buddy stands
 // on the row's ground with the flash it comes out in, its pets' hearts, and its Zs over it,
-// and its berry in front of it. A foe in its row is drawn as the lead's is, behind the
+// its berry in front of it, and you behind it bringing the berry. A foe in its row is drawn as the lead's is, behind the
 // buddy, with its HP bar over it and the ball thrown from the buddy's head. Behind them stand
 // the season's decorations and today's place, as in the lead's scene.
 export function buddyFrame(b) {
@@ -665,7 +904,9 @@ export function buddyFrame(b) {
   ]
   const food = b.food
   const pixels = rows * 2
-  const under = [...ball.under, ...rowDecorations(b, columns, pixels)]
+  // You walking in with its berry stand behind the buddy and in front of the rest
+  const walk = S.trainerWalk?.buddy === b.name && S.look ? walkStamps(S.trainerWalk, S.look, rows, S.tick) : []
+  const under = [...ball.under, ...walk, ...rowDecorations(b, columns, pixels)]
   const colorAt = (cx, py) => {
     if (py < 0 || py >= pixels) return null
     const i = cx >= 0 && cx < columns ? py * columns + cx : -1
@@ -774,7 +1015,9 @@ export function frameNow(full = false) {
   if (playing) effect = attackFrame(S.attack, age, attackGeometry(sprite, frame, colors, flip, baseX, baseTop, rows, pixel))
   else if (away) effect = { ...NO_EFFECT, hidden: true }
   else if (red > 0) effect = { ...NO_EFFECT, shade: (cx, py, c) => mixed(c, RECALL_RED, red * 0.8) }
-  const jolt = flinchJolt(baseX, sprite.width)
+  // An idle move of its types, as idlemoves.js plays it, a Fighting's punches jolting it
+  const idle = playing || down ? null : idleMoveNow()
+  const jolt = flinchJolt(baseX, sprite.width) + (idle ? Math.max(-baseX, Math.min(S.columns - sprite.width - baseX, idleJolt(idle, S.facing))) : 0)
   const hopUp = !S.attack && !down && !isShaking() && isHopping() && Math.floor((S.tick - S.hopStart) / 3) % 2 === 0
   const width = stripColumns()
   const { box, top, left, mirrored, overlay, underlay, body, ghost } = effectLayers(effect, {
@@ -787,6 +1030,10 @@ export function frameNow(full = false) {
   // The frame's box as drawn, mirrored along with the sprite
   const [boxLeft, boxRight] = flip ? [sprite.width - 1 - box.right, sprite.width - 1 - box.left] : [box.left, box.right]
   const sleeper = { left: left + boxLeft, right: left + boxRight, top: top + box.top, bottom: top + box.bottom }
+  const idleArt = idle ? idleStamps(idle, sleeper, S.facing) : null
+  // A Ghost's fading to half and back, pixel by pixel
+  const fade = idle ? idleFade(idle) : 0
+  const shownBody = fade > 0 ? (cx, py) => (fadeOrder(cx - left, py - top) < fade ? null : body(cx, py)) : body
   // A foe's move aims at the mon's box
   const foe = onStage ? foePixel(rows, sleeper) : null
   // A party mon's bubble stops short of the foe's columns, or else the lead's head
@@ -809,17 +1056,22 @@ export function frameNow(full = false) {
   const shrunk = zoom.scale < 1
   const bubble = icon && !shrunk ? bubbleStamps(icon, head, bubbleSide) : []
   const visitor = shrunk ? null : visitorDrawn(rows)
+  // You walking in, the scene's own, not a buddy's row's, nor shrunk
+  const youWalk = S.trainerWalk && !S.trainerWalk.buddy && S.look && !shrunk
   const mateBubbles = shrunk ? [] : mates.flatMap((m) => (m.icon ? bubbleStamps(m.icon, m.head, m.side, m.room) : []))
   const ball = onStage ? throwStamps(rows, { x: Math.round((head[0] + head[1]) / 2), y: top + box.top }) : NO_STAMPS
   const over = [
     ...ball.over,
     ...(onStage ? [...bubble, ...hpStamps(rows), ...ownHpStamps(sleeper, head)] : []),
     ...heartStamps(),
+    ...(idleArt?.over ?? []),
     ...(shrunk ? [] : digStamps(rows * 2)),
     ...(isWincing() ? sweatStamps(head, top + box.top, bubbleSide) : []),
     ...mates.flatMap((m) => m.front),
     ...mateBubbles,
     ...(visitor?.bubble ?? []),
+    // Your rod, its line, float, and "!", in front of the mons, a big one hooked never hiding them
+    ...(youWalk ? walkStamps(S.trainerWalk, S.look, rows, S.tick, true) : []),
     ...(asleep && !shrunk ? sleepStamps(sleeper) : []),
     ...(foeAsleep && !shrunk ? sleepStamps(foeBody) : []),
     ...(foeWoken && !shrunk ? [wokeStamp(foeBody, ALERT_ICON.rows)] : []),
@@ -835,8 +1087,10 @@ export function frameNow(full = false) {
   // The rain and a rainbow fall in front of today's place
   const rain = !S.weatherOn ? [] : [...rainStamps(S.columns, rows * 2, S.tick, S.nowMs), ...rainbowStamps(S.columns, rows * 2)]
   // You walking in stand behind the mon and in front of the rest
-  const walk = S.trainerWalk && S.look && !shrunk ? walkStamps(S.trainerWalk, S.look, rows, S.tick) : []
-  const under = [...walk, ...ball.under, ...(onStage ? [] : bubble), ...balls, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...bobberStamps(S.columns, rows * 2, S.tick), ...rain, ...placeStamps(S.columns, rows * 2, S.margin, true), ...celebrationStamps(S.columns, S.tick)]
+  const walk = youWalk ? walkStamps(S.trainerWalk, S.look, rows, S.tick) : []
+  // What a buddy over puts on the ground, as an ice slide or a tower of stones, lies behind the
+  // mons and in front of the rest
+  const under = [...(visitor?.under ?? []), ...(idleArt?.under ?? []), ...walk, ...ball.under, ...(onStage ? [] : bubble), ...balls, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...bobberStamps(S.columns, rows * 2, S.tick), ...rain, ...placeStamps(S.columns, rows * 2, S.margin, true), ...celebrationStamps(S.columns, S.tick)]
   const pixels = rows * 2
   const colorAt = (cx, py) => {
     if (py < 0 || py >= pixels) return null
@@ -850,13 +1104,14 @@ export function frameNow(full = false) {
     // The berry sits in front of the mon, so it stays in sight while it's eaten
     const f = shrunk ? null : foodPixel(cx, py)
     if (f !== null) return f
-    const c = effect.hidden ? null : body(cx, py)
+    const v = visitor ? visitor.pixel(cx, py) : null
+    if (v !== null && visitor.overLead) return v
+    const c = effect.hidden ? null : shownBody(cx, py)
     if (c !== null) return c
     for (const m of mates) {
       const p = m.pixel(cx, py)
       if (p !== null) return p
     }
-    const v = visitor ? visitor.pixel(cx, py) : null
     if (v !== null) return v
     const w = foe ? foe(cx, py) : null
     if (w !== null) return w

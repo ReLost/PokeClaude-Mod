@@ -1,13 +1,14 @@
 import { SPARKLE, stamp } from './art.js'
 import { CHARM_ROLLS, DEX, dexKey, hasShinyCharm, isCaught, LEGENDARY, MASUDA_ROLLS, pickWild, SPECIAL, tierOf } from './dex.js'
-import { BABY_OF, preEvolutionOf } from './evolutions.js'
+import { BABIES, preEvolutionOf } from './evolutions.js'
 import { MONS } from './sprites.js'
 import { t } from './i18n.js'
 
 // The Egg, kept as plain data in the store, so every session carries the same one. The mon
 // on show finds one every EGG_TURNS answered turns while you carry none. As in the games,
 // where an Egg hatches after so many steps, it hatches after so many tool calls that work,
-// more for a rarer mon. Inside is a gen 1 base form you haven't caught, if any is left.
+// more for a rarer mon. Inside is a gen 1 base form or a gen 2 baby you haven't caught, if any
+// is left.
 // What's inside stays a secret until it hatches, so how many steps it takes is never shown,
 // only how far along it is. Its last step leaves it ready, and it hatches when you say so. Its shell shows how rare it is, though: cream for a common mon,
 // blue for an uncommon one, and gold for a rare one, the rarer the livelier.
@@ -63,30 +64,37 @@ const SPARK = ['.s.', 'sws', '.s.']
 export const eggOf = (saved) =>
   saved && typeof saved === 'object' && MONS.includes(saved.mon) && Number.isFinite(saved.steps) && Number.isFinite(saved.total) ? saved : null
 
-// A new Egg: a gen 1 base form not caught yet, by the wild's odds of its tier, or any base
-// form once every one is caught. No legendary, nor a mon that comes only for a reason,
-// comes from an Egg.
+// The uncommon and rare Eggs given while one is carried wait in line for it to hatch, oldest
+// first, saved as a list of Eggs; anything in it that isn't one is left out
+export const eggsWaitingOf = (saved) => (Array.isArray(saved) ? saved.map(eggOf).filter(Boolean) : [])
+// The one that starts next: the first rare one, else the oldest
+export const nextWaiting = (waiting) => waiting.find((egg) => egg.tier === 'rare') ?? waiting[0] ?? null
+
+// Every mon an Egg can hold: gen 1's base forms, but a legendary or a mon that comes only for
+// a reason, and gen 2's babies, uncommon, each its own entry, their pictures fetched
+export const EGG_MONS = [...DEX.filter((key) => preEvolutionOf(key) === null && !SPECIAL.includes(key)), ...BABIES]
+
+// A new Egg: a mon of EGG_MONS not caught yet, by the wild's odds of its tier, or any of them
+// once every one is caught
 export function newEgg(dex, random) {
-  const bases = DEX.filter((key) => preEvolutionOf(key) === null && !SPECIAL.includes(key))
-  const uncaught = bases.filter((key) => !isCaught(dex[key]))
-  const { mon, key, tier } = pickWild(random, uncaught.length > 0 ? uncaught : bases)
+  const uncaught = EGG_MONS.filter((key) => !isCaught(dex[key]))
+  const { mon, key, tier } = pickWild(random, uncaught.length > 0 ? uncaught : EGG_MONS)
   return { mon, key, tier, variant: eggVariant(dex, random), steps: 0, total: EGG_STEPS[tier] }
 }
 
-// An Egg of the tier given as a gift: a base form of that rarity, one not caught yet when there
-// is one
-export function tierEgg(dex, tier, random) {
-  const bases = DEX.filter((key) => preEvolutionOf(key) === null && !SPECIAL.includes(key) && tierOf(key) === tier)
+// An Egg of the tier given as a gift: one of mons, EGG_MONS unless given, of that rarity, one
+// not caught yet when there is one
+export function tierEgg(dex, tier, random, mons = EGG_MONS) {
+  const bases = mons.filter((key) => tierOf(key) === tier)
   const uncaught = bases.filter((key) => !isCaught(dex[key]))
   const pool = uncaught.length > 0 ? uncaught : bases
   const mon = pool[Math.floor(random() * pool.length)]
   return { mon, key: mon, tier, variant: eggVariant(dex, random), steps: 0, total: EGG_STEPS[tier] }
 }
 
-// An event's present: an Egg holding one of its mons, base forms, one not caught yet when
-// there is one, as the mon that hatches, a baby where it has one
+// An event's present: an Egg holding one of its mons, one not caught yet when there is one
 export function giftEgg(mons, dex, random) {
-  const uncaught = mons.filter((key) => !isCaught(dex[BABY_OF[key] ?? key]))
+  const uncaught = mons.filter((key) => !isCaught(dex[key]))
   const pool = uncaught.length > 0 ? uncaught : mons
   const mon = pool[Math.floor(random() * pool.length)]
   const tier = tierOf(mon)
@@ -101,15 +109,6 @@ export function giftEgg(mons, dex, random) {
 export const DAYCARE_TURNS = 20
 export const DAYCARE_FRIENDSHIP = 150
 const DAYCARE_SHINY_ODDS = 1 / 32
-
-// An Egg with the baby of its mon in its place, if it has one, and now and then a Togepi.
-// The baby keeps the steps of the mon it grows into.
-const TOGEPI_ODDS = 1 / 20
-export function babyEgg(egg, random) {
-  if (random() < TOGEPI_ODDS) return { ...egg, mon: 'togepi', key: 'togepi', tier: 'rare', total: EGG_STEPS.rare }
-  const baby = BABY_OF[egg.mon]
-  return baby ? { ...egg, mon: baby, key: baby } : egg
-}
 
 // The first of a mon's family, as the Pokédex keys it
 export function baseOf(name) {
@@ -138,6 +137,9 @@ const EGG_WORDS = [
 ]
 export const eggWords = (egg, hatching) =>
   hatching ? t('Oh? It is hatching!') : egg.ready ? t("It's ready to hatch!") : t(EGG_WORDS.find(([at]) => eggShare(egg) >= at)[1])
+
+// The Eggs waiting in line behind the one carried, as a sentence, or '' for none
+export const waitingWords = (count) => (count === 0 ? '' : count === 1 ? t('1 more Egg is waiting.') : t('{n} more Eggs are waiting.', { n: count }))
 
 export const eggArt = (egg, hatching) => (hatching ? CRACKS.at(-1)[1] : CRACKS.findLast(([at]) => eggShare(egg) >= at)?.[1] ?? EGG)
 

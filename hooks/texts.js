@@ -1,7 +1,7 @@
 import { isAuto } from './autopilot.js'
 import { DEX, dexKey, dexNumber, isCaught, tierOf } from './dex.js'
 import { difficultyOf } from './difficulty.js'
-import { eggWords } from './egg.js'
+import { eggWords, waitingWords } from './egg.js'
 import { evolutionsOf, preEvolutionOf } from './evolutions.js'
 import { hpLine } from './hp.js'
 import { levelAt, MAX_LEVEL, xpAt } from './levels.js'
@@ -73,7 +73,7 @@ export function statsText(pets, feeds, daycare = null) {
     S.luckyTurns > 0 && statsRow('Lucky Egg', luckyText()),
     S.sootheTurns > 0 && statsRow('Soothe Bell', sootheText()),
     S.stats[S.mon]?.everstone && statsRow(t('Holds'), t("An Everstone, so it won't evolve")),
-    S.egg && statsRow(t('Egg'), eggWords(S.egg, S.hatching)),
+    S.egg && statsRow(t('Egg'), eggText()),
     daycare && statsRow('Day Care', t('{mons} are getting along', { mons: andList(daycare) })),
     statsRow(t('Care'), t('{pets} pets, {feeds} feeds', { pets, feeds })),
   ].filter(Boolean).join('\n')
@@ -97,9 +97,10 @@ const tirednessLine = (step = 1) =>
 // tells the context to the nearest CARD_CONTEXT_STEP percent
 const CARD_CONTEXT_STEP = 10
 
-// The Egg carried, in words that never tell what's inside, like "Egg: It moves around
-// inside sometimes."
-const eggLine = () => t('Egg: {words}', { words: eggWords(S.egg, S.hatching) })
+// The Egg carried, in words that never tell what's inside, and the Eggs waiting in line behind
+// it, like "It moves around inside sometimes. 1 more Egg is waiting."
+const eggText = () => [eggWords(S.egg, S.hatching), waitingWords(S.eggsWaiting)].filter(Boolean).join(' ')
+const eggLine = () => t('Egg: {words}', { words: eggText() })
 
 // The card the desktop shows while the pointer is over a mon, like ["Pikachu, Lv. 12",
 // "377 XP to Lv. 13", "Can become Raichu with a Thunder Stone", "Friendship 82/255, wary of you"]
@@ -413,13 +414,14 @@ const DEBUG_HELP = ['Debug', [
   ['wild [mon]', 'Call a wild mon now, or the one named; add shiny for its shiny colors, or buddy to send it to a buddy'],
   ['kill', 'Faint the mon now, or lose it under nuzlocke'],
   ['visit', "A friend's partner drops by now"],
-  ['play [kind|game]', 'A buddy comes to play with the mon now, or over for a spar, gift, race, feed, cheer, comfort, or greet, or to play ball, float, hide, splash, spark, steam, storm, or bloom'],
+  ['play [kind|game]', 'A buddy comes to play with the mon now, or over for a spar, gift, race, feed, cheer, comfort, or greet, or to play ball, float, hide, splash, spark, steam, storm, bloom, smoke, mind, kite, slide, tower, flutter, or wrestle, or two come to play tag, circle, or triangle'],
   ['uncatch <mon> [mon…]', 'Release mons from the box to the bin, and have the Pokédex forget they were caught, seen only'],
   ['met <mon> <YYYY-MM-DD>', 'Set the day you met a mon, for its anniversary'],
   ['anniversary [mon]', "Show the mon's anniversary now, or the named one's, with nothing kept"],
   ['trainerlevel <n>', 'Set the Trainer level, each level up to it told as if reached; never under what your XP counts'],
   ['present [event]', "Wrap an event's present now, the one on unless you name another"],
   ['place <name>|off', "Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is"],
+  ['fish [old|good|super]', "A bite on the line now at the place you're at, on the rod in hand or the one named, your trainer coming with it"],
   ['story <beat>|off <beat>', 'Battle a beat of the story now, your rival or Team Rocket at the step it has come to, the ghost of Marowak, or jj for Jessie and James; off sets a beat aside as if never met'],
   ['guide [level]|off', "Show Professor Oak telling a Trainer level, or with travel, key, call, rating, or queue Fast Travel, a key item, this week's call, his rating of the Pokédex, or three news in turn, and each tab's first look, in this session; off puts them away"],
   ['errand <name>|off <name>', 'Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: ' + Object.keys(ERRANDS).join(', ')],

@@ -87,10 +87,12 @@ export const S = {
   anniversariesOn: null,
   cakeYears: 1,
   cakeDue: false,
-  // Each lead and buddy's bond, by pairKey, as the store keeps it under buddyBonds, and how many
-  // pixels a game lifts the lead off the ground
+  // Each lead and buddy's bond, by pairKey, as the store keeps it under buddyBonds, how many
+  // pixels a game lifts the lead off the ground, and whether a game has it stand or glide away
+  // from home, drawn standing rather than walking
   pairBonds: {},
   leadLift: 0,
+  leadStill: false,
   buddyVisits: [],
   buddyGiftDue: false,
   // When the last turn ended
@@ -262,6 +264,8 @@ export const S = {
   // The Egg carried, as egg.js keeps it, and while it hatches here, the tick it started
   egg: null,
   hatching: null,
+  // How many Eggs wait in line behind it
+  eggsWaiting: 0,
   // Whether the desktop's pane draws the Egg in a row of its own, the tick of its last step,
   // the row's picture as last sent and its count, and the mon just hatched, shown until a tick
   eggInRow: false,
@@ -463,6 +467,9 @@ export const S = {
   evolving: null,
   evolveDue: null,
   joyHopAt: null,
+  // The lead's idle move playing, as idlemoves.js plays it, and the idle ticks till the next
+  idleMove: null,
+  idleMoveIn: null,
   sentCells: null,
   sentImage: null,
   // Set once a blit swaps the Image's source, so the terminal draws Images and a redraw

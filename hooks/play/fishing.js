@@ -1,16 +1,21 @@
 // Reeling in: as Claude's tool calls all end with a line out, something bites as often as the
 // rod in hand does, once in FISH_GAP_MS at most, and the rod's own catch comes, or a wild mon
 // of the place's Water types, or of its other wild mons where it has none, hooked, unless one
-// came meanwhile.
+// came meanwhile, your trainer coming over with the rod for it. /pokemon fish, with debug on,
+// hooks one now.
 
 import { encounterOf, pickWild, SHINY_ODDS, shinyRolled, wildWith } from '../dex.js'
-import { FISH_GAP_MS, isFishing, rodNow } from '../fishing.js'
+import { FISH_GAP_MS, isFishing, RODS, rodNow } from '../fishing.js'
 import { visitNow, wildOf } from '../routes.js'
+import { displayName } from '../names.js'
+import { nameOf } from '../records.js'
 import { S } from '../state.js'
+import { isDown, isTuckedIn } from '../status.js'
 import { MON_TYPES } from '../types.js'
-import { newWild } from '../wild.js'
+import { isAtBuddy, newWild } from '../wild.js'
 import { visitOf } from './spawning.js'
 import { metPick } from './spawning.js'
+import { callTrainerScene } from './trainerwalking.js'
 
 export async function reelIn($, random = Math.random) {
   const cast = isFishing()
@@ -22,15 +27,47 @@ export async function reelIn($, random = Math.random) {
   const fishedAt = Number(await $.store.get('fishAt'))
   if (fishedAt <= now) S.lastFishAt = Math.max(S.lastFishAt, fishedAt)
   if (now - S.lastFishAt < FISH_GAP_MS || !visitNow()) return
+  await hookOn($, rod, now, random)
+}
+
+// A mon hooked on the rod at the place you're at, now, unless one came meanwhile, the place has
+// none, or neither the mon's strip nor a buddy's row has the room for it: 'hooked', 'taken',
+// 'none', or 'no room'
+async function hookOn($, rod, now, random) {
   const dex = await $.store.get('dex')
   const here = wildWith(wildOf(visitNow()), dex)
   const water = here.filter((key) => MON_TYPES[key].includes('Water'))
   const special = rod.special && random() < rod.special[1] ? { ...encounterOf(rod.special[0]), variant: random() < SHINY_ODDS ? 'shiny' : 'default' } : null
+  if (!special && here.length === 0) return 'none'
   const pick = metPick(special ?? pickWild(random, water.length > 0 ? water : here))
   if (shinyRolled(pick, dex, random)) pick.variant = 'shiny'
   const visit = visitOf(pick)
-  if (!visit || S.wild || S.claimedPick) return
+  if (S.wild || S.claimedPick) return 'taken'
+  if (!visit) return 'no room'
   S.lastFishAt = now
   await $.store.set('fishAt', now)
   S.wild = { ...newWild(pick, Math.floor(random() * 0x7fffffff)), ...visit, fished: rod.name }
+  callTrainerScene('fish', { rod: rod.name })
+  return 'hooked'
+}
+
+// /pokemon fish, with debug on: a bite now at the place you're at, on the rod in hand or the one
+// named, old, good, or super, no line cast, no odds, and no wait since the last bite; saying why
+// nothing bites, and whose row a bite goes to, where no rod comes
+const NO_BITE = {
+  none: 'Nothing bites here: no wild mons come at this place.',
+  taken: 'A wild mon is already here.',
+  'no room': "Something bites, but neither the mon's strip nor a buddy's row has the room for it.",
+}
+export async function fishCommand($, wanted) {
+  if ((await $.store.get('debug')) !== true) return null
+  if (S.cozy) return { text: 'Fishing is set aside in Cozy mode.' }
+  const rod = wanted ? RODS.find((r) => r.name.toLowerCase() === wanted + ' rod') : rodNow()
+  if (!rod) return { text: 'Fish with which rod? old, good, or super.' }
+  if (S.wild || S.claimedPick) return { text: 'A wild mon is already here.' }
+  if (isTuckedIn() || isDown()) return { text: 'Nothing bites while ' + displayName(S.mon) + " can't fight." }
+  const hooked = visitNow() ? await hookOn($, rod, await $.clock.now(), Math.random) : 'none'
+  if (hooked !== 'hooked') return { text: NO_BITE[hooked] }
+  const bite = displayName(S.wild.mon) + ' bites on the ' + rod.name + '!'
+  return { text: isAtBuddy(S.wild) ? bite + ' It goes to ' + nameOf(S.wild.buddy) + "'s row, where no rod comes." : bite }
 }

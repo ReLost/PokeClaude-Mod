@@ -25,13 +25,14 @@ import { t } from '../i18n.js'
 export const PET_LINES = ['loves it', 'wiggles happily', 'leans into your hand', 'does a little hop', 'looks very pleased']
 
 // /pokemon play [kind or game], debug: a buddy comes over now, to play its own game or the one
-// named, or for the visit named
+// named, or for the visit named, or two come for a game of three named
 export async function playCommand($, wanted = '') {
   if ((await $.store.get('debug')) !== true) return null
   if (wanted && !VISIT_KINDS.includes(wanted) && !PLAY_GAMES.includes(wanted)) return { text: 'Play what? ' + [...VISIT_KINDS, ...PLAY_GAMES].join(', ') + '.' }
   const b = PLAY_GAMES.includes(wanted) ? visitNow('play', wanted) : visitNow(wanted || 'play')
-  if (!b) return { text: "No buddy can come over now: one needs to be out, awake, idle, and with room in the mon's strip, with no foe or friend over; play, spar, and gift need the mon free too, and Cozy mode leaves spar and gift out." }
-  return { text: nameOf(b.name) + (b.play.game ? ' comes to ' + GAME_WORDS[b.play.game] + ' with ' + nameOf(S.mon) + '.' : ' comes over: ' + wanted + '.') }
+  if (!b) return { text: "No buddy can come over now: one needs to be out, awake, idle, and with room in the mon's strip, with no foe or friend over; play, spar, and gift need the mon free too, and Cozy mode leaves spar and gift out. Tag, circle, and triangle need two buddies free and room in the strip for both." }
+  const who = b.play.with ? nameOf(b.name) + ' and ' + nameOf(b.play.with) + ' come' : nameOf(b.name) + ' comes'
+  return { text: who + (b.play.game ? ' to ' + GAME_WORDS[b.play.game] + ' with ' + nameOf(S.mon) + '.' : ' over: ' + wanted + '.') }
 }
 
 // /pokemon buddy lists the buddies, a mon from the box of Lv. BUDDY_LEVEL or more becomes

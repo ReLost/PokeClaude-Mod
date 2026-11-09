@@ -1,7 +1,7 @@
 import { test, expect } from '../tests/kit.ts'
 import { backUp, backUpWhenDue, backupsLoaded, restore } from './backups.js'
 import { claimOpening, yearDone } from './play/presents.js'
-import { saveEggSteps } from './play/hatching.js'
+import { givenEgg, saveEggSteps } from './play/hatching.js'
 import { freshen, markDex, saveRecords } from './play/saving.js'
 import { S } from './state.js'
 
@@ -105,6 +105,9 @@ test('while a restore writes a backup back, or once one lands this session has n
   S.eggSteps = 5
   await saveEggSteps($)
   expect(store.egg).toEqual(PIDGEY_EGG)
+  // Nor does an Egg given go in line behind the one carried
+  await givenEgg($, { ...PIDGEY_EGG, mon: 'onix', key: 'onix', tier: 'uncommon', steps: 0, total: 500 }, 'An Egg!')
+  expect(store.eggsWaiting).toBeUndefined()
   S.stats.abra = ABRA
   await saveRecords($, ['abra'])
   expect(store.stats).toEqual({ ...restored, abra: ABRA })

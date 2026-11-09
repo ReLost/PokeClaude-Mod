@@ -53,8 +53,8 @@ test("an event's present comes once a year, announced already or not, and waits 
   expect(await run($, 'open')).toBe('The present is opening already!')
   await clock.advance(3000)
   expect(saved.presents).toEqual([])
-  // An Egg of its mons, Togepi hiding in any Egg found, or one of its items
-  const egg = saved.egg && (HALLOWEEN.gifts.eggs.includes(saved.egg.mon) || saved.egg.mon === 'togepi')
+  // An Egg of its mons, or one of its items
+  const egg = saved.egg && HALLOWEEN.gifts.eggs.includes(saved.egg.mon)
   const item = Object.keys(saved.bag ?? {}).filter((i) => HALLOWEEN.gifts.items.includes(i)).length === 1
   expect(egg !== item).toBe(true)
   await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
@@ -63,13 +63,15 @@ test("an event's present comes once a year, announced already or not, and waits 
   expect(await run($, 'open')).toBe('You have no present to open. Each event brings one, once a year.')
 })
 
-test("with an Egg carried an event's present holds one of its items", async ($, hooks) => {
+// Halloween's mons are all common, so with an Egg carried its present never holds one
+test("with an Egg carried an event's present holds one of its items in place of a common Egg", async ($, hooks) => {
   const saved: Record<string, any> = { events: true, journal: [], egg: PIDGEY_EGG, presents: [{ event: 'Halloween' }] }
   const toasts = toastsOf(hooks)
   const { clock } = await startedWith($, hooks, saved, at(10, 30, 2026))
   await run($, 'open')
   await clock.advance(3000)
   expect(saved.egg).toEqual(PIDGEY_EGG)
+  expect(saved.eggsWaiting).toBeUndefined()
   expect(Object.keys(saved.bag)).toHaveLength(1)
   expect(HALLOWEEN.gifts.items).toContain(Object.keys(saved.bag)[0])
   expect(toasts.some((t) => t.includes('in the Halloween present'))).toBe(true)
@@ -86,7 +88,7 @@ test("with debug on, /pokemon present wraps a present for the event named, leavi
 })
 
 test('a present left opening when its session closed opens as the next one starts', async ($, hooks) => {
-  const saved: Record<string, any> = { events: false, journal: [], egg: PIDGEY_EGG, presents: [{ event: 'Winter', opening: true }, { event: 'Birthday' }] }
+  const saved: Record<string, any> = { events: false, journal: [], egg: PIDGEY_EGG, presents: [{ event: 'Halloween', opening: true }, { event: 'Birthday' }] }
   const { clock } = await startedWith($, hooks, saved, at(10, 30, 2026))
   await clock.advance(3000)
   expect(saved.presents).toEqual([{ event: 'Birthday' }])

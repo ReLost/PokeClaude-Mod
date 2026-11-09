@@ -5,7 +5,7 @@ import { isAuto } from '../autopilot.js'
 import { canShowBuddy } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import {
-  babyEgg, canBreed, DAYCARE_FRIENDSHIP, DAYCARE_TURNS, daycareEgg, EGG_TURNS, eggOf, eggWords, HATCH_TICKS, newEgg,
+  canBreed, DAYCARE_FRIENDSHIP, DAYCARE_TURNS, daycareEgg, EGG_MONS, EGG_TURNS, eggOf, eggsWaitingOf, eggWords, HATCH_TICKS, newEgg, nextWaiting, tierEgg,
 } from '../egg.js'
 import { SPRITES } from '../frames.js'
 import { activeEvent } from '../events.js'
@@ -37,10 +37,19 @@ export async function savedEgg($) {
   return eggOf(saved)
 }
 
+// The Eggs waiting in line as last saved by any session, a baby's sprite loaded as for the Egg
+export async function savedWaiting($) {
+  const saved = await $.store.get('eggsWaiting')
+  if (Array.isArray(saved) && saved.some((egg) => typeof egg?.mon === 'string' && !MONS.includes(egg.mon))) await loadCustom($)
+  return eggsWaitingOf(saved)
+}
+
 // Every EGG_TURNS answered turns while no Egg is carried, the mon on show finds one, and
-// every DAYCARE_TURNS of them spent together, the Day Care pair finds one of their own
+// every DAYCARE_TURNS of them spent together, the Day Care pair finds one of their own. An Egg
+// waiting in line, as one a restore brought back or a hatch whose session closed partway leaves,
+// starts first.
 export async function eggTurn($) {
-  if (S.cozy || !isOpen('eggs') || (await savedEgg($))) return
+  if (S.cozy || !isOpen('eggs') || (await savedEgg($)) || (await nextEggStarts($))) return
   const pair = daycarePair()
   const together = pair ? Number((await $.store.get('daycareTurns')) ?? 0) + 1 : 0
   const turns = Number((await $.store.get('eggTurns')) ?? 0) + 1
@@ -56,15 +65,24 @@ export async function eggTurn($) {
   if (pair) await $.store.set('daycareTurns', together)
 }
 
-// The Egg holds a baby in place of its mon when there's one and its gen 2 sprite can be
-// fetched, and the mon itself when not
-export async function foundEgg($, found, text) {
-  const baby = babyEgg(found, Math.random)
-  const kept = baby !== found && (await fetchedSprite($, baby.mon)) ? baby : found
+// An Egg as it comes: a gen 2 baby in it only once its sprite can be fetched, else another mon
+// of its tier whose sprite is here, so every Egg can hatch
+async function madeEgg($, found) {
+  const drawable = (await fetchedSprite($, found.mon)) ? found : { ...(await standInEgg($, found.tier)), variant: found.variant }
   // A streak of 100 days of work makes the next Egg shiny
   const shiny = (await $.store.get('shinyEggDue')) === true
   if (shiny) await $.store.delete('shinyEggDue')
-  const egg = shiny ? { ...kept, variant: 'shiny' } : kept
+  return shiny ? { ...drawable, variant: 'shiny' } : drawable
+}
+
+async function standInEgg($, tier) {
+  const saved = await $.store.get('dex')
+  return tierEgg(saved && typeof saved === 'object' ? saved : {}, tier, Math.random, EGG_MONS.filter((mon) => SPRITES[mon]))
+}
+
+// An Egg come your way, carried at once
+export async function foundEgg($, found, text) {
+  const egg = await madeEgg($, found)
   S.egg = egg
   await $.store.set('egg', egg)
   await $.store.set('eggTurns', 0)
@@ -73,6 +91,40 @@ export async function foundEgg($, found, text) {
   tip($, 'egg', t('The Egg hatches by itself as you work. Once it is ready, press Hatch, or /pokemon hatch.'))
   note($, 'egg', text)
   $.ui.invalidate('ui.render')
+}
+
+// An uncommon or rare Egg given, as Professor Oak's or a present's, waits in line while one is
+// carried, else is carried at once. The line is read again just before it's written, so another
+// session's Egg put in meanwhile stays, and nothing goes in over a save a restore is writing back
+// or brought back since.
+export async function givenEgg($, found, text) {
+  if (!(await savedEgg($))) return foundEgg($, found, text)
+  const egg = await madeEgg($, found)
+  if (!(await restoreSettled($))) return
+  const waiting = [...(await savedWaiting($)), egg]
+  await $.store.set('eggsWaiting', waiting)
+  S.eggsWaiting = waiting.length
+  toast($, text + ' ' + t('It waits in line for the Egg you carry to hatch.'))
+  note($, 'egg', text)
+  $.ui.invalidate('ui.render')
+}
+
+// With no Egg carried, the next Egg waiting starts: carried, then taken out of the line as read
+// again, so two sessions starting it at once start it once. Answers whether one started.
+async function nextEggStarts($) {
+  const next = nextWaiting(await savedWaiting($))
+  if (!next || !(await restoreSettled($))) return false
+  S.egg = next
+  await $.store.set('egg', next)
+  const waiting = await savedWaiting($)
+  const at = waiting.findIndex((egg) => JSON.stringify(egg) === JSON.stringify(next))
+  const left = waiting.filter((_, k) => k !== at)
+  await $.store.set('eggsWaiting', left)
+  S.eggsWaiting = left.length
+  toast($, t('The next Egg waiting starts to hatch as you work.'))
+  note($, 'egg', t('The next Egg waiting starts to hatch as you work.'))
+  $.ui.invalidate('ui.render')
+  return true
 }
 
 // The Day Care pair: the first two buddies out that both like you enough and can breed
@@ -164,10 +216,12 @@ export function stepHatch($) {
 }
 
 // The mon kept before the Egg goes, so a save failing between them loses no mon. The Egg goes
-// only while it is still the one hatching here, not one a restore brought back meanwhile.
+// only while it is still the one hatching here, not one a restore brought back meanwhile, and
+// then the next Egg waiting in line starts.
 async function hatchEgg($, egg) {
   const kept = await keepCaught($, egg)
-  if ((await savedEgg($))?.hatching === S.sessionToken) await $.store.delete('egg')
+  const gone = (await savedEgg($))?.hatching === S.sessionToken
+  if (gone) await $.store.delete('egg')
   await countUp($, 'hatched')
   const name = egg.variant === 'shiny' ? t('shiny {name}', { name: displayName(egg.mon) }) : displayName(egg.mon)
   const joined = kept === 'back' ? t('{name} is back in your box.', { name: nameOf(egg.mon) }) : kept === 'known' ? t("{name} is in your box already, so it's marked in your Pokédex.", { name: displayName(egg.mon) }) : t('It joined your box.')
@@ -175,5 +229,6 @@ async function hatchEgg($, egg) {
   note($, 'hatch', t('A {name} hatched from the Egg', { name }), egg.mon)
   tally($, 'hatched')
   await giveItem($, dropFor('hatch', egg.tier, Math.random), t("in the Egg's shell"))
+  if (gone) await nextEggStarts($)
   $.ui.invalidate('ui.render')
 }

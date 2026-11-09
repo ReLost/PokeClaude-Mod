@@ -1,7 +1,6 @@
 import { test, expect, mock } from '../tests/kit.ts'
-import { dexKey, isCaught, pickWild, WILD, WILD_BUGS } from './dex.js'
-import { babyEgg } from './egg.js'
-import { levelEvolutionOf, preEvolutionOf } from './evolutions.js'
+import { dexKey, isCaught, pickWild, tierOf, WILD, WILD_BUGS } from './dex.js'
+import { BABIES, levelEvolutionOf, preEvolutionOf } from './evolutions.js'
 import { SPRITES } from './frames.js'
 
 // A gen 2 mon as /pokemon new saves it, here with a gen 1 sprite, so no test fetches one
@@ -163,14 +162,12 @@ test('a mon only picked to show marks nothing in the Pokédex as it evolves', as
   expect(isCaught(saved.dex?.charmeleon)).toBe(false)
 })
 
-test('an Egg holds the baby of its mon in its place, and now and then a Togepi', () => {
-  const egg = (mon: string) => ({ mon, key: mon, tier: 'common', variant: 'default', steps: 0, total: 300 })
-  expect(babyEgg(egg('pikachu'), () => 0.5)).toMatchObject({ mon: 'pichu', key: 'pichu', total: 300 })
-  expect(babyEgg(egg('jynx'), () => 0.5).mon).toBe('smoochum')
-  expect(babyEgg(egg('hitmonchan'), () => 0.5).mon).toBe('tyrogue')
-  expect(babyEgg(egg('pidgey'), () => 0.5).mon).toBe('pidgey')
-  expect(babyEgg(egg('pidgey'), () => 0.01)).toMatchObject({ mon: 'togepi', tier: 'rare', total: 800 })
-  // The babies leave the gen 1 families as they were
+test('the gen 2 babies are uncommon mons of their own, keyed by their own names, and leave the gen 1 families as they were', () => {
+  for (const baby of BABIES) {
+    expect(tierOf(baby)).toBe('uncommon')
+    expect(dexKey(baby)).toBe(baby)
+    expect(WILD).not.toContain(baby)
+  }
   expect(preEvolutionOf('pikachu')).toBe(null)
   expect(WILD).toEqual(expect.arrayContaining(['pikachu', 'electabuzz']))
   expect(preEvolutionOf('hitmonlee')).toBe(null)

@@ -1,7 +1,7 @@
 import { test, expect, mock } from '../tests/kit.ts'
 import { run, startedWith as startedAt, toastsOf } from '../tests/helpers.ts'
 import { easterOf, EVENTS, eventOn, nextEvent } from './events.js'
-import { BABY_OF } from './evolutions.js'
+import { BABIES } from './evolutions.js'
 import { festiveStamps } from './festive.js'
 import { SPRITES } from './frames.js'
 import { PL } from './lang/pl.js'
@@ -104,11 +104,11 @@ test("on Children's Day each step of an Egg counts twice", async ($, on) => {
   expect(saved.egg.steps).toBe(4)
 })
 
-test("Children's Day's present is an Egg holding a gen 2 baby while none is carried", async ($, hooks) => {
-  // Each baby's sprite, fetched before and kept in the store
-  const babies = [...new Set([...Object.values(BABY_OF), 'togepi'])]
-  const fetched = Object.fromEntries(babies.map((baby) => ['custom:' + baby, { gen: 2, sprite: SPRITES.pikachu, moves: ['Pound'] }]))
-  const saved: Record<string, any> = { events: true, journal: [], ...fetched }
+// Each baby's sprite, fetched before and kept in the store
+const FETCHED_BABIES = Object.fromEntries(BABIES.map((baby) => ['custom:' + baby, { gen: 2, sprite: SPRITES.pikachu, moves: ['Pound'] }]))
+
+test("Children's Day's present is an Egg holding a gen 2 baby, an uncommon one", async ($, hooks) => {
+  const saved: Record<string, any> = { events: true, journal: [], ...FETCHED_BABIES }
   const toasts = toastsOf(hooks)
   const { clock } = await startedAt($, hooks, saved, at(2026, 6, 1))
   await clock.advance(1000)
@@ -116,6 +116,22 @@ test("Children's Day's present is an Egg holding a gen 2 baby while none is carr
   expect(toasts).toContain("🎁 A Children's Day present came for you! Press Open, or /pokemon open.")
   await run($, 'open')
   await clock.advance(3000)
-  expect(babies).toContain(saved.egg?.mon)
+  expect(BABIES).toContain(saved.egg?.mon)
+  expect(saved.egg).toMatchObject({ key: saved.egg.mon, tier: 'uncommon', total: 500 })
   expect(saved.bag).toBeUndefined()
+})
+
+test("with an Egg carried, Children's Day's baby Egg waits in line for it to hatch", async ($, hooks) => {
+  const saved: Record<string, any> = { events: true, journal: [], egg: PIDGEY_EGG, presents: [{ event: "Children's Day" }], ...FETCHED_BABIES }
+  const toasts = toastsOf(hooks)
+  const { clock } = await startedAt($, hooks, saved, at(2026, 6, 1))
+  await run($, 'open')
+  await clock.advance(3000)
+  expect(saved.egg).toEqual(PIDGEY_EGG)
+  expect(saved.eggsWaiting).toHaveLength(1)
+  expect(BABIES).toContain(saved.eggsWaiting[0].mon)
+  expect(saved.eggsWaiting[0]).toMatchObject({ tier: 'uncommon', steps: 0, total: 500 })
+  expect(saved.bag).toBeUndefined()
+  expect(toasts).toContain("An Egg was in the Children's Day present! It waits in line for the Egg you carry to hatch.")
+  expect(await run($, 'stats')).toContain('1 more Egg is waiting.')
 })

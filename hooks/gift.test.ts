@@ -52,21 +52,27 @@ test("a friend's code wraps a Mystery box to open, one a day, each code once, an
   expect(await run($, 'redeem ' + code.toLowerCase())).toBe('🎁 A Mystery box came for you! Press Open, or /pokemon open.')
   expect(saved.presents).toEqual([{ event: MYSTERY }])
   expect(await run($, 'redeem ' + codeOn(at(3, 9), FRIEND, 8))).toBe('You opened a box from a friend today. One a day, so come back tomorrow.')
-  // With an Egg carried, what's inside is one of the box's items
+  // With an Egg carried, what's inside is one of the box's items, or an uncommon Egg that waits
+  // in line for the one carried
   await run($, 'open')
   await clock.advance(6000)
-  expect(Object.keys(saved.bag)).toHaveLength(1)
-  expect(giftsOf(MYSTERY).items).toContain(Object.keys(saved.bag)[0])
+  const waiting = saved.eggsWaiting ?? []
+  expect(Object.keys(saved.bag ?? {}).length + waiting.length).toBe(1)
+  if (waiting.length > 0) expect(waiting[0].tier).toBe('uncommon')
+  else expect(giftsOf(MYSTERY).items).toContain(Object.keys(saved.bag)[0])
+  expect(saved.egg).toEqual(PIDGEY_EGG)
   // The next day a new code opens, and the old one never again
   await clock.advance(PAST_MIDNIGHT)
   expect(await run($, 'redeem ' + code)).toBe('You opened that box already.')
   expect(await run($, 'redeem ' + codeOn(at(3, 9), FRIEND, 8))).toBe('🎁 A Mystery box came for you! Press Open, or /pokemon open.')
 })
 
-test('a Mystery box holds everyday items, or an Egg of a common or uncommon base form', () => {
+test('a Mystery box holds everyday items, or an Egg of a common or uncommon base form or a gen 2 baby', () => {
   const gifts = giftsOf(MYSTERY)
   expect(gifts.items).toContain('Potion')
   expect(gifts.eggs).toContain('pidgey')
+  expect(gifts.eggs).toContain('onix')
+  expect(gifts.eggs).toContain('togepi')
   expect(gifts.eggs).not.toContain('pidgeotto')
   expect(gifts.eggs).not.toContain('dratini')
   expect(gifts.eggs).not.toContain('mewtwo')

@@ -1,5 +1,5 @@
 // A buddy's visits to the mon's strip, as buddy.js walks them, met here where the store is: a
-// gift brought put in the Bag, once a day, a berry brought fed to the mon, a spar's XP paid,
+// gift brought put in the Bag, once a day, a spar's XP paid,
 // each visit noted in the journal
 // once a day, and a buddy called over to greet you as a session starts.
 
@@ -10,8 +10,6 @@ import { MOVE_FX } from '../moves.js'
 import { knownMoves, knowsMove, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
-import { isAsleep, isDown } from '../status.js'
-import { AUTO_UP_TO } from './autopilot.js'
 import { giveItem } from './bag.js'
 import { logOnce } from './errors.js'
 import { oakExplains } from './lore.js'
@@ -19,11 +17,14 @@ import { sparXp } from './growth.js'
 import { note } from './journaling.js'
 import { freshen, saveRecords } from './saving.js'
 import { toast } from './toasts.js'
-import { feedMon } from './pokemon.js'
 import { t } from '../i18n.js'
 
-// The journal's words for each visit, with the buddy first and the mon on show second
+// The journal's words for each visit, with the buddy first and the mon on show second, or for a
+// game of three, the two buddies first and the mon on show third
 const NOTES = {
+  tag: (a, b, c) => t('{a}, {b} and {c} played tag', { a, b, c }),
+  circle: (a, b, c) => t('{a}, {b} and {c} danced in a ring', { a, b, c }),
+  triangle: (a, b, c) => t('{a}, {b} and {c} passed a ball around in a triangle', { a, b, c }),
   ball: (a, b) => t('{a} and {b} kicked a ball around', { a, b }),
   float: (a, b) => t('{a} and {b} played catch with a floating ball', { a, b }),
   hide: (a, b) => t('{a} played hide-and-seek with {b}', { a, b }),
@@ -32,6 +33,13 @@ const NOTES = {
   steam: (a, b) => t('{a} and {b} made clouds of steam together', { a, b }),
   storm: (a, b) => t('{a} and {b} made a little storm, rain and sparks', { a, b }),
   bloom: (a, b) => t('{a} and {b} grew a flower together', { a, b }),
+  smoke: (a, b) => t('{a} and {b} lit a campfire and watched its smoke rise in rings', { a, b }),
+  mind: (a, b) => t('{a} and {b} played catch with their minds, things floating between them', { a, b }),
+  kite: (a, b) => t('{a} and {b} flew a kite, sparks running up its line', { a, b }),
+  slide: (a, b) => t('{a} and {b} slid along a strip of ice', { a, b }),
+  tower: (a, b) => t('{a} and {b} stacked a tower of stones', { a, b }),
+  flutter: (a, b) => t('{a} and {b} grew a flower and watched a butterfly land on it', { a, b }),
+  wrestle: (a, b) => t('{a} and {b} had a play fight, rolling in a cloud of dust', { a, b }),
   race: (a, b, winner) => t('{winner} won a race against {loser}', winner === 'lead' ? { winner: b, loser: a } : { winner: a, loser: b }),
   feed: (a, b) => t('{a} brought {b} a berry', { a, b }),
   dance: (a, b) => t('{a} and {b} danced together', { a, b }),
@@ -110,11 +118,7 @@ async function maybeTeach($, name, lead) {
   await note($, 'tm', t('{name} learned {move} from {from}', { name: nameOf(S.mon), move, from: nameOf(name) }), S.mon)
 }
 
-async function metVisit($, { kind, game, name, item, winner, lead }) {
-  if (kind === 'fed') {
-    if (!S.food && !isAsleep() && !isDown() && !S.evolving) await feedMon($, AUTO_UP_TO)
-    return
-  }
+async function metVisit($, { kind, game, name, second, item, winner, lead }) {
   if (kind === 'brought') {
     // Read again, as another session's buddy may have brought today's already
     if (S.cozy || (await $.store.get('buddyGift')) === dayKey(S.nowMs)) return
@@ -128,9 +132,12 @@ async function metVisit($, { kind, game, name, item, winner, lead }) {
   if (lead && lead !== S.mon) return
   if (['play', 'race', 'spar'].includes(kind)) oakExplains($, 'buddyPlay').catch((err) => logOnce($, err))
   if (kind === 'spar' && !S.cozy) await sparXp($, name)
+  // Two over together each grow their bond with the lead
   if ((kind === 'play' || kind === 'race') && lead) {
-    await growBond($, name, lead)
-    await maybeTeach($, name, lead)
+    for (const buddy of second ? [name, second] : [name]) {
+      await growBond($, buddy, lead)
+      await maybeTeach($, buddy, lead)
+    }
   }
   // Noted once a day for each kind of visit, in every session, so the journal tells of them
   // without filling up
@@ -142,5 +149,5 @@ async function metVisit($, { kind, game, name, item, winner, lead }) {
   const noted = saved?.day === today && Array.isArray(saved.kinds) ? saved.kinds : []
   if (noted.includes(what)) return
   await $.store.set('buddyNoted', { day: today, kinds: [...noted, what] })
-  await note($, 'buddy', words(nameOf(name), nameOf(S.mon), winner), name)
+  await note($, 'buddy', second ? words(nameOf(name), nameOf(second), nameOf(S.mon)) : words(nameOf(name), nameOf(S.mon), winner), name)
 }

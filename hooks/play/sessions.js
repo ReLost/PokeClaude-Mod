@@ -21,7 +21,7 @@ import { isFainted, isGone, isTuckedIn } from '../status.js'
 import { assignedTo, canWork, crewVariant, endAgent, partyMons } from '../team.js'
 import { logOnce } from './errors.js'
 import { loadCustom } from './fetching.js'
-import { savedEgg } from './hatching.js'
+import { savedEgg, savedWaiting } from './hatching.js'
 import { loadPartyPicks } from './loading.js'
 import { applyMode, modeBusy } from './modes.js'
 import { freshen, lostFresh, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
@@ -227,6 +227,12 @@ async function syncBonuses($) {
   // A trip another session began or ended, and the places it worked a day at
   await loadTrip($)
   S.bikeOn = (await $.store.get('bicycle')) !== false
+  // The Eggs waiting in line, as another session gave or started one
+  const waiting = S.cozy ? 0 : (await savedWaiting($)).length
+  if (waiting !== S.eggsWaiting) {
+    S.eggsWaiting = waiting
+    $.ui.invalidate('ui.render')
+  }
   // Professor Oak's news told or done with in another session, read in turn with this one's
   await oakInTurn(async () => {
     const oak = oakNewsOf(await $.store.get('oakNews'))

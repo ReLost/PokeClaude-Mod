@@ -6,6 +6,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.82.0',
+    items: [
+      "Your trainer now and then brings the berry over when you feed your mon or a buddy, reels in a bite with a fishing rod in the colors of the rod in hand, eats a pączek on Fat Thursday, and splashes water from a bucket on Dyngus Day. A catch a buddy makes in its row has your trainer raise the ball there.",
+      "Two buddies out now and then come over together for tag, a ring dance, or a ball passed round a triangle, and more pairs of types have games of their own: a campfire, catch with their minds, a kite, an ice slide, a tower of stones that topples, a butterfly over a flower, and a play fight.",
+      "Standing idle, your mon now and then shows off one of its types: embers, bubbles, a leaf, sparks, snowflakes, and more.",
+      "An uncommon or rare Egg that comes while you carry one waits its turn instead of being lost, and the babies are uncommon Eggs of their own, so a Pikachu Egg hatches a Pikachu.",
+      "Your trainer goes first on the strip, a buddy waiting for them to walk out, plus fixes from two full checks of the mod.",
+    ],
+  },
+  {
     version: '0.81.0',
     items: [
       "Three Polish holidays, in either language: Fat Thursday tosses pączki that feed twice as much, Dyngus Day splashes the scene and brings Water types, and Children's Day brings first forms, hatches Eggs twice as fast, and gives an Egg holding a gen 2 baby.",

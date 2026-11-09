@@ -1,9 +1,9 @@
 import { test, expect, mock } from '../tests/kit.ts'
 import { DEX, hasShinyCharm, isCaught, LEGENDARY, SHINY_ODDS, shinyRolled } from './dex.js'
-import { baseOf, canBreed, daycareEgg, EGG_STEPS, eggRowStamps, newEgg, ROW_HEIGHT, ROW_WIDTH } from './egg.js'
+import { baseOf, canBreed, daycareEgg, EGG_MONS, EGG_STEPS, eggRowStamps, giftEgg, newEgg, ROW_HEIGHT, ROW_WIDTH, tierEgg } from './egg.js'
 import { fromAnotherTrainer } from './records.js'
 import { S } from './state.js'
-import { preEvolutionOf } from './evolutions.js'
+import { BABIES, preEvolutionOf } from './evolutions.js'
 import { SPRITES } from './frames.js'
 import { stampsSvg } from './paint.js'
 
@@ -49,8 +49,8 @@ const run = async ($, args: string) => (await $.command.run({ command: 'pokemon'
 const answer = ($) => $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 1000, isAborted: false, reason: 'answer' })
 const bash = ($, command: string, agentId?: string) => $.tool.call({ tool: 'Bash', command, ...(agentId ? { agentId } : {}) })
 
-test('an Egg holds a gen 1 base form not caught yet, never a legendary, with steps by its rarity', () => {
-  const bases = DEX.filter((key) => preEvolutionOf(key) === null && !LEGENDARY.includes(key))
+test('an Egg holds a gen 1 base form or a gen 2 baby not caught yet, never a legendary, with steps by its rarity', () => {
+  const bases = [...DEX.filter((key) => preEvolutionOf(key) === null && !LEGENDARY.includes(key)), ...BABIES]
   const dex = Object.fromEntries(bases.filter((key) => key !== 'pidgey').map((key) => [key, { seen: 1, caught: 1 }]))
   for (let k = 0; k < 20; k++) {
     const egg = newEgg(dex, Math.random)
@@ -389,4 +389,71 @@ test('an evolution owed as a session closed plays once the save loads and the mo
   await run($, 'squirtle')
   await clock.advance(30000)
   expect(saved.stats.wartortle).toBeUndefined()
+})
+
+const ONIX_EGG = { mon: 'onix', key: 'onix', tier: 'uncommon', variant: 'default', steps: 0, total: 500 }
+const EEVEE_EGG = { mon: 'eevee', key: 'eevee', tier: 'rare', variant: 'default', steps: 0, total: 800 }
+
+test('as the Egg carried hatches, the next Egg waiting in line starts at once, a rare one first, then the oldest', async ($, on) => {
+  const { saved, toasts, clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, steps: 300, ready: true }, eggsWaiting: [ONIX_EGG, EEVEE_EGG, 'garbage'] })
+  expect(await run($, 'stats')).toContain("It's ready to hatch! 2 more Eggs are waiting.")
+  expect(await run($, 'hatch')).toBe('Oh? The Egg is hatching!')
+  await clock.advance(4000)
+  expect(saved.stats.pidgey).toBeDefined()
+  expect(saved.egg).toEqual(EEVEE_EGG)
+  expect(saved.eggsWaiting).toEqual([ONIX_EGG])
+  // Told with the hatch's item, as the toasts of a burst go out together
+  await clock.advance(2000)
+  expect(toasts).toContain('The next Egg waiting starts to hatch as you work.')
+  expect(await run($, 'stats')).toContain('It looks like it will take a while to hatch. 1 more Egg is waiting.')
+  // The last one waiting starts as that one hatches in turn
+  saved.egg = { ...EEVEE_EGG, steps: 800, ready: true }
+  expect(await run($, 'hatch')).toBe('Oh? The Egg is hatching!')
+  await clock.advance(4000)
+  expect(saved.stats.eevee).toBeDefined()
+  expect(saved.egg).toEqual(ONIX_EGG)
+  expect(saved.eggsWaiting).toEqual([])
+  expect(await run($, 'stats')).not.toContain('waiting')
+})
+
+test('an Egg waiting with none carried, as a restore can leave it, starts at the next answered turn, and no Egg is found over it', async ($, on) => {
+  const { saved } = await startedWith($, on, { eggsWaiting: [ONIX_EGG], eggTurns: 39 })
+  await answer($)
+  expect(saved.egg).toEqual(ONIX_EGG)
+  expect(saved.eggsWaiting).toEqual([])
+  expect(saved.eggTurns).toBe(39)
+})
+
+test("the Egg's row counts the Eggs waiting in line in its title", async ($, on) => {
+  const { clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, steps: 150 }, eggsWaiting: [ONIX_EGG] })
+  const view = await mountPane($)
+  await clock.advance(100)
+  expect(textOf(nodesOf(await view.drawn()))).toContain('Egg, 1 more waiting')
+})
+
+test("gen 2's babies are uncommon Eggs of their own, the ones not caught first, and a parent's Egg hatches the parent", () => {
+  for (const baby of BABIES) expect(EGG_MONS).toContain(baby)
+  // With every gen 1 mon of the Eggs caught, an uncommon Egg holds a baby, blue with an
+  // uncommon one's steps
+  const gen1 = Object.fromEntries(EGG_MONS.filter((key) => !BABIES.includes(key)).map((key) => [key, { seen: 1, caught: 1 }]))
+  for (let k = 0; k < 20; k++) {
+    const egg = tierEgg(gen1, 'uncommon', Math.random)
+    expect(BABIES).toContain(egg.mon)
+    expect(egg).toMatchObject({ key: egg.mon, tier: 'uncommon', total: EGG_STEPS.uncommon })
+  }
+  expect(newEgg({ ...gen1, ...Object.fromEntries(BABIES.filter((b) => b !== 'togepi').map((b) => [b, { seen: 1, caught: 1 }])) }, Math.random)).toMatchObject({
+    mon: 'togepi', key: 'togepi', tier: 'uncommon', total: EGG_STEPS.uncommon,
+  })
+  // A Pikachu Egg, as Pokémon Day's present holds, hatches a Pikachu
+  expect(giftEgg(['pikachu'], {}, () => 0.5)).toMatchObject({ mon: 'pikachu', key: 'pikachu', tier: 'common', total: EGG_STEPS.common })
+})
+
+test("a baby's Egg whose sprite can't be fetched holds another uncommon mon whose sprite is here", async ($, on) => {
+  on('http.fetch', () => ({ value: { status: 500, ok: false, headers: {}, text: '' } }))
+  const dex = Object.fromEntries(EGG_MONS.filter((key) => key !== 'tyrogue').map((key) => [key, { seen: 1, caught: 1 }]))
+  const { saved } = await startedWith($, on, { dex, eggTurns: 39 })
+  await answer($)
+  expect(saved.egg).toMatchObject({ tier: 'uncommon', steps: 0, total: EGG_STEPS.uncommon })
+  expect(saved.egg.mon).not.toBe('tyrogue')
+  expect(SPRITES[saved.egg.mon]).toBeDefined()
 })

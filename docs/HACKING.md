@@ -19,7 +19,10 @@ To call a wild mon without waiting, turn on debug mode:
 
 Then `/pokemon wild`, `/pokemon wild <mon>`, or `/pokemon wild <mon> shiny` calls one in
 without waiting for the shared timer. `/pokemon kill` faints the mon on show, or loses it for good
-with nuzlocke on. Without debug, `wild` and `kill` reply as unknown options.
+with nuzlocke on. `/pokemon fish`, or `/pokemon fish old`, `good`, or `super`, hooks a bite on
+the line now at the place you're at, on the rod in hand or the one named, your trainer coming
+over with it; `/pokemon place <name>` tries a place to fish first. Without debug, `wild`,
+`kill`, and `fish` reply as unknown options.
 
 `/pokemon debug` turns debug on and off from a session, and while it's on a probe adds a sample to the
 store every 5 s, under `probe`, the newest 120 kept: the ticks run against the ticks due, the frames
@@ -51,6 +54,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/layout.js` | The band's rows, columns, and scale, and where the mon, crew, and foe stand |
 | `hooks/status.js` | Whether the mon is asleep, petted, fainted, gone, and so on |
 | `hooks/motion.js` | Walking, hopping, eating, petting, flinching, and moves along the strip |
+| `hooks/idlemoves.js` | The mon's flourish of its type now and then while it stands idle, and its pixels |
 | `hooks/bubble.js` | The thought bubble, the "!", Zs, and the sweat drop |
 | `hooks/scene.js` | One frame of the scene put together, party mons included |
 | `hooks/paint.js` | A frame as Raster cells, an Image PNG, or an Svg, and the pixel hearts |
@@ -81,7 +85,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/item-icons.js` | Each item's picture for the Bag tab, the Link Cable drawn by hand |
 | `hooks/garden.js`, `hooks/garden-art.js` | The berry garden's plots and berries, and their pictures |
 | `hooks/trainerlevel.js`, `hooks/emblem.js` | Trainer levels and what each opens, and the emblem that grows with them |
-| `hooks/trainer-art.js`, `hooks/trainerwalk.js`, `hooks/trainer-poses.js` | Your trainer in pixels, put together from parts, its walks onto the strip: a coffee, a torch, a high five, a ball raised, a hop, a cheer, and a bicycle ride, with an umbrella in the rain and a bobble hat in Winter, and its gestures on the Trainer Card |
+| `hooks/trainer-art.js`, `hooks/trainerwalk.js`, `hooks/trainer-poses.js` | Your trainer in pixels, put together from parts, its walks onto the strip: a coffee, a torch, a high five, a ball raised, a hop, a cheer, a bicycle ride, a berry brought, and a fishing rod, with an umbrella in the rain, a bobble hat in Winter, a pączek on Fat Thursday, and Dyngus Day's splashes and bucket, and its gestures on the Trainer Card |
 | `hooks/news.js` | What's new, newest first, as the tab lists it |
 | `hooks/i18n.js` | The language picked: `t(text, vars)` puts a text in it, the English text the key, and `typeName` and `itemName` do so for the types and the few items Polish names |
 | `hooks/lang/` | The Polish: `pl.js` joining the dictionaries by part (`pl-tabs`, `pl-replies`, `pl-toasts`, `pl-rest`, `pl-oak`, `pl-errands`, `pl-story`, `pl-help`, `pl-news`), and the words that change form, a trainer's title and name (`cases.js`), the types, the holidays, the items, and a count (`plural.js`) |
@@ -90,7 +94,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `docs/HOW-IT-WORKS.md`, `docs/HACKING.md` | What the mon reacts to and every command in detail, and this page |
 | `tests/pokemon-1.test.ts` … `tests/pokemon-4.test.ts` | The main `claude plugin test` suite, in four files so each finishes well within the runner's 10 minutes a file |
 | `tests/helpers.ts`, `tests/kit.ts` | What those tests share, and the kit's `test` with 30 s a test unless one says otherwise |
-| `tests/desktop.ts`, `tests/buddy.ts` | What the desktop's tests (`hooks/desktop.test.ts`, `hooks/oak.test.ts`) and the buddy's (`hooks/buddy.test.ts`, `hooks/buddygames.test.ts`) share, each split in two files so the runner runs them side by side |
+| `tests/desktop.ts`, `tests/buddy.ts` | What the desktop's tests (`hooks/desktop.test.ts`, `hooks/oak.test.ts`) and the buddy's (`hooks/buddy.test.ts`, `hooks/buddygames.test.ts`, `hooks/buddytrio.test.ts`) share, each split in two files so the runner runs them side by side |
 
 Each change moves the version in `.claude-plugin/plugin.json` on, and a change worth telling
 adds an entry at the top of `hooks/news.js`, which the What's new tab shows once after the

@@ -359,7 +359,9 @@ export function drawEggRow(elements, site) {
     lines = [Text({ bold: true, children: [t(variant === 'shiny' ? 'A shiny {name} hatched!' : 'A {name} hatched!', { name: displayName(mon) })] }), Text({ dimColor: true, children: [t('It joined your box.')] })]
   } else {
     picture = eggPicture(elements, EGG_PX)
-    lines = [Text({ bold: true, children: [t('Egg')] }), eggBar(elements, EGG_BAR_CELLS), Text({ dimColor: true, children: [eggWords(S.egg, S.hatching)] }), ...(site.hatchButton ? [site.hatchButton] : [])]
+    // Its title counts the Eggs waiting in line behind it, as a present's row does its presents
+    const title = t('Egg') + (S.eggsWaiting > 0 ? t(', {n} more waiting', { n: S.eggsWaiting }) : '')
+    lines = [Text({ bold: true, children: [title] }), eggBar(elements, EGG_BAR_CELLS), Text({ dimColor: true, children: [eggWords(S.egg, S.hatching)] }), ...(site.hatchButton ? [site.hatchButton] : [])]
   }
   const info = Box({ flexDirection: 'column', justifyContent: 'center', paddingLeft: 1, minWidth: 0, children: lines })
   return [Box({ key: 'egg-row', flexDirection: 'row', alignItems: 'center', marginTop: 1, paddingLeft: 2, children: [picture, info] })]

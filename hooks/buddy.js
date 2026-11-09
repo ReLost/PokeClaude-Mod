@@ -6,7 +6,7 @@ import { SPRITES } from './frames.js'
 import { bandRows, homeX, leadFloor } from './layout.js'
 import { dropFor } from './items.js'
 import { FEED_FOOD, FEED_HAPPINESS, meterColumns } from './meters.js'
-import { berrySharers, berryTop, berryWorth, eatTicksOf, fedOwed, moveTicksFor, newHearts, nextAttackTick, nextJoyHop, stillRising, takeBerry } from './motion.js'
+import { berrySharers, berrySpan, berryTop, berryWorth, eatTicksOf, fedOwed, letGo, moveTicksFor, newHearts, nextAttackTick, nextJoyHop, stillRising, takeBerry } from './motion.js'
 import { friendshipOf, levelOf } from './records.js'
 import { idleBox, MONS, rowsOf } from './sprites.js'
 import { S } from './state.js'
@@ -15,6 +15,7 @@ import { crewVariant } from './team.js'
 import { MON_TYPES } from './types.js'
 import { battleColumns, foeSpotX, isAtBuddy, isOnStage } from './wild.js'
 import { visitorAt, walkInTicks } from './friends.js'
+import { walkRows } from './trainerwalk.js'
 
 // The buddies: mons from the box picked with /pokemon buddy, each drawn in a row of its
 // own under the lead, one under the other while the pane has room. Each is a crew of one,
@@ -46,8 +47,9 @@ export const visitedBuddy = () => (isAtBuddy(S.wild) ? (buddyNamed(S.wild.buddy)
 // A wild mon in the buddy's row, from walking in to walking off
 const foeInRow = (b) => isOnStage(S.wild) && visitedBuddy() === b
 
-// The buddy's rows, as tall as its sprite, and as the foe in its row
-export const buddyRows = (b) => Math.max(rowsOf(b.name), foeInRow(b) ? rowsOf(S.wild.mon) : 0)
+// The buddy's rows, as tall as its sprite, as the foe in its row, and as you walking in with
+// its berry
+export const buddyRows = (b) => Math.max(rowsOf(b.name), foeInRow(b) ? rowsOf(S.wild.mon) : 0, S.trainerWalk?.buddy === b.name ? walkRows() : 0)
 
 // It sleeps while the lead sleeps, unless it has a berry to eat, walking home under the lead
 // first and drawn asleep once there
@@ -136,14 +138,18 @@ export function petBuddy(b) {
 export function feedBuddy(b, berry = takeBerry(b.name)) {
   const m = b.crew[0]
   if (!m) return berry
-  const { lo, hi } = buddyReach(b)
-  const under = berryUnder(b)
   const gap = 3 + Math.floor(Math.random() * 6)
-  const lowest = lo + under
-  const highest = Math.min(b.columns - BERRY_SIZE, hi + under)
+  const [lowest, highest] = buddyBerrySpan(b)
   const right = m.x + SPRITES[m.mon].width + gap
   b.food = { x: Math.max(lowest, Math.min(highest, right <= highest ? right : m.x - gap - BERRY_SIZE)), born: S.tick, eatStart: null, berry }
   return berry
+}
+
+// The columns a berry may lie at in the buddy's row for it to stand over it
+export function buddyBerrySpan(b) {
+  const { lo, hi } = buddyReach(b)
+  const under = berryUnder(b)
+  return [lo + under, Math.min(b.columns - BERRY_SIZE, hi + under)]
 }
 
 // Once the berry lands it walks over, eats it bite by bite, then hops. A berry that fills
@@ -270,8 +276,10 @@ function stepBuddy(b) {
 export function stepBuddies() {
   shareBerry()
   stepMimic()
-  // A buddy over that was put away, made the lead, or reset with its row leaves no visitor
-  if (S.visitor?.buddy && !S.buddies.some((b) => b.name === S.visitor.buddy && b.play?.away)) S.visitor = null
+  // A buddy over that was put away, made the lead, or reset with its row leaves no visitor, and
+  // so does either of two over together
+  const isAway = (name) => S.buddies.some((b) => b.name === name && b.play?.away)
+  if (S.visitor?.buddy && (!isAway(S.visitor.buddy) || (S.visitor.second && !isAway(S.visitor.second.mon)))) S.visitor = null
   startVisits()
   for (const b of S.buddies) {
     if (b.play?.away) stepAway(b)
@@ -279,6 +287,7 @@ export function stepBuddies() {
   }
   if (!S.visitor?.buddy) {
     S.leadLift = 0
+    S.leadStill = false
     S.reactionUntil = Math.min(S.reactionUntil, S.tick)
   }
 }
@@ -308,7 +317,7 @@ const FAR_ROOM = 18
 const CALL_TICKS = 30000 / TICK_MS
 const nextPlayIn = () => Math.round(((0.7 + Math.random() * 0.6) * PLAY_MS) / TICK_MS)
 
-// The games a play can be: ball, one two of their types make together, and those of the
+// The games a play can be: ball, those two of their types make together, and those of the
 // buddy's types and the lead's that have one of their own; each play picks one at random, a
 // game of their types TYPE_GAME_WEIGHT times as likely as ball or a bond's, so the games only
 // some mons have show the most
@@ -317,13 +326,21 @@ const DUETS = [
   { types: ['Fire', 'Water'], game: 'steam' },
   { types: ['Electric', 'Water'], game: 'storm' },
   { types: ['Grass', 'Water'], game: 'bloom' },
+  { types: ['Fire', 'Grass'], game: 'smoke' },
+  { types: ['Ghost', 'Psychic'], game: 'mind' },
+  { types: ['Electric', 'Flying'], game: 'kite' },
+  { types: ['Ice', 'Water'], game: 'slide' },
+  { types: ['Rock', 'Ground'], game: 'tower' },
+  { types: ['Bug', 'Grass'], game: 'flutter' },
+  { types: ['Fighting', 'Normal'], game: 'wrestle' },
 ]
-function duetOf(buddy, lead) {
+// Every game two types make that the buddy and the lead have between them, one type each
+function duetsOf(buddy, lead) {
   const [a, b] = [MON_TYPES[buddy] ?? [], MON_TYPES[lead] ?? []]
-  return DUETS.find(({ types: [x, y] }) => (a.includes(x) && b.includes(y)) || (a.includes(y) && b.includes(x)))?.game ?? null
+  return DUETS.filter(({ types: [x, y] }) => (a.includes(x) && b.includes(y)) || (a.includes(y) && b.includes(x))).map((d) => d.game)
 }
 export const gamesOf = (buddy, lead) =>
-  [...new Set(['ball', duetOf(buddy, lead), ...[...(MON_TYPES[buddy] ?? []), ...(MON_TYPES[lead] ?? [])].map((t) => GAMES[t])].filter(Boolean))]
+  [...new Set(['ball', ...duetsOf(buddy, lead), ...[...(MON_TYPES[buddy] ?? []), ...(MON_TYPES[lead] ?? [])].map((t) => GAMES[t])].filter(Boolean))]
 const TYPE_GAME_WEIGHT = 3
 function gameOf(buddy, lead) {
   const own = gamesOf(buddy, lead).filter((game) => game !== 'ball')
@@ -331,8 +348,8 @@ function gameOf(buddy, lead) {
   return games[Math.floor(Math.random() * games.length)]
 }
 
-// Out, awake, idle, no friend over, and small enough for the strip; to play, spar, or bring a
-// gift, the lead free too, and for the rest, no foe in sight
+// Out, awake, idle, your trainer not in its row, no friend over, and small enough for the strip;
+// to play, spar, or bring a gift, the lead free too, and for the rest, no foe in sight
 const canVisit = (b, kind) =>
   !(S.cozy && COZY_ASIDE.includes(kind)) &&
   b.shown &&
@@ -342,6 +359,7 @@ const canVisit = (b, kind) =>
   !isBuddyAsleep(b) &&
   !b.food &&
   !b.attack &&
+  S.trainerWalk?.buddy !== b.name &&
   !S.buddies.some((o) => o.play) &&
   !S.visitor &&
   !isHealing(S.mon) &&
@@ -355,8 +373,9 @@ export const canCome = (kind) => S.buddies.some((b) => canVisit(b, kind))
 // Cozy mode sets spars and gifts aside
 const COZY_ASIDE = ['spar', 'gift']
 // Once on its way it visits on, Claude starting work or not, unless a foe comes, it's fed, or
-// it fights
-const keepsVisiting = (b) => b.shown && canShowBuddy(b) && !b.food && !b.attack && !S.wild && !isBuddyAsleep(b) && !(S.visitor && !S.visitor.buddy)
+// it fights, or the other of two coming together no longer does
+const keepsVisiting = (b) =>
+  b.shown && canShowBuddy(b) && !b.food && !b.attack && !S.wild && !isBuddyAsleep(b) && !(S.visitor && !S.visitor.buddy) && (!b.play?.with || buddyNamed(b.play.with)?.play?.with === b.name)
 // Small enough for the strip, and with room for its body left of the lead's at home
 function fitsStrip(b) {
   const own = idleBox(b.name, crewVariant(b.name, null))
@@ -387,16 +406,36 @@ function startVisits() {
 }
 
 // A buddy free to come over for kind comes now, as debug calls one to play; the buddy, or
-// null for none
+// null for none. A game of three needs two of them, and comes with two now and then.
 export function visitNow(kind = 'play', game = null) {
   const ready = S.buddies.filter((b) => canVisit(b, kind))
-  if (ready.length === 0) return null
+  const trio = kind === 'play' ? trioNow(ready, game) : null
+  if (trio) return trio
+  if (ready.length === 0 || TRIO_GAMES.includes(game)) return null
   const b = ready[Math.floor(Math.random() * ready.length)]
   b.play = { kind, game: game ?? (kind === 'play' ? gameOf(b.name, S.mon) : null), away: false, x: null, since: S.tick }
   return b
 }
+
+// Trios: with two buddies free to come over and room left of the lead for both their bodies, one
+// play in TRIO_ODDS has the two come together for a game of three picked at random, tag, a ring
+// dance, or a ball passed round a triangle. The one picked first stands nearer the lead, and is
+// the one returned, the other its play's with; or null for no trio.
+const TRIO_ODDS = 4
+export const TRIO_GAMES = ['tag', 'circle', 'triangle']
+function trioNow(ready, game) {
+  const named = TRIO_GAMES.includes(game)
+  if (ready.length < 2 || (!named && (game !== null || Math.random() >= 1 / TRIO_ODDS))) return null
+  const near = ready[Math.floor(Math.random() * ready.length)]
+  const rest = ready.filter((b) => b !== near)
+  const far = rest[Math.floor(Math.random() * rest.length)]
+  if (!trioSpots([near, far].map(homeBox))) return null
+  const chosen = named ? game : TRIO_GAMES[Math.floor(Math.random() * TRIO_GAMES.length)]
+  for (const [b, other] of [[near, far], [far, near]]) b.play = { kind: 'play', game: chosen, with: other.name, near: b === near, away: false, x: null, since: S.tick }
+  return near
+}
 export const VISIT_KINDS = Object.keys(STAYS)
-export const PLAY_GAMES = ['ball', ...Object.values(GAMES), ...DUETS.map((d) => d.game), 'dance', 'ride']
+export const PLAY_GAMES = ['ball', ...Object.values(GAMES), ...DUETS.map((d) => d.game), 'dance', 'ride', ...TRIO_GAMES]
 // What each game has a buddy come to do with the lead, as a play says
 export const GAME_WORDS = {
   ball: 'kick a ball around',
@@ -407,8 +446,18 @@ export const GAME_WORDS = {
   steam: 'make clouds of steam',
   storm: 'make a little storm',
   bloom: 'grow a flower',
+  smoke: 'light a campfire',
+  mind: 'play catch with their minds',
+  kite: 'fly a kite',
+  slide: 'slide along a strip of ice',
+  tower: 'stack a tower of stones',
+  flutter: 'watch a butterfly over a flower',
+  wrestle: 'have a play fight',
   dance: 'dance',
   ride: 'go for a piggyback ride',
+  tag: 'play tag',
+  circle: 'dance in a ring',
+  triangle: 'pass a ball around in a triangle',
 }
 
 // Off its row: it walks to the row's left end, as far as its row lets it, a bubble's room
@@ -419,13 +468,12 @@ function stepPlay(b, m) {
   const { lo } = buddyReach(b)
   if (b.play.x !== m.x) b.play = { ...b.play, x: m.x, since: S.tick }
   if (m.x !== lo && S.tick - b.play.since < STALL_TICKS) return { ...m, target: lo }
-  // Their bodies apart, not their pictures' clear edges, by the room they have, or in a narrow
-  // strip as close as its left edge lets them
+  // Your trainer on the strip goes first: it waits at its row's end till you've walked out
+  if (S.trainerWalk && !S.trainerWalk.buddy) return { ...m, target: lo }
+  if (b.play.with) return setOffTogether(b, m)
   const own = idleBox(b.name, m.variant)
   const lead = idleBox(S.mon, S.variant)
-  const spare = homeX() + lead.left - (own.right - own.left + 1)
-  const room = Math.max(BALL_ROOM, Math.min(FAR_ROOM, Math.floor(spare / 2)))
-  const stop = Math.max(-own.left, homeX() + lead.left - room - own.right - 1)
+  const [stop] = spotsLeftOfLead([own])
   const race = b.play.kind === 'race' ? planRace(b, stop) : null
   // A strip too short to race in has them play instead
   const kind = b.play.kind === 'race' && !race ? 'play' : b.play.kind
@@ -438,14 +486,201 @@ function stepPlay(b, m) {
   // Too short a pane for the two of them, they kick a ball instead
   const ride = planned && roomFor(planned.rows) ? planned : null
   if (planned && !ride) what.game = 'ball'
+  // A kite flies high over their heads, so in a pane too short for it they kick a ball instead
+  const kiting = what.game === 'kite' ? { rows: Math.ceil((Math.max(SPRITES[S.mon].height, SPRITES[b.name].height) + KITE_ROOM) / 2) } : null
+  const kite = kiting && roomFor(kiting.rows) ? kiting : null
+  if (kiting && !kite) what.game = 'ball'
   const lifting = what.game === 'float' ? planLift(b.name, own) : null
   const float = lifting && roomFor(lifting.rows) ? lifting : null
-  const extra = { ...(race ? { race } : {}), ...(leadAt !== null ? { leadAt } : {}), ...(ride ?? {}), ...(float ?? {}) }
+  const tower = what.game === 'tower' ? planTower(b.name) : null
+  const slide = what.game === 'slide' ? planSlide(stop, own, lead) : null
+  const extra = { ...(race ? { race } : {}), ...(leadAt !== null ? { leadAt } : {}), ...(ride ?? {}), ...(float ?? {}), ...(kite ?? {}), ...(tower ?? {}), ...(slide ?? {}) }
   S.visitor = { mon: b.name, variant: m.variant, start: S.tick, stop, stay: race?.stay ?? ride?.stay ?? stayOf(kind), buddy: b.name, lead: S.mon, kind, ...what, ...extra }
   b.play = { kind, away: true }
   b.crew = []
   return null
 }
+
+// Where bodies own, the nearest first, stand left of the lead's at home, as their frames' columns:
+// each body apart from the next by the room they have, BALL_ROOM at least and FAR_ROOM at most, as
+// much left of the farthest, not their pictures' clear edges, or in a narrow strip as close as its
+// left edge lets them
+function spotsLeftOfLead(owns) {
+  const lead = idleBox(S.mon, S.variant)
+  const spare = homeX() + lead.left - owns.reduce((sum, own) => sum + own.right - own.left + 1, 0)
+  const room = Math.max(BALL_ROOM, Math.min(FAR_ROOM, Math.floor(spare / (owns.length + 1))))
+  let edge = homeX() + lead.left
+  return owns.map((own) => {
+    const stop = Math.max(-own.left, edge - room - own.right - 1)
+    edge = stop + own.left
+    return stop
+  })
+}
+// Two bodies' spots left of the lead's, the nearer first, with BALL_ROOM between each and the
+// next, or null for a strip too narrow
+function trioSpots(owns) {
+  const stops = spotsLeftOfLead(owns)
+  return stops[0] + owns[0].left - (stops[1] + owns[1].right) > BALL_ROOM ? stops : null
+}
+
+// Two over together set off once both are done walking to their rows' left ends: the nearer one
+// walks into the strip first and the other right behind it, so both get to their spots at once.
+// With the strip too narrow for them by then, neither comes.
+function setOffTogether(b, m) {
+  b.play = { ...b.play, ready: true }
+  const other = buddyNamed(b.play.with)
+  if (!other.play?.ready) return held(m, 1)
+  const [near, far] = b.play.near ? [b, other] : [other, b]
+  const variants = [near, far].map((o) => (o === b ? m : o.crew[0]).variant)
+  const owns = [near, far].map((o, i) => idleBox(o.name, variants[i]))
+  const stops = trioSpots(owns)
+  if (!stops) {
+    near.play = null
+    far.play = null
+    return held(m, 1)
+  }
+  const [nearWalk, farWalk] = [near, far].map((o, i) => walkInTicks(SPRITES[o.name].width, stops[i]))
+  const game = b.play.game
+  const tag = game === 'tag' ? planTag(stops, owns) : null
+  const second = { mon: far.name, variant: variants[1], stop: stops[1], delay: nearWalk - farWalk }
+  S.visitor = { mon: near.name, variant: variants[0], start: S.tick, stop: stops[0], stay: tag?.stay ?? stayOf('play'), buddy: near.name, lead: S.mon, kind: 'play', game, second, ...(tag ? { tag } : {}) }
+  for (const o of [near, far]) {
+    o.play = { kind: 'play', away: true }
+    o.crew = []
+  }
+  return null
+}
+
+// The second of two over walks in delay ticks after the first: where it is age ticks into their
+// visit, as visitorAt gives the first, or null once it's gone
+export const secondAt = (v, age) => visitorAt(age - v.second.delay, SPRITES[v.second.mon].width, v.second.stop, v.stay)
+
+// Tag: one is "it" and runs after another, who runs off from it, across the strip and back past it
+// when there's no room the other way; it tags it with a star, both walk back to their spots, and
+// the one tagged is "it" next, never chasing who just tagged it, so in TAG_ROUNDS each is "it" once.
+// The lead runs too. A column every TAG_PACE ticks for the farther runner, TAG_WAY columns at most,
+// a run of TAG_SHORT columns or fewer taken the other way.
+const TAG_ROUNDS = 3
+const TAG_PACE = 2
+const TAG_WAY = 16
+const TAG_SHORT = 4
+const TAG_HOLD = 12
+const TAG_REST = 8
+const TAG_PLAYERS = ['second', 'buddy', 'lead']
+function planTag(stops, owns) {
+  const lead = idleBox(S.mon, S.variant)
+  const home = homeX()
+  // Each one's spot and body, and how far it may run either way: a buddy no farther right than the
+  // lead's body at home, nor left than the strip's edge, and the lead as moveLead lets it
+  const players = {
+    second: { x: stops[1], box: owns[1] },
+    buddy: { x: stops[0], box: owns[0] },
+    lead: { x: home, box: lead },
+  }
+  const reach = (who) => {
+    const { x, box } = players[who]
+    return who === 'lead' ? [leadLeftmost() - home, 0] : [-(x + box.left), home + lead.left - 1 - box.right - x]
+  }
+  const middle = (who, dx = 0) => players[who].x + dx + (players[who].box.left + players[who].box.right) / 2
+  // A body's columns moved dx from its spot, and whether two have a column between them
+  const span = (who, dx = 0) => [players[who].x + dx + players[who].box.left, players[who].x + dx + players[who].box.right]
+  const apart = ([l1, r1], [l2, r2]) => r1 < l2 - 1 || l1 > r2 + 1
+  // Who is "it" first, and which way round it goes from there, at random
+  const first = Math.floor(Math.random() * 3)
+  const turn = Math.random() < 0.5 ? 1 : 2
+  const order = [0, 1, 2].map((k) => TAG_PLAYERS[(first + k * turn) % 3])
+  let at = TAG_REST
+  const rounds = Array.from({ length: TAG_ROUNDS }, (_, k) => {
+    const [it, chased, by] = [order[k % 3], order[(k + 1) % 3], order[(k + 2) % 3]]
+    const [lo, hi] = reach(chased)
+    const [itLo, itHi] = reach(it)
+    // It runs up beside where the other stopped, its body just touching it, on the side it came from
+    const chase = (fled) => {
+      const own = players[it].box
+      const theirs = players[chased].box
+      const to = players[chased].x + fled
+      const itLeft = middle(it) < middle(chased, fled)
+      const touch = itLeft ? to + theirs.left - 1 - own.right : to + theirs.right + 1 - own.left
+      return { fled, ran: Math.max(itLo, Math.min(itHi, touch - players[it].x)), itLeft }
+    }
+    // The other runs away from it as far as it can, or back past it with no more than TAG_SHORT
+    // columns that way, both stopping clear of the one looking on; the farthest run that does,
+    // or in a strip too full for one, the farthest away from it, each runner stopping short of
+    // the one looking on on its own side, the tag made from a step away
+    const away = middle(chased) > middle(it) ? 1 : -1
+    const room = (dir) => Math.max(0, Math.min(TAG_WAY, dir > 0 ? hi : -lo))
+    const runs = [away, -away].flatMap((dir) => Array.from({ length: room(dir) - TAG_SHORT }, (_, i) => chase(dir * (room(dir) - i))))
+    const clear = (c) => apart(span(chased, c.fled), span(by)) && apart(span(it, c.ran), span(by))
+    const short = (who, dx) => {
+      const [l, r] = span(who, dx)
+      const [byLeft, byRight] = span(by)
+      if (apart([l, r], [byLeft, byRight])) return dx
+      return middle(who) < middle(by) ? dx - (r - byLeft + 2) : dx + (byRight + 2 - l)
+    }
+    const picked = runs.find(clear) ?? runs[0] ?? chase(0)
+    const [fled, ran] = [short(chased, picked.fled), short(it, picked.ran)]
+    const itLeft = middle(it, ran) < middle(chased, fled)
+    const run = Math.max(1, Math.abs(ran), Math.abs(fled)) * TAG_PACE
+    const round = { it, chased, by, start: at, run, ran, fled, itLeft }
+    at += 2 * run + TAG_HOLD + TAG_REST
+    return round
+  })
+  return { home, rounds, stay: at }
+}
+// Each one in a game of tag stayed ticks in: how far it has run from its spot, which way it faces,
+// whether it runs, and whether it hops, the one "it" hopping as it tags; who is tagged and by
+// whom, while the star shows; and the one looking on through a round, drawn behind the two
+export function tagAt(tag, stayed) {
+  const round = tag.rounds.filter((r) => r.start <= stayed).at(-1) ?? null
+  const t = round ? stayed - round.start : -1
+  const resting = { second: 'right', buddy: 'right', lead: 'left' }
+  const out = Object.fromEntries(TAG_PLAYERS.map((who) => [who, { dx: 0, facing: resting[who], running: false, hop: false }]))
+  if (!round || t >= 2 * round.run + TAG_HOLD) return { ...out, tagged: null, by: null }
+  const away = (gone) => (gone > 0 ? 'right' : 'left')
+  const back = (gone) => (gone > 0 ? 'left' : 'right')
+  const legs = [[round.it, round.ran], [round.chased, round.fled]]
+  for (const [who, gone] of legs) {
+    if (t < round.run) out[who] = { dx: Math.round((gone * t) / round.run), facing: gone === 0 ? out[who].facing : away(gone), running: gone !== 0, hop: false }
+    else if (t < round.run + TAG_HOLD) out[who] = { dx: gone, facing: out[who].facing, running: false, hop: false }
+    else out[who] = { dx: Math.round((gone * (2 * round.run + TAG_HOLD - t)) / round.run), facing: gone === 0 ? out[who].facing : back(gone), running: gone !== 0, hop: false }
+  }
+  // Face to face while the star shows, it hopping, the lead on the first tick as the lead hops
+  const holding = t >= round.run && t < round.run + TAG_HOLD
+  if (holding) {
+    out[round.it].facing = round.itLeft ? 'right' : 'left'
+    out[round.chased].facing = round.itLeft ? 'left' : 'right'
+    out[round.it].hop = round.it === 'lead' ? t === round.run : t - round.run < 4
+  }
+  return { ...out, tagged: holding ? { who: round.chased, by: round.it } : null, by: round.by }
+}
+
+// A ring dance of three: in turn, left to right, the far buddy, the near one, and the lead hop,
+// a step of DANCE_STEP ticks each, each turning about as it hops
+export function circleAt(stayed) {
+  const step = Math.floor(stayed / DANCE_STEP)
+  const beat = stayed % DANCE_STEP
+  const hopper = TAG_PLAYERS[step % 3]
+  const first = { second: 'right', buddy: 'left', lead: 'left' }
+  const one = (who, i) => {
+    const hops = Math.floor(step / 3) + (step % 3 >= i ? 1 : 0)
+    const facing = hops % 2 === 0 ? first[who] : first[who] === 'left' ? 'right' : 'left'
+    return { facing, hop: hopper === who && (who === 'lead' ? beat === 0 : beat < 4) }
+  }
+  return { hopper, beat, ...Object.fromEntries(TAG_PLAYERS.map((who, i) => [who, one(who, i)])) }
+}
+
+// A ball passed round a triangle, a pass every KICK_TICKS: the far buddy kicks it up to the near
+// one, who heads it on to the lead, who lobs it back over the near one's head to the far one.
+// Whose pass it is, how far it has gone, and the ticks since it began.
+export function passAt(stayed) {
+  const pass = Math.floor(stayed / KICK_TICKS)
+  const since = stayed % KICK_TICKS
+  return { kicker: TAG_PLAYERS[pass % 3], t: since / KICK_TICKS, since }
+}
+
+// The pixel rows a kite takes over the taller one's head: the kite, high on its line, its tug,
+// and a gap
+const KITE_ROOM = 20
 
 // Whether the pane has the rows for the band to grow to rows, every buddy's row still in it
 function roomFor(rows) {
@@ -460,9 +695,9 @@ const LEAD_WAIT_TICKS = 5000 / TICK_MS
 
 // A game moves the lead to x, facing, no farther right than home, nor left than the strip's
 // edge, or the party mons' room while any are out
+const leadLeftmost = () => (S.crew.some((m) => m.outAt !== null) ? leadFloor() : -idleBox(S.mon, S.variant).left)
 function moveLead(x, facing) {
-  const out = S.crew.some((m) => m.outAt !== null)
-  S.x = Math.max(out ? leadFloor() : -idleBox(S.mon, S.variant).left, Math.min(homeX(), x))
+  S.x = Math.max(leadLeftmost(), Math.min(homeX(), x))
   S.facing = facing
 }
 
@@ -471,11 +706,14 @@ function moveLead(x, facing) {
 // walked back out, it's out of its ball in its row again, the visit told to the play layer
 function stepAway(b) {
   const v = S.visitor
+  // The second of two over is stepped with the first, and goes back with it
+  if (v?.second?.mon === b.name) return
   const width = SPRITES[b.name].width
   const age = v?.buddy === b.name ? S.tick - v.start : null
   const walk = walkInTicks(width, v?.stop ?? 0)
+  const over = [b.name, ...(v?.second ? [v.second.mon] : [])]
   // A foe coming sends it back to its row, the visit cut short and nothing paid for it
-  if (age !== null && (S.wild || isAsleep() || isFainted(b.name) || isHealing(b.name))) {
+  if (age !== null && (S.wild || isAsleep() || over.some((name) => isFainted(name) || isHealing(name)))) {
     S.visitor = null
     resetBuddy(b)
     return
@@ -490,8 +728,9 @@ function stepAway(b) {
     S.leadLift = 0
     const kind = b.play.kind
     if (kind === 'cake') S.cakeDue = false
-    if (['play', 'spar', 'race'].includes(kind)) S.owed.push({ name: S.mon, happiness: PLAY_HAPPINESS }, { name: b.name, happiness: PLAY_HAPPINESS })
-    S.buddyVisits.push({ kind, game: v?.game ?? null, name: b.name, winner: v?.race?.winner ?? null, lead: v?.lead ?? null })
+    if (['play', 'spar', 'race'].includes(kind)) S.owed.push(...[S.mon, ...over].map((name) => ({ name, happiness: PLAY_HAPPINESS })))
+    // One that came with a berry let go meanwhile brought none, and none is told
+    if (kind !== 'feed' || v.brought) S.buddyVisits.push({ kind, game: v?.game ?? null, name: b.name, second: v?.second?.mon ?? null, winner: v?.race?.winner ?? null, lead: v?.lead ?? null })
     resetBuddy(b)
     return
   }
@@ -504,10 +743,16 @@ function stepAway(b) {
   if (stayed === v.stay) S.reactionUntil = 0
   if (stayed === 0) {
     S.hearts.push(...newHearts(v.stop, width, bandRows() * 2 - 6), ...newHearts(S.x, SPRITES[S.mon].width, bandRows() * 2 - 6))
+    if (v.second) S.hearts.push(...newHearts(v.second.stop, SPRITES[v.second.mon].width, bandRows() * 2 - 6))
     if (v.kind === 'gift') S.buddyVisits.push({ kind: 'brought', name: b.name, item: v.item })
   }
-  // The berry it carried over, dropped for the lead, as auto feed would toss it
-  if (v.kind === 'feed' && stayed === FEED_DROP) S.buddyVisits.push({ kind: 'fed', name: b.name })
+  // The berry it carried over, put down in front of the lead, falling from over its head
+  if (v.kind === 'feed' && stayed === FEED_DROP && S.food?.carried) {
+    const [lowest, highest] = berrySpan()
+    const held = visitBerryAt(v, bandRows())
+    S.food = letGo(S.food, Math.max(lowest, Math.min(highest, held.x)), held.top)
+    v.brought = true
+  }
   if (v.game === 'hide' && stayed >= 0 && stayed < v.stay) seekLead(v, stayed)
   const leading = stayed >= 0 && stayed < v.stay && !S.attack
   if (v.game === 'dance' && leading) S.facing = danceAt(stayed).lead
@@ -525,6 +770,19 @@ function stepAway(b) {
     const { lead } = raceAt(v.race, stayed)
     moveLead(lead.x, lead.facing)
   }
+  // Away from home in tag or on the ice, the lead stands or glides, drawn walking only as it runs
+  S.leadStill = false
+  if (v.tag && leading) {
+    const { lead } = tagAt(v.tag, stayed)
+    moveLead(v.tag.home + lead.dx, lead.facing)
+    S.leadStill = !lead.running
+  }
+  if (v.slide && leading) {
+    const { lead } = slideAt(v.slide, stayed)
+    moveLead(v.slide.home + lead.dx, lead.facing)
+    S.leadStill = !lead.walking
+  }
+  if (v.game === 'circle' && leading) S.facing = circleAt(stayed).lead.facing
   if (stayed < 0 || stayed >= v.stay) return
   // A comfort stays while the failed calls' heart shows or the lead is down, a few seconds at
   // least, and an evolution is watched to its end
@@ -538,6 +796,11 @@ function stepAway(b) {
 function leadHops(v, stayed) {
   if (v.kind === 'race') return raceAt(v.race, stayed).lead.hop
   if (v.game === 'dance') return danceAt(stayed).leadHop
+  if (v.tag) return tagAt(v.tag, stayed).lead.hop
+  if (v.game === 'circle') return circleAt(stayed).lead.hop
+  if (v.game === 'triangle') return passAt(stayed).kicker === 'lead' && passAt(stayed).since === 0
+  if (v.game === 'tower') return towerAt(v.tower, stayed).leadHop
+  if (v.game === 'slide') return false
   if (v.game === 'ride') return stayed === RIDE_ON || stayed === v.stay - RIDE_ON
   if (v.kind === 'feed') return false
   if (v.kind === 'cheer') return !S.evolving && stayed % 12 === 6
@@ -730,10 +993,104 @@ export function liftAt(stayed) {
   return p > 0 && p < 1 ? Math.round(LIFT * Math.sin(Math.PI * p)) : 0
 }
 
+// A tower of stones a Rock and a Ground stack in turn, a stone at each turn of KICK_TICKS, the
+// Rock one's grey first and the Ground one's brown, the one placing it hopping, till the stone
+// that topples it, picked as the visit starts, from TOWER_FALLS[0] to TOWER_FALLS[1]: TIP_FROM
+// ticks after it's placed the tower tips over TIP_TICKS toward a side picked then too, and the
+// one who didn't place that stone wins, hopping for TOWER_CHEER ticks as a race's winner does.
+// A Rock lead places the first stone on its own first turn, the buddy's going by.
+const TOWER_FALLS = [4, 6]
+const TIP_FROM = 6
+const TIP_TICKS = 8
+const TOWER_CHEER = 48
+function planTower(name) {
+  const buddyRock = (MON_TYPES[name] ?? []).includes('Rock') && (MON_TYPES[S.mon] ?? []).includes('Ground')
+  const falls = TOWER_FALLS[0] + Math.floor(Math.random() * (TOWER_FALLS[1] - TOWER_FALLS[0] + 1))
+  return { tower: { falls, side: Math.random() < 0.5 ? 'left' : 'right', first: buddyRock ? 0 : 1 } }
+}
+// The tower stayed ticks in: the stones placed, how far it has tipped, 0 standing to 1 lying, who
+// wins, and whether the buddy and the lead hop, the lead on a hop's first tick
+export function towerAt(tower, stayed) {
+  const turn = Math.floor(stayed / KICK_TICKS)
+  const since = stayed % KICK_TICKS
+  const whose = (k) => (k % 2 === 0 ? 'buddy' : 'lead')
+  const last = tower.first + tower.falls - 1
+  const fell = last * KICK_TICKS + TIP_FROM
+  const cheer = stayed - fell - TIP_TICKS
+  const cheering = cheer >= 0 && cheer < TOWER_CHEER
+  const winner = whose(last + 1)
+  const placing = turn >= tower.first && turn <= last ? whose(turn) : null
+  return {
+    stones: Math.max(0, Math.min(tower.falls, turn - tower.first + 1)),
+    tip: Math.max(0, Math.min(1, (stayed - fell) / TIP_TICKS)),
+    winner,
+    buddyHop: (placing === 'buddy' && since < 4) || (cheering && winner === 'buddy' && cheer % 12 < 4),
+    leadHop: (placing === 'lead' && since === 0) || (cheering && winner === 'lead' && cheer % 12 === 0),
+  }
+}
+
+// An ice slide over the whole strip, the buddy and the lead sliding on it in turn, SLIDE_TURNS
+// turns: the slider glides out to the strip's end behind it, the buddy to its left edge and the
+// lead to home, a column every SLIDE_PACE ticks; glides back the other way past its spot till
+// SLIDE_SHORT columns short of the other; and walks back to its spot, a column every SLIDE_WALK
+// ticks, the other standing, SLIDE_REST ticks between turns. Planned from the strip as the visit
+// starts, the stay as long as the turns.
+const SLIDE_TURNS = 4
+const SLIDE_PACE = 1
+const SLIDE_WALK = 2
+const SLIDE_SHORT = 2
+const SLIDE_REST = 10
+function planSlide(stop, own, lead) {
+  const home = homeX()
+  // How far each goes from its spot, out and over, the lead's left of home
+  const buddy = { out: -(stop + own.left), over: Math.max(0, home + lead.left - SLIDE_SHORT - 1 - own.right - stop) }
+  const leadLeg = { out: 0, over: Math.min(0, Math.max(leadLeftmost(), stop + own.right + SLIDE_SHORT + 1 - lead.left) - home) }
+  let at = 0
+  const turns = Array.from({ length: SLIDE_TURNS }, (_, k) => {
+    const who = k % 2 === 0 ? 'buddy' : 'lead'
+    const turn = { who, start: at }
+    at += legTicks({ buddy, lead: leadLeg }[who]).reduce((sum, n) => sum + n, 0) + SLIDE_REST
+    return turn
+  })
+  return { slide: { home, buddy, lead: leadLeg, turns }, stay: at }
+}
+const legTicks = (leg) => [Math.abs(leg.out) * SLIDE_PACE, Math.abs(leg.over - leg.out) * SLIDE_PACE, Math.abs(leg.over) * SLIDE_WALK]
+// Where a slider is t ticks into its turn, from its spot, which way it faces, and whether it
+// walks rather than glides; or null once it's back
+function slideLeg(leg, t) {
+  const [out, over, back] = legTicks(leg)
+  const along = (from, to, p) => ({ dx: Math.round(from + (to - from) * p), facing: to > from ? 'right' : 'left' })
+  if (t < out) return { ...along(0, leg.out, t / out), walking: false }
+  if (t < out + over) return { ...along(leg.out, leg.over, (t - out) / over), walking: false }
+  if (t < out + over + back) return { ...along(leg.over, 0, (t - out - over) / back), walking: true }
+  return null
+}
+// The slide stayed ticks in: the buddy's and the lead's offsets from their spots, facing, and
+// walking, who slides, and the ticks since its turn began
+export function slideAt(slide, stayed) {
+  const turn = slide.turns.filter((r) => r.start <= stayed).at(-1)
+  const still = { buddy: { dx: 0, facing: 'right', walking: false }, lead: { dx: 0, facing: 'left', walking: false } }
+  const moved = turn ? slideLeg(slide[turn.who], stayed - turn.start) : null
+  return { ...still, ...(moved ? { [turn.who]: moved } : {}), slider: moved ? turn.who : null, since: turn ? stayed - turn.start : 0 }
+}
+
 // A buddy bringing a berry holds it up for FEED_DROP ticks once there, then drops it for the lead
 export const FEED_DROP = 10
-// Whether a buddy is on its way with a berry, or there with it, so none other is tossed
-export const bringsBerry = () => S.buddies.some((b) => b.play?.kind === 'feed')
+// Where a buddy over, standing at x, its stop unless given, holds the lead's berry on a strip
+// rows tall: the berry's left column and top pixel row, up over both their heads with the rows
+// for it, else in front of its body, at its middle
+export function visitBerryAt(v, rows, x = v.stop) {
+  const own = idleBox(v.mon, v.variant)
+  const lead = idleBox(S.mon, S.variant)
+  const ground = rows * 2
+  const top = ground - SPRITES[v.mon].height
+  const heads = Math.min(top + own.top, ground - SPRITES[S.mon].height + lead.top)
+  if (heads >= BERRY_SIZE + 2) return { x: x + Math.floor((own.left + own.right) / 2) - BERRY_SIZE / 2, top: heads - BERRY_SIZE - 1 }
+  return { x: x + own.right + 1, top: Math.max(0, top + Math.round((own.top + own.bottom) / 2) - BERRY_SIZE / 2) }
+}
+// Whether a buddy is on its way with a berry, or there with it, so none other is tossed; one
+// in its row out of sight, as the pane is left, brings none
+export const bringsBerry = () => S.buddies.some((b) => b.play?.kind === 'feed' && (b.play.away || b.shown))
 
 // A race: they stand ready RACE_READY ticks, then each runs to where the other stood, past it,
 // and back, the course the room between them, a column every RACE_PACE ticks for the slower,

@@ -40,7 +40,7 @@ terminal, `/pokemon choose` does the same.
 - ⚡ **It fights.** 135 moves from gen 1, each with its own pixel animation.
 - 🌿 **Wild Pokémon show up.** Your work wears them down, and a Poké Ball catches them. Some come only for a reason of their own, like the rain, a long think, or an old file Claude digs up, and keep the story of how they came. The legendaries take more than luck.
 - 🐛 **A failed command can bring a Bug.** Fix it to wear the Bug out, then catch it.
-- 🥚 **Eggs hatch as you work.** Every tool call that works is a step, and the mon inside is one you haven't caught yet. Its shell tells how rare it is, and some hold a baby from gen 2.
+- 🥚 **Eggs hatch as you work.** Every tool call that works is a step, and the mon inside is one you haven't caught yet. Its shell tells how rare it is, some hold a baby from gen 2, and one given while you carry one waits its turn.
 - 🏟 **Gym leaders wait.** Eight of them, each with a type to read and a badge to win, and someone else past the last one.
 - 🗺️ **Every day of work is a step through Kanto.** A new place each day, with its own scenery, wild mons, and sometimes a legend or a lake to fish.
 - 💬 **People ask for a hand.** A fossil to dig out, a mon to care for, a dojo to prove yourself to, each a little mission that moves on with your work.
@@ -67,8 +67,11 @@ Make your trainer as you start, and change the look any time with 🎨 on the Tr
 trainer stands on your Trainer Card and now and then walks over to your mon: with a coffee in
 the morning, to celebrate a badge, or to cheer through a battle. They ride by on a bicycle for a
 Fast Travel trip, raise the ball over a special catch, the one they caught it in, with a shower
-of sparkles for a legend, hop at a new Trainer level, wear a bobble hat in Winter and hold an
-umbrella in the rain, and gesture when clicked on the card.
+of sparkles for a legend, hop at a new Trainer level, now and then bring the berry over when
+you feed your mon or a buddy, putting it down in front of them, at most once an hour, and reel
+in a bite with a fishing rod. They wear a bobble hat in Winter and hold an umbrella in the rain,
+eat a pączek on Fat Thursday, splash and get splashed on Dyngus Day, and gesture when clicked
+on the card.
 
 New clothes, hairstyles, and accessories come as you play: from Trainer levels, gym leaders,
 the story, your Pokédex, the journey, the year's holidays, and friends. Professor Oak tells you
@@ -105,7 +108,8 @@ loses nothing: what one mode sets aside waits for you in the others.
 Your mon walks beside the transcript and acts out what Claude does. Pet it and feed it now and
 then, and it grows with every answered turn, until one day it evolves. Each kind has a favorite
 berry for you to find, a mon fond of you learns tricks to play as you pet it, and every year to
-the day after you met, a buddy brings it a cake.
+the day after you met, a buddy brings it a cake. Standing idle, it now and then shows off its
+type: embers for Fire, rising bubbles for Water, a Ghost fading to half, snowflakes for Ice.
 
 ### Trainer levels
 
@@ -195,7 +199,8 @@ Lv. 15 to 18 at the top Trainer level, 10, and they join your box at the level y
 
 Your mon finds an Egg now and then, and every tool call that works is a step toward hatching
 it. What's inside stays a secret until it does, but the shell tells how rare it is, and the
-rarer ones are yours to discover.
+rarer ones are yours to discover. An uncommon or rare Egg given while you carry one, by
+Professor Oak or in a present, waits in line and starts as soon as yours hatches.
 
 ### The Bag
 
@@ -260,7 +265,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `sleep` | Tuck it in so its meters drain slower, or wake it |
 | `stats` | Its level, XP, evolution, meters, and friendship, and once found its favorite berry and tricks |
 | `nickname <name>` | Give it a nickname |
-| `buddy <mon>`, `buddy off [mon]` | Show a mon of Lv. 30+ beside yours, one of your party's five, or put one or all away. A buddy comes over to your mon's strip now and then to play a game, most often one of its type or your mon's, spar, or bring a gift, and to cheer, comfort, and greet, gets the half of each berry your mon drops for it, split with another buddy out, naps under it, and cheers it on in a fight, each buddy adding 10% to its moves. Every game they finish grows their bond: at 10 they dance, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon one of its moves now and then |
+| `buddy <mon>`, `buddy off [mon]` | Show a mon of Lv. 30+ beside yours, one of your party's five, or put one or all away. A buddy comes over to your mon's strip now and then to play a game, most often one of its type or your mon's, or one their two types make together, like a kite for Electric and Flying or a tower of stones for Rock and Ground, spar, or bring a gift, and to cheer, comfort, and greet, with auto feed on brings your mon its berry, gets the half of each berry your mon drops for it, split with another buddy out, naps under it, and cheers it on in a fight, each buddy adding 10% to its moves. With two buddies out, now and then both come together for tag, a ring dance, or a ball passed round a triangle. Every game they finish grows their bond: at 10 they dance, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon one of its moves now and then |
 | `center` | Get its HP back at a Pokémon Center |
 | `revive [mon]` | Take a fainted mon to a Pokémon Center |
 | `evolve [mon]`, `stop` | Evolve with a stone, a trade, or friendship, pick what Eevee becomes, or cancel |

@@ -1,6 +1,6 @@
 // /pokemon: every option, sent on to what does it.
 
-import { AUTOS, autoKey, isAuto } from '../autopilot.js'
+import { AUTO_UP_TO, AUTOS, autoKey, isAuto } from '../autopilot.js'
 import { backUp, restore } from '../backups.js'
 import { dailyLine } from '../daily.js'
 import { clearAlert } from '../bubble.js'
@@ -69,6 +69,7 @@ import { friendCommand, visitCommand } from './friending.js'
 import { cheerCommand, isKudos, openKudos, thanksCommand } from './kudos.js'
 import { catchUpBeat, setAsleep } from './sessions.js'
 import { birthdayCommand, eventCommand, wildCommand } from './spawning.js'
+import { fishCommand } from './fishing.js'
 import { newCommand, switchTo } from './switching.js'
 import { assignCommand, partyCommand, partyModeCommand, partyOrderCommand, partyText } from './teams.js'
 import { backupCommand, cardCommand, favoriteCommand, restoreCommand } from './trainer.js'
@@ -77,6 +78,7 @@ import { useCommand } from './using.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { errandCommand, errandEvent, pickCommand } from './errands.js'
 import { storyCommand } from './story.js'
+import { callFeedWalk } from './trainerwalking.js'
 import { FOCUS_MINUTES } from '../focus.js'
 import { photoCommand } from './photo.js'
 import { LANGUAGES, t } from '../i18n.js'
@@ -105,7 +107,13 @@ export async function pokemonCommand($, e) {
   // A buddy is cared for by name, whatever the shown mon is up to
   const [careVerb, careFor] = asked.split(' ')
   const cared = (careVerb === 'pet' || careVerb === 'feed') && buddyNamed(careFor)
-  if (cared && canShowBuddy(cared)) return buddyCare($, cared, careVerb)
+  if (cared && canShowBuddy(cared)) {
+    const before = cared.food
+    const reply = await buddyCare($, cared, careVerb)
+    // A berry you toss a buddy may bring your trainer over with it, as auto feed never does
+    if (careVerb === 'feed' && cared.food && cared.food !== before) callFeedWalk(cared)
+    return reply
+  }
   if (waitsForEvolution(asked)) return evolvingReply()
   if (waitsForCare(asked)) return careReply()
   const verb = asked.split(' ')[0]
@@ -157,7 +165,11 @@ export async function pokemonCommand($, e) {
   } else if (asked === 'pet') {
     return petMon($)
   } else if (asked === 'feed') {
-    return feedMon($)
+    // A feed you start may bring your trainer over with the berry, as auto feed never does
+    const before = S.food
+    const reply = await feedMon($)
+    if (S.food && S.food !== before) callFeedWalk()
+    return reply
   } else if (asked === 'sleep') {
     const name = nameOf(S.mon)
     if (isTuckedIn()) {
@@ -178,6 +190,8 @@ export async function pokemonCommand($, e) {
     if (S.wild.gym) return forfeitGym($)
     fleeWild($, true)
     return { text: t('Got away safely!') }
+  } else if ((asked === 'fish' || asked.startsWith('fish ')) && (reply = await fishCommand($, asked.slice('fish'.length).trim()))) {
+    return reply
   } else if ((asked === 'wild' || asked.startsWith('wild ')) && (reply = await wildCommand($, asked.slice('wild'.length)))) {
     return reply
   } else if (asked === 'kill' && (reply = await killCommand($))) {
@@ -375,6 +389,8 @@ export async function pokemonCommand($, e) {
   } else if (asked === 'visit' && (reply = await visitCommand($))) {
     return reply
   } else if ((asked === 'play' || asked.startsWith('play ')) && (reply = await playCommand($, asked.slice('play'.length).trim()))) {
+    // A buddy called over just now to bring a berry brings the mon one, as auto feed's does
+    if (!S.food && S.buddies.some((b) => b.play?.kind === 'feed' && b.play.since === S.tick)) await berryBrought($, AUTO_UP_TO)
     return reply
   } else if (kudos) {
     return openKudos($, asked.slice('redeem'.length).trim())
@@ -565,6 +581,14 @@ export async function feedMon($, upTo = null) {
   S.food.grown = Boolean(grown)
   S.food.upTo = upTo
   return { text: tossed }
+}
+
+// The berry a buddy just set off to bring the mon, fed now as feedMon feeds it, up to upTo, but
+// carried over by the buddy, out of the sky, till it puts it down in front of the mon; a visit
+// cut short lets it fall from the sky, as play/trainerwalking.js has it
+export async function berryBrought($, upTo = null) {
+  await feedMon($, upTo)
+  if (S.food) S.food.carried = true
 }
 
 // What /pokemon answers while no partner is chosen

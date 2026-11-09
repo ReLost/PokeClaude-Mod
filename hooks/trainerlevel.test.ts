@@ -106,6 +106,17 @@ test('reaching a level says what it opens, once, and the Eggs\' level gives an u
   expect(toasts.filter((t) => t.startsWith('🎓'))).toHaveLength(1)
 })
 
+test("with an Egg carried, Professor Oak's uncommon Egg waits in line for it to hatch", async ($, on) => {
+  const egg = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 0, total: 300 }
+  const { saved, toasts } = await startedWith($, on, { trainerLevel: 3, turnsTotal: 149, stats: { pidgey: { xp: 8, caught: true } }, egg })
+  await answer($)
+  expect(saved.trainerLevel).toBe(4)
+  expect(saved.egg).toEqual(egg)
+  expect(saved.eggsWaiting).toHaveLength(1)
+  expect(saved.eggsWaiting[0]).toMatchObject({ tier: 'uncommon', steps: 0, total: 500 })
+  expect(toasts).toContain('Professor Oak sends you an Egg as a gift! It waits in line for the Egg you carry to hatch.')
+})
+
 test('a save from before Trainer levels counts its whole past at once, telling nothing', async ($, on) => {
   const stats = Object.fromEntries(['charizard', 'blastoise', 'venusaur', 'pidgeot'].map((name) => [name, { xp: 50 ** 3, caught: true }]))
   const { saved, toasts } = await startedWith($, on, { mon: 'charizard', stats, turnsTotal: 1100 })

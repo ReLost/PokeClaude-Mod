@@ -144,8 +144,14 @@ test("a play picks at random from ball, a game two types make together, and the 
   expect(gamesOf('squirtle', 'charmander')).toEqual(['ball', 'steam', 'splash'])
   expect(gamesOf('pikachu', 'squirtle')).toEqual(['ball', 'storm', 'spark', 'splash'])
   expect(gamesOf('bulbasaur', 'psyduck')).toEqual(['ball', 'bloom', 'splash'])
-  expect(gamesOf('gengar', 'kadabra')).toEqual(['ball', 'hide', 'float'])
+  expect(gamesOf('gengar', 'kadabra')).toEqual(['ball', 'mind', 'hide', 'float'])
   expect(gamesOf('rattata', 'pidgey')).toEqual(['ball'])
+  expect(gamesOf('charmander', 'bulbasaur')).toEqual(['ball', 'smoke'])
+  expect(gamesOf('oddish', 'vulpix')).toEqual(['ball', 'smoke'])
+  expect(gamesOf('pikachu', 'pidgey')).toEqual(['ball', 'kite', 'spark'])
+  expect(gamesOf('abra', 'gastly')).toEqual(['ball', 'mind', 'float', 'hide'])
+  // Every game their types make together, a Gyarados and a Zapdos making a storm and flying a kite
+  expect(gamesOf('gyarados', 'zapdos')).toEqual(['ball', 'storm', 'kite', 'splash', 'spark'])
 })
 
 test('a race: each runs to where the other stood, past it, and back, the winner home first and hopping', () => {
@@ -338,7 +344,7 @@ test('every kind of visit and game draws its frames from walking in to walking o
   const { clock } = await startedWith($, on, { buddy: 'dratini', debug: true, showAll: true, buddyBonds: { 'dratini+haunter': 60 } }, new Date(2026, 5, 15, 12).getTime())
   const view = await pane($, 'desktop', 60, 100)
   await clock.advance(25000)
-  for (const what of ['race', 'feed', 'cake', 'cheer', 'comfort', 'greet', 'spar', 'gift', ...['ball', 'float', 'hide', 'splash', 'spark', 'steam', 'storm', 'bloom', 'dance', 'ride']]) {
+  for (const what of ['race', 'feed', 'cake', 'cheer', 'comfort', 'greet', 'spar', 'gift', ...['ball', 'float', 'hide', 'splash', 'spark', 'steam', 'storm', 'bloom', 'smoke', 'mind', 'kite', 'slide', 'tower', 'flutter', 'wrestle', 'dance', 'ride']]) {
     let reply = await run($, 'play ' + what)
     for (let k = 0; k < 20 && reply.startsWith('No buddy'); k++) {
       await clock.advance(2000)

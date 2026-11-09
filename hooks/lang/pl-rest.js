@@ -119,6 +119,8 @@ export const PL_REST = {
   'It looks like it will take a while to hatch.': 'Wygląda na to, że wyklucie trochę potrwa.',
   'Oh? It is hatching!': 'Oho? Wykluwa się!',
   "It's ready to hatch!": 'Jest gotowe do wyklucia!',
+  '1 more Egg is waiting.': 'Czeka jeszcze 1 jajko.',
+  '{n} more Eggs are waiting.': (v) => plural(v.n, 'Czeka', 'Czekają', 'Czeka') + ' jeszcze ' + v.n + ' ' + plural(v.n, 'jajko', 'jajka', 'jajek') + '.',
   'A shiny {name} hatched!': 'Wykluł się shiny {name}!',
   'A {name} hatched!': 'Wykluł się {name}!',
 

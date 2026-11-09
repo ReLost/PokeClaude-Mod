@@ -8,7 +8,7 @@ import { TRAINER_KEYS, trainerXp } from '../card.js'
 import { levelForXp, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
 import { logOnce } from './errors.js'
 import { cozyNews, levelNews, oakTells } from './guide.js'
-import { foundEgg, savedEgg } from './hatching.js'
+import { givenEgg } from './hatching.js'
 import { note } from './journaling.js'
 import { applyMode } from './modes.js'
 import { panesChanged, SETTINGS_PANE_ID, tabsChanged } from './panes.js'
@@ -92,11 +92,11 @@ async function reached($, step) {
   else await giftEgg($, step)
 }
 
-// Eggs open with an uncommon one from Professor Oak, unless one is carried
+// Eggs open with an uncommon one from Professor Oak, waiting in line while one is carried
 async function giftEgg($, step) {
-  if (!step.opens.includes('eggs') || (await savedEgg($))) return
+  if (!step.opens.includes('eggs')) return
   const dex = await $.store.get('dex')
-  await foundEgg($, tierEgg(dex && typeof dex === 'object' ? dex : {}, 'uncommon', Math.random), t('Professor Oak sends you an Egg as a gift!'))
+  await givenEgg($, tierEgg(dex && typeof dex === 'object' ? dex : {}, 'uncommon', Math.random), t('Professor Oak sends you an Egg as a gift!'))
 }
 
 // The levels reached in Cozy mode, saved under COZY_LEVELS, tell what Cozy set aside once it

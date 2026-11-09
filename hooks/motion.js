@@ -8,7 +8,8 @@ import {
 import { SPRITES } from './frames.js'
 import { bandRows, clampX, edgeBehind, homeX, leadFloor, leadWild, workTurnX } from './layout.js'
 import { activeEvent } from './events.js'
-import { DOZE_STAGE, SLOW_STAGE, stepYawn } from './fatigue.js'
+import { DOZE_STAGE, isDozing, SLOW_STAGE, stepYawn } from './fatigue.js'
+import { IDLE_MOVE_TICKS, stepIdleMove } from './idlemoves.js'
 import { FEED_FOOD, FEED_HAPPINESS, NEEDY_BELOW, statNow } from './meters.js'
 import { prunedParty } from './party.js'
 import { FRIENDSHIP } from './records.js'
@@ -35,9 +36,14 @@ function foodTarget() {
   return Math.max(leadFloor(), Math.min(homeX(), S.food.x - berryUnderBody()))
 }
 
-// Where the idle sprite is headed. Pacing while working is handled in step().
+// The berry the mon waits for or eats, none while a buddy over still carries it in, so the mon
+// goes home for the buddy as for any visit
+const awaitedFood = () => (S.food?.carried && S.visitor?.buddy ? null : S.food)
+
+// Where the idle sprite is headed, standing where it is for a berry still carried over to it.
+// Pacing while working is handled in step().
 function idleTarget() {
-  if (S.food) return S.food.eatStart === null ? foodTarget() : S.x
+  if (awaitedFood()) return S.food.eatStart === null && !S.food.carried ? foodTarget() : S.x
   if (isAsleep() || isHopping() || isPetted()) return S.x
   // A buddy come over to play finds it at home, the ball between them, or for hide-and-seek
   // where there's room behind it
@@ -51,8 +57,8 @@ function idleTarget() {
 const isPacing = () => S.working && !leadWild() && !S.visitor?.buddy
 
 export function isWalking() {
-  if (S.attack || isAlerted() || isFlinching() || isDown()) return false
-  return S.food ? idleTarget() !== S.x : isPacing() || idleTarget() !== S.x
+  if (S.attack || isAlerted() || isFlinching() || isDown() || S.leadStill) return false
+  return awaitedFood() ? idleTarget() !== S.x : isPacing() || idleTarget() !== S.x
 }
 
 // A tool call that failed makes the mon wince: it shakes in place, then holds still
@@ -118,9 +124,7 @@ export function feed(berry = takeBerry(S.mon)) {
   markActive()
   const width = SPRITES[S.mon].width
   const gap = 3 + Math.floor(Math.random() * 6)
-  const under = berryUnderBody()
-  const lowest = Math.max(leadFloor(), leadFloor() + under)
-  const highest = Math.min(S.columns - BERRY_SIZE, homeX() + under)
+  const [lowest, highest] = berrySpan()
   const right = S.x + width + gap
   const fx = Math.max(lowest, Math.min(highest, right <= highest ? right : S.x - gap - BERRY_SIZE))
   S.food = { x: fx, born: S.tick, eatStart: null, berry, fills: null }
@@ -128,9 +132,24 @@ export function feed(berry = takeBerry(S.mon)) {
   return berry
 }
 
+// The columns a berry may lie at for the mon to stand over it, not so near an edge that its
+// body would leave the strip
+export function berrySpan() {
+  const under = berryUnderBody()
+  return [Math.max(leadFloor(), leadFloor() + under), Math.min(S.columns - BERRY_SIZE, homeX() + under)]
+}
+
 // A berry's top pixel row: falling a pixel every few ticks until it rests on ground, the
-// pixel row under the scene
-export const berryTop = (food, ground) => Math.min(ground - BERRY_SIZE, -BERRY_SIZE + Math.floor((S.tick - food.born) / FALL_TICKS))
+// pixel row under the scene, or out of sight over the scene while your trainer still carries
+// it over
+export const berryTop = (food, ground) => (food.carried ? -BERRY_SIZE : Math.min(ground - BERRY_SIZE, -BERRY_SIZE + Math.floor((S.tick - food.born) / FALL_TICKS)))
+
+// A berry your trainer carried over, let go of: put down at x from top, your hand's height,
+// falling the rest of the way, or with neither given dropped from the sky as any berry is
+export function letGo(food, x = food.x, top = -BERRY_SIZE) {
+  const { carried, ...rest } = food
+  return { ...rest, x, born: S.tick - (top + BERRY_SIZE) * FALL_TICKS }
+}
 const foodTop = () => berryTop(S.food, bandRows() * 2)
 
 // Whether column fx of a berry size pixels wide is eaten yet. Bites take a column at a
@@ -277,12 +296,14 @@ export function step() {
   if (S.crew.length > 0) S.crew = S.crew.filter((m) => S.party.some((ball) => ball.id === m.id))
   stepIdleAlert()
   stepYawn()
+  // An idle move holds it where it stands till it's done
+  if (stepIdleMove(standsIdle())) S.restUntil = Math.max(S.restUntil, S.tick + IDLE_MOVE_TICKS)
   if (isDown()) return
   if (S.attack) return stepAttack()
   // Calling you over, it stays awake and stands still, even with a berry to eat
   if (isAlerted()) return markActive()
   if (isFlinching()) return
-  if (S.food) return stepFood()
+  if (awaitedFood()) return stepFood()
   if (stepTrick()) return
   if (S.working) markActive()
   planWander()
@@ -309,6 +330,11 @@ export function step() {
   S.x += S.facing === 'left' ? -1 : 1
   clampX()
 }
+
+// Standing about awake with nothing else going on, for an idle move: not walking, eating, playing
+// a move or a trick, calling you, wincing, or evolving, with no foe, buddy, or trainer over
+const standsIdle = () =>
+  !isDown() && !S.attack && !S.food && !S.trick && !S.wild && !S.visitor && !S.evolving && !S.trainerWalk && !isAlerted() && !isFlinching() && !isAsleep() && !isDozing() && !isWalking()
 
 // A trick, played where it stands once petting's over: a spin turns it about, a dance hops it
 // from side to side, a flip hops it twice

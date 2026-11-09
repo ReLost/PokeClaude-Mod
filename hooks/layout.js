@@ -1,5 +1,5 @@
 import { BUBBLE_SPAN } from './art.js'
-import { buddyBattleNeeds, buddyWildAt, visitedBuddy } from './buddy.js'
+import { buddyBattleNeeds, buddyRows, buddyWildAt, visitedBuddy } from './buddy.js'
 import { DESKTOP_CELL_PX, HEAD_ROWS, SCENE_MAX_PX, STRIP_COLUMNS } from './constants.js'
 import { SPRITES } from './frames.js'
 import { CENTER_ROWS, centerSpan } from './joy.js'
@@ -44,12 +44,16 @@ const homeRows = () => {
   if (S.attack?.move.effect === 'transform') return Math.max(rowsOf(S.mon), rowsOf(S.attack.swap))
   // A ride or a lift needs the rows over the two of them
   if (S.visitor?.rows) return Math.max(rowsOf(S.mon), S.visitor.rows)
-  // You walking in, whole, only while the band has the rows for it
-  if (S.trainerWalk && walkFits()) return Math.max(rowsOf(S.mon), walkRows())
+  // You walking in, whole, only while the band has the rows for it, and not into a buddy's row
+  if (S.trainerWalk && !S.trainerWalk.buddy && walkFits()) return Math.max(rowsOf(S.mon), walkRows())
   return rowsOf(S.mon)
 }
 // Whether the band has the rows for the trainer walking in without shrinking the scene
 export const walkFits = () => walkRows() <= S.maxRows
+// Whether the pane has the rows for the trainer walking into a buddy's row, grown as tall as it
+// takes, without a buddy under it losing its row
+export const buddyWalkFits = (b) =>
+  bandRows() + S.buddies.filter((o) => o.shown).reduce((rows, o) => rows + 1 + buddyRows(o), 0) + Math.max(0, walkRows() - buddyRows(b)) <= S.maxRows
 // A foe on stage makes the band tall enough for it too, and so does a party mon out
 const crewRows = () => Math.max(0, ...S.crew.filter((m) => m.outAt !== null).map((m) => rowsOf(m.mon)))
 export const bandRows = () => Math.max(isOnStage(leadWild()) ? Math.max(homeRows(), rowsOf(foeName())) : homeRows(), crewRows())

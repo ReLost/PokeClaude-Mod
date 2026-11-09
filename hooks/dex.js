@@ -1,4 +1,4 @@
-import { BASE_FORM, evolutionsOf, preEvolutionOf, startLevel } from './evolutions.js'
+import { BABIES, BASE_FORM, evolutionsOf, preEvolutionOf, startLevel } from './evolutions.js'
 import { MON_TYPES } from './types.js'
 
 // The gen 1 Pokédex and how often each mon turns up in the wild. DEX lists the 151
@@ -57,10 +57,11 @@ export const hasShinyCharm = (dex) => DEX.every((key) => key === 'mew' || isCaug
 const FEMALE_FORM = Object.fromEntries(Object.entries(BASE_FORM).map(([female, base]) => [base, female]))
 
 // Outside the short lists, a family's base form is common and each evolution a tier
-// rarer. A mon with no family is uncommon.
+// rarer. A mon with no family is uncommon, and so is a gen 2 baby, which comes of an Egg.
 export function tierOf(mon) {
   const key = dexKey(mon)
   if (LEGENDARY.includes(key)) return 'legendary'
+  if (BABIES.includes(key)) return 'uncommon'
   let base = key
   let stage = 0
   for (let parent = preEvolutionOf(base); parent; parent = preEvolutionOf(base)) {
@@ -72,7 +73,8 @@ export function tierOf(mon) {
   return STAGE_TIERS[stage]
 }
 
-const BY_TIER = Object.fromEntries(Object.keys(TIERS).map((tier) => [tier, DEX.filter((mon) => tierOf(mon) === tier)]))
+// Each tier's mons, gen 2's babies with them for an Egg's draw
+const BY_TIER = Object.fromEntries(Object.keys(TIERS).map((tier) => [tier, [...DEX, ...BABIES].filter((mon) => tierOf(mon) === tier)]))
 
 // A wild mon as an encounter brings it, at its first level unless given one
 export const encounterOf = (mon, level = startLevel(mon)) => ({ mon, variant: 'default', key: dexKey(mon), tier: tierOf(mon), level })

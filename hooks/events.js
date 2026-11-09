@@ -1,6 +1,7 @@
 import { PACZEK } from './art.js'
-import { DEX, dexKey, encounterOf, isCaught, SPECIAL, tierOf, WILD } from './dex.js'
-import { BABY_OF, evolutionsOf, preEvolutionOf } from './evolutions.js'
+import { DEX, dexKey, encounterOf, isCaught, tierOf, WILD } from './dex.js'
+import { EGG_MONS } from './egg.js'
+import { BABIES, evolutionsOf, preEvolutionOf } from './evolutions.js'
 import { MYSTERY } from './present.js'
 import { S } from './state.js'
 import { MON_TYPES } from './types.js'
@@ -10,8 +11,8 @@ import { MON_TYPES } from './types.js'
 // condition.
 
 // Fat Thursday's mons that love their food, Dyngus Day's Water types, and Children's Day's
-// first forms, of the families that grow up. Children's Day's present is an Egg of a mon with
-// a gen 2 baby, which an Egg holds in its place.
+// first forms, of the families that grow up. Children's Day's present is an Egg holding a gen
+// 2 baby.
 const FOOD_LOVERS = ['slowpoke', 'jigglypuff', 'chansey', 'exeggcute', 'rattata']
 const SPLASHERS = ['squirtle', 'psyduck', 'poliwag', 'horsea', 'staryu', 'goldeen']
 const FIRST_FORMS = WILD.filter((key) => preEvolutionOf(key) === null && evolutionsOf(key).length > 0)
@@ -24,11 +25,7 @@ const FIRST_FORMS = WILD.filter((key) => preEvolutionOf(key) === null && evoluti
 // in place of every berry, and an Egg's steps counted so many times over.
 // On a day two events share, the first wins, your birthday ahead of them all.
 // gifts is what its present, once a year, is drawn from: one of its items, or an Egg holding
-// one of its eggs' mons, each a base form of the Pokédex no special encounter brings, half
-// the time or at its eggOdds.
-// One mon whose Egg holds each gen 2 baby, so every baby comes as often, Tyrogue's two
-// Hitmons counted once
-const BABY_PARENTS = [...new Map(Object.entries(BABY_OF).map(([parent, baby]) => [baby, parent])).values()]
+// one of its eggs' mons, each a mon of EGG_MONS, half the time or at its eggOdds.
 
 export const EVENTS = [
   {
@@ -74,16 +71,16 @@ export const EVENTS = [
   {
     name: "Children's Day", icon: '🧸', from: [6, 1], to: [6, 1], mons: FIRST_FORMS, eggSteps: 2,
     about: 'First forms turn up more often, and an Egg hatches twice as fast',
-    gifts: { items: ['Soothe Bell', 'Rare Candy'], eggs: BABY_PARENTS, eggOdds: 1 },
+    gifts: { items: ['Soothe Bell', 'Rare Candy'], eggs: BABIES, eggOdds: 1 },
   },
 ]
 
 // A birthday's present: one of the items it always gave, or an Egg holding a rare base form
-const RARE_BASES = DEX.filter((key) => tierOf(key) === 'rare' && preEvolutionOf(key) === null && !SPECIAL.includes(key))
+const RARE_BASES = EGG_MONS.filter((key) => tierOf(key) === 'rare')
 const BIRTHDAY_GIFTS = { items: ['Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Link Cable', 'Max Revive'], eggs: RARE_BASES }
 // A Mystery box holds an everyday item or now and then a better one, or an Egg of a common or
-// uncommon base form
-const EVERYDAY_BASES = DEX.filter((key) => tierOf(key) !== 'rare' && tierOf(key) !== 'legendary' && preEvolutionOf(key) === null && !SPECIAL.includes(key))
+// uncommon base form or a baby
+const EVERYDAY_BASES = EGG_MONS.filter((key) => tierOf(key) !== 'rare')
 const MYSTERY_GIFTS = { items: ['Potion', 'Potion', 'Super Potion', 'Super Potion', 'Revive', 'Rare Candy', 'Lucky Egg', 'Soothe Bell'], eggs: EVERYDAY_BASES }
 
 // What the present of the event named name is drawn from, or null for none

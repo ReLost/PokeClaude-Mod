@@ -95,11 +95,10 @@ const EVOLUTIONS = {
   dragonair: [{ into: 'dragonite', level: 55 }],
 }
 
-// Gen 2's baby mons, which an Egg holds in place of the gen 1 mon they grow into. They lead
-// into gen 1 families without changing them, so they're kept apart from EVOLUTIONS and out of
-// PARENTS: Pikachu stays a wild mon and a family's first form. Tyrogue becomes Hitmonlee by
-// day and Hitmonchan by night, and Togepi, whose family is gen 2's, comes of an Egg now and
-// then.
+// Gen 2's baby mons, which come only of Eggs, each its own uncommon entry. They lead into gen 1
+// families without changing them, so they're kept apart from EVOLUTIONS and out of PARENTS:
+// Pikachu stays a wild mon and a family's first form. Tyrogue becomes Hitmonlee by day and
+// Hitmonchan by night, and Togepi's family is gen 2's.
 const BABY_EVOLUTIONS = {
   pichu: [{ into: 'pikachu', friendship: true }],
   cleffa: [{ into: 'clefairy', friendship: true }],
@@ -115,10 +114,6 @@ const BABY_EVOLUTIONS = {
 }
 // Every baby an Egg can hold
 export const BABIES = Object.keys(BABY_EVOLUTIONS)
-// The baby an Egg holds in place of each gen 1 mon that has one
-export const BABY_OF = Object.fromEntries(
-  Object.entries(BABY_EVOLUTIONS).flatMap(([baby, entries]) => entries.filter((e) => e.into !== 'togetic').map((e) => [e.into, baby])),
-)
 
 // PARENTS maps each evolved mon to the mon it comes from and the entry that takes it there
 const PARENTS = new Map()

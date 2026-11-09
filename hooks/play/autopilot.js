@@ -2,7 +2,7 @@
 // its button or command would, a ball for a worn out foe, Hatch, Open, a berry for a hungry
 // mon, and a pet for a lonely one, its buddies too, up to half a meter
 
-import { isAuto } from '../autopilot.js'
+import { AUTO_UP_TO, isAuto } from '../autopilot.js'
 import { bringsBerry, canShowBuddy, visitNow } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import { throwBall } from './battling.js'
@@ -11,7 +11,7 @@ import { S } from '../state.js'
 import { isAsleep, isDown, isFainted } from '../status.js'
 import { buddyCare } from './buddying.js'
 import { hatchCommand } from './hatching.js'
-import { feedMon, petMon } from './pokemon.js'
+import { berryBrought, feedMon, petMon } from './pokemon.js'
 import { openCommand } from './presents.js'
 
 export const AUTO_TICKS = 2000 / TICK_MS
@@ -34,14 +34,16 @@ export async function stepAuto($) {
 
 // A plain berry for a hungry mon and a pet for a lonely one, once the last has filled its
 // meter, each filling it no higher than AUTO_UP_TO, so the rest is yours to give
-export const AUTO_UP_TO = 50
 const needs = (name, key) => statNow(name, key) < NEEDY_BELOW
 async function tendNeeds($) {
   // A gain on its way fills a meter in a moment, so it waits rather than give twice
   if (S.owed.length > 0 || S.paying > 0) return
   if (!isDown()) {
     // A buddy free to come over brings the berry, else it's tossed as ever
-    if (isAuto('feed') && !S.food && !isAsleep() && needs(S.mon, 'food') && !bringsBerry() && !visitNow('feed')) await feedMon($, AUTO_UP_TO)
+    if (isAuto('feed') && !S.food && !isAsleep() && needs(S.mon, 'food') && !bringsBerry()) {
+      if (visitNow('feed')) await berryBrought($, AUTO_UP_TO)
+      else await feedMon($, AUTO_UP_TO)
+    }
     if (isAuto('pet') && S.pettingFills === null && S.tick >= S.petUntil && needs(S.mon, 'happiness')) await petMon($, AUTO_UP_TO)
   }
   // A buddy over in the mon's strip is cared for once it's back

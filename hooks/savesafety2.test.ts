@@ -82,9 +82,10 @@ test("a restore under way in another session is waited for, nothing here saved o
   expect(Object.keys(saved.stats)).toEqual(['dratini'])
 })
 
-test("an Egg hatching as another session restores a backup joins the box, and the backup's own Egg stays", async ($, on) => {
+test("an Egg hatching as another session restores a backup joins the box, and the backup's own Egg stays, no Egg waiting starting over it", async ($, on) => {
   const egg = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 300, total: 300, ready: true }
-  const { saved, clock } = await startedWith($, on, { store: { mon: 'haunter', stats: structuredClone(STATS), egg } })
+  const waiting = [{ mon: 'onix', key: 'onix', tier: 'uncommon', variant: 'default', steps: 0, total: 500 }]
+  const { saved, clock } = await startedWith($, on, { store: { mon: 'haunter', stats: structuredClone(STATS), egg, eggsWaiting: waiting } })
   expect(await run($, 'hatch')).toBe('Oh? The Egg is hatching!')
   const theirs = { mon: 'rattata', key: 'rattata', tier: 'common', variant: 'default', steps: 20, total: 300 }
   saved.mon = 'dratini'
@@ -93,6 +94,7 @@ test("an Egg hatching as another session restores a backup joins the box, and th
   saved.restoredAt = NOON + 1000
   await clock.advance(5000)
   expect(saved.egg).toEqual(theirs)
+  expect(saved.eggsWaiting).toEqual(waiting)
   expect(Object.keys(saved.stats).sort()).toEqual(['dratini', 'pidgey'])
   expect(isCaught(saved.dex?.pidgey)).toBe(true)
 })

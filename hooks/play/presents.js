@@ -9,7 +9,7 @@ import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { giveItem, withArticle } from './bag.js'
 import { logOnce } from './errors.js'
-import { foundEgg, savedEgg } from './hatching.js'
+import { givenEgg, savedEgg } from './hatching.js'
 import { note } from './journaling.js'
 import { tip } from './tips.js'
 import { toast } from './toasts.js'
@@ -116,7 +116,8 @@ export function stepOpen($) {
 }
 
 // What's inside: an Egg holding one of its event's mons half the time, or at the event's own
-// odds, while no Egg is carried, and else one of its items
+// odds, and else one of its items. With an Egg carried, an uncommon or rare one waits in line
+// for it to hatch, and a common one is an item instead.
 const EGG_ODDS = 1 / 2
 const NO_GIFTS = { items: ['Rare Candy'], eggs: [] }
 async function unwrap($, present) {
@@ -136,10 +137,12 @@ async function unwrap($, present) {
   }
   const { items, eggs, eggOdds = EGG_ODDS } = giftsOf(present.event) ?? NO_GIFTS
   const inside = t('in the {present}', { present: presentName(present) })
-  if (eggs.length > 0 && !(await savedEgg($)) && Math.random() < eggOdds) {
-    const dex = await $.store.get('dex')
+  const drawn = eggs.length > 0 && Math.random() < eggOdds
+  const dex = drawn ? await $.store.get('dex') : null
+  const egg = drawn ? giftEgg(eggs, dex && typeof dex === 'object' ? dex : {}, Math.random) : null
+  if (egg && (egg.tier !== 'common' || !(await savedEgg($)))) {
     if (S.opened) S.opened.found = t('an Egg')
-    await foundEgg($, giftEgg(eggs, dex && typeof dex === 'object' ? dex : {}, Math.random), t('An Egg was {inside}!', { inside, present: presentName(present) }))
+    await givenEgg($, egg, t('An Egg was {inside}!', { inside, present: presentName(present) }))
     return
   }
   const item = items[Math.floor(Math.random() * items.length)]
