@@ -5,7 +5,7 @@ import { TICK_MS } from '../constants.js'
 import { tierEgg } from '../egg.js'
 import { S } from '../state.js'
 import { TRAINER_KEYS, trainerXp } from '../card.js'
-import { levelForXp, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
+import { levelForXp, levelWords, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
 import { logOnce } from './errors.js'
 import { cozyNews, levelNews, oakTells } from './guide.js'
 import { givenEgg } from './hatching.js'
@@ -15,6 +15,7 @@ import { panesChanged, SETTINGS_PANE_ID, tabsChanged } from './panes.js'
 import { toast } from './toasts.js'
 import { callTrainerScene } from './trainerwalking.js'
 import { claimed } from './saving.js'
+import { inTerminal } from '../surface.js'
 import { t } from '../i18n.js'
 
 export const TRAINER_TICKS = 30000 / TICK_MS
@@ -82,8 +83,20 @@ async function checkNow($) {
   $.ui.invalidate('ui.render')
 }
 
+// The commands each level opens, named after its toast in a terminal, which has no tabs to open,
+// but for the levels whose commands Professor Oak's word after it names; none in Cozy mode for a
+// level whose features it sets aside
+const LEVEL_COMMANDS = {
+  3: '/pokemon card, /pokemon friend, /pokemon gyms',
+  4: '/pokemon hatch',
+  5: '/pokemon bag, /pokemon use',
+  6: '/pokemon garden',
+  7: '/pokemon journal',
+}
+const commandsOf = (level) => (!inTerminal() || !LEVEL_COMMANDS[level] || (S.cozy && !levelNews(level).some(cozyNews)) ? '' : ' ' + t('Try {commands}.', { commands: LEVEL_COMMANDS[level] }))
+
 async function reached($, step) {
-  toast($, t('🎓 Trainer Lv. {level}! Open now: {opens}.', { level: step.level, opens: t(step.text) }))
+  toast($, t('🎓 Trainer Lv. {level}! Open now: {opens}.', { level: step.level, opens: levelWords(step) }) + commandsOf(step.level))
   callTrainerScene('levelup')
   note($, 'unlock', t('Trainer Lv. {level}: {opens}', { level: step.level, opens: t(step.text) }))
   for (const news of levelNews(step.level)) await oakTells($, news)

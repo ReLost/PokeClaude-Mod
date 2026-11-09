@@ -47,7 +47,7 @@ test("an event's present comes once a year, announced already or not, and waits 
   await clock.advance(1000)
   expect(saved.presents).toEqual([{ event: 'Halloween' }])
   expect(saved.eventGift).toBe('Halloween 2026')
-  expect(toasts).toContain('🎁 A Halloween present came for you! Press Open, or /pokemon open.')
+  expect(toasts).toContain('🎁 A Halloween present came for you! /pokemon open opens it.')
   expect(saved.bag).toBeUndefined()
   expect(await run($, 'open')).toBe('You untie the ribbon...')
   expect(await run($, 'open')).toBe('The present is opening already!')
@@ -80,8 +80,8 @@ test("with an Egg carried an event's present holds one of its items in place of 
 test("with debug on, /pokemon present wraps a present for the event named, leaving the year's own due", async ($, hooks) => {
   const saved: Record<string, any> = { events: false, journal: [], debug: true }
   await startedWith($, hooks, saved, at(10, 30, 2026))
-  expect(await run($, 'present win')).toBe('🎁 A Winter present came for you! Press Open, or /pokemon open.')
-  expect(await run($, 'present birthday')).toBe('🎁 A Birthday present came for you! Press Open, or /pokemon open.')
+  expect(await run($, 'present win')).toBe('🎁 A Winter present came for you! /pokemon open opens it.')
+  expect(await run($, 'present birthday')).toBe('🎁 A Birthday present came for you! /pokemon open opens it.')
   expect(saved.presents).toEqual([{ event: 'Winter' }, { event: 'Birthday' }])
   expect(saved.eventGift).toBeUndefined()
   expect(await run($, 'present easter')).toMatch(/^Unknown event "easter"\. Pick one of New Year, Halloween/)
@@ -146,7 +146,7 @@ test('a session starting on your birthday wishes you a happy one with a present,
   const saved: Record<string, any> = { events: true, birthday: [1, 1], journal: [], egg: PIDGEY_EGG }
   const { toasts } = await working($, hooks, saved)
   expect(toasts).toContain('🎂 Birthday is on! Happy birthday! A party for three days, and a present for you.')
-  expect(toasts).toContain('🎁 A Birthday present came for you! Press Open, or /pokemon open.')
+  expect(toasts).toContain('🎁 A Birthday present came for you! /pokemon open opens it.')
   expect(saved.presents).toEqual([{ event: 'Birthday' }])
   await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
   expect(saved.presents).toEqual([{ event: 'Birthday' }])

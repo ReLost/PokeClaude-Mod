@@ -15,6 +15,7 @@ import { ROUTES } from '../routes.js'
 import { S } from '../state.js'
 import { oakTells } from './guide.js'
 import { LOOK_PANE_ID, tabsChanged } from './panes.js'
+import { bySurface } from '../surface.js'
 import { t } from '../i18n.js'
 
 // What the store holds that earns an outfit, read now and then into S.outfitFacts: the kinds
@@ -57,7 +58,10 @@ const won = (beat) => (isWon(S.story, beat) ? 1 : 0)
 // to earn shows it, and what Oak says of it once earned. An outfit is earned once it has its
 // need, or by earned where the goal can't count it: a day of the year, or a key item's own
 // rule; aside, those Cozy mode can't earn.
+// What follows an outfit earned: try it on, in the creator on the desktop, or in a terminal by
+// rolling a look, which may come out wearing it
 const TRY = "Try it on in your trainer's look."
+const TRY_TERM = '/pokemon look roll may bring the new look, and on the desktop /pokemon look lets you try it.'
 const atLevel = (need, name, says) => ({ name, goal: () => t('Trainer Lv. {level}', { level: need }), have: level, need, says })
 const leader = (gym, name, says) => ({ name: () => t("{name}'s look", { name }), goal: () => t('Beat {name}', { name }), have: () => (beaten(gym) ? 1 : 0), need: 1, aside: true, says })
 const story = (beat, name, goal, says) => ({ name, goal, have: () => won(beat), need: 1, aside: true, says })
@@ -148,7 +152,7 @@ export const outfitsEarned = () => Object.keys(OUTFIT_GOALS).filter(isEarned)
 const CATCH_UP = "Your journey so far has earned you new looks for your trainer! Each one shines with a ✨ in your trainer's look."
 export function outfitNewsOf(outfit) {
   const says = outfit === 'catchup' ? CATCH_UP : Object.hasOwn(OUTFIT_GOALS, outfit) ? OUTFIT_GOALS[outfit].says : null
-  return says ? { cozy: true, show: { key: 'look-edit', label: '🎨 Try it on' }, says: wordsOf(says) + ' ' + t(TRY) } : null
+  return says ? { cozy: true, show: { key: 'look-edit', label: '🎨 Try it on' }, says: wordsOf(says) + ' ' + t(bySurface(TRY, TRY_TERM)) } : null
 }
 
 // What the Your Trainer tab shows of the outfits, as last read, the tab drawn again as it

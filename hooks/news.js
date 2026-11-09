@@ -6,6 +6,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.83.0',
+    items: [
+      "The terminal is a full way to play: Professor Oak speaks in toasts, tips and his words name the commands, your trainer gets a look of their own (/pokemon look roll for another), and the welcome tells the ways to play, your name, and the difficulty.",
+      "New commands: /pokemon name gives your trainer a name, /pokemon today shows your day, /pokemon help is short with /pokemon help all for the rest, and /pokemon news shows the latest update.",
+      "The desktop band shows more and fits better: the Egg, the mon just hatched, a present, and the person of an errand at its left end, a tip on what they ask as you point at them, a short card for your mon, Oak's news counted beside ⇧, sharper big mons, and today's place running behind it all.",
+      "Your trainer raises the ball in a buddy's row when the buddy made the catch, and buddies and your mon stay put while your trainer is over. The Eggs waiting their turn are listed in the Bag.",
+      "Your mon warns you once when it gets hungry or lonely with its auto off, plus fixes from two full checks of the mod.",
+    ],
+  },
+  {
     version: '0.82.0',
     items: [
       "Your trainer now and then brings the berry over when you feed your mon or a buddy, reels in a bite with a fishing rod in the colors of the rod in hand, eats a pączek on Fat Thursday, and splashes water from a bucket on Dyngus Day. A catch a buddy makes in its row has your trainer raise the ball there.",
@@ -402,5 +412,7 @@ export function compareVersions(a, b) {
   return 0
 }
 
-// Every entry as /pokemon news says it in the terminal
-export const newsText = () => t("What's new") + ':\n' + NEWS.map((n) => n.version + '\n' + n.items.map((item) => '  • ' + t(item)).join('\n')).join('\n')
+// The entries as the terminal says them, every one unless given fewer, as /pokemon news says the
+// latest and /pokemon news all every one
+export const newsText = (entries = NEWS) => t("What's new") + ':\n' + entries.map((n) => n.version + '\n' + n.items.map((item) => '  • ' + t(item)).join('\n')).join('\n')
+export const latestNewsText = () => newsText(NEWS.slice(0, 1)) + '\n' + t('/pokemon news all lists every update.')

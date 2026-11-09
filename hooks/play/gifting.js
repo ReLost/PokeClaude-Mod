@@ -5,7 +5,7 @@ import { CODE_DAYS, dayNumber, isTrainerId, makeCode, newTrainerId, openedCodesO
 import { MYSTERY } from '../present.js'
 import { S } from '../state.js'
 import { addBond } from './bonds.js'
-import { OPEN_HINT, wrap } from './presents.js'
+import { openHint, wrap } from './presents.js'
 import { t } from '../i18n.js'
 
 const redeemHint = (code) => t('They open it with /pokemon redeem {code} within {days} days.', { code, days: CODE_DAYS })
@@ -112,5 +112,5 @@ async function redeem($, typed) {
   // Kept for good, for the Trainer Card, as the codes opened are forgotten after their days
   await $.store.set('giftOpened', true)
   const lost = found.noteLost ? t(" The note after its code didn't read, so it's left out.") : ''
-  return { text: '🎁 ' + (await wrap($, MYSTERY, noteOf(found.note ?? ''))) + t(OPEN_HINT) + lost }
+  return { text: '🎁 ' + (await wrap($, MYSTERY, noteOf(found.note ?? ''))) + t(openHint()) + lost }
 }

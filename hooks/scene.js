@@ -871,7 +871,7 @@ function buddyDrawn(m, rows, asleep) {
 // Today's place behind a scene columns wide and pixels tall, the margin left of it given: its
 // mood in front of its scenery, and the sky the farthest back, a night mood keeping the night
 // sky all day, the moon in it only where withMoon says, the lead's scene alone having it
-function placeStamps(columns, pixels, margin, withMoon) {
+export function placeStamps(columns, pixels, margin, withMoon) {
   const place = visitNow()
   const mood = S.weatherOn && place?.mood ? moodStamps(place.mood, columns, pixels, S.tick) : []
   const sky = !S.weatherOn ? [] : skyStamps(columns, S.nowMs, S.tick, withMoon, placeSky(S.nowMs))

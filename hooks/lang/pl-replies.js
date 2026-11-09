@@ -94,11 +94,12 @@ export const PL_REPLIES = {
     '🪪 Karta Trenera ze wstęgami i długimi celami, 💌 Znajomi i 🏟 Sale, otwierane, gdy Twoje mony nabiorą sił',
   '🥚 Eggs, the first a gift': '🥚 Jajka, pierwsze w prezencie',
   '🎒 Bag: items from catches, Bugs, unlocks, and presents, and the stone Evolve button': '🎒 Plecak: przedmioty ze złapań, Bugów, odblokowań i prezentów oraz przycisk ewolucji kamieniem',
+  '🎒 Bag: items from catches, Bugs, unlocks, and presents, and evolving with a stone by /pokemon evolve': '🎒 Plecak: przedmioty ze złapań, Bugów, odblokowań i prezentów oraz ewolucja kamieniem przez /pokemon evolve',
   '🌱 Garden': '🌱 Ogród',
   '📓 Journal': '📓 Dziennik',
   '🐾 Buddies': '🐾 Buddy',
   '📜 Daily quests': '📜 Dzienne zadania',
-  '⚔️ Challenge: the difficulty, wild mons hitting back, and Nuzlocke, in Settings': '⚔️ Wyzwanie: poziom trudności, dzikie mony oddające ciosy i Nuzlocke, w Ustawieniach',
+  '⚔️ Challenge: the difficulty, wild mons hitting back, and Nuzlocke': '⚔️ Wyzwanie: poziom trudności, dzikie mony oddające ciosy i Nuzlocke',
 
   // Items
   'Use what? /pokemon bag lists your items.': 'Użyć czego? /pokemon bag wypisuje Twoje przedmioty.',
@@ -441,14 +442,15 @@ export const PL_REPLIES = {
   "Quests are on. /pokemon quests shows today's.": 'Zadania włączone. /pokemon quests pokazuje dzisiejsze.',
   'Quests are off.': 'Zadania wyłączone.',
   'Quests are off. /pokemon quests on turns them back on.': 'Zadania wyłączone. /pokemon quests on włącza je z powrotem.',
-  'Unknown option "{option}". Try one of: {options}. See /pokemon list for every mon.': 'Nieznana opcja „{option}”. Wybierz jedną z: {options}. Wszystkie mony: /pokemon list.',
-  ' /pokemon <mon> picks another. Options: {options}.': ' /pokemon <mon> wybiera innego. Opcje: {options}.',
+  'Unknown option "{option}". /pokemon help lists the options to start with, /pokemon help all every one, and /pokemon list every mon.':
+    'Nieznana opcja „{option}”. /pokemon help wypisuje opcje na początek, /pokemon help all wszystkie, a /pokemon list wszystkie mony.',
+  ' /pokemon <mon> picks another, and /pokemon help lists the options.': ' /pokemon <mon> wybiera innego, a /pokemon help wypisuje opcje.',
   ', asleep': ', śpi',
   ', wandering': ', spaceruje',
   ', {wild} is here': ', jest tu {wild}',
   'food {food}%, happiness {happiness}%': 'jedzenie {food}%, radość {happiness}%',
   'needs off': 'potrzeby wył.',
-  'Showing {variant} {shown}{mode} ({levels}). Options: {options}. /pokemon help says what each does.': 'Pokazuję {variant} {shown}{mode} ({levels}). Opcje: {options}. /pokemon help mówi, co robi każda.',
+  'Showing {variant} {shown}{mode} ({levels}). New here? /pokemon help lists what to start with.': 'Pokazuję {variant} {shown}{mode} ({levels}). Dopiero zaczynasz? /pokemon help podpowie, od czego zacząć.',
   'Now showing {variant} {name}.': 'Teraz pokazuję {variant} {name}.',
 
   // Petting and feeding
@@ -498,6 +500,33 @@ export const PL_REPLIES = {
   // Professor Oak's notes
   'Professor Oak has told you nothing yet. His news comes under the scene as you play.': 'Profesor Oak jeszcze nic Ci nie powiedział. Jego wieści pojawiają się pod sceną, gdy grasz.',
   '…and {n} older, in the Journal under Oak.': (v) => '…i ' + v.n + ' ' + plural(v.n, 'starsza', 'starsze', 'starszych') + ' w Dzienniku, w filtrze Oak.',
+  'Professor Oak has told you nothing yet. His news comes in a toast as you play, and waits here for you.':
+    'Profesor Oak jeszcze nic Ci nie powiedział. Jego wieści przychodzą w powiadomieniach, gdy grasz, i czekają tu na Ciebie.',
+  '…and {n} older.': (v) => '…i ' + v.n + ' ' + plural(v.n, 'starsza', 'starsze', 'starszych') + '.',
+  // A terminal's words: map on|off, your name, your look, today, and What's new
+  ' That is on the desktop; here /pokemon map lists the places and /pokemon travel flies to one.': ' To dotyczy desktopu; tutaj /pokemon map wypisuje miejsca, a /pokemon travel zabiera do jednego z nich.',
+  'Nice to meet you, {name}! Your Trainer Card and your friend codes carry your name.': 'Miło Cię poznać, {name}! Twoje imię pojawi się na Karcie Trenera i w kodach znajomych.',
+  'You are {name}. /pokemon name <name> changes it.': 'Nazywasz się {name}. /pokemon name <name> je zmieni.',
+  'Give your name, like /pokemon name Ash, up to {most} characters.': 'Podaj swoje imię, np. /pokemon name Ash, do {most} znaków.',
+  'Your trainer has a new look! /pokemon look roll rolls another.': 'Twój trener ma nowy wygląd! /pokemon look roll wylosuje kolejny.',
+  'Your trainer has a new look, the same gender! The look before is kept as a preset, to wear again on the desktop. /pokemon look roll rolls another.':
+    'Twój trener ma nowy wygląd tej samej płci! Poprzedni zostaje presetem, do założenia znów na desktopie. /pokemon look roll wylosuje kolejny.',
+  'Your trainer has a new look, the same gender! The look before is one of your presets already. /pokemon look roll rolls another.':
+    'Twój trener ma nowy wygląd tej samej płci! Poprzedni już jest jednym z Twoich presetów. /pokemon look roll wylosuje kolejny.',
+  'Your trainer has a new look, the same gender! Your presets are full, so the look before is replaced. /pokemon look roll rolls another.':
+    'Twój trener ma nowy wygląd tej samej płci! Presety są pełne, więc poprzedni wygląd został zastąpiony. /pokemon look roll wylosuje kolejny.',
+  'Your trainer is made on the desktop, where /pokemon look picks each part. Here /pokemon look roll rolls a new look, the same gender, and /pokemon look boy or girl picks the gender.':
+    'Trenera tworzysz na desktopie, gdzie /pokemon look pozwala wybrać każdą część. Tutaj /pokemon look roll losuje nowy wygląd tej samej płci, a /pokemon look boy albo girl wybiera płeć.',
+  'Your trainer is a boy now.': 'Twój trener jest teraz chłopakiem.',
+  'Your trainer is a girl now.': 'Twój trener jest teraz dziewczyną.',
+  'Today:': 'Dziś:',
+  'Nothing on today yet. Wild mons, errands, and quests come as you work.': 'Dziś jeszcze nic się nie dzieje. Dzikie mony, zlecenia i zadania przychodzą, gdy pracujesz.',
+  '/pokemon news all lists every update.': '/pokemon news all wypisuje wszystkie aktualizacje.',
+  'Pokemon Mod {version}: {first} /pokemon news for more.': 'Pokemon Mod {version}: {first} Więcej: /pokemon news.',
+  'Getting started, /pokemon <option>:': 'Na początek, /pokemon <option>:',
+  '/pokemon help all lists every option.': '/pokemon help all wypisuje wszystkie opcje.',
+  ' (desktop)': ' (desktop)',
+  'Try {commands}.': 'Spróbuj: {commands}.',
   "Professor Oak's notes, newest first:": 'Notatki Profesora Oaka, od najnowszych:',
   '{slot} was written over since you listed it, and now holds {backup}. /pokemon restore {slot} confirm brings that one back.':
     '{slot} został nadpisany od czasu wypisania i teraz zawiera {backup}. /pokemon restore {slot} confirm przywraca właśnie ten backup.',

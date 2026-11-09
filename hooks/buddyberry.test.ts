@@ -97,6 +97,21 @@ test('a visit cut short lets the berry fall from the sky, so the feed is never l
   S.buddyVisits = []
   for (let k = 0; k < 400; k++) tick()
   expect([S.visitor, S.buddyVisits]).toEqual([null, []])
+  // Over in the strip, berry in hand, as the pane is left: the visit ends there, the berry falls
+  // from the sky, and nothing is paid or told
+  const over = await berryOnItsWay()
+  tick()
+  S.paneShown = true
+  S.owed = []
+  S.buddyVisits = []
+  leavePane({ ui: { invalidate: () => {} } })
+  expect([S.visitor, over.play]).toEqual([null, null])
+  tick()
+  expect(S.food).toMatchObject({ fills: 'pikachu', upTo: 50 })
+  expect(S.food.carried).toBeUndefined()
+  expect(berryTop(S.food, bandRows() * 2)).toBe(-BERRY_SIZE)
+  for (let k = 0; k < 400; k++) tick()
+  expect([S.visitor, S.owed, S.buddyVisits]).toEqual([null, [], []])
 })
 
 test("a buddy coming over waits at its row's end while your trainer is on the strip, and comes once you walk out", async () => {

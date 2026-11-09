@@ -139,7 +139,7 @@ export const eggWords = (egg, hatching) =>
   hatching ? t('Oh? It is hatching!') : egg.ready ? t("It's ready to hatch!") : t(EGG_WORDS.find(([at]) => eggShare(egg) >= at)[1])
 
 // The Eggs waiting in line behind the one carried, as a sentence, or '' for none
-export const waitingWords = (count) => (count === 0 ? '' : count === 1 ? t('1 more Egg is waiting.') : t('{n} more Eggs are waiting.', { n: count }))
+export const waitingWords = (count) => (count === 0 ? '' : count === 1 ? t('1 Egg waits its turn, starting as the one you carry hatches.') : t('{n} Eggs wait their turn, each starting as the one you carry hatches.', { n: count }))
 
 export const eggArt = (egg, hatching) => (hatching ? CRACKS.at(-1)[1] : CRACKS.findLast(([at]) => eggShare(egg) >= at)?.[1] ?? EGG)
 

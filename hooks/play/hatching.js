@@ -27,6 +27,7 @@ import { note, tally } from './journaling.js'
 import { tip } from './tips.js'
 import { countUp, restoreSettled } from './saving.js'
 import { toast } from './toasts.js'
+import { bySurface } from '../surface.js'
 import { t } from '../i18n.js'
 
 // The Egg as last saved by any session. A baby in it has a gen 2 sprite the session that
@@ -88,7 +89,7 @@ export async function foundEgg($, found, text) {
   await $.store.set('eggTurns', 0)
   await $.store.set('daycareTurns', 0)
   toast($, text + ' ' + t('It hatches as you work, a step for each tool call that works.'))
-  tip($, 'egg', t('The Egg hatches by itself as you work. Once it is ready, press Hatch, or /pokemon hatch.'))
+  tip($, 'egg', t(bySurface('The Egg hatches by itself as you work. Once it is ready, press Hatch, or /pokemon hatch.', 'The Egg hatches by itself as you work. Once it is ready, /pokemon hatch hatches it.')))
   note($, 'egg', text)
   $.ui.invalidate('ui.render')
 }
@@ -161,7 +162,7 @@ export async function saveEggSteps($) {
   const next = { ...egg, steps: Math.min(egg.total, egg.steps + steps) }
   if (next.steps >= next.total) {
     next.ready = true
-    toast($, t('The Egg is ready to hatch!') + (isAuto('hatch') ? '' : ' ' + t('Press Hatch, or /pokemon hatch.')))
+    toast($, t('The Egg is ready to hatch!') + (isAuto('hatch') ? '' : ' ' + t(bySurface('Press Hatch, or /pokemon hatch.', '/pokemon hatch hatches it.'))))
     note($, 'egg', t('The Egg is ready to hatch'))
   }
   if (!S.hatching) S.egg = next

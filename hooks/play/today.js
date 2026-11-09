@@ -22,6 +22,7 @@ import { MON_TYPES } from '../types.js'
 import { runOn } from '../workdays.js'
 import { buttonsClient } from './buttons.js'
 import { EARLY_XP, earlyGoal } from './guide.js'
+import { todaysQuests as rollQuests } from './quests.js'
 import { t, typeName } from '../i18n.js'
 
 // The day's quests, if rolled for today and on
@@ -57,9 +58,24 @@ function battleLine() {
 // The lines behind the strip: the day's quests still to do, the errands, and the story's next
 // steps; a quest done leaves the list, the strip's count keeping it
 function todayLines() {
-  const left = (todaysQuests() ?? []).filter((q) => q.done < q.goal)
   const day = focusOn() ? todayBits() : []
-  return [...(day.length > 0 ? [day.join('  ·  ')] : []), ...(earlyGoal() ? [t(EARLY_XP)] : []), ...left.map((q) => '📜 ' + questText(q) + ' ' + q.done + '/' + q.goal), ...errandLines(), ...storyAhead(), ...lootLines()]
+  return [...(day.length > 0 ? [day.join('  ·  ')] : []), ...detailLines()]
+}
+const detailLines = () => {
+  const left = (todaysQuests() ?? []).filter((q) => q.done < q.goal)
+  return [...(earlyGoal() ? [t(EARLY_XP)] : []), ...left.map((q) => '📜 ' + questText(q) + ' ' + q.done + '/' + q.goal), ...errandLines(), ...storyAhead(), ...lootLines()]
+}
+
+// /pokemon today: the day at a glance, as the Today strip has it, its line and the lines behind
+// it, for the terminal, which has no strip, and the desktop alike; in Cozy mode a new trainer's
+// next step alone
+export async function todayCommand($) {
+  if (S.questsOn && !S.cozy) await rollQuests($)
+  const bits = todayBits()
+  const behind = S.cozy ? (earlyGoal() ? [t(EARLY_XP)] : []) : detailLines()
+  const lines = [...(bits.length > 0 ? [bits.join('  ·  ')] : []), ...behind]
+  if (lines.length === 0) return { text: t('Nothing on today yet. Wild mons, errands, and quests come as you work.') }
+  return { text: [t('Today:'), ...lines].join('\n') }
 }
 
 // The strip, as rows of the pane, or none with nothing to tell; in Cozy mode no more than a

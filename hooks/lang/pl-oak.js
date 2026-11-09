@@ -47,10 +47,20 @@ export const PL_OAK = {
     'Twój Plecak jest otwarty! Przedmioty przynoszą złapania, Bugi i prezenty, a przedmioty kluczowe przychodzą z czasem.',
   'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much.': 'Ogród dla Ciebie! Sadź jagody, Twoja praca je podlewa, a dojrzała jagoda syci dwa razy bardziej.',
   'Your Journal is open! It has written down your days with your mons from the start, and sums each one up.': 'Twój Dziennik jest otwarty! Od początku zapisuje Twoje dni z monami i podsumowuje każdy z nich.',
-  'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. /pokemon buddy and its name pick one.':
-    'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego i bawić się z nim. Wybierasz go przez /pokemon buddy i jego imię.',
+  'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. /pokemon buddy <mon> picks one.':
+    'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego i bawić się z nim. Wybierasz go przez /pokemon buddy <mon>.',
   'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them.':
     'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego, bawić się z nim i pomagać mu w walce. Wybierasz go w zakładce Drużyna.',
+  'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, and play with it. /pokemon buddy <mon> picks one.':
+    'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego w panelu Pokémon (otwiera go /pokemon pane) i bawić się z nim. Wybierasz go przez /pokemon buddy <mon>.',
+  'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle. /pokemon buddy <mon> picks one.':
+    'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego w panelu Pokémon (otwiera go /pokemon pane), bawić się z nim i pomagać mu w walce. Wybierasz go przez /pokemon buddy <mon>.',
+  'Daily quests! Three small goals a day, in /pokemon today and /pokemon quests.': 'Dzienne zadania! Trzy małe cele dziennie, w /pokemon today i /pokemon quests.',
+  'Challenge is yours now! /pokemon difficulty, /pokemon foes, and /pokemon nuzlocke wait for you.': 'Wyzwanie należy teraz do Ciebie! Czekają na Ciebie /pokemon difficulty, /pokemon foes i /pokemon nuzlocke.',
+  "Fast Travel is open! Once a day /pokemon travel flies you to any place you've worked a day at, for its wild Pokémon and whoever waits there; /pokemon map lists them.": {
+    boy: 'Szybka Podróż otwarta! Raz dziennie /pokemon travel zabierze Cię do każdego miejsca, w którym przepracowałeś dzień, po jego dzikie Pokémony i tych, którzy tam czekają; /pokemon map je wypisuje.',
+    girl: 'Szybka Podróż otwarta! Raz dziennie /pokemon travel zabierze Cię do każdego miejsca, w którym przepracowałaś dzień, po jego dzikie Pokémony i tych, którzy tam czekają; /pokemon map je wypisuje.',
+  },
   "Daily quests! Three small goals a day, in the Today line's ▾ and the Box.": 'Dzienne zadania! Trzy małe cele dziennie, pod ▾ w linii Dziś i w Boxie.',
   'Challenge is yours now! The difficulty, wild mons hitting back, and Nuzlocke wait for you in Settings.': 'Wyzwanie należy teraz do Ciebie! Poziom trudności, dzikie mony oddające ciosy i Nuzlocke czekają w Ustawieniach.',
   "Fast Travel is open! Once a day you can fly to any place you've worked a day at, for its wild Pokémon and whoever waits there.": {
@@ -63,12 +73,15 @@ export const PL_OAK = {
   // A level that opens more than one tab, a word for each
   'Trainer Lv. 2! Your Box is open: it keeps every mon you raise, and a click on one shows it or makes it a buddy.':
     'Poziom trenera 2! Twój Box jest otwarty: przechowuje każdego mona, którego wychowasz, a kliknięcie w jednego pokazuje go albo robi z niego buddy.',
+  'Trainer Lv. 2! Your Box is open: /pokemon box lists every mon you raise, and /pokemon <mon> shows one.':
+    'Poziom trenera 2! Twój Box jest otwarty: /pokemon box wypisuje każdego mona, którego wychowasz, a /pokemon <mon> pokazuje wybranego.',
   'And your Pokédex is open: it counts each kind you have seen and caught, and the mon of the day is one to look out for.':
     'A Twój Pokédex jest otwarty: liczy każdy widziany i złapany gatunek, a za monem dnia warto się rozglądać.',
   'Trainer Lv. 3! Your Trainer Card is ready: your records, your ribbons, and your next goals.': 'Poziom trenera 3! Twoja Karta Trenera jest gotowa: Twoje rekordy, wstęgi i kolejne cele.',
   'Friends are open too: swap codes with other trainers, and their partners drop by with a gift now and then.':
     'Znajomi też są otwarci: wymieniaj się kodami z innymi trenerami, a ich partnerzy od czasu do czasu wpadną z prezentem.',
   'And the Gyms: each opens once a mon of yours is strong enough, and the Gyms tab tells who to bring.': 'I Sale: każda otwiera się, gdy któryś z Twoich monów jest dość silny, a zakładka Sale podpowiada, kogo zabrać.',
+  'And the Gyms: each opens once a mon of yours is strong enough, and /pokemon gyms tells who to bring.': 'I Sale: każda otwiera się, gdy któryś z Twoich monów jest dość silny, a /pokemon gyms podpowiada, kogo zabrać.',
 
   // What was won along the way: a story beat's reward, a badge, and the Hall of Fame
   'the {item}': '{item}',
@@ -76,6 +89,8 @@ export const PL_OAK = {
   ' And from {from}, the {item}!': (v) => ' A ' + fromWho(v.from) + ': ' + v.item + '!',
   ' The Bag tells what each does.': ' W Plecaku sprawdzisz, do czego każdy służy.',
   ' The Bag tells what it does.': ' W Plecaku sprawdzisz, do czego służy.',
+  ' /pokemon bag tells what each does.': ' /pokemon bag mówi, do czego każdy służy.',
+  ' /pokemon bag tells what it does.': ' /pokemon bag mówi, do czego służy.',
   'The {badge} Badge is yours, and its {tm} waits for your Bag to open!': 'Odznaka {badge} jest Twoja, a {tm} czeka, aż otworzy się Twój Plecak!',
   'The {badge} Badge is yours, and with it {tm}!': 'Odznaka {badge} jest Twoja, a z nią {tm}!',
   ' All eight badges: the Indigo Plateau waits for you.': ' Wszystkie osiem odznak: Indigo Plateau czeka na Ciebie.',
@@ -89,6 +104,8 @@ export const PL_OAK = {
   'from {giver}': (v) => fromWho(v.giver),
   'New key items: {items}! The Bag tells what each does.': 'Nowe przedmioty kluczowe: {items}! W Plecaku sprawdzisz, do czego każdy służy.',
   'New key items: {items}! The Bag tells what each does once it opens.': 'Nowe przedmioty kluczowe: {items}! Gdy Plecak się otworzy, sprawdzisz w nim, do czego każdy służy.',
+  'New key items: {items}! /pokemon bag tells what each does.': 'Nowe przedmioty kluczowe: {items}! /pokemon bag mówi, do czego każdy służy.',
+  'New key items: {items}! /pokemon bag tells what each does once it opens.': 'Nowe przedmioty kluczowe: {items}! Gdy Plecak się otworzy, /pokemon bag powie, do czego każdy służy.',
   'You got {item} {when}! {does}.': {
     boy: (v) => 'Zdobyłeś ' + itemCase(v.item, 'whom') + ' {when}! {does}.',
     girl: (v) => 'Zdobyłaś ' + itemCase(v.item, 'whom') + ' {when}! {does}.',
@@ -111,6 +128,15 @@ export const PL_OAK = {
   'Your Trainer Card: your records, badges, ribbons, and medals, and under them your journey and next goals.': 'Twoja Karta Trenera: rekordy, odznaki, wstęgi i medale, a pod nimi Twoja podróż i kolejne cele.',
   'Kanto: your journey moves on a place a day of work. Click a place for its mons and who waits there.': 'Kanto: Twoja podróż posuwa się o jedno miejsce na dzień pracy. Kliknij miejsce, by zobaczyć jego mony i kto tam czeka.',
   'Settings: how the mod looks and plays. Anything here can be changed again any time.': 'Ustawienia: jak mod wygląda i jak się w niego gra. Wszystko tu możesz zmienić w każdej chwili.',
+  // The same in a terminal, ahead of the first reply of the tab's command
+  'The Pokédex: every gen 1 mon you have seen or caught. /pokemon dex <mon> tells its entry and how to get it.':
+    'Pokédex: wszystkie widziane i złapane mony 1. generacji. /pokemon dex <mon> pokazuje wpis mona i jak go zdobyć.',
+  'Your Box: every mon you caught, hatched, or raised. /pokemon <mon> puts one on show.': 'Twój Box: każdy złapany, wykluty albo wychowany mon. /pokemon <mon> pokazuje wybranego.',
+  'Your Bag: items from catches, Bugs, and presents. /pokemon use <item> uses one; key items come as you go.':
+    'Twój Plecak: przedmioty ze złapań, Bugów i prezentów. /pokemon use <item> go użyje; przedmioty kluczowe przychodzą z czasem.',
+  'Kanto: your journey moves on a place a day of work, and 💬 marks who waits where.': 'Kanto: Twoja podróż posuwa się o jedno miejsce na dzień pracy, a 💬 oznacza, kto gdzie czeka.',
+  // His news told in a terminal's toast
+  '🧑‍🔬 Professor Oak: {says}': '🧑‍🔬 Profesor Oak: {says}',
 
   // The next level's unlocks, in the Today line and the Trainer Card's Journey
   'Lv. {level} in {xp} XP: {unlocks}': 'Lv. {level} za {xp} XP: {unlocks}',
@@ -139,10 +165,14 @@ export const PL_OAK = {
     'Twój mon zemdlał: jego wskaźniki się wyczerpały. /pokemon revive zabiera go do Centrum Pokémon na leczenie, a mon zostawiony w omdleniu na dzień ucieka.',
   'Your mon fainted: its meters ran out, or a fight wore it down. /pokemon revive takes it to a Pokémon Center to heal, and one left fainted a day runs away.':
     'Twój mon zemdlał: jego wskaźniki się wyczerpały albo walka go wykończyła. /pokemon revive zabiera go do Centrum Pokémon na leczenie, a mon zostawiony w omdleniu na dzień ucieka.',
-  'A mon of yours reached Lv. 30, strong enough to be a buddy! /pokemon buddy and its name make it walk beside your mon and play with it.':
-    'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! /pokemon buddy i jego imię sprawią, że będzie chodzić obok Twojego mona i się z nim bawić.',
+  'A mon of yours reached Lv. 30, strong enough to be a buddy! /pokemon buddy <mon> makes it walk beside your mon and play with it.':
+    'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! /pokemon buddy <mon> sprawi, że będzie chodzić obok Twojego mona i się z nim bawić.',
   'A mon of yours reached Lv. 30, strong enough to be a buddy! Pick it with ☆ in the Party tab, and it walks beside your mon, plays with it, and helps it in battle.':
     'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! Wybierz go przez ☆ w zakładce Drużyna, a będzie chodzić obok Twojego mona, bawić się z nim i pomagać mu w walce.',
+  'A mon of yours reached Lv. 30, strong enough to be a buddy! /pokemon buddy <mon> makes it walk beside your mon in the Pokémon pane, which /pokemon pane opens, and play with it.':
+    'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! /pokemon buddy <mon> sprawi, że będzie chodzić obok Twojego mona w panelu Pokémon (otwiera go /pokemon pane) i się z nim bawić.',
+  'A mon of yours reached Lv. 30, strong enough to be a buddy! /pokemon buddy <mon> makes it walk beside your mon in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle.':
+    'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! /pokemon buddy <mon> sprawi, że będzie chodzić obok Twojego mona w panelu Pokémon (otwiera go /pokemon pane), bawić się z nim i pomagać mu w walce.',
   'Your buddy came over to play! Buddies drop by for a game now and then, cheer your mon on, and keep it company when things go wrong. Some types have a game of their own, which comes up most: hide-and-seek for a Ghost, floating for a Psychic, splashing for a Water, and sparks for an Electric.':
     'Twój buddy przyszedł się pobawić! Buddy wpadają czasem na zabawę, dopingują Twojego mona i dotrzymują mu towarzystwa, gdy coś idzie nie tak. Niektóre typy mają własną zabawę, która wypada najczęściej: zabawa w chowanego dla typu duchowego, unoszenie się dla psychicznego, chlapanie dla wodnego i iskry dla elektrycznego.',
   'Your buddy came over to play! Every game they finish grows their bond: at 10 they dance together, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon a move. Now and then they race, or spar for a little XP. Some types have a game of their own, which comes up most: hide-and-seek for a Ghost, floating for a Psychic, splashing for a Water, and sparks for an Electric.':
@@ -159,6 +189,8 @@ export const PL_OAK = {
   'A present from your buddy! Once a day a buddy may bring something for the Bag when it comes over to play.': 'Prezent od Twojego buddy! Raz dziennie buddy może przynieść coś do Plecaka, gdy przychodzi się pobawić.',
   "Not every mon evolves by level: some need a friendship of 220, some an evolution stone or a trade. Its card tells how far it is, and a ✨ Evolve button shows under its meters once it's ready.":
     'Nie każdy mon ewoluuje przez poziom: niektóre potrzebują przyjaźni 220, inne kamienia ewolucji albo wymiany. Jego karta pokazuje, ile mu brakuje, a gdy będzie gotowy, pod wskaźnikami pojawi się przycisk „✨ Ewoluuj”.',
+  "Not every mon evolves by level: some need a friendship of 220, some an evolution stone or a trade. /pokemon stats tells how far it is, and /pokemon evolve evolves it once it's ready.":
+    'Nie każdy mon ewoluuje przez poziom: niektóre potrzebują przyjaźni 220, inne kamienia ewolucji albo wymiany. /pokemon stats pokazuje, ile mu brakuje, a gdy będzie gotowy, /pokemon evolve go ewoluuje.',
   'Your mon found its favorite berry! Each kind of mon has one, and it grows friendship twice as fast.': 'Twój mon znalazł ulubioną jagodę! Każdy gatunek ma swoją, a ona buduje przyjaźń dwa razy szybciej.',
   'A trick! As a mon grows fond of you it learns the spin, the dance, and the flip, and plays one now and then when petted.':
     'Sztuczka! Gdy mon coraz bardziej Cię lubi, uczy się obrotu, tańca i salta, a czasem pokazuje któreś z nich, gdy go głaszczesz.',
@@ -168,6 +200,10 @@ export const PL_OAK = {
   'The mon of the day! Each day one mon comes more often, marked with a 🌟 in the Pokédex.': 'Mon dnia! Każdego dnia jeden mon przychodzi częściej, oznaczony 🌟 w Pokédexie.',
   "Let me get a look at you! Make your trainer: your gender, hair, cap, clothes, and backpack. You'll stand on your Trainer Card, and now and then beside your mon.":
     'Pokaż się! Stwórz swojego trenera: płeć, włosy, czapkę, ubranie i plecak. Staniesz na swojej Karcie Trenera, a czasem obok swojego mona.',
+  "Let me get a look at you! There you are, ready for the road; you'll walk beside your mon now and then. /pokemon look roll rolls another look, and on the desktop /pokemon look lets you pick each part.": {
+    boy: 'Pokaż się! No proszę, gotowy do drogi. Od czasu do czasu staniesz obok swojego mona. /pokemon look roll wylosuje Ci inny wygląd, a na desktopie /pokemon look pozwoli wybrać każdą część.',
+    girl: 'Pokaż się! No proszę, gotowa do drogi. Od czasu do czasu staniesz obok swojego mona. /pokemon look roll wylosuje Ci inny wygląd, a na desktopie /pokemon look pozwoli wybrać każdą część.',
+  },
   // A special mon, and how each comes
   'A wild {name}! It {how}.': 'Dziki {name}! {told}.',
   'Comes in the rain, now and then': 'Przychodzi czasem w deszczu',
@@ -203,6 +239,7 @@ export const PL_OAK = {
 
   // The outfits: Oak's word as one is earned, and the creator's Next to earn, each a name and a goal
   "Try it on in your trainer's look.": 'Przymierz w zakładce Twój trener.',
+  '/pokemon look roll may bring the new look, and on the desktop /pokemon look lets you try it.': '/pokemon look roll może Ci to wylosować, a na desktopie /pokemon look pozwala to przymierzyć.',
   "Your journey so far has earned you new looks for your trainer! Each one shines with a ✨ in your trainer's look.":
     'Twoja dotychczasowa podróż przyniosła Twojemu trenerowi nowe stroje! Każdy lśni ✨ w zakładce Twój trener.',
   "{name}'s look": 'Wygląd: {name}',

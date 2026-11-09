@@ -109,6 +109,23 @@ const TRAINER_MAX = 24
 // A trainer's name as typed, kept to TRAINER_MAX characters and none that would draw nothing
 export const trainerNameOf = (typed) => [...typed.replace(/\p{C}/gu, '')].slice(0, TRAINER_MAX).join('').trim()
 
+// The trainer's name as typed kept, as the welcome's field and /pokemon name keep it, for the
+// Trainer Card, friend codes, gifts, and trades; the name kept, or '' for one that draws nothing
+export async function saveTrainerName($, typed) {
+  const name = trainerNameOf(typed)
+  if (name) await $.store.set('trainer', name)
+  return name
+}
+
+// What /pokemon name <name> answers: your name saved, or with none given, the one you have
+export async function nameReply($, typed) {
+  const name = await saveTrainerName($, typed)
+  if (name) return { text: t('Nice to meet you, {name}! Your Trainer Card and your friend codes carry your name.', { name }) }
+  const saved = await $.store.get('trainer')
+  if (typeof saved === 'string' && saved) return { text: t('You are {name}. /pokemon name <name> changes it.', { name: saved }) }
+  return { text: t('Give your name, like /pokemon name Ash, up to {most} characters.', { most: TRAINER_MAX }) }
+}
+
 // A browser opening the card's file needs these, which an Artifact's page gets from the
 // skeleton it's published in, so a publish takes the page from the line after them
 const CARD_HEAD = '<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'

@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { HOUR, inBattle, MINUTE, PANE, run, startedWith, toastsOf } from '../tests/helpers.ts'
+import { HOUR, inBattle, MINUTE, oakSaid, PANE, run, startedWith, toastsOf } from '../tests/helpers.ts'
 import { DIFFICULTIES } from './difficulty.js'
 import { foeDamage, hpOf, maxHpOf, withHp } from './hp.js'
 import { S } from './state.js'
@@ -82,7 +82,7 @@ test('a mon with no HP left faints in battle, and the foe leaves', { timeoutMs: 
   await clock.advance(1600)
   expect(toasts).toContain('Abra fainted! /pokemon revive takes it to a Pokémon Center.')
   expect(saved.loreTold).toContain('faint')
-  expect(saved.oakNews).toContain('lore:faint')
+  expect(oakSaid(saved).some((said) => said.startsWith('Your mon fainted'))).toBe(true)
   await clock.advance(1000)
   expect(toasts).toContain('Wild Pidgey fled!')
 })

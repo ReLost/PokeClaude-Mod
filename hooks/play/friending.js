@@ -10,6 +10,7 @@ import { dropFor } from '../items.js'
 import { dayKey } from '../journal.js'
 import { displayName } from '../names.js'
 import { SPRITES } from '../frames.js'
+import { partnerCanCome, partnerStop } from '../layout.js'
 import { S } from '../state.js'
 import { giveItem } from './bag.js'
 import { addBond } from './bonds.js'
@@ -76,7 +77,9 @@ export async function maybeVisit($, random = Math.random) {
   await startVisit($, random)
 }
 
-// A friend not visited today, their partner on its way in; with debug, now
+// A friend not visited today, their partner on its way in to its columns left of the mon's, as
+// layout.js gives them, once the band draws it whole and has the room, the day's visit claimed
+// only then; with debug, now
 export async function startVisit($, random = Math.random) {
   const today = dayKey(S.nowMs)
   const saved = await $.store.get('friendVisits')
@@ -84,12 +87,10 @@ export async function startVisit($, random = Math.random) {
   const waiting = friendsOf(await $.store.get('friends')).filter((f) => visits[visitKey(f)] !== today && SPRITES[f.mon])
   if (waiting.length === 0) return null
   const friend = waiting[Math.floor(random() * waiting.length)]
+  if (!partnerCanCome(friend)) return null
   await $.store.set('friendVisits', { ...visits, [visitKey(friend)]: today })
-  // Its spot beside the mon on show, on the side with room
-  const width = SPRITES[friend.mon].width
-  const left = S.x - width - 3
-  const stop = left >= 1 ? left : Math.min(S.columns - width, S.x + (SPRITES[S.mon]?.width ?? 0) + 3)
-  S.visitor = { ...friend, start: S.tick, stop }
+  // Its spot as the strip is laid out now; the next draw opens its columns and places it there
+  S.visitor = { ...friend, start: S.tick, stop: partnerStop(friend) }
   smallToast($, t("👋 {friend}'s {mon} came to say hi!", { friend: friend.name, mon: displayName(friend.mon) }))
   await giveItem($, dropFor('visit', 'common', random), t("left by {friend}'s {mon}", { friend: friend.name, mon: displayName(friend.mon) }))
   await addBond($, friend.trainer, 'visit')
@@ -101,5 +102,5 @@ export async function visitCommand($) {
   if ((await $.store.get('debug')) !== true) return null
   await $.store.delete('friendVisits')
   const friend = await startVisit($)
-  return { text: friend ? friendWords(friend) + ' drops by.' : 'No friend to drop by. /pokemon friend <code> adds one.' }
+  return { text: friend ? friendWords(friend) + ' drops by.' : 'No friend can drop by now: /pokemon friend <code> adds one, and a partner needs room beside the mon in a scene drawn whole.' }
 }

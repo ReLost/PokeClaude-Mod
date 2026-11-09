@@ -16,10 +16,14 @@ import { keyNews, keyNewsOf } from './keynews.js'
 import { withArticle } from './bag.js'
 import { loreOf } from './lore.js'
 import { RATED_AT, reportNewsOf, sampleReports } from './oakreports.js'
+import { logOnce } from './errors.js'
+import { toast } from './toasts.js'
+import { bySurface, inTerminal, termWords, wordsFor } from '../surface.js'
 import { itemName, t } from '../i18n.js'
 
 // What Professor Oak says as each Trainer level opens, the tab his button opens, and whether
-// Cozy mode has what the level opens
+// Cozy mode has what the level opens; term says it in a terminal's session, where it names the
+// command in place of the tab
 const OAK = {
   2: { cozy: true, show: { key: 'open-dex', label: '📕 Open the Pokédex' }, says: 'Your Box and Pokédex are open! The Box keeps every mon you raise, and the Pokédex counts each kind you have seen and caught.' },
   3: { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'Your Trainer Card is ready, with Friends and the Gyms! The Card shows your records and your next goals, and a gym opens once a mon of yours is strong enough.' },
@@ -30,11 +34,16 @@ const OAK = {
   8: {
     cozy: true,
     show: () => (S.cozy ? null : { key: 'open-party', label: '👥 Open the Party' }),
-    says: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. /pokemon buddy and its name pick one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them.'),
+    says: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. /pokemon buddy <mon> picks one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them.'),
+    term: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, and play with it. /pokemon buddy <mon> picks one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle. /pokemon buddy <mon> picks one.'),
   },
-  9: { says: "Daily quests! Three small goals a day, in the Today line's ▾ and the Box." },
-  10: { show: { key: 'open-settings', label: '⚙ Open Settings' }, says: 'Challenge is yours now! The difficulty, wild mons hitting back, and Nuzlocke wait for you in Settings.' },
-  travel: { show: { key: 'open-map', label: '🗺 Open the map' }, says: "Fast Travel is open! Once a day you can fly to any place you've worked a day at, for its wild Pokémon and whoever waits there." },
+  9: { says: "Daily quests! Three small goals a day, in the Today line's ▾ and the Box.", term: 'Daily quests! Three small goals a day, in /pokemon today and /pokemon quests.' },
+  10: { show: { key: 'open-settings', label: '⚙ Open Settings' }, says: 'Challenge is yours now! The difficulty, wild mons hitting back, and Nuzlocke wait for you in Settings.', term: 'Challenge is yours now! /pokemon difficulty, /pokemon foes, and /pokemon nuzlocke wait for you.' },
+  travel: {
+    show: { key: 'open-map', label: '🗺 Open the map' },
+    says: "Fast Travel is open! Once a day you can fly to any place you've worked a day at, for its wild Pokémon and whoever waits there.",
+    term: "Fast Travel is open! Once a day /pokemon travel flies you to any place you've worked a day at, for its wild Pokémon and whoever waits there; /pokemon map lists them.",
+  },
   // For a save past Lv. 5 when the Bag moved there from Lv. 7, and the Journal from Lv. 5 to 7
   moved: { show: { key: 'open-bag', label: '🎒 Open the Bag' }, says: 'Your Bag opens at Trainer Lv. 5 now, and it is yours! The Journal now opens at Lv. 7. It still writes your days down meanwhile, all there for you once it opens.' },
 }
@@ -57,7 +66,7 @@ function storyNewsOf(key) {
   const says =
     t('A reward from {from}: {gifts}!', { from: reward.from, gifts: andList(gifts) }) +
     (apart ? t(' And from {from}, the {item}!', { from: reward.key.from, item: itemName(reward.key.name) }) : '') +
-    t(bagged > 1 ? ' The Bag tells what each does.' : ' The Bag tells what it does.')
+    t(bagged > 1 ? bySurface(' The Bag tells what each does.', ' /pokemon bag tells what each does.') : bySurface(' The Bag tells what it does.', ' /pokemon bag tells what it does.'))
   return { show: isOpen('bag') ? BAG_BUTTON : null, says }
 }
 // A badge's news names its gym and the badges won with it, like "badge:koga:5"
@@ -83,11 +92,16 @@ const milestoneOf = (news) => {
 // own button, so none of them goes unseen
 const UNLOCK_NEWS = 'unlock:'
 const UNLOCKS = {
-  box: { cozy: true, show: { key: 'open-box', label: '📦 Open the Box' }, says: 'Trainer Lv. 2! Your Box is open: it keeps every mon you raise, and a click on one shows it or makes it a buddy.' },
+  box: {
+    cozy: true,
+    show: { key: 'open-box', label: '📦 Open the Box' },
+    says: 'Trainer Lv. 2! Your Box is open: it keeps every mon you raise, and a click on one shows it or makes it a buddy.',
+    term: 'Trainer Lv. 2! Your Box is open: /pokemon box lists every mon you raise, and /pokemon <mon> shows one.',
+  },
   dex: { cozy: true, show: { key: 'open-dex', label: '📕 Open the Pokédex' }, says: 'And your Pokédex is open: it counts each kind you have seen and caught, and the mon of the day is one to look out for.' },
   card: { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'Trainer Lv. 3! Your Trainer Card is ready: your records, your ribbons, and your next goals.' },
   friends: { show: { key: 'open-friends', label: '💌 Open Friends' }, says: 'Friends are open too: swap codes with other trainers, and their partners drop by with a gift now and then.' },
-  gyms: { show: { key: 'open-gyms', label: '🏟 Open the Gyms' }, says: 'And the Gyms: each opens once a mon of yours is strong enough, and the Gyms tab tells who to bring.' },
+  gyms: { show: { key: 'open-gyms', label: '🏟 Open the Gyms' }, says: 'And the Gyms: each opens once a mon of yours is strong enough, and the Gyms tab tells who to bring.', term: 'And the Gyms: each opens once a mon of yours is strong enough, and /pokemon gyms tells who to bring.' },
 }
 const LEVEL_NEWS = { 2: ['unlock:box', 'unlock:dex'], 3: ['unlock:card', 'unlock:friends', 'unlock:gyms'] }
 // What Oak tells as a level opens: a word for each tab it opens, or one for the level
@@ -100,8 +114,12 @@ export const cozyNews = (news) => Boolean(oakOf(news)?.cozy)
 const LORE_NEWS = 'lore:'
 const OUTFIT_NEWS = LORE_NEWS + 'outfit:'
 // An entry's show and words, either of which may hang on the mode, as they read now, the words
-// in the language picked
-const resolved = ({ cozy, show, says }) => ({ cozy, show: (typeof show === 'function' ? show() : show) ?? null, says: t(typeof says === 'function' ? says() : says) })
+// in the language picked, a terminal's own where the entry has them
+const resolved = (entry) => {
+  const { cozy, show } = entry
+  const says = termWords(entry)
+  return { cozy, show: (typeof show === 'function' ? show() : show) ?? null, says: t(typeof says === 'function' ? says() : says) }
+}
 const oakOf = (news) => {
   if (Number.isInteger(news) || news === 'travel' || news === 'moved') return Object.hasOwn(OAK, news) ? resolved(OAK[news]) : null
   if (typeof news !== 'string') return null
@@ -144,7 +162,10 @@ const trying = () => Boolean(S.guideTried && S.probe)
 
 // The news Oak tells now, the oldest waiting but one Cozy mode, turned on since, sets aside,
 // or undefined
-const newsNow = () => S.oakNews.find((news) => !S.cozy || oakOf(news)?.cozy)
+const toldNow = (news) => !S.cozy || oakOf(news)?.cozy
+const newsNow = () => S.oakNews.find(toldNow)
+// How many of his news wait for him to tell them, the one he tells now among them
+export const oakWaiting = () => S.oakNews.filter(toldNow).length
 
 // What Oak tells now, { says, show }, or null: a level tried, or the save's news
 const TRIED = 'tried'
@@ -172,17 +193,61 @@ export async function addNews($, news) {
   const kept = waiting.filter((n) => n !== news)
   S.oakNews = trimmed([...kept, news], news)
   await $.store.set('oakNews', S.oakNews)
-  // Told for the first time, it goes in his notes, as he says it now
-  if (kept.length === waiting.length) await keepNote($, told.says)
+  // Told for the first time, it goes in his notes, as the desktop has it and a terminal does
+  if (kept.length === waiting.length) await keepNote($, news)
+  oakAloud($).catch((err) => logOnce($, err))
+}
+
+// A terminal's session, with no row under the scene to tell them in, hears his news in toasts:
+// the oldest first, each leaving the queue as it's told, his notes keeping it, the next one
+// OAK_PACE_MS after, so a level opening three things never floods the screen. It waits till the
+// session has settled, as the desktop app may yet join it, and stops once the desktop comes. A
+// session no terminal draws leaves the queue to the desktop.
+const OAK_PACE_MS = 15 * 1000
+let pacing = false
+export function oakAloud($) {
+  if (pacing || !inTerminal() || !S.terminalSettled) return Promise.resolve()
+  pacing = true
+  return oakInTurn(() => aloudNow($)).catch((err) => {
+    pacing = false
+    throw err
+  })
+}
+// The news is claimed from the queue as read again just before it's written, so one another
+// session told meanwhile isn't told twice
+async function aloudNow($) {
+  S.oakNews = oakNewsOf(await $.store.get('oakNews'))
+  const news = newsNow()
+  if (news === undefined || !inTerminal()) {
+    pacing = false
+    return
+  }
+  const told = oakOf(news)
+  const waiting = oakNewsOf(await $.store.get('oakNews'))
+  S.oakNews = waiting.filter((n) => n !== news)
+  if (S.oakNews.length === waiting.length) return paced($)
+  await $.store.set('oakNews', S.oakNews)
+  toast($, t('🧑‍🔬 Professor Oak: {says}', { says: told.says }))
+  $.clock.after(OAK_PACE_MS, () => paced($))
+}
+function paced($) {
+  pacing = false
+  oakAloud($).catch((err) => logOnce($, err))
 }
 
 // Everything Oak tells, the newest OAK_NOTES_KEPT, kept under oakNotes as journal entries of the
-// kind 'oak', to read again in the Journal's Oak filter or with /pokemon oak
+// kind 'oak', to read again in the Journal's Oak filter or with /pokemon oak: text as the desktop
+// says it, and term as a terminal does where its words differ, so neither surface reads the
+// other's buttons or commands
 const OAK_NOTES_KEPT = 30
 export const oakNotesOf = (saved) => (Array.isArray(saved) ? saved.filter((n) => n && typeof n.at === 'number' && typeof n.text === 'string') : [])
-async function keepNote($, says) {
+// A note's words for the session's surface
+export const noteWords = (note) => bySurface(note.text, typeof note.term === 'string' ? note.term : note.text)
+async function keepNote($, news) {
+  const text = wordsFor('desktop', () => oakOf(news).says)
+  const term = wordsFor('terminal', () => oakOf(news).says)
   const notes = oakNotesOf(await $.store.get('oakNotes'))
-  await $.store.set('oakNotes', [...notes, { at: S.nowMs, kind: 'oak', text: says }].slice(-OAK_NOTES_KEPT))
+  await $.store.set('oakNotes', [...notes, { at: S.nowMs, kind: 'oak', text, ...(term === text ? {} : { term }) }].slice(-OAK_NOTES_KEPT))
 }
 
 // Oak's row done with, by Got it or his button, which gives the key of the tab it opens; the
@@ -219,12 +284,36 @@ const INTROS = {
   [SETTINGS_PANE_ID]: 'Settings: how the mod looks and plays. Anything here can be changed again any time.',
 }
 
+// The same in a terminal's session, said ahead of the first reply of the tab's command, where
+// the tab's words would point at clicks
+const TERM_INTROS = {
+  [DEX_PANE_ID]: 'The Pokédex: every gen 1 mon you have seen or caught. /pokemon dex <mon> tells its entry and how to get it.',
+  [BOX_PANE_ID]: 'Your Box: every mon you caught, hatched, or raised. /pokemon <mon> puts one on show.',
+  [BAG_PANE_ID]: 'Your Bag: items from catches, Bugs, and presents. /pokemon use <item> uses one; key items come as you go.',
+  [MAP_PANE_ID]: 'Kanto: your journey moves on a place a day of work, and 💬 marks who waits where.',
+}
+// The tab each command's first reply tells of in a terminal, as its tab's first look does
+export const COMMAND_TABS = {
+  dex: DEX_PANE_ID, box: BOX_PANE_ID, party: PARTY_PANE_ID, bag: BAG_PANE_ID, garden: GARDEN_PANE_ID, gyms: GYMS_PANE_ID,
+  journal: JOURNAL_PANE_ID, friend: FRIENDS_PANE_ID, card: CARD_PANE_ID, map: MAP_PANE_ID, settings: SETTINGS_PANE_ID,
+}
+
 // What a tab is for, while its first look waits in a save the guide started, or in this
 // session's try of it, or null
 export function introOf(id) {
   if (!INTROS[id]) return null
-  if (trying()) return S.guideTried.seen.includes(id) ? null : t(INTROS[id])
-  return S.tutorial && S.guided && !S.tipsSeen.includes('tab-' + id) ? t(INTROS[id]) : null
+  const words = t(termWords({ says: INTROS[id], term: TERM_INTROS[id] }))
+  if (trying()) return S.guideTried.seen.includes(id) ? null : words
+  return S.tutorial && S.guided && !S.tipsSeen.includes('tab-' + id) ? words : null
+}
+
+// A command's reply in a terminal's session, its tab's first look said ahead of it the first
+// time, and marked had as the tab's Got it marks it
+export async function withIntro($, verb, reply) {
+  const id = COMMAND_TABS[verb]
+  const intro = inTerminal() && id && typeof reply?.text === 'string' ? introOf(id) : null
+  if (!intro || !(await introSeen($, id))) return reply
+  return { ...reply, text: '💡 ' + intro + '\n' + reply.text }
 }
 // The rows a tab's first look takes atop it, columns wide: its words wrapped beside a plain
 // Got it in a frame, and the gap under them; none once seen

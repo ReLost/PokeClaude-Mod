@@ -68,7 +68,7 @@ const SENT_SHOWN = 5
 // under them that the Pokédex doesn't, the card, quests, trades, and the release bin
 const BOX_BUDGET = PAGE_BUDGET - 10000
 
-// What's new draws the latest updates, /pokemon news every one
+// What's new draws the latest updates, /pokemon news all every one
 const NEWS_SHOWN = 10
 
 // A section's title, bold in capitals, as the Settings tab's are
@@ -372,13 +372,13 @@ export function registerTabs(on) {
   })
 
   // What the latest updates added, newest first, a version's bullets under it, and a dim line
-  // pointing to /pokemon news for the older ones
+  // pointing to /pokemon news all for the older ones
   on('ui.render', { component: 'Pane', requestId: NEWS_PANE_ID }, async ($, e, next) => {
     await readTab($, e.requestId)
     const { Box, Text } = $.ui.resolve(e)
     if (e.surface !== 'desktop') return Text({ children: [newsText()] })
     const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), ...n.items.map((item) => Text({ children: ['• ' + t(item)] }))] })
-    const older = NEWS.length > NEWS_SHOWN ? [Text({ dimColor: true, children: [t('/pokemon news lists the older ones too.')] })] : []
+    const older = NEWS.length > NEWS_SHOWN ? [Text({ dimColor: true, children: [t('/pokemon news all lists the older ones too.')] })] : []
     return debugCorner({ Box, Text }, e, Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [Text({ bold: true, children: [t("What's new")] }), ...NEWS.slice(0, NEWS_SHOWN).map(entry), ...older] }))
   })
 
@@ -665,8 +665,9 @@ export function registerTabs(on) {
     }
     const held = e.surface === 'desktop' ? heldPane(e) : null
     if (held) return held
-    // Professor Oak's notes among the entries, by when he told them
-    const all = [...journalOf(await $.store.get('journal')), ...oakNotesOf(await $.store.get('oakNotes'))].toSorted((a, b) => a.at - b.at)
+    // Professor Oak's notes among the entries, by when he told them, in the surface's words
+    const notes = oakNotesOf(await $.store.get('oakNotes')).map((n) => (e.surface === 'desktop' || typeof n.term !== 'string' ? n : { ...n, text: n.term }))
+    const all = [...journalOf(await $.store.get('journal')), ...notes].toSorted((a, b) => a.at - b.at)
     const now = await $.clock.now()
     if (e.surface !== 'desktop' || all.length === 0) return Text({ children: [journalText(all, now)] })
     const journal = filteredJournal(all, S.journalFilter)

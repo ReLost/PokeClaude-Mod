@@ -113,7 +113,7 @@ test("What's new draws the latest updates and points to /pokemon news for the re
   expect(drawn).not.toContain(NEWS.at(-1).version)
   expect(drawn).toContain('/pokemon news')
   expect(sizeOf(tree)).toBeLessThan(LIMIT / 4)
-  expect(await run($, 'news')).toContain(NEWS.at(-1).version)
+  expect(await run($, 'news all')).toContain(NEWS.at(-1).version)
 })
 
 test("a gesture of your trainer on the Trainer Card draws the card alone, from the save read as it started", { timeoutMs: 60000 }, async ($, on) => {

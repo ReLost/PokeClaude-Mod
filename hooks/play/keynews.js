@@ -12,6 +12,7 @@ import { isOpen } from '../trainerlevel.js'
 import { oakTells } from './guide.js'
 import { note } from './journaling.js'
 import { toast } from './toasts.js'
+import { bySurface } from '../surface.js'
 import { itemName, t } from '../i18n.js'
 
 // Each key item and rod but the Poké Ball and the Old Rod you start with
@@ -34,7 +35,10 @@ const whenOf = (name) => {
 // Like "You got HM Flash at 10 species caught! At caves, more of their own mons.", or for
 // several, what they are and where they're told of
 function newsWords(names) {
-  if (names.length > 1) return t(isOpen('bag') ? 'New key items: {items}! The Bag tells what each does.' : 'New key items: {items}! The Bag tells what each does once it opens.', { items: andList(names.map(the)) })
+  const told = isOpen('bag')
+    ? bySurface('New key items: {items}! The Bag tells what each does.', 'New key items: {items}! /pokemon bag tells what each does.')
+    : bySurface('New key items: {items}! The Bag tells what each does once it opens.', 'New key items: {items}! /pokemon bag tells what each does once it opens.')
+  if (names.length > 1) return t(told, { items: andList(names.map(the)) })
   const does = t(gearNamed(names[0]).does)
   return t('You got {item} {when}! {does}.', { item: the(names[0]), when: whenOf(names[0]), does: does[0].toUpperCase() + does.slice(1) })
 }

@@ -80,6 +80,8 @@ export const PL_ERRANDS = {
   '💬 {who}: “{words}” {after}': '💬 {who}: „{words}” {after}',
   "Someone along the way asked you for a hand. Their task moves on as you work, and the Today line's ▾ lists it.":
     'Ktoś po drodze poprosił Cię o pomoc. Jego zlecenie posuwa się naprzód, gdy pracujesz, a ▾ w linii Dziś je pokazuje.',
+  'Someone along the way asked you for a hand. Their task moves on as you work, and /pokemon today lists it.':
+    'Ktoś po drodze poprosił Cię o pomoc. Jego zlecenie posuwa się naprzód, gdy pracujesz, a /pokemon today je pokazuje.',
   'Met {who}': 'Spotkanie: {who}',
   'from {who}': '(od: {who})',
   'back from the Cinnabar Lab': '(zwrot z Cinnabar Lab)',
@@ -96,10 +98,15 @@ export const PL_ERRANDS = {
 
   // Picking what they give, the Bag's lines, and the Take and Trade buttons
   'the {fossil}': '{fossil}',
+  // The tip over a person, their task and what it gives
+  '{task}. In return: {reward}.': '{task}. W zamian: {reward}.',
   'Trade {a} for their {gives} on their day in the Pokémon tab, or with /pokemon pick {wants}.':
     'Wymień {mon} na {gives}, gdy Handlarz jest na miejscu: w zakładce Pokémon albo przez /pokemon pick {wants}.',
   'Take {rewards} in the Pokémon tab, or with /pokemon pick.': 'Odbierz {rewards} w zakładce Pokémon albo przez /pokemon pick.',
   'Pick {picks} in the Pokémon tab, or with /pokemon pick.': 'Wybierz {picks} w zakładce Pokémon albo przez /pokemon pick.',
+  'Trade {a} for their {gives} on their day with /pokemon pick {wants}.': 'Wymień {mon} na {gives}, gdy Handlarz jest na miejscu, przez /pokemon pick {wants}.',
+  'Take {rewards} with /pokemon pick.': 'Odbierz {rewards} przez /pokemon pick.',
+  'Pick {picks} with /pokemon pick.': 'Wybierz {picks} przez /pokemon pick.',
   trade: 'wymień',
   take: 'odbierz',
   pick: 'wybierz',

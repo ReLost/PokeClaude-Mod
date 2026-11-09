@@ -34,6 +34,7 @@ import { smallToast, toast } from './toasts.js'
 import { rowsOf } from '../sprites.js'
 import { FRAME_ROWS } from './buttons.js'
 import { callTrainerScene } from './trainerwalking.js'
+import { bySurface, inTerminal } from '../surface.js'
 import { t, typeName } from '../i18n.js'
 
 export const gymOf = (wild) => trainerByKey(wild?.gym?.key)
@@ -97,12 +98,19 @@ export function sendOut($, trainer) {
   $.ui.invalidate('ui.render')
 }
 
+// What a mon that can't touch the leader's is told to do: switch, by the desktop's button, or in
+// a terminal by the command naming the mon with the edge
+const switchWords = () => {
+  const pick = inTerminal() ? switchPick() : null
+  return pick ? t('/pokemon {key} switches to {name}, who has the edge.', { key: pick, name: nameOf(pick) }) : t('Switch to another mon.')
+}
+
 // The leader's mon walks in: it stays until the battle ends, and is marked seen
 export function gymArrived($) {
   const gym = gymOf(S.wild)
   S.wild = { ...S.wild, leaveAt: Infinity }
   const { times, words } = edgeOf(S.mon, S.wild.mon)
-  const edge = words ? ' ' + nameOf(S.mon) + ' ' + words + (times === 0 ? '! ' + t('Switch to another mon.') : times >= 2 ? '!' : '.') : ''
+  const edge = words ? ' ' + nameOf(S.mon) + ' ' + words + (times === 0 ? '! ' + switchWords() : times >= 2 ? '!' : '.') : ''
   toast($, t('{trainer} sent out {name} (Lv. {level})!', { trainer: titled(gym), name: displayName(S.wild.mon), level: S.wild.level }) + edge)
   markDex($, S.wild.key, { seen: S.nowMs }).catch((err) => logOnce($, err))
 }
@@ -411,11 +419,12 @@ export async function tellGymOpen($) {
   if (isLeague(gym) && gym !== S.leagueRoster[0]) return
   await $.store.set('gymOpenTold', gym.key)
   if (isLeague(gym)) {
-    toast($, '🏆 ' + t('The Elite Four await you at the Indigo Plateau! The Gyms tab says what they ask of your team.'))
+    toast($, '🏆 ' + t(bySurface('The Elite Four await you at the Indigo Plateau! The Gyms tab says what they ask of your team.', 'The Elite Four await you at the Indigo Plateau! /pokemon gyms says what they ask of your team, and /pokemon gym faces them.')))
     note($, 'gym', t('The Indigo Plateau opened'))
     return
   }
-  toast($, '🏟 ' + t("Leader {leader}'s gym is open! The Gyms tab has your best picks for it, and the Challenge button.", { leader: gym.leader }))
+  const where = bySurface("Leader {leader}'s gym is open! The Gyms tab has your best picks for it, and the Challenge button.", "Leader {leader}'s gym is open! /pokemon gyms tells your best picks for it, and /pokemon gym challenges the leader.")
+  toast($, '🏟 ' + t(where, { leader: gym.leader }))
   note($, 'gym', t("Leader {leader}'s gym opened", { leader: gym.leader }))
 }
 

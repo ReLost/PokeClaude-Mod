@@ -8,6 +8,8 @@ import { rodText } from './fishing.js'
 import { keyItemsComing, keyItemsHeld } from './keyitems.js'
 import { GYMS, TM_ITEMS, tmItem, tmTeaches } from './gyms.js'
 import { displayName } from './names.js'
+import { waitingWords } from './egg.js'
+import { S } from './state.js'
 import { orList } from './texts.js'
 import { itemName, t } from './i18n.js'
 
@@ -117,8 +119,10 @@ function keyItemsText(bag) {
 
 export function bagText(bag) {
   const held = ITEMS.filter((item) => bag[item])
-  if (held.length === 0) return [t('Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.'), ...keyItemsText(bag)].join('\n')
+  // The Eggs waiting in line, each starting as the one carried hatches
+  const waiting = S.eggsWaiting > 0 ? ['🥚 ' + waitingWords(S.eggsWaiting)] : []
+  if (held.length === 0) return [t('Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.'), ...waiting, ...keyItemsText(bag)].join('\n')
   const width = Math.max(...held.map((item) => itemName(item).length)) + 2
   const rows = held.map((item) => '  ' + (itemName(item) + ' ×' + bag[item]).padEnd(width + 3) + itemUse(item))
-  return [t('Your bag:'), ...rows, t('/pokemon use <item> [mon] uses one.'), ...keyItemsText(bag)].join('\n')
+  return [t('Your bag:'), ...rows, t('/pokemon use <item> [mon] uses one.'), ...waiting, ...keyItemsText(bag)].join('\n')
 }

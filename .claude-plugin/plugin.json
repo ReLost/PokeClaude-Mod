@@ -1,6 +1,6 @@
 {
   "name": "pokemon-mod",
-  "version": "0.82.0",
+  "version": "0.83.0",
   "types": "./types/state.d.ts",
   "description": "Pokemon Mod: a pixel Pokémon in a pane beside Claude Code"
 }

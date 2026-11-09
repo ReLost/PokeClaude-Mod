@@ -33,7 +33,10 @@ import { beat, catchUpBeat, joinCrewFor, unmarkSession } from './play/sessions.j
 import { checkNeglect } from './play/health.js'
 import { syncBuddies } from './play/buddying.js'
 import { tendGarden, waterGarden } from './play/garden.js'
-import { newsOnDesktop, openNewsOnce } from './play/news.js'
+import { newsInTerminal, newsOnDesktop, openNewsOnce } from './play/news.js'
+import { oakAloud } from './play/guide.js'
+import { lookForTerminal } from './play/looking.js'
+import { inTerminal, readSurfaces, seenOn } from './surface.js'
 import { checkTrainer } from './play/trainerlevel.js'
 import { pokemonCommand } from './play/pokemon.js'
 import { clientFaulted, retryClients, pressButton, isField, sendField } from './play/buttons.js'
@@ -92,6 +95,20 @@ const IDLE_WAIT_MS = 60 * 1000
 // What core tells the model when you turn a call down at its dialog or interrupt it.
 // Nothing else marks a refusal there, so the wording is the one sign.
 const REFUSED = /The user doesn't want to (proceed with this tool use|take this action)|\[Request interrupted by user/
+
+// A terminal's session settled: by now the desktop app would have joined it, so in a terminal
+// with none there, a save with no look rolls one, as a terminal has no creator, and Professor
+// Oak's news waiting and What's new speak up in toasts. A session no terminal draws, as a -p run
+// or the desktop app's before it joins, does none of it.
+const TERMINAL_SETTLE_MS = 30 * 1000
+async function settleTerminal($) {
+  await readSurfaces($)
+  S.terminalSettled = true
+  if (!inTerminal()) return
+  await lookForTerminal($)
+  await oakAloud($)
+  await newsInTerminal($)
+}
 
 // Hold the disc when a command that ran is a skill, by its source in the command list
 async function markSkillCommand($, command) {
@@ -207,6 +224,8 @@ export function register(on) {
   on('session.start', async ($, e, next) => {
     S.sessionToken = Math.random().toString(36).slice(2)
     S.cwd = e.cwd ?? null
+    seenOn(e.surface)
+    await readSurfaces($)
     await registerCommand($)
     // Backups kept under the mod's old name join the ones kept now, before the next is made
     await moveOldBackups($).catch((err) => logOnce($, err))
@@ -259,6 +278,7 @@ export function register(on) {
     // What the start brought, a birthday and its present, out as one
     flushToasts($)
     $.clock.every(TICK_MS, () => tick($))
+    $.clock.after(TERMINAL_SETTLE_MS, () => settleTerminal($).catch((err) => logOnce($, err)))
     return next(e)
   })
 
@@ -423,6 +443,7 @@ export function register(on) {
   // open then
   on('session.attach', async ($, e, next) => {
     const result = await next(e)
+    seenOn(e.surface)
     if (e.surface === 'desktop') {
       await (S.paneOn ? openReviewBehind($) : sayBandWaits($)).catch((err) => logOnce($, err))
       await openNewsOnce($).catch((err) => logOnce($, err))

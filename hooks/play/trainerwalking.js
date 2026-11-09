@@ -20,7 +20,7 @@ import { berrySpan, letGo } from '../motion.js'
 import { S } from '../state.js'
 import { isDown } from '../status.js'
 import { focusOn } from '../focus.js'
-import { DAY_WALKS, heldBerryTop, isRide, ROD_REACH, STAYS, walkAt, walkDone, walkInTicksOf, walkKindAt, WALKS, walkWidth } from '../trainerwalk.js'
+import { DAY_WALKS, heldBerryTop, isRide, ROD_REACH, STAYS, WALK_GAP, walkAt, walkDone, walkInTicksOf, walkKindAt, WALKS, walkWidth } from '../trainerwalk.js'
 import { bandRows, buddyWalkFits, foeName, homeX, walkFits, wildAt } from '../layout.js'
 import { idleBox } from '../sprites.js'
 import { isAtBuddy } from '../wild.js'
@@ -136,7 +136,6 @@ const trainerBattle = () => Boolean(S.wild?.gym) && S.wild.phase !== 'fleeing'
 // neither, as a narrow strip leaves. Through a battle with a trainer the foe takes the mon's
 // left, so you stand half behind the mon, showing past its right: your side of the strip.
 // Through a bite you stand left of the hooked mon, reeling it in.
-const GAP = 3
 function stopBySide(kind) {
   if (trainerBattle()) return behindMon()
   if (kind === 'fish') return leftOfHooked()
@@ -146,9 +145,9 @@ function stopBySide(kind) {
 // A gap from a mon at x, sprite columns wide, on its left with room there, else on its right,
 // in a strip columns wide, or null with room on neither
 function beside(x, sprite, columns) {
-  const left = x - width() - GAP
+  const left = x - width() - WALK_GAP
   if (left >= 1) return left
-  const right = x + sprite + GAP
+  const right = x + sprite + WALK_GAP
   return right + width() <= columns ? right : null
 }
 

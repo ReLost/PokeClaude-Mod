@@ -13,6 +13,7 @@ import { givenEgg, savedEgg } from './hatching.js'
 import { note } from './journaling.js'
 import { tip } from './tips.js'
 import { toast } from './toasts.js'
+import { bySurface } from '../surface.js'
 import { itemName, t } from '../i18n.js'
 
 async function savedPresents($) {
@@ -29,7 +30,9 @@ export async function wrap($, name, note = null) {
   const came = withArticle(presentName(present))
   return t('{A} came', { A: came[0].toUpperCase() + came.slice(1), present: presentName(present) })
 }
-export const OPEN_HINT = ' for you! Press Open, or /pokemon open.'
+// What a present wrapped for you says after its name, the desktop's button named, or in a terminal
+// the command
+export const openHint = () => bySurface(' for you! Press Open, or /pokemon open.', ' for you! /pokemon open opens it.')
 
 // Whether this year's of the event is given or told already, as saved under key, each event's
 // name to its last year, so an event inside another, as a birthday in Halloween, leaves the
@@ -53,7 +56,7 @@ export async function givePresent($, event, year) {
   // A present holds items or an Egg, so it waits for the Bag to open too
   if (S.cozy || !isOpen('bag') || (await yearDone($, 'eventGiftYears', 'eventGift', event, year))) return
   const told = await wrap($, event.name)
-  toast($, '🎁 ' + told + (isAuto('open') ? '!' : t(OPEN_HINT)))
+  toast($, '🎁 ' + told + (isAuto('open') ? '!' : t(openHint())))
   note($, 'item', told)
   tip($, 'present', t('Each event brings a present once a year. What is inside is drawn as you open it.'))
 }
@@ -66,7 +69,7 @@ export async function presentCommand($, wanted) {
   const names = [...EVENTS.map((event) => event.name), 'Birthday', MYSTERY]
   const name = wanted ? names.find((n) => n.toLowerCase().startsWith(wanted.toLowerCase())) : (activeEvent(await $.clock.now())?.name ?? names[0])
   if (!name) return { text: 'Unknown event "' + wanted + '". Pick one of ' + names.join(', ') + '.' }
-  return { text: '🎁 ' + (await wrap($, name)) + t(OPEN_HINT) }
+  return { text: '🎁 ' + (await wrap($, name)) + t(openHint()) }
 }
 
 // A present marked opening longer ago than an opening takes, as one whose session closed

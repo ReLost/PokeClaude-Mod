@@ -77,7 +77,7 @@ test('Miguel digs fossils with you at Mt. Moon, and once your work has dug them 
   expect(saved.errands.dig.done).toBe(24)
   expect(await run($, 'bag')).toContain('💬 Super Nerd Miguel: Dig for fossils: 24/25 turns of work')
   await $.turn.complete(ANSWERED)
-  expect(toasts.at(-1)).toBe('💬 Super Nerd Miguel at 🌙 Mt. Moon: “We did it, two fossils! Pick one, and I keep the other for now.” Pick Helix Fossil or Dome Fossil in the Pokémon tab, or with /pokemon pick.')
+  expect(toasts.at(-1)).toBe('💬 Super Nerd Miguel at 🌙 Mt. Moon: “We did it, two fossils! Pick one, and I keep the other for now.” Pick Helix Fossil or Dome Fossil with /pokemon pick.')
   expect(await run($, 'pick shellder')).toBe('Pick Helix Fossil or Dome Fossil, like /pokemon pick helix.')
   // A bare pick asks, taking nothing
   expect(await run($, 'pick')).toBe('Pick Helix Fossil or Dome Fossil, like /pokemon pick helix.')
@@ -117,7 +117,7 @@ test('the Cinnabar Lab takes the fossils in the bag and in 3 hours of work bring
   await $.turn.complete({ ...ANSWERED, durationMs: 3 * HOUR })
   // Brought back, it waits for you to take it
   expect(saved.stats.omanyte).toBeUndefined()
-  expect(toasts).toContain("💬 Cinnabar Lab Scientist at 🔥 Cinnabar Mansion: “It's ready for you!” Take Omanyte in the Pokémon tab, or with /pokemon pick.")
+  expect(toasts).toContain("💬 Cinnabar Lab Scientist at 🔥 Cinnabar Mansion: “It's ready for you!” Take Omanyte with /pokemon pick.")
   expect(await run($, 'pick')).toBe('Omanyte (Lv. 30) joined your box!')
   expect(saved.stats.omanyte).toMatchObject({ caught: true, xp: xpAt(30) })
   expect(saved.dex.omanyte.story).toBe('Revived from the Helix Fossil at the Cinnabar Lab')

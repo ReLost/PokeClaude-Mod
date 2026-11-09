@@ -49,7 +49,7 @@ test("a friend's code wraps a Mystery box to open, one a day, each code once, an
   expect(await run($, 'redeem ' + codeOn(at(3, 10), 99))).toBe("That's your own code. Send it to a friend, and they open the box.")
   expect(await run($, 'redeem ' + codeOn(at(3, 10) - (CODE_DAYS + 1) * 86400000))).toBe('That code ran out: a code opens within 7 days of being made.')
   const code = codeOn(at(3, 8))
-  expect(await run($, 'redeem ' + code.toLowerCase())).toBe('🎁 A Mystery box came for you! Press Open, or /pokemon open.')
+  expect(await run($, 'redeem ' + code.toLowerCase())).toBe('🎁 A Mystery box came for you! /pokemon open opens it.')
   expect(saved.presents).toEqual([{ event: MYSTERY }])
   expect(await run($, 'redeem ' + codeOn(at(3, 9), FRIEND, 8))).toBe('You opened a box from a friend today. One a day, so come back tomorrow.')
   // With an Egg carried, what's inside is one of the box's items, or an uncommon Egg that waits
@@ -64,7 +64,7 @@ test("a friend's code wraps a Mystery box to open, one a day, each code once, an
   // The next day a new code opens, and the old one never again
   await clock.advance(PAST_MIDNIGHT)
   expect(await run($, 'redeem ' + code)).toBe('You opened that box already.')
-  expect(await run($, 'redeem ' + codeOn(at(3, 9), FRIEND, 8))).toBe('🎁 A Mystery box came for you! Press Open, or /pokemon open.')
+  expect(await run($, 'redeem ' + codeOn(at(3, 9), FRIEND, 8))).toBe('🎁 A Mystery box came for you! /pokemon open opens it.')
 })
 
 test('a Mystery box holds everyday items, or an Egg of a common or uncommon base form or a gen 2 baby', () => {
@@ -116,12 +116,12 @@ test("a note goes with a box: your name and words hidden in the code, told as yo
   await run($, 'gift Good luck with the release!')
   // A friend's code opens their box, its note inside
   const theirs = withNote(codeOn(at(3, 10)), 'Misty: You got this!')
-  expect(await run($, 'redeem ' + theirs)).toBe('🎁 A Mystery box came for you! Press Open, or /pokemon open.')
+  expect(await run($, 'redeem ' + theirs)).toBe('🎁 A Mystery box came for you! /pokemon open opens it.')
   expect(saved.presents).toEqual([{ event: MYSTERY, note: 'Misty: You got this!' }])
   // With debug on, your own code opens too, its note and all
   saved.debug = true
   saved.redeemed = []
-  expect(await run($, 'redeem ' + withNote(code, 'Ash: Good luck with the release!'))).toBe('🎁 A Mystery box came for you! Press Open, or /pokemon open.')
+  expect(await run($, 'redeem ' + withNote(code, 'Ash: Good luck with the release!'))).toBe('🎁 A Mystery box came for you! /pokemon open opens it.')
   expect(saved.presents.at(-1)).toEqual({ event: MYSTERY, note: 'Ash: Good luck with the release!' })
   saved.debug = false
   await run($, 'open')

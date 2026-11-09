@@ -21,6 +21,7 @@ import { pictureGrid, sectionBreak } from './panes.js'
 import { rodNow, rodWords } from '../fishing.js'
 import { keyItemsComing, keyItemsHeld } from '../keyitems.js'
 import { errandLines } from '../errands.js'
+import { waitingWords } from '../egg.js'
 import { errandsAhead, storyAhead } from '../ahead.js'
 import { lootLines } from '../story.js'
 import { roomUnderIntro } from './guide.js'
@@ -96,6 +97,8 @@ export function bagScreen(elements, e, saved) {
       sectionBreak(elements, t('🗝 EARNED AS YOU GO'), e.props.bodyColumns),
       ...[{ name: rodNow().name, label: '🎣 ' + itemName(rodNow().name), does: rodWords() }, ...keyItemsHeld()].map(keyRow),
       ...(coming.length > 0 ? [Text({ dimColor: true, children: [t('Still to come: {items}', { items: coming.join(' · ') })] })] : []),
+      // The Eggs waiting in line, each starting as the one carried hatches
+      ...(S.eggsWaiting > 0 ? [Text({ children: ['🥚 ' + waitingWords(S.eggsWaiting)] })] : []),
       // The errands running, how far along each is
       ...errandLines().map((line) => Text({ children: [line] })),
       // And the ones still to meet, where and when

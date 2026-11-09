@@ -41,7 +41,7 @@ test('several key items at once are told together, and the Bag still shut leaves
   await $.ui.mount({ ...BAND, surface: 'terminal' })
   saved.gyms = badges('brock', 'misty', 'surge', 'erika', 'koga')
   await clock.advance(SYNC_MS)
-  expect(keyToasts(toasts)).toEqual(['🔑 New key items: the Ultra Ball, HM Surf, and the Safari Pass! The Bag tells what each does once it opens.'])
+  expect(keyToasts(toasts)).toEqual(['🔑 New key items: the Ultra Ball, HM Surf, and the Safari Pass! /pokemon bag tells what each does once it opens.'])
   expect(saved.oakNews).toEqual(['key:Ultra Ball|HM Surf|Safari Pass'])
 })
 

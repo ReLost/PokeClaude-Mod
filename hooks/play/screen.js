@@ -3,22 +3,25 @@
 // the Egg's and a present's rows, the person of an errand and Professor Oak, and the focus
 // corner. register.js has them hooked through registerScreen.
 
-import { drawBuddies, festiveBackdrop, drawEggRow, drawPresentRow, drawScene, rowsWanted, drawBandEgg, drawBandPresent } from '../band.js'
+import { drawBuddies, festiveBackdrop, drawEggRow, drawPresentRow, drawScene, rowsWanted } from '../band.js'
 import { birthdayPicker, welcomeLine, welcomeScreen } from './welcome.js'
 import { S } from '../state.js'
 import { nameOf } from '../records.js'
 import { BAND_DRAW, drawTimed } from './drawperf.js'
 import { gymLeaderLine, gymLeaderRow, gymTrainerRow, LEADER_ROWS, shownTrainerKey, switchPick, trainerRowRows, trainerTeamRows } from './gyms.js'
 import { nextUpButtons } from './league.js'
-import { PANE_ID, readTab } from './panes.js'
+import { PANE_ID, readTab, sceneMoved } from './panes.js'
 import { frameDrawn, readFrame } from './blitting.js'
 import { probeDraw } from './probe.js'
-import { BAND_BUTTON, battleButtons, focusButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, PANE_BUTTON, UNFOLD_BUTTON, buttonsClient, careButtons, evolveButtons, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots } from './buttons.js'
+import { BAND_BUTTON, battleButtons, focusButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, OAK_BUTTON, PANE_BUTTON, UNFOLD_BUTTON, bandCard, battleButtonsColumns, buttonsClient, careButtons, evolveButtons, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots } from './buttons.js'
+import { bandLeft, cardRoom } from './bandfit.js'
 import { bagNow } from './bag.js'
-import { drawErrandRow, errandRows, sizeOak, drawBandErrand } from './errandpane.js'
+import { drawErrandRow, errandRows, sizeOak } from './errandpane.js'
 import { focusLeft, focusOn } from '../focus.js'
 import { drawTodayStrip, todayRows } from './today.js'
+import { oakNow, oakWaiting } from './guide.js'
 import { bandRows } from '../layout.js'
+import { seenOn } from '../surface.js'
 import { t } from '../i18n.js'
 
 // The rows the gym battle's switch button takes over the scene
@@ -46,6 +49,7 @@ function gymSide(elements, bag, compact = false, big = false) {
 export function registerScreen(on) {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const desktop = e.surface === 'desktop'
+    seenOn(e.surface)
     if ((e.surface !== 'terminal' && !desktop) || e.props.hasSurvey) {
       if (!S.paneShown) S.bandId = null
       return next(e)
@@ -65,20 +69,30 @@ export function registerScreen(on) {
     let drawStarted = Date.now()
     const elements = $.ui.resolve(e)
     const careButton = e.surface === 'desktop' ? careButtons(elements) : undefined
-    const touchSpot = e.surface === 'desktop' ? touchSpots(elements) : undefined
+    const touchSpot = e.surface === 'desktop' ? touchSpots(elements, true) : undefined
     // The terminal's band has no room of its own for the Egg or a present, so they're drawn in
     // the scene; the desktop's stands them at the band's left end, with their buttons
     S.eggInRow = false
     S.presentInRow = false
     const ready = desktop && S.egg?.ready && !S.hatching
-    const hatchButton = ready ? buttonsClient(elements, 'hatch', [{ key: 'hatch-egg', label: t('🥚 Hatch!'), variant: 'primary' }]) : null
+    const hatchLabel = t('🥚 Hatch!')
+    const hatch = ready ? { client: buttonsClient(elements, 'hatch', [{ key: 'hatch-egg', label: hatchLabel, variant: 'primary' }]), label: hatchLabel } : null
     const opens = desktop && S.presents.length > 0 && !S.opening && !S.opened
-    const openButton = opens ? buttonsClient(elements, 'open-present', [{ key: 'open-present', label: t('🎁 Open!'), variant: 'primary' }]) : null
+    const openLabel = t('🎁 Open!')
+    const open = opens ? { client: buttonsClient(elements, 'open-present', [{ key: 'open-present', label: openLabel, variant: 'primary' }]), label: openLabel } : null
     const bag = desktop && !S.choosing ? await bagNow($) : {}
-    const evolveButton = desktop && !S.choosing ? evolveButtons(elements, bag) : null
     // A gym's leader stands at the band's left end, its switch button under them
     const gym = desktop && !S.choosing ? gymSide(elements, bag, true) : { leader: [], button: [] }
     const leader = gym.leader.length > 0 || gym.button.length > 0 ? [elements.Box({ key: 'band-gym', flexDirection: 'column', flexShrink: 0, children: [...gym.leader, ...gym.button] })] : []
+    // On the desktop a button at the band's right end, past the mon and its meters, moves the
+    // mon back to its pane, and beside it a 💬 counts Professor Oak's news waiting there, a
+    // press on it moving the mon to the pane too
+    const news = oakWaiting()
+    const oak = news > 0 && !S.choosing ? [{ ...OAK_BUTTON, label: OAK_BUTTON.label + ' ' + news, tip: t(OAK_BUTTON.tip) }] : []
+    const toPaneButtons = [...oak, { ...PANE_BUTTON, tip: t(PANE_BUTTON.tip) }]
+    // The meters' column as wide as the battle's buttons, so the mon stays put as they come
+    const metersColumns = desktop ? battleButtonsColumns() : 0
+    const fit = { bodyColumns: e.props.bodyColumns, metersColumns, toPane: toPaneButtons, hatch, open, bag }
     // While a leader stands there, the Egg, a present, and an evolution's button step aside,
     // kept out of the scene too, so the battle, the meters, and the battle buttons all fit
     const aside = leader.length > 0
@@ -86,31 +100,38 @@ export function registerScreen(on) {
       S.eggInRow = S.egg !== null
       S.presentInRow = S.presents.length > 0
     }
-    // Drawn at the band's left end on the desktop only, so the terminal's scene keeps the Egg and a present
-    const others = aside || !desktop ? [] : [...drawBandEgg(elements, hatchButton), ...drawBandPresent(elements, openButton), ...drawBandErrand(elements), ...(evolveButton ? [evolveButton] : [])]
-    const left = S.choosing ? [] : desktop ? [...leader, ...others] : gymLeaderLine(elements)
+    // Drawn at the band's left end on the desktop only, so the terminal's scene keeps the Egg and
+    // a present, and only as many as fit beside the scene, the rest in the scene too
+    const others = aside || !desktop || S.choosing ? { parts: [], rows: 0, columns: 0 } : bandLeft(elements, fit)
+    const left = S.choosing ? [] : desktop ? [...leader, ...others.parts] : gymLeaderLine(elements)
+    const leftRows = Math.max(others.rows, aside ? LEADER_ROWS + (gym.button.length > 0 ? SWITCH_ROWS : 0) : 0)
+    // The band's card is one line over the picture, the room left of the meters its own but for
+    // what stands at the band's left end
+    const card = desktop ? { cardLine: bandCard, cardRoom: cardRoom(fit, others.columns) } : {}
     // Until a partner is chosen the band says how to choose one in place of the scene
     const corner = S.choosing
       ? [welcomeLine(elements)]
-      : drawScene(elements, e, { maxRows: e.props.maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), careButton, touchSpot })
+      : drawScene(elements, e, { maxRows: e.props.maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), careButton, touchSpot, metersColumns, ...card })
     const { Box } = elements
-    // On the desktop a button at the band's right end, past the mon and its meters, moves the
-    // mon back to its pane
-    const toPane = desktop ? [buttonsClient(elements, 'to-pane', [{ ...PANE_BUTTON, tip: t(PANE_BUTTON.tip) }])] : []
+    const toPane = desktop ? [buttonsClient(elements, 'to-pane', toPaneButtons)] : []
     const nextAsked = Date.now()
     const theirs = await next(e)
     drawStarted += Date.now() - nextAsked
-    // The scene, its meters, and its buttons keep their width
-    const right = Box({ flexDirection: 'row', flexShrink: 0, children: [...corner, ...toPane] })
+    // The scene, its meters, and its buttons keep their width; the terminal's welcome, lines of
+    // words, wraps in the band's width instead
+    const width = S.choosing && !desktop ? { flexShrink: 1, minWidth: 0 } : { flexShrink: 0 }
+    const right = Box({ flexDirection: 'row', ...width, children: [...corner, ...toPane] })
     const backdrop = desktop && !S.choosing ? festiveBackdrop(elements) : []
     const middle = [...(theirs ? [Box({ flexGrow: 1, children: [theirs] })] : []), ...backdrop]
     // With nothing of the engine's there, the decorations run the band's whole room up to the
-    // scene, and the gym's leader, the Egg, and a present stand over their left end
+    // scene, and the gym's leader, the Egg, and a present stand over their left end, the band
+    // as tall as they are, since they stand out of its flow
     if (backdrop.length > 0 && !theirs && left.length > 0) {
       return drawTimed(BAND_DRAW, drawStarted, Box({
         position: 'relative',
+        minHeight: leftRows,
         children: [
-          Box({ flexDirection: 'row', justifyContent: 'space-between', children: [...backdrop, right] }),
+          Box({ flexDirection: 'row', justifyContent: 'space-between', flexGrow: 1, minWidth: 0, children: [...backdrop, right] }),
           Box({ position: 'absolute', top: 0, left: 0, flexDirection: 'row', children: left }),
         ],
       }))
@@ -127,6 +148,7 @@ export function registerScreen(on) {
     // A last draw of the pane as it closes leaves the scene on the band
     // Nor does it draw before the save is loaded, which would show the defaults, Abra
     if ((e.surface !== 'terminal' && e.surface !== 'desktop') || S.paneClosed || !S.saveLoaded) return next(e)
+    seenOn(e.surface)
     probeDraw('pane')
     frameDrawn()
     await readFrame($)
@@ -135,7 +157,10 @@ export function registerScreen(on) {
     const wasShown = S.paneShown
     S.paneShown = true
     // The band stops drawing the scene once the pane does
-    if (!wasShown) $.ui.invalidate('ui.render')
+    if (!wasShown) {
+      sceneMoved()
+      $.ui.invalidate('ui.render')
+    }
     const elements = $.ui.resolve(e)
     const { Box } = elements
     if (S.choosing) return welcomeScreen(elements, e)
@@ -214,15 +239,17 @@ export function registerScreen(on) {
     const present = desktop ? drawPresentRow(elements, site) : []
     if (!desktop) S.presentInRow = false
     if (openButton && !S.presentInRow) present.push(Box({ marginTop: 1, paddingLeft: 2, children: [openButton] }))
-    // And someone of an errand, with something to say or to pick, last
+    // And someone of an errand, with something to say or to pick, last, or while Professor Oak
+    // has news, he and they right under the scene, where the band's 💬 leads
     const errand = desktop ? drawErrandRow(elements) : []
+    const oakFirst = desktop && oakNow() !== null
     const docked = e.props.placement === 'dock'
     return drawTimed(PANE_ID, drawStarted, Box({
       flexDirection: 'column',
       justifyContent: 'flex-start',
       position: 'relative',
       height: docked ? e.props.scroll.bodyRows : undefined,
-      children: [...top, ...today, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...buddies, ...egg, ...present, ...gym.row, ...errand, ...focus, ...fold],
+      children: [...top, ...today, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...(oakFirst ? errand : []), ...buddies, ...egg, ...present, ...gym.row, ...(oakFirst ? [] : errand), ...focus, ...fold],
     }))
   })
 }

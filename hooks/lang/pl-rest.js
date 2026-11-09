@@ -60,6 +60,10 @@ export const PL_REST = {
     'Kliknij {name}, żeby go pogłaskać, a jagoda przy wskaźnikach go nakarmi. Trzymaj oba wskaźniki wysoko, a będzie szczęśliwy.',
   ' When is your birthday? /pokemon birthday 07-29 saves it, for a party and a present, or /pokemon birthday skip.':
     ' Kiedy masz urodziny? /pokemon birthday 07-29 je zapisze, na imprezę i prezent, albo /pokemon birthday skip.',
+  ' When is your birthday? /pokemon birthday 07-29 saves it, for a party, and a present once your Bag opens, or /pokemon birthday skip.':
+    ' Kiedy masz urodziny? /pokemon birthday 07-29 je zapisze, na imprezę, a gdy otworzy się Plecak, także na prezent, albo /pokemon birthday skip.',
+  "{name}'s meters are its food and its happiness: /pokemon feed and /pokemon pet fill them. Keep both up and it stays happy.":
+    '{name} ma dwa wskaźniki, jedzenie i radość: /pokemon feed i /pokemon pet je napełniają. Trzymaj oba wysoko, a będzie szczęśliwy.',
   '{name} is your partner! Raise it, and catch more to show them too.': '{name} jest Twoim partnerem! Wychowuj go i łap kolejne mony, żeby też je pokazywać.',
 
   // What each item does, and the Bag in the terminal
@@ -119,8 +123,9 @@ export const PL_REST = {
   'It looks like it will take a while to hatch.': 'Wygląda na to, że wyklucie trochę potrwa.',
   'Oh? It is hatching!': 'Oho? Wykluwa się!',
   "It's ready to hatch!": 'Jest gotowe do wyklucia!',
-  '1 more Egg is waiting.': 'Czeka jeszcze 1 jajko.',
-  '{n} more Eggs are waiting.': (v) => plural(v.n, 'Czeka', 'Czekają', 'Czeka') + ' jeszcze ' + v.n + ' ' + plural(v.n, 'jajko', 'jajka', 'jajek') + '.',
+  '1 Egg waits its turn, starting as the one you carry hatches.': '1 jajko czeka na swoją kolej i zacznie się wykluwać, gdy wykluje się to, które nosisz.',
+  '{n} Eggs wait their turn, each starting as the one you carry hatches.':
+    (v) => v.n + ' ' + plural(v.n, 'jajko', 'jajka', 'jajek') + ' ' + plural(v.n, 'czeka', 'czekają', 'czeka') + ' na swoją kolej; każde zacznie się wykluwać, gdy wykluje się to, które nosisz.',
   'A shiny {name} hatched!': 'Wykluł się shiny {name}!',
   'A {name} hatched!': 'Wykluł się {name}!',
 
@@ -138,6 +143,8 @@ export const PL_REST = {
   'The ribbon comes undone...': 'Wstążka się rozwiązuje…',
   'What could be inside?': 'Co może być w środku?',
   'Event decorations': 'Dekoracje wydarzenia',
+  // The foe named on the one-line band
+  'vs. {foe}': 'vs. {foe}',
 
   // A move's words
   'Coins scattered everywhere!': 'Monety rozsypały się wszędzie!',
@@ -217,7 +224,6 @@ export const PL_REST = {
   // Your trainer's look
   'That look is a preset already.': 'Ten wygląd już jest presetem.',
   '{n} presets are kept already: ✕ one to make room.': (v) => 'Masz już ' + v.n + ' ' + plural(v.n, 'preset', 'presety', 'presetów') + ': usuń jeden ✕, by zrobić miejsce.',
-  'Your trainer is made on the desktop: /pokemon look there opens it in a tab.': 'Trenera tworzysz na desktopie: /pokemon look otwiera tam kreator w zakładce.',
   'Make your trainer in the Your Trainer tab.': 'Stwórz trenera w zakładce Twój trener.',
 
   // The save's check, for /pokemon check and Settings
@@ -269,6 +275,7 @@ export const PL_REST = {
   '{name} moved to a pane beside the transcript. /pokemon pane brings it back to the band.': '{name} przenosi się do panelu obok rozmowy. /pokemon pane przenosi go z powrotem na pasek.',
   Band: 'Pasek',
   Pane: 'Panel',
+  Oak: 'Oak',
   // The mon of the day, in the Pokédex
   '🌟 Mon of the day: {name}, caught ✓': '🌟 Mon dnia: {name}, złapany ✓',
   '🌟 Mon of the day: {name}, turning up more often today.': '🌟 Mon dnia: {name}, dziś pojawia się częściej.',
@@ -319,7 +326,11 @@ export const PL_REST = {
   'Professor Oak': 'Profesor Oak',
   'Professor Oak sends you an Egg as a gift!': 'Profesor Oak przysyła Ci jajko w prezencie!',
   'Welcome to the world of Pokémon! Professor Oak has three Pokémon for you.': 'Witaj w świecie Pokémonów! Profesor Oak ma dla Ciebie trzy Pokémony.',
-  'Pallet Town is gentle, Indigo League a challenge: /pokemon difficulty indigo picks it.': 'Pallet Town to łagodny poziom, Indigo League to wyzwanie: /pokemon difficulty indigo go wybiera.',
+  'How to play: Trainer, the full story (recommended); Free, any mon; or Cozy, idle and with no fights. /pokemon mode free or /pokemon mode cozy switches.':
+    'Tryb gry: Trainer – pełna fabuła (polecany), Free – dowolny mon, Cozy – na spokojnie, bez walk. Zmienisz go przez /pokemon mode free albo cozy.',
+  'Pallet Town is gentle, Indigo League a challenge: /pokemon difficulty indigo picks it now, or later at Trainer Lv. 10.':
+    'Pallet Town to łagodny poziom, Indigo League to wyzwanie: /pokemon difficulty indigo włącza ją od razu; później zmienisz to od poziomu trenera 10.',
+  'Your name for your Trainer Card: /pokemon name Ash.': 'Twoje imię na Kartę Trenera: /pokemon name Ash.',
   // The rest
   '{name} came in a trade from {from}': '{name} przybył z wymiany od {from}',
   'The ghost': 'Duch',

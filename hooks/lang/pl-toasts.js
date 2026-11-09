@@ -20,6 +20,7 @@ export const PL_TOASTS = {
   'The Ghost faded away.': 'Duch rozwiał się w powietrzu.',
   'The ghost of {name} faded away.': 'Duch {name} rozwiał się w powietrzu.',
   'Wild {name} fled!': 'Dziki {name} uciekł!',
+  'The wild {name} walked off, as {buddy} only comes out in the Pokémon pane.': 'Dziki {name} odszedł, bo {buddy} wychodzi tylko w panelu Pokémon.',
   'A Ghost faded away': 'Duch rozwiał się w powietrzu',
   'Wild {name} fled': 'Dziki {name} uciekł',
   'It looks a lot like {name}.': 'Wygląda zupełnie jak {name}.',
@@ -39,6 +40,12 @@ export const PL_TOASTS = {
     'Twoja praca osłabia dzikie mony. Gdy któryś jest osłabiony, złap go przyciskiem „Złap” albo automatyczne łapanie rzuci Pokéball za Ciebie.',
   'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.':
     'Twoja praca osłabia dzikie mony, a przycisk „Atak” pomaga. Gdy któryś jest osłabiony, złap go przyciskiem „Złap”.',
+  'Your work wears wild mons down. Once one is worn out, /pokemon catch throws a ball, and with /pokemon autocatch on, one is thrown for you.':
+    'Twoja praca osłabia dzikie mony. Gdy któryś jest osłabiony, /pokemon catch rzuca Pokéball, a z włączonym /pokemon autocatch rzut wykona się za Ciebie.',
+  'Your work wears wild mons down, and /pokemon attack helps. Once one is worn out, /pokemon catch throws a ball.':
+    'Twoja praca osłabia dzikie mony, a /pokemon attack pomaga. Gdy któryś jest osłabiony, /pokemon catch rzuca Pokéball.',
+  '/pokemon attack helps, and /pokemon catch throws a ball once it is worn out.': '/pokemon attack pomaga, a gdy będzie osłabiony, /pokemon catch rzuca Pokéball.',
+  '/pokemon catch throws a ball once it is worn out.': 'Gdy będzie osłabiony, /pokemon catch rzuca Pokéball.',
   'A Bug crawled out of a failed command: ': 'Z nieudanego polecenia wypełzł Bug: ',
   'Fished up with the {rod}: ': (v) => 'Złowiony na ' + itemCase(v.rod, 'whom') + ': ',
   'a {wild} (Lv. {level}) appeared': 'pojawił się {wild} (Lv. {level})',
@@ -182,6 +189,8 @@ export const PL_TOASTS = {
   'The Egg hatches by itself as you work. Once it is ready, press Hatch, or /pokemon hatch.': 'Jajko wykluwa się samo, gdy pracujesz. Gdy będzie gotowe, naciśnij „🥚 Wykluj!” albo wpisz /pokemon hatch.',
   'The Egg is ready to hatch!': 'Jajko jest gotowe do wyklucia!',
   'Press Hatch, or /pokemon hatch.': 'Naciśnij „🥚 Wykluj!” albo wpisz /pokemon hatch.',
+  'The Egg hatches by itself as you work. Once it is ready, /pokemon hatch hatches it.': 'Jajko wykluwa się samo, gdy pracujesz. Gdy będzie gotowe, /pokemon hatch je wykluje.',
+  '/pokemon hatch hatches it.': '/pokemon hatch je wykluje.',
   'The Egg is ready to hatch': 'Jajko jest gotowe do wyklucia',
   'You have no Egg. {name} finds one now and then as you work.': 'Nie masz jajka. {name} znajduje je od czasu do czasu, gdy pracujesz.',
   'The Egg is hatching already!': 'Jajko już się wykluwa!',
@@ -207,6 +216,7 @@ export const PL_TOASTS = {
   // Presents and events
   '{A} came': (v) => 'Czeka na Ciebie ' + String(v.present)[0].toLowerCase() + String(v.present).slice(1),
   ' for you! Press Open, or /pokemon open.': '! Otwórz go przyciskiem „🎁 Otwórz!” albo wpisz /pokemon open.',
+  ' for you! /pokemon open opens it.': '! /pokemon open go otwiera.',
   'Each event brings a present once a year. What is inside is drawn as you open it.': 'Każde wydarzenie przynosi prezent raz w roku. Co jest w środku, losuje się przy otwieraniu.',
   'You have no present to open. Each event brings one, once a year.': 'Nie masz prezentu do otwarcia. Każde wydarzenie przynosi jeden, raz w roku.',
   'The present is opening already!': 'Prezent już się otwiera!',
@@ -266,6 +276,7 @@ export const PL_TOASTS = {
   // Buddies
   'No buddies yet. /pokemon buddy <mon> picks one of Lv. {level} or more from your box.': 'Nie masz jeszcze buddy. /pokemon buddy <mon> wybiera z Boxa mona na Lv. {level} lub wyższym.',
   'waiting for room in the pane': 'czeka na miejsce w panelu',
+  'out in the Pokémon pane, which /pokemon pane opens': 'jest w panelu Pokémon (otwiera go /pokemon pane)',
   'Your buddies, under {name}:': 'Twoje buddy, pod {name}:',
   '/pokemon buddy off <mon> puts one away.': '/pokemon buddy off <mon> chowa jednego.',
   'No buddies to put away.': 'Nie ma buddy do schowania.',
@@ -281,8 +292,18 @@ export const PL_TOASTS = {
   "{name} is working for a subagent. It can be a buddy once that's done.": '{name} pracuje dla subagenta. Może zostać buddy, gdy skończy.',
   'Your party is full at {size}, and a buddy is one of it. /pokemon party remove <mon> makes room.': 'Twoja drużyna jest pełna ({size}), a buddy też się do niej liczy. /pokemon party remove <mon> robi miejsce.',
   '{name} comes out to keep {mon} company.': '{name} wychodzi dotrzymać towarzystwa {mon}.',
+  '{name} comes out to keep {mon} company in the Pokémon pane, which /pokemon pane opens.': '{name} wychodzi dotrzymać towarzystwa {mon} w panelu Pokémon (otwiera go /pokemon pane).',
   'A buddy walks in a row of its own, earns a tenth of the XP your mon does, and now and then comes over to play.':
     'Buddy chodzi we własnym rzędzie, zdobywa jedną dziesiątą XP Twojego mona i od czasu do czasu przychodzi się pobawić.',
+  'A buddy walks in a row of its own in the Pokémon pane, which /pokemon pane opens, earns a tenth of the XP your mon does, and now and then comes over to play.':
+    'Buddy chodzi we własnym rzędzie w panelu Pokémon (otwiera go /pokemon pane), zdobywa jedną dziesiątą XP Twojego mona i od czasu do czasu przychodzi się pobawić.',
+  // A hungry or lonely mon calling you over once, its auto off
+  '{name} is hungry: the berry by its meters or /pokemon feed feeds it, and /pokemon autofeed feeds it for you.':
+    '{name} jest głodny: nakarm go jagodą przy wskaźnikach albo przez /pokemon feed, a /pokemon autofeed zrobi to za Ciebie.',
+  '{name} is hungry: /pokemon feed feeds it, and /pokemon autofeed feeds it for you.': '{name} jest głodny: /pokemon feed go nakarmi, a /pokemon autofeed zrobi to za Ciebie.',
+  '{name} is lonely: a click on it or /pokemon pet pets it, and /pokemon autopet pets it for you.':
+    '{name} czuje się samotny: kliknij go albo wpisz /pokemon pet, a /pokemon autopet zrobi to za Ciebie.',
+  '{name} is lonely: /pokemon pet pets it, and /pokemon autopet pets it for you.': '{name} czuje się samotny: /pokemon pet go pogłaszcze, a /pokemon autopet zrobi to za Ciebie.',
   'Not now, a {wild} is right there!': 'Nie teraz, tuż obok jest {wild}!',
   'You toss {name} {an} {berry}': '{name} dostaje od Ciebie {berry}',
   '{name} is already full, so it just nibbles it.': '{name} jest już najedzony, więc tylko ją skubie.',
@@ -450,6 +471,7 @@ export const PL_TOASTS = {
   'You face {trainer} at the Indigo Plateau! {name} steps up.': (v) => 'Stajesz przed ' + withWhom(v.trainer) + ' na Indigo Plateau! ' + v.name + ' wychodzi do walki.',
   'You challenge Leader {leader} of the {type}-type gym! {name} steps up.': (v) => 'Wyzywasz ' + whom(leaderTitled(v.leader)) + ' z Sali typu ' + typePl(v.type, 'of') + '! ' + v.name + ' wychodzi do walki.',
   'Switch to another mon.': 'Zmień mona.',
+  '/pokemon {key} switches to {name}, who has the edge.': '/pokemon {key} zmienia mona na {name}, który ma przewagę.',
   '{trainer} sent out {name} (Lv. {level})!': (v) => followed(v.trainer) + (many(v.trainer) ? ' wysyłają ' : ' wysyła ') + v.name + ' (Lv. ' + v.level + ')!',
   "{trainer}'s {name} fainted!": (v) => v.name + ' ' + followed(ofWhom(v.trainer)) + ' zemdlał!',
   'You beat Leader {leader} again, but the {badge} Badge was won already, in another session.': (v) =>
@@ -471,9 +493,13 @@ export const PL_TOASTS = {
   'wins this time': 'tym razem górą',
   'the {badge} Badge is yours!': 'odznaka {badge} jest Twoja!',
   'The Elite Four await you at the Indigo Plateau! The Gyms tab says what they ask of your team.': 'Elitarna Czwórka czeka na Ciebie na Indigo Plateau! Zakładka Sale mówi, czego wymaga od Twojej drużyny.',
+  'The Elite Four await you at the Indigo Plateau! /pokemon gyms says what they ask of your team, and /pokemon gym faces them.':
+    'Elitarna Czwórka czeka na Ciebie na Indigo Plateau! /pokemon gyms mówi, czego wymaga od Twojej drużyny, a /pokemon gym rozpoczyna walkę.',
   'The Indigo Plateau opened': 'Indigo Plateau otwarte',
   "Leader {leader}'s gym is open! The Gyms tab has your best picks for it, and the Challenge button.": (v) =>
     'Sala ' + ofWhom(leaderTitled(v.leader)) + ' jest otwarta! W zakładce Sale są Twoje najlepsze mony do tej walki i przycisk „🏟 Wyzwij”.',
+  "Leader {leader}'s gym is open! /pokemon gyms tells your best picks for it, and /pokemon gym challenges the leader.": (v) =>
+    'Sala ' + ofWhom(leaderTitled(v.leader)) + ' jest otwarta! /pokemon gyms podpowiada Twoje najlepsze mony do tej walki, a /pokemon gym rozpoczyna walkę.',
   "Leader {leader}'s gym opened": (v) => 'Sala ' + ofWhom(leaderTitled(v.leader)) + ' otwarta',
   'Strong here: {types}': 'Silne tutaj: {types}',
   'none in particular': 'brak',
@@ -495,6 +521,8 @@ export const PL_TOASTS = {
   'Beat {trainer} with {name}': (v) => v.name + ' pokonuje ' + whom(v.trainer),
   'You beat {trainer}! {next} is next. Switch or heal your mon if you like, then face them from the Gyms tab.':
     (v) => 'Pokonujesz ' + whom(v.trainer) + '! Następna walka: ' + v.next + '. Zmień albo wylecz mona, jeśli chcesz, i stań do walki z zakładki Sale.',
+  'You beat {trainer}! {next} is next. Switch or heal your mon if you like, then /pokemon gym faces them.':
+    (v) => 'Pokonujesz ' + whom(v.trainer) + '! Następna walka: ' + v.next + '. Zmień albo wylecz mona, jeśli chcesz, a /pokemon gym rozpocznie walkę.',
   'You beat {trainer}! {team} entered the Hall of Fame.': (v) => 'Pokonujesz ' + whom(v.trainer) + '! ' + v.team + ' trafia do Hall of Fame.',
   'You are the Champion now!': by('Jesteś teraz Mistrzem!', 'Jesteś teraz Mistrzynią!'),
   'Became Champion: {team} entered the Hall of Fame': by('Zostałeś Mistrzem: {team} w Hall of Fame', 'Zostałaś Mistrzynią: {team} w Hall of Fame'),

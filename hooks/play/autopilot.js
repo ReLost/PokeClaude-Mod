@@ -1,6 +1,7 @@
 // The autos of autopilot.js in play: every AUTO_TICKS each one turned on does for you what
 // its button or command would, a ball for a worn out foe, Hatch, Open, a berry for a hungry
-// mon, and a pet for a lonely one, its buddies too, up to half a meter
+// mon, and a pet for a lonely one, its buddies too, up to half a meter; with the auto off, a
+// hungry or lonely mon calls you over once instead
 
 import { AUTO_UP_TO, isAuto } from '../autopilot.js'
 import { bringsBerry, canShowBuddy, visitNow } from '../buddy.js'
@@ -13,6 +14,11 @@ import { buddyCare } from './buddying.js'
 import { hatchCommand } from './hatching.js'
 import { berryBrought, feedMon, petMon } from './pokemon.js'
 import { openCommand } from './presents.js'
+import { nameOf } from '../records.js'
+import { toast } from './toasts.js'
+import { logOnce } from './errors.js'
+import { bySurface, inTerminal, onDesktop } from '../surface.js'
+import { t } from '../i18n.js'
 
 export const AUTO_TICKS = 2000 / TICK_MS
 
@@ -27,6 +33,7 @@ export async function stepAuto($) {
     if (isAuto('hatch') && S.egg?.ready && !S.egg.hatching && !S.hatching) await hatchCommand($)
     if (isAuto('open') && S.presents.length > 0 && !S.opening && !S.opened) await openCommand($)
     if (S.needsOn) await tendNeeds($)
+    if (S.needsOn) await warnNeeds($).catch((err) => logOnce($, err))
   } finally {
     stepping = false
   }
@@ -50,5 +57,36 @@ async function tendNeeds($) {
   for (const b of S.buddies.filter((b) => canShowBuddy(b) && !isFainted(b.name) && !b.play && !isAsleep())) {
     if (isAuto('feed') && !b.food && needs(b.name, 'food')) await buddyCare($, b, 'feed', AUTO_UP_TO)
     if (isAuto('pet') && b.pettingFillsAt == null && needs(b.name, 'happiness')) await buddyCare($, b, 'pet', AUTO_UP_TO)
+  }
+}
+
+// A hungry or lonely mon on show whose auto is off calls you over once a dip, in a toast saying
+// how to help it, and again only once that meter has come back up. The dips told are kept under
+// needsWarned for every session, so a second session or the next one says nothing more of them.
+// Never in Cozy mode, where no mon faints and the autos are on, nor while it's down or asleep,
+// nor with help on its way, a berry, a pet, or what either fills still owed, nor in a session
+// nobody sees, which would keep a dip told that no one heard of.
+const NEED_AUTOS = { food: 'feed', happiness: 'pet' }
+const needWords = (key) =>
+  key === 'food'
+    ? bySurface('{name} is hungry: the berry by its meters or /pokemon feed feeds it, and /pokemon autofeed feeds it for you.', '{name} is hungry: /pokemon feed feeds it, and /pokemon autofeed feeds it for you.')
+    : bySurface('{name} is lonely: a click on it or /pokemon pet pets it, and /pokemon autopet pets it for you.', '{name} is lonely: /pokemon pet pets it, and /pokemon autopet pets it for you.')
+const warnedOf = (saved) => (Array.isArray(saved) ? saved.filter((said) => typeof said === 'string') : [])
+const helpComing = (key) => S.owed.length > 0 || S.paying > 0 || (key === 'food' ? Boolean(S.food) : S.pettingFills !== null)
+const mayWarn = (key, auto) => !isAuto(auto) && !S.cozy && !isDown() && !isAsleep() && !helpComing(key)
+// The dips told as last read, the store read again before any change to them
+let warned = null
+async function warnNeeds($) {
+  if (!onDesktop() && !inTerminal()) return
+  warned ??= warnedOf(await $.store.get('needsWarned'))
+  for (const [key, auto] of Object.entries(NEED_AUTOS)) {
+    const said = S.mon + ' ' + key
+    const low = needs(S.mon, key)
+    if (low === warned.includes(said) || (low && !mayWarn(key, auto))) continue
+    warned = warnedOf(await $.store.get('needsWarned'))
+    if (low === warned.includes(said)) continue
+    warned = low ? [...warned, said] : warned.filter((w) => w !== said)
+    await $.store.set('needsWarned', warned)
+    if (low) toast($, t(needWords(key), { name: nameOf(S.mon) }))
   }
 }

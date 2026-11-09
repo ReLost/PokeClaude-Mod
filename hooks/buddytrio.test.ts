@@ -9,6 +9,7 @@ import { frameNow } from './scene.js'
 import { idleBox } from './sprites.js'
 import { S } from './state.js'
 import { run } from '../tests/helpers.ts'
+import { leavePane } from './play/panes.js'
 import { altsOf, pane, startedWith, STATS } from '../tests/buddy.ts'
 
 // Pikachu at home in a strip columns wide, with buddies out in their rows, awake and idle, the
@@ -171,6 +172,27 @@ test('a foe coming, one of the two put away, or one losing its row ends a game o
   tick()
   tick()
   expect(S.buddies[0].play).toBeNull()
+})
+
+test('leaving the pane for the band ends a game of three under way, or one still to set off, for both, nothing paid or told', () => {
+  for (const setOff of [true, false]) {
+    outWith('pikachu', TRIO)
+    visitNow('play', 'tag')
+    if (setOff) {
+      untilStaying()
+      for (let k = 0; k < 20; k++) tick()
+    } else tick()
+    S.paneShown = true
+    leavePane({ ui: { invalidate: () => {} } })
+    expect(S.visitor).toBeNull()
+    expect(S.buddies.every((b) => b.play === null && !b.shown)).toBe(true)
+    tick()
+    expect([S.leadLift, S.leadStill]).toEqual([0, false])
+    // Back in the pane later, neither comes over for the game left behind
+    for (const b of S.buddies) b.shown = true
+    for (let k = 0; k < 600; k++) tick()
+    expect([S.visitor, S.owed, S.buddyVisits]).toEqual([null, [], []])
+  }
 })
 
 test('the ice slide covers the strip under their feet, and each slides out to its end and back across in turn, the lead coming home', () => {

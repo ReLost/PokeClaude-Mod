@@ -71,6 +71,14 @@ export function resetBuddy(b) {
   return b
 }
 
+// Every buddy's visit ended, as the scene moves between the pane and the band: the one over cut
+// short, as a foe coming cuts it, nothing paid or told, and the plays still waiting to set off,
+// two together's too, let go, each buddy back in its ball. A berry one carried falls from the sky.
+export function endBuddyVisits() {
+  if (S.visitor?.buddy) S.visitor = null
+  for (const b of S.buddies) if (b.play) resetBuddy(b)
+}
+
 // A buddy for the mon picked as name, in its ball, its row not drawn yet
 export const newBuddy = (name) => resetBuddy({ name, shown: false, columns: 0, drawnRows: 0, svgFrame: 0 })
 
@@ -252,6 +260,9 @@ function stepBuddy(b) {
     if (done) b.attack = null
     b.crew = [flopped ? { ...held(at, FLINCH_TICKS), flinchAt: S.tick } : held(at, 1)]
   } else if (b.food) b.crew = [stepFood(b, m)]
+  // Your trainer come over into its row, it stands where it is, never walking over them, as the
+  // lead does on its strip
+  else if (S.trainerWalk?.buddy === b.name) b.crew = [held(m, 1)]
   else if (isBuddyAsleep(b)) b.crew = [goHome(b, m)]
   else if (facing) b.crew = [goHome(b, m)]
   else if (b.play) {

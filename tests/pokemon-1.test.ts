@@ -1,5 +1,6 @@
 import { expect, mock, test } from './kit.ts'
 import { SPRITES } from '../hooks/frames.js'
+import { OPTIONS } from '../hooks/texts.js'
 import {
   BAND, THEIRS, MARGIN, STRIP, PANEL, EMOJI_PANEL, RASTER, codePoints, paintedCells, paints, PIXEL_PX, svgOf, rightEdge, started, SPINNER, meanColumn, DARK_THEME_BUBBLE, LIGHT_THEME_BUBBLE, BUBBLE_OUTLINE, ENGINE, Z_COLOR, hasBerry, HOUR, GHOSTTY, startedWith, lowestPixel, homeGapOf, shutFrames, shown, pngSize, imageColors, DENY_IMAGES, DOTS, startSession, working, run,
 } from './helpers.ts'
@@ -161,42 +162,42 @@ test('/pokemon rejects an unknown name', async ($, on) => {
   expect(answer.text).not.toContain('bulbasaur')
 })
 
-test('/pokemon help lists every option in groups, with each setting\'s value', async ($, on) => {
+test('/pokemon help all lists every option in groups, with each setting\'s value', async ($, on) => {
   mock.clock(on)
   mock.store(on)
   await startSession($, on)
-  const help = async () => (await $.command.run({ command: 'pokemon', args: 'help' })).text.split('\n')
+  const help = async () => (await $.command.run({ command: 'pokemon', args: 'help all' })).text.split('\n')
   const lines = await help()
   expect(lines[0]).toBe('Usage: /pokemon <option>')
   expect(lines).toContain('Care')
   expect(lines).toContain('  pet                             Pet it')
   expect(lines).toContain('  attack [move]                   Use a random move, or the one named')
-  expect(lines).toContain('  wander                          on     Wander while idle')
-  expect(lines).toContain('  size small|large                large  Band size')
-  expect(lines).toContain('  images auto|on|off              auto   Pixel images or half blocks')
+  // The values start two columns past the longest of them, Pallet Town
+  const setting = (usage, value, does) => '  ' + usage.padEnd(32) + value.padEnd(13) + does
+  expect(lines).toContain(setting('wander', 'on', 'Wander while idle'))
+  expect(lines).toContain(setting('size small|large', 'large', 'Band size'))
+  expect(lines).toContain(setting('images auto|on|off', 'auto', 'Pixel images or half blocks'))
   await $.command.run({ command: 'pokemon', args: 'wander' })
-  expect(await help()).toContain('  wander                          off    Wander while idle')
-  // Every option in the status line is in the help, which leaves out only itself
-  const status = await $.command.run({ command: 'pokemon', args: '' })
-  const options = status.text.match(/Options: (.*)\. \/pokemon help/)[1].split(', ')
+  expect(await help()).toContain(setting('wander', 'off', 'Wander while idle'))
+  // Every option /pokemon takes is in the help, an option listed twice, as quests is to show
+  // them and to turn them on or off, counting once
   const listed = lines.filter((line) => line.startsWith('  ')).map((line) => line.trim().split(' ')[0])
-  // An option listed twice, as quests is to show them and to turn them on or off, is one option
-  expect([...new Set([...listed, 'help'])]).toEqual(options)
+  expect([...new Set(listed)]).toEqual(OPTIONS)
 })
 
 test('the hidden /pokemon debug turns debug on and off, saved', async ($, on) => {
   const saved: Record<string, any> = {}
   await startedWith($, on, saved, 0)
-  expect((await $.command.run({ command: 'pokemon', args: 'debug' })).text).toBe('Debug is on. /pokemon help lists its options first, the probe saves how drawing goes every 5 s, and /pokemon debug turns it off.')
+  expect((await $.command.run({ command: 'pokemon', args: 'debug' })).text).toBe('Debug is on. /pokemon help all lists its options first, the probe saves how drawing goes every 5 s, and /pokemon debug turns it off.')
   expect(saved.debug).toBe(true)
   expect((await $.command.run({ command: 'pokemon', args: 'debug' })).text).toBe('Debug is off. The probe stopped, its samples kept in the store under probe.')
   expect(saved.debug).toBeUndefined()
 })
 
-test('/pokemon help puts the debug options first, only while debug is on', async ($, on) => {
+test('/pokemon help all puts the debug options first, only while debug is on', async ($, on) => {
   const saved: Record<string, any> = {}
   await startedWith($, on, saved, 0)
-  const help = async () => (await $.command.run({ command: 'pokemon', args: 'help' })).text.split('\n')
+  const help = async () => (await $.command.run({ command: 'pokemon', args: 'help all' })).text.split('\n')
   expect(await help()).not.toContain('Debug')
   saved.debug = true
   const lines = await help()
@@ -270,8 +271,10 @@ test('every mon at home leaves a gap of at least three columns before the level 
   for (const name of Object.keys(SPRITES)) {
     await $.command.run({ command: 'pokemon', args: name })
     const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-    const edge = rightEdge((await ui.find({ key: 'pokemon' })).props.cells)
-    expect({ name, ok: STRIP - 1 - edge >= 3 }).toEqual({ name, ok: true })
+    // A big mon's strip is wider than STRIP, with room for your trainer beside it
+    const { cells, columns } = (await ui.find({ key: 'pokemon' })).props
+    const edge = rightEdge(cells, columns)
+    expect({ name, ok: columns - MARGIN - PANEL - 1 - edge >= 3 }).toEqual({ name, ok: true })
     await ui.unmount()
   }
 })

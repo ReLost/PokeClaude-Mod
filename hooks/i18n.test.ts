@@ -103,3 +103,22 @@ test("a Polish count's word: one, a few, or many, 12 to 14 counting as many", ()
   const kinds = (n) => plural(n, 'gatunek', 'gatunki', 'gatunków')
   expect([1, 2, 4, 5, 12, 14, 22, 25, 101, 112].map(kinds)).toEqual(['gatunek', 'gatunki', 'gatunki', 'gatunków', 'gatunków', 'gatunków', 'gatunki', 'gatunków', 'gatunków', 'gatunków'])
 })
+
+test("the band's, the buddies', and the errands' tips have their Polish", () => {
+  const words = [
+    'vs. {foe}',
+    'Oak',
+    '{task}. In return: {reward}.',
+    'out in the Pokémon pane, which /pokemon pane opens',
+    '{name} comes out to keep {mon} company in the Pokémon pane, which /pokemon pane opens.',
+    'The wild {name} walked off, as {buddy} only comes out in the Pokémon pane.',
+  ]
+  expect(words.filter((text) => !Object.hasOwn(PL, text))).toEqual([])
+  S.language = 'pl'
+  try {
+    expect(t('{task}. In return: {reward}.', { task: 'Kop', reward: 'Hitmonlee' })).toBe('Kop. W zamian: Hitmonlee.')
+    expect(t('The wild {name} walked off, as {buddy} only comes out in the Pokémon pane.', { name: 'Pidgey', buddy: 'Squirtle' })).toBe('Dziki Pidgey odszedł, bo Squirtle wychodzi tylko w panelu Pokémon.')
+  } finally {
+    S.language = 'en'
+  }
+})

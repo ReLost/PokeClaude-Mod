@@ -24,6 +24,7 @@ import { note, tally } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { storyBeats } from '../story.js'
 import { toast } from './toasts.js'
+import { bySurface } from '../surface.js'
 import { t } from '../i18n.js'
 
 // The run and the Hall of Fame as last saved by any session
@@ -85,7 +86,8 @@ export async function winMember($, member) {
     S.league = { ...S.league, next: S.league.next + 1, run }
     await $.store.set('league', S.league)
     const coming = S.leagueRoster[S.league.next]
-    toast($, t('You beat {trainer}! {next} is next. Switch or heal your mon if you like, then face them from the Gyms tab.', { trainer: titled(member), next: titled(coming) }))
+    const next = bySurface('You beat {trainer}! {next} is next. Switch or heal your mon if you like, then face them from the Gyms tab.', 'You beat {trainer}! {next} is next. Switch or heal your mon if you like, then /pokemon gym faces them.')
+    toast($, t(next, { trainer: titled(member), next: titled(coming) }))
   } else {
     const first = !isChampion()
     S.league = { next: 0, run: [], fame: [...S.league.fame, { at: await $.clock.now(), team: run }] }

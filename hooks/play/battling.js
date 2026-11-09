@@ -36,10 +36,22 @@ import { smallToast, toast } from './toasts.js'
 import { focusOn } from '../focus.js'
 import { calmSpirit, spiritOf } from './story.js'
 import { callForCaught } from './trainerwalking.js'
+import { bySurface, inTerminal } from '../surface.js'
 import { itemName, t } from '../i18n.js'
 
 // How long Snorlax naps across a road before it wanders off on its own
 const ROAD_NAP_MS = 30 * 60 * 1000
+
+// The tip the first wild mon brings, naming the battle's buttons on the desktop and the commands
+// in a terminal
+const wildTip = () =>
+  S.cozy
+    ? bySurface('Your work wears wild mons down. Once one is worn out, Catch it with a ball, or auto catch throws one for you.', 'Your work wears wild mons down. Once one is worn out, /pokemon catch throws a ball, and with /pokemon autocatch on, one is thrown for you.')
+    : bySurface('Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.', 'Your work wears wild mons down, and /pokemon attack helps. Once one is worn out, /pokemon catch throws a ball.')
+// A terminal, with no battle buttons, names the commands as a wild mon comes to a new trainer, a
+// save the welcome started, till its Pokédex holds FIRST_CATCHES kinds caught, the partner among them
+const FIRST_CATCHES = 4
+const battleHint = () => (!inTerminal() || !S.tutorial || S.caughtCount >= FIRST_CATCHES || S.wild.asleep || S.wild.ghost ? '' : ' ' + t(S.cozy ? '/pokemon catch throws a ball once it is worn out.' : '/pokemon attack helps, and /pokemon catch throws a ball once it is worn out.'))
 
 // Send the foe off, with a toast unless quiet. One still calling just doesn't come.
 export function fleeWild($, quiet = false) {
@@ -68,7 +80,14 @@ export function stepWildPhase($) {
   const unable = isTuckedIn() || isAsleep() || (atBuddy ? !buddy?.shown || !canShowBuddy(buddy) || isFainted(buddy.name) : isDown())
   // A sleeping foe sleeps on whatever the mon does, and a gym's leader waits for your mon to wake;
   // a ball in the air lands first, a catch kept and a break free then sending the foe off
-  if (S.wild.phase !== 'fleeing' && S.wild.phase !== 'throw' && unable && !S.wild.asleep) return S.wild.gym ? isDown() && endGym($) : fleeWild($)
+  if (S.wild.phase !== 'fleeing' && S.wild.phase !== 'throw' && unable && !S.wild.asleep) {
+    if (S.wild.gym) return isDown() && endGym($)
+    // The pane left for the band, where buddies don't show, the foe in a buddy's row walks off,
+    // said as such rather than as fleeing
+    const left = atBuddy && buddy && !S.paneShown && isOnStage(S.wild) && !S.wild.ghost
+    if (left) smallToast($, t('The wild {name} walked off, as {buddy} only comes out in the Pokémon pane.', { name: displayName(S.wild.mon), buddy: nameOf(buddy.name) }))
+    return fleeWild($, left)
+  }
   const atHome = atBuddy ? Boolean(buddy) && isBuddyHome(buddy) : isHome() && !S.attack
   const result = stepWild(S.wild, { tick: S.tick, atHome, at: wildAt(), stayTicks: WILD_STAY_MS / TICK_MS })
   if (result.event === 'timeout') fleeWild($)
@@ -90,7 +109,7 @@ export function stepWildPhase($) {
     const daily = S.wild.daily ? ' 🌟 ' + t('The mon of the day!') : ''
     const spirit = S.wild.spirit ? spiritOf(S.wild.spirit) : null
     if (spirit) toast($, t('The ghost of {name} (Lv. {level}) blocks the way!', { name: displayName(S.wild.mon), level: S.wild.level }) + ' ' + t(spirit.about) + facing + cheer)
-    else toast($, t('A {wild} (Lv. {level}) appeared!', { wild: wildName(), level: S.wild.level }) + daily + bug + hooked + ghost + asleep + facing + cheer + yours)
+    else toast($, t('A {wild} (Lv. {level}) appeared!', { wild: wildName(), level: S.wild.level }) + daily + bug + hooked + ghost + asleep + facing + cheer + yours + battleHint())
     const lore = [
       S.wild.bug ? 'bug' : S.wild.fished ? 'fishing' : S.wild.story && !S.wild.place && Object.hasOwn(SPECIAL_HOW, S.wild.mon) ? specialLore(S.wild.mon) : null,
       S.wild.variant === 'shiny' ? 'shiny' : null,
@@ -98,7 +117,7 @@ export function stepWildPhase($) {
       cheering.length > 0 ? 'buddyHelp' : null,
     ]
     for (const id of lore.filter(Boolean)) oakExplains($, id).catch((err) => logOnce($, err))
-    if (!S.wild.ghost) tip($, 'wild', S.cozy ? t('Your work wears wild mons down. Once one is worn out, Catch it with a ball, or auto catch throws one for you.') : t('Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.')).catch((err) => logOnce($, err))
+    if (!S.wild.ghost) tip($, 'wild', t(wildTip())).catch((err) => logOnce($, err))
     note($, S.wild.bug ? 'bug' : 'wild', (S.wild.bug ? t('A Bug crawled out of a failed command: ') : S.wild.fished ? t('Fished up with the {rod}: ', { rod: itemName(S.wild.fished) }) : '') + t('a {wild} (Lv. {level}) appeared', { wild: wildName(), level: S.wild.level }), S.wild.ghost ? null : S.wild.mon)
     // A ghost unknown is no mon seen
     if (!S.wild.ghost) markDex($, S.wild.key, { seen: S.nowMs }).catch((err) => logOnce($, err))

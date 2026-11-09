@@ -2,17 +2,20 @@ import { test, expect } from '../tests/kit.ts'
 import { BAND, paints, run, startedWith } from '../tests/helpers.ts'
 import { pane, startedWith as buddyStarted } from '../tests/buddy.ts'
 import { BERRIES, BERRY_SIZE, PACZEK } from './art.js'
-import { buddyRows, newBuddy } from './buddy.js'
+import { buddyRows, newBuddy, stepBuddies } from './buddy.js'
 import { dayKey } from './journal.js'
-import { bandRows, foeName, wildAt } from './layout.js'
-import { berryTop } from './motion.js'
+import { bandRows, foeName, gapRightOf, homeX, wildAt } from './layout.js'
+import { drawScene } from './band.js'
+import { SPRITES } from './frames.js'
+import { leavePane, sceneMoved } from './play/panes.js'
+import { berryTop, isWalking, step } from './motion.js'
 import { ROUTES } from './routes.js'
 import { idleBox } from './sprites.js'
 import { buddyFrame } from './scene.js'
 import { S } from './state.js'
 import { DEFAULT_LOOK, SKINS } from './trainer-art.js'
 import { heldBerryTop, ROD_COLORS, STAYS, walkAt, walkInTicksOf, walkRows, walkStamps, walkWidth } from './trainerwalk.js'
-import { callFeedWalk, callForCaught, callTrainerScene, FEED_WALK_GAP_MS, FEED_WALK_ODDS, stepTrainerWalk } from './play/trainerwalking.js'
+import { callFeedWalk, callForCaught, callTrainerScene, callTrainerWalk, FEED_WALK_GAP_MS, FEED_WALK_ODDS, stepTrainerWalk } from './play/trainerwalking.js'
 import { fishCommand, reelIn } from './play/fishing.js'
 import { displayName } from './names.js'
 
@@ -306,6 +309,33 @@ test("a catch a buddy makes in its row has you raise the ball in that row, a bud
   expect(S.trainerCalls[0].buddy).toBeUndefined()
 })
 
+test('your mon stands where it is while you are over, pacing or strolling, so it never walks over you', () => {
+  clear({ working: true, wander: true, wanderTarget: 5, x: 30, lastActive: 0, restUntil: 0 })
+  S.trainerWalk = { kind: 'catch', start: S.tick, stop: 15 }
+  for (let k = 0; k < 60; k++) {
+    step()
+    expect(S.x).toBe(30)
+  }
+  expect(isWalking()).toBe(false)
+  S.trainerWalk = null
+})
+
+test('a buddy stands where it is while you are over in its row, so it never walks over you, and strolls on once you go', () => {
+  clear()
+  const b = buddyFed()
+  b.food = null
+  b.crew = [{ ...b.crew[0], x: 34, target: 5, restUntil: 0 }]
+  S.trainerWalk = { kind: 'catch', buddy: 'squirtle', start: S.tick, stop: 20 }
+  for (let k = 0; k < 60; k++, S.tick++) {
+    stepBuddies()
+    expect(b.crew[0].x).toBe(34)
+  }
+  S.trainerWalk = null
+  b.crew = [{ ...b.crew[0], target: 5, restUntil: 0 }]
+  for (let k = 0; k < 60; k++, S.tick++) stepBuddies()
+  expect(b.crew[0].x).toBeLessThan(34)
+})
+
 // A line out at a place to fish, reeled in with random giving roll
 async function reeledAt(roll: number) {
   clear({ tick: 5000, sceneFills: true, lastFishAt: -Infinity, gyms: {}, claimedPick: null })
@@ -502,4 +532,102 @@ test("on Dyngus Day a buddy out splashes you on a walk, you flinching, and with 
   // Walking in, nothing flies yet
   clear({ nowMs: DYNGUS_DAY })
   expect(colorsOf(walkStamps(coffee, DEFAULT_LOOK, 10, 1)).has(S.ink.sweat)).toBe(false)
+})
+
+// Calls a high five and steps the walks a few ticks, as play/ticking.js does
+function highFiveCalled() {
+  callTrainerScene('highfive')
+  for (let k = 0; k < 5; k++) {
+    S.tick++
+    stepTrainerWalk()
+  }
+}
+
+test('you walk in only where the band draws you whole: a band shrunk to fit or a small one in half blocks keeps the call waiting', () => {
+  const was = { size: S.size, noImages: S.noImages, bandSurface: S.bandSurface }
+  try {
+    // Pikachu takes 11 rows, so a band of 10 shrinks to fit
+    for (const band of [{ maxRows: 10 }, { maxRows: 20, size: 'small', noImages: true, bandSurface: 'terminal' }]) {
+      clear({ crew: [], ...band })
+      highFiveCalled()
+      expect([S.trainerWalk, kinds()]).toEqual([null, ['highfive']])
+      Object.assign(S, { maxRows: Infinity, size: 'large' })
+      highFiveCalled()
+      expect(S.trainerWalk?.kind).toBe('highfive')
+    }
+    // A small band the desktop scales whole draws you, small as the mon
+    clear({ crew: [], maxRows: 20, size: 'small', noImages: true, bandSurface: 'desktop' })
+    highFiveCalled()
+    expect(S.trainerWalk?.kind).toBe('highfive')
+  } finally {
+    Object.assign(S, was)
+  }
+})
+
+test("the day's walk is claimed only by a session whose band draws it, left to the others till then", async () => {
+  const store: Record<string, any> = {}
+  const $ = { store: { get: async (key) => store[key] ?? null, set: async (key, value) => (store[key] = value) } }
+  clear({ crew: [], maxRows: 10, nowMs: new Date(2026, 10, 20, 8).getTime() })
+  await callTrainerWalk($)
+  expect([store.trainerWalks, kinds()]).toEqual([undefined, []])
+  S.maxRows = Infinity
+  await callTrainerWalk($)
+  expect([store.trainerWalks, kinds()]).toEqual([{ coffee: dayKey(S.nowMs) }, ['coffee']])
+})
+
+test('the scene moving between the pane and the band sends you off at once, the berry you bring falling, the calls waiting kept', () => {
+  const moves = [
+    () => {
+      S.paneShown = true
+      leavePane({ ui: { invalidate: () => {} } })
+    },
+    () => sceneMoved(),
+  ]
+  for (const move of moves) {
+    clear()
+    tossed()
+    callFeedWalk(null, COMES)
+    stepTrainerWalk()
+    S.tick = 10
+    stepTrainerWalk()
+    expect([S.trainerWalk?.kind, S.food.carried]).toEqual(['feed', true])
+    callTrainerScene('highfive')
+    move()
+    expect(S.trainerWalk).toBeNull()
+    S.tick = 11
+    stepTrainerWalk()
+    expect(S.food.carried).toBeUndefined()
+    expect(berryTop(S.food, 40)).toBe(-BERRY_SIZE)
+    // The high five still waiting comes once the strip is clear, as ever
+    expect(S.trainerWalk?.kind).toBe('highfive')
+  }
+})
+
+test('the band widens its strip for a big mon so you can walk in on its left, the desktop and the terminal alike; small sizes keep theirs', () => {
+  const el = new Proxy({}, { get: (_, k) => (props) => ({ k, props }) })
+  const was = { size: S.size, noImages: S.noImages }
+  try {
+    for (const surface of ['desktop', 'terminal']) {
+      for (const mon of ['snorlax', 'charizard', 'gyarados', 'pikachu']) {
+        clear({ crew: [], mon, size: 'large', noImages: true })
+        S.stats = { ...S.stats, [mon]: { xp: 30000, caught: true } }
+        drawScene(el, { surface, requestId: 'band' }, { maxRows: 20, bodyColumns: 120 })
+        S.x = homeX()
+        expect(S.columns).toBe(Math.max(40, SPRITES[mon].width + gapRightOf(mon) + walkWidth() + 4))
+        highFiveCalled()
+        expect(S.trainerWalk?.kind).toBe('highfive')
+        // On its left, a gap from it
+        expect(S.trainerWalk.stop + walkWidth() + 3).toBeLessThanOrEqual(S.x)
+      }
+      // A small band keeps the strip it had, and a band narrower than the strip takes what it has
+      clear({ crew: [], mon: 'snorlax', size: 'small' })
+      drawScene(el, { surface, requestId: 'band' }, { maxRows: 20, bodyColumns: 120 })
+      expect(S.columns).toBe(40)
+      clear({ crew: [], mon: 'snorlax', size: 'large' })
+      drawScene(el, { surface, requestId: 'band' }, { maxRows: 20, bodyColumns: 44 })
+      expect(S.columns).toBeLessThanOrEqual(44)
+    }
+  } finally {
+    Object.assign(S, was)
+  }
 })

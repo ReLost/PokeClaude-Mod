@@ -8,6 +8,9 @@ export const PIXEL_PX = 4
 // the scene instead
 export const SCENE_MAX_PX = 7.92
 export const DESKTOP_CELL_PX = 8
+// About how many CSS pixels a row of the desktop's text is tall, a little under its line, so
+// the rows counted for a picture's pixels are never too few
+export const DESKTOP_LINE_PX = 16
 // Image pixels per sprite pixel. The terminal scales the Image to its box, so sending
 // each pixel as a block keeps its edges sharp.
 export const IMAGE_UP = 4

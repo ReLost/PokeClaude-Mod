@@ -50,6 +50,7 @@ import { friendKey, friendsOf } from '../friends.js'
 import { giftCodeToSend, giftLine } from './gifting.js'
 import { cheerLine, thanksLine } from './kudos.js'
 import { itemName, t } from '../i18n.js'
+import { buttonRowCells, cellsOf } from '../cells.js'
 
 // How long a Restore waits for its Yes, and how long before a Yes counts, so a double click
 // on Restore can't restore
@@ -163,6 +164,10 @@ export function battleButtons(elements) {
   ]
 }
 
+// The columns Catch and Attack take side by side, so the band's column of meters is always as
+// wide and the mon beside it stays put as a battle comes and goes
+export const battleButtonsColumns = () => buttonRowCells([{ label: t('Catch') }, { label: t('Attack') }])
+
 // The buttons along the top of the mon's pane on the desktop: on its left the band above the
 // prompt, where the mon moves back to, and on its right the Pokédex, Box, and Journal tabs,
 // the Journal counting what's new, the settings, and the Trainer Card. They fold away under
@@ -171,6 +176,8 @@ export const BAND_BUTTON = { key: 'to-band', label: '⇩', tip: 'Band', plain: t
 export const UNFOLD_BUTTON = { key: 'fold-buttons', label: '⋯', plain: true }
 // In the band the tip shows under the arrow, so the mon and its meters beside it stay put
 export const PANE_BUTTON = { key: 'to-pane', label: '⇧', tip: 'Pane', tipBelow: true, plain: true }
+// Beside it, Professor Oak's news waiting in the pane, a 💬 and how many, its tip under it too
+export const OAK_BUTTON = { key: 'to-pane-oak', label: '💬', tip: 'Oak', tipBelow: true, plain: true }
 // The tab each of the pane's top buttons opens, its button left out while the tab is open
 const TAB_OF = {
   'open-dex': DEX_PANE_ID,
@@ -257,9 +264,6 @@ export function topButtons(elements) {
 // label's letters may draw wider than the columns counted
 export const framedColumns = (label) => cellsOf(label) + 6
 
-// The columns a label takes: two for an emoji, none for a variation selector, one for the rest
-const cellsOf = (label) => [...label].reduce((n, ch) => n + (ch.codePointAt(0) >= 0x1f000 ? 2 : ch.codePointAt(0) === 0xfe0f ? 0 : 1), 0)
-
 // A button's label as its icon, with what its brackets say, like "📓 3" for "📓 Journal (3)"
 function iconOf(label) {
   const said = label.match(/\(([^)]*)\)$/)?.[1]
@@ -287,12 +291,17 @@ async function openTab($, key) {
 // trade's, given the bag, naming the item it takes. Beside the mon's meters, where the column
 // is narrow, it names just the form it evolves into.
 export function evolveButtons(elements, bag, beside = false) {
+  const buttons = evolveSpecs(bag, beside)
+  return buttons ? buttonsClient(elements, 'evolve', buttons) : null
+}
+// The evolution buttons' own props, or null with none
+export function evolveSpecs(bag, beside = false) {
   const waiting = S.autoEvolve ? null : readyToEvolve()
   const ready = [...(waiting ? [{ into: waiting }] : []), ...stoneEvolutionsReady(bag)]
   if (ready.length === 0) return null
   const takes = (e) => (S.cozy || !(e.item || e.trade) ? '' : ' (' + (e.item ?? 'Link Cable') + ')')
   const label = (e) => (beside ? '✨ ' + displayName(e.into) : t('✨ Evolve into {mon}', { mon: displayName(e.into) }) + takes(e))
-  return buttonsClient(elements, 'evolve', ready.map((e) => ({ key: 'evolve-into-' + e.into, label: label(e), variant: 'primary' })))
+  return ready.map((e) => ({ key: 'evolve-into-' + e.into, label: label(e), variant: 'primary' }))
 }
 
 // On the desktop a meter that isn't full has a button beside it, pressed as /pokemon feed
@@ -312,10 +321,17 @@ export function careButtons(elements) {
 // On the desktop a click on a mon pets it, as its pet button does, and the pointer over it
 // shows its card. touch-client.js lies over the mon's image, in a Client for the same
 // reason the buttons are in one; left and right are the share of the image the mon takes.
-export function touchSpots({ Client }) {
-  return (name, left, right) =>
-    clientsDown() ? null : Client({ key: clientKey('touch-' + name), module: '../touch-client.js', width: '100%', height: '100%', props: { spots: [{ press: 'pet-' + name, left, right, card: monCard(name) }] } })
+// The band's picture is short and narrow, and a Client's card is cut to it, so there the
+// spot has no card, and band.js shows bandCard's line over the picture as the pointer is on it.
+export function touchSpots({ Client }, onBand = false) {
+  return (name, left, right) => {
+    if (clientsDown()) return null
+    const card = onBand ? [] : monCard(name)
+    return Client({ key: clientKey('touch-' + name), module: '../touch-client.js', width: '100%', height: '100%', props: { spots: [{ press: 'pet-' + name, left, right, card }] } })
+  }
 }
+// The band's card, one line: the mon's name and level and its HP, like "Pikachu, Lv. 31 · HP 72/72"
+export const bandCard = (name) => monCard(name).slice(0, 2).join(' · ')
 
 // A press on one of the desktop's buttons, by its key, sent on by its prefix to the part of
 // the mod it belongs to, each a function of its own, as the engine follows $ only into
@@ -393,7 +409,7 @@ export async function pressButton($, key) {
   }
   if (await openTab($, key)) return
   // A press from a button drawn before the mon moved does nothing
-  if ((key === 'to-band' && S.paneOn) || (key === 'to-pane' && !S.paneOn)) {
+  if ((key === 'to-band' && S.paneOn) || ((key === 'to-pane' || key === 'to-pane-oak') && !S.paneOn)) {
     replyToast($, (await paneCommand($)).text)
     return
   }

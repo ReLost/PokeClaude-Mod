@@ -57,14 +57,22 @@ export function applyImageMode() {
 }
 
 // The full-size frame, padded on the left and top to fill the zoomed box at its scale, so
-// every pixel keeps its shape in it
+// every pixel keeps its shape in it, the top's padding an even count of pixel rows, so the
+// glyphs' cells, two pixel rows each, stay on the rows of the pixels they stand over
 function fullFrame(zoom) {
-  const { at } = frameNow(true)
+  const { at, glyphs } = frameNow(true)
   const scene = sceneColumns()
+  const sceneRows = bandRows() * 2
   const width = Math.max(scene, Math.round(zoom.columns / zoom.scale))
-  const height = Math.max(bandRows() * 2, Math.round((zoom.rows * 2) / zoom.scale))
-  const [dx, dy] = [width - scene, height - bandRows() * 2]
-  return { at: (cx, py) => at(cx - dx, py - dy), width, height }
+  const tall = Math.max(sceneRows, Math.round((zoom.rows * 2) / zoom.scale))
+  const height = tall - ((tall - sceneRows) % 2)
+  const [dx, dy] = [width - scene, height - sceneRows]
+  // The glyphs' cells move with the frame
+  const moved = new Map([...glyphs].map(([cell, glyph]) => {
+    const [cx, cy] = cell.split(',').map(Number)
+    return [cx + dx + ',' + (cy + dy / 2), glyph]
+  }))
+  return { at: (cx, py) => at(cx - dx, py - dy), glyphs: moved, width, height }
 }
 
 // The last frame encoded, a color or -1 per full-size pixel, and its Image source
@@ -266,9 +274,12 @@ export function soloSvg(mon, attack, columns, rows) {
 export function svgNow() {
   const zoom = bandZoom()
   return onceATick('scene', isSmall() + ' ' + zoom?.columns + ' ' + zoom?.rows + ' ' + zoom?.scale, () => {
-    if (isSmall()) {
+    // A band drawn smaller than its scene, small or shrunk to fit a short band, sends the
+    // whole frame for the desktop to scale down, keeping the outlines and eyes a vote of
+    // pixels would lose
+    if (zoom && zoom.scale < 1) {
       const full = fullFrame(zoom)
-      return frameSvg(full.at, new Map(), full.width, full.height)
+      return frameSvg(full.at, full.glyphs, full.width, full.height)
     }
     const { at, glyphs, zoom: drawn } = frameNow()
     return frameSvg(at, glyphs, drawn.columns, drawn.rows * 2, underPanel(drawn))

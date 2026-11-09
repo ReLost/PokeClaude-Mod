@@ -13,7 +13,9 @@ claude plugin install pokemon-mod@local-mods
 ```
 
 Then start a session: Professor Oak welcomes you and helps you pick your partner. In the
-terminal, `/pokemon choose` does the same.
+terminal the band says the same in words, a line each: how to play, the difficulty, your name
+(`/pokemon name`), the language, and `/pokemon choose` for your partner. `/pokemon help` lists
+what to start with.
 
 > [!TIP]
 > In the terminal, it works best in kitty, Ghostty, or a recent iTerm2, which draw images, so the small band keeps every pixel. iTerm2 also needs images turned on in the `env` block of `~/.claude/settings.json`:
@@ -56,7 +58,9 @@ runs on what Claude does, and what's left for you takes a click.
 
 Professor Oak welcomes you in the mon's pane, asks how you'd like to play and what your name
 is, lets you make your trainer, has you pick a difficulty, and has you pick your partner:
-Bulbasaur, Charmander, or Squirtle, each showing off its move in turn.
+Bulbasaur, Charmander, or Squirtle, each showing off its move in turn. In the terminal the
+same comes as commands, and your trainer gets a look rolled at random, `/pokemon look roll`
+rolling another of the same gender, the one before kept as a preset.
 
 ### Your trainer
 
@@ -105,8 +109,10 @@ loses nothing: what one mode sets aside waits for you in the others.
 
 ![A few mons: Bulbasaur, Charmander, Squirtle, Pikachu, Eevee, Dragonair, and a shiny Gengar](docs/box.svg)
 
-Your mon walks beside the transcript and acts out what Claude does. Pet it and feed it now and
-then, and it grows with every answered turn, until one day it evolves. Each kind has a favorite
+Your mon walks beside the transcript and acts out what Claude does. Its buddies show and play
+in rows under it in the Pokémon pane, on the desktop or with `/pokemon pane`; the band above
+the prompt shows your mon alone. Pet it and feed it now and then, and it grows with every
+answered turn, until one day it evolves. Each kind has a favorite
 berry for you to find, a mon fond of you learns tricks to play as you pet it, and every year to
 the day after you met, a buddy brings it a cake. Standing idle, it now and then shows off its
 type: embers for Fire, rising bubbles for Water, a Ghost fading to half, snowflakes for Ice.
@@ -117,7 +123,7 @@ type: embers for Fire, rising bubbles for Water, a Ghost fading to half, snowfla
 
 A new save starts with your mon alone. Everything you do earns Trainer XP, and each level opens
 something new, with an emblem that grows along. `/pokemon trainer` lists every level and what
-it opens, and the Today strip names what the next one brings.
+it opens, and the Today strip, or `/pokemon today`, names what the next one brings.
 
 ### Professor Oak
 
@@ -126,14 +132,19 @@ it opens, and the Today strip names what the next one brings.
 Professor Oak stands under the scene of the Pokémon tab with news as it comes: each Trainer
 level and each tab it opens, Fast Travel, each key item, rod, and badge with its TM, the story's
 rewards, and the Hall of Fame, each with a button to the tab it's about. His news waits its
-turn, Got it bringing the next. The first time something happens, like the rain, a Bug, a bite
-on the line, or a mon ready to be a buddy, he tells you once what it means, and each tab greets
-a new trainer with a word on what it's for.
+turn right under your mon, Got it bringing the next; while your mon is on the desktop's band, a
+💬 beside its ⇧ counts what waits. The first time something happens, like the rain, a Bug, a
+bite on the line, or a mon ready to be a buddy, he tells you once what it means, and each tab
+greets a new trainer with a word on what it's for.
 
 Early each week he calls about the week gone by: the kinds you caught, your Pokédex's count,
 and a hint of what's still missing and where to look. As your Pokédex passes 10, 25, 50, 75,
 100, 125, and 151 kinds, he rates it. Everything he tells is kept as his notes, under 📜 Notes
 beside his buttons, in the Journal's Oak filter, and with `/pokemon oak`.
+
+In the terminal, with no row under the scene, he tells his news in toasts instead, one at a
+time, naming the commands where the desktop has a tab or a button, and the tips, a Trainer
+level's toast, and a new trainer's first wild battles name them too.
 
 ### Gyms
 
@@ -165,7 +176,8 @@ at, for its wild Pokémon and fishing, and the story and the errands waiting the
 
 At some places someone asks for a hand: fossils to dig out, a few rocks to find, mons to care
 for, a clean fight to prove yourself. They stand under your mon with what they say, and their
-task moves on with your work, on any day. They thank you with a fossil to bring back to life,
+task moves on with your work, on any day. Point at them on the desktop to see what they ask
+and what they give for it. They thank you with a fossil to bring back to life,
 or a mon of their own, which waits under your mon for 🎁 Take or `/pokemon pick`. Traders at a
 few places swap a mon of theirs for one of yours, as in Red and Blue, asking first, and as in
 Yellow the three starters come as gifts along the way. The Bag tells who still waits, and where.
@@ -200,7 +212,10 @@ Lv. 15 to 18 at the top Trainer level, 10, and they join your box at the level y
 Your mon finds an Egg now and then, and every tool call that works is a step toward hatching
 it. What's inside stays a secret until it does, but the shell tells how rare it is, and the
 rarer ones are yours to discover. An uncommon or rare Egg given while you carry one, by
-Professor Oak or in a present, waits in line and starts as soon as yours hatches.
+Professor Oak or in a present, waits in line, told in the Bag, and starts as soon as yours
+hatches. On the desktop the Egg and the mon just out of it stand at the band's left end, beside
+a present and the person of an errand while the band is wide enough for them all, someone
+waiting on your pick staying longer than a present.
 
 ### The Bag
 
@@ -250,7 +265,8 @@ few key items speak Polish too, while mons, moves, and places keep their names.
 
 ## Commands
 
-Every command starts with `/pokemon`, like `/pokemon feed`, and `/pokemon help` lists them all.
+Every command starts with `/pokemon`, like `/pokemon feed`. `/pokemon help` lists the ones to
+start with, and `/pokemon help all` every one, a 🔒 on those your Trainer level still keeps shut.
 On the desktop most of them also have a tab or a button. For the fine print, see
 [every command in detail](docs/HOW-IT-WORKS.md#every-command-in-detail).
 
@@ -265,7 +281,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `sleep` | Tuck it in so its meters drain slower, or wake it |
 | `stats` | Its level, XP, evolution, meters, and friendship, and once found its favorite berry and tricks |
 | `nickname <name>` | Give it a nickname |
-| `buddy <mon>`, `buddy off [mon]` | Show a mon of Lv. 30+ beside yours, one of your party's five, or put one or all away. A buddy comes over to your mon's strip now and then to play a game, most often one of its type or your mon's, or one their two types make together, like a kite for Electric and Flying or a tower of stones for Rock and Ground, spar, or bring a gift, and to cheer, comfort, and greet, with auto feed on brings your mon its berry, gets the half of each berry your mon drops for it, split with another buddy out, naps under it, and cheers it on in a fight, each buddy adding 10% to its moves. With two buddies out, now and then both come together for tag, a ring dance, or a ball passed round a triangle. Every game they finish grows their bond: at 10 they dance, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon one of its moves now and then |
+| `buddy <mon>`, `buddy off [mon]` | Show a mon of Lv. 30+ beside yours in the Pokémon pane, one of your party's five, or put one or all away. Buddies show and play in the pane only, never on the band. A buddy comes over to your mon's strip now and then to play a game, most often one of its type or your mon's, or one their two types make together, like a kite for Electric and Flying or a tower of stones for Rock and Ground, spar, or bring a gift, and to cheer, comfort, and greet, with auto feed on brings your mon its berry, gets the half of each berry your mon drops for it, split with another buddy out, naps under it, and cheers it on in a fight, each buddy adding 10% to its moves. With two buddies out, now and then both come together for tag, a ring dance, or a ball passed round a triangle. Every game they finish grows their bond: at 10 they dance, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon one of its moves now and then |
 | `center` | Get its HP back at a Pokémon Center |
 | `revive [mon]` | Take a fainted mon to a Pokémon Center |
 | `evolve [mon]`, `stop` | Evolve with a stone, a trade, or friendship, pick what Eevee becomes, or cancel |
@@ -323,11 +339,13 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | Command | What it does |
 | --- | --- |
 | `journal` | What happened to your mons lately, with a summary of each day and week |
-| `oak` | Professor Oak's notes: everything he told you, newest first |
+| `oak` | Professor Oak's notes: everything he told you, newest first; in the terminal he tells each in a toast as it comes |
+| `today` | The day at a glance, as the desktop's Today strip: today's place, the quests, your streak, the errands and the story under way, and your next Trainer level |
+| `name <name>` | Your name, for your Trainer Card, your friend codes, gifts, and trades |
 | `year` | Your year so far, in review |
 | `trainer` | Your Trainer level, your XP, and what each level opens |
-| `look` | Make your trainer in a tab of its own on the desktop, and keep up to six looks as presets; outfits earned add choices |
-| `news` | What the latest updates added |
+| `look [roll\|boy\|girl]` | Make your trainer in a tab of its own on the desktop, and keep up to six looks as presets; outfits earned add choices. Elsewhere `look roll` rolls a new look of the same gender, keeping the one before as a preset while there's room, and `look boy` or `look girl` picks the gender |
+| `news`, `news all` | What the latest update added, or every update; in the terminal a toast tells an update once |
 | `backup`, `restore [backup]`, `check` | Back up the save into `~/.claude/pokemon-mod-backups`, bring a backup back, or look the save over: its mons, its Pokédex, and its backups. The Settings tab's Save section does the same with buttons, a Restore asking a Yes first, and each new version of the mod first keeps the save as it was, as `before-<version>` |
 
 <details>
@@ -335,7 +353,8 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 
 | Command | What it does |
 | --- | --- |
-| `settings` | Every setting; on the desktop a tab with a button for each |
+| `settings` | Every setting; on the desktop a tab with a button for each, and in the terminal a list marking what's 🔒 and what only the desktop uses |
+| `help`, `help all` | The commands to start with, or every one |
 | `language en`, `language pl` | The language the mod speaks: English, or Polish |
 | `toasts all`, `toasts important` | Every toast, or only the important ones: a catch, a level, an evolution, a badge, the story |
 | `focus 30`, `focus 60`, `focus 120`, `focus off` | No wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, for 30, 60, or 120 minutes |

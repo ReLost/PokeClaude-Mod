@@ -9,6 +9,7 @@ import { S } from '../state.js'
 import { oakExplains } from './lore.js'
 import { LOOK_PANE_ID, openLookPane, tabsChanged } from './panes.js'
 import { replyToast } from './toasts.js'
+import { onDesktop } from '../surface.js'
 import { t } from '../i18n.js'
 
 export const PRESETS_MOST = 6
@@ -141,9 +142,70 @@ async function pressNow($, key) {
   $.ui.invalidate('ui.render')
 }
 
-// /pokemon look: the creator, on the desktop
-export async function lookCommand($) {
-  if (S.bandSurface !== 'desktop') return { text: t('Your trainer is made on the desktop: /pokemon look there opens it in a tab.') }
-  await lookInTurn(() => editLook($))
-  return { text: t('Make your trainer in the Your Trainer tab.') }
+// A look rolled at random and kept, as a session with no creator to make one in has it, the
+// gender of the look before, if any, kept
+async function rollLook($, before) {
+  const rolled = randomLook(Math.random, outfitsEarned())
+  S.look = before ? { ...rolled, build: before.build } : rolled
+  await saveLook($)
+  $.ui.invalidate('ui.render')
+}
+
+// A terminal's session settled with no look saved, as a save from before trainers had one, rolls
+// one, so your trainer walks on there too; read again in its turn, so a look another session
+// saved meanwhile stays
+export function lookForTerminal($) {
+  return lookInTurn(async () => {
+    if (S.choosing || lookOf(await $.store.get('trainerLook'))) return
+    await rollLook($, null)
+  })
+}
+
+// The look worn kept as a preset before a roll replaces it, while there's room: what became of
+// it, 'kept', 'preset' as one already, or 'replaced' with the presets full
+async function keepBefore($, look) {
+  if ([...builtInPresets().map((p) => p.look), ...S.lookPresets].some((p) => sameLook(p, look))) return 'preset'
+  if (S.lookPresets.length >= PRESETS_MOST) return 'replaced'
+  S.lookPresets = [...S.lookPresets, look]
+  await $.store.set('lookPresets', S.lookPresets)
+  return 'kept'
+}
+// /pokemon look roll: the look as saved now kept, then a new one rolled, its gender kept; what
+// became of the one before, or 'none' with none
+async function rollAgain($) {
+  await readLook($)
+  const before = lookOf(await $.store.get('trainerLook'))
+  const kept = before ? await keepBefore($, before) : 'none'
+  await rollLook($, before)
+  return kept
+}
+
+// /pokemon look boy|girl: the gender picked, the rest of the look kept
+async function pickBuild($, build) {
+  await readLook($)
+  S.look = { ...lookMade(), build }
+  await saveLook($)
+  $.ui.invalidate('ui.render')
+}
+
+const ROLLED = {
+  none: 'Your trainer has a new look! /pokemon look roll rolls another.',
+  kept: 'Your trainer has a new look, the same gender! The look before is kept as a preset, to wear again on the desktop. /pokemon look roll rolls another.',
+  preset: 'Your trainer has a new look, the same gender! The look before is one of your presets already. /pokemon look roll rolls another.',
+  replaced: 'Your trainer has a new look, the same gender! Your presets are full, so the look before is replaced. /pokemon look roll rolls another.',
+}
+
+// /pokemon look: the creator, on the desktop; elsewhere, with no creator, how looks are made
+// there, /pokemon look roll rolling a new one, and boy or girl picking the gender anywhere
+export async function lookCommand($, typed = '') {
+  if (typed === 'boy' || typed === 'girl') {
+    await lookInTurn(() => pickBuild($, typed))
+    return { text: t(typed === 'boy' ? 'Your trainer is a boy now.' : 'Your trainer is a girl now.') }
+  }
+  if (onDesktop()) {
+    await lookInTurn(() => editLook($))
+    return { text: t('Make your trainer in the Your Trainer tab.') }
+  }
+  if (typed !== 'roll') return { text: t('Your trainer is made on the desktop, where /pokemon look picks each part. Here /pokemon look roll rolls a new look, the same gender, and /pokemon look boy or girl picks the gender.') }
+  return { text: t(ROLLED[await lookInTurn(() => rollAgain($))]) }
 }

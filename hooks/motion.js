@@ -44,7 +44,7 @@ const awaitedFood = () => (S.food?.carried && S.visitor?.buddy ? null : S.food)
 // Pacing while working is handled in step().
 function idleTarget() {
   if (awaitedFood()) return S.food.eatStart === null && !S.food.carried ? foodTarget() : S.x
-  if (isAsleep() || isHopping() || isPetted()) return S.x
+  if (isAsleep() || isHopping() || isPetted() || trainerOver()) return S.x
   // A buddy come over to play finds it at home, the ball between them, or for hide-and-seek
   // where there's room behind it
   if (S.visitor?.buddy && !leadWild()) return S.visitor.leadAt ?? homeX()
@@ -53,8 +53,11 @@ function idleTarget() {
 }
 
 // It paces while Claude works, unless a foe is on its way or a buddy has come to play, when it
-// keeps home
-const isPacing = () => S.working && !leadWild() && !S.visitor?.buddy
+// keeps home, or your trainer is over, when it stands where it is
+const isPacing = () => S.working && !leadWild() && !S.visitor?.buddy && !trainerOver()
+// Your trainer on its strip, stood beside it from where it was, so it stays there, never walking
+// over them to hide them behind it
+const trainerOver = () => Boolean(S.trainerWalk && !S.trainerWalk.buddy)
 
 export function isWalking() {
   if (S.attack || isAlerted() || isFlinching() || isDown() || S.leadStill) return false

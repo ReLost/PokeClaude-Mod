@@ -1,6 +1,17 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.83.0
+  "The terminal is a full way to play: Professor Oak speaks in toasts, tips and his words name the commands, your trainer gets a look of their own (/pokemon look roll for another), and the welcome tells the ways to play, your name, and the difficulty.":
+    "Terminal to pełnoprawny sposób gry: Profesor Oak mówi w komunikatach, podpowiedzi i jego słowa podają komendy, Twój trener dostaje własny wygląd (/pokemon look roll losuje inny), a powitanie mówi o trybach gry, Twoim imieniu i poziomie trudności.",
+  "New commands: /pokemon name gives your trainer a name, /pokemon today shows your day, /pokemon help is short with /pokemon help all for the rest, and /pokemon news shows the latest update.":
+    "Nowe komendy: /pokemon name nadaje imię Twojemu trenerowi, /pokemon today pokazuje Twój dzień, /pokemon help jest krótkie, a resztę ma /pokemon help all, zaś /pokemon news pokazuje najnowszą aktualizację.",
+  "The desktop band shows more and fits better: the Egg, the mon just hatched, a present, and the person of an errand at its left end, a tip on what they ask as you point at them, a short card for your mon, Oak's news counted beside ⇧, sharper big mons, and today's place running behind it all.":
+    "Pasek na pulpicie pokazuje więcej i lepiej się mieści: Jajko, świeżo wyklutego mona, prezent i osobę z zadaniem przy lewej krawędzi, dymek z tym, o co prosi, gdy najedziesz na nią kursorem, krótką kartę Twojego mona, licznik wiadomości Oaka obok ⇧, ostrzejsze duże mony i dzisiejsze miejsce w tle na całej szerokości.",
+  "Your trainer raises the ball in a buddy's row when the buddy made the catch, and buddies and your mon stay put while your trainer is over. The Eggs waiting their turn are listed in the Bag.":
+    "Twój trener unosi piłkę w rzędzie buddy'ego, gdy to buddy złapał mona, a buddy i Twój mon stoją w miejscu, gdy trener jest obok. Jajka czekające na swoją kolej widać w Plecaku.",
+  "Your mon warns you once when it gets hungry or lonely with its auto off, plus fixes from two full checks of the mod.":
+    "Twój mon raz daje znać, gdy jest głodny albo samotny, a jego auto jest wyłączone, a do tego poprawki z dwóch pełnych przeglądów moda.",
   // 0.82.0
   "Your trainer now and then brings the berry over when you feed your mon or a buddy, reels in a bite with a fishing rod in the colors of the rod in hand, eats a pączek on Fat Thursday, and splashes water from a bucket on Dyngus Day. A catch a buddy makes in its row has your trainer raise the ball there.":
     "Twój trener od czasu do czasu sam przynosi jagodę, gdy karmisz mona albo buddy'ego, przy braniu wyciąga rybę wędką w kolorach tej, którą masz w plecaku, w Tłusty czwartek je pączka, a w Śmigus-dyngus chlapie wodą z wiadra. Gdy mona złapie buddy w swoim rzędzie, trener unosi piłkę właśnie tam.",

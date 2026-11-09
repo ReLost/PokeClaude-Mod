@@ -202,6 +202,25 @@ test('on the desktop band a present stands beside the Egg with its Open button, 
   expect(textOf(nodesOf(await band.drawn()))).toMatch(/Inside: an? .+!/)
 })
 
+test('on the desktop band the mon just hatched stands a while at its left end in the Egg\'s place, named under it', async ($, on) => {
+  on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
+  const { clock } = await startedWith($, on, { pane: false, egg: { ...PIDGEY_EGG, steps: 300, ready: true } })
+  const band = await $.ui.mount({
+    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  })
+  await clock.advance(100)
+  await band.press({ key: 'hatch-egg', in: 'hatch' })
+  await clock.advance(4000)
+  const shown = nodesOf(await band.drawn())
+  const hatched = shown.find((n) => (n.key ?? propsOf(n).key) === 'band-hatched')
+  expect(nodesOf(hatched).some((n) => n.type === 'Svg' && propsOf(n).alt === 'Pidgey')).toBe(true)
+  expect(textOf(nodesOf(hatched))).toBe('Pidgey!')
+  expect(shown.some((n) => (n.key ?? propsOf(n).key) === 'band-egg')).toBe(false)
+  await clock.advance(6000)
+  expect(nodesOf(await band.drawn()).some((n) => (n.key ?? propsOf(n).key) === 'band-hatched')).toBe(false)
+})
+
 test('with room in the desktop pane, the Egg gets a row of its own, with a bar and words but no numbers', async ($, on) => {
   const { clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, steps: 150 } })
   const view = await mountPane($)
@@ -396,7 +415,9 @@ const EEVEE_EGG = { mon: 'eevee', key: 'eevee', tier: 'rare', variant: 'default'
 
 test('as the Egg carried hatches, the next Egg waiting in line starts at once, a rare one first, then the oldest', async ($, on) => {
   const { saved, toasts, clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, steps: 300, ready: true }, eggsWaiting: [ONIX_EGG, EEVEE_EGG, 'garbage'] })
-  expect(await run($, 'stats')).toContain("It's ready to hatch! 2 more Eggs are waiting.")
+  expect(await run($, 'stats')).toContain("It's ready to hatch!")
+  expect(await run($, 'stats')).not.toContain('waiting')
+  expect(await run($, 'bag')).toContain('🥚 2 Eggs wait their turn, each starting as the one you carry hatches.')
   expect(await run($, 'hatch')).toBe('Oh? The Egg is hatching!')
   await clock.advance(4000)
   expect(saved.stats.pidgey).toBeDefined()
@@ -405,7 +426,8 @@ test('as the Egg carried hatches, the next Egg waiting in line starts at once, a
   // Told with the hatch's item, as the toasts of a burst go out together
   await clock.advance(2000)
   expect(toasts).toContain('The next Egg waiting starts to hatch as you work.')
-  expect(await run($, 'stats')).toContain('It looks like it will take a while to hatch. 1 more Egg is waiting.')
+  expect(await run($, 'stats')).toContain('It looks like it will take a while to hatch.')
+  expect(await run($, 'bag')).toContain('🥚 1 Egg waits its turn, starting as the one you carry hatches.')
   // The last one waiting starts as that one hatches in turn
   saved.egg = { ...EEVEE_EGG, steps: 800, ready: true }
   expect(await run($, 'hatch')).toBe('Oh? The Egg is hatching!')
@@ -413,7 +435,7 @@ test('as the Egg carried hatches, the next Egg waiting in line starts at once, a
   expect(saved.stats.eevee).toBeDefined()
   expect(saved.egg).toEqual(ONIX_EGG)
   expect(saved.eggsWaiting).toEqual([])
-  expect(await run($, 'stats')).not.toContain('waiting')
+  expect(await run($, 'bag')).not.toContain('waiting')
 })
 
 test('an Egg waiting with none carried, as a restore can leave it, starts at the next answered turn, and no Egg is found over it', async ($, on) => {
@@ -424,11 +446,16 @@ test('an Egg waiting with none carried, as a restore can leave it, starts at the
   expect(saved.eggTurns).toBe(39)
 })
 
-test("the Egg's row counts the Eggs waiting in line in its title", async ($, on) => {
+test("the Egg's row shows the Egg alone, the Eggs waiting in line told in the Bag", async ($, on) => {
   const { clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, steps: 150 }, eggsWaiting: [ONIX_EGG] })
   const view = await mountPane($)
   await clock.advance(100)
-  expect(textOf(nodesOf(await view.drawn()))).toContain('Egg, 1 more waiting')
+  // The pane's Egg row titled Egg alone, as it was ", 1 more waiting" before
+  const row = nodesOf(await view.drawn()).find((n) => (n.key ?? n.props?.key) === 'egg-row')
+  expect(textOf(nodesOf(row))).toContain('Egg')
+  expect(textOf(nodesOf(row))).not.toContain('waiting')
+  expect(await run($, 'stats')).not.toContain('waiting')
+  expect(await run($, 'bag')).toContain('🥚 1 Egg waits its turn, starting as the one you carry hatches.')
 })
 
 test("gen 2's babies are uncommon Eggs of their own, the ones not caught first, and a parent's Egg hatches the parent", () => {

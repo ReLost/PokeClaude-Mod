@@ -5,7 +5,7 @@
 import { hpOf } from '../hp.js'
 import { partyList } from '../team.js'
 import { BUBBLE_SPAN } from '../art.js'
-import { buddyNamed } from '../buddy.js'
+import { buddyNamed, endBuddyVisits } from '../buddy.js'
 import { boxOf, CARD_KEYS, hearts } from '../card.js'
 import { TICK_MS } from '../constants.js'
 import { dailyLine, monOfDay } from '../daily.js'
@@ -238,9 +238,19 @@ export async function widthCommand($, wanted) {
 export function leavePane($) {
   if (!S.paneShown) return
   S.paneShown = false
+  sceneMoved()
   for (const b of S.buddies) b.shown = false
   S.bandId = null
   $.ui.invalidate('ui.render')
+}
+
+// The scene moved between the pane and the band, its strip laid out anew. Buddies show in the
+// pane alone, so every visit of theirs ends, as one cut short, and you walking in, placed for
+// the strip left behind, are gone at once; a berry either brought falls from the sky, and the
+// calls still waiting keep their turn.
+export function sceneMoved() {
+  endBuddyVisits()
+  S.trainerWalk = null
 }
 
 // A session starting with the mon on the band, or the desktop joining it, says so on the

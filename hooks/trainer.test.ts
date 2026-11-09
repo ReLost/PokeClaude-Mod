@@ -1,5 +1,5 @@
 import { test, expect, mock } from '../tests/kit.ts'
-import { BAND, PANE, run, startedWith, THEIRS, toastsOf } from '../tests/helpers.ts'
+import { BAND, oakSaid, PANE, run, startedWith, THEIRS, toastsOf } from '../tests/helpers.ts'
 import { movedDay } from './starters.js'
 import { S } from './state.js'
 import { DEFAULT_LOOK } from './trainer-art.js'
@@ -9,6 +9,7 @@ import { nextToEarn } from './play/outfits.js'
 import { firstStarter } from './gyms.js'
 import { DEX } from './dex.js'
 import { homeX } from './layout.js'
+import { rowsOf } from './sprites.js'
 
 const answer = ($) => $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 1000, isAborted: false, reason: 'answer' })
 const HINT = 'Choose your partner: /pokemon choose bulbasaur, charmander, or squirtle.'
@@ -149,7 +150,7 @@ test("a save started with the welcome hears each tip the first time it comes up,
   await $.ui.mount({ ...BAND, surface: 'terminal' })
   await run($, 'choose charmander')
   expect(saved.tutorial).toBe(true)
-  expect(toasts.filter((t) => t.startsWith('💡 '))).toEqual(['💡 Click Charmander to pet it, and the berry by its meters feeds it. Keep both meters up and it stays happy.'])
+  expect(toasts.filter((t) => t.startsWith('💡 '))).toEqual(["💡 Charmander's meters are its food and its happiness: /pokemon feed and /pokemon pet fill them. Keep both up and it stays happy."])
   await run($, 'birthday skip')
   // The band draws the scene once the partner is chosen
   await clock.advance(1000)
@@ -405,7 +406,7 @@ test("in Cozy mode a wild mon arriving is told, with the tip worded for Cozy mod
   expect(await run($, 'wild rattata')).toBe('A wild Rattata is on its way.')
   await clock.advance(10000)
   expect(toasts.filter((t) => t.startsWith('A wild Rattata'))).toHaveLength(1)
-  expect(toasts.some((t) => t.startsWith('💡 Your work wears wild mons down. Once one is worn out, Catch it with a ball, or auto catch throws one for you.'))).toBe(true)
+  expect(toasts.some((t) => t.startsWith('💡 Your work wears wild mons down. Once one is worn out, /pokemon catch throws a ball, and with /pokemon autocatch on, one is thrown for you.'))).toBe(true)
   expect(saved.tipsSeen).toEqual(['wild'])
 })
 
@@ -540,15 +541,17 @@ test("five clicks on the empty spot under the starters' buttons bring Pikachu to
 })
 
 test('a walk comes only while the band has the rows for it, and ends as the band loses them', () => {
-  Object.assign(S, { tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, maxRows: walkRows() - 1 })
+  // The rows for you and the mon both, so the band draws you at its own size
+  const rows = Math.max(walkRows(), rowsOf('pikachu'))
+  Object.assign(S, { tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, size: 'large', crew: [], maxRows: rows - 1 })
   callTrainerScene('catch')
   stepTrainerWalk()
   expect(S.trainerWalk).toBeNull()
   expect(S.trainerCalls.map((c) => c.kind)).toEqual(['catch'])
-  S.maxRows = walkRows()
+  S.maxRows = rows
   stepTrainerWalk()
   expect(S.trainerWalk).toMatchObject({ kind: 'catch' })
-  S.maxRows = walkRows() - 1
+  S.maxRows = rows - 1
   stepTrainerWalk()
   expect(S.trainerWalk).toBeNull()
   S.maxRows = Infinity
@@ -760,14 +763,15 @@ test('the Pokédex is rated as its count passes 10, 25, 50, 75, 100, 125, and 15
   const saved: Record<string, any> = { mon: 'pikachu', stats: { pikachu: { xp: 1000, caught: true } }, dex: caught }
   const { clock } = await startedWith($, on, saved, MONDAY)
   await clock.advance(31000)
-  expect((saved.oakNews ?? []).filter((news) => String(news).startsWith('rating:'))).toEqual([expect.stringMatching(/^rating:75:/)])
+  // Told in a toast in a terminal, once the session settles, and kept in his notes
+  expect(oakSaid(saved).filter((said) => / kinds?!/.test(said))).toEqual([expect.stringMatching(/^75 kinds!/)])
   expect(saved.dexRated).toBe(75)
   expect(await run($, 'oak')).toMatch(/^Professor Oak's notes, newest first:\n  11-09 09:0\d  75 kinds! That's half of Kanto\./)
 })
 
-test("/pokemon oak says when Professor Oak has told nothing yet", async ($, on) => {
+test("/pokemon oak says when Professor Oak has told nothing yet, his news coming in toasts in a terminal", async ($, on) => {
   await startedWith($, on, { mon: 'pikachu', stats: { pikachu: { xp: 1000, caught: true } } }, 0)
-  expect(await run($, 'oak')).toBe('Professor Oak has told you nothing yet. His news comes under the scene as you play.')
+  expect(await run($, 'oak')).toBe('Professor Oak has told you nothing yet. His news comes in a toast as you play, and waits here for you.')
 })
 
 test("the welcome's top right corner switches the language, Professor Oak speaking Polish at once", async ($, on) => {

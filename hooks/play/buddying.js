@@ -20,6 +20,7 @@ import { partyList } from '../team.js'
 import { loadPartyPicks } from './loading.js'
 import { tip } from './tips.js'
 import { logOnce } from './errors.js'
+import { bySurface } from '../surface.js'
 import { t } from '../i18n.js'
 
 export const PET_LINES = ['loves it', 'wiggles happily', 'leans into your hand', 'does a little hop', 'looks very pleased']
@@ -40,7 +41,9 @@ export async function playCommand($, wanted = '') {
 export async function buddyCommand($, wanted) {
   if (!wanted) {
     if (S.buddies.length === 0) return { text: t('No buddies yet. /pokemon buddy <mon> picks one of Lv. {level} or more from your box.', { level: BUDDY_LEVEL }) }
-    const lines = S.buddies.map((b) => fullNameOf(b.name) + ', Lv. ' + levelOf(b.name) + (b.shown ? '' : ', ' + t('waiting for room in the pane')))
+    // Buddies show in the Pokémon pane alone, so while the band shows the mon, they wait there
+    const waiting = S.paneShown ? t('waiting for room in the pane') : t('out in the Pokémon pane, which /pokemon pane opens')
+    const lines = S.buddies.map((b) => fullNameOf(b.name) + ', Lv. ' + levelOf(b.name) + (b.shown ? '' : ', ' + waiting))
     return { text: t('Your buddies, under {name}:', { name: nameOf(S.mon) }) + '\n' + lines.join('\n') + '\n' + t('/pokemon buddy off <mon> puts one away.') }
   }
   if (wanted === 'off') {
@@ -72,6 +75,7 @@ export async function buddyCommand($, wanted) {
   if (full) return { text: t('Your party is full at {size}, and a buddy is one of it. /pokemon party remove <mon> makes room.', { size: CREW_SIZE }) }
   if (S.partyPicks && !S.partyPicks.includes(wanted)) await $.store.set('partyPicks', (S.partyPicks = [...S.partyPicks, wanted]))
   await addBuddy($, wanted)
+  if (!S.paneShown) return { text: t('{name} comes out to keep {mon} company in the Pokémon pane, which /pokemon pane opens.', { name: nameOf(wanted), mon: nameOf(S.mon) }) }
   return { text: t('{name} comes out to keep {mon} company.', { name: nameOf(wanted), mon: nameOf(S.mon) }) }
 }
 
@@ -98,7 +102,7 @@ async function addBuddy($, name) {
   await saveRecords($, [name])
   S.buddies = [...S.buddies, newBuddy(name)]
   await $.store.set('buddies', S.buddies.map((b) => b.name))
-  tip($, 'buddy', t('A buddy walks in a row of its own, earns a tenth of the XP your mon does, and now and then comes over to play.')).catch((err) => logOnce($, err))
+  tip($, 'buddy', t(bySurface('A buddy walks in a row of its own, earns a tenth of the XP your mon does, and now and then comes over to play.', 'A buddy walks in a row of its own in the Pokémon pane, which /pokemon pane opens, earns a tenth of the XP your mon does, and now and then comes over to play.'))).catch((err) => logOnce($, err))
   $.ui.invalidate('ui.render')
 }
 

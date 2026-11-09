@@ -28,11 +28,11 @@ import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDead, isDown, isFainted, isGone, isTuckedIn, markActive } from '../status.js'
 import { gardenOf, gardenText } from '../garden.js'
 import { takeGardenBerry } from './garden.js'
-import { newsText } from '../news.js'
-import { isOpen, roadmapLines, shutReply } from '../trainerlevel.js'
+import { latestNewsText, newsText } from '../news.js'
+import { isOpen, lockedAt, OPENED_BY, roadmapLines, shutReply } from '../trainerlevel.js'
 import { lookCommand } from './looking.js'
 import { trainerLevelCommand } from './trainerlevel.js'
-import { andList, boxText, dexText, HELP, helpText, OPTIONS, orList, settingsText, statsText } from '../texts.js'
+import { andList, boxText, dexText, HELP, helpText, orList, settingsText, startHelpText, statsText, WHILE_CHOOSING } from '../texts.js'
 import { isHere } from '../wild.js'
 import { runOn } from '../workdays.js'
 import { yearText, yearView } from '../yearly.js'
@@ -53,12 +53,13 @@ import { tradeCommand } from './trading.js'
 import { binRelease, takeBackCommand } from './releasing.js'
 import { changeBag } from './bag.js'
 import { mapCommand, placeCommand, travelCommand } from './routing.js'
-import { guideCommand, oakNotesOf } from './guide.js'
+import { guideCommand, noteWords, oakNotesOf, withIntro } from './guide.js'
 import { loadedWithin } from './loaded.js'
 import { daycarePair, hatchCommand } from './hatching.js'
 import { openCommand, presentCommand } from './presents.js'
 import { centerCommand, killCommand, nuzlockeCommand, reviveCommand, stillHealing } from './health.js'
-import { chooseHint, chooseStarter } from './onboarding.js'
+import { chooseHint, chooseStarter, nameCommand } from './onboarding.js'
+import { todayCommand } from './today.js'
 import {
   openBagPane, openBoxPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openNewsPane, openSettingsPane, openYearPane, paneCommand, panesChanged, widthCommand, yearSave,
 } from './panes.js'
@@ -83,13 +84,22 @@ import { FOCUS_MINUTES } from '../focus.js'
 import { photoCommand } from './photo.js'
 import { LANGUAGES, t } from '../i18n.js'
 import { registerCommand, retitleTabs } from './panes.js'
+import { bySurface } from '../surface.js'
 
 // What a fainted mon can't do, and what a mon that's gone can't do either
 const DOWN_WAITS = ['pet', 'feed', 'attack', 'catch', 'evolve', 'sleep']
 const GONE_WAITS = [...DOWN_WAITS, ...VARIANTS, 'nickname']
 
-// /pokemon, also run by the care buttons
+// /pokemon, also run by the care buttons. In a terminal a command of a tab, once open, says the
+// tab's first look ahead of its first reply.
 export async function pokemonCommand($, e) {
+  const reply = await answerCommand($, e)
+  const verb = e.args.trim().toLowerCase().split(/\s+/)[0]
+  const open = !S.choosing && lockedAt(verb) === null && !(S.cozy && COZY_ASIDE[verb])
+  return open ? withIntro($, verb, reply) : reply
+}
+
+async function answerCommand($, e) {
   if (!(await loadedWithin($))) return { text: t('Pokemon Mod is still starting. Try again in a moment.') }
   await catchUpBeat($).catch((err) => logOnce($, err))
   panesChanged()
@@ -362,7 +372,8 @@ export async function pokemonCommand($, e) {
     await $.store.set('kantoMap', S.mapOn)
     panesChanged()
     $.ui.invalidate('ui.render')
-    return { text: t(S.mapOn ? 'The Pokédex tab shows the map of Kanto under its mons, Fast Travel with it.' : 'The Pokédex tab has a Map button in place of the map, which opens it in a tab of its own, Fast Travel with it.') }
+    const desktopSaid = t(S.mapOn ? 'The Pokédex tab shows the map of Kanto under its mons, Fast Travel with it.' : 'The Pokédex tab has a Map button in place of the map, which opens it in a tab of its own, Fast Travel with it.')
+    return { text: desktopSaid + bySurface('', t(' That is on the desktop; here /pokemon map lists the places and /pokemon travel flies to one.')) }
   } else if (asked === 'bicycle on' || asked === 'bicycle off') {
     return bicycleCommand($, asked === 'bicycle on')
   } else if (asked === 'toasts all' || asked === 'toasts important') {
@@ -446,8 +457,13 @@ export async function pokemonCommand($, e) {
     return { text: gymsText(won) }
   } else if (asked === 'oak') {
     return oakNotesCommand($)
-  } else if (asked === 'look') {
-    return lookCommand($)
+  } else if (asked === 'look' || asked.startsWith('look ')) {
+    return lookCommand($, asked.slice('look'.length).trim())
+  } else if (asked === 'name' || asked.startsWith('name ')) {
+    // A name keeps its letters as typed
+    return nameCommand($, e.args.trim().slice('name'.length))
+  } else if (asked === 'today') {
+    return todayCommand($)
   } else if (asked === 'trainer') {
     return { text: roadmapLines(S.trainerLevel ?? 1, S.trainerXp).join('\n') }
   } else if (asked === 'showall') {
@@ -459,6 +475,8 @@ export async function pokemonCommand($, e) {
     return { text: t(S.showAll ? 'Every feature is open, whatever your Trainer level.' : 'Features open with your Trainer level again. /pokemon trainer shows which.') }
   } else if (asked === 'news') {
     if (S.bandSurface === 'desktop') await openNewsPane($, true)
+    return { text: latestNewsText() }
+  } else if (asked === 'news all') {
     return { text: newsText() }
   } else if (asked === 'quests off' || asked === 'quests on') {
     S.questsOn = asked === 'quests on'
@@ -504,19 +522,20 @@ export async function pokemonCommand($, e) {
   } else if (asked === 'list') {
     return { text: t('{n} mons: {list}', { n: MONS.length, list: MONS.join(', ') }) }
   } else if (asked === 'help') {
+    return { text: startHelpText(S.choosing) }
+  } else if (asked === 'help all') {
     return { text: helpText((await $.store.get('debug')) === true) }
   } else if (asked === 'debug') {
     return debugCommand($)
   } else if (asked) {
-    return { text: t('Unknown option "{option}". Try one of: {options}. See /pokemon list for every mon.', { option: asked, options: OPTIONS.join(', ') }) }
+    return { text: t('Unknown option "{option}". /pokemon help lists the options to start with, /pokemon help all every one, and /pokemon list every mon.', { option: asked }) }
   } else {
-    if (isGone(S.mon)) return { text: goneLine(S.mon) + t(' /pokemon <mon> picks another. Options: {options}.', { options: OPTIONS.join(', ') }) }
+    if (isGone(S.mon)) return { text: goneLine(S.mon) + t(' /pokemon <mon> picks another, and /pokemon help lists the options.') }
     const condition = conditionOf(S.mon)
     const mode = (condition ? ', ' + condition : '') + (isTuckedIn() ? t(', asleep') : '') + (S.wander ? t(', wandering') : '') + (isHere(S.wild) ? t(', {wild} is here', { wild: aWildName() }) : '')
     const levels = t('food {food}%, happiness {happiness}%', { food: Math.round(statNow(S.mon, 'food')), happiness: Math.round(statNow(S.mon, 'happiness')) })
     const shown = nameOf(S.mon) + ' Lv. ' + levelOf(S.mon)
-    const options = OPTIONS.join(', ')
-    return { text: t('Showing {variant} {shown}{mode} ({levels}). Options: {options}. /pokemon help says what each does.', { variant: t(S.variant), shown, mode, levels: S.needsOn ? levels : t('needs off'), options }) }
+    return { text: t('Showing {variant} {shown}{mode} ({levels}). New here? /pokemon help lists what to start with.', { variant: t(S.variant), shown, mode, levels: S.needsOn ? levels : t('needs off') }) }
   }
   $.ui.invalidate('ui.render')
   return { text: t('Now showing {variant} {name}.', { variant: t(S.variant), name: nameOf(S.mon) }) }
@@ -591,10 +610,7 @@ export async function berryBrought($, upTo = null) {
   if (S.food) S.food.carried = true
 }
 
-// What /pokemon answers while no partner is chosen
-const WHILE_CHOOSING = ['choose', 'birthday', 'difficulty', 'mode', 'settings', 'help', 'list', 'language']
-
-// The hidden /pokemon debug turns the debug options on, listed first in /pokemon help, and
+// The hidden /pokemon debug turns the debug options on, listed first in /pokemon help all, and
 // off, saved for every session
 async function debugCommand($) {
   if ((await $.store.get('debug')) === true) {
@@ -611,16 +627,10 @@ async function debugCommand($) {
   await $.store.delete('probe')
   setProbe(true, S.nowMs)
   $.ui.invalidate('ui.render')
-  return { text: 'Debug is on. /pokemon help lists its options first, the probe saves how drawing goes every 5 s, and /pokemon debug turns it off.' }
+  return { text: 'Debug is on. /pokemon help all lists its options first, the probe saves how drawing goes every 5 s, and /pokemon debug turns it off.' }
 }
 
 // The commands Cozy mode sets aside, and what they're of
-// The commands of each feature the trainer's level opens, by their first word
-const OPENED_BY = {
-  box: 'collection', dex: 'collection', map: 'collection', travel: 'collection', card: 'card', favorite: 'card', friend: 'card', thanks: 'card', cheer: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
-  bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
-  difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection',
-}
 const COZY_ASIDE = { bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
@@ -785,8 +795,8 @@ async function uncatchCommand($, typed) {
 const NOTES_SHOWN = 10
 async function oakNotesCommand($) {
   const notes = oakNotesOf(await $.store.get('oakNotes')).toReversed()
-  if (notes.length === 0) return { text: t('Professor Oak has told you nothing yet. His news comes under the scene as you play.') }
+  if (notes.length === 0) return { text: t(bySurface('Professor Oak has told you nothing yet. His news comes under the scene as you play.', 'Professor Oak has told you nothing yet. His news comes in a toast as you play, and waits here for you.')) }
   const when = (at) => dayKey(at).slice(5) + ' ' + new Date(at).toTimeString().slice(0, 5)
-  const older = notes.length > NOTES_SHOWN ? [t('…and {n} older, in the Journal under Oak.', { n: notes.length - NOTES_SHOWN })] : []
-  return { text: [t("Professor Oak's notes, newest first:"), ...notes.slice(0, NOTES_SHOWN).map((n) => '  ' + when(n.at) + '  ' + n.text), ...older].join('\n') }
+  const older = notes.length > NOTES_SHOWN ? [t(bySurface('…and {n} older, in the Journal under Oak.', '…and {n} older.'), { n: notes.length - NOTES_SHOWN })] : []
+  return { text: [t("Professor Oak's notes, newest first:"), ...notes.slice(0, NOTES_SHOWN).map((n) => '  ' + when(n.at) + '  ' + noteWords(n)), ...older].join('\n') }
 }

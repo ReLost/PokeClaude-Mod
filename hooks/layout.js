@@ -7,7 +7,7 @@ import { addSprite, dizzyRows, idleBox, resizedSprite, RIGHT_GAP, rowsOf, WALK_H
 import { S } from './state.js'
 import { isFainted, isHealing } from './status.js'
 import { crewWanted } from './team.js'
-import { walkRows } from './trainerwalk.js'
+import { walkBeside, walkRows } from './trainerwalk.js'
 import { battleColumns, foeSpotX, foeX, isAtBuddy, isOnStage } from './wild.js'
 import { MON_SIZES, SIZES, zoomFor } from './zoom.js'
 import { meterColumns } from './meters.js'
@@ -48,8 +48,9 @@ const homeRows = () => {
   if (S.trainerWalk && !S.trainerWalk.buddy && walkFits()) return Math.max(rowsOf(S.mon), walkRows())
   return rowsOf(S.mon)
 }
-// Whether the band has the rows for the trainer walking in without shrinking the scene
-export const walkFits = () => walkRows() <= S.maxRows
+// Whether the band has the rows for the trainer walking in, beside the mon and any party mon
+// out, and draws the scene with you whole, as scene.js draws a walk
+export const walkFits = () => showsWhole(Math.max(rowsOf(S.mon), walkRows(), crewRows()))
 // Whether the pane has the rows for the trainer walking into a buddy's row, grown as tall as it
 // takes, without a buddy under it losing its row
 export const buddyWalkFits = (b) =>
@@ -68,6 +69,19 @@ const bandScale = (rows = homeRows()) => {
   return Math.min(1, Math.max(scale, HALF_BLOCK_MIN_ROWS / rows))
 }
 export const bandZoom = () => zoomFor({ columns: sceneColumns(), rows: bandRows(), maxRows: S.maxRows, size: bandScale() })
+// Whether the band, rows tall, draws its scene whole, every figure in it, as the trainer walking
+// in and a friend's partner need: a large band at its own size, not shrunk to fit, or one the
+// surface scales whole, the desktop's picture, small or shrunk, and a small terminal's Image. A
+// band in half blocks, or a terminal's large one shrunk, shrinks by the zoom's votes, which draw
+// neither.
+export function showsWhole(rows) {
+  const scale = bandScale(rows)
+  const zoom = zoomFor({ columns: 1, rows, maxRows: S.maxRows, size: scale })
+  if (!zoom) return false
+  if (scale < 1) return !(S.noImages && S.bandSurface === 'terminal')
+  // The desktop scales a band shrunk to fit from the whole frame too
+  return zoom.scale === 1 || S.bandSurface === 'desktop'
+}
 // The scene rows a foe can take without the band shrinking past the home mon's own fit
 export const foeRoom = () => {
   const home = zoomFor({ columns: 1, rows: homeRows(), maxRows: S.maxRows, size: bandScale() })
@@ -116,20 +130,27 @@ export function sceneRoom(bodyColumns) {
 // as it scales down to fit, and in the band only with the columns for it
 export const battleFits = (foe, foeVariant) => S.sceneFills || battleNeeds(foeAs(foe), foeVariant) <= sceneRoom(S.lastBodyColumns)
 
+// The lead's own strip: STRIP_COLUMNS, and in the band at full size, or a pane drawn as the
+// band is, as wide as a big mon takes for you to walk in on its left. A small band and a
+// picture filling the pane keep theirs.
+const leadStrip = () => (isSmall() || S.sceneFills ? STRIP_COLUMNS : Math.max(STRIP_COLUMNS, SPRITES[S.mon].width + gapRightOf(S.mon) + walkBeside()))
+
 // The lead's strip in room scene columns, grown on the left while a foe is on stage or
 // the mon heals at the Pokémon Center. A foe in a buddy's row grows it as wide as that
 // battle, since a buddy's row is as wide as the scene.
 export function baseStrip(room) {
-  const strip = Math.max(SPRITES[S.mon].width, Math.min(STRIP_COLUMNS, room))
-  if (isOnStage(S.wild) && isAtBuddy(S.wild)) return Math.max(strip, Math.min(buddyBattleNeeds(visitedBuddy(), S.wild.mon, S.wild.variant), room))
+  const strip = Math.max(SPRITES[S.mon].width, Math.min(leadStrip(), room))
   // A battle in a picture that fills the pane takes the room it needs, the picture scaling
-  // down to fit, so a big foe comes however narrow the pane is
-  if (isOnStage(S.wild)) return Math.max(strip, Math.min(battleNeeds(foeName(), S.wild.variant), S.sceneFills ? Infinity : room))
+  // down to fit, so a big foe stays whole however narrow the pane is, or grows
+  const battleRoom = S.sceneFills ? Infinity : room
+  if (isOnStage(S.wild) && isAtBuddy(S.wild)) return Math.max(strip, Math.min(buddyBattleNeeds(visitedBuddy(), S.wild.mon, S.wild.variant), battleRoom))
+  if (isOnStage(S.wild)) return Math.max(strip, Math.min(battleNeeds(foeName(), S.wild.variant), battleRoom))
   return isHealing(S.mon) ? Math.max(strip, Math.min(healNeeds(), room)) : strip
 }
 
 // The strip's width in a band bodyColumns wide. While a party mon is out, or one is due
-// out and fits, it takes all the room the band has, the lead's strip and any foe's first.
+// out and fits, it takes all the room the band has, the lead's strip and any foe's first,
+// and while a friend's partner is over, the columns it takes left of the lead's strip.
 // A picture filling a desktop pane wider than the scene at its largest takes the strip as wide
 // as the pane has room for, on its left, so the ground and the decorations run on while the
 // mons grow no bigger.
@@ -139,8 +160,24 @@ export function stripTarget(bodyColumns) {
   // A pane wide enough gives the party mons the widened strip, so they come at the scene's size
   const room = wide > base ? wide : sceneRoom(bodyColumns)
   const crewing = S.crew.some((m) => m.outAt !== null) || crewWanted(room - base).length > 0
-  return Math.max(crewing ? Math.max(base, room) : base, wide)
+  const partner = friendOver() ? Math.min(room, base + partnerColumns(S.visitor)) : base
+  return Math.max(crewing ? Math.max(base, room) : partner, wide)
 }
+
+// A friend's partner over stands in columns of its own on the strip's left, as the party mons
+// do, so the lead keeps its spot on screen and clear of it: its body, a gap from the lead's
+// strip, and a column from the strip's edge. Its spot is worked out anew with each layout, so
+// it keeps its place as the strip changes, as when the scene moves between the pane and the band.
+const PARTNER_GAP = 3
+const friendOver = () => (S.visitor && !S.visitor.buddy ? S.visitor : null)
+const partnerBox = (v) => idleBox(v.mon, v.variant ?? 'default')
+const partnerColumns = (v) => partnerBox(v).right - partnerBox(v).left + PARTNER_GAP + 2
+export const partnerStop = (v) => S.crewWidth - PARTNER_GAP - 1 - partnerBox(v).right
+// Whether the strip has the partner's room left of the lead's, its body never past the strip's
+// left edge
+export const partnerFits = (v) => partnerStop(v) + partnerBox(v).left >= 0
+// Whether a partner can come now: the band draws it whole, and has the columns for it
+export const partnerCanCome = (v) => showsWhole(bandRows()) && (S.sceneFills || baseStrip(sceneRoom(S.lastBodyColumns)) + partnerColumns(v) <= sceneRoom(S.lastBodyColumns))
 
 // The strip columns a filling pane has room for at the scene's largest pixels, beside the
 // meters' column at its widest, a meter's button or the battle's beside it, the pane's right

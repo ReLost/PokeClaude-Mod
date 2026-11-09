@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { ANSWERED, BAND, paneEngine, quickTools, startedWith, toastsOf } from '../tests/helpers.ts'
+import { ANSWERED, BAND, oakSaid, paneEngine, quickTools, startedWith, toastsOf } from '../tests/helpers.ts'
 import { cardHtml, renamedUnlocks, trainerXp, unlocksOf } from './card.js'
 import { emblemSvg } from './emblem.js'
 import { bigLeaderSvg, leaderSvg } from './gym-art.js'
@@ -64,7 +64,7 @@ test('a challenge sends the leader\'s mons out one after another, and beating th
   expect(toasts).toContain('Leader Brock sent out Onix (Lv. 14)! Squirtle has the edge!')
   expect(toasts).toContain('You beat Leader Brock and earned the Boulder Badge! 🏅 With their TM, Squirtle learned Bide. 💿')
   expect(saved.gyms.brock).toMatchObject({ mon: 'squirtle', tm: true })
-  expect(saved.oakNews).toContain('badge:brock:1')
+  expect(oakSaid(saved).some((said) => said.startsWith('The Boulder Badge is yours'))).toBe(true)
   expect(saved.stats.squirtle.learned).toEqual(['Bide'])
   expect(saved.journal.some((e) => e.kind === 'tm' && e.text === "Squirtle learned Bide from Leader Brock's TM")).toBe(true)
   expect(Object.keys(saved.bag ?? {})).toHaveLength(1)
@@ -214,7 +214,8 @@ test('a win leaves the leader over the scene a moment, saying their piece beside
 test('a gym opening is told once, and its Challenge waits in the Gyms tab, not under the scene', async ($, on) => {
   const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 20)
   await clock.advance(31000)
-  const told = "🏟 Leader Brock's gym is open! The Gyms tab has your best picks for it, and the Challenge button."
+  // Told in a terminal, as the session is till a pane is mounted on the desktop, by its commands
+  const told = "🏟 Leader Brock's gym is open! /pokemon gyms tells your best picks for it, and /pokemon gym challenges the leader."
   expect(toasts.filter((t) => t === told)).toHaveLength(1)
   expect(saved.gymOpenTold).toBe('brock')
   await clock.advance(31000)
@@ -431,7 +432,7 @@ test('with all eight badges the Elite Four and then the Champion are battled in 
   await clock.advance(1600)
   expect(toasts).toContain('Champion Blue sent out Blastoise (Lv. 65)!')
   expect(toasts).toContain('🏆 You beat Champion Blue! Dragonite entered the Hall of Fame. You are the Champion now!')
-  expect(saved.oakNews).toContain('fame')
+  expect(oakSaid(saved).some((said) => said.startsWith('You are the Champion!'))).toBe(true)
   // Fireworks fly over the scene a while
   const sky: string[] = []
   for (let k = 0; k < 6; k++) {

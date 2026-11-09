@@ -20,6 +20,7 @@ import { toast } from './toasts.js'
 import { leaveBlock, leaveBox } from './trading.js'
 import { freshen } from './saving.js'
 import { tip } from './tips.js'
+import { bySurface } from '../surface.js'
 import { itemName, t } from '../i18n.js'
 
 // How long the person stays under the scene after a word, while nothing waits on you, and
@@ -124,7 +125,8 @@ function meetSaid($, key) {
   said(key, meet)
   const task = errand.goal > 0 ? ' ' + taskLine(key, 0) + '.' : ''
   toast($, t('💬 {who}: “{words}”{task}', { who: whoAt(errand), words: meet, task }))
-  if (errand.goal > 0) tip($, 'errand', t("Someone along the way asked you for a hand. Their task moves on as you work, and the Today line's ▾ lists it.")).catch((err) => logOnce($, err))
+  const lists = bySurface("Someone along the way asked you for a hand. Their task moves on as you work, and the Today line's ▾ lists it.", 'Someone along the way asked you for a hand. Their task moves on as you work, and /pokemon today lists it.')
+  if (errand.goal > 0) tip($, 'errand', t(lists)).catch((err) => logOnce($, err))
   note($, 'errand', t('Met {who}', { who: whoAt(errand) }) + (task ? ':' + task : ''))
 }
 

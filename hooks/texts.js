@@ -1,7 +1,7 @@
 import { isAuto } from './autopilot.js'
 import { DEX, dexKey, dexNumber, isCaught, tierOf } from './dex.js'
 import { difficultyOf } from './difficulty.js'
-import { eggWords, waitingWords } from './egg.js'
+import { eggWords } from './egg.js'
 import { evolutionsOf, preEvolutionOf } from './evolutions.js'
 import { hpLine } from './hp.js'
 import { levelAt, MAX_LEVEL, xpAt } from './levels.js'
@@ -17,6 +17,8 @@ import { MONS } from './sprites.js'
 import { S } from './state.js'
 import { hasRunAway, isDead, isFainted, isGone } from './status.js'
 import { ERRANDS } from './errands.js'
+import { lockedAt } from './trainerlevel.js'
+import { inTerminal } from './surface.js'
 import { t } from './i18n.js'
 
 // The replies that tell you things: stats, the box, the Pokédex, and help
@@ -99,7 +101,7 @@ const CARD_CONTEXT_STEP = 10
 
 // The Egg carried, in words that never tell what's inside, and the Eggs waiting in line behind
 // it, like "It moves around inside sometimes. 1 more Egg is waiting."
-const eggText = () => [eggWords(S.egg, S.hatching), waitingWords(S.eggsWaiting)].filter(Boolean).join(' ')
+const eggText = () => eggWords(S.egg, S.hatching)
 const eggLine = () => t('Egg: {words}', { words: eggText() })
 
 // The card the desktop shows while the pointer is over a mon, like ["Pikachu, Lv. 12",
@@ -359,6 +361,7 @@ export const HELP = [
     ['travel <place>|back', "Fast Travel, once a place you've worked a day at holds something for you, or once you've worked a day at each of the 25: a trip a day to a place worked at, its wild mons and fishing, and the story and the errands waiting there, till the day ends; back returns"],
     ['journal', 'What happened to your mons lately: Eggs, catches, levels, evolutions, friendship, unlocks, Bugs. On the desktop it also opens the Journal tab'],
     ['pick <what>', 'Pick what someone you helped on an errand gives, like the Helix or the Dome Fossil, take what a task done gives, or trade with a Trader, as pick <mon> confirm'],
+    ['today', "The day at a glance: today's place, the quests, your streak, the errands and the story under way, and your next Trainer level"],
     ['quests', "Today's three quests and how far along they are, like \"Catch a Water type\" or \"Pet 3 different mons\". Each done gives an item, all three a Rare Candy too, and they're new each day. /pokemon quests off turns them off, and on back on"],
     ['year', 'Your year so far: mons caught, levels, turns and hours with Claude, streaks, top tools and projects. On the desktop it also opens a tab of its own, which opens by itself the first session from Dec 31 on'],
     ['release <mon>', 'Release a mon, so it starts over'],
@@ -373,8 +376,10 @@ export const HELP = [
     ['settings', 'Every setting at once; on the desktop a tab of its own, with a button for each'],
     ['trainer', 'Your Trainer level and XP, and what each level opens: a new save starts with the mon alone and meets the rest as it plays'],
     ['oak', "Professor Oak's notes: everything he told you, newest first; on the desktop the Journal shows them too"],
-    ['look', 'Make your trainer: gender, skin, hair, cap, clothes, and backpack, in a tab of its own on the desktop, and keep up to six looks as presets. Trainer levels, the gyms, the story, your collection, the journey, the year, and friends bring more'],
-    ['news', "What the latest updates added. On the desktop the What's new tab, which also opens by itself once after each update"],
+    ['look [roll|boy|girl]', 'Make your trainer: gender, skin, hair, cap, clothes, and backpack, in a tab of its own on the desktop, and keep up to six looks as presets; elsewhere roll rolls a new look of the same gender, the one before kept as a preset, and boy or girl picks the gender. Trainer levels, the gyms, the story, your collection, the journey, the year, and friends bring more'],
+    ['name <name>', 'Your name, up to 24 characters, for your Trainer Card, your friend codes, gifts, and trades'],
+    ['news [all]', "What the latest update added, or with all every update. On the desktop the What's new tab, which also opens by itself once after each update; in a terminal a toast tells it"],
+    ['help [all]', 'The options to start with, or with all every one'],
     ['showall', 'Open every feature at once, whatever your Trainer level', () => onOff(S.showAll)],
     ['difficulty', 'Pallet Town or Indigo League: how hard wild mons hit, how fast HP comes back, how long the Pokémon Center takes, and how long neglect takes to make a mon faint', () => difficultyOf(S.difficulty).name],
     ['foes', 'Wild mons hit back in battle', () => onOff(S.foesFight)],
@@ -428,12 +433,41 @@ const DEBUG_HELP = ['Debug', [
   ['debug', 'Turn debug off'],
 ]]
 
-const USAGE_WIDTH = Math.max(...[DEBUG_HELP, ...HELP].flatMap(([, rows]) => rows.map(([usage]) => usage.length))) + 2
-// A setting shows its value ahead of what it does, so the values line up in a column
-const helpRows = (rows) => rows.map(([usage, does, value]) => '  ' + usage.padEnd(USAGE_WIDTH) + (value ? value().padEnd(7) : '') + t(does)).join('\n')
+const usageWidth = (rows) => Math.max(...rows.map(([usage]) => usage.length)) + 2
+const USAGE_WIDTH = usageWidth([DEBUG_HELP, ...HELP].flatMap(([, rows]) => rows))
+// The options only the desktop has a use for, which a terminal's help marks
+const DESKTOP_ONLY = ['monsize large|big|medium|small', 'stones', 'map on|off']
+// What /pokemon answers while no partner is chosen
+export const WHILE_CHOOSING = ['choose', 'birthday', 'difficulty', 'mode', 'settings', 'help', 'list', 'language', 'name']
+
+// What a row says after what it does: 🔒 and the Trainer level it waits for, but for what the
+// welcome lets you pick while choosing, and in a terminal (desktop) for an option only the
+// desktop uses
+const marksOf = (usage) => {
+  const verb = usage.split(' ')[0]
+  const level = S.choosing && WHILE_CHOOSING.includes(verb) ? null : lockedAt(verb)
+  return (level ? ' 🔒 Lv. ' + level : '') + (inTerminal() && DESKTOP_ONLY.includes(usage) ? t(' (desktop)') : '')
+}
+// A setting shows its value ahead of what it does, the values padded to the longest of them and
+// two spaces, so they line up in a column clear of the words after them
+const helpRows = (rows, width = USAGE_WIDTH) => {
+  const values = rows.map(([, , value]) => (value ? value() : null))
+  const valueWidth = Math.max(0, ...values.map((value) => value?.length ?? 0)) + 2
+  return rows.map(([usage, does], i) => '  ' + usage.padEnd(width) + (values[i] === null ? '' : values[i].padEnd(valueWidth)) + t(does) + marksOf(usage)).join('\n')
+}
 export function helpText(debug) {
   const groups = (debug ? [DEBUG_HELP, ...HELP] : HELP).map(([title, rows]) => t(title) + '\n' + helpRows(rows))
   return t('Usage: /pokemon <option>') + '\n\n' + groups.join('\n\n')
+}
+
+// The options a new trainer needs first, by their first word, as /pokemon help lists them, and
+// while the partner is still to be chosen, the welcome's own
+const GETTING_STARTED = ['pet', 'feed', 'sleep', 'attack', 'catch', 'run', 'evolve', 'today', 'trainer', 'oak', 'name', 'mode', 'language']
+const CHOOSING_FIRST = ['choose', 'mode', 'difficulty', 'name', 'language', 'birthday']
+const rowNamed = (word) => HELP.flatMap(([, rows]) => rows).find(([usage]) => usage.split(' ')[0] === word)
+export function startHelpText(choosing) {
+  const rows = (choosing ? CHOOSING_FIRST : GETTING_STARTED).map(rowNamed)
+  return [t('Getting started, /pokemon <option>:'), helpRows(rows, usageWidth(rows)), '', t('/pokemon help all lists every option.')].join('\n')
 }
 
 // Every option's word, as /pokemon takes it

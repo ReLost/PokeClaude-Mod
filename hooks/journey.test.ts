@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { run, working } from '../tests/helpers.ts'
+import { oakSaid, run, working } from '../tests/helpers.ts'
 import { itemSize } from './item-icons.js'
 import { ballsUsedOf, hasMasterBall, KEY_ITEMS, keyItemsComing, keyItemsHeld } from './keyitems.js'
 import { xpAt } from './levels.js'
@@ -72,15 +72,15 @@ test("the story's rewards: the Scope from the Hideout, the Poké Flute and Sooth
   expect(saved.story.beats.hideout.won).toEqual(expect.any(Number))
   expect(saved.bag['Rare Candy']).toBeGreaterThanOrEqual(1)
   // Oak tells the Scope with the rest of the reward, not on its own
-  expect(saved.oakNews).toContain('story:hideout')
-  expect(saved.oakNews).not.toContain('key:Silph Scope')
+  expect(oakSaid(saved).some((said) => said.startsWith('A reward from') && said.includes('Silph Scope'))).toBe(true)
+  expect(oakSaid(saved).some((said) => said.startsWith('You got the Silph Scope'))).toBe(false)
   saved.story = { ...saved.story, beats: { ...saved.story.beats, tower: { step: 2 } } }
   expect(await run($, 'story tower')).toMatch(/^You meet /)
   await clock.advance(10000)
   await beat($, clock, toasts, 'You found a Poké Flute from Mr. Fuji!')
   expect(saved.bag['Poké Flute']).toBeGreaterThanOrEqual(1)
   expect(saved.bag['Soothe Bell']).toBeGreaterThanOrEqual(1)
-  expect(saved.oakNews).toContain('story:tower')
+  expect(oakSaid(saved).some((said) => said.startsWith('A reward from') && said.includes('Poké Flute'))).toBe(true)
 })
 
 test("the Trainer Card's journey: badges, story, Kanto, and Pokédex as bars, and the next three goals", () => {

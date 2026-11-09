@@ -62,12 +62,13 @@ export function svgOf(element): string {
   return element.props.source
 }
 
-// The rightmost strip column that holds part of the sprite, ignoring the meters
-export function rightEdge(cells: string): number {
+// The rightmost strip column that holds part of the sprite, ignoring the meters, in a raster
+// columns wide, RASTER unless a big mon widens its strip
+export function rightEdge(cells: string, raster = RASTER): number {
   let edge = -1
   paintedCells(cells).forEach((painted, i) => {
-    const column = (i % RASTER) - MARGIN
-    if (painted && column >= 0 && column < STRIP) edge = Math.max(edge, column)
+    const column = (i % raster) - MARGIN
+    if (painted && column >= 0 && column < raster - MARGIN - PANEL) edge = Math.max(edge, column)
   })
   return edge
 }
@@ -621,6 +622,10 @@ export async function working($, on, saved: Record<string, any>) {
 export const EMPTY = { value: 0, at: 0 }
 export const FAINTED = 'Abra has fainted. /pokemon revive takes it to a Pokémon Center.'
 export const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
+
+// What Professor Oak told, as his notes keep it: a terminal's session tells his news in toasts
+// once it has settled, so the queue under oakNews empties there
+export const oakSaid = (saved) => (saved.oakNotes ?? []).map((note) => note.text)
 
 // The mock clock runs at most 10000 waits per advance, so minutes of ticks and beats go
 // in steps of three minutes

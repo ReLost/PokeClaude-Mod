@@ -15,11 +15,14 @@ import { note } from './journaling.js'
 import { saveMon } from './saving.js'
 import { askBirthday, birthdayCommand } from './spawning.js'
 import { tip } from './tips.js'
-import { trainerNameOf } from './trainer.js'
+import { nameReply, saveTrainerName, trainerNameOf } from './trainer.js'
 import { replyToast, toast } from './toasts.js'
 import { logOnce } from './errors.js'
 import { oakExplains } from './lore.js'
 import { lookOf } from '../trainer-art.js'
+import { lookForTerminal } from './looking.js'
+import { bySurface, inTerminal } from '../surface.js'
+import { isOpen } from '../trainerlevel.js'
 import { t } from '../i18n.js'
 
 export const WELCOME_STEPS = ['oak', 'name', 'look', 'difficulty', 'starter']
@@ -46,12 +49,16 @@ export function chooseWelcomeMode($, mode) {
 // second post, as a Skip pressed after Enter, finds the step moved on and does nothing.
 export async function nameTrainer($, typed) {
   if (!S.choosing || S.welcomeStep !== 'name') return
-  const name = trainerNameOf(typed)
-  if (name) {
-    await $.store.set('trainer', name)
-    toast($, t('Nice to meet you, {name}!', { name }))
-  }
+  const name = await saveTrainerName($, typed)
+  if (name) toast($, t('Nice to meet you, {name}!', { name }))
   nextWelcomeStep($)
+}
+
+// /pokemon name, as the welcome's name step on the desktop waiting for it moves on with it
+export async function nameCommand($, typed) {
+  const reply = await nameReply($, typed)
+  if (S.choosing && S.welcomeStep === 'name' && trainerNameOf(typed)) nextWelcomeStep($)
+  return reply
 }
 
 // A click on the empty spot under the starters' buttons, the last of SECRET_TAPS bringing
@@ -92,15 +99,25 @@ export async function chooseStarter($, name) {
   S.guided = true
   await $.store.set('guided', true)
   // A tip that can't be kept doesn't keep the partner's reply
-  await tip($, 'care', t('Click {name} to pet it, and the berry by its meters feeds it. Keep both meters up and it stays happy.', { name: displayName(name) })).catch((err) => logOnce($, err))
+  const care = bySurface(
+    'Click {name} to pet it, and the berry by its meters feeds it. Keep both meters up and it stays happy.',
+    "{name}'s meters are its food and its happiness: /pokemon feed and /pokemon pet fill them. Keep both up and it stays happy.",
+  )
+  await tip($, 'care', t(care, { name: displayName(name) })).catch((err) => logOnce($, err))
   // A partner chosen with no look saved, as the terminal's choose has no look step, has Oak ask
-  // for one; a look the welcome only drew, never kept, is let go
+  // for one; a look the welcome only drew, never kept, is let go. A terminal, with no creator,
+  // rolls one at once and keeps it, so your trainer walks on there too.
   if (!lookOf(await $.store.get('trainerLook'))) {
     S.look = null
+    if (inTerminal()) await lookForTerminal($).catch((err) => logOnce($, err))
     await oakExplains($, 'look').catch((err) => logOnce($, err))
   }
   $.ui.invalidate('ui.render')
-  const birthday = S.askBirthday ? t(' When is your birthday? /pokemon birthday 07-29 saves it, for a party and a present, or /pokemon birthday skip.') : ''
+  // Presents wait for the Bag, so a party it is till then
+  const ask = isOpen('bag')
+    ? ' When is your birthday? /pokemon birthday 07-29 saves it, for a party and a present, or /pokemon birthday skip.'
+    : ' When is your birthday? /pokemon birthday 07-29 saves it, for a party, and a present once your Bag opens, or /pokemon birthday skip.'
+  const birthday = S.askBirthday ? t(ask) : ''
   return { text: t('{name} is your partner! Raise it, and catch more to show them too.', { name: displayName(name) }) + birthday }
 }
 

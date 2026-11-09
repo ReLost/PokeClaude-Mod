@@ -4,6 +4,9 @@ import { dayKey } from './journal.js'
 import { FEED_FOOD } from './meters.js'
 import { nodesOf, run } from '../tests/helpers.ts'
 import { altsOf, pane, startedWith, STATS } from '../tests/buddy.ts'
+import { S } from './state.js'
+import { buddyBattleNeeds, newBuddy } from './buddy.js'
+import { baseStrip } from './layout.js'
 
 // The text under a drawn tree
 function textOf(tree) {
@@ -20,12 +23,22 @@ function textOf(tree) {
 test('/pokemon buddy picks a mon of Lv. 30 or more from the box, starts its meters draining, and saves the pick', async ($, on) => {
   const { saved } = await startedWith($, on)
   expect(await run($, 'buddy dratini')).toBe("Dratini needs to be Lv. 30 to be a buddy. It's Lv. 15.")
-  expect(await run($, 'buddy onix')).toBe('Onix comes out to keep Haunter company.')
+  // Buddies show in the Pokémon pane alone, so with the mon on the band, the reply says where
+  expect(await run($, 'buddy onix')).toBe('Onix comes out to keep Haunter company in the Pokémon pane, which /pokemon pane opens.')
   expect(saved.buddies).toEqual(['onix'])
   expect(saved.stats.onix.parked).toBeUndefined()
   expect(saved.stats.onix.xp).toBe(27000)
   expect(saved.stats.haunter.xp).toBe(21333)
-  expect(await run($, 'buddy')).toContain('Your buddies, under Haunter:\nOnix, Lv. 30')
+  expect(await run($, 'buddy')).toContain('Your buddies, under Haunter:\nOnix, Lv. 30, out in the Pokémon pane, which /pokemon pane opens')
+  // With the pane drawn, it comes out there, as it says
+  await (await pane($, 'desktop')).drawn()
+  expect(await run($, 'buddy')).toContain('Onix, Lv. 30\n')
+})
+
+test('a buddy picked with the pane drawn just comes out', async ($, on) => {
+  await startedWith($, on)
+  await pane($, 'terminal')
+  expect(await run($, 'buddy onix')).toBe('Onix comes out to keep Haunter company.')
 })
 
 test('a session saved with one buddy moves it over to the list of buddies', async ($, on) => {
@@ -119,7 +132,9 @@ test('/pokemon buddy turns down the mon on show and a mon not in the box', async
 const hex = (color: number) => '#' + color.toString(16).padStart(6, '0')
 // The buddy's Svg markup in a desktop pane as drawn now
 async function buddySvgOf(view) {
-  const svg = nodesOf(await view.drawn()).filter((n) => n.type === 'Svg')[1]
+  // The buddy's own row, Professor Oak's news standing over it under the scene at times
+  const row = nodesOf(await view.drawn()).find((n) => String(n.key ?? n.props?.key).startsWith('buddy-row-'))
+  const svg = nodesOf(row).find((n) => n.type === 'Svg')
   return (svg.props ?? svg).source as string
 }
 
@@ -185,6 +200,14 @@ test('a wild mon called to the buddy walks into its row, and the mon on show sta
   // The foe is the buddy's to fight, so the mon on show can still be fed, and the buddy can't
   expect(await run($, 'feed')).toMatch(/^You toss Haunter/)
   expect(await run($, 'feed dratini')).toBe('Not now, a wild Pidgey is right there!')
+})
+
+test('the pane left for the band mid-battle in the buddy\'s row, the foe walks off, the toast saying why', async ($, on) => {
+  const { toasts, clock } = await buddyBattle($, on)
+  expect(await run($, 'pane')).toContain('back above the prompt')
+  await clock.advance(3000)
+  expect(toasts).toContain('The wild Pidgey walked off, as Dratini only comes out in the Pokémon pane.')
+  expect(toasts).not.toContain('Wild Pidgey fled!')
 })
 
 // The pixels of one color in an Svg, as its runs of that color add up
@@ -422,4 +445,18 @@ test('two buddies out split the dropped half between them, so one berry never fe
     expect(gained).toBeGreaterThan(0)
     expect(gained).toBeLessThanOrEqual(FEED_FOOD / 4)
   }
+})
+
+test("a battle in a buddy's row of a pane its picture fills takes the columns it needs however narrow the pane is, as the lead's does", () => {
+  const was = { ...S }
+  Object.assign(S, { mon: 'pikachu', variant: 'default', stats: { pikachu: { xp: 30000 }, bulbasaur: { xp: 30000 } }, crew: [], visitor: null, sceneFills: true })
+  S.buddies = [newBuddy('bulbasaur')]
+  S.wild = { mon: 'onix', variant: 'default', phase: 'battle', to: 'buddy', buddy: 'bulbasaur' }
+  const needs = buddyBattleNeeds(S.buddies[0], 'onix', 'default')
+  expect(needs).toBeGreaterThan(36)
+  expect(baseStrip(36)).toBe(needs)
+  // A band, its strip as wide as its room, keeps to it
+  S.sceneFills = false
+  expect(baseStrip(36)).toBe(36)
+  Object.assign(S, was)
 })

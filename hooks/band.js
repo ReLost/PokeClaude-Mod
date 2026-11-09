@@ -1,11 +1,12 @@
 import { BUBBLE_SPAN, INKS } from './art.js'
 import { buddyHomeX, buddyReach, buddyRows, canShowBuddy, resetBuddy, visitedBuddy } from './buddy.js'
-import { PIXEL_PX } from './constants.js'
+import { DESKTOP_CELL_PX, DESKTOP_LINE_PX, PIXEL_PX } from './constants.js'
+import { buttonCells, cellsOf } from './cells.js'
 import { eggRowStamps, eggShare, eggWords, ROW_HEIGHT, ROW_WIDTH } from './egg.js'
 import { SPRITES } from './frames.js'
 import {
-  bandRows, bandZoom, baseStrip, clampX, gapRightOf, homeX, isHome, isSmall, leadFloor, leadWild, sceneColumns, sceneRoom,
-  smallZoom, stripTarget,
+  bandRows, bandZoom, baseStrip, clampX, gapRightOf, homeX, isHome, isSmall, leadFloor, leadWild, partnerFits, partnerStop, sceneColumns,
+  sceneRoom, smallZoom, stripTarget,
 } from './layout.js'
 import { filledIcons, iconsFor, meterColumns, meterStyle, STAT_ICONS } from './meters.js'
 import { displayName } from './names.js'
@@ -15,8 +16,7 @@ import { presentName, presentRowStamps } from './present.js'
 import { conditionOf, goneLine, levelLine, nameOf } from './records.js'
 import { S } from './state.js'
 import { isGone } from './status.js'
-import { skyStamps } from './weather.js'
-import { placeSky } from './scenery.js'
+import { placeStamps } from './scene.js'
 import { isAtBuddy, isOnStage } from './wild.js'
 import { t } from './i18n.js'
 import { wildName } from './encounter.js'
@@ -35,6 +35,21 @@ const over = ({ Box }, spot) => (spot ? [Box({ position: 'absolute', top: 0, lef
 
 // A meter with the site's button to fill it on its right, when the site has one for it
 const beside = ({ Box }, meter, button) => (button ? Box({ flexDirection: 'row', gap: 1, children: [meter, button] }) : meter)
+
+// The mon's card on the desktop's band, the site's one line for it shown by the desktop itself
+// while the pointer is on the picture, standing over its top, its right edge on the picture's,
+// as wide as the line or the room the site gives it, which it wraps in; none in less room than
+// CARD_LEAST, where it would wrap a word a line
+const CARD_LEAST = 12
+const bandCard = (elements, site) => {
+  if (!site.cardLine || site.cardRoom < CARD_LEAST) return []
+  const line = site.cardLine(S.mon)
+  return [hoverCard(elements, line, { top: 0, right: 0, width: Math.min(cellsOf(line) + 2, site.cardRoom) })]
+}
+
+// The columns a picture px CSS pixels wide takes, and the rows one px tall takes, on the desktop
+const pictureColumns = (px) => Math.ceil(px / DESKTOP_CELL_PX)
+const pictureRows = (px) => Math.ceil(px / DESKTOP_LINE_PX)
 
 // Lays out the scene, the mon with its meters beside or over it, in the room the band
 // or the pane gives it, and returns its parts, drawn with the surface's elements, for the
@@ -77,6 +92,10 @@ export function drawScene(elements, e, site) {
   if (shift !== 0 && S.wanderTarget !== null) S.wanderTarget = Math.max(leadFloor(), Math.min(homeX(), S.wanderTarget + shift))
   if (S.food) S.food.x += shift
   clampX()
+  // A friend's partner stands in its columns as laid out now, or with no room for it there any
+  // more, as in a band narrower than the pane it came in, goes at once, its visit had
+  if (S.visitor && !S.visitor.buddy && !partnerFits(S.visitor)) S.visitor = null
+  else if (S.visitor && !S.visitor.buddy) S.visitor.stop = partnerStop(S.visitor)
 
   const zoom = bandZoom()
   // Pixel hearts go out with the band's blits, so a band too short for them has none
@@ -126,7 +145,7 @@ export function drawScene(elements, e, site) {
       // Filling, it shrinks with the pane but grows no bigger than its own size, the room left
       // over going to its left
       const fill = site.fill ? { flexShrink: 1, minWidth: 0 } : {}
-      sprite = Box({ key: 'scene', position: 'relative', ...fill, children: [Box({ key: 'pokemon-' + S.svgFrame, ...fill, children: [image] }), ...over(elements, spot)] })
+      sprite = Box({ key: 'scene', position: 'relative', ...fill, children: [Box({ key: 'pokemon-' + S.svgFrame, ...fill, children: [image] }), ...over(elements, spot), ...bandCard(elements, site)] })
     } else if (drawsImage()) {
       const source = imageNow(zoom)
       // Until a blit says the terminal draws Images, the next tick asks with one
@@ -149,18 +168,26 @@ export function drawScene(elements, e, site) {
       const meters = Box({ position: 'absolute', right: 0, bottom: 0, width: panelColumns, paddingLeft: 1, flexDirection: 'column', children: meterLines })
       corner = [Box({ position: 'relative', children: [sprite, meters] })]
     } else {
-      const meters = Box({ flexDirection: 'column', justifyContent: 'flex-end', flexShrink: 0, paddingLeft: 1, children: meterLines })
+      // The site may keep the meters' column as wide as the battle's buttons, so nothing beside it
+      // moves as they or a meter's button come and go
+      const wide = site.metersColumns ? { minWidth: site.metersColumns + 1 } : {}
+      const meters = Box({ flexDirection: 'column', justifyContent: 'flex-end', flexShrink: 0, paddingLeft: 1, ...wide, children: meterLines })
       // A filling image shrinks to fit beside the meters, so there they always show
       corner = site.fill || site.bodyColumns >= zoom.columns + panelColumns ? [sprite, meters] : [sprite]
-      // The desktop clips the band's right edge, so its meters keep clear of it
-      if (desktop) corner = [Box({ flexDirection: 'row', ...(site.fill ? { flexGrow: 1, minWidth: 0, justifyContent: 'flex-end' } : { flexShrink: 0 }), paddingRight: 2, children: corner })]
+      // The desktop clips the band's right edge, so its meters keep clear of it, and a picture
+      // shorter than their lines, as a small band's, keeps the row tall enough for them all,
+      // standing on its floor, where the ground of the decorations beside it runs
+      if (desktop) corner = [Box({ flexDirection: 'row', ...(site.fill ? { flexGrow: 1, minWidth: 0, justifyContent: 'flex-end' } : { flexShrink: 0, alignItems: 'flex-end' }), minHeight: meterLines.length, paddingRight: 2, children: corner })]
     }
   } else {
-    // Too short even for a shrunk mon: its name, level, and meters on one line, and no blits
+    // Too short even for a shrunk mon: its name, level, and meters on one line, and no blits,
+    // the foe it faces named after them, and on the desktop the battle's buttons after it all
     S.bandId = null
-    const name = Text({ children: [nameOf(S.mon) + ' ' + levelLine() + (conditionOf(S.mon) ? ' ' + conditionOf(S.mon) : '')] })
+    const foe = isOnStage(leadWild()) ? ' · ' + t('vs. {foe}', { foe: foeAlt() }) : ''
+    const name = Text({ children: [nameOf(S.mon) + ' ' + levelLine() + (conditionOf(S.mon) ? ' ' + conditionOf(S.mon) : '') + foe] })
     const meters = S.needsOn ? [meter('food', ' '), meter('happiness', ' ')] : []
-    corner = [Box({ flexDirection: 'row', children: [name, ...meters, ...(site.evolveButton ? [site.evolveButton] : [])] })]
+    const buttons = desktop && !isAtBuddy(S.wild) && site.buttons?.length > 0 ? [Box({ paddingLeft: 1, children: site.buttons })] : []
+    corner = [Box({ flexDirection: 'row', children: [name, ...meters, ...buttons, ...(site.evolveButton ? [site.evolveButton] : [])] })]
   }
 
   return corner
@@ -276,8 +303,9 @@ export function drawPresentRow(elements, site) {
   return [Box({ key: 'present-row', flexDirection: 'row', alignItems: 'center', marginTop: 1, paddingLeft: 2, children: [picture, info] })]
 }
 
-// On the desktop's band, an event's decorations and the sky's stars, bats, and clouds run on
-// behind the band's left side up to the scene, at the scene's size, shrunk as it is: drawn
+// On the desktop's band, an event's decorations, today's place, its scenery and mood, and the
+// sky's stars, bats, and clouds run on behind the band's left side up to the scene, at the
+// scene's size, shrunk as it is: drawn
 // BACKDROP_COLUMNS wide and cut on the left where the band's room ends, so the scene and the
 // mon's walk stay as they are. The moon stays in the scene's sky alone.
 const BACKDROP_COLUMNS = 120
@@ -285,8 +313,7 @@ export function festiveBackdrop({ Box, Svg }) {
   const zoom = bandZoom()
   if (!zoom) return []
   const pixels = bandRows() * 2
-  const sky = S.weatherOn ? skyStamps(BACKDROP_COLUMNS, S.nowMs, S.tick, false, placeSky(S.nowMs)) : []
-  const stamps = [...festiveStamps(BACKDROP_COLUMNS, pixels, S.tick, S.nowMs, { upTo: BACKDROP_COLUMNS, salt: 1 }), ...sky]
+  const stamps = [...festiveStamps(BACKDROP_COLUMNS, pixels, S.tick, S.nowMs, { upTo: BACKDROP_COLUMNS, salt: 1 }), ...placeStamps(BACKDROP_COLUMNS, pixels, 0, false)]
   if (stamps.length === 0) return []
   const svg = stampsSvg(stamps, BACKDROP_COLUMNS, pixels)
   const height = zoom.rows * 2 * PIXEL_PX
@@ -302,15 +329,39 @@ function presentPicture({ Box, Svg }, px) {
   return Box({ key: 'present-' + S.presentSvgFrame, children: [Svg({ source: svg, alt: t('Present'), width: ROW_WIDTH * px, height: ROW_HEIGHT * px })] })
 }
 
+// What stands at the desktop band's left end, the Egg, a present, or the mon just hatched, as
+// play/bandfit.js takes it: its key, its parts, and the columns and rows they take, a button
+// given as { client, label }
+const bandItem = (key, parts, columns, rows) => ({ key, parts, columns: BAND_ITEM_PADDING + columns, rows })
+const BAND_ITEM_PADDING = 1
+const bandColumn = ({ Box }, key, children) => [Box({ key, flexDirection: 'column', alignItems: 'center', paddingLeft: BAND_ITEM_PADDING, children })]
+// Screen pixels a pixel of the Egg's and the present's pictures there, and how tall they are
+const BAND_EGG_PX = 3
+const BAND_PICTURE_PX = ROW_HEIGHT * BAND_EGG_PX
+
 // On the desktop's band a present stands beside the Egg at its left end, small, with its Open
-// button under it, and once open what was inside, rather than in the scene
-export function drawBandPresent(elements, openButton) {
+// button under it, and once open what was inside, rather than in the scene; null with none
+export function bandPresent(elements, open) {
   const present = shownPresent()
-  S.presentInRow = present !== null
-  if (!S.presentInRow) return []
-  const found = S.opened ? [elements.Text({ dimColor: true, children: [S.opened.found ? t('Inside: {found}!', { found: S.opened.found }) : t('Opening...')] })] : []
-  const children = [presentPicture(elements, BAND_EGG_PX), ...found, ...(openButton ? [openButton] : [])]
-  return [elements.Box({ key: 'band-present', flexDirection: 'column', alignItems: 'center', paddingLeft: 1, children })]
+  if (present === null) return null
+  const words = S.opened ? (S.opened.found ? t('Inside: {found}!', { found: S.opened.found }) : t('Opening...')) : null
+  const found = words ? [elements.Text({ dimColor: true, children: [words] })] : []
+  const parts = bandColumn(elements, 'band-present', [presentPicture(elements, BAND_EGG_PX), ...found, ...(open ? [open.client] : [])])
+  const columns = Math.max(pictureColumns(ROW_WIDTH * BAND_EGG_PX), words ? cellsOf(words) : 0, open ? buttonCells(open.label) : 0)
+  return bandItem('present', parts, columns, pictureRows(BAND_PICTURE_PX) + found.length + (open ? 1 : 0))
+}
+
+// The mon just hatched, at the band's left end in the Egg's place while its moment lasts, as
+// the pane's row shows it: its picture as tall as the Egg's, and its name, a shiny's sparkling;
+// null with none
+export function bandHatched(elements) {
+  if (!S.hatched) return null
+  const { mon, variant } = S.hatched
+  const sprite = SPRITES[mon]
+  const width = Math.round((sprite.width * BAND_PICTURE_PX) / sprite.height)
+  const words = (variant === 'shiny' ? '✨ ' : '') + displayName(mon) + '!'
+  const parts = bandColumn(elements, 'band-hatched', [elements.Svg({ source: stillSvg(mon, variant), alt: displayName(mon), width, height: BAND_PICTURE_PX }), elements.Text({ bold: true, children: [words] })])
+  return bandItem('hatched', parts, Math.max(pictureColumns(width), cellsOf(words)), pictureRows(BAND_PICTURE_PX) + 1)
 }
 
 // The Egg's picture, at px screen pixels a pixel, kept as one element while it doesn't move
@@ -330,15 +381,15 @@ function eggBar({ Box, Text }, cells) {
   })
 }
 
-// On the desktop's band the Egg stands at its left end, small, with a short bar under it and
-// its Hatch button once it's ready, rather than in the scene beside the mon
-const BAND_EGG_PX = 3
+// On the desktop's band the Egg stands at its left end, small, with a short bar under it and its
+// Hatch button once it's ready, rather than in the scene beside the mon; null with none
 const BAND_BAR_CELLS = 6
-export function drawBandEgg(elements, hatchButton) {
-  S.eggInRow = S.egg !== null
-  if (!S.eggInRow) return []
-  const children = [eggPicture(elements, BAND_EGG_PX), eggBar(elements, BAND_BAR_CELLS), ...(hatchButton ? [hatchButton] : [])]
-  return [elements.Box({ key: 'band-egg', flexDirection: 'column', alignItems: 'center', paddingLeft: 1, children })]
+export function bandEgg(elements, hatch) {
+  if (S.egg === null) return null
+  const bar = eggBar(elements, BAND_BAR_CELLS)
+  const parts = bandColumn(elements, 'band-egg', [eggPicture(elements, BAND_EGG_PX), bar, ...(hatch ? [hatch.client] : [])])
+  const columns = Math.max(pictureColumns(ROW_WIDTH * BAND_EGG_PX), BAND_BAR_CELLS, hatch ? buttonCells(hatch.label) : 0)
+  return bandItem('egg', parts, columns, pictureRows(BAND_PICTURE_PX) + 1 + (hatch ? 1 : 0))
 }
 
 export const eggRowSvg = () => onceATick('egg', '', () => stampsSvg(eggRowStamps(S.egg, { hatching: S.hatching, tick: S.tick, steppedAt: S.eggSteppedAt }), ROW_WIDTH, ROW_HEIGHT))
@@ -359,12 +410,20 @@ export function drawEggRow(elements, site) {
     lines = [Text({ bold: true, children: [t(variant === 'shiny' ? 'A shiny {name} hatched!' : 'A {name} hatched!', { name: displayName(mon) })] }), Text({ dimColor: true, children: [t('It joined your box.')] })]
   } else {
     picture = eggPicture(elements, EGG_PX)
-    // Its title counts the Eggs waiting in line behind it, as a present's row does its presents
-    const title = t('Egg') + (S.eggsWaiting > 0 ? t(', {n} more waiting', { n: S.eggsWaiting }) : '')
-    lines = [Text({ bold: true, children: [title] }), eggBar(elements, EGG_BAR_CELLS), Text({ dimColor: true, children: [eggWords(S.egg, S.hatching)] }), ...(site.hatchButton ? [site.hatchButton] : [])]
+    lines = [Text({ bold: true, children: [t('Egg')] }), eggBar(elements, EGG_BAR_CELLS), Text({ dimColor: true, children: [eggWords(S.egg, S.hatching)] }), ...(site.hatchButton ? [site.hatchButton] : [])]
   }
   const info = Box({ flexDirection: 'column', justifyContent: 'center', paddingLeft: 1, minWidth: 0, children: lines })
   return [Box({ key: 'egg-row', flexDirection: 'row', alignItems: 'center', marginTop: 1, paddingLeft: 2, children: [picture, info] })]
+}
+
+// A card the desktop shows by itself while the pointer is over the keyed Box it's drawn in, no
+// hook running and nothing moving, placed by place's offsets and width: light words on a dark
+// card, or dark on a light one in a light theme, set as colors, since the desktop draws the
+// theme's inverted ones dark on dark
+const CARD_COLORS = { dark: { card: '#3a3d44', words: '#f2f2f2' }, light: { card: '#f2f2f2', words: '#24262b' } }
+export function hoverCard({ Box, Text }, words, place) {
+  const colors = CARD_COLORS[S.ink === INKS.light ? 'light' : 'dark']
+  return Box({ position: 'absolute', ...place, display: 'none', hover: { display: 'flex' }, paddingX: 1, backgroundColor: colors.card, children: [Text({ color: colors.words, children: [words] })] })
 }
 
 // What someone says, a gym's leader or someone of an errand, in a speech bubble: a rounded

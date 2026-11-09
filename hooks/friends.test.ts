@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { HOUR, run, startedWith, toastsOf } from '../tests/helpers.ts'
+import { BAND, HOUR, run, startedWith, toastsOf } from '../tests/helpers.ts'
 import { BEST_FRIENDS_AT, friendCode, rankOf, readFriend, statsWords, visitorAt, VISIT_STAY_TICKS } from './friends.js'
 import { unlocksOf } from './card.js'
 import { kudosCode } from './kudos.js'
@@ -8,6 +8,10 @@ import { DEX } from './dex.js'
 
 const DEX_NUMBER_PSYDUCK = DEX.indexOf('psyduck') + 1
 import { xpAt } from './levels.js'
+import { drawScene } from './band.js'
+import { homeX, leadFloor } from './layout.js'
+import { idleBox } from './sprites.js'
+import { S } from './state.js'
 
 const FULL = { value: 100, at: 0 }
 
@@ -43,8 +47,9 @@ test("/pokemon friend gives your code and adds a friend's, whose partner drops b
   expect(await run($, 'friend ' + misty)).toBe('👥 Misty (Psyduck) is your friend now. Their partner drops by now and then while you work.')
   expect(saved.friends).toMatchObject([{ name: 'Misty', mon: 'psyduck', variant: 'default' }])
   expect(await run($, 'friend')).toContain('Your friends: Misty (Psyduck).')
-  // With debug, a visit comes now, once a day
+  // With debug, a visit comes now, once a day, into the scene the band draws
   saved.debug = true
+  await (await $.ui.mount({ ...BAND, surface: 'terminal' })).drawn()
   expect(await run($, 'visit')).toBe('Misty (Psyduck) drops by.')
   expect(toasts.some((t) => t === "👋 Misty's Psyduck came to say hi!")).toBe(true)
   expect(Object.values(saved.friendVisits)).toHaveLength(1)
@@ -70,6 +75,7 @@ test("a friend's visit leaves a berry or a Potion and grows the bond; their box,
   const { clock } = await startedWith($, on, saved, HOUR)
   await run($, 'friend ' + friendCode({ name: 'Misty', mon: 'psyduck', variant: 'default', trainer: MISTY, level: 7, badges: 5, caught: 82 }))
   expect(await run($, 'friend')).toContain('Your friends: Misty (Psyduck, Lv. 7 · 5 🏅 · 82 caught).')
+  await (await $.ui.mount({ ...BAND, surface: 'terminal' })).drawn()
   await run($, 'visit')
   expect(Object.values(saved.bag ?? {}).reduce((n: number, c: any) => n + c, 0)).toBe(1)
   expect(Object.keys(saved.bag)[0]).toMatch(/Berry|Potion/)
@@ -143,4 +149,47 @@ test('thanks and cheers stack their turns no higher than a Soothe Bell gives', a
   await startedWith($, on, saved, HOUR)
   await run($, 'redeem ' + kudosCode('cheer', 5, 99, dayNumber(HOUR)))
   expect(saved.soothe).toBe(50)
+})
+
+test("a friend's partner comes only where the band draws it whole with room for it, the day's visit kept till then", { timeoutMs: 60000 }, async ($, on) => {
+  const friends = [{ name: 'Misty', mon: 'psyduck', variant: 'default' }]
+  const saved: Record<string, any> = { mon: 'snorlax', debug: true, friends, stats: { snorlax: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } } }
+  await startedWith($, on, saved, HOUR)
+  // Snorlax takes 15 rows, so a band of 8 shrinks it and draws no partner
+  const short = await $.ui.mount({ ...BAND, surface: 'terminal', props: { ...BAND.props, maxRows: 8 } })
+  await short.drawn()
+  expect(await run($, 'visit')).toContain('No friend can drop by now')
+  await short.unmount()
+  // A band too narrow for the partner beside the big mon
+  const narrow = await $.ui.mount({ ...BAND, surface: 'terminal', props: { ...BAND.props, bodyColumns: 50 } })
+  await narrow.drawn()
+  expect(await run($, 'visit')).toContain('No friend can drop by now')
+  await narrow.unmount()
+  const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await band.drawn()
+  expect(await run($, 'visit')).toBe('Misty (Psyduck) drops by.')
+  expect(Object.values(saved.friendVisits)).toHaveLength(1)
+})
+
+test("a friend's partner stands in columns of its own left of the mon's strip, the mon keeping clear of them, and goes once a narrower band has no room for it", () => {
+  const el = new Proxy({}, { get: (_, k) => (props) => ({ k, props }) })
+  const draw = (bodyColumns: number) => drawScene(el, { surface: 'terminal', requestId: 'band' }, { maxRows: 30, bodyColumns })
+  Object.assign(S, { mon: 'snorlax', variant: 'default', visitor: null, wild: null, attack: null, evolving: null, crew: [], size: 'large', crewWidth: 0, x: 0 })
+  S.stats = { ...S.stats, snorlax: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } }
+  draw(120)
+  const strip = S.columns
+  S.x = homeX()
+  S.visitor = { name: 'Misty', mon: 'psyduck', variant: 'default', start: 0, stop: 0 }
+  draw(120)
+  const own = idleBox('psyduck', 'default')
+  const lead = idleBox('snorlax', 'default')
+  expect(S.columns).toBeGreaterThan(strip)
+  expect(S.x).toBe(homeX())
+  expect(S.visitor.stop + own.left).toBeGreaterThanOrEqual(0)
+  // A gap between its body and the mon's, however far left the mon strolls
+  expect(S.visitor.stop + own.right + 3).toBeLessThan(leadFloor() + lead.left)
+  // The band too narrow for it now, as the pane left for a band can be, it goes
+  draw(50)
+  expect(S.visitor).toBeNull()
+  S.visitor = null
 })

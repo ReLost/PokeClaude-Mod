@@ -47,6 +47,10 @@ export const walkWidth = width
 const height = () => TRAINER_SIZE[1]
 // The band rows the trainer needs to stand whole
 export const walkRows = () => Math.ceil(height() / 2) + 1
+// The columns between you and the mon you stand beside, and the columns a strip needs left of
+// the mon for you to stand there, the gap kept and clear of the strip's left edge
+export const WALK_GAP = 3
+export const walkBeside = () => width() + WALK_GAP + 1
 
 // What you carry, held in your right hand, at your right edge: a steaming mug, or a torch
 // lighting the way ahead

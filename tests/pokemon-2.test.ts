@@ -441,7 +441,7 @@ test('/pokemon shows the level in its status and above the meters', async ($, on
   // Lv. 12
   await startedWith($, on, { mon: 'charmander', stats: { charmander: { xp: 12 ** 3 } } }, 0)
   const status = await $.command.run({ command: 'pokemon', args: '' })
-  expect(status.text).toMatch(/^Showing default Charmander Lv\. 12, wandering \(food 80%, happiness 80%\)\. Options: /)
+  expect(status.text).toBe('Showing default Charmander Lv. 12, wandering (food 80%, happiness 80%). New here? /pokemon help lists what to start with.')
   const wide = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await wide.find({ type: 'Text', text: 'Lv 12' })).toBeDefined()
   await wide.unmount()

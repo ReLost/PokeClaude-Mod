@@ -115,6 +115,15 @@ export const S = {
   buddies: [],
   // The surface the band is drawn on, terminal or desktop
   bandSurface: 'terminal',
+  // Whether the session shows on the desktop app, as surface.js tells it
+  desktopOn: false,
+  // Whether a terminal draws the session, and the surface whose words bySurface says for now, or
+  // null for the session's own, as surface.js tells them
+  terminalOn: false,
+  wordsFor: null,
+  // A terminal's session past its start, by when the desktop app would have joined it, so
+  // Professor Oak and What's new speak up in toasts, as guide.js and news.js have it
+  terminalSettled: false,
   columns: STRIP_COLUMNS,
   // The columns behind the level and meters at the strip's right, 0 when they sit beside
   // a band shrunk to fit instead. The scene runs on under them, so a bubble, hearts, and Zs

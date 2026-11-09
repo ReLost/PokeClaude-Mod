@@ -11,6 +11,7 @@ import { dexKey } from './dex.js'
 import { andList, displayName } from './names.js'
 import { S } from './state.js'
 import { MON_TYPES } from './types.js'
+import { bySurface } from './surface.js'
 import { itemName, t } from './i18n.js'
 
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString()
@@ -211,10 +212,10 @@ export const picksWords = (key) => ERRANDS[key].picks.map((pick) => itemName(pic
 // How to pick what a done errand gives, or to make a trade
 export const pickHint = (key) =>
   ERRANDS[key].trade
-    ? t('Trade {a} for their {gives} on their day in the Pokémon tab, or with /pokemon pick {wants}.', { ...ERRANDS[key].vars, wants: ERRANDS[key].trade.wants })
+    ? t(bySurface('Trade {a} for their {gives} on their day in the Pokémon tab, or with /pokemon pick {wants}.', 'Trade {a} for their {gives} on their day with /pokemon pick {wants}.'), { ...ERRANDS[key].vars, wants: ERRANDS[key].trade.wants })
     : isClaim(key)
-      ? t('Take {rewards} in the Pokémon tab, or with /pokemon pick.', { rewards: rewardWords(key, S.errands) })
-      : t('Pick {picks} in the Pokémon tab, or with /pokemon pick.', { picks: picksWords(key) })
+      ? t(bySurface('Take {rewards} in the Pokémon tab, or with /pokemon pick.', 'Take {rewards} with /pokemon pick.'), { rewards: rewardWords(key, S.errands) })
+      : t(bySurface('Pick {picks} in the Pokémon tab, or with /pokemon pick.', 'Pick {picks} with /pokemon pick.'), { picks: picksWords(key) })
 // What a waiting errand asks of you, in a word
 export const pickWord = (key) => (ERRANDS[key].trade ? t('trade') : isClaim(key) ? t('take') : t('pick'))
 // How a mon only given comes, a trade's or a pick's, or null

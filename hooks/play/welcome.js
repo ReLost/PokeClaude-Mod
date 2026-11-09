@@ -23,8 +23,21 @@ import { lookBody } from './lookscreen.js'
 import { LANGUAGES, t, typeName } from '../i18n.js'
 
 const WELCOME = 'Welcome to the world of Pokémon! Professor Oak has three Pokémon for you.'
-// The terminal's welcome says how to pick the difficulty too
-const DIFFICULTY_HINT = 'Pallet Town is gentle, Indigo League a challenge: /pokemon difficulty indigo picks it.'
+// The terminal's welcome says, a line each, how to pick the way to play, the difficulty, which
+// waits for Trainer Lv. 10 once the partner is chosen, your name and the language, and the partner
+const MODE_HINT = 'How to play: Trainer, the full story (recommended); Free, any mon; or Cozy, idle and with no fights. /pokemon mode free or /pokemon mode cozy switches.'
+const DIFFICULTY_HINT = 'Pallet Town is gentle, Indigo League a challenge: /pokemon difficulty indigo picks it now, or later at Trainer Lv. 10.'
+const NAME_HINT = 'Your name for your Trainer Card: /pokemon name Ash.'
+function welcomeWords() {
+  const other = S.language === 'pl' ? 'en' : 'pl'
+  return [
+    chooseHint(),
+    t(WELCOME),
+    t(MODE_HINT),
+    ...(welcomeMode() === 'cozy' ? [] : [t(DIFFICULTY_HINT)]),
+    t(NAME_HINT) + ' 🌐 ' + LANGUAGES[other] + ': /pokemon language ' + other,
+  ]
+}
 
 // Professor Oak, as npc-art.js draws him
 const OAK_PX = 4
@@ -127,7 +140,7 @@ function stepBody(elements, columns) {
 // or its button choosing it
 export function welcomeScreen(elements, e) {
   const { Box, Svg, Text } = elements
-  if (e.surface !== 'desktop') return Text({ children: [t(WELCOME) + ' ' + t(DIFFICULTY_HINT) + ' ' + chooseHint()] })
+  if (e.surface !== 'desktop') return Text({ children: [welcomeWords().join('\n')] })
   const oak = Svg({ source: bigNpcSvg('oak'), alt: t('Professor Oak'), width: NPC_SIZE[0] * OAK_PX, height: NPC_SIZE[1] * OAK_PX })
   const says = Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: [t('Professor Oak')] }), Text({ children: [t(OAK_SAYS[S.welcomeStep])] })] })
   // The language in the top right corner, a press switching to the other
@@ -141,8 +154,8 @@ export function welcomeScreen(elements, e) {
   })
 }
 
-// The band's line while no partner is chosen
-export const welcomeLine = ({ Text }) => Text({ children: [chooseHint()] })
+// The band's words while no partner is chosen, as the terminal's pane has them
+export const welcomeLine = ({ Text }) => Text({ children: [welcomeWords().join('\n')] })
 
 // The birthday picker, a month and a day moved with arrows, then saved or skipped. Its words
 // stop short of the Card button in the pane's top right corner.

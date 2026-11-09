@@ -108,7 +108,8 @@ test('with every recent slot full the oldest is written over, and a weekday slot
 
 test('/pokemon backup backs up now, unless the newest backup holds the save as it stands', async ($, on) => {
   const { files, saved, clock } = await startedWith($, on)
-  await clock.advance(1000)
+  // The start's writes done, a hungry or lonely mon's word kept for the save among them
+  await clock.advance(5000)
   expect(await run($, 'backup')).toBe('Backed up the save to ' + DIR + '/recent-1.json.')
   await clock.advance(1000)
   expect(await run($, 'backup')).toBe('The newest backup holds the save as it stands already. /pokemon restore lists them.')
@@ -433,7 +434,8 @@ test('a backup restored in another session is loaded here within seconds, before
   saved.mon = 'dratini'
   saved.stats = { dratini: { xp: 3375, food: { value: 50, at: NOON }, happiness: { value: 50, at: NOON } } }
   saved.restoredAt = NOON + 1000
-  await clock.advance(3000)
+  // Out within seconds, a toast already open, as Haunter's hunger, keeping it a moment with it
+  await clock.advance(4000)
   expect(toasts).toContain('The save was restored from a backup in another session.')
   expect(await run($, '')).toContain('Showing default Dratini Lv. 15')
   expect(Object.keys(saved.stats)).toEqual(['dratini'])

@@ -2,8 +2,10 @@
 // there's something to say or to pick, and on their place's day with how far along their task
 // is, and small at the band's left end, as the Egg and a present do.
 
-import { speechBubble } from '../band.js'
-import { countOf, ERRANDS, FOSSILS, isClaim, isFinished, isGiven, isPicking, pickLabel, pickShort, rewardsOf, runningErrands, taskLine, tradeReady } from '../errands.js'
+import { hoverCard, speechBubble } from '../band.js'
+import { buttonRowCells, cellsOf } from '../cells.js'
+import { DESKTOP_CELL_PX, DESKTOP_LINE_PX } from '../constants.js'
+import { countOf, ERRANDS, FOSSILS, isClaim, isFinished, isGiven, isPicking, pickHint, pickLabel, pickShort, picksWords, rewardsOf, rewardWords, runningErrands, taskLine, tradeReady } from '../errands.js'
 import { SPRITES } from '../frames.js'
 import { itemSvg } from '../item-icons.js'
 import { displayName } from '../names.js'
@@ -28,6 +30,33 @@ function errandBar({ Box, Text }, key, cells) {
   return Box({ flexDirection: 'row', children: [Text({ color: 'success', children: ['■'.repeat(filled)] }), Text({ dimColor: true, children: ['□'.repeat(cells - filled)] })] })
 }
 
+// What a person's task asks and what it gives: a running task's words with its count and its
+// reward, or how to take, pick, or trade what's done; null for a task of none, or one given
+function errandTip(key) {
+  const record = S.errands[key]
+  if (!record || isGiven(record)) return null
+  if (isPicking(key, record)) return pickHint(key)
+  const task = taskLine(key, record.done)
+  if (!task) return null
+  return t('{task}. In return: {reward}.', { task, reward: ERRANDS[key].picks ? picksWords(key) : rewardWords(key, S.errands) })
+}
+
+// The tip shown on the desktop while the pointer is on a person's picture, the picture alone
+// its hover scope: a card the desktop reveals by itself, no hook running and nothing moving,
+// standing over the picture with a row clear between, so a pointer leaving the picture never
+// lands on it and keeps it open, wrapped to width. The band clips what's drawn past its edges,
+// so there it stands at the picture's top, a column clear of its right side. A desktop row is
+// taken as DESKTOP_ROW_PX at most, so the gap is never less.
+const TIP_COLUMNS = 44
+const DESKTOP_ROW_PX = 14
+function withTip(elements, picture, { key, scope, px, width = TIP_COLUMNS, beside = false }) {
+  const words = errandTip(key)
+  if (!words) return picture
+  const [pictureWidth, pictureHeight] = NPC_SIZE
+  const place = beside ? { top: 0, left: Math.ceil((pictureWidth * px) / DESKTOP_CELL_PX) + 1 } : { bottom: Math.ceil((pictureHeight * px) / DESKTOP_ROW_PX) + 1, left: 0 }
+  return elements.Box({ key: scope, position: 'relative', flexShrink: 0, children: [picture, hoverCard(elements, words, { ...place, width })] })
+}
+
 // A done task's one button, taking all it gives
 const takeButton = (key) => ({ key: 'errand-pick-' + TAKE_WORD + ' ' + key, label: t('🎁 Take'), variant: 'primary' })
 
@@ -41,16 +70,12 @@ function tradeButton(key) {
 
 // The band's buttons of a pick, each by its short name, an "or" between them so they read as
 // two choices, or a trade's
-const bandPickButtons = (elements, key) =>
-  buttonsClient(
-    elements,
-    'band-errand-pick',
-    ERRANDS[key].trade
-      ? [tradeButton(key)]
-      : isClaim(key)
-        ? [takeButton(key)]
-        : ERRANDS[key].picks.flatMap((pick, i) => [...(i > 0 ? [{ text: t('or'), dimColor: true }] : []), { key: 'errand-pick-' + pick, label: pickShort(pick), variant: 'primary' }]),
-  )
+const bandPicks = (key) =>
+  ERRANDS[key].trade
+    ? [tradeButton(key)]
+    : isClaim(key)
+      ? [takeButton(key)]
+      : ERRANDS[key].picks.flatMap((pick, i) => [...(i > 0 ? [{ text: t('or'), dimColor: true }] : []), { key: 'errand-pick-' + pick, label: pickShort(pick), variant: 'primary' }])
 
 // The choices of a pick side by side, each in a column of its own: its picture, a fossil's
 // from the Bag or a mon's still, its name, and its Take button under them, the buttons spread
@@ -171,12 +196,14 @@ function drawPersonRow(elements) {
   const name = Text({ bold: true, children: [whoAt(errand)] })
   const closing = shown === S.npcSaid && !isPicking(shown.key, record)
   const named = closing ? Box({ flexDirection: 'row', gap: 1, children: [name, buttonsClient(elements, 'errand-close', [{ key: 'errand-close', label: '✕', plain: true }])] }) : name
+  // The tip as wide as the pane leaves it, its padding kept
+  const tipWidth = Math.min(TIP_COLUMNS, Math.max(20, (S.paneColumns ?? TIP_COLUMNS) - rowPadding() - 2))
   return personRow(elements, 'errand-row', { npc: errand.npc, who: t(errand.who), px: NPC_PX }, [
     named,
     ...(shown.words ? [speechBubble(elements, shown.words)] : []),
     ...(bar ? [bar, Text({ dimColor: true, children: [taskLine(shown.key, record.done)] })] : []),
     ...(isPicking(shown.key, record) ? [pickChoices(elements, shown.key)] : []),
-  ])
+  ], { key: shown.key, width: tipWidth })
 }
 
 // Professor Oak telling his news: his words, a button to its tab, and Got it
@@ -188,46 +215,58 @@ function drawOakRow(elements, told) {
   return personRow(elements, 'oak-row', oak, [elements.Text({ bold: true, children: [t('Professor Oak')] }), speechBubble(elements, told.says), buttonsClient(elements, 'oak', buttons)])
 }
 
+// The columns before a person's picture in their row
+const rowPadding = () => (S.narrow ? 1 : 2)
+
 // A person's row under the scene, by its key: their picture, drawn at twice its size, px CSS
-// pixels a pixel, beside their lines
-function personRow({ Box, Svg }, key, { npc, who, px }, lines) {
+// pixels a pixel, beside their lines, and a tip over them, if any
+function personRow(elements, key, { npc, who, px }, lines, tip = null) {
+  const { Box, Svg } = elements
   const [width, height] = NPC_SIZE
+  const picture = Svg({ source: bigNpcSvg(npc), alt: who, width: width * px, height: height * px })
   return [
     Box({
       key,
       flexDirection: 'row',
       alignItems: 'center',
       marginTop: 1,
-      paddingLeft: S.narrow ? 1 : 2,
-      children: [Svg({ source: bigNpcSvg(npc), alt: who, width: width * px, height: height * px }), Box({ flexDirection: 'column', paddingLeft: 1, flexShrink: 1, minWidth: 0, children: lines })],
+      paddingLeft: rowPadding(),
+      children: [tip ? withTip(elements, picture, { ...tip, scope: key + '-tip', px }) : picture, Box({ flexDirection: 'column', paddingLeft: 1, flexShrink: 1, minWidth: 0, children: lines })],
     }),
   ]
 }
 
 // On the desktop's band the person stands at its left end, small: their picture, their short
-// name and count, a short bar, or the buttons of a pick, a fossil's by its first word
+// name and count, a short bar, or the buttons of a pick, a fossil's by its first word, and their
+// task's tip as the pointer is on them; as play/bandfit.js takes it, with the columns and rows
+// it takes, or null with no one to show
 const BAND_BAR_CELLS = 6
-export function drawBandErrand(elements) {
+const BAND_PADDING = 1
+export function bandErrand(elements) {
   const shown = shownErrand()
-  if (!shown) return []
+  if (!shown) return null
   const { Box, Svg, Text } = elements
   const errand = ERRANDS[shown.key]
   const record = S.errands[shown.key]
   const [width, height] = NPC_SIZE
   const bar = errandBar(elements, shown.key, BAND_BAR_CELLS)
-  const lines = [
-    Text({ bold: true, children: [t(errand.short) + (bar ? ' ' + countOf(shown.key, record.done) : '')] }),
-    ...(bar ? [bar] : []),
-    ...(isPicking(shown.key, record) ? [bandPickButtons(elements, shown.key)] : []),
-  ]
-  return [
+  const name = t(errand.short) + (bar ? ' ' + countOf(shown.key, record.done) : '')
+  const picks = isPicking(shown.key, record) ? bandPicks(shown.key) : null
+  const lines = [Text({ bold: true, children: [name] }), ...(bar ? [bar] : []), ...(picks ? [buttonsClient(elements, 'band-errand-pick', picks)] : [])]
+  const parts = [
     Box({
       key: 'band-errand',
       flexDirection: 'row',
       alignItems: 'center',
-      paddingLeft: 1,
+      paddingLeft: BAND_PADDING,
       flexShrink: 0,
-      children: [Svg({ source: npcSvg(errand.npc), alt: t(errand.who), width: width * NPC_PX, height: height * NPC_PX }), Box({ flexDirection: 'column', paddingLeft: 1, children: lines })],
+      children: [
+        withTip(elements, Svg({ source: npcSvg(errand.npc), alt: t(errand.who), width: width * NPC_PX, height: height * NPC_PX }), { key: shown.key, scope: 'band-errand-tip', px: NPC_PX, beside: true }),
+        Box({ flexDirection: 'column', paddingLeft: 1, children: lines }),
+      ],
     }),
   ]
+  const columns = BAND_PADDING + Math.ceil((width * NPC_PX) / DESKTOP_CELL_PX) + 1 + Math.max(cellsOf(name), bar ? BAND_BAR_CELLS : 0, picks ? buttonRowCells(picks) : 0)
+  const rows = Math.max(Math.ceil((height * NPC_PX) / DESKTOP_LINE_PX), lines.length)
+  return { key: 'errand', parts, columns, rows, waits: Boolean(picks) }
 }

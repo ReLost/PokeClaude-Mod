@@ -44,6 +44,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | --- | --- |
 | `hooks/register.js` | The hooks |
 | `hooks/play/screen.js` | The band above the prompt and the mon's pane, drawn on each ui.render, hooked through `registerScreen(on)` |
+| `hooks/play/bandfit.js` | The desktop band's left end: the Egg or the mon just hatched, a present, an errand's person, and an evolution's button, as many as fit beside the scene |
 | `hooks/play/ticking.js` | The tick: the scene's step, and each job that runs now and then |
 | `hooks/play/` | What the hooks set going, a module a part, each function there handed `$`: `pokemon` (the command), `panes` and `tabs` (the desktop's tabs), `looking` and `lookscreen` (the trainer's creator), `outfits` (what earns each outfit, and the presets built in), `trainerwalking` (the trainer's walks onto the strip), `oakreports` (Professor Oak's weekly call and Pokédex ratings), `buttons` (a press sent by its key's prefix to its part's own function, as a table of handlers taking `$` would not load), `spawning`, `battling`, `evolving`, `hatching`, `growth`, `health`, `sessions`, `switching`, `loading`, `fetching`, `saving`, `journaling`, `bag`, `using`, `buddying`, `teams`, `trainer`, `gyms`, `league` (the Indigo Plateau's run and Hall of Fame), `blitting`, and `errors`. Past the hooks module the engine follows `$` only into a function declaration, so each one taking `$` is declared, never an arrow function |
 | `hooks/buttons-client.js`, `hooks/name-client.js`, `hooks/touch-client.js`, `hooks/clients.js` | The desktop's Clients, its buttons, the trainer's name field, and the spots over the mons, and their keys, which change to draw them anew in a fresh frame |
@@ -59,6 +60,8 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/scene.js` | One frame of the scene put together, party mons included |
 | `hooks/paint.js` | A frame as Raster cells, an Image PNG, or an Svg, and the pixel hearts |
 | `hooks/band.js` | The scene laid out in the band or pane with its meters |
+| `hooks/surface.js` | Whether the session shows on the desktop app or in a terminal alone, and the words picked for each |
+| `hooks/cells.js` | The columns text and buttons take on the desktop, for laying out what has to fit beside something else |
 | `hooks/meters.js` | Food and happiness: drain, fill, park, and icons |
 | `hooks/records.js` | A mon's name, level, and condition as read from its record |
 | `hooks/encounter.js` | The wild mon on show as the home mon faces it |
@@ -98,7 +101,8 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 
 Each change moves the version in `.claude-plugin/plugin.json` on, and a change worth telling
 adds an entry at the top of `hooks/news.js`, which the What's new tab shows once after the
-update. Every text the player reads, a new What's new entry among them, needs its Polish in
+update, and a terminal's session tells in a toast, its first item and `/pokemon news` for more.
+Every text the player reads, a new What's new entry among them, needs its Polish in
 `hooks/lang/` too: `hooks/i18n.test.ts` checks the tables, the help, the types, the unlocks, and
 every What's new item.
 

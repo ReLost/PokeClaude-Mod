@@ -10,6 +10,10 @@ import { MON_TYPES, TYPES } from './types.js'
 import { clientKey } from './clients.js'
 import { buttonsClient, clientFaulted, retryClients, stepClients, touchSpots } from './play/buttons.js'
 import { S } from './state.js'
+import { cardRoom } from './play/bandfit.js'
+import { drawScene } from './band.js'
+import { bandZoom } from './layout.js'
+import { svgNow } from './paint.js'
 import { clickSpot, nodesOf, propsOf, run, spotFor } from '../tests/helpers.ts'
 import { clientIn, mount, startedWith, STATS, textOf } from '../tests/desktop.ts'
 
@@ -157,6 +161,138 @@ test('⇩ Band moves the mon to the band above the prompt, and the band\'s ⇧ P
   // A second press of a button drawn before the move does nothing
   await band.press({ key: 'to-pane', in: 'to-pane' })
   expect(opened).toEqual(['pokemon'])
+})
+
+test("on the band a 💬 beside ⇧ counts Professor Oak's news waiting in the pane, and a press on it moves the mon there too", async ($, on) => {
+  on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
+  const { opened, saved, clock } = await startedWith($, on, { pane: false, trainerLevel: 10, showAll: false, oakNews: ['lore:rain', 'lore:bug'] })
+  const band = await $.ui.mount({
+    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  })
+  await clock.advance(100)
+  expect((await clientIn(band, 'to-pane')).props.buttons).toEqual([
+    { key: 'to-pane-oak', label: '💬 2', tip: 'Oak', tipBelow: true, plain: true },
+    { key: 'to-pane', label: '⇧', tip: 'Pane', tipBelow: true, plain: true },
+  ])
+  opened.length = 0
+  await band.press({ key: 'to-pane-oak', in: 'to-pane' })
+  expect(saved.pane).toBe(true)
+  expect(opened).toEqual(['pokemon'])
+})
+
+test("on the band the small Egg stands alone, the Eggs waiting behind it told in the Bag, and the one-line band names the foe it faces", async ($, on) => {
+  on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
+  const egg = { mon: 'eevee', key: 'eevee', tier: 'uncommon', variant: 'default', steps: 30, total: 100 }
+  const { clock } = await startedWith($, on, { pane: false, debug: true, egg, eggsWaiting: [{ ...egg, mon: 'onix', key: 'onix' }, { ...egg, mon: 'pidgey', key: 'pidgey' }] })
+  const props = { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} }
+  const band = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 }, props })
+  await clock.advance(100)
+  expect(textOf(await band.drawn())).not.toMatch(/waiting|\+2/)
+  expect(await run($, 'stats')).not.toContain('waiting')
+  expect(await run($, 'bag')).toContain('🥚 2 Eggs wait their turn, each starting as the one you carry hatches.')
+  await band.unmount()
+  const line = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 }, props: { ...props, maxRows: 3 } })
+  expect(await run($, 'wild pidgey')).toBe('A wild Pidgey is on its way.')
+  await clock.advance(15000)
+  expect(textOf(await line.drawn())).toMatch(/Haunter Lv \d+ · vs\. wild Pidgey/)
+  // With the battle's buttons after it all
+  expect((await clientIn(line, 'battle')).props.buttons.map((b) => b.key)).toEqual(['catch', 'attack'])
+})
+
+test("on the band the meters keep the battle buttons' width, the picture stands on the row's floor, and the card over it is one line", async ($, on) => {
+  on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
+  const { clock } = await startedWith($, on, { pane: false, debug: true })
+  const band = await $.ui.mount({
+    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    props: { hasSurvey: false, isWorking: false, maxRows: 6, bodyColumns: 120, scroll: { offset: 0, bodyRows: 6 }, view: {} },
+  })
+  await clock.advance(100)
+  const metersWidth = async () => nodesOf(await band.drawn()).find((n) => propsOf(n).minWidth > 1 && textOf(n).includes('Lv '))
+  // Catch and Attack, each a native button's two more, a column between
+  expect(propsOf(await metersWidth()).minWidth).toBe('Catch'.length + 2 + 'Attack'.length + 2 + 1 + 1)
+  const row = nodesOf(await band.drawn()).find((n) => propsOf(n).minHeight > 0 && nodesOf(n).some((c) => (c.key ?? propsOf(c).key) === 'scene'))
+  expect(propsOf(row).alignItems).toBe('flex-end')
+  // The card shows by itself as the pointer is on the picture, the spot's Client having none
+  const scene = nodesOf(await band.drawn()).find((n) => (n.key ?? propsOf(n).key) === 'scene')
+  const card = nodesOf(scene).find((n) => propsOf(n).display === 'none' && n.hover?.display === 'flex')
+  expect(textOf(card)).toBe('Haunter, Lv. 27 · HP 64/64')
+  expect(propsOf(card)).toMatchObject({ position: 'absolute', top: 0, right: 0 })
+  expect((await clientIn(band, 'touch-haunter')).props.spots[0].card).toEqual([])
+  expect(await run($, 'wild pidgey')).toBe('A wild Pidgey is on its way.')
+  await clock.advance(15000)
+  expect(await clientIn(band, 'battle')).toBeDefined()
+  expect(propsOf(await metersWidth()).minWidth).toBe(17)
+})
+
+test('a narrow band lets the errand go first, then the present, which goes back into the scene', async ($, on) => {
+  on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
+  const egg = { mon: 'eevee', key: 'eevee', tier: 'uncommon', variant: 'default', steps: 30, total: 100 }
+  const { clock } = await startedWith($, on, { pane: false, bag: {}, route: { index: 5, day: dayKey(0) }, errands: { dig: { met: 1, done: 10 } }, egg, presents: [{ event: 'Halloween' }] })
+  const keysAt = async (columns) => {
+    const band = await $.ui.mount({
+      plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns, rows: 40 },
+      props: { hasSurvey: false, isWorking: false, maxRows: 8, bodyColumns: columns, scroll: { offset: 0, bodyRows: 8 }, view: {} },
+    })
+    await clock.advance(200)
+    const tree = await band.drawn()
+    await band.unmount()
+    return { tree, keys: nodesOf(tree).map((n) => n.key ?? propsOf(n).key).filter((k) => ['band-egg', 'band-present', 'band-errand'].includes(k)) }
+  }
+  // The present's orange box, in the scene's picture or not
+  const WRAP = '#f28c28'
+  const sceneOf = (tree) => propsOf(nodesOf(tree).find((n) => n.type === 'Svg' && propsOf(n).alt.startsWith('Haunter'))).source
+  const wide = await keysAt(120)
+  expect(wide.keys).toEqual(['band-egg', 'band-present', 'band-errand'])
+  expect(sceneOf(wide.tree)).not.toContain(WRAP)
+  expect((await keysAt(70)).keys).toEqual(['band-egg', 'band-present'])
+  const narrow = await keysAt(60)
+  expect(narrow.keys).toEqual(['band-egg'])
+  // The present, out of the band's left end, stands in the scene by the mon
+  expect(sceneOf(narrow.tree)).toContain(WRAP)
+})
+
+test('a narrow band keeps a person waiting on your pick past the present, the one waiting on you', async ($, on) => {
+  on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
+  const egg = { mon: 'eevee', key: 'eevee', tier: 'uncommon', variant: 'default', steps: 30, total: 100 }
+  const { clock } = await startedWith($, on, { pane: false, bag: {}, route: { index: 5, day: dayKey(0) }, errands: { dig: { met: 1, done: 25 } }, egg, presents: [{ event: 'Halloween' }] })
+  const keysAt = async (columns) => {
+    const band = await $.ui.mount({
+      plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns, rows: 40 },
+      props: { hasSurvey: false, isWorking: false, maxRows: 8, bodyColumns: columns, scroll: { offset: 0, bodyRows: 8 }, view: {} },
+    })
+    await clock.advance(200)
+    const tree = await band.drawn()
+    await band.unmount()
+    return nodesOf(tree).map((n) => n.key ?? propsOf(n).key).filter((k) => ['band-egg', 'band-present', 'band-errand'].includes(k))
+  }
+  expect(await keysAt(160)).toEqual(['band-egg', 'band-present', 'band-errand'])
+  // The widest band too narrow for them all lets the present go first
+  let keys: string[] = []
+  for (let columns = 160; columns >= 40 && keys.length !== 2; columns -= 2) keys = await keysAt(columns)
+  expect(keys).toEqual(['band-egg', 'band-errand'])
+})
+
+test("the band's card has the room left of the picture but for the left end's columns, and none in a band too narrow for it", () => {
+  const site = { bodyColumns: 60, metersColumns: 16, toPane: [{ tip: 'Pane' }] }
+  // The meters' padding and the margin, the meters, and ⇧ with its tip
+  expect(cardRoom(site)).toBe(60 - (1 + 16 + 2 + 6))
+  expect(cardRoom(site, 20)).toBe(60 - 25 - 20)
+  expect(cardRoom({ ...site, bodyColumns: 24 })).toBe(0)
+})
+
+test('the band with no room for the mon draws its picture for a photo all the same', () => {
+  const el = new Proxy({}, { get: (_, k) => (props) => ({ k, props }) })
+  const kept = { ...S }
+  Object.assign(S, { mon: 'pikachu', variant: 'default', visitor: null, wild: null, attack: null, evolving: null, crew: [], size: 'large', crewWidth: 0, x: 0 })
+  S.stats = { ...S.stats, pikachu: { xp: 3000, caught: true } }
+  try {
+    drawScene(el, { surface: 'desktop', requestId: 'band' }, { maxRows: 3, bodyColumns: 120 })
+    expect(bandZoom()).toBeNull()
+    expect(svgNow()).toContain('<svg')
+  } finally {
+    Object.assign(S, kept)
+  }
 })
 
 test('a session that left the scene on the band opens no tab on start, and on the desktop says the band shows with the next message', async ($, on) => {
@@ -756,6 +892,9 @@ test("the Pokémon tab shows who waits on your pick under the scene, with a butt
   const view = await mount($, 'pokemon', 'Pokémon')
   expect(textOf(await view.drawn())).toContain('Karate Master at 🌿 Route 5')
   expect(nodesOf(await view.drawn()).some((n) => n.type === 'Svg' && propsOf(n).alt === 'Karate Master')).toBe(true)
+  // Pointed at, they say how to take what they give
+  const tip = nodesOf(await view.drawn()).find((n) => propsOf(n).display === 'none' && n.hover?.display === 'flex')
+  expect(textOf(tip)).toBe('Pick Hitmonlee or Hitmonchan in the Pokémon tab, or with /pokemon pick.')
   // The two choices side by side, each with its picture, and a Take button spread under each
   expect(nodesOf(await view.drawn()).filter((n) => n.type === 'Svg' && ['Hitmonlee', 'Hitmonchan'].includes(propsOf(n).alt))).toHaveLength(2)
   const picks = nodesOf(await view.drawn()).find((n) => n.type === 'Client' && propsOf(n).props?.buttons?.some((b) => b.key === 'errand-pick-hitmonlee'))
@@ -779,10 +918,21 @@ test("on the desktop band someone of an errand stands at its left end, small, wi
   expect(nodesOf(tree).some((n) => (n.key ?? propsOf(n).key) === 'band-errand')).toBe(true)
   expect(textOf(tree)).toContain('Miguel 10/25')
   expect(textOf(tree)).toContain('■■\n□□□□')
+  // Pointed at, their picture alone the hover's scope, the desktop reveals what their task asks
+  // and gives, no hook running, beside the picture with a column clear between, as the band
+  // clips what's drawn past its edges
+  const tipOf = (drawn) => nodesOf(drawn).find((n) => propsOf(n).display === 'none' && n.hover?.display === 'flex' && !textOf(n).includes('HP'))
+  expect(propsOf(tipOf(tree))).toMatchObject({ position: 'absolute', top: 0 })
+  expect(propsOf(tipOf(tree)).left).toBeGreaterThan(1)
+  const scope = nodesOf(tree).find((n) => (n.key ?? propsOf(n).key) === 'band-errand-tip')
+  expect(nodesOf(scope).some((n) => n.type === 'Svg')).toBe(true)
+  expect(textOf(scope)).not.toContain('Miguel')
+  expect(textOf(tipOf(tree))).toBe('Dig for fossils: 10/25 turns of work. In return: Helix Fossil or Dome Fossil.')
   saved.errands = { dig: { met: 1, done: 25 } }
   await clock.advance(20000)
   tree = await band.drawn()
   expect(textOf(tree)).not.toContain('Miguel 25/25')
+  expect(textOf(tipOf(tree))).toBe('Pick Helix Fossil or Dome Fossil in the Pokémon tab, or with /pokemon pick.')
   await band.press({ key: 'errand-pick-Dome Fossil', in: 'band-errand-pick' })
   expect(saved.bag['Dome Fossil']).toBe(1)
 })

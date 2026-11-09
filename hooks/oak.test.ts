@@ -35,6 +35,17 @@ test('Professor Oak tells each Trainer level as it opens, under the scene, with 
   expect(textOf(await view.drawn())).not.toContain('Professor Oak')
 })
 
+test("while Professor Oak has news he stands right under the scene, ahead of the Egg's row, where the band's 💬 leads", async ($, on) => {
+  const egg = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 0, total: 300 }
+  const { saved } = await startedWith($, on, { trainerLevel: 10, showAll: false, oakNews: ['lore:bug'], egg })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  const order = async () => nodesOf(await view.drawn()).map((n) => n.key ?? propsOf(n).key).filter((k) => ['oak-row', 'egg-row'].includes(k))
+  expect(await order()).toEqual(['oak-row', 'egg-row'])
+  await view.press({ key: 'oak-ok', in: 'oak' })
+  expect(saved.oakNews).toEqual([])
+  expect(await order()).toEqual(['egg-row'])
+})
+
 test('in Cozy mode Professor Oak tells only what Cozy mode has', async ($, on) => {
   const { saved, clock } = await startedWith($, on, { ...TUTORIAL, mode: 'cozy', trainerLevel: 2, turnsTotal: 56 })
   await clock.advance(TRAINER_CHECK_MS)
@@ -208,7 +219,7 @@ test('in Cozy mode Professor Oak tells of a buddy without the Party tab Cozy set
   const view = await mount($, 'pokemon', 'Pokémon')
   await clock.advance(1000)
   const shown = textOf(await view.drawn())
-  expect(shown).toContain('/pokemon buddy and its name make it walk beside your mon')
+  expect(shown).toContain('/pokemon buddy <mon> makes it walk beside your mon')
   expect(shown).not.toContain('Party tab')
 })
 
@@ -276,7 +287,7 @@ test("in Cozy mode Professor Oak tells of buddies at Lv. 8, as Cozy has them", a
   const { clock } = await startedWith($, on, { mode: 'cozy', trainerLevel: 8, showAll: false, oakNews: [8] })
   const view = await mount($, 'pokemon', 'Pokémon')
   await clock.advance(1000)
-  expect(textOf(await view.drawn())).toContain('/pokemon buddy and its name pick one.')
+  expect(textOf(await view.drawn())).toContain('/pokemon buddy <mon> picks one.')
 })
 
 test('in Cozy mode Professor Oak passes over what Cozy mode sets aside', async ($, on) => {
@@ -458,11 +469,6 @@ test("the creator keeps up to six presets beside Ash's, which is always there, e
 test('a saved look keeps each part that is one of its choices and fills the rest, and anything else is no look', () => {
   for (const wrong of [null, 'garbage', 7, [], undefined]) expect(lookOf(wrong)).toBeNull()
   expect(lookOf({ build: 'girl', skin: 9, hair: 'long', cap: 'crown' })).toEqual({ ...DEFAULT_LOOK, build: 'girl', hair: 'long' })
-})
-
-test('/pokemon look in the terminal says the trainer is made on the desktop', async ($, on) => {
-  await startedWith($, on, {}, {}, ['terminal'])
-  expect(await run($, 'look')).toBe('Your trainer is made on the desktop: /pokemon look there opens it in a tab.')
 })
 
 test('the Trainer Card shows your trainer beside the emblem, with 🎨 to change the look, and the saved card does too', async ($, on) => {
