@@ -221,7 +221,7 @@ export const PL = {
     'Teraz wybierz partnera: jednego z trzech albo dowolnego mona poniżej! Trafi do Twojego Boxa, a dołączą do niego też mony, które złapiesz.',
   'Next ▸': 'Dalej ▸',
   '◂ Back': '◂ Wstecz',
-  'New': 'Nowość',
+  '✨ New': '✨ Nowość',
   'Forget': 'Zapomnij',
   'BIRTHDAY': 'URODZINY',
   "No birthday saved. From the day before to the day after there's a party, and a present for you.": 'Brak zapisanych urodzin. Od dnia przed do dnia po jest impreza i prezent dla Ciebie.',

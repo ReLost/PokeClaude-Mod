@@ -167,7 +167,7 @@ function section(elements, [icon, title, named], rows, columns) {
           borderStyle: 'round',
           borderColor: FRAME_GOLD,
           paddingX: 1,
-          children: [Text({ color: FRAME_GOLD, bold: true, children: ['✨ ' + t('New')] }), drawn(columns - SECTION_INDENT - NEW_FRAME)],
+          children: [Text({ color: FRAME_GOLD, bold: true, children: [t('✨ New')] }), drawn(columns - SECTION_INDENT - NEW_FRAME)],
         }),
       ],
     })

@@ -344,6 +344,9 @@ export const S = {
   // written, as story.js keeps them
   storyBeats: [],
   story: { beats: {}, jjAt: null, loot: [] },
+  // Jessie and James's motto as it plays before their battle: { trainer, full, start, beat },
+  // by play/story.js
+  rocketMotto: null,
   // Jessie and James as they came to the battle on now, their team kept as it was
   jjTrainer: null,
   // Only the important toasts, as /pokemon toasts important sets, and focus on until then, in ms

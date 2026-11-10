@@ -1,6 +1,13 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.84.1
+  "Jessie and James say their motto before they battle, a line at a time the first time they come and from their names on after, James with his rose and Meowth popping up at the end.":
+    "Jessie i James przed walką mówią swoje motto, za pierwszym razem kwestia po kwestii, a potem od przedstawienia się, James z różą, a na koniec wyskakuje Meowth.",
+  "A trainer's mon no longer waits for good when your mon was away as the battle began: your trainer comes to cheer once it has walked in.":
+    "Mon trenera nie czeka już w nieskończoność, gdy Twój mon był z dala na początku walki: Twój trener przychodzi kibicować, gdy przeciwnik już wejdzie.",
+  "Settings' ✨ New and the Pokédex's New each have their own Polish word again.":
+    "„✨ Nowość” w Ustawieniach i „Nowy” w Pokédexie znów mają każde swoje słowo.",
   // 0.84.0
   "The three ways to play part ways: Trainer opens every feature with your Trainer level alone, Professor Oak telling you of each; Free can open them all at once; and Cozy is as idle as it gets, with no trainer walks, Journal, or difficulty, evolving on its own, and its autos topping up to a berry and a pet short of full.":
     "Trzy sposoby gry wyraźnie się różnią: Trainer otwiera funkcje wyłącznie wraz z poziomem trenera, a Profesor Oak opowiada o każdej; Free może otworzyć wszystkie naraz; a Cozy jest tak spokojny, jak się da: bez spacerów trenera, Dziennika i poziomu trudności, z ewolucją na własną rękę i automatami, które dokarmiają i głaszczą do jednej jagody i jednego pogłaskania przed pełnym.",

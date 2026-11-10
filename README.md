@@ -229,7 +229,8 @@ of a wild mon, and your work battles them as it does a gym's leader. Miss one on
 or lose, and they're back on your next day of work. On the Indigo League a Rocket who beats you
 takes an item from your Bag, until you beat them back. Once the Silph Scope is yours, Marowak's
 ghost haunts the Pokémon Tower until your work lays it to rest. And now and then, a certain duo
-turns up with a motto.
+turns up with a motto, the first time one of them at a time, before they name themselves
+side by side and Meowth pops up between them.
 
 ### Wild mons and the Pokédex
 

@@ -44,8 +44,18 @@ export const PL_STORY = {
   'You are no match for Team Rocket. Begone.': 'Nie masz szans z Zespołem R. Precz.',
 
   // Jessie and James, with Meowth
-  'Prepare for trouble! And make it double! Hand over your Pokémon, twerp!':
-    'Te dwie niecnoty… …to kłopoty! By uchronić świat od dewastacji! By zjednoczyć wszystkie ludy naszej nacji! By miłości i prawdzie nie przyznać racji! By gwiazd dosięgnąć, będziemy walczyć! Jessie! James! Zespół R w kadrze ląduje z prędkością światła! Poddaj się teraz lub do walki stań! Miau, to fakt!',
+  'Hand over your Pokémon, twerp!': 'Oddawaj swoje Pokémony, smarkaczu!',
+  // Their motto, a beat at a time
+  'Prepare for trouble!': 'Te dwie niecnoty…',
+  'And make it double!': '…to kłopoty!',
+  'Bugs in your code and storms in the sky!': 'By uchronić świat od dewastacji!',
+  "Team Rocket's the reason, don't ask us why!": 'By zjednoczyć wszystkie ludy naszej nacji!',
+  'Your Pokémon look lonely, your Poké Balls look light!': 'By miłości i prawdzie nie przyznać racji!',
+  "So hand them over, it's only right!": 'By gwiazd dosięgnąć, będziemy walczyć!',
+  'Jessie!': 'Jessie!',
+  'James!': 'James!',
+  'Team Rocket, here to steal the show! Hand over your Pokémon, twerp!': 'Zespół R w kadrze ląduje z prędkością światła! Poddaj się teraz lub do walki stań!',
+  "Meowth, that's right!": 'Miau, to fakt!',
   "Team Rocket's blasting off agaaain!": 'Zespół R znowu błysnął!',
   "We won? ...We actually won! Meowth, that's right!": 'Wygraliśmy? …Naprawdę wygraliśmy! Miau, to fakt!',
 

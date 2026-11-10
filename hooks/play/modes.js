@@ -15,6 +15,7 @@ import { t } from '../i18n.js'
 export function modeBusy() {
   if (S.hatching) return t('Wait for the Egg to finish hatching.')
   if (S.wild?.gym) return t('Finish the battle with the trainer first, or give it up with /pokemon run.')
+  if (S.rocketMotto) return t('Wait for Team Rocket to finish their motto.')
   if (S.opening || S.opened) return t('Wait for the present to finish opening.')
   return null
 }

@@ -86,11 +86,41 @@ export function jjTrainer(badges) {
   const team = badges < 3 ? [['ekans', 12], ['koffing', 12]] : badges < 6 ? [['arbok', 25], ['weezing', 25], ['meowth', 24]] : [['arbok', 40], ['weezing', 40], ['persian', 38]]
   return {
     key: 'jj', beat: 'jj', kind: 'rocket', title: 'Team Rocket', leader: 'Jessie & James', portraits: ['jessie', 'james'], type: null, team,
-    says: 'Prepare for trouble! And make it double! Hand over your Pokémon, twerp!',
+    says: 'Hand over your Pokémon, twerp!',
     beaten: "Team Rocket's blasting off agaaain!",
     wins: 'We won? ...We actually won! Meowth, that\'s right!',
   }
 }
+
+// Jessie and James's motto as they come, a beat at a time, the whole of it the first time: who
+// stands there, in which pose of gym-art.js's, James's rose beside him on his lines, what they
+// say, and for how many ticks. The beats from Jessie's name on
+// are all they say every time after, Meowth popping up for the last.
+const MOTTO_TICKS = 60
+export const JJ_MOTTO = [
+  { portraits: ['jessie-up'], says: 'Prepare for trouble!' },
+  { portraits: ['james-rose'], prop: '🌹', says: 'And make it double!' },
+  { portraits: ['jessie-up'], says: 'Bugs in your code and storms in the sky!' },
+  { portraits: ['james-rose'], prop: '🌹', says: "Team Rocket's the reason, don't ask us why!" },
+  { portraits: ['jessie-up'], says: 'Your Pokémon look lonely, your Poké Balls look light!' },
+  { portraits: ['james-rose'], prop: '🌹', says: "So hand them over, it's only right!" },
+  { portraits: ['jessie-intro'], says: 'Jessie!', ticks: 40, always: true },
+  { portraits: ['jessie-intro', 'james-intro'], prop: '🌹', says: 'James!', ticks: 40, always: true },
+  { portraits: ['jessie-intro', 'james-intro'], prop: '🌹', says: 'Team Rocket, here to steal the show! Hand over your Pokémon, twerp!', ticks: 80, always: true },
+  { portraits: ['jessie-intro', 'james-intro'], prop: '🌹', meowth: true, says: "Meowth, that's right!", always: true },
+].map((beat) => ({ ticks: MOTTO_TICKS, ...beat }))
+const mottoBeats = (full) => JJ_MOTTO.filter((beat) => full || beat.always)
+// The beat on so many ticks in, or null once the motto is over
+export function mottoBeatAt(full, ticks) {
+  let left = ticks
+  for (const beat of mottoBeats(full)) {
+    if (left < beat.ticks) return beat
+    left -= beat.ticks
+  }
+  return null
+}
+// The motto in words, as a terminal's toast tells it
+export const mottoWords = (full) => mottoBeats(full).map((beat) => t(beat.says)).join(' ')
 
 // The saved story, made sound: steps whole numbers from 0, won a time, lost a day, jjAt a
 // time or null, and loot only items

@@ -31,6 +31,7 @@ import { anyPartner } from './onboarding.js'
 import { probeTick, saveProbe } from './probe.js'
 import { drawPerfDue } from './drawperf.js'
 import { stepTrainerWalk } from './trainerwalking.js'
+import { stepRocketMotto } from './story.js'
 import { stepCardGesture } from './cardpane.js'
 import { tellOutfits } from './outfits.js'
 import { refreshLook } from './looking.js'
@@ -67,6 +68,7 @@ export function tick($) {
     if (S.choosing && S.paneShown && S.welcomeStep === 'starter' && !anyPartner() && S.tick % WELCOME_FRAME_TICKS === 0) nextFrame($)
     guarded($, () => stepOpen($))
     guarded($, () => stepTrainerWalk())
+    guarded($, () => stepRocketMotto($))
     guarded($, () => stepCardGesture())
     guarded($, () => stepClients($))
     guarded($, () => stepWildPhase($))

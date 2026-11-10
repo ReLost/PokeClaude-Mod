@@ -460,6 +460,15 @@ const BIG_LEADERS = {
 }
 export const LEADER_INKS = { k: 0x2a2a2a, m: 0xb05040 }
 
+// Jessie and James's poses for their motto, as story.js's JJ_MOTTO names them: each their plain
+// portrait until a pose of its own is drawn, under the same key in LEADERS (12 by 17) and, for
+// the big row, BIG_LEADERS (24 by 34, else the small one scaled up)
+const POSES = { 'jessie-up': 'jessie', 'james-rose': 'james', 'jessie-intro': 'jessie', 'james-intro': 'james' }
+for (const [pose, who] of Object.entries(POSES)) {
+  LEADERS[pose] ??= LEADERS[who]
+  BIG_LEADERS[pose] ??= BIG_LEADERS[who]
+}
+
 const greyed = (colors) => Object.fromEntries(Object.keys(colors).map((k) => [k, LOCKED]))
 const leaderStamp = (key, locked, x = 0, y = 0) => {
   const colors = { ...LEADER_INKS, ...LEADERS[key].colors }

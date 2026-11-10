@@ -24,7 +24,7 @@ import { focusOn } from '../focus.js'
 import { DAY_WALKS, heldBerryTop, isRide, ROD_REACH, STAYS, WALK_GAP, walkAt, walkDone, walkInTicksOf, walkKindAt, WALKS, walkWidth } from '../trainerwalk.js'
 import { bandRows, buddyWalkFits, foeName, homeX, walkFits, wildAt } from '../layout.js'
 import { idleBox } from '../sprites.js'
-import { isAtBuddy } from '../wild.js'
+import { isAtBuddy, isOnStage } from '../wild.js'
 import { SPRITES } from '../frames.js'
 import { ballNamed, KEY_ITEMS } from '../keyitems.js'
 import { tierOf } from '../dex.js'
@@ -237,7 +237,9 @@ export function stepTrainerWalk() {
 function startWalk() {
   if (S.trainerWalk || walksOff()) return
   if (trainerBattle()) {
-    const stop = walkFits() ? behindMon() : null
+    // Once the foe has walked in, so the mon, gone home for it meanwhile, isn't held where it
+    // stood and the foe kept waiting for it
+    const stop = isOnStage(S.wild) && walkFits() ? behindMon() : null
     if (stop !== null) S.trainerWalk = { kind: 'cheer', start: S.tick, stop }
     return
   }

@@ -47,6 +47,7 @@ export const PL_REST = {
   'The Party tab': 'Zakładka Drużyna',
   'Wait for the Egg to finish hatching.': 'Poczekaj, aż jajko skończy się wykluwać.',
   'Finish the battle with the trainer first, or give it up with /pokemon run.': 'Najpierw dokończ walkę z trenerem albo poddaj ją przez /pokemon run.',
+  'Wait for Team Rocket to finish their motto.': 'Poczekaj, aż Zespół R skończy swoje motto.',
   'Wait for the present to finish opening.': 'Poczekaj, aż prezent skończy się otwierać.',
 
   // Choosing a partner

@@ -461,7 +461,15 @@ move on only with days you work, so a weekend or a holiday skips nothing. Each t
 gives an item, and each stop won Trainer XP; the Hideout a Rare Candy and the Silph Scope, Mr. Fuji a Soothe Bell and a Poké Flute, and Silph Co. a
 Lapras at Lv. 15 and a Master Ball. A stop waiting at a place you take a Fast Travel trip to comes there too. All six of your rival's stops won give the Rival Ribbon, Silph Co. the
 Rocket Buster Ribbon. Jessie and James, with Meowth, come now and then once a week, their mons
-growing with your badges. On the Indigo League a Rocket who beats you steals an item from the
+growing with your badges. Before their first mon comes out they say their motto over the scene,
+a beat at a time, no wild mon, Bug, or bite coming meanwhile and no mode switched: the
+first time the whole of it, about 30 seconds, Jessie and James alone taking turns, James with a
+rose, then
+Jessie naming herself, James beside her with a rose, their last line together, and Meowth popping up
+between them, saved as said under `rocketMotto` once it ends; every time after from their
+names on, about 11 seconds. The band's narrow row cuts a long line short. A terminal's
+session hears it in one toast. `/pokemon story
+jjmotto`, with debug on, brings them with the whole motto again. On the Indigo League a Rocket who beats you steals an item from the
 Bag, never a key item or a TM, and beating Team Rocket gives back all they hold; the Bag
 lists it. The Bag, the Pokédex's Today line, and the map tell where your rival and Team Rocket wait
 next. Cozy mode sets the story aside, as it does the gyms.

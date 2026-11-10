@@ -6,6 +6,14 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.84.1',
+    items: [
+      "Jessie and James say their motto before they battle, a line at a time the first time they come and from their names on after, James with his rose and Meowth popping up at the end.",
+      "A trainer's mon no longer waits for good when your mon was away as the battle began: your trainer comes to cheer once it has walked in.",
+      "Settings' ✨ New and the Pokédex's New each have their own Polish word again.",
+    ],
+  },
+  {
     version: '0.84.0',
     items: [
       "The three ways to play part ways: Trainer opens every feature with your Trainer level alone, Professor Oak telling you of each; Free can open them all at once; and Cozy is as idle as it gets, with no trainer walks, Journal, or difficulty, evolving on its own, and its autos topping up to a berry and a pet short of full.",

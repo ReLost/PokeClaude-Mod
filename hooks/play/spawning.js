@@ -69,7 +69,7 @@ export async function maybeSpawn($) {
   S.claimedPick = null
   // A pick that can't show now, a battle or a Bug on, the mon resting, waits for the next check,
   // up to CLAIM_KEEP_MS from its claim, so a legend caught or a day turned since never comes
-  if (!S.turnRunning || S.wild || isTuckedIn() || isAsleep() || isDown()) {
+  if (!S.turnRunning || S.wild || S.rocketMotto || isTuckedIn() || isAsleep() || isDown()) {
     if (pick && S.nowMs - pick.claimedAt < CLAIM_KEEP_MS) S.claimedPick = pick
     return
   }

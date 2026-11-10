@@ -42,7 +42,8 @@ async function hookOn($, rod, now, random) {
   const pick = metPick(special ?? pickWild(random, water.length > 0 ? water : here))
   if (shinyRolled(pick, dex, random)) pick.variant = 'shiny'
   const visit = visitOf(pick)
-  if (S.wild || S.claimedPick) return 'taken'
+  // Jessie and James's motto keeps the strip too
+  if (S.wild || S.claimedPick || S.rocketMotto) return 'taken'
   if (!visit) return 'no room'
   S.lastFishAt = now
   await $.store.set('fishAt', now)

@@ -12,7 +12,8 @@ import { encounterOf } from '../dex.js'
 import { displayName } from '../names.js'
 import { placesToday, ROUTES, tripIndex } from '../routes.js'
 import { S } from '../state.js'
-import { beatsAhead, dueBeats, isWon, JJ_ODDS, jjDue, jjTrainer, SIDES, spiritDue, storyOf, storyOn } from '../story.js'
+import { beatsAhead, dueBeats, isWon, JJ_ODDS, jjDue, jjTrainer, mottoBeatAt, mottoWords, SIDES, spiritDue, storyOf, storyOn } from '../story.js'
+import { inTerminal } from '../surface.js'
 import { newWild } from '../wild.js'
 import { giveItem, takeItem } from './bag.js'
 import { giveMon } from './errands.js'
@@ -91,18 +92,52 @@ export async function carryMissed($, place) {
 // the team they came with
 // Your rival or Team Rocket sent out: a beat of the story marked as fought here, so no other
 // session starts it too, and Jessie and James spent for the week only as they come
-export async function startTrainer($, trainer) {
+export async function startTrainer($, trainer, fullMotto = false) {
   const now = await $.clock.now()
   // A battle that began meanwhile keeps the strip, the trainer coming another time
-  if (S.wild) return
+  if (S.wild || S.rocketMotto) return
   if (trainer.beat === 'jj') {
     S.jjTrainer = trainer
     await saveStory($, { ...storyOf(await $.store.get('story')), jjAt: now })
-  } else await $.store.set('storyFight', { beat: trainer.beat, by: S.sessionToken, at: now })
+    return startMotto($, trainer, fullMotto || (await $.store.get(MOTTO_KEY)) !== true)
+  }
+  await $.store.set('storyFight', { beat: trainer.beat, by: S.sessionToken, at: now })
   sendOut($, trainer)
   toast($, SIDES[trainer.kind].icon + ' ' + t('{trainer}: “{words}”', { trainer: titled(trainer), words: t(trainer.says) }))
   // The story's first battle has Professor Oak tell what the story is
-  if (trainer.beat !== 'jj') oakExplains($, 'story').catch((err) => logOnce($, err))
+  oakExplains($, 'story').catch((err) => logOnce($, err))
+}
+
+// Jessie and James say their motto before their first mon comes out, a beat at a time over the
+// scene: the whole of it the first time, kept as said once it ends, and from their names on
+// every time after. A terminal's session hears it in one toast. A battle that began meanwhile
+// ends it, and they come another time.
+const MOTTO_KEY = 'rocketMotto'
+function startMotto($, trainer, full) {
+  S.rocketMotto = { trainer, full, start: S.tick, beat: mottoBeatAt(full, 0) }
+  if (inTerminal()) toast($, SIDES.rocket.icon + ' ' + t('{trainer}: “{words}”', { trainer: titled(trainer), words: mottoWords(full) }))
+  panesChanged()
+  $.ui.invalidate('ui.render')
+}
+export function stepRocketMotto($) {
+  const motto = S.rocketMotto
+  if (!motto) return
+  if (S.wild) {
+    S.rocketMotto = null
+    return
+  }
+  const beat = mottoBeatAt(motto.full, S.tick - motto.start)
+  if (beat === motto.beat) return
+  motto.beat = beat
+  panesChanged()
+  $.ui.invalidate('ui.render')
+  if (beat) return
+  S.rocketMotto = null
+  endMotto($, motto).catch((err) => logOnce($, err))
+}
+async function endMotto($, motto) {
+  if (motto.full) await $.store.set(MOTTO_KEY, true)
+  if (!S.wild) sendOut($, motto.trainer)
 }
 
 async function saveStory($, story) {
@@ -197,10 +232,11 @@ export async function storyCommand($, typed) {
   const beat = S.storyBeats.find((b) => b.key === typed)
   if (beat && isWon(story, beat.key)) return { text: 'The ' + beat.key + ' beat is won already. /pokemon story off ' + beat.key + ' sets it aside first.' }
   if (beat?.spirit) return spiritNow(beat)
-  const trainer = typed === 'jj' ? jjTrainer(badges()) : beat ? beat.trainers[Math.min(story.beats[beat.key]?.step ?? 0, beat.trainers.length - 1)] : null
-  if (!trainer) return { text: 'Story beats: ' + [...S.storyBeats.map((b) => b.key), 'jj'].join(', ') + '.' }
-  if (S.wild) return { text: 'Finish the battle here first.' }
-  await startTrainer($, trainer)
+  // jjmotto brings them with the whole motto, said before or not
+  const trainer = typed === 'jj' || typed === 'jjmotto' ? jjTrainer(badges()) : beat ? beat.trainers[Math.min(story.beats[beat.key]?.step ?? 0, beat.trainers.length - 1)] : null
+  if (!trainer) return { text: 'Story beats: ' + [...S.storyBeats.map((b) => b.key), 'jj', 'jjmotto'].join(', ') + '.' }
+  if (S.wild || S.rocketMotto) return { text: 'Finish the battle here first.' }
+  await startTrainer($, trainer, typed === 'jjmotto')
   return { text: 'You meet ' + titled(trainer) + '.' }
 }
 
