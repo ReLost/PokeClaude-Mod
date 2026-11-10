@@ -1,6 +1,9 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.84.2
+  "With more than one session open, the Today strip says what another has worth a look: a wild mon of a kind you haven't caught, a legend, a shiny, one of the story's, or a trainer's battle, with a toast the first time (none in Cozy mode).":
+    "Gdy masz otwartą więcej niż jedną sesję, pasek Dzisiaj mówi, co ciekawego jest w innej: dziki mon gatunku, którego jeszcze nie masz, legenda, shiny, mon z fabuły albo walka z trenerem, a za pierwszym razem także toast (w Cozy bez niego).",
   // 0.84.1
   "Jessie and James say their motto before they battle, a line at a time the first time they come and from their names on after, James with his rose and Meowth popping up at the end.":
     "Jessie i James przed walką mówią swoje motto, za pierwszym razem kwestia po kwestii, a potem od przedstawienia się, James z różą, a na koniec wyskakuje Meowth.",

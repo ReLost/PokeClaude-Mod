@@ -32,6 +32,7 @@ import { probeTick, saveProbe } from './probe.js'
 import { drawPerfDue } from './drawperf.js'
 import { stepTrainerWalk } from './trainerwalking.js'
 import { stepRocketMotto } from './story.js'
+import { syncElsewhere } from './elsewhere.js'
 import { stepCardGesture } from './cardpane.js'
 import { tellOutfits } from './outfits.js'
 import { refreshLook } from './looking.js'
@@ -93,6 +94,7 @@ export function tick($) {
     }
     if (S.tick % STAT_REDRAW_TICKS === 0) resyncMeters($).catch((err) => logOnce($, err))
     if (S.tick % SYNC_TICKS === 0) syncSessions($).catch((err) => logOnce($, err))
+    if (S.tick % SYNC_TICKS === 0) syncElsewhere($).catch((err) => logOnce($, err))
     if (S.tick % TIREDNESS_TICKS === 0) checkTiredness($).catch((err) => logOnce($, err))
     if (S.tick % PANE_REFRESH_TICKS === 0) refreshTabs($).catch((err) => logOnce($, err))
     // What the tabs show changed, so they draw again, once a tick however often it changed

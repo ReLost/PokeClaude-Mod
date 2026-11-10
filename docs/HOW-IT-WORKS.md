@@ -436,7 +436,13 @@ The desktop's Pokémon tab has the Today strip at its top: today's place, the da
 done, your streak of workdays, and the first errand running, in one
 line (`/pokemon today` says it in words), the Egg keeping its own row, with ▾ to show the quests still to do, the errands, the
 story's next steps, and what Team Rocket holds under it. While focus is on the strip says Today alone,
-the day behind ▾, the minutes left over the 🎧 in the corner. While a trip is still to take today, a ✈ Trip
+the day behind ▾, the minutes left over the 🎧 in the corner. Under it, in any mode, a line says
+what another of your sessions has on its strip worth a look, with its folder: a wild mon that
+walked in of a kind not caught yet, a legend, a shiny, or one of the story's (no Bug and no
+bite), or a battle with a trainer, Jessie and James's motto included. That session keeps it
+under `elsewhere` in the store, written again every 5 seconds while it lasts and taken away as
+it ends; the others trust it 15 seconds, so a session closed mid-battle leaves no line behind,
+and tell it once in a toast, but in Cozy mode. While a trip is still to take today, a ✈ Trip
 in the strip opens the map. On the Indigo League a wild battle takes its line while it lasts: the foe, its level and
 types, and how the mon facing it fares by type. Cozy mode leaves the strip out. The Settings
 tab has a search field that filters the settings as you type, and each section's title folds it

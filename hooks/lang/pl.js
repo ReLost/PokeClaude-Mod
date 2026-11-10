@@ -222,6 +222,8 @@ export const PL = {
   'Next ▸': 'Dalej ▸',
   '◂ Back': '◂ Wstecz',
   '✨ New': '✨ Nowość',
+  '🔔 In another session ({folder}), a battle: {trainer}': '🔔 W innej sesji ({folder}) trwa walka: {trainer}',
+  '🔔 In another session ({folder}): a wild {mon} (Lv. {level})': '🔔 W innej sesji ({folder}): dziki {mon} (Lv. {level})',
   'Forget': 'Zapomnij',
   'BIRTHDAY': 'URODZINY',
   "No birthday saved. From the day before to the day after there's a party, and a present for you.": 'Brak zapisanych urodzin. Od dnia przed do dnia po jest impreza i prezent dla Ciebie.',

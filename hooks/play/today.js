@@ -24,6 +24,7 @@ import { buttonsClient } from './buttons.js'
 import { EARLY_XP, earlyGoal } from './guide.js'
 import { todaysQuests as rollQuests } from './quests.js'
 import { t, typeName } from '../i18n.js'
+import { elsewhereWords } from './elsewhere.js'
 
 // The day's quests, if rolled for today and on
 const todaysQuests = () => (S.questsOn && S.quests?.day === dayKey(S.nowMs) ? S.quests.list : null)
@@ -79,17 +80,26 @@ export async function todayCommand($) {
 }
 
 // The strip, as rows of the pane, or none with nothing to tell; in Cozy mode no more than a
-// new trainer's next step, with nothing to unfold
+// new trainer's next step, with nothing to unfold. Under it, in any mode, a line on what another
+// session of yours has on its strip worth a look.
 const FOLD_CLEARANCE = 6
 const unfolds = () => S.todayOpen && !S.cozy
+// The rows the strip drawn last takes
+let stripRows = 0
 
 export function drawTodayStrip(elements) {
-  if (S.cozy && !earlyGoal()) return []
+  const { Box, Text } = elements
+  const away = S.elsewhere ? [Text({ dimColor: true, wrap: 'truncate-end', children: [elsewhereWords(S.elsewhere)] })] : []
+  const awayOnly = () => {
+    stripRows = away.length > 0 ? 2 : 0
+    return away.length > 0 ? [Box({ key: 'today', flexDirection: 'column', paddingLeft: 2, paddingRight: S.paneButtonsOpen ? 2 : FOLD_CLEARANCE, marginBottom: 1, children: away })] : []
+  }
+  if (S.cozy && !earlyGoal()) return awayOnly()
   const battle = S.cozy ? null : battleLine()
   const bits = battle ? [battle] : focusOn() && !S.cozy ? [t('Today')] : todayBits()
-  if (bits.length === 0) return []
-  const { Box, Text } = elements
+  if (bits.length === 0) return awayOnly()
   const lines = unfolds() ? todayLines() : []
+  stripRows = 2 + lines.length + away.length
   const fold = S.cozy ? [] : [buttonsClient(elements, 'today-fold', [{ key: 'today-fold', label: S.todayOpen ? '▴' : '▾', plain: true }])]
   // A trip still to take today, the map a click away, but not while focus keeps the strip quiet
   const tripReady = !S.cozy && !focusOn() && !battle && tripLeft()
@@ -105,10 +115,11 @@ export function drawTodayStrip(elements) {
       children: [
         Box({ flexDirection: 'row', gap: 1, children: [Box({ flexShrink: 1, minWidth: 0, children: [Text({ dimColor: !battle, bold: Boolean(battle), wrap: 'truncate-end', children: [bits.join('  ·  ')] })] }), ...travel, ...fold] }),
         ...lines.map((line) => Text({ dimColor: true, wrap: 'truncate-end', children: [line] })),
+        ...away,
       ],
     }),
   ]
 }
 
 // The rows the strip takes, for the scene's room under it
-export const todayRows = (strip) => (strip.length === 0 ? 0 : 2 + (unfolds() ? todayLines().length : 0))
+export const todayRows = (strip) => (strip.length === 0 ? 0 : stripRows)

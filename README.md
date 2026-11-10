@@ -282,6 +282,9 @@ which evolves on arrival if it's one that evolves by trade.
 
 The Today strip at the top of the desktop's Pokémon tab tells the day at a glance: where you
 are, the day's quests, your streak, the errand under way, and what the next Trainer level opens.
+With more than one session open, a line under it says what another one has worth a look: a
+wild mon of a kind you haven't caught, a legend, a shiny, one of the story's, or a trainer's
+battle, with a toast the first time (none in Cozy mode).
 Toasts that come together come out as one, and Settings, which you can search, can keep only the
 important ones. When you need to concentrate, focus keeps wild mons and story battles away for
 30, 60, or 120 minutes, the pane quiet the while: its buttons as icons, the Today strip down to

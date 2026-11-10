@@ -6,6 +6,12 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.84.2',
+    items: [
+      "With more than one session open, the Today strip says what another has worth a look: a wild mon of a kind you haven't caught, a legend, a shiny, one of the story's, or a trainer's battle, with a toast the first time (none in Cozy mode).",
+    ],
+  },
+  {
     version: '0.84.1',
     items: [
       "Jessie and James say their motto before they battle, a line at a time the first time they come and from their names on after, James with his rose and Meowth popping up at the end.",

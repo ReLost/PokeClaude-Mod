@@ -347,6 +347,10 @@ export const S = {
   // Jessie and James's motto as it plays before their battle: { trainer, full, start, beat },
   // by play/story.js
   rocketMotto: null,
+  // What another session of yours has on its strip worth a look, and which of them was told, by
+  // play/elsewhere.js
+  elsewhere: null,
+  elsewhereTold: null,
   // Jessie and James as they came to the battle on now, their team kept as it was
   jjTrainer: null,
   // Only the important toasts, as /pokemon toasts important sets, and focus on until then, in ms
