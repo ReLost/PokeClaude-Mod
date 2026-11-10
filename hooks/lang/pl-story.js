@@ -57,8 +57,6 @@ export const PL_STORY = {
 
   // The story's toasts and lines
   '{trainer}: “{words}”': '{trainer}: „{words}”',
-  "Your rival and Team Rocket battle you in place of a wild mon, your work fighting them as it does a gym's leader.":
-    'Twój rywal i Zespół R walczą z Tobą zamiast dzikiego mona, a Twoja praca walczy z nimi tak jak z Liderem Sali.',
   'You beat {trainer} again, but that was settled already, in another session.': (v) => 'Znów pokonujesz ' + whom(v.trainer) + ', ale to rozstrzygnęło się już w innej sesji.',
   'You beat {trainer}! “{words}”': (v) => 'Pokonujesz ' + whom(v.trainer) + '! „' + v.words + '”',
   ' More of {side} ahead.': (v) => ' Przed Tobą jeszcze ' + String(v.side).replace(/^Duch$/, 'duch') + '.',

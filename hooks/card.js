@@ -34,7 +34,7 @@ const count = (n) => Number(n ?? 0).toLocaleString('en-US')
 export function boxOf(save) {
   const stats = save.stats && typeof save.stats === 'object' ? save.stats : {}
   return Object.entries(stats)
-    .filter(([name, r]) => MONS.includes(name) && r && typeof r === 'object' && !r.dead && !r.ranAway)
+    .filter(([name, r]) => MONS.includes(name) && r && typeof r === 'object' && !r.dead && !r.ranAway && !r.guest)
     .map(([name, r]) => ({ name, nickname: r.nickname, xp: recordXp(name, r), level: levelAt(recordXp(name, r)), friendship: recordFriendship(name, r), joined: Number.isInteger(r.joined) ? r.joined : null }))
     .sort((a, b) => b.level - a.level || b.xp - a.xp || a.name.localeCompare(b.name))
 }

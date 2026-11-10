@@ -1,4 +1,4 @@
-import { isAuto } from './autopilot.js'
+import { autoEvolves, isAuto } from './autopilot.js'
 import { DEX, dexKey, dexNumber, isCaught, tierOf } from './dex.js'
 import { difficultyOf } from './difficulty.js'
 import { eggWords } from './egg.js'
@@ -15,7 +15,7 @@ import {
 import { ROUTES } from './routes.js'
 import { MONS } from './sprites.js'
 import { S } from './state.js'
-import { hasRunAway, isDead, isFainted, isGone } from './status.js'
+import { hasRunAway, inBox, isDead, isFainted, isGone, isGuest } from './status.js'
 import { ERRANDS } from './errands.js'
 import { lockedAt } from './trainerlevel.js'
 import { inTerminal } from './surface.js'
@@ -192,7 +192,8 @@ export function evolutionLine(name, bag = null) {
 // highest level first, where ◓ marks a mon caught in the wild. A record caught since carries
 // caught, and one saved before that counts as caught when its species is in the dex.
 export function boxText(dex = {}) {
-  const raised = Object.keys(S.stats).filter((name) => MONS.includes(name) && S.stats[name] && typeof S.stats[name] === 'object' && !isDead(name))
+  const raised = Object.keys(S.stats).filter((name) => MONS.includes(name) && inBox(name) && !isDead(name))
+  if (raised.length === 0 && isGuest(S.mon)) return t('Your box is empty, {name} on show as a guest. Catch a wild mon to start filling it.', { name: displayName(S.mon) })
   if (raised.length === 0) return t('Your box is empty. Pet or feed {name}, or finish a turn, to start raising it.', { name: displayName(S.mon) })
   const caught = (name) => Boolean(S.stats[name].caught || isCaught(dex[dexKey(name)]))
   raised.sort((a, b) => levelOf(b) - levelOf(a) || displayName(a).localeCompare(displayName(b)) || a.localeCompare(b))
@@ -211,7 +212,7 @@ const dexLabel = (key) => '#' + String(dexNumber(key)).padStart(3, '0') + ' ' + 
 // † marks a species lost for good until a new one is caught, and a mon that ran away says so
 const LOST_MARK = ' †'
 function dexMark(key) {
-  const own = Object.keys(S.stats).filter((name) => dexKey(name) === key)
+  const own = Object.keys(S.stats).filter((name) => dexKey(name) === key && inBox(name))
   if (own.some(isDead)) return LOST_MARK
   return own.some(hasRunAway) ? t(' (ran away)') : ''
 }
@@ -281,7 +282,7 @@ export function dexEntryLines(dex, key) {
     lines.push(entry.catches === undefined ? t('Caught at least once') : t(entry.catches === 1 ? 'Caught {n} time' : 'Caught {n} times', { n: entry.catches }))
     if (typeof entry.story === 'string') lines.push(entry.story)
   }
-  const raised = Object.keys(S.stats).filter((name) => dexKey(name) === key && S.stats[name] && typeof S.stats[name] === 'object' && !isGone(name))
+  const raised = Object.keys(S.stats).filter((name) => dexKey(name) === key && inBox(name) && !isGone(name))
   if (raised.length > 0) lines.push(t('In your box: {list}', { list: raised.map((name) => fullNameOf(name) + ', Lv. ' + levelOf(name)).join('; ') }))
   return lines
 }
@@ -293,7 +294,7 @@ export function backupLine({ slot, at, data }) {
   const record = stats[data.mon]
   const mon = typeof data.mon === 'string' ? (record?.nickname ? record.nickname + ' (' + displayName(data.mon) + ')' : displayName(data.mon)) : t('no mon')
   const level = MONS.includes(data.mon) ? ' Lv. ' + levelAt(recordXp(data.mon, record)) : ''
-  const mons = Object.values(stats).filter((r) => r && typeof r === 'object' && !r.dead).length
+  const mons = Object.values(stats).filter((r) => r && typeof r === 'object' && !r.dead && !r.guest).length
   return slot + ', ' + localStamp(at) + ': ' + mon + level + ', ' + t(mons === 1 ? '{n} mon' : '{n} mons', { n: mons })
 }
 
@@ -343,7 +344,7 @@ export const HELP = [
     ['party', "Your party of 5, buddies among them, the rest coming out for subagents. party add or remove <mon> picks them, party up or down <mon> orders them, party auto lets the box's best come again, party picked keeps the party as it stands to pick from, party assign <agent> <mon> ties one to an agent type and party unassign <agent> takes it back. On the desktop the Party tab does it all"],
     ['dex [mon]', "The wild mons you've seen and caught. On the desktop it also opens the Pokédex as a grid"],
     ['event', "The event on now, or the next one: Fat Thursday, Valentine's Day, Pokémon Day, April Fools, Dyngus Day, Children's Day, Halloween, Winter, New Year, and your birthday"],
-    ['choose', 'Choose your partner, Bulbasaur, Charmander, or Squirtle, as a save with no mon starts in Trainer mode'],
+    ['choose', 'Choose your partner as a save with no mon starts: Bulbasaur, Charmander, or Squirtle in Trainer mode, any gen 1 mon in Free or Cozy mode'],
     ['birthday', 'Save your birthday, month first, like /pokemon birthday 12-03, for a party from the day before to the day after, and a present; off forgets it'],
     ['hatch', 'Hatch the Egg once it is ready. On the desktop its row has a Hatch button too'],
     ['open', 'Open a present an event brought. On the desktop its row has an Open button too'],
@@ -380,10 +381,10 @@ export const HELP = [
     ['name <name>', 'Your name, up to 24 characters, for your Trainer Card, your friend codes, gifts, and trades'],
     ['news [all]', "What the latest update added, or with all every update. On the desktop the What's new tab, which also opens by itself once after each update; in a terminal a toast tells it"],
     ['help [all]', 'The options to start with, or with all every one'],
-    ['showall', 'Open every feature at once, whatever your Trainer level', () => onOff(S.showAll)],
+    ['showall on|off', 'In Free and Cozy mode, open every feature at once, whatever your Trainer level; Trainer mode opens them with the level', () => onOff(S.showAll)],
     ['difficulty', 'Pallet Town or Indigo League: how hard wild mons hit, how fast HP comes back, how long the Pokémon Center takes, and how long neglect takes to make a mon faint', () => difficultyOf(S.difficulty).name],
     ['foes', 'Wild mons hit back in battle', () => onOff(S.foesFight)],
-    ['mode trainer|free|cozy', 'Trainer mode shows only mons from your box, shiny only once one was caught or hatched shiny; free mode any mon; cozy mode any mon, with fights, fainting, items, Eggs, and quests set aside', () => currentMode()],
+    ['mode trainer|free|cozy', 'Trainer mode shows only mons from your box, shiny only once one was caught or hatched shiny; free mode any mon, a guest till caught; cozy mode any mon, with fights, fainting, items, Eggs, quests, the Journal, and the difficulty set aside', () => currentMode()],
     ['quests on|off', "Today's three quests", () => onOff(S.questsOn)],
     ['wander', 'Wander while idle', () => onOff(S.wander)],
     ['needs', 'Food and happiness', () => onOff(S.needsOn)],
@@ -391,8 +392,8 @@ export const HELP = [
     ['autocatch', 'Throw a ball at a worn out wild mon for you; on by default in Cozy mode', () => onOff(isAuto('catch'))],
     ['autohatch', 'Hatch the Egg for you once it is ready; on by default in Cozy mode', () => onOff(isAuto('hatch'))],
     ['autoopen', 'Open a present for you as it comes; on by default in Cozy mode', () => onOff(isAuto('open'))],
-    ['autofeed', 'Feed a hungry mon a berry for you, up to half its food; on by default in Cozy mode', () => onOff(isAuto('feed'))],
-    ['autopet', 'Pet a lonely mon for you, up to half its happiness; on by default in Cozy mode', () => onOff(isAuto('pet'))],
+    ['autofeed', 'Feed a hungry mon a berry for you, up to half its food; on by default in Cozy mode, where it feeds up to a berry short of full', () => onOff(isAuto('feed'))],
+    ['autopet', 'Pet a lonely mon for you, up to half its happiness; on by default in Cozy mode, where it pets up to a pet short of full', () => onOff(isAuto('pet'))],
     ['emoji', 'Emoji meters', () => onOff(S.emojiOn)],
     ['size small|large', 'Band size', () => S.size],
     ['monsize large|big|medium|small', 'How big the mon grows at most on the desktop, as the pane widens', () => S.monSize],
@@ -401,7 +402,7 @@ export const HELP = [
     ['pane', 'Show the mon in a docked pane, not the band', () => onOff(S.paneOn)],
     ['width [n|auto]', "The pane's columns, or auto to fit the mon", () => (S.paneWidth === null ? 'auto' : String(S.paneWidth))],
     ['sync', 'Same mon in every open session', () => onOff(S.syncOn)],
-    ['autoevolve', 'Evolve on its own at its level', () => onOff(S.autoEvolve)],
+    ['autoevolve', 'Evolve on its own at its level, the evolution playing out over the scene; on by default in Cozy mode', () => onOff(autoEvolves())],
     ['stones', "A button for a stone's or a trade's evolution, from Lv. 30, or 40 for a third form", () => onOff(S.stoneButton)],
     ['bugs', 'A failed command may call a wild Bug', () => onOff(S.bugsOn)],
     ['events', 'The calendar\'s events', () => onOff(S.eventsOn)],
@@ -438,7 +439,18 @@ const USAGE_WIDTH = usageWidth([DEBUG_HELP, ...HELP].flatMap(([, rows]) => rows)
 // The options only the desktop has a use for, which a terminal's help marks
 const DESKTOP_ONLY = ['monsize large|big|medium|small', 'stones', 'map on|off']
 // What /pokemon answers while no partner is chosen
-export const WHILE_CHOOSING = ['choose', 'birthday', 'difficulty', 'mode', 'settings', 'help', 'list', 'language', 'name']
+export const WHILE_CHOOSING = ['choose', 'birthday', 'difficulty', 'mode', 'showall', 'settings', 'help', 'list', 'language', 'name']
+
+// The options Trainer mode has no use for, left out of its help and its Settings: every
+// feature opens there with the Trainer level
+const TRAINER_HIDES = ['showall']
+export const hiddenNow = (usage) => S.trainerMode && TRAINER_HIDES.includes(usage.split(' ')[0])
+// What auto feed and auto pet do in Cozy mode, filling to a berry and a pet short of full
+export const COZY_DOES = {
+  autofeed: 'Feed a hungry mon a berry for you, up to a berry short of full; on by default in Cozy mode',
+  autopet: 'Pet a lonely mon for you, up to a pet short of full; on by default in Cozy mode',
+}
+export const doesNow = ([usage, does]) => (S.cozy && COZY_DOES[usage]) || does
 
 // What a row says after what it does: 🔒 and the Trainer level it waits for, but for what the
 // welcome lets you pick while choosing, and in a terminal (desktop) for an option only the
@@ -450,10 +462,11 @@ const marksOf = (usage) => {
 }
 // A setting shows its value ahead of what it does, the values padded to the longest of them and
 // two spaces, so they line up in a column clear of the words after them
-const helpRows = (rows, width = USAGE_WIDTH) => {
+const helpRows = (all, width = USAGE_WIDTH) => {
+  const rows = all.filter(([usage]) => !hiddenNow(usage))
   const values = rows.map(([, , value]) => (value ? value() : null))
   const valueWidth = Math.max(0, ...values.map((value) => value?.length ?? 0)) + 2
-  return rows.map(([usage, does], i) => '  ' + usage.padEnd(width) + (values[i] === null ? '' : values[i].padEnd(valueWidth)) + t(does) + marksOf(usage)).join('\n')
+  return rows.map(([usage, does], i) => '  ' + usage.padEnd(width) + (values[i] === null ? '' : values[i].padEnd(valueWidth)) + t(doesNow([usage, does])) + marksOf(usage)).join('\n')
 }
 export function helpText(debug) {
   const groups = (debug ? [DEBUG_HELP, ...HELP] : HELP).map(([title, rows]) => t(title) + '\n' + helpRows(rows))

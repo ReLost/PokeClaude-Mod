@@ -71,6 +71,8 @@ export const PL_ERRANDS = {
   'You beat Lt. Surge! Squirtle wants to go with a trainer like you. Take care of it!': 'Lt. Surge przegrał z Tobą! Squirtle chce iść z kimś takim jak Ty. Dbaj o niego!',
   "I'm looking for {a}. Trade me one, and my {gives} goes with you!": 'Szukam takiego mona: {mon}. Wymień się ze mną, a mój {gives} pójdzie z Tobą!',
   'Thanks, pal! Take good care of my {gives}.': by('Dzięki, kolego! Dbaj dobrze o mojego {gives}.', 'Dzięki, koleżanko! Dbaj dobrze o mojego {gives}.'),
+  "Oh, you have {aGives} of your own! I was hoping to trade mine for {a}, but it looks like you're set. Take good care of it!":
+    'O, masz już własnego {gives}! Liczyłem, że wymienię swojego na {mon}, ale widzę, że niczego Ci nie brakuje. Dbaj o niego dobrze!',
   "It's ready for you!": 'Gotowe, czeka na Ciebie!',
   'Good choice!': 'Dobry wybór!',
 

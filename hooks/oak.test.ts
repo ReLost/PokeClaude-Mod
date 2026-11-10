@@ -20,17 +20,22 @@ test('Professor Oak tells each Trainer level as it opens, under the scene, with 
   expect(textOf(await view.drawn())).not.toContain('Professor Oak')
   await clock.advance(TRAINER_CHECK_MS)
   // A word for each tab the level opens, each with its own button
-  expect(saved.oakNews).toEqual(['unlock:box', 'unlock:dex'])
+  expect(saved.oakNews).toEqual(['unlock:box', 'unlock:dex', 'unlock:party'])
   const shown = textOf(await view.drawn())
   expect(shown).toContain('Professor Oak')
   expect(shown).toContain('Trainer Lv. 2! Your Box is open')
   await view.press({ key: 'oak-show', in: 'oak' })
   expect(opened).toContain('box')
-  expect(saved.oakNews).toEqual(['unlock:dex'])
+  expect(saved.oakNews).toEqual(['unlock:dex', 'unlock:party'])
   await clock.advance(100)
   expect(textOf(await view.drawn())).toContain('And your Pokédex is open')
   await view.press({ key: 'oak-show', in: 'oak' })
   expect(opened).toContain('pokedex')
+  expect(saved.oakNews).toEqual(['unlock:party'])
+  await clock.advance(100)
+  expect(textOf(await view.drawn())).toContain('And your Party: up to five mons of your Box')
+  await view.press({ key: 'oak-show', in: 'oak' })
+  expect(opened).toContain('party')
   expect(saved.oakNews).toEqual([])
   expect(textOf(await view.drawn())).not.toContain('Professor Oak')
 })
@@ -86,10 +91,10 @@ test('with the Trainer Card open the Today line leaves the next level to its Jou
   expect(textOf(await view.drawn())).not.toContain('⭐ Lv. 4')
 })
 
-test("Cozy mode hears the welcome's tips too", async ($, on) => {
+test("Cozy mode hears the welcome's tips too, its care tip saying the autos look after the mon", async ($, on) => {
   const { toasts } = await startedWith($, on, { mode: 'cozy', mon: null, stats: {} })
   await run($, 'choose bulbasaur')
-  expect(toasts.some((t) => t.startsWith('💡 Click Bulbasaur to pet it'))).toBe(true)
+  expect(toasts.some((t) => t.startsWith('💡 Bulbasaur is fed and petted for you, up to a berry and a pet short of full.'))).toBe(true)
 })
 
 test('a first buddy brings its tip', async ($, on) => {
@@ -219,7 +224,7 @@ test('in Cozy mode Professor Oak tells of a buddy without the Party tab Cozy set
   const view = await mount($, 'pokemon', 'Pokémon')
   await clock.advance(1000)
   const shown = textOf(await view.drawn())
-  expect(shown).toContain('/pokemon buddy <mon> makes it walk beside your mon')
+  expect(shown).toContain('Buddy, on its card in the Box, makes it walk beside your mon')
   expect(shown).not.toContain('Party tab')
 })
 
@@ -287,7 +292,7 @@ test("in Cozy mode Professor Oak tells of buddies at Lv. 8, as Cozy has them", a
   const { clock } = await startedWith($, on, { mode: 'cozy', trainerLevel: 8, showAll: false, oakNews: [8] })
   const view = await mount($, 'pokemon', 'Pokémon')
   await clock.advance(1000)
-  expect(textOf(await view.drawn())).toContain('/pokemon buddy <mon> picks one.')
+  expect(textOf(await view.drawn())).toContain('Buddy, on its card in the Box, picks one.')
 })
 
 test('in Cozy mode Professor Oak passes over what Cozy mode sets aside', async ($, on) => {
@@ -340,7 +345,7 @@ test("Professor Oak stands in the place of a person who only has words for you, 
   expect(textOf(await view.drawn())).toContain('Girl in Celadon Mansion')
 })
 
-test('someone waiting on your Take stands under Professor Oak, with no ✕ to send them off', async ($, on) => {
+test('someone waiting on your Take stands under Professor Oak, with a ✕ to send them off till tomorrow', async ($, on) => {
   const { clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, oakNews: ['lore:rain'], errands: { eevee: { met: 1, done: 10 } } })
   const view = await mount($, 'pokemon', 'Pokémon')
   await clock.advance(1000)
@@ -348,7 +353,7 @@ test('someone waiting on your Take stands under Professor Oak, with no ✕ to se
   expect(shown).toContain('Professor Oak')
   expect(shown).toContain('Girl in Celadon Mansion')
   expect(shown.indexOf('Professor Oak')).toBeLessThan(shown.indexOf('Girl in Celadon Mansion'))
-  expect(nodesOf(await view.drawn()).some((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'errand-close')).toBe(false)
+  expect(propsOf(nodesOf(await view.drawn()).find((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'errand-close')).props.buttons).toEqual([{ key: 'errand-close-eevee', label: '✕', plain: true }])
 })
 
 // Oak's picture as drawn, its width in CSS pixels
@@ -396,7 +401,7 @@ test("a giver's ✕ sends them off at once", async ($, on) => {
   await clock.advance(1000)
   await view.press({ key: 'errand-pick-take eevee', in: 'errand-pick' })
   await clock.advance(1000)
-  await view.press({ key: 'errand-close', in: 'errand-close' })
+  await view.press({ key: 'errand-close-eevee', in: 'errand-close' })
   await clock.advance(1000)
   expect(textOf(await view.drawn())).not.toContain('Girl in Celadon Mansion')
 })
@@ -577,7 +582,7 @@ test('/pokemon trainerlevel with debug on sets the Trainer level, each level up 
   expect(saved.trainerLevel).toBe(4)
   for (const level of [2, 3, 4]) expect(toasts.some((t) => t.startsWith('🎓 Trainer Lv. ' + level + '!'))).toBe(true)
   // Each level told in its turn, a word for each tab it opens
-  expect(saved.oakNews).toEqual(['unlock:box', 'unlock:dex', 'unlock:card', 'unlock:friends', 'unlock:gyms', 4])
+  expect(saved.oakNews).toEqual(['unlock:box', 'unlock:dex', 'unlock:party', 'unlock:card', 'unlock:friends', 'unlock:gyms', 4])
 })
 
 test('with debug on, /pokemon guide 2 tells each tab Trainer Lv. 2 opens in turn, Got it bringing the next', async ($, on) => {

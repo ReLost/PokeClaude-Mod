@@ -162,10 +162,15 @@ export function saveRecords($, names) {
   return done
 }
 
+// A guest's record, made where its kind had none, never goes over a box mon's that another
+// session saved meanwhile, as one caught there
+const overBoxMon = (stored, record) => Boolean(record?.guest) && Boolean(stored) && !stored.guest
+
 // The records, with the ones still waiting to be saved over them, a release among them gone
 function withPending(stats) {
   const next = { ...stats }
   for (const [name, record] of pendingRecords) {
+    if (overBoxMon(next[name], record)) continue
     if (record) next[name] = record
     else delete next[name]
   }
@@ -189,7 +194,7 @@ async function writeRecords($, records) {
     // from before: only a mon met moments ago, new to the box, still goes in, as the restore
     // knew nothing of it
     const settled = await restoreSettled($)
-    const writing = [...records].filter(([name, record]) => settled || (record && !merged[name] && isFresh(record)))
+    const writing = [...records].filter(([name, record]) => !overBoxMon(merged[name], record) && (settled || (record && !merged[name] && isFresh(record))))
     if (!settled && writing.length === 0 && lost.length === 0) return
     started = writing.filter(([name, record]) => record && !merged[name]).map(([name]) => name)
     for (const name of lost) merged[name] = S.stats[name]

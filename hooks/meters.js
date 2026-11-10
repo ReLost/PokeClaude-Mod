@@ -14,6 +14,8 @@ const START_STAT = 80
 // One icon's worth, so each berry adds exactly one icon
 export const FEED_FOOD = 20
 export const FEED_HAPPINESS = 5
+// What a pet fills, once its hearts float away
+export const PET_HAPPINESS = 25
 export const NEEDY_BELOW = 30
 export const STAT_ICONS = 5
 export const meterStyle = () => (S.emojiOn ? METER_STYLES.emoji : METER_STYLES.text)

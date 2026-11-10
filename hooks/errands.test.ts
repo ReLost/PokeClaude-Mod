@@ -129,7 +129,8 @@ test('the Cinnabar Lab takes the fossils in the bag and in 3 hours of work bring
 
 test('the Magikarp salesman gives his Magikarp at once, and Cozy mode meets nobody', { timeoutMs: 60000 }, async ($, on) => {
   on('turn.complete', () => ({ text: '' }))
-  const saved: Record<string, any> = { mon: 'haunter', wander: false, journal: [], route: { index: indexOf('Route 4'), day: '2026-11-02' }, stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } } }
+  // Trainer mode opens what it opens by the Trainer level alone
+  const saved: Record<string, any> = { mon: 'haunter', wander: false, journal: [], trainerLevel: 10, route: { index: indexOf('Route 4'), day: '2026-11-02' }, stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } } }
   await startedWith($, on, saved, NOON)
   await $.ui.mount({ ...BAND, surface: 'terminal' })
   await run($, 'mode cozy')

@@ -49,6 +49,8 @@ export const PL_OAK = {
   'Your Journal is open! It has written down your days with your mons from the start, and sums each one up.': 'Twój Dziennik jest otwarty! Od początku zapisuje Twoje dni z monami i podsumowuje każdy z nich.',
   'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. /pokemon buddy <mon> picks one.':
     'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego i bawić się z nim. Wybierasz go przez /pokemon buddy <mon>.',
+  'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. Buddy, on its card in the Box, picks one.':
+    'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego i bawić się z nim. Wybierasz go przyciskiem Buddy na jego karcie w Boxie.',
   'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them.':
     'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego, bawić się z nim i pomagać mu w walce. Wybierasz go w zakładce Drużyna.',
   'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, and play with it. /pokemon buddy <mon> picks one.':
@@ -56,13 +58,15 @@ export const PL_OAK = {
   'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle. /pokemon buddy <mon> picks one.':
     'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego w panelu Pokémon (otwiera go /pokemon pane), bawić się z nim i pomagać mu w walce. Wybierasz go przez /pokemon buddy <mon>.',
   'Daily quests! Three small goals a day, in /pokemon today and /pokemon quests.': 'Dzienne zadania! Trzy małe cele dziennie, w /pokemon today i /pokemon quests.',
-  'Challenge is yours now! /pokemon difficulty, /pokemon foes, and /pokemon nuzlocke wait for you.': 'Wyzwanie należy teraz do Ciebie! Czekają na Ciebie /pokemon difficulty, /pokemon foes i /pokemon nuzlocke.',
+  'Challenge is yours now! /pokemon nuzlocke turns on Nuzlocke: a mon that faints is lost for good.':
+    'Wyzwanie należy teraz do Ciebie! /pokemon nuzlocke włącza Nuzlocke: mon, który zemdleje, przepada na dobre.',
   "Fast Travel is open! Once a day /pokemon travel flies you to any place you've worked a day at, for its wild Pokémon and whoever waits there; /pokemon map lists them.": {
     boy: 'Szybka Podróż otwarta! Raz dziennie /pokemon travel zabierze Cię do każdego miejsca, w którym przepracowałeś dzień, po jego dzikie Pokémony i tych, którzy tam czekają; /pokemon map je wypisuje.',
     girl: 'Szybka Podróż otwarta! Raz dziennie /pokemon travel zabierze Cię do każdego miejsca, w którym przepracowałaś dzień, po jego dzikie Pokémony i tych, którzy tam czekają; /pokemon map je wypisuje.',
   },
   "Daily quests! Three small goals a day, in the Today line's ▾ and the Box.": 'Dzienne zadania! Trzy małe cele dziennie, pod ▾ w linii Dziś i w Boxie.',
-  'Challenge is yours now! The difficulty, wild mons hitting back, and Nuzlocke wait for you in Settings.': 'Wyzwanie należy teraz do Ciebie! Poziom trudności, dzikie mony oddające ciosy i Nuzlocke czekają w Ustawieniach.',
+  'Challenge is yours now! Nuzlocke waits for you in Settings: a mon that faints is lost for good.':
+    'Wyzwanie należy teraz do Ciebie! W Ustawieniach czeka na Ciebie Nuzlocke: mon, który zemdleje, przepada na dobre.',
   "Fast Travel is open! Once a day you can fly to any place you've worked a day at, for its wild Pokémon and whoever waits there.": {
     boy: 'Szybka Podróż otwarta! Raz dziennie możesz polecieć do każdego miejsca, w którym przepracowałeś dzień, po jego dzikie Pokémony i tych, którzy tam czekają.',
     girl: 'Szybka Podróż otwarta! Raz dziennie możesz polecieć do każdego miejsca, w którym przepracowałaś dzień, po jego dzikie Pokémony i tych, którzy tam czekają.',
@@ -71,10 +75,18 @@ export const PL_OAK = {
     'Plecak otwiera się teraz na poziomie trenera 5 i już jest Twój! Dziennik otwiera się teraz na poziomie 7. Do tego czasu nadal zapisuje Twoje dni i wszystko będzie na Ciebie czekać, gdy się otworzy.',
 
   // A level that opens more than one tab, a word for each
-  'Trainer Lv. 2! Your Box is open: it keeps every mon you raise, and a click on one shows it or makes it a buddy.':
-    'Poziom trenera 2! Twój Box jest otwarty: przechowuje każdego mona, którego wychowasz, a kliknięcie w jednego pokazuje go albo robi z niego buddy.',
+  'Trainer Lv. 2! Your Box is open: it keeps every mon you raise, and a click on one shows it, or trades it to a friend as a code.':
+    'Poziom trenera 2! Twój Box jest otwarty: przechowuje każdego mona, którego wychowasz, a kliknięcie w jednego pokazuje go albo wysyła go znajomemu jako kod.',
+  'Trainer Lv. 2! Your Box is open: it keeps every mon you raise, and a click on one shows it.':
+    'Poziom trenera 2! Twój Box jest otwarty: przechowuje każdego mona, którego wychowasz, a kliknięcie w jednego go pokazuje.',
+  'Trainer Lv. 2! Your Box is open: /pokemon box lists every mon you raise, /pokemon <mon> shows one, and /pokemon trade <mon> trades one to a friend as a code.':
+    'Poziom trenera 2! Twój Box jest otwarty: /pokemon box wypisuje każdego mona, którego wychowasz, /pokemon <mon> pokazuje wybranego, a /pokemon trade <mon> wysyła go znajomemu jako kod.',
   'Trainer Lv. 2! Your Box is open: /pokemon box lists every mon you raise, and /pokemon <mon> shows one.':
     'Poziom trenera 2! Twój Box jest otwarty: /pokemon box wypisuje każdego mona, którego wychowasz, a /pokemon <mon> pokazuje wybranego.',
+  'And your Party: up to five mons of your Box come out of their Poké Balls to work beside yours as Claude starts a subagent.':
+    'A także Twoja Drużyna: do pięciu monów z Twojego Boxa wychodzi ze swoich Pokéballi, by pracować obok Twojego, gdy Claude uruchamia subagenta.',
+  'And your Party: up to five mons of your Box come out of their Poké Balls to work beside yours as Claude starts a subagent. /pokemon party picks them.':
+    'A także Twoja Drużyna: do pięciu monów z Twojego Boxa wychodzi ze swoich Pokéballi, by pracować obok Twojego, gdy Claude uruchamia subagenta. Wybierasz ich przez /pokemon party.',
   'And your Pokédex is open: it counts each kind you have seen and caught, and the mon of the day is one to look out for.':
     'A Twój Pokédex jest otwarty: liczy każdy widziany i złapany gatunek, a za monem dnia warto się rozglądać.',
   'Trainer Lv. 3! Your Trainer Card is ready: your records, your ribbons, and your next goals.': 'Poziom trenera 3! Twoja Karta Trenera jest gotowa: Twoje rekordy, wstęgi i kolejne cele.',
@@ -144,6 +156,28 @@ export const PL_OAK = {
     'XP trenera dają tury, na które odpowiada Claude, złapania, poziomy, ewolucje, wyklute jajka, głaskanie i karmienie, odznaki i fabuła.',
 
   // What a happening means, told the first time it comes
+  "Your journey begins! Each Trainer level opens something new, and I'll tell you of each as it comes. Work as you always do, and your mon grows with you.":
+    'Twoja podróż się zaczyna! Każdy poziom trenera otwiera coś nowego, a ja opowiem Ci o każdej nowości, gdy przyjdzie. Pracuj jak zawsze, a Twój mon będzie rósł razem z Tobą.',
+  "It's all yours! Every feature is open already, and any mon can go on show, as a guest until you catch one.":
+    'Wszystko w Twoich rękach! Wszystkie funkcje są już otwarte, a wystawić możesz dowolnego mona, jako gościa, dopóki go nie złapiesz.',
+  "It's all yours! Any mon can go on show, as a guest until you catch one, and the features open with your Trainer level, or all at once from Settings.":
+    'Wszystko w Twoich rękach! Wystawić możesz dowolnego mona, jako gościa, dopóki go nie złapiesz, a funkcje otwierają się wraz z poziomem trenera albo wszystkie naraz w Ustawieniach.',
+  "It's all yours! Any mon can go on show, as a guest until you catch one, and the features open with your Trainer level, or all at once with /pokemon showall on.":
+    'Wszystko w Twoich rękach! Wystawić możesz dowolnego mona, jako gościa, dopóki go nie złapiesz, a funkcje otwierają się wraz z poziomem trenera albo wszystkie naraz przez /pokemon showall on.',
+  "Sit back and enjoy! You needn't do a thing: your mon is looked after, wild mons never hit back, and I'll speak up only when it's worth it.":
+    'Rozsiądź się wygodnie! Nic nie musisz robić: Twój mon jest pod opieką, dzikie mony nigdy nie oddają ciosów, a ja odezwę się tylko wtedy, gdy będzie warto.',
+  'Cozy mode! Your mon is fed and petted up to a berry and a pet short of full, it evolves on its own, and wild mons never hit back. The Journal, items, Eggs, quests, gyms, and the story wait for you, kept as they were.':
+    'Tryb Cozy! Twój mon jest karmiony i głaskany za Ciebie, do jednej jagody i jednego pogłaskania przed pełnym, ewoluuje sam, a dzikie mony nigdy nie oddają ciosów. Dziennik, przedmioty, jajka, zadania, Sale i fabuła czekają na Ciebie bez zmian.',
+  'Free mode! Any mon can go on show now, as a guest until you catch one. The rest stays as it was, and Settings can open every feature at once.':
+    'Tryb Free! Możesz teraz wystawić dowolnego mona, jako gościa, dopóki go nie złapiesz. Reszta zostaje bez zmian, a Ustawienia mogą otworzyć wszystkie funkcje naraz.',
+  'Free mode! Any mon can go on show now, as a guest until you catch one. The rest stays as it was, and /pokemon showall on opens every feature at once.':
+    'Tryb Free! Możesz teraz wystawić dowolnego mona, jako gościa, dopóki go nie złapiesz. Reszta zostaje bez zmian, a /pokemon showall on otwiera wszystkie funkcje naraz.',
+  'Trainer mode! Only the mons in your box go on show, and the features open with your Trainer level alone.':
+    'Tryb Trainer! Wystawiasz tylko mony ze swojego boxa, a funkcje otwierają się wyłącznie wraz z poziomem trenera.',
+  'Free mode! The Journal, items, Eggs, quests, gyms, and the story are back as you left them, wild mons can hit back again, and your own auto settings are back. Any mon can still go on show, as a guest until you catch one.':
+    'Tryb Free! Dziennik, przedmioty, jajka, zadania, Sale i fabuła wróciły bez zmian, dzikie mony znów mogą oddawać ciosy, a Twoje własne ustawienia automatów wróciły. Nadal możesz wystawić dowolnego mona, jako gościa, dopóki go nie złapiesz.',
+  'Back to Trainer mode! The Journal, items, Eggs, quests, gyms, and the story are back as you left them, wild mons can hit back again, and your own auto settings are back. Only the mons in your box go on show.':
+    'Wracasz do trybu Trainer! Dziennik, przedmioty, jajka, zadania, Sale i fabuła wróciły bez zmian, dzikie mony znów mogą oddawać ciosy, a Twoje własne ustawienia automatów wróciły. Wystawiasz tylko mony ze swojego boxa.',
   'Rain! It comes when a few commands fail close together, and clears in a few minutes, or at once when the tests pass. They say something rare flies in on the rain.':
     'Deszcz! Przychodzi, gdy kilka poleceń zawiedzie jedno po drugim, i przechodzi po kilku minutach albo od razu, gdy testy przejdą. Mówią, że z deszczem przylatuje coś rzadkiego.',
   'A downpour! The errors kept coming in the rain. Something big and angry stirs in weather like this.': 'Ulewa! W deszczu wciąż sypały się błędy. W taką pogodę budzi się coś wielkiego i rozgniewanego.',
@@ -161,10 +195,24 @@ export const PL_OAK = {
     'Twój mon robi się zmęczony: kontekst tej sesji się zapełnia. To tylko na pokaz, a /compact albo /clear budzi go wypoczętego.',
   'Your mon woke up refreshed! Once a tired mon has its context cleared, by /compact or /clear, it earns half again the XP for a while.':
     'Twój mon obudził się wypoczęty! Gdy zmęczony mon ma wyczyszczony kontekst, przez /compact albo /clear, przez jakiś czas zdobywa o połowę więcej XP.',
-  'Your mon fainted: its meters ran out. /pokemon revive takes it to a Pokémon Center to heal, and one left fainted a day runs away.':
-    'Twój mon zemdlał: jego wskaźniki się wyczerpały. /pokemon revive zabiera go do Centrum Pokémon na leczenie, a mon zostawiony w omdleniu na dzień ucieka.',
+  'Your mon fainted. In Cozy mode a fainted mon goes to a Pokémon Center on its own, and comes back healed.':
+    'Twój mon zemdlał. W trybie Cozy zemdlały mon sam trafia do Centrum Pokémon i wraca wyleczony.',
+  "A wild mon hit back! Each hit takes some of your mon's HP, shown over it in battle, and HP comes back on its own over time.":
+    'Dziki mon oddał cios! Każdy cios zabiera Twojemu monowi trochę HP, widocznego nad nim w walce, a HP z czasem wraca samo.',
+  "A wild mon hit back! Each hit takes some of your mon's HP, shown over it in battle and in the Party tab, and HP comes back on its own over time.":
+    'Dziki mon oddał cios! Każdy cios zabiera Twojemu monowi trochę HP, widocznego nad nim w walce i w zakładce Drużyna, a HP z czasem wraca samo.',
+  'The Pokémon Center heals it in full: 🏥 Center in the Party tab, or /pokemon center.': 'Centrum Pokémon leczy go do pełna: „🏥 Center” w zakładce Drużyna albo /pokemon center.',
+  'The Pokémon Center heals it in full: /pokemon center.': 'Centrum Pokémon leczy go do pełna: /pokemon center.',
+  'A Potion from the Bag heals it at once.': 'Potion z Plecaka leczy go od razu.',
+  'Once your Bag opens, a Potion heals it at once.': 'Gdy otworzy się Twój Plecak, Potion wyleczy go od razu.',
+  'A Potion heals it at once: /pokemon use potion.': 'Potion leczy go od razu: /pokemon use potion.',
+  'With no HP left, a mon faints.': 'Bez HP mon mdleje.',
+  "Your rival Blue is on the road too, and Team Rocket is up to no good in Kanto! They come in place of a wild mon at places along your journey, and your work battles them as it does a gym's leader. Each one beaten moves the story on.":
+    'Twój rywal Blue też jest w drodze, a Zespół R knuje coś w Kanto! Przychodzą zamiast dzikiego mona w miejscach na Twojej trasie, a Twoja praca walczy z nimi tak jak z Liderem Sali. Każde zwycięstwo popycha fabułę naprzód.',
   'Your mon fainted: its meters ran out, or a fight wore it down. /pokemon revive takes it to a Pokémon Center to heal, and one left fainted a day runs away.':
     'Twój mon zemdlał: jego wskaźniki się wyczerpały albo walka go wykończyła. /pokemon revive zabiera go do Centrum Pokémon na leczenie, a mon zostawiony w omdleniu na dzień ucieka.',
+  'A mon of yours reached Lv. 30, strong enough to be a buddy! Buddy, on its card in the Box, makes it walk beside your mon and play with it.':
+    'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! Przycisk Buddy na jego karcie w Boxie sprawi, że będzie chodzić obok Twojego mona i się z nim bawić.',
   'A mon of yours reached Lv. 30, strong enough to be a buddy! /pokemon buddy <mon> makes it walk beside your mon and play with it.':
     'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! /pokemon buddy <mon> sprawi, że będzie chodzić obok Twojego mona i się z nim bawić.',
   'A mon of yours reached Lv. 30, strong enough to be a buddy! Pick it with ☆ in the Party tab, and it walks beside your mon, plays with it, and helps it in battle.':

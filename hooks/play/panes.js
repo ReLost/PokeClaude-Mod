@@ -30,6 +30,7 @@ import { fetchWithin } from './fetching.js'
 import { typeMedals } from '../card.js'
 import { drawTimed } from './drawperf.js'
 import { t } from '../i18n.js'
+import { seeOptions, tabOption } from './newoptions.js'
 
 // /pokemon pane moves the scene from the band into a pane, docked beside the transcript in
 // the fullscreen layout so Claude's replies keep the rest of the screen. It's drawn there
@@ -89,6 +90,8 @@ export async function openPane($, focus = false) {
 async function openTabbed($, options) {
   const opened = await $.ui.open({ ...options, title: tabTitle(options.id) })
   S.openTabs.add(options.id)
+  // Its button, new, is seen
+  await seeOptions($, [tabOption(options.id)])
   $.ui.invalidate('ui.render')
   return opened
 }

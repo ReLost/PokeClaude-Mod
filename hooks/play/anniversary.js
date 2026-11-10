@@ -6,7 +6,7 @@
 
 import { callBuddy, canCome, canShowBuddy } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
-import { isGone } from '../status.js'
+import { inBox, isGone } from '../status.js'
 import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { metAt, plural, shortDate } from '../texts.js'
@@ -20,7 +20,7 @@ import { t } from '../i18n.js'
 // The mons with no met yet get the day the Pokédex gives them
 export async function keepMetDates($) {
   const dex = await $.store.get('dex')
-  const missing = Object.keys(S.stats).filter((name) => typeof S.stats[name]?.met !== 'number' && !isGone(name))
+  const missing = Object.keys(S.stats).filter((name) => inBox(name) && typeof S.stats[name].met !== 'number' && !isGone(name))
   if (missing.length === 0) return
   // The mon on show as loaded, its parked mark kept for settleShown to unpark it
   await freshen($, missing.filter((name) => name !== S.mon))

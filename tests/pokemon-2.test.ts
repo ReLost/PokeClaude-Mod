@@ -668,7 +668,7 @@ test('display names read like the games', async ($, on) => {
   await started($, on)
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
   const switched = await $.command.run({ command: 'pokemon', args: 'nidoran_female' })
-  expect(switched.text).toBe('Now showing default Nidoran♀.')
+  expect(switched.text).toBe("Now showing default Nidoran♀. It's a guest until you catch one.")
   expect((await $.command.run({ command: 'pokemon', args: 'wander' })).text).toBe('Nidoran♀ is heading home.')
   expect((await $.command.run({ command: 'pokemon', args: 'attack' })).text).toMatch(/^Nidoran♀ used /)
 })

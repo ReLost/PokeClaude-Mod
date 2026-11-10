@@ -1,6 +1,17 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.84.0
+  "The three ways to play part ways: Trainer opens every feature with your Trainer level alone, Professor Oak telling you of each; Free can open them all at once; and Cozy is as idle as it gets, with no trainer walks, Journal, or difficulty, evolving on its own, and its autos topping up to a berry and a pet short of full.":
+    "Trzy sposoby gry wyraźnie się różnią: Trainer otwiera funkcje wyłącznie wraz z poziomem trenera, a Profesor Oak opowiada o każdej; Free może otworzyć wszystkie naraz; a Cozy jest tak spokojny, jak się da: bez spacerów trenera, Dziennika i poziomu trudności, z ewolucją na własną rękę i automatami, które dokarmiają i głaszczą do jednej jagody i jednego pogłaskania przed pełnym.",
+  "The welcome fits each way to play: in Free and Cozy mode any of the 151 can be your partner, picked from a list as in the Pokédex, Free mode asks whether the features open step by step or all at once, and Cozy's welcome is short. ◂ Back takes you a step back, and a ▶ Pokémon Intro button plays the theme.":
+    "Powitanie pasuje do sposobu gry: w trybie Free i Cozy partnerem może być każdy ze 151, wybrany z listy jak w Pokédexie, tryb Free pyta, czy funkcje otwierają się po kolei, czy wszystkie naraz, a powitanie w Cozy jest krótkie. ◂ Wstecz cofa o krok, a przycisk ▶ Pokémon Intro puszcza motyw muzyczny.",
+  "In Free and Cozy mode a mon you haven't caught is a guest: it grows with you, but stays out of your box, your Trainer XP, and the gyms. The difficulty and wild mons' hits can be changed from the start, and Trainer Lv. 10 brings the Challenge: Nuzlocke.":
+    "W trybie Free i Cozy niezłapany jeszcze mon jest gościem: rośnie razem z Tobą, ale nie trafia do boxa, nie daje XP trenera i nie walczy w Salach. Poziom trudności i ciosy dzikich monów można zmieniać od początku, a poziom trenera 10 przynosi Wyzwanie: Nuzlocke.",
+  "What a Trainer level opens stands in a gold frame until you first see it, Professor Oak ends the welcome with a word for your way to play and tells what changes as you switch modes, and Settings has a Birthday section.":
+    "To, co otwiera poziom trenera, stoi w złotej ramce, dopóki tego nie zobaczysz, Profesor Oak kończy powitanie słowem dopasowanym do Twojego sposobu gry i mówi, co się zmienia przy zmianie trybu, a Ustawienia mają sekcję Urodziny.",
+  "A Trader after a mon you already have says so kindly, and a ✕ on an errand's person sends them off till tomorrow, plus fixes from full checks of the mod.":
+    "Handlarz, który chce mona, którego już masz, mówi Ci to miło, a ✕ przy osobie z zadaniem odsyła ją do jutra, a do tego poprawki z pełnych przeglądów moda.",
   // 0.83.0
   "The terminal is a full way to play: Professor Oak speaks in toasts, tips and his words name the commands, your trainer gets a look of their own (/pokemon look roll for another), and the welcome tells the ways to play, your name, and the difficulty.":
     "Terminal to pełnoprawny sposób gry: Profesor Oak mówi w komunikatach, podpowiedzi i jego słowa podają komendy, Twój trener dostaje własny wygląd (/pokemon look roll losuje inny), a powitanie mówi o trybach gry, Twoim imieniu i poziomie trudności.",

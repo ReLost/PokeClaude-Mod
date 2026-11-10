@@ -102,7 +102,7 @@ test('a feed you start now and then brings your trainer over, once an hour at mo
   expect(await feedTillWalk($, clock, comes, 'feed', 4)).toBe(false)
 })
 
-test('auto feed brings no walk, and in Cozy mode your own feed can', { timeoutMs: 120000 }, async ($, on) => {
+test('auto feed brings no walk, nor your own feed in Cozy mode, which keeps your trainer off the strip', { timeoutMs: 120000 }, async ($, on) => {
   const NEEDY = { value: 28, at: 0 }
   const saved: Record<string, any> = { mode: 'cozy', mon: 'abra', stats: { abra: { xp: 125, caught: true, food: NEEDY, happiness: NEEDY } } }
   const { clock, blits } = await startedWith($, on, saved, new Date(2026, 10, 2, 14).getTime())
@@ -110,7 +110,7 @@ test('auto feed brings no walk, and in Cozy mode your own feed can', { timeoutMs
   const comes = (ms: number) => paintedSoon(clock, blits, SKIN, ms)
   expect(await comes(20000)).toBe(false)
   expect(saved.feeds).toBeGreaterThan(0)
-  expect(await feedTillWalk($, clock, comes)).toBe(true)
+  expect(await feedTillWalk($, clock, comes, 'feed', 6)).toBe(false)
 })
 
 test("a buddy fed by name can bring your trainer into the buddy's row, never into the mon's strip", { timeoutMs: 120000 }, async ($, on) => {

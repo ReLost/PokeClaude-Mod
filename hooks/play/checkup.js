@@ -31,7 +31,7 @@ export async function saveHealth($) {
   if (records.length === 0) problems.push(t('The box holds no mons.'))
   const broken = records.filter(([name, record]) => !MONS.includes(name) || !record || typeof record !== 'object')
   if (broken.length > 0) problems.push(t(broken.length === 1 ? '{n} box entry is unreadable and left aside: {names}.' : '{n} box entries are unreadable and left aside: {names}.', { n: broken.length, names: broken.map(([name]) => name).join(', ') }))
-  const mons = records.filter(([name, record]) => MONS.includes(name) && record && typeof record === 'object' && !record.dead).length
+  const mons = records.filter(([name, record]) => MONS.includes(name) && record && typeof record === 'object' && !record.dead && !record.guest).length
   const dex = await $.store.get('dex')
   const caught = dex && typeof dex === 'object' ? Object.values(dex).filter(isCaught).length : 0
   if (!dex || typeof dex !== 'object') problems.push(t('The Pokédex is unreadable.'))

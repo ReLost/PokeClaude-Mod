@@ -37,7 +37,9 @@ export const PL_REST = {
   Trades: 'Wymiany',
   'Thanks and cheers': 'Podziękowania i doping',
   'The garden and its berries': 'Ogród i jego jagody',
+  'The journal and its notes': 'Dziennik i jego notatki',
   'The Bicycle': 'Rower',
+  'Difficulty settings': 'Ustawienia poziomu trudności',
   'Released mons': 'Wypuszczanie monów',
   'Routes and the map': 'Trasy i mapa',
   'The Friends tab': 'Zakładka Znajomi',
@@ -51,6 +53,10 @@ export const PL_REST = {
   'Nice to meet you, {name}!': 'Miło Cię poznać, {name}!',
   'Pika pika! Someone wants to come along.': 'Pika pika! Ktoś chce iść z Tobą.',
   'Choose your partner: /pokemon choose {starters}.': 'Wybierz partnera: /pokemon choose {starters}.',
+  'Choose your partner: /pokemon choose {starters}, or any mon, like /pokemon choose eevee.': 'Wybierz partnera: /pokemon choose {starters} albo dowolnego mona, np. /pokemon choose eevee.',
+  '📖 OR ANY MON': '📖 ALBO DOWOLNY MON',
+  'Click a mon to see it here, with its button to choose it.': 'Kliknij mona, by zobaczyć go tutaj, z przyciskiem do wyboru.',
+  '✔ Choose {mon}': '✔ Wybierz {mon}',
   'You chose your partner already. /pokemon box lists your mons.': {
     boy: 'Już wybrałeś partnera. /pokemon box wypisuje Twoje mony.',
     girl: 'Już wybrałaś partnera. /pokemon box wypisuje Twoje mony.',
@@ -64,7 +70,13 @@ export const PL_REST = {
     ' Kiedy masz urodziny? /pokemon birthday 07-29 je zapisze, na imprezę, a gdy otworzy się Plecak, także na prezent, albo /pokemon birthday skip.',
   "{name}'s meters are its food and its happiness: /pokemon feed and /pokemon pet fill them. Keep both up and it stays happy.":
     '{name} ma dwa wskaźniki, jedzenie i radość: /pokemon feed i /pokemon pet je napełniają. Trzymaj oba wysoko, a będzie szczęśliwy.',
+  '{name} is fed and petted for you, up to a berry and a pet short of full. The last berry and pet are yours to give: click it, or the berry by its meters, to top it off.':
+    '{name} jest karmiony i głaskany za Ciebie, do jednej jagody i jednego pogłaskania przed pełnym. Ostatnią jagodę i ostatnie pogłaskanie dajesz Ty: kliknij go albo jagodę przy wskaźnikach, by je dopełnić.',
+  '{name} is fed and petted for you, up to a berry and a pet short of full. The last berry and pet are yours: /pokemon feed and /pokemon pet top it off.':
+    '{name} jest karmiony i głaskany za Ciebie, do jednej jagody i jednego pogłaskania przed pełnym. Ostatnią jagodę i ostatnie pogłaskanie dajesz Ty przez /pokemon feed i /pokemon pet.',
   '{name} is your partner! Raise it, and catch more to show them too.': '{name} jest Twoim partnerem! Wychowuj go i łap kolejne mony, żeby też je pokazywać.',
+  '{name} is your partner! Raise it, and catch more for your box. /pokemon <mon> shows any mon as a guest.':
+    '{name} jest Twoim partnerem! Wychowuj go i łap kolejne mony do Boxa. /pokemon <mon> wystawia dowolnego mona jako gościa.',
 
   // What each item does, and the Bag in the terminal
   'Evolves {mons}, as a trade would': 'Ewoluuje {mons}, jak zrobiłaby to wymiana',
@@ -328,8 +340,12 @@ export const PL_REST = {
   'Welcome to the world of Pokémon! Professor Oak has three Pokémon for you.': 'Witaj w świecie Pokémonów! Profesor Oak ma dla Ciebie trzy Pokémony.',
   'How to play: Trainer, the full story (recommended); Free, any mon; or Cozy, idle and with no fights. /pokemon mode free or /pokemon mode cozy switches.':
     'Tryb gry: Trainer – pełna fabuła (polecany), Free – dowolny mon, Cozy – na spokojnie, bez walk. Zmienisz go przez /pokemon mode free albo cozy.',
-  'Pallet Town is gentle, Indigo League a challenge: /pokemon difficulty indigo picks it now, or later at Trainer Lv. 10.':
-    'Pallet Town to łagodny poziom, Indigo League to wyzwanie: /pokemon difficulty indigo włącza ją od razu; później zmienisz to od poziomu trenera 10.',
+  'Free mode opens the features with your Trainer level, as Trainer mode does, or all at once with /pokemon showall on.':
+    'Tryb Free otwiera funkcje wraz z poziomem trenera, tak jak tryb Trainer, albo wszystkie naraz przez /pokemon showall on.',
+  'Welcome to the world of Pokémon! Professor Oak has a partner for you: one of three starters, or any mon you like.':
+    'Witaj w świecie Pokémonów! Profesor Oak ma dla Ciebie partnera: jednego z trzech starterów albo dowolnego mona.',
+  'Pallet Town is gentle, Indigo League a challenge: /pokemon difficulty indigo picks it, and you can change it any time.':
+    'Pallet Town to łagodny poziom, Indigo League to wyzwanie: /pokemon difficulty indigo go wybiera, a zmienisz go w każdej chwili.',
   'Your name for your Trainer Card: /pokemon name Ash.': 'Twoje imię na Kartę Trenera: /pokemon name Ash.',
   // The rest
   '{name} came in a trade from {from}': '{name} przybył z wymiany od {from}',

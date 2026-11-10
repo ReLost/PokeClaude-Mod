@@ -3,7 +3,7 @@ import { itemName, languageOfLocale, plural, t } from './i18n.js'
 import { TYPE_FORMS, typePl } from './lang/types-pl.js'
 import { itemCase } from './lang/items-pl.js'
 import { PL } from './lang/pl.js'
-import { HELP, SETTINGS } from './texts.js'
+import { COZY_DOES, HELP, SETTINGS } from './texts.js'
 import { NEWS } from './news.js'
 import { MODE_INFO, MODE_ROWS } from './modes.js'
 import { DIFFICULTIES, DIFFICULTY_ROWS } from './difficulty.js'
@@ -19,6 +19,7 @@ test("every word of the interface's tables has its Polish", () => {
     if (!Object.hasOwn(PL, text)) missing.push(text)
   }
   for (const [, does] of SETTINGS) need(does)
+  for (const does of Object.values(COZY_DOES)) need(does)
   for (const [label, value] of MODE_ROWS) {
     need(label)
     for (const mode of Object.values(MODE_INFO)) need(value(mode))

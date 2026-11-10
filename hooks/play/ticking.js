@@ -19,6 +19,7 @@ import { stepDefense } from './defending.js'
 import { logOnce } from './errors.js'
 import { stepEvolution } from './evolving.js'
 import { GARDEN_TICKS, tendGarden } from './garden.js'
+import { retireOakNews } from './guide.js'
 import { grantGymTms, tellGymOpen } from './gyms.js'
 import { checkTiredness, STAT_REDRAW_TICKS, stepOwed } from './growth.js'
 import { EGG_SAVE_TICKS, saveEggSteps, stepHatch } from './hatching.js'
@@ -26,6 +27,7 @@ import { checkNeglect, settleAway, stepDown } from './health.js'
 import { drawTabs, openPane, PANE_REFRESH_TICKS, paneTitle, refreshTabs, SETTINGS_PANE_ID, tabsChanged } from './panes.js'
 import { TICK_MS } from '../constants.js'
 import { stepOpen } from './presents.js'
+import { anyPartner } from './onboarding.js'
 import { probeTick, saveProbe } from './probe.js'
 import { drawPerfDue } from './drawperf.js'
 import { stepTrainerWalk } from './trainerwalking.js'
@@ -42,7 +44,8 @@ const PERF_REDRAW_TICKS = 5000 / TICK_MS
 // How often a session looks whether a backup is due, a long one backing up hourly
 const BACKUP_TICKS = 60 * 1000 / TICK_MS
 
-// How often the welcome's breathing starters draw again
+// How often the welcome's breathing starters draw again. In Free and Cozy mode they stand
+// still over the list of every mon, a tree many times bigger, drawn again only on a click.
 const WELCOME_FRAME_TICKS = 3
 
 // A step of the tick that throws is logged, and the steps after it still run, the clock with them
@@ -61,7 +64,7 @@ export function tick($) {
     step()
     guarded($, () => stepEvolution($))
     guarded($, () => stepHatch($))
-    if (S.choosing && S.paneShown && S.welcomeStep === 'starter' && S.tick % WELCOME_FRAME_TICKS === 0) nextFrame($)
+    if (S.choosing && S.paneShown && S.welcomeStep === 'starter' && !anyPartner() && S.tick % WELCOME_FRAME_TICKS === 0) nextFrame($)
     guarded($, () => stepOpen($))
     guarded($, () => stepTrainerWalk())
     guarded($, () => stepCardGesture())
@@ -104,6 +107,7 @@ export function tick($) {
     if (S.tick % GARDEN_TICKS === 0 && !S.choosing) tendGarden($).catch((err) => logOnce($, err))
     if (S.tick % TRAINER_TICKS === 0 && !S.choosing) checkTrainer($).then(() => tellGymOpen($)).then(() => grantGymTms($)).then(() => tellOutfits($)).then(() => rateDex($)).then(() => refreshLook($)).catch((err) => logOnce($, err))
     if (S.tick % AUTO_TICKS === 0) stepAuto($).catch((err) => logOnce($, err))
+    if (S.tick % TRAINER_TICKS === 0 && S.cozy) retireOakNews($).catch((err) => logOnce($, err))
     saveProbe($).catch((err) => logOnce($, err))
     if (S.tick % PERF_REDRAW_TICKS === 0 && drawPerfDue(S.nowMs)) tabsChanged([SETTINGS_PANE_ID])
     if (S.tick % SYNC_TICKS === 0) syncBuddies($).catch((err) => logOnce($, err))

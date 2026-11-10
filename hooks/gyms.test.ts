@@ -551,7 +551,8 @@ test("the Hall of Fame shows in the Gyms tab with the latest Champion team's pic
 })
 
 test('Cozy mode sets the gyms aside: no Gyms button, tab, battle, or toast, and a battle under way keeps the mode as it is', { timeoutMs: 60000 }, async ($, on) => {
-  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 20, { mode: 'cozy' })
+  // Its evolving on its own, as Cozy mode has it, turned off there so Squirtle stays as it is
+  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 20, { mode: 'cozy', trainerLevel: 10, cozyAutos: { evolve: false } })
   await clock.advance(31000)
   expect(toasts.some((t) => t.includes('gym is open'))).toBe(false)
   expect(await run($, 'gym')).toBe('Gyms are set aside in Cozy mode. /pokemon mode trainer brings them back as they were.')

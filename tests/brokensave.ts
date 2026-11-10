@@ -12,11 +12,11 @@ export const KEYS = [
   'events', 'evolved', 'favorite', 'feeds', 'foesFight', 'giftCode', 'graveyard', 'hatched', 'images', 'journal', 'lastYear',
   'lucky', 'mewAt', 'mode', 'mon', 'motion', 'needs', 'nuzlocke', 'pane', 'paneButtons', 'paneWidth', 'partyAgents',
   'partyPicks', 'pets', 'presents', 'questing', 'quests', 'redeemed', 'bonds', 'kudosOpened', 'rested', 'seenAt', 'shinyEggDue', 'size', 'monSize', 'soothe',
-  'stats', 'streak', 'sync', 'tipsSeen', 'toolsSeen', 'trainer', 'trainerId', 'trainerLook', 'trainerWalks', 'looksTried', 'lookPresets', 'outfitsTold', 'turnsTotal', 'tutorial', 'unlocked', 'variant',
+  'stats', 'streak', 'sync', 'tipsSeen', 'toolsSeen', 'trainer', 'trainerId', 'trainerLook', 'trainerWalks', 'looksTried', 'optionsSeen', 'lookPresets', 'outfitsTold', 'turnsTotal', 'tutorial', 'unlocked', 'variant',
   'wander', 'weather', 'week', 'wildAt', 'year', 'yearShown', 'autoCatch', 'autoFeed',
   'gyms', 'league', 'tradesOut', 'tradesIn', 'buddyBonds', 'buddyGift', 'buddyNoted', 'buddyTaught', 'oakNews', 'guided', 'travelOpen', 'keysTold', 'loreTold', 'bagMoved', 'versionSeen',
   'autoGarden', 'garden', 'gymOpenTold', 'newsSeen', 'probe', 'showAll', 'stoneButton', 'trainerLevel',
-  'released', 'route', 'kantoMap', 'tour', 'roadBlock', 'bicycle', 'masterBall', 'errands', 'story', 'toasts', 'focus', 'todayOpen', 'settingsFolded', 'dexTypesOpen', 'mapLegendOpen', 'language', 'trip', 'agentTypes', 'travelTold', 'giftOpened', 'storyFight', 'fishAt', 'sessions', 'restoredAt', 'cozyLevels', 'streakClaim', 'gardenClaim', 'levelClaim', 'oakCall', 'oakCallClaim', 'dexRated', 'dexRatedClaim', 'oakNotes', 'friends', 'friendVisits', 'eventGiftYears', 'eventSeenYears', 'eggsWaiting',
+  'released', 'route', 'kantoMap', 'tour', 'roadBlock', 'bicycle', 'masterBall', 'errands', 'story', 'toasts', 'focus', 'todayOpen', 'settingsFolded', 'dexTypesOpen', 'mapLegendOpen', 'language', 'trip', 'agentTypes', 'travelTold', 'giftOpened', 'storyFight', 'fishAt', 'sessions', 'restoredAt', 'cozyLevels', 'streakClaim', 'gardenClaim', 'levelClaim', 'oakCall', 'oakCallClaim', 'dexRated', 'dexRatedClaim', 'oakNotes', 'friends', 'friendVisits', 'eventGiftYears', 'eventSeenYears', 'eggsWaiting', 'cozyAutos', 'errandsHidden',
 ]
 const WRONG = [null, 'garbage', 7, [], { a: 1 }]
 

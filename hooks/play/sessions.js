@@ -25,11 +25,12 @@ import { savedEgg, savedWaiting } from './hatching.js'
 import { loadPartyPicks } from './loading.js'
 import { applyMode, modeBusy } from './modes.js'
 import { freshen, lostFresh, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
-import { leaveBand, switchTo } from './switching.js'
+import { leaveBand, showForMode, switchTo } from './switching.js'
 import { gymsOf, leagueStateOf } from '../gyms.js'
 import { caughtCountOf } from '../dex.js'
 import { panesChanged, registerCommand, retitleTabs, tabsChanged, tabsShowing } from './panes.js'
 import { errandsOf } from '../errands.js'
+import { loadHidden } from './errands.js'
 import { storyOf } from '../story.js'
 import { toast } from './toasts.js'
 import { RESTORED_KEY, restoredOf, restoringOf } from '../backups.js'
@@ -211,6 +212,7 @@ async function syncBonuses($) {
   // A mode another session switched to, once nothing here is half done
   if (modeOf(await $.store.get('mode')) !== currentMode() && !modeBusy()) {
     await applyMode($)
+    await showForMode($)
     $.ui.invalidate('ui.render')
   }
   S.syncOn = (await $.store.get('sync')) === true
@@ -273,6 +275,8 @@ async function syncBonuses($) {
     S.errands = errands
     panesChanged()
   }
+  // Someone sent off till tomorrow in another session, gone here too
+  await loadHidden($)
   // A Master Ball spent, or a best streak reached, in another session changes the Bag here
   const keys = S.masterBallsUsed + ' ' + S.streakBest
   // One thrown here and still shaking is spent, though the store hears of it only once it holds

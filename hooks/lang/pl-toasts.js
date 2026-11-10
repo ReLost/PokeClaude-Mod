@@ -38,12 +38,12 @@ export const PL_TOASTS = {
   'A {wild} (Lv. {level}) appeared!': 'Pojawił się {wild} (Lv. {level})!',
   'Your work wears wild mons down. Once one is worn out, Catch it with a ball, or auto catch throws one for you.':
     'Twoja praca osłabia dzikie mony. Gdy któryś jest osłabiony, złap go przyciskiem „Złap” albo automatyczne łapanie rzuci Pokéball za Ciebie.',
-  'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.':
-    'Twoja praca osłabia dzikie mony, a przycisk „Atak” pomaga. Gdy któryś jest osłabiony, złap go przyciskiem „Złap”.',
+  'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball, or Auto catch in Settings throws one for you.':
+    'Twoja praca osłabia dzikie mony, a przycisk „Atak” pomaga. Gdy któryś jest osłabiony, złap go przyciskiem „Złap” albo Automatyczne łapanie w Ustawieniach rzuci Pokéball za Ciebie.',
   'Your work wears wild mons down. Once one is worn out, /pokemon catch throws a ball, and with /pokemon autocatch on, one is thrown for you.':
     'Twoja praca osłabia dzikie mony. Gdy któryś jest osłabiony, /pokemon catch rzuca Pokéball, a z włączonym /pokemon autocatch rzut wykona się za Ciebie.',
-  'Your work wears wild mons down, and /pokemon attack helps. Once one is worn out, /pokemon catch throws a ball.':
-    'Twoja praca osłabia dzikie mony, a /pokemon attack pomaga. Gdy któryś jest osłabiony, /pokemon catch rzuca Pokéball.',
+  'Your work wears wild mons down, and /pokemon attack helps. Once one is worn out, /pokemon catch throws a ball, and /pokemon autocatch throws one for you.':
+    'Twoja praca osłabia dzikie mony, a /pokemon attack pomaga. Gdy któryś jest osłabiony, /pokemon catch rzuca Pokéball, a /pokemon autocatch rzuci go za Ciebie.',
   '/pokemon attack helps, and /pokemon catch throws a ball once it is worn out.': '/pokemon attack pomaga, a gdy będzie osłabiony, /pokemon catch rzuca Pokéball.',
   '/pokemon catch throws a ball once it is worn out.': 'Gdy będzie osłabiony, /pokemon catch rzuca Pokéball.',
   'A Bug crawled out of a failed command: ': 'Z nieudanego polecenia wypełzł Bug: ',
@@ -186,10 +186,12 @@ export const PL_TOASTS = {
   'It hatches as you work, a step for each tool call that works.': 'Wykluje się, gdy pracujesz: krok za każde udane wywołanie narzędzia.',
   'It waits in line for the Egg you carry to hatch.': 'Czeka w kolejce, aż wykluje się jajko, które nosisz.',
   'The next Egg waiting starts to hatch as you work.': 'Następne czekające jajko zaczyna się wykluwać, gdy pracujesz.',
-  'The Egg hatches by itself as you work. Once it is ready, press Hatch, or /pokemon hatch.': 'Jajko wykluwa się samo, gdy pracujesz. Gdy będzie gotowe, naciśnij „🥚 Wykluj!” albo wpisz /pokemon hatch.',
+  'The Egg hatches by itself as you work. Once it is ready, press Hatch, or /pokemon hatch, and Auto hatch in Settings hatches it for you.':
+    'Jajko wykluwa się samo, gdy pracujesz. Gdy będzie gotowe, naciśnij „🥚 Wykluj!” albo wpisz /pokemon hatch, a Automatyczne wykluwanie w Ustawieniach wykluje je za Ciebie.',
   'The Egg is ready to hatch!': 'Jajko jest gotowe do wyklucia!',
   'Press Hatch, or /pokemon hatch.': 'Naciśnij „🥚 Wykluj!” albo wpisz /pokemon hatch.',
-  'The Egg hatches by itself as you work. Once it is ready, /pokemon hatch hatches it.': 'Jajko wykluwa się samo, gdy pracujesz. Gdy będzie gotowe, /pokemon hatch je wykluje.',
+  'The Egg hatches by itself as you work. Once it is ready, /pokemon hatch hatches it, and /pokemon autohatch hatches it for you.':
+    'Jajko wykluwa się samo, gdy pracujesz. Gdy będzie gotowe, /pokemon hatch je wykluje, a /pokemon autohatch wykluje je za Ciebie.',
   '/pokemon hatch hatches it.': '/pokemon hatch je wykluje.',
   'The Egg is ready to hatch': 'Jajko jest gotowe do wyklucia',
   'You have no Egg. {name} finds one now and then as you work.': 'Nie masz jajka. {name} znajduje je od czasu do czasu, gdy pracujesz.',
@@ -217,7 +219,12 @@ export const PL_TOASTS = {
   '{A} came': (v) => 'Czeka na Ciebie ' + String(v.present)[0].toLowerCase() + String(v.present).slice(1),
   ' for you! Press Open, or /pokemon open.': '! Otwórz go przyciskiem „🎁 Otwórz!” albo wpisz /pokemon open.',
   ' for you! /pokemon open opens it.': '! /pokemon open go otwiera.',
-  'Each event brings a present once a year. What is inside is drawn as you open it.': 'Każde wydarzenie przynosi prezent raz w roku. Co jest w środku, losuje się przy otwieraniu.',
+  'Each event brings a present once a year. What is inside is drawn as you open it, and Auto open in Settings opens it for you.':
+    'Każde wydarzenie przynosi prezent raz w roku. Co jest w środku, losuje się przy otwieraniu, a Automatyczne otwieranie w Ustawieniach otworzy go za Ciebie.',
+  'Each event brings a present once a year. What is inside is drawn as you open it, and /pokemon autoopen opens it for you.':
+    'Każde wydarzenie przynosi prezent raz w roku. Co jest w środku, losuje się przy otwieraniu, a /pokemon autoopen otworzy go za Ciebie.',
+  '{name} is taken to a Pokémon Center, and will be back on its feet in {time}.': '{name} trafia do Centrum Pokémon i stanie na nogi za {time}.',
+  '{name} went to a Pokémon Center': '{name} trafił do Centrum Pokémon',
   'You have no present to open. Each event brings one, once a year.': 'Nie masz prezentu do otwarcia. Każde wydarzenie przynosi jeden, raz w roku.',
   'The present is opening already!': 'Prezent już się otwiera!',
   'You untie the ribbon...': 'Rozwiązujesz wstążkę…',

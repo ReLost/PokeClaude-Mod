@@ -1,9 +1,10 @@
 // The autos of autopilot.js in play: every AUTO_TICKS each one turned on does for you what
 // its button or command would, a ball for a worn out foe, Hatch, Open, a berry for a hungry
-// mon, and a pet for a lonely one, its buddies too, up to half a meter; with the auto off, a
-// hungry or lonely mon calls you over once instead
+// mon, and a pet for a lonely one, its buddies too, up to half a meter, or in Cozy mode up to
+// a feed or a pet short of full; with the auto off, a hungry or lonely mon calls you over once
+// instead
 
-import { AUTO_UP_TO, isAuto } from '../autopilot.js'
+import { autoDue, autoUpTo, isAuto } from '../autopilot.js'
 import { bringsBerry, canShowBuddy, visitNow } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import { throwBall } from './battling.js'
@@ -40,23 +41,23 @@ export async function stepAuto($) {
 }
 
 // A plain berry for a hungry mon and a pet for a lonely one, once the last has filled its
-// meter, each filling it no higher than AUTO_UP_TO, so the rest is yours to give
-const needs = (name, key) => statNow(name, key) < NEEDY_BELOW
+// meter, each filling it no higher than autoUpTo, so the rest is yours to give
+const needs = (name, key) => autoDue(statNow(name, key), key)
 async function tendNeeds($) {
   // A gain on its way fills a meter in a moment, so it waits rather than give twice
   if (S.owed.length > 0 || S.paying > 0) return
   if (!isDown()) {
     // A buddy free to come over brings the berry, else it's tossed as ever
     if (isAuto('feed') && !S.food && !isAsleep() && needs(S.mon, 'food') && !bringsBerry()) {
-      if (visitNow('feed')) await berryBrought($, AUTO_UP_TO)
-      else await feedMon($, AUTO_UP_TO)
+      if (visitNow('feed')) await berryBrought($, autoUpTo('food'))
+      else await feedMon($, autoUpTo('food'))
     }
-    if (isAuto('pet') && S.pettingFills === null && S.tick >= S.petUntil && needs(S.mon, 'happiness')) await petMon($, AUTO_UP_TO)
+    if (isAuto('pet') && S.pettingFills === null && S.tick >= S.petUntil && needs(S.mon, 'happiness')) await petMon($, autoUpTo('happiness'))
   }
   // A buddy over in the mon's strip is cared for once it's back
   for (const b of S.buddies.filter((b) => canShowBuddy(b) && !isFainted(b.name) && !b.play && !isAsleep())) {
-    if (isAuto('feed') && !b.food && needs(b.name, 'food')) await buddyCare($, b, 'feed', AUTO_UP_TO)
-    if (isAuto('pet') && b.pettingFillsAt == null && needs(b.name, 'happiness')) await buddyCare($, b, 'pet', AUTO_UP_TO)
+    if (isAuto('feed') && !b.food && needs(b.name, 'food')) await buddyCare($, b, 'feed', autoUpTo('food'))
+    if (isAuto('pet') && b.pettingFillsAt == null && needs(b.name, 'happiness')) await buddyCare($, b, 'pet', autoUpTo('happiness'))
   }
 }
 
@@ -81,7 +82,7 @@ async function warnNeeds($) {
   warned ??= warnedOf(await $.store.get('needsWarned'))
   for (const [key, auto] of Object.entries(NEED_AUTOS)) {
     const said = S.mon + ' ' + key
-    const low = needs(S.mon, key)
+    const low = statNow(S.mon, key) < NEEDY_BELOW
     if (low === warned.includes(said) || (low && !mayWarn(key, auto))) continue
     warned = warnedOf(await $.store.get('needsWarned'))
     if (low === warned.includes(said)) continue

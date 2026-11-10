@@ -6,7 +6,7 @@ import { displayName } from './names.js'
 import { downReply, knownMoves, moveLabel, nameOf } from './records.js'
 import { MONS } from './sprites.js'
 import { S } from './state.js'
-import { isDead, isDown, isPetted } from './status.js'
+import { inBox, isDead, isDown, isPetted } from './status.js'
 import { nextTm, TM_USES } from './tms.js'
 import { isAtBuddy } from './wild.js'
 import { SETTINGS } from './texts.js'
@@ -54,7 +54,7 @@ export const waitsForEvolution = (asked) => S.evolving !== null && (MONS.include
 export function releaseCommand(wanted) {
   if (!wanted) return { text: t('Name the mon to release, like /pokemon release {mon}. /pokemon box lists yours.', { mon: S.mon }) }
   if (!MONS.includes(wanted)) return { text: t('Unknown mon "{mon}". /pokemon box lists yours.', { mon: wanted }) }
-  if (!S.stats[wanted] || isDead(wanted)) return { text: t("{name} isn't in your box.", { name: displayName(wanted) }) }
+  if (!inBox(wanted) || isDead(wanted)) return { text: t("{name} isn't in your box.", { name: displayName(wanted) }) }
   const name = nameOf(wanted)
   delete S.stats[wanted]
   if (wanted !== S.mon) return { text: t('You release {name}. Bye-bye, {name}!', { name }) }

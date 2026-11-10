@@ -8,7 +8,7 @@ import { displayName } from '../names.js'
 import { nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
-import { isGone } from '../status.js'
+import { inBox, isGone } from '../status.js'
 import { backupLine, backupsText, orList } from '../texts.js'
 import { fleeWild } from './battling.js'
 import { syncBuddies } from './buddying.js'
@@ -95,12 +95,12 @@ export async function restoreCommand($, typed) {
 export async function favoriteCommand($, wanted) {
   if (!wanted) {
     const saved = await $.store.get('favorite')
-    const now = typeof saved === 'string' && S.stats[saved] && !isGone(saved) ? t('{name} is your favorite.', { name: nameOf(saved) }) : t('No favorite picked, so your Trainer Card shows your highest level mon.')
+    const now = typeof saved === 'string' && inBox(saved) && !isGone(saved) ? t('{name} is your favorite.', { name: nameOf(saved) }) : t('No favorite picked, so your Trainer Card shows your highest level mon.')
     return { text: now + t(' /pokemon favorite <mon> picks one.') }
   }
   if (!MONS.includes(wanted)) return { text: t('Unknown mon "{mon}". /pokemon box lists yours.', { mon: wanted }) }
   await freshen($, [wanted])
-  if (!S.stats[wanted] || isGone(wanted)) return { text: t("{name} isn't in your box.", { name: displayName(wanted) }) }
+  if (!inBox(wanted) || isGone(wanted)) return { text: t("{name} isn't in your box.", { name: displayName(wanted) }) }
   await $.store.set('favorite', wanted)
   return { text: t('{name} is your favorite now. /pokemon card shows it on your Trainer Card.', { name: nameOf(wanted) }) }
 }

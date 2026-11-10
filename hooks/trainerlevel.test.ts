@@ -74,7 +74,7 @@ test('trainer XP counts turns, catches, levels grown, evolutions and Eggs, and c
   expect(levelForXp(14)).toBe(1)
   const lines = roadmapLines(2, 60)
   expect(lines[0]).toBe('Trainer Lv. 2, 60 XP, 10 to Lv. 3')
-  expect(lines[2]).toBe('✅ Lv. 2: 📦 Box and 📕 Pokédex')
+  expect(lines[2]).toBe('✅ Lv. 2: 📦 Box, 📕 Pokédex, and 👥 Party')
   expect(lines[3]).toMatch(/^🔒 Lv\. 3: 🪪 Trainer Card/)
 })
 

@@ -18,12 +18,12 @@ import { giveItem, takeItem } from './bag.js'
 import { giveMon } from './errands.js'
 import { tellKeyItems } from './keynews.js'
 import { oakTells } from './guide.js'
+import { oakExplains } from './lore.js'
 import { sendOut, showMoment } from './gyms.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { visitOf } from './spawning.js'
 import { smallToast, toast } from './toasts.js'
-import { tip } from './tips.js'
 import { logOnce } from './errors.js'
 import { t } from '../i18n.js'
 
@@ -101,7 +101,8 @@ export async function startTrainer($, trainer) {
   } else await $.store.set('storyFight', { beat: trainer.beat, by: S.sessionToken, at: now })
   sendOut($, trainer)
   toast($, SIDES[trainer.kind].icon + ' ' + t('{trainer}: “{words}”', { trainer: titled(trainer), words: t(trainer.says) }))
-  tip($, 'story', t("Your rival and Team Rocket battle you in place of a wild mon, your work fighting them as it does a gym's leader.")).catch((err) => logOnce($, err))
+  // The story's first battle has Professor Oak tell what the story is
+  if (trainer.beat !== 'jj') oakExplains($, 'story').catch((err) => logOnce($, err))
 }
 
 async function saveStory($, story) {

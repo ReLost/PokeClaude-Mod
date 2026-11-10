@@ -64,7 +64,7 @@ export const PL = {
   'Choose one:': 'Wybierz jedno:',
 
   // Settings: each setting's name
-  'Show everything': 'Pokaż wszystko',
+  'Open everything at once': 'Otwórz wszystko od razu',
   Difficulty: 'Poziom trudności',
   'Wild mons hit back': 'Dzikie mony oddają ciosy',
   Nuzlocke: 'Nuzlocke',
@@ -97,26 +97,31 @@ export const PL = {
   'Same mon in every session': 'Ten sam mon w każdej sesji',
 
   // Settings: what each does
-  'Open every feature at once, whatever your Trainer level': 'Odblokowuje od razu wszystko, niezależnie od poziomu trenera',
+  'In Free and Cozy mode, open every feature at once, whatever your Trainer level; Trainer mode opens them with the level':
+    'W trybach Free i Cozy odblokowuje od razu wszystko, niezależnie od poziomu trenera; tryb Trainer otwiera funkcje wraz z poziomem',
+  'Feed a hungry mon a berry for you, up to a berry short of full; on by default in Cozy mode': 'Karmi głodnego mona jagodą za Ciebie, do jednej jagody przed pełnym; w Cozy domyślnie włączone',
+  'Pet a lonely mon for you, up to a pet short of full; on by default in Cozy mode': 'Głaszcze samotnego mona za Ciebie, do jednego pogłaskania przed pełnym; w Cozy domyślnie włączone',
   'Pallet Town or Indigo League: how hard wild mons hit, how fast HP comes back, how long the Pokémon Center takes, and how long neglect takes to make a mon faint':
     'Pallet Town albo Indigo League: jak mocno biją dzikie mony, jak szybko wraca HP, ile trwa leczenie w Centrum Pokémon i po jakim czasie zaniedbany mon mdleje',
   'Wild mons hit back in battle': 'Dzikie mony oddają ciosy w walce',
-  'Trainer mode shows only mons from your box, shiny only once one was caught or hatched shiny; free mode any mon; cozy mode any mon, with fights, fainting, items, Eggs, and quests set aside':
-    'Tryb Trainer pokazuje tylko mony z Twojego Boxa, shiny dopiero gdy złapiesz albo wyklujesz shiny; tryb Free dowolnego mona; tryb Cozy dowolnego mona, bez walk, mdlenia, przedmiotów, jajek i zadań',
+  'Trainer mode shows only mons from your box, shiny only once one was caught or hatched shiny; free mode any mon, a guest till caught; cozy mode any mon, with fights, fainting, items, Eggs, quests, the Journal, and the difficulty set aside':
+    'Tryb Trainer pokazuje tylko mony z Twojego Boxa, shiny dopiero gdy złapiesz albo wyklujesz shiny; tryb Free dowolnego mona, jako gościa, dopóki go nie złapiesz; tryb Cozy dowolnego mona, bez walk, mdlenia, przedmiotów, jajek, zadań, Dziennika i poziomu trudności',
   "Today's three quests": 'Trzy dzisiejsze zadania',
   'Plant and pick the garden for you': 'Sadzi i zbiera w ogrodzie za Ciebie',
   'Throw a ball at a worn out wild mon for you; on by default in Cozy mode': 'Rzuca Pokéballem w osłabionego dzikiego mona za Ciebie; w Cozy domyślnie włączone',
   'Hatch the Egg for you once it is ready; on by default in Cozy mode': 'Wykluwa gotowe jajko za Ciebie; w Cozy domyślnie włączone',
   'Open a present for you as it comes; on by default in Cozy mode': 'Otwiera prezent, gdy przyjdzie; w Cozy domyślnie włączone',
-  'Feed a hungry mon a berry for you, up to half its food; on by default in Cozy mode': 'Karmi głodnego mona jagodą za Ciebie, do połowy jedzenia; w Cozy domyślnie włączone',
-  'Pet a lonely mon for you, up to half its happiness; on by default in Cozy mode': 'Głaszcze samotnego mona za Ciebie, do połowy radości; w Cozy domyślnie włączone',
+  'Feed a hungry mon a berry for you, up to half its food; on by default in Cozy mode, where it feeds up to a berry short of full':
+    'Karmi głodnego mona jagodą za Ciebie, do połowy jedzenia; w Cozy domyślnie włączone i karmi do jednej jagody przed pełnym',
+  'Pet a lonely mon for you, up to half its happiness; on by default in Cozy mode, where it pets up to a pet short of full':
+    'Głaszcze samotnego mona za Ciebie, do połowy radości; w Cozy domyślnie włączone i głaszcze do jednego pogłaskania przed pełnym',
   'How big the mon grows at most on the desktop, as the pane widens': 'Jak duży może urosnąć mon na desktopie, gdy panel się poszerza',
   'Pixel images or half blocks': 'Obrazki pikselowe albo półbloki',
   'How smoothly the mon moves: smooth draws the most frames, saver the fewest and the least work': 'Jak płynnie porusza się mon: płynny rysuje najwięcej klatek, oszczędny najmniej i najmniej obciąża',
   'Show the mon in a docked pane, not the band': 'Pokazuje mona w panelu bocznym zamiast w pasku',
   "The pane's columns, or auto to fit the mon": 'Szerokość panelu w kolumnach albo auto, by pasowała do mona',
   'Same mon in every open session': 'Ten sam mon w każdej otwartej sesji',
-  'Evolve on its own at its level': 'Ewoluuje sam po osiągnięciu swojego poziomu',
+  'Evolve on its own at its level, the evolution playing out over the scene; on by default in Cozy mode': 'Ewoluuje sam po osiągnięciu swojego poziomu, a ewolucja rozgrywa się na scenie; w Cozy domyślnie włączone',
   "A button for a stone's or a trade's evolution, from Lv. 30, or 40 for a third form": 'Przycisk ewolucji kamieniem lub wymianą, od Lv. 30, albo 40 dla trzeciej formy',
   'A failed command may call a wild Bug': 'Nieudane polecenie może przywołać dzikiego Buga',
   "The calendar's events": 'Wydarzenia z kalendarza',
@@ -167,7 +172,8 @@ export const PL = {
   'Type of play': 'Rodzaj gry',
   'Mons on show': 'Wystawione mony',
   'Mons can faint': 'Mony mogą mdleć',
-  'Items, Eggs, quests, gyms, garden, trades, routes, errands, story': 'Przedmioty, jajka, zadania, Sale, ogród, wymiany, trasy, zlecenia, fabuła',
+  'Items, Eggs, presents, quests, gyms, garden, trades, thanks and cheers, routes, errands, story, ribbons, Journal, difficulty':
+    'Przedmioty, jajka, prezenty, zadania, Sale, ogród, wymiany, podziękowania i doping, trasy, zlecenia, fabuła, wstęgi, Dziennik, poziom trudności',
   'Auto catch and care': 'Automatyczne łapanie i opieka',
   'full story': 'pełna fabuła',
   sandbox: 'piaskownica',
@@ -191,12 +197,35 @@ export const PL = {
   'Hello there! Welcome to the world of Pokémon! My name is Oak, and I have three Pokémon for you. Your partner will work beside you, grow with your work, and meet wild mons along the way. First, how would you like to play? You can change it any time in Settings.':
     'Cześć! Witaj w świecie Pokémonów! Nazywam się Oak i mam dla Ciebie trzy Pokémony. Twój partner będzie pracować obok Ciebie, rosnąć razem z Twoją pracą i spotykać po drodze dzikie mony. Najpierw: jak chcesz grać? Możesz to zmienić w każdej chwili w Ustawieniach.',
   'First, what is your name? It goes on your Trainer Card.': 'Jak masz na imię? Trafi na Twoją Kartę Trenera.',
+  'What is your name? It goes on your Trainer Card.': 'Jak masz na imię? Trafi na Twoją Kartę Trenera.',
+  'Hello there! Welcome to the world of Pokémon! My name is Oak, and any Pokémon can be your partner. It will work beside you, grow with your work, and meet wild mons along the way. First, how would you like to play? You can change it any time in Settings.':
+    'Cześć! Witaj w świecie Pokémonów! Nazywam się Oak, a Twoim partnerem może zostać dowolny Pokémon. Będzie pracować obok Ciebie, rosnąć razem z Twoją pracą i spotykać po drodze dzikie mony. Najpierw: jak chcesz grać? Możesz to zmienić w każdej chwili w Ustawieniach.',
+  'In Free mode any mon is yours to show from the start. And the rest? Shall it open one step at a time as your Trainer level grows, as in Trainer mode, or all at once? You can change it any time in Settings.':
+    'W trybie Free od początku możesz wystawić dowolnego mona. A reszta? Ma się otwierać krok po kroku, w miarę jak rośnie Twój poziom trenera, tak jak w trybie Trainer, czy od razu cała? Zmienisz to w każdej chwili w Ustawieniach.',
+  'Step by step': 'Krok po kroku',
+  'All at once': 'Wszystko od razu',
+  'A few open at each Trainer level': 'Kilka z każdym poziomem trenera',
+  'All open from the start': 'Wszystkie otwarte od początku',
+  'Learning the game as you go': 'Kto chce poznawać grę po kolei',
+  'Knowing the game already': 'Kto już zna grę',
+  'Features': 'Funkcje',
+  'Best for': 'Dla kogo',
+  'Change it later': 'Zmiana później',
+  'In Settings': 'W Ustawieniach',
   "Let me get a look at you! Pick each part, or roll the dice. You'll stand on your Trainer Card, and now and then beside your partner.":
     'Pokaż się! Wybierz każdą część albo rzuć kośćmi. Staniesz na swojej Karcie Trenera, a czasem obok swojego partnera.',
   'How hard should your journey be? You can change it any time in Settings.': 'Jak trudna ma być Twoja podróż? Możesz to zmienić w każdej chwili w Ustawieniach.',
   'Now choose your partner! It joins your box, and in Trainer mode only the mons you catch and raise can join it.':
     'Teraz wybierz partnera! Trafi do Twojego Boxa, a w trybie Trainer dołączają do niego tylko mony, które złapiesz i wychowasz.',
+  'Now choose your partner: one of the three, or any mon below! It joins your box, and the mons you catch join it too.':
+    'Teraz wybierz partnera: jednego z trzech albo dowolnego mona poniżej! Trafi do Twojego Boxa, a dołączą do niego też mony, które złapiesz.',
   'Next ▸': 'Dalej ▸',
+  '◂ Back': '◂ Wstecz',
+  'New': 'Nowość',
+  'Forget': 'Zapomnij',
+  'BIRTHDAY': 'URODZINY',
+  "No birthday saved. From the day before to the day after there's a party, and a present for you.": 'Brak zapisanych urodzin. Od dnia przed do dnia po jest impreza i prezent dla Ciebie.',
+  'To get into the Pokémon mood, a short soundtrack full of memories to play in the background:': 'Żeby lepiej poczuć klimat Pokémon, puść w tle krótki soundtrack pełen wspomnień:',
   'Your name': 'Twoje imię',
   Skip: 'Pomiń',
   Save: 'Zapisz',

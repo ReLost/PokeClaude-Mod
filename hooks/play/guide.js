@@ -33,12 +33,12 @@ const OAK = {
   7: { show: { key: 'open-journal', label: '📓 Open the Journal' }, says: 'Your Journal is open! It has written down your days with your mons from the start, and sums each one up.' },
   8: {
     cozy: true,
-    show: () => (S.cozy ? null : { key: 'open-party', label: '👥 Open the Party' }),
-    says: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. /pokemon buddy <mon> picks one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them.'),
+    show: () => (S.cozy ? { key: 'open-box', label: '📦 Open the Box' } : { key: 'open-party', label: '👥 Open the Party' }),
+    says: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. Buddy, on its card in the Box, picks one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them.'),
     term: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, and play with it. /pokemon buddy <mon> picks one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle. /pokemon buddy <mon> picks one.'),
   },
   9: { says: "Daily quests! Three small goals a day, in the Today line's ▾ and the Box.", term: 'Daily quests! Three small goals a day, in /pokemon today and /pokemon quests.' },
-  10: { show: { key: 'open-settings', label: '⚙ Open Settings' }, says: 'Challenge is yours now! The difficulty, wild mons hitting back, and Nuzlocke wait for you in Settings.', term: 'Challenge is yours now! /pokemon difficulty, /pokemon foes, and /pokemon nuzlocke wait for you.' },
+  10: { show: { key: 'open-settings', label: '⚙ Open Settings' }, says: 'Challenge is yours now! Nuzlocke waits for you in Settings: a mon that faints is lost for good.', term: 'Challenge is yours now! /pokemon nuzlocke turns on Nuzlocke: a mon that faints is lost for good.' },
   travel: {
     show: { key: 'open-map', label: '🗺 Open the map' },
     says: "Fast Travel is open! Once a day you can fly to any place you've worked a day at, for its wild Pokémon and whoever waits there.",
@@ -95,15 +95,27 @@ const UNLOCKS = {
   box: {
     cozy: true,
     show: { key: 'open-box', label: '📦 Open the Box' },
-    says: 'Trainer Lv. 2! Your Box is open: it keeps every mon you raise, and a click on one shows it or makes it a buddy.',
-    term: 'Trainer Lv. 2! Your Box is open: /pokemon box lists every mon you raise, and /pokemon <mon> shows one.',
+    // Cozy mode, which sets trades aside, hears of none
+    says: () =>
+      S.cozy
+        ? 'Trainer Lv. 2! Your Box is open: it keeps every mon you raise, and a click on one shows it.'
+        : 'Trainer Lv. 2! Your Box is open: it keeps every mon you raise, and a click on one shows it, or trades it to a friend as a code.',
+    term: () =>
+      S.cozy
+        ? 'Trainer Lv. 2! Your Box is open: /pokemon box lists every mon you raise, and /pokemon <mon> shows one.'
+        : 'Trainer Lv. 2! Your Box is open: /pokemon box lists every mon you raise, /pokemon <mon> shows one, and /pokemon trade <mon> trades one to a friend as a code.',
   },
   dex: { cozy: true, show: { key: 'open-dex', label: '📕 Open the Pokédex' }, says: 'And your Pokédex is open: it counts each kind you have seen and caught, and the mon of the day is one to look out for.' },
+  party: {
+    show: { key: 'open-party', label: '👥 Open the Party' },
+    says: 'And your Party: up to five mons of your Box come out of their Poké Balls to work beside yours as Claude starts a subagent.',
+    term: 'And your Party: up to five mons of your Box come out of their Poké Balls to work beside yours as Claude starts a subagent. /pokemon party picks them.',
+  },
   card: { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'Trainer Lv. 3! Your Trainer Card is ready: your records, your ribbons, and your next goals.' },
   friends: { show: { key: 'open-friends', label: '💌 Open Friends' }, says: 'Friends are open too: swap codes with other trainers, and their partners drop by with a gift now and then.' },
   gyms: { show: { key: 'open-gyms', label: '🏟 Open the Gyms' }, says: 'And the Gyms: each opens once a mon of yours is strong enough, and the Gyms tab tells who to bring.', term: 'And the Gyms: each opens once a mon of yours is strong enough, and /pokemon gyms tells who to bring.' },
 }
-const LEVEL_NEWS = { 2: ['unlock:box', 'unlock:dex'], 3: ['unlock:card', 'unlock:friends', 'unlock:gyms'] }
+const LEVEL_NEWS = { 2: ['unlock:box', 'unlock:dex', 'unlock:party'], 3: ['unlock:card', 'unlock:friends', 'unlock:gyms'] }
 // What Oak tells as a level opens: a word for each tab it opens, or one for the level
 export const levelNews = (level) => LEVEL_NEWS[level] ?? [level]
 // Whether Cozy mode tells news, as it tells only what Cozy mode has
@@ -175,9 +187,28 @@ export function oakNow() {
   const news = newsNow()
   return news === undefined ? null : oakOf(news)
 }
-// The news his row was drawn with, so a press lands on the news seen, never on the next one
+// The news his row was drawn with, so a press lands on the news seen, never on the next one,
+// and since when it has shown
+let shownSince = null
 export function oakDrawn() {
   S.oakShown = shownNow()
+  if (shownSince?.news !== S.oakShown) shownSince = { news: S.oakShown, at: S.nowMs }
+}
+
+// In Cozy mode, which asks nothing of you, his news told under the scene goes on its own once
+// it has shown OAK_COZY_MS, kept in his notes as all he tells is, and the next comes
+const OAK_COZY_MS = 3 * 60 * 1000
+export function retireOakNews($) {
+  const shown = shownSince
+  if (!S.cozy || trying() || shown?.news == null || shown.news === TRIED || S.nowMs - shown.at < OAK_COZY_MS) return Promise.resolve()
+  shownSince = null
+  return oakInTurn(() => retireNow($, shown.news))
+}
+async function retireNow($, news) {
+  S.oakNews = oakNewsOf(await $.store.get('oakNews')).filter((n) => n !== news)
+  await $.store.set('oakNews', S.oakNews)
+  panesChanged()
+  $.ui.invalidate('ui.render')
 }
 
 // A Trainer level opened, Fast Travel, key items, or something won: Oak tells it after what

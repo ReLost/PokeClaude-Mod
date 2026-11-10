@@ -27,6 +27,13 @@ export const isHealing = (name) => !isGone(name) && typeof S.stats[name]?.healin
 // The shown mon is fainted, gone, or away at the Pokémon Center, so it stays still and
 // nothing it does runs
 export const isDown = () => isFainted(S.mon) || isGone(S.mon) || isHealing(S.mon)
+// A mon shown in Free or Cozy mode with no record of its own is a guest, its record marked so:
+// it grows and is cared for as any mon, but stays out of the box and all it counts, the
+// Trainer XP and the gyms among them, and Trainer mode doesn't show it
+export const isGuest = (name) => Boolean(S.stats[name]?.guest)
+export const inBox = (name) => Boolean(S.stats[name]) && typeof S.stats[name] === 'object' && !isGuest(name)
+// Whether the box holds no mon, its guests aside, as a save yet to choose its partner
+export const boxEmpty = () => !Object.keys(S.stats).some(inBox)
 
 export function markActive() {
   S.lastActive = S.tick

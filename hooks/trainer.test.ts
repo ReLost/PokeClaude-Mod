@@ -45,7 +45,7 @@ test('a save with no mon starts in Trainer mode by choosing a partner, and the g
   expect(saved.stats).toBeUndefined()
   expect(await run($, 'choose pikachu')).toBe(HINT)
   expect(await run($, 'choose charmander')).toBe(
-    'Charmander is your partner! Raise it, and catch more to show them too. When is your birthday? /pokemon birthday 07-29 saves it, for a party and a present, or /pokemon birthday skip.',
+    'Charmander is your partner! Raise it, and catch more to show them too. When is your birthday? /pokemon birthday 07-29 saves it, for a party, and a present once your Bag opens, or /pokemon birthday skip.',
   )
   expect(saved.mon).toBe('charmander')
   expect(saved.stats.charmander).toMatchObject({ xp: 125, caught: true })
@@ -125,7 +125,7 @@ test('/pokemon mode switches between Trainer and free mode, saved', async ($, on
   const saved: Record<string, any> = { mode: 'trainer', mon: 'abra', stats: structuredClone(BOX) }
   await startedWith($, on, saved, 0)
   expect(await run($, 'mode')).toBe('Trainer mode is on: you show only the mons in your box. /pokemon mode free lets you show any mon.')
-  expect(await run($, 'mode free')).toBe('Free mode is on: you can show any mon, and fetch more with /pokemon new.')
+  expect(await run($, 'mode free')).toBe('Free mode is on: you can show any mon, as a guest until you catch one, and fetch more with /pokemon new. Features open with your Trainer level, or all at once with /pokemon showall on.')
   expect(saved.mode).toBe('free')
   await run($, 'charizard')
   expect(saved.mon).toBe('charizard')
@@ -334,18 +334,16 @@ test("the welcome's first step picks how to play, Trainer lit as recommended, an
   const view = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const drawn = textOf(await view.drawn())
   expect(drawn).toContain('First, how would you like to play?')
-  for (const row of ['Type of play', 'full story', 'sandbox', 'idle', 'Mons on show', 'Wild mons hit back', 'Mons can faint', 'Items, Eggs, quests']) expect(drawn).toContain(row)
+  for (const row of ['Type of play', 'full story', 'sandbox', 'idle', 'Mons on show', 'Wild mons hit back', 'Mons can faint', 'Items, Eggs, presents, quests']) expect(drawn).toContain(row)
   const modes = async () => (await view.drawn({ in: 'welcome-mode' })).children.map((b) => (b.props ?? b).label)
   expect(await modes()).toEqual(['● Trainer (recommended)', '○ Free', '○ Cozy'])
   await view.press({ key: 'welcome-mode-cozy', in: 'welcome-mode' })
   expect(await modes()).toEqual(['○ Trainer (recommended)', '○ Free', '● Cozy'])
   // Saved only with the partner, so a session starting before then starts the welcome again
   expect(saved.mode).toBe('trainer')
-  // Still choosing: the name, then straight to the partner
+  // Still choosing, and Cozy mode's short welcome goes straight to the partner
   await view.press({ key: 'welcome-next-oak', in: 'welcome-next' })
-  await view.post({ trainerName: '' }, { in: 'trainer-name' })
-  await view.press({ key: 'welcome-next-look', in: 'welcome-look-actions' })
-  expect(textOf(await view.drawn())).toContain('Now choose your partner!')
+  expect(textOf(await view.drawn())).toContain('Now choose your partner: one of the three, or any mon below!')
   await view.press({ key: 'starter-pick-bulbasaur', in: 'starters' })
   expect(saved.mon).toBe('bulbasaur')
   expect(saved.mode).toBe('cozy')
@@ -354,7 +352,7 @@ test("the welcome's first step picks how to play, Trainer lit as recommended, an
 
 test('Cozy mode sets fights, fainting, items, Eggs, presents, and quests aside without touching the save, and Trainer mode finds them as they were', async ($, on) => {
   const saved: Record<string, any> = {
-    mode: 'cozy', mon: 'pidgey', stats: { pidgey: { xp: 216, caught: true } },
+    mode: 'cozy', mon: 'pidgey', stats: { pidgey: { xp: 216, caught: true } }, trainerLevel: 10,
     bag: { Potion: 2 }, egg: { ...PIDGEY_EGG }, presents: [{ event: 'Halloween' }], foesFight: true, questing: true,
   }
   const before = structuredClone(saved)
@@ -411,7 +409,7 @@ test("in Cozy mode a wild mon arriving is told, with the tip worded for Cozy mod
 })
 
 test('the mode waits for a present to finish opening, then Cozy sets the rest aside, an item found in it waiting in the bag', async ($, on) => {
-  const saved: Record<string, any> = { mode: 'trainer', mon: 'pidgey', stats: { pidgey: { xp: 216, caught: true } }, egg: { ...PIDGEY_EGG }, presents: [{ event: 'Halloween' }, { event: 'Winter' }] }
+  const saved: Record<string, any> = { mode: 'trainer', trainerLevel: 10, mon: 'pidgey', stats: { pidgey: { xp: 216, caught: true } }, egg: { ...PIDGEY_EGG }, presents: [{ event: 'Halloween' }, { event: 'Winter' }] }
   const { clock } = await startedWith($, on, saved, 0)
   expect(await run($, 'open')).toBe('You untie the ribbon...')
   expect(await run($, 'mode cozy')).toBe('Wait for the present to finish opening.')
@@ -431,12 +429,12 @@ test('in Cozy mode a Lucky Egg\'s turns wait, a stone\'s evolution needs no ston
   expect(saved.lucky).toBe(5)
   expect(await run($, 'evolve raichu')).toBe('Pikachu evolves without a Thunder Stone, as Cozy mode lets it.')
   expect(saved.bag).toEqual({ 'Thunder Stone': 1 })
-  expect(await run($, 'nuzlocke')).toBe('No mon faints in Cozy mode, so Nuzlocke waits for another mode.')
+  expect(await run($, 'nuzlocke')).toBe('Difficulty settings are set aside in Cozy mode. /pokemon mode trainer brings them back as they were.')
   expect(saved.nuzlocke).toBeUndefined()
 })
 
 test('a mode another session switched to reaches this one', async ($, on) => {
-  const saved: Record<string, any> = { mode: 'trainer', mon: 'pidgey', stats: { pidgey: { xp: 216, caught: true } }, bag: { Potion: 1 } }
+  const saved: Record<string, any> = { mode: 'trainer', trainerLevel: 10, mon: 'pidgey', stats: { pidgey: { xp: 216, caught: true } }, bag: { Potion: 1 } }
   const { clock } = await startedWith($, on, saved, 0)
   expect(await run($, 'bag')).toContain('Potion ×1')
   saved.mode = 'cozy'
@@ -458,7 +456,7 @@ test('you walk onto the strip with a coffee the first turn of a morning and a to
   expect([3, 7, 13, 21].map((hour) => walkKindAt(at(hour)))).toEqual([null, 'coffee', null, 'torch'])
   const store: Record<string, any> = {}
   const $ = { store: { get: async (key) => store[key], set: async (key, value) => { store[key] = value } } }
-  Object.assign(S, { nowMs: at(7), tick: 0, trainerCalls: [], trainerWalk: null, walksHad: null, choosing: false, maxRows: Infinity, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null })
+  Object.assign(S, { cozy: false, nowMs: at(7), tick: 0, trainerCalls: [], trainerWalk: null, walksHad: null, choosing: false, maxRows: Infinity, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null })
   await callTrainerWalk($)
   expect(S.trainerCalls.map((c) => c.kind)).toEqual(['coffee'])
   expect(store.trainerWalks).toEqual({ coffee: '2026-11-06' })
@@ -476,7 +474,7 @@ test('you walk onto the strip with a coffee the first turn of a morning and a to
 })
 
 test('a badge won brings you over for a high five, the mon hopping as it lands, and a legend caught raises its ball', () => {
-  Object.assign(S, { tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, hopStart: -100 })
+  Object.assign(S, { cozy: false, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, hopStart: -100 })
   callTrainerScene('highfive')
   stepTrainerWalk()
   expect(S.trainerWalk).toMatchObject({ kind: 'highfive', stop: 15 })
@@ -491,7 +489,7 @@ test('a badge won brings you over for a high five, the mon hopping as it lands, 
 })
 
 test('through a battle with a trainer you stand beside the mon cheering, and walk off as it ends', () => {
-  Object.assign(S, { tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, wild: { gym: { key: 'brock', index: 0 }, phase: 'battle' } })
+  Object.assign(S, { cozy: false, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, wild: { gym: { key: 'brock', index: 0 }, phase: 'battle' } })
   stepTrainerWalk()
   // Half behind the mon at its home, where it fights, past its right, as the foe takes its left
   expect(S.trainerWalk).toMatchObject({ kind: 'cheer' })
@@ -543,7 +541,7 @@ test("five clicks on the empty spot under the starters' buttons bring Pikachu to
 test('a walk comes only while the band has the rows for it, and ends as the band loses them', () => {
   // The rows for you and the mon both, so the band draws you at its own size
   const rows = Math.max(walkRows(), rowsOf('pikachu'))
-  Object.assign(S, { tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, size: 'large', crew: [], maxRows: rows - 1 })
+  Object.assign(S, { cozy: false, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, size: 'large', crew: [], maxRows: rows - 1 })
   callTrainerScene('catch')
   stepTrainerWalk()
   expect(S.trainerWalk).toBeNull()
@@ -558,7 +556,7 @@ test('a walk comes only while the band has the rows for it, and ends as the band
 })
 
 test('a badge won while you cheer turns the cheer into the high five, where you stand already', () => {
-  Object.assign(S, { tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, hopStart: -100, maxRows: Infinity, wild: { gym: { key: 'brock', index: 0 }, phase: 'battle' } })
+  Object.assign(S, { cozy: false, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, hopStart: -100, maxRows: Infinity, wild: { gym: { key: 'brock', index: 0 }, phase: 'battle' } })
   stepTrainerWalk()
   for (; S.tick < 300; S.tick++) stepTrainerWalk()
   const { start, stop } = S.trainerWalk
@@ -575,7 +573,7 @@ test('a badge won while you cheer turns the cheer into the high five, where you 
 
 test("a friend's partner or a wild mon coming sends you off the strip", () => {
   for (const coming of [{ visitor: { mon: 'eevee' } }, { wild: { mon: 'pidgey', phase: 'arriving' } }]) {
-    Object.assign(S, { tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, trainerCalls: [{ kind: 'coffee', at: 0 }], choosing: false, nowMs: new Date(2026, 10, 6, 7).getTime(), maxRows: Infinity })
+    Object.assign(S, { cozy: false, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, trainerCalls: [{ kind: 'coffee', at: 0 }], choosing: false, nowMs: new Date(2026, 10, 6, 7).getTime(), maxRows: Infinity })
     stepTrainerWalk()
     for (; S.tick < 300; S.tick++) stepTrainerWalk()
     expect(S.trainerWalk.stay).toBeUndefined()
@@ -605,7 +603,7 @@ test('a save loaded on your birthday earns the party hat as it loads', async ($,
 
 test("a high five or a ball raised goes ahead of the day's walk still waiting, which keeps its turn after it", () => {
   const morning = new Date(2026, 10, 6, 9).getTime()
-  Object.assign(S, { nowMs: morning, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, choosing: false, maxRows: Infinity, wild: { mon: 'pidgey', phase: 'arriving' }, trainerCalls: [{ kind: 'coffee', at: morning }] })
+  Object.assign(S, { cozy: false, nowMs: morning, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, choosing: false, maxRows: Infinity, wild: { mon: 'pidgey', phase: 'arriving' }, trainerCalls: [{ kind: 'coffee', at: morning }] })
   callTrainerScene('highfive')
   callTrainerScene('catch')
   expect(S.trainerCalls.map((c) => c.kind)).toEqual(['highfive', 'catch', 'coffee'])
@@ -617,7 +615,7 @@ test("a high five or a ball raised goes ahead of the day's walk still waiting, w
 
 test("a call goes stale once its moment has passed: a high five or a ball raised after a while, the day's walk with its hours", () => {
   const morning = new Date(2026, 10, 6, 11, 59).getTime()
-  Object.assign(S, { nowMs: morning, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, choosing: false, maxRows: Infinity, wild: { mon: 'pidgey', phase: 'arriving' }, trainerCalls: [{ kind: 'coffee', at: morning }] })
+  Object.assign(S, { cozy: false, nowMs: morning, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, choosing: false, maxRows: Infinity, wild: { mon: 'pidgey', phase: 'arriving' }, trainerCalls: [{ kind: 'coffee', at: morning }] })
   callTrainerScene('catch')
   stepTrainerWalk()
   expect(S.trainerCalls.map((c) => c.kind)).toEqual(['catch', 'coffee'])
@@ -636,7 +634,7 @@ test("a call goes stale once its moment has passed: a high five or a ball raised
 test('the welcome keeps the walks away, a look made in it or not', async () => {
   const store: Record<string, any> = {}
   const $ = { store: { get: async (key) => store[key], set: async (key, value) => { store[key] = value } } }
-  Object.assign(S, { nowMs: new Date(2026, 10, 6, 7).getTime(), tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, trainerCalls: [], walksHad: null, maxRows: Infinity, choosing: true })
+  Object.assign(S, { cozy: false, nowMs: new Date(2026, 10, 6, 7).getTime(), tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, trainerCalls: [], walksHad: null, maxRows: Infinity, choosing: true })
   await callTrainerWalk($)
   callTrainerScene('highfive')
   stepTrainerWalk()
@@ -648,7 +646,8 @@ test('a partner chosen with no look made, as the terminal chooses, has Professor
   const saved: Record<string, any> = { mode: 'trainer', trainerLook: null }
   await startedWith($, on, saved, 0)
   await run($, 'choose charmander')
-  expect(saved.oakNews).toEqual(['lore:look'])
+  // After the welcome's last word
+  expect(saved.oakNews).toEqual(['lore:farewell-trainer', 'lore:look'])
 })
 
 test("Next pressed twice moves the welcome on once, the difficulty still asked", async ($, on) => {
@@ -664,13 +663,13 @@ test("Next pressed twice moves the welcome on once, the difficulty still asked",
 test('two turns starting together call the day\'s walk once', async () => {
   const store: Record<string, any> = {}
   const $ = { store: { get: async (key) => store[key], set: async (key, value) => { store[key] = value } } }
-  Object.assign(S, { nowMs: new Date(2026, 10, 6, 7).getTime(), look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', maxRows: Infinity, trainerWalk: null, trainerCalls: [], walksHad: null, choosing: false })
+  Object.assign(S, { cozy: false, nowMs: new Date(2026, 10, 6, 7).getTime(), look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', maxRows: Infinity, trainerWalk: null, trainerCalls: [], walksHad: null, choosing: false })
   await Promise.all([callTrainerWalk($), callTrainerWalk($)])
   expect(S.trainerCalls.map((c) => c.kind)).toEqual(['coffee'])
 })
 
 test('a strip with room beside the mon on neither side keeps the trainer away, the call waiting', () => {
-  Object.assign(S, { nowMs: new Date(2026, 10, 6, 9).getTime(), tick: 0, look: DEFAULT_LOOK, x: 3, columns: 30, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, choosing: false, maxRows: Infinity, trainerCalls: [] })
+  Object.assign(S, { cozy: false, nowMs: new Date(2026, 10, 6, 9).getTime(), tick: 0, look: DEFAULT_LOOK, x: 3, columns: 30, mon: 'pikachu', visitor: null, wild: null, attack: null, trainerWalk: null, choosing: false, maxRows: Infinity, trainerCalls: [] })
   callTrainerScene('catch')
   stepTrainerWalk()
   expect(S.trainerWalk).toBeNull()
@@ -684,14 +683,14 @@ test('a strip with room beside the mon on neither side keeps the trainer away, t
 test("a session whose band can't show the walk leaves the day's walk to the others", async () => {
   const store: Record<string, any> = {}
   const $ = { store: { get: async (key) => store[key], set: async (key, value) => { store[key] = value } } }
-  Object.assign(S, { nowMs: new Date(2026, 10, 6, 7).getTime(), look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', trainerWalk: null, trainerCalls: [], walksHad: null, choosing: false, maxRows: walkRows() - 1 })
+  Object.assign(S, { cozy: false, nowMs: new Date(2026, 10, 6, 7).getTime(), look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', trainerWalk: null, trainerCalls: [], walksHad: null, choosing: false, maxRows: walkRows() - 1 })
   await callTrainerWalk($)
   expect([S.trainerCalls, store.trainerWalks]).toEqual([[], undefined])
   S.maxRows = Infinity
 })
 
 test('a walk already walking out goes on walking out as a wild mon comes, and a badge then brings the high five after it', () => {
-  Object.assign(S, { nowMs: new Date(2026, 10, 6, 9).getTime(), tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null, choosing: false, maxRows: Infinity, trainerCalls: [], trainerWalk: { kind: 'coffee', start: 0, stop: 15 } })
+  Object.assign(S, { cozy: false, nowMs: new Date(2026, 10, 6, 9).getTime(), tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, wild: null, attack: null, choosing: false, maxRows: Infinity, trainerCalls: [], trainerWalk: { kind: 'coffee', start: 0, stop: 15 } })
   for (; S.tick < 3000; S.tick++) {
     stepTrainerWalk()
     const at = walkAt(S.trainerWalk, S.tick)
@@ -704,7 +703,7 @@ test('a walk already walking out goes on walking out as a wild mon comes, and a 
   S.tick++
   expect(walkAt(S.trainerWalk, S.tick).x).toBeLessThanOrEqual(before)
   // A cheer walking out after its battle turns into no high five; the high five comes after it
-  Object.assign(S, { tick: 0, wild: { gym: { key: 'brock', index: 0 }, phase: 'battle' }, trainerWalk: null, trainerCalls: [] })
+  Object.assign(S, { cozy: false, tick: 0, wild: { gym: { key: 'brock', index: 0 }, phase: 'battle' }, trainerWalk: null, trainerCalls: [] })
   stepTrainerWalk()
   for (; S.tick < 400; S.tick++) stepTrainerWalk()
   S.wild = null

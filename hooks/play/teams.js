@@ -7,7 +7,7 @@ import { displayName } from '../names.js'
 import { fullNameOf, levelOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
-import { isDead, isFainted, isGone } from '../status.js'
+import { inBox, isDead, isFainted, isGone } from '../status.js'
 import { canWork, partyList, partyMons, typesOf } from '../team.js'
 import { removeBuddies } from './buddying.js'
 import { loadPartyPicks } from './loading.js'
@@ -41,7 +41,7 @@ export async function partyText($) {
 }
 
 // A pick the party shows and counts: in the box and still there, not the mon on show
-export const pickShows = (name) => Boolean(S.stats[name]) && !isGone(name) && name !== S.mon
+export const pickShows = (name) => inBox(name) && !isGone(name) && name !== S.mon
 
 // Add a box mon to the party or take one out. The first change starts from the party as
 // it stands, and a mon taken out while it works finishes its subagent first.
@@ -64,12 +64,12 @@ export async function partyCommand($, verb, wanted) {
     return { text: t('{name} leaves your party.', { name }) + (working ? ' ' + t("It finishes its subagent's work first.") : '') }
   }
   if (wanted === S.mon) return { text: t('{name} is the mon on show. Pick another with /pokemon <mon> first.', { name }) }
-  if (!S.stats[wanted] || isDead(wanted)) return { text: t("{name} isn't in your box. Catch one, or pick it with /pokemon {key}.", { name: displayName(wanted), key: wanted }) }
+  if (!inBox(wanted) || isDead(wanted)) return { text: t("{name} isn't in your box. Catch one, or pick it with /pokemon {key}.", { name: displayName(wanted), key: wanted }) }
   if (isGone(wanted)) return { text: t('{name} ran away. Catch it in the wild to bring it back.', { name }) }
   if (picks.includes(wanted) || partyList().includes(wanted)) return { text: t('{name} is already in your party.', { name }) }
   if (partyList().length >= CREW_SIZE) return { text: t('Your party is full at {size}. Take one out with /pokemon party remove <mon> first.', { size: CREW_SIZE }) }
   // Picks no longer in the box, run away, lost, or released, go as one comes
-  S.partyPicks = [...picks.filter((pick) => S.stats[pick] && !isDead(pick)), wanted]
+  S.partyPicks = [...picks.filter((pick) => inBox(pick) && !isDead(pick)), wanted]
   await $.store.set('partyPicks', S.partyPicks)
   const resting = isFainted(wanted) ? ' ' + t("It rests until it's revived.") : ''
   return { text: t('{name} joins your party.', { name }) + resting }
@@ -148,7 +148,7 @@ export async function assignCommand($, verb, words) {
   const name = nameOf(wanted)
   if (wanted === S.mon) return { text: t('{name} is the mon on show. Pick another with /pokemon <mon> first.', { name }) }
   if (buddyNamed(wanted)) return { text: t('{name} is your buddy. Put it away with /pokemon buddy off {key} first.', { name, key: wanted }) }
-  if (!S.stats[wanted] || isDead(wanted)) return { text: t("{name} isn't in your box. Catch one, or pick it with /pokemon {key}.", { name: displayName(wanted), key: wanted }) }
+  if (!inBox(wanted) || isDead(wanted)) return { text: t("{name} isn't in your box. Catch one, or pick it with /pokemon {key}.", { name: displayName(wanted), key: wanted }) }
   if (isGone(wanted)) return { text: t('{name} ran away. Catch it in the wild to bring it back.', { name }) }
   const before = typesOf(wanted).filter((other) => other !== type)
   for (const other of before) delete S.partyAgents[other]

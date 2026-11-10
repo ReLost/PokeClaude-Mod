@@ -16,7 +16,7 @@ import { changeBag } from './bag.js'
 import { displayName } from '../names.js'
 import { nameOf, ownsKind, RAN_AWAY_HELD, xpOf } from '../records.js'
 import { S } from '../state.js'
-import { hasRunAway, isDead, isFainted, isGone, isHealing } from '../status.js'
+import { hasRunAway, inBox, isDead, isFainted, isGone, isHealing } from '../status.js'
 import { readTrade, tradeCode } from '../trade.js'
 import { logOnce } from './errors.js'
 import { evolveCommand } from './evolving.js'
@@ -89,7 +89,7 @@ async function sendMon($, name, confirmed) {
 }
 // Why a mon of your box can't leave it now, as a reply, or null when it can
 export function leaveBlock(name) {
-  if (!S.stats[name] || isGone(name) || isDead(name) || hasRunAway(name)) return { text: t("{name} isn't in your box.", { name: displayName(name) }) }
+  if (!inBox(name) || isGone(name) || isDead(name) || hasRunAway(name)) return { text: t("{name} isn't in your box.", { name: displayName(name) }) }
   if (name === S.mon) return { text: t('Show another mon first: {name} is on show.', { name: nameOf(name) }) }
   if (buddyNamed(name)) return { text: t('Put {name} away as a buddy first: /pokemon buddy off {mon}.', { name: nameOf(name), mon: name }) }
   if (isFainted(name) || isHealing(name)) return { text: t('{name} has to be back on its feet first.', { name: nameOf(name) }) }
@@ -173,7 +173,8 @@ async function importMon($, words) {
     caught: true,
     // The levels it grew with its trainer before aren't yours: Trainer XP counts from here
     ...(levelAt(xp) > startLevel(mon) ? { joined: levelAt(xp) } : {}),
-    parked: true,
+    // In place of a guest of its kind on show, it drains as the mon on show does
+    ...(mon === S.mon ? {} : { parked: true }),
     friendship: TRADED_FRIENDSHIP,
     ...(traded.shiny ? { variant: 'shiny' } : {}),
     ...(nickname ? { nickname } : {}),

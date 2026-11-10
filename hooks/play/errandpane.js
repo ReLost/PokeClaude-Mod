@@ -5,7 +5,7 @@
 import { hoverCard, speechBubble } from '../band.js'
 import { buttonRowCells, cellsOf } from '../cells.js'
 import { DESKTOP_CELL_PX, DESKTOP_LINE_PX } from '../constants.js'
-import { countOf, ERRANDS, FOSSILS, isClaim, isFinished, isGiven, isPicking, pickHint, pickLabel, pickShort, picksWords, rewardsOf, rewardWords, runningErrands, taskLine, tradeReady } from '../errands.js'
+import { countOf, ERRANDS, FOSSILS, isClaim, isFinished, isGiven, isPicking, pickHint, pickLabel, pickShort, picksWords, rewardsOf, rewardWords, runningErrands, taskLine, tradeHas, tradeReady } from '../errands.js'
 import { SPRITES } from '../frames.js'
 import { itemSvg } from '../item-icons.js'
 import { displayName } from '../names.js'
@@ -15,7 +15,7 @@ import { placesToday } from '../routes.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, FRAME_ROWS } from './buttons.js'
-import { heldBack, READY, TAKE_WORD, takeableFirst, whoAt } from './errands.js'
+import { heldBack, isHidden, READY, TAKE_WORD, takeableFirst, whoAt } from './errands.js'
 import { oakDrawn, oakNow } from './guide.js'
 import { itemName, t } from '../i18n.js'
 
@@ -30,11 +30,23 @@ function errandBar({ Box, Text }, key, cells) {
   return Box({ flexDirection: 'row', children: [Text({ color: 'success', children: ['■'.repeat(filled)] }), Text({ dimColor: true, children: ['□'.repeat(cells - filled)] })] })
 }
 
+// A trade that waits while you have one of the kind it gives: its Trader says so, kindly, with
+// no button to trade
+const tradeWaits = (key) => Boolean(ERRANDS[key].trade) && tradeHas(key)
+const waitWords = (key) => t(ERRANDS[key].owned, ERRANDS[key].vars)
+// Whether a person shows the buttons of their pick, Take, or trade
+const picksShown = (key) => isPicking(key, S.errands[key]) && !tradeWaits(key)
+
+// A person's ✕, sending them off till tomorrow
+const closeButton = (key) => ({ key: 'errand-close-' + key, label: '✕', plain: true })
+
 // What a person's task asks and what it gives: a running task's words with its count and its
-// reward, or how to take, pick, or trade what's done; null for a task of none, or one given
+// reward, how to take, pick, or trade what's done, or why a trade waits; null for a task of
+// none, or one given
 function errandTip(key) {
   const record = S.errands[key]
   if (!record || isGiven(record)) return null
+  if (tradeWaits(key)) return waitWords(key)
   if (isPicking(key, record)) return pickHint(key)
   const task = taskLine(key, record.done)
   if (!task) return null
@@ -106,16 +118,16 @@ function pickChoices(elements, key) {
 
 // The person to show: one waiting on your pick, one who just spoke, a trade you can make at
 // today's places, one whose task is done waiting for your Take, or one of today's places' with
-// a task running
+// a task running; none sent off till tomorrow by their ✕
 function shownErrand() {
   if (S.cozy) return null
-  const running = runningErrands(S.errands)
+  const running = runningErrands(S.errands).filter((key) => !isHidden(key))
   // A trade waits on its place's day, not everywhere
   const waiting = takeableFirst(running.filter((key) => isPicking(key, S.errands[key]) && !ERRANDS[key].trade))
   const picking = waiting.find((key) => !isClaim(key))
   if (picking) return { key: picking, words: t(ERRANDS[picking].thanks, ERRANDS[picking].vars) }
   // Their reward taken in another session, the words that it's ready go
-  const said = S.npcSaid && S.nowMs < S.npcSaid.until && !(S.npcSaid.ready && !waiting.includes(S.npcSaid.key)) ? S.npcSaid : null
+  const said = S.npcSaid && S.nowMs < S.npcSaid.until && !isHidden(S.npcSaid.key) && !(S.npcSaid.ready && !waiting.includes(S.npcSaid.key)) ? S.npcSaid : null
   // Words said stand till they end, unless they'd hide a reward you can take now, not their own
   const takeNow = waiting.find((key) => !heldBack(key))
   if (said && (!takeNow || said.key === takeNow)) return said
@@ -177,8 +189,8 @@ export function errandRows() {
 }
 
 // The desktop's rows under the scene: Professor Oak telling his news, and the person shown if
-// they wait on you, or else the person shown: their picture, who and where, what they say in a
-// speech bubble, their task's bar, and the choices of a pick
+// they wait on you, or else the person shown: their picture, who and where with their ✕, what
+// they say in a speech bubble, their task's bar, and the choices of a pick
 export function drawErrandRow(elements) {
   const told = oakNow()
   if (!told) return drawPersonRow(elements)
@@ -192,17 +204,15 @@ function drawPersonRow(elements) {
   const errand = ERRANDS[shown.key]
   const record = S.errands[shown.key]
   const bar = errandBar(elements, shown.key, BAR_CELLS)
-  // One here only for a word they said, waiting on nothing of yours, has a ✕ to send them off
-  const name = Text({ bold: true, children: [whoAt(errand)] })
-  const closing = shown === S.npcSaid && !isPicking(shown.key, record)
-  const named = closing ? Box({ flexDirection: 'row', gap: 1, children: [name, buttonsClient(elements, 'errand-close', [{ key: 'errand-close', label: '✕', plain: true }])] }) : name
+  const named = Box({ flexDirection: 'row', gap: 1, children: [Text({ bold: true, children: [whoAt(errand)] }), buttonsClient(elements, 'errand-close', [closeButton(shown.key)])] })
+  const words = shown.words ?? (tradeWaits(shown.key) ? waitWords(shown.key) : null)
   // The tip as wide as the pane leaves it, its padding kept
   const tipWidth = Math.min(TIP_COLUMNS, Math.max(20, (S.paneColumns ?? TIP_COLUMNS) - rowPadding() - 2))
   return personRow(elements, 'errand-row', { npc: errand.npc, who: t(errand.who), px: NPC_PX }, [
     named,
-    ...(shown.words ? [speechBubble(elements, shown.words)] : []),
+    ...(words ? [speechBubble(elements, words)] : []),
     ...(bar ? [bar, Text({ dimColor: true, children: [taskLine(shown.key, record.done)] })] : []),
-    ...(isPicking(shown.key, record) ? [pickChoices(elements, shown.key)] : []),
+    ...(picksShown(shown.key) ? [pickChoices(elements, shown.key)] : []),
   ], { key: shown.key, width: tipWidth })
 }
 
@@ -237,9 +247,9 @@ function personRow(elements, key, { npc, who, px }, lines, tip = null) {
 }
 
 // On the desktop's band the person stands at its left end, small: their picture, their short
-// name and count, a short bar, or the buttons of a pick, a fossil's by its first word, and their
-// task's tip as the pointer is on them; as play/bandfit.js takes it, with the columns and rows
-// it takes, or null with no one to show
+// name and count with their ✕, a short bar, or the buttons of a pick, a fossil's by its first
+// word, and their task's tip as the pointer is on them; as play/bandfit.js takes it, with the
+// columns and rows it takes, or null with no one to show
 const BAND_BAR_CELLS = 6
 const BAND_PADDING = 1
 export function bandErrand(elements) {
@@ -251,8 +261,10 @@ export function bandErrand(elements) {
   const [width, height] = NPC_SIZE
   const bar = errandBar(elements, shown.key, BAND_BAR_CELLS)
   const name = t(errand.short) + (bar ? ' ' + countOf(shown.key, record.done) : '')
-  const picks = isPicking(shown.key, record) ? bandPicks(shown.key) : null
-  const lines = [Text({ bold: true, children: [name] }), ...(bar ? [bar] : []), ...(picks ? [buttonsClient(elements, 'band-errand-pick', picks)] : [])]
+  const picks = picksShown(shown.key) ? bandPicks(shown.key) : null
+  const close = [closeButton(shown.key)]
+  const named = Box({ flexDirection: 'row', gap: 1, children: [Text({ bold: true, children: [name] }), buttonsClient(elements, 'band-errand-close', close)] })
+  const lines = [named, ...(bar ? [bar] : []), ...(picks ? [buttonsClient(elements, 'band-errand-pick', picks)] : [])]
   const parts = [
     Box({
       key: 'band-errand',
@@ -266,7 +278,7 @@ export function bandErrand(elements) {
       ],
     }),
   ]
-  const columns = BAND_PADDING + Math.ceil((width * NPC_PX) / DESKTOP_CELL_PX) + 1 + Math.max(cellsOf(name), bar ? BAND_BAR_CELLS : 0, picks ? buttonRowCells(picks) : 0)
+  const columns = BAND_PADDING + Math.ceil((width * NPC_PX) / DESKTOP_CELL_PX) + 1 + Math.max(cellsOf(name) + 1 + buttonRowCells(close), bar ? BAND_BAR_CELLS : 0, picks ? buttonRowCells(picks) : 0)
   const rows = Math.max(Math.ceil((height * NPC_PX) / DESKTOP_LINE_PX), lines.length)
   return { key: 'errand', parts, columns, rows, waits: Boolean(picks) }
 }

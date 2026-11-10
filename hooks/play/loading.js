@@ -2,16 +2,15 @@
 // picks, and the theme's ink.
 
 import { INKS } from '../art.js'
-import { AUTOS, autoKey } from '../autopilot.js'
+import { AUTOS, autoKey, COZY_AUTOS, cozyAutosOf } from '../autopilot.js'
 import { inkFor } from '../band.js'
-import { boxOf } from '../card.js'
 import { DEFAULT_DIFFICULTY, DIFFICULTIES } from '../difficulty.js'
 import { unpark } from '../meters.js'
 import { IMAGE_MODES } from '../paint.js'
 import { MONS, VARIANTS } from '../sprites.js'
 import { S } from '../state.js'
 import { ballsUsedOf } from '../keyitems.js'
-import { isGone } from '../status.js'
+import { boxEmpty, isGone } from '../status.js'
 import { MON_SIZES, SIZES } from '../zoom.js'
 import { MOTIONS } from './blitting.js'
 import { logOnce } from './errors.js'
@@ -26,9 +25,10 @@ import { loadLeague, loadRoster } from './league.js'
 import { setProbe } from './probe.js'
 import { loadRoute } from './routing.js'
 import { markMissedEvolutions, saveStats } from './saving.js'
-import { keepVariantEarned, leaveBand, switchTo } from './switching.js'
+import { keepVariantEarned, leaveBand, showForMode } from './switching.js'
 import { caughtCountOf } from '../dex.js'
 import { errandsOf } from '../errands.js'
+import { loadHidden } from './errands.js'
 import { storyOf } from '../story.js'
 import { focusOf } from '../focus.js'
 import { tellKeyItems } from './keynews.js'
@@ -37,6 +37,9 @@ import { claimHatch, hatchStale } from './hatching.js'
 import { dueEvolution } from '../records.js'
 import { backupsLoaded, RESTORED_KEY, restoredOf } from '../backups.js'
 import { languageOf, systemLanguage } from '../i18n.js'
+import { loadOptionsSeen } from './newoptions.js'
+import { tabOptions } from './buttons.js'
+import { settingOptions } from './settings.js'
 
 export async function loadPartyPicks($) {
   const saved = await $.store.get('partyPicks')
@@ -94,6 +97,7 @@ export async function loadSave($) {
   S.mapOn = (await $.store.get('kantoMap')) === true
   S.bikeOn = (await $.store.get('bicycle')) !== false
   S.errands = errandsOf(await $.store.get('errands'))
+  await loadHidden($)
   S.story = storyOf(await $.store.get('story'))
   S.toastsImportant = (await $.store.get('toasts')) === 'important'
   const savedLanguage = await $.store.get('language')
@@ -115,12 +119,15 @@ export async function loadSave($) {
     const saved = await $.store.get(autoKey(name))
     S.autos[name] = typeof saved === 'boolean' ? saved : null
   }
+  S.cozyAutos = cozyAutosOf(await $.store.get(COZY_AUTOS))
   S.bugsOn = (await $.store.get('bugs')) !== false
   S.weatherOn = (await $.store.get('weather')) !== false
   S.eventsOn = (await $.store.get('events')) !== false
   const birthday = await $.store.get('birthday')
   S.birthday = Array.isArray(birthday) && birthday.length === 2 ? birthday : null
   S.askBirthday = (await $.store.get('askBirthday')) === true && !S.birthday
+  // The picker starts at the birthday saved
+  if (S.birthday) S.birthdayDraft = [...S.birthday]
   const difficulty = await $.store.get('difficulty')
   S.difficulty = Object.hasOwn(DIFFICULTIES, difficulty) ? difficulty : DEFAULT_DIFFICULTY
   // The pane is on unless /pokemon pane or closing it by hand put the mon back in the band
@@ -153,7 +160,7 @@ export async function loadSave($) {
   S.hatching = hatching ? { start: S.tick } : null
   S.opening = S.presents[0]?.opening && (await claimOpening($, { leftOpening: true })) ? { start: S.tick } : null
   // Trainer and Cozy mode start a save with no mon yet by choosing a partner
-  S.choosing = mode !== 'free' && savedMon == null && Object.keys(S.stats).length === 0
+  S.choosing = mode !== 'free' && savedMon == null && boxEmpty()
   // A new save speaks the system's language from its welcome on, kept so every session agrees
   if (savedLanguage == null && savedMon == null && Object.keys(S.stats).length === 0) {
     S.language = systemLanguage()
@@ -166,6 +173,10 @@ export async function loadSave($) {
   S.secretTaps = 0
   S.secretStarter = false
   S.welcomeStep = WELCOME_STEPS[0]
+  S.welcomeMode = null
+  S.welcomeAllOpen = false
+  S.welcomePick = null
+  S.welcomePage = 0
   S.tutorial = (await $.store.get('tutorial')) === true
   S.oakNews = oakNewsLoaded(await $.store.get('oakNews'))
   S.guided = (await $.store.get('guided')) === true
@@ -175,15 +186,15 @@ export async function loadSave($) {
   // time holds all its own told already
   await tellKeyItems($).catch((err) => logOnce($, err))
   await loadLook($).catch((err) => logOnce($, err))
+  // Last, as what the tabs and Settings show hangs on all of the above
+  await loadOptionsSeen($, [...tabOptions(), ...settingOptions()])
 }
 
 // The mon loaded from the save goes on show: a parked one's meters pick up where they
 // stopped, and one that ran away or was lost gives its place to the next
 export async function settleShown($) {
   // In Trainer mode a mon not in the box gives its place to the highest level one that is
-  const [best] = S.trainerMode && !S.choosing && !S.stats[S.mon] ? boxOf({ stats: S.stats }) : []
-  if (best) await switchTo($, best.name)
-  else await keepVariantEarned($)
+  if (!(await showForMode($))) await keepVariantEarned($)
   if (S.stats[S.mon]?.parked && !isGone(S.mon)) {
     unpark(S.mon)
     await saveStats($, [S.mon]).catch((err) => logOnce($, err))

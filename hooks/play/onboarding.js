@@ -1,14 +1,19 @@
 // Trainer mode's start: a save with no mon yet starts with choosing a partner from the gen 1
-// starters, which joins the box as a catch does, and then, if you like, your birthday. On the
-// desktop Professor Oak walks you through it a step at a time: his greeting, your name, your
-// look, the difficulty, then the partner. Until the partner is chosen the game waits. A save started
+// starters, or in Free and Cozy mode any gen 1 mon, which joins the box as a catch does, and
+// then, if you like, your birthday. On the
+// desktop Professor Oak walks you through it a step at a time: his greeting and the way to play,
+// in Free mode whether every feature opens at once, your name, your look, the difficulty, then
+// the partner. Until the partner is chosen the game waits. A save started
 // so hears the mini-tutorial's tips after.
 
+import { DEX } from '../dex.js'
 import { currentMode, MODES } from '../modes.js'
 import { displayName } from '../names.js'
+import { colorPages } from '../pokedex.js'
 import { movedDay, SECRET_STARTER, SECRET_TAPS, STARTERS } from '../starters.js'
 import { S } from '../state.js'
 import { orList } from '../texts.js'
+import { panesChanged } from './panes.js'
 import { keepCaught } from './battling.js'
 import { applyMode } from './modes.js'
 import { note } from './journaling.js'
@@ -20,28 +25,66 @@ import { replyToast, toast } from './toasts.js'
 import { logOnce } from './errors.js'
 import { oakExplains } from './lore.js'
 import { lookOf } from '../trainer-art.js'
-import { lookForTerminal } from './looking.js'
+import { rollMissingLook } from './looking.js'
 import { bySurface, inTerminal } from '../surface.js'
 import { isOpen } from '../trainerlevel.js'
 import { t } from '../i18n.js'
 
-export const WELCOME_STEPS = ['oak', 'name', 'look', 'difficulty', 'starter']
+export const WELCOME_STEPS = ['oak', 'open', 'name', 'look', 'difficulty', 'starter']
 
-// The welcome's next step, the partner's the last, and in Cozy mode, with no fights, no
-// difficulty to pick
+// The welcome's next step, the partner's the last; how the features open asked in Free mode
+// alone, and Cozy mode's short welcome going from Oak's greeting straight to the partner: no
+// name, no look, rolled for you, and no difficulty, with no fights
+const COZY_SKIPS = ['name', 'look', 'difficulty']
+const skipped = (step) => (step === 'open' && welcomeMode() !== 'free') || (welcomeMode() === 'cozy' && COZY_SKIPS.includes(step))
 export function nextWelcomeStep($) {
-  const at = WELCOME_STEPS.indexOf(S.welcomeStep) + 1
-  const next = WELCOME_STEPS[at] === 'difficulty' && welcomeMode() === 'cozy' ? at + 1 : at
-  S.welcomeStep = WELCOME_STEPS[Math.min(next, WELCOME_STEPS.length - 1)]
+  let at = WELCOME_STEPS.indexOf(S.welcomeStep) + 1
+  while (at < WELCOME_STEPS.length - 1 && skipped(WELCOME_STEPS[at])) at += 1
+  S.welcomeStep = WELCOME_STEPS[Math.min(at, WELCOME_STEPS.length - 1)]
+  $.ui.invalidate('ui.render')
+}
+// The welcome's step before, skipping those the way to play leaves out, Oak's greeting the first,
+// what was picked along the way kept
+export function prevWelcomeStep($) {
+  let at = WELCOME_STEPS.indexOf(S.welcomeStep) - 1
+  while (at > 0 && skipped(WELCOME_STEPS[at])) at -= 1
+  S.welcomeStep = WELCOME_STEPS[Math.max(at, 0)]
   $.ui.invalidate('ui.render')
 }
 
-// The way to play the welcome's first step picked, kept until the partner is chosen, and
-// saved with it, so a session starting before then starts the welcome again
+// The way to play the welcome's first step or /pokemon mode picked, kept until the partner is
+// chosen, and saved with it, so a session starting before then starts the welcome again
 export const welcomeMode = () => S.welcomeMode ?? currentMode()
+// Free and Cozy mode's partner may be any gen 1 mon, Trainer mode's is one of the starters
+export const anyPartner = () => welcomeMode() !== 'trainer'
 export function chooseWelcomeMode($, mode) {
   if (!S.choosing || !MODES.includes(mode)) return
   S.welcomeMode = mode
+  forgetWelcomePick()
+  $.ui.invalidate('ui.render')
+}
+// A mon picked from the list is let go once Trainer mode, with its three alone, is the way to play
+function forgetWelcomePick() {
+  if (!anyPartner()) S.welcomePick = null
+}
+
+// The list of every gen 1 mon under the starters in Free and Cozy mode: the one clicked framed
+// with its button to choose it, and the page turned, back or on, going round
+export function pickWelcomeMon($, key) {
+  if (!S.choosing || !anyPartner() || !DEX.includes(key)) return
+  S.welcomePick = key
+  $.ui.invalidate('ui.render')
+}
+export function turnWelcomePage($, step) {
+  if (!S.choosing) return
+  const pages = colorPages().length
+  S.welcomePage = (S.welcomePage + step + pages) % pages
+  $.ui.invalidate('ui.render')
+}
+// Free mode's choice of every feature at once, or one step at a time as in Trainer mode
+export function chooseWelcomeOpen($, allOpen) {
+  if (!S.choosing) return
+  S.welcomeAllOpen = allOpen
   $.ui.invalidate('ui.render')
 }
 
@@ -73,44 +116,64 @@ export function tapForSecret($) {
 }
 
 // What every reply says while no partner is chosen
-export const chooseHint = () => t('Choose your partner: /pokemon choose {starters}.', { starters: orList(STARTERS) })
+export const chooseHint = () =>
+  anyPartner()
+    ? t('Choose your partner: /pokemon choose {starters}, or any mon, like /pokemon choose eevee.', { starters: STARTERS.join(', ') })
+    : t('Choose your partner: /pokemon choose {starters}.', { starters: orList(STARTERS) })
 
-// /pokemon choose <starter>: the partner joins the box at its first level and goes on show.
+// The mons a partner may be: a starter, or Pikachu once its secret is found, or in Free and
+// Cozy mode any of the Pokédex
+const choosable = (name) => (anyPartner() ? DEX.includes(name) : STARTERS.includes(name) || (name === SECRET_STARTER && S.secretStarter))
+
+// /pokemon choose <mon>: the partner joins the box at its first level and goes on show.
 // The birthday picker comes next, unless a birthday is saved already.
 export async function chooseStarter($, name) {
   if (!S.choosing) return { text: t('You chose your partner already. /pokemon box lists your mons.') }
-  if (!STARTERS.includes(name) && !(name === SECRET_STARTER && S.secretStarter)) return { text: chooseHint() }
+  if (!choosable(name)) return { text: chooseHint() }
   // Chosen from here on, so a second press while this one saves finds the partner chosen
   S.choosing = false
-  if (S.welcomeMode) {
-    await $.store.set('mode', S.welcomeMode)
-    await applyMode($)
-    S.welcomeMode = null
+  // Free and Cozy mode keep the welcome's choice of how the features open
+  if (welcomeMode() !== 'trainer') {
+    S.showAll = S.welcomeAllOpen
+    await $.store.set('showAll', S.showAll)
   }
+  if (S.welcomeMode) await $.store.set('mode', S.welcomeMode)
+  S.welcomeMode = null
+  await applyMode($)
   S.mon = name
   S.variant = 'default'
   await $.store.set('variant', S.variant)
   await keepCaught($, { mon: name, key: name, variant: 'default' })
   await saveMon($)
-  await askBirthday($, !S.birthday)
+  // Cozy mode's short welcome asks for no birthday; /pokemon birthday saves one any time
+  await askBirthday($, !S.birthday && !S.cozy)
   note($, 'catch', t('You chose {name} as your partner', { name: displayName(name) }), name)
   S.tutorial = true
   await $.store.set('tutorial', true)
   S.guided = true
   await $.store.set('guided', true)
-  // A tip that can't be kept doesn't keep the partner's reply
-  const care = bySurface(
-    'Click {name} to pet it, and the berry by its meters feeds it. Keep both meters up and it stays happy.',
-    "{name}'s meters are its food and its happiness: /pokemon feed and /pokemon pet fill them. Keep both up and it stays happy.",
-  )
+  // A tip that can't be kept doesn't keep the partner's reply. Cozy mode's autos care for it.
+  const care = S.cozy
+    ? bySurface(
+        '{name} is fed and petted for you, up to a berry and a pet short of full. The last berry and pet are yours to give: click it, or the berry by its meters, to top it off.',
+        '{name} is fed and petted for you, up to a berry and a pet short of full. The last berry and pet are yours: /pokemon feed and /pokemon pet top it off.',
+      )
+    : bySurface(
+        'Click {name} to pet it, and the berry by its meters feeds it. Keep both meters up and it stays happy.',
+        "{name}'s meters are its food and its happiness: /pokemon feed and /pokemon pet fill them. Keep both up and it stays happy.",
+      )
   await tip($, 'care', t(care, { name: displayName(name) })).catch((err) => logOnce($, err))
+  // Oak's last word, for the way to play chosen
+  await oakExplains($, 'farewell-' + currentMode()).catch((err) => logOnce($, err))
   // A partner chosen with no look saved, as the terminal's choose has no look step, has Oak ask
   // for one; a look the welcome only drew, never kept, is let go. A terminal, with no creator,
-  // rolls one at once and keeps it, so your trainer walks on there too.
+  // and Cozy mode, whose short welcome skips the look, roll one at once and keep it, so your
+  // trainer walks on there too, Cozy with no word of it.
+  const cozy = S.cozy
   if (!lookOf(await $.store.get('trainerLook'))) {
     S.look = null
-    if (inTerminal()) await lookForTerminal($).catch((err) => logOnce($, err))
-    await oakExplains($, 'look').catch((err) => logOnce($, err))
+    if (inTerminal() || cozy) await rollMissingLook($).catch((err) => logOnce($, err))
+    if (!cozy) await oakExplains($, 'look').catch((err) => logOnce($, err))
   }
   $.ui.invalidate('ui.render')
   // Presents wait for the Bag, so a party it is till then
@@ -118,10 +181,11 @@ export async function chooseStarter($, name) {
     ? ' When is your birthday? /pokemon birthday 07-29 saves it, for a party and a present, or /pokemon birthday skip.'
     : ' When is your birthday? /pokemon birthday 07-29 saves it, for a party, and a present once your Bag opens, or /pokemon birthday skip.'
   const birthday = S.askBirthday ? t(ask) : ''
-  return { text: t('{name} is your partner! Raise it, and catch more to show them too.', { name: displayName(name) }) + birthday }
+  const more = S.trainerMode ? t('{name} is your partner! Raise it, and catch more to show them too.', { name: displayName(name) }) : t('{name} is your partner! Raise it, and catch more for your box. /pokemon <mon> shows any mon as a guest.', { name: displayName(name) })
+  return { text: more + birthday }
 }
 
-// The birthday picker's presses: a month or a day back or on, save, or skip
+// The birthday picker's presses: a month or a day back or on, save, skip, or the saved one forgotten
 export async function pressBirthday($, key) {
   const [part, step] = { 'bday-month-prev': ['month', -1], 'bday-month-next': ['month', 1], 'bday-day-prev': ['day', -1], 'bday-day-next': ['day', 1] }[key] ?? []
   $.ui.invalidate('ui.render')
@@ -131,4 +195,7 @@ export async function pressBirthday($, key) {
   }
   await askBirthday($, false)
   if (key === 'bday-save') replyToast($, (await birthdayCommand($, S.birthdayDraft.join('-'))).text)
+  if (key === 'bday-forget') replyToast($, (await birthdayCommand($, 'off')).text)
+  // The Settings tab shows it too
+  panesChanged()
 }

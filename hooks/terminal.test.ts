@@ -30,12 +30,20 @@ test('the welcome says how to play, the difficulty, your name, the language, and
   expect(words.indexOf('Choose your partner')).toBeLessThan(words.indexOf('Welcome to the world'))
   expect(words).toContain('Welcome to the world of Pokémon! Professor Oak has three Pokémon for you.\nHow to play: Trainer')
   expect(words).toContain('/pokemon mode free or /pokemon mode cozy switches.')
-  expect(words).toContain('/pokemon difficulty indigo picks it now, or later at Trainer Lv. 10.')
+  expect(words).toContain('/pokemon difficulty indigo picks it, and you can change it any time.')
   expect(words).toContain('Your name for your Trainer Card: /pokemon name Ash. 🌐 Polski: /pokemon language pl')
   expect(words).toContain('Choose your partner: /pokemon choose bulbasaur, charmander, or squirtle.')
+  // How the features open is Free mode's line alone
+  expect(words).not.toContain('Free mode opens the features')
   // Cozy mode has no difficulty to pick
   await run($, 'mode cozy')
   expect(textOf(await band.drawn())).not.toContain('/pokemon difficulty')
+  expect(textOf(await band.drawn())).not.toContain('Free mode opens the features')
+  await run($, 'mode free')
+  const free = textOf(await band.drawn())
+  expect(free).toContain('Professor Oak has a partner for you: one of three starters, or any mon you like.')
+  expect(free).toContain('Free mode opens the features with your Trainer level, as Trainer mode does, or all at once with /pokemon showall on.')
+  await run($, 'mode trainer')
 })
 
 test('/pokemon name keeps your name, while choosing too, and says the one you have', async ($, on) => {
@@ -146,7 +154,8 @@ test('a session nobody sees leaves Professor Oak\'s news, What\'s new, and the l
 
 test("Professor Oak tells his news in toasts once the session settles, one at a time, each leaving the queue for his notes", async ($, on) => {
   const toasts = toastsOf(on)
-  const saved: Record<string, any> = { ...NEW_SAVE }
+  // The welcome's last word told already, so the look's comes alone
+  const saved: Record<string, any> = { ...NEW_SAVE, loreTold: ['farewell-trainer'] }
   const { clock } = await startedWith($, on, saved, 0)
   await run($, 'choose charmander')
   await clock.advance(1000)
@@ -162,17 +171,18 @@ test("Professor Oak tells his news in toasts once the session settles, one at a 
   saved.debug = true
   await run($, 'trainerlevel 3')
   // Oak's word after it names the commands, so the level's toast doesn't
-  expect(toasts).toContain('🎓 Trainer Lv. 2! Open now: 📦 Box and 📕 Pokédex.')
+  expect(toasts).toContain('🎓 Trainer Lv. 2! Open now: 📦 Box, 📕 Pokédex, and 👥 Party.')
   expect(toasts).toContain('🎓 Trainer Lv. 3! Open now: 🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, and 🏟 Gyms, the gyms opening as your mons grow strong enough. Try /pokemon card, /pokemon friend, /pokemon gyms.')
   await clock.advance(1000)
   expect(toasts.filter((line) => line.startsWith(OAK))).toHaveLength(1)
-  for (let k = 0; k < 7; k++) await clock.advance(15 * 1000)
+  for (let k = 0; k < 8; k++) await clock.advance(15 * 1000)
   const told = toasts.filter((line) => line.startsWith(OAK))
-  expect(told).toHaveLength(7)
-  expect(told[1]).toBe(OAK + 'Trainer Lv. 2! Your Box is open: /pokemon box lists every mon you raise, and /pokemon <mon> shows one.')
-  expect(told[5]).toBe(OAK + 'And the Gyms: each opens once a mon of yours is strong enough, and /pokemon gyms tells who to bring.')
+  expect(told).toHaveLength(8)
+  expect(told[1]).toBe(OAK + 'Trainer Lv. 2! Your Box is open: /pokemon box lists every mon you raise, /pokemon <mon> shows one, and /pokemon trade <mon> trades one to a friend as a code.')
+  expect(told[3]).toBe(OAK + 'And your Party: up to five mons of your Box come out of their Poké Balls to work beside yours as Claude starts a subagent. /pokemon party picks them.')
+  expect(told[6]).toBe(OAK + 'And the Gyms: each opens once a mon of yours is strong enough, and /pokemon gyms tells who to bring.')
   // An outfit the level brought, which a terminal's roll of a look may wear
-  expect(told[6]).toBe(OAK + 'New hairstyles for a new Trainer level: messy, and braided. /pokemon look roll may bring the new look, and on the desktop /pokemon look lets you try it.')
+  expect(told[7]).toBe(OAK + 'New hairstyles for a new Trainer level: messy, and braided. /pokemon look roll may bring the new look, and on the desktop /pokemon look lets you try it.')
   expect(saved.oakNews).toEqual([])
   expect(await run($, 'oak')).toContain('And the Gyms: each opens once a mon of yours is strong enough, and /pokemon gyms tells who to bring.')
   // His notes keep the desktop's words too, for the Journal there
@@ -216,7 +226,9 @@ test("/pokemon settings lines its values up past the longest, and marks what's l
   const lines = (await run($, 'settings')).split('\n')
   const difficulty = lines.find((line) => line.trim().startsWith('difficulty'))
   expect(difficulty).toContain('Pallet Town  Pallet Town or Indigo League')
-  expect(difficulty.endsWith(' 🔒 Lv. 10')).toBe(true)
+  // The difficulty is open from the start; Nuzlocke waits for Trainer Lv. 10's Challenge
+  expect(difficulty).not.toContain('🔒')
+  expect(lines.find((line) => line.trim().startsWith('nuzlocke')).endsWith(' 🔒 Lv. 10')).toBe(true)
   expect(lines.find((line) => line.trim().startsWith('monsize')).endsWith(' (desktop)')).toBe(true)
   // Every value starts in one column
   const at = (word) => lines.find((line) => line.trim().startsWith(word)).indexOf(word === 'difficulty' ? 'Pallet' : 'trainer ')

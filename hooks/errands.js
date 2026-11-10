@@ -26,14 +26,16 @@ const MIGUEL = { npc: 'nerd', who: 'Super Nerd Miguel', short: 'Miguel', at: 'Mt
 const anOf = (mon) => (/^[AEIOU]/.test(displayName(mon)) ? 'an ' : 'a ') + displayName(mon)
 
 // A trade of Red and Blue's: a Trader at a place asks for a mon of yours, wants, and gives
-// theirs, gives, at its level, once you say so; their words' marks filled from vars
+// theirs, gives, at its level, once you say so; their words' marks filled from vars, and what
+// they say instead while you have one of the kind they give
 const trade = (at, wants, gives) => {
-  const vars = { a: anOf(wants), mon: displayName(wants), gives: displayName(gives) }
+  const vars = { a: anOf(wants), mon: displayName(wants), gives: displayName(gives), aGives: anOf(gives) }
   return {
     npc: 'trader', who: 'Trader', short: 'Trader', at, opens: 'collection', goal: 0, on: null, trade: { wants, gives }, vars,
     task: () => t('Trade {a} for their {gives}', vars),
     meet: "I'm looking for {a}. Trade me one, and my {gives} goes with you!",
     thanks: 'Thanks, pal! Take good care of my {gives}.',
+    owned: "Oh, you have {aGives} of your own! I was hoping to trade mine for {a}, but it looks like you're set. Take good care of it!",
   }
 }
 
@@ -156,14 +158,18 @@ export const rewardWords = (key, errands) => andList(rewardsOf(key, errands).map
 // The errands met and still running, or done and waiting on a pick
 export const runningErrands = (errands) => Object.keys(ERRANDS).filter((key) => errands[key] && !isGiven(errands[key]))
 
-// A trade you can make now: the mon it wants in your box, and none of the kind it gives, one
-// that ran away included, as it would only come back. Read off the records as status.js
-// reads them, which errands.js can't import without a cycle back to it.
+// Whether you have a mon of the kind a trade gives, one that ran away included, as it would
+// only come back, so the trade waits. Read off the records as status.js reads them, which
+// errands.js can't import without a cycle back to it.
+export function tradeHas(key) {
+  const held = S.stats[ERRANDS[key].trade.gives]
+  return Boolean(held) && !held.dead
+}
+
+// A trade you can make now: the mon it wants in your box, and none of the kind it gives
 export function tradeReady(key) {
-  const { wants, gives } = ERRANDS[key].trade
-  const sent = S.stats[wants]
-  const held = S.stats[gives]
-  return Boolean(sent) && !sent.dead && !sent.ranAway && !(held && !held.dead)
+  const sent = S.stats[ERRANDS[key].trade.wants]
+  return Boolean(sent) && !sent.dead && !sent.ranAway && !tradeHas(key)
 }
 
 // The running errands to tell of, a trade only once you can make it, so the ones waiting on a

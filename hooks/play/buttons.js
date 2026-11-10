@@ -1,6 +1,7 @@
 // The desktop's buttons and touch spots, each drawn by a Client, and what a press does.
 
 import { METER_STYLES } from '../art.js'
+import { autoEvolves } from '../autopilot.js'
 import { buddyNamed } from '../buddy.js'
 import { attackCommand, battleWait } from '../commands.js'
 import { catchCommand } from '../encounter.js'
@@ -20,7 +21,7 @@ import { logOnce } from './errors.js'
 import { catchUpBeat } from './sessions.js'
 import { gardenBerryIn, gardenOn, harvestGarden, plantBerry } from './garden.js'
 import { copySent } from './trading.js'
-import { chooseStarter, chooseWelcomeMode, nextWelcomeStep, pressBirthday, tapForSecret } from './onboarding.js'
+import { chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, nextWelcomeStep, pickWelcomeMon, prevWelcomeStep, pressBirthday, tapForSecret, turnWelcomePage } from './onboarding.js'
 import {
   BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, FRIENDS_PANE_ID, openFriendsPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, journalTitle, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID, tabsChanged,
 } from './panes.js'
@@ -51,6 +52,7 @@ import { giftCodeToSend, giftLine } from './gifting.js'
 import { cheerLine, thanksLine } from './kudos.js'
 import { itemName, t } from '../i18n.js'
 import { buttonRowCells, cellsOf } from '../cells.js'
+import { isNewOption, tabOption } from './newoptions.js'
 
 // How long a Restore waits for its Yes, and how long before a Yes counts, so a double click
 // on Restore can't restore
@@ -192,22 +194,18 @@ const TAB_OF = {
   'open-friends': FRIENDS_PANE_ID,
 }
 
+// The option a tab's button is, one a Trainer level opens, or null for Settings, always there
+const optionOf = (b) => (TAB_OF[b.key] && b.key !== 'open-settings' ? tabOption(TAB_OF[b.key]) : null)
+// The tabs' buttons a Trainer level opens shown now, as new options
+export function tabOptions() {
+  return tabButtons().map(optionOf).filter(Boolean)
+}
+// A tab new since a level opened it, its button never pressed, stands in a gold frame
+const framedIfNew = (b) => (optionOf(b) && isNewOption(optionOf(b)) ? { ...b, frame: FRAME_GOLD } : b)
 export function paneButtons() {
-  const buttons = [
-    ...(isOpen('collection') ? [{ key: 'open-dex', label: '📕 ' + t('Pokédex'), plain: true }, { key: 'open-box', label: '📦 ' + t('Box'), plain: true }] : []),
-    ...(isOpen('collection') && !S.cozy ? [{ key: 'open-party', label: '👥 ' + t('Party'), plain: true }] : []),
-    ...(S.cozy || !isOpen('bag') ? [] : [{ key: 'open-bag', label: '🎒 ' + t('Bag'), plain: true }]),
-    ...(gardenOn() ? [{ key: 'open-garden', label: '🌱 ' + t('Garden'), plain: true }] : []),
-    // A leader waiting for your challenge marks the Gyms button
-    ...(!S.cozy && isOpen('gyms') ? [{ key: 'open-gyms', label: '🏟 ' + t('Gyms') + (challengeReady() ? ' (!)' : ''), plain: true }] : []),
-    ...(S.cozy || !isOpen('journal') ? [] : [{ key: 'open-journal', label: '📓 ' + journalTitle(), plain: true }]),
-    // Friends, the Card, and Settings at the right end, before the fold
-    ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-friends', label: '💌 ' + t('Friends'), plain: true }]),
-    ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-card', label: '🪪 ' + t('Card'), plain: true }]),
-    { key: 'open-settings', label: '⚙ ' + t('Settings'), plain: true },
-    { key: 'fold-buttons', label: '⌃', plain: true },
-  ]
-  const shown = buttons.filter((b) => !S.openTabs.has(TAB_OF[b.key]))
+  const shown = tabButtons()
+    .filter((b) => !S.openTabs.has(TAB_OF[b.key]))
+    .map(framedIfNew)
   // The names wrap onto a second line first, and only past that go as icons, as they do while
   // focus keeps the pane quiet; an icon names its tab as you point at it
   if (!focusOn() && rowLines(shown) <= TOP_ROW_LINES) return shown
@@ -216,19 +214,37 @@ export function paneButtons() {
     return { ...b, label: iconOf(b.label), ...(name ? { tip: name, tipLeft: true } : {}) }
   })
 }
+function tabButtons() {
+  return [
+    ...(isOpen('collection') ? [{ key: 'open-dex', label: '📕 ' + t('Pokédex'), plain: true }, { key: 'open-box', label: '📦 ' + t('Box'), plain: true }] : []),
+    ...(isOpen('collection') && !S.cozy ? [{ key: 'open-party', label: '👥 ' + t('Party'), plain: true }] : []),
+    ...(S.cozy || !isOpen('bag') ? [] : [{ key: 'open-bag', label: '🎒 ' + t('Bag'), plain: true }]),
+    ...(gardenOn() ? [{ key: 'open-garden', label: '🌱 ' + t('Garden'), plain: true }] : []),
+    // A leader waiting for your challenge marks the Gyms button
+    ...(!S.cozy && isOpen('gyms') ? [{ key: 'open-gyms', label: '🏟 ' + t('Gyms') + (challengeReady() ? ' (!)' : ''), plain: true }] : []),
+    // Cozy mode sets the Journal aside, as it does the reading and the counting that ask for you
+    ...(S.cozy || !isOpen('journal') ? [] : [{ key: 'open-journal', label: '📓 ' + journalTitle(), plain: true }]),
+    // Friends, the Card, and Settings at the right end, before the fold
+    ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-friends', label: '💌 ' + t('Friends'), plain: true }]),
+    ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-card', label: '🪪 ' + t('Card'), plain: true }]),
+    { key: 'open-settings', label: '⚙ ' + t('Settings'), plain: true },
+    { key: 'fold-buttons', label: '⌃', plain: true },
+  ]
+}
 
 const TOP_ROW_LINES = 2
 // The gap between ⇩ Band and the rest of the top row
 export const TOP_ROW_GAP = 2
 const BAND_ROW_COLUMNS = 6 + TOP_ROW_GAP
 
-// The lines the top row's buttons wrap into beside ⇩ Band, each as wide as its label and two
+// The lines the top row's buttons wrap into beside ⇩ Band, each as wide as its label and two,
+// and a frame's four
 function rowLines(buttons) {
   const room = S.paneColumns - BAND_ROW_COLUMNS
   let lines = 1
   let used = 0
-  for (const { label } of buttons) {
-    const width = label.length + 2
+  for (const { label, frame } of buttons) {
+    const width = label.length + 2 + (frame ? 4 : 0)
     if (used > 0 && used + width > room) {
       lines++
       used = 0
@@ -257,7 +273,8 @@ export function topButtons(elements) {
   const buttons = paneButtons()
   if (!buttons.some((b) => b.tipLeft) || clientsDown()) return buttonsClient(elements, 'card', buttons, 'end')
   const cell = Math.max(...buttons.map((b) => cellsOf(b.label)))
-  return elements.Client({ key: clientKey('card-icons'), flexGrow: 1, props: { buttons: buttons.map(({ tipLeft, ...b }) => b), cell }, module: '../icons-client.js' })
+  // A new tab's icon in gold, as its framed name is
+  return elements.Client({ key: clientKey('card-icons'), flexGrow: 1, props: { buttons: buttons.map(({ tipLeft, frame, ...b }) => (frame ? { ...b, color: frame, bold: true } : b)), cell }, module: '../icons-client.js' })
 }
 
 // The columns a framed button takes: its label, the frame and padding, and two to spare, as a
@@ -296,7 +313,7 @@ export function evolveButtons(elements, bag, beside = false) {
 }
 // The evolution buttons' own props, or null with none
 export function evolveSpecs(bag, beside = false) {
-  const waiting = S.autoEvolve ? null : readyToEvolve()
+  const waiting = autoEvolves() ? null : readyToEvolve()
   const ready = [...(waiting ? [{ into: waiting }] : []), ...stoneEvolutionsReady(bag)]
   if (ready.length === 0) return null
   const takes = (e) => (S.cozy || !(e.item || e.trade) ? '' : ' (' + (e.item ?? 'Link Cable') + ')')
@@ -526,12 +543,11 @@ async function pressDrawPerf($, key) {
   tabsChanged([SETTINGS_PANE_ID])
 }
 
-// The person of an errand under the scene: sent off by their ✕, or their pick or Take
+// The person of an errand under the scene or on the band: sent off till tomorrow by their ✕,
+// errand-close-<key>, or their pick or Take
 async function pressErrand($, key) {
-  if (key === 'errand-close') {
-    sendOff()
-    $.ui.invalidate('ui.render')
-  } else if (key.startsWith('errand-pick-')) {
+  if (key.startsWith('errand-close-')) await sendOff($, key.slice('errand-close-'.length))
+  else if (key.startsWith('errand-pick-')) {
     const reply = await pickCommand($, key.slice('errand-pick-'.length))
     if (reply.told) flushToasts($)
     else replyToast($, reply.text)
@@ -604,6 +620,9 @@ async function pressPages($, key) {
   } else if (key.startsWith('dex-pick-')) {
     S.dexPicked = key.slice('dex-pick-'.length)
     readFlavor($, S.dexPicked).catch((err) => logOnce($, err))
+  } else if (key.startsWith('dex-show-')) {
+    replyToast($, (await pokemonCommand($, { args: key.slice('dex-show-'.length) })).text)
+    panesChanged()
   } else if (key === 'dex-prev' || key === 'dex-next') {
     const pages = S.dexFirsts.length
     const at = Math.max(0, S.dexFirsts.indexOf(S.dexFirst)) + (key === 'dex-next' ? 1 : -1)
@@ -617,9 +636,12 @@ async function pressPages($, key) {
   $.ui.invalidate('ui.render')
 }
 
-// The welcome's buttons: on from the step its Next names, unless that step is behind it, as a
-// second press finds it, the way to play, and the starter chosen
+// The welcome's buttons: on from the step its Next names, or back from the one its Back names,
+// unless that step is behind it, as a
+// second press finds it, the way to play, a mon picked from the list or its page turned, and
+// the starter chosen
 const NEXT = 'welcome-next-'
+const BACK = 'welcome-back-'
 async function pressWelcome($, key) {
   if (key.startsWith(NEXT)) {
     const step = key.slice(NEXT.length)
@@ -628,7 +650,14 @@ async function pressWelcome($, key) {
     if (step === S.welcomeStep) nextWelcomeStep($)
     return
   }
+  if (key.startsWith(BACK)) {
+    if (key.slice(BACK.length) === S.welcomeStep) prevWelcomeStep($)
+    return
+  }
   if (key.startsWith('welcome-mode-')) return chooseWelcomeMode($, key.slice('welcome-mode-'.length))
+  if (key === 'welcome-open-all' || key === 'welcome-open-steps') return chooseWelcomeOpen($, key === 'welcome-open-all')
+  if (key.startsWith('welcome-any-pick-')) return pickWelcomeMon($, key.slice('welcome-any-pick-'.length))
+  if (key === 'welcome-any-prev' || key === 'welcome-any-next') return turnWelcomePage($, key === 'welcome-any-next' ? 1 : -1)
   if (key.startsWith('starter-pick-')) replyToast($, (await chooseStarter($, key.slice('starter-pick-'.length))).text)
   if (key === 'starter-secret') tapForSecret($)
 }

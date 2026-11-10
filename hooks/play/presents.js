@@ -58,7 +58,7 @@ export async function givePresent($, event, year) {
   const told = await wrap($, event.name)
   toast($, '🎁 ' + told + (isAuto('open') ? '!' : t(openHint())))
   note($, 'item', told)
-  tip($, 'present', t('Each event brings a present once a year. What is inside is drawn as you open it.'))
+  tip($, 'present', t(bySurface('Each event brings a present once a year. What is inside is drawn as you open it, and Auto open in Settings opens it for you.', 'Each event brings a present once a year. What is inside is drawn as you open it, and /pokemon autoopen opens it for you.')))
 }
 
 // The hidden debug present, /pokemon present [event], wrapped for the event named, its name's

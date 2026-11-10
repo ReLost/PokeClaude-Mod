@@ -324,15 +324,16 @@ export const S = {
   motion: 'balanced',
   autoEvolve: false,
   // The trainer's level and XP as trainerlevel.js counts them, null until the save is read,
-  // and whether /pokemon showall opens every feature whatever the level
+  // and whether /pokemon showall opens every feature whatever the level, in Free and Cozy mode
   trainerLevel: null,
   trainerXp: 0,
   showAll: false,
   // Whether the garden plants and picks itself, as /pokemon autogarden sets, the garden as
   // last tended, and the waterings counted here since
   autoGarden: true,
-  // The autos of autopilot.js as saved, true or false, each null until set
+  // The autos of autopilot.js as saved, true or false, each null until set, and Cozy mode's own
   autos: {},
+  cozyAutos: {},
   // The gym badges won, as play/gyms.js keeps them, and a battle's end shown over the scene
   gyms: {},
   gymMoment: null,
@@ -375,6 +376,9 @@ export const S = {
   lookPresets: [],
   // The outfits' choices worn once, as part:value, the rest earned marked new in the creator
   looksTried: [],
+  // The tabs and settings a level or key item opened that have been seen, by play/newoptions.js;
+  // null until the save is read
+  optionsSeen: null,
   // Your walk onto the strip under way, { kind, start, stop }, and those called, { kind, at },
   // waiting in turn for the strip to be clear, as play/trainerwalking.js keeps them
   trainerWalk: null,
@@ -400,9 +404,10 @@ export const S = {
   // The map of Kanto under the Pokédex tab, as /pokemon map on and off set
   mapOn: false,
   // The errands as last read or written, as errands.js keeps them, and the last words one of
-  // their people said, { key, words, until }
+  // their people said, { key, words, until }, and those sent off till tomorrow, { [key]: day }
   errands: {},
   npcSaid: null,
+  errandsHidden: {},
   // Riding the Bicycle once earned, on unless /pokemon bicycle off
   bikeOn: true,
   // What the key items are earned by: the species caught, the best streak of days, and the
@@ -441,8 +446,14 @@ export const S = {
   // The welcome's step on the desktop, as onboarding.js has them, and the mini-tutorial: on for
   // a save that started with the welcome, with the tips it said already
   welcomeStep: 'oak',
-  // The mode the welcome's first step picked, saved once the partner is chosen, or null
+  // The mode the welcome's first step picked, saved once the partner is chosen, or null, and in
+  // Free mode whether every feature opens at once, as /pokemon showall has it, saved with it
   welcomeMode: null,
+  welcomeAllOpen: false,
+  // In Free and Cozy mode the mon picked from the list of every mon under the starters, or
+  // null, and the list's page
+  welcomePick: null,
+  welcomePage: 0,
   tutorial: false,
   tipsSeen: [],
   // The Trainer level Professor Oak tells under the scene till you're done with him, as

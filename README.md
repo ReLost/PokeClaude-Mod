@@ -56,11 +56,27 @@ runs on what Claude does, and what's left for you takes a click.
 
 ### Your first day
 
-Professor Oak welcomes you in the mon's pane, asks how you'd like to play and what your name
-is, lets you make your trainer, has you pick a difficulty, and has you pick your partner:
-Bulbasaur, Charmander, or Squirtle, each showing off its move in turn. In the terminal the
-same comes as commands, and your trainer gets a look rolled at random, `/pokemon look roll`
-rolling another of the same gender, the one before kept as a preset.
+Professor Oak welcomes you in the mon's pane and asks how you'd like to play. In Trainer and
+Free mode he then asks your name (in Free mode first whether everything opens at once or a
+step at a time), lets you make your trainer, has you pick a difficulty, and has you pick your
+partner: Bulbasaur, Charmander, or Squirtle, each showing off its move in turn in Trainer mode.
+In Free mode any of the 151 may be your partner, legends too: under the three the welcome
+lists them all, as the Pokédex does, and the one you click stands in a gold frame with its
+button to choose it. ◂ Back in the top left corner takes you a step back, keeping what you
+picked, and on the desktop his first page has a ▶ Pokémon Intro button, the theme to play in
+the background. Once your partner is chosen, his last word fits the way you play.
+
+Cozy mode's welcome is short: from Oak's greeting straight to your partner, any of the 151 as
+in Free mode, your trainer's look rolled for you, and no name, difficulty, or birthday asked,
+each yours to set later with `/pokemon name`, `/pokemon look`, and the Birthday section in
+Settings or `/pokemon birthday`, as a birthday skipped in any mode is.
+
+In the terminal the welcome comes a line at a time: how to play, in Free mode
+`/pokemon showall on` to open everything at once, the difficulty and your name but in Cozy
+mode, and your partner, `/pokemon choose eevee` taking any mon in Free and Cozy mode.
+`/pokemon mode free` or `/pokemon mode cozy` switches the welcome's way to play as it goes.
+Your trainer gets a look rolled at random, `/pokemon look roll` rolling another of the same
+gender, the one before kept as a preset.
 
 ### Your trainer
 
@@ -75,7 +91,8 @@ of sparkles for a legend, hop at a new Trainer level, now and then bring the ber
 you feed your mon or a buddy, putting it down in front of them, at most once an hour, and reel
 in a bite with a fishing rod. They wear a bobble hat in Winter and hold an umbrella in the rain,
 eat a pączek on Fat Thursday, splash and get splashed on Dyngus Day, and gesture when clicked
-on the card.
+on the card. Cozy mode keeps your trainer off the strip, so the
+scene is your mons' alone.
 
 New clothes, hairstyles, and accessories come as you play: from Trainer levels, gym leaders,
 the story, your Pokédex, the journey, the year's holidays, and friends. Professor Oak tells you
@@ -84,26 +101,40 @@ of each, and the creator shows what's nearest to earn next.
 ### Three ways to play
 
 Pick one as you start, and switch any time in Settings or with `/pokemon mode`. Switching
-loses nothing: what one mode sets aside waits for you in the others.
+loses nothing: what one mode sets aside waits for you in the others, and Professor Oak tells
+you what changes.
 
 - 🎒 **Trainer**: the journey. You start with one partner and build your box by catching,
-  hatching, and raising, and a shiny shows only once you've found one of its kind.
+  hatching, and raising, and a shiny shows only once you've found one of its kind. Every
+  feature opens with your Trainer level, Professor Oak telling you of each.
 - 🎨 **Free**: the sandbox. Any of the 151 is yours to show from day one, shiny or not, and you
-  can fetch more from gen 2 to 5.
-- ☕ **Cozy**: the quiet companion. Any mon too, and wild mons still come to be caught, but
-  nothing fights back, no mon faints, the gyms and the garden wait, and the chores run themselves.
+  can fetch more from gen 2 to 5, and your partner can be any of the 151 too. A mon you
+  haven't caught comes as a guest: it grows with you, but stays out of your box and your
+  Trainer XP, and can't challenge the gyms or the Indigo Plateau. A Pokédex entry of a mon
+  you've seen has a Show button. The welcome asks whether the rest opens step by step, as in
+  Trainer mode, or all at once (`/pokemon showall on`).
+- ☕ **Cozy**: the quiet companion. Any mon too, your partner included, and wild mons still
+  come to be caught, but nothing fights back, no mon faints, the gyms and the garden wait, and
+  the chores run themselves: your mon is fed and petted up to a berry and a pet short of full,
+  the last left for you, it evolves on its own, Professor Oak's news moves on by itself, and
+  What's new comes as a toast.
 
 | | 🎒 Trainer | 🎨 Free | ☕ Cozy |
 | --- | --- | --- | --- |
 | Type of play | Full story | Sandbox | Idle |
-| Mons you can show | Your box | Any, and more fetched | Any |
+| Mons you can show | Your box | Any, and more fetched, one not caught as a guest | Any, one not caught as a guest |
+| Features open | With your Trainer level | With your Trainer level, or all at once (`showall on`) | With your Trainer level, or all at once (`showall on`) |
 | Wild mons | Can hit back | Can hit back | Never hit back |
-| Fainting and running away | If you neglect it or lose a fight | Same | Never |
+| Your trainer on the strip | Yes | Yes | No, the strip is your mons' alone |
+| Fainting and running away | If you neglect it or lose a fight | Same | Never; one fainted before goes to a Pokémon Center |
 | Items, Eggs, presents, quests, gyms, garden, trades, thanks and cheers, routes, errands, story, ribbons | Yes | Yes | Set aside |
 | The Friends, Party, and Card tabs | Yes | Yes | Set aside; friends' partners still visit, their gifts going to the Bag |
+| The Journal | Yes | Yes | Set aside, its entries still kept |
 | Buddy visits | Yes | Yes | Yes, without spars, gifts, or a growing bond |
-| Autos (catch, hatch, open, feed, pet) | Off until you turn them on | Same | On |
-| Toasts | Everything, or the important ones | Everything, or the important ones | Only the big moments |
+| Autos (catch, hatch, open, feed, pet) | Off until you turn them on; feed and pet up to half | Same | On, Cozy keeping its own choices; feed and pet up to a berry and a pet short of full |
+| Evolving on its own | Off until you turn it on | Same | On |
+| Toasts | Everything, or the important ones | Everything, or the important ones | Only the big moments, What's new among them |
+| Professor Oak's news | Waits for Got it | Same | Moves on by itself after a while |
 
 ### Your mon
 
@@ -123,7 +154,9 @@ type: embers for Fire, rising bubbles for Water, a Ghost fading to half, snowfla
 
 A new save starts with your mon alone. Everything you do earns Trainer XP, and each level opens
 something new, with an emblem that grows along. `/pokemon trainer` lists every level and what
-it opens, and the Today strip, or `/pokemon today`, names what the next one brings.
+it opens, and the Today strip, or `/pokemon today`, names what the next one brings. On the
+desktop what a level opens stands in a gold frame until you first see it: a tab's button
+until you open the tab, and a setting, marked ✨ New, until you close Settings.
 
 ### Professor Oak
 
@@ -134,8 +167,9 @@ level and each tab it opens, Fast Travel, each key item, rod, and badge with its
 rewards, and the Hall of Fame, each with a button to the tab it's about. His news waits its
 turn right under your mon, Got it bringing the next; while your mon is on the desktop's band, a
 💬 beside its ⇧ counts what waits. The first time something happens, like the rain, a Bug, a
-bite on the line, or a mon ready to be a buddy, he tells you once what it means, and each tab
-greets a new trainer with a word on what it's for.
+bite on the line, a wild mon's first hit, your rival's first battle, or a mon ready to be a
+buddy, he tells you once what it means, and each tab greets a new trainer with a word on what
+it's for. In Cozy mode his news moves on by itself after a few minutes.
 
 Early each week he calls about the week gone by: the kinds you caught, your Pokédex's count,
 and a hint of what's still missing and where to look. As your Pokédex passes 10, 25, 50, 75,
@@ -179,8 +213,11 @@ for, a clean fight to prove yourself. They stand under your mon with what they s
 task moves on with your work, on any day. Point at them on the desktop to see what they ask
 and what they give for it. They thank you with a fossil to bring back to life,
 or a mon of their own, which waits under your mon for 🎁 Take or `/pokemon pick`. Traders at a
-few places swap a mon of theirs for one of yours, as in Red and Blue, asking first, and as in
-Yellow the three starters come as gifts along the way. The Bag tells who still waits, and where.
+few places swap a mon of theirs for one of yours, as in Red and Blue, asking first, and one
+whose mon you have already only tells you to take good care of yours. As in Yellow the three
+starters come as gifts along the way. The ✕ by someone's name sends them off till tomorrow, in
+every session; a reward they hold waits for you in the Bag. The Bag tells who still waits, and
+where.
 
 ### Your rival and Team Rocket
 
@@ -252,8 +289,10 @@ Today and its ▾, and the minutes left over the 🎧.
 ### Autopilot
 
 Auto catch, hatch, open, feed, and pet do the chores for you, each switched on its own in
-Settings, and on by default in Cozy mode. Feeding and petting stop at half the meter, so the
-rest of caring for your mon stays yours.
+Settings: off except in Cozy mode, which has them on and keeps its own choices of them. Feeding and
+petting stop at half the meter, so the rest of caring for your mon stays yours; in Cozy mode
+they stop a berry and a pet short of full, the last one yours to give. Evolving on its own is
+off but in Cozy mode, and an evolution always plays out on the scene in front of you.
 
 ### In Polish
 
@@ -274,8 +313,8 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 
 | Command | What it does |
 | --- | --- |
-| `choose <starter>` | Choose your partner, Bulbasaur, Charmander, or Squirtle, while a new save has none yet |
-| `<mon>` | Show a mon from your box, like `/pokemon charmander` |
+| `choose <mon>` | Choose your partner while a new save has none yet: Bulbasaur, Charmander, or Squirtle, or in Free and Cozy mode any of the 151, like `/pokemon choose eevee`; `/pokemon mode free` or `cozy` meanwhile makes it the welcome's way to play |
+| `<mon>` | Show a mon from your box, like `/pokemon charmander`, or in Free and Cozy mode any mon, one not caught as a guest |
 | `shiny`, `default` | Show its shiny or its default colors |
 | `pet [buddy]`, `feed [buddy]` | Pet it, or toss it a berry; a buddy named gets it instead |
 | `sleep` | Tuck it in so its meters drain slower, or wake it |
@@ -294,7 +333,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `moves [mon]` | The moves its level has taught it, the ones TMs taught it, and the TM it is closest to. A mon knows its first two moves from the start and learns the rest as it grows, all before it evolves |
 | `catch` | Throw your ball at the wild mon |
 | `run` | Send the wild mon away, or give up a gym battle |
-| `gym` | Challenge the next gym's leader; each badge brings their TM |
+| `gym` | Challenge the next gym's leader with a mon of your box, never a guest; each badge brings their TM |
 | `gyms` | Your badges, the next gym, and your best mons for it |
 
 ### Your collection
@@ -330,7 +369,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `friend`, `friend <code>`, `friend remove <name>` | Your friend code, add a friend's, or take one off: their partner drops by your scene once a day at most, leaving a berry or a Potion; on the desktop the 💌 Friends tab does it, and Mystery Gift, with buttons and fields |
 | `thanks`, `cheer <friend>` | A thank-you for a friend's Mystery box, or a cheer for a friend, as a code they open with `redeem`: their mon warms to them twice as fast for 10 turns, and your bond grows from Acquaintance to Pal to Best Friends, the first Best Friends earning the Friendship Ribbon |
 | `event` | The event on now, or the next one |
-| `birthday <month-day>`, `birthday off` | Save your birthday, like `12-03`, for a party and a present, or forget it |
+| `birthday <month-day>`, `birthday off` | Save your birthday, like `12-03`, for a party and a present, or forget it; on the desktop the Birthday section in Settings does the same in any mode |
 | `quests`, `quests off`, `quests on` | Today's three quests, each worth an item, or turn them off and on |
 | `pick <what>` | Pick or take what someone you helped on an errand gives, like the Helix or the Dome Fossil, or trade with a Trader, as `pick <mon> confirm` |
 
@@ -361,10 +400,10 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `mode trainer`, `free`, `cozy` | How you play; see [Three ways to play](#three-ways-to-play) |
 | `difficulty pallet`, `indigo` | How hard wild mons hit, and how fast your mon heals |
 | `foes` | Wild mons hit back |
-| `nuzlocke` | A fainted mon is lost for good |
+| `nuzlocke` | A fainted mon is lost for good: the Challenge Trainer Lv. 10 opens |
 | `needs` | Food and happiness |
-| `showall` | Open every feature at once, whatever your Trainer level |
-| `autocatch`, `autohatch`, `autoopen`, `autofeed`, `autopet` | Let the chores run themselves; feeding and petting stop at half |
+| `showall on\|off` | In Free and Cozy mode, open every feature at once, whatever your Trainer level; Trainer mode opens them with the level |
+| `autocatch`, `autohatch`, `autoopen`, `autofeed`, `autopet` | Let the chores run themselves; feeding and petting stop at half, or a berry and a pet short of full in Cozy mode |
 | `autogarden` | Plant and pick the garden for you |
 | `autoevolve`, `stones` | Evolve at its level on its own, and a button for a stone's evolution |
 | `bugs`, `events`, `weather` | Bugs from failed commands, the calendar's events, and the sky behind the scene |

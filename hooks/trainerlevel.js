@@ -10,7 +10,7 @@ import { t } from './i18n.js'
 // each thing it opens in a word with its icon, as the Settings tab lists them
 export const TRAINER_LEVELS = [
   { level: 1, xp: 0, opens: [], text: 'Your mon, petting and feeding, wild mons to catch, levels and evolutions, and the calendar\'s events', unlocks: [['🐣', 'Your mon']] },
-  { level: 2, xp: 25, opens: ['collection'], text: '📦 Box and 📕 Pokédex', unlocks: [['📦', 'Box'], ['📕', 'Pokédex']] },
+  { level: 2, xp: 25, opens: ['collection'], text: '📦 Box, 📕 Pokédex, and 👥 Party', unlocks: [['📦', 'Box'], ['📕', 'Pokédex'], ['👥', 'Party']] },
   { level: 3, xp: 70, opens: ['card', 'gyms'], text: '🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, and 🏟 Gyms, the gyms opening as your mons grow strong enough', unlocks: [['🪪', 'Card'], ['💌', 'Friends'], ['🏟', 'Gyms']] },
   { level: 4, xp: 150, opens: ['eggs'], text: '🥚 Eggs, the first a gift', unlocks: [['🥚', 'Eggs']] },
   { level: 5, xp: 230, opens: ['bag'], text: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and the stone Evolve button', term: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and evolving with a stone by /pokemon evolve', unlocks: [['🎒', 'Bag']] },
@@ -18,7 +18,7 @@ export const TRAINER_LEVELS = [
   { level: 7, xp: 450, opens: ['journal'], text: '📓 Journal', unlocks: [['📓', 'Journal']] },
   { level: 8, xp: 650, opens: ['buddies'], text: '🐾 Buddies', unlocks: [['🐾', 'Buddies']] },
   { level: 9, xp: 900, opens: ['quests'], text: '📜 Daily quests', unlocks: [['📜', 'Quests']] },
-  { level: 10, xp: 1200, opens: ['settings'], text: '⚔️ Challenge: the difficulty, wild mons hitting back, and Nuzlocke', unlocks: [['⚔️', 'Challenge']] },
+  { level: 10, xp: 1200, opens: ['settings'], text: '⚔️ Challenge: Nuzlocke, where a mon that faints is lost for good', unlocks: [['⚔️', 'Challenge']] },
 ]
 // The top level, which a level saved higher, as one there was once, comes down to
 export const TOP_LEVEL = TRAINER_LEVELS.at(-1).level
@@ -26,15 +26,16 @@ export const TOP_LEVEL = TRAINER_LEVELS.at(-1).level
 export const levelForXp = (xp) => TRAINER_LEVELS.findLast((l) => xp >= l.xp).level
 const opensAt = (feature) => TRAINER_LEVELS.find((l) => l.opens.includes(feature)).level
 
-// Whether a feature is open: by the trainer's level, or every one with /pokemon showall. Until
-// the level is read, as a session starts, all are.
-export const isOpen = (feature) => S.showAll || S.trainerLevel === null || S.trainerLevel >= opensAt(feature)
+// Whether a feature is open: by the trainer's level, or every one with /pokemon showall, but for
+// Trainer mode, which opens them with the level alone. Until the level is read, as a session
+// starts, all are.
+export const isOpen = (feature) => (S.showAll && !S.trainerMode) || S.trainerLevel === null || S.trainerLevel >= opensAt(feature)
 
 // The commands of each feature the trainer's level opens, by their first word
 export const OPENED_BY = {
   box: 'collection', dex: 'collection', map: 'collection', travel: 'collection', card: 'card', favorite: 'card', friend: 'card', thanks: 'card', cheer: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
   bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
-  difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection',
+  nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection',
 }
 // The Trainer level a command waits for, by its first word, or null once it's open
 export const lockedAt = (verb) => (Object.hasOwn(OPENED_BY, verb) && !isOpen(OPENED_BY[verb]) ? opensAt(OPENED_BY[verb]) : null)

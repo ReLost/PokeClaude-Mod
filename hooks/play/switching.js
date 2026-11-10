@@ -1,16 +1,18 @@
 // Showing another mon: switching to it, /pokemon new fetching one, and leaving the band
 // when the mon on show is gone.
 
+import { autoEvolves } from '../autopilot.js'
 import { resetBuddy } from '../buddy.js'
+import { boxOf } from '../card.js'
 import { CUSTOM_PREFIX, fetchMon, monsOfGen } from '../custom.js'
 import { dexKey } from '../dex.js'
 import { SPRITES } from '../frames.js'
 import { clampX, homeX, isHome } from '../layout.js'
 import { park, unpark } from '../meters.js'
-import { dueEvolution, knownMoves, levelOf, nameOf, settleHeal } from '../records.js'
+import { dueEvolution, knownMoves, levelOf, nameOf, readyToEvolve, settleHeal } from '../records.js'
 import { addCustom, MONS } from '../sprites.js'
 import { S } from '../state.js'
-import { isFainted, isGone } from '../status.js'
+import { inBox, isFainted, isGone } from '../status.js'
 import { dropEvolution } from './evolving.js'
 import { fleeWild } from './battling.js'
 import { endGym } from './gyms.js'
@@ -25,7 +27,7 @@ import { t } from '../i18n.js'
 export async function leaveBand($, { save = true } = {}) {
   const gone = S.mon
   const next = Object.keys(S.stats)
-    .filter((name) => name !== gone && MONS.includes(name) && S.stats[name] && typeof S.stats[name] === 'object' && !isGone(name))
+    .filter((name) => name !== gone && MONS.includes(name) && inBox(name) && !isGone(name))
     .sort((a, b) => isFainted(a) - isFainted(b) || levelOf(b) - levelOf(a) || a.localeCompare(b))[0]
   S.attack = null
   S.food = null
@@ -55,11 +57,14 @@ export async function switchTo($, asked, { save = true } = {}) {
   await freshen($, [left, asked])
   settleHeal(asked)
   if (!S.firstShown.has(asked)) S.firstShown.set(asked, S.nowMs)
-  if (asked !== left && (S.stats[left] || S.stats[asked])) {
+  // One with no record of its own comes as a guest, as only Free and Cozy mode show one
+  const guest = !S.stats[asked]
+  if (guest) S.stats[asked] = { guest: true }
+  if (asked !== left) {
     park(left)
     unpark(asked)
-    await saveRecords($, [left, asked])
   }
+  if (asked !== left || guest) await saveRecords($, [...new Set([left, asked])].filter((name) => S.stats[name]))
   S.mon = asked
   S.evolveDue = dueEvolution()
   panesChanged()
@@ -67,6 +72,31 @@ export async function switchTo($, asked, { save = true } = {}) {
   clampX()
   if (save) await saveMon($)
   await keepVariantEarned($)
+}
+
+// The mon on show as the mode has it: in Trainer mode one from the box, a guest or a mon with no
+// record giving its place to the box's highest level mon, and in the others any; in Cozy mode,
+// which evolves a mon on its own, one that waited at its level for you owes its evolution,
+// played once it's idle, unless /pokemon stop held that one back. A level's evolution due in a
+// mode that evolved it on its own waits again in one that doesn't. Whether another went on show.
+export async function showForMode($) {
+  if (S.choosing) return false
+  if (!S.evolving && !autoEvolves()) S.evolveDue = dueEvolution()
+  if (!S.trainerMode) {
+    const record = S.stats[S.mon]
+    const into = S.cozy && autoEvolves() && record && !record.evolveOwed ? readyToEvolve() : null
+    if (into && record.evolveStopped !== into) {
+      S.stats[S.mon] = { ...S.stats[S.mon], evolveOwed: into }
+      await saveRecords($, [S.mon])
+      S.evolveDue = dueEvolution()
+    }
+    return false
+  }
+  if (inBox(S.mon)) return false
+  const [best] = boxOf({ stats: S.stats })
+  if (!best) return false
+  await switchTo($, best.name)
+  return true
 }
 
 // In Trainer mode the mon on show is shiny only when one of its kind was caught or hatched

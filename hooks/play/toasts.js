@@ -2,8 +2,8 @@
 // out at once, and any that come within GROUP_MS of it go out together after it, a line each
 // in one toast, or as soon as the turn, command, or click that brought them ends, so a burst,
 // like a catch with its item and a quest done, reads as two toasts at most. A small one, as
-// an item found, a foe's move, or a tip, is left out in Cozy mode, with the Important toasts
-// setting, and while focus is on. A reply to a button pressed goes out at once with replyToast,
+// an item found or a foe's move, is left out in Cozy mode, with the Important toasts setting,
+// and while focus is on; a tip, see tips.js, waits out the Important toasts setting and focus. A reply to a button pressed goes out at once with replyToast,
 // after what the press brought.
 
 import { focusOn } from '../focus.js'

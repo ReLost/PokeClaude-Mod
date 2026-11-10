@@ -31,17 +31,26 @@ const SPARKLES = 0xfff2a0
 // Every color a walk's stamps paint
 const colorsOf = (stamps) => new Set(stamps.flatMap((s) => s.rows.flatMap((row) => [...row].map((c) => s.colors[c]).filter((c) => c !== undefined))))
 
-test('with the Bicycle on, the first turn of an afternoon calls a ride once a day, Cozy mode too, and none without it', async () => {
-  for (const cozy of [false, true]) {
-    clear({ cozy })
-    const { $, store } = memory()
-    await callTrainerWalk($)
-    expect(kinds()).toEqual(['bike'])
-    expect(store.trainerWalks).toEqual({ bike: dayKey(AFTERNOON) })
-    S.trainerCalls = []
-    await callTrainerWalk($)
-    expect(kinds()).toEqual([])
-  }
+test('with the Bicycle on, the first turn of an afternoon calls a ride once a day, none without it, and none in Cozy mode, which keeps your trainer off the strip', async () => {
+  clear()
+  const { $, store } = memory()
+  await callTrainerWalk($)
+  expect(kinds()).toEqual(['bike'])
+  expect(store.trainerWalks).toEqual({ bike: dayKey(AFTERNOON) })
+  S.trainerCalls = []
+  await callTrainerWalk($)
+  expect(kinds()).toEqual([])
+  // Cozy mode calls none, claims no day's walk, and ends a walk under way
+  clear({ cozy: true })
+  const cozy = memory()
+  await callTrainerWalk(cozy.$)
+  expect([kinds(), cozy.store.trainerWalks]).toEqual([[], undefined])
+  S.trainerWalk = { kind: 'coffee', start: 0, stop: 10 }
+  S.trainerCalls = [{ kind: 'catch', at: S.nowMs }]
+  stepTrainerWalk()
+  expect([S.trainerWalk, S.trainerCalls]).toEqual([null, []])
+  // Cozy mode off again for the tests after
+  clear()
   // The Bicycle put away, or not earned yet, brings none
   for (const off of [{ bikeOn: false }, { streakBest: 3 }]) {
     clear(off)

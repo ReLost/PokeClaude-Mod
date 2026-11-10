@@ -1,4 +1,5 @@
 import { BERRIES } from './art.js'
+import { autoEvolves } from './autopilot.js'
 import { TICK_MS } from './constants.js'
 import { evolutionsOf, friendshipEvolutionOf, levelEvolutionOf, preEvolutionOf, startLevel } from './evolutions.js'
 import { levelAt, MAX_LEVEL, xpAt } from './levels.js'
@@ -6,7 +7,7 @@ import { MOVE_FX, movesOf } from './moves.js'
 import { displayName } from './names.js'
 import { S } from './state.js'
 import { isOpen } from './trainerlevel.js'
-import { hasRunAway, isDead, isDown, isFainted, isGone, isHealing } from './status.js'
+import { hasRunAway, inBox, isDead, isDown, isFainted, isGone, isHealing } from './status.js'
 import { t } from './i18n.js'
 
 // A mon's record as this session reads it: its name, XP, level, and friendship, what they
@@ -85,7 +86,7 @@ export const friendshipLine = (name) => t('Friendship') + ' ' + friendshipOf(nam
 // Whether your box holds a mon of this kind, one lost not counting. One that ran away counts,
 // as catching its kind brings it back. The box keeps one of each kind, so no evolution or
 // trade goes into one held already: it would take that mon's record over.
-export const ownsKind = (mon) => Boolean(S.stats[mon]) && !isDead(mon)
+export const ownsKind = (mon) => inBox(mon) && !isDead(mon)
 // Why a kind held by a mon that ran away can't come to the box, after "Your Abra "
 export const RAN_AWAY_HELD = 'ran away, and your box keeps its place until you catch it back or release it'
 
@@ -115,7 +116,7 @@ export function dueEvolution() {
   const owed = evolutionsOf(S.mon).some((e) => e.into === record?.evolveOwed) ? record.evolveOwed : null
   // A level's waits on autoevolve, as it did as it came due; a trade's doesn't
   const byLevel = levelReadyInto(S.mon) === owed
-  return owed && (S.autoEvolve || !byLevel) && !ownsKind(owed) && !S.evolving && !isDown() && !record.everstone ? owed : null
+  return owed && (autoEvolves() || !byLevel) && !ownsKind(owed) && !S.evolving && !isDown() && !record.everstone ? owed : null
 }
 
 // The evolutions a stone or a trade takes the mon on show to that its button offers, given

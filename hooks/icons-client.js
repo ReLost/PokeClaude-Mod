@@ -41,7 +41,7 @@ export default function Icons(props, surface) {
     set({ over, down: current().down === over ? over : -1 })
   })
   const { over } = surface.state ?? NONE
-  const cell = ({ key, label, bold }) => Box({ key: 'cell-' + key, width: props.cell, flexShrink: 0, children: [Text({ bold, children: [label] })] })
+  const cell = ({ key, label, bold, color }) => Box({ key: 'cell-' + key, width: props.cell, flexShrink: 0, children: [Text({ bold, color, children: [label] })] })
   const rows = lines.map((line, l) => Box({ key: 'line-' + l, width: '100%', flexDirection: 'row', justifyContent: 'flex-end', columnGap: 1, children: lineCells(line, l) }))
   return Box({ flexDirection: 'column', width: '100%', children: rows })
 

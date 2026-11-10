@@ -6,7 +6,7 @@ import { focusOn } from '../focus.js'
 import { toast } from './toasts.js'
 
 // The tips the guide added, said only in a save the guide started, as is any tip in Cozy mode
-const GUIDE_TIPS = ['catch', 'level', 'evolve', 'errand', 'story', 'buddy']
+const GUIDE_TIPS = ['catch', 'level', 'evolve', 'errand', 'buddy']
 
 export async function tip($, id, text) {
   if (!S.tutorial || (!S.guided && (S.cozy || GUIDE_TIPS.includes(id))) || S.tipsSeen.includes(id)) return

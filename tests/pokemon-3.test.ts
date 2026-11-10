@@ -494,13 +494,13 @@ test('the sweat drop goes on the other side of the head from a bubble in the lef
   expect(meanColumn(cells, SWEAT)).toBeGreaterThan(body)
 })
 
-test('a mon released in another session stays released when this one switches to it', async ($, on) => {
+test('a mon released in another session stays released when this one switches to it, shown as a guest', async ($, on) => {
   const saved: Record<string, any> = { mon: 'abra', stats: { abra: { xp: 900 }, pikachu: { xp: 1728, nickname: 'Zappy' } } }
   await startedWith($, on, saved, 0)
   // Another session releases Pikachu after this one loaded it
   saved.stats = { abra: { xp: 900 } }
   await $.command.run({ command: 'pokemon', args: 'pikachu' })
-  expect(saved.stats.pikachu).toBeUndefined()
+  expect(saved.stats.pikachu).toEqual({ guest: true })
   expect((await $.command.run({ command: 'pokemon', args: 'stats' })).text).toMatch(/^Pikachu, Lv\. 5\n/)
   await $.command.run({ command: 'pokemon', args: 'abra' })
   expect((await $.command.run({ command: 'pokemon', args: 'box' })).text).not.toContain('Pikachu')

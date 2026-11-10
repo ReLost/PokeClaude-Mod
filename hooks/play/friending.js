@@ -12,6 +12,7 @@ import { displayName } from '../names.js'
 import { SPRITES } from '../frames.js'
 import { partnerCanCome, partnerStop } from '../layout.js'
 import { S } from '../state.js'
+import { inBox } from '../status.js'
 import { giveItem } from './bag.js'
 import { addBond } from './bonds.js'
 import { trainerIdOf } from './gifting.js'
@@ -24,7 +25,7 @@ export async function ownCode($) {
   const saved = await $.store.get('trainer')
   const name = typeof saved === 'string' && saved ? saved : 'A trainer'
   const favorite = await $.store.get('favorite')
-  const mon = DEX.includes(favorite) && S.stats[favorite] ? favorite : DEX.includes(S.mon) ? S.mon : 'pikachu'
+  const mon = DEX.includes(favorite) && inBox(favorite) ? favorite : DEX.includes(S.mon) ? S.mon : 'pikachu'
   const dex = (await $.store.get('dex')) ?? {}
   const stats = { trainer: await trainerIdOf($), level: S.trainerLevel ?? 1, badges: Object.keys(gymsOf(await $.store.get('gyms'))).length, caught: DEX.filter((key) => isCaught(dex[key])).length }
   return friendCode({ name, mon, variant: S.stats[mon]?.variant === 'shiny' ? 'shiny' : 'default', ...stats })

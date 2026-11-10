@@ -54,6 +54,16 @@ const pictureOf = (dex, key) => {
 
 // The dex in pages of at most fit mons, each page's cells within budget
 export const dexPages = (dex, fit, budget = PAGE_BUDGET) => pagesWithin(DEX, fit, (key) => cellLength(pictureOf(dex, key)), budget)
+// Every mon of the dex in its colors, as the welcome lists them to choose a partner from in Free
+// and Cozy mode, in pages of as many as the Pokédex's at most, each page's cells within budget
+// and room left for the biggest picture once more, as the welcome frames the one picked. The
+// same every time, so made once.
+let colored = null
+export function colorPages() {
+  const sizeOf = (key) => drawnLength(stillSvg(key, 'default'))
+  colored ??= pagesWithin(DEX, PAGE_MONS, (key) => sizeOf(key) + CELL_CHARS, PAGE_BUDGET - Math.max(...DEX.map(sizeOf)))
+  return colored
+}
 
 // A mon's cell: its number, its name once met, its picture, and its entry, the lines of
 // dexinfo.js after the first, with the entry's text from flavorLine

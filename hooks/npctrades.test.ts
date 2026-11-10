@@ -3,7 +3,7 @@ import { ANSWERED, BAND, run, startedWith, toastsOf, working } from '../tests/he
 import { WILD } from './dex.js'
 import { dexInfoLines } from './dexinfo.js'
 import { ERRANDS, errandLines } from './errands.js'
-import { drawErrandRow, errandRows } from './play/errandpane.js'
+import { bandErrand, drawErrandRow, errandRows } from './play/errandpane.js'
 import { S } from './state.js'
 import { dayKey } from './journal.js'
 import { xpAt } from './levels.js'
@@ -220,5 +220,34 @@ test("a task's reward waiting for its Take leaves the pane to a trade you can ma
   S.stats = {}
   expect(JSON.stringify(drawErrandRow(elements))).toContain('Museum Scientist')
   S.errands = {}
+  S.route = null
+})
+
+test("a Trader whose mon you have already says so kindly, with no button to trade, on the band too", () => {
+  const NOON = new Date(2026, 10, 2, 12).getTime()
+  const node = (type: string) => (props: any) => ({ type, props })
+  const elements = { Box: node('Box'), Text: node('Text'), Svg: node('Svg'), Client: node('Client') }
+  S.cozy = false
+  S.nowMs = NOON
+  S.trip = null
+  S.placeTried = null
+  S.npcSaid = null
+  S.errandsHidden = {}
+  S.route = { index: ROUTES.findIndex((p) => p.name === 'Vermilion Harbor'), day: dayKey(NOON) }
+  S.errands = { tradeFarfetchd: { met: 1, done: 0 } }
+  S.stats = { spearow: mon(10), farfetchd: mon(12) }
+  const row = JSON.stringify(drawErrandRow(elements))
+  expect(row).toContain("Oh, you have a Farfetch'd of your own! I was hoping to trade mine for a Spearow, but it looks like you're set. Take good care of it!")
+  expect(row).not.toContain('errand-pick-')
+  expect(row).toContain('errand-close-tradeFarfetchd')
+  expect(errandRows()).toBe(7)
+  const band = JSON.stringify(bandErrand(elements)!.parts)
+  expect(band).not.toContain('errand-pick-')
+  expect(band).toContain('errand-close-tradeFarfetchd')
+  // Once you have none, his Trade button is back
+  S.stats = { spearow: mon(10) }
+  expect(JSON.stringify(drawErrandRow(elements))).toContain('errand-pick-spearow')
+  S.errands = {}
+  S.stats = {}
   S.route = null
 })

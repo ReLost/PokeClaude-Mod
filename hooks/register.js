@@ -18,6 +18,7 @@ import { oakExplains } from './play/lore.js'
 import { logOnce } from './play/errors.js'
 import { callTrainerWalk } from './play/trainerwalking.js'
 import { weeklyCall } from './play/oakreports.js'
+import { seeShownSettings } from './play/settings.js'
 import { FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, registerCommand, sayBandWaits, SETTINGS_PANE_ID, tabsChanged } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
 import { seedJournal, tally, tallyAll } from './play/journaling.js'
@@ -33,9 +34,9 @@ import { beat, catchUpBeat, joinCrewFor, unmarkSession } from './play/sessions.j
 import { checkNeglect } from './play/health.js'
 import { syncBuddies } from './play/buddying.js'
 import { tendGarden, waterGarden } from './play/garden.js'
-import { newsInTerminal, newsOnDesktop, openNewsOnce } from './play/news.js'
+import { newsForDesktop, newsInTerminal, newsOnDesktop } from './play/news.js'
 import { oakAloud } from './play/guide.js'
-import { lookForTerminal } from './play/looking.js'
+import { rollMissingLook } from './play/looking.js'
 import { inTerminal, readSurfaces, seenOn } from './surface.js'
 import { checkTrainer } from './play/trainerlevel.js'
 import { pokemonCommand } from './play/pokemon.js'
@@ -105,7 +106,7 @@ async function settleTerminal($) {
   await readSurfaces($)
   S.terminalSettled = true
   if (!inTerminal()) return
-  await lookForTerminal($)
+  await rollMissingLook($)
   await oakAloud($)
   await newsInTerminal($)
 }
@@ -446,7 +447,7 @@ export function register(on) {
     seenOn(e.surface)
     if (e.surface === 'desktop') {
       await (S.paneOn ? openReviewBehind($) : sayBandWaits($)).catch((err) => logOnce($, err))
-      await openNewsOnce($).catch((err) => logOnce($, err))
+      await newsForDesktop($).catch((err) => logOnce($, err))
     }
     return result
   })
@@ -455,6 +456,8 @@ export function register(on) {
   on('ui.close', async ($, e, next) => {
     const result = await next(e)
     if (e.id === JOURNAL_PANE_ID) S.journalOpen = false
+    // The settings new in it are seen once Settings closes
+    if (e.id === SETTINGS_PANE_ID) await seeShownSettings($)
     // Its button comes back to the pane's top row
     S.openTabs.delete(e.id)
     $.ui.invalidate('ui.render')

@@ -5,7 +5,7 @@ const run = async ($, args: string) => (await $.command.run({ command: 'pokemon'
 const LOW = { value: 10, at: 0 }
 const PIDGEY_EGG = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 300, total: 300, ready: true }
 
-test('each auto follows the mode until set, on in Cozy mode and off in the others, and a choice made stays across modes', async ($, on) => {
+test('each auto follows the mode until set, on in Cozy mode and off in the others, a choice made in Cozy mode its own', async ($, on) => {
   const saved: Record<string, any> = { mon: 'abra', stats: { abra: { xp: 125 } } }
   await startedWith($, on, saved, 0)
   expect(await run($, 'settings')).toMatch(/autocatch\s+off/)
@@ -14,7 +14,8 @@ test('each auto follows the mode until set, on in Cozy mode and off in the other
   await run($, 'mode cozy')
   expect(await run($, 'settings')).toMatch(/autofeed\s+on/)
   expect(await run($, 'autofeed')).toMatch(/^Auto feed is off/)
-  expect(saved.autoFeed).toBe(false)
+  expect(saved.cozyAutos).toEqual({ feed: false })
+  expect(saved.autoFeed).toBeUndefined()
   // Eggs are set aside in Cozy mode, and so is turning their auto on and off
   expect(await run($, 'autohatch')).toMatch(/^Eggs are set aside in Cozy mode/)
   await run($, 'mode free')
@@ -24,23 +25,25 @@ test('each auto follows the mode until set, on in Cozy mode and off in the other
   expect(settings).toMatch(/autopet\s+off/)
 })
 
-test('in Cozy mode a hungry, lonely mon is fed and petted for you up to half its meters, the rest left to you', async ($, on) => {
+test('in Cozy mode a hungry, lonely mon is fed and petted for you up to a berry and a pet short of full, the last left to you', { timeoutMs: 60000 }, async ($, on) => {
   const NEEDY = { value: 28, at: 0 }
   const saved: Record<string, any> = { mode: 'cozy', bag: { 'Sitrus Berry': 1 }, stats: { abra: { xp: 125, food: NEEDY, happiness: NEEDY } } }
   const { clock } = await startedWith($, on, saved, 0)
-  await clock.advance(10000)
-  expect(saved.feeds).toBe(1)
-  expect(saved.pets).toBe(1)
-  // A plain berry, the garden's kept for you, and a pet of 25 stopped at half
+  await clock.advance(40000)
+  // Whole berries of 20 while one fits under 80, and whole pets of 25 while one fits under 75
+  expect(saved.feeds).toBe(2)
+  expect(saved.pets).toBeGreaterThanOrEqual(1)
+  // Plain berries, the garden's kept for you
   expect(saved.bag['Sitrus Berry']).toBe(1)
-  expect(saved.stats.abra.food.value).toBeGreaterThan(45)
-  expect(saved.stats.abra.food.value).toBeLessThanOrEqual(50)
-  expect(saved.stats.abra.happiness.value).toBe(50)
-  // Your own feed is a plain berry too, Cozy mode setting the garden aside
+  expect(saved.stats.abra.food.value).toBeGreaterThan(60)
+  expect(saved.stats.abra.food.value).toBeLessThanOrEqual(80)
+  expect(saved.stats.abra.happiness.value).toBeGreaterThan(50)
+  expect(saved.stats.abra.happiness.value).toBeLessThanOrEqual(75)
+  // Your own feed is a plain berry too, Cozy mode setting the garden aside, and tops it off
   expect(await run($, 'feed')).not.toContain('from your garden')
   expect(saved.bag['Sitrus Berry']).toBe(1)
   await clock.advance(10000)
-  expect(saved.stats.abra.food.value).toBeGreaterThan(65)
+  expect(saved.stats.abra.food.value).toBeGreaterThan(80)
 })
 
 test('in the other modes a hungry mon waits for you, until auto feed is turned on', async ($, on) => {

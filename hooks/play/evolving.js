@@ -10,7 +10,7 @@ import { startAttack } from '../motion.js'
 import { displayName } from '../names.js'
 import { downReply, EVOLVE_FRIENDSHIP, friendshipOf, levelOf, nameOf, ownsKind, RAN_AWAY_HELD, recordXp, xpOf } from '../records.js'
 import { S } from '../state.js'
-import { hasRunAway, isDown, isFree } from '../status.js'
+import { hasRunAway, isDown, isFree, isGuest } from '../status.js'
 import { evolutionText, orList } from '../texts.js'
 import { giveItem, takeItem, withArticle } from './bag.js'
 import { logOnce } from './errors.js'
@@ -65,11 +65,13 @@ async function fetchEvolution($, into) {
 async function moveRecord($, from, into) {
   const before = S.stats[from]
   await freshen($, [from, into])
-  // The evolution owed is paid now
-  const { evolveOwed, ...record } = S.stats[from] ?? before ?? {}
+  // The evolution owed is paid now, and one held back with /pokemon stop is past
+  const { evolveOwed, evolveStopped, ...record } = S.stats[from] ?? before ?? {}
   const moving = S.stats[from] || before ? { ...record, xp: S.stats[from] ? xpOf(from) : record.xp } : null
-  const owned = S.stats[into]
-  if (moving && !(owned && recordXp(into, owned) >= moving.xp)) S.stats[into] = moving
+  // A guest of the kind it becomes, shown in Free or Cozy mode, gives its place, and a guest
+  // evolving never takes a box mon's
+  const owned = isGuest(into) ? null : S.stats[into]
+  if (moving && !(owned && (moving.guest || recordXp(into, owned) >= moving.xp))) S.stats[into] = moving
   delete S.stats[from]
   const evolved = (await $.store.get('evolved')) ?? {}
   await $.store.set('evolved', { ...evolved, [from]: into })
@@ -116,12 +118,14 @@ function finishEvolution($) {
 export function stopEvolution($) {
   const name = nameOf(S.mon)
   if (!S.evolving && !S.evolveDue) return { text: t("{name} isn't evolving.", { name }) }
+  const into = S.evolving?.into ?? S.evolveDue
   if (S.evolving) S.attack = null
   dropEvolution($)
-  // The evolution owed, its level's or a trade's, is let go too
-  if (S.stats[S.mon]?.evolveOwed) {
+  // The evolution owed, its level's or a trade's, is let go too, and remembered as held back, so
+  // Cozy mode coming on or a session starting doesn't owe it again
+  if (S.stats[S.mon]) {
     const { evolveOwed, ...record } = S.stats[S.mon]
-    S.stats[S.mon] = record
+    S.stats[S.mon] = { ...record, evolveStopped: into }
     saveStats($, [S.mon]).catch((err) => logOnce($, err))
   }
   $.ui.invalidate('ui.render')

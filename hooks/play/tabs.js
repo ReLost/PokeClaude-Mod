@@ -415,6 +415,9 @@ export function registerTabs(on) {
       { key: 'dex-next', label: '▶', plain: true },
     ])
     const entry = picked ? picked.detail : [t('Click a mon to see its entry.')]
+    // In Free and Cozy mode a mon seen goes on show from its entry, one not caught as a guest
+    const seen = picked && page.dex[picked.key] && typeof page.dex[picked.key] === 'object'
+    const show = seen && !S.trainerMode && MONS.includes(picked.key) && picked.key !== S.mon ? [buttonsClient(elements, 'dex-show', [{ key: 'dex-show-' + picked.key, label: t('Show'), variant: 'primary', frame: FRAME_GREY }])] : []
     return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
@@ -424,6 +427,7 @@ export function registerTabs(on) {
         rows,
         Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: [t('Page {n} of {total}', { n: page.page + 1, total: page.pages })] })] }),
         Box({ flexDirection: 'column', children: entry.map((line) => Text({ children: [line] })) }),
+        ...show,
         ...(page.types ? typeProgress(elements, page.types) : []),
         ...(page.place ? [sectionBreak(elements, '🗺 KANTO', e.props.bodyColumns), Text({ children: [page.place] })] : []),
         // The map here with Fast Travel under it, or a button that opens them in a tab of their own

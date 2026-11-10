@@ -89,7 +89,7 @@ export const PL_REPLIES = {
   ', {left} to Lv. {level}': ', {left} do Lv. {level}',
   ', the top level': ', najwyższy poziom',
   "Your mon, petting and feeding, wild mons to catch, levels and evolutions, and the calendar's events": 'Twój mon, głaskanie i karmienie, dzikie mony do złapania, poziomy i ewolucje oraz wydarzenia z kalendarza',
-  '📦 Box and 📕 Pokédex': '📦 Box i 📕 Pokédex',
+  '📦 Box, 📕 Pokédex, and 👥 Party': '📦 Box, 📕 Pokédex i 👥 Drużyna',
   '🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, and 🏟 Gyms, the gyms opening as your mons grow strong enough':
     '🪪 Karta Trenera ze wstęgami i długimi celami, 💌 Znajomi i 🏟 Sale, otwierane, gdy Twoje mony nabiorą sił',
   '🥚 Eggs, the first a gift': '🥚 Jajka, pierwsze w prezencie',
@@ -99,7 +99,7 @@ export const PL_REPLIES = {
   '📓 Journal': '📓 Dziennik',
   '🐾 Buddies': '🐾 Buddy',
   '📜 Daily quests': '📜 Dzienne zadania',
-  '⚔️ Challenge: the difficulty, wild mons hitting back, and Nuzlocke': '⚔️ Wyzwanie: poziom trudności, dzikie mony oddające ciosy i Nuzlocke',
+  '⚔️ Challenge: Nuzlocke, where a mon that faints is lost for good': '⚔️ Wyzwanie: Nuzlocke – zemdlały mon przepada na dobre',
 
   // Items
   'Use what? /pokemon bag lists your items.': 'Użyć czego? /pokemon bag wypisuje Twoje przedmioty.',
@@ -216,6 +216,7 @@ export const PL_REPLIES = {
 
   // The box and the Pokédex
   'Your box is empty. Pet or feed {name}, or finish a turn, to start raising it.': 'Twój Box jest pusty. Pogłaszcz albo nakarm {name} albo zakończ turę, by zacząć go wychowywać.',
+  'Your box is empty, {name} on show as a guest. Catch a wild mon to start filling it.': 'Twój Box jest pusty, a {name} jest wystawiony jako gość. Złap dzikiego mona, żeby zacząć go zapełniać.',
   active: 'aktywny',
   '{n} mon in your box:': '{n} mon w Twoim Boxie:',
   '{n} mons in your box:': (v) => monsCount(v.n) + ' w Twoim Boxie:',
@@ -416,7 +417,6 @@ export const PL_REPLIES = {
   "No button offers a stone's or a trade's evolution. /pokemon evolve and the Bag still do.": 'Żaden przycisk nie oferuje ewolucji kamieniem ani wymianą. Nadal robią to /pokemon evolve i Plecak.',
   '{name} waits for /pokemon evolve when it reaches its evolution level.': '{name} czeka na /pokemon evolve, gdy osiągnie poziom ewolucji.',
   '{name} evolves on its own once idle at its evolution level.': '{name} ewoluuje sam, gdy na poziomie ewolucji nic nie robi.',
-  'No mon faints in Cozy mode, so Nuzlocke waits for another mode.': 'W trybie Cozy żaden mon nie mdleje, więc Nuzlocke czeka na inny tryb.',
   'The Pokédex tab shows the map of Kanto under its mons, Fast Travel with it.': 'Zakładka Pokédex pokazuje mapę Kanto pod monami, a z nią Szybką Podróż.',
   'The Pokédex tab has a Map button in place of the map, which opens it in a tab of its own, Fast Travel with it.':
     'Zakładka Pokédex ma zamiast mapy przycisk „🗺 Mapa i Szybka Podróż”, który otwiera mapę razem z Szybką Podróżą w osobnej zakładce.',
@@ -437,8 +437,14 @@ export const PL_REPLIES = {
   'Auto pet is on: a lonely mon gets petted for you, up to half its happiness. The rest is yours to give.':
     'Automatyczne głaskanie włączone: samotny mon jest głaskany za Ciebie, do połowy radości. Resztę dajesz Ty.',
   'Auto pet is off: /pokemon pet pets it.': 'Automatyczne głaskanie wyłączone: głaszcze go /pokemon pet.',
+  'Auto feed is on: a hungry mon eats a berry by itself, up to a berry short of full. That last berry is yours to give.':
+    'Automatyczne karmienie włączone: głodny mon sam zjada jagody, do jednej jagody przed pełnym. Tę ostatnią jagodę dajesz Ty.',
+  'Auto pet is on: a lonely mon gets petted for you, up to a pet short of full. That last pet is yours to give.':
+    'Automatyczne głaskanie włączone: samotny mon jest głaskany za Ciebie, do jednego pogłaskania przed pełnym. To ostatnie pogłaskanie dajesz Ty.',
+  'In Trainer mode every feature opens with your Trainer level. /pokemon trainer shows which.': 'W trybie Trainer każda funkcja otwiera się wraz z poziomem trenera. /pokemon trainer pokazuje, co i kiedy.',
+  'Pick on or off, like /pokemon showall on.': 'Wybierz on albo off, np. /pokemon showall on.',
   'Every feature is open, whatever your Trainer level.': 'Wszystko jest otwarte, niezależnie od poziomu trenera.',
-  'Features open with your Trainer level again. /pokemon trainer shows which.': 'Funkcje znów otwierają się z poziomem trenera. /pokemon trainer pokazuje które.',
+  'Features open with your Trainer level again. /pokemon trainer shows which.': 'Funkcje znów otwierają się wraz z poziomem trenera. /pokemon trainer pokazuje, co i kiedy.',
   "Quests are on. /pokemon quests shows today's.": 'Zadania włączone. /pokemon quests pokazuje dzisiejsze.',
   'Quests are off.': 'Zadania wyłączone.',
   'Quests are off. /pokemon quests on turns them back on.': 'Zadania wyłączone. /pokemon quests on włącza je z powrotem.',
@@ -452,6 +458,9 @@ export const PL_REPLIES = {
   'needs off': 'potrzeby wył.',
   'Showing {variant} {shown}{mode} ({levels}). New here? /pokemon help lists what to start with.': 'Pokazuję {variant} {shown}{mode} ({levels}). Dopiero zaczynasz? /pokemon help podpowie, od czego zacząć.',
   'Now showing {variant} {name}.': 'Teraz pokazuję {variant} {name}.',
+  " It's a guest until you catch one.": ' Jest gościem, dopóki go nie złapiesz.',
+  "{name} is a guest, and a guest can't challenge a gym or the Indigo Plateau. Catch one of its kind first, or show a mon from your box.":
+    '{name} jest gościem, a gość nie może wyzwać Sali ani Indigo Plateau. Najpierw złap mona tego gatunku albo wystaw mona z Twojego Boxa.',
 
   // Petting and feeding
   'smiles in its sleep': 'uśmiecha się przez sen',
@@ -468,12 +477,13 @@ export const PL_REPLIES = {
   // Modes, difficulty, the Bicycle, toasts, language, focus
   'Trainer mode is on: you show only the mons in your box. /pokemon mode free lets you show any mon.':
     'Tryb Trainer włączony: pokazujesz tylko mony z Twojego Boxa. /pokemon mode free pozwala pokazać dowolnego mona.',
-  'Free mode is on: you can show any mon. /pokemon mode trainer shows only the mons in your box.':
-    'Tryb Free włączony: możesz pokazać dowolnego mona. /pokemon mode trainer pokazuje tylko mony z Twojego Boxa.',
+  'Free mode is on: you can show any mon, as a guest until you catch one. /pokemon showall on opens every feature at once, and /pokemon mode trainer shows only the mons in your box.':
+    'Tryb Free włączony: możesz wystawić dowolnego mona, jako gościa, dopóki go nie złapiesz. /pokemon showall on otwiera od razu wszystkie funkcje, a /pokemon mode trainer pokazuje tylko mony z Twojego Boxa.',
   'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, garden, trades, routes, errands, or story. /pokemon mode trainer brings them back as they were.':
     'Tryb Cozy włączony: dowolny mon, dzikie mony do złapania, które nigdy nie oddają ciosów, bez mdlenia i bez przedmiotów, jajek, prezentów, zadań, Sal, ogrodu, wymian, tras, zleceń i fabuły. /pokemon mode trainer przywraca je takie, jakie były.',
   'Trainer mode is on: you show only the mons in your box.': 'Tryb Trainer włączony: pokazujesz tylko mony z Twojego Boxa.',
-  'Free mode is on: you can show any mon, and fetch more with /pokemon new.': 'Tryb Free włączony: możesz pokazać dowolnego mona i pobrać kolejne przez /pokemon new.',
+  'Free mode is on: you can show any mon, as a guest until you catch one, and fetch more with /pokemon new. Features open with your Trainer level, or all at once with /pokemon showall on.':
+    'Tryb Free włączony: możesz wystawić dowolnego mona, jako gościa, dopóki go nie złapiesz, i pobrać kolejne przez /pokemon new. Funkcje otwierają się wraz z poziomem trenera albo wszystkie naraz przez /pokemon showall on.',
   'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, the garden, trades, the routes, errands, and the story set aside until another mode.':
     'Tryb Cozy włączony: dowolny mon, dzikie mony do złapania, które nigdy nie oddają ciosów, bez mdlenia, a przedmioty, jajka, prezenty, zadania, Sale, ogród, wymiany, trasy, zlecenia i fabuła czekają na inny tryb.',
   'Pick trainer, free, or cozy, like /pokemon mode trainer.': 'Wybierz trainer, free albo cozy, np. /pokemon mode trainer.',

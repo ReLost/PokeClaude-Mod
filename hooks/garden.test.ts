@@ -100,7 +100,8 @@ test('a feed uses a berry from the garden first, which fills twice as much', asy
 
 test('Cozy mode sets the garden aside: work waters nothing, the feed keeps the garden berries, and the garden waits as it was', async ($, on) => {
   const garden = { plots: [{ berry: 'oran', water: 10 }, { berry: null, water: 0 }, { berry: 'razz', water: 5 }] }
-  const { saved, clock } = await startedWith($, on, { mode: 'cozy', garden: structuredClone(garden), bag: { 'Oran Berry': 2 } })
+  // Its own auto feed off, so the feed below is yours
+  const { saved, clock } = await startedWith($, on, { mode: 'cozy', cozyAutos: { feed: false }, garden: structuredClone(garden), bag: { 'Oran Berry': 2 } })
   await bash($, 'ok')
   await clock.advance(5000)
   expect(saved.garden).toEqual(garden)

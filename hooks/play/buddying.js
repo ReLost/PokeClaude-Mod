@@ -9,7 +9,7 @@ import { displayName } from '../names.js'
 import { fullNameOf, levelOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
-import { isFainted, isGone, isHealing, isTuckedIn } from '../status.js'
+import { inBox, isFainted, isGone, isHealing, isTuckedIn } from '../status.js'
 import { andList } from '../texts.js'
 import { isHere } from '../wild.js'
 import { questEvent } from './quests.js'
@@ -62,7 +62,7 @@ export async function buddyCommand($, wanted) {
   if (wanted === S.mon) return { text: t('{name} is already on show.', { name: nameOf(wanted) }) }
   if (buddyNamed(wanted)) return { text: t('{name} is already your buddy.', { name: nameOf(wanted) }) }
   await freshen($, [wanted])
-  if (!S.stats[wanted] || isGone(wanted)) return { text: t("{name} isn't in your box. /pokemon box lists yours.", { name: displayName(wanted) }) }
+  if (!inBox(wanted) || isGone(wanted)) return { text: t("{name} isn't in your box. /pokemon box lists yours.", { name: displayName(wanted) }) }
   if (isFainted(wanted)) return { text: t('{name} has fainted. /pokemon revive {key} takes it to a Pokémon Center.', { name: nameOf(wanted), key: wanted }) }
   if (levelOf(wanted) < BUDDY_LEVEL) return { text: t("{name} needs to be Lv. {need} to be a buddy. It's Lv. {level}.", { name: nameOf(wanted), need: BUDDY_LEVEL, level: levelOf(wanted) }) }
   // At work for a subagent, it's out already, and comes beside the mon once that's done

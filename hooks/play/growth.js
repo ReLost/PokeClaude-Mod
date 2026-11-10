@@ -2,6 +2,7 @@
 // care owed for a pet or a berry, how tired a full context makes the mon, and the Trainer
 // Card's unlocks.
 
+import { autoEvolves } from '../autopilot.js'
 import { BUDDY_LEVEL, BUDDY_XP_SHARE, callBuddy, canShowBuddy } from '../buddy.js'
 import { RECORD_KEYS, renamedUnlocks, unlockName, unlocksOf } from '../card.js'
 import { activeEvent } from '../events.js'
@@ -10,7 +11,7 @@ import { DOZE_STAGE, tirednessOf } from '../fatigue.js'
 import { dropFor, LUCKY_XP, SOOTHE_FRIENDSHIP } from '../items.js'
 import { dayKey } from '../journal.js'
 import { careOf, turnXp, xpAt } from '../levels.js'
-import { bumpStat, statNow } from '../meters.js'
+import { bumpStat, PET_HAPPINESS, statNow } from '../meters.js'
 import { displayName } from '../names.js'
 import { bumpFriendship, favoriteBerryOf, FRIENDSHIP, friendshipWords, knownMoves, levelOf, movesLearnedSince, nameOf, ownsKind, readyToEvolve, ribbonsAt, togetherOf, tricksOf, xpOf } from '../records.js'
 import { realPlaceIndex } from '../routes.js'
@@ -147,7 +148,6 @@ export function befriend($, name, amount) {
 // A berry a mon loves grows its friendship twice as much, and it hops for it; the first one it
 // eats tells you which it is
 
-const PET_HAPPINESS = 25
 export const STAT_REDRAW_TICKS = 1200
 
 // Fill the meters once the berry is eaten or the hearts have floated away, not when
@@ -337,7 +337,7 @@ export function monGrew($, was) {
   $.ui.invalidate('ui.render')
   const into = readyToEvolve()
   if (!into) return
-  if (S.autoEvolve) {
+  if (autoEvolves()) {
     S.evolveDue = into
     oweEvolution($, S.mon, into)
   } else {
@@ -353,7 +353,7 @@ export function buddyGrew($, name, was) {
   if (level === was) return
   const evolution = S.stats[name]?.everstone ? null : levelEvolutionOf(name, S.nowMs)
   const ready = evolution && level >= evolution.level && was < evolution.level && !ownsKind(evolution.into)
-  if (ready && S.autoEvolve) oweEvolution($, name, evolution.into)
+  if (ready && autoEvolves()) oweEvolution($, name, evolution.into)
   toast($, t('{name} grew to Lv. {level}!', { name: nameOf(name), level }) + (ready ? ' ' + t('It can evolve into {into} once you show it with /pokemon {key}.', { into: displayName(evolution.into), key: name }) : ''))
   announceMoves($, name, was)
   noteMilestone($, name, was)

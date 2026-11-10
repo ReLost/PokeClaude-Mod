@@ -8,8 +8,10 @@ import { S } from '../state.js'
 import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
 import { GYMS } from '../gyms.js'
 import { isOpen, roadmapLines, TRAINER_LEVELS } from '../trainerlevel.js'
-import { SETTINGS } from '../texts.js'
-import { buttonsClient, FRAME_GREY, radioButtons, restoreAsked } from './buttons.js'
+import { doesNow, hiddenNow, SETTINGS, shortDate } from '../texts.js'
+import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons, restoreAsked } from './buttons.js'
+import { isNewOption, seeOptions, settingOption } from './newoptions.js'
+import { birthdayButtons } from './birthday.js'
 import { drawPerfRows, measuredMs, measureLeft, measuring } from './drawperf.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { clientKey, clientsDown } from '../clients.js'
@@ -25,7 +27,7 @@ const LABEL_COLUMNS = 23
 // The columns between a table's cells, and those its frame and padding take
 const TABLE_GAP = 2
 const TABLE_FRAME = 4
-function choiceTable(elements, { client, choices, chosen, rows, columns }) {
+export function choiceTable(elements, { client, choices, chosen, rows, columns }) {
   const { Box, Text } = elements
   const buttons = radioButtons(choices.map((c) => ({ key: c.key, label: t(c.label ?? c.name) })), chosen)
   const cell = (c, text) => Text({ dimColor: c.key !== chosen, bold: c.key === chosen, children: [text] })
@@ -96,7 +98,7 @@ const choicesOf = (usage) => {
 // The tab's sections, each setting in them by its option with its icon and short name. A
 // setting no section names shows under Other.
 const SECTIONS = [
-  ['⚔️', 'Game', { showall: ['🔓', 'Show everything'], difficulty: ['🏆', 'Difficulty'], foes: ['🥊', 'Wild mons hit back'], nuzlocke: ['💀', 'Nuzlocke'], mode: ['🎮', 'Mode'], autoevolve: ['✨', 'Evolve on its own'], stones: ['💎', 'Stone evolution button'], quests: ['📜', 'Daily quests'], focus: ['🎧', 'Focus'] }],
+  ['⚔️', 'Game', { showall: ['🔓', 'Open everything at once'], difficulty: ['🏆', 'Difficulty'], foes: ['🥊', 'Wild mons hit back'], nuzlocke: ['💀', 'Nuzlocke'], mode: ['🎮', 'Mode'], autoevolve: ['✨', 'Evolve on its own'], stones: ['💎', 'Stone evolution button'], quests: ['📜', 'Daily quests'], focus: ['🎧', 'Focus'] }],
   ['🐾', 'Care', { needs: ['🍓', 'Food and happiness'], autogarden: ['🌱', 'Auto garden'], wander: ['👣', 'Wander while idle'] }],
   ['🤖', 'Auto', { autocatch: ['🎯', 'Auto catch'], autohatch: ['🥚', 'Auto hatch'], autoopen: ['🎁', 'Auto open'], autofeed: ['🫐', 'Auto feed'], autopet: ['💗', 'Auto pet'] }],
   ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'], map: ['🗺️', 'Map of Kanto'], bicycle: ['🚲', 'Bicycle'] }],
@@ -129,7 +131,7 @@ function settingRow(elements, [usage, does, value], [icon, label], columns) {
     gap: 1,
     alignItems: 'center',
     children: [
-      Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, children: [title, Text({ dimColor: true, children: [t(does)] })] }),
+      Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, children: [title, Text({ dimColor: true, children: [t(doesNow([usage, does]))] })] }),
       buttons.length > 0 ? buttonsClient(elements, 'setting-' + name, buttons) : Text({ children: [now] }),
     ],
   })
@@ -145,20 +147,36 @@ const unfolded = (title) => S.settingsFilter !== '' || !S.settingsFolded.include
 const foldTitle = (elements, title, label, bold = true) =>
   buttonsClient(elements, 'settings-fold-' + title, [{ key: 'settings-fold-' + title, label: (unfolded(title) ? '▾ ' : '▸ ') + label, plain: true, bold }])
 
-// Its title a button that folds it away and opens it again, a search showing it open
+// Its title a button that folds it away and opens it again, a search showing it open. A setting
+// new since the tab last closed stands in a gold frame, its title marked so too while folded.
+const NEW_FRAME = 4
 function section(elements, [icon, title, named], rows, columns) {
-  const { Box } = elements
+  const { Box, Text } = elements
   const open = unfolded(title)
-  const fold = foldTitle(elements, title, icon + '  ' + t(title).toUpperCase())
-  return Box({
-    flexDirection: 'column',
-    gap: 1,
-    children: [fold, ...(open ? rows.map((row) => Box({ paddingLeft: SECTION_INDENT, children: [settingRow(elements, row, named[nameOf(row)] ?? ['⚙', nameOf(row)], columns - SECTION_INDENT)] })) : [])],
-  })
+  const fresh = rows.some((row) => newSetting(nameOf(row)))
+  const fold = foldTitle(elements, title, icon + '  ' + t(title).toUpperCase() + (fresh ? '  ✨' : ''))
+  const shown = (row) => {
+    const drawn = (width) => settingRow(elements, row, named[nameOf(row)] ?? ['⚙', nameOf(row)], width)
+    if (!newSetting(nameOf(row))) return Box({ paddingLeft: SECTION_INDENT, children: [drawn(columns - SECTION_INDENT)] })
+    return Box({
+      paddingLeft: SECTION_INDENT,
+      children: [
+        Box({
+          flexDirection: 'column',
+          flexGrow: 1,
+          borderStyle: 'round',
+          borderColor: FRAME_GOLD,
+          paddingX: 1,
+          children: [Text({ color: FRAME_GOLD, bold: true, children: ['✨ ' + t('New')] }), drawn(columns - SECTION_INDENT - NEW_FRAME)],
+        }),
+      ],
+    })
+  }
+  return Box({ flexDirection: 'column', gap: 1, children: [fold, ...(open ? rows.map(shown) : [])] })
 }
 
 // Whether a setting answers the search: its name, its label, or what it does holds the text
-const answersSearch = (row, label) => [nameOf(row), label, row[1], t(label), t(row[1])].some((words) => words.toLowerCase().includes(S.settingsFilter))
+const answersSearch = (row, label) => [nameOf(row), label, doesNow(row), t(label), t(doesNow(row))].some((words) => words.toLowerCase().includes(S.settingsFilter))
 
 // The settings Cozy mode sets aside, which it leaves out
 const COZY_ASIDE = ['difficulty', 'foes', 'nuzlocke', 'quests', 'autohatch', 'autoopen', 'autogarden', 'map', 'bicycle']
@@ -168,7 +186,26 @@ const TERMINAL_ONLY = ['images', 'width']
 // The settings of a key item, left out until it is earned
 const EARNED_BY = { bicycle: () => KEY_ITEMS.bicycle.earned() }
 // The settings of a feature the trainer's level opens, left out until then
-const OPENED_BY = { difficulty: 'settings', foes: 'settings', nuzlocke: 'settings', quests: 'quests', autogarden: 'garden', stones: 'bag', autohatch: 'eggs', autoopen: 'bag', map: 'collection' }
+const OPENED_BY = { nuzlocke: 'settings', quests: 'quests', autogarden: 'garden', stones: 'bag', autohatch: 'eggs', autoopen: 'bag', map: 'collection' }
+
+// The settings the desktop's tab shows now
+function shownSettings() {
+  const shut = (name) => (OPENED_BY[name] && !isOpen(OPENED_BY[name])) || (EARNED_BY[name] && !EARNED_BY[name]())
+  return SETTINGS.filter((row) => !TERMINAL_ONLY.includes(nameOf(row)) && !shut(nameOf(row)) && !(S.cozy && COZY_ASIDE.includes(nameOf(row))) && !hiddenNow(row[0]))
+}
+// Those shown of the settings a level or a key item opens, as new options
+export function settingOptions() {
+  return shownSettings()
+    .map(nameOf)
+    .filter((name) => OPENED_BY[name] || EARNED_BY[name])
+    .map(settingOption)
+}
+// Whether a setting a level or a key item opened is new
+const newSetting = (name) => Boolean(OPENED_BY[name] || EARNED_BY[name]) && isNewOption(settingOption(name))
+// The Settings tab closed: what it showed is seen
+export function seeShownSettings($) {
+  return seeOptions($, settingOptions())
+}
 
 // The Settings tab, columns wide: every setting, in its section
 // The Save section, folded away as the others are: the save's health, a backup made now, the
@@ -203,6 +240,16 @@ function saveSection(elements, health) {
   return Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Save', t('💾  SAVE')), ...(unfolded('Save') ? [Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', gap: 1, children: lines })] : [])] })
 }
 
+// The birthday, picked as the welcome's picker does, in every mode, so one skipped, or never
+// asked as Cozy's short welcome asks none, can be saved any time, and one saved forgotten
+function birthdaySection(elements) {
+  const { Box, Text } = elements
+  const now = S.birthday ? t('Your birthday is {date}. 🎂', { date: shortDate(S.birthday) }) : t("No birthday saved. From the day before to the day after there's a party, and a present for you.")
+  const ends = [{ key: 'bday-save', label: t('Save'), variant: 'primary', frame: FRAME_GREY }, ...(S.birthday ? [{ key: 'bday-forget', label: t('Forget'), frame: FRAME_GREY }] : [])]
+  const body = Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', children: [Text({ dimColor: true, children: [now] }), buttonsClient(elements, 'settings-birthday', birthdayButtons(ends))] })
+  return Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Birthday', '🎂  ' + t('BIRTHDAY')), ...(unfolded('Birthday') ? [body] : [])] })
+}
+
 // While debug is on, how long each pane takes to draw, as drawperf.js times them
 // Each draw timed while a measure runs, started by its button: how often, how long, and the size
 // of its last tree, the last measure's numbers kept once it ends
@@ -224,8 +271,7 @@ export function settingsScreen(elements, columns, health = null) {
   const { Box, Svg, Text } = elements
   // With the Clients down there's no field to clear a search with, so none is kept
   if (clientsDown()) S.settingsFilter = ''
-  const shut = (name) => (OPENED_BY[name] && !isOpen(OPENED_BY[name])) || (EARNED_BY[name] && !EARNED_BY[name]())
-  const shown = SETTINGS.filter((row) => !TERMINAL_ONLY.includes(nameOf(row)) && !shut(nameOf(row)) && !(S.cozy && COZY_ASIDE.includes(nameOf(row))))
+  const shown = shownSettings()
   const placed = new Set(SECTIONS.flatMap(([, , named]) => Object.keys(named)))
   const others = shown.filter((row) => !placed.has(nameOf(row)))
   // Each section's settings that answer the search, a section with none left out
@@ -258,6 +304,7 @@ export function settingsScreen(elements, columns, health = null) {
   })
   // While searching, the trainer's level steps aside for the settings found
   const save = health && S.settingsFilter === '' ? [saveSection(elements, health)] : []
+  const birthday = S.settingsFilter === '' ? [birthdaySection(elements)] : []
   const perf = S.probe && S.settingsFilter === '' ? [perfSection(elements)] : []
-  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: [t('Settings')] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...save, ...perf, ...nothing] })
+  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: [t('Settings')] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...birthday, ...save, ...perf, ...nothing] })
 }

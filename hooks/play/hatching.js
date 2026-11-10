@@ -89,7 +89,7 @@ export async function foundEgg($, found, text) {
   await $.store.set('eggTurns', 0)
   await $.store.set('daycareTurns', 0)
   toast($, text + ' ' + t('It hatches as you work, a step for each tool call that works.'))
-  tip($, 'egg', t(bySurface('The Egg hatches by itself as you work. Once it is ready, press Hatch, or /pokemon hatch.', 'The Egg hatches by itself as you work. Once it is ready, /pokemon hatch hatches it.')))
+  tip($, 'egg', t(bySurface('The Egg hatches by itself as you work. Once it is ready, press Hatch, or /pokemon hatch, and Auto hatch in Settings hatches it for you.', 'The Egg hatches by itself as you work. Once it is ready, /pokemon hatch hatches it, and /pokemon autohatch hatches it for you.')))
   note($, 'egg', text)
   $.ui.invalidate('ui.render')
 }

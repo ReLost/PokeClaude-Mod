@@ -1,6 +1,6 @@
 // /pokemon: every option, sent on to what does it.
 
-import { AUTO_UP_TO, AUTOS, autoKey, isAuto } from '../autopilot.js'
+import { autoEvolves, autoUpTo, AUTOS, isAuto, saveAuto } from '../autopilot.js'
 import { backUp, restore } from '../backups.js'
 import { dailyLine } from '../daily.js'
 import { clearAlert } from '../bubble.js'
@@ -25,7 +25,7 @@ import { questsText } from '../quests.js'
 import { conditionOf, downReply, goneLine, healingReply, levelOf, nameOf, readyToEvolve, settleHeal, tricksOf } from '../records.js'
 import { MONS, VARIANTS } from '../sprites.js'
 import { S } from '../state.js'
-import { hasRunAway, isAsleep, isDead, isDown, isFainted, isGone, isTuckedIn, markActive } from '../status.js'
+import { boxEmpty, hasRunAway, inBox, isAsleep, isDead, isDown, isFainted, isGone, isGuest, isTuckedIn, markActive } from '../status.js'
 import { gardenOf, gardenText } from '../garden.js'
 import { takeGardenBerry } from './garden.js'
 import { latestNewsText, newsText } from '../news.js'
@@ -42,7 +42,7 @@ import { MOTIONS } from './blitting.js'
 import { anniversaryCommand, metCommand } from './anniversary.js'
 import { buddyCare, buddyCommand, PET_LINES, playCommand, removeBuddies } from './buddying.js'
 import { logOnce } from './errors.js'
-import { oakExplains } from './lore.js'
+import { oakExplains, oakTellsMode } from './lore.js'
 import { evolveCommand, stopEvolution } from './evolving.js'
 import { loadCustom } from './fetching.js'
 import { applyMode, modeBusy } from './modes.js'
@@ -58,7 +58,7 @@ import { loadedWithin } from './loaded.js'
 import { daycarePair, hatchCommand } from './hatching.js'
 import { openCommand, presentCommand } from './presents.js'
 import { centerCommand, killCommand, nuzlockeCommand, reviveCommand, stillHealing } from './health.js'
-import { chooseHint, chooseStarter, nameCommand } from './onboarding.js'
+import { chooseHint, chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, nameCommand, welcomeMode } from './onboarding.js'
 import { todayCommand } from './today.js'
 import {
   openBagPane, openBoxPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openNewsPane, openSettingsPane, openYearPane, paneCommand, panesChanged, widthCommand, yearSave,
@@ -71,7 +71,7 @@ import { cheerCommand, isKudos, openKudos, thanksCommand } from './kudos.js'
 import { catchUpBeat, setAsleep } from './sessions.js'
 import { birthdayCommand, eventCommand, wildCommand } from './spawning.js'
 import { fishCommand } from './fishing.js'
-import { newCommand, switchTo } from './switching.js'
+import { newCommand, showForMode, switchTo } from './switching.js'
 import { assignCommand, partyCommand, partyModeCommand, partyOrderCommand, partyText } from './teams.js'
 import { backupCommand, cardCommand, favoriteCommand, restoreCommand } from './trainer.js'
 import { setProbe } from './probe.js'
@@ -144,7 +144,7 @@ async function answerCommand($, e) {
   if (S.choosing && !WHILE_CHOOSING.includes(verb)) return { text: chooseHint() }
   if (MONS.includes(asked)) {
     await freshen($, [asked])
-    if (S.trainerMode && !S.stats[asked]) return { text: t("{name} isn't in your box. In Trainer mode you show only the mons you've caught, hatched, or raised: /pokemon box lists them.", { name: displayName(asked) }) }
+    if (S.trainerMode && !inBox(asked)) return { text: t("{name} isn't in your box. In Trainer mode you show only the mons you've caught, hatched, or raised: /pokemon box lists them.", { name: displayName(asked) }) }
     if (isDead(asked)) return { text: t('{name} is gone. Catch a new one in the wild to raise it again.', { name: displayName(asked) }) }
     if (hasRunAway(asked)) return { text: goneLine(asked) }
     if (asked !== S.mon && (await stillHealing($))) return healingReply()
@@ -308,10 +308,9 @@ async function answerCommand($, e) {
     $.ui.invalidate('ui.render')
     return { text: t(S.stoneButton ? "A button offers a stone's or a trade's evolution from Lv. 30, or 40 for a family's third form." : "No button offers a stone's or a trade's evolution. /pokemon evolve and the Bag still do.") }
   } else if (asked === 'autoevolve') {
-    S.autoEvolve = !S.autoEvolve
-    await $.store.set('autoEvolve', S.autoEvolve)
+    await saveAuto($, 'evolve', !autoEvolves())
     const name = nameOf(S.mon)
-    if (!S.autoEvolve) {
+    if (!autoEvolves()) {
       S.evolveDue = null
       return { text: t('{name} waits for /pokemon evolve when it reaches its evolution level.', { name }) }
     }
@@ -321,7 +320,6 @@ async function answerCommand($, e) {
   } else if (asked === 'revive' || asked.startsWith('revive ')) {
     return reviveCommand($, asked.slice('revive'.length).trim())
   } else if (asked === 'nuzlocke') {
-    if (S.cozy) return { text: t('No mon faints in Cozy mode, so Nuzlocke waits for another mode.') }
     return nuzlockeCommand($)
   } else if (asked === 'evolve' || asked.startsWith('evolve ')) {
     return evolveCommand($, asked.slice('evolve'.length).trim())
@@ -401,7 +399,7 @@ async function answerCommand($, e) {
     return reply
   } else if ((asked === 'play' || asked.startsWith('play ')) && (reply = await playCommand($, asked.slice('play'.length).trim()))) {
     // A buddy called over just now to bring a berry brings the mon one, as auto feed's does
-    if (!S.food && S.buddies.some((b) => b.play?.kind === 'feed' && b.play.since === S.tick)) await berryBrought($, AUTO_UP_TO)
+    if (!S.food && S.buddies.some((b) => b.play?.kind === 'feed' && b.play.since === S.tick)) await berryBrought($, autoUpTo('food'))
     return reply
   } else if (kudos) {
     return openKudos($, asked.slice('redeem'.length).trim())
@@ -444,10 +442,10 @@ async function answerCommand($, e) {
     return { text: t(S.autoGarden ? 'Auto garden is on: the garden plants its plots and picks the ripe berries for you.' : 'Auto garden is off: plant and pick in the Garden tab, or /pokemon garden.') }
   } else if (asked.startsWith('auto') && AUTOS.includes(asked.slice('auto'.length))) {
     const name = asked.slice('auto'.length)
-    S.autos[name] = !isAuto(name)
-    await $.store.set(autoKey(name), S.autos[name])
+    await saveAuto($, name, !isAuto(name))
     panesChanged()
-    return { text: t(AUTO_SAID[name][S.autos[name] ? 0 : 1]) }
+    const on = isAuto(name)
+    return { text: t(on && S.cozy && COZY_AUTO_ON[name] ? COZY_AUTO_ON[name] : AUTO_SAID[name][on ? 0 : 1]) }
   } else if (asked === 'gym') {
     return startGym($)
   } else if (asked === 'gyms') {
@@ -466,13 +464,8 @@ async function answerCommand($, e) {
     return todayCommand($)
   } else if (asked === 'trainer') {
     return { text: roadmapLines(S.trainerLevel ?? 1, S.trainerXp).join('\n') }
-  } else if (asked === 'showall') {
-    S.showAll = !S.showAll
-    await $.store.set('showAll', S.showAll)
-    await applyMode($)
-    panesChanged()
-    $.ui.invalidate('ui.render')
-    return { text: t(S.showAll ? 'Every feature is open, whatever your Trainer level.' : 'Features open with your Trainer level again. /pokemon trainer shows which.') }
+  } else if (asked === 'showall' || asked.startsWith('showall ')) {
+    return showAllCommand($, asked.slice('showall'.length).trim())
   } else if (asked === 'news') {
     if (S.bandSurface === 'desktop') await openNewsPane($, true)
     return { text: latestNewsText() }
@@ -538,7 +531,9 @@ async function answerCommand($, e) {
     return { text: t('Showing {variant} {shown}{mode} ({levels}). New here? /pokemon help lists what to start with.', { variant: t(S.variant), shown, mode, levels: S.needsOn ? levels : t('needs off') }) }
   }
   $.ui.invalidate('ui.render')
-  return { text: t('Now showing {variant} {name}.', { variant: t(S.variant), name: nameOf(S.mon) }) }
+  // A mon just put on show that isn't yours says so
+  const guest = MONS.includes(asked) && isGuest(S.mon) ? t(" It's a guest until you catch one.") : ''
+  return { text: t('Now showing {variant} {name}.', { variant: t(S.variant), name: nameOf(S.mon) }) + guest }
 }
 
 // What /pokemon auto<name> says, turned on and off
@@ -548,6 +543,12 @@ const AUTO_SAID = {
   open: ['Auto open is on: a present opens as soon as it comes.', 'Auto open is off: press Open, or /pokemon open.'],
   feed: ['Auto feed is on: a hungry mon eats a berry by itself, up to half its food. The rest, and the garden\'s berries, are yours to give.', 'Auto feed is off: /pokemon feed feeds it.'],
   pet: ['Auto pet is on: a lonely mon gets petted for you, up to half its happiness. The rest is yours to give.', 'Auto pet is off: /pokemon pet pets it.'],
+}
+// What auto feed and auto pet say turned on in Cozy mode, where they fill up to a feed or a pet
+// short of full
+const COZY_AUTO_ON = {
+  feed: 'Auto feed is on: a hungry mon eats a berry by itself, up to a berry short of full. That last berry is yours to give.',
+  pet: 'Auto pet is on: a lonely mon gets petted for you, up to a pet short of full. That last pet is yours to give.',
 }
 
 // Pet the mon on show, as /pokemon pet and auto pet do, the meter filled no higher than upTo
@@ -631,30 +632,59 @@ async function debugCommand($) {
 }
 
 // The commands Cozy mode sets aside, and what they're of
-const COZY_ASIDE = { bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
+const COZY_ASIDE = { difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy
 // mode, any mon with fights, fainting, items, Eggs, presents, and quests set aside
 const MODE_NOW = {
   trainer: 'Trainer mode is on: you show only the mons in your box. /pokemon mode free lets you show any mon.',
-  free: 'Free mode is on: you can show any mon. /pokemon mode trainer shows only the mons in your box.',
+  free: 'Free mode is on: you can show any mon, as a guest until you catch one. /pokemon showall on opens every feature at once, and /pokemon mode trainer shows only the mons in your box.',
   cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, garden, trades, routes, errands, or story. /pokemon mode trainer brings them back as they were.',
 }
 const MODE_SET = {
   trainer: 'Trainer mode is on: you show only the mons in your box.',
-  free: 'Free mode is on: you can show any mon, and fetch more with /pokemon new.',
+  free: 'Free mode is on: you can show any mon, as a guest until you catch one, and fetch more with /pokemon new. Features open with your Trainer level, or all at once with /pokemon showall on.',
   cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, the garden, trades, the routes, errands, and the story set aside until another mode.',
 }
+// /pokemon showall [on|off]: every feature open at once, whatever the Trainer level, in Free
+// and Cozy mode, and back to opening with the level; Trainer mode opens them with the level
+// alone, a choice saved in another mode kept for it. While a partner is chosen it is the
+// welcome's choice, saved with the partner.
+async function showAllCommand($, typed) {
+  if (S.choosing ? welcomeMode() === 'trainer' : S.trainerMode) return { text: t('In Trainer mode every feature opens with your Trainer level. /pokemon trainer shows which.') }
+  if (typed !== '' && typed !== 'on' && typed !== 'off') return { text: t('Pick on or off, like /pokemon showall on.') }
+  const allOpen = typed === '' ? !(S.choosing ? S.welcomeAllOpen : S.showAll) : typed === 'on'
+  if (S.choosing) chooseWelcomeOpen($, allOpen)
+  else {
+    S.showAll = allOpen
+    await $.store.set('showAll', S.showAll)
+    await applyMode($)
+    panesChanged()
+    $.ui.invalidate('ui.render')
+  }
+  return { text: t(allOpen ? 'Every feature is open, whatever your Trainer level.' : 'Features open with your Trainer level again. /pokemon trainer shows which.') }
+}
+
 async function modeCommand($, wanted) {
-  if (!wanted) return { text: t(MODE_NOW[currentMode()]) }
+  if (!wanted) return { text: t(MODE_NOW[S.choosing ? welcomeMode() : currentMode()]) }
   if (!MODES.includes(wanted)) return { text: t('Pick trainer, free, or cozy, like /pokemon mode trainer.') }
+  // A welcome under way takes the mode as its own and goes on, the mode saved with the partner
+  if (S.choosing) {
+    chooseWelcomeMode($, wanted)
+    panesChanged()
+    return { text: t(MODE_SET[wanted]) }
+  }
   const busy = modeBusy()
   if (busy) return { text: busy }
+  const from = currentMode()
   await $.store.set('mode', wanted)
   await applyMode($)
-  // Free mode drops a partner not yet chosen, and the others start choosing one for a save with no mon
-  S.choosing = wanted !== 'free' && Object.keys(S.stats).length === 0
+  // Trainer and Cozy mode start choosing a partner for a save with no mon in its box
+  S.choosing = wanted !== 'free' && boxEmpty()
+  await showForMode($)
+  // Oak tells what changes, but to a save still choosing its partner
+  if (!S.choosing) await oakTellsMode($, from, wanted).catch((err) => logOnce($, err))
   panesChanged()
   $.ui.invalidate('ui.render')
   return { text: t(MODE_SET[wanted]) }
@@ -728,6 +758,8 @@ async function releaseMon($, wanted, backedUp = false) {
     if (!backedUp) await backUp($).catch((err) => logOnce($, err))
     await freshen($, [wanted])
   }
+  // A guest is in no box to release, and none of it goes in the bin
+  if (isGuest(wanted)) return releaseCommand(wanted)
   // The shown mon starts over, so a foe it faced leaves
   if (wanted === S.mon && S.stats[wanted] && S.wild) fleeWild($)
   // The record as it was goes in the bin, to bring back within days, its meters parked

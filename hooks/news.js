@@ -6,6 +6,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.84.0',
+    items: [
+      "The three ways to play part ways: Trainer opens every feature with your Trainer level alone, Professor Oak telling you of each; Free can open them all at once; and Cozy is as idle as it gets, with no trainer walks, Journal, or difficulty, evolving on its own, and its autos topping up to a berry and a pet short of full.",
+      "The welcome fits each way to play: in Free and Cozy mode any of the 151 can be your partner, picked from a list as in the Pokédex, Free mode asks whether the features open step by step or all at once, and Cozy's welcome is short. ◂ Back takes you a step back, and a ▶ Pokémon Intro button plays the theme.",
+      "In Free and Cozy mode a mon you haven't caught is a guest: it grows with you, but stays out of your box, your Trainer XP, and the gyms. The difficulty and wild mons' hits can be changed from the start, and Trainer Lv. 10 brings the Challenge: Nuzlocke.",
+      "What a Trainer level opens stands in a gold frame until you first see it, Professor Oak ends the welcome with a word for your way to play and tells what changes as you switch modes, and Settings has a Birthday section.",
+      "A Trader after a mon you already have says so kindly, and a ✕ on an errand's person sends them off till tomorrow, plus fixes from full checks of the mod.",
+    ],
+  },
+  {
     version: '0.83.0',
     items: [
       "The terminal is a full way to play: Professor Oak speaks in toasts, tips and his words name the commands, your trainer gets a look of their own (/pokemon look roll for another), and the welcome tells the ways to play, your name, and the difficulty.",

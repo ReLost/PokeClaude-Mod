@@ -1,8 +1,10 @@
 // The three ways to play, kept in the store as 'mode'. Trainer: the box's mons, caught and
-// hatched, with battles, items, Eggs, presents, and quests. Free: any mon, the rest as in
-// Trainer. Cozy: any mon, wild mons to catch that never hit back, no mon fainting from
-// neglect, and no items, Eggs, presents, Mystery boxes, quests, gyms, garden, or trades. Cozy only sets those aside
-// while it's on: nothing saved changes, and another mode finds them all as they were.
+// hatched, with battles, items, Eggs, presents, and quests, every feature opening with the
+// Trainer level. Free: any mon, one not caught shown as a guest, and every feature at once if
+// you like, the rest as in Trainer. Cozy: any mon, wild mons to catch that never hit back, no
+// mon fainting, the autos and evolving on their own, and no items, Eggs, presents, Mystery
+// boxes, quests, gyms, garden, or trades. Cozy only sets those aside while it's on: nothing
+// saved changes, and another mode finds them all as they were.
 
 import { S } from './state.js'
 import { t } from './i18n.js'
@@ -22,7 +24,7 @@ export const MODE_ROWS = [
   ['Mons on show', (m) => m.show],
   ['Wild mons hit back', (m) => m.fights],
   ['Mons can faint', (m) => m.faints],
-  ['Items, Eggs, quests, gyms, garden, trades, routes, errands, story', (m) => m.extras],
+  ['Items, Eggs, presents, quests, gyms, garden, trades, thanks and cheers, routes, errands, story, ribbons, Journal, difficulty', (m) => m.extras],
   ['Auto catch and care', (m) => m.auto],
 ]
 

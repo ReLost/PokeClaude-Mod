@@ -95,14 +95,24 @@ const LEVEL_COMMANDS = {
 }
 const commandsOf = (level) => (!inTerminal() || !LEVEL_COMMANDS[level] || (S.cozy && !levelNews(level).some(cozyNews)) ? '' : ' ' + t('Try {commands}.', { commands: LEVEL_COMMANDS[level] }))
 
+// Cozy mode tells a level only for what it opens there, one that opens only what Cozy sets aside
+// passing quietly, told once Cozy ends as the rest of it is
 async function reached($, step) {
-  toast($, t('🎓 Trainer Lv. {level}! Open now: {opens}.', { level: step.level, opens: levelWords(step) }) + commandsOf(step.level))
-  callTrainerScene('levelup')
-  note($, 'unlock', t('Trainer Lv. {level}: {opens}', { level: step.level, opens: t(step.text) }))
+  const told = !S.cozy || levelNews(step.level).some(cozyNews)
+  if (told) {
+    toast($, t('🎓 Trainer Lv. {level}! Open now: {opens}.', { level: step.level, opens: levelWords(step) }) + commandsOf(step.level))
+    callTrainerScene('levelup')
+    noteLevel($, step)
+  }
   for (const news of levelNews(step.level)) await oakTells($, news)
   // Cozy mode keeps the level, for what it sets aside to be told once it ends
   if (S.cozy) await $.store.set(COZY_LEVELS, [...cozyLevels(await $.store.get(COZY_LEVELS)), step.level])
   else await giftEgg($, step)
+}
+
+// The level reached in the Journal, with what it opens
+function noteLevel($, step) {
+  note($, 'unlock', t('Trainer Lv. {level}: {opens}', { level: step.level, opens: t(step.text) }))
 }
 
 // Eggs open with an uncommon one from Professor Oak, waiting in line while one is carried
@@ -113,7 +123,8 @@ async function giftEgg($, step) {
 }
 
 // The levels reached in Cozy mode, saved under COZY_LEVELS, tell what Cozy set aside once it
-// ends: Oak's words Cozy mode has none of, and the Eggs' gift
+// ends: Oak's words Cozy mode has none of, the Journal's line of a level that opened nothing of
+// Cozy's, and the Eggs' gift
 const COZY_LEVELS = 'cozyLevels'
 const cozyLevels = (saved) => (Array.isArray(saved) ? saved.filter((level) => Number.isInteger(level)) : [])
 async function tellCozyLevels($) {
@@ -123,6 +134,7 @@ async function tellCozyLevels($) {
   await $.store.delete(COZY_LEVELS)
   for (const step of TRAINER_LEVELS.filter((l) => levels.includes(l.level))) {
     for (const news of levelNews(step.level).filter((n) => !cozyNews(n))) await oakTells($, news)
+    if (!levelNews(step.level).some(cozyNews)) noteLevel($, step)
     await giftEgg($, step)
   }
 }

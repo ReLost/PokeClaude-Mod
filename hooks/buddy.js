@@ -10,7 +10,7 @@ import { berrySharers, berrySpan, berryTop, berryWorth, eatTicksOf, fedOwed, let
 import { friendshipOf, levelOf } from './records.js'
 import { idleBox, MONS, rowsOf } from './sprites.js'
 import { S } from './state.js'
-import { isAsleep, isDown, isDrowsy, isFainted, isFree, isGone, isHealing, isTuckedIn } from './status.js'
+import { inBox, isAsleep, isDown, isDrowsy, isFainted, isFree, isGone, isHealing, isTuckedIn } from './status.js'
 import { crewVariant } from './team.js'
 import { MON_TYPES } from './types.js'
 import { battleColumns, foeSpotX, isAtBuddy, isOnStage } from './wild.js'
@@ -39,7 +39,7 @@ const boxOf = (m) => idleBox(m.mon, m.variant)
 export const buddyNamed = (name) => S.buddies.find((b) => b.name === name)
 
 // A buddy that can show: in the box, still around, and not the mon on show
-export const canShowBuddy = (b) => b.name !== S.mon && MONS.includes(b.name) && Boolean(S.stats[b.name]) && !isGone(b.name)
+export const canShowBuddy = (b) => b.name !== S.mon && MONS.includes(b.name) && inBox(b.name) && !isGone(b.name)
 
 // The buddy a wild mon came to, while its visit is to a buddy's row
 export const visitedBuddy = () => (isAtBuddy(S.wild) ? (buddyNamed(S.wild.buddy) ?? null) : null)

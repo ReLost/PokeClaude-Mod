@@ -392,7 +392,7 @@ test('catching a species already in the box leaves its record as it was', async 
   expect(saved.dex.pidgey.caught).toEqual(expect.any(Number))
 })
 
-test('release keeps a caught species in the Pokédex, and the box marks it when raised again', async ($, on) => {
+test('release keeps a caught species in the Pokédex, a mon of it shown again comes as a guest, and the box marks it when it comes back', async ($, on) => {
   const saved: Record<string, any> = {}
   const { clock, toasts } = await inBattle($, on, saved)
   await wearOut($, clock, toasts)
@@ -406,9 +406,12 @@ test('release keeps a caught species in the Pokédex, and the box marks it when 
   expect(saved.dex.pidgey.caught).toEqual(expect.any(Number))
 
   await run('pidgey')
-  await run('pet')
+  expect(saved.stats.pidgey).toEqual({ guest: true })
+  expect(await run('box')).not.toContain('Pidgey ◓')
+  await run('release undo pidgey')
   await clock.advance(4000)
-  expect(await run('box')).toContain('\nPidgey ◓, Lv. 5 ●●●●○ ♥♥♥♥♥ (active)')
+  expect(saved.stats.pidgey.guest).toBeUndefined()
+  expect(await run('box')).toContain('\nPidgey ◓, Lv. ' + metAt(toasts))
 })
 
 test('a shiny foe paints the shiny palette, and catching it marks the Pokédex shiny', async ($, on) => {

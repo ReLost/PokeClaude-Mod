@@ -18,7 +18,7 @@ import { startAttack } from '../motion.js'
 import { displayName } from '../names.js'
 import { nameOf, revivedMeters } from '../records.js'
 import { S } from '../state.js'
-import { hasRunAway, isAsleep, isDead, isDown, isFainted, isFlinching, isTuckedIn } from '../status.js'
+import { hasRunAway, isAsleep, isDead, isDown, isFainted, isFlinching, isGuest, isTuckedIn } from '../status.js'
 import { damageOf, fleeingWild, isAtBuddy, isOnStage, newWild, stepWild, WILD_STAY_MS, WORN_OUT_MS } from '../wild.js'
 import { giveItem } from './bag.js'
 import { endGym, gymArrived, gymHit } from './gyms.js'
@@ -47,7 +47,7 @@ const ROAD_NAP_MS = 30 * 60 * 1000
 const wildTip = () =>
   S.cozy
     ? bySurface('Your work wears wild mons down. Once one is worn out, Catch it with a ball, or auto catch throws one for you.', 'Your work wears wild mons down. Once one is worn out, /pokemon catch throws a ball, and with /pokemon autocatch on, one is thrown for you.')
-    : bySurface('Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball.', 'Your work wears wild mons down, and /pokemon attack helps. Once one is worn out, /pokemon catch throws a ball.')
+    : bySurface('Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball, or Auto catch in Settings throws one for you.', 'Your work wears wild mons down, and /pokemon attack helps. Once one is worn out, /pokemon catch throws a ball, and /pokemon autocatch throws one for you.')
 // A terminal, with no battle buttons, names the commands as a wild mon comes to a new trainer, a
 // save the welcome started, till its Pokédex holds FIRST_CATCHES kinds caught, the partner among them
 const FIRST_CATCHES = 4
@@ -147,6 +147,8 @@ export async function keepCaught($, caught) {
   S.nowMs = await $.clock.now()
   await markDex($, caught.key, { caught: S.nowMs, ...(caught.variant === 'shiny' ? { shiny: true } : {}), ...(caught.story ? { story: caught.story } : {}) })
   await freshen($, [species])
+  // A guest of the kind, shown in Free or Cozy mode, gives its place to the one caught
+  if (isGuest(species)) delete S.stats[species]
   if (hasRunAway(species)) {
     const { ranAway, fainted, healing, starving, ...record } = S.stats[species]
     S.stats[species] = { ...record, ...revivedMeters(), ...(species === S.mon ? {} : { parked: true }) }

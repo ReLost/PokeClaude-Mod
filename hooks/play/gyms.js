@@ -15,7 +15,7 @@ import { battleFits, wildAt } from '../layout.js'
 import { knowsMove, levelOf, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { MONS } from '../sprites.js'
-import { isDown, isFainted, isGone, isHealing, isTuckedIn } from '../status.js'
+import { inBox, isDown, isFainted, isGone, isHealing, isTuckedIn } from '../status.js'
 import { andList } from '../texts.js'
 import { isOpen } from '../trainerlevel.js'
 import { fleeingWild, newWild } from '../wild.js'
@@ -48,7 +48,7 @@ const isStory = (gym) => Boolean(gym.beat)
 export const nextFoe = () => nextGym(S.gyms) ?? nextMember()
 
 // The level of your best mon, which opens the gyms
-export const topLevel = () => Math.max(0, ...Object.keys(S.stats).filter((name) => !isGone(name)).map(levelOf))
+export const topLevel = () => Math.max(0, ...Object.keys(S.stats).filter((name) => inBox(name) && !isGone(name)).map(levelOf))
 
 // The mon on show as a leader's mons face it, they coming up to its level in Indigo League
 export const fighter = () => ({ name: S.mon, level: levelOf(S.mon), scaled: S.difficulty === 'indigo' })
@@ -79,6 +79,8 @@ export async function startGym($) {
   const gym = nextFoe()
   const league = isLeague(gym)
   if (topLevel() < gym.opensAt) return { text: league ? t('The Elite Four wait at the Indigo Plateau until one of your mons reaches Lv. {level}.', { level: gym.opensAt }) : t("Leader {leader}'s gym opens once one of your mons reaches Lv. {level}.", { leader: gym.leader, level: gym.opensAt }) }
+  // A guest, shown in Free or Cozy mode, takes on no gym nor the Plateau: a mon of your box does
+  if (!inBox(S.mon)) return { text: t("{name} is a guest, and a guest can't challenge a gym or the Indigo Plateau. Catch one of its kind first, or show a mon from your box.", { name: nameOf(S.mon) }) }
   if (runWaits(gym)) return { text: t('The Elite Four face only a ready team.') + ' ' + teamShortfall() + ' ' + t('/pokemon party add or remove <mon> changes the party.') }
   if (S.wild) return { text: t('Finish the battle here first.') }
   if (isTuckedIn()) return { text: t('{name} is asleep.', { name: nameOf(S.mon) }) }
@@ -245,7 +247,7 @@ export function switchPick() {
   return switchKept.pick
 }
 function bestSwitch() {
-  const able = (name) => name !== S.mon && MONS.includes(name) && !isGone(name) && !isFainted(name) && !isHealing(name)
+  const able = (name) => name !== S.mon && MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name) && !isHealing(name)
   const ranked = Object.keys(S.stats)
     .filter(able)
     .map((name) => ({ name, level: levelOf(name), hits: foeHits(S.wild.mon, S.wild.level, name, levelOf(name)) }))
@@ -434,7 +436,7 @@ export async function tellGymOpen($) {
 const PICKS = 3
 export function bestPicks(gym) {
   return Object.keys(S.stats)
-    .filter((name) => MONS.includes(name) && !isGone(name) && !isFainted(name))
+    .filter((name) => MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name))
     .map((name) => ({ name, level: levelOf(name), ...gymMatch(gym, name, levelOf(name)) }))
     .sort((a, b) => a.hits - b.hits || b.level - a.level)
     .slice(0, PICKS)

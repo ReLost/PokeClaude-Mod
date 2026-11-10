@@ -918,6 +918,8 @@ test("on the desktop band someone of an errand stands at its left end, small, wi
   expect(nodesOf(tree).some((n) => (n.key ?? propsOf(n).key) === 'band-errand')).toBe(true)
   expect(textOf(tree)).toContain('Miguel 10/25')
   expect(textOf(tree)).toContain('■■\n□□□□')
+  // A ✕ beside their name sends them off till tomorrow
+  expect((await clientIn(band, 'band-errand-close')).props.buttons).toEqual([{ key: 'errand-close-dig', label: '✕', plain: true }])
   // Pointed at, their picture alone the hover's scope, the desktop reveals what their task asks
   // and gives, no hook running, beside the picture with a column clear between, as the band
   // clips what's drawn past its edges
@@ -935,6 +937,33 @@ test("on the desktop band someone of an errand stands at its left end, small, wi
   expect(textOf(tipOf(tree))).toBe('Pick Helix Fossil or Dome Fossil in the Pokémon tab, or with /pokemon pick.')
   await band.press({ key: 'errand-pick-Dome Fossil', in: 'band-errand-pick' })
   expect(saved.bag['Dome Fossil']).toBe(1)
+})
+
+test("someone's ✕ sends them off till tomorrow, a reward they hold still in the Bag", async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { bag: {}, errands: { dig: { met: 1, done: 25 } } })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await clock.advance(1000)
+  expect(textOf(await view.drawn())).toContain('Super Nerd Miguel')
+  await view.press({ key: 'errand-close-dig', in: 'errand-close' })
+  await clock.advance(1000)
+  expect(saved.errandsHidden).toEqual({ dig: dayKey(0) })
+  expect(textOf(await view.drawn())).not.toContain('Super Nerd Miguel')
+  expect(await run($, 'bag')).toContain('Helix Fossil or Dome Fossil')
+})
+
+test('someone sent off in any session stays away the rest of that day, and is back the next', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { bag: {}, errands: { dig: { met: 1, done: 25 } }, errandsHidden: { dig: dayKey(0) } })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await clock.advance(1000)
+  expect(textOf(await view.drawn())).not.toContain('Super Nerd Miguel')
+  // Sent off on a day gone by, they're here today
+  saved.errandsHidden = { dig: dayKey(-24 * 3600 * 1000) }
+  await clock.advance(20000)
+  expect(textOf(await view.drawn())).toContain('Super Nerd Miguel')
+  // And sent off in another session meanwhile, gone here too
+  saved.errandsHidden = { dig: dayKey(0) }
+  await clock.advance(20000)
+  expect(textOf(await view.drawn())).not.toContain('Super Nerd Miguel')
 })
 
 test('the line under the meters stays, empty without a battle, so the battle buttons take it and nothing moves', async ($, on) => {

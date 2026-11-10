@@ -1,6 +1,7 @@
 // Professor Oak telling what a happening of the game means, once a save, the first time it
 // comes: the rain, a downpour, a rainbow, a Bug, Pickup's find, a bite, the Day Care's Egg,
-// the mon tiring and waking refreshed, fainting, a mon strong enough to be a buddy and what
+// the mon tiring and waking refreshed, fainting, a wild mon's first hit, the story's first
+// battle, a mon strong enough to be a buddy and what
 // buddies do, evolving other than by level, a favorite berry and a trick, a shiny, a Ditto,
 // the mon of the day, and each special mon. Cozy mode hears only of what it has.
 
@@ -8,12 +9,34 @@ import { SPECIAL_HOW } from '../events.js'
 import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
-import { addNews, oakInTurn } from './guide.js'
+import { addNews, oakInTurn, oakNewsOf } from './guide.js'
 import { outfitNewsOf } from './outfits.js'
 import { termWords } from '../surface.js'
 import { t } from '../i18n.js'
 
+// A wild mon's first hit, HP shown over the mon in battle, and in the Party tab once it opens
+const HIT = "A wild mon hit back! Each hit takes some of your mon's HP, shown over it in battle, and HP comes back on its own over time."
+const HIT_PARTY = "A wild mon hit back! Each hit takes some of your mon's HP, shown over it in battle and in the Party tab, and HP comes back on its own over time."
 const LORE = {
+  // The welcome's last word, for the way to play chosen
+  'farewell-trainer': { says: "Your journey begins! Each Trainer level opens something new, and I'll tell you of each as it comes. Work as you always do, and your mon grows with you." },
+  'farewell-free': {
+    says: () => (S.showAll ? "It's all yours! Every feature is open already, and any mon can go on show, as a guest until you catch one." : "It's all yours! Any mon can go on show, as a guest until you catch one, and the features open with your Trainer level, or all at once from Settings."),
+    term: () => (S.showAll ? "It's all yours! Every feature is open already, and any mon can go on show, as a guest until you catch one." : "It's all yours! Any mon can go on show, as a guest until you catch one, and the features open with your Trainer level, or all at once with /pokemon showall on."),
+  },
+  'farewell-cozy': { cozy: true, says: "Sit back and enjoy! You needn't do a thing: your mon is looked after, wild mons never hit back, and I'll speak up only when it's worth it." },
+  // A mode switched to, and Cozy's left
+  'mode-cozy': {
+    cozy: true,
+    says: 'Cozy mode! Your mon is fed and petted up to a berry and a pet short of full, it evolves on its own, and wild mons never hit back. The Journal, items, Eggs, quests, gyms, and the story wait for you, kept as they were.',
+  },
+  'mode-free': {
+    says: 'Free mode! Any mon can go on show now, as a guest until you catch one. The rest stays as it was, and Settings can open every feature at once.',
+    term: 'Free mode! Any mon can go on show now, as a guest until you catch one. The rest stays as it was, and /pokemon showall on opens every feature at once.',
+  },
+  'mode-trainer': { says: 'Trainer mode! Only the mons in your box go on show, and the features open with your Trainer level alone.' },
+  'mode-free-back': { says: 'Free mode! The Journal, items, Eggs, quests, gyms, and the story are back as you left them, wild mons can hit back again, and your own auto settings are back. Any mon can still go on show, as a guest until you catch one.' },
+  'mode-trainer-back': { says: 'Back to Trainer mode! The Journal, items, Eggs, quests, gyms, and the story are back as you left them, wild mons can hit back again, and your own auto settings are back. Only the mons in your box go on show.' },
   rain: { cozy: true, says: 'Rain! It comes when a few commands fail close together, and clears in a few minutes, or at once when the tests pass. They say something rare flies in on the rain.' },
   downpour: { cozy: true, says: 'A downpour! The errors kept coming in the rain. Something big and angry stirs in weather like this.' },
   rainbow: { cozy: true, says: 'A rainbow! Tests passing clear the rain away at once.' },
@@ -23,13 +46,43 @@ const LORE = {
   daycare: { cozy: false, says: 'Your buddies found an Egg together! Two friendly buddies out together now and then find one of their own family.' },
   tired: { cozy: true, says: "Your mon is getting tired: this session's context is filling up. It only looks so, and /compact or /clear wakes it refreshed." },
   rested: { cozy: true, says: 'Your mon woke up refreshed! Once a tired mon has its context cleared, by /compact or /clear, it earns half again the XP for a while.' },
-  faint: { cozy: true, says: () => 'Your mon fainted: its meters ran out' + (S.cozy ? '' : ', or a fight wore it down') + '. /pokemon revive takes it to a Pokémon Center to heal, and one left fainted a day runs away.' },
-  buddyReady: {
+  faint: {
     cozy: true,
-    show: () => (S.cozy ? null : { key: 'open-party', label: '👥 Open the Party' }),
     says: () =>
       S.cozy
-        ? 'A mon of yours reached Lv. 30, strong enough to be a buddy! /pokemon buddy <mon> makes it walk beside your mon and play with it.'
+        ? 'Your mon fainted. In Cozy mode a fainted mon goes to a Pokémon Center on its own, and comes back healed.'
+        : 'Your mon fainted: its meters ran out, or a fight wore it down. /pokemon revive takes it to a Pokémon Center to heal, and one left fainted a day runs away.',
+  },
+  hit: {
+    cozy: false,
+    show: () => (isOpen('collection') ? { key: 'open-party', label: '👥 Open the Party' } : null),
+    says: () =>
+      t(isOpen('collection') ? HIT_PARTY : HIT) +
+      ' ' +
+      t(isOpen('collection') ? 'The Pokémon Center heals it in full: 🏥 Center in the Party tab, or /pokemon center.' : 'The Pokémon Center heals it in full: /pokemon center.') +
+      ' ' +
+      t(isOpen('bag') ? 'A Potion from the Bag heals it at once.' : 'Once your Bag opens, a Potion heals it at once.') +
+      ' ' +
+      t('With no HP left, a mon faints.'),
+    term: () =>
+      t(HIT) +
+      ' ' +
+      t('The Pokémon Center heals it in full: /pokemon center.') +
+      ' ' +
+      t(isOpen('bag') ? 'A Potion heals it at once: /pokemon use potion.' : 'Once your Bag opens, a Potion heals it at once.') +
+      ' ' +
+      t('With no HP left, a mon faints.'),
+  },
+  story: {
+    cozy: false,
+    says: "Your rival Blue is on the road too, and Team Rocket is up to no good in Kanto! They come in place of a wild mon at places along your journey, and your work battles them as it does a gym's leader. Each one beaten moves the story on.",
+  },
+  buddyReady: {
+    cozy: true,
+    show: () => (S.cozy ? { key: 'open-box', label: '📦 Open the Box' } : { key: 'open-party', label: '👥 Open the Party' }),
+    says: () =>
+      S.cozy
+        ? 'A mon of yours reached Lv. 30, strong enough to be a buddy! Buddy, on its card in the Box, makes it walk beside your mon and play with it.'
         : 'A mon of yours reached Lv. 30, strong enough to be a buddy! Pick it with ☆ in the Party tab, and it walks beside your mon, plays with it, and helps it in battle.',
     term: () =>
       S.cozy
@@ -82,6 +135,23 @@ export function loreOf(id) {
   return { cozy: true, show: null, says: t('A wild {name}! It {how}.', { name: displayName(mon), how: how[0].toLowerCase() + how.slice(1), told: t(how) }) }
 }
 export const specialLore = (mon) => SPECIAL + mon
+
+// A mode switched to, Oak telling what changes from the one left, Cozy's left its own words. A
+// news of a switch before that's still waiting goes, so only the latest is told.
+const MODE_NEWS = 'lore:mode-'
+export function oakTellsMode($, from, to) {
+  if (from === to) return Promise.resolve()
+  const news = MODE_NEWS + to + (from === 'cozy' ? '-back' : '')
+  return oakInTurn(async () => {
+    const waiting = oakNewsOf(await $.store.get('oakNews'))
+    const kept = waiting.filter((n) => n === news || typeof n !== 'string' || !n.startsWith(MODE_NEWS))
+    if (kept.length !== waiting.length) {
+      S.oakNews = kept
+      await $.store.set('oakNews', kept)
+    }
+    await addNews($, news)
+  })
+}
 
 // A happening told by Oak the first time it comes, saved as told so no session tells it
 // again, in turn with the rest of his news; one Cozy mode sets aside waits till it ends

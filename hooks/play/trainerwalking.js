@@ -11,7 +11,8 @@
 // cheering, leaving as it ends, or turning it into a high five when it wins a badge, and
 // through a bite you stand there fishing, leaving as it ends. A walk comes only while the band,
 // or the buddy's row, has the rows for you without shrinking, and a friend's partner, a wild
-// mon, or another trainer coming sends you off. Focus and the welcome keep them all away.
+// mon, or another trainer coming sends you off. Focus, the welcome, and Cozy mode, all mons and
+// no trainer, keep them all away.
 
 import { BERRY_SIZE } from '../art.js'
 import { bringsBerry, buddyBerrySpan, buddyNamed, buddyRows } from '../buddy.js'
@@ -33,9 +34,10 @@ const LEGENDS = ['articuno', 'zapdos', 'moltres', 'mewtwo', 'mew']
 // How long a scene, as a high five, waits for the strip before its moment has passed
 export const SCENE_WAIT_MS = 2 * 60 * 1000
 
-// No walks while focus is on, before a look is made, or while the welcome is under way
+// No walks while focus is on, before a look is made, while the welcome is under way, or in
+// Cozy mode, whose strip is the mons' alone
 const width = () => walkWidth()
-const walksOff = () => !S.look || focusOn() || S.choosing
+const walksOff = () => !S.look || focusOn() || S.choosing || S.cozy
 
 // A bite on the line under way in the mon's strip, not a buddy's row: the mon hooked, till it
 // walks off or is gone
@@ -206,6 +208,13 @@ const sentOff = (walk) => (walkingOut(walk) ? walk : { ...walk, stay: stood(walk
 // that didn't start at once with them, and a berry no walk brings any more falls from the sky
 export function stepTrainerWalk() {
   const walk = S.trainerWalk
+  // Cozy mode coming on ends a walk under way and lets the calls waiting go, a berry in hand
+  // falling from the sky as ever
+  if (S.cozy && (walk || S.trainerCalls.length > 0)) {
+    S.trainerWalk = null
+    S.trainerCalls = []
+  }
+  if (S.cozy) return dropStranded()
   if (walk && (walkDone(walk, S.tick) || !fits(walk))) S.trainerWalk = null
   else if (walk?.kind === 'cheer' && !trainerBattle()) S.trainerWalk = sentOff(walk)
   else if (walk?.kind === 'fish' && (!biting() || S.visitor)) S.trainerWalk = sentOff(walk)

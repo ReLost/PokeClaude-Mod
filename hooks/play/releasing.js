@@ -10,7 +10,7 @@ import { displayName } from '../names.js'
 import { nameOf, RAN_AWAY_HELD, recordXp } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
-import { hasRunAway, isDead } from '../status.js'
+import { hasRunAway, inBox, isDead } from '../status.js'
 import { andList } from '../texts.js'
 import { panesChanged } from './panes.js'
 import { freshen, saveRecords } from './saving.js'
@@ -77,7 +77,8 @@ export async function takeBackCommand($, wanted) {
   await backUp($)
   await freshen($, [wanted])
   if (hasRunAway(wanted)) return { text: t('Your {mon} {held}.', { mon: displayName(wanted), held: RAN_AWAY_HELD }) }
-  const held = S.stats[wanted] && !isDead(wanted)
+  // A guest of the kind, shown in Free or Cozy mode, gives its place to the one coming back
+  const held = inBox(wanted) && !isDead(wanted)
   if (held && !startedOver(wanted, S.stats[wanted], entry.record)) {
     return { text: t('You have {name} already, and your box holds one of each kind. Release that one first, and the bin keeps the further grown of the two.', { name: nameOf(wanted) }) }
   }

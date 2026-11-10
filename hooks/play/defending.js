@@ -20,7 +20,8 @@ import { isAsleep, isDown, isFainted, isGone } from '../status.js'
 import { foeX, isAtBuddy } from '../wild.js'
 import { logOnce } from './errors.js'
 import { loseGym } from './gyms.js'
-import { faintMon, loseMon } from './health.js'
+import { knockOut } from './health.js'
+import { oakExplains } from './lore.js'
 import { freshen, saveRecords } from './saving.js'
 import { smallToast } from './toasts.js'
 import { t } from '../i18n.js'
@@ -99,6 +100,8 @@ async function takeHit($, power, name, foe) {
     const b = buddyNamed(name)
     if (b?.crew[0]) b.crew = [{ ...b.crew[0], flinchAt: S.tick }]
   }
+  // The first hit a wild mon lands on yours has Professor Oak tell what HP is and how it heals
+  if (name === S.mon && !foe.gym) oakExplains($, 'hit').catch((err) => logOnce($, err))
   if (left > 0) return saveRecords($, [name])
-  await (S.nuzlockeOn ? loseMon($, name) : faintMon($, name))
+  await knockOut($, name)
 }

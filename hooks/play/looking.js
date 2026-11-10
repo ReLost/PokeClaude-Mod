@@ -151,10 +151,11 @@ async function rollLook($, before) {
   $.ui.invalidate('ui.render')
 }
 
-// A terminal's session settled with no look saved, as a save from before trainers had one, rolls
-// one, so your trainer walks on there too; read again in its turn, so a look another session
-// saved meanwhile stays
-export function lookForTerminal($) {
+// A save with no look saved rolls one, so your trainer walks on: a terminal's session settled,
+// as a save from before trainers had one, or a partner chosen in a terminal or in Cozy mode,
+// whose welcomes have no look step; read again in its turn, so a look another session saved
+// meanwhile stays
+export function rollMissingLook($) {
   return lookInTurn(async () => {
     if (S.choosing || lookOf(await $.store.get('trainerLook'))) return
     await rollLook($, null)

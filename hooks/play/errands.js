@@ -5,6 +5,7 @@
 import { displayName } from '../names.js'
 import { ERRANDS, errandsAfter, errandsOf, errandToMeet, FOSSILS, fossilsIn, isClaim, isFinished, isPicking, pickHint, pickLabel, rewardsOf, rewardWords, pickNamed, pickShort, picksWords, runningErrands, taskLine } from '../errands.js'
 import { bagOf } from '../items.js'
+import { dayKey } from '../journal.js'
 import { placesToday, ROUTES } from '../routes.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
@@ -34,9 +35,31 @@ const said = (key, words, ms = SAID_MS) => {
   S.npcSaid = { key, words, until: S.nowMs + ms, ready: words === t(READY) }
 }
 
-// The person under the scene sent off, as their ✕ asks
-export function sendOff() {
-  S.npcSaid = null
+// The people sent off till tomorrow by their ✕, in every session, under the store's
+// errandsHidden as { [key]: day }
+const HIDDEN_KEY = 'errandsHidden'
+const hiddenOf = (saved) => Object.fromEntries(Object.entries(saved && typeof saved === 'object' ? saved : {}).filter(([key, day]) => Object.hasOwn(ERRANDS, key) && typeof day === 'string'))
+export const isHidden = (key) => S.errandsHidden[key] === dayKey(S.nowMs)
+
+// The people sent off as saved, as a session starts and as another session sends one off
+export async function loadHidden($) {
+  const hidden = hiddenOf(await $.store.get(HIDDEN_KEY))
+  if (JSON.stringify(hidden) === JSON.stringify(S.errandsHidden)) return
+  S.errandsHidden = hidden
+  panesChanged()
+  $.ui.invalidate('ui.render')
+}
+
+// The person under the scene sent off till tomorrow, as their ✕ asks, their words gone with
+// them; a reward they hold waits in the Bag. The days past are let go as it's written.
+export async function sendOff($, key) {
+  const today = dayKey(S.nowMs)
+  const kept = Object.entries(hiddenOf(await $.store.get(HIDDEN_KEY))).filter(([, day]) => day === today)
+  S.errandsHidden = { ...Object.fromEntries(kept), [key]: today }
+  await $.store.set(HIDDEN_KEY, S.errandsHidden)
+  if (S.npcSaid?.key === key) S.npcSaid = null
+  panesChanged()
+  $.ui.invalidate('ui.render')
 }
 
 // What happened moves the errands on: turn, with the turn's ms of work, after which today's
