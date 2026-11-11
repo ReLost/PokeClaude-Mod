@@ -15,6 +15,7 @@ import { S } from '../state.js'
 import { beatsAhead, dueBeats, isWon, JJ_ODDS, jjDue, jjTrainer, mottoBeatAt, mottoWords, SIDES, spiritDue, storyOf, storyOn } from '../story.js'
 import { inTerminal } from '../surface.js'
 import { newWild } from '../wild.js'
+import { stripTaken } from '../status.js'
 import { giveItem, takeItem } from './bag.js'
 import { giveMon } from './errands.js'
 import { tellKeyItems } from './keynews.js'
@@ -23,6 +24,7 @@ import { oakExplains } from './lore.js'
 import { sendOut, showMoment } from './gyms.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
+import { markId } from './sessions.js'
 import { visitOf } from './spawning.js'
 import { smallToast, toast } from './toasts.js'
 import { logOnce } from './errors.js'
@@ -38,7 +40,7 @@ export async function storyEncounter($, now) {
   const fits = (trainer) => trainer.team.every(([mon]) => battleFits(mon, 'default'))
   // A beat another session is fighting now waits for it to end there
   const fight = await $.store.get('storyFight')
-  const elsewhere = fight?.by !== S.sessionToken && now - Number(fight?.at) < STORY_FIGHT_MS ? fight.beat : null
+  const elsewhere = fight?.by !== (await markId($)) && now - Number(fight?.at) < STORY_FIGHT_MS ? fight.beat : null
   const due = dueBeats(story, S.storyBeats, { places: placesToday().map((place) => place.name), badges: badges(), today: dayKey(now) }).find(({ beat, trainer }) => beat.key !== elsewhere && fits(trainer))
   if (due) return due.trainer
   const jj = jjDue(story, now) && Math.random() < JJ_ODDS ? jjTrainer(badges()) : null
@@ -94,14 +96,23 @@ export async function carryMissed($, place) {
 // session starts it too, and Jessie and James spent for the week only as they come
 export async function startTrainer($, trainer, fullMotto = false) {
   const now = await $.clock.now()
+  const mottoTold = trainer.beat === 'jj' && (await $.store.get(MOTTO_KEY)) === true
+  const me = await markId($)
   // A battle that began meanwhile keeps the strip, the trainer coming another time
-  if (S.wild || S.rocketMotto) return
+  if (stripTaken()) return
+  // The claim the other sessions go by is saved first, and the strip taken after it only if
+  // nothing came meanwhile
   if (trainer.beat === 'jj') {
+    const story = storyOf(await $.store.get('story'))
+    await saveStory($, { ...story, jjAt: now })
+    // The strip taken meanwhile, they come another time, their week not spent
+    if (stripTaken()) return saveStory($, story)
     S.jjTrainer = trainer
-    await saveStory($, { ...storyOf(await $.store.get('story')), jjAt: now })
-    return startMotto($, trainer, fullMotto || (await $.store.get(MOTTO_KEY)) !== true)
+    startMotto($, trainer, fullMotto || !mottoTold)
+    return
   }
-  await $.store.set('storyFight', { beat: trainer.beat, by: S.sessionToken, at: now })
+  await $.store.set('storyFight', { beat: trainer.beat, by: me, at: now })
+  if (stripTaken()) return endFight($)
   sendOut($, trainer)
   toast($, SIDES[trainer.kind].icon + ' ' + t('{trainer}: “{words}”', { trainer: titled(trainer), words: t(trainer.says) }))
   // The story's first battle has Professor Oak tell what the story is
@@ -152,7 +163,7 @@ async function saveStory($, story) {
 // The battle over here, another session may start the beat again
 export async function endFight($) {
   const fight = await $.store.get('storyFight')
-  if (fight?.by === S.sessionToken) await $.store.delete('storyFight')
+  if (fight?.by === (await markId($))) await $.store.delete('storyFight')
 }
 
 export async function winStory($, trainer) {
@@ -235,7 +246,7 @@ export async function storyCommand($, typed) {
   // jjmotto brings them with the whole motto, said before or not
   const trainer = typed === 'jj' || typed === 'jjmotto' ? jjTrainer(badges()) : beat ? beat.trainers[Math.min(story.beats[beat.key]?.step ?? 0, beat.trainers.length - 1)] : null
   if (!trainer) return { text: 'Story beats: ' + [...S.storyBeats.map((b) => b.key), 'jj', 'jjmotto'].join(', ') + '.' }
-  if (S.wild || S.rocketMotto) return { text: 'Finish the battle here first.' }
+  if (stripTaken()) return { text: 'Finish the battle here first.' }
   await startTrainer($, trainer, typed === 'jjmotto')
   return { text: 'You meet ' + titled(trainer) + '.' }
 }

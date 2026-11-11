@@ -42,6 +42,7 @@ import { checkTrainer } from './play/trainerlevel.js'
 import { pokemonCommand } from './play/pokemon.js'
 import { clientFaulted, retryClients, pressButton, isField, sendField } from './play/buttons.js'
 import { pickUp } from './play/bag.js'
+import { dropEvolution } from './play/evolving.js'
 import { registerTabs } from './play/tabs.js'
 import { tick } from './play/ticking.js'
 import { markWorked } from './play/streak.js'
@@ -196,7 +197,7 @@ async function noteToolWhenLoaded($, name, e) {
   if (!S.choosing) await maybeSpawn($)
 }
 
-async function settleTurn($, e, calls) {
+async function settleTurn($, e, calls, failed) {
   await saveEggSteps($).catch((err) => logOnce($, err))
   if (!calls) return
   const together = (await gainXp($, e.durationMs ?? 0).catch((err) => logOnce($, err))) ?? []
@@ -214,7 +215,7 @@ async function settleTurn($, e, calls) {
   await weeklyCall($).catch((err) => logOnce($, err))
   await eggTurn($).catch((err) => logOnce($, err))
   await markWorked($, await $.clock.now()).catch((err) => logOnce($, err))
-  await questEvent($, 'turn')
+  await questEvent($, 'turn', failed ? 'failed' : null)
   await errandEvent($, 'turn', e.durationMs ?? 0)
   await pickUp($, Number(await $.store.get('turnsTotal')) || 0).catch((err) => logOnce($, err))
   await teachMoves($, calls).catch((err) => logOnce($, err))
@@ -367,9 +368,12 @@ export function register(on) {
     if (!e.agentId) {
       // A turn ending before the save is loaded is settled once it is
       const calls = S.saveLoaded ? answeredCalls(e) : undefined
+      // Whether a call failed in this turn, taken as it ends, so the next turn's calls count for it alone
+      const failed = S.turnFailed
+      S.turnFailed = false
       settling = settling
         .then(untilLoaded)
-        .then(() => settleTurn($, e, calls === undefined ? answeredCalls(e) : calls))
+        .then(() => settleTurn($, e, calls === undefined ? answeredCalls(e) : calls, failed))
         .then(() => flushToasts($))
         .catch((err) => logOnce($, err))
       S.settling = settling
@@ -388,6 +392,9 @@ export function register(on) {
       await saveEggSteps($).catch((err) => logOnce($, err))
       await tendGarden($).catch((err) => logOnce($, err))
       await settleOwed($).catch((err) => logOnce($, err))
+      // A stone's or Link Cable's evolution cut short by the end goes back in the Bag, as no
+      // session plays it again
+      if (S.evolving?.item) await dropEvolution($)
     }
     await unmarkSession($).catch((err) => logOnce($, err))
     return next(e)
@@ -445,7 +452,8 @@ export function register(on) {
   on('session.attach', async ($, e, next) => {
     const result = await next(e)
     seenOn(e.surface)
-    if (e.surface === 'desktop') {
+    // The pane and the mon as saved, so a desktop joining while the save loads isn't told of defaults
+    if (e.surface === 'desktop' && (await loadedWithin($))) {
       await (S.paneOn ? openReviewBehind($) : sayBandWaits($)).catch((err) => logOnce($, err))
       await newsForDesktop($).catch((err) => logOnce($, err))
     }
@@ -525,6 +533,7 @@ export function register(on) {
           if (calm && isDownpour()) await oakExplains($, 'downpour').catch((err) => logOnce($, err))
           questEvent($, 'failed')
           S.cleanSince = S.tick
+          S.turnFailed = true
         }
         if (counts && !S.choosing) await bugAfter($, name, failed).catch((err) => logOnce($, err))
         if (counts && !failed && !S.choosing) await eggStep($).catch((err) => logOnce($, err))

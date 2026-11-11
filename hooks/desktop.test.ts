@@ -795,7 +795,7 @@ test('a card with no shinies and no losses leaves those sections out', () => {
 
 test('/pokemon card theme colors the frame, and saves it for later cards', async ($, on) => {
   const { saved, files } = await startedWith($, on, {}, { USERPROFILE: 'C:\\Users\\trainer' })
-  expect(await run($, 'card theme purple')).toBe('Pick a theme of red, blue, yellow, or gold, like /pokemon card theme blue.')
+  expect(await run($, 'card theme purple')).toBe('Pick a theme of red, blue, yellow, gold, or default, like /pokemon card theme blue.')
   expect(await run($, 'card theme blue')).toMatch(/^Saved your Trainer Card/)
   expect(saved.cardTheme).toBe('blue')
   expect(saved.trainer).toBeUndefined()

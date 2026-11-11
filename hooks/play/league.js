@@ -14,6 +14,7 @@ import { hpOf, maxHpOf } from '../hp.js'
 import { itemKey, POTIONS } from '../items.js'
 import { levelOf, nameOf } from '../records.js'
 import { S } from '../state.js'
+import { stripTaken } from '../status.js'
 import { CREW_SIZE } from '../crew.js'
 import { canWork, partyList } from '../team.js'
 import { andList } from '../texts.js'
@@ -153,7 +154,7 @@ export function teamFixes() {
 // for a mon missing more than a Potion gives back. The band, short of room, words them short.
 export function nextUpButtons(bag, compact) {
   const coming = nextMember()
-  if (S.cozy || S.wild || !coming || S.league.next === 0) return []
+  if (S.cozy || stripTaken() || !coming || S.league.next === 0) return []
   const missing = maxHpOf(S.mon) - hpOf(S.mon)
   const order = missing > POTIONS.Potion ? ['Super Potion', 'Potion'] : ['Potion', 'Super Potion']
   const potion = missing > 0 ? (order.find((item) => bag[item]) ?? null) : null

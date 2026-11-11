@@ -200,7 +200,8 @@ test("an event's year is kept for each event, so one inside another, as a birthd
 test('a present is claimed for opening from the presents as saved now, and one another session is opening is left to it', async () => {
   const { $, store } = sharedStore({ presents: [{ event: 'Winter' }, { event: 'Birthday' }] })
   S.nowMs = NOW
-  S.sessionToken = 'here'
+  // This session's id, as claims among the sessions are marked with it
+  S.markId = 'here'
   S.presents = [{ event: 'Winter' }]
   expect(await claimOpening($)).toBe(true)
   expect(store.presents).toEqual([{ event: 'Winter', opening: 'here', openingAt: NOW }, { event: 'Birthday' }])

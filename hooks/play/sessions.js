@@ -2,7 +2,7 @@
 // back on a beat; the meters while Claude Code was closed; sleep shared with the mon.
 
 import { canShowBuddy } from '../buddy.js'
-import { TICK_MS } from '../constants.js'
+import { OFF_AFTER_MS, TICK_MS } from '../constants.js'
 import { joinCrew } from '../crew.js'
 import { dayKey } from '../journal.js'
 import { clampX, homeX, isHome } from '../layout.js'
@@ -23,7 +23,7 @@ import { logOnce } from './errors.js'
 import { loadCustom } from './fetching.js'
 import { savedEgg, savedWaiting } from './hatching.js'
 import { loadPartyPicks } from './loading.js'
-import { applyMode, modeBusy } from './modes.js'
+import { applyMode, modeBusy, readPlaySettings } from './modes.js'
 import { freshen, lostFresh, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
 import { leaveBand, showForMode, switchTo } from './switching.js'
 import { gymsOf, leagueStateOf } from '../gyms.js'
@@ -140,6 +140,8 @@ async function followPick($) {
 // seldom, so they're read every BONUS_SYNC_TICKS, not every sync
 const BONUS_SYNC_TICKS = 10000 / TICK_MS
 export async function syncSessions($) {
+  // Due by the tick it starts at, as the reads below can take past the next one
+  const bonusDue = S.tick % BONUS_SYNC_TICKS === 0
   // A backup another session restored is loaded here too, before anything here is saved over
   // it; an evolution, a hatch, or a present opening finishes first. One still being written back
   // is waited for, nothing read from it.
@@ -151,7 +153,7 @@ export async function syncSessions($) {
     toast($, t('The save was restored from a backup in another session.'))
     return
   }
-  if (S.tick % BONUS_SYNC_TICKS === 0) await syncBonuses($)
+  if (bonusDue) await syncBonuses($)
   // The Egg walks on with every session's work, so each shows its steps as last saved, unless
   // Cozy mode set it aside
   if (!S.hatching && !S.cozy) {
@@ -209,12 +211,13 @@ export async function syncSessions($) {
 }
 
 async function syncBonuses($) {
-  // A mode another session switched to, once nothing here is half done
+  // A mode another session switched to, once nothing here is half done, its settings of play
+  // read with it, or else as another session may have changed them
   if (modeOf(await $.store.get('mode')) !== currentMode() && !modeBusy()) {
     await applyMode($)
     await showForMode($)
     $.ui.invalidate('ui.render')
-  }
+  } else await readPlaySettings($)
   S.syncOn = (await $.store.get('sync')) === true
   S.nuzlockeOn = (await $.store.get('nuzlocke')) === true
   S.mapOn = (await $.store.get('kantoMap')) === true
@@ -329,7 +332,6 @@ export function stepWake($) {
 const OFF_DRAIN = 0.25
 const BEAT_MS = 10 * 1000
 export const BEAT_TICKS = BEAT_MS / TICK_MS
-export const OFF_AFTER_MS = 60 * 1000
 
 async function slowMeters($, now, offMs) {
   await freshen($, Object.keys(S.stats))
@@ -382,8 +384,9 @@ export async function catchUpBeat($) {
 // for none; the pane tells the open ones' places, this session's project folders
 const SESSION_GONE_MS = 90 * 1000
 
-// The session's own id, the same across /reload-plugins, so a reload leaves no second mark
-async function markId($) {
+// The session's own id, the same across /reload-plugins, so a reload leaves no second mark, and
+// no claim of its own is taken for another session's
+export async function markId($) {
   if (!S.markId) {
     try {
       S.markId = (await $.session.id()) || S.sessionToken

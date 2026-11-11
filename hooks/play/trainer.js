@@ -80,6 +80,9 @@ export async function restoreCommand($, typed) {
   if (S.evolving) return { text: t('Wait for {name} to finish evolving.', { name: nameOf(S.mon) }) }
   if (S.hatching || S.opening) return { text: t(S.hatching ? 'Wait for the Egg to hatch first.' : 'Wait for the present to open first.') }
   await S.settling
+  // A name that's no backup is answered before records are held for the restore, as the saves
+  // asked meanwhile would be skipped. The restore lists them again, as one may be written meanwhile.
+  if (!now && !(await listBackups($)).slots.some((b) => b.slot === wanted)) return { text: t('No backup named "{name}". /pokemon restore lists them.', { name: wanted }) }
   let result
   try {
     result = await reloadSave($, () => restore($, wanted))
@@ -195,11 +198,18 @@ function revealOnHost($, path, windows) {
   return $.process.run(['open', '-R', path]).catch(() => $.process.run(['xdg-open', path.replace(/\/[^/]*$/, '')]))
 }
 
-// The card's frame color by theme, or default for the card's own red, saved for every card
-export async function cardThemeCommand($, color) {
+// The card's frame color by theme, or default for the card's own red, saved for every card; false
+// for a theme there's none of
+async function saveCardTheme($, color) {
   if (color === 'default') await $.store.delete('cardTheme')
   else if (Object.hasOwn(CARD_THEMES, color)) await $.store.set('cardTheme', color)
-  else return { text: t('Pick a theme of {themes}, like /pokemon card theme blue.', { themes: orList([...Object.keys(CARD_THEMES), 'default']) }) }
+  else return false
+  return true
+}
+const themeHelp = () => ({ text: t('Pick a theme of {themes}, like /pokemon card theme blue.', { themes: orList([...Object.keys(CARD_THEMES), 'default']) }) })
+
+export async function cardThemeCommand($, color) {
+  if (!(await saveCardTheme($, color))) return themeHelp()
   return { text: t('Your Trainer Card is framed in {color} now.', { color: t(color[0].toUpperCase() + color.slice(1)).toLowerCase() }) }
 }
 
@@ -210,12 +220,8 @@ export async function cardCommand($, trainer) {
   const [first, color] = trainer.toLowerCase().split(/\s+/)
   if (first === 'simple' && !color) return saveCardCommand($, true)
   if (first === 'png' && !color) return cardPngCommand($)
-  if (first === 'theme' && color === 'default') {
-    await $.store.delete('cardTheme')
-    trainer = ''
-  } else if (first === 'theme') {
-    if (!Object.hasOwn(CARD_THEMES, color)) return { text: t('Pick a theme of {themes}, like /pokemon card theme blue.', { themes: orList(Object.keys(CARD_THEMES)) }) }
-    await $.store.set('cardTheme', color)
+  if (first === 'theme') {
+    if (!(await saveCardTheme($, color))) return themeHelp()
     trainer = ''
   }
   if (trainer) await $.store.set('trainer', trainerNameOf(trainer))

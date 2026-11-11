@@ -508,7 +508,7 @@ function auroraRay(out, t, a, g, m) {
   emit(t, { count: 40, start: AURORA_FIRE + 1, gap: 0.5, life: 3 }, (i, k) => {
     const d = 1 + rnd(a.seed, i, 40) * (reach - 1) + k
     const y = m.y + Math.round((rnd(a.seed, i, 41) - 0.5) * 2 * h)
-    if (k === 1) plus(out, m.x + g.side * d, y, aurora(i * 0.1, 0), WHITE)
+    if (Math.floor(k) === 1) plus(out, m.x + g.side * d, y, aurora(i * 0.1, 0), WHITE)
     else dot(out, m.x + g.side * d, y, WHITE)
   })
 }
@@ -742,7 +742,7 @@ function bubblebeam(out, t, a, g, c) {
   emit(t, { count: 30, start: BUBBLE_START, gap: 0.8, life: 6 }, (i, k) => {
     const y = g.mouth.y + (rnd(a.seed, i, 66) - 0.5) * 8
     const d = k * 3.4 + 1
-    if (d < dist) dot(out, m.x + g.side * d, y, k % 2 ? art.l : WHITE)
+    if (d < dist) dot(out, m.x + g.side * d, y, Math.floor(k) % 2 ? art.l : WHITE)
   })
   const count = Math.floor((BUBBLE_STOP - BUBBLE_START) / BUBBLE_GAP)
   for (let i = 0; i < count; i++) {

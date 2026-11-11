@@ -1,4 +1,4 @@
-import { HEAD_PIXELS, HEAD_ROWS } from './constants.js'
+import { HEAD_PIXELS, HEAD_ROWS, PALETTE_LETTERS } from './constants.js'
 import { closedEyes, eyesOf, keptEyesOf, pupilsOf } from './eyes.js'
 import { DIZZY_ROOM, faintedPalette, faintedRows } from './faint.js'
 import { SPRITES } from './frames.js'
@@ -37,7 +37,7 @@ export function addSprite(name, sprite, listed = true) {
   if (listed && !MONS.includes(name)) MONS.push(name)
   const perVariant = (fn) => Object.fromEntries(VARIANTS.map((v) => [v, fn(sprite.variants[v])]))
   COLORS[name] = perVariant(({ palette }) =>
-    Object.fromEntries(palette.map((hex, i) => [String.fromCharCode(97 + i), parseInt(hex.slice(1), 16)])),
+    Object.fromEntries(palette.map((hex, i) => [PALETTE_LETTERS[i], parseInt(hex.slice(1), 16)])),
   )
   WALK_DROP[name] = perVariant(({ walk, idle }) => gapUnder(walk) - gapUnder(idle))
   RIGHT_GAP[name] = perVariant(({ idle, walk }) => {
@@ -200,7 +200,7 @@ const FAINTED_COLORS = {}
 export function faintedColors(shown) {
   FAINTED_COLORS[shown] ??= {}
   FAINTED_COLORS[shown][S.variant] ??= Object.fromEntries(
-    faintedPalette(SPRITES[shown].variants[S.variant].palette).map((hex, i) => [String.fromCharCode(97 + i), parseInt(hex.slice(1), 16)]),
+    faintedPalette(SPRITES[shown].variants[S.variant].palette).map((hex, i) => [PALETTE_LETTERS[i], parseInt(hex.slice(1), 16)]),
   )
   return FAINTED_COLORS[shown][S.variant]
 }

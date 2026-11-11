@@ -604,7 +604,7 @@ export function registerTabs(on) {
         buttonsClient(elements, 'box-type', radioButtons(types, 'box-type-' + (S.boxType ?? 'all'))),
       ],
     })
-    const tiles = entries.length > 0 ? pictureGrid(elements, pages[S.boxPage], grid.across, 'box') : Text({ dimColor: true, children: [S.boxType ? t('No {type}-type mon in your box can evolve now.', { type: S.boxType }) : t('No mon in your box can evolve now.')] })
+    const tiles = entries.length > 0 ? pictureGrid(elements, pages[S.boxPage], grid.across, 'box') : Text({ dimColor: true, children: [S.boxType ? t('No {type}-type mon in your box can evolve now.', { type: typeName(S.boxType) }) : t('No mon in your box can evolve now.')] })
     // Released lately, a click bringing one back as it was
     const released = S.cozy ? [] : await releasedOf($)
     const bin = released.length === 0
@@ -663,6 +663,7 @@ export function registerTabs(on) {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     const { Box, Svg, Text } = elements
+    if (S.cozy) return Text({ children: [cozyAside('The journal and its notes').text] })
     if (S.journalUnread > 0 && (await $.ui.panes()).find((p) => p.id === JOURNAL_PANE_ID)?.isShown) {
       S.journalUnread = 0
       openJournalPane($).catch((err) => logOnce($, err))

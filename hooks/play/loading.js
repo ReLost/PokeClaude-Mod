@@ -4,7 +4,6 @@
 import { INKS } from '../art.js'
 import { AUTOS, autoKey, COZY_AUTOS, cozyAutosOf } from '../autopilot.js'
 import { inkFor } from '../band.js'
-import { DEFAULT_DIFFICULTY, DIFFICULTIES } from '../difficulty.js'
 import { unpark } from '../meters.js'
 import { IMAGE_MODES } from '../paint.js'
 import { MONS, VARIANTS } from '../sprites.js'
@@ -79,7 +78,6 @@ export async function loadSave($) {
   const savedVariant = await $.store.get('variant')
   if (VARIANTS.includes(savedVariant)) S.variant = savedVariant
   S.wander = (await $.store.get('wander')) !== false
-  S.needsOn = (await $.store.get('needs')) !== false
   S.emojiOn = (await $.store.get('emoji')) === true
   const bonds = await $.store.get('buddyBonds')
   S.pairBonds = bonds && typeof bonds === 'object' ? bonds : {}
@@ -128,8 +126,6 @@ export async function loadSave($) {
   S.askBirthday = (await $.store.get('askBirthday')) === true && !S.birthday
   // The picker starts at the birthday saved
   if (S.birthday) S.birthdayDraft = [...S.birthday]
-  const difficulty = await $.store.get('difficulty')
-  S.difficulty = Object.hasOwn(DIFFICULTIES, difficulty) ? difficulty : DEFAULT_DIFFICULTY
   // The pane is on unless /pokemon pane or closing it by hand put the mon back in the band
   S.paneOn = (await $.store.get('pane')) !== false
   S.paneButtonsOpen = (await $.store.get('paneButtons')) === true

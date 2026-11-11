@@ -13,7 +13,7 @@ import { FRIENDSHIP, knowsMove, levelOf, nameOf, revivedMeters, xpOf } from '../
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isFainted, isGone, isHealing, markActive } from '../status.js'
-import { changeBag, takeItem, withArticle } from './bag.js'
+import { changeBag, changeTurns, takeItem, withArticle } from './bag.js'
 import { wakeFoe } from './battling.js'
 import { evolveCommand } from './evolving.js'
 import { befriend, buddyGrew, learnMove, monGrew } from './growth.js'
@@ -126,8 +126,7 @@ async function holdEverstone($, name) {
 async function useBonus($, item) {
   const [key, more] = item === 'Lucky Egg' ? ['lucky', LUCKY_TURNS] : ['soothe', SOOTHE_TURNS]
   if (!(await takeItem($, item))) return noItem(item)
-  const turns = (Number(await $.store.get(key)) || 0) + more
-  await $.store.set(key, turns)
+  const turns = await changeTurns($, key, (left) => left + more)
   if (key === 'lucky') S.luckyTurns = turns
   else S.sootheTurns = turns
   $.ui.invalidate('ui.render')
@@ -149,10 +148,17 @@ async function rareCandy($, name) {
   if (was >= MAX_LEVEL) return { text: t('{name} is at the top level already.', { name: nameOf(name) }) }
   if (!(await takeItem($, 'Rare Candy'))) return noItem('Rare Candy')
   await freshen($, [name])
-  S.stats[name] = { ...S.stats[name], xp: Math.max(xpOf(name), xpAt(was + 1)) }
+  // The level as it is now, as another candy given meanwhile may have raised it already, to the
+  // top even, when this one goes back in the Bag
+  const now = levelOf(name)
+  if (now >= MAX_LEVEL) {
+    await changeBag($, (bag) => withItem(bag, 'Rare Candy'))
+    return { text: t('{name} is at the top level already.', { name: nameOf(name) }) }
+  }
+  S.stats[name] = { ...S.stats[name], xp: Math.max(xpOf(name), xpAt(now + 1)) }
   befriend($, name, FRIENDSHIP.level)
   await saveRecords($, [name])
-  if (name === S.mon) monGrew($, was)
-  else buddyGrew($, name, was)
+  if (name === S.mon) monGrew($, now)
+  else buddyGrew($, name, now)
   return { text: t('You give {name} a Rare Candy.', { name: nameOf(name) }) }
 }

@@ -83,7 +83,8 @@ export async function buddyCommand($, wanted) {
 // more than one names its one buddy as buddy, and moves over to the list here.
 async function savedBuddies($) {
   const saved = await $.store.get('buddies')
-  if (Array.isArray(saved)) return saved.filter((name) => MONS.includes(name))
+  // Each once, as two picks at once could each have saved it
+  if (Array.isArray(saved)) return [...new Set(saved.filter((name) => MONS.includes(name)))]
   const one = await $.store.get('buddy')
   if (!MONS.includes(one)) return []
   await $.store.set('buddies', [one])
@@ -100,6 +101,8 @@ async function addBuddy($, name) {
   const { asleep, ...record } = S.stats[name]
   S.stats[name] = isTuckedIn() ? { ...record, asleep: true } : record
   await saveRecords($, [name])
+  // Picked again meanwhile, by a second press, it's out once
+  if (S.buddies.some((b) => b.name === name)) return
   S.buddies = [...S.buddies, newBuddy(name)]
   await $.store.set('buddies', S.buddies.map((b) => b.name))
   tip($, 'buddy', t(bySurface('A buddy walks in a row of its own, earns a tenth of the XP your mon does, and now and then comes over to play.', 'A buddy walks in a row of its own in the Pokémon pane, which /pokemon pane opens, earns a tenth of the XP your mon does, and now and then comes over to play.'))).catch((err) => logOnce($, err))

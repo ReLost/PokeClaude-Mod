@@ -1,6 +1,11 @@
 // The band's clock, and the timings and sizes its parts share
 
 export const TICK_MS = 50
+// A gap between a session's beats longer than this was time off, as a sleeping laptop leaves
+export const OFF_AFTER_MS = 60 * 1000
+// A sprite's palette, a color to a letter in this order, as frames, fetched mons, and the eyes
+// read them
+export const PALETTE_LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 // CSS pixels per sprite pixel on the desktop
 export const PIXEL_PX = 4
 // The most CSS pixels a scene's pixel takes on the desktop at the big /pokemon monsize, and

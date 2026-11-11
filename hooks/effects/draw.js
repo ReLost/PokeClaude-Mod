@@ -4,7 +4,6 @@
 // paints into `out`, the description of one frame:
 //   dots      [x, y, color, ...] painted over the sprite
 //   under     [x, y, color, ...] painted behind the sprite
-//   chars     [column, row, codePoint, color, ...] glyphs, one per cell
 //   hidden    the sprite isn't drawn
 //   dx, dy    sprite offset in pixels, dy < 0 is up
 //   sx, sy    sprite scale around the middle of its feet

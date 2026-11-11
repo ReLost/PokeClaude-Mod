@@ -47,8 +47,6 @@ export const PL_OAK = {
     'Twój Plecak jest otwarty! Przedmioty przynoszą złapania, Bugi i prezenty, a przedmioty kluczowe przychodzą z czasem.',
   'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much.': 'Ogród dla Ciebie! Sadź jagody, Twoja praca je podlewa, a dojrzała jagoda syci dwa razy bardziej.',
   'Your Journal is open! It has written down your days with your mons from the start, and sums each one up.': 'Twój Dziennik jest otwarty! Od początku zapisuje Twoje dni z monami i podsumowuje każdy z nich.',
-  'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. /pokemon buddy <mon> picks one.':
-    'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego i bawić się z nim. Wybierasz go przez /pokemon buddy <mon>.',
   'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. Buddy, on its card in the Box, picks one.':
     'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego i bawić się z nim. Wybierasz go przyciskiem Buddy na jego karcie w Boxie.',
   'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them.':
@@ -213,8 +211,6 @@ export const PL_OAK = {
     'Twój mon zemdlał: jego wskaźniki się wyczerpały albo walka go wykończyła. /pokemon revive zabiera go do Centrum Pokémon na leczenie, a mon zostawiony w omdleniu na dzień ucieka.',
   'A mon of yours reached Lv. 30, strong enough to be a buddy! Buddy, on its card in the Box, makes it walk beside your mon and play with it.':
     'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! Przycisk Buddy na jego karcie w Boxie sprawi, że będzie chodzić obok Twojego mona i się z nim bawić.',
-  'A mon of yours reached Lv. 30, strong enough to be a buddy! /pokemon buddy <mon> makes it walk beside your mon and play with it.':
-    'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! /pokemon buddy <mon> sprawi, że będzie chodzić obok Twojego mona i się z nim bawić.',
   'A mon of yours reached Lv. 30, strong enough to be a buddy! Pick it with ☆ in the Party tab, and it walks beside your mon, plays with it, and helps it in battle.':
     'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! Wybierz go przez ☆ w zakładce Drużyna, a będzie chodzić obok Twojego mona, bawić się z nim i pomagać mu w walce.',
   'A mon of yours reached Lv. 30, strong enough to be a buddy! /pokemon buddy <mon> makes it walk beside your mon in the Pokémon pane, which /pokemon pane opens, and play with it.':

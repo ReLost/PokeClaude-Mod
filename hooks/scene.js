@@ -96,7 +96,7 @@ const NO_POSE = { view: 'front', stride: false, swap: false, asleep: false }
 // Backing up for a move: side on and striding, facing the target
 const BACKING_POSE = { ...NO_POSE, view: 'side', stride: true }
 const NO_EFFECT = {
-  dots: [], under: [], chars: [], ghosts: [], hidden: false,
+  dots: [], under: [], ghosts: [], hidden: false,
   dx: 0, dy: 0, sx: 1, sy: 1, flipX: false, flipY: false, skew: null, shade: null, shake: [0, 0],
 }
 const STRIDE_TICKS = 2
@@ -937,10 +937,7 @@ export function buddyFrame(b) {
   // The move shakes the whole row, as it does the lead's scene
   const [shakeX, shakeY] = mon.effect.shake
   const at = (cx, py) => (cx - shakeX < 0 || cx - shakeX >= columns ? null : colorAt(cx - shakeX, py - shakeY))
-  const glyphs = new Map()
-  const chars = mon.effect.chars
-  for (let k = 0; k < chars.length; k += 4) glyphs.set(chars[k] + shakeX + ',' + chars[k + 1], [chars[k + 2], chars[k + 3]])
-  return { at, glyphs }
+  return { at, glyphs: new Map() }
 }
 
 // A buddy's decorations of its own, apart from the lead's and the other buddies'
@@ -1181,10 +1178,6 @@ export function frameNow(full = false) {
   const spare = zoom.rows * 2 - Math.round(pixels * zoom.scale)
   const at = spare > 0 ? (tx, ty) => drawn(tx, ty - spare) : drawn
   const glyphs = new Map()
-  for (let k = 0; k < effect.chars.length; k += 4) {
-    const gx = zoomedAt(effect.chars[k] + shakeX + S.margin, zoom.scale)
-    glyphs.set(gx + ',' + zoomedAt(effect.chars[k + 1], zoom.scale), [effect.chars[k + 2], effect.chars[k + 3]])
-  }
   // Words a buddy over brings, as an anniversary's
   const words = visitor?.chars ?? []
   for (let k = 0; k < words.length; k += 4) glyphs.set(words[k] + S.margin + ',' + words[k + 1], [words[k + 2], words[k + 3]])

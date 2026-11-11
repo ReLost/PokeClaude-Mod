@@ -10,7 +10,7 @@ import { startAttack } from '../motion.js'
 import { displayName } from '../names.js'
 import { downReply, EVOLVE_FRIENDSHIP, friendshipOf, levelOf, nameOf, ownsKind, RAN_AWAY_HELD, recordXp, xpOf } from '../records.js'
 import { S } from '../state.js'
-import { hasRunAway, isDown, isFree, isGuest } from '../status.js'
+import { hasRunAway, isDead, isDown, isFree, isGuest } from '../status.js'
 import { evolutionText, orList } from '../texts.js'
 import { giveItem, takeItem, withArticle } from './bag.js'
 import { logOnce } from './errors.js'
@@ -61,20 +61,21 @@ async function fetchEvolution($, into) {
 // it was here when another session let it go meanwhile. 'evolved' is saved first, so another
 // session showing the old mon finds it evolved, not released, as its record goes. One of the
 // evolved kind another session brought to the box meanwhile keeps its record, unless this one
-// has grown further.
+// has grown further. The record moves and its save is asked for with no wait between, as a sync
+// or a freshen meanwhile would find the evolved kind missing from the store and drop it.
 async function moveRecord($, from, into) {
   const before = S.stats[from]
+  const evolved = (await $.store.get('evolved')) ?? {}
+  await $.store.set('evolved', { ...evolved, [from]: into })
   await freshen($, [from, into])
   // The evolution owed is paid now, and one held back with /pokemon stop is past
   const { evolveOwed, evolveStopped, ...record } = S.stats[from] ?? before ?? {}
   const moving = S.stats[from] || before ? { ...record, xp: S.stats[from] ? xpOf(from) : record.xp } : null
-  // A guest of the kind it becomes, shown in Free or Cozy mode, gives its place, and a guest
-  // evolving never takes a box mon's
-  const owned = isGuest(into) ? null : S.stats[into]
+  // A guest of the kind it becomes, shown in Free or Cozy mode, gives its place, as does the mark
+  // of one of that kind lost for good, and a guest evolving never takes a box mon's
+  const owned = isGuest(into) || isDead(into) ? null : S.stats[into]
   if (moving && !(owned && (moving.guest || recordXp(into, owned) >= moving.xp))) S.stats[into] = moving
   delete S.stats[from]
-  const evolved = (await $.store.get('evolved')) ?? {}
-  await $.store.set('evolved', { ...evolved, [from]: into })
   await saveStats($, [from, into])
   // A pick and an agent type's mon go on as the evolved one
   await loadPartyPicks($)
@@ -132,13 +133,13 @@ export function stopEvolution($) {
   return { text: t('Huh? {name} stopped evolving!', { name }) }
 }
 
-// An evolution called off, as /pokemon stop, a faint, or the mon leaving does: the stone or Link
-// Cable it took goes back in the Bag
+// An evolution called off, as /pokemon stop, a faint, the mon leaving, or the session ending
+// does: the stone or Link Cable it took goes back in the Bag, settled once the promise is
 export function dropEvolution($) {
   const item = S.evolving?.item
   S.evolving = null
   S.evolveDue = null
-  if (item) giveItem($, item, t('back, as the evolution stopped')).catch((err) => logOnce($, err))
+  return item ? giveItem($, item, t('back, as the evolution stopped')).catch((err) => logOnce($, err)) : Promise.resolve()
 }
 
 // A stone, a trade, a level the mon has reached, or its friendship at the right time of day

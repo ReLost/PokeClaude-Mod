@@ -15,6 +15,10 @@ export const isDrowsy = () => (S.tick - S.lastActive) * TICK_MS >= SLEEP_AFTER_M
 // Tucked in or drowsy, it walks home first and falls asleep once it gets there
 export const isAsleep = () => !S.working && (isTuckedIn() || isDrowsy()) && isHome() && !isDown()
 
+// The strip taken by a foe, a wild mon or a trainer's, or Team Rocket's motto, so no other one comes:
+// what every start of a battle checks, last thing before it takes the strip
+export const stripTaken = () => Boolean(S.wild || S.rocketMotto)
+
 // A mon that ran away keeps its record, marked ranAway, and a dead one keeps only its
 // dead mark, so the species stays locked until a new one is caught. A fainted one keeps
 // fainted until it's healed, with healing set while it's at the Pokémon Center.

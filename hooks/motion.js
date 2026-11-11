@@ -43,8 +43,8 @@ const awaitedFood = () => (S.food?.carried && S.visitor?.buddy ? null : S.food)
 // Where the idle sprite is headed, standing where it is for a berry still carried over to it.
 // Pacing while working is handled in step().
 function idleTarget() {
-  if (awaitedFood()) return S.food.eatStart === null && !S.food.carried ? foodTarget() : S.x
-  if (isAsleep() || isHopping() || isPetted() || trainerOver()) return S.x
+  if (awaitedFood()) return S.food.eatStart === null && !S.food.carried && berryLanded() ? foodTarget() : S.x
+  if (isAsleep() || isHopping() || isPetted() || (trainerOver() && !inBattleWalk())) return S.x
   // A buddy come over to play finds it at home, the ball between them, or for hide-and-seek
   // where there's room behind it
   if (S.visitor?.buddy && !leadWild()) return S.visitor.leadAt ?? homeX()
@@ -58,6 +58,9 @@ const isPacing = () => S.working && !leadWild() && !S.visitor?.buddy && !trainer
 // Your trainer on its strip, stood beside it from where it was, so it stays there, never walking
 // over them to hide them behind it
 const trainerOver = () => Boolean(S.trainerWalk && !S.trainerWalk.buddy)
+// But for your cheer or your rod through a battle, there as long as it lasts: the mon off home
+// for a berry or a move goes back, as it strikes only from there and a foe calling waits for it
+const inBattleWalk = () => Boolean(leadWild()) && ['cheer', 'fish'].includes(S.trainerWalk?.kind)
 
 export function isWalking() {
   if (S.attack || isAlerted() || isFlinching() || isDown() || S.leadStill) return false
@@ -125,14 +128,18 @@ export function takeBerry(name) {
 // body would leave the strip.
 export function feed(berry = takeBerry(S.mon)) {
   markActive()
-  const width = SPRITES[S.mon].width
-  const gap = 3 + Math.floor(Math.random() * 6)
-  const [lowest, highest] = berrySpan()
-  const right = S.x + width + gap
-  const fx = Math.max(lowest, Math.min(highest, right <= highest ? right : S.x - gap - BERRY_SIZE))
-  S.food = { x: fx, born: S.tick, eatStart: null, berry, fills: null }
+  S.food = { x: dropColumn(S.x, SPRITES[S.mon].width, berrySpan()), born: S.tick, eatStart: null, berry, fills: null }
   S.wanderTarget = null
   return berry
+}
+
+// Where a berry drops for a mon at x, width columns wide, to walk to: a few columns to its right
+// with room there, else to its left, within the span of columns it may lie at, as the mon's and
+// a buddy's are
+export function dropColumn(x, width, [lowest, highest]) {
+  const gap = 3 + Math.floor(Math.random() * 6)
+  const right = x + width + gap
+  return Math.max(lowest, Math.min(highest, right <= highest ? right : x - gap - BERRY_SIZE))
 }
 
 // The columns a berry may lie at for the mon to stand over it, not so near an edge that its
@@ -201,9 +208,11 @@ export const berrySharers = () =>
 
 // Walk to the berry once it lands, eat it, then hop with a "yum!". With a buddy out it eats
 // its edges, half, and the middle drops to the buddies, as buddy.js gives it.
+// The berry on the ground, so the mon sets off for it, not before
+const berryLanded = () => foodTop() === bandRows() * 2 - BERRY_SIZE
 function stepFood() {
   markActive()
-  const landed = foodTop() === bandRows() * 2 - BERRY_SIZE
+  const landed = berryLanded()
   if (S.food.eatStart !== null) {
     // A full mon shares its berry all the same, the buddies filling as it doesn't
     const sharing = Boolean(S.food.fills || S.food.shareOnly) && berrySharers().length > 0

@@ -1,11 +1,12 @@
+import { PALETTE_LETTERS } from './constants.js'
 // Closes a sprite's eyes for sleep. The sprites have no sleeping frames, so EYES marks
 // each eye on every frame as a box [x, y, width, height] around its whites, pupil and
 // highlight. Shutting an eye paints its box the skin around it and draws the bottom row
 // of the box as a lid in the sprite's darkest color, or on a face nearly that dark, in the
 // darkest color light enough to show on it.
 
-const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-const luma = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b
+export const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+export const luma = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b
 // How far a lid's brightness sits from the skin's: darker, or lighter on a face too dark for that
 const DARKER_LID = 48
 const LIGHTER_LID = 40
@@ -16,10 +17,10 @@ const SIDES = [
   [0, -1],
 ]
 
-// A sprite's palette letters by brightness, darkest first
-function paletteOf(palette) {
-  const lumaOf = (letter) => luma(channels(palette[letter.charCodeAt(0) - 97]))
-  const letters = palette.map((_, i) => String.fromCharCode(97 + i)).sort((a, b) => lumaOf(a) - lumaOf(b))
+// A sprite's palette letters by brightness, darkest first, as the eyes and the fainted frames use them
+export function paletteOf(palette) {
+  const lumaOf = (letter) => luma(channels(palette[PALETTE_LETTERS.indexOf(letter)]))
+  const letters = palette.map((_, i) => PALETTE_LETTERS[i]).sort((a, b) => lumaOf(a) - lumaOf(b))
   return { lumaOf, letters, darkest: letters[0] }
 }
 

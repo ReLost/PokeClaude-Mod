@@ -18,7 +18,7 @@ import { displayName } from '../names.js'
 import { downReply, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
-import { hasRunAway, isAsleep, isDown, isTuckedIn } from '../status.js'
+import { hasRunAway, isAsleep, isDown, isTuckedIn, stripTaken } from '../status.js'
 import { isGhostHere, placeIndex, placeLegend, placeNow, surfLapras, visitIndex, visitNow, wildPool } from '../routes.js'
 import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
@@ -32,6 +32,7 @@ import { focusOn } from '../focus.js'
 import { givePresent, yearDone } from './presents.js'
 import { isChampion } from './league.js'
 import { freshen, saveRecords } from './saving.js'
+import { markId } from './sessions.js'
 import { hasKey } from '../keyitems.js'
 import { spiritPick, startTrainer, storyEncounter } from './story.js'
 import { isWon, storyOn } from '../story.js'
@@ -69,16 +70,17 @@ export async function maybeSpawn($) {
   S.claimedPick = null
   // A pick that can't show now, a battle or a Bug on, the mon resting, waits for the next check,
   // up to CLAIM_KEEP_MS from its claim, so a legend caught or a day turned since never comes
-  if (!S.turnRunning || S.wild || S.rocketMotto || isTuckedIn() || isAsleep() || isDown()) {
+  if (!S.turnRunning || stripTaken() || isTuckedIn() || isAsleep() || isDown()) {
     if (pick && S.nowMs - pick.claimedAt < CLAIM_KEEP_MS) S.claimedPick = pick
     return
   }
   const now = await $.clock.now()
   if (pick && !(now - pick.claimedAt < CLAIM_KEEP_MS)) return
   const gate = await $.store.get('wildAt')
+  const me = await markId($)
   if (pick?.trainer) {
     // Your rival or Team Rocket come once no other session's claim landed over this one's
-    if (gate?.by === S.sessionToken && !S.wild && !isDown() && storyOn()) await startTrainer($, pick.trainer)
+    if (gate?.by === me && !stripTaken() && !isDown() && storyOn()) await startTrainer($, pick.trainer)
     return
   }
   if (pick) {
@@ -86,7 +88,7 @@ export async function maybeSpawn($) {
     // are still there, out of Cozy mode; a ghost the Scope now shows comes as itself
     if ((pick.place || pick.ghost) && pick.at !== (pick.onTrip || pick.ghost ? visitIndex() : placeIndex())) return
     if (pick.ghost && !isGhostHere(pick.key)) pick.ghost = false
-    const visit = gate?.by === S.sessionToken && !S.wild && !isDown() ? visitOf(pick) : null
+    const visit = gate?.by === me && !stripTaken() && !isDown() ? visitOf(pick) : null
     if (visit) S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit }
     return
   }
@@ -94,13 +96,13 @@ export async function maybeSpawn($) {
   const special = await specialFor($, now)
   const specialVisit = special ? visitOf(special) : null
   if (specialVisit) return spawnSpecial($, special, specialVisit)
-  if (typeof gate?.at !== 'number') return $.store.set('wildAt', { at: now + FIRST_WILD_MS, by: S.sessionToken })
+  if (typeof gate?.at !== 'number') return $.store.set('wildAt', { at: now + FIRST_WILD_MS, by: me })
   if (now < gate.at) return
   // Your rival or Team Rocket, when the story has them due, come instead of a wild mon,
   // claimed as one is
   const trainer = await storyEncounter($, now)
   if (trainer) {
-    await $.store.set('wildAt', { at: now + nextWait(), by: S.sessionToken })
+    await $.store.set('wildAt', { at: now + nextWait(), by: me })
     S.claimedPick = { trainer, claimedAt: now }
     return
   }
@@ -151,7 +153,7 @@ export async function maybeSpawn($) {
   if (brought) next.story = storyNow(brought.mon, now)
   if (next.place) next.story = storyNow(next.mon, now, { place: next.place })
   next.at = next.onTrip || next.ghost ? visitIndex() : placeIndex()
-  await $.store.set('wildAt', { at: now + nextWait(), by: S.sessionToken })
+  await $.store.set('wildAt', { at: now + nextWait(), by: me })
   next.claimedAt = now
   S.claimedPick = next
 }
@@ -235,7 +237,7 @@ async function spawnSpecial($, pick, visit) {
   const turns = Number(await $.store.get('turnsTotal')) || 0
   // A battle that began meanwhile, a gym's or the story's, keeps the strip; the special mon's
   // reason stays due for later
-  if (S.wild || isDown()) return
+  if (stripTaken() || isDown()) return
   const story = storyNow(pick.mon, S.nowMs, { turns })
   S.wild = { ...newWild(metPick(pick), Math.floor(Math.random() * 0x7fffffff)), ...visit, ...(pick.asleep ? { asleep: true } : {}), story }
   if (pick.mon === 'snorlax') S.snorlaxCame = true
@@ -297,6 +299,8 @@ export async function birthdayCommand($, wanted) {
     return { text: t('Give the day month first, like /pokemon birthday 12-03 for Dec 3.') }
   }
   S.birthday = [month, day]
+  // The picker in Settings starts at it too, so its Save never puts an older date back
+  S.birthdayDraft = [month, day]
   await askBirthday($, false)
   await $.store.set('birthday', S.birthday)
   return { text: t("Birthday saved: {date}. From the day before to the day after there's a party, and a present for you. 🎂", { date: shortDate(S.birthday) }) }

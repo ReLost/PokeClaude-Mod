@@ -7,7 +7,7 @@ import { currentMode, MODE_INFO, MODE_ROWS, MODES } from '../modes.js'
 import { S } from '../state.js'
 import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
 import { GYMS } from '../gyms.js'
-import { isOpen, roadmapLines, TRAINER_LEVELS } from '../trainerlevel.js'
+import { isOpen, OPENED_BY, roadmapLines, TRAINER_LEVELS } from '../trainerlevel.js'
 import { doesNow, hiddenNow, SETTINGS, shortDate } from '../texts.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons, restoreAsked } from './buttons.js'
 import { isNewOption, seeOptions, settingOption } from './newoptions.js'
@@ -27,6 +27,8 @@ const LABEL_COLUMNS = 23
 // The columns between a table's cells, and those its frame and padding take
 const TABLE_GAP = 2
 const TABLE_FRAME = 4
+// A choice's name over its column, in the language picked, but for one given as it stays
+const titleOf = (c) => c.title ?? t(c.name)
 export function choiceTable(elements, { client, choices, chosen, rows, columns }) {
   const { Box, Text } = elements
   const buttons = radioButtons(choices.map((c) => ({ key: c.key, label: t(c.label ?? c.name) })), chosen)
@@ -35,7 +37,7 @@ export function choiceTable(elements, { client, choices, chosen, rows, columns }
   // widest cell, the names on top, and a line's space between the rows; too narrow for it, each
   // row's values under it
   const labels = Math.min(LABEL_COLUMNS, Math.max(...rows.map(([label]) => t(label).length)) + TABLE_GAP)
-  const widths = choices.map((c) => Math.max(t(c.name).length, ...rows.map(([, value]) => t(value(c)).length)) + TABLE_GAP)
+  const widths = choices.map((c) => Math.max(titleOf(c).length, ...rows.map(([, value]) => t(value(c)).length)) + TABLE_GAP)
   const inner = labels + widths.reduce((a, b) => a + b, 0)
   const sideBySide = columns >= inner + TABLE_FRAME
   const row = (label, value, head = false) =>
@@ -50,9 +52,9 @@ export function choiceTable(elements, { client, choices, chosen, rows, columns }
   const stacked = ([label, value]) =>
     Box({
       flexDirection: 'column',
-      children: [Text({ children: ['• ' + t(label)] }), ...choices.map((c) => Box({ paddingLeft: 2, children: [cell(c, t(c.name) + ': ' + t(value(c)))] }))],
+      children: [Text({ children: ['• ' + t(label)] }), ...choices.map((c) => Box({ paddingLeft: 2, children: [cell(c, titleOf(c) + ': ' + t(value(c)))] }))],
     })
-  const lines = [row('', (c) => t(c.name), true), ...rows.map(([label, value]) => row(t(label), (c) => t(value(c))))]
+  const lines = [row('', titleOf, true), ...rows.map(([label, value]) => row(t(label), (c) => t(value(c))))]
   const table = sideBySide
     ? [Box({ flexDirection: 'column', alignSelf: 'flex-start', gap: 1, borderStyle: 'round', borderColor: 'inactive', paddingX: 1, children: lines })]
     : rows.map(stacked)
@@ -82,7 +84,8 @@ export const difficultyChoice = (elements, columns, client = 'setting-difficulty
 export const modeChoice = (elements, { client, prefix, chosen = currentMode(), columns }) =>
   choiceTable(elements, {
     client,
-    choices: MODES.map((mode) => ({ ...MODE_INFO[mode], key: prefix + mode })),
+    // The modes' names stay as they are in every language, as their sentences say them
+    choices: MODES.map((mode) => ({ ...MODE_INFO[mode], title: MODE_INFO[mode].name, key: prefix + mode })),
     chosen: prefix + chosen,
     rows: MODE_ROWS,
     columns,
@@ -185,11 +188,10 @@ const COZY_ASIDE = ['difficulty', 'foes', 'nuzlocke', 'quests', 'autohatch', 'au
 const TERMINAL_ONLY = ['images', 'width']
 // The settings of a key item, left out until it is earned
 const EARNED_BY = { bicycle: () => KEY_ITEMS.bicycle.earned() }
-// The settings of a feature the trainer's level opens, left out until then
-const OPENED_BY = { nuzlocke: 'settings', quests: 'quests', autogarden: 'garden', stones: 'bag', autohatch: 'eggs', autoopen: 'bag', map: 'collection' }
 
 // The settings the desktop's tab shows now
 function shownSettings() {
+  // A feature the trainer's level opens keeps its settings out until then, as it does their commands
   const shut = (name) => (OPENED_BY[name] && !isOpen(OPENED_BY[name])) || (EARNED_BY[name] && !EARNED_BY[name]())
   return SETTINGS.filter((row) => !TERMINAL_ONLY.includes(nameOf(row)) && !shut(nameOf(row)) && !(S.cozy && COZY_ASIDE.includes(nameOf(row))) && !hiddenNow(row[0]))
 }

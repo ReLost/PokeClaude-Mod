@@ -26,6 +26,7 @@ import { trainerIdOf } from './gifting.js'
 import { note, tally } from './journaling.js'
 import { tip } from './tips.js'
 import { countUp, restoreSettled } from './saving.js'
+import { markId } from './sessions.js'
 import { toast } from './toasts.js'
 import { bySurface } from '../surface.js'
 import { t } from '../i18n.js'
@@ -170,14 +171,15 @@ export async function saveEggSteps($) {
   $.ui.invalidate('ui.render')
 }
 
-// The Egg's hatch claimed for this session: marked with its token and when, and read back, so of
+// The Egg's hatch claimed for this session: marked with its id and when, and read back, so of
 // two sessions hatching it at once only one does, and never over an Egg a restore brought back.
 // Answers the Egg claimed, or null.
 export async function claimHatch($, egg) {
   if (!(await restoreSettled($))) return null
-  await $.store.set('egg', { ...egg, hatching: S.sessionToken, hatchAt: S.nowMs })
+  const me = await markId($)
+  await $.store.set('egg', { ...egg, hatching: me, hatchAt: S.nowMs })
   const saved = await savedEgg($)
-  return saved?.hatching === S.sessionToken ? saved : null
+  return saved?.hatching === me ? saved : null
 }
 // A hatch claimed longer ago than a hatch takes, as one whose session closed partway leaves,
 // is anyone's to take over
@@ -221,7 +223,7 @@ export function stepHatch($) {
 // then the next Egg waiting in line starts.
 async function hatchEgg($, egg) {
   const kept = await keepCaught($, egg)
-  const gone = (await savedEgg($))?.hatching === S.sessionToken
+  const gone = (await savedEgg($))?.hatching === (await markId($))
   if (gone) await $.store.delete('egg')
   await countUp($, 'hatched')
   const name = egg.variant === 'shiny' ? t('shiny {name}', { name: displayName(egg.mon) }) : displayName(egg.mon)

@@ -39,7 +39,7 @@ what to start with.
 - ✅ **It cheers when your tests pass.** A hop and a green check mark in its bubble.
 - 📈 **It levels up as you ship.** Every answered turn earns XP, and mons evolve at their levels from the games.
 - 🫐 **It needs you too.** Feed it and pet it, or it gets hungry and lonely. Leave it long enough and it faints, and then it runs away.
-- ⚡ **It fights.** 135 moves from gen 1, each with its own pixel animation.
+- ⚡ **It fights.** 140 moves, gen 1's and Outrage, each with its own pixel animation.
 - 🌿 **Wild Pokémon show up.** Your work wears them down, and a Poké Ball catches them. Some come only for a reason of their own, like the rain, a long think, or an old file Claude digs up, and keep the story of how they came. The legendaries take more than luck.
 - 🐛 **A failed command can bring a Bug.** Fix it to wear the Bug out, then catch it.
 - 🥚 **Eggs hatch as you work.** Every tool call that works is a step, and the mon inside is one you haven't caught yet. Its shell tells how rare it is, some hold a baby from gen 2, and one given while you carry one waits its turn.

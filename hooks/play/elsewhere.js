@@ -11,6 +11,7 @@ import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { projectOf } from '../stories.js'
 import { gymOf } from './gyms.js'
+import { markId } from './sessions.js'
 import { toast } from './toasts.js'
 import { t } from '../i18n.js'
 
@@ -41,24 +42,28 @@ async function notableNow($) {
   return { kind: 'wild', name: (wild.variant === 'shiny' ? '✨ ' : '') + displayName(wild.mon), level: wild.level }
 }
 
-// This session's, written while it lasts and taken away once it ends
+// This session's, written while it lasts and taken away once it ends. Another session's, still
+// fresh, keeps its place, as two taking turns would each be told anew every time. Whose is by the
+// session's id, the same across a reload.
 export async function shareStrip($) {
   const now = await notableNow($)
   const saved = await $.store.get(KEY)
-  const mine = saved?.by === S.sessionToken
+  const me = await markId($)
+  const mine = saved?.by === me
   if (!now) {
     if (mine) await $.store.delete(KEY)
     return
   }
+  if (saved && !mine && S.nowMs - saved.at < FRESH_MS) return
   const same = mine && saved.kind === now.kind && saved.name === now.name
   if (same && S.nowMs - saved.at < REFRESH_MS) return
-  await $.store.set(KEY, { ...now, by: S.sessionToken, folder: projectOf(S.cwd), since: same ? saved.since : S.nowMs, at: S.nowMs })
+  await $.store.set(KEY, { ...now, by: me, folder: projectOf(S.cwd), since: same ? saved.since : S.nowMs, at: S.nowMs })
 }
 
 // Another session's, read: shown while fresh, told once in a toast but in Cozy mode
 export async function readElsewhere($) {
   const saved = await $.store.get(KEY)
-  const other = saved && saved.by !== S.sessionToken && typeof saved.at === 'number' && S.nowMs - saved.at < FRESH_MS ? saved : null
+  const other = saved && saved.by !== (await markId($)) && typeof saved.at === 'number' && S.nowMs - saved.at < FRESH_MS ? saved : null
   if (JSON.stringify(other) !== JSON.stringify(S.elsewhere)) {
     S.elsewhere = other
     $.ui.invalidate('ui.render')

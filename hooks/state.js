@@ -190,6 +190,8 @@ export const S = {
   longThoughtDue: false,
   thinkingSince: 0,
   cleanSince: 0,
+  // Whether a call failed in the turn under way, so the turn's end doesn't count it clean
+  turnFailed: false,
   dratiniCame: false,
   oldFileDue: false,
   lastFile: null,

@@ -18,7 +18,7 @@ import { startAttack } from '../motion.js'
 import { displayName } from '../names.js'
 import { nameOf, revivedMeters } from '../records.js'
 import { S } from '../state.js'
-import { hasRunAway, isAsleep, isDead, isDown, isFainted, isFlinching, isGuest, isTuckedIn } from '../status.js'
+import { hasRunAway, isAsleep, isDead, isDown, isFainted, isFlinching, isGuest, isTuckedIn, stripTaken } from '../status.js'
 import { damageOf, fleeingWild, isAtBuddy, isOnStage, newWild, stepWild, WILD_STAY_MS, WORN_OUT_MS } from '../wild.js'
 import { giveItem } from './bag.js'
 import { endGym, gymArrived, gymHit } from './gyms.js'
@@ -307,14 +307,14 @@ export async function bugAfter($, tool, failed) {
     else if (tool === 'Bash' && S.wild.hp > 0) healFoe($)
     return
   }
-  if (!failed || tool !== 'Bash' || !S.bugsOn || S.wild || S.rocketMotto || isTuckedIn() || isAsleep() || isDown() || focusOn()) return
+  if (!failed || tool !== 'Bash' || !S.bugsOn || stripTaken() || isTuckedIn() || isAsleep() || isDown() || focusOn()) return
   const now = await $.clock.now()
   if (now - S.lastBugAt < BUG_GAP_MS || Math.random() >= BUG_ODDS) return
   const dex = await $.store.get('dex')
   const pick = metPick(pickWild(Math.random, wildWith(WILD_BUGS, dex)))
   if (shinyRolled(pick, dex, Math.random)) pick.variant = 'shiny'
   const visit = visitOf(pick)
-  if (!visit || S.wild || S.rocketMotto) return
+  if (!visit || stripTaken()) return
   S.lastBugAt = now
   S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit, bug: true }
 }

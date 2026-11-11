@@ -10,7 +10,7 @@ import { visitNow, wildOf } from '../routes.js'
 import { displayName } from '../names.js'
 import { nameOf } from '../records.js'
 import { S } from '../state.js'
-import { isDown, isTuckedIn } from '../status.js'
+import { isDown, isTuckedIn, stripTaken } from '../status.js'
 import { MON_TYPES } from '../types.js'
 import { isAtBuddy, newWild } from '../wild.js'
 import { visitOf } from './spawning.js'
@@ -43,12 +43,13 @@ async function hookOn($, rod, now, random) {
   if (shinyRolled(pick, dex, random)) pick.variant = 'shiny'
   const visit = visitOf(pick)
   // Jessie and James's motto keeps the strip too
-  if (S.wild || S.claimedPick || S.rocketMotto) return 'taken'
+  if (stripTaken() || S.claimedPick) return 'taken'
   if (!visit) return 'no room'
+  // The strip taken before the wait on the store, so nothing comes between
   S.lastFishAt = now
-  await $.store.set('fishAt', now)
   S.wild = { ...newWild(pick, Math.floor(random() * 0x7fffffff)), ...visit, fished: rod.name }
   callTrainerScene('fish', { rod: rod.name })
+  await $.store.set('fishAt', now)
   return 'hooked'
 }
 
@@ -65,6 +66,7 @@ export async function fishCommand($, wanted) {
   if (S.cozy) return { text: 'Fishing is set aside in Cozy mode.' }
   const rod = wanted ? RODS.find((r) => r.name.toLowerCase() === wanted + ' rod') : rodNow()
   if (!rod) return { text: 'Fish with which rod? old, good, or super.' }
+  if (S.rocketMotto) return { text: 'Wait for Team Rocket to finish their motto.' }
   if (S.wild || S.claimedPick) return { text: 'A wild mon is already here.' }
   if (isTuckedIn() || isDown()) return { text: 'Nothing bites while ' + displayName(S.mon) + " can't fight." }
   const hooked = visitNow() ? await hookOn($, rod, await $.clock.now(), Math.random) : 'none'

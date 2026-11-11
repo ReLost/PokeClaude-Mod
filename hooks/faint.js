@@ -3,8 +3,8 @@
 // or on a face nearly that dark, in the darkest color light enough to show on it. The rest
 // of the frame stays as drawn, and dizzy stars circle over its head.
 
-const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-const luma = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b
+import { channels, luma, paletteOf } from './eyes.js'
+
 const hex = (cs) => '#' + cs.map((c) => Math.round(Math.max(0, Math.min(255, c))).toString(16).padStart(2, '0')).join('')
 // How far an X's brightness sits from the skin's, as for the lids in eyes.js
 const DARKER_X = 48
@@ -19,11 +19,6 @@ const SIDES = [
   [0, -1],
 ]
 
-function paletteOf(palette) {
-  const lumaOf = (letter) => luma(channels(palette[letter.charCodeAt(0) - 97]))
-  const letters = palette.map((_, i) => String.fromCharCode(97 + i)).sort((a, b) => lumaOf(a) - lumaOf(b))
-  return { lumaOf, letters, darkest: letters[0] }
-}
 
 // The skin around an eye box, picked the same way closedEyes picks it
 function skinOf(rows, [bx, by, w, h], { lumaOf, darkest }) {

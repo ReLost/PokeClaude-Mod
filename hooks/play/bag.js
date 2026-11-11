@@ -84,8 +84,22 @@ export async function takeItem($, item) {
   return true
 }
 
-// One turn less of a bonus kept in the store under key, gone at 0; answers the turns left
-export async function spendTurn($, key, turns) {
-  await (turns > 1 ? $.store.set(key, turns - 1) : $.store.delete(key))
-  return turns - 1
+// The turns of a bonus kept in the store under key, changed by change from the turns saved now,
+// gone at 0; answers the turns. One change after another in this session, so a turn spent and a
+// bonus used at once both count.
+let turnWrites = Promise.resolve()
+export function changeTurns($, key, change) {
+  const done = turnWrites.then(async () => {
+    const left = Number(await $.store.get(key)) || 0
+    const turns = Math.max(0, change(left))
+    if (turns !== left) await (turns > 0 ? $.store.set(key, turns) : $.store.delete(key))
+    return turns
+  })
+  turnWrites = done.catch(() => null)
+  return done
+}
+
+// One turn less of a bonus kept under key; answers the turns left
+export function spendTurn($, key) {
+  return changeTurns($, key, (turns) => turns - 1)
 }

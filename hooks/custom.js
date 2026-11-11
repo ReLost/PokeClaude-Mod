@@ -5,12 +5,12 @@
 // Every fetch goes through the get passed in, (url, init) => fetchWithin($, url, init).
 
 import { t } from './i18n.js'
+import { PALETTE_LETTERS } from './constants.js'
 
 const REPO = 'https://api.github.com/repos/jakobhoeg/vscode-pokemon/contents/media'
 const GENS = [1, 2, 3, 4, 5]
 const VARIANTS = ['default', 'shiny']
 const ANIMS = ['idle', 'walk']
-const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 const HEADERS = { Accept: 'application/vnd.github+json', 'User-Agent': 'pokemon-mod' }
 
 export const CUSTOM_PREFIX = 'custom:'
@@ -243,8 +243,8 @@ function buildSprite(sheets) {
       if (c === null) return '.'
       let i = palette.indexOf(c)
       if (i < 0) i = palette.push(c) - 1
-      if (i >= LETTERS.length) throw new Error(`more than ${LETTERS.length} colors`)
-      return LETTERS[i]
+      if (i >= PALETTE_LETTERS.length) throw new Error(`more than ${PALETTE_LETTERS.length} colors`)
+      return PALETTE_LETTERS[i]
     }
     const anims = {}
     for (const a of ANIMS) {

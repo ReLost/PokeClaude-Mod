@@ -15,7 +15,7 @@ import { battleFits, wildAt } from '../layout.js'
 import { knowsMove, levelOf, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { MONS } from '../sprites.js'
-import { inBox, isDown, isFainted, isGone, isHealing, isTuckedIn } from '../status.js'
+import { inBox, isDown, isFainted, isGone, isHealing, isTuckedIn, stripTaken } from '../status.js'
 import { andList } from '../texts.js'
 import { isOpen } from '../trainerlevel.js'
 import { fleeingWild, newWild } from '../wild.js'
@@ -65,7 +65,7 @@ export async function loadGyms($) {
 // with no foe here and your mon free to fight
 export function challengeReady() {
   const gym = nextFoe()
-  if (S.cozy || !isOpen('gyms') || !gym || S.wild || S.evolving || S.choosing || isDown() || topLevel() < gym.opensAt || runWaits(gym)) return null
+  if (S.cozy || !isOpen('gyms') || !gym || stripTaken() || S.evolving || S.choosing || isDown() || topLevel() < gym.opensAt || runWaits(gym)) return null
   return gym
 }
 
@@ -84,7 +84,7 @@ export async function startGym($) {
   // A guest, shown in Free or Cozy mode, takes on no gym nor the Plateau: a mon of your box does
   if (!inBox(S.mon)) return { text: t("{name} is a guest, and a guest can't challenge a gym or the Indigo Plateau. Catch one of its kind first, or show a mon from your box.", { name: nameOf(S.mon) }) }
   if (runWaits(gym)) return { text: t('The Elite Four face only a ready team.') + ' ' + teamShortfall() + ' ' + t('/pokemon party add or remove <mon> changes the party.') }
-  if (S.wild) return { text: t('Finish the battle here first.') }
+  if (stripTaken()) return { text: t('Finish the battle here first.') }
   if (isTuckedIn()) return { text: t('{name} is asleep.', { name: nameOf(S.mon) }) }
   if (isDown() || S.evolving) return { text: t("{name} can't battle right now.", { name: nameOf(S.mon) }) }
   if (!gym.team.every(([mon]) => battleFits(mon, 'default'))) return { text: t('The band is too narrow for a gym battle. Widen it and try again.') }

@@ -15,6 +15,7 @@ import { tip } from './tips.js'
 import { toast } from './toasts.js'
 import { bySurface } from '../surface.js'
 import { itemName, t } from '../i18n.js'
+import { markId } from './sessions.js'
 
 async function savedPresents($) {
   return presentsOf(await $.store.get('presents'))
@@ -86,9 +87,10 @@ export async function claimOpening($, { leftOpening = false } = {}) {
   const presents = await savedPresents($)
   const first = presents[0]
   if (!first || (first.opening ? !openingStale(first) : leftOpening)) return false
-  await $.store.set('presents', [{ ...first, opening: S.sessionToken, openingAt: S.nowMs }, ...presents.slice(1)])
+  const me = await markId($)
+  await $.store.set('presents', [{ ...first, opening: me, openingAt: S.nowMs }, ...presents.slice(1)])
   S.presents = await savedPresents($)
-  return S.presents[0]?.opening === S.sessionToken
+  return S.presents[0]?.opening === me
 }
 
 // The oldest present, as last saved by any session, starts opening
@@ -127,7 +129,7 @@ async function unwrap($, present) {
   const saved = await savedPresents($)
   // Another session marked it since, as one starting while this one opened it does, and
   // that one finds what's inside
-  if (saved[0]?.opening !== S.sessionToken) {
+  if (saved[0]?.opening !== (await markId($))) {
     S.opened = null
     $.ui.invalidate('ui.render')
     return

@@ -6,7 +6,7 @@ import { SPRITES } from './frames.js'
 import { bandRows, homeX, leadFloor } from './layout.js'
 import { dropFor } from './items.js'
 import { FEED_FOOD, FEED_HAPPINESS, meterColumns } from './meters.js'
-import { berrySharers, berrySpan, berryTop, berryWorth, eatTicksOf, fedOwed, letGo, moveTicksFor, newHearts, nextAttackTick, nextJoyHop, stillRising, takeBerry } from './motion.js'
+import { berrySharers, berrySpan, berryTop, dropColumn, berryWorth, eatTicksOf, fedOwed, letGo, moveTicksFor, newHearts, nextAttackTick, nextJoyHop, stillRising, takeBerry } from './motion.js'
 import { friendshipOf, levelOf } from './records.js'
 import { idleBox, MONS, rowsOf } from './sprites.js'
 import { S } from './state.js'
@@ -59,6 +59,8 @@ export const isBuddyNapping = (b) => isBuddyAsleep(b) && b.crew[0]?.x === buddyH
 // Puts a buddy back in its ball, to come out again the next time its row shows
 export function resetBuddy(b) {
   b.crew = joinCrew([], 'buddy-' + b.name, [b.name], (name) => crewVariant(name, null))
+  // A berry given and not eaten yet, its row gone from the band, still pays the feed
+  if (b.food) payBerry(b, b.food)
   b.food = null
   b.hearts = []
   b.attack = null
@@ -146,10 +148,7 @@ export function petBuddy(b) {
 export function feedBuddy(b, berry = takeBerry(b.name)) {
   const m = b.crew[0]
   if (!m) return berry
-  const gap = 3 + Math.floor(Math.random() * 6)
-  const [lowest, highest] = buddyBerrySpan(b)
-  const right = m.x + SPRITES[m.mon].width + gap
-  b.food = { x: Math.max(lowest, Math.min(highest, right <= highest ? right : m.x - gap - BERRY_SIZE)), born: S.tick, eatStart: null, berry }
+  b.food = { x: dropColumn(m.x, SPRITES[m.mon].width, buddyBerrySpan(b)), born: S.tick, eatStart: null, berry }
   return berry
 }
 
@@ -160,14 +159,19 @@ export function buddyBerrySpan(b) {
   return [lo + under, Math.min(b.columns - BERRY_SIZE, hi + under)]
 }
 
+// A buddy's berry paid: the meters it fills, and the lead's half of a share
+function payBerry(b, food) {
+  if (food.fills) S.owed.push(fedOwed(food.fills, berryWorth(food.berry), food.upTo, food.berry.name))
+  if (food.share) S.owed.push({ name: b.name, food: (FEED_FOOD * food.share.times) / 2, happiness: (FEED_HAPPINESS * food.share.times) / 2, upTo: food.share.upTo })
+}
+
 // Once the berry lands it walks over, eats it bite by bite, then hops. A berry that fills
 // its meters pays them once eaten, as the mon's does, and the lead's half its share.
 function stepFood(b, m) {
   const food = b.food
   if (food.eatStart !== null) {
     if (S.tick - food.eatStart < eatTicksOf(food)) return held(m, 1)
-    if (food.fills) S.owed.push(fedOwed(food.fills, berryWorth(food.berry), food.upTo, food.berry.name))
-    if (food.share) S.owed.push({ name: b.name, food: (FEED_FOOD * food.share.times) / 2, happiness: (FEED_HAPPINESS * food.share.times) / 2, upTo: food.share.upTo })
+    payBerry(b, food)
     b.food = null
     return { ...held(m, 1), hopAt: S.tick }
   }

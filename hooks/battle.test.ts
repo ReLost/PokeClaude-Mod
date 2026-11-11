@@ -3,6 +3,9 @@ import { HOUR, inBattle, MINUTE, oakSaid, PANE, run, startedWith, toastsOf } fro
 import { DIFFICULTIES } from './difficulty.js'
 import { foeDamage, hpOf, maxHpOf, withHp } from './hp.js'
 import { S } from './state.js'
+import { aimsAhead } from './attacks.js'
+import { foeMoves } from './encounter.js'
+import { movesOf } from './moves.js'
 
 const FULL = { value: 100, at: 0 }
 // Abra at Lv. 10, 30 HP at most, fed and happy
@@ -188,4 +191,12 @@ test('the welcome asks the difficulty before the partner, Pallet Town lit until 
   expect(saved.difficulty).toBe('indigo')
   expect(await cells()).toEqual(['30 min dim', '3 h lit', '1 min dim', '10 min lit', '3 h dim'])
   expect(await choices()).toEqual([['○ Pallet Town', true], ['● Indigo League', false]])
+})
+
+test('Splash does nothing in a battle: never aimed at a foe, so a Magikarp with only Splash tackles', () => {
+  expect(aimsAhead({ name: 'Splash', effect: 'splash' })).toBe(false)
+  expect(aimsAhead({ name: 'Tackle', effect: 'tackle' })).toBe(true)
+  const known = movesOf('magikarp').filter((move) => move.name === 'Splash')
+  expect(known).toHaveLength(1)
+  expect(foeMoves('magikarp').map((move) => move.name)).not.toContain('Splash')
 })

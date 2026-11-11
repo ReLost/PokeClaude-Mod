@@ -64,17 +64,17 @@ export function attackPose(attack, t) {
 }
 
 // Whether a move plays side on toward a target, staying where it stands. Only those
-// can hit a foe in front of the mon.
+// can hit a foe in front of the mon, but for Splash, which does nothing at all.
 export function aimsAhead(move) {
   const effect = effectOf(move.effect)
-  if (EFFECTS[effect].lands || effect === 'transform') return false
+  if (EFFECTS[effect].lands || effect === 'transform' || effect === 'splash') return false
   return attackPose(prepareAttack(move, { side: 'left', seed: 0, x: 0, home: 0 }), 0).view === 'side'
 }
 
 // The attack's drawing this tick, described in effects/draw.js
 export function attackFrame(attack, t, g) {
   const out = {
-    dots: [], under: [], chars: [], ghosts: [], hidden: false,
+    dots: [], under: [], ghosts: [], hidden: false,
     dx: 0, dy: 0, sx: 1, sy: 1, flipX: false, flipY: false, skew: null, shade: null, shake: [0, 0],
   }
   const spec = EFFECTS[attack.effect]

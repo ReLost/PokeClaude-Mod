@@ -143,7 +143,7 @@ function evolve(out, t, a, g, c) {
   emit(t, { count: 10, gap: 1.3, start: FLASH + 2, life: TWINKLE.length }, (i, life) => {
     const x = g.left - 2 + rnd(a.seed, i, 3) * (g.right - g.left + 4)
     const y = g.top - 1 + rnd(a.seed, i, 4) * (g.bottom - g.top)
-    twinkle(out, x, y, TWINKLE[life], tones, fade > 0.5 ? back : dot)
+    twinkle(out, x, y, TWINKLE[Math.floor(life)], tones, fade > 0.5 ? back : dot)
   })
 }
 

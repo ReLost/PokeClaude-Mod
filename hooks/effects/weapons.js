@@ -1033,7 +1033,7 @@ function wrap(out, t, a, g, c) {
   // The coil reaches out to the target, then reels back in after letting go
   const reach = keys(t, [[5, 0], [WRAP_REACH, 1, easeOut], [WRAP_LET_GO + 3, 1], [41, 0, easeIn]])
   const pts = []
-  const n = Math.ceil(Math.hypot(ex - mx, ey - my) * 1.4)
+  const n = Math.max(1, Math.ceil(Math.hypot(ex - mx, ey - my) * 1.4))
   for (let i = 0; i <= n * reach; i++) {
     const s = i / n
     const wave = Math.sin(s * Math.PI) * Math.sin(s * 9 - t * 0.9) * 1.4

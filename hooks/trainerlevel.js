@@ -24,7 +24,7 @@ export const TRAINER_LEVELS = [
 export const TOP_LEVEL = TRAINER_LEVELS.at(-1).level
 
 export const levelForXp = (xp) => TRAINER_LEVELS.findLast((l) => xp >= l.xp).level
-const opensAt = (feature) => TRAINER_LEVELS.find((l) => l.opens.includes(feature)).level
+export const opensAt = (feature) => TRAINER_LEVELS.find((l) => l.opens.includes(feature)).level
 
 // Whether a feature is open: by the trainer's level, or every one with /pokemon showall, but for
 // Trainer mode, which opens them with the level alone. Until the level is read, as a session
@@ -35,7 +35,7 @@ export const isOpen = (feature) => (S.showAll && !S.trainerMode) || S.trainerLev
 export const OPENED_BY = {
   box: 'collection', dex: 'collection', map: 'collection', travel: 'collection', card: 'card', favorite: 'card', friend: 'card', thanks: 'card', cheer: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
   bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
-  nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection',
+  nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection', party: 'collection',
 }
 // The Trainer level a command waits for, by its first word, or null once it's open
 export const lockedAt = (verb) => (Object.hasOwn(OPENED_BY, verb) && !isOpen(OPENED_BY[verb]) ? opensAt(OPENED_BY[verb]) : null)

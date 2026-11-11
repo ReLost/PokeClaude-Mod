@@ -20,7 +20,7 @@ import { isDown, isFainted, isGone, isPetted, markActive } from '../status.js'
 import { andList, berryTitle } from '../texts.js'
 import { TM_USES, withToolCalls } from '../tms.js'
 import { isOpen } from '../trainerlevel.js'
-import { giveItem, spendTurn } from './bag.js'
+import { changeTurns, giveItem, spendTurn } from './bag.js'
 import { wakeFoe } from './battling.js'
 import { logOnce } from './errors.js'
 import { oakExplains } from './lore.js'
@@ -97,7 +97,7 @@ function wakeRefreshed($) {
   markActive()
   // Rested, it earns more XP for a while, as saved, so a reload keeps it
   S.restedTurns = RESTED_TURNS
-  $.store.set('rested', RESTED_TURNS).catch((err) => logOnce($, err))
+  changeTurns($, 'rested', () => RESTED_TURNS).catch((err) => logOnce($, err))
   smallToast($, t('{name} wakes up refreshed! Well rested, it earns half again the XP for {turns} turns.', { name: nameOf(S.mon), turns: RESTED_TURNS }))
   oakExplains($, 'rested').catch((err) => logOnce($, err))
   note($, 'rested', t('{name} woke up refreshed: half again the XP for {turns} turns', { name: nameOf(S.mon), turns: RESTED_TURNS }), S.mon)
@@ -237,7 +237,9 @@ export async function gainXp($, durationMs) {
   // saves meanwhile isn't written over
   await freshen($, [S.mon, ...buddies])
   if (isDown()) return []
-  const was = levelOf(S.mon)
+  // The mon the turn's XP goes to, as a switch landing while it saves leaves it a buddy or boxed
+  const mon = S.mon
+  const was = levelOf(mon)
   const care = S.needsOn ? careOf(statNow(S.mon, 'food'), statNow(S.mon, 'happiness')) : 1
   const caredFor = !S.needsOn || (statNow(S.mon, 'food') >= CARED_FOR && statNow(S.mon, 'happiness') >= CARED_FOR)
   S.sootheTurns = soothe
@@ -252,13 +254,17 @@ export async function gainXp($, durationMs) {
   }
   for (const name of [S.mon, ...earning]) spendTogether($, name, durationMs)
   await saveStats($, [S.mon, ...earning])
-  if (rested > 0) S.restedTurns = await spendTurn($, 'rested', rested)
-  if (lucky > 0) S.luckyTurns = await spendTurn($, 'lucky', lucky)
-  if (soothe > 0) S.sootheTurns = await spendTurn($, 'soothe', soothe)
+  if (rested > 0) S.restedTurns = await spendTurn($, 'rested')
+  if (lucky > 0) S.luckyTurns = await spendTurn($, 'lucky')
+  if (soothe > 0) S.sootheTurns = await spendTurn($, 'soothe')
   if (lucky > 0 || soothe > 0) $.ui.invalidate('ui.render')
-  for (const name of earning) buddyGrew($, name, levels.get(name))
-  monGrew($, was)
-  return [S.mon, ...earning]
+  for (const [name, from] of [[mon, was], ...levels]) {
+    // Evolved or released while the turn saved, its record is gone, and it grew nothing here
+    if (!S.stats[name]) continue
+    if (name === S.mon) monGrew($, from)
+    else buddyGrew($, name, from)
+  }
+  return [mon, ...earning]
 }
 
 // A turn spent with you, on show or as a buddy, in the mon's diary: its time, the turn, the

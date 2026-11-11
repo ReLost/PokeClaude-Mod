@@ -200,7 +200,7 @@ function softboiled(out, t, a, g, c) {
 
   // Hearts drift up beside the body, left and right in turn
   emit(t, { count: 6, gap: 2.6, start: BOIL_OPEN + 1, life: 15 }, (i, life, f) => {
-    if (f > 0.75 && life % 2) return
+    if (f > 0.75 && Math.floor(life) % 2) return
     const side = i % 2 ? 1 : -1
     const beside = (side > 0 ? g.right - 1 : g.left - 4) + side * rnd(a.seed, i, 3) * 3
     const x = clamp(beside, 0, g.columns - 5) + (Math.floor(life / 4) % 2)

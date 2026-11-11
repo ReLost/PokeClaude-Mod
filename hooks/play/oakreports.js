@@ -9,6 +9,7 @@ import { ROUTES, wildOf } from '../routes.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { MON_TYPES, TYPES } from '../types.js'
+import { weekOf } from '../weekly.js'
 import { oakTells } from './guide.js'
 import { claimed } from './saving.js'
 import { t } from '../i18n.js'
@@ -30,12 +31,10 @@ function missingHint(dex) {
 const hintWords = (type, place) =>
   !type ? '' : ROUTES[place] ? t(' Not many {type} types caught yet: try {place}.', { type, place: ROUTES[place].icon + ' ' + ROUTES[place].name }) : t(' Not many {type} types caught yet.', { type })
 
-// The week as Monday's day key, Monday to Sunday in local time
+// The week's Monday at midnight in local time, the week as weekOf keys it
 const mondayOf = (ms) => {
-  const day = new Date(ms)
-  day.setHours(0, 0, 0, 0)
-  day.setDate(day.getDate() - ((day.getDay() + 6) % 7))
-  return day.getTime()
+  const [year, month, date] = weekOf(dayKey(ms)).split('-').map(Number)
+  return new Date(year, month - 1, date).getTime()
 }
 // The answered turn of the week's first day of work the call comes on: the 1st to 5th, the
 // same in every session, by the week

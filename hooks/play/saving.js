@@ -8,6 +8,7 @@ import { note } from './journaling.js'
 import { panesChanged, tabsChanged, tabsShowing } from './panes.js'
 import { toast } from './toasts.js'
 import { t } from '../i18n.js'
+import { markId } from './sessions.js'
 
 // Mark a mon in the Pokédex as last saved by any session, so two sessions marking at once
 // lose a mark at worst. One read during a restore, or across one, isn't written over it.
@@ -236,11 +237,12 @@ async function keepJoined($, merged, names) {
 // A backup put back: the saves under way land first, none is asked for until it's done, and
 // the records waiting are dropped, as the backup's take their place
 // A claim among the open sessions on what key names, as two may reach the same reward at once:
-// this session's token written and read back, so of two claiming together one mostly wins.
+// this session's id written and read back, so of two claiming together one mostly wins.
 // Answers whether this session holds it.
 export async function claimed($, key) {
-  await $.store.set(key, { by: S.sessionToken, at: S.nowMs })
-  return (await $.store.get(key))?.by === S.sessionToken
+  const me = await markId($)
+  await $.store.set(key, { by: me, at: S.nowMs })
+  return (await $.store.get(key))?.by === me
 }
 
 export async function holdRecords() {

@@ -1,6 +1,15 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.84.3
+  "An evolution ending just as your open sessions synced could lose the mon from your save; its record now always moves over to the evolved form.":
+    "Ewolucja kończąca się akurat wtedy, gdy Twoje otwarte sesje się synchronizowały, mogła usunąć mona z zapisu; teraz jego rekord zawsze przechodzi na wyewoluowaną formę.",
+  "Needs, foes, quests, and the difficulty changed in one session now reach your other open sessions within seconds, so a need turned off never makes the mon faint elsewhere.":
+    "Potrzeby, walki z dzikimi, questy i poziom trudności zmienione w jednej sesji docierają teraz do pozostałych otwartych sesji w kilka sekund, więc wyłączone potrzeby nigdzie już nie doprowadzą mona do omdlenia.",
+  "Your trainer's rod and cheer no longer hold your mon away from its spot, so a hooked mon always walks in and a battle never stalls.":
+    "Wędka i doping Twojego trenera nie trzymają już mona z dala od jego miejsca, więc złowiony mon zawsze wychodzi na scenę, a walka nigdy nie staje.",
+  "Many smaller fixes: Lucky Egg and Soothe Bell turns kept when used mid-turn, a Rare Candy never spent for nothing, a buddy picked once however often pressed, a day counted once in your year in review, the birthday in Settings kept, the Journal set aside in Cozy mode, and Splash hurting no one.":
+    "Wiele mniejszych poprawek: tury Lucky Egg i Soothe Bell nie przepadają, gdy użyjesz ich w trakcie tury, Rare Candy nigdy nie idzie na marne, buddy jest wybrany raz, choćby przycisk wcisnąć kilka razy, dzień liczy się raz w podsumowaniu roku, urodziny w Ustawieniach się nie gubią, Dziennik jest odłożony w trybie Cozy, a Splash nikogo nie rani.",
   // 0.84.2
   "With more than one session open, the Today strip says what another has worth a look: a wild mon of a kind you haven't caught, a legend, a shiny, one of the story's, or a trainer's battle, with a toast the first time (none in Cozy mode).":
     "Gdy masz otwartą więcej niż jedną sesję, pasek Dzisiaj mówi, co ciekawego jest w innej: dziki mon gatunku, którego jeszcze nie masz, legenda, shiny, mon z fabuły albo walka z trenerem, a za pierwszym razem także toast (w Cozy bez niego).",

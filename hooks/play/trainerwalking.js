@@ -245,6 +245,9 @@ function startWalk() {
   }
   const call = S.trainerCalls.find((called) => called.kind === 'fish') ?? S.trainerCalls[0]
   if (!call || busyFor(call)) return
+  // The rod once its bite's mon has set off in, which waits for the mon at home: held where it
+  // stood by you, it would keep the bite waiting for good
+  if (call.kind === 'fish' && !isOnStage(S.wild)) return
   const waiting = S.trainerCalls.filter((called) => called !== call)
   const stop = stopFor(call)
   if (stop === null) return

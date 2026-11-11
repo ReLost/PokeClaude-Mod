@@ -170,6 +170,7 @@ function introMusic({ Box, Link, Text }) {
 function stepBody(elements, columns) {
   if (S.welcomeStep === 'oak') return [introMusic(elements), modeChoice(elements, { client: 'welcome-mode', prefix: 'welcome-mode-', chosen: welcomeMode(), columns }), next(elements)]
   if (S.welcomeStep === 'open') return [openChoice(elements, columns), next(elements)]
+  if (S.welcomeStep === 'name' && clientsDown()) return [elements.Text({ dimColor: true, children: [t(NAME_HINT)] }), next(elements)]
   if (S.welcomeStep === 'name') return [elements.Client({ key: clientKey('trainer-name'), module: '../name-client.js', props: { frame: FRAME_GREY, placeholder: t('Your name'), skip: t('Skip'), submit: t('save') } })]
   if (S.welcomeStep === 'look') return lookBody(elements, [{ key: nextKey(), label: t('Next ▸'), variant: 'primary', frame: FRAME_GREY }], 'welcome-look-')
   if (S.welcomeStep === 'difficulty') return [difficultyChoice(elements, columns, 'welcome-difficulty'), next(elements)]

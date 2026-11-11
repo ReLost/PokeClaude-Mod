@@ -10,6 +10,7 @@ import { KUDOS, kudosCode, readKudos } from '../kudos.js'
 import { CODE_DAYS, dayNumber, openedCodesOf, readCode } from '../mystery.js'
 import { nameOf } from '../records.js'
 import { S } from '../state.js'
+import { changeTurns } from './bag.js'
 import { addBond, friendNumbered } from './bonds.js'
 import { trainerIdOf } from './gifting.js'
 import { t } from '../i18n.js'
@@ -81,9 +82,7 @@ async function openOne($, typed) {
   if (opened.some((r) => r.code === found.code)) return { text: t('You opened that one already.') }
   await $.store.set('kudosOpened', [...opened, { code: found.code, on: today }])
   // Added up to a Soothe Bell's turns, never cutting more left from bells
-  const left = Number(await $.store.get('soothe')) || 0
-  const turns = Math.max(left, Math.min(SOOTHE_TURNS, left + KUDOS_TURNS))
-  await $.store.set('soothe', turns)
+  const turns = await changeTurns($, 'soothe', (left) => Math.max(left, Math.min(SOOTHE_TURNS, left + KUDOS_TURNS)))
   S.sootheTurns = turns
   S.comfortUntil = S.tick + HEART_TICKS
   S.hopStart = S.tick

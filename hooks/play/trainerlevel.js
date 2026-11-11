@@ -5,7 +5,7 @@ import { TICK_MS } from '../constants.js'
 import { tierEgg } from '../egg.js'
 import { S } from '../state.js'
 import { TRAINER_KEYS, trainerXp } from '../card.js'
-import { levelForXp, levelWords, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
+import { levelForXp, levelWords, opensAt, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
 import { logOnce } from './errors.js'
 import { cozyNews, levelNews, oakTells } from './guide.js'
 import { givenEgg } from './hatching.js'
@@ -40,7 +40,6 @@ export async function loadTrainer($) {
 // level was saved between them as it first loads, its mode known, so hears from Professor Oak
 // of its Bag and its Journal, once; one counting its level for the first time hears of nothing,
 // as with every level
-const opensAt = (feature) => TRAINER_LEVELS.find((l) => l.opens.includes(feature)).level
 export async function tellBagMoved($, levelWasSaved) {
   // Cozy mode, which sets the Bag aside, leaves it to tell once Cozy ends
   if (S.cozy || (await $.store.get('bagMoved')) === true) return

@@ -6,6 +6,15 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.84.3',
+    items: [
+      "An evolution ending just as your open sessions synced could lose the mon from your save; its record now always moves over to the evolved form.",
+      "Needs, foes, quests, and the difficulty changed in one session now reach your other open sessions within seconds, so a need turned off never makes the mon faint elsewhere.",
+      "Your trainer's rod and cheer no longer hold your mon away from its spot, so a hooked mon always walks in and a battle never stalls.",
+      "Many smaller fixes: Lucky Egg and Soothe Bell turns kept when used mid-turn, a Rare Candy never spent for nothing, a buddy picked once however often pressed, a day counted once in your year in review, the birthday in Settings kept, the Journal set aside in Cozy mode, and Splash hurting no one.",
+    ],
+  },
+  {
     version: '0.84.2',
     items: [
       "With more than one session open, the Today strip says what another has worth a look: a wild mon of a kind you haven't caught, a legend, a shiny, one of the story's, or a trainer's battle, with a toast the first time (none in Cozy mode).",

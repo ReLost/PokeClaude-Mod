@@ -53,8 +53,10 @@ export function withDayFolded(year, day) {
 // A year's tally to start counting on the day since: the catches of that year before since
 // the Pokédex tells, every catch of a mon first caught then if none came later, else its
 // first, the shinies first caught then, and the special mons whose story it keeps. The
-// catches from since on come with the days' tallies.
-export function seededYear(dex, yearNumber, since) {
+// catches from since on come with the days' tallies. A year after one counted, as lastYear,
+// is counted from its first day, whenever its first tally comes.
+export function seededYear(dex, yearNumber, firstDay, lastYear = null) {
+  const since = lastYear?.year === yearNumber - 1 ? yearNumber + '-01-01' : firstDay
   const [y, m, d] = since.split('-').map(Number)
   const before = (at) => typeof at === 'number' && new Date(at).getFullYear() === yearNumber && at < new Date(y, m - 1, d).getTime()
   const entries = Object.entries(dex && typeof dex === 'object' ? dex : {}).filter(([, e]) => isCaught(e))
@@ -73,7 +75,7 @@ export function yearView(save, yearNumber) {
   const kept = [save.year, save.lastYear].find((y) => y && typeof y === 'object' && y.year === yearNumber) ?? null
   const day = save.day && typeof save.day === 'object' && typeof save.day.day === 'string' ? save.day : null
   if (!day || yearOfDay(day.day) !== yearNumber) return kept
-  return withDayFolded(kept ?? seededYear(save.dex, yearNumber, day.day), day).year
+  return withDayFolded(kept ?? seededYear(save.dex, yearNumber, day.day, save.lastYear), day).year
 }
 
 // The mons first caught in yearNumber, in Pokédex order, as the Pokédex has them

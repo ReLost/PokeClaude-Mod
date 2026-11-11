@@ -51,6 +51,8 @@ const finished = (q) => q.done >= q.goal
 function questAfter(q, event, detail) {
   if (finished(q)) return q
   if (q.kind === 'clean' && event === 'failed') return { ...q, done: 0 }
+  // The turn a call failed in ends no clean turn
+  if (q.kind === 'clean' && detail === 'failed') return q
   if (QUESTS[q.kind].on !== event) return q
   if (q.kind === 'catchType' && !MON_TYPES[dexKey(detail)]?.includes(q.type)) return q
   if (q.kind === 'pets') {

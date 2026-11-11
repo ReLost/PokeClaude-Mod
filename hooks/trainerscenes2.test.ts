@@ -4,7 +4,7 @@ import { pane, startedWith as buddyStarted } from '../tests/buddy.ts'
 import { BERRIES, BERRY_SIZE, PACZEK } from './art.js'
 import { buddyRows, newBuddy, stepBuddies } from './buddy.js'
 import { dayKey } from './journal.js'
-import { bandRows, foeName, gapRightOf, homeX, wildAt } from './layout.js'
+import { bandRows, foeName, gapRightOf, homeX, isHome, wildAt } from './layout.js'
 import { drawScene } from './band.js'
 import { SPRITES } from './frames.js'
 import { leavePane, sceneMoved } from './play/panes.js'
@@ -18,6 +18,7 @@ import { heldBerryTop, ROD_COLORS, STAYS, walkAt, walkInTicksOf, walkRows, walkS
 import { callFeedWalk, callForCaught, callTrainerScene, callTrainerWalk, FEED_WALK_GAP_MS, FEED_WALK_ODDS, stepTrainerWalk } from './play/trainerwalking.js'
 import { fishCommand, reelIn } from './play/fishing.js'
 import { displayName } from './names.js'
+import { isOnStage, stepWild } from './wild.js'
 
 const MINUTE = 60 * 1000
 // The feed walk's hour is kept for the session, so each test here feeds a day after the last
@@ -346,11 +347,25 @@ async function reeledAt(roll: number) {
   await reelIn($, () => roll)
 }
 
+// Ticks on as the scene does, the mon, your walk, and the bite's mon, till the bite's mon has set
+// off in or ticks have passed
+function tickTillBiteSetsOff(ticks = 2000) {
+  for (let k = 0; k < ticks && !isOnStage(S.wild); k++) {
+    step()
+    stepTrainerWalk()
+    S.wild = stepWild(S.wild, { tick: S.tick, atHome: isHome() && !S.attack, at: wildAt(), stayTicks: 4800 }).wild
+  }
+}
+
 test('a bite brings you over with a fishing rod, its line down to the water, till the bite is over', async () => {
   await reeledAt(0)
   expect(S.wild).toMatchObject({ fished: 'Old Rod' })
   expect(kinds()).toEqual(['fish'])
   expect(S.trainerCalls[0]).toMatchObject({ rod: 'Old Rod' })
+  // Not before its mon has set off in
+  stepTrainerWalk()
+  expect(S.trainerWalk).toBeNull()
+  tickTillBiteSetsOff()
   stepTrainerWalk()
   // The hooked mon taking the mon's left, you stand left of it, reeling it in, no more than a
   // quarter of you behind it
@@ -374,6 +389,22 @@ test('a bite brings you over with a fishing rod, its line down to the water, til
   for (; S.trainerWalk && S.tick < start + 4000; S.tick++) stepTrainerWalk()
   expect(S.trainerWalk).toBeNull()
   S.wild = null
+})
+
+test('a bite while the mon is off pacing on a wide strip lets it go home, so its mon walks in and you come with the rod', async () => {
+  await reeledAt(0)
+  Object.assign(S, { columns: 90, working: true, wander: true, lastActive: S.tick })
+  S.x = homeX() - 25
+  tickTillBiteSetsOff()
+  expect(S.wild.phase).not.toBe('calling')
+  expect(isHome()).toBe(true)
+  for (let k = 0; k < 20 && !S.trainerWalk; k++) {
+    step()
+    stepTrainerWalk()
+  }
+  expect(S.trainerWalk).toMatchObject({ kind: 'fish' })
+  S.wild = null
+  S.trainerWalk = null
 })
 
 test('a bite shows a red "!" over the rod\'s tip as you arrive, the rod jerks up at each tug, and the rod is drawn in front of the mons', () => {
@@ -417,6 +448,7 @@ test('/pokemon fish, with debug on, hooks a bite now on the rod in hand or the o
   expect((await fishCommand($, 'golden')).text).toMatch(/^Fish with which rod\?/)
   expect((await fishCommand($, 'super')).text).toBe(displayName(S.wild.mon) + ' bites on the Super Rod!')
   expect(S.wild).toMatchObject({ fished: 'Super Rod' })
+  tickTillBiteSetsOff()
   stepTrainerWalk()
   expect(S.trainerWalk).toMatchObject({ kind: 'fish', rod: 'Super Rod' })
   const drawn = colorsOf(standing(S.trainerWalk, 20))
@@ -474,6 +506,7 @@ test('no bite, no rod, and a rod called with no bite on is let go', async () => 
 test("the rod comes ahead of a scene still waiting, and a bite in a buddy's row brings none", async () => {
   await reeledAt(0)
   S.trainerCalls = [{ kind: 'levelup', at: S.nowMs }, ...S.trainerCalls]
+  tickTillBiteSetsOff()
   stepTrainerWalk()
   expect(S.trainerWalk).toMatchObject({ kind: 'fish' })
   expect(S.trainerCalls.map((c) => c.kind)).toEqual(['levelup'])
