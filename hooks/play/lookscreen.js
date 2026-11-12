@@ -6,7 +6,7 @@ import { BIG_TRAINER_SIZE, choicesOpen, LOOK_PARTS, trainerSvg, TYPE_COLORS, typ
 import { S } from '../state.js'
 import { bigNpcSvg, NPC_SIZE } from '../npc-art.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from './buttons.js'
-import { isNewChoice, lookMade, PRESETS_MOST, sameLook } from './looking.js'
+import { capColorWorn, isNewChoice, lookMade, newChoices, PRESETS_MOST, sameLook } from './looking.js'
 import { builtInPresets, nextToEarn, outfitsEarned } from './outfits.js'
 import { t, typeName } from '../i18n.js'
 
@@ -24,7 +24,6 @@ const SECTIONS = [
   ['✨', 'Extras', ['extra', 'pin']],
 ]
 // The cap's color, which a scarf and mittens wear too, shown only while something wears it
-const capColorWorn = (look) => look.cap !== 'none' || look.extra === 'scarf' || look.extra === 'mittens'
 
 // A choice's label: a gold Type Medal's color by its type's name, never through t, where 'Ghost'
 // is the Pokémon Tower's ghost; any other by its words, the part told, as the Cap's Party is a
@@ -122,6 +121,16 @@ function nextSection({ Box, Text }) {
   return [Box({ flexDirection: 'column', gap: 1, children: [Text({ bold: true, children: [t('NEXT TO EARN')] }), Box({ flexDirection: 'column', children: next.map(line) })] })]
 }
 
+// While choices are new, how many, and a button marking them all seen at once, rather than each
+// worn in turn
+function seenRow(elements) {
+  const { Box, Text } = elements
+  const fresh = newChoices().length
+  if (fresh === 0) return []
+  const button = buttonsClient(elements, 'look-seen', [{ key: 'look-seen', label: t('✔ Mark all as seen'), frame: FRAME_GREY }])
+  return [Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [Text({ children: [t('✨ {n} new to try', { n: fresh })] }), button] })]
+}
+
 // The creator in its tab, Professor Oak above it, and the presets and what's next to earn under it
 export function lookScreen(elements) {
   const { Box, Svg, Text } = elements
@@ -133,6 +142,7 @@ export function lookScreen(elements) {
     paddingX: 1,
     children: [
       Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [oak, says] }),
+      ...seenRow(elements),
       ...lookBody(elements, [{ key: 'look-keep', label: t('💾 Keep as preset'), frame: FRAME_GREY }, { key: 'look-done', label: t('✔ Done'), variant: 'primary', frame: FRAME_GREY }]),
       presetsSection(elements),
       ...nextSection(elements),

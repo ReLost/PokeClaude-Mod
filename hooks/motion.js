@@ -45,6 +45,8 @@ const awaitedFood = () => (S.food?.carried && S.visitor?.buddy ? null : S.food)
 function idleTarget() {
   if (awaitedFood()) return S.food.eatStart === null && !S.food.carried && berryLanded() ? foodTarget() : S.x
   if (isAsleep() || isHopping() || isPetted() || (trainerOver() && !inBattleWalk())) return S.x
+  // A party mon or a friend's partner come out where it stands, it walks back right of them
+  if (S.x < leadFloor()) return leadFloor()
   // A buddy come over to play finds it at home, the ball between them, or for hide-and-seek
   // where there's room behind it
   if (S.visitor?.buddy && !leadWild()) return S.visitor.leadAt ?? homeX()
@@ -318,6 +320,8 @@ export function step() {
   if (awaitedFood()) return stepFood()
   if (stepTrick()) return
   if (S.working) markActive()
+  // A spot picked before the party mons came out, left of their columns, is given up
+  if (S.wanderTarget !== null && S.wanderTarget < leadFloor()) S.wanderTarget = null
   planWander()
   hopForJoy()
   if (S.tick % moveTicks() !== 0) return

@@ -87,20 +87,22 @@ export async function learnMove($, name, move, from) {
 // A tired mon wakes with a hop
 function wakeRefreshed($) {
   if (S.wild?.asleep) wakeFoe($, 'stirs as the room empties')
-  const wasTired = S.tiredness > 0
+  const tired = S.tiredness
   S.tiredness = 0
   S.yawnUntil = 0
   S.nextYawnAt = null
   S.compactHinted = false
-  if (!wasTired) return
+  if (tired === 0) return
   S.hopStart = S.tick
   markActive()
-  // Rested, it earns more XP for a while, as saved, so a reload keeps it
-  S.restedTurns = RESTED_TURNS
-  changeTurns($, 'rested', () => RESTED_TURNS).catch((err) => logOnce($, err))
-  smallToast($, t('{name} wakes up refreshed! Well rested, it earns half again the XP for {turns} turns.', { name: nameOf(S.mon), turns: RESTED_TURNS }))
+  // Rested, it earns more XP for a while, the longer the more tired it was, as saved, so a
+  // reload keeps it
+  const turns = RESTED_TURNS[tired]
+  S.restedTurns = turns
+  changeTurns($, 'rested', () => turns).catch((err) => logOnce($, err))
+  smallToast($, t('{name} wakes up refreshed! Well rested, it earns half again the XP for {turns} turns.', { name: nameOf(S.mon), turns }))
   oakExplains($, 'rested').catch((err) => logOnce($, err))
-  note($, 'rested', t('{name} woke up refreshed: half again the XP for {turns} turns', { name: nameOf(S.mon), turns: RESTED_TURNS }), S.mon)
+  note($, 'rested', t('{name} woke up refreshed: half again the XP for {turns} turns', { name: nameOf(S.mon), turns }), S.mon)
   $.ui.invalidate('ui.render')
 }
 
@@ -224,7 +226,8 @@ async function payOwed($, gains) {
 // An answered turn earns XP, scaled by care, and each buddy out earns BUDDY_XP_SHARE of it.
 // A level-up toasts the new level once, and an evolution it reaches is due for the mon.
 // Gives the mons that spent the turn with you, for the day's tally.
-const RESTED_TURNS = 10
+// The rested turns by how tired the mon was: past 60%, 80%, and 95% of the context
+const RESTED_TURNS = [0, 5, 10, 15]
 const RESTED_XP = 1.5
 // A turn spent cared for, both meters at CARED_FOR or more, and each level grown bring the
 // mon closer, and each level a buddy grows brings that buddy closer.
@@ -232,7 +235,7 @@ const CARED_FOR = 50
 export async function gainXp($, durationMs) {
   S.nowMs = await $.clock.now()
   const buddies = S.buddies.filter(canShowBuddy).map((b) => b.name)
-  // Well rested, after a compact woke it, it earns half again the XP for RESTED_TURNS turns
+  // Well rested, after a compact woke it, it earns half again the XP for the turns RESTED_TURNS gives
   const rested = Number(await $.store.get('rested')) || 0
   // A Lucky Egg used doubles it for LUCKY_TURNS turns, and a Soothe Bell the friendship
   // In Cozy mode, with items set aside, their turns wait for another mode

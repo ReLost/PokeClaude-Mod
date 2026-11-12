@@ -88,10 +88,16 @@ test("the welcome's Back goes to the step before, past those the way to play lea
   // Oak's greeting, the first step, has none, and has the theme to play in the background
   expect(await labelsIn(view, 'welcome-next')).toEqual(['Next ▸'])
   const links = async () => nodesOf(await view.drawn()).filter((n) => n.type === 'Link').map((n) => propsOf(n))
-  expect(await links()).toEqual([{ href: 'https://www.youtube.com/watch?v=JuYeHPFR3f0', label: '▶ Pokémon Intro' }])
+  expect(await links()).toEqual([
+    { href: 'https://www.youtube.com/watch?v=JuYeHPFR3f0', label: '▶ Pokémon Intro' },
+    { href: 'https://www.youtube.com/watch?v=28IlKlu57yg', label: '▶ Another take' },
+  ])
   // Each language with its own
   await view.press({ key: 'setting:language pl', in: 'welcome-language' })
-  expect(await links()).toEqual([{ href: 'https://www.youtube.com/watch?v=ferXnJM0GI8', label: '▶ Pokémon Intro' }])
+  expect(await links()).toEqual([
+    { href: 'https://www.youtube.com/watch?v=ferXnJM0GI8', label: '▶ Pokémon Intro' },
+    { href: 'https://www.youtube.com/watch?v=q_7U7POeknI', label: '▶ Inna wersja' },
+  ])
   await view.press({ key: 'setting:language en', in: 'welcome-language' })
   await view.press({ key: 'welcome-mode-free', in: 'welcome-mode' })
   await view.press({ key: 'welcome-next-oak', in: 'welcome-next' })

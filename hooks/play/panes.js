@@ -2,6 +2,8 @@
 // that open behind the mon's, the pane's width, the trees the tabs keep between redraws and
 // when they draw again, and the picture grid they share.
 
+import { hasKey } from '../keyitems.js'
+import { legendRows, radarMarks } from './legends.js'
 import { hpOf } from '../hp.js'
 import { partyList } from '../team.js'
 import { BUBBLE_SPAN } from '../art.js'
@@ -323,7 +325,7 @@ export const tabsShowing = (key) => Object.keys(TAB_KEYS).filter((id) => TAB_KEY
 // each draw sends them all to the desktop anew. However quiet, they draw again as the hour
 // turns, for what time alone changes: a day turning over, or day and night at 6:00 and 18:00.
 const TAB_KEYS = {
-  [DEX_PANE_ID]: ['dex', 'route', 'trip', 'tour', 'stats'],
+  [DEX_PANE_ID]: ['dex', 'route', 'trip', 'tour', 'stats', 'legendTrail'],
   [BOX_PANE_ID]: ['stats', 'dex', 'released', 'tradesOut', 'quests', 'buddies', 'partyPicks', 'favorite', 'bag'],
   [PARTY_PANE_ID]: ['stats', 'partyPicks', 'partyAgents', 'buddies', 'bag', 'buddyBonds'],
   [BAG_PANE_ID]: ['bag', 'stats', 'quests'],
@@ -334,7 +336,7 @@ const TAB_KEYS = {
   [YEAR_PANE_ID]: ['journal', 'stats', 'day', 'year', 'lastYear'],
   [CARD_PANE_ID]: CARD_KEYS,
   [FRIENDS_PANE_ID]: ['friends', 'giftCode', 'bonds', 'redeemed', 'trainer', 'favorite', 'stats', 'dex', 'gyms', 'trainerLevel'],
-  [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex'],
+  [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex', 'legendTrail'],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],
   // The creator's presses draw it again
@@ -530,9 +532,9 @@ export async function dexPaneProps($, fit) {
   const dex = saved && typeof saved === 'object' ? saved : {}
   // The map of the routes once turned on, but not in Cozy mode, which sets it aside, and its
   // legend when open, taking their length of the page's budget
-  const map = S.mapOn && !S.cozy ? mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex(), known: (i) => S.toured.has(i) }) : null
-  const legend = map && S.mapLegendOpen ? mapLegendSvg() : null
-  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - drawnLength(map) - drawnLength(legend))
+  const map = S.mapOn && !S.cozy ? mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex(), known: (i) => S.toured.has(i), legends: radarMarks(dex) }) : null
+  const legend = map && S.mapLegendOpen ? mapLegendSvg(hasKey('radar')) : null
+  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - drawnLength(map) - drawnLength(legend), S.dexShow)
   S.dexFirsts = page.firsts
   S.dexFirst = page.firsts[page.page]
   // The mon of the day under the goals, its cell marked
@@ -542,5 +544,7 @@ export async function dexPaneProps($, fit) {
   const place = S.cozy ? null : placeLine(dex)
   // Each type's species caught, as its Type Medal counts them, but not in Cozy mode
   const types = S.cozy ? null : typeMedals(dex)
-  return { ...page, daily: monOfDay(dex, now), goals: daily ? [...page.goals, daily] : page.goals, place, map, types, dex }
+  // The legends as the Legend Radar tells them, but not in Cozy mode
+  const legends = S.cozy || !hasKey('radar') ? null : legendRows(dex)
+  return { ...page, daily: monOfDay(dex, now), goals: daily ? [...page.goals, daily] : page.goals, place, map, types, legends, dex }
 }

@@ -37,8 +37,9 @@ what to start with.
 - ❓ **It tells you when Claude needs you.** A blue "?" while Claude asks you something or waits for a plan's approval, and a red "!" when a turn has waited a while for your word.
 - 💦 **It flinches when a tool fails.** A shake and a sweat drop, so you notice.
 - ✅ **It cheers when your tests pass.** A hop and a green check mark in its bubble.
-- 📈 **It levels up as you ship.** Every answered turn earns XP, and mons evolve at their levels from the games. A `/compact` wakes a tired mon refreshed, and a boost at work shows under its level with a green ↑: 💤 rested, 🥚 a Lucky Egg, 🔔 a Soothe Bell, each with its turns left.
+- 📈 **It levels up as you ship.** Every answered turn earns XP, and mons evolve at their levels from the games. A `/compact` wakes a tired mon refreshed, the more tired the longer, and a boost at work shows under its level with a green ↑: 💤 rested, 🥚 a Lucky Egg, 🔔 a Soothe Bell, each with its turns left.
 - 🎀 **Your work earns ribbons.** Builder for 1000 edits, Explorer for 1000 reads and searches, and Tester for 500 test runs with Claude, beside the ribbons of the game.
+- 🔥 **Your streak counts workdays.** A weekend off never breaks it, and a weekend day you do work counts, so there's no need to sit down on a Sunday.
 - 🫐 **It needs you too.** Feed it and pet it, or it gets hungry and lonely. Leave it long enough and it faints, and then it runs away.
 - ⚡ **It fights.** 140 moves, gen 1's and Outrage, each with its own pixel animation.
 - 🌿 **Wild Pokémon show up.** Your work wears them down, and a Poké Ball catches them. Some come only for a reason of their own, like the rain, a long think, or an old file Claude digs up, and keep the story of how they came. The legendaries take more than luck.
@@ -65,7 +66,7 @@ In Free mode any of the 151 may be your partner, legends too: under the three th
 lists them all, as the Pokédex does, and the one you click stands in a gold frame with its
 button to choose it. ◂ Back in the top left corner takes you a step back, keeping what you
 picked, and on the desktop his first page has a ▶ Pokémon Intro button, the theme to play in
-the background. Once your partner is chosen, his last word fits the way you play.
+the background, with another take on it beside. Once your partner is chosen, his last word fits the way you play.
 
 Cozy mode's welcome is short: from Oak's greeting straight to your partner, any of the 151 as
 in Free mode, your trainer's look rolled for you, and no name, difficulty, or birthday asked,
@@ -99,7 +100,8 @@ scene is your mons' alone.
 
 New clothes, hairstyles, and accessories come as you play: from Trainer levels, gym leaders,
 the story, your Pokédex, the journey, the year's holidays, and friends. Professor Oak tells you
-of each, and the creator shows what's nearest to earn next.
+of each, the creator marks each new choice with a ✨ till you wear it, or till ✔ Mark all as
+seen clears them all at once, and it shows what's nearest to earn next.
 
 ### Three ways to play
 
@@ -157,13 +159,14 @@ type: embers for Fire, rising bubbles for Water, a Ghost fading to half, snowfla
 
 A new save starts with your mon alone. Everything you do earns Trainer XP, and each level opens
 something new, with an emblem that grows along. `/pokemon trainer` lists every level and what
-it opens, and the Today strip, or `/pokemon today`, names what the next one brings. On the
+it opens, and the Today strip, or `/pokemon today`, names what the next one brings, as a bar on
+the Trainer Card and in Settings does with the XP left. On the
 desktop what a level opens stands in a gold frame until you first see it: a tab's button
 until you open the tab, and a setting, marked ✨ New, until you close Settings with it in
 view, as one a search or a folded section hid stays new. What one session has seen, the others
 have seen too.
 
-The top level, 10, opens the Challenge. The leaders you've beaten take a rematch once a day each,
+Lv. 10 opens the Challenge. The leaders you've beaten take a rematch once a day each,
 and the Elite Four and the Champion too once you're Champion, their mons fully evolved at five
 levels over your best mon, each win bringing an item, and a win against every one the Rematch
 Master Ribbon. The Battle Tower runs battle after battle
@@ -173,6 +176,13 @@ and your best streak on the Trainer Card with a ribbon at 10, 25, and 50. Both w
 tab, its button marked (!) while a Tower run goes on, and between a
 run's battles the next one, with your streak and best under it, a Potion, and a way out wait over the scene, as at the Plateau. Cozy
 mode sets them aside with the gyms.
+
+Past the Challenge, Trainer levels go on to 20, each bringing a look rather than a feature: the
+Green, Silver, and Crystal card themes at 11, 14, and 17, a gold rim, a halo, and gems for your
+emblem at 12, 15, and 18, neon clothes at 13, a Master Ball pin at 16, pastels at 19, and at 20
+the Pokémon Master emblem, rainbow sparkles round it, and the title on your Trainer Card. Levels
+reached together are told together, in one toast and one word from Professor Oak, and wild mons
+grow no stronger past Lv. 10.
 
 ### Professor Oak
 
@@ -185,7 +195,8 @@ turn right under your mon, Got it bringing the next; while your mon is on the de
 💬 beside its ⇧ counts what waits. The first time something happens, like the rain, a Bug, a
 bite on the line, a wild mon's first hit, your rival's first battle, or a mon ready to be a
 buddy, he tells you once what it means, and each tab greets a new trainer with a word on what
-it's for. In Cozy mode his news moves on by itself after a few minutes.
+it's for. In Cozy mode his news moves on by itself after a few minutes. With more news waiting,
+his row says how many, and ✔ Got all is done with them at once.
 
 Early each week he calls about the week gone by: the kinds you caught, your Pokédex's count,
 and a hint of what's still missing and where to look. As your Pokédex passes 10, 25, 50, 75,
@@ -217,8 +228,14 @@ scenery stands behind your mon and its buddies, its wild mons turn up more often
 places have more: a legend, water to fish in, a night sky of their own, or someone blocking the
 road. Days off skip nothing, as only the days you work move you on. Along the way, key items
 come with your badges, the species you catch, the story, and your streak of work: better balls,
-rods, HMs, and a Bicycle, each told by Professor Oak as it comes, the Bicycle with what it does
-and how Settings puts it away, its helmet after. `/pokemon map` lists the
+rods, HMs, a Bicycle, and a Legend Radar, each told by Professor Oak as it comes, the Bicycle with what it does
+and how Settings puts it away, its helmet after. Oak tells you the day before the journey reaches a
+legend's place, and a legend comes in a flash and a shake, sparkles in its color around it. The
+Trainer Card keeps a Legends section, each with the day it was caught and how it came, and a
+ribbon for the three birds and one for all five. The Legend Radar, with your first legend met, tells more as you learn more:
+a rumor of each legend at first, then its place on the map and in the Pokédex once the journey
+reaches it or Oak tells of it, then its name and every way it comes once you meet it, and the
+Today strip tells when one is near. `/pokemon map` lists the
 places, and a map of Kanto shows in the Pokédex or its own Map tab, a place you haven't worked
 a day at yet under fog, its name and its mons unknown, its card telling only how many days of
 work till the journey reaches it. The night sky has the moon
@@ -262,10 +279,12 @@ side by side and Meowth pops up between them.
 
 Now and then a wild mon walks in. Your work fights it for you, and once it's worn out, a Poké
 Ball catches it. A few mons come only for a reason of their own. The Pokédex keeps track of
-the 151, and each day one you haven't caught yet is the mon of the day, turning up more often.
+the 151, showing all of them, only those still to catch, or only those caught, and each day
+one you haven't caught yet is the mon of the day, turning up more often. The Box's button counts
+the mons in it that can evolve now, like 📦 Box ✨ 2.
 A middle form, like Ivysaur or Kadabra, comes wild only once you've caught its first form.
 The wild mons grow with you: the higher your Trainer level, the stronger the ones you meet, up to
-Lv. 15 to 18 at the top Trainer level, 10, and they join your box at the level you met them.
+Lv. 15 to 18 from Trainer Lv. 10 on, and they join your box at the level you met them.
 
 ### Eggs
 
@@ -380,7 +399,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `party up <mon>`, `party down <mon>`, `party auto`, `party picked` | Order the picks, or let the box's best come out again, or pick them yourself |
 | `party assign <agent> <mon>`, `party unassign <agent>` | Send the same mon out for every subagent of a type, like `explore`, or stop |
 | `favorite [mon]` | Pick the mon your Trainer Card shows |
-| `card [name]`, `card simple`, `card png`, `card theme <color>` | Save your Trainer Card as a web page, full or simple, or the simple one as a picture to paste anywhere, its frame red, blue, yellow, gold, or default; on the desktop the 🪪 Card tab shows it simple, offering the pick of the partner it shows while none is picked (`favorite` changes it after), every achievement, ribbon, and Type Medal with how far along it is, each kind folded under its title till you open it and marked ✨ while it holds something new, picks its frame, opens the full one, and saves either into `~/.claude/pokemon-photos/trainer-cards`, and its 📂 opens `~/.claude/pokemon-photos`, the photos and the cards together |
+| `card [name]`, `card simple`, `card png`, `card theme <color>` | Save your Trainer Card as a web page, full or simple, or the simple one as a picture to paste anywhere, its frame red, blue, yellow, gold, or default, and green, silver, and crystal from Trainer Lv. 11, 14, and 17; on the desktop the 🪪 Card tab shows it simple, offering the pick of the partner it shows while none is picked (`favorite` changes it after), every achievement, ribbon, and Type Medal with how far along it is, each kind folded under its title till you open it and marked ✨ while it holds something new, picks its frame, opens the full one, and saves either into `~/.claude/pokemon-photos/trainer-cards`, and its 📂 opens `~/.claude/pokemon-photos`, the photos and the cards together |
 | `trade <mon>`, `trade import <code>` | Send a mon to a friend as a code, or bring one in; a trade evolution happens as it arrives |
 | `release <mon>`, `release undo [mon]` | Release a mon, so it starts over; it waits a week to be brought back |
 | `list` | Every mon name |
@@ -437,7 +456,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `autogarden` | Plant and pick the garden for you |
 | `autoevolve`, `stones` | Evolve at its level on its own, and a button for a stone's evolution |
 | `bugs`, `events`, `weather` | Bugs from failed commands, the calendar's events, and the sky behind the scene |
-| `wander`, `emoji`, `size`, `monsize`, `images`, `motion` | How the mon moves and how it is drawn; `monsize large\|big\|medium\|small` caps how big it grows on the desktop |
+| `wander`, `emoji`, `size`, `monsize`, `images`, `motion` | How the mon moves and how it is drawn; `monsize large\|big\|medium\|small` caps how big it grows on the desktop (medium by default) |
 | `pane`, `width [n]`, `width auto` | Move the mon to a pane beside the transcript, and set its width, or let it fit the mon |
 | `sync` | The same mon in every open session |
 | Ctrl+X Ctrl+A | Collapse or expand the band (Claude Code's own binding) |

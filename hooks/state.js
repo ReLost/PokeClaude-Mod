@@ -55,6 +55,10 @@ export const S = {
   travelPick: null,
   // The Pokédex tab's progress by type shown, saved
   dexTypesOpen: false,
+  // The Pokédex tab's legends shown, the Legend Radar's, saved
+  dexLegendsOpen: false,
+  // The Pokédex's mons shown: 'all', 'missing', or 'caught'
+  dexShow: 'all',
   // The map's legend shown under it, saved
   mapLegendOpen: false,
   // The Card tab's sections unfolded: achievements, ribbons, medals, saved
@@ -197,6 +201,11 @@ export const S = {
   turnFailed: false,
   turnTests: 0,
   dratiniCame: false,
+  // Test runs passing in a row, the heat wave they bring till, and the birds the day's rain, heat
+  // wave, or focus session brought, as last synced or rolled here
+  passStreak: 0,
+  heatUntil: 0,
+  birdsDue: [],
   // The night this session last told a full moon in the Journal, as moon.js keys it
   moonTold: null,
   // Whether Oak's offer of a first buddy was made from this session, so it's looked for no more
@@ -336,7 +345,7 @@ export const S = {
   emojiOn: false,
   // The band's size from /pokemon size, a key of SIZES
   size: 'large',
-  monSize: 'big',
+  monSize: 'medium',
   // How smoothly the scene moves, from /pokemon motion, a key of MOTIONS
   motion: 'balanced',
   autoEvolve: false,
@@ -450,7 +459,15 @@ export const S = {
   // What the key items are earned by: the species caught, the best streak of days, and the
   // Master Ball thrown already
   caughtCount: 0,
+  // The legends met and caught, as the dex has them, for the Legend Radar and Oak's word
+  legendDex: { seen: [], caught: [] },
+  // The legends whose place is known, as saved under legendTrail
+  legendTrail: [],
+  // The days of the journey the legends rest for after one came, as saved under legendRest
+  legendRest: 0,
   streakBest: 0,
+  // Whether this session asked Professor Oak to tell of the streak's weekends, once a run is on
+  streakLoreAsked: false,
   masterBallsUsed: 0,
   // The Trader's trade asked about, { key, until }, its Yes shown till then
   npcTradeAsk: null,

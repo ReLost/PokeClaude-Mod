@@ -7,7 +7,7 @@ import { COZY_SETTINGS, currentMode, MODE_INFO, MODE_ROWS, MODES } from '../mode
 import { S } from '../state.js'
 import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
 import { GYMS } from '../gyms.js'
-import { isOpen, OPENED_BY, roadmapLines, TRAINER_LEVELS } from '../trainerlevel.js'
+import { isOpen, levelProgress, OPENED_BY, roadmapLines, TRAINER_LEVELS } from '../trainerlevel.js'
 import { doesNow, hiddenNow, SETTINGS } from '../texts.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons, restoreAsked } from './buttons.js'
 import { isNewOption, seeOptions, settingOption } from './newoptions.js'
@@ -288,6 +288,7 @@ export function settingsScreen(elements, columns, health = null) {
   // grey one until reached, and what the levels open, a word each, one still shut locked
   const reached = S.trainerLevel ?? 1
   const [level] = roadmapLines(reached, S.trainerXp)
+  const progress = levelProgress(reached, S.trainerXp)
   const emblem = (at, px, crowned = false, laurel = false) => Svg({ source: emblemSvg(at, at > reached, crowned, laurel), alt: t('Trainer emblem') + ', Lv. ' + at, width: EMBLEM_WIDTH * px, height: EMBLEM_HEIGHT * px })
   const unlock = (l) => ([icon, word]) => Text({ dimColor: l.level > reached, children: [(l.level > reached ? '🔒 ' : icon + ' ') + t(word) + (l.level > reached ? ' Lv. ' + l.level : '')] })
   const tiers = Box({ flexDirection: 'row', flexWrap: 'wrap', gap: 1, children: TRAINER_LEVELS.map((l) => emblem(l.level, 1)) })
@@ -300,7 +301,7 @@ export function settingsScreen(elements, columns, health = null) {
         paddingLeft: 2,
         flexDirection: 'column',
         gap: 1,
-        children: [Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [emblem(reached, 4, Object.keys(S.gyms).length === GYMS.length, S.league.fame.length > 0), Text({ bold: true, children: [level] })] }), tiers, unlocks],
+        children: [Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [emblem(reached, 4, Object.keys(S.gyms).length === GYMS.length, S.league.fame.length > 0), Box({ flexDirection: 'column', flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: [level] }), ...(progress ? [Text({ dimColor: true, children: [progress] })] : [])] })] }), tiers, unlocks],
       }),
     ],
   })

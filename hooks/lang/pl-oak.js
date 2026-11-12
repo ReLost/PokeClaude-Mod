@@ -20,6 +20,28 @@ const BUG = 'A Bug crawled out of a failed command! Each command that works hits
 const BUG_PL = 'Z nieudanego polecenia wypełzł Bug! Każde udane polecenie go rani, a każde nieudane leczy. Osłab go, a potem złap.'
 
 export const PL_OAK = {
+  // A legend come at its place
+  '{name}, a legendary mon! One like it comes once in a long while: wear it out, then throw the best ball you have.':
+    '{name}, legendarny mon! Taki trafia się raz na długi czas: osłab go i rzuć najlepszym ballem, jaki masz.',
+  // A heat wave of passing tests
+  'A heat wave! Your work is on fire. Something fiery stirs in weather like this.':
+    'Upał! Twoja praca aż płonie. W taką pogodę budzi się coś ognistego.',
+  // The streak's weekends
+  "Your streak counts your days of work. A weekend off never breaks it, so rest easy, and a Saturday or Sunday you do sit down to work counts too.":
+    'Twój streak liczy dni pracy. Weekend bez pracy nigdy go nie przerywa, więc odpoczywaj spokojnie, a sobota czy niedziela, w którą jednak usiądziesz do pracy, też się liczy.',
+  // The legendary mons: Oak's word of the one ahead, and the Legend Radar
+  "A Legend Radar, for the legend you met! It marks where the legendary mons live on the map, lists each in the Pokédex with when and where it may come, and the Today strip tells when one is near.":
+    "Radar legend za spotkaną legendę! Zaznacza na mapie, gdzie mieszkają legendarne mony, wypisuje każdego w Pokédexie z tym, kiedy i gdzie może przyjść, a pasek Today mówi, gdy któryś jest w pobliżu.",
+  "A Legend Radar, for the legend you met! /pokemon dex lists each legendary mon with when and where it may come, and /pokemon today tells when one is near.":
+    "Radar legend za spotkaną legendę! /pokemon dex wypisuje każdego legendarnego mona z tym, kiedy i gdzie może przyjść, a /pokemon today mówi, gdy któryś jest w pobliżu.",
+  "Tomorrow the journey comes to {place}. They say something legendary lives there…":
+    "Jutro podróż dotrze do miejsca {place}. Podobno mieszka tam coś legendarnego…",
+  "with the first legendary mon you meet":
+    "z pierwszym spotkanym legendarnym monem",
+  "Shows where the legendary mons live and when they may come: on the map, in the Pokédex, and in the Today strip":
+    "Pokazuje, gdzie mieszkają legendarne mony i kiedy mogą przyjść: na mapie, w Pokédexie i w pasku Today",
+  'Tomorrow the journey comes to {place}, where {mon} was seen. Keep working there, and it may come!':
+    'Jutro podróż dotrze do miejsca {place}, gdzie mieszka {mon}. Pracuj tam, a może się pojawić!',
   // Oak offering the first buddy
   '{name} is Lv. {level}, strong enough to be your buddy! As a buddy it walks beside {lead} in a row of its own, plays with it, and helps it in battle.':
     '{name} ma Lv. {level} i jest dość silny, by zostać Twoim buddy! Jako buddy będzie chodzić obok {lead} w swoim rzędzie, bawić się z nim i pomagać mu w walce.',
@@ -254,10 +276,10 @@ export const PL_OAK = {
   // A special mon, and how each comes
   'A wild {name}! It {how}.': 'Dziki {name}! {told}.',
   'Comes in the rain, now and then': 'Przychodzi czasem w deszczu',
-  "Comes in Winter's snow, now and then": 'Przychodzi czasem w śniegu podczas Zimy',
-  "Comes with New Year's fireworks, now and then": 'Przychodzi czasem z fajerwerkami na Nowy Rok',
-  'Comes once every 1500 answered turns': 'Przychodzi raz na 1500 tur z odpowiedzią',
-  'Comes once every other mon is caught, or in Cerulean Cave after the Hall of Fame': 'Przychodzi, gdy złapiesz wszystkie inne mony, albo w Cerulean Cave po Hall of Fame',
+  'Comes now and then in the calm after deep focus': 'Przychodzi czasem w ciszy po głębokim skupieniu',
+  'Comes in a heat wave, now and then': 'Przychodzi czasem w upale',
+  'Comes once in a great many answered turns': 'Przychodzi raz na bardzo wiele odpowiedzi',
+  'Shows itself only to the very best trainers': 'Pokazuje się tylko najlepszym z najlepszych trenerów',
   'Comes to sleep in the way when the context is nearly full': 'Przychodzi spać na drodze, gdy kontekst jest prawie pełny',
   'Comes when Claude first uses a new MCP tool or skill': 'Przychodzi, gdy Claude pierwszy raz użyje nowego narzędzia MCP albo skilla',
   'Comes after Claude thinks for over a minute': 'Przychodzi, gdy Claude myśli dłużej niż minutę',
@@ -300,7 +322,19 @@ export const PL_OAK = {
   'A scarf': 'Szalik',
   "A scarf for the road, in your cap's color.": 'Szalik na drogę, w kolorze Twojej czapki.',
   'Gold and silver': 'Złoto i srebro',
-  'The top Trainer level! Gold and silver for your clothes.': 'Najwyższy poziom trenera! Złoto i srebro dla Twoich ubrań.',
+  'Trainer Lv. 10! Gold and silver for your clothes.': 'Poziom trenera 10! Złoto i srebro dla Twoich ubrań.',
+  'Lime, magenta, and cyan': 'Limonkowy, purpurowy i błękitny',
+  'Lime, magenta, and cyan for your clothes, with your Trainer level.': 'Limonkowy, purpurowy i błękitny dla Twoich ubrań, razem z poziomem trenera.',
+  'A Master Ball pin': 'Przypinka z Master Ballem',
+  'A Master Ball pin, for a Trainer of your level.': 'Przypinka z Master Ballem dla trenera na Twoim poziomie.',
+  'Mint, lavender, and peach': 'Miętowy, lawendowy i brzoskwiniowy',
+  'Mint, lavender, and peach for your clothes, with your Trainer level.': 'Miętowy, lawendowy i brzoskwiniowy dla Twoich ubrań, razem z poziomem trenera.',
+  // The Trainer levels past the Challenge's, told together
+  'Trainer Lv. {level}! New for you: {rewards}.': 'Poziom trenera {level}! Nowe dla Ciebie: {rewards}.',
+  "Trainer Lv. {level}! New for you: {rewards}. Your Trainer Card and your trainer's look have them.":
+    'Poziom trenera {level}! Nowe dla Ciebie: {rewards}. Znajdziesz je na Karcie trenera i w wyglądzie Twojego trenera.',
+  'Trainer Lv. {level}! New for you: {rewards}. /pokemon card theme and /pokemon look have them.':
+    'Poziom trenera {level}! Nowe dla Ciebie: {rewards}. Wypróbujesz je przez /pokemon card theme i /pokemon look.',
   "Brock's look is yours: his steady squint, and his style as a preset.": 'Wygląd Brocka jest Twój: jego spokojnie zmrużone oczy i jego styl jako preset.',
   "Misty's look is yours: her side ponytail, suspenders, and her style as a preset.": 'Wygląd Misty jest Twój: jej boczny kucyk, szelki i jej styl jako preset.',
   "Lt. Surge's look is yours: his camo, and his style as a preset.": "Wygląd Lt. Surge'a jest Twój: jego moro i jego styl jako preset.",

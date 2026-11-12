@@ -200,6 +200,15 @@ export const PL_STORY = {
   'Tower Master': 'Mistrz Wieży',
   'Tower Legend': 'Legenda Wieży',
   'Win {n} battles in a row in the Battle Tower': 'Wygraj {n} walk z rzędu w Battle Tower',
+  // The legendary mons' ribbons and the card's section
+  'Legendary Birds': 'Legendarne ptaki',
+  'Catch the {n} legendary birds': 'Złap {n} legendarne ptaki',
+  'Legend Hunter': 'Łowca legend',
+  'Catch all {n} legendary mons': 'Złap wszystkie {n} legendarnych monów',
+  'Legends · {done} / {total}': 'Legendy · {done} / {total}',
+  'caught {date}': 'złapany {date}',
+  'seen, not caught yet': 'widziany, jeszcze nie złapany',
+  'not met yet': 'jeszcze nie spotkany',
   'Battle Tower': 'Battle Tower',
   'best streak {n}': 'najlepsza seria {n}',
   // A rematch's and the Tower's words after the battle, and a result another session got to first

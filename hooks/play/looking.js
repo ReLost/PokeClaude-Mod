@@ -73,6 +73,21 @@ export async function saveLook($) {
 
 // An outfit's choice earned and never worn yet, marked new in the creator
 export const isNewChoice = (part, value) => isOutfitChoice(part, value) && !S.looksTried.includes(part + ':' + value)
+// Whether the cap's color shows, as the creator offers it: worn on a cap, a scarf, or mittens
+export const capColorWorn = (look) => look.cap !== 'none' || look.extra === 'scarf' || look.extra === 'mittens'
+// Every one of them the creator shows, like "cap:shiny"
+export const newChoices = () =>
+  LOOK_PARTS.filter(([part]) => part !== 'capColor' || capColorWorn(lookMade()))
+    .flatMap(([part, , choices]) => choicesOpen(part, choices, outfitsEarned()).filter(([value]) => isNewChoice(part, value)).map(([value]) => part + ':' + value))
+
+// Every new choice counted as tried, so none is marked new any more, worn or not
+async function seeAllChoices($) {
+  const fresh = newChoices()
+  if (fresh.length === 0) return
+  S.looksTried = [...new Set([...S.looksTried, ...fresh])]
+  await $.store.set('looksTried', S.looksTried)
+  tabsChanged([LOOK_PANE_ID])
+}
 
 // The creator opened in its tab, in front; a look rolled to start from is saved at once, so
 // closing it untouched keeps it
@@ -107,7 +122,8 @@ async function forgetPreset($, index) {
 
 // A press in the creator, in its turn: look-done closes it, look-random rolls a new look,
 // look-keep keeps it as a preset, look-wear-<n> and look-forget-<n> wear or drop a preset,
-// look-wear-<id> wears a preset built in, and look-<part>-<value> picks a part
+// look-wear-<id> wears a preset built in, look-seen marks every new choice seen, and
+// look-<part>-<value> picks a part
 export function pressLook($, key) {
   return lookInTurn(() => pressNow($, key))
 }
@@ -121,7 +137,10 @@ async function pressNow($, key) {
   }
   const [part, ...value] = key.slice('look-'.length).split('-')
   if (part === 'forget') await forgetPreset($, Number(value[0]))
-  else if (part === 'keep') {
+  else if (part === 'seen') {
+    await readLook($)
+    await seeAllChoices($)
+  } else if (part === 'keep') {
     await readLook($)
     await keepPreset($)
   } else {

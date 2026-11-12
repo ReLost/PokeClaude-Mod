@@ -1,6 +1,8 @@
 // The tabs beside the mon's pane on the desktop, drawn: What's new, the Garden, Settings, the
 // Pokédex, the year in review, the Box, the Bag, and the Journal, most kept between redraws.
 
+import { hasKey } from '../keyitems.js'
+import { legendsCaught, radarMarks } from './legends.js'
 import { buddyNamed } from '../buddy.js'
 import { boxOf, CARD_KEYS, unlocksOf } from '../card.js'
 import { dexKey } from '../dex.js'
@@ -12,7 +14,7 @@ import { dayKey, filteredJournal, JOURNAL_FILTERS, journalDays, journalOf, journ
 import { displayName } from '../names.js'
 import { pagesWithin } from '../pages.js'
 import { stillSvg } from '../paint.js'
-import { cellLength, dexGrid, PAGE_BUDGET, pageFit } from '../pokedex.js'
+import { cellLength, DEX_SHOW_WORDS, DEX_SHOWS, dexGrid, PAGE_BUDGET, pageFit } from '../pokedex.js'
 import { questLines, questsOf } from '../quests.js'
 import { nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
@@ -136,6 +138,15 @@ function challengeCard(elements, coming, ready) {
   })
 }
 
+// The Legend Radar's legends, each with where and when it may come, under a title that folds them
+// away, as they start
+function legendSection(elements, rows, dex) {
+  const { Box, Text } = elements
+  const fold = buttonsClient(elements, 'dex-legends-fold', [{ key: 'dex-legends-fold', label: (S.dexLegendsOpen ? '▾ ' : '▸ ') + t('Legends: {caught} of {total} caught', { caught: legendsCaught(dex), total: rows.length }), plain: true, bold: true }])
+  if (!S.dexLegendsOpen) return [fold]
+  return [fold, Box({ flexDirection: 'column', paddingLeft: 2, children: rows.map((line) => Text({ children: [line] })) })]
+}
+
 // The Pokédex's species caught of each type, as a bar and a count beside its Type Medal, under
 // a title that folds them away, as they start
 const TYPE_BAR = 12
@@ -174,7 +185,7 @@ function mapElement(elements, source, tab) {
   const layer = clientsDown() ? [] : [Client({ key: clientKey('map-spots-' + tab), module: '../map-client.js', width: '100%', height: '100%', props })]
   const map = Box({ flexDirection: 'column', position: 'relative', children: [Svg({ source, alt: t('Map of Kanto') }), Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: layer })] })
   const fold = buttonsClient(elements, 'dex-legend-fold-' + tab, [{ key: 'dex-legend-fold', label: (S.mapLegendOpen ? '▾ ' : '▸ ') + t('What the marks on the map mean'), plain: true, bold: true }])
-  const legend = S.mapLegendOpen ? [Svg({ source: mapLegendSvg(), alt: t('What the marks on the map mean') })] : []
+  const legend = S.mapLegendOpen ? [Svg({ source: mapLegendSvg(hasKey('radar')), alt: t('What the marks on the map mean') })] : []
   return Box({ flexDirection: 'column', children: [map, fold, ...legend] })
 }
 
@@ -453,7 +464,11 @@ export function registerTabs(on) {
     const grid = dexGrid(e.props.bodyColumns, roomUnderIntro(e))
     const page = await dexPaneProps($, pageFit(grid))
     const picked = page.entries.find((m) => m.key === S.dexPicked)
-    const rows = pictureGrid(elements, page.entries.map((m) => ({ ...m, lines: [m.label + (m.key === page.daily ? ' 🌟' : '')] })), grid.across, 'dex')
+    const rows = page.entries.length > 0
+      ? pictureGrid(elements, page.entries.map((m) => ({ ...m, lines: [m.label + (m.key === page.daily ? ' 🌟' : '')] })), grid.across, 'dex')
+      : Text({ dimColor: true, children: [t(S.dexShow === 'missing' ? 'Every kind is caught!' : 'None caught yet.')] })
+    // All of them, those still to catch, or those caught
+    const shows = buttonsClient(elements, 'dex-filter', radioButtons(DEX_SHOWS.map((show) => ({ key: 'dex-filter-' + show, label: t(DEX_SHOW_WORDS[show]) })), 'dex-filter-' + S.dexShow))
     const arrows = buttonsClient(elements, 'dex-pager', [
       { key: 'dex-prev', label: '◀', plain: true },
       { key: 'dex-next', label: '▶', plain: true },
@@ -474,11 +489,13 @@ export function registerTabs(on) {
         Text({ children: [page.head] }),
         ...diploma,
         ...page.goals.map((line) => Text({ dimColor: true, children: [line] })),
+        shows,
         rows,
         Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: [t('Page {n} of {total}', { n: page.page + 1, total: page.pages })] })] }),
         Box({ flexDirection: 'column', children: entry.map((line) => Text({ children: [line] })) }),
         ...show,
         ...(page.types ? typeProgress(elements, page.types) : []),
+        ...(page.legends ? legendSection(elements, page.legends, page.dex) : []),
         ...(page.place ? [sectionBreak(elements, '🗺 KANTO', e.props.bodyColumns), Text({ children: [page.place] })] : []),
         // The map here with Fast Travel under it, or a button that opens them in a tab of their own
         ...(page.map ? [mapElement(elements, page.map, 'dex'), ...travelSection(elements, page.dex, 'dex', e.props.bodyColumns)] : []),
@@ -554,7 +571,7 @@ export function registerTabs(on) {
       children: [
         Text({ bold: true, children: ['🗺 Kanto'] }),
         Text({ children: [placeLine(dex)] }),
-        mapElement(elements, mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex(), known: (i) => S.toured.has(i) }), 'map'),
+        mapElement(elements, mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex(), known: (i) => S.toured.has(i), legends: radarMarks(dex) }), 'map'),
         ...travelSection(elements, dex, 'map', e.props.bodyColumns - 2),
       ],
     }))

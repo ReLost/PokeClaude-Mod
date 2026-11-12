@@ -28,6 +28,13 @@ export const dexKey = (mon) => BASE_FORM[mon] ?? mon
 export const dexNumber = (mon) => DEX.indexOf(dexKey(mon)) + 1
 
 export const LEGENDARY = ['articuno', 'zapdos', 'moltres', 'mewtwo', 'mew']
+// The three legendary birds: the first round of Kanto, till every place is worked a day at, lets
+// two of them be caught, the third coming once it's done
+export const BIRDS = ['articuno', 'zapdos', 'moltres']
+const FIRST_ROUND_BIRDS = 2
+export const birdHeldBack = (mon, dex, firstRound) => firstRound && BIRDS.includes(mon) && !isCaught(dex?.[mon]) && BIRDS.filter((key) => isCaught(dex?.[key])).length >= FIRST_ROUND_BIRDS
+// The legends met, seen or caught, and caught, as the dex has them
+export const legendDexOf = (dex) => ({ seen: LEGENDARY.filter((key) => dex?.[key] && typeof dex[key] === 'object'), caught: LEGENDARY.filter((key) => isCaught(dex?.[key])) })
 
 // Rare mons and everything they evolve into
 const RARE = [
@@ -84,9 +91,11 @@ export const encounterOf = (mon, level = startLevel(mon)) => ({ mon, variant: 'd
 // a Caterpie met is still one
 const WILD_LEAD = 5
 const WILD_SPREAD = 3
+// The Trainer levels past the Challenge's bring looks alone, the wild mons as strong as at it
+const WILD_TOP_TRAINER = 10
 export function metLevel(key, trainerLevel, random) {
   const evolvesAt = Math.min(...evolutionsOf(key).map((e) => e.level ?? Infinity))
-  const wanted = trainerLevel + WILD_LEAD + Math.floor(random() * (WILD_SPREAD + 1))
+  const wanted = Math.min(trainerLevel, WILD_TOP_TRAINER) + WILD_LEAD + Math.floor(random() * (WILD_SPREAD + 1))
   return Math.max(startLevel(key), Math.min(wanted, evolvesAt - 1))
 }
 

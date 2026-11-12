@@ -104,8 +104,10 @@ export const gapRightOf = (name) => Math.max(0, homeGap() - RIGHT_GAP[name][S.va
 export const homeXOf = (name) => Math.max(0, S.columns - SPRITES[name].width - gapRightOf(name))
 export const homeX = () => homeXOf(S.mon)
 export const isHome = () => S.x >= homeX()
-// The lead keeps to the strip right of the party mons' columns
-export const leadFloor = () => Math.min(S.crewWidth, homeX())
+// The lead keeps to the strip right of the party mons' columns while a party mon, its ball, or a
+// friend's partner is there, and walks the whole strip otherwise, as a buddy does its row
+const sharesStrip = () => S.crew.length > 0 || S.party.length > 0 || Boolean(S.visitor && !S.visitor.buddy)
+export const leadFloor = () => (sharesStrip() ? Math.min(S.crewWidth, homeX()) : 0)
 
 // The strip edge behind a mon aiming at side, where it backs up to before the move
 export const edgeBehind = (side) => (side === 'left' ? homeX() : leadFloor())
@@ -237,6 +239,8 @@ export function smallZoom() {
 export const workTurnX = () => Math.max(leadFloor(), Math.min(homeX(), stripColumns() - BUBBLE_SPAN - 1 - WALK_HEAD_RIGHT[S.mon][S.variant]))
 
 // Keep the sprite inside the strip, right of any party mons
+// Within the strip, a lead left of the party mons' columns as one comes out walking back right of
+// them rather than jumping there
 export function clampX() {
-  S.x = Math.max(leadFloor(), Math.min(homeX(), S.x))
+  S.x = Math.max(0, Math.min(homeX(), S.x))
 }

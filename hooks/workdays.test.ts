@@ -54,8 +54,8 @@ test('a hundred days in a row make the next Egg found shiny', async ($, hooks) =
 test('the Trainer Card tells the run as it stands, and the best', () => {
   const at = new Date(2026, 10, 4, 12).getTime()
   const html = cardHtml({ streak: { run: 3, best: 7, last: '2026-11-03' } }, at)
-  expect(html).toContain('<dt>Work streak</dt><dd>3 days, best 7</dd>')
-  expect(cardHtml({ streak: { run: 3, best: 7, last: '2026-10-30' } }, at)).toContain('<dd>0 days, best 7</dd>')
+  expect(html).toContain('<dt>Work streak</dt><dd>3 days, best 7 · a weekend off never breaks it</dd>')
+  expect(cardHtml({ streak: { run: 3, best: 7, last: '2026-10-30' } }, at)).toContain('<dd>0 days, best 7 · a weekend off never breaks it</dd>')
   expect(cardHtml({}, at)).not.toContain('Work streak')
 })
 

@@ -2,7 +2,7 @@
 // fresh, and counted.
 
 import { RESTORED_KEY, restoredOf, restoringOf } from '../backups.js'
-import { caughtCountOf, DEX, dexKey, hasShinyCharm, isCaught, mergedDexEntry } from '../dex.js'
+import { caughtCountOf, DEX, dexKey, hasShinyCharm, isCaught, legendDexOf, mergedDexEntry } from '../dex.js'
 import { S } from '../state.js'
 import { note } from './journaling.js'
 import { panesChanged, tabsChanged, tabsShowing } from './panes.js'
@@ -25,6 +25,7 @@ export async function markDex($, key, patch) {
   // The Settings tab's save check counts the mons caught, so it's read again
   S.saveHealth = null
   S.caughtCount = caughtCountOf(dex)
+  S.legendDex = legendDexOf(dex)
   panesChanged()
   if (hasShinyCharm(dex) && !hasShinyCharm(saved)) {
     toast($, t('✨ Every Pokémon but Mew caught! Professor Oak gives you the Shiny Charm: shiny Pokémon turn up three times as often.'))
@@ -61,6 +62,7 @@ export async function forgetCaught($, key) {
   dex[key] = { seen: dex[key].seen ?? dex[key].caught }
   await $.store.set('dex', dex)
   S.caughtCount = caughtCountOf(dex)
+  S.legendDex = legendDexOf(dex)
   panesChanged()
   return true
 }

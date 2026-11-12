@@ -13,7 +13,8 @@ import { markActive } from './status.js'
 import { projectOf } from './stories.js'
 import { endAgent } from './team.js'
 import { chargedWild, WILD_TURNS } from './wild.js'
-import { clearSky, failedCall, isDownpour, isRaining } from './weather.js'
+import { clearSky, failedCall, isDownpour, isRaining, isSnowing, testsFailed, testsPassed } from './weather.js'
+import { heatUp, rainBegan } from './play/birds.js'
 import { oakExplains } from './play/lore.js'
 import { logOnce } from './play/errors.js'
 import { callTrainerWalk } from './play/trainerwalking.js'
@@ -153,12 +154,13 @@ function comfortOrCheer(failed) {
 // A test run that passes, and a commit or a push that works, make the mon hop with a check
 // mark in its bubble; tests passing clear the sky too, and call a buddy over to cheer. Tests
 // that fail have the mon's bubble hold a warm heart a while, and a buddy come to comfort it.
-function cheerWork(tool, command, result, failed) {
+function cheerWork($, tool, command, result, failed) {
   if (!['Bash', 'PowerShell'].includes(tool)) return
   const tests = TEST_RUN.test(String(command ?? ''))
   if (!tests && !GIT_LANDS.test(String(command ?? ''))) return
   const output = [result?.text, result?.result?.stdout, result?.result?.stderr].filter((t) => typeof t === 'string').join('\n')
   if (tests && (failed || TESTS_FAILED.test(output))) {
+    testsFailed()
     S.comfortUntil = S.tick + COMFORT_TICKS
     callBuddy('comfort')
     return
@@ -168,10 +170,16 @@ function cheerWork(tool, command, result, failed) {
   if (tests) {
     S.comfortUntil = 0
     clearSky()
+    if (testsPassed()) heatWave($).catch((err) => logOnce($, err))
     callBuddy('cheer')
   }
   S.hopStart = S.tick
   markActive()
+}
+
+// A heat wave begun, as one a day has it, told by Professor Oak the first time
+async function heatWave($) {
+  if (await heatUp($)) await oakExplains($, 'heat')
 }
 
 // What a main turn earns is saved after the turn is handed back, so its end waits on none
@@ -536,6 +544,7 @@ export function register(on) {
           const calm = !isDownpour()
           failedCall()
           if (dry && isRaining()) tally($, 'rains')
+          if (dry && isRaining() && !isSnowing(S.nowMs)) await rainBegan($).catch((err) => logOnce($, err))
           if (dry && isRaining()) await oakExplains($, 'rain').catch((err) => logOnce($, err))
           if (calm && isDownpour()) await oakExplains($, 'downpour').catch((err) => logOnce($, err))
           questEvent($, 'failed')
@@ -547,7 +556,7 @@ export function register(on) {
         if (counts && !failed && !S.choosing) waterGarden()
         // Tests passing in the rain clear it with a rainbow
         const wet = isRaining()
-        if (counts) cheerWork(name, e.command, result, failed)
+        if (counts) cheerWork($, name, e.command, result, failed)
         if (counts && TEST_RUN.test(String(e.command ?? ''))) S.turnTests += 1
         if (wet && !isRaining()) await oakExplains($, 'rainbow').catch((err) => logOnce($, err))
         if (counts) comfortOrCheer(failed)

@@ -19,6 +19,18 @@ export const TRAINER_LEVELS = [
   { level: 8, xp: 650, opens: ['buddies'], text: '🐾 Buddies', unlocks: [['🐾', 'Buddies']] },
   { level: 9, xp: 900, opens: ['quests'], text: '📜 Daily quests', unlocks: [['📜', 'Quests']] },
   { level: 10, xp: 1200, opens: ['settings', 'rematch', 'tower'], text: '⚔️ Challenge: rematches with the leaders, the Battle Tower, and Nuzlocke, where a mon that faints is lost for good', unlocks: [['⚔️', 'Challenge']] },
+  // Past the Challenge, each level brings a look of its own: a card theme, the emblem grown, or
+  // something for your trainer to wear, and at the top the Pokémon Master's emblem and title
+  { level: 11, xp: 1700, opens: [], reward: true, text: '🎨 The Green card theme', unlocks: [['🎨', 'Green']] },
+  { level: 12, xp: 2300, opens: [], reward: true, text: '🏅 A gold rim for your emblem', unlocks: [['🏅', 'Gold rim']] },
+  { level: 13, xp: 3000, opens: [], reward: true, text: '👕 Lime, magenta, and cyan for your clothes', unlocks: [['👕', 'Neon']] },
+  { level: 14, xp: 3800, opens: [], reward: true, text: '🎨 The Silver card theme', unlocks: [['🎨', 'Silver']] },
+  { level: 15, xp: 4700, opens: [], reward: true, text: '🏅 A halo for your emblem', unlocks: [['🏅', 'Halo']] },
+  { level: 16, xp: 5700, opens: [], reward: true, text: '📌 A Master Ball pin', unlocks: [['📌', 'Master Ball pin']] },
+  { level: 17, xp: 6800, opens: [], reward: true, text: '🎨 The Crystal card theme', unlocks: [['🎨', 'Crystal']] },
+  { level: 18, xp: 8000, opens: [], reward: true, text: "🏅 Gems in your emblem's wreath", unlocks: [['🏅', 'Gems']] },
+  { level: 19, xp: 9500, opens: [], reward: true, text: '👕 Mint, lavender, and peach for your clothes', unlocks: [['👕', 'Pastels']] },
+  { level: 20, xp: 12000, opens: [], reward: true, text: '🏆 The Pokémon Master emblem and title', unlocks: [['🏆', 'Pokémon Master']] },
 ]
 // The top level, which a level saved higher, as one there was once, comes down to
 export const TOP_LEVEL = TRAINER_LEVELS.at(-1).level
@@ -45,6 +57,16 @@ export const shutReply = (feature) => ({ text: t('🔒 That opens at Trainer Lv.
 
 // What a level opens, in words, a terminal's own where the level has them
 export const levelWords = (step) => t(bySurface(step.text, step.term ?? step.text))
+
+// How far to the next level, a bar, the XP left, and what it brings, or null at the top
+const PROGRESS_CELLS = 10
+export function levelProgress(level, xp) {
+  const at = TRAINER_LEVELS.find((l) => l.level === level)
+  const next = TRAINER_LEVELS.find((l) => l.level === level + 1)
+  if (!at || !next) return null
+  const full = Math.floor(Math.max(0, Math.min(1, (xp - at.xp) / (next.xp - at.xp))) * PROGRESS_CELLS)
+  return '▰'.repeat(full) + '▱'.repeat(PROGRESS_CELLS - full) + '  ' + t('{left} XP to Lv. {level}: {opens}', { left: Math.max(0, next.xp - xp), level: next.level, opens: levelWords(next) })
+}
 
 // The trainer's level and XP, and every level with ✅ once reached and 🔒 until then
 export function roadmapLines(level, xp) {

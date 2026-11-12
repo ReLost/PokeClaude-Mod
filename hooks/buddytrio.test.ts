@@ -17,7 +17,7 @@ import { altsOf, pane, startedWith, STATS } from '../tests/buddy.ts'
 const el = new Proxy({}, { get: (_, k) => (props) => ({ k, props }) })
 function outWith(lead: string, buddies: string[], bodyColumns = 96) {
   const now = new Date(2026, 5, 15, 12).getTime()
-  Object.assign(S, { nowMs: now, tick: 0, lastActive: 0, mon: lead, variant: 'default', visitor: null, wild: null, attack: null, evolving: null, trainerWalk: null, trainerCalls: [], food: null, buddyCall: null, playIn: 1e9, focusUntil: 0, choosing: false, eventsOn: false, working: false, weatherOn: false, idleMove: null, facing: 'left', cozy: false, crew: [], hearts: [], owed: [], buddyVisits: [], hopStart: -1000, flinchStart: -1000, restUntil: 0, reactionUntil: 0, leadLift: 0 })
+  Object.assign(S, { monSize: 'big', nowMs: now, tick: 0, lastActive: 0, mon: lead, variant: 'default', visitor: null, wild: null, attack: null, evolving: null, trainerWalk: null, trainerCalls: [], food: null, buddyCall: null, playIn: 1e9, focusUntil: 0, choosing: false, eventsOn: false, working: false, weatherOn: false, idleMove: null, facing: 'left', cozy: false, crew: [], hearts: [], owed: [], buddyVisits: [], hopStart: -1000, flinchStart: -1000, restUntil: 0, reactionUntil: 0, leadLift: 0 })
   const stat = () => ({ xp: 30000, caught: true, food: { value: 90, at: now }, happiness: { value: 90, at: now } })
   S.stats = Object.fromEntries([lead, ...buddies].map((name) => [name, stat()]))
   drawScene(el, { surface: 'desktop', requestId: 'r' }, { maxRows: 60, bodyColumns, fill: true })
@@ -291,7 +291,9 @@ test('a tower of stones, grey and brown in turn, topples at its fourth to sixth 
 
 test('debug play tag sends two buddies over, and the journal tells of it once, growing each one\'s bond with the mon', { timeoutMs: 120000 }, async ($, on) => {
   const stats = { ...structuredClone(STATS), rattata: { xp: 27000, food: { value: 60, at: 0 }, happiness: { value: 60, at: 0 }, parked: true } }
-  const { saved, clock } = await startedWith($, on, { buddies: ['dratini', 'rattata'], debug: true, showAll: true, journal: [], stats }, new Date(2026, 5, 15, 12).getTime())
+  // Home all along, so the greeting's visit is over before the game is called, as one walking
+  // the whole strip takes longer to come home to
+  const { saved, clock } = await startedWith($, on, { buddies: ['dratini', 'rattata'], debug: true, showAll: true, wander: false, journal: [], stats }, new Date(2026, 5, 15, 12).getTime())
   const view = await pane($, 'desktop', 60, 110)
   await clock.advance(25000)
   expect(await altsOf(view)).toEqual(['Haunter', 'Dratini', 'Rattata'])

@@ -6,6 +6,7 @@
 // the mon of the day, and each special mon. Cozy mode hears only of what it has.
 
 import { SPECIAL_HOW } from '../events.js'
+import { LEGENDARY } from '../dex.js'
 import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
@@ -43,12 +44,14 @@ const LORE = {
   'mode-trainer-back': { says: 'Back to Trainer mode! The Journal, items, Eggs, quests, gyms, and the story are back as you left them, wild mons can hit back again, and your own auto settings are back. Only the mons in your box go on show.' },
   rain: { cozy: true, says: 'Rain! It comes when a few commands fail close together, and clears in a few minutes, or at once when the tests pass. They say something rare flies in on the rain.' },
   downpour: { cozy: true, says: 'A downpour! The errors kept coming in the rain. Something big and angry stirs in weather like this.' },
+  heat: { cozy: true, says: 'A heat wave! Your work is on fire. Something fiery stirs in weather like this.' },
   rainbow: { cozy: true, says: 'A rainbow! Tests passing clear the rain away at once.' },
   bug: { cozy: true, says: () => 'A Bug crawled out of a failed command! Each command that works hits it, and each one that fails heals it. Wear it out, then catch it.' + (S.cozy ? '' : isOpen('bag') ? ' A Bug fixed always leaves an item in the Bag.' : ' Once your Bag opens, a Bug fixed leaves an item in it.') },
   pickup: { cozy: false, says: 'Your mon dug something up! Like Pickup in the games, it finds an item every 50 answers, and with the Itemfinder every 30.' },
   fishing: { cozy: false, says: 'A bite! At a place with water, a tool call running a minute or more casts a line, and a better rod bites more often.' },
   daycare: { cozy: false, says: 'Your buddies found an Egg together! Two friendly buddies out together now and then find one of their own family.' },
   tired: { cozy: true, says: "Your mon is getting tired: this session's context is filling up. It only looks so, and /compact or /clear wakes it refreshed." },
+  streak: { cozy: true, says: "Your streak counts your days of work. A weekend off never breaks it, so rest easy, and a Saturday or Sunday you do sit down to work counts too." },
   rested: { cozy: true, says: 'Your mon woke up refreshed! Once a tired mon has its context cleared, by /compact or /clear, it earns half again the XP for a while.' },
   faint: {
     cozy: true,
@@ -112,6 +115,8 @@ const LORE = {
 
 // What Oak says of a happening, by its id, like "rain" or "special:abra", or null
 const SPECIAL = 'special:'
+// A legend come at its place, like "legend:zapdos", told the first time it comes
+const LEGEND = 'legend:'
 // An outfit earned, like "outfit:brock", as outfits.js tells it
 const OUTFIT = 'outfit:'
 // A mon of the box offered as the first buddy, like "buddy:snorlax", as offerBuddy tells it
@@ -124,12 +129,16 @@ export function loreOf(id) {
   }
   if (typeof id === 'string' && id.startsWith(OUTFIT)) return outfitNewsOf(id.slice(OUTFIT.length))
   if (typeof id === 'string' && id.startsWith(BUDDY)) return buddyOfferOf(id.slice(BUDDY.length))
+  if (typeof id === 'string' && id.startsWith(LEGEND) && LEGENDARY.includes(id.slice(LEGEND.length))) {
+    return { cozy: false, show: null, says: t('{name}, a legendary mon! One like it comes once in a long while: wear it out, then throw the best ball you have.', { name: displayName(id.slice(LEGEND.length)) }) }
+  }
   const mon = typeof id === 'string' && id.startsWith(SPECIAL) ? id.slice(SPECIAL.length) : null
   if (!mon || !Object.hasOwn(SPECIAL_HOW, mon)) return null
   const how = SPECIAL_HOW[mon]
   return { cozy: true, show: null, says: t('A wild {name}! It {how}.', { name: displayName(mon), how: how[0].toLowerCase() + how.slice(1), told: t(how) }) }
 }
 export const specialLore = (mon) => SPECIAL + mon
+export const legendLore = (mon) => LEGEND + mon
 
 // Oak's offer of a mon as the first buddy, its button making it one as the Party tab's ☆ does.
 // Cozy mode keeps it for later.

@@ -5,7 +5,7 @@
 import { buddyBattleFits } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import { dailyPick, isDailyDue } from '../daily.js'
-import { comesWild, encounterOf, isCaught, metLevel, pickWild, shinyRolled } from '../dex.js'
+import { BIRDS, comesWild, encounterOf, isCaught, metLevel, pickWild, shinyRolled } from '../dex.js'
 import { runawayFoe } from '../encounter.js'
 import {
   activeEvent, disguised, encounterPick, eventPick, isLaprasTime, LEGEND_LEVEL, MEW_TURNS, nextEvent, SNORLAX_LEVEL, specialPick, twiceAsShiny,
@@ -19,11 +19,13 @@ import { downReply, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDown, isTuckedIn, stripTaken } from '../status.js'
-import { isGhostHere, placeIndex, placeLegend, placeNow, surfLapras, visitIndex, visitNow, wildPool } from '../routes.js'
+import { firstRound, isGhostHere, placeIndex, placeLegend, placeNow, pityOf, surfLapras, visitIndex, visitNow, wildPool } from '../routes.js'
+import { legendsFree, legendsOnTrips, luckOf, missesOf } from './legends.js'
 import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
 import { shortDate } from '../texts.js'
-import { fireworksNow, isDownpour, isRaining, isSnowing, skyOf } from '../weather.js'
+import { isDownpour, skyOf } from '../weather.js'
+import { birdsOf, keepBirdsDue, takeBird } from './birds.js'
 import { isMoonNight, moonNight, moonPick } from '../moon.js'
 import { newWild } from '../wild.js'
 import { fetchedSprite } from './fetching.js'
@@ -36,7 +38,7 @@ import { freshen, saveRecords } from './saving.js'
 import { markId } from './sessions.js'
 import { hasKey } from '../keyitems.js'
 import { spiritPick, startTrainer, storyEncounter } from './story.js'
-import { isWon, storyOn } from '../story.js'
+import { storyOn } from '../story.js'
 import { t } from '../i18n.js'
 
 const SPAWN_CHECK_TICKS = (30 * 1000) / TICK_MS
@@ -113,14 +115,13 @@ export async function maybeSpawn($) {
   // The story's ghost at its place comes before any wild mon
   let spirit = spiritPick()
   let brought = spirit ? null : encounterPick({
-    raining: isRaining(),
-    snowing: isSnowing(now),
-    fireworks: fireworksNow(now),
     downpour: isDownpour(),
     laprasTime: isLaprasTime(now),
     dex: seenDex,
+    awake: !S.cozy && legendsFree(),
     random: Math.random,
   })
+  const luck = luckOf(await $.store.get('legendLuck'))
   // The mon of the day comes once the Pokédex is open to show it
   const daily = isOpen('collection') ? dailyPick(seenDex, now, Math.random) : null
   // The random pool rolls its own shininess; a mon picked any other way takes the roll here
@@ -129,10 +130,11 @@ export async function maybeSpawn($) {
     spirit ??
     brought ??
     (await runawayPick($, now)) ??
+    // A legend's day takes its odds before an event's, the full moon's, or Snorlax's mons
+    legendHere(seenDex, luck) ??
     eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon]) && comesWild(mon, seenDex)) ??
     moonPick(now, skyOf(now), Math.random, (mon) => Boolean(SPRITES[mon]) && comesWild(mon, seenDex)) ??
     (await snorlaxHere($, now, seenDex)) ??
-    legendHere(seenDex) ??
     laprasSurfing() ??
     daily ??
     ((pooled = true), chancePick(seenDex))
@@ -197,10 +199,19 @@ async function specialFor($, now) {
     clean: S.tick - S.cleanSince >= CLEAN_MS / TICK_MS,
     dratiniCame: S.dratiniCame,
     oldFile: S.oldFileDue,
+    // The birds the day's rain, heat wave, or focus session brought, read as saved once any is;
+    // Cozy mode sets them aside, as it does the rest of the legends, Mew aside
+    awake: !S.cozy && legendsFree(),
+    due: !S.cozy && S.birdsDue.length > 0 ? birdsOf(await $.store.get('birdsDue')) : [],
+    firstRound: firstRound(),
     random: Math.random,
   }
   // Looking up a file's age runs git, so it waits until nothing else came
-  return specialPick(when) ?? ((await dugIntoOldFile($, now)) ? specialPick({ ...when, oldFile: true }) : null)
+  const pick = specialPick(when)
+  // A bird due that can't come, the legends asleep or resting, it caught or held back, is spent;
+  // another special mon coming first, it waits on
+  if (!pick && when.due.length > 0) await keepBirdsDue($, [])
+  return pick ?? ((await dugIntoOldFile($, now)) ? specialPick({ ...when, due: [], oldFile: true }) : null)
 }
 
 // Two hours of work with no failed call, and a file a year untouched
@@ -240,6 +251,8 @@ async function spawnSpecial($, pick, visit) {
   // A battle that began meanwhile, a gym's or the story's, keeps the strip; the special mon's
   // reason stays due for later
   if (stripTaken() || isDown()) return
+  // A bird due comes in one session alone, the one taking it
+  if (BIRDS.includes(pick.mon) && !(await takeBird($, pick.mon))) return
   const story = storyNow(pick.mon, S.nowMs, { turns })
   S.wild = { ...newWild(metPick(pick), Math.floor(Math.random() * 0x7fffffff)), ...visit, ...(pick.asleep ? { asleep: true } : {}), story }
   if (pick.mon === 'snorlax') S.snorlaxCame = true
@@ -345,14 +358,17 @@ function laprasSurfing() {
 // Where a place's legend comes: the journey's place, or the day's trip's once the story is won
 // and the Hall of Fame reached, which takes every badge, so a game played out can seek them
 export function legendPlace() {
-  const maxed = isChampion() && S.storyBeats.every((beat) => isWon(S.story, beat.key))
-  return maxed ? visitNow() : placeNow()
+  return legendsOnTrips() ? visitNow() : placeNow()
 }
 
-// That place's legendary mon, when its odds come up, with the place it came at
-function legendHere(dex) {
+// That place's legendary mon, when its odds come up, with the place it came at; the pity of its
+// missed days on the journey counting at the journey's place alone, not on a trip
+function legendHere(dex, luck) {
+  // None while the legends rest after one came
+  if (S.legendRest > 0) return null
   const place = legendPlace()
-  const mon = placeLegend(dex, isChampion(), Math.random, place)
+  const pity = place === placeNow() ? pityOf(missesOf(luck, place?.legend)) : 1
+  const mon = placeLegend(dex, isChampion(), Math.random, place, pity)
   return mon ? { ...encounterOf(mon, LEGEND_LEVEL), place: place.icon + ' ' + place.name, ...(place !== placeNow() ? { onTrip: true } : {}) } : null
 }
 

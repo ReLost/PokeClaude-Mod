@@ -5,7 +5,7 @@
 // Today line, till the Trainer Card's Journey tells them. Cozy mode hears only of what it has.
 
 import { S } from '../state.js'
-import { isOpen, TRAINER_LEVELS } from '../trainerlevel.js'
+import { isOpen, levelWords, TRAINER_LEVELS } from '../trainerlevel.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, MAP_PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, panesChanged } from './panes.js'
 import { markSeen } from './tips.js'
 import { KEY_ITEMS } from '../keyitems.js'
@@ -15,6 +15,7 @@ import { andList } from '../texts.js'
 import { keyNews, keyNewsOf } from './keynews.js'
 import { withArticle } from './bag.js'
 import { loreOf } from './lore.js'
+import { LEGEND_AHEAD, legendAheadOf } from './legendnews.js'
 import { RATED_AT, reportNewsOf, sampleReports } from './oakreports.js'
 import { logOnce } from './errors.js'
 import { toast } from './toasts.js'
@@ -127,7 +128,21 @@ const UNLOCKS = {
 }
 const LEVEL_NEWS = { 2: ['unlock:box', 'unlock:dex', 'unlock:party'], 3: ['unlock:card', 'unlock:friends', 'unlock:gyms'] }
 // What Oak tells as a level opens: a word for each tab it opens, or one for the level
-export const levelNews = (level) => LEVEL_NEWS[level] ?? [level]
+export const levelNews = (level) => LEVEL_NEWS[level] ?? (TRAINER_LEVELS.find((l) => l.level === level)?.reward ? [rewardsNews(level, level)] : [level])
+// The levels past the Challenge's, told together as reached, like "rewards:11-13"
+const REWARDS_NEWS = 'rewards:'
+export const rewardsNews = (from, to) => REWARDS_NEWS + from + '-' + to
+const REWARDS_SAYS = "Trainer Lv. {level}! New for you: {rewards}. Your Trainer Card and your trainer's look have them."
+const REWARDS_TERM = "Trainer Lv. {level}! New for you: {rewards}. /pokemon card theme and /pokemon look have them."
+const REWARDS_COZY = 'Trainer Lv. {level}! New for you: {rewards}.'
+function rewardsOf(news) {
+  const [from, to] = news.slice(REWARDS_NEWS.length).split('-').map(Number)
+  const looks = TRAINER_LEVELS.filter((l) => l.reward && l.level >= from && l.level <= to)
+  if (looks.length === 0) return null
+  const rewards = andList(looks.map((l) => levelWords(l)))
+  if (S.cozy) return { cozy: true, show: { key: 'look-edit', label: '🎨 Try it on' }, says: t(REWARDS_COZY, { level: to, rewards }) }
+  return { cozy: true, show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: t(bySurface(REWARDS_SAYS, REWARDS_TERM), { level: to, rewards }) }
+}
 // Whether Cozy mode tells news, as it tells only what Cozy mode has
 export const cozyNews = (news) => Boolean(oakOf(news)?.cozy)
 
@@ -147,6 +162,8 @@ const oakOf = (news) => {
   if (typeof news !== 'string') return null
   if (news.startsWith(LORE_NEWS)) return loreOf(news.slice(LORE_NEWS.length))
   if (news.startsWith('call:') || news.startsWith('rating:')) return reportNewsOf(news)
+  if (news.startsWith(LEGEND_AHEAD)) return legendAheadOf(news)
+  if (news.startsWith(REWARDS_NEWS)) return rewardsOf(news)
   if (news.startsWith(UNLOCK_NEWS)) return Object.hasOwn(UNLOCKS, news.slice(UNLOCK_NEWS.length)) ? resolved(UNLOCKS[news.slice(UNLOCK_NEWS.length)]) : null
   return keyNewsOf(news) ?? milestoneOf(news)
 }
@@ -188,6 +205,25 @@ const toldNow = (news) => !S.cozy || oakOf(news)?.cozy
 const newsNow = () => S.oakNews.find(toldNow)
 // How many of his news wait for him to tell them, the one he tells now among them
 export const oakWaiting = () => S.oakNews.filter(toldNow).length
+// How many wait after the one he tells now
+export const oakMore = () => Math.max(0, (trying() && S.guideTried.news.length > 0 ? S.guideTried.news.length : oakWaiting()) - 1)
+
+// Every news waiting done with at once, by Got all, each kept in his notes already as it was
+// told; what Cozy mode sets aside waits on, and news another session told since too
+export function oakAllDone($) {
+  return oakInTurn(async () => {
+    const shown = S.oakShown
+    if (shown === undefined || shown === null || shown !== shownNow()) return
+    S.oakShown = null
+    if (shown === TRIED) {
+      S.guideTried = { ...S.guideTried, news: [] }
+      return
+    }
+    const waiting = S.oakNews.filter(toldNow)
+    S.oakNews = oakNewsOf(await $.store.get('oakNews')).filter((news) => !waiting.includes(news))
+    await $.store.set('oakNews', S.oakNews)
+  })
+}
 
 // What Oak tells now, { says, show }, or null: a level tried, or the save's news
 const TRIED = 'tried'
@@ -382,7 +418,8 @@ export function introSeen($, id) {
 // each tab shows its first look, in this session alone and with nothing saved, for a save past
 // them; off, or debug off, ends it. Null with debug off, so it answers as an unknown command.
 const queueTried = () => ['badge:misty:2', keyNews(['Great Ball']), 'story:tower']
-const LEVELS_TOLD = Object.keys(OAK).map(Number).filter(Number.isInteger)
+// The levels he tells of: those opening something, and those past the Challenge's bringing looks
+const levelsTold = () => [...Object.keys(OAK).map(Number).filter(Number.isInteger), ...TRAINER_LEVELS.filter((l) => l.reward).map((l) => l.level)]
 export async function guideCommand($, typed) {
   if (!S.probe) return null
   if (typed === 'off') {
@@ -394,15 +431,16 @@ export async function guideCommand($, typed) {
   // His week's call and his rating of the Pokédex, as the save stands now
   const reports = typed === 'call' || typed === 'rating' ? await sampleReports($) : null
   if (typed === 'rating' && !reports.rating) return { text: 'Professor Oak rates the Pokédex from ' + RATED_AT[0] + ' kinds caught.' }
-  const level = typed === '' ? LEVELS_TOLD[0] : typed === 'travel' ? typed : typed === 'key' ? keyNews([KEY_ITEMS.flash.name]) : reports ? reports[typed] : Number(typed)
-  const span = LEVELS_TOLD[0] + ' to ' + LEVELS_TOLD.at(-1)
+  const told = levelsTold()
+  const level = typed === '' ? told[0] : typed === 'travel' ? typed : typed === 'key' ? keyNews([KEY_ITEMS.flash.name]) : reports ? reports[typed] : Number(typed)
+  const span = told[0] + ' to ' + told.at(-1)
   const news = typed === 'queue' ? queueTried() : Number.isInteger(level) ? levelNews(level) : [level]
   if (!news.every(oakOf)) return { text: 'Professor Oak tells Trainer Lv. ' + span + ', travel, key, call, rating, or queue.' }
   S.guideTried = { news, seen: [] }
   panesChanged()
   $.ui.invalidate('ui.render')
   if (typed === 'queue') return { text: 'Professor Oak tells three news in turn under the scene, a badge, the key item it brought, and a reward of the story, Got it bringing the next, in this session. /pokemon guide off ends it.' }
-  return { text: 'Professor Oak tells ' + (level === 'travel' ? 'Fast Travel' : typed === 'key' ? 'a key item' : typed === 'call' ? "this week's call" : typed === 'rating' ? 'his rating of your Pokédex' : 'Trainer Lv. ' + level) + ' under the scene, and each tab shows its first look, in this session. /pokemon guide <' + LEVELS_TOLD[0] + '-' + LEVELS_TOLD.at(-1) + '> tells another level, /pokemon guide off ends it.' }
+  return { text: 'Professor Oak tells ' + (level === 'travel' ? 'Fast Travel' : typed === 'key' ? 'a key item' : typed === 'call' ? "this week's call" : typed === 'rating' ? 'his rating of your Pokédex' : 'Trainer Lv. ' + level) + ' under the scene, and each tab shows its first look, in this session. /pokemon guide <' + told[0] + '-' + told.at(-1) + '> tells another level, /pokemon guide off ends it.' }
 }
 
 // The next Trainer level that opens something for the mode, or null

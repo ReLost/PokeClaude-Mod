@@ -32,7 +32,8 @@ import { visitNow } from './routes.js'
 import { walkStamps } from './trainerwalk.js'
 import { moodStamps, placeSky, sceneryStamp } from './scenery.js'
 import { ordinal } from './texts.js'
-import { celebrationStamps, rainbowStamps, rainStamps, skyStamps } from './weather.js'
+import { celebrationStamps, heatStamps, rainbowStamps, rainStamps, skyStamps } from './weather.js'
+import { legendFlash, legendShake, legendSince, legendSparkles } from './legendcome.js'
 import { foeBlinks, foeJolt, foeX, HP_BAR, hpBar, isAtBuddy, isHere, isOnStage, isWaking, THROW_TICKS, throwStage, wakeHop } from './wild.js'
 import { zoomedAt, zoomedPixel } from './zoom.js'
 
@@ -1042,6 +1043,8 @@ export function frameNow(full = false) {
   const foeBody = onStage ? foeBox(rows) : null
   const foeAsleep = onStage && S.wild.asleep && S.wild.phase === 'battle'
   const foeWoken = onStage && isWaking(S.wild, S.tick)
+  // A legend just come flashes and shakes the scene, sparkling in its color
+  const legend = legendSince()
   // The Pokémon Center stands on the ground at the right of the mon's columns, clear of the panel
   const center = { ground: rows * 2 - 1, right: S.columns - 1 }
   // Stars circle over a fainted mon until it goes to the Pokémon Center
@@ -1072,6 +1075,7 @@ export function frameNow(full = false) {
     ...(asleep && !shrunk ? sleepStamps(sleeper) : []),
     ...(foeAsleep && !shrunk ? sleepStamps(foeBody) : []),
     ...(foeWoken && !shrunk ? [wokeStamp(foeBody, ALERT_ICON.rows)] : []),
+    ...(onStage ? legendSparkles(legend, S.wild.key, foeBody) : []),
     ...(dizzy && !shrunk ? dizzyStamps(S.tick, sleeper, { light: S.ink === INKS.light }) : []),
     ...flashStamps(heal, sleeper),
     ...(away && !shrunk ? sparkleStamps(heal, S.tick, center, { light: S.ink === INKS.light }) : []),
@@ -1082,7 +1086,7 @@ export function frameNow(full = false) {
   const open = new Set(S.crew.filter((m) => ballOpen(m, S.tick)).map((m) => m.id))
   const balls = partyStamps(S.party, S.tick, { columns: S.columns, ground: rows * 2 - 1, label: S.ink.party, still, open })
   // The rain and a rainbow fall in front of today's place
-  const rain = !S.weatherOn ? [] : [...rainStamps(S.columns, rows * 2, S.tick, S.nowMs), ...rainbowStamps(S.columns, rows * 2)]
+  const rain = !S.weatherOn ? [] : [...rainStamps(S.columns, rows * 2, S.tick, S.nowMs), ...rainbowStamps(S.columns, rows * 2), ...heatStamps(S.columns, rows * 2, S.tick)]
   // You walking in stand behind the mon and in front of the rest
   const walk = youWalk ? walkStamps(S.trainerWalk, S.look, rows, S.tick) : []
   // What a buddy over puts on the ground, as an ice slide or a tower of stones, lies behind the
@@ -1127,8 +1131,14 @@ export function frameNow(full = false) {
 
   // Shake the full-size scene, then shrink it to the band's size on screen. The scene's
   // columns start at the margin's left edge, the strip's at the margin's right.
-  const [shakeX, shakeY] = effect.shake
-  const shaken = (cx, py) => (cx - shakeX < 0 || cx - shakeX >= scene ? null : colorAt(cx - shakeX - S.margin, py - shakeY))
+  const [legendX, legendY] = legendShake(legend)
+  const [shakeX, shakeY] = [effect.shake[0] + legendX, effect.shake[1] + legendY]
+  const placed = (cx, py) => (cx - shakeX < 0 || cx - shakeX >= scene ? null : colorAt(cx - shakeX - S.margin, py - shakeY))
+  const flash = legendFlash(legend)
+  const shaken = flash > 0 ? (cx, py) => {
+    const c = placed(cx, py)
+    return c === null ? null : mixed(c, 0xffffff, flash)
+  } : placed
   // The eyes kept through the shrink: the mon's, unless a move hides or reshapes it, and the foe's
   const reshaped = effect.hidden || effect.sx !== 1 || effect.sy !== 1 || effect.skew || effect.flipY
   // A fainted mon's eyes are Xs, with no pupils to keep

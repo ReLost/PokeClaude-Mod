@@ -1,5 +1,5 @@
 import { PACZEK } from './art.js'
-import { DEX, dexKey, encounterOf, isCaught, tierOf, WILD } from './dex.js'
+import { birdHeldBack, DEX, dexKey, encounterOf, isCaught, tierOf, WILD } from './dex.js'
 import { EGG_MONS } from './egg.js'
 import { BABIES, evolutionsOf, preEvolutionOf } from './evolutions.js'
 import { MYSTERY } from './present.js'
@@ -160,14 +160,20 @@ export const twiceAsShiny = (event, mon) => Boolean(event?.shinyTypes?.some((typ
 
 // How many answered turns bring Mew, again each time it's missed
 export const MEW_TURNS = 1500
+// How many test runs passing in a row bring a heat wave, and the odds of the day's first rain, heat
+// wave, and focus session bringing its bird
+export const HEAT_RUNS = 20
+export const HEAT_LEGEND_ODDS = 4
+export const RAIN_LEGEND_ODDS = 4
+export const FOCUS_LEGEND_ODDS = 8
 
 // How each special mon comes, for its Pokédex entry
 export const SPECIAL_HOW = {
   zapdos: 'Comes in the rain, now and then',
-  articuno: "Comes in Winter's snow, now and then",
-  moltres: "Comes with New Year's fireworks, now and then",
-  mew: 'Comes once every ' + MEW_TURNS + ' answered turns',
-  mewtwo: 'Comes once every other mon is caught, or in Cerulean Cave after the Hall of Fame',
+  articuno: 'Comes now and then in the calm after deep focus',
+  moltres: 'Comes in a heat wave, now and then',
+  mew: 'Comes once in a great many answered turns',
+  mewtwo: 'Shows itself only to the very best trainers',
   snorlax: 'Comes to sleep in the way when the context is nearly full',
   porygon: 'Comes when Claude first uses a new MCP tool or skill',
   abra: 'Comes after Claude thinks for over a minute',
@@ -203,9 +209,12 @@ const unmet = (dex, mon) => !isCaught(dex[mon])
 // thought over a minute), clean (two hours of work with no failed call), oldFile (a file
 // untouched for a year just dug into), and random.
 export function specialPick(when) {
-  const { sleepy, turns, mewAt, dex, snorlaxCame, dratiniCame, newTool, longThought, oldFile, clean, random } = when
+  const { sleepy, turns, mewAt, dex, snorlaxCame, dratiniCame, newTool, longThought, oldFile, clean, due = [], awake = false, firstRound = false, random } = when
   if (sleepy && !snorlaxCame) return { ...encounterOf('snorlax', SNORLAX_LEVEL), asleep: true }
   if (unmet(dex, 'mew') && turns >= mewAt) return legend('mew')
+  // A bird the day's rain, heat wave, or focus session brought, as play/birds.js has them due
+  const bird = due.find((mon) => awake && birdFree(mon, dex, firstRound))
+  if (bird) return legend(bird)
   if (newTool) return encounterOf('porygon')
   if (longThought) return encounterOf('abra')
   if (oldFile) return encounterOf(FOSSILS[Math.floor(random() * FOSSILS.length)])
@@ -213,15 +222,16 @@ export function specialPick(when) {
   return null
 }
 
+// A bird not caught yet that may come, the first round of Kanto letting no third one
+const birdFree = (mon, dex, firstRound) => unmet(dex, mon) && !birdHeldBack(mon, dex, firstRound)
+
 // The mon that takes the place of a due encounter while a state of things holds, if any:
-// raining, snowing, fireworks, downpour (rain with errors still coming), laprasTime, the
-// Pokédex all but complete for Mewtwo, and random
+// downpour (rain with errors still coming), laprasTime, the Pokédex all but complete for Mewtwo,
+// awake (the legends neither asleep till the journey first reaches one's place nor resting after
+// one came), and random
 export function encounterPick(when) {
-  const { raining, snowing, fireworks, downpour, laprasTime, dex, random } = when
-  if (unmet(dex, 'mewtwo') && DEX.every((key) => key === 'mewtwo' || isCaught(dex[key]))) return legend('mewtwo')
-  if (unmet(dex, 'zapdos') && raining && !snowing) return legend('zapdos')
-  if (unmet(dex, 'articuno') && snowing) return legend('articuno')
-  if (unmet(dex, 'moltres') && fireworks) return legend('moltres')
+  const { downpour, laprasTime, dex, awake = false, random } = when
+  if (awake && unmet(dex, 'mewtwo') && DEX.every((key) => key === 'mewtwo' || isCaught(dex[key]))) return legend('mewtwo')
   if (downpour) return encounterOf('gyarados')
   if (laprasTime && random() < LAPRAS_SHARE) return encounterOf('lapras')
   return null

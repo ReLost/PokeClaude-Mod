@@ -5,6 +5,7 @@
 // its minutes left over the 🎧 in the corner: the day behind the click alone. Cozy mode, setting most of it aside, has
 // none.
 
+import { legendNear } from './legends.js'
 import { storyAhead } from '../ahead.js'
 import { visitedBuddy } from '../buddy.js'
 import { dexKey } from '../dex.js'
@@ -37,8 +38,10 @@ function todayBits() {
   const quests = todaysQuests()
   const run = runOn(S.streak, dayKey(S.nowMs))
   const errand = errandsToTell(S.errands)[0]
+  const near = legendNear()
   return [
     ...(place ? [(tripIndex() !== null ? '✈ ' : '') + place.icon + (S.narrow ? '' : ' ' + place.name)] : []),
+    ...(near ? ['⚡' + (S.narrow ? '' : ' ' + near)] : []),
     ...(quests ? ['📜 ' + quests.filter((q) => q.done >= q.goal).length + '/' + quests.length] : []),
     ...(run > 1 ? ['🔥 ' + (S.narrow ? run : t('{n} days', { n: run }))] : []),
     ...(errand ? ['💬 ' + (S.narrow ? '' : t(ERRANDS[errand].short) + (isPicking(errand, S.errands[errand]) ? '' : ' ')) + (isPicking(errand, S.errands[errand]) ? (S.narrow ? '' : ': ') + pickWord(errand) : countOf(errand, S.errands[errand].done))] : []),
@@ -64,7 +67,9 @@ function todayLines() {
 }
 const detailLines = () => {
   const left = (todaysQuests() ?? []).filter((q) => q.done < q.goal)
-  return [...(earlyGoal() ? [t(EARLY_XP)] : []), ...left.map((q) => '📜 ' + questText(q) + ' ' + q.done + '/' + q.goal), ...errandLines(), ...storyAhead(), ...lootLines()]
+  const run = runOn(S.streak, dayKey(S.nowMs))
+  const streak = run > 1 ? ['🔥 ' + t('{n} days of work in a row. A weekend off never breaks it, and a weekend day worked counts too.', { n: run })] : []
+  return [...(earlyGoal() ? [t(EARLY_XP)] : []), ...left.map((q) => '📜 ' + questText(q) + ' ' + q.done + '/' + q.goal), ...streak, ...errandLines(), ...storyAhead(), ...lootLines()]
 }
 
 // /pokemon today: the day at a glance, as the Today strip has it, its line and the lines behind

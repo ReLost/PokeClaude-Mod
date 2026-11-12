@@ -72,7 +72,10 @@ const OUTFIT_GOALS = {
   brights: atLevel(4, 'Pink, teal, and grey', 'Pink, teal, and grey for your clothes, with your Trainer level.'),
   glasses: atLevel(6, 'Glasses', 'A Trainer of your level reads a lot of Pokédex entries. Here, glasses!'),
   scarf: atLevel(8, 'A scarf', "A scarf for the road, in your cap's color."),
-  metals: atLevel(10, 'Gold and silver', 'The top Trainer level! Gold and silver for your clothes.'),
+  metals: atLevel(10, 'Gold and silver', 'Trainer Lv. 10! Gold and silver for your clothes.'),
+  neon: { ...atLevel(13, 'Lime, magenta, and cyan', 'Lime, magenta, and cyan for your clothes, with your Trainer level.'), byLevel: true },
+  masterpin: { ...atLevel(16, 'A Master Ball pin', 'A Master Ball pin, for a Trainer of your level.'), byLevel: true },
+  pastels: { ...atLevel(19, 'Mint, lavender, and peach', 'Mint, lavender, and peach for your clothes, with your Trainer level.'), byLevel: true },
   brock: leader('brock', 'Brock', "Brock's look is yours: his steady squint, and his style as a preset."),
   misty: leader('misty', 'Misty', "Misty's look is yours: her side ponytail, suspenders, and her style as a preset."),
   surge: leader('surge', 'Lt. Surge', "Lt. Surge's look is yours: his camo, and his style as a preset."),
@@ -185,7 +188,8 @@ export async function tellOutfits($) {
     if (fresh.length > 0) await oakTells($, 'lore:outfit:catchup')
     return
   }
-  for (const outfit of fresh) await oakTells($, 'lore:outfit:' + outfit)
+  // One a Trainer level brings is told with the level
+  for (const outfit of fresh.filter((o) => !OUTFIT_GOALS[o].byLevel)) await oakTells($, 'lore:outfit:' + outfit)
 }
 
 // The looks built in, each worn with a press and never dropped: Ash's always, and the rest

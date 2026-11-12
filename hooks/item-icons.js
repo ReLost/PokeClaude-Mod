@@ -386,6 +386,31 @@ const SILPH_SCOPE = {
   colors: { o: O, w: 0xe8fbff, L: 0x7fd8e8, D: 0x3a8aa8, R: 0xd03030, k: 0x3a3a48 },
 }
 
+// The Legend Radar: a grey hand-held box, a red light up its antenna, a round green screen with a
+// ring, a sweep up to the right, and a gold blip; w its light edge, d its body, e its shade, G
+// and g the screen and its ring, S the sweep, Y the blip
+function legendRadar() {
+  const rows = []
+  for (let y = 0; y < 16; y++) {
+    let row = ''
+    for (let x = 0; x < 16; x++) {
+      let c = '.'
+      if (y <= 1 && x === 11) c = y === 0 ? 'R' : 'o'
+      else if (y >= 2 && x >= 2 && x <= 13) {
+        c = y === 2 || y === 15 || x === 2 || x === 13 ? 'o' : x === 3 || y === 3 ? 'w' : x === 12 || y === 14 ? 'e' : 'd'
+        const d = Math.hypot(x - 7.5, y - 8.5)
+        if (d <= 4.6) c = d > 3.9 ? 'o' : Math.abs(d - 2.2) < 0.5 ? 'g' : 'G'
+        if (d <= 3.9 && x >= 8 && Math.abs(x - 7.5 - (8.5 - y)) < 0.6) c = 'S'
+        if (x === 6 && y === 7) c = 'Y'
+      }
+      row += c
+    }
+    rows.push(row)
+  }
+  return { rows, colors: { o: O, w: 0xd8d8e4, d: 0x9090a4, e: 0x5a5a6a, G: 0x1e5a2a, g: 0x3c8a48, S: 0x8ef07a, Y: 0xf2c230, R: 0xe03030 } }
+}
+const LEGEND_RADAR = legendRadar()
+
 const ITEM_ICONS = {
   ...ITEM_ART,
   'Link Cable': LINK_CABLE,
@@ -400,6 +425,7 @@ const ITEM_ICONS = {
   'Safari Pass': SAFARI_PASS,
   Bicycle: BICYCLE,
   'Silph Scope': SILPH_SCOPE,
+  'Legend Radar': LEGEND_RADAR,
   'Helix Fossil': lit(HELIX_FOSSIL, 'L'),
   'Dome Fossil': lit(DOME_FOSSIL, 'L'),
   'Old Amber': lit(OLD_AMBER, 'A'),

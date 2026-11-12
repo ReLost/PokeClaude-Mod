@@ -17,13 +17,14 @@ test('a special mon\'s story says why it came, in which project, and the prompt 
   )
   expect(storyOf('aerodactyl', { file: '/elsewhere/deep/lib/old.c', fileAt: 0 })).toMatch(/^Dug up from lib\/old\.c, /)
   expect(storyOf('ditto', { disguise: 'pidgey' })).toBe('Hid as a wild Pidgey until it was found out')
-  expect(storyOf('moltres', { year: 2027 })).toBe("Came with the fireworks of New Year's 2027")
+  expect(storyOf('moltres', {})).toBe('Came in a heat wave')
+  expect(storyOf('articuno', {})).toBe('Came in the calm after deep focus')
   expect(storyOf('pidgey', WHERE)).toBe(null)
 })
 
 test('a long prompt is cut to its first words, on one line', () => {
   const story = storyOf('mewtwo', { prompt: 'Ok, one more idea:\nthe mons caught for a reason could tell it in the Box as well' })
-  expect(story).toBe('Came once every other mon was caught, as you asked: "Ok, one more idea: the mons caught for a reason could tell…"')
+  expect(story).toBe('Came as the last one left, as you asked: "Ok, one more idea: the mons caught for a reason could tell…"')
 })
 
 test('the Pokédex keeps the story of the first catch, and its entry tells it', () => {

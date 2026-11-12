@@ -2,6 +2,8 @@
 // meet, for the Bag's lines, the Today line's "is here", and the marks on the map. Each tells
 // where and in how many days of work, as the places come one a day of work.
 
+import { hasKey } from './keyitems.js'
+import { onLegendTrail } from './play/legends.js'
 import { canMeet, ERRANDS, errandsToTell, errandToMeet } from './errands.js'
 import { dayKey } from './journal.js'
 import { daysTo, placeWords, realPlaceIndex, ROUTES, whenWords, wildOf } from './routes.js'
@@ -88,8 +90,16 @@ export function placeDetails(i, dex) {
     caught: caught.length > 0 ? t('Caught: {mons}', { mons: caught.map(displayName).join(', ') }) : t('Caught: none yet'),
     missing: missing.length > 0 ? t('Missing: {mons}', { mons: missing.join(', ') }) : t('Every mon of it caught ✓'),
     complete: missing.length === 0,
-    notes: [...journeyWhen(i), ...(hint ? [t(hint)] : [])],
+    notes: [...journeyWhen(i), ...(hint ? [t(hint)] : []), ...legendNote(place.legend, dex)],
   }
+}
+
+// The Legend Radar's word on a place's card of the legend living there, once its place is known,
+// named once met
+function legendNote(mon, dex) {
+  if (!mon || !hasKey('radar') || !onLegendTrail(dex, mon)) return []
+  if (isCaught(dex[mon])) return [t('{mon} lives here, caught ✓', { mon: displayName(mon) })]
+  return [dex[mon] && typeof dex[mon] === 'object' ? t('{mon} lives here', { mon: displayName(mon) }) : t('Something legendary lives here')]
 }
 
 // Who is here, at the journey's own place by its name, as words for the Today line

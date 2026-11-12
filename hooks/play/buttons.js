@@ -10,12 +10,12 @@ import { filledIcons, STAT_ICONS } from '../meters.js'
 import { eventBerry, feed, nextBerry, pet } from '../motion.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
-import { isFainted, isHealing, markActive } from '../status.js'
+import { inBox, isFainted, isGone, isHealing, markActive } from '../status.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { TICK_MS } from '../constants.js'
 import { bagOf, itemNamed, STONES } from '../items.js'
 import { displayName } from '../names.js'
-import { nameOf, readyToEvolve, stoneEvolutionsReady } from '../records.js'
+import { canEvolveNow, nameOf, readyToEvolve, stoneEvolutionsReady } from '../records.js'
 import { monCard } from '../texts.js'
 import { logOnce } from './errors.js'
 import { catchUpBeat } from './sessions.js'
@@ -37,7 +37,8 @@ import { backupDir, listBackups } from '../backups.js'
 import { startDrawPerf, stopDrawPerf } from './drawperf.js'
 import { lookInTurn, pressLook, saveLook } from './looking.js'
 import { pickCommand, sendOff } from './errands.js'
-import { introSeen, oakDone } from './guide.js'
+import { introSeen, oakAllDone, oakDone } from './guide.js'
+import { DEX_SHOWS } from '../pokedex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
 import { openMapPane } from './panes.js'
@@ -215,9 +216,20 @@ export function paneButtons() {
     return { ...b, label: iconOf(b.label), ...(name ? { tip: name, tipLeft: true } : {}) }
   })
 }
+// The mons of the box that could evolve now, the one on show aside, as ' ✨ 2', or nothing; the
+// top row drawn often, worked out again at most every BOX_READY_MS, or as another mon goes on show
+const BOX_READY_MS = 5000
+let boxReadyKept = { at: -Infinity, mon: null, words: '' }
+function boxReady() {
+  if (S.nowMs - boxReadyKept.at < BOX_READY_MS && boxReadyKept.mon === S.mon) return boxReadyKept.words
+  const bag = S.bagRead?.bag ?? {}
+  const ready = Object.keys(S.stats).filter((name) => name !== S.mon && inBox(name) && !isGone(name) && canEvolveNow(name, bag)).length
+  boxReadyKept = { at: S.nowMs, mon: S.mon, words: ready > 0 ? ' ✨ ' + ready : '' }
+  return boxReadyKept.words
+}
 function tabButtons() {
   return [
-    ...(isOpen('collection') ? [{ key: 'open-dex', label: '📕 ' + t('Pokédex'), plain: true }, { key: 'open-box', label: '📦 ' + t('Box'), plain: true }] : []),
+    ...(isOpen('collection') ? [{ key: 'open-dex', label: '📕 ' + t('Pokédex'), plain: true }, { key: 'open-box', label: '📦 ' + t('Box') + boxReady(), plain: true }] : []),
     ...(isOpen('collection') && !S.cozy ? [{ key: 'open-party', label: '👥 ' + t('Party'), plain: true }] : []),
     ...(S.cozy || !isOpen('bag') ? [] : [{ key: 'open-bag', label: '🎒 ' + t('Bag'), plain: true }]),
     ...(gardenOn() ? [{ key: 'open-garden', label: '🌱 ' + t('Garden'), plain: true }] : []),
@@ -592,6 +604,9 @@ async function pressGuide($, key) {
     const tab = await oakDone($, key === 'oak-show')
     if (tab) await pressButton($, tab)
     $.ui.invalidate('ui.render')
+  } else if (key === 'oak-all') {
+    await oakAllDone($)
+    $.ui.invalidate('ui.render')
   } else if (key.startsWith('intro-ok-')) {
     await introSeen($, key.slice('intro-ok-'.length))
     panesChanged()
@@ -637,6 +652,10 @@ async function pressPages($, key) {
     S.dexTypesOpen = (await $.store.get('dexTypesOpen')) !== true
     await $.store.set('dexTypesOpen', S.dexTypesOpen)
     panesChanged()
+  } else if (key === 'dex-legends-fold') {
+    S.dexLegendsOpen = (await $.store.get('dexLegendsOpen')) !== true
+    await $.store.set('dexLegendsOpen', S.dexLegendsOpen)
+    panesChanged()
   } else if (key === 'dex-legend-fold') {
     S.mapLegendOpen = (await $.store.get('mapLegendOpen')) !== true
     await $.store.set('mapLegendOpen', S.mapLegendOpen)
@@ -646,6 +665,12 @@ async function pressPages($, key) {
     readFlavor($, S.dexPicked).catch((err) => logOnce($, err))
   } else if (key.startsWith('dex-show-')) {
     replyToast($, (await pokemonCommand($, { args: key.slice('dex-show-'.length) })).text)
+    panesChanged()
+  } else if (key.startsWith('dex-filter-') && DEX_SHOWS.includes(key.slice('dex-filter-'.length))) {
+    S.dexShow = key.slice('dex-filter-'.length)
+    S.dexFirst = null
+    S.dexPicked = null
+    await $.store.set('dexShow', S.dexShow)
     panesChanged()
   } else if (key === 'dex-prev' || key === 'dex-next') {
     const pages = S.dexFirsts.length

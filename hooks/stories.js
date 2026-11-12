@@ -42,14 +42,14 @@ const dayText = (ms) => new Date(ms).getFullYear() + '-' + pad2(new Date(ms).get
 const REASONS = {
   snorlax: (f) => t('Came to sleep in the way with the context {percent}% full', { percent: f.percent }),
   mew: (f) => t('Came on answered turn {turns}', { turns: f.turns }),
-  mewtwo: () => t('Came once every other mon was caught'),
+  mewtwo: () => t('Came as the last one left'),
   porygon: (f) => t('Came when Claude first used {tool}', { tool: toolLabel(f.tool).long }),
   abra: (f) => t('Came after Claude thought for {time}', { time: duration(f.thoughtMs) }),
   omanyte: (f) => t('Dug up from {file}, untouched since {day}', { file: fileText(f.file, f.cwd), day: dayText(f.fileAt) }),
   dratini: (f) => t('Came after {time} of work with no failed call', { time: duration(f.cleanMs) }),
-  zapdos: (f) => t('Came in the rain, after {n} failed calls', { n: f.fails }),
-  articuno: () => t("Came in Winter's snow"),
-  moltres: (f) => t("Came with the fireworks of New Year's {year}", { year: f.year }),
+  zapdos: () => t('Came in the rain'),
+  articuno: () => t('Came in the calm after deep focus'),
+  moltres: () => t('Came in a heat wave'),
   lapras: () => t('Came on a Friday afternoon'),
   gyarados: (f) => t('Came in a downpour of {n} errors', { n: f.fails }),
   ditto: (f) => t('Hid as a wild {name} until it was found out', { name: displayName(f.disguise) }),
@@ -92,8 +92,6 @@ export function storyNow(mon, ms, extra = {}) {
     fileAt: S.oldFile?.at,
     cleanMs: (S.tick - S.cleanSince) * TICK_MS,
     fails: S.failedAt.length,
-    // The fireworks of the night of Dec 31 are the next year's
-    year: date.getFullYear() + (date.getMonth() === 11 ? 1 : 0),
     ...extra,
   })
 }

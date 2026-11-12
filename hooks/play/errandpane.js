@@ -16,7 +16,7 @@ import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, FRAME_ROWS } from './buttons.js'
 import { heldBack, isHidden, READY, TAKE_WORD, takeableFirst, whoAt } from './errands.js'
-import { oakDrawn, oakNow } from './guide.js'
+import { oakDrawn, oakMore, oakNow } from './guide.js'
 import { itemName, t } from '../i18n.js'
 
 const NPC_PX = 2
@@ -220,9 +220,14 @@ function drawPersonRow(elements) {
 function drawOakRow(elements, told) {
   oakDrawn()
   const notes = notesShown() ? [{ key: 'oak-notes', label: t('📜 Notes'), frame: FRAME_GREY }] : []
-  const buttons = [...(told.show ? [{ key: 'oak-show', label: t(told.show.label), variant: 'primary', frame: FRAME_GOLD }] : []), { key: 'oak-ok', label: t('Got it'), frame: FRAME_GREY }, ...notes]
+  // More news waiting: how many, and Got all to be done with them at once
+  const more = oakMore()
+  const all = more > 0 ? [{ key: 'oak-all', label: t('✔ Got all'), frame: FRAME_GREY }] : []
+  const buttons = [...(told.show ? [{ key: 'oak-show', label: t(told.show.label), variant: 'primary', frame: FRAME_GOLD }] : []), { key: 'oak-ok', label: t('Got it'), frame: FRAME_GREY }, ...all, ...notes]
   const oak = { npc: 'oak', who: t('Professor Oak'), px: S.oakBig ? OAK_BIG_PX : NPC_PX }
-  return personRow(elements, 'oak-row', oak, [elements.Text({ bold: true, children: [t('Professor Oak')] }), speechBubble(elements, told.says), buttonsClient(elements, 'oak', buttons)])
+  const title = elements.Text({ bold: true, children: [t('Professor Oak')] })
+  const head = more > 0 ? elements.Box({ flexDirection: 'row', gap: 2, children: [title, elements.Text({ dimColor: true, children: [t('{n} more waiting', { n: more })] })] }) : title
+  return personRow(elements, 'oak-row', oak, [head, speechBubble(elements, told.says), buttonsClient(elements, 'oak', buttons)])
 }
 
 // The columns before a person's picture in their row

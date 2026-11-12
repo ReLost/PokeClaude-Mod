@@ -146,7 +146,7 @@ test('the emblem grows a part with each level, Settings shows the one reached wi
   }
   walk(await settings.drawn())
   expect(alts.slice(0, 2)).toEqual(['Trainer emblem, Lv. 3', 'Trainer emblem, Lv. 1'])
-  expect(alts.filter((a) => a.startsWith('Trainer emblem'))).toHaveLength(11)
+  expect(alts.filter((a) => a.startsWith('Trainer emblem'))).toHaveLength(21)
   // What the levels open, a word each, the ones still shut locked with their level
   expect(texts).toEqual(expect.arrayContaining(['🐣 Your mon', '📦 Box', '🏟 Gyms', '🔒 Eggs Lv. 4', '🔒 Challenge Lv. 10']))
   expect(texts.some((t) => t.includes('Challenge:'))).toBe(false)

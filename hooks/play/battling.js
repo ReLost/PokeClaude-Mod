@@ -6,7 +6,7 @@ import { isAlerted } from '../bubble.js'
 import { andList } from '../texts.js'
 import { callBuddy, canShowBuddy, COMBO_POWER, comboBuddy, helpers, helpingHand, isBuddyAsleep, isBuddyHome, joinCombo, startBuddyAttack, visitedBuddy } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
-import { isCaught, pickWild, shinyRolled, tierOf, WILD_BUGS, wildWith } from '../dex.js'
+import { isCaught, LEGENDARY, pickWild, shinyRolled, tierOf, WILD_BUGS, wildWith } from '../dex.js'
 import { catchCommand, foeMoves, unmaskDitto, wildName } from '../encounter.js'
 import { startLevel } from '../evolutions.js'
 import { dropFor } from '../items.js'
@@ -23,7 +23,8 @@ import { damageOf, fleeingWild, isAtBuddy, isOnStage, newWild, stepWild, WILD_ST
 import { giveItem } from './bag.js'
 import { endGym, gymArrived, gymHit } from './gyms.js'
 import { logOnce } from './errors.js'
-import { oakExplains, specialLore } from './lore.js'
+import { legendLore, oakExplains, specialLore } from './lore.js'
+import { legendCame } from './legends.js'
 import { SPECIAL_HOW } from '../events.js'
 import { note, tally } from './journaling.js'
 import { tip } from './tips.js'
@@ -107,11 +108,18 @@ export function stepWildPhase($) {
     if (S.wild.road && S.placeTried === null) $.store.set('roadBlock', dayKey(S.nowMs)).catch((err) => logOnce($, err))
     const asleep = S.wild.asleep ? ' ' + t('It is fast asleep, blocking the way. /compact, or a Poké Flute, would wake it.') : ''
     const daily = S.wild.daily ? ' 🌟 ' + t('The mon of the day!') : ''
+    // A legend comes in a flash, told as one
+    const legend = LEGENDARY.includes(S.wild.key) && !S.wild.ghost && !S.wild.runaway
+    if (legend) {
+      S.wild = { ...S.wild, legendAt: S.tick }
+      legendCame($, S.wild).catch((err) => logOnce($, err))
+    }
     const spirit = S.wild.spirit ? spiritOf(S.wild.spirit) : null
     if (spirit) toast($, t('The ghost of {name} (Lv. {level}) blocks the way!', { name: displayName(S.wild.mon), level: S.wild.level }) + ' ' + t(spirit.about) + facing + cheer)
+    else if (legend) toast($, '⚡ ' + t('A legendary {name} (Lv. {level}) appeared!', { name: displayName(S.wild.mon), level: S.wild.level }) + (S.wild.variant === 'shiny' ? ' ✨' : '') + facing + cheer + battleHint())
     else toast($, t('A {wild} (Lv. {level}) appeared!', { wild: wildName(), level: S.wild.level }) + daily + bug + hooked + ghost + asleep + facing + cheer + yours + battleHint())
     const lore = [
-      S.wild.bug ? 'bug' : S.wild.fished ? 'fishing' : S.wild.story && !S.wild.place && Object.hasOwn(SPECIAL_HOW, S.wild.mon) ? specialLore(S.wild.mon) : null,
+      S.wild.bug ? 'bug' : S.wild.fished ? 'fishing' : S.wild.story && !S.wild.place && Object.hasOwn(SPECIAL_HOW, S.wild.mon) ? specialLore(S.wild.mon) : legend ? legendLore(S.wild.key) : null,
       S.wild.variant === 'shiny' ? 'shiny' : null,
       S.wild.daily ? 'daily' : null,
       cheering.length > 0 ? 'buddyHelp' : null,

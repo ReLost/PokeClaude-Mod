@@ -4,7 +4,7 @@
 // Blue. The Pokédex's map shows the places, how many of each one's mons you have caught, and
 // where you are today. Kept in the store under route as { index, day }.
 
-import { isCaught, LEGENDARY, WILD, wildWith } from './dex.js'
+import { birdHeldBack, isCaught, LEGENDARY, WILD, wildWith } from './dex.js'
 import { rodNow } from './fishing.js'
 import { dayKey } from './journal.js'
 import { displayName } from './names.js'
@@ -122,16 +122,24 @@ export const surfLapras = (random) => Boolean(visitNow()?.fishing) && hasKey('su
 
 // A place's legendary mon, today's unless another is given, while it isn't caught, comes as one
 // of the wild mons that come by chance: one in FIRST_LEGEND_ODDS until a legendary mon is
-// caught, then one in LATER_LEGEND_ODDS, so the first shows what a place can bring. Mewtwo
-// waits for the Hall of Fame, as it did in the games.
+// caught, then one in LATER_LEGEND_ODDS, so the first shows what a place can bring, times the
+// pity its missed days on the journey bring. Mewtwo waits for the Hall of Fame, as it did in the
+// games, and a third bird for the first round of Kanto done.
 const FIRST_LEGEND_ODDS = 1 / 8
 const LATER_LEGEND_ODDS = 1 / 12
-export function placeLegend(dex, champion, random, place = placeNow()) {
+export function placeLegend(dex, champion, random, place = placeNow(), pity = 1) {
   const mon = place?.legend
-  if (!mon || isCaught(dex?.[mon]) || (mon === 'mewtwo' && !champion)) return null
+  if (!mon || isCaught(dex?.[mon]) || (mon === 'mewtwo' && !champion) || birdHeldBack(mon, dex, firstRound())) return null
   const first = !LEGENDARY.some((key) => key !== 'mew' && isCaught(dex?.[key]))
-  return random() < (first ? FIRST_LEGEND_ODDS : LATER_LEGEND_ODDS) ? mon : null
+  return random() < (first ? FIRST_LEGEND_ODDS : LATER_LEGEND_ODDS) * pity ? mon : null
 }
+// The first round of Kanto: till every place is worked a day at
+export const firstRound = () => S.tourCount < ROUTES.length
+// A place legend's odds raised by half for each day of the journey at its place it didn't come
+// on, three times them at most, a day it comes starting them over
+const PITY_STEP = 0.5
+const PITY_MOST = 3
+export const pityOf = (misses) => Math.min(PITY_MOST, 1 + PITY_STEP * misses)
 
 // The Silph Scope, which shows what a ghost at the Pokémon Tower is, comes from the Rocket
 // Hideout, as it did in the games

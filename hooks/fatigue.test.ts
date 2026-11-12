@@ -115,6 +115,20 @@ test('a context emptied, by a compact or as /clear does, wakes the tired mon ref
   expect(toasts.at(-1)).toBe(WOKE)
 })
 
+test('the more tired the mon was, the longer it stays rested: 5, 10, or 15 turns', async ($, on) => {
+  const { toasts, clock, context } = await startedWith($, on)
+  context.percent = 65
+  await clock.advance(6000)
+  context.percent = 3
+  await clock.advance(6000)
+  expect(toasts.at(-1)).toBe('Haunter wakes up refreshed! Well rested, it earns half again the XP for 5 turns.')
+  context.percent = 96
+  await clock.advance(6000)
+  context.percent = 3
+  await clock.advance(6000)
+  expect(toasts.at(-1)).toBe('Haunter wakes up refreshed! Well rested, it earns half again the XP for 15 turns.')
+})
+
 test('a mon that was never tired wakes no one up as the context empties', async ($, on) => {
   const { toasts, clock, context } = await startedWith($, on)
   context.percent = 40

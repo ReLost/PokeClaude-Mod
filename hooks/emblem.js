@@ -1,6 +1,7 @@
 // The trainer's emblem, a picture that grows with each Trainer level: a Poké Ball, a Great
 // Ball, then an Ultra Ball, a wreath of bronze, silver, and gold around it, a ribbon under
-// it, a star over it, sparkles, and at the top level a Master Ball with all of them. All eight
+// it, a star over it, sparkles, and at Lv. 10 a Master Ball with all of them; past it, a gold rim
+// round the ball, a halo, gems in the wreath, and at the top level rainbow sparkles. All eight
 // gym badges won put a crown in the star's place, and becoming Champion a green laurel around
 // the whole.
 
@@ -13,6 +14,10 @@ const CENTER = [11, 12]
 const BALL_RADIUS = 6.2
 const WREATH = [7.6, 9.4]
 const LAUREL = [9.6, 11]
+const HALO = [10, 10.9]
+// The sparkles' colors at the top level, one each round the emblem
+const RAINBOW = ['1', '2', '3', '4', '5', '6']
+const RAINBOW_COLORS = { 1: 0xff5252, 2: 0xffa726, 3: 0xffee58, 4: 0x66bb6a, 5: 0x42a5f5, 6: 0xab47bc }
 
 // The ball each level holds, its top and its marks' colors
 const BALLS = {
@@ -34,6 +39,10 @@ const TIERS = [
   { ball: 'ultra', wreath: 'gold', ribbon: true, star: true },
   { ball: 'ultra', wreath: 'gold', ribbon: true, star: true, sparkles: true },
   { ball: 'master', wreath: 'gold', ribbon: true, star: true, sparkles: true },
+  ...[11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((level) => ({
+    ball: 'master', wreath: 'gold', ribbon: true, star: true, sparkles: true,
+    rim: level >= 12, halo: level >= 15, gems: level >= 18, rainbow: level >= 20,
+  })),
 ]
 
 const RIBBON = [[9, 20], [8, 21], [9, 21], [7, 22], [8, 22], [7, 23]]
@@ -47,7 +56,8 @@ const SHINE = [[8, 8], [7, 9]]
 
 // The emblem at a level as rows of letters: o outline, T the ball's top, R its marks, h its
 // shine, W white, L and D the wreath's leaves, r and q the ribbon, S the star or the crown,
-// whose jewel is r too, X a sparkle, G and g the laurel's leaves
+// whose jewel is r too, X a sparkle, G and g the laurel's leaves; past Lv. 10, K the ball's gold
+// rim, A the halo, J and j the wreath's gems, and 1 to 6 the rainbow's sparkles
 function emblemRows(level, crowned, laurel) {
   const leveled = TIERS[Math.max(1, Math.min(TIERS.length, level)) - 1]
   const tier = crowned ? { ...leveled, star: false, crown: true } : leveled
@@ -56,11 +66,12 @@ function emblemRows(level, crowned, laurel) {
   for (let y = 0; y < EMBLEM_HEIGHT; y++) {
     for (let x = 0; x < EMBLEM_WIDTH; x++) {
       const d = at(x, y)
+      if (tier.halo && d > HALO[0] && d < HALO[1] && y + 0.5 < CENTER[1] - 4) grid[y][x] = 'A'
       if (laurel && d > LAUREL[0] && d < LAUREL[1] && y + 0.5 > CENTER[1] - 6 && !(y > 19 && Math.abs(x + 0.5 - CENTER[0]) < 4)) grid[y][x] = (x + 2 * y) % 3 === 0 ? 'g' : 'G'
-      if (tier.wreath && d > WREATH[0] && d < WREATH[1] && y + 0.5 > CENTER[1] - 3 && Math.abs(x + 0.5 - CENTER[0]) > 1.5) grid[y][x] = (x + y) % 3 === 0 ? 'D' : 'L'
+      if (tier.wreath && d > WREATH[0] && d < WREATH[1] && y + 0.5 > CENTER[1] - 3 && Math.abs(x + 0.5 - CENTER[0]) > 1.5) grid[y][x] = tier.gems && (2 * x + y) % 7 === 0 ? (x < CENTER[0] ? 'J' : 'j') : (x + y) % 3 === 0 ? 'D' : 'L'
       if (d > BALL_RADIUS) continue
       const dy = y + 0.5 - CENTER[1]
-      grid[y][x] = d > BALL_RADIUS - 1 || Math.abs(dy) < 1 ? 'o' : dy < 0 ? 'T' : 'W'
+      grid[y][x] = d > BALL_RADIUS - 1 ? (tier.rim ? 'K' : 'o') : Math.abs(dy) < 1 ? 'o' : dy < 0 ? 'T' : 'W'
       // The ball's marks: two spots on its top either side
       if (dy < -1 && dy > -4 && Math.abs(Math.abs(x + 0.5 - CENTER[0]) - 3) < 1 && tier.ball !== 'poke') grid[y][x] = 'R'
       if (d < 2.3) grid[y][x] = d > 1.3 ? 'o' : 'W'
@@ -77,8 +88,9 @@ function emblemRows(level, crowned, laurel) {
     put(CROWN, 'S')
     put(JEWEL, 'r')
   }
-  if (tier.sparkles) put(SPARKLES, 'X')
-  const colors = { o: 0x16161a, h: 0xffffff, W: 0xf5f5f5, r: 0xd32f2f, q: 0xa52222, S: 0xffeb3b, X: 0xffffff, G: 0x43a047, g: 0x2e7d32, ...BALLS[tier.ball], ...(tier.wreath ? WREATHS[tier.wreath] : {}) }
+  if (tier.sparkles && !tier.rainbow) put(SPARKLES, 'X')
+  if (tier.rainbow) SPARKLES.forEach(([x, y], i) => (grid[y][x] = RAINBOW[i]))
+  const colors = { o: 0x16161a, h: 0xffffff, W: 0xf5f5f5, r: 0xd32f2f, q: 0xa52222, S: 0xffeb3b, X: 0xffffff, G: 0x43a047, g: 0x2e7d32, K: 0xffc83d, A: 0xfff3b0, J: 0x4fc3f7, j: 0xe040fb, ...RAINBOW_COLORS, ...BALLS[tier.ball], ...(tier.wreath ? WREATHS[tier.wreath] : {}) }
   return { rows: grid.map((row) => row.join('')), colors }
 }
 

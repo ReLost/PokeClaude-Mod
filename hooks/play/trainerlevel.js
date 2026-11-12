@@ -7,7 +7,8 @@ import { S } from '../state.js'
 import { TRAINER_KEYS, trainerXp } from '../card.js'
 import { levelForXp, levelWords, opensAt, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
 import { logOnce } from './errors.js'
-import { cozyNews, levelNews, oakTells } from './guide.js'
+import { cozyNews, levelNews, oakTells, rewardsNews } from './guide.js'
+import { andList } from '../texts.js'
 import { givenEgg } from './hatching.js'
 import { note } from './journaling.js'
 import { applyMode } from './modes.js'
@@ -83,7 +84,7 @@ async function checkNow($) {
   }
   await $.store.set('trainerLevel', level)
   // Two sessions reaching it together tell it once
-  if (await claimed($, 'levelClaim')) for (const step of TRAINER_LEVELS.filter((l) => l.level > saved && l.level <= level)) await reached($, step)
+  if (await claimed($, 'levelClaim')) await reachedAll($, saved, level)
   // Quests, set aside until their level, may be open now
   await applyMode($)
   panesChanged()
@@ -101,6 +102,20 @@ const LEVEL_COMMANDS = {
   7: '/pokemon journal',
 }
 const commandsOf = (level) => (!inTerminal() || !LEVEL_COMMANDS[level] || (S.cozy && !levelNews(level).some(cozyNews)) ? '' : ' ' + t('Try {commands}.', { commands: LEVEL_COMMANDS[level] }))
+
+// The levels from past saved up to level told: each opening something as its own, and those
+// bringing looks together, in one toast and one word from Professor Oak, Cozy mode's too
+async function reachedAll($, saved, level) {
+  const steps = TRAINER_LEVELS.filter((l) => l.level > saved && l.level <= level)
+  for (const step of steps.filter((l) => !l.reward)) await reached($, step)
+  const looks = steps.filter((l) => l.reward)
+  if (looks.length === 0) return
+  const top = looks.at(-1).level
+  toast($, t('🎓 Trainer Lv. {level}! New for you: {rewards}.', { level: top, rewards: andList(looks.map(levelWords)) }))
+  callTrainerScene('levelup')
+  for (const step of looks) noteLevel($, step)
+  await oakTells($, rewardsNews(looks[0].level, top))
+}
 
 // Cozy mode tells a level only for what it opens there, one that opens only what Cozy sets aside
 // passing quietly, told once Cozy ends as the rest of it is
@@ -160,7 +175,7 @@ export async function trainerLevelCommand($, typed) {
   const saved = S.trainerLevel ?? 1
   S.trainerLevel = level
   await $.store.set('trainerLevel', level)
-  for (const step of TRAINER_LEVELS.filter((l) => l.level > saved && l.level <= level)) await reached($, step)
+  await reachedAll($, saved, level)
   await applyMode($)
   panesChanged()
   $.ui.invalidate('ui.render')

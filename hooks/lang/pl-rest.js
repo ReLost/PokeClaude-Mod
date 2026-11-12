@@ -18,6 +18,9 @@ const LOOKING_FOR_YOU = (when) => '{side} szuka Cię, ' + when
 
 export const PL_REST = {
   '🎓 Trainer Lv. {level}! Open now: {opens}.': '🎓 Poziom trenera {level}! Odblokowane: {opens}.',
+  '🎓 Trainer Lv. {level}! New for you: {rewards}.': '🎓 Poziom trenera {level}! Nowe dla Ciebie: {rewards}.',
+  '🔒 The {color} theme comes at Trainer Lv. {level}.': (v) => '🔒 Motyw „' + v.color + '” przyjdzie z poziomem trenera ' + v.level + '.',
+  '🏆 Pokémon Master': '🏆 Mistrz Pokémon',
   'Trainer Lv. {level}: {opens}': 'Poziom trenera {level}: {opens}',
   // A mon's condition, and what a command it can't do says
   'ran away': 'uciekł',
@@ -297,14 +300,14 @@ export const PL_REST = {
   'the MCP tool {name} ({server})': 'narzędzia MCP {name} ({server})',
   'Came to sleep in the way with the context {percent}% full': 'Przyszedł spać na drodze, gdy kontekst był pełny w {percent}%',
   'Came on answered turn {turns}': 'Przyszedł w turze z odpowiedzią nr {turns}',
-  'Came once every other mon was caught': 'Przyszedł, gdy wszystkie inne mony były złapane',
+  'Came as the last one left': 'Przyszedł jako ostatni',
   'Came when Claude first used {tool}': 'Przyszedł, gdy Claude pierwszy raz użył {tool}',
   'Came after Claude thought for {time}': 'Przyszedł, gdy Claude myślał przez {time}',
   'Dug up from {file}, untouched since {day}': 'Wykopany z {file}, nieruszanego od {day}',
   'Came after {time} of work with no failed call': 'Przyszedł po {time} pracy bez nieudanego wywołania',
-  'Came in the rain, after {n} failed calls': (v) => 'Przyszedł w deszczu, po ' + v.n + ' ' + plural(v.n, 'nieudanym wywołaniu', 'nieudanych wywołaniach', 'nieudanych wywołaniach'),
-  "Came in Winter's snow": 'Przyszedł w śniegu podczas Zimy',
-  "Came with the fireworks of New Year's {year}": 'Przyszedł z fajerwerkami na Nowy Rok {year}',
+  'Came in the rain': 'Przyszedł w deszczu',
+  'Came in the calm after deep focus': 'Przyszedł w ciszy po głębokim skupieniu',
+  'Came in a heat wave': 'Przyszedł w upale',
   'Came on a Friday afternoon': 'Przyszedł w piątkowe popołudnie',
   'Came in a downpour of {n} errors': (v) => 'Przyszedł w ulewie ' + v.n + ' ' + plural(v.n, 'błędu', 'błędów', 'błędów'),
   'Hid as a wild {name} until it was found out': 'Udawał dzikiego {name}, dopóki go nie przejrzano',

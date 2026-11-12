@@ -3,7 +3,10 @@
 
 import { dayKey } from '../journal.js'
 import { cozyAside } from '../modes.js'
-import { daysTo, fastTravelOpen, keyOpening, placeCaught, placeLine, placeNamed, placeNow, placeWords, realPlaceIndex, routeFor, routeOf, ROUTES, tripIndex, visitNow, wildOf, tripLeft } from '../routes.js'
+import { birdHeldBack } from '../dex.js'
+import { countLegendMiss, legendRestDay, trailHere } from './legends.js'
+import { hintLegendAhead } from './legendnews.js'
+import { daysTo, fastTravelOpen, firstRound, keyOpening, placeCaught, placeLine, placeNamed, placeNow, placeWords, realPlaceIndex, routeFor, routeOf, ROUTES, tripIndex, visitNow, wildOf, tripLeft } from '../routes.js'
 import { sideWords, someoneAt } from '../ahead.js'
 import { ERRANDS, errandToMeet, isPicking, runningErrands, tradeReady } from '../errands.js'
 import { bagOf } from '../items.js'
@@ -92,6 +95,8 @@ async function travelNeed($) {
   return null
 }
 
+const dexOf = (saved) => (saved && typeof saved === 'object' ? saved : {})
+
 // A new day of work moves you on, or takes the place another session moved to today
 export async function stepRoute($) {
   if (S.cozy || S.route?.day === dayKey(S.nowMs)) return
@@ -106,7 +111,15 @@ export async function stepRoute($) {
   // carried before the new place may open Fast Travel, so it's no reason to
   const before = ROUTES[routeOf(saved)?.index]
   if (before) await carryMissed($, before.name)
+  // A day at a legend's place it didn't come on counts toward its pity, as the round was then
+  const dex = dexOf(await $.store.get('dex'))
+  const round = firstRound()
+  await countLegendMiss($, routeOf(saved), dex, (mon) => birdHeldBack(mon, dex, round))
+  // A day of the journey gone by counts down the legends' rest
+  await legendRestDay($, route.day)
   await visit($, [routeOf(saved)?.index, route.index])
+  await trailHere($)
+  await hintLegendAhead($, dex)
   // Told once the Pokédex, where today's place shows, is open
   const place = ROUTES[route.index]
   const trip = ROUTES[tripIndex()]

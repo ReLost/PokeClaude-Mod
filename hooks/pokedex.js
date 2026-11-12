@@ -53,7 +53,12 @@ const pictureOf = (dex, key) => {
 }
 
 // The dex in pages of at most fit mons, each page's cells within budget
-export const dexPages = (dex, fit, budget = PAGE_BUDGET) => pagesWithin(DEX, fit, (key) => cellLength(pictureOf(dex, key)), budget)
+export const dexPages = (dex, fit, budget = PAGE_BUDGET, keys = DEX) => pagesWithin(keys, fit, (key) => cellLength(pictureOf(dex, key)), budget)
+// The mons the Pokédex shows: all of them, those still to catch, or those caught, as saved
+export const DEX_SHOWS = ['all', 'missing', 'caught']
+export const dexShowOf = (saved) => (DEX_SHOWS.includes(saved) ? saved : 'all')
+export const DEX_SHOW_WORDS = { all: 'All', missing: 'Missing', caught: 'Caught' }
+const shownKeys = (dex, show) => (show === 'missing' ? DEX.filter((key) => !isCaught(dex[key])) : show === 'caught' ? DEX.filter((key) => isCaught(dex[key])) : DEX)
 // Every mon of the dex in its colors, as the welcome lists them to choose a partner from in Free
 // and Cozy mode, in pages of as many as the Pokédex's at most, each page's cells within budget
 // and room left for the biggest picture once more, as the welcome frames the one picked. The
@@ -85,8 +90,9 @@ function dexGoals(seen, caught) {
 
 // The page holding the mon first, or the first page, with each page's first mon so the
 // arrows can turn to the next or the last
-export function dexPage(dex, fit, first = null, flavorLine = () => null, budget = PAGE_BUDGET) {
-  const pages = dexPages(dex, fit, budget)
+export function dexPage(dex, fit, first = null, flavorLine = () => null, budget = PAGE_BUDGET, show = 'all') {
+  const keys = shownKeys(dex, show)
+  const pages = keys.length > 0 ? dexPages(dex, fit, budget, keys) : [[]]
   const page = Math.max(0, pages.findIndex((keys) => keys.includes(first)))
   const met = DEX.filter((key) => dex[key] && typeof dex[key] === 'object')
   const caught = met.filter((key) => isCaught(dex[key])).length

@@ -18,6 +18,45 @@ const MONS_IN_BOX = (v) => v.n + ' ' + plural(v.n, 'mon', 'mony', 'monów') + ' 
 const FAME = (v) => 'Hall of Fame: ' + v.n + ' ' + plural(v.n, 'raz', 'razy', 'razy') + ', ostatnio ' + v.date + ':'
 
 export const PL_TABS = {
+  // The welcome's second intro
+  'Or in a slightly different version:': 'Lub trochę w innej wersji:',
+  '▶ Another take': '▶ Inna wersja',
+  // Professor Oak's news still waiting, the Pokédex's filter, and the way to the next Trainer level
+  '✔ Got all': '✔ Wszystko przeczytane',
+  '{n} more waiting': (v) => 'czeka jeszcze ' + v.n,
+  Missing: 'Brakujące',
+  'Every kind is caught!': 'Wszystkie gatunki złapane!',
+  'None caught yet.': 'Jeszcze żadnego nie złapano.',
+  '{left} XP to Lv. {level}: {opens}': '{left} XP do poziomu {level}: {opens}',
+  // The Your Trainer tab's new choices, all marked seen at once
+  '✨ {n} new to try': (v) => '✨ ' + v.n + ' ' + plural(v.n, 'nowość', 'nowości', 'nowości') + ' do wypróbowania',
+  '✔ Mark all as seen': '✔ Oznacz wszystkie jako obejrzane',
+  // The streak's line behind the Today strip, and its note on the card
+  '{n} days of work in a row. A weekend off never breaks it, and a weekend day worked counts too.': (v) => v.n + ' ' + plural(v.n, 'dzień', 'dni', 'dni') + ' pracy z rzędu. Weekend bez pracy go nie przerywa, a przepracowany też się liczy.',
+  'a weekend off never breaks it': 'weekend bez pracy go nie przerywa',
+  // The Legend Radar's lines
+  '{mon} is near': '{mon} krąży w pobliżu',
+  'Something legendary is near': 'Coś legendarnego krąży w pobliżu',
+  'or in the rain': 'albo w deszczu',
+  'or in the calm after deep focus': 'albo w ciszy po głębokim skupieniu',
+  'or in a heat wave': 'albo w upale',
+  "or when it's the last one left": 'albo gdy zostanie ostatnim',
+  '{place} after the Hall of Fame': '{place} po Hall of Fame',
+  '{place} today': '{place} dziś',
+  '{place} the next day of work': '{place} w następny dzień pracy',
+  '{place} in {n} days of work': (v) => v.place + ' za ' + v.n + ' ' + plural(v.n, 'dzień', 'dni', 'dni') + ' pracy',
+  'comes once in a great many answered turns': 'przychodzi raz na bardzo wiele odpowiedzi',
+  'Something legendary hides somewhere in Kanto': 'Coś legendarnego kryje się gdzieś w Kanto',
+  'They say it visits only the most persistent': 'Mówią, że odwiedza tylko najbardziej wytrwałych',
+  'It shows itself only to the very best trainers': 'Pokazuje się tylko najlepszym z najlepszych trenerów',
+  'caught ✓': 'złapany ✓',
+  seen: 'widziany',
+  'Legends: {caught} of {total} caught': 'Legendy: złapane {caught} z {total}',
+  'Legends:': 'Legendy:',
+  '{mon} lives here, caught ✓': 'Mieszka tu {mon}, złapany ✓',
+  '{mon} lives here': 'Mieszka tu {mon}',
+  'Something legendary lives here': 'Mieszka tu coś legendarnego',
+  'A legendary mon lives there': 'Mieszka tam legendarny mon',
   // Words of many tabs
   'Page {n} of {total}': 'Strona {n} z {total}',
   All: 'Wszystkie',

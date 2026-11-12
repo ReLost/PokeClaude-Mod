@@ -2,7 +2,7 @@
 // and opening the card in the browser.
 
 import { backUp, listBackups, listedAt, noteListed, restore, snapshot } from '../backups.js'
-import { CARD_THEMES, cardHtml } from '../card.js'
+import { CARD_THEMES, cardHtml, themeLevel, themesOpen } from '../card.js'
 import { clampX } from '../layout.js'
 import { displayName } from '../names.js'
 import { nameOf } from '../records.js'
@@ -202,14 +202,18 @@ function revealOnHost($, path, windows) {
 // for a theme there's none of
 async function saveCardTheme($, color) {
   if (color === 'default') await $.store.delete('cardTheme')
-  else if (Object.hasOwn(CARD_THEMES, color)) await $.store.set('cardTheme', color)
+  else if (themesOpen(S.trainerLevel ?? 1).includes(color)) await $.store.set('cardTheme', color)
   else return false
   return true
 }
-const themeHelp = () => ({ text: t('Pick a theme of {themes}, like /pokemon card theme blue.', { themes: orList([...Object.keys(CARD_THEMES), 'default']) }) })
+// The themes open, and one a Trainer level still to reach brings said so
+const themeHelp = (color) =>
+  Object.hasOwn(CARD_THEMES, color ?? '')
+    ? { text: t('🔒 The {color} theme comes at Trainer Lv. {level}.', { color: t(color[0].toUpperCase() + color.slice(1)), level: themeLevel(color) }) }
+    : { text: t('Pick a theme of {themes}, like /pokemon card theme blue.', { themes: orList([...themesOpen(S.trainerLevel ?? 1), 'default']) }) }
 
 export async function cardThemeCommand($, color) {
-  if (!(await saveCardTheme($, color))) return themeHelp()
+  if (!(await saveCardTheme($, color))) return themeHelp(color)
   return { text: t('Your Trainer Card is framed in {color} now.', { color: t(color[0].toUpperCase() + color.slice(1)).toLowerCase() }) }
 }
 
@@ -221,7 +225,7 @@ export async function cardCommand($, trainer) {
   if (first === 'simple' && !color) return saveCardCommand($, true)
   if (first === 'png' && !color) return cardPngCommand($)
   if (first === 'theme') {
-    if (!(await saveCardTheme($, color))) return themeHelp()
+    if (!(await saveCardTheme($, color))) return themeHelp(color)
     trainer = ''
   }
   if (trainer) await $.store.set('trainer', trainerNameOf(trainer))

@@ -152,16 +152,25 @@ const OPEN_ROWS = [
 const openChoice = (elements, columns) =>
   choiceTable(elements, { client: 'welcome-open', choices: OPEN_CHOICES, chosen: S.welcomeAllOpen ? 'welcome-open-all' : 'welcome-open-steps', rows: OPEN_ROWS, columns })
 
-// On Oak's greeting, the theme to play in the background: a framed link, as no button opens a
-// page, each language with its own
+// On Oak's greeting, the theme to play in the background, and beside it a version a little
+// different: framed links, as no button opens a page, each language with its own
 const INTRO_URLS = { en: 'https://www.youtube.com/watch?v=JuYeHPFR3f0', pl: 'https://www.youtube.com/watch?v=ferXnJM0GI8' }
+const OTHER_INTRO_URLS = { en: 'https://www.youtube.com/watch?v=28IlKlu57yg', pl: 'https://www.youtube.com/watch?v=q_7U7POeknI' }
 function introMusic({ Box, Link, Text }) {
+  const language = S.language === 'pl' ? 'pl' : 'en'
+  const framed = (href, label) => Box({ borderStyle: 'round', borderColor: FRAME_GREY, paddingX: 1, children: [Text({ bold: true, children: [Link({ href, label })] })] })
   return Box({
     flexDirection: 'column',
     alignItems: 'flex-start',
     children: [
       Text({ children: [t('To get into the Pokémon mood, a short soundtrack full of memories to play in the background:')] }),
-      Box({ borderStyle: 'round', borderColor: FRAME_GREY, paddingX: 1, children: [Text({ bold: true, children: [Link({ href: INTRO_URLS[S.language === 'pl' ? 'pl' : 'en'], label: '▶ Pokémon Intro' })] })] }),
+      Box({
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        columnGap: 2,
+        children: [framed(INTRO_URLS[language], '▶ Pokémon Intro'), Text({ children: [t('Or in a slightly different version:')] }), framed(OTHER_INTRO_URLS[language], t('▶ Another take'))],
+      }),
     ],
   })
 }

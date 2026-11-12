@@ -1,6 +1,9 @@
 // Loading a session: the save read in, the mon shown as the session settles, the party's
 // picks, and the theme's ink.
 
+import { hintLegendAhead } from './legendnews.js'
+import { restOf, trailHere } from './legends.js'
+import { birdsOf } from './birds.js'
 import { readCardOpen } from './cardpane.js'
 import { INKS } from '../art.js'
 import { AUTOS, autoKey, COZY_AUTOS, cozyAutosOf } from '../autopilot.js'
@@ -27,7 +30,7 @@ import { setProbe } from './probe.js'
 import { loadRoute } from './routing.js'
 import { markMissedEvolutions, saveStats } from './saving.js'
 import { keepVariantEarned, leaveBand, showForMode } from './switching.js'
-import { caughtCountOf } from '../dex.js'
+import { caughtCountOf, legendDexOf } from '../dex.js'
 import { errandsOf } from '../errands.js'
 import { loadHidden } from './errands.js'
 import { storyOf } from '../story.js'
@@ -40,6 +43,7 @@ import { backupsLoaded, RESTORED_KEY, restoredOf } from '../backups.js'
 import { languageOf, systemLanguage } from '../i18n.js'
 import { loadOptionsSeen } from './newoptions.js'
 import { tabOptions } from './buttons.js'
+import { dexShowOf } from '../pokedex.js'
 import { settingOptions } from './settings.js'
 
 export async function loadPartyPicks($) {
@@ -86,7 +90,7 @@ export async function loadSave($) {
   const savedSize = await $.store.get('size')
   if (Object.hasOwn(SIZES, savedSize)) S.size = savedSize
   const savedMonSize = await $.store.get('monSize')
-  S.monSize = Object.hasOwn(MON_SIZES, savedMonSize) ? savedMonSize : 'big'
+  S.monSize = Object.hasOwn(MON_SIZES, savedMonSize) ? savedMonSize : 'medium'
   const savedImages = await $.store.get('images')
   if (Object.hasOwn(IMAGE_MODES, savedImages)) S.imageMode = savedImages
   const savedMotion = await $.store.get('motion')
@@ -106,6 +110,7 @@ export async function loadSave($) {
   S.focusUntil = focus.until
   S.focusMinutes = focus.minutes
   S.caughtCount = caughtCountOf(await $.store.get('dex'))
+  S.legendDex = legendDexOf(await $.store.get('dex'))
   S.streak = await $.store.get('streak')
   S.streakBest = Number(S.streak?.best) || 0
   S.masterBallsUsed = ballsUsedOf(await $.store.get('masterBall'))
@@ -135,6 +140,8 @@ export async function loadSave($) {
   S.paneButtonsOpen = (await $.store.get('paneButtons')) === true
   S.todayOpen = (await $.store.get('todayOpen')) === true
   S.dexTypesOpen = (await $.store.get('dexTypesOpen')) === true
+  S.dexLegendsOpen = (await $.store.get('dexLegendsOpen')) === true
+  S.dexShow = dexShowOf(await $.store.get('dexShow'))
   S.mapLegendOpen = (await $.store.get('mapLegendOpen')) === true
   await readCardOpen($)
   S.openTabs = new Set((await $.ui.panes().catch(() => [])).map((pane) => pane.id))
@@ -187,6 +194,12 @@ export async function loadSave($) {
   // Key items earned with no session to tell them, told; a save meeting this for the first
   // time holds all its own told already
   await tellKeyItems($).catch((err) => logOnce($, err))
+  // The legend's place the journey is at known, and Professor Oak's word of one it reaches
+  // tomorrow, as a session starts late
+  S.legendRest = restOf(await $.store.get('legendRest'))
+  S.birdsDue = birdsOf(await $.store.get('birdsDue'))
+  await trailHere($).catch((err) => logOnce($, err))
+  await hintLegendAhead($, (await $.store.get('dex')) ?? {}).catch((err) => logOnce($, err))
   await loadLook($).catch((err) => logOnce($, err))
   // Last, as what the tabs and Settings show hangs on all of the above
   await loadOptionsSeen($, [...tabOptions(), ...settingOptions()])

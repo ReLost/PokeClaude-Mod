@@ -99,6 +99,17 @@ export const PL_REPLIES = {
   '📓 Journal': '📓 Dziennik',
   '🐾 Buddies': '🐾 Buddy',
   '📜 Daily quests': '📜 Dzienne zadania',
+  // The Trainer levels past the Challenge's, each a look
+  '🎨 The Green card theme': '🎨 Zielony motyw karty',
+  '🏅 A gold rim for your emblem': '🏅 Złota obwódka emblematu',
+  '👕 Lime, magenta, and cyan for your clothes': '👕 Limonkowy, purpurowy i błękitny dla Twoich ubrań',
+  '🎨 The Silver card theme': '🎨 Srebrny motyw karty',
+  '🏅 A halo for your emblem': '🏅 Aureola nad emblematem',
+  '📌 A Master Ball pin': '📌 Przypinka z Master Ballem',
+  '🎨 The Crystal card theme': '🎨 Kryształowy motyw karty',
+  "🏅 Gems in your emblem's wreath": '🏅 Klejnoty w wieńcu emblematu',
+  '👕 Mint, lavender, and peach for your clothes': '👕 Miętowy, lawendowy i brzoskwiniowy dla Twoich ubrań',
+  '🏆 The Pokémon Master emblem and title': '🏆 Emblemat i tytuł Mistrza Pokémon',
   '⚔️ Challenge: rematches with the leaders, the Battle Tower, and Nuzlocke, where a mon that faints is lost for good': '⚔️ Wyzwanie: rewanże z Liderami, Battle Tower i Nuzlocke – zemdlały mon przepada na dobre',
 
   // Items

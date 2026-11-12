@@ -77,7 +77,8 @@ import { assignCommand, partyCommand, partyModeCommand, partyOrderCommand, party
 import { backupCommand, cardCommand, favoriteCommand, restoreCommand } from './trainer.js'
 import { setProbe } from './probe.js'
 import { useCommand } from './using.js'
-import { KEY_ITEMS } from '../keyitems.js'
+import { hasKey, KEY_ITEMS } from '../keyitems.js'
+import { legendRows } from './legends.js'
 import { errandCommand, errandEvent, pickCommand } from './errands.js'
 import { storyCommand } from './story.js'
 import { callFeedWalk } from './trainerwalking.js'
@@ -359,7 +360,8 @@ async function answerCommand($, e) {
     if (asked === 'dex' && S.bandSurface === 'desktop') await openDexPane($, true)
     const seen = dex && typeof dex === 'object' ? dex : {}
     const daily = asked === 'dex' ? dailyLine(seen, S.nowMs) : null
-    return { text: dexText(seen, asked.slice('dex'.length).trim(), await $.store.get('graveyard')) + (daily ? '\n' + daily : '') }
+    const legends = asked === 'dex' && hasKey('radar') ? '\n' + t('Legends:') + '\n' + legendRows(seen).join('\n') : ''
+    return { text: dexText(seen, asked.slice('dex'.length).trim(), await $.store.get('graveyard')) + (daily ? '\n' + daily : '') + legends }
   } else if (asked === 'map') {
     return mapCommand($)
   } else if (asked === 'photo') {

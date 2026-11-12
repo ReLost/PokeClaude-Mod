@@ -10,7 +10,7 @@ import {
 const on = (month: number, day: number, hour = 12) => new Date(2026, month - 1, day, hour).getTime()
 const named = (ms: number) => eventOn(ms)?.name ?? null
 const HALLOWEEN = EVENTS.find((e) => e.name === 'Halloween')
-const CALM = { raining: false, snowing: false, fireworks: false, sleepy: false, turns: 0, mewAt: 1000, dex: {}, snorlaxCame: false, random: () => 0 }
+const CALM = { raining: false, snowing: false, sleepy: false, turns: 0, mewAt: 1000, dex: {}, snorlaxCame: false, awake: true, random: () => 0 }
 
 test('the calendar has Halloween, Winter, and New Year, New Year winning the day it shares with Winter', () => {
   expect([on(10, 23), on(10, 24), on(10, 28), on(11, 1), on(11, 2)].map(named)).toEqual([null, 'Halloween', 'Halloween', 'Halloween', null])
@@ -36,9 +36,15 @@ test('the legendaries and Snorlax come only of their conditions, each legendary 
   expect(specialPick({ ...CALM, turns: 1000 })).toMatchObject({ mon: 'mew', tier: 'legendary', level: 50 })
   // The weather's legendaries take the place of the encounter due while it holds
   expect(encounterPick(CALM)).toBe(null)
-  expect(encounterPick({ ...CALM, raining: true })).toMatchObject({ mon: 'zapdos', tier: 'legendary', level: 50 })
-  expect(encounterPick({ ...CALM, raining: true, snowing: true })?.mon).toBe('articuno')
-  expect(encounterPick({ ...CALM, fireworks: true })?.mon).toBe('moltres')
+  // The day's first rain, rolled to bring Zapdos, brings it as a moment does
+  expect(specialPick({ ...CALM, due: ['zapdos'] })).toMatchObject({ mon: 'zapdos', tier: 'legendary', level: 50 })
+  expect(encounterPick({ ...CALM, raining: true })).toBe(null)
+  // Winter's snow brings no bird now, nor the fireworks
+  expect(encounterPick({ ...CALM, raining: true, snowing: true })).toBe(null)
+  // A heat wave brings Moltres, and a focus session's end Articuno, till caught
+  expect(specialPick({ ...CALM, due: ['moltres'] })).toMatchObject({ mon: 'moltres', tier: 'legendary', level: 50 })
+  expect(specialPick({ ...CALM, due: ['articuno'] })?.mon).toBe('articuno')
+  expect(specialPick({ ...CALM, due: ['moltres'], dex: { moltres: { seen: 1, caught: 1 } } })).toBe(null)
   expect(encounterPick({ ...CALM, raining: true, dex: { zapdos: { seen: 1, caught: 1 } } })).toBe(null)
   const allButMewtwo = Object.fromEntries(DEX.filter((key) => key !== 'mewtwo').map((key) => [key, { seen: 1, caught: 1 }]))
   expect(encounterPick({ ...CALM, dex: allButMewtwo })?.mon).toBe('mewtwo')
@@ -87,7 +93,7 @@ test('the 1500th answered turn brings Mew', async ($, hooks) => {
   await $.turn.start({ text: 'hi', turnId: 't2' })
   await read()
   await clock.advance(MINUTE)
-  expect(toasts.filter((t) => APPEARED.test(t) || t.startsWith('A wild Mew'))).toEqual(['A wild Mew (Lv. 50) appeared!'])
+  expect(toasts.filter((t) => APPEARED.test(t) || t.startsWith('⚡ A legendary Mew'))).toEqual(['⚡ A legendary Mew (Lv. 50) appeared!'])
   expect(saved.mewAt).toBe(3000)
 })
 

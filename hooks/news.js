@@ -6,6 +6,25 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.86.0',
+    items: [
+      "Professor Oak tells you the day before the journey reaches a legendary mon's place, naming the legend once it was seen.",
+      "The Legend Radar comes with the first legendary mon you meet and tells more as you learn more: a rumor of each legend, then its place on the map and its day once the journey reaches it or Professor Oak tells of it, then its name and every way it comes once met; the Today strip tells when one is near.",
+      "When a legendary mon comes, the scene flashes and shakes, sparkles in its color ring it, and the first time a legend comes to its place Professor Oak says a word of it.",
+      "The Trainer Card has a Legends section, each legend with the day it was caught and how it came, and two new ribbons: Legendary Birds and Legend Hunter.",
+      "Trainer levels go on to 20, each bringing a look: the Green, Silver, and Crystal card themes, a gold rim, a halo, and gems for your emblem, neon and pastel clothes, a Master Ball pin, and at the top the Pokémon Master emblem and title.",
+      "A weekend off never breaks your work streak, and a weekend day worked counts: Professor Oak tells you once, and the Today line and the Trainer Card say so.",
+      "The Your Trainer tab tells how many new choices wait to be tried, with a button marking them all seen at once.",
+      "With more of Professor Oak's news waiting, his row says how many, and ✔ Got all is done with them at once, each kept in his notes.",
+      "The Pokédex tab shows all its mons, only those still to catch, or only those caught, as you last left it.",
+      "The Trainer Card and Settings show the way to the next Trainer level as a bar, with the XP left and what it brings.",
+      "The Box's button counts the mons in it that can evolve now, like 📦 Box ✨ 2.",
+      "Moltres and Articuno no longer wait on the calendar: Moltres comes in a heat wave, and Articuno in the calm after deep focus.",
+      "The rested boost after a /compact lasts as long as the mon was tired: 5, 10, or 15 turns for a context past 60%, 80%, or 95%.",
+      "Your mon walks the whole width of the scene, as buddies do, stepping back to its side when a party mon comes out.",
+    ],
+  },
+  {
     version: '0.85.0',
     items: [
       "Trainer Lv. 10's Challenge brings rematches and the Battle Tower. The leaders you've beaten, and the Elite Four and the Champion once you're Champion, take a rematch once a day, their mons fully evolved at five levels over your best, each win bringing an item. The Tower runs battle after battle till one is lost, each trainer a level stronger, an item every seven wins. Both wait in the Gyms tab, its button marked (!) while a Tower run goes on.",

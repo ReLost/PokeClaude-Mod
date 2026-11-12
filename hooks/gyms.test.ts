@@ -102,10 +102,10 @@ test('the gyms open with the Trainer Card at Trainer Lv. 3', async ($, on) => {
   expect(saved.gyms).toBeUndefined()
 })
 
-test('a Trainer level saved past the top, as Lv. 11 was once, comes down to Lv. 10', async ($, on) => {
-  const { saved } = await gymReady($, on, 'squirtle', 20, { showAll: false, trainerLevel: 11 })
-  expect(saved.trainerLevel).toBe(10)
-  expect(await run($, 'trainer')).toMatch(/^Trainer Lv\. 10, \d+ XP, the top level/)
+test('a Trainer level saved past the top comes down to the top, Lv. 20', async ($, on) => {
+  const { saved } = await gymReady($, on, 'squirtle', 20, { showAll: false, trainerLevel: 21 })
+  expect(saved.trainerLevel).toBe(20)
+  expect(await run($, 'trainer')).toMatch(/^Trainer Lv\. 20, \d+ XP, the top level/)
 })
 
 test('the card\'s old badges are ribbons now, and one held already is not unlocked again', async ($, on) => {

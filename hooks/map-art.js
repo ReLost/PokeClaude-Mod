@@ -49,11 +49,19 @@ const fogPuff = (x, y) =>
   `<g fill="${FOG}" opacity="0.45"><circle cx="${x - 1.7}" cy="${y + 0.3}" r="2.5"/><circle cx="${x + 1.5}" cy="${y - 0.5}" r="2.8"/><circle cx="${x + 0.2}" cy="${y + 1.5}" r="2.2"/></g>`
 // Its name while the fog hides it
 const UNKNOWN_NAME = '???'
+// A legend living at a place, as the Legend Radar marks it: a small diamond at the dot's upper
+// left, grey while not met, in the legend's own color once seen, with a white tick once caught
+export const LEGEND_COLORS = { zapdos: '#f2c230', articuno: '#6ec6ff', moltres: '#ff7a2f', mewtwo: '#b48ae0', mew: '#ff9ad5' }
+const UNSEEN = '#9a9ab0'
+const legendMark = (x, y, color, caught = false) =>
+  `<path d="M${x - 3.6} ${y - 5.2}l1.5 1.5l-1.5 1.5l-1.5 -1.5z" fill="${color}"/>` +
+  (caught ? `<path d="M${x - 4.3} ${y - 3.8}l0.5 0.5l1 -1.1" fill="none" stroke="#ffffff" stroke-width="0.4"/>` : '')
 
 // With picked, that place's dot ringed in white, its card shown under the map
 // A place not known yet, known saying so by its index, lies under fog with no name, but for
 // today's, which the journey has reached
-export function mapSvg(dex, { today = -1, next = -1, waiting = () => false, picked = -1, known = () => true } = {}) {
+// With legends, a place's legend as the Legend Radar marks it, { mon, state }, or null
+export function mapSvg(dex, { today = -1, next = -1, waiting = () => false, picked = -1, known = () => true, legends = () => null } = {}) {
   const clear = (i) => i === today || known(i)
   const indexOf = (name) => ROUTES.findIndex((place) => place.name === name)
   const roads = ROADS.map(([a, b]) => {
@@ -70,7 +78,9 @@ export function mapSvg(dex, { today = -1, next = -1, waiting = () => false, pick
     const label = `<text x="${lx}" y="${ly}" text-anchor="${anchor}">${escaped(clear(i) ? place.name : UNKNOWN_NAME)}</text>`
     const talk = waiting(place.name) ? talkMark(x, y) : ''
     const mark = i === picked ? pickedRing(x, y) : ''
-    return `${ring}${mark}${placeDot(x, y, fill, !clear(i))}${clear(i) ? '' : fogPuff(x, y)}${label}${talk}`
+    const legend = legends(i)
+    const lives = legend ? legendMark(x, y, legend.state === 'unseen' ? UNSEEN : LEGEND_COLORS[legend.mon], legend.state === 'caught') : ''
+    return `${ring}${mark}${placeDot(x, y, fill, !clear(i))}${clear(i) ? '' : fogPuff(x, y)}${label}${talk}${lives}`
   })
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.left} 0 ${VIEW.width} ${VIEW.height}" width="${MAP_SIZE[0]}" height="${MAP_SIZE[1]}">` +
@@ -92,17 +102,20 @@ const LEGEND = [
   [(x, y) => pickedRing(x, y) + placeDot(x, y, SOME), 'Picked, its card under the map'],
   [(x, y) => talkMark(x, y) + placeDot(x, y, SOME), 'Someone waits there for you'],
 ]
+// The Legend Radar's mark, told only while the radar is held, as the map draws it only then
+const RADAR_ENTRY = [(x, y) => legendMark(x, y, LEGEND_COLORS.zapdos) + placeDot(x, y, SOME), 'A legendary mon lives there']
 const LEGEND_ROW = 7
-const LEGEND_ROWS = Math.ceil(LEGEND.length / 2)
-const LEGEND_HEIGHT = LEGEND_ROWS * LEGEND_ROW + 3
-export function mapLegendSvg() {
-  const entries = LEGEND.map(([mark, words], i) => {
-    const x = VIEW.left + 6 + (i >= LEGEND_ROWS ? VIEW.width / 2 : 0)
-    const y = 5 + (i % LEGEND_ROWS) * LEGEND_ROW
+export function mapLegendSvg(radar = false) {
+  const shown = radar ? [...LEGEND, RADAR_ENTRY] : LEGEND
+  const rows = Math.ceil(shown.length / 2)
+  const height = rows * LEGEND_ROW + 3
+  const entries = shown.map(([mark, words], i) => {
+    const x = VIEW.left + 6 + (i >= rows ? VIEW.width / 2 : 0)
+    const y = 5 + (i % rows) * LEGEND_ROW
     return `${mark(x, y)}<text x="${x + 6}" y="${y + 0.9}">${escaped(t(words))}</text>`
   })
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.left} 0 ${VIEW.width} ${LEGEND_HEIGHT}" width="${MAP_SIZE[0]}" height="${Math.round((MAP_SIZE[0] * LEGEND_HEIGHT) / VIEW.width)}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.left} 0 ${VIEW.width} ${height}" width="${MAP_SIZE[0]}" height="${Math.round((MAP_SIZE[0] * height) / VIEW.width)}">` +
     `<g font-size="2.6" fill="${LINE}" font-family="sans-serif">${entries.join('')}</g></svg>`
   )
 }

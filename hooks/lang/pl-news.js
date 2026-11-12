@@ -1,6 +1,35 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.86.0
+  "When a legendary mon comes, the scene flashes and shakes, sparkles in its color ring it, and the first time a legend comes to its place Professor Oak says a word of it.":
+    "Gdy pojawia się legendarny mon, scena błyska i drży, otaczają go iskry w jego kolorze, a gdy legenda po raz pierwszy przychodzi do swojego miejsca, Profesor Oak dodaje słowo od siebie.",
+  "The Trainer Card has a Legends section, each legend with the day it was caught and how it came, and two new ribbons: Legendary Birds and Legend Hunter.":
+    "Karta trenera ma sekcję Legendy, z dniem złapania i tym, jak każda legenda przybyła, oraz dwie nowe wstęgi: Legendarne ptaki i Łowca legend.",
+  "Trainer levels go on to 20, each bringing a look: the Green, Silver, and Crystal card themes, a gold rim, a halo, and gems for your emblem, neon and pastel clothes, a Master Ball pin, and at the top the Pokémon Master emblem and title.":
+    "Poziomy trenera idą do 20, a każdy przynosi coś do wyglądu: motywy karty Green, Silver i Crystal, złotą obwódkę, aureolę i klejnoty dla emblematu, neonowe i pastelowe ubrania, przypinkę z Master Ballem, a na szczycie emblemat i tytuł Mistrza Pokémon.",
+  "A weekend off never breaks your work streak, and a weekend day worked counts: Professor Oak tells you once, and the Today line and the Trainer Card say so.":
+    "Weekend bez pracy nigdy nie przerywa Twojego streaka, a przepracowany dzień weekendu się liczy: Profesor Oak mówi o tym raz, a mówią to też linia Today i Karta trenera.",
+  "With more of Professor Oak's news waiting, his row says how many, and ✔ Got all is done with them at once, each kept in his notes.":
+    "Gdy czeka więcej wiadomości Profesora Oaka, jego rząd mówi ile, a ✔ Wszystko przeczytane zamyka je naraz, każdą zachowując w jego notatkach.",
+  "The Pokédex tab shows all its mons, only those still to catch, or only those caught, as you last left it.":
+    "Zakładka Pokédex pokazuje wszystkie mony, tylko te jeszcze do złapania albo tylko złapane, tak jak ją ostatnio zostawiłeś.",
+  "The Trainer Card and Settings show the way to the next Trainer level as a bar, with the XP left and what it brings.":
+    "Karta trenera i Ustawienia pokazują drogę do następnego poziomu trenera jako pasek, z brakującym XP i tym, co przyniesie.",
+  "Your mon walks the whole width of the scene, as buddies do, stepping back to its side when a party mon comes out.":
+    "Twój mon chodzi po całej szerokości sceny, tak jak buddy, i wraca na swoją stronę, gdy wychodzi mon z drużyny.",
+  "The rested boost after a /compact lasts as long as the mon was tired: 5, 10, or 15 turns for a context past 60%, 80%, or 95%.":
+    "Bonus wypoczęcia po /compact trwa tym dłużej, im bardziej mon był zmęczony: 5, 10 albo 15 tur przy kontekście ponad 60%, 80% albo 95%.",
+  "Moltres and Articuno no longer wait on the calendar: Moltres comes in a heat wave, and Articuno in the calm after deep focus.":
+    "Moltres i Articuno nie czekają już na kalendarz: Moltres przychodzi w upale, a Articuno w ciszy po głębokim skupieniu.",
+  "The Box's button counts the mons in it that can evolve now, like 📦 Box ✨ 2.":
+    "Przycisk Boxu liczy mony, które mogą teraz ewoluować, np. 📦 Box ✨ 2.",
+  "The Your Trainer tab tells how many new choices wait to be tried, with a button marking them all seen at once.":
+    "Zakładka Twój trener mówi, ile nowości czeka na wypróbowanie, i ma przycisk, który oznacza je wszystkie jako obejrzane naraz.",
+  "Professor Oak tells you the day before the journey reaches a legendary mon's place, naming the legend once it was seen.":
+    "Profesor Oak mówi dzień wcześniej, że podróż dotrze do miejsca legendarnego mona, a nazywa legendę, jeśli już ją widziano.",
+  "The Legend Radar comes with the first legendary mon you meet and tells more as you learn more: a rumor of each legend, then its place on the map and its day once the journey reaches it or Professor Oak tells of it, then its name and every way it comes once met; the Today strip tells when one is near.":
+    "Radar legend przychodzi z pierwszym spotkanym legendarnym monem i mówi tym więcej, im więcej wiesz: najpierw plotkę o każdej legendzie, potem jej miejsce na mapie i dzień, gdy podróż tam dotrze albo Profesor Oak o nim powie, a po spotkaniu jej imię i wszystkie sposoby, na jakie przychodzi; pasek Today mówi, gdy któraś jest w pobliżu.",
   // 0.85.0
   "Trainer Lv. 10's Challenge brings rematches and the Battle Tower. The leaders you've beaten, and the Elite Four and the Champion once you're Champion, take a rematch once a day, their mons fully evolved at five levels over your best, each win bringing an item. The Tower runs battle after battle till one is lost, each trainer a level stronger, an item every seven wins. Both wait in the Gyms tab, its button marked (!) while a Tower run goes on.":
     "Wyzwanie z Trainer Lv. 10 przynosi rewanże i Battle Tower. Pokonani liderzy, a gdy zostaniesz Mistrzem także Elitarna Czwórka i Mistrz, przyjmują rewanż raz dziennie, z monami w pełni wyewoluowanymi na poziomie o pięć wyższym niż Twój najlepszy, a każda wygrana daje przedmiot. W Wieży walka goni walkę, aż którąś przegrasz, każdy trener o poziom silniejszy, przedmiot co siedem wygranych. Oba czekają w zakładce Sale, której przycisk ma (!), póki trwa seria w Wieży.",

@@ -36,6 +36,7 @@ export const PL_TOASTS = {
   'The mon of the day!': 'Mon dnia!',
   'The ghost of {name} (Lv. {level}) blocks the way!': 'Duch {name} (Lv. {level}) zagradza drogę!',
   'A {wild} (Lv. {level}) appeared!': 'Pojawił się {wild} (Lv. {level})!',
+  'A legendary {name} (Lv. {level}) appeared!': 'Pojawił się legendarny {name} (Lv. {level})!',
   'Your work wears wild mons down. Once one is worn out, Catch it with a ball, or auto catch throws one for you.':
     'Twoja praca osłabia dzikie mony. Gdy któryś jest osłabiony, złap go przyciskiem „Złap” albo automatyczne łapanie rzuci Pokéball za Ciebie.',
   'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball, or Auto catch in Settings throws one for you.':

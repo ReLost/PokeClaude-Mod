@@ -17,6 +17,9 @@ import { currentMode, modeOf } from '../modes.js'
 import { routeOf } from '../routes.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
+import { dexShowOf } from '../pokedex.js'
+import { restOf, trailOf } from './legends.js'
+import { birdsOf, focusEnded } from './birds.js'
 import { ballsUsedOf } from '../keyitems.js'
 import { isFainted, isGone, isTuckedIn } from '../status.js'
 import { assignedTo, canWork, crewVariant, endAgent, partyMons } from '../team.js'
@@ -28,7 +31,7 @@ import { applyMode, modeBusy, readPlaySettings } from './modes.js'
 import { freshen, lostFresh, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
 import { leaveBand, showForMode, switchTo } from './switching.js'
 import { gymsOf, leagueStateOf } from '../gyms.js'
-import { caughtCountOf } from '../dex.js'
+import { caughtCountOf, legendDexOf } from '../dex.js'
 import { panesChanged, registerCommand, retitleTabs, tabsChanged, tabsShowing } from './panes.js'
 import { errandsOf } from '../errands.js'
 import { loadHidden } from './errands.js'
@@ -229,7 +232,12 @@ async function syncBonuses($) {
   S.todayOpen = (await $.store.get('todayOpen')) === true
   const typesOpen = (await $.store.get('dexTypesOpen')) === true
   const legendOpen = (await $.store.get('mapLegendOpen')) === true
-  if (typesOpen !== S.dexTypesOpen || legendOpen !== S.mapLegendOpen) panesChanged()
+  const legendsOpen = (await $.store.get('dexLegendsOpen')) === true
+  const show = dexShowOf(await $.store.get('dexShow'))
+  if (typesOpen !== S.dexTypesOpen || legendOpen !== S.mapLegendOpen || legendsOpen !== S.dexLegendsOpen || show !== S.dexShow) panesChanged()
+  if (show !== S.dexShow) S.dexFirst = null
+  S.dexShow = show
+  S.dexLegendsOpen = legendsOpen
   S.dexTypesOpen = typesOpen
   S.mapLegendOpen = legendOpen
   if (await readCardOpen($)) panesChanged()
@@ -273,7 +281,10 @@ async function syncBonuses($) {
   }
   S.focusUntil = focus.until
   S.focusMinutes = focus.minutes
-  if (S.focusWas && !focusOn() && focus.until > 0) toast($, '🎧 ' + t('Focus is over: wild mons come again.'))
+  if (S.focusWas && !focusOn() && focus.until > 0) {
+    toast($, '🎧 ' + t('Focus is over: wild mons come again.'))
+    await focusEnded($, focus)
+  }
   S.focusWas = focusOn()
   // The story moved on in another session, in the Bag here too
   const story = storyOf(await $.store.get('story'))
@@ -303,6 +314,10 @@ async function syncBonuses($) {
   const fame = leagueStateOf(await $.store.get('league')).fame
   if (fame.length > S.league.fame.length) S.league = { ...S.league, fame }
   S.caughtCount = Math.max(S.caughtCount, caughtCountOf(await $.store.get('dex')))
+  S.legendDex = legendDexOf(await $.store.get('dex'))
+  S.legendTrail = trailOf(await $.store.get('legendTrail'))
+  S.legendRest = restOf(await $.store.get('legendRest'))
+  S.birdsDue = birdsOf(await $.store.get('birdsDue'))
   // Fast Travel opened, and key items earned, once the story, the errands, and the badges are
   // as saved
   await tellFastTravel($)

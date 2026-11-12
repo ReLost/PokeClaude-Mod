@@ -155,6 +155,15 @@ export const PL = {
   Buddies: 'Buddy',
   Quests: 'Zadania',
   Challenge: 'Wyzwanie',
+  Green: 'Zielony',
+  'Gold rim': 'Złota obwódka',
+  Neon: 'Neony',
+  Halo: 'Aureola',
+  'Master Ball pin': 'Przypinka z Master Ballem',
+  Crystal: 'Kryształowy',
+  Gems: 'Klejnoty',
+  Pastels: 'Pastele',
+  'Pokémon Master': 'Mistrz Pokémon',
 
   // Settings: the Save section
   '💾  SAVE': '💾  ZAPIS',
@@ -286,6 +295,12 @@ export const PL = {
   Bobble: 'Z pomponem',
   Pink: 'Różowy',
   Teal: 'Morski',
+  Lime: 'Limonkowy',
+  Magenta: 'Purpurowy',
+  Cyan: 'Błękitny',
+  Mint: 'Miętowy',
+  Lavender: 'Lawendowy',
+  Peach: 'Brzoskwiniowy',
   Gold: (v) => (v.part === 'packStyle' ? 'Złota naszywka' : 'Złoty'),
   Silver: (v) => (v.part === 'packStyle' ? 'Srebrna naszywka' : 'Srebrny'),
   Jacket: 'Kurtka',
@@ -312,6 +327,7 @@ export const PL = {
   Mittens: 'Rękawiczki',
   Heart: 'Serce',
   Ball: 'Pokéball',
+  Master: 'Master Ball',
 
   // The creator: its buttons and words
   '🎲 Random': '🎲 Losuj',

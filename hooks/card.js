@@ -1,5 +1,5 @@
 import { rematchesOf, towerOf } from './challenges.js'
-import { BUGS, DEX, dexKey, isCaught } from './dex.js'
+import { BIRDS, BUGS, DEX, dexKey, isCaught, LEGENDARY } from './dex.js'
 import { emblemSvg } from './emblem.js'
 import { lookOf, trainerSvg } from './trainer-art.js'
 import { badgeSvg } from './gym-art.js'
@@ -16,7 +16,7 @@ import { FRIENDSHIP_MAX, recordFriendship, recordXp } from './records.js'
 import { MONS } from './sprites.js'
 import { ROUTES } from './routes.js'
 import { MON_TYPES, TYPES } from './types.js'
-import { levelForXp } from './trainerlevel.js'
+import { levelForXp, TOP_LEVEL } from './trainerlevel.js'
 import { runOn } from './workdays.js'
 import { yearGroups, yearTitle, yearView } from './yearly.js'
 import { isWon, storyBeats, storyOf } from './story.js'
@@ -89,6 +89,9 @@ export const RIBBONS = [
   // And the challenges of Trainer Lv. 10
   { name: 'Rematch Master', was: null, goal: 'Win a rematch with every gym leader, the Elite Four, and the Champion', earned: (s) => s.rematchedAll },
   ...TOWER_RIBBONS.map(([name, n]) => ({ name, was: null, goal: 'Win {n} battles in a row in the Battle Tower', n, earned: (s) => s.towerBest >= n })),
+  // And the legendary mons'
+  { name: 'Legendary Birds', was: null, goal: 'Catch the {n} legendary birds', n: BIRDS.length, value: (s) => s.birds, earned: (s) => s.birds >= BIRDS.length },
+  { name: 'Legend Hunter', was: null, goal: 'Catch all {n} legendary mons', n: LEGENDARY.length, value: (s) => s.legends.length, earned: (s) => s.legends.length >= LEGENDARY.length },
 ]
 
 // The unlocks a save keeps, with a badge the card gave before the ribbons named as its ribbon,
@@ -163,6 +166,8 @@ export function trainerStats(save) {
     ...toolTotalsOf(save.toolTotals),
     towerBest: towerOf(save.tower).best,
     rematchedAll: REMATCH_KEYS.every((key) => rematchesOf(save.rematches)[key]?.wins > 0),
+    birds: BIRDS.filter((key) => caught.includes(key)).length,
+    legends: LEGENDARY.filter((key) => caught.includes(key)),
   }
 }
 
@@ -199,6 +204,7 @@ export const unlocksIn = (s) => ({
   ribbons: RIBBONS.filter((r) => r.earned(s)).map((r) => r.name + ' Ribbon'),
   achievements: ACHIEVEMENTS.filter((a) => a.value(s) >= a.target).map((a) => a.name),
   medals: s.medals.filter((m) => m.tier).map((m) => tierName(m.tier) + ' ' + m.type + ' Medal'),
+  legends: s.legends.map((key) => 'legend:' + key),
 })
 export function unlocksOf(save) {
   const { ribbons, achievements, medals } = unlocksIn(trainerStats(save))
@@ -254,11 +260,12 @@ function bagTiles(bag) {
 }
 
 // Kanto as the card shows it: its places' icons in the order you go, bright once worked a day
-// at, and the legendary mons found at them, bright once caught
+// at, and the legendary mons found at them, named once met and bright once caught
 function kantoRow(tour, dex) {
   const visited = new Set(Array.isArray(tour) ? tour.filter(Number.isInteger) : [])
   const places = ROUTES.map((place, i) => `<span class="${visited.has(i) ? 'on' : ''}" title="${escape(place.name)}">${place.icon}</span>`).join('')
-  const legends = ROUTES.filter((place) => place.legend).map((place) => `<span class="${isCaught(dex[place.legend]) ? 'on' : ''}" title="${escape(t('{mon}, at {place}', { mon: displayName(place.legend), place: place.name }))}">${place.icon} ${displayName(place.legend)}</span>`).join('')
+  const met = (mon) => Boolean(dex[mon] && typeof dex[mon] === 'object')
+  const legends = ROUTES.filter((place) => place.legend).map((place) => (met(place.legend) ? `<span class="${isCaught(dex[place.legend]) ? 'on' : ''}" title="${escape(t('{mon}, at {place}', { mon: displayName(place.legend), place: place.name }))}">${place.icon} ${displayName(place.legend)}</span>` : '<span>❔ ???</span>')).join('')
   return `<div class="kanto">${places}</div><div class="kanto legends">${legends}</div>`
 }
 
@@ -279,7 +286,14 @@ export const CARD_THEMES = {
   blue: ['#2f5fb8', '#5b86d6'],
   yellow: ['#d8a81c', '#e6be3c'],
   gold: ['#a8842c', '#c9a24a'],
+  green: ['#3f9a4a', '#5cb868'],
+  silver: ['#7f8594', '#b4b9c6'],
+  crystal: ['#2f9cc0', '#6cc8e6'],
 }
+// The themes a Trainer level brings, and the themes open at a level
+const THEME_LEVELS = { green: 11, silver: 14, crystal: 17 }
+export const themeLevel = (name) => THEME_LEVELS[name] ?? 1
+export const themesOpen = (level) => Object.keys(CARD_THEMES).filter((name) => themeLevel(name) <= level)
 const themeStyle = ([light, dark]) =>
   `:root { --frame: ${light} } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --frame: ${dark} } } :root[data-theme="dark"] { --frame: ${dark} }`
 
@@ -412,7 +426,7 @@ export function cardSummary(save, at) {
     ['Berries fed', count(s.feeds)],
     ['Eggs hatched', count(s.hatched)],
     ['Bugs fixed', count(s.bugsFixed)],
-    ...(save.streak?.best > 0 ? [['Work streak', t('{n} days, best {best}', { n: runOn(save.streak, dayKey(at)), best: save.streak.best })]] : []),
+    ...(save.streak?.best > 0 ? [['Work streak', t('{n} days, best {best}', { n: runOn(save.streak, dayKey(at)), best: save.streak.best }) + ' · ' + t('a weekend off never breaks it')]] : []),
     ...(s.bestFriend ? [['Best friend', displayName(s.bestFriend.name) + ' · ' + s.bestFriend.friendship]] : []),
     ...(s.lost > 0 ? [['Lost in a nuzlocke', s.lost]] : []),
     ...(s.towerBest > 0 ? [['Battle Tower', t('best streak {n}', { n: s.towerBest })]] : []),
@@ -469,7 +483,7 @@ export function cardHtml(save, at, simple = false) {
 <style>${STYLE}${theme}</style>
 <main class="card${s.caught >= DEX.length ? ' master' : ''}">
 ${s.caught >= DEX.length ? `<div class="seal">${t('🎓 Pokédex Master')}</div>` : ''}
-<header class="head"><div class="who">${look ? `<div class="trainer">${trainerSvg(look)}</div>` : ''}<div class="emblem">${emblemSvg(level, false, earned === GYMS.length, fame.length > 0)}</div><div><span class="label">${t('Trainer Card')}${event}</span><h1>${escape(trainer)}</h1><span class="label">${t('Trainer Lv. {level}', { level })}</span></div></div><span class="label">${t('Badges {n} / {total}', { n: earned, total: GYMS.length })}</span></header>
+<header class="head"><div class="who">${look ? `<div class="trainer">${trainerSvg(look)}</div>` : ''}<div class="emblem">${emblemSvg(level, false, earned === GYMS.length, fame.length > 0)}</div><div><span class="label">${t('Trainer Card')}${event}</span><h1>${escape(trainer)}</h1><span class="label">${t('Trainer Lv. {level}', { level })}${level >= TOP_LEVEL ? ' · ' + t('🏆 Pokémon Master') : ''}</span></div></div><span class="label">${t('Badges {n} / {total}', { n: earned, total: GYMS.length })}</span></header>
 <div class="top">${favorite}<section><span class="label">${t('Records')}</span>${stats}</section></div>
 ${simple ? `<section><span class="label">${t('Badges')}</span><div class="badges">${badges}</div></section>
 ${feats}

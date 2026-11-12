@@ -1,13 +1,14 @@
 import { stamp } from './art.js'
 import { TICK_MS } from './constants.js'
-import { activeEvent } from './events.js'
+import { activeEvent, HEAT_RUNS } from './events.js'
 import { MOON_WIDTH, moonStamp } from './moon.js'
 import { S } from './state.js'
 
 // The sky behind the scene, only drawn: stars and the moon at night, warm clouds at dawn and
 // dusk, by the computer's clock as Eevee's evolutions go, rain after a run of failed tool
-// calls, and a rainbow when the tests pass again. An event dresses it: an orange moon and
-// bats for Halloween, snow for the rain in Winter, fireworks at New Year's midnight.
+// calls, a rainbow when the tests pass again, and a heat haze after a long run of tests passing.
+// An event dresses it: an orange moon and bats for Halloween, snow for the rain in Winter,
+// fireworks at New Year's midnight.
 // Nothing in it changes how the mon does.
 
 const DAWN = [6, 7]
@@ -100,6 +101,38 @@ export function clearSky() {
   if (S.tick < S.rainUntil) S.rainbowUntil = S.tick + RAINBOW_MS / TICK_MS
   S.rainUntil = 0
   S.failedAt = []
+}
+
+// A heat wave: HEAT_RUNS test runs passing in a row in a session, none failing between, may bring
+// it for HEAT_MS, once a day as play/birds.js has it; a test run failing starts the count over
+const HEAT_MS = 10 * 60 * 1000
+export function testsPassed() {
+  S.passStreak += 1
+  if (S.passStreak < HEAT_RUNS) return false
+  S.passStreak = 0
+  return true
+}
+export function startHeat() {
+  S.heatUntil = S.tick + HEAT_MS / TICK_MS
+}
+export function testsFailed() {
+  S.passStreak = 0
+}
+export const isHot = () => S.weatherOn && S.tick < S.heatUntil
+
+// Heat haze: short wavy streaks rising off the ground every HEAT_GAP columns
+const HEAT_GAP = 5
+const HAZE = [['h.', '.h', 'h.'], ['.h', 'h.', '.h']]
+const HAZE_COLOR = 0xf0b070
+export function heatStamps(columns, pixels, tick) {
+  if (!isHot()) return []
+  const rise = Math.max(1, Math.floor(pixels / 2))
+  const haze = []
+  for (let x = 2; x < columns; x += HEAT_GAP) {
+    const y = pixels - 3 - ((Math.floor(tick / 3) + x * 3) % rise)
+    haze.push(stamp(x, y, HAZE[(Math.floor(tick / 4) + x) % 2], { h: HAZE_COLOR }))
+  }
+  return haze
 }
 
 // With /pokemon weather off it never rains, drawn or bringing a mon

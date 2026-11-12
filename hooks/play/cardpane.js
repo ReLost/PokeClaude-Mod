@@ -7,12 +7,14 @@
 // of its gestures, and one on your partner a flourish of its type, a few frames drawn anew as the
 // tick moves them on.
 
-import { achievementProgress, ACHIEVEMENTS, CARD_THEMES, cardSummary, hearts, medalGoal, medalsWon, RIBBONS, unlocksIn } from '../card.js'
+import { achievementProgress, ACHIEVEMENTS, CARD_THEMES, cardSummary, hearts, medalGoal, medalsWon, RIBBONS, themesOpen, trainerXp, unlocksIn } from '../card.js'
+import { levelProgress, TOP_LEVEL } from '../trainerlevel.js'
 import { emblemSvg } from '../emblem.js'
 import { lookOf } from '../trainer-art.js'
 import { GESTURE_ORDER, GESTURES, POSE_FRAME_TICKS, poseSize, poseSvg } from '../trainer-poses.js'
 import { BADGE_SIZE, badgeSvg } from '../gym-art.js'
-import { DEX } from '../dex.js'
+import { DEX, isCaught, LEGENDARY } from '../dex.js'
+import { shortDate } from '../texts.js'
 import { GYMS } from '../gyms.js'
 import { displayName } from '../names.js'
 import { flourishSvg, partnerCanvas, signatureSvg } from '../paint.js'
@@ -152,7 +154,7 @@ function partnerPicture(elements, mon) {
 // The achievements, the ribbons, and the Type Medals, every one with how far along it is, each
 // kind under a title that folds it open and away, folded till opened, as any session last left it.
 // A folded one holding something unlocked since it was last opened or folded is marked ✨.
-function cardFolds(elements, s, seen) {
+function cardFolds(elements, s, seen, dex) {
   const { Text } = elements
   S.cardUnlocks = unlocksIn(s)
   const fresh = (name) => S.cardUnlocks[name].some((unlock) => !seen.includes(unlock))
@@ -166,13 +168,29 @@ function cardFolds(elements, s, seen) {
   const ribbonCount = (r) => (r.value && !r.earned(s) ? ' · ' + r.value(s) + ' / ' + r.n : '')
   const ribbons = RIBBONS.map((r) => Text({ dimColor: !r.earned(s), bold: r.earned(s), children: [(r.earned(s) ? '🎀 ' : '· ') + t('{ribbon} Ribbon', { ribbon: t(r.name) }) + ' · ' + t(r.goal, { n: r.n }) + ribbonCount(r)] }))
   const medals = s.medals.map((m) => Text({ dimColor: !m.tier, bold: Boolean(m.tier), children: [(MEDAL_ICONS[m.tier] ?? '· ') + typeName(m.type) + ' · ' + m.caught + ' / ' + m.total + ' · ' + medalGoal(m)] }))
+  const legends = legendLines(dex).map(({ caught, words }) => Text({ dimColor: !caught, bold: caught, children: [words] }))
   return [
     cardFold(elements, 'achievements', '🏅 ' + t('Achievements · {done} / {total}', { done, total: ACHIEVEMENTS.length }), achievements, fresh),
     cardFold(elements, 'ribbons', '🎀 ' + t('Ribbons · {done} / {total}', { done: RIBBONS.filter((r) => r.earned(s)).length, total: RIBBONS.length }), ribbons, fresh),
     cardFold(elements, 'medals', '🎖 ' + t('Type Medals') + (won.length > 0 ? ' · ' + won.join(' · ') : ''), medals, fresh),
+    cardFold(elements, 'legends', '⚡ ' + t('Legends · {done} / {total}', { done: s.legends.length, total: LEGENDARY.length }), legends, fresh),
   ]
 }
 const MEDAL_ICONS = { gold: '🥇 ', silver: '🥈 ', bronze: '🥉 ' }
+
+// Each legendary mon on the card: once caught, the day and how it came; once seen, its name; else ???
+function legendLines(dex) {
+  return LEGENDARY.map((key) => {
+    const entry = dex[key]
+    if (isCaught(entry)) {
+      const at = new Date(entry.caught)
+      const day = Number.isFinite(at.getTime()) ? ' · ' + t('caught {date}', { date: shortDate([at.getMonth() + 1, at.getDate()]) + ' ' + at.getFullYear() }) : ''
+      const story = typeof entry.story === 'string' ? ' · ' + entry.story : ''
+      return { caught: true, words: '✓ ' + displayName(key) + day + story }
+    }
+    return { caught: false, words: '· ' + (entry ? displayName(key) + ' · ' + t('seen, not caught yet') : '??? · ' + t('not met yet')) }
+  })
+}
 function cardFold(elements, name, title, lines, fresh) {
   const { Box } = elements
   const open = S.cardOpen.includes(name)
@@ -208,6 +226,7 @@ export function cardScreen(elements, save, at, columns) {
   const { Box, Svg, Text } = elements
   const { s, level, fav, trainer, beaten, earned, fame, rows } = cardSummary(save, at)
   const theme = CARD_THEMES[save.cardTheme] ? save.cardTheme : 'default'
+  const progress = levelProgress(level, trainerXp(save))
   const look = lookOf(save.trainerLook)
   const lookLabel = look ? t('🎨 Change look') : t('🎨 Make your trainer')
   // The Pokédex completed, the card is framed in double gold whatever its theme
@@ -258,7 +277,9 @@ export function cardScreen(elements, save, at, columns) {
             children: [
               Text({ bold: true, children: [trainer] }),
               Text({ dimColor: true, children: [t('Trainer Lv. {level} · Badges {n} / {total}', { level, n: earned, total: GYMS.length })] }),
+              ...(progress ? [Text({ dimColor: true, children: [progress] })] : []),
               ...(master ? [Text({ bold: true, color: FRAME_GOLD, children: [t('🎓 Pokédex Master')] })] : []),
+              ...(level >= TOP_LEVEL ? [Text({ bold: true, color: FRAME_GOLD, children: [t('🏆 Pokémon Master')] })] : []),
             ],
           }),
           // The look changed from the card's top right corner, its icon one the desktop draws two
@@ -274,10 +295,10 @@ export function cardScreen(elements, save, at, columns) {
       Box({ flexDirection: 'column', children: records.map(([label, value]) => Text({ children: [t(label).padEnd(width) + '  ' + value] })) }),
       heading(elements, t('Badges')),
       Box({ flexDirection: 'row', gap: 1, flexWrap: 'wrap', children: GYMS.map((g) => Svg({ source: badgeSvg(g.key, !beaten[g.key]), alt: beaten[g.key] ? t('{badge} Badge', { badge: g.badge }) : t('A badge still to win'), width: BADGE_SIZE * BADGE_PX, height: BADGE_SIZE * BADGE_PX })) }),
-      ...cardFolds(elements, s, save.cardSeen ?? []),
+      ...cardFolds(elements, s, save.cardSeen ?? [], save.dex && typeof save.dex === 'object' ? save.dex : {}),
     ],
   })
-  const themes = buttonsClient(elements, 'card-theme', radioButtons(['default', ...Object.keys(CARD_THEMES)].map((name) => ({ key: 'card-theme-' + name, label: t(name[0].toUpperCase() + name.slice(1)) })), 'card-theme-' + theme))
+  const themes = buttonsClient(elements, 'card-theme', radioButtons(['default', ...themesOpen(level)].map((name) => ({ key: 'card-theme-' + name, label: t(name[0].toUpperCase() + name.slice(1)) })), 'card-theme-' + theme))
   return Box({
     flexDirection: 'column',
     gap: 1,

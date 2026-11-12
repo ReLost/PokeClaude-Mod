@@ -284,6 +284,10 @@ const PINS = {
     big: [...blank('big', 16).map((r) => r + r), '.....xx.................', '.....ww.................'],
     small: [...blank('small', 8).map((r) => r + r), '..x.........', '..w.........'],
   },
+  master: {
+    big: [...blank('big', 16).map((r) => r + r), '.....vv.................', '.....ww.................'],
+    small: [...blank('small', 8).map((r) => r + r), '..v.........', '..w.........'],
+  },
 }
 
 // The backpack: behind the body, showing over the shoulders, and its straps in front, and what
@@ -341,6 +345,7 @@ export const CLOTHES = {
   white: [0xe8e8ec, 0xb8b8c0],
   orange: [0xe8803a, 0xb85e28],
   // Earned: the Safari outfit's khaki, the Trainer levels' pink, teal, grey, gold, and silver,
+  // and their neon and pastels,
   // and a type's color for its gold Type Medal
   khaki: [0xc8b078, 0x9a8458],
   pink: [0xf08cb4, 0xc06a90],
@@ -348,6 +353,13 @@ export const CLOTHES = {
   grey: [0x8a8a92, 0x66666e],
   gold: [0xd8b030, 0xa8841a],
   silver: [0xc8ccd4, 0x9a9ea8],
+  // And the Trainer levels past the Challenge's: neon, then pastels
+  lime: [0x9ae03a, 0x6aa828],
+  magenta: [0xe83ab0, 0xb02a86],
+  cyan: [0x3ad8e8, 0x28a4b0],
+  mint: [0xa8e8c8, 0x7ab89a],
+  lavender: [0xc8b4e8, 0x9a88b8],
+  peach: [0xf8c8a8, 0xc89a7a],
   ...Object.fromEntries(Object.entries(TYPE_COLORS).map(([type, color]) => [typeColorKey(type), [color, shade(color)]])),
 }
 
@@ -470,6 +482,9 @@ export const OUTFITS = {
   glasses: ['extra:glasses'],
   scarf: ['extra:scarf'],
   metals: colors('gold', 'silver'),
+  neon: colors('lime', 'magenta', 'cyan'),
+  masterpin: ['pin:master'],
+  pastels: colors('mint', 'lavender', 'peach'),
   brock: ['eyes:squint'],
   misty: ['hair:side', 'top:suspenders'],
   surge: ['top:camo'],
