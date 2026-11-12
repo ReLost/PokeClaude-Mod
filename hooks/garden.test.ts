@@ -57,16 +57,16 @@ test('a garden as saved keeps three sound plots, water fills the planted ones up
 
 test('auto garden plants every plot, work waters them, and a ripe one is picked into the bag and planted again', async ($, on) => {
   const { saved, toasts, clock } = await startedWith($, on)
-  await clock.advance(5000)
+  await clock.advance(30000)
   expect(saved.garden.plots.every((p) => GARDEN_BERRIES[p.berry] && p.water === 0)).toBe(true)
   await bash($, 'ok')
   await bash($, 'ok')
   await bash($, 'false')
-  await clock.advance(5000)
+  await clock.advance(30000)
   expect(saved.garden.plots.map((p) => p.water)).toEqual([2, 2, 2])
   saved.garden = { plots: [{ berry: 'oran', water: 399 }, saved.garden.plots[1], saved.garden.plots[2]] }
   await bash($, 'ok')
-  await clock.advance(5000)
+  await clock.advance(30000)
   expect(saved.bag['Oran Berry']).toBeGreaterThanOrEqual(2)
   expect(saved.garden.plots[0].water).toBe(0)
   expect(GARDEN_BERRIES[saved.garden.plots[0].berry]).toBeDefined()
@@ -75,7 +75,7 @@ test('auto garden plants every plot, work waters them, and a ripe one is picked 
 
 test('with auto garden off, the Garden tab plants a berry and picks the ripe ones at a press', async ($, on) => {
   const { saved, clock } = await startedWith($, on, { autoGarden: false, garden: { plots: [{ berry: null, water: 0 }, { berry: 'pecha', water: 400 }, { berry: null, water: 0 }] } })
-  await clock.advance(5000)
+  await clock.advance(30000)
   expect(saved.garden.plots[0].berry).toBeNull()
   const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'garden', props: TAB })
   await tab.press({ key: 'garden-plant-razz', in: 'garden-plant' })
@@ -103,7 +103,7 @@ test('Cozy mode sets the garden aside: work waters nothing, the feed keeps the g
   // Its own auto feed off, so the feed below is yours
   const { saved, clock } = await startedWith($, on, { mode: 'cozy', cozyAutos: { feed: false }, garden: structuredClone(garden), bag: { 'Oran Berry': 2 } })
   await bash($, 'ok')
-  await clock.advance(5000)
+  await clock.advance(30000)
   expect(saved.garden).toEqual(garden)
   expect(await run($, 'garden')).toBe('The garden and its berries are set aside in Cozy mode. /pokemon mode trainer brings them back as they were.')
   await run($, 'feed')

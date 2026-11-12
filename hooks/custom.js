@@ -161,6 +161,7 @@ function decodeGif(bytes) {
       skipBlocks()
     } else if (block === 0x2c) {
       const [fx, fy, fw, fh] = [u16(p), u16(p + 2), u16(p + 4), u16(p + 6)]
+      if (fw > width || fh > height) throw new Error('GIF frame larger than the image')
       const packed = bytes[p + 8]
       p += 9
       const colors = packed & 0x80 ? table(2 << (packed & 7)) : global

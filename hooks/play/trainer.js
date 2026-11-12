@@ -72,7 +72,7 @@ export async function restoreCommand($, typed) {
   }
   const confirmed = typed.endsWith(' confirm')
   const wanted = confirmed ? typed.slice(0, -' confirm'.length).trim() : typed
-  const now = confirmed || listedAt(wanted) === undefined ? null : (await listBackups($)).slots.find((b) => b.slot === wanted)
+  const now = confirmed || listedAt(wanted) === undefined ? null : (await listBackups($, true)).slots.find((b) => b.slot === wanted)
   if (now && now.at !== listedAt(wanted)) {
     noteListed([now])
     return { text: t('{slot} was written over since you listed it, and now holds {backup}. /pokemon restore {slot} confirm brings that one back.', { slot: wanted, backup: backupLine(now) }) }
@@ -82,7 +82,7 @@ export async function restoreCommand($, typed) {
   await S.settling
   // A name that's no backup is answered before records are held for the restore, as the saves
   // asked meanwhile would be skipped. The restore lists them again, as one may be written meanwhile.
-  if (!now && !(await listBackups($)).slots.some((b) => b.slot === wanted)) return { text: t('No backup named "{name}". /pokemon restore lists them.', { name: wanted }) }
+  if (!now && !(await listBackups($, true)).slots.some((b) => b.slot === wanted)) return { text: t('No backup named "{name}". /pokemon restore lists them.', { name: wanted }) }
   let result
   try {
     result = await reloadSave($, () => restore($, wanted))

@@ -1,6 +1,13 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.86.1
+  "When the Claude app is too busy to draw the mod's buttons, a ⏳ line atop the Pokémon pane and each tab says they're paused, and the paused ones show dim with ⏳, so nothing looks clickable that isn't; they come back after 3 seconds rather than 10.":
+    "Gdy aplikacja Claude jest zbyt zajęta, by narysować przyciski moda, linia ⏳ na górze panelu Pokémon i każdej zakładki mówi, że są wstrzymane, a wstrzymane przyciski są przygaszone i mają ⏳, więc nic nie udaje klikalnego; wracają po 3 sekundach zamiast 10.",
+  "Lighter on the app: the context's fill redraws only the mon's card, the garden is saved every half minute, the backups list reads only new files, and the mod's background jobs never run twice at once.":
+    "Lżej dla aplikacji: zapełnienie kontekstu przerysowuje tylko kartę mona, ogród zapisuje się co pół minuty, lista kopii zapasowych czyta tylko nowe pliki, a zadania moda w tle nigdy nie biegną podwójnie.",
+  "Safer: a file Claude was refused never reaches git, nor does a network path, and a broken mon picture can't take up the memory.":
+    "Bezpieczniej: plik, którego Claude nie dostał, nigdy nie trafia do gita, tak samo ścieżka sieciowa, a uszkodzony obrazek mona nie zajmie pamięci.",
   // 0.86.0
   "When a legendary mon comes, the scene flashes and shakes, sparkles in its color ring it, and the first time a legend comes to its place Professor Oak says a word of it.":
     "Gdy pojawia się legendarny mon, scena błyska i drży, otaczają go iskry w jego kolorze, a gdy legenda po raz pierwszy przychodzi do swojego miejsca, Profesor Oak dodaje słowo od siebie.",

@@ -8,7 +8,7 @@ import { dexGrid, dexPage, dexPages, pageFit } from './pokedex.js'
 import { dexEntryLines, monCard } from './texts.js'
 import { MON_TYPES, TYPES } from './types.js'
 import { clientKey } from './clients.js'
-import { buttonsClient, clientFaulted, retryClients, stepClients, touchSpots } from './play/buttons.js'
+import { buttonsClient, clientFaulted, clientsBusyLine, retryClients, stepClients, touchSpots } from './play/buttons.js'
 import { S } from './state.js'
 import { cardRoom } from './play/bandfit.js'
 import { drawScene } from './band.js'
@@ -581,15 +581,15 @@ test('a Client the desktop says failed has every Client drawn anew under fresh k
   // The kit can't fail a Client, so the ui.fault hook's work runs here on the module's state
   let redraws = 0
   const $ = { ui: { invalidate: () => redraws++, log: () => {} } }
-  Object.assign(S, { tick: 1000, clientGen: 0, clientsFaulted: false, clientsRedrawnAt: -Infinity, clientsWait: 200, paneVersion: 0 })
+  Object.assign(S, { tick: 1000, clientGen: 0, clientsFaulted: false, clientsRedrawnAt: -Infinity, clientsWait: 60, paneVersion: 0 })
   expect(clientKey('card')).toBe('card')
   clientFaulted($, 'render')
   expect([clientKey('card'), redraws, S.paneVersion]).toEqual(['card~1', 1, 1])
-  // Another soon after waits out the ten seconds since the last
-  S.tick += 100
+  // Another soon after waits out the three seconds since the last
+  S.tick += 30
   clientFaulted($, 'render')
   expect(clientKey('card')).toBe('card~1')
-  S.tick += 99
+  S.tick += 29
   stepClients($)
   expect(clientKey('card')).toBe('card~1')
   S.tick += 1
@@ -597,17 +597,17 @@ test('a Client the desktop says failed has every Client drawn anew under fresh k
   expect(clientKey('card')).toBe('card~2')
   // Faults keeping on, the next wait is twice as long
   clientFaulted($, 'load')
-  S.tick += 399
+  S.tick += 119
   stepClients($)
   expect(clientKey('card')).toBe('card~2')
   S.tick += 1
   stepClients($)
   expect(clientKey('card')).toBe('card~3')
-  // After a calm spell a fault is answered at once, and the wait is back to ten seconds
+  // After a calm spell a fault is answered at once, and the wait is back to three seconds
   S.tick += 10000
   clientFaulted($, 'run')
   expect(clientKey('card')).toBe('card~4')
-  expect(S.clientsWait).toBe(200)
+  expect(S.clientsWait).toBe(60)
   // With no fault, nothing is drawn anew
   const before = redraws
   S.tick += 10000
@@ -1164,12 +1164,18 @@ test('while a fault waits for its redraw, buttons draw as plain text and the spo
   const elements = { Text: (p) => ({ type: 'Text', ...p }), Client: (p) => ({ type: 'Client', ...p }) }
   const fake = { ui: { invalidate: () => {}, log: () => {} } }
   const buttons = [{ key: 'open-settings', label: '⚙ Settings' }, { key: 'fold-buttons', label: '⌃' }]
-  Object.assign(S, { tick: 1000, clientGen: 0, clientsFaulted: false, clientsRedrawnAt: -Infinity, clientsWait: 200, paneVersion: 0 })
+  Object.assign(S, { tick: 1000, clientGen: 0, clientsFaulted: false, clientsRedrawnAt: -Infinity, clientsWait: 60, paneVersion: 0 })
   // A first fault draws them anew at once; a second soon after leaves them out until the wait passes
   clientFaulted(fake, 'render')
   expect(buttonsClient(elements, 'card', buttons).type).toBe('Client')
+  const desk = { surface: 'desktop' }
+  expect(clientsBusyLine(elements, desk)).toEqual([])
   clientFaulted(fake, 'render')
-  expect(buttonsClient(elements, 'card', buttons)).toEqual({ type: 'Text', dimColor: true, children: ['⚙ Settings   ⌃'] })
+  // Marked paused, with a line saying so
+  expect(buttonsClient(elements, 'card', buttons)).toEqual({ type: 'Text', dimColor: true, children: ['⏳ ⚙ Settings   ⌃'] })
+  // On the desktop alone, the only one with Clients
+  expect(clientsBusyLine(elements, { surface: 'terminal' })).toEqual([])
+  expect(clientsBusyLine(elements, desk)[0].children[0]).toBe('⏳ The app is busy, so the buttons are paused. They come back in a moment.')
   expect(touchSpots(elements)('haunter', 0, 1)).toBeNull()
   retryClients()
   stepClients(fake)

@@ -462,7 +462,7 @@ export function cardHtml(save, at, simple = false) {
     : ''
   const lost = Array.isArray(save.graveyard) ? save.graveyard.filter((g) => g && MONS.includes(g.mon)) : []
   const memory = lost.length > 0
-    ? `<section><span class="label">${t('In memory')}</span><ul class="memory">${lost.map((g) => `<li>${g.nickname ? escape(g.nickname) + ' (' + displayName(g.mon) + ')' : displayName(g.mon)}, Lv. ${g.level}</li>`).join('')}</ul></section>`
+    ? `<section><span class="label">${t('In memory')}</span><ul class="memory">${lost.map((g) => `<li>${g.nickname ? escape(g.nickname) + ' (' + displayName(g.mon) + ')' : displayName(g.mon)}, Lv. ${Number(g.level) || 1}</li>`).join('')}</ul></section>`
     : ''
   const dex = save.dex && typeof save.dex === 'object' ? save.dex : {}
   const theme = CARD_THEMES[save.cardTheme] ? themeStyle(CARD_THEMES[save.cardTheme]) : ''

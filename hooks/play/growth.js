@@ -17,7 +17,7 @@ import { bumpFriendship, favoriteBerryOf, FRIENDSHIP, friendshipWords, knownMove
 import { realPlaceIndex } from '../routes.js'
 import { S } from '../state.js'
 import { isDown, isFainted, isGone, isPetted, markActive } from '../status.js'
-import { andList, berryTitle } from '../texts.js'
+import { andList, berryTitle, CARD_CONTEXT_STEP } from '../texts.js'
 import { TM_USES, withToolCalls } from '../tms.js'
 import { isOpen } from '../trainerlevel.js'
 import { changeTurns, giveItem, spendTurn } from './bag.js'
@@ -26,6 +26,7 @@ import { logOnce } from './errors.js'
 import { oakExplains, offerBuddy } from './lore.js'
 import { note, tally } from './journaling.js'
 import { freshen, saveRecords, saveStats } from './saving.js'
+import { BOX_PANE_ID, tabsChanged } from './panes.js'
 import { smallToast, toast } from './toasts.js'
 import { errandEvent } from './errands.js'
 import { questEvent } from './quests.js'
@@ -40,10 +41,10 @@ import { t } from '../i18n.js'
 export async function checkTiredness($) {
   const { context } = await $.session.usage()
   const percent = context.percent ?? 0
-  if (percent !== S.contextPercent) {
-    S.contextPercent = percent
-    $.ui.invalidate('ui.render')
-  }
+  // Only the mon's card shows it, by tens, in the pane and the Box, so only a new ten draws them again
+  const shown = (p) => (p === null ? null : Math.round(p / CARD_CONTEXT_STEP))
+  if (shown(percent) !== shown(S.contextPercent)) tabsChanged([BOX_PANE_ID])
+  S.contextPercent = percent
   const stage = tirednessOf(percent)
   if (stage === S.tiredness) return
   if (stage === 0) return wakeRefreshed($)

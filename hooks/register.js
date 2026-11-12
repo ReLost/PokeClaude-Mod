@@ -24,7 +24,7 @@ import { FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind
 import { countUp, forgetOldKeys } from './play/saving.js'
 import { seedJournal, tally, tallyAll } from './play/journaling.js'
 import { loadedWithin, saveLoaded, untilLoaded } from './play/loaded.js'
-import { announceEvent, LONG_THOUGHT_MS, maybeSpawn, noteTool } from './play/spawning.js'
+import { announceEvent, LONG_THOUGHT_MS, maybeSpawn, noteFile, noteTool } from './play/spawning.js'
 import { bugAfter, fleeWild } from './play/battling.js'
 import { announceUnlocks, countTools, crewXp, gainXp, settleOwed, teachMoves } from './play/growth.js'
 import { eggStep, eggTurn, saveEggSteps } from './play/hatching.js'
@@ -551,6 +551,7 @@ export function register(on) {
           S.cleanSince = S.tick
           S.turnFailed = true
         }
+        if (counts && !failed) noteFile(e)
         if (counts && !S.choosing) await bugAfter($, name, failed).catch((err) => logOnce($, err))
         if (counts && !failed && !S.choosing) await eggStep($).catch((err) => logOnce($, err))
         if (counts && !failed && !S.choosing) waterGarden()

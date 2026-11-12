@@ -58,6 +58,7 @@ import { guideCommand, noteWords, oakNotesOf, withIntro } from './guide.js'
 import { loadedWithin } from './loaded.js'
 import { daycarePair, hatchCommand } from './hatching.js'
 import { openCommand, presentCommand } from './presents.js'
+import { faultCommand } from './buttons.js'
 import { centerCommand, killCommand, nuzlockeCommand, reviveCommand, stillHealing } from './health.js'
 import { chooseHint, chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, nameCommand, welcomeMode } from './onboarding.js'
 import { todayCommand } from './today.js'
@@ -207,6 +208,8 @@ async function answerCommand($, e) {
   } else if ((asked === 'wild' || asked.startsWith('wild ')) && (reply = await wildCommand($, asked.slice('wild'.length)))) {
     return reply
   } else if (asked === 'kill' && (reply = await killCommand($))) {
+    return reply
+  } else if (asked === 'fault' && (reply = await faultCommand($))) {
     return reply
   } else if ((asked === 'place' || asked.startsWith('place ')) && (reply = await placeCommand($, asked.slice('place'.length).trim()))) {
     return reply

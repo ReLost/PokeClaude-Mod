@@ -332,6 +332,8 @@ Toasts that come together come out as one, and Settings, which you can search, c
 important ones. When you need to concentrate, focus keeps wild mons and story battles away for
 30, 60, or 120 minutes, the pane quiet the while: its buttons as icons, the Today strip down to
 Today and its ▾, and the minutes left over the 🎧.
+When the Desktop app is too busy to draw the mod's buttons, a ⏳ line atop the pane and each
+tab says they're paused, and they come back on their own a few seconds later.
 
 ### Autopilot
 

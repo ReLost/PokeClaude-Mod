@@ -35,6 +35,8 @@ async function birdDue($, mon) {
 // A due bird taken to show, by one session alone: still due, and this session's claim
 export async function takeBird($, mon) {
   if (!birdsOf(await $.store.get('birdsDue')).includes(mon) || !(await claimed($, 'birdClaim'))) return false
+  // Another session that claimed it a moment sooner has taken it from what's due by now
+  if (!birdsOf(await $.store.get('birdsDue')).includes(mon)) return false
   await keepBirdsDue($, birdsOf(await $.store.get('birdsDue')).filter((due) => due !== mon))
   return true
 }

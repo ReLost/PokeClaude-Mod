@@ -18,6 +18,8 @@ const MONS_IN_BOX = (v) => v.n + ' ' + plural(v.n, 'mon', 'mony', 'monów') + ' 
 const FAME = (v) => 'Hall of Fame: ' + v.n + ' ' + plural(v.n, 'raz', 'razy', 'razy') + ', ostatnio ' + v.date + ':'
 
 export const PL_TABS = {
+  // The buttons paused while the desktop is busy
+  'The app is busy, so the buttons are paused. They come back in a moment.': 'Aplikacja jest zajęta, więc przyciski są wstrzymane. Wrócą za chwilę.',
   // The welcome's second intro
   'Or in a slightly different version:': 'Lub trochę w innej wersji:',
   '▶ Another take': '▶ Inna wersja',

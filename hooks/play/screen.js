@@ -13,7 +13,7 @@ import { nextUpButtons } from './league.js'
 import { PANE_ID, readTab, sceneMoved } from './panes.js'
 import { frameDrawn, readFrame } from './blitting.js'
 import { probeDraw } from './probe.js'
-import { BAND_BUTTON, battleButtons, focusButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, OAK_BUTTON, PANE_BUTTON, UNFOLD_BUTTON, bandCard, battleButtonsColumns, buttonsClient, careButtons, evolveButtons, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots } from './buttons.js'
+import { clientsBusyLine, BAND_BUTTON, battleButtons, focusButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, OAK_BUTTON, PANE_BUTTON, UNFOLD_BUTTON, bandCard, battleButtonsColumns, buttonsClient, careButtons, evolveButtons, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots } from './buttons.js'
 import { bandLeft, cardRoom } from './bandfit.js'
 import { bagNow } from './bag.js'
 import { drawErrandRow, errandRows, sizeOak } from './errandpane.js'
@@ -185,7 +185,10 @@ export function registerScreen(on) {
     const topRow = unfolded ? [buttonsClient(elements, 'to-band', [{ ...BAND_BUTTON, tip: t(BAND_BUTTON.tip) }]), topButtons(elements)] : []
     // ⇩ keeps a gap of its own from the rest, however they wrap beside it
     const top = unfolded ? [Box({ flexDirection: 'row', justifyContent: 'space-between', columnGap: TOP_ROW_GAP, paddingLeft: 2, paddingRight: 2, marginBottom: 1, children: topRow })] : []
-    const fold = desktop && !unfolded ? [Box({ position: 'absolute', top: 0, right: 2, children: [buttonsClient(elements, 'card', [UNFOLD_BUTTON])] })] : []
+    // The buttons paused, said so atop the pane
+    const busy = clientsBusyLine(elements, e).map((line) => Box({ paddingX: 2, children: [line] }))
+    // Folded, the button to unfold stands over the first row under the line
+    const fold = desktop && !unfolded ? [Box({ position: 'absolute', top: busy.length, right: 2, children: [buttonsClient(elements, 'card', [UNFOLD_BUTTON])] })] : []
     // The day at a glance, under the buttons along the top
     const today = desktop ? drawTodayStrip(elements) : []
     // A gym's leader stands over the scene, their switch button under them, or has a big row
@@ -194,7 +197,7 @@ export function registerScreen(on) {
     // or a row under the scene comes or goes.
     const trainer = desktop ? shownTrainerKey() : null
     // Professor Oak big when the rows the scene and those under it want leave room for him
-    const over = (unfolded ? topRowRows() : 0) + todayRows(today)
+    const over = (unfolded ? topRowRows() : 0) + todayRows(today) + busy.length
     // A trainer's leader line and button over the scene, the most they take
     const leaderMost = trainer === null ? 0 : LEADER_ROWS + SWITCH_ROWS + FRAME_ROWS
     const room = e.props.scroll.bodyRows - FOCUS_ROWS - (desktop && focusOn() ? 1 : 0) - over - rowsWanted() - leaderMost
@@ -227,7 +230,7 @@ export function registerScreen(on) {
     const focusRow = desktop && focusOn() ? [Box({ flexDirection: 'row', justifyContent: 'flex-end', paddingX: 2, children: [words(overFocus)] })] : []
     const focusWords = overFocus && focusRow.length === 0 ? [Box({ position: 'absolute', top: -1, right: 2, children: [words(overFocus)] })] : []
     const focus = desktop ? [Box({ flexGrow: 1 }), ...focusRow, Box({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingX: 2, children: [debugMark, Box({ flexDirection: 'row', gap: 1, children: [photoButton(elements), focusButton(elements)] }), ...focusWords] })] : []
-    const maxRows = e.props.scroll.bodyRows - (desktop ? FOCUS_ROWS + focusRow.length : 0) - (unfolded ? topRowRows() : 0) - todayRows(today) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS + (gym.framed ? FRAME_ROWS : 0) : 0) - (big ? 1 + S.trainerRows : 0)
+    const maxRows = e.props.scroll.bodyRows - (desktop ? FOCUS_ROWS + focusRow.length : 0) - busy.length - (unfolded ? topRowRows() : 0) - todayRows(today) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS + (gym.framed ? FRAME_ROWS : 0) : 0) - (big ? 1 + S.trainerRows : 0)
     // An evolution the mon is ready for that waits for you has its button under the mon's meters
     const evolveButton = desktop ? evolveButtons(elements, await bagNow($), true) : null
     const site = { maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), fill: desktop, careButton, touchSpot, hatchButton, openButton, evolveButton }
@@ -252,7 +255,7 @@ export function registerScreen(on) {
       justifyContent: 'flex-start',
       position: 'relative',
       height: docked ? e.props.scroll.bodyRows : undefined,
-      children: [...top, ...today, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...(oakFirst ? errand : []), ...buddies, ...egg, ...present, ...gym.row, ...(oakFirst ? [] : errand), ...focus, ...fold],
+      children: [...busy, ...top, ...today, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...(oakFirst ? errand : []), ...buddies, ...egg, ...present, ...gym.row, ...(oakFirst ? [] : errand), ...focus, ...fold],
     }))
   })
 }

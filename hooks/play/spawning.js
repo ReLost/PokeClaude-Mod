@@ -169,12 +169,10 @@ function markDaily(pick, dex, now) {
 }
 
 // A main-loop call, read for the reasons a mon comes: the first use of an MCP tool or a
-// skill, as the store keeps the ones seen, and the file a call reads or edits
+// skill, as the store keeps the ones seen
 export const LONG_THOUGHT_MS = 60 * 1000
 const TOOLS_SEEN_MAX = 300
 export async function noteTool($, name, e) {
-  const file = e.file_path ?? e.notebook_path
-  if (typeof file === 'string') S.lastFile = file
   const tool = name === 'Skill' ? 'skill:' + e.skill : name.startsWith('mcp__') ? name : null
   if (!tool) return
   const seen = await $.store.get('toolsSeen')
@@ -222,6 +220,14 @@ const OLD_FILE_MS = 365 * 24 * 60 * 60 * 1000
 const CHECKED_FILES = 5000
 const GIT_WAIT_MS = 5000
 
+// The file a call read or edited, noted once the call went through, so a call refused leaves
+// git nothing to look up; a network path (\\host\share, //host/share) is never one, as git
+// opening it would reach that host
+export function noteFile(e) {
+  const file = e.file_path ?? e.notebook_path
+  if (typeof file === 'string' && !/^[\\/]{2}/.test(file)) S.lastFile = file
+}
+
 // Whether the file last read or edited, looked up once, was last committed over a year ago
 async function dugIntoOldFile($, now) {
   const file = S.lastFile
@@ -232,8 +238,9 @@ async function dugIntoOldFile($, now) {
   const dir = file.replace(/[\\/][^\\/]*$/, '') || '.'
   try {
     // A repo's own config may name programs for git to run, as a signature check or a file
-    // monitor would, so those are turned off for the one log asked of it
-    const argv = ['git', '-c', 'core.fsmonitor=false', '-C', dir, 'log', '--no-show-signature', '-1', '--format=%ct', '--', file]
+    // monitor would, so those are turned off for the one log asked of it, and no remote is
+    // reached, as a partial clone's missing objects would be fetched
+    const argv = ['git', '--literal-pathspecs', '-c', 'core.fsmonitor=false', '-c', 'protocol.allow=never', '-C', dir, 'log', '--no-show-signature', '-1', '--format=%ct', '--', file]
     const { exitCode, stdout } = await $.process.run(argv, { timeoutMs: GIT_WAIT_MS })
     const at = Number(stdout.trim()) * 1000
     S.oldFileDue = exitCode === 0 && at > 0 && now - at > OLD_FILE_MS

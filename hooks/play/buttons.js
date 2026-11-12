@@ -106,11 +106,25 @@ export function focusButton(elements) {
 // Laid out 'spread', the buttons take even columns across the whole row, as under a picture
 // grid; 'end', the lines a long row wraps into keep to the right
 export function buttonsClient(elements, key, buttons, layout = null) {
-  if (clientsDown()) return elements.Text({ dimColor: true, children: [buttons.map((b) => b.label).join('   ')] })
+  if (clientsDown()) return elements.Text({ dimColor: true, children: ['⏳ ' + buttons.map((b) => b.label).join('   ')] })
   const room = layout === 'spread'
     ? { width: '100%', props: { buttons, spread: true } }
     : { ...(layout === 'grow' ? { flexGrow: 1 } : {}), props: { buttons, ...(layout === 'end' ? { end: true } : {}) } }
   return elements.Client({ key: clientKey(key), ...room, module: '../buttons-client.js' })
+}
+
+// While the Clients wait for their redraw, a line saying the buttons are paused, atop the pane
+// and each tab, so the plain text under it doesn't pass for buttons that do nothing; the desktop
+// alone has Clients
+const busyOn = (e) => e.surface === 'desktop' && clientsDown()
+export const clientsBusyLine = ({ Text }, e) => (busyOn(e) ? [Text({ dimColor: true, wrap: 'truncate-end', children: ['⏳ ' + t('The app is busy, so the buttons are paused. They come back in a moment.')] })] : [])
+// A tab's tree with the line over it, and the rows the line and its gap take, for the tabs that
+// fit their pictures to their rows
+const BUSY_GAP = 1
+export const busyTabRows = (e) => (busyOn(e) ? 1 + BUSY_GAP : 0)
+export function withBusyLine(elements, e, tree) {
+  const line = clientsBusyLine(elements, e)
+  return line.length > 0 ? elements.Box({ flexDirection: 'column', gap: BUSY_GAP, children: [...line, tree] }) : tree
 }
 
 // The desktop says when one of the mod's Clients failed (ui.fault): its module didn't load,
@@ -120,7 +134,7 @@ export function buttonsClient(elements, key, buttons, layout = null) {
 // redraw waits for it to pass, the wait doubling while faults keep coming, up to
 // FAULT_MAX_TICKS, and back to FAULT_TICKS after a calm spell or a turn's end, when the
 // desktop that was busy with the turn has the time again. Meanwhile no Client is drawn.
-const FAULT_TICKS = 10000 / TICK_MS
+const FAULT_TICKS = 3000 / TICK_MS
 const FAULT_MAX_TICKS = 60000 / TICK_MS
 export function clientFaulted($, phase) {
   probeFault()
@@ -130,6 +144,17 @@ export function clientFaulted($, phase) {
   if (!S.clientsFaulted) return
   panesChanged()
   $.ui.invalidate('ui.render')
+}
+
+// With debug on, /pokemon fault pauses the buttons as a second fault soon after a first would,
+// until the wait passes, to see them paused without a desktop struggling; the debug probe counts
+// no fault for it, as none happened
+export async function faultCommand($) {
+  if ((await $.store.get('debug')) !== true) return null
+  Object.assign(S, { clientsFaulted: true, clientsRedrawnAt: S.tick })
+  panesChanged()
+  $.ui.invalidate('ui.render')
+  return { text: 'The buttons are paused, as a desktop fault pauses them, for ' + Math.round((S.clientsWait * TICK_MS) / 1000) + ' s.' }
 }
 
 // A turn's end draws the Clients again at once, if a fault left them out
@@ -553,7 +578,7 @@ async function restorePressed($, { slot, at }) {
     tabsChanged([SETTINGS_PANE_ID])
     return
   }
-  const still = (await listBackups($)).slots.some((b) => b.slot === slot && b.at === at)
+  const still = (await listBackups($, true)).slots.some((b) => b.slot === slot && b.at === at)
   await saveReply($, still ? await restoreCommand($, slot) : { text: t('That backup was written over since. Pick one again.') })
 }
 

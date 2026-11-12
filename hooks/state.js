@@ -321,7 +321,7 @@ export const S = {
   clientGen: 0,
   clientsFaulted: false,
   clientsRedrawnAt: -Infinity,
-  clientsWait: 10000 / 50,
+  clientsWait: 3000 / 50,
   // Turns left of the XP bonus a compact gave the tired mon, as saved
   restedTurns: 0,
   // Turns left of a Lucky Egg's double XP and a Soothe Bell's double friendship, as saved

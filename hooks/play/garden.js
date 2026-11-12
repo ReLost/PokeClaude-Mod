@@ -14,7 +14,9 @@ import { smallToast } from './toasts.js'
 import { GARDEN_PANE_ID, panesChanged, tabsChanged } from './panes.js'
 import { t } from '../i18n.js'
 
-export const GARDEN_TICKS = 5000 / TICK_MS
+// Tended every half minute: a session's work waters it meanwhile, counted here, and its end
+// tends it once more, so less often writes the whole store less often for the same garden
+export const GARDEN_TICKS = 30000 / TICK_MS
 
 // Whether the garden grows: once its level opens it, and not in Cozy mode, which sets it aside
 export const gardenOn = () => !S.cozy && isOpen('garden')
@@ -30,7 +32,13 @@ export function waterGarden() {
 // different, planted, grown a stage, or picked, as every draw sends them all anew: the water
 // counted shows with that, or the tabs' next redraw.
 const looks = (garden) => garden.plots.map((p) => p.berry + stageOf(p)).join()
-export async function tendGarden($) {
+let tending = Promise.resolve()
+export function tendGarden($) {
+  const run = tending.then(() => tendNow($))
+  tending = run.catch(() => null)
+  return run
+}
+async function tendNow($) {
   if (!gardenOn()) return
   const drops = S.gardenWater
   S.gardenWater = 0

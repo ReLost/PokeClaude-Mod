@@ -97,7 +97,7 @@ const tirednessLine = (step = 1) =>
   S.contextPercent === null ? null : t('{tired}, context {percent}% full', { tired: t(TIREDNESS_WORDS[S.tiredness]), percent: (step > 1 ? '~' : '') + Math.round(S.contextPercent / step) * step })
 // The card on the desktop is drawn by a Client, drawn again each time its lines change, so it
 // tells the context to the nearest CARD_CONTEXT_STEP percent
-const CARD_CONTEXT_STEP = 10
+export const CARD_CONTEXT_STEP = 10
 
 // The Egg carried, in words that never tell what's inside, and the Eggs waiting in line behind
 // it, like "It moves around inside sometimes. 1 more Egg is waiting."
@@ -430,6 +430,7 @@ export const HELP = [
 const DEBUG_HELP = ['Debug', [
   ['wild [mon]', 'Call a wild mon now, or the one named; add shiny for its shiny colors, or buddy to send it to a buddy'],
   ['kill', 'Faint the mon now, or lose it under nuzlocke'],
+  ['fault', 'Pause the desktop buttons as a fault would, until the wait passes'],
   ['visit', "A friend's partner drops by now"],
   ['play [kind|game]', 'A buddy comes to play with the mon now, or over for a spar, gift, race, feed, cheer, comfort, or greet, or to play ball, float, hide, splash, spark, steam, storm, bloom, smoke, mind, kite, slide, tower, flutter, or wrestle, or two come to play tag, circle, or triangle'],
   ['uncatch <mon> [mon…]', 'Release mons from the box to the bin, and have the Pokédex forget they were caught, seen only'],

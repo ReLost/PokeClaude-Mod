@@ -6,6 +6,14 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.86.1',
+    items: [
+      "When the Claude app is too busy to draw the mod's buttons, a ⏳ line atop the Pokémon pane and each tab says they're paused, and the paused ones show dim with ⏳, so nothing looks clickable that isn't; they come back after 3 seconds rather than 10.",
+      "Lighter on the app: the context's fill redraws only the mon's card, the garden is saved every half minute, the backups list reads only new files, and the mod's background jobs never run twice at once.",
+      "Safer: a file Claude was refused never reaches git, nor does a network path, and a broken mon picture can't take up the memory.",
+    ],
+  },
+  {
     version: '0.86.0',
     items: [
       "Professor Oak tells you the day before the journey reaches a legendary mon's place, naming the legend once it was seen.",

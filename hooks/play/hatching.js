@@ -151,8 +151,15 @@ export async function eggStep($) {
   if (S.egg.steps >= S.egg.total) await saveEggSteps($)
 }
 
-// The steps counted here, added to the Egg as last saved by any session
-export async function saveEggSteps($) {
+// The steps counted here, added to the Egg as last saved by any session, one save at a time, so
+// two never add their steps to the same Egg as read
+let savingSteps = Promise.resolve()
+export function saveEggSteps($) {
+  const run = savingSteps.then(() => saveStepsNow($))
+  savingSteps = run.catch(() => null)
+  return run
+}
+async function saveStepsNow($) {
   // Cozy mode keeps the steps counted before it in memory, for another mode to save
   if (S.eggSteps === 0 || S.cozy) return
   const steps = S.eggSteps

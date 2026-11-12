@@ -5,6 +5,7 @@
 // Today line, till the Trainer Card's Journey tells them. Cozy mode hears only of what it has.
 
 import { S } from '../state.js'
+import { busyTabRows } from './buttons.js'
 import { isOpen, levelWords, TRAINER_LEVELS } from '../trainerlevel.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, MAP_PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, panesChanged } from './panes.js'
 import { markSeen } from './tips.js'
@@ -404,8 +405,9 @@ export function introRows(id, columns) {
   // Words wrap at spaces, so a line of slack once they wrap at all
   return Math.ceil(length / width) + (length > width ? 1 : 0) + INTRO_FRAME_ROWS + 1
 }
-// The rows a tab has for itself under its first look
-export const roomUnderIntro = (e) => e.props.scroll.bodyRows - introRows(e.requestId, e.props.bodyColumns)
+// The rows a tab has for itself under its first look, and under the line saying the desktop's
+// buttons are paused while they are
+export const roomUnderIntro = (e) => e.props.scroll.bodyRows - introRows(e.requestId, e.props.bodyColumns) - busyTabRows(e)
 
 export function introSeen($, id) {
   if (!trying()) return markSeen($, 'tab-' + id)

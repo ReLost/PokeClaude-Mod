@@ -130,7 +130,7 @@ test('the water of a tending lands on the garden as saved by then, never bringin
     saved.garden = { plots: [{ berry: 'oran', water: 10 }, { berry: null, water: 0 }, { berry: null, water: 0 }] }
     saved.bag = { 'Pecha Berry': 2 }
   }))
-  await clock.advance(5000)
+  await clock.advance(30000)
   expect(saved.garden.plots).toEqual([{ berry: 'oran', water: 11 }, { berry: null, water: 0 }, { berry: null, water: 0 }])
 })
 

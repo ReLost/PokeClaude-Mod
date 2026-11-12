@@ -33,21 +33,52 @@ export async function moveOldBackups($) {
     const old = (await claudeDir($)) + '/' + name
     const slots = await readSlots($, old)
     if (slots.length === 0) continue
-    for (const { slot } of slots) await $.fs.write(dir + '/' + slot + '.json', await $.fs.read(old + '/' + slot + '.json'))
+    for (const { slot } of slots) await writeBackup($, dir + '/' + slot + '.json', await $.fs.read(old + '/' + slot + '.json'))
     return
   }
 }
 
-// Every backup in dir, newest first, as { slot, at, data }. A file that isn't one is left out.
-async function readSlots($, dir) {
+// Each backup file's time and what its line shows, its mon and box, by its path, with its size
+// and time as read, so a listing without the whole saves reads only the files written since.
+// The box is a copy, so nothing done with a save read whole, as a restore writes it back,
+// reaches it.
+const briefs = new Map()
+const brief = (data) => ({ mon: data.mon, stats: data.stats && typeof data.stats === 'object' ? JSON.parse(JSON.stringify(data.stats)) : data.stats })
+
+// A backup file written by this session is read again at the next listing, however soon, as a
+// file written twice within its time's resolution keeps its size and time
+async function writeBackup($, path, text) {
+  briefs.delete(path)
+  await $.fs.write(path, text)
+}
+
+// A backup file's text as { at, data }, or null for one that isn't a backup; JSON.parse
+// throwing on one that isn't JSON
+function parsedBackup(text) {
+  const { at, data } = JSON.parse(text)
+  return typeof at === 'number' && data && typeof data === 'object' ? { at, data } : null
+}
+
+// Every backup in dir, newest first, as { slot, at, data }, the data only the mon and the box
+// unless withData, which reads each whole save. A file that isn't one is left out.
+async function readSlots($, dir, withData = true) {
   if (!(await $.fs.exists(dir))) return []
   const slots = []
-  for (const { name, kind } of await $.fs.list(dir)) {
+  for (const { name, kind, size, mtimeMs } of await $.fs.list(dir)) {
     const slot = name.match(SLOT_FILE)?.[1]
     if (kind !== 'file' || !slot) continue
+    const path = dir + '/' + name
+    const stamp = typeof mtimeMs === 'number' ? size + ' ' + mtimeMs : null
+    const known = briefs.get(path)
+    if (!withData && stamp !== null && known?.stamp === stamp) {
+      if (known.at !== null) slots.push({ slot, at: known.at, data: known.data })
+      continue
+    }
     try {
-      const { at, data } = JSON.parse(await $.fs.read(dir + '/' + name))
-      if (typeof at === 'number' && data && typeof data === 'object') slots.push({ slot, at, data })
+      const backup = parsedBackup(await $.fs.read(path))
+      const short = backup && brief(backup.data)
+      if (stamp !== null) briefs.set(path, backup ? { stamp, at: backup.at, data: short } : { stamp, at: null })
+      if (backup) slots.push({ slot, at: backup.at, data: withData ? backup.data : short })
     } catch {
       continue
     }
@@ -71,6 +102,15 @@ function nextRecent(slots, keep = null) {
 
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString()
 
+// The save a backup holds, read whole, or null when its file can't be read
+async function savedIn($, dir, slot) {
+  try {
+    return parsedBackup(await $.fs.read(dir + '/' + slot + '.json'))?.data ?? null
+  } catch {
+    return null
+  }
+}
+
 // A save whose box holds no mon, as a store file gone missing reads
 const boxEmpty = (data) => !data?.stats || typeof data.stats !== 'object' || Object.keys(data.stats).length === 0
 
@@ -83,20 +123,21 @@ export async function backUp($, { gapMs = 0, keep = null } = {}) {
   const dir = await backupDir($)
   if (!dir) return { dir: null, slot: null, newestAt: null }
   const now = await $.clock.now()
-  const slots = await readSlots($, dir)
+  const slots = await readSlots($, dir, false)
   const newest = slots[0]
   const newestAt = newest?.at ?? null
   if (restoringOf(await $.store.get(RESTORED_KEY), now)) return { dir, slot: null, newestAt }
   const data = await snapshot($)
   // A newest backup dated ahead of the clock, as a clock set wrong once leaves, isn't a recent one
-  if (newest && ((newest.at <= now && now - newest.at < gapMs) || JSON.stringify(newest.data) === JSON.stringify(data))) return { dir, slot: null, newestAt }
+  if (newest && newest.at <= now && now - newest.at < gapMs) return { dir, slot: null, newestAt }
+  if (newest && JSON.stringify(await savedIn($, dir, newest.slot)) === JSON.stringify(data)) return { dir, slot: null, newestAt }
   if (gapMs > 0 && newest && boxEmpty(data) && !boxEmpty(newest.data)) return { dir, slot: null, newestAt }
   const text = JSON.stringify({ at: now, data }, null, 2)
   const slot = nextRecent(slots, keep)
-  await $.fs.write(dir + '/' + slot + '.json', text)
+  await writeBackup($, dir + '/' + slot + '.json', text)
   const daily = 'daily-' + new Date(now).getDay()
   const kept = slots.find((b) => b.slot === daily)
-  if (daily !== keep && (!kept || !sameDay(kept.at, now))) await $.fs.write(dir + '/' + daily + '.json', text)
+  if (daily !== keep && (!kept || !sameDay(kept.at, now))) await writeBackup($, dir + '/' + daily + '.json', text)
   return { dir, slot, newestAt }
 }
 
@@ -147,10 +188,11 @@ export async function backUpForVersion($) {
   await $.store.set('versionSeen', version)
 }
 
-// Every backup, newest first, as { slot, at, data }
-export async function listBackups($) {
+// Every backup, newest first, as { slot, at, data }, the data only the mon and the box unless
+// withData, each file read anew, as a restore's checks do
+export async function listBackups($, withData = false) {
   const dir = await backupDir($)
-  return { dir, slots: dir ? await readSlots($, dir) : [] }
+  return { dir, slots: dir ? await readSlots($, dir, withData) : [] }
 }
 
 // The trainer's number and the Mystery box codes made and opened stay as they are, so a
@@ -179,7 +221,7 @@ const KEPT_ON_RESTORE = [
 // too. Answers that backup and the slot holding the old save, or null when no backup is in
 // slot. A write failing partway throws, the error naming that slot as savedTo.
 export async function restore($, slot) {
-  const { slots } = await listBackups($)
+  const { slots } = await listBackups($, true)
   const restored = slots.find((b) => b.slot === slot)
   if (!restored) return null
   // Not written means the newest backup holds the save as it stands already

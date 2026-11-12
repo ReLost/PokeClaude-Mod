@@ -32,7 +32,7 @@ import { favoriteOf, newSpecies, yearLines, yearText, yearTitle, yearView } from
 import { bagScreen } from './bagpane.js'
 import { tradesSent } from './trading.js'
 import { daysLeft, releasedLevel, releasedOf } from './releasing.js'
-import { buttonsClient, fieldClient, FRAME_GOLD, FRAME_GREY, radioButtons } from './buttons.js'
+import { buttonsClient, fieldClient, withBusyLine, FRAME_GOLD, FRAME_GREY, radioButtons } from './buttons.js'
 import { friendsScreen } from './friendspane.js'
 import { lookScreen } from './lookscreen.js'
 import { ownCode } from './friending.js'
@@ -264,7 +264,8 @@ async function cardSave($) {
 // started, a framed line atop it on what it is for and its Got it
 function holdTab(elements, e, tree) {
   const intro = introOf(e.requestId)
-  if (!intro) return holdPane(elements, e, tree)
+  // The buttons paused, said so atop the tab, its intro under the line
+  if (!intro) return holdPane(elements, e, withBusyLine(elements, e, tree))
   const { Box, Text } = elements
   const line = Box({
     flexDirection: 'row',
@@ -278,7 +279,7 @@ function holdTab(elements, e, tree) {
       buttonsClient(elements, 'intro-' + e.requestId, [{ key: 'intro-ok-' + e.requestId, label: t('Got it'), plain: true }]),
     ],
   })
-  return holdPane(elements, e, Box({ flexDirection: 'column', gap: 1, children: [line, tree] }))
+  return holdPane(elements, e, withBusyLine(elements, e, Box({ flexDirection: 'column', gap: 1, children: [line, tree] })))
 }
 
 export function registerTabs(on) {
@@ -559,11 +560,11 @@ export function registerTabs(on) {
     const elements = $.ui.resolve(e)
     const { Box, Text } = elements
     if (S.cozy) return Text({ children: [cozyAside('Routes and the map').text] })
+    const held = e.surface === 'desktop' ? heldPane(e) : null
+    if (held) return held
     const saved = await $.store.get('dex')
     const dex = saved && typeof saved === 'object' ? saved : {}
     if (e.surface !== 'desktop') return Text({ children: [placeLine(dex)] })
-    const held = heldPane(e)
-    if (held) return held
     return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
@@ -583,14 +584,14 @@ export function registerTabs(on) {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     const { Box, Text } = elements
+    const held = e.surface === 'desktop' ? heldPane(e) : null
+    if (held) return held
     const save = await yearSave($)
     const view = yearView(save, S.reviewYear)
     if (e.surface !== 'desktop' || !view) return Text({ children: [yearText(view, save.dex, nameOf)] })
-    const held = heldPane(e)
-    if (held) return held
     const favorite = favoriteOf(view)
     const fresh = newSpecies(save.dex, view.year).filter((key) => SPRITES[key] && key !== favorite?.name)
-    const grid = dexGrid(e.props.bodyColumns, e.props.scroll.bodyRows - 12)
+    const grid = dexGrid(e.props.bodyColumns, roomUnderIntro(e) - 12)
     // As many as the grid fits, their cells within a page of the Pokédex's budget
     const [shown] = pagesWithin([
       ...(favorite && SPRITES[favorite.name] ? [{ key: favorite.name, lines: [t('Favorite')] }] : []),

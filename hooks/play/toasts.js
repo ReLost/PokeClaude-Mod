@@ -30,9 +30,11 @@ function holdOpen($) {
       open = false
       return
     }
-    $.ui.toast(waiting.join('\n'))
+    // Taken first, so a toast that throws leaves the window to close as it should
+    const text = waiting.join('\n')
     waiting = []
     holdOpen($)
+    $.ui.toast(text)
   })
 }
 

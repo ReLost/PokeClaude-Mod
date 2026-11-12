@@ -62,11 +62,42 @@ function guarded($, run) {
   }
 }
 
+// A periodic job still running when its turn comes again, as on a desktop slow to answer, is
+// left to finish rather than started beside itself, which would only pile up more work and let
+// two runs claim the same thing; one running past STUCK_TICKS is taken for lost
+const STUCK_TICKS = 60 * 1000 / TICK_MS
+const running = new Map()
+export function single($, name, run) {
+  if (running.has(name) && S.tick - running.get(name) < STUCK_TICKS) return
+  const startedAt = S.tick
+  running.set(name, startedAt)
+  Promise.resolve()
+    .then(run)
+    .catch((err) => logOnce($, err))
+    .finally(() => {
+      if (running.get(name) === startedAt) running.delete(name)
+    })
+}
+
+// The band and a buddy's row grow and shrink back around a Transform or a foe taller than the
+// buddy, and the strip around a wild mon's visit
+function fitRows($) {
+  if (bandRows() !== S.drawnRows) {
+    S.drawnRows = bandRows()
+    $.ui.invalidate('ui.render')
+  }
+  if (S.buddies.some((b) => b.shown && buddyRows(b) !== b.drawnRows)) $.ui.invalidate('ui.render')
+  if (S.bandId !== null && stripTarget(S.lastBodyColumns) !== S.drawnColumns) {
+    S.drawnColumns = stripTarget(S.lastBodyColumns)
+    $.ui.invalidate('ui.render')
+  }
+}
+
 export function tick($) {
   try {
     probeTick()
     guarded($, () => stepDown($))
-    step()
+    guarded($, () => step())
     guarded($, () => stepEvolution($))
     guarded($, () => stepHatch($))
     if (S.choosing && S.paneShown && S.welcomeStep === 'starter' && !anyPartner() && S.tick % WELCOME_FRAME_TICKS === 0) nextFrame($)
@@ -85,23 +116,12 @@ export function tick($) {
     guarded($, () => stepAnniversaries($))
     guarded($, () => stepWake($))
     guarded($, () => stepOwed($))
-    // The band grows and shrinks back around a Transform
-    if (bandRows() !== S.drawnRows) {
-      S.drawnRows = bandRows()
-      $.ui.invalidate('ui.render')
-    }
-    // A buddy's row grows and shrinks back around a foe taller than the buddy
-    if (S.buddies.some((b) => b.shown && buddyRows(b) !== b.drawnRows)) $.ui.invalidate('ui.render')
-    // The strip grows and shrinks back around a wild mon's visit
-    if (S.bandId !== null && stripTarget(S.lastBodyColumns) !== S.drawnColumns) {
-      S.drawnColumns = stripTarget(S.lastBodyColumns)
-      $.ui.invalidate('ui.render')
-    }
-    if (S.tick % STAT_REDRAW_TICKS === 0) resyncMeters($).catch((err) => logOnce($, err))
-    if (S.tick % SYNC_TICKS === 0) syncSessions($).catch((err) => logOnce($, err))
-    if (S.tick % SYNC_TICKS === 0) syncElsewhere($).catch((err) => logOnce($, err))
-    if (S.tick % TIREDNESS_TICKS === 0) checkTiredness($).catch((err) => logOnce($, err))
-    if (S.tick % PANE_REFRESH_TICKS === 0) refreshTabs($).catch((err) => logOnce($, err))
+    guarded($, () => fitRows($))
+    if (S.tick % STAT_REDRAW_TICKS === 0) single($, 'meters', () => resyncMeters($))
+    if (S.tick % SYNC_TICKS === 0) single($, 'sessions', () => syncSessions($))
+    if (S.tick % SYNC_TICKS === 0) single($, 'elsewhere', () => syncElsewhere($))
+    if (S.tick % TIREDNESS_TICKS === 0) single($, 'tiredness', () => checkTiredness($))
+    if (S.tick % PANE_REFRESH_TICKS === 0) single($, 'tabs', () => refreshTabs($))
     // What the tabs show changed, so they draw again, once a tick however often it changed
     if (S.paneVersion !== S.drawnPaneVersion) {
       S.drawnPaneVersion = S.paneVersion
@@ -112,20 +132,22 @@ export function tick($) {
     if (S.tabsDirty.size > 0) drawTabs($)
     // An event starting or ending, or turned off, retitles the mon's tab
     if (S.tick % PANE_REFRESH_TICKS === 0 && S.paneShown && paneTitle(S.nowMs) !== S.paneTitle) openPane($).catch((err) => logOnce($, err))
-    if (S.tick % EGG_SAVE_TICKS === 0) saveEggSteps($).catch((err) => logOnce($, err))
-    if (S.tick % PANE_REFRESH_TICKS === 0 && !S.choosing) noteFullMoon($, S.nowMs).catch((err) => logOnce($, err))
-    if (S.tick % GARDEN_TICKS === 0 && !S.choosing) tendGarden($).catch((err) => logOnce($, err))
-    if (S.tick % TRAINER_TICKS === 0 && !S.choosing) checkTrainer($).then(() => tellGymOpen($)).then(() => grantGymTms($)).then(() => tellOutfits($)).then(() => rateDex($)).then(() => offerBuddy($)).then(() => refreshLook($)).catch((err) => logOnce($, err))
+    if (S.tick % EGG_SAVE_TICKS === 0) single($, 'egg', () => saveEggSteps($))
+    if (S.tick % PANE_REFRESH_TICKS === 0 && !S.choosing) single($, 'moon', () => noteFullMoon($, S.nowMs))
+    if (S.tick % GARDEN_TICKS === 0 && !S.choosing) single($, 'garden', () => tendGarden($))
+    if (S.tick % TRAINER_TICKS === 0 && !S.choosing) single($, 'trainer', () => checkTrainer($).then(() => tellGymOpen($)).then(() => grantGymTms($)).then(() => tellOutfits($)).then(() => rateDex($)).then(() => offerBuddy($)).then(() => refreshLook($)))
     if (S.tick % AUTO_TICKS === 0) stepAuto($).catch((err) => logOnce($, err))
-    if (S.tick % TRAINER_TICKS === 0 && S.cozy) retireOakNews($).catch((err) => logOnce($, err))
+    if (S.tick % TRAINER_TICKS === 0 && S.cozy) single($, 'oakNews', () => retireOakNews($))
     saveProbe($).catch((err) => logOnce($, err))
     if (S.tick % PERF_REDRAW_TICKS === 0 && drawPerfDue(S.nowMs)) tabsChanged([SETTINGS_PANE_ID])
     // A party mon at work on another tool redraws the Party tab's line of what it's at
     if (S.tick % SYNC_TICKS === 0 && S.openTabs.has(PARTY_PANE_ID) && partyWork() !== S.partyWork) tabChangedAlone(PARTY_PANE_ID)
-    if (S.tick % SYNC_TICKS === 0) syncBuddies($).catch((err) => logOnce($, err))
-    if (S.tick % PARTY_SYNC_TICKS === 0) syncParty($).catch((err) => logOnce($, err))
-    if (S.tick % BACKUP_TICKS === 0) backUpWhenDue($).catch((err) => logOnce($, err))
-    if (S.tick % BEAT_TICKS === 0) beat($).then(() => checkNeglect($)).then(() => settleAway($)).catch((err) => logOnce($, err))
+    if (S.tick % SYNC_TICKS === 0) single($, 'buddies', () => syncBuddies($))
+    if (S.tick % PARTY_SYNC_TICKS === 0) single($, 'party', () => syncParty($))
+    if (S.tick % BACKUP_TICKS === 0) single($, 'backup', () => backUpWhenDue($))
+    // The beat, the mark the other sessions see this one alive by, never waits on the neglect
+    // checks after it, which run one at a time on their own
+    if (S.tick % BEAT_TICKS === 0) single($, 'beat', () => beat($).then(() => single($, 'neglect', () => checkNeglect($).then(() => settleAway($)))))
     const terminalFrame = S.bandId !== null && S.bandSurface === 'terminal' && S.tick % frameTicks('terminal') === 0
     if (terminalFrame) blitFrame($)
     if (terminalFrame && S.paneShown) for (const b of S.buddies) if (b.shown) blitBuddy($, b)
