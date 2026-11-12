@@ -138,7 +138,7 @@ test('an Egg left hatching when its session closed hatches as the next one start
 
 const mountPane = ($, bodyRows = 60) =>
   $.ui.mount({
-    plugin: 'pokemon-mod',
+    plugin: 'pokeclaude-mod',
     surface: 'desktop',
     component: 'Pane',
     requestId: 'pokemon',
@@ -162,7 +162,7 @@ test('on the desktop band the Egg stands at its left end, small, with a bar, and
   on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
   const { clock, saved } = await startedWith($, on, { pane: false, egg: { ...PIDGEY_EGG, steps: 150 } })
   const band = await $.ui.mount({
-    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    plugin: 'pokeclaude-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
     props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} },
   })
   await clock.advance(100)
@@ -187,7 +187,7 @@ test('on the desktop band a present stands beside the Egg with its Open button, 
   on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
   const { clock, saved, toasts } = await startedWith($, on, { pane: false, egg: { ...PIDGEY_EGG, steps: 150 }, presents: [{ event: 'Halloween' }] })
   const band = await $.ui.mount({
-    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    plugin: 'pokeclaude-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
     props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} },
   })
   await clock.advance(100)
@@ -206,7 +206,7 @@ test('on the desktop band the mon just hatched stands a while at its left end in
   on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
   const { clock } = await startedWith($, on, { pane: false, egg: { ...PIDGEY_EGG, steps: 300, ready: true } })
   const band = await $.ui.mount({
-    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    plugin: 'pokeclaude-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
     props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} },
   })
   await clock.advance(100)

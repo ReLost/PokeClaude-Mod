@@ -38,7 +38,7 @@ export const PL_REPLIES = {
   '{name} is busy eating. Try again in a moment.': '{name} właśnie je. Spróbuj za chwilę.',
   '{name} is enjoying the pets. Try again in a moment.': '{name} cieszy się głaskaniem. Spróbuj za chwilę.',
   'The wild Snorlax is fast asleep. /compact, or a Poké Flute from your bag, would wake it.': 'Dziki Snorlax śpi twardo. Obudzi go /compact albo Poké flet z Plecaka.',
-  'Pokemon Mod is still starting. Try again in a moment.': 'Pokemon Mod jeszcze się uruchamia. Spróbuj za chwilę.',
+  'PokéClaude Mod is still starting. Try again in a moment.': 'PokéClaude Mod jeszcze się uruchamia. Spróbuj za chwilę.',
 
   // Releasing and taking back
   'Name the mon to release, like /pokemon release {mon}. /pokemon box lists yours.': 'Podaj mona do wypuszczenia, np. /pokemon release {mon}. /pokemon box wypisuje Twoje.',
@@ -532,7 +532,7 @@ export const PL_REPLIES = {
   'Today:': 'Dziś:',
   'Nothing on today yet. Wild mons, errands, and quests come as you work.': 'Dziś jeszcze nic się nie dzieje. Dzikie mony, zlecenia i zadania przychodzą, gdy pracujesz.',
   '/pokemon news all lists every update.': '/pokemon news all wypisuje wszystkie aktualizacje.',
-  'Pokemon Mod {version}: {first} /pokemon news for more.': 'Pokemon Mod {version}: {first} Więcej: /pokemon news.',
+  'PokéClaude Mod {version}: {first} /pokemon news for more.': 'PokéClaude Mod {version}: {first} Więcej: /pokemon news.',
   'Getting started, /pokemon <option>:': 'Na początek, /pokemon <option>:',
   '/pokemon help all lists every option.': '/pokemon help all wypisuje wszystkie opcje.',
   ' (desktop)': ' (desktop)',

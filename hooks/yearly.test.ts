@@ -141,7 +141,7 @@ test('the year in review opens behind the mon\'s pane once, the first desktop se
   expect(opened.at(-1)).toBe('pokemon')
   expect(saved.yearShown).toBe(2026)
   const view = await $.ui.mount({
-    plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'year',
+    plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'year',
     props: { title: '2026 in review', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
   })
   const texts: string[] = []

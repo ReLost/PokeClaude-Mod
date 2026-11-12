@@ -40,5 +40,5 @@ export async function newsInTerminal($) {
   await newsInToast($)
 }
 async function newsInToast($) {
-  if (await newsDue($)) toast($, t('Pokemon Mod {version}: {first} /pokemon news for more.', { version: LATEST_NEWS, first: t(NEWS[0].items[0]) }))
+  if (await newsDue($)) toast($, t('PokéClaude Mod {version}: {first} /pokemon news for more.', { version: LATEST_NEWS, first: t(NEWS[0].items[0]) }))
 }

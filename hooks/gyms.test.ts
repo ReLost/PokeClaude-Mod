@@ -124,7 +124,7 @@ test('the card\'s old badges are ribbons now, and one held already is not unlock
 test('the Gyms tab shows the badges, the next gym, and its Challenge button once it\'s open', async ($, on) => {
   await gymReady($, on, 'squirtle', 20, { gyms: { brock: { at: 1, mon: 'squirtle' } } })
   await run($, 'squirtle')
-  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   const text = JSON.stringify(await tab.drawn())
   expect(text).toContain('Gyms · Badges 1 of 8')
   // The next leader in pixels, saying their piece, and each gym as its leader with its badge
@@ -138,7 +138,7 @@ test('the Gyms tab shows the badges, the next gym, and its Challenge button once
 
 test('in a gym battle the pane shows the leader over the scene, a ball for each of their mons', async ($, on) => {
   const { clock } = await gymReady($, on, 'squirtle', 20)
-  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   expect(JSON.stringify(await pane.drawn())).not.toContain('Leader Brock')
   await run($, 'gym')
   await clock.advance(5000)
@@ -182,7 +182,7 @@ test('each gym tells the types strong and weak against its team, and how a mon w
 test('the Gyms tab names your best mons for the next gym, a click shows one, and says how the one on show would fare', async ($, on) => {
   const stats = { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL }, squirtle: { xp: xpAt(15), caught: true }, rattata: { xp: xpAt(30), caught: true } }
   await gymReady($, on, 'pikachu', 20, { stats })
-  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   let text = JSON.stringify(await tab.drawn())
   expect(text).toContain('Strong here: Water, Grass, Ice · weak here: Electric, Poison, Normal')
   expect(text).toContain('Squirtle Lv. 15 · strong')
@@ -199,7 +199,7 @@ test('the Gyms tab names your best mons for the next gym, a click shows one, and
 
 test('a win leaves the leader over the scene a moment, saying their piece beside the badge, and in Indigo League their mons come up to yours', { timeoutMs: 120000 }, async ($, on) => {
   const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 40, { difficulty: 'indigo' })
-  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await run($, 'gym')
   await clock.advance(5000)
   expect(toasts).toContain('Leader Brock sent out Geodude (Lv. 38)! Squirtle has the edge!')
@@ -220,9 +220,9 @@ test('a gym opening is told once, and its Challenge waits in the Gyms tab, not u
   expect(saved.gymOpenTold).toBe('brock')
   await clock.advance(31000)
   expect(toasts.filter((t) => t === told)).toHaveLength(1)
-  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   expect(JSON.stringify(await pane.drawn())).not.toContain('Challenge Brock')
-  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await tab.press({ key: 'gym-challenge', in: 'gym-tab' })
   expect(toasts).toContain('You challenge Leader Brock of the Rock-type gym! Squirtle steps up.')
 })
@@ -230,12 +230,12 @@ test('a gym opening is told once, and its Challenge waits in the Gyms tab, not u
 test("with the mon in its pane, the Gyms tab's Challenge brings the mon's tab to the front, and with it in the band it doesn't", async ($, on) => {
   const { opened } = paneEngine(on)
   const { clock } = await gymReady($, on, 'squirtle', 20)
-  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await tab.press({ key: 'gym-challenge', in: 'gym-tab' })
   expect(opened.some((e) => e.id === 'pokemon' && e.focus)).toBe(false)
   await run($, 'run')
   await clock.advance(20000)
-  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await pane.drawn()
   await tab.press({ key: 'gym-challenge', in: 'gym-tab' })
   expect(opened.some((e) => e.id === 'pokemon' && e.focus)).toBe(true)
@@ -243,7 +243,7 @@ test("with the mon in its pane, the Gyms tab's Challenge brings the mon's tab to
 
 test('on the desktop the pane\'s picture scales, so a gym battle takes the room it needs however narrow the pane is', { timeoutMs: 60000 }, async ($, on) => {
   const { toasts, clock } = await gymReady($, on, 'venomoth', 40)
-  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 30, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 30, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await pane.drawn()
   expect(await run($, 'gym')).toBe('You challenge Leader Brock of the Rock-type gym! Venomoth steps up.')
   await clock.advance(5000)
@@ -261,7 +261,7 @@ test('a terminal band too narrow for the leader\'s mons says so', async ($, on) 
 
 test('a big wild mon comes to a narrow desktop pane too, the picture scaling down for it', { timeoutMs: 60000 }, async ($, on) => {
   const { toasts, clock } = await gymReady($, on, 'venomoth', 40, { debug: true })
-  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 30, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 30, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await pane.drawn()
   expect(await run($, 'wild onix')).toBe('A wild Onix is on its way.')
   await clock.advance(8000)
@@ -271,7 +271,7 @@ test('a big wild mon comes to a narrow desktop pane too, the picture scaling dow
 test('in a gym battle a mon of yours with the edge gets a Switch button, which sends it in, the battle going on', { timeoutMs: 120000 }, async ($, on) => {
   const stats = { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL }, squirtle: { xp: xpAt(18), caught: true } }
   const { saved, toasts, clock } = await gymReady($, on, 'pikachu', 20, { stats })
-  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await run($, 'gym')
   await clock.advance(5000)
   expect(JSON.stringify(await pane.drawn())).toContain('🔁 Switch to Squirtle, who has the edge')
@@ -292,7 +292,7 @@ test('in a gym battle a mon of yours with the edge gets a Switch button, which s
 test('a buddy switched in for a gym battle is offered back as a buddy once it is over, with the mon on show as it began', { timeoutMs: 120000 }, async ($, on) => {
   const stats = { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL }, squirtle: { xp: xpAt(30), caught: true } }
   const { saved, clock } = await gymReady($, on, 'pikachu', 20, { stats, buddies: ['squirtle'] })
-  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await run($, 'gym')
   await clock.advance(5000)
   await pane.press({ key: 'gym-switch-squirtle', in: 'gym-switch' })
@@ -306,7 +306,7 @@ test('a buddy switched in for a gym battle is offered back as a buddy once it is
 
 test("the Gyms tab shows the next leader's team, a mon seen before with its level and one not seen yet as a shadow", async ($, on) => {
   await gymReady($, on, 'squirtle', 20, { dex: { geodude: { seen: 1 } } })
-  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   const text = JSON.stringify(await tab.drawn())
   expect(text).toContain('THEIR TEAM')
   // The fight ahead, in a gold frame over the rest, its button in it once it's open
@@ -438,7 +438,7 @@ test("the Champion's last mon is the starter that beats yours, the starter famil
 test('with all eight badges the Elite Four and then the Champion are battled in a run, and beating the Champion enters the Hall of Fame', { timeoutMs: 240000 }, async ($, on) => {
   paneEngine(on)
   const { saved, toasts, clock } = await gymReady($, on, 'dragonite', 100, { gyms: ALL_BADGES, gymOpenTold: 'giovanni' })
-  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await clock.advance(31000)
   expect(toasts).toContain('🏆 The Elite Four await you at the Indigo Plateau! The Gyms tab says what they ask of your team.')
   for (const [k, who] of ['Elite Four Lorelei', 'Elite Four Bruno', 'Elite Four Agatha', 'Elite Four Lance'].entries()) {
@@ -479,7 +479,7 @@ test("a forfeit at the Plateau starts the run again from Lorelei, and a trainer'
 
 test('before eight badges the Plateau waits, and the Gyms tab shows its trainers grey; once in a run, the next one leads the tab', async ($, on) => {
   const { saved, clock } = await gymReady($, on, 'dragonite', 60, { gyms: { brock: { at: 1, mon: 'dragonite', tm: true } } })
-  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
   const before = JSON.stringify(await tab.drawn())
   expect(before).toContain('🏆 INDIGO PLATEAU')
   expect(before).toContain('wait for a trainer with all eight badges and a mon at Lv. 55')
@@ -517,7 +517,7 @@ test('a run at the Plateau starts only with a ready team: the mon on show and it
   expect(await run($, 'gym')).toBe('You face Elite Four Lorelei at the Indigo Plateau! Dragonair steps up.')
 })
 
-const PANE = { plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } }
+const PANE = { plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } }
 
 test("between a run's battles the next trainer's button and a Potion wait by the trainer, and in battle the trainer shows the run's progress", { timeoutMs: 60000 }, async ($, on) => {
   const stats = { dragonite: { xp: xpAt(100), food: FULL, happiness: FULL, hp: { value: 50, at: 0 } } }
@@ -550,7 +550,7 @@ test("in Cozy mode a run at the Plateau waits: no next trainer's button or Potio
 test("the Gyms tab lists your team against the Plateau's rule, and a button swaps a mon short of it for the best spare one", { timeoutMs: 60000 }, async ($, on) => {
   const stats = { dragonair: { xp: xpAt(60), food: FULL, happiness: FULL }, abra: { xp: xpAt(12), caught: true }, venomoth: { xp: xpAt(40), caught: true }, gengar: { xp: xpAt(45), caught: true } }
   const { saved, clock } = await gymReady($, on, 'dragonair', 60, { stats, gyms: ALL_BADGES, partyPicks: ['abra'] })
-  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
   const before = JSON.stringify(await tab.drawn())
   expect(before).toContain('✅ Dragonair Lv. 60 · can still evolve')
   expect(before).toContain('❌ Abra Lv. 12 · can still evolve')
@@ -565,7 +565,7 @@ test("the Gyms tab lists your team against the Plateau's rule, and a button swap
 
 test("the Hall of Fame shows in the Gyms tab with the latest Champion team's pictures", async ($, on) => {
   await gymReady($, on, 'dragonite', 60, { gyms: ALL_BADGES, league: { next: 0, run: [], fame: [{ at: Date.UTC(2026, 10, 1, 12), team: ['dragonite', 'dragonite', 'gengar'] }] } })
-  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
   const drawn = JSON.stringify(await tab.drawn())
   expect(drawn).toContain('🏆 INDIGO PLATEAU · CHAMPION')
   expect(drawn).toContain('Hall of Fame: 1 time, the latest on 2026-11-01:')
@@ -578,7 +578,7 @@ test('Cozy mode sets the gyms aside: no Gyms button, tab, battle, or toast, and 
   await clock.advance(31000)
   expect(toasts.some((t) => t.includes('gym is open'))).toBe(false)
   expect(await run($, 'gym')).toBe('Gyms are set aside in Cozy mode. /pokemon mode trainer brings them back as they were.')
-  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   expect(JSON.stringify(await tab.drawn())).toContain('Gyms are set aside in Cozy mode.')
   await run($, 'mode trainer')
   expect(await run($, 'gym')).toBe('You challenge Leader Brock of the Rock-type gym! Squirtle steps up.')
@@ -590,7 +590,7 @@ test('with room under the scene the trainer gets a big row of their own, saying 
   const { clock } = await gymReady($, on, 'squirtle', 20)
   await run($, 'gym')
   await clock.advance(5000)
-  const pane = (bodyRows: number) => $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows }, view: {} } })
+  const pane = (bodyRows: number) => $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows }, view: {} } })
   const tall = await pane(60)
   await clock.advance(100)
   let drawn = JSON.stringify(await tall.drawn())

@@ -234,7 +234,7 @@ export function register(on) {
     seenOn(e.surface)
     await readSurfaces($)
     await registerCommand($)
-    // Backups kept under the mod's old name join the ones kept now, before the next is made
+    // Backups kept under the mod's earlier ids join the ones kept now, before the next is made
     await moveOldBackups($).catch((err) => logOnce($, err))
     await backUp($, { gapMs: SESSION_GAP_MS }).catch((err) => logOnce($, err))
     await backUpForVersion($).catch((err) => logOnce($, err))

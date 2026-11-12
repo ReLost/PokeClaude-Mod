@@ -308,11 +308,11 @@ export function tabChangedAlone(id) {
 }
 // Read as a tab, or the pane and the band as 'main', draws, so its count changing draws it
 export function readTab($, id) {
-  return id === 'main' || TAB_KEYS[id] ? $.state.get({ plugin: 'pokemon-mod', key: 'tab', id }) : null
+  return id === 'main' || TAB_KEYS[id] ? $.state.get({ plugin: 'pokeclaude-mod', key: 'tab', id }) : null
 }
 // The counts changed since the last tick set, for what reads them to draw again
 export function drawTabs($) {
-  for (const id of S.tabsDirty) $.state.set({ plugin: 'pokemon-mod', key: 'tab', id }, (S.tabDraws.get(id) ?? 0) + S.tick).catch(() => null)
+  for (const id of S.tabsDirty) $.state.set({ plugin: 'pokeclaude-mod', key: 'tab', id }, (S.tabDraws.get(id) ?? 0) + S.tick).catch(() => null)
   S.tabsDirty.clear()
 }
 // The tabs that show a key, as a write of it changes them

@@ -7,6 +7,6 @@ export type TabDraws = number
 
 declare module 'claude-code' {
   interface PluginState {
-    'pokemon-mod': { frame: PokemonFrame; tab: StateFamily<TabDraws> }
+    'pokeclaude-mod': { frame: PokemonFrame; tab: StateFamily<TabDraws> }
   }
 }

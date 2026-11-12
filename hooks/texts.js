@@ -380,7 +380,7 @@ export const HELP = [
     ['release undo [mon]', 'List the mons released in the last week, or bring one back as it was. The Box tab lists them too'],
     ['favorite [mon]', 'Pick the mon your Trainer Card shows'],
     ['card [name]', 'Save your Trainer Card as a web page in ~/.claude/pokemon-photos/trainer-cards, under your name if given; card simple saves the simple one, card png a picture of it to paste anywhere. card theme red, blue, yellow, gold, or default colors its frame. On the desktop the Card tab shows it, and its 📂 opens the photos and the cards'],
-    ['backup', 'Back up the save now, in ~/.claude/pokemon-mod-backups. It also backs itself up as a session starts, before a release or a loss, and before each new version of the mod as before-<version>. The Settings tab\'s Save section has buttons for it'],
+    ['backup', 'Back up the save now, in ~/.claude/pokeclaude-mod-backups. It also backs itself up as a session starts, before a release or a loss, and before each new version of the mod as before-<version>. The Settings tab\'s Save section has buttons for it'],
     ['check', "Look the save over: its mons, its Pokédex, and its backups, healthy or what's wrong named"],
     ['restore [backup]', 'List the backups, or bring one back, with confirm when its slot changed since listed; the Settings tab\'s Save section does it with a button and a Yes'],
   ]],

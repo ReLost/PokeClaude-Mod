@@ -485,7 +485,7 @@ ${feats}
 ${shinies}
 <section><span class="label">${t('Pokédex · {caught} caught, {seen} seen of {total}', { caught: s.caught, seen: s.seen, total: DEX.length })}</span>${dexStrip(dex)}</section>
 ${memory}`}
-<footer>${t('Made with Pokemon Mod for Claude Code on {date}.', { date })}</footer>
+<footer>${t('Made with PokéClaude Mod for Claude Code on {date}.', { date })}</footer>
 </main>
 `
 }

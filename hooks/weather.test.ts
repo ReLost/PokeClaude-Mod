@@ -42,7 +42,7 @@ async function startedAt($, on, hour: number) {
   )
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const view = await $.ui.mount({
-    plugin: 'pokemon-mod',
+    plugin: 'pokeclaude-mod',
     surface: 'desktop',
     component: 'Pane',
     requestId: 'pokemon',

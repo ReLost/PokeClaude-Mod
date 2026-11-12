@@ -59,7 +59,7 @@ const texts = (saved) => (saved.journal ?? []).map((e) => e.text)
 
 const mountJournal = ($, bodyRows = 60) =>
   $.ui.mount({
-    plugin: 'pokemon-mod',
+    plugin: 'pokeclaude-mod',
     surface: 'desktop',
     component: 'Pane',
     requestId: 'journal',
@@ -157,7 +157,7 @@ test('on the desktop the Journal tab opens from the mon\'s pane, counts new entr
   const { saved, opened, panes, clock } = await startedWith($, on, { journal: [], egg: PIDGEY_EGG, paneButtons: true })
   expect(opened.map(([id]) => id)).toEqual(['pokemon'])
   const pane = await $.ui.mount({
-    plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon',
+    plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon',
     props: { title: 'Pokémon', isFocused: false, bodyColumns: 110, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} },
   })
   await pane.press({ key: 'open-journal', in: 'card' })

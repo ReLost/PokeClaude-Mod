@@ -227,7 +227,7 @@ test("in Cozy mode What's new comes as a toast, and the Journal and the difficul
   const { toasts, opened, clock } = await startedWith($, on, { mode: 'cozy', newsSeen: '0.0.1', trainerLevel: 7, showAll: false, paneButtons: true })
   await clock.advance(1000)
   expect(opened).not.toContain('whatsnew')
-  expect(toasts.some((t) => t.startsWith('Pokemon Mod ' + NEWS[0].version + ':'))).toBe(true)
+  expect(toasts.some((t) => t.startsWith('PokéClaude Mod ' + NEWS[0].version + ':'))).toBe(true)
   const view = await mount($, 'pokemon', 'Pokémon')
   expect(JSON.stringify(await view.drawn())).not.toContain('open-journal')
   expect(await run($, 'journal')).toBe('The journal and its notes are set aside in Cozy mode. /pokemon mode trainer brings them back as they were.')

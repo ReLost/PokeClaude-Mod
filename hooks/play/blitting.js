@@ -147,12 +147,12 @@ export function nextFrame($) {
   waitingSince = S.tick
   frame += 1
   probeFrame()
-  $.state.set({ plugin: 'pokemon-mod', key: 'frame' }, frame).catch((err) => logOnce($, err))
+  $.state.set({ plugin: 'pokeclaude-mod', key: 'frame' }, frame).catch((err) => logOnce($, err))
 }
 // The pane or the band drawn, which lets the next frame go
 export function frameDrawn() {
   waitingSince = null
 }
 export function readFrame($) {
-  return $.state.get({ plugin: 'pokemon-mod', key: 'frame' })
+  return $.state.get({ plugin: 'pokeclaude-mod', key: 'frame' })
 }

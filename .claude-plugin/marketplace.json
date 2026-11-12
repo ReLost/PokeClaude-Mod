@@ -3,9 +3,9 @@
   "owner": { "name": "Sebastian Senski" },
   "plugins": [
     {
-      "name": "pokemon-mod",
+      "name": "pokeclaude-mod",
       "source": "./",
-      "description": "Pokemon Mod: a pixel Pokémon in a pane beside Claude Code"
+      "description": "PokéClaude Mod: a pixel Pokémon in a pane beside Claude Code"
     }
   ]
 }

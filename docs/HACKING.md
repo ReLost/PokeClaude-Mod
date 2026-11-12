@@ -4,16 +4,16 @@ How to run the mod from a clone, test it, and find your way around its files. Ba
 [README](../README.md).
 
 ```bash
-git clone <this repository> pokemon-mod
-claude plugin marketplace add ./pokemon-mod
-claude plugin install pokemon-mod@local-mods
+git clone <this repository> pokeclaude-mod
+claude plugin marketplace add ./pokeclaude-mod
+claude plugin install pokeclaude-mod@local-mods
 ```
 
 A local marketplace loads the mod in place, so your edits apply on `/reload-plugins`.
 
 To call a wild mon without waiting, turn on debug mode:
 
-1. Open the mod's store file, `~/.claude/plugins/store/pokemon-mod_local-mods-<hash>.json`.
+1. Open the mod's store file, `~/.claude/plugins/store/pokeclaude-mod_local-mods-<hash>.json`.
 2. Add `"debug": true` to the top-level object.
 3. Run `/reload-plugins`.
 

@@ -80,10 +80,10 @@ export function brokenSaveTest(i: number) {
     await $.session.start({ cwd: '/work', surface: 'desktop', isInteractive: true })
     const props = { title: 'Pokémon', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} }
     for (const requestId of ['pokemon', 'pokedex', 'journal', 'box', 'settings', 'year']) {
-      await (await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId, props })).drawn()
+      await (await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId, props })).drawn()
     }
     const bandProps = { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} }
-    await (await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 }, props: bandProps })).drawn()
+    await (await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 }, props: bandProps })).drawn()
     await $.turn.start({ text: 'hi', turnId: 't' })
     await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
     await $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 30000, isAborted: false, reason: 'answer' })

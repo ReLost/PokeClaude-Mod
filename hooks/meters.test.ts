@@ -7,7 +7,7 @@ async function desktopPane($, on, bodyColumns: number) {
   mock.clock(on)
   await startSession($, on)
   const pane = await $.ui.mount({
-    plugin: 'pokemon-mod',
+    plugin: 'pokeclaude-mod',
     surface: 'desktop',
     component: 'Pane',
     requestId: 'pokemon',

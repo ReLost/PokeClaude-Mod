@@ -147,7 +147,7 @@ test('a session nobody sees leaves Professor Oak\'s news, What\'s new, and the l
   expect(saved.oakNews).toEqual(['lore:daily', 'lore:shiny', 'lore:look'])
   expect(saved.newsSeen).toBe('0.1.0')
   expect(saved.trainerLook).toBeNull()
-  expect(toasts.filter((line) => line.startsWith(OAK) || line.startsWith('Pokemon Mod'))).toEqual([])
+  expect(toasts.filter((line) => line.startsWith(OAK) || line.startsWith('PokéClaude Mod'))).toEqual([])
   // His word of the look, kept in his notes, in the desktop's words
   expect(await run($, 'oak')).toContain("Let me get a look at you! Make your trainer: your gender, hair, cap, clothes, and backpack.")
 })
@@ -252,7 +252,7 @@ test("/pokemon news tells the latest update, news all every one, and a terminal 
   expect(latest.split('\n').at(-1)).toBe('/pokemon news all lists every update.')
   expect(await run($, 'news all')).toContain(NEWS[1].version)
   await clock.advance(SETTLE_MS + 2000)
-  expect(toasts).toContain('Pokemon Mod ' + NEWS[0].version + ': ' + NEWS[0].items[0] + ' /pokemon news for more.')
+  expect(toasts).toContain('PokéClaude Mod ' + NEWS[0].version + ': ' + NEWS[0].items[0] + ' /pokemon news for more.')
   expect(saved.newsSeen).toBe(NEWS[0].version)
 })
 

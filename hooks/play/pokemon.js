@@ -101,7 +101,7 @@ export async function pokemonCommand($, e) {
 }
 
 async function answerCommand($, e) {
-  if (!(await loadedWithin($))) return { text: t('Pokemon Mod is still starting. Try again in a moment.') }
+  if (!(await loadedWithin($))) return { text: t('PokéClaude Mod is still starting. Try again in a moment.') }
   await catchUpBeat($).catch((err) => logOnce($, err))
   panesChanged()
   // Spaces run together read as one, so `quests  off` is `quests off`

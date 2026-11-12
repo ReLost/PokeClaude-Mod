@@ -2,7 +2,7 @@ import { test, expect, mock } from '../tests/kit.ts'
 import { run as runIn, startedWith as eventSession, toastsOf } from '../tests/helpers.ts'
 import { isCaught } from './dex.js'
 
-const DIR = 'C:/Users/trainer/.claude/pokemon-mod-backups'
+const DIR = 'C:/Users/trainer/.claude/pokeclaude-mod-backups'
 // Local noon, so two hours either side is the same day wherever the test runs
 const NOON = new Date(2026, 9, 27, 12, 0).getTime()
 const MINUTE = 60 * 1000

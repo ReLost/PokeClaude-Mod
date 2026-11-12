@@ -2,7 +2,7 @@ import { test, expect, mock } from '../tests/kit.ts'
 import { pressButton } from './play/buttons.js'
 import { S } from './state.js'
 
-const DIR = 'C:/Users/trainer/.claude/pokemon-mod-backups'
+const DIR = 'C:/Users/trainer/.claude/pokeclaude-mod-backups'
 // Local noon, so two hours either side is the same day wherever the test runs
 const NOON = new Date(2026, 9, 27, 12, 0).getTime()
 const HOUR = 3600 * 1000
@@ -42,7 +42,7 @@ async function startedWith($, on, { files = {} as Record<string, string>, now = 
   }))
   on('fs.read', ($, e) => {
     // The mod's own plugin.json, its version as given
-    if (version && at(e).endsWith('/.claude-plugin/plugin.json')) return { value: JSON.stringify({ name: 'pokemon-mod', version }) }
+    if (version && at(e).endsWith('/.claude-plugin/plugin.json')) return { value: JSON.stringify({ name: 'pokeclaude-mod', version }) }
     if (!(at(e) in files)) throw new Error('ENOENT: ' + at(e))
     return { value: files[at(e)] }
   })
@@ -299,6 +299,18 @@ test('backups under the old folder name are copied once into the folder they go 
   expect(JSON.parse(files[DIR + '/recent-0.json']).data).toEqual({ mon: 'abra' })
 })
 
+// Backups under the mod's earlier id
+const EARLIER_DIR = 'C:/Users/trainer/.claude/pokemon-mod-backups'
+
+test("backups under the earlier id's folder are copied in before the older name's", async ($, on) => {
+  const files = {
+    [EARLIER_DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, { mon: 'gyarados' }),
+    [OLD_DIR + '/recent-0.json']: backupFile(NOON - 30 * HOUR, { mon: 'abra' }),
+  }
+  await startedWith($, on, { files, now: NOON })
+  expect(JSON.parse(files[DIR + '/recent-0.json']).data).toEqual({ mon: 'gyarados' })
+})
+
 test("restoring today's weekday backup from last week leaves that backup as it was", async ($, on) => {
   const lastWeek = { mon: 'dratini', stats: { dratini: { xp: 3375, food: { value: 50, at: NOON }, happiness: { value: 50, at: NOON } } } }
   const kept = backupFile(NOON - 7 * 24 * HOUR, lastWeek)
@@ -312,7 +324,7 @@ test("restoring today's weekday backup from last week leaves that backup as it w
 
 // The Settings tab on the desktop, as the engine draws it
 const settingsTab = ($) =>
-  $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'settings', props: { title: 'Settings', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 120 }, view: {} } })
+  $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'settings', props: { title: 'Settings', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 120 }, view: {} } })
 const textIn = (tree) => JSON.stringify(tree)
 
 test("the Settings tab's Save section backs up now, and brings a backup back after Restore and its Yes", async ($, on) => {

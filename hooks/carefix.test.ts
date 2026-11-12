@@ -138,7 +138,7 @@ test('the ripe plots picked at a press wait while another session picks them', a
   const saved: Record<string, any> = { mon: 'haunter', autoGarden: false, stats: { haunter: { xp: xpAt(30), caught: true, ...full() } }, garden: { plots: [{ berry: 'pecha', water: GARDEN_BERRIES.pecha.water }, { berry: null, water: 0 }, { berry: null, water: 0 }] } }
   const { toasts, read } = await session($, on, saved)
   read((key, value) => (key === 'gardenClaim' ? { by: 'another session', at: NOON } : value))
-  const tab = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'garden', props: GARDEN_TAB })
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'garden', props: GARDEN_TAB })
   await tab.press({ key: 'garden-harvest', in: 'garden-harvest' })
   expect(toasts).toContain('Another session is picking your berries now.')
   expect(saved.bag?.['Pecha Berry']).toBeUndefined()

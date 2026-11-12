@@ -132,7 +132,7 @@ test("the Box card's Trade button asks first, and Yes trades the mon away, its c
     return { value: { isCopied: true } }
   })
   const { saved, toasts } = await trader($, on, { stats: { kadabra: { xp: xpAt(30), caught: true } } })
-  const box = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'box', props: { title: 'Box', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const box = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'box', props: { title: 'Box', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await box.drawn()
   await clickSpot(box, 'box-pick-kadabra')
   await box.press({ key: 'box-trade-kadabra', in: 'box-actions' })
@@ -182,7 +182,7 @@ test("the Box tab brings a friend's mon in from its code field, copies a code se
   })
   const { saved, toasts, clock } = await trader($, on, { stats: { abra: { xp: xpAt(10), caught: true } } })
   const code = (await run($, 'trade abra confirm')).match(/PKMN[-0-9A-Z]+/)[0]
-  const box = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'box', props: { title: 'Box', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+  const box = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'box', props: { title: 'Box', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
   const drawn = JSON.stringify(await box.drawn())
   expect(drawn).toContain('🔁 TRADES')
   expect(drawn).toContain('"label":"📋 Abra"')
@@ -202,7 +202,7 @@ test('Cozy mode sets trades aside: the command, the Box card button, and the Tra
   const { saved } = await trader($, on, { mode: 'cozy', stats: { abra: { xp: xpAt(10), caught: true } } })
   expect(await run($, 'trade abra confirm')).toBe('Trades are set aside in Cozy mode. /pokemon mode trainer brings them back as they were.')
   expect(saved.stats.abra).toBeDefined()
-  const box = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'box', props: { title: 'Box', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+  const box = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'box', props: { title: 'Box', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
   await clickSpot(box, 'box-pick-abra')
   const drawn = JSON.stringify(await box.drawn())
   expect(drawn).not.toContain('🔁 Trade')

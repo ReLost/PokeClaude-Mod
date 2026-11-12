@@ -1,6 +1,6 @@
 <div align="center">
 
-# Pokemon Mod
+# PokéClaude Mod
 
 **A Pokémon journey that lives beside your Claude Code session: a pixel partner that reacts to
 everything Claude does, grows with your work, and sets out with you across Kanto.**
@@ -9,7 +9,7 @@ everything Claude does, grows with your work, and sets out with you across Kanto
 
 ```bash
 claude plugin marketplace add <path to this folder>
-claude plugin install pokemon-mod@local-mods
+claude plugin install pokeclaude-mod@local-mods
 ```
 
 Then start a session: Professor Oak welcomes you and helps you pick your partner. In the
@@ -415,7 +415,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `trainer` | Your Trainer level, your XP, and what each level opens |
 | `look [roll\|boy\|girl]` | Make your trainer in a tab of its own on the desktop, and keep up to six looks as presets; outfits earned add choices. Elsewhere `look roll` rolls a new look of the same gender, keeping the one before as a preset while there's room, and `look boy` or `look girl` picks the gender |
 | `news`, `news all` | What the latest update added, or every update; in the terminal a toast tells an update once |
-| `backup`, `restore [backup]`, `check` | Back up the save into `~/.claude/pokemon-mod-backups`, bring a backup back, or look the save over: its mons, its Pokédex, and its backups. The Settings tab's Save section does the same with buttons, a Restore asking a Yes first, and each new version of the mod first keeps the save as it was, as `before-<version>` |
+| `backup`, `restore [backup]`, `check` | Back up the save into `~/.claude/pokeclaude-mod-backups`, bring a backup back, or look the save over: its mons, its Pokédex, and its backups. The Settings tab's Save section does the same with buttons, a Restore asking a Yes first, and each new version of the mod first keeps the save as it was, as `before-<version>` |
 
 <details>
 <summary>Settings</summary>
@@ -458,7 +458,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 
 ## Credits
 
-Pokemon Mod began as [claude-pokemon](https://github.com/dgokcin/claude-pokemon-mod) by
+PokéClaude Mod began as [claude-pokemon](https://github.com/dgokcin/claude-pokemon-mod) by
 [dgokcin](https://github.com/dgokcin), and has been rebuilt and extended since.
 
 The sprites come from [vscode-pokemon](https://github.com/jakobhoeg/vscode-pokemon) by

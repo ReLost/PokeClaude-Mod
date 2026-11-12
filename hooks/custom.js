@@ -11,7 +11,7 @@ const REPO = 'https://api.github.com/repos/jakobhoeg/vscode-pokemon/contents/med
 const GENS = [1, 2, 3, 4, 5]
 const VARIANTS = ['default', 'shiny']
 const ANIMS = ['idle', 'walk']
-const HEADERS = { Accept: 'application/vnd.github+json', 'User-Agent': 'pokemon-mod' }
+const HEADERS = { Accept: 'application/vnd.github+json', 'User-Agent': 'pokeclaude-mod' }
 
 export const CUSTOM_PREFIX = 'custom:'
 

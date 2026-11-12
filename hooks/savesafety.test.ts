@@ -8,7 +8,7 @@ import { S } from './state.js'
 const NOW = new Date(2026, 9, 27, 12, 0).getTime()
 const MINUTE = 60 * 1000
 const HOUR = 60 * MINUTE
-const DIR = 'C:/Users/trainer/.claude/pokemon-mod-backups'
+const DIR = 'C:/Users/trainer/.claude/pokeclaude-mod-backups'
 const PIDGEY_EGG = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 10, total: 300 }
 
 // A store shared with other sessions, each read and write taking a moment, as the engine's do

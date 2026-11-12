@@ -45,7 +45,7 @@ const run = async ($, args: string) => (await $.command.run({ command: 'pokemon'
 const answer = ($) => $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 1000, isAborted: false, reason: 'answer' })
 let pane = null
 const topRow = async ($) => {
-  pane ??= await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: PANE })
+  pane ??= await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: PANE })
   const walk = (node) => {
     if (!node || typeof node !== 'object') return null
     const p = node.props ?? node
@@ -134,7 +134,7 @@ test('the emblem grows a part with each level, Settings shows the one reached wi
   expect(sizes[9]).toBeGreaterThan(sizes[0])
   expect(emblemSvg(7, true)).not.toBe(emblemSvg(7))
   await startedWith($, on, { trainerLevel: 3 })
-  const settings = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'settings', props: { ...PANE, title: 'Settings', placement: 'tab' } })
+  const settings = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'settings', props: { ...PANE, title: 'Settings', placement: 'tab' } })
   const alts: string[] = []
   const texts: string[] = []
   const walk = (node) => {

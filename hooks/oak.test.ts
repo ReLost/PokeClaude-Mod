@@ -251,7 +251,7 @@ test("the Save section's folder button opens the backups' folder in Explorer, sh
   await settings.drawn()
   await settings.press({ key: 'backup-folder', in: 'backup-actions' })
   const shown = ran.find((argv) => argv[0] === 'powershell')
-  expect(shown?.at(-1)).toContain("$p = 'C:\\Users\\trainer\\.claude\\pokemon-mod-backups'")
+  expect(shown?.at(-1)).toContain("$p = 'C:\\Users\\trainer\\.claude\\pokeclaude-mod-backups'")
   expect(shown?.at(-1)).toContain('$_.Visible = $true')
 })
 
@@ -381,7 +381,7 @@ test("Professor Oak's picture is a trainer's size when the pane has room under t
   await clock.advance(1000)
   expect(await oakWidth(tall)).toBe(60)
   await tall.unmount()
-  const short = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 53, placement: 'dock', scroll: { offset: 0, bodyRows: 22 }, view: {} } })
+  const short = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 53, placement: 'dock', scroll: { offset: 0, bodyRows: 22 }, view: {} } })
   await clock.advance(1000)
   expect(await oakWidth(short)).toBe(24)
 })

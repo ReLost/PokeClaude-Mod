@@ -6,7 +6,7 @@ import { closedEyes, eyesOf } from '../hooks/eyes.js'
 import { SPRITES } from '../hooks/frames.js'
 
 export const BAND = {
-  plugin: 'pokemon-mod',
+  plugin: 'pokeclaude-mod',
   component: 'AbovePrompt',
   requestId: 'band',
   viewport: { columns: 120, rows: 40 },
@@ -94,7 +94,7 @@ export async function started($, on) {
 }
 
 export const SPINNER = {
-  plugin: 'pokemon-mod',
+  plugin: 'pokeclaude-mod',
   component: 'Spinner',
   requestId: 'main',
   viewport: BAND.viewport,
@@ -634,7 +634,7 @@ export async function advanceMinutes(clock, minutes: number) {
 }
 
 export const PANE = {
-  plugin: 'pokemon-mod',
+  plugin: 'pokeclaude-mod',
   component: 'Pane',
   requestId: 'pokemon',
   viewport: { columns: 200, rows: 50, isFullscreen: true },

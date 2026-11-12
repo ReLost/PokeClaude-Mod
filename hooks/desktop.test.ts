@@ -144,7 +144,7 @@ test('⇩ Band moves the mon to the band above the prompt, and the band\'s ⇧ P
   // A last draw of the closing pane leaves the mon on the band
   await view.redraw()
   const band = await $.ui.mount({
-    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    plugin: 'pokeclaude-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
     props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} },
   })
   const back = await clientIn(band, 'to-pane')
@@ -167,7 +167,7 @@ test("on the band a 💬 beside ⇧ counts Professor Oak's news waiting in the p
   on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
   const { opened, saved, clock } = await startedWith($, on, { pane: false, trainerLevel: 10, showAll: false, oakNews: ['lore:rain', 'lore:bug'] })
   const band = await $.ui.mount({
-    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    plugin: 'pokeclaude-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
     props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} },
   })
   await clock.advance(100)
@@ -186,13 +186,13 @@ test("on the band the small Egg stands alone, the Eggs waiting behind it told in
   const egg = { mon: 'eevee', key: 'eevee', tier: 'uncommon', variant: 'default', steps: 30, total: 100 }
   const { clock } = await startedWith($, on, { pane: false, debug: true, egg, eggsWaiting: [{ ...egg, mon: 'onix', key: 'onix' }, { ...egg, mon: 'pidgey', key: 'pidgey' }] })
   const props = { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} }
-  const band = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 }, props })
+  const band = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 }, props })
   await clock.advance(100)
   expect(textOf(await band.drawn())).not.toMatch(/waiting|\+2/)
   expect(await run($, 'stats')).not.toContain('waiting')
   expect(await run($, 'bag')).toContain('🥚 2 Eggs wait their turn, each starting as the one you carry hatches.')
   await band.unmount()
-  const line = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 }, props: { ...props, maxRows: 3 } })
+  const line = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 }, props: { ...props, maxRows: 3 } })
   expect(await run($, 'wild pidgey')).toBe('A wild Pidgey is on its way.')
   await clock.advance(15000)
   expect(textOf(await line.drawn())).toMatch(/Haunter Lv \d+ · vs\. wild Pidgey/)
@@ -204,7 +204,7 @@ test("on the band the meters keep the battle buttons' width, the picture stands 
   on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
   const { clock } = await startedWith($, on, { pane: false, debug: true })
   const band = await $.ui.mount({
-    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    plugin: 'pokeclaude-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
     props: { hasSurvey: false, isWorking: false, maxRows: 6, bodyColumns: 120, scroll: { offset: 0, bodyRows: 6 }, view: {} },
   })
   await clock.advance(100)
@@ -231,7 +231,7 @@ test('a narrow band lets the errand go first, then the present, which goes back 
   const { clock } = await startedWith($, on, { pane: false, bag: {}, route: { index: 5, day: dayKey(0) }, errands: { dig: { met: 1, done: 10 } }, egg, presents: [{ event: 'Halloween' }] })
   const keysAt = async (columns) => {
     const band = await $.ui.mount({
-      plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns, rows: 40 },
+      plugin: 'pokeclaude-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns, rows: 40 },
       props: { hasSurvey: false, isWorking: false, maxRows: 8, bodyColumns: columns, scroll: { offset: 0, bodyRows: 8 }, view: {} },
     })
     await clock.advance(200)
@@ -258,7 +258,7 @@ test('a narrow band keeps a person waiting on your pick past the present, the on
   const { clock } = await startedWith($, on, { pane: false, bag: {}, route: { index: 5, day: dayKey(0) }, errands: { dig: { met: 1, done: 25 } }, egg, presents: [{ event: 'Halloween' }] })
   const keysAt = async (columns) => {
     const band = await $.ui.mount({
-      plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns, rows: 40 },
+      plugin: 'pokeclaude-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns, rows: 40 },
       props: { hasSurvey: false, isWorking: false, maxRows: 8, bodyColumns: columns, scroll: { offset: 0, bodyRows: 8 }, view: {} },
     })
     await clock.advance(200)
@@ -715,7 +715,7 @@ test('an item no mon can use now says so in the Bag, and a Lucky Egg has one but
 test('the terminal pane has no card button', async ($, on) => {
   await startedWith($, on)
   const view = await $.ui.mount({
-    plugin: 'pokemon-mod',
+    plugin: 'pokeclaude-mod',
     surface: 'terminal',
     component: 'Pane',
     requestId: 'pokemon',
@@ -839,7 +839,7 @@ test('a page of the Pokédex shows 40 mons at most, however big the pane', async
   expect(pageFit(dexGrid(60, 40))).toBe(dexGrid(60, 40).across * dexGrid(60, 40).down)
   await startedWith($, on)
   const view = await $.ui.mount({
-    plugin: 'pokemon-mod',
+    plugin: 'pokeclaude-mod',
     surface: 'desktop',
     component: 'Pane',
     requestId: 'pokedex',
@@ -910,7 +910,7 @@ test("on the desktop band someone of an errand stands at its left end, small, wi
   on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
   const { saved, clock } = await startedWith($, on, { pane: false, bag: {}, route: { index: 5, day: dayKey(0) }, errands: { dig: { met: 1, done: 10 } } })
   const band = await $.ui.mount({
-    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    plugin: 'pokeclaude-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
     props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} },
   })
   await clock.advance(100)
@@ -1041,7 +1041,7 @@ test('the Settings tab compares the choices side by side when wide enough, and l
     return found
   }
   const props = (bodyColumns) => ({ title: 'Settings', isFocused: false, bodyColumns, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} })
-  const view = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'settings', props: props(48) })
+  const view = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'settings', props: props(48) })
   const narrow = await textsOf(view)
   expect(narrow).toContain('Pallet Town: soft')
   expect(narrow).toContain('Indigo League: 25 s (dim)')

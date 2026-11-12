@@ -57,7 +57,7 @@ async function startedAt($, on, saved: Record<string, any>, now: number) {
 
 const mountTab = ($, requestId: string, [columns, rows]: number[]) =>
   $.ui.mount({
-    plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId,
+    plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId,
     props: { title: requestId, isFocused: false, bodyColumns: columns, placement: 'dock', scroll: { offset: 0, bodyRows: rows }, view: {} },
   })
 

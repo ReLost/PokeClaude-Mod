@@ -47,7 +47,7 @@ async function startedAt($, on, now: number, events = true, extra: Record<string
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   // With the mon on the band there's no pane to draw
   const view = saved.pane === false ? null : await $.ui.mount({
-    plugin: 'pokemon-mod',
+    plugin: 'pokeclaude-mod',
     surface: 'desktop',
     component: 'Pane',
     requestId: 'pokemon',
@@ -71,7 +71,7 @@ async function band($, on, now: number, maxRows = 20) {
   on('ui.render', () => ({ type: 'Text', props: {}, children: ['drawn by Claude Code'] }))
   const started = await startedAt($, on, now, true, { pane: false })
   const view = await $.ui.mount({
-    plugin: 'pokemon-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
+    plugin: 'pokeclaude-mod', surface: 'desktop', component: 'AbovePrompt', requestId: 'band', viewport: { columns: 120, rows: 40 },
     props: { hasSurvey: false, isWorking: false, maxRows, bodyColumns: 120, scroll: { offset: 0, bodyRows: maxRows }, view: {} },
   })
   await started.clock.advance(200)

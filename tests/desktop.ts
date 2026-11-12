@@ -73,7 +73,7 @@ export async function startedWith($, on, extra: Record<string, unknown> = {}, en
 // A pane bodyColumns wide, 53 unless said, wide enough for the top row's names at 110
 export const mount = ($, requestId: string, title: string, bodyColumns = 53) =>
   $.ui.mount({
-    plugin: 'pokemon-mod',
+    plugin: 'pokeclaude-mod',
     surface: 'desktop',
     component: 'Pane',
     requestId,

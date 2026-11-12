@@ -141,7 +141,7 @@ test('a Tower battle ends only the run it was fought in, another session having 
   expect(saved.tower).toEqual({ best: 5, runs: 2, run: { seed: 9, start: 5, streak: 0 } })
 })
 
-const PANE = { plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } }
+const PANE = { plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } }
 
 test("between the Tower's battles the next one, a Potion and a way out wait over the scene, the Gyms button marked", { timeoutMs: 60000 }, async ($, on) => {
   // At Lv. 10, short of Brock's gym, the Tower's run alone marks the Gyms button

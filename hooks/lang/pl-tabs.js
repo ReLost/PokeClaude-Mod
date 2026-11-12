@@ -329,7 +329,7 @@ export const PL_TABS = {
   Ribbons: 'Wstęgi',
   'Kanto · {tour} / {places} places · {legends} / {allLegends} legends': 'Kanto · miejsca {tour} / {places} · legendy {legends} / {allLegends}',
   'Pokédex · {caught} caught, {seen} seen of {total}': 'Pokédex · złapane {caught}, widziane {seen} z {total}',
-  'Made with Pokemon Mod for Claude Code on {date}.': 'Zrobione w Pokemon Mod dla Claude Code, {date}.',
+  'Made with PokéClaude Mod for Claude Code on {date}.': 'Zrobione w PokéClaude Mod dla Claude Code, {date}.',
 
   // The Today strip and the pane
   '{n} days': DAYS,

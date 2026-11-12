@@ -53,7 +53,7 @@ export async function startedWith($, on, extra: Record<string, unknown> = {}, no
 
 export const pane = ($, surface: 'desktop' | 'terminal', bodyRows = 60, bodyColumns = 53) =>
   $.ui.mount({
-    plugin: 'pokemon-mod',
+    plugin: 'pokeclaude-mod',
     surface,
     component: 'Pane',
     requestId: 'pokemon',

@@ -103,7 +103,7 @@ test('Rare Candy raises a mon a level at once, the one on show or another in the
 test('a Lucky Egg doubles the XP of the next turns, and the stats and the pane count them down', async ($, on) => {
   const saved: Record<string, any> = { mon: 'dragonair', bag: { 'Lucky Egg': 1 }, stats: { dragonair: { xp: xpAt(40) + 10, caught: true, ...full() } } }
   await startedWith($, on, saved)
-  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Dragonair', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Dragonair', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   const shown = async () => JSON.stringify(await pane.drawn())
   await answer($)
   expect(await shown()).not.toContain('🥚')
@@ -165,7 +165,7 @@ test('every item is of one kind in the bag, so each has a tile under one heading
 
 // The pane on the desktop, and the labels of its stone evolution buttons, none when there are none
 async function stonePane($) {
-  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   const labels = async () => (JSON.stringify(await pane.drawn()).includes('evolve-into-') ? (await pane.drawn({ in: 'evolve' })).children.map((b) => (b.props ?? b).label) : [])
   return { pane, labels }
 }

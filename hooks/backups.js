@@ -19,18 +19,23 @@ export async function claudeDir($) {
 // The folder the backups go in, or null with no home folder to put it under
 export async function backupDir($) {
   const dir = await claudeDir($)
-  return dir ? dir + '/pokemon-mod-backups' : null
+  return dir ? dir + '/pokeclaude-mod-backups' : null
 }
 
-// The backups kept under the mod's old name, copied once into the folder they go in now while
-// it holds none, so none is lost; $.fs can't delete, so the old folder stays as it was
-const OLD_BACKUPS = 'pokemon-pane-backups'
+// The backups kept under the mod's earlier ids, the later first, copied once into the folder
+// they go in now while it holds none, so none is lost; $.fs can't delete, so the old folders
+// stay as they were
+const OLD_BACKUPS = ['pokemon-mod-backups', 'pokemon-pane-backups']
 export async function moveOldBackups($) {
   const dir = await backupDir($)
-  if (!dir) return
-  const old = (await claudeDir($)) + '/' + OLD_BACKUPS
-  if (!(await $.fs.exists(old)) || ((await $.fs.exists(dir)) && (await $.fs.list(dir)).some((f) => f.name.endsWith('.json')))) return
-  for (const { slot } of await readSlots($, old)) await $.fs.write(dir + '/' + slot + '.json', await $.fs.read(old + '/' + slot + '.json'))
+  if (!dir || ((await $.fs.exists(dir)) && (await $.fs.list(dir)).some((f) => f.name.endsWith('.json')))) return
+  for (const name of OLD_BACKUPS) {
+    const old = (await claudeDir($)) + '/' + name
+    const slots = await readSlots($, old)
+    if (slots.length === 0) continue
+    for (const { slot } of slots) await $.fs.write(dir + '/' + slot + '.json', await $.fs.read(old + '/' + slot + '.json'))
+    return
+  }
 }
 
 // Every backup in dir, newest first, as { slot, at, data }. A file that isn't one is left out.

@@ -47,7 +47,7 @@ async function startedWith($, on) {
 
 async function mounted($) {
   const view = await $.ui.mount({
-    plugin: 'pokemon-mod',
+    plugin: 'pokeclaude-mod',
     surface: 'desktop',
     component: 'Pane',
     requestId: 'pokemon',
