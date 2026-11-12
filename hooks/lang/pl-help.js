@@ -22,6 +22,10 @@ export const PL_HELP = {
   "Send the wild mon away, or give up a gym battle": "Odsyła dzikiego mona albo poddaje walkę w Sali",
   "Challenge the next gym's leader, once one of your mons is strong enough, and after eight badges the Elite Four; types matter": "Wyzywa Lidera następnej Sali, gdy któryś z Twoich monów jest dość silny, a po ośmiu odznakach Elitarną Czwórkę; typy mają znaczenie",
   "Your gym badges, and the next gym. On the desktop it also opens the Gyms tab": "Twoje odznaki i następna Sala. Na desktopie otwiera też zakładkę Sale",
+  "From Trainer Lv. 10, a rematch with a leader you beat, or the Plateau's once you are Champion: their mons fully evolved, 5 levels over your best mon, once a day each, for an item":
+    'Od Lv. 10 trenera: rewanż z pokonanym Liderem, albo z Plateau, gdy jesteś Mistrzem: ich mony w pełni wyewoluowane, 5 poziomów ponad Twoim najlepszym monem, raz dziennie z każdym, za przedmiot',
+  'From Trainer Lv. 10, the Battle Tower: battle after battle, each trainer a level stronger, till one is lost; an item every 7 wins, your best streak kept. leave ends the run between battles':
+    'Od Lv. 10 trenera: Battle Tower, walka za walką, każdy trener o poziom silniejszy, aż do porażki; przedmiot co 7 wygranych, najlepsza seria zapamiętana. leave kończy serię między walkami',
   "Evolve": "Ewolucja",
   "Evolve with a stone, a trade, or high friendship, or pick what Eevee becomes": "Ewoluuje kamieniem, wymianą albo wysoką przyjaźnią, albo wybiera, czym stanie się Eevee",
   "Cancel an evolution": "Przerywa ewolucję",

@@ -26,6 +26,7 @@ import { panesChanged } from './panes.js'
 import { storyBeats } from '../story.js'
 import { toast } from './toasts.js'
 import { bySurface } from '../surface.js'
+import { isOpen } from '../trainerlevel.js'
 import { t } from '../i18n.js'
 
 // The run and the Hall of Fame as last saved by any session
@@ -149,19 +150,26 @@ export function teamFixes() {
   return fixes.slice(0, FIXES)
 }
 
-// Between the battles of a run, the buttons over the scene: the next trainer's, and a Potion
-// for the mon on show while it's short of HP and the bag holds one, a Super Potion first
-// for a mon missing more than a Potion gives back. The band, short of room, words them short.
+// Between the battles of a run, the Plateau's or the Battle Tower's, the buttons over the scene:
+// the next battle's, a Potion for the mon on show while it's short of HP and the bag holds one,
+// a Super Potion first for a mon missing more than a Potion gives back, and for the Tower a way
+// out. The band, short of room, words them short.
 export function nextUpButtons(bag, compact) {
+  if (S.cozy || stripTaken()) return []
   const coming = nextMember()
-  if (S.cozy || stripTaken() || !coming || S.league.next === 0) return []
+  if (coming && S.league.next > 0) return [{ key: 'gym-challenge', label: '🏆 ' + (compact ? coming.leader : t('Face {trainer}', { trainer: titled(coming) })), variant: 'primary' }, ...potionButton(bag, compact)]
+  if (!S.tower.run || !isOpen('tower')) return []
+  return [
+    { key: 'tower-next', label: compact ? t('🗼 Next battle') : '🗼 ' + t('Next Tower battle'), variant: 'primary', ...(compact ? {} : { tip: t('Streak {n} · best {best}', { n: S.tower.run.streak, best: S.tower.best }), tipBelow: true }) },
+    ...potionButton(bag, compact),
+    { key: 'tower-leave', label: compact ? t('Leave') : t('Leave the Tower') },
+  ]
+}
+const potionButton = (bag, compact) => {
   const missing = maxHpOf(S.mon) - hpOf(S.mon)
   const order = missing > POTIONS.Potion ? ['Super Potion', 'Potion'] : ['Potion', 'Super Potion']
   const potion = missing > 0 ? (order.find((item) => bag[item]) ?? null) : null
-  return [
-    { key: 'gym-challenge', label: '🏆 ' + (compact ? coming.leader : t('Face {trainer}', { trainer: titled(coming) })), variant: 'primary' },
-    ...(potion ? [{ key: 'gym-heal-' + itemKey(potion), label: '🧪 ' + (compact ? t('Heal') : t('{potion} for {mon}', { potion, mon: nameOf(S.mon) })) }] : []),
-  ]
+  return potion ? [{ key: 'gym-heal-' + itemKey(potion), label: '🧪 ' + (compact ? t('Heal') : t('{potion} for {mon}', { potion, mon: nameOf(S.mon) })) }] : []
 }
 
 // The run so far and the rules of it, in words, for the Gyms tab and /pokemon gyms: before a

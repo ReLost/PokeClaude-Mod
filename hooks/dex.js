@@ -151,3 +151,6 @@ export function mergedDexEntry(old, patch) {
 }
 
 export const isCaught = (entry) => typeof entry?.caught === 'number'
+// When the Pokédex was completed, every one of the 151 caught: the latest first catch among
+// them, or null while any is missing
+export const dexCompletedAt = (dex) => (DEX.every((key) => isCaught(dex?.[key])) ? Math.max(...DEX.map((key) => dex[key].caught)) : null)

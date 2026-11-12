@@ -6,6 +6,9 @@ import {
   BAND, THEIRS, MARGIN, STRIP, PANEL, RASTER, paints, PIXEL_PX, svgOf, rightEdge, started, SPINNER, meanColumn, BUBBLE_OUTLINE, Z_COLOR, BERRY_BODIES, startedWith, shown, imageColors, SMALL, startedSmall, pixelCount, DENY_IMAGES, rowsPainted, smallBattleRows, tallFoeShown, SHELL_ICON, PENCIL_ICON, DISC_ICON, DOTS, ALERT, BALL_TOP, BALL_BOTTOM, PARTY_LABEL, slowTools, groundColors, SWEAT, bashTools, spawnOf, runningAgents, PIKACHU, CHARMANDER, PARTY_BOX, FULL, columnsPainting, CONFUSION, serveMons, memoryStore, startSession, working, run,
 } from './helpers.ts'
 
+// The "?" Claude's questions raise, as art.js paints it
+const QUESTION = 0x5aa0ff
+
 test('a terminal whose graphics are not ready yet gets the small band back as an Image', async ($, on) => {
   let ready = false
   const answers: boolean[] = []
@@ -374,7 +377,7 @@ test('/pokemon list names every mon, and the hint and status stay short', async 
   on('env.get', () => ({ value: undefined }))
   on('store.get', () => ({ value: undefined }))
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
-  expect(hint).toBe('[<mon>|default|shiny|new|list|buddy|pet|feed|sleep|revive|center|nickname|attack|moves|catch|run|gym|gyms|evolve|stop|stats|box|party|dex|event|choose|birthday|hatch|open|gift|friend|thanks|cheer|redeem|trade|bag|use|garden|map|photo|travel|journal|pick|today|quests|year|release|favorite|card|backup|check|restore|settings|trainer|oak|look|name|news|help|showall|difficulty|foes|mode|wander|needs|autogarden|autocatch|autohatch|autoopen|autofeed|autopet|emoji|size|monsize|images|motion|pane|width|sync|autoevolve|stones|bugs|events|weather|language|toasts|focus|bicycle|nuzlocke]')
+  expect(hint).toBe('[<mon>|default|shiny|new|list|buddy|pet|feed|sleep|revive|center|nickname|attack|moves|catch|run|gym|gyms|rematch|tower|evolve|stop|stats|box|party|dex|event|choose|birthday|hatch|open|gift|friend|thanks|cheer|redeem|trade|bag|use|garden|map|photo|travel|journal|pick|today|quests|year|release|favorite|card|backup|check|restore|settings|trainer|oak|look|name|news|help|showall|difficulty|foes|mode|wander|needs|autogarden|autocatch|autohatch|autoopen|autofeed|autopet|emoji|size|monsize|images|motion|pane|width|sync|autoevolve|stones|bugs|events|weather|language|toasts|focus|bicycle|nuzlocke]')
 
   const list = await $.command.run({ command: 'pokemon', args: 'list' })
   expect(list.text).toMatch(/^\d+ mons: abra, /)
@@ -576,6 +579,22 @@ test('a move under way or a "!" wins over the flinch', { timeoutMs: 30000 }, asy
   const alerted = await shown(ui, blits)
   expect(paints(alerted, ALERT)).toBe(true)
   expect(paints(alerted, SWEAT)).toBe(false)
+})
+
+test('Claude asking you something shows a blue "?" by the mon, not the "!", till you answer', { timeoutMs: 30000 }, async ($, on) => {
+  let answer = () => {}
+  on('tool.call', { tool: 'AskUserQuestion' }, () => new Promise((done) => (answer = () => done({ result: 'Yes' }))))
+  on('turn.complete', () => ({ text: '' }))
+  const { clock, blits } = await startedWith($, on, { wander: false, bugs: false }, 0)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  const asked = $.tool.call({ tool: 'AskUserQuestion', questions: [] })
+  await clock.advance(300)
+  const asking = await shown(ui, blits)
+  expect([paints(asking, QUESTION), paints(asking, ALERT)]).toEqual([true, false])
+  answer()
+  await asked
+  await clock.advance(300)
+  expect(paints(await shown(ui, blits), QUESTION)).toBe(false)
 })
 
 test('a minute after a turn with no word from you, a "!" shows for two minutes', { timeoutMs: 30000 }, async ($, on) => {

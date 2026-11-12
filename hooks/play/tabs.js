@@ -2,7 +2,7 @@
 // Pokédex, the year in review, the Box, the Bag, and the Journal, most kept between redraws.
 
 import { buddyNamed } from '../buddy.js'
-import { boxOf, CARD_KEYS } from '../card.js'
+import { boxOf, CARD_KEYS, unlocksOf } from '../card.js'
 import { dexKey } from '../dex.js'
 import { MON_TYPES, TYPES } from '../types.js'
 import { SPRITES } from '../frames.js'
@@ -24,7 +24,8 @@ import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { GYMS, gymFoe, LEAGUE_OPENS_AT, nextGym, titled } from '../gyms.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
 import { NEWS, newsText } from '../news.js'
-import { diaryLines, monCard, settingsText } from '../texts.js'
+import { andList, diaryLines, diplomaLine, monCard, settingsText } from '../texts.js'
+import { challengeView } from './challenges.js'
 import { favoriteOf, newSpecies, yearLines, yearText, yearTitle, yearView } from '../yearly.js'
 import { bagScreen } from './bagpane.js'
 import { tradesSent } from './trading.js'
@@ -47,7 +48,7 @@ import { isChampion, loadLeague, nextMember, teamFixes, teamRows } from './leagu
 import { settingsScreen } from './settings.js'
 import { fastTravelOpen, nextPlaceIndex, placeLine, realPlaceIndex, ROUTES, tripIndex, visitIndex } from '../routes.js'
 import { MAP_SIZE, mapLegendSvg, mapSpots, mapSvg } from '../map-art.js'
-import { placeDetails, someoneAt } from '../ahead.js'
+import { foggedDetails, placeDetails, someoneAt } from '../ahead.js'
 import { saveHealth } from './checkup.js'
 import { partyScreen, partyWork } from './partypane.js'
 import { partyText } from './teams.js'
@@ -55,7 +56,7 @@ import { loadPartyPicks } from './loading.js'
 import { inParty } from '../team.js'
 import { bagNow } from './bag.js'
 import { cardScreen } from './cardpane.js'
-import { notYet, travelShut } from './routing.js'
+import { travelShut } from './routing.js'
 import { t, typeName } from '../i18n.js'
 
 // A leader's picture in the Gyms tab, as big as Professor Oak in the welcome, and the shade
@@ -77,6 +78,40 @@ const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpper
 // The fight to take on next, in a gold frame of its own over the rest: which it is, its type
 // and prize or when it opens, its button once you can take it on, and how the mon on show
 // would fare
+// The challenges of Trainer Lv. 10, under the Plateau, as challengeView has them: a button for
+// each rematch open today and those won today named, and the Battle Tower, its best streak, and
+// the run on with the trainer it brings next
+function challengeSection(elements, view, columns) {
+  if (!view) return []
+  const { Text } = elements
+  const rematches =
+    view.all.length === 0
+      ? [Text({ dimColor: true, children: [t("A leader you beat takes a rematch here, once a day; the Plateau's once you are Champion.")] })]
+      : [
+          Text({ dimColor: true, children: [t('Their mons fully evolved at Lv. {level}, once a day each, for an item.', { level: view.level })] }),
+          view.open.length > 0
+            ? buttonsClient(elements, 'rematches', view.open.map((g) => ({ key: 'rematch-' + g.key, label: '⚔️ ' + titled(g), frame: FRAME_GREY })))
+            : Text({ children: [t('Every rematch won today. Back tomorrow.')] }),
+          ...(view.done.length > 0 && view.open.length > 0 ? [Text({ dimColor: true, children: [t('Won today: {trainers}.', { trainers: andList(view.done.map(titled)) })] })] : []),
+        ]
+  const run = view.next
+    ? [
+        Text({ children: [t('On a streak of {n}. Next: {trainer}, their mons at Lv. {level}.', { n: view.tower.run.streak, trainer: titled(view.next), level: view.next.team[0][1] })] }),
+        buttonsClient(elements, 'tower', [
+          { key: 'tower-next', label: t('🗼 Next battle'), variant: 'primary', frame: FRAME_GOLD },
+          { key: 'tower-leave', label: t('Leave the Tower'), frame: FRAME_GREY },
+        ]),
+      ]
+    : [buttonsClient(elements, 'tower', [{ key: 'tower-next', label: t('🗼 Enter the Tower'), variant: 'primary', frame: FRAME_GOLD }])]
+  return [
+    sectionBreak(elements, t('⚔️ REMATCHES'), columns),
+    ...rematches,
+    sectionBreak(elements, t('🗼 BATTLE TOWER'), columns),
+    Text({ dimColor: true, children: [t('Battle after battle, each trainer a level stronger, till one is lost: an item every 7 wins. Best streak {best}, in {runs} runs.', { best: view.tower.best, runs: view.tower.runs })] }),
+    ...run,
+  ]
+}
+
 function challengeCard(elements, coming, ready) {
   const { Box, Text } = elements
   const gym = GYMS.includes(coming)
@@ -130,9 +165,11 @@ function typeProgress(elements, types) {
 // The map as wide as the pane has room for, under a region that names the place under the
 // pointer and picks the one clicked, laid over it as the Pokédex's grid lays its spots, and
 // what its marks mean under it, under a title that folds them away, as they start
+// A place out of the map's fog: today's, or one worked a day at
+const placeClear = (i) => i === visitIndex() || S.toured.has(i)
 function mapElement(elements, source, tab) {
   const { Box, Client, Svg } = elements
-  const spots = mapSpots().map((spot, i) => ({ ...spot, press: 'travel-pick-' + i }))
+  const spots = mapSpots(placeClear).map((spot, i) => ({ ...spot, press: 'travel-pick-' + i }))
   const props = { spots, aspect: MAP_SIZE[1] / MAP_SIZE[0], debug: Boolean(S.probe) }
   const layer = clientsDown() ? [] : [Client({ key: clientKey('map-spots-' + tab), module: '../map-client.js', width: '100%', height: '100%', props })]
   const map = Box({ flexDirection: 'column', position: 'relative', children: [Svg({ source, alt: t('Map of Kanto') }), Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: layer })] })
@@ -148,7 +185,7 @@ function travelSection(elements, dex, tab, columns) {
   const journey = realPlaceIndex()
   const trip = tripIndex()
   const pick = S.travelPick ?? trip ?? journey
-  const card = pick === -1 ? [] : [placeCard(elements, placeDetails(pick, dex))]
+  const card = pick === -1 ? [] : [placeCard(elements, placeClear(pick) ? placeDetails(pick, dex) : foggedDetails(pick))]
   return [
     Text({ dimColor: true, children: [t('A click on a place shows its card here, ringed in white on the map.')] }),
     ...card,
@@ -189,21 +226,26 @@ function travelLines(elements, { pick, journey, trip }, tab) {
   if (S.trip?.day === dayKey(S.nowMs)) return [Text({ dimColor: true, children: [t("Today's trip is over. Another tomorrow.")] })]
   return [
     Text({ dimColor: true, children: [t("One trip a day, to a place you've worked a day at, faint on the map till then: its wild Pokémon and fishing, and the story and the errands waiting there, till the day ends.")] }),
-    ...(pick === journey ? [] : S.toured.has(pick) ? [buttonsClient(elements, 'travel-go-' + tab, [{ key: 'travel-go', label: t('✈ Travel to {place}', { place: ROUTES[pick].name }), variant: 'primary', frame: FRAME_GOLD }])] : [Text({ children: [notYet(pick)] })]),
+    ...(pick !== journey && S.toured.has(pick) ? [buttonsClient(elements, 'travel-go-' + tab, [{ key: 'travel-go', label: t('✈ Travel to {place}', { place: ROUTES[pick].name }), variant: 'primary', frame: FRAME_GOLD }])] : []),
   ]
 }
 
 const HEALTH_MS = 60 * 1000
 
 // The save as the Card tab shows it, the keys it reads read together; while a gesture of your
-// trainer plays, the one read as it started, kept till a press or a refresh moves the panes'
-// version on, as only the trainer's frame changes
+// trainer or a flourish of your partner plays, the one read as it started, kept till a press or
+// a refresh moves the panes' version on, as only their frames change
 async function cardSave($) {
-  const held = S.cardGesture?.save
-  if (held?.version === S.paneVersion) return held.save
+  const playing = Boolean(S.cardGesture || S.cardFlourish)
+  if (playing && S.cardHeld?.version === S.paneVersion) return S.cardHeld.save
   const values = await Promise.all(CARD_KEYS.map((key) => $.store.get(key)))
   const save = Object.fromEntries(CARD_KEYS.map((key, i) => [key, values[i]]))
-  if (S.cardGesture) S.cardGesture.save = { version: S.paneVersion, save }
+  // A save meeting the sections' ✨ first has seen all it unlocked till then
+  if (!Array.isArray(save.cardSeen)) {
+    save.cardSeen = unlocksOf(save)
+    await $.store.set('cardSeen', save.cardSeen)
+  }
+  S.cardHeld = playing ? { version: S.paneVersion, save } : null
   return save
 }
 
@@ -278,7 +320,8 @@ export function registerTabs(on) {
     if (held) return held
     const won = await loadGyms($)
     await loadLeague($)
-    if (e.surface !== 'desktop') return Text({ children: [gymsText(won)] })
+    const challenges = await challengeView($)
+    if (e.surface !== 'desktop') return Text({ children: [gymsText(won, challenges)] })
     const coming = nextGym(won) ?? nextMember()
     const tiles = GYMS.map((g) =>
       won[g.key] ? { key: g.key, alt: t('Leader {leader}, the {badge} Badge', { leader: g.leader, badge: g.badge }), svg: gymTileSvg(g.key, true), lines: [g.badge, g.leader] } : { key: g.key, alt: t('A gym still to beat'), svg: gymTileSvg(g.key, false), lines: ['???'] },
@@ -359,6 +402,7 @@ export function registerTabs(on) {
         ...ahead,
         pictureGrid(elements, tiles, 4, 'gyms'),
         ...indigo,
+        ...challengeSection(elements, challenges, e.props.bodyColumns - 2),
       ],
     }))
   })
@@ -418,11 +462,17 @@ export function registerTabs(on) {
     // In Free and Cozy mode a mon seen goes on show from its entry, one not caught as a guest
     const seen = picked && page.dex[picked.key] && typeof page.dex[picked.key] === 'object'
     const show = seen && !S.trainerMode && MONS.includes(picked.key) && picked.key !== S.mon ? [buttonsClient(elements, 'dex-show', [{ key: 'dex-show-' + picked.key, label: t('Show'), variant: 'primary', frame: FRAME_GREY }])] : []
+    // Every one caught, Professor Oak's diploma in a gold frame under the head
+    const completed = diplomaLine(page.dex)
+    const diploma = completed
+      ? [Box({ flexDirection: 'column', alignSelf: 'flex-start', borderStyle: 'double', borderColor: FRAME_GOLD, paddingX: 2, children: [Text({ bold: true, color: FRAME_GOLD, children: [t('🎓 Pokédex Diploma')] }), Text({ children: [completed] })] })]
+      : []
     return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
       children: [
         Text({ children: [page.head] }),
+        ...diploma,
         ...page.goals.map((line) => Text({ dimColor: true, children: [line] })),
         rows,
         Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: [t('Page {n} of {total}', { n: page.page + 1, total: page.pages })] })] }),

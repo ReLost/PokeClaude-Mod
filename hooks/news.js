@@ -6,6 +6,18 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.85.0',
+    items: [
+      "Trainer Lv. 10's Challenge brings rematches and the Battle Tower. The leaders you've beaten, and the Elite Four and the Champion once you're Champion, take a rematch once a day, their mons fully evolved at five levels over your best, each win bringing an item. The Tower runs battle after battle till one is lost, each trainer a level stronger, an item every seven wins. Both wait in the Gyms tab, its button marked (!) while a Tower run goes on.",
+      "The Trainer Card's tab lists every achievement, ribbon, and Type Medal with how far along it is, each kind folded under its title and marked ✨ when something new is in it. A click on your partner has it hop with a flourish of its type, and the next shows off its signature move, as one on your trainer plays a gesture; while no partner is picked, the card offers the pick of one.",
+      "New ribbons: Builder, Explorer, and Tester for 1000 edits, 1000 reads and searches, and 500 test runs with Claude, counted from this update on; Rematch Master for a rematch won with each of them; and Tower Ace, Master, and Legend for Tower streaks of 10, 25, and 50.",
+      "Catch all 151 and Professor Oak hands you his diploma, framed in gold at the top of the Pokédex, with the Pokédex Master Ribbon and a Trainer Card framed in double gold.",
+      "The night sky has the moon in its real phase, and under a full moon Clefairy and Jigglypuff come out more. On the map, a place you haven't worked a day at stays under fog, its card telling only how many days of work till the journey comes.",
+      "A blue ? shows while Claude asks you something or waits for a plan's approval, and a boost at work shows under your mon's level with a green ↑ and its turns left: 💤 rested, 🥚 a Lucky Egg, 🔔 a Soothe Bell.",
+      "Professor Oak offers your first buddy once a mon of yours can be one, except in Cozy mode, and tells what the Bicycle does as it comes and that Settings puts it away, its helmet after. After a trainer's battle, a button under the scene brings back the mon you had on show before switching, and a buddy that stepped in. The Birthday section leaves Settings once a birthday is saved (/pokemon birthday still changes it), a Settings search no longer counts what it hid as seen, what one session has seen new the others have too, and /pokemon settings marks what Cozy mode sets aside.",
+    ],
+  },
+  {
     version: '0.84.3',
     items: [
       "An evolution ending just as your open sessions synced could lose the mon from your save; its record now always moves over to the evolved form.",

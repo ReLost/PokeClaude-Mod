@@ -1,3 +1,4 @@
+import { rematchesOf, towerOf } from './challenges.js'
 import { BUGS, DEX, dexKey, isCaught } from './dex.js'
 import { emblemSvg } from './emblem.js'
 import { lookOf, trainerSvg } from './trainer-art.js'
@@ -44,6 +45,23 @@ const KANTO_PLACES = ROUTES.length
 const STORY_BEATS = storyBeats(null)
 const RIVAL_STOPS = STORY_BEATS.filter((beat) => beat.kind === 'rival').length
 
+// The tool calls each work ribbon counts, as toolTotals keeps them, and how many it takes
+const TOOL_RIBBONS = { edits: 1000, reads: 1000, tests: 500 }
+const TOOL_GROUPS = { edits: ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'], reads: ['Read', 'Grep', 'Glob'] }
+const toolTotalsOf = (saved) => Object.fromEntries(Object.keys(TOOL_RIBBONS).map((key) => [key, Number(saved?.[key]) || 0]))
+// The totals with a turn's tool calls, by tool name, and its test runs added
+export function withToolTotals(saved, calls, tests) {
+  const totals = toolTotalsOf(saved)
+  for (const [group, tools] of Object.entries(TOOL_GROUPS)) totals[group] += tools.reduce((sum, tool) => sum + (Number(calls[tool]) || 0), 0)
+  totals.tests += tests
+  return totals
+}
+
+// The Battle Tower's ribbons, by the streak each takes
+const TOWER_RIBBONS = [['Tower Ace', 10], ['Tower Master', 25], ['Tower Legend', 50]]
+// Every trainer a rematch is had with: the eight gyms' leaders, the Elite Four, and the Champion
+const REMATCH_KEYS = [...GYMS.map((g) => g.key), 'lorelei', 'bruno', 'agatha', 'lance', 'blue']
+
 // The ribbons, each earned from the save as it stands. They were the card's badges, named
 // after the gyms', until the gyms gave badges of their own; was is the badge each was.
 export const RIBBONS = [
@@ -62,6 +80,15 @@ export const RIBBONS = [
   { name: 'Rocket Buster', was: null, goal: 'Drive Team Rocket out of Silph Co.', earned: (s) => s.rocketBusted },
   // And the friends'
   { name: 'Friendship', was: null, goal: 'Become Best Friends with another trainer', earned: (s) => s.bestFriends },
+  // The Pokédex complete, its diploma shown in the Pokédex tab and the card framed in gold
+  { name: 'Pokédex Master', was: null, goal: 'Catch all {n} kinds of the Pokédex', n: DEX.length, earned: (s) => s.caught >= DEX.length },
+  // And the work with Claude, counted from 0.85.0 on, each with its count so far
+  { name: 'Builder', was: null, goal: 'Make {n} edits with Claude', n: TOOL_RIBBONS.edits, value: (s) => s.edits, earned: (s) => s.edits >= TOOL_RIBBONS.edits },
+  { name: 'Explorer', was: null, goal: 'Read or search {n} times with Claude', n: TOOL_RIBBONS.reads, value: (s) => s.reads, earned: (s) => s.reads >= TOOL_RIBBONS.reads },
+  { name: 'Tester', was: null, goal: 'Run the tests {n} times with Claude', n: TOOL_RIBBONS.tests, value: (s) => s.tests, earned: (s) => s.tests >= TOOL_RIBBONS.tests },
+  // And the challenges of Trainer Lv. 10
+  { name: 'Rematch Master', was: null, goal: 'Win a rematch with every gym leader, the Elite Four, and the Champion', earned: (s) => s.rematchedAll },
+  ...TOWER_RIBBONS.map(([name, n]) => ({ name, was: null, goal: 'Win {n} battles in a row in the Battle Tower', n, earned: (s) => s.towerBest >= n })),
 ]
 
 // The unlocks a save keeps, with a badge the card gave before the ribbons named as its ribbon,
@@ -98,7 +125,7 @@ export const ACHIEVEMENTS = [
 ]
 
 // The store keys the records, badges, medals, and achievements are counted from
-export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed', 'tour', 'story', 'giftCode', 'giftOpened', 'redeemed', 'tradesOut', 'tradesIn', 'bonds']
+export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed', 'toolTotals', 'rematches', 'tower', 'tour', 'story', 'giftCode', 'giftOpened', 'redeemed', 'tradesOut', 'tradesIn', 'bonds']
 
 // The numbers the card shows and the badges are earned by
 export function trainerStats(save) {
@@ -133,6 +160,9 @@ export function trainerStats(save) {
     tradedOut: Array.isArray(save.tradesOut) && save.tradesOut.length > 0,
     tradedIn: Array.isArray(save.tradesIn) && save.tradesIn.length > 0,
     bestFriends: Object.values(bondsOf(save.bonds)).some((points) => points >= BEST_FRIENDS_AT),
+    ...toolTotalsOf(save.toolTotals),
+    towerBest: towerOf(save.tower).best,
+    rematchedAll: REMATCH_KEYS.every((key) => rematchesOf(save.rematches)[key]?.wins > 0),
   }
 }
 
@@ -143,7 +173,7 @@ const storyWon = (story, kind) => STORY_BEATS.filter((beat) => beat.kind === kin
 export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'league', 'story']
 
 // The store keys the Card tab shows, its records, its Trainer level, and its look
-export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLook', 'trainerLevel', 'favorite', 'cardTheme', 'streak'])]
+export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLook', 'trainerLevel', 'favorite', 'cardTheme', 'streak', 'cardSeen', 'cardTapped'])]
 
 // An answered turn 1, a catch 5, a level a mon grew 2, an evolved mon or an Egg hatched 10,
 // a gym badge 20, a beat of the story won 10, becoming Champion 50, once, and every 5 pets
@@ -163,15 +193,16 @@ export function trainerXp(save) {
   return (Number(save.turnsTotal) || 0) + 5 * catches + 2 * levels + 10 * (evolved + s.hatched) + BADGE_XP * badges + STORY_XP * beats + champion + Math.floor((s.pets + s.feeds) / 5)
 }
 
-// What the save has unlocked on the card, each by its name: the badges, the achievements
-// done, and each type's Type Medal at its tier
+// What the save has unlocked on the card, each by its name, by the Card tab's sections: the
+// ribbons, the achievements done, and each type's Type Medal at its tier
+export const unlocksIn = (s) => ({
+  ribbons: RIBBONS.filter((r) => r.earned(s)).map((r) => r.name + ' Ribbon'),
+  achievements: ACHIEVEMENTS.filter((a) => a.value(s) >= a.target).map((a) => a.name),
+  medals: s.medals.filter((m) => m.tier).map((m) => tierName(m.tier) + ' ' + m.type + ' Medal'),
+})
 export function unlocksOf(save) {
-  const s = trainerStats(save)
-  return [
-    ...RIBBONS.filter((r) => r.earned(s)).map((r) => r.name + ' Ribbon'),
-    ...ACHIEVEMENTS.filter((a) => a.value(s) >= a.target).map((a) => a.name),
-    ...s.medals.filter((m) => m.tier).map((m) => tierName(m.tier) + ' ' + m.type + ' Medal'),
-  ]
+  const { ribbons, achievements, medals } = unlocksIn(trainerStats(save))
+  return [...ribbons, ...achievements, ...medals]
 }
 
 // An unlock's name as shown, in the language picked. Saved in English, by which the new ones
@@ -190,11 +221,17 @@ export const hearts = (friendship) => {
   return '♥'.repeat(filled) + '♡'.repeat(5 - filled)
 }
 
-// An achievement's tile: its name, its goal, and a bar of how far along it is
-function achievementTile(a, s) {
+// How far along an achievement is: its count up to its target, whether done, and the words of it
+export function achievementProgress(a, s) {
   const value = Math.min(a.target, a.value(s))
   const done = value >= a.target
-  return `<div class="feat${done ? ' on' : ''}"><b>${t(a.name)}</b><span>${t(a.goal)}</span><meter min="0" max="${a.target}" value="${value}"></meter><span>${done ? t('Done') : count(value) + ' / ' + count(a.target)}</span></div>`
+  return { value, done, words: done ? t('Done') : count(value) + ' / ' + count(a.target) }
+}
+
+// An achievement's tile: its name, its goal, and a bar of how far along it is
+function achievementTile(a, s) {
+  const { value, done, words } = achievementProgress(a, s)
+  return `<div class="feat${done ? ' on' : ''}"><b>${t(a.name)}</b><span>${t(a.goal)}</span><meter min="0" max="${a.target}" value="${value}"></meter><span>${words}</span></div>`
 }
 
 // Each item's color on its tile: a stone its type's, the rest their own
@@ -248,11 +285,22 @@ const themeStyle = ([light, dark]) =>
 
 const tierName = (tier) => tier[0].toUpperCase() + tier.slice(1)
 
+// A medal's next tier's goal, or that it's complete
+export function medalGoal(m) {
+  const next = MEDAL_TIERS.findIndex((_, i) => m.caught < m.goals[i])
+  return next === -1 ? t('Complete') : t('{tier} at {n}', { tier: t(tierName(MEDAL_TIERS[next])), n: m.goals[next] })
+}
+
+// The Type Medals won, by tier, gold first, like 2 gold, 1 bronze
+export const medalsWon = (medals) =>
+  MEDAL_TIERS.toReversed()
+    .map((tier) => [tier, medals.filter((m) => m.tier === tier).length])
+    .filter(([, n]) => n > 0)
+    .map(([tier, n]) => t('{n} ' + tier, { n }))
+
 // A medal's tile: the type, the species caught of it, and the next tier's goal
 function medalTile(m) {
-  const next = MEDAL_TIERS.findIndex((_, i) => m.caught < m.goals[i])
-  const goal = next === -1 ? t('Complete') : t('{tier} at {n}', { tier: t(tierName(MEDAL_TIERS[next])), n: m.goals[next] })
-  return `<div class="medal ${m.tier ?? 'none'}"><i></i><b>${typeName(m.type)}</b><span>${m.caught} / ${m.total} · ${goal}</span></div>`
+  return `<div class="medal ${m.tier ?? 'none'}"><i></i><b>${typeName(m.type)}</b><span>${m.caught} / ${m.total} · ${medalGoal(m)}</span></div>`
 }
 
 // The favorite set with /pokemon favorite while it's in the box, else the highest level
@@ -278,6 +326,8 @@ const STYLE = `
 body { background: var(--page); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5;
   padding-block: 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
 .card { max-width: 760px; margin: 0 auto; background: var(--card); border: 10px solid var(--frame); border-radius: 18px; padding: 24px; display: grid; gap: 24px }
+.card.master { border: 12px double #c9a24a }
+.seal { font-family: 'Pixelify Sans', sans-serif; font-weight: 600; color: #a8842c; letter-spacing: 0.04em }
 .label { font-family: var(--display); text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; color: var(--muted) }
 h1 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0; text-wrap: balance }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--rule); padding-bottom: 12px }
@@ -365,6 +415,7 @@ export function cardSummary(save, at) {
     ...(save.streak?.best > 0 ? [['Work streak', t('{n} days, best {best}', { n: runOn(save.streak, dayKey(at)), best: save.streak.best })]] : []),
     ...(s.bestFriend ? [['Best friend', displayName(s.bestFriend.name) + ' · ' + s.bestFriend.friendship]] : []),
     ...(s.lost > 0 ? [['Lost in a nuzlocke', s.lost]] : []),
+    ...(s.towerBest > 0 ? [['Battle Tower', t('best streak {n}', { n: s.towerBest })]] : []),
   ]
   return { s, level, fav, trainer, beaten, earned: Object.keys(beaten).length, fame, rows }
 }
@@ -388,10 +439,7 @@ export function cardHtml(save, at, simple = false) {
     .slice(0, 6)
     .map((m) => `<figure>${stillSvg(m.name, 'default')}<figcaption>${m.nickname ? escape(m.nickname) : displayName(m.name)}<br>Lv. ${m.level}<br><span class="hearts">${hearts(m.friendship)}</span></figcaption></figure>`)
     .join('')
-  const won = MEDAL_TIERS.toReversed()
-    .map((tier) => [tier, s.medals.filter((m) => m.tier === tier).length])
-    .filter(([, n]) => n > 0)
-    .map(([tier, n]) => t('{n} ' + tier, { n }))
+  const won = medalsWon(s.medals)
   const medals = `<section><span class="label">${t('Type Medals')}${won.length > 0 ? ' · ' + won.join(' · ') : ''}</span><div class="medals">${s.medals.map(medalTile).join('')}</div></section>`
   const done = ACHIEVEMENTS.filter((a) => a.value(s) >= a.target).length
   const feats = `<section><span class="label">${t('Achievements · {done} / {total}', { done, total: ACHIEVEMENTS.length })}</span><div class="feats">${ACHIEVEMENTS.map((a) => achievementTile(a, s)).join('')}</div></section>`
@@ -419,7 +467,8 @@ export function cardHtml(save, at, simple = false) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600&family=Rubik:wght@400;500&display=swap">
 <style>${STYLE}${theme}</style>
-<main class="card">
+<main class="card${s.caught >= DEX.length ? ' master' : ''}">
+${s.caught >= DEX.length ? `<div class="seal">${t('🎓 Pokédex Master')}</div>` : ''}
 <header class="head"><div class="who">${look ? `<div class="trainer">${trainerSvg(look)}</div>` : ''}<div class="emblem">${emblemSvg(level, false, earned === GYMS.length, fame.length > 0)}</div><div><span class="label">${t('Trainer Card')}${event}</span><h1>${escape(trainer)}</h1><span class="label">${t('Trainer Lv. {level}', { level })}</span></div></div><span class="label">${t('Badges {n} / {total}', { n: earned, total: GYMS.length })}</span></header>
 <div class="top">${favorite}<section><span class="label">${t('Records')}</span>${stats}</section></div>
 ${simple ? `<section><span class="label">${t('Badges')}</span><div class="badges">${badges}</div></section>

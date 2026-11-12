@@ -1,7 +1,8 @@
 // The Pokédex's map of Kanto as an SVG: the places of the routes where Red and Blue's map has
 // them, joined by the roads between neighbors, each a dot filled by how many of its mons you
 // have caught, today's ringed and the next day's faintly, each name above its dot or on the
-// side the place gives.
+// side the place gives. A place not worked at yet lies under fog, its name not known, and a
+// road between two such places is faint, the map clearing as the journey goes.
 // The desktop draws it as wide as the pane has room for, its height keeping the proportions.
 
 import { placeCaught, ROADS, ROUTES, wildOf } from './routes.js'
@@ -29,7 +30,8 @@ const TALK = '#4a90d9'
 export const MAP_SIZE = [360, 306]
 const VIEW = { left: -10, width: 120, height: 102 }
 // Each place's dot as shares of the picture's width and height
-export const mapSpots = () => ROUTES.map((place) => ({ x: (place.at[0] - VIEW.left) / VIEW.width, y: place.at[1] / VIEW.height, name: place.icon + ' ' + place.name }))
+export const mapSpots = (clear = () => true) =>
+  ROUTES.map((place, i) => ({ x: (place.at[0] - VIEW.left) / VIEW.width, y: place.at[1] / VIEW.height, name: clear(i) ? place.icon + ' ' + place.name : UNKNOWN_NAME }))
 const atOf = (name) => ROUTES.find((place) => place.name === name).at
 
 // The marks a place's dot can carry, each at x, y, so the map and its legend draw them alike:
@@ -41,13 +43,23 @@ const nextRing = (x, y) => `<circle cx="${x}" cy="${y}" r="3.1" fill="none" stro
 const pickedRing = (x, y) => `<circle cx="${x}" cy="${y}" r="2.7" fill="none" stroke="${PICKED}" stroke-width="0.6"/>`
 const talkMark = (x, y) => `<rect x="${x + 1.6}" y="${y - 4.6}" width="3.6" height="2.4" rx="0.8" fill="${TALK}"/><path d="M${x + 2.2} ${y - 2.3}l0.2 1.1l1-1.1z" fill="${TALK}"/>`
 const placeDot = (x, y, fill, faint = false) => `<circle cx="${x}" cy="${y}" r="2" fill="${fill}"${faint ? ' opacity="0.35"' : ''}/>`
+// The fog over a place not worked at yet: three puffs of grey over its dot
+const FOG = '#9a9ab0'
+const fogPuff = (x, y) =>
+  `<g fill="${FOG}" opacity="0.45"><circle cx="${x - 1.7}" cy="${y + 0.3}" r="2.5"/><circle cx="${x + 1.5}" cy="${y - 0.5}" r="2.8"/><circle cx="${x + 0.2}" cy="${y + 1.5}" r="2.2"/></g>`
+// Its name while the fog hides it
+const UNKNOWN_NAME = '???'
 
 // With picked, that place's dot ringed in white, its card shown under the map
-// A place not known yet, known saying so by its index, has a faint dot
+// A place not known yet, known saying so by its index, lies under fog with no name, but for
+// today's, which the journey has reached
 export function mapSvg(dex, { today = -1, next = -1, waiting = () => false, picked = -1, known = () => true } = {}) {
+  const clear = (i) => i === today || known(i)
+  const indexOf = (name) => ROUTES.findIndex((place) => place.name === name)
   const roads = ROADS.map(([a, b]) => {
     const [[x1, y1], [x2, y2]] = [atOf(a), atOf(b)]
-    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`
+    const fogged = !clear(indexOf(a)) && !clear(indexOf(b))
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${fogged ? ' opacity="0.3"' : ''}/>`
   })
   const dots = ROUTES.map((place, i) => {
     const caught = placeCaught(place, dex)
@@ -55,10 +67,10 @@ export function mapSvg(dex, { today = -1, next = -1, waiting = () => false, pick
     const [x, y] = place.at
     const ring = i === today ? todayRing(x, y) : i === next ? nextRing(x, y) : ''
     const [lx, ly, anchor] = LABELS[place.label ?? 'above'](place.at)
-    const label = `<text x="${lx}" y="${ly}" text-anchor="${anchor}">${escaped(place.name)}</text>`
+    const label = `<text x="${lx}" y="${ly}" text-anchor="${anchor}">${escaped(clear(i) ? place.name : UNKNOWN_NAME)}</text>`
     const talk = waiting(place.name) ? talkMark(x, y) : ''
     const mark = i === picked ? pickedRing(x, y) : ''
-    return `${ring}${mark}${placeDot(x, y, fill, !known(i))}${label}${talk}`
+    return `${ring}${mark}${placeDot(x, y, fill, !clear(i))}${clear(i) ? '' : fogPuff(x, y)}${label}${talk}`
   })
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.left} 0 ${VIEW.width} ${VIEW.height}" width="${MAP_SIZE[0]}" height="${MAP_SIZE[1]}">` +
@@ -74,7 +86,7 @@ const LEGEND = [
   [(x, y) => placeDot(x, y, NONE), 'No mons caught there yet'],
   [(x, y) => placeDot(x, y, SOME), 'Some of its mons caught'],
   [(x, y) => placeDot(x, y, ALL), 'Every one of its mons caught'],
-  [(x, y) => placeDot(x, y, NONE, true), 'Not worked at yet, no Fast Travel'],
+  [(x, y) => placeDot(x, y, NONE, true) + fogPuff(x, y), 'Under fog: not worked at yet, no Fast Travel'],
   [(x, y) => todayRing(x, y) + placeDot(x, y, SOME), "Today's place"],
   [(x, y) => nextRing(x, y) + placeDot(x, y, SOME), "The next day's place"],
   [(x, y) => pickedRing(x, y) + placeDot(x, y, SOME), 'Picked, its card under the map'],

@@ -47,6 +47,7 @@ import { evolveCommand, stopEvolution } from './evolving.js'
 import { loadCustom } from './fetching.js'
 import { applyMode, modeBusy } from './modes.js'
 import { forfeitGym, gymSwitched, gymsText, loadGyms, startGym } from './gyms.js'
+import { challengeView, rematchCommand, towerCommand } from './challenges.js'
 import { loadLeague } from './league.js'
 import { giftCommand, redeemCommand } from './gifting.js'
 import { tradeCommand } from './trading.js'
@@ -448,11 +449,15 @@ async function answerCommand($, e) {
     return { text: t(on && S.cozy && COZY_AUTO_ON[name] ? COZY_AUTO_ON[name] : AUTO_SAID[name][on ? 0 : 1]) }
   } else if (asked === 'gym') {
     return startGym($)
+  } else if (asked === 'rematch' || asked.startsWith('rematch ')) {
+    return rematchCommand($, asked.slice('rematch'.length).trim())
+  } else if (asked === 'tower' || asked.startsWith('tower ')) {
+    return towerCommand($, asked.slice('tower'.length).trim())
   } else if (asked === 'gyms') {
     if (S.bandSurface === 'desktop') await openGymsPane($, true)
     const won = await loadGyms($)
     await loadLeague($)
-    return { text: gymsText(won) }
+    return { text: gymsText(won, await challengeView($)) }
   } else if (asked === 'oak') {
     return oakNotesCommand($)
   } else if (asked === 'look' || asked.startsWith('look ')) {
@@ -632,7 +637,7 @@ async function debugCommand($) {
 }
 
 // The commands Cozy mode sets aside, and what they're of
-const COZY_ASIDE = { difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
+const COZY_ASIDE = { difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy

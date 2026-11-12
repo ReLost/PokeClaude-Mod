@@ -235,6 +235,13 @@ test("/pokemon settings lines its values up past the longest, and marks what's l
   expect(at('mode')).toBe(at('difficulty'))
 })
 
+test('/pokemon settings in Cozy mode marks the settings it sets aside', async ($, on) => {
+  await startedWith($, on, { ...NEW_SAVE, mode: 'cozy', stats: { pidgey: { xp: 125, caught: true } }, mon: 'pidgey' }, 0)
+  const lines = (await run($, 'settings')).split('\n')
+  expect(lines.find((line) => line.trim().startsWith('difficulty')).endsWith(' (set aside in Cozy mode)')).toBe(true)
+  expect(lines.find((line) => line.trim().startsWith('toasts')).endsWith(' (set aside in Cozy mode)')).toBe(false)
+})
+
 test("/pokemon news tells the latest update, news all every one, and a terminal hears of an update in a toast", async ($, on) => {
   const toasts = toastsOf(on)
   const saved: Record<string, any> = { ...NEW_SAVE, stats: { pidgey: { xp: 125, caught: true } }, mon: 'pidgey', newsSeen: '0.1.0' }

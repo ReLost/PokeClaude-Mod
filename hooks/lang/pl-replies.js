@@ -99,7 +99,7 @@ export const PL_REPLIES = {
   '📓 Journal': '📓 Dziennik',
   '🐾 Buddies': '🐾 Buddy',
   '📜 Daily quests': '📜 Dzienne zadania',
-  '⚔️ Challenge: Nuzlocke, where a mon that faints is lost for good': '⚔️ Wyzwanie: Nuzlocke – zemdlały mon przepada na dobre',
+  '⚔️ Challenge: rematches with the leaders, the Battle Tower, and Nuzlocke, where a mon that faints is lost for good': '⚔️ Wyzwanie: rewanże z Liderami, Battle Tower i Nuzlocke – zemdlały mon przepada na dobre',
 
   // Items
   'Use what? /pokemon bag lists your items.': 'Użyć czego? /pokemon bag wypisuje Twoje przedmioty.',
@@ -536,6 +536,7 @@ export const PL_REPLIES = {
   'Getting started, /pokemon <option>:': 'Na początek, /pokemon <option>:',
   '/pokemon help all lists every option.': '/pokemon help all wypisuje wszystkie opcje.',
   ' (desktop)': ' (desktop)',
+  ' (set aside in Cozy mode)': ' (odłożone w trybie Cozy)',
   'Try {commands}.': 'Spróbuj: {commands}.',
   "Professor Oak's notes, newest first:": 'Notatki Profesora Oaka, od najnowszych:',
   '{slot} was written over since you listed it, and now holds {backup}. /pokemon restore {slot} confirm brings that one back.':

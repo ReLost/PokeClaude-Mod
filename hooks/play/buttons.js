@@ -28,10 +28,11 @@ import {
 import { pokemonCommand } from './pokemon.js'
 import { cozyAside } from '../modes.js'
 import { probeFault } from './probe.js'
-import { challengeReady } from './gyms.js'
+import { bringBack, challengeReady } from './gyms.js'
+import { challengeWaits } from './challenges.js'
 import { backupCommand, cardPngCommand, cardThemeCommand, openCard, openFolderReply, restoreCommand, saveCardCommand } from './trainer.js'
 import { photosDir } from './photo.js'
-import { nextCardGesture } from './cardpane.js'
+import { cardTapped, nextCardFlourish, nextCardGesture, pressPartnerPick, readCardOpen, seeCardUnlocks } from './cardpane.js'
 import { backupDir, listBackups } from '../backups.js'
 import { startDrawPerf, stopDrawPerf } from './drawperf.js'
 import { lookInTurn, pressLook, saveLook } from './looking.js'
@@ -220,8 +221,8 @@ function tabButtons() {
     ...(isOpen('collection') && !S.cozy ? [{ key: 'open-party', label: '👥 ' + t('Party'), plain: true }] : []),
     ...(S.cozy || !isOpen('bag') ? [] : [{ key: 'open-bag', label: '🎒 ' + t('Bag'), plain: true }]),
     ...(gardenOn() ? [{ key: 'open-garden', label: '🌱 ' + t('Garden'), plain: true }] : []),
-    // A leader waiting for your challenge marks the Gyms button
-    ...(!S.cozy && isOpen('gyms') ? [{ key: 'open-gyms', label: '🏟 ' + t('Gyms') + (challengeReady() ? ' (!)' : ''), plain: true }] : []),
+    // A leader waiting for your challenge, or a Tower run on, marks the Gyms button
+    ...(!S.cozy && isOpen('gyms') ? [{ key: 'open-gyms', label: '🏟 ' + t('Gyms') + (challengeReady() || challengeWaits() ? ' (!)' : ''), plain: true }] : []),
     // Cozy mode sets the Journal aside, as it does the reading and the counting that ask for you
     ...(S.cozy || !isOpen('journal') ? [] : [{ key: 'open-journal', label: '📓 ' + journalTitle(), plain: true }]),
     // Friends, the Card, and Settings at the right end, before the fold
@@ -361,8 +362,9 @@ export const bandCard = (name) => monCard(name).slice(0, 2).join(' · ')
 // /pokemon pane does.
 export async function pressButton($, key) {
   await catchUpBeat($).catch((err) => logOnce($, err))
-  // A click on the trainer on the card plays a gesture, which redraws the card alone
-  if (key !== 'card-trainer') panesChanged()
+  // A click on the trainer or the partner on the card plays a gesture or a flourish, which
+  // redraws the card alone
+  if (key !== 'card-trainer' && !key.startsWith('card-partner-')) panesChanged()
   // The sessions' mark only names them
   if (key === 'sessions-info') return
   if (key.startsWith('friend-') || key.startsWith('gift-')) return pressFriends($, key)
@@ -379,6 +381,7 @@ export async function pressButton($, key) {
   if (key.startsWith('oak-') || key.startsWith('intro-ok-')) return pressGuide($, key)
   if (key.startsWith('garden-')) return pressGarden($, key)
   if (key.startsWith('gym-') || key.startsWith('league-')) return pressGym($, key)
+  if (key.startsWith('rematch-') || key.startsWith('tower-')) return pressChallenge($, key)
   if (key.startsWith('dex-') || key.startsWith('journal-')) return pressPages($, key)
   if (key.startsWith('welcome-') || key.startsWith('starter-pick-') || key === 'starter-secret') return pressWelcome($, key)
   // Waking the foe toasts it; only a flute that wakes nothing says so
@@ -468,7 +471,20 @@ export async function pressButton($, key) {
 // trainer, which plays a gesture
 async function pressCard($, key) {
   if (key === 'open-card') await openCardPane($, true)
-  else if (key === 'card-trainer') nextCardGesture()
+  else if (key === 'card-trainer' || key.startsWith('card-partner-')) {
+    if (key === 'card-trainer') nextCardGesture()
+    else nextCardFlourish(key.slice('card-partner-'.length))
+    await cardTapped($)
+  } else if (key.startsWith('card-fav-')) {
+    await pressPartnerPick($, key)
+  } else if (key.startsWith('card-fold-')) {
+    const name = key.slice('card-fold-'.length)
+    await seeCardUnlocks($, name)
+    await readCardOpen($)
+    S.cardOpen = S.cardOpen.includes(name) ? S.cardOpen.filter((open) => open !== name) : [...S.cardOpen, name]
+    await $.store.set('cardOpen', S.cardOpen)
+    panesChanged()
+  }
   else if (key === 'card-full') replyToast($, (await openCard($)).text)
   else if (key === 'card-png') replyToast($, (await cardPngCommand($)).text)
   else if (key === 'card-save-simple' || key === 'card-save-full') replyToast($, (await saveCardCommand($, key === 'card-save-simple')).text)
@@ -589,10 +605,18 @@ async function pressGarden($, key) {
   else if (key === 'garden-harvest') replyToast($, (await harvestGarden($)).text)
 }
 
+// The challenges' buttons, a rematch with a trainer and the Battle Tower's, as their commands
+async function pressChallenge($, key) {
+  const asked = key.startsWith('rematch-') ? 'rematch ' + key.slice('rematch-'.length) : key === 'tower-leave' ? 'tower leave' : 'tower'
+  replyToast($, (await pokemonCommand($, { args: asked })).text)
+}
+
 // The gyms' buttons: a mon shown or switched in, a Potion between battles, the team readied for
 // the Plateau through /pokemon party, and a challenge
 async function pressGym($, key) {
-  if (key.startsWith('gym-show-') || key.startsWith('gym-switch-')) replyToast($, (await pokemonCommand($, { args: key.slice(key.indexOf('-', 4) + 1) })).text)
+  if (key === 'gym-back-no') S.backOffer = null
+  else if (key === 'gym-back') replyToast($, await bringBack((args) => pokemonCommand($, { args })))
+  else if (key.startsWith('gym-show-') || key.startsWith('gym-switch-')) replyToast($, (await pokemonCommand($, { args: key.slice(key.indexOf('-', 4) + 1) })).text)
   else if (key.startsWith('gym-heal-') && itemNamed(key.slice('gym-heal-'.length))) replyToast($, (await pokemonCommand($, { args: 'use ' + itemNamed(key.slice('gym-heal-'.length)) })).text)
   else if (key.startsWith('league-swap-') && key.includes('-to-')) {
     const [from, to] = key.slice('league-swap-'.length).split('-to-')

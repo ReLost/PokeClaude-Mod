@@ -10,8 +10,8 @@ import { NEEDY_BELOW, statNow, STATS } from './meters.js'
 import { S } from './state.js'
 import { isAsleep, isDown, isPetted, markActive } from './status.js'
 
-// What shows by the mon's head: the thought bubble and its icon, the "!" that calls you
-// over, a yawn's wavy line, the Zs while it sleeps, and a sweat drop when a tool call fails
+// What shows by the mon's head: the thought bubble and its icon, the "?" while Claude asks you
+// something and the "!" that calls you over, a yawn's wavy line, the Zs while it sleeps, and a sweat drop when a tool call fails
 
 const ZZZ_EVERY_MS = 1100
 const ZZZ_LIFE_MS = 2200
@@ -52,7 +52,8 @@ export function toolIcon(kind) {
 // What the bubble beside the head shows, if anything
 export function bubbleIcon() {
   if (S.attack || isDown()) return null
-  if (isAlerted()) return ALERT_ICON
+  // Claude asking you something shows a "?", the idle call to come back a "!"
+  if (isAlerted()) return S.alertTools.size > 0 ? QUESTION_ICON : ALERT_ICON
   // An anniversary's words over the cake take the bubble's place
   if (S.visitor?.kind === 'cake') return null
   if (S.tick < S.reactionUntil) return S.reaction === 'search' ? QUESTION_ICON : ALERT_ICON

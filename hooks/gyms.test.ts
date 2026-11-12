@@ -280,6 +280,28 @@ test('in a gym battle a mon of yours with the edge gets a Switch button, which s
   expect(JSON.stringify(await pane.drawn())).not.toContain('Switch to')
   await workUntil($, clock, () => Boolean(saved.gyms?.brock))
   expect(saved.gyms.brock).toMatchObject({ mon: 'squirtle' })
+  // The battle over, the mon on show as it began is offered back
+  for (let k = 0; k < 20 && !JSON.stringify(await pane.drawn()).includes('↩ Back to Pikachu'); k++) await clock.advance(1000)
+  expect(JSON.stringify(await pane.drawn())).toContain('"label":"↩ Back to Pikachu"')
+  await pane.press({ key: 'gym-back', in: 'gym-next' })
+  expect(saved.mon).toBe('pikachu')
+  await clock.advance(1000)
+  expect(JSON.stringify(await pane.drawn())).not.toContain('Back to Pikachu')
+})
+
+test('a buddy switched in for a gym battle is offered back as a buddy once it is over, with the mon on show as it began', { timeoutMs: 120000 }, async ($, on) => {
+  const stats = { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL }, squirtle: { xp: xpAt(30), caught: true } }
+  const { saved, clock } = await gymReady($, on, 'pikachu', 20, { stats, buddies: ['squirtle'] })
+  const pane = await $.ui.mount({ plugin: 'pokemon-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  await run($, 'gym')
+  await clock.advance(5000)
+  await pane.press({ key: 'gym-switch-squirtle', in: 'gym-switch' })
+  expect(saved.buddies).toEqual([])
+  await workUntil($, clock, () => Boolean(saved.gyms?.brock))
+  for (let k = 0; k < 20 && !JSON.stringify(await pane.drawn()).includes('↩ Back to Pikachu'); k++) await clock.advance(1000)
+  await pane.press({ key: 'gym-back', in: 'gym-next' })
+  expect(saved.mon).toBe('pikachu')
+  expect(saved.buddies).toEqual(['squirtle'])
 })
 
 test("the Gyms tab shows the next leader's team, a mon seen before with its level and one not seen yet as a shadow", async ($, on) => {

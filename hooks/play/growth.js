@@ -4,7 +4,7 @@
 
 import { autoEvolves } from '../autopilot.js'
 import { BUDDY_LEVEL, BUDDY_XP_SHARE, callBuddy, canShowBuddy } from '../buddy.js'
-import { RECORD_KEYS, renamedUnlocks, unlockName, unlocksOf } from '../card.js'
+import { RECORD_KEYS, renamedUnlocks, unlockName, unlocksOf, withToolTotals } from '../card.js'
 import { activeEvent } from '../events.js'
 import { levelEvolutionOf } from '../evolutions.js'
 import { DOZE_STAGE, tirednessOf } from '../fatigue.js'
@@ -23,7 +23,7 @@ import { isOpen } from '../trainerlevel.js'
 import { changeTurns, giveItem, spendTurn } from './bag.js'
 import { wakeFoe } from './battling.js'
 import { logOnce } from './errors.js'
-import { oakExplains } from './lore.js'
+import { oakExplains, offerBuddy } from './lore.js'
 import { note, tally } from './journaling.js'
 import { freshen, saveRecords, saveStats } from './saving.js'
 import { smallToast, toast } from './toasts.js'
@@ -102,6 +102,11 @@ function wakeRefreshed($) {
   oakExplains($, 'rested').catch((err) => logOnce($, err))
   note($, 'rested', t('{name} woke up refreshed: half again the XP for {turns} turns', { name: nameOf(S.mon), turns: RESTED_TURNS }), S.mon)
   $.ui.invalidate('ui.render')
+}
+
+// A turn's tool calls and test runs added to the totals the work ribbons count, as last saved
+export async function countTools($, calls, tests) {
+  await $.store.set('toolTotals', withToolTotals(await $.store.get('toolTotals'), calls, tests))
 }
 
 // What the Trainer Card has unlocked since the last turn ended, in one toast. The first
@@ -257,7 +262,7 @@ export async function gainXp($, durationMs) {
   if (rested > 0) S.restedTurns = await spendTurn($, 'rested')
   if (lucky > 0) S.luckyTurns = await spendTurn($, 'lucky')
   if (soothe > 0) S.sootheTurns = await spendTurn($, 'soothe')
-  if (lucky > 0 || soothe > 0) $.ui.invalidate('ui.render')
+  if (rested > 0 || lucky > 0 || soothe > 0) $.ui.invalidate('ui.render')
   for (const [name, from] of [[mon, was], ...levels]) {
     // Evolved or released while the turn saved, its record is gone, and it grew nothing here
     if (!S.stats[name]) continue
@@ -369,10 +374,10 @@ export function buddyGrew($, name, was) {
   $.ui.invalidate('ui.render')
 }
 
-// A mon reaching a buddy's level, while the buddies are open and none is picked yet, has
-// Professor Oak tell what a buddy is
+// A mon reaching a buddy's level, while the buddies are open and none is picked yet, may be
+// the one Professor Oak offers as the first
 function buddyReady($, level, was) {
-  if (level >= BUDDY_LEVEL && was < BUDDY_LEVEL && isOpen('buddies') && S.buddies.length === 0) oakExplains($, 'buddyReady').catch((err) => logOnce($, err))
+  if (level >= BUDDY_LEVEL && was < BUDDY_LEVEL) offerBuddy($).catch((err) => logOnce($, err))
 }
 
 // Each move a mon learned growing past was, toasted and noted in the journal

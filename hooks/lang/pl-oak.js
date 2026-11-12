@@ -20,6 +20,12 @@ const BUG = 'A Bug crawled out of a failed command! Each command that works hits
 const BUG_PL = 'Z nieudanego polecenia wypełzł Bug! Każde udane polecenie go rani, a każde nieudane leczy. Osłab go, a potem złap.'
 
 export const PL_OAK = {
+  // Oak offering the first buddy
+  '{name} is Lv. {level}, strong enough to be your buddy! As a buddy it walks beside {lead} in a row of its own, plays with it, and helps it in battle.':
+    '{name} ma Lv. {level} i jest dość silny, by zostać Twoim buddy! Jako buddy będzie chodzić obok {lead} w swoim rzędzie, bawić się z nim i pomagać mu w walce.',
+  '{name} is Lv. {level}, strong enough to be your buddy! /pokemon buddy {key} makes it walk beside {lead} in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle.':
+    '{name} ma Lv. {level} i jest dość silny, by zostać Twoim buddy! /pokemon buddy {key} sprawi, że będzie chodzić obok {lead} w panelu Pokémon, który otwiera /pokemon pane, bawić się z nim i pomagać mu w walce.',
+  '☆ Make {name} your buddy': '☆ {name} jako buddy',
   // His buttons to the tabs
   '📕 Open the Pokédex': '📕 Otwórz Pokédex',
   '🪪 Open the Trainer Card': '🪪 Otwórz Kartę Trenera',
@@ -37,8 +43,12 @@ export const PL_OAK = {
   // Each Trainer level as it opens, Fast Travel, and the Bag and Journal moved
   'Your Box and Pokédex are open! The Box keeps every mon you raise, and the Pokédex counts each kind you have seen and caught.':
     'Twój Box i Pokédex są otwarte! Box przechowuje każdego mona, którego wychowasz, a Pokédex liczy każdy widziany i złapany gatunek.',
-  'Your Trainer Card is ready, with Friends and the Gyms! The Card shows your records and your next goals, and a gym opens once a mon of yours is strong enough.':
-    'Twoja Karta Trenera jest gotowa, a z nią Znajomi i Sale! Karta pokazuje Twoje rekordy i kolejne cele, a Sala otwiera się, gdy któryś z Twoich monów jest dość silny.',
+  "The Bicycle is yours, for your 15-day streak! On it, wild mons come every 15 to 30 minutes of work, not 20 to 40, and once an afternoon you ride it across the scene. Rather walk? Settings puts it away, and brings it back.":
+    "Rower jest Twój, za 15-dniową serię! Na rowerze dzikie mony pojawiają się co 15–30 minut pracy, a nie co 20–40, a raz po południu przejeżdżasz nim przez scenę. Wolisz chodzić? Ustawienia go odkładają i przywracają.",
+  "The Bicycle is yours, for your 15-day streak! On it, wild mons come every 15 to 30 minutes of work, not 20 to 40, and once an afternoon you ride it across the scene. Rather walk? /pokemon bicycle off puts it away, and on brings it back.":
+    "Rower jest Twój, za 15-dniową serię! Na rowerze dzikie mony pojawiają się co 15–30 minut pracy, a nie co 20–40, a raz po południu przejeżdżasz nim przez scenę. Wolisz chodzić? /pokemon bicycle off go odkłada, a on przywraca.",
+  'Your Trainer Card is ready, with Friends and the Gyms! The Card shows your records, your next goals, and the partner you pick, and a gym opens once a mon of yours is strong enough.':
+    'Twoja Karta Trenera jest gotowa, a z nią Znajomi i Sale! Karta pokazuje Twoje rekordy, kolejne cele i wybranego przez Ciebie partnera, a Sala otwiera się, gdy któryś z Twoich monów jest dość silny.',
   "Eggs! Carry one as you work, and it hatches into a mon you haven't caught yet.": {
     boy: 'Jajka! Noś jedno przy pracy, a wykluje się z niego mon, którego jeszcze nie złapałeś.',
     girl: 'Jajka! Noś jedno przy pracy, a wykluje się z niego mon, którego jeszcze nie złapałaś.',
@@ -56,15 +66,16 @@ export const PL_OAK = {
   'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle. /pokemon buddy <mon> picks one.':
     'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego w panelu Pokémon (otwiera go /pokemon pane), bawić się z nim i pomagać mu w walce. Wybierasz go przez /pokemon buddy <mon>.',
   'Daily quests! Three small goals a day, in /pokemon today and /pokemon quests.': 'Dzienne zadania! Trzy małe cele dziennie, w /pokemon today i /pokemon quests.',
-  'Challenge is yours now! /pokemon nuzlocke turns on Nuzlocke: a mon that faints is lost for good.':
-    'Wyzwanie należy teraz do Ciebie! /pokemon nuzlocke włącza Nuzlocke: mon, który zemdleje, przepada na dobre.',
+  'Challenge is yours now! /pokemon rematch takes on a leader you beat again, once a day each, /pokemon tower starts a Battle Tower streak, and /pokemon nuzlocke turns on Nuzlocke, where a mon that faints is lost for good.':
+    'Wyzwanie należy teraz do Ciebie! /pokemon rematch to rewanż z pokonanym Liderem, raz dziennie z każdym, /pokemon tower zaczyna serię w Battle Tower, a /pokemon nuzlocke włącza Nuzlocke, w którym mon, który zemdleje, przepada na dobre.',
   "Fast Travel is open! Once a day /pokemon travel flies you to any place you've worked a day at, for its wild Pokémon and whoever waits there; /pokemon map lists them.": {
     boy: 'Szybka Podróż otwarta! Raz dziennie /pokemon travel zabierze Cię do każdego miejsca, w którym przepracowałeś dzień, po jego dzikie Pokémony i tych, którzy tam czekają; /pokemon map je wypisuje.',
     girl: 'Szybka Podróż otwarta! Raz dziennie /pokemon travel zabierze Cię do każdego miejsca, w którym przepracowałaś dzień, po jego dzikie Pokémony i tych, którzy tam czekają; /pokemon map je wypisuje.',
   },
   "Daily quests! Three small goals a day, in the Today line's ▾ and the Box.": 'Dzienne zadania! Trzy małe cele dziennie, pod ▾ w linii Dziś i w Boxie.',
-  'Challenge is yours now! Nuzlocke waits for you in Settings: a mon that faints is lost for good.':
-    'Wyzwanie należy teraz do Ciebie! W Ustawieniach czeka na Ciebie Nuzlocke: mon, który zemdleje, przepada na dobre.',
+  'Challenge is yours now! The leaders you beat take rematches, once a day each, and the Battle Tower waits for a streak: both in the Gyms tab. And Nuzlocke waits in Settings, where a mon that faints is lost for good.':
+    'Wyzwanie należy teraz do Ciebie! Pokonani Liderzy przyjmą rewanż, raz dziennie każdy, a Battle Tower czeka na Twoją serię: jedno i drugie w zakładce Sale. A w Ustawieniach czeka Nuzlocke, w którym mon, który zemdleje, przepada na dobre.',
+  '🏟 Open the Gyms': '🏟 Otwórz Sale',
   "Fast Travel is open! Once a day you can fly to any place you've worked a day at, for its wild Pokémon and whoever waits there.": {
     boy: 'Szybka Podróż otwarta! Raz dziennie możesz polecieć do każdego miejsca, w którym przepracowałeś dzień, po jego dzikie Pokémony i tych, którzy tam czekają.',
     girl: 'Szybka Podróż otwarta! Raz dziennie możesz polecieć do każdego miejsca, w którym przepracowałaś dzień, po jego dzikie Pokémony i tych, którzy tam czekają.',
@@ -209,14 +220,6 @@ export const PL_OAK = {
     'Twój rywal Blue też jest w drodze, a Zespół R knuje coś w Kanto! Przychodzą zamiast dzikiego mona w miejscach na Twojej trasie, a Twoja praca walczy z nimi tak jak z Liderem Sali. Każde zwycięstwo popycha fabułę naprzód.',
   'Your mon fainted: its meters ran out, or a fight wore it down. /pokemon revive takes it to a Pokémon Center to heal, and one left fainted a day runs away.':
     'Twój mon zemdlał: jego wskaźniki się wyczerpały albo walka go wykończyła. /pokemon revive zabiera go do Centrum Pokémon na leczenie, a mon zostawiony w omdleniu na dzień ucieka.',
-  'A mon of yours reached Lv. 30, strong enough to be a buddy! Buddy, on its card in the Box, makes it walk beside your mon and play with it.':
-    'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! Przycisk Buddy na jego karcie w Boxie sprawi, że będzie chodzić obok Twojego mona i się z nim bawić.',
-  'A mon of yours reached Lv. 30, strong enough to be a buddy! Pick it with ☆ in the Party tab, and it walks beside your mon, plays with it, and helps it in battle.':
-    'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! Wybierz go przez ☆ w zakładce Drużyna, a będzie chodzić obok Twojego mona, bawić się z nim i pomagać mu w walce.',
-  'A mon of yours reached Lv. 30, strong enough to be a buddy! /pokemon buddy <mon> makes it walk beside your mon in the Pokémon pane, which /pokemon pane opens, and play with it.':
-    'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! /pokemon buddy <mon> sprawi, że będzie chodzić obok Twojego mona w panelu Pokémon (otwiera go /pokemon pane) i się z nim bawić.',
-  'A mon of yours reached Lv. 30, strong enough to be a buddy! /pokemon buddy <mon> makes it walk beside your mon in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle.':
-    'Jeden z Twoich monów osiągnął Lv. 30 i jest dość silny, by zostać buddy! /pokemon buddy <mon> sprawi, że będzie chodzić obok Twojego mona w panelu Pokémon (otwiera go /pokemon pane), bawić się z nim i pomagać mu w walce.',
   'Your buddy came over to play! Buddies drop by for a game now and then, cheer your mon on, and keep it company when things go wrong. Some types have a game of their own, which comes up most: hide-and-seek for a Ghost, floating for a Psychic, splashing for a Water, and sparks for an Electric.':
     'Twój buddy przyszedł się pobawić! Buddy wpadają czasem na zabawę, dopingują Twojego mona i dotrzymują mu towarzystwa, gdy coś idzie nie tak. Niektóre typy mają własną zabawę, która wypada najczęściej: zabawa w chowanego dla typu duchowego, unoszenie się dla psychicznego, chlapanie dla wodnego i iskry dla elektrycznego.',
   'Your buddy came over to play! Every game they finish grows their bond: at 10 they dance together, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon a move. Now and then they race, or spar for a little XP. Some types have a game of their own, which comes up most: hide-and-seek for a Ghost, floating for a Psychic, splashing for a Water, and sparks for an Electric.':
@@ -382,4 +385,9 @@ export const PL_OAK = {
   'The {type} color': (v) => 'Kolor typu ' + typePl(v.type, 'of'),
   'A gold {type} Medal: every {type} kind caught': (v) => 'Złoty medal typu ' + typePl(v.type, 'of') + ': każdy gatunek tego typu złapany',
   "A gold {type} Medal! The {type} type's color for your clothes.": (v) => 'Złoty medal typu ' + typePl(v.type, 'of') + '! Kolor tego typu dla Twoich ubrań.',
+  // The rematches and the Battle Tower, told once to a save at Lv. 10 before they came
+  'Something new for a trainer at your level! The leaders you beat now take rematches, once a day each, and the Battle Tower waits for a streak: both in the Gyms tab.':
+    'Coś nowego dla trenera na Twoim poziomie! Pokonani Liderzy przyjmują teraz rewanże, raz dziennie każdy, a Battle Tower czeka na Twoją serię: jedno i drugie w zakładce Sale.',
+  'Something new for a trainer at your level! /pokemon rematch takes on a leader you beat again, once a day each, and /pokemon tower starts a Battle Tower streak.':
+    'Coś nowego dla trenera na Twoim poziomie! /pokemon rematch to rewanż z pokonanym Liderem, raz dziennie z każdym, a /pokemon tower zaczyna serię w Battle Tower.',
 }

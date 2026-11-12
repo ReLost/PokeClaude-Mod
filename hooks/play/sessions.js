@@ -1,6 +1,7 @@
 // Sessions side by side: the records, the party, and the pick other sessions saved, read
 // back on a beat; the meters while Claude Code was closed; sleep shared with the mon.
 
+import { readCardOpen } from './cardpane.js'
 import { canShowBuddy } from '../buddy.js'
 import { OFF_AFTER_MS, TICK_MS } from '../constants.js'
 import { joinCrew } from '../crew.js'
@@ -44,6 +45,8 @@ import { tellKeyItems } from './keynews.js'
 import { oakExplains } from './lore.js'
 import { bagOf } from '../items.js'
 import { languageOf, t } from '../i18n.js'
+import { loadRematches, loadTower } from './challenges.js'
+import { syncOptionsSeen } from './newoptions.js'
 
 // Saves both meters as they are now before the drain rate changes, so the slower
 // rate only covers the time asleep. The buddies are tucked in and woken with the mon.
@@ -221,16 +224,22 @@ async function syncBonuses($) {
   S.syncOn = (await $.store.get('sync')) === true
   S.nuzlockeOn = (await $.store.get('nuzlocke')) === true
   S.mapOn = (await $.store.get('kantoMap')) === true
-  // The Today strip's, the Pokédex's types', and the map's legend's folds as any session last
-  // left them
+  // The Today strip's, the Pokédex's types', the map's legend's, and the Card tab's folds as any
+  // session last left them
   S.todayOpen = (await $.store.get('todayOpen')) === true
   const typesOpen = (await $.store.get('dexTypesOpen')) === true
   const legendOpen = (await $.store.get('mapLegendOpen')) === true
   if (typesOpen !== S.dexTypesOpen || legendOpen !== S.mapLegendOpen) panesChanged()
   S.dexTypesOpen = typesOpen
   S.mapLegendOpen = legendOpen
+  if (await readCardOpen($)) panesChanged()
   // A trip another session began or ended, and the places it worked a day at
   await loadTrip($)
+  // The rematches won today and the Battle Tower's run, as another session left them
+  await loadRematches($)
+  await loadTower($)
+  // The new options another session saw
+  await syncOptionsSeen($)
   S.bikeOn = (await $.store.get('bicycle')) !== false
   // The Eggs waiting in line, as another session gave or started one
   const waiting = S.cozy ? 0 : (await savedWaiting($)).length

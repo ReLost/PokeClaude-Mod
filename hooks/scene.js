@@ -406,7 +406,7 @@ function mateDrawn(m, rows, { frameFor = (frame) => frame, drop = 0 } = {}) {
 }
 
 // Where a pixel falls in a sprite's fading away, 0 to 1, scattered over the sprite
-const fadeOrder = (px, py) => (((px * 73856093) ^ (py * 19349663)) >>> 0) % 997 / 997
+export const fadeOrder = (px, py) => (((px * 73856093) ^ (py * 19349663)) >>> 0) % 997 / 997
 
 // A friend's partner on its visit, drawn as a party mon is, hopping now and then with a heart
 // in its bubble, away from the mon on show, while it stays, or null with none or once it's gone.

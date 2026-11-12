@@ -74,3 +74,17 @@ test("past eight of Oak's news, what a happening means goes first, then the olde
   expect(oakNewsOf(null)).toEqual([])
   expect(oakNewsOf(['lore:nothing', 'constructor', 99])).toEqual([])
 })
+
+test('the Bicycle is told by Professor Oak on its own, with how to put it away, and its helmet after it', { timeoutMs: 60000 }, async ($, on) => {
+  const toasts = toastsOf(on)
+  const saved: Record<string, any> = { ...MON, keysTold: [], outfitsTold: [], streak: { best: 14, run: 14, last: '2026-11-05' } }
+  const { clock } = await startedWith($, on, saved, NOON)
+  await $.ui.mount({ ...BAND, surface: 'terminal' })
+  saved.streak = { best: 15, run: 15, last: '2026-11-05' }
+  await clock.advance(SYNC_MS)
+  expect(keyToasts(toasts)).toEqual(['🔑 You got the Bicycle at a 15-day streak! Wild mons come every 15 to 30 minutes of work, not 20 to 40.'])
+  for (let k = 0; k < 20 && !oakNewsOf(saved.oakNews).includes('lore:outfit:bicycle'); k++) await clock.advance(SYNC_MS)
+  const news = oakNewsOf(saved.oakNews)
+  expect(news).toContain('key:Bicycle')
+  expect(news.indexOf('key:Bicycle')).toBeLessThan(news.indexOf('lore:outfit:bicycle'))
+})

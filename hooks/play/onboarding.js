@@ -185,7 +185,7 @@ export async function chooseStarter($, name) {
   return { text: more + birthday }
 }
 
-// The birthday picker's presses: a month or a day back or on, save, skip, or the saved one forgotten
+// The birthday picker's presses: a month or a day back or on, save, or skip
 export async function pressBirthday($, key) {
   const [part, step] = { 'bday-month-prev': ['month', -1], 'bday-month-next': ['month', 1], 'bday-day-prev': ['day', -1], 'bday-day-next': ['day', 1] }[key] ?? []
   $.ui.invalidate('ui.render')
@@ -195,7 +195,6 @@ export async function pressBirthday($, key) {
   }
   await askBirthday($, false)
   if (key === 'bday-save') replyToast($, (await birthdayCommand($, S.birthdayDraft.join('-'))).text)
-  if (key === 'bday-forget') replyToast($, (await birthdayCommand($, 'off')).text)
-  // The Settings tab shows it too
+  // The Settings tab shows it too, its section gone once one is saved
   panesChanged()
 }

@@ -1,6 +1,7 @@
 import { stamp } from './art.js'
 import { TICK_MS } from './constants.js'
 import { activeEvent } from './events.js'
+import { MOON_WIDTH, moonStamp } from './moon.js'
 import { S } from './state.js'
 
 // The sky behind the scene, only drawn: stars and the moon at night, warm clouds at dawn and
@@ -22,7 +23,6 @@ export function skyOf(ms) {
 // turn: a cross, then a single pixel
 const STARS = [[0.06, 1], [0.19, 4], [0.31, 0], [0.44, 3], [0.57, 1], [0.69, 5], [0.81, 2], [0.94, 4]]
 const BIG_STAR = ['.s.', 'sss', '.s.']
-const MOON = ['.mm.', 'mm..', 'mm..', '.mm.']
 const CLOUD = ['..cccc..', 'cccccccc']
 const CLOUDS = [[0.12, 1], [0.55, 3]]
 const TWINKLE_TICKS = 40
@@ -39,7 +39,8 @@ export function skyStamps(columns, ms, tick, withMoon = true, sky = skyOf(ms)) {
     return big ? stamp(at(x, columns, 3) - 1, Math.max(0, y - 1), BIG_STAR, { s: S.ink.star }) : stamp(at(x, columns, 1), y, ['s'], { s: S.ink.skyStar })
   })
   const event = activeEvent(ms)?.sky
-  const moon = sky === 'night' && withMoon ? [stamp(at(0.25, columns, MOON[0].length), 0, MOON, { m: event === 'halloween' ? HALLOWEEN_MOON : S.ink.moon })] : []
+  // The moon in its phase tonight, Halloween's orange
+  const moon = sky === 'night' && withMoon ? [moonStamp(at(0.25, columns, MOON_WIDTH), ms, event === 'halloween' ? HALLOWEEN_MOON : S.ink.moon, S.ink.moonShade)] : []
   const bats = event === 'halloween' ? batStamps(columns, tick) : []
   const bursts = fireworksNow(ms) ? fireworkStamps(columns, tick) : []
   return [...bursts, ...bats, ...moon, ...clouds, ...stars]

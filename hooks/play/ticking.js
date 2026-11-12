@@ -13,6 +13,8 @@ import { stepWildPhase } from './battling.js'
 import { blitBuddy, blitFrame, frameTicks, nextFrame, redrawSvg } from './blitting.js'
 import { syncBuddies } from './buddying.js'
 import { stepAnniversaries } from './anniversary.js'
+import { noteFullMoon } from './spawning.js'
+import { offerBuddy } from './lore.js'
 import { stepBuddyVisits } from './buddyvisits.js'
 import { stepClients } from './buttons.js'
 import { stepDefense } from './defending.js'
@@ -20,11 +22,12 @@ import { logOnce } from './errors.js'
 import { stepEvolution } from './evolving.js'
 import { GARDEN_TICKS, tendGarden } from './garden.js'
 import { retireOakNews } from './guide.js'
-import { grantGymTms, tellGymOpen } from './gyms.js'
+import { grantGymTms, stepBattleBack, tellGymOpen } from './gyms.js'
 import { checkTiredness, STAT_REDRAW_TICKS, stepOwed } from './growth.js'
 import { EGG_SAVE_TICKS, saveEggSteps, stepHatch } from './hatching.js'
 import { checkNeglect, settleAway, stepDown } from './health.js'
-import { drawTabs, openPane, PANE_REFRESH_TICKS, paneTitle, refreshTabs, SETTINGS_PANE_ID, tabsChanged } from './panes.js'
+import { drawTabs, openPane, PANE_REFRESH_TICKS, paneTitle, PARTY_PANE_ID, refreshTabs, SETTINGS_PANE_ID, tabChangedAlone, tabsChanged } from './panes.js'
+import { partyWork } from './partypane.js'
 import { TICK_MS } from '../constants.js'
 import { stepOpen } from './presents.js'
 import { anyPartner } from './onboarding.js'
@@ -33,7 +36,7 @@ import { drawPerfDue } from './drawperf.js'
 import { stepTrainerWalk } from './trainerwalking.js'
 import { stepRocketMotto } from './story.js'
 import { syncElsewhere } from './elsewhere.js'
-import { stepCardGesture } from './cardpane.js'
+import { stepCardFlourish, stepCardGesture } from './cardpane.js'
 import { tellOutfits } from './outfits.js'
 import { refreshLook } from './looking.js'
 import { rateDex } from './oakreports.js'
@@ -71,6 +74,8 @@ export function tick($) {
     guarded($, () => stepTrainerWalk())
     guarded($, () => stepRocketMotto($))
     guarded($, () => stepCardGesture())
+    guarded($, () => stepCardFlourish())
+    guarded($, () => stepBattleBack($))
     guarded($, () => stepClients($))
     guarded($, () => stepWildPhase($))
     guarded($, () => stepDefense($))
@@ -108,12 +113,15 @@ export function tick($) {
     // An event starting or ending, or turned off, retitles the mon's tab
     if (S.tick % PANE_REFRESH_TICKS === 0 && S.paneShown && paneTitle(S.nowMs) !== S.paneTitle) openPane($).catch((err) => logOnce($, err))
     if (S.tick % EGG_SAVE_TICKS === 0) saveEggSteps($).catch((err) => logOnce($, err))
+    if (S.tick % PANE_REFRESH_TICKS === 0 && !S.choosing) noteFullMoon($, S.nowMs).catch((err) => logOnce($, err))
     if (S.tick % GARDEN_TICKS === 0 && !S.choosing) tendGarden($).catch((err) => logOnce($, err))
-    if (S.tick % TRAINER_TICKS === 0 && !S.choosing) checkTrainer($).then(() => tellGymOpen($)).then(() => grantGymTms($)).then(() => tellOutfits($)).then(() => rateDex($)).then(() => refreshLook($)).catch((err) => logOnce($, err))
+    if (S.tick % TRAINER_TICKS === 0 && !S.choosing) checkTrainer($).then(() => tellGymOpen($)).then(() => grantGymTms($)).then(() => tellOutfits($)).then(() => rateDex($)).then(() => offerBuddy($)).then(() => refreshLook($)).catch((err) => logOnce($, err))
     if (S.tick % AUTO_TICKS === 0) stepAuto($).catch((err) => logOnce($, err))
     if (S.tick % TRAINER_TICKS === 0 && S.cozy) retireOakNews($).catch((err) => logOnce($, err))
     saveProbe($).catch((err) => logOnce($, err))
     if (S.tick % PERF_REDRAW_TICKS === 0 && drawPerfDue(S.nowMs)) tabsChanged([SETTINGS_PANE_ID])
+    // A party mon at work on another tool redraws the Party tab's line of what it's at
+    if (S.tick % SYNC_TICKS === 0 && S.openTabs.has(PARTY_PANE_ID) && partyWork() !== S.partyWork) tabChangedAlone(PARTY_PANE_ID)
     if (S.tick % SYNC_TICKS === 0) syncBuddies($).catch((err) => logOnce($, err))
     if (S.tick % PARTY_SYNC_TICKS === 0) syncParty($).catch((err) => logOnce($, err))
     if (S.tick % BACKUP_TICKS === 0) backUpWhenDue($).catch((err) => logOnce($, err))

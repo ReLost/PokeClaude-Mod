@@ -28,5 +28,8 @@ export const MODE_ROWS = [
   ['Auto catch and care', (m) => m.auto],
 ]
 
+// The settings Cozy mode sets aside: left out of the Settings tab, and marked so in the terminal's list
+export const COZY_SETTINGS = ['difficulty', 'foes', 'nuzlocke', 'quests', 'autohatch', 'autoopen', 'autogarden', 'map', 'bicycle']
+
 // What a command set aside in Cozy mode says
 export const cozyAside = (things, verb = 'are') => ({ text: t('{things} {verb} set aside in Cozy mode. /pokemon mode trainer brings them back as they were.', { things: t(things), verb }) })

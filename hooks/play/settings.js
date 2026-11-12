@@ -3,12 +3,12 @@
 // as typed. The difficulty's choice is drawn for the welcome too.
 
 import { DIFFICULTIES, DIFFICULTY_ROWS } from '../difficulty.js'
-import { currentMode, MODE_INFO, MODE_ROWS, MODES } from '../modes.js'
+import { COZY_SETTINGS, currentMode, MODE_INFO, MODE_ROWS, MODES } from '../modes.js'
 import { S } from '../state.js'
 import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
 import { GYMS } from '../gyms.js'
 import { isOpen, OPENED_BY, roadmapLines, TRAINER_LEVELS } from '../trainerlevel.js'
-import { doesNow, hiddenNow, SETTINGS, shortDate } from '../texts.js'
+import { doesNow, hiddenNow, SETTINGS } from '../texts.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons, restoreAsked } from './buttons.js'
 import { isNewOption, seeOptions, settingOption } from './newoptions.js'
 import { birthdayButtons } from './birthday.js'
@@ -175,14 +175,14 @@ function section(elements, [icon, title, named], rows, columns) {
       ],
     })
   }
+  // The rows drawn, for the tab's closing to know which were seen
+  if (open) for (const row of rows) S.settingsDrawn.add(nameOf(row))
   return Box({ flexDirection: 'column', gap: 1, children: [fold, ...(open ? rows.map(shown) : [])] })
 }
 
 // Whether a setting answers the search: its name, its label, or what it does holds the text
 const answersSearch = (row, label) => [nameOf(row), label, doesNow(row), t(label), t(doesNow(row))].some((words) => words.toLowerCase().includes(S.settingsFilter))
 
-// The settings Cozy mode sets aside, which it leaves out
-const COZY_ASIDE = ['difficulty', 'foes', 'nuzlocke', 'quests', 'autohatch', 'autoopen', 'autogarden', 'map', 'bicycle']
 // The settings only the terminal heeds, which the desktop's tab leaves out: pixel images draw
 // the terminal's band, and a pane dragged wider on the desktop wins over its width
 const TERMINAL_ONLY = ['images', 'width']
@@ -193,20 +193,19 @@ const EARNED_BY = { bicycle: () => KEY_ITEMS.bicycle.earned() }
 function shownSettings() {
   // A feature the trainer's level opens keeps its settings out until then, as it does their commands
   const shut = (name) => (OPENED_BY[name] && !isOpen(OPENED_BY[name])) || (EARNED_BY[name] && !EARNED_BY[name]())
-  return SETTINGS.filter((row) => !TERMINAL_ONLY.includes(nameOf(row)) && !shut(nameOf(row)) && !(S.cozy && COZY_ASIDE.includes(nameOf(row))) && !hiddenNow(row[0]))
+  return SETTINGS.filter((row) => !TERMINAL_ONLY.includes(nameOf(row)) && !shut(nameOf(row)) && !(S.cozy && COZY_SETTINGS.includes(nameOf(row))) && !hiddenNow(row[0]))
 }
 // Those shown of the settings a level or a key item opens, as new options
+const optionsOf = (names) => names.filter((name) => OPENED_BY[name] || EARNED_BY[name]).map(settingOption)
 export function settingOptions() {
-  return shownSettings()
-    .map(nameOf)
-    .filter((name) => OPENED_BY[name] || EARNED_BY[name])
-    .map(settingOption)
+  return optionsOf(shownSettings().map(nameOf))
 }
 // Whether a setting a level or a key item opened is new
 const newSetting = (name) => Boolean(OPENED_BY[name] || EARNED_BY[name]) && isNewOption(settingOption(name))
 // The Settings tab closed: what it showed is seen
+// Only those drawn, as a search or a folded section keeps the rest out of sight and new still
 export function seeShownSettings($) {
-  return seeOptions($, settingOptions())
+  return seeOptions($, optionsOf(shownSettings().map(nameOf).filter((name) => S.settingsDrawn.has(name))))
 }
 
 // The Settings tab, columns wide: every setting, in its section
@@ -243,12 +242,12 @@ function saveSection(elements, health) {
 }
 
 // The birthday, picked as the welcome's picker does, in every mode, so one skipped, or never
-// asked as Cozy's short welcome asks none, can be saved any time, and one saved forgotten
+// asked as Cozy's short welcome asks none, can be saved any time. Once one is saved the section
+// goes, /pokemon birthday changing or forgetting it from then on.
 function birthdaySection(elements) {
   const { Box, Text } = elements
-  const now = S.birthday ? t('Your birthday is {date}. 🎂', { date: shortDate(S.birthday) }) : t("No birthday saved. From the day before to the day after there's a party, and a present for you.")
-  const ends = [{ key: 'bday-save', label: t('Save'), variant: 'primary', frame: FRAME_GREY }, ...(S.birthday ? [{ key: 'bday-forget', label: t('Forget'), frame: FRAME_GREY }] : [])]
-  const body = Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', children: [Text({ dimColor: true, children: [now] }), buttonsClient(elements, 'settings-birthday', birthdayButtons(ends))] })
+  const ends = [{ key: 'bday-save', label: t('Save'), variant: 'primary', frame: FRAME_GREY }]
+  const body = Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', children: [Text({ dimColor: true, children: [t("No birthday saved. From the day before to the day after there's a party, and a present for you.")] }), buttonsClient(elements, 'settings-birthday', birthdayButtons(ends))] })
   return Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Birthday', '🎂  ' + t('BIRTHDAY')), ...(unfolded('Birthday') ? [body] : [])] })
 }
 
@@ -273,6 +272,7 @@ export function settingsScreen(elements, columns, health = null) {
   const { Box, Svg, Text } = elements
   // With the Clients down there's no field to clear a search with, so none is kept
   if (clientsDown()) S.settingsFilter = ''
+  S.settingsDrawn = new Set()
   const shown = shownSettings()
   const placed = new Set(SECTIONS.flatMap(([, , named]) => Object.keys(named)))
   const others = shown.filter((row) => !placed.has(nameOf(row)))
@@ -306,7 +306,7 @@ export function settingsScreen(elements, columns, health = null) {
   })
   // While searching, the trainer's level steps aside for the settings found
   const save = health && S.settingsFilter === '' ? [saveSection(elements, health)] : []
-  const birthday = S.settingsFilter === '' ? [birthdaySection(elements)] : []
+  const birthday = S.settingsFilter === '' && !S.birthday ? [birthdaySection(elements)] : []
   const perf = S.probe && S.settingsFilter === '' ? [perfSection(elements)] : []
   return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: [t('Settings')] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...birthday, ...save, ...perf, ...nothing] })
 }

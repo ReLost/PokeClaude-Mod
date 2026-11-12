@@ -1,4 +1,6 @@
 import { test, expect } from '../tests/kit.ts'
+import { flourishSvg } from './paint.js'
+import { cardScreen } from './play/cardpane.js'
 import { BAND, inBattle, paints, PANE, run, startedWith, wearOut } from '../tests/helpers.ts'
 import { S } from './state.js'
 import { DEFAULT_LOOK, trainerStamps } from './trainer-art.js'
@@ -245,4 +247,47 @@ test('a click on your trainer on the Trainer Card plays the next gesture in turn
   }
   await clock.advance(3000)
   expect(await shows(poseSvg(DEFAULT_LOOK))).toBe(true)
+})
+
+test('a click on your partner on the Trainer Card plays a flourish of its type around it, the next its signature move, the card back at rest after each', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { mon: 'pikachu', showAll: true, trainer: 'Ash', trainerLook: DEFAULT_LOOK, stats: { pikachu: { xp: 8000, caught: true } } }
+  const { clock } = await startedWith($, on, saved, AFTERNOON)
+  const tab = await $.ui.mount({ ...PANE, requestId: 'card', surface: 'desktop' })
+  await clock.advance(100)
+  const shows = async (svg: string) => JSON.stringify(await tab.drawn()).includes(JSON.stringify(svg).slice(1, -1))
+  const rest = flourishSvg('pikachu', 'default')
+  expect(await shows(rest)).toBe(true)
+  // Till the first click, the card says they move
+  const hint = '👆 Click your trainer or your partner to see them move.'
+  expect(JSON.stringify(await tab.drawn())).toContain(hint)
+  await tab.post({ press: 'card-partner-pikachu' }, { in: 'card-partner-pikachu' })
+  await clock.advance(100)
+  expect(await shows(rest)).toBe(false)
+  expect(saved.cardTapped).toBe(true)
+  expect(JSON.stringify(await tab.drawn())).not.toContain(hint)
+  // The trainer stays at rest meanwhile
+  expect(await shows(poseSvg(DEFAULT_LOOK))).toBe(true)
+  await clock.advance(3500)
+  expect(await shows(rest)).toBe(true)
+  // The next click plays its signature move, Thunderbolt, from the same spot
+  await tab.post({ press: 'card-partner-pikachu' }, { in: 'card-partner-pikachu' })
+  await clock.advance(100)
+  expect(await shows(rest)).toBe(false)
+  await clock.advance(10000)
+  expect(await shows(rest)).toBe(true)
+})
+
+test('with the Clients down the card says nothing of clicking, as nothing there takes a click', () => {
+  const drawn = (type: string) => (props: Record<string, any>) => ({ type, ...props })
+  const elements = { Box: drawn('Box'), Svg: drawn('Svg'), Text: drawn('Text'), Client: drawn('Client') }
+  const save = { trainer: 'Ash', trainerLook: DEFAULT_LOOK, stats: { pikachu: { xp: 8000, caught: true } }, cardSeen: [] }
+  const was = S.clientsFaulted
+  try {
+    S.clientsFaulted = true
+    expect(JSON.stringify(cardScreen(elements, save, AFTERNOON, 80))).not.toContain('👆')
+    S.clientsFaulted = false
+    expect(JSON.stringify(cardScreen(elements, save, AFTERNOON, 80))).toContain('👆')
+  } finally {
+    S.clientsFaulted = was
+  }
 })

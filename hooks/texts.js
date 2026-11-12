@@ -1,12 +1,12 @@
 import { autoEvolves, isAuto } from './autopilot.js'
-import { DEX, dexKey, dexNumber, isCaught, tierOf } from './dex.js'
+import { DEX, dexCompletedAt, dexKey, dexNumber, isCaught, tierOf } from './dex.js'
 import { difficultyOf } from './difficulty.js'
 import { eggWords } from './egg.js'
 import { evolutionsOf, preEvolutionOf } from './evolutions.js'
 import { hpLine } from './hp.js'
 import { levelAt, MAX_LEVEL, xpAt } from './levels.js'
 import { iconsFor, statNow } from './meters.js'
-import { currentMode } from './modes.js'
+import { COZY_SETTINGS, currentMode } from './modes.js'
 import { andList, displayName } from './names.js'
 import {
   conditionOf, downReply, EVOLVE_FRIENDSHIP, favoriteBerryOf, FRIENDSHIP_MAX, friendshipLine, friendshipOf, friendshipWords, fullNameOf, goneLine, levelOf,
@@ -245,12 +245,21 @@ export function dexText(dex, wanted, graveyard) {
   const caught = entries.filter((key) => isCaught(dex[key]))
   const seen = entries.filter((key) => !isCaught(dex[key]))
   const shiny = caught.filter((key) => dex[key].shiny).length
-  const head = t('Pokédex: seen {seen}, caught {caught} of {total}', { seen: entries.length, caught: caught.length, total: DEX.length }) + (shiny ? ' (' + shiny + ' shiny)' : '') + '.'
+  const diploma = diplomaLine(dex)
+  const head = t('Pokédex: seen {seen}, caught {caught} of {total}', { seen: entries.length, caught: caught.length, total: DEX.length }) + (shiny ? ' (' + shiny + ' shiny)' : '') + '.' + (diploma ? '\n🎓 ' + diploma : '')
   const rest = graveyardText(graveyard)
   if (entries.length === 0) return head + t(' No wild mons met yet.') + rest
   const lines = caught.map((key) => dexLabel(key) + ' ◓' + (dex[key].shiny ? ' ✦' : '') + dexMark(key))
   if (seen.length > 0) lines.push(t('Seen: {list}', { list: seen.map((key) => displayName(key) + dexMark(key)).join(', ') }))
   return head + '\n' + lines.join('\n') + rest
+}
+
+// Professor Oak's diploma for the Pokédex completed, with the day it was, or null while it isn't
+export function diplomaLine(dex) {
+  const at = dexCompletedAt(dex)
+  if (at === null) return null
+  const day = new Date(at)
+  return t('Professor Oak certifies that you caught all {n} kinds of the Kanto Pokédex, completing it on {date}, {year}.', { n: DEX.length, date: shortDate([day.getMonth() + 1, day.getDate()]), year: day.getFullYear() })
 }
 
 export const pad2 = (n) => String(n).padStart(2, '0')
@@ -333,6 +342,8 @@ export const HELP = [
     ['run', 'Send the wild mon away, or give up a gym battle'],
     ['gym', "Challenge the next gym's leader, once one of your mons is strong enough, and after eight badges the Elite Four; types matter"],
     ['gyms', 'Your gym badges, and the next gym. On the desktop it also opens the Gyms tab'],
+    ['rematch [name]', 'From Trainer Lv. 10, a rematch with a leader you beat, or the Plateau\'s once you are Champion: their mons fully evolved, 5 levels over your best mon, once a day each, for an item'],
+    ['tower [leave]', 'From Trainer Lv. 10, the Battle Tower: battle after battle, each trainer a level stronger, till one is lost; an item every 7 wins, your best streak kept. leave ends the run between battles'],
   ]],
   ['Evolve', [
     ['evolve [mon]', 'Evolve with a stone, a trade, or high friendship, or pick what Eevee becomes'],
@@ -458,7 +469,7 @@ export const doesNow = ([usage, does]) => (S.cozy && COZY_DOES[usage]) || does
 const marksOf = (usage) => {
   const verb = usage.split(' ')[0]
   const level = S.choosing && WHILE_CHOOSING.includes(verb) ? null : lockedAt(verb)
-  return (level ? ' 🔒 Lv. ' + level : '') + (inTerminal() && DESKTOP_ONLY.includes(usage) ? t(' (desktop)') : '')
+  return (level ? ' 🔒 Lv. ' + level : '') + (inTerminal() && DESKTOP_ONLY.includes(usage) ? t(' (desktop)') : '') + (S.cozy && COZY_SETTINGS.includes(verb) ? t(' (set aside in Cozy mode)') : '')
 }
 // A setting shows its value ahead of what it does, the values padded to the longest of them and
 // two spaces, so they line up in a column clear of the words after them

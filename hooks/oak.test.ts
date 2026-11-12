@@ -192,13 +192,38 @@ test('Professor Oak tells what a special mon or a Bug is, and in Cozy mode only 
   expect(textOf(await view.drawn())).toContain("A Bug crawled out of a failed command! Each command that works hits it, and each one that fails heals it. Wear it out, then catch it. A Bug fixed always leaves an item in the Bag.")
 })
 
-test('Professor Oak tells a mon is strong enough to be a buddy, his button opening the Party', async ($, on) => {
-  const { clock, opened } = await startedWith($, on, { trainerLevel: 10, showAll: false, oakNews: ['lore:buddyReady'] })
+// Haunter on show at Lv. 27, with a box of a Snorlax at Lv. 35 and a Pidgey at Lv. 31
+const BUDDY_BOX = { ...STATS, snorlax: { xp: 35 ** 3, caught: true }, pidgey: { xp: 31 ** 3, caught: true } }
+
+test("Professor Oak offers the box's highest level mon as the first buddy, his button making it one", async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, stats: structuredClone(BUDDY_BOX) })
   const view = await mount($, 'pokemon', 'Pokémon')
-  await clock.advance(1000)
-  expect(textOf(await view.drawn())).toContain('A mon of yours reached Lv. 30, strong enough to be a buddy!')
+  await clock.advance(TRAINER_CHECK_MS)
+  expect(saved.oakNews).toEqual(['lore:buddy:snorlax'])
+  expect(saved.loreTold).toContain('buddyReady')
+  expect(textOf(await view.drawn())).toContain('Snorlax is Lv. 35, strong enough to be your buddy! As a buddy it walks beside Haunter')
   await view.press({ key: 'oak-show', in: 'oak' })
-  expect(opened).toContain('party')
+  await clock.advance(1000)
+  expect(saved.buddies).toEqual(['snorlax'])
+})
+
+test('no buddy is offered while only the mon on show is strong enough', async ($, on) => {
+  // Only the mon on show is strong enough
+  const alone = await startedWith($, on, { trainerLevel: 10, showAll: false, mon: 'snorlax', stats: { snorlax: { xp: 35 ** 3, caught: true } } })
+  await alone.clock.advance(TRAINER_CHECK_MS)
+  expect(alone.saved.oakNews ?? []).toEqual([])
+})
+
+test('Cozy mode keeps the buddy offer for later, told never there', async ($, on) => {
+  const cozy = await startedWith($, on, { mode: 'cozy', trainerLevel: 10, showAll: false, stats: structuredClone(BUDDY_BOX) })
+  await cozy.clock.advance(TRAINER_CHECK_MS)
+  expect([cozy.saved.oakNews ?? [], cozy.saved.loreTold ?? []]).toEqual([[], []])
+})
+
+test('a buddy picked already hears no offer from Professor Oak', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, buddies: ['pidgey'], stats: structuredClone(BUDDY_BOX) })
+  await clock.advance(TRAINER_CHECK_MS)
+  expect(saved.oakNews ?? []).toEqual([])
 })
 
 test('a double press of Got it leaves the next news for its turn', async ($, on) => {
@@ -217,15 +242,6 @@ test("a save at Lv. 5 or 6 when the Bag moved there hears of it from Professor O
   const view = await mount($, 'pokemon', 'Pokémon')
   await clock.advance(1000)
   expect(textOf(await view.drawn())).toContain('The Journal now opens at Lv. 7.')
-})
-
-test('in Cozy mode Professor Oak tells of a buddy without the Party tab Cozy sets aside', async ($, on) => {
-  const { clock } = await startedWith($, on, { mode: 'cozy', trainerLevel: 10, showAll: false, oakNews: ['lore:buddyReady'] })
-  const view = await mount($, 'pokemon', 'Pokémon')
-  await clock.advance(1000)
-  const shown = textOf(await view.drawn())
-  expect(shown).toContain('Buddy, on its card in the Box, makes it walk beside your mon')
-  expect(shown).not.toContain('Party tab')
 })
 
 test("the Save section's folder button opens the backups' folder in Explorer, shown, on Windows", async ($, on) => {
@@ -760,4 +776,14 @@ test("the creator and the map's legend speak Polish too, names left as the games
   await clock.advance(1000)
   const legend = nodesOf(await dex.drawn()).find((n) => n.type === 'Svg' && propsOf(n).alt === 'Co oznaczają znaki na mapie')
   expect(propsOf(legend).source).toContain('Dzisiejsze miejsce')
+})
+
+test('a save at Lv. 10 before the rematches and the Battle Tower came hears of them from Professor Oak once, and one below it hears nothing', async ($, on) => {
+  const top = await startedWith($, on, { trainerLevel: 10, showAll: false, bagMoved: true, challengesTold: false })
+  expect([top.saved.challengesTold, top.saved.oakNews]).toEqual([true, ['challenges']])
+})
+
+test('a save below Lv. 10 is told nothing of the challenges, its level telling them as it comes', async ($, on) => {
+  const low = await startedWith($, on, { trainerLevel: 9, showAll: false, bagMoved: true, challengesTold: false })
+  expect([low.saved.challengesTold, low.saved.oakNews ?? []]).toEqual([true, []])
 })

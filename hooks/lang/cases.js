@@ -26,10 +26,22 @@ const WORDS = {
   Bruno: ['Bruno', 'Bruna', 'Brunowi', 'Bruna', 'Brunem'],
   Lance: ['Lance', "Lance'a", "Lance'owi", "Lance'a", "Lance'em"],
   James: ['James', 'Jamesa', 'Jamesowi', 'Jamesa', 'Jamesem'],
+  // The Battle Tower's own trainers
+  Obozowiczka: ['Obozowiczka', 'Obozowiczki', 'Obozowiczce', 'Obozowiczkę', 'Obozowiczką'],
+  Naukowiec: ['Naukowiec', 'Naukowca', 'Naukowcowi', 'Naukowca', 'Naukowcem'],
+  Karateka: ['Karateka', 'Karateki', 'Karatece', 'Karatekę', 'Karateką'],
+  Żeglarz: ['Żeglarz', 'Żeglarza', 'Żeglarzowi', 'Żeglarza', 'Żeglarzem'],
+  Czarownica: ['Czarownica', 'Czarownicy', 'Czarownicy', 'Czarownicę', 'Czarownicą'],
+  Weteran: ['Weteran', 'Weterana', 'Weteranowi', 'Weterana', 'Weteranem'],
+  Ted: ['Ted', 'Teda', 'Tedowi', 'Teda', 'Tedem'],
+  Ken: ['Ken', 'Kena', 'Kenowi', 'Kena', 'Kenem'],
+  Duncan: ['Duncan', 'Duncana', 'Duncanowi', 'Duncana', 'Duncanem'],
+  Morgana: ['Morgana', 'Morgany', 'Morganie', 'Morganę', 'Morganą'],
+  Gus: ['Gus', 'Gusa', 'Gusowi', 'Gusa', 'Gusem'],
 }
 
 // The trainers a sentence speaks of as women: their verbs and titles take her forms
-const WOMEN = ['Liderka', 'Misty', 'Erika', 'Sabrina', 'Lorelei', 'Agatha']
+const WOMEN = ['Liderka', 'Misty', 'Erika', 'Sabrina', 'Lorelei', 'Agatha', 'Obozowiczka', 'Lily', 'Czarownica', 'Morgana']
 
 const declined = (trainer, form) => String(trainer).replace(/\p{L}+/gu, (word) => (Object.hasOwn(WORDS, word) ? WORDS[word][form] : word))
 

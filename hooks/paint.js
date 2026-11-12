@@ -5,8 +5,9 @@ import { SPRITES } from './frames.js'
 import { bandRows, bandZoom, isSmall, sceneColumns, sceneMaxPx, underPanel } from './layout.js'
 import { STAT_ICONS } from './meters.js'
 import { encodePng } from './png.js'
-import { buddyFrame, frameNow, soloFrame } from './scene.js'
-import { COLORS } from './sprites.js'
+import { idleFade, idleJolt, idleStamps } from './idlemoves.js'
+import { buddyFrame, fadeOrder, frameNow, soloFrame } from './scene.js'
+import { boxOf, COLORS } from './sprites.js'
 import { S } from './state.js'
 import { zoomedAt } from './zoom.js'
 
@@ -249,6 +250,57 @@ export function stillSvg(name, variant, shade = null, frame = 0) {
   const svg = svgOf(runsOf((x, y) => (rows[y][x] === '.' ? null : (shade ?? colors[rows[y][x]])), width, height), width, height)
   stillSvgs.set(id, svg)
   return svg
+}
+
+// The room the Trainer Card leaves around your partner, still or not, so the card holds still
+// around it: to its left and above for its flourish, and ahead, to its right, for its signature
+// move, as the welcome leaves a starter's
+const CARD_ROOM = { left: 6, top: 6, ahead: 18 }
+export const partnerCanvas = (name) => [CARD_ROOM.left + SPRITES[name].width + CARD_ROOM.ahead, SPRITES[name].height + CARD_ROOM.top]
+
+// A mon as the Trainer Card shows it, still or in a flourish of one of its types, as the idle
+// moves of idlemoves.js play it around the mon on show: lifted lift pixels as it hops, a Ghost
+// fading and a Fighting jolting
+const restingSvgs = new Map()
+export function flourishSvg(name, variant, move = null, lift = 0) {
+  if (move || lift !== 0) return flourishDrawn(name, variant, move, lift)
+  const id = name + ' ' + variant
+  if (!restingSvgs.has(id)) restingSvgs.set(id, flourishDrawn(name, variant, null, 0))
+  return restingSvgs.get(id)
+}
+function flourishDrawn(name, variant, move, lift) {
+  const { width, height, variants } = SPRITES[name]
+  const rows = variants[variant].idle[0].rows
+  const colors = COLORS[name][variant]
+  const [canvasWidth, canvasHeight] = partnerCanvas(name)
+  const left = CARD_ROOM.left + (move ? idleJolt(move, 'left') : 0)
+  const top = CARD_ROOM.top - lift
+  const box = boxOf(rows, colors)
+  const art = move ? idleStamps(move, { left: left + box.left, right: left + box.right, top: top + box.top, bottom: top + box.bottom }, 'left') : { over: [], under: [] }
+  const fade = move ? idleFade(move) : 0
+  const mon = (cx, py) => {
+    const [x, y] = [cx - left, py - top]
+    if (x < 0 || y < 0 || x >= width || y >= height || (fade > 0 && fadeOrder(x, y) < fade)) return null
+    return colors[rows[y][x]] ?? null
+  }
+  const stampAt = (stamps, cx, py) => {
+    for (const one of stamps) {
+      const color = stampPixel(one, cx, py)
+      if (color !== null) return color
+    }
+    return null
+  }
+  return svgOf(runsOf((cx, py) => stampAt(art.over, cx, py) ?? mon(cx, py) ?? stampAt(art.under, cx, py), canvasWidth, canvasHeight), canvasWidth, canvasHeight)
+}
+
+// Your partner on the Trainer Card playing its signature move, as the welcome shows a starter's:
+// scene.js's soloFrame, its feet on the card's canvas's bottom
+export function signatureSvg(name, attack) {
+  const [width, height] = partnerCanvas(name)
+  const rows = Math.ceil(height / 2)
+  const solo = soloFrame(name, attack, width - CARD_ROOM.left, rows)
+  const below = rows * 2 - height
+  return svgOf(runsOf((cx, py) => solo(cx - CARD_ROOM.left, py + below), width, height), width, height)
 }
 
 // A buddy's row, as wide as it's laid out and as tall as the buddy and any foe in it, as

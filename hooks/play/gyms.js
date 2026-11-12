@@ -4,7 +4,7 @@
 // eight badges are won, the Indigo Plateau's trainers are battled the same way, their run
 // kept by play/league.js.
 
-import { callBuddy } from '../buddy.js'
+import { buddyNamed, callBuddy } from '../buddy.js'
 import { displayName } from '../names.js'
 import { TICK_MS } from '../constants.js'
 import { BADGE_SIZE, badgeSvg, bigLeaderSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
@@ -32,6 +32,7 @@ import { JJ_MOTTO, trainerByKey } from '../story.js'
 import { SPRITES } from '../frames.js'
 import { stillSvg } from '../paint.js'
 import { backTomorrow, loseStory, winStory } from './story.js'
+import { challengeLines, endTowerRun, winRematch, winTower } from './challenges.js'
 import { smallToast, toast } from './toasts.js'
 import { rowsOf } from '../sprites.js'
 import { FRAME_ROWS } from './buttons.js'
@@ -82,20 +83,36 @@ export async function startGym($) {
   const league = isLeague(gym)
   if (topLevel() < gym.opensAt) return { text: league ? t('The Elite Four wait at the Indigo Plateau until one of your mons reaches Lv. {level}.', { level: gym.opensAt }) : t("Leader {leader}'s gym opens once one of your mons reaches Lv. {level}.", { leader: gym.leader, level: gym.opensAt }) }
   // A guest, shown in Free or Cozy mode, takes on no gym nor the Plateau: a mon of your box does
-  if (!inBox(S.mon)) return { text: t("{name} is a guest, and a guest can't challenge a gym or the Indigo Plateau. Catch one of its kind first, or show a mon from your box.", { name: nameOf(S.mon) }) }
+  if (!inBox(S.mon)) return cantBattle(gym.team)
   if (runWaits(gym)) return { text: t('The Elite Four face only a ready team.') + ' ' + teamShortfall() + ' ' + t('/pokemon party add or remove <mon> changes the party.') }
-  if (stripTaken()) return { text: t('Finish the battle here first.') }
-  if (isTuckedIn()) return { text: t('{name} is asleep.', { name: nameOf(S.mon) }) }
-  if (isDown() || S.evolving) return { text: t("{name} can't battle right now.", { name: nameOf(S.mon) }) }
-  if (!gym.team.every(([mon]) => battleFits(mon, 'default'))) return { text: t('The band is too narrow for a gym battle. Widen it and try again.') }
+  const why = cantBattle(gym.team)
+  if (why) return why
   sendOut($, gym)
   if (league) return { text: t('You face {trainer} at the Indigo Plateau! {name} steps up.', { trainer: titled(gym), name: nameOf(S.mon) }) }
   return { text: t('You challenge Leader {leader} of the {type}-type gym! {name} steps up.', { leader: gym.leader, type: gym.type, name: nameOf(S.mon) }) }
 }
 
-// A trainer, a gym's, the Plateau's, or the story's, sends out their first mon, and the battle
-// is on
+// Why the mon on show can't take a trainer's team on now, as { text }, or null: a guest, as Free
+// and Cozy mode show, another battle on, the mon asleep, down, or evolving, or a band too narrow
+// for the team's mons
+export function cantBattle(team) {
+  if (!inBox(S.mon)) return { text: t("{name} is a guest, and a guest can't challenge a gym or the Indigo Plateau. Catch one of its kind first, or show a mon from your box.", { name: nameOf(S.mon) }) }
+  if (stripTaken()) return { text: t('Finish the battle here first.') }
+  if (isTuckedIn()) return { text: t('{name} is asleep.', { name: nameOf(S.mon) }) }
+  if (isDown() || S.evolving) return { text: t("{name} can't battle right now.", { name: nameOf(S.mon) }) }
+  if (!team.every(([mon]) => battleFits(mon, 'default'))) return { text: t('The band is too narrow for a gym battle. Widen it and try again.') }
+  return null
+}
+
+// A trainer, a gym's, the Plateau's, the story's, a rematch's, or the Battle Tower's, sends out
+// their first mon, and the battle is on
 export function sendOut($, trainer) {
+  // The mon on show and the buddies kept as the battle, or the run it begins, starts, any offer
+  // of them back gone. A battle of the run kept goes on from its start; any other, a run left
+  // between battles meanwhile, starts its own.
+  const run = isLeague(trainer) ? 'league' : trainer.tower !== undefined ? 'tower' : null
+  if (!S.battleBefore || run === null || S.battleBefore.run !== run) S.battleBefore = { mon: S.mon, buddies: S.buddies.map((b) => b.name), run }
+  S.backOffer = null
   S.wild = { ...newWild(gymFoe(trainer, 0, fighter()), Math.floor(Math.random() * 0x7fffffff)), to: 'lead' }
   S.wanderTarget = null
   panesChanged()
@@ -133,7 +150,7 @@ function gymFoeDown($) {
   const next = S.wild.gym.index + 1
   smallToast($, t("{trainer}'s {name} fainted!", { trainer: titled(gym), name: displayName(S.wild.mon) }))
   if (next < gym.team.length) S.wild = { ...newWild(gymFoe(gym, next, fighter()), Math.floor(Math.random() * 0x7fffffff)), to: 'lead' }
-  else (isStory(gym) ? winStory($, gym) : isLeague(gym) ? winMember($, gym) : winGym($, gym)).catch((err) => logOnce($, err))
+  else (gym.rematch ? winRematch($, gym) : gym.tower !== undefined ? winTower($, gym) : isStory(gym) ? winStory($, gym) : isLeague(gym) ? winMember($, gym) : winGym($, gym)).catch((err) => logOnce($, err))
 }
 
 // A battle won or lost stays a moment over the scene: the leader saying their piece, and a
@@ -232,9 +249,19 @@ export async function loseGym($, name) {
 async function closeLost($, gym, beaten) {
   if (isLeague(gym)) await endRun($)
   if (isStory(gym)) await loseStory($, gym, beaten)
+  if (gym.tower !== undefined) await endTowerRun($, gym)
 }
 // The words after a battle lost, given up, or ended, a gym's own given
-const againWords = (gym, gymWords) => (isStory(gym) ? '.' + backTomorrow(gym) : isLeague(gym) ? t(AGAIN) : gymWords)
+const againWords = (gym, gymWords) =>
+  gym.rematch
+    ? t('. Try the rematch again any time today.')
+    : gym.tower !== undefined
+      ? t('. Your Battle Tower streak ends at {n}.', { n: gym.tower })
+      : isStory(gym)
+        ? '.' + backTomorrow(gym)
+        : isLeague(gym)
+          ? t(AGAIN)
+          : gymWords
 
 // A mon of your box that would wear the leader's mon standing out in clearly fewer hits than
 // the one on show, by SWITCH_GAIN or more, the best such one, or null. The band and the pane
@@ -248,14 +275,72 @@ export function switchPick() {
   if (switchKept.key !== key) switchKept = { key, pick: bestSwitch() }
   return switchKept.pick
 }
+// A mon of your box fit to step in: not gone, fainted, or healing
+const switchable = (name) => MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name) && !isHealing(name)
 function bestSwitch() {
-  const able = (name) => name !== S.mon && MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name) && !isHealing(name)
+  const able = (name) => name !== S.mon && switchable(name)
   const ranked = Object.keys(S.stats)
     .filter(able)
     .map((name) => ({ name, level: levelOf(name), hits: foeHits(S.wild.mon, S.wild.level, name, levelOf(name)) }))
     .sort((a, b) => a.hits - b.hits || b.level - a.level)
   const best = ranked[0]
   return best && best.hits < foeHits(S.wild.mon, S.wild.level, S.mon, levelOf(S.mon)) * SWITCH_GAIN ? best.name : null
+}
+
+// A trainer's battle over, and the run it was of, the Plateau's or the Battle Tower's, with
+// another mon on show than as it began, or a buddy lost to stepping in: those offered back, by a
+// button under the scene for BACK_OFFER_MS, or in a terminal by a toast naming their commands
+const BACK_OFFER_MS = 10 * 60 * 1000
+const runGoesOn = (run) => (run === 'league' ? S.league.next > 0 : run === 'tower' ? Boolean(S.tower.run) : false)
+// What of a battle's start is missing now and fit to come back: the mon on show, or null, and
+// the buddies, one shown in its place back as a buddy once the mon is
+const missing = ({ mon, buddies }) => {
+  const back = mon !== S.mon && switchable(mon) ? mon : null
+  return { mon: back, buddies: buddies.filter((name) => !buddyNamed(name) && switchable(name) && (name !== S.mon || back !== null)) }
+}
+export function stepBattleBack($) {
+  const before = S.battleBefore
+  if (!before || S.wild?.gym || runGoesOn(before.run)) return
+  S.battleBefore = null
+  const { mon, buddies } = missing(before)
+  if (!mon && buddies.length === 0) return
+  if (inTerminal()) {
+    const commands = [...(mon ? ['/pokemon ' + mon] : []), ...buddies.map((name) => '/pokemon buddy ' + name)]
+    toast($, t('The battle is over: {commands} brings back your team as it began.', { commands: andList(commands) }))
+    return
+  }
+  S.backOffer = { mon, buddies, until: S.nowMs + BACK_OFFER_MS }
+  panesChanged()
+}
+// What's offered back now, { mon, buddies }, or null once taken, waved off, out of time, or not
+// fit to come back
+export function backOffered() {
+  const offer = S.backOffer
+  if (!offer || S.nowMs >= offer.until) return null
+  const now = missing({ mon: offer.mon ?? S.mon, buddies: offer.buddies })
+  return now.mon || now.buddies.length > 0 ? now : null
+}
+// Its button, named for the mon on show it brings back, or else the buddies, and a ✕
+export function backButtons(compact) {
+  const back = backOffered()
+  if (!back) return []
+  const names = back.buddies.map(nameOf)
+  const label = back.mon
+    ? compact ? '↩ ' + nameOf(back.mon) : t('↩ Back to {name}', { name: nameOf(back.mon) })
+    : compact ? '↩ ' + names[0] : names.length === 1 ? t('↩ {name} back as a buddy', { name: names[0] }) : t('↩ {names} back as buddies', { names: andList(names) })
+  return [{ key: 'gym-back', label, variant: 'primary' }, { key: 'gym-back-no', label: '✕' }]
+}
+// A press of it: the mon on show back, then the buddies, each by its command, told together; a
+// mon that can't come back leaves the buddies as they are, one of them still on show
+export async function bringBack(command) {
+  const back = backOffered()
+  S.backOffer = null
+  if (!back) return ''
+  const said = []
+  if (back.mon) said.push((await command(back.mon)).text)
+  if (back.mon && S.mon !== back.mon) return said.join(' ')
+  for (const name of back.buddies) said.push((await command('buddy ' + name)).text)
+  return said.join(' ')
 }
 
 // The mon on show changed mid-battle: the leader's mon standing takes hits as the new one
@@ -481,11 +566,11 @@ export const nextGymLine = (gym) =>
   t('Next: {trainer}, {type}.', { trainer: titled(gym), type: typeWords(gym) }) + ' ' + gymWhen(gym) + ' ' + (isLeague(gym) ? runLine() : t('Their prize: the {badge} Badge and {tm}.', { badge: gym.badge, tm: tmItem(gym) }))
 
 // /pokemon gyms: each badge won, the gym to take on next and when it opens, and the rest a secret
-export function gymsText(won) {
+export function gymsText(won, challenges = null) {
   const next = nextGym(won) ?? nextMember()
   const plateau = nextGym(won) || !next ? [] : ['🏆 Indigo Plateau. ' + nextGymLine(next)]
   const lines = [...GYMS.map((g) => (won[g.key] ? '🏅 ' + t('{badge} Badge, from {leader} ({type})', { badge: g.badge, leader: g.leader, type: g.type }) : g === next ? '🏟 ' + nextGymLine(g) : '❔ ???')), ...plateau]
   const picks = next ? bestPicks(next).map((p) => nameOf(p.name) + ' Lv. ' + p.level + ' (' + p.word + ')') : []
   const advice = next ? ['', adviceLine(next), onShowLine(next), ...(picks.length > 0 ? [t('Your best picks: {picks}. /pokemon <mon> shows one.', { picks: picks.join(', ') })] : [])] : []
-  return [t('Badges {won} of {all}:', { won: Object.keys(won).length, all: GYMS.length }), ...lines, ...advice].join('\n')
+  return [t('Badges {won} of {all}:', { won: Object.keys(won).length, all: GYMS.length }), ...lines, ...advice, ...challengeLines(challenges)].join('\n')
 }

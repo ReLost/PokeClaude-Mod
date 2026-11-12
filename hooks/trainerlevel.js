@@ -18,7 +18,7 @@ export const TRAINER_LEVELS = [
   { level: 7, xp: 450, opens: ['journal'], text: '📓 Journal', unlocks: [['📓', 'Journal']] },
   { level: 8, xp: 650, opens: ['buddies'], text: '🐾 Buddies', unlocks: [['🐾', 'Buddies']] },
   { level: 9, xp: 900, opens: ['quests'], text: '📜 Daily quests', unlocks: [['📜', 'Quests']] },
-  { level: 10, xp: 1200, opens: ['settings'], text: '⚔️ Challenge: Nuzlocke, where a mon that faints is lost for good', unlocks: [['⚔️', 'Challenge']] },
+  { level: 10, xp: 1200, opens: ['settings', 'rematch', 'tower'], text: '⚔️ Challenge: rematches with the leaders, the Battle Tower, and Nuzlocke, where a mon that faints is lost for good', unlocks: [['⚔️', 'Challenge']] },
 ]
 // The top level, which a level saved higher, as one there was once, comes down to
 export const TOP_LEVEL = TRAINER_LEVELS.at(-1).level
@@ -35,7 +35,7 @@ export const isOpen = (feature) => (S.showAll && !S.trainerMode) || S.trainerLev
 export const OPENED_BY = {
   box: 'collection', dex: 'collection', map: 'collection', travel: 'collection', card: 'card', favorite: 'card', friend: 'card', thanks: 'card', cheer: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
   bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
-  nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection', party: 'collection',
+  nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection', party: 'collection', rematch: 'rematch', tower: 'tower',
 }
 // The Trainer level a command waits for, by its first word, or null once it's open
 export const lockedAt = (verb) => (Object.hasOwn(OPENED_BY, verb) && !isOpen(OPENED_BY[verb]) ? opensAt(OPENED_BY[verb]) : null)

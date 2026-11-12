@@ -1,6 +1,7 @@
 // Loading a session: the save read in, the mon shown as the session settles, the party's
 // picks, and the theme's ink.
 
+import { readCardOpen } from './cardpane.js'
 import { INKS } from '../art.js'
 import { AUTOS, autoKey, COZY_AUTOS, cozyAutosOf } from '../autopilot.js'
 import { inkFor } from '../band.js'
@@ -17,10 +18,11 @@ import { loadCustom } from './fetching.js'
 import { WELCOME_STEPS } from './onboarding.js'
 import { oakNewsLoaded } from './guide.js'
 import { applyMode } from './modes.js'
-import { loadTrainer, tellBagMoved } from './trainerlevel.js'
+import { loadTrainer, tellBagMoved, tellChallenges } from './trainerlevel.js'
 import { claimOpening } from './presents.js'
 import { loadGyms } from './gyms.js'
 import { loadLeague, loadRoster } from './league.js'
+import { loadRematches, loadTower } from './challenges.js'
 import { setProbe } from './probe.js'
 import { loadRoute } from './routing.js'
 import { markMissedEvolutions, saveStats } from './saving.js'
@@ -110,6 +112,8 @@ export async function loadSave($) {
   S.autoGarden = (await $.store.get('autoGarden')) !== false
   await loadGyms($)
   await loadLeague($)
+  await loadRematches($)
+  await loadTower($)
   await loadRoute($)
   await loadRoster($)
   setProbe((await $.store.get('debug')) === true, await $.clock.now())
@@ -132,6 +136,7 @@ export async function loadSave($) {
   S.todayOpen = (await $.store.get('todayOpen')) === true
   S.dexTypesOpen = (await $.store.get('dexTypesOpen')) === true
   S.mapLegendOpen = (await $.store.get('mapLegendOpen')) === true
+  await readCardOpen($)
   S.openTabs = new Set((await $.ui.panes().catch(() => [])).map((pane) => pane.id))
   const folded = await $.store.get('settingsFolded')
   S.settingsFolded = Array.isArray(folded) ? folded.filter((title) => typeof title === 'string') : []
@@ -146,6 +151,7 @@ export async function loadSave($) {
   const levelWasSaved = await loadTrainer($)
   const mode = await applyMode($)
   await tellBagMoved($, levelWasSaved).catch((err) => logOnce($, err))
+  await tellChallenges($, levelWasSaved).catch((err) => logOnce($, err))
   S.restedTurns = Number(await $.store.get('rested')) || 0
   S.luckyTurns = Number(await $.store.get('lucky')) || 0
   S.sootheTurns = Number(await $.store.get('soothe')) || 0

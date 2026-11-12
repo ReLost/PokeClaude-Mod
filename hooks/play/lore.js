@@ -9,6 +9,10 @@ import { SPECIAL_HOW } from '../events.js'
 import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
+import { BUDDY_LEVEL } from '../buddy.js'
+import { friendshipOf, levelOf, nameOf } from '../records.js'
+import { MONS } from '../sprites.js'
+import { inBox, isGone } from '../status.js'
 import { addNews, oakInTurn, oakNewsOf } from './guide.js'
 import { outfitNewsOf } from './outfits.js'
 import { termWords } from '../surface.js'
@@ -77,18 +81,6 @@ const LORE = {
     cozy: false,
     says: "Your rival Blue is on the road too, and Team Rocket is up to no good in Kanto! They come in place of a wild mon at places along your journey, and your work battles them as it does a gym's leader. Each one beaten moves the story on.",
   },
-  buddyReady: {
-    cozy: true,
-    show: () => (S.cozy ? { key: 'open-box', label: '📦 Open the Box' } : { key: 'open-party', label: '👥 Open the Party' }),
-    says: () =>
-      S.cozy
-        ? 'A mon of yours reached Lv. 30, strong enough to be a buddy! Buddy, on its card in the Box, makes it walk beside your mon and play with it.'
-        : 'A mon of yours reached Lv. 30, strong enough to be a buddy! Pick it with ☆ in the Party tab, and it walks beside your mon, plays with it, and helps it in battle.',
-    term: () =>
-      S.cozy
-        ? 'A mon of yours reached Lv. 30, strong enough to be a buddy! /pokemon buddy <mon> makes it walk beside your mon in the Pokémon pane, which /pokemon pane opens, and play with it.'
-        : 'A mon of yours reached Lv. 30, strong enough to be a buddy! /pokemon buddy <mon> makes it walk beside your mon in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle.',
-  },
   buddyPlay: {
     cozy: true,
     says: () =>
@@ -122,6 +114,8 @@ const LORE = {
 const SPECIAL = 'special:'
 // An outfit earned, like "outfit:brock", as outfits.js tells it
 const OUTFIT = 'outfit:'
+// A mon of the box offered as the first buddy, like "buddy:snorlax", as offerBuddy tells it
+const BUDDY = 'buddy:'
 export function loreOf(id) {
   if (Object.hasOwn(LORE, id)) {
     const { cozy, show } = LORE[id]
@@ -129,12 +123,39 @@ export function loreOf(id) {
     return { cozy, show: now(show) ?? null, says: t(now(termWords(LORE[id]))) }
   }
   if (typeof id === 'string' && id.startsWith(OUTFIT)) return outfitNewsOf(id.slice(OUTFIT.length))
+  if (typeof id === 'string' && id.startsWith(BUDDY)) return buddyOfferOf(id.slice(BUDDY.length))
   const mon = typeof id === 'string' && id.startsWith(SPECIAL) ? id.slice(SPECIAL.length) : null
   if (!mon || !Object.hasOwn(SPECIAL_HOW, mon)) return null
   const how = SPECIAL_HOW[mon]
   return { cozy: true, show: null, says: t('A wild {name}! It {how}.', { name: displayName(mon), how: how[0].toLowerCase() + how.slice(1), told: t(how) }) }
 }
 export const specialLore = (mon) => SPECIAL + mon
+
+// Oak's offer of a mon as the first buddy, its button making it one as the Party tab's ☆ does.
+// Cozy mode keeps it for later.
+function buddyOfferOf(mon) {
+  if (!MONS.includes(mon)) return null
+  const vars = { name: nameOf(mon), level: levelOf(mon), lead: nameOf(S.mon), key: mon }
+  const says = termWords({
+    says: '{name} is Lv. {level}, strong enough to be your buddy! As a buddy it walks beside {lead} in a row of its own, plays with it, and helps it in battle.',
+    term: '{name} is Lv. {level}, strong enough to be your buddy! /pokemon buddy {key} makes it walk beside {lead} in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle.',
+  })
+  return { cozy: false, show: { key: 'party-buddy-' + mon, label: t('☆ Make {name} your buddy', vars) }, says: t(says, vars) }
+}
+
+// The first buddy offered, once a mon of the box but the one on show is strong enough: the
+// highest level one, the friendlier of two alike. Told once, under the id the words of old had,
+// so a save that heard them hears no offer; Cozy mode, and a buddy picked already, leave it for later.
+const BUDDY_TOLD = 'buddyReady'
+export function offerBuddy($) {
+  if (S.offeredBuddy || S.choosing || S.cozy || !isOpen('buddies') || S.buddies.length > 0) return Promise.resolve()
+  const best = Object.keys(S.stats)
+    .filter((name) => name !== S.mon && MONS.includes(name) && inBox(name) && !isGone(name) && levelOf(name) >= BUDDY_LEVEL)
+    .sort((a, b) => levelOf(b) - levelOf(a) || friendshipOf(b) - friendshipOf(a))[0]
+  if (!best) return Promise.resolve()
+  S.offeredBuddy = true
+  return oakInTurn(() => tellOnce($, BUDDY_TOLD, 'lore:' + BUDDY + best))
+}
 
 // A mode switched to, Oak telling what changes from the one left, Cozy's left its own words. A
 // news of a switch before that's still waiting goes, so only the latest is told.
@@ -161,9 +182,13 @@ export function oakExplains($, id) {
 async function explainNow($, id) {
   const lore = loreOf(id)
   if (!lore || (S.cozy && !lore.cozy)) return
+  await tellOnce($, id, 'lore:' + id)
+}
+// News told once a save, under id, as loreTold keeps what was
+async function tellOnce($, id, news) {
   const saved = await $.store.get('loreTold')
   const told = Array.isArray(saved) ? saved.filter((t) => typeof t === 'string') : []
   if (told.includes(id)) return
   await $.store.set('loreTold', [...told, id])
-  await addNews($, 'lore:' + id)
+  await addNews($, news)
 }

@@ -61,6 +61,18 @@ export const someoneAt = (name) => Boolean(waitingAt(name) || storyAt(name))
 // Who waits at a place, hinted at, never named, for its card
 const HINTS = { errand: 'Someone here could use a hand.', rival: 'A familiar face waits here.', rocket: 'Something shady is going on here.' }
 
+// When the journey comes to a place, by its index, as its card's note: none with no journey
+function journeyWhen(i) {
+  const journey = realPlaceIndex()
+  if (journey === -1) return []
+  const days = (i - journey + ROUTES.length) % ROUTES.length
+  return [days === 0 ? t('The journey is here today.') : days === 1 ? t('The journey comes here the next day of work.') : t('The journey comes here in {n} days of work.', { n: days })]
+}
+
+// A place under the map's fog, as its card shows it: no name nor mons, only when the journey
+// comes there
+export const foggedDetails = (i) => ({ title: '???', caught: t('Under fog: not worked at yet.'), missing: t('Work a day there to see what lives there.'), complete: false, notes: journeyWhen(i) })
+
 // A place's details, by its index, as its card under the map shows them: its title, its mons
 // caught and those missing, seen ones named and the rest ???, whether none is, and notes: when the journey comes
 // there, and a hint of who waits there
@@ -69,9 +81,6 @@ export function placeDetails(i, dex) {
   const mons = wildOf(place)
   const caught = mons.filter((key) => isCaught(dex[key]))
   const missing = mons.filter((key) => !isCaught(dex[key])).map((key) => (dex[key]?.seen ? displayName(key) : '???'))
-  const journey = realPlaceIndex()
-  const days = journey === -1 ? null : (i - journey + ROUTES.length) % ROUTES.length
-  const when = days === null ? [] : [days === 0 ? t('The journey is here today.') : days === 1 ? t('The journey comes here the next day of work.') : t('The journey comes here in {n} days of work.', { n: days })]
   const beat = storyAt(place.name)
   const hint = waitingAt(place.name) ? HINTS.errand : beat ? HINTS[beat.kind] : null
   return {
@@ -79,7 +88,7 @@ export function placeDetails(i, dex) {
     caught: caught.length > 0 ? t('Caught: {mons}', { mons: caught.map(displayName).join(', ') }) : t('Caught: none yet'),
     missing: missing.length > 0 ? t('Missing: {mons}', { mons: missing.join(', ') }) : t('Every mon of it caught ✓'),
     complete: missing.length === 0,
-    notes: [...when, ...(hint ? [t(hint)] : [])],
+    notes: [...journeyWhen(i), ...(hint ? [t(hint)] : [])],
   }
 }
 

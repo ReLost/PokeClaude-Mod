@@ -73,7 +73,7 @@ async function startedWith($, on) {
     }
     return find(await view.drawn())
   }
-  return { toasts, clock, context, svg, card, saved }
+  return { toasts, clock, context, svg, card, saved, view }
 }
 
 test('the mon tires a stage past 60, 80, and 95 percent of the context', () => {
@@ -152,7 +152,7 @@ test('the card and /pokemon stats say how tired the mon is, and how full the con
 })
 
 test('woken from tiredness, the mon is rested and earns half again the XP for ten turns', async ($, on) => {
-  const { clock, context, saved } = await startedWith($, on)
+  const { clock, context, saved, view } = await startedWith($, on)
   context.percent = 85
   await clock.advance(6000)
   context.percent = 3
@@ -163,4 +163,7 @@ test('woken from tiredness, the mon is rested and earns half again the XP for te
   expect(saved.stats.haunter.xp - before).toBe(Math.round(turnXp({ level: 27, durationMs: 1000, care: careOf(90, 90) }) * 1.5))
   expect(saved.rested).toBe(9)
   expect((await $.command.run({ command: 'pokemon', args: 'stats' })).text).toContain('\n  Rested      Half again the XP for 9 more turns\n')
+  // And under the mon's level in the pane, as a Lucky Egg's turns are
+  await clock.advance(1000)
+  expect(JSON.stringify(await view.drawn())).toMatch(/"💤",[^↑]{0,80}"success"[^↑]{0,40}"↑"[^9]{0,20}" 9"/)
 })

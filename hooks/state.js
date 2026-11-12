@@ -57,6 +57,8 @@ export const S = {
   dexTypesOpen: false,
   // The map's legend shown under it, saved
   mapLegendOpen: false,
+  // The Card tab's sections unfolded: achievements, ribbons, medals, saved
+  cardOpen: [],
   // The ids of the tabs beside the mon's open now, as play/panes.js opens them and ui.close shuts them
   openTabs: new Set(),
   // The trainer and pane size the big row was decided for, and the rows it takes, 0 for none
@@ -190,9 +192,22 @@ export const S = {
   longThoughtDue: false,
   thinkingSince: 0,
   cleanSince: 0,
-  // Whether a call failed in the turn under way, so the turn's end doesn't count it clean
+  // Whether a call failed in the turn under way, so the turn's end doesn't count it clean, and
+  // its test runs, for the Tester Ribbon
   turnFailed: false,
+  turnTests: 0,
   dratiniCame: false,
+  // The night this session last told a full moon in the Journal, as moon.js keys it
+  moonTold: null,
+  // Whether Oak's offer of a first buddy was made from this session, so it's looked for no more
+  offeredBuddy: false,
+  // A rematch's or the Battle Tower's trainer battled, and the rematches and the Tower as last
+  // read, as play/challenges.js keeps them
+  challenger: null,
+  // The settings the Settings tab drew last, as its sections fold and its search keeps them
+  settingsDrawn: new Set(),
+  rematches: {},
+  tower: { best: 0, runs: 0, run: null },
   oldFileDue: false,
   lastFile: null,
   // For the story of a special mon's coming, as stories.js tells it: the tool first used,
@@ -396,6 +411,19 @@ export const S = {
   // next one a click plays, by its place in play/cardpane.js's turn
   cardGesture: null,
   cardGestureNext: 0,
+  // What your partner plays on the Trainer Card, { mon, start, seed, drawn } with the type of its
+  // flourish or its signature move's attack, or null, and how many clicks have played, by which
+  // the two take turns, and a mon of two types its types
+  cardFlourish: null,
+  cardFlourishes: 0,
+  // The save the Card tab read as a gesture or a flourish started, { version, save }
+  cardHeld: null,
+  // What the Card tab's sections drew unlocked, by section, for a fold's press to see
+  cardUnlocks: null,
+  // The mon on show as a trainer's battle, or a run of them, began, { mon, run }, till it's over,
+  // and then the offer of it back, { mon, until }, as play/gyms.js keeps them
+  battleBefore: null,
+  backOffer: null,
   // The day each of the day's walks was had, as last read, so a turn after it reads nothing
   walksHad: null,
   // The backup a Restore in the Settings tab asks to bring back, till its Yes, or null

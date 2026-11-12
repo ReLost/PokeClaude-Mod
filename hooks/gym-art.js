@@ -177,6 +177,56 @@ const LEADERS = {
     ],
     colors: { h: 0x5a6ad0, s: 0xf2c9a0, W: 0xf4f4f4, R: 0xd03030, K: 0x26262e },
   },
+  // The Battle Tower's own trainers, as challenges.js names them: a camper with her pack, a
+  // scientist in his coat, a black belt, a sailor, a witch in her hat, and a bearded veteran
+  camper: {
+    rows: [
+      '...CCCCC....', '..CCCCCCCCC.', '..hssssssh..', '..skksskks..', '..ssssssss..', '...sssmss...', '....ssss....',
+      '..AAAAAAAA..', '.ABAAAAAABA.', '.ABAAAAAABA.', 'sABAAAAAABAs', 's.AAAAAAAA.s', '..DDDDDDDD..', '..DDD..DDD..',
+      '..ss....ss..', '..ss....ss..', '..kk....kk..',
+    ],
+    colors: { h: 0x8a5a30, s: 0xf2c9a0, C: 0x3f8f3f, A: 0xf0e0b0, B: 0x8a5a30, D: 0x6a7a3a },
+  },
+  scientist: {
+    rows: [
+      '...hhhhhh...', '..hhhhhhhh..', '..hssssssh..', '..sGkGGkGs..', '..ssssssss..', '...sssmss...', '....ssss....',
+      '..WWWBBWWW..', '.WWWWBBWWWW.', 'WWWWWBBWWWWW', 'sWWWWBBWWWWs', 'sWWWWWWWWWWs', '..WWWWWWWW..', '..PPP..PPP..',
+      '..PP....PP..', '..PP....PP..', '..kk....kk..',
+    ],
+    colors: { h: 0xa8a8b0, s: 0xe7b98e, G: 0x404048, W: 0xf0f0f4, B: 0x3a6ed8, P: 0x50505a },
+  },
+  blackbelt: {
+    rows: [
+      '..hhhhhhhh..', '.RRRRRRRRRRR', '..hssssssh..', '..skksskks..', '..ssssssss..', '...sssmss...', '....ssss....',
+      '..WWWssWWW..', '.WWWWssWWWW.', 'WWWWWWWWWWWW', 'sWWWWWWWWWWs', 'skkkkkkkkkks', '..WWWWWWWW..', '..WWW..WWW..',
+      '..WW....WW..', '..ss....ss..', '..ss....ss..',
+    ],
+    colors: { h: 0x2a2a2a, s: 0xd09a68, R: 0xd03030, W: 0xf4f4f0 },
+  },
+  sailor: {
+    rows: [
+      '...WWWWWW...', '..WWWWWWWW..', '..hssssssh..', '..skksskks..', '..ssssssss..', '...sssmss...', '...NNNNNN...',
+      '..BBBBBBBB..', '.WWWWWWWWWW.', 'BBBBBBBBBBBB', 'sWWWWWWWWWWs', 'sBBBBkkBBBBs', '..NNNNNNNN..', '..NNN..NNN..',
+      '..NN....NN..', '..NN....NN..', '..kk....kk..',
+    ],
+    colors: { h: 0x5a3a22, s: 0xc8905a, W: 0xf4f4f8, B: 0x3a6ed8, N: 0x24305a },
+  },
+  witch: {
+    rows: [
+      '.....PP.....', '....PPPP....', '.PPPPPPPPPP.', '..hssssssh..', '..hskssksh..', '..hsssmssh..', '..hhsssshh..',
+      '..PPPPPPPP..', '.PPPPPPPPPP.', 'PPPPPPPPPPPP', 'sPPPPPPPPPPs', 'sPPPPGGPPPPs', '..PPPPPPPP..', '..PPPPPPPP..',
+      '...PPPPPP...', '...PPPPPP...', '...kk..kk...',
+    ],
+    colors: { h: 0x2a1a3a, s: 0xf2d6c0, P: 0x6a3a9a, G: 0xe0b040 },
+  },
+  veteran: {
+    rows: [
+      '...hhhhhh...', '..hhhhhhhh..', '..hssssssh..', '..skksskks..', '..ssssssss..', '..hhhmmhhh..', '...hhhhhh...',
+      '..CCCCCCCC..', '.CCCWWWWCCC.', 'CCCCWWWWCCCC', 'sCCCWWWWCCCs', 'sCCCCkkCCCCs', '..CCCCCCCC..', '..DDD..DDD..',
+      '..DD....DD..', '..DD....DD..', '..kk....kk..',
+    ],
+    colors: { h: 0xb8b8c0, s: 0xd8a878, C: 0x7a5a3a, W: 0xe8e0d0, D: 0x3a3a44 },
+  },
 }
 // The big row's pictures at twice the size: eyes ahead with a glint, brows or lashes, the
 // mouth centered, the jaw in shadow, light in the hair, and the clothes shaded, none of which

@@ -23,7 +23,8 @@ import { isGhostHere, placeIndex, placeLegend, placeNow, surfLapras, visitIndex,
 import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
 import { shortDate } from '../texts.js'
-import { fireworksNow, isDownpour, isRaining, isSnowing } from '../weather.js'
+import { fireworksNow, isDownpour, isRaining, isSnowing, skyOf } from '../weather.js'
+import { isMoonNight, moonNight, moonPick } from '../moon.js'
 import { newWild } from '../wild.js'
 import { fetchedSprite } from './fetching.js'
 import { note } from './journaling.js'
@@ -129,6 +130,7 @@ export async function maybeSpawn($) {
     brought ??
     (await runawayPick($, now)) ??
     eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon]) && comesWild(mon, seenDex)) ??
+    moonPick(now, skyOf(now), Math.random, (mon) => Boolean(SPRITES[mon]) && comesWild(mon, seenDex)) ??
     (await snorlaxHere($, now, seenDex)) ??
     legendHere(seenDex) ??
     laprasSurfing() ??
@@ -246,6 +248,16 @@ async function spawnSpecial($, pick, visit) {
   if (pick.mon === 'abra') S.longThoughtDue = false
   if (['omanyte', 'kabuto', 'aerodactyl'].includes(pick.mon)) S.oldFileDue = false
   if (pick.mon === 'mew') await $.store.set('mewAt', turns + MEW_TURNS)
+}
+
+// A full moon tonight, told in the Journal once a night, by the session that saves it first
+export async function noteFullMoon($, now) {
+  const night = moonNight(now)
+  if (!isMoonNight(now, skyOf(now)) || S.moonTold === night) return
+  S.moonTold = night
+  if ((await $.store.get('fullMoon')) === night) return
+  await $.store.set('fullMoon', night)
+  note($, 'moon', t('A full moon tonight. Clefairy and Jigglypuff come out under it.'))
 }
 
 // The event on now, said once a year as a session starts during it, and its mons that

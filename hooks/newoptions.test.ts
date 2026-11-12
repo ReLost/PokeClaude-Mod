@@ -34,6 +34,16 @@ test('a setting a level opens stands framed as new in Settings, its section mark
   expect((await buttonsIn(settings, 'settings-fold-World'))[0].label).toBe('▾ 🌍  WORLD')
 })
 
+test("a new option another session saw loses its gold frame here too", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { ...TRAINER, trainerLevel: 4 })
+  const view = await mount($, 'pokemon', 'Pokémon', 110)
+  await run($, 'trainerlevel 5')
+  expect((await buttonsIn(view, 'card')).find((b) => b.key === 'open-bag').frame).toBeTruthy()
+  saved.optionsSeen = [...saved.optionsSeen, 'tab:bag']
+  await clock.advance(30000)
+  expect((await buttonsIn(view, 'card')).find((b) => b.key === 'open-bag').frame).toBeUndefined()
+})
+
 test('with every feature open at once in Free mode nothing is framed as new', async ($, on) => {
   await startedWith($, on, { mode: 'free', showAll: false, debug: true, paneButtons: true, trainerLevel: 4 })
   const view = await mount($, 'pokemon', 'Pokémon', 110)
@@ -62,15 +72,19 @@ test('a mode switched to has Professor Oak tell what changes, only the latest sw
   expect(saved.oakNews.filter((n) => typeof n === 'string' && n.startsWith('lore:mode-'))).toEqual(['lore:mode-trainer'])
 })
 
-test('Settings saves a birthday in any mode, picked as the welcome does, and forgets it', async ($, on) => {
-  const { saved } = await startedWith($, on, { mode: 'cozy' })
+test('Settings saves a birthday in any mode, picked as the welcome does, its section gone once saved and back once forgotten', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { mode: 'cozy' })
   const settings = await mount($, 'settings', 'Settings', 80)
   expect(textOf(await settings.drawn())).toContain('No birthday saved.')
   await settings.press({ key: 'bday-month-next', in: 'settings-birthday' })
   await settings.press({ key: 'bday-day-next', in: 'settings-birthday' })
   await settings.press({ key: 'bday-save', in: 'settings-birthday' })
   expect(saved.birthday).toEqual([2, 2])
-  expect(textOf(await settings.drawn())).toContain('Your birthday is Feb 2. 🎂')
-  await settings.press({ key: 'bday-forget', in: 'settings-birthday' })
-  expect(saved.birthday).toBeUndefined()
+  await clock.advance(100)
+  expect(textOf(await settings.drawn())).not.toContain('BIRTHDAY')
+  // /pokemon birthday changes it from then on, and forgets it
+  expect(await run($, 'birthday 03-14')).toContain('Mar 14')
+  expect(await run($, 'birthday off')).toBe('Birthday forgotten.')
+  await clock.advance(100)
+  expect(textOf(await settings.drawn())).toContain('No birthday saved.')
 })

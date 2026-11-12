@@ -34,10 +34,11 @@ what to start with.
 
 - 🔎 **It watches Claude work.** A pencil for edits, a magnifier for reads, `>_` for shell commands, a TM disc for skills.
 - ⚪ **Every subagent is a Poké Ball.** It drops when the subagent starts, a mon from your box steps out to work beside yours, and it goes back in when the subagent reports back.
-- ❗ **It tells you when Claude needs you.** A red "!" for questions, plan approvals, and permission prompts.
+- ❓ **It tells you when Claude needs you.** A blue "?" while Claude asks you something or waits for a plan's approval, and a red "!" when a turn has waited a while for your word.
 - 💦 **It flinches when a tool fails.** A shake and a sweat drop, so you notice.
 - ✅ **It cheers when your tests pass.** A hop and a green check mark in its bubble.
-- 📈 **It levels up as you ship.** Every answered turn earns XP, and mons evolve at their levels from the games.
+- 📈 **It levels up as you ship.** Every answered turn earns XP, and mons evolve at their levels from the games. A `/compact` wakes a tired mon refreshed, and a boost at work shows under its level with a green ↑: 💤 rested, 🥚 a Lucky Egg, 🔔 a Soothe Bell, each with its turns left.
+- 🎀 **Your work earns ribbons.** Builder for 1000 edits, Explorer for 1000 reads and searches, and Tester for 500 test runs with Claude, beside the ribbons of the game.
 - 🫐 **It needs you too.** Feed it and pet it, or it gets hungry and lonely. Leave it long enough and it faints, and then it runs away.
 - ⚡ **It fights.** 140 moves, gen 1's and Outrage, each with its own pixel animation.
 - 🌿 **Wild Pokémon show up.** Your work wears them down, and a Poké Ball catches them. Some come only for a reason of their own, like the rain, a long think, or an old file Claude digs up, and keep the story of how they came. The legendaries take more than luck.
@@ -91,7 +92,9 @@ of sparkles for a legend, hop at a new Trainer level, now and then bring the ber
 you feed your mon or a buddy, putting it down in front of them, at most once an hour, and reel
 in a bite with a fishing rod. They wear a bobble hat in Winter and hold an umbrella in the rain,
 eat a pączek on Fat Thursday, splash and get splashed on Dyngus Day, and gesture when clicked
-on the card. Cozy mode keeps your trainer off the strip, so the
+on the card, which says so till your first click, and where a click on your partner has it hop with a flourish of its type: embers for a
+Fire, bubbles for a Water, and so on, a mon of two types taking them in turn, and the next shows
+off its signature move, like Pikachu's Thunderbolt. Cozy mode keeps your trainer off the strip, so the
 scene is your mons' alone.
 
 New clothes, hairstyles, and accessories come as you play: from Trainer levels, gym leaders,
@@ -156,7 +159,20 @@ A new save starts with your mon alone. Everything you do earns Trainer XP, and e
 something new, with an emblem that grows along. `/pokemon trainer` lists every level and what
 it opens, and the Today strip, or `/pokemon today`, names what the next one brings. On the
 desktop what a level opens stands in a gold frame until you first see it: a tab's button
-until you open the tab, and a setting, marked ✨ New, until you close Settings.
+until you open the tab, and a setting, marked ✨ New, until you close Settings with it in
+view, as one a search or a folded section hid stays new. What one session has seen, the others
+have seen too.
+
+The top level, 10, opens the Challenge. The leaders you've beaten take a rematch once a day each,
+and the Elite Four and the Champion too once you're Champion, their mons fully evolved at five
+levels over your best mon, each win bringing an item, and a win against every one the Rematch
+Master Ribbon. The Battle Tower runs battle after battle
+till one is lost, each trainer a level stronger than the last: faces you know for the first seven,
+the Tower's own six trainers for the next seven, then anyone of them, an item every seven wins,
+and your best streak on the Trainer Card with a ribbon at 10, 25, and 50. Both wait in the Gyms
+tab, its button marked (!) while a Tower run goes on, and between a
+run's battles the next one, with your streak and best under it, a Potion, and a way out wait over the scene, as at the Plateau. Cozy
+mode sets them aside with the gyms.
 
 ### Professor Oak
 
@@ -173,7 +189,9 @@ it's for. In Cozy mode his news moves on by itself after a few minutes.
 
 Early each week he calls about the week gone by: the kinds you caught, your Pokédex's count,
 and a hint of what's still missing and where to look. As your Pokédex passes 10, 25, 50, 75,
-100, 125, and 151 kinds, he rates it. Everything he tells is kept as his notes, under 📜 Notes
+100, 125, and 151 kinds, he rates it, and every one of the 151 caught earns his diploma, framed
+in gold at the top of the Pokédex, the Pokédex Master Ribbon, and a Trainer Card framed in double
+gold. Everything he tells is kept as his notes, under 📜 Notes
 beside his buttons, in the Journal's Oak filter, and with `/pokemon oak`.
 
 In the terminal, with no row under the scene, he tells his news in toasts instead, one at a
@@ -186,8 +204,9 @@ level's toast, and a new trainer's first wild battles name them too.
 
 Eight gym leaders wait along the way, each once your mons are strong enough. Their mons come
 out one by one and your work fights them, so the right type matters, and the Gyms tab tells you
-who to bring. Each badge comes with the leader's TM. And past the last badge, someone waits at
-the top.
+who to bring. Mid-battle a button switches in a mon with the edge, and once the battle is over
+another brings back the one you had on show, and a buddy that stepped in. Each badge comes with the leader's TM. And past
+the last badge, someone waits at the top.
 
 ### A journey through Kanto
 
@@ -198,8 +217,13 @@ scenery stands behind your mon and its buddies, its wild mons turn up more often
 places have more: a legend, water to fish in, a night sky of their own, or someone blocking the
 road. Days off skip nothing, as only the days you work move you on. Along the way, key items
 come with your badges, the species you catch, the story, and your streak of work: better balls,
-rods, HMs, and a Bicycle, each told by Professor Oak as it comes. `/pokemon map` lists the
-places, and a map of Kanto shows in the Pokédex or its own Map tab. The first time a place
+rods, HMs, and a Bicycle, each told by Professor Oak as it comes, the Bicycle with what it does
+and how Settings puts it away, its helmet after. `/pokemon map` lists the
+places, and a map of Kanto shows in the Pokédex or its own Map tab, a place you haven't worked
+a day at yet under fog, its name and its mons unknown, its card telling only how many days of
+work till the journey reaches it. The night sky has the moon
+in its real phase, and under a full moon Clefairy and Jigglypuff come out more, the Journal
+telling the night. The first time a place
 you've worked a day at holds something for you, someone to meet, the story, or a place the Silph
 Scope or the Safari Pass opens, Fast Travel takes you on a trip a day to any place you've worked
 at, for its wild Pokémon and fishing, and the story and the errands waiting there.
@@ -324,7 +348,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `sleep` | Tuck it in so its meters drain slower, or wake it |
 | `stats` | Its level, XP, evolution, meters, and friendship, and once found its favorite berry and tricks |
 | `nickname <name>` | Give it a nickname |
-| `buddy <mon>`, `buddy off [mon]` | Show a mon of Lv. 30+ beside yours in the Pokémon pane, one of your party's five, or put one or all away. Buddies show and play in the pane only, never on the band. A buddy comes over to your mon's strip now and then to play a game, most often one of its type or your mon's, or one their two types make together, like a kite for Electric and Flying or a tower of stones for Rock and Ground, spar, or bring a gift, and to cheer, comfort, and greet, with auto feed on brings your mon its berry, gets the half of each berry your mon drops for it, split with another buddy out, naps under it, and cheers it on in a fight, each buddy adding 10% to its moves. With two buddies out, now and then both come together for tag, a ring dance, or a ball passed round a triangle. Every game they finish grows their bond: at 10 they dance, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon one of its moves now and then |
+| `buddy <mon>`, `buddy off [mon]` | Show a mon of Lv. 30+ beside yours in the Pokémon pane, one of your party's five, or put one or all away. Professor Oak offers your first, with a button that makes it one. Buddies show and play in the pane only, never on the band. A buddy comes over to your mon's strip now and then to play a game, most often one of its type or your mon's, or one their two types make together, like a kite for Electric and Flying or a tower of stones for Rock and Ground, spar, or bring a gift, and to cheer, comfort, and greet, with auto feed on brings your mon its berry, gets the half of each berry your mon drops for it, split with another buddy out, naps under it, and cheers it on in a fight, each buddy adding 10% to its moves. With two buddies out, now and then both come together for tag, a ring dance, or a ball passed round a triangle. Every game they finish grows their bond: at 10 they dance, at 25 one gives the other a piggyback ride, and at 50 the buddy teaches your mon one of its moves now and then |
 | `center` | Get its HP back at a Pokémon Center |
 | `revive [mon]` | Take a fainted mon to a Pokémon Center |
 | `evolve [mon]`, `stop` | Evolve with a stone, a trade, or friendship, pick what Eevee becomes, or cancel |
@@ -339,6 +363,8 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `run` | Send the wild mon away, or give up a gym battle |
 | `gym` | Challenge the next gym's leader with a mon of your box, never a guest; each badge brings their TM |
 | `gyms` | Your badges, the next gym, and your best mons for it |
+| `rematch [name]` | From Trainer Lv. 10, list the rematches open today, or take one on |
+| `tower`, `tower leave` | From Trainer Lv. 10, the Battle Tower's next battle, or leave the run between battles |
 
 ### Your collection
 
@@ -354,7 +380,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `party up <mon>`, `party down <mon>`, `party auto`, `party picked` | Order the picks, or let the box's best come out again, or pick them yourself |
 | `party assign <agent> <mon>`, `party unassign <agent>` | Send the same mon out for every subagent of a type, like `explore`, or stop |
 | `favorite [mon]` | Pick the mon your Trainer Card shows |
-| `card [name]`, `card simple`, `card png`, `card theme <color>` | Save your Trainer Card as a web page, full or simple, or the simple one as a picture to paste anywhere, its frame red, blue, yellow, gold, or default; on the desktop the 🪪 Card tab shows it simple, picks its frame, opens the full one, and saves either into `~/.claude/pokemon-photos/trainer-cards`, and its 📂 opens `~/.claude/pokemon-photos`, the photos and the cards together |
+| `card [name]`, `card simple`, `card png`, `card theme <color>` | Save your Trainer Card as a web page, full or simple, or the simple one as a picture to paste anywhere, its frame red, blue, yellow, gold, or default; on the desktop the 🪪 Card tab shows it simple, offering the pick of the partner it shows while none is picked (`favorite` changes it after), every achievement, ribbon, and Type Medal with how far along it is, each kind folded under its title till you open it and marked ✨ while it holds something new, picks its frame, opens the full one, and saves either into `~/.claude/pokemon-photos/trainer-cards`, and its 📂 opens `~/.claude/pokemon-photos`, the photos and the cards together |
 | `trade <mon>`, `trade import <code>` | Send a mon to a friend as a code, or bring one in; a trade evolution happens as it arrives |
 | `release <mon>`, `release undo [mon]` | Release a mon, so it starts over; it waits a week to be brought back |
 | `list` | Every mon name |
@@ -373,7 +399,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `friend`, `friend <code>`, `friend remove <name>` | Your friend code, add a friend's, or take one off: their partner drops by your scene once a day at most, leaving a berry or a Potion; on the desktop the 💌 Friends tab does it, and Mystery Gift, with buttons and fields |
 | `thanks`, `cheer <friend>` | A thank-you for a friend's Mystery box, or a cheer for a friend, as a code they open with `redeem`: their mon warms to them twice as fast for 10 turns, and your bond grows from Acquaintance to Pal to Best Friends, the first Best Friends earning the Friendship Ribbon |
 | `event` | The event on now, or the next one |
-| `birthday <month-day>`, `birthday off` | Save your birthday, like `12-03`, for a party and a present, or forget it; on the desktop the Birthday section in Settings does the same in any mode |
+| `birthday <month-day>`, `birthday off` | Save your birthday, like `12-03`, for a party and a present, or forget it; on the desktop the Birthday section in Settings saves the first in any mode, and goes once one is saved |
 | `quests`, `quests off`, `quests on` | Today's three quests, each worth an item, or turn them off and on |
 | `pick <what>` | Pick or take what someone you helped on an errand gives, like the Helix or the Dome Fossil, or trade with a Trader, as `pick <mon> confirm` |
 
@@ -396,7 +422,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 
 | Command | What it does |
 | --- | --- |
-| `settings` | Every setting; on the desktop a tab with a button for each, and in the terminal a list marking what's 🔒 and what only the desktop uses |
+| `settings` | Every setting; on the desktop a tab with a button for each, and in the terminal a list marking what's 🔒, what only the desktop uses, and what Cozy mode sets aside |
 | `help`, `help all` | The commands to start with, or every one |
 | `language en`, `language pl` | The language the mod speaks: English, or Polish |
 | `toasts all`, `toasts important` | Every toast, or only the important ones: a catch, a level, an evolution, a badge, the story |

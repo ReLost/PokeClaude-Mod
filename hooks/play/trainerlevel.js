@@ -40,6 +40,14 @@ export async function loadTrainer($) {
 // level was saved between them as it first loads, its mode known, so hears from Professor Oak
 // of its Bag and its Journal, once; one counting its level for the first time hears of nothing,
 // as with every level
+// The rematches and the Battle Tower came to Lv. 10 after it opened: a save there already, as it
+// first loads after, hears of them once; one reaching it later hears with the level, as any
+export async function tellChallenges($, levelWasSaved) {
+  if (S.cozy || (await $.store.get('challengesTold')) === true) return
+  await $.store.set('challengesTold', true)
+  if (levelWasSaved && S.trainerLevel >= opensAt('tower')) await oakTells($, 'challenges')
+}
+
 export async function tellBagMoved($, levelWasSaved) {
   // Cozy mode, which sets the Bag aside, leaves it to tell once Cozy ends
   if (S.cozy || (await $.store.get('bagMoved')) === true) return

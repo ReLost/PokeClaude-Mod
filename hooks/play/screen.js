@@ -8,7 +8,7 @@ import { birthdayPicker, welcomeLine, welcomeScreen } from './welcome.js'
 import { S } from '../state.js'
 import { nameOf } from '../records.js'
 import { BAND_DRAW, drawTimed } from './drawperf.js'
-import { gymLeaderLine, gymLeaderRow, gymTrainerRow, LEADER_ROWS, shownTrainerKey, switchPick, trainerRowRows, trainerTeamRows } from './gyms.js'
+import { backButtons, gymLeaderLine, gymLeaderRow, gymTrainerRow, LEADER_ROWS, shownTrainerKey, switchPick, trainerRowRows, trainerTeamRows } from './gyms.js'
 import { nextUpButtons } from './league.js'
 import { PANE_ID, readTab, sceneMoved } from './panes.js'
 import { frameDrawn, readFrame } from './blitting.js'
@@ -39,7 +39,10 @@ function gymSide(elements, bag, compact = false, big = false) {
   const pick = switchPick()
   const label = () => (compact ? '🔁 ' + nameOf(pick) : t('🔁 Switch to {mon}, who has the edge', { mon: nameOf(pick) }))
   // The pane frames the next trainer's button and the Potion's, the band too short for frames
-  const nextUp = nextUpButtons(bag, compact).map((b) => (compact ? b : { ...b, frame: b.key === 'gym-challenge' ? FRAME_GOLD : FRAME_GREY }))
+  // After a battle, the mon on show and the buddies as it began offered back, with a ✕ to wave it off
+  const backs = pick ? [] : backButtons(compact)
+  const coming = nextUpButtons(bag, compact)
+  const nextUp = [...coming, ...(coming.length > 0 ? [] : backs)].map((b) => (compact ? b : { ...b, frame: b.key === 'gym-challenge' || b.key === 'tower-next' ? FRAME_GOLD : FRAME_GREY }))
   const client = pick ? buttonsClient(elements, 'gym-switch', [{ key: 'gym-switch-' + pick, label: label() }]) : nextUp.length > 0 ? buttonsClient(elements, 'gym-next', nextUp) : null
   if (big) return { leader: [], button: [], framed: false, row: gymTrainerRow(elements, client ? [client] : []) }
   const button = client ? [elements.Box({ paddingLeft: compact ? 1 : 2, flexShrink: 0, children: [client] })] : []

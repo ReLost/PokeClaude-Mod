@@ -28,6 +28,7 @@ export async function readOutfitFacts($) {
   const tour = await $.store.get('tour')
   const traded = [await $.store.get('tradesOut'), await $.store.get('tradesIn')].some((list) => Array.isArray(list) && list.length > 0)
   const told = await $.store.get('outfitsTold')
+  const keysTold = await $.store.get('keysTold')
   const medals = typeMedals(dex)
   S.outfitFacts = {
     caught: caught.length,
@@ -38,6 +39,7 @@ export async function readOutfitFacts($) {
     bond: Math.max(0, ...Object.values(bondsOf(await $.store.get('bonds')))),
     traded,
     told: Array.isArray(told) ? told.filter((t) => typeof t === 'string') : null,
+    keysTold: Array.isArray(keysTold) ? keysTold : [],
   }
 }
 
@@ -90,7 +92,7 @@ const OUTFIT_GOALS = {
   dex100: { name: 'A silver Pokédex patch', goal: 'Catch 100 kinds', have: () => facts().caught, need: 100, says: '100 kinds caught! A silver Pokédex patch for your backpack.' },
   dex151: { name: 'The gold Pokédex patch', goal: 'Catch all 151', have: () => facts().caught, need: 151, says: 'Every one of the 151! The gold Pokédex patch is yours.' },
   shiny: { name: 'A shiny cap', goal: 'Catch a shiny', have: () => (facts().shiny ? 1 : 0), need: 1, says: 'Your first shiny! A cap that shines in its colors.' },
-  bicycle: { name: 'A bike helmet', goal: 'A 15-day streak', have: () => S.streakBest ?? 0, need: 15, earned: () => KEY_ITEMS.bicycle.earned(), says: 'A Bicycle needs a helmet!' },
+  bicycle: { name: 'A bike helmet', goal: 'A 15-day streak', have: () => S.streakBest ?? 0, need: 15, earned: () => KEY_ITEMS.bicycle.earned() && (facts().keysTold ?? []).includes('Bicycle'), says: 'A Bicycle needs a helmet!' },
   fisher: { name: "A fisher's hat", goal: 'Six badges, for the Super Rod', have: badges, need: 6, aside: true, says: "With the Super Rod comes a fisher's bucket hat." },
   tour: { name: "An explorer's hat and a map", goal: 'Work a day at each place in Kanto', have: () => facts().tour, need: ROUTES.length, aside: true, says: "You've worked a day at every place in Kanto! An explorer's hat, and a map for your backpack." },
   ace: { name: "An Ace Trainer's look", goal: 'A 30-day streak', have: () => S.streakBest ?? 0, need: 30, says: 'A 30-day streak! You train like an Ace Trainer: their uniform, and their style as a preset.' },

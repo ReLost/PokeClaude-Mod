@@ -26,7 +26,7 @@ import { itemName, t } from '../i18n.js'
 // command in place of the tab
 const OAK = {
   2: { cozy: true, show: { key: 'open-dex', label: '📕 Open the Pokédex' }, says: 'Your Box and Pokédex are open! The Box keeps every mon you raise, and the Pokédex counts each kind you have seen and caught.' },
-  3: { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'Your Trainer Card is ready, with Friends and the Gyms! The Card shows your records and your next goals, and a gym opens once a mon of yours is strong enough.' },
+  3: { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'Your Trainer Card is ready, with Friends and the Gyms! The Card shows your records, your next goals, and the partner you pick, and a gym opens once a mon of yours is strong enough.' },
   4: { says: "Eggs! Carry one as you work, and it hatches into a mon you haven't caught yet." },
   5: { show: { key: 'open-bag', label: '🎒 Open the Bag' }, says: 'Your Bag is open! Items come from catches, Bugs, and presents, and key items come as you go.' },
   6: { show: { key: 'open-garden', label: '🌱 Open the Garden' }, says: 'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much.' },
@@ -38,7 +38,17 @@ const OAK = {
     term: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, and play with it. /pokemon buddy <mon> picks one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle. /pokemon buddy <mon> picks one.'),
   },
   9: { says: "Daily quests! Three small goals a day, in the Today line's ▾ and the Box.", term: 'Daily quests! Three small goals a day, in /pokemon today and /pokemon quests.' },
-  10: { show: { key: 'open-settings', label: '⚙ Open Settings' }, says: 'Challenge is yours now! Nuzlocke waits for you in Settings: a mon that faints is lost for good.', term: 'Challenge is yours now! /pokemon nuzlocke turns on Nuzlocke: a mon that faints is lost for good.' },
+  10: {
+    show: { key: 'open-gyms', label: '🏟 Open the Gyms' },
+    says: "Challenge is yours now! The leaders you beat take rematches, once a day each, and the Battle Tower waits for a streak: both in the Gyms tab. And Nuzlocke waits in Settings, where a mon that faints is lost for good.",
+    term: 'Challenge is yours now! /pokemon rematch takes on a leader you beat again, once a day each, /pokemon tower starts a Battle Tower streak, and /pokemon nuzlocke turns on Nuzlocke, where a mon that faints is lost for good.',
+  },
+  // The rematches and the Battle Tower, told once to a save at Lv. 10 before they came
+  challenges: {
+    show: { key: 'open-gyms', label: '🏟 Open the Gyms' },
+    says: 'Something new for a trainer at your level! The leaders you beat now take rematches, once a day each, and the Battle Tower waits for a streak: both in the Gyms tab.',
+    term: 'Something new for a trainer at your level! /pokemon rematch takes on a leader you beat again, once a day each, and /pokemon tower starts a Battle Tower streak.',
+  },
   travel: {
     show: { key: 'open-map', label: '🗺 Open the map' },
     says: "Fast Travel is open! Once a day you can fly to any place you've worked a day at, for its wild Pokémon and whoever waits there.",
@@ -133,7 +143,7 @@ const resolved = (entry) => {
   return { cozy, show: (typeof show === 'function' ? show() : show) ?? null, says: t(typeof says === 'function' ? says() : says) }
 }
 const oakOf = (news) => {
-  if (Number.isInteger(news) || news === 'travel' || news === 'moved') return Object.hasOwn(OAK, news) ? resolved(OAK[news]) : null
+  if (Number.isInteger(news) || news === 'travel' || news === 'moved' || news === 'challenges') return Object.hasOwn(OAK, news) ? resolved(OAK[news]) : null
   if (typeof news !== 'string') return null
   if (news.startsWith(LORE_NEWS)) return loreOf(news.slice(LORE_NEWS.length))
   if (news.startsWith('call:') || news.startsWith('rating:')) return reportNewsOf(news)

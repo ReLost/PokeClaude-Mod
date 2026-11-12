@@ -12,7 +12,7 @@ import { isOpen } from '../trainerlevel.js'
 import { oakTells } from './guide.js'
 import { note } from './journaling.js'
 import { toast } from './toasts.js'
-import { bySurface } from '../surface.js'
+import { bySurface, termWords } from '../surface.js'
 import { itemName, t } from '../i18n.js'
 
 // Each key item and rod but the Poké Ball and the Old Rod you start with
@@ -51,6 +51,9 @@ export function keyNewsOf(news) {
   if (typeof news !== 'string' || !news.startsWith(NEWS)) return null
   const names = news.slice(NEWS.length).split('|')
   if (!names.every(gearNamed)) return null
+  // One with words of its own, as the Bicycle's, told with them and its own button
+  const own = names.length === 1 ? gearNamed(names[0]).oak : null
+  if (own) return { cozy: false, show: own.show, says: t(termWords(own)) }
   return {
     cozy: names.every((name) => BALL_NAMES.includes(name)),
     show: isOpen('bag') && !S.cozy ? { key: 'open-bag', label: '🎒 Open the Bag' } : null,
@@ -80,5 +83,8 @@ async function tellNew($) {
   // One the story gave, Oak tells with the rest of its reward, and the Hall of Fame's Master
   // Ball with the Champion's news
   const unsaid = fresh.filter((name) => !storyGave(name) && !(name === MASTER_BALL.name && S.league.fame.length > 0))
-  if (unsaid.length > 0) await oakTells($, keyNews(unsaid))
+  // One with words of its own he tells on its own, after the rest
+  const plain = unsaid.filter((name) => !gearNamed(name).oak)
+  if (plain.length > 0) await oakTells($, keyNews(plain))
+  for (const name of unsaid.filter((name) => gearNamed(name).oak)) await oakTells($, keyNews([name]))
 }

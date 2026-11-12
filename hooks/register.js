@@ -25,7 +25,7 @@ import { seedJournal, tally, tallyAll } from './play/journaling.js'
 import { loadedWithin, saveLoaded, untilLoaded } from './play/loaded.js'
 import { announceEvent, LONG_THOUGHT_MS, maybeSpawn, noteTool } from './play/spawning.js'
 import { bugAfter, fleeWild } from './play/battling.js'
-import { announceUnlocks, crewXp, gainXp, settleOwed, teachMoves } from './play/growth.js'
+import { announceUnlocks, countTools, crewXp, gainXp, settleOwed, teachMoves } from './play/growth.js'
 import { eggStep, eggTurn, saveEggSteps } from './play/hatching.js'
 import { nameTrainer } from './play/onboarding.js'
 import { loadSave, settleShown, themeInk } from './play/loading.js'
@@ -197,9 +197,13 @@ async function noteToolWhenLoaded($, name, e) {
   if (!S.choosing) await maybeSpawn($)
 }
 
-async function settleTurn($, e, calls, failed) {
+async function settleTurn($, e, calls, { failed, tests }) {
   await saveEggSteps($).catch((err) => logOnce($, err))
-  if (!calls) return
+  // A turn not answered settles nothing: its test runs wait, as its calls do, for the next
+  if (!calls) {
+    S.turnTests += tests
+    return
+  }
   const together = (await gainXp($, e.durationMs ?? 0).catch((err) => logOnce($, err))) ?? []
   // The turn, its time, its project, and the tools it called, for the year in review, and
   // each mon's time with you, for the week's
@@ -210,6 +214,7 @@ async function settleTurn($, e, calls, failed) {
   await tallyAll($, [['turns', null, 1], ['workMs', null, e.durationMs ?? 0], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place])
   await stepRoute($).catch((err) => logOnce($, err))
   await countUp($, 'turnsTotal').catch((err) => logOnce($, err))
+  await countTools($, calls, tests).catch((err) => logOnce($, err))
   // The turn counted, a level it reaches opens first, so its Egg comes before the turn's own
   await checkTrainer($).catch((err) => logOnce($, err))
   await weeklyCall($).catch((err) => logOnce($, err))
@@ -368,12 +373,14 @@ export function register(on) {
     if (!e.agentId) {
       // A turn ending before the save is loaded is settled once it is
       const calls = S.saveLoaded ? answeredCalls(e) : undefined
-      // Whether a call failed in this turn, taken as it ends, so the next turn's calls count for it alone
-      const failed = S.turnFailed
+      // Whether a call failed in this turn and how many test runs it had, taken as it ends, so the
+      // next turn's calls count for it alone
+      const turn = { failed: S.turnFailed, tests: S.turnTests }
       S.turnFailed = false
+      S.turnTests = 0
       settling = settling
         .then(untilLoaded)
-        .then(() => settleTurn($, e, calls === undefined ? answeredCalls(e) : calls, failed))
+        .then(() => settleTurn($, e, calls === undefined ? answeredCalls(e) : calls, turn))
         .then(() => flushToasts($))
         .catch((err) => logOnce($, err))
       S.settling = settling
@@ -541,6 +548,7 @@ export function register(on) {
         // Tests passing in the rain clear it with a rainbow
         const wet = isRaining()
         if (counts) cheerWork(name, e.command, result, failed)
+        if (counts && TEST_RUN.test(String(e.command ?? ''))) S.turnTests += 1
         if (wet && !isRaining()) await oakExplains($, 'rainbow').catch((err) => logOnce($, err))
         if (counts) comfortOrCheer(failed)
         // The calls all over, a line out long enough may hook something

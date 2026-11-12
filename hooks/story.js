@@ -172,7 +172,8 @@ export const beatsAhead = (story, beats, badges) => beats.filter((beat) => !stor
 
 // A trainer you battle by key: a gym's leader, one of the Plateau's, or one of the story's,
 // Jessie and James with the team they came with, or as your badges now have it
-export const trainerByKey = (key) => leaderByKey(key, [...S.leagueRoster, ...S.storyBeats.flatMap((beat) => beat.trainers), S.jjTrainer ?? jjTrainer(Object.keys(S.gyms).length)])
+// A rematch's or the Battle Tower's trainer, as play/challenges.js keeps the one battled
+export const trainerByKey = (key) => (S.challenger?.key === key ? S.challenger : leaderByKey(key, [...S.leagueRoster, ...S.storyBeats.flatMap((beat) => beat.trainers), S.jjTrainer ?? jjTrainer(Object.keys(S.gyms).length)]))
 
 // Whether the story goes on: out of Cozy mode, once the gyms open
 export const storyOn = () => !S.cozy && isOpen('gyms')

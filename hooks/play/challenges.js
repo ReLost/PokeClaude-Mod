@@ -1,0 +1,197 @@
+// The challenges of Trainer Lv. 10, as challenges.js lays them out: /pokemon rematch with a gym's
+// leader or one of the Plateau's, once a day each, its win bringing an item; and /pokemon tower,
+// the Battle Tower's battles one after another till one is lost, an item every TOWER_PRIZE_EVERY
+// wins and the best streak kept. Both fight with the mon on show, its HP going on from battle to
+// battle as at the Plateau, and Cozy mode sets them aside with the gyms. The trainer battled is
+// kept as S.challenger, so the battle finds it by its key as it does any trainer's.
+
+import { callBuddy } from '../buddy.js'
+import { rematchable, rematchesOf, rematchLevel, rematchOf, towerOf, towerStart, towerTrainer } from '../challenges.js'
+import { titled } from '../gyms.js'
+import { dropFor } from '../items.js'
+import { dayKey } from '../journal.js'
+import { cozyAside } from '../modes.js'
+import { nameOf } from '../records.js'
+import { S } from '../state.js'
+import { andList } from '../texts.js'
+import { isOpen, shutReply } from '../trainerlevel.js'
+import { giveItem } from './bag.js'
+import { cantBattle, loadGyms, sendOut, showMoment, topLevel } from './gyms.js'
+import { note } from './journaling.js'
+import { loadLeague, loadRoster } from './league.js'
+import { panesChanged } from './panes.js'
+import { toast } from './toasts.js'
+import { callTrainerScene } from './trainerwalking.js'
+import { t } from '../i18n.js'
+
+export const TOWER_PRIZE_EVERY = 7
+
+// The challenges as the Gyms tab and /pokemon gyms tell them, once Trainer Lv. 10 opens them, or
+// null: the rematches open today and those won today, at the level they'd be, and the Tower's
+// best, its runs, and the run on with the trainer it brings next
+export async function challengeView($) {
+  if (S.cozy || !isOpen('rematch')) return null
+  S.nowMs = await $.clock.now()
+  await loadRematches($)
+  const tower = await loadTower($)
+  const all = rematchesAll()
+  const open = rematchesToday()
+  const next = tower.run ? towerAt(tower.run, tower.run.streak) : null
+  return { level: rematchLevel(topLevel()), all, open, done: all.filter((g) => !open.includes(g)), tower, next }
+}
+
+// The challenges in lines, for a terminal
+export function challengeLines(view) {
+  if (!view) return []
+  const rematches = view.all.length === 0
+    ? t("Rematches: a leader you beat takes one, once a day; the Plateau's once you are Champion.")
+    : view.open.length === 0
+      ? t('Rematches: every one won today. Back tomorrow.')
+      : t('Rematches today, at Lv. {level}: {trainers}. /pokemon rematch <name>.', { level: view.level, trainers: andList(view.open.map(titled)) })
+  const tower = view.next
+    ? t('Battle Tower: a streak of {n} on, {trainer} next at Lv. {level}. /pokemon tower, or tower leave. Best {best}.', { n: view.tower.run.streak, trainer: titled(view.next), level: view.next.team[0][1], best: view.tower.best })
+    : t('Battle Tower: best streak {best} in {runs} runs. /pokemon tower starts a run.', { best: view.tower.best, runs: view.tower.runs })
+  return ['', '⚔️ ' + rematches, '🗼 ' + tower]
+}
+
+// The rematches and the Tower as last saved by any session
+export async function loadRematches($) {
+  S.rematches = rematchesOf(await $.store.get('rematches'))
+  return S.rematches
+}
+export async function loadTower($) {
+  S.tower = towerOf(await $.store.get('tower'))
+  return S.tower
+}
+
+// Why a challenge can't be had: Cozy mode setting it aside with the gyms, or its level not reached
+const shutNow = (feature) => (S.cozy ? cozyAside('Gyms') : !isOpen(feature) ? shutReply(feature) : null)
+
+// The trainers a rematch is had with, and those of them open today, not won against yet today
+export const rematchesAll = () => rematchable(S.gyms, S.leagueRoster, S.league.fame.length > 0)
+const towerAt = (run, n) => towerTrainer(run, n, rematchesAll())
+export const rematchesToday = () => rematchesAll().filter((g) => S.rematches[g.key]?.day !== dayKey(S.nowMs))
+
+// Whether a challenge waits for you: a Battle Tower run on. The rematches open today wait
+// unmarked, as they come every day.
+export const challengeWaits = () => !S.cozy && isOpen('tower') && Boolean(S.tower.run)
+
+// /pokemon rematch lists the trainers open today, and rematch <name> takes one on
+export async function rematchCommand($, wanted) {
+  const shut = shutNow('rematch')
+  if (shut) return shut
+  S.nowMs = await $.clock.now()
+  await loadGyms($)
+  await loadLeague($)
+  await loadRoster($)
+  await loadRematches($)
+  const all = rematchesAll()
+  if (all.length === 0) return { text: t("No rematch yet: a gym's leader is open to one once you have their badge, and the Plateau's once you are Champion.") }
+  const open = rematchesToday()
+  const level = rematchLevel(topLevel())
+  if (!wanted) {
+    if (open.length === 0) return { text: t('You had every rematch today. Come back tomorrow.') }
+    return { text: t('Rematches open today, their mons fully evolved at Lv. {level}: {trainers}. /pokemon rematch <name> takes one on.', { level, trainers: andList(open.map(titled)) }) }
+  }
+  const name = wanted.toLowerCase()
+  const trainer = all.find((g) => g.key === name || g.leader.toLowerCase() === name || g.leader.toLowerCase().endsWith(' ' + name))
+  if (!trainer) return { text: t('No rematch with "{name}". /pokemon rematch lists the ones open today.', { name: wanted }) }
+  if (!open.includes(trainer)) return { text: t('You won your rematch with {trainer} today. Come back tomorrow.', { trainer: titled(trainer) }) }
+  const challenger = rematchOf(trainer, level)
+  const why = cantBattle(challenger.team)
+  if (why) return why
+  S.challenger = challenger
+  sendOut($, challenger)
+  return { text: t('A rematch! {trainer}: “{words}” Their mons are at Lv. {level}.', { trainer: titled(challenger), words: t(trainer.says), level }) }
+}
+
+// A rematch won: the day's kept, so it's open again tomorrow, and an item
+export async function winRematch($, gym) {
+  S.wild = null
+  showMoment(gym, true)
+  callTrainerScene('highfive')
+  const now = await $.clock.now()
+  const saved = await loadRematches($)
+  if (saved[gym.rematch]?.day === dayKey(now)) {
+    toast($, t('You won the rematch with {trainer} again, but it was won today already, in another session.', { trainer: titled(gym) }))
+    panesChanged()
+    return
+  }
+  S.rematches = { ...saved, [gym.rematch]: { day: dayKey(now), wins: (saved[gym.rematch]?.wins ?? 0) + 1 } }
+  await $.store.set('rematches', S.rematches)
+  toast($, t('You won the rematch with {trainer}!', { trainer: titled(gym) }) + ' 🏆')
+  callBuddy('cheer')
+  note($, 'gym', t('Won a rematch with {trainer}, with {name}', { trainer: titled(gym), name: nameOf(S.mon) }), S.mon)
+  await giveItem($, dropFor('gym', 'common', Math.random), t('from {trainer}', { trainer: titled(gym) }))
+  panesChanged()
+  $.ui.invalidate('ui.render')
+}
+
+// /pokemon tower takes on the Tower's next battle, starting a run where none is on, and tower
+// leave ends the run between battles, its streak kept
+export async function towerCommand($, words) {
+  const shut = shutNow('tower')
+  if (shut) return shut
+  await loadGyms($)
+  await loadLeague($)
+  await loadRoster($)
+  const tower = await loadTower($)
+  if (words === 'leave') return leaveTower($, tower)
+  if (words) return { text: t('/pokemon tower takes on the next battle, and /pokemon tower leave ends your run between battles.') }
+  const run = tower.run ?? { seed: Math.floor(Math.random() * 0x7fffffff), start: towerStart(topLevel()), streak: 0 }
+  const challenger = towerAt(run, run.streak)
+  const why = cantBattle(challenger.team)
+  if (why) return why
+  if (!tower.run) {
+    S.tower = { ...tower, run }
+    await $.store.set('tower', S.tower)
+  }
+  S.challenger = challenger
+  sendOut($, challenger)
+  return { text: t('Battle Tower, battle {n}! {trainer}: “{words}” Their mons are at Lv. {level}.', { n: run.streak + 1, trainer: titled(challenger), words: t(challenger.says), level: challenger.team[0][1] }) }
+}
+
+async function leaveTower($, tower) {
+  if (S.wild?.gym && S.challenger?.tower !== undefined) return { text: t('Finish the battle first, or give it up with /pokemon run.') }
+  if (!tower.run) return { text: t("You aren't in the Battle Tower. /pokemon tower starts a run.") }
+  const streak = tower.run.streak
+  await endTowerRun($)
+  return { text: t('You leave the Battle Tower with a streak of {n}.', { n: streak }) }
+}
+
+// A Tower battle won: the streak goes on, the best kept, and every TOWER_PRIZE_EVERY wins an item
+export async function winTower($, gym) {
+  S.wild = null
+  showMoment(gym, true)
+  const tower = await loadTower($)
+  if (!foughtNow(tower, gym)) {
+    toast($, t('You beat {trainer}, but that Battle Tower run went on in another session.', { trainer: titled(gym) }))
+    panesChanged()
+    return
+  }
+  const streak = tower.run.streak + 1
+  const best = streak > tower.best
+  S.tower = { ...tower, best: Math.max(tower.best, streak), run: { ...tower.run, streak } }
+  await $.store.set('tower', S.tower)
+  toast($, t('You beat {trainer}! Battle Tower: {n} wins in a row.', { trainer: titled(gym), n: streak }) + (best ? ' ' + t('A new best!') : '') + ' ' + t('/pokemon tower for the next.'))
+  callBuddy('cheer')
+  if (streak % TOWER_PRIZE_EVERY === 0) await giveItem($, dropFor('gym', 'common', Math.random), t('for {n} wins in a row in the Battle Tower', { n: streak }))
+  panesChanged()
+  $.ui.invalidate('ui.render')
+}
+
+// Whether the run as saved is the one a battle was fought in, at that battle still, as another
+// session may have ended it, started another, or fought the battle meanwhile
+const foughtNow = (tower, gym) => tower.run?.seed === gym.seed && tower.run.streak === gym.tower
+
+// The run over, lost, given up, or left: its streak noted, the best kept, a run more counted. A
+// battle's end, gym given, ends only the run it was fought in.
+export async function endTowerRun($, gym = null) {
+  const tower = await loadTower($)
+  if (!tower.run || (gym && !foughtNow(tower, gym))) return
+  const streak = tower.run.streak
+  S.tower = { best: Math.max(tower.best, streak), runs: tower.runs + 1, run: null }
+  await $.store.set('tower', S.tower)
+  note($, 'gym', t('Battle Tower: a streak of {n}', { n: streak }), S.mon)
+  panesChanged()
+}

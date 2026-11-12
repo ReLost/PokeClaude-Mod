@@ -367,4 +367,6 @@ export const PL_REST = {
   // An unlock's name in the toast, the journal, and its reward: a ribbon, and a Type Medal at its tier
   '{ribbon} Ribbon': 'wstęga {ribbon}',
   '{tier} {type} Medal': (v) => ({ Bronze: 'brązowy', Silver: 'srebrny', Gold: 'złoty' }[v.tier] ?? v.tier) + ' medal typu ' + typePl(v.type, 'of'),
+  // The full moon's night in the Journal
+  'A full moon tonight. Clefairy and Jigglypuff come out under it.': 'Dziś pełnia. Clefairy i Jigglypuff wychodzą w jej świetle.',
 }

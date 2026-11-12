@@ -110,14 +110,11 @@ export function drawScene(elements, e, site) {
     return elements.Image({ key: 'hearts', source, columns: STAT_ICONS, rows: 1, alt: iconsFor(key) })
   }
   const level = Text({ dimColor: true, children: [levelLine()] })
-  // A Lucky Egg's or Soothe Bell's turns left, a line each under the level while it works on
-  // the mon on show; Cozy mode, setting items aside, pauses them
-  const boosts = S.cozy
-    ? []
-    : [
-        ...(S.luckyTurns > 0 ? [Text({ dimColor: true, children: ['🥚 ' + S.luckyTurns] })] : []),
-        ...(S.sootheTurns > 0 ? [Text({ dimColor: true, children: ['🔔 ' + S.sootheTurns] })] : []),
-      ]
+  // The turns left of a boost, a line each under the level while it works on the mon on show:
+  // rested after a compact, then a Lucky Egg's and a Soothe Bell's, which Cozy mode, setting
+  // items aside, pauses. A green ↑ by each says it's a boost, a plain one a column wide anywhere.
+  const boostLine = (icon, turns) => (turns > 0 ? [Text({ dimColor: true, children: [icon, Text({ color: 'success', children: ['↑'] }), ' ' + turns] })] : [])
+  const boosts = [...boostLine('💤', S.restedTurns), ...(S.cozy ? [] : [...boostLine('🥚', S.luckyTurns), ...boostLine('🔔', S.sootheTurns)])]
   let corner
   S.drawnImage = false
   if (isGone(S.mon)) {

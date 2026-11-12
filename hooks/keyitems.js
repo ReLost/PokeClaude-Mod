@@ -40,7 +40,18 @@ export const KEY_ITEMS = {
   itemfinder: { name: 'Itemfinder', earned: () => S.caughtCount >= 30, when: 'at 30 species caught', does: "Pickup finds something every 30 turns, not 50, and a place's own item one time in two" },
   repel: { name: 'Super Repel', earned: () => S.caughtCount >= 50, when: 'at 50 species caught', does: 'A wild mon of a species you have is passed over one time in two, so new ones come more' },
   safari: { name: 'Safari Pass', earned: () => badges() >= 5, when: 'with the fifth badge', does: "The Safari Zone's rarest mons come on its days" },
-  bicycle: { name: 'Bicycle', earned: () => S.streakBest >= 15, when: 'at a 15-day streak', does: 'Wild mons come every 15 to 30 minutes of work, not 20 to 40' },
+  // Professor Oak tells it on its own as it comes, with how to put it away
+  bicycle: {
+    name: 'Bicycle',
+    earned: () => S.streakBest >= 15,
+    when: 'at a 15-day streak',
+    does: 'Wild mons come every 15 to 30 minutes of work, not 20 to 40',
+    oak: {
+      show: { key: 'open-settings', label: '⚙ Open Settings' },
+      says: "The Bicycle is yours, for your 15-day streak! On it, wild mons come every 15 to 30 minutes of work, not 20 to 40, and once an afternoon you ride it across the scene. Rather walk? Settings puts it away, and brings it back.",
+      term: "The Bicycle is yours, for your 15-day streak! On it, wild mons come every 15 to 30 minutes of work, not 20 to 40, and once an afternoon you ride it across the scene. Rather walk? /pokemon bicycle off puts it away, and on brings it back.",
+    },
+  },
   scope: { name: 'Silph Scope', earned: () => isWon(S.story, 'hideout'), when: 'from the Rocket Hideout', does: 'Shows what the ghosts at the Pokémon Tower are' },
 }
 // A key item held and at work, never in Cozy mode

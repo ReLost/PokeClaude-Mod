@@ -1,8 +1,8 @@
 import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, BAND, paints, run, startedWith, toastsOf } from '../tests/helpers.ts'
 import { WILD, wildWith } from './dex.js'
-import { mapSvg } from './map-art.js'
-import { placeDetails } from './ahead.js'
+import { mapSpots, mapSvg } from './map-art.js'
+import { foggedDetails, placeDetails } from './ahead.js'
 import { nextPlaceIndex, placeLine, ROADS, ROUTES, routeFor, wildPool } from './routes.js'
 import { sceneryStamp } from './scenery.js'
 import { S } from './state.js'
@@ -133,4 +133,31 @@ test("a place's card tells its mons, caught ticked and seen named, and when the 
   expect(mapSvg(dex, { today: 0, picked: 3 })).toContain('stroke="#ffffff"')
   expect(mapSvg(dex, { today: 0 })).not.toContain('stroke="#ffffff"')
   S.route = null
+})
+
+test('the map keeps places not worked at yet under fog, their names hidden and the roads between them faint, today\'s clear', () => {
+  const known = (i: number) => i === 0
+  const svg = mapSvg({}, { today: 3, known })
+  // Pallet Town worked at and Viridian Forest today's are named; the rest are under fog
+  expect(svg).toContain(ROUTES[0].name)
+  expect(svg).toContain(ROUTES[3].name)
+  expect(svg).not.toContain(ROUTES[5].name.replace(/'/g, '&#39;'))
+  expect(svg.match(/>\?\?\?</g)).toHaveLength(ROUTES.length - 2)
+  expect(svg.match(/fill="#9a9ab0" opacity="0.45"/g)).toHaveLength(ROUTES.length - 2)
+  const clearName = (name: string) => [0, 3].includes(ROUTES.findIndex((p) => p.name === name))
+  expect(svg.match(/<line [^>]*opacity="0.3"/g)).toHaveLength(ROADS.filter(([a, b]) => !clearName(a) && !clearName(b)).length)
+  // Every place worked at, no fog is left
+  expect(mapSvg({}, { today: 3 })).not.toContain('???')
+})
+
+test("a place under fog is unnamed under the pointer too", () => {
+  const spots = mapSpots((i: number) => i === 0)
+  expect(spots[0].name).toBe(ROUTES[0].icon + ' ' + ROUTES[0].name)
+  expect(spots.slice(1).every((spot) => spot.name === '???')).toBe(true)
+})
+
+test("a place under fog keeps its name and mons off its card, telling only when the journey comes there", () => {
+  Object.assign(S, { cozy: false, nowMs: 0, errands: {}, route: { index: 0, day: '1970-01-01' } })
+  expect(foggedDetails(5)).toEqual({ title: '???', caught: 'Under fog: not worked at yet.', missing: 'Work a day there to see what lives there.', complete: false, notes: ['The journey comes here in 5 days of work.'] })
+  expect(foggedDetails(1).notes).toEqual(['The journey comes here the next day of work.'])
 })

@@ -115,7 +115,7 @@ test('a Lucky Egg doubles the XP of the next turns, and the stats and the pane c
   expect(saved.lucky).toBe(19)
   expect(await run($, 'stats')).toContain('\n  Lucky Egg   Double the XP for 19 more turns\n')
   // The turns left show under the mon's level in the pane
-  expect(await shown()).toContain('"🥚 19"')
+  expect(await shown()).toMatch(/"🥚",[^↑]{0,80}"success"[^↑]{0,40}"↑"[^9]{0,20}" 19"/)
 })
 
 test('an Everstone held keeps a mon from evolving until it is taken back', { timeoutMs: 60000 }, async ($, on) => {
