@@ -8,12 +8,12 @@ import { birthdayPicker, welcomeLine, welcomeScreen } from './welcome.js'
 import { S } from '../state.js'
 import { nameOf } from '../records.js'
 import { BAND_DRAW, drawTimed } from './drawperf.js'
-import { backButtons, gymLeaderLine, gymLeaderRow, gymTrainerRow, LEADER_ROWS, shownTrainerKey, switchPick, trainerRowRows, trainerTeamRows } from './gyms.js'
+import { backButtons, gymLeaderLine, trainerStripRow, trainerBigRow, LEADER_ROWS, shownTrainerKey, switchPick, trainerRowRows, trainerTeamRows } from './gyms.js'
 import { nextUpButtons } from './league.js'
 import { PANE_ID, readTab, sceneMoved } from './panes.js'
 import { frameDrawn, readFrame } from './blitting.js'
 import { probeDraw } from './probe.js'
-import { clientsBusyLine, BAND_BUTTON, battleButtons, focusButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, OAK_BUTTON, PANE_BUTTON, UNFOLD_BUTTON, bandCard, battleButtonsColumns, buttonsClient, careButtons, evolveButtons, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots } from './buttons.js'
+import { clientsBusyLine, BAND_BUTTON, battleButtons, focusButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, OAK_BUTTON, PANE_BUTTON, UNFOLD_BUTTON, bandCard, battleButtonsColumns, buttonsClient, careButtons, careColumn, evolveButtons, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots } from './buttons.js'
 import { bandLeft, cardRoom } from './bandfit.js'
 import { bagNow } from './bag.js'
 import { drawErrandRow, errandRows, sizeOak } from './errandpane.js'
@@ -44,9 +44,9 @@ function gymSide(elements, bag, compact = false, big = false) {
   const coming = nextUpButtons(bag, compact)
   const nextUp = [...coming, ...(coming.length > 0 ? [] : backs)].map((b) => (compact ? b : { ...b, frame: b.key === 'gym-challenge' || b.key === 'tower-next' ? FRAME_GOLD : FRAME_GREY }))
   const client = pick ? buttonsClient(elements, 'gym-switch', [{ key: 'gym-switch-' + pick, label: label() }]) : nextUp.length > 0 ? buttonsClient(elements, 'gym-next', nextUp) : null
-  if (big) return { leader: [], button: [], framed: false, row: gymTrainerRow(elements, client ? [client] : []) }
+  if (big) return { leader: [], button: [], framed: false, row: trainerBigRow(elements, client ? [client] : []) }
   const button = client ? [elements.Box({ paddingLeft: compact ? 1 : 2, flexShrink: 0, children: [client] })] : []
-  return { leader: gymLeaderRow(elements, compact), button, framed: !pick && nextUp.length > 0 && !compact, row: [] }
+  return { leader: trainerStripRow(elements, compact), button, framed: !pick && nextUp.length > 0 && !compact, row: [] }
 }
 
 export function registerScreen(on) {
@@ -72,6 +72,7 @@ export function registerScreen(on) {
     let drawStarted = Date.now()
     const elements = $.ui.resolve(e)
     const careButton = e.surface === 'desktop' ? careButtons(elements) : undefined
+    const careColumnOf = e.surface === 'desktop' ? careColumn(elements) : undefined
     const touchSpot = e.surface === 'desktop' ? touchSpots(elements, true) : undefined
     // The terminal's band has no room of its own for the Egg or a present, so they're drawn in
     // the scene; the desktop's stands them at the band's left end, with their buttons
@@ -114,7 +115,7 @@ export function registerScreen(on) {
     // Until a partner is chosen the band says how to choose one in place of the scene
     const corner = S.choosing
       ? [welcomeLine(elements)]
-      : drawScene(elements, e, { maxRows: e.props.maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), careButton, touchSpot, metersColumns, ...card })
+      : drawScene(elements, e, { maxRows: e.props.maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), careButton, careColumn: careColumnOf, touchSpot, metersColumns, ...card })
     const { Box } = elements
     const toPane = desktop ? [buttonsClient(elements, 'to-pane', toPaneButtons)] : []
     const nextAsked = Date.now()
@@ -170,6 +171,7 @@ export function registerScreen(on) {
     // On the desktop the pane's image fills its width, so the mon grows and shrinks with it
     const desktop = e.surface === 'desktop'
     const careButton = desktop ? careButtons(elements) : undefined
+    const careColumnOf = desktop ? careColumn(elements) : undefined
     const touchSpot = desktop ? touchSpots(elements) : undefined
     // An Egg ready to hatch waits for its button
     const ready = desktop && S.egg?.ready && !S.hatching
@@ -233,7 +235,7 @@ export function registerScreen(on) {
     const maxRows = e.props.scroll.bodyRows - (desktop ? FOCUS_ROWS + focusRow.length : 0) - busy.length - (unfolded ? topRowRows() : 0) - todayRows(today) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS + (gym.framed ? FRAME_ROWS : 0) : 0) - (big ? 1 + S.trainerRows : 0)
     // An evolution the mon is ready for that waits for you has its button under the mon's meters
     const evolveButton = desktop ? evolveButtons(elements, await bagNow($), true) : null
-    const site = { maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), fill: desktop, careButton, touchSpot, hatchButton, openButton, evolveButton }
+    const site = { maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), fill: desktop, careButton, careColumn: careColumnOf, touchSpot, hatchButton, openButton, evolveButton }
     const corner = drawScene(elements, e, site)
     // Each buddy gets a row of its own under the scene while the pane has room for it
     const buddies = drawBuddies(elements, e, site)

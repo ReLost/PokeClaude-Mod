@@ -12,14 +12,15 @@ import { inBox, isGone } from '../status.js'
 import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { metAt, plural, shortDate } from '../texts.js'
+import { archiveOf } from '../archive.js'
 import { changeBag, giveItem } from './bag.js'
 import { withItem } from '../items.js'
 import { caughtCountOf, isCaught, LEGENDARY } from '../dex.js'
+import { focusOn } from '../focus.js'
 import { oakTells } from './guide.js'
-import { claimed } from './saving.js'
 import { logOnce } from './errors.js'
 import { note } from './journaling.js'
-import { freshen, saveRecords } from './saving.js'
+import { claimed, freshen, saveRecords } from './saving.js'
 import { toast } from './toasts.js'
 import { t } from '../i18n.js'
 
@@ -71,11 +72,12 @@ export function stepAnniversaries($) {
   if (today === S.anniversariesOn) return
   S.anniversariesOn = today
   S.cakeDue = false
-  // The journey's first: its day is the day you met your first mon, so the mon's own
-  // anniversary falls with it, and the cake it calls stands for both
+  // The journey's first, as its cake stands for the mon's own, but each on its own footing:
+  // one that cannot be told must not take the day's others with it
   celebrateJourney($)
-    .then(() => celebrate($))
     .catch((err) => logOnce($, err))
+    .then(() => celebrate($).catch((err) => logOnce($, err)))
+    .then(() => celebrateLevel($).catch((err) => logOnce($, err)))
 }
 
 // The journey's own anniversary, once a year by one session: a buddy's cake, Professor Oak's
@@ -95,6 +97,27 @@ async function celebrateJourney($) {
   if (S.cozy) return
   await changeBag($, (bag) => withItem(bag, 'Rare Candy', JOURNEY_GIFT))
   toast($, '🎁 ' + t('{n} Rare Candies for the anniversary of your journey!', { n: JOURNEY_GIFT }))
+}
+
+// A year to the day since a Trainer level was reached, as the archive wrote it down: Professor
+// Oak says so once, the highest such level if two fall together. Cozy mode, which leaves the
+// Work rhythm section out, hears nothing of it.
+// Not to be confused with guide.js's own LEVEL_NEWS, which is what a Trainer level unlocks
+export const LEVEL_YEAR_NEWS = 'level-year:'
+async function celebrateLevel($) {
+  if (S.cozy || focusOn()) return
+  const { reached } = archiveOf(await $.store.get('archive'))
+  const year = new Date(S.nowMs).getFullYear()
+  const due = Object.entries(reached)
+    .map(([level, day]) => ({ level: Number(level), years: yearsOn(Date.parse(day + 'T12:00:00'), S.nowMs) }))
+    .filter((one) => one.years > 0)
+    .sort((a, b) => b.level - a.level)[0]
+  if (!due) return
+  const told = await $.store.get('levelYears')
+  const kept = told && typeof told === 'object' && !Array.isArray(told) ? told : {}
+  if (kept[due.level] === year || !(await claimed($, 'levelYearClaim'))) return
+  await $.store.set('levelYears', { ...kept, [due.level]: year })
+  await oakTells($, LEVEL_YEAR_NEWS + due.level + ':' + due.years)
 }
 
 // Professor Oak's sum of the journey so far, as news: the years, answered turns, kinds caught,

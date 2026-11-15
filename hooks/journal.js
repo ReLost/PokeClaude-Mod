@@ -3,6 +3,7 @@ import { displayName } from './names.js'
 import { pagesWithin } from './pages.js'
 import { ROUTES } from './routes.js'
 import { pad2, shortDate } from './texts.js'
+import { MAP_FIELDS, MAX_FIELDS } from './periods.js'
 import { t } from './i18n.js'
 
 // The journal: what happened to your mons, kept in the store, oldest first, JOURNAL_MAX
@@ -74,11 +75,21 @@ export function journalDays(entries, now) {
 export const dayKey = (at) => new Date(at).getFullYear() + '-' + pad2(new Date(at).getMonth() + 1) + '-' + pad2(new Date(at).getDate())
 export const tallyFor = (saved, at) =>
   saved && typeof saved === 'object' && saved.day === dayKey(at) ? saved : { day: dayKey(at), turns: 0, caught: 0, hatched: 0, evolved: 0, levels: {} }
-const MAP_FIELDS = ['levels', 'tools', 'projects', 'specials', 'together', 'places', 'hours', 'kinds']
+// Not counts but marks of the day: when its work began, the earliest of them, and when it last
+// went on, the latest, whatever order the turns of several sessions settle in. The day's span,
+// from the one to the other, is worked out as the day folds.
+const FIRST_FIELD = 'firstAt'
+const LAST_FIELD = 'lastAt'
 export const withTally = (tally, field, name, count) =>
-  MAP_FIELDS.includes(field)
-    ? { ...tally, [field]: { ...tally[field], [name]: (tally[field]?.[name] ?? 0) + count } }
-    : { ...tally, [field]: (tally[field] ?? 0) + count }
+  field === FIRST_FIELD
+    ? { ...tally, [field]: Number.isFinite(tally[field]) ? Math.min(tally[field], count) : count }
+    : field === LAST_FIELD
+      ? { ...tally, [field]: Number.isFinite(tally[field]) ? Math.max(tally[field], count) : count }
+      : MAX_FIELDS.includes(field)
+        ? { ...tally, [field]: Math.max(Number(tally[field]) || 0, Number(count) || 0) }
+      : MAP_FIELDS.includes(field)
+        ? { ...tally, [field]: { ...tally[field], [name]: (tally[field]?.[name] ?? 0) + count } }
+        : { ...tally, [field]: (tally[field] ?? 0) + count }
 
 // A count and its word in the language picked, like "1 turn" or "3 turns", as texts.js's plural
 export const counted = (n, word) => t('{n} ' + word + (n === 1 ? '' : 's'), { n })

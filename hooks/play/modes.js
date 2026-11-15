@@ -17,7 +17,7 @@ import { t } from '../i18n.js'
 export function modeBusy() {
   if (S.evolving) return t('Wait for {name} to finish evolving.', { name: nameOf(S.mon) })
   if (S.hatching) return t('Wait for the Egg to finish hatching.')
-  if (S.wild?.gym) return t('Finish the battle with the trainer first, or give it up with /pokemon run.')
+  if (S.wild?.trainer) return t('Finish the battle with the trainer first, or give it up with /pokemon run.')
   if (S.rocketMotto) return t('Wait for Team Rocket to finish their motto.')
   if (S.opening || S.opened) return t('Wait for the present to finish opening.')
   return null
@@ -46,7 +46,7 @@ export async function applyMode($) {
   S.presents = S.cozy ? [] : presentsOf(await $.store.get('presents'))
   // Cozy set by another session ends a gym battle here quietly, a Plateau run kept as it was,
   // and a story beat fought here free for another session again
-  if (S.cozy && S.wild?.gym) {
+  if (S.cozy && S.wild?.trainer) {
     S.wild = fleeingWild(S.wild, wildAt())
     await endFight($)
   }

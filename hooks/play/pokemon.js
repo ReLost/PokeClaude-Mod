@@ -52,7 +52,7 @@ import { challengeView, rematchCommand, towerCommand } from './challenges.js'
 import { loadLeague } from './league.js'
 import { giftCommand, redeemCommand } from './gifting.js'
 import { tradeCommand } from './trading.js'
-import { binRelease, takeBackCommand } from './releasing.js'
+import { binRelease, keepSake, takeBackCommand } from './releasing.js'
 import { changeBag } from './bag.js'
 import { mapCommand, placeCommand, travelCommand } from './routing.js'
 import { guideCommand, noteWords, oakNotesOf, withIntro } from './guide.js'
@@ -205,7 +205,7 @@ async function answerCommand($, e) {
     return throwBall($)
   } else if (asked === 'run') {
     if (!S.wild || S.wild.phase === 'fleeing') return { text: t("There's no wild Pokémon here.") }
-    if (S.wild.gym) return forfeitGym($)
+    if (S.wild.trainer) return forfeitGym($)
     fleeWild($, true)
     return { text: t('Got away safely!') }
   } else if ((asked === 'fish' || asked.startsWith('fish ')) && (reply = await fishCommand($, asked.slice('fish'.length).trim()))) {
@@ -782,7 +782,7 @@ async function focusCommand($, typed) {
 // backedUp, the save was backed up already, as uncatch does once for all it releases
 async function releaseMon($, wanted, backedUp = false) {
   // A leader's, a rival's, or Team Rocket's battle under way, not a wild's
-  if (wanted === S.mon && S.wild?.gym && S.wild.phase !== 'fleeing') return { text: t('Not now, {name} is in the middle of a battle.', { name: nameOf(S.mon) }) }
+  if (wanted === S.mon && S.wild?.trainer && S.wild.phase !== 'fleeing') return { text: t('Not now, {name} is in the middle of a battle.', { name: nameOf(S.mon) }) }
   if (MONS.includes(wanted)) {
     if (!backedUp) await backUp($).catch((err) => logOnce($, err))
     await freshen($, [wanted])
@@ -803,6 +803,8 @@ async function releaseMon($, wanted, backedUp = false) {
   if (held && !left) await changeBag($, (bag) => withItem(bag, 'Everstone'))
   // In the bin before it leaves the box
   const binned = kept ? await binRelease($, wanted, kept) : false
+  // Kept on the card whether the bin took it or not: it has left the box either way
+  if (kept) await keepSake($, wanted, kept).catch((err) => logOnce($, err))
   // As releaseCommand left it, whatever a fresh read meanwhile brought back
   if (left) S.stats[wanted] = left
   else delete S.stats[wanted]

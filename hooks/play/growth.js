@@ -120,8 +120,8 @@ export async function announceUnlocks($) {
   // Old badges kept as unlocks are saved under their ribbons' names
   const known = Array.isArray(saved) ? renamedUnlocks(saved) : saved
   const renamed = Array.isArray(known) && known.some((name, i) => name !== saved[i])
-  const save = {}
-  for (const key of RECORD_KEYS) save[key] = await $.store.get(key)
+  const values = await Promise.all(RECORD_KEYS.map((key) => $.store.get(key)))
+  const save = Object.fromEntries(RECORD_KEYS.map((key, i) => [key, values[i]]))
   const now = unlocksOf(save)
   const fresh = Array.isArray(known) ? now.filter((name) => !known.includes(name)) : []
   if (Array.isArray(known) && fresh.length === 0 && !renamed) return

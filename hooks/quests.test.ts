@@ -2,6 +2,8 @@ import { test, expect } from '../tests/kit.ts'
 import { bashTools, run, startedWith, working } from '../tests/helpers.ts'
 import { ITEMS } from './items.js'
 import { questsAfter, questsText, rolledQuests } from './quests.js'
+import { runsOf, takeRuns } from './play/callruns.js'
+import { S } from './state.js'
 
 const quest = (kind: string, extra: Record<string, any> = {}) => ({ kind, goal: 1, done: 0, ...extra })
 const day = (...list: any[]) => ({ day: '1970-01-01', list })
@@ -88,6 +90,106 @@ test('a failed call starts the clean run over, while a turn that works moves it 
   await $.tool.call({ tool: 'Bash', command: 'false' })
   await clock.advance(100)
   expect(saved.quests.list[0].done).toBe(0)
+})
+
+test('the runs of calls and the work without a failed call, kept for the day and where they stand', async ($, hooks) => {
+  hooks('turn.complete', () => ({ text: '' }))
+  hooks('turn.start', ($, e) => ({ turnId: e.turnId }))
+  bashTools($, hooks)
+  const saved: Record<string, any> = {}
+  const { clock } = await startedWith($, hooks, saved, 0)
+  const turn = async (id: string, commands: string[], durationMs: number) => {
+    await $.turn.start({ text: 'go', turnId: id })
+    for (const command of commands) await $.tool.call({ tool: 'Bash', command })
+    await $.turn.complete({ turnId: id, answer: 'ok', durationMs, isAborted: false, reason: 'answer' })
+    // The counts are gathered, and go in a moment after
+    await clock.advance(3000)
+  }
+  // Three through, two failed, one you turned down, which ends neither run, and one through
+  await turn('t1', ['ls', 'ls', 'ls', 'false', 'false', 'refused', 'ls'], 60000)
+  expect(saved.day.bestOkRun).toBe(3)
+  expect(saved.day.bestFailRun).toBe(2)
+  // Kept by the session that made them, so another session open beside it never writes over them
+  const runs = () => Object.values(saved.callRuns).map((r: any) => ({ ok: r.ok, fail: r.fail }))
+  expect(runs()).toEqual([{ ok: 1, fail: 0 }])
+  // The turn had a failed call, so its work does not count as work without one
+  expect(saved.day.bestCleanMs).toBe(0)
+  // The next turn carries the run on from where it stood, past the best so far, and its work,
+  // with no failed call, counts
+  await turn('t2', ['ls', 'ls', 'ls'], 120000)
+  expect(saved.day.bestOkRun).toBe(4)
+  expect(saved.day.bestCleanMs).toBe(120000)
+  await turn('t3', ['ls'], 30000)
+  expect(saved.day.bestCleanMs).toBe(150000)
+  // And a failed call starts the work over, the best it reached kept
+  await turn('t4', ['false'], 10000)
+  expect(saved.day.bestCleanMs).toBe(150000)
+  expect(runs()).toEqual([{ ok: 0, fail: 1 }])
+})
+
+test('a run kept by each session apart, and a session starting takes up the one that ended a turn last', () => {
+  // A run saved before runs were kept by session stands as one of no session, the oldest
+  expect(runsOf({ ok: 7, fail: 0 })).toEqual({ before: { ok: 7, fail: 0, at: 0 } })
+  // Broken entries are dropped, sound ones kept with when they were written
+  expect(runsOf({ a: { ok: 3, fail: 0, at: 5 }, b: { ok: -1, fail: 0 }, c: 'x' })).toEqual({ a: { ok: 3, fail: 0, at: 5 } })
+  expect(runsOf(null)).toEqual({})
+})
+
+test('a session takes up its own run, or else the last of a session no longer open, never one still going', async () => {
+  const now = 10 * 60 * 1000
+  const take = async (me: string, callRuns: unknown, sessions: unknown) => {
+    const data: Record<string, unknown> = { callRuns, sessions }
+    const $ = {
+      store: { get: async (key: string) => data[key] ?? null, set: async () => {} },
+      clock: { now: async () => now },
+      session: { id: async () => me },
+    }
+    const was = { okRun: S.okRun, failRun: S.failRun, okRunPeak: S.okRunPeak, failRunPeak: S.failRunPeak, runsTaken: S.runsTaken, markId: S.markId }
+    try {
+      Object.assign(S, { runsTaken: false, markId: null })
+      await takeRuns($ as any)
+      return S.okRun
+    } finally {
+      Object.assign(S, was)
+    }
+  }
+  const runs = { a: { ok: 40, fail: 0, at: now - 1000 }, b: { ok: 7, fail: 0, at: now - 5000 } }
+  // Its own run first, as a reload of the same session carries straight on
+  expect(await take('b', runs, {})).toBe(7)
+  // A new session: the latest run of a session no longer open
+  expect(await take('c', runs, {})).toBe(40)
+  // Session a is still open, so its run is never forked into a second line of work
+  expect(await take('c', runs, { a: { at: now - 20 * 1000, place: 'x' } })).toBe(7)
+  // A mark too old counts for a session gone
+  expect(await take('c', runs, { a: { at: now - 5 * 60 * 1000, place: 'x' } })).toBe(40)
+})
+
+test('what every turn cost goes into the day: its marks, its tokens and model, how it ended, how its calls went', async ($, hooks) => {
+  hooks('turn.complete', () => ({ text: '' }))
+  hooks('turn.start', ($, e) => ({ turnId: e.turnId }))
+  bashTools($, hooks)
+  const saved: Record<string, any> = {}
+  const { clock } = await startedWith($, hooks, saved, 0)
+  const usage = { model: 'claude-opus-5-5', input_tokens: 100, output_tokens: 50, cache_read_input_tokens: 4000, cache_creation_input_tokens: 600 }
+  await clock.advance(60000)
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  for (const command of ['ls', 'false']) await $.tool.call({ tool: 'Bash', command })
+  await $.turn.complete({ turnId: 't1', answer: 'ok', durationMs: 20000, isAborted: false, reason: 'answer', usage })
+  await clock.advance(3000)
+  // A turn you stop is work and cost too, counted with the rest
+  await $.turn.start({ text: 'again', turnId: 't2' })
+  await $.turn.complete({ turnId: 't2', answer: '', durationMs: 5000, isAborted: true, reason: 'aborted', usage })
+  await clock.advance(3000)
+  expect(saved.day.tokensIn).toBe(200)
+  expect(saved.day.tokensOut).toBe(100)
+  expect(saved.day.tokensCache).toBe(8000)
+  expect(saved.day.tokensCacheWrite).toBe(1200)
+  expect(saved.day.models).toEqual({ 'claude-opus-5-5': 2 })
+  expect(saved.day.ends).toEqual({ answer: 1, aborted: 1 })
+  expect(saved.day.calls).toEqual({ done: 1, failed: 1 })
+  // The span runs from when the first turn began to when the last ended, the work of both under it
+  expect(saved.day.lastAt - saved.day.firstAt).toBeGreaterThanOrEqual(20000)
+  expect(saved.day.spanWorkMs).toBe(25000)
 })
 
 test('/pokemon quests off stops the quests, and on starts them again', async ($, hooks) => {

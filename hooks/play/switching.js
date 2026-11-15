@@ -15,7 +15,7 @@ import { S } from '../state.js'
 import { inBox, isFainted, isGone } from '../status.js'
 import { dropEvolution } from './evolving.js'
 import { fleeWild } from './battling.js'
-import { endGym } from './gyms.js'
+import { endTrainerBattle } from './gyms.js'
 import { fetchWithin, roomToFetch } from './fetching.js'
 import { panesChanged } from './panes.js'
 import { freshen, saveMon, saveRecords } from './saving.js'
@@ -32,7 +32,7 @@ export async function leaveBand($, { save = true } = {}) {
   S.attack = null
   S.food = null
   dropEvolution($)
-  if (S.wild?.gym && S.wild.phase !== 'fleeing') endGym($)
+  if (S.wild?.trainer && S.wild.phase !== 'fleeing') endTrainerBattle($)
   else if (S.wild) fleeWild($, true)
   if (next) await switchTo($, next, { save })
   S.sentCells = null

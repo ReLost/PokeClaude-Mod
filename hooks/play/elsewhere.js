@@ -10,7 +10,7 @@ import { titled } from '../gyms.js'
 import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { projectOf } from '../stories.js'
-import { gymOf } from './gyms.js'
+import { trainerOf } from './gyms.js'
 import { markId } from './sessions.js'
 import { toast } from './toasts.js'
 import { t } from '../i18n.js'
@@ -36,7 +36,7 @@ async function notableNow($) {
   if (S.rocketMotto) return { kind: 'trainer', name: titled(S.rocketMotto.trainer) }
   const wild = S.wild
   if (!wild || wild.phase === 'fleeing') return null
-  if (wild.gym) return { kind: 'trainer', name: titled(gymOf(wild)) }
+  if (wild.trainer) return { kind: 'trainer', name: titled(trainerOf(wild)) }
   if (wild.phase !== 'battle' || wild.bug || wild.fished || (wild.ghost && !wild.spirit)) return null
   if (!(await notableWild($))) return null
   return { kind: 'wild', name: (wild.variant === 'shiny' ? '✨ ' : '') + displayName(wild.mon), level: wild.level }

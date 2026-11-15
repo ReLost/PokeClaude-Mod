@@ -3,6 +3,7 @@
 // Cozy mode keeps filling the bin, but sets taking a mon back aside.
 
 import { backUp } from '../backups.js'
+import { KEEPSAKES_KEPT, keepsakeOf, keepsakesOf } from '../bond.js'
 import { levelAt } from '../levels.js'
 import { park, unpark } from '../meters.js'
 import { cozyAside } from '../modes.js'
@@ -51,6 +52,15 @@ export async function binRelease($, mon, record) {
   return true
 }
 
+// What the Trainer Card keeps of a mon let go: its days with you and the day it went, newest
+// first. Written for every mon that leaves the box, whether the bin took it or turned it away
+// for a further-grown one of its kind, as that parting is the one nothing can undo. One taken
+// back out of the bin takes its keepsake with it, so only a parting that stands is remembered.
+export async function keepSake($, mon, record) {
+  const kept = keepsakesOf(await $.store.get('keepsakes'))
+  await $.store.set('keepsakes', [keepsakeOf(mon, record, S.nowMs), ...kept.filter((k) => k.mon !== mon)].slice(0, KEEPSAKES_KEPT))
+}
+
 // A record started over in place of a released mon on show, as it may be in the box by now:
 // never caught, traded, named, or shiny, and grown no further than the one released
 const startedOver = (mon, record, released) =>
@@ -89,6 +99,8 @@ export async function takeBackCommand($, wanted) {
   await saveRecords($, [wanted])
   // As saved now, for a mon another session released meanwhile
   await $.store.set('released', (await releasedOf($)).filter((r) => r.mon !== wanted))
+  // Back in the box, so nothing is kept of a parting that did not stand
+  await $.store.set('keepsakes', keepsakesOf(await $.store.get('keepsakes')).filter((k) => k.mon !== wanted))
   panesChanged()
   $.ui.invalidate('ui.render')
   return { text: t(held ? '{name} comes back to your box in place of the fresh one, just as it was.' : '{name} comes back to your box, just as it was.', { name: nameOf(wanted) }) }

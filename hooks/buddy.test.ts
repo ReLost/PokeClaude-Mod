@@ -352,6 +352,17 @@ test('the mon on show gets a button once its meter drops, a full meter none, and
   expect(await careButtonsOf(await pane($, 'terminal'))).toEqual([])
 })
 
+test('a mon with both meters short has one Client for its two care buttons, not one each', async ($, on) => {
+  const { saved } = await startedWith($, on, { buddy: 'dratini' })
+  const view = await pane($, 'desktop')
+  const care = clientsOf(await view.drawn()).map(keyOf).filter((key) => key.startsWith('care-'))
+  expect(care).toEqual(['care-dratini'])
+  expect(await buttonsIn(view, 'care-dratini')).toEqual([
+    { key: 'feed-dratini', label: expect.any(String) },
+    { key: 'pet-dratini', label: expect.any(String) },
+  ])
+})
+
 test('the desktop\'s buttons keep their Client and its props while the mon moves, so the desktop never draws them anew', async ($, on) => {
   const stats = { ...structuredClone(STATS), haunter: { ...STATS.haunter, food: { value: 50, at: 0 } } }
   const { clock } = await startedWith($, on, { stats })
@@ -375,11 +386,11 @@ test('the desktop\'s buttons keep their Client and its props while the mon moves
 test('a press the Client posts acts as the button\'s own press does', async ($, on) => {
   const { saved, toasts, clock } = await startedWith($, on, { buddy: 'dratini' })
   const view = await pane($, 'desktop')
-  await view.post({ press: 'pet-dratini' }, { in: 'care-pet-dratini' })
+  await view.post({ press: 'pet-dratini' }, { in: 'care-dratini' })
   expect(toasts.at(-1)).toMatch(/^Dratini .* ♥$/)
   await clock.advance(5000)
   expect(saved.stats.dratini.happiness.value).toBeGreaterThan(30)
-  await view.post({ press: 'nonsense' }, { in: 'care-pet-dratini' })
+  await view.post({ press: 'nonsense' }, { in: 'care-dratini' })
   expect(toasts.at(-1)).toMatch(/^Dratini .* ♥$/)
 })
 

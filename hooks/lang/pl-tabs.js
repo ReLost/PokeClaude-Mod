@@ -18,6 +18,55 @@ const MONS_IN_BOX = (v) => v.n + ' ' + plural(v.n, 'mon', 'mony', 'monów') + ' 
 const FAME = (v) => 'Hall of Fame: ' + v.n + ' ' + plural(v.n, 'raz', 'razy', 'razy') + ', ostatnio ' + v.date + ':'
 
 export const PL_TABS = {
+  // The Trainer Card's History, what the archive remembers
+  'Work rhythm · {n}': 'Rytm pracy · {n}',
+  'Nothing counted yet: a month of work fills this in.': 'Jeszcze nic nie policzone: miesiąc pracy to wypełni.',
+  '{turns} turns so far': (v) => v.turns + ' ' + plural(v.turns, 'tura', 'tury', 'tur') + ' jak dotąd',
+  'about the same': 'mniej więcej tyle samo',
+  '{turns} turns, {change} on {month}': (v) => v.turns + ' ' + plural(v.turns, 'tura', 'tury', 'tur') + ', {change} względem {month}',
+  '+{n}%': 'o {n}% więcej',
+  '-{n}%': 'o {n}% mniej',
+  '{from} to {to}': 'od {from} do {to}',
+  'Mostly at work between {from} and {to}': 'Pracujesz głównie między {from} a {to}',
+  'Busiest day: {date}, {turns} turns': (v) => 'Najbardziej pracowity dzień: {date}, ' + v.turns + ' ' + plural(v.turns, 'tura', 'tury', 'tur'),
+  'Best month: {month}, {turns} turns': (v) => 'Najlepszy miesiąc: {month}, ' + v.turns + ' ' + plural(v.turns, 'tura', 'tury', 'tur'),
+  'A day of work runs {span}, {breaks} of it breaks': 'Dzień pracy trwa {span}, w tym {breaks} przerw',
+  'A day of work runs {span}': 'Dzień pracy trwa {span}',
+  '{n} tool calls': (v) => v.n + ' ' + plural(v.n, 'wywołanie', 'wywołania', 'wywołań') + ' narzędzi',
+  '{n}% went through': '{n}% przeszło',
+  'Longest without an error: {parts}': 'Najdłużej bez błędu: {parts}',
+  '{time} of work': '{time} pracy',
+  '{n} calls in a row': (v) => v.n + ' ' + plural(v.n, 'wywołanie', 'wywołania', 'wywołań') + ' z rzędu',
+  'Most errors in a row: {n}': 'Najwięcej błędów z rzędu: {n}',
+  '{n} you turned down': (v) => v.n + ' ' + plural(v.n, 'raz', 'razy', 'razy') + ' odmówiłeś',
+  // Of turns, a tura, so feminine; and of calls, a wywołanie, so neuter
+  '{n} you stopped': (v) => v.n + ' ' + plural(v.n, 'przerwana', 'przerwane', 'przerwanych'),
+  '{n} broke off': (v) => v.n + ' ' + plural(v.n, 'zerwana', 'zerwane', 'zerwanych'),
+  '{n} cut short': (v) => v.n + ' ' + plural(v.n, 'przerwane', 'przerwane', 'przerwanych'),
+  '{n} tokens': '{n} tokenów',
+  '{n}% from the cache': '{n}% z cache',
+  'Mostly {model}': 'Najczęściej {model}',
+  // Wtorek alone takes "we" rather than "w", as Polish does before two consonants
+  'Most often on {day}': (v) => 'Najczęściej ' + (v.day === 'wtorki' ? 'we ' : 'w ') + v.day,
+  '{time} a day, over {days} days of work': (v) => v.time + ' dziennie, przez ' + v.days + ' ' + plural(v.days, 'dzień', 'dni', 'dni') + ' pracy',
+  // The days of the week in the plural, as "w środy" takes them
+  Sundays: 'niedziele',
+  Mondays: 'poniedziałki',
+  Tuesdays: 'wtorki',
+  Wednesdays: 'środy',
+  Thursdays: 'czwartki',
+  Fridays: 'piątki',
+  Saturdays: 'soboty',
+  'Months counted since {date}': 'Miesiące liczone od {date}',
+  '{month} in review: {parts}': 'Podsumowanie miesiąca {month}: {parts}',
+  // The card's bonds, and where a kind was first met
+  'Bonds · {n}': 'Więzi · {n}',
+  '{n} day with you': (v) => v.n + ' dzień z Tobą',
+  '{n} days with you': (v) => v.n + ' dni z Tobą',
+  'let go {date}': 'wypuszczony {date}',
+  'No days counted yet: a mon out while you work builds its days with you.':
+    'Jeszcze nic nie policzone: mon wystawiony podczas pracy zbiera dni spędzone z Tobą.',
+  'First seen {at}, at {place}': 'Pierwszy raz widziany {at}, w miejscu {place}',
   // The buttons paused while the desktop is busy
   'The app is busy, so the buttons are paused. They come back in a moment.': 'Aplikacja jest zajęta, więc przyciski są wstrzymane. Wrócą za chwilę.',
   // The welcome's second intro

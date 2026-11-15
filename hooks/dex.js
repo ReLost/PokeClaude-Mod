@@ -154,8 +154,9 @@ export function mergedDexEntry(old, patch) {
     if (times.length > 0) entry[key] = Math.min(...times)
   }
   if (entry.shiny || patch.shiny) entry.shiny = true
-  // A special mon's story stays the one of its first catch
+  // A special mon's story stays the one of its first catch, and so does the place it was met
   if (patch.story && !entry.story) entry.story = patch.story
+  if (patch.at && !entry.at) entry.at = patch.at
   return entry
 }
 

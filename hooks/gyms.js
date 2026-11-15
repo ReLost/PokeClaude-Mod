@@ -70,7 +70,7 @@ export function leagueOf(starter) {
 export const leaderByKey = (key, league) => [...GYMS, ...league].find((g) => g.key === key) ?? null
 
 // A trainer as named in a toast, "Leader Brock" or "Elite Four Lorelei"
-export const titled = (gym) => t('{title} {leader}', { title: t(gym.title ?? 'Leader'), leader: gym.leader, kind: gym.title ?? 'Leader' })
+export const titled = (gym) => (gym.title === '' ? gym.leader : t('{title} {leader}', { title: t(gym.title ?? 'Leader'), leader: gym.leader, kind: gym.title ?? 'Leader' }))
 
 // A trainer's type in words, the Champion's team being of all kinds
 export const typeWords = (gym) => (gym.type ? t('{type} type', { type: gym.type }) : t('all types'))
@@ -104,10 +104,10 @@ const FEWEST_HITS = 2
 // its hurt more or less. Scaled, as in Indigo League, it comes up to SCALED_GAP levels short of
 // that mon's, so a strong mon finds a fight too.
 const SCALED_GAP = 2
-export function gymFoe(gym, index, { name, level: fighterLevel, scaled = false }) {
-  const [mon, base] = gym.team[index]
+export function foeFor(trainer, index, { name, level: fighterLevel, scaled = false }) {
+  const [mon, base] = trainer.team[index]
   const level = scaled ? Math.max(base, fighterLevel - SCALED_GAP) : base
-  return { mon, variant: 'default', key: mon, tier: 'common', level, hits: foeHits(mon, level, name, fighterLevel), gym: { key: gym.key, index } }
+  return { mon, variant: 'default', key: mon, tier: 'common', level, hits: foeHits(mon, level, name, fighterLevel), trainer: { key: trainer.key, index } }
 }
 
 // The hits a leader's mon at level takes from fighter at fighterLevel, Infinity when no
@@ -147,7 +147,7 @@ export function typeAdvice(gym) {
 // and that in a word against an even match's, Infinity and "can't hurt" when a leader's mon
 // is beyond its types
 export function gymMatch(gym, name, level) {
-  const hits = gym.team.reduce((sum, _, i) => sum + gymFoe(gym, i, { name, level }).hits, 0)
+  const hits = gym.team.reduce((sum, _, i) => sum + foeFor(gym, i, { name, level }).hits, 0)
   const even = GYM_HITS * gym.team.length
   const word = hits === Infinity ? t("can't hurt them all") : hits <= even * 0.6 ? t('strong') : hits <= even * 1.1 ? t('even') : t('weak')
   return { hits, word }

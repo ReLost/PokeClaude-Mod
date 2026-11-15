@@ -6,6 +6,8 @@
 // or with tipBefore shows before it, so a button at the row's right end stays where it is.
 // With props.hoverKey it posts { hover, over } as the pointer comes and goes, for the pane to
 // show the tip somewhere the Client's region doesn't reach.
+// With props.column they stand one over another instead of in a row, for the meters' buttons,
+// which keep a row each beside their meter.
 // With props.spread the buttons take even columns across the row, each centered in its own,
 // so they line up under a grid of as many cells; with props.end, the lines a long row wraps
 // into keep to the right. An entry with text and no key is words
@@ -55,6 +57,7 @@ export default function Buttons(props, surface) {
     if (!tipBelow) return button
     return Box({ flexDirection: 'column', alignItems: 'center', width: tip.length + 2, children: [button, ...shown] })
   })
+  if (props.column) return Box({ flexDirection: 'column', children: buttons })
   if (props.spread) {
     const share = Math.floor(100 / buttons.length) + '%'
     return Box({ flexDirection: 'row', children: buttons.map((button) => Box({ width: share, justifyContent: 'center', children: [button] })) })

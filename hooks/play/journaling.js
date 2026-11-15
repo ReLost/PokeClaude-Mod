@@ -28,6 +28,14 @@ async function logEntry($, entry) {
 // Entries are written one after another, so two at once don't both read the journal
 // before either writes it
 let journalWrites = Promise.resolve()
+// A summary of a day, a week, a month or a year, written as the entry it already is: behind
+// whatever the journal is writing, and never counted as a journal event of its own, which would
+// add a kind to the tally of the period the fold happens to land in.
+export async function logSummary($, entry) {
+  journalWrites = journalWrites.then(() => logEntry($, entry)).catch((err) => logOnce($, err))
+  await journalWrites
+}
+
 export function note($, kind, text, mon = null) {
   journalWrites = journalWrites.then(() => logEvent($, kind, text, mon)).catch((err) => logOnce($, err))
   // The journal keeps its last JOURNAL_MAX entries alone, so the day counts what it wrote about.
@@ -68,7 +76,7 @@ export function forgetWaiting() {
   waiting = []
   gathering = false
 }
-function tallyLater($, field, name, count = 1) {
+export function tallyLater($, field, name, count = 1) {
   waiting.push([field, name, count])
   if (gathering) return
   gathering = true
@@ -115,10 +123,7 @@ async function foldPending($, day, today) {
   if (unfolded) await foldPending($, unfolded, done.day)
   if (await foldedAlready($, done.day)) return
   const summary = daySummary(done, nameOf)
-  if (summary) {
-    journalWrites = journalWrites.then(() => logEntry($, summary)).catch((err) => logOnce($, err))
-    await journalWrites
-  }
+  if (summary) await logSummary($, summary)
   await foldDay($, done, today)
   await foldWeek($, done, today)
   await foldMonth($, done, today)
@@ -144,8 +149,7 @@ async function foldDay($, day, today) {
   if (ended) {
     await $.store.set('lastYear', ended)
     await keepYear($, ended)
-    journalWrites = journalWrites.then(() => logEntry($, yearSummary(ended, dex, nameOf))).catch((err) => logOnce($, err))
-    await journalWrites
+    await logSummary($, yearSummary(ended, dex, nameOf))
   }
   if (ended === year) await $.store.delete('year')
   else await $.store.set('year', year)
@@ -159,8 +163,7 @@ async function foldWeek($, day, today) {
   for (const done of ended) {
     const summary = weekSummary(done, nameOf, S.cozy)
     if (!summary) continue
-    journalWrites = journalWrites.then(() => logEntry($, summary)).catch((err) => logOnce($, err))
-    await journalWrites
+    await logSummary($, summary)
   }
   if (ended.includes(week)) await $.store.delete('week')
   else await $.store.set('week', week)

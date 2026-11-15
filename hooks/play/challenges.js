@@ -159,7 +159,7 @@ export async function towerCommand($, words) {
 }
 
 async function leaveTower($, tower) {
-  if (S.wild?.gym && S.challenger?.tower !== undefined) return { text: t('Finish the battle first, or give it up with /pokemon run.') }
+  if (S.wild?.trainer && S.challenger?.tower !== undefined) return { text: t('Finish the battle first, or give it up with /pokemon run.') }
   if (!tower.run) return { text: t("You aren't in the Battle Tower. /pokemon tower starts a run.") }
   const streak = tower.run.streak
   await endTowerRun($)

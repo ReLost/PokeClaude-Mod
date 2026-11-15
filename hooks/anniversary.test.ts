@@ -64,6 +64,39 @@ test('/pokemon anniversary shows the celebration now in debug, writing nothing',
   expect(await run($, 'anniversary mew')).toBe('No mew in your box.')
 })
 
+// A Trainer level reached a year ago to the day, as the archive wrote it down
+const REACHED = { since: '2026-01-01', months: [], years: [], marks: {}, reached: { 7: '2026-10-18', 12: '2026-10-18' } }
+
+test('a year to the day since a Trainer level, Professor Oak says so once, the highest of the day', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { mon: 'haunter', journal: [], archive: REACHED,
+    stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true, met: NOON } } }
+  const { clock } = await startedWith($, on, saved, NOON)
+  await clock.advance(65000)
+  await clock.advance(2000)
+  // The higher of the two levels falling today, and nothing of the lower. His queue empties as
+  // he tells it, so what he said is read from his notes, which keep it.
+  const notes = () => (saved.oakNotes ?? []).map((n: any) => n.text).join(' | ')
+  expect(notes()).toContain('1 year since you reached Trainer Lv. 12')
+  expect(notes()).not.toContain('Lv. 7')
+  expect(saved.levelYears).toEqual({ 12: 2027 })
+  // Said once in the year
+  await clock.advance(5 * 60000)
+  expect(notes().match(/Trainer Lv\. 12/g)).toHaveLength(1)
+})
+
+test('a focus under way holds the level anniversary back, as it holds every other drop-in', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { mon: 'haunter', journal: [], archive: REACHED,
+    // A focus still running as the day turns
+    focus: { until: NOON + 20 * 60 * 1000, minutes: 25 },
+    stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true, met: NOON } } }
+  const { clock } = await startedWith($, on, saved, NOON)
+  await clock.advance(65000)
+  await clock.advance(2000)
+  expect(JSON.stringify(saved.oakNotes ?? [])).not.toContain('Trainer Lv. 12')
+  // Nothing written down either, so a later day can still say it
+  expect(saved.levelYears).toBeUndefined()
+})
+
 test('an anniversary is named by its ordinal, the teens with th', () => {
   expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '101st', '111th'])
 })

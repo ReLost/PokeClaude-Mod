@@ -169,6 +169,14 @@ function cardFolds(elements, s, seen, dex) {
   const ribbons = RIBBONS.map((r) => Text({ dimColor: !r.earned(s), bold: r.earned(s), children: [(r.earned(s) ? '🎀 ' : '· ') + t('{ribbon} Ribbon', { ribbon: t(r.name) }) + ' · ' + t(r.goal, { n: r.n }) + ribbonCount(r)] }))
   const medals = s.medals.map((m) => Text({ dimColor: !m.tier, bold: Boolean(m.tier), children: [(MEDAL_ICONS[m.tier] ?? '· ') + typeName(m.type) + ' · ' + m.caught + ' / ' + m.total + ' · ' + medalGoal(m)] }))
   const legends = legendLines(dex).map(({ caught, words }) => Text({ dimColor: !caught, bold: caught, children: [words] }))
+  // What the archive remembers, with since when the months count under it
+  const history = s.history.length > 0
+    ? [...s.history.map((line) => Text({ children: [line.words] })), ...(s.monthsSince ? [Text({ dimColor: true, children: [s.monthsSince] })] : [])]
+    : [Text({ dimColor: true, children: ['· ' + t('Nothing counted yet: a month of work fills this in.')] })]
+  // The mons longest at your side, and under them the ones let go for good
+  const bonds = s.bonds.length > 0
+    ? s.bonds.map((line) => Text({ children: [line.words] }))
+    : [Text({ dimColor: true, children: ['· ' + t('No days counted yet: a mon out while you work builds its days with you.')] })]
   // The trophy case, with since when it counts what the save kept no record of before
   const trophies = s.trophies.length > 0
     ? [...s.trophies.map((line) => Text({ children: [line.words] })), ...(s.trophiesSince ? [Text({ dimColor: true, children: [s.trophiesSince] })] : [])]
@@ -179,6 +187,8 @@ function cardFolds(elements, s, seen, dex) {
     cardFold(elements, 'medals', '🎖 ' + t('Type Medals') + (won.length > 0 ? ' · ' + won.join(' · ') : ''), medals, fresh),
     cardFold(elements, 'legends', '⚡ ' + t('Legends · {done} / {total}', { done: s.legends.length, total: LEGENDARY.length }), legends, fresh),
     cardFold(elements, 'trophies', '🏆 ' + t('Trophies · {n}', { n: s.trophies.length }), trophies, fresh),
+    cardFold(elements, 'bonds', '💗 ' + t('Bonds · {n}', { n: s.bonds.length }), bonds, fresh),
+    ...(s.historyOff ? [] : [cardFold(elements, 'history', '📜 ' + t('Work rhythm · {n}', { n: s.history.length }), history, fresh)]),
   ]
 }
 const MEDAL_ICONS = { gold: '🥇 ', silver: '🥈 ', bronze: '🥉 ' }

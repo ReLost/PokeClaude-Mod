@@ -6,6 +6,17 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.88.0',
+    items: [
+      "The Trainer Card has a Work rhythm section: this month against the one before, the turns of each month as bars, the hours and the days of the week you mostly work in, how long a day of work runs, how the tool calls went, the tokens, and the day you reached each Trainer level.",
+      "Each month gone by is summed up in the Journal, as a week and a year already are.",
+      "The Trainer Card has a Bonds fold: the mons you have worked beside the longest, counted by the days they were really out, and under them the ones you let go for good.",
+      "Your Pokédex says where you first met a kind, for the kinds met from here on.",
+      "Come back after a few days away and your mon greets you with a heart, and Professor Oak says how long it was and what ripened in your garden meanwhile.",
+      "Someone you met on an errand long ago drops by months later to say they remember where you met, and what you have come to since.",
+    ],
+  },
+  {
     version: '0.87.1',
     items: [
       "A Battle Tower run keeps the trainer it has lined up for you next, even if you win a badge in the middle of the run.",

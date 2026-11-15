@@ -52,7 +52,7 @@ function todayBits() {
 // On the Indigo League, a wild battle's foe and how the mon facing it fares by their types, in
 // the strip's line while it lasts, or null
 function battleLine() {
-  if (S.difficulty !== 'indigo' || S.wild?.phase !== 'battle' || S.wild.gym || S.wild.ghost) return null
+  if (S.difficulty !== 'indigo' || S.wild?.phase !== 'battle' || S.wild.trainer || S.wild.ghost) return null
   const fighter = visitedBuddy()?.name ?? S.mon
   const { times, words } = edgeOf(fighter, S.wild.mon)
   const edge = words ? nameOf(fighter) + ' ' + words + ' (×' + times + ')' : t('an even match')

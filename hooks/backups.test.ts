@@ -459,3 +459,22 @@ test("a restore's mark of another kind, as a save edited by hand may hold, is no
   await clock.advance(6000)
   expect(toasts).not.toContain('The save was restored from a backup in another session.')
 })
+
+test('a restore from before them keeps the save\'s own history and who has already been by', async ($, on) => {
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375, food: { value: 50, at: NOON }, happiness: { value: 50, at: NOON } } } }
+  const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) } })
+  // What the save counted, and what it has already said, as a newer version keeps them
+  saved.archive = { since: '2026-11-15', years: [], months: [], marks: {}, reached: { 12: '2026-11-15' } }
+  saved.remembered = { dig: '2026-11-15' }
+  saved.awayTold = '2026-11-15'
+  saved.graveyard = [{ mon: 'onix', level: 30, at: 0 }]
+
+  await run($, 'restore recent-0')
+  // The mon and the box come from the backup, as they should
+  expect(saved.mon).toBe('dratini')
+  expect(saved.graveyard).toBeUndefined()
+  // The history and the bookkeeping stay: a backup that never knew them cannot throw them away
+  expect(saved.archive).toMatchObject({ since: '2026-11-15', reached: { 12: '2026-11-15' } })
+  expect(saved.remembered).toEqual({ dig: '2026-11-15' })
+  expect(saved.awayTold).toBe('2026-11-15')
+})

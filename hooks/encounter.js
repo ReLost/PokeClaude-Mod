@@ -20,9 +20,9 @@ import { t } from './i18n.js'
 // moves that reach it, the ball thrown at it, and a mon that ran away coming back as one
 
 // The foe as a sentence names it after an article, which a leader's mon goes without
-export const aWildName = () => (S.wild.gym ? wildName() : t('a {wild}', { wild: wildName() }))
+export const aWildName = () => (S.wild.trainer ? wildName() : t('a {wild}', { wild: wildName() }))
 
-export const wildName = () => S.wild.ghost ? t('Ghost') : S.wild.gym ? t("{trainer}'s {name}", { trainer: titled(trainerByKey(S.wild.gym.key)), name: displayName(S.wild.mon) }) : S.wild.variant === 'shiny' ? t('shiny wild {name}', { name: displayName(S.wild.mon) }) : t('wild {name}', { name: displayName(S.wild.mon) })
+export const wildName = () => S.wild.ghost ? t('Ghost') : S.wild.trainer ? t("{trainer}'s {name}", { trainer: titled(trainerByKey(S.wild.trainer.key)), name: displayName(S.wild.mon) }) : S.wild.variant === 'shiny' ? t('shiny wild {name}', { name: displayName(S.wild.mon) }) : t('wild {name}', { name: displayName(S.wild.mon) })
 
 // Ditto in disguise shows itself, saying so
 export function unmaskDitto() {
@@ -37,7 +37,7 @@ export function catchCommand() {
   if (S.wild?.phase !== 'battle' && S.wild?.phase !== 'throw') return { text: t("There's no wild Pokémon here.") }
   if (S.wild.ghost) return { text: t("It's a Ghost! A ball can't catch what no one can see. The Silph Scope, from the Rocket Hideout in Celadon City, would show what it is.") }
   if (S.wild.spirit) return { text: t("The ghost can't be caught. Wear it out, and it may find its rest.") }
-  if (S.wild.gym) return { text: GYMS.some((g) => g.key === S.wild.gym.key) ? t("You can't catch a Gym Leader's Pokémon!") : t("You can't catch a trainer's Pokémon!") }
+  if (S.wild.trainer) return { text: GYMS.some((g) => g.key === S.wild.trainer.key) ? t("You can't catch a Gym Leader's Pokémon!") : t("You can't catch a trainer's Pokémon!") }
   const buddy = visitedBuddy()
   if ((buddy ? buddy.attack : S.attack) || S.wild.phase === 'throw') return { text: t('Wait for the move to end.') }
   // A ball gives Ditto in disguise away

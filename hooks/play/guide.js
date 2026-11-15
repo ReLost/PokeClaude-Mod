@@ -17,6 +17,8 @@ import { keyNews, keyNewsOf } from './keynews.js'
 import { withArticle } from './bag.js'
 import { loreOf } from './lore.js'
 import { LEGEND_AHEAD, legendAheadOf } from './legendnews.js'
+import { AWAY_NEWS } from './awayback.js'
+import { LEVEL_YEAR_NEWS } from './anniversary.js'
 import { RATED_AT, reportNewsOf, sampleReports } from './oakreports.js'
 import { MIXUP, MIXUP_SORRY, mixupNewsOf } from './mixups.js'
 import { QUIZ, QUIZ_ANSWER, quizNewsOf } from './quiz.js'
@@ -164,7 +166,7 @@ const oakOf = (news) => {
   if (Number.isInteger(news) || news === 'travel' || news === 'moved' || news === 'challenges') return Object.hasOwn(OAK, news) ? resolved(OAK[news]) : null
   if (typeof news !== 'string') return null
   if (news.startsWith(LORE_NEWS)) return loreOf(news.slice(LORE_NEWS.length))
-  if (news.startsWith('call:') || news.startsWith('rating:') || news.startsWith('journey:')) return reportNewsOf(news)
+  if (news.startsWith('call:') || news.startsWith('rating:') || news.startsWith('journey:') || news.startsWith(AWAY_NEWS) || news.startsWith(LEVEL_YEAR_NEWS)) return reportNewsOf(news)
   if (news.startsWith('mixup')) return mixupNewsOf(news)
   if (news.startsWith('quiz')) return quizNewsOf(news)
   if (news.startsWith(LEGEND_AHEAD)) return legendAheadOf(news)

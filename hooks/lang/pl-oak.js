@@ -19,6 +19,8 @@ const GIVERS = {
 const fromWho = (who) => GIVERS[who] ?? 'od ' + who
 // A number of years, as Polish counts them, "rok" for one
 const yearsPl = (n) => (n === 1 ? 'Rok' : n + ' ' + plural(n, 'rok', 'lata', 'lat'))
+const daysPl = (n) => n + ' ' + plural(n, 'dzień', 'dni', 'dni')
+const monthsPl = (n) => n + ' ' + plural(n, 'miesiąc', 'miesiące', 'miesięcy')
 
 // A Bug's lore, its last words hanging on the mode and the Bag
 const BUG = 'A Bug crawled out of a failed command! Each command that works hits it, and each one that fails heals it. Wear it out, then catch it.'
@@ -155,6 +157,20 @@ export const PL_OAK = {
   'How is your {wrong} doing? Taking good care of it, I hope!': 'Jak się miewa Twój {wrong}? Mam nadzieję, że dobrze o niego dbasz!',
   'Hm, {wrong}? I meant {mon}, of course! Forgive an old professor, so many Pokémon in my head.': 'Hm, {wrong}? Chodziło mi oczywiście o: {mon}! Wybacz staremu profesorowi, tyle Pokémonów mam w głowie.',
   // The journey's anniversary
+  '{years} since you reached Trainer Lv. {level}. You have come a long way.': (v) =>
+    yearsPl(v.n) + ' od zdobycia poziomu Trenera {level}. Kawał drogi za Tobą.',
+  // Back after days away, and the one who remembers you
+  'Welcome back! {days} since you were last here, and your mon has been waiting.': (v) =>
+    'Witaj z powrotem! Minęło ' + daysPl(v.n) + ', odkąd ostatnio tu byłeś, a Twój mon czekał.',
+  '{n} berry ripened in your garden while you were away.': (v) => 'W Twoim ogrodzie dojrzała przez ten czas ' + v.n + ' jagoda.',
+  '{n} berries ripened in your garden while you were away.': (v) => 'W Twoim ogrodzie dojrzały przez ten czas ' + v.n + ' ' + plural(v.n, 'jagoda', 'jagody', 'jagód') + '.',
+  "Well, if it isn't you! We met at {place}, {months} ago. I never forget a trainer.": (v) =>
+    'No proszę, kogo ja widzę! Poznaliśmy się w miejscu {place}, ' + monthsPl(v.n) + ' temu. Nigdy nie zapominam trenera.',
+  'You were just starting out then. {badges} of the eight badges now! Good for you.': (v) =>
+    'Dopiero zaczynałeś. A teraz ' + v.badges + ' z ośmiu odznak! Gratulacje.',
+  'You were just starting out then, and here you still are. That is the part most trainers skip.':
+    'Dopiero zaczynałeś, a wciąż tu jesteś. Tego akurat większość trenerów nie potrafi.',
+  '{who} dropped by, {months} after you met': (v) => 'Wizyta: {who}, ' + monthsPl(v.n) + ' po Waszym poznaniu',
   '{years} since your journey began!': (v) => yearsPl(v.n) + ' od początku Twojej przygody!',
   '{years} since your journey began': (v) => yearsPl(v.n) + ' od początku Twojej przygody',
   'Since then: answered turns {turns}, kinds caught {caught} of {all}, badges {badges} of 8, Trainer Lv. {level}': 'Od tego czasu: tury z odpowiedzią {turns}, złapane gatunki {caught} z {all}, odznaki {badges} z 8, poziom trenera {level}',

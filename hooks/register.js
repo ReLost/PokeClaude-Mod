@@ -9,6 +9,8 @@ import { applyImageMode, drawsImages } from './paint.js'
 import { joinParty } from './party.js'
 import { keepJourneyStart, keepMetDates } from './play/anniversary.js'
 import { keepArchive } from './play/archiving.js'
+import { welcomeBack } from './play/awayback.js'
+import { someoneRemembers } from './play/remembering.js'
 import { loadTrainerName } from './play/onboarding.js'
 import { resumeBattle } from './play/gyms.js'
 import { S } from './state.js'
@@ -31,7 +33,8 @@ import { grandparentsVisit } from './play/grandparents.js'
 import { seeShownSettings } from './play/settings.js'
 import { FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, registerCommand, sayBandWaits, SETTINGS_PANE_ID, tabsChanged } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
-import { seedJournal, tally, tallyAll } from './play/journaling.js'
+import { seedJournal, tally, tallyAll, tallyLater } from './play/journaling.js'
+import { carryRuns, keepRuns } from './play/callruns.js'
 import { loadedWithin, saveLoaded, untilLoaded } from './play/loaded.js'
 import { announceEvent, LONG_THOUGHT_MS, maybeSpawn, noteFile, noteTool } from './play/spawning.js'
 import { bugAfter, fleeWild } from './play/battling.js'
@@ -214,8 +217,40 @@ async function noteToolWhenLoaded($, name, e) {
   if (!S.choosing) await maybeSpawn($)
 }
 
-async function settleTurn($, e, calls, { failed, tests }) {
+// What any turn cost, answered or not: when the day's work began and last went on, the tokens
+// the API reported and the model that answered. A turn you stopped spent its tokens and its time
+// as surely as one that answered.
+function costOf(e, at) {
+  const used = e.usage ?? null
+  const spent = Number(e.durationMs) || 0
+  return [
+    // The day's span runs from when its first turn began to when its last ended, and its work
+    // under that span is counted from the very same turns: a day whose marks began partway,
+    // as the first day of them did, would otherwise set a morning's work against an evening
+    ['firstAt', null, at - spent],
+    ['lastAt', null, at],
+    ['spanWorkMs', null, spent],
+    ...(used
+      ? [
+          ['tokensIn', null, Number(used.input_tokens) || 0],
+          ['tokensOut', null, Number(used.output_tokens) || 0],
+          ['tokensCache', null, Number(used.cache_read_input_tokens) || 0],
+          ['tokensCacheWrite', null, Number(used.cache_creation_input_tokens) || 0],
+          ...(typeof used.model === 'string' ? [['models', used.model, 1]] : []),
+        ]
+      : []),
+  ]
+}
+
+async function settleTurn($, e, calls, { failed, tests, endedAt }) {
   await saveEggSteps($).catch((err) => logOnce($, err))
+  // How it ended: answered, stopped by you, refused, or dead on an API error. Counted beside
+  // the rest rather than inside the answered branch, as three of the four never reach it.
+  if (!S.choosing) {
+    tallyLater($, 'ends', String(e.reason ?? 'answer'), 1)
+    for (const [field, name, count] of costOf(e, endedAt ?? (await $.clock.now()))) tallyLater($, field, name, count)
+    await keepRuns($, e.durationMs, failed).catch((err) => logOnce($, err))
+  }
   // A turn not answered settles nothing: its test runs wait, as its calls do, for the next
   if (!calls) {
     S.turnTests += tests
@@ -228,8 +263,10 @@ async function settleTurn($, e, calls, { failed, tests }) {
   const project = projectOf(S.cwd)
   const spent = together.map((name) => ['together', name, e.durationMs ?? 0])
   const place = realPlaceIndex() >= 0 ? [['places', String(realPlaceIndex()), 1]] : []
-  // The hour it was answered in, two digits so the hours sort as they come
-  const hour = [['hours', String(new Date(await $.clock.now()).getHours()).padStart(2, '0'), 1]]
+  // The hour it was answered in, two digits so the hours sort as they come, and the day of the
+  // week, by its number from Sunday, as the Date has it
+  const answeredAt = new Date(await $.clock.now())
+  const hour = [['hours', String(answeredAt.getHours()).padStart(2, '0'), 1], ['weekdays', String(answeredAt.getDay()), 1]]
   await tallyAll($, [['turns', null, 1], ['workMs', null, e.durationMs ?? 0], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place, ...hour])
   await stepRoute($).catch((err) => logOnce($, err))
   S.turnsTotal = (await countUp($, 'turnsTotal').catch((err) => logOnce($, err))) ?? null
@@ -243,6 +280,7 @@ async function settleTurn($, e, calls, { failed, tests }) {
   await legendFan($).catch((err) => logOnce($, err))
   await lostLetter($).catch((err) => logOnce($, err))
   await grandparentsVisit($).catch((err) => logOnce($, err))
+  await someoneRemembers($).catch((err) => logOnce($, err))
   await eggTurn($).catch((err) => logOnce($, err))
   await markWorked($, await $.clock.now()).catch((err) => logOnce($, err))
   await questEvent($, 'turn', failed ? 'failed' : null)
@@ -269,6 +307,7 @@ export function register(on) {
     await keepMetDates($).catch((err) => logOnce($, err))
     await keepJourneyStart($).catch((err) => logOnce($, err))
     await keepArchive($).catch((err) => logOnce($, err))
+    await welcomeBack($).catch((err) => logOnce($, err))
     await loadTrainerName($).catch((err) => logOnce($, err))
     await seedJournal($).catch((err) => logOnce($, err))
     announceEvent($).catch((err) => logOnce($, err))
@@ -396,7 +435,7 @@ export function register(on) {
       S.wild = chargedWild(S.wild)
     }
     // A foe left uncaught for WILD_TURNS main turns moves on, but not a gym's leader
-    if (!e.agentId && S.wild?.phase === 'battle' && !S.wild.asleep && !S.wild.gym && S.wild.hp > 0) {
+    if (!e.agentId && S.wild?.phase === 'battle' && !S.wild.asleep && !S.wild.trainer && S.wild.hp > 0) {
       S.wild = { ...S.wild, turns: S.wild.turns + 1 }
       if (S.wild.turns >= WILD_TURNS) fleeWild($)
     }
@@ -405,7 +444,9 @@ export function register(on) {
       const calls = S.saveLoaded ? answeredCalls(e) : undefined
       // Whether a call failed in this turn and how many test runs it had, taken as it ends, so the
       // next turn's calls count for it alone
-      const turn = { failed: S.turnFailed, tests: S.turnTests }
+      // When it ended, for the day's marks: settling waits on the save and on the turns before
+      // it, and a turn ended just before midnight but settled after belongs to its own day
+      const turn = { failed: S.turnFailed, tests: S.turnTests, endedAt: await $.clock.now() }
       S.turnFailed = false
       S.turnTests = 0
       settling = settling
@@ -559,7 +600,18 @@ export function register(on) {
       if (id !== null) {
         S.runningTools.delete(id)
         // Before the save is loaded the call waits a moment for it, and counts for nothing if it doesn't come
-        const counts = !refused && !next.signal?.aborted && S.verdicts.get(id) !== 'deny' && (await loadedWithin($))
+        // What became of the call, for the save's own history. Gathered, never written on its
+        // own: a busy turn makes hundreds, and the day's tally would be read and written for
+        // each. A call before the save is loaded counts for nothing, as the rest of it does.
+        const stopped = Boolean(next.signal?.aborted)
+        const denied = S.verdicts.get(id) === 'deny'
+        const loaded = await loadedWithin($)
+        if (loaded) {
+          const outcome = refused ? 'refused' : denied ? 'denied' : stopped ? 'stopped' : failed ? 'failed' : 'done'
+          tallyLater($, 'calls', outcome, 1)
+          carryRuns(outcome)
+        }
+        const counts = !refused && !stopped && !denied && loaded
         if (failed && counts) {
           flinch()
           const dry = !isRaining()

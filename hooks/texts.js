@@ -265,7 +265,13 @@ export function diplomaLine(dex) {
 export const pad2 = (n) => String(n).padStart(2, '0')
 // Like "Oct 24", for a [month, day], in the language picked
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-export const shortDate = ([month, day]) => t('{month} {day}', { month: t(MONTHS[month - 1]), day })
+// A month by its short name alone, like "Oct". Never take one back out of shortDate's words:
+// Polish puts the day first, so the first word of a date there is the day.
+export const monthWord = (month) => t(MONTHS[month - 1])
+// The days of the week in the plural, by the number a Date gives them, counting from Sunday
+const WEEKDAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays']
+export const weekdayWord = (day) => t(WEEKDAYS[day])
+export const shortDate = ([month, day]) => t('{month} {day}', { month: monthWord(month), day })
 // Like "Oct 24 2026", for a Date, or nothing for one that isn't a day
 export const fullDate = (at) => (Number.isFinite(at.getTime()) ? shortDate([at.getMonth() + 1, at.getDate()]) + ' ' + at.getFullYear() : '')
 // Like "1 turn" or "3 turns"
@@ -285,7 +291,10 @@ export function dexEntryLines(dex, key) {
   const entry = dex[key] && typeof dex[key] === 'object' ? dex[key] : null
   if (!entry) return ['#' + String(dexNumber(key)).padStart(3, '0') + ' ???. ' + t('Not seen yet.')]
   const lines = [dexText(dex, key)]
-  if (typeof entry.seen === 'number') lines.push(t('First seen {at}', { at: localStamp(entry.seen) }))
+  const met = ROUTES.some((place) => place.name === entry.at) ? entry.at : null
+  if (typeof entry.seen === 'number') {
+    lines.push(met ? t('First seen {at}, at {place}', { at: localStamp(entry.seen), place: met }) : t('First seen {at}', { at: localStamp(entry.seen) }))
+  }
   if (isCaught(entry)) {
     lines.push(t('First caught {at}', { at: localStamp(entry.caught) }))
     if (typeof entry.lastCaught === 'number' && entry.lastCaught !== entry.caught) lines.push(t('Last caught {at}', { at: localStamp(entry.lastCaught) }))

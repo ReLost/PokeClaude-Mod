@@ -67,6 +67,8 @@ export function bubbleIcon() {
   if (S.tick < S.yumUntil) return { rows: STAR, small: SMALL_STAR, colors: { s: S.ink.star } }
   if (S.tick < S.cheerUntil) return { rows: CHECK, small: SMALL_CHECK, colors: { c: S.ink.check } }
   if (isYawning()) return { rows: YAWN, small: SMALL_YAWN, colors: { y: S.ink.dots } }
+  // Back after days away: a heart for you, unless something it needs is waiting to be said
+  if (S.tick < S.gladUntil && !(S.needsOn && needNow())) return BUBBLE_ICONS.happiness
   if (skillInUse()) return toolIcon(leadToolKind())
   if (S.working && S.runningTools.size > 0) return toolIcon(leadToolKind())
   if (S.working && S.thinking) return dotsIcon()

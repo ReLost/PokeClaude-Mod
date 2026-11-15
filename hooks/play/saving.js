@@ -3,6 +3,7 @@
 
 import { RESTORED_KEY, restoredOf, restoringOf } from '../backups.js'
 import { caughtCountOf, DEX, dexKey, hasShinyCharm, isCaught, legendDexOf, mergedDexEntry } from '../dex.js'
+import { placeNow } from '../routes.js'
 import { S } from '../state.js'
 import { note } from './journaling.js'
 import { panesChanged, tabsChanged, tabsShowing } from './panes.js'
@@ -16,7 +17,9 @@ export async function markDex($, key, patch) {
   const mark = await restoreMark($)
   const saved = await $.store.get('dex')
   const dex = saved && typeof saved === 'object' ? { ...saved } : {}
-  const entry = mergedDexEntry(dex[key], patch)
+  // A kind met for the first time keeps where you were; one the save already knows is left as
+  // it is, rather than given today's place for a meeting of long ago
+  const entry = mergedDexEntry(dex[key], dex[key] ? patch : { at: placeNow()?.name, ...patch })
   // A mon seen before, seen again, changes nothing, so the tabs aren't drawn anew for it
   if (JSON.stringify(entry) === JSON.stringify(dex[key])) return
   dex[key] = entry

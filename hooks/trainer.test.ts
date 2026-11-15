@@ -489,7 +489,7 @@ test('a badge won brings you over for a high five, the mon hopping as it lands, 
 })
 
 test('through a battle with a trainer you stand beside the mon cheering, and walk off as it ends', () => {
-  Object.assign(S, { cozy: false, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, wild: { gym: { key: 'brock', index: 0 }, phase: 'battle' } })
+  Object.assign(S, { cozy: false, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, wild: { trainer: { key: 'brock', index: 0 }, phase: 'battle' } })
   stepTrainerWalk()
   // Half behind the mon at its home, where it fights, past its right, as the foe takes its left
   expect(S.trainerWalk).toMatchObject({ kind: 'cheer' })
@@ -556,7 +556,7 @@ test('a walk comes only while the band has the rows for it, and ends as the band
 })
 
 test('a badge won while you cheer turns the cheer into the high five, where you stand already', () => {
-  Object.assign(S, { cozy: false, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, hopStart: -100, maxRows: Infinity, wild: { gym: { key: 'brock', index: 0 }, phase: 'battle' } })
+  Object.assign(S, { cozy: false, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, trainerWalk: null, trainerCalls: [], choosing: false, hopStart: -100, maxRows: Infinity, wild: { trainer: { key: 'brock', index: 0 }, phase: 'battle' } })
   stepTrainerWalk()
   for (; S.tick < 300; S.tick++) stepTrainerWalk()
   const { start, stop } = S.trainerWalk
@@ -703,7 +703,7 @@ test('a walk already walking out goes on walking out as a wild mon comes, and a 
   S.tick++
   expect(walkAt(S.trainerWalk, S.tick).x).toBeLessThanOrEqual(before)
   // A cheer walking out after its battle turns into no high five; the high five comes after it
-  Object.assign(S, { cozy: false, tick: 0, wild: { gym: { key: 'brock', index: 0 }, phase: 'battle' }, trainerWalk: null, trainerCalls: [] })
+  Object.assign(S, { cozy: false, tick: 0, wild: { trainer: { key: 'brock', index: 0 }, phase: 'battle' }, trainerWalk: null, trainerCalls: [] })
   stepTrainerWalk()
   for (; S.tick < 400; S.tick++) stepTrainerWalk()
   S.wild = null

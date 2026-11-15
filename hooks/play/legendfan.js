@@ -6,6 +6,7 @@
 
 import { LEGENDARY } from '../dex.js'
 import { displayName } from '../names.js'
+import { focusOn } from '../focus.js'
 import { S } from '../state.js'
 import { visitBusy, visitScene } from './gyms.js'
 import { note } from './journaling.js'
@@ -36,7 +37,7 @@ function visitNow(fan) {
 export async function legendFan($) {
   // Someone else over now, he comes at the next turn instead; with no legend seen yet there is
   // nothing for him to come about, so his record goes unread
-  if (S.cozy || S.choosing || S.wild || S.legendDex.seen.length === 0 || visitBusy()) return
+  if (S.cozy || S.choosing || S.wild || focusOn() || S.legendDex.seen.length === 0 || visitBusy()) return
   const fan = fanOf(await $.store.get('legendFan'))
   const visit = visitNow(fan)
   if (!visit || !(await claimed($, 'legendFanClaim'))) return

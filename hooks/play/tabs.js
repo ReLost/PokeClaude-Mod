@@ -23,7 +23,7 @@ import { isOpen, shutReply } from '../trainerlevel.js'
 import { introOf, oakNotesOf, roomUnderIntro } from './guide.js'
 import { plotSvg } from '../garden-art.js'
 import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
-import { GYMS, gymFoe, LEAGUE_OPENS_AT, nextGym, titled } from '../gyms.js'
+import { GYMS, foeFor, LEAGUE_OPENS_AT, nextGym, titled } from '../gyms.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
 import { NEWS, newsText } from '../news.js'
 import { andList, diaryLines, diplomaLine, monCard, settingsText } from '../texts.js'
@@ -355,7 +355,7 @@ export function registerTabs(on) {
     const team = coming
       ? coming.team.map(([mon], i) =>
           seen[mon]
-            ? { key: mon, alt: displayName(mon), svg: stillSvg(mon, 'default'), lines: [displayName(mon), 'Lv. ' + gymFoe(coming, i, fighter()).level] }
+            ? { key: mon, alt: displayName(mon), svg: stillSvg(mon, 'default'), lines: [displayName(mon), 'Lv. ' + foeFor(coming, i, fighter()).level] }
             : { key: 'unseen-' + i, alt: t('A mon not seen yet'), svg: stillSvg(mon, 'default', UNSEEN), lines: ['???'] },
         )
       : []

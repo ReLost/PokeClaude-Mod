@@ -4,7 +4,7 @@ import { cardHtml, renamedUnlocks, trainerXp, unlocksOf } from './card.js'
 import { emblemSvg } from './emblem.js'
 import { bigLeaderSvg, leaderSvg } from './gym-art.js'
 import { bigNpcSvg, npcSvg } from './npc-art.js'
-import { firstStarter, GYMS, gymFoe, gymHitTimes, gymMatch, gymsOf, leagueOf, leagueStateOf, nextGym, typeAdvice } from './gyms.js'
+import { firstStarter, GYMS, foeFor, gymHitTimes, gymMatch, gymsOf, leagueOf, leagueStateOf, nextGym, typeAdvice } from './gyms.js'
 import { xpAt } from './levels.js'
 import { matchup, MON_TYPES } from './types.js'
 
@@ -36,14 +36,14 @@ test('types hit as in Red and Blue, and a leader\'s mon is as tough as its level
   const vs = (a: string, d: string) => matchup(MON_TYPES[a], MON_TYPES[d])
   expect([vs('squirtle', 'onix'), vs('pikachu', 'dugtrio'), vs('charmander', 'vileplume'), vs('rattata', 'gastly'), vs('dratini', 'dragonair')]).toEqual([4, 0, 2, 0, 2])
   const brock = GYMS[0]
-  expect(gymFoe(brock, 0, { name: 'squirtle', level: 12 })).toMatchObject({ mon: 'geodude', level: 12, hits: 2, gym: { key: 'brock', index: 0 } })
-  expect(gymFoe(brock, 0, { name: 'abra', level: 12 }).hits).toBe(5)
-  expect(gymFoe(brock, 0, { name: 'rattata', level: 12 }).hits).toBe(10)
-  expect(gymFoe(brock, 1, { name: 'abra', level: 7 }).hits).toBe(10)
-  expect(gymFoe(brock, 0, { name: 'pikachu', level: 30 }).hits).toBe(Infinity)
+  expect(foeFor(brock, 0, { name: 'squirtle', level: 12 })).toMatchObject({ mon: 'geodude', level: 12, hits: 2, trainer: { key: 'brock', index: 0 } })
+  expect(foeFor(brock, 0, { name: 'abra', level: 12 }).hits).toBe(5)
+  expect(foeFor(brock, 0, { name: 'rattata', level: 12 }).hits).toBe(10)
+  expect(foeFor(brock, 1, { name: 'abra', level: 7 }).hits).toBe(10)
+  expect(foeFor(brock, 0, { name: 'pikachu', level: 30 }).hits).toBe(Infinity)
   // Scaled, as in Indigo League, the leader's mon comes up to two levels short of yours
-  expect(gymFoe(brock, 1, { name: 'abra', level: 40, scaled: true })).toMatchObject({ level: 38, hits: 5 })
-  expect(gymFoe(brock, 1, { name: 'abra', level: 10, scaled: true }).level).toBe(14)
+  expect(foeFor(brock, 1, { name: 'abra', level: 40, scaled: true })).toMatchObject({ level: 38, hits: 5 })
+  expect(foeFor(brock, 1, { name: 'abra', level: 10, scaled: true }).level).toBe(14)
   expect(gymHitTimes('onix', 'charmander')).toBe(2)
   expect(gymsOf({ brock: { at: 5, mon: 'squirtle' }, misty: 'garbage', mewtwo: { at: 1 } })).toEqual({ brock: { at: 5, mon: 'squirtle' } })
   expect(gymsOf('garbage')).toEqual({})

@@ -5,6 +5,8 @@
 
 import { archiveOf, withMark, withMonthKept, withReached, withYearKept } from '../archive.js'
 import { dayKey } from '../journal.js'
+import { monthSummary } from '../history.js'
+import { logSummary } from './journaling.js'
 import { monthOfDay, withDayFolded } from '../periods.js'
 import { S } from '../state.js'
 
@@ -50,7 +52,10 @@ export async function foldMonth($, day, today) {
   const { tally, finished } = withDayFolded(await $.store.get('month'), day, 'month', monthOfDay)
   const month = { ...tally, lastDay: day.day }
   const ended = finished ?? (monthOfDay(today) !== month.month ? month : null)
-  if (ended) await change($, (archive) => withMonthKept(archive, ended))
+  if (ended) {
+    await change($, (archive) => withMonthKept(archive, ended))
+    if (!S.cozy && ended.turns > 0) await logSummary($, monthSummary(ended))
+  }
   if (ended === month) await $.store.delete('month')
   else await $.store.set('month', month)
 }

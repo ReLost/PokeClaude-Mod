@@ -152,6 +152,8 @@ export const S = {
   // A friend's partner dropping by, { name, mon, variant, start, stop }, as friends.js moves it
   visitor: null,
   comfortUntil: 0,
+  // Till when the mon keeps a heart up for you, coming back after days away
+  gladUntil: 0,
   // The lead's reaction to a game, 'search' or 'surprise', shown in its bubble till reactionUntil
   reaction: null,
   reactionUntil: 0,
@@ -196,6 +198,16 @@ export const S = {
   longThoughtDue: false,
   thinkingSince: 0,
   cleanSince: 0,
+  // Calls in a row that went through and that failed, as the save last kept them under callRuns;
+  // the longest each reached since the last turn ended, for the day's bests; and the time of
+  // work since the last failed call, counted from the turns that had none
+  okRun: 0,
+  failRun: 0,
+  // Whether this session has taken up the runs the save kept, which it does once
+  runsTaken: false,
+  okRunPeak: 0,
+  failRunPeak: 0,
+  cleanWorkMs: 0,
   // Whether a call failed in the turn under way, so the turn's end doesn't count it clean, and
   // its test runs, for the Tester Ribbon
   turnFailed: false,
@@ -362,7 +374,7 @@ export const S = {
   cozyAutos: {},
   // The gym badges won, as play/gyms.js keeps them, and a battle's end shown over the scene
   gyms: {},
-  gymMoment: null,
+  trainerMoment: null,
   // The Indigo Plateau's run and Hall of Fame, and its trainers, as play/league.js keeps them
   league: { next: 0, run: [], fame: [] },
   leagueRoster: [],

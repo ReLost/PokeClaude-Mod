@@ -1,7 +1,7 @@
 import { test, expect } from '../tests/kit.ts'
 import { compareVersions, LATEST_NEWS, NEWS } from './news.js'
 import { dayKey } from './journal.js'
-import { ACHIEVEMENTS, cardHtml, RIBBONS, trainerStats, typeMedals } from './card.js'
+import { ACHIEVEMENTS, CARD_KEYS, CARD_WATCH_KEYS, cardHtml, RIBBONS, trainerStats, typeMedals } from './card.js'
 import { BUGS, DEX, mergedDexEntry } from './dex.js'
 import { flavorFrom, dexInfoLines } from './dexinfo.js'
 import { dexGrid, dexPage, dexPages, pageFit } from './pokedex.js'
@@ -755,6 +755,42 @@ test('a Type Medal is bronze for a species of the type, silver for half of them,
   // Two types count for both, and a mon only seen counts for neither
   expect(medal(caught('gastly'), 'Poison')).toMatchObject({ caught: 1, total: 33, goals: [1, 17, 33], tier: 'bronze' })
   expect(medal({ psyduck: { seen: 1 } }, 'Water').tier).toBe(null)
+})
+
+test('the card is drawn from the tallies of work but not drawn again for them, as the day moves every few seconds', () => {
+  for (const key of ['day', 'month', 'year', 'lastYear', 'archive']) {
+    expect(CARD_KEYS).toContain(key)
+    expect(CARD_WATCH_KEYS).not.toContain(key)
+  }
+  // Everything else the card shows still draws it again when another session writes it
+  expect(CARD_WATCH_KEYS).toContain('stats')
+  expect(CARD_WATCH_KEYS).toContain('trophies')
+})
+
+test('the page carries the trophy case and the bonds, and the case says from when it counts', () => {
+  const NOW = new Date(2026, 10, 20).getTime()
+  const save = {
+    journeyStart: new Date(2026, 6, 1).getTime(),
+    trophies: { since: '2026-09-01', streak: 2, best: 4, bestAt: '2026-10-02', league: {}, rematch: {} },
+    stats: { dratini: { xp: 30 ** 3, together: { ms: 0, turns: 9, days: 12 } } },
+  } as any
+  const html = cardHtml(save, NOW)
+  // The case, with the note that it did not count from the beginning: the page is the copy
+  // handed to someone else, so it must not read as the whole journey's record
+  expect(html).toContain('<span class="label">Trophies · 1</span>')
+  expect(html).toContain('Longest run of wins: 4')
+  expect(html).toContain('<p class="label">Elite Four wins and runs of wins counted since Sep 1 2026</p>')
+  // And the bonds, counted by the days a mon was really out
+  expect(html).toContain('<span class="label">Bonds · 1</span>')
+  expect(html).toContain('12 days with you')
+  // The Work rhythm section never goes on the page, as it knows the hours of the day you work:
+  // given hours enough to make its line, the page still carries none of it
+  const worked = { ...save, archive: { since: '2026-09-01', years: [], months: [], marks: {}, reached: {} }, day: { day: '2026-11-20', turns: 60, hours: { '15': 30, '16': 30 } } }
+  const page = cardHtml(worked, NOW)
+  expect(page).not.toContain('Mostly at work between')
+  expect(page).not.toContain('Work rhythm')
+  // A journey begun after the counting has nothing missing to own up to, so the note goes
+  expect(cardHtml({ ...save, journeyStart: new Date(2026, 9, 1).getTime() }, NOW)).not.toContain('counted since')
 })
 
 test('the Trainer Card shows each Type Medal with its tier and the next goal', () => {

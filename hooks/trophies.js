@@ -7,6 +7,7 @@
 // its day.
 
 import { rematchesOf, towerOf } from './challenges.js'
+import { startedBefore } from './history.js'
 import { GYMS, leagueOf, leagueStateOf } from './gyms.js'
 import { isWon, storyOf } from './story.js'
 import { fullDate } from './texts.js'
@@ -66,8 +67,7 @@ const counted = (entries) => entries.map(([key, n]) => (NAMES[key] ?? key) + ' Ã
 // the Hall of Fame, the Elite Four, the rematches, the Battle Tower, the longest run of wins,
 // and Team Rocket stopped for good. The card keeps them with the rest of its numbers, made once
 // for a save as read.
-export function trophyLines(save) {
-  const trophies = trophiesOf(save.trophies)
+export function trophyLines(save, trophies = trophiesOf(save.trophies)) {
   const fame = leagueStateOf(save.league).fame
   const made = []
   if (fame.length > 0) {
@@ -90,8 +90,8 @@ export function trophyLines(save) {
   return made
 }
 
-// Since when the case counts what the save kept no record of before, for a line under it
-export const countedSince = (save) => {
-  const { since } = trophiesOf(save.trophies)
-  return since ? t('Elite Four wins and runs of wins counted since {date}', { date: dayWords(since) }) : null
-}
+// Since when the case counts what the save kept no record of before, for a line under it: said
+// only where the journey began before the counting did, as it has nothing to tell a save that
+// began after
+export const countedSince = (since, began, now) =>
+  since && startedBefore(began, since, now) ? t('Elite Four wins and runs of wins counted since {date}', { date: dayWords(since) }) : null

@@ -4,6 +4,8 @@ import { S } from './state.js'
 import { note, tally } from './play/journaling.js'
 import { keepArchive, markDay, markReached } from './play/archiving.js'
 import { archiveOf, MONTHS_KEPT, withMark, withMonthKept, withReached, withYearKept } from './archive.js'
+import { withDayFolded } from './periods.js'
+import { withTally } from './journal.js'
 
 // The archive: what the mod counts kept for good, so a feature added later has history to stand
 // on. Nothing of it is shown anywhere yet.
@@ -86,6 +88,48 @@ test("a finished day folds into the month's tally, and the month it ends is kept
   await tally($, 'turns')
   expect(data.get('month')).toMatchObject({ month: '2026-12', days: 1, turns: 4 })
   expect((data.get('archive') as any).months).toHaveLength(1)
+})
+
+test("a month that ends is summed up in the Journal, at its own last day", async () => {
+  const yesterday = {
+    day: '2026-11-30', turns: 120, caught: 2, hatched: 0, evolved: 0, levels: {},
+    together: {}, places: {}, hours: {}, kinds: {}, workMs: 2 * 3600000, days: 1,
+  }
+  const { $, data } = store({ day: { day: '2026-12-01', turns: 3, caught: 0, hatched: 0, evolved: 0, levels: {}, unfolded: yesterday } })
+  S.markId = 'here'
+  S.cozy = false
+  S.nowMs = new Date(2026, 11, 1, 9).getTime()
+  await tally($, 'turns')
+  const journal = (data.get('journal') as any[]) ?? []
+  const summed = journal.find((e) => typeof e.text === 'string' && e.text.includes('in review'))
+  expect(summed?.text).toBe('Nov in review: 1 days, 120 turns, 2 caught, 2 h')
+  // It sits at the end of the month it sums up, not at the hour the fold happened to run
+  expect(new Date(summed.at).getMonth()).toBe(10)
+  expect(new Date(summed.at).getDate()).toBe(30)
+  // And it is a summary, not a journal event, so it adds no kind to the new month's counts
+  expect((data.get('month') as any)?.kinds ?? {}).toEqual({})
+})
+
+test("the day's marks are its earliest start and its latest end, whatever order the turns settle in", () => {
+  let day: any = { day: '2026-11-15' }
+  // A later turn settles first, as another session's may
+  day = withTally(day, 'firstAt', null, 1000)
+  day = withTally(day, 'lastAt', null, 5000)
+  day = withTally(day, 'firstAt', null, 400)
+  day = withTally(day, 'lastAt', null, 3000)
+  expect(day.firstAt).toBe(400)
+  expect(day.lastAt).toBe(5000)
+})
+
+test('a best of a run folds as the highest of the days, never their sum', () => {
+  const day = (d: string, bestOkRun: number) => ({ day: d, turns: 5, bestOkRun, bestFailRun: 2, bestCleanMs: 1000 })
+  const first = withDayFolded(null, day('2026-11-02', 40), 'month', (d: string) => d.slice(0, 7)).tally
+  const second = withDayFolded(first, day('2026-11-03', 25), 'month', (d: string) => d.slice(0, 7)).tally
+  expect(second.bestOkRun).toBe(40)
+  expect(second.bestFailRun).toBe(2)
+  expect(second.bestCleanMs).toBe(1000)
+  const third = withDayFolded(second, day('2026-11-04', 90), 'month', (d: string) => d.slice(0, 7)).tally
+  expect(third.bestOkRun).toBe(90)
 })
 
 test('the archive starts with the year the save already kept, and starts only once', async () => {

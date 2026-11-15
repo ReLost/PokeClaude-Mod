@@ -21,7 +21,7 @@ import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDead, isDown, isFainted, isFlinching, isGuest, isTuckedIn, stripTaken } from '../status.js'
 import { damageOf, fleeingWild, isAtBuddy, isOnStage, newWild, stepWild, WILD_STAY_MS, WORN_OUT_MS } from '../wild.js'
 import { giveItem } from './bag.js'
-import { endGym, gymArrived, gymHit } from './gyms.js'
+import { endTrainerBattle, gymArrived, gymHit } from './gyms.js'
 import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
 import { legendLore, oakExplains, specialLore } from './lore.js'
@@ -58,7 +58,7 @@ const battleHint = () => (!inTerminal() || !S.tutorial || S.caughtCount >= FIRST
 // Send the foe off, with a toast unless quiet. One still calling just doesn't come.
 export function fleeWild($, quiet = false) {
   // A leader's mon leaves a gym battle quietly, the battle's end said by itself
-  const shown = isOnStage(S.wild) && S.wild.phase !== 'fleeing' && !S.wild.gym
+  const shown = isOnStage(S.wild) && S.wild.phase !== 'fleeing' && !S.wild.trainer
   if (shown && !quiet) {
     // A ghost no one could tell fades, its mon never named
     smallToast($, S.wild.ghost ? t('The Ghost faded away.') : S.wild.spirit ? t('The ghost of {name} faded away.', { name: displayName(S.wild.mon) }) : t('Wild {name} fled!', { name: displayName(S.wild.mon) }))
@@ -83,7 +83,7 @@ export function stepWildPhase($) {
   // A sleeping foe sleeps on whatever the mon does, and a gym's leader waits for your mon to wake;
   // a ball in the air lands first, a catch kept and a break free then sending the foe off
   if (S.wild.phase !== 'fleeing' && S.wild.phase !== 'throw' && unable && !S.wild.asleep) {
-    if (S.wild.gym) return isDown() && endGym($)
+    if (S.wild.trainer) return isDown() && endTrainerBattle($)
     // The pane left for the band, where buddies don't show, the foe in a buddy's row walks off,
     // said as such rather than as fleeing
     const left = atBuddy && buddy && !S.paneShown && isOnStage(S.wild) && !S.wild.ghost
@@ -94,7 +94,7 @@ export function stepWildPhase($) {
   const result = stepWild(S.wild, { tick: S.tick, atHome, at: wildAt(), stayTicks: WILD_STAY_MS / TICK_MS })
   if (result.event === 'timeout') fleeWild($)
   else S.wild = result.wild
-  if (result.event === 'arrived' && S.wild.gym) gymArrived($)
+  if (result.event === 'arrived' && S.wild.trainer) gymArrived($)
   else if (result.event === 'arrived') {
     const yours = S.wild.runaway ? ' ' + t('It looks a lot like {name}.', { name: S.stats[S.wild.mon]?.nickname ?? t('your {mon}', { mon: displayName(S.wild.mon) }) }) : ''
     const facing = atBuddy ? ' ' + t('{name} stands up to it.', { name: nameOf(buddy.name) }) : ''
@@ -279,7 +279,7 @@ function hitFoe($, power) {
     markDex($, 'ditto', { seen: S.nowMs }).catch((err) => logOnce($, err))
   }
   const hp = Math.max(0, Math.round(S.wild.hp - damageOf(S.wild, power, Math.random())))
-  if (S.wild.gym) return gymHit($, hp)
+  if (S.wild.trainer) return gymHit($, hp)
   const stay = (hp === 0 ? WORN_OUT_MS : WILD_STAY_MS) / TICK_MS
   S.wild = { ...S.wild, hp, hitAt: S.tick, leaveAt: S.tick + stay }
   // A ghost of the story worn out finds its rest

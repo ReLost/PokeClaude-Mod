@@ -416,7 +416,7 @@ test("the feed button shows the berry the next feed tosses, the garden's best in
   const { clock } = await startedWith($, on, { stats: hungry, bag: { 'Sitrus Berry': 1, 'Oran Berry': 1 } })
   const view = await mount($, 'pokemon', 'Pokémon')
   await clock.advance(1000)
-  const label = async () => (await clientIn(view, 'care-feed-haunter')).props.buttons[0].label
+  const label = async () => (await clientIn(view, 'care-haunter')).props.buttons[0].label
   expect(await label()).toBe('🍋')
   await run($, 'feed')
   await clock.advance(10000)

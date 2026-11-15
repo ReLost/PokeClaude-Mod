@@ -5,6 +5,7 @@
 // by one session, kept under grandparents as the year; Cozy mode sets it aside.
 
 import { placeNow, ROUTES } from '../routes.js'
+import { focusOn } from '../focus.js'
 import { S } from '../state.js'
 import { giveMon } from './errands.js'
 import { visitBusy, visitScene } from './gyms.js'
@@ -68,7 +69,7 @@ export function playGrandparents($, marks = true) {
 const visitedOf = (saved) => (typeof saved === 'number' ? { year: saved, given: true } : { year: saved?.year ?? null, given: saved?.given === true })
 
 export async function grandparentsVisit($) {
-  if (S.cozy || S.choosing || !grandparentsDay(S.nowMs)) return
+  if (S.cozy || S.choosing || focusOn() || !grandparentsDay(S.nowMs)) return
   const year = new Date(S.nowMs).getFullYear()
   const visited = visitedOf(await $.store.get('grandparents'))
   // A session closed during the scene leaves the gift owed: it goes in at this turn, no scene,

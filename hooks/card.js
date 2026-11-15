@@ -20,7 +20,10 @@ import { levelForXp, TOP_LEVEL } from './trainerlevel.js'
 import { runOn } from './workdays.js'
 import { yearGroups, yearTitle, yearView } from './yearly.js'
 import { isWon, storyBeats, storyOf } from './story.js'
-import { countedSince, trophyLines } from './trophies.js'
+import { bondLines } from './bond.js'
+import { archiveOf } from './archive.js'
+import { historyLines, monthsSince } from './history.js'
+import { countedSince, trophiesOf, trophyLines } from './trophies.js'
 import { itemName, t, typeName } from './i18n.js'
 
 // The Trainer Card, /pokemon card's page: the save as a whole, laid out like the card in
@@ -129,13 +132,19 @@ export const ACHIEVEMENTS = [
 ]
 
 // The store keys the records, badges, medals, and achievements are counted from
-export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed', 'toolTotals', 'rematches', 'tower', 'trophies', 'league', 'tour', 'story', 'giftCode', 'giftOpened', 'redeemed', 'tradesOut', 'tradesIn', 'bonds']
+export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed', 'toolTotals', 'rematches', 'tower', 'league', 'tour', 'story', 'giftCode', 'giftOpened', 'redeemed', 'tradesOut', 'tradesIn', 'bonds']
+// What only the card's Bonds and Work rhythm read, kept off RECORD_KEYS: announceUnlocks reads
+// those every answered turn, and no ribbon, achievement or medal turns on any of these
+export const SECTION_KEYS = ['trophies', 'keepsakes', 'archive', 'month', 'year', 'lastYear', 'day', 'journeyStart', 'mode']
+// The tallies the Work rhythm reads, which move with every batch of work: the card is drawn from
+// them but not drawn again for them, as the day's alone changes every few seconds of work and the
+// whole card would go to the desktop each time. The tabs draw again as the hour turns anyway.
 
 // The numbers the card shows and the badges are earned by, made once for a save as read: a
 // draw asks for them for the card itself and again for what it has newly unlocked
 const stats = new WeakMap()
 export function trainerStats(save) {
-  if (!save || typeof save !== 'object') return madeStats(save)
+  if (!save || typeof save !== 'object') return madeStats({})
   if (stats.has(save)) return stats.get(save)
   const made = madeStats(save)
   stats.set(save, made)
@@ -146,6 +155,10 @@ function madeStats(save) {
   const met = DEX.filter((key) => dex[key] && typeof dex[key] === 'object')
   const caught = met.filter((key) => isCaught(dex[key]))
   const box = boxOf(save)
+  // The archive and the case, read once here for everything below them
+  const cozy = save.mode === 'cozy'
+  const archive = cozy ? null : archiveOf(save.archive)
+  const trophyCase = trophiesOf(save.trophies)
   return {
     box,
     seen: met.length,
@@ -178,8 +191,16 @@ function madeStats(save) {
     rematchedAll: REMATCH_KEYS.every((key) => rematchesOf(save.rematches)[key]?.wins > 0),
     birds: BIRDS.filter((key) => caught.includes(key)).length,
     legends: LEGENDARY.filter((key) => caught.includes(key)),
-    trophies: trophyLines(save),
-    trophiesSince: countedSince(save),
+    trophies: trophyLines(save, trophyCase),
+    bonds: bondLines(save, box),
+    // Cozy mode leaves the History out of the card, so none of it is worked out there either.
+    // One reading of the rule, kept here for everything that draws the section.
+    historyOff: cozy,
+    history: archive ? historyLines(save, archive) : [],
+    // The days each count began, read off the save with the rest of the numbers. The lines
+    // they make need the hour too, so cardSummary puts them in words.
+    monthsFrom: archive ? archive.since : null,
+    trophiesFrom: trophyCase.since,
   }
 }
 
@@ -190,7 +211,9 @@ const storyWon = (story, kind) => STORY_BEATS.filter((beat) => beat.kind === kin
 export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'league', 'story']
 
 // The store keys the Card tab shows, its records, its Trainer level, and its look
-export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLook', 'trainerLevel', 'favorite', 'cardTheme', 'streak', 'cardSeen', 'cardTapped'])]
+export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...SECTION_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLook', 'trainerLevel', 'favorite', 'cardTheme', 'streak', 'cardSeen', 'cardTapped'])]
+const TALLY_KEYS = ['day', 'month', 'year', 'lastYear', 'archive']
+export const CARD_WATCH_KEYS = CARD_KEYS.filter((key) => !TALLY_KEYS.includes(key))
 
 // An answered turn 1, a catch 5, a level a mon grew 2, an evolved mon or an Egg hatched 10,
 // a gym badge 20, a beat of the story won 10, becoming Champion 50, once, and every 5 pets
@@ -218,11 +241,14 @@ export const unlocksIn = (s) => ({
   medals: s.medals.filter((m) => m.tier).map((m) => tierName(m.tier) + ' ' + m.type + ' Medal'),
   legends: s.legends.map((key) => 'legend:' + key),
   trophies: s.trophies.map((line) => line.id),
+  bonds: s.bonds.map((line) => line.id),
+  history: s.history.map((line) => line.id),
 })
 export function unlocksOf(save) {
   const { ribbons, achievements, medals } = unlocksIn(trainerStats(save))
   return [...ribbons, ...achievements, ...medals]
 }
+
 
 // An unlock's name as shown, in the language picked. Saved in English, by which the new ones
 // are told from those known, it's put in words only as it's drawn.
@@ -421,7 +447,14 @@ footer { color: var(--muted); font-size: 12px; border-top: 2px solid var(--rule)
 // The card's head, as the page and the Trainer Card tab show it: the trainer's name and level,
 // the badges won, the partner, the records as label and value, and the Hall of Fame
 export function cardSummary(save, at) {
-  const s = trainerStats(save)
+  // Since when each count has been counting: the only two the card works out from the hour
+  // rather than from the save, so they stand apart from the stats kept for a save as read
+  const made = trainerStats(save)
+  const s = {
+    ...made,
+    trophiesSince: made.trophies.length > 0 ? countedSince(made.trophiesFrom, save.journeyStart, at) : null,
+    monthsSince: made.history.length > 0 ? monthsSince(made.monthsFrom, save.journeyStart, at) : null,
+  }
   // The Trainer level as saved, or for a save from before levels, its past counted
   const level = Number(save.trainerLevel) || levelForXp(trainerXp(save))
   const fav = favoriteOf(save, s.box)
@@ -454,7 +487,12 @@ export function cardHtml(save, at, simple = false) {
   const look = lookOf(save.trainerLook)
   const entry = (f) => `<span class="label">${new Date(f.at).toISOString().slice(0, 10)}</span><div class="shinies">${[...new Set(f.team)].filter((m) => MONS.includes(m)).map((m) => `<figure>${stillSvg(m, 'default')}<figcaption>${displayName(m)}</figcaption></figure>`).join('')}</div>`
   const hall = fame.length > 0 ? `<section><span class="label">${t('Hall of Fame · {n}', { n: fame.length })}</span>${fame.toReversed().slice(0, 5).map(entry).join('')}</section>` : ''
-  const trophies = s.trophies.length > 0 ? `<section><span class="label">${t('Trophies · {n}', { n: s.trophies.length })}</span>${s.trophies.map((line) => `<p>${escape(line.words)}</p>`).join('')}</section>` : ''
+  // The case says from when it counts here too: a page handed to someone else must not read
+  // as the whole journey's record when the counting started partway through it
+  const since = s.trophiesSince ? `<p class="label">${escape(s.trophiesSince)}</p>` : ''
+  const trophies = s.trophies.length > 0 ? `<section><span class="label">${t('Trophies · {n}', { n: s.trophies.length })}</span>${s.trophies.map((line) => `<p>${escape(line.words)}</p>`).join('')}${since}</section>` : ''
+  // The bonds go on the page too; the History never does, as it knows the hours you work
+  const bonds = s.bonds.length > 0 ? `<section><span class="label">${t('Bonds · {n}', { n: s.bonds.length })}</span>${s.bonds.map((line) => `<p>${escape(line.words)}</p>`).join('')}</section>` : ''
   const best = fav && s.bestFriend?.name === fav.name ? ' · ' + t('Best friend') : ''
   const favorite = fav
     ? `<section class="fav"><span class="label">${t('Partner')}</span>${stillSvg(fav.name, 'default')}<h2>${monName(fav)}</h2><span>Lv. ${fav.level} · ${count(fav.xp)} XP</span><span><span class="hearts">${hearts(fav.friendship)}</span> ${fav.friendship}${best}</span></section>`
@@ -508,6 +546,8 @@ ${hall}
 <section><span class="label">${t('Ribbons')}</span><div class="badges">${ribbons}</div></section>
 ${medals}
 ${feats}
+${trophies}
+${bonds}
 <section><span class="label">${t('Kanto · {tour} / {places} places · {legends} / {allLegends} legends', { tour: s.tour, places: KANTO_PLACES, legends: ROUTES.filter((p) => p.legend && isCaught(dex[p.legend])).length, allLegends: ROUTES.filter((p) => p.legend).length })}</span>${kantoRow(save.tour, dex)}</section>
 <section><span class="label">${t('Top of the box')}</span><div class="party">${party}</div></section>
 ${shinies}

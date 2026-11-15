@@ -1,6 +1,19 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.88.0
+  "The Trainer Card has a Work rhythm section: this month against the one before, the turns of each month as bars, the hours and the days of the week you mostly work in, how long a day of work runs, how the tool calls went, the tokens, and the day you reached each Trainer level.":
+    'Karta Trenera ma sekcję Rytm pracy: ten miesiąc względem poprzedniego, tury każdego miesiąca jako słupki, godziny i dni tygodnia, w których najczęściej pracujesz, ile trwa dzień pracy, jak poszły wywołania narzędzi, tokeny oraz dzień zdobycia każdego poziomu Trenera.',
+  "Each month gone by is summed up in the Journal, as a week and a year already are.":
+    'Każdy miniony miesiąc dostaje podsumowanie w Dzienniku, tak jak tydzień i rok.',
+  "The Trainer Card has a Bonds fold: the mons you have worked beside the longest, counted by the days they were really out, and under them the ones you let go for good.":
+    'Karta Trenera ma zakładkę Więzi: mony, u których boku przepracowałeś najwięcej dni, liczone po dniach naprawdę spędzonych na scenie, a pod nimi te, które wypuściłeś na dobre.',
+  "Your Pokédex says where you first met a kind, for the kinds met from here on.":
+    'Pokédex zapisuje, gdzie poznałeś dany gatunek — dla gatunków poznanych od tej wersji.',
+  "Come back after a few days away and your mon greets you with a heart, and Professor Oak says how long it was and what ripened in your garden meanwhile.":
+    'Wróć po kilku dniach przerwy, a mon przywita Cię serduszkiem, a Profesor Oak powie, ile Cię nie było i co przez ten czas dojrzało w ogrodzie.',
+  "Someone you met on an errand long ago drops by months later to say they remember where you met, and what you have come to since.":
+    'Ktoś, kogo poznałeś dawno temu przy zleceniu, wpada po miesiącach, żeby powiedzieć, że pamięta, gdzie się poznaliście i co osiągnąłeś od tamtej pory.',
   // 0.87.1
   "A Battle Tower run keeps the trainer it has lined up for you next, even if you win a badge in the middle of the run.":
     'Bieg w Battle Tower trzyma trenera, którego już dla Ciebie wybrał, nawet gdy w trakcie biegu zdobędziesz odznakę.',

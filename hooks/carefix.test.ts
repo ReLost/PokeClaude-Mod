@@ -174,7 +174,7 @@ test('a badge won turns the cheer into the high five at once, before the tick co
     ui: { toast: async () => {}, log: async () => {}, invalidate: () => {} },
     state: { set: async () => {} },
   }
-  Object.assign(S, { nowMs: NOON, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, evolving: null, trainerWalk: null, trainerCalls: [], choosing: false, maxRows: Infinity, focusUntil: 0, gyms: {}, leagueRoster: [], wild: { gym: { key: 'brock', index: 1 }, phase: 'battle', mon: 'onix', hp: 1 } })
+  Object.assign(S, { nowMs: NOON, tick: 0, look: DEFAULT_LOOK, x: 30, columns: 60, mon: 'pikachu', visitor: null, attack: null, evolving: null, trainerWalk: null, trainerCalls: [], choosing: false, maxRows: Infinity, focusUntil: 0, gyms: {}, leagueRoster: [], wild: { trainer: { key: 'brock', index: 1 }, phase: 'battle', mon: 'onix', hp: 1 } })
   for (; S.tick < 300; S.tick++) stepTrainerWalk()
   expect(S.trainerWalk.kind).toBe('cheer')
   gymHit($, 0)
@@ -192,7 +192,7 @@ test('a walk on the strip as a battle with a trainer starts walks off, and the c
   for (; S.tick < 60; S.tick++) stepTrainerWalk()
   expect(S.trainerWalk).toMatchObject({ kind: 'catch' })
   expect(S.trainerWalk.stay).toBeUndefined()
-  S.wild = { gym: { key: 'brock', index: 0 }, phase: 'battle' }
+  S.wild = { trainer: { key: 'brock', index: 0 }, phase: 'battle' }
   stepTrainerWalk()
   expect(S.trainerWalk.stay).toBeDefined()
   for (const end = S.tick + 2000; S.trainerWalk?.kind !== 'cheer' && S.tick < end; S.tick++) stepTrainerWalk()

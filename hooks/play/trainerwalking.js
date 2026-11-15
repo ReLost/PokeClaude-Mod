@@ -132,7 +132,7 @@ export function callForCaught(caught, first) {
 }
 
 // A battle with a trainer under way, as the gyms, the Plateau, and the story fight them
-const trainerBattle = () => Boolean(S.wild?.gym) && S.wild.phase !== 'fleeing'
+const trainerBattle = () => Boolean(S.wild?.trainer) && S.wild.phase !== 'fleeing'
 
 // Where the trainer stands, a gap from the mon, on the side with room, or null with room on
 // neither, as a narrow strip leaves. Through a battle with a trainer the foe takes the mon's

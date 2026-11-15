@@ -408,7 +408,7 @@ export async function catchUpBeat($) {
 // Every open session keeps a mark under sessions, { at, place }, rewritten once SEEN_WRITE_MS
 // old or as soon as another session's write left it out, a mark SESSION_GONE_MS old counting
 // for none; the pane tells the open ones' places, this session's project folders
-const SESSION_GONE_MS = 90 * 1000
+export const SESSION_GONE_MS = 90 * 1000
 
 // The session's own id, the same across /reload-plugins, so a reload leaves no second mark, and
 // no claim of its own is taken for another session's

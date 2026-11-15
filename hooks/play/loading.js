@@ -46,6 +46,7 @@ import { loadOptionsSeen } from './newoptions.js'
 import { tabOptions } from './buttons.js'
 import { dexShowOf } from '../pokedex.js'
 import { settingOptions } from './settings.js'
+import { takeRuns } from './callruns.js'
 
 export async function loadPartyPicks($) {
   const saved = await $.store.get('partyPicks')
@@ -111,6 +112,8 @@ export async function loadSave($) {
   S.language = languageOf(savedLanguage)
   const focus = focusOf(await $.store.get('focus'))
   S.focusUntil = focus.until
+  // The call runs of the session that ended a turn last, taken up once a session
+  await takeRuns($)
   S.focusMinutes = focus.minutes
   S.caughtCount = caughtCountOf(await $.store.get('dex'))
   S.legendDex = legendDexOf(await $.store.get('dex'))

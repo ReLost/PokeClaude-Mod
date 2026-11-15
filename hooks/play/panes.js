@@ -8,7 +8,7 @@ import { hpOf } from '../hp.js'
 import { partyList } from '../team.js'
 import { BUBBLE_SPAN } from '../art.js'
 import { buddyNamed, endBuddyVisits } from '../buddy.js'
-import { boxOf, CARD_KEYS, hearts } from '../card.js'
+import { boxOf, CARD_WATCH_KEYS, hearts } from '../card.js'
 import { TICK_MS } from '../constants.js'
 import { dailyLine, monOfDay } from '../daily.js'
 import { dexKey, dexNumber, isCaught } from '../dex.js'
@@ -334,7 +334,7 @@ const TAB_KEYS = {
   [GYMS_PANE_ID]: ['gyms', 'league', 'stats', 'bag', 'dex', 'partyPicks'],
   [JOURNAL_PANE_ID]: ['journal', 'oakNotes'],
   [YEAR_PANE_ID]: ['journal', 'stats', 'day', 'year', 'lastYear'],
-  [CARD_PANE_ID]: CARD_KEYS,
+  [CARD_PANE_ID]: CARD_WATCH_KEYS,
   [FRIENDS_PANE_ID]: ['friends', 'giftCode', 'bonds', 'redeemed', 'trainer', 'favorite', 'stats', 'dex', 'gyms', 'trainerLevel'],
   [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex', 'legendTrail'],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone

@@ -173,7 +173,18 @@ levels over your best mon, each win bringing an item, and a win against every on
 Master Ribbon. The Battle Tower runs battle after battle
 till one is lost, each trainer a level stronger than the last: faces you know for the first seven,
 the Tower's own six trainers for the next seven, then anyone of them, an item every seven wins,
-and your best streak on the Trainer Card with a ribbon at 10, 25, and 50. The card's trophy case
+and your best streak on the Trainer Card with a ribbon at 10, 25, and 50. The card's Work rhythm section reads back how your work spreads over time: this month against the one
+before, the turns of each month as a row of bars and the best of them, the hours of the day you
+mostly work between and the day of the week, the hours a day of work comes to and how long it
+runs from its first turn to its last, how the tool calls and the turns went, the longest stretch
+without a failed call and the most failed calls in a row, the tokens and the
+model, the day you reached each Trainer level, and the busiest day of all. Each month gone by is
+summed up in the Journal too, as a week and a year already are. Cozy mode, which sets the
+journey's reckoning aside, leaves all of it out.
+
+The card's Bonds fold names the mons you have worked beside the longest, counted by the days
+they were really out with you, and under them the ones you let go for good, each with its days
+and the day it went. The card's trophy case
 keeps it all: the Hall of Fame, the Elite Four beaten, rematches, the Tower, and your longest run
 of wins. Both wait in the Gyms
 tab, its button marked (!) while a Tower run goes on, and between a
@@ -212,7 +223,9 @@ In the terminal, with no row under the scene, he tells his news in toasts instea
 time, naming the commands where the desktop has a tab or a button, and the tips, a Trainer
 level's toast, and a new trainer's first wild battles name them too.
 
-Once a week he asks *Who's that Pokémon?*: a shadow in his row and five names to pick from, a
+Come back after a few days away and your mon has a heart over its head for you, while he says
+how long it was and what ripened in your garden meanwhile. Once a week he asks *Who's that
+Pokémon?*: a shadow in his row and five names to pick from, a
 berry for a right guess, and the answer the next day either way. And now and then, being
 an old professor, he gets a name wrong, and owns up to it the next time he speaks.
 
@@ -307,6 +320,9 @@ the mons in it that can evolve now, like 📦 Box ✨ 2.
 A middle form, like Ivysaur or Kadabra, comes wild only once you've caught its first form.
 The wild mons grow with you: the higher your Trainer level, the stronger the ones you meet, up to
 Lv. 15 to 18 from Trainer Lv. 10 on, and they join your box at the level you met them.
+A kind's entry says where you first met it, under the day it was first seen, for the kinds you
+meet from 0.88.0 on: one your save already knew keeps no place of its own, rather than being
+given today's for a meeting long past.
 
 ### Eggs
 

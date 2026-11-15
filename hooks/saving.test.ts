@@ -112,6 +112,22 @@ test('a buddy revived comes back from the Pokémon Center once its time is up, n
   expect(saved.stats.dratini.fainted).toBeUndefined()
 })
 
+test('the faint clock is written every half minute, not every beat, as a day-long clock wants no finer grain', async ($, on) => {
+  const stats = { charmeleon: { xp: xpAt(40), food: FULL, happiness: FULL, caught: true, fainted: { ms: 0, at: 0 } } }
+  const saved: Record<string, any> = { mon: 'charmeleon', stats, showAll: true }
+  const { clock } = await startedWith($, on, saved, HOUR)
+  await $.ui.mount({ ...PANE, surface: 'desktop' })
+  // The session's first look moves the clock whatever the hour reads
+  await clock.advance(1000)
+  const first = saved.stats.charmeleon.fainted.at
+  expect(first).toBeGreaterThan(0)
+  // Three beats pass without a write: at ten seconds each they are all inside the half minute
+  await clock.advance(20 * 1000)
+  expect(saved.stats.charmeleon.fainted.at).toBe(first)
+  await clock.advance(20 * 1000)
+  expect(saved.stats.charmeleon.fainted.at).toBeGreaterThan(first)
+})
+
 test('no evolution, and no item spent on one, for a mon that has fainted', async ($, on) => {
   const stats = { charmeleon: { xp: xpAt(40), food: FULL, happiness: FULL, caught: true, fainted: { ms: 0, at: HOUR } } }
   const saved: Record<string, any> = { mon: 'charmeleon', stats, showAll: true }

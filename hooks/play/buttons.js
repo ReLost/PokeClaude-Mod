@@ -107,10 +107,13 @@ export function focusButton(elements) {
 // Laid out 'spread', the buttons take even columns across the whole row, as under a picture
 // grid; 'end', the lines a long row wraps into keep to the right
 export function buttonsClient(elements, key, buttons, layout = null) {
-  if (clientsDown()) return elements.Text({ dimColor: true, children: ['⏳ ' + buttons.map((b) => b.label).join('   ')] })
+  // An entry with text and no key is words, not a button, as buttons-client.js draws it
+  if (clientsDown()) return elements.Text({ dimColor: true, children: ['⏳ ' + buttons.map((b) => b.text ?? b.label).join('   ')] })
   const room = layout === 'spread'
     ? { width: '100%', props: { buttons, spread: true } }
-    : { ...(layout === 'grow' ? { flexGrow: 1 } : {}), props: { buttons, ...(layout === 'end' ? { end: true } : {}) } }
+    : layout === 'column'
+      ? { props: { buttons, column: true } }
+      : { ...(layout === 'grow' ? { flexGrow: 1 } : {}), props: { buttons, ...(layout === 'end' ? { end: true } : {}) } }
   return elements.Client({ key: clientKey(key), ...room, module: '../buttons-client.js' })
 }
 
@@ -188,7 +191,7 @@ export function battleButtons(elements) {
   return [
     buttonsClient(elements, 'battle', [
       ...(flute ? [{ key: 'play-flute', label: '🎶 ' + itemName('Poké Flute'), variant: 'primary', dimColor }] : []),
-      ...(S.wild.gym ? [] : [{ key: 'catch', label: t('Catch'), ...(flute ? {} : { variant: 'primary' }), dimColor }]),
+      ...(S.wild.trainer ? [] : [{ key: 'catch', label: t('Catch'), ...(flute ? {} : { variant: 'primary' }), dimColor }]),
       { key: 'attack', label: t('Attack'), dimColor },
     ]),
   ]
@@ -364,13 +367,33 @@ export function evolveSpecs(bag, beside = false) {
 // or pet <mon> is. The feed button shows the berry it tosses next: for the mon on show the
 // garden's best in the bag as last read, as a feed takes it first, or the event's treat.
 
+// The button that fills one of a mon's meters, or nothing where the meter is already full
+function careButton(key, name) {
+  if (filledIcons(key, name) === STAT_ICONS) return null
+  const verb = key === 'food' ? 'feed' : 'pet'
+  const berry = (name === S.mon && !eventBerry() && gardenBerryIn(S.bagRead?.bag)) || nextBerry(name)
+  const label = key === 'food' ? berry.emoji : METER_STYLES.emoji.happiness.icon
+  return { key: verb + '-' + name, label, plain: true }
+}
+
 export function careButtons(elements) {
   return (key, name) => {
-    if (filledIcons(key, name) === STAT_ICONS || clientsDown()) return null
-    const verb = key === 'food' ? 'feed' : 'pet'
-    const berry = (name === S.mon && !eventBerry() && gardenBerryIn(S.bagRead?.bag)) || nextBerry(name)
-    const label = key === 'food' ? berry.emoji : METER_STYLES.emoji.happiness.icon
-    return buttonsClient(elements, 'care-' + verb + '-' + name, [{ key: verb + '-' + name, label, plain: true }])
+    const button = clientsDown() ? null : careButton(key, name)
+    return button ? buttonsClient(elements, 'care-' + button.key, [button]) : null
+  }
+}
+
+// Both of a mon's care buttons in one Client, stacked to stand beside its two meter rows: a
+// Client is a frame of its own for the desktop to start and draw again, and a scene full of
+// mons was asking for two of them each. A meter already full keeps a blank line in its place,
+// so the other button stays beside its own meter. Food goes first, as its row does.
+export function careColumn(elements) {
+  return (name) => {
+    if (clientsDown()) return null
+    const food = careButton('food', name)
+    const happiness = careButton('happiness', name)
+    if (!food && !happiness) return null
+    return buttonsClient(elements, 'care-' + name, [food ?? { text: ' ' }, happiness ?? { text: ' ' }], 'column')
   }
 }
 
@@ -672,7 +695,7 @@ async function pressGym($, key) {
   else if (key === 'gym-challenge') {
     replyToast($, (await pokemonCommand($, { args: 'gym' })).text)
     // A battle begun from the Gyms tab brings the mon's tab to the front, to be watched there
-    if (S.wild?.gym && S.paneShown) await openPane($, true)
+    if (S.wild?.trainer && S.paneShown) await openPane($, true)
   }
 }
 

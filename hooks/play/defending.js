@@ -51,7 +51,7 @@ function canBeHit(wild) {
 export function stepDefense($) {
   const wild = S.wild
   // A gym's leader fights back whatever the setting, Cozy mode having no gyms
-  const fights = wild?.gym ? true : S.foesFight
+  const fights = wild?.trainer ? true : S.foesFight
   if (!fights && wild?.attack) S.wild = { ...wild, attack: null }
   // A ghost only haunts, never hitting
   if (!fights || wild?.phase !== 'battle' || wild.ghost) return
@@ -75,7 +75,7 @@ export function stepDefense($) {
   const x = foeX(wild, wildAt())
   const seed = Math.floor(Math.random() * 0x7fffffff)
   S.wild = { ...wild, attack: { move, ...prepareAttack(move, { side: 'right', seed, x, home: x }), start: S.tick, landed: false } }
-  smallToast($, t('{name} used {move}!', { name: wild.gym ? wildName() : t('Wild {name}', { name: displayName(wild.mon) }), move: move.name }))
+  smallToast($, t('{name} used {move}!', { name: wild.trainer ? wildName() : t('Wild {name}', { name: displayName(wild.mon) }), move: move.name }))
 }
 
 // The mon named takes the move of power the foe made, and faints with no HP left, or under
@@ -88,10 +88,10 @@ async function takeHit($, power, name, foe) {
   await freshen($, [name])
   const down = name === S.mon ? isDown() : isFainted(name) || isGone(name)
   if (down || !S.stats[name]) return
-  if (foe.gym && (S.wild?.gym?.key !== foe.gym.key || S.wild.phase === 'fleeing')) return
-  const times = foe.gym ? gymHitTimes(foe.mon, name) : 1
+  if (foe.trainer && (S.wild?.trainer?.key !== foe.trainer.key || S.wild.phase === 'fleeing')) return
+  const times = foe.trainer ? gymHitTimes(foe.mon, name) : 1
   const left = hpOf(name) - foeDamage(name, power, foe.level ?? 1) * times
-  if (foe.gym && left <= 0) return loseGym($, name)
+  if (foe.trainer && left <= 0) return loseGym($, name)
   S.stats[name] = withHp(name, left)
   // A battle with a hit taken is no clean win
   if (S.wild?.seed === foe.seed) S.wild = { ...S.wild, hurt: true }
@@ -101,7 +101,7 @@ async function takeHit($, power, name, foe) {
     if (b?.crew[0]) b.crew = [{ ...b.crew[0], flinchAt: S.tick }]
   }
   // The first hit a wild mon lands on yours has Professor Oak tell what HP is and how it heals
-  if (name === S.mon && !foe.gym) oakExplains($, 'hit').catch((err) => logOnce($, err))
+  if (name === S.mon && !foe.trainer) oakExplains($, 'hit').catch((err) => logOnce($, err))
   if (left > 0) return saveRecords($, [name])
   await knockOut($, name)
 }

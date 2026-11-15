@@ -54,6 +54,18 @@ export function knockOut($, name) {
 const RUNAWAY_AFTER_MS = 24 * 3600 * 1000
 const FAINT_GRACE_MS = 10 * 60 * 1000
 const COUNTED_GAP_MS = OFF_AFTER_MS
+// Both clocks move every CLOCK_MS rather than every beat. Each move writes the mon's record,
+// and a clock measured in hours wants no finer grain: a mon left fainted for its day wrote
+// its record 8,640 times over a figure read once. The gap one move leaves must stay well
+// under COUNTED_GAP_MS, which is what a shut session leaves and so counts for nothing — a
+// cadence of a whole minute would stop the clocks dead rather than slow them.
+const CLOCK_MS = 30 * 1000
+let clockMovedAt = null
+function clockDue(now) {
+  if (clockMovedAt !== null && now - clockMovedAt < CLOCK_MS) return false
+  clockMovedAt = now
+  return true
+}
 
 export async function faintMon($, name = S.mon) {
   if (name === S.mon) callBuddy('comfort')
@@ -133,6 +145,7 @@ export async function checkNeglect($) {
     const counts = now - (S.firstShown.get(S.mon) ?? now) >= FAINT_GRACE_MS
     const added = (clock) => (counts && clock && now - clock.at <= COUNTED_GAP_MS ? Math.max(0, now - clock.at) : 0)
     if (isFainted(S.mon)) {
+      if (!clockDue(now)) return
       const ms = (record.fainted.ms ?? 0) + added(record.fainted)
       if (ms >= RUNAWAY_AFTER_MS) return await runAway($)
       S.stats[S.mon] = { ...record, fainted: { ms, at: now } }
@@ -144,6 +157,7 @@ export async function checkNeglect($) {
       S.stats[S.mon] = rest
       return await saveRecords($, [S.mon])
     }
+    if (!clockDue(now)) return
     const ms = (record.starving?.ms ?? 0) + added(record.starving)
     if (ms >= difficultyOf(S.difficulty).neglectMs) return await knockOut($, S.mon)
     S.stats[S.mon] = { ...record, starving: { ms, at: now } }

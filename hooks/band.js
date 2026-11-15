@@ -25,7 +25,7 @@ import { wildName } from './encounter.js'
 
 // The foe as the pictures' alt names it, a ghost no one can tell as a Ghost, and a trainer's
 // mon as theirs
-const foeAlt = () => (S.wild.ghost ? t('Ghost') : S.wild.gym ? wildName() : t('wild {name}', { name: displayName(S.wild.mon) }))
+const foeAlt = () => (S.wild.ghost ? t('Ghost') : S.wild.trainer ? wildName() : t('wild {name}', { name: displayName(S.wild.mon) }))
 
 // Any light theme takes the light ink. Every other theme, or none, takes the dark.
 export const inkFor = (theme) => (typeof theme === 'string' && theme.startsWith('light') ? INKS.light : INKS.dark)
@@ -35,6 +35,14 @@ const over = ({ Box }, spot) => (spot ? [Box({ position: 'absolute', top: 0, lef
 
 // A meter with the site's button to fill it on its right, when the site has one for it
 const beside = ({ Box }, meter, button) => (button ? Box({ flexDirection: 'row', gap: 1, children: [meter, button] }) : meter)
+
+// The food and happiness rows side by side with one Client holding both their buttons, which
+// line up with the rows as a button in each row did. The terminal, and a mon with both meters
+// full, get the bare rows.
+const cared = ({ Box }, site, name, rows) => {
+  const column = site.careColumn?.(name)
+  return column ? [Box({ flexDirection: 'row', gap: 1, children: [Box({ flexDirection: 'column', children: rows }), column] })] : rows
+}
 
 // The mon's card on the desktop's band, the site's one line for it shown by the desktop itself
 // while the pointer is on the picture, standing over its top, its right edge on the picture's,
@@ -160,7 +168,11 @@ export function drawScene(elements, e, site) {
     // An evolution's button goes under them, in their empty line without a battle
     const evolve = site.evolveButton ? [site.evolveButton] : []
     const slot = desktop && buttons.length === 0 && evolve.length === 0 ? [Text({ children: [' '] })] : [...buttons, ...evolve]
-    const meterLines = [level, ...boosts, ...(S.needsOn ? [meter('food'), meter('happiness')] : []), ...slot]
+    const meterRows = S.needsOn ? cared(elements, site, S.mon, [meterIcons('food', ''), meterIcons('happiness', '')]) : []
+    const meterLines = [level, ...boosts, ...meterRows, ...slot]
+    // The care column is one line standing two rows tall, so counting the lines alone would
+    // leave the band a row short of its own meters
+    const meterHeight = meterLines.length + (meterRows.length === 1 ? 1 : 0)
     if (S.panel > 0) {
       const meters = Box({ position: 'absolute', right: 0, bottom: 0, width: panelColumns, paddingLeft: 1, flexDirection: 'column', children: meterLines })
       corner = [Box({ position: 'relative', children: [sprite, meters] })]
@@ -174,7 +186,7 @@ export function drawScene(elements, e, site) {
       // The desktop clips the band's right edge, so its meters keep clear of it, and a picture
       // shorter than their lines, as a small band's, keeps the row tall enough for them all,
       // standing on its floor, where the ground of the decorations beside it runs
-      if (desktop) corner = [Box({ flexDirection: 'row', ...(site.fill ? { flexGrow: 1, minWidth: 0, justifyContent: 'flex-end' } : { flexShrink: 0, alignItems: 'flex-end' }), minHeight: meterLines.length, paddingRight: 2, children: corner })]
+      if (desktop) corner = [Box({ flexDirection: 'row', ...(site.fill ? { flexGrow: 1, minWidth: 0, justifyContent: 'flex-end' } : { flexShrink: 0, alignItems: 'flex-end' }), minHeight: meterHeight, paddingRight: 2, children: corner })]
     }
   } else {
     // Too short even for a shrunk mon: its name, level, and meters on one line, and no blits,
@@ -250,10 +262,10 @@ function buddyRow(elements, e, site, b) {
     b.sentCells = buddyCells(b)
     sprite = elements.Raster({ key: 'buddy-' + b.name, columns: b.columns, rows, cells: b.sentCells })
   }
-  const meter = (key) => beside(elements, Text({ color: meterStyle()[key].color, children: [iconsFor(key, b.name)] }), site.careButton?.(key, b.name))
+  const icons = (key) => Text({ color: meterStyle()[key].color, children: [iconsFor(key, b.name)] })
   const level = Text({ dimColor: true, children: [levelLine(b.name)] })
   const buttons = desktop && fighting ? (site.buttons ?? []) : []
-  const lines = [...(S.needsOn ? [level, meter('food'), meter('happiness')] : [level]), ...buttons]
+  const lines = [...(S.needsOn ? [level, ...cared(elements, site, b.name, [icons('food'), icons('happiness')])] : [level]), ...buttons]
   const meters = Box({ flexDirection: 'column', justifyContent: 'flex-end', flexShrink: 0, paddingLeft: 1, children: lines })
   // The desktop clips the pane's right edge, so its meters keep clear of it, as the scene's do
   const row = Box({ flexDirection: 'row', ...(site.fill ? { flexGrow: 1, minWidth: 0, justifyContent: 'flex-end' } : { flexShrink: 0 }), paddingRight: desktop ? 2 : 0, children: [sprite, meters] })

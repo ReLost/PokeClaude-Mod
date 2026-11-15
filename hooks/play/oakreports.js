@@ -128,6 +128,17 @@ export function reportNewsOf(news) {
     const [rated, type, place] = facts
     return { cozy: true, show: SHOW_DEX, says: t(RATINGS[rated]) + hintWords(type, Number(place)) }
   }
+  // A year since a Trainer level was reached
+  if (kind === 'level-year' && facts.length === 2) {
+    const [level, years] = facts.map(Number)
+    return { cozy: false, show: null, says: '🎓 ' + t('{years} since you reached Trainer Lv. {level}. You have come a long way.', { years: plural(years, 'year'), n: years, level }) }
+  }
+  // Back after days away: how long it was, and what ripened meanwhile
+  if (kind === 'away' && facts.length === 2) {
+    const [days, ripe] = facts.map(Number)
+    const garden = ripe > 0 ? ' ' + t(ripe === 1 ? '{n} berry ripened in your garden while you were away.' : '{n} berries ripened in your garden while you were away.', { n: ripe }) : ''
+    return { cozy: true, show: null, says: '👋 ' + t('Welcome back! {days} since you were last here, and your mon has been waiting.', { days: plural(days, 'day'), n: days }) + garden }
+  }
   // The journey's anniversary: the years, and all it came to
   if (kind === 'journey' && facts.length === 7) {
     const [years, turns, caught, badges, fame, legends, level] = facts.map(Number)
