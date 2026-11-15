@@ -56,6 +56,7 @@ export const PL_REST = {
   // Choosing a partner
   'Nice to meet you, {name}!': 'Miło Cię poznać, {name}!',
   'Pika pika! Someone wants to come along.': 'Pika pika! Ktoś chce iść z Tobą.',
+  'The three are gone: you overslept them. Professor Oak is thinking.': 'Trzy startery już poszły: zaspałeś je. Profesor Oak się zastanawia.',
   'Choose your partner: /pokemon choose {starters}.': 'Wybierz partnera: /pokemon choose {starters}.',
   'Choose your partner: /pokemon choose {starters}, or any mon, like /pokemon choose eevee.': 'Wybierz partnera: /pokemon choose {starters} albo dowolnego mona, np. /pokemon choose eevee.',
   '📖 OR ANY MON': '📖 ALBO DOWOLNY MON',

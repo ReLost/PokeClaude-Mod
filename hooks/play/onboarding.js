@@ -10,7 +10,7 @@ import { DEX } from '../dex.js'
 import { currentMode, MODES } from '../modes.js'
 import { displayName } from '../names.js'
 import { colorPages } from '../pokedex.js'
-import { movedDay, SECRET_STARTER, SECRET_TAPS, STARTERS } from '../starters.js'
+import { movedDay, overslept, OVERSLEPT_TICKS, SECRET_STARTER, SECRET_TAPS, STARTERS } from '../starters.js'
 import { S } from '../state.js'
 import { orList } from '../texts.js'
 import { panesChanged } from './panes.js'
@@ -104,6 +104,41 @@ export async function nameCommand($, typed) {
   return reply
 }
 
+// Whether the welcome's three are gone, this trainer having overslept them. Trainer mode's joke
+// alone: Free and Cozy mode are chosen for the mon they let you have, which oversleeping would
+// take away. Whether Oak has owned up to the one left is S.secretStarter, as it is for the one
+// the five taps find.
+export const oversleptNow = () => S.choosing && !anyPartner() && S.welcomeStep === 'starter' && overslept(S.trainerName)
+// The name as saved, read once a welcome still choosing a partner, for the Ash above; a save
+// past its welcome never reads it for this
+export async function loadTrainerName($) {
+  if (!S.choosing) return
+  S.trainerName = String((await $.store.get('trainer')) ?? '')
+}
+
+// Each tick of the welcome: an Ash at the starter step waits a moment, then Pikachu is offered.
+// A step away forgets the wait, so coming back plays it out again, and a trainer renamed away
+// from Ash takes the three back with no Pikachu among them.
+export function stepOverslept($) {
+  if (!oversleptNow()) {
+    if (S.oversleptAt === null) return
+    S.oversleptAt = null
+    S.secretStarter = S.secretTaps >= SECRET_TAPS
+    $.ui.invalidate('ui.render')
+    return
+  }
+  if (S.oversleptAt === null) {
+    S.oversleptAt = S.tick
+    // A Pikachu already found by the taps goes with the three, to come back when Oak owns up
+    S.secretStarter = false
+    $.ui.invalidate('ui.render')
+    return
+  }
+  if (S.secretStarter || S.tick - S.oversleptAt < OVERSLEPT_TICKS) return
+  S.secretStarter = true
+  $.ui.invalidate('ui.render')
+}
+
 // A click on the empty spot under the starters' buttons, the last of SECRET_TAPS bringing
 // Pikachu to choose too, as Yellow gave it
 export function tapForSecret($) {
@@ -117,13 +152,25 @@ export function tapForSecret($) {
 
 // What every reply says while no partner is chosen
 export const chooseHint = () =>
-  anyPartner()
+  oversleptNow()
+    ? S.secretStarter
+      ? t('Choose your partner: /pokemon choose {starters}.', { starters: SECRET_STARTER })
+      : t(STARTERS_GONE)
+    : anyPartner()
     ? t('Choose your partner: /pokemon choose {starters}, or any mon, like /pokemon choose eevee.', { starters: STARTERS.join(', ') })
     : t('Choose your partner: /pokemon choose {starters}.', { starters: orList(STARTERS) })
 
+// What an Ash is told while the three he overslept are gone and the one left is still to come
+const STARTERS_GONE = 'The three are gone: you overslept them. Professor Oak is thinking.'
+
 // The mons a partner may be: a starter, or Pikachu once its secret is found, or in Free and
-// Cozy mode any of the Pokédex
-const choosable = (name) => (anyPartner() ? DEX.includes(name) : STARTERS.includes(name) || (name === SECRET_STARTER && S.secretStarter))
+// Cozy mode any of the Pokédex; an Ash overslept the three, so the one left is all he may have
+const choosable = (name) =>
+  oversleptNow()
+    ? name === SECRET_STARTER && S.secretStarter
+    : anyPartner()
+      ? DEX.includes(name)
+      : STARTERS.includes(name) || (name === SECRET_STARTER && S.secretStarter)
 
 // /pokemon choose <mon>: the partner joins the box at its first level and goes on show.
 // The birthday picker comes next, unless a birthday is saved already.

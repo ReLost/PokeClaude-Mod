@@ -20,7 +20,9 @@ test('a mon met before dates were kept gets the day the Pokédex gives it, writt
 
 test("a year to the day after you met it, the mon's anniversary is toasted, noted, and brings a Rare Candy, once", { timeoutMs: 60000 }, async ($, on) => {
   const toasts = toastsOf(on)
-  const saved: Record<string, any> = { mon: 'haunter', journal: [], stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true, met: YEAR_AGO } } }
+  const saved: Record<string, any> = { mon: 'haunter', journal: [],
+    // The journey begun on another day, so only the mon's own comes
+    journeyStart: YEAR_AGO - 40 * 24 * 60 * 60 * 1000, stats: { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true, met: YEAR_AGO } } }
   const { clock } = await startedWith($, on, saved, NOON)
   await clock.advance(65000)
   expect(toasts).toContain('🎂 1 year with Haunter today, since Oct 18, 2026!')

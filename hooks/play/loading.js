@@ -5,6 +5,7 @@ import { hintLegendAhead } from './legendnews.js'
 import { restOf, trailHere } from './legends.js'
 import { birdsOf } from './birds.js'
 import { readCardOpen } from './cardpane.js'
+import { forgetWaiting } from './journaling.js'
 import { INKS } from '../art.js'
 import { AUTOS, autoKey, COZY_AUTOS, cozyAutosOf } from '../autopilot.js'
 import { inkFor } from '../band.js'
@@ -74,6 +75,8 @@ export async function loadSave($) {
   // The last restore, any session's, as this save has it, so a newer one is loaded as it comes
   S.restoredSeen = restoredOf(await $.store.get(RESTORED_KEY))
   backupsLoaded()
+  // Counts gathered for the save before this one, if any, are not this one's
+  forgetWaiting()
   await loadCustom($).catch((err) => logOnce($, err))
   const savedMon = await $.store.get('mon')
   if (MONS.includes(savedMon)) S.mon = savedMon

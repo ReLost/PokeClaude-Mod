@@ -2,7 +2,8 @@ import { test, expect, mock } from '../tests/kit.ts'
 import { run, working } from '../tests/helpers.ts'
 import { cardHtml } from './card.js'
 import { displayName } from './names.js'
-import { seededYear, withDayFolded, yearLines, yearText, yearView } from './yearly.js'
+import { withDayFolded } from './periods.js'
+import { seededYear, yearLines, yearText, yearView } from './yearly.js'
 import { S } from './state.js'
 import { t } from './i18n.js'
 
@@ -15,21 +16,21 @@ test('a finished day folds into the year: counts summed, maps merged, the busies
     day('2026-11-02', { turns: 30, tools: { Read: 1, Bash: 9 }, levels: { gengar: 1, pidgey: 4 } }),
     day('2026-11-03', { turns: 5 }),
     day('2026-11-05', { turns: 1, rains: 2 }),
-  ]) year = withDayFolded(year, d).year
+  ]) year = withDayFolded(year, d).tally
   expect(year).toMatchObject({
     year: 2026, since: '2026-11-01', days: 4, turns: 46, caught: 2, workMs: 3600000, rains: 2,
     tools: { Read: 6, Bash: 9 }, projects: { 'my-app': 10 }, levels: { gengar: 3, pidgey: 4 },
     bestDay: { day: '2026-11-02', turns: 30 }, streak: { best: 3, run: 1, last: '2026-11-05' },
   })
   // A day with no turn counts for nothing but its tallies
-  expect(withDayFolded(year, day('2026-11-06', { caught: 1 })).year).toMatchObject({ days: 4, caught: 3, streak: { run: 1 } })
+  expect(withDayFolded(year, day('2026-11-06', { caught: 1 })).tally).toMatchObject({ days: 4, caught: 3, streak: { run: 1 } })
 })
 
 test('a day of a new year starts its tally and hands back the year it ends', () => {
-  const old = withDayFolded(null, day('2026-12-31', { turns: 3 })).year
-  const { year, finished } = withDayFolded(old, day('2027-01-01', { turns: 2 }))
+  const old = withDayFolded(null, day('2026-12-31', { turns: 3 })).tally
+  const { tally, finished } = withDayFolded(old, day('2027-01-01', { turns: 2 }))
   expect(finished).toBe(old)
-  expect(year).toMatchObject({ year: 2027, since: '2027-01-01', turns: 2, streak: { best: 1 } })
+  expect(tally).toMatchObject({ year: 2027, since: '2027-01-01', turns: 2, streak: { best: 1 } })
 })
 
 test('a year starts from the catches of it the Pokédex tells, and the view folds today in', () => {
@@ -50,7 +51,7 @@ test('/pokemon year tells the year in rows, a partial year since when it was cou
   const view = withDayFolded(null, day('2026-10-29', {
     turns: 61, caught: 3, workMs: 2 * 3600000, levels: { gengar: 2 }, tools: { Read: 1203, 'skill:translate': 4, mcp__github__search: 2 },
     projects: { 'my-app': 60, 'side-project': 1 }, specials: { snorlax: 1 }, rains: 1, bugsFixed: 2,
-  })).year
+  })).tally
   const dex = { gengar: { seen: 1, caught: new Date(2026, 9, 29).getTime() } }
   expect(yearText(view, dex, displayName)).toBe([
     '2026 in review (counted since Oct 29):',
@@ -66,7 +67,7 @@ test('/pokemon year tells the year in rows, a partial year since when it was cou
 })
 
 test("the year's labels pad to the longest in the language picked and two more, in Polish too", () => {
-  const view = withDayFolded(null, day('2026-10-29', { turns: 61, caught: 3, levels: { gengar: 2 }, tools: { Read: 12 }, projects: { 'my-app': 60 }, specials: { snorlax: 1 }, rains: 1 })).year
+  const view = withDayFolded(null, day('2026-10-29', { turns: 61, caught: 3, levels: { gengar: 2 }, tools: { Read: 12 }, projects: { 'my-app': 60 }, specials: { snorlax: 1 }, rains: 1 })).tally
   const dex = { gengar: { seen: 1, caught: new Date(2026, 9, 29).getTime() } }
   S.language = 'pl'
   try {
@@ -109,7 +110,7 @@ test("a year's tally broken in the save starts over, rather than ending as a yea
 })
 
 test('the year in review opens behind the mon\'s pane once, the first desktop session from Dec 31 on', async ($, on) => {
-  const saved: Record<string, any> = { mon: 'haunter', lastYear: withDayFolded(null, day('2026-11-02', { turns: 9 })).year }
+  const saved: Record<string, any> = { mon: 'haunter', lastYear: withDayFolded(null, day('2026-11-02', { turns: 9 })).tally }
   const opened: string[] = []
   const clock = mock.clock(on, { now: new Date(2027, 0, 3, 12).getTime() })
   on('store.get', ($, e) => ({ value: saved[e.key] }))

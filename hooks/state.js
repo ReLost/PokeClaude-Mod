@@ -373,6 +373,8 @@ export const S = {
   // Jessie and James's motto as it plays before their battle: { trainer, full, start, beat },
   // by play/story.js
   rocketMotto: null,
+  // Someone dropping by over the scene, as play/gyms.js has it: { trainer, lines, start }
+  letterVisit: null,
   // What another session of yours has on its strip worth a look, and which of them was told, by
   // play/elsewhere.js
   elsewhere: null,
@@ -401,6 +403,15 @@ export const S = {
   drawPerfEnded: null,
   // When each tab's fresh draw began, by id, for its timing
   drawStarts: new Map(),
+  // The save's answered turns as this session last counted one, for the turn's own events
+  turnsTotal: null,
+  // What this session has marked in the archive today, as 'pet:2026-11-13', so a day's first
+  // mark is the only one written
+  marked: new Set(),
+  // The trainer's name as saved, for the welcome's Ash
+  trainerName: '',
+  // The tick the welcome's starter step opened for a trainer named Ash, who overslept the three
+  oversleptAt: null,
   // The clicks on the empty spot under the starters' buttons, and whether they brought Pikachu
   secretTaps: 0,
   secretStarter: false,

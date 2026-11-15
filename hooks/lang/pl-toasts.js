@@ -439,6 +439,7 @@ export const PL_TOASTS = {
   Rival: 'Rywal',
   'Elite Four': 'Elitarna Czwórka',
   'Team Rocket Boss': 'Szef Zespołu R',
+  'Rocket Executive': 'Dyrektor Zespołu R',
   // A trainer as titled() in gyms.js names them, by the English title: the Elite Four's and Team Rocket's after the name
   '{title} {leader}': (v) =>
     v.kind === 'Leader'
@@ -447,6 +448,8 @@ export const PL_TOASTS = {
         ? v.leader + ' z Elitarnej Czwórki'
         : v.kind === 'Team Rocket Boss'
           ? v.leader + ', szef Zespołu R'
+          : v.kind === 'Rocket Executive'
+            ? v.leader + ', dyrektor Zespołu R'
           : v.kind !== 'Team Rocket'
             ? v.title + ' ' + v.leader
             : v.leader === 'Grunt'

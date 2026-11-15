@@ -1,6 +1,7 @@
 // The Polish words of the story: your rival Blue, Team Rocket, Jessie and James, Marowak's ghost, and the gym leaders', the Elite Four's, and the Champion's lines, as lang/pl.js joins them; see there for the form of an entry.
 
 import { ofWhom, whom, withWhom } from './cases.js'
+import { plural } from './plural.js'
 
 // "you did" as Polish says it by who did it
 const by = (boy, girl) => ({ boy, girl })
@@ -42,6 +43,77 @@ export const PL_STORY = {
   'Ah, you again. Silph Co. and its Master Ball will be mine.': 'A, znowu Ty. Silph Co. i jego Master Ball będą moje.',
   'Arrgh!! I lost again!? ...Team Rocket is finished here. But I am not.': 'Aaargh!! Znowu przegrałem!? …Zespół R kończy tu swoje sprawy. Ale ja nie.',
   'You are no match for Team Rocket. Begone.': 'Nie masz szans z Zespołem R. Precz.',
+
+  // Your rival Blue's letters, the mon and the place left as they are, as Polish needs no case for them
+  "Hey! I just caught a {mon} at {place}. Bet you don't have one yet. Smell ya later!": 'Hej! Mam nowego Pokémona: {mon}. Złapałem go tu: {place}. Założę się, że Ty takiego nie masz. Na razie, ślamazaro!',
+  "I'm training at {place} all week. My team is way ahead of yours, so don't even try to catch up.": 'Cały tydzień trenuję tu: {place}. Moja drużyna jest daleko przed Twoją, więc nawet nie próbuj mnie gonić.',
+  "Gramps keeps asking how you're doing. I told him you're slow. Prove me wrong at my next stop.": 'Dziadek ciągle pyta, jak Ci idzie. Powiedziałem mu, że jesteś ślamazarą. Udowodnij, że się mylę, na moim następnym przystanku.',
+  "{n} badges and counting. What's taking you so long?": (v) => v.n + ' ' + plural(v.n, 'odznaka', 'odznaki', 'odznak') + ' i liczę dalej. Czemu Tobie to tak długo zajmuje?',
+  'My {mon} learned a new move today. You had better be training too, or this will be too easy.': 'Mój {mon} nauczył się dziś nowego ruchu. Lepiej też trenuj, bo inaczej będzie zbyt łatwo.',
+  'I saw Team Rocket sneaking around {place}. Relax, I scared them off. Mostly.': 'Widziałem, jak Zespół R się tu kręci: {place}. Spokojnie, przegoniłem ich. Prawie.',
+  "Enjoy the title while it lasts. I'm training at {place} every day, and next time the Champion's seat is mine.": 'Ciesz się tytułem, póki możesz. Codziennie trenuję tu: {place}, a następnym razem fotel Mistrza będzie mój.',
+  "I caught a {mon} for my new team. Don't get comfortable up there, Champion.": by('Złapałem do nowej drużyny Pokémona: {mon}. Nie rozsiadaj się tam za wygodnie, Mistrzu.', 'Złapałem do nowej drużyny Pokémona: {mon}. Nie rozsiadaj się tam za wygodnie, Mistrzyni.'),
+  "Gramps says you've been working hard. ...Fine. So have I. See you at the Plateau.": 'Dziadek mówi, że ciężko pracujesz. …No dobra. Ja też. Do zobaczenia na Plateau.',
+  "I lost to you once. It won't happen again. Probably. Smell ya later!": 'Raz z Tobą przegrałem. To się nie powtórzy. Chyba. Na razie, ślamazaro!',
+  "I heard Team Rocket is back. Don't go hogging all the glory, Champion. I'm keeping an eye on {place}.": by('Słyszałem, że Zespół R wrócił. Tylko nie zgarniaj całej chwały, Mistrzu. Mam oko na to miejsce: {place}.', 'Słyszałem, że Zespół R wrócił. Tylko nie zgarniaj całej chwały, Mistrzyni. Mam oko na to miejsce: {place}.'),
+  "Giovanni is back in Kanto? Figures. Beat him again, or I'll do it for you.": 'Giovanni wrócił do Kanto? No jasne. Pokonaj go znowu, albo ja to zrobię za Ciebie.',
+  'A letter from your rival Blue, in the Journal.': 'List od Twojego rywala Blue, czeka w Dzienniku.',
+  'A letter from your rival Blue: /pokemon journal reads it.': 'List od Twojego rywala Blue: przeczytasz go w /pokemon journal.',
+  "Your rival's letters": 'Listy od Twojego rywala',
+
+  // The Trainer Card's trophy case
+  'Trophies · {n}': 'Trofea · {n}',
+  'Hall of Fame × {n}': 'Hall of Fame × {n}',
+  'first {date}': 'pierwszy raz {date}',
+  'last {date}': 'ostatnio {date}',
+  'Elite Four and Champion': 'Elitarna Czwórka i Mistrz',
+  Rematches: 'Rewanże',
+  'Battle Tower · best streak {best} · runs {runs}': 'Battle Tower · najlepsza seria {best} · podejścia {runs}',
+  'Longest run of wins: {n}': 'Najdłuższa seria zwycięstw: {n}',
+  'Team Rocket stopped for good': 'Zespół R powstrzymany na dobre',
+  'Elite Four wins and runs of wins counted since {date}': 'Wygrane z Elitarną Czwórką i serie zwycięstw liczone od {date}',
+  'No trophies yet: the Hall of Fame, the Battle Tower, rematches, and Team Rocket fill the case.': 'Jeszcze bez trofeów: gablotę wypełnią Hall of Fame, Battle Tower, rewanże i Zespół R.',
+
+  // Grandparents' Day's couple, Ruth and Walter
+  Grandparents: 'Dziadkowie',
+  "Oh, hello, dear! It's Grandparents' Day, and we have a favor to ask.": 'Och, witaj, kochanie! Dziś Dzień Babci i Dziadka, a my mamy do Ciebie prośbę.',
+  'Our Pokémon traveled the whole world with us. But our knees are not what they used to be.': 'Nasz Pokémon zjeździł z nami cały świat. Ale nasze kolana nie są już takie jak kiedyś.',
+  "It deserves new adventures. Would you take it with you? It's an absolute sweetheart, the gentlest little thing!": 'Zasługuje na nowe przygody. Zabierzesz go ze sobą? To absolutny słodziak, najłagodniejsze maleństwo!',
+  'Out you come, little one!': 'Wychodź, maleńki!',
+  'See? A sweetheart. Take good care of each other!': 'Widzisz? Słodziak. Dbajcie o siebie nawzajem!',
+  'Take good care of our sweetheart!': 'Dbaj o naszego słodziaka!',
+  "A gift from Ruth and Walter on Grandparents' Day": 'Prezent od Ruth i Waltera na Dzień Babci i Dziadka',
+  'Ruth and Walter': 'Ruth i Walter',
+
+  // Lenny, the legend fan
+  'Legend fan': 'Fan legend',
+  "Excuse me! Are you the trainer who saw a legendary Pokémon? I'm writing a book about them. Tell me everything!": by('Przepraszam! Czy to Ty jesteś trenerem, który widział legendarnego Pokémona? Piszę o nich książkę. Opowiadaj wszystko!', 'Przepraszam! Czy to Ty jesteś trenerką, która widziała legendarnego Pokémona? Piszę o nich książkę. Opowiadaj wszystko!'),
+  "You caught {legend}?! That goes on page one of my notebook! What was it like? ...Never mind, I'll write 'amazing'.": by('Złapałeś: {legend}?! To idzie na pierwszą stronę mojego notesu! Jak było? …Nieważne, napiszę „niesamowicie”.', 'Złapałaś: {legend}?! To idzie na pierwszą stronę mojego notesu! Jak było? …Nieważne, napiszę „niesamowicie”.'),
+  'Every legend of Kanto, caught by one trainer... My notebook is full. Thank you!': 'Wszystkie legendy Kanto złapane przez jednego trenera… Mój notes jest pełny. Dziękuję!',
+  'Lenny the legend fan came by, writing a book on the legends': 'Wpadł Lenny, fan legend, który pisze o nich książkę',
+  'Lenny the legend fan wrote down your {legend}': 'Lenny, fan legend, zapisał w notesie: {legend}',
+  "Lenny the legend fan's notebook is full: every legend of Kanto": 'Notes Lenny’ego, fana legend, jest pełny: wszystkie legendy Kanto',
+
+  // The postman's lost letter
+  'Dear Mom, the Magikarp I bought turned out to be a great investment. It splashes beautifully. Please send money. — Your son': 'Droga Mamo, Magikarp, którego kupiłem, okazał się świetną inwestycją. Pięknie chlapie. Przyślij pieniądze. — Twój syn',
+  "To whoever has my Slowpoke: it wandered off last Tuesday. Or maybe Wednesday. It's hard to tell with Slowpoke. — A neighbor": 'Do tego, kto ma mojego Slowpoke’a: odszedł w zeszły wtorek. A może w środę. Ze Slowpokiem trudno powiedzieć. — Sąsiad',
+  'Dear Professor Oak, my Psyduck has had a headache for three weeks now. Is that normal? — A worried trainer': 'Drogi Profesorze Oak, mojego Psyducka od trzech tygodni boli głowa. Czy to normalne? — Zmartwiony trener',
+  'Note to self: the Snorlax on Route 12 is still asleep. Bring a flute. Or a pillow. — Officer Jenny': 'Notatka dla siebie: Snorlax na Route 12 wciąż śpi. Wziąć flet. Albo poduszkę. — Posterunkowa Jenny',
+  'Dear diary, today my Ditto pretended to be my Pidgey. I fed it twice. — Youngster Joey': 'Drogi pamiętniku, dziś mój Ditto udawał mojego Pidgeya. Nakarmiłem go dwa razy. — Młodzik Joey',
+  "{mon} found the postman's lost letter! The Journal has what it says.": '{mon} znalazł list zgubiony przez listonosza! W Dzienniku jest, co w nim napisano.',
+  "{mon} found the postman's lost letter. It reads: “{text}”": '{mon} znalazł list zgubiony przez listonosza. Czytamy: „{text}”',
+  'The postman dropped a letter somewhere around {place}. Keep an eye out!': 'Listonosz zgubił list gdzieś tu: {place}. Rozglądaj się!',
+  'The postman dropped a letter somewhere around {place}': 'Listonosz zgubił list gdzieś tu: {place}',
+
+  // Team Rocket's return, after the Hall of Fame
+  "Team Rocket is back, and so is the Boss! The Game Corner is ours again!": 'Zespół R wrócił, a z nim Szef! Game Corner znów jest nasz!',
+  'The Executive is busy in here. Turn back, Champion!': 'Dyrektor jest tu zajęty. Zawracaj, Mistrzu!',
+  'So the Champion comes. The research hidden in this mansion belongs to Team Rocket now. The Boss has plans for it.': 'A więc przychodzi Mistrz. Badania ukryte w tej rezydencji należą teraz do Zespołu R. Szef ma wobec nich plany.',
+  'Impossible... Go on, then. The Boss waits for you on the road to the Plateau.': 'Niemożliwe… Idź więc. Szef czeka na Ciebie na drodze na Plateau.',
+  'A Champion, beaten by Team Rocket. The Boss will be pleased.': 'Mistrz pokonany przez Zespół R. Szef będzie zadowolony.',
+  'The Champion. I left Kanto to grow strong again, and I came back for you. Show me the power that broke Team Rocket.': 'Mistrz. Opuściłem Kanto, by znów nabrać sił, i wróciłem po Ciebie. Pokaż mi moc, która rozbiła Zespół R.',
+  '...I see. Then Team Rocket is finished, for good. Take this. I have no more use for it.': '…Rozumiem. Zatem Zespół R jest skończony, na dobre. Weź to. Mnie już się nie przyda.',
+  'Power wins, as it always has. Come back when you are worthy of your title.': 'Siła wygrywa, jak zawsze. Wróć, gdy będziesz godny swojego tytułu.',
 
   // Jessie and James, with Meowth
   'Hand over your Pokémon, twerp!': 'Oddawaj swoje Pokémony, smarkaczu!',

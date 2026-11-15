@@ -150,7 +150,8 @@ in rows under it in the Pokémon pane, on the desktop or with `/pokemon pane`; t
 the prompt shows your mon alone. Pet it and feed it now and then, and it grows with every
 answered turn, until one day it evolves. Each kind has a favorite
 berry for you to find, a mon fond of you learns tricks to play as you pet it, and every year to
-the day after you met, a buddy brings it a cake. Standing idle, it now and then shows off its
+the day after you met, a buddy brings it a cake. Your journey has its day too, a year from the
+first mon you met: a cake, Professor Oak's look back at all of it, and a gift. Standing idle, it now and then shows off its
 type: embers for Fire, rising bubbles for Water, a Ghost fading to half, snowflakes for Ice.
 
 ### Trainer levels
@@ -172,7 +173,9 @@ levels over your best mon, each win bringing an item, and a win against every on
 Master Ribbon. The Battle Tower runs battle after battle
 till one is lost, each trainer a level stronger than the last: faces you know for the first seven,
 the Tower's own six trainers for the next seven, then anyone of them, an item every seven wins,
-and your best streak on the Trainer Card with a ribbon at 10, 25, and 50. Both wait in the Gyms
+and your best streak on the Trainer Card with a ribbon at 10, 25, and 50. The card's trophy case
+keeps it all: the Hall of Fame, the Elite Four beaten, rematches, the Tower, and your longest run
+of wins. Both wait in the Gyms
 tab, its button marked (!) while a Tower run goes on, and between a
 run's battles the next one, with your streak and best under it, a Potion, and a way out wait over the scene, as at the Plateau. Cozy
 mode sets them aside with the gyms.
@@ -208,6 +211,10 @@ beside his buttons, in the Journal's Oak filter, and with `/pokemon oak`.
 In the terminal, with no row under the scene, he tells his news in toasts instead, one at a
 time, naming the commands where the desktop has a tab or a button, and the tips, a Trainer
 level's toast, and a new trainer's first wild battles name them too.
+
+Once a week he asks *Who's that Pokémon?*: a shadow in his row and five names to pick from, a
+berry for a right guess, and the answer the next day either way. And now and then, being
+an old professor, he gets a name wrong, and owns up to it the next time he speaks.
 
 ### Gyms
 
@@ -260,6 +267,18 @@ starters come as gifts along the way. The ✕ by someone's name sends them off t
 every session; a reward they hold waits for you in the Bag. The Bag tells who still waits, and
 where.
 
+Some come to you instead. Lenny, a boy writing a book on the legendary Pokémon, drops by once
+you've seen one, and again for each one you catch. The postman loses a letter now and then,
+and a couple of days later your mon finds it. And on Grandparents' Day an elderly couple ask
+you to take their Pokémon on your adventure; it's an absolute sweetheart, they say.
+
+The mons of your team with a trick of their own drop by the scene too while you work, your mon
+greeting each with a heart and a puzzled "?": Gengar's prank, Voltorb posing as a Poké Ball,
+Magikarp's Splash, Ditto's copy, Abra's teleports, Psyduck's headache, Snorlax's yawn, Machop's
+flex, Jigglypuff's lullaby, Slowpoke fishing with its tail, Mr. Mime's invisible wall, Meowth's
+coin, Onix too long for the strip, Exeggcute's heads falling out of line, Porygon's glitch,
+Farfetch'd's leek, and Clefairy's dance.
+
 ### Your rival and Team Rocket
 
 ![Your rival, Team Rocket, Jessie and James, and their boss still a secret](docs/story.svg)
@@ -271,7 +290,10 @@ or lose, and they're back on your next day of work. On the Indigo League a Rocke
 takes an item from your Bag, until you beat them back. Once the Silph Scope is yours, Marowak's
 ghost haunts the Pokémon Tower until your work lays it to rest. And now and then, a certain duo
 turns up with a motto, the first time one of them at a time, before they name themselves
-side by side and Meowth pops up between them.
+side by side and Meowth pops up between them. Once you're the Champion, Team Rocket returns
+for one last plot, its boss waiting for you at the end. Your rival also drops by once a week
+with a letter, read out over the scene and kept in the Journal: how he trains, what he caught,
+and what he plans next.
 
 ### Wild mons and the Pokédex
 
@@ -331,7 +353,8 @@ battle, with a toast the first time (none in Cozy mode).
 Toasts that come together come out as one, and Settings, which you can search, can keep only the
 important ones. When you need to concentrate, focus keeps wild mons and story battles away for
 30, 60, or 120 minutes, the pane quiet the while: its buttons as icons, the Today strip down to
-Today and its ▾, and the minutes left over the 🎧.
+Today and its ▾, and the minutes left over the 🎧. The first time you focus, Professor Oak
+explains what it does.
 When the Desktop app is too busy to draw the mod's buttons, a ⏳ line atop the pane and each
 tab says they're paused, and they come back on their own a few seconds later.
 

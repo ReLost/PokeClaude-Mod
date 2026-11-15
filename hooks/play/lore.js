@@ -96,6 +96,13 @@ const LORE = {
   bondTeach: { cozy: false, says: 'Their bond is at its strongest: now and then, once a day at most, the buddy teaches your mon one of its own moves.' },
   buddyHelp: { cozy: true, says: () => 'Your buddies cheer your mon on in a fight: each lends a Helping Hand, 10% more to its moves' + (S.cozy ? '.' : ', and a buddy close to it and to you may join in with a move of its own.') },
   buddyBerry: { cozy: true, says: 'With a buddy out, your mon eats the edges of its berry, still a full feed, and drops the middle for its buddy, split in two when two are out.' },
+  focus: {
+    cozy: true,
+    says: () =>
+      'Focus! Nothing wild will come while it lasts' +
+      (S.cozy ? '' : ', and your rival and Team Rocket keep their distance') +
+      '; only the big news still toasts. The pane goes quiet too: its buttons shrink to icons, the Today strip comes down to Today alone, and the minutes left stand over the 🎧. It ends by itself, or with focus off.',
+  },
   buddyGift: { cozy: false, says: 'A present from your buddy! Once a day a buddy may bring something for the Bag when it comes over to play.' },
   evolveWays: { cozy: true, says: "Not every mon evolves by level: some need a friendship of 220, some an evolution stone or a trade. Its card tells how far it is, and a ✨ Evolve button shows under its meters once it's ready.",
     term: "Not every mon evolves by level: some need a friendship of 220, some an evolution stone or a trade. /pokemon stats tells how far it is, and /pokemon evolve evolves it once it's ready.",

@@ -9,7 +9,7 @@ import { hasKey } from '../keyitems.js'
 import { daysTo, placeNow, realPlaceIndex, routeFor, ROUTES } from '../routes.js'
 import { displayName } from '../names.js'
 import { S } from '../state.js'
-import { isWon } from '../story.js'
+import { inMainStory, isWon } from '../story.js'
 import { dayKey } from '../journal.js'
 import { t } from '../i18n.js'
 
@@ -44,7 +44,7 @@ export async function legendCame($, wild) {
 }
 // Whether a place's legend comes on a trip there: once the story is won and the Hall of Fame
 // reached, so a game played out can seek them; before, it comes at the journey's place alone
-export const legendsOnTrips = () => isChampion() && S.storyBeats.every((beat) => isWon(S.story, beat.key))
+export const legendsOnTrips = () => isChampion() && S.storyBeats.filter(inMainStory).every((beat) => isWon(S.story, beat.key))
 // A legend's place, and whether it still waits on the journey, Mewtwo once in the Hall of Fame
 export const placeOf = (mon) => ROUTES.find((place) => place.legend === mon) ?? null
 export const awaits = (mon, dex) => !isCaught(dex?.[mon]) && (mon !== 'mewtwo' || isChampion())

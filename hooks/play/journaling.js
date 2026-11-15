@@ -6,7 +6,9 @@ import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { markId } from './sessions.js'
 import { weekOf, weekSummary, withDayWeeked } from '../weekly.js'
-import { seededYear, withDayFolded, yearSummary } from '../yearly.js'
+import { foldMonth, keepYear } from './archiving.js'
+import { withDayFolded } from '../periods.js'
+import { seededYear, yearSummary } from '../yearly.js'
 import { logOnce } from './errors.js'
 import { JOURNAL_PANE_ID, openJournalPane, tabsChanged, YEAR_PANE_ID } from './panes.js'
 
@@ -28,6 +30,10 @@ async function logEntry($, entry) {
 let journalWrites = Promise.resolve()
 export function note($, kind, text, mon = null) {
   journalWrites = journalWrites.then(() => logEvent($, kind, text, mon)).catch((err) => logOnce($, err))
+  // The journal keeps its last JOURNAL_MAX entries alone, so the day counts what it wrote about.
+  // Counted beside the journal's own writes, never inside them: a tally may fold the day before,
+  // and the fold waits for those writes, so waiting for the tally from within would wait on itself.
+  tallyLater($, 'kinds', kind, 1)
   return journalWrites
 }
 
@@ -40,8 +46,42 @@ export function tally($, field, name = null, count = 1) {
   return tallyAll($, [[field, name, count]])
 }
 export function tallyAll($, changes) {
-  tallyWrites = tallyWrites.then(() => addTally($, changes)).catch((err) => logOnce($, err))
+  const all = [...taken(), ...changes]
+  tallyWrites = tallyWrites.then(() => addTally($, all)).catch((err) => logOnce($, err))
   return tallyWrites
+}
+
+// Counts that can wait: a burst of them, as a day's journal entries are, would read and write
+// the day's tally once each, so they gather here and go in with the next tally, or in one of
+// their own a moment later if none comes. The turn's own tally is never more than a turn away.
+const GATHER_MS = 2000
+let waiting = []
+let gathering = false
+function taken() {
+  const changes = waiting
+  waiting = []
+  return changes
+}
+// A save loaded afresh counts for itself alone, so whatever was gathered for the one before it,
+// in a session that read another save or a test that ran before this one, is let go
+export function forgetWaiting() {
+  waiting = []
+  gathering = false
+}
+function tallyLater($, field, name, count = 1) {
+  waiting.push([field, name, count])
+  if (gathering) return
+  gathering = true
+  try {
+    $.clock.after(GATHER_MS, () => {
+      gathering = false
+      if (waiting.length > 0) tallyAll($, [])
+    })
+  } catch {
+    // Nothing to gather with, as in a caller whose $ keeps no clock: they go in at once
+    gathering = false
+    tallyAll($, [])
+  }
 }
 // The first tally of a new day writes today's at once, the last day carried in it as unfolded
 // with the session folding it, so another session's first tally, coming right after, finds
@@ -81,6 +121,7 @@ async function foldPending($, day, today) {
   }
   await foldDay($, done, today)
   await foldWeek($, done, today)
+  await foldMonth($, done, today)
 }
 
 // Whether a day is in the year's tally already, as its lastDay, or the last year's, says
@@ -98,10 +139,11 @@ async function foldDay($, day, today) {
   const dex = await $.store.get('dex')
   const start = typeof kept?.year === 'number' ? kept : seededYear(dex, Number(day.day.slice(0, 4)), day.day, await $.store.get('lastYear'))
   const folded = withDayFolded(start, day)
-  const year = { ...folded.year, lastDay: day.day }
+  const year = { ...folded.tally, lastDay: day.day }
   const ended = folded.finished ?? (Number(today.slice(0, 4)) !== year.year ? year : null)
   if (ended) {
     await $.store.set('lastYear', ended)
+    await keepYear($, ended)
     journalWrites = journalWrites.then(() => logEntry($, yearSummary(ended, dex, nameOf))).catch((err) => logOnce($, err))
     await journalWrites
   }

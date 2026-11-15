@@ -126,15 +126,20 @@ function settingRow(elements, [usage, does, value], [icon, label], columns) {
   // Turned on and off by its name alone, or, as quests is, by on and off: one button either way
   const toggle = (now === 'on' || now === 'off') && (choices.length === 0 || choices.join('|') === 'on|off')
   const flip = choices.length > 0 ? ' ' + (now === 'on' ? 'off' : 'on') : ''
+  // On and off as a choice of two, the one on marked: a press on it does nothing, and one on
+  // the other turns the setting so, by its name alone or by on and off
+  const pair = ['on', 'off'].map((side) => ({ key: side === now ? 'setting-now:' + name : 'setting:' + name + flip, label: t(side) }))
   const buttons = toggle
-    ? [{ key: 'setting:' + name + flip, label: t(now === 'on' ? 'Turn off' : 'Turn on') }]
+    ? radioButtons(pair, 'setting-now:' + name)
     : radioButtons(choices.map((choice) => ({ key: 'setting:' + name + ' ' + choice, label: CHOICE_LABELS[name]?.[choice] ?? t(choice) })), 'setting:' + name + ' ' + now)
+  // As wide as the section, so its buttons line up at the right edge however short its words
   return Box({
     flexDirection: 'row',
+    width: '100%',
     gap: 1,
     alignItems: 'center',
     children: [
-      Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, children: [title, Text({ dimColor: true, children: [t(doesNow([usage, does]))] })] }),
+      Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [title, Text({ dimColor: true, children: [t(doesNow([usage, does]))] })] }),
       buttons.length > 0 ? buttonsClient(elements, 'setting-' + name, buttons) : Text({ children: [now] }),
     ],
   })
@@ -153,16 +158,20 @@ const foldTitle = (elements, title, label, bold = true) =>
 // Its title a button that folds it away and opens it again, a search showing it open. A setting
 // new since the tab last closed stands in a gold frame, its title marked so too while folded.
 const NEW_FRAME = 4
+// Every other row's stripe: a grey see-through enough for the light theme and the dark
+const STRIPE = 'rgba(128, 128, 128, 0.12)'
 function section(elements, [icon, title, named], rows, columns) {
   const { Box, Text } = elements
   const open = unfolded(title)
   const fresh = rows.some((row) => newSetting(nameOf(row)))
   const fold = foldTitle(elements, title, icon + '  ' + t(title).toUpperCase() + (fresh ? '  ✨' : ''))
-  const shown = (row) => {
+  const shown = (row, i) => {
     const drawn = (width) => settingRow(elements, row, named[nameOf(row)] ?? ['⚙', nameOf(row)], width)
-    if (!newSetting(nameOf(row))) return Box({ paddingLeft: SECTION_INDENT, children: [drawn(columns - SECTION_INDENT)] })
+    const stripe = i % 2 === 1 ? { backgroundColor: STRIPE } : {}
+    if (!newSetting(nameOf(row))) return Box({ paddingLeft: SECTION_INDENT, ...stripe, children: [drawn(columns - SECTION_INDENT)] })
     return Box({
       paddingLeft: SECTION_INDENT,
+      ...stripe,
       children: [
         Box({
           flexDirection: 'column',

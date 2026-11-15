@@ -69,9 +69,9 @@ test('on the desktop the pane welcomes you with the starters, a press chooses on
   // Professor Oak's greeting, your name, your look, the difficulty, then the starters
   await view.press({ key: 'welcome-next-oak', in: 'welcome-next' })
   expect(textOf(await view.drawn())).toContain('First, what is your name?')
-  await view.post({ trainerName: '  Ash ' }, { in: 'trainer-name' })
-  expect(saved.trainer).toBe('Ash')
-  expect(toasts).toContain('Nice to meet you, Ash!')
+  await view.post({ trainerName: '  Red ' }, { in: 'trainer-name' })
+  expect(saved.trainer).toBe('Red')
+  expect(toasts).toContain('Nice to meet you, Red!')
   // Your look, rolled at random to start from, each part picked by its row's buttons
   expect(textOf(await view.drawn())).toContain('Let me get a look at you!')
   await view.press({ key: 'look-random', in: 'welcome-look-actions' })
@@ -379,7 +379,7 @@ test('in Cozy mode Settings leaves out what it sets aside, and the pane\'s top r
   const settings = await $.ui.mount({ ...PANE, requestId: 'settings', surface: 'desktop' })
   const drawn = textOf(await settings.drawn())
   expect(drawn).toContain('Mode')
-  for (const gone of ['🏆 Difficulty', '🥊 Wild mons hit back', '💀 Nuzlocke', "Today's three quests"]) expect(drawn).not.toContain(gone)
+  for (const gone of ['🏆 Difficulty', '🥊 Wild mons hit back', '💀 Nuzlocke', 'Three small goals a day, like catching a Water type, each paying an item and all three a Rare Candy too']) expect(drawn).not.toContain(gone)
   expect((await settings.drawn({ in: 'setting-mode' })).children.map((b) => (b.props ?? b).label)).toEqual(['○ Trainer (recommended)', '○ Free', '● Cozy'])
   const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const find = (node, wanted) => {
@@ -784,3 +784,127 @@ test("the welcome's top right corner switches the language, Professor Oak speaki
   expect(shown).toContain('Witaj w świecie Pokémonów!')
   expect(JSON.stringify(await view.drawn())).toContain('"label":"🌐 English"')
 })
+
+test('a trainer named Ash overslept the three: Professor Oak says they are gone, then owns up to the one left, a Pikachu', { timeoutMs: 60000 }, async ($, on) => {
+  hooksForTurns(on)
+  const saved: Record<string, any> = { mode: 'trainer' }
+  const { clock } = await startedWith($, on, saved, 0)
+  const view = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await view.press({ key: 'welcome-next-oak', in: 'welcome-next' })
+  await view.post({ trainerName: 'Ash' }, { in: 'trainer-name' })
+  await view.press({ key: 'welcome-next-look', in: 'welcome-look-actions' })
+  await view.press({ key: 'welcome-next-difficulty', in: 'welcome-next' })
+  // The three are gone, and none of them is there to pick
+  const late = textOf(await view.drawn())
+  expect(late).toContain('I am afraid you overslept')
+  expect(late).not.toContain('Now choose your partner!')
+  expect(JSON.stringify(await view.drawn())).not.toContain('starter-pick-squirtle')
+  // Their three places stand empty while he says they are gone
+  expect(JSON.stringify(await view.drawn())).toContain('◌')
+  // A moment on, the one left
+  await clock.advance(7000)
+  const left = textOf(await view.drawn())
+  expect(left).toContain('there is one more')
+  expect(JSON.stringify(await view.drawn())).toContain('starter-pick-pikachu')
+  // And the empty places go with his word for them: the row is the one left's own
+  expect(JSON.stringify(await view.drawn())).not.toContain('◌')
+  await view.press({ key: 'starter-pick-pikachu', in: 'starter-secret-pick' })
+  expect(saved.mon).toBe('pikachu')
+})
+
+test('an Ash is told he overslept in the language picked, Polish too', { timeoutMs: 60000 }, async ($, on) => {
+  hooksForTurns(on)
+  const saved: Record<string, any> = { mode: 'trainer', language: 'pl' }
+  const { clock } = await startedWith($, on, saved, 0)
+  const view = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await view.press({ key: 'welcome-next-oak', in: 'welcome-next' })
+  await view.post({ trainerName: 'Ash' }, { in: 'trainer-name' })
+  await view.press({ key: 'welcome-next-look', in: 'welcome-look-actions' })
+  await view.press({ key: 'welcome-next-difficulty', in: 'welcome-next' })
+  // His word for it, and the one left a moment on, both in Polish: these two lines reach t()
+  // through a table, which the PL check cannot follow
+  expect(textOf(await view.drawn())).toContain('Obawiam się, że zaspałeś')
+  await clock.advance(7000)
+  const left = textOf(await view.drawn())
+  expect(left).toContain('został jeszcze jeden')
+  expect(left).not.toContain('there is one more')
+})
+
+test('an Ash in Free mode oversleeps nothing: the three are there and every mon under them, as the mode has it', { timeoutMs: 60000 }, async ($, on) => {
+  hooksForTurns(on)
+  const saved: Record<string, any> = { mode: 'trainer', mon: null, stats: null }
+  const { clock } = await startedWith($, on, saved, 0)
+  const view = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await view.press({ key: 'welcome-mode-free', in: 'welcome-mode' })
+  await view.press({ key: 'welcome-next-oak', in: 'welcome-next' })
+  await view.press({ key: 'welcome-next-open', in: 'welcome-next' })
+  await view.post({ trainerName: 'Ash' }, { in: 'trainer-name' })
+  await view.press({ key: 'welcome-next-look', in: 'welcome-look-actions' })
+  await view.press({ key: 'welcome-next-difficulty', in: 'welcome-next' })
+  await clock.advance(7000)
+  const drawn = JSON.stringify(await view.drawn())
+  expect(textOf(await view.drawn())).not.toContain('overslept')
+  expect(drawn).toContain('starter-pick-squirtle')
+  expect(drawn).toContain('welcome-any-next')
+  expect(drawn).not.toContain('starter-pick-pikachu')
+  // And any mon is his, as the mode promises
+  expect(await run($, 'choose eevee')).not.toContain('overslept')
+  expect(saved.mon).toBe('eevee')
+})
+
+test('a trainer renamed away from Ash takes the three back, with no Pikachu among them', { timeoutMs: 60000 }, async ($, on) => {
+  hooksForTurns(on)
+  const saved: Record<string, any> = { mode: 'trainer' }
+  const { clock } = await startedWith($, on, saved, 0)
+  const view = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await view.press({ key: 'welcome-next-oak', in: 'welcome-next' })
+  await view.post({ trainerName: 'Ash' }, { in: 'trainer-name' })
+  await view.press({ key: 'welcome-next-look', in: 'welcome-look-actions' })
+  await view.press({ key: 'welcome-next-difficulty', in: 'welcome-next' })
+  await clock.advance(7000)
+  expect(JSON.stringify(await view.drawn())).toContain('starter-pick-pikachu')
+  // Back to the name, renamed: the three are back and Pikachu is not among them
+  await view.press({ key: 'welcome-back-starter', in: 'welcome-back' })
+  await view.press({ key: 'welcome-back-difficulty', in: 'welcome-back' })
+  await view.press({ key: 'welcome-back-look', in: 'welcome-back' })
+  await view.post({ trainerName: 'Red' }, { in: 'trainer-name' })
+  await view.press({ key: 'welcome-next-look', in: 'welcome-look-actions' })
+  await view.press({ key: 'welcome-next-difficulty', in: 'welcome-next' })
+  await clock.advance(1000)
+  const again = JSON.stringify(await view.drawn())
+  expect(again).toContain('starter-pick-squirtle')
+  expect(again).not.toContain('starter-pick-pikachu')
+})
+
+test('a Pikachu found by the taps goes with the three when its trainer is renamed Ash, and comes back when Oak owns up', { timeoutMs: 60000 }, async ($, on) => {
+  hooksForTurns(on)
+  const saved: Record<string, any> = { mode: 'trainer' }
+  const { clock } = await startedWith($, on, saved, 0)
+  const view = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await view.press({ key: 'welcome-next-oak', in: 'welcome-next' })
+  await view.post({ trainerName: 'Red' }, { in: 'trainer-name' })
+  await view.press({ key: 'welcome-next-look', in: 'welcome-look-actions' })
+  await view.press({ key: 'welcome-next-difficulty', in: 'welcome-next' })
+  for (let tap = 0; tap < 5; tap++) await view.post({ press: 'starter-secret' }, { in: 'starter-secret' })
+  expect(JSON.stringify(await view.drawn())).toContain('starter-pick-pikachu')
+  // Renamed Ash: the three are gone, and the one the taps found goes with them while Oak says so
+  await view.press({ key: 'welcome-back-starter', in: 'welcome-back' })
+  await view.press({ key: 'welcome-back-difficulty', in: 'welcome-back' })
+  await view.press({ key: 'welcome-back-look', in: 'welcome-back' })
+  await view.post({ trainerName: 'Ash' }, { in: 'trainer-name' })
+  await view.press({ key: 'welcome-next-look', in: 'welcome-look-actions' })
+  await view.press({ key: 'welcome-next-difficulty', in: 'welcome-next' })
+  await clock.advance(1000)
+  const late = await view.drawn()
+  expect(textOf(late)).toContain('I am afraid you overslept')
+  expect(JSON.stringify(late)).not.toContain('starter-pick-pikachu')
+  // None of the three may be typed for either, while he is telling you they are gone
+  expect(await run($, 'choose squirtle')).toContain('overslept')
+  // Oak owns up, and it is back, the only partner to be had
+  await clock.advance(7000)
+  expect(JSON.stringify(await view.drawn())).toContain('starter-pick-pikachu')
+  expect(await run($, 'choose squirtle')).toContain('pikachu')
+  await view.press({ key: 'starter-pick-pikachu', in: 'starter-secret-pick' })
+  expect(saved.mon).toBe('pikachu')
+})
+

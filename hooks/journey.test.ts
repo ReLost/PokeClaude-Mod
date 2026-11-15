@@ -6,7 +6,7 @@ import { xpAt } from './levels.js'
 import { journeyBars, nextGoals } from './play/journey.js'
 import { hasScope } from './routes.js'
 import { S } from './state.js'
-import { storyBeats, storyOf } from './story.js'
+import { inMainStory, storyBeats, storyOf } from './story.js'
 
 const FULL = { value: 100, at: 0 }
 const BEATS = storyBeats('charmander')
@@ -99,7 +99,8 @@ test("the Trainer Card's journey: badges, story, Kanto, and Pokédex as bars, an
   const bars = journeyBars()
   expect(bars).toEqual([
     'Badges   ■□□□□□□□□□  1/8',
-    'Story    ■□□□□□□□□□  2/' + BEATS.length,
+    // Before the Hall of Fame, Team Rocket's return not yet counted
+    'Story    ■□□□□□□□□□  2/' + BEATS.filter(inMainStory).length,
     'Kanto    ■■□□□□□□□□  5/25 places',
     'Pokédex  ■□□□□□□□□□  30/151',
   ])

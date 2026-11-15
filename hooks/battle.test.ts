@@ -140,7 +140,7 @@ test('/pokemon settings lists every setting with its value, and the Settings tab
   const view = await $.ui.mount({ ...PANE, requestId: 'settings', surface: 'desktop' })
   const tree = await view.drawn()
   const drawn = textOf(tree)
-  expect(drawn).toContain('Wild mons hit back in battle')
+  expect(drawn).toContain('A wild mon plays its own moves at yours in a battle, so HP drops and a mon can faint; off, wild mons only take hits')
   // In sections, each title a button that folds it, each setting with its icon, and none left over
   for (const title of ['⚔️  GAME', '🐾  CARE', '🌍  WORLD', '🖥️  DISPLAY', '⚡  PERFORMANCE', '🔗  SESSIONS']) expect(labelsOf(tree)).toContain('▾ ' + title)
   for (const title of ['🥊 Wild mons hit back', '🎞️ Smoothness']) expect(drawn).toContain(title)

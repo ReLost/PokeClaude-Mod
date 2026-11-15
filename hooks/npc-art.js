@@ -10,6 +10,22 @@ const LAB_COAT = ['..WWWBBWWW..', '.WWWWRRWWWW.', 'WWWWWRRWWWWW', 'sWWWWBBWWWWs'
 const GLASSES = { G: 0x2a2a2a, w: 0xd0e8f0 }
 
 const NPCS = {
+  // Grandparents' Day's couple: grandma with her white bun, glasses, and purple cardigan over a
+  // long skirt; grandpa with grey sides, a moustache, and a brown vest
+  grandma: {
+    rows: [
+      '....hhhh....', '...hhhhhh...', '..hhhhhhhh..', '..hssssssh..', '..sGwssGws..', '..ssssssss..', '...sssmss...', '....ssss....',
+      '..PPPPPPPP..', '.PPPPPPPPPP.', 'PPPPPPPPPPPP', 'sPPPPPPPPPPs', 'sPPPPPPPPPPs', '..QQQQQQQQ..', '..QQQQQQQQ..', '..QQQQQQQQ..', '...kk..kk...',
+    ],
+    colors: { ...GLASSES, h: 0xdcdce4, s: 0xf0c8a0, P: 0x9a5aa8, Q: 0x5a4a6a },
+  },
+  grandpa: {
+    rows: [
+      '............', '...ssssss...', '..hssssssh..', '..skssssks..', '..ssssssss..', '...hhhhhh...', '....ssss....',
+      '..VVVVVVVV..', '.VVVWWWWVVV.', 'VVVVWWWWVVVV', 'sVVVWWWWVVVs', 'sVVVVVVVVVVs', '..CCCCCCCC..', '..CCC..CCC..', '..CC....CC..', '..CC....CC..', '..kk....kk..',
+    ],
+    colors: { h: 0xc8c8c8, s: 0xe7b98e, V: 0x7a5a3a, W: 0xf0f0f0, C: 0x4a4a52 },
+  },
   // Professor Oak: h hair, s skin, k eyes and shoes, m mouth, w lab coat, r shirt, b trousers
   oak: {
     rows: [

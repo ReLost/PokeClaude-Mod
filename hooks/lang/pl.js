@@ -59,8 +59,8 @@ export const PL = {
   'Search settings': 'Szukaj ustawień',
   save: 'zapisz',
   'No setting has "{text}".': 'Żadne ustawienie nie zawiera „{text}”.',
-  'Turn on': 'Włącz',
-  'Turn off': 'Wyłącz',
+  'The food and happiness meters as 🍓 and 💗 instead of ● and ♥': 'Paski jedzenia i radości jako 🍓 i 💗 zamiast ● i ♥',
+  'The band above the prompt at half size or full size': 'Pasek nad promptem w połowie albo w pełnym rozmiarze',
   'Choose one:': 'Wybierz jedno:',
 
   // Settings: each setting's name
@@ -76,6 +76,8 @@ export const PL = {
   'Food and happiness': 'Jedzenie i radość',
   'Auto garden': 'Automatyczny ogród',
   'Wander while idle': 'Spacer w bezczynności',
+  'Your mon walks about the scene while Claude is idle; off, it waits in its place': 'Twój mon spaceruje po scenie, gdy Claude odpoczywa; wyłączony czeka na swoim miejscu',
+  'Your mon grows hungry and lonely over time, and a fed, happy mon earns more XP; off, its meters hide and none faints from neglect': 'Twój mon z czasem głodnieje i tęskni, a najedzony i szczęśliwy zdobywa więcej XP; wyłączone chowa paski i żaden mon nie mdleje z zaniedbania',
   'Auto catch': 'Automatyczne łapanie',
   'Auto hatch': 'Automatyczne wykluwanie',
   'Auto open': 'Automatyczne otwieranie',
@@ -103,10 +105,10 @@ export const PL = {
   'Pet a lonely mon for you, up to a pet short of full; on by default in Cozy mode': 'Głaszcze samotnego mona za Ciebie, do jednego pogłaskania przed pełnym; w Cozy domyślnie włączone',
   'Pallet Town or Indigo League: how hard wild mons hit, how fast HP comes back, how long the Pokémon Center takes, and how long neglect takes to make a mon faint':
     'Pallet Town albo Indigo League: jak mocno biją dzikie mony, jak szybko wraca HP, ile trwa leczenie w Centrum Pokémon i po jakim czasie zaniedbany mon mdleje',
-  'Wild mons hit back in battle': 'Dzikie mony oddają ciosy w walce',
+  'A wild mon plays its own moves at yours in a battle, so HP drops and a mon can faint; off, wild mons only take hits': 'Dziki mon w walce używa swoich ruchów przeciw Twojemu, więc HP spada i mon może zemdleć; wyłączone, dzikie mony tylko przyjmują ciosy',
   'Trainer mode shows only mons from your box, shiny only once one was caught or hatched shiny; free mode any mon, a guest till caught; cozy mode any mon, with fights, fainting, items, Eggs, quests, the Journal, and the difficulty set aside':
     'Tryb Trainer pokazuje tylko mony z Twojego Boxa, shiny dopiero gdy złapiesz albo wyklujesz shiny; tryb Free dowolnego mona, jako gościa, dopóki go nie złapiesz; tryb Cozy dowolnego mona, bez walk, mdlenia, przedmiotów, jajek, zadań, Dziennika i poziomu trudności',
-  "Today's three quests": 'Trzy dzisiejsze zadania',
+  'Three small goals a day, like catching a Water type, each paying an item and all three a Rare Candy too': 'Trzy małe cele dziennie, np. złapanie typu Woda; każdy daje przedmiot, a wszystkie trzy jeszcze Rare Candy',
   'Plant and pick the garden for you': 'Sadzi i zbiera w ogrodzie za Ciebie',
   'Throw a ball at a worn out wild mon for you; on by default in Cozy mode': 'Rzuca Pokéballem w osłabionego dzikiego mona za Ciebie; w Cozy domyślnie włączone',
   'Hatch the Egg for you once it is ready; on by default in Cozy mode': 'Wykluwa gotowe jajko za Ciebie; w Cozy domyślnie włączone',
@@ -116,15 +118,15 @@ export const PL = {
   'Pet a lonely mon for you, up to half its happiness; on by default in Cozy mode, where it pets up to a pet short of full':
     'Głaszcze samotnego mona za Ciebie, do połowy radości; w Cozy domyślnie włączone i głaszcze do jednego pogłaskania przed pełnym',
   'How big the mon grows at most on the desktop, as the pane widens': 'Jak duży może urosnąć mon na desktopie, gdy panel się poszerza',
-  'Pixel images or half blocks': 'Obrazki pikselowe albo półbloki',
+  'In the terminal, the band and the hearts as pixel images or half blocks; auto picks by the terminal': 'W terminalu pasek i serduszka jako obrazki pikselowe albo półbloki; auto wybiera według terminala',
   'How smoothly the mon moves: smooth draws the most frames, saver the fewest and the least work': 'Jak płynnie porusza się mon: płynny rysuje najwięcej klatek, oszczędny najmniej i najmniej obciąża',
-  'Show the mon in a docked pane, not the band': 'Pokazuje mona w panelu bocznym zamiast w pasku',
+  'The mon in a pane docked beside the chat rather than in the band above the prompt': 'Mon w panelu przypiętym obok czatu zamiast w pasku nad promptem',
   "The pane's columns, or auto to fit the mon": 'Szerokość panelu w kolumnach albo auto, by pasowała do mona',
-  'Same mon in every open session': 'Ten sam mon w każdej otwartej sesji',
+  'On, every open session shows the mon picked last in any of them; off, each session keeps its own': 'Włączone, każda otwarta sesja pokazuje mona wybranego ostatnio w którejkolwiek z nich; wyłączone, każda ma swojego',
   'Evolve on its own at its level, the evolution playing out over the scene; on by default in Cozy mode': 'Ewoluuje sam po osiągnięciu swojego poziomu, a ewolucja rozgrywa się na scenie; w Cozy domyślnie włączone',
   "A button for a stone's or a trade's evolution, from Lv. 30, or 40 for a third form": 'Przycisk ewolucji kamieniem lub wymianą, od Lv. 30, albo 40 dla trzeciej formy',
-  'A failed command may call a wild Bug': 'Nieudane polecenie może przywołać dzikiego Buga',
-  "The calendar's events": 'Wydarzenia z kalendarza',
+  'A failed command may call a wild Bug, worn down by each command that works and caught once weak': 'Nieudane polecenie może przywołać dzikiego Buga; każde udane polecenie go osłabia, a słabego możesz złapać',
+  'Holidays and your birthday dress the scene, bring their own mons, and give a present once a year': 'Święta i Twoje urodziny stroją scenę, przyprowadzają własne mony i raz w roku dają prezent',
   'Stars and the moon at night, clouds at dawn and dusk, rain after a run of errors': 'Gwiazdy i księżyc nocą, chmury o świcie i zmierzchu, deszcz po serii błędów',
   'Where the map of Kanto and Fast Travel show: on under the Pokédex tab, off in a Map tab of their own that a button there opens':
     'Gdzie są mapa Kanto i Szybka Podróż: włączone, pod zakładką Pokédex; wyłączone, w osobnej zakładce Mapa, którą otwiera przycisk w Pokédexie',
@@ -203,6 +205,11 @@ export const PL = {
   'no extra': 'bez dodatku',
 
   // The welcome
+  // An Ash, who overslept the three
+  'Ash! There you are at last... I am afraid you overslept. The other trainers came at dawn, and all three Pokémon are gone. There is nothing left for you.':
+    'Ash! Nareszcie jesteś… Obawiam się, że zaspałeś. Inni trenerzy przyszli o świcie i wszystkie trzy Pokémony już poszły. Nie zostało dla Ciebie nic.',
+  '...Well. Now that I think of it, there is one more. It is a little wilful, and it does not care for its Poké Ball, but it is yours if you want it.':
+    '…No cóż. Jak tak teraz myślę, został jeszcze jeden. Jest trochę uparty i nie znosi swojego Poké Balla, ale jest Twój, jeśli zechcesz.',
   'Hello there! Welcome to the world of Pokémon! My name is Oak, and I have three Pokémon for you. Your partner will work beside you, grow with your work, and meet wild mons along the way. First, how would you like to play? You can change it any time in Settings.':
     'Cześć! Witaj w świecie Pokémonów! Nazywam się Oak i mam dla Ciebie trzy Pokémony. Twój partner będzie pracować obok Ciebie, rosnąć razem z Twoją pracą i spotykać po drodze dzikie mony. Najpierw: jak chcesz grać? Możesz to zmienić w każdej chwili w Ustawieniach.',
   'First, what is your name? It goes on your Trainer Card.': 'Jak masz na imię? Trafi na Twoją Kartę Trenera.',

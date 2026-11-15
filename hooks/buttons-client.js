@@ -19,6 +19,10 @@ const cellsOf = (text) => [...text].reduce((n, ch) => n + (ch === '\uFE0F' ? 0 :
 // native button's, and the column between two
 const FRAMED_CELLS = 4
 const BUTTON_CELLS = 2
+// A label's leading emoji and the words after it, as a framed button with emojiOut has it stand
+// before its frame: the desktop may draw an emoji a little wider than the cells it is counted
+// as, which pushes the frame's right side out of sight, as on the Trainer Card's 🎨 button
+const LEADING_EMOJI = /^(\p{Extended_Pictographic}\uFE0F?)\s+(.+)$/su
 const rowCells = (buttons) =>
   buttons.reduce((n, b) => n + cellsOf(b.text ?? b.label) + (b.text !== undefined || b.plain ? 0 : b.frame ? FRAMED_CELLS : BUTTON_CELLS), 0) + buttons.length - 1
 
@@ -33,13 +37,20 @@ export default function Buttons(props, surface) {
   const over = surface.state?.over ?? false
   const press = (key) => () => surface.post({ press: key })
   const roomy = surface.columns === 0 || rowCells(props.buttons) <= surface.columns
-  const buttons = props.buttons.map(({ key, tip, tipBelow, tipBefore, label: full, short, text, bold, frame, ...look }) => {
+  const buttons = props.buttons.map(({ key, tip, tipBelow, tipBefore, label: full, short, text, bold, frame, emojiOut, ...look }) => {
     if (text !== undefined) return Text({ bold, dimColor: look.dimColor, children: [text] })
     const label = short && !roomy ? short : full
     const shown = over && tip ? [Text({ dimColor: true, children: [tip] })] : []
-    const button = Button({ key, label: shown.length > 0 && !tipBelow && !tipBefore ? label + ' ' + tip : label, ...look, onPress: press(key) })
-    // A frame in its color sets it apart as a button where the desktop draws one as bare text
-    if (frame) return Box({ borderStyle: 'round', borderColor: frame, paddingX: 1, children: [button] })
+    const said = shown.length > 0 && !tipBelow && !tipBefore ? label + ' ' + tip : label
+    const button = Button({ key, label: said, ...look, onPress: press(key) })
+    // A frame in its color sets it apart as a button where the desktop draws one as bare text,
+    // its leading emoji before it with emojiOut
+    if (frame) {
+      const [, emoji, words] = (emojiOut && said.match(LEADING_EMOJI)) || []
+      if (!emoji) return Box({ borderStyle: 'round', borderColor: frame, paddingX: 1, children: [button] })
+      const framed = Box({ borderStyle: 'round', borderColor: frame, paddingX: 1, children: [Button({ key, label: words, ...look, onPress: press(key) })] })
+      return Box({ flexDirection: 'row', alignItems: 'center', columnGap: 1, children: [Text({ children: [emoji] }), framed] })
+    }
     if (tipBefore) return Box({ flexDirection: 'row', columnGap: 1, children: [...shown, button] })
     if (!tipBelow) return button
     return Box({ flexDirection: 'column', alignItems: 'center', width: tip.length + 2, children: [button, ...shown] })

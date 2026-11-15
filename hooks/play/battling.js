@@ -22,6 +22,7 @@ import { hasRunAway, isAsleep, isDead, isDown, isFainted, isFlinching, isGuest, 
 import { damageOf, fleeingWild, isAtBuddy, isOnStage, newWild, stepWild, WILD_STAY_MS, WORN_OUT_MS } from '../wild.js'
 import { giveItem } from './bag.js'
 import { endGym, gymArrived, gymHit } from './gyms.js'
+import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
 import { legendLore, oakExplains, specialLore } from './lore.js'
 import { legendCame } from './legends.js'
@@ -291,6 +292,7 @@ function hitFoe($, power) {
     note($, 'bug', t('Bug fixed: wild {name} is worn out', { name: displayName(S.wild.mon) }), S.wild.mon)
     giveItem($, dropFor('bug', 'common', Math.random), t('where the Bug was')).catch((err) => logOnce($, err))
     countUp($, 'bugsFixed').catch((err) => logOnce($, err))
+    markDay($, 'bug').catch((err) => logOnce($, err))
     tally($, 'bugsFixed')
     questEvent($, 'bugFixed')
   }

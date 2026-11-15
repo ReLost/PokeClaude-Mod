@@ -73,7 +73,7 @@ const visitKey = (f) => (f.trainer ? String(f.trainer) : f.name)
 // partner comes, about once in VISIT_ODDS beats; the day's visits are kept across sessions
 const VISIT_ODDS = 120
 export async function maybeVisit($, random = Math.random) {
-  if (S.visitor && !S.visitor.buddy && S.tick - S.visitor.start > visitTicks(SPRITES[S.visitor.mon]?.width ?? 0, S.visitor.stop)) S.visitor = null
+  if (S.visitor && !S.visitor.buddy && S.tick - S.visitor.start > visitTicks(SPRITES[S.visitor.mon]?.width ?? 0, S.visitor.stop, S.visitor.stay)) S.visitor = null
   if (S.visitor || !S.working || S.wild || focusOn() || random() >= 1 / VISIT_ODDS) return
   await startVisit($, random)
 }

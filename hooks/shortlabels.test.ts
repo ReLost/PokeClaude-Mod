@@ -36,3 +36,11 @@ test('the Party rows name their moves, buddy, and agent buttons, with an icon al
     expect(drawn).toContain('"label":"' + label + '","short":"' + short + '"')
   }
 })
+
+test("a framed button keeps its emoji inside the frame, but for one with emojiOut, as the Trainer Card's 🎨, which has it before", () => {
+  const framed = Buttons({ buttons: [{ key: 'notes', label: '📜 Notes', frame: 'inactive' }] }, surfaceOf(80))
+  expect(labels(framed)).toEqual(['"label":"📜 Notes"'])
+  const out = Buttons({ buttons: [{ key: 'look-edit', label: '🎨 Change look', frame: 'warning', emojiOut: true }] }, surfaceOf(80))
+  expect(labels(out)).toEqual(['"label":"Change look"'])
+  expect(JSON.stringify(out)).toContain('{"type":"Text","children":["🎨"]}')
+})

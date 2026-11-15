@@ -13,7 +13,7 @@ export const JOURNAL_MAX = 150
 // Each kind's icon, beside the time in the pane and the command's list
 const JOURNAL_ICONS = {
   egg: '🥚', hatch: '🐣', catch: '◓', shiny: '✨', level: '🔼', evolve: '🌀', friend: '💗', unlock: '🏅',
-  bug: '🐛', wild: '🌿', fled: '💨', rested: '😴', faint: '💫', runaway: '🏃', lost: '🕯️', item: '🎒', day: '📅', event: '🎉', moon: '🌕', year: '🏆', quest: '📜', tm: '💿', garden: '🌱', gym: '🏟', trade: '🔁', ribbon: '🎀', errand: '💬', gift: '🤝', trainer: '⚔️', buddy: '☆', oak: '👴',
+  bug: '🐛', wild: '🌿', fled: '💨', rested: '😴', faint: '💫', runaway: '🏃', lost: '🕯️', item: '🎒', day: '📅', event: '🎉', moon: '🌕', year: '🏆', quest: '📜', tm: '💿', garden: '🌱', gym: '🏟', trade: '🔁', ribbon: '🎀', errand: '💬', gift: '🤝', trainer: '⚔️', buddy: '☆', oak: '👴', letter: '✉️',
 }
 
 // The journal pane's filters, by the kinds each shows, All showing every entry
@@ -24,6 +24,7 @@ export const JOURNAL_FILTERS = {
   Growth: ['level', 'evolve', 'friend', 'rested', 'faint', 'runaway', 'lost', 'tm', 'ribbon', 'buddy'],
   Unlocks: ['unlock', 'item', 'quest', 'garden', 'gym', 'errand', 'trainer'],
   Days: ['day', 'year'],
+  Letters: ['letter'],
   Oak: ['oak'],
 }
 export const filteredJournal = (journal, filter) => (JOURNAL_FILTERS[filter] ? journal.filter((e) => JOURNAL_FILTERS[filter].includes(e.kind)) : journal)
@@ -73,7 +74,7 @@ export function journalDays(entries, now) {
 export const dayKey = (at) => new Date(at).getFullYear() + '-' + pad2(new Date(at).getMonth() + 1) + '-' + pad2(new Date(at).getDate())
 export const tallyFor = (saved, at) =>
   saved && typeof saved === 'object' && saved.day === dayKey(at) ? saved : { day: dayKey(at), turns: 0, caught: 0, hatched: 0, evolved: 0, levels: {} }
-const MAP_FIELDS = ['levels', 'tools', 'projects', 'specials', 'together', 'places']
+const MAP_FIELDS = ['levels', 'tools', 'projects', 'specials', 'together', 'places', 'hours', 'kinds']
 export const withTally = (tally, field, name, count) =>
   MAP_FIELDS.includes(field)
     ? { ...tally, [field]: { ...tally[field], [name]: (tally[field]?.[name] ?? 0) + count } }

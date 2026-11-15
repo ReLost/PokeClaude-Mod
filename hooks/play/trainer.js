@@ -116,7 +116,10 @@ export const trainerNameOf = (typed) => [...typed.replace(/\p{C}/gu, '')].slice(
 // Trainer Card, friend codes, gifts, and trades; the name kept, or '' for one that draws nothing
 export async function saveTrainerName($, typed) {
   const name = trainerNameOf(typed)
-  if (name) await $.store.set('trainer', name)
+  if (name) {
+    S.trainerName = name
+    await $.store.set('trainer', name)
+  }
   return name
 }
 

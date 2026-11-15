@@ -6,6 +6,7 @@ import { tierEgg } from '../egg.js'
 import { S } from '../state.js'
 import { TRAINER_KEYS, trainerXp } from '../card.js'
 import { levelForXp, levelWords, opensAt, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
+import { markReached } from './archiving.js'
 import { logOnce } from './errors.js'
 import { cozyNews, levelNews, oakTells, rewardsNews } from './guide.js'
 import { andList } from '../texts.js'
@@ -83,6 +84,7 @@ async function checkNow($) {
     return
   }
   await $.store.set('trainerLevel', level)
+  await markReached($, level).catch((err) => logOnce($, err))
   // Two sessions reaching it together tell it once
   if (await claimed($, 'levelClaim')) await reachedAll($, saved, level)
   // Quests, set aside until their level, may be open now

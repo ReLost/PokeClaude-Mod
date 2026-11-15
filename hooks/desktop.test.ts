@@ -1049,10 +1049,13 @@ test('the Settings tab compares the choices side by side when wide enough, and l
   expect(narrow).toContain('Trainer: your box (dim)')
   expect(narrow).toContain('Free: any mon')
   // Quests are turned on and off with one button, as every other setting is
-  const quests = (await view.drawn({ in: 'setting-quests' })).children.map((b) => (b.props ?? b).label)
-  expect(quests).toEqual(['Turn on'])
+  // On and off as a choice of two, the one on marked, a press on it changing nothing
+  const labels = async () => (await view.drawn({ in: 'setting-quests' })).children.map((b) => (b.props ?? b).label)
+  expect(await labels()).toEqual(['○ on', '● off'])
   await view.press({ key: 'setting:quests on', in: 'setting-quests' })
-  expect((await view.drawn({ in: 'setting-quests' })).children.map((b) => (b.props ?? b).label)).toEqual(['Turn off'])
+  expect(await labels()).toEqual(['● on', '○ off'])
+  await view.press({ key: 'setting-now:quests', in: 'setting-quests' })
+  expect(await labels()).toEqual(['● on', '○ off'])
   await view.redraw(props(100))
   const wide = await textsOf(view)
   expect(wide).toContain('45 s')

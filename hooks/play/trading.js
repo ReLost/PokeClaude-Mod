@@ -18,6 +18,7 @@ import { nameOf, ownsKind, RAN_AWAY_HELD, xpOf } from '../records.js'
 import { S } from '../state.js'
 import { hasRunAway, inBox, isDead, isFainted, isGone, isHealing } from '../status.js'
 import { readTrade, tradeCode } from '../trade.js'
+import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
 import { evolveCommand } from './evolving.js'
 import { trainerIdOf } from './gifting.js'
@@ -189,6 +190,7 @@ async function importMon($, words) {
   await forgetBonds($, mon)
   await markDex($, mon, { seen: S.nowMs, caught: S.nowMs, ...(traded.shiny ? { shiny: true } : {}) })
   await $.store.set('tradesIn', [traded.code, ...comeIn].slice(0, KEPT_IN))
+  await markDay($, 'tradeIn')
   note($, 'trade', t('{name} came in a trade from {from}', { name: nameOf(mon), from: trainerNameOf(traded.ot) || t('a trainer') }), mon)
   panesChanged()
   const arrived = t('🔁 {name} arrived from {from}!', { name: nameOf(mon), from: trainerNameOf(traded.ot) || t('a trainer') })

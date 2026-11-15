@@ -174,11 +174,11 @@ test('/pokemon help all lists every option in groups, with each setting\'s value
   expect(lines).toContain('  attack [move]                   Use a random move, or the one named')
   // The values start two columns past the longest of them, Pallet Town
   const setting = (usage, value, does) => '  ' + usage.padEnd(32) + value.padEnd(13) + does
-  expect(lines).toContain(setting('wander', 'on', 'Wander while idle'))
-  expect(lines).toContain(setting('size small|large', 'large', 'Band size'))
-  expect(lines).toContain(setting('images auto|on|off', 'auto', 'Pixel images or half blocks'))
+  expect(lines).toContain(setting('wander', 'on', 'Your mon walks about the scene while Claude is idle; off, it waits in its place'))
+  expect(lines).toContain(setting('size small|large', 'large', 'The band above the prompt at half size or full size'))
+  expect(lines).toContain(setting('images auto|on|off', 'auto', 'In the terminal, the band and the hearts as pixel images or half blocks; auto picks by the terminal'))
   await $.command.run({ command: 'pokemon', args: 'wander' })
-  expect(await help()).toContain(setting('wander', 'off', 'Wander while idle'))
+  expect(await help()).toContain(setting('wander', 'off', 'Your mon walks about the scene while Claude is idle; off, it waits in its place'))
   // Every option /pokemon takes is in the help, an option listed twice, as quests is to show
   // them and to turn them on or off, counting once
   const listed = lines.filter((line) => line.startsWith('  ')).map((line) => line.trim().split(' ')[0])
@@ -201,18 +201,22 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
   expect(await help()).not.toContain('Debug')
   saved.debug = true
   const lines = await help()
-  expect(lines.slice(0, 20)).toEqual([
+  expect(lines.slice(0, 24)).toEqual([
     'Usage: /pokemon <option>',
     '',
     'Debug',
     '  wild [mon]                      Call a wild mon now, or the one named; add shiny for its shiny colors, or buddy to send it to a buddy',
     '  kill                            Faint the mon now, or lose it under nuzlocke',
     '  fault                           Pause the desktop buttons as a fault would, until the wait passes',
+    '  letter                          Have your rival Blue write a letter now, into the Journal',
+    "  grandparents                    Have Grandparents' Day's couple drop by now, Machoke and all",
+    '  teamvisit [mon]                 Have a team mon drop by now, or the one named, with its gag',
+    "  quiz                            Have Professor Oak ask this week's Who's that Pokémon? now",
     "  visit                           A friend's partner drops by now",
     '  play [kind|game]                A buddy comes to play with the mon now, or over for a spar, gift, race, feed, cheer, comfort, or greet, or to play ball, float, hide, splash, spark, steam, storm, bloom, smoke, mind, kite, slide, tower, flutter, or wrestle, or two come to play tag, circle, or triangle',
     '  uncatch <mon> [mon…]            Release mons from the box to the bin, and have the Pokédex forget they were caught, seen only',
     '  met <mon> <YYYY-MM-DD>          Set the day you met a mon, for its anniversary',
-    "  anniversary [mon]               Show the mon's anniversary now, or the named one's, with nothing kept",
+    "  anniversary [mon]               Show the mon's anniversary now, the named one's, or with journey your journey's, with nothing kept",
     '  trainerlevel <n>                Set the Trainer level, each level up to it told as if reached; never under what your XP counts',
     "  present [event]                 Wrap an event's present now, the one on unless you name another",
     "  place <name>|off                Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is",
@@ -223,7 +227,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
     '  debug                           Turn debug off',
     '',
   ])
-  expect(lines[20]).toBe('Pick')
+  expect(lines[24]).toBe('Pick')
 })
 
 test('/pokemon charmander draws Charmander', async ($, on) => {

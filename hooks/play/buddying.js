@@ -1,5 +1,6 @@
 // Buddies: /pokemon buddy, the buddies other sessions picked, and petting or feeding one.
 
+import { markDay } from './archiving.js'
 import { BUDDY_LEVEL, buddyNamed, canShowBuddy, feedBuddy, GAME_WORDS, newBuddy, petBuddy, PLAY_GAMES, visitedBuddy, VISIT_KINDS, visitNow } from '../buddy.js'
 import { PET_TICKS } from '../constants.js'
 import { wildName } from '../encounter.js'
@@ -177,6 +178,7 @@ export async function buddyCare($, b, verb, upTo = null) {
   // A pet counts now; a feed once its berry is eaten, as play/growth.js pays it
   if (petting) {
     await $.store.set('pets', Number((await $.store.get('pets')) ?? 0) + 1)
+    await markDay($, 'pet')
     questEvent($, 'pet', name)
     errandEvent($, 'care')
   }

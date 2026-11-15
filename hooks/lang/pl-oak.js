@@ -12,8 +12,13 @@ const GIVERS = {
   'Mr. Fuji': 'od pana Fuji',
   'Silph Co. Worker': 'od pracownika Silph Co.',
   'the President of Silph Co.': 'od prezesa Silph Co.',
+  'the Game Corner': 'z Game Corner',
+  'the old mansion': 'ze starej rezydencji',
+  Giovanni: 'od Giovanniego',
 }
 const fromWho = (who) => GIVERS[who] ?? 'od ' + who
+// A number of years, as Polish counts them, "rok" for one
+const yearsPl = (n) => (n === 1 ? 'Rok' : n + ' ' + plural(n, 'rok', 'lata', 'lat'))
 
 // A Bug's lore, its last words hanging on the mode and the Bag
 const BUG = 'A Bug crawled out of a failed command! Each command that works hits it, and each one that fails heals it. Wear it out, then catch it.'
@@ -128,6 +133,37 @@ export const PL_OAK = {
 
   // What was won along the way: a story beat's reward, a badge, and the Hall of Fame
   'the {item}': '{item}',
+  // The first focus, told once
+  'Focus! Nothing wild will come while it lasts, and your rival and Team Rocket keep their distance; only the big news still toasts. The pane goes quiet too: its buttons shrink to icons, the Today strip comes down to Today alone, and the minutes left stand over the 🎧. It ends by itself, or with focus off.': 'Skupienie! Dopóki trwa, nie przyjdzie nic dzikiego, a Twój rywal i Zespół R trzymają się z daleka; powiadamiają tylko ważne rzeczy. Panel też cichnie: przyciski kurczą się do ikon, pasek Dziś zostaje sam, a nad 🎧 widać pozostałe minuty. Skupienie kończy się samo albo przez focus off.',
+  // Who's that Pokémon? once a week
+  "Who's that Pokémon? Look at this shadow!": 'Kto to Pokémon? Spójrz na ten cień!',
+  'Pick its name below.': 'Wybierz jego imię poniżej.',
+  '/pokemon guess <name> answers: {names}.': 'Odpowiedz przez /pokemon guess <imię>: {names}.',
+  "Correct! It's {mon}! Here, a berry for a sharp eye.": 'Brawo! To {mon}! Proszę, jagoda za bystre oko.',
+  "Ah, not quite! It's {mon}. You'll get the next one.": 'Ach, niezupełnie! To {mon}. Następnym razem się uda.',
+  "Last time's Who's that Pokémon? It was {mon}!": 'Ostatnie „Kto to Pokémon?”: to był {mon}!',
+  "Professor Oak has no Who's that Pokémon? waiting for you now.": 'Profesor Oak nie ma teraz dla Ciebie zagadki „Kto to Pokémon?”.',
+  'Pick one of the names Professor Oak gave: {names}.': 'Wybierz jedno z imion od Profesora Oaka: {names}.',
+  "Right, it's {mon}!": 'Dobrze, to {mon}!',
+  "Not quite: it's {mon}.": 'Niezupełnie: to {mon}.',
+  "for Professor Oak's quiz": 'za zagadkę Profesora Oaka',
+  "Who's that Pokémon?": 'Kto to Pokémon?',
+  "Professor Oak's quiz": 'Zagadka Profesora Oaka',
+  // Professor Oak's monthly slip of the name, and his apology
+  'Ah, Blue! Good to see you working so hard. Keep it up!': 'Ach, Blue! Miło widzieć, że tak ciężko pracujesz. Tak trzymaj!',
+  'Wait, did I call you Blue earlier? That is my grandson! Forgive me, {name}, so many trainers in my head.': 'Chwileczkę, czy ja nazwałem Cię wcześniej Blue? Przecież to mój wnuk! Wybacz, {name}, tylu trenerów mam w głowie.',
+  'How is your {wrong} doing? Taking good care of it, I hope!': 'Jak się miewa Twój {wrong}? Mam nadzieję, że dobrze o niego dbasz!',
+  'Hm, {wrong}? I meant {mon}, of course! Forgive an old professor, so many Pokémon in my head.': 'Hm, {wrong}? Chodziło mi oczywiście o: {mon}! Wybacz staremu profesorowi, tyle Pokémonów mam w głowie.',
+  // The journey's anniversary
+  '{years} since your journey began!': (v) => yearsPl(v.n) + ' od początku Twojej przygody!',
+  '{years} since your journey began': (v) => yearsPl(v.n) + ' od początku Twojej przygody',
+  'Since then: answered turns {turns}, kinds caught {caught} of {all}, badges {badges} of 8, Trainer Lv. {level}': 'Od tego czasu: tury z odpowiedzią {turns}, złapane gatunki {caught} z {all}, odznaki {badges} z 8, poziom trenera {level}',
+  'Champion × {n}': 'Mistrz × {n}',
+  'legends caught: {n}': 'złapane legendy: {n}',
+  "Here's to the next year!": 'Za kolejny rok!',
+  '{n} Rare Candies for the anniversary of your journey!': '{n} Rare Candy na rocznicę Twojej przygody!',
+  // A trainer battle picked up after a restart
+  '{trainer}: the battle goes on.': '{trainer}: walka trwa dalej.',
   'A reward from {from}: {gifts}!': (v) => 'Nagroda ' + fromWho(v.from) + ': ' + v.gifts + '!',
   ' And from {from}, the {item}!': (v) => ' A ' + fromWho(v.from) + ': ' + v.item + '!',
   ' The Bag tells what each does.': ' W Plecaku sprawdzisz, do czego każdy służy.',
@@ -282,7 +318,7 @@ export const PL_OAK = {
   'Shows itself only to the very best trainers': 'Pokazuje się tylko najlepszym z najlepszych trenerów',
   'Comes to sleep in the way when the context is nearly full': 'Przychodzi spać na drodze, gdy kontekst jest prawie pełny',
   'Comes when Claude first uses a new MCP tool or skill': 'Przychodzi, gdy Claude pierwszy raz użyje nowego narzędzia MCP albo skilla',
-  'Comes after Claude thinks for over a minute': 'Przychodzi, gdy Claude myśli dłużej niż minutę',
+  'Comes after Claude thinks a long while without a break': 'Przychodzi, gdy Claude myśli długo bez przerwy',
   'Comes after two hours of work with no failed call': 'Przychodzi po dwóch godzinach pracy bez nieudanego wywołania',
   'Comes when Claude digs into a file untouched for over a year': 'Przychodzi, gdy Claude zagląda do pliku nieruszanego od ponad roku',
   'Comes on Friday afternoons, now and then': 'Przychodzi czasem w piątkowe popołudnia',

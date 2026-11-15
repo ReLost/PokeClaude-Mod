@@ -19,6 +19,7 @@ import { isOpen } from '../trainerlevel.js'
 import { andList } from '../texts.js'
 import { giveItem } from './bag.js'
 import { keepCaught } from './battling.js'
+import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
 import { oakExplains } from './lore.js'
 import { fetchedSprite, loadCustom } from './fetching.js'
@@ -233,6 +234,7 @@ async function hatchEgg($, egg) {
   const gone = (await savedEgg($))?.hatching === (await markId($))
   if (gone) await $.store.delete('egg')
   await countUp($, 'hatched')
+  await markDay($, 'hatch')
   const name = egg.variant === 'shiny' ? t('shiny {name}', { name: displayName(egg.mon) }) : displayName(egg.mon)
   const joined = kept === 'back' ? t('{name} is back in your box.', { name: nameOf(egg.mon) }) : kept === 'known' ? t("{name} is in your box already, so it's marked in your Pokédex.", { name: displayName(egg.mon) }) : t('It joined your box.')
   toast($, t('Congratulations! A {name} hatched from the Egg!', { name }) + ' ' + joined)

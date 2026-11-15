@@ -20,6 +20,7 @@ import { levelForXp, TOP_LEVEL } from './trainerlevel.js'
 import { runOn } from './workdays.js'
 import { yearGroups, yearTitle, yearView } from './yearly.js'
 import { isWon, storyBeats, storyOf } from './story.js'
+import { countedSince, trophyLines } from './trophies.js'
 import { itemName, t, typeName } from './i18n.js'
 
 // The Trainer Card, /pokemon card's page: the save as a whole, laid out like the card in
@@ -128,10 +129,19 @@ export const ACHIEVEMENTS = [
 ]
 
 // The store keys the records, badges, medals, and achievements are counted from
-export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed', 'toolTotals', 'rematches', 'tower', 'tour', 'story', 'giftCode', 'giftOpened', 'redeemed', 'tradesOut', 'tradesIn', 'bonds']
+export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed', 'toolTotals', 'rematches', 'tower', 'trophies', 'league', 'tour', 'story', 'giftCode', 'giftOpened', 'redeemed', 'tradesOut', 'tradesIn', 'bonds']
 
-// The numbers the card shows and the badges are earned by
+// The numbers the card shows and the badges are earned by, made once for a save as read: a
+// draw asks for them for the card itself and again for what it has newly unlocked
+const stats = new WeakMap()
 export function trainerStats(save) {
+  if (!save || typeof save !== 'object') return madeStats(save)
+  if (stats.has(save)) return stats.get(save)
+  const made = madeStats(save)
+  stats.set(save, made)
+  return made
+}
+function madeStats(save) {
   const dex = save.dex && typeof save.dex === 'object' ? save.dex : {}
   const met = DEX.filter((key) => dex[key] && typeof dex[key] === 'object')
   const caught = met.filter((key) => isCaught(dex[key]))
@@ -168,6 +178,8 @@ export function trainerStats(save) {
     rematchedAll: REMATCH_KEYS.every((key) => rematchesOf(save.rematches)[key]?.wins > 0),
     birds: BIRDS.filter((key) => caught.includes(key)).length,
     legends: LEGENDARY.filter((key) => caught.includes(key)),
+    trophies: trophyLines(save),
+    trophiesSince: countedSince(save),
   }
 }
 
@@ -205,6 +217,7 @@ export const unlocksIn = (s) => ({
   achievements: ACHIEVEMENTS.filter((a) => a.value(s) >= a.target).map((a) => a.name),
   medals: s.medals.filter((m) => m.tier).map((m) => tierName(m.tier) + ' ' + m.type + ' Medal'),
   legends: s.legends.map((key) => 'legend:' + key),
+  trophies: s.trophies.map((line) => line.id),
 })
 export function unlocksOf(save) {
   const { ribbons, achievements, medals } = unlocksIn(trainerStats(save))
@@ -441,6 +454,7 @@ export function cardHtml(save, at, simple = false) {
   const look = lookOf(save.trainerLook)
   const entry = (f) => `<span class="label">${new Date(f.at).toISOString().slice(0, 10)}</span><div class="shinies">${[...new Set(f.team)].filter((m) => MONS.includes(m)).map((m) => `<figure>${stillSvg(m, 'default')}<figcaption>${displayName(m)}</figcaption></figure>`).join('')}</div>`
   const hall = fame.length > 0 ? `<section><span class="label">${t('Hall of Fame · {n}', { n: fame.length })}</span>${fame.toReversed().slice(0, 5).map(entry).join('')}</section>` : ''
+  const trophies = s.trophies.length > 0 ? `<section><span class="label">${t('Trophies · {n}', { n: s.trophies.length })}</span>${s.trophies.map((line) => `<p>${escape(line.words)}</p>`).join('')}</section>` : ''
   const best = fav && s.bestFriend?.name === fav.name ? ' · ' + t('Best friend') : ''
   const favorite = fav
     ? `<section class="fav"><span class="label">${t('Partner')}</span>${stillSvg(fav.name, 'default')}<h2>${monName(fav)}</h2><span>Lv. ${fav.level} · ${count(fav.xp)} XP</span><span><span class="hearts">${hearts(fav.friendship)}</span> ${fav.friendship}${best}</span></section>`

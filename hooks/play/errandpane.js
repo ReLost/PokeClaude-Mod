@@ -163,8 +163,16 @@ function oakRows(told, big) {
   // Words wrap at spaces, so a line of slack once they wrap at all
   const words = Math.ceil(told.says.length / width) + (told.says.length > width ? 1 : 0)
   const buttonLines = oakButtonColumns(told) > width ? 2 : 1
-  return Math.max(big ? OAK_BIG_ROWS : 1 + ERRAND_ROW_ROWS, 2 + BUBBLE_EDGES + words + buttonLines * (1 + FRAME_ROWS))
+  // A quiz's picture, and its names, framed, on as many lines as they wrap to
+  const picture = told.picture ? pictureRows(told.picture.mon) : 0
+  const choices = told.choices ? Math.ceil(told.choices.reduce((sum, key) => sum + displayName(key).length + FRAMED_BUTTON + 1, 0) / width) * (1 + FRAME_ROWS) : 0
+  return Math.max(big ? OAK_BIG_ROWS : 1 + ERRAND_ROW_ROWS, 2 + BUBBLE_EDGES + words + picture + choices + buttonLines * (1 + FRAME_ROWS))
 }
+// A mon Oak shows, its pixels QUIZ_PX CSS pixels each, with a row of air over and under it, and
+// the rows it takes with them
+const QUIZ_PX = 5
+const QUIZ_AIR = 1
+const pictureRows = (mon) => Math.ceil((SPRITES[mon].height * QUIZ_PX) / DESKTOP_LINE_PX) + 2 * QUIZ_AIR
 // Whether Oak is big, given the rows the pane leaves under the scene and the rows over it,
 // decided once for his news and the pane's size, so he doesn't grow and shrink as buddies come
 // and go
@@ -227,7 +235,19 @@ function drawOakRow(elements, told) {
   const oak = { npc: 'oak', who: t('Professor Oak'), px: S.oakBig ? OAK_BIG_PX : NPC_PX }
   const title = elements.Text({ bold: true, children: [t('Professor Oak')] })
   const head = more > 0 ? elements.Box({ flexDirection: 'row', gap: 2, children: [title, elements.Text({ dimColor: true, children: [t('{n} more waiting', { n: more })] })] }) : title
-  return personRow(elements, 'oak-row', oak, [head, speechBubble(elements, told.says), buttonsClient(elements, 'oak', buttons)])
+  // A quiz's mon, a shadow until it's told, and the names to pick from
+  const picture = told.picture ? [quizPicture(elements, told.picture)] : []
+  const choices = told.choices ? [buttonsClient(elements, 'oak-quiz', told.choices.map((key) => ({ key: 'oak-quiz:' + key, label: displayName(key), frame: FRAME_GREY })))] : []
+  return personRow(elements, 'oak-row', oak, [head, speechBubble(elements, told.says), ...picture, ...choices, buttonsClient(elements, 'oak', buttons)])
+}
+
+// The mon Oak shows: all one dark grey while it's a shadow, in its colors once told
+const SHADOW = '#4a4a5c'
+function quizPicture({ Box, Svg }, { mon, silhouette }) {
+  const { width, height } = SPRITES[mon]
+  const picture = Svg({ source: stillSvg(mon, 'default', silhouette ? SHADOW : null), alt: silhouette ? t("Who's that Pokémon?") : displayName(mon), width: width * QUIZ_PX, height: height * QUIZ_PX })
+  // Its own air over and under, so it stands apart from the words and the names
+  return Box({ marginTop: QUIZ_AIR, marginBottom: QUIZ_AIR, children: [picture] })
 }
 
 // The columns before a person's picture in their row

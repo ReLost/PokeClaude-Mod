@@ -14,7 +14,7 @@ import { lookOf } from '../trainer-art.js'
 import { GESTURE_ORDER, GESTURES, POSE_FRAME_TICKS, poseSize, poseSvg } from '../trainer-poses.js'
 import { BADGE_SIZE, badgeSvg } from '../gym-art.js'
 import { DEX, isCaught, LEGENDARY } from '../dex.js'
-import { shortDate } from '../texts.js'
+import { fullDate } from '../texts.js'
 import { GYMS } from '../gyms.js'
 import { displayName } from '../names.js'
 import { flourishSvg, partnerCanvas, signatureSvg } from '../paint.js'
@@ -169,11 +169,16 @@ function cardFolds(elements, s, seen, dex) {
   const ribbons = RIBBONS.map((r) => Text({ dimColor: !r.earned(s), bold: r.earned(s), children: [(r.earned(s) ? '🎀 ' : '· ') + t('{ribbon} Ribbon', { ribbon: t(r.name) }) + ' · ' + t(r.goal, { n: r.n }) + ribbonCount(r)] }))
   const medals = s.medals.map((m) => Text({ dimColor: !m.tier, bold: Boolean(m.tier), children: [(MEDAL_ICONS[m.tier] ?? '· ') + typeName(m.type) + ' · ' + m.caught + ' / ' + m.total + ' · ' + medalGoal(m)] }))
   const legends = legendLines(dex).map(({ caught, words }) => Text({ dimColor: !caught, bold: caught, children: [words] }))
+  // The trophy case, with since when it counts what the save kept no record of before
+  const trophies = s.trophies.length > 0
+    ? [...s.trophies.map((line) => Text({ children: [line.words] })), ...(s.trophiesSince ? [Text({ dimColor: true, children: [s.trophiesSince] })] : [])]
+    : [Text({ dimColor: true, children: ['· ' + t('No trophies yet: the Hall of Fame, the Battle Tower, rematches, and Team Rocket fill the case.')] })]
   return [
     cardFold(elements, 'achievements', '🏅 ' + t('Achievements · {done} / {total}', { done, total: ACHIEVEMENTS.length }), achievements, fresh),
     cardFold(elements, 'ribbons', '🎀 ' + t('Ribbons · {done} / {total}', { done: RIBBONS.filter((r) => r.earned(s)).length, total: RIBBONS.length }), ribbons, fresh),
     cardFold(elements, 'medals', '🎖 ' + t('Type Medals') + (won.length > 0 ? ' · ' + won.join(' · ') : ''), medals, fresh),
     cardFold(elements, 'legends', '⚡ ' + t('Legends · {done} / {total}', { done: s.legends.length, total: LEGENDARY.length }), legends, fresh),
+    cardFold(elements, 'trophies', '🏆 ' + t('Trophies · {n}', { n: s.trophies.length }), trophies, fresh),
   ]
 }
 const MEDAL_ICONS = { gold: '🥇 ', silver: '🥈 ', bronze: '🥉 ' }
@@ -184,7 +189,7 @@ function legendLines(dex) {
     const entry = dex[key]
     if (isCaught(entry)) {
       const at = new Date(entry.caught)
-      const day = Number.isFinite(at.getTime()) ? ' · ' + t('caught {date}', { date: shortDate([at.getMonth() + 1, at.getDate()]) + ' ' + at.getFullYear() }) : ''
+      const day = Number.isFinite(at.getTime()) ? ' · ' + t('caught {date}', { date: fullDate(at) }) : ''
       const story = typeof entry.story === 'string' ? ' · ' + entry.story : ''
       return { caught: true, words: '✓ ' + displayName(key) + day + story }
     }
@@ -284,7 +289,7 @@ export function cardScreen(elements, save, at, columns) {
           }),
           // The look changed from the card's top right corner, its icon one the desktop draws two
           // columns wide as the button's region is measured, which ✏ is not
-          Box({ alignSelf: 'flex-start', flexShrink: 0, width: framedColumns(lookLabel), children: [buttonsClient(elements, 'card-look', [{ key: 'look-edit', label: lookLabel, variant: 'primary', frame: FRAME_GOLD }])] }),
+          Box({ alignSelf: 'flex-start', flexShrink: 0, width: framedColumns(lookLabel), children: [buttonsClient(elements, 'card-look', [{ key: 'look-edit', label: lookLabel, frame: FRAME_GOLD, emojiOut: true }])] }),
         ],
       }),
       ...tapHint(elements, save.cardTapped === true, Boolean(look), Boolean(sprite)),

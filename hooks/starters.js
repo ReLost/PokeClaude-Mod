@@ -1,10 +1,18 @@
 // Trainer mode's start: the three gen 1 starters to choose a partner from, and the
 // birthday picker's day, moved a month or a day at a time.
 
+import { TICK_MS } from './constants.js'
+
 export const STARTERS = ['bulbasaur', 'charmander', 'squirtle']
 // Pikachu, as Yellow gave it, a fourth to choose from once the empty spot under the starters'
 // buttons is clicked SECRET_TAPS times
+
 export const SECRET_STARTER = 'pikachu'
+// A trainer named Ash wakes too late for the three, and Professor Oak holds out for a moment
+// before owning up to the one left, which is Pikachu either way
+export const OVERSLEPT_NAMES = ['ash', 'ash ketchum']
+export const OVERSLEPT_TICKS = 6000 / TICK_MS
+export const overslept = (name) => OVERSLEPT_NAMES.includes(String(name ?? '').trim().toLowerCase())
 export const SECRET_TAPS = 5
 // The move each starter shows off as you choose
 export const SHOWN_MOVES = { bulbasaur: 'Vine Whip', charmander: 'Ember', squirtle: 'Water Gun', pikachu: 'Thunder Shock' }

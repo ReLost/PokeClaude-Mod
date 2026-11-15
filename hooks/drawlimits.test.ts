@@ -5,7 +5,7 @@ import { DEX } from './dex.js'
 import { stillSvg } from './paint.js'
 import { CARD_KEYS } from './card.js'
 import { NEWS } from './news.js'
-import { withDayFolded } from './yearly.js'
+import { withDayFolded } from './periods.js'
 
 // A drawn tree may hold 100,000 characters, as JSON. Each tab here stays under it with room to
 // spare, in the save that draws it biggest: every mon caught, shiny, in Polish, its folds open.
@@ -88,7 +88,7 @@ test('every page of the Pokédex stays under the limit with every mon caught shi
 test('the year in review draws as many new species as stay under the limit, with every mon new this year, the biggest first', { timeoutMs: 120000 }, async ($, on) => {
   const biggest = DEX.toSorted((a, b) => stillSvg(b, 'default').length - stillSvg(a, 'default').length)
   const dex = Object.fromEntries(biggest.map((key) => [key, { seen: CAUGHT_AT, caught: CAUGHT_AT }]))
-  const saved = everyMonCaught({ dex, lastYear: withDayFolded(null, { day: '2026-11-02', turns: 9, levels: { charizard: 40 } }).year })
+  const saved = everyMonCaught({ dex, lastYear: withDayFolded(null, { day: '2026-11-02', turns: 9, levels: { charizard: 40 } }).tally })
   const { clock } = await startedAt($, on, saved, new Date(2027, 0, 3, 12).getTime())
   for (const size of SIZES) {
     const view = await mountTab($, 'year', size)

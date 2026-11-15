@@ -7,7 +7,10 @@ import { crewThinking, crewToolEnds, crewToolStarts } from './crew.js'
 import { feed, flinch, pet, step } from './motion.js'
 import { applyImageMode, drawsImages } from './paint.js'
 import { joinParty } from './party.js'
-import { keepMetDates } from './play/anniversary.js'
+import { keepJourneyStart, keepMetDates } from './play/anniversary.js'
+import { keepArchive } from './play/archiving.js'
+import { loadTrainerName } from './play/onboarding.js'
+import { resumeBattle } from './play/gyms.js'
 import { S } from './state.js'
 import { markActive } from './status.js'
 import { projectOf } from './stories.js'
@@ -19,6 +22,12 @@ import { oakExplains } from './play/lore.js'
 import { logOnce } from './play/errors.js'
 import { callTrainerWalk } from './play/trainerwalking.js'
 import { weeklyCall } from './play/oakreports.js'
+import { weeklyLetter } from './play/letters.js'
+import { monthlyMixup } from './play/mixups.js'
+import { weeklyQuiz } from './play/quiz.js'
+import { legendFan } from './play/legendfan.js'
+import { lostLetter } from './play/lostletter.js'
+import { grandparentsVisit } from './play/grandparents.js'
 import { seeShownSettings } from './play/settings.js'
 import { FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, registerCommand, sayBandWaits, SETTINGS_PANE_ID, tabsChanged } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
@@ -219,18 +228,26 @@ async function settleTurn($, e, calls, { failed, tests }) {
   const project = projectOf(S.cwd)
   const spent = together.map((name) => ['together', name, e.durationMs ?? 0])
   const place = realPlaceIndex() >= 0 ? [['places', String(realPlaceIndex()), 1]] : []
-  await tallyAll($, [['turns', null, 1], ['workMs', null, e.durationMs ?? 0], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place])
+  // The hour it was answered in, two digits so the hours sort as they come
+  const hour = [['hours', String(new Date(await $.clock.now()).getHours()).padStart(2, '0'), 1]]
+  await tallyAll($, [['turns', null, 1], ['workMs', null, e.durationMs ?? 0], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place, ...hour])
   await stepRoute($).catch((err) => logOnce($, err))
-  await countUp($, 'turnsTotal').catch((err) => logOnce($, err))
+  S.turnsTotal = (await countUp($, 'turnsTotal').catch((err) => logOnce($, err))) ?? null
   await countTools($, calls, tests).catch((err) => logOnce($, err))
   // The turn counted, a level it reaches opens first, so its Egg comes before the turn's own
   await checkTrainer($).catch((err) => logOnce($, err))
   await weeklyCall($).catch((err) => logOnce($, err))
+  await weeklyLetter($).catch((err) => logOnce($, err))
+  await monthlyMixup($).catch((err) => logOnce($, err))
+  await weeklyQuiz($).catch((err) => logOnce($, err))
+  await legendFan($).catch((err) => logOnce($, err))
+  await lostLetter($).catch((err) => logOnce($, err))
+  await grandparentsVisit($).catch((err) => logOnce($, err))
   await eggTurn($).catch((err) => logOnce($, err))
   await markWorked($, await $.clock.now()).catch((err) => logOnce($, err))
   await questEvent($, 'turn', failed ? 'failed' : null)
   await errandEvent($, 'turn', e.durationMs ?? 0)
-  await pickUp($, Number(await $.store.get('turnsTotal')) || 0).catch((err) => logOnce($, err))
+  await pickUp($, Number(S.turnsTotal) || 0).catch((err) => logOnce($, err))
   await teachMoves($, calls).catch((err) => logOnce($, err))
   await announceUnlocks($).catch((err) => logOnce($, err))
 }
@@ -250,6 +267,9 @@ export function register(on) {
     // Registered before the save was read, in English; again in the language it picks
     if (S.language !== 'en') await registerCommand($)
     await keepMetDates($).catch((err) => logOnce($, err))
+    await keepJourneyStart($).catch((err) => logOnce($, err))
+    await keepArchive($).catch((err) => logOnce($, err))
+    await loadTrainerName($).catch((err) => logOnce($, err))
     await seedJournal($).catch((err) => logOnce($, err))
     announceEvent($).catch((err) => logOnce($, err))
     // The sprites an evolution or an Egg may need, fetched ahead once the start has settled
@@ -287,6 +307,8 @@ export function register(on) {
     // Only now, the mon on show unparked and the meters caught up, does what waited go on,
     // and the pane, which drew nothing until now, draws
     saveLoaded()
+    // A trainer battle a restart broke off goes on
+    await resumeBattle($).catch((err) => logOnce($, err))
     // Tabs drawn before the save came in, the Bag's rod from the badges among them, draw anew
     panesChanged()
     $.ui.invalidate('ui.render')

@@ -42,6 +42,7 @@ import { reloadSave } from './trainer.js'
 import { focusOf, focusOn } from '../focus.js'
 import { loadTrip, tellFastTravel } from './routing.js'
 import { gymSwitched } from './gyms.js'
+import { maybeTeamVisit } from './teamvisits.js'
 import { maybeVisit } from './friending.js'
 import { oakInTurn, oakNewsOf } from './guide.js'
 import { tellKeyItems } from './keynews.js'
@@ -394,6 +395,7 @@ export async function beat($) {
   if (typeof since !== 'number' || now - since >= SEEN_WRITE_MS) await $.store.set('seenAt', now)
   await markSession($, now)
   await maybeVisit($)
+  maybeTeamVisit()
 }
 
 // A gap since the last beat long enough to count as time off, as the computer waking leaves,

@@ -176,7 +176,7 @@ export const SPECIAL_HOW = {
   mewtwo: 'Shows itself only to the very best trainers',
   snorlax: 'Comes to sleep in the way when the context is nearly full',
   porygon: 'Comes when Claude first uses a new MCP tool or skill',
-  abra: 'Comes after Claude thinks for over a minute',
+  abra: 'Comes after Claude thinks a long while without a break',
   dratini: 'Comes after two hours of work with no failed call',
   omanyte: 'Comes when Claude digs into a file untouched for over a year',
   kabuto: 'Comes when Claude digs into a file untouched for over a year',

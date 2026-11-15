@@ -212,7 +212,7 @@ test('Professor Oak tells what a special mon or a Bug is, and in Cozy mode only 
   const { clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, oakNews: ['lore:special:abra', 'lore:bug'] })
   const view = await mount($, 'pokemon', 'Pokémon')
   await clock.advance(1000)
-  expect(textOf(await view.drawn())).toContain('A wild Abra! It comes after Claude thinks for over a minute.')
+  expect(textOf(await view.drawn())).toContain('A wild Abra! It comes after Claude thinks a long while without a break.')
   await view.press({ key: 'oak-ok', in: 'oak' })
   expect(textOf(await view.drawn())).toContain("A Bug crawled out of a failed command! Each command that works hits it, and each one that fails heals it. Wear it out, then catch it. A Bug fixed always leaves an item in the Bag.")
 })

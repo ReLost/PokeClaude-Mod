@@ -386,6 +386,7 @@ export const PL_TABS = {
   Growth: 'Rozwój',
   Unlocks: 'Odblokowania',
   Days: 'Dni',
+  Letters: 'Listy',
   Oak: 'Oak',
   'Page {n} of {total}, newest first': 'Strona {n} z {total}, od najnowszych',
   'Nothing here yet.': 'Na razie nic tu nie ma.',

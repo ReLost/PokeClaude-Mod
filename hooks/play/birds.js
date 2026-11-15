@@ -13,7 +13,7 @@ import { startHeat } from '../weather.js'
 import { claimed } from './saving.js'
 
 // Whether today's roll under key is this session's, it the first to come today
-async function onceADay($, key) {
+export async function onceADay($, key) {
   const day = dayKey(S.nowMs)
   if ((await $.store.get(key)) === day) return false
   if (!(await claimed($, key + 'Claim'))) return false

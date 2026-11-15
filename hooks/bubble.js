@@ -5,6 +5,7 @@ import {
 import { DRIP_TICKS, TICK_MS } from './constants.js'
 import { digIcon, isDigging } from './dig.js'
 import { isYawning } from './fatigue.js'
+import { teamStayed } from './teamgags.js'
 import { stripColumns } from './layout.js'
 import { NEEDY_BELOW, statNow, STATS } from './meters.js'
 import { S } from './state.js'
@@ -57,6 +58,9 @@ export function bubbleIcon() {
   // An anniversary's words over the cake take the bubble's place
   if (S.visitor?.kind === 'cake') return null
   if (S.tick < S.reactionUntil) return S.reaction === 'search' ? QUESTION_ICON : ALERT_ICON
+  // A team mon over: a heart for it, then a puzzled "?", never the "!" of a wild mon
+  const greeting = teamGreeting()
+  if (greeting) return greeting
   // What it's digging up, while it does
   if (isDigging()) return digIcon(S.dig.item)
   if (S.tick < S.comfortUntil) return COMFORT
@@ -68,6 +72,16 @@ export function bubbleIcon() {
   if (S.working && S.thinking) return dotsIcon()
   const need = S.needsOn && needNow()
   return need ? BUBBLE_ICONS[need] : null
+}
+
+// The mon on show greeting a team mon over: a heart as it arrives, then a "?"
+const GREET_TICKS = 40
+function teamGreeting() {
+  const v = S.visitor
+  if (!v?.team) return null
+  const stayed = teamStayed(v)
+  if (stayed === null || stayed >= 2 * GREET_TICKS) return null
+  return stayed < GREET_TICKS ? BUBBLE_ICONS.happiness : QUESTION_ICON
 }
 
 // The mon calls you over while a dialog waits on a call to one of alertTools,

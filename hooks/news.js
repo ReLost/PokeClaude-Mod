@@ -6,6 +6,25 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.87.0',
+    items: [
+      "Once you're the Champion, Team Rocket returns for one last plot across Kanto, their boss waiting for you at the end.",
+      "Your rival Blue drops by once a week with a letter, read out over the scene and kept in the Journal under its new Letters filter: how he trains, what he caught, and what he plans next.",
+      "The Trainer Card has a trophy case: the Hall of Fame, the Elite Four and the Champion beaten, rematches, the Battle Tower, and your longest run of wins.",
+      "A trainer battle, a gym's, the Plateau's, the Battle Tower's, or the story's, goes on when the session comes back within an hour, closed or restarted mid-fight.",
+      "Your journey has its own anniversary, a year from the first mon you met: a buddy's cake, Professor Oak's look back at all of it, and three Rare Candies.",
+      "Once a week Professor Oak asks Who's that Pokémon?: a shadow and five names to pick from, a berry for a right guess, and the answer either way.",
+      "Now and then Professor Oak gets a name wrong, as old professors do, and owns up to it the next time he speaks.",
+      "The mons of your team with a trick of their own drop by the scene while you work, your mon greeting each with a heart and a puzzled ?: Gengar's prank, Voltorb posing as a Poké Ball, Magikarp's Splash, Ditto's copy, Abra's teleports, Psyduck's headache, Snorlax's yawn, Machop's flex, Jigglypuff's lullaby, Slowpoke's fishing, Mr. Mime's wall, Meowth's coin, Onix too long for the strip, Exeggcute's heads, Porygon's glitch, Farfetch'd's leek, and Clefairy's dance.",
+      "The first time you focus, Professor Oak tells you what it does: no wild mons, no rival, no Team Rocket, only the big news, and the pane quiet until it ends.",
+      "On Grandparents' Day, January 21 and 22, an elderly couple ask you to take their Pokémon on your adventure. It's an absolute sweetheart, they say.",
+      "Lenny, a boy writing a book on the legendary Pokémon, drops by once you've seen one, and again for each one you catch.",
+      "Now and then the postman loses a letter along your journey, and a couple of days later your mon finds it.",
+      "Abra now waits for a long think without a break, and comes once a day at most, so it no longer takes most of the wild encounters.",
+      "In Settings every setting turned on and off shows both as a choice, the one on marked, lined up at the right, and every setting says what it does.",
+    ],
+  },
+  {
     version: '0.86.1',
     items: [
       "When the Claude app is too busy to draw the mod's buttons, a ⏳ line atop the Pokémon pane and each tab says they're paused, and the paused ones show dim with ⏳, so nothing looks clickable that isn't; they come back after 3 seconds rather than 10.",

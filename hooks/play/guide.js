@@ -18,6 +18,8 @@ import { withArticle } from './bag.js'
 import { loreOf } from './lore.js'
 import { LEGEND_AHEAD, legendAheadOf } from './legendnews.js'
 import { RATED_AT, reportNewsOf, sampleReports } from './oakreports.js'
+import { MIXUP, MIXUP_SORRY, mixupNewsOf } from './mixups.js'
+import { QUIZ, QUIZ_ANSWER, quizNewsOf } from './quiz.js'
 import { logOnce } from './errors.js'
 import { toast } from './toasts.js'
 import { bySurface, inTerminal, termWords, wordsFor } from '../surface.js'
@@ -162,7 +164,9 @@ const oakOf = (news) => {
   if (Number.isInteger(news) || news === 'travel' || news === 'moved' || news === 'challenges') return Object.hasOwn(OAK, news) ? resolved(OAK[news]) : null
   if (typeof news !== 'string') return null
   if (news.startsWith(LORE_NEWS)) return loreOf(news.slice(LORE_NEWS.length))
-  if (news.startsWith('call:') || news.startsWith('rating:')) return reportNewsOf(news)
+  if (news.startsWith('call:') || news.startsWith('rating:') || news.startsWith('journey:')) return reportNewsOf(news)
+  if (news.startsWith('mixup')) return mixupNewsOf(news)
+  if (news.startsWith('quiz')) return quizNewsOf(news)
   if (news.startsWith(LEGEND_AHEAD)) return legendAheadOf(news)
   if (news.startsWith(REWARDS_NEWS)) return rewardsOf(news)
   if (news.startsWith(UNLOCK_NEWS)) return Object.hasOwn(UNLOCKS, news.slice(UNLOCK_NEWS.length)) ? resolved(UNLOCKS[news.slice(UNLOCK_NEWS.length)]) : null
@@ -172,12 +176,17 @@ const oakOf = (news) => {
 // Past OAK_WAITING the oldest of what a happening means goes first, then the oldest of any; an
 // outfit earned counts as a milestone, as it is told once and never again.
 const OAK_WAITING = 8
-// News just told, kept, is never the one dropped.
+// News just told, kept, is never the one dropped, nor is news the save has written down as
+// told: the quiz asked and Professor Oak's slip, whose answer and apology come after it
+const held = (news) => typeof news === 'string' && [QUIZ, QUIZ_ANSWER, MIXUP, MIXUP_SORRY].some((key) => news.startsWith(key))
 function trimmed(list, kept = null) {
   const left = [...list]
   while (left.length > OAK_WAITING) {
     const lore = left.findIndex((news) => news !== kept && typeof news === 'string' && news.startsWith(LORE_NEWS) && !news.startsWith(OUTFIT_NEWS))
-    left.splice(lore >= 0 ? lore : left.findIndex((news) => news !== kept), 1)
+    const at = lore >= 0 ? lore : left.findIndex((news) => news !== kept && !held(news))
+    // Nothing left to drop: what is held waits for its own telling
+    if (at < 0) break
+    left.splice(at, 1)
   }
   return left
 }

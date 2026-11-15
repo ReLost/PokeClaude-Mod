@@ -8,11 +8,11 @@ import { GYMS, nextGym, titled, typeWords } from '../gyms.js'
 import { keyItemsComing } from '../keyitems.js'
 import { ROUTES } from '../routes.js'
 import { S } from '../state.js'
-import { isWon, storyOn } from '../story.js'
+import { inMainStory, isWon, storyOn } from '../story.js'
 import { isOpen } from '../trainerlevel.js'
 import { nextUnlock, unlockWords } from './guide.js'
 import { gymWhen } from './gyms.js'
-import { nextMember } from './league.js'
+import { isChampion, nextMember } from './league.js'
 import { t } from '../i18n.js'
 
 const BAR_CELLS = 10
@@ -25,7 +25,8 @@ const bar = (label, done, total, unit = '') => {
 }
 
 export function journeyBars() {
-  const beats = S.storyBeats
+  // Team Rocket's return a new chapter of it once you are in the Hall of Fame
+  const beats = S.storyBeats.filter((beat) => inMainStory(beat) || isChampion())
   return [
     bar(t('Badges'), Object.keys(S.gyms).length, GYMS.length),
     ...(storyOn() && beats.length > 0 ? [bar(t('Story'), beats.filter((beat) => isWon(S.story, beat.key)).length, beats.length)] : []),

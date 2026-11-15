@@ -2,7 +2,9 @@
 // worked out from the Pokédex, so a session's start writes it down for good. A year on, and
 // every year after, the mon on show and each buddy out celebrate it once that day: a buddy
 // brings a cake, the day is toasted and noted in the journal, and a Rare Candy goes in the
-// Bag, which Cozy mode leaves out.
+// Bag, which Cozy mode leaves out. The journey itself has its day too, the day you met your
+// first mon, kept under journeyStart: a buddy brings a cake, Professor Oak sums up the whole
+// adventure, and three Rare Candies go in the Bag, Cozy mode leaving them out as well.
 
 import { callBuddy, canCome, canShowBuddy } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
@@ -10,7 +12,11 @@ import { inBox, isGone } from '../status.js'
 import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { metAt, plural, shortDate } from '../texts.js'
-import { giveItem } from './bag.js'
+import { changeBag, giveItem } from './bag.js'
+import { withItem } from '../items.js'
+import { caughtCountOf, isCaught, LEGENDARY } from '../dex.js'
+import { oakTells } from './guide.js'
+import { claimed } from './saving.js'
 import { logOnce } from './errors.js'
 import { note } from './journaling.js'
 import { freshen, saveRecords } from './saving.js'
@@ -28,6 +34,14 @@ export async function keepMetDates($) {
   if (dated.length === 0) return
   for (const name of dated) S.stats[name] = { ...S.stats[name], met: metAt(name, dex) }
   await saveRecords($, dated)
+}
+
+// The day your journey began, kept once under journeyStart: the earliest day you met a mon
+// still in the box, so letting one go later never moves it
+export async function keepJourneyStart($) {
+  if (Number.isFinite(await $.store.get('journeyStart'))) return
+  const met = Object.values(S.stats).map((record) => record?.met).filter(Number.isFinite)
+  if (met.length > 0) await $.store.set('journeyStart', Math.min(...met))
 }
 
 // /pokemon met <mon> <YYYY-MM-DD>, debug: the day you met a mon, set by hand for one with none
@@ -57,7 +71,40 @@ export function stepAnniversaries($) {
   if (today === S.anniversariesOn) return
   S.anniversariesOn = today
   S.cakeDue = false
-  celebrate($).catch((err) => logOnce($, err))
+  // The journey's first: its day is the day you met your first mon, so the mon's own
+  // anniversary falls with it, and the cake it calls stands for both
+  celebrateJourney($)
+    .then(() => celebrate($))
+    .catch((err) => logOnce($, err))
+}
+
+// The journey's own anniversary, once a year by one session: a buddy's cake, Professor Oak's
+// sum of it all, its Journal line, and three Rare Candies
+const JOURNEY_GIFT = 3
+async function celebrateJourney($) {
+  const start = await $.store.get('journeyStart')
+  const years = Number.isFinite(start) ? yearsOn(start, S.nowMs) : 0
+  const year = new Date(S.nowMs).getFullYear()
+  if (years === 0 || (await $.store.get('journeyCelebrated')) === year || !(await claimed($, 'journeyClaim'))) return
+  await $.store.set('journeyCelebrated', year)
+  S.cakeYears = years
+  S.cakeDue = true
+  callBuddy('cake')
+  await oakTells($, await journeyNews($, years))
+  await note($, 'event', t('{years} since your journey began', { years: plural(years, 'year'), n: years }))
+  if (S.cozy) return
+  await changeBag($, (bag) => withItem(bag, 'Rare Candy', JOURNEY_GIFT))
+  toast($, '🎁 ' + t('{n} Rare Candies for the anniversary of your journey!', { n: JOURNEY_GIFT }))
+}
+
+// Professor Oak's sum of the journey so far, as news: the years, answered turns, kinds caught,
+// badges, times in the Hall of Fame, legends caught, and the Trainer level
+async function journeyNews($, years) {
+  const dex = await $.store.get('dex')
+  const kept = dex && typeof dex === 'object' ? dex : {}
+  const legends = LEGENDARY.filter((key) => isCaught(kept[key])).length
+  const turns = Number(await $.store.get('turnsTotal')) || 0
+  return ['journey', years, turns, caughtCountOf(kept), Object.keys(S.gyms).length, S.league.fame.length, legends, S.trainerLevel].join(':')
 }
 
 // Years since met, when today is its day, else 0
@@ -83,9 +130,12 @@ async function celebrate($) {
   if (fresh.length === 0) return
   for (const name of fresh) S.stats[name] = { ...S.stats[name], celebrated: year }
   await saveRecords($, fresh)
-  S.cakeYears = yearsOn(S.stats[fresh[0]].met, S.nowMs)
-  S.cakeDue = true
-  callBuddy('cake')
+  // A cake already owed today, the journey's, is the one that comes
+  if (!S.cakeDue) {
+    S.cakeYears = yearsOn(S.stats[fresh[0]].met, S.nowMs)
+    S.cakeDue = true
+    callBuddy('cake')
+  }
   for (const name of fresh) {
     const n = yearsOn(S.stats[name].met, S.nowMs)
     const years = plural(n, 'year')
@@ -103,6 +153,13 @@ const anniversaryLine = (name, n) => {
 // as a year's would be, the cake and the toast, with nothing written: no journal, no Rare Candy
 export async function anniversaryCommand($, typed) {
   if ((await $.store.get('debug')) !== true) return null
+  // The journey's, shown as a first one would be, with nothing kept
+  if (typed.toLowerCase() === 'journey') {
+    S.cakeYears = 1
+    callBuddy('cake')
+    await oakTells($, await journeyNews($, 1))
+    return { text: "Showing your journey's anniversary as it will look, with no Rare Candies and no journal entry." }
+  }
   const name = typed.toLowerCase() || S.mon
   if (!S.stats[name] || isGone(name)) return { text: 'No ' + name + ' in your box.' }
   if (typeof S.stats[name].met !== 'number') return { text: 'No day kept for meeting ' + nameOf(name) + '. /pokemon met sets one.' }

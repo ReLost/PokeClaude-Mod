@@ -70,7 +70,9 @@ export async function forgetCaught($, key) {
 // A count kept in the store for the Trainer Card's records and achievements, one more
 export async function countUp($, key) {
   // A count holding anything but a number counts on from nothing, never into NaN
-  return $.store.set(key, (Number(await $.store.get(key)) || 0) + 1)
+  const next = (Number(await $.store.get(key)) || 0) + 1
+  await $.store.set(key, next)
+  return next
 }
 
 // Whether the save is still the one this session loaded: no restore writing a backup back, and

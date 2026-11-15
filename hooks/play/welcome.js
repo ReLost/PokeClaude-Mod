@@ -18,7 +18,7 @@ import { SECRET_STARTER, SHOWN_MOVES, STARTERS } from '../starters.js'
 import { S } from '../state.js'
 import { MON_TYPES } from '../types.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY } from './buttons.js'
-import { anyPartner, chooseHint, WELCOME_STEPS, welcomeMode } from './onboarding.js'
+import { anyPartner, chooseHint, oversleptNow, WELCOME_STEPS, welcomeMode } from './onboarding.js'
 import { pictureGrid, sectionBreak } from './panes.js'
 import { choiceTable, difficultyChoice, modeChoice } from './settings.js'
 import { lookBody } from './lookscreen.js'
@@ -60,6 +60,11 @@ const OAK_SAYS = {
   difficulty: 'How hard should your journey be? You can change it any time in Settings.',
   starter: 'Now choose your partner! It joins your box, and in Trainer mode only the mons you catch and raise can join it.',
 }
+// What he says to a trainer named Ash, who overslept the three, as the show has it
+const OVERSLEPT_SAYS = {
+  late: 'Ash! There you are at last... I am afraid you overslept. The other trainers came at dawn, and all three Pokémon are gone. There is nothing left for you.',
+  one: '...Well. Now that I think of it, there is one more. It is a little wilful, and it does not care for its Poké Ball, but it is yours if you want it.',
+}
 // What he says instead in Free and Cozy mode, where any mon may be the partner, its name step
 // coming in Free mode after how the features open
 const ANY_SAYS = {
@@ -67,10 +72,13 @@ const ANY_SAYS = {
   name: 'What is your name? It goes on your Trainer Card.',
   starter: 'Now choose your partner: one of the three, or any mon below! It joins your box, and the mons you catch join it too.',
 }
-const oakSays = (step) => (anyPartner() && ANY_SAYS[step]) || OAK_SAYS[step]
+// An Ash at the starter step hears he overslept the three, and a moment later of the one left.
+// The one left is there once S.secretStarter is on, which play/onboarding.js turns on after the
+// wait, so his word for it and what is drawn under him always say the same thing.
+const oakSays = (step) => (oversleptNow() ? (S.secretStarter ? OVERSLEPT_SAYS.one : OVERSLEPT_SAYS.late) : (anyPartner() && ANY_SAYS[step]) || OAK_SAYS[step])
 
 // The starters to choose from: the three, and in Trainer mode Pikachu once the secret is found
-const startersShown = () => (S.secretStarter && !anyPartner() ? [...STARTERS, SECRET_STARTER] : STARTERS)
+const startersShown = () => (oversleptNow() ? [SECRET_STARTER] : S.secretStarter && !anyPartner() ? [...STARTERS, SECRET_STARTER] : STARTERS)
 
 // The starters stand breathing, and every SHOW_MS the next shows off its move, each in a row
 // as wide and tall as the widest and tallest needs, so they all draw at one scale
@@ -107,6 +115,16 @@ const starterSvg = (key) => {
 // Its key names the step it moves on from, so a second press after the step moved on does nothing
 const nextKey = () => 'welcome-next-' + S.welcomeStep
 const next = (elements) => buttonsClient(elements, 'welcome-next', [{ key: nextKey(), label: t('Next ▸'), variant: 'primary', frame: FRAME_GREY }])
+
+// The three gone, their places left as dimmed Poké Balls with nobody in them
+const EMPTY_PLACE = '◌'
+const emptyPlaces = ({ Box, Text }) =>
+  Box({
+    flexDirection: 'row',
+    justifyContent: 'center',
+    columnGap: 4,
+    children: STARTERS.map((key) => Text({ key, dimColor: true, children: [EMPTY_PLACE] })),
+  })
 
 // Pikachu found, centered under the three and a little bigger, its types and move under it, a
 // click on it or its gold-framed button choosing it
@@ -185,14 +203,20 @@ function stepBody(elements, columns) {
   if (S.welcomeStep === 'difficulty') return [difficultyChoice(elements, columns, 'welcome-difficulty'), next(elements)]
   // The move each shows off named under it, in Trainer mode, where they show it off
   const entry = (key) => ({ key, alt: displayName(key), svg: starterSvg(key), lines: [typesOf(key), ...(anyPartner() ? [] : ['✨ ' + SHOWN_MOVES[key]])] })
-  const starters = [
-    pictureGrid(elements, STARTERS.map(entry), STARTERS.length, 'starter'),
-    buttonsClient(elements, 'starters', STARTERS.map((key) => ({ key: 'starter-pick-' + key, label: displayName(key), variant: 'primary', frame: FRAME_GREY })), 'spread'),
-  ]
-  if (anyPartner()) return [...starters, ...anyMonList(elements, columns)]
+  // An Ash overslept the three, so they are gone from their places, which stand empty under his
+  // word for it; once the one left comes, the row is its own, as three empty places beside it
+  // would only read as the dots of a list with pages
+  const starters = oversleptNow()
+    ? (S.secretStarter ? [] : [emptyPlaces(elements)])
+    : [
+        pictureGrid(elements, STARTERS.map(entry), STARTERS.length, 'starter'),
+        buttonsClient(elements, 'starters', STARTERS.map((key) => ({ key: 'starter-pick-' + key, label: displayName(key), variant: 'primary', frame: FRAME_GREY })), 'spread'),
+      ]
   // Under the buttons, an empty spot that takes clicks and shows nothing, till Pikachu comes and
-  // stands there, a little bigger than the three
-  const secret = S.secretStarter ? [secretStarter(elements, entry(SECRET_STARTER))] : clientsDown() ? [] : [elements.Client({ key: clientKey('starter-secret'), module: '../touch-client.js', width: '100%', height: SECRET_ROWS, props: { spots: [{ press: 'starter-secret', left: 0, right: 1, card: [] }] } })]
+  // stands there, a little bigger than the three; an Ash has it without the clicks, and in
+  // every mode, as it is all he is offered
+  const secret = S.secretStarter ? [secretStarter(elements, entry(SECRET_STARTER))] : clientsDown() || oversleptNow() ? [] : [elements.Client({ key: clientKey('starter-secret'), module: '../touch-client.js', width: '100%', height: SECRET_ROWS, props: { spots: [{ press: 'starter-secret', left: 0, right: 1, card: [] }] } })]
+  if (anyPartner()) return [...starters, ...anyMonList(elements, columns)]
   return [...starters, ...secret]
 }
 

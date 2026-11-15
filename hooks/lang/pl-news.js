@@ -1,6 +1,35 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.87.0
+  "Once you're the Champion, Team Rocket returns for one last plot across Kanto, their boss waiting for you at the end.":
+    'Gdy zostaniesz Mistrzem, Zespół R wraca z ostatnim planem w Kanto, a na jego końcu czeka na Ciebie ich szef.',
+  "Your rival Blue drops by once a week with a letter, read out over the scene and kept in the Journal under its new Letters filter: how he trains, what he caught, and what he plans next.":
+    'Twój rywal Blue raz w tygodniu wpada z listem: czyta go nad sceną, a list zostaje w Dzienniku pod nowym filtrem Listy. Pisze, jak trenuje, kogo złapał i co planuje.',
+  "The Trainer Card has a trophy case: the Hall of Fame, the Elite Four and the Champion beaten, rematches, the Battle Tower, and your longest run of wins.":
+    'Karta Trenera ma gablotę trofeów: Hall of Fame, pokonana Elitarna Czwórka i Mistrz, rewanże, Battle Tower i Twoja najdłuższa seria zwycięstw.',
+  "A trainer battle, a gym's, the Plateau's, the Battle Tower's, or the story's, goes on when the session comes back within an hour, closed or restarted mid-fight.":
+    'Walka z trenerem, w sali, na Plateau, w Battle Tower albo z fabuły, trwa dalej, gdy sesja wróci w ciągu godziny po zamknięciu lub restarcie w trakcie walki.',
+  "Your journey has its own anniversary, a year from the first mon you met: a buddy's cake, Professor Oak's look back at all of it, and three Rare Candies.":
+    'Twoja przygoda ma własną rocznicę, rok od pierwszego spotkanego mona: tort od buddy\'ego, podsumowanie całej przygody od Profesora Oaka i trzy Rare Candy.',
+  "Once a week Professor Oak asks Who's that Pokémon?: a shadow and five names to pick from, a berry for a right guess, and the answer either way.":
+    'Raz w tygodniu Profesor Oak pyta „Kto to Pokémon?”: cień i pięć imion do wyboru, jagoda za dobrą odpowiedź, a rozwiązanie tak czy inaczej.',
+  "Now and then Professor Oak gets a name wrong, as old professors do, and owns up to it the next time he speaks.":
+    'Od czasu do czasu Profesor Oak przekręca imię, jak to starsi profesorowie, i przyznaje się do tego następnym razem.',
+  "The mons of your team with a trick of their own drop by the scene while you work, your mon greeting each with a heart and a puzzled ?: Gengar's prank, Voltorb posing as a Poké Ball, Magikarp's Splash, Ditto's copy, Abra's teleports, Psyduck's headache, Snorlax's yawn, Machop's flex, Jigglypuff's lullaby, Slowpoke's fishing, Mr. Mime's wall, Meowth's coin, Onix too long for the strip, Exeggcute's heads, Porygon's glitch, Farfetch'd's leek, and Clefairy's dance.":
+    'Mony z Twojej drużyny, które mają swój numer, wpadają na scenę, gdy pracujesz, a Twój mon wita każdego serduszkiem i zdziwionym „?”: psota Gengara, Voltorb udający Poké Ball, Splash Magikarpa, kopia Ditto, teleporty Abry, ból głowy Psyducka, ziewnięcie Snorlaxa, muskuły Machopa, kołysanka Jigglypuffa, wędkowanie Slowpoke’a, ściana Mr. Mime’a, moneta Meowtha, za długi Onix, głowy Exeggcute, glitch Porygona, por Farfetch’da i taniec Clefairy.',
+  "The first time you focus, Professor Oak tells you what it does: no wild mons, no rival, no Team Rocket, only the big news, and the pane quiet until it ends.":
+    'Przy pierwszym skupieniu Profesor Oak tłumaczy, co ono robi: bez dzikich monów, rywala i Zespołu R, tylko ważne wiadomości, a panel cichnie do końca.',
+  "On Grandparents' Day, January 21 and 22, an elderly couple ask you to take their Pokémon on your adventure. It's an absolute sweetheart, they say.":
+    'W Dzień Babci i Dziadka, 21 i 22 stycznia, starsi państwo proszą o zabranie ich Pokémona w przygodę. To absolutny słodziak, mówią.',
+  "Lenny, a boy writing a book on the legendary Pokémon, drops by once you've seen one, and again for each one you catch.":
+    'Lenny, chłopak piszący książkę o legendarnych Pokémonach, wpada, gdy zobaczysz pierwszą legendę, i znów po każdej złapanej.',
+  "Now and then the postman loses a letter along your journey, and a couple of days later your mon finds it.":
+    'Od czasu do czasu listonosz gubi list gdzieś na trasie, a kilka dni później Twój mon go znajduje.',
+  "Abra now waits for a long think without a break, and comes once a day at most, so it no longer takes most of the wild encounters.":
+    'Abra czeka teraz na długie myślenie bez przerwy i przychodzi najwyżej raz dziennie, więc nie zabiera już większości dzikich spotkań.',
+  "In Settings every setting turned on and off shows both as a choice, the one on marked, lined up at the right, and every setting says what it does.":
+    'W Ustawieniach każde ustawienie do włączenia i wyłączenia pokazuje obie opcje do wyboru, z zaznaczoną bieżącą, wyrównane do prawej, a każde ustawienie mówi, co robi.',
   // 0.86.1
   "When the Claude app is too busy to draw the mod's buttons, a ⏳ line atop the Pokémon pane and each tab says they're paused, and the paused ones show dim with ⏳, so nothing looks clickable that isn't; they come back after 3 seconds rather than 10.":
     "Gdy aplikacja Claude jest zbyt zajęta, by narysować przyciski moda, linia ⏳ na górze panelu Pokémon i każdej zakładki mówi, że są wstrzymane, a wstrzymane przyciski są przygaszone i mają ⏳, więc nic nie udaje klikalnego; wracają po 3 sekundach zamiast 10.",

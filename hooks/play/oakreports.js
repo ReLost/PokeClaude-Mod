@@ -12,6 +12,7 @@ import { MON_TYPES, TYPES } from '../types.js'
 import { weekOf } from '../weekly.js'
 import { oakTells } from './guide.js'
 import { claimed } from './saving.js'
+import { plural } from '../texts.js'
 import { t } from '../i18n.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -126,6 +127,13 @@ export function reportNewsOf(news) {
   if (kind === 'rating' && facts.length === 3 && Object.hasOwn(RATINGS, facts[0])) {
     const [rated, type, place] = facts
     return { cozy: true, show: SHOW_DEX, says: t(RATINGS[rated]) + hintWords(type, Number(place)) }
+  }
+  // The journey's anniversary: the years, and all it came to
+  if (kind === 'journey' && facts.length === 7) {
+    const [years, turns, caught, badges, fame, legends, level] = facts.map(Number)
+    const more = [...(fame > 0 ? [t('Champion × {n}', { n: fame })] : []), ...(legends > 0 ? [t('legends caught: {n}', { n: legends })] : [])]
+    const sum = t('Since then: answered turns {turns}, kinds caught {caught} of {all}, badges {badges} of 8, Trainer Lv. {level}', { turns, caught, all: DEX.length, badges, level })
+    return { cozy: true, show: null, says: '🎂 ' + t('{years} since your journey began!', { years: plural(years, 'year'), n: years }) + ' ' + sum + more.map((words) => ', ' + words).join('') + '. ' + t("Here's to the next year!") }
   }
   return null
 }

@@ -25,7 +25,7 @@ import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
 import { shortDate } from '../texts.js'
 import { isDownpour, skyOf } from '../weather.js'
-import { birdsOf, keepBirdsDue, takeBird } from './birds.js'
+import { birdsOf, keepBirdsDue, onceADay, takeBird } from './birds.js'
 import { isMoonNight, moonNight, moonPick } from '../moon.js'
 import { newWild } from '../wild.js'
 import { fetchedSprite } from './fetching.js'
@@ -168,9 +168,12 @@ function markDaily(pick, dex, now) {
   if (isOpen('collection') && !pick.runaway && !pick.spirit && isDailyDue(dex, now, pick.key)) pick.daily = true
 }
 
+// How long Claude thinks without a break for Abra to come, and Abra once a day at most, as
+// abraDay keeps the day it came; with extended thinking a minute passes on most turns, so a
+// minute alone had it come instead of nearly every other special mon
 // A main-loop call, read for the reasons a mon comes: the first use of an MCP tool or a
 // skill, as the store keeps the ones seen
-export const LONG_THOUGHT_MS = 60 * 1000
+export const LONG_THOUGHT_MS = 3 * 60 * 1000
 const TOOLS_SEEN_MAX = 300
 export async function noteTool($, name, e) {
   const tool = name === 'Skill' ? 'skill:' + e.skill : name.startsWith('mcp__') ? name : null
@@ -193,7 +196,7 @@ async function specialFor($, now) {
     dex: dex && typeof dex === 'object' ? dex : {},
     snorlaxCame: S.snorlaxCame,
     newTool: S.newToolDue,
-    longThought: S.longThoughtDue,
+    longThought: S.longThoughtDue && (await $.store.get('abraDay')) !== dayKey(S.nowMs),
     clean: S.tick - S.cleanSince >= CLEAN_MS / TICK_MS,
     dratiniCame: S.dratiniCame,
     oldFile: S.oldFileDue,
@@ -265,7 +268,10 @@ async function spawnSpecial($, pick, visit) {
   if (pick.mon === 'snorlax') S.snorlaxCame = true
   if (pick.mon === 'dratini') S.dratiniCame = true
   if (pick.mon === 'porygon') S.newToolDue = false
-  if (pick.mon === 'abra') S.longThoughtDue = false
+  if (pick.mon === 'abra') {
+    S.longThoughtDue = false
+    await onceADay($, 'abraDay')
+  }
   if (['omanyte', 'kabuto', 'aerodactyl'].includes(pick.mon)) S.oldFileDue = false
   if (pick.mon === 'mew') await $.store.set('mewAt', turns + MEW_TURNS)
 }

@@ -1,5 +1,6 @@
 // /pokemon: every option, sent on to what does it.
 
+import { markDay } from './archiving.js'
 import { autoEvolves, autoUpTo, AUTOS, isAuto, saveAuto } from '../autopilot.js'
 import { backUp, restore } from '../backups.js'
 import { dailyLine } from '../daily.js'
@@ -59,6 +60,10 @@ import { loadedWithin } from './loaded.js'
 import { daycarePair, hatchCommand } from './hatching.js'
 import { openCommand, presentCommand } from './presents.js'
 import { faultCommand } from './buttons.js'
+import { letterCommand } from './letters.js'
+import { grandparentsCommand } from './grandparents.js'
+import { teamVisitCommand } from './teamvisits.js'
+import { answerQuiz, quizCommand } from './quiz.js'
 import { centerCommand, killCommand, nuzlockeCommand, reviveCommand, stillHealing } from './health.js'
 import { chooseHint, chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, nameCommand, welcomeMode } from './onboarding.js'
 import { todayCommand } from './today.js'
@@ -83,7 +88,7 @@ import { legendRows } from './legends.js'
 import { errandCommand, errandEvent, pickCommand } from './errands.js'
 import { storyCommand } from './story.js'
 import { callFeedWalk } from './trainerwalking.js'
-import { FOCUS_MINUTES } from '../focus.js'
+import { FOCUS_MINUTES, focusOn } from '../focus.js'
 import { photoCommand } from './photo.js'
 import { LANGUAGES, t } from '../i18n.js'
 import { registerCommand, retitleTabs } from './panes.js'
@@ -211,6 +216,16 @@ async function answerCommand($, e) {
     return reply
   } else if (asked === 'fault' && (reply = await faultCommand($))) {
     return reply
+  } else if (asked === 'letter' && (reply = await letterCommand($))) {
+    return reply
+  } else if (asked === 'grandparents' && (reply = await grandparentsCommand($))) {
+    return reply
+  } else if ((asked === 'teamvisit' || asked.startsWith('teamvisit ')) && (reply = await teamVisitCommand($, asked.slice('teamvisit'.length)))) {
+    return reply
+  } else if (asked === 'quiz' && (reply = await quizCommand($))) {
+    return reply
+  } else if (asked.startsWith('guess ') && !S.cozy) {
+    return answerQuiz($, asked.slice('guess '.length).trim())
   } else if ((asked === 'place' || asked.startsWith('place ')) && (reply = await placeCommand($, asked.slice('place'.length).trim()))) {
     return reply
   } else if ((asked === 'errand' || asked.startsWith('errand ')) && (reply = await errandCommand($, asked.slice('errand'.length).trim()))) {
@@ -578,6 +593,7 @@ export async function petMon($, upTo = null) {
   S.pettingUpTo = upTo
   const pets = Number((await $.store.get('pets')) ?? 0) + 1
   await $.store.set('pets', pets)
+  await markDay($, 'pet')
   questEvent($, 'pet', S.mon)
   errandEvent($, 'care')
   return { text: line }
@@ -747,6 +763,7 @@ async function languageCommand($, typed) {
 // /pokemon focus 30|60|120|off: no wild mons, rival, or Team Rocket, and only the important
 // toasts, for that many minutes, in every session; off ends it now
 async function focusCommand($, typed) {
+  const wasOn = focusOn()
   const minutes = Number(typed)
   if (typed !== 'off' && !FOCUS_MINUTES.includes(minutes)) return { text: t('Focus for {minutes} minutes, like /pokemon focus 60, or /pokemon focus off.', { minutes: orList(FOCUS_MINUTES) }) }
   const now = await $.clock.now()
@@ -754,6 +771,8 @@ async function focusCommand($, typed) {
   S.focusUntil = focus.until
   S.focusMinutes = focus.minutes
   await $.store.set('focus', focus)
+  // Told as focus begins, not as one already running is stretched
+  if (typed !== 'off' && !wasOn) await oakExplains($, 'focus').catch((err) => logOnce($, err))
   panesChanged()
   return { text: typed === 'off' ? t('Focus is off: wild mons come again, and the toasts as you set them.') : t('🎧 Focus for {minutes} minutes: no wild mons, and only the important toasts. Your mon still grows with your work.', { minutes }) }
 }

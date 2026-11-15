@@ -22,7 +22,8 @@ import { logOnce } from './errors.js'
 import { stepEvolution } from './evolving.js'
 import { GARDEN_TICKS, tendGarden } from './garden.js'
 import { retireOakNews } from './guide.js'
-import { grantGymTms, stepBattleBack, tellGymOpen } from './gyms.js'
+import { grantGymTms, resumeBattle, stepBattleBack, stepVisit, tellGymOpen } from './gyms.js'
+import { resumeWaiting } from './battlesave.js'
 import { checkTiredness, STAT_REDRAW_TICKS, stepOwed } from './growth.js'
 import { EGG_SAVE_TICKS, saveEggSteps, stepHatch } from './hatching.js'
 import { checkNeglect, settleAway, stepDown } from './health.js'
@@ -37,6 +38,8 @@ import { stepTrainerWalk } from './trainerwalking.js'
 import { stepRocketMotto } from './story.js'
 import { syncElsewhere } from './elsewhere.js'
 import { stepCardFlourish, stepCardGesture } from './cardpane.js'
+import { stepOverslept } from './onboarding.js'
+import { stepTeamVisit } from './teamvisits.js'
 import { tellOutfits } from './outfits.js'
 import { refreshLook } from './looking.js'
 import { rateDex } from './oakreports.js'
@@ -101,6 +104,7 @@ export function tick($) {
     guarded($, () => stepEvolution($))
     guarded($, () => stepHatch($))
     if (S.choosing && S.paneShown && S.welcomeStep === 'starter' && !anyPartner() && S.tick % WELCOME_FRAME_TICKS === 0) nextFrame($)
+    if (S.choosing || S.oversleptAt !== null) guarded($, () => stepOverslept($))
     guarded($, () => stepOpen($))
     guarded($, () => stepTrainerWalk())
     guarded($, () => stepRocketMotto($))
@@ -113,6 +117,8 @@ export function tick($) {
     guarded($, () => stepCrewMons())
     guarded($, () => stepBuddies())
     guarded($, () => stepBuddyVisits($))
+    guarded($, () => stepTeamVisit())
+    guarded($, () => stepVisit())
     guarded($, () => stepAnniversaries($))
     guarded($, () => stepWake($))
     guarded($, () => stepOwed($))
@@ -135,6 +141,8 @@ export function tick($) {
     if (S.tick % EGG_SAVE_TICKS === 0) single($, 'egg', () => saveEggSteps($))
     if (S.tick % PANE_REFRESH_TICKS === 0 && !S.choosing) single($, 'moon', () => noteFullMoon($, S.nowMs))
     if (S.tick % GARDEN_TICKS === 0 && !S.choosing) single($, 'garden', () => tendGarden($))
+    // A battle another session was fighting when it went: picked up once its mark goes stale
+    if (S.tick % TRAINER_TICKS === 0 && resumeWaiting()) single($, 'resume', () => resumeBattle($))
     if (S.tick % TRAINER_TICKS === 0 && !S.choosing) single($, 'trainer', () => checkTrainer($).then(() => tellGymOpen($)).then(() => grantGymTms($)).then(() => tellOutfits($)).then(() => rateDex($)).then(() => offerBuddy($)).then(() => refreshLook($)))
     if (S.tick % AUTO_TICKS === 0) stepAuto($).catch((err) => logOnce($, err))
     if (S.tick % TRAINER_TICKS === 0 && S.cozy) single($, 'oakNews', () => retireOakNews($))

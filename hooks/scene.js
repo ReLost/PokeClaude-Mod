@@ -1,5 +1,6 @@
 import { ALERT_ICON, BERRY, BUBBLE_ICONS, INKS, PLAY_BALL, PLAY_BALL_COLORS, shrunkBubble, SMALL_ZS, SPARKLE, SPARKLES, stamp, stampPixel } from './art.js'
 import { visitorAt, walkInTicks } from './friends.js'
+import { TEAM_STAY } from './teamgags.js'
 import { attackFrame, attackPose } from './attacks.js'
 import { bubbleIcon, bubbleStamps, dotsIcon, sleepStamps, sweatStamps, toolIcon, toolKind } from './bubble.js'
 import { ballAt, buddyRows, circleAt, danceAt, hideAt, hideBefore, hideBehind, isBuddyNapping, kickAt, liftAt, passAt, raceAt, rideAt, rideRise, secondAt, slideAt, tagAt, towerAt, visitBerryAt, visitedBuddy } from './buddy.js'
@@ -420,11 +421,14 @@ function visitorDrawn(rows) {
   const at = visitorAt(S.tick - v.start, sprite.width, v.stop, v.stay)
   if (!at) return null
   const stayed = S.tick - v.start - walkInTicks(sprite.width, v.stop)
-  const visit = !v.buddy || !at.staying ? null : v.second ? trioVisit(v, rows, stayed) : buddyVisit(v, rows, stayed)
+  const visit = !at.staying ? null : v.team ? teamVisit(v, rows, stayed) : !v.buddy ? null : v.second ? trioVisit(v, rows, stayed) : buddyVisit(v, rows, stayed)
   if (visit?.hidden) return { pixel: () => null, bubble: visit.stamps }
-  const hop = !at.staying ? 0 : v.buddy ? (visit?.hop ? 2 : 0) : Math.floor((S.tick - v.start) / 6) % 4 === 0 ? 2 : 0
-  const one = walkerDrawn(v.mon, v.variant, at, visit, hop, rows)
-  const hearted = at.staying && (!v.buddy || v.kind === 'comfort')
+  const hop = !at.staying ? 0 : v.buddy || v.team ? (visit?.hop ? 2 : 0) : Math.floor((S.tick - v.start) / 6) % 4 === 0 ? 2 : 0
+  // Ditto over, turned into your mon, is drawn as it
+  const shape = visit?.asMon ?? v.mon
+  const one = walkerDrawn(shape, visit?.asMon ? S.variant : v.variant, at, visit, hop, rows)
+  // A friend's partner hearts the mon; a team mon over is hearted by it instead
+  const hearted = at.staying && !v.team && (!v.buddy || v.kind === 'comfort')
   const bubble = [...(hearted ? bubbleStamps(VISIT_HEART, one.head, 'left') : []), ...(visit?.stamps ?? []), ...berryCarriedIn(v, rows, one.x)]
   // The second of two buddies over, walking in behind the first, behind it where they cross
   const secondly = v.second && secondAt(v, S.tick - v.start)
@@ -561,6 +565,125 @@ function lineArt(dx, dy) {
 // What flies over heads whose top is at heads goes there with the rows for it, and in a strip with
 // few rows over them, over their faces: the top row of something tall over them
 const overHeads = (heads, tall) => (heads >= tall + 2 ? heads - tall - 1 : heads + 2)
+// A team mon over to say hi, stayed ticks into its stay, as teamgags.js names its gag: what it
+// draws around it, how it moves, and how it looks. Gengar's line fades, hides, and pops up at
+// your mon's side; Voltorb's line sits still as a Poké Ball till it sparks; Magikarp splashes
+// high for nothing; Ditto turns into your mon and back; Abra's line blinks from spot to spot;
+// Psyduck's line wobbles, sweating; Snorlax yawns; Machop's line flexes in a sparkle; and
+// Jigglypuff's line sings notes till your mon nods off; Slowpoke dips its tail and waits;
+// Mr. Mime feels its way along a wall that isn't there, as tall as it is; Meowth drops a coin at
+// your mon's feet; Onix rears its head, the rest of it left on the ground; two of Exeggcute's
+// heads roll out of the bunch and back; Porygon's pixels tear and snap back; Farfetch'd swings
+// its leek; and Clefairy dances in a ring of stars. The notes and the drops' colors are the ones
+// drawn above. A gag that steps toward your mon keeps a column clear of it, as toLead has it.
+const DROP = ['.d.', 'ddd', '.d.']
+const YAWN_ART = ['.....', '.y...', 'y.y.y', '...y.']
+const ZZ = ['zzz.', '..z.', '.z..', 'zzz.']
+const ZZ_COLORS = { z: 0xa0a0d0 }
+const SWEAT_DROP = ['.d.', 'ddd', 'ddd']
+const COIN = ['.cc.', 'cCCc', 'cCCc', '.cc.']
+const COIN_COLORS = { c: 0xc8960a, C: 0xf0c850 }
+const WALL_COLORS = { w: 0xbfd8ff }
+// The wall Mr. Mime feels along, as tall as the mon before it
+const wallOf = (height) => Array.from({ length: Math.max(3, height) }, () => 'w')
+// A head of Exeggcute's bunch, rolled out of it
+const HEAD = ['.hh.', 'hHHh', 'hHHh', '.hh.']
+const HEAD_COLORS = { h: 0xc8a050, H: 0xf0d8a0 }
+const LEEK = ['...g', '..g.', '.g..', 'LL..', 'L...']
+const LEEK_COLORS = { g: 0x5aa83a, L: 0xeaf0d0 }
+const TORN = ['pppp', '....', 'pppp']
+const TORN_COLORS = { p: 0x7ad0f0 }
+export function teamVisit(v, rows, stayed) {
+  const own = idleBox(v.mon, v.variant)
+  const lead = idleBox(S.mon, S.variant)
+  const ground = rows * 2
+  const top = Math.max(0, ground - SPRITES[v.mon].height + own.top)
+  const leadTop = Math.max(0, ground - SPRITES[S.mon].height + lead.top)
+  const left = v.stop + own.left
+  const right = v.stop + own.right
+  const at = (art, x, y, colors) => stamp(x, Math.max(0, y), art, colors)
+  // How far right it may step, its right side a column short of your mon's left
+  const toLead = Math.max(0, S.x + lead.left - 2 - right)
+  switch (v.gag) {
+    case 'prank':
+      if (stayed < 60) return { stamps: [], hop: stayed % 24 < 4 }
+      if (stayed < 100) return { stamps: [], fade: (stayed - 60) / 40 }
+      if (stayed < 140) return { hidden: true, stamps: [] }
+      return { stamps: stayed < 170 ? [at(SWEAT_DROP, S.x + lead.right + 1, leadTop, { d: 0x9ad0ff })] : [], dx: toLead, fade: Math.max(0, 1 - (stayed - 140) / 10) }
+    case 'ball':
+      if (stayed < 120) return { stamps: [] }
+      return { stamps: stayed % 8 < 4 ? [at(STAR, left - 2, top - 2, SPARKLE), at(STAR, right, top - 2, SPARKLE)] : [], hop: stayed < 130 }
+    case 'splash': {
+      const up = stayed % 16 < 8
+      return { stamps: up ? [at(DROP, left - 3, ground - 4, DROP_COLORS), at(DROP, right + 1, ground - 4, DROP_COLORS)] : [], rise: up ? 3 : 0 }
+    }
+    case 'copy':
+      if (stayed < 60) return { stamps: [], hop: stayed % 24 < 4 }
+      if (stayed < 80) return { stamps: [], fade: 0.5 }
+      return { stamps: [], asMon: stayed < TEAM_STAY - 40 ? S.mon : null }
+    case 'teleport': {
+      const spot = Math.floor(stayed / 50)
+      if (stayed % 50 < 6) return { hidden: true, stamps: [] }
+      return { stamps: [], dx: [0, Math.min(6, toLead), 0, Math.min(10, toLead), 0][spot % 5] }
+    }
+    case 'headache':
+      return { stamps: stayed % 20 < 10 ? [at(SWEAT_DROP, right + 1, top, { d: 0x9ad0ff })] : [], dx: stayed % 16 < 8 ? 0 : Math.min(1, toLead) }
+    case 'yawn':
+      return { stamps: (stayed >= 60 && stayed < 100) || (stayed >= 160 && stayed < 200) ? [at(YAWN_ART, right - 2, top - 5, { y: 0xc8c8d8 })] : [] }
+    case 'flex':
+      return { stamps: stayed % 12 < 6 ? [at(STAR, stayed % 24 < 12 ? left - 3 : right + 1, top, SPARKLE)] : [], hop: stayed % 12 < 3 }
+    case 'sing': {
+      const notes = [0, 1, 2].map((i) => at(NOTE, left + 2 + i * 4, top - 5 - ((stayed + i * 7) % 20) / 4, NOTE_COLORS))
+      const asleep = stayed >= 80 && stayed < TEAM_STAY - 20 ? [at(ZZ, S.x + lead.right + 1, leadTop - 3 - (stayed % 30) / 10, ZZ_COLORS)] : []
+      return { stamps: [...notes, ...asleep] }
+    }
+    case 'fish': {
+      // Its tail dipped in a puddle of its own, a drop rising now and then, and nothing biting
+      const splash = stayed % 40 < 4 ? [at(DROP, left - 3, ground - 5, DROP_COLORS)] : []
+      return { stamps: [at(DROP, left - 4, ground - 2, DROP_COLORS), at(DROP, left - 2, ground - 2, DROP_COLORS), ...splash], facing: 'left' }
+    }
+    case 'wall': {
+      // Feeling its way along a wall that isn't there, a hand's width further each time
+      const along = Math.min(toLead, Math.floor(stayed / 30) % 3)
+      return { stamps: [at(wallOf(SPRITES[v.mon].height), right + 2 + along, top, WALL_COLORS)], dx: along }
+    }
+    case 'coin': {
+      // A coin found, held up, then dropped at your mon's feet
+      if (stayed < 60) return { stamps: [], hop: stayed % 20 < 3 }
+      if (stayed < 150) return { stamps: [at(COIN, right + 1, top - 3, COIN_COLORS)], hop: stayed % 30 < 4 }
+      return { stamps: [at(COIN, Math.max(0, S.x + lead.left - 4), ground - 4, COIN_COLORS)] }
+    }
+    case 'long': {
+      // Too long for the strip: it rears its head, the rest of it left on the ground, so its
+      // own pixels stand in for the body it rises from
+      const up = stayed % 60 < 30 ? Math.floor((stayed % 60) / 6) : Math.floor((60 - (stayed % 60)) / 6)
+      const body = Array.from({ length: up + 1 }, () => 'o')
+      return { stamps: up > 0 ? [at(body, v.stop + Math.floor((own.left + own.right) / 2), ground - up - 1, { o: 0x8a8a9a })] : [], rise: up }
+    }
+    case 'heads': {
+      // Two of its heads roll out of the bunch, hang there, and roll back
+      const out = Math.max(0, Math.min(5, Math.floor((stayed - 60) / 6), Math.floor((180 - stayed) / 6)))
+      return { stamps: out > 0 ? [at(HEAD, left - 1 - out, ground - 4, HEAD_COLORS), at(HEAD, right - 2 + out, ground - 4, HEAD_COLORS)] : [], hop: stayed % 16 < 3 }
+    }
+    case 'glitch': {
+      // Its pixels tear and snap back, the tear moving down it
+      const torn = stayed % 50 < 6
+      return { stamps: torn ? [at(TORN, left, top + ((stayed * 3) % Math.max(1, SPRITES[v.mon].height - 4)), TORN_COLORS)] : [], dx: torn ? Math.min(1, toLead) : 0 }
+    }
+    case 'leek':
+      // Its leek swung up and down, a cut of air after it
+      return { stamps: [at(LEEK, right + 1, top - 2 + (stayed % 20 < 10 ? 0 : 2), LEEK_COLORS)], hop: stayed % 20 === 0 }
+    case 'dance': {
+      // A ring of stars turning about it, as it dances in place
+      const spots = [[left - 3, top], [right + 1, top], [left - 3, top + 6], [right + 1, top + 6]]
+      const lit = spots[Math.floor(stayed / 5) % spots.length]
+      return { stamps: [at(STAR, lit[0], lit[1], SPARKLE)], hop: stayed % 10 < 5, facing: stayed % 20 < 10 ? 'left' : 'right' }
+    }
+    default:
+      return { stamps: [], hop: stayed % 30 < 4 }
+  }
+}
+
 function buddyVisit(v, rows, stayed) {
   const own = idleBox(v.mon, v.variant)
   if (v.kind === 'race') {

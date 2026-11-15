@@ -3,52 +3,16 @@ import { displayName } from './names.js'
 import { toolLabel } from './stories.js'
 import { hours, shortDate } from './texts.js'
 import { counted } from './journal.js'
+import { emptyTally, withDayFolded, yearOfDay } from './periods.js'
 import { t } from './i18n.js'
-import { withWorkday } from './workdays.js'
 
 // The year in review: each finished day's tally, as journal.js keeps it, folded into the
 // year's, kept in the store as 'year', and the year before as 'lastYear' once a new one
 // starts. Counting began with this feature, so a year's tally says since when; the catches
-// before that are read from the Pokédex.
+// before that are read from the Pokédex. periods.js holds the fold itself and the fields a
+// tally keeps, which the months kept count with too.
 
-// A year's tally: since, the day counting began, and days, the days with a turn, beside the
-// day tally's own fields summed and its maps merged; bestDay, the day of the most turns; and
-// streak, the days of work in a row as workdays.js counts them, the best run, the current
-// one, and its last day
-const MAP_FIELDS = ['levels', 'tools', 'projects', 'specials']
-const COUNT_FIELDS = ['turns', 'workMs', 'caught', 'shiny', 'hatched', 'evolved', 'rains', 'bugsFixed']
-// How many tools and projects a year keeps, the most used
-const MAP_KEEP = 30
-
-const yearOfDay = (day) => Number(day.slice(0, 4))
-const emptyYear = (year, since) => ({
-  year, since, days: 0, ...Object.fromEntries(COUNT_FIELDS.map((f) => [f, 0])), ...Object.fromEntries(MAP_FIELDS.map((f) => [f, {}])),
-  bestDay: null, streak: { best: 0, run: 0, last: null },
-})
-
-const merged = (a = {}, b = {}) => {
-  const all = { ...a }
-  for (const [k, n] of Object.entries(b)) all[k] = (all[k] ?? 0) + n
-  return Object.fromEntries(Object.entries(all).sort((x, y) => y[1] - x[1]).slice(0, MAP_KEEP))
-}
-
-// The year's tally with a finished day folded in. A day of a later year starts that year's
-// tally, and the one it ends comes back as finished.
-export function withDayFolded(year, day) {
-  const dayYear = yearOfDay(day.day)
-  const finished = year && year.year !== dayYear ? year : null
-  const base = year && !finished ? year : emptyYear(dayYear, day.day)
-  const worked = (day.turns ?? 0) > 0
-  const tally = {
-    ...base,
-    days: base.days + (worked ? 1 : 0),
-    ...Object.fromEntries(COUNT_FIELDS.map((f) => [f, (base[f] ?? 0) + (day[f] ?? 0)])),
-    ...Object.fromEntries(MAP_FIELDS.map((f) => [f, merged(base[f], day[f])])),
-    bestDay: worked && (day.turns > (base.bestDay?.turns ?? 0)) ? { day: day.day, turns: day.turns } : base.bestDay,
-    streak: worked ? withWorkday(base.streak, day.day) : base.streak,
-  }
-  return { year: tally, finished }
-}
+const emptyYear = (year, since) => emptyTally('year', year, since)
 
 // A year's tally to start counting on the day since: the catches of that year before since
 // the Pokédex tells, every catch of a mon first caught then if none came later, else its
@@ -75,7 +39,7 @@ export function yearView(save, yearNumber) {
   const kept = [save.year, save.lastYear].find((y) => y && typeof y === 'object' && y.year === yearNumber) ?? null
   const day = save.day && typeof save.day === 'object' && typeof save.day.day === 'string' ? save.day : null
   if (!day || yearOfDay(day.day) !== yearNumber) return kept
-  return withDayFolded(kept ?? seededYear(save.dex, yearNumber, day.day, save.lastYear), day).year
+  return withDayFolded(kept ?? seededYear(save.dex, yearNumber, day.day, save.lastYear), day).tally
 }
 
 // The mons first caught in yearNumber, in Pokédex order, as the Pokédex has them

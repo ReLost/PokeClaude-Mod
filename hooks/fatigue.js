@@ -15,7 +15,7 @@ export const SLOW_STAGE = 2
 export const DOZE_STAGE = 3
 // How often the context is read, and how long a yawn keeps the eyes shut
 export const TIREDNESS_TICKS = 5000 / TICK_MS
-const YAWN_TICKS = 1500 / TICK_MS
+export const YAWN_TICKS = 1500 / TICK_MS
 // The ticks between yawns at each stage, the least and the most
 const YAWN_GAPS = [null, [400, 800], [200, 400], [200, 400]]
 

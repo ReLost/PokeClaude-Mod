@@ -1,4 +1,6 @@
 import { test, expect } from '../tests/kit.ts'
+import { LONG_THOUGHT_MS } from './play/spawning.js'
+import { onceADay } from './play/birds.js'
 import { APPEARED, MINUTE, run, working } from '../tests/helpers.ts'
 import { DEX, SPECIAL, WILD } from './dex.js'
 import { newEgg } from './egg.js'
@@ -149,4 +151,15 @@ test('a sleeping Snorlax lies across the way already, and once woken hops for a 
   expect(wakeHop(woken, 10)).toBe(-2)
   expect(isWaking(woken, 40)).toBe(false)
   expect(isWaking(wild, 10)).toBe(false)
+})
+
+test("Abra waits for a long think without a break, and comes once a day at most", async () => {
+  // Three minutes, as a minute passes on most turns with extended thinking
+  expect(LONG_THOUGHT_MS).toBe(3 * 60 * 1000)
+  const saved: Record<string, any> = {}
+  const $ = { store: { get: async (key: string) => saved[key], set: async (key: string, value: unknown) => void (saved[key] = value) }, session: { id: async () => 'one' } }
+  expect(await onceADay($, 'abraDay')).toBe(true)
+  expect(await onceADay($, 'abraDay')).toBe(false)
+  saved.abraDay = '2000-01-01'
+  expect(await onceADay($, 'abraDay')).toBe(true)
 })

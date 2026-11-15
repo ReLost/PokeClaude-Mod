@@ -22,6 +22,7 @@ const WORDS = {
   Sabrina: ['Sabrina', 'Sabriny', 'Sabrinie', 'Sabrinę', 'Sabriną'],
   Blaine: ['Blaine', "Blaine'a", "Blaine'owi", "Blaine'a", "Blaine'em"],
   Giovanni: ['Giovanni', 'Giovanniego', 'Giovanniemu', 'Giovanniego', 'Giovannim'],
+  Archer: ['Archer', 'Archera', 'Archerowi', 'Archera', 'Archerem'],
   Agatha: ['Agatha', 'Agathy', 'Agacie', 'Agathę', 'Agathą'],
   Bruno: ['Bruno', 'Bruna', 'Brunowi', 'Bruna', 'Brunem'],
   Lance: ['Lance', "Lance'a", "Lance'owi", "Lance'a", "Lance'em"],

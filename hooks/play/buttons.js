@@ -27,6 +27,7 @@ import {
 } from './panes.js'
 import { pokemonCommand } from './pokemon.js'
 import { cozyAside } from '../modes.js'
+import { answerQuiz } from './quiz.js'
 import { probeFault } from './probe.js'
 import { bringBack, challengeReady } from './gyms.js'
 import { challengeWaits } from './challenges.js'
@@ -471,6 +472,8 @@ export async function pressButton($, key) {
     return
   }
   // A setting's button runs its option as typed, and says what it did
+  // A setting's choice already on, pressed again, changes nothing
+  if (key.startsWith('setting-now:')) return
   if (key.startsWith('setting:')) {
     replyToast($, (await pokemonCommand($, { args: key.slice('setting:'.length) })).text)
     panesChanged()
@@ -625,6 +628,9 @@ async function pressGuide($, key) {
     S.journalPage = 0
     tabsChanged([JOURNAL_PANE_ID])
     await openJournalPane($, true)
+  } else if (key.startsWith('oak-quiz:')) {
+    replyToast($, (await answerQuiz($, key.slice('oak-quiz:'.length))).text)
+    $.ui.invalidate('ui.render')
   } else if (key === 'oak-show' || key === 'oak-ok') {
     const tab = await oakDone($, key === 'oak-show')
     if (tab) await pressButton($, tab)

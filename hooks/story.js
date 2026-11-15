@@ -1,5 +1,6 @@
 // The story of the journey: your rival Blue at six stops on the way to the Indigo Plateau,
-// Team Rocket's plot from Mt. Moon to Silph Co., and Jessie, James, and Meowth now and then.
+// Team Rocket's plot from Mt. Moon to Silph Co., and Jessie, James, and Meowth now and then;
+// after the Hall of Fame, Team Rocket's return, Giovanni waiting for the new Champion.
 // Each stop, a beat, is met on its place's day once the badges it waits for are won and the
 // beat before it is done. Its trainers come one after another instead of wild mons, your
 // work fighting them as it does a gym's. A beat lost comes again the next day, wherever you
@@ -20,14 +21,16 @@ const DAY_MS = 24 * 60 * 60 * 1000
 export const JJ_EVERY_MS = 7 * DAY_MS
 export const JJ_ODDS = 1 / 3
 
-const RIVAL = { title: 'Rival', leader: 'Blue', portraits: ['blue'], type: null }
+export const RIVAL = { title: 'Rival', leader: 'Blue', portraits: ['blue'], type: null }
 const GRUNT = { title: 'Team Rocket', leader: 'Grunt', portraits: ['grunt'], type: null, beaten: 'Urgh! Team Rocket will remember this!', wins: 'Ha! Stay out of Team Rocket\'s business, kid!' }
 const BOSS = { title: 'Team Rocket Boss', leader: 'Giovanni', portraits: ['giovanni'], type: null }
+const EXECUTIVE = { title: 'Rocket Executive', leader: 'Archer', portraits: ['grunt'], type: null }
 
 // The beats, in the order the story tells them, your rival's starter the one that beats
 // yours at the stage each stop has it. Each: its key, rival, rocket, or ghost, its place, the
 // badges it waits for, the beat it comes after, its trainers, or a ghost's spirit, met as a
-// wild mon is, and its reward: items, a key item, or a mon at a level, given by someone.
+// wild mon is, and its reward: items, a key item, or a mon at a level, given by someone. The
+// beats marked fame come once you are in the Hall of Fame: Team Rocket's return.
 export function storyBeats(starter) {
   const [first, middle, last] = rivalFamily(starter)
   const rival = (key, at, badges, after, team, says, beaten, wins) => ({ key, kind: 'rival', at, badges, after, trainers: [{ ...RIVAL, key, team, says, beaten, wins }] })
@@ -74,6 +77,25 @@ export function storyBeats(starter) {
       trainers: [
         ...grunts('silph', [[['golbat', 33], ['koffing', 33]], [['arbok', 34], ['raticate', 34]]], 'Silph Co. belongs to Team Rocket now. Scram!'),
         { ...BOSS, key: 'silph-boss', team: [['nidorino', 37], ['kangaskhan', 35], ['rhyhorn', 37], ['nidoqueen', 41]], says: 'Ah, you again. Silph Co. and its Master Ball will be mine.', beaten: 'Arrgh!! I lost again!? ...Team Rocket is finished here. But I am not.', wins: 'You are no match for Team Rocket. Begone.' },
+      ],
+    },
+    // Team Rocket's return, once you are the Champion: their grunts back in the Game Corner, an
+    // Executive in Cinnabar's old mansion, and Giovanni on the road to the Plateau
+    {
+      key: 'return1', kind: 'rocket', fame: true, at: 'Celadon City', badges: 8, after: 'silph', reward: { items: ['Rare Candy'], from: 'the Game Corner' },
+      trainers: grunts('return1', [[['raticate', 52], ['golbat', 53]], [['weezing', 54], ['arbok', 54]]], "Team Rocket is back, and so is the Boss! The Game Corner is ours again!"),
+    },
+    {
+      key: 'return2', kind: 'rocket', fame: true, at: 'Cinnabar Mansion', badges: 8, after: 'return1', reward: { items: ['Max Revive', 'Rare Candy'], from: 'the old mansion' },
+      trainers: [
+        ...grunts('return2', [[['muk', 55], ['golbat', 55]]], 'The Executive is busy in here. Turn back, Champion!'),
+        { ...EXECUTIVE, key: 'return2-exec', team: [['golbat', 57], ['arbok', 57], ['weezing', 58], ['persian', 58]], says: 'So the Champion comes. The research hidden in this mansion belongs to Team Rocket now. The Boss has plans for it.', beaten: 'Impossible... Go on, then. The Boss waits for you on the road to the Plateau.', wins: 'A Champion, beaten by Team Rocket. The Boss will be pleased.' },
+      ],
+    },
+    {
+      key: 'return3', kind: 'rocket', fame: true, at: 'Route 23', badges: 8, after: 'return2', reward: { items: ['Lucky Egg'], from: 'Giovanni' },
+      trainers: [
+        { ...BOSS, key: 'return3-boss', team: [['dugtrio', 61], ['persian', 62], ['nidoqueen', 63], ['nidoking', 63], ['rhydon', 65]], says: 'The Champion. I left Kanto to grow strong again, and I came back for you. Show me the power that broke Team Rocket.', beaten: '...I see. Then Team Rocket is finished, for good. Take this. I have no more use for it.', wins: 'Power wins, as it always has. Come back when you are worthy of your title.' },
       ],
     },
   ]
@@ -141,8 +163,12 @@ export function storyOf(saved) {
 
 export const isWon = (story, key) => Number.isFinite(story.beats[key]?.won)
 
-// Whether a beat is open to you: not won, the beat before it won, and its badges won
-export const beatOpen = (story, beat, badges) => !isWon(story, beat.key) && (!beat.after || isWon(story, beat.after)) && badges >= beat.badges
+// Whether a beat is open to you: not won, the beat before it won, its badges won, and for Team
+// Rocket's return, the Hall of Fame reached
+export const beatOpen = (story, beat, badges) =>
+  !isWon(story, beat.key) && (!beat.after || isWon(story, beat.after)) && badges >= beat.badges && (!beat.fame || S.league.fame.length > 0)
+// The beats of the story as it is before the Hall of Fame, Team Rocket's return aside
+export const inMainStory = (beat) => !beat.fame
 
 // The ghost's beat to meet now, if any: open, and at one of today's places, places their names
 export const spiritDue = (story, beats, { places, badges }) => beats.find((beat) => beat.spirit && beatOpen(story, beat, badges) && places.includes(beat.at)) ?? null
