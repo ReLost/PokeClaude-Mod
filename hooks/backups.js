@@ -31,7 +31,7 @@ export async function moveOldBackups($) {
   if (!dir || ((await $.fs.exists(dir)) && (await $.fs.list(dir)).some((f) => f.name.endsWith('.json')))) return
   for (const name of OLD_BACKUPS) {
     const old = (await claudeDir($)) + '/' + name
-    const slots = await readSlots($, old)
+    const slots = await readSlots($, old, false)
     if (slots.length === 0) continue
     for (const { slot } of slots) await writeBackup($, dir + '/' + slot + '.json', await $.fs.read(old + '/' + slot + '.json'))
     return
@@ -44,6 +44,12 @@ export async function moveOldBackups($) {
 // reaches it.
 const briefs = new Map()
 const brief = (data) => ({ mon: data.mon, stats: data.stats && typeof data.stats === 'object' ? JSON.parse(JSON.stringify(data.stats)) : data.stats })
+
+// How long a file must have stood still before its size and time are taken for its contents.
+// Every open session writes these files, and one written twice inside its time's resolution
+// keeps both, so a fresh file is read again rather than remembered: this session's own writes
+// drop their brief below, and another session's are outside anything this one can see.
+const CACHE_SETTLE_MS = 2000
 
 // A backup file written by this session is read again at the next listing, however soon, as a
 // file written twice within its time's resolution keeps its size and time
@@ -63,12 +69,14 @@ function parsedBackup(text) {
 // unless withData, which reads each whole save. A file that isn't one is left out.
 async function readSlots($, dir, withData = true) {
   if (!(await $.fs.exists(dir))) return []
+  const now = await $.clock.now()
   const slots = []
   for (const { name, kind, size, mtimeMs } of await $.fs.list(dir)) {
     const slot = name.match(SLOT_FILE)?.[1]
     if (kind !== 'file' || !slot) continue
     const path = dir + '/' + name
-    const stamp = typeof mtimeMs === 'number' ? size + ' ' + mtimeMs : null
+    const settled = typeof mtimeMs === 'number' && now - mtimeMs > CACHE_SETTLE_MS
+    const stamp = settled ? size + ' ' + mtimeMs : null
     const known = briefs.get(path)
     if (!withData && stamp !== null && known?.stamp === stamp) {
       if (known.at !== null) slots.push({ slot, at: known.at, data: known.data })

@@ -129,8 +129,16 @@ test("a buddy put away mid-visit, or a foe coming, ends the visit, leaving the m
   saved.buddies = ['dratini']
   await clock.advance(15000)
   await view.drawn()
-  await clock.advance(3000)
-  expect(await run($, 'play ball')).toBe('Dratini comes to kick a ball around with Haunter.')
+  // Haunter may still be chasing the first game's missed kick, as far as it went at random, so
+  // the next game is asked for till the mon is free again, as the foe below is waited for: a
+  // fixed wait failed whenever the kick went far
+  const game = 'Dratini comes to kick a ball around with Haunter.'
+  let said = ''
+  for (let k = 0; k < 60 && said !== game; k++) {
+    said = await run($, 'play ball')
+    if (said !== game) await clock.advance(250)
+  }
+  expect(said).toBe(game)
   await clock.advance(20000)
   // A foe sends it back to its row. The foe walks in once Haunter is home, which takes up to a
   // few seconds when the game had it chasing a missed kick, as far as the kick went at random
@@ -211,11 +219,16 @@ test('tests that pass call a buddy over to cheer, and tests that fail call it to
   await $.tool.call({ tool: 'Bash', command: 'npm test' })
   await clock.advance(15000)
   output = '2 failed, 10 passed'
-  await $.tool.call({ tool: 'Bash', command: 'npm test' })
-  await clock.advance(40000)
-  const notes = saved.journal.map((e) => e.text)
-  expect(notes).toContain('Dratini cheered Haunter on')
-  expect(notes).toContain('Dratini kept Haunter company')
+  // The buddy may still be over cheering the first run, its visit as long as it goes at random,
+  // and a call that comes while it is over is not kept for later, so a failing run is made
+  // again till it can come: a single run after a fixed wait missed it one time in about fifty
+  const notes = () => saved.journal.map((e) => e.text)
+  for (let k = 0; k < 8 && !notes().includes('Dratini kept Haunter company'); k++) {
+    await $.tool.call({ tool: 'Bash', command: 'npm test' })
+    await clock.advance(10000)
+  }
+  expect(notes()).toContain('Dratini cheered Haunter on')
+  expect(notes()).toContain('Dratini kept Haunter company')
 })
 
 test('once a battle, a buddy close to the mon and to you joins its move, and the hit lands harder', { timeoutMs: 60000 }, async ($, on) => {

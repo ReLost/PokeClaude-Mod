@@ -6,7 +6,7 @@
 // kept as S.challenger, so the battle finds it by its key as it does any trainer's.
 
 import { callBuddy } from '../buddy.js'
-import { rematchable, rematchesOf, rematchLevel, rematchOf, towerOf, towerStart, towerTrainer } from '../challenges.js'
+import { faceKeyAt, faceOf, rematchable, rematchesOf, rematchLevel, rematchOf, towerOf, towerStart, towerTrainer } from '../challenges.js'
 import { titled } from '../gyms.js'
 import { dropFor } from '../items.js'
 import { dayKey } from '../journal.js'
@@ -70,6 +70,12 @@ const shutNow = (feature) => (S.cozy ? cozyAside('Gyms') : !isOpen(feature) ? sh
 // The trainers a rematch is had with, and those of them open today, not won against yet today
 export const rematchesAll = () => rematchable(S.gyms, S.leagueRoster, S.league.fame.length > 0)
 const towerAt = (run, n) => towerTrainer(run, n, rematchesAll())
+// The run with the face of its battle at hand written down, so winning a badge while it is on
+// cannot reach back and change who it gives, and the panes read the face rather than working
+// the whole chain out again on every draw
+// A run from before the face was written down keeps the one its chain was already giving, so
+// adopting it changes nothing the player was looking at
+const withFace = (run) => ({ ...run, face: run.face ?? faceOf(run, run.streak, rematchesAll()).key })
 export const rematchesToday = () => rematchesAll().filter((g) => S.rematches[g.key]?.day !== dayKey(S.nowMs))
 
 // Whether a challenge waits for you: a Battle Tower run on. The rematches open today wait
@@ -138,11 +144,12 @@ export async function towerCommand($, words) {
   const tower = await loadTower($)
   if (words === 'leave') return leaveTower($, tower)
   if (words) return { text: t('/pokemon tower takes on the next battle, and /pokemon tower leave ends your run between battles.') }
-  const run = tower.run ?? { seed: Math.floor(Math.random() * 0x7fffffff), start: towerStart(topLevel()), streak: 0 }
+  const run = withFace(tower.run ?? { seed: Math.floor(Math.random() * 0x7fffffff), start: towerStart(topLevel()), streak: 0 })
   const challenger = towerAt(run, run.streak)
   const why = cantBattle(challenger.team)
   if (why) return why
-  if (!tower.run) {
+  // A run from before the face was written down has it written down now, as a run starting does
+  if (!tower.run || !tower.run.face) {
     S.tower = { ...tower, run }
     await $.store.set('tower', S.tower)
   }
@@ -171,7 +178,10 @@ export async function winTower($, gym) {
   }
   const streak = tower.run.streak + 1
   const best = streak > tower.best
-  S.tower = { ...tower, best: Math.max(tower.best, streak), run: { ...tower.run, streak } }
+  // The next battle's face settled now, by the chain as it stands, rather than as the badges
+  // stand whenever the run is next looked at
+  const run = { ...tower.run, streak, face: faceKeyAt(tower.run, streak, rematchesAll(), tower.run.face ?? null) }
+  S.tower = { ...tower, best: Math.max(tower.best, streak), run }
   await $.store.set('tower', S.tower)
   toast($, t('You beat {trainer}! Battle Tower: {n} wins in a row.', { trainer: titled(gym), n: streak }) + (best ? ' ' + t('A new best!') : '') + ' ' + t('/pokemon tower for the next.'))
   callBuddy('cheer')

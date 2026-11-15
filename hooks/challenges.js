@@ -69,7 +69,17 @@ const knownFaces = (beaten) => (beaten.length > 0 ? beaten.map((face) => ({ ...f
 export function towerOf(saved) {
   const ok = saved && typeof saved === 'object' && !Array.isArray(saved)
   const count = (n) => (Number.isInteger(n) && n >= 0 ? n : 0)
-  const run = ok && saved.run && Number.isInteger(saved.run.seed) && Number.isInteger(saved.run.start) ? { seed: saved.run.seed, start: Math.max(1, Math.min(MAX_LEVEL, saved.run.start)), streak: count(saved.run.streak) } : null
+  const run =
+    ok && saved.run && Number.isInteger(saved.run.seed) && Number.isInteger(saved.run.start)
+      ? {
+          seed: saved.run.seed,
+          start: Math.max(1, Math.min(MAX_LEVEL, saved.run.start)),
+          streak: count(saved.run.streak),
+          // The face of the battle at hand, by key, as a run from before this was written down
+          // keeps none and has it worked out instead
+          ...(typeof saved.run.face === 'string' ? { face: saved.run.face } : {}),
+        }
+      : null
   return { best: Math.max(count(ok ? saved.best : 0), run?.streak ?? 0), runs: count(ok ? saved.runs : 0), run }
 }
 export const TOWER_TEAM = 3
@@ -83,7 +93,10 @@ const poolOf = (type) => DEX.filter((key) => !LEGENDARY.includes(key) && (!type 
 // The faces a run's battles can bring at n, counting from 0: a known face for the first
 // TOWER_STAGE, the Tower's own for the next, then anyone
 const facesAt = (n, beaten) => (n < TOWER_STAGE ? knownFaces(beaten) : n < 2 * TOWER_STAGE ? TOWER_TRAINERS : [...knownFaces(beaten), ...TOWER_TRAINERS])
-// The face met at battle n, picked by the run's seed, never the one met just before
+// The face met at battle n, picked by the run's seed, never the one met just before. The chain
+// is walked from the run's first battle, as each pick turns on the one before it, so it must be
+// worked out once and written down: the pools it draws from grow with the badges you win, and
+// a run that worked it out afresh would change who it gives as you won one.
 function faceAt(run, n, beaten) {
   let face = null
   for (let i = 0; i <= n; i++) {
@@ -94,10 +107,28 @@ function faceAt(run, n, beaten) {
   }
   return face
 }
+
+// Every face a run's battle can bring, for looking one up by the key the run kept
+const everyFace = (beaten) => [...knownFaces(beaten), ...TOWER_TRAINERS]
+
+// The face of a run's battle n: the one the run wrote down, where it has one and that face is
+// still among those it can bring, and else the chain worked out from the seed
+export const faceOf = (run, n, beaten) => (run.face ? (everyFace(beaten).find((f) => f.key === run.face) ?? faceAt(run, n, beaten)) : faceAt(run, n, beaten))
+
+// The key of the face a run's battle n brings, picked by the seed from the faces it can bring
+// then and never the one just met, which the run wrote down. Worked out once, as the battle
+// before it is won, and written down with the run: the pools grow with the badges you win, so a
+// run that worked the whole chain out afresh each time would change the battle already at hand.
+export function faceKeyAt(run, n, beaten, before = null) {
+  const pool = facesAt(n, beaten)
+  let pick = Math.floor(rnd(run.seed, n, 1) * pool.length)
+  if (pool[pick].key === before) pick = (pick + 1) % pool.length
+  return pool[pick].key
+}
 // The trainer of a run's battle n, the trainers you beat given for the faces you know: its face, at the run's start level and n more, with a team of
 // TOWER_TEAM, as evolved as the level allows from 40 on
 export function towerTrainer(run, n, beaten) {
-  const face = faceAt(run, n, beaten)
+  const face = faceOf(run, n, beaten)
   const level = Math.min(MAX_LEVEL, run.start + n)
   // Of their type first, any type's filling the team where theirs has too few kinds
   const team = []

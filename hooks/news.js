@@ -6,6 +6,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.87.1',
+    items: [
+      "A Battle Tower run keeps the trainer it has lined up for you next, even if you win a badge in the middle of the run.",
+      "A gym opening, its TMs, and Professor Oak's word on your Pokédex are each told on their own, so one that can't be told never keeps the others from you.",
+    ],
+  },
+  {
     version: '0.87.0',
     items: [
       "Once you're the Champion, Team Rocket returns for one last plot across Kanto, their boss waiting for you at the end.",

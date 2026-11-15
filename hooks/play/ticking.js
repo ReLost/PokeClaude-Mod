@@ -65,6 +65,20 @@ function guarded($, run) {
   }
 }
 
+// The steps of a periodic job, one after another, each on its own footing: one that throws is
+// logged and the rest still run, where a single chain would lose them all to the first failure
+// and, with logOnce, go quiet about it after the first time. A step that returns nothing is
+// awaited all the same, so a job standing for another's turn still holds its place in the order.
+export async function steps($, ...runs) {
+  for (const run of runs) {
+    try {
+      await run()
+    } catch (err) {
+      logOnce($, err)
+    }
+  }
+}
+
 // A periodic job still running when its turn comes again, as on a desktop slow to answer, is
 // left to finish rather than started beside itself, which would only pile up more work and let
 // two runs claim the same thing; one running past STUCK_TICKS is taken for lost
@@ -143,7 +157,8 @@ export function tick($) {
     if (S.tick % GARDEN_TICKS === 0 && !S.choosing) single($, 'garden', () => tendGarden($))
     // A battle another session was fighting when it went: picked up once its mark goes stale
     if (S.tick % TRAINER_TICKS === 0 && resumeWaiting()) single($, 'resume', () => resumeBattle($))
-    if (S.tick % TRAINER_TICKS === 0 && !S.choosing) single($, 'trainer', () => checkTrainer($).then(() => tellGymOpen($)).then(() => grantGymTms($)).then(() => tellOutfits($)).then(() => rateDex($)).then(() => offerBuddy($)).then(() => refreshLook($)))
+    if (S.tick % TRAINER_TICKS === 0 && !S.choosing)
+      single($, 'trainer', () => steps($, () => checkTrainer($), () => tellGymOpen($), () => grantGymTms($), () => tellOutfits($), () => rateDex($), () => offerBuddy($), () => refreshLook($)))
     if (S.tick % AUTO_TICKS === 0) stepAuto($).catch((err) => logOnce($, err))
     if (S.tick % TRAINER_TICKS === 0 && S.cozy) single($, 'oakNews', () => retireOakNews($))
     saveProbe($).catch((err) => logOnce($, err))
@@ -155,7 +170,8 @@ export function tick($) {
     if (S.tick % BACKUP_TICKS === 0) single($, 'backup', () => backUpWhenDue($))
     // The beat, the mark the other sessions see this one alive by, never waits on the neglect
     // checks after it, which run one at a time on their own
-    if (S.tick % BEAT_TICKS === 0) single($, 'beat', () => beat($).then(() => single($, 'neglect', () => checkNeglect($).then(() => settleAway($)))))
+    if (S.tick % BEAT_TICKS === 0)
+      single($, 'beat', () => steps($, () => beat($), () => single($, 'neglect', () => steps($, () => checkNeglect($), () => settleAway($)))))
     const terminalFrame = S.bandId !== null && S.bandSurface === 'terminal' && S.tick % frameTicks('terminal') === 0
     if (terminalFrame) blitFrame($)
     if (terminalFrame && S.paneShown) for (const b of S.buddies) if (b.shown) blitBuddy($, b)

@@ -1,6 +1,11 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.87.1
+  "A Battle Tower run keeps the trainer it has lined up for you next, even if you win a badge in the middle of the run.":
+    'Bieg w Battle Tower trzyma trenera, którego już dla Ciebie wybrał, nawet gdy w trakcie biegu zdobędziesz odznakę.',
+  "A gym opening, its TMs, and Professor Oak's word on your Pokédex are each told on their own, so one that can't be told never keeps the others from you.":
+    'Otwarcie sali, jej TM-y i słowo Profesora Oaka o Twoim Pokédexie przychodzą każde osobno, więc jedno, którego nie da się powiedzieć, nie zatrzymuje już pozostałych.',
   // 0.87.0
   "Once you're the Champion, Team Rocket returns for one last plot across Kanto, their boss waiting for you at the end.":
     'Gdy zostaniesz Mistrzem, Zespół R wraca z ostatnim planem w Kanto, a na jego końcu czeka na Ciebie ich szef.',

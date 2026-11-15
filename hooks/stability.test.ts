@@ -1,7 +1,7 @@
 import { test, expect } from '../tests/kit.ts'
 import { HOUR, PANE, run, startedWith } from '../tests/helpers.ts'
 import { xpAt } from './levels.js'
-import { single } from './play/ticking.js'
+import { single, steps } from './play/ticking.js'
 import { checkTiredness } from './play/growth.js'
 import { listBackups } from './backups.js'
 import { noteFile } from './play/spawning.js'
@@ -50,6 +50,35 @@ test("a periodic job still running when its turn comes again is left to finish, 
   } finally {
     S.tick = was
   }
+})
+
+test('a step of a job that throws is logged and the ones after it still run, in order', async () => {
+  const logs: string[] = []
+  const $ = { ui: { log: (line: string) => logs.push(line) } }
+  const done: string[] = []
+  await steps(
+    $,
+    () => void done.push('first'),
+    async () => {
+      done.push('second')
+      throw new Error('step two broke partway')
+    },
+    async () => void done.push('third'),
+    () => {
+      throw new Error('step four broke at once')
+    },
+    () => void done.push('last'),
+  )
+  // Every step ran, in the order given, and neither failure took the ones behind it
+  expect(done).toEqual(['first', 'second', 'third', 'last'])
+  expect(logs).toEqual(['pokemon: step two broke partway', 'pokemon: step four broke at once'])
+  // A step that answers no promise is awaited all the same, so the order holds
+  const order: string[] = []
+  await steps($, () => order.push('a'), async () => {
+    await Promise.resolve()
+    order.push('b')
+  })
+  expect(order).toEqual(['a', 'b'])
 })
 
 test("the context's fill draws the mon's card again only as it reaches a new ten, the pane with it", async () => {
@@ -103,7 +132,9 @@ test('the backups listed read again only the files written since, a restore read
     [dir + '/recent-1.json']: { text: backup(1000, 'eevee'), mtimeMs: 1000 },
   }
   let reads = 0
+  let now = 1000000
   const $ = {
+    clock: { now: async () => now },
     env: { get: async (name: string) => (name === 'USERPROFILE' ? 'C:/listing' : null) },
     fs: {
       exists: async () => true,
@@ -128,6 +159,19 @@ test('the backups listed read again only the files written since, a restore read
   const whole = (await listBackups($, true)).slots
   expect(reads).toBe(5)
   expect(whole[0].data.dex).toEqual({})
+  // A file that has only just been written is read again rather than remembered: every open
+  // session writes these, and one written twice inside its time's resolution keeps both
+  files[dir + '/recent-0.json'] = { text: backup(4000, 'gengar'), mtimeMs: now - 500 }
+  await listed()
+  const after = reads
+  await listed()
+  expect(reads).toBe(after + 1)
+  // Once it has stood still a while, it is remembered as the others are
+  now += 10000
+  await listed()
+  const settled = reads
+  await listed()
+  expect(reads).toBe(settled)
 })
 
 test('a file read or edited is noted for git, a network path never', () => {

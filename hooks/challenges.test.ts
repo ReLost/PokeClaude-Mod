@@ -1,6 +1,6 @@
 import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, BAND, quickTools, startedWith, toastsOf } from '../tests/helpers.ts'
-import { finalForm, rematchOf, TOWER_STAGE, TOWER_TRAINERS, towerOf, towerTrainer } from './challenges.js'
+import { faceKeyAt, faceOf, finalForm, rematchOf, TOWER_STAGE, TOWER_TRAINERS, towerOf, towerTrainer } from './challenges.js'
 import { GYMS, leagueOf } from './gyms.js'
 import { xpAt } from './levels.js'
 import { S } from './state.js'
@@ -61,6 +61,35 @@ test("the Tower brings the faces you beat for its first battles, its own trainer
       before = face
     }
   }
+})
+
+test('the face a run has at hand is the one it keeps, however many badges are won meanwhile', () => {
+  const two = GYMS.slice(0, 2)
+  const all = [...GYMS, ...leagueOf('charmander')]
+  // A run just begun, with two badges to its name: seed 1 gives Misty for the first battle
+  const face = faceKeyAt({ seed: 1 }, 0, two)
+  expect(face).toBe('misty')
+  // The chain worked out afresh with every badge won would give someone else entirely
+  expect(faceKeyAt({ seed: 1 }, 0, all)).toBe('bruno')
+  const run = towerOf({ run: { seed: 1, start: 30, streak: 0, face } }).run
+  expect(run.face).toBe('misty')
+  // Six more badges and the Plateau beaten: the battle at hand is still with Misty
+  expect(faceOf(run, 0, all).key).toBe('misty')
+  expect(towerTrainer(run, 0, all).portraits[0]).toBe('misty')
+  // And the next one, settled as this is won, is never the one just met
+  expect(faceKeyAt(run, 1, all, run.face)).not.toBe('misty')
+})
+
+test('a run saved before the face was written down keeps the one its chain was giving', () => {
+  const two = GYMS.slice(0, 2)
+  const all = [...GYMS, ...leagueOf('charmander')]
+  const old = towerOf({ run: { seed: 1, start: 30, streak: 0 } }).run
+  expect(old.face).toBeUndefined()
+  // Adopted with the badges it was played with, it takes the face the chain was already giving
+  const adopted = { ...old, face: faceOf(old, 0, two).key }
+  expect(adopted.face).toBe('misty')
+  // And from then on that face holds, as a run begun with it does
+  expect(faceOf(adopted, 0, all).key).toBe('misty')
 })
 
 test('the Tower as saved: sound counts kept, a broken run dropped', () => {
