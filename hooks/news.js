@@ -6,6 +6,12 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.89.1',
+    items: [
+      "The README shows how to install the mod from GitHub, the way that brings each new version: Professor Oak tells of it, and its button installs it.",
+    ],
+  },
+  {
     version: '0.89.0',
     items: [
       "What's new marks the version you had before an update with a gold line, so all that came since stands above it; /pokemon news all marks it too.",

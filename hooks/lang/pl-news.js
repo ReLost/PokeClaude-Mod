@@ -1,6 +1,9 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.89.1
+  "The README shows how to install the mod from GitHub, the way that brings each new version: Professor Oak tells of it, and its button installs it.":
+    'README pokazuje, jak zainstalować moda z GitHuba, czyli tak, żeby przychodziła każda nowa wersja: Profesor Oak o niej mówi, a jego przycisk ją instaluje.',
   // 0.89.0
   "What's new marks the version you had before an update with a gold line, so all that came since stands above it; /pokemon news all marks it too.":
     'Co nowego zaznacza złotą linią wersję, którą miałeś przed aktualizacją, więc wszystko, co przyszło od tamtej pory, stoi nad nią; /pokemon news all też ją zaznacza.',

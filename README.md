@@ -8,9 +8,14 @@ everything Claude does, grows with your work, and sets out with you across Kanto
 </div>
 
 ```bash
-claude plugin marketplace add <path to this folder>
+claude plugin marketplace add https://github.com/ReLost/pokeclaude-mod.git
 claude plugin install pokeclaude-mod@local-mods
 ```
+
+The repository is private for now, so git needs your GitHub login once: `git ls-remote
+https://github.com/ReLost/pokeclaude-mod.git` asks for it. Installed this way the mod comes
+with its [updates](#updates). To work on it from a clone of your own instead, see
+[Hack on it](docs/HACKING.md).
 
 Then start a session: Professor Oak welcomes you and helps you pick your partner. In the
 terminal the band says the same in words, a line each: how to play, the difficulty, your name
