@@ -28,7 +28,7 @@ what to start with.
 > }
 > ```
 
-[Why you'll keep it on](#why-youll-keep-it-on) · [Gameplay](#gameplay) · [Three ways to play](#three-ways-to-play) · [Kanto](#a-journey-through-kanto) · [Commands](#commands) · [Requirements](#requirements) · [Learn more](#learn-more) · [Credits](#credits)
+[Why you'll keep it on](#why-youll-keep-it-on) · [Gameplay](#gameplay) · [Three ways to play](#three-ways-to-play) · [Kanto](#a-journey-through-kanto) · [Commands](#commands) · [Updates](#updates) · [Requirements](#requirements) · [Learn more](#learn-more) · [Credits](#credits)
 
 ## Why you'll keep it on
 
@@ -474,7 +474,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `year` | Your year so far, in review |
 | `trainer` | Your Trainer level, your XP, and what each level opens |
 | `look [roll\|boy\|girl]` | Make your trainer in a tab of its own on the desktop, and keep up to six looks as presets; outfits earned add choices. Elsewhere `look roll` rolls a new look of the same gender, keeping the one before as a preset while there's room, and `look boy` or `look girl` picks the gender |
-| `news`, `news all` | What the latest update added, or every update; in the terminal a toast tells an update once |
+| `news`, `news all` | What the latest update added, or every update, a gold line marking the version you had before; in the terminal a toast tells an update once |
 | `backup`, `restore [backup]`, `check` | Back up the save into `~/.claude/pokeclaude-mod-backups`, bring a backup back, or look the save over: its mons, its Pokédex, and its backups. The Settings tab's Save section does the same with buttons, a Restore asking a Yes first, and each new version of the mod first keeps the save as it was, as `before-<version>` |
 
 <details>
@@ -500,9 +500,26 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `wander`, `emoji`, `size`, `monsize`, `images`, `motion` | How the mon moves and how it is drawn; `monsize large\|big\|medium\|small` caps how big it grows on the desktop (medium by default) |
 | `pane`, `width [n]`, `width auto` | Move the mon to a pane beside the transcript, and set its width, or let it fit the mon |
 | `sync` | The same mon in every open session |
+| `update`, `updates` | Look for a new version of the mod now and install it, for the next start of Claude Code; and whether Professor Oak tells you of each new version. See [Updates](#updates) |
 | Ctrl+X Ctrl+A | Collapse or expand the band (Claude Code's own binding) |
 
 </details>
+
+## Updates
+
+Installed from a marketplace, the mod looks once a day for a newer version, a few minutes after
+a session starts, and Professor Oak tells you of it once, with a button that installs it through
+Claude Code; it comes with the next start of Claude Code, or `/reload-plugins` brings it at once,
+and the What's new tab then marks with a gold line the version you had before. `/pokemon update`
+looks and installs right away, and the Settings tab's Updates section shows the version you
+have, a newer one with its button, and whether Professor Oak tells you of new versions
+(`/pokemon updates`).
+
+Claude Code can also update the mod by itself: run `/plugin`, open Marketplaces, pick the mod's
+marketplace, and choose Enable auto-update. A marketplace other than Anthropic's doesn't update
+by itself unless you do; once it does, the mod leaves updating to it and Professor Oak stays
+quiet. A mod run from a folder of your own, as while you work on it, is always as new as that
+folder and looks for nothing.
 
 ## Requirements
 

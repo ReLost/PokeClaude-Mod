@@ -5,6 +5,7 @@
 // kept by play/league.js.
 
 import { buddyNamed, callBuddy } from '../buddy.js'
+import { refusesBall } from './buddying.js'
 import { displayName } from '../names.js'
 import { TICK_MS } from '../constants.js'
 import { BADGE_SIZE, badgeSvg, bigLeaderSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
@@ -336,10 +337,12 @@ function bestSwitch() {
 const BACK_OFFER_MS = 10 * 60 * 1000
 const runGoesOn = (run) => (run === 'league' ? S.league.next > 0 : run === 'tower' ? Boolean(S.tower.run) : false)
 // What of a battle's start is missing now and fit to come back: the mon on show, or null, and
-// the buddies, one shown in its place back as a buddy once the mon is
+// the buddies, one shown in its place back as a buddy once the mon is; the welcome's Pikachu on
+// show walks out by itself as the mon comes back, so it isn't asked for
 const missing = ({ mon, buddies }) => {
   const back = mon !== S.mon && switchable(mon) ? mon : null
-  return { mon: back, buddies: buddies.filter((name) => !buddyNamed(name) && switchable(name) && (name !== S.mon || back !== null)) }
+  const walksBack = (name) => back !== null && name === S.mon && refusesBall(name)
+  return { mon: back, buddies: buddies.filter((name) => !buddyNamed(name) && switchable(name) && (name !== S.mon || back !== null) && !walksBack(name)) }
 }
 export function stepBattleBack($) {
   const before = S.battleBefore

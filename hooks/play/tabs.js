@@ -25,7 +25,7 @@ import { plotSvg } from '../garden-art.js'
 import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { GYMS, foeFor, LEAGUE_OPENS_AT, nextGym, titled } from '../gyms.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
-import { NEWS, newsText } from '../news.js'
+import { beforeAt, beforeLabel, NEWS, newsText } from '../news.js'
 import { andList, diaryLines, diplomaLine, monCard, settingsText } from '../texts.js'
 import { challengeView } from './challenges.js'
 import { favoriteOf, newSpecies, yearLines, yearText, yearTitle, yearView } from '../yearly.js'
@@ -427,15 +427,20 @@ export function registerTabs(on) {
     return debugCorner(elements, e, lookScreen(elements))
   })
 
-  // What the latest updates added, newest first, a version's bullets under it, and a dim line
-  // pointing to /pokemon news all for the older ones
+  // What the latest updates added, newest first, a version's bullets under it, a gold line over
+  // the version you had before the update, and a dim line pointing to /pokemon news all for the
+  // older ones
   on('ui.render', { component: 'Pane', requestId: NEWS_PANE_ID }, async ($, e, next) => {
     await readTab($, e.requestId)
     const { Box, Text } = $.ui.resolve(e)
-    if (e.surface !== 'desktop') return Text({ children: [newsText()] })
+    if (e.surface !== 'desktop') return Text({ children: [newsText(NEWS, S.newsBefore)] })
     const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), ...n.items.map((item) => Text({ children: ['• ' + t(item)] }))] })
+    const shown = NEWS.slice(0, NEWS_SHOWN)
+    const entries = shown.map(entry)
+    const at = beforeAt(shown, S.newsBefore)
+    if (at >= 0) entries.splice(at, 0, sectionBreak({ Box, Text }, beforeLabel(S.newsBefore), e.props.bodyColumns - 2, FRAME_GOLD))
     const older = NEWS.length > NEWS_SHOWN ? [Text({ dimColor: true, children: [t('/pokemon news all lists the older ones too.')] })] : []
-    return debugCorner({ Box, Text }, e, Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [Text({ bold: true, children: [t("What's new")] }), ...NEWS.slice(0, NEWS_SHOWN).map(entry), ...older] }))
+    return debugCorner({ Box, Text }, e, Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [Text({ bold: true, children: [t("What's new")] }), ...entries, ...older] }))
   })
 
   // Every setting, a row each with its buttons; in the terminal the list /pokemon settings gives
@@ -645,7 +650,7 @@ export function registerTabs(on) {
           Box({ flexDirection: 'column', children: [...monCard(picked.key, await bagNow($)), ...diaryLines(picked.key, dex), ...(typeof story === 'string' ? [story] : [])].map((line) => Text({ children: [line] })) }),
           buttonsClient(elements, 'box-actions', [
             picked.key === S.mon ? { key: 'box-show-' + picked.key, label: t('On show'), dimColor: true } : { key: 'box-show-' + picked.key, label: t('Show'), variant: 'primary' },
-            ...(isOpen('buddies') ? [{ key: 'box-buddy-' + picked.key, label: buddyNamed(picked.key) ? t('Unbuddy') : t('Buddy') }] : []),
+            ...(isOpen('buddies') || buddyNamed(picked.key) ? [{ key: 'box-buddy-' + picked.key, label: buddyNamed(picked.key) ? t('Unbuddy') : t('Buddy') }] : []),
             ...(picked.key !== S.mon && !buddyNamed(picked.key) && !S.cozy ? [{ key: 'box-party-' + picked.key, label: inParty(picked.key) ? t('➖ Party') : t('➕ Party') }] : []),
             ...(picked.key !== S.mon && !S.cozy ? [{ key: 'box-trade-' + picked.key, label: t('🔁 Trade') }] : []),
           ].map((b) => ({ ...b, frame: FRAME_GREY }))),

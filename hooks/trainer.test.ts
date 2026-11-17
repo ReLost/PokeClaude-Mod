@@ -532,10 +532,14 @@ test("five clicks on the empty spot under the starters' buttons bring Pikachu to
   const drawn = textOf(await view.drawn())
   expect(drawn).toContain('✨ Thunder Shock')
   expect(drawn).toContain('Electric')
+  // Professor Oak wonders where it came from, and that it doesn't care for its ball
+  expect(drawn).toContain('Where did that Pikachu come from?')
   // Under the three, in a row of its own
   expect(JSON.stringify(await view.drawn({ in: 'starters' }))).not.toContain('starter-pick-pikachu')
   await view.press({ key: 'starter-pick-pikachu', in: 'starter-secret-pick-button' })
   expect(saved.mon).toBe('pikachu')
+  // Marked as the welcome's own, which won't go back in its ball
+  expect(saved.stats.pikachu.wilful).toBe(true)
 })
 
 test('a walk comes only while the band has the rows for it, and ends as the band loses them', () => {
@@ -810,6 +814,8 @@ test('a trainer named Ash overslept the three: Professor Oak says they are gone,
   expect(JSON.stringify(await view.drawn())).not.toContain('◌')
   await view.press({ key: 'starter-pick-pikachu', in: 'starter-secret-pick' })
   expect(saved.mon).toBe('pikachu')
+  // The one left is the welcome's own too
+  expect(saved.stats.pikachu.wilful).toBe(true)
 })
 
 test('an Ash is told he overslept in the language picked, Polish too', { timeoutMs: 60000 }, async ($, on) => {

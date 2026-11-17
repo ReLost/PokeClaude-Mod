@@ -675,6 +675,12 @@ export function nodesOf(tree) {
   return nodes
 }
 export const propsOf = (node) => node.props ?? node
+// The mod's own tree in what a surface draws, the engine's own parts beside it
+export function modTree(tree) {
+  const mine = nodesOf(tree).find((n) => n.part?.plugin === 'pokeclaude-mod')
+  if (!mine) throw new Error("The drawn tree has no node marked part.plugin pokeclaude-mod, as the engine marks the mod's own")
+  return mine
+}
 // The row layer holding the spot that presses press, sized 40 columns, and the column at
 // the middle of that spot
 export async function spotFor(view, press: string) {

@@ -37,6 +37,7 @@ import { loadHidden } from './errands.js'
 import { storyOf } from '../story.js'
 import { focusOf } from '../focus.js'
 import { tellKeyItems } from './keynews.js'
+import { isVersion } from '../news.js'
 import { loadLook } from './looking.js'
 import { claimHatch, hatchStale } from './hatching.js'
 import { dueEvolution } from '../records.js'
@@ -135,6 +136,7 @@ export async function loadSave($) {
   S.cozyAutos = cozyAutosOf(await $.store.get(COZY_AUTOS))
   S.bugsOn = (await $.store.get('bugs')) !== false
   S.weatherOn = (await $.store.get('weather')) !== false
+  S.updateNotes = (await $.store.get('updateNotes')) !== false
   S.eventsOn = (await $.store.get('events')) !== false
   const birthday = await $.store.get('birthday')
   S.birthday = Array.isArray(birthday) && birthday.length === 2 ? birthday : null
@@ -195,6 +197,8 @@ export async function loadSave($) {
   S.tutorial = (await $.store.get('tutorial')) === true
   S.oakNews = oakNewsLoaded(await $.store.get('oakNews'))
   S.guided = (await $.store.get('guided')) === true
+  const before = await $.store.get('newsBefore')
+  S.newsBefore = isVersion(before) ? before : null
   const seen = await $.store.get('tipsSeen')
   S.tipsSeen = Array.isArray(seen) ? seen : []
   // Key items earned with no session to tell them, told; a save meeting this for the first

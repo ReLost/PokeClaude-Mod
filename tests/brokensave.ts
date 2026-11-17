@@ -15,7 +15,7 @@ export const KEYS = [
   'stats', 'streak', 'sync', 'tipsSeen', 'toolsSeen', 'toolTotals', 'fullMoon', 'rematches', 'tower', 'challengesTold', 'trainer', 'trainerId', 'trainerLook', 'trainerWalks', 'looksTried', 'optionsSeen', 'rocketMotto', 'elsewhere', 'lookPresets', 'outfitsTold', 'turnsTotal', 'tutorial', 'unlocked', 'variant',
   'wander', 'weather', 'week', 'wildAt', 'year', 'yearShown', 'autoCatch', 'autoFeed',
   'gyms', 'league', 'tradesOut', 'tradesIn', 'buddyBonds', 'buddyGift', 'buddyNoted', 'buddyTaught', 'oakNews', 'guided', 'travelOpen', 'keysTold', 'loreTold', 'bagMoved', 'versionSeen',
-  'autoGarden', 'garden', 'gymOpenTold', 'newsSeen', 'probe', 'showAll', 'stoneButton', 'trainerLevel',
+  'autoGarden', 'garden', 'gymOpenTold', 'newsSeen', 'newsBefore', 'versionBefore', 'updateCheck', 'updateTold', 'updateNotes', 'updateCheckClaim', 'probe', 'showAll', 'stoneButton', 'trainerLevel',
   'released', 'route', 'kantoMap', 'tour', 'roadBlock', 'bicycle', 'masterBall', 'errands', 'story', 'toasts', 'focus', 'todayOpen', 'settingsFolded', 'dexTypesOpen', 'mapLegendOpen', 'cardOpen', 'cardSeen', 'cardTapped', 'legendLuck', 'legendHinted', 'dexLegendsOpen', 'legendTrail', 'dexShow', 'heatDay', 'rainDay', 'focusDay', 'heatDayClaim', 'rainDayClaim', 'focusDayClaim', 'birdsDue', 'legendRest', 'language', 'trip', 'agentTypes', 'travelTold', 'giftOpened', 'storyFight', 'fishAt', 'sessions', 'restoredAt', 'cozyLevels', 'streakClaim', 'gardenClaim', 'levelClaim', 'oakCall', 'oakCallClaim', 'dexRated', 'dexRatedClaim', 'oakNotes', 'friends', 'friendVisits', 'eventGiftYears', 'eventSeenYears', 'eggsWaiting', 'cozyAutos', 'errandsHidden',
 ]
 const WRONG = [null, 'garbage', 7, [], { a: 1 }]

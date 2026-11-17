@@ -304,6 +304,23 @@ test('a buddy switched in for a gym battle is offered back as a buddy once it is
   expect(saved.buddies).toEqual(['squirtle'])
 })
 
+test("the welcome's Pikachu, a buddy sent into a gym battle, walks back out by itself as the mon on show comes back, nothing locked asked", { timeoutMs: 120000 }, async ($, on) => {
+  const stats = { squirtle: { xp: xpAt(22), food: FULL, happiness: FULL }, pikachu: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true, wilful: true } }
+  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 22, { stats, buddies: ['pikachu'], mode: 'trainer', trainerLevel: 5, gyms: { brock: { at: 1, mon: 'squirtle' } } })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  await run($, 'gym')
+  await clock.advance(5000)
+  await run($, 'pikachu')
+  expect(saved.mon).toBe('pikachu')
+  expect(saved.buddies).toEqual([])
+  await workUntil($, clock, () => Boolean(saved.gyms?.misty))
+  for (let k = 0; k < 20 && !JSON.stringify(await pane.drawn()).includes('↩ Back to Squirtle'); k++) await clock.advance(1000)
+  await pane.press({ key: 'gym-back', in: 'gym-next' })
+  expect(saved.mon).toBe('squirtle')
+  expect(saved.buddies).toEqual(['pikachu'])
+  expect(toasts.join(' ')).not.toContain('🔒')
+})
+
 test("the Gyms tab shows the next leader's team, a mon seen before with its level and one not seen yet as a shadow", async ($, on) => {
   await gymReady($, on, 'squirtle', 20, { dex: { geodude: { seen: 1 } } })
   const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })

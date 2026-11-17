@@ -17,7 +17,7 @@ import { panesChanged } from './panes.js'
 import { keepCaught } from './battling.js'
 import { applyMode } from './modes.js'
 import { note } from './journaling.js'
-import { saveMon } from './saving.js'
+import { saveMon, saveRecords } from './saving.js'
 import { askBirthday, birthdayCommand } from './spawning.js'
 import { tip } from './tips.js'
 import { nameReply, saveTrainerName, trainerNameOf } from './trainer.js'
@@ -177,6 +177,8 @@ const choosable = (name) =>
 export async function chooseStarter($, name) {
   if (!S.choosing) return { text: t('You chose your partner already. /pokemon box lists your mons.') }
   if (!choosable(name)) return { text: chooseHint() }
+  // The welcome's Pikachu, found by the taps or left for an Ash, never Free or Cozy mode's pick
+  const wilful = name === SECRET_STARTER && !anyPartner()
   // Chosen from here on, so a second press while this one saves finds the partner chosen
   S.choosing = false
   // Free and Cozy mode keep the welcome's choice of how the features open
@@ -192,6 +194,11 @@ export async function chooseStarter($, name) {
   await $.store.set('variant', S.variant)
   await keepCaught($, { mon: name, key: name, variant: 'default' })
   await saveMon($)
+  // Marked on its own record, so a Pikachu met later is any other mon
+  if (wilful) {
+    S.stats[name] = { ...S.stats[name], wilful: true }
+    await saveRecords($, [name])
+  }
   // Cozy mode's short welcome asks for no birthday; /pokemon birthday saves one any time
   await askBirthday($, !S.birthday && !S.cozy)
   note($, 'catch', t('You chose {name} as your partner', { name: displayName(name) }), name)

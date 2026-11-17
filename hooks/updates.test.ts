@@ -1,0 +1,232 @@
+import { test, expect } from '../tests/kit.ts'
+import { oakSaid, run, startedWith, toastsOf } from '../tests/helpers.ts'
+import { mount } from '../tests/desktop.ts'
+import { dayKey } from './journal.js'
+import { installOf } from './play/claudecode.js'
+
+// The mod as Claude Code installs it from a marketplace, Claude Code's record of it, and that
+// marketplace's own copy
+const HOME = 'C:\\Users\\ash\\.claude'
+const ROOT = HOME + '\\plugins\\cache\\local-mods\\pokeclaude-mod\\0.88.0'
+const CLONE = HOME + '\\plugins\\marketplaces\\local-mods'
+const LOCAL = 'C:\\Users\\ash\\AppData\\Local'
+const DESKTOP_CLAUDE = LOCAL + '\\Claude-Data\\claude_app\\claude-code\\2.1.325\\build1\\claude.exe'
+const slashed = (path: string) => path.replaceAll('\\', '/')
+const SAVE = () => ({ mon: 'pikachu', mode: 'trainer', debug: true, stats: { pikachu: { xp: 125, caught: true } } })
+// A few minutes past the start, so the day's look is due, and a minute on for the next look
+const START_WAIT_MS = 6 * 60 * 1000
+const MINUTE_MS = 61 * 1000
+const LISTING = JSON.stringify({ name: 'local-mods', plugins: [{ name: 'pokeclaude-mod', source: './' }] })
+const RECORDS = slashed(HOME) + '/plugins/installed_plugins.json'
+
+// A marketplace cloned from git, or a folder, as known_marketplaces.json has it, its newest
+// version as given, and Claude Code's record of the install at 0.88.0 or as given. Each command
+// run is kept: git answers for the clone's remote, and Claude Code's update moves its record on
+// to the newest, unless it skips it or fails, or there's no `claude` on the PATH.
+function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false, recorded = '0.88.0', recordedAt = ROOT, claudeFails = false, skips = false, noClaude = false } = {}) {
+  const ran: string[][] = []
+  const record = (version: string, at = recordedAt) => JSON.stringify({ version: 2, plugins: { 'pokeclaude-mod@local-mods': [{ scope: 'user', installPath: at, version }] } })
+  const files: Record<string, string> = {
+    [slashed(HOME) + '/plugins/known_marketplaces.json']: JSON.stringify({
+      'local-mods': { source: folder ? { source: 'directory', path: CLONE } : { source: 'github', repo: 'trainer/pokeclaude-mod' }, installLocation: CLONE, ...(autoUpdate ? { autoUpdate: true } : {}) },
+    }),
+    [RECORDS]: record(recorded),
+    [slashed(ROOT) + '/.claude-plugin/plugin.json']: JSON.stringify({ name: 'pokeclaude-mod', version: '0.88.0' }),
+    [slashed(CLONE) + '/.claude-plugin/marketplace.json']: LISTING,
+    ...(folder ? { [slashed(CLONE) + '/.claude-plugin/plugin.json']: JSON.stringify({ name: 'pokeclaude-mod', version: newest }) } : {}),
+  }
+  const dirs: Record<string, string[]> = {
+    [slashed(LOCAL) + '/Claude-Data']: ['claude_app'],
+    [slashed(LOCAL) + '/Claude-Data/claude_app/claude-code']: ['2.1.325'],
+    [slashed(LOCAL) + '/Claude-Data/claude_app/claude-code/2.1.325']: ['build1'],
+  }
+  on('fs.read', ($, e, next) => (slashed(e.path) in files ? { value: files[slashed(e.path)] } : next(e)))
+  on('fs.list', ($, e, next) => (slashed(e.path) in dirs ? { value: dirs[slashed(e.path)].map((name) => ({ name, kind: 'dir', size: 0, mtimeMs: 0, isLink: false })) } : next(e)))
+  on('fs.exists', ($, e, next) => (slashed(e.path) === slashed(DESKTOP_CLAUDE) ? { value: true } : next(e)))
+  on('process.run', ($, e) => {
+    ran.push([...e.argv])
+    const ok = (stdout = '') => ({ value: { exitCode: 0, stdout, stderr: '' } })
+    if (e.argv[0] === 'git') {
+      if (e.argv.includes('symbolic-ref')) return ok('main\n')
+      if (e.argv.includes('FETCH_HEAD:.claude-plugin/marketplace.json')) return ok(LISTING)
+      if (e.argv.includes('FETCH_HEAD:.claude-plugin/plugin.json')) return ok(JSON.stringify({ name: 'pokeclaude-mod', version: newest }))
+      return ok()
+    }
+    if (noClaude && e.argv[0] === 'cmd') return { value: { exitCode: 9009, stdout: '', stderr: "'claude' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n" } }
+    const args = e.argv.slice(e.argv.findIndex((arg) => arg === 'claude' || arg.endsWith('claude.exe')) + 1)
+    if (args[0] === 'plugin' && claudeFails) return { value: { exitCode: 1, stdout: '', stderr: 'Plugin not found\nmore' } }
+    if (args[0] === 'plugin' && args[1] === 'update' && skips) return ok('✔ Skipped — pokeclaude-mod stays at 0.88.0. Version ' + newest + ' needs a newer Claude Code\n')
+    if (args[0] === 'plugin' && args[1] === 'update') files[RECORDS] = record(newest)
+    return ok()
+  })
+  return { ran, files, record }
+}
+
+test('an install from a marketplace is told apart from a mod run from its own folder', () => {
+  expect(installOf(ROOT)).toEqual({ home: 'C:/Users/ash/.claude', marketplace: 'local-mods', plugin: 'pokeclaude-mod' })
+  expect(installOf('/home/ash/.claude/plugins/cache/local-mods/pokeclaude-mod/0.88.0/')).toEqual({ home: '/home/ash/.claude', marketplace: 'local-mods', plugin: 'pokeclaude-mod' })
+  expect(installOf('C:\\Users\\ash\\.claude\\mods\\pokeclaude-mod')).toBeNull()
+})
+
+test('once a day the marketplace is looked at through git, and Professor Oak tells of a newer version once, its button installing it', { timeoutMs: 120000 }, async ($, on) => {
+  const { ran } = marketplace(on)
+  const saved: Record<string, any> = SAVE()
+  const { clock } = await startedWith($, on, saved, 0)
+  expect(await run($, 'installed ' + ROOT)).toBe('Taken as installed from the local-mods marketplace, version 0.88.0.')
+  // Not while the session starts
+  await clock.advance(MINUTE_MS)
+  expect(ran).toEqual([])
+  await clock.advance(START_WAIT_MS)
+  // The clone's remote read, git kept to the clone and never asking for credentials, its checkout left as it was
+  const fetch = ran.find((argv) => argv.includes('fetch'))
+  expect(fetch).toEqual(['git', '-C', 'C:/Users/ash/.claude/plugins/marketplaces/local-mods', 'fetch', '--quiet', 'origin', 'main'])
+  expect(ran.some((argv) => argv.includes('FETCH_HEAD:.claude-plugin/plugin.json'))).toBe(true)
+  expect(ran.some((argv) => argv.includes('pull') || argv.includes('merge') || argv.includes('checkout'))).toBe(false)
+  expect(saved.updateCheck).toEqual({ day: dayKey(0), latest: '9.0.0' })
+  const told = (saved) => oakSaid(saved).filter((said) => said.startsWith('A new PokéClaude Mod is out, version 9.0.0!')).length
+  await clock.advance(2000)
+  expect(told(saved)).toBe(1)
+  expect(saved.updateTold).toBe('9.0.0')
+  // Looked at once a day, told once a version
+  const looks = ran.length
+  await clock.advance(MINUTE_MS)
+  expect(ran.length).toBe(looks)
+  saved.updateCheck = { day: dayKey(-24 * 60 * 60 * 1000), latest: '9.0.0' }
+  await clock.advance(MINUTE_MS)
+  expect(ran.length).toBeGreaterThan(looks)
+  await clock.advance(2000)
+  expect(told(saved)).toBe(1)
+  // The button: the marketplace refreshed, the mod updated through Claude Code in its scope, and the news gone
+  ran.length = 0
+  expect(await run($, 'update')).toBe('PokéClaude Mod 9.0.0 is installed! It comes with the next start of Claude Code, or /reload-plugins brings it now.')
+  const claude = ran.filter((argv) => argv.includes('claude')).map((argv) => argv.slice(argv.indexOf('claude')))
+  expect(claude).toEqual([['claude', 'plugin', 'marketplace', 'update', 'local-mods'], ['claude', 'plugin', 'update', 'pokeclaude-mod@local-mods', '--scope', 'user']])
+  ran.length = 0
+  expect(await run($, 'update')).toContain('9.0.0 is installed!')
+  expect(ran.filter((argv) => argv.includes('claude'))).toEqual([])
+})
+
+test("an update Claude Code skips is told as kept, not as installed, by Claude Code's own record", async ($, on) => {
+  marketplace(on, { skips: true })
+  await startedWith($, on, SAVE(), 0)
+  await run($, 'installed ' + ROOT)
+  expect(await run($, 'update')).toBe('Claude Code kept PokéClaude Mod at version 0.88.0: ✔ Skipped — pokeclaude-mod stays at 0.88.0. Version 9.0.0 needs a newer Claude Code')
+})
+
+test('a version another session or /plugin installed is known from Claude Code\'s record: no news, no second install', { timeoutMs: 120000 }, async ($, on) => {
+  const { ran } = marketplace(on, { recorded: '9.0.0' })
+  const saved: Record<string, any> = SAVE()
+  const { clock } = await startedWith($, on, saved, 0)
+  await run($, 'installed ' + ROOT)
+  await clock.advance(START_WAIT_MS)
+  await clock.advance(2000)
+  expect(saved.updateTold).toBeUndefined()
+  expect(JSON.stringify(await (await mount($, 'settings', 'Settings', 80)).drawn())).toContain('PokéClaude Mod 9.0.0 is installed!')
+  ran.length = 0
+  expect(await run($, 'update')).toContain('9.0.0 is installed!')
+  expect(ran.filter((argv) => argv.includes('claude'))).toEqual([])
+})
+
+test("on Windows Claude Code's command runs through cmd, and one that fails says every way to try again", async ($, on) => {
+  const { ran } = marketplace(on, { claudeFails: true })
+  await startedWith($, on, SAVE(), 0, { OS: 'Windows_NT' })
+  await run($, 'installed ' + ROOT)
+  expect(await run($, 'update')).toBe("Couldn't update from here (Plugin not found). /pokemon update tries again; /plugin, then Marketplaces, local-mods, and Update marketplace does it too, as does claude plugin update pokeclaude-mod@local-mods in a terminal.")
+  expect(ran.find((argv) => argv.includes('claude'))).toEqual(['cmd', '/d', '/s', '/c', 'claude', 'plugin', 'marketplace', 'update', 'local-mods'])
+})
+
+test("with no `claude` a terminal finds, the desktop app's own Claude Code runs the update", async ($, on) => {
+  const { ran } = marketplace(on, { noClaude: true })
+  await startedWith($, on, SAVE(), 0, { OS: 'Windows_NT', LOCALAPPDATA: LOCAL })
+  await run($, 'installed ' + ROOT)
+  expect(await run($, 'update')).toContain('9.0.0 is installed!')
+  expect(ran.filter((argv) => argv[0] === DESKTOP_CLAUDE).map((argv) => argv.slice(1, 3))).toEqual([['plugin', 'marketplace'], ['plugin', 'update']])
+})
+
+test('an update says it started, and a second press while it runs waits for the first', async ($, on) => {
+  const { ran } = marketplace(on)
+  const toasts = toastsOf(on)
+  await startedWith($, on, SAVE(), 0)
+  await run($, 'installed ' + ROOT)
+  const [first, second] = await Promise.all([run($, 'update'), run($, 'update')])
+  expect(first).toContain('9.0.0 is installed!')
+  expect(second).toBe('PokéClaude Mod is updating already, and says so once it is done.')
+  expect(toasts).toContain('Installing PokéClaude Mod 9.0.0…')
+  expect(ran.filter((argv) => argv.includes('update') && argv.includes('pokeclaude-mod@local-mods'))).toHaveLength(1)
+})
+
+test('a marketplace that updates by itself is left to it: no daily look, no news, and Settings says so', { timeoutMs: 120000 }, async ($, on) => {
+  const { ran } = marketplace(on, { autoUpdate: true })
+  const saved: Record<string, any> = SAVE()
+  const { clock } = await startedWith($, on, saved, 0)
+  await run($, 'installed ' + ROOT)
+  await clock.advance(START_WAIT_MS)
+  expect(ran.filter((argv) => argv[0] === 'git')).toEqual([])
+  expect(saved.updateCheck).toBeUndefined()
+  const drawn = JSON.stringify(await (await mount($, 'settings', 'Settings', 80)).drawn())
+  expect(drawn).toContain('UPDATES')
+  expect(drawn).toContain('Auto-update is on')
+  expect(drawn).not.toContain('Looked for once a day')
+})
+
+test('with Oak told not to, here or in another session, a newer version brings no news, and Settings shows it with its button, found by a search too', { timeoutMs: 120000 }, async ($, on) => {
+  const { ran } = marketplace(on)
+  const saved: Record<string, any> = SAVE()
+  const { clock } = await startedWith($, on, saved, 0)
+  await run($, 'installed ' + ROOT)
+  // Turned off by another session, as the store has it
+  saved.updateNotes = false
+  await clock.advance(START_WAIT_MS)
+  expect(saved.updateCheck.latest).toBe('9.0.0')
+  await clock.advance(2000)
+  expect(saved.updateTold).toBeUndefined()
+  expect(oakSaid(saved).some((said) => said.startsWith('A new PokéClaude Mod'))).toBe(false)
+  const settings = await mount($, 'settings', 'Settings', 80)
+  const drawn = JSON.stringify(await settings.drawn())
+  expect(drawn).toContain('UPDATES')
+  expect(drawn).toContain('Version 0.88.0')
+  expect(drawn).toContain('Version 9.0.0 is out!')
+  expect(drawn).toContain('⬇ Update to 9.0.0')
+  expect(drawn).toContain('To have it update by itself: /plugin, then Marketplaces, local-mods, and Enable auto-update.')
+  expect(drawn).toContain('Tell me of new versions')
+  // Its button installs it, as /pokemon update does
+  await settings.press({ key: 'update-now', in: 'settings-update' })
+  expect(ran.some((argv) => argv.includes('update') && argv.includes('pokeclaude-mod@local-mods'))).toBe(true)
+  expect(JSON.stringify(await settings.drawn())).toContain('PokéClaude Mod 9.0.0 is installed!')
+})
+
+test('an update passes while the mon is enjoying a pet, as it changes nothing the pet is about', async ($, on) => {
+  marketplace(on)
+  await startedWith($, on, SAVE(), 0)
+  await run($, 'installed ' + ROOT)
+  await run($, 'pet')
+  expect(await run($, 'update')).toContain('9.0.0 is installed!')
+})
+
+test("a folder's marketplace is read from the folder, with nothing newer saying so, and one without the mod saying that", async ($, on) => {
+  const { ran } = marketplace(on, { folder: true, newest: '0.88.0' })
+  await startedWith($, on, SAVE(), 0)
+  await run($, 'installed ' + ROOT)
+  expect(await run($, 'update')).toBe('You have the newest PokéClaude Mod, version 0.88.0.')
+  expect(ran.some((argv) => argv[0] === 'git' || argv.includes('claude'))).toBe(false)
+  await run($, 'installed ' + HOME + '/plugins/cache/local-mods/other-mod/0.88.0')
+  expect(await run($, 'update')).toBe("Couldn't find PokéClaude Mod's version in the local-mods marketplace.")
+})
+
+test('a mod run from its own folder looks for no updates, and Settings has no Updates section', { timeoutMs: 120000 }, async ($, on) => {
+  const { ran } = marketplace(on)
+  const { clock } = await startedWith($, on, SAVE(), 0)
+  await clock.advance(START_WAIT_MS)
+  expect(ran.filter((argv) => argv[0] === 'git' || argv.includes('claude'))).toEqual([])
+  expect(await run($, 'update')).toBe('This PokéClaude Mod runs from its own folder, so it is always as new as that folder.')
+  expect(await run($, 'updates')).toBe('Professor Oak keeps new versions to himself.')
+  expect(JSON.stringify(await (await mount($, 'settings', 'Settings', 80)).drawn())).not.toContain('UPDATES')
+})
+
+test("Claude Code's record found as the plugin's one entry when its folder reads otherwise, its scope kept for the update", async ($, on) => {
+  const { ran } = marketplace(on, { recordedAt: HOME + '/plugins/cache/local-mods/pokeclaude-mod/0.87.0' })
+  await startedWith($, on, SAVE(), 0)
+  await run($, 'installed ' + ROOT)
+  expect(await run($, 'update')).toContain('9.0.0 is installed!')
+  expect(ran.some((argv) => argv.slice(-2).join(' ') === '--scope user')).toBe(true)
+})

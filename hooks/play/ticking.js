@@ -45,6 +45,7 @@ import { refreshLook } from './looking.js'
 import { rateDex } from './oakreports.js'
 import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
 import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
+import { lookForUpdate } from './updates.js'
 
 // How often the Settings tab's draw timings are drawn again, while a measure runs
 const PERF_REDRAW_TICKS = 5000 / TICK_MS
@@ -168,6 +169,7 @@ export function tick($) {
     if (S.tick % SYNC_TICKS === 0) single($, 'buddies', () => syncBuddies($))
     if (S.tick % PARTY_SYNC_TICKS === 0) single($, 'party', () => syncParty($))
     if (S.tick % BACKUP_TICKS === 0) single($, 'backup', () => backUpWhenDue($))
+    if (S.tick % BACKUP_TICKS === 0 && S.update.install && !S.choosing) single($, 'updates', () => lookForUpdate($))
     // The beat, the mark the other sessions see this one alive by, never waits on the neglect
     // checks after it, which run one at a time on their own
     if (S.tick % BEAT_TICKS === 0)

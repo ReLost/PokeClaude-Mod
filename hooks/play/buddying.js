@@ -23,6 +23,8 @@ import { tip } from './tips.js'
 import { logOnce } from './errors.js'
 import { bySurface } from '../surface.js'
 import { t } from '../i18n.js'
+import { SECRET_STARTER } from '../starters.js'
+import { oakExplains } from './lore.js'
 
 export const PET_LINES = ['loves it', 'wiggles happily', 'leans into your hand', 'does a little hop', 'looks very pleased']
 
@@ -68,16 +70,41 @@ export async function buddyCommand($, wanted) {
   if (levelOf(wanted) < BUDDY_LEVEL) return { text: t("{name} needs to be Lv. {need} to be a buddy. It's Lv. {level}.", { name: nameOf(wanted), need: BUDDY_LEVEL, level: levelOf(wanted) }) }
   // At work for a subagent, it's out already, and comes beside the mon once that's done
   if (S.crew.some((m) => m.mon === wanted && m.endAt === null)) return { text: t("{name} is working for a subagent. It can be a buddy once that's done.", { name: nameOf(wanted) }) }
-  // A buddy is one of the party, taking a place of its own, and one picked joins the picks; a
-  // party picking itself makes room by its last, but for five buddies
-  await loadPartyPicks($)
-  const party = partyList()
-  const full = S.partyPicks ? !party.includes(wanted) && party.length >= CREW_SIZE : S.buddies.length >= CREW_SIZE
-  if (full) return { text: t('Your party is full at {size}, and a buddy is one of it. /pokemon party remove <mon> makes room.', { size: CREW_SIZE }) }
-  if (S.partyPicks && !S.partyPicks.includes(wanted)) await $.store.set('partyPicks', (S.partyPicks = [...S.partyPicks, wanted]))
-  await addBuddy($, wanted)
+  if (!(await joinAsBuddy($, wanted))) return { text: t('Your party is full at {size}, and a buddy is one of it. /pokemon party remove <mon> makes room.', { size: CREW_SIZE }) }
   if (!S.paneShown) return { text: t('{name} comes out to keep {mon} company in the Pokémon pane, which /pokemon pane opens.', { name: nameOf(wanted), mon: nameOf(S.mon) }) }
   return { text: t('{name} comes out to keep {mon} company.', { name: nameOf(wanted), mon: nameOf(S.mon) }) }
+}
+
+// A buddy is one of the party, taking a place of its own, and one picked joins the picks; a
+// party picking itself makes room by its last, but for five buddies. Whether it had room.
+async function joinAsBuddy($, name) {
+  await loadPartyPicks($)
+  const party = partyList()
+  const full = S.partyPicks ? !party.includes(name) && party.length >= CREW_SIZE : S.buddies.length >= CREW_SIZE
+  if (full) return false
+  if (S.partyPicks && !S.partyPicks.includes(name)) await $.store.set('partyPicks', (S.partyPicks = [...S.partyPicks, name]))
+  await addBuddy($, name)
+  return true
+}
+
+// Whether a mon is the welcome's Pikachu, marked on its own record as it was chosen
+export const isWilful = (name) => name === SECRET_STARTER && S.stats[name]?.wilful === true
+
+// In Trainer mode the welcome's Pikachu won't go back in its ball for another mon on show. A
+// fainted or healing one, or one at work for a subagent, goes as any mon does, and evolved it is
+// a Raichu like any other.
+export const refusesBall = (name) =>
+  S.trainerMode && isWilful(name) && inBox(name) && !isGone(name) && !isFainted(name) && !isHealing(name) && !S.crew.some((m) => m.mon === name && m.endAt === null)
+
+// It walks out beside the new mon as a buddy instead, whatever its level or the Trainer level,
+// Professor Oak saying a word of it the first time. Its words, or null when the party is full
+// and it goes back in its ball after all.
+export async function walksOut($, name) {
+  if (!(await joinAsBuddy($, name))) return null
+  oakExplains($, 'wilful').catch((err) => logOnce($, err))
+  const vars = { name: nameOf(name), mon: nameOf(S.mon) }
+  if (!S.paneShown) return t("{name} won't go back in its Poké Ball! It walks beside {mon} in the Pokémon pane instead, which /pokemon pane opens.", vars)
+  return t("{name} won't go back in its Poké Ball! It walks beside {mon} instead.", vars)
 }
 
 // The buddies picked, as saved for every session. A save from before there could be

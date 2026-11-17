@@ -390,6 +390,8 @@ test('a new version of the mod keeps the save as it stood before it, for good, o
   const { files, saved } = await startedWith($, on, { store, version: '0.78.0' })
   expect(read(files, 'before-0.78.0')).toEqual({ at: NOON, data: before })
   expect(saved.versionSeen).toBe('0.78.0')
+  // The version run before, for What's new to mark
+  expect(saved.versionBefore).toBe('0.77.0')
   expect(await run($, 'restore')).toContain('before-0.78.0, 2026-10-27 12:00: Haunter Lv. 27')
 })
 

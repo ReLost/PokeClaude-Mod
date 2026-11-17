@@ -13,6 +13,7 @@ import { backupLine, backupsText, orList } from '../texts.js'
 import { fleeWild } from './battling.js'
 import { syncBuddies } from './buddying.js'
 import { cardsDir } from './photo.js'
+import { isWindows } from './host.js'
 import { loadSave, settleShown } from './loading.js'
 import { leavePane, openPane, PANE_ID } from './panes.js'
 import { freshen, holdRecords, releaseRecords } from './saving.js'
@@ -163,7 +164,7 @@ export async function cardPngCommand($) {
   const page = await saveCard($, true)
   if (!page) return noHome()
   const png = page.replace(/\.html$/, '.png')
-  const windows = (await $.env.get('OS')) === 'Windows_NT'
+  const windows = await isWindows($)
   const native = (path) => (windows ? path.replaceAll('/', '\\') : path)
   const started = await $.clock.now()
   for (const browser of await browsersOf($, windows)) {
@@ -259,7 +260,7 @@ export async function openFolderReply($, dir, none) {
 // Windows, or for a folder the shell's own window, open on macOS, and xdg-open elsewhere
 export async function openOnHost($, path, folder = false) {
   // A path on a drive letter is Windows, whatever the environment tells
-  const windows = /^[A-Za-z]:[\\/]/.test(path) || (await $.env.get('OS')) === 'Windows_NT'
+  const windows = /^[A-Za-z]:[\\/]/.test(path) || (await isWindows($))
   if (windows && folder) return $.process.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', showFolderScript(path.replaceAll('/', '\\'))], { timeoutMs: 15000 })
   if (windows) return $.process.run(['rundll32', 'url.dll,FileProtocolHandler', path.replaceAll('/', '\\')])
   const { stdout } = await $.process.run(['uname', '-s'])

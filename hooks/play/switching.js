@@ -16,6 +16,7 @@ import { inBox, isFainted, isGone } from '../status.js'
 import { dropEvolution } from './evolving.js'
 import { fleeWild } from './battling.js'
 import { endTrainerBattle } from './gyms.js'
+import { refusesBall, walksOut } from './buddying.js'
 import { fetchWithin, roomToFetch } from './fetching.js'
 import { panesChanged } from './panes.js'
 import { freshen, saveMon, saveRecords } from './saving.js'
@@ -72,6 +73,14 @@ export async function switchTo($, asked, { save = true } = {}) {
   clampX()
   if (save) await saveMon($)
   await keepVariantEarned($)
+}
+
+// Another mon put on show, the welcome's Pikachu walking out beside it rather than back in its
+// ball: the words for that, or null when nothing refused
+export async function showInstead($, asked) {
+  const left = asked !== S.mon && refusesBall(S.mon) ? S.mon : null
+  await switchTo($, asked)
+  return left ? walksOut($, left) : null
 }
 
 // The mon on show as the mode has it: in Trainer mode one from the box, a guest or a mon with no

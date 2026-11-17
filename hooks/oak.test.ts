@@ -220,6 +220,14 @@ test('Professor Oak tells what a special mon or a Bug is, and in Cozy mode only 
 // Haunter on show at Lv. 27, with a box of a Snorlax at Lv. 35 and a Pidgey at Lv. 31
 const BUDDY_BOX = { ...STATS, snorlax: { xp: 35 ** 3, caught: true }, pidgey: { xp: 31 ** 3, caught: true } }
 
+test("the welcome's Pikachu out by itself is no buddy picked: Professor Oak still offers the first one", async ($, on) => {
+  const stats = { ...structuredClone(BUDDY_BOX), pikachu: { xp: 40 ** 3, caught: true, wilful: true } }
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', buddies: ['pikachu'], stats })
+  await mount($, 'pokemon', 'Pokémon')
+  await clock.advance(TRAINER_CHECK_MS)
+  expect(saved.oakNews).toEqual(['lore:buddy:snorlax'])
+})
+
 test("Professor Oak offers the box's highest level mon as the first buddy, his button making it one", async ($, on) => {
   const { saved, clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, stats: structuredClone(BUDDY_BOX) })
   const view = await mount($, 'pokemon', 'Pokémon')

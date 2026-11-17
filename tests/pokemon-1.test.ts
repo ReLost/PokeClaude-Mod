@@ -201,7 +201,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
   expect(await help()).not.toContain('Debug')
   saved.debug = true
   const lines = await help()
-  expect(lines.slice(0, 24)).toEqual([
+  expect(lines.slice(0, 25)).toEqual([
     'Usage: /pokemon <option>',
     '',
     'Debug',
@@ -216,6 +216,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
     '  play [kind|game]                A buddy comes to play with the mon now, or over for a spar, gift, race, feed, cheer, comfort, or greet, or to play ball, float, hide, splash, spark, steam, storm, bloom, smoke, mind, kite, slide, tower, flutter, or wrestle, or two come to play tag, circle, or triangle',
     '  uncatch <mon> [mon…]            Release mons from the box to the bin, and have the Pokédex forget they were caught, seen only',
     '  met <mon> <YYYY-MM-DD>          Set the day you met a mon, for its anniversary',
+    '  installed [folder]              Take the mod as installed at that folder, as Claude Code installs it from a marketplace, so its updates are looked for; with no folder, as it runs',
     "  anniversary [mon]               Show the mon's anniversary now, the named one's, or with journey your journey's, with nothing kept",
     '  trainerlevel <n>                Set the Trainer level, each level up to it told as if reached; never under what your XP counts',
     "  present [event]                 Wrap an event's present now, the one on unless you name another",
@@ -227,7 +228,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
     '  debug                           Turn debug off',
     '',
   ])
-  expect(lines[24]).toBe('Pick')
+  expect(lines[25]).toBe('Pick')
 })
 
 test('/pokemon charmander draws Charmander', async ($, on) => {

@@ -426,9 +426,9 @@ export function debugCorner({ Box, Text }, e, tree) {
 }
 
 // A dim rule across the pane, columns wide, and a section's title under it, so the section
-// reads apart from what is above it
-export const sectionBreak = ({ Box, Text }, title, columns) =>
-  Box({ flexDirection: 'column', children: [Text({ dimColor: true, wrap: 'truncate', children: ['─'.repeat(Math.max(1, columns))] }), Text({ bold: true, children: [title] })] })
+// reads apart from what is above it; given a color, both in it
+export const sectionBreak = ({ Box, Text }, title, columns, color = null) =>
+  Box({ flexDirection: 'column', children: [Text({ ...(color ? { color } : { dimColor: true }), wrap: 'truncate', children: ['─'.repeat(Math.max(1, columns))] }), Text({ bold: true, ...(color ? { color } : {}), children: [title] })] })
 
 // A grid of pictures, across to a row: each cell an entry's picture over its lines. A row
 // has one spot layer over it, which shows the alt of the cell under the pointer and takes a

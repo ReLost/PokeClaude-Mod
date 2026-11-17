@@ -4,6 +4,8 @@
 // gone wrong can't push every good copy out in one busy day. $.fs can't delete a file, so
 // each slot is a fixed file written over.
 
+import { isVersion } from './news.js'
+
 const RECENT_SLOTS = 10
 // A session started sooner than this after the newest backup makes no new one
 export const SESSION_GAP_MS = 60 * 60 * 1000
@@ -177,22 +179,29 @@ export function backupsLoaded() {
 // A backup kept for good before a version of the mod first runs, before-<version>, the save
 // as it stood, before the version reads it, so a version that goes wrong can be undone however
 // many backups come after; the version is the one the mod's plugin.json gives
-const VERSION = /^\d+\.\d+\.\d+$/
-async function modVersion($) {
+// The version a plugin.json's text gives, or null
+export function manifestVersion(text) {
   try {
-    const { version } = JSON.parse(await $.fs.read($.plugin.root + '/.claude-plugin/plugin.json'))
-    return VERSION.test(version) ? version : null
+    const { version } = JSON.parse(text)
+    return isVersion(version) ? version : null
   } catch {
     return null
   }
 }
+// The mod's version, as its plugin.json at its folder, or another's given, says
+export async function modVersion($, root = $.plugin.root) {
+  return manifestVersion(await $.fs.read(root + '/.claude-plugin/plugin.json').catch(() => ''))
+}
 export async function backUpForVersion($) {
   const version = await modVersion($)
-  if (!version || (await $.store.get('versionSeen')) === version) return
+  const seen = await $.store.get('versionSeen')
+  if (!version || seen === version) return
   // A backup before this version made already holds the save from before it: kept as it is
   const dir = await backupDir($)
   const file = dir + '/before-' + version + '.json'
   if (dir && !(await $.fs.exists(file))) await $.fs.write(file, JSON.stringify({ at: await $.clock.now(), data: await snapshot($) }, null, 2))
+  // The version run before, which What's new marks once this one's news is told
+  if (typeof seen === 'string') await $.store.set('versionBefore', seen)
   await $.store.set('versionSeen', version)
 }
 
@@ -221,7 +230,7 @@ const RESTORING_STALE_MS = 60 * 1000
 export const restoringOf = (saved, now) => typeof saved?.restoring === 'number' && Math.abs(now - saved.restoring) < RESTORING_STALE_MS
 const KEPT_ON_RESTORE = [
   'trainerId', 'giftCode', 'redeemed', 'giftOpened', 'unlocked', 'masterBall', 'kudosOpened', 'friendVisits', 'bonds', 'buddyGift', 'tradesIn', 'buddyTaught',
-  'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY, 'oakNotes', 'dexRated', 'oakCall', 'archive', 'month', 'callRuns', 'rivalLetter', 'oakMixup', 'oakQuiz', 'legendFan', 'lostLetter', 'remembered', 'awayTold', 'levelYears', 'grandparents', 'journeyStart', 'journeyCelebrated', 'language', 'optionsSeen',
+  'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY, 'oakNotes', 'dexRated', 'oakCall', 'archive', 'month', 'callRuns', 'rivalLetter', 'oakMixup', 'oakQuiz', 'legendFan', 'lostLetter', 'remembered', 'awayTold', 'levelYears', 'grandparents', 'journeyStart', 'journeyCelebrated', 'language', 'optionsSeen', 'updateTold', 'updateCheck',
 ]
 
 // Put the backup in slot back as the save, every key it lacks dropped, once the save as it

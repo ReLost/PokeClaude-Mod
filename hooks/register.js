@@ -48,6 +48,7 @@ import { checkNeglect } from './play/health.js'
 import { syncBuddies } from './play/buddying.js'
 import { tendGarden, waterGarden } from './play/garden.js'
 import { newsForDesktop, newsInTerminal, newsOnDesktop } from './play/news.js'
+import { knowUpdates } from './play/updates.js'
 import { oakAloud } from './play/guide.js'
 import { rollMissingLook } from './play/looking.js'
 import { inTerminal, readSurfaces, seenOn } from './surface.js'
@@ -301,6 +302,8 @@ export function register(on) {
     await moveOldBackups($).catch((err) => logOnce($, err))
     await backUp($, { gapMs: SESSION_GAP_MS }).catch((err) => logOnce($, err))
     await backUpForVersion($).catch((err) => logOnce($, err))
+    // Known before the save loads, as Oak's news of a new version is kept only while it is newer
+    await knowUpdates($).catch((err) => logOnce($, err))
     await loadSave($)
     // Registered before the save was read, in English; again in the language it picks
     if (S.language !== 'en') await registerCommand($)

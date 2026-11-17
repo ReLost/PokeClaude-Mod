@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { compareVersions, LATEST_NEWS, NEWS } from './news.js'
+import { compareVersions, LATEST_NEWS, NEWS, newsText } from './news.js'
 import { dayKey } from './journal.js'
 import { ACHIEVEMENTS, CARD_KEYS, CARD_WATCH_KEYS, cardHtml, RIBBONS, trainerStats, typeMedals } from './card.js'
 import { BUGS, DEX, mergedDexEntry } from './dex.js'
@@ -14,7 +14,7 @@ import { cardRoom } from './play/bandfit.js'
 import { drawScene } from './band.js'
 import { bandZoom } from './layout.js'
 import { svgNow } from './paint.js'
-import { clickSpot, nodesOf, propsOf, run, spotFor } from '../tests/helpers.ts'
+import { clickSpot, modTree, nodesOf, propsOf, run, spotFor } from '../tests/helpers.ts'
 import { clientIn, mount, startedWith, STATS, textOf } from '../tests/desktop.ts'
 
 const MAP = 'Map of Kanto'
@@ -151,7 +151,8 @@ test('⇩ Band moves the mon to the band above the prompt, and the band\'s ⇧ P
   expect(back.props.buttons).toEqual([{ key: 'to-pane', label: '⇧', tip: 'Pane', tipBelow: true, plain: true }])
   // It stands at the band's right end, past the mon and its meters
   const tree = await band.drawn()
-  const right = (tree.props?.children ?? tree.children).at(-1)
+  const mine = modTree(tree)
+  const right = (mine.props?.children ?? mine.children).at(-1)
   const last = (right.props?.children ?? right.children).at(-1)
   expect(last.type === 'Client' && (last.key ?? propsOf(last).key)).toBe('to-pane')
   opened.length = 0
@@ -1111,6 +1112,43 @@ test("What's new opens in front once after an update, and /pokemon news again an
   await mount($, 'pokemon', 'Pokémon')
   expect(await run($, 'news')).toContain('• ' + NEWS[0].items[0])
   expect(opened.filter((id) => id === 'whatsnew')).toHaveLength(2)
+})
+
+test("What's new marks the version you had before the update with a gold line, kept till the next update, and /pokemon news all with a line of text", async ($, on) => {
+  const before = NEWS[2].version
+  const { saved } = await startedWith($, on, { newsSeen: before, pane: true })
+  expect(saved.newsBefore).toBe(before)
+  const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
+  const label = 'Your version before: ' + before
+  expect(drawn).toContain(label)
+  expect(drawn).toContain('"color":"warning"')
+  // Under what came after it, over its own entry
+  expect(drawn.indexOf(label)).toBeGreaterThan(drawn.indexOf('"' + NEWS[1].version + '"'))
+  expect(drawn.indexOf(label)).toBeLessThan(drawn.indexOf('"' + before + '"'))
+  const text = await run($, 'news all')
+  expect(text.indexOf('── ' + label + ' ──')).toBeGreaterThan(text.indexOf(NEWS[1].version + '\n'))
+  expect(text.indexOf('── ' + label + ' ──')).toBeLessThan(text.indexOf(before + '\n'))
+  expect(await run($, 'news')).not.toContain(label)
+})
+
+test("What's new marks the version last run when it brought no news of its own, past the news last seen", async ($, on) => {
+  const { saved } = await startedWith($, on, { newsSeen: NEWS[2].version, versionBefore: NEWS[1].version, pane: true })
+  expect(saved.newsBefore).toBe(NEWS[1].version)
+  const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
+  const label = 'Your version before: ' + NEWS[1].version
+  expect(drawn.indexOf(label)).toBeGreaterThan(drawn.indexOf('"' + NEWS[0].version + '"'))
+  expect(drawn.indexOf(label)).toBeLessThan(drawn.indexOf('"' + NEWS[1].version + '"'))
+})
+
+test("What's new keeps the line in a later session, under every update shown when yours is older, and draws none without one", async ($, on) => {
+  const { saved } = await startedWith($, on, { newsSeen: LATEST_NEWS, newsBefore: '0.1.0', pane: true })
+  expect(saved.newsBefore).toBe('0.1.0')
+  const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
+  expect(drawn).toContain('Your version before: 0.1.0')
+  const shown = NEWS.filter((n) => drawn.includes('"' + n.version + '"'))
+  expect(shown.length).toBeGreaterThan(1)
+  expect(drawn.indexOf('Your version before')).toBeGreaterThan(drawn.indexOf('"' + shown.at(-1).version + '"'))
+  expect(newsText(NEWS, null)).not.toContain('Your version before')
 })
 
 test("What's new stays shut once seen, and for a save still choosing its partner", async ($, on) => {

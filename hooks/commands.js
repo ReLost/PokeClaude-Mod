@@ -19,7 +19,7 @@ import { t } from './i18n.js'
 const WAITS_FOR_EVOLUTION = ['pet', 'feed', 'sleep', 'attack', 'release', 'catch', 'new', 'use']
 // While it eats a berry or enjoys a pet, only the commands that just show something, or set
 // focus or the toasts, run, so nothing changes the record the berry or pet is about to fill
-const SHOWS_ONLY = ['', 'list', 'help', 'stats', 'box', 'party', 'moves', 'dex', 'focus', 'toasts', 'settings', 'bag', 'journal', 'gyms', 'year', 'map', 'card', 'friend', 'news', 'oak']
+const SHOWS_ONLY = ['', 'list', 'help', 'stats', 'box', 'party', 'moves', 'dex', 'focus', 'toasts', 'settings', 'bag', 'journal', 'gyms', 'year', 'map', 'card', 'friend', 'news', 'oak', 'update']
 // The settings change nothing the berry or the pet is about to fill
 const isSetting = (verb) => SETTINGS.some(([usage]) => usage.split(' ')[0] === verb)
 export const waitsForCare = (asked) =>

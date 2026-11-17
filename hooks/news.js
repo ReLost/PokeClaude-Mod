@@ -6,6 +6,14 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.89.0',
+    items: [
+      "What's new marks the version you had before an update with a gold line, so all that came since stands above it; /pokemon news all marks it too.",
+      "Installed from a marketplace, the mod looks once a day for a newer version, and Professor Oak tells you of it once, with a button that installs it for the next start of Claude Code. /pokemon update looks and installs at once.",
+      "For a mod installed from a marketplace, Settings has an Updates section: the version you have, a newer one with its button, whether Claude Code updates the mod by itself or how to have it do so, and whether Professor Oak tells you of new versions.",
+    ],
+  },
+  {
     version: '0.88.0',
     items: [
       "The Trainer Card has a Work rhythm section: this month against the one before, the turns of each month as bars, the hours and the days of the week you mostly work in, how long a day of work runs, how the tool calls went, the tokens, and the day you reached each Trainer level.",
@@ -521,7 +529,24 @@ export function compareVersions(a, b) {
   return 0
 }
 
+// Whether a value is a version of the mod, like 0.88.1, as its plugin.json gives them
+export const isVersion = (v) => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v)
+
+// Where the line marking the version you had before the update stands among the entries: above
+// the first as old as it, or under them all when every one is newer; -1 with none to mark
+export function beforeAt(entries, before) {
+  if (!before) return -1
+  const at = entries.findIndex((n) => compareVersions(n.version, before) <= 0)
+  return at < 0 ? entries.length : at
+}
+export const beforeLabel = (before) => t('Your version before: {version}', { version: before })
+
 // The entries as the terminal says them, every one unless given fewer, as /pokemon news says the
-// latest and /pokemon news all every one
-export const newsText = (entries = NEWS) => t("What's new") + ':\n' + entries.map((n) => n.version + '\n' + n.items.map((item) => '  • ' + t(item)).join('\n')).join('\n')
+// latest and /pokemon news all every one, given the version you had before marked
+export function newsText(entries = NEWS, before = null) {
+  const lines = entries.map((n) => n.version + '\n' + n.items.map((item) => '  • ' + t(item)).join('\n'))
+  const at = beforeAt(entries, before)
+  if (at >= 0) lines.splice(at, 0, '── ' + beforeLabel(before) + ' ──')
+  return t("What's new") + ':\n' + lines.join('\n')
+}
 export const latestNewsText = () => newsText(NEWS.slice(0, 1)) + '\n' + t('/pokemon news all lists every update.')

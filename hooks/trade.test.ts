@@ -108,6 +108,12 @@ test('a mon brought in that evolves by trade goes on show and evolves, keeping i
   expect(await run($, 'trade import ' + code)).toBe('That mon came in already.')
 })
 
+test("a mon brought in that evolves by trade goes on show, the welcome's Pikachu walking out beside it rather than back in its ball", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved } = await trader($, on, { mode: 'trainer', stats: { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL, wilful: true } } })
+  expect(await run($, 'trade import ' + tradeCode(KADABRA))).toContain("Pikachu won't go back in its Poké Ball! It walks beside Spoony")
+  expect(saved.buddies).toEqual(['pikachu'])
+})
+
 test("a mon that doesn't evolve by trade joins the box, and one of a kind you have already is turned away", { timeoutMs: 60000 }, async ($, on) => {
   const { saved } = await trader($, on, { stats: { abra: { xp: xpAt(10), caught: true } } })
   expect(await run($, 'trade ' + tradeCode({ ...KADABRA, mon: 'abra', nickname: null, learned: [] }))).toBe('You have Abra already, and your box holds one of each kind. Trade or release yours first.')

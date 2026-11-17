@@ -299,6 +299,8 @@ export const PL_TOASTS = {
   "{name} needs to be Lv. {need} to be a buddy. It's Lv. {level}.": '{name} musi mieć Lv. {need}, żeby być buddy. Ma Lv. {level}.',
   "{name} is working for a subagent. It can be a buddy once that's done.": '{name} pracuje dla subagenta. Może zostać buddy, gdy skończy.',
   'Your party is full at {size}, and a buddy is one of it. /pokemon party remove <mon> makes room.': 'Twoja drużyna jest pełna ({size}), a buddy też się do niej liczy. /pokemon party remove <mon> robi miejsce.',
+  "{name} won't go back in its Poké Ball! It walks beside {mon} instead.": '{name} nie chce wrócić do Poké Balla! Zamiast tego idzie obok {mon}.',
+  "{name} won't go back in its Poké Ball! It walks beside {mon} in the Pokémon pane instead, which /pokemon pane opens.": '{name} nie chce wrócić do Poké Balla! Zamiast tego idzie obok {mon} w panelu Pokémon (otwiera go /pokemon pane).',
   '{name} comes out to keep {mon} company.': '{name} wychodzi dotrzymać towarzystwa {mon}.',
   '{name} comes out to keep {mon} company in the Pokémon pane, which /pokemon pane opens.': '{name} wychodzi dotrzymać towarzystwa {mon} w panelu Pokémon (otwiera go /pokemon pane).',
   'A buddy walks in a row of its own, earns a tenth of the XP your mon does, and now and then comes over to play.':

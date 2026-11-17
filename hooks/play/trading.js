@@ -26,7 +26,7 @@ import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { freshen, markDex, saveRecords } from './saving.js'
 import { forgetBonds } from './buddyvisits.js'
-import { switchTo } from './switching.js'
+import { showInstead } from './switching.js'
 import { trainerNameOf } from './trainer.js'
 import { t } from '../i18n.js'
 
@@ -201,11 +201,12 @@ async function importMon($, words) {
     const held = hasRunAway(evolves.into) ? t('your {mon} {held}', { mon: into, held: RAN_AWAY_HELD }) : t('you have {mon} already', { mon: into })
     return { text: arrived + t(' It would evolve in a trade, but {held}, so it joined your box as it is.', { held }) }
   }
-  await switchTo($, mon)
+  const refused = await showInstead($, mon)
+  const also = refused ? ' ' + refused : ''
   // Busy now, it evolves once free, as its record owes it
-  if (S.attack || S.food) return { text: arrived + t(' It evolves in the trade as soon as it is free.') }
+  if (S.attack || S.food) return { text: arrived + t(' It evolves in the trade as soon as it is free.') + also }
   const evolving = await evolveCommand($, evolves.into, { traded: true })
-  return { text: arrived + ' ' + evolving.text }
+  return { text: arrived + ' ' + evolving.text + also }
 }
 
 // The evolution a mon coming in a trade takes, unless its evolved kind is owned already

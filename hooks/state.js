@@ -427,6 +427,8 @@ export const S = {
   // The clicks on the empty spot under the starters' buttons, and whether they brought Pikachu
   secretTaps: 0,
   secretStarter: false,
+  // The version you had before the latest update, which What's new marks with a line, or null
+  newsBefore: null,
   // The trainer's look as made, or null before any is, and the looks kept as presets
   look: null,
   lookPresets: [],
@@ -500,6 +502,10 @@ export const S = {
   bugsOn: true,
   // Whether the scene draws the sky and the rain, as weather.js has them
   weatherOn: true,
+  // Whether Professor Oak tells of a new version of the mod, and what this session knows of
+  // updates, as play/updates.js has it
+  updateNotes: true,
+  update: { install: null, own: null, latest: null, autoUpdate: false, installed: null, busy: false },
   // Whether the calendar's events, as events.js has them, are on
   eventsOn: true,
   // Your birthday as /pokemon birthday saved it, [month, day], or null

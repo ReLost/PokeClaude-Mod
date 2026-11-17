@@ -17,6 +17,7 @@ import { keyNews, keyNewsOf } from './keynews.js'
 import { withArticle } from './bag.js'
 import { loreOf } from './lore.js'
 import { LEGEND_AHEAD, legendAheadOf } from './legendnews.js'
+import { UPDATE_NEWS, updateNewsOf } from './updates.js'
 import { AWAY_NEWS } from './awayback.js'
 import { LEVEL_YEAR_NEWS } from './anniversary.js'
 import { RATED_AT, reportNewsOf, sampleReports } from './oakreports.js'
@@ -170,6 +171,7 @@ const oakOf = (news) => {
   if (news.startsWith('mixup')) return mixupNewsOf(news)
   if (news.startsWith('quiz')) return quizNewsOf(news)
   if (news.startsWith(LEGEND_AHEAD)) return legendAheadOf(news)
+  if (news.startsWith(UPDATE_NEWS)) return updateNewsOf(news)
   if (news.startsWith(REWARDS_NEWS)) return rewardsOf(news)
   if (news.startsWith(UNLOCK_NEWS)) return Object.hasOwn(UNLOCKS, news.slice(UNLOCK_NEWS.length)) ? resolved(UNLOCKS[news.slice(UNLOCK_NEWS.length)]) : null
   return keyNewsOf(news) ?? milestoneOf(news)

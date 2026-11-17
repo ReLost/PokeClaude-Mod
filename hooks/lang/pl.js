@@ -136,6 +136,10 @@ export const PL = {
   'Ride the Bicycle once a 15-day streak brings it: on, wild mons come every 15 to 30 minutes of work; off, every 20 to 40':
     'Jazda na rowerze, gdy przyniesie go seria 15 dni: włączona, dzikie mony co 15–30 minut pracy; wyłączona, co 20–40',
   'A fainted mon is lost for good': 'Omdlały mon przepada na zawsze',
+  'Professor Oak tells you once of each new version of the mod, with a button installing it, unless its marketplace updates by itself':
+    'Profesor Oak mówi raz o każdej nowej wersji moda, z przyciskiem, który ją instaluje, chyba że jego marketplace aktualizuje się sam',
+  'Look for a new version of the mod now and install it, for the next start of Claude Code; a mod run from its own folder has none':
+    'Sprawdź od razu, czy jest nowa wersja moda, i zainstaluj ją na następne uruchomienie Claude Code; mod działający z własnego folderu jej nie ma',
 
   // Settings: the words of the choices
   all: 'wszystkie',
@@ -210,6 +214,9 @@ export const PL = {
     'Ash! Nareszcie jesteś… Obawiam się, że zaspałeś. Inni trenerzy przyszli o świcie i wszystkie trzy Pokémony już poszły. Nie zostało dla Ciebie nic.',
   '...Well. Now that I think of it, there is one more. It is a little wilful, and it does not care for its Poké Ball, but it is yours if you want it.':
     '…No cóż. Jak tak teraz myślę, został jeszcze jeden. Jest trochę uparty i nie znosi swojego Poké Balla, ale jest Twój, jeśli zechcesz.',
+  // The taps that found Pikachu
+  'Oh? Where did that Pikachu come from? It must have slipped out of its Poké Ball again. It is a little wilful, and it does not care for its ball, but it seems to have taken a liking to you. It is yours if you want it.':
+    'Hm? A skąd tu się wziął ten Pikachu? Pewnie znowu wymknął się ze swojego Poké Balla. Jest trochę uparty i nie znosi swojego balla, ale chyba Cię polubił. Jest Twój, jeśli zechcesz.',
   'Hello there! Welcome to the world of Pokémon! My name is Oak, and I have three Pokémon for you. Your partner will work beside you, grow with your work, and meet wild mons along the way. First, how would you like to play? You can change it any time in Settings.':
     'Cześć! Witaj w świecie Pokémonów! Nazywam się Oak i mam dla Ciebie trzy Pokémony. Twój partner będzie pracować obok Ciebie, rosnąć razem z Twoją pracą i spotykać po drodze dzikie mony. Najpierw: jak chcesz grać? Możesz to zmienić w każdej chwili w Ustawieniach.',
   'First, what is your name? It goes on your Trainer Card.': 'Jak masz na imię? Trafi na Twoją Kartę Trenera.',
@@ -241,6 +248,14 @@ export const PL = {
   '🔔 In another session ({folder}), a battle: {trainer}': '🔔 W innej sesji ({folder}) trwa walka: {trainer}',
   '🔔 In another session ({folder}): a wild {mon} (Lv. {level})': '🔔 W innej sesji ({folder}): dziki {mon} (Lv. {level})',
   'BIRTHDAY': 'URODZINY',
+  'UPDATES': 'AKTUALIZACJE',
+  'Tell me of new versions': 'Mów o nowych wersjach',
+  'Version {version}': 'Wersja {version}',
+  'Version {version} is out!': 'Wyszła wersja {version}!',
+  '⬇ Update to {version}': '⬇ Aktualizuj do {version}',
+  'Looked for once a day; none newer so far.': 'Sprawdzane raz dziennie; na razie nie ma nowszej.',
+  'Auto-update is on: a new version comes by itself at the next start of Claude Code.': 'Auto-update jest włączony: nowa wersja przyjdzie sama przy następnym uruchomieniu Claude Code.',
+  'To have it update by itself: /plugin, then Marketplaces, {marketplace}, and Enable auto-update.': 'Żeby aktualizował się sam: /plugin, potem Marketplaces, {marketplace} i Enable auto-update.',
   "No birthday saved. From the day before to the day after there's a party, and a present for you.": 'Brak zapisanych urodzin. Od dnia przed do dnia po jest impreza i prezent dla Ciebie.',
   'To get into the Pokémon mood, a short soundtrack full of memories to play in the background:': 'Żeby lepiej poczuć klimat Pokémon, puść w tle krótki soundtrack pełen wspomnień:',
   'Your name': 'Twoje imię',

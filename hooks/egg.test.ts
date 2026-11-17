@@ -1,4 +1,5 @@
 import { test, expect, mock } from '../tests/kit.ts'
+import { modTree } from '../tests/helpers.ts'
 import { DEX, hasShinyCharm, isCaught, LEGENDARY, SHINY_ODDS, shinyRolled } from './dex.js'
 import { baseOf, canBreed, daycareEgg, EGG_MONS, EGG_STEPS, eggRowStamps, giftEgg, newEgg, ROW_HEIGHT, ROW_WIDTH, tierEgg } from './egg.js'
 import { fromAnotherTrainer } from './records.js'
@@ -167,7 +168,8 @@ test('on the desktop band the Egg stands at its left end, small, with a bar, and
   })
   await clock.advance(100)
   let tree = await band.drawn()
-  const left = (tree.props?.children ?? tree.children)[0]
+  const mine = modTree(tree)
+  const left = (mine.props?.children ?? mine.children)[0]
   const first = (left.props?.children ?? left.children)[0]
   expect(first.key ?? propsOf(first).key).toBe('band-egg')
   const svgs = nodesOf(tree).filter((n) => n.type === 'Svg')
@@ -192,7 +194,8 @@ test('on the desktop band a present stands beside the Egg with its Open button, 
   })
   await clock.advance(100)
   const tree = await band.drawn()
-  const left = (tree.props?.children ?? tree.children)[0]
+  const mine = modTree(tree)
+  const left = (mine.props?.children ?? mine.children)[0]
   expect((left.props?.children ?? left.children).map((n) => n.key ?? propsOf(n).key)).toEqual(['band-egg', 'band-present'])
   expect(nodesOf(tree).some((n) => n.type === 'Svg' && propsOf(n).alt === 'Present')).toBe(true)
   await band.press({ key: 'open-present', in: 'open-present' })

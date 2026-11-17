@@ -2,7 +2,7 @@
 // the desktop and in front; in a terminal's session, and in Cozy mode, which asks nothing of
 // you, a toast telling the update's first item
 
-import { compareVersions, LATEST_NEWS, NEWS } from '../news.js'
+import { compareVersions, isVersion, LATEST_NEWS, NEWS } from '../news.js'
 import { S } from '../state.js'
 import { openNewsPane } from './panes.js'
 import { toast } from './toasts.js'
@@ -13,9 +13,22 @@ import { t } from '../i18n.js'
 // session. A save still choosing its partner, to which everything is new, hears of none.
 async function newsDue($) {
   const seen = await $.store.get('newsSeen')
-  if (typeof seen === 'string' && compareVersions(seen, LATEST_NEWS) >= 0) return false
+  if (typeof seen === 'string' && compareVersions(seen, LATEST_NEWS) >= 0) {
+    // Told already, maybe by a session that started with this one: its version before taken
+    const before = await $.store.get('newsBefore')
+    S.newsBefore = isVersion(before) ? before : null
+    return false
+  }
+  if (isVersion(seen)) await $.store.set('newsBefore', (S.newsBefore = await versionBefore($, seen)))
   await $.store.set('newsSeen', LATEST_NEWS)
   return !S.choosing
+}
+
+// The version you had before this update: the one last run, which may have brought no news of
+// its own, else the news last seen
+async function versionBefore($, seen) {
+  const ran = await $.store.get('versionBefore')
+  return isVersion(ran) && compareVersions(ran, seen) > 0 && compareVersions(ran, LATEST_NEWS) < 0 ? ran : seen
 }
 
 async function openNewsOnce($) {

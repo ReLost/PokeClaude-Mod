@@ -495,4 +495,5 @@ export const PL_TABS = {
   Time: 'Czas',
   Busiest: 'Rekordowy dzień',
   '/pokemon news all lists the older ones too.': '/pokemon news all pokazuje też starsze.',
+  'Your version before: {version}': 'Twoja poprzednia wersja: {version}',
 }

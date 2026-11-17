@@ -10,7 +10,8 @@ import { LEGENDARY } from '../dex.js'
 import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
-import { BUDDY_LEVEL } from '../buddy.js'
+import { BUDDY_LEVEL, buddyNamed } from '../buddy.js'
+import { isWilful } from './buddying.js'
 import { friendshipOf, levelOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { inBox, isGone } from '../status.js'
@@ -49,6 +50,14 @@ const LORE = {
   bug: { cozy: true, says: () => 'A Bug crawled out of a failed command! Each command that works hits it, and each one that fails heals it. Wear it out, then catch it.' + (S.cozy ? '' : isOpen('bag') ? ' A Bug fixed always leaves an item in the Bag.' : ' Once your Bag opens, a Bug fixed leaves an item in it.') },
   pickup: { cozy: false, says: 'Your mon dug something up! Like Pickup in the games, it finds an item every 50 answers, and with the Itemfinder every 30.' },
   fishing: { cozy: false, says: 'A bite! At a place with water, a tool call running a minute or more casts a line, and a better rod bites more often.' },
+  wilful: {
+    cozy: false,
+    says: () =>
+      isOpen('collection')
+        ? "Ha! Your Pikachu won't go back in its Poké Ball, will it? A wilful one, that. It walks beside your mon as a buddy instead, whatever its level or yours. Unbuddy in the Box puts it away."
+        : "Ha! Your Pikachu won't go back in its Poké Ball, will it? A wilful one, that. It walks beside your mon as a buddy instead, whatever its level or yours. /pokemon buddy off pikachu puts it away.",
+    term: "Ha! Your Pikachu won't go back in its Poké Ball, will it? A wilful one, that. It walks beside your mon as a buddy in the Pokémon pane instead, whatever its level or yours. /pokemon buddy off pikachu puts it away.",
+  },
   daycare: { cozy: false, says: 'Your buddies found an Egg together! Two friendly buddies out together now and then find one of their own family.' },
   tired: { cozy: true, says: "Your mon is getting tired: this session's context is filling up. It only looks so, and /compact or /clear wakes it refreshed." },
   streak: { cozy: true, says: "Your streak counts your days of work. A weekend off never breaks it, so rest easy, and a Saturday or Sunday you do sit down to work counts too." },
@@ -161,12 +170,13 @@ function buddyOfferOf(mon) {
 
 // The first buddy offered, once a mon of the box but the one on show is strong enough: the
 // highest level one, the friendlier of two alike. Told once, under the id the words of old had,
-// so a save that heard them hears no offer; Cozy mode, and a buddy picked already, leave it for later.
+// so a save that heard them hears no offer; Cozy mode, and a buddy picked already, leave it for
+// later. The welcome's Pikachu, out by itself rather than picked, is none.
 const BUDDY_TOLD = 'buddyReady'
 export function offerBuddy($) {
-  if (S.offeredBuddy || S.choosing || S.cozy || !isOpen('buddies') || S.buddies.length > 0) return Promise.resolve()
+  if (S.offeredBuddy || S.choosing || S.cozy || !isOpen('buddies') || S.buddies.some((b) => !isWilful(b.name))) return Promise.resolve()
   const best = Object.keys(S.stats)
-    .filter((name) => name !== S.mon && MONS.includes(name) && inBox(name) && !isGone(name) && levelOf(name) >= BUDDY_LEVEL)
+    .filter((name) => name !== S.mon && !buddyNamed(name) && MONS.includes(name) && inBox(name) && !isGone(name) && levelOf(name) >= BUDDY_LEVEL)
     .sort((a, b) => levelOf(b) - levelOf(a) || friendshipOf(b) - friendshipOf(a))[0]
   if (!best) return Promise.resolve()
   S.offeredBuddy = true

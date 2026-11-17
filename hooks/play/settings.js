@@ -16,6 +16,7 @@ import { drawPerfRows, measuredMs, measureLeft, measuring } from './drawperf.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { LANGUAGES, t } from '../i18n.js'
+import { installedWords, newerVersion } from './updates.js'
 
 // A choice of one, radio style, and under it a bulleted row for each thing that sets the
 // choices apart, the one on bright and the others dim, so what changes shows at a glance. In
@@ -260,6 +261,29 @@ function birthdaySection(elements) {
   return Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Birthday', '🎂  ' + t('BIRTHDAY')), ...(unfolded('Birthday') ? [body] : [])] })
 }
 
+// The setting the Updates section draws, with its icon and short name
+const UPDATES_ROW = () => SETTINGS.find((row) => nameOf(row) === 'updates')
+const UPDATES_LABEL = ['🔔', 'Tell me of new versions']
+// The Updates section, for a mod installed from a marketplace: the version running, a newer one
+// found with its button, or the one installed for the next start; whether its marketplace
+// updates by itself, or how to have it do so; and whether Professor Oak tells of new versions
+function updatesSection(elements, columns) {
+  const { Box, Text } = elements
+  const { own, latest, autoUpdate, installed, install } = S.update
+  const found = newerVersion(latest)
+    ? [Text({ children: [t('Version {version} is out!', { version: latest })] }), buttonsClient(elements, 'settings-update', [{ key: 'update-now', label: t('⬇ Update to {version}', { version: latest }), variant: 'primary', frame: FRAME_GREY }])]
+    : installed
+      ? [Text({ color: 'success', children: [installedWords(installed)] })]
+      : autoUpdate
+        ? []
+        : [Text({ dimColor: true, children: [t('Looked for once a day; none newer so far.')] })]
+  const auto = autoUpdate
+    ? Text({ children: [t('Auto-update is on: a new version comes by itself at the next start of Claude Code.')] })
+    : Text({ dimColor: true, children: [t('To have it update by itself: /plugin, then Marketplaces, {marketplace}, and Enable auto-update.', { marketplace: install.marketplace })] })
+  const lines = [Text({ bold: true, children: [t('Version {version}', { version: own ?? '?' })] }), ...found, auto, settingRow(elements, UPDATES_ROW(), UPDATES_LABEL, columns - SECTION_INDENT)]
+  return Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Updates', '⬇️  ' + t('UPDATES')), ...(unfolded('Updates') ? [Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', gap: 1, children: lines })] : [])] })
+}
+
 // While debug is on, how long each pane takes to draw, as drawperf.js times them
 // Each draw timed while a measure runs, started by its button: how often, how long, and the size
 // of its last tree, the last measure's numbers kept once it ends
@@ -283,7 +307,8 @@ export function settingsScreen(elements, columns, health = null) {
   if (clientsDown()) S.settingsFilter = ''
   S.settingsDrawn = new Set()
   const shown = shownSettings()
-  const placed = new Set(SECTIONS.flatMap(([, , named]) => Object.keys(named)))
+  // The Updates section draws its own setting
+  const placed = new Set([...SECTIONS.flatMap(([, , named]) => Object.keys(named)), 'updates'])
   const others = shown.filter((row) => !placed.has(nameOf(row)))
   // Each section's settings that answer the search, a section with none left out
   const rowsOf = (s) => (s[1] === 'Other' ? others : Object.keys(s[2]).map((name) => shown.find((row) => nameOf(row) === name)).filter(Boolean)).filter((row) => answersSearch(row, s[2][nameOf(row)]?.[1] ?? ''))
@@ -292,7 +317,8 @@ export function settingsScreen(elements, columns, health = null) {
     return rows.length > 0 ? [section(elements, s, rows, columns - 2)] : []
   })
   const search = clientsDown() ? [] : [elements.Client({ key: clientKey('settings-search'), module: '../search-client.js', props: { value: S.settingsFilter, frame: FRAME_GREY, placeholder: t('Search settings') } })]
-  const nothing = S.settingsFilter !== '' && sections.length === 0 ? [Text({ dimColor: true, children: [t('No setting has "{text}".', { text: S.settingsFilter })] })] : []
+  const updates = S.update.install && (S.settingsFilter === '' || answersSearch(UPDATES_ROW(), UPDATES_LABEL[1])) ? [updatesSection(elements, columns - 2)] : []
+  const nothing = S.settingsFilter !== '' && sections.length === 0 && updates.length === 0 ? [Text({ dimColor: true, children: [t('No setting has "{text}".', { text: S.settingsFilter })] })] : []
   // The trainer's level on top, its emblem beside it, then every level's emblem in a row, a
   // grey one until reached, and what the levels open, a word each, one still shut locked
   const reached = S.trainerLevel ?? 1
@@ -318,5 +344,5 @@ export function settingsScreen(elements, columns, health = null) {
   const save = health && S.settingsFilter === '' ? [saveSection(elements, health)] : []
   const birthday = S.settingsFilter === '' && !S.birthday ? [birthdaySection(elements)] : []
   const perf = S.probe && S.settingsFilter === '' ? [perfSection(elements)] : []
-  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: [t('Settings')] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...birthday, ...save, ...perf, ...nothing] })
+  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: [t('Settings')] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...birthday, ...save, ...updates, ...perf, ...nothing] })
 }

@@ -403,6 +403,7 @@ export const HELP = [
     ['look [roll|boy|girl]', 'Make your trainer: gender, skin, hair, cap, clothes, and backpack, in a tab of its own on the desktop, and keep up to six looks as presets; elsewhere roll rolls a new look of the same gender, the one before kept as a preset, and boy or girl picks the gender. Trainer levels, the gyms, the story, your collection, the journey, the year, and friends bring more'],
     ['name <name>', 'Your name, up to 24 characters, for your Trainer Card, your friend codes, gifts, and trades'],
     ['news [all]', "What the latest update added, or with all every update. On the desktop the What's new tab, which also opens by itself once after each update; in a terminal a toast tells it"],
+    ['update', 'Look for a new version of the mod now and install it, for the next start of Claude Code; a mod run from its own folder has none'],
     ['help [all]', 'The options to start with, or with all every one'],
     ['showall on|off', 'In Free and Cozy mode, open every feature at once, whatever your Trainer level; Trainer mode opens them with the level', () => onOff(S.showAll)],
     ['difficulty', 'Pallet Town or Indigo League: how hard wild mons hit, how fast HP comes back, how long the Pokémon Center takes, and how long neglect takes to make a mon faint', () => difficultyOf(S.difficulty).name],
@@ -436,6 +437,7 @@ export const HELP = [
     ['focus off|30|60|120', 'Focus for a while: no wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, for 30, 60, or 120 minutes', () => (S.nowMs < S.focusUntil ? String(S.focusMinutes) : 'off')],
     ['bicycle on|off', 'Ride the Bicycle once a 15-day streak brings it: on, wild mons come every 15 to 30 minutes of work; off, every 20 to 40', () => onOff(S.bikeOn)],
     ['nuzlocke', 'A fainted mon is lost for good', () => onOff(S.nuzlockeOn)],
+    ['updates', 'Professor Oak tells you once of each new version of the mod, with a button installing it, unless its marketplace updates by itself', () => onOff(S.updateNotes)],
   ]],
 ]
 // The hidden debug options, at the top of /pokemon help only while debug is on
@@ -451,6 +453,7 @@ const DEBUG_HELP = ['Debug', [
   ['play [kind|game]', 'A buddy comes to play with the mon now, or over for a spar, gift, race, feed, cheer, comfort, or greet, or to play ball, float, hide, splash, spark, steam, storm, bloom, smoke, mind, kite, slide, tower, flutter, or wrestle, or two come to play tag, circle, or triangle'],
   ['uncatch <mon> [mon…]', 'Release mons from the box to the bin, and have the Pokédex forget they were caught, seen only'],
   ['met <mon> <YYYY-MM-DD>', 'Set the day you met a mon, for its anniversary'],
+  ['installed [folder]', 'Take the mod as installed at that folder, as Claude Code installs it from a marketplace, so its updates are looked for; with no folder, as it runs'],
   ['anniversary [mon]', "Show the mon's anniversary now, the named one's, or with journey your journey's, with nothing kept"],
   ['trainerlevel <n>', 'Set the Trainer level, each level up to it told as if reached; never under what your XP counts'],
   ['present [event]', "Wrap an event's present now, the one on unless you name another"],

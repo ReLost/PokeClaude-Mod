@@ -65,6 +65,8 @@ const OVERSLEPT_SAYS = {
   late: 'Ash! There you are at last... I am afraid you overslept. The other trainers came at dawn, and all three Pokémon are gone. There is nothing left for you.',
   one: '...Well. Now that I think of it, there is one more. It is a little wilful, and it does not care for its Poké Ball, but it is yours if you want it.',
 }
+// What he says once the taps found Pikachu
+const SECRET_SAYS = 'Oh? Where did that Pikachu come from? It must have slipped out of its Poké Ball again. It is a little wilful, and it does not care for its ball, but it seems to have taken a liking to you. It is yours if you want it.'
 // What he says instead in Free and Cozy mode, where any mon may be the partner, its name step
 // coming in Free mode after how the features open
 const ANY_SAYS = {
@@ -75,7 +77,7 @@ const ANY_SAYS = {
 // An Ash at the starter step hears he overslept the three, and a moment later of the one left.
 // The one left is there once S.secretStarter is on, which play/onboarding.js turns on after the
 // wait, so his word for it and what is drawn under him always say the same thing.
-const oakSays = (step) => (oversleptNow() ? (S.secretStarter ? OVERSLEPT_SAYS.one : OVERSLEPT_SAYS.late) : (anyPartner() && ANY_SAYS[step]) || OAK_SAYS[step])
+const oakSays = (step) => (oversleptNow() ? (S.secretStarter ? OVERSLEPT_SAYS.one : OVERSLEPT_SAYS.late) : (anyPartner() && ANY_SAYS[step]) || (step === 'starter' && S.secretStarter && SECRET_SAYS) || OAK_SAYS[step])
 
 // The starters to choose from: the three, and in Trainer mode Pikachu once the secret is found
 const startersShown = () => (oversleptNow() ? [SECRET_STARTER] : S.secretStarter && !anyPartner() ? [...STARTERS, SECRET_STARTER] : STARTERS)

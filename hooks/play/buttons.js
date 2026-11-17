@@ -428,6 +428,7 @@ export async function pressButton($, key) {
   if (key !== 'card-trainer' && !key.startsWith('card-partner-')) panesChanged()
   // The sessions' mark only names them
   if (key === 'sessions-info') return
+  if (key === 'update-now') return replyToast($, (await pokemonCommand($, { args: 'update' })).text)
   if (key.startsWith('friend-') || key.startsWith('gift-')) return pressFriends($, key)
   if (key.startsWith('box-')) return pressBox($, key)
   if (key.startsWith('bag-')) return pressBag($, key)

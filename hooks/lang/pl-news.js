@@ -1,6 +1,13 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.89.0
+  "What's new marks the version you had before an update with a gold line, so all that came since stands above it; /pokemon news all marks it too.":
+    'Co nowego zaznacza złotą linią wersję, którą miałeś przed aktualizacją, więc wszystko, co przyszło od tamtej pory, stoi nad nią; /pokemon news all też ją zaznacza.',
+  "Installed from a marketplace, the mod looks once a day for a newer version, and Professor Oak tells you of it once, with a button that installs it for the next start of Claude Code. /pokemon update looks and installs at once.":
+    'Zainstalowany z marketplace mod raz dziennie sprawdza, czy jest nowsza wersja, a Profesor Oak mówi Ci o niej raz, z przyciskiem, który instaluje ją na następne uruchomienie Claude Code. /pokemon update sprawdza i instaluje od razu.',
+  "For a mod installed from a marketplace, Settings has an Updates section: the version you have, a newer one with its button, whether Claude Code updates the mod by itself or how to have it do so, and whether Professor Oak tells you of new versions.":
+    'Dla moda zainstalowanego z marketplace Ustawienia mają sekcję Aktualizacje: wersję, którą masz, nowszą z jej przyciskiem, czy Claude Code aktualizuje moda sam albo jak to włączyć, i czy Profesor Oak mówi Ci o nowych wersjach.',
   // 0.88.0
   "The Trainer Card has a Work rhythm section: this month against the one before, the turns of each month as bars, the hours and the days of the week you mostly work in, how long a day of work runs, how the tool calls went, the tokens, and the day you reached each Trainer level.":
     'Karta Trenera ma sekcję Rytm pracy: ten miesiąc względem poprzedniego, tury każdego miesiąca jako słupki, godziny i dni tygodnia, w których najczęściej pracujesz, ile trwa dzień pracy, jak poszły wywołania narzędzi, tokeny oraz dzień zdobycia każdego poziomu Trenera.',

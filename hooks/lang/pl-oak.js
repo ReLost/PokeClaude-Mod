@@ -272,6 +272,16 @@ export const PL_OAK = {
     'Twój mon coś wykopał! Jak Pickup w grach, znajduje przedmiot co 50 odpowiedzi, a z Itemfinderem co 30.',
   'A bite! At a place with water, a tool call running a minute or more casts a line, and a better rod bites more often.':
     'Bierze! W miejscu z wodą wywołanie narzędzia trwające minutę lub dłużej zarzuca wędkę, a na lepszą wędkę bierze częściej.',
+  'A new PokéClaude Mod is out, version {version}! The button installs it, and it comes with the next start of Claude Code.':
+    'Wyszedł nowy PokéClaude Mod, wersja {version}! Przycisk go instaluje, a wejdzie przy następnym uruchomieniu Claude Code.',
+  'A new PokéClaude Mod is out, version {version}! /pokemon update installs it, and it comes with the next start of Claude Code.':
+    'Wyszedł nowy PokéClaude Mod, wersja {version}! /pokemon update go instaluje, a wejdzie przy następnym uruchomieniu Claude Code.',
+  "Ha! Your Pikachu won't go back in its Poké Ball, will it? A wilful one, that. It walks beside your mon as a buddy instead, whatever its level or yours. Unbuddy in the Box puts it away.":
+    'Ha! Twój Pikachu nie chce wrócić do Poké Balla, co? Uparciuch z niego. Zamiast tego chodzi obok Twojego mona jako buddy, niezależnie od swojego i Twojego poziomu. Przycisk Odwołaj buddy w Boxie go chowa.',
+  "Ha! Your Pikachu won't go back in its Poké Ball, will it? A wilful one, that. It walks beside your mon as a buddy instead, whatever its level or yours. /pokemon buddy off pikachu puts it away.":
+    'Ha! Twój Pikachu nie chce wrócić do Poké Balla, co? Uparciuch z niego. Zamiast tego chodzi obok Twojego mona jako buddy, niezależnie od swojego i Twojego poziomu. /pokemon buddy off pikachu go chowa.',
+  "Ha! Your Pikachu won't go back in its Poké Ball, will it? A wilful one, that. It walks beside your mon as a buddy in the Pokémon pane instead, whatever its level or yours. /pokemon buddy off pikachu puts it away.":
+    'Ha! Twój Pikachu nie chce wrócić do Poké Balla, co? Uparciuch z niego. Zamiast tego chodzi obok Twojego mona jako buddy w panelu Pokémon, niezależnie od swojego i Twojego poziomu. /pokemon buddy off pikachu go chowa.',
   'Your buddies found an Egg together! Two friendly buddies out together now and then find one of their own family.':
     'Twoje buddy razem znalazły jajko! Dwa zaprzyjaźnione buddy, gdy są razem, od czasu do czasu znajdują jajko ze swojej rodziny.',
   "Your mon is getting tired: this session's context is filling up. It only looks so, and /compact or /clear wakes it refreshed.":

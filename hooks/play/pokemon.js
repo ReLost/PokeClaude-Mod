@@ -29,7 +29,8 @@ import { S } from '../state.js'
 import { boxEmpty, hasRunAway, inBox, isAsleep, isDead, isDown, isFainted, isGone, isGuest, isTuckedIn, markActive } from '../status.js'
 import { gardenOf, gardenText } from '../garden.js'
 import { takeGardenBerry } from './garden.js'
-import { latestNewsText, newsText } from '../news.js'
+import { latestNewsText, NEWS, newsText } from '../news.js'
+import { installedCommand, updateCommand, updateNotesCommand } from './updates.js'
 import { isOpen, lockedAt, OPENED_BY, roadmapLines, shutReply } from '../trainerlevel.js'
 import { lookCommand } from './looking.js'
 import { trainerLevelCommand } from './trainerlevel.js'
@@ -78,7 +79,7 @@ import { cheerCommand, isKudos, openKudos, thanksCommand } from './kudos.js'
 import { catchUpBeat, setAsleep } from './sessions.js'
 import { birthdayCommand, eventCommand, wildCommand } from './spawning.js'
 import { fishCommand } from './fishing.js'
-import { newCommand, showForMode, switchTo } from './switching.js'
+import { newCommand, showForMode, showInstead } from './switching.js'
 import { assignCommand, partyCommand, partyModeCommand, partyOrderCommand, partyText } from './teams.js'
 import { backupCommand, cardCommand, favoriteCommand, restoreCommand } from './trainer.js'
 import { setProbe } from './probe.js'
@@ -97,6 +98,10 @@ import { bySurface } from '../surface.js'
 // What a fainted mon can't do, and what a mon that's gone can't do either
 const DOWN_WAITS = ['pet', 'feed', 'attack', 'catch', 'evolve', 'sleep']
 const GONE_WAITS = [...DOWN_WAITS, ...VARIANTS, 'nickname']
+
+// The buddies out listed or put away, as a buddy may be out before buddies open: the welcome's
+// Pikachu, refusing its ball
+const buddiesPutAway = (asked) => S.buddies.length > 0 && (asked === 'buddy' || asked.startsWith('buddy off'))
 
 // /pokemon, also run by the care buttons. In a terminal a command of a tab, once open, says the
 // tab's first look ahead of its first reply.
@@ -141,7 +146,7 @@ async function answerCommand($, e) {
   const openedBy = kudos ? OPENED_BY.thanks : OPENED_BY[verb]
   if (S.cozy && asideOf) return cozyAside(asideOf)
   // The welcome's choices, as the difficulty, are open while a partner is chosen
-  if (openedBy && !isOpen(openedBy) && !(S.choosing && WHILE_CHOOSING.includes(verb))) return shutReply(openedBy)
+  if (openedBy && !isOpen(openedBy) && !(S.choosing && WHILE_CHOOSING.includes(verb)) && !buddiesPutAway(asked)) return shutReply(openedBy)
   const blocked = (DOWN_WAITS.includes(verb) || (isGone(S.mon) && GONE_WAITS.includes(verb))) && !buddyFights(asked)
   if (asked !== 'attack list' && isDown() && blocked) {
     // Healed or caught back in another session since the last sync, it carries on
@@ -158,9 +163,10 @@ async function answerCommand($, e) {
     if (asked !== S.mon && (await stillHealing($))) return healingReply()
     // A buddy shown in its place is no longer a buddy
     if (buddyNamed(asked)) await removeBuddies($, [asked])
-    await switchTo($, asked)
+    const refused = await showInstead($, asked)
     // In a gym battle it steps in for the one that was fighting
     gymSwitched()
+    if (refused) return { text: refused }
   } else if (asked === 'choose' || asked.startsWith('choose ')) {
     return chooseStarter($, asked.slice('choose'.length).trim())
   } else if (asked === 'mode' || asked.startsWith('mode ')) {
@@ -495,7 +501,11 @@ async function answerCommand($, e) {
     if (S.bandSurface === 'desktop') await openNewsPane($, true)
     return { text: latestNewsText() }
   } else if (asked === 'news all') {
-    return { text: newsText() }
+    return { text: newsText(NEWS, S.newsBefore) }
+  } else if (asked === 'update') {
+    return updateCommand($)
+  } else if (asked === 'updates') {
+    return updateNotesCommand($)
   } else if (asked === 'quests off' || asked === 'quests on') {
     S.questsOn = asked === 'quests on'
     await $.store.set('questing', S.questsOn)
@@ -526,6 +536,8 @@ async function answerCommand($, e) {
   } else if ((asked === 'uncatch' || asked.startsWith('uncatch ')) && (reply = await uncatchCommand($, asked.slice('uncatch'.length).trim()))) {
     return reply
   } else if ((asked === 'met' || asked.startsWith('met ')) && (reply = await metCommand($, asked.slice('met'.length).trim()))) {
+    return reply
+  } else if ((asked === 'installed' || asked.startsWith('installed ')) && (reply = await installedCommand($, e.args.trim().slice('installed'.length).trim()))) {
     return reply
   } else if ((asked === 'anniversary' || asked.startsWith('anniversary ')) && (reply = await anniversaryCommand($, asked.slice('anniversary'.length).trim()))) {
     return reply
