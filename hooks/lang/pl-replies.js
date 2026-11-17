@@ -439,6 +439,8 @@ export const PL_REPLIES = {
     'Polecenie Claude Code na tym komputerze się nie uruchamia, jak po niedokończonej aktualizacji; ponowna instalacja Claude Code to naprawia.',
   "GitHub didn't let git in: a private repository needs your GitHub login once, which git ls-remote with the repository's address asks for in a terminal.":
     'GitHub nie wpuścił gita: prywatne repozytorium wymaga raz zalogowania do GitHuba, o które poprosi git ls-remote z adresem repozytorium w terminalu.',
+  "Windows held the marketplace's folder for a moment, as an antivirus scanning it does; trying again in a while usually works.":
+    'Windows na chwilę zablokował folder marketplace\'u, jak robi to skanujący go antywirus; ponowna próba za chwilę zwykle się udaje.',
   "GitHub couldn't be reached; try again once you're online.": 'Nie udało się połączyć z GitHubem; spróbuj ponownie, gdy będziesz online.',
   'It took over 3 minutes and was stopped; try again in a while.': 'Trwało to ponad 3 minuty i zostało przerwane; spróbuj ponownie za chwilę.',
   'The last look for a new version failed.': 'Ostatnie sprawdzenie nowej wersji się nie udało.',

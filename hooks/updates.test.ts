@@ -23,7 +23,9 @@ const RECORDS = slashed(HOME) + '/plugins/installed_plugins.json'
 // version as given, and Claude Code's record of the install at 0.88.0 or as given. Each command
 // run is kept: git answers for the clone's remote, and Claude Code's update moves its record on
 // to the newest, unless it skips it or fails, or there's no `claude` on the PATH.
-function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false, recorded = '0.88.0', recordedAt = ROOT, claudeFails = false, skips = false, noClaude = false, brokenClaude = false, gitFails = '' } = {}) {
+function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false, recorded = '0.88.0', recordedAt = ROOT, claudeFails = false, skips = false, noClaude = false, brokenClaude = false, gitFails = '', locked = 0, lockedInstall = 0, failsWith = '' } = {}) {
+  let lockedLeft = locked
+  let lockedInstallLeft = lockedInstall
   const ran: string[][] = []
   const record = (version: string, at = recordedAt) => JSON.stringify({ version: 2, plugins: { 'pokeclaude-mod@local-mods': [{ scope: 'user', installPath: at, version }] } })
   const files: Record<string, string> = {
@@ -56,6 +58,15 @@ function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false,
     if (brokenClaude && e.argv[0] === 'cmd') return { value: { exitCode: 1, stdout: '', stderr: 'Error: claude native binary not installed.\r\n' } }
     if (noClaude && e.argv[0] === 'cmd') return { value: { exitCode: 9009, stdout: '', stderr: "'claude' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n" } }
     const args = e.argv.slice(e.argv.findIndex((arg) => arg === 'claude' || arg.endsWith('claude.exe')) + 1)
+    if (args[0] === 'plugin' && args[1] === 'marketplace' && lockedLeft > 0) {
+      lockedLeft -= 1
+      return { value: { exitCode: 1, stdout: '', stderr: "✘ Failed to update marketplace(s): Failed to refresh marketplace 'local-mods': Failed to move the new marketplace clone into place at C:\\Users\\ash\\.claude\\plugins\\marketplaces\\local-mods. Please try again.\n" } }
+    }
+    if (args[0] === 'plugin' && args[1] === 'update' && lockedInstallLeft > 0) {
+      lockedInstallLeft -= 1
+      return { value: { exitCode: 1, stdout: '', stderr: 'Failed to update plugin: EBUSY: resource busy or locked\n' } }
+    }
+    if (args[0] === 'plugin' && failsWith) return { value: { exitCode: 1, stdout: '', stderr: failsWith + '\n' } }
     if (args[0] === 'plugin' && claudeFails) return { value: { exitCode: 1, stdout: '', stderr: 'Plugin not found\nmore' } }
     if (args[0] === 'plugin' && args[1] === 'update' && skips) return ok('✔ Skipped — pokeclaude-mod stays at 0.88.0. Version ' + newest + ' needs a newer Claude Code\n')
     if (args[0] === 'plugin' && args[1] === 'update') files[RECORDS] = record(newest)
@@ -259,4 +270,47 @@ test('GitHub not letting git in is told with what to do, and a daily look it fai
   expect(saved.updateCheck.failed).toBe('auth')
   const drawn = JSON.stringify(await (await mount($, 'settings', 'Settings', 80)).drawn())
   expect(drawn).toContain("The last look for a new version failed. GitHub didn't let git in")
+})
+
+// /pokemon update run while the clock moves on, for a retry's wait to pass
+async function updateWhileWaiting($, clock) {
+  const reply = run($, 'update')
+  for (let k = 0; k < 6; k++) await clock.advance(1000)
+  return reply
+}
+
+test('a marketplace folder Windows held for a moment gets one more try a few seconds on, which installs', async ($, on) => {
+  const { ran } = marketplace(on, { locked: 1 })
+  const { clock } = await startedWith($, on, SAVE(), 0)
+  await run($, 'installed ' + ROOT)
+  expect(await updateWhileWaiting($, clock)).toContain('9.0.0 is installed!')
+  expect(ran.filter((argv) => argv.includes('marketplace') && argv.includes('update'))).toHaveLength(2)
+})
+
+test('a folder still held at the second try is told as such, with no third', async ($, on) => {
+  const { ran } = marketplace(on, { locked: 5 })
+  const { clock } = await startedWith($, on, SAVE(), 0)
+  await run($, 'installed ' + ROOT)
+  const reply = await updateWhileWaiting($, clock)
+  expect(reply).toContain("Windows held the marketplace's folder for a moment, as an antivirus scanning it does; trying again in a while usually works.")
+  expect(reply).toContain('/pokemon update tries again; /plugin, then Marketplaces, local-mods')
+  expect(ran.filter((argv) => argv.includes('marketplace') && argv.includes('update'))).toHaveLength(2)
+})
+
+test('a folder held on the install itself gets its one more try too', async ($, on) => {
+  const { ran } = marketplace(on, { lockedInstall: 1 })
+  const { clock } = await startedWith($, on, SAVE(), 0)
+  await run($, 'installed ' + ROOT)
+  expect(await updateWhileWaiting($, clock)).toContain('9.0.0 is installed!')
+  expect(ran.filter((argv) => argv.slice(-4).join(' ') === 'update pokeclaude-mod@local-mods --scope user')).toHaveLength(2)
+})
+
+test('a lasting permission error is no held folder: no second try, and the plain message', async ($, on) => {
+  const { ran } = marketplace(on, { failsWith: "Error: EPERM: operation not permitted, open 'C:\\Users\\ash\\.claude\\plugins\\installed_plugins.json'" })
+  const { clock } = await startedWith($, on, SAVE(), 0)
+  await run($, 'installed ' + ROOT)
+  const reply = await updateWhileWaiting($, clock)
+  expect(reply).toContain("Couldn't update from here (Error: EPERM: operation not permitted")
+  expect(reply).not.toContain('Windows held')
+  expect(ran.filter((argv) => argv.includes('marketplace') && argv.includes('update'))).toHaveLength(1)
 })

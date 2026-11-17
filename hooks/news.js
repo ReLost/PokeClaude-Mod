@@ -6,6 +6,12 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.89.4',
+    items: [
+      "An update Windows held up for a moment, as an antivirus scanning the marketplace's folder does, tries once more by itself a few seconds on, and says so if that too was held.",
+    ],
+  },
+  {
     version: '0.89.3',
     items: [
       "An update that can't be installed says why and what you can do: a Claude Code command that doesn't start, GitHub asking for your login, no connection, or a wait too long. On Windows a Claude Code command that doesn't start gives way to the desktop app's own.",

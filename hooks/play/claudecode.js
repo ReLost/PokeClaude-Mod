@@ -117,12 +117,14 @@ async function desktopClaude($) {
 
 // What kept a command, or git under it, from working, as its words and exit code tell: 'missing'
 // (no such command; cmd's 9009), 'broken' (one that doesn't start, as an update of it left half
-// done leaves it), 'auth' (GitHub not letting git in), 'offline', 'slow' (stopped at its time
+// done leaves it), 'locked' (Windows holding a folder it moves for a moment, as an antivirus
+// scanning it does), 'auth' (GitHub not letting git in), 'offline', 'slow' (stopped at its time
 // limit), or null for anything else. Windows' own words come in its language, Polish among them.
 const CMD_NOT_FOUND = 9009
 const FAILURES = [
   ['missing', /is not recognized|command not found|enoent|cannot find the file/],
   ['broken', /native binary|not compatible with the version of windows|not a valid win32|nie jest zgodna z wersją|nie jest prawidłową aplikacją/],
+  ['locked', /failed to move|ebusy|resource busy|being used by another process/],
   ['auth', /authentication failed|could not read (username|password)|repository not found|permission denied \(publickey\)|terminal prompts disabled|returned error: 40[13]/],
   ['offline', /could not resolve host|unable to access|failed to connect|connection (timed out|refused|reset)|network is unreachable/],
   ['slow', /timed out|timeout/],
@@ -135,9 +137,21 @@ export function failureOf(run) {
 
 // Claude Code's own command, run as a terminal would: through cmd on Windows, where `claude` is a
 // .cmd, in the given folder, as a project's install needs. One there that can't be found or
-// doesn't start gives way, on Windows, to the desktop app's own Claude Code.
+// doesn't start gives way, on Windows, to the desktop app's own Claude Code. A folder Windows held
+// for a moment gets one more try, a few seconds on, when the run failed fast, as a held folder
+// fails, so a long run is never waited through twice.
 const CLAUDE_WAIT_MS = 3 * 60 * 1000
+const LOCKED_RETRY_MS = 3000
+const LOCKED_FAST_MS = 30 * 1000
 export async function claudeCommand($, args, cwd) {
+  const started = await $.clock.now()
+  const once = await claudeOnce($, args, cwd)
+  const fast = (await $.clock.now()) - started < LOCKED_FAST_MS
+  if (once.exitCode === 0 || failureOf(once) !== 'locked' || !fast) return once
+  await $.clock.sleep(LOCKED_RETRY_MS)
+  return claudeOnce($, args, cwd)
+}
+async function claudeOnce($, args, cwd) {
   const windows = await isWindows($)
   const run = (argv) =>
     $.process.run(argv, { timeoutMs: CLAUDE_WAIT_MS, ...(cwd ? { cwd } : {}) }).catch((err) => ({ exitCode: -1, stdout: '', stderr: err?.message ?? String(err) }))

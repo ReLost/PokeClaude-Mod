@@ -41,7 +41,7 @@ export const newerVersion = (version) =>
 
 // The newest version looked for now, kept as today's look for every session; a look that failed
 // is kept so too, with what failed it, for Settings to say, and thrown on
-const FAILED = ['missing', 'broken', 'auth', 'offline', 'slow', 'other']
+const FAILED = ['missing', 'broken', 'locked', 'auth', 'offline', 'slow', 'other']
 const failedOf = (checked) => (FAILED.includes(checked?.failed) ? checked.failed : null)
 async function lookNow($) {
   let latest
@@ -64,6 +64,7 @@ async function lookNow($) {
 export function failureHint(kind) {
   if (kind === 'missing') return t("Claude Code's command isn't on this computer.")
   if (kind === 'broken') return t("Claude Code's command on this computer doesn't start, as an update of it left half done leaves it; installing Claude Code again mends it.")
+  if (kind === 'locked') return t('Windows held the marketplace\'s folder for a moment, as an antivirus scanning it does; trying again in a while usually works.')
   if (kind === 'auth') return t("GitHub didn't let git in: a private repository needs your GitHub login once, which git ls-remote with the repository's address asks for in a terminal.")
   if (kind === 'offline') return t("GitHub couldn't be reached; try again once you're online.")
   if (kind === 'slow') return t('It took over 3 minutes and was stopped; try again in a while.')
