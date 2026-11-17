@@ -122,7 +122,7 @@ async function desktopClaude($) {
 // limit), or null for anything else. Windows' own words come in its language, Polish among them.
 const CMD_NOT_FOUND = 9009
 const FAILURES = [
-  ['missing', /is not recognized|command not found|enoent|cannot find the file/],
+  ['missing', /'claude' is not recognized|claude: (command )?not found|spawn claude enoent/],
   ['broken', /native binary|not compatible with the version of windows|not a valid win32|nie jest zgodna z wersją|nie jest prawidłową aplikacją/],
   ['locked', /failed to move|ebusy|resource busy|being used by another process/],
   ['auth', /authentication failed|could not read (username|password)|repository not found|permission denied \(publickey\)|terminal prompts disabled|returned error: 40[13]/],

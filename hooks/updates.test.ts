@@ -23,7 +23,7 @@ const RECORDS = slashed(HOME) + '/plugins/installed_plugins.json'
 // version as given, and Claude Code's record of the install at 0.88.0 or as given. Each command
 // run is kept: git answers for the clone's remote, and Claude Code's update moves its record on
 // to the newest, unless it skips it or fails, or there's no `claude` on the PATH.
-function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false, recorded = '0.88.0', recordedAt = ROOT, claudeFails = false, skips = false, noClaude = false, brokenClaude = false, gitFails = '', locked = 0, lockedInstall = 0, failsWith = '' } = {}) {
+function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false, recorded = '0.88.0', recordedAt = ROOT, claudeFails = false, skips = false, noClaude = false, brokenClaude = false, gitFails = '', locked = 0, lockedInstall = 0, failsWith = '', slowLocked = null as Promise<void> | null } = {}) {
   let lockedLeft = locked
   let lockedInstallLeft = lockedInstall
   const ran: string[][] = []
@@ -45,7 +45,7 @@ function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false,
   on('fs.read', ($, e, next) => (slashed(e.path) in files ? { value: files[slashed(e.path)] } : next(e)))
   on('fs.list', ($, e, next) => (slashed(e.path) in dirs ? { value: dirs[slashed(e.path)].map((name) => ({ name, kind: 'dir', size: 0, mtimeMs: 0, isLink: false })) } : next(e)))
   on('fs.exists', ($, e, next) => (slashed(e.path) === slashed(DESKTOP_CLAUDE) ? { value: true } : next(e)))
-  on('process.run', ($, e) => {
+  on('process.run', async ($, e) => {
     ran.push([...e.argv])
     const ok = (stdout = '') => ({ value: { exitCode: 0, stdout, stderr: '' } })
     if (e.argv[0] === 'git') {
@@ -58,6 +58,10 @@ function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false,
     if (brokenClaude && e.argv[0] === 'cmd') return { value: { exitCode: 1, stdout: '', stderr: 'Error: claude native binary not installed.\r\n' } }
     if (noClaude && e.argv[0] === 'cmd') return { value: { exitCode: 9009, stdout: '', stderr: "'claude' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n" } }
     const args = e.argv.slice(e.argv.findIndex((arg) => arg === 'claude' || arg.endsWith('claude.exe')) + 1)
+    if (args[0] === 'plugin' && args[1] === 'marketplace' && slowLocked) {
+      await slowLocked
+      return { value: { exitCode: 1, stdout: '', stderr: 'Failed to update marketplace(s): EBUSY: resource busy or locked\n' } }
+    }
     if (args[0] === 'plugin' && args[1] === 'marketplace' && lockedLeft > 0) {
       lockedLeft -= 1
       return { value: { exitCode: 1, stdout: '', stderr: "✘ Failed to update marketplace(s): Failed to refresh marketplace 'local-mods': Failed to move the new marketplace clone into place at C:\\Users\\ash\\.claude\\plugins\\marketplaces\\local-mods. Please try again.\n" } }
@@ -313,4 +317,27 @@ test('a lasting permission error is no held folder: no second try, and the plain
   expect(reply).toContain("Couldn't update from here (Error: EPERM: operation not permitted")
   expect(reply).not.toContain('Windows held')
   expect(ran.filter((argv) => argv.includes('marketplace') && argv.includes('update'))).toHaveLength(1)
+})
+
+test('a held folder met only after a long run gets no second try, so the wait is never doubled', async ($, on) => {
+  let answer = () => {}
+  const { ran } = marketplace(on, { slowLocked: new Promise<void>((resolve) => (answer = resolve)) })
+  const { clock } = await startedWith($, on, SAVE(), 0)
+  await run($, 'installed ' + ROOT)
+  const reply = run($, 'update')
+  // Claude Code answers only once 31 s went by
+  for (let k = 0; k < 31; k++) await clock.advance(1000)
+  answer()
+  for (let k = 0; k < 6; k++) await clock.advance(1000)
+  expect(await reply).toContain("Windows held the marketplace's folder for a moment")
+  expect(ran.filter((argv) => argv.includes('marketplace') && argv.includes('update'))).toHaveLength(1)
+})
+
+test("Claude Code's own words of a file it can't find are no missing command", async ($, on) => {
+  const { ran } = marketplace(on, { failsWith: 'Error: Cannot find the file .claude-plugin/plugin.json' })
+  await startedWith($, on, SAVE(), 0, { OS: 'Windows_NT', LOCALAPPDATA: LOCAL })
+  await run($, 'installed ' + ROOT)
+  const reply = await run($, 'update')
+  expect(reply).not.toContain("Claude Code's command isn't on this computer")
+  expect(ran.filter((argv) => argv[0] === DESKTOP_CLAUDE)).toEqual([])
 })
