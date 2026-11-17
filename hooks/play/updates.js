@@ -39,6 +39,12 @@ export async function knowUpdates($, root = $.plugin.root) {
 export const newerVersion = (version) =>
   isVersion(version) && isVersion(S.update.own) && compareVersions(version, S.update.own) > 0 && !(S.update.installed && compareVersions(S.update.installed, version) >= 0)
 
+// Whether a newer version waits to be installed, for Settings' Update button
+export const updateWaiting = () => Boolean(S.update.install) && newerVersion(S.update.latest)
+// Whether the pane marks it with (!), as Professor Oak would tell of it: not with his word on new
+// versions turned off, nor while Claude Code updates the mod by itself
+export const updateFlagged = () => S.updateNotes && !S.update.autoUpdate && updateWaiting()
+
 // The newest version looked for now, kept as today's look for every session; a look that failed
 // is kept so too, with what failed it, for Settings to say, and thrown on
 const FAILED = ['missing', 'broken', 'locked', 'auth', 'offline', 'slow', 'other']
@@ -128,7 +134,7 @@ export function updateNewsOf(news) {
     says: 'A new PokéClaude Mod is out, version {version}! The button installs it, and it comes with the next start of Claude Code.',
     term: 'A new PokéClaude Mod is out, version {version}! /pokemon update installs it, and it comes with the next start of Claude Code.',
   })
-  return { cozy: true, show: { key: 'update-now', label: t('⬇ Update to {version}', { version }) }, says: t(says, { version }) }
+  return { cozy: true, show: { key: 'update-now', label: t('✨ Update to {version}', { version }) }, says: t(says, { version }) }
 }
 
 // /pokemon updates: whether Professor Oak tells of new versions, said as it stands for a mod

@@ -218,19 +218,12 @@ async function noteToolWhenLoaded($, name, e) {
   if (!S.choosing) await maybeSpawn($)
 }
 
-// What any turn cost, answered or not: when the day's work began and last went on, the tokens
-// the API reported and the model that answered. A turn you stopped spent its tokens and its time
-// as surely as one that answered.
-function costOf(e, at) {
+// What any turn cost, answered or not: the tokens the API reported, the model that answered,
+// and the effort it was asked for, kept by model as 'model effort'. A turn you stopped spent its
+// tokens as surely as one that answered.
+function costOf(e, effort) {
   const used = e.usage ?? null
-  const spent = Number(e.durationMs) || 0
   return [
-    // The day's span runs from when its first turn began to when its last ended, and its work
-    // under that span is counted from the very same turns: a day whose marks began partway,
-    // as the first day of them did, would otherwise set a morning's work against an evening
-    ['firstAt', null, at - spent],
-    ['lastAt', null, at],
-    ['spanWorkMs', null, spent],
     ...(used
       ? [
           ['tokensIn', null, Number(used.input_tokens) || 0],
@@ -238,18 +231,19 @@ function costOf(e, at) {
           ['tokensCache', null, Number(used.cache_read_input_tokens) || 0],
           ['tokensCacheWrite', null, Number(used.cache_creation_input_tokens) || 0],
           ...(typeof used.model === 'string' ? [['models', used.model, 1]] : []),
+          ...(typeof used.model === 'string' && effort ? [['efforts', used.model + ' ' + effort, 1]] : []),
         ]
       : []),
   ]
 }
 
-async function settleTurn($, e, calls, { failed, tests, endedAt }) {
+async function settleTurn($, e, calls, { failed, tests, effort }) {
   await saveEggSteps($).catch((err) => logOnce($, err))
   // How it ended: answered, stopped by you, refused, or dead on an API error. Counted beside
   // the rest rather than inside the answered branch, as three of the four never reach it.
   if (!S.choosing) {
     tallyLater($, 'ends', String(e.reason ?? 'answer'), 1)
-    for (const [field, name, count] of costOf(e, endedAt ?? (await $.clock.now()))) tallyLater($, field, name, count)
+    for (const [field, name, count] of costOf(e, effort)) tallyLater($, field, name, count)
     await keepRuns($, e.durationMs, failed).catch((err) => logOnce($, err))
   }
   // A turn not answered settles nothing: its test runs wait, as its calls do, for the next
@@ -446,12 +440,11 @@ export function register(on) {
       // A turn ending before the save is loaded is settled once it is
       const calls = S.saveLoaded ? answeredCalls(e) : undefined
       // Whether a call failed in this turn and how many test runs it had, taken as it ends, so the
-      // next turn's calls count for it alone
-      // When it ended, for the day's marks: settling waits on the save and on the turns before
-      // it, and a turn ended just before midnight but settled after belongs to its own day
-      const turn = { failed: S.turnFailed, tests: S.turnTests, endedAt: await $.clock.now() }
+      // next turn's calls count for it alone, and the effort its first request asked
+      const turn = { failed: S.turnFailed, tests: S.turnTests, effort: S.turnEffort }
       S.turnFailed = false
       S.turnTests = 0
+      S.turnEffort = null
       settling = settling
         .then(untilLoaded)
         .then(() => settleTurn($, e, calls === undefined ? answeredCalls(e) : calls, turn))
@@ -686,9 +679,23 @@ export function register(on) {
     return result
   })
 
+  // The effort a main turn asks of the model, as its first request names it, kept for the turn's
+  // end to count: a level, as a number would say nothing beside the model. Only that first step
+  // of the main agent's is hooked, so the rest of its reply streams by without a stop in the mod
+  // for each piece. Stopped early, as an interrupted turn stops it, the engine closes the stream
+  // beneath itself.
+  on('turn.step', { index: 0 }, async function* ($, e, next) {
+    if (!e.agentId) S.turnEffort = typeof e.effort === 'string' ? e.effort : null
+    const stream = next(e)
+    while (true) {
+      const { value, done } = await stream.next()
+      if (done) return value
+      yield value
+    }
+  })
+
   // A subagent's model thinking shows as dots in its party mon's bubble, until it writes,
-  // calls a tool, or stops. Only a subagent's steps are hooked, so the main agent's reply
-  // streams by without a stop in the mod for each piece.
+  // calls a tool, or stops.
   on('turn.step', { agentId: /./ }, async function* ($, e, next) {
     const stream = next(e)
     try {

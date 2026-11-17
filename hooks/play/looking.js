@@ -4,7 +4,7 @@
 // looks are kept as presets, under lookPresets, to wear again with a press.
 
 import { choicesOpen, isOutfitChoice, LOOK_PARTS, lookOf, partValue, randomLook } from '../trainer-art.js'
-import { builtInPresets, outfitsEarned, tellOutfits } from './outfits.js'
+import { builtInPresets, NAMED_LOOKS, namedLook, outfitsEarned, tellOutfits } from './outfits.js'
 import { S } from '../state.js'
 import { oakExplains } from './lore.js'
 import { LOOK_PANE_ID, openLookPane, tabsChanged } from './panes.js'
@@ -60,10 +60,13 @@ export function refreshLook($) {
   return lookInTurn(() => readLook($))
 }
 
-// The look saved, and the outfits' choices it wears counted as tried, so they're new no more
+// The look saved, and the earned outfits' choices it wears counted as tried, so they're new no
+// more. One worn before its outfit is earned, as a name in the welcome can dress you, is not, so
+// it still shines as new once earned.
 export async function saveLook($) {
   const look = lookMade()
-  const worn = LOOK_PARTS.map(([part]) => part + ':' + look[part]).filter((choice) => isOutfitChoice(...choice.split(':')))
+  const earned = outfitsEarned()
+  const worn = LOOK_PARTS.filter(([part]) => isOutfitChoice(part, look[part]) && choicesOpen(part, [[look[part]]], earned).length > 0).map(([part]) => part + ':' + look[part])
   if (worn.some((choice) => !S.looksTried.includes(choice))) {
     S.looksTried = [...new Set([...triedOf(await $.store.get('looksTried')), ...S.looksTried, ...worn])]
     await $.store.set('looksTried', S.looksTried)
@@ -159,6 +162,23 @@ async function pressNow($, key) {
     await saveLook($)
   }
   $.ui.invalidate('ui.render')
+}
+
+// The look a name given in the welcome dresses you in, kept at once, so the look step, or Cozy
+// mode and the terminal with none, start from it. It only stands in for no look or another
+// name's: a look you picked stays, and a name's look goes when the name does, the look step then
+// starting afresh.
+export function wearNamedLook($, name) {
+  return lookInTurn(async () => {
+    const saved = lookOf(await $.store.get('trainerLook'))
+    if (saved && !NAMED_LOOKS.some((look) => sameLook(look, saved))) return
+    const look = namedLook(name)
+    if (!look && !saved) return
+    S.look = look ? { ...look } : null
+    if (look) await saveLook($)
+    else await $.store.set('trainerLook', null)
+    $.ui.invalidate('ui.render')
+  })
 }
 
 // A look rolled at random and kept, as a session with no creator to make one in has it, the

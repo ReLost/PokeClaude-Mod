@@ -180,10 +180,9 @@ till one is lost, each trainer a level stronger than the last: faces you know fo
 the Tower's own six trainers for the next seven, then anyone of them, an item every seven wins,
 and your best streak on the Trainer Card with a ribbon at 10, 25, and 50. The card's Work rhythm section reads back how your work spreads over time: this month against the one
 before, the turns of each month as a row of bars and the best of them, the hours of the day you
-mostly work between and the day of the week, the hours a day of work comes to and how long it
-runs from its first turn to its last, how the tool calls and the turns went, the longest stretch
+mostly work between and the day of the week, the hours a day of work comes to, how the tool calls and the turns went, the longest stretch
 without a failed call and the most failed calls in a row, the tokens and the
-model, the day you reached each Trainer level, and the busiest day of all. Each month gone by is
+model with the effort levels its turns asked, the day you reached each Trainer level, and the busiest day of all. Each month gone by is
 summed up in the Journal too, as a week and a year already are. Cozy mode, which sets the
 journey's reckoning aside, leaves all of it out.
 
@@ -517,8 +516,8 @@ a session starts, and Professor Oak tells you of it once, with a button that ins
 Claude Code; it comes with the next start of Claude Code, or `/reload-plugins` brings it at once,
 and the What's new tab then marks with a gold line the version you had before. `/pokemon update`
 looks and installs right away, and the Settings tab's Updates section shows the version you
-have, a newer one with its button, and whether Professor Oak tells you of new versions
-(`/pokemon updates`). An update that can't be installed says why and what you can do, and
+have, a newer one with its button in gold, and whether Professor Oak tells you of new versions
+(`/pokemon updates`); while one waits, Settings' button in the pane, or the folded ⋯, carries a (!). An update that can't be installed says why and what you can do, and
 on Windows the desktop app's own Claude Code steps in when the `claude` command doesn't start.
 
 Claude Code can also update the mod by itself: run `/plugin`, open Marketplaces, pick the mod's

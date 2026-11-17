@@ -69,9 +69,9 @@ test('on the desktop the pane welcomes you with the starters, a press chooses on
   // Professor Oak's greeting, your name, your look, the difficulty, then the starters
   await view.press({ key: 'welcome-next-oak', in: 'welcome-next' })
   expect(textOf(await view.drawn())).toContain('First, what is your name?')
-  await view.post({ trainerName: '  Red ' }, { in: 'trainer-name' })
-  expect(saved.trainer).toBe('Red')
-  expect(toasts).toContain('Nice to meet you, Red!')
+  await view.post({ trainerName: '  Leaf ' }, { in: 'trainer-name' })
+  expect(saved.trainer).toBe('Leaf')
+  expect(toasts).toContain('Nice to meet you, Leaf!')
   // Your look, rolled at random to start from, each part picked by its row's buttons
   expect(textOf(await view.drawn())).toContain('Let me get a look at you!')
   await view.press({ key: 'look-random', in: 'welcome-look-actions' })

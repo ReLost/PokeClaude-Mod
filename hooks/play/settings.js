@@ -16,7 +16,7 @@ import { drawPerfRows, measuredMs, measureLeft, measuring } from './drawperf.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { LANGUAGES, t } from '../i18n.js'
-import { failureHint, installedWords, newerVersion } from './updates.js'
+import { failureHint, installedWords, updateWaiting } from './updates.js'
 
 // A choice of one, radio style, and under it a bulleted row for each thing that sets the
 // choices apart, the one on bright and the others dim, so what changes shows at a glance. In
@@ -270,8 +270,9 @@ const UPDATES_LABEL = ['🔔', 'Tell me of new versions']
 function updatesSection(elements, columns) {
   const { Box, Text } = elements
   const { own, latest, autoUpdate, installed, install, failed } = S.update
-  const found = newerVersion(latest)
-    ? [Text({ children: [t('Version {version} is out!', { version: latest })] }), buttonsClient(elements, 'settings-update', [{ key: 'update-now', label: t('⬇ Update to {version}', { version: latest }), variant: 'primary', frame: FRAME_GREY }])]
+  // A new version is always worth having, so its button always stands out in gold
+  const found = updateWaiting()
+    ? [Text({ children: [t('Version {version} is out!', { version: latest })] }), buttonsClient(elements, 'settings-update', [{ key: 'update-now', label: t('✨ Update to {version}', { version: latest }), variant: 'primary', frame: FRAME_GOLD }])]
     : installed
       ? [Text({ color: 'success', children: [installedWords(installed)] })]
       : failed

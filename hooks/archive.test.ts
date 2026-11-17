@@ -5,7 +5,6 @@ import { note, tally } from './play/journaling.js'
 import { keepArchive, markDay, markReached } from './play/archiving.js'
 import { archiveOf, MONTHS_KEPT, withMark, withMonthKept, withReached, withYearKept } from './archive.js'
 import { withDayFolded } from './periods.js'
-import { withTally } from './journal.js'
 
 // The archive: what the mod counts kept for good, so a feature added later has history to stand
 // on. Nothing of it is shown anywhere yet.
@@ -108,17 +107,6 @@ test("a month that ends is summed up in the Journal, at its own last day", async
   expect(new Date(summed.at).getDate()).toBe(30)
   // And it is a summary, not a journal event, so it adds no kind to the new month's counts
   expect((data.get('month') as any)?.kinds ?? {}).toEqual({})
-})
-
-test("the day's marks are its earliest start and its latest end, whatever order the turns settle in", () => {
-  let day: any = { day: '2026-11-15' }
-  // A later turn settles first, as another session's may
-  day = withTally(day, 'firstAt', null, 1000)
-  day = withTally(day, 'lastAt', null, 5000)
-  day = withTally(day, 'firstAt', null, 400)
-  day = withTally(day, 'lastAt', null, 3000)
-  expect(day.firstAt).toBe(400)
-  expect(day.lastAt).toBe(5000)
 })
 
 test('a best of a run folds as the highest of the days, never their sum', () => {

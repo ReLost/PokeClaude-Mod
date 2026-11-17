@@ -165,6 +165,10 @@ test('a session takes up its own run, or else the last of a session no longer op
 })
 
 test('what every turn cost goes into the day: its marks, its tokens and model, how it ended, how its calls went', async ($, hooks) => {
+  hooks('turn.step', async function* (_, e) {
+    yield { kind: 'stop', stopReason: 'end_turn', usage: null }
+    return { turnId: e.turnId, index: e.index, answer: 'ok', toolUses: [], stopReason: 'end_turn', usage: null }
+  })
   hooks('turn.complete', () => ({ text: '' }))
   hooks('turn.start', ($, e) => ({ turnId: e.turnId }))
   bashTools($, hooks)
@@ -173,6 +177,8 @@ test('what every turn cost goes into the day: its marks, its tokens and model, h
   const usage = { model: 'claude-opus-5-5', input_tokens: 100, output_tokens: 50, cache_read_input_tokens: 4000, cache_creation_input_tokens: 600 }
   await clock.advance(60000)
   await $.turn.start({ text: 'go', turnId: 't1' })
+  // The effort is the turn's first request's: a later one asking another changes nothing
+  for (const [index, effort] of [[0, 'high'], [1, 'max']] as const) for await (const _ of $.turn.step({ turnId: 't1', index, model: 'claude-opus-5-5', messageCount: 1, effort }));
   for (const command of ['ls', 'false']) await $.tool.call({ tool: 'Bash', command })
   await $.turn.complete({ turnId: 't1', answer: 'ok', durationMs: 20000, isAborted: false, reason: 'answer', usage })
   await clock.advance(3000)
@@ -185,11 +191,26 @@ test('what every turn cost goes into the day: its marks, its tokens and model, h
   expect(saved.day.tokensCache).toBe(8000)
   expect(saved.day.tokensCacheWrite).toBe(1200)
   expect(saved.day.models).toEqual({ 'claude-opus-5-5': 2 })
+  // Kept by model; the second turn made no request that named one, so it counts for none
+  expect(saved.day.efforts).toEqual({ 'claude-opus-5-5 high': 1 })
   expect(saved.day.ends).toEqual({ answer: 1, aborted: 1 })
   expect(saved.day.calls).toEqual({ done: 1, failed: 1 })
-  // The span runs from when the first turn began to when the last ended, the work of both under it
-  expect(saved.day.lastAt - saved.day.firstAt).toBeGreaterThanOrEqual(20000)
-  expect(saved.day.spanWorkMs).toBe(25000)
+})
+
+test('a main turn stopped while its first response streams closes the stream beneath', async ($, hooks) => {
+  let closed = false
+  hooks('turn.step', async function* (_, e) {
+    try {
+      yield { kind: 'text', index: 0, text: 'a' }
+      yield { kind: 'text', index: 0, text: 'b' }
+      return { turnId: e.turnId, index: e.index, answer: 'ab', toolUses: [], stopReason: 'end_turn', usage: null }
+    } finally {
+      closed = true
+    }
+  })
+  await startedWith($, hooks, {}, 0)
+  for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-5-5', messageCount: 1, effort: 'high' })) break
+  expect(closed).toBe(true)
 })
 
 test('/pokemon quests off stops the quests, and on starts them again', async ($, hooks) => {

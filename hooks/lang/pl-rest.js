@@ -55,6 +55,9 @@ export const PL_REST = {
 
   // Choosing a partner
   'Nice to meet you, {name}!': 'Miło Cię poznać, {name}!',
+  '{name}! … … … Not much of a talker, are you? Nice to meet you all the same!': '{name}! … … … Niewiele mówisz, co? Miło Cię poznać mimo to!',
+  "Nice to meet you, {name}! …Wait, {name}? That is my grandson's name! Or… what was his name again? Never mind, nice to meet you!":
+    'Miło Cię poznać, {name}! …Chwila, {name}? Tak ma na imię mój wnuk! Albo… jak on miał na imię? Mniejsza z tym, miło Cię poznać!',
   'Pika pika! Someone wants to come along.': 'Pika pika! Ktoś chce iść z Tobą.',
   'The three are gone: you overslept them. Professor Oak is thinking.': 'Trzy startery już poszły: zaspałeś je. Profesor Oak się zastanawia.',
   'Choose your partner: /pokemon choose {starters}.': 'Wybierz partnera: /pokemon choose {starters}.',

@@ -56,6 +56,7 @@ import { cheerLine, thanksLine } from './kudos.js'
 import { itemName, t } from '../i18n.js'
 import { buttonRowCells, cellsOf } from '../cells.js'
 import { isNewOption, tabOption } from './newoptions.js'
+import { updateFlagged } from './updates.js'
 
 // How long a Restore waits for its Yes, and how long before a Yes counts, so a double click
 // on Restore can't restore
@@ -206,7 +207,8 @@ export const battleButtonsColumns = () => buttonRowCells([{ label: t('Catch') },
 // the Journal counting what's new, the settings, and the Trainer Card. They fold away under
 // ⋯ in the pane's corner, as they start, and ⌃ folds them again, as last left in any session.
 export const BAND_BUTTON = { key: 'to-band', label: '⇩', tip: 'Band', plain: true }
-export const UNFOLD_BUTTON = { key: 'fold-buttons', label: '⋯', plain: true }
+// It carries Settings' (!) while the buttons are folded, so a new version waiting is seen
+export const unfoldButton = () => ({ key: 'fold-buttons', label: '⋯' + (updateFlagged() ? ' (!)' : ''), plain: true })
 // In the band the tip shows under the arrow, so the mon and its meters beside it stay put
 export const PANE_BUTTON = { key: 'to-pane', label: '⇧', tip: 'Pane', tipBelow: true, plain: true }
 // Beside it, Professor Oak's news waiting in the pane, a 💬 and how many, its tip under it too
@@ -269,7 +271,8 @@ function tabButtons() {
     // Friends, the Card, and Settings at the right end, before the fold
     ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-friends', label: '💌 ' + t('Friends'), plain: true }]),
     ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-card', label: '🪪 ' + t('Card'), plain: true }]),
-    { key: 'open-settings', label: '⚙ ' + t('Settings'), plain: true },
+    // A new version waiting to be installed marks Settings, where its button is
+    { key: 'open-settings', label: '⚙ ' + t('Settings') + (updateFlagged() ? ' (!)' : ''), plain: true },
     { key: 'fold-buttons', label: '⌃', plain: true },
   ]
 }

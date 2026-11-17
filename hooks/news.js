@@ -6,6 +6,14 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.89.5',
+    items: [
+      "Beside the model you work with most, the Trainer Card's Work rhythm names the effort its turns asked, the most used first, like high 98% · xhigh 2%, counted from now on.",
+      "A new version waiting to be installed marks Settings with (!), and the folded ⋯ in the pane's corner too, as Professor Oak would tell of it, and its Update button stands out in gold with a ✨, in Settings and in his news alike.",
+      "Work rhythm no longer says how long a day of work runs from its first turn to its last.",
+    ],
+  },
+  {
     version: '0.89.4',
     items: [
       "An update Windows held up for a moment, as an antivirus scanning the marketplace's folder does, tries once more by itself a few seconds on, and says so if that too was held.",

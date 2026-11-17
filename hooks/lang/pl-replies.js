@@ -554,7 +554,7 @@ export const PL_REPLIES = {
   '…and {n} older.': (v) => '…i ' + v.n + ' ' + plural(v.n, 'starsza', 'starsze', 'starszych') + '.',
   // A terminal's words: map on|off, your name, your look, today, and What's new
   ' That is on the desktop; here /pokemon map lists the places and /pokemon travel flies to one.': ' To dotyczy desktopu; tutaj /pokemon map wypisuje miejsca, a /pokemon travel zabiera do jednego z nich.',
-  'Nice to meet you, {name}! Your Trainer Card and your friend codes carry your name.': 'Miło Cię poznać, {name}! Twoje imię pojawi się na Karcie Trenera i w kodach znajomych.',
+  'Your Trainer Card and your friend codes carry your name.': 'Twoje imię pojawi się na Karcie Trenera i w kodach znajomych.',
   'You are {name}. /pokemon name <name> changes it.': 'Nazywasz się {name}. /pokemon name <name> je zmieni.',
   'Give your name, like /pokemon name Ash, up to {most} characters.': 'Podaj swoje imię, np. /pokemon name Ash, do {most} znaków.',
   'Your trainer has a new look! /pokemon look roll rolls another.': 'Twój trener ma nowy wygląd! /pokemon look roll wylosuje kolejny.',

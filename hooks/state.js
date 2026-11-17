@@ -212,6 +212,8 @@ export const S = {
   // its test runs, for the Tester Ribbon
   turnFailed: false,
   turnTests: 0,
+  // The effort the main turn under way asked of the model, as its first request named it
+  turnEffort: null,
   dratiniCame: false,
   // Test runs passing in a row, the heat wave they bring till, and the birds the day's rain, heat
   // wave, or focus session brought, as last synced or rolled here

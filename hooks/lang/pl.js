@@ -252,7 +252,7 @@ export const PL = {
   'Tell me of new versions': 'Mów o nowych wersjach',
   'Version {version}': 'Wersja {version}',
   'Version {version} is out!': 'Wyszła wersja {version}!',
-  '⬇ Update to {version}': '⬇ Aktualizuj do {version}',
+  '✨ Update to {version}': '✨ Aktualizuj do {version}',
   'Looked for once a day; none newer so far.': 'Sprawdzane raz dziennie; na razie nie ma nowszej.',
   'Auto-update is on: a new version comes by itself at the next start of Claude Code.': 'Auto-update jest włączony: nowa wersja przyjdzie sama przy następnym uruchomieniu Claude Code.',
   'To have it update by itself: /plugin, then Marketplaces, {marketplace}, and Enable auto-update.': 'Żeby aktualizował się sam: /plugin, potem Marketplaces, {marketplace} i Enable auto-update.',

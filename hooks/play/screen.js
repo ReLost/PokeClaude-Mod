@@ -13,7 +13,7 @@ import { nextUpButtons } from './league.js'
 import { PANE_ID, readTab, sceneMoved } from './panes.js'
 import { frameDrawn, readFrame } from './blitting.js'
 import { probeDraw } from './probe.js'
-import { clientsBusyLine, BAND_BUTTON, battleButtons, focusButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, OAK_BUTTON, PANE_BUTTON, UNFOLD_BUTTON, bandCard, battleButtonsColumns, buttonsClient, careButtons, careColumn, evolveButtons, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots } from './buttons.js'
+import { clientsBusyLine, BAND_BUTTON, battleButtons, focusButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, OAK_BUTTON, PANE_BUTTON, unfoldButton, bandCard, battleButtonsColumns, buttonsClient, careButtons, careColumn, evolveButtons, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots } from './buttons.js'
 import { bandLeft, cardRoom } from './bandfit.js'
 import { bagNow } from './bag.js'
 import { drawErrandRow, errandRows, sizeOak } from './errandpane.js'
@@ -190,7 +190,7 @@ export function registerScreen(on) {
     // The buttons paused, said so atop the pane
     const busy = clientsBusyLine(elements, e).map((line) => Box({ paddingX: 2, children: [line] }))
     // Folded, the button to unfold stands over the first row under the line
-    const fold = desktop && !unfolded ? [Box({ position: 'absolute', top: busy.length, right: 2, children: [buttonsClient(elements, 'card', [UNFOLD_BUTTON])] })] : []
+    const fold = desktop && !unfolded ? [Box({ position: 'absolute', top: busy.length, right: 2, children: [buttonsClient(elements, 'card', [unfoldButton()])] })] : []
     // The day at a glance, under the buttons along the top
     const today = desktop ? drawTodayStrip(elements) : []
     // A gym's leader stands over the scene, their switch button under them, or has a big row

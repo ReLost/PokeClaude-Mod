@@ -203,13 +203,50 @@ test('with Oak told not to, here or in another session, a newer version brings n
   expect(drawn).toContain('UPDATES')
   expect(drawn).toContain('Version 0.88.0')
   expect(drawn).toContain('Version 9.0.0 is out!')
-  expect(drawn).toContain('⬇ Update to 9.0.0')
+  // Its button always stands out, in a gold frame with a ✨
+  expect(drawn).toContain('"label":"✨ Update to 9.0.0","variant":"primary","frame":"warning"')
+  // With Oak told not to, nothing on the pane marks it
+  const pane = await mount($, 'pokemon', 'Pokémon', 120)
+  expect(JSON.stringify(await pane.drawn())).toContain('"label":"⋯"')
+  await pane.press({ key: 'fold-buttons', in: 'card' })
+  expect(JSON.stringify(await pane.drawn())).toContain('⚙ Settings')
+  expect(JSON.stringify(await pane.drawn())).not.toContain('Settings (!)')
   expect(drawn).toContain('To have it update by itself: /plugin, then Marketplaces, local-mods, and Enable auto-update.')
   expect(drawn).toContain('Tell me of new versions')
   // Its button installs it, as /pokemon update does
   await settings.press({ key: 'update-now', in: 'settings-update' })
   expect(ran.some((argv) => argv.includes('update') && argv.includes('pokeclaude-mod@local-mods'))).toBe(true)
   expect(JSON.stringify(await settings.drawn())).toContain('PokéClaude Mod 9.0.0 is installed!')
+})
+
+test('a new version waiting marks Settings with (!), and the folded corner too, till it is installed', { timeoutMs: 120000 }, async ($, on) => {
+  marketplace(on)
+  const saved: Record<string, any> = SAVE()
+  const { clock } = await startedWith($, on, saved, 0)
+  await run($, 'installed ' + ROOT)
+  await clock.advance(START_WAIT_MS)
+  expect(saved.updateCheck.latest).toBe('9.0.0')
+  const pane = await mount($, 'pokemon', 'Pokémon', 120)
+  // Folded, as the buttons start, the corner's ⋯ carries it
+  expect(JSON.stringify(await pane.drawn())).toContain('"label":"⋯ (!)"')
+  await pane.press({ key: 'fold-buttons', in: 'card' })
+  expect(JSON.stringify(await pane.drawn())).toContain('⚙ Settings (!)')
+  // Installed for the next start, nothing waits any more
+  expect(await run($, 'update')).toContain('9.0.0 is installed!')
+  const after = JSON.stringify(await pane.drawn())
+  expect(after).toContain('⚙ Settings')
+  expect(after).not.toContain('Settings (!)')
+})
+
+test('while Claude Code updates the mod by itself, a version found before marks nothing, though Settings still offers it', { timeoutMs: 120000 }, async ($, on) => {
+  marketplace(on, { autoUpdate: true })
+  const saved: Record<string, any> = { ...SAVE(), updateCheck: { day: '2026-01-01', latest: '9.0.0' } }
+  const { clock } = await startedWith($, on, saved, 0)
+  await run($, 'installed ' + ROOT)
+  await clock.advance(2 * 60 * 1000)
+  const pane = await mount($, 'pokemon', 'Pokémon', 120)
+  expect(JSON.stringify(await pane.drawn())).toContain('"label":"⋯"')
+  expect(JSON.stringify(await (await mount($, 'settings', 'Settings', 80)).drawn())).toContain('✨ Update to 9.0.0')
 })
 
 test('an update passes while the mon is enjoying a pet, as it changes nothing the pet is about', async ($, on) => {

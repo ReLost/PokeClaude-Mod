@@ -199,22 +199,6 @@ function endsLine(save, archive) {
   return { id: 'history:ends', words: '✋ ' + parts.join(' · ') }
 }
 
-// How long a day of work runs from its first turn to its last, and how much of that was the time
-// between turns: the breaks and the thinking away from the keyboard. The hours of work themselves
-// are the pace line's to give, once, so the two never set two figures for them side by side. Over
-// the finished days that had a span, as the pace is.
-const LEAST_BREAK_MS = 60 * 1000
-function spanLine(save, archive) {
-  const span = finished(save, archive, 'spanMs')
-  const work = finished(save, archive, 'spanWorkMs')
-  const days = finished(save, archive, 'spanDays')
-  if (span === 0 || days === 0) return null
-  // Several sessions at once can do more work than the hours the day spans, so no less than none
-  const breaks = Math.max(0, span - work) / days
-  const words = breaks >= LEAST_BREAK_MS ? t('A day of work runs {span}, {breaks} of it breaks', { span: hours(span / days), breaks: hours(breaks) }) : t('A day of work runs {span}', { span: hours(span / days) })
-  return { id: 'history:span', words: '⏳ ' + words }
-}
-
 // What the turns cost, and how much of it came back from the cache rather than being read anew
 function tokenLine(save, archive) {
   const read = added(save, archive, 'tokensIn')
@@ -228,10 +212,24 @@ function tokenLine(save, archive) {
   return { id: 'history:tokens', words: '🧮 ' + t('{n} tokens', { n: count(input + wrote) }) + share }
 }
 
-// The model that answered the most turns, named as the API reports it
+// The model that answered the most turns, named as the API reports it, and the efforts its own
+// turns asked, kept by model as 'model effort', the most used first: up to EFFORTS_SHOWN of them,
+// each of 1% of its turns or more
+const EFFORTS_SHOWN = 3
 function modelLine(save, archive) {
   const [top] = Object.entries(summed(save, archive, 'models')).sort((a, b) => b[1] - a[1])
-  return top ? { id: 'history:model', words: '🤖 ' + t('Mostly {model}', { model: top[0] }) } : null
+  if (!top) return null
+  const model = top[0] + ' '
+  const efforts = Object.entries(summed(save, archive, 'efforts'))
+    .filter(([key, n]) => key.startsWith(model) && n > 0)
+    .map(([key, n]) => [key.slice(model.length), n])
+  const all = efforts.reduce((sum, [, n]) => sum + n, 0)
+  const shares = efforts
+    .filter(([, n]) => n / all >= 0.01)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, EFFORTS_SHOWN)
+    .map(([level, n]) => ' · ' + level + ' ' + Math.round((n / all) * 100) + '%')
+  return { id: 'history:model', words: '🤖 ' + t('Mostly {model}', { model: top[0] }) + shares.join('') }
 }
 
 // The month of the most turns, of the ones the archive keeps and the one running
@@ -264,7 +262,6 @@ export function historyLines(save, archive = archiveOf(save.archive)) {
     rhythmLine(save, archive),
     weekdayLine(save, archive),
     paceLine(save, archive),
-    spanLine(save, archive),
     callsLine(save, archive),
     cleanLine(save, archive),
     failRunLine(save, archive),

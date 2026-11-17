@@ -30,8 +30,6 @@ export const PL_TABS = {
   'Mostly at work between {from} and {to}': 'Pracujesz głównie między {from} a {to}',
   'Busiest day: {date}, {turns} turns': (v) => 'Najbardziej pracowity dzień: {date}, ' + v.turns + ' ' + plural(v.turns, 'tura', 'tury', 'tur'),
   'Best month: {month}, {turns} turns': (v) => 'Najlepszy miesiąc: {month}, ' + v.turns + ' ' + plural(v.turns, 'tura', 'tury', 'tur'),
-  'A day of work runs {span}, {breaks} of it breaks': 'Dzień pracy trwa {span}, w tym {breaks} przerw',
-  'A day of work runs {span}': 'Dzień pracy trwa {span}',
   '{n} tool calls': (v) => v.n + ' ' + plural(v.n, 'wywołanie', 'wywołania', 'wywołań') + ' narzędzi',
   '{n}% went through': '{n}% przeszło',
   'Longest without an error: {parts}': 'Najdłużej bez błędu: {parts}',

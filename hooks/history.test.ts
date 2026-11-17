@@ -119,12 +119,12 @@ test('the work the section is about: the best month, the days of the week, and t
   expect(historyLines(fresh).map((l) => l.id)).not.toContain('history:weekday')
 })
 
-test('what the work cost: the calls, the turns you stopped, the span of a day, the tokens', () => {
+test('what the work cost: the calls, the turns you stopped, the tokens', () => {
   S.language = 'en'
   const worked = {
     ...save,
     year: {
-      year: 2026, turns: 1650, days: 17, workMs: 90 * 3600000, spanMs: 160 * 3600000, spanDays: 17, spanWorkMs: 90 * 3600000,
+      year: 2026, turns: 1650, days: 17, workMs: 90 * 3600000,
       tokensIn: 9000000, tokensOut: 400000, tokensCache: 31000000,
       models: { 'claude-opus-5': 1500, 'claude-sonnet-5-5': 150 },
       calls: { done: 12800, failed: 390, denied: 24, refused: 6, stopped: 40 },
@@ -136,23 +136,18 @@ test('what the work cost: the calls, the turns you stopped, the span of a day, t
   // The calls cut short with their turn are named, rather than left to lower the share unsaid
   expect(words['history:calls']).toBe('🔧 13260 tool calls · 97% went through · 40 cut short · 30 you turned down')
   expect(words['history:ends']).toBe('✋ 44 you stopped · 6 broke off')
-  // The span is the day end to end, and what of it was not work is the breaks: the hours of work
-  // are the pace line's to give, so the two never set two figures for them side by side
-  expect(words['history:span']).toBe('⏳ A day of work runs 9 h, 4 h of it breaks')
   expect(words['history:tokens']).toBe('🧮 40,400,000 tokens · 78% from the cache')
   // Writing the cache is input read in too: it counts in the whole and in what the share is of
   const written = { ...worked, year: { ...worked.year, tokensCacheWrite: 10000000 } }
   expect(Object.fromEntries(historyLines(written).map((l) => [l.id, l.words]))['history:tokens']).toBe('🧮 50,400,000 tokens · 62% from the cache')
-  // Days counted before spans were kept do not water the span down
-  const older = { ...worked, year: { ...worked.year, days: 30, workMs: 200 * 3600000, spanMs: 8 * 3600000, spanDays: 1, spanWorkMs: 5 * 3600000 } }
-  expect(Object.fromEntries(historyLines(older).map((l) => [l.id, l.words]))['history:span']).toBe('⏳ A day of work runs 8 h, 3 h of it breaks')
-  // The day at hand, half done, leaves the average as it stands till it folds
-  const today = { ...older, day: { day: '2026-11-16', turns: 10, firstAt: Date.UTC(2026, 10, 16, 9), lastAt: Date.UTC(2026, 10, 16, 10), spanWorkMs: 3600000 } }
-  expect(Object.fromEntries(historyLines(today).map((l) => [l.id, l.words]))['history:span']).toBe('⏳ A day of work runs 8 h, 3 h of it breaks')
-  // Several sessions at once can do more work than the day spans: no breaks to speak of, none said
-  const busy = { ...older, year: { ...older.year, spanWorkMs: 11 * 3600000 } }
-  expect(Object.fromEntries(historyLines(busy).map((l) => [l.id, l.words]))['history:span']).toBe('⏳ A day of work runs 8 h')
   expect(words['history:model']).toBe('🤖 Mostly claude-opus-5')
+  // Beside the model, the efforts its own turns asked, the most used first, those under 1% left
+  // out, another model's not mixed in
+  const efforts = (counts) => Object.fromEntries(historyLines({ ...worked, year: { ...worked.year, efforts: counts } }).map((l) => [l.id, l.words]))['history:model']
+  const opus = (counts) => Object.fromEntries(Object.entries(counts).map(([level, n]) => ['claude-opus-5 ' + level, n]))
+  expect(efforts({ ...opus({ xhigh: 90, high: 1550, low: 5, max: 5 }), 'claude-sonnet-5-5 low': 900 })).toBe('🤖 Mostly claude-opus-5 · high 94% · xhigh 5%')
+  // No more than three of them
+  expect(efforts(opus({ low: 5, xhigh: 30, high: 50, medium: 15 }))).toBe('🤖 Mostly claude-opus-5 · high 50% · xhigh 30% · medium 15%')
   // A save that has none of it says none of it
   const bare = historyLines(save).map((l) => l.id)
   for (const id of ['history:calls', 'history:ends', 'history:span', 'history:tokens', 'history:model']) expect(bare).not.toContain(id)

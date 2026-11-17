@@ -10,7 +10,8 @@ import { DEX } from '../dex.js'
 import { currentMode, MODES } from '../modes.js'
 import { displayName } from '../names.js'
 import { colorPages } from '../pokedex.js'
-import { movedDay, overslept, OVERSLEPT_TICKS, SECRET_STARTER, SECRET_TAPS, STARTERS } from '../starters.js'
+import { movedDay, OVERSLEPT_TICKS, SECRET_STARTER, SECRET_TAPS, STARTERS } from '../starters.js'
+import { overslept } from '../secretnames.js'
 import { S } from '../state.js'
 import { orList } from '../texts.js'
 import { panesChanged } from './panes.js'
@@ -20,12 +21,12 @@ import { note } from './journaling.js'
 import { saveMon, saveRecords } from './saving.js'
 import { askBirthday, birthdayCommand } from './spawning.js'
 import { tip } from './tips.js'
-import { nameReply, saveTrainerName, trainerNameOf } from './trainer.js'
+import { greeting, nameReply, saveTrainerName, trainerNameOf } from './trainer.js'
 import { replyToast, toast } from './toasts.js'
 import { logOnce } from './errors.js'
 import { oakExplains } from './lore.js'
 import { lookOf } from '../trainer-art.js'
-import { rollMissingLook } from './looking.js'
+import { rollMissingLook, wearNamedLook } from './looking.js'
 import { bySurface, inTerminal } from '../surface.js'
 import { isOpen } from '../trainerlevel.js'
 import { t } from '../i18n.js'
@@ -93,13 +94,17 @@ export function chooseWelcomeOpen($, allOpen) {
 export async function nameTrainer($, typed) {
   if (!S.choosing || S.welcomeStep !== 'name') return
   const name = await saveTrainerName($, typed)
-  if (name) toast($, t('Nice to meet you, {name}!', { name }))
+  if (name) {
+    toast($, greeting(name))
+    await wearNamedLook($, name)
+  }
   nextWelcomeStep($)
 }
 
 // /pokemon name, as the welcome's name step on the desktop waiting for it moves on with it
 export async function nameCommand($, typed) {
   const reply = await nameReply($, typed)
+  if (S.choosing && trainerNameOf(typed)) await wearNamedLook($, trainerNameOf(typed))
   if (S.choosing && S.welcomeStep === 'name' && trainerNameOf(typed)) nextWelcomeStep($)
   return reply
 }

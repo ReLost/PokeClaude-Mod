@@ -1,6 +1,13 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.89.5
+  "Beside the model you work with most, the Trainer Card's Work rhythm names the effort its turns asked, the most used first, like high 98% · xhigh 2%, counted from now on.":
+    'Obok modelu, z którego korzystasz najczęściej, Rytm pracy na Karcie Trenera podaje effort, o jaki prosiły jego tury, od najczęstszego, np. high 98% · xhigh 2%, liczony od teraz.',
+  "A new version waiting to be installed marks Settings with (!), and the folded ⋯ in the pane's corner too, as Professor Oak would tell of it, and its Update button stands out in gold with a ✨, in Settings and in his news alike.":
+    'Nowa wersja czekająca na instalację oznacza Ustawienia znakiem (!), a także zwinięte ⋯ w rogu panelu, tak jak powiedziałby o niej Profesor Oak, a jej przycisk Aktualizuj wyróżnia się złotą ramką i ✨, w Ustawieniach i w jego wiadomości.',
+  "Work rhythm no longer says how long a day of work runs from its first turn to its last.":
+    'Rytm pracy nie podaje już, ile trwa dzień pracy od pierwszej tury do ostatniej.',
   // 0.89.4
   "An update Windows held up for a moment, as an antivirus scanning the marketplace's folder does, tries once more by itself a few seconds on, and says so if that too was held.":
     'Aktualizacja, którą Windows na chwilę zablokował, jak robi to antywirus skanujący folder marketplace\'u, sama próbuje jeszcze raz kilka sekund później, a gdy i to się nie uda, mówi o tym.',

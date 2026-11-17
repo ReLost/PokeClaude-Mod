@@ -20,11 +20,8 @@ export const monthOfDay = (day) => day.slice(0, 7)
 // week you worked, and what the journal wrote about, which it keeps only its last JOURNAL_MAX
 // entries of.
 // Shared with journal.js, whose withTally adds into these as maps rather than counts
-export const MAP_FIELDS = ['levels', 'tools', 'projects', 'specials', 'together', 'places', 'hours', 'weekdays', 'calls', 'ends', 'models', 'kinds']
-// spanMs, spanDays and spanWorkMs are worked out as each day folds: from its first turn to its
-// last, breaks and all, and the days and the work under those spans alone, as the days folded
-// before spans were kept carry none and must not water the spans down
-const COUNT_FIELDS = ['turns', 'workMs', 'spanMs', 'spanDays', 'spanWorkMs', 'tokensIn', 'tokensOut', 'tokensCache', 'tokensCacheWrite', 'caught', 'shiny', 'hatched', 'evolved', 'rains', 'bugsFixed', 'battlesWon', 'battlesLost']
+export const MAP_FIELDS = ['levels', 'tools', 'projects', 'specials', 'together', 'places', 'hours', 'weekdays', 'calls', 'ends', 'models', 'efforts', 'kinds']
+const COUNT_FIELDS = ['turns', 'workMs', 'tokensIn', 'tokensOut', 'tokensCache', 'tokensCacheWrite', 'caught', 'shiny', 'hatched', 'evolved', 'rains', 'bugsFixed', 'battlesWon', 'battlesLost']
 // The bests of a run, which a day keeps as the highest it reached and a period as the highest of
 // its days, never added up: the longest work without a failed call, the most calls in a row that
 // went through, and the most that failed in a row
@@ -46,18 +43,6 @@ const merged = (a = {}, b = {}) => {
 // The tally with a finished day folded in, field naming the period it keeps and keyOf reading
 // that period from a day. A day of a later period starts that period's tally, and the one it
 // ends comes back as finished. A tally broken in the save starts over.
-// What a day's span adds to a period: nothing for a day folded before spans were kept. The work
-// under it, spanWorkMs, the day counts itself from the turns that mark it, and is added as any count.
-function spanOf(base, day) {
-  const first = Number(day.firstAt) || 0
-  const last = Number(day.lastAt) || 0
-  const spanned = first > 0 && last >= first
-  return {
-    spanMs: (Number(base.spanMs) || 0) + (spanned ? last - first : 0),
-    spanDays: (Number(base.spanDays) || 0) + (spanned ? 1 : 0),
-  }
-}
-
 export function withDayFolded(kept, day, field = 'year', keyOf = yearOfDay) {
   const key = keyOf(day.day)
   const sound = kept && typeof kept === 'object' && kept[field] !== undefined ? kept : null
@@ -70,10 +55,6 @@ export function withDayFolded(kept, day, field = 'year', keyOf = yearOfDay) {
     ...Object.fromEntries(COUNT_FIELDS.map((f) => [f, (base[f] ?? 0) + (day[f] ?? 0)])),
     ...Object.fromEntries(MAP_FIELDS.map((f) => [f, merged(base[f], day[f])])),
     ...Object.fromEntries(MAX_FIELDS.map((f) => [f, Math.max(Number(base[f]) || 0, Number(day[f]) || 0)])),
-    // The day's span is its own first turn to its own last, so it is worked out here rather
-    // than summed: a period's spanMs is the days' spans added up, not its own ends apart, and
-    // counts the days that had one, with their work, beside it
-    ...spanOf(base, day),
     bestDay: worked && day.turns > (base.bestDay?.turns ?? 0) ? { day: day.day, turns: day.turns } : base.bestDay,
     streak: worked ? withWorkday(base.streak, day.day) : base.streak,
   }

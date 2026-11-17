@@ -18,6 +18,7 @@ import { loadSave, settleShown } from './loading.js'
 import { leavePane, openPane, PANE_ID } from './panes.js'
 import { freshen, holdRecords, releaseRecords } from './saving.js'
 import { t } from '../i18n.js'
+import { isRed, isRival } from '../secretnames.js'
 
 export async function backupCommand($) {
   const { dir, slot } = await backUp($)
@@ -124,10 +125,18 @@ export async function saveTrainerName($, typed) {
   return name
 }
 
+// Professor Oak's word for the name you give: a Red, as quiet as ever, and a Blue or a Gary,
+// his grandson's name, which he can't quite place
+export function greeting(name) {
+  if (isRed(name)) return t('{name}! … … … Not much of a talker, are you? Nice to meet you all the same!', { name })
+  if (isRival(name)) return t("Nice to meet you, {name}! …Wait, {name}? That is my grandson's name! Or… what was his name again? Never mind, nice to meet you!", { name })
+  return t('Nice to meet you, {name}!', { name })
+}
+
 // What /pokemon name <name> answers: your name saved, or with none given, the one you have
 export async function nameReply($, typed) {
   const name = await saveTrainerName($, typed)
-  if (name) return { text: t('Nice to meet you, {name}! Your Trainer Card and your friend codes carry your name.', { name }) }
+  if (name) return { text: greeting(name) + ' ' + t('Your Trainer Card and your friend codes carry your name.') }
   const saved = await $.store.get('trainer')
   if (typeof saved === 'string' && saved) return { text: t('You are {name}. /pokemon name <name> changes it.', { name: saved }) }
   return { text: t('Give your name, like /pokemon name Ash, up to {most} characters.', { most: TRAINER_MAX }) }
