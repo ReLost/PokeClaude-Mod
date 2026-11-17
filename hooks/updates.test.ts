@@ -23,7 +23,7 @@ const RECORDS = slashed(HOME) + '/plugins/installed_plugins.json'
 // version as given, and Claude Code's record of the install at 0.88.0 or as given. Each command
 // run is kept: git answers for the clone's remote, and Claude Code's update moves its record on
 // to the newest, unless it skips it or fails, or there's no `claude` on the PATH.
-function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false, recorded = '0.88.0', recordedAt = ROOT, claudeFails = false, skips = false, noClaude = false } = {}) {
+function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false, recorded = '0.88.0', recordedAt = ROOT, claudeFails = false, skips = false, noClaude = false, brokenClaude = false, gitFails = '' } = {}) {
   const ran: string[][] = []
   const record = (version: string, at = recordedAt) => JSON.stringify({ version: 2, plugins: { 'pokeclaude-mod@local-mods': [{ scope: 'user', installPath: at, version }] } })
   const files: Record<string, string> = {
@@ -47,11 +47,13 @@ function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false,
     ran.push([...e.argv])
     const ok = (stdout = '') => ({ value: { exitCode: 0, stdout, stderr: '' } })
     if (e.argv[0] === 'git') {
+      if (e.argv.includes('fetch') && gitFails) return { value: { exitCode: 128, stdout: '', stderr: gitFails + '\n' } }
       if (e.argv.includes('symbolic-ref')) return ok('main\n')
       if (e.argv.includes('FETCH_HEAD:.claude-plugin/marketplace.json')) return ok(LISTING)
       if (e.argv.includes('FETCH_HEAD:.claude-plugin/plugin.json')) return ok(JSON.stringify({ name: 'pokeclaude-mod', version: newest }))
       return ok()
     }
+    if (brokenClaude && e.argv[0] === 'cmd') return { value: { exitCode: 1, stdout: '', stderr: 'Error: claude native binary not installed.\r\n' } }
     if (noClaude && e.argv[0] === 'cmd') return { value: { exitCode: 9009, stdout: '', stderr: "'claude' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n" } }
     const args = e.argv.slice(e.argv.findIndex((arg) => arg === 'claude' || arg.endsWith('claude.exe')) + 1)
     if (args[0] === 'plugin' && claudeFails) return { value: { exitCode: 1, stdout: '', stderr: 'Plugin not found\nmore' } }
@@ -229,4 +231,32 @@ test("Claude Code's record found as the plugin's one entry when its folder reads
   await run($, 'installed ' + ROOT)
   expect(await run($, 'update')).toContain('9.0.0 is installed!')
   expect(ran.some((argv) => argv.slice(-2).join(' ') === '--scope user')).toBe(true)
+})
+
+test("a `claude` that doesn't start, as an update of it left half done leaves it, gives way to the desktop app's own Claude Code", async ($, on) => {
+  const { ran } = marketplace(on, { brokenClaude: true })
+  await startedWith($, on, SAVE(), 0, { OS: 'Windows_NT', LOCALAPPDATA: LOCAL })
+  await run($, 'installed ' + ROOT)
+  expect(await run($, 'update')).toContain('9.0.0 is installed!')
+  expect(ran.filter((argv) => argv[0] === DESKTOP_CLAUDE)).toHaveLength(2)
+})
+
+test("with no other Claude Code to turn to, a broken `claude` is told as such, with the ways that need no terminal", async ($, on) => {
+  marketplace(on, { brokenClaude: true })
+  await startedWith($, on, SAVE(), 0, { OS: 'Windows_NT' })
+  await run($, 'installed ' + ROOT)
+  expect(await run($, 'update')).toBe("Couldn't update from here (Error: claude native binary not installed.). Claude Code's command on this computer doesn't start, as an update of it left half done leaves it; installing Claude Code again mends it. /pokemon update tries again, or /plugin, then Marketplaces, local-mods, and Update marketplace.")
+})
+
+test('GitHub not letting git in is told with what to do, and a daily look it failed is shown in Settings', { timeoutMs: 120000 }, async ($, on) => {
+  marketplace(on, { gitFails: "fatal: Authentication failed for 'https://github.com/trainer/pokeclaude-mod.git/'" })
+  const saved: Record<string, any> = SAVE()
+  const { clock } = await startedWith($, on, saved, 0)
+  await run($, 'installed ' + ROOT)
+  expect(await run($, 'update')).toBe("Couldn't look for a new version: fatal: Authentication failed for 'https://github.com/trainer/pokeclaude-mod.git/' GitHub didn't let git in: a private repository needs your GitHub login once, which git ls-remote with the repository's address asks for in a terminal.")
+  saved.updateCheck = null
+  await clock.advance(START_WAIT_MS)
+  expect(saved.updateCheck.failed).toBe('auth')
+  const drawn = JSON.stringify(await (await mount($, 'settings', 'Settings', 80)).drawn())
+  expect(drawn).toContain("The last look for a new version failed. GitHub didn't let git in")
 })

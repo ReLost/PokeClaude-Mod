@@ -6,6 +6,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.89.3',
+    items: [
+      "An update that can't be installed says why and what you can do: a Claude Code command that doesn't start, GitHub asking for your login, no connection, or a wait too long. On Windows a Claude Code command that doesn't start gives way to the desktop app's own.",
+      "Settings' Updates section says when the day's look for a new version failed, and why.",
+    ],
+  },
+  {
     version: '0.89.1',
     items: [
       "The README shows how to install the mod from GitHub, the way that brings each new version: Professor Oak tells of it, and its button installs it.",

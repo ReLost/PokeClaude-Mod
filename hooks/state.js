@@ -505,7 +505,7 @@ export const S = {
   // Whether Professor Oak tells of a new version of the mod, and what this session knows of
   // updates, as play/updates.js has it
   updateNotes: true,
-  update: { install: null, own: null, latest: null, autoUpdate: false, installed: null, busy: false },
+  update: { install: null, own: null, latest: null, failed: null, autoUpdate: false, installed: null, busy: false },
   // Whether the calendar's events, as events.js has them, are on
   eventsOn: true,
   // Your birthday as /pokemon birthday saved it, [month, day], or null

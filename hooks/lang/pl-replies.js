@@ -429,8 +429,19 @@ export const PL_REPLIES = {
   "Couldn't look for a new version: {why}": 'Nie udało się sprawdzić, czy jest nowa wersja: {why}',
   'You have the newest PokéClaude Mod, version {version}.': 'Masz najnowszy PokéClaude Mod, wersję {version}.',
   'it ended with code {code}': 'zakończyło się kodem {code}',
-  "Couldn't update from here ({why}). /pokemon update tries again; /plugin, then Marketplaces, {marketplace}, and Update marketplace does it too, as does claude plugin update {id} in a terminal.":
-    'Nie udało się zaktualizować stąd ({why}). /pokemon update spróbuje jeszcze raz; zrobi to też /plugin, potem Marketplaces, {marketplace} i Update marketplace, albo claude plugin update {id} w terminalu.',
+  "Couldn't update from here ({why}).": 'Nie udało się zaktualizować stąd ({why}).',
+  '/pokemon update tries again; /plugin, then Marketplaces, {marketplace}, and Update marketplace does it too, as does claude plugin update {id} in a terminal.':
+    '/pokemon update spróbuje jeszcze raz; zrobi to też /plugin, potem Marketplaces, {marketplace} i Update marketplace, albo claude plugin update {id} w terminalu.',
+  '/pokemon update tries again, or /plugin, then Marketplaces, {marketplace}, and Update marketplace.':
+    '/pokemon update spróbuje jeszcze raz; zrobi to też /plugin, potem Marketplaces, {marketplace} i Update marketplace.',
+  "Claude Code's command isn't on this computer.": 'Polecenia Claude Code nie ma na tym komputerze.',
+  "Claude Code's command on this computer doesn't start, as an update of it left half done leaves it; installing Claude Code again mends it.":
+    'Polecenie Claude Code na tym komputerze się nie uruchamia, jak po niedokończonej aktualizacji; ponowna instalacja Claude Code to naprawia.',
+  "GitHub didn't let git in: a private repository needs your GitHub login once, which git ls-remote with the repository's address asks for in a terminal.":
+    'GitHub nie wpuścił gita: prywatne repozytorium wymaga raz zalogowania do GitHuba, o które poprosi git ls-remote z adresem repozytorium w terminalu.',
+  "GitHub couldn't be reached; try again once you're online.": 'Nie udało się połączyć z GitHubem; spróbuj ponownie, gdy będziesz online.',
+  'It took over 3 minutes and was stopped; try again in a while.': 'Trwało to ponad 3 minuty i zostało przerwane; spróbuj ponownie za chwilę.',
+  'The last look for a new version failed.': 'Ostatnie sprawdzenie nowej wersji się nie udało.',
   'PokéClaude Mod is updating already, and says so once it is done.': 'PokéClaude Mod już się aktualizuje i powie, gdy skończy.',
   "Couldn't find PokéClaude Mod's version in the {marketplace} marketplace.": 'Nie udało się znaleźć wersji PokéClaude Mod w marketplace {marketplace}.',
   'Installing PokéClaude Mod {version}…': 'Instaluję PokéClaude Mod {version}…',

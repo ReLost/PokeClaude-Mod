@@ -16,7 +16,7 @@ import { drawPerfRows, measuredMs, measureLeft, measuring } from './drawperf.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { LANGUAGES, t } from '../i18n.js'
-import { installedWords, newerVersion } from './updates.js'
+import { failureHint, installedWords, newerVersion } from './updates.js'
 
 // A choice of one, radio style, and under it a bulleted row for each thing that sets the
 // choices apart, the one on bright and the others dim, so what changes shows at a glance. In
@@ -269,14 +269,16 @@ const UPDATES_LABEL = ['🔔', 'Tell me of new versions']
 // updates by itself, or how to have it do so; and whether Professor Oak tells of new versions
 function updatesSection(elements, columns) {
   const { Box, Text } = elements
-  const { own, latest, autoUpdate, installed, install } = S.update
+  const { own, latest, autoUpdate, installed, install, failed } = S.update
   const found = newerVersion(latest)
     ? [Text({ children: [t('Version {version} is out!', { version: latest })] }), buttonsClient(elements, 'settings-update', [{ key: 'update-now', label: t('⬇ Update to {version}', { version: latest }), variant: 'primary', frame: FRAME_GREY }])]
     : installed
       ? [Text({ color: 'success', children: [installedWords(installed)] })]
-      : autoUpdate
-        ? []
-        : [Text({ dimColor: true, children: [t('Looked for once a day; none newer so far.')] })]
+      : failed
+        ? [Text({ color: 'warning', children: [[t('The last look for a new version failed.'), failureHint(failed)].filter(Boolean).join(' ')] })]
+        : autoUpdate
+          ? []
+          : [Text({ dimColor: true, children: [t('Looked for once a day; none newer so far.')] })]
   const auto = autoUpdate
     ? Text({ children: [t('Auto-update is on: a new version comes by itself at the next start of Claude Code.')] })
     : Text({ dimColor: true, children: [t('To have it update by itself: /plugin, then Marketplaces, {marketplace}, and Enable auto-update.', { marketplace: install.marketplace })] })

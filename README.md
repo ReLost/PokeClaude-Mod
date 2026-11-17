@@ -518,7 +518,8 @@ Claude Code; it comes with the next start of Claude Code, or `/reload-plugins` b
 and the What's new tab then marks with a gold line the version you had before. `/pokemon update`
 looks and installs right away, and the Settings tab's Updates section shows the version you
 have, a newer one with its button, and whether Professor Oak tells you of new versions
-(`/pokemon updates`).
+(`/pokemon updates`). An update that can't be installed says why and what you can do, and
+on Windows the desktop app's own Claude Code steps in when the `claude` command doesn't start.
 
 Claude Code can also update the mod by itself: run `/plugin`, open Marketplaces, pick the mod's
 marketplace, and choose Enable auto-update. A marketplace other than Anthropic's doesn't update

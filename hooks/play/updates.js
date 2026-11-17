@@ -12,7 +12,7 @@ import { compareVersions, isVersion } from '../news.js'
 import { S } from '../state.js'
 import { termWords } from '../surface.js'
 import { t } from '../i18n.js'
-import { claudeCommand, installOf, installRecord, marketplaceVersion, updatesByItself } from './claudecode.js'
+import { claudeCommand, failureOf, installOf, installRecord, marketplaceVersion, updatesByItself } from './claudecode.js'
 import { oakTells } from './guide.js'
 import { firstLine } from './host.js'
 import { SETTINGS_PANE_ID, tabsChanged } from './panes.js'
@@ -28,7 +28,7 @@ const waitingVersion = (version) => (isVersion(version) && isVersion(S.update.ow
 export async function knowUpdates($, root = $.plugin.root) {
   const found = installOf(root)
   const checked = await $.store.get('updateCheck')
-  S.update = { ...S.update, install: null, own: await modVersion($, root), latest: isVersion(checked?.latest) ? checked.latest : null, autoUpdate: false, installed: null }
+  S.update = { ...S.update, install: null, own: await modVersion($, root), latest: isVersion(checked?.latest) ? checked.latest : null, failed: failedOf(checked), autoUpdate: false, installed: null }
   if (!found) return
   const record = await installRecord($, { ...found, root }).catch(() => null)
   const install = { ...found, root, scope: record?.scope ?? null, projectPath: record?.projectPath ?? null }
@@ -39,14 +39,43 @@ export async function knowUpdates($, root = $.plugin.root) {
 export const newerVersion = (version) =>
   isVersion(version) && isVersion(S.update.own) && compareVersions(version, S.update.own) > 0 && !(S.update.installed && compareVersions(S.update.installed, version) >= 0)
 
-// The newest version looked for now, kept as today's look for every session
+// The newest version looked for now, kept as today's look for every session; a look that failed
+// is kept so too, with what failed it, for Settings to say, and thrown on
+const FAILED = ['missing', 'broken', 'auth', 'offline', 'slow', 'other']
+const failedOf = (checked) => (FAILED.includes(checked?.failed) ? checked.failed : null)
 async function lookNow($) {
-  const latest = await marketplaceVersion($, S.update.install)
-  S.update = { ...S.update, latest }
+  let latest
+  try {
+    latest = await marketplaceVersion($, S.update.install)
+  } catch (err) {
+    const failed = failureOf({ stderr: err?.message ?? String(err) }) ?? 'other'
+    S.update = { ...S.update, failed }
+    await $.store.set('updateCheck', { day: dayKey(S.nowMs), latest: S.update.latest, failed })
+    tabsChanged([SETTINGS_PANE_ID])
+    throw err
+  }
+  S.update = { ...S.update, latest, failed: null }
   await $.store.set('updateCheck', { day: dayKey(S.nowMs), latest })
   tabsChanged([SETTINGS_PANE_ID])
   return latest
 }
+
+// What the player can do about a failure, by its kind as failureOf tells it
+export function failureHint(kind) {
+  if (kind === 'missing') return t("Claude Code's command isn't on this computer.")
+  if (kind === 'broken') return t("Claude Code's command on this computer doesn't start, as an update of it left half done leaves it; installing Claude Code again mends it.")
+  if (kind === 'auth') return t("GitHub didn't let git in: a private repository needs your GitHub login once, which git ls-remote with the repository's address asks for in a terminal.")
+  if (kind === 'offline') return t("GitHub couldn't be reached; try again once you're online.")
+  if (kind === 'slow') return t('It took over 3 minutes and was stopped; try again in a while.')
+  return ''
+}
+// The ways left to update, the terminal's own command left out where Claude Code's command is what failed
+function otherWays(kind, install) {
+  const vars = { marketplace: install.marketplace, id: install.plugin + '@' + install.marketplace }
+  if (kind === 'missing' || kind === 'broken') return t('/pokemon update tries again, or /plugin, then Marketplaces, {marketplace}, and Update marketplace.', vars)
+  return t('/pokemon update tries again; /plugin, then Marketplaces, {marketplace}, and Update marketplace does it too, as does claude plugin update {id} in a terminal.', vars)
+}
+const said = (...parts) => parts.filter(Boolean).join(' ')
 
 // What the other sessions changed since: the newest version a look found, whether Professor Oak
 // tells of new versions, and what Claude Code has installed. Today's look, as saved.
@@ -56,8 +85,9 @@ async function catchUp($) {
   const record = await installRecord($, S.update.install).catch(() => null)
   const latest = isVersion(checked?.latest) ? checked.latest : S.update.latest
   const installed = waitingVersion(record?.version)
-  if (latest !== S.update.latest || installed !== S.update.installed) {
-    S.update = { ...S.update, latest, installed }
+  const failed = checked?.day === dayKey(S.nowMs) ? failedOf(checked) : S.update.failed
+  if (latest !== S.update.latest || installed !== S.update.installed || failed !== S.update.failed) {
+    S.update = { ...S.update, latest, installed, failed }
     tabsChanged([SETTINGS_PANE_ID])
   }
   return checked
@@ -75,7 +105,8 @@ export async function lookForUpdate($) {
   if (S.update.autoUpdate || checked?.day === today) return
   if (!(await claimed($, 'updateCheckClaim'))) return
   await $.store.set('updateCheck', { day: today, latest: S.update.latest })
-  await tellUpdate($, await lookNow($))
+  const latest = await lookNow($).catch(() => null)
+  if (latest) await tellUpdate($, latest)
 }
 
 // Professor Oak tells of a newer version once, unless told not to
@@ -141,7 +172,8 @@ async function updateNow($, install) {
   try {
     latest = await lookNow($)
   } catch (err) {
-    return { text: t("Couldn't look for a new version: {why}", { why: err?.message ?? String(err) }) }
+    const why = err?.message ?? String(err)
+    return { text: said(t("Couldn't look for a new version: {why}", { why }), failureHint(failureOf({ stderr: why }))) }
   }
   if (latest === null) return { text: t("Couldn't find PokéClaude Mod's version in the {marketplace} marketplace.", { marketplace: install.marketplace }) }
   if (S.update.installed && compareVersions(S.update.installed, latest) >= 0) return { text: installedWords(S.update.installed) }
@@ -158,7 +190,8 @@ async function installNow($, install, latest) {
   const done = refreshed.exitCode === 0 ? await claudeCommand($, ['plugin', 'update', id, ...(install.scope ? ['--scope', install.scope] : [])], install.projectPath) : refreshed
   if (done.exitCode !== 0) {
     const why = firstLine(done) || t('it ended with code {code}', { code: done.exitCode })
-    return { text: t("Couldn't update from here ({why}). /pokemon update tries again; /plugin, then Marketplaces, {marketplace}, and Update marketplace does it too, as does claude plugin update {id} in a terminal.", { why, marketplace: install.marketplace, id }) }
+    const kind = failureOf(done)
+    return { text: said(t("Couldn't update from here ({why}).", { why }), failureHint(kind), otherWays(kind, install)) }
   }
   const record = await installRecord($, install).catch(() => null)
   S.update = { ...S.update, installed: waitingVersion(record?.version) }
