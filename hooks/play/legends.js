@@ -19,7 +19,7 @@ const isChampion = () => S.league.fame.length > 0
 // Whether the legends wake: once the journey has worked a day at a place one lives at, before which
 // none comes the rain's, the heat's, or a focus session's way, Mew alone coming of its turns
 export const legendsAwake = () => ROUTES.some((place, i) => place.legend && S.toured.has(i))
-// After a legend comes, Mew aside, the others rest LEGEND_REST_DAYS whole days of the journey, as
+// After a legend comes, Mew too, the others rest LEGEND_REST_DAYS whole days of the journey, as
 // saved under legendRest: the days left, and the journey's day last counted, so a day counts once
 // however many sessions move on to it, no two legends coming close together
 const LEGEND_REST_DAYS = 5
@@ -33,12 +33,11 @@ export async function legendRestDay($, day) {
   S.legendRest = left - 1
   await $.store.set('legendRest', { left: S.legendRest, counted: day })
 }
-// A legend come: one of a place starts its pity over, on the journey's day, and any but Mew rests
+// A legend come: one of a place starts its pity over, on the journey's day, and any, Mew too, rests
 // the others, today's day of the journey counted already, as the first turn of a day comes at the
 // day before's place
 export async function legendCame($, wild) {
   if (wild.place) await noteLegendMet($, wild.key, S.route?.day ?? dayKey(S.nowMs))
-  if (wild.key === 'mew') return
   S.legendRest = LEGEND_REST_DAYS + 1
   await $.store.set('legendRest', { left: S.legendRest, counted: S.route ? routeFor(S.route, S.nowMs).day : dayKey(S.nowMs) })
 }

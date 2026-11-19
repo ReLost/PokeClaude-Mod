@@ -32,7 +32,7 @@ export const S = {
   paneOn: false,
   paneShown: false,
   // The buttons along the top of the mon's pane unfolded, as saved
-  paneButtonsOpen: false,
+  paneButtonsOpen: true,
   // The Today strip's lines shown, as last left in any session, and the streak as saved
   todayOpen: false,
   // The mon's pane drawn narrow, under NARROW_COLUMNS, as its last draw found it: its top
@@ -59,6 +59,12 @@ export const S = {
   dexLegendsOpen: false,
   // The Pokédex's mons shown: 'all', 'missing', or 'caught'
   dexShow: 'all',
+  // The Pokédex's order, by number or by habitat, as saved
+  dexOrder: 'number',
+  // The shiny chain as last read or written, chain.js's { key, n }, or null
+  catchChain: null,
+  // Buddies put away teleporting out of their rows: { b, index, at }
+  buddiesLeaving: [],
   // The map's legend shown under it, saved
   mapLegendOpen: false,
   // The Card tab's sections unfolded: achievements, ribbons, medals, saved
@@ -68,6 +74,8 @@ export const S = {
   // The trainer and pane size the big row was decided for, and the rows it takes, 0 for none
   trainerRowFor: null,
   trainerRows: 0,
+  // The rows the Party's section to switch in from takes under the scene, 0 with no room for it
+  switchRows: 0,
   // For debug: the rows the big row wanted against those spare when it was decided
   trainerFit: null,
   // Professor Oak's news and the pane size his picture's size was decided for, and whether
@@ -426,6 +434,12 @@ export const S = {
   trainerName: '',
   // The tick the welcome's starter step opened for a trainer named Ash, who overslept the three
   oversleptAt: null,
+  // Team Rocket's motto in Professor Oak's place, for a Jessie or a James named in the welcome,
+  // and the tick MissingNo.'s glitch over the welcome's pictures ends at
+  welcomeMotto: null,
+  // The name given in the welcome, which Professor Oak has a word for under his own on every step after
+  welcomeName: '',
+  glitchUntil: null,
   // The clicks on the empty spot under the starters' buttons, and whether they brought Pikachu
   secretTaps: 0,
   secretStarter: false,

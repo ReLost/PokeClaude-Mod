@@ -239,7 +239,8 @@ test('the buddy fights the foe in its row with its own moves until it\'s worn ou
     expect(await run($, 'attack')).toMatch(/^Dratini used .+!/)
     await clock.advance(4000)
   }
-  expect(toasts.some((t) => t === 'Wild Pidgey is worn out! Throw a ball with /pokemon catch.')).toBe(true)
+  // On the desktop the toast names its Catch button
+  expect(toasts.some((t) => t === 'Wild Pidgey is worn out! Throw a ball with the Catch button.')).toBe(true)
   expect(await run($, 'catch')).toBe('You threw a Poké Ball!')
   await clock.advance(10000)
   expect(toasts.some((t) => t.startsWith('Gotcha! Pidgey was caught!'))).toBe(true)

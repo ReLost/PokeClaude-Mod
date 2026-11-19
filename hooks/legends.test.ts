@@ -41,6 +41,8 @@ test('the legends sleep till the journey first works a day at a place one lives 
     expect(legendsAwake()).toBe(false)
     expect(specialPick({ ...calm, turns: 0, due: ['zapdos', 'moltres', 'articuno'], awake: legendsAwake() })).toBeNull()
     expect(specialPick({ ...calm, awake: legendsAwake() })?.mon).toBe('mew')
+    // Mew due while the legends rest waits it out, coming once they're free
+    expect(specialPick({ ...calm, awake: false, resting: true })).toBeNull()
     S.toured = new Set([0, 1, 2, indexOf('zapdos')])
     expect(legendsAwake()).toBe(true)
     expect(specialPick({ ...calm, turns: 0, due: ['zapdos'], awake: legendsAwake() })?.mon).toBe('zapdos')
@@ -106,13 +108,15 @@ test("the day's first rain and focus session roll their birds once a day, a focu
   }
 })
 
-test('after a legend comes, Mew aside, the others rest five days of the journey, its pity starting over on the journey\'s day', async () => {
+test('after a legend comes, Mew too, the others rest five days of the journey, its pity starting over on the journey\'s day', async () => {
   const was = { legendRest: S.legendRest, toured: S.toured, route: S.route, nowMs: S.nowMs }
   try {
     Object.assign(S, { legendRest: 0, toured: new Set([indexOf('zapdos')]), route: { index: indexOf('zapdos'), day: '2026-11-04' }, nowMs: new Date(2026, 10, 4, 12).getTime() })
     const { saved, store } = storeOf({ legendLuck: { zapdos: { misses: 2, met: null, counted: '2026-10-01' } } })
     await legendCame({ store }, { key: 'mew' })
-    expect(S.legendRest).toBe(0)
+    expect(saved.legendRest).toEqual({ left: 6, counted: '2026-11-04' })
+    expect(legendsFree()).toBe(false)
+    S.legendRest = 0
     await legendCame({ store }, { key: 'zapdos', place: '⚡ Power Plant' })
     expect(saved.legendLuck.zapdos).toMatchObject({ misses: 0, met: '2026-11-04' })
     expect(saved.legendRest).toEqual({ left: 6, counted: '2026-11-04' })

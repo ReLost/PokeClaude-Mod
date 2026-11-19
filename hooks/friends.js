@@ -4,6 +4,7 @@
 // commands and the visits' timing are play/friending.js's.
 
 import { DEX } from './dex.js'
+import { TELEPORT_TICKS } from './teleport.js'
 import { checkOf, fromLetters, isTrainerId, toLetters, utf8Bytes, utf8Text } from './mystery.js'
 import { t } from './i18n.js'
 
@@ -93,7 +94,18 @@ const STEP_TICKS = 2
 // visit stays VISIT_STAY_TICKS unless it says otherwise, as a buddy come to play does
 export const walkInTicks = (width, stop) => (stop + width) * STEP_TICKS
 export const visitTicks = (width, stop, stay = VISIT_STAY_TICKS) => 2 * walkInTicks(width, stop) + stay
-export function visitorAt(age, width, stop, stay = VISIT_STAY_TICKS) {
+// How long a visitor takes to come, walking in or teleporting, and its whole visit
+export const arriveTicks = (v, width) => (v.teleport ? TELEPORT_TICKS : walkInTicks(width, v.stop))
+export const visitLength = (v, width) => 2 * arriveTicks(v, width) + (v.stay ?? VISIT_STAY_TICKS)
+// A visitor that teleports, as a Psychic team mon does, comes and goes at its spot in a ring of
+// light instead, ring telling how far along, as teleport.js draws it
+export function visitorAt(age, width, stop, stay = VISIT_STAY_TICKS, teleport = false) {
+  if (teleport) {
+    if (age < TELEPORT_TICKS) return { x: stop, facing: 'right', staying: false, still: true, ring: { done: age / TELEPORT_TICKS, coming: true } }
+    if (age < TELEPORT_TICKS + stay) return { x: stop, facing: 'right', staying: true }
+    const gone = age - TELEPORT_TICKS - stay
+    return gone >= TELEPORT_TICKS ? null : { x: stop, facing: 'right', staying: false, still: true, ring: { done: gone / TELEPORT_TICKS, coming: false } }
+  }
   const walk = walkInTicks(width, stop)
   if (age < walk) return { x: -width + Math.floor(age / STEP_TICKS), facing: 'right', staying: false }
   if (age < walk + stay) return { x: stop, facing: 'right', staying: true }

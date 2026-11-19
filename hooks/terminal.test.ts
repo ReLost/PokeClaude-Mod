@@ -217,8 +217,8 @@ test('/pokemon today tells the day at a glance and the next Trainer level', asyn
   await startedWith($, on, { ...NEW_SAVE, stats: { pidgey: { xp: 125, caught: true } }, mon: 'pidgey' }, 0)
   const today = (await run($, 'today')).split('\n')
   expect(today[0]).toBe('Today:')
-  expect(today.join('\n')).toContain('⭐ Lv. 2 in')
-  expect(today.join('\n')).toContain('Trainer XP comes from the turns Claude answers')
+  expect(today.join('\n')).toContain('⭐ Lv. 2 with your first wild catch')
+  expect(today.join('\n')).toContain('Wild mons turn up while Claude works: catch one')
 })
 
 test("/pokemon settings lines its values up past the longest, and marks what's locked and the desktop's own", async ($, on) => {

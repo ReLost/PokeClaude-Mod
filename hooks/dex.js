@@ -126,6 +126,9 @@ export function shinyRolled(pick, dex, random, extra = 0) {
   return !pick.runaway && pick.variant === 'default' && rolls > 0 && random() < SHINY_ODDS * rolls
 }
 
+// A wild mon of a kind, its female form half the time for a kind with one
+export const wildForm = (key, random) => (FEMALE_FORM[key] && random() < 0.5 ? FEMALE_FORM[key] : key)
+
 // A tier by weight, then a mon from it, out of the tiers with a mon in pool. random()
 // returns a number in [0, 1).
 export function pickWild(random, pool = WILD) {
@@ -135,7 +138,7 @@ export function pickWild(random, pool = WILD) {
   const tier = tiers.find((name) => (roll -= TIERS[name].weight) < 0) ?? tiers[0]
   const members = BY_TIER[tier].filter((key) => pool.includes(key))
   const key = members[Math.floor(random() * members.length)]
-  const mon = FEMALE_FORM[key] && random() < 0.5 ? FEMALE_FORM[key] : key
+  const mon = wildForm(key, random)
   return { ...encounterOf(mon), variant: random() < SHINY_ODDS ? 'shiny' : 'default' }
 }
 
@@ -157,10 +160,16 @@ export function mergedDexEntry(old, patch) {
   // A special mon's story stays the one of its first catch, and so does the place it was met
   if (patch.story && !entry.story) entry.story = patch.story
   if (patch.at && !entry.at) entry.at = patch.at
+  // The place of its first catch
+  if (patch.caughtAt && !isCaught(old)) entry.caughtAt = patch.caughtAt
   return entry
 }
 
 export const isCaught = (entry) => typeof entry?.caught === 'number'
+// The catches a Pokédex counts, each kind's caught as many times as it says, once for one
+// caught before catches were counted
+export const catchesOf = (dex) =>
+  Object.values(dex && typeof dex === 'object' ? dex : {}).filter((e) => e && typeof e === 'object' && isCaught(e)).reduce((sum, e) => sum + (Number(e.catches) || 1), 0)
 // When the Pokédex was completed, every one of the 151 caught: the latest first catch among
 // them, or null while any is missing
 export const dexCompletedAt = (dex) => (DEX.every((key) => isCaught(dex?.[key])) ? Math.max(...DEX.map((key) => dex[key].caught)) : null)

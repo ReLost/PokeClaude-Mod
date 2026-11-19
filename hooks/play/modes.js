@@ -10,6 +10,8 @@ import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { fleeingWild } from '../wild.js'
 import { endFight } from './story.js'
+import { dropBattle } from './battlesave.js'
+import { trainerOf } from './gyms.js'
 import { t } from '../i18n.js'
 
 // Why the mode can't change just now, or null: an evolution, an Egg hatching, or a present
@@ -47,6 +49,7 @@ export async function applyMode($) {
   // Cozy set by another session ends a gym battle here quietly, a Plateau run kept as it was,
   // and a story beat fought here free for another session again
   if (S.cozy && S.wild?.trainer) {
+    await dropBattle($, trainerOf(S.wild)?.key)
     S.wild = fleeingWild(S.wild, wildAt())
     await endFight($)
   }

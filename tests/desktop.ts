@@ -85,6 +85,8 @@ export function textOf(tree) {
   const walk = (node) => {
     if (typeof node === 'string') return texts.push(node)
     if (!node || typeof node !== 'object') return
+    // A Client's own words, as the Today strip's line hands them to strip-client.js
+    if (node.type === 'Client' && typeof node.props?.props?.text === 'string') texts.push(node.props.props.text)
     for (const child of node.children ?? node.props?.children ?? []) walk(child)
   }
   walk(tree)

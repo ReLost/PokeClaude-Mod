@@ -17,6 +17,7 @@ const by = (boy, girl) => ({ boy, girl })
 
 export const PL_TOASTS = {
   // A wild mon's visit
+  'Wild {name} teleported away!': 'Dziki {name} teleportował się!',
   'The Ghost faded away.': 'Duch rozwiał się w powietrzu.',
   'The ghost of {name} faded away.': 'Duch {name} rozwiał się w powietrzu.',
   'Wild {name} fled!': 'Dziki {name} uciekł!',
@@ -67,6 +68,7 @@ export const PL_TOASTS = {
   'Bug fixed!': 'Bug naprawiony!',
   'Wild {name} is worn out!': 'Dziki {name} jest osłabiony!',
   'Throw a ball with /pokemon catch.': 'Rzuć Pokéball: /pokemon catch.',
+  'Throw a ball with the Catch button.': 'Rzuć Pokéball przyciskiem Złap.',
   'Bug fixed: wild {name} is worn out': 'Bug naprawiony: dziki {name} osłabiony',
   'Another error! Wild {name} grows stronger.': 'Kolejny błąd! Dziki {name} rośnie w siłę.',
 
@@ -101,7 +103,6 @@ export const PL_TOASTS = {
   'that {name} dug up': '— wykopał to {name}',
   "in the Egg's shell": 'w skorupce jajka',
   'for the {name}': 'za odznaczenie: {name}',
-  'for a quest done': 'za wykonane zadanie',
   "for all of today's quests": 'za wszystkie dzisiejsze zadania',
   'for {days}': 'za {days}',
   'that {a} brought {b}': '— {a} przyniósł to dla {b}',
@@ -206,6 +207,9 @@ export const PL_TOASTS = {
   'It joined your box.': 'Dołącza do Twojego Boxa.',
   'Congratulations! A {name} hatched from the Egg!': 'Gratulacje! Z jajka wykluł się {name}!',
   'A {name} hatched from the Egg': 'Z jajka wykluł się {name}',
+  'Professor Elm of New Bark Town, in a region to the west, sent you a mysterious Egg, as Professor Oak told him you would look after it well.':
+    'Profesor Elm z New Bark Town, z regionu na zachód stąd, przysłał Ci tajemnicze jajko, bo Profesor Oak zapewnił go, że dobrze się nim zaopiekujesz.',
+  'It hatched as it came: a {name}!': 'Wykluło się zaraz po przybyciu: to {name}!',
 
   // The garden
   'You picked {picked} from your garden.': 'Zbierasz {picked} z ogrodu.',
@@ -242,6 +246,8 @@ export const PL_TOASTS = {
   'Happy birthday! A party for three days, and a present for you': 'Wszystkiego najlepszego! Trzy dni imprezy i prezent dla Ciebie',
   'Mons that love their food turn up more often, and every feed is a pączek that fills twice as much': 'Mony, które lubią zjeść, pojawiają się częściej, a każde karmienie to pączek, który syci dwa razy bardziej niż jagoda',
   'Water types turn up more often, shiny Water types twice as often, and water splashes all day': 'Mony typu wodnego pojawiają się częściej, ich shiny dwa razy częściej, a przez cały dzień chlapie woda',
+  'Porygon, Porygon2, and Porygon-Z turn up more often, their shinies twice as often, and bits fall down the sky':
+    'Porygon, Porygon2 i Porygon-Z pojawiają się częściej, ich shiny dwa razy częściej, a po niebie spadają bity',
   'First forms turn up more often, and an Egg hatches twice as fast': 'Mony w pierwszej formie pojawiają się częściej, a jajko wykluwa się dwa razy szybciej',
   'Events are off. /pokemon events turns them back on.': 'Wydarzenia są wyłączone. /pokemon events włącza je z powrotem.',
   '{event}, until {date}: {about}.': (v) => eventName(v.event) + ', do ' + v.date + ': ' + v.about + '.',
@@ -267,7 +273,7 @@ export const PL_TOASTS = {
   'Wear out a wild mon in battle': 'Osłab dzikiego mona w walce',
   "Today's quests": 'Dzisiejsze zadania',
   'All done for today. New quests come tomorrow.': 'Na dziś wszystko zrobione. Nowe zadania jutro.',
-  'Each gives an item, and all three a {item} besides.': 'Każde daje przedmiot, a wszystkie trzy dodatkowo {item}.',
+  'All three done give a {item} and an item besides.': 'Wszystkie trzy wykonane dają {item} i jeszcze jeden przedmiot.',
   '{n} day of work in a row': (v) => days(v.n) + ' pracy z rzędu',
   '{n} days of work in a row': (v) => days(v.n) + ' pracy z rzędu',
   '{days}! The next Egg you find will be shiny.': '{days}! Następne jajko, które znajdziesz, będzie shiny.',

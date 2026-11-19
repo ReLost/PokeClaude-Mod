@@ -9,9 +9,13 @@ import { PALETTE_LETTERS } from './constants.js'
 
 const REPO = 'https://api.github.com/repos/jakobhoeg/vscode-pokemon/contents/media'
 const GENS = [1, 2, 3, 4, 5]
+// The generations past the bundled first, as a later form, an Egg's baby, or an event's mon needs
+export const LATER_GENS = GENS.slice(1)
 const VARIANTS = ['default', 'shiny']
 const ANIMS = ['idle', 'walk']
 const HEADERS = { Accept: 'application/vnd.github+json', 'User-Agent': 'pokeclaude-mod' }
+// The mons whose folder in the repository is named otherwise than the mod's own lowercase key
+const FOLDERS = { porygonz: 'porygonZ' }
 
 export const CUSTOM_PREFIX = 'custom:'
 
@@ -271,7 +275,7 @@ function githubError(res) {
 }
 
 async function fetchGif(get, gen, name, file) {
-  const res = await get(`${REPO}/gen${gen}/${name}/${file}`, { headers: HEADERS })
+  const res = await get(`${REPO}/gen${gen}/${FOLDERS[name] ?? name}/${file}`, { headers: HEADERS })
   if (!res.ok) return { status: res.status, error: githubError(res) }
   const { content } = JSON.parse(res.text)
   return { gif: decodeGif(fromBase64(content)) }
@@ -295,10 +299,12 @@ async function typesOf(get, name) {
   }
 }
 
-// Fetch a mon's four GIFs, from the generation given or the first that has it, and build
+// Fetch a mon's four GIFs, from the generation given, or the first of those given or of all
+// that has it, and build
 // the entry the store keeps: { gen, sprite, moves }. Throws with a line for the person.
 export async function fetchMon(get, name, gen) {
-  for (const g of gen ? [gen] : GENS) {
+  const gens = gen ? [gen].flat() : GENS
+  for (const g of gens) {
     const firstFile = `${VARIANTS[0]}_${ANIMS[0]}_8fps.gif`
     const first = await fetchGif(get, g, name, firstFile)
     if (first.status === 404) continue
@@ -312,5 +318,5 @@ export async function fetchMon(get, name, gen) {
     const sheets = { default: { idle: gifs[0], walk: gifs[1] }, shiny: { idle: gifs[2], walk: gifs[3] } }
     return { gen: g, sprite: buildSprite(sheets), moves: movesForTypes(await typesOf(get, name)) }
   }
-  throw new Error(t('No mon named "{name}" in generations {gens}.', { name, gens: (gen ? [gen] : GENS).join(', ') }))
+  throw new Error(t('No mon named "{name}" in generations {gens}.', { name, gens: gens.join(', ') }))
 }

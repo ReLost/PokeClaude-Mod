@@ -71,7 +71,9 @@ test('on the desktop the pane welcomes you with the starters, a press chooses on
   expect(textOf(await view.drawn())).toContain('First, what is your name?')
   await view.post({ trainerName: '  Leaf ' }, { in: 'trainer-name' })
   expect(saved.trainer).toBe('Leaf')
-  expect(toasts).toContain('Nice to meet you, Leaf!')
+  // Oak's word for it stands under his own on the next steps, no toast of it on the desktop
+  expect(textOf(await view.drawn())).toContain('Nice to meet you, Leaf!')
+  expect(toasts).not.toContain('Nice to meet you, Leaf!')
   // Your look, rolled at random to start from, each part picked by its row's buttons
   expect(textOf(await view.drawn())).toContain('Let me get a look at you!')
   await view.press({ key: 'look-random', in: 'welcome-look-actions' })
@@ -801,6 +803,8 @@ test('a trainer named Ash overslept the three: Professor Oak says they are gone,
   // The three are gone, and none of them is there to pick
   const late = textOf(await view.drawn())
   expect(late).toContain('I am afraid you overslept')
+  // Oak speaks to the Ash already, so his word for the name gives way
+  expect(late).not.toContain('Nice to meet you, Ash!')
   expect(late).not.toContain('Now choose your partner!')
   expect(JSON.stringify(await view.drawn())).not.toContain('starter-pick-squirtle')
   // Their three places stand empty while he says they are gone

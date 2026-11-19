@@ -211,8 +211,12 @@ export function drawBuddies(elements, e, site) {
   let used = bandRows()
   let fits = fullSize
   const rows = []
-  for (const b of S.buddies) {
-    const shows = canShowBuddy(b)
+  // Each buddy teleporting out keeps its row, where it was, till its ring has passed, as the tick
+  // lets it go
+  const all = [...S.buddies]
+  for (const l of S.buddiesLeaving) all.splice(Math.min(l.index, all.length), 0, l.b)
+  for (const b of all) {
+    const shows = S.buddiesLeaving.some((l) => l.b === b) || canShowBuddy(b)
     fits = fits && (!shows || used + 1 + buddyRows(b) <= site.maxRows)
     if (!fits || !shows) {
       if (b.shown) resetBuddy(b)

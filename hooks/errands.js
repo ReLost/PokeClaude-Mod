@@ -156,6 +156,9 @@ export const rewardsOf = (key, errands) => (ERRANDS[key].again ? (errands[key]?.
 export const rewardWords = (key, errands) => andList(rewardsOf(key, errands).map((r) => (FOSSILS[r] ? t('the {fossil}', { fossil: itemName(r) }) : displayName(r))))
 
 // The errands met and still running, or done and waiting on a pick
+// Whether a running errand still wants a catch of this mon
+export const errandWantsCatch = (errands, mon) =>
+  Object.keys(ERRANDS).some((key) => errands?.[key] && !isGiven(errands[key]) && ERRANDS[key].on === 'caught' && !isFinished(key, errands[key]) && (!ERRANDS[key].counts || ERRANDS[key].counts(mon)))
 export const runningErrands = (errands) => Object.keys(ERRANDS).filter((key) => errands[key] && !isGiven(errands[key]))
 
 // Whether you have a mon of the kind a trade gives, one that ran away included, as it would

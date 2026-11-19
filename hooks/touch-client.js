@@ -11,6 +11,32 @@
 const FILL_ROWS = 200
 // No spot under the pointer, and none pressed
 const NONE = { over: -1, down: -1 }
+// The cells a line takes, roughly: an emoji two, a variation selector none, the rest one
+const cellsOf = (text) => [...text].reduce((n, ch) => n + (ch === '️' ? 0 : ch.codePointAt(0) >= 0x1f000 ? 2 : 1), 0)
+const widest = (lines) => Math.max(0, ...lines.map(cellsOf))
+// The cells between a card's two columns, and its padding either side
+const COLUMN_GAP = 2
+const CARD_PADDING = 2
+// A card's lines as they fit the region: one under another, or, too many for a short picture, as
+// a small mon's is, side by side in two columns half as tall; failing that, as many as fit, the
+// last an ellipsis
+function cardColumns(lines, rows, columns) {
+  if (rows === 0 || lines.length <= rows) return [lines.map((line) => cutTo(line, columns - CARD_PADDING))]
+  const half = Math.ceil(lines.length / 2)
+  const two = [lines.slice(0, half), lines.slice(half)]
+  if (half <= rows && widest(two[0]) + COLUMN_GAP + widest(two[1]) + CARD_PADDING <= columns) return two
+  return [[...lines.slice(0, Math.max(0, rows - 1)), '…'].map((line) => cutTo(line, columns - CARD_PADDING))]
+}
+// A line cut short with an ellipsis where it would run past room cells, so it never wraps
+function cutTo(line, room) {
+  if (room <= 0 || cellsOf(line) <= room) return line
+  let cut = ''
+  for (const ch of line) {
+    if (cellsOf(cut + ch) > room - 1) break
+    cut += ch
+  }
+  return cut.trimEnd() + '…'
+}
 export default function Touch(props, surface) {
   const { Box, Text } = surface.elements
   const state = surface.state ?? NONE
@@ -34,14 +60,17 @@ export default function Touch(props, surface) {
   // A spot with no card shows nothing as the pointer comes, a press its only sign
   const spot = props.spots[state.over]
   if (!spot || spot.card.length === 0) return Box({ width: '100%', height: FILL_ROWS })
-  const margin = Math.max(0, Math.min(Math.floor(spot.left * surface.columns), surface.columns - 30))
+  const shown = cardColumns(spot.card, surface.rows, surface.columns)
+  const width = shown.reduce((sum, lines) => sum + widest(lines), 0) + COLUMN_GAP * (shown.length - 1) + CARD_PADDING
+  const margin = Math.max(0, Math.min(Math.floor(spot.left * surface.columns), surface.columns - width))
   const card = Box({
-    flexDirection: 'column',
+    flexDirection: 'row',
+    columnGap: COLUMN_GAP,
     alignSelf: 'flex-start',
     marginLeft: margin,
     paddingX: 1,
     backgroundColor: 'text',
-    children: spot.card.map((line) => Text({ color: 'inverseText', children: [line] })),
+    children: shown.map((lines) => Box({ flexDirection: 'column', children: lines.map((line) => Text({ color: 'inverseText', children: [line] })) })),
   })
   return Box({ width: '100%', height: FILL_ROWS, flexDirection: 'column', children: [card] })
 }

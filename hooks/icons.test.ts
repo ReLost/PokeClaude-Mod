@@ -19,6 +19,29 @@ function surfaceOf(columns: number) {
 const chipOf = (tree) => tree.children.flatMap((line) => line.children).find((c) => c.key === 'chip') ?? null
 const words = (chip) => chip.children[0].children[0].children
 
+test('in cells wider than an icon, as a count beside another makes them, only the icon itself names its tab', () => {
+  const buttons = [
+    { key: 'open-dex', label: '📕', tip: 'Pokédex' },
+    { key: 'open-journal', label: '📓 3', tip: 'Journal' },
+  ]
+  const surface = surfaceOf(40)
+  const draw = () => Icons({ buttons, cell: 5 }, surface)
+  expect(chipOf(draw())).toBe(null)
+  // Two cells of 5 and a column between end at the right edge: 📕's cell at 29, the icon at its
+  // right end, at 32; the room before it names nothing
+  surface.pointer({ type: 'move', x: 31, y: 0 })
+  expect(chipOf(draw())).toBe(null)
+  surface.pointer({ type: 'move', x: 32, y: 0 })
+  expect(words(chipOf(draw()))).toEqual(['Pokédex'])
+  surface.pointer({ type: 'move', x: 34, y: 0 })
+  expect(chipOf(draw())).toBe(null)
+  // The Journal's label takes four of its five cells, from 36
+  surface.pointer({ type: 'move', x: 35, y: 0 })
+  expect(chipOf(draw())).toBe(null)
+  surface.pointer({ type: 'move', x: 36, y: 0 })
+  expect(words(chipOf(draw()))).toEqual(['Journal'])
+})
+
 test("the top buttons' icons stand right-aligned in cells, the one under the pointer names its tab in a chip to its left, and a click presses it", () => {
   const buttons = [
     { key: 'open-dex', label: '📕', tip: 'Pokédex' },

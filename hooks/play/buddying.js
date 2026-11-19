@@ -9,6 +9,7 @@ import { berryWorth, fedOwed, pet, takeBerry } from '../motion.js'
 import { displayName } from '../names.js'
 import { fullNameOf, levelOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
+import { teleports } from '../teleport.js'
 import { S } from '../state.js'
 import { inBox, isFainted, isGone, isHealing, isTuckedIn } from '../status.js'
 import { andList } from '../texts.js'
@@ -52,13 +53,13 @@ export async function buddyCommand($, wanted) {
   if (wanted === 'off') {
     if (S.buddies.length === 0) return { text: t('No buddies to put away.') }
     const names = andList(S.buddies.map((b) => nameOf(b.name)))
-    await removeBuddies($, S.buddies.map((b) => b.name))
+    await removeBuddies($, S.buddies.map((b) => b.name), { teleport: true })
     return { text: names.includes(' and ') ? t('{names} go back in their balls.', { names }) : t('{names} goes back in its ball.', { names }) }
   }
   if (wanted.startsWith('off ')) {
     const name = wanted.slice('off '.length).trim()
     if (!buddyNamed(name)) return { text: t("{name} isn't one of your buddies.", { name: MONS.includes(name) ? nameOf(name) : t('Unknown mon "{name}"', { name }) }) }
-    await removeBuddies($, [name])
+    await removeBuddies($, [name], { teleport: true })
     return { text: t('{names} goes back in its ball.', { names: nameOf(name) }) }
   }
   if (!MONS.includes(wanted)) return { text: t('Unknown mon "{name}". /pokemon box lists yours.', { name: wanted }) }
@@ -137,12 +138,14 @@ async function addBuddy($, name) {
   $.ui.invalidate('ui.render')
 }
 
-// Buddies put away park their meters, unless one is now the mon on show
-export async function removeBuddies($, names) {
+// Buddies put away park their meters, unless one is now the mon on show; put away by you, one
+// of the Psychic type shown in its row teleports out of it, as teleport.js draws it
+export async function removeBuddies($, names, { teleport = false } = {}) {
   S.nowMs = await $.clock.now()
   await freshen($, names)
   for (const name of names) if (name !== S.mon) park(name)
   await saveRecords($, names.filter((name) => S.stats[name]))
+  if (teleport) for (const b of S.buddies) if (names.includes(b.name) && b.shown && teleports(b.name)) S.buddiesLeaving.push({ b, index: S.buddies.indexOf(b), at: S.tick })
   S.buddies = S.buddies.filter((b) => !names.includes(b.name))
   await $.store.set('buddies', S.buddies.map((b) => b.name))
   $.ui.invalidate('ui.render')

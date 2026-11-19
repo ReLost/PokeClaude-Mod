@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { HOUR, inBattle, MINUTE, PANE, run, startedWith, toastsOf, working } from '../tests/helpers.ts'
+import { HOUR, inBattle, MINUTE, PANE, run, startedWith, toastsOf, unfoldToday, working } from '../tests/helpers.ts'
 import { flushToasts, replyToast, smallToast, toast } from './play/toasts.js'
 import { tip } from './play/tips.js'
 import { dayKey } from './journal.js'
@@ -95,7 +95,7 @@ test('the Today strip tells the day at a glance on the Pokémon tab, its lines b
   const line = async () => texts(await view.drawn()).join('\n')
   expect(await line()).toContain('🌿 Route 1  ·  📜 1/2  ·  🔥 4 days  ·  💬 Miguel 12/25')
   expect(await line()).not.toContain('Dig for fossils')
-  await view.press({ key: 'today-fold', in: 'today-fold' })
+  await unfoldToday(view)
   await clock.advance(100)
   expect(await line()).toContain('💬 Super Nerd Miguel: Dig for fossils: 12/25 turns of work')
   // A quest done leaves the list, the strip's count keeping it
@@ -145,6 +145,8 @@ function texts(tree) {
   const walk = (node) => {
     if (typeof node === 'string') return out.push(node)
     if (!node || typeof node !== 'object') return
+    // A Client's own words, as the Today strip's line hands them to strip-client.js
+    if (node.type === 'Client' && typeof node.props?.props?.text === 'string') out.push(node.props.props.text)
     for (const child of node.children ?? node.props?.children ?? []) walk(child)
   }
   walk(tree)
@@ -378,7 +380,7 @@ test('while focus is on, the top buttons stay icons, each naming its tab as you 
   expect(await line()).toContain('60 min')
   expect(await line()).not.toContain('🔥 4 days')
   // The rest of the day behind the click
-  await view.press({ key: 'today-fold', in: 'today-fold' })
+  await unfoldToday(view)
   await clock.advance(100)
   expect(await line()).toContain('🔥 4 days')
   await run($, 'focus off')

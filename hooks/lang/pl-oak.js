@@ -127,6 +127,8 @@ export const PL_OAK = {
     'A także Twoja Drużyna: do pięciu monów z Twojego Boxa wychodzi ze swoich Pokéballi, by pracować obok Twojego, gdy Claude uruchamia subagenta. Wybierasz ich przez /pokemon party.',
   'And your Pokédex is open: it counts each kind you have seen and caught, and the mon of the day is one to look out for.':
     'A Twój Pokédex jest otwarty: liczy każdy widziany i złapany gatunek, a za monem dnia warto się rozglądać.',
+  'And your Pokédex is open: /pokemon dex counts each kind you have seen and caught, and the mon of the day is one to look out for.':
+    'A Twój Pokédex jest otwarty: /pokemon dex liczy każdy widziany i złapany gatunek, a za monem dnia warto się rozglądać.',
   'Trainer Lv. 3! Your Trainer Card is ready: your records, your ribbons, and your next goals.': 'Poziom trenera 3! Twoja Karta Trenera jest gotowa: Twoje rekordy, wstęgi i kolejne cele.',
   'Friends are open too: swap codes with other trainers, and their partners drop by with a gift now and then.':
     'Znajomi też są otwarci: wymieniaj się kodami z innymi trenerami, a ich partnerzy od czasu do czasu wpadną z prezentem.',
@@ -235,6 +237,10 @@ export const PL_OAK = {
 
   // The next level's unlocks, in the Today line and the Trainer Card's Journey
   'Lv. {level} in {xp} XP: {unlocks}': 'Lv. {level} za {xp} XP: {unlocks}',
+  'Lv. 2 with your first wild catch: {unlocks}': 'Lv. 2 po pierwszym złapaniu dzikiego mona: {unlocks}',
+  'Catch a wild mon for Lv. 2: {opens}': 'Złap dzikiego mona, by dostać Lv. 2: {opens}',
+  ', a wild mon to catch for Lv. 2': ', do Lv. 2 brakuje złapania dzikiego mona',
+  'Wild mons turn up while Claude works: catch one, and Lv. 2 opens at once. Trainer XP takes you on from there.': 'Dzikie mony pojawiają się, gdy Claude pracuje: złap jednego, a Lv. 2 otworzy się od razu. Dalej poprowadzi Cię XP trenera.',
   'Trainer XP comes from the turns Claude answers, catches, levels, evolutions, Eggs hatched, pets and feeds, badges, and the story.':
     'XP trenera dają tury, na które odpowiada Claude, złapania, poziomy, ewolucje, wyklute jajka, głaskanie i karmienie, odznaki i fabuła.',
 

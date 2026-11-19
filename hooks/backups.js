@@ -230,7 +230,7 @@ const RESTORING_STALE_MS = 60 * 1000
 export const restoringOf = (saved, now) => typeof saved?.restoring === 'number' && Math.abs(now - saved.restoring) < RESTORING_STALE_MS
 const KEPT_ON_RESTORE = [
   'trainerId', 'giftCode', 'redeemed', 'giftOpened', 'unlocked', 'masterBall', 'kudosOpened', 'friendVisits', 'bonds', 'buddyGift', 'tradesIn', 'buddyTaught',
-  'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY, 'oakNotes', 'dexRated', 'oakCall', 'archive', 'month', 'callRuns', 'rivalLetter', 'oakMixup', 'oakQuiz', 'legendFan', 'lostLetter', 'remembered', 'awayTold', 'levelYears', 'grandparents', 'journeyStart', 'journeyCelebrated', 'language', 'optionsSeen', 'updateTold', 'updateCheck',
+  'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY, 'oakNotes', 'dexRated', 'oakCall', 'archive', 'month', 'callRuns', 'rivalLetter', 'oakMixup', 'oakQuiz', 'legendFan', 'lostLetter', 'remembered', 'awayTold', 'levelYears', 'grandparents', 'journeyStart', 'journeyCelebrated', 'newsSeen', 'newsBefore', 'versionSeen', 'versionBefore', 'lookByName', 'language', 'optionsSeen', 'updateTold', 'updateCheck',
 ]
 
 // Put the backup in slot back as the save, every key it lacks dropped, once the save as it

@@ -5,6 +5,7 @@
 // instead
 
 import { autoDue, autoUpTo, isAuto } from '../autopilot.js'
+import { chainHoldsWild } from './chaining.js'
 import { bringsBerry, canShowBuddy, visitNow } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import { throwBall } from './battling.js'
@@ -30,7 +31,8 @@ export async function stepAuto($) {
   if (stepping || S.choosing || S.evolving) return
   stepping = true
   try {
-    if (isAuto('catch') && S.wild?.phase === 'battle' && S.wild.hp === 0 && !S.wild.asleep && !S.wild.trainer && !S.wild.ghost) throwBall($)
+    // A plain wild mon of another species than a shiny chain's is left be, so the chain goes on
+    if (isAuto('catch') && S.wild?.phase === 'battle' && S.wild.hp === 0 && !S.wild.asleep && !S.wild.trainer && !S.wild.ghost && !chainHoldsWild(S.wild)) throwBall($)
     if (isAuto('hatch') && S.egg?.ready && !S.egg.hatching && !S.hatching) await hatchCommand($)
     if (isAuto('open') && S.presents.length > 0 && !S.opening && !S.opened) await openCommand($)
     if (S.needsOn) await tendNeeds($)

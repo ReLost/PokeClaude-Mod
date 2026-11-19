@@ -8,7 +8,8 @@ import { birthdayPicker, welcomeLine, welcomeScreen } from './welcome.js'
 import { S } from '../state.js'
 import { nameOf } from '../records.js'
 import { BAND_DRAW, drawTimed } from './drawperf.js'
-import { backButtons, gymLeaderLine, trainerStripRow, trainerBigRow, LEADER_ROWS, shownTrainerKey, switchPick, trainerRowRows, trainerTeamRows } from './gyms.js'
+import { partySwitch, partySwitchRows } from './partyswitch.js'
+import { backButtons, gymLeaderLine, gymLeaderRows, leaderStripRows, trainerStripRow, trainerBigRow, LEADER_ROWS, shownTrainerKey, switchPick, trainerRowRows, trainerTeamRows } from './gyms.js'
 import { nextUpButtons } from './league.js'
 import { PANE_ID, readTab, sceneMoved } from './panes.js'
 import { frameDrawn, readFrame } from './blitting.js'
@@ -32,11 +33,14 @@ const FOCUS_ROWS = 1
 const NARROW_COLUMNS = 48
 // A gym's leader while the battle lasts, and a moment after, as the pane and the band draw
 // them: their row, and under it a button to switch to a mon of yours with the edge over the
-// leader's mon standing. Between the battles of a run at the Plateau, the buttons are the
+// leader's mon standing, or, where the pane has the room, the Party's mons to switch in, in a
+// section of their own under the rest (play/partyswitch.js). Between the battles of a run at
+// the Plateau, the buttons are the
 // next trainer's and a Potion's, from the bag given. With big, the pane has room for the
 // trainer's big row under the rest, and they and their buttons go there instead, in row.
-function gymSide(elements, bag, compact = false, big = false) {
-  const pick = switchPick()
+function gymSide(elements, bag, compact = false, big = false, columns = 0) {
+  const section = compact || S.switchRows === 0 ? [] : partySwitch(elements, columns)
+  const pick = section.length > 0 ? null : switchPick()
   const label = () => (compact ? '🔁 ' + nameOf(pick) : t('🔁 Switch to {mon}, who has the edge', { mon: nameOf(pick) }))
   // The pane frames the next trainer's button and the Potion's, the band too short for frames
   // After a battle, the mon on show and the buddies as it began offered back, with a ✕ to wave it off
@@ -44,9 +48,9 @@ function gymSide(elements, bag, compact = false, big = false) {
   const coming = nextUpButtons(bag, compact)
   const nextUp = [...coming, ...(coming.length > 0 ? [] : backs)].map((b) => (compact ? b : { ...b, frame: b.key === 'gym-challenge' || b.key === 'tower-next' ? FRAME_GOLD : FRAME_GREY }))
   const client = pick ? buttonsClient(elements, 'gym-switch', [{ key: 'gym-switch-' + pick, label: label() }]) : nextUp.length > 0 ? buttonsClient(elements, 'gym-next', nextUp) : null
-  if (big) return { leader: [], button: [], framed: false, row: trainerBigRow(elements, client ? [client] : []) }
+  if (big) return { leader: [], button: [], framed: false, row: trainerBigRow(elements, client ? [client] : []), section }
   const button = client ? [elements.Box({ paddingLeft: compact ? 1 : 2, flexShrink: 0, children: [client] })] : []
-  return { leader: trainerStripRow(elements, compact), button, framed: !pick && nextUp.length > 0 && !compact, row: [] }
+  return { leader: trainerStripRow(elements, compact), button, framed: !pick && nextUp.length > 0 && !compact, row: [], section }
 }
 
 export function registerScreen(on) {
@@ -167,6 +171,8 @@ export function registerScreen(on) {
     }
     const elements = $.ui.resolve(e)
     const { Box } = elements
+    // Narrow or not, as the welcome draws by it too
+    S.narrow = e.surface === 'desktop' && e.props.bodyColumns < NARROW_COLUMNS
     if (S.choosing) return welcomeScreen(elements, e)
     // On the desktop the pane's image fills its width, so the mon grows and shrinks with it
     const desktop = e.surface === 'desktop'
@@ -181,7 +187,6 @@ export function registerScreen(on) {
     const openButton = opens ? buttonsClient(elements, 'open-present', [{ key: 'open-present', label: t('🎁 Open!'), variant: 'primary', frame: FRAME_GOLD }]) : null
     // The desktop keeps a row of buttons along the pane's top, over the scene: the band's on
     // its left, the rest on its right. Folded, only ⋯ shows, in the corner over the scene.
-    S.narrow = desktop && e.props.bodyColumns < NARROW_COLUMNS
     S.paneColumns = e.props.bodyColumns
     const unfolded = desktop && S.paneButtonsOpen
     const topRow = unfolded ? [buttonsClient(elements, 'to-band', [{ ...BAND_BUTTON, tip: t(BAND_BUTTON.tip) }]), topButtons(elements)] : []
@@ -195,17 +200,19 @@ export function registerScreen(on) {
     const today = desktop ? drawTodayStrip(elements) : []
     // A gym's leader stands over the scene, their switch button under them, or has a big row
     // under the rest when the rows the scene and those under it want leave room for it. That's
-    // decided once a trainer and pane size, so the row doesn't come and go as their mons walk in
-    // or a row under the scene comes or goes.
+    // decided once a trainer, pane size, and the rows under the scene, so the row doesn't come and
+    // go as their mons walk in, and is decided again as an Egg, a present, or a buddy row comes.
     const trainer = desktop ? shownTrainerKey() : null
     // Professor Oak big when the rows the scene and those under it want leave room for him
     const over = (unfolded ? topRowRows() : 0) + todayRows(today) + busy.length
     // A trainer's leader line and button over the scene, the most they take
-    const leaderMost = trainer === null ? 0 : LEADER_ROWS + SWITCH_ROWS + FRAME_ROWS
+    const stripRows = trainer === null ? 0 : leaderStripRows(e.props.bodyColumns)
+    const leaderMost = trainer === null ? 0 : stripRows + SWITCH_ROWS + FRAME_ROWS
     const room = e.props.scroll.bodyRows - FOCUS_ROWS - (desktop && focusOn() ? 1 : 0) - over - rowsWanted() - leaderMost
-    if (desktop) sizeOak(room, [e.props.scroll.bodyRows, e.props.bodyColumns, over, trainer].join(' '))
+    if (desktop) sizeOak(room, [e.props.scroll.bodyRows, e.props.bodyColumns, over, trainer, stripRows].join(' '))
     const others = over + errandRows()
-    const sized = [trainer, e.props.scroll.bodyRows, e.props.bodyColumns, others].join(' ')
+    const switching = trainer === null ? 0 : partySwitchRows(e.props.bodyColumns)
+    const sized = [trainer, e.props.scroll.bodyRows, e.props.bodyColumns, others, switching, rowsWanted()].join(' ')
     if (S.trainerRowFor !== sized) {
       const rows = trainer === null ? 0 : trainerRowRows(e.props.bodyColumns)
       // The scene as tall as the trainer's tallest mon makes it, whichever is out now
@@ -213,12 +220,15 @@ export function registerScreen(on) {
       const spare = e.props.scroll.bodyRows - FOCUS_ROWS - (desktop && focusOn() ? 1 : 0) - others - rowsWanted() - scene
       S.trainerRowFor = sized
       S.trainerRows = rows > 0 && spare >= 1 + rows ? rows : 0
+      // The Party's section to switch in from under it, while the rows left hold it
+      const left = spare - (S.trainerRows > 0 ? 1 + S.trainerRows : leaderStripRows(e.props.bodyColumns))
+      S.switchRows = switching > 0 && left >= switching ? switching : 0
       S.trainerFit = trainer === null ? null : rows + 1 + ' rows wanted, ' + spare + ' spare'
     }
     const big = trainer !== null && S.trainerRows > 0
-    const gym = desktop ? gymSide(elements, await bagNow($), false, big) : { leader: gymLeaderLine(elements), button: [], row: [] }
+    const gym = desktop ? gymSide(elements, await bagNow($), false, big, e.props.bodyColumns) : { leader: gymLeaderLine(elements), button: [], row: [], section: [] }
     const leader = [...gym.leader, ...gym.button]
-    const leaderRows = desktop ? LEADER_ROWS : 1
+    const leaderRows = desktop ? leaderStripRows(e.props.bodyColumns) : gymLeaderRows(e.props.bodyColumns)
     // Focus at hand in the bottom right corner, Cozy mode too, and a small DEBUG in the left one
     // while debug is on, a docked pane's spare rows pushing them down to the corners
     const debugWords = S.probe ? [elements.Text({ dimColor: true, children: ['DEBUG' + (trainer !== null && S.trainerFit ? '  · trainer row: ' + S.trainerFit : '')] })] : []
@@ -232,7 +242,7 @@ export function registerScreen(on) {
     const focusRow = desktop && focusOn() ? [Box({ flexDirection: 'row', justifyContent: 'flex-end', paddingX: 2, children: [words(overFocus)] })] : []
     const focusWords = overFocus && focusRow.length === 0 ? [Box({ position: 'absolute', top: -1, right: 2, children: [words(overFocus)] })] : []
     const focus = desktop ? [Box({ flexGrow: 1 }), ...focusRow, Box({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingX: 2, children: [debugMark, Box({ flexDirection: 'row', gap: 1, children: [photoButton(elements), focusButton(elements)] }), ...focusWords] })] : []
-    const maxRows = e.props.scroll.bodyRows - (desktop ? FOCUS_ROWS + focusRow.length : 0) - busy.length - (unfolded ? topRowRows() : 0) - todayRows(today) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS + (gym.framed ? FRAME_ROWS : 0) : 0) - (big ? 1 + S.trainerRows : 0)
+    const maxRows = e.props.scroll.bodyRows - (desktop ? FOCUS_ROWS + focusRow.length : 0) - busy.length - (unfolded ? topRowRows() : 0) - todayRows(today) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS + (gym.framed ? FRAME_ROWS : 0) : 0) - (big ? 1 + S.trainerRows : 0) - (gym.section.length > 0 ? S.switchRows : 0)
     // An evolution the mon is ready for that waits for you has its button under the mon's meters
     const evolveButton = desktop ? evolveButtons(elements, await bagNow($), true) : null
     const site = { maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), fill: desktop, careButton, careColumn: careColumnOf, touchSpot, hatchButton, openButton, evolveButton }
@@ -257,7 +267,7 @@ export function registerScreen(on) {
       justifyContent: 'flex-start',
       position: 'relative',
       height: docked ? e.props.scroll.bodyRows : undefined,
-      children: [...busy, ...top, ...today, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...(oakFirst ? errand : []), ...buddies, ...egg, ...present, ...gym.row, ...(oakFirst ? [] : errand), ...focus, ...fold],
+      children: [...busy, ...top, ...today, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...(oakFirst ? errand : []), ...buddies, ...egg, ...present, ...gym.row, ...gym.section, ...(oakFirst ? [] : errand), ...focus, ...fold],
     }))
   })
 }

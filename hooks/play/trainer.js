@@ -18,7 +18,7 @@ import { loadSave, settleShown } from './loading.js'
 import { leavePane, openPane, PANE_ID } from './panes.js'
 import { freshen, holdRecords, releaseRecords } from './saving.js'
 import { t } from '../i18n.js'
-import { isRed, isRival } from '../secretnames.js'
+import { isRed, isRival, welcomeSecret } from '../secretnames.js'
 
 export async function backupCommand($) {
   const { dir, slot } = await backUp($)
@@ -125,18 +125,56 @@ export async function saveTrainerName($, typed) {
   return name
 }
 
+// What Professor Oak says in the welcome to each name he has a word for there
+export const WELCOME_GREETINGS = {
+  oak: '{name}? Wait a moment… that is MY name! Well then, two Oaks in one lab. Nice to meet you!',
+  rocket: '{name}? Why does that name make me think of trouble…?',
+  missingno: 'M… Mi… Missing…? Excuse me, my Pokédex seems to be acting up. Nice to meet you, {name}!',
+  johto: 'Nice to meet you, {name}! That name reminds me of a region to the west of here… but that is a story for another day.',
+  bill: '{name}? Not the Bill who turned himself into a Clefairy, I hope! Nice to meet you!',
+  faraway: "{name}? Is that what they call you in faraway lands? Nice to meet you!",
+  pikachu: "{name}? But that's a Pokémon, not a name! …Well, if you insist.",
+  claude: "{name}? Like the assistant beside you? I hope it likes Pokémon too.",
+  janusz: "{name}? I suppose you've come for a free Pokémon… and you've come to the right place!",
+  lara: "{name}? Old tombs? Try the Pokémon Tower in Lavender Town.",
+  crash: "{name}? Just don't smash the crates in my lab!",
+  keyboard: "{name}? Did a Psyduck walk across your keyboard?",
+  mario: "{name}? A plumber? Splendid, the tap in my lab happens to be leaking…",
+  luigi: "{name}? Always the second one, eh? Don't worry, here everyone starts with a first Pokémon of their own.",
+  link: "{name}? It's dangerous to go alone! Take… ah, forgive me, your Pokémon comes in a moment.",
+  zelda: "{name}? I bet people mix you up with that boy in the green cap all the time.",
+  peach: "{name}? A princess in Pallet Town! Your castle must be in another region.",
+  bowser: "{name}? Leave the princesses alone and get training!",
+  yoshi: "{name}? No, you can't ride your Pokémon yet… not for now, anyway.",
+  dk: "{name}? We have a Primeape here, you two will get along.",
+  kirby: "{name}? Just don't swallow your Pokémon!",
+  samus: "{name}? Please don't bring any Metroids in here.",
+  ganondorf: "{name}? Hmm… something tells me Team Rocket would gladly have you.",
+  sonic: "{name}? Don't run so fast, your Pokémon won't keep up!",
+  pacman: "{name}? Just don't eat my Pokémon's berries!",
+  steve: "{name}? We don't dig blocks in Kanto… though Diglett would get on with you.",
+  geralt: "{name}? A witcher in Pallet Town? Hmm… Pokémon aren't monsters, remember.",
+  snake: "{name}? Don't hide in a cardboard box, the Pokémon will find you anyway.",
+  chief: "{name}? I was expecting full armor…",
+  gordon: "{name}? You don't say much, just like Red.",
+  cloud: "{name}? That sword won't fit in your Bag.",
+  kratos: "{name}? Easy, here we battle with Pokémon, not with gods.",
+}
+
 // Professor Oak's word for the name you give: a Red, as quiet as ever, and a Blue or a Gary,
-// his grandson's name, which he can't quite place
-export function greeting(name) {
+// his grandson's name, which he can't quite place; and in the welcome, a few more he knows
+export function greeting(name, inWelcome = false) {
   if (isRed(name)) return t('{name}! … … … Not much of a talker, are you? Nice to meet you all the same!', { name })
   if (isRival(name)) return t("Nice to meet you, {name}! …Wait, {name}? That is my grandson's name! Or… what was his name again? Never mind, nice to meet you!", { name })
+  const secret = inWelcome ? welcomeSecret(name) : null
+  if (secret) return t(WELCOME_GREETINGS[secret], { name })
   return t('Nice to meet you, {name}!', { name })
 }
 
 // What /pokemon name <name> answers: your name saved, or with none given, the one you have
 export async function nameReply($, typed) {
   const name = await saveTrainerName($, typed)
-  if (name) return { text: greeting(name) + ' ' + t('Your Trainer Card and your friend codes carry your name.') }
+  if (name) return { text: greeting(name, S.choosing) + ' ' + t('Your Trainer Card and your friend codes carry your name.') }
   const saved = await $.store.get('trainer')
   if (typeof saved === 'string' && saved) return { text: t('You are {name}. /pokemon name <name> changes it.', { name: saved }) }
   return { text: t('Give your name, like /pokemon name Ash, up to {most} characters.', { most: TRAINER_MAX }) }

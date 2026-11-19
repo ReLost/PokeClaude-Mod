@@ -109,7 +109,7 @@ test('a mon brought in that evolves by trade goes on show and evolves, keeping i
 })
 
 test("a mon brought in that evolves by trade goes on show, the welcome's Pikachu walking out beside it rather than back in its ball", { timeoutMs: 60000 }, async ($, on) => {
-  const { saved } = await trader($, on, { mode: 'trainer', stats: { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL, wilful: true } } })
+  const { saved } = await trader($, on, { mode: 'trainer', wildCaught: 0, stats: { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL, wilful: true } } })
   expect(await run($, 'trade import ' + tradeCode(KADABRA))).toContain("Pikachu won't go back in its Poké Ball! It walks beside Spoony")
   expect(saved.buddies).toEqual(['pikachu'])
 })

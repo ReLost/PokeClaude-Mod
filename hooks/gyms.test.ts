@@ -268,16 +268,16 @@ test('a big wild mon comes to a narrow desktop pane too, the picture scaling dow
   expect(toasts.some((t) => t.startsWith('A wild Onix (Lv.'))).toBe(true)
 })
 
-test('in a gym battle a mon of yours with the edge gets a Switch button, which sends it in, the battle going on', { timeoutMs: 120000 }, async ($, on) => {
+test('in a gym battle a mon of yours with the edge is marked in the Party to switch in, a press sending it in, the battle going on', { timeoutMs: 120000 }, async ($, on) => {
   const stats = { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL }, squirtle: { xp: xpAt(18), caught: true } }
   const { saved, toasts, clock } = await gymReady($, on, 'pikachu', 20, { stats })
   const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await run($, 'gym')
   await clock.advance(5000)
-  expect(JSON.stringify(await pane.drawn())).toContain('🔁 Switch to Squirtle, who has the edge')
-  await pane.press({ key: 'gym-switch-squirtle', in: 'gym-switch' })
+  expect(JSON.stringify(await pane.drawn())).toContain('⭐ Squirtle')
+  await pane.post({ press: 'gym-party-pick-squirtle' }, { in: 'gym-party-row-0' })
   expect(toasts.at(-1)).toMatch(/Squirtle/)
-  expect(JSON.stringify(await pane.drawn())).not.toContain('Switch to')
+  expect(JSON.stringify(await pane.drawn())).not.toContain('⭐ Squirtle')
   await workUntil($, clock, () => Boolean(saved.gyms?.brock))
   expect(saved.gyms.brock).toMatchObject({ mon: 'squirtle' })
   // The battle over, the mon on show as it began is offered back
@@ -295,6 +295,7 @@ test('a buddy switched in for a gym battle is offered back as a buddy once it is
   const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await run($, 'gym')
   await clock.advance(5000)
+  // With the buddy's row under the scene the Party's section has no room, and the one button stands in
   await pane.press({ key: 'gym-switch-squirtle', in: 'gym-switch' })
   expect(saved.buddies).toEqual([])
   await workUntil($, clock, () => Boolean(saved.gyms?.brock))
@@ -634,4 +635,27 @@ test('the big row draws every trainer at twice the size, with eyes, brows, and s
   // The big ones have an eye's white the small pictures have no room for
   expect(bigLeaderSvg('jessie')).toContain('#ffffff')
   expect(leaderSvg('jessie')).not.toContain('#ffffff')
+})
+
+test("a pane with room shows the Party's mons to switch in, the super effective ones in gold with a ⭐, the helpless marked ✖", { timeoutMs: 120000 }, async ($, on) => {
+  const stats = { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL }, squirtle: { xp: xpAt(18), caught: true }, voltorb: { xp: xpAt(15), caught: true }, oddish: { xp: xpAt(12), caught: true, fainted: true } }
+  const { saved, toasts, clock } = await gymReady($, on, 'pikachu', 20, { stats, partyPicks: ['squirtle', 'voltorb', 'oddish'] })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 90 }, view: {} } })
+  await run($, 'gym')
+  await clock.advance(5000)
+  const drawn = JSON.stringify(await pane.drawn())
+  expect(drawn).toContain('🔁 Switch in from your Party (⭐ super effective):')
+  // Squirtle's Water beats Geodude's Rock and Ground, and its frame is gold
+  expect(drawn).toMatch(/"borderColor":"warning"[^]*?⭐ Squirtle/)
+  expect(drawn).toContain('Lv. 18')
+  // Voltorb's Electric can't touch Ground, and Oddish, fainted, is greyed with no press
+  expect(drawn).toContain('✖ Voltorb')
+  expect(drawn).toMatch(/Oddish[^]{0,300}?fainted/)
+  expect(drawn).not.toContain('gym-party-pick-oddish')
+  // The section takes the one button's place
+  expect(drawn).not.toContain('🔁 Switch to Squirtle, who has the edge')
+  await pane.post({ press: 'gym-party-pick-squirtle' }, { in: 'gym-party-row-0' })
+  expect(toasts.at(-1)).toMatch(/Squirtle/)
+  expect(saved.mon).toBe('squirtle')
+  expect(JSON.stringify(await pane.drawn())).not.toContain('⭐ Squirtle')
 })

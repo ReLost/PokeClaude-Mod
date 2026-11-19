@@ -22,18 +22,37 @@ import { lootLines } from '../story.js'
 import { MON_TYPES } from '../types.js'
 import { runOn } from '../workdays.js'
 import { buttonsClient } from './buttons.js'
-import { EARLY_XP, earlyGoal } from './guide.js'
+import { earlyGoal, earlyHint } from './guide.js'
 import { todaysQuests as rollQuests } from './quests.js'
 import { t, typeName } from '../i18n.js'
 import { elsewhereWords } from './elsewhere.js'
+import { updateFlagged } from './updates.js'
+import { cellsOf } from '../cells.js'
+import { clientKey, clientsDown } from '../clients.js'
+import { CHAIN_SHOWN, chainRolls } from '../chain.js'
 
 // The day's quests, if rolled for today and on
 const todaysQuests = () => (S.questsOn && S.quests?.day === dayKey(S.nowMs) ? S.quests.list : null)
 
+// A shiny chain that gives something now, from CHAIN_SHOWN on: its count, its kind, and how much
+// more often its shinies come, as a bit of the strip and, behind it, in a line of its own
+const shownChain = () => (S.catchChain?.n >= CHAIN_SHOWN ? S.catchChain : null)
+const chainTimes = (chain) => 1 + chainRolls(chain, chain.key)
+function chainBit() {
+  const chain = shownChain()
+  if (!chain) return []
+  return ['🔗 ' + chain.n + (S.narrow ? '' : '× ' + displayName(chain.key)) + ' ✨' + chainTimes(chain) + '×']
+}
+function chainLines() {
+  const chain = shownChain()
+  return chain ? [t('🔗 A chain of {n} {name}: its shinies come {times}× as often, and it comes more often. A plain wild mon of another kind caught, or one of it getting away, ends it.', { n: chain.n, name: displayName(chain.key), times: chainTimes(chain) })] : []
+}
+
 // The strip's bits, each short, for what is on now; in Cozy mode only a new trainer's next step
+// and a shiny chain's count
 function todayBits() {
   const goal = earlyGoal()
-  if (S.cozy) return goal ? [goal] : []
+  if (S.cozy) return [...(goal ? [goal] : []), ...chainBit()]
   const place = visitNow()
   const quests = todaysQuests()
   const run = runOn(S.streak, dayKey(S.nowMs))
@@ -43,6 +62,7 @@ function todayBits() {
     ...(place ? [(tripIndex() !== null ? '✈ ' : '') + place.icon + (S.narrow ? '' : ' ' + place.name)] : []),
     ...(near ? ['⚡' + (S.narrow ? '' : ' ' + near)] : []),
     ...(quests ? ['📜 ' + quests.filter((q) => q.done >= q.goal).length + '/' + quests.length] : []),
+    ...chainBit(),
     ...(run > 1 ? ['🔥 ' + (S.narrow ? run : t('{n} days', { n: run }))] : []),
     ...(errand ? ['💬 ' + (S.narrow ? '' : t(ERRANDS[errand].short) + (isPicking(errand, S.errands[errand]) ? '' : ' ')) + (isPicking(errand, S.errands[errand]) ? (S.narrow ? '' : ': ') + pickWord(errand) : countOf(errand, S.errands[errand].done))] : []),
     ...(goal ? [goal] : []),
@@ -69,7 +89,7 @@ const detailLines = () => {
   const left = (todaysQuests() ?? []).filter((q) => q.done < q.goal)
   const run = runOn(S.streak, dayKey(S.nowMs))
   const streak = run > 1 ? ['🔥 ' + t('{n} days of work in a row. A weekend off never breaks it, and a weekend day worked counts too.', { n: run })] : []
-  return [...(earlyGoal() ? [t(EARLY_XP)] : []), ...left.map((q) => '📜 ' + questText(q) + ' ' + q.done + '/' + q.goal), ...streak, ...errandLines(), ...storyAhead(), ...lootLines()]
+  return [...(earlyGoal() ? [earlyHint()] : []), ...left.map((q) => '📜 ' + questText(q) + ' ' + q.done + '/' + q.goal), ...chainLines(), ...streak, ...errandLines(), ...storyAhead(), ...lootLines()]
 }
 
 // /pokemon today: the day at a glance, as the Today strip has it, its line and the lines behind
@@ -78,16 +98,17 @@ const detailLines = () => {
 export async function todayCommand($) {
   if (S.questsOn && !S.cozy) await rollQuests($)
   const bits = todayBits()
-  const behind = S.cozy ? (earlyGoal() ? [t(EARLY_XP)] : []) : detailLines()
+  const behind = S.cozy ? [...(earlyGoal() ? [earlyHint()] : []), ...chainLines()] : detailLines()
   const lines = [...(bits.length > 0 ? [bits.join('  ·  ')] : []), ...behind]
   if (lines.length === 0) return { text: t('Nothing on today yet. Wild mons, errands, and quests come as you work.') }
   return { text: [t('Today:'), ...lines].join('\n') }
 }
 
 // The strip, as rows of the pane, or none with nothing to tell; in Cozy mode no more than a
-// new trainer's next step, with nothing to unfold. Under it, in any mode, a line on what another
+// new trainer's next step and a shiny chain's count, with nothing to unfold. Under it, in any mode, a line on what another
 // session of yours has on its strip worth a look.
-const FOLD_CLEARANCE = 6
+// The folded ⋯ in the corner, and its (!) while an update waits
+const foldClearance = () => 6 + (updateFlagged() ? cellsOf(' (!)') : 0)
 const unfolds = () => S.todayOpen && !S.cozy
 // The rows the strip drawn last takes
 let stripRows = 0
@@ -97,15 +118,14 @@ export function drawTodayStrip(elements) {
   const away = S.elsewhere ? [Text({ dimColor: true, wrap: 'truncate-end', children: [elsewhereWords(S.elsewhere)] })] : []
   const awayOnly = () => {
     stripRows = away.length > 0 ? 2 : 0
-    return away.length > 0 ? [Box({ key: 'today', flexDirection: 'column', paddingLeft: 2, paddingRight: S.paneButtonsOpen ? 2 : FOLD_CLEARANCE, marginBottom: 1, children: away })] : []
+    return away.length > 0 ? [Box({ key: 'today', flexDirection: 'column', paddingLeft: 2, paddingRight: S.paneButtonsOpen ? 2 : foldClearance(), marginBottom: 1, children: away })] : []
   }
-  if (S.cozy && !earlyGoal()) return awayOnly()
+  if (S.cozy && todayBits().length === 0) return awayOnly()
   const battle = S.cozy ? null : battleLine()
   const bits = battle ? [battle] : focusOn() && !S.cozy ? [t('Today')] : todayBits()
   if (bits.length === 0) return awayOnly()
   const lines = unfolds() ? todayLines() : []
   stripRows = 2 + lines.length + away.length
-  const fold = S.cozy ? [] : [buttonsClient(elements, 'today-fold', [{ key: 'today-fold', label: S.todayOpen ? '▴' : '▾', plain: true }])]
   // A trip still to take today, the map a click away, but not while focus keeps the strip quiet
   const tripReady = !S.cozy && !focusOn() && !battle && tripLeft()
   const travel = tripReady ? [buttonsClient(elements, 'today-travel', [{ key: 'open-map', label: S.narrow ? '✈' : t('✈ Trip'), plain: true }])] : []
@@ -115,15 +135,27 @@ export function drawTodayStrip(elements) {
       flexDirection: 'column',
       paddingLeft: 2,
       // Clear of the ⋯ button over the pane's top right corner while the buttons are folded
-      paddingRight: S.paneButtonsOpen ? 2 : FOLD_CLEARANCE,
+      paddingRight: S.paneButtonsOpen ? 2 : foldClearance(),
       marginBottom: 1,
       children: [
-        Box({ flexDirection: 'row', gap: 1, children: [Box({ flexShrink: 1, minWidth: 0, children: [Text({ dimColor: !battle, bold: Boolean(battle), wrap: 'truncate-end', children: [bits.join('  ·  ')] })] }), ...travel, ...fold] }),
+        Box({ flexDirection: 'row', gap: 1, children: [stripLine(elements, bits.join('  ·  '), battle), ...travel] }),
         ...lines.map((line) => Text({ dimColor: true, wrap: 'truncate-end', children: [line] })),
         ...away,
       ],
     }),
   ]
+}
+
+// The strip's line: its words and the ▾ to unfold it, one place to click as strip-client.js draws
+// them, so a click on the words opens it too; Cozy mode's, with nothing to unfold, words alone
+function stripLine(elements, text, battle) {
+  const { Box, Client, Text } = elements
+  const arrow = S.todayOpen ? '▴' : '▾'
+  if (S.cozy || clientsDown()) {
+    const words = Box({ flexShrink: 1, minWidth: 0, children: [Text({ dimColor: !battle, bold: Boolean(battle), wrap: 'truncate-end', children: [text] })] })
+    return S.cozy ? words : Box({ flexShrink: 1, minWidth: 0, flexDirection: 'row', gap: 1, children: [words, buttonsClient(elements, 'today-fold', [{ key: 'today-fold', label: arrow, plain: true }])] })
+  }
+  return Box({ flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Client({ key: clientKey('today-fold'), module: '../strip-client.js', width: '100%', props: { press: 'today-fold', text, arrow, dim: !battle, bold: Boolean(battle) } })] })
 }
 
 // The rows the strip takes, for the scene's room under it

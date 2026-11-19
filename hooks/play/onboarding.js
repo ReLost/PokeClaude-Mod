@@ -27,6 +27,7 @@ import { logOnce } from './errors.js'
 import { oakExplains } from './lore.js'
 import { lookOf } from '../trainer-art.js'
 import { rollMissingLook, wearNamedLook } from './looking.js'
+import { welcomeNamed } from './secretwelcome.js'
 import { bySurface, inTerminal } from '../surface.js'
 import { isOpen } from '../trainerlevel.js'
 import { t } from '../i18n.js'
@@ -62,6 +63,8 @@ export function chooseWelcomeMode($, mode) {
   if (!S.choosing || !MODES.includes(mode)) return
   S.welcomeMode = mode
   forgetWelcomePick()
+  // A step the new way skips gives way to the next it has
+  if (skipped(S.welcomeStep)) nextWelcomeStep($)
   $.ui.invalidate('ui.render')
 }
 // A mon picked from the list is let go once Trainer mode, with its three alone, is the way to play
@@ -90,21 +93,36 @@ export function chooseWelcomeOpen($, allOpen) {
 }
 
 // The name the welcome's field posted, kept for the Trainer Card, or none when skipped. A
-// second post, as a Skip pressed after Enter, finds the step moved on and does nothing.
+// second post while the first is still saved, as Enter pressed twice or a Skip after Enter,
+// does nothing, so the welcome moves on once.
+let naming = false
 export async function nameTrainer($, typed) {
-  if (!S.choosing || S.welcomeStep !== 'name') return
-  const name = await saveTrainerName($, typed)
-  if (name) {
-    toast($, greeting(name))
-    await wearNamedLook($, name)
+  if (!S.choosing || S.welcomeStep !== 'name' || naming) return
+  naming = true
+  try {
+    const name = await saveTrainerName($, typed)
+    if (name) {
+      // Oak's word for it stands under his own on the welcome's next steps, a terminal with none
+      // of them hearing it in a toast
+      S.welcomeName = name
+      if (inTerminal()) toast($, greeting(name, true))
+      welcomeNamed($, name)
+      await wearNamedLook($, name)
+    }
+    if (S.welcomeStep === 'name') nextWelcomeStep($)
+  } finally {
+    naming = false
   }
-  nextWelcomeStep($)
 }
 
 // /pokemon name, as the welcome's name step on the desktop waiting for it moves on with it
 export async function nameCommand($, typed) {
   const reply = await nameReply($, typed)
-  if (S.choosing && trainerNameOf(typed)) await wearNamedLook($, trainerNameOf(typed))
+  if (S.choosing && trainerNameOf(typed)) {
+    S.welcomeName = trainerNameOf(typed)
+    welcomeNamed($, trainerNameOf(typed))
+    await wearNamedLook($, trainerNameOf(typed))
+  }
   if (S.choosing && S.welcomeStep === 'name' && trainerNameOf(typed)) nextWelcomeStep($)
   return reply
 }
@@ -119,6 +137,21 @@ export const oversleptNow = () => S.choosing && !anyPartner() && S.welcomeStep =
 export async function loadTrainerName($) {
   if (!S.choosing) return
   S.trainerName = String((await $.store.get('trainer')) ?? '')
+}
+
+// The welcome as a save starting it has it: no secret starter found, its first step, and none of
+// the choices of a welcome before it in this session
+export function welcomeAfresh() {
+  S.welcomeMotto = null
+  S.glitchUntil = null
+  S.secretTaps = 0
+  S.secretStarter = false
+  S.welcomeStep = WELCOME_STEPS[0]
+  S.welcomeMode = null
+  S.welcomeAllOpen = false
+  S.welcomePick = null
+  S.welcomePage = 0
+  S.welcomeName = ''
 }
 
 // Each tick of the welcome: an Ash at the starter step waits a moment, then Pikachu is offered.

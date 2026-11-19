@@ -17,7 +17,7 @@ import { oakTells } from './guide.js'
 import { LOOK_PANE_ID, tabsChanged } from './panes.js'
 import { bySurface } from '../surface.js'
 import { t } from '../i18n.js'
-import { DRESSED_IDS, dressedAs } from '../secretnames.js'
+import { dressedAs } from '../secretnames.js'
 
 // What the store holds that earns an outfit, read now and then into S.outfitFacts: the kinds
 // caught and whether a shiny is among them, the gold Type Medals, the places worked at, whether
@@ -211,7 +211,6 @@ const BUILT_IN = [
   { id: 'ace', name: 'Ace Trainer', outfit: 'ace', look: look({ build: 'girl', hair: 'long', hairColor: 0, cap: 'cap', capColor: 'blue', top: 'ace', jacket: 'blue', legs: 'white', pack: 'red' }) },
 ]
 // The built-in look a name given in the welcome dresses you in (secretnames.js), its outfit still
-// earned the usual way, and every look a name can
+// earned the usual way
 export const namedLook = (name) => BUILT_IN.find((preset) => preset.id === dressedAs(name))?.look ?? null
-export const NAMED_LOOKS = BUILT_IN.filter((preset) => DRESSED_IDS.includes(preset.id)).map((preset) => preset.look)
 export const builtInPresets = () => BUILT_IN.filter((preset) => preset.outfit === null || isEarned(preset.outfit))

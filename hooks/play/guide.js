@@ -6,7 +6,7 @@
 
 import { S } from '../state.js'
 import { busyTabRows } from './buttons.js'
-import { isOpen, levelWords, TRAINER_LEVELS } from '../trainerlevel.js'
+import { isOpen, levelWords, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, MAP_PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, panesChanged } from './panes.js'
 import { markSeen } from './tips.js'
 import { KEY_ITEMS } from '../keyitems.js'
@@ -122,7 +122,12 @@ const UNLOCKS = {
         ? 'Trainer Lv. 2! Your Box is open: /pokemon box lists every mon you raise, and /pokemon <mon> shows one.'
         : 'Trainer Lv. 2! Your Box is open: /pokemon box lists every mon you raise, /pokemon <mon> shows one, and /pokemon trade <mon> trades one to a friend as a code.',
   },
-  dex: { cozy: true, show: { key: 'open-dex', label: '📕 Open the Pokédex' }, says: 'And your Pokédex is open: it counts each kind you have seen and caught, and the mon of the day is one to look out for.' },
+  dex: {
+    cozy: true,
+    show: { key: 'open-dex', label: '📕 Open the Pokédex' },
+    says: 'And your Pokédex is open: it counts each kind you have seen and caught, and the mon of the day is one to look out for.',
+    term: 'And your Pokédex is open: /pokemon dex counts each kind you have seen and caught, and the mon of the day is one to look out for.',
+  },
   party: {
     show: { key: 'open-party', label: '👥 Open the Party' },
     says: 'And your Party: up to five mons of your Box come out of their Poké Balls to work beside yours as Claude starts a subagent.',
@@ -460,9 +465,12 @@ export async function guideCommand($, typed) {
 
 // The next Trainer level that opens something for the mode, or null
 export const nextUnlock = () => (S.trainerLevel === null ? null : (TRAINER_LEVELS.find((l) => l.level > S.trainerLevel && (!S.cozy || OAK[l.level]?.cozy)) ?? null))
-// Like "Lv. 2 in 12 XP: 📦 Box, 📕 Pokédex"
-export const unlockWords = (step) =>
-  t('Lv. {level} in {xp} XP: {unlocks}', { level: step.level, xp: Math.max(0, step.xp - S.trainerXp), unlocks: step.unlocks.map(([icon, word]) => icon + ' ' + t(word)).join(', ') })
+// Like "Lv. 3 in 12 XP: 🪪 Card, 💌 Friends", Lv. 2 waiting for the first wild catch instead
+export function unlockWords(step) {
+  const unlocks = levelUnlocks(step).map(([icon, word]) => icon + ' ' + t(word)).join(', ')
+  if (step.level === 2) return t('Lv. 2 with your first wild catch: {unlocks}', { unlocks })
+  return t('Lv. {level} in {xp} XP: {unlocks}', { level: step.level, xp: Math.max(0, step.xp - S.trainerXp), unlocks })
+}
 
 // The Today line's next step for a new trainer, till the Trainer Card's Journey tells it, and
 // in Cozy mode, which sets the card aside, while Cozy has more to open; or null
@@ -471,4 +479,6 @@ export function earlyGoal() {
   const step = nextUnlock()
   return step ? '⭐ ' + unlockWords(step) : null
 }
-export const EARLY_XP = 'Trainer XP comes from the turns Claude answers, catches, levels, evolutions, Eggs hatched, pets and feeds, badges, and the story.'
+const EARLY_XP = 'Trainer XP comes from the turns Claude answers, catches, levels, evolutions, Eggs hatched, pets and feeds, badges, and the story.'
+// What brings the early goal on: at Lv. 1 the first wild catch, after it the XP
+export const earlyHint = () => (S.trainerLevel === 1 ? t('Wild mons turn up while Claude works: catch one, and Lv. 2 opens at once. Trainer XP takes you on from there.') : t(EARLY_XP))

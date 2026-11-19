@@ -5,7 +5,7 @@
 import { buddyBattleFits } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import { dailyPick, isDailyDue } from '../daily.js'
-import { BIRDS, comesWild, encounterOf, isCaught, metLevel, pickWild, shinyRolled } from '../dex.js'
+import { BIRDS, comesWild, encounterOf, isCaught, LEGENDARY, metLevel, pickWild, shinyRolled } from '../dex.js'
 import { runawayFoe } from '../encounter.js'
 import {
   activeEvent, disguised, encounterPick, eventPick, isLaprasTime, LEGEND_LEVEL, MEW_TURNS, nextEvent, SNORLAX_LEVEL, specialPick, twiceAsShiny,
@@ -20,7 +20,7 @@ import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDown, isTuckedIn, stripTaken } from '../status.js'
 import { firstRound, isGhostHere, placeIndex, placeLegend, placeNow, pityOf, surfLapras, visitIndex, visitNow, wildPool } from '../routes.js'
-import { legendsFree, legendsOnTrips, luckOf, missesOf } from './legends.js'
+import { legendsFree, legendsOnTrips, luckOf, missesOf, restOf } from './legends.js'
 import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
 import { shortDate } from '../texts.js'
@@ -28,6 +28,9 @@ import { isDownpour, skyOf } from '../weather.js'
 import { birdsOf, keepBirdsDue, onceADay, takeBird } from './birds.js'
 import { isMoonNight, moonNight, moonPick } from '../moon.js'
 import { newWild } from '../wild.js'
+import { logOnce } from './errors.js'
+import { chainPick, markNewKind } from './chaining.js'
+import { chainRolls } from '../chain.js'
 import { fetchedSprite } from './fetching.js'
 import { note } from './journaling.js'
 import { smallToast } from './toasts.js'
@@ -87,6 +90,8 @@ export async function maybeSpawn($) {
     return
   }
   if (pick) {
+    // A legend claimed here gives way to one another session brought since, the rest as saved
+    if (LEGENDARY.includes(pick.key) && restOf(await $.store.get('legendRest')) > 0) return
     // One of a place, its legend, its Snorlax, its Lapras, or its ghost, comes only while you
     // are still there, out of Cozy mode; a ghost the Scope now shows comes as itself
     if ((pick.place || pick.ghost) && pick.at !== (pick.onTrip || pick.ghost ? visitIndex() : placeIndex())) return
@@ -132,11 +137,12 @@ export async function maybeSpawn($) {
     (await runawayPick($, now)) ??
     // A legend's day takes its odds before an event's, the full moon's, or Snorlax's mons
     legendHere(seenDex, luck) ??
-    eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon]) && comesWild(mon, seenDex)) ??
-    moonPick(now, skyOf(now), Math.random, (mon) => Boolean(SPRITES[mon]) && comesWild(mon, seenDex)) ??
+    marked(eventPick(event, Math.random, (mon) => Boolean(SPRITES[mon]) && comesWild(mon, seenDex)), 'event') ??
+    marked(moonPick(now, skyOf(now), Math.random, (mon) => Boolean(SPRITES[mon]) && comesWild(mon, seenDex)), 'moon') ??
     (await snorlaxHere($, now, seenDex)) ??
     laprasSurfing() ??
     daily ??
+    chainPick(seenDex, Math.random) ??
     ((pooled = true), chancePick(seenDex))
   // The story's ghost or a mon a reason brings that the band has no room for gives way to one of
   // the pool, so it never holds every wild mon back while the band stays narrow
@@ -147,9 +153,14 @@ export async function maybeSpawn($) {
     next = chancePick(seenDex)
   }
   markDaily(next, seenDex, now)
+  markNewKind(next, seenDex)
   // At the Pokémon Tower without the Silph Scope, its mons come as ghosts, never shiny
-  if (!next.runaway && !brought && !next.daily && !next.place && isGhostHere(next.key)) next.ghost = true
-  const rolls = (twiceAsShiny(event, next.mon) ? 1 : 0) + (pooled || brought ? 0 : 1)
+  // A ghost no one can tell, never a kind to tell apart by how long it stays
+  if (!next.runaway && !brought && !next.daily && !next.place && isGhostHere(next.key)) {
+    next.ghost = true
+    delete next.newKind
+  }
+  const rolls = (twiceAsShiny(event, next.mon) ? 1 : 0) + (pooled || brought ? 0 : 1) + chainRolls(S.catchChain, next.key)
   if (!next.ghost && !next.spirit && shinyRolled(next, seenDex, Math.random, rolls)) next.variant = 'shiny'
   if (!visitOf(next)) return
   if (!next.runaway && !brought && !next.daily && !next.place && !next.ghost) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
@@ -188,6 +199,9 @@ export async function noteTool($, name, e) {
 
 // The special encounter due now, as events.js has them, if any
 async function specialFor($, now) {
+  // The legends' rest as saved, so one another session brought keeps them all away here too, the
+  // same day, the wild pick after this one reading it as well
+  S.legendRest = restOf(await $.store.get('legendRest'))
   const dex = await $.store.get('dex')
   const when = {
     sleepy: S.tiredness >= DOZE_STAGE,
@@ -203,6 +217,7 @@ async function specialFor($, now) {
     // The birds the day's rain, heat wave, or focus session brought, read as saved once any is;
     // Cozy mode sets them aside, as it does the rest of the legends, Mew aside
     awake: !S.cozy && legendsFree(),
+    resting: S.legendRest > 0,
     due: !S.cozy && S.birdsDue.length > 0 ? birdsOf(await $.store.get('birdsDue')) : [],
     firstRound: firstRound(),
     random: Math.random,
@@ -286,10 +301,26 @@ export async function noteFullMoon($, now) {
   note($, 'moon', t('A full moon tonight. Clefairy and Jigglypuff come out under it.'))
 }
 
+// A pick marked with where it came from, or none
+const marked = (pick, mark) => (pick ? { ...pick, [mark]: true } : null)
+
+// Once a minute, whether a day turned since the session started or last looked, and if so the
+// day's event said and its mons fetched, as a session starting that day has them
+const EVENT_CHECK_TICKS = 60000 / TICK_MS
+let eventDay = null
+export function stepEventDay($) {
+  if (S.tick % EVENT_CHECK_TICKS !== 0) return
+  const today = dayKey(S.nowMs)
+  const turned = eventDay !== null && today !== eventDay
+  eventDay = today
+  if (turned) announceEvent($).catch((err) => logOnce($, err))
+}
+
 // The event on now, said once a year as a session starts during it, and its mons that
-// need a gen 2 sprite fetched ahead
+// need a sprite past gen 1 fetched ahead
 export async function announceEvent($) {
   const now = await $.clock.now()
+  eventDay = dayKey(now)
   const event = activeEvent(now)
   if (!event) return
   for (const mon of event.mons) if (!SPRITES[mon]) await fetchedSprite($, mon)
@@ -440,6 +471,7 @@ export async function wildCommand($, rest) {
   if (words.includes('shiny')) pick.variant = 'shiny'
   const dex = await $.store.get('dex')
   markDaily(pick, dex && typeof dex === 'object' ? dex : {}, await $.clock.now())
+  if (!own) markNewKind(pick, dex && typeof dex === 'object' ? dex : {})
   const toBuddy = words.includes('buddy')
   const buddy = toBuddy ? S.buddies.find((b) => buddyBattleFits(b, pick.mon, pick.variant)) : null
   if (toBuddy && !buddy) return { text: 'No buddy row with room for a wild ' + displayName(pick.mon) + '. Pick a buddy, or widen or lengthen the pane.' }

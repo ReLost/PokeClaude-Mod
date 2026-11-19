@@ -10,7 +10,8 @@ import { t } from './i18n.js'
 // each thing it opens in a word with its icon, as the Settings tab lists them
 export const TRAINER_LEVELS = [
   { level: 1, xp: 0, opens: [], text: 'Your mon, petting and feeding, wild mons to catch, levels and evolutions, and the calendar\'s events', unlocks: [['🐣', 'Your mon']] },
-  { level: 2, xp: 25, opens: ['collection'], text: '📦 Box, 📕 Pokédex, and 👥 Party', unlocks: [['📦', 'Box'], ['📕', 'Pokédex'], ['👥', 'Party']] },
+  // Lv. 2 comes with the first wild mon caught, its XP none, so it's earned by doing and not by time
+  { level: 2, xp: 0, opens: ['collection'], text: '📦 Box, 📕 Pokédex, and 👥 Party', cozy: '📦 Box and 📕 Pokédex', unlocks: [['📦', 'Box'], ['📕', 'Pokédex'], ['👥', 'Party', 'notCozy']] },
   { level: 3, xp: 70, opens: ['card', 'gyms'], text: '🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, and 🏟 Gyms, the gyms opening as your mons grow strong enough', unlocks: [['🪪', 'Card'], ['💌', 'Friends'], ['🏟', 'Gyms']] },
   { level: 4, xp: 150, opens: ['eggs'], text: '🥚 Eggs, the first a gift', unlocks: [['🥚', 'Eggs']] },
   { level: 5, xp: 230, opens: ['bag'], text: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and the stone Evolve button', term: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and evolving with a stone by /pokemon evolve', unlocks: [['🎒', 'Bag']] },
@@ -36,6 +37,11 @@ export const TRAINER_LEVELS = [
 export const TOP_LEVEL = TRAINER_LEVELS.at(-1).level
 
 export const levelForXp = (xp) => TRAINER_LEVELS.findLast((l) => xp >= l.xp).level
+// Whether the save has caught a wild mon, which Lv. 2 waits for: wildCaught keeps its time, and a
+// save from before it has one past Lv. 1
+export const caughtWild = (save) => typeof save?.wildCaught === 'number' || Number(save?.trainerLevel) >= 2
+// The level a save's XP earns: Lv. 1 till a wild mon is caught, then by its XP
+export const levelEarned = (xp, wild) => (wild ? levelForXp(xp) : 1)
 export const opensAt = (feature) => TRAINER_LEVELS.find((l) => l.opens.includes(feature)).level
 
 // Whether a feature is open: by the trainer's level, or every one with /pokemon showall, but for
@@ -56,7 +62,9 @@ export const lockedAt = (verb) => (Object.hasOwn(OPENED_BY, verb) && !isOpen(OPE
 export const shutReply = (feature) => ({ text: t('🔒 That opens at Trainer Lv. {level}. /pokemon trainer shows what each level opens.', { level: opensAt(feature) }) })
 
 // What a level opens, in words, a terminal's own where the level has them
-export const levelWords = (step) => t(bySurface(step.text, step.term ?? step.text))
+export const levelWords = (step) => t(S.cozy && step.cozy ? step.cozy : bySurface(step.text, step.term ?? step.text))
+// What a level opens, each in a word with its icon, but for what Cozy mode sets aside there
+export const levelUnlocks = (step) => step.unlocks.filter(([, , aside]) => !(S.cozy && aside === 'notCozy'))
 
 // How far to the next level, a bar, the XP left, and what it brings, or null at the top
 const PROGRESS_CELLS = 10
@@ -64,6 +72,7 @@ export function levelProgress(level, xp) {
   const at = TRAINER_LEVELS.find((l) => l.level === level)
   const next = TRAINER_LEVELS.find((l) => l.level === level + 1)
   if (!at || !next) return null
+  if (level === 1) return '▱'.repeat(PROGRESS_CELLS) + '  ' + t('Catch a wild mon for Lv. 2: {opens}', { opens: levelWords(next) })
   const full = Math.floor(Math.max(0, Math.min(1, (xp - at.xp) / (next.xp - at.xp))) * PROGRESS_CELLS)
   return '▰'.repeat(full) + '▱'.repeat(PROGRESS_CELLS - full) + '  ' + t('{left} XP to Lv. {level}: {opens}', { left: Math.max(0, next.xp - xp), level: next.level, opens: levelWords(next) })
 }
@@ -72,7 +81,7 @@ export function levelProgress(level, xp) {
 export function roadmapLines(level, xp) {
   const next = TRAINER_LEVELS.find((l) => l.level === level + 1)
   return [
-    t('Trainer Lv. {level}, {xp} XP', { level, xp }) + (next ? t(', {left} to Lv. {level}', { left: next.xp - xp, level: next.level }) : t(', the top level')),
+    t('Trainer Lv. {level}, {xp} XP', { level, xp }) + (level === 1 ? t(', a wild mon to catch for Lv. 2') : next ? t(', {left} to Lv. {level}', { left: next.xp - xp, level: next.level }) : t(', the top level')),
     ...TRAINER_LEVELS.map((l) => (l.level <= level ? '✅' : '🔒') + ' Lv. ' + l.level + ': ' + levelWords(l)),
   ]
 }

@@ -8,7 +8,7 @@ import { S } from './state.js'
 // dusk, by the computer's clock as Eevee's evolutions go, rain after a run of failed tool
 // calls, a rainbow when the tests pass again, and a heat haze after a long run of tests passing.
 // An event dresses it: an orange moon and bats for Halloween, snow for the rain in Winter,
-// fireworks at New Year's midnight.
+// fireworks at New Year's midnight, and bits falling all day on Programmers' Day.
 // Nothing in it changes how the mon does.
 
 const DAWN = [6, 7]
@@ -32,19 +32,43 @@ const at = (share, columns, width) => Math.max(0, Math.min(columns - width, Math
 
 // The moon left out where the scene's sky already has one, and the sky of the hour, or the
 // one a place's mood gives it
+// The event's sky, as activeEvent has it, kept for a minute, as every frame asks, and looked up
+// again as events are turned on or off
+let eventSkyKept = { minute: null, sky: null }
+function eventSky(ms) {
+  const minute = Math.floor(ms / 60000) + ' ' + S.eventsOn
+  if (eventSkyKept.minute !== minute) eventSkyKept = { minute, sky: activeEvent(ms)?.sky ?? null }
+  return eventSkyKept.sky
+}
+
 export function skyStamps(columns, ms, tick, withMoon = true, sky = skyOf(ms)) {
-  if (sky === 'day') return []
+  const event = eventSky(ms)
+  const bits = event === 'bits' ? bitStamps(columns, tick) : []
+  if (sky === 'day') return bits
   const clouds = sky === 'night' ? [] : CLOUDS.map(([x, y]) => stamp(at(x, columns, CLOUD[0].length), y, CLOUD, { c: S.ink.cloud }))
   const stars = (sky === 'night' ? STARS : STARS.filter((_, k) => k % 3 === 0)).map(([x, y], k) => {
     const big = (tick + k * 11) % TWINKLE_TICKS < 6
     return big ? stamp(at(x, columns, 3) - 1, Math.max(0, y - 1), BIG_STAR, { s: S.ink.star }) : stamp(at(x, columns, 1), y, ['s'], { s: S.ink.skyStar })
   })
-  const event = activeEvent(ms)?.sky
   // The moon in its phase tonight, Halloween's orange
   const moon = sky === 'night' && withMoon ? [moonStamp(at(0.25, columns, MOON_WIDTH), ms, event === 'halloween' ? HALLOWEEN_MOON : S.ink.moon, S.ink.moonShade)] : []
   const bats = event === 'halloween' ? batStamps(columns, tick) : []
   const bursts = fireworksNow(ms) ? fireworkStamps(columns, tick) : []
-  return [...bursts, ...bats, ...moon, ...clouds, ...stars]
+  return [...bits, ...bursts, ...bats, ...moon, ...clouds, ...stars]
+}
+
+// Programmers' Day's bits: a zero or a one falling down each of a few columns of the sky, each
+// column at its own pace, the digit turning over with each fall
+const BITS = [['bbb', 'b.b', 'bbb'], ['bb.', '.b.', 'bbb']]
+const BIT_COLUMNS = [0.08, 0.27, 0.46, 0.65, 0.84]
+const BIT_FALL_ROWS = 5
+const BIT_COLOR = 0x5ee08a
+function bitStamps(columns, tick) {
+  return BIT_COLUMNS.map((x, k) => {
+    const fallen = Math.floor(tick / (3 + (k % 3))) + k * 7
+    const digit = BITS[(Math.floor(fallen / BIT_FALL_ROWS) + k) % 2]
+    return stamp(at(x, columns, 3), fallen % BIT_FALL_ROWS, digit, { b: BIT_COLOR })
+  })
 }
 
 // Halloween's moon and the bats that flap across in front of it, wings up and down in turn
@@ -63,7 +87,7 @@ function batStamps(columns, tick) {
 const FIREWORK_TICKS = 16
 const FIREWORK_COLORS = [0xff6a6a, 0xffd54f, 0x6ae0ff, 0xc89aff, 0x8ef07a]
 export function fireworksNow(ms) {
-  if (activeEvent(ms)?.sky !== 'fireworks') return false
+  if (eventSky(ms) !== 'fireworks') return false
   const date = new Date(ms)
   const [month, day, hour] = [date.getMonth() + 1, date.getDate(), date.getHours()]
   return (month === 12 && day === 31 && hour === 23) || (month === 1 && day === 1 && hour === 0)

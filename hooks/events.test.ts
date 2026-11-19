@@ -86,6 +86,34 @@ test('a nearly full context brings a sleeping Snorlax, which only a compact or t
   expect(saved.bag).toEqual({ 'Poké Flute': 1 })
 })
 
+test("Mew due waits out the legends' rest another session saved, read as saved, and comes once it's over", async ($, hooks) => {
+  hooks('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = { turnsTotal: 1500, mewAt: 1500 }
+  const { toasts, clock, read } = await working($, hooks, saved)
+  const mew = () => toasts.filter((t) => t.startsWith('⚡ A legendary Mew'))
+  // Another session's legend came as this one started, its rest saved
+  saved.legendRest = { left: 6, counted: '2026-01-01' }
+  await read()
+  await clock.advance(MINUTE)
+  expect(mew()).toEqual([])
+  saved.legendRest = { left: 0, counted: '2026-01-07' }
+  await read()
+  await clock.advance(MINUTE)
+  expect(mew()).toEqual(['⚡ A legendary Mew (Lv. 50) appeared!'])
+})
+
+test("in Cozy mode, with no journey, the calendar's days count the legends' rest down, so Mew still comes", async ($, hooks) => {
+  hooks('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = { mode: 'cozy', mon: 'pikachu', stats: { pikachu: { xp: 8000, caught: true } }, turnsTotal: 1499, legendRest: { left: 1, counted: '1969-12-31' } }
+  const { toasts, clock, read } = await working($, hooks, saved)
+  await $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 1000, isAborted: false, reason: 'answer' })
+  expect(saved.legendRest.left).toBe(0)
+  await $.turn.start({ text: 'hi', turnId: 't2' })
+  await read()
+  await clock.advance(MINUTE)
+  expect(toasts.filter((t) => t.startsWith('⚡ A legendary Mew'))).toEqual(['⚡ A legendary Mew (Lv. 50) appeared!'])
+})
+
 test('the 1500th answered turn brings Mew', async ($, hooks) => {
   hooks('turn.complete', () => ({ text: '' }))
   const saved: Record<string, any> = { turnsTotal: 1499 }

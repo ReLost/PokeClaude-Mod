@@ -6,6 +6,7 @@ const DISPLAY_NAMES = {
   nidoran_male: 'Nidoran♂',
   mrmime: 'Mr. Mime',
   farfetchd: "Farfetch'd",
+  porygonz: 'Porygon-Z',
   pikachu_female: 'Pikachu',
   venusaur_female: 'Venusaur',
 }

@@ -45,6 +45,8 @@ async function giveSweetheart($, marks) {
     const visited = visitedOf(await $.store.get('grandparents'))
     if (marks && visited.year === year && visited.given) return
     if (!(await claimed($, 'grandparentsClaim'))) return
+    // Another session may have handed it over meanwhile
+    if (marks && visitedOf(await $.store.get('grandparents')).given) return
     const at = placeNow()?.name ?? ROUTES[0].name
     const giver = { who: 'Ruth and Walter', at, level: GIFT_LEVEL, thanks: 'Take good care of our sweetheart!' }
     await giveMon($, giver, GIFT, t("A gift from Ruth and Walter on Grandparents' Day"))
@@ -66,7 +68,7 @@ export function playGrandparents($, marks = true) {
 }
 
 // The year as saved: the year their visit played, and whether Machoke was handed over
-const visitedOf = (saved) => (typeof saved === 'number' ? { year: saved, given: true } : { year: saved?.year ?? null, given: saved?.given === true })
+const visitedOf = (saved) => (typeof saved === 'number' ? { year: saved, given: true } : { year: saved?.year ?? null, given: saved?.given === true, until: Number.isFinite(saved?.until) ? saved.until : 0 })
 
 export async function grandparentsVisit($) {
   if (S.cozy || S.choosing || focusOn() || !grandparentsDay(S.nowMs)) return
@@ -74,9 +76,10 @@ export async function grandparentsVisit($) {
   const visited = visitedOf(await $.store.get('grandparents'))
   // A session closed during the scene leaves the gift owed: it goes in at this turn, no scene,
   // once their scene is over, which hands it over itself
-  if (visited.year === year) return visited.given || visitBusy() ? undefined : giveSweetheart($, true)
+  if (visited.year === year) return visited.given || visitBusy() || S.nowMs < visited.until ? undefined : giveSweetheart($, true)
   if (S.wild || visitBusy() || !(await claimed($, 'grandparentsClaim'))) return
-  await $.store.set('grandparents', { year, given: false })
+  // Saved with when the scene ends, so a session it isn't playing in waits for it
+  await $.store.set('grandparents', { year, given: false, until: S.nowMs + GRANDPARENTS_BEATS.length * BEAT_MS })
   playGrandparents($)
 }
 

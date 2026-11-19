@@ -690,6 +690,13 @@ export async function spotFor(view, press: string) {
   await view.resize({ columns: 40, rows: 6, in: key })
   return { key, x: Math.floor(((spot.left + spot.right) / 2) * 40) }
 }
+// A click on the Today strip's line, which strip-client.js takes anywhere along it
+export async function unfoldToday(view) {
+  const layer = nodesOf(await view.drawn()).find((n) => n.type === 'Client' && propsOf(n).props?.press === 'today-fold')
+  const key = layer.key ?? propsOf(layer).key
+  await view.pointer({ type: 'down', x: 2, y: 0, button: 'left', in: key })
+  await view.pointer({ type: 'up', x: 2, y: 0, button: 'left', in: key })
+}
 export async function clickSpot(view, press: string) {
   const { key, x } = await spotFor(view, press)
   await view.pointer({ type: 'down', x, y: 3, button: 'left', in: key })

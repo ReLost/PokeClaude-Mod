@@ -39,7 +39,7 @@ import { startDrawPerf, stopDrawPerf } from './drawperf.js'
 import { lookInTurn, pressLook, saveLook } from './looking.js'
 import { pickCommand, sendOff } from './errands.js'
 import { introSeen, oakAllDone, oakDone } from './guide.js'
-import { DEX_SHOWS } from '../pokedex.js'
+import { DEX_ORDERS, DEX_SHOWS } from '../pokedex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
 import { openMapPane } from './panes.js'
@@ -204,8 +204,8 @@ export const battleButtonsColumns = () => buttonRowCells([{ label: t('Catch') },
 
 // The buttons along the top of the mon's pane on the desktop: on its left the band above the
 // prompt, where the mon moves back to, and on its right the Pokédex, Box, and Journal tabs,
-// the Journal counting what's new, the settings, and the Trainer Card. They fold away under
-// ⋯ in the pane's corner, as they start, and ⌃ folds them again, as last left in any session.
+// the Journal counting what's new, the settings, and the Trainer Card. They start unfolded, ⌃
+// folds them away under ⋯ in the pane's corner, and ⋯ unfolds them, as last left in any session.
 export const BAND_BUTTON = { key: 'to-band', label: '⇩', tip: 'Band', plain: true }
 // It carries Settings' (!) while the buttons are folded, so a new version waiting is seen
 export const unfoldButton = () => ({ key: 'fold-buttons', label: '⋯' + (updateFlagged() ? ' (!)' : ''), plain: true })
@@ -299,9 +299,13 @@ function rowLines(buttons) {
   return lines
 }
 
-// The lines the icons wrap into in icons-client.js's even cells, as wide as the widest label
+// The cells each of icons-client.js's even cells takes: the widest label's, a column more for
+// one with words after its icon, like "📓 3", as the desktop draws an emoji a little wider than
+// it's counted, which would push the count under the icon and the whole line a row taller
+const iconCell = (buttons) => Math.max(...buttons.map((b) => cellsOf(b.label) + (b.label.includes(' ') ? 1 : 0)))
+// The lines the icons wrap into in those cells
 function iconLines(buttons) {
-  const stride = Math.max(...buttons.map((b) => cellsOf(b.label))) + 1
+  const stride = iconCell(buttons) + 1
   const perLine = Math.max(1, Math.floor((S.paneColumns - BAND_ROW_COLUMNS + 1) / stride))
   return Math.ceil(buttons.length / perLine)
 }
@@ -317,7 +321,7 @@ export function topRowRows() {
 export function topButtons(elements) {
   const buttons = paneButtons()
   if (!buttons.some((b) => b.tipLeft) || clientsDown()) return buttonsClient(elements, 'card', buttons, 'end')
-  const cell = Math.max(...buttons.map((b) => cellsOf(b.label)))
+  const cell = iconCell(buttons)
   // A new tab's icon in gold, as its framed name is
   return elements.Client({ key: clientKey('card-icons'), flexGrow: 1, props: { buttons: buttons.map(({ tipLeft, frame, ...b }) => (frame ? { ...b, color: frame, bold: true } : b)), cell }, module: '../icons-client.js' })
 }
@@ -432,6 +436,7 @@ export async function pressButton($, key) {
   // The sessions' mark only names them
   if (key === 'sessions-info') return
   if (key === 'update-now') return replyToast($, (await pokemonCommand($, { args: 'update' })).text)
+  if (key === 'update-check') return replyToast($, (await pokemonCommand($, { args: 'update check' })).text)
   if (key.startsWith('friend-') || key.startsWith('gift-')) return pressFriends($, key)
   if (key.startsWith('box-')) return pressBox($, key)
   if (key.startsWith('bag-')) return pressBag($, key)
@@ -690,6 +695,7 @@ async function pressGym($, key) {
   if (key === 'gym-back-no') S.backOffer = null
   else if (key === 'gym-back') replyToast($, await bringBack((args) => pokemonCommand($, { args })))
   else if (key.startsWith('gym-show-') || key.startsWith('gym-switch-')) replyToast($, (await pokemonCommand($, { args: key.slice(key.indexOf('-', 4) + 1) })).text)
+  else if (key.startsWith('gym-party-pick-')) replyToast($, (await pokemonCommand($, { args: key.slice('gym-party-pick-'.length) })).text)
   else if (key.startsWith('gym-heal-') && itemNamed(key.slice('gym-heal-'.length))) replyToast($, (await pokemonCommand($, { args: 'use ' + itemNamed(key.slice('gym-heal-'.length)) })).text)
   else if (key.startsWith('league-swap-') && key.includes('-to-')) {
     const [from, to] = key.slice('league-swap-'.length).split('-to-')
@@ -729,6 +735,12 @@ async function pressPages($, key) {
     S.dexFirst = null
     S.dexPicked = null
     await $.store.set('dexShow', S.dexShow)
+    panesChanged()
+  } else if (key.startsWith('dex-order-') && DEX_ORDERS.includes(key.slice('dex-order-'.length))) {
+    S.dexOrder = key.slice('dex-order-'.length)
+    S.dexFirst = null
+    S.dexPicked = null
+    await $.store.set('dexOrder', S.dexOrder)
     panesChanged()
   } else if (key === 'dex-prev' || key === 'dex-next') {
     const pages = S.dexFirsts.length

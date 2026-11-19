@@ -332,7 +332,7 @@ test('a Trainer level passed quietly in Cozy mode gets its Journal line once Coz
 
 test("in Cozy mode Lv. 2's Box words leave trades out, and his news, gone on its own, stays in his notes", { timeoutMs: 60000 }, async ($, on) => {
   const BOX = 'Trainer Lv. 2! Your Box is open: it keeps every mon you raise, and a click on one shows it.'
-  const { saved, clock } = await startedWith($, on, { mode: 'cozy', trainerLevel: 1, showAll: false, turnsTotal: 11 })
+  const { saved, clock } = await startedWith($, on, { mode: 'cozy', trainerLevel: 1, showAll: false, turnsTotal: 11, wildCaught: 0 })
   const view = await mount($, 'pokemon', 'Pokémon')
   await clock.advance(31000)
   expect(saved.trainerLevel).toBe(2)

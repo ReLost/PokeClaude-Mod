@@ -2,10 +2,11 @@
 // after each turn, and each level reached told once, as saved, the Eggs' with an Egg as a gift
 
 import { TICK_MS } from '../constants.js'
+import { catchesOf } from '../dex.js'
 import { tierEgg } from '../egg.js'
 import { S } from '../state.js'
 import { TRAINER_KEYS, trainerXp } from '../card.js'
-import { levelForXp, levelWords, opensAt, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
+import { caughtWild, levelEarned, levelWords, opensAt, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
 import { markReached } from './archiving.js'
 import { logOnce } from './errors.js'
 import { cozyNews, levelNews, oakTells, rewardsNews } from './guide.js'
@@ -22,20 +23,34 @@ import { t } from '../i18n.js'
 
 export const TRAINER_TICKS = 30000 / TICK_MS
 
-async function xpNow($) {
-  return trainerXp(Object.fromEntries(await Promise.all(TRAINER_KEYS.map(async (key) => [key, await $.store.get(key)]))))
+// The XP counted again, kept as S.trainerXp, and the level it earns
+async function earnedNow($) {
+  const save = Object.fromEntries(await Promise.all(TRAINER_KEYS.map(async (key) => [key, await $.store.get(key)])))
+  S.trainerXp = trainerXp(save)
+  return levelEarned(S.trainerXp, caughtWild(save))
 }
 
 // As the save loads: the level as saved, or for a save from before levels, its whole past
 // counted and saved at once, telling nothing
 export async function loadTrainer($) {
   S.showAll = (await $.store.get('showAll')) === true
-  S.trainerXp = await xpNow($)
+  await countOldCatches($).catch((err) => logOnce($, err))
   const saved = Number(await $.store.get('trainerLevel')) || 0
-  S.trainerLevel = Math.min(TOP_LEVEL, saved || levelForXp(S.trainerXp))
+  const earned = await earnedNow($)
+  S.trainerLevel = Math.min(TOP_LEVEL, saved || earned)
   // A save that can't be written still starts, its level counted again next time
   if (saved !== S.trainerLevel) await $.store.set('trainerLevel', S.trainerLevel).catch((err) => logOnce($, err))
   return saved > 0
+}
+
+// A save from before the first wild catch opened Lv. 2, as it first loads since, has its Pokédex
+// counted once: a catch past its first mon's is taken as that catch. A save begun since counts
+// nothing so, its starter's evolution or a gift opening no Lv. 2 of itself.
+async function countOldCatches($) {
+  if ((await $.store.get('wildGate')) === true) return
+  if (typeof (await $.store.get('wildCaught')) !== 'number' && catchesOf(await $.store.get('dex')) > 1) await $.store.set('wildCaught', await $.clock.now())
+  // Marked once counted, so a count that failed is tried again as the save next loads
+  await $.store.set('wildGate', true)
 }
 
 // The Bag opens at Lv. 5 now and the Journal at Lv. 7, once the other way round: a save whose
@@ -68,11 +83,11 @@ export function checkTrainer($) {
 async function checkNow($) {
   await tellCozyLevels($)
   const was = S.trainerXp
-  S.trainerXp = await xpNow($)
+  const earned = await earnedNow($)
   // The Settings tab tells the XP
   if (S.trainerXp !== was) tabsChanged([SETTINGS_PANE_ID])
   const saved = Math.min(TOP_LEVEL, Number(await $.store.get('trainerLevel')) || S.trainerLevel || 1)
-  const level = Math.max(saved, levelForXp(S.trainerXp))
+  const level = Math.max(saved, earned)
   const had = S.trainerLevel
   S.trainerLevel = level
   if (level === saved) {
@@ -163,6 +178,14 @@ async function tellCozyLevels($) {
   }
 }
 
+// The first wild mon caught, which Lv. 2 waits for, kept with its time, and the level counted at
+// once so Lv. 2 comes with the catch itself
+export async function wildCaughtNow($) {
+  if (typeof (await $.store.get('wildCaught')) === 'number') return
+  await $.store.set('wildCaught', S.nowMs)
+  await checkTrainer($)
+}
+
 // /pokemon trainerlevel <n>, with debug on: the Trainer level set as if reached, each level up
 // to it told as it would be, its unlocks, Oak's word, and the Eggs' gift; a lower one taken back
 // to, telling nothing, but never under what the save's XP counts
@@ -172,8 +195,8 @@ export async function trainerLevelCommand($, typed) {
   if (!Number.isInteger(level) || level < 1 || level > TOP_LEVEL) return { text: 'A Trainer level from 1 to ' + TOP_LEVEL + ', like /pokemon trainerlevel 5.' }
   // A level under what the save's XP counts would be counted straight back up, each level told
   // again, so it isn't set
-  const earned = levelForXp(S.trainerXp)
-  if (level < earned) return { text: 'Your XP counts Trainer Lv. ' + earned + ' already, so a lower level would come straight back.' }
+  const earned = await earnedNow($)
+  if (level < earned) return { text: 'Your save counts Trainer Lv. ' + earned + ' already' + (level === 1 ? ', a wild mon caught' : '') + ', so a lower level would come straight back.' }
   const saved = S.trainerLevel ?? 1
   S.trainerLevel = level
   await $.store.set('trainerLevel', level)

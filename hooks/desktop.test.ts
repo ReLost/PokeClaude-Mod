@@ -47,6 +47,27 @@ test('the pointer over the mon shows its card, and a click on it pets it', async
   expect(textOf(await view.drawn({ in: 'touch-haunter' }))).not.toContain('Haunter, Lv. 27')
 })
 
+test("a small mon's short picture fits its card in two columns, or as many lines as fit with an ellipsis", async ($, on) => {
+  await startedWith($, on)
+  const view = await mount($, 'pokemon', 'Pokémon')
+  const spot = await clientIn(view, 'touch-haunter')
+  const at = (columns) => Math.floor(((spot.props.spots[0].left + spot.props.spots[0].right) / 2) * columns)
+  // Five lines on a picture three rows high, with room across: two columns, every line kept
+  await view.resize({ columns: 100, rows: 3, in: 'touch-haunter' })
+  await view.pointer({ type: 'move', x: at(100), y: 1, in: 'touch-haunter' })
+  const wide = textOf(await view.drawn({ in: 'touch-haunter' }))
+  expect(wide).toContain('Haunter, Lv. 27')
+  expect(wide).toContain('Friendship 97/255, wary of you')
+  expect(JSON.stringify(await view.drawn({ in: 'touch-haunter' }))).toContain('"flexDirection":"row","columnGap":2')
+  // Too narrow for two: the lines that fit, the last an ellipsis
+  await view.resize({ columns: 40, rows: 3, in: 'touch-haunter' })
+  await view.pointer({ type: 'move', x: at(40), y: 1, in: 'touch-haunter' })
+  const narrow = textOf(await view.drawn({ in: 'touch-haunter' }))
+  expect(narrow).toContain('Haunter, Lv. 27')
+  expect(narrow).toContain('…')
+  expect(narrow).not.toContain('Friendship')
+})
+
 test('a pointer passing over the mon fast, gone before the card draws, leaves no card behind', async ($, on) => {
   await startedWith($, on)
   const view = await mount($, 'pokemon', 'Pokémon')
@@ -101,10 +122,33 @@ test('the desktop app joining after the session starts opens no tabs beside the 
   expect(opened).toEqual(['pokemon'])
 })
 
+test("in focus the Journal's icon keeps its count beside it, every icon's cell a column wider for it", async ($, on) => {
+  const { clock } = await startedWith($, on, { journal: [], debug: true, paneButtons: true })
+  const view = await mount($, 'pokemon', 'Pokémon', 110)
+  await run($, 'kill')
+  await clock.advance(100)
+  await run($, 'focus 60')
+  await clock.advance(100)
+  const icons = await clientIn(view, 'card-icons')
+  expect(icons.props.buttons.find((b) => b.key === 'open-journal').label).toMatch(/^📓 \d+$/)
+  // "📓 1" counts four cells, the desktop drawing the emoji a little wider
+  expect(icons.props.cell).toBe(5)
+})
+
+test("the pane's buttons start unfolded for a save that never folded them, and ⌃ folds them for good", async ($, on) => {
+  // null for a save that never said, as the kit fills in folded for one that has no word at all
+  const { saved } = await startedWith($, on, { journal: [], paneButtons: null })
+  const view = await mount($, 'pokemon', 'Pokémon', 110)
+  expect((await clientIn(view, 'card')).props.buttons.map((b) => b.label)).toContain('⚙ Settings')
+  await view.press({ key: 'fold-buttons', in: 'card' })
+  expect(saved.paneButtons).toBe(false)
+  expect((await clientIn(view, 'card')).props.buttons).toEqual([{ key: 'fold-buttons', label: '⋯', plain: true }])
+})
+
 test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settings tabs in front, the Journal counting what\'s new, and leaves out a tab open', async ($, on) => {
   const { opened, closed, focused, clock, saved } = await startedWith($, on, { journal: [], debug: true })
   const view = await mount($, 'pokemon', 'Pokémon', 110)
-  // Folded as it starts, only ⋯ shows, in the corner, and it unfolds the row, saved
+  // Folded, as the kit starts it, only ⋯ shows, in the corner, and it unfolds the row, saved
   expect((await clientIn(view, 'card')).props.buttons).toEqual([{ key: 'fold-buttons', label: '⋯', plain: true }])
   expect(nodesOf(await view.drawn()).some((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'to-band')).toBe(false)
   await view.press({ key: 'fold-buttons', in: 'card' })
@@ -275,7 +319,7 @@ test('a narrow band keeps a person waiting on your pick past the present, the on
 })
 
 test("the band's card has the room left of the picture but for the left end's columns, and none in a band too narrow for it", () => {
-  const site = { bodyColumns: 60, metersColumns: 16, toPane: [{ tip: 'Pane' }] }
+  const site = { bodyColumns: 60, metersColumns: 16, toPane: [{ label: '⇧', tip: 'Pane' }] }
   // The meters' padding and the margin, the meters, and ⇧ with its tip
   expect(cardRoom(site)).toBe(60 - (1 + 16 + 2 + 6))
   expect(cardRoom(site, 20)).toBe(60 - 25 - 20)
@@ -735,8 +779,8 @@ test('the ribbons come from the save: catches, levels, an evolved mon, pets, and
   expect(earned({ stats: { pidgeot: { xp: 125000, dead: { at: 0 } } } })).toEqual([])
 })
 
-test('every gen 1 mon has its Red and Blue types, one or two of the 15', () => {
-  expect(Object.keys(MON_TYPES).sort()).toEqual([...DEX].sort())
+test('every gen 1 mon has its Red and Blue types, one or two of the 15, and the later mons an event brings theirs', () => {
+  expect(Object.keys(MON_TYPES).sort()).toEqual([...DEX, 'porygon2', 'porygonz'].sort())
   for (const key of DEX) {
     expect(MON_TYPES[key].length).toBeGreaterThan(0)
     expect(MON_TYPES[key].every((type) => TYPES.includes(type))).toBe(true)

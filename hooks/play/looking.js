@@ -4,7 +4,7 @@
 // looks are kept as presets, under lookPresets, to wear again with a press.
 
 import { choicesOpen, isOutfitChoice, LOOK_PARTS, lookOf, partValue, randomLook } from '../trainer-art.js'
-import { builtInPresets, NAMED_LOOKS, namedLook, outfitsEarned, tellOutfits } from './outfits.js'
+import { builtInPresets, namedLook, outfitsEarned, tellOutfits } from './outfits.js'
 import { S } from '../state.js'
 import { oakExplains } from './lore.js'
 import { LOOK_PANE_ID, openLookPane, tabsChanged } from './panes.js'
@@ -165,16 +165,18 @@ async function pressNow($, key) {
 }
 
 // The look a name given in the welcome dresses you in, kept at once, so the look step, or Cozy
-// mode and the terminal with none, start from it. It only stands in for no look or another
-// name's: a look you picked stays, and a name's look goes when the name does, the look step then
-// starting afresh.
+// mode and the terminal with none, start from it. It only stands in for no look or the one a
+// name gave you, saved under lookByName, still unchanged: a look you picked stays, even a preset a name gives
+// too, and a name's look goes when the name does, the look step then starting afresh.
 export function wearNamedLook($, name) {
   return lookInTurn(async () => {
     const saved = lookOf(await $.store.get('trainerLook'))
-    if (saved && !NAMED_LOOKS.some((look) => sameLook(look, saved))) return
+    const byName = lookOf(await $.store.get('lookByName'))
+    if (saved && !(byName && sameLook(byName, saved))) return
     const look = namedLook(name)
     if (!look && !saved) return
     S.look = look ? { ...look } : null
+    await $.store.set('lookByName', look)
     if (look) await saveLook($)
     else await $.store.set('trainerLook', null)
     $.ui.invalidate('ui.render')

@@ -12,15 +12,17 @@ import { MON_TYPES } from './types.js'
 
 // Fat Thursday's mons that love their food, Dyngus Day's Water types, and Children's Day's
 // first forms, of the families that grow up. Children's Day's present is an Egg holding a gen
-// 2 baby.
+// 2 baby. Programmers' Day's Porygon line, its later forms fetched from gens 2 and 4.
 const FOOD_LOVERS = ['slowpoke', 'jigglypuff', 'chansey', 'exeggcute', 'rattata']
 const SPLASHERS = ['squirtle', 'psyduck', 'poliwag', 'horsea', 'staryu', 'goldeen']
 const FIRST_FORMS = WILD.filter((key) => preEvolutionOf(key) === null && evolutionsOf(key).length > 0)
+const PORYGONS = ['porygon', 'porygon2', 'porygonz']
 
 // Each event: its days, from and to as [month, day] in local time and wrapping the year when
 // from comes after to, or for a day that moves with Easter, easter, the days from Easter
-// Sunday to it; the mons that turn up more often meanwhile, the types whose shinies come
-// twice as often, and what the sky shows. Some change the play too: friendship grown so many
+// Sunday to it, or for a day by its count in the year, yearDay; the mons that turn up more
+// often meanwhile, the types and the mons whose shinies come twice as often, and what the sky
+// shows. Some change the play too: friendship grown so many
 // times as fast, Ditto hiding at its own odds, the wild mons' colors swapped, a treat tossed
 // in place of every berry, and an Egg's steps counted so many times over.
 // On a day two events share, the first wins, your birthday ahead of them all.
@@ -73,6 +75,11 @@ export const EVENTS = [
     about: 'First forms turn up more often, and an Egg hatches twice as fast',
     gifts: { items: ['Soothe Bell', 'Rare Candy'], eggs: BABIES, eggOdds: 1 },
   },
+  {
+    name: "Programmers' Day", icon: '💻', yearDay: 256, mons: PORYGONS, shinyMons: PORYGONS, sky: 'bits',
+    about: 'Porygon, Porygon2, and Porygon-Z turn up more often, their shinies twice as often, and bits fall down the sky',
+    gifts: { items: ['Link Cable', 'Rare Candy'], eggs: [] },
+  },
 ]
 
 // A birthday's present: one of the items it always gave, or an Egg holding a rare base form
@@ -108,16 +115,17 @@ export function easterOf(year) {
   return [Math.floor(n / 31), (n % 31) + 1]
 }
 
-// An event with its days as the calendar of ms's year has them: one that moves with Easter
-// on its day that year, kept for the year so it stays the same event all day
+// An event with its days as the calendar of ms's year has them: one that moves with Easter,
+// or that falls on a day by its count, on its day that year, a leap year's coming a day
+// sooner, kept for the year so it stays the same event all day
 const dated = new Map()
 function datedOf(event, ms) {
-  if (event.easter === undefined) return event
+  if (event.easter === undefined && event.yearDay === undefined) return event
   const year = new Date(ms).getFullYear()
   const id = event.name + ' ' + year
   if (!dated.has(id)) {
-    const [month, day] = easterOf(year)
-    const on = dayOf(new Date(year, month - 1, day + event.easter).getTime())
+    const [month, day] = event.easter === undefined ? [1, event.yearDay] : easterOf(year)
+    const on = dayOf(new Date(year, month - 1, day + (event.easter ?? 0)).getTime())
     dated.set(id, { ...event, from: on, to: on })
   }
   return dated.get(id)
@@ -155,8 +163,9 @@ export function eventPick(event, random, available) {
   return encounterOf(mons[Math.floor(random() * mons.length)])
 }
 
-// A wild mon of an event's shiny types gets a second roll at being shiny
-export const twiceAsShiny = (event, mon) => Boolean(event?.shinyTypes?.some((type) => MON_TYPES[dexKey(mon)]?.includes(type)))
+// A wild mon of an event's shiny types, or one of its shiny mons, gets a second roll at being shiny
+export const twiceAsShiny = (event, mon) =>
+  Boolean(event?.shinyMons?.includes(mon) || event?.shinyTypes?.some((type) => MON_TYPES[dexKey(mon)]?.includes(type)))
 
 // How many answered turns bring Mew, again each time it's missed
 export const MEW_TURNS = 1500
@@ -207,11 +216,12 @@ const unmet = (dex, mon) => !isCaught(dex[mon])
 // full), turns answered and the turn Mew is due at, the Pokédex, whether Snorlax and Dratini
 // came this session, newTool (a new MCP tool or skill just used), longThought (Claude just
 // thought over a minute), clean (two hours of work with no failed call), oldFile (a file
-// untouched for a year just dug into), and random.
+// untouched for a year just dug into), resting (the legends resting after one came, Mew waiting
+// it out), and random.
 export function specialPick(when) {
-  const { sleepy, turns, mewAt, dex, snorlaxCame, dratiniCame, newTool, longThought, oldFile, clean, due = [], awake = false, firstRound = false, random } = when
+  const { sleepy, turns, mewAt, dex, snorlaxCame, dratiniCame, newTool, longThought, oldFile, clean, due = [], awake = false, resting = false, firstRound = false, random } = when
   if (sleepy && !snorlaxCame) return { ...encounterOf('snorlax', SNORLAX_LEVEL), asleep: true }
-  if (unmet(dex, 'mew') && turns >= mewAt) return legend('mew')
+  if (unmet(dex, 'mew') && turns >= mewAt && !resting) return legend('mew')
   // A bird the day's rain, heat wave, or focus session brought, as play/birds.js has them due
   const bird = due.find((mon) => awake && birdFree(mon, dex, firstRound))
   if (bird) return legend(bird)

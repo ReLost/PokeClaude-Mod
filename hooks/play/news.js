@@ -2,6 +2,7 @@
 // the desktop and in front; in a terminal's session, and in Cozy mode, which asks nothing of
 // you, a toast telling the update's first item
 
+import { modVersion } from '../backups.js'
 import { compareVersions, isVersion, LATEST_NEWS, NEWS } from '../news.js'
 import { S } from '../state.js'
 import { openNewsPane } from './panes.js'
@@ -9,26 +10,34 @@ import { toast } from './toasts.js'
 import { inTerminal } from '../surface.js'
 import { t } from '../i18n.js'
 
+// The newest news of the mod running: the top of NEWS, never past the version it says it is, as
+// news written ahead of its release would be, so it's marked seen only once that version runs
+async function newsTop($) {
+  const own = await modVersion($).catch(() => null)
+  return isVersion(own) && compareVersions(LATEST_NEWS, own) > 0 ? own : LATEST_NEWS
+}
+
 // Whether an update's news is due, marked told as it is, once per update as last saved by any
 // session. A save still choosing its partner, to which everything is new, hears of none.
 async function newsDue($) {
+  const top = await newsTop($)
   const seen = await $.store.get('newsSeen')
-  if (typeof seen === 'string' && compareVersions(seen, LATEST_NEWS) >= 0) {
+  if (typeof seen === 'string' && compareVersions(seen, top) >= 0) {
     // Told already, maybe by a session that started with this one: its version before taken
     const before = await $.store.get('newsBefore')
     S.newsBefore = isVersion(before) ? before : null
     return false
   }
-  if (isVersion(seen)) await $.store.set('newsBefore', (S.newsBefore = await versionBefore($, seen)))
-  await $.store.set('newsSeen', LATEST_NEWS)
+  if (isVersion(seen)) await $.store.set('newsBefore', (S.newsBefore = await versionBefore($, seen, top)))
+  await $.store.set('newsSeen', top)
   return !S.choosing
 }
 
 // The version you had before this update: the one last run, which may have brought no news of
 // its own, else the news last seen
-async function versionBefore($, seen) {
+async function versionBefore($, seen, top) {
   const ran = await $.store.get('versionBefore')
-  return isVersion(ran) && compareVersions(ran, seen) > 0 && compareVersions(ran, LATEST_NEWS) < 0 ? ran : seen
+  return isVersion(ran) && compareVersions(ran, seen) > 0 && compareVersions(ran, top) < 0 ? ran : seen
 }
 
 async function openNewsOnce($) {
@@ -53,5 +62,8 @@ export async function newsInTerminal($) {
   await newsInToast($)
 }
 async function newsInToast($) {
-  if (await newsDue($)) toast($, t('PokéClaude Mod {version}: {first} /pokemon news for more.', { version: LATEST_NEWS, first: t(NEWS[0].items[0]) }))
+  if (!(await newsDue($))) return
+  const top = await newsTop($)
+  const entry = NEWS.find((news) => compareVersions(news.version, top) <= 0) ?? NEWS[0]
+  toast($, t('PokéClaude Mod {version}: {first} /pokemon news for more.', { version: entry.version, first: t(entry.items[0]) }))
 }

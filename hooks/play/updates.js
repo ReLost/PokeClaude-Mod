@@ -49,7 +49,14 @@ export const updateFlagged = () => S.updateNotes && !S.update.autoUpdate && upda
 // is kept so too, with what failed it, for Settings to say, and thrown on
 const FAILED = ['missing', 'broken', 'locked', 'auth', 'offline', 'slow', 'other']
 const failedOf = (checked) => (FAILED.includes(checked?.failed) ? checked.failed : null)
-async function lookNow($) {
+// One look at a time in a session, whoever asks, the day's, Check now's, or an update's: a second
+// waits on the one under way, so two never fetch in the same clone at once
+let looking = null
+function lookNow($) {
+  looking ??= lookFresh($).finally(() => (looking = null))
+  return looking
+}
+async function lookFresh($) {
   let latest
   try {
     latest = await marketplaceVersion($, S.update.install)
@@ -73,7 +80,7 @@ export function failureHint(kind) {
   if (kind === 'locked') return t('Windows held the marketplace\'s folder for a moment, as an antivirus scanning it does; trying again in a while usually works.')
   if (kind === 'auth') return t("GitHub didn't let git in: a private repository needs your GitHub login once, which git ls-remote with the repository's address asks for in a terminal.")
   if (kind === 'offline') return t("GitHub couldn't be reached; try again once you're online.")
-  if (kind === 'slow') return t('It took over 3 minutes and was stopped; try again in a while.')
+  if (kind === 'slow') return t('It took too long and was stopped; try again in a while.')
   return ''
 }
 // The ways left to update, the terminal's own command left out where Claude Code's command is what failed
@@ -174,7 +181,9 @@ export async function updateCommand($) {
     S.update = { ...S.update, busy: false }
   }
 }
-async function updateNow($, install) {
+// A look now, as /pokemon update and Check now take it: a newer version found, as latest, or the
+// words for a look that failed, found none, or found one installed already
+async function lookedFor($, install) {
   let latest
   try {
     latest = await lookNow($)
@@ -185,8 +194,38 @@ async function updateNow($, install) {
   if (latest === null) return { text: t("Couldn't find PokéClaude Mod's version in the {marketplace} marketplace.", { marketplace: install.marketplace }) }
   if (S.update.installed && compareVersions(S.update.installed, latest) >= 0) return { text: installedWords(S.update.installed) }
   if (!newerVersion(latest)) return { text: t('You have the newest PokéClaude Mod, version {version}.', { version: S.update.own }) }
-  toast($, t('Installing PokéClaude Mod {version}…', { version: latest }))
-  return installNow($, install, latest)
+  return { latest }
+}
+async function updateNow($, install) {
+  const looked = await lookedFor($, install)
+  if (!looked.latest) return looked
+  toast($, t('Installing PokéClaude Mod {version}…', { version: looked.latest }))
+  return installNow($, install, looked.latest)
+}
+
+// Settings' 🔍 Check now and /pokemon update check: a look now, nothing installed, its button in
+// Settings turning to the gold Update one once a newer version is found, and Professor Oak
+// telling of it as a day's look would. A look under way, or an update, waits for itself.
+export async function updateCheckCommand($) {
+  const { install } = S.update
+  if (!install) return { text: t('This PokéClaude Mod runs from its own folder, so it is always as new as that folder.') }
+  if (S.update.busy) return { text: t('PokéClaude Mod is updating already, and says so once it is done.') }
+  if (S.update.checking) return { text: t('Looking for a new version already…') }
+  S.update = { ...S.update, checking: true }
+  tabsChanged([SETTINGS_PANE_ID])
+  try {
+    return await checkNow($, install)
+  } finally {
+    S.update = { ...S.update, checking: false }
+    tabsChanged([SETTINGS_PANE_ID])
+  }
+}
+async function checkNow($, install) {
+  const looked = await lookedFor($, install)
+  if (!looked.latest) return looked
+  await tellUpdate($, looked.latest)
+  const says = termWords({ says: 'Version {version} is out! The ✨ Update button in Settings installs it.', term: 'Version {version} is out! /pokemon update installs it.' })
+  return { text: t(says, { version: looked.latest }) }
 }
 
 // The install itself, through Claude Code in the install's scope and project, told by what its

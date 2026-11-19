@@ -4,7 +4,6 @@
 // comes out ahead of the one at your side. What is kept of a mon let go is written at the
 // moment the bin forgets it would ever come back, under keepsakes, newest first.
 
-import { MONS } from './sprites.js'
 import { displayName } from './names.js'
 import { levelAt } from './levels.js'
 import { recordXp } from './records.js'
@@ -22,10 +21,12 @@ const day = (at) => fullDate(new Date(at))
 const named = (key, nickname) => (nickname ? nickname + ' (' + displayName(key) + ')' : displayName(key))
 const daysWith = (days) => t(days === 1 ? '{n} day with you' : '{n} days with you', { n: days })
 
-// A keepsake as saved, made sound: a mon that is one, the days it was with you, and when it
+// A mon's key as the mod has them, one fetched in another session too
+const MON_KEY = /^[a-z0-9_.-]+$/
+// A keepsake as saved, made sound: a mon's key, the days it was with you, and when it
 // went
 export function keepsakesOf(saved) {
-  const kept = (k) => k && typeof k === 'object' && MONS.includes(k.mon) && Number.isFinite(k.at) && Number.isInteger(k.days) && k.days >= 0
+  const kept = (k) => k && typeof k === 'object' && typeof k.mon === 'string' && MON_KEY.test(k.mon) && Number.isFinite(k.at) && Number.isInteger(k.days) && k.days >= 0
   return (Array.isArray(saved) ? saved : []).filter(kept).slice(0, KEEPSAKES_KEPT)
 }
 

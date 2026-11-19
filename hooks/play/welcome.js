@@ -18,6 +18,11 @@ import { SECRET_STARTER, SHOWN_MOVES, STARTERS } from '../starters.js'
 import { S } from '../state.js'
 import { MON_TYPES } from '../types.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY } from './buttons.js'
+import { bigLeaderSvg } from '../gym-art.js'
+import { glitchSvg } from '../glitch.js'
+import { glitchSeed } from './secretwelcome.js'
+import { greeting } from './trainer.js'
+import { speechBubble } from '../band.js'
 import { anyPartner, chooseHint, oversleptNow, WELCOME_STEPS, welcomeMode } from './onboarding.js'
 import { pictureGrid, sectionBreak } from './panes.js'
 import { choiceTable, difficultyChoice, modeChoice } from './settings.js'
@@ -48,8 +53,12 @@ function welcomeWords() {
   ]
 }
 
-// Professor Oak, as npc-art.js draws him
+// Professor Oak, as npc-art.js draws him, and Meowth popping up at the motto's end
 const OAK_PX = 4
+const MEOWTH_PX = 2
+// Who a pose of the motto's is, as story.js's JJ_MOTTO names them, jessie-up being Jessie
+const ROCKET_NAMES = { jessie: 'Jessie', james: 'James' }
+const rocketName = (pose) => ROCKET_NAMES[pose.split('-')[0]]
 
 // What Professor Oak says at each of the welcome's steps
 const OAK_SAYS = {
@@ -110,7 +119,12 @@ function showing() {
 // In Free and Cozy mode, over the list of every mon, they stand still, see play/ticking.js
 const starterSvg = (key) => {
   const now = anyPartner() ? null : showing()
-  return soloSvg(key, now?.mon === key ? now.attack : null, SHOW_COLUMNS, SHOW_ROWS)
+  return glitched(soloSvg(key, now?.mon === key ? now.attack : null, SHOW_COLUMNS, SHOW_ROWS))
+}
+// A picture of the welcome's as MissingNo.'s glitch has it while it's on
+const glitched = (svg) => {
+  const seed = glitchSeed()
+  return seed === null ? svg : glitchSvg(svg, seed)
 }
 
 // The welcome's next step, as a button
@@ -231,7 +245,7 @@ const PICK_PX = 96
 function anyMonList(elements, columns) {
   const { Box, Text } = elements
   const pages = colorPages()
-  const cells = pages[S.welcomePage].map((key) => ({ key, alt: displayName(key), svg: stillSvg(key, 'default'), lines: [displayName(key)] }))
+  const cells = pages[S.welcomePage].map((key) => ({ key, alt: displayName(key), svg: glitched(stillSvg(key, 'default')), lines: [displayName(key)] }))
   const pager = buttonsClient(elements, 'welcome-any-pager', [
     { key: 'welcome-any-prev', label: '◀', plain: true },
     { key: 'welcome-any-next', label: '▶', plain: true },
@@ -268,8 +282,22 @@ const BACK_ROOM = 6
 export function welcomeScreen(elements, e) {
   const { Box, Svg, Text } = elements
   if (e.surface !== 'desktop') return Text({ children: [welcomeWords().join('\n')] })
-  const oak = Svg({ source: bigNpcSvg('oak'), alt: t('Professor Oak'), width: NPC_SIZE[0] * OAK_PX, height: NPC_SIZE[1] * OAK_PX })
-  const says = Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: [t('Professor Oak')] }), Text({ children: [t(oakSays(S.welcomeStep))] })] })
+  // Team Rocket's motto, for a Jessie or a James, stands in Oak's place till it's said, his
+  // words for the step kept under it; a narrow pane shows the one speaking alone
+  const beat = S.welcomeMotto?.beat ?? null
+  const picture = (svg, alt, width, height) => Svg({ source: glitched(svg), alt, width, height })
+  const portrait = (svg, alt) => picture(svg, alt, NPC_SIZE[0] * OAK_PX, NPC_SIZE[1] * OAK_PX)
+  const meowth = () => picture(stillSvg('meowth', 'default'), displayName('meowth'), SPRITES.meowth.width * MEOWTH_PX, SPRITES.meowth.height * MEOWTH_PX)
+  const oak = beat
+    ? Box({ flexDirection: 'row', gap: 1, alignItems: 'center', flexShrink: 0, children: S.narrow ? [portrait(bigLeaderSvg(beat.portraits[0]), rocketName(beat.portraits[0]))] : [...beat.portraits.map((key) => portrait(bigLeaderSvg(key), rocketName(key))), ...(beat.prop ? [Text({ children: [beat.prop] })] : []), ...(beat.meowth ? [meowth()] : [])] })
+    : portrait(bigNpcSvg('oak'), t('Professor Oak'))
+  // Under his words for the step, his word for the name you gave, once given, to the welcome's end
+  // Each in a speech bubble of its own, as the trainers' are, so the two read apart
+  // Not while an Ash's own scene of oversleeping has Oak speak to him already
+  const named = S.welcomeName && !oversleptNow() ? [Box({ marginTop: 1, children: [speechBubble(elements, greeting(S.welcomeName, true))] })] : []
+  const oakWords = [Text({ bold: true, children: [t('Professor Oak')] }), speechBubble(elements, t(oakSays(S.welcomeStep))), ...named]
+  const mottoWords = beat ? [Box({ flexDirection: 'column', marginBottom: 1, children: [Text({ bold: true, children: [t('Team Rocket')] }), Text({ children: [t(beat.says)] })] })] : []
+  const says = Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [...mottoWords, ...oakWords] })
   // The language in the top right corner, a press switching to the other
   const other = S.language === 'pl' ? 'en' : 'pl'
   const language = Box({ alignSelf: 'flex-start', flexShrink: 0, children: [buttonsClient(elements, 'welcome-language', [{ key: 'setting:language ' + other, label: '🌐 ' + LANGUAGES[other], frame: FRAME_GREY }])] })

@@ -1,5 +1,5 @@
 import { rematchesOf, towerOf } from './challenges.js'
-import { BIRDS, BUGS, DEX, dexKey, isCaught, LEGENDARY } from './dex.js'
+import { BIRDS, BUGS, catchesOf, DEX, dexKey, isCaught, LEGENDARY } from './dex.js'
 import { emblemSvg } from './emblem.js'
 import { lookOf, trainerSvg } from './trainer-art.js'
 import { badgeSvg } from './gym-art.js'
@@ -16,7 +16,7 @@ import { FRIENDSHIP_MAX, recordFriendship, recordXp } from './records.js'
 import { MONS } from './sprites.js'
 import { ROUTES } from './routes.js'
 import { MON_TYPES, TYPES } from './types.js'
-import { levelForXp, TOP_LEVEL } from './trainerlevel.js'
+import { caughtWild, levelEarned, TOP_LEVEL } from './trainerlevel.js'
 import { runOn } from './workdays.js'
 import { yearGroups, yearTitle, yearView } from './yearly.js'
 import { isWon, storyBeats, storyOf } from './story.js'
@@ -208,7 +208,7 @@ function madeStats(save) {
 const storyWon = (story, kind) => STORY_BEATS.filter((beat) => beat.kind === kind && isWon(story, beat.key)).length
 
 // The store keys the trainer XP is counted from
-export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'league', 'story']
+export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'league', 'story', 'wildCaught', 'trainerLevel']
 
 // The store keys the Card tab shows, its records, its Trainer level, and its look
 export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...SECTION_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLook', 'trainerLevel', 'favorite', 'cardTheme', 'streak', 'cardSeen', 'cardTapped'])]
@@ -223,8 +223,7 @@ const STORY_XP = 10
 const CHAMPION_XP = 50
 export function trainerXp(save) {
   const s = trainerStats(save)
-  const dex = save.dex && typeof save.dex === 'object' ? save.dex : {}
-  const catches = Object.values(dex).filter((e) => e && typeof e === 'object' && isCaught(e)).reduce((sum, e) => sum + (Number(e.catches) || 1), 0)
+  const catches = catchesOf(save.dex)
   const levels = s.box.reduce((sum, m) => sum + Math.max(0, m.level - Math.max(startLevel(m.name), m.joined ?? 0)), 0)
   const evolved = s.box.filter((m) => preEvolutionOf(dexKey(m.name)) !== null).length
   const badges = Object.keys(gymsOf(save.gyms)).length
@@ -456,7 +455,7 @@ export function cardSummary(save, at) {
     monthsSince: made.history.length > 0 ? monthsSince(made.monthsFrom, save.journeyStart, at) : null,
   }
   // The Trainer level as saved, or for a save from before levels, its past counted
-  const level = Number(save.trainerLevel) || levelForXp(trainerXp(save))
+  const level = Number(save.trainerLevel) || levelEarned(trainerXp(save), caughtWild(save))
   const fav = favoriteOf(save, s.box)
   const trainer = typeof save.trainer === 'string' && save.trainer ? save.trainer : t('Trainer')
   const beaten = gymsOf(save.gyms)

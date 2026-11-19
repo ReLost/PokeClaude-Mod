@@ -14,6 +14,7 @@ import { lookOf } from '../trainer-art.js'
 import { GESTURE_ORDER, GESTURES, POSE_FRAME_TICKS, poseSize, poseSvg } from '../trainer-poses.js'
 import { BADGE_SIZE, badgeSvg } from '../gym-art.js'
 import { DEX, isCaught, LEGENDARY } from '../dex.js'
+import { ROUTES } from '../routes.js'
 import { fullDate } from '../texts.js'
 import { GYMS } from '../gyms.js'
 import { displayName } from '../names.js'
@@ -193,15 +194,17 @@ function cardFolds(elements, s, seen, dex) {
 }
 const MEDAL_ICONS = { gold: '🥇 ', silver: '🥈 ', bronze: '🥉 ' }
 
-// Each legendary mon on the card: once caught, the day and how it came; once seen, its name; else ???
+// Each legendary mon on the card: once caught, the day and the place it was caught, or met for
+// one caught before that was kept; once seen, its name; else ???
 function legendLines(dex) {
   return LEGENDARY.map((key) => {
     const entry = dex[key]
     if (isCaught(entry)) {
       const at = new Date(entry.caught)
       const day = Number.isFinite(at.getTime()) ? ' · ' + t('caught {date}', { date: fullDate(at) }) : ''
-      const story = typeof entry.story === 'string' ? ' · ' + entry.story : ''
-      return { caught: true, words: '✓ ' + displayName(key) + day + story }
+      const place = ROUTES.find((p) => p.name === (entry.caughtAt ?? entry.at))
+      const where = place ? ' · ' + place.icon + ' ' + place.name : ''
+      return { caught: true, words: '✓ ' + displayName(key) + day + where }
     }
     return { caught: false, words: '· ' + (entry ? displayName(key) + ' · ' + t('seen, not caught yet') : '??? · ' + t('not met yet')) }
   })

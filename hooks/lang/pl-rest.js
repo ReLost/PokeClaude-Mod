@@ -56,6 +56,94 @@ export const PL_REST = {
   // Choosing a partner
   'Nice to meet you, {name}!': 'Miło Cię poznać, {name}!',
   '{name}! … … … Not much of a talker, are you? Nice to meet you all the same!': '{name}! … … … Niewiele mówisz, co? Miło Cię poznać mimo to!',
+  '{name}? Wait a moment… that is MY name! Well then, two Oaks in one lab. Nice to meet you!': '{name}? Chwileczkę… przecież to ja się tak nazywam! No cóż, dwóch Oaków w jednym laboratorium. Miło Cię poznać!',
+  '{name}? Why does that name make me think of trouble…?': '{name}? Czemu to imię kojarzy mi się z kłopotami…?',
+  'M… Mi… Missing…? Excuse me, my Pokédex seems to be acting up. Nice to meet you, {name}!': 'M… Mi… Missing…? Przepraszam, mój Pokédex chyba się zaciął. Miło Cię poznać, {name}!',
+  'Nice to meet you, {name}! That name reminds me of a region to the west of here… but that is a story for another day.': 'Miło Cię poznać, {name}! To imię przypomina mi pewien region na zachód stąd… ale to opowieść na inny dzień.',
+  '🔗 A chain of {n} {name}! Its shinies now come {times}× as often.': '🔗 Łańcuch {n}× {name}! Jego shiny pojawiają się teraz {times}× częściej.',
+  '🔗 The chain of {n} {name} broke.': '🔗 Łańcuch {n}× {name} się zerwał.',
+  'Auto catch leaves it be for your chain of {n} {name}; /pokemon catch still throws a ball, which ends the chain.': 'Auto catch go zostawia dla Twojego łańcucha {n}× {name}; /pokemon catch nadal rzuca Pokéballem, co zrywa łańcuch.',
+  'Auto catch leaves it be for your chain of {n} {name}; the Catch button still throws a ball, which ends the chain.': 'Auto catch go zostawia dla Twojego łańcucha {n}× {name}; przycisk Złap nadal rzuca Pokéballem, co zrywa łańcuch.',
+  '🔗 A chain of {n} {name}: its shinies come {times}× as often, and it comes more often. A plain wild mon of another kind caught, or one of it getting away, ends it.':
+    '🔗 Łańcuch {n}× {name}: jego shiny pojawiają się {times}× częściej, a on sam częściej przychodzi. Złapanie zwykłego dzikiego mona innego gatunku albo ucieczka tego zrywa łańcuch.',
+  'Version {version} is out! The ✨ Update button in Settings installs it.': 'Wersja {version} już jest! Złoty przycisk ✨ Aktualizuj w Ustawieniach ją zainstaluje.',
+  'Looking for a new version already…': 'Już sprawdzam, czy jest nowa wersja…',
+  'Version {version} is out! /pokemon update installs it.': 'Wersja {version} już jest! /pokemon update ją zainstaluje.',
+  '🔍 Check now': '🔍 Sprawdź teraz',
+  '🔍 Looking…': '🔍 Sprawdzam…',
+  'By number': 'Po numerze',
+  'By habitat': 'Po siedlisku',
+  '{caught} of {total} caught': 'złapano {caught} z {total}',
+  Grassland: 'Łąka',
+  Forest: 'Las',
+  'Waters-edge': 'Brzeg wody',
+  Sea: 'Morze',
+  Cave: 'Jaskinia',
+  Mountain: 'Góry',
+  'Rough terrain': 'Bezdroża',
+  Urban: 'Miasto',
+  Rare: 'Rzadkie',
+  'Professor Oak: every mon of the {habitats} habitat is in your Pokédex! Splendid work!': 'Profesor Oak: wszystkie mony siedliska {habitats} są w Twoim Pokédexie! Wspaniała robota!',
+  'Professor Oak: every mon of the {habitats} habitats is in your Pokédex! Splendid work!': 'Profesor Oak: wszystkie mony siedlisk {habitats} są w Twoim Pokédexie! Wspaniała robota!',
+  'Every mon of the {habitat} habitat caught': 'Złapane wszystkie mony siedliska {habitat}',
+  'for the {habitat} habitat complete': 'za ukończone siedlisko {habitat}',
+  '🔁 Switch in from your Party (⭐ super effective):': '🔁 Wymień na mona z Drużyny (⭐ super skuteczne):',
+  "can't battle": 'nie może walczyć',
+  '{name}? Not the Bill who turned himself into a Clefairy, I hope! Nice to meet you!': '{name}? Mam nadzieję, że nie ten Bill, który zamienił się w Clefairy! Miło Cię poznać!',
+  "{name}? Is that what they call you in faraway lands? Nice to meet you!":
+    "{name}? Tak mówią na Ciebie w dalekich krajach? Miło Cię poznać!",
+  "{name}? But that's a Pokémon, not a name! …Well, if you insist.":
+    "{name}? Przecież to Pokémon, nie imię! …No cóż, skoro nalegasz.",
+  "{name}? Like the assistant beside you? I hope it likes Pokémon too.":
+    "{name}? Jak ten asystent obok Ciebie? Mam nadzieję, że też lubi Pokémony.",
+  "{name}? I suppose you've come for a free Pokémon… and you've come to the right place!":
+    "{name}? Pewnie chodzi o darmowego Pokémona… To dobry adres!",
+  "{name}? Old tombs? Try the Pokémon Tower in Lavender Town.":
+    "{name}? Stare grobowce? Spróbuj Wieży Pokémon w Lavender.",
+  "{name}? Just don't smash the crates in my lab!":
+    "{name}? Tylko nie rozbijaj skrzynek w laboratorium!",
+  "{name}? Did a Psyduck walk across your keyboard?":
+    "{name}? Czy przez klawiaturę przeszedł Ci Psyduck?",
+  "{name}? A plumber? Splendid, the tap in my lab happens to be leaking…":
+    "{name}? Hydraulik? Świetnie, w laboratorium akurat cieknie kran…",
+  "{name}? Always the second one, eh? Don't worry, here everyone starts with a first Pokémon of their own.":
+    "{name}? Wiecznie ten drugi, co? Spokojnie, tu każdy zaczyna od swojego pierwszego Pokémona.",
+  "{name}? It's dangerous to go alone! Take… ah, forgive me, your Pokémon comes in a moment.":
+    "{name}? Niebezpiecznie iść samemu! Weź… ach, wybacz, Pokémona dostaniesz za chwilę.",
+  "{name}? I bet people mix you up with that boy in the green cap all the time.":
+    "{name}? Pewnie często mylą Cię z tym chłopcem w zielonej czapce, prawda?",
+  "{name}? A princess in Pallet Town! Your castle must be in another region.":
+    "{name}? Księżniczka w Pallet Town! Twój zamek jest chyba w innym regionie.",
+  "{name}? Leave the princesses alone and get training!":
+    "{name}? Zostaw księżniczki w spokoju i weź się za trening!",
+  "{name}? No, you can't ride your Pokémon yet… not for now, anyway.":
+    "{name}? Nie, na Pokémonie jeszcze nie pojeździsz… przynajmniej na razie.",
+  "{name}? We have a Primeape here, you two will get along.":
+    "{name}? Mamy tu Primeape'a, dogadacie się.",
+  "{name}? Just don't swallow your Pokémon!":
+    "{name}? Tylko nie połknij swojego Pokémona!",
+  "{name}? Please don't bring any Metroids in here.":
+    "{name}? Proszę, nie przywlecz tu żadnego Metroida.",
+  "{name}? Hmm… something tells me Team Rocket would gladly have you.":
+    "{name}? Hmm… coś mi mówi, że Zespół R chętnie by Cię przyjął.",
+  "{name}? Don't run so fast, your Pokémon won't keep up!":
+    "{name}? Nie biegnij tak szybko, Twój Pokémon nie nadąży!",
+  "{name}? Just don't eat my Pokémon's berries!":
+    "{name}? Tylko nie zjadaj jagód moich Pokémonów!",
+  "{name}? We don't dig blocks in Kanto… though Diglett would get on with you.":
+    "{name}? W Kanto nie kopiemy bloków… choć Diglett by się z Tobą dogadał.",
+  "{name}? A witcher in Pallet Town? Hmm… Pokémon aren't monsters, remember.":
+    "{name}? Wiedźmin w Pallet Town? Hmm… Pokémony to nie potwory, pamiętaj.",
+  "{name}? Don't hide in a cardboard box, the Pokémon will find you anyway.":
+    "{name}? Nie chowaj się w kartonie, Pokémony i tak Cię znajdą.",
+  "{name}? I was expecting full armor…":
+    "{name}? Spodziewałem się pełnej zbroi…",
+  "{name}? You don't say much, just like Red.":
+    "{name}? Mało mówisz, zupełnie jak Red.",
+  "{name}? That sword won't fit in your Bag.":
+    "{name}? Ten miecz nie zmieści się do Plecaka.",
+  "{name}? Easy, here we battle with Pokémon, not with gods.":
+    "{name}? Spokojnie, tu walczymy Pokémonami, nie z bogami.",
   "Nice to meet you, {name}! …Wait, {name}? That is my grandson's name! Or… what was his name again? Never mind, nice to meet you!":
     'Miło Cię poznać, {name}! …Chwila, {name}? Tak ma na imię mój wnuk! Albo… jak on miał na imię? Mniejsza z tym, miło Cię poznać!',
   'Pika pika! Someone wants to come along.': 'Pika pika! Ktoś chce iść z Tobą.',

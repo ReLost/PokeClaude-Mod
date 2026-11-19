@@ -30,16 +30,17 @@ import { boxEmpty, hasRunAway, inBox, isAsleep, isDead, isDown, isFainted, isGon
 import { gardenOf, gardenText } from '../garden.js'
 import { takeGardenBerry } from './garden.js'
 import { latestNewsText, NEWS, newsText } from '../news.js'
-import { installedCommand, updateCommand, updateNotesCommand } from './updates.js'
+import { installedCommand, updateCheckCommand, updateCommand, updateNotesCommand } from './updates.js'
 import { isOpen, lockedAt, OPENED_BY, roadmapLines, shutReply } from '../trainerlevel.js'
 import { lookCommand } from './looking.js'
 import { trainerLevelCommand } from './trainerlevel.js'
 import { andList, boxText, dexText, HELP, helpText, orList, settingsText, startHelpText, statsText, WHILE_CHOOSING } from '../texts.js'
-import { isHere } from '../wild.js'
+import { isHere, isOnStage } from '../wild.js'
 import { runOn } from '../workdays.js'
 import { yearText, yearView } from '../yearly.js'
 import { MON_SIZES, SIZES } from '../zoom.js'
 import { fleeWild, throwBall } from './battling.js'
+import { chainFled } from './chaining.js'
 import { MOTIONS } from './blitting.js'
 import { anniversaryCommand, metCommand } from './anniversary.js'
 import { buddyCare, buddyCommand, PET_LINES, playCommand, removeBuddies } from './buddying.js'
@@ -66,7 +67,7 @@ import { grandparentsCommand } from './grandparents.js'
 import { teamVisitCommand } from './teamvisits.js'
 import { answerQuiz, quizCommand } from './quiz.js'
 import { centerCommand, killCommand, nuzlockeCommand, reviveCommand, stillHealing } from './health.js'
-import { chooseHint, chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, nameCommand, welcomeMode } from './onboarding.js'
+import { chooseHint, chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, loadTrainerName, nameCommand, welcomeAfresh, welcomeMode } from './onboarding.js'
 import { todayCommand } from './today.js'
 import {
   openBagPane, openBoxPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openNewsPane, openSettingsPane, openYearPane, paneCommand, panesChanged, widthCommand, yearSave,
@@ -212,6 +213,8 @@ async function answerCommand($, e) {
   } else if (asked === 'run') {
     if (!S.wild || S.wild.phase === 'fleeing') return { text: t("There's no wild Pokémon here.") }
     if (S.wild.trainer) return forfeitGym($)
+    // Running from one of a shiny chain's species ends the chain
+    if (isOnStage(S.wild)) chainFled($, S.wild).catch((err) => logOnce($, err))
     fleeWild($, true)
     return { text: t('Got away safely!') }
   } else if ((asked === 'fish' || asked.startsWith('fish ')) && (reply = await fishCommand($, asked.slice('fish'.length).trim()))) {
@@ -504,6 +507,8 @@ async function answerCommand($, e) {
     return { text: newsText(NEWS, S.newsBefore) }
   } else if (asked === 'update') {
     return updateCommand($)
+  } else if (asked === 'update check') {
+    return updateCheckCommand($)
   } else if (asked === 'updates') {
     return updateNotesCommand($)
   } else if (asked === 'quests off' || asked === 'quests on') {
@@ -718,8 +723,14 @@ async function modeCommand($, wanted) {
   const from = currentMode()
   await $.store.set('mode', wanted)
   await applyMode($)
-  // Trainer and Cozy mode start choosing a partner for a save with no mon in its box
+  // Trainer and Cozy mode start choosing a partner for a save with no mon in its box, the welcome
+  // begun afresh
+  const wasChoosing = S.choosing
   S.choosing = wanted !== 'free' && boxEmpty()
+  if (S.choosing && !wasChoosing) {
+    welcomeAfresh()
+    await loadTrainerName($)
+  }
   await showForMode($)
   // Oak tells what changes, but to a save still choosing its partner
   if (!S.choosing) await oakTellsMode($, from, wanted).catch((err) => logOnce($, err))

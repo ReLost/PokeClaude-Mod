@@ -163,8 +163,10 @@ type: embers for Fire, rising bubbles for Water, a Ghost fading to half, snowfla
 
 ![The Trainer emblem at its first levels, and the shape of what's to come](docs/emblems.svg)
 
-A new save starts with your mon alone. Everything you do earns Trainer XP, and each level opens
-something new, with an emblem that grows along. `/pokemon trainer` lists every level and what
+A new save starts with your mon alone. Your first wild mon caught brings Lv. 2 at once, with the
+Box and the Pokédex, and the Party outside Cozy mode; no number of turns brings it. From there
+everything you do earns Trainer XP, and each level opens something new, with an emblem that
+grows along. `/pokemon trainer` lists every level and what
 it opens, and the Today strip, or `/pokemon today`, names what the next one brings, as a bar on
 the Trainer Card and in Settings does with the XP left. On the
 desktop what a level opens stands in a gold frame until you first see it: a tab's button
@@ -239,7 +241,8 @@ an old professor, he gets a name wrong, and owns up to it the next time he speak
 
 Eight gym leaders wait along the way, each once your mons are strong enough. Their mons come
 out one by one and your work fights them, so the right type matters, and the Gyms tab tells you
-who to bring. Mid-battle a button switches in a mon with the edge, and once the battle is over
+who to bring. Mid-battle on the desktop your Party's mons wait under the scene to switch in, the super effective
+ones framed in gold with a ⭐ (or, with no room, a button switches in a mon with the edge), and once the battle is over
 another brings back the one you had on show, and a buddy that stepped in. Each badge comes with the leader's TM. And past
 the last badge, someone waits at the top.
 
@@ -255,7 +258,7 @@ come with your badges, the species you catch, the story, and your streak of work
 rods, HMs, a Bicycle, and a Legend Radar, each told by Professor Oak as it comes, the Bicycle with what it does
 and how Settings puts it away, its helmet after. Oak tells you the day before the journey reaches a
 legend's place, and a legend comes in a flash and a shake, sparkles in its color around it. The
-Trainer Card keeps a Legends section, each with the day it was caught and how it came, and a
+Trainer Card keeps a Legends section, each with the day it was caught and where, and a
 ribbon for the three birds and one for all five. The Legend Radar, with your first legend met, tells more as you learn more:
 a rumor of each legend at first, then its place on the map and in the Pokédex once the journey
 reaches it or Oak tells of it, then its name and every way it comes once you meet it, and the
@@ -318,9 +321,14 @@ and what he plans next.
 
 Now and then a wild mon walks in. Your work fights it for you, and once it's worn out, a Poké
 Ball catches it. A few mons come only for a reason of their own. The Pokédex keeps track of
-the 151, showing all of them, only those still to catch, or only those caught, and each day
+the 151, showing all of them, only those still to catch, or only those caught, by number or, on
+the desktop, by habitat as FireRed sorts them (Grassland, Forest, Cave, and the rest), each habitat complete
+bringing Professor Oak's word and a Rare Candy, and each day
 one you haven't caught yet is the mon of the day, turning up more often. The Box's button counts
-the mons in it that can evolve now, like 📦 Box ✨ 2.
+the mons in it that can evolve now, like 📦 Box ✨ 2. Catch one species again and again for a
+shiny chain: from 2 in a row it comes more often where it lives, its shinies twice as often from 5 in a row, three times from
+10, and four times from 20, counted on the Today strip from 5, and auto catch
+leaves other plain wild mons be to keep it going.
 A middle form, like Ivysaur or Kadabra, comes wild only once you've caught its first form.
 The wild mons grow with you: the higher your Trainer level, the stronger the ones you meet, up to
 Lv. 15 to 18 from Trainer Lv. 10 on, and they join your box at the level you met them.
@@ -338,7 +346,8 @@ rarer ones are yours to discover. An uncommon or rare Egg given while you carry 
 Professor Oak or in a present, waits in line, told in the Bag, and starts as soon as yours
 hatches. On the desktop the Egg and the mon just out of it stand at the band's left end, beside
 a present and the person of an errand while the band is wide enough for them all, someone
-waiting on your pick staying longer than a present.
+waiting on your pick staying longer than a present. Once you enter the Hall of Fame, Professor
+Elm from the region to the west sends a mysterious Egg of his own the next day.
 
 ### The Bag
 
@@ -464,7 +473,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `thanks`, `cheer <friend>` | A thank-you for a friend's Mystery box, or a cheer for a friend, as a code they open with `redeem`: their mon warms to them twice as fast for 10 turns, and your bond grows from Acquaintance to Pal to Best Friends, the first Best Friends earning the Friendship Ribbon |
 | `event` | The event on now, or the next one |
 | `birthday <month-day>`, `birthday off` | Save your birthday, like `12-03`, for a party and a present, or forget it; on the desktop the Birthday section in Settings saves the first in any mode, and goes once one is saved |
-| `quests`, `quests off`, `quests on` | Today's three quests, each worth an item, or turn them off and on |
+| `quests`, `quests off`, `quests on` | Today's three quests, all three done worth a Rare Candy and an item, or turn them off and on |
 | `pick <what>` | Pick or take what someone you helped on an errand gives, like the Helix or the Dome Fossil, or trade with a Trader, as `pick <mon> confirm` |
 
 ### Your story
@@ -504,7 +513,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `wander`, `emoji`, `size`, `monsize`, `images`, `motion` | How the mon moves and how it is drawn; `monsize large\|big\|medium\|small` caps how big it grows on the desktop (medium by default) |
 | `pane`, `width [n]`, `width auto` | Move the mon to a pane beside the transcript, and set its width, or let it fit the mon |
 | `sync` | The same mon in every open session |
-| `update`, `updates` | Look for a new version of the mod now and install it, for the next start of Claude Code; and whether Professor Oak tells you of each new version. See [Updates](#updates) |
+| `update`, `update check`, `updates` | Look for a new version of the mod now and install it, for the next start of Claude Code, or with `check` only look; and whether Professor Oak tells you of each new version. See [Updates](#updates) |
 | Ctrl+X Ctrl+A | Collapse or expand the band (Claude Code's own binding) |
 
 </details>
@@ -515,10 +524,12 @@ Installed from a marketplace, the mod looks once a day for a newer version, a fe
 a session starts, and Professor Oak tells you of it once, with a button that installs it through
 Claude Code; it comes with the next start of Claude Code, or `/reload-plugins` brings it at once,
 and the What's new tab then marks with a gold line the version you had before. `/pokemon update`
-looks and installs right away, and the Settings tab's Updates section shows the version you
-have, a newer one with its button in gold, and whether Professor Oak tells you of new versions
-(`/pokemon updates`); while one waits, Settings' button in the pane, or the folded ⋯, carries a (!). An update that can't be installed says why and what you can do, and
-on Windows the desktop app's own Claude Code steps in when the `claude` command doesn't start.
+looks and installs right away, `/pokemon update check` only looks, and the Settings tab's Updates
+section shows the version you have, a newer one with its button in gold or, with none found, a
+🔍 Check now button that looks at once and gives way to the gold one when it finds one, and whether Professor Oak tells you of new versions
+(`/pokemon updates`); while one waits, with Professor Oak's notes of versions on and Claude Code not updating the mod by itself, Settings' button in the pane, or the folded ⋯, carries a (!). An update that can't be installed says why and what you can do, and
+when the `claude` command doesn't start, the desktop app's own Claude Code steps in on Windows, and on
+macOS and Linux the one your own shell finds, or where its installers put it.
 
 Claude Code can also update the mod by itself: run `/plugin`, open Marketplaces, pick the mod's
 marketplace, and choose Enable auto-update. A marketplace other than Anthropic's doesn't update
@@ -554,7 +565,7 @@ without them. If you like the mod, give the original a star. vscode-pokemon buil
 [`media/`](https://github.com/jakobhoeg/vscode-pokemon/tree/main/media) folder.
 
 While it runs, the mod fetches from two places: the sprites of mons beyond the bundled ones
-(`/pokemon new`, and the gen 2 babies and event mons) from vscode-pokemon's repository on
+(`/pokemon new`, the gen 2 babies, and event mons like Porygon-Z) from vscode-pokemon's repository on
 GitHub, and a caught mon's Pokédex entry and types from [PokéAPI](https://pokeapi.co).
 
 The item pictures in the Bag tab are built from the item sprites of

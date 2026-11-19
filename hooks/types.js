@@ -72,6 +72,8 @@ export const MON_TYPES = {
   ditto: ['Normal'],
   eevee: ['Normal'], vaporeon: ['Water'], jolteon: ['Electric'], flareon: ['Fire'],
   porygon: ['Normal'],
+  porygon2: ['Normal'],
+  porygonz: ['Normal'],
   omanyte: ['Rock', 'Water'], omastar: ['Rock', 'Water'],
   kabuto: ['Rock', 'Water'], kabutops: ['Rock', 'Water'],
   aerodactyl: ['Rock', 'Flying'],

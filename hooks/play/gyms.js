@@ -7,7 +7,8 @@
 import { buddyNamed, callBuddy } from '../buddy.js'
 import { refusesBall } from './buddying.js'
 import { displayName } from '../names.js'
-import { TICK_MS } from '../constants.js'
+import { DESKTOP_CELL_PX, TICK_MS } from '../constants.js'
+import { cellsOf } from '../cells.js'
 import { BADGE_SIZE, badgeSvg, bigLeaderSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { bigNpcSvg, npcSvg } from '../npc-art.js'
 import { edgeOf, foeHits, GYMS, foeFor, gymMatch, gymsOf, matchupWords, nextGym, titled, tmItem, typeAdvice, typeWords } from '../gyms.js'
@@ -320,7 +321,7 @@ export function switchPick() {
   return switchKept.pick
 }
 // A mon of your box fit to step in: not gone, fainted, or healing
-const switchable = (name) => MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name) && !isHealing(name)
+export const switchable = (name) => MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name) && !isHealing(name)
 function bestSwitch() {
   const able = (name) => name !== S.mon && switchable(name)
   const ranked = Object.keys(S.stats)
@@ -485,6 +486,10 @@ const beatMonSvg = (shown, Svg, px) => {
   const mon = beatMonOf(shown)
   return mon ? [Svg({ source: stillSvg(mon, 'default'), alt: displayName(mon), width: SPRITES[mon].width * px, height: SPRITES[mon].height * px })] : []
 }
+// A visit's lines, each sized for, as one is told after another; none with no visit on
+const visitLines = () => S.letterVisit?.lines ?? []
+// The pictures a line or a beat shows: its people, and a mon popping up beside them
+const linePictures = (line) => (line.portraits?.length ?? 1) + (line.mon || line.meowth ? 1 : 0)
 // The most pictures the trainer's row shows at once, Meowth among them
 const mostPortraits = (trainer) => (trainer.beat === 'jj' ? Math.max(...JJ_MOTTO.map((b) => b.portraits.length + (b.meowth ? 1 : 0))) : (trainer.portraits ?? [trainer.key]).length)
 
@@ -547,9 +552,9 @@ export const shownTrainerKey = () => shownLeader()?.trainer.key ?? null
 // pictures leave
 export function trainerRowRows(columns) {
   const shown = shownLeader()
-  const portraits = mostPortraits(shown.trainer)
+  const portraits = Math.max(mostPortraits(shown.trainer), ...visitLines().map(linePictures))
   const room = Math.max(10, columns - 8 - Math.ceil((portraits * PORTRAIT_COLUMNS * trainerPx()) / TRAINER_PX))
-  const motto = shown.trainer.beat === 'jj' ? JJ_MOTTO.map((beat) => beat.says) : shown.motto ? [shown.motto.says] : []
+  const motto = shown.trainer.beat === 'jj' ? JJ_MOTTO.map((beat) => beat.says) : visitLines().length > 0 ? visitLines().map((line) => line.says) : shown.motto ? [shown.motto.says] : []
   const longest = Math.max(...[shown.trainer.says, shown.trainer.beaten, shown.trainer.wins, ...motto].map((words) => (words ? t(words).length : 0)))
   return TRAINER_ROW_FIXED + Math.ceil(longest / room) + (isLeague(shown.trainer) ? FRAME_ROWS + 1 : 0)
 }
@@ -598,13 +603,46 @@ export function trainerBigRow({ Box, Svg, Text }, buttons) {
   ]
 }
 
-// The terminal, with no pictures beside the scene, has the leader in a line of words over it
-export function gymLeaderLine({ Box, Text }) {
+// The rows the small row of the leader takes in a pane so many columns wide: their name, and
+// through a moment or a visit the speech bubble's frame and its words as they wrap beside the
+// pictures, at least LEADER_ROWS
+export function leaderStripRows(columns) {
   const shown = shownLeader()
-  if (!shown) return []
+  if (!shown || shown.fighting) return LEADER_ROWS
+  // A visit's lines, while the motto or a moment, shown before it, isn't on
+  const visiting = !S.rocketMotto?.beat && !shown.moment ? visitLines() : []
+  const pictures = Math.max(mostPortraits(shown.trainer), ...visiting.map(linePictures))
+  // Each picture and its gap, a prop, and a badge won with its ✨ beside the words
+  const beside = pictures * (Math.ceil((LEADER_SIZE[0] * LEADER_PX) / DESKTOP_CELL_PX) + 1) + PROP_COLUMNS + (shown.moment?.won && shown.trainer.badge ? BADGE_COLUMNS : 0)
+  const room = Math.max(10, columns - 8 - beside)
+  // Sized for the longest it says, a visit's lines and the motto's beats, so it holds still
+  const said = visiting.length > 0 ? visiting.map((line) => line.says) : shown.trainer.beat === 'jj' && shown.motto ? JJ_MOTTO.map((beat) => beat.says) : [shown.motto ? shown.motto.says : shown.moment.won ? shown.trainer.beaten : shown.trainer.wins]
+  const longest = Math.max(...said.map((words) => cellsOf(t(words))))
+  // A line wraps at a word, so a little short of the room
+  return Math.max(LEADER_ROWS, 3 + Math.ceil(longest / Math.max(1, room - WRAP_SLACK)))
+}
+const PROP_COLUMNS = 3
+const BADGE_COLUMNS = 8
+const WRAP_SLACK = 4
+
+// The terminal, with no pictures beside the scene, has the leader in a line of words over it,
+// whole, as a visit's lines are told there alone
+function leaderLineParts() {
+  const shown = shownLeader()
+  if (!shown) return null
   const { trainer, fighting, moment, balls, step, motto } = shown
   const words = motto ? t(motto.says) : fighting ? balls + kindWords(trainer) + (step ? '  · ' + step : '') : !moment.won ? t('wins this time') : trainer.badge ? t('the {badge} Badge is yours!', { badge: trainer.badge }) + ' 🏅' : t('beaten!') + ' 🏆'
-  return [Box({ paddingLeft: 2, children: [Text({ children: [Text({ bold: true, children: ['🏟 ' + titled(trainer)] }), '  ' + words] })] })]
+  return { title: '🏟 ' + titled(trainer), words }
+}
+export function gymLeaderLine({ Box, Text }) {
+  const line = leaderLineParts()
+  if (!line) return []
+  return [Box({ paddingLeft: 2, children: [Text({ children: [Text({ bold: true, children: [line.title] }), '  ' + line.words] })] })]
+}
+// The rows that line wraps into in a pane so many columns wide, past its indent
+export function gymLeaderRows(columns) {
+  const line = leaderLineParts()
+  return line ? Math.max(1, Math.ceil(cellsOf(line.title + '  ' + line.words) / Math.max(1, columns - 2 - WRAP_SLACK))) : 1
 }
 
 // Once a gym opens, as one of your mons reaches its level, it's told once, saved so no

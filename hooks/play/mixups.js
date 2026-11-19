@@ -54,8 +54,11 @@ export async function monthlyMixup($) {
   const { turns, due, record } = await turnsToward($, 'oakMixup', mixup, 'month', month, mixupTurn(month))
   if (!due || !(await claimed($, 'oakMixupClaim'))) return
   const name = trainerNameOf(String((await $.store.get('trainer')) ?? ''))
-  // You, by name, every other month, and your mon otherwise or with no name kept
-  const parts = name && hashOf(month) % 2 === 0 ? ['you', name] : ['mon', S.mon, wrongMon(S.mon, month)]
+  // You, by name, every other month, and your mon otherwise or with no name kept; a mon past the
+  // 151 he knows has him slip on your name, or with none, no slip this time
+  const known = DEX.includes(dexKey(S.mon))
+  const parts = name && (hashOf(month) % 2 === 0 || !known) ? ['you', name] : known ? ['mon', S.mon, wrongMon(S.mon, month)] : null
+  if (!parts) return
   await $.store.set('oakMixup', { ...record, turns, told: true, sorry: parts })
   await oakTells($, slipNews(parts))
 }

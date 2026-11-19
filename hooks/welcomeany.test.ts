@@ -35,6 +35,26 @@ async function atStarters($, on, mode: string, extra: Record<string, unknown> = 
   return { ...started, view }
 }
 
+test("a welcome a mode switch began, a Free save's guest still named on show, stays till a partner is chosen", async ($, on) => {
+  const { clock } = await startedWith($, on, { mode: 'free', mon: 'eevee', stats: { eevee: { guest: true, xp: 1000 } } })
+  await mount($, 'pokemon', 'Pokémon')
+  await run($, 'mode trainer')
+  await clock.advance(31000)
+  expect(await run($, 'choose eevee')).toBe('Choose your partner: /pokemon choose bulbasaur, charmander, or squirtle.')
+  expect(await run($, 'choose squirtle')).toContain('Squirtle is your partner!')
+})
+
+test('a partner another session chose ends the welcome here too, so no second partner is chosen', async ($, on) => {
+  const { saved, clock, view } = await atStarters($, on, 'trainer')
+  // Chosen in another session, as the store has it now
+  saved.stats = { bulbasaur: { xp: 125, caught: true } }
+  saved.mon = 'bulbasaur'
+  await clock.advance(31000)
+  expect(nodesOf(await view.drawn()).some((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'starters')).toBe(false)
+  expect(await run($, 'choose charmander')).toBe('You chose your partner already. /pokemon box lists your mons.')
+  expect(Object.keys(saved.stats)).toEqual(['bulbasaur'])
+})
+
 test("Free mode's welcome lists every mon under the starters, a page at a time, and the one clicked, framed, is chosen by its button", async ($, on) => {
   const { saved, view } = await atStarters($, on, 'free')
   expect(await labelsIn(view, 'starters')).toEqual(['Bulbasaur', 'Charmander', 'Squirtle'])

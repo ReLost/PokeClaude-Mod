@@ -2,7 +2,7 @@ import { test, expect } from '../tests/kit.ts'
 import { oakSaid, run, startedWith, toastsOf } from '../tests/helpers.ts'
 import { mount } from '../tests/desktop.ts'
 import { dayKey } from './journal.js'
-import { installOf } from './play/claudecode.js'
+import { claudeCommand, installOf } from './play/claudecode.js'
 
 // The mod as Claude Code installs it from a marketplace, Claude Code's record of it, and that
 // marketplace's own copy
@@ -23,7 +23,7 @@ const RECORDS = slashed(HOME) + '/plugins/installed_plugins.json'
 // version as given, and Claude Code's record of the install at 0.88.0 or as given. Each command
 // run is kept: git answers for the clone's remote, and Claude Code's update moves its record on
 // to the newest, unless it skips it or fails, or there's no `claude` on the PATH.
-function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false, recorded = '0.88.0', recordedAt = ROOT, claudeFails = false, skips = false, noClaude = false, brokenClaude = false, gitFails = '', locked = 0, lockedInstall = 0, failsWith = '', slowLocked = null as Promise<void> | null } = {}) {
+function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false, recorded = '0.88.0', recordedAt = ROOT, claudeFails = false, skips = false, noClaude = false, brokenClaude = false, gitFails = '', locked = 0, lockedInstall = 0, failsWith = '' } = {}) {
   let lockedLeft = locked
   let lockedInstallLeft = lockedInstall
   const ran: string[][] = []
@@ -58,10 +58,6 @@ function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false,
     if (brokenClaude && e.argv[0] === 'cmd') return { value: { exitCode: 1, stdout: '', stderr: 'Error: claude native binary not installed.\r\n' } }
     if (noClaude && e.argv[0] === 'cmd') return { value: { exitCode: 9009, stdout: '', stderr: "'claude' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n" } }
     const args = e.argv.slice(e.argv.findIndex((arg) => arg === 'claude' || arg.endsWith('claude.exe')) + 1)
-    if (args[0] === 'plugin' && args[1] === 'marketplace' && slowLocked) {
-      await slowLocked
-      return { value: { exitCode: 1, stdout: '', stderr: 'Failed to update marketplace(s): EBUSY: resource busy or locked\n' } }
-    }
     if (args[0] === 'plugin' && args[1] === 'marketplace' && lockedLeft > 0) {
       lockedLeft -= 1
       return { value: { exitCode: 1, stdout: '', stderr: "✘ Failed to update marketplace(s): Failed to refresh marketplace 'local-mods': Failed to move the new marketplace clone into place at C:\\Users\\ash\\.claude\\plugins\\marketplaces\\local-mods. Please try again.\n" } }
@@ -219,6 +215,35 @@ test('with Oak told not to, here or in another session, a newer version brings n
   expect(JSON.stringify(await settings.drawn())).toContain('PokéClaude Mod 9.0.0 is installed!')
 })
 
+test("Settings' Check now looks at once and installs nothing, its place taken by the gold Update button once a newer version is found", { timeoutMs: 120000 }, async ($, on) => {
+  const { ran } = marketplace(on)
+  const toasts = toastsOf(on)
+  const saved: Record<string, any> = SAVE()
+  const { clock } = await startedWith($, on, saved, 0)
+  await run($, 'installed ' + ROOT)
+  const settings = await mount($, 'settings', 'Settings', 80)
+  expect(JSON.stringify(await settings.drawn())).toContain('🔍 Check now')
+  await settings.press({ key: 'update-check', in: 'settings-update-check' })
+  // The session a terminal's, its Settings mounted for the look, the reply names the command
+  expect(toasts).toContain('Version 9.0.0 is out! /pokemon update installs it.')
+  expect(saved.updateCheck).toEqual({ day: dayKey(0), latest: '9.0.0' })
+  expect(ran.some((argv) => argv.includes('pokeclaude-mod@local-mods'))).toBe(false)
+  // Drawn again on the next tick
+  await clock.advance(1000)
+  const drawn = JSON.stringify(await settings.drawn())
+  expect(drawn).toContain('✨ Update to 9.0.0')
+  expect(drawn).not.toContain('🔍 Check now')
+})
+
+test('/pokemon update check with nothing newer says so, and the button stays to look again', async ($, on) => {
+  const { ran } = marketplace(on, { folder: true, newest: '0.88.0' })
+  await startedWith($, on, SAVE(), 0)
+  await run($, 'installed ' + ROOT)
+  expect(await run($, 'update check')).toBe('You have the newest PokéClaude Mod, version 0.88.0.')
+  expect(ran.some((argv) => argv.includes('claude'))).toBe(false)
+  expect(JSON.stringify(await (await mount($, 'settings', 'Settings', 80)).drawn())).toContain('🔍 Check now')
+})
+
 test('a new version waiting marks Settings with (!), and the folded corner too, till it is installed', { timeoutMs: 120000 }, async ($, on) => {
   marketplace(on)
   const saved: Record<string, any> = SAVE()
@@ -356,18 +381,25 @@ test('a lasting permission error is no held folder: no second try, and the plain
   expect(ran.filter((argv) => argv.includes('marketplace') && argv.includes('update'))).toHaveLength(1)
 })
 
-test('a held folder met only after a long run gets no second try, so the wait is never doubled', async ($, on) => {
-  let answer = () => {}
-  const { ran } = marketplace(on, { slowLocked: new Promise<void>((resolve) => (answer = resolve)) })
-  const { clock } = await startedWith($, on, SAVE(), 0)
-  await run($, 'installed ' + ROOT)
-  const reply = run($, 'update')
-  // Claude Code answers only once 31 s went by
-  for (let k = 0; k < 31; k++) await clock.advance(1000)
-  answer()
-  for (let k = 0; k < 6; k++) await clock.advance(1000)
-  expect(await reply).toContain("Windows held the marketplace's folder for a moment")
-  expect(ran.filter((argv) => argv.includes('marketplace') && argv.includes('update'))).toHaveLength(1)
+test('a held folder met only after a long run gets no second try, so the wait is never doubled', async () => {
+  // Claude Code answers held only once 31 s went by, its clock moved on by the run itself, so no
+  // hook waits through those seconds
+  let now = 0
+  const ran: string[][] = []
+  const $ = {
+    env: { get: async () => undefined },
+    clock: { now: async () => now, sleep: async () => {} },
+    process: {
+      run: async (argv: string[]) => {
+        ran.push(argv)
+        now += 31 * 1000
+        return { exitCode: 1, stdout: '', stderr: 'Failed to update marketplace(s): EBUSY: resource busy or locked\n' }
+      },
+    },
+  }
+  const once = await claudeCommand($, ['plugin', 'marketplace', 'update', 'local-mods'])
+  expect(once.stderr).toContain('EBUSY')
+  expect(ran).toEqual([['claude', 'plugin', 'marketplace', 'update', 'local-mods']])
 })
 
 test("Claude Code's own words of a file it can't find are no missing command", async ($, on) => {

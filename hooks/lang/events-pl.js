@@ -12,6 +12,7 @@ const EVENTS_PL = {
   'Fat Thursday': { name: 'Tłusty czwartek', present: 'Prezent na Tłusty czwartek' },
   'Dyngus Day': { name: 'Śmigus-dyngus', present: 'Prezent na Śmigus-dyngus' },
   "Children's Day": { name: 'Dzień Dziecka', present: 'Prezent na Dzień Dziecka' },
+  "Programmers' Day": { name: 'Dzień Programisty', present: 'Prezent na Dzień Programisty' },
   Birthday: { name: 'Urodziny', many: true, present: 'Prezent urodzinowy' },
 }
 

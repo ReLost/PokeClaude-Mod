@@ -19,11 +19,12 @@ import { displayName } from '../names.js'
 import { nameOf, revivedMeters } from '../records.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDead, isDown, isFainted, isFlinching, isGuest, isTuckedIn, stripTaken } from '../status.js'
-import { damageOf, fleeingWild, isAtBuddy, isOnStage, newWild, stepWild, WILD_STAY_MS, WORN_OUT_MS } from '../wild.js'
+import { damageOf, fleeingWild, isAtBuddy, isOnStage, newWild, stayTicksOf, stepWild, wornOutTicksOf } from '../wild.js'
 import { giveItem } from './bag.js'
 import { endTrainerBattle, gymArrived, gymHit } from './gyms.js'
 import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
+import { chainCaught, chainFled, chainHoldsWild, markNewKind, plainWild } from './chaining.js'
 import { legendLore, oakExplains, specialLore } from './lore.js'
 import { legendCame } from './legends.js'
 import { SPECIAL_HOW } from '../events.js'
@@ -38,7 +39,9 @@ import { smallToast, toast } from './toasts.js'
 import { focusOn } from '../focus.js'
 import { calmSpirit, spiritOf } from './story.js'
 import { callForCaught } from './trainerwalking.js'
-import { bySurface, inTerminal } from '../surface.js'
+import { wildCaughtNow } from './trainerlevel.js'
+import { ROUTES, visitNow } from '../routes.js'
+import { bySurface, inTerminal, termWords } from '../surface.js'
 import { itemName, t } from '../i18n.js'
 
 // How long Snorlax naps across a road before it wanders off on its own
@@ -55,17 +58,29 @@ const wildTip = () =>
 const FIRST_CATCHES = 4
 const battleHint = () => (!inTerminal() || !S.tutorial || S.caughtCount >= FIRST_CATCHES || S.wild.asleep || S.wild.ghost ? '' : ' ' + t(S.cozy ? '/pokemon catch throws a ball once it is worn out.' : '/pokemon attack helps, and /pokemon catch throws a ball once it is worn out.'))
 
+// A wild mon on stage left uncaught for its stay, or its turns, gets away: one of a shiny chain's
+// species ends the chain. Its other ways off, as your mon dozing or a switch, aren't getting away.
+export function wildGotAway($) {
+  if (isOnStage(S.wild) && S.wild.phase !== 'fleeing' && !S.wild.trainer) chainFled($, S.wild).catch((err) => logOnce($, err))
+  fleeWild($)
+}
+
 // Send the foe off, with a toast unless quiet. One still calling just doesn't come.
 export function fleeWild($, quiet = false) {
   // A leader's mon leaves a gym battle quietly, the battle's end said by itself
   const shown = isOnStage(S.wild) && S.wild.phase !== 'fleeing' && !S.wild.trainer
   if (shown && !quiet) {
     // A ghost no one could tell fades, its mon never named
-    smallToast($, S.wild.ghost ? t('The Ghost faded away.') : S.wild.spirit ? t('The ghost of {name} faded away.', { name: displayName(S.wild.mon) }) : t('Wild {name} fled!', { name: displayName(S.wild.mon) }))
+    smallToast($, S.wild.ghost ? t('The Ghost faded away.') : S.wild.spirit ? t('The ghost of {name} faded away.', { name: displayName(S.wild.mon) }) : teleportsAway(S.wild) ? t('Wild {name} teleported away!', { name: displayName(S.wild.mon) }) : t('Wild {name} fled!', { name: displayName(S.wild.mon) }))
     note($, 'fled', S.wild.ghost ? t('A Ghost faded away') : t('Wild {name} fled', { name: displayName(S.wild.mon) }), S.wild.ghost ? null : S.wild.mon)
   }
+  const teleport = shown && teleportsAway(S.wild)
   S.wild = fleeingWild(S.wild, wildAt())
+  if (teleport && S.wild) S.wild = { ...S.wild, teleportAt: S.tick }
 }
+// A wild Abra or Kadabra seen off teleports away, as in the games, its ring sinking over it
+const TELEPORTING_AWAY = ['abra', 'kadabra']
+const teleportsAway = (wild) => !wild.ghost && !wild.spirit && !wild.ditto && TELEPORTING_AWAY.includes(wild.key)
 
 // Move the visit on a tick. Asleep or fainted, the home mon can't fight, so the foe leaves.
 // A foe in a buddy's row leaves too once that buddy sleeps or faints or its row is gone,
@@ -91,8 +106,8 @@ export function stepWildPhase($) {
     return fleeWild($, left)
   }
   const atHome = atBuddy ? Boolean(buddy) && isBuddyHome(buddy) : isHome() && !S.attack
-  const result = stepWild(S.wild, { tick: S.tick, atHome, at: wildAt(), stayTicks: WILD_STAY_MS / TICK_MS })
-  if (result.event === 'timeout') fleeWild($)
+  const result = stepWild(S.wild, { tick: S.tick, atHome, at: wildAt(), stayTicks: stayTicksOf(S.wild, TICK_MS) })
+  if (result.event === 'timeout') wildGotAway($)
   else S.wild = result.wild
   if (result.event === 'arrived' && S.wild.trainer) gymArrived($)
   else if (result.event === 'arrived') {
@@ -154,7 +169,7 @@ const BROKE_FREE = ['Oh no! It broke free!', 'Aww! It appeared to be caught!', '
 export async function keepCaught($, caught) {
   const species = caught.mon
   S.nowMs = await $.clock.now()
-  await markDex($, caught.key, { caught: S.nowMs, ...(caught.variant === 'shiny' ? { shiny: true } : {}), ...(caught.story ? { story: caught.story } : {}) })
+  await markDex($, caught.key, { caught: S.nowMs, ...(caught.variant === 'shiny' ? { shiny: true } : {}), ...(caught.story ? { story: caught.story } : {}), ...(caught.caughtAt ? { caughtAt: caught.caughtAt } : {}) })
   await freshen($, [species])
   // A guest of the kind, shown in Free or Cozy mode, gives its place to the one caught
   if (isGuest(species)) delete S.stats[species]
@@ -186,10 +201,16 @@ async function spendMasterBall($) {
 }
 
 async function caughtFoe($, caught) {
+  // Whether it leaves a chain of another species be, as it stood when caught, before the quest
+  // it may finish moves on
+  const plain = plainWild(caught)
   const name = displayName(caught.mon)
   const dex = await $.store.get('dex')
   const first = !isCaught(dex?.[caught.key])
-  const kept = await keepCaught($, caught)
+  // Where it was caught: a legend's or a Lapras's own place, as it came there, else the place the
+  // day's wild mons come from, a trip's or the journey's
+  const own = ROUTES.find((place) => caught.place === place.icon + ' ' + place.name)
+  const kept = await keepCaught($, { ...caught, caughtAt: (own ?? visitNow())?.name })
   callForCaught(caught, first)
   if (caught.masterBall) spendMasterBall($).catch((err) => logOnce($, err))
   if (kept === 'back') toast($, t('Gotcha! {name} came back to you.', { name: nameOf(caught.mon) }))
@@ -199,8 +220,10 @@ async function caughtFoe($, caught) {
   callBuddy('cheer')
   const shiny = caught.variant === 'shiny'
   if (kept !== 'back') tally($, 'caught')
+  if (kept !== 'back') wildCaughtNow($).catch((err) => logOnce($, err))
   if (kept !== 'back' && caught.variant === 'shiny') tally($, 'shiny')
   if (kept !== 'back') questEvent($, 'caught', caught.mon)
+  if (kept !== 'back') chainCaught($, caught, plain).catch((err) => logOnce($, err))
   if (kept !== 'back') errandEvent($, 'caught', caught.mon)
   const story = caught.story ? '. ' + caught.story : ''
   note($, shiny ? 'shiny' : 'catch', (kept === 'back' ? t('{name} came back to you', { name: nameOf(caught.mon) }) : shiny ? t('Caught a shiny {name}', { name }) : t('Caught a wild {name}', { name })) + story, caught.mon)
@@ -280,11 +303,11 @@ function hitFoe($, power) {
   }
   const hp = Math.max(0, Math.round(S.wild.hp - damageOf(S.wild, power, Math.random())))
   if (S.wild.trainer) return gymHit($, hp)
-  const stay = (hp === 0 ? WORN_OUT_MS : WILD_STAY_MS) / TICK_MS
+  const stay = hp === 0 ? wornOutTicksOf(S.wild, TICK_MS) : stayTicksOf(S.wild, TICK_MS)
   S.wild = { ...S.wild, hp, hitAt: S.tick, leaveAt: S.tick + stay }
   // A ghost of the story worn out finds its rest
   if (hp === 0 && S.wild.spirit) return void calmSpirit($).catch((err) => logOnce($, err))
-  if (hp === 0) toast($, (S.wild.bug ? t('Bug fixed!') + ' ' : '') + t('Wild {name} is worn out!', { name: displayName(S.wild.mon) }) + (isAuto('catch') ? '' : ' ' + t('Throw a ball with /pokemon catch.')))
+  if (hp === 0) toast($, (S.wild.bug ? t('Bug fixed!') + ' ' : '') + t('Wild {name} is worn out!', { name: displayName(S.wild.mon) }) + (!isAuto('catch') ? ' ' + t(termWords({ says: 'Throw a ball with the Catch button.', term: 'Throw a ball with /pokemon catch.' })) : chainHoldsWild(S.wild) ? ' ' + t(termWords({ says: 'Auto catch leaves it be for your chain of {n} {name}; the Catch button still throws a ball, which ends the chain.', term: 'Auto catch leaves it be for your chain of {n} {name}; /pokemon catch still throws a ball, which ends the chain.' }), { n: S.catchChain.n, name: displayName(S.catchChain.key) }) : ''))
   if (hp === 0) questEvent($, 'wornOut')
   // Worn out with no hit taken, while wild mons hit back, is a clean win
   if (hp === 0 && S.foesFight && !S.wild.hurt) errandEvent($, 'cleanWin')
@@ -301,7 +324,7 @@ function hitFoe($, power) {
 // A command failing again heals a Bug as much as a move would hurt it
 function healFoe($) {
   const hp = Math.min(S.wild.maxHp, Math.round(S.wild.hp + damageOf(S.wild, 1, Math.random())))
-  S.wild = { ...S.wild, hp, leaveAt: S.tick + WILD_STAY_MS / TICK_MS }
+  S.wild = { ...S.wild, hp, leaveAt: S.tick + stayTicksOf(S.wild, TICK_MS) }
   smallToast($, t('Another error! Wild {name} grows stronger.', { name: displayName(S.wild.mon) }))
 }
 
@@ -323,6 +346,7 @@ export async function bugAfter($, tool, failed) {
   const dex = await $.store.get('dex')
   const pick = metPick(pickWild(Math.random, wildWith(WILD_BUGS, dex)))
   if (shinyRolled(pick, dex, Math.random)) pick.variant = 'shiny'
+  markNewKind(pick, dex)
   const visit = visitOf(pick)
   if (!visit || stripTaken()) return
   S.lastBugAt = now
@@ -331,7 +355,7 @@ export async function bugAfter($, tool, failed) {
 
 // A sleeping foe wakes, how saying why, and then fights and leaves as any foe does
 export function wakeFoe($, how) {
-  S.wild = { ...S.wild, asleep: false, wokeAt: S.tick, leaveAt: S.tick + WILD_STAY_MS / TICK_MS }
+  S.wild = { ...S.wild, asleep: false, wokeAt: S.tick, leaveAt: S.tick + stayTicksOf(S.wild, TICK_MS) }
   toast($, t('The wild {name} {how} and wakes up! It looks ready for a fight.', { name: displayName(S.wild.mon), how: t(how) }))
   $.ui.invalidate('ui.render')
 }

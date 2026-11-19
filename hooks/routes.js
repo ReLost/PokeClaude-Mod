@@ -109,9 +109,11 @@ export const wildOf = (place) => place.mons.filter((key) => WILD.includes(key))
 // Flash, and any wild mon otherwise. The Safari Zone's rarest come only with the Safari Pass,
 // and a middle form of three only once the Pokédex dex has its first form caught.
 const LIT_SHARE = 3 / 4
+// A place's mons that come wild there for this Pokédex, the Safari's waiting for its pass
+export const placeWild = (place, dex) => wildWith(wildOf(place), dex).filter((key) => !place.pass?.includes(key) || hasKey('safari'))
 export function wildPool(random, dex) {
   const place = visitNow()
-  const here = place ? wildWith(wildOf(place), dex).filter((key) => !place.pass?.includes(key) || hasKey('safari')) : []
+  const here = place ? placeWild(place, dex) : []
   const lit = (place?.fishing && hasKey('surf')) || (place?.kind === 'cave' && hasKey('flash'))
   return here.length > 0 && random() < (lit ? LIT_SHARE : ROUTE_SHARE) ? here : wildWith(WILD, dex)
 }

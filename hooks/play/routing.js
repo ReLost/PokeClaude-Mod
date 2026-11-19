@@ -99,7 +99,10 @@ const dexOf = (saved) => (saved && typeof saved === 'object' ? saved : {})
 
 // A new day of work moves you on, or takes the place another session moved to today
 export async function stepRoute($) {
-  if (S.cozy || S.route?.day === dayKey(S.nowMs)) return
+  // Cozy mode has no journey, its days counting the legends' rest down all the same, so Mew, who
+  // waits it out, still comes there
+  if (S.cozy) return legendRestDay($, dayKey(S.nowMs))
+  if (S.route?.day === dayKey(S.nowMs)) return
   const saved = await $.store.get('route')
   const route = routeFor(saved, S.nowMs)
   S.route = route

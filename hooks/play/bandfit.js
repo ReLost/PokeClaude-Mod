@@ -7,7 +7,7 @@
 // naming the form alone if it must.
 
 import { bandEgg, bandHatched, bandPresent } from '../band.js'
-import { buttonRowCells, cellsOf } from '../cells.js'
+import { buttonRowCells, cellsOf, tipColumn } from '../cells.js'
 import { DESKTOP_CELL_PX, PIXEL_PX } from '../constants.js'
 import { bandZoom, leadWild } from '../layout.js'
 import { levelLine, nameOf } from '../records.js'
@@ -27,7 +27,7 @@ const ONE_LINE_FOE = 24
 
 // The columns the buttons past the meters take, each in a column as wide as the tip under it,
 // as buttons-client.js lays a tipBelow out
-const toPaneColumns = (buttons) => buttons.reduce((n, b) => n + b.tip.length + 2, 0) + Math.max(0, buttons.length - 1)
+const toPaneColumns = (buttons) => buttons.reduce((n, b) => n + tipColumn(b.tip, b.label), 0) + Math.max(0, buttons.length - 1)
 
 // The columns the mon's meters and the buttons past them take, right of its picture
 const pastPicture = ({ metersColumns, toPane }) => METERS_PADDING + metersColumns + RIGHT_MARGIN + toPaneColumns(toPane)

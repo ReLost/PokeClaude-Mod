@@ -10,7 +10,7 @@
 
 import { dexKey } from './dex.js'
 import { SPRITES } from './frames.js'
-import { walkInTicks } from './friends.js'
+import { arriveTicks } from './friends.js'
 import { S } from './state.js'
 
 export const GAGS = {
@@ -45,6 +45,6 @@ export const CUES = { prank: 140, ball: 120, yawn: 100, coin: 150, heads: 120 }
 // sprite gone: the scene, its gag's cue, and the greeting it gets all count from this
 export function teamStayed(v) {
   if (!SPRITES[v.mon]) return null
-  const stayed = S.tick - v.start - walkInTicks(SPRITES[v.mon].width, v.stop)
+  const stayed = S.tick - v.start - arriveTicks(v, SPRITES[v.mon].width)
   return stayed >= 0 && stayed < v.stay ? stayed : null
 }

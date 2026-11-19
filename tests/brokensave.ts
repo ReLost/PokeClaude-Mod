@@ -4,7 +4,7 @@ import { expect, mock, test } from './kit.ts'
 // key. Each key the mod reads gets a value of the wrong kind, in turn null, text, a number,
 // an array, and an object of other fields, and a session runs on it: it starts, draws every
 // pane and the band, answers a turn and the commands, and runs past its 30 s saves, and
-// nothing fails or loses what the rest of the save holds. The keys are split in three files,
+// nothing fails or loses what the rest of the save holds. The keys are split in four files,
 // part of them each, so the runner runs them side by side.
 export const KEYS = [
   'askBirthday', 'autoEvolve', 'bag', 'birthday', 'buddies', 'buddy', 'bugs', 'bugsFixed', 'cardTheme', 'day',
@@ -17,6 +17,7 @@ export const KEYS = [
   'gyms', 'league', 'tradesOut', 'tradesIn', 'buddyBonds', 'buddyGift', 'buddyNoted', 'buddyTaught', 'oakNews', 'guided', 'travelOpen', 'keysTold', 'loreTold', 'bagMoved', 'versionSeen',
   'autoGarden', 'garden', 'gymOpenTold', 'newsSeen', 'newsBefore', 'versionBefore', 'updateCheck', 'updateTold', 'updateNotes', 'updateCheckClaim', 'probe', 'showAll', 'stoneButton', 'trainerLevel',
   'released', 'route', 'kantoMap', 'tour', 'roadBlock', 'bicycle', 'masterBall', 'errands', 'story', 'toasts', 'focus', 'todayOpen', 'settingsFolded', 'dexTypesOpen', 'mapLegendOpen', 'cardOpen', 'cardSeen', 'cardTapped', 'legendLuck', 'legendHinted', 'dexLegendsOpen', 'legendTrail', 'dexShow', 'heatDay', 'rainDay', 'focusDay', 'heatDayClaim', 'rainDayClaim', 'focusDayClaim', 'birdsDue', 'legendRest', 'language', 'trip', 'agentTypes', 'travelTold', 'giftOpened', 'storyFight', 'fishAt', 'sessions', 'restoredAt', 'cozyLevels', 'streakClaim', 'gardenClaim', 'levelClaim', 'oakCall', 'oakCallClaim', 'dexRated', 'dexRatedClaim', 'oakNotes', 'friends', 'friendVisits', 'eventGiftYears', 'eventSeenYears', 'eggsWaiting', 'cozyAutos', 'errandsHidden',
+  'wildCaught', 'elmEgg', 'habitatsDone', 'catchChain', 'dexOrder', 'lookByName', 'journeyStart', 'grandparents', 'wildGate', 'questsPaid',
 ]
 const WRONG = [null, 'garbage', 7, [], { a: 1 }]
 

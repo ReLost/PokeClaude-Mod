@@ -77,7 +77,7 @@ test("past eight of Oak's news, what a happening means goes first, then the olde
 
 test('the Bicycle is told by Professor Oak on its own, with how to put it away, and its helmet after it', { timeoutMs: 60000 }, async ($, on) => {
   const toasts = toastsOf(on)
-  const saved: Record<string, any> = { ...MON, keysTold: [], outfitsTold: [], streak: { best: 14, run: 14, last: '2026-11-05' } }
+  const saved: Record<string, any> = { ...MON, wildCaught: 0, keysTold: [], outfitsTold: [], streak: { best: 14, run: 14, last: '2026-11-05' } }
   const { clock } = await startedWith($, on, saved, NOON)
   await $.ui.mount({ ...BAND, surface: 'terminal' })
   saved.streak = { best: 15, run: 15, last: '2026-11-05' }

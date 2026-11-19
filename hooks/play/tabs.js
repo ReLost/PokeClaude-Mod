@@ -14,7 +14,7 @@ import { dayKey, filteredJournal, JOURNAL_FILTERS, journalDays, journalOf, journ
 import { displayName } from '../names.js'
 import { pagesWithin } from '../pages.js'
 import { stillSvg } from '../paint.js'
-import { cellLength, DEX_SHOW_WORDS, DEX_SHOWS, dexGrid, PAGE_BUDGET, pageFit } from '../pokedex.js'
+import { cellLength, DEX_ORDER_WORDS, DEX_ORDERS, DEX_SHOW_WORDS, DEX_SHOWS, dexGrid, PAGE_BUDGET, pageFit } from '../pokedex.js'
 import { questLines, questsOf } from '../quests.js'
 import { nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
@@ -467,7 +467,8 @@ export function registerTabs(on) {
     if (e.surface !== 'desktop') return Text({ children: [t('The Pokédex grid shows on the desktop. /pokemon dex lists it here.')] })
     const held = heldPane(e)
     if (held) return held
-    const grid = dexGrid(e.props.bodyColumns, roomUnderIntro(e))
+    // The order radio row over the grid, and by habitat its header, each a row and the gap under it
+    const grid = dexGrid(e.props.bodyColumns, roomUnderIntro(e) - 2 - (S.dexOrder === 'habitat' ? 2 : 0))
     const page = await dexPaneProps($, pageFit(grid))
     const picked = page.entries.find((m) => m.key === S.dexPicked)
     const rows = page.entries.length > 0
@@ -475,6 +476,11 @@ export function registerTabs(on) {
       : Text({ dimColor: true, children: [t(S.dexShow === 'missing' ? 'Every kind is caught!' : 'None caught yet.')] })
     // All of them, those still to catch, or those caught
     const shows = buttonsClient(elements, 'dex-filter', radioButtons(DEX_SHOWS.map((show) => ({ key: 'dex-filter-' + show, label: t(DEX_SHOW_WORDS[show]) })), 'dex-filter-' + S.dexShow))
+    // By number, or by habitat, the page's habitat named over it with how many of it are caught
+    const orders = buttonsClient(elements, 'dex-order', radioButtons(DEX_ORDERS.map((order) => ({ key: 'dex-order-' + order, label: t(DEX_ORDER_WORDS[order]) })), 'dex-order-' + S.dexOrder))
+    const habitat = page.habitat
+      ? [Text({ bold: true, children: [page.habitat.icon + ' ' + t(page.habitat.name) + ' · ' + t('{caught} of {total} caught', { caught: page.habitat.caught, total: page.habitat.total }) + (page.habitat.caught === page.habitat.total ? ' ✓' : '')] })]
+      : []
     const arrows = buttonsClient(elements, 'dex-pager', [
       { key: 'dex-prev', label: '◀', plain: true },
       { key: 'dex-next', label: '▶', plain: true },
@@ -496,6 +502,8 @@ export function registerTabs(on) {
         ...diploma,
         ...page.goals.map((line) => Text({ dimColor: true, children: [line] })),
         shows,
+        orders,
+        ...habitat,
         rows,
         Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: [t('Page {n} of {total}', { n: page.page + 1, total: page.pages })] })] }),
         Box({ flexDirection: 'column', children: entry.map((line) => Text({ children: [line] })) }),

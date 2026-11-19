@@ -7,7 +7,7 @@ import { COZY_SETTINGS, currentMode, MODE_INFO, MODE_ROWS, MODES } from '../mode
 import { S } from '../state.js'
 import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
 import { GYMS } from '../gyms.js'
-import { isOpen, levelProgress, OPENED_BY, roadmapLines, TRAINER_LEVELS } from '../trainerlevel.js'
+import { isOpen, levelProgress, OPENED_BY, roadmapLines, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
 import { doesNow, hiddenNow, SETTINGS } from '../texts.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons, restoreAsked } from './buttons.js'
 import { isNewOption, seeOptions, settingOption } from './newoptions.js'
@@ -16,7 +16,7 @@ import { drawPerfRows, measuredMs, measureLeft, measuring } from './drawperf.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { LANGUAGES, t } from '../i18n.js'
-import { failureHint, installedWords, updateWaiting } from './updates.js'
+import { failureHint, installedWords, updateFlagged, updateWaiting } from './updates.js'
 
 // A choice of one, radio style, and under it a bulleted row for each thing that sets the
 // choices apart, the one on bright and the others dim, so what changes shows at a glance. In
@@ -265,8 +265,9 @@ function birthdaySection(elements) {
 const UPDATES_ROW = () => SETTINGS.find((row) => nameOf(row) === 'updates')
 const UPDATES_LABEL = ['🔔', 'Tell me of new versions']
 // The Updates section, for a mod installed from a marketplace: the version running, a newer one
-// found with its button, or the one installed for the next start; whether its marketplace
-// updates by itself, or how to have it do so; and whether Professor Oak tells of new versions
+// found with its button, or the one installed for the next start, or a button to look now;
+// whether its marketplace updates by itself, or how to have it do so; and whether Professor Oak
+// tells of new versions
 function updatesSection(elements, columns) {
   const { Box, Text } = elements
   const { own, latest, autoUpdate, installed, install, failed } = S.update
@@ -283,8 +284,11 @@ function updatesSection(elements, columns) {
   const auto = autoUpdate
     ? Text({ children: [t('Auto-update is on: a new version comes by itself at the next start of Claude Code.')] })
     : Text({ dimColor: true, children: [t('To have it update by itself: /plugin, then Marketplaces, {marketplace}, and Enable auto-update.', { marketplace: install.marketplace })] })
-  const lines = [Text({ bold: true, children: [t('Version {version}', { version: own ?? '?' })] }), ...found, auto, settingRow(elements, UPDATES_ROW(), UPDATES_LABEL, columns - SECTION_INDENT)]
-  return Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Updates', '⬇️  ' + t('UPDATES')), ...(unfolded('Updates') ? [Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', gap: 1, children: lines })] : [])] })
+  // With no newer version waiting nor one installed, a look now, the gold Update button coming in
+  // its place once one is found
+  const check = updateWaiting() || installed ? [] : [buttonsClient(elements, 'settings-update-check', [{ key: 'update-check', label: S.update.checking ? t('🔍 Looking…') : t('🔍 Check now'), frame: FRAME_GREY }])]
+  const lines = [Text({ bold: true, children: [t('Version {version}', { version: own ?? '?' })] }), ...found, ...check, auto, settingRow(elements, UPDATES_ROW(), UPDATES_LABEL, columns - SECTION_INDENT)]
+  return Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Updates', '⬇️  ' + t('UPDATES') + (updateFlagged() && !unfolded('Updates') ? ' (!)' : '')), ...(unfolded('Updates') ? [Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', gap: 1, children: lines })] : [])] })
 }
 
 // While debug is on, how long each pane takes to draw, as drawperf.js times them
@@ -330,7 +334,7 @@ export function settingsScreen(elements, columns, health = null) {
   const emblem = (at, px, crowned = false, laurel = false) => Svg({ source: emblemSvg(at, at > reached, crowned, laurel), alt: t('Trainer emblem') + ', Lv. ' + at, width: EMBLEM_WIDTH * px, height: EMBLEM_HEIGHT * px })
   const unlock = (l) => ([icon, word]) => Text({ dimColor: l.level > reached, children: [(l.level > reached ? '🔒 ' : icon + ' ') + t(word) + (l.level > reached ? ' Lv. ' + l.level : '')] })
   const tiers = Box({ flexDirection: 'row', flexWrap: 'wrap', gap: 1, children: TRAINER_LEVELS.map((l) => emblem(l.level, 1)) })
-  const unlocks = Box({ flexDirection: 'row', flexWrap: 'wrap', columnGap: 3, children: TRAINER_LEVELS.flatMap((l) => l.unlocks.map(unlock(l))) })
+  const unlocks = Box({ flexDirection: 'row', flexWrap: 'wrap', columnGap: 3, children: TRAINER_LEVELS.flatMap((l) => levelUnlocks(l).map(unlock(l))) })
   const trainer = Box({
     flexDirection: 'column',
     children: [

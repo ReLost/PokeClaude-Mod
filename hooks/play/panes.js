@@ -439,18 +439,20 @@ export const sectionBreak = ({ Box, Text }, title, columns, color = null) =>
 export function pictureGrid(elements, entries, across, prefix) {
   const { Box, Client, Svg, Text } = elements
   const share = Math.floor(100 / across)
+  // An entry may come framed, frame its border's color, and off, with no press
   const cell = (m) =>
     Box({
       width: share + '%',
       flexDirection: 'column',
       paddingX: 1,
       ...(m.size ? { alignItems: 'center' } : {}),
+      ...(m.frame ? { borderStyle: 'round', borderColor: m.frame } : {}),
       children: [
         Svg({ source: m.svg, alt: m.alt, ...(m.size ? { width: m.size[0], height: m.size[1] } : {}) }),
         ...m.lines.map((line) => Box({ justifyContent: 'center', children: [Text({ dimColor: true, children: [line] })] })),
       ],
     })
-  const spots = (row) => row.map((m, i) => ({ press: prefix + '-pick-' + m.key, left: (i * share) / 100, right: ((i + 1) * share) / 100, card: [m.alt] }))
+  const spots = (row) => row.flatMap((m, i) => (m.off ? [] : [{ press: prefix + '-pick-' + m.key, left: (i * share) / 100, right: ((i + 1) * share) / 100, card: [m.alt] }]))
   const rows = []
   for (let i = 0; i < entries.length; i += across) {
     const row = entries.slice(i, i + across)
@@ -534,7 +536,7 @@ export async function dexPaneProps($, fit) {
   // legend when open, taking their length of the page's budget
   const map = S.mapOn && !S.cozy ? mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex(), known: (i) => S.toured.has(i), legends: radarMarks(dex) }) : null
   const legend = map && S.mapLegendOpen ? mapLegendSvg(hasKey('radar')) : null
-  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - drawnLength(map) - drawnLength(legend), S.dexShow)
+  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - drawnLength(map) - drawnLength(legend), { show: S.dexShow, order: S.dexOrder })
   S.dexFirsts = page.firsts
   S.dexFirst = page.firsts[page.page]
   // The mon of the day under the goals, its cell marked

@@ -108,7 +108,7 @@ export const PL = {
   'A wild mon plays its own moves at yours in a battle, so HP drops and a mon can faint; off, wild mons only take hits': 'Dziki mon w walce używa swoich ruchów przeciw Twojemu, więc HP spada i mon może zemdleć; wyłączone, dzikie mony tylko przyjmują ciosy',
   'Trainer mode shows only mons from your box, shiny only once one was caught or hatched shiny; free mode any mon, a guest till caught; cozy mode any mon, with fights, fainting, items, Eggs, quests, the Journal, and the difficulty set aside':
     'Tryb Trainer pokazuje tylko mony z Twojego Boxa, shiny dopiero gdy złapiesz albo wyklujesz shiny; tryb Free dowolnego mona, jako gościa, dopóki go nie złapiesz; tryb Cozy dowolnego mona, bez walk, mdlenia, przedmiotów, jajek, zadań, Dziennika i poziomu trudności',
-  'Three small goals a day, like catching a Water type, each paying an item and all three a Rare Candy too': 'Trzy małe cele dziennie, np. złapanie typu Woda; każdy daje przedmiot, a wszystkie trzy jeszcze Rare Candy',
+  'Three small goals a day, like catching a Water type, all three done paying a Rare Candy and an item': 'Trzy małe cele dziennie, np. złapanie typu Woda; wszystkie trzy wykonane dają Rare Candy i jeszcze jeden przedmiot',
   'Plant and pick the garden for you': 'Sadzi i zbiera w ogrodzie za Ciebie',
   'Throw a ball at a worn out wild mon for you; on by default in Cozy mode': 'Rzuca Pokéballem w osłabionego dzikiego mona za Ciebie; w Cozy domyślnie włączone',
   'Hatch the Egg for you once it is ready; on by default in Cozy mode': 'Wykluwa gotowe jajko za Ciebie; w Cozy domyślnie włączone',
@@ -138,8 +138,8 @@ export const PL = {
   'A fainted mon is lost for good': 'Omdlały mon przepada na zawsze',
   'Professor Oak tells you once of each new version of the mod, with a button installing it, unless its marketplace updates by itself':
     'Profesor Oak mówi raz o każdej nowej wersji moda, z przyciskiem, który ją instaluje, chyba że jego marketplace aktualizuje się sam',
-  'Look for a new version of the mod now and install it, for the next start of Claude Code; a mod run from its own folder has none':
-    'Sprawdź od razu, czy jest nowa wersja moda, i zainstaluj ją na następne uruchomienie Claude Code; mod działający z własnego folderu jej nie ma',
+  'Look for a new version of the mod now and install it, for the next start of Claude Code, or with check only look; a mod run from its own folder has none':
+    'Sprawdź od razu, czy jest nowa wersja moda, i zainstaluj ją na następne uruchomienie Claude Code, albo z check tylko sprawdź; mod działający z własnego folderu jej nie ma',
 
   // Settings: the words of the choices
   all: 'wszystkie',

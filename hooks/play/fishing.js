@@ -16,6 +16,7 @@ import { isAtBuddy, newWild } from '../wild.js'
 import { visitOf } from './spawning.js'
 import { metPick } from './spawning.js'
 import { callTrainerScene } from './trainerwalking.js'
+import { markNewKind } from './chaining.js'
 
 export async function reelIn($, random = Math.random) {
   const cast = isFishing()
@@ -41,6 +42,7 @@ async function hookOn($, rod, now, random) {
   if (!special && here.length === 0) return 'none'
   const pick = metPick(special ?? pickWild(random, water.length > 0 ? water : here))
   if (shinyRolled(pick, dex, random)) pick.variant = 'shiny'
+  markNewKind(pick, dex)
   const visit = visitOf(pick)
   // Jessie and James's motto keeps the strip too
   if (stripTaken() || S.claimedPick) return 'taken'

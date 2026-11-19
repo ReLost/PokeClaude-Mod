@@ -6,6 +6,24 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.89.6',
+    items: [
+      "Your first wild mon caught brings Trainer Lv. 2 at once, with the Box and the Pokédex, and the Party outside Cozy mode, instead of the turns going by.",
+      "The Pokémon tab's row of buttons starts unfolded, so the tabs are there to see, and a click anywhere on the Today strip's line unfolds it, not only on its ▾.",
+      "No two legends come close together: Mew, too, now waits out the legends' five days of rest after one came, and starts that rest itself, a legend in one session keeps them away in every other open one at once, and the Trainer Card's Legends section says only the day each was caught and where.",
+      "Settings' Updates section has a 🔍 Check now button that looks for a new version at once, turning into the gold ✨ Update button once it finds one, and /pokemon update check does the same from the prompt.",
+      "A Psychic mon of your team teleports in and out of the scene, a ring of light passing over it, a wild Abra or Kadabra teleports away, and a Psychic buddy put away teleports out of its row.",
+      "A wild mon worth the catch stays longer before it leaves: half again for a kind still to catch, the mon of the day, or an event's or a special one, twice as long for a shiny, and three times for a legend.",
+      "The desktop's Pokédex tab sorts by habitat too, as FireRed does: Grassland, Forest, Cave, and the rest, each with how many of it are caught, and every habitat complete brings Professor Oak's word and a Rare Candy.",
+      "Shiny chains: catch one species again and again and from 2 in a row it comes more often where it lives, its shinies twice as often from 5 in a row, three times from 10, and four times from 20, counted on the Today strip from 5, auto catch leaving other species be to keep the chain going.",
+      "In a battle with a trainer, a gym's leader, or Team Rocket, a desktop pane with room shows your Party's mons to switch in under the scene, the super effective ones framed in gold with a ⭐.",
+      "The day's quests give their reward only once all three are done: a Rare Candy and an item, so evolution stones come less often.",
+      "Once you enter the Hall of Fame, Professor Elm from the region to the west sends a mysterious Egg the next day. In Cozy mode it comes 30 days into your journey.",
+      "On macOS and Linux an update finds Claude Code when the `claude` command doesn't: through the PATH your own shell sets, which an app opened from the Dock misses, or where its installers put it.",
+      "A new event, 💻 Programmers' Day, on the year's 256th day (September 13th, the 12th in a leap year): Porygon, Porygon2, and Porygon-Z turn up more often, their shinies twice as often, bits fall down the sky all day, and its present is a Link Cable or a Rare Candy.",
+    ],
+  },
+  {
     version: '0.89.5',
     items: [
       "Beside the model you work with most, the Trainer Card's Work rhythm names the effort its turns asked, the most used first, like high 98% · xhigh 2%, counted from now on.",

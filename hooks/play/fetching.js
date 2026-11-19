@@ -1,7 +1,7 @@
 // Sprites the mod doesn't ship: a gen 2 mon fetched once and kept, and the mons fetched
 // with /pokemon new in any session.
 
-import { CUSTOM_PREFIX, fetchMon } from '../custom.js'
+import { CUSTOM_PREFIX, fetchMon, LATER_GENS } from '../custom.js'
 import { BABIES, laterForms } from '../evolutions.js'
 import { SPRITES } from '../frames.js'
 import { ownsKind } from '../records.js'
@@ -32,13 +32,19 @@ export async function roomToFetch($) {
   return size <= NEW_LIMIT_CHARS
 }
 
-// A mon past gen 1 that one evolves into is fetched the first time it's needed, as
+// A mon past gen 1, one evolves into or an event brings, is fetched the first time it's needed, as
 // /pokemon new fetches one, and kept in the store. Answers whether its sprite is here. One
 // fetched ahead, quiet, logs no failure: offline is no fault there.
 export async function fetchedSprite($, name, quiet = false) {
   if (SPRITES[name]) return true
+  // Another session's fetch, kept in the store; a store that can't be read fetches anew
+  const kept = await $.store.get(CUSTOM_PREFIX + name).catch(() => null)
+  if (kept?.sprite) {
+    addCustom(name, kept)
+    return true
+  }
   try {
-    const entry = await fetchMon((url, init) => fetchWithin($, url, init), name, 2)
+    const entry = await fetchMon((url, init) => fetchWithin($, url, init), name, LATER_GENS)
     await $.store.set(CUSTOM_PREFIX + name, entry)
     addCustom(name, entry)
     return true

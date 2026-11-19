@@ -14,8 +14,8 @@ const TUTORIAL = { tutorial: true, guided: true, trainerLevel: 1, showAll: false
 const TRAINER_CHECK_MS = 31000
 
 test('Professor Oak tells each Trainer level as it opens, under the scene, with a button to its tab', async ($, on) => {
-  // Haunter's levels and its evolution count 14 XP, 11 turns more Lv. 2
-  const { saved, clock, opened } = await startedWith($, on, { ...TUTORIAL, turnsTotal: 11 })
+  // A wild mon caught, Lv. 2 comes at the next count
+  const { saved, clock, opened } = await startedWith($, on, { ...TUTORIAL, turnsTotal: 11, wildCaught: 0 })
   const view = await mount($, 'pokemon', 'Pokémon')
   expect(textOf(await view.drawn())).not.toContain('Professor Oak')
   await clock.advance(TRAINER_CHECK_MS)
@@ -78,10 +78,10 @@ test("a new trainer's Today line tells the next level's unlocks, in Cozy mode to
   const { clock } = await startedWith($, on, { ...TUTORIAL, turnsTotal: 10 })
   const view = await mount($, 'pokemon', 'Pokémon')
   await clock.advance(TRAINER_CHECK_MS)
-  expect(textOf(await view.drawn())).toContain('⭐ Lv. 2 in 1 XP: 📦 Box, 📕 Pokédex')
+  expect(textOf(await view.drawn())).toContain('⭐ Lv. 2 with your first wild catch: 📦 Box, 📕 Pokédex')
   expect(await run($, 'mode cozy')).toContain('Cozy')
   await clock.advance(1000)
-  expect(textOf(await view.drawn())).toContain('⭐ Lv. 2 in 1 XP: 📦 Box, 📕 Pokédex')
+  expect(textOf(await view.drawn())).toContain('⭐ Lv. 2 with your first wild catch: 📦 Box, 📕 Pokédex')
 })
 
 test('with the Trainer Card open the Today line leaves the next level to its Journey', async ($, on) => {
@@ -744,7 +744,7 @@ test('an outfit told keeps the ones another session told meanwhile', async ($, o
 
 test('/pokemon trainerlevel turns down a level under what the XP counts, which would only come back', async ($, on) => {
   const { saved } = await startedWith($, on, { debug: true, trainerLevel: 4, turnsTotal: TRAINER_LEVELS.find((l) => l.level === 4).xp, showAll: false })
-  expect(await run($, 'trainerlevel 2')).toBe('Your XP counts Trainer Lv. 4 already, so a lower level would come straight back.')
+  expect(await run($, 'trainerlevel 2')).toBe('Your save counts Trainer Lv. 4 already, so a lower level would come straight back.')
   expect(saved.trainerLevel).toBe(4)
   expect(await run($, 'trainerlevel 5')).toBe('Trainer Lv. 5 set.')
 })

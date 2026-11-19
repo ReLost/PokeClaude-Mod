@@ -90,6 +90,7 @@ export const PL_REPLIES = {
   ', the top level': ', najwyższy poziom',
   "Your mon, petting and feeding, wild mons to catch, levels and evolutions, and the calendar's events": 'Twój mon, głaskanie i karmienie, dzikie mony do złapania, poziomy i ewolucje oraz wydarzenia z kalendarza',
   '📦 Box, 📕 Pokédex, and 👥 Party': '📦 Box, 📕 Pokédex i 👥 Drużyna',
+  '📦 Box and 📕 Pokédex': '📦 Box i 📕 Pokédex',
   '🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, and 🏟 Gyms, the gyms opening as your mons grow strong enough':
     '🪪 Karta Trenera ze wstęgami i długimi celami, 💌 Znajomi i 🏟 Sale, otwierane, gdy Twoje mony nabiorą sił',
   '🥚 Eggs, the first a gift': '🥚 Jajka, pierwsze w prezencie',
@@ -442,7 +443,7 @@ export const PL_REPLIES = {
   "Windows held the marketplace's folder for a moment, as an antivirus scanning it does; trying again in a while usually works.":
     'Windows na chwilę zablokował folder marketplace\'u, jak robi to skanujący go antywirus; ponowna próba za chwilę zwykle się udaje.',
   "GitHub couldn't be reached; try again once you're online.": 'Nie udało się połączyć z GitHubem; spróbuj ponownie, gdy będziesz online.',
-  'It took over 3 minutes and was stopped; try again in a while.': 'Trwało to ponad 3 minuty i zostało przerwane; spróbuj ponownie za chwilę.',
+  'It took too long and was stopped; try again in a while.': 'Trwało to zbyt długo i zostało przerwane; spróbuj ponownie za jakiś czas.',
   'The last look for a new version failed.': 'Ostatnie sprawdzenie nowej wersji się nie udało.',
   'PokéClaude Mod is updating already, and says so once it is done.': 'PokéClaude Mod już się aktualizuje i powie, gdy skończy.',
   "Couldn't find PokéClaude Mod's version in the {marketplace} marketplace.": 'Nie udało się znaleźć wersji PokéClaude Mod w marketplace {marketplace}.',

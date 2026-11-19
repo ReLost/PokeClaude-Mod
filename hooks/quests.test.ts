@@ -3,6 +3,7 @@ import { bashTools, run, startedWith, working } from '../tests/helpers.ts'
 import { ITEMS } from './items.js'
 import { questsAfter, questsText, rolledQuests } from './quests.js'
 import { runsOf, takeRuns } from './play/callruns.js'
+import { keptAhead } from './play/quests.js'
 import { S } from './state.js'
 
 const quest = (kind: string, extra: Record<string, any> = {}) => ({ kind, goal: 1, done: 0, ...extra })
@@ -43,11 +44,11 @@ test('/pokemon quests lists the day\'s quests, marks the ones done, and counts t
     '  ✓ Catch a Water type',
     '  ○ Answer 15 turns, 8/15',
     '  ○ Fix a Bug',
-    'Each gives an item, and all three a Rare Candy besides.',
+    'All three done give a Rare Candy and an item besides.',
   ].join('\n'))
 })
 
-test('an answered turn finishing the last quest gives an item for it and a Rare Candy for all three', async ($, hooks) => {
+test('the last of the three quests done gives a Rare Candy and an item, and more turns nothing more', async ($, hooks) => {
   hooks('turn.complete', () => ({ text: '' }))
   const saved: Record<string, any> = {
     questing: true,
@@ -65,6 +66,16 @@ test('an answered turn finishing the last quest gives an item for it and a Rare 
   // Done, more turns give nothing more
   await answer($)
   expect(Object.values(saved.bag).reduce((sum: number, n) => sum + (n as number), 0)).toBe(2)
+})
+
+test('a quest done while the others are not gives nothing but its word in the journal', async ($, hooks) => {
+  hooks('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = { questing: true, quests: day(quest('turns', { goal: 15, done: 14 }), quest('bug'), quest('feeds', { goal: 5, done: 0 })), journal: [] }
+  await working($, hooks, saved)
+  await answer($)
+  expect(saved.quests.list[0].done).toBe(15)
+  expect(saved.bag ?? {}).toEqual({})
+  expect(saved.journal.some((e) => e.kind === 'quest' && e.text === 'Quest done: Answer 15 turns')).toBe(true)
 })
 
 test('a day with no quests yet rolls them with its first event, and says what they are', async ($, hooks) => {
@@ -224,4 +235,17 @@ test('/pokemon quests off stops the quests, and on starts them again', async ($,
   expect(saved.quests).toBeUndefined()
   expect(await run($, 'quests on')).toBe("Quests are on. /pokemon quests shows today's.")
   expect(await run($, 'quests')).toMatch(/^Today's quests/)
+})
+
+test("a clean run merged with another session's keeps the further count, and one broken in either stays broken", () => {
+  const clean = (done) => ({ kind: 'clean', goal: 5, done })
+  // Another session moved it on while this one's event left it be
+  expect(keptAhead(clean(3), clean(4), clean(3)).done).toBe(4)
+  // This one moved it on, the other not
+  expect(keptAhead(clean(4), clean(3), clean(3)).done).toBe(4)
+  // Broken in the other, or here
+  expect(keptAhead(clean(4), clean(0), clean(3)).done).toBe(0)
+  expect(keptAhead(clean(0), clean(4), clean(3)).done).toBe(0)
+  // Finished in the other, a failure here takes nothing back
+  expect(keptAhead(clean(0), clean(5), clean(4)).done).toBe(5)
 })

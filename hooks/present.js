@@ -30,6 +30,7 @@ const WRAPS = {
   'Fat Thursday': { o: 0x5a2e0e, b: 0xd8963e, r: 0xfff4e0, k: 0xf08a2a, h: 0xf2c48a },
   'Dyngus Day': { o: 0x01579b, b: 0x4fc3f7, r: 0xffffff, k: 0x0288d1, h: 0xb3e5fc },
   "Children's Day": { o: 0x8a5a00, b: 0xffca28, r: 0xe53935, k: 0x43a047, h: 0xfff59d },
+  "Programmers' Day": { o: 0x0b2a12, b: 0x1b5e20, r: 0x5ee08a, k: 0x8ef0a8, h: 0x66bb6a },
   [MYSTERY]: { o: 0x2e1f47, b: 0x7e57c2, r: 0xffd54f, k: 0xffca28, h: 0xd1c4e9 },
 }
 const WRAP = WRAPS.Birthday

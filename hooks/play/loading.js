@@ -19,7 +19,7 @@ import { MON_SIZES, SIZES } from '../zoom.js'
 import { MOTIONS } from './blitting.js'
 import { logOnce } from './errors.js'
 import { loadCustom } from './fetching.js'
-import { WELCOME_STEPS } from './onboarding.js'
+import { loadTrainerName, welcomeAfresh } from './onboarding.js'
 import { oakNewsLoaded } from './guide.js'
 import { applyMode } from './modes.js'
 import { loadTrainer, tellBagMoved, tellChallenges } from './trainerlevel.js'
@@ -45,7 +45,8 @@ import { backupsLoaded, RESTORED_KEY, restoredOf } from '../backups.js'
 import { languageOf, systemLanguage } from '../i18n.js'
 import { loadOptionsSeen } from './newoptions.js'
 import { tabOptions } from './buttons.js'
-import { dexShowOf } from '../pokedex.js'
+import { dexOrderOf, dexShowOf } from '../pokedex.js'
+import { loadChain } from './chaining.js'
 import { settingOptions } from './settings.js'
 import { takeRuns } from './callruns.js'
 
@@ -145,11 +146,14 @@ export async function loadSave($) {
   if (S.birthday) S.birthdayDraft = [...S.birthday]
   // The pane is on unless /pokemon pane or closing it by hand put the mon back in the band
   S.paneOn = (await $.store.get('pane')) !== false
-  S.paneButtonsOpen = (await $.store.get('paneButtons')) === true
+  // Unfolded unless folded, so a new trainer sees the tabs' buttons without looking for the ⋯
+  S.paneButtonsOpen = (await $.store.get('paneButtons')) !== false
   S.todayOpen = (await $.store.get('todayOpen')) === true
   S.dexTypesOpen = (await $.store.get('dexTypesOpen')) === true
   S.dexLegendsOpen = (await $.store.get('dexLegendsOpen')) === true
   S.dexShow = dexShowOf(await $.store.get('dexShow'))
+  S.dexOrder = dexOrderOf(await $.store.get('dexOrder'))
+  await loadChain($)
   S.mapLegendOpen = (await $.store.get('mapLegendOpen')) === true
   await readCardOpen($)
   S.openTabs = new Set((await $.ui.panes().catch(() => [])).map((pane) => pane.id))
@@ -187,13 +191,8 @@ export async function loadSave($) {
   S.trainerWalk = null
   S.trainerCalls = []
   S.walksHad = null
-  S.secretTaps = 0
-  S.secretStarter = false
-  S.welcomeStep = WELCOME_STEPS[0]
-  S.welcomeMode = null
-  S.welcomeAllOpen = false
-  S.welcomePick = null
-  S.welcomePage = 0
+  welcomeAfresh()
+  await loadTrainerName($)
   S.tutorial = (await $.store.get('tutorial')) === true
   S.oakNews = oakNewsLoaded(await $.store.get('oakNews'))
   S.guided = (await $.store.get('guided')) === true

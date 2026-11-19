@@ -1,3 +1,4 @@
+import { TELEPORT_TICKS } from './teleport.js'
 import { TIERS } from './dex.js'
 import { rnd } from './effects/draw.js'
 
@@ -17,6 +18,20 @@ export const ATTACK_GAP_MS = 6000
 export const ATTACK_JITTER_MS = 2000
 // Main turns that may end before an uncaught foe leaves
 export const WILD_TURNS = 4
+// How many times longer than those a wild mon worth the catch stays: a legend three times, a
+// shiny twice, and half again a kind still to catch or not in the box, the mon of the day, one
+// of the story's or a reason's, an event's, or the full moon's; the most of what it is
+const STAY_LEGEND = 3
+const STAY_SHINY = 2
+const STAY_RARE = 1.5
+const RARE_MARKS = ['newKind', 'daily', 'story', 'event', 'moon']
+// A ghost no one can tell stays as any wild mon does, so its stay gives nothing away
+export const stayScale = (wild) =>
+  wild.ghost ? 1 : Math.max(1, wild.tier === 'legendary' ? STAY_LEGEND : 1, wild.variant === 'shiny' ? STAY_SHINY : 1, RARE_MARKS.some((mark) => wild[mark]) ? STAY_RARE : 1)
+// Its stay waiting for a fight and its wait for a ball once worn out, in ticks, and its turns
+export const stayTicksOf = (wild, tickMs) => Math.round((WILD_STAY_MS * stayScale(wild)) / tickMs)
+export const wornOutTicksOf = (wild, tickMs) => Math.round((WORN_OUT_MS * stayScale(wild)) / tickMs)
+export const wildTurnsOf = (wild) => Math.round(WILD_TURNS * stayScale(wild))
 const WALK_TICKS = 2
 // A walk in or out longer than this many columns, across a scene a wide pane widened, takes
 // strides as long as it needs to take no longer than this one would
@@ -169,6 +184,8 @@ export function stepWild(wild, { tick, atHome, at, stayTicks }) {
     if (wild.throw.caught) return { wild: null, event: 'gone' }
     return { wild: { ...wild, phase: 'battle', throw: null, leaveAt: tick + stayTicks } }
   }
+  // One teleporting away stands where it was till its ring has passed over it
+  if (wild.teleportAt != null) return tick - wild.teleportAt >= TELEPORT_TICKS ? { wild: null, event: 'gone' } : { wild }
   if (!moves) return { wild }
   if (wild.x - stride <= at.offLeft) return { wild: null, event: 'gone' }
   return { wild: { ...wild, x: wild.x - stride } }

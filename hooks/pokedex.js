@@ -1,5 +1,6 @@
 import { DEX, dexNumber, hasShinyCharm, isCaught } from './dex.js'
 import { dexInfoLines } from './dexinfo.js'
+import { habitatCaught, HABITATS } from './habitats.js'
 import { displayName } from './names.js'
 import { pagesWithin } from './pages.js'
 import { stillSvg } from './paint.js'
@@ -10,7 +11,7 @@ import { t } from './i18n.js'
 // as the pane has room for. A caught mon shows in its colors, shiny if caught shiny, and
 // every other mon as a silhouette, lighter once seen.
 
-const SEEN_SHADE = 0x9a9ab0
+export const SEEN_SHADE = 0x9a9ab0
 const UNSEEN_SHADE = 0x4a4a5a
 // The characters a page's cells may take, under the 100,000 a drawn tree may hold: each mon's
 // picture as the tree carries it, up to about 7,500 in color and 600 as a silhouette, and
@@ -58,6 +59,11 @@ export const dexPages = (dex, fit, budget = PAGE_BUDGET, keys = DEX) => pagesWit
 export const DEX_SHOWS = ['all', 'missing', 'caught']
 export const dexShowOf = (saved) => (DEX_SHOWS.includes(saved) ? saved : 'all')
 export const DEX_SHOW_WORDS = { all: 'All', missing: 'Missing', caught: 'Caught' }
+// The orders the Pokédex comes in: by number, or by habitat, each habitat's mons on pages of
+// their own under its name, as saved
+export const DEX_ORDERS = ['number', 'habitat']
+export const dexOrderOf = (saved) => (DEX_ORDERS.includes(saved) ? saved : 'number')
+export const DEX_ORDER_WORDS = { number: 'By number', habitat: 'By habitat' }
 const shownKeys = (dex, show) => (show === 'missing' ? DEX.filter((key) => !isCaught(dex[key])) : show === 'caught' ? DEX.filter((key) => isCaught(dex[key])) : DEX)
 // Every mon of the dex in its colors, as the welcome lists them to choose a partner from in Free
 // and Cozy mode, in pages of as many as the Pokédex's at most, each page's cells within budget
@@ -89,11 +95,15 @@ function dexGoals(seen, caught) {
 }
 
 // The page holding the mon first, or the first page, with each page's first mon so the
-// arrows can turn to the next or the last
-export function dexPage(dex, fit, first = null, flavorLine = () => null, budget = PAGE_BUDGET, show = 'all') {
-  const keys = shownKeys(dex, show)
-  const pages = keys.length > 0 ? dexPages(dex, fit, budget, keys) : [[]]
+// arrows can turn to the next or the last, the mons shown and their order as view has them;
+// by habitat, the page's habitat with how many of it are caught
+export function dexPage(dex, fit, first = null, flavorLine = () => null, budget = PAGE_BUDGET, { show = 'all', order = 'number' } = {}) {
+  const shown = shownKeys(dex, show)
+  const groups = order === 'habitat' ? HABITATS.map((habitat) => ({ habitat, keys: habitat.mons.filter((key) => shown.includes(key)) })) : [{ habitat: null, keys: shown }]
+  const paged = groups.filter((group) => group.keys.length > 0).flatMap((group) => dexPages(dex, fit, budget, group.keys).map((keys) => ({ keys, habitat: group.habitat })))
+  const pages = paged.length > 0 ? paged.map((p) => p.keys) : [[]]
   const page = Math.max(0, pages.findIndex((keys) => keys.includes(first)))
+  const habitat = paged[page]?.habitat ?? null
   const met = DEX.filter((key) => dex[key] && typeof dex[key] === 'object')
   const caught = met.filter((key) => isCaught(dex[key])).length
   return {
@@ -103,5 +113,6 @@ export function dexPage(dex, fit, first = null, flavorLine = () => null, budget 
     head: t('Seen {seen}, caught {caught} of {total}.', { seen: met.length, caught, total: DEX.length }) + (hasShinyCharm(dex) ? t(' ✨ Shiny Charm: shinies come three times as often.') : ''),
     goals: dexGoals(met.length, caught),
     entries: pages[page].map((key) => entryOf(dex, key, flavorLine)),
+    habitat: habitat ? { icon: habitat.icon, name: habitat.name, caught: habitatCaught(habitat, dex), total: habitat.mons.length } : null,
   }
 }

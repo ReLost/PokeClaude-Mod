@@ -5,8 +5,8 @@ import { t } from './i18n.js'
 // The day's quests: three a day, picked at random from QUESTS as the day's first answered
 // turn or /pokemon quests finds a new day, and kept in the store for every session as
 // { day, list }. Each quest is { kind, goal, done, type? for a catch of a type, names? the
-// mons petted }, done counting up to goal. Each one finished gives an item, and all three a
-// Rare Candy besides.
+// mons petted }, done counting up to goal. All three finished give a Rare Candy and an item
+// besides, one alone nothing.
 
 const QUESTS_A_DAY = 3
 export const ALL_DONE_ITEM = 'Rare Candy'
@@ -79,6 +79,6 @@ export const questLines = (quests) =>
 // /pokemon quests's answer, with the run of days of work in a row
 export function questsText(quests, run) {
   const streak = run > 0 ? ' (' + (run === 1 ? t('{n} day of work in a row', { n: run }) : t('{n} days of work in a row', { n: run })) + ')' : ''
-  const tail = allDone(quests) ? t('All done for today. New quests come tomorrow.') : t('Each gives an item, and all three a {item} besides.', { item: ALL_DONE_ITEM })
+  const tail = allDone(quests) ? t('All done for today. New quests come tomorrow.') : t('All three done give a {item} and an item besides.', { item: ALL_DONE_ITEM })
   return [t("Today's quests") + streak + ':', ...questLines(quests).map((line) => '  ' + line), tail].join('\n')
 }

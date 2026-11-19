@@ -67,7 +67,7 @@ test('a wild mon walks in from the left, the strip widens to fit it, and the dex
   expect(status.text).toContain(', a wild Pidgeot is here (')
 })
 
-test('a wild mon flees after four minutes without a fight, and the strip shrinks back', { timeoutMs: 30000 }, async ($, on) => {
+test('a wild mon flees after its stay without a fight, six minutes for a kind still to catch, and the strip shrinks back', { timeoutMs: 40000 }, async ($, on) => {
   const toasts = toastsOf(on)
   const { clock, widths } = await startedWith($, on, { wander: false, debug: true }, 0)
   await $.ui.mount({ ...BAND, surface: 'terminal' })
@@ -75,7 +75,9 @@ test('a wild mon flees after four minutes without a fight, and the strip shrinks
   await clock.advance(10000)
   expect(widths[widths.length - 1]).toBeGreaterThan(RASTER)
   // Keep Abra awake meanwhile, since a sleeping mon sends the foe off too
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0; k < 6; k++) {
+    // Still here after the 4 minutes a kind caught before stays
+    if (k === 5) expect(toasts).not.toContain('Wild Pidgeot fled!')
     await $.command.run({ command: 'pokemon', args: 'stats' })
     await clock.advance(60 * 1000)
   }
@@ -284,7 +286,7 @@ test('/pokemon feed waits until the foe is gone', async ($, on) => {
   expect(feed.text).toBe('Not now, a wild Pidgey is right there!')
 })
 
-test('a foe at 0 HP is worn out, and leaves if no ball comes in time', async ($, on) => {
+test('a foe at 0 HP is worn out, and leaves if no ball comes in time, half again for a kind still to catch', async ($, on) => {
   const { clock, toasts } = await inBattle($, on, {})
   const worn = 'Wild Pidgey is worn out! Throw a ball with /pokemon catch.'
   // A common foe takes three hits, give or take one
@@ -301,15 +303,18 @@ test('a foe at 0 HP is worn out, and leaves if no ball comes in time', async ($,
   await clock.advance(9000)
   expect(movesIn(toasts).length).toBe(moves)
   expect(toasts).not.toContain('Wild Pidgey fled!')
+  // 90 s for a kind caught before, half again for one still to catch
   await clock.advance(90 * 1000)
+  expect(toasts).not.toContain('Wild Pidgey fled!')
+  await clock.advance(45 * 1000)
   expect(toasts).toContain('Wild Pidgey fled!')
 })
 
-test('a foe left uncaught for four main turns moves on', async ($, on) => {
+test('a foe left uncaught for its main turns moves on, six for a kind still to catch', async ($, on) => {
   on('turn.complete', () => ({ text: '' }))
   const { toasts } = await inBattle($, on, {})
   const aborted = { ...ANSWERED, reason: 'aborted', isAborted: true }
-  for (let k = 0; k < 3; k++) await $.turn.complete(aborted)
+  for (let k = 0; k < 5; k++) await $.turn.complete(aborted)
   await $.turn.complete({ ...aborted, agentId: 'sub1' })
   expect(toasts).not.toContain('Wild Pidgey fled!')
   await $.turn.complete(aborted)

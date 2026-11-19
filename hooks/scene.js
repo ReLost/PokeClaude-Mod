@@ -1,5 +1,6 @@
 import { ALERT_ICON, BERRY, BUBBLE_ICONS, INKS, PLAY_BALL, PLAY_BALL_COLORS, shrunkBubble, SMALL_ZS, SPARKLE, SPARKLES, stamp, stampPixel } from './art.js'
-import { visitorAt, walkInTicks } from './friends.js'
+import { arriveTicks, visitorAt } from './friends.js'
+import { ringRow, teleported, TELEPORT_TICKS } from './teleport.js'
 import { TEAM_STAY } from './teamgags.js'
 import { attackFrame, attackPose } from './attacks.js'
 import { bubbleIcon, bubbleStamps, dotsIcon, sleepStamps, sweatStamps, toolIcon, toolKind } from './bubble.js'
@@ -267,10 +268,11 @@ function foePixel(rows, target, columns = stripColumns()) {
   const foe = foeName()
   const sprite = SPRITES[foe]
   const sheet = sprite.variants[S.wild.variant]
-  const walking = S.wild.phase === 'entering' || S.wild.phase === 'fleeing'
+  const teleporting = S.wild.phase === 'fleeing' && S.wild.teleportAt != null
+  const walking = S.wild.phase === 'entering' || (S.wild.phase === 'fleeing' && !teleporting)
   const frame = frameAt(walking ? sheet.walk : sheet.idle, S.tick * TICK_MS)
   const colors = S.wild.ghost ? ghostColors(COLORS[foe][S.wild.variant]) : wildColors(COLORS[foe][S.wild.variant], S.nowMs)
-  const flip = S.wild.phase === 'fleeing'
+  const flip = S.wild.phase === 'fleeing' && !teleporting
   const top = rows * 2 - sprite.height + (walking ? WALK_DROP[foe][S.wild.variant] : 0) + wakeHop(S.wild, S.tick)
   const left = foeX(S.wild, wildAt()) + foeJolt(S.wild, S.tick)
   const pixel = (cx, py) => {
@@ -280,6 +282,7 @@ function foePixel(rows, target, columns = stripColumns()) {
     if (!row) return null
     return colors[row[flip ? sprite.width - 1 - px : px]] ?? null
   }
+  if (teleporting) return ringed(pixel, frame, colors, { x: left, top, flip, width: sprite.width }, { done: Math.min(1, (S.tick - S.wild.teleportAt) / TELEPORT_TICKS), coming: false })
   if (S.wild.attack && !held && !walking) return foeMovePixel(sprite, frame, colors, { left, top, rows, target, columns })
   if (held?.stage !== 'open') {
     pixel.pupils = S.wild.ghost ? [] : pupilsAt(foe, S.wild.variant, walking ? 'walk' : 'idle', frame, { left, top, mirrored: flip })
@@ -418,9 +421,9 @@ function visitorDrawn(rows) {
   const v = S.visitor
   const sprite = v && SPRITES[v.mon]
   if (!sprite) return null
-  const at = visitorAt(S.tick - v.start, sprite.width, v.stop, v.stay)
+  const at = visitorAt(S.tick - v.start, sprite.width, v.stop, v.stay, v.teleport)
   if (!at) return null
-  const stayed = S.tick - v.start - walkInTicks(sprite.width, v.stop)
+  const stayed = S.tick - v.start - arriveTicks(v, sprite.width)
   const visit = !at.staying ? null : v.team ? teamVisit(v, rows, stayed) : !v.buddy ? null : v.second ? trioVisit(v, rows, stayed) : buddyVisit(v, rows, stayed)
   if (visit?.hidden) return { pixel: () => null, bubble: visit.stamps }
   const hop = !at.staying ? 0 : v.buddy || v.team ? (visit?.hop ? 2 : 0) : Math.floor((S.tick - v.start) / 6) % 4 === 0 ? 2 : 0
@@ -444,7 +447,7 @@ function visitorDrawn(rows) {
 // columns, and a color per strip pixel or null
 function walkerDrawn(mon, variant, at, visit, hop, rows) {
   const sprite = SPRITES[mon]
-  const walking = !at.staying || Boolean(visit?.running)
+  const walking = (!at.staying && !at.still) || Boolean(visit?.running)
   const view = walking ? 'walk' : 'idle'
   const frame = frameAt(sprite.variants[variant][view], S.tick * TICK_MS)
   const colors = COLORS[mon][variant]
@@ -458,7 +461,17 @@ function walkerDrawn(mon, variant, at, visit, hop, rows) {
   }
   const fade = visit?.fade ?? 0
   const shown = fade > 0 ? (px, py) => (fadeOrder(px, py) < fade ? null : local(px, py)) : local
-  return { x, head: headColumns(local, sprite.width, x), pixel: (cx, py) => shown(cx - x, py - top) }
+  const drawn = (cx, py) => shown(cx - x, py - top)
+  return { x, head: headColumns(local, sprite.width, x), pixel: at.ring ? ringed(drawn, frame, colors, { x, top, flip, width: sprite.width }, at.ring) : drawn }
+}
+
+// A body's pixels in its teleport's ring, as teleport.js draws it, the body's box taken from
+// its frame, mirrored as it's drawn, at x and top on the strip
+function ringed(pixel, frame, colors, { x, top, flip, width }, { done, coming }) {
+  const box = boxOf(frame, colors)
+  const [left, right] = flip ? [width - 1 - box.right, width - 1 - box.left] : [box.left, box.right]
+  const body = { left: x + left, right: x + right, top: top + box.top, bottom: top + box.bottom }
+  return teleported(pixel, body, ringRow(body, done, coming))
 }
 
 // The lead's berry a buddy over carries in, held up over its head as it walks in and stands
@@ -1014,7 +1027,10 @@ export function buddyFrame(b) {
   const rows = buddyRows(b)
   const columns = b.columns
   const asleep = !b.attack && isBuddyNapping(b)
-  const mon = b.attack ? buddyMoveDrawn(m, b.attack, rows, columns) : buddyDrawn(m, rows, asleep)
+  const drawn = b.attack ? buddyMoveDrawn(m, b.attack, rows, columns) : buddyDrawn(m, rows, asleep)
+  // Put away, a Psychic buddy teleports out of its row
+  const leaving = S.buddiesLeaving.find((l) => l.b === b)
+  const mon = leaving ? { ...drawn, pixel: teleported(drawn.pixel, drawn.body, ringRow(drawn.body, Math.min(1, (S.tick - leaving.at) / TELEPORT_TICKS))) } : drawn
   const visit = isOnStage(S.wild) && visitedBuddy() === b
   // The foe's moves aim at the buddy's body, played across its row
   const foe = visit ? foePixel(rows, mon.body, columns) : null

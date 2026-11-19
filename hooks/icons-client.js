@@ -9,6 +9,8 @@
 
 // No icon under the pointer, and none pressed
 const NONE = { over: -1, down: -1 }
+// The cells a label takes, roughly: an emoji two, a variation selector none, the rest one
+const cellsOf = (text) => [...text].reduce((n, ch) => n + (ch === '️' ? 0 : ch.codePointAt(0) >= 0x1f000 ? 2 : 1), 0)
 
 export default function Icons(props, surface) {
   const { Box, Text } = surface.elements
@@ -18,12 +20,16 @@ export default function Icons(props, surface) {
   for (let i = 0; i < props.buttons.length; i += perLine) lines.push(props.buttons.slice(i, i + perLine))
   // Where a line's first icon starts, the line right-aligned
   const startOf = (line) => surface.columns - (lines[line].length * stride - 1)
-  // The icon at a cell of the region, or -1
+  // The icon at a cell of the region, or -1: on its label, which stands at its cell's right end,
+  // so the room left of an icon in a cell wider than it, as a count beside another's makes them,
+  // names none
   const iconAt = (x, y) => {
     if (y < 0 || y >= lines.length) return -1
     const j = Math.floor((x - startOf(y)) / stride)
-    const within = (x - startOf(y)) % stride < props.cell
-    return j >= 0 && j < lines[y].length && within ? y * perLine + j : -1
+    if (j < 0 || j >= lines[y].length) return -1
+    const at = (x - startOf(y)) % stride
+    // Two cells at least, as the desktop draws ⚙ or ⌃ wider than the one they're counted as
+    return at >= props.cell - Math.max(2, cellsOf(lines[y][j].label)) && at < props.cell ? y * perLine + j : -1
   }
   // An event can come before the draw after the last one, so it reads the state as it is now
   const current = () => surface.state ?? NONE
@@ -41,7 +47,7 @@ export default function Icons(props, surface) {
     set({ over, down: current().down === over ? over : -1 })
   })
   const { over } = surface.state ?? NONE
-  const cell = ({ key, label, bold, color }) => Box({ key: 'cell-' + key, width: props.cell, flexShrink: 0, children: [Text({ bold, color, children: [label] })] })
+  const cell = ({ key, label, bold, color }) => Box({ key: 'cell-' + key, width: props.cell, flexShrink: 0, justifyContent: 'flex-end', children: [Text({ bold, color, children: [label] })] })
   const rows = lines.map((line, l) => Box({ key: 'line-' + l, width: '100%', flexDirection: 'row', justifyContent: 'flex-end', columnGap: 1, children: lineCells(line, l) }))
   return Box({ flexDirection: 'column', width: '100%', children: rows })
 

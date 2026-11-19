@@ -25,6 +25,9 @@ const BUTTON_CELLS = 2
 // before its frame: the desktop may draw an emoji a little wider than the cells it is counted
 // as, which pushes the frame's right side out of sight, as on the Trainer Card's 🎨 button
 const LEADING_EMOJI = /^(\p{Extended_Pictographic}\uFE0F?)\s+(.+)$/su
+// A tipBelow button's column: as wide as its tip, or its label and a cell more, as the desktop
+// draws an emoji a little wider than counted, whichever is wider, as cells.js's tipColumn has it
+const tipColumn = (tip, label) => Math.max(cellsOf(tip), cellsOf(label) + 1) + 2
 const rowCells = (buttons) =>
   buttons.reduce((n, b) => n + cellsOf(b.text ?? b.label) + (b.text !== undefined || b.plain ? 0 : b.frame ? FRAMED_CELLS : BUTTON_CELLS), 0) + buttons.length - 1
 
@@ -55,7 +58,7 @@ export default function Buttons(props, surface) {
     }
     if (tipBefore) return Box({ flexDirection: 'row', columnGap: 1, children: [...shown, button] })
     if (!tipBelow) return button
-    return Box({ flexDirection: 'column', alignItems: 'center', width: tip.length + 2, children: [button, ...shown] })
+    return Box({ flexDirection: 'column', alignItems: 'center', width: tipColumn(tip, label), children: [button, ...shown] })
   })
   if (props.column) return Box({ flexDirection: 'column', children: buttons })
   if (props.spread) {

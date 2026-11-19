@@ -17,7 +17,8 @@ import { currentMode, modeOf } from '../modes.js'
 import { routeOf } from '../routes.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
-import { dexShowOf } from '../pokedex.js'
+import { dexOrderOf, dexShowOf } from '../pokedex.js'
+import { loadChain } from './chaining.js'
 import { restOf, trailOf } from './legends.js'
 import { birdsOf, focusEnded } from './birds.js'
 import { ballsUsedOf } from '../keyitems.js'
@@ -146,6 +147,12 @@ async function followPick($) {
 // The turns of bonuses left, and sync and nuzlocke as another session sets them, change
 // seldom, so they're read every BONUS_SYNC_TICKS, not every sync
 const BONUS_SYNC_TICKS = 10000 / TICK_MS
+// Whether the store holds a partner in the box, named as the mon on show
+async function partnerChosen($) {
+  const mon = await $.store.get('mon')
+  const record = typeof mon === 'string' ? (await $.store.get('stats'))?.[mon] : null
+  return Boolean(record && typeof record === 'object' && record.caught === true && !record.guest)
+}
 export async function syncSessions($) {
   // Due by the tick it starts at, as the reads below can take past the next one
   const bonusDue = S.tick % BONUS_SYNC_TICKS === 0
@@ -158,6 +165,13 @@ export async function syncSessions($) {
   if (restored !== S.restoredSeen && !S.evolving && !S.hatching && !S.opening) {
     await reloadSave($)
     toast($, t('The save was restored from a backup in another session.'))
+    return
+  }
+  // A partner another session chose while this one still welcomed ends the welcome here too,
+  // the save loaded as it chose: one in the box, not a guest on show, as Free mode's are, nor
+  // the one a welcome a mode switch began here left behind
+  if (S.choosing && (await partnerChosen($)) && S.choosing) {
+    await reloadSave($)
     return
   }
   if (bonusDue) await syncBonuses($)
@@ -235,9 +249,12 @@ async function syncBonuses($) {
   const legendOpen = (await $.store.get('mapLegendOpen')) === true
   const legendsOpen = (await $.store.get('dexLegendsOpen')) === true
   const show = dexShowOf(await $.store.get('dexShow'))
-  if (typesOpen !== S.dexTypesOpen || legendOpen !== S.mapLegendOpen || legendsOpen !== S.dexLegendsOpen || show !== S.dexShow) panesChanged()
-  if (show !== S.dexShow) S.dexFirst = null
+  const order = dexOrderOf(await $.store.get('dexOrder'))
+  if (typesOpen !== S.dexTypesOpen || legendOpen !== S.mapLegendOpen || legendsOpen !== S.dexLegendsOpen || show !== S.dexShow || order !== S.dexOrder) panesChanged()
+  if (show !== S.dexShow || order !== S.dexOrder) S.dexFirst = null
   S.dexShow = show
+  S.dexOrder = order
+  await loadChain($)
   S.dexLegendsOpen = legendsOpen
   S.dexTypesOpen = typesOpen
   S.mapLegendOpen = legendOpen

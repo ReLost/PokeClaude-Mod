@@ -59,7 +59,9 @@ test('the Trainer Card has ribbons for the three birds and all five legends, and
   await tab.press({ key: 'card-fold-legends', in: 'card-fold-legends' })
   await clock.advance(100)
   const drawn = JSON.stringify(await tab.drawn())
-  expect(drawn).toContain('✓ Mew · caught Nov 5 2026 · Came on answered turn 1500')
+  // The day it was caught, and nothing of how it came
+  expect(drawn).toContain('✓ Mew · caught Nov 5 2026')
+  expect(drawn).not.toContain('Came on answered turn 1500')
   expect(drawn).toContain('· Zapdos · seen, not caught yet')
   expect(drawn).toContain('· ??? · not met yet')
   expect(saved.cardSeen).toContain('legend:mew')

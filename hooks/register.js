@@ -11,13 +11,12 @@ import { keepJourneyStart, keepMetDates } from './play/anniversary.js'
 import { keepArchive } from './play/archiving.js'
 import { welcomeBack } from './play/awayback.js'
 import { someoneRemembers } from './play/remembering.js'
-import { loadTrainerName } from './play/onboarding.js'
 import { resumeBattle } from './play/gyms.js'
 import { S } from './state.js'
 import { markActive } from './status.js'
 import { projectOf } from './stories.js'
 import { endAgent } from './team.js'
-import { chargedWild, WILD_TURNS } from './wild.js'
+import { chargedWild, wildTurnsOf } from './wild.js'
 import { clearSky, failedCall, isDownpour, isRaining, isSnowing, testsFailed, testsPassed } from './weather.js'
 import { heatUp, rainBegan } from './play/birds.js'
 import { oakExplains } from './play/lore.js'
@@ -37,7 +36,7 @@ import { seedJournal, tally, tallyAll, tallyLater } from './play/journaling.js'
 import { carryRuns, keepRuns } from './play/callruns.js'
 import { loadedWithin, saveLoaded, untilLoaded } from './play/loaded.js'
 import { announceEvent, LONG_THOUGHT_MS, maybeSpawn, noteFile, noteTool } from './play/spawning.js'
-import { bugAfter, fleeWild } from './play/battling.js'
+import { bugAfter, wildGotAway } from './play/battling.js'
 import { announceUnlocks, countTools, crewXp, gainXp, settleOwed, teachMoves } from './play/growth.js'
 import { eggStep, eggTurn, saveEggSteps } from './play/hatching.js'
 import { nameTrainer } from './play/onboarding.js'
@@ -305,7 +304,6 @@ export function register(on) {
     await keepJourneyStart($).catch((err) => logOnce($, err))
     await keepArchive($).catch((err) => logOnce($, err))
     await welcomeBack($).catch((err) => logOnce($, err))
-    await loadTrainerName($).catch((err) => logOnce($, err))
     await seedJournal($).catch((err) => logOnce($, err))
     announceEvent($).catch((err) => logOnce($, err))
     // The sprites an evolution or an Egg may need, fetched ahead once the start has settled
@@ -431,10 +429,10 @@ export function register(on) {
       S.idleAlertAt = S.tick + IDLE_WAIT_MS / TICK_MS
       S.wild = chargedWild(S.wild)
     }
-    // A foe left uncaught for WILD_TURNS main turns moves on, but not a gym's leader
+    // A foe left uncaught for its main turns moves on, more for one worth the catch, but not a gym's leader
     if (!e.agentId && S.wild?.phase === 'battle' && !S.wild.asleep && !S.wild.trainer && S.wild.hp > 0) {
       S.wild = { ...S.wild, turns: S.wild.turns + 1 }
-      if (S.wild.turns >= WILD_TURNS) fleeWild($)
+      if (S.wild.turns >= wildTurnsOf(S.wild)) wildGotAway($)
     }
     if (!e.agentId) {
       // A turn ending before the save is loaded is settled once it is

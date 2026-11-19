@@ -67,7 +67,11 @@ async function fetchedFiles($, dir) {
     if (run.exitCode !== 0) throw new Error(firstLine(run) || 'git ' + args[0] + ' failed')
     return run.stdout
   }
-  const branch = (await git('symbolic-ref', '--quiet', '--short', 'HEAD').catch(() => '')).trim()
+  // symbolic-ref --quiet answers 1, and nothing else, for a clone on no branch
+  const head = await $.process.run(['git', '-C', dir, 'symbolic-ref', '--quiet', '--short', 'HEAD'], { env, timeoutMs: GIT_WAIT_MS })
+  if (head.exitCode === 1) return null
+  if (head.exitCode !== 0) throw new Error(firstLine(head) || 'git symbolic-ref failed')
+  const branch = head.stdout.trim()
   if (!branch) return null
   await git('fetch', '--quiet', 'origin', branch)
   return (path) => git('show', 'FETCH_HEAD:' + path)
@@ -115,14 +119,42 @@ async function desktopClaude($) {
   return ranked[0]?.replaceAll('/', '\\') ?? null
 }
 
+// Claude Code on macOS and Linux, for a session started with a PATH that misses it, as an app
+// opened from the Dock or a menu is: where the player's own shell finds `claude`, asked as a
+// terminal opens it, so its profile and rc files set the PATH, in words any shell, fish too,
+// understands; else the first of the places its installers put it. A shell that doesn't
+// answer in SHELL_WAIT_MS, or can't start, finds none.
+const INSTALLED = ['~/.local/bin/claude', '~/.claude/local/claude', '/opt/homebrew/bin/claude', '/usr/local/bin/claude']
+const SHELL_WAIT_MS = 15000
+// Where the shell finds claude, and its PATH, as `env` prints it in any shell, so a claude npm
+// installed, a script starting node through env, finds node too
+async function shellClaude($) {
+  const shell = (await $.env.get('SHELL').catch(() => undefined)) || '/bin/sh'
+  const found = await $.process.run([shell, '-ilc', 'command -v claude; env'], { timeoutMs: SHELL_WAIT_MS }).catch(() => null)
+  if (found?.exitCode !== 0) return { path: null, PATH: null }
+  const lines = (found.stdout ?? '').split(/\r?\n/).map((line) => line.trim())
+  // A path, or an alias to one, as the old local installer made it: alias claude='~/.claude/local/claude'
+  const alias = lines.map((line) => /^alias claude=['"]?([^'" ]+)/.exec(line)?.[1]).find(Boolean)
+  const home = (await $.env.get('HOME').catch(() => undefined)) ?? ''
+  const path = lines.find((line) => line.startsWith('/') && /\/claude$/.test(line)) ?? (alias ? alias.replace(/^~/, home) : null)
+  const PATH = lines.find((line) => line.startsWith('PATH='))?.slice('PATH='.length) || null
+  return { path, PATH }
+}
+async function installedClaude($) {
+  const home = await $.env.get('HOME').catch(() => undefined)
+  const paths = INSTALLED.filter((path) => home || !path.startsWith('~')).map((path) => path.replace(/^~/, home))
+  for (const path of paths) if (await $.fs.exists(path).catch(() => false)) return path
+  return null
+}
+
 // What kept a command, or git under it, from working, as its words and exit code tell: 'missing'
-// (no such command; cmd's 9009), 'broken' (one that doesn't start, as an update of it left half
+// (no such command; cmd's 9009, a shell's 127), 'broken' (one that doesn't start, as an update of it left half
 // done leaves it), 'locked' (Windows holding a folder it moves for a moment, as an antivirus
 // scanning it does), 'auth' (GitHub not letting git in), 'offline', 'slow' (stopped at its time
 // limit), or null for anything else. Windows' own words come in its language, Polish among them.
-const CMD_NOT_FOUND = 9009
+const CMD_NOT_FOUND = [9009, 127]
 const FAILURES = [
-  ['missing', /'claude' is not recognized|claude: (command )?not found|spawn claude enoent/],
+  ['missing', /'claude' is not recognized|claude: (command )?not found|command not found: claude|spawn claude enoent/],
   ['broken', /native binary|not compatible with the version of windows|not a valid win32|nie jest zgodna z wersją|nie jest prawidłową aplikacją/],
   ['locked', /failed to move|ebusy|resource busy|being used by another process/],
   ['auth', /authentication failed|could not read (username|password)|repository not found|permission denied \(publickey\)|terminal prompts disabled|returned error: 40[13]/],
@@ -130,14 +162,15 @@ const FAILURES = [
   ['slow', /timed out|timeout/],
 ]
 export function failureOf(run) {
-  if (run.exitCode === CMD_NOT_FOUND) return 'missing'
+  if (CMD_NOT_FOUND.includes(run.exitCode)) return 'missing'
   const words = ((run.stderr ?? '') + '\n' + (run.stdout ?? '')).toLowerCase()
   return FAILURES.find(([, said]) => said.test(words))?.[0] ?? null
 }
 
 // Claude Code's own command, run as a terminal would: through cmd on Windows, where `claude` is a
 // .cmd, in the given folder, as a project's install needs. One there that can't be found or
-// doesn't start gives way, on Windows, to the desktop app's own Claude Code. A folder Windows held
+// doesn't start gives way, on Windows, to the desktop app's own Claude Code, and elsewhere to
+// the one the player's shell finds, then to one where its installers put it. A folder Windows held
 // for a moment gets one more try, a few seconds on, when the run failed fast, as a held folder
 // fails, so a long run is never waited through twice.
 const CLAUDE_WAIT_MS = 3 * 60 * 1000
@@ -153,11 +186,21 @@ export async function claudeCommand($, args, cwd) {
 }
 async function claudeOnce($, args, cwd) {
   const windows = await isWindows($)
-  const run = (argv) =>
-    $.process.run(argv, { timeoutMs: CLAUDE_WAIT_MS, ...(cwd ? { cwd } : {}) }).catch((err) => ({ exitCode: -1, stdout: '', stderr: err?.message ?? String(err) }))
+  const run = (argv, env = null) =>
+    $.process.run(argv, { timeoutMs: CLAUDE_WAIT_MS, ...(cwd ? { cwd } : {}), ...(env ? { env } : {}) }).catch((err) => ({ exitCode: -1, stdout: '', stderr: err?.message ?? String(err) }))
+  const started = await $.clock.now()
   const onPath = await run([...(windows ? ['cmd', '/d', '/s', '/c'] : []), 'claude', ...args])
-  const cannotRun = onPath.exitCode !== 0 && ['missing', 'broken'].includes(failureOf(onPath))
-  if (!windows || !cannotRun) return onPath
-  const desktop = await desktopClaude($)
-  return desktop ? run([desktop, ...args]) : onPath
+  // A run that took most of its time limit was stopped, whatever its words, and runs no second time
+  const quick = (await $.clock.now()) - started < CLAUDE_WAIT_MS * 0.9
+  if (!cannotRun(onPath, quick)) return onPath
+  if (windows) {
+    const desktop = await desktopClaude($)
+    return desktop ? run([desktop, ...args]) : onPath
+  }
+  const shell = await shellClaude($)
+  const found = shell.path ?? (await installedClaude($))
+  return found ? run([found, ...args], shell.PATH ? { PATH: shell.PATH } : null) : onPath
 }
+// Missing or broken, or one that couldn't start at all for a reason no kind names, as a spawn
+// refused in the engine's own words is
+const cannotRun = (run, quick = true) => run.exitCode !== 0 && (['missing', 'broken'].includes(failureOf(run)) || (quick && run.exitCode === -1 && failureOf(run) === null))

@@ -1,7 +1,7 @@
 // The save looked over, for /pokemon check and the Settings tab: its mons, its Pokédex, and its
 // backups, healthy or with what's wrong named, so you can tell at a glance it's safe.
 
-import { isCaught } from '../dex.js'
+import { caughtCountOf } from '../dex.js'
 import { listBackups, noteListed } from '../backups.js'
 import { MONS } from '../sprites.js'
 import { backupLine } from '../texts.js'
@@ -33,7 +33,7 @@ export async function saveHealth($) {
   if (broken.length > 0) problems.push(t(broken.length === 1 ? '{n} box entry is unreadable and left aside: {names}.' : '{n} box entries are unreadable and left aside: {names}.', { n: broken.length, names: broken.map(([name]) => name).join(', ') }))
   const mons = records.filter(([name, record]) => MONS.includes(name) && record && typeof record === 'object' && !record.dead && !record.guest).length
   const dex = await $.store.get('dex')
-  const caught = dex && typeof dex === 'object' ? Object.values(dex).filter(isCaught).length : 0
+  const caught = dex && typeof dex === 'object' ? caughtCountOf(dex) : 0
   if (!dex || typeof dex !== 'object') problems.push(t('The Pokédex is unreadable.'))
   const { dir, slots } = await listBackups($)
   if (!dir) problems.push(t('No home folder to keep backups in.'))

@@ -13,7 +13,9 @@ import { stepWildPhase } from './battling.js'
 import { blitBuddy, blitFrame, frameTicks, nextFrame, redrawSvg } from './blitting.js'
 import { syncBuddies } from './buddying.js'
 import { stepAnniversaries } from './anniversary.js'
-import { noteFullMoon } from './spawning.js'
+import { stepElm } from './elm.js'
+import { stepHabitats } from './habitats.js'
+import { noteFullMoon, stepEventDay } from './spawning.js'
 import { offerBuddy } from './lore.js'
 import { stepBuddyVisits } from './buddyvisits.js'
 import { stepClients } from './buttons.js'
@@ -30,12 +32,14 @@ import { checkNeglect, settleAway, stepDown } from './health.js'
 import { drawTabs, openPane, PANE_REFRESH_TICKS, paneTitle, PARTY_PANE_ID, refreshTabs, SETTINGS_PANE_ID, tabChangedAlone, tabsChanged } from './panes.js'
 import { partyWork } from './partypane.js'
 import { TICK_MS } from '../constants.js'
+import { TELEPORT_TICKS } from '../teleport.js'
 import { stepOpen } from './presents.js'
 import { anyPartner } from './onboarding.js'
 import { probeTick, saveProbe } from './probe.js'
 import { drawPerfDue } from './drawperf.js'
 import { stepTrainerWalk } from './trainerwalking.js'
 import { stepRocketMotto } from './story.js'
+import { stepWelcomeSecrets } from './secretwelcome.js'
 import { syncElsewhere } from './elsewhere.js'
 import { stepCardFlourish, stepCardGesture } from './cardpane.js'
 import { stepOverslept } from './onboarding.js'
@@ -123,6 +127,7 @@ export function tick($) {
     guarded($, () => stepOpen($))
     guarded($, () => stepTrainerWalk())
     guarded($, () => stepRocketMotto($))
+    if (S.welcomeMotto || S.glitchUntil !== null) guarded($, () => stepWelcomeSecrets($))
     guarded($, () => stepCardGesture())
     guarded($, () => stepCardFlourish())
     guarded($, () => stepBattleBack($))
@@ -135,6 +140,15 @@ export function tick($) {
     guarded($, () => stepTeamVisit())
     guarded($, () => stepVisit())
     guarded($, () => stepAnniversaries($))
+    guarded($, () => stepElm($))
+    guarded($, () => stepHabitats($))
+    guarded($, () => stepEventDay($))
+    // A buddy teleporting out of its row is drawn anew each tick till its ring has passed, let go
+    // here, so a pane not drawing the rows meanwhile keeps none
+    if (S.buddiesLeaving.length > 0) {
+      S.buddiesLeaving = S.buddiesLeaving.filter((l) => S.tick - l.at < TELEPORT_TICKS)
+      $.ui.invalidate('ui.render')
+    }
     guarded($, () => stepWake($))
     guarded($, () => stepOwed($))
     guarded($, () => fitRows($))

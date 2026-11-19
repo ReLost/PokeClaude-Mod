@@ -1,6 +1,33 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  // 0.89.6
+  "A Psychic mon of your team teleports in and out of the scene, a ring of light passing over it, a wild Abra or Kadabra teleports away, and a Psychic buddy put away teleports out of its row.":
+    'Mon typu Psychic z Twojej drużyny teleportuje się na scenę i z niej, a po nim przesuwa się świetlne kółko; dzika Abra albo Kadabra odchodzi teleportem, a psychiczny buddy odsyłany z wiersza też się teleportuje.',
+  "A wild mon worth the catch stays longer before it leaves: half again for a kind still to catch, the mon of the day, or an event's or a special one, twice as long for a shiny, and three times for a legend.":
+    'Dziki mon wart złapania zostaje dłużej, zanim odejdzie: o połowę dłużej gatunek jeszcze niezłapany, mon dnia albo mon święta czy specjalny, dwa razy dłużej shiny i trzy razy dłużej legenda.',
+  "The desktop's Pokédex tab sorts by habitat too, as FireRed does: Grassland, Forest, Cave, and the rest, each with how many of it are caught, and every habitat complete brings Professor Oak's word and a Rare Candy.":
+    'Pokédex można też ułożyć według siedlisk, jak w FireRed: Łąka, Las, Jaskinia i reszta, każde z liczbą złapanych, a każde ukończone siedlisko to słowo od Profesora Oaka i Rare Candy.',
+  "Shiny chains: catch one species again and again and from 2 in a row it comes more often where it lives, its shinies twice as often from 5 in a row, three times from 10, and four times from 20, counted on the Today strip from 5, auto catch leaving other species be to keep the chain going.":
+    'Łańcuchy shiny: łap ten sam gatunek raz za razem, a od 2 z rzędu pojawia się częściej tam, gdzie żyje, jego shiny dwa razy częściej od 5 z rzędu, trzy razy od 10 i cztery razy od 20, licznik na pasku Today od 5, a auto catch zostawia inne gatunki, żeby łańcuch trwał.',
+  "The Pokémon tab's row of buttons starts unfolded, so the tabs are there to see, and a click anywhere on the Today strip's line unfolds it, not only on its ▾.":
+    'Rząd przycisków na karcie Pokémon startuje rozwinięty, więc zakładki widać od razu, a klik w dowolne miejsce paska Today go rozwija, nie tylko w jego ▾.',
+  "No two legends come close together: Mew, too, now waits out the legends' five days of rest after one came, and starts that rest itself, a legend in one session keeps them away in every other open one at once, and the Trainer Card's Legends section says only the day each was caught and where.":
+    'Dwie legendy nie przychodzą blisko siebie: Mew też czeka teraz pięć dni odpoczynku legend po pojawieniu się jakiejś i sam go rozpoczyna, legenda w jednej sesji od razu trzyma je z dala we wszystkich innych otwartych, a sekcja Legendy na Karcie Trenera mówi już tylko, którego dnia i gdzie każdą złapano.',
+  "Your first wild mon caught brings Trainer Lv. 2 at once, with the Box and the Pokédex, and the Party outside Cozy mode, instead of the turns going by.":
+    'Pierwszy złapany dziki mon od razu daje Lv. 2 trenera, a z nim Box i Pokédex, a poza trybem Cozy też Drużynę, zamiast upływu tur.',
+  "Settings' Updates section has a 🔍 Check now button that looks for a new version at once, turning into the gold ✨ Update button once it finds one, and /pokemon update check does the same from the prompt.":
+    'Sekcja Aktualizacje w Ustawieniach ma przycisk 🔍 Sprawdź teraz, który od razu szuka nowej wersji i zmienia się w złoty przycisk ✨ Aktualizuj, gdy ją znajdzie, a /pokemon update check robi to samo z wiersza poleceń.',
+  "In a battle with a trainer, a gym's leader, or Team Rocket, a desktop pane with room shows your Party's mons to switch in under the scene, the super effective ones framed in gold with a ⭐.":
+    'W walce z trenerem, liderem sali albo Zespołem R panel na desktopie, jeśli ma miejsce, pokazuje pod sceną mony z Drużyny do wymiany, a te super skuteczne w złotej ramce z ⭐.',
+  "The day's quests give their reward only once all three are done: a Rare Candy and an item, so evolution stones come less often.":
+    'Dzisiejsze zadania dają nagrodę dopiero po wykonaniu wszystkich trzech: Rare Candy i jeszcze jeden przedmiot, więc kamienie ewolucji trafiają się rzadziej.',
+  "Once you enter the Hall of Fame, Professor Elm from the region to the west sends a mysterious Egg the next day. In Cozy mode it comes 30 days into your journey.":
+    'Po wejściu do Hall of Fame Profesor Elm z regionu na zachód stąd przysyła następnego dnia tajemnicze jajko. W trybie Cozy przychodzi po 30 dniach Twojej podróży.',
+  "On macOS and Linux an update finds Claude Code when the `claude` command doesn't: through the PATH your own shell sets, which an app opened from the Dock misses, or where its installers put it.":
+    'Na macOS i Linuksie aktualizacja znajduje Claude Code, gdy polecenie `claude` go nie znajduje: przez PATH ustawiany przez Twoją powłokę, którego nie widzi aplikacja otwarta z Docka, albo tam, gdzie umieszczają go instalatory.',
+  "A new event, 💻 Programmers' Day, on the year's 256th day (September 13th, the 12th in a leap year): Porygon, Porygon2, and Porygon-Z turn up more often, their shinies twice as often, bits fall down the sky all day, and its present is a Link Cable or a Rare Candy.":
+    'Nowe wydarzenie, 💻 Dzień Programisty, w 256. dniu roku (13 września, w roku przestępnym 12): Porygon, Porygon2 i Porygon-Z pojawiają się częściej, ich shiny dwa razy częściej, przez cały dzień po niebie spadają bity, a prezentem jest Link Cable albo Rare Candy.',
   // 0.89.5
   "Beside the model you work with most, the Trainer Card's Work rhythm names the effort its turns asked, the most used first, like high 98% · xhigh 2%, counted from now on.":
     'Obok modelu, z którego korzystasz najczęściej, Rytm pracy na Karcie Trenera podaje effort, o jaki prosiły jego tury, od najczęstszego, np. high 98% · xhigh 2%, liczony od teraz.',

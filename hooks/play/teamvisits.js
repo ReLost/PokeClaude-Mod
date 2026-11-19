@@ -13,6 +13,7 @@ import { isGone } from '../status.js'
 import { partyList } from '../team.js'
 import { CUES, gagOf, TEAM_STAY, teamStayed } from '../teamgags.js'
 import { YAWN_TICKS } from '../fatigue.js'
+import { teleports } from '../teleport.js'
 
 const TEAM_VISIT_ODDS = 90
 
@@ -30,7 +31,8 @@ export function startTeamVisit(random = Math.random, wanted = null) {
   if (!mon || !SPRITES[mon]) return false
   const gag = gagOf(mon)
   if (!gag) return false
-  const v = { mon, variant: S.stats[mon]?.shiny ? 'shiny' : 'default', team: true, gag }
+  // A Psychic one teleports in and out where it stands, rather than walking
+  const v = { mon, variant: S.stats[mon]?.shiny ? 'shiny' : 'default', team: true, gag, ...(teleports(mon) ? { teleport: true } : {}) }
   if (!partnerCanCome(v)) return false
   S.visitor = { ...v, start: S.tick, stop: partnerStop(v), stay: TEAM_STAY, cued: false }
   return true

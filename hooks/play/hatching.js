@@ -226,6 +226,18 @@ export function stepHatch($) {
   hatchEgg($, egg).catch((err) => logOnce($, err))
 }
 
+// A mon out of an Egg, kept as keepCaught answered, counted and told: headline says it hatched,
+// by its name, a shiny's said so, and then whether it joined the box
+export async function hatchTold($, egg, kept, headline) {
+  await countUp($, 'hatched')
+  await markDay($, 'hatch')
+  const name = egg.variant === 'shiny' ? t('shiny {name}', { name: displayName(egg.mon) }) : displayName(egg.mon)
+  const joined = kept === 'back' ? t('{name} is back in your box.', { name: nameOf(egg.mon) }) : kept === 'known' ? t("{name} is in your box already, so it's marked in your Pokédex.", { name: displayName(egg.mon) }) : t('It joined your box.')
+  toast($, headline(name) + ' ' + joined)
+  note($, 'hatch', t('A {name} hatched from the Egg', { name }), egg.mon)
+  tally($, 'hatched')
+}
+
 // The mon kept before the Egg goes, so a save failing between them loses no mon. The Egg goes
 // only while it is still the one hatching here, not one a restore brought back meanwhile, and
 // then the next Egg waiting in line starts.
@@ -233,13 +245,7 @@ async function hatchEgg($, egg) {
   const kept = await keepCaught($, egg)
   const gone = (await savedEgg($))?.hatching === (await markId($))
   if (gone) await $.store.delete('egg')
-  await countUp($, 'hatched')
-  await markDay($, 'hatch')
-  const name = egg.variant === 'shiny' ? t('shiny {name}', { name: displayName(egg.mon) }) : displayName(egg.mon)
-  const joined = kept === 'back' ? t('{name} is back in your box.', { name: nameOf(egg.mon) }) : kept === 'known' ? t("{name} is in your box already, so it's marked in your Pokédex.", { name: displayName(egg.mon) }) : t('It joined your box.')
-  toast($, t('Congratulations! A {name} hatched from the Egg!', { name }) + ' ' + joined)
-  note($, 'hatch', t('A {name} hatched from the Egg', { name }), egg.mon)
-  tally($, 'hatched')
+  await hatchTold($, egg, kept, (name) => t('Congratulations! A {name} hatched from the Egg!', { name }))
   await giveItem($, dropFor('hatch', egg.tier, Math.random), t("in the Egg's shell"))
   if (gone) await nextEggStarts($)
   $.ui.invalidate('ui.render')

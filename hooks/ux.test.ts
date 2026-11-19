@@ -14,14 +14,14 @@ const FULL = { value: 100, at: 0 }
 
 test('the Pokédex shows all its mons, only those still to catch, or only those caught, saying so when there are none', () => {
   const dex = { bulbasaur: { seen: 1, caught: 1 }, ivysaur: { seen: 1 } }
-  const keys = (show: string, of = dex) => dexPage(of, 200, null, () => null, undefined, show).entries.map((m) => m.key)
+  const keys = (show: string, of = dex) => dexPage(of, 200, null, () => null, undefined, { show }).entries.map((m) => m.key)
   expect(keys('all').slice(0, 2)).toEqual(['bulbasaur', 'ivysaur'])
   expect(keys('caught')).toEqual(['bulbasaur'])
   expect(keys('missing')).not.toContain('bulbasaur')
   expect(keys('missing')).toContain('ivysaur')
   const every = Object.fromEntries(DEX.map((key) => [key, { seen: 1, caught: 1 }]))
   expect(keys('missing', every)).toEqual([])
-  expect(dexPage(every, 200, null, () => null, undefined, 'missing').pages).toBe(1)
+  expect(dexPage(every, 200, null, () => null, undefined, { show: 'missing' }).pages).toBe(1)
 })
 
 test("the Pokédex's filter is pressed, kept for every session, and draws the mons it shows", { timeoutMs: 60000 }, async ($, on) => {
@@ -56,7 +56,7 @@ test("the lead walks the whole strip while no party mon, ball, or friend's partn
 
 test('the way to the next Trainer level shows as a bar, the XP left, and what it brings, and nothing at the top', () => {
   expect(levelProgress(13, 3564)).toBe('▰▰▰▰▰▰▰▱▱▱  236 XP to Lv. 14: 🎨 The Silver card theme')
-  expect(levelProgress(1, 0)).toMatch(/^▱{10}  25 XP to Lv\. 2: /)
+  expect(levelProgress(1, 0)).toMatch(/^▱{10}  Catch a wild mon for Lv\. 2: /)
   expect(levelProgress(20, 20000)).toBeNull()
 })
 
