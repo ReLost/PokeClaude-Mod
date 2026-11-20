@@ -338,7 +338,8 @@ and what he plans next.
 Now and then a wild mon walks in. Your work fights it for you, and once it's worn out, a Poké
 Ball catches it. A few mons come only for a reason of their own. The Pokédex keeps track of
 the 151, showing all of them, only those still to catch, or only those caught, by number or, on
-the desktop, by habitat as FireRed sorts them (Grassland, Forest, Cave, and the rest), each habitat complete
+the desktop, by habitat as FireRed sorts them (Grassland, Forest, Cave, and the rest), each drawn as a strip of
+its scenery over its mons, framed in its color, each habitat complete
 bringing Professor Oak's word and a Rare Candy, and each day
 one you haven't caught yet is the mon of the day, turning up more often. The Box's button counts
 the mons in it that can evolve now, like 📦 Box ✨ 2. Catch one species again and again for a

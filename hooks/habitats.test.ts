@@ -4,6 +4,7 @@ import { mount, startedWith } from '../tests/desktop.ts'
 import { DEX } from './dex.js'
 import { HABITATS, habitatsDone } from './habitats.js'
 import { dexPage } from './pokedex.js'
+import { BANNER_PIXELS, habitatBanner, habitatColor } from './habitat-art.js'
 
 const CAVE = HABITATS.find((h) => h.key === 'cave')
 const caughtAll = (keys: string[]) => Object.fromEntries(keys.map((key) => [key, { seen: 1, caught: 1 }]))
@@ -20,9 +21,15 @@ test('every one of the 151 lives in one habitat of the nine, as FireRed sorts th
 test('by habitat the Pokédex turns a habitat to a page, naming it and how many of it are caught', () => {
   const dex = caughtAll(['bulbasaur', 'zubat'])
   const first = dexPage(dex, 200, null, () => null, undefined, { order: 'habitat' })
-  expect(first.habitat).toEqual({ icon: '🌾', name: 'Grassland', caught: 1, total: 35 })
+  expect(first.habitat).toEqual({ key: 'grassland', icon: '🌾', name: 'Grassland', caught: 1, total: 35 })
   expect(first.entries.map((m) => m.key)).toEqual(HABITATS[0].mons)
   expect(first.pages).toBe(9)
+  // However little room the tab has, a habitat is one page, not split over two
+  const tight = dexPage(dex, 6, null, () => null, undefined, { order: 'habitat' })
+  expect(tight.pages).toBe(9)
+  expect(tight.entries).toHaveLength(35)
+  // Unless its pictures outgrow the budget, as all of Grassland caught in color do
+  expect(dexPage(caughtAll(HABITATS[0].mons), 6, null, () => null, undefined, { order: 'habitat' }).pages).toBe(10)
   const cave = dexPage(dex, 200, 'zubat', () => null, undefined, { order: 'habitat' })
   expect(cave.habitat).toMatchObject({ name: 'Cave', caught: 1, total: 8 })
   // Those still to catch, by habitat, leave out a habitat with none left
@@ -39,6 +46,28 @@ test("the Pokédex tab's order radio row turns it to habitats, kept for the next
   await tab.press({ key: 'dex-order-habitat', in: 'dex-order' })
   expect(saved.dexOrder).toBe('habitat')
   expect(JSON.stringify(await tab.drawn())).toContain('🌾 Grassland · 1 of 35 caught')
+  // Its scenery under its name, and its mons framed in its color
+  const drawn = JSON.stringify(await tab.drawn())
+  expect(drawn).toContain(JSON.stringify(habitatColor('grassland')))
+  const strip = JSON.parse(drawn, (key, value) => value)
+  const svgs: any[] = []
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return
+    if (n.type === 'Svg' && /viewBox="0 0 \d+ 8"/.test(n.props?.source ?? n.source)) svgs.push(n.props ?? n)
+    for (const c of n.children ?? n.props?.children ?? []) walk(c)
+  }
+  walk(strip)
+  // Named, as the desktop draws no picture without its words
+  expect(svgs.map((s) => s.alt)).toEqual(['🌾 Grassland'])
+})
+
+test('each habitat has scenery of its own and a color of its own', () => {
+  const strips = HABITATS.map((h) => habitatBanner(h.key, 120))
+  // Every one draws something, none the same as another
+  for (const strip of strips) expect(strip).toContain('<path')
+  expect(new Set(strips).size).toBe(HABITATS.length)
+  expect(new Set(HABITATS.map((h) => habitatColor(h.key))).size).toBeGreaterThan(6)
+  expect(strips[0]).toContain('0 0 120 ' + BANNER_PIXELS)
 })
 
 test('a habitat complete has Professor Oak say so once, with a Rare Candy, and never twice', async ($, on) => {

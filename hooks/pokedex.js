@@ -100,7 +100,10 @@ function dexGoals(seen, caught) {
 export function dexPage(dex, fit, first = null, flavorLine = () => null, budget = PAGE_BUDGET, { show = 'all', order = 'number' } = {}) {
   const shown = shownKeys(dex, show)
   const groups = order === 'habitat' ? HABITATS.map((habitat) => ({ habitat, keys: habitat.mons.filter((key) => shown.includes(key)) })) : [{ habitat: null, keys: shown }]
-  const paged = groups.filter((group) => group.keys.length > 0).flatMap((group) => dexPages(dex, fit, budget, group.keys).map((keys) => ({ keys, habitat: group.habitat })))
+  // A habitat is one page, the tab scrolling past the room it has, unless its pictures outgrow the
+  // budget, as all of Grassland's 35 in color do
+  const fitOf = (group) => (group.habitat ? Math.max(fit, Math.min(PAGE_MONS, group.keys.length)) : fit)
+  const paged = groups.filter((group) => group.keys.length > 0).flatMap((group) => dexPages(dex, fitOf(group), budget, group.keys).map((keys) => ({ keys, habitat: group.habitat })))
   const pages = paged.length > 0 ? paged.map((p) => p.keys) : [[]]
   const page = Math.max(0, pages.findIndex((keys) => keys.includes(first)))
   const habitat = paged[page]?.habitat ?? null
@@ -113,6 +116,6 @@ export function dexPage(dex, fit, first = null, flavorLine = () => null, budget 
     head: t('Seen {seen}, caught {caught} of {total}.', { seen: met.length, caught, total: DEX.length }) + (hasShinyCharm(dex) ? t(' ✨ Shiny Charm: shinies come three times as often.') : ''),
     goals: dexGoals(met.length, caught),
     entries: pages[page].map((key) => entryOf(dex, key, flavorLine)),
-    habitat: habitat ? { icon: habitat.icon, name: habitat.name, caught: habitatCaught(habitat, dex), total: habitat.mons.length } : null,
+    habitat: habitat ? { key: habitat.key, icon: habitat.icon, name: habitat.name, caught: habitatCaught(habitat, dex), total: habitat.mons.length } : null,
   }
 }

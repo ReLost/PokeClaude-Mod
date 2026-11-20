@@ -15,6 +15,8 @@ import { displayName } from '../names.js'
 import { pagesWithin } from '../pages.js'
 import { stillSvg } from '../paint.js'
 import { cellLength, DEX_ORDER_WORDS, DEX_ORDERS, DEX_SHOW_WORDS, DEX_SHOWS, dexGrid, PAGE_BUDGET, pageFit } from '../pokedex.js'
+import { BANNER_PIXELS, habitatBanner, habitatColor } from '../habitat-art.js'
+import { DESKTOP_CELL_PX, PIXEL_PX } from '../constants.js'
 import { questLines, questsOf } from '../quests.js'
 import { nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
@@ -262,6 +264,18 @@ async function cardSave($) {
 
 // A tab's tree kept for its next draw, with, the first time it opens in a save the guide
 // started, a framed line atop it on what it is for and its Got it
+// By habitat, the header's row, its scenery's two, the gap under them, and the frame's top and
+// bottom rows; and the frame's two sides, beside the grid
+const HABITAT_ROWS = 6
+const HABITAT_FRAME_COLUMNS = 2
+const BANNER_SPARE_COLUMNS = 4
+// A habitat's scenery, a strip two lines tall across the tab, as the band's scenery draws a place,
+// named, as the desktop draws no picture without its words
+function habitatStrip({ Svg }, habitat, columns) {
+  const width = Math.max(1, columns - BANNER_SPARE_COLUMNS) * DESKTOP_CELL_PX
+  return Svg({ source: habitatBanner(habitat.key, width / PIXEL_PX), alt: habitat.icon + ' ' + t(habitat.name), width, height: BANNER_PIXELS * PIXEL_PX })
+}
+
 function holdTab(elements, e, tree) {
   const intro = introOf(e.requestId)
   // The buttons paused, said so atop the tab, its intro under the line
@@ -467,8 +481,10 @@ export function registerTabs(on) {
     if (e.surface !== 'desktop') return Text({ children: [t('The Pokédex grid shows on the desktop. /pokemon dex lists it here.')] })
     const held = heldPane(e)
     if (held) return held
-    // The order radio row over the grid, and by habitat its header, each a row and the gap under it
-    const grid = dexGrid(e.props.bodyColumns, roomUnderIntro(e) - 2 - (S.dexOrder === 'habitat' ? 2 : 0))
+    // The order radio row over the grid, and by habitat its header with its scenery under it, the
+    // gap under them, and the grid framed in the habitat's color
+    const byHabitat = S.dexOrder === 'habitat'
+    const grid = dexGrid(e.props.bodyColumns - (byHabitat ? HABITAT_FRAME_COLUMNS : 0), roomUnderIntro(e) - 2 - (byHabitat ? HABITAT_ROWS : 0))
     const page = await dexPaneProps($, pageFit(grid))
     const picked = page.entries.find((m) => m.key === S.dexPicked)
     const rows = page.entries.length > 0
@@ -479,7 +495,7 @@ export function registerTabs(on) {
     // By number, or by habitat, the page's habitat named over it with how many of it are caught
     const orders = buttonsClient(elements, 'dex-order', radioButtons(DEX_ORDERS.map((order) => ({ key: 'dex-order-' + order, label: t(DEX_ORDER_WORDS[order]) })), 'dex-order-' + S.dexOrder))
     const habitat = page.habitat
-      ? [Text({ bold: true, children: [page.habitat.icon + ' ' + t(page.habitat.name) + ' · ' + t('{caught} of {total} caught', { caught: page.habitat.caught, total: page.habitat.total }) + (page.habitat.caught === page.habitat.total ? ' ✓' : '')] })]
+      ? [Box({ flexDirection: 'column', children: [Text({ bold: true, children: [page.habitat.icon + ' ' + t(page.habitat.name) + ' · ' + t('{caught} of {total} caught', { caught: page.habitat.caught, total: page.habitat.total }) + (page.habitat.caught === page.habitat.total ? ' ✓' : '')] }), habitatStrip(elements, page.habitat, e.props.bodyColumns)] })]
       : []
     const arrows = buttonsClient(elements, 'dex-pager', [
       { key: 'dex-prev', label: '◀', plain: true },
@@ -504,7 +520,7 @@ export function registerTabs(on) {
         shows,
         orders,
         ...habitat,
-        rows,
+        page.habitat ? Box({ flexDirection: 'column', borderStyle: 'round', borderColor: habitatColor(page.habitat.key), children: [rows] }) : rows,
         Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: [t('Page {n} of {total}', { n: page.page + 1, total: page.pages })] })] }),
         Box({ flexDirection: 'column', children: entry.map((line) => Text({ children: [line] })) }),
         ...show,

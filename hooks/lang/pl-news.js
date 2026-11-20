@@ -20,6 +20,8 @@ export const PL_NEWS = {
     'Łagodniejszy start dla nowego trenera: pierwszy dziki mon to zwykły mon z tego miejsca, a odpowiedź na pytanie o urodziny zaraz po wyborze partnera (albo jej pominięcie) od razu go przywołuje, ostatnie słowo Profesora Oaka mówi, co się dzieje, gdy Claude pracuje, pasek Today startuje rozwinięty na Twoich pierwszych krokach, dopóki ich nie zrobisz albo go nie zwiniesz, a linia o zajętej aplikacji wyróżnia się pogrubieniem.',
   "Petting your mon brings far more reactions, some of them its types' own, and some only Pikachu, Snorlax, Magikarp, Gengar, and other favorites have.":
     'Głaskanie mona przynosi o wiele więcej reakcji, część pasujących do jego typów, a część tylko dla Pikachu, Snorlaxa, Magikarpa, Gengara i innych ulubieńców.',
+  "By habitat, the Pokédex draws each habitat as a strip of its scenery, from Grassland's flowers to the sea's waves and the city's houses, its mons framed in its color.":
+    'Pokédex po siedliskach rysuje każde z nich jako pasek scenerii, od kwiatów na łąkach po fale morza i domy w mieście, a jego mony stoją w ramce w kolorze siedliska.',
   "Bill, past Nugget Bridge, hands over the S.S. Ticket, your rival's S.S. Anne stop gives HM Cut, which finds an item behind a bush once a day of work at a grassy place, and Mr. Psychic in Saffron gives TM29 Psychic.":
     'Bill, za Nugget Bridge, daje S.S. Ticket, przystanek rywala na S.S. Anne daje HM Cut, który raz na dzień pracy w miejscu z trawą znajduje przedmiot za krzakiem, a pan Psychic w Saffron daje TM29 Psychic.',
   "Your first wild mon caught brings Trainer Lv. 2 at once, with the Box and the Pokédex, and the Party outside Cozy mode, instead of the turns going by.":
