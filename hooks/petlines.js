@@ -1,7 +1,7 @@
 // What a mon does as you pet it, said after its name and a ♥: the lines any mon may say, a
-// sleeping mon's, those of its types, and a few mons' own, an evolution line sharing them. A mon
-// with lines of its own says one a third of the time, one of its types' a third, and any mon's
-// the rest; one with none of its own says its types' a third of the time.
+// sleeping mon's, those of its types, and many mons' own, an evolution line sharing them. All
+// of a mon's lines are drawn from as one, its own counting OWN_WEIGHT times, so they stay a
+// treat, and never the line it said last.
 
 import { dexKey } from './dex.js'
 import { MON_TYPES } from './types.js'
@@ -114,14 +114,24 @@ const OWN_LINES = [
 ]
 export const MON_PET_LINES = Object.fromEntries(OWN_LINES.flatMap(([mons, lines]) => mons.map((mon) => [mon, lines])))
 
-const pick = (lines, random) => lines[Math.floor(random() * lines.length)]
+const OWN_WEIGHT = 3
+// The line each mon said last, by its kind, in this session
+const saidLast = new Map()
+
+// One of the lines at random, not the one this kind said last, kept as said
+function pickNew(key, lines, random) {
+  const fresh = lines.filter((line) => line !== saidLast.get(key))
+  const line = fresh[Math.floor(random() * fresh.length)]
+  saidLast.set(key, line)
+  return line
+}
 
 // The line a mon says as it's petted, awake: its own, its types', or any mon's
 export function petLineFor(name, random = Math.random) {
   const key = dexKey(name)
-  const pools = [MON_PET_LINES[key] ?? [], (MON_TYPES[key] ?? []).flatMap((type) => TYPE_PET_LINES[type] ?? [])].filter((pool) => pool.length > 0)
-  const roll = random()
-  return pick(roll < pools.length / 3 ? pools[Math.floor(roll * 3)] : PET_LINES, random)
+  const own = (MON_PET_LINES[key] ?? []).flatMap((line) => Array(OWN_WEIGHT).fill(line))
+  const typed = (MON_TYPES[key] ?? []).flatMap((type) => TYPE_PET_LINES[type] ?? [])
+  return pickNew(key, [...own, ...typed, ...PET_LINES], random)
 }
 // And asleep, one of the sleeping lines
-export const sleepPetLine = (random = Math.random) => pick(PET_SLEEP_LINES, random)
+export const sleepPetLine = (name, random = Math.random) => pickNew('asleep:' + dexKey(name), PET_SLEEP_LINES, random)

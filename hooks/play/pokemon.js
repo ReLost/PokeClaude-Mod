@@ -605,7 +605,7 @@ export async function petMon($, upTo = null) {
   pet()
   const tricks = tricksOf(S.mon)
   if (!sleeping && tricks.length > 0 && Math.random() < 1 / TRICK_ODDS) startTrick(tricks[Math.floor(Math.random() * tricks.length)], S.tick + PET_TICKS)
-  const line = nameOf(S.mon) + ' ' + t(sleeping ? sleepPetLine() : petLineFor(S.mon)) + ' ♥'
+  const line = nameOf(S.mon) + ' ' + t(sleeping ? sleepPetLine(S.mon) : petLineFor(S.mon)) + ' ♥'
   if (happiest) return { text: line + ' ' + t('{name} is already as happy as can be.', { name: nameOf(S.mon) }) }
   S.pettingFills = S.mon
   S.pettingUpTo = upTo
