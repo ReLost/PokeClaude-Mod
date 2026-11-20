@@ -160,10 +160,10 @@ export const PL_REST = {
   'You chose {name} as your partner': { boy: 'Wybrałeś {name} na partnera', girl: 'Wybrałaś {name} na partnera' },
   'Click {name} to pet it, and the berry by its meters feeds it. Keep both meters up and it stays happy.':
     'Kliknij {name}, żeby go pogłaskać, a jagoda przy wskaźnikach go nakarmi. Trzymaj oba wskaźniki wysoko, a będzie szczęśliwy.',
-  ' When is your birthday? /pokemon birthday 07-29 saves it, for a party and a present, or /pokemon birthday skip.':
-    ' Kiedy masz urodziny? /pokemon birthday 07-29 je zapisze, na imprezę i prezent, albo /pokemon birthday skip.',
-  ' When is your birthday? /pokemon birthday 07-29 saves it, for a party, and a present once your Bag opens, or /pokemon birthday skip.':
-    ' Kiedy masz urodziny? /pokemon birthday 07-29 je zapisze, na imprezę, a gdy otworzy się Plecak, także na prezent, albo /pokemon birthday skip.',
+  '🎂 When is your birthday? /pokemon birthday 07-29 saves it, for a party and a present, or /pokemon birthday skip.':
+    '🎂 Kiedy masz urodziny? /pokemon birthday 07-29 je zapisze, na imprezę i prezent, albo /pokemon birthday skip.',
+  '🎂 When is your birthday? /pokemon birthday 07-29 saves it, for a party, and a present once your Bag opens, or /pokemon birthday skip.':
+    '🎂 Kiedy masz urodziny? /pokemon birthday 07-29 je zapisze, na imprezę, a gdy otworzy się Plecak, także na prezent, albo /pokemon birthday skip.',
   "{name}'s meters are its food and its happiness: /pokemon feed and /pokemon pet fill them. Keep both up and it stays happy.":
     '{name} ma dwa wskaźniki, jedzenie i radość: /pokemon feed i /pokemon pet je napełniają. Trzymaj oba wysoko, a będzie szczęśliwy.',
   '{name} is fed and petted for you, up to a berry and a pet short of full. The last berry and pet are yours to give: click it, or the berry by its meters, to top it off.':
@@ -189,6 +189,7 @@ export const PL_REST = {
   'Wakes a fainted mon at once with all its HP': 'Od razu cuci omdlałego mona z pełnym HP',
   'Grown in your garden. The next feed uses one, and it fills twice as much as a berry tossed from nowhere':
     'Wyhodowana w Twoim ogrodzie. Następne karmienie zużywa jedną, a syci dwa razy bardziej niż jagoda rzucona znikąd',
+  "{from}'s TM. Teaches {move} to a mon that doesn't know it yet": (v) => 'TM ' + (v.from === 'Mr. Psychic' ? 'Pana Psychica' : v.from) + '. Uczy mona ruchu ' + v.move + ', jeśli jeszcze go nie zna',
   "Leader {leader}'s TM. Teaches {move} to a mon that doesn't know it yet": (v) => 'TM ' + ofWhom(leaderTitled(v.leader)) + '. Uczy mona ruchu ' + v.move + ', jeśli jeszcze go nie zna',
   'Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.':
     'Twój Plecak jest pusty. Przedmioty pojawiają się ze złapań, naprawionych Bugów, wyklutych jajek i odblokowań Karty Trenera.',
@@ -216,6 +217,13 @@ export const PL_REST = {
   'at 30 species caught': 'przy 30 złapanych gatunkach',
   'at 50 species caught': 'przy 50 złapanych gatunkach',
   'from the Rocket Hideout': 'z Kryjówki Zespołu R',
+  'Lights Rock Tunnel on the way to Erika\'s gym, and at caves brings more of their own mons': 'Oświetla Rock Tunnel w drodze do Sali Eriki, a w jaskiniach sprowadza więcej ich własnych monów',
+  'Lets you board the S.S. Anne at Vermilion Harbor, where your rival waits on its day': 'Wpuszcza Cię na pokład S.S. Anne w Vermilion Harbor, gdzie w jej dniu czeka Twój rywal',
+  'Clears the tree before Lt. Surge\'s gym, and once a day of work, at a place with grass, your mon cuts down a bush and finds an item behind it': 'Ścina drzewko przed Salą Lt. Surge\'a, a raz na dzień pracy, w miejscu z trawą, Twój mon ścina krzak i znajduje za nim przedmiot',
+  'Opens Blaine\'s gym on Cinnabar Island': 'Otwiera Salę Blaine\'a na Cinnabar Island',
+  'from Bill': 'od Billa',
+  'from the S.S. Anne\'s captain': 'od kapitana S.S. Anne',
+  'from Cinnabar Mansion': 'z Cinnabar Mansion',
   'Master Ball from Silph Co.': 'Master Ball od Silph Co.',
   'Master Ball with the Hall of Fame': 'Master Ball z Hall of Fame',
   'a bite one time in three, mostly a Magikarp': 'branie co trzeci raz, głównie Magikarp',

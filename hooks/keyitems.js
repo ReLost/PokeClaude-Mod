@@ -4,6 +4,8 @@
 // The Bag shows the ones held, and the next to come. Cozy mode sets them aside, all but the
 // balls, as it does the routes most of them work at.
 
+import { isGiven } from './errands.js'
+import { gateRushed } from './gatewait.js'
 import { S } from './state.js'
 import { isWon } from './story.js'
 import { itemName, t } from './i18n.js'
@@ -36,7 +38,7 @@ export const ballsUsedOf = (saved) => (saved === 'used' ? 1 : Number.isInteger(s
 // The other key items, each with what earns it, said as when it comes, and what it does
 export const KEY_ITEMS = {
   surf: { name: 'HM Surf', earned: () => badges() >= 5, when: 'with the fifth badge', does: 'At places with water, more of their own mons, and now and then a Lapras' },
-  flash: { name: 'HM Flash', earned: () => S.caughtCount >= 10, when: 'at 10 species caught', does: 'At caves, more of their own mons' },
+  flash: { name: 'HM Flash', earned: () => S.caughtCount >= 10 || S.flashGift || gateRushed('erika'), when: () => (S.caughtCount < 10 && (S.flashGift || gateRushed('erika')) ? 'from Professor Oak' : 'at 10 species caught'), does: "Lights Rock Tunnel on the way to Erika's gym, and at caves brings more of their own mons" },
   itemfinder: { name: 'Itemfinder', earned: () => S.caughtCount >= 30, when: 'at 30 species caught', does: "Pickup finds something every 30 turns, not 50, and a place's own item one time in two" },
   repel: { name: 'Super Repel', earned: () => S.caughtCount >= 50, when: 'at 50 species caught', does: 'A wild mon of a species you have is passed over one time in two, so new ones come more' },
   safari: { name: 'Safari Pass', earned: () => badges() >= 5, when: 'with the fifth badge', does: "The Safari Zone's rarest mons come on its days" },
@@ -65,7 +67,14 @@ export const KEY_ITEMS = {
     },
   },
   scope: { name: 'Silph Scope', earned: () => isWon(S.story, 'hideout'), when: 'from the Rocket Hideout', does: 'Shows what the ghosts at the Pokémon Tower are' },
+  // The way to Lt. Surge: Bill's ticket for the S.S. Anne, its captain's HM Cut for the tree
+  // before the gym; past the ship, or past Blaine for the Secret Key, none is still to come
+  ticket: { name: 'S.S. Ticket', earned: () => isGiven(S.errands?.bill), passed: () => isWon(S.story, 'rival3'), when: 'from Bill', does: 'Lets you board the S.S. Anne at Vermilion Harbor, where your rival waits on its day' },
+  cut: { name: 'HM Cut', earned: () => isWon(S.story, 'rival3'), when: "from the S.S. Anne's captain", does: "Clears the tree before Lt. Surge's gym, and once a day of work, at a place with grass, your mon cuts down a bush and finds an item behind it" },
+  secretKey: { name: 'Secret Key', earned: () => isGiven(S.errands?.secretKey), passed: () => Boolean(S.gyms.blaine), when: 'from Cinnabar Mansion', does: "Opens Blaine's gym on Cinnabar Island" },
 }
+// When a key item comes, in words, as its when says it, or a when that depends on how it came
+export const whenOf = (item) => (typeof item.when === 'function' ? item.when() : item.when)
 // A key item held and at work, never in Cozy mode
 export const hasKey = (key) => !S.cozy && KEY_ITEMS[key].earned()
 
@@ -88,6 +97,6 @@ export function keyItemsComing() {
     ...(ball ? [ball.name + ' ' + t(ball.when)] : []),
     ...(isWon(S.story, 'silph') ? [] : [t('Master Ball from Silph Co.')]),
     ...(S.league.fame.length > 0 ? [] : [t('Master Ball with the Hall of Fame')]),
-    ...Object.values(KEY_ITEMS).filter((item) => !item.earned()).map((item) => itemName(item.name) + ' ' + t(item.when)),
+    ...Object.values(KEY_ITEMS).filter((item) => !item.earned() && !item.passed?.()).map((item) => itemName(item.name) + ' ' + t(whenOf(item))),
   ]
 }

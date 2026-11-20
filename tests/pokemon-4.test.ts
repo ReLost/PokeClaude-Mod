@@ -468,7 +468,7 @@ test('a claim another session took over brings no wild mon here', async ($, on) 
 })
 
 test('with no encounter gate yet, the first one is set five minutes out', async ($, on) => {
-  const saved: Record<string, any> = {}
+  const saved: Record<string, any> = { wildCaught: 1 }
   const { clock, toasts, read } = await working($, on, saved)
   await read()
   expect(saved.wildAt).toEqual({ at: HOUR + 5 * MINUTE, by: expect.any(String) })
@@ -476,6 +476,19 @@ test('with no encounter gate yet, the first one is set five minutes out', async 
   await read()
   await clock.advance(10000)
   expect(toasts.filter((text) => APPEARED.test(text))).toEqual([])
+})
+
+test('before the first wild catch, the first encounter comes a minute into the work, so the first longer turn brings it', async ($, on) => {
+  const saved: Record<string, any> = {}
+  const { clock, toasts, read } = await working($, on, saved)
+  await read()
+  expect(saved.wildAt).toEqual({ at: HOUR + MINUTE, by: expect.any(String) })
+  for (let k = 0; k < 4 && !toasts.some((text) => APPEARED.test(text)); k++) {
+    await clock.advance(30000)
+    await read()
+    await clock.advance(10000)
+  }
+  expect(toasts.filter((text) => APPEARED.test(text))).toHaveLength(1)
 })
 
 test('a subagent\'s tool calls don\'t check the encounter gate', async ($, on) => {

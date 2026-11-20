@@ -1,6 +1,8 @@
 // Loading a session: the save read in, the mon shown as the session settles, the party's
 // picks, and the theme's ink.
 
+import { gateWaitOf } from '../gatewait.js'
+import { caredOf } from './archiving.js'
 import { hintLegendAhead } from './legendnews.js'
 import { restOf, trailHere } from './legends.js'
 import { birdsOf } from './birds.js'
@@ -20,7 +22,7 @@ import { MOTIONS } from './blitting.js'
 import { logOnce } from './errors.js'
 import { loadCustom } from './fetching.js'
 import { loadTrainerName, welcomeAfresh } from './onboarding.js'
-import { oakNewsLoaded } from './guide.js'
+import { oakNewsLoaded, todayOpenOf } from './guide.js'
 import { applyMode } from './modes.js'
 import { loadTrainer, tellBagMoved, tellChallenges } from './trainerlevel.js'
 import { claimOpening } from './presents.js'
@@ -142,13 +144,14 @@ export async function loadSave($) {
   const birthday = await $.store.get('birthday')
   S.birthday = Array.isArray(birthday) && birthday.length === 2 ? birthday : null
   S.askBirthday = (await $.store.get('askBirthday')) === true && !S.birthday
+  S.cared = await caredOf($)
   // The picker starts at the birthday saved
   if (S.birthday) S.birthdayDraft = [...S.birthday]
   // The pane is on unless /pokemon pane or closing it by hand put the mon back in the band
   S.paneOn = (await $.store.get('pane')) !== false
   // Unfolded unless folded, so a new trainer sees the tabs' buttons without looking for the ⋯
   S.paneButtonsOpen = (await $.store.get('paneButtons')) !== false
-  S.todayOpen = (await $.store.get('todayOpen')) === true
+  S.todayOpen = todayOpenOf(await $.store.get('todayOpen'))
   S.dexTypesOpen = (await $.store.get('dexTypesOpen')) === true
   S.dexLegendsOpen = (await $.store.get('dexLegendsOpen')) === true
   S.dexShow = dexShowOf(await $.store.get('dexShow'))
@@ -206,6 +209,8 @@ export async function loadSave($) {
   // The legend's place the journey is at known, and Professor Oak's word of one it reaches
   // tomorrow, as a session starts late
   S.legendRest = restOf(await $.store.get('legendRest'))
+  S.gateWait = gateWaitOf(await $.store.get('gateWait'))
+  S.flashGift = (await $.store.get('flashGift')) === true
   S.birdsDue = birdsOf(await $.store.get('birdsDue'))
   await trailHere($).catch((err) => logOnce($, err))
   await hintLegendAhead($, (await $.store.get('dex')) ?? {}).catch((err) => logOnce($, err))

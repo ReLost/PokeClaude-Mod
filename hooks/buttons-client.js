@@ -11,7 +11,8 @@
 // With props.spread the buttons take even columns across the row, each centered in its own,
 // so they line up under a grid of as many cells; with props.end, the lines a long row wraps
 // into keep to the right. An entry with text and no key is words
-// between the buttons, bold or dim as it says, so a row of both is one Client. One with a
+// between the buttons, bold or dim as it says, so a row of both is one Client, and with a width
+// it keeps that many cells whatever its words, so what follows never shifts as they change. One with a
 // frame, a color, stands in a round frame of it. One with a short label shows that instead
 // while the region is too narrow for every full label on one line.
 
@@ -29,7 +30,7 @@ const LEADING_EMOJI = /^(\p{Extended_Pictographic}\uFE0F?)\s+(.+)$/su
 // draws an emoji a little wider than counted, whichever is wider, as cells.js's tipColumn has it
 const tipColumn = (tip, label) => Math.max(cellsOf(tip), cellsOf(label) + 1) + 2
 const rowCells = (buttons) =>
-  buttons.reduce((n, b) => n + cellsOf(b.text ?? b.label) + (b.text !== undefined || b.plain ? 0 : b.frame ? FRAMED_CELLS : BUTTON_CELLS), 0) + buttons.length - 1
+  buttons.reduce((n, b) => n + Math.max(cellsOf(b.text ?? b.label), b.width ?? 0) + (b.text !== undefined || b.plain ? 0 : b.frame ? FRAMED_CELLS : BUTTON_CELLS), 0) + buttons.length - 1
 
 export default function Buttons(props, surface) {
   const { Box, Button, Text } = surface.elements
@@ -42,8 +43,11 @@ export default function Buttons(props, surface) {
   const over = surface.state?.over ?? false
   const press = (key) => () => surface.post({ press: key })
   const roomy = surface.columns === 0 || rowCells(props.buttons) <= surface.columns
-  const buttons = props.buttons.map(({ key, tip, tipBelow, tipBefore, label: full, short, text, bold, frame, emojiOut, ...look }) => {
-    if (text !== undefined) return Text({ bold, dimColor: look.dimColor, children: [text] })
+  const buttons = props.buttons.map(({ key, tip, tipBelow, tipBefore, label: full, short, text, bold, frame, emojiOut, width, ...look }) => {
+    if (text !== undefined) {
+      const words = Text({ bold, dimColor: look.dimColor, children: [text] })
+      return width ? Box({ width, children: [words] }) : words
+    }
     const label = short && !roomy ? short : full
     const shown = over && tip ? [Text({ dimColor: true, children: [tip] })] : []
     const said = shown.length > 0 && !tipBelow && !tipBefore ? label + ' ' + tip : label

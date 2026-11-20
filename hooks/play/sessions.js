@@ -1,6 +1,7 @@
 // Sessions side by side: the records, the party, and the pick other sessions saved, read
 // back on a beat; the meters while Claude Code was closed; sleep shared with the mon.
 
+import { gateWaitOf } from '../gatewait.js'
 import { readCardOpen } from './cardpane.js'
 import { canShowBuddy } from '../buddy.js'
 import { OFF_AFTER_MS, TICK_MS } from '../constants.js'
@@ -45,7 +46,9 @@ import { loadTrip, tellFastTravel } from './routing.js'
 import { gymSwitched } from './gyms.js'
 import { maybeTeamVisit } from './teamvisits.js'
 import { maybeVisit } from './friending.js'
-import { oakInTurn, oakNewsOf } from './guide.js'
+import { firstSteps, oakInTurn, oakNewsOf, todayOpenOf } from './guide.js'
+import { caredOf } from './archiving.js'
+import { withSeen } from './tips.js'
 import { tellKeyItems } from './keynews.js'
 import { oakExplains } from './lore.js'
 import { bagOf } from '../items.js'
@@ -244,7 +247,7 @@ async function syncBonuses($) {
   S.mapOn = (await $.store.get('kantoMap')) === true
   // The Today strip's, the Pokédex's types', the map's legend's, and the Card tab's folds as any
   // session last left them
-  S.todayOpen = (await $.store.get('todayOpen')) === true
+  S.todayOpen = todayOpenOf(await $.store.get('todayOpen'))
   const typesOpen = (await $.store.get('dexTypesOpen')) === true
   const legendOpen = (await $.store.get('mapLegendOpen')) === true
   const legendsOpen = (await $.store.get('dexLegendsOpen')) === true
@@ -335,6 +338,15 @@ async function syncBonuses($) {
   S.legendDex = legendDexOf(await $.store.get('dex'))
   S.legendTrail = trailOf(await $.store.get('legendTrail'))
   S.legendRest = restOf(await $.store.get('legendRest'))
+  S.gateWait = gateWaitOf(await $.store.get('gateWait'))
+  S.flashGift = (await $.store.get('flashGift')) === true
+  // A pet, a feed, or a tab looked into in another session ticks a new trainer's first steps
+  // here, read only while some wait
+  if (firstSteps()) {
+    const cared = await caredOf($)
+    S.cared = { pet: S.cared.pet || cared.pet, feed: S.cared.feed || cared.feed }
+    S.tipsSeen = withSeen(await $.store.get('tipsSeen'))
+  }
   S.birdsDue = birdsOf(await $.store.get('birdsDue'))
   // Fast Travel opened, and key items earned, once the story, the errands, and the badges are
   // as saved

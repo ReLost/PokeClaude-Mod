@@ -6,7 +6,7 @@ import { errandsAhead, storyAhead } from './ahead.js'
 import { lootLines } from './story.js'
 import { rodText } from './fishing.js'
 import { keyItemsComing, keyItemsHeld } from './keyitems.js'
-import { GYMS, TM_ITEMS, tmItem, tmTeaches } from './gyms.js'
+import { GYMS, otherTmItems, TM_ITEMS, tmItem, tmTeaches } from './gyms.js'
 import { displayName } from './names.js'
 import { waitingWords } from './egg.js'
 import { S } from './state.js'
@@ -63,6 +63,7 @@ export const itemUse = (item) =>
     'Max Revive': t('Wakes a fainted mon at once with all its HP'),
     ...Object.fromEntries(BERRY_ITEMS.map((berry) => [berry, t('Grown in your garden. The next feed uses one, and it fills twice as much as a berry tossed from nowhere')])),
     ...Object.fromEntries(GYMS.map((gym) => [tmItem(gym), t("Leader {leader}'s TM. Teaches {move} to a mon that doesn't know it yet", { leader: gym.leader, move: tmTeaches(tmItem(gym)) })])),
+    ...Object.fromEntries(otherTmItems().map(({ item, from }) => [item, t("{from}'s TM. Teaches {move} to a mon that doesn't know it yet", { from, move: tmTeaches(item) })])),
   })[item] ?? t('Evolves {mons}', { mons: orList(evolvedBy(item)) })
 
 // The bag as saved, keeping only items it knows with a count above 0

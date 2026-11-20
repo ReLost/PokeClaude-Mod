@@ -73,7 +73,7 @@ test('choosing in a terminal rolls a look at once, and the tips name the command
   const saved: Record<string, any> = { ...NEW_SAVE }
   const { clock } = await startedWith($, on, saved, 0)
   expect(await run($, 'choose charmander')).toBe(
-    'Charmander is your partner! Raise it, and catch more to show them too. When is your birthday? /pokemon birthday 07-29 saves it, for a party, and a present once your Bag opens, or /pokemon birthday skip.',
+    'Charmander is your partner! Raise it, and catch more to show them too. 🎂 When is your birthday? /pokemon birthday 07-29 saves it, for a party, and a present once your Bag opens, or /pokemon birthday skip.',
   )
   expect(saved.trainerLook).toEqual(expect.objectContaining({ build: expect.any(String) }))
   await clock.advance(1000)
@@ -219,6 +219,83 @@ test('/pokemon today tells the day at a glance and the next Trainer level', asyn
   expect(today[0]).toBe('Today:')
   expect(today.join('\n')).toContain('⭐ Lv. 2 with your first wild catch')
   expect(today.join('\n')).toContain('Wild mons turn up while Claude works: catch one')
+})
+
+test('a new trainer\'s first steps stand on Today, each ticked as done, till all three are', async ($, on) => {
+  const saved: Record<string, any> = { ...NEW_SAVE, stats: { pidgey: { xp: 125, caught: true, nickname: 'Pip' } }, mon: 'pidgey', guided: true, tutorial: true, pets: 1 }
+  await startedWith($, on, saved, 0)
+  const today = async () => (await run($, 'today')).split('\n')
+  const again = () => $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+  expect((await today())[1]).toContain('👣 0/3')
+  // A pet alone leaves the care step open, a berry still to give
+  expect(await today()).toEqual(expect.arrayContaining(['👣 First steps:', '  ○ Pet Pip and give it a berry', '  ○ Catch your first wild mon', '  ○ Open the Pokédex and look at your mons']))
+  // The steps say what the Lv. 2 hint would, so it waits
+  expect((await today()).join('\n')).not.toContain('Wild mons turn up while Claude works')
+  saved.feeds = 1
+  await again()
+  expect(await today()).toContain('  ✓ Pet Pip and give it a berry')
+  expect((await today())[1]).toContain('👣 1/3')
+  // All three done, the steps are gone
+  // The Pokédex's first look had, as /pokemon dex has it in a terminal
+  Object.assign(saved, { wildCaught: 1, trainerLevel: 2 })
+  await again()
+  expect((await today())[1]).toContain('👣 2/3')
+  expect(await run($, 'dex')).toMatch(/^💡 The Pokédex/)
+  await again()
+  expect((await today()).join('\n')).not.toContain('👣')
+})
+
+test('a feed in another session ticks the first steps here within moments', async ($, on) => {
+  const saved: Record<string, any> = { ...NEW_SAVE, stats: { pidgey: { xp: 125, caught: true } }, mon: 'pidgey', guided: true, tutorial: true, pets: 1 }
+  const { clock } = await startedWith($, on, saved, 0)
+  expect(await run($, 'today')).toContain('  ○ Pet Pidgey and give it a berry')
+  saved.feeds = 1
+  await clock.advance(11000)
+  expect(await run($, 'today')).toContain('  ✓ Pet Pidgey and give it a berry')
+})
+
+test('choosing a partner with the Pokédex open already says nothing of today\'s place', async ($, on) => {
+  const toasts = toastsOf(on)
+  const { clock } = await startedWith($, on, { ...NEW_SAVE, mode: 'free', showAll: true }, 0)
+  await run($, 'choose charmander')
+  await clock.advance(1000)
+  expect(toasts.filter((t) => t.includes('Today you work by'))).toEqual([])
+})
+
+test('the birthday answered or skipped brings a new trainer\'s first wild mon at once', async ($, on) => {
+  const toasts = toastsOf(on)
+  const saved: Record<string, any> = { ...NEW_SAVE }
+  const { clock } = await startedWith($, on, saved, 0)
+  await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await run($, 'choose charmander')
+  // The scene drawn, as it is long before anyone answers
+  await clock.advance(1000)
+  expect(saved.askBirthday).toBe(true)
+  expect(await run($, 'birthday skip')).toBe('No birthday then. /pokemon birthday 07-29 saves one any time.')
+  await clock.advance(10000)
+  expect(toasts.filter((t) => /^A wild .+ appeared!/.test(t))).toHaveLength(1)
+})
+
+test('a birthday answered past the first wild catch brings no wild mon of its own', async ($, on) => {
+  const toasts = toastsOf(on)
+  const saved: Record<string, any> = { ...NEW_SAVE, stats: { pidgey: { xp: 125, caught: true } }, mon: 'pidgey', wildCaught: 1, askBirthday: true }
+  const { clock } = await startedWith($, on, saved, 0)
+  await $.ui.mount({ ...BAND, surface: 'terminal' })
+  // The scene drawn, so a wild mon would have room
+  await clock.advance(1000)
+  await run($, 'birthday 07-29')
+  await clock.advance(10000)
+  expect(toasts.filter((t) => /^A wild .+ appeared!/.test(t))).toEqual([])
+})
+
+test('first steps are for a save the guide started', async ($, on) => {
+  await startedWith($, on, { ...NEW_SAVE, stats: { pidgey: { xp: 125, caught: true } }, mon: 'pidgey', tutorial: true }, 0)
+  expect(await run($, 'today')).not.toContain('👣')
+})
+
+test('first steps wait out Cozy mode, whose autos care for the mon', async ($, on) => {
+  await startedWith($, on, { ...NEW_SAVE, mode: 'cozy', stats: { pidgey: { xp: 125, caught: true } }, mon: 'pidgey', guided: true, tutorial: true }, 0)
+  expect(await run($, 'today')).not.toContain('👣')
 })
 
 test("/pokemon settings lines its values up past the longest, and marks what's locked and the desktop's own", async ($, on) => {

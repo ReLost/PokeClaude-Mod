@@ -72,7 +72,14 @@ export async function markReached($, level) {
 
 // The day a thing the save counts without dates happened, written once a day at most: the first
 // one is kept for good, and the last moves on
+// Whether the save has ever petted a mon and fed one, as its counts have it
+export async function caredOf($) {
+  return { pet: Number(await $.store.get('pets')) > 0, feed: Number(await $.store.get('feeds')) > 0 }
+}
+
 export async function markDay($, what) {
+  // A pet or a feed, every one marked here, kept as done ever for a new trainer's first steps
+  if (what in S.cared) S.cared = { ...S.cared, [what]: true }
   const day = dayKey(S.nowMs)
   const seen = what + ':' + day
   if (S.marked.has(seen)) return

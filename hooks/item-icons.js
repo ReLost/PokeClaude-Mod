@@ -2,7 +2,7 @@
 // the gyms' TMs, and the fishing rods, which have none there, drawn here in their style.
 
 import { stamp } from './art.js'
-import { GYMS, tmItem } from './gyms.js'
+import { GYMS, tmItem, otherTmItems } from './gyms.js'
 import { ITEM_ART } from './items-art.js'
 import { ballNamed } from './keyitems.js'
 import { stampsSvg } from './paint.js'
@@ -34,7 +34,7 @@ const LINK_CABLE = {
 // A TM: a disc with a hole, a shine at its top left and a shade at its bottom right, in the
 // color of its leader's type
 const TM_SIZE = 17
-const TM_TINTS = { Rock: 0xb8a058, Water: 0x5890e8, Electric: 0xf0c830, Grass: 0x68c050, Poison: 0xa058c0, Psychic: 0xf06898, Fire: 0xf07830, Ground: 0xc89850 }
+const TM_TINTS = { Normal: 0xc8c0a8, Rock: 0xb8a058, Water: 0x5890e8, Electric: 0xf0c830, Grass: 0x68c050, Poison: 0xa058c0, Psychic: 0xf06898, Fire: 0xf07830, Ground: 0xc89850 }
 function tmIcon(type) {
   const middle = (TM_SIZE - 1) / 2
   const pixel = (x, y) => {
@@ -411,6 +411,28 @@ function legendRadar() {
 }
 const LEGEND_RADAR = legendRadar()
 
+// Bill's S.S. Ticket: a cream ticket under a blue band with the line's white mark, its words in
+// grey and a red tear line
+const SS_TICKET = {
+  rows: [
+    '................', '................', '................', '.oooooooooooooo.',
+    '.oBBBBBBBBBBBBo.', '.oBwwBBBBBBBBBo.', '.oBBBBBBBBBBBBo.', '.owwwwwwwwwwwwo.',
+    '.owkkkkwwwwRwwo.', '.owwwwwwwwwRwwo.', '.owkkkwwwwwRwwo.', '.owwwwwwwwwRwwo.',
+    '.oooooooooooooo.', '................', '................', '................',
+  ],
+  colors: { o: O, B: 0x3a68c0, w: 0xf4f0e0, k: 0x8a8a9a, R: 0xd03030 },
+}
+// The Secret Key: a golden key, its ring on the left, its shaft and teeth to the right
+const SECRET_KEY = {
+  rows: [
+    '................', '................', '................', '..oooo..........',
+    '.oYYYYo.........', 'oYYooYYo........', 'oYo..oYoooooooo.', 'oYo..oYYYYYYYYo.',
+    'oYYooYYoooYoYoo.', '.oYYYYo..oYoYo..', '..oooo....o.o...', '................',
+    '................', '................', '................', '................',
+  ],
+  colors: { o: O, Y: 0xe8c040 },
+}
+
 const ITEM_ICONS = {
   ...ITEM_ART,
   'Link Cable': LINK_CABLE,
@@ -420,6 +442,9 @@ const ITEM_ICONS = {
   'Master Ball': master,
   'HM Surf': tmIcon('Water'),
   'HM Flash': tmIcon('Electric'),
+  'HM Cut': tmIcon('Normal'),
+  'S.S. Ticket': SS_TICKET,
+  'Secret Key': SECRET_KEY,
   Itemfinder: ITEMFINDER,
   'Super Repel': REPEL,
   'Safari Pass': SAFARI_PASS,
@@ -431,6 +456,7 @@ const ITEM_ICONS = {
   'Old Amber': lit(OLD_AMBER, 'A'),
   ...BERRY_ICONS,
   ...Object.fromEntries(GYMS.map((gym) => [tmItem(gym), tmIcon(gym.type)])),
+  ...Object.fromEntries(otherTmItems().map(({ item, type }) => [item, tmIcon(type)])),
 }
 
 // An item's picture's size in pixels, [width, height]

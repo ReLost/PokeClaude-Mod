@@ -36,7 +36,7 @@ test('the Pokédex keeps the story of the first catch, and its entry tells it', 
 })
 
 test('a Porygon brought by a new skill keeps, once caught, the skill, the project, and the prompt', async ($, hooks) => {
-  const saved: Record<string, any> = { journal: [] }
+  const saved: Record<string, any> = { wildCaught: 1, journal: [] }
   const { toasts, clock, read } = await working($, hooks, saved)
   await $.turn.start({ text: 'Add a Czech locale', turnId: 't2' })
   await $.tool.call({ tool: 'Skill', skill: 'translate' })

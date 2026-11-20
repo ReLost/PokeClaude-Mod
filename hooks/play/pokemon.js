@@ -43,7 +43,8 @@ import { fleeWild, throwBall } from './battling.js'
 import { chainFled } from './chaining.js'
 import { MOTIONS } from './blitting.js'
 import { anniversaryCommand, metCommand } from './anniversary.js'
-import { buddyCare, buddyCommand, PET_LINES, playCommand, removeBuddies } from './buddying.js'
+import { buddyCare, buddyCommand, playCommand, removeBuddies } from './buddying.js'
+import { petLineFor, sleepPetLine } from '../petlines.js'
 import { logOnce } from './errors.js'
 import { oakExplains, oakTellsMode } from './lore.js'
 import { evolveCommand, stopEvolution } from './evolving.js'
@@ -604,7 +605,7 @@ export async function petMon($, upTo = null) {
   pet()
   const tricks = tricksOf(S.mon)
   if (!sleeping && tricks.length > 0 && Math.random() < 1 / TRICK_ODDS) startTrick(tricks[Math.floor(Math.random() * tricks.length)], S.tick + PET_TICKS)
-  const line = nameOf(S.mon) + ' ' + t(sleeping ? 'smiles in its sleep' : PET_LINES[Math.floor(Math.random() * PET_LINES.length)]) + ' ♥'
+  const line = nameOf(S.mon) + ' ' + t(sleeping ? sleepPetLine() : petLineFor(S.mon)) + ' ♥'
   if (happiest) return { text: line + ' ' + t('{name} is already as happy as can be.', { name: nameOf(S.mon) }) }
   S.pettingFills = S.mon
   S.pettingUpTo = upTo

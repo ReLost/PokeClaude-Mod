@@ -6,6 +6,15 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.90.0',
+    items: [
+      "As in FireRed, the gym leaders wait on more than a strong mon: Team Rocket driven out of Mt. Moon for Misty, HM Cut from the S.S. Anne's captain for Lt. Surge, HM Flash for Erika, the Poké Flute for Koga, Silph Co. freed for Sabrina, and the Secret Key from Cinnabar Mansion for Blaine, each shut door with a riddle of why, Professor Oak's hint of who and where, and a week of waiting bringing it to you.",
+      "A gentler start for a new trainer: the first wild mon is a plain one of the place, your birthday answered or skipped right after your partner brings that first wild mon at once, his last word says what happens while Claude works, the Today strip starts unfolded on your first steps till they're done or you fold it, and the line saying the app is busy stands out in bold.",
+      "Petting your mon brings far more reactions, some of them its types' own, and some only Pikachu, Snorlax, Magikarp, Gengar, and other favorites have.",
+      "Bill, past Nugget Bridge, hands over the S.S. Ticket, your rival's S.S. Anne stop gives HM Cut, which finds an item behind a bush once a day of work at a grassy place, and Mr. Psychic in Saffron gives TM29 Psychic.",
+    ],
+  },
+  {
     version: '0.89.6',
     items: [
       "Your first wild mon caught brings Trainer Lv. 2 at once, with the Box and the Pokédex, and the Party outside Cozy mode, instead of the turns going by.",

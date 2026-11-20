@@ -2,6 +2,7 @@ import { test, expect } from '../tests/kit.ts'
 import { nodesOf, propsOf, run, startedWith as startedInTerminal } from '../tests/helpers.ts'
 import { clientIn, mount, startedWith, textOf } from '../tests/desktop.ts'
 import { DEX } from './dex.js'
+import { dayKey } from './journal.js'
 import { stillSvg } from './paint.js'
 
 // In Free and Cozy mode the partner may be any gen 1 mon: under the three starters the welcome
@@ -53,6 +54,14 @@ test('a partner another session chose ends the welcome here too, so no second pa
   expect(nodesOf(await view.drawn()).some((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'starters')).toBe(false)
   expect(await run($, 'choose charmander')).toBe('You chose your partner already. /pokemon box lists your mons.')
   expect(Object.keys(saved.stats)).toEqual(['bulbasaur'])
+})
+
+test("the journey begins as the partner is chosen, today's place and its scenery there from the start", async ($, on) => {
+  const saved: Record<string, any> = { mode: 'trainer', mon: null, stats: null }
+  await startedInTerminal($, on, saved, 3600 * 1000)
+  expect(saved.route).toBeUndefined()
+  expect(await run($, 'choose bulbasaur')).toContain('Bulbasaur is your partner!')
+  expect(saved.route).toMatchObject({ index: 0, day: dayKey(3600 * 1000) })
 })
 
 test("Free mode's welcome lists every mon under the starters, a page at a time, and the one clicked, framed, is chosen by its button", async ($, on) => {

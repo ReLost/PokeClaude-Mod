@@ -43,6 +43,10 @@ const NPCS = {
     ],
     colors: { h: 0x2a2a6a, s: 0xe7b98e, A: 0x303038, W: 0xd03030, B: 0x5a5a68 },
   },
+  // Bill: brown hair, a blue shirt over a white one, khaki trousers
+  bill: { rowsOf: 'ace', colors: { h: 0x7a4a2a, s: 0xf0c8a0, A: 0x3a68c0, W: 0xf0f0f0, B: 0xa08a5a } },
+  // Mr. Psychic: black hair, a purple robe over a pale lilac one, dark purple trousers
+  psychic: { rowsOf: 'ace', colors: { h: 0x1a1a24, s: 0xe7b98e, A: 0x6a3aa0, W: 0xd8c0f0, B: 0x3a2a5a } },
   officer: {
     rows: [
       '..CCCCCCCC..', '.CCCCYYCCCC.', 'CCCCCCCCCCCC', '.hhssssssh..', 'hhskssssksh.', 'hhssssssssh.', 'hh.sssmss.h.', '....ssss....',
@@ -100,6 +104,9 @@ const NPCS = {
     colors: { H: 0x6a3a2a, h: 0x3a2a1a, s: 0xe7b98e, M: 0x3a2a1a, A: 0x7a4a9a, W: 0xf4f4f4, R: 0xd03030 },
   },
 }
+
+// The people drawn in another's shape, in their own colors
+for (const npc of Object.values(NPCS)) if (npc.rowsOf) npc.rows = NPCS[npc.rowsOf].rows
 
 export const NPC_SIZE = LEADER_SIZE
 

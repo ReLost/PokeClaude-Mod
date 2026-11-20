@@ -54,7 +54,7 @@ import { inTerminal, readSurfaces, seenOn } from './surface.js'
 import { checkTrainer } from './play/trainerlevel.js'
 import { pokemonCommand } from './play/pokemon.js'
 import { clientFaulted, retryClients, pressButton, isField, sendField } from './play/buttons.js'
-import { pickUp } from './play/bag.js'
+import { cutBush, pickUp } from './play/bag.js'
 import { dropEvolution } from './play/evolving.js'
 import { registerTabs } from './play/tabs.js'
 import { tick } from './play/ticking.js'
@@ -280,6 +280,7 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await questEvent($, 'turn', failed ? 'failed' : null)
   await errandEvent($, 'turn', e.durationMs ?? 0)
   await pickUp($, Number(S.turnsTotal) || 0).catch((err) => logOnce($, err))
+  await cutBush($).catch((err) => logOnce($, err))
   await teachMoves($, calls).catch((err) => logOnce($, err))
   await announceUnlocks($).catch((err) => logOnce($, err))
 }

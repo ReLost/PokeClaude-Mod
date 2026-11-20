@@ -8,12 +8,13 @@ import { S } from '../state.js'
 import { busyTabRows } from './buttons.js'
 import { isOpen, levelWords, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, MAP_PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, panesChanged } from './panes.js'
-import { markSeen } from './tips.js'
+import { DEX_OPENED, markSeen } from './tips.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { GYMS, tmItem } from '../gyms.js'
 import { displayName } from '../names.js'
+import { nameOf } from '../records.js'
 import { andList } from '../texts.js'
-import { keyNews, keyNewsOf } from './keynews.js'
+import { keyNews, keyNewsOf, the as theKeyItem } from './keynews.js'
 import { withArticle } from './bag.js'
 import { loreOf } from './lore.js'
 import { LEGEND_AHEAD, legendAheadOf } from './legendnews.js'
@@ -77,7 +78,7 @@ function storyNewsOf(key) {
   const gifts = [
     ...(reward.mon ? [t('{into} at Lv. {level}', { into: displayName(reward.mon), level: reward.level })] : []),
     ...(reward.items ?? []).map((item) => t('{an}', { an: withArticle(item), item: itemName(item) })),
-    ...(reward.key && !apart ? [t('the {item}', { item: itemName(reward.key.name) })] : []),
+    ...(reward.key && !apart ? [theKeyItem(reward.key.name)] : []),
   ]
   const bagged = (reward.items?.length ?? 0) + (reward.key ? 1 : 0)
   const says =
@@ -96,7 +97,7 @@ function badgeNewsOf(key, count) {
     show: { key: 'open-gyms', label: '🏟 Open the Gyms' },
     says:
       t(S.gyms[key]?.tm === false ? 'The {badge} Badge is yours, and its {tm} waits for your Bag to open!' : 'The {badge} Badge is yours, and with it {tm}!', { badge: gym.badge, tm: tmItem(gym) }) +
-      t(all ? ' All eight badges: the Indigo Plateau waits for you.' : ' The next gym opens once a mon of yours is strong enough.'),
+      t(all ? ' All eight badges: the Indigo Plateau waits for you.' : ' The next gym opens once a mon of yours is strong enough and its way is open.'),
   }
 }
 const FAME = { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'You are the Champion! Your team entered the Hall of Fame, a laurel crowns your Trainer emblem, and a Master Ball is yours.' }
@@ -479,6 +480,28 @@ export function earlyGoal() {
   const step = nextUnlock()
   return step ? '⭐ ' + unlockWords(step) : null
 }
+// A new trainer's first steps, each with whether it's done: the partner petted and fed, a wild
+// mon caught, the Pokédex looked into; null once all are, for a save from before the guide, and
+// in Cozy mode, whose autos care for the mon
+export function firstSteps() {
+  if (!S.guided || S.cozy) return null
+  const steps = [
+    [S.cared.pet && S.cared.feed, t('Pet {name} and give it a berry', { name: nameOf(S.mon) })],
+    [S.trainerLevel >= 2, t('Catch your first wild mon')],
+    [dexLooked(), t('Open the Pokédex and look at your mons')],
+  ]
+  return steps.every(([done]) => done) ? null : steps
+}
+// The Pokédex looked into: its tab opened, as panes.js marks it, or its first look had, as a
+// terminal's /pokemon dex has it
+const dexLooked = () => S.tipsSeen.includes(DEX_OPENED) || S.tipsSeen.includes('tab-' + DEX_PANE_ID)
+// Whether the Today strip shows its lines: as folded or unfolded by hand, saved as todayOpen,
+// or, never touched, unfolded while a new trainer's first steps wait, so they are seen first
+export const todayOpenOf = (saved) => (typeof saved === 'boolean' ? saved : null)
+export const todayUnfolded = (open = S.todayOpen, steps = firstSteps()) => open ?? steps !== null
+// The steps as the strip's bit, like "👣 1/3", and as the lines behind it
+export const firstStepsBit = (steps) => '👣 ' + steps.filter(([done]) => done).length + '/' + steps.length
+export const firstStepsLines = (steps) => ['👣 ' + t('First steps:'), ...steps.map(([done, words]) => (done ? '  ✓ ' : '  ○ ') + words)]
 const EARLY_XP = 'Trainer XP comes from the turns Claude answers, catches, levels, evolutions, Eggs hatched, pets and feeds, badges, and the story.'
 // What brings the early goal on: at Lv. 1 the first wild catch, after it the XP
 export const earlyHint = () => (S.trainerLevel === 1 ? t('Wild mons turn up while Claude works: catch one, and Lv. 2 opens at once. Trainer XP takes you on from there.') : t(EARLY_XP))

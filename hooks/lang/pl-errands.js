@@ -23,6 +23,16 @@ export const PL_ERRANDS = {
   'Cerulean girl': 'Dziewczynka z Cerulean',
   'Trainer on Nugget Bridge': 'Trener na Nugget Bridge',
   'Officer Jenny': 'Oficer Jenny',
+  'Scientist in Cinnabar Mansion': 'Naukowiec z Cinnabar Mansion',
+  'Mr. Psychic': 'Pan Psychic',
+  'after your rival on Nugget Bridge': 'po Twoim rywalu na Nugget Bridge',
+  'once Silph Co. is freed': 'gdy Silph Co. zostanie uwolnione',
+  'Hiya! I\'m a Pokémon! ...No, wait, I\'m Bill! An experiment went wrong and mixed me up with a Clefairy. Could you run my Cell Separation System? ...There, I\'m me again!': 'Hej! Jestem Pokémonem! ...Nie, chwila, jestem Bill! Eksperyment się nie udał i pomieszał mnie z Clefairy. Uruchomisz mój System Rozdzielania Komórek? ...Proszę, znowu jestem sobą!',
+  'Thanks a bunch! Take this S.S. Ticket: the S.S. Anne is in Vermilion Harbor, and its captain is a friend of mine.': 'Wielkie dzięki! Weź ten S.S. Ticket: S.S. Anne stoi w Vermilion Harbor, a jej kapitan to mój przyjaciel.',
+  'This burnt-out mansion was a lab once. Look what I found in the rubble: the Secret Key to Blaine\'s gym!': 'Ta spalona rezydencja była kiedyś laboratorium. Zobacz, co znalazłem w gruzach: Secret Key do Sali Blaine\'a!',
+  'Take it to Blaine. He locks himself in to think up quizzes, they say.': 'Zanieś go Blaine\'owi. Podobno zamyka się, żeby wymyślać quizy.',
+  '...I knew you would come. I saw it in a dream: the one who freed Saffron from Team Rocket.': '...Wiedziałem, że przyjdziesz. Widziałem to we śnie: osobę, która uwolniła Saffron od Zespołu R.',
+  'Take this TM29 Psychic. My mind told me you would need it.': 'Weź ten TM29 Psychic. Mój umysł podpowiedział mi, że będzie Ci potrzebny.',
   '{who} at {place}': '{who}, {place}',
 
   // What they ask, with the count so far

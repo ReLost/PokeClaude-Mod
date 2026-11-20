@@ -4,9 +4,11 @@
 
 import { displayName } from '../names.js'
 import { ERRANDS, errandsAfter, errandsOf, errandToMeet, FOSSILS, fossilsIn, isClaim, isFinished, isPicking, pickHint, pickLabel, rewardsOf, rewardWords, pickNamed, pickShort, picksWords, runningErrands, taskLine } from '../errands.js'
-import { bagOf } from '../items.js'
+import { bagOf, ITEMS } from '../items.js'
+import { storyPlaces } from '../gates.js'
+import { tellKeyItems } from './keynews.js'
 import { dayKey } from '../journal.js'
-import { placesToday, ROUTES } from '../routes.js'
+import { ROUTES } from '../routes.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { backUp } from '../backups.js'
@@ -82,10 +84,11 @@ async function moveErrands($, event, detail) {
   const meets = meeting && !errands[meeting.key]
   if (meeting && !meets) for (const fossil of meeting.record.took ?? []) await giveItem($, fossil, t('back from the Cinnabar Lab'), true)
   if (meets) errands = { ...errands, [meeting.key]: meeting.record }
-  if (JSON.stringify(errands) === JSON.stringify(saved)) return
   // Gifts given as they are met are marked given before they give, so no other session gives
   // them twice; one of the Bag's waits for the Bag to open. A task's reward waits for your Take.
+  // One with no task met but not given yet, as debug's /pokemon errand leaves it, is given too.
   const giving = runningErrands(errands).filter((key) => isFinished(key, errands[key]) && !ERRANDS[key].picks && !ERRANDS[key].trade && !isClaim(key) && (ERRANDS[key].opens !== 'bag' || isOpen('bag')))
+  if (JSON.stringify(errands) === JSON.stringify(saved) && giving.length === 0) return
   for (const key of giving) errands = withGiven(errands, key)
   const wanted = errands
   errands = await saveChanges($, saved, errands)
@@ -129,11 +132,12 @@ async function saveChanges($, base, ours) {
 // The errand to meet at today's places, the journey's or a trip's, if any, as { key, record }:
 // the Lab takes the fossils in the bag as last saved, and is met only with some it took
 async function meetErrand($) {
-  const places = placesToday()
+  // Today's, and those a gym's gate waited on too long brings to you
+  const places = storyPlaces()
   if (places.length === 0) return null
   const bag = bagOf(await $.store.get('bag'))
   const errands = errandsOf(await $.store.get('errands'))
-  const key = places.map((place) => errandToMeet(errands, place.name, isOpen, bag)).find(Boolean)
+  const key = places.map((place) => errandToMeet(errands, place, isOpen, bag)).find(Boolean)
   if (!key) return null
   if (!ERRANDS[key].again) return { key, record: { met: S.nowMs, done: 0 } }
   const took = []
@@ -173,8 +177,14 @@ async function giveFor($, key, record, errands) {
     for (const fossil of record.took ?? []) came.push(await giveMon($, errand, FOSSILS[fossil], t('Revived from the {fossil} at the Cinnabar Lab', { fossil: itemName(fossil) })))
     return came
   }
+  // A key item, as Bill's ticket, held once given, told as it comes
+  if (errand.key) {
+    toast($, t('💬 {who}: “{words}”', { who: whoAt(errand), words: thanks }))
+    await tellKeyItems($)
+    return [thanks]
+  }
   const gift = errand.gives(errands)
-  if (!FOSSILS[gift]) return [await giveMon($, errand, gift)]
+  if (!ITEMS.includes(gift)) return [await giveMon($, errand, gift)]
   toast($, t('💬 {who}: “{words}”', { who: whoAt(errand), words: t(errand.thanks, errand.vars) }))
   await giveItem($, gift, t('from {who}', { who: t(errand.who) }), true)
   return [t('You took the {item}.', { item: itemName(gift) })]

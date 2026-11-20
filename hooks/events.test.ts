@@ -67,7 +67,7 @@ test('a session that starts during an event says so once, and /pokemon event tel
 // Minutes of the scene, played tick by tick, take close to the kit's 30 s on a busy machine
 test('a nearly full context brings a sleeping Snorlax, which only a compact or the Poké Flute wakes', { timeoutMs: 90000 }, async ($, hooks) => {
   hooks('session.usage', () => ({ value: { startedAt: 0, context: { window: 1000, tokens: 960, percent: 96 }, rateLimits: [] } }))
-  const saved: Record<string, any> = { bag: { 'Poké Flute': 1 } }
+  const saved: Record<string, any> = { wildCaught: 1, bag: { 'Poké Flute': 1 } }
   const { toasts, clock, read } = await working($, hooks, saved)
   await clock.advance(6000)
   await read()
@@ -88,7 +88,7 @@ test('a nearly full context brings a sleeping Snorlax, which only a compact or t
 
 test("Mew due waits out the legends' rest another session saved, read as saved, and comes once it's over", async ($, hooks) => {
   hooks('turn.complete', () => ({ text: '' }))
-  const saved: Record<string, any> = { turnsTotal: 1500, mewAt: 1500 }
+  const saved: Record<string, any> = { wildCaught: 1, turnsTotal: 1500, mewAt: 1500 }
   const { toasts, clock, read } = await working($, hooks, saved)
   const mew = () => toasts.filter((t) => t.startsWith('⚡ A legendary Mew'))
   // Another session's legend came as this one started, its rest saved
@@ -104,7 +104,7 @@ test("Mew due waits out the legends' rest another session saved, read as saved, 
 
 test("in Cozy mode, with no journey, the calendar's days count the legends' rest down, so Mew still comes", async ($, hooks) => {
   hooks('turn.complete', () => ({ text: '' }))
-  const saved: Record<string, any> = { mode: 'cozy', mon: 'pikachu', stats: { pikachu: { xp: 8000, caught: true } }, turnsTotal: 1499, legendRest: { left: 1, counted: '1969-12-31' } }
+  const saved: Record<string, any> = { wildCaught: 1, mode: 'cozy', mon: 'pikachu', stats: { pikachu: { xp: 8000, caught: true } }, turnsTotal: 1499, legendRest: { left: 1, counted: '1969-12-31' } }
   const { toasts, clock, read } = await working($, hooks, saved)
   await $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 1000, isAborted: false, reason: 'answer' })
   expect(saved.legendRest.left).toBe(0)
@@ -116,7 +116,7 @@ test("in Cozy mode, with no journey, the calendar's days count the legends' rest
 
 test('the 1500th answered turn brings Mew', async ($, hooks) => {
   hooks('turn.complete', () => ({ text: '' }))
-  const saved: Record<string, any> = { turnsTotal: 1499 }
+  const saved: Record<string, any> = { wildCaught: 1, turnsTotal: 1499 }
   const { toasts, clock, read } = await working($, hooks, saved)
   await $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 1000, isAborted: false, reason: 'answer' })
   expect(saved.turnsTotal).toBe(1500)
@@ -153,12 +153,21 @@ test('Ditto hides as another mon until a ball gives it away', () => {
 
 test('the first use of a new MCP tool brings Porygon, and the same tool again brings nothing', async ($, hooks) => {
   hooks('tool.call', { tool: 'mcp__docs__search' }, () => ({ result: 'ok' }))
-  const saved: Record<string, any> = {}
+  const saved: Record<string, any> = { wildCaught: 1 }
   const { toasts, clock } = await working($, hooks, saved)
   await $.tool.call({ tool: 'mcp__docs__search', query: 'x' })
   await clock.advance(MINUTE)
   expect(saved.toolsSeen).toEqual(['mcp__docs__search'])
   expect(toasts.filter((t) => APPEARED.test(t))).toEqual([expect.stringMatching(/^A wild Porygon \(Lv\. \d+\) appeared!$/)])
+})
+
+test('before the first wild catch a new MCP tool brings no Porygon yet, the first wild mon a plain one of the place', async ($, hooks) => {
+  hooks('tool.call', { tool: 'mcp__docs__search' }, () => ({ result: 'ok' }))
+  const saved: Record<string, any> = {}
+  const { toasts, clock } = await working($, hooks, saved)
+  await $.tool.call({ tool: 'mcp__docs__search', query: 'x' })
+  await clock.advance(MINUTE)
+  expect(toasts.some((t) => t.startsWith('A wild Porygon'))).toBe(false)
 })
 
 test('every mon that comes only of its condition tells it in the Pokédex, and none comes from an Egg', () => {

@@ -10,6 +10,7 @@
 // Team Rocket stole on the Indigo League, given back when you beat them.
 
 import { leaderByKey, rivalFamily } from './gyms.js'
+import { isGiven } from './errands.js'
 import { ITEMS } from './items.js'
 import { S } from './state.js'
 import { isOpen } from './trainerlevel.js'
@@ -33,7 +34,7 @@ const EXECUTIVE = { title: 'Rocket Executive', leader: 'Archer', portraits: ['gr
 // beats marked fame come once you are in the Hall of Fame: Team Rocket's return.
 export function storyBeats(starter) {
   const [first, middle, last] = rivalFamily(starter)
-  const rival = (key, at, badges, after, team, says, beaten, wins) => ({ key, kind: 'rival', at, badges, after, trainers: [{ ...RIVAL, key, team, says, beaten, wins }] })
+  const rival = (key, at, badges, after, team, says, beaten, wins, more = {}) => ({ key, kind: 'rival', at, badges, after, ...more, trainers: [{ ...RIVAL, key, team, says, beaten, wins }] })
   const grunts = (key, teams, says) => teams.map((team, i) => ({ ...GRUNT, key: key + '-' + (i + 1), team, says }))
   const beats = [
     rival('rival1', 'Route 22', 0, null, [['pidgey', 9], [first, 8]],
@@ -41,7 +42,9 @@ export function storyBeats(starter) {
     rival('rival2', 'Route 24', 1, 'rival1', [['pidgeotto', 17], ['abra', 16], ['rattata', 15], [first, 18]],
       "Hey, slowpoke! Off to see Bill? Let's check out your Pokémon first!", 'Hey! Take it easy! You won already!', "Heh! You're no match for my genius!"),
     rival('rival3', 'Vermilion Harbor', 2, 'rival2', [['pidgeotto', 19], ['raticate', 16], ['kadabra', 18], [middle, 20]],
-      "Bonjour! You're on the S.S. Anne too? Let me see how your Pokémon are doing!", "Humph! At least you're raising your Pokémon!", 'Ha! Is that all? Smell ya later!'),
+      "Bonjour! You're on the S.S. Anne too? Let me see how your Pokémon are doing!", "Humph! At least you're raising your Pokémon!", 'Ha! Is that all? Smell ya later!',
+      // Aboard with Bill's ticket, and the captain, cured of his seasickness, gives HM Cut
+      { needs: () => isGiven(S.errands?.bill), reward: { key: { name: 'HM Cut', from: "the S.S. Anne's captain" }, from: "the S.S. Anne's captain" } }),
     rival('rival4', 'Pokémon Tower', 3, 'rival3', [['pidgeotto', 25], ['growlithe', 23], ['exeggcute', 22], ['kadabra', 20], [middle, 25]],
       "Hey! What brings you here? Your Pokémon don't look dead! I can at least make them faint!", 'What? You stinker! I took it easy on you, too!', "Your Pokémon aren't dead, but they look awful. Smell ya later!"),
     rival('rival5', 'Route 5', 5, 'rival4', [['pidgeot', 37], ['gyarados', 38], ['growlithe', 35], ['alakazam', 35], [last, 40]],
@@ -163,10 +166,10 @@ export function storyOf(saved) {
 
 export const isWon = (story, key) => Number.isFinite(story.beats[key]?.won)
 
-// Whether a beat is open to you: not won, the beat before it won, its badges won, and for Team
-// Rocket's return, the Hall of Fame reached
+// Whether a beat is open to you: not won, the beat before it won, its badges won, what else it
+// needs held, as the S.S. Anne its ticket, and for Team Rocket's return, the Hall of Fame reached
 export const beatOpen = (story, beat, badges) =>
-  !isWon(story, beat.key) && (!beat.after || isWon(story, beat.after)) && badges >= beat.badges && (!beat.fame || S.league.fame.length > 0)
+  !isWon(story, beat.key) && (!beat.after || isWon(story, beat.after)) && badges >= beat.badges && (!beat.needs || beat.needs()) && (!beat.fame || S.league.fame.length > 0)
 // The beats of the story as it is before the Hall of Fame, Team Rocket's return aside
 export const inMainStory = (beat) => !beat.fame
 

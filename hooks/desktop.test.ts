@@ -8,7 +8,7 @@ import { dexGrid, dexPage, dexPages, pageFit } from './pokedex.js'
 import { dexEntryLines, monCard } from './texts.js'
 import { MON_TYPES, TYPES } from './types.js'
 import { clientKey } from './clients.js'
-import { buttonsClient, clientFaulted, clientsBusyLine, retryClients, stepClients, touchSpots } from './play/buttons.js'
+import { buttonsClient, clientFaulted, clientsBusyLine, pressWakes, retryClients, stepClients, touchSpots } from './play/buttons.js'
 import { S } from './state.js'
 import { cardRoom } from './play/bandfit.js'
 import { drawScene } from './band.js'
@@ -143,6 +143,14 @@ test("the pane's buttons start unfolded for a save that never folded them, and �
   await view.press({ key: 'fold-buttons', in: 'card' })
   expect(saved.paneButtons).toBe(false)
   expect((await clientIn(view, 'card')).props.buttons).toEqual([{ key: 'fold-buttons', label: '⋯', plain: true }])
+})
+
+test('opening the Pokédex ticks a new trainer\'s first step, its first look still to come', async ($, on) => {
+  const { saved } = await startedWith($, on, { journal: [], paneButtons: true, guided: true, tutorial: true })
+  const view = await mount($, 'pokemon', 'Pokémon', 110)
+  await view.press({ key: 'open-dex', in: 'card' })
+  expect(saved.tipsSeen).toContain('dex-opened')
+  expect(saved.tipsSeen ?? []).not.toContain('tab-pokedex')
 })
 
 test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settings tabs in front, the Journal counting what\'s new, and leaves out a tab open', async ($, on) => {
@@ -1297,6 +1305,9 @@ test('while a fault waits for its redraw, buttons draw as plain text and the spo
   // On the desktop alone, the only one with Clients
   expect(clientsBusyLine(elements, { surface: 'terminal' })).toEqual([])
   expect(clientsBusyLine(elements, desk)[0].children[0]).toBe('⏳ The app is busy, so the buttons are paused. They come back in a moment.')
+  // Bright and bold over the greyed buttons, so it is the first thing the eye meets
+  expect(clientsBusyLine(elements, desk)[0]).toMatchObject({ bold: true })
+  expect(clientsBusyLine(elements, desk)[0].dimColor).toBeUndefined()
   expect(touchSpots(elements)('haunter', 0, 1)).toBeNull()
   retryClients()
   stepClients(fake)
@@ -1324,4 +1335,11 @@ test("the Pokédex folds each type's species caught under its pager, opened by i
   expect(await shown()).toMatch(/Fire +/)
   await run($, 'mode cozy')
   expect(await json()).not.toContain('By type')
+})
+
+test('a click on a mon pets it and leaves it asleep, while any other press wakes a dozing mon', () => {
+  retryClients()
+  const pet = touchSpots({ Client: (p) => p })('pikachu', 0, 1).props.spots[0].press
+  expect(pressWakes(pet)).toBe(false)
+  for (const key of ['bday-skip', 'open-dex', 'today-fold', 'feed-pikachu']) expect(pressWakes(key)).toBe(true)
 })

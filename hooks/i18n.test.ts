@@ -10,6 +10,7 @@ import { DIFFICULTIES, DIFFICULTY_ROWS } from './difficulty.js'
 import { LOOK_PARTS } from './trainer-art.js'
 import { TRAINER_LEVELS } from './trainerlevel.js'
 import { TYPES } from './types.js'
+import { MON_PET_LINES, PET_LINES, PET_SLEEP_LINES, TYPE_PET_LINES } from './petlines.js'
 import { ACHIEVEMENTS, MEDAL_TIERS, RIBBONS, unlockName } from './card.js'
 import { S } from './state.js'
 
@@ -119,6 +120,15 @@ test("the band's, the buddies', and the errands' tips have their Polish", () => 
   try {
     expect(t('{task}. In return: {reward}.', { task: 'Kop', reward: 'Hitmonlee' })).toBe('Kop. W zamian: Hitmonlee.')
     expect(t('The wild {name} walked off, as {buddy} only comes out in the Pokémon pane.', { name: 'Pidgey', buddy: 'Squirtle' })).toBe('Dziki Pidgey odszedł, bo Squirtle wychodzi tylko w panelu Pokémon.')
+  } finally {
+    S.language = 'en'
+  }
+})
+
+test('every petting line, awake and asleep, says itself in Polish too', () => {
+  S.language = 'pl'
+  try {
+    for (const line of [...PET_LINES, ...PET_SLEEP_LINES, ...Object.values(TYPE_PET_LINES).flat(), ...Object.values(MON_PET_LINES).flat()]) expect(t(line)).not.toBe(line)
   } finally {
     S.language = 'en'
   }

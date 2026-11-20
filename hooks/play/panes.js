@@ -33,6 +33,7 @@ import { typeMedals } from '../card.js'
 import { drawTimed } from './drawperf.js'
 import { t } from '../i18n.js'
 import { seeOptions, tabOption } from './newoptions.js'
+import { DEX_OPENED, markSeen } from './tips.js'
 
 // /pokemon pane moves the scene from the band into a pane, docked beside the transcript in
 // the fullscreen layout so Claude's replies keep the rest of the screen. It's drawn there
@@ -94,6 +95,7 @@ async function openTabbed($, options) {
   S.openTabs.add(options.id)
   // Its button, new, is seen
   await seeOptions($, [tabOption(options.id)])
+  if (options.id === DEX_PANE_ID && S.guided && !S.tipsSeen.includes(DEX_OPENED)) await markSeen($, DEX_OPENED)
   $.ui.invalidate('ui.render')
   return opened
 }

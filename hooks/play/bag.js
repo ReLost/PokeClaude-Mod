@@ -7,11 +7,13 @@ import { placeFind, placeNow } from '../routes.js'
 import { S } from '../state.js'
 import { isDown } from '../status.js'
 import { isOpen } from '../trainerlevel.js'
+import { dayKey } from '../journal.js'
+import { markId } from './sessions.js'
 import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { hasKey } from '../keyitems.js'
 import { smallToast, toast } from './toasts.js'
-import { startDig } from '../dig.js'
+import { isDigging, startDig } from '../dig.js'
 import { oakExplains } from './lore.js'
 import { itemName, t } from '../i18n.js'
 
@@ -68,6 +70,29 @@ export async function pickUp($, turns) {
   startDig(item)
   await giveItem($, item, t('that {name} dug up', { name: nameOf(S.mon) }) + at)
   await oakExplains($, 'pickup')
+}
+
+// With HM Cut, once a day of work at a place with grass, the mon on show cuts down a bush and
+// finds an item behind it, shown as Pickup's are, a place's own now and then. A turn claims the
+// day under cutDay, and the session whose claim still stands on its next turn finds it, so two
+// sessions ending turns at once never both do. Cozy mode, which sets items and places aside,
+// finds none.
+const CUT_KINDS = ['grass', 'forest']
+export async function cutBush($) {
+  const place = placeNow()
+  if (isDigging()) return
+  if (S.cozy || !hasKey('cut') || !isOpen('bag') || isDown() || S.placeTried !== null || !place || !CUT_KINDS.includes(place.kind)) return
+  const day = S.route?.day ?? dayKey(S.nowMs)
+  const claim = await $.store.get('cutDay')
+  const me = await markId($)
+  if (claim?.day !== day) return $.store.set('cutDay', { day, by: me })
+  if (claim.by !== me || claim.found) return
+  await $.store.set('cutDay', { ...claim, found: true })
+  const item = placeFind(Math.random, hasKey('itemfinder')) ?? dropFor('pickup', 'common', Math.random)
+  S.hopStart = S.tick
+  startDig(item)
+  await giveItem($, item, t('behind a bush {name} cut', { name: nameOf(S.mon) }) + ' ' + t('at {place}', { place: place.icon + ' ' + place.name }))
+  await oakExplains($, 'cut')
 }
 
 // The bag as last saved, read again only once what the panes show may have changed, so a

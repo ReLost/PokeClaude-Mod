@@ -10,7 +10,8 @@ import { battleFits } from '../layout.js'
 import { nameOf } from '../records.js'
 import { encounterOf } from '../dex.js'
 import { displayName } from '../names.js'
-import { placesToday, ROUTES, tripIndex } from '../routes.js'
+import { ROUTES, tripIndex } from '../routes.js'
+import { storyPlaces } from '../gates.js'
 import { S } from '../state.js'
 import { beatsAhead, dueBeats, isWon, JJ_ODDS, jjDue, jjTrainer, mottoBeatAt, mottoWords, SIDES, spiritDue, storyOf, storyOn } from '../story.js'
 import { inTerminal } from '../surface.js'
@@ -41,7 +42,7 @@ export async function storyEncounter($, now) {
   // A beat another session is fighting now waits for it to end there
   const fight = await $.store.get('storyFight')
   const elsewhere = fight?.by !== (await markId($)) && now - Number(fight?.at) < STORY_FIGHT_MS ? fight.beat : null
-  const due = dueBeats(story, S.storyBeats, { places: placesToday().map((place) => place.name), badges: badges(), today: dayKey(now) }).find(({ beat, trainer }) => beat.key !== elsewhere && fits(trainer))
+  const due = dueBeats(story, S.storyBeats, { places: storyPlaces(), badges: badges(), today: dayKey(now) }).find(({ beat, trainer }) => beat.key !== elsewhere && fits(trainer))
   if (due) return due.trainer
   const jj = jjDue(story, now) && Math.random() < JJ_ODDS ? jjTrainer(badges()) : null
   return jj && fits(jj) ? jj : null
@@ -50,7 +51,7 @@ export async function storyEncounter($, now) {
 // The story's ghost to meet at today's places, as a wild mon's pick, or null
 export function spiritPick() {
   if (!storyOn()) return null
-  const beat = spiritDue(S.story, S.storyBeats, { places: placesToday().map((place) => place.name), badges: badges() })
+  const beat = spiritDue(S.story, S.storyBeats, { places: storyPlaces(), badges: badges() })
   if (!beat) return null
   const place = ROUTES.find((p) => p.name === beat.at)
   return { ...encounterOf(beat.spirit.mon, beat.spirit.level), spirit: beat.key, place: place.icon + ' ' + place.name, ...(ROUTES[tripIndex()] === place ? { onTrip: true } : {}) }

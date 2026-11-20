@@ -20,6 +20,7 @@ import { callTrainerScene } from './trainerwalking.js'
 import { claimed } from './saving.js'
 import { inTerminal } from '../surface.js'
 import { t } from '../i18n.js'
+import { usualPace } from './spawning.js'
 
 export const TRAINER_TICKS = 30000 / TICK_MS
 
@@ -179,10 +180,11 @@ async function tellCozyLevels($) {
 }
 
 // The first wild mon caught, which Lv. 2 waits for, kept with its time, and the level counted at
-// once so Lv. 2 comes with the catch itself
+// once so Lv. 2 comes with the catch itself, and the encounters back at their usual pace
 export async function wildCaughtNow($) {
   if (typeof (await $.store.get('wildCaught')) === 'number') return
   await $.store.set('wildCaught', S.nowMs)
+  await usualPace($)
   await checkTrainer($)
 }
 

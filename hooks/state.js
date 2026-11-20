@@ -33,8 +33,9 @@ export const S = {
   paneShown: false,
   // The buttons along the top of the mon's pane unfolded, as saved
   paneButtonsOpen: true,
-  // The Today strip's lines shown, as last left in any session, and the streak as saved
-  todayOpen: false,
+  // The Today strip's lines shown, as last left in any session, or null where it was never
+  // folded nor unfolded, and the streak as saved
+  todayOpen: null,
   // The mon's pane drawn narrow, under NARROW_COLUMNS, as its last draw found it: its top
   // buttons as icons, the Today strip short, and the big rows' pictures smaller
   narrow: false,
@@ -506,6 +507,10 @@ export const S = {
   legendTrail: [],
   // The days of the journey the legends rest for after one came, as saved under legendRest
   legendRest: 0,
+  // How long the next gym's leader has waited on what else they ask, as saved under gateWait
+  gateWait: null,
+  // Whether Professor Oak gave his own HM Flash, Erika's gate waited on too long, as saved
+  flashGift: false,
   streakBest: 0,
   // Whether this session asked Professor Oak to tell of the streak's weekends, once a run is on
   streakLoreAsked: false,
@@ -541,6 +546,8 @@ export const S = {
   // Whether this session's save is loaded yet, see play/loaded.js
   saveLoaded: false,
   askBirthday: false,
+  // Whether the save has ever petted a mon and fed one, for a new trainer's first steps
+  cared: { pet: false, feed: false },
   birthdayDraft: [1, 1],
   // The welcome's step on the desktop, as onboarding.js has them, and the mini-tutorial: on for
   // a save that started with the welcome, with the tips it said already

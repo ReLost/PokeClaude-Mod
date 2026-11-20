@@ -5,6 +5,8 @@ import { dayKey } from '../journal.js'
 import { cozyAside } from '../modes.js'
 import { birdHeldBack } from '../dex.js'
 import { countLegendMiss, legendRestDay, trailHere } from './legends.js'
+import { countGateWait } from './gates.js'
+import { rushPlaces } from '../gates.js'
 import { hintLegendAhead } from './legendnews.js'
 import { daysTo, fastTravelOpen, firstRound, keyOpening, placeCaught, placeLine, placeNamed, placeNow, placeWords, realPlaceIndex, routeFor, routeOf, ROUTES, tripIndex, visitNow, wildOf, tripLeft } from '../routes.js'
 import { sideWords, someoneAt } from '../ahead.js'
@@ -85,7 +87,7 @@ async function travelNeed($) {
   const carried = S.route && S.route.day !== dayKey(S.nowMs) ? ROUTES[S.route.index]?.name : null
   const beats = storyOn() ? beatsAhead(S.story, S.storyBeats, Object.keys(S.gyms).length).filter((b) => b.spirit || b.at !== carried) : []
   for (const [i, place] of ROUTES.entries()) {
-    if (!S.toured.has(i) || i === today) continue
+    if (!S.toured.has(i) || i === today || rushPlaces().includes(place.name)) continue
     if (errandToMeet(S.errands, place.name, isOpen, bag) || tradeAt(place.name)) return t('Someone waits for you at {place}', { place: placeWords(place.name) })
     const beat = beats.find((b) => b.at === place.name)
     if (beat) return SIDES[beat.kind].is === 'are' ? t('{side} are waiting at {place}', { side: sideWords(beat), place: placeWords(place.name) }) : t('{side} is waiting at {place}', { side: sideWords(beat), place: placeWords(place.name) })
@@ -98,7 +100,9 @@ async function travelNeed($) {
 const dexOf = (saved) => (saved && typeof saved === 'object' ? saved : {})
 
 // A new day of work moves you on, or takes the place another session moved to today
-export async function stepRoute($) {
+// Quiet, as the partner is chosen, today's place and the legend ahead go untold, the start kept
+// calm: the place shows on the scene, and the legend is told as the next session starts.
+export async function stepRoute($, { quiet = false } = {}) {
   // Cozy mode has no journey, its days counting the legends' rest down all the same, so Mew, who
   // waits it out, still comes there
   if (S.cozy) return legendRestDay($, dayKey(S.nowMs))
@@ -118,15 +122,17 @@ export async function stepRoute($) {
   const dex = dexOf(await $.store.get('dex'))
   const round = firstRound()
   await countLegendMiss($, routeOf(saved), dex, (mon) => birdHeldBack(mon, dex, round))
-  // A day of the journey gone by counts down the legends' rest
+  // A day of the journey gone by counts down the legends' rest, and a day the next gym's leader
+  // waited on what else they ask
   await legendRestDay($, route.day)
+  await countGateWait($, route.day)
   await visit($, [routeOf(saved)?.index, route.index])
   await trailHere($)
-  await hintLegendAhead($, dex)
+  if (!quiet) await hintLegendAhead($, dex)
   // Told once the Pokédex, where today's place shows, is open
   const place = ROUTES[route.index]
   const trip = ROUTES[tripIndex()]
-  if (isOpen('collection')) smallToast($, place.icon + ' ' + (trip ? t('Today you work by {place}, while your trip to {trip} lasts the day.', { place: place.name, trip: trip.icon + ' ' + trip.name }) : t('Today you work by {place}, and its wild Pokémon turn up more often.', { place: place.name })))
+  if (isOpen('collection') && !quiet) smallToast($, place.icon + ' ' + (trip ? t('Today you work by {place}, while your trip to {trip} lasts the day.', { place: place.name, trip: trip.icon + ' ' + trip.name }) : t('Today you work by {place}, and its wild Pokémon turn up more often.', { place: place.name })))
 }
 
 // The places worked a day at, under tour, for the Kanto Tour Ribbon

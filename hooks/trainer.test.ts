@@ -6,6 +6,7 @@ import { DEFAULT_LOOK } from './trainer-art.js'
 import { walkAt, walkKindAt, walkRows } from './trainerwalk.js'
 import { callForCaught, callTrainerScene, callTrainerWalk, SCENE_WAIT_MS, stepTrainerWalk } from './play/trainerwalking.js'
 import { nextToEarn } from './play/outfits.js'
+import { birthdayButtons } from './play/birthday.js'
 import { firstStarter } from './gyms.js'
 import { DEX } from './dex.js'
 import { homeX } from './layout.js'
@@ -45,7 +46,7 @@ test('a save with no mon starts in Trainer mode by choosing a partner, and the g
   expect(saved.stats).toBeUndefined()
   expect(await run($, 'choose pikachu')).toBe(HINT)
   expect(await run($, 'choose charmander')).toBe(
-    'Charmander is your partner! Raise it, and catch more to show them too. When is your birthday? /pokemon birthday 07-29 saves it, for a party, and a present once your Bag opens, or /pokemon birthday skip.',
+    'Charmander is your partner! Raise it, and catch more to show them too. 🎂 When is your birthday? /pokemon birthday 07-29 saves it, for a party, and a present once your Bag opens, or /pokemon birthday skip.',
   )
   expect(saved.mon).toBe('charmander')
   expect(saved.stats.charmander).toMatchObject({ xp: 125, caught: true })
@@ -87,6 +88,8 @@ test('on the desktop the pane welcomes you with the starters, a press chooses on
   await view.press({ key: 'starter-pick-squirtle', in: 'starters' })
   expect(saved.mon).toBe('squirtle')
   expect(toasts.some((t) => t.startsWith('Squirtle is your partner!'))).toBe(true)
+  // The picker asks on the pane, the toast naming no commands for it
+  expect(toasts.some((t) => t.includes('/pokemon birthday'))).toBe(false)
   expect(textOf(await view.drawn())).toContain('When is your birthday?')
   // The picker is one Client, its date and part names among its buttons
   const clients = []
@@ -262,6 +265,39 @@ test("each starter's button stands centered under its picture, the row as wide a
   const texts = (text) => find(drawn, (n) => n.type === 'Text' && (n.children ?? n.props?.children ?? []).includes(text))
   expect(texts('Grass / Poison')).not.toBeNull()
   expect(texts('Bulbasaur')).toBeNull()
+})
+
+test('the birthday picker keeps its date as wide whatever the day, so its arrows stay put', () => {
+  const dateOf = (draft) => {
+    S.birthdayDraft = draft
+    return birthdayButtons([])[0]
+  }
+  const narrow = dateOf([1, 1])
+  const wide = dateOf([9, 29])
+  expect(narrow.width).toBe(wide.width)
+  expect(wide.width).toBeGreaterThan(wide.text.length)
+})
+
+test('the birthday skipped on the desktop after a long break wakes the dozing mon, and the first wild mon comes', { timeoutMs: 60000 }, async ($, on) => {
+  const toasts = toastsOf(on)
+  const saved: Record<string, any> = { mode: 'trainer' }
+  const { clock } = await startedWith($, on, saved, new Date(2026, 10, 20, 11, 0).getTime())
+  await run($, 'choose bulbasaur')
+  const view = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await view.press({ key: 'oak-ok', in: 'oak' })
+  // Ten quiet minutes, the mon dozing off
+  for (let k = 0; k < 20; k++) await clock.advance(30000)
+  await view.drawn()
+  await view.press({ key: 'bday-skip', in: 'birthday' })
+  await clock.advance(10000)
+  expect(toasts.filter((t) => /^A wild .+ appeared!/.test(t))).toHaveLength(1)
+})
+
+test('a partner chosen on the desktop with the pane closed asks the birthday in words, as no picker shows', async ($, on) => {
+  const saved: Record<string, any> = { mode: 'trainer' }
+  await startedWith($, on, saved, 0)
+  await $.session.start({ cwd: '/work', surface: 'desktop', isInteractive: true })
+  expect(await run($, 'choose bulbasaur')).toContain('/pokemon birthday 07-29')
 })
 
 test('the birthday question stays until saved or skipped, a new session asking again', async ($, on) => {

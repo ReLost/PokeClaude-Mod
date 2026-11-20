@@ -1,7 +1,7 @@
 // The Today strip's line, for play/today.js: its words and the ▾ or ▴ after them as one place to
 // click, a press anywhere on it posting props.press, so a click on the words unfolds the strip as
 // one on the arrow does. The arrow lights up while the pointer is over the line, and the words
-// are cut short at the region's edge rather than wrapping.
+// wrap at the region's edge, the arrow beside their first row.
 const NONE = { over: false, down: false }
 export default function Strip(props, surface) {
   const { Box, Text } = surface.elements
@@ -26,7 +26,7 @@ export default function Strip(props, surface) {
     flexDirection: 'row',
     columnGap: 1,
     children: [
-      Box({ flexShrink: 1, minWidth: 0, children: [Text({ dimColor: props.dim, bold: props.bold, wrap: 'truncate-end', children: [props.text] })] }),
+      Box({ flexShrink: 1, minWidth: 0, children: [Text({ dimColor: props.dim, bold: props.bold, wrap: 'wrap', children: [props.text] })] }),
       Box({ flexShrink: 0, children: [Text({ bold: state.over, dimColor: !state.over, children: [props.arrow] })] }),
     ],
   })

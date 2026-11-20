@@ -4,6 +4,8 @@
 // eight badges are won, the Indigo Plateau's trainers are battled the same way, their run
 // kept by play/league.js.
 
+import { gateOf, gateOpen } from '../gates.js'
+import { oakExplains } from './lore.js'
 import { buddyNamed, callBuddy } from '../buddy.js'
 import { refusesBall } from './buddying.js'
 import { displayName } from '../names.js'
@@ -47,6 +49,9 @@ import { callTrainerScene } from './trainerwalking.js'
 import { bySurface, inTerminal } from '../surface.js'
 import { t, typeName } from '../i18n.js'
 
+// Who may tell more of a gym's shut door
+const GATES_HINT = 'Professor Oak may know more.'
+
 export const trainerOf = (wild) => trainerByKey(wild?.trainer?.key)
 
 // Whether a trainer is one of the Indigo Plateau's rather than a gym's leader
@@ -76,7 +81,7 @@ export async function loadGyms($) {
 // with no foe here and your mon free to fight
 export function challengeReady() {
   const gym = nextFoe()
-  if (S.cozy || !isOpen('gyms') || !gym || stripTaken() || S.evolving || S.choosing || isDown() || topLevel() < gym.opensAt || runWaits(gym)) return null
+  if (S.cozy || !isOpen('gyms') || !gym || stripTaken() || S.evolving || S.choosing || isDown() || topLevel() < gym.opensAt || !gateOpen(gym) || runWaits(gym)) return null
   return gym
 }
 
@@ -92,6 +97,7 @@ export async function startGym($) {
   const gym = nextFoe()
   const league = isLeague(gym)
   if (topLevel() < gym.opensAt) return { text: league ? t('The Elite Four wait at the Indigo Plateau until one of your mons reaches Lv. {level}.', { level: gym.opensAt }) : t("Leader {leader}'s gym opens once one of your mons reaches Lv. {level}.", { leader: gym.leader, level: gym.opensAt }) }
+  if (!gateOpen(gym)) return { text: '🔒 ' + t(gateOf(gym).riddle) + ' ' + t(GATES_HINT) }
   // A guest, shown in Free or Cozy mode, takes on no gym nor the Plateau: a mon of your box does
   if (!inBox(S.mon)) return cantBattle(gym.team)
   if (runWaits(gym)) return { text: t('The Elite Four face only a ready team.') + ' ' + teamShortfall() + ' ' + t('/pokemon party add or remove <mon> changes the party.') }
@@ -649,7 +655,10 @@ export function gymLeaderRows(columns) {
 // session tells it again, as the Challenge button waits in the Gyms tab
 export async function tellGymOpen($) {
   const gym = nextFoe()
-  if (S.cozy || !isOpen('gyms') || !gym || topLevel() < gym.opensAt || (await $.store.get('gymOpenTold')) === gym.key) return
+  if (S.cozy || !isOpen('gyms') || !gym || topLevel() < gym.opensAt) return
+  // Strong enough, but the way still shut: Professor Oak says what opens it, once a save
+  if (!gateOpen(gym)) return oakExplains($, 'gate:' + gym.key)
+  if ((await $.store.get('gymOpenTold')) === gym.key) return
   // The Plateau is told once as it opens, not for each trainer of a run
   if (isLeague(gym) && gym !== S.leagueRoster[0]) return
   await $.store.set('gymOpenTold', gym.key)
@@ -686,8 +695,13 @@ export const onShowLine = (gym) => t('On show: {name} Lv. {level}, {word}.', { n
 
 // The trainer to take on next, their type, when they can be challenged or that they can, and
 // a gym's prize or the Plateau's run
-export const gymWhen = (gym) =>
-  topLevel() < gym.opensAt ? t('Opens once one of your mons reaches Lv. {level}.', { level: gym.opensAt }) : runWaits(gym) ? t('Open once your team is ready.') : t('Open now: /pokemon gym, or Challenge.')
+// what else its leader waits for, said too while the level is still to come
+export const gymWhen = (gym) => {
+  const gate = gateOpen(gym) ? null : '🔒 ' + t(gateOf(gym).riddle)
+  if (topLevel() < gym.opensAt) return t('Opens once one of your mons reaches Lv. {level}.', { level: gym.opensAt }) + (gate ? ' ' + gate : '')
+  if (gate) return gate
+  return runWaits(gym) ? t('Open once your team is ready.') : t('Open now: /pokemon gym, or Challenge.')
+}
 export const nextGymLine = (gym) =>
   t('Next: {trainer}, {type}.', { trainer: titled(gym), type: typeWords(gym) }) + ' ' + gymWhen(gym) + ' ' + (isLeague(gym) ? runLine() : t('Their prize: the {badge} Badge and {tm}.', { badge: gym.badge, tm: tmItem(gym) }))
 

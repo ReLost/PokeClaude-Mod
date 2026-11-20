@@ -18,6 +18,7 @@ import { inBox, isGone } from '../status.js'
 import { addNews, oakInTurn, oakNewsOf } from './guide.js'
 import { outfitNewsOf } from './outfits.js'
 import { termWords } from '../surface.js'
+import { GATES } from '../gates.js'
 import { t } from '../i18n.js'
 
 // A wild mon's first hit, HP shown over the mon in battle, and in the Party tab once it opens
@@ -25,12 +26,12 @@ const HIT = "A wild mon hit back! Each hit takes some of your mon's HP, shown ov
 const HIT_PARTY = "A wild mon hit back! Each hit takes some of your mon's HP, shown over it in battle and in the Party tab, and HP comes back on its own over time."
 const LORE = {
   // The welcome's last word, for the way to play chosen
-  'farewell-trainer': { says: "Your journey begins! Each Trainer level opens something new, and I'll tell you of each as it comes. Work as you always do, and your mon grows with you." },
+  'farewell-trainer': { says: "Your journey begins! While Claude works, your mon grows and wild mons turn up: catch one, and Lv. 2 opens at once. Each Trainer level opens something new, and I'll tell you of each as it comes." },
   'farewell-free': {
-    says: () => (S.showAll ? "It's all yours! Every feature is open already, and any mon can go on show, as a guest until you catch one." : "It's all yours! Any mon can go on show, as a guest until you catch one, and the features open with your Trainer level, or all at once from Settings."),
-    term: () => (S.showAll ? "It's all yours! Every feature is open already, and any mon can go on show, as a guest until you catch one." : "It's all yours! Any mon can go on show, as a guest until you catch one, and the features open with your Trainer level, or all at once with /pokemon showall on."),
+    says: () => (S.showAll ? "It's all yours! While Claude works, your mon grows and wild mons turn up. Every feature is open already, and any mon can go on show, as a guest until you catch one." : "It's all yours! While Claude works, your mon grows and wild mons turn up. Any mon can go on show, as a guest until you catch one, and the features open with your Trainer level, or all at once from Settings."),
+    term: () => (S.showAll ? "It's all yours! While Claude works, your mon grows and wild mons turn up. Every feature is open already, and any mon can go on show, as a guest until you catch one." : "It's all yours! While Claude works, your mon grows and wild mons turn up. Any mon can go on show, as a guest until you catch one, and the features open with your Trainer level, or all at once with /pokemon showall on."),
   },
-  'farewell-cozy': { cozy: true, says: "Sit back and enjoy! You needn't do a thing: your mon is looked after, wild mons never hit back, and I'll speak up only when it's worth it." },
+  'farewell-cozy': { cozy: true, says: "Sit back and enjoy! While Claude works, your mon grows and wild mons turn up. You needn't do a thing: your mon is looked after, wild mons never hit back, and I'll speak up only when it's worth it." },
   // A mode switched to, and Cozy's left
   'mode-cozy': {
     cozy: true,
@@ -48,6 +49,7 @@ const LORE = {
   heat: { cozy: true, says: 'A heat wave! Your work is on fire. Something fiery stirs in weather like this.' },
   rainbow: { cozy: true, says: 'A rainbow! Tests passing clear the rain away at once.' },
   bug: { cozy: true, says: () => 'A Bug crawled out of a failed command! Each command that works hits it, and each one that fails heals it. Wear it out, then catch it.' + (S.cozy ? '' : isOpen('bag') ? ' A Bug fixed always leaves an item in the Bag.' : ' Once your Bag opens, a Bug fixed leaves an item in it.') },
+  cut: { cozy: false, says: 'HM Cut at work! Once a day of work, at a place with grass, your mon cuts down a bush and finds what lies behind it.' },
   pickup: { cozy: false, says: 'Your mon dug something up! Like Pickup in the games, it finds an item every 50 answers, and with the Itemfinder every 30.' },
   fishing: { cozy: false, says: 'A bite! At a place with water, a tool call running a minute or more casts a line, and a better rod bites more often.' },
   wilful: {
@@ -137,7 +139,14 @@ const LEGEND = 'legend:'
 const OUTFIT = 'outfit:'
 // A mon of the box offered as the first buddy, like "buddy:snorlax", as offerBuddy tells it
 const BUDDY = 'buddy:'
+// A gym's gate, like "gate:surge", told as your mon is strong enough but the way is shut, and
+// one waited on too long, like "gate-rush:surge"
+const GYMS_BUTTON = { key: 'open-gyms', label: '🏟 Open the Gyms' }
+const GATE = 'gate:'
+const GATE_RUSH = 'gate-rush:'
 export function loreOf(id) {
+  if (typeof id === 'string' && id.startsWith(GATE) && GATES[id.slice(GATE.length)]) return { cozy: false, show: GYMS_BUTTON, says: t(GATES[id.slice(GATE.length)].says) }
+  if (typeof id === 'string' && id.startsWith(GATE_RUSH) && GATES[id.slice(GATE_RUSH.length)]) return { cozy: false, show: GYMS_BUTTON, says: t(GATES[id.slice(GATE_RUSH.length)].rushSays) }
   if (Object.hasOwn(LORE, id)) {
     const { cozy, show } = LORE[id]
     const now = (part) => (typeof part === 'function' ? part() : part)

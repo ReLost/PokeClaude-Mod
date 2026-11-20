@@ -109,10 +109,25 @@ test('Lv. 2 comes with the first wild mon caught, at once, and no number of turn
   }
   expect(toasts.some((t) => t.startsWith('Gotcha! Pidgey was caught!'))).toBe(true)
   expect(typeof saved.wildCaught).toBe('number')
+  // The next wild mon at the usual pace, 20 minutes on at the least, or later as the gate was
+  expect(saved.wildAt.at - saved.wildCaught).toBeGreaterThanOrEqual(20 * 60 * 1000)
   // The catch counts its own XP too, past Lv. 3's mark, each level told
   await clock.advance(2000)
   expect(saved.trainerLevel).toBe(3)
   expect(toasts).toContain('🎓 Trainer Lv. 2! Open now: 📦 Box, 📕 Pokédex, and 👥 Party.')
+})
+
+test('the first catch leaves an encounter another session claimed as it is', async ($, on) => {
+  const claim = { at: 10 * 60 * 60 * 1000, by: 'other' }
+  const saved: Record<string, any> = { showAll: false, autoCatch: true, wildAt: claim }
+  on('turn.complete', () => ({ text: '' }))
+  const { clock, toasts } = await inBattle($, on, saved)
+  for (let k = 0; k < 12 && !toasts.some((t) => t.startsWith('Gotcha!')); k++) {
+    await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
+    await clock.advance(9000)
+  }
+  expect(typeof saved.wildCaught).toBe('number')
+  expect(saved.wildAt).toEqual(claim)
 })
 
 test('a save kept at Lv. 1 from before the gate, its Pokédex counting a wild catch, opens Lv. 2 on its own', async ($, on) => {

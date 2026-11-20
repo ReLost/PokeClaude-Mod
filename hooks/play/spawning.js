@@ -46,6 +46,13 @@ import { t } from '../i18n.js'
 
 const SPAWN_CHECK_TICKS = (30 * 1000) / TICK_MS
 const FIRST_WILD_MS = 5 * 60 * 1000
+// Till the first wild catch, which Lv. 2 waits for, the first encounter comes a minute into
+// the work, so the first longer turn brings it
+const FIRST_CATCH_MS = 60 * 1000
+// Before the first wild catch, wild mons come plain: of the place's own pool, no moment's,
+// legend's, or event's mon, and no Ditto in disguise, so the first catch is an easy one; the
+// story, due at today's place, still meets you, and one of yours that ran away still comes back
+const beforeFirstCatch = () => S.trainerLevel === 1
 const WILD_EVERY_MS = [20 * 60 * 1000, 40 * 60 * 1000]
 // With the Bicycle, the encounters come sooner
 const BIKE_EVERY_MS = [15 * 60 * 1000, 30 * 60 * 1000]
@@ -58,6 +65,16 @@ export const metPick = (pick) => (pick.runaway ? pick : { ...pick, level: Math.m
 function nextWait() {
   const every = hasKey('bicycle') && S.bikeOn ? BIKE_EVERY_MS : WILD_EVERY_MS
   return Math.round(every[0] + Math.random() * (every[1] - every[0]))
+}
+// The first wild mon caught, the next comes at the usual pace, not the minute the first one's
+// gate gave it, so no battle crowds the catch's Lv. 2; a gate another session claimed since, or
+// one later already, is left as it is
+export async function usualPace($) {
+  const gate = await $.store.get('wildAt')
+  const me = await markId($)
+  const at = S.nowMs + nextWait()
+  if (typeof gate?.at === 'number' && (gate.by !== me || gate.at >= at)) return
+  await $.store.set('wildAt', { at, by: me })
 }
 
 // Every session shares one gate in the store, wildAt = { at, by }, so encounters come
@@ -101,10 +118,10 @@ export async function maybeSpawn($) {
     return
   }
   // A mon a moment brings comes as it happens, not waiting on the gate
-  const special = await specialFor($, now)
+  const special = beforeFirstCatch() ? null : await specialFor($, now)
   const specialVisit = special ? visitOf(special) : null
   if (specialVisit) return spawnSpecial($, special, specialVisit)
-  if (typeof gate?.at !== 'number') return $.store.set('wildAt', { at: now + FIRST_WILD_MS, by: me })
+  if (typeof gate?.at !== 'number') return $.store.set('wildAt', { at: now + (beforeFirstCatch() ? FIRST_CATCH_MS : FIRST_WILD_MS), by: me })
   if (now < gate.at) return
   // Your rival or Team Rocket, when the story has them due, come instead of a wild mon,
   // claimed as one is
@@ -118,8 +135,9 @@ export async function maybeSpawn($) {
   const dex = await $.store.get('dex')
   const seenDex = dex && typeof dex === 'object' ? dex : {}
   // The story's ghost at its place comes before any wild mon
+  const plain = beforeFirstCatch()
   let spirit = spiritPick()
-  let brought = spirit ? null : encounterPick({
+  let brought = spirit || plain ? null : encounterPick({
     downpour: isDownpour(),
     laprasTime: isLaprasTime(now),
     dex: seenDex,
@@ -133,6 +151,8 @@ export async function maybeSpawn($) {
   let pooled = false
   let next =
     spirit ??
+    // One of yours that ran away comes back all the same
+    (plain ? ((await runawayPick($, now)) ?? ((pooled = true), chancePick(seenDex))) : null) ??
     brought ??
     (await runawayPick($, now)) ??
     // A legend's day takes its odds before an event's, the full moon's, or Snorlax's mons
@@ -163,7 +183,7 @@ export async function maybeSpawn($) {
   const rolls = (twiceAsShiny(event, next.mon) ? 1 : 0) + (pooled || brought ? 0 : 1) + chainRolls(S.catchChain, next.key)
   if (!next.ghost && !next.spirit && shinyRolled(next, seenDex, Math.random, rolls)) next.variant = 'shiny'
   if (!visitOf(next)) return
-  if (!next.runaway && !brought && !next.daily && !next.place && !next.ghost) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
+  if (!plain && !next.runaway && !brought && !next.daily && !next.place && !next.ghost) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
   Object.assign(next, metPick(next))
   if (brought) next.story = storyNow(brought.mon, now)
   if (next.place) next.story = storyNow(next.mon, now, { place: next.place })
@@ -346,9 +366,39 @@ export async function eventCommand($) {
 // Whether the birthday picker asks for your birthday, kept in the store so it asks again
 // after a reload, until saved or skipped
 export async function askBirthday($, ask) {
+  const answered = S.askBirthday && !ask
   S.askBirthday = ask
   await (ask ? $.store.set('askBirthday', true) : $.store.delete('askBirthday'))
+  // The question answered or skipped, a new trainer's first wild mon comes at once
+  if (answered) await firstWildNow($)
 }
+
+// The first wild mon, brought at once as the birthday asked with the partner is answered or
+// skipped, so a new trainer's start runs partner, birthday, first catch, and the catch's Lv. 2:
+// a plain one of today's place, as every wild mon before the first catch is. The encounter gate
+// is set a minute on, so one that gets away is followed on the first longer turn.
+async function firstWildNow($) {
+  // The answer, typed or pressed, woke a mon dozing from the quiet before it; one tucked in for
+  // the night still sleeps, its first wild mon left to the work
+  if (!beforeFirstCatch() || S.wild || stripTaken() || isTuckedIn() || isAsleep() || isDown() || focusOn()) return
+  const dex = await $.store.get('dex')
+  const seenDex = dex && typeof dex === 'object' ? dex : {}
+  const pick = chancePick(seenDex)
+  const visit = visitOf(pick)
+  if (!visit) return
+  markNewKind(pick, seenDex)
+  Object.assign(pick, metPick(pick))
+  pick.at = placeIndex()
+  await $.store.set('wildAt', { at: (await $.clock.now()) + FIRST_CATCH_MS, by: await markId($) })
+  S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit }
+  S.wanderTarget = null
+}
+// The question in words, for a terminal, which has no picker; presents wait for the Bag, so a
+// party it is till then
+export const birthdayQuestion = () =>
+  isOpen('bag')
+    ? t('🎂 When is your birthday? /pokemon birthday 07-29 saves it, for a party and a present, or /pokemon birthday skip.')
+    : t('🎂 When is your birthday? /pokemon birthday 07-29 saves it, for a party, and a present once your Bag opens, or /pokemon birthday skip.')
 
 // /pokemon birthday: the birthday saved; a day, month first like 12-03, saved as it; or off
 export async function birthdayCommand($, wanted) {

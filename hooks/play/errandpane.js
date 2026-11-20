@@ -11,7 +11,7 @@ import { itemSvg } from '../item-icons.js'
 import { displayName } from '../names.js'
 import { bigNpcSvg, NPC_SIZE, npcSvg } from '../npc-art.js'
 import { stillSvg } from '../paint.js'
-import { placesToday } from '../routes.js'
+import { storyPlaces } from '../gates.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, FRAME_ROWS } from './buttons.js'
@@ -131,7 +131,7 @@ function shownErrand() {
   // Words said stand till they end, unless they'd hide a reward you can take now, not their own
   const takeNow = waiting.find((key) => !heldBack(key))
   if (said && (!takeNow || said.key === takeNow)) return said
-  const here = placesToday().map((place) => place.name)
+  const here = storyPlaces()
   const order = (key) => (!ERRANDS[key].trade ? 1 : tradeReady(key) ? 0 : 2)
   const today = running.filter((key) => here.includes(ERRANDS[key].at)).toSorted((a, b) => order(a) - order(b))
   if (today[0] && order(today[0]) === 0) return { key: today[0], words: null }

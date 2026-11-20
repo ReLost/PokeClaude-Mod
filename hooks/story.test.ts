@@ -62,6 +62,7 @@ test('the story counts on the Trainer Card: Trainer XP for each beat, and the Ri
 })
 
 test("your rival comes instead of a wild mon on his stop's day, says his piece, and sends out his first mon", { timeoutMs: 60000 }, async ($, on) => {
+  // Before the first wild catch too: the story still meets you, only the moment's mons waiting
   const saved: Record<string, any> = { wildAt: { at: HOUR - MINUTE, by: 'other' }, route: { index: indexOf('Route 22'), day: dayKey(HOUR) } }
   const { clock, toasts, read } = await working($, on, saved)
   await read()

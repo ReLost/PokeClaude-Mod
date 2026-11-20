@@ -21,9 +21,14 @@ export const GYMS = [
 
 // A gym's TM as an item for the bag, like "TM34 Bide", every one of them, and the move a TM
 // item teaches
-export const tmItem = (gym) => 'TM' + String(gym.tm.number).padStart(2, '0') + ' ' + gym.tm.move
-export const TM_ITEMS = GYMS.map(tmItem)
-export const tmTeaches = (item) => GYMS.find((g) => tmItem(g) === item).tm.move
+// TMs given along the way rather than by a leader: Mr. Psychic's in Saffron
+export const OTHER_TMS = [{ number: 29, move: 'Psychic', type: 'Psychic', from: 'Mr. Psychic' }]
+const tmName = (tm) => 'TM' + String(tm.number).padStart(2, '0') + ' ' + tm.move
+export const tmItem = (gym) => tmName(gym.tm)
+export const TM_ITEMS = [...GYMS.map(tmItem), ...OTHER_TMS.map(tmName)]
+export const tmTeaches = (item) => [...GYMS.map((g) => g.tm), ...OTHER_TMS].find((tm) => tmName(tm) === item).move
+// A TM given along the way, as an item, by its giver
+export const otherTmItems = () => OTHER_TMS.map((tm) => ({ item: tmName(tm), from: tm.from, type: tm.type }))
 
 // The Indigo Plateau, once all eight badges are won and a mon reaches LEAGUE_OPENS_AT: the
 // Elite Four, then the Champion, your rival Blue, faced one after another in a run, their

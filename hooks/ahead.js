@@ -12,6 +12,7 @@ import { displayName } from './names.js'
 import { S } from './state.js'
 import { beatOpen, beatsAhead, SIDES, storyOn } from './story.js'
 import { isOpen } from './trainerlevel.js'
+import { rushPlaces } from './gates.js'
 import { t } from './i18n.js'
 
 // Who waits at a place, by its name: someone met there and still at it, or someone to meet
@@ -29,7 +30,7 @@ export function errandsAhead(bag) {
     if (!canMeet(S.errands, key, isOpen, bag)) return []
     const where = t('💬 Someone waits at {place}, ', { place: placeWords(errand.at) })
     if (errand.after && !errand.after(S.errands)) return errand.waits ? [{ days: ROUTES.length, line: where + t(errand.waits) }] : []
-    const days = daysTo(errand.at, today)
+    const days = rushPlaces().includes(errand.at) ? 0 : daysTo(errand.at, today)
     return [{ days, line: where + whenWords(days, errand.at) }]
   })
   return ahead.toSorted((a, b) => a.days - b.days).map((a) => a.line)
@@ -48,7 +49,7 @@ export function storyAhead() {
     .filter((beat) => S.story.beats[beat.key] && beatOpen(S.story, beat, Object.keys(S.gyms).length))
     .map((beat) => t(S.story.beats[beat.key].lost === dayKey(S.nowMs) ? '{side} {is} looking for you, from your next day of work' : '{side} {is} looking for you, any encounter now', { side: sideWords(beat), is: SIDES[beat.kind].is }))
   const ahead = storyNext()
-    .map((beat) => ({ days: daysTo(beat.at, today), beat }))
+    .map((beat) => ({ days: rushPlaces().includes(beat.at) ? 0 : daysTo(beat.at, today), beat }))
     .toSorted((a, b) => a.days - b.days)
     .map(({ days, beat }) => t(beat.kind === 'rival' ? '{side} waits at {place}, {when}' : '{side} was seen at {place}, {when}', { side: sideWords(beat), place: placeWords(beat.at), when: whenWords(days, beat.at) }))
   return [...after, ...ahead]

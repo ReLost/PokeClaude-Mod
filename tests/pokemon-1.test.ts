@@ -1,6 +1,9 @@
 import { expect, mock, test } from './kit.ts'
 import { SPRITES } from '../hooks/frames.js'
 import { OPTIONS } from '../hooks/texts.js'
+import { PET_SLEEP_LINES } from '../hooks/petlines.js'
+// A mon asleep, petted: one of its lines
+const ASLEEP_PET = new RegExp('^Abra (' + PET_SLEEP_LINES.join('|') + ') ♥')
 import {
   BAND, THEIRS, MARGIN, STRIP, PANEL, EMOJI_PANEL, RASTER, codePoints, paintedCells, paints, PIXEL_PX, svgOf, rightEdge, started, SPINNER, meanColumn, DARK_THEME_BUBBLE, LIGHT_THEME_BUBBLE, BUBBLE_OUTLINE, ENGINE, Z_COLOR, hasBerry, HOUR, GHOSTTY, startedWith, lowestPixel, homeGapOf, shutFrames, shown, pngSize, imageColors, DENY_IMAGES, DOTS, startSession, working, run,
 } from './helpers.ts'
@@ -224,7 +227,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
     "  fish [old|good|super]           A bite on the line now at the place you're at, on the rod in hand or the one named, your trainer coming with it",
     '  story <beat>|off <beat>         Battle a beat of the story now, your rival or Team Rocket at the step it has come to, the ghost of Marowak, or jj for Jessie and James, jjmotto with their whole motto; off sets a beat aside as if never met',
     "  guide [level]|off               Show Professor Oak telling a Trainer level, or with travel, key, call, rating, or queue Fast Travel, a key item, this week's call, his rating of the Pokédex, or three news in turn, and each tab's first look, in this session; off puts them away",
-    '  errand <name>|off <name>        Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: dig, dig2, amber, lab, eevee, dojo, magikarp, giftBulbasaur, giftCharmander, giftSquirtle, tradeMime, tradeJynx, tradeFarfetchd, tradeNidorina, tradeLickitung, tradeElectrode, tradeSeel, tradeTangela',
+    '  errand <name>|off <name>        Meet an errand now, a turn or a minute short of its goal, or set one met aside as if never met: dig, dig2, amber, lab, eevee, dojo, magikarp, giftBulbasaur, giftCharmander, giftSquirtle, bill, secretKey, psychic, tradeMime, tradeJynx, tradeFarfetchd, tradeNidorina, tradeLickitung, tradeElectrode, tradeSeel, tradeTangela',
     '  debug                           Turn debug off',
     '',
   ])
@@ -379,7 +382,7 @@ test('a pet leaves a sleeping mon asleep, napping or tucked in, and still fills 
   // Napping after five idle minutes
   await clock.advance(5 * 60 * 1000 + 1000)
   expect(paints(blits[blits.length - 1], Z_COLOR)).toBe(true)
-  expect(await run('pet')).toMatch(/^Abra smiles in its sleep ♥/)
+  expect(await run('pet')).toMatch(ASLEEP_PET)
   await clock.advance(4000)
   expect(paints(blits[blits.length - 1], Z_COLOR)).toBe(true)
   // 50, less five minutes' drain, plus the pet's 25
@@ -387,7 +390,7 @@ test('a pet leaves a sleeping mon asleep, napping or tucked in, and still fills 
 
   // Tucked in with /pokemon sleep
   await run('sleep')
-  expect(await run('pet')).toMatch(/^Abra smiles in its sleep ♥/)
+  expect(await run('pet')).toMatch(ASLEEP_PET)
   await clock.advance(4000)
   expect(paints(blits[blits.length - 1], Z_COLOR)).toBe(true)
   expect(saved.stats.abra.asleep).toBe(true)

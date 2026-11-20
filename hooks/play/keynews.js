@@ -4,7 +4,7 @@
 // tells only its balls, the rest waiting till it ends.
 
 import { RODS, rodNow } from '../fishing.js'
-import { BALLS, KEY_ITEMS, keyItemsHeld, MASTER_BALL } from '../keyitems.js'
+import { BALLS, KEY_ITEMS, keyItemsHeld, MASTER_BALL, whenOf as gearWhen } from '../keyitems.js'
 import { S } from '../state.js'
 import { andList } from '../texts.js'
 import { isWon } from '../story.js'
@@ -23,13 +23,13 @@ const gearNamed = (name) => GEAR.find((gear) => gear.name === name)
 // The key items and the rod held, by their names
 const gearHeld = () => [...keyItemsHeld().map((item) => item.name), ...(rodNow().badges > 0 ? [rodNow().name] : [])]
 
-const the = (name) => (name.startsWith('HM ') ? name : t('the {item}', { item: itemName(name) }))
+export const the = (name) => (name.startsWith('HM ') ? name : t('the {item}', { item: itemName(name) }))
 // When one came, like "with the second badge": a story beat won that gives it says who from.
 // A Master Ball once the Hall of Fame is won is the Hall of Fame's.
 const storyGave = (name) => !(name === MASTER_BALL.name && S.league.fame.length > 0) && S.storyBeats.find((beat) => beat.reward?.key?.name === name && isWon(S.story, beat.key))
 const whenOf = (name) => {
   const beat = storyGave(name)
-  return beat ? t('from {giver}', { giver: beat.reward.key.from }) : t(gearNamed(name).when)
+  return beat ? t('from {giver}', { giver: beat.reward.key.from }) : t(gearWhen(gearNamed(name)))
 }
 
 // Like "You got HM Flash at 10 species caught! At caves, more of their own mons.", or for

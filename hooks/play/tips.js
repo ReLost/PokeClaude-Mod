@@ -15,11 +15,17 @@ export async function tip($, id, text) {
   if (await markSeen($, id)) toast($, '💡 ' + text)
 }
 
+// The Pokédex's tab opened once, for a new trainer's first steps, kept apart from its first look
+// so that look still shows
+export const DEX_OPENED = 'dex-opened'
+
+// The tips had here and those saved, as another session may have had more
+export const withSeen = (saved) => [...new Set([...(Array.isArray(saved) ? saved : []), ...S.tipsSeen])]
+
 // A tip, or a tab's first look, marked as had, as every session reads it; false when another
 // session had it since this one started
 export async function markSeen($, id) {
-  const saved = await $.store.get('tipsSeen')
-  S.tipsSeen = [...new Set([...(Array.isArray(saved) ? saved : []), ...S.tipsSeen])]
+  S.tipsSeen = withSeen(await $.store.get('tipsSeen'))
   if (S.tipsSeen.includes(id)) return false
   S.tipsSeen = [...S.tipsSeen, id]
   await $.store.set('tipsSeen', S.tipsSeen)

@@ -117,6 +117,33 @@ export const ERRANDS = {
     thanks: "You beat Lt. Surge! Squirtle wants to go with a trainer like you. Take care of it!",
     gives: () => 'squirtle',
   },
+  // Bill, past Nugget Bridge, his ticket for the S.S. Anne the way to Lt. Surge's HM Cut
+  bill: {
+    npc: 'bill', who: 'Bill', short: 'Bill', at: 'Route 24', opens: 'gyms', goal: 0, on: null,
+    after: () => Number.isFinite(S.story?.beats?.rival2?.won) && !Number.isFinite(S.story?.beats?.rival3?.won), waits: 'after your rival on Nugget Bridge',
+    task: () => '',
+    meet: "Hiya! I'm a Pokémon! ...No, wait, I'm Bill! An experiment went wrong and mixed me up with a Clefairy. Could you run my Cell Separation System? ...There, I'm me again!",
+    thanks: "Thanks a bunch! Take this S.S. Ticket: the S.S. Anne is in Vermilion Harbor, and its captain is a friend of mine.",
+    key: 'ticket',
+  },
+  // A scientist in the old Cinnabar Mansion, with the Secret Key to Blaine's gym
+  secretKey: {
+    npc: 'lab', who: 'Scientist in Cinnabar Mansion', short: 'Scientist', at: 'Cinnabar Mansion', opens: 'gyms', goal: 0, on: null,
+    after: () => Boolean(S.gyms.sabrina) && !S.gyms.blaine, waits: "after Sabrina's badge",
+    task: () => '',
+    meet: "This burnt-out mansion was a lab once. Look what I found in the rubble: the Secret Key to Blaine's gym!",
+    thanks: 'Take it to Blaine. He locks himself in to think up quizzes, they say.',
+    key: 'secretKey',
+  },
+  // Mr. Psychic in Saffron, once Silph Co. is freed, with his TM29 Psychic
+  psychic: {
+    npc: 'psychic', who: 'Mr. Psychic', short: 'Mr. Psychic', at: 'Route 5', opens: 'bag', goal: 0, on: null,
+    after: () => Number.isFinite(S.story?.beats?.silph?.won), waits: 'once Silph Co. is freed',
+    task: () => '',
+    meet: "...I knew you would come. I saw it in a dream: the one who freed Saffron from Team Rocket.",
+    thanks: 'Take this TM29 Psychic. My mind told me you would need it.',
+    gives: () => 'TM29 Psychic',
+  },
   tradeMime: trade('Route 2', 'abra', 'mrmime'),
   tradeJynx: trade('Route 24', 'poliwhirl', 'jynx'),
   tradeFarfetchd: trade('Vermilion Harbor', 'spearow', 'farfetchd'),

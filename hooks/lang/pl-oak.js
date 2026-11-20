@@ -15,6 +15,7 @@ const GIVERS = {
   'the Game Corner': 'z Game Corner',
   'the old mansion': 'ze starej rezydencji',
   Giovanni: 'od Giovanniego',
+  "the S.S. Anne's captain": 'od kapitana S.S. Anne',
 }
 const fromWho = (who) => GIVERS[who] ?? 'od ' + who
 // A number of years, as Polish counts them, "rok" for one
@@ -191,7 +192,7 @@ export const PL_OAK = {
   'The {badge} Badge is yours, and its {tm} waits for your Bag to open!': 'Odznaka {badge} jest Twoja, a {tm} czeka, aż otworzy się Twój Plecak!',
   'The {badge} Badge is yours, and with it {tm}!': 'Odznaka {badge} jest Twoja, a z nią {tm}!',
   ' All eight badges: the Indigo Plateau waits for you.': ' Wszystkie osiem odznak: Indigo Plateau czeka na Ciebie.',
-  ' The next gym opens once a mon of yours is strong enough.': ' Następna Sala otworzy się, gdy któryś z Twoich monów będzie dość silny.',
+  ' The next gym opens once a mon of yours is strong enough and its way is open.': ' Następna Sala otworzy się, gdy któryś z Twoich monów będzie dość silny, a droga do niej stanie otworem.',
   'You are the Champion! Your team entered the Hall of Fame, a laurel crowns your Trainer emblem, and a Master Ball is yours.': {
     boy: 'Jesteś Mistrzem! Twoja drużyna weszła do Hall of Fame, wieniec laurowy zdobi Twój emblemat trenera, a Master Ball jest Twój.',
     girl: 'Jesteś Mistrzynią! Twoja drużyna weszła do Hall of Fame, wieniec laurowy zdobi Twój emblemat trenera, a Master Ball jest Twój.',
@@ -240,21 +241,25 @@ export const PL_OAK = {
   'Lv. 2 with your first wild catch: {unlocks}': 'Lv. 2 po pierwszym złapaniu dzikiego mona: {unlocks}',
   'Catch a wild mon for Lv. 2: {opens}': 'Złap dzikiego mona, by dostać Lv. 2: {opens}',
   ', a wild mon to catch for Lv. 2': ', do Lv. 2 brakuje złapania dzikiego mona',
+  'Pet {name} and give it a berry': 'Pogłaszcz {name} i daj mu jagodę',
+  'Catch your first wild mon': 'Złap swojego pierwszego dzikiego mona',
+  'Open the Pokédex and look at your mons': 'Otwórz Pokédex i obejrzyj swoje mony',
+  'First steps:': 'Pierwsze kroki:',
   'Wild mons turn up while Claude works: catch one, and Lv. 2 opens at once. Trainer XP takes you on from there.': 'Dzikie mony pojawiają się, gdy Claude pracuje: złap jednego, a Lv. 2 otworzy się od razu. Dalej poprowadzi Cię XP trenera.',
   'Trainer XP comes from the turns Claude answers, catches, levels, evolutions, Eggs hatched, pets and feeds, badges, and the story.':
     'XP trenera dają tury, na które odpowiada Claude, złapania, poziomy, ewolucje, wyklute jajka, głaskanie i karmienie, odznaki i fabuła.',
 
   // What a happening means, told the first time it comes
-  "Your journey begins! Each Trainer level opens something new, and I'll tell you of each as it comes. Work as you always do, and your mon grows with you.":
-    'Twoja podróż się zaczyna! Każdy poziom trenera otwiera coś nowego, a ja opowiem Ci o każdej nowości, gdy przyjdzie. Pracuj jak zawsze, a Twój mon będzie rósł razem z Tobą.',
-  "It's all yours! Every feature is open already, and any mon can go on show, as a guest until you catch one.":
-    'Wszystko w Twoich rękach! Wszystkie funkcje są już otwarte, a wystawić możesz dowolnego mona, jako gościa, dopóki go nie złapiesz.',
-  "It's all yours! Any mon can go on show, as a guest until you catch one, and the features open with your Trainer level, or all at once from Settings.":
-    'Wszystko w Twoich rękach! Wystawić możesz dowolnego mona, jako gościa, dopóki go nie złapiesz, a funkcje otwierają się wraz z poziomem trenera albo wszystkie naraz w Ustawieniach.',
-  "It's all yours! Any mon can go on show, as a guest until you catch one, and the features open with your Trainer level, or all at once with /pokemon showall on.":
-    'Wszystko w Twoich rękach! Wystawić możesz dowolnego mona, jako gościa, dopóki go nie złapiesz, a funkcje otwierają się wraz z poziomem trenera albo wszystkie naraz przez /pokemon showall on.',
-  "Sit back and enjoy! You needn't do a thing: your mon is looked after, wild mons never hit back, and I'll speak up only when it's worth it.":
-    'Rozsiądź się wygodnie! Nic nie musisz robić: Twój mon jest pod opieką, dzikie mony nigdy nie oddają ciosów, a ja odezwę się tylko wtedy, gdy będzie warto.',
+  "Your journey begins! While Claude works, your mon grows and wild mons turn up: catch one, and Lv. 2 opens at once. Each Trainer level opens something new, and I'll tell you of each as it comes.":
+    'Twoja podróż się zaczyna! Gdy Claude pracuje, Twój mon rośnie, a dzikie mony się pojawiają: złap jednego, a Lv. 2 otworzy się od razu. Każdy poziom trenera otwiera coś nowego, a ja opowiem Ci o każdej nowości, gdy przyjdzie.',
+  "It's all yours! While Claude works, your mon grows and wild mons turn up. Every feature is open already, and any mon can go on show, as a guest until you catch one.":
+    'Wszystko w Twoich rękach! Gdy Claude pracuje, Twój mon rośnie, a dzikie mony się pojawiają. Wszystkie funkcje są już otwarte, a wystawić możesz dowolnego mona, jako gościa, dopóki go nie złapiesz.',
+  "It's all yours! While Claude works, your mon grows and wild mons turn up. Any mon can go on show, as a guest until you catch one, and the features open with your Trainer level, or all at once from Settings.":
+    'Wszystko w Twoich rękach! Gdy Claude pracuje, Twój mon rośnie, a dzikie mony się pojawiają. Wystawić możesz dowolnego mona, jako gościa, dopóki go nie złapiesz, a funkcje otwierają się wraz z poziomem trenera albo wszystkie naraz w Ustawieniach.',
+  "It's all yours! While Claude works, your mon grows and wild mons turn up. Any mon can go on show, as a guest until you catch one, and the features open with your Trainer level, or all at once with /pokemon showall on.":
+    'Wszystko w Twoich rękach! Gdy Claude pracuje, Twój mon rośnie, a dzikie mony się pojawiają. Wystawić możesz dowolnego mona, jako gościa, dopóki go nie złapiesz, a funkcje otwierają się wraz z poziomem trenera albo wszystkie naraz przez /pokemon showall on.',
+  "Sit back and enjoy! While Claude works, your mon grows and wild mons turn up. You needn't do a thing: your mon is looked after, wild mons never hit back, and I'll speak up only when it's worth it.":
+    'Rozsiądź się wygodnie! Gdy Claude pracuje, Twój mon rośnie, a dzikie mony się pojawiają. Nic nie musisz robić: Twój mon jest pod opieką, dzikie mony nigdy nie oddają ciosów, a ja odezwę się tylko wtedy, gdy będzie warto.',
   'Cozy mode! Your mon is fed and petted up to a berry and a pet short of full, it evolves on its own, and wild mons never hit back. The Journal, items, Eggs, quests, gyms, and the story wait for you, kept as they were.':
     'Tryb Cozy! Twój mon jest karmiony i głaskany za Ciebie, do jednej jagody i jednego pogłaskania przed pełnym, ewoluuje sam, a dzikie mony nigdy nie oddają ciosów. Dziennik, przedmioty, jajka, zadania, Sale i fabuła czekają na Ciebie bez zmian.',
   'Free mode! Any mon can go on show now, as a guest until you catch one. The rest stays as it was, and Settings can open every feature at once.':
@@ -274,6 +279,39 @@ export const PL_OAK = {
   [BUG]: BUG_PL,
   [BUG + ' A Bug fixed always leaves an item in the Bag.']: BUG_PL + ' Naprawiony Bug zawsze zostawia przedmiot w Plecaku.',
   [BUG + ' Once your Bag opens, a Bug fixed leaves an item in it.']: BUG_PL + ' Gdy otworzy się Twój Plecak, naprawiony Bug zostawi w nim przedmiot.',
+  'The way to Misty is taking long: Team Rocket at Mt. Moon will come to you now, wherever you work.': 'Droga do Misty się przeciąga: Zespół R z Mt. Moon przyjdzie teraz do Ciebie, gdziekolwiek pracujesz.',
+  'The way to Lt. Surge is taking long: Bill and the S.S. Anne will come to you now, wherever you work.': 'Droga do Lt. Surge\'a się przeciąga: Bill i S.S. Anne przyjdą teraz do Ciebie, gdziekolwiek pracujesz.',
+  'Still in the dark? Take my own HM Flash: Rock Tunnel is lit, and Erika awaits you in Celadon City.': 'Wciąż po ciemku? Weź mój własny HM Flash: Rock Tunnel jest oświetlony, a Erika czeka na Ciebie w Celadon City.',
+  'The way to Koga is taking long: Team Rocket in Celadon City and at the Pokémon Tower will come to you now, wherever you work.': 'Droga do Kogi się przeciąga: Zespół R z Celadon City i z Pokémon Tower przyjdzie teraz do Ciebie, gdziekolwiek pracujesz.',
+  'The way to Sabrina is taking long: Team Rocket, all the way to Silph Co., will come to you now, wherever you work.': 'Droga do Sabriny się przeciąga: Zespół R, aż po Silph Co., przyjdzie teraz do Ciebie, gdziekolwiek pracujesz.',
+  'The way to Blaine is taking long: the scientist from Cinnabar Mansion will come to you now, wherever you work, with the Secret Key.': 'Droga do Blaine\'a się przeciąga: naukowiec z Cinnabar Mansion przyjdzie teraz do Ciebie, gdziekolwiek pracujesz, z Secret Key.',
+  'HM Cut at work! Once a day of work, at a place with grass, your mon cuts down a bush and finds what lies behind it.': 'HM Cut w akcji! Raz na dzień pracy, w miejscu z trawą, Twój mon ścina krzak i znajduje to, co za nim leży.',
+  'from Professor Oak': 'od Profesora Oaka',
+  'Professor Oak may know more.': 'Profesor Oak może wiedzieć więcej.',
+  "The clink of pickaxes echoes out of Mt. Moon. Someone digs there night and day, and nobody gets through to Cerulean while they do.":
+    "Z Mt. Moon niesie się huk kilofów. Ktoś kopie tam po nocach i nikt nie przejdzie do Cerulean, póki tam siedzą.",
+  "Team Rocket has dug in at Mt. Moon, and the way to Cerulean City and Misty runs right through it. Someone has to send them packing.":
+    "Zespół R okopał się na Mt. Moon, a droga do Cerulean City i Misty biegnie prosto przez nią. Ktoś musi ich stamtąd przegonić.",
+  "A small, stubborn tree grows right in front of the gym's door. No hand will move it; something sharper might…":
+    "Przed drzwiami Sali rośnie małe, uparte drzewko. Ręką go nie ruszysz. Przydałoby się coś ostrzejszego…",
+  "A stubborn little tree guards Lt. Surge's door. Bill the Pokémaniac has friends aboard the S.S. Anne, and her captain is said to keep an HM that cuts.":
+    "Drzwi Lt. Surge'a strzeże uparte drzewko. Pokémaniak Bill ma przyjaciół na pokładzie S.S. Anne, a jej kapitan podobno trzyma HM, który tnie.",
+  "Rock Tunnel is as black as tar. You can't see your own hand, let alone the way to Celadon.":
+    "Rock Tunnel jest czarny jak smoła. Nie widać własnej ręki, a co dopiero drogi do Celadon.",
+  "Rock Tunnel is as dark as night, and HM Flash would light it. Catch a few more kinds of mons, and one may well come your way.":
+    "Rock Tunnel jest ciemny jak noc, a HM Flash by go oświetlił. Złap jeszcze kilka gatunków monów, a pewnie trafi do Ciebie.",
+  "A huge Snorlax snores across the road to Fuchsia. Only some tune could wake it, surely.":
+    "W poprzek drogi do Fuchsii chrapie ogromny Snorlax. Obudziłaby go chyba tylko jakaś melodia.",
+  "A Snorlax sleeps across the road to Fuchsia, and only the Poké Flute wakes it. Mr. Fuji has one, but Team Rocket keeps him in the Pokémon Tower, where the ghosts are not what they seem.":
+    "W poprzek drogi do Fuchsii śpi Snorlax, a budzi go tylko Poké flet. Ma go pan Fuji, ale Zespół R więzi go w Pokémon Tower, gdzie duchy nie są tym, czym się wydają.",
+  "Saffron's gates are shut, and its guards keep glancing up at the Silph Co. tower.":
+    "Bramy Saffron są zamknięte, a strażnicy nerwowo zerkają na wieżowiec Silph Co.",
+  "Team Rocket has taken Silph Co., and Saffron City has shut its gates with it. Until someone frees Silph Co., Sabrina's gym stays out of reach.":
+    "Zespół R zajął Silph Co., a Saffron City zamknęło przez to bramy. Dopóki ktoś nie uwolni Silph Co., Sala Sabriny pozostanie poza zasięgiem.",
+  "Blaine's door won't budge. The key went missing, they say, somewhere in the old burnt-out mansion.":
+    "Drzwi Sali Blaine'a ani drgną. Podobno klucz przepadł gdzieś w starej, spalonej rezydencji.",
+  "Blaine locked his gym and lost the key, they say, in the old Cinnabar Mansion. A scientist sifts through the rubble there.":
+    "Blaine zamknął swoją Salę i, jak mówią, zgubił klucz w starej Cinnabar Mansion. Jakiś naukowiec przeszukuje tam gruzy.",
   'Your mon dug something up! Like Pickup in the games, it finds an item every 50 answers, and with the Itemfinder every 30.':
     'Twój mon coś wykopał! Jak Pickup w grach, znajduje przedmiot co 50 odpowiedzi, a z Itemfinderem co 30.',
   'A bite! At a place with water, a tool call running a minute or more casts a line, and a better rod bites more often.':

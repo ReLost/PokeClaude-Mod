@@ -71,7 +71,8 @@ In Free mode any of the 151 may be your partner, legends too: under the three th
 lists them all, as the Pokédex does, and the one you click stands in a gold frame with its
 button to choose it. ◂ Back in the top left corner takes you a step back, keeping what you
 picked, and on the desktop his first page has a ▶ Pokémon Intro button, the theme to play in
-the background, with another take on it beside. Once your partner is chosen, his last word fits the way you play.
+the background, with another take on it beside. Once your partner is chosen, his last word fits the way you play,
+and says what happens from then on: while Claude works, your mon grows and wild mons turn up.
 
 Cozy mode's welcome is short: from Oak's greeting straight to your partner, any of the 151 as
 in Free mode, your trainer's look rolled for you, and no name, difficulty, or birthday asked,
@@ -154,7 +155,8 @@ Your mon walks beside the transcript and acts out what Claude does. Its buddies 
 in rows under it in the Pokémon pane, on the desktop or with `/pokemon pane`; the band above
 the prompt shows your mon alone. Pet it and feed it now and then, and it grows with every
 answered turn, until one day it evolves. Each kind has a favorite
-berry for you to find, a mon fond of you learns tricks to play as you pet it, and every year to
+berry for you to find, a pet brings one of many reactions, some its types' or its own kind's,
+a mon fond of you learns tricks to play as you pet it, and every year to
 the day after you met, a buddy brings it a cake. Your journey has its day too, a year from the
 first mon you met: a cake, Professor Oak's look back at all of it, and a gift. Standing idle, it now and then shows off its
 type: embers for Fire, rising bubbles for Water, a Ghost fading to half, snowflakes for Ice.
@@ -164,7 +166,12 @@ type: embers for Fire, rising bubbles for Water, a Ghost fading to half, snowfla
 ![The Trainer emblem at its first levels, and the shape of what's to come](docs/emblems.svg)
 
 A new save starts with your mon alone. Your first wild mon caught brings Lv. 2 at once, with the
-Box and the Pokédex, and the Party outside Cozy mode; no number of turns brings it. From there
+Box and the Pokédex, and the Party outside Cozy mode; no number of turns brings it. Right after
+your partner Professor Oak asks your birthday (not in Cozy mode), and answered or skipped, the
+first wild mon comes at once, a plain one of where you are; otherwise it comes about a minute
+into the work. Till you've petted and fed your partner, caught that mon, and looked into the
+Pokédex, the Today strip lists them as your first steps, ticked one by one, outside Cozy mode,
+unfolded to start with until you fold it. From there
 everything you do earns Trainer XP, and each level opens something new, with an emblem that
 grows along. `/pokemon trainer` lists every level and what
 it opens, and the Today strip, or `/pokemon today`, names what the next one brings, as a bar on
@@ -239,7 +246,13 @@ an old professor, he gets a name wrong, and owns up to it the next time he speak
 
 ![Gyms: Brock's beaten with the Boulder Badge, the next ones still in grey, and someone waiting at the top](docs/gyms.svg)
 
-Eight gym leaders wait along the way, each once your mons are strong enough. Their mons come
+Eight gym leaders wait along the way, each once your mons are strong enough and, as in
+FireRed, the way to them is open: Team Rocket driven out of Mt. Moon for Misty, HM Cut from the
+S.S. Anne's captain for Lt. Surge (Bill, past Nugget Bridge, has your ticket), HM Flash for
+Erika, the Poké Flute from Mr. Fuji for Koga, Silph Co. freed for Sabrina, and the Secret Key
+from Cinnabar Mansion for Blaine. A shut door has a few words on why, a riddle more than a
+recipe, Professor Oak drops a hint of who and where, and after a week of work waiting, it comes to
+you wherever you work. Their mons come
 out one by one and your work fights them, so the right type matters, and the Gyms tab tells you
 who to bring. Mid-battle on the desktop your Party's mons wait under the scene to switch in, the super effective
 ones framed in gold with a ⭐ (or, with no room, a button switches in a mon with the edge), and once the battle is over
@@ -280,7 +293,10 @@ At some places someone asks for a hand: fossils to dig out, a few rocks to find,
 for, a clean fight to prove yourself. They stand under your mon with what they say, and their
 task moves on with your work, on any day. Point at them on the desktop to see what they ask
 and what they give for it. They thank you with a fossil to bring back to life,
-or a mon of their own, which waits under your mon for 🎁 Take or `/pokemon pick`. Traders at a
+or a mon of their own, which waits under your mon for 🎁 Take or `/pokemon pick`. Bill gives you
+the S.S. Ticket, a scientist in Cinnabar Mansion the Secret Key, and Mr. Psychic in Saffron his
+TM29 Psychic; with the captain's HM Cut, once a day of work at a grassy place your mon cuts down
+a bush and finds an item behind it. Traders at a
 few places swap a mon of theirs for one of yours, as in Red and Blue, asking first, and one
 whose mon you have already only tells you to take good care of yours. As in Yellow the three
 starters come as gifts along the way. The ✕ by someone's name sends them off till tomorrow, in
@@ -384,7 +400,7 @@ important ones. When you need to concentrate, focus keeps wild mons and story ba
 30, 60, or 120 minutes, the pane quiet the while: its buttons as icons, the Today strip down to
 Today and its ▾, and the minutes left over the 🎧. The first time you focus, Professor Oak
 explains what it does.
-When the Desktop app is too busy to draw the mod's buttons, a ⏳ line atop the pane and each
+When the Desktop app is too busy to draw the mod's buttons, a bold ⏳ line atop the pane and each
 tab says they're paused, and they come back on their own a few seconds later.
 
 ### Autopilot
@@ -572,8 +588,8 @@ The item pictures in the Bag tab are built from the item sprites of
 [PokéAPI's sprites](https://github.com/PokeAPI/sprites) (`sprites/items`), cropped and
 kept in `hooks/items-art.js`. The ones with none there are drawn in their style in
 `hooks/item-icons.js`: the Link Cable, the gyms' TMs, the rods, the balls and HMs among the key
-items, the Itemfinder, the Super Repel, the Safari Pass, the Bicycle, the Silph Scope, the
-fossils, and the berries.
+items, the Itemfinder, the Super Repel, the Safari Pass, the Bicycle, the Silph Scope, the S.S.
+Ticket, the Secret Key, the fossils, and the berries.
 
 ## Disclaimer
 

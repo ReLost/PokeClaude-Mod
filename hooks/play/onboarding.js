@@ -1,11 +1,12 @@
 // Trainer mode's start: a save with no mon yet starts with choosing a partner from the gen 1
 // starters, or in Free and Cozy mode any gen 1 mon, which joins the box as a catch does, and
-// then, if you like, your birthday. On the
+// then, if you like, your birthday, whose answer brings your first wild mon. On the
 // desktop Professor Oak walks you through it a step at a time: his greeting and the way to play,
 // in Free mode whether every feature opens at once, your name, your look, the difficulty, then
 // the partner. Until the partner is chosen the game waits. A save started
 // so hears the mini-tutorial's tips after.
 
+import { stepRoute } from './routing.js'
 import { DEX } from '../dex.js'
 import { currentMode, MODES } from '../modes.js'
 import { displayName } from '../names.js'
@@ -19,7 +20,7 @@ import { keepCaught } from './battling.js'
 import { applyMode } from './modes.js'
 import { note } from './journaling.js'
 import { saveMon, saveRecords } from './saving.js'
-import { askBirthday, birthdayCommand } from './spawning.js'
+import { askBirthday, birthdayCommand, birthdayQuestion } from './spawning.js'
 import { tip } from './tips.js'
 import { greeting, nameReply, saveTrainerName, trainerNameOf } from './trainer.js'
 import { replyToast, toast } from './toasts.js'
@@ -29,7 +30,6 @@ import { lookOf } from '../trainer-art.js'
 import { rollMissingLook, wearNamedLook } from './looking.js'
 import { welcomeNamed } from './secretwelcome.js'
 import { bySurface, inTerminal } from '../surface.js'
-import { isOpen } from '../trainerlevel.js'
 import { t } from '../i18n.js'
 
 export const WELCOME_STEPS = ['oak', 'open', 'name', 'look', 'difficulty', 'starter']
@@ -211,7 +211,8 @@ const choosable = (name) =>
       : STARTERS.includes(name) || (name === SECRET_STARTER && S.secretStarter)
 
 // /pokemon choose <mon>: the partner joins the box at its first level and goes on show.
-// The birthday picker comes next, unless a birthday is saved already.
+// The birthday picker comes next, unless a birthday is saved already, and answered or skipped
+// it brings the first wild mon, as play/spawning.js has it.
 export async function chooseStarter($, name) {
   if (!S.choosing) return { text: t('You chose your partner already. /pokemon box lists your mons.') }
   if (!choosable(name)) return { text: chooseHint() }
@@ -237,13 +238,17 @@ export async function chooseStarter($, name) {
     S.stats[name] = { ...S.stats[name], wilful: true }
     await saveRecords($, [name])
   }
-  // Cozy mode's short welcome asks for no birthday; /pokemon birthday saves one any time
-  await askBirthday($, !S.birthday && !S.cozy)
   note($, 'catch', t('You chose {name} as your partner', { name: displayName(name) }), name)
   S.tutorial = true
   await $.store.set('tutorial', true)
   S.guided = true
   await $.store.set('guided', true)
+  // Cozy mode's short welcome asks for no birthday; /pokemon birthday saves one any time
+  await askBirthday($, !S.birthday && !S.cozy)
+  // The journey begins at once, today's place and its scenery on the scene from the first look
+  // rather than from the first turn answered
+  S.nowMs = await $.clock.now()
+  await stepRoute($, { quiet: true }).catch((err) => logOnce($, err))
   // A tip that can't be kept doesn't keep the partner's reply. Cozy mode's autos care for it.
   const care = S.cozy
     ? bySurface(
@@ -268,13 +273,10 @@ export async function chooseStarter($, name) {
     if (!cozy) await oakExplains($, 'look').catch((err) => logOnce($, err))
   }
   $.ui.invalidate('ui.render')
-  // Presents wait for the Bag, so a party it is till then
-  const ask = isOpen('bag')
-    ? ' When is your birthday? /pokemon birthday 07-29 saves it, for a party and a present, or /pokemon birthday skip.'
-    : ' When is your birthday? /pokemon birthday 07-29 saves it, for a party, and a present once your Bag opens, or /pokemon birthday skip.'
-  const birthday = S.askBirthday ? t(ask) : ''
   const more = S.trainerMode ? t('{name} is your partner! Raise it, and catch more to show them too.', { name: displayName(name) }) : t('{name} is your partner! Raise it, and catch more for your box. /pokemon <mon> shows any mon as a guest.', { name: displayName(name) })
-  return { text: more + birthday }
+  // The desktop's picker asks the birthday on the pane, so its toast stays short; with the pane
+  // closed, the words ask it, as a terminal's do
+  return { text: more + (S.askBirthday && (inTerminal() || !S.paneShown) ? ' ' + birthdayQuestion() : '') }
 }
 
 // The birthday picker's presses: a month or a day back or on, save, or skip

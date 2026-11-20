@@ -307,7 +307,7 @@ test('a buddy switched in for a gym battle is offered back as a buddy once it is
 
 test("the welcome's Pikachu, a buddy sent into a gym battle, walks back out by itself as the mon on show comes back, nothing locked asked", { timeoutMs: 120000 }, async ($, on) => {
   const stats = { squirtle: { xp: xpAt(22), food: FULL, happiness: FULL }, pikachu: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true, wilful: true } }
-  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 22, { stats, buddies: ['pikachu'], mode: 'trainer', trainerLevel: 5, gyms: { brock: { at: 1, mon: 'squirtle' } } })
+  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 22, { stats, buddies: ['pikachu'], mode: 'trainer', trainerLevel: 5, gyms: { brock: { at: 1, mon: 'squirtle' } }, story: { beats: { rocket1: { step: 1, won: 1 } } } })
   const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await run($, 'gym')
   await clock.advance(5000)

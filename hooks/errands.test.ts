@@ -185,6 +185,9 @@ test("the Bag tells who waits ahead, where and in how many days of work, and the
     '💬 Someone waits at 🏙️ Celadon City, in ' + days('Celadon City') + ' days of work',
     "💬 Someone waits at 🌿 Route 3, after Brock's badge",
     "💬 Someone waits at 🌿 Route 5, after Sabrina's badge",
+    '💬 Someone waits at 🌉 Route 24, after your rival on Nugget Bridge',
+    "💬 Someone waits at 🔥 Cinnabar Mansion, after Sabrina's badge",
+    '💬 Someone waits at 🌿 Route 5, once Silph Co. is freed',
   ])
   // The Lab once a fossil waits in the bag, nobody met already
   S.errands = { ...TRADED, dig: { met: 1, done: 25, given: 2, pick: 'Helix Fossil' }, magikarp: { met: 1, done: 0, given: 1 } }

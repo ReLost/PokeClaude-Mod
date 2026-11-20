@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { HOUR, inBattle, MINUTE, PANE, run, startedWith, toastsOf, unfoldToday, working } from '../tests/helpers.ts'
+import { HOUR, inBattle, MINUTE, nodesOf, PANE, run, startedWith, toastsOf, unfoldToday, working } from '../tests/helpers.ts'
 import { flushToasts, replyToast, smallToast, toast } from './play/toasts.js'
 import { tip } from './play/tips.js'
 import { dayKey } from './journal.js'
@@ -7,6 +7,8 @@ import { xpAt } from './levels.js'
 import { S } from './state.js'
 import { workWords } from './play/partypane.js'
 import { halvedLine } from './texts.js'
+import { wrappedRows } from './cells.js'
+import { drawTodayStrip, todayRows } from './play/today.js'
 
 const FULL = { value: 100, at: 0 }
 
@@ -77,6 +79,70 @@ test('focus keeps wild mons away for its minutes in every session, and says when
   expect(toasts).toContain('🎧 Focus is over: wild mons come again.')
   expect(await run($, 'toasts important')).toBe('Only the important toasts show now: a catch, a level, an evolution, a badge, the story. The journal keeps the rest.')
   expect(saved.toasts).toBe('important')
+})
+
+test('words wrap at their spaces into the rows they take, a word longer than a row broken across rows', () => {
+  expect(wrappedRows('Lv. 2 with your first wild catch', 40)).toBe(1)
+  expect(wrappedRows('Lv. 2 with your first wild catch', 12)).toBe(3)
+  expect(wrappedRows('abcdefghij', 4)).toBe(3)
+  // An emoji takes two cells
+  expect(wrappedRows('👣 0/3', 4)).toBe(2)
+})
+
+test('a strip never folded nor unfolded goes back to folded once the first steps are done', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = {
+    mon: 'haunter', journal: [], route: { index: 0, day: dayKey(HOUR) }, guided: true, tutorial: true,
+    stats: { haunter: { xp: xpAt(5), food: FULL, happiness: FULL, caught: true } }, showAll: true,
+  }
+  const { clock } = await working($, on, saved)
+  const view = await $.ui.mount({ ...PANE, requestId: 'pokemon', surface: 'desktop' })
+  await clock.advance(100)
+  const line = async () => texts(await view.drawn()).join('\n')
+  expect(await line()).toContain('👣 First steps:')
+  Object.assign(saved, { pets: 1, feeds: 1, wildCaught: 1, trainerLevel: 2, tipsSeen: ['dex-opened'] })
+  await $.session.start({ cwd: '/work', surface: 'desktop', isInteractive: true })
+  await clock.advance(100)
+  expect(await line()).not.toContain('👣')
+  const fold = nodesOf(await view.drawn()).find((n) => n.type === 'Client' && (n.props?.props ?? n.props)?.press === 'today-fold')
+  expect((fold.props?.props ?? fold.props).arrow).toBe('▾')
+  expect(saved.todayOpen).toBeUndefined()
+})
+
+test('the strip counts the rows its words wrap into, for the scene under it', () => {
+  const was = { cozy: S.cozy, guided: S.guided, mon: S.mon, trainerLevel: S.trainerLevel, todayOpen: S.todayOpen, paneColumns: S.paneColumns, paneButtonsOpen: S.paneButtonsOpen, tipsSeen: S.tipsSeen, cared: S.cared }
+  Object.assign(S, { cozy: false, guided: true, mon: 'pikachu', trainerLevel: 1, todayOpen: null, paneColumns: 40, paneButtonsOpen: true, tipsSeen: [], cared: { pet: false, feed: false } })
+  try {
+    const strip = drawTodayStrip({ Box: (p) => p, Text: (p) => p, Client: (p) => p })
+    const drawn = strip[0].children
+    // Its line, a row each line behind it, and the gap under: more, as the words wrap at 40
+    expect(drawn.length).toBeGreaterThan(4)
+    expect(todayRows(strip)).toBeGreaterThan(drawn.length + 1)
+  } finally {
+    Object.assign(S, was)
+  }
+})
+
+test('a new trainer\'s Today strip starts unfolded on the first steps, the steps bright, till folded by hand for good', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = {
+    mon: 'haunter', journal: [], route: { index: 0, day: dayKey(HOUR) }, guided: true, tutorial: true,
+    stats: { haunter: { xp: xpAt(5), food: FULL, happiness: FULL, caught: true } }, showAll: true,
+  }
+  const { clock } = await working($, on, saved)
+  const view = await $.ui.mount({ ...PANE, requestId: 'pokemon', surface: 'desktop' })
+  await clock.advance(100)
+  const line = async () => texts(await view.drawn()).join('\n')
+  expect(await line()).toContain('👣 0/3')
+  expect(await line()).toContain('👣 First steps:')
+  const heading = nodesOf(await view.drawn()).find((n) => n.type === 'Text' && (n.children ?? n.props?.children ?? []).includes('👣 First steps:'))
+  expect(heading.bold ?? heading.props?.bold).toBe(true)
+  // A line longer than the pane wraps rather than being cut short
+  expect(heading.wrap ?? heading.props?.wrap).toBe('wrap')
+  // Folded by hand, it stays so, the count still on the strip's line
+  await unfoldToday(view)
+  await clock.advance(100)
+  expect(saved.todayOpen).toBe(false)
+  expect(await line()).not.toContain('👣 First steps:')
+  expect(await line()).toContain('👣 0/3')
 })
 
 test('the Today strip tells the day at a glance on the Pokémon tab, its lines behind a click, and none in Cozy mode', { timeoutMs: 60000 }, async ($, on) => {

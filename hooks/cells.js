@@ -9,4 +9,21 @@ export const buttonCells = (label) => entryCells({ label })
 // The column buttons-client.js lays a tipBelow button out in: its tip's width, or its label's and
 // a cell more for an emoji drawn wider than counted, whichever is wider
 export const tipColumn = (tip, label) => Math.max(cellsOf(tip), cellsOf(label) + 1) + 2
+// The rows words take wrapped at their spaces to width columns, as the desktop wraps a line, a
+// word longer than a whole row broken across rows
+export function wrappedRows(text, columns) {
+  const width = Math.max(1, columns)
+  let rows = 1
+  let used = 0
+  for (const word of text.split(' ')) {
+    const cells = cellsOf(word)
+    if (used > 0 && used + 1 + cells > width) {
+      rows += 1
+      used = 0
+    }
+    used += (used > 0 ? 1 : 0) + cells
+    for (; used > width; used -= width) rows += 1
+  }
+  return rows
+}
 export const buttonRowCells = (buttons) => buttons.reduce((n, b) => n + entryCells(b), 0) + Math.max(0, buttons.length - 1)

@@ -38,7 +38,7 @@ import { backupDir, listBackups } from '../backups.js'
 import { startDrawPerf, stopDrawPerf } from './drawperf.js'
 import { lookInTurn, pressLook, saveLook } from './looking.js'
 import { pickCommand, sendOff } from './errands.js'
-import { introSeen, oakAllDone, oakDone } from './guide.js'
+import { introSeen, oakAllDone, oakDone, todayOpenOf, todayUnfolded } from './guide.js'
 import { DEX_ORDERS, DEX_SHOWS } from '../pokedex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
@@ -122,7 +122,7 @@ export function buttonsClient(elements, key, buttons, layout = null) {
 // and each tab, so the plain text under it doesn't pass for buttons that do nothing; the desktop
 // alone has Clients
 const busyOn = (e) => e.surface === 'desktop' && clientsDown()
-export const clientsBusyLine = ({ Text }, e) => (busyOn(e) ? [Text({ dimColor: true, wrap: 'truncate-end', children: ['⏳ ' + t('The app is busy, so the buttons are paused. They come back in a moment.')] })] : [])
+export const clientsBusyLine = ({ Text }, e) => (busyOn(e) ? [Text({ bold: true, wrap: 'truncate-end', children: ['⏳ ' + t('The app is busy, so the buttons are paused. They come back in a moment.')] })] : [])
 // A tab's tree with the line over it, and the rows the line and its gap take, for the tabs that
 // fit their pictures to their rows
 const BUSY_GAP = 1
@@ -428,11 +428,16 @@ export const bandCard = (name) => monCard(name).slice(0, 2).join(' · ')
 // opens a tab, play-flute plays the Poké Flute at a sleeping foe, fold-buttons folds the top
 // row or unfolds it, and to-band and to-pane move the mon between the pane and the band, as
 // /pokemon pane does.
+// A press is the trainer at hand: a mon dozing from the quiet wakes, but for a pet, which
+// leaves a sleeping mon asleep, as /pokemon pet does
+export const pressWakes = (key) => !key.startsWith('pet-')
+
 export async function pressButton($, key) {
   await catchUpBeat($).catch((err) => logOnce($, err))
   // A click on the trainer or the partner on the card plays a gesture or a flourish, which
   // redraws the card alone
   if (key !== 'card-trainer' && !key.startsWith('card-partner-')) panesChanged()
+  if (pressWakes(key)) markActive()
   // The sessions' mark only names them
   if (key === 'sessions-info') return
   if (key === 'update-now') return replyToast($, (await pokemonCommand($, { args: 'update' })).text)
@@ -486,7 +491,8 @@ export async function pressButton($, key) {
     return
   }
   if (key === 'today-fold') {
-    S.todayOpen = (await $.store.get('todayOpen')) !== true
+    // Folded or unfolded from what it shows, as any session last left it, by hand for good
+    S.todayOpen = !todayUnfolded(todayOpenOf(await $.store.get('todayOpen')))
     await $.store.set('todayOpen', S.todayOpen)
     $.ui.invalidate('ui.render')
     return

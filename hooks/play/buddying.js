@@ -26,8 +26,7 @@ import { bySurface } from '../surface.js'
 import { t } from '../i18n.js'
 import { SECRET_STARTER } from '../starters.js'
 import { oakExplains } from './lore.js'
-
-export const PET_LINES = ['loves it', 'wiggles happily', 'leans into your hand', 'does a little hop', 'looks very pleased']
+import { petLineFor } from '../petlines.js'
 
 // /pokemon play [kind or game], debug: a buddy comes over now, to play its own game or the one
 // named, or for the visit named, or two come for a game of three named
@@ -194,7 +193,7 @@ export async function buddyCare($, b, verb, upTo = null) {
   else if (b.shown) berry = feedBuddy(b)
   else berry = takeBerry(name)
   const tossed = berry && t('You toss {name} {an} {berry}', { name: nameOf(name), an: /^[aeiou]/.test(berry.name) ? 'an' : 'a', berry: berry.name }) + ' ' + berry.emoji
-  const line = petting ? nameOf(name) + ' ' + t(PET_LINES[Math.floor(Math.random() * PET_LINES.length)]) + ' ♥' : tossed
+  const line = petting ? nameOf(name) + ' ' + t(petLineFor(name)) + ' ♥' : tossed
   if (filledIcons(petting ? 'happiness' : 'food', name) === STAT_ICONS) {
     return { text: line + ' ' + (petting ? t('{name} is already as happy as can be.', { name: nameOf(name) }) : t('{name} is already full, so it just nibbles it.', { name: nameOf(name) })) }
   }
