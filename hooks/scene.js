@@ -28,12 +28,14 @@ import {
   bodyOf, boxOf, COLORS, eyeBoxesAt, faintedColors, faintedFrame, frameAt, gapOf, gapUnder, headOf, idleBox, pupilsAt, sleepingFrame, WALK_DROP,
 } from './sprites.js'
 import { S } from './state.js'
+import { trailStamps } from './trail.js'
 import { isAsleep, isBackingUp, isDown, isFainted, isHealing, isHopping, isShaking, isWincing } from './status.js'
 import { bobberStamps } from './fishing.js'
 import { visitNow } from './routes.js'
 import { walkStamps } from './trainerwalk.js'
 import { moodStamps, placeSky, sceneryStamp } from './scenery.js'
 import { ordinal } from './texts.js'
+import { t } from './i18n.js'
 import { celebrationStamps, heatStamps, rainbowStamps, rainStamps, skyStamps } from './weather.js'
 import { legendFlash, legendShake, legendSince, legendSparkles } from './legendcome.js'
 import { foeBlinks, foeJolt, foeX, HP_BAR, hpBar, isAtBuddy, isHere, isOnStage, isWaking, THROW_TICKS, throwStage, wakeHop } from './wild.js'
@@ -589,6 +591,7 @@ const overHeads = (heads, tall) => (heads >= tall + 2 ? heads - tall - 1 : heads
 // heads roll out of the bunch and back; Porygon's pixels tear and snap back; Farfetch'd swings
 // its leek; and Clefairy dances in a ring of stars. The notes and the drops' colors are the ones
 // drawn above. A gag that steps toward your mon keeps a column clear of it, as toLead has it.
+// The mon it plays to is target, your mon on show unless the Ranch names a neighbor of its own.
 const DROP = ['.d.', 'ddd', '.d.']
 const YAWN_ART = ['.....', '.y...', 'y.y.y', '...y.']
 const ZZ = ['zzz.', '..z.', '.z..', 'zzz.']
@@ -606,23 +609,23 @@ const LEEK = ['...g', '..g.', '.g..', 'LL..', 'L...']
 const LEEK_COLORS = { g: 0x5aa83a, L: 0xeaf0d0 }
 const TORN = ['pppp', '....', 'pppp']
 const TORN_COLORS = { p: 0x7ad0f0 }
-export function teamVisit(v, rows, stayed) {
+export function teamVisit(v, rows, stayed, target = { mon: S.mon, variant: S.variant, x: S.x }) {
   const own = idleBox(v.mon, v.variant)
-  const lead = idleBox(S.mon, S.variant)
+  const lead = idleBox(target.mon, target.variant)
   const ground = rows * 2
   const top = Math.max(0, ground - SPRITES[v.mon].height + own.top)
-  const leadTop = Math.max(0, ground - SPRITES[S.mon].height + lead.top)
+  const leadTop = Math.max(0, ground - SPRITES[target.mon].height + lead.top)
   const left = v.stop + own.left
   const right = v.stop + own.right
   const at = (art, x, y, colors) => stamp(x, Math.max(0, y), art, colors)
   // How far right it may step, its right side a column short of your mon's left
-  const toLead = Math.max(0, S.x + lead.left - 2 - right)
+  const toLead = Math.max(0, target.x + lead.left - 2 - right)
   switch (v.gag) {
     case 'prank':
       if (stayed < 60) return { stamps: [], hop: stayed % 24 < 4 }
       if (stayed < 100) return { stamps: [], fade: (stayed - 60) / 40 }
       if (stayed < 140) return { hidden: true, stamps: [] }
-      return { stamps: stayed < 170 ? [at(SWEAT_DROP, S.x + lead.right + 1, leadTop, { d: 0x9ad0ff })] : [], dx: toLead, fade: Math.max(0, 1 - (stayed - 140) / 10) }
+      return { stamps: stayed < 170 ? [at(SWEAT_DROP, target.x + lead.right + 1, leadTop, { d: 0x9ad0ff })] : [], dx: toLead, fade: Math.max(0, 1 - (stayed - 140) / 10) }
     case 'ball':
       if (stayed < 120) return { stamps: [] }
       return { stamps: stayed % 8 < 4 ? [at(STAR, left - 2, top - 2, SPARKLE), at(STAR, right, top - 2, SPARKLE)] : [], hop: stayed < 130 }
@@ -633,7 +636,7 @@ export function teamVisit(v, rows, stayed) {
     case 'copy':
       if (stayed < 60) return { stamps: [], hop: stayed % 24 < 4 }
       if (stayed < 80) return { stamps: [], fade: 0.5 }
-      return { stamps: [], asMon: stayed < TEAM_STAY - 40 ? S.mon : null }
+      return { stamps: [], asMon: stayed < TEAM_STAY - 40 ? target.mon : null }
     case 'teleport': {
       const spot = Math.floor(stayed / 50)
       if (stayed % 50 < 6) return { hidden: true, stamps: [] }
@@ -647,7 +650,7 @@ export function teamVisit(v, rows, stayed) {
       return { stamps: stayed % 12 < 6 ? [at(STAR, stayed % 24 < 12 ? left - 3 : right + 1, top, SPARKLE)] : [], hop: stayed % 12 < 3 }
     case 'sing': {
       const notes = [0, 1, 2].map((i) => at(NOTE, left + 2 + i * 4, top - 5 - ((stayed + i * 7) % 20) / 4, NOTE_COLORS))
-      const asleep = stayed >= 80 && stayed < TEAM_STAY - 20 ? [at(ZZ, S.x + lead.right + 1, leadTop - 3 - (stayed % 30) / 10, ZZ_COLORS)] : []
+      const asleep = stayed >= 80 && stayed < TEAM_STAY - 20 ? [at(ZZ, target.x + lead.right + 1, leadTop - 3 - (stayed % 30) / 10, ZZ_COLORS)] : []
       return { stamps: [...notes, ...asleep] }
     }
     case 'fish': {
@@ -664,7 +667,7 @@ export function teamVisit(v, rows, stayed) {
       // A coin found, held up, then dropped at your mon's feet
       if (stayed < 60) return { stamps: [], hop: stayed % 20 < 3 }
       if (stayed < 150) return { stamps: [at(COIN, right + 1, top - 3, COIN_COLORS)], hop: stayed % 30 < 4 }
-      return { stamps: [at(COIN, Math.max(0, S.x + lead.left - 4), ground - 4, COIN_COLORS)] }
+      return { stamps: [at(COIN, Math.max(0, target.x + lead.left - 4), ground - 4, COIN_COLORS)] }
     }
     case 'long': {
       // Too long for the strip: it rears its head, the rest of it left on the ground, so its
@@ -726,7 +729,7 @@ function buddyVisit(v, rows, stayed) {
     // A cake with its candle lit, held up between them, and which anniversary it is over it
     const rise = Math.min(6, Math.floor(stayed / 3))
     const top = Math.max(2, ground - CAKE.length - 2 - rise)
-    const words = ordinal(S.cakeYears) + ' anniversary'
+    const words = t('{nth} anniversary', { nth: ordinal(S.cakeYears), n: S.cakeYears })
     const row = Math.max(0, Math.floor(top / 2) - 2)
     const chars = [...words].flatMap((ch, i) => [between - Math.floor(words.length / 2) + i, row, ch.codePointAt(0), CAKE_WORDS])
     return { stamps: [stamp(between - Math.floor(CAKE[0].length / 2), top, CAKE, CAKE_COLORS)], hop: stayed < 6 || (stayed >= 30 && stayed < 36), chars }
@@ -1046,7 +1049,7 @@ export function buddyFrame(b) {
   const pixels = rows * 2
   // You walking in with its berry stand behind the buddy and in front of the rest
   const walk = S.trainerWalk?.buddy === b.name && S.look ? walkStamps(S.trainerWalk, S.look, rows, S.tick) : []
-  const under = [...ball.under, ...walk, ...rowDecorations(b, columns, pixels)]
+  const under = [...ball.under, ...walk, ...trailStamps(b.trail, (speck) => [speck.x, pixels - 1 - speck.lift]), ...rowDecorations(b, columns, pixels)]
   const colorAt = (cx, py) => {
     if (py < 0 || py >= pixels) return null
     const i = cx >= 0 && cx < columns ? py * columns + cx : -1
@@ -1091,7 +1094,7 @@ function rowDecorations(b, columns, pixels) {
 function emptyRow(b) {
   const columns = b.columns
   const pixels = buddyRows(b) * 2
-  const under = rowDecorations(b, columns, pixels)
+  const under = [...trailStamps(b.trail, (speck) => [speck.x, pixels - 1 - speck.lift]), ...rowDecorations(b, columns, pixels)]
   const at = (cx, py) => {
     if (py < 0 || py >= pixels || cx < 0 || cx >= columns) return null
     for (const s of under) {
@@ -1230,7 +1233,10 @@ export function frameNow(full = false) {
   const walk = youWalk ? walkStamps(S.trainerWalk, S.look, rows, S.tick) : []
   // What a buddy over puts on the ground, as an ice slide or a tower of stones, lies behind the
   // mons and in front of the rest
-  const under = [...(visitor?.under ?? []), ...(idleArt?.under ?? []), ...walk, ...ball.under, ...(onStage ? [] : bubble), ...balls, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...bobberStamps(S.columns, rows * 2, S.tick), ...rain, ...placeStamps(S.columns, rows * 2, S.margin, true), ...celebrationStamps(S.columns, S.tick)]
+  // The trail of a mighty mon behind what lies on the ground and the balls, in front of the
+  // scenery; on a shrunk band in blocks the shrink keeps, still behind the mon
+  const trail = trailStamps(S.trail, (speck) => [speck.x, rows * 2 - 1 - speck.lift], shrunk ? 2 * Math.ceil(1 / zoom.scale) - 1 : 1)
+  const under = [...(visitor?.under ?? []), ...(idleArt?.under ?? []), ...walk, ...ball.under, ...(onStage ? [] : bubble), ...balls, ...trail, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...bobberStamps(S.columns, rows * 2, S.tick), ...rain, ...placeStamps(S.columns, rows * 2, S.margin, true), ...celebrationStamps(S.columns, S.tick)]
   const pixels = rows * 2
   const colorAt = (cx, py) => {
     if (py < 0 || py >= pixels) return null

@@ -15,6 +15,8 @@ import { hasKey } from '../keyitems.js'
 import { smallToast, toast } from './toasts.js'
 import { isDigging, startDig } from '../dig.js'
 import { oakExplains } from './lore.js'
+import { claimed } from './saving.js'
+import { logOnce } from './errors.js'
 import { itemName, t } from '../i18n.js'
 
 // An item's name with a or an before it
@@ -49,6 +51,54 @@ export async function giveItem($, item, from, important = false) {
   else smallToast($, found)
   note($, 'item', t('Found {an} {from}', { an: withArticle(item), item: itemName(item), from }))
   return true
+}
+
+// A reward earned before the Bag opens, as a run of work days' or a right guess in Professor
+// Oak's quiz, is owed under itemsOwed and handed over once it opens, where a find along the way
+// just doesn't turn up. Answers whether it went in now.
+const OWED_MOST = 20
+const owedOf = (saved) => (Array.isArray(saved) ? saved.filter((owed) => typeof owed?.item === 'string' && typeof owed.from === 'string') : [])
+export async function giveOrOwe($, item, from, important = false) {
+  if (!item || isOpen('bag')) return giveItem($, item, from, important)
+  await $.store.set('itemsOwed', [...owedOf(await $.store.get('itemsOwed')), { item, from }].slice(-OWED_MOST))
+  return false
+}
+// The Bag open, what is owed is handed over, by one session of those open
+let owedLooked = null
+export function stepOwedItems($) {
+  const open = isOpen('bag')
+  if (open === owedLooked) return
+  owedLooked = open
+  // One gone wrong is tried again the next time the tick looks
+  if (open) payOwed($).catch((err) => {
+    owedLooked = null
+    logOnce($, err)
+  })
+}
+// Each one taken off the line, then given, and put back on it if it can't be, so one going
+// wrong leaves it and the rest still owed; each only while the claim is still this session's
+// and the line still holds it, read anew, so a session whose Bag opened a moment later, taking
+// the claim over, never gives one this one is giving
+async function payOwed($) {
+  if (owedOf(await $.store.get('itemsOwed')).length === 0 || !(await claimed($, 'itemsOwedClaim'))) return
+  const me = await markId($)
+  for (;;) {
+    const owed = owedOf(await $.store.get('itemsOwed'))
+    if (owed.length === 0 || (await $.store.get('itemsOwedClaim'))?.by !== me) return
+    const [{ item, from }, ...rest] = owed
+    await setOwed($, rest)
+    let given = false
+    try {
+      given = await giveItem($, item, from, true)
+    } finally {
+      // The Bag shut again, as another mode can, or the item not given: it stays owed, the rest too
+      if (!given) await setOwed($, [{ item, from }, ...owedOf(await $.store.get('itemsOwed'))].slice(0, OWED_MOST))
+    }
+    if (!given) return
+  }
+}
+function setOwed($, owed) {
+  return owed.length > 0 ? $.store.set('itemsOwed', owed) : $.store.delete('itemsOwed')
 }
 
 // Once every PICKUP_TURNS answered turns, turns being the count of them so far, the mon on

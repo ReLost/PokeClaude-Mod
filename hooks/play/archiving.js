@@ -41,15 +41,23 @@ export async function keepArchive($) {
   await change($, (archive) => ({ ...(sound ? withYearKept(archive, sound) : archive), since: dayKey(S.nowMs) }))
 }
 
-// A year the save has finished with, kept for good
+// A year the save has finished with, kept for good; one kept already stays as it is, as a backup
+// of that year restored and folded again ends it anew with only what the backup held
 export function keepYear($, year) {
-  return change($, (archive) => withYearKept(archive, year))
+  return change($, (archive) => (archive.years.some((kept) => kept.year === year.year) ? archive : withYearKept(archive, year)))
 }
 
 // A finished day folded into the month's tally, as play/journaling.js folds it into the year's.
-// Today in a later month, the month is over and goes into the archive.
+// Today in a later month, the month is over and goes into the archive. A day a restored backup
+// brings back, the month and the archive kept through a restore, is left out: one in the month's
+// tally already, or of a month kept as finished, which it would otherwise replace with itself.
 export async function foldMonth($, day, today) {
-  const { tally, finished } = withDayFolded(await $.store.get('month'), day, 'month', monthOfDay)
+  const kept = await $.store.get('month')
+  // Marks a clock set ahead once left, past today, mark nothing
+  const counted = typeof kept?.lastDay === 'string' && kept.lastDay >= day.day && kept.lastDay <= today
+  const thisMonth = monthOfDay(today)
+  if (counted || archiveOf(await $.store.get('archive')).months.some((month) => month.month >= monthOfDay(day.day) && month.month <= thisMonth)) return
+  const { tally, finished } = withDayFolded(kept, day, 'month', monthOfDay)
   const month = { ...tally, lastDay: day.day }
   const ended = finished ?? (monthOfDay(today) !== month.month ? month : null)
   if (ended) {

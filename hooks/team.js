@@ -110,6 +110,8 @@ export const assignedTo = (type) => S.partyAgents[String(type || 'general-purpos
 export const typesOf = (name) => Object.keys(S.partyAgents).filter((type) => S.partyAgents[type] === name)
 
 // A party mon shows in the variant saved with its record, or shiny when it was caught shiny
+// The Pokédex's shiny marks alone, kept as the save loads and syncs for crewVariant
+export const shinyMarksOf = (dex) => Object.fromEntries(Object.entries(dex && typeof dex === 'object' ? dex : {}).filter(([, entry]) => entry?.shiny).map(([key]) => [key, { shiny: true }]))
 export function crewVariant(name, dex) {
   const saved = S.stats[name]?.variant
   if (VARIANTS.includes(saved)) return saved

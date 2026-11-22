@@ -31,16 +31,22 @@ export async function cardsDir($) {
 }
 
 export async function photoCommand($) {
+  const place = visitNow()
+  const shots = [svgNow(), ...S.buddies.filter((b) => b.shown).map(buddySvg)].map((svg) => '<div class="shot">' + svg + '</div>')
+  return savePhoto($, shots, [nameOf(S.mon) + ', Lv. ' + levelOf(S.mon), ...(place ? [place.icon + ' ' + place.name] : [])])
+}
+
+// A photo saved as a page, its shots one under another, its caption the words given and the
+// moment, named by the moment, and opened in the browser
+export async function savePhoto($, shots, words) {
   const dir = await photosDir($)
   if (!dir) return { text: t('No home folder to save the photo in.') }
   const when = new Date(await $.clock.now())
   const day = when.getFullYear() + '-' + two(when.getMonth() + 1) + '-' + two(when.getDate())
   const time = two(when.getHours()) + ':' + two(when.getMinutes())
-  const place = visitNow()
-  const caption = [nameOf(S.mon) + ', Lv. ' + levelOf(S.mon), ...(place ? [place.icon + ' ' + place.name] : []), day + ' ' + time].join(' · ')
-  const shots = [svgNow(), ...S.buddies.filter((b) => b.shown).map(buddySvg)].map((svg) => '<div class="shot">' + svg + '</div>').join('\n')
+  const caption = [...words, day + ' ' + time].join(' · ')
   const path = dir + '/' + day + '_' + time.replace(':', '-') + '-' + two(when.getSeconds()) + '.html'
-  await $.fs.write(path, PAGE_HEAD + '<title>' + escaped(caption) + '</title>\n' + STYLE + '<figure>\n' + shots + '\n<figcaption>' + escaped(caption) + '</figcaption>\n</figure>\n')
+  await $.fs.write(path, PAGE_HEAD + '<title>' + escaped(caption) + '</title>\n' + STYLE + '<figure>\n' + shots.join('\n') + '\n<figcaption>' + escaped(caption) + '</figcaption>\n</figure>\n')
   const { exitCode } = await openOnHost($, path)
   return { text: t(exitCode === 0 ? '📷 Photo saved to {path} and opened.' : '📷 Photo saved to {path}.', { path }) }
 }

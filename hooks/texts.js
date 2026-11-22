@@ -115,6 +115,10 @@ export function monCard(name, bag = null) {
   return [fullNameOf(name) + ', Lv. ' + level, hpLine(name), next, evolutionLine(name, bag), friendshipLine(name), ...traded, ...own]
 }
 
+// A mon's card cut to who it is: its name and level, and its friendship, as the Ranch shows it
+// under the pointer
+export const shortCard = (name) => [fullNameOf(name) + ', Lv. ' + levelOf(name), friendshipLine(name)]
+
 // A mon's kind and the kinds it evolved from, like ['blastoise', 'wartortle', 'squirtle']
 function lineOf(name) {
   const keys = []

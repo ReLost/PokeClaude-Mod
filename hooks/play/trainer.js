@@ -42,7 +42,10 @@ export async function reloadSave($, change = null) {
     S.evolveDue = null
     await loadSave($)
   } catch (err) {
-    await loadSave($).catch(() => null)
+    // Loaded again; failing that too, it holds nothing it may save over the store until a load
+    // goes through, as the next sync tries. A restore turned away, as another session is writing
+    // its own back, changed nothing, and the save half written is not loaded.
+    if (!err?.busy) await loadSave($).catch(() => (S.restoredSeen = undefined))
     throw err
   } finally {
     releaseRecords()
@@ -89,6 +92,7 @@ export async function restoreCommand($, typed) {
   try {
     result = await reloadSave($, () => restore($, wanted))
   } catch (err) {
+    if (err.busy) return { text: t('Another session is restoring a backup right now. Try again in a moment.') }
     if (!err.savedTo) throw err
     return { text: t('Restoring stopped partway: {error}. The save as it was is in {savedTo}, so /pokemon restore {savedTo} takes it back.', { error: err.message, savedTo: err.savedTo }) }
   }
@@ -279,10 +283,12 @@ export async function cardCommand($, trainer) {
     if (!(await saveCardTheme($, color))) return themeHelp(color)
     trainer = ''
   }
-  if (trainer) await $.store.set('trainer', trainerNameOf(trainer))
+  const named = trainer ? trainerNameOf(trainer) : ''
+  if (named) await $.store.set('trainer', named)
   const path = await saveCard($)
   if (!path) return noHome()
-  return { text: t('Saved your Trainer Card to {path}. Ask Claude to publish it as an Artifact to share it.', { path }) }
+  const saved = t('Saved your Trainer Card to {path}. Ask Claude to publish it as an Artifact to share it.', { path })
+  return { text: named ? saved + ' ' + t('It is in the name of {name} now.', { name: named }) : saved }
 }
 
 // A folder opened in Explorer on Windows and shown: started from the host, Explorer's window

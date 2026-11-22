@@ -149,7 +149,10 @@ test('/pokemon settings lists every setting with its value, and the Settings tab
   expect(drawn).not.toContain('OTHER')
   await view.press({ key: 'setting:difficulty indigo', in: 'setting-difficulty' })
   expect(saved.difficulty).toBe('indigo')
-  await view.press({ key: 'setting:weather', in: 'setting-weather' })
+  await view.press({ key: 'setting-to:weather on', in: 'setting-weather' })
+  expect(saved.weather).toBe(true)
+  // Pressed again, as a double click would, on stays on
+  await view.press({ key: 'setting-to:weather on', in: 'setting-weather' })
   expect(saved.weather).toBe(true)
   await view.press({ key: 'setting:motion saver', in: 'setting-motion' })
   expect(saved.motion).toBe('saver')

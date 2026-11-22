@@ -81,8 +81,14 @@ export function colorPages() {
 function entryOf(dex, key, flavorLine) {
   const label = '#' + String(dexNumber(key)).padStart(3, '0')
   const alt = dex[key] && typeof dex[key] === 'object' ? displayName(key) : label + ' ???'
-  const [head, ...met] = dexEntryLines(dex, key)
-  return { key, label, alt, svg: pictureOf(dex, key), detail: [head, ...dexInfoLines(dex, key, flavorLine), ...met] }
+  // Its lines only as they are asked for, as the tab shows the one cell opened of a page of forty
+  return {
+    key, label, alt, svg: pictureOf(dex, key),
+    get detail() {
+      const [head, ...met] = dexEntryLines(dex, key)
+      return [head, ...dexInfoLines(dex, key, flavorLine), ...met]
+    },
+  }
 }
 
 // How far along the Pokédex is: caught of all as a bar, and how many seen are still to catch

@@ -14,7 +14,9 @@
 // between the buttons, bold or dim as it says, so a row of both is one Client, and with a width
 // it keeps that many cells whatever its words, so what follows never shifts as they change. One with a
 // frame, a color, stands in a round frame of it. One with a short label shows that instead
-// while the region is too narrow for every full label on one line.
+// while the region is too narrow for every full label on one line. One with group is a few
+// entries kept on one line together, as a name and its choices, the row wrapping only between
+// groups.
 
 // The cells a label takes, roughly: an emoji two, a variation selector none, the rest one
 const cellsOf = (text) => [...text].reduce((n, ch) => n + (ch === '\uFE0F' ? 0 : ch.codePointAt(0) >= 0x1f000 ? 2 : 1), 0)
@@ -29,8 +31,10 @@ const LEADING_EMOJI = /^(\p{Extended_Pictographic}\uFE0F?)\s+(.+)$/su
 // A tipBelow button's column: as wide as its tip, or its label and a cell more, as the desktop
 // draws an emoji a little wider than counted, whichever is wider, as cells.js's tipColumn has it
 const tipColumn = (tip, label) => Math.max(cellsOf(tip), cellsOf(label) + 1) + 2
-const rowCells = (buttons) =>
-  buttons.reduce((n, b) => n + Math.max(cellsOf(b.text ?? b.label), b.width ?? 0) + (b.text !== undefined || b.plain ? 0 : b.frame ? FRAMED_CELLS : BUTTON_CELLS), 0) + buttons.length - 1
+const rowCells = (entries) => {
+  const buttons = entries.flatMap((b) => b.group ?? [b])
+  return buttons.reduce((n, b) => n + Math.max(cellsOf(b.text ?? b.label), b.width ?? 0) + (b.text !== undefined || b.plain ? 0 : b.frame ? FRAMED_CELLS : BUTTON_CELLS), 0) + buttons.length - 1
+}
 
 export default function Buttons(props, surface) {
   const { Box, Button, Text } = surface.elements
@@ -43,7 +47,10 @@ export default function Buttons(props, surface) {
   const over = surface.state?.over ?? false
   const press = (key) => () => surface.post({ press: key })
   const roomy = surface.columns === 0 || rowCells(props.buttons) <= surface.columns
-  const buttons = props.buttons.map(({ key, tip, tipBelow, tipBefore, label: full, short, text, bold, frame, emojiOut, width, ...look }) => {
+  const draw = ({ key, tip, tipBelow, tipBefore, label: full, short, text, bold, frame, emojiOut, width, group, ...look }) => {
+    // Never split from its own, as the row breaks its lines between entries; one wider than the
+    // whole row shrinks to it and wraps inside itself
+    if (group) return Box({ flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, alignItems: 'center', columnGap: 1, rowGap: 0, children: group.map(draw) })
     if (text !== undefined) {
       const words = Text({ bold, dimColor: look.dimColor, children: [text] })
       return width ? Box({ width, children: [words] }) : words
@@ -63,7 +70,8 @@ export default function Buttons(props, surface) {
     if (tipBefore) return Box({ flexDirection: 'row', columnGap: 1, children: [...shown, button] })
     if (!tipBelow) return button
     return Box({ flexDirection: 'column', alignItems: 'center', width: tipColumn(tip, label), children: [button, ...shown] })
-  })
+  }
+  const buttons = props.buttons.map(draw)
   if (props.column) return Box({ flexDirection: 'column', children: buttons })
   if (props.spread) {
     const share = Math.floor(100 / buttons.length) + '%'

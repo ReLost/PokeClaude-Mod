@@ -64,7 +64,7 @@ export function fromBase64(text) {
 }
 
 // GIF LZW, least significant bit first, into count palette indices
-function lzw(minSize, data, count) {
+export function lzw(minSize, data, count) {
   if (minSize < 1 || minSize > LZW_MAX_SIZE) throw new Error('GIF code size out of range')
   const clear = 1 << minSize
   const eoi = clear + 1
@@ -94,6 +94,8 @@ function lzw(minSize, data, count) {
         continue
       }
       if (code === eoi) return out
+      // A code past the next one to be made is no GIF's, and its chain could run in a ring
+      if (code > next) throw new Error('GIF data out of order')
       if (prev === -1) {
         if (o < count) out[o++] = suffix[code]
         prev = code
@@ -107,6 +109,7 @@ function lzw(minSize, data, count) {
         c = prev
       }
       while (c > eoi) {
+        if (sp >= 4096) throw new Error('GIF data out of order')
         stack[sp++] = suffix[c]
         c = prefix[c]
       }
@@ -220,6 +223,7 @@ function interlacedRows(h) {
 // The decoded sheets, as sheets[variant][anim], into the shape hooks/frames.js holds:
 // cropped to the box every frame fits in, each variant with its own palette letters
 function buildSprite(sheets) {
+  for (const v of VARIANTS) for (const a of ANIMS) if (!sheets[v]?.[a]?.frames?.length) throw new Error('the sprite has an animation with no frames')
   const { width: size } = sheets.default.idle
   let minX = Infinity
   let minY = Infinity

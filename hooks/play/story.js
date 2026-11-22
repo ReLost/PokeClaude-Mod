@@ -24,7 +24,7 @@ import { oakTells } from './guide.js'
 import { oakExplains } from './lore.js'
 import { sendOut, showMoment } from './gyms.js'
 import { note } from './journaling.js'
-import { panesChanged } from './panes.js'
+import { GYMS_PANE_ID, panesChanged, tabsChanged } from './panes.js'
 import { markId } from './sessions.js'
 import { visitOf } from './spawning.js'
 import { smallToast, toast } from './toasts.js'
@@ -141,10 +141,10 @@ export function stepRocketMotto($) {
   const beat = mottoBeatAt(motto.full, S.tick - motto.start)
   if (beat === motto.beat) return
   motto.beat = beat
+  if (beat) return tabsChanged([GYMS_PANE_ID])
+  S.rocketMotto = null
   panesChanged()
   $.ui.invalidate('ui.render')
-  if (beat) return
-  S.rocketMotto = null
   endMotto($, motto).catch((err) => logOnce($, err))
 }
 async function endMotto($, motto) {

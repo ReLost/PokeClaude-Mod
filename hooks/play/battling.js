@@ -9,7 +9,7 @@ import { TICK_MS } from '../constants.js'
 import { isCaught, LEGENDARY, pickWild, shinyRolled, tierOf, WILD_BUGS, wildWith } from '../dex.js'
 import { catchCommand, foeMoves, unmaskDitto, wildName } from '../encounter.js'
 import { startLevel } from '../evolutions.js'
-import { dropFor } from '../items.js'
+import { dropFor, withItem } from '../items.js'
 import { dayKey } from '../journal.js'
 import { ballsUsedOf } from '../keyitems.js'
 import { homeX, isHome, wildAt } from '../layout.js'
@@ -20,7 +20,7 @@ import { nameOf, revivedMeters } from '../records.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDead, isDown, isFainted, isFlinching, isGuest, isTuckedIn, stripTaken } from '../status.js'
 import { damageOf, fleeingWild, isAtBuddy, isOnStage, newWild, stayTicksOf, stepWild, wornOutTicksOf } from '../wild.js'
-import { giveItem } from './bag.js'
+import { changeBag, giveItem } from './bag.js'
 import { endTrainerBattle, gymArrived, gymHit } from './gyms.js'
 import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
@@ -75,6 +75,11 @@ export function fleeWild($, quiet = false) {
     note($, 'fled', S.wild.ghost ? t('A Ghost faded away') : t('Wild {name} fled', { name: displayName(S.wild.mon) }), S.wild.ghost ? null : S.wild.mon)
   }
   const teleport = shown && teleportsAway(S.wild)
+  // One in the row of a buddy gone since walks off from the lead's strip
+  if (isAtBuddy(S.wild) && !visitedBuddy()) {
+    const { to, buddy, ...wild } = S.wild
+    S.wild = wild
+  }
   S.wild = fleeingWild(S.wild, wildAt())
   if (teleport && S.wild) S.wild = { ...S.wild, teleportAt: S.tick }
 }
@@ -171,8 +176,12 @@ export async function keepCaught($, caught) {
   S.nowMs = await $.clock.now()
   await markDex($, caught.key, { caught: S.nowMs, ...(caught.variant === 'shiny' ? { shiny: true } : {}), ...(caught.story ? { story: caught.story } : {}), ...(caught.caughtAt ? { caughtAt: caught.caughtAt } : {}) })
   await freshen($, [species])
-  // A guest of the kind, shown in Free or Cozy mode, gives its place to the one caught
-  if (isGuest(species)) delete S.stats[species]
+  // A guest of the kind, shown in Free or Cozy mode, gives its place to the one caught, an
+  // Everstone it held going back in the Bag
+  if (isGuest(species)) {
+    if (S.stats[species]?.everstone) await changeBag($, (bag) => withItem(bag, 'Everstone'))
+    delete S.stats[species]
+  }
   if (hasRunAway(species)) {
     const { ranAway, fainted, healing, starving, ...record } = S.stats[species]
     S.stats[species] = { ...record, ...revivedMeters(), ...(species === S.mon ? {} : { parked: true }) }

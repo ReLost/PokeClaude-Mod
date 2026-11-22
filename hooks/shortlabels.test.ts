@@ -24,6 +24,17 @@ test('a row with room shows its full labels, a narrow one the short ones, and on
   expect(labels(Buttons({ buttons: ROW }, surfaceOf(0)))).toContain('"label":"⚔ Moves"')
 })
 
+test('a group keeps its entries on one line together, the row wrapping between groups alone, and counts them all for room', () => {
+  const group = { group: [{ text: '🌷 Flower bed', bold: true }, { key: 'on', label: '● On', short: '●' }, { key: 'off', label: '○ Off', short: '○' }] }
+  const row: any = Buttons({ buttons: [group, group] }, surfaceOf(80))
+  expect(row.flexWrap).toBe('wrap')
+  expect(row.children).toHaveLength(2)
+  expect(row.children[0]).toMatchObject({ type: 'Box', flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1 })
+  expect(row.children[0].children.map((child) => child.children?.[0] ?? child.label)).toEqual(['🌷 Flower bed', '● On', '○ Off'])
+  // Too narrow for every label in its groups, the short ones
+  expect(labels(Buttons({ buttons: [group, group] }, surfaceOf(30)))).toEqual(['"label":"●"', '"label":"○"', '"label":"●"', '"label":"○"'])
+})
+
 test('the Party rows name their moves, buddy, and agent buttons, with an icon alone for a narrow row', async ($, on) => {
   const FULL = { value: 100, at: 0 }
   const stats = { haunter: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true }, dratini: { xp: xpAt(30), food: FULL, happiness: FULL, caught: true } }

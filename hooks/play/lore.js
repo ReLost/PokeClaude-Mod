@@ -18,6 +18,7 @@ import { inBox, isGone } from '../status.js'
 import { addNews, oakInTurn, oakNewsOf } from './guide.js'
 import { outfitNewsOf } from './outfits.js'
 import { termWords } from '../surface.js'
+import { RANCH_SPECIES } from '../ranch.js'
 import { GATES } from '../gates.js'
 import { t } from '../i18n.js'
 
@@ -49,6 +50,30 @@ const LORE = {
   heat: { cozy: true, says: 'A heat wave! Your work is on fire. Something fiery stirs in weather like this.' },
   rainbow: { cozy: true, says: 'A rainbow! Tests passing clear the rain away at once.' },
   bug: { cozy: true, says: () => 'A Bug crawled out of a failed command! Each command that works hits it, and each one that fails heals it. Wear it out, then catch it.' + (S.cozy ? '' : isOpen('bag') ? ' A Bug fixed always leaves an item in the Bag.' : ' Once your Bag opens, a Bug fixed leaves an item in it.') },
+  ranch: {
+    cozy: false,
+    show: { key: 'open-ranch', label: '🏡 Open the Ranch' },
+    says: () => t("{n} kinds caught: the Ranch is open! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you, and they may find an item or an Egg. It grows in levels as you look after it, each bringing it something. Its 📌 button shows it on the band.", { n: RANCH_SPECIES }),
+  },
+  // Cozy mode's Ranch, opened with the Box, no count to reach, and none of the finds and Eggs
+  ranchCozy: {
+    cozy: true,
+    show: { key: 'open-ranch', label: '🏡 Open the Ranch' },
+    says: () => t("Your Box opened the Ranch too! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you. It grows in levels as you look after it, each bringing it something. The 🏡 by the pane's 📷 opens it, and its 📌 button shows it on the band."),
+  },
+  ranch2: {
+    cozy: true,
+    says: () =>
+      S.cozy
+        ? t('Your Ranch grew to Lv. 2! Time with its tab open, its berries, its pets, and each new kind living there raise its level, and each level brings it something: more mons out, things on its meadow. Its tab says what comes next.')
+        : t('Your Ranch grew to Lv. 2! Time with its tab open, its berries, its pets, its finds, its Eggs, and each new kind living there raise its level, and each level brings it something: more mons out, things on its meadow, more finds. Its tab says what comes next.'),
+  },
+  terrain: {
+    cozy: true,
+    says: () =>
+      t("The Ranch's land changes with your Pokédex: each biome grows as you catch more of its kinds, and new ones, snow, a volcano, a beach, and a city, get a place at the Ranch's Lv. 3, 5, 7, and 9 once a few of theirs are caught, off till you turn them on in 🧺 Extras, which also sets a biome back to its start size."),
+  },
+  ranch3: { cozy: true, says: () => t("Lv. 3 already! A kind of mon that never lived on the Ranch before counts extra, so the more kinds your box holds, the faster it grows. At Lv. 5 you can keep a mon you like there for good, from its card in the Box.") },
   cut: { cozy: false, says: 'HM Cut at work! Once a day of work, at a place with grass, your mon cuts down a bush and finds what lies behind it.' },
   pickup: { cozy: false, says: 'Your mon dug something up! Like Pickup in the games, it finds an item every 50 answers, and with the Itemfinder every 30.' },
   fishing: { cozy: false, says: 'A bite! At a place with water, a tool call running a minute or more casts a line, and a better rod bites more often.' },

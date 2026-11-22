@@ -164,15 +164,15 @@ export const PL_OAK = {
     yearsPl(v.n) + ' od zdobycia poziomu Trenera {level}. Kawał drogi za Tobą.',
   // Back after days away, and the one who remembers you
   'Welcome back! {days} since you were last here, and your mon has been waiting.': (v) =>
-    'Witaj z powrotem! Minęło ' + daysPl(v.n) + ', odkąd ostatnio tu byłeś, a Twój mon czekał.',
+    'Witaj z powrotem! Od Twojej ostatniej wizyty minęło ' + daysPl(v.n) + ', a Twój mon czekał.',
   '{n} berry ripened in your garden while you were away.': (v) => 'W Twoim ogrodzie dojrzała przez ten czas ' + v.n + ' jagoda.',
   '{n} berries ripened in your garden while you were away.': (v) => 'W Twoim ogrodzie dojrzały przez ten czas ' + v.n + ' ' + plural(v.n, 'jagoda', 'jagody', 'jagód') + '.',
   "Well, if it isn't you! We met at {place}, {months} ago. I never forget a trainer.": (v) =>
     'No proszę, kogo ja widzę! Poznaliśmy się w miejscu {place}, ' + monthsPl(v.n) + ' temu. Nigdy nie zapominam trenera.',
   'You were just starting out then. {badges} of the eight badges now! Good for you.': (v) =>
-    'Dopiero zaczynałeś. A teraz ' + v.badges + ' z ośmiu odznak! Gratulacje.',
+    'To był dopiero początek Twojej drogi. A teraz ' + v.badges + ' z ośmiu odznak! Gratulacje.',
   'You were just starting out then, and here you still are. That is the part most trainers skip.':
-    'Dopiero zaczynałeś, a wciąż tu jesteś. Tego akurat większość trenerów nie potrafi.',
+    'To był dopiero początek Twojej drogi, a wciąż tu jesteś. Tego akurat większość trenerów nie potrafi.',
   '{who} dropped by, {months} after you met': (v) => 'Wizyta: {who}, ' + monthsPl(v.n) + ' po Waszym poznaniu',
   '{years} since your journey began!': (v) => yearsPl(v.n) + ' od początku Twojej przygody!',
   '{years} since your journey began': (v) => yearsPl(v.n) + ' od początku Twojej przygody',
@@ -267,11 +267,11 @@ export const PL_OAK = {
   'Free mode! Any mon can go on show now, as a guest until you catch one. The rest stays as it was, and /pokemon showall on opens every feature at once.':
     'Tryb Free! Możesz teraz wystawić dowolnego mona, jako gościa, dopóki go nie złapiesz. Reszta zostaje bez zmian, a /pokemon showall on otwiera wszystkie funkcje naraz.',
   'Trainer mode! Only the mons in your box go on show, and the features open with your Trainer level alone.':
-    'Tryb Trainer! Wystawiasz tylko mony ze swojego boxa, a funkcje otwierają się wyłącznie wraz z poziomem trenera.',
+    'Tryb Trainer! Wystawiasz tylko mony ze swojego Boxa, a funkcje otwierają się wyłącznie wraz z poziomem trenera.',
   'Free mode! The Journal, items, Eggs, quests, gyms, and the story are back as you left them, wild mons can hit back again, and your own auto settings are back. Any mon can still go on show, as a guest until you catch one.':
     'Tryb Free! Dziennik, przedmioty, jajka, zadania, Sale i fabuła wróciły bez zmian, dzikie mony znów mogą oddawać ciosy, a Twoje własne ustawienia automatów wróciły. Nadal możesz wystawić dowolnego mona, jako gościa, dopóki go nie złapiesz.',
   'Back to Trainer mode! The Journal, items, Eggs, quests, gyms, and the story are back as you left them, wild mons can hit back again, and your own auto settings are back. Only the mons in your box go on show.':
-    'Wracasz do trybu Trainer! Dziennik, przedmioty, jajka, zadania, Sale i fabuła wróciły bez zmian, dzikie mony znów mogą oddawać ciosy, a Twoje własne ustawienia automatów wróciły. Wystawiasz tylko mony ze swojego boxa.',
+    'Wracasz do trybu Trainer! Dziennik, przedmioty, jajka, zadania, Sale i fabuła wróciły bez zmian, dzikie mony znów mogą oddawać ciosy, a Twoje własne ustawienia automatów wróciły. Wystawiasz tylko mony ze swojego Boxa.',
   'Rain! It comes when a few commands fail close together, and clears in a few minutes, or at once when the tests pass. They say something rare flies in on the rain.':
     'Deszcz! Przychodzi, gdy kilka poleceń zawiedzie jedno po drugim, i przechodzi po kilku minutach albo od razu, gdy testy przejdą. Mówią, że z deszczem przylatuje coś rzadkiego.',
   'A downpour! The errors kept coming in the rain. Something big and angry stirs in weather like this.': 'Ulewa! W deszczu wciąż sypały się błędy. W taką pogodę budzi się coś wielkiego i rozgniewanego.',
@@ -287,6 +287,19 @@ export const PL_OAK = {
   'The way to Blaine is taking long: the scientist from Cinnabar Mansion will come to you now, wherever you work, with the Secret Key.': 'Droga do Blaine\'a się przeciąga: naukowiec z Cinnabar Mansion przyjdzie teraz do Ciebie, gdziekolwiek pracujesz, z Secret Key.',
   'HM Cut at work! Once a day of work, at a place with grass, your mon cuts down a bush and finds what lies behind it.': 'HM Cut w akcji! Raz na dzień pracy, w miejscu z trawą, Twój mon ścina krzak i znajduje to, co za nim leży.',
   'from Professor Oak': 'od Profesora Oaka',
+  '🏡 Open the Ranch': '🏡 Otwórz Ranczo',
+  "Your Box opened the Ranch too! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you. It grows in levels as you look after it, each bringing it something. The 🏡 by the pane's 📷 opens it, and its 📌 button shows it on the band.":
+    'Razem z Boxem otworzyło się Ranczo! Na jego łące mieszka na zmianę po kilka monów z Twojego Boxa. Przy otwartej zakładce czas na Ranczu, jagody i głaskanie zbliżają je do Ciebie. Ranczo zdobywa kolejne poziomy, gdy o nie dbasz, a każdy z nich przynosi mu coś nowego. Otwiera je 🏡 obok 📷 w panelu, a jego przycisk 📌 pokazuje je na pasku.',
+  "{n} kinds caught: the Ranch is open! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you, and they may find an item or an Egg. It grows in levels as you look after it, each bringing it something. Its 📌 button shows it on the band.":
+    'Masz {n} złapanych gatunków: Ranczo jest otwarte! Na jego łące mieszka na zmianę po kilka monów z Twojego Boxa. Przy otwartej zakładce czas na Ranczu, jagody i głaskanie zbliżają je do Ciebie, a mony czasem znajdą przedmiot albo jajko. Ranczo zdobywa kolejne poziomy, gdy o nie dbasz, a każdy z nich przynosi mu coś nowego. Przycisk 📌 pokazuje je na pasku.',
+  'Your Ranch grew to Lv. 2! Time with its tab open, its berries, its pets, its finds, its Eggs, and each new kind living there raise its level, and each level brings it something: more mons out, things on its meadow, more finds. Its tab says what comes next.':
+    'Twoje Ranczo urosło do Lv. 2! Czas na Ranczu, jagody, głaskanie, znaleziska, jajka i każdy nowy gatunek, który tam zamieszka, podnoszą jego poziom, a każdy poziom coś mu przynosi: więcej monów naraz, rzeczy na łące, więcej znalezisk. Zakładka mówi, co będzie dalej.',
+  "The Ranch's land changes with your Pokédex: each biome grows as you catch more of its kinds, and new ones, snow, a volcano, a beach, and a city, get a place at the Ranch's Lv. 3, 5, 7, and 9 once a few of theirs are caught, off till you turn them on in 🧺 Extras, which also sets a biome back to its start size.":
+    'Teren Rancza zmienia się razem z Twoim Pokédexem: każdy biom rośnie, gdy łapiesz więcej jego gatunków, a nowe, śnieg, wulkan, plaża i miasto, dostają miejsce na Lv. 3, 5, 7 i 9 Rancza, gdy złapiesz kilka ich gatunków, na start wyłączone, dopóki nie włączysz ich w 🧺 Dodatkach, które przywracają też biomowi rozmiar startowy.',
+  'Your Ranch grew to Lv. 2! Time with its tab open, its berries, its pets, and each new kind living there raise its level, and each level brings it something: more mons out, things on its meadow. Its tab says what comes next.':
+    'Twoje Ranczo urosło do Lv. 2! Czas na Ranczu, jagody, głaskanie i każdy nowy gatunek, który tam zamieszka, podnoszą jego poziom, a każdy poziom coś mu przynosi: więcej monów naraz, rzeczy na łące. Zakładka mówi, co będzie dalej.',
+  "Lv. 3 already! A kind of mon that never lived on the Ranch before counts extra, so the more kinds your box holds, the faster it grows. At Lv. 5 you can keep a mon you like there for good, from its card in the Box.":
+    'Już Lv. 3! Gatunek, który jeszcze nigdy nie mieszkał na Ranczu, liczy się dodatkowo, więc im więcej gatunków w Twoim Boxie, tym szybciej rośnie Ranczo. Na Lv. 5 możesz zatrzymać tam ulubionego mona na stałe, z jego karty w Boxie.',
   'Professor Oak may know more.': 'Profesor Oak może wiedzieć więcej.',
   "The clink of pickaxes echoes out of Mt. Moon. Someone digs there night and day, and nobody gets through to Cerulean while they do.":
     "Z Mt. Moon niesie się huk kilofów. Ktoś kopie tam po nocach i nikt nie przejdzie do Cerulean, póki tam siedzą.",
@@ -321,11 +334,11 @@ export const PL_OAK = {
   'A new PokéClaude Mod is out, version {version}! /pokemon update installs it, and it comes with the next start of Claude Code.':
     'Wyszedł nowy PokéClaude Mod, wersja {version}! /pokemon update go instaluje, a wejdzie przy następnym uruchomieniu Claude Code.',
   "Ha! Your Pikachu won't go back in its Poké Ball, will it? A wilful one, that. It walks beside your mon as a buddy instead, whatever its level or yours. Unbuddy in the Box puts it away.":
-    'Ha! Twój Pikachu nie chce wrócić do Poké Balla, co? Uparciuch z niego. Zamiast tego chodzi obok Twojego mona jako buddy, niezależnie od swojego i Twojego poziomu. Przycisk Odwołaj buddy w Boxie go chowa.',
+    'Ha! Twój Pikachu nie chce wrócić do Pokéballa, co? Uparciuch z niego. Zamiast tego chodzi obok Twojego mona jako buddy, niezależnie od swojego i Twojego poziomu. Przycisk Odwołaj buddy w Boxie go chowa.',
   "Ha! Your Pikachu won't go back in its Poké Ball, will it? A wilful one, that. It walks beside your mon as a buddy instead, whatever its level or yours. /pokemon buddy off pikachu puts it away.":
-    'Ha! Twój Pikachu nie chce wrócić do Poké Balla, co? Uparciuch z niego. Zamiast tego chodzi obok Twojego mona jako buddy, niezależnie od swojego i Twojego poziomu. /pokemon buddy off pikachu go chowa.',
+    'Ha! Twój Pikachu nie chce wrócić do Pokéballa, co? Uparciuch z niego. Zamiast tego chodzi obok Twojego mona jako buddy, niezależnie od swojego i Twojego poziomu. /pokemon buddy off pikachu go chowa.',
   "Ha! Your Pikachu won't go back in its Poké Ball, will it? A wilful one, that. It walks beside your mon as a buddy in the Pokémon pane instead, whatever its level or yours. /pokemon buddy off pikachu puts it away.":
-    'Ha! Twój Pikachu nie chce wrócić do Poké Balla, co? Uparciuch z niego. Zamiast tego chodzi obok Twojego mona jako buddy w panelu Pokémon, niezależnie od swojego i Twojego poziomu. /pokemon buddy off pikachu go chowa.',
+    'Ha! Twój Pikachu nie chce wrócić do Pokéballa, co? Uparciuch z niego. Zamiast tego chodzi obok Twojego mona jako buddy w panelu Pokémon, niezależnie od swojego i Twojego poziomu. /pokemon buddy off pikachu go chowa.',
   'Your buddies found an Egg together! Two friendly buddies out together now and then find one of their own family.':
     'Twoje buddy razem znalazły jajko! Dwa zaprzyjaźnione buddy, gdy są razem, od czasu do czasu znajdują jajko ze swojej rodziny.',
   "Your mon is getting tired: this session's context is filling up. It only looks so, and /compact or /clear wakes it refreshed.":

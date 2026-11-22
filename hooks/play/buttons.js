@@ -4,7 +4,6 @@ import { METER_STYLES } from '../art.js'
 import { autoEvolves } from '../autopilot.js'
 import { buddyNamed } from '../buddy.js'
 import { attackCommand, battleWait } from '../commands.js'
-import { catchCommand } from '../encounter.js'
 import { JOURNAL_FILTERS } from '../journal.js'
 import { filledIcons, STAT_ICONS } from '../meters.js'
 import { eventBerry, feed, nextBerry, pet } from '../motion.js'
@@ -19,13 +18,14 @@ import { canEvolveNow, nameOf, readyToEvolve, stoneEvolutionsReady } from '../re
 import { monCard } from '../texts.js'
 import { logOnce } from './errors.js'
 import { catchUpBeat } from './sessions.js'
+import { settingNow } from './settings.js'
 import { gardenBerryIn, gardenOn, harvestGarden, plantBerry } from './garden.js'
 import { copySent } from './trading.js'
 import { chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, nextWelcomeStep, pickWelcomeMon, prevWelcomeStep, pressBirthday, tapForSecret, turnWelcomePage } from './onboarding.js'
 import {
   BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, FRIENDS_PANE_ID, openFriendsPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, journalTitle, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID, tabsChanged,
 } from './panes.js'
-import { pokemonCommand } from './pokemon.js'
+import { debugTap, pokemonCommand } from './pokemon.js'
 import { cozyAside } from '../modes.js'
 import { answerQuiz } from './quiz.js'
 import { probeFault } from './probe.js'
@@ -42,7 +42,8 @@ import { introSeen, oakAllDone, oakDone, todayOpenOf, todayUnfolded } from './gu
 import { DEX_ORDERS, DEX_SHOWS } from '../pokedex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
-import { openMapPane } from './panes.js'
+import { openMapPane, openRanchPane } from './panes.js'
+import { keepOnRanch, petOnRanch, RANCH_NOW, ranchPhoto, relayRanch, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
 import { travelCommand } from './routing.js'
 import { ROUTES } from '../routes.js'
 import { inParty } from '../team.js'
@@ -57,6 +58,7 @@ import { itemName, t } from '../i18n.js'
 import { buttonRowCells, cellsOf } from '../cells.js'
 import { isNewOption, tabOption } from './newoptions.js'
 import { updateFlagged } from './updates.js'
+import { throwBall } from './battling.js'
 
 // How long a Restore waits for its Yes, and how long before a Yes counts, so a double click
 // on Restore can't restore
@@ -83,8 +85,9 @@ export const FRAME_ROWS = 2
 // The Focus button in the pane's bottom right corner, a 🎧 alone, dim while focus is off, its
 // words, focusTip's, shown over it by the pane under the pointer, so it and the 📷 stay put:
 // off, it starts focus for as long as last time; on, it says the minutes left and stops it
-// The photo button beside it, a 📷 alone, its words to its left under the pointer
-export const photoButton = (elements) => buttonsClient(elements, 'photo', [{ key: 'photo', label: '📷', tip: t('Photo of the scene'), tipBefore: true, dimColor: true }])
+// The photo button beside it, a 📷 alone, its words over the corner under the pointer, as the
+// 🎧's are, so no button beside it moves
+export const photoButton = (elements) => buttonsClient(elements, 'photo', [{ key: 'photo', label: '📷', dimColor: true }], null, 'corner-photo')
 
 // The mark of the sessions open, 🔗 and how many, dim, their projects named after it under the
 // pointer, the bottom left corner leaving room for them to the right
@@ -107,14 +110,15 @@ export function focusButton(elements) {
 
 // Laid out 'spread', the buttons take even columns across the whole row, as under a picture
 // grid; 'end', the lines a long row wraps into keep to the right
-export function buttonsClient(elements, key, buttons, layout = null) {
+// With hoverKey its pointer coming and going is posted to the pane, which shows the tip itself
+export function buttonsClient(elements, key, buttons, layout = null, hoverKey = null) {
   // An entry with text and no key is words, not a button, as buttons-client.js draws it
-  if (clientsDown()) return elements.Text({ dimColor: true, children: ['⏳ ' + buttons.map((b) => b.text ?? b.label).join('   ')] })
+  if (clientsDown()) return elements.Text({ dimColor: true, children: ['⏳ ' + buttons.flatMap((b) => b.group ?? [b]).map((b) => b.text ?? b.label).join('   ')] })
   const room = layout === 'spread'
     ? { width: '100%', props: { buttons, spread: true } }
     : layout === 'column'
       ? { props: { buttons, column: true } }
-      : { ...(layout === 'grow' ? { flexGrow: 1 } : {}), props: { buttons, ...(layout === 'end' ? { end: true } : {}) } }
+      : { ...(layout === 'grow' ? { flexGrow: 1 } : {}), props: { buttons, ...(layout === 'end' ? { end: true } : {}), ...(hoverKey ? { hoverKey } : {}) } }
   return elements.Client({ key: clientKey(key), ...room, module: '../buttons-client.js' })
 }
 
@@ -174,6 +178,8 @@ export function stepClients($) {
   S.clientGen += 1
   // The Clients drawn anew say nothing of a pointer over them before
   S.focusHover = false
+  S.cornerHover = null
+  S.ranchTip = null
   panesChanged()
   $.ui.invalidate('ui.render')
 }
@@ -299,15 +305,23 @@ function rowLines(buttons) {
   return lines
 }
 
-// The cells each of icons-client.js's even cells takes: the widest label's, a column more for
-// one with words after its icon, like "📓 3", as the desktop draws an emoji a little wider than
-// it's counted, which would push the count under the icon and the whole line a row taller
-const iconCell = (buttons) => Math.max(...buttons.map((b) => cellsOf(b.label) + (b.label.includes(' ') ? 1 : 0)))
-// The lines the icons wrap into in those cells
+// The lines icons-client.js wraps the icons into, counted as it counts them, as a Client module
+// imports nothing: each icon its own cells, its label's, a column more for one with words after
+// its icon, like "📓 3", two at least, ICON_GAP columns between; icons.test.ts holds the two alike
+const ICON_GAP = 2
 function iconLines(buttons) {
-  const stride = iconCell(buttons) + 1
-  const perLine = Math.max(1, Math.floor((S.paneColumns - BAND_ROW_COLUMNS + 1) / stride))
-  return Math.ceil(buttons.length / perLine)
+  const room = S.paneColumns - BAND_ROW_COLUMNS
+  let lines = 0
+  let used = 0
+  for (const { label } of buttons) {
+    const width = Math.max(2, cellsOf(label) + (label.includes(' ') ? 1 : 0))
+    if (lines > 0 && used + ICON_GAP + width <= room) used += ICON_GAP + width
+    else {
+      lines++
+      used = width
+    }
+  }
+  return lines
 }
 
 // The rows the top row takes, its lines and the empty one under them
@@ -321,9 +335,8 @@ export function topRowRows() {
 export function topButtons(elements) {
   const buttons = paneButtons()
   if (!buttons.some((b) => b.tipLeft) || clientsDown()) return buttonsClient(elements, 'card', buttons, 'end')
-  const cell = iconCell(buttons)
   // A new tab's icon in gold, as its framed name is
-  return elements.Client({ key: clientKey('card-icons'), flexGrow: 1, props: { buttons: buttons.map(({ tipLeft, frame, ...b }) => (frame ? { ...b, color: frame, bold: true } : b)), cell }, module: '../icons-client.js' })
+  return elements.Client({ key: clientKey('card-icons'), flexGrow: 1, props: { buttons: buttons.map(({ tipLeft, frame, ...b }) => (frame ? { ...b, color: frame, bold: true } : b)) }, module: '../icons-client.js' })
 }
 
 // The columns a framed button takes: its label, the frame and padding, and two to spare, as a
@@ -430,19 +443,25 @@ export const bandCard = (name) => monCard(name).slice(0, 2).join(' · ')
 // /pokemon pane does.
 // A press is the trainer at hand: a mon dozing from the quiet wakes, but for a pet, which
 // leaves a sleeping mon asleep, as /pokemon pet does
-export const pressWakes = (key) => !key.startsWith('pet-')
+export const pressWakes = (key) => !key.startsWith('pet-') && !key.startsWith('ranch-pet-') && !key.startsWith('ranch-look-') && !key.startsWith('debug-tap-')
 
 export async function pressButton($, key) {
   await catchUpBeat($).catch((err) => logOnce($, err))
-  // A click on the trainer or the partner on the card plays a gesture or a flourish, which
-  // redraws the card alone
-  if (key !== 'card-trainer' && !key.startsWith('card-partner-')) panesChanged()
+  // What the press changes the tabs show once it's done, as register.js asks then: drawn once
+  // for a press, not before it with what it is about to change and again after
   if (pressWakes(key)) markActive()
   // The sessions' mark only names them
   if (key === 'sessions-info') return
+  // The corner's DEBUG word or the empty space where it stands, tapped
+  if (key === 'debug-tap-on' || key === 'debug-tap-off') {
+    const said = await debugTap($, key === 'debug-tap-on')
+    if (said) replyToast($, said)
+    return
+  }
   if (key === 'update-now') return replyToast($, (await pokemonCommand($, { args: 'update' })).text)
   if (key === 'update-check') return replyToast($, (await pokemonCommand($, { args: 'update check' })).text)
   if (key.startsWith('friend-') || key.startsWith('gift-')) return pressFriends($, key)
+  if (key.startsWith('box-ranch-')) return keepOnRanch($, key.slice('box-ranch-'.length))
   if (key.startsWith('box-')) return pressBox($, key)
   if (key.startsWith('bag-')) return pressBag($, key)
   if (key.startsWith('party-')) return pressParty($, key)
@@ -455,6 +474,25 @@ export async function pressButton($, key) {
   if (key === 'open-map' || key.startsWith('travel-')) return pressTravel($, key)
   if (key.startsWith('oak-') || key.startsWith('intro-ok-')) return pressGuide($, key)
   if (key.startsWith('garden-')) return pressGarden($, key)
+  if (key === 'open-ranch') return openRanchPane($, true)
+  if (key.startsWith('ranch-pet-')) return petOnRanch($, key.slice('ranch-pet-'.length))
+  if (key === 'ranch-band') return toggleRanchBand($)
+  if (key === 'ranch-extras') return toggleRanchExtras()
+  if (key === 'ranch-info') return toggleRanchInfo()
+  if (key === 'ranch-levels') return toggleRanchLevels()
+  if (key === 'ranch-photo') return replyToast($, (await ranchPhoto($)).text)
+  if (key.startsWith('ranch-terrain:')) {
+    const [biome, side] = key.slice('ranch-terrain:'.length).split(' ')
+    return setTerrain($, biome, side)
+  }
+  if (key.startsWith('ranch-show:')) {
+    const [extra, side] = key.slice('ranch-show:'.length).split(' ')
+    return extra === 'statues' ? setStatues($, side) : showExtra($, extra, side === 'on')
+  }
+  // The barn's and the statues' spots only show their cards, and an Extras choice already made
+  // changes nothing
+  if (key.startsWith('ranch-look-') || key.startsWith(RANCH_NOW)) return
+  if (key === 'ranch-layout-new' || key === 'ranch-layout-first') return relayRanch($, key === 'ranch-layout-first')
   if (key.startsWith('gym-') || key.startsWith('league-')) return pressGym($, key)
   if (key.startsWith('rematch-') || key.startsWith('tower-')) return pressChallenge($, key)
   if (key.startsWith('dex-') || key.startsWith('journal-')) return pressPages($, key)
@@ -512,6 +550,11 @@ export async function pressButton($, key) {
   // A setting's button runs its option as typed, and says what it did
   // A setting's choice already on, pressed again, changes nothing
   if (key.startsWith('setting-now:')) return
+  if (key.startsWith('setting-to:')) {
+    const [name, side] = key.slice('setting-to:'.length).split(' ')
+    if (settingNow(name) !== side) replyToast($, (await pokemonCommand($, { args: name })).text)
+    return
+  }
   if (key.startsWith('setting:')) {
     replyToast($, (await pokemonCommand($, { args: key.slice('setting:'.length) })).text)
     panesChanged()
@@ -530,7 +573,7 @@ export async function pressButton($, key) {
     replyToast($, (await pokemonCommand($, { args: 'evolve ' + key.slice('evolve-into-'.length) })).text)
     return
   }
-  const battle = { catch: catchCommand, attack: () => attackCommand('') }[key]
+  const battle = { catch: () => throwBall($), attack: () => attackCommand('') }[key]
   let reply
   if (battle) {
     reply = battleWait() ?? battle()

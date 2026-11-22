@@ -46,9 +46,12 @@ async function giveSweetheart($, marks) {
     if (marks && visited.year === year && visited.given) return
     if (!(await claimed($, 'grandparentsClaim'))) return
     // Another session may have handed it over meanwhile
-    if (marks && visitedOf(await $.store.get('grandparents')).given) return
+    const since = visitedOf(await $.store.get('grandparents'))
+    if (marks && since.year === year && since.given) return
     const at = placeNow()?.name ?? ROUTES[0].name
     const giver = { who: 'Ruth and Walter', at, level: GIFT_LEVEL, thanks: 'Take good care of our sweetheart!' }
+    // Given, then marked, so one going wrong is given again later rather than never; given twice,
+    // the second is one the box knows already
     await giveMon($, giver, GIFT, t("A gift from Ruth and Walter on Grandparents' Day"))
     if (marks) await $.store.set('grandparents', { year, given: true })
   } finally {

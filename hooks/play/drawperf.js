@@ -50,6 +50,8 @@ const names = () => ({
   [GARDEN_PANE_ID]: 'Garden',
   [GYMS_PANE_ID]: 'Gyms',
   [MAP_PANE_ID]: 'Map',
+  ranch: 'Ranch',
+  ranchband: 'Ranch on the band',
   [PARTY_PANE_ID]: 'Party',
   [CARD_PANE_ID]: 'Trainer Card',
   [FRIENDS_PANE_ID]: 'Friends',

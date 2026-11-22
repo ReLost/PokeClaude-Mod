@@ -185,8 +185,8 @@ export const PL_REST = {
   'Wakes a sleeping Snorlax, and plays on, never used up': 'Budzi śpiącego Snorlaxa i gra dalej, nigdy się nie zużywa',
   'The Cinnabar Lab brings it back to life as {mon}, on a Cinnabar Mansion day': 'Cinnabar Lab przywraca go do życia jako {mon}, w dniu Cinnabar Mansion',
   'Gives a mon back {hp} HP': 'Przywraca monowi {hp} HP',
-  'Wakes a fainted mon at once with half its HP, no Pokémon Center needed': 'Od razu cuci omdlałego mona z połową HP, bez Centrum Pokémon',
-  'Wakes a fainted mon at once with all its HP': 'Od razu cuci omdlałego mona z pełnym HP',
+  'Wakes a fainted mon at once with half its HP, no Pokémon Center needed': 'Od razu cuci zemdlałego mona z połową HP, bez Centrum Pokémon',
+  'Wakes a fainted mon at once with all its HP': 'Od razu cuci zemdlałego mona z pełnym HP',
   'Grown in your garden. The next feed uses one, and it fills twice as much as a berry tossed from nowhere':
     'Wyhodowana w Twoim ogrodzie. Następne karmienie zużywa jedną, a syci dwa razy bardziej niż jagoda rzucona znikąd',
   "{from}'s TM. Teaches {move} to a mon that doesn't know it yet": (v) => 'TM ' + (v.from === 'Mr. Psychic' ? 'Pana Psychica' : v.from) + '. Uczy mona ruchu ' + v.move + ', jeśli jeszcze go nie zna',
@@ -339,6 +339,9 @@ export const PL_REST = {
 
   // Your trainer's look
   'That look is a preset already.': 'Ten wygląd już jest presetem.',
+  '{nth} anniversary': '{n}. rocznica',
+  '{mon} vs. {foe}': '{mon} kontra {foe}',
+  'Preset {n}': 'Preset {n}',
   '{n} presets are kept already: ✕ one to make room.': (v) => 'Masz już ' + v.n + ' ' + plural(v.n, 'preset', 'presety', 'presetów') + ': usuń jeden ✕, by zrobić miejsce.',
   'Make your trainer in the Your Trainer tab.': 'Stwórz trenera w zakładce Twój trener.',
 
@@ -369,6 +372,8 @@ export const PL_REST = {
   '✨ Every Pokémon but Mew caught! Professor Oak gives you the Shiny Charm: shiny Pokémon turn up three times as often.':
     '✨ Złapane wszystkie Pokémony poza Mew! Profesor Oak daje Ci Shiny Charm: shiny Pokémony pojawiają się trzy razy częściej.',
   'Got the Shiny Charm for a Pokédex complete but for Mew': 'Shiny Charm za Pokédex pełny poza Mew',
+  'The Ranch reached Lv. {level}: {brings}': 'Ranczo osiągnęło Lv. {level}: {brings}',
+  'The Ranch opened at {n} species caught': 'Ranczo otwarte przy {n} złapanych gatunkach',
   '{n} columns (auto)': (v) => COLUMNS(v) + ' (auto)',
   '{n} columns': COLUMNS,
   ', drawn at {n}': ', rysowany na {n}',

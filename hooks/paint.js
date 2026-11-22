@@ -225,16 +225,25 @@ function frameSvg(at, glyphs, width, height, blank = () => false) {
   return svgOf(runs, width, height, text).replace('<svg ', `<svg width="${Math.round(width * sceneMaxPx())}" height="${Math.round(height * sceneMaxPx())}" `)
 }
 
-// Stamps over a width by height pixel box as SVG, the first stamp holding a pixel drawing it
+// Stamps over a width by height pixel box as SVG, the first stamp holding a pixel drawing it:
+// painted onto a grid from the last to the first, each over its own pixels alone, as asking
+// every stamp for every pixel takes seconds with a meadow's many stamps. A stamp between pixels
+// starts on the next whole one down and right, as stampPixel has it.
 export function stampsSvg(stamps, width, height) {
-  const pixelAt = (x, y) => {
-    for (const s of stamps) {
-      const c = stampPixel(s, x, y)
-      if (c !== null) return c
+  const across = Math.ceil(width)
+  const grid = new Array(across * Math.ceil(height)).fill(null)
+  for (let i = stamps.length - 1; i >= 0; i--) {
+    const { rows, colors } = stamps[i]
+    const [left, top] = [Math.ceil(stamps[i].x), Math.ceil(stamps[i].y)]
+    for (let y = Math.max(0, -top); y < rows.length && top + y < height; y++) {
+      const row = rows[y]
+      for (let x = Math.max(0, -left); x < row.length && left + x < width; x++) {
+        const color = colors[row[x]] ?? null
+        if (color !== null) grid[(top + y) * across + left + x] = color
+      }
     }
-    return null
   }
-  return svgOf(runsOf(pixelAt, width, height), width, height)
+  return svgOf(runsOf((x, y) => grid[y * across + x], width, height), width, height)
 }
 
 // A mon standing still, its first idle frame or the one asked, as SVG for the Pokédex and the

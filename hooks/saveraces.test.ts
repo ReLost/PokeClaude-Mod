@@ -91,3 +91,49 @@ test("a day's fold its session left unfinished, closed partway, is taken over af
   await tally($, 'turns')
   expect([(data.get('year') as any).days, (data.get('year') as any).turns, (data.get('day') as any).unfolded, (data.get('day') as any).turns]).toEqual([51, 5120, undefined, 6])
 })
+
+test("a setting a command here is writing isn't read back over it by a sync meanwhile, and a stroll turned off elsewhere lets its spot go", async () => {
+  const { $, data } = slowStore({ wander: false, mode: 'free' })
+  Object.assign(S, { tick: 600, nowMs: Date.parse('2026-11-11T12:00:00Z'), wander: true, wanderTarget: 12, commandsRunning: 1, restoredSeen: null, choosing: false })
+  await syncSessions($)
+  expect(S.wander).toBe(true)
+  S.commandsRunning = 0
+  await syncSessions($)
+  expect(S.wander).toBe(false)
+  expect(S.wanderTarget).toBeNull()
+  data.set('wander', true)
+  S.wander = true
+})
+
+test("a settings read a command began during is let go, a birthday pick under way is kept, and auto evolve turned on elsewhere takes up an evolution due", async () => {
+  const { $, data } = slowStore({ wander: true, mode: 'free', size: 'large', showAll: true })
+  const get = $.store.get
+  ;($.store as any).get = async (key: string) => {
+    const value = await get(key)
+    // A command begins as the size is read
+    if (key === 'size') S.settingWrites += 1
+    return value
+  }
+  Object.assign(S, { tick: 600, nowMs: Date.parse('2026-11-11T12:00:00Z'), size: 'small', commandsRunning: 0, pressesRunning: 0, restoredSeen: null, choosing: false })
+  await syncSessions($)
+  expect(S.size).toBe('small')
+  ;($.store as any).get = get
+  // Read with nothing begun meanwhile, it's taken
+  await syncSessions($)
+  expect(S.size).toBe('large')
+  // A pick under way kept as another session turns show-all on
+  Object.assign(S, { birthday: [5, 6], birthdayDraft: [9, 9], showAll: false })
+  data.set('birthday', [5, 6])
+  await syncSessions($)
+  expect(S.showAll).toBe(true)
+  expect(S.birthdayDraft).toEqual([9, 9])
+  // Auto evolve turned on elsewhere takes up an evolution its level is due
+  Object.assign(S, { mon: 'charmander', variant: 'default', stats: { charmander: { xp: 9000, caught: true } }, autoEvolve: false, cozy: false, evolving: null, evolveDue: null })
+  data.set('autoEvolve', true)
+  await syncSessions($)
+  expect(S.evolveDue).toBeTruthy()
+  // And turned off, the one due waits again for the press
+  data.set('autoEvolve', false)
+  await syncSessions($)
+  expect(S.autoEvolve).toBe(false)
+})

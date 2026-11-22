@@ -31,9 +31,8 @@ import { loadLeague, loadRoster } from './league.js'
 import { loadRematches, loadTower } from './challenges.js'
 import { setProbe } from './probe.js'
 import { loadRoute } from './routing.js'
-import { markMissedEvolutions, saveStats } from './saving.js'
+import { applyDex, markMissedEvolutions, saveStats } from './saving.js'
 import { keepVariantEarned, leaveBand, showForMode } from './switching.js'
-import { caughtCountOf, legendDexOf } from '../dex.js'
 import { errandsOf } from '../errands.js'
 import { loadHidden } from './errands.js'
 import { storyOf } from '../story.js'
@@ -51,6 +50,8 @@ import { dexOrderOf, dexShowOf } from '../pokedex.js'
 import { loadChain } from './chaining.js'
 import { settingOptions } from './settings.js'
 import { takeRuns } from './callruns.js'
+import { readRanchProgress } from './ranch.js'
+import { seedOf } from '../ranch.js'
 
 export async function loadPartyPicks($) {
   const saved = await $.store.get('partyPicks')
@@ -73,6 +74,52 @@ export async function themeInk($) {
   }
 }
 
+// The settings of how the mod looks and what it does for you, read as a session starts and
+// again now and then, as another session may have changed one
+export async function readSettings($) {
+  Object.assign(S, await settingsFrom($))
+}
+// The settings as saved, read whole before any is taken: a size, an image mode, or a motion not
+// known keeps the one in use
+export async function settingsFrom($) {
+  const get = (key) => $.store.get(key)
+  const savedSize = await get('size')
+  const savedMonSize = await get('monSize')
+  const savedImages = await get('images')
+  const savedMotion = await get('motion')
+  const autos = { ...S.autos }
+  for (const name of AUTOS) {
+    const saved = await get(autoKey(name))
+    autos[name] = typeof saved === 'boolean' ? saved : null
+  }
+  return {
+    wander: (await get('wander')) !== false,
+    emojiOn: (await get('emoji')) === true,
+    size: Object.hasOwn(SIZES, savedSize) ? savedSize : S.size,
+    monSize: Object.hasOwn(MON_SIZES, savedMonSize) ? savedMonSize : 'medium',
+    imageMode: Object.hasOwn(IMAGE_MODES, savedImages) ? savedImages : S.imageMode,
+    motion: Object.hasOwn(MOTIONS, savedMotion) ? savedMotion : S.motion,
+    // Off unless turned on, so an evolution waits to be seen and chosen, a milestone kept in view
+    autoEvolve: (await get('autoEvolve')) === true,
+    stoneButton: (await get('stoneButton')) !== false,
+    autoGarden: (await get('autoGarden')) !== false,
+    autos,
+    cozyAutos: cozyAutosOf(await get(COZY_AUTOS)),
+    bugsOn: (await get('bugs')) !== false,
+    weatherOn: (await get('weather')) !== false,
+    updateNotes: (await get('updateNotes')) !== false,
+    eventsOn: (await get('events')) !== false,
+  }
+}
+// The birthday as saved, sound or none, and whether it's still to be asked
+export async function birthdayOf($) {
+  const saved = await $.store.get('birthday')
+  const birthday = Array.isArray(saved) && saved.length === 2 ? saved : null
+  return { birthday, askBirthday: (await $.store.get('askBirthday')) === true && !birthday }
+}
+// What those settings come to, to tell a change by
+export const settingsMark = () => JSON.stringify([S.wander, S.emojiOn, S.size, S.monSize, S.imageMode, S.motion, S.autoEvolve, S.stoneButton, S.autoGarden, S.autos, S.cozyAutos, S.bugsOn, S.weatherOn, S.updateNotes, S.eventsOn])
+
 // Take the save from the store: as a session starts, and once a backup is restored
 export async function loadSave($) {
   // The clock as the save loads, for what it reads by the day: an outfit of the year's days
@@ -80,6 +127,7 @@ export async function loadSave($) {
   // The last restore, any session's, as this save has it, so a newer one is loaded as it comes
   S.restoredSeen = restoredOf(await $.store.get(RESTORED_KEY))
   backupsLoaded()
+  S.cozyRanchTold = false
   // Counts gathered for the save before this one, if any, are not this one's
   forgetWaiting()
   await loadCustom($).catch((err) => logOnce($, err))
@@ -91,21 +139,9 @@ export async function loadSave($) {
   await loadPartyPicks($)
   const savedVariant = await $.store.get('variant')
   if (VARIANTS.includes(savedVariant)) S.variant = savedVariant
-  S.wander = (await $.store.get('wander')) !== false
-  S.emojiOn = (await $.store.get('emoji')) === true
+  await readSettings($)
   const bonds = await $.store.get('buddyBonds')
   S.pairBonds = bonds && typeof bonds === 'object' ? bonds : {}
-  const savedSize = await $.store.get('size')
-  if (Object.hasOwn(SIZES, savedSize)) S.size = savedSize
-  const savedMonSize = await $.store.get('monSize')
-  S.monSize = Object.hasOwn(MON_SIZES, savedMonSize) ? savedMonSize : 'medium'
-  const savedImages = await $.store.get('images')
-  if (Object.hasOwn(IMAGE_MODES, savedImages)) S.imageMode = savedImages
-  const savedMotion = await $.store.get('motion')
-  if (Object.hasOwn(MOTIONS, savedMotion)) S.motion = savedMotion
-  // Off unless turned on, so an evolution waits to be seen and chosen, a milestone kept in view
-  S.autoEvolve = (await $.store.get('autoEvolve')) === true
-  S.stoneButton = (await $.store.get('stoneButton')) !== false
   S.mapOn = (await $.store.get('kantoMap')) === true
   S.bikeOn = (await $.store.get('bicycle')) !== false
   S.errands = errandsOf(await $.store.get('errands'))
@@ -119,12 +155,12 @@ export async function loadSave($) {
   // The call runs of the session that ended a turn last, taken up once a session
   await takeRuns($)
   S.focusMinutes = focus.minutes
-  S.caughtCount = caughtCountOf(await $.store.get('dex'))
-  S.legendDex = legendDexOf(await $.store.get('dex'))
+  // The kinds caught as this save has them, none kept from before it
+  S.caughtKinds = []
+  applyDex(await $.store.get('dex'))
   S.streak = await $.store.get('streak')
   S.streakBest = Number(S.streak?.best) || 0
   S.masterBallsUsed = ballsUsedOf(await $.store.get('masterBall'))
-  S.autoGarden = (await $.store.get('autoGarden')) !== false
   await loadGyms($)
   await loadLeague($)
   await loadRematches($)
@@ -132,18 +168,7 @@ export async function loadSave($) {
   await loadRoute($)
   await loadRoster($)
   setProbe((await $.store.get('debug')) === true, await $.clock.now())
-  for (const name of AUTOS) {
-    const saved = await $.store.get(autoKey(name))
-    S.autos[name] = typeof saved === 'boolean' ? saved : null
-  }
-  S.cozyAutos = cozyAutosOf(await $.store.get(COZY_AUTOS))
-  S.bugsOn = (await $.store.get('bugs')) !== false
-  S.weatherOn = (await $.store.get('weather')) !== false
-  S.updateNotes = (await $.store.get('updateNotes')) !== false
-  S.eventsOn = (await $.store.get('events')) !== false
-  const birthday = await $.store.get('birthday')
-  S.birthday = Array.isArray(birthday) && birthday.length === 2 ? birthday : null
-  S.askBirthday = (await $.store.get('askBirthday')) === true && !S.birthday
+  Object.assign(S, await birthdayOf($))
   S.cared = await caredOf($)
   // The picker starts at the birthday saved
   if (S.birthday) S.birthdayDraft = [...S.birthday]
@@ -152,6 +177,13 @@ export async function loadSave($) {
   // Unfolded unless folded, so a new trainer sees the tabs' buttons without looking for the ⋯
   S.paneButtonsOpen = (await $.store.get('paneButtons')) !== false
   S.todayOpen = todayOpenOf(await $.store.get('todayOpen'))
+  S.ranchOnBand = (await $.store.get('ranchOnBand')) === true
+  // The ranch's layout as any session picked it, as the terrain's places hang on it
+  S.ranchSeed = seedOf(await $.store.get('ranchSeed'))
+  // The year last reviewed, as a review tab the desktop opens again with the session shows it
+  const reviewed = Number(await $.store.get('yearShown'))
+  if (reviewed >= new Date(S.nowMs).getFullYear() - 1) S.reviewYear = reviewed
+  await readRanchProgress($)
   S.dexTypesOpen = (await $.store.get('dexTypesOpen')) === true
   S.dexLegendsOpen = (await $.store.get('dexLegendsOpen')) === true
   S.dexShow = dexShowOf(await $.store.get('dexShow'))

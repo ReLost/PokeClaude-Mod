@@ -55,7 +55,8 @@ test('in Cozy mode Professor Oak tells only what Cozy mode has', async ($, on) =
   const { saved, clock } = await startedWith($, on, { ...TUTORIAL, mode: 'cozy', trainerLevel: 2, turnsTotal: 56 })
   await clock.advance(TRAINER_CHECK_MS)
   expect(saved.trainerLevel).toBe(3)
-  expect(saved.oakNews).toBeUndefined()
+  // Only the Ranch its Box opened, told in Cozy mode's own words
+  expect(saved.oakNews).toEqual(['lore:ranchCozy'])
 })
 
 test("a tab opened for the first time says what it's for, till its Got it", async ($, on) => {
@@ -250,7 +251,9 @@ test('no buddy is offered while only the mon on show is strong enough', async ($
 test('Cozy mode keeps the buddy offer for later, told never there', async ($, on) => {
   const cozy = await startedWith($, on, { mode: 'cozy', trainerLevel: 10, showAll: false, stats: structuredClone(BUDDY_BOX) })
   await cozy.clock.advance(TRAINER_CHECK_MS)
-  expect([cozy.saved.oakNews ?? [], cozy.saved.loreTold ?? []]).toEqual([[], []])
+  // The Ranch its Box opened aside, told in Cozy mode's own words
+  const other = (list: unknown[] | undefined) => (list ?? []).filter((n) => !String(n).includes('ranchCozy'))
+  expect([other(cozy.saved.oakNews), other(cozy.saved.loreTold)]).toEqual([[], []])
 })
 
 test('a buddy picked already hears no offer from Professor Oak', async ($, on) => {
@@ -406,6 +409,8 @@ test('someone waiting on your Take stands under Professor Oak, with a ✕ to sen
 })
 
 // Oak's picture as drawn, its width in CSS pixels
+// A preset's ✕ as drawn: its place and a mark of the look it was drawn for
+const forgetKey = async (tab, i: number) => JSON.stringify(await tab.drawn()).match(new RegExp('look-forget-' + i + '-[a-z0-9]+'))[0]
 const oakWidth = async (view) => propsOf(nodesOf(await view.drawn()).find((n) => n.type === 'Svg' && propsOf(n).alt === 'Professor Oak'))?.width
 
 test("Professor Oak's picture is a trainer's size when the pane has room under the scene, and an errand's when it hasn't", async ($, on) => {
@@ -502,7 +507,7 @@ test("the creator keeps up to six presets beside Ash's, which is always there, e
   expect(shown).toContain('"key":"look-wear-1","label":"● Worn"')
   await tab.press({ key: 'look-wear-0', in: 'look-preset-0' })
   expect(saved.trainerLook.hair).toBe('long')
-  await tab.press({ key: 'look-forget-0', in: 'look-preset-0' })
+  await tab.press({ key: await forgetKey(tab, 0), in: 'look-preset-0' })
   expect(saved.lookPresets.map((p) => p.hair)).toEqual(['bob'])
   // Six kept at most
   for (const hair of ['short', 'ponytail']) {
@@ -697,7 +702,7 @@ test("a press in the creator keeps what another session saved since: its look's 
   await clock.advance(100)
   const ahead = { ...DEFAULT_LOOK, hair: 'bob' }
   saved.lookPresets = [ahead, ...saved.lookPresets]
-  await tab.press({ key: 'look-forget-0', in: 'look-preset-0' })
+  await tab.press({ key: await forgetKey(tab, 0), in: 'look-preset-0' })
   expect(saved.lookPresets.map((p) => [p.hair, p.skin])).toEqual([['bob', DEFAULT_LOOK.skin], ['long', 3]])
 })
 

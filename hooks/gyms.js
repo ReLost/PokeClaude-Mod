@@ -21,7 +21,7 @@ export const GYMS = [
 
 // A gym's TM as an item for the bag, like "TM34 Bide", every one of them, and the move a TM
 // item teaches
-// TMs given along the way rather than by a leader: Mr. Psychic's in Saffron
+// TMs given along the way rather than by a leader: Mr. Psychic's on Route 5, at Saffron's gate
 export const OTHER_TMS = [{ number: 29, move: 'Psychic', type: 'Psychic', from: 'Mr. Psychic' }]
 const tmName = (tm) => 'TM' + String(tm.number).padStart(2, '0') + ' ' + tm.move
 export const tmItem = (gym) => tmName(gym.tm)

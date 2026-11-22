@@ -5,6 +5,7 @@
 // Today line, till the Trainer Card's Journey tells them. Cozy mode hears only of what it has.
 
 import { S } from '../state.js'
+import { focusOn } from '../focus.js'
 import { busyTabRows } from './buttons.js'
 import { isOpen, levelWords, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, MAP_PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, panesChanged } from './panes.js'
@@ -187,8 +188,9 @@ const oakOf = (news) => {
 // outfit earned counts as a milestone, as it is told once and never again.
 const OAK_WAITING = 8
 // News just told, kept, is never the one dropped, nor is news the save has written down as
-// told: the quiz asked and Professor Oak's slip, whose answer and apology come after it
-const held = (news) => typeof news === 'string' && [QUIZ, QUIZ_ANSWER, MIXUP, MIXUP_SORRY].some((key) => news.startsWith(key))
+// told: the quiz asked and Professor Oak's slip, whose answer and apology come after it; the
+// answer and the apology themselves make room as any other does
+const held = (news) => typeof news === 'string' && [QUIZ, MIXUP].some((key) => news.startsWith(key) && !news.startsWith(QUIZ_ANSWER) && !news.startsWith(MIXUP_SORRY))
 function trimmed(list, kept = null) {
   const left = [...list]
   while (left.length > OAK_WAITING) {
@@ -496,9 +498,10 @@ export function firstSteps() {
 // terminal's /pokemon dex has it
 const dexLooked = () => S.tipsSeen.includes(DEX_OPENED) || S.tipsSeen.includes('tab-' + DEX_PANE_ID)
 // Whether the Today strip shows its lines: as folded or unfolded by hand, saved as todayOpen,
-// or, never touched, unfolded while a new trainer's first steps wait, so they are seen first
+// or, never touched, unfolded while a new trainer's first steps wait, so they are seen first,
+// but folded while focus keeps the strip quiet
 export const todayOpenOf = (saved) => (typeof saved === 'boolean' ? saved : null)
-export const todayUnfolded = (open = S.todayOpen, steps = firstSteps()) => open ?? steps !== null
+export const todayUnfolded = (open = S.todayOpen, steps = firstSteps()) => open ?? (steps !== null && !focusOn())
 // The steps as the strip's bit, like "👣 1/3", and as the lines behind it
 export const firstStepsBit = (steps) => '👣 ' + steps.filter(([done]) => done).length + '/' + steps.length
 export const firstStepsLines = (steps) => ['👣 ' + t('First steps:'), ...steps.map(([done, words]) => (done ? '  ✓ ' : '  ○ ') + words)]

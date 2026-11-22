@@ -191,7 +191,7 @@ test('/pokemon help all lists every option in groups, with each setting\'s value
 test('the hidden /pokemon debug turns debug on and off, saved', async ($, on) => {
   const saved: Record<string, any> = {}
   await startedWith($, on, saved, 0)
-  expect((await $.command.run({ command: 'pokemon', args: 'debug' })).text).toBe('Debug is on. /pokemon help all lists its options first, the probe saves how drawing goes every 5 s, and /pokemon debug turns it off.')
+  expect((await $.command.run({ command: 'pokemon', args: 'debug' })).text).toBe('Debug is on. /pokemon help all lists its options first, the probe samples how drawing goes every 5 s and saves the samples once a minute, and /pokemon debug turns it off.')
   expect(saved.debug).toBe(true)
   expect((await $.command.run({ command: 'pokemon', args: 'debug' })).text).toBe('Debug is off. The probe stopped, its samples kept in the store under probe.')
   expect(saved.debug).toBeUndefined()

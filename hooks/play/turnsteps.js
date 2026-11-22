@@ -11,7 +11,8 @@ import { S } from '../state.js'
 // record is the event as read, field the name its period is kept under, at the turn it comes on.
 export async function turnsToward($, key, record, field, period, at) {
   const total = Number.isFinite(S.turnsTotal) ? S.turnsTotal : Number(await $.store.get('turnsTotal')) || 0
-  const begun = record[field] === period && Number.isFinite(record.from)
+  // A count begun past the save's own, as a backup restored leaves it, begins again
+  const begun = record[field] === period && Number.isFinite(record.from) && record.from <= total
   const from = begun ? record.from : total - 1
   const kept = { ...record, [field]: period, from }
   if (!begun) await $.store.set(key, kept)

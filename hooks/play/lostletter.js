@@ -46,6 +46,8 @@ export async function lostLetter($) {
     await note($, 'letter', t("{mon} found the postman's lost letter. It reads: “{text}”", { mon: nameOf(S.mon), text: t(letterOfMonth(saved.month)) }), S.mon)
     return
   }
+  // One lost and not found yet waits to be, the month turned or not, before the next is counted
+  if (saved?.lostAt && !saved.found && saved.lostAt <= today) return
   const letter = saved?.month === month ? saved : { month, turns: 0 }
   if (letter.lostAt) return
   const { turns, due, record } = await turnsToward($, 'lostLetter', letter, 'month', month, lostTurn(month))

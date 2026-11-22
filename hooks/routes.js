@@ -66,10 +66,13 @@ export const routeOf = (saved) =>
 
 // The route for a day of work, from the one saved: the same on the same day, the next on a
 // new one, and Route 1 to start
+const DAY_AHEAD_MS = 24 * 60 * 60 * 1000
 export function routeFor(saved, now) {
   const today = dayKey(now)
   const kept = routeOf(saved)
-  if (kept?.day === today) return kept
+  // A day before the one kept, as a clock or a time zone set back brings, moves nothing on; one
+  // kept further ahead than tomorrow, as a clock set wrong once leaves, is passed
+  if (kept && kept.day >= today && kept.day <= dayKey(now + DAY_AHEAD_MS)) return kept
   return { index: kept ? (kept.index + 1) % ROUTES.length : 0, day: today }
 }
 

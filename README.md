@@ -167,7 +167,7 @@ type: embers for Fire, rising bubbles for Water, a Ghost fading to half, snowfla
 
 A new save starts with your mon alone. Your first wild mon caught brings Lv. 2 at once, with the
 Box and the Pokédex, and the Party outside Cozy mode; no number of turns brings it. Right after
-your partner Professor Oak asks your birthday (not in Cozy mode), and answered or skipped, the
+your partner, Professor Oak asks your birthday (not in Cozy mode), and answered or skipped, the
 first wild mon comes at once, a plain one of where you are; otherwise it comes about a minute
 into the work. Till you've petted and fed your partner, caught that mon, and looked into the
 Pokédex, the Today strip lists them as your first steps, ticked one by one, outside Cozy mode,
@@ -292,9 +292,10 @@ at, for its wild Pokémon and fishing, and the story and the errands waiting the
 At some places someone asks for a hand: fossils to dig out, a few rocks to find, mons to care
 for, a clean fight to prove yourself. They stand under your mon with what they say, and their
 task moves on with your work, on any day. Point at them on the desktop to see what they ask
-and what they give for it. They thank you with a fossil to bring back to life,
+and what they give for it. They thank you with a fossil to bring back to life (the Cinnabar Lab revives every fossil you leave with it,
+all taken with one 🎁 Take both, a kind you have already coming as a Rare Candy),
 or a mon of their own, which waits under your mon for 🎁 Take or `/pokemon pick`. Bill gives you
-the S.S. Ticket, a scientist in Cinnabar Mansion the Secret Key, and Mr. Psychic in Saffron his
+the S.S. Ticket, a scientist in Cinnabar Mansion the Secret Key, and Mr. Psychic, on Route 5 at Saffron's gate, his
 TM29 Psychic; with the captain's HM Cut, once a day of work at a grassy place your mon cuts down
 a bush and finds an item behind it. Traders at a
 few places swap a mon of theirs for one of yours, as in Red and Blue, asking first, and one
@@ -342,10 +343,39 @@ the desktop, by habitat as FireRed sorts them (Grassland, Forest, Cave, and the 
 its scenery over its mons, framed in its color, each habitat complete
 bringing Professor Oak's word and a Rare Candy, and each day
 one you haven't caught yet is the mon of the day, turning up more often. The Box's button counts
-the mons in it that can evolve now, like 📦 Box ✨ 2. Catch one species again and again for a
+the mons in it that can evolve now, like 📦 Box ✨ 2, and from 20 species caught its 🏡 Ranch button opens a meadow seen from a little above (till then
+it reads 🔒 with your count, and Professor Oak tells it as it opens; in Cozy mode, or with every feature shown in Free mode, it opens with the Box, Professor Oak telling it in Cozy mode too, in its own words) where
+a few of your box's mons live at a time, taking turns, each in the area of its habitat (the forest,
+the meadow, the pond, or the rocks, laid out for you alone and blending into each other at their edges), with a fence, a barn they take turns in, paths and trails, trees, flowers, and a pond with reeds: they wander every which way, stand about, nap, play their gags on each other,
+eat the berries that drop now and then, visit each other, and sleep together by the barn at night, a card as you point at one
+and a pet as you click it.
+Time there, a berry, and a pet make them fonder of you, the grass turns up an item now and then,
+and two fond of you that spend a while side by side may find an Egg, as a Day Care pair does (Cozy mode has the friendship alone).
+The Ranch levels up as it's kept, from Lv. 1 to 10: time with its tab open, berries, pets, finds, Eggs, and each kind that lives
+there for the first time count (its minutes by day alone, as they all sleep at night), and each level brings some of these: more mons out at once, more berries, more and likelier finds, evolution stones among them from Lv. 9
+(Cozy mode, without finds and Eggs, has the rest), a thing on its meadow (a flower bed, a bench, a berry bush, a well, a beehive, a scarecrow,
+a windmill), at Lv. 5 a mon you keep there for good, and at Lv. 8 berries worth twice the friendship.
+Its barn grows with it, bigger at Lv. 4, a silo beside it at Lv. 7 and a weathervane at Lv. 10, and once the gyms are open a case on its wall either side of
+the door holds the eight badges, each won in its color, as the pointer over it lists them, and the team of your first Hall of Fame stands in stone
+along the path, an avenue of statues, a card naming them and the day (Cozy mode, with no gyms nor League, has neither).
+Everything the Ranch earned comes out by itself; its 🧺 Extras button lists it over the meadow, compact, each on or off, so what you change shows on the meadow at once,
+and for the statues a choice of the mons that won the League's battles, the whole team (kept from 0.91 on), or none.
+Its land grows with your Pokédex, by itself: the forest, the rocks, and the pond grow a step at half their kinds caught and another at most of them,
+and snow (ice types), a volcano (fire types), a beach (sea mons), and a corner of a city (city mons) can come once a quarter of their kinds are caught (two at least), one at each of the Ranch's Lv. 3, 5, 7, and 9, off at first until you turn it on in Extras,
+and grow a step at 60% and another at most of them (never every kind, so the snow's last step doesn't wait on Articuno), each where the ranch's layout has room for it, the beach a bay by the bottom edge, its sea a flat strip along it, their mons moving in; Extras sets a biome back to its start size, or a new one off.
+Its tab keeps to its title, its level, and two lines, a long one wrapping: what the next level brings, or, looked at again after a while, what happened since (the points, berries eaten, finds, Eggs, and new kinds).
+Its ⓘ button shows the rest in the meadow's place, as a table: what it gives, what earns points, and who comes out of the barn next, the mons out longest ago coming out first, and no turns at night, when all sleep;
+under it a folded list of what the levels hold, those reached said and those ahead only hinted at.
+The pointer over a mon shows its zone too, how long till it goes into the barn or that it's kept there, and ❤ once it grew fonder of you there today.
+Night darkens the meadow, fireflies over it, and dusk and dawn warm it; a level reached throws confetti over it, and the thing it brought shines for a day.
+Its 📷 button saves a photo of the meadow, as the scene's does, and once the Ranch is open a 🏡 beside the pane's 📷 and 🎧 opens its tab.
+On the desktop its 📌 button puts the Ranch's mons on the band, in a row, while your mon is in the pane, just to look at
+and pet: its gifts come while its tab is open, though a pet there still makes a mon fonder of you and counts toward the level, and its time counts a quarter as fast. Catch one species again and again for a
 shiny chain: from 2 in a row it comes more often where it lives, its shinies twice as often from 5 in a row, three times from
 10, and four times from 20, counted on the Today strip from 5, and auto catch
 leaves other plain wild mons be to keep it going.
+A mighty mon leaves a trail: the last of a family of three from Lv. 50, like Charizard, Gengar, or Alakazam, and a legend at any level,
+leave specks of their types behind them as they walk (embers, drops, leaves, sparks, wisps), on the scene, in a buddy's row, and on the Ranch.
 A middle form, like Ivysaur or Kadabra, comes wild only once you've caught its first form.
 The wild mons grow with you: the higher your Trainer level, the stronger the ones you meet, up to
 Lv. 15 to 18 from Trainer Lv. 10 on, and they join your box at the level you met them.
@@ -499,6 +529,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | --- | --- |
 | `journal` | What happened to your mons lately, with a summary of each day and week |
 | `oak` | Professor Oak's notes: everything he told you, newest first; in the terminal he tells each in a toast as it comes |
+| `guess <name>` | Answer Professor Oak's weekly *Who's that Pokémon?* with one of the five names he gave |
 | `today` | The day at a glance, as the desktop's Today strip: today's place, the quests, your streak, the errands and the story under way, and your next Trainer level |
 | `name <name>` | Your name, for your Trainer Card, your friend codes, gifts, and trades |
 | `year` | Your year so far, in review |
@@ -515,7 +546,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | `settings` | Every setting; on the desktop a tab with a button for each, and in the terminal a list marking what's 🔒, what only the desktop uses, and what Cozy mode sets aside |
 | `help`, `help all` | The commands to start with, or every one |
 | `language en`, `language pl` | The language the mod speaks: English, or Polish |
-| `toasts all`, `toasts important` | Every toast, or only the important ones: a catch, a level, an evolution, a badge, the story |
+| `toasts all`, `toasts important` | Every toast, or only the important ones: a catch, your mon's level (a buddy's or a party mon's only when it can evolve), an evolution, a badge, the story |
 | `focus 30`, `focus 60`, `focus 120`, `focus off` | No wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, for 30, 60, or 120 minutes |
 | `mode trainer`, `free`, `cozy` | How you play; see [Three ways to play](#three-ways-to-play) |
 | `difficulty pallet`, `indigo` | How hard wild mons hit, and how fast your mon heals |

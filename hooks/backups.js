@@ -10,6 +10,7 @@ const RECENT_SLOTS = 10
 // A session started sooner than this after the newest backup makes no new one
 export const SESSION_GAP_MS = 60 * 60 * 1000
 const SLOT_FILE = /^((?:recent|daily)-\d+|before-\d+\.\d+\.\d+)\.json$/
+export const VERSION_SLOT = 'before-'
 
 // ~/.claude, or null with no home folder
 export async function claudeDir($) {
@@ -45,6 +46,8 @@ export async function moveOldBackups($) {
 // The box is a copy, so nothing done with a save read whole, as a restore writes it back,
 // reaches it.
 const briefs = new Map()
+// When each backup file was made, as read off its top, by its path, with its size and time as a stamp
+const heads = new Map()
 const brief = (data) => ({ mon: data.mon, stats: data.stats && typeof data.stats === 'object' ? JSON.parse(JSON.stringify(data.stats)) : data.stats })
 
 // How long a file must have stood still before its size and time are taken for its contents.
@@ -57,6 +60,7 @@ const CACHE_SETTLE_MS = 2000
 // file written twice within its time's resolution keeps its size and time
 async function writeBackup($, path, text) {
   briefs.delete(path)
+  heads.delete(path)
   await $.fs.write(path, text)
 }
 
@@ -67,25 +71,42 @@ function parsedBackup(text) {
   return typeof at === 'number' && data && typeof data === 'object' ? { at, data } : null
 }
 
+// When a backup was made, off the top of its file as writeBackup writes it
+const AT_HEAD = /^\{\s*"at":\s*(\d+)\s*,/
 // Every backup in dir, newest first, as { slot, at, data }, the data only the mon and the box
-// unless withData, which reads each whole save. A file that isn't one is left out.
-async function readSlots($, dir, withData = true) {
+// unless withData, which reads each whole save; withData null reads when each was made alone,
+// off its file's top, a file written another way read whole. A file that isn't one is left
+// out, as is a slot wanted says to leave out, unread.
+async function readSlots($, dir, withData = true, wanted = () => true) {
   if (!(await $.fs.exists(dir))) return []
   const now = await $.clock.now()
   const slots = []
   for (const { name, kind, size, mtimeMs } of await $.fs.list(dir)) {
     const slot = name.match(SLOT_FILE)?.[1]
-    if (kind !== 'file' || !slot) continue
+    if (kind !== 'file' || !slot || !wanted(slot)) continue
     const path = dir + '/' + name
     const settled = typeof mtimeMs === 'number' && now - mtimeMs > CACHE_SETTLE_MS
     const stamp = settled ? size + ' ' + mtimeMs : null
+    // When it was made, as read off its top before, while the file is as it was
+    const head = heads.get(path)
+    if (withData === null && stamp !== null && head?.stamp === stamp) {
+      slots.push({ slot, at: head.at, data: null })
+      continue
+    }
     const known = briefs.get(path)
     if (!withData && stamp !== null && known?.stamp === stamp) {
       if (known.at !== null) slots.push({ slot, at: known.at, data: known.data })
       continue
     }
     try {
-      const backup = parsedBackup(await $.fs.read(path))
+      const text = await $.fs.read(path)
+      const at = withData === null ? Number(text.match(AT_HEAD)?.[1]) : NaN
+      if (Number.isFinite(at)) {
+        if (stamp !== null) heads.set(path, { stamp, at })
+        slots.push({ slot, at, data: null })
+        continue
+      }
+      const backup = parsedBackup(text)
       const short = backup && brief(backup.data)
       if (stamp !== null) briefs.set(path, backup ? { stamp, at: backup.at, data: short } : { stamp, at: null })
       if (backup) slots.push({ slot, at: backup.at, data: withData ? backup.data : short })
@@ -103,9 +124,19 @@ export async function snapshot($) {
   return data
 }
 
-// The first free recent slot, else the one holding the oldest backup, but never keep
-function nextRecent(slots, keep = null) {
-  const recent = new Map(slots.filter((b) => b.slot.startsWith('recent-')).map((b) => [b.slot, b.at]))
+// The keys the open sessions rewrite on their own every few seconds, a session's mark, the probe,
+// another session's wild mon, left out of telling whether the save changed since the newest
+// backup: with them in, it never looks the same, and an idle night fills every recent slot
+const RESTLESS = ['seenAt', 'sessions', 'probe', 'elsewhere', 'callRuns', 'ranchMinute', 'ranchFriend', 'ranchLastOut', 'ranchLooked', 'restoredAt']
+const settledOf = (data) => JSON.stringify(Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => !RESTLESS.includes(key))))
+// How far ahead of the clock a backup's date may be before it counts as one a clock set wrong
+// left: never the newest, and the first written over
+export const AHEAD_MS = 24 * 60 * 60 * 1000
+
+// The first free recent slot, else the one holding the oldest backup, but never keep; one dated
+// past horizon, as a clock set wrong once leaves, or broken, counts as the oldest
+function nextRecent(slots, keep = null, horizon = Infinity, broken = new Set()) {
+  const recent = new Map(slots.filter((b) => b.slot.startsWith('recent-')).map((b) => [b.slot, b.at > horizon || broken.has(b.slot) ? -Infinity : b.at]))
   const names = Array.from({ length: RECENT_SLOTS }, (_, i) => 'recent-' + i).filter((name) => name !== keep)
   return names.find((name) => !recent.has(name)) ?? names.reduce((oldest, name) => (recent.get(name) < recent.get(oldest) ? name : oldest))
 }
@@ -133,21 +164,53 @@ export async function backUp($, { gapMs = 0, keep = null } = {}) {
   const dir = await backupDir($)
   if (!dir) return { dir: null, slot: null, newestAt: null }
   const now = await $.clock.now()
-  const slots = await readSlots($, dir, false)
-  const newest = slots[0]
+  // The recent and daily slots alone: the ones kept for good before each version, never written
+  // over and most of the folder by now, are left unread, as a session starting reads this far
+  // before its save loads. At worst a backup is made that one of those already holds. Of them,
+  // only when each was made is read, and the newest's save whole once it's needed.
+  const slots = await readSlots($, dir, null, (slot) => !slot.startsWith(VERSION_SLOT))
+  // Backups dated far ahead count as a clock set wrong once, and go first, only while most agree
+  // with the clock: with most of them ahead, it's this clock that's set back, and they're kept as
+  // backups like any other, the oldest by its date written over
+  const horizon = slots.filter((b) => b.at > now + AHEAD_MS).length * 2 < slots.length ? now + AHEAD_MS : Infinity
+  // The newest that reads whole: one cut short, as a write broken off leaves its top alone, is no
+  // backup, and is the first written over
+  // A newest by its top young enough, the save is neither read nor backed up
+  const youngest = slots.find((b) => b.at <= horizon)
+  if (gapMs > 0 && youngest && youngest.at <= now && now - youngest.at < gapMs) return { dir, slot: null, newestAt: youngest.at }
+  const broken = new Set()
+  let newest = null
+  let newestData = null
+  for (const b of slots.filter((b) => b.at <= horizon)) {
+    newestData = await savedIn($, dir, b.slot)
+    if (newestData) {
+      newest = b
+      break
+    }
+    broken.add(b.slot)
+  }
   const newestAt = newest?.at ?? null
   if (restoringOf(await $.store.get(RESTORED_KEY), now)) return { dir, slot: null, newestAt }
-  const data = await snapshot($)
-  // A newest backup dated ahead of the clock, as a clock set wrong once leaves, isn't a recent one
+  // A newest backup dated ahead of the clock, as a clock set wrong once leaves, isn't a recent
+  // one; with one young enough the save isn't read at all
   if (newest && newest.at <= now && now - newest.at < gapMs) return { dir, slot: null, newestAt }
-  if (newest && JSON.stringify(await savedIn($, dir, newest.slot)) === JSON.stringify(data)) return { dir, slot: null, newestAt }
-  if (gapMs > 0 && newest && boxEmpty(data) && !boxEmpty(newest.data)) return { dir, slot: null, newestAt }
+  const data = await snapshot($)
+  // A recent or daily one dated far ahead, as a clock set wrong once leaves, is written over by a
+  // backup asked for with no gap, however like the newest the save is
+  const ahead = slots.some((b) => b.at > horizon)
+  if (newest && !(gapMs === 0 && ahead) && settledOf(newestData) === settledOf(data)) return { dir, slot: null, newestAt }
+  if (gapMs > 0 && newest && boxEmpty(data) && !boxEmpty(newestData)) return { dir, slot: null, newestAt }
   const text = JSON.stringify({ at: now, data }, null, 2)
-  const slot = nextRecent(slots, keep)
+  const slot = nextRecent(slots, keep, horizon, broken)
   await writeBackup($, dir + '/' + slot + '.json', text)
+  // Today's daily one, unless it holds today's already, read whole, as one cut short doesn't; and
+  // one other dated far ahead, made right, one a backup, so the saves they hold go one at a time
   const daily = 'daily-' + new Date(now).getDay()
   const kept = slots.find((b) => b.slot === daily)
-  if (daily !== keep && (!kept || !sameDay(kept.at, now))) await writeBackup($, dir + '/' + daily + '.json', text)
+  const whole = async () => (daily === newest?.slot ? Boolean(newestData) : Boolean(await savedIn($, dir, daily)))
+  if (daily !== keep && (!kept || !sameDay(kept.at, now) || kept.at > horizon || !(await whole()))) await writeBackup($, dir + '/' + daily + '.json', text)
+  const dailyAhead = slots.find((b) => b.slot.startsWith('daily-') && b.slot !== daily && b.slot !== keep && b.at > horizon)
+  if (dailyAhead) await writeBackup($, dir + '/' + dailyAhead.slot + '.json', text)
   return { dir, slot, newestAt }
 }
 
@@ -198,7 +261,7 @@ export async function backUpForVersion($) {
   if (!version || seen === version) return
   // A backup before this version made already holds the save from before it: kept as it is
   const dir = await backupDir($)
-  const file = dir + '/before-' + version + '.json'
+  const file = dir + '/' + VERSION_SLOT + version + '.json'
   if (dir && !(await $.fs.exists(file))) await $.fs.write(file, JSON.stringify({ at: await $.clock.now(), data: await snapshot($) }, null, 2))
   // The version run before, which What's new marks once this one's news is told
   if (typeof seen === 'string') await $.store.set('versionBefore', seen)
@@ -227,23 +290,46 @@ export const restoredOf = (saved) => (typeof saved === 'number' ? saved : null)
 // no session saves over it or loads it half written. One older than RESTORING_STALE_MS, as a
 // restore whose session closed partway leaves, holds nothing back.
 const RESTORING_STALE_MS = 60 * 1000
+// A lost store file reads as no mark and no box, which is no restore: the records this session
+// holds go back in, as writeRecords puts them
+export const lostFile = (mark, stats) => mark == null && !(stats && typeof stats === 'object' && Object.keys(stats).length > 0)
 export const restoringOf = (saved, now) => typeof saved?.restoring === 'number' && Math.abs(now - saved.restoring) < RESTORING_STALE_MS
 const KEPT_ON_RESTORE = [
   'trainerId', 'giftCode', 'redeemed', 'giftOpened', 'unlocked', 'masterBall', 'kudosOpened', 'friendVisits', 'bonds', 'buddyGift', 'tradesIn', 'buddyTaught',
-  'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY, 'oakNotes', 'dexRated', 'oakCall', 'archive', 'month', 'callRuns', 'rivalLetter', 'oakMixup', 'oakQuiz', 'legendFan', 'lostLetter', 'remembered', 'awayTold', 'levelYears', 'grandparents', 'journeyStart', 'journeyCelebrated', 'newsSeen', 'newsBefore', 'versionSeen', 'versionBefore', 'lookByName', 'language', 'optionsSeen', 'updateTold', 'updateCheck',
+  'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY, 'oakNotes', 'dexRated', 'oakCall', 'archive', 'month', 'callRuns', 'rivalLetter', 'oakMixup', 'oakQuiz', 'legendFan', 'lostLetter', 'remembered', 'awayTold', 'levelYears', 'grandparents', 'journeyStart', 'journeyCelebrated', 'newsSeen', 'newsBefore', 'versionSeen', 'versionBefore', 'lookByName', 'language', 'optionsSeen', 'updateTold', 'updateCheck', 'ranchSeed', 'ranchLooked', 'ranchDigest', 'restoreClaim',
 ]
 
 // Put the backup in slot back as the save, every key it lacks dropped, once the save as it
 // stands is backed up, and mark when, under RESTORED_KEY, for the other open sessions to load it
 // too. Answers that backup and the slot holding the old save, or null when no backup is in
 // slot. A write failing partway throws, the error naming that slot as savedTo.
+const RESTORE_CLAIM_MS = 60 * 1000
 export async function restore($, slot) {
+  // One restore at a time among the sessions: two writing key by key would mix two backups. A
+  // session's claim, a token read back, holds a minute, so two asking at once can't both go on.
+  const busy = () => Object.assign(new Error('another session is restoring a backup'), { busy: true })
+  const now = await $.clock.now()
+  if (restoringOf(await $.store.get(RESTORED_KEY), now)) throw busy()
+  const claim = await $.store.get('restoreClaim')
+  if (claim && Math.abs(now - Number(claim.at)) < RESTORE_CLAIM_MS) throw busy()
+  const me = now + ':' + Math.random().toString(36).slice(2)
+  await $.store.set('restoreClaim', { at: now, by: me })
+  if ((await $.store.get('restoreClaim'))?.by !== me) throw busy()
+  try {
+    return await writeBack($, slot)
+  } finally {
+    // Done, gone wrong, or no such backup after all, the claim let go, so another restore may
+    // follow at once
+    if ((await $.store.get('restoreClaim').catch(() => null))?.by === me) await $.store.delete('restoreClaim').catch(() => null)
+  }
+}
+async function writeBack($, slot) {
   const { slots } = await listBackups($, true)
   const restored = slots.find((b) => b.slot === slot)
   if (!restored) return null
   // Not written means the newest backup holds the save as it stands already
-  const { slot: written } = await backUp($, { keep: slot })
-  const savedTo = written ?? slots[0].slot
+  const { slot: written, newestAt } = await backUp($, { keep: slot })
+  const savedTo = written ?? slots.find((b) => b.at === newestAt)?.slot ?? slots[0].slot
   const taken = (key) => !KEPT_ON_RESTORE.includes(key)
   try {
     await $.store.set(RESTORED_KEY, { restoring: await $.clock.now() })

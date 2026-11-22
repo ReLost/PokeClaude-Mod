@@ -17,7 +17,7 @@ import { cozyAside } from '../modes.js'
 import { isOpen } from '../trainerlevel.js'
 import { weekOf } from '../weekly.js'
 import { hashBy } from '../periods.js'
-import { giveItem } from './bag.js'
+import { giveOrOwe } from './bag.js'
 import { oakInTurn, oakTells } from './guide.js'
 import { claimed } from './saving.js'
 import { turnsToward } from './turnsteps.js'
@@ -104,7 +104,13 @@ async function dropQuizNews($) {
 
 // A guess, from a button or /pokemon guess: right or wrong, Oak shows who it was, a berry for a
 // right one; a guess with no quiz on, or after one, is answered so
-export async function answerQuiz($, pick) {
+// Two presses at once are one answer
+let answering = null
+export function answerQuiz($, pick) {
+  answering ??= answerNow($, pick).finally(() => (answering = null))
+  return answering
+}
+async function answerNow($, pick) {
   if (S.cozy) return cozyAside("Professor Oak's quiz", 'is')
   const saved = await $.store.get('oakQuiz')
   if (!saved?.asked || saved.answered || saved.revealed) return { text: t("Professor Oak has no Who's that Pokémon? waiting for you now.") }
@@ -115,7 +121,7 @@ export async function answerQuiz($, pick) {
   await $.store.set('oakQuiz', { ...saved, answered: right ? 'right' : 'wrong' })
   await dropQuizNews($)
   await oakTells($, QUIZ_ANSWER + saved.mon + ':' + (right ? 'right' : 'wrong'))
-  if (right) await giveItem($, berryFor(saved.week), t("for Professor Oak's quiz"), true)
+  if (right) await giveOrOwe($, berryFor(saved.week), t("for Professor Oak's quiz"), true)
   return { text: right ? t("Right, it's {mon}!", { mon: displayName(saved.mon) }) : t("Not quite: it's {mon}.", { mon: displayName(saved.mon) }) }
 }
 

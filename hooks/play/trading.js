@@ -29,6 +29,7 @@ import { forgetBonds } from './buddyvisits.js'
 import { showInstead } from './switching.js'
 import { trainerNameOf } from './trainer.js'
 import { t } from '../i18n.js'
+import { keptMoved } from './ranch.js'
 
 // The friendship a mon comes in a trade with, as in the games
 const TRADED_FRIENDSHIP = 70
@@ -107,6 +108,7 @@ export async function leaveBox($, name, words) {
   delete S.stats[name]
   await saveRecords($, [name])
   await leaveParty($, name)
+  await keptMoved($, name)
   note($, 'trade', words, name)
   panesChanged()
   return true

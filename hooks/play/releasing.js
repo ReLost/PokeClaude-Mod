@@ -23,11 +23,12 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const RELEASED_KEPT = 20
 
 // The mons in the bin still in their days, newest first, leaving out any a hand-edited save
-// broke and any from a clock set back since
-export async function releasedOf($) {
+// broke and, to show, any from a clock set back since; written back, those stay, so the clock
+// put right shows them again
+export async function releasedOf($, toWrite = false) {
   const saved = await $.store.get('released')
-  const kept = (r) =>
-    MONS.includes(r?.mon) && r.record && typeof r.record === 'object' && !Array.isArray(r.record) && Number.isFinite(r.at) && r.at <= S.nowMs && S.nowMs - r.at < RELEASED_DAYS * DAY_MS
+  const sound = (r) => MONS.includes(r?.mon) && r.record && typeof r.record === 'object' && !Array.isArray(r.record) && Number.isFinite(r.at)
+  const kept = (r) => sound(r) && (r.at > S.nowMs ? toWrite : S.nowMs - r.at < RELEASED_DAYS * DAY_MS)
   return Array.isArray(saved) ? saved.filter(kept).slice(0, RELEASED_KEPT) : []
 }
 
@@ -44,7 +45,7 @@ export const releasedLevel = (r) => levelAt(recordXp(r.mon, r.record))
 // the box. The bin keeps one of a kind, the further grown. Gives whether it went in.
 export async function binRelease($, mon, record) {
   S.nowMs = await $.clock.now()
-  const bin = await releasedOf($)
+  const bin = await releasedOf($, true)
   const other = bin.find((r) => r.mon === mon)
   if (other && releasedLevel(other) > levelAt(recordXp(mon, record))) return false
   await $.store.set('released', [{ mon, record, at: S.nowMs }, ...bin.filter((r) => r !== other)].slice(0, RELEASED_KEPT))
@@ -98,7 +99,7 @@ export async function takeBackCommand($, wanted) {
   else park(wanted)
   await saveRecords($, [wanted])
   // As saved now, for a mon another session released meanwhile
-  await $.store.set('released', (await releasedOf($)).filter((r) => r.mon !== wanted))
+  await $.store.set('released', (await releasedOf($, true)).filter((r) => r.mon !== wanted))
   // Back in the box, so nothing is kept of a parting that did not stand
   await $.store.set('keepsakes', keepsakesOf(await $.store.get('keepsakes')).filter((k) => k.mon !== wanted))
   panesChanged()

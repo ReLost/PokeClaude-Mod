@@ -17,6 +17,7 @@ import { S } from '../state.js'
 import { stripTaken } from '../status.js'
 import { CREW_SIZE } from '../crew.js'
 import { canWork, partyList } from '../team.js'
+import { SPRITES } from '../frames.js'
 import { andList } from '../texts.js'
 import { giveItem } from './bag.js'
 import { oakTells } from './guide.js'
@@ -69,6 +70,10 @@ const CHAMPION_ITEMS = ['Rare Candy', 'Max Revive']
 // A trainer of the Plateau beaten: the next one waits for you, or, the Champion beaten, the
 // mons that won enter the Hall of Fame and the run starts over
 const CHAMPION_MOMENT_TICKS = 20000 / TICK_MS
+// The whole team a Hall of Fame entry keeps: the mon on show, those that won its battles, then the
+// party, so none that fought is left out, six at most
+const FAME_PARTY = 6
+export const wholeTeam = (run) => [...new Set([S.mon, ...run, ...partyList()])].filter((name) => SPRITES[name]).slice(0, FAME_PARTY)
 export async function winMember($, member) {
   S.wild = null
   await loadLeague($)
@@ -92,7 +97,9 @@ export async function winMember($, member) {
     toast($, t(next, { trainer: titled(member), next: titled(coming) }))
   } else {
     const first = !isChampion()
-    S.league = { next: 0, run: [], fame: [...S.league.fame, { at: await $.clock.now(), team: run }] }
+    // The mons that won its battles, and the whole team as it stood: the mon on show and its party
+    const party = wholeTeam(run)
+    S.league = { next: 0, run: [], fame: [...S.league.fame, { at: await $.clock.now(), team: run, party }] }
     await $.store.set('league', S.league)
     const team = andList([...new Set(run)].map(nameOf))
     toast($, '🏆 ' + t('You beat {trainer}! {team} entered the Hall of Fame.', { trainer: titled(member), team }) + (first ? ' ' + t('You are the Champion now!') : ''))
@@ -105,9 +112,11 @@ export async function winMember($, member) {
   $.ui.invalidate('ui.render')
 }
 
-// The run lost: it starts again from the first of the Elite Four
-export async function endRun($) {
+// The run lost to member: it starts again from the first of the Elite Four, unless another
+// session has moved it on past that trainer since, as a win there leaves it too
+export async function endRun($, member) {
   await loadLeague($)
+  if (S.leagueRoster.findIndex((m) => m.key === member.key) !== S.league.next) return
   S.league = { ...S.league, next: 0, run: [] }
   await $.store.set('league', S.league)
   panesChanged()

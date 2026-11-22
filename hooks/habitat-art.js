@@ -23,6 +23,10 @@ const HOUSE = ['.hhh.', 'hhhhh', 'bwbwb', 'bbbbb']
 const TOWER = ['bb', 'wb', 'bb', 'bw', 'bb', 'bb']
 const LAMP = ['l', 'l', 'l', 'l']
 const SPARKLE = ['.y.', 'yyy', '.y.']
+const PINE = ['..n..', '.ntn.', '.ttt.', 'nttnt', '..b..']
+const FLAKE = ['n.n', '.n.', 'n.n']
+const CONE = ['...L...', '..mLm..', '.mmmmm.', 'mmmLmmm', 'mmmmmmm']
+const STEAM = ['.s.', 's.s']
 
 // Each habitat's pieces: their art, where they stand (the ground, the top, or a row), and how
 // far apart, from where
@@ -36,6 +40,9 @@ const PIECES = {
   'rough-terrain': [{ art: CACTUS, at: 'ground', every: 19 }, { art: BOULDER, at: 'ground', every: 13, from: 7 }],
   urban: [{ art: HOUSE, at: 'ground', every: 17 }, { art: TOWER, at: 'ground', every: 23, from: 8 }, { art: LAMP, at: 'ground', every: 29, from: 13 }],
   rare: [{ art: SPARKLE, at: 1, every: 13 }, { art: SPARKLE, at: 4, every: 17, from: 7 }],
+  // The Ranch's snow and volcano, which no habitat of the Pokédex has
+  snow: [{ art: PINE, at: 'ground', every: 13 }, { art: FLAKE, at: 1, every: 11, from: 6 }],
+  volcano: [{ art: CONE, at: 'ground', every: 21 }, { art: STEAM, at: 1, every: 21, from: 3 }],
 }
 
 // Muted, so the mons stay what the eye goes to, by the theme; frame is the habitat's own color
@@ -50,6 +57,8 @@ const COLORS = {
     'rough-terrain': { c: 0x5a8a3a, r: 0x9a7a4a, frame: 0xb08a5a },
     urban: { h: 0x9a4a3a, b: 0x6a6a7a, w: 0xd8b84a, l: 0x8a8a9a, frame: 0x9a6a5a },
     rare: { y: 0xd8b84a, frame: 0xd8b84a },
+    snow: { n: 0xc8d0dc, t: 0x2c5a34, b: 0x6a4a30, frame: 0x8aa0b8 },
+    volcano: { m: 0x4a3a3a, L: 0xd8602a, s: 0xa8a8b0, frame: 0xb0503a },
   },
   light: {
     grassland: { g: 0x8cc890, f: 0xe0a0b8, y: 0xe8cc70, frame: 0x6aa86e },
@@ -61,6 +70,8 @@ const COLORS = {
     'rough-terrain': { c: 0x8ab070, r: 0xc8a878, frame: 0xb08a5a },
     urban: { h: 0xc88070, b: 0xa8a8b4, w: 0xe8cc70, l: 0xa8a8b4, frame: 0xa87a6a },
     rare: { y: 0xe0b840, frame: 0xc8a030 },
+    snow: { n: 0xffffff, t: 0x7ab080, b: 0xa08060, frame: 0x8aa0b8 },
+    volcano: { m: 0x8a7a72, L: 0xe8702a, s: 0xe0e0e8, frame: 0xc0604a },
   },
 }
 
@@ -80,22 +91,38 @@ export function habitatBanner(key, width) {
   const id = key + '|' + width + '|' + theme()
   if (!made.has(id)) {
     if (made.size >= MADE_KEPT) made.clear()
-    made.set(id, bannerOf(key, width, COLORS[theme()][key] ?? {}))
+    made.set(id, bannerOf(key, width))
   }
   return made.get(id)
 }
-function bannerOf(key, width, colors) {
-  const rows = Array.from({ length: BANNER_PIXELS }, () => Array(width).fill('.'))
+function bannerOf(key, width) {
+  return stampsSvg([habitatScenery(key, 0, width, BANNER_PIXELS)], width, BANNER_PIXELS)
+}
+
+// A habitat's scenery as one stamp width pixels wide and height tall, from column x: its pieces
+// along the ground or from the top, in the theme's colors, as the strip and the Ranch's zones
+// draw it, the last few made kept, as the Ranch asks for its zones on every frame
+const sceneries = new Map()
+export function habitatScenery(key, x, width, height) {
+  const id = key + '|' + x + '|' + width + '|' + height + '|' + theme()
+  if (!sceneries.has(id)) {
+    if (sceneries.size >= MADE_KEPT) sceneries.clear()
+    sceneries.set(id, sceneryOf(key, x, width, height))
+  }
+  return sceneries.get(id)
+}
+function sceneryOf(key, x, width, height) {
+  const rows = Array.from({ length: height }, () => Array(width).fill('.'))
   for (const piece of PIECES[key] ?? []) {
-    const top = piece.at === 'ground' ? BANNER_PIXELS - piece.art.length : piece.at === 'top' ? 0 : piece.at
+    const top = piece.at === 'ground' ? height - piece.art.length : piece.at === 'top' ? 0 : piece.at
     for (let n = 0; ; n++) {
-      const x = (piece.from ?? 2) + n * piece.every + NUDGES[n % NUDGES.length]
-      if (x + piece.art[0].length > width) break
+      const left = (piece.from ?? 2) + n * piece.every + NUDGES[n % NUDGES.length]
+      if (left + piece.art[0].length > width) break
       piece.art.forEach((line, dy) => {
-        for (let dx = 0; dx < line.length; dx++) if (line[dx] !== '.' && top + dy >= 0 && top + dy < BANNER_PIXELS) rows[top + dy][x + dx] = line[dx]
+        for (let dx = 0; dx < line.length; dx++) if (line[dx] !== '.' && top + dy >= 0 && top + dy < height) rows[top + dy][left + dx] = line[dx]
       })
     }
   }
-  const { frame, ...inks } = colors
-  return stampsSvg([stamp(0, 0, rows.map((row) => row.join('')), inks)], width, BANNER_PIXELS)
+  const { frame, ...inks } = COLORS[theme()][key] ?? {}
+  return stamp(x, 0, rows.map((row) => row.join('')), inks)
 }

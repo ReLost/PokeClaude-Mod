@@ -484,7 +484,7 @@ export function cardSummary(save, at) {
 export function cardHtml(save, at, simple = false) {
   const { s, level, fav, trainer, beaten, earned, fame, rows } = cardSummary(save, at)
   const look = lookOf(save.trainerLook)
-  const entry = (f) => `<span class="label">${new Date(f.at).toISOString().slice(0, 10)}</span><div class="shinies">${[...new Set(f.team)].filter((m) => MONS.includes(m)).map((m) => `<figure>${stillSvg(m, 'default')}<figcaption>${displayName(m)}</figcaption></figure>`).join('')}</div>`
+  const entry = (f) => `<span class="label">${dayKey(f.at)}</span><div class="shinies">${[...new Set(f.team)].filter((m) => MONS.includes(m)).map((m) => `<figure>${stillSvg(m, 'default')}<figcaption>${displayName(m)}</figcaption></figure>`).join('')}</div>`
   const hall = fame.length > 0 ? `<section><span class="label">${t('Hall of Fame · {n}', { n: fame.length })}</span>${fame.toReversed().slice(0, 5).map(entry).join('')}</section>` : ''
   // The case says from when it counts here too: a page handed to someone else must not read
   // as the whole journey's record when the counting started partway through it

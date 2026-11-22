@@ -50,8 +50,15 @@ export function readFriend(typed) {
   const friend = { name, mon: DEX[number - 1], variant: flags & SHINY ? 'shiny' : 'default' }
   if (!(flags & STATS)) return friend
   const s = payload.slice(3 + length)
-  return { ...friend, trainer: ((s[0] << 24) | (s[1] << 16) | (s[2] << 8) | s[3]) >>> 0, level: s[4], badges: s[5], caught: (s[6] << 8) | s[7] }
+  // A trainer no card has, as a code made by hand could name, is no friend's; the stats no
+  // higher than a trainer's can be
+  const trainer = ((s[0] << 24) | (s[1] << 16) | (s[2] << 8) | s[3]) >>> 0
+  if (!isTrainerId(trainer)) return null
+  return { ...friend, trainer, level: Math.min(s[4], LEVEL_MOST), badges: Math.min(s[5], BADGES_MOST), caught: Math.min((s[6] << 8) | s[7], DEX.length) }
 }
+
+const LEVEL_MOST = 20
+const BADGES_MOST = 8
 
 // A friend's stats as words, like "Lv. 7 · 5 🏅 · 82 caught", or none from an older code
 export const statsWords = (f) => ([f.level, f.badges, f.caught].every(Number.isInteger) ? t('Lv. {level} · {badges} 🏅 · {caught} caught', { level: f.level, badges: f.badges, caught: f.caught }) : '')

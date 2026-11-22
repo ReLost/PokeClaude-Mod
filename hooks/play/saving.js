@@ -1,7 +1,7 @@
 // The mons' records and the Pokédex in the store every session shares: saved, read back
 // fresh, and counted.
 
-import { RESTORED_KEY, restoredOf, restoringOf } from '../backups.js'
+import { lostFile, RESTORED_KEY, restoredOf, restoringOf } from '../backups.js'
 import { caughtCountOf, DEX, dexKey, hasShinyCharm, isCaught, legendDexOf, mergedDexEntry } from '../dex.js'
 import { placeNow } from '../routes.js'
 import { S } from '../state.js'
@@ -10,6 +10,13 @@ import { panesChanged, tabsChanged, tabsShowing } from './panes.js'
 import { toast } from './toasts.js'
 import { t } from '../i18n.js'
 import { markId } from './sessions.js'
+import { RANCH_SPECIES, ranchOpen } from '../ranch.js'
+import { isOpen } from '../trainerlevel.js'
+import { oakExplains } from './lore.js'
+import { logOnce } from './errors.js'
+import { shinyMarksOf } from '../team.js'
+import { caughtKindsOf, keptKinds } from '../terrain.js'
+import { terrainGrew } from './ranch.js'
 
 // Mark a mon in the Pokédex as last saved by any session, so two sessions marking at once
 // lose a mark at worst. One read during a restore, or across one, isn't written over it.
@@ -25,11 +32,22 @@ export async function markDex($, key, patch) {
   dex[key] = entry
   if (mark === null || mark !== (await restoreMark($))) return
   await $.store.set('dex', dex)
-  // The Settings tab's save check counts the mons caught, so it's read again
-  S.saveHealth = null
-  S.caughtCount = caughtCountOf(dex)
-  S.legendDex = legendDexOf(dex)
+  // The Settings tab's save check counts the mons caught, so it's read again once that changed
+  if (caughtCountOf(dex) !== S.caughtCount) S.saveHealth = null
+  // Open before this catch, by the count as saved, as another session may have reached it since
+  S.caughtCount = Math.max(S.caughtCount, caughtCountOf(saved))
+  const wasOpen = ranchOpen()
+  // The Ranch's biomes grown by the kinds caught, told as they grow, by what this write changed, so
+  // another session's catch since this one last synced is neither told again nor lost
+  applyDex(dex)
+  terrainGrew($, caughtKindsOf(saved), S.caughtKinds, wasOpen)
   panesChanged()
+  // The catch that reaches the Ranch's count opens it, Professor Oak telling it once; Cozy mode
+  // has it with the Box
+  if (!S.cozy && !(S.showAll && !S.trainerMode) && isOpen('collection') && caughtCountOf(saved) < RANCH_SPECIES && S.caughtCount >= RANCH_SPECIES) {
+    note($, 'unlock', t('The Ranch opened at {n} species caught', { n: RANCH_SPECIES }))
+    oakExplains($, 'ranch').catch((err) => logOnce($, err))
+  }
   if (hasShinyCharm(dex) && !hasShinyCharm(saved)) {
     toast($, t('✨ Every Pokémon but Mew caught! Professor Oak gives you the Shiny Charm: shiny Pokémon turn up three times as often.'))
     note($, 'unlock', t('Got the Shiny Charm for a Pokédex complete but for Mew'))
@@ -64,8 +82,7 @@ export async function forgetCaught($, key) {
   if (!isCaught(dex[key]) || !(await restoreSettled($))) return false
   dex[key] = { seen: dex[key].seen ?? dex[key].caught }
   await $.store.set('dex', dex)
-  S.caughtCount = caughtCountOf(dex)
-  S.legendDex = legendDexOf(dex)
+  applyDex(dex)
   panesChanged()
   return true
 }
@@ -82,12 +99,30 @@ export async function countUp($, key) {
 // none landed since, which the session loads before it saves anything over it
 export async function restoreSettled($) {
   const saved = await $.store.get(RESTORED_KEY)
+  if (await fileLostHere($, saved)) return true
   return !restoringOf(saved, S.nowMs) && restoredOf(saved) === S.restoredSeen
+}
+
+// The store file lost, every key gone, as this session sees it: never so for one whose reload
+// after a restore failed (restoredSeen undefined), which must save nothing at all
+export async function fileLostHere($, mark) {
+  // The mark first, so the box is read only once no mark is left, as a lost file leaves
+  return mark == null && S.restoredSeen != null && lostFile(mark, await $.store.get('stats'))
+}
+
+// What the Pokédex as saved gives the session: the species caught (a count given, as one that
+// only grows across the sessions), the legends met, the shiny marks, and the kinds caught, the
+// same list kept while they're the same
+export function applyDex(dex, caught = caughtCountOf(dex)) {
+  S.caughtCount = caught
+  S.legendDex = legendDexOf(dex)
+  S.dexShiny = shinyMarksOf(dex)
+  S.caughtKinds = keptKinds(S.caughtKinds, dex)
 }
 
 // The restore's mark as saved, or null while a restore writes a backup back, so a read and the
 // write after it can tell a restore landed between them
-async function restoreMark($) {
+export async function restoreMark($) {
   const saved = await $.store.get(RESTORED_KEY)
   return restoringOf(saved, S.nowMs) ? null : JSON.stringify(saved ?? null)
 }
@@ -171,8 +206,18 @@ export function saveRecords($, names) {
 }
 
 // A guest's record, made where its kind had none, never goes over a box mon's that another
-// session saved meanwhile, as one caught there
-const overBoxMon = (stored, record) => Boolean(record?.guest) && Boolean(stored) && !stored.guest
+// session saved meanwhile, as one caught there; nor does an evolved mon's record copied from the
+// mon it evolved from, but over a grave
+const copies = new WeakSet()
+const overBoxMon = (stored, record) => Boolean(stored) && !stored.guest && (Boolean(record?.guest) || (copies.has(record) && !stored.dead))
+// An evolved mon's record, copied from the mon it evolved from, put in and saved at once, as a
+// record waiting to be saved, which no sync meanwhile takes for a mon released, and which a box
+// mon of that kind another session saved meanwhile is kept over, and taken in
+export function saveCopy($, name, record) {
+  copies.add(record)
+  S.stats[name] = record
+  return saveRecords($, [name])
+}
 
 // The records, with the ones still waiting to be saved over them, a release among them gone
 function withPending(stats) {

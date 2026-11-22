@@ -135,7 +135,7 @@ export const ERRANDS = {
     thanks: 'Take it to Blaine. He locks himself in to think up quizzes, they say.',
     key: 'secretKey',
   },
-  // Mr. Psychic in Saffron, once Silph Co. is freed, with his TM29 Psychic
+  // Mr. Psychic on Route 5, at Saffron's gate, once Silph Co. is freed, with his TM29 Psychic
   psychic: {
     npc: 'psychic', who: 'Mr. Psychic', short: 'Mr. Psychic', at: 'Route 5', opens: 'bag', goal: 0, on: null,
     after: () => Number.isFinite(S.story?.beats?.silph?.won), waits: 'once Silph Co. is freed',

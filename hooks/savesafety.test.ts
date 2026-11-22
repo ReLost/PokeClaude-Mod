@@ -134,12 +134,14 @@ test('a restore marks the save as being written back before it changes a key, an
   const { $, store } = withDisk({ mon: 'haunter', stats: { haunter: { xp: 21333 } }, emoji: true }, files)
   const marks: unknown[] = []
   const { set, delete: remove } = $.store
+  // The save's keys, not the mark nor the claim to restore that come before and after it
+  const own = (key: string) => key === 'restoredAt' || key === 'restoreClaim'
   $.store.set = (key, value) => {
-    if (key !== 'restoredAt') marks.push(store.restoredAt)
+    if (!own(key)) marks.push(store.restoredAt)
     return set(key, value)
   }
   $.store.delete = (key) => {
-    marks.push(store.restoredAt)
+    if (!own(key)) marks.push(store.restoredAt)
     return remove(key)
   }
   await restore($, 'recent-0')

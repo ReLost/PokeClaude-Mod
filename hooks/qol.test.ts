@@ -279,13 +279,15 @@ test('the Pokémon tab says DEBUG small in its bottom left corner while debug is
   const { clock } = await working($, on, saved)
   const view = await $.ui.mount({ ...PANE, requestId: 'pokemon', surface: 'desktop' })
   await clock.advance(100)
-  expect(texts(await view.drawn())).not.toContain('DEBUG')
+  // The word a button of its own, five quick taps on it turning debug off
+  const shown = async () => JSON.stringify(await view.drawn()).includes('"label":"DEBUG"')
+  expect(await shown()).toBe(false)
   await run($, 'debug')
   await clock.advance(100)
-  expect(texts(await view.drawn())).toContain('DEBUG')
+  expect(await shown()).toBe(true)
   await run($, 'debug')
   await clock.advance(100)
-  expect(texts(await view.drawn())).not.toContain('DEBUG')
+  expect(await shown()).toBe(false)
 })
 
 test('Fast Travel opens once every place was worked a day at: one trip a day from the map, and back', { timeoutMs: 60000 }, async ($, on) => {
@@ -567,4 +569,40 @@ test('the Trainer Card offers the pick of the partner it shows in gold while non
   expect(toasts).toContain('Abra is your partner on the card now. /pokemon favorite <mon> changes it.')
   drawn = JSON.stringify(await tab.drawn())
   expect(drawn).not.toContain('Pick the partner')
+})
+
+test("five quick taps on the corner's empty space turn debug on, five on its DEBUG word turn it off, slow ones count for nothing", async ($, on) => {
+  const { clock } = await startedWith($, on, { mon: 'pikachu', mode: 'free', stats: { pikachu: { xp: 125, caught: true } } })
+  const view = await $.ui.mount({ ...PANE, requestId: 'pokemon', surface: 'desktop' })
+  await clock.advance(100)
+  const drawn = async () => JSON.stringify(await view.drawn())
+  const debugOn = async () => (await drawn()).includes('"debug-tap-off"')
+  // A tap, its press handled before the next, a tick apart
+  const tap = async (press: string) => {
+    // Into whichever of the two is drawn, the DEBUG word's or the empty space's, as a tap left over
+    // from before debug turned would come
+    await view.post({ press }, { in: (await drawn()).includes('"debug-tap-off"') ? 'debug-tap-off' : 'debug-tap-on' })
+    await clock.advance(50)
+  }
+  expect(await drawn()).toContain('"debug-tap-on"')
+  // Four, then a pause past the moment: none of it counts
+  for (let k = 0; k < 4; k++) await tap('debug-tap-on')
+  await clock.advance(3500)
+  await tap('debug-tap-on')
+  expect(await debugOn()).toBe(false)
+  for (let k = 0; k < 4; k++) await tap('debug-tap-on')
+  expect(await debugOn()).toBe(true)
+  await clock.advance(100)
+  expect(await drawn()).toContain('"debug-tap-off"')
+  expect(await drawn()).toContain('DEBUG')
+  for (let k = 0; k < 5; k++) await tap('debug-tap-off')
+  expect(await debugOn()).toBe(false)
+  // Taps on the DEBUG word's side with debug off already change nothing, nor count toward the
+  // empty space's: three of them and two there turn nothing on
+  for (let k = 0; k < 5; k++) await tap('debug-tap-off')
+  await clock.advance(3500)
+  for (let k = 0; k < 3; k++) await tap('debug-tap-off')
+  for (let k = 0; k < 2; k++) await tap('debug-tap-on')
+  await clock.advance(100)
+  expect(await debugOn()).toBe(false)
 })

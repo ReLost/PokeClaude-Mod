@@ -114,7 +114,7 @@ const OWN_LINES = [
 ]
 export const MON_PET_LINES = Object.fromEntries(OWN_LINES.flatMap(([mons, lines]) => mons.map((mon) => [mon, lines])))
 
-const OWN_WEIGHT = 3
+export const OWN_WEIGHT = 3
 // The line each mon said last, by its kind, in this session
 const saidLast = new Map()
 

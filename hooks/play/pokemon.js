@@ -20,7 +20,7 @@ import { iconsFor, isFull, isHappiest, park, statNow } from '../meters.js'
 import { PET_TICKS } from '../constants.js'
 import { berrySharers, eventBerry, feed, pet, startTrick } from '../motion.js'
 import { cozyAside, currentMode, MODES } from '../modes.js'
-import { displayName } from '../names.js'
+import { displayName, withMonKeys } from '../names.js'
 import { applyImageMode, IMAGE_MODES } from '../paint.js'
 import { questsText } from '../quests.js'
 import { conditionOf, downReply, goneLine, healingReply, levelOf, nameOf, readyToEvolve, settleHeal, tricksOf } from '../records.js'
@@ -96,6 +96,7 @@ import { photoCommand } from './photo.js'
 import { LANGUAGES, t } from '../i18n.js'
 import { registerCommand, retitleTabs } from './panes.js'
 import { bySurface } from '../surface.js'
+import { keptMoved } from './ranch.js'
 
 // What a fainted mon can't do, and what a mon that's gone can't do either
 const DOWN_WAITS = ['pet', 'feed', 'attack', 'catch', 'evolve', 'sleep']
@@ -108,18 +109,25 @@ const buddiesPutAway = (asked) => S.buddies.length > 0 && (asked === 'buddy' || 
 // /pokemon, also run by the care buttons. In a terminal a command of a tab, once open, says the
 // tab's first look ahead of its first reply.
 export async function pokemonCommand($, e) {
-  const reply = await answerCommand($, e)
+  S.commandsRunning += 1
+  S.settingWrites += 1
+  const reply = await answerCommand($, e).finally(() => (S.commandsRunning -= 1))
   const verb = e.args.trim().toLowerCase().split(/\s+/)[0]
   const open = !S.choosing && lockedAt(verb) === null && !(S.cozy && COZY_ASIDE[verb])
   return open ? withIntro($, verb, reply) : reply
 }
 
+const FREE_WORDS = ['nickname', 'card', 'gift', 'redeem', 'thanks', 'cheer', 'friend', 'trade', 'new', 'language', 'birthday']
 async function answerCommand($, e) {
   if (!(await loadedWithin($))) return { text: t('PokéClaude Mod is still starting. Try again in a moment.') }
   await catchUpBeat($).catch((err) => logOnce($, err))
-  panesChanged()
+  // A press draws the tabs again as it ends, so its command needn't as it starts
+  if (S.pressesRunning === 0) panesChanged()
   // Spaces run together read as one, so `quests  off` is `quests off`
-  const typed = e.args.trim().toLowerCase().replace(/\s+/g, ' ')
+  const spaced = e.args.trim().toLowerCase().replace(/\s+/g, ' ')
+  // A mon named as it reads is the mon, in the commands that take one, not where the words are
+  // free, as a nickname's or a trainer's name
+  const typed = FREE_WORDS.includes(spaced.split(' ')[0]) ? spaced : withMonKeys(spaced)
   // pet or feed with the shown mon's name is plain pet or feed
   const asked = typed === 'pet ' + S.mon || typed === 'feed ' + S.mon ? typed.split(' ')[0] : typed
   let reply
@@ -144,9 +152,11 @@ async function answerCommand($, e) {
   const verb = asked.split(' ')[0]
   // A thanks or cheer to open goes as thanks and cheers do, not as a Mystery box
   const kudos = verb === 'redeem' && isKudos(asked.slice('redeem'.length))
-  const asideOf = kudos ? COZY_ASIDE.thanks : COZY_ASIDE[verb]
-  const openedBy = kudos ? OPENED_BY.thanks : OPENED_BY[verb]
-  if (S.cozy && asideOf) return cozyAside(asideOf)
+  // A table's own entries only: a word like "constructor" is no option of either
+  const own = (table) => (Object.hasOwn(table, verb) ? table[verb] : undefined)
+  const asideOf = kudos ? COZY_ASIDE.thanks : own(COZY_ASIDE)
+  const openedBy = kudos ? OPENED_BY.thanks : own(OPENED_BY)
+  if ((S.choosing ? welcomeMode() === 'cozy' : S.cozy) && asideOf) return cozyAside(asideOf)
   // The welcome's choices, as the difficulty, are open while a partner is chosen
   if (openedBy && !isOpen(openedBy) && !(S.choosing && WHILE_CHOOSING.includes(verb)) && !buddiesPutAway(asked)) return shutReply(openedBy)
   const blocked = (DOWN_WAITS.includes(verb) || (isGone(S.mon) && GONE_WAITS.includes(verb))) && !buddyFights(asked)
@@ -657,6 +667,31 @@ export async function berryBrought($, upTo = null) {
 
 // The hidden /pokemon debug turns the debug options on, listed first in /pokemon help all, and
 // off, saved for every session
+// Five taps within DEBUG_TAP_MS on the corner's DEBUG word turn debug off, on the empty space
+// where it stands with debug off turn it on, as /pokemon debug does, its words as a toast; a tap
+// for the other side, as one left over from before it turned, starts the count anew
+const DEBUG_TAPS = 5
+const DEBUG_TAP_MS = 3000
+export async function debugTap($, on) {
+  const now = S.nowMs
+  S.debugTaps = [...S.debugTaps.filter((tap) => tap.on === on && now - tap.at < DEBUG_TAP_MS), { on, at: now }]
+  if (S.debugTaps.length < DEBUG_TAPS) return null
+  S.debugTaps = []
+  // Already as the taps ask, as another session may have turned it, nothing changes but this
+  // session catching up
+  const saved = (await $.store.get('debug')) === true
+  if (saved === on) {
+    if (Boolean(S.probe) !== saved) {
+      setProbe(saved, S.nowMs)
+      panesChanged()
+    }
+    return null
+  }
+  const { text } = await debugCommand($)
+  panesChanged()
+  return text
+}
+
 async function debugCommand($) {
   if ((await $.store.get('debug')) === true) {
     await $.store.delete('debug')
@@ -672,7 +707,7 @@ async function debugCommand($) {
   await $.store.delete('probe')
   setProbe(true, S.nowMs)
   $.ui.invalidate('ui.render')
-  return { text: 'Debug is on. /pokemon help all lists its options first, the probe saves how drawing goes every 5 s, and /pokemon debug turns it off.' }
+  return { text: 'Debug is on. /pokemon help all lists its options first, the probe samples how drawing goes every 5 s and saves the samples once a minute, and /pokemon debug turns it off.' }
 }
 
 // The commands Cozy mode sets aside, and what they're of
@@ -823,7 +858,8 @@ async function releaseMon($, wanted, backedUp = false) {
   const { everstone: held = false, ...record } = (MONS.includes(wanted) && S.stats[wanted]) || {}
   const kept = binnable ? record : null
   const result = releaseCommand(wanted)
-  const left = S.stats[wanted]
+  // A mon's record only: a word that is no mon has none to put back
+  const left = MONS.includes(wanted) ? S.stats[wanted] : undefined
   if (held && !left) await changeBag($, (bag) => withItem(bag, 'Everstone'))
   // In the bin before it leaves the box
   const binned = kept ? await binRelease($, wanted, kept) : false
@@ -831,7 +867,7 @@ async function releaseMon($, wanted, backedUp = false) {
   if (kept) await keepSake($, wanted, kept).catch((err) => logOnce($, err))
   // As releaseCommand left it, whatever a fresh read meanwhile brought back
   if (left) S.stats[wanted] = left
-  else delete S.stats[wanted]
+  else if (MONS.includes(wanted)) delete S.stats[wanted]
   if (MONS.includes(wanted)) await saveRecords($, [wanted])
   if (MONS.includes(wanted) && !S.stats[wanted]) await leaveTeams($, wanted)
   $.ui.invalidate('ui.render')
@@ -844,6 +880,7 @@ async function releaseMon($, wanted, backedUp = false) {
 // A mon gone from the box leaves the buddies, the party's picks, and the agents it came out for
 async function leaveTeams($, name) {
   if (buddyNamed(name)) await removeBuddies($, [name])
+  await keptMoved($, name)
   if (S.partyPicks?.includes(name)) {
     S.partyPicks = S.partyPicks.filter((pick) => pick !== name)
     await $.store.set('partyPicks', S.partyPicks)

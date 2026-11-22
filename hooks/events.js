@@ -139,8 +139,15 @@ function inRange(day, { from, to }) {
 }
 
 // The event on at ms, birthday the [month, day] saved or none
-export const eventOn = (ms, birthday = S.birthday) =>
-  [...(birthday ? [birthdayOf(birthday, ms)] : []), ...EVENTS.map((event) => datedOf(event, ms))].find((event) => inRange(dayOf(ms), event)) ?? null
+// Kept for the day and the birthday asked last, as the scene asks several times a frame
+let lastOn = { key: null, event: null }
+export function eventOn(ms, birthday = S.birthday) {
+  const key = new Date(ms).toDateString() + '|' + (birthday ? birthday.join('-') : '')
+  if (lastOn.key !== key) {
+    lastOn = { key, event: [...(birthday ? [birthdayOf(birthday, ms)] : []), ...EVENTS.map((event) => datedOf(event, ms))].find((event) => inRange(dayOf(ms), event)) ?? null }
+  }
+  return lastOn.event
+}
 // The event on now, unless /pokemon events turned them off
 export const activeEvent = (ms) => (S.eventsOn ? eventOn(ms) : null)
 

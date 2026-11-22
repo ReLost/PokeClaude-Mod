@@ -27,9 +27,23 @@ export function fetchWithin($, url, init) {
 // evolutions, Eggs, and events fetch
 const NEW_LIMIT_CHARS = 3 * 1024 * 1024
 export async function roomToFetch($) {
+  return (await storeSize($)) <= NEW_LIMIT_CHARS
+}
+async function keptSize($, key) {
+  return key.length + JSON.stringify((await $.store.get(key)) ?? null).length
+}
+async function storeSize($) {
   let size = 0
-  for (const key of await $.store.keys()) size += key.length + JSON.stringify((await $.store.get(key)) ?? null).length
-  return size <= NEW_LIMIT_CHARS
+  for (const key of await $.store.keys()) size += await keptSize($, key)
+  return size
+}
+
+// A fetched mon as the save may keep it: one far bigger than any sprite is, as a file gone wrong
+// upstream could make it, is turned away rather than filling the save
+const ENTRY_LIMIT_CHARS = 300 * 1000
+export function keepable(entry) {
+  if (JSON.stringify(entry).length > ENTRY_LIMIT_CHARS) throw new Error('sprite too big to keep')
+  return entry
 }
 
 // A mon past gen 1, one evolves into or an event brings, is fetched the first time it's needed, as
@@ -44,7 +58,7 @@ export async function fetchedSprite($, name, quiet = false) {
     return true
   }
   try {
-    const entry = await fetchMon((url, init) => fetchWithin($, url, init), name, LATER_GENS)
+    const entry = keepable(await fetchMon((url, init) => fetchWithin($, url, init), name, LATER_GENS))
     await $.store.set(CUSTOM_PREFIX + name, entry)
     addCustom(name, entry)
     return true
@@ -56,12 +70,15 @@ export async function fetchedSprite($, name, quiet = false) {
 
 // A while into a session, the mons past gen 1 it may need are fetched ahead, so an evolution
 // or an Egg's baby needn't wait for a connection: one at a time, PREFETCH_GAP_MS apart, while
-// the store has room. The first that fails ends it, as offline the next session tries again.
+// the store has room, measured once and each mon fetched added to it. The first that fails ends
+// it, as offline the next session tries again.
 export const PREFETCH_DELAY_MS = 60 * 1000
 const PREFETCH_GAP_MS = 10 * 1000
 export async function prefetchSprites($) {
+  let size = await storeSize($)
   for (const mon of spritesAhead()) {
-    if (!(await roomToFetch($)) || !(await fetchedSprite($, mon, true))) return
+    if (size > NEW_LIMIT_CHARS || !(await fetchedSprite($, mon, true))) return
+    size += await keptSize($, CUSTOM_PREFIX + mon)
     await new Promise((resolve) => $.clock.after(PREFETCH_GAP_MS, resolve))
   }
 }

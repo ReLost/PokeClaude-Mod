@@ -59,6 +59,10 @@ export const GARDEN_PANE_ID = 'garden'
 export const GYMS_PANE_ID = 'gyms'
 // Kanto's map in a tab of its own, with Fast Travel, while the Pokédex leaves it out
 export const MAP_PANE_ID = 'map'
+// The Ranch, the box's mons on a meadow, opened from the Box
+export const RANCH_PANE_ID = 'ranch'
+// The Ranch on the band, its own count drawing it again as the meadow moves
+export const RANCH_BAND_ID = 'ranchband'
 // The party, the mon on show, and the buddies, with their HP and what they're up to
 export const PARTY_PANE_ID = 'party'
 // The Trainer Card, simple, with its theme and the full card a button away
@@ -104,7 +108,7 @@ async function openTabbed($, options) {
 const TAB_TITLES = {
   [LOOK_PANE_ID]: 'Your Trainer', [DEX_PANE_ID]: 'Pokédex', [BOX_PANE_ID]: 'Box', [BAG_PANE_ID]: 'Bag', [SETTINGS_PANE_ID]: 'Settings',
   [GARDEN_PANE_ID]: 'Garden', [GYMS_PANE_ID]: 'Gyms', [CARD_PANE_ID]: 'Trainer Card', [FRIENDS_PANE_ID]: 'Friends', [PARTY_PANE_ID]: 'Party',
-  [MAP_PANE_ID]: 'Map', [NEWS_PANE_ID]: "What's new",
+  [MAP_PANE_ID]: 'Map', [NEWS_PANE_ID]: "What's new", [RANCH_PANE_ID]: 'Ranch',
 }
 const tabTitle = (id) => (id === JOURNAL_PANE_ID ? journalTitle() : id === YEAR_PANE_ID ? t('{year} in review', { year: S.reviewYear }) : t(TAB_TITLES[id]))
 
@@ -179,6 +183,10 @@ export function openPartyPane($, focus = false) {
 
 export function openMapPane($, focus = false) {
   return openTabbed($, { id: MAP_PANE_ID, ...front(focus) })
+}
+
+export function openRanchPane($, focus = false) {
+  return openTabbed($, { id: RANCH_PANE_ID, ...front(focus) })
 }
 
 export function openNewsPane($, focus = false) {
@@ -316,6 +324,9 @@ export function readTab($, id) {
 }
 // The counts changed since the last tick set, for what reads them to draw again
 export function drawTabs($) {
+  // The pane and the band have no count of their own moved on, so theirs moves on as written,
+  // and two writes within a tick never write the same value
+  if (S.tabsDirty.has('main')) S.tabDraws.set('main', (S.tabDraws.get('main') ?? 0) + 1)
   for (const id of S.tabsDirty) $.state.set({ plugin: 'pokeclaude-mod', key: 'tab', id }, (S.tabDraws.get(id) ?? 0) + S.tick).catch(() => null)
   S.tabsDirty.clear()
 }
@@ -343,6 +354,9 @@ const TAB_KEYS = {
   [SETTINGS_PANE_ID]: [],
   // The creator's presses draw it again
   [LOOK_PANE_ID]: [],
+  // The Ranch draws again as its meadow moves, on its own count, as play/ranch.js steps it
+  [RANCH_PANE_ID]: [],
+  [RANCH_BAND_ID]: [],
 }
 // The keys the tabs open show, none for a tab that shows none, as the pane on show or What's new
 const openTabKeys = () => [...new Set([...S.openTabs].flatMap((id) => TAB_KEYS[id] ?? []))]
@@ -353,6 +367,7 @@ let hourSeen = null
 let bagSeen = null
 let hpSeen = null
 let minuteSeen = null
+let turnsSeen = null
 // Each open tab's keys as last read, and the settings and the tabs open
 const tabsSeen = new Map()
 let sharedSeen = null
@@ -380,6 +395,13 @@ export async function refreshTabs($) {
   hpSeen = hp
   // Settings tells how long ago the newest backup was, by the minute
   const minute = Math.floor(S.tick / MINUTE_TICKS)
+  // The Trainer Card's way to the next level moves with every answered turn, which it doesn't watch
+  // as it would draw again each turn, so it draws again once a minute as turns came
+  if (S.openTabs.has(CARD_PANE_ID) && minute !== minuteSeen) {
+    const turns = await $.store.get('turnsTotal')
+    if (turnsSeen !== null && turns !== turnsSeen && !changed.includes(CARD_PANE_ID)) changed.push(CARD_PANE_ID)
+    turnsSeen = turns
+  }
   if (S.openTabs.has(SETTINGS_PANE_ID) && minute !== minuteSeen) {
     S.saveHealth = null
     changed.push(SETTINGS_PANE_ID)
@@ -519,7 +541,8 @@ export async function readFlavor($, key) {
     const saved = await $.store.get('dexFlavor')
     await $.store.set('dexFlavor', { ...(saved && typeof saved === 'object' ? saved : {}), [key]: text })
   } finally {
-    S.flavorReading = null
+    // Only its own reading is over: another entry opened meanwhile is still being read
+    if (S.flavorReading === key) S.flavorReading = null
     panesChanged()
     $.ui.invalidate('ui.render')
   }

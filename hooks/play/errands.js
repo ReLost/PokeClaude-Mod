@@ -172,10 +172,14 @@ async function giveFor($, key, record, errands) {
   // thanks would come with nothing before them
   const thanks = t(errand.thanks, errand.vars)
   said(key, errand.goal === 0 && !errand.again ? t(errand.meet, errand.vars) + ' ' + thanks : thanks, THANKS_MS)
+  // Every fossil the Lab brought back given at once, told in one toast, so none is missed under
+  // the next
   if (errand.again) {
     const came = []
-    for (const fossil of record.took ?? []) came.push(await giveMon($, errand, FOSSILS[fossil], t('Revived from the {fossil} at the Cinnabar Lab', { fossil: itemName(fossil) })))
-    return came
+    for (const fossil of record.took ?? []) came.push(await keepGift($, errand, FOSSILS[fossil], t('Revived from the {fossil} at the Cinnabar Lab', { fossil: itemName(fossil) })))
+    toast($, t('💬 {who}: “{words}” {after}', { who: whoAt(errand), words: thanks, after: came.map((gift) => gift.joined).join(' ') }))
+    for (const gift of came) await gift.candy()
+    return came.map((gift) => gift.joined)
   }
   // A key item, as Bill's ticket, held once given, told as it comes
   if (errand.key) {
@@ -194,6 +198,14 @@ async function giveFor($, key, record, errands) {
 // joins at the giver's level, its story a gift unless another is told; one of a kind already in
 // the box comes as a Rare Candy instead, while the Bag is open, and one that ran away comes back
 export async function giveMon($, giver, mon, story = t('A gift from the {who} at {at}', { who: t(giver.who), at: giver.at })) {
+  const { joined, candy } = await keepGift($, giver, mon, story)
+  toast($, t('💬 {who}: “{words}” {after}', { who: whoAt(giver), words: t(giver.thanks, giver.vars), after: joined }))
+  await candy()
+  return joined
+}
+// The mon given kept, with its Journal line, answering what became of it, for its giver's toast,
+// and what gives the Rare Candy for one already in the box, after that toast
+async function keepGift($, giver, mon, story) {
   const kept = await keepCaught($, { mon, key: mon, variant: 'default', story, level: giver.level })
   const name = displayName(mon)
   const candy = kept === 'known' && isOpen('bag')
@@ -202,10 +214,8 @@ export async function giveMon($, giver, mon, story = t('A gift from the {who} at
     known: candy ? t('You have {a} already? Then take this Rare Candy instead!', { a: withArticle(name), name }) : t('{name} is already in your box, so it is marked in your Pokédex.', { name }),
     joined: t('{name} (Lv. {level}) joined your box!', { name, level: giver.level }),
   }[kept]
-  toast($, t('💬 {who}: “{words}” {after}', { who: whoAt(giver), words: t(giver.thanks, giver.vars), after: joined }))
   note($, 'gift', story + ': ' + name, mon)
-  if (candy) await giveItem($, 'Rare Candy', t('from {who}', { who: t(giver.who) }), true)
-  return joined
+  return { joined, candy: () => (candy ? giveItem($, 'Rare Candy', t('from {who}', { who: t(giver.who) }), true) : null) }
 }
 
 // /pokemon pick <what>: the pick of an errand waiting on one, given, in turn with the events

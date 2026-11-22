@@ -4,7 +4,7 @@ import { ERRANDS, errandToMeet } from './errands.js'
 import { gateOpen, rushPlaces, storyPlaces } from './gates.js'
 import { GYMS, TM_ITEMS, tmTeaches } from './gyms.js'
 import { dayKey } from './journal.js'
-import { KEY_ITEMS } from './keyitems.js'
+import { KEY_ITEMS, keyItemsComing } from './keyitems.js'
 import { xpAt } from './levels.js'
 import { gymWhen } from './play/gyms.js'
 import { ROUTES } from './routes.js'
@@ -16,7 +16,7 @@ const HOUR = 60 * 60 * 1000
 const gym = (key: string) => GYMS.find((g) => g.key === key)
 const won = (...keys: string[]) => ({ beats: Object.fromEntries(keys.map((key) => [key, { step: 1, won: 1 }])), jjAt: null, loot: [] })
 const indexOf = (name: string) => ROUTES.findIndex((p) => p.name === name)
-const keep = () => ({ gyms: S.gyms, story: S.story, stats: S.stats, errands: S.errands, gateWait: S.gateWait, caughtCount: S.caughtCount, route: S.route, cozy: S.cozy })
+const keep = () => ({ gyms: S.gyms, story: S.story, stats: S.stats, errands: S.errands, gateWait: S.gateWait, caughtCount: S.caughtCount, route: S.route, cozy: S.cozy, flashGift: S.flashGift })
 
 test("each leader but Brock and Giovanni waits on the story or a key item, said with the level they wait for", () => {
   const was = keep()
@@ -51,7 +51,9 @@ test("each leader but Brock and Giovanni waits on the story or a key item, said 
 test("Bill's ticket lets your rival's S.S. Anne stop come, a rival met there before any ticket having had one", () => {
   const was = keep()
   try {
-    Object.assign(S, { gyms: { brock: {}, misty: {} }, errands: {}, cozy: false })
+    Object.assign(S, { gyms: { brock: {}, misty: {} }, errands: {}, cozy: false, story: won() })
+    const ticketComing = () => keyItemsComing().some((line) => line.startsWith('S.S. Ticket'))
+    expect(ticketComing()).toBe(true)
     const anne = storyBeats('bulbasaur').find((beat) => beat.key === 'rival3')
     expect(beatOpen(won('rival1', 'rival2'), anne, 2)).toBe(false)
     expect(KEY_ITEMS.ticket.earned()).toBe(false)
@@ -62,6 +64,8 @@ test("Bill's ticket lets your rival's S.S. Anne stop come, a rival met there bef
     S.errands = {}
     S.story = won('rival2', 'rival3')
     expect([KEY_ITEMS.ticket.earned(), KEY_ITEMS.cut.earned()]).toEqual([false, true])
+    // A ticket no longer needed is no longer to come
+    expect(ticketComing()).toBe(false)
     expect(errandToMeet({ giftCharmander: { met: 1, done: 0, given: 1 } }, 'Route 24', () => true, {})).toBe('tradeJynx')
   } finally {
     Object.assign(S, was)
@@ -106,7 +110,12 @@ test("a gate waited on seven days of work brings its places' story and people to
     // Open, or the leader beaten, it brings nothing more
     S.story = won('rocket1')
     expect(rushPlaces()).toEqual([])
-    Object.assign(S, { gyms: { brock: {}, misty: {}, surge: {} }, gateWait: { gym: 'erika', days: 7 } })
+    Object.assign(S, { gyms: { brock: {}, misty: {}, surge: {} }, gateWait: { gym: 'erika', days: 7 }, flashGift: false })
+    expect(KEY_ITEMS.flash.earned()).toBe(true)
+    // Erika beaten, her wait gone, Oak's HM Flash stays yours as saved
+    Object.assign(S, { gyms: { brock: {}, misty: {}, surge: {}, erika: {} }, gateWait: null })
+    expect(KEY_ITEMS.flash.earned()).toBe(false)
+    S.flashGift = true
     expect(KEY_ITEMS.flash.earned()).toBe(true)
   } finally {
     Object.assign(S, was)
@@ -127,6 +136,20 @@ test("each new day of the journey counts the next leader's wait while your best 
   // The same day, another turn counts nothing more
   await $.turn.complete({ turnId: 't2', answer: 'ok', durationMs: 1000, isAborted: false, reason: 'answer' })
   expect(saved.gateWait.days).toBe(7)
+  expect(saved.flashGift).toBeUndefined()
+})
+
+test("Erika's gate waited on a week of work saves Professor Oak's HM Flash for good", async ($, hooks) => {
+  hooks('turn.complete', () => ({ text: '' }))
+  const saved: Record<string, any> = {
+    gyms: { brock: { at: 1 }, misty: { at: 1 }, surge: { at: 1 } }, gateWait: { gym: 'erika', days: 6 },
+    stats: { pikachu: { xp: xpAt(40), caught: true } }, mon: 'pikachu',
+    route: { index: indexOf('Route 2'), day: dayKey(HOUR - 24 * HOUR) },
+  }
+  await working($, hooks, saved)
+  await $.turn.complete({ turnId: 't', answer: 'ok', durationMs: 1000, isAborted: false, reason: 'answer' })
+  expect(saved.gateWait).toMatchObject({ gym: 'erika', days: 7 })
+  expect(saved.flashGift).toBe(true)
 })
 
 test("/pokemon gym says what a strong enough leader still waits for, and Professor Oak tells it once", { timeoutMs: 60000 }, async ($, on) => {

@@ -13,7 +13,7 @@ import { teleports } from '../teleport.js'
 import { S } from '../state.js'
 import { inBox, isFainted, isGone, isHealing, isTuckedIn } from '../status.js'
 import { andList } from '../texts.js'
-import { isHere } from '../wild.js'
+import { isAtBuddy, isHere } from '../wild.js'
 import { questEvent } from './quests.js'
 import { freshen, saveRecords, statSaving, statWrites } from './saving.js'
 import { errandEvent } from './errands.js'
@@ -27,6 +27,7 @@ import { t } from '../i18n.js'
 import { SECRET_STARTER } from '../starters.js'
 import { oakExplains } from './lore.js'
 import { petLineFor } from '../petlines.js'
+import { fleeWild } from './battling.js'
 
 // /pokemon play [kind or game], debug: a buddy comes over now, to play its own game or the one
 // named, or for the visit named, or two come for a game of three named
@@ -52,8 +53,10 @@ export async function buddyCommand($, wanted) {
   if (wanted === 'off') {
     if (S.buddies.length === 0) return { text: t('No buddies to put away.') }
     const names = andList(S.buddies.map((b) => nameOf(b.name)))
+    // By their count, not by the words that join them, which another language has otherwise
+    const several = S.buddies.length > 1
     await removeBuddies($, S.buddies.map((b) => b.name), { teleport: true })
-    return { text: names.includes(' and ') ? t('{names} go back in their balls.', { names }) : t('{names} goes back in its ball.', { names }) }
+    return { text: several ? t('{names} go back in their balls.', { names }) : t('{names} goes back in its ball.', { names }) }
   }
   if (wanted.startsWith('off ')) {
     const name = wanted.slice('off '.length).trim()
@@ -146,8 +149,20 @@ export async function removeBuddies($, names, { teleport = false } = {}) {
   await saveRecords($, names.filter((name) => S.stats[name]))
   if (teleport) for (const b of S.buddies) if (names.includes(b.name) && b.shown && teleports(b.name)) S.buddiesLeaving.push({ b, index: S.buddies.indexOf(b), at: S.tick })
   S.buddies = S.buddies.filter((b) => !names.includes(b.name))
+  wildLeavesWithBuddy($)
   await $.store.set('buddies', S.buddies.map((b) => b.name))
   $.ui.invalidate('ui.render')
+}
+
+// A wild mon in the row of a buddy that is out no more, put away here or in another session,
+// is gone with it: with no row to stand in, every tick would trip over it
+function wildLeavesWithBuddy($) {
+  if (!isAtBuddy(S.wild) || visitedBuddy()) return
+  // To the lead's strip: a ball that caught it still lands, and one still fighting walks off
+  // from there, told as a wild mon fleeing is, a chain ended as one fleeing ends it
+  const { to, buddy, ...wild } = S.wild
+  S.wild = wild
+  if (wild.phase !== 'throw' || !wild.throw?.caught) fleeWild($)
 }
 
 // Picked or put away in another session, the buddies follow here, and so do their meters
@@ -157,6 +172,7 @@ export async function syncBuddies($) {
   const names = await savedBuddies($)
   if (names.join() !== S.buddies.map((b) => b.name).join()) {
     S.buddies = names.map((name) => buddyNamed(name) ?? newBuddy(name))
+    wildLeavesWithBuddy($)
     $.ui.invalidate('ui.render')
   }
   const out = S.buddies.filter(canShowBuddy).map((b) => b.name)
@@ -187,6 +203,8 @@ export async function buddyCare($, b, verb, upTo = null) {
   if (!petting && isHere(S.wild) && visitedBuddy() === b) return { text: t('Not now, a {wild} is right there!', { wild: wildName() }) }
   // One berry at a time, as for the mon on show: a new one waits until this one is eaten
   if (!petting && b.shown && b.food) return { text: t('{name} is busy eating. Try again in a moment.', { name: nameOf(name) }) }
+  // And one pet at a time, so clicks in a row count as the one they are
+  if (petting && b.shown && b.pettingFillsAt != null) return { text: t('{name} is enjoying the pets. Try again in a moment.', { name: nameOf(name) }) }
   await freshen($, [name])
   let berry = null
   if (petting) petBuddy(b)

@@ -1,5 +1,5 @@
-// The debug probe: while /pokemon debug is on, every PROBE_TICKS the session adds to the
-// store, under probe, how its last stretch went, so a desktop slow to draw can be told from a
+// The debug probe: while /pokemon debug is on, every PROBE_TICKS the session takes a sample, added
+// to the store under probe a minute's worth at a time, of how its last stretch went, so a desktop slow to draw can be told from a
 // mod slow to tick: the ticks run against the time gone by, the frames the scene put out and
 // those held back for a frame not drawn yet, the draws of the pane and the band the desktop
 // asked for, how long after a frame its draw came, and the Clients that failed. The newest PROBE_SAMPLES are kept, ten minutes of them.
@@ -51,12 +51,16 @@ export function probeFault() {
   if (S.probe) S.probe.faults += 1
 }
 
-// The stretch since the last sample, saved as one, and a fresh one started
+// The stretch since the last sample, kept as one, and a fresh one started; saved once
+// PROBE_WRITE_SAMPLES have gathered, a minute's worth
+const PROBE_WRITE_SAMPLES = 12
+const unsaved = []
 export async function saveProbe($) {
   if (!S.probe || S.tick % PROBE_TICKS !== 0) return
   // Debug turned off in another session stops this one's probe too
   if ((await $.store.get('debug')) !== true) {
     S.probe = null
+    unsaved.length = 0
     return
   }
   const p = S.probe
@@ -79,6 +83,10 @@ export async function saveProbe($) {
     wild: S.wild?.phase ?? null,
     attacking: Boolean(S.attack || S.wild?.attack),
   }
+  // The samples wait here and go in a few at a time: a write is the whole save's, and one every
+  // sample was the most often the mod wrote it
+  unsaved.push(sample)
+  if (unsaved.length < PROBE_WRITE_SAMPLES) return
   const saved = await $.store.get('probe')
-  await $.store.set('probe', [...(Array.isArray(saved) ? saved : []), sample].slice(-PROBE_SAMPLES))
+  await $.store.set('probe', [...(Array.isArray(saved) ? saved : []), ...unsaved.splice(0)].slice(-PROBE_SAMPLES))
 }

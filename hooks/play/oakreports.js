@@ -65,7 +65,9 @@ async function savedDex($) {
 }
 // The week's call as news: the kinds first caught the week before monday, the count, a hint
 function callNews(dex, monday) {
-  const fresh = DEX.filter((key) => isCaught(dex[key]) && dex[key].caught >= monday - 7 * DAY_MS && dex[key].caught < monday).length
+  const day = new Date(monday)
+  const before = new Date(day.getFullYear(), day.getMonth(), day.getDate() - 7).getTime()
+  const fresh = DEX.filter((key) => isCaught(dex[key]) && dex[key].caught >= before && dex[key].caught < monday).length
   const [type, place] = missingHint(dex)
   return ['call', dayKey(monday), fresh, caughtCountOf(dex), type ?? '', place ?? -1].join(':')
 }

@@ -145,7 +145,7 @@ export function baseStrip(room) {
   // A battle in a picture that fills the pane takes the room it needs, the picture scaling
   // down to fit, so a big foe stays whole however narrow the pane is, or grows
   const battleRoom = S.sceneFills ? Infinity : room
-  if (isOnStage(S.wild) && isAtBuddy(S.wild)) return Math.max(strip, Math.min(buddyBattleNeeds(visitedBuddy(), S.wild.mon, S.wild.variant), battleRoom))
+  if (isOnStage(S.wild) && isAtBuddy(S.wild) && visitedBuddy()) return Math.max(strip, Math.min(buddyBattleNeeds(visitedBuddy(), S.wild.mon, S.wild.variant), battleRoom))
   if (isOnStage(S.wild)) return Math.max(strip, Math.min(battleNeeds(foeName(), S.wild.variant), battleRoom))
   return isHealing(S.mon) ? Math.max(strip, Math.min(healNeeds(), room)) : strip
 }
@@ -183,9 +183,11 @@ export const partnerCanCome = (v) => showsWhole(bandRows()) && (S.sceneFills || 
 
 // The strip columns a filling pane has room for at the scene's largest pixels, beside the
 // meters' column at its widest, a meter's button or the battle's beside it, the pane's right
-// margin, and the bubble's room, as near as the desktop's cell width tells
+// margin, and the bubble's room, as near as the desktop's cell width tells; on a screen wider
+// than WIDE_STRIP_MOST columns' worth the scene stops there, as each frame paints all of it
 const METERS_SLACK = 8
-const wideStrip = (bodyColumns) => Math.floor(((bodyColumns - meterColumns() - METERS_SLACK - 3) * DESKTOP_CELL_PX) / sceneMaxPx()) - BUBBLE_SPAN
+const WIDE_STRIP_MOST = 480
+const wideStrip = (bodyColumns) => Math.min(WIDE_STRIP_MOST, Math.floor(((bodyColumns - meterColumns() - METERS_SLACK - 3) * DESKTOP_CELL_PX) / sceneMaxPx()) - BUBBLE_SPAN)
 // The most CSS pixels a scene's pixel takes on the desktop, at the chosen /pokemon monsize
 export const sceneMaxPx = () => SCENE_MAX_PX * MON_SIZES[S.monSize]
 

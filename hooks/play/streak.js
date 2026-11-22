@@ -4,7 +4,7 @@
 import { dayKey } from '../journal.js'
 import { S } from '../state.js'
 import { rewardAt, withWorkday } from '../workdays.js'
-import { giveItem } from './bag.js'
+import { giveOrOwe } from './bag.js'
 import { claimed } from './saving.js'
 import { note } from './journaling.js'
 import { smallToast } from './toasts.js'
@@ -27,7 +27,10 @@ export async function markWorked($, now) {
   await $.store.set('streak', next)
   S.streak = next
   S.streakBest = Number(next.best) || 0
-  const reward = rewardAt(next.run)
+  // A reward the first time a run reaches its days, a run started over reaching them again
+  // bringing none, so a day missed now and then is never worth it
+  const before = Number(streak?.best) || 0
+  const reward = next.run > before ? rewardAt(next.run) : null
   // Two sessions carrying the run on together give its reward once
   if (!reward || !(await claimed($, 'streakClaim'))) return
   const days = t('{n} days of work in a row', { n: next.run })
@@ -37,5 +40,5 @@ export async function markWorked($, now) {
     note($, 'unlock', t('{days}: the next Egg will be shiny', { days }))
     return
   }
-  await giveItem($, reward, t('for {days}', { days }))
+  await giveOrOwe($, reward, t('for {days}', { days }))
 }

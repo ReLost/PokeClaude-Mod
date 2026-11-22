@@ -53,6 +53,9 @@ let tallyWrites = Promise.resolve()
 export function tally($, field, name = null, count = 1) {
   return tallyAll($, [[field, name, count]])
 }
+// The journal's writes asked for so far, done
+export const journalSettled = () => journalWrites
+
 export function tallyAll($, changes) {
   const all = [...taken(), ...changes]
   tallyWrites = tallyWrites.then(() => addTally($, all)).catch((err) => logOnce($, err))
@@ -121,18 +124,21 @@ async function addTally($, changes) {
 async function foldPending($, day, today) {
   const { unfolded, foldBy, foldAt, ...done } = day
   if (unfolded) await foldPending($, unfolded, done.day)
-  if (await foldedAlready($, done.day)) return
-  const summary = daySummary(done, nameOf)
-  if (summary) await logSummary($, summary)
-  await foldDay($, done, today)
+  // Each period by its own mark: a fold another session took over, cut short after the year,
+  // still has its week and month to fold
+  if (!(await foldedAlready($, done.day, today))) {
+    await foldDay($, done, today)
+    const summary = daySummary(done, nameOf)
+    if (summary) await logSummary($, summary)
+  }
   await foldWeek($, done, today)
   await foldMonth($, done, today)
 }
 
 // Whether a day is in the year's tally already, as its lastDay, or the last year's, says
-async function foldedAlready($, day) {
+async function foldedAlready($, day, today) {
   const years = [await $.store.get('year'), await $.store.get('lastYear')]
-  return years.some((year) => typeof year?.lastDay === 'string' && year.lastDay >= day)
+  return years.some((year) => typeof year?.lastDay === 'string' && year.lastDay >= day && year.lastDay <= today)
 }
 
 // A finished day folded into the year's tally, which starts, the first time, from the
@@ -147,7 +153,10 @@ async function foldDay($, day, today) {
   const year = { ...folded.tally, lastDay: day.day }
   const ended = folded.finished ?? (Number(today.slice(0, 4)) !== year.year ? year : null)
   if (ended) {
-    await $.store.set('lastYear', ended)
+    // A year kept before as longer, as a backup restored across New Year folds it again from an
+    // earlier day, stays as it was
+    const before = await $.store.get('lastYear')
+    if (!(before?.year === ended.year && typeof before.lastDay === 'string' && before.lastDay > ended.lastDay)) await $.store.set('lastYear', ended)
     await keepYear($, ended)
     await logSummary($, yearSummary(ended, dex, nameOf))
   }
@@ -158,7 +167,12 @@ async function foldDay($, day, today) {
 // A finished day folded into the week's tally. Today in a later week, the week is over, and
 // its summary goes in the journal.
 async function foldWeek($, day, today) {
-  const { week, finished } = withDayWeeked(await $.store.get('week'), day)
+  const kept = await $.store.get('week')
+  // A day in the week's tally already, as a fold taken over brings, goes in once
+  if (kept?.week === weekOf(day.day) && typeof kept.lastDay === 'string' && kept.lastDay >= day.day && kept.lastDay <= today) return
+  const folded = withDayWeeked(kept, day)
+  const { finished } = folded
+  const week = { ...folded.week, lastDay: day.day }
   const ended = [finished, weekOf(today) !== week.week ? week : null].filter(Boolean)
   for (const done of ended) {
     const summary = weekSummary(done, nameOf, S.cozy)

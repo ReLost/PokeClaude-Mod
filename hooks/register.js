@@ -30,9 +30,9 @@ import { legendFan } from './play/legendfan.js'
 import { lostLetter } from './play/lostletter.js'
 import { grandparentsVisit } from './play/grandparents.js'
 import { seeShownSettings } from './play/settings.js'
-import { FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, registerCommand, sayBandWaits, SETTINGS_PANE_ID, tabsChanged } from './play/panes.js'
+import { FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, registerCommand, sayBandWaits, SETTINGS_PANE_ID, tabChangedAlone, tabsChanged, drawTabs } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
-import { seedJournal, tally, tallyAll, tallyLater } from './play/journaling.js'
+import { journalSettled, seedJournal, tally, tallyAll, tallyLater } from './play/journaling.js'
 import { carryRuns, keepRuns } from './play/callruns.js'
 import { loadedWithin, saveLoaded, untilLoaded } from './play/loaded.js'
 import { announceEvent, LONG_THOUGHT_MS, maybeSpawn, noteFile, noteTool } from './play/spawning.js'
@@ -57,6 +57,7 @@ import { clientFaulted, retryClients, pressButton, isField, sendField } from './
 import { cutBush, pickUp } from './play/bag.js'
 import { dropEvolution } from './play/evolving.js'
 import { registerTabs } from './play/tabs.js'
+import { pointAtRanchButton, RANCH_TIP, registerRanch } from './play/ranch.js'
 import { tick } from './play/ticking.js'
 import { markWorked } from './play/streak.js'
 import { questEvent } from './play/quests.js'
@@ -359,6 +360,7 @@ export function register(on) {
     const result = await next(e)
     if (result?.value !== undefined) {
       S.ink = inkFor(result.value)
+      panesChanged()
       $.ui.invalidate('ui.render')
     }
     return result
@@ -465,6 +467,10 @@ export function register(on) {
       await saveEggSteps($).catch((err) => logOnce($, err))
       await tendGarden($).catch((err) => logOnce($, err))
       await settleOwed($).catch((err) => logOnce($, err))
+      // The journal's lines still being written, and the counts gathered for a tally a moment
+      // later that never comes
+      await journalSettled()
+      await tallyAll($, [])
       // A stone's or Link Cable's evolution cut short by the end goes back in the Bag, as no
       // session plays it again
       if (S.evolving?.item) await dropEvolution($)
@@ -486,22 +492,37 @@ export function register(on) {
   on('ui.message', async ($, e, next) => {
     if (!(await loadedWithin($))) return next(e)
     if (typeof e.data?.press === 'string') {
-      await pressButton($, e.data.press)
-      // What the press changed, the tabs show once it's done; a click on your trainer only
-      // plays a gesture, which draws the Trainer Card alone
-      if (e.data.press !== 'card-trainer') panesChanged()
+      // What the press changed, the tabs show once it's done, or once it went wrong; a click on
+      // your trainer or your partner on the card only plays a gesture or a flourish, which draws
+      // the Trainer Card alone, and a pet on the Ranch or a look at its barn draws its meadow alone
+      S.pressesRunning += 1
+      S.settingWrites += 1
+      try {
+        await pressButton($, e.data.press)
+      } finally {
+        S.pressesRunning -= 1
+        if (e.data.press !== 'card-trainer' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-'].some((start) => e.data.press.startsWith(start))) panesChanged()
+      }
     }
     // The pointer over the 🎧, for the pane to show its words
     if (e.data?.hover === 'focus') {
       S.focusHover = e.data.over === true
-      $.ui.invalidate('ui.render')
+      S.tabsDirty.add('main')
     }
+    // The pointer over the corner's 📷 or 🏡, its words told over the corner as the 🎧's are
+    if (e.data?.hover === 'corner-photo' || e.data?.hover === 'corner-ranch') {
+      const what = e.data.hover.slice('corner-'.length)
+      S.cornerHover = e.data.over === true ? what : S.cornerHover === what ? null : S.cornerHover
+      S.tabsDirty.add('main')
+    }
+    // The pointer over a button of the Ranch's title row, its tip told in the row under it
+    if (typeof e.data?.hover === 'string' && e.data.hover.startsWith(RANCH_TIP)) pointAtRanchButton(e.data.hover.slice(RANCH_TIP.length), e.data.over === true)
     if (typeof e.data?.trainerName === 'string') await nameTrainer($, e.data.trainerName)
     // The note's field typed in, the Friends tab drawn again with its count, the field left be
     if (e.data?.typing === 'giftNote' && Number.isInteger(e.data.length)) {
       S.noteTyped = e.data.length
-      S.paneTrees.delete(FRIENDS_PANE_ID)
-      $.ui.invalidate('ui.render')
+      tabChangedAlone(FRIENDS_PANE_ID)
+      drawTabs($)
     }
     // The tabs' fields, what's typed in one
     for (const [key, text] of Object.entries(e.data ?? {})) {
@@ -519,6 +540,7 @@ export function register(on) {
   })
 
   registerTabs(on)
+  registerRanch(on)
 
   // The desktop app joins the session after it starts, so the year in review and What's new
   // open then

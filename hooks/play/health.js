@@ -93,14 +93,18 @@ async function runAway($) {
 
 // Under nuzlocke a fainted mon is lost. Its record goes for a dead mark that locks the
 // species until a new one is caught, and the graveyard keeps who it was.
-export async function loseMon($, name) {
-  await backUp($).catch((err) => logOnce($, err))
+export async function loseMon($, name, backedUp = false) {
+  if (!backedUp) await backUp($).catch((err) => logOnce($, err))
+  // Another session may have lost it while the backup was written: one loss, one grave
+  await freshen($, [name])
+  if (!S.stats[name] || isDead(name)) return
   const shownName = nameOf(name)
   const grave = { mon: name, level: levelOf(name), at: S.nowMs, ...(S.stats[name]?.nickname ? { nickname: S.stats[name].nickname } : {}) }
-  const graveyard = await $.store.get('graveyard')
-  await $.store.set('graveyard', [...(Array.isArray(graveyard) ? graveyard : []), grave])
+  // Its record first, so a grave is never dug for a loss that didn't save
   S.stats[name] = { dead: { at: S.nowMs } }
   await saveRecords($, [name])
+  const graveyard = await $.store.get('graveyard')
+  await $.store.set('graveyard', [...(Array.isArray(graveyard) ? graveyard : []), grave])
   // Lost, it's no buddy anymore
   if (buddyNamed(name)) await removeBuddies($, [name])
   const next = name === S.mon ? await leaveBand($) : null
@@ -115,7 +119,10 @@ async function loseFainted($) {
   const names = Object.keys(saved).filter((name) => saved[name]?.fainted && !saved[name].healing && !saved[name].dead && !saved[name].ranAway && !saved[name].guest)
   if (names.length === 0) return
   await freshen($, names)
-  for (const name of names) if (isFainted(name) && !isHealing(name)) await loseMon($, name)
+  // One backup for them all, as one each would push every older backup out of its slot
+  const lost = names.filter((name) => isFainted(name) && !isHealing(name))
+  if (lost.length > 0) await backUp($).catch((err) => logOnce($, err))
+  for (const name of lost) await loseMon($, name, true)
 }
 
 // Move the shown mon's faint clock or runaway clock on, as often as the beat

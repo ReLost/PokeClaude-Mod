@@ -148,7 +148,10 @@ export function befriend($, name, amount) {
   const fresh = tricksOf(name).filter((t) => !told.includes(t))
   if (S.stats[name] && (fresh.length > 0 || !S.stats[name].tricks)) S.stats[name] = { ...S.stats[name], tricks: [...told, ...fresh] }
   for (const trick of fresh) {
-    toast($, '🎩 ' + t('{name} learned a trick: the {trick}!', { name: nameOf(name), trick: t(trick) }) + ' ' + (name === S.mon ? t('Pet it now and then to see it.') : t('Pet it now and then on show to see it.')))
+    // One not on show, as on the ranch, says it small
+    const learned = '🎩 ' + t('{name} learned a trick: the {trick}!', { name: nameOf(name), trick: t(trick) }) + ' ' + (name === S.mon ? t('Pet it now and then to see it.') : t('Pet it now and then on show to see it.'))
+    if (name === S.mon) toast($, learned)
+    else smallToast($, learned)
     note($, 'friend', t('{name} learned a trick: the {trick}', { name: nameOf(name), trick: t(trick) }), name)
     oakExplains($, 'trick').catch((err) => logOnce($, err))
   }
@@ -199,11 +202,16 @@ async function payOwed($, gains) {
   // The mon on show is kept even with no record yet, as a pet or a feed starts its record
   const kept = (name) => name === S.mon || S.stats[name]
   const names = asked.filter(kept)
-  for (const { name, friendship, upTo, fed, berry, ...meters } of gains.filter((g) => kept(g.name))) {
+  const live = gains.filter((g) => kept(g.name))
+  // A gain that fills no higher than upTo, as an auto's does, and finds its meter there already,
+  // another session's auto having got to it first, gives nothing: no friendship either
+  const lands = new Set(live.filter(({ name, friendship, upTo, fed, berry, ...meters }) => upTo == null || Object.keys(meters).some((key) => statNow(name, key) < upTo)))
+  for (const gain of live) {
+    const { name, friendship, upTo, fed, berry, ...meters } = gain
     for (const [key, amount] of Object.entries(meters)) bumpStat(key, upTo == null ? amount : Math.min(amount, Math.max(0, upTo - statNow(name, key))), name)
-    if (friendship) befriend($, name, friendship)
+    if (friendship && lands.has(gain)) befriend($, name, friendship)
   }
-  const lovedGains = gains.filter((g) => g.fed && kept(g.name) && g.berry === favoriteBerryOf(g.name))
+  const lovedGains = live.filter((g) => g.fed && lands.has(g) && g.berry === favoriteBerryOf(g.name))
   for (const { name, friendship } of lovedGains) {
     befriend($, name, friendship)
     if (name === S.mon) S.hopStart = S.tick
@@ -363,15 +371,18 @@ export function monGrew($, was) {
   }
 }
 
-// A buddy that grew past was toasts its new level. A buddy never evolves, so one that
-// reached its evolution's level says it evolves once it's the mon on show.
+// A buddy that grew past was toasts its new level, quietly. A buddy never evolves, so one that
+// reached its evolution's level says in full it evolves once it's the mon on show.
 export function buddyGrew($, name, was) {
   const level = levelOf(name)
   if (level === was) return
   const evolution = S.stats[name]?.everstone ? null : levelEvolutionOf(name, S.nowMs)
   const ready = evolution && level >= evolution.level && was < evolution.level && !ownsKind(evolution.into)
   if (ready && autoEvolves()) oweEvolution($, name, evolution.into)
-  toast($, t('{name} grew to Lv. {level}!', { name: nameOf(name), level }) + (ready ? ' ' + t('It can evolve into {into} once you show it with /pokemon {key}.', { into: displayName(evolution.into), key: name }) : ''))
+  const grew = t('{name} grew to Lv. {level}!', { name: nameOf(name), level })
+  // One that can evolve now is told in full, the rest quietly
+  if (ready) toast($, grew + ' ' + t('It can evolve into {into} once you show it with /pokemon {key}.', { into: displayName(evolution.into), key: name }))
+  else smallToast($, grew)
   announceMoves($, name, was)
   noteMilestone($, name, was)
   tally($, 'levels', name, level - was)

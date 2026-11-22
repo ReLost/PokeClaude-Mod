@@ -48,7 +48,8 @@ export async function monthlyMixup($) {
   const month = dayKey(S.nowMs).slice(0, 7)
   if (doneIn === month) return
   const saved = await $.store.get('oakMixup')
-  const mixup = saved?.month === month ? saved : { month, turns: 0, told: false }
+  // A slip told whose apology is still due keeps its record across the month's turn
+  const mixup = saved?.month === month || (saved?.told && Array.isArray(saved.sorry)) ? saved : { month, turns: 0, told: false }
   // His apology waits for the slip to have been told, so it comes as his next news, not under it
   if (mixup.told) return sorryWhenTold($, mixup, month)
   const { turns, due, record } = await turnsToward($, 'oakMixup', mixup, 'month', month, mixupTurn(month))
@@ -74,7 +75,8 @@ async function sorryWhenTold($, mixup, month) {
   const { sorry, ...rest } = mixup
   await $.store.set('oakMixup', rest)
   await oakTells($, sorryNews(sorry))
-  doneIn = month
+  // The month it was of, so one carried over leaves this month's slip still to come
+  doneIn = mixup.month
 }
 
 // His words for a slip or an apology, or null for news of another kind

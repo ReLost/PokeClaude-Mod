@@ -115,6 +115,8 @@ export async function givenEgg($, found, text) {
 // With no Egg carried, the next Egg waiting starts: carried, then taken out of the line as read
 // again, so two sessions starting it at once start it once. Answers whether one started.
 async function nextEggStarts($) {
+  // One carried already, as a turn or a gift may have started meanwhile, keeps its place
+  if (await savedEgg($)) return false
   const next = nextWaiting(await savedWaiting($))
   if (!next || !(await restoreSettled($))) return false
   S.egg = next
@@ -148,7 +150,9 @@ export async function eggStep($) {
   S.eggSteps += steps
   S.egg = { ...S.egg, steps: S.egg.steps + steps }
   S.eggSteppedAt = S.tick
-  $.ui.invalidate('ui.render')
+  // The Egg's row is the pane's and the band's: a step draws those, not every tab, a busy turn's
+  // hundreds of tool calls each a step
+  S.tabsDirty.add('main')
   if (S.egg.steps >= S.egg.total) await saveEggSteps($)
 }
 
@@ -176,7 +180,7 @@ async function saveStepsNow($) {
   }
   if (!S.hatching) S.egg = next
   await $.store.set('egg', next)
-  $.ui.invalidate('ui.render')
+  S.tabsDirty.add('main')
 }
 
 // The Egg's hatch claimed for this session: marked with its id and when, and read back, so of

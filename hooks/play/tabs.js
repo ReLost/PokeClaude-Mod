@@ -22,6 +22,8 @@ import { nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isOpen, shutReply } from '../trainerlevel.js'
+import { RANCH_SPECIES, ranchOpen } from '../ranch.js'
+import { ranchPerks } from '../ranchlevel.js'
 import { introOf, oakNotesOf, roomUnderIntro } from './guide.js'
 import { plotSvg } from '../garden-art.js'
 import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
@@ -408,7 +410,7 @@ export function registerTabs(on) {
     const famed = fame.length > 0 ? [...new Set(fame.at(-1).team)].filter((m) => MONS.includes(m)) : []
     const hall = fame.length > 0
       ? [
-          Text({ children: [t(fame.length === 1 ? 'Hall of Fame: {n} time, the latest on {date}:' : 'Hall of Fame: {n} times, the latest on {date}:', { n: fame.length, date: new Date(fame.at(-1).at).toISOString().slice(0, 10) })] }),
+          Text({ children: [t(fame.length === 1 ? 'Hall of Fame: {n} time, the latest on {date}:' : 'Hall of Fame: {n} times, the latest on {date}:', { n: fame.length, date: dayKey(fame.at(-1).at) })] }),
           pictureGrid(elements, famed.map((m) => ({ key: 'fame-' + m, alt: displayName(m), svg: stillSvg(m, 'default'), lines: [nameOf(m)] })), Math.max(1, famed.length), 'fame'),
         ]
       : []
@@ -438,7 +440,9 @@ export function registerTabs(on) {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     if (e.surface !== 'desktop') return elements.Text({ children: [t('Your trainer is made on the desktop.')] })
-    return debugCorner(elements, e, lookScreen(elements))
+    const held = heldPane(e)
+    if (held) return held
+    return holdPane(elements, e, lookScreen(elements))
   })
 
   // What the latest updates added, newest first, a version's bullets under it, a gold line over
@@ -677,6 +681,7 @@ export function registerTabs(on) {
             ...(isOpen('buddies') || buddyNamed(picked.key) ? [{ key: 'box-buddy-' + picked.key, label: buddyNamed(picked.key) ? t('Unbuddy') : t('Buddy') }] : []),
             ...(picked.key !== S.mon && !buddyNamed(picked.key) && !S.cozy ? [{ key: 'box-party-' + picked.key, label: inParty(picked.key) ? t('➖ Party') : t('➕ Party') }] : []),
             ...(picked.key !== S.mon && !S.cozy ? [{ key: 'box-trade-' + picked.key, label: t('🔁 Trade') }] : []),
+            ...(ranchOpen() && ranchPerks().keep && picked.key !== S.mon && !buddyNamed(picked.key) ? [{ key: 'box-ranch-' + picked.key, label: S.ranchKept === picked.key ? t('🏡 Back to taking turns') : t('🏡 Keep on the Ranch') }] : []),
           ].map((b) => ({ ...b, frame: FRAME_GREY }))),
           // A trade asked for waits for a yes, the mon leaving the box for good
           ...(S.tradeAsk === picked.key
@@ -732,7 +737,7 @@ export function registerTabs(on) {
       flexDirection: 'column',
       gap: 1,
       children: [
-        Text({ children: [t(total === 1 ? '{n} mon in your box.' : '{n} mons in your box.', { n: total })] }),
+        Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [Text({ children: [t(total === 1 ? '{n} mon in your box.' : '{n} mons in your box.', { n: total })] }), buttonsClient(elements, 'open-ranch', [{ key: 'open-ranch', label: ranchOpen() ? t('🏡 Ranch') : t('🔒 Ranch') + ' ' + S.caughtCount + '/' + RANCH_SPECIES, ...(ranchOpen() ? {} : { tip: t('Opens at {goal} species caught', { goal: RANCH_SPECIES }) }), frame: FRAME_GREY }])] }),
         ...(quests ? [Box({ flexDirection: 'column', children: [Text({ bold: true, children: [t("Today's quests")] }), ...questLines(quests).map((line) => Text({ children: [line] }))] })] : []),
         choose,
         tiles,

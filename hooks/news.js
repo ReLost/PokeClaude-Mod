@@ -6,13 +6,28 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.91.0',
+    items: [
+      "The Box has a 🏡 Ranch, open from 20 species caught: a fenced meadow with a barn, trails, trees, flowers, and a pond, laid out for you alone, where a few of your box's mons live at a time, taking turns, each in the zone of its habitat, the forest, the meadow, the pond, or the rocks, their edges blending into each other, wandering, napping, playing their gags on each other, eating the berries that drop, and sleeping together by the barn at night, a card as you point at one and a pet as you click it. With its tab open, time there, berries, and pets make them fonder of you, the grass turns up an item now and then, and two fond of you that spend a while side by side may find an Egg. The Ranch levels up as it's kept, each level bringing more mons out, more berries and finds, things on its meadow, and from Lv. 5 a mon of your choosing kept there. Its 📌 button puts it on the band while your mon is in the pane, to look at and pet.",
+      "The Ranch's barn grows with its level, a silo and a weathervane coming in time, with cases on its wall for the badges you win; your first Hall of Fame stands in stone along its path, as its winners or its whole team; and its 🧺 Extras, over the meadow so a change shows on it at once, put away each thing it earned, or bring it back, and pick the statues.",
+      "The Ranch's tab is tidier, its ⓘ button showing what it gives, who comes out of the barn next, and hints of what the levels hold, the mons off the meadow longest coming out first; looked at again after a while, it tells what happened since. A mon's card there shows its zone, its time till the barn, and ❤ once it grew fonder of you today. Night darkens the meadow and brings fireflies; dusk and dawn warm it; a level reached throws confetti, and what it brings to the meadow shines for a day. Its 📷 saves a photo of the meadow, and a 🏡 beside the pane's 📷 and 🎧 opens it.",
+      "The Ranch's land grows with your Pokédex, by itself: the forest, the rocks, and the pond grow as you catch more of their kinds, and snow, a volcano, a beach, and a corner of a city can come once you've caught a few of theirs, one at each of the Ranch's Lv. 3, 5, 7, and 9, off at first until you turn it on in 🧺 Extras, their mons moving in. 🧺 Extras sets a biome back to its start size, or turns a new one off.",
+      "Shiny mons of your Party and your buddies walk the scene in their shiny colors, as the Pokédex marks them.",
+      "Mighty mons leave a trail: the last of a family of three from Lv. 50, like Charizard or Gengar, and a legend at any level, leave specks of their types behind them as they walk, embers, drops, leaves, sparks, or wisps, on the scene, in a buddy's row, and on the Ranch.",
+      "A streak's rewards come the first time a run reaches their days; a run started over brings them again only past your best, and one earned before the Bag opens, a right guess in Professor Oak's quiz included, waits for it.",
+      "Other mons' level-ups, from your Party or your buddies, and their new tricks, the Ranch's too, come as small toasts, left out when only the important toasts show; one that can evolve still says so in full. Another session's wild mon or battle line comes as a small toast too.",
+      "Backups no longer fill up over an idle night, one cut short or dated ahead by a clock set wrong is written over first, and the day's quests and your streak ride out a clock set back or ahead.",
+      "Settings' on and off buttons set the side pressed, so a double click no longer turns a setting back.",
+    ],
+  },
+  {
     version: '0.90.0',
     items: [
       "As in FireRed, the gym leaders wait on more than a strong mon: Team Rocket driven out of Mt. Moon for Misty, HM Cut from the S.S. Anne's captain for Lt. Surge, HM Flash for Erika, the Poké Flute for Koga, Silph Co. freed for Sabrina, and the Secret Key from Cinnabar Mansion for Blaine, each shut door with a riddle of why, Professor Oak's hint of who and where, and a week of waiting bringing it to you.",
-      "A gentler start for a new trainer: the first wild mon is a plain one of the place, your birthday answered or skipped right after your partner brings that first wild mon at once, his last word says what happens while Claude works, the Today strip starts unfolded on your first steps till they're done or you fold it, and the line saying the app is busy stands out in bold.",
+      "A gentler start for a new trainer: the first wild mon is a plain one of the place, your birthday answered or skipped right after your partner brings that first wild mon at once, Professor Oak's last word says what happens while Claude works, the Today strip starts unfolded on your first steps till they're done or you fold it, and the line saying the app is busy stands out in bold.",
       "Petting your mon brings far more reactions, some of them its types' own, and some only Pikachu, Snorlax, Magikarp, Gengar, and other favorites have.",
       "By habitat, the Pokédex draws each habitat as a strip of its scenery, from Grassland's flowers to the sea's waves and the city's houses, its mons framed in its color.",
-      "Bill, past Nugget Bridge, hands over the S.S. Ticket, your rival's S.S. Anne stop gives HM Cut, which finds an item behind a bush once a day of work at a grassy place, and Mr. Psychic in Saffron gives TM29 Psychic.",
+      "Bill, past Nugget Bridge, hands over the S.S. Ticket, your rival's S.S. Anne stop gives HM Cut, which finds an item behind a bush once a day of work at a grassy place, and Mr. Psychic, on Route 5 at Saffron's gate, gives TM29 Psychic.",
     ],
   },
   {

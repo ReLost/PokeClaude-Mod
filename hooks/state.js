@@ -31,6 +31,69 @@ export const S = {
   bandId: null,
   paneOn: false,
   paneShown: false,
+  // The Ranch's mons as this session has them, as ranch.js keeps them, and its meadow last drawn
+  ranch: null,
+  ranchSentSvg: null,
+  // The trail of the mon on show, if mighty, the column it was last at, and how many specks it left
+  trail: [],
+  trailX: null,
+  trailCount: 0,
+  trailName: null,
+  // The light last sent over the meadow, its fireflies with it
+  ranchSentLight: null,
+  ranchDrawnAt: null,
+  // The Ranch on the band while the mon is in the pane, as its tab's 📌 button sets it
+  ranchOnBand: false,
+  // The seed the player's own ranch is laid out from, kept in the save
+  ranchSeed: null,
+  // The Ranch's points as saved, the kinds that have lived there, and the mon kept there, as
+  // ranchlevel.js and play/ranch.js keep them
+  ranchPoints: 0,
+  ranchKinds: [],
+  ranchKept: null,
+  // The things the ranch earned put away, by name, for every session, and whether its tab lists
+  // them in the meadow's place
+  ranchHidden: [],
+  // The kinds the Pokédex has caught, as hooks/terrain.js grows the Ranch's biomes from them
+  caughtKinds: [],
+  ranchExtras: false,
+  // Whether the Ranch tab's words over the meadow are unfolded, and the line of what happened since
+  // it was last looked at, shown till its tick, and when that was
+  ranchInfo: false,
+  // Whether ⓘ's list of what the Ranch's levels hold is unfolded, for the session
+  ranchLevelsOpen: false,
+  // The new biomes given a place on the Ranch by its levels, in the order they came, as saved
+  ranchBiomes: [],
+  // The new biomes earned that wait for a place, in their turn
+  ranchWaiting: [],
+  // Professor Oak's Cozy words for the Ranch looked at since the save loaded
+  cozyRanchTold: false,
+  // Whether the Hall of Fame's statues show its whole team rather than the mons that won its battles
+  ranchStatueTeam: false,
+  // The title row's button the pointer is over, its tip told in the row under it
+  ranchTip: null,
+  // The tick the meadow itself was last drawn, the look's time last saved for every session, and
+  // whether the ranch's progress was read yet this session
+  ranchMeadowAt: null,
+  ranchLookedSaved: null,
+  ranchRead: false,
+  ranchDigestShown: null,
+  ranchLooked: null,
+  // The day each mon of the ranch grew fonder of you there, by name, for its card
+  ranchFonder: new Map(),
+  // When each mon of the box last went into the barn, by name, so the turns go round fairly
+  ranchLastOut: {},
+  // The ranch's level just reached, its confetti till its tick, and the thing it brought, shining for a day
+  ranchCheer: null,
+  ranchNew: null,
+  // The Egg's and a present's rows stepped aside for a leader on the desktop's band
+  rowsAside: false,
+  // The Pokédex's shiny marks, { key: { shiny } }, as the save loads and syncs, for a team mon's
+  // and a buddy's colors
+  dexShiny: {},
+  ranchBandSentSvg: null,
+  ranchBandWidth: null,
+  ranchBandDrawnAt: null,
   // The buttons along the top of the mon's pane unfolded, as saved
   paneButtonsOpen: true,
   // The Today strip's lines shown, as last left in any session, or null where it was never
@@ -156,6 +219,11 @@ export const S = {
   dig: null,
   // The pointer over the Focus button, as its Client says, for the pane to show its words
   focusHover: false,
+  // The corner's 📷 or 🏡 the pointer is over, 'photo' or 'ranch', its words told over the corner
+  cornerHover: null,
+  // The taps on the corner's DEBUG word or the empty space where it stands, five quick ones turning
+  // debug off or on
+  debugTaps: [],
   // Failed calls in a row, and the tick the bubble's warm heart of comfort lasts till
   failStreak: 0,
   // A friend's partner dropping by, { name, mon, variant, start, stop }, as friends.js moves it
@@ -281,6 +349,12 @@ export const S = {
   // that moves on whenever what they show may have changed, as play/panes.js keeps them
   paneTrees: new Map(),
   paneVersion: 0,
+  // The desktop presses under way, whose commands leave drawing the tabs again to them
+  pressesRunning: 0,
+  // The /pokemon commands running now, so a sync reads no setting one is writing
+  commandsRunning: 0,
+  // Counted up as each command or press begins, so a sync's settings read meanwhile is let go
+  settingWrites: 0,
   // Each tab's own draw count, moved on by what only it shows, and those changed since a tick
   tabDraws: new Map(),
   // The key each tab began drawing at, kept with its tree once drawn
@@ -303,6 +377,8 @@ export const S = {
   // Marks this session's claims on the shared encounter gate
   sessionToken: null,
   lastSpawnCheck: -Infinity,
+  // Till when the mons a moment brings wait, as the first catch sets the usual pace
+  specialsFrom: 0,
   // The mon this session claimed the gate for, spawned once the claim proves to have stuck
   claimedPick: null,
   // How tired the mon is of this session's full context, as fatigue.js has it: the stage,

@@ -2,6 +2,8 @@
 // back on a beat; the meters while Claude Code was closed; sleep shared with the mon.
 
 import { gateWaitOf } from '../gatewait.js'
+import { seedOf } from '../ranch.js'
+import { readRanchProgress } from './ranch.js'
 import { readCardOpen } from './cardpane.js'
 import { canShowBuddy } from '../buddy.js'
 import { OFF_AFTER_MS, TICK_MS } from '../constants.js'
@@ -13,7 +15,9 @@ import { bumpStat, STATS } from '../meters.js'
 import { displayName } from '../names.js'
 import { presentsOf } from '../present.js'
 import { questsOf } from '../quests.js'
-import { HEAL_MS, nameOf, stoneEvolutionsReady } from '../records.js'
+import { dueEvolution, HEAL_MS, nameOf, readyToEvolve, stoneEvolutionsReady } from '../records.js'
+import { autoEvolves } from '../autopilot.js'
+import { applyImageMode } from '../paint.js'
 import { currentMode, modeOf } from '../modes.js'
 import { routeOf } from '../routes.js'
 import { MONS } from '../sprites.js'
@@ -28,12 +32,12 @@ import { assignedTo, canWork, crewVariant, endAgent, partyMons } from '../team.j
 import { logOnce } from './errors.js'
 import { loadCustom } from './fetching.js'
 import { savedEgg, savedWaiting } from './hatching.js'
-import { loadPartyPicks } from './loading.js'
+import { birthdayOf, loadPartyPicks, settingsFrom, settingsMark } from './loading.js'
 import { applyMode, modeBusy, readPlaySettings } from './modes.js'
-import { freshen, lostFresh, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
+import { applyDex, fileLostHere, freshen, lostFresh, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
 import { leaveBand, showForMode, switchTo } from './switching.js'
 import { gymsOf, leagueStateOf } from '../gyms.js'
-import { caughtCountOf, legendDexOf } from '../dex.js'
+import { caughtCountOf } from '../dex.js'
 import { panesChanged, registerCommand, retitleTabs, tabsChanged, tabsShowing } from './panes.js'
 import { errandsOf } from '../errands.js'
 import { loadHidden } from './errands.js'
@@ -150,6 +154,8 @@ async function followPick($) {
 // The turns of bonuses left, and sync and nuzlocke as another session sets them, change
 // seldom, so they're read every BONUS_SYNC_TICKS, not every sync
 const BONUS_SYNC_TICKS = 10000 / TICK_MS
+// The settings that change seldom are read every so many of those
+const SETTINGS_SYNCS = 3
 // Whether the store holds a partner in the box, named as the mon on show
 async function partnerChosen($) {
   const mon = await $.store.get('mon')
@@ -159,11 +165,18 @@ async function partnerChosen($) {
 export async function syncSessions($) {
   // Due by the tick it starts at, as the reads below can take past the next one
   const bonusDue = S.tick % BONUS_SYNC_TICKS === 0
+  const settingsDue = S.tick % (BONUS_SYNC_TICKS * SETTINGS_SYNCS) === 0
   // A backup another session restored is loaded here too, before anything here is saved over
   // it; an evolution, a hatch, or a present opening finishes first. One still being written back
   // is waited for, nothing read from it.
   const mark = await $.store.get(RESTORED_KEY)
   if (restoringOf(mark, S.nowMs)) return
+  // The store file lost, every key gone, is no restore: the mark goes back, and this session's
+  // records with the next save
+  if (await fileLostHere($, mark)) {
+    await $.store.set(RESTORED_KEY, S.restoredSeen)
+    return
+  }
   const restored = restoredOf(mark)
   if (restored !== S.restoredSeen && !S.evolving && !S.hatching && !S.opening) {
     await reloadSave($)
@@ -177,7 +190,7 @@ export async function syncSessions($) {
     await reloadSave($)
     return
   }
-  if (bonusDue) await syncBonuses($)
+  if (bonusDue) await syncBonuses($, settingsDue)
   // The Egg walks on with every session's work, so each shows its steps as last saved, unless
   // Cozy mode set it aside
   if (!S.hatching && !S.cozy) {
@@ -234,20 +247,71 @@ export async function syncSessions($) {
   $.ui.invalidate('ui.render')
 }
 
-async function syncBonuses($) {
+// The settings of how it looks and what it does for you, an auto, the size, the weather, as
+// another session may have changed one, and what setting one here does done for it too
+async function syncSettings($) {
+  const before = settingsMark()
+  const [images, autoEvolving, wandering] = [S.imageMode, autoEvolves(), S.wander]
+  // All read first, then taken at once, unless a command or a press began meanwhile, which may be
+  // writing one of them
+  const began = S.settingWrites
+  const read = await settingsFrom($)
+  if (S.settingWrites !== began || S.commandsRunning > 0 || S.pressesRunning > 0) return
+  Object.assign(S, read)
+  // What a command does as it sets one, done here too: images drawn as set, an evolution owed by
+  // its level waiting again with auto evolve turned off, and the spot it strolled to let go
+  if (S.imageMode !== images) applyImageMode()
+  if (autoEvolving && !autoEvolves() && !S.evolving) S.evolveDue = dueEvolution()
+  if (!autoEvolving && autoEvolves() && !S.evolving) S.evolveDue = readyToEvolve()
+  if (wandering && !S.wander) S.wanderTarget = null
+  // Show-all, the birthday, and whether to ask for it, as another session set them, the settings
+  // of play show-all opens read with it
+  const showAll = (await $.store.get('showAll')) === true
+  const { birthday: shownBirthday, askBirthday } = await birthdayOf($)
+  const others = JSON.stringify([showAll, shownBirthday, askBirthday]) !== JSON.stringify([S.showAll, S.birthday, S.askBirthday])
+  if (others) {
+    const showing = S.showAll !== showAll
+    // The picker set to the birthday only as the birthday itself changed, a pick under way kept
+    const moved = JSON.stringify(shownBirthday) !== JSON.stringify(S.birthday)
+    Object.assign(S, { showAll, birthday: shownBirthday, askBirthday })
+    if (shownBirthday && moved) S.birthdayDraft = [...shownBirthday]
+    if (showing) await readPlaySettings($)
+  }
+  if (settingsMark() !== before || others) {
+    panesChanged()
+    $.ui.invalidate('ui.render')
+  }
+}
+
+async function syncBonuses($, settingsDue) {
   // A mode another session switched to, once nothing here is half done, its settings of play
   // read with it, or else as another session may have changed them
-  if (modeOf(await $.store.get('mode')) !== currentMode() && !modeBusy()) {
+  // A command or a press here setting one, between its change and its write, isn't undone by a
+  // read of the value it's writing over: they're read at the next sync
+  const setting = S.commandsRunning > 0 || S.pressesRunning > 0
+  if (!setting && modeOf(await $.store.get('mode')) !== currentMode() && !modeBusy()) {
     await applyMode($)
     await showForMode($)
     $.ui.invalidate('ui.render')
-  } else await readPlaySettings($)
+  } else if (!setting) await readPlaySettings($)
+  // The settings of how it looks and what it does for you, an auto, the size, the weather, less
+  // often, as they change seldom: one changed in another session is this one's too
+  if (settingsDue && !setting) await syncSettings($)
   S.syncOn = (await $.store.get('sync')) === true
   S.nuzlockeOn = (await $.store.get('nuzlocke')) === true
   S.mapOn = (await $.store.get('kantoMap')) === true
   // The Today strip's, the Pokédex's types', the map's legend's, and the Card tab's folds as any
   // session last left them
   S.todayOpen = todayOpenOf(await $.store.get('todayOpen'))
+  // The Ranch put on the band or taken off in another session: its tab's button and the band too
+  const onBand = (await $.store.get('ranchOnBand')) === true
+  if (onBand !== S.ranchOnBand) {
+    S.ranchOnBand = onBand
+    panesChanged()
+    $.ui.invalidate('ui.render')
+  }
+  await readRanchProgress($)
+  S.ranchSeed = seedOf(await $.store.get('ranchSeed')) ?? S.ranchSeed
   const typesOpen = (await $.store.get('dexTypesOpen')) === true
   const legendOpen = (await $.store.get('mapLegendOpen')) === true
   const legendsOpen = (await $.store.get('dexLegendsOpen')) === true
@@ -334,8 +398,11 @@ async function syncBonuses($) {
   S.gyms = { ...S.gyms, ...gymsOf(await $.store.get('gyms')) }
   const fame = leagueStateOf(await $.store.get('league')).fame
   if (fame.length > S.league.fame.length) S.league = { ...S.league, fame }
-  S.caughtCount = Math.max(S.caughtCount, caughtCountOf(await $.store.get('dex')))
-  S.legendDex = legendDexOf(await $.store.get('dex'))
+  // A species another session caught may open the Ranch, or bring its count closer on the Box's button
+  const dex = await $.store.get('dex')
+  const caught = Math.max(S.caughtCount, caughtCountOf(dex))
+  if (caught !== S.caughtCount) panesChanged()
+  applyDex(dex, caught)
   S.legendTrail = trailOf(await $.store.get('legendTrail'))
   S.legendRest = restOf(await $.store.get('legendRest'))
   S.gateWait = gateWaitOf(await $.store.get('gateWait'))
@@ -415,13 +482,43 @@ async function slowMeters($, now, offMs) {
 // Each beat reads the mark, and writes it only once it's SEEN_WRITE_MS old, so the open
 // sessions together rewrite the store for it about that often, not every beat each
 const SEEN_WRITE_MS = 30 * 1000
-export async function beat($) {
-  const since = await $.store.get('seenAt')
+// One beat at a time, the tick's and a turn's catching up as the computer wakes, and the mark
+// written before the time off is counted, so neither a second beat here nor another session's
+// counts the same time off again. A mark ahead of the clock, as one set back leaves, is no mark.
+// One stuck past a minute is let go, so the commands and presses waiting on a beat never hang
+let beating = null
+let beatingAt = 0
+const BEAT_STUCK_TICKS = 60000 / TICK_MS
+export function beat($) {
+  if (beating && S.tick - beatingAt > BEAT_STUCK_TICKS) beating = null
+  if (!beating) {
+    beatingAt = S.tick
+    const run = beatNow($).finally(() => {
+      if (beating === run) beating = null
+    })
+    beating = run
+  }
+  return beating
+}
+async function beatNow($) {
+  const saved = await $.store.get('seenAt')
   const now = await $.clock.now()
+  const since = typeof saved === 'number' && saved <= now ? saved : null
   S.nowMs = now
   S.beatAt = now
-  if (typeof since === 'number' && now - since > OFF_AFTER_MS) await slowMeters($, now, now - since - BEAT_MS)
-  if (typeof since !== 'number' || now - since >= SEEN_WRITE_MS) await $.store.set('seenAt', now)
+  const off = since !== null && now - since > OFF_AFTER_MS
+  if (since === null || now - since >= SEEN_WRITE_MS) await $.store.set('seenAt', now)
+  // The time off not counted, as a failure leaves it, is left for the next beat: the mark goes back
+  // A failure that wrote none of it, the box as it was, puts the mark back; one that wrote it
+  // keeps the mark, so no beat counts it again
+  if (off) {
+    const box = () => $.store.get('stats').then(JSON.stringify, () => null)
+    const before = await box()
+    await slowMeters($, now, now - since - BEAT_MS).catch(async (err) => {
+      if ((await $.store.get('seenAt')) === now && (await box()) === before) await $.store.set('seenAt', since)
+      throw err
+    })
+  }
   await markSession($, now)
   await maybeVisit($)
   maybeTeamVisit()
@@ -481,5 +578,5 @@ export async function unmarkSession($) {
 
 export async function resyncMeters($) {
   S.nowMs = await $.clock.now()
-  $.ui.invalidate('ui.render')
+  S.tabsDirty.add('main')
 }

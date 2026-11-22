@@ -44,6 +44,8 @@ export async function useCommand($, wanted) {
   const name = words.slice(at + 1).join('') || S.mon
   if (!MONS.includes(name) || !S.stats[name] || isGone(name)) return { text: t("{name} isn't in your box.", { name: displayName(name) }) }
   await freshen($, [name])
+  // Released in another session since, as the fresh read found
+  if (!S.stats[name]) return { text: t("{name} isn't in your box.", { name: displayName(name) }) }
   const held = Boolean(S.stats[name].everstone)
   if (item === 'Everstone' && held) {
     const { everstone, ...record } = S.stats[name]

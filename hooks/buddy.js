@@ -58,7 +58,7 @@ export const isBuddyNapping = (b) => isBuddyAsleep(b) && b.crew[0]?.x === buddyH
 
 // Puts a buddy back in its ball, to come out again the next time its row shows
 export function resetBuddy(b) {
-  b.crew = joinCrew([], 'buddy-' + b.name, [b.name], (name) => crewVariant(name, null))
+  b.crew = joinCrew([], 'buddy-' + b.name, [b.name], (name) => crewVariant(name, S.dexShiny))
   // A berry given and not eaten yet, its row gone from the band, still pays the feed
   if (b.food) payBerry(b, b.food)
   b.food = null
@@ -85,7 +85,7 @@ export function endBuddyVisits() {
 export const newBuddy = (name) => resetBuddy({ name, shown: false, columns: 0, drawnRows: 0, svgFrame: 0 })
 
 // The buddy's idle box, in the colors it shows in
-const homeBox = (b) => (b.crew[0] ? boxOf(b.crew[0]) : idleBox(b.name, crewVariant(b.name, null)))
+const homeBox = (b) => (b.crew[0] ? boxOf(b.crew[0]) : idleBox(b.name, crewVariant(b.name, S.dexShiny)))
 
 // The frame columns the buddy may stand at in its row, as crew.js gives a mon alone. Its
 // home, where it stands to fight, is the last of them, at the row's right end.
@@ -393,7 +393,7 @@ const keepsVisiting = (b) =>
   b.shown && canShowBuddy(b) && !b.food && !b.attack && !S.wild && !isBuddyAsleep(b) && !(S.visitor && !S.visitor.buddy) && (!b.play?.with || buddyNamed(b.play.with)?.play?.with === b.name)
 // Small enough for the strip, and with room for its body left of the lead's at home
 function fitsStrip(b) {
-  const own = idleBox(b.name, crewVariant(b.name, null))
+  const own = idleBox(b.name, crewVariant(b.name, S.dexShiny))
   const lead = idleBox(S.mon, S.variant)
   return SPRITES[b.name].height <= bandRows() * 2 && homeX() + lead.left >= own.right - own.left + 1
 }

@@ -17,7 +17,7 @@ export const KEYS = [
   'gyms', 'league', 'tradesOut', 'tradesIn', 'buddyBonds', 'buddyGift', 'buddyNoted', 'buddyTaught', 'oakNews', 'guided', 'travelOpen', 'keysTold', 'loreTold', 'bagMoved', 'versionSeen',
   'autoGarden', 'garden', 'gymOpenTold', 'newsSeen', 'newsBefore', 'versionBefore', 'updateCheck', 'updateTold', 'updateNotes', 'updateCheckClaim', 'probe', 'showAll', 'stoneButton', 'trainerLevel',
   'released', 'route', 'kantoMap', 'tour', 'roadBlock', 'bicycle', 'masterBall', 'errands', 'story', 'toasts', 'focus', 'todayOpen', 'settingsFolded', 'dexTypesOpen', 'mapLegendOpen', 'cardOpen', 'cardSeen', 'cardTapped', 'legendLuck', 'legendHinted', 'dexLegendsOpen', 'legendTrail', 'dexShow', 'heatDay', 'rainDay', 'focusDay', 'heatDayClaim', 'rainDayClaim', 'focusDayClaim', 'birdsDue', 'legendRest', 'language', 'trip', 'agentTypes', 'travelTold', 'giftOpened', 'storyFight', 'fishAt', 'sessions', 'restoredAt', 'cozyLevels', 'streakClaim', 'gardenClaim', 'levelClaim', 'oakCall', 'oakCallClaim', 'dexRated', 'dexRatedClaim', 'oakNotes', 'friends', 'friendVisits', 'eventGiftYears', 'eventSeenYears', 'eggsWaiting', 'cozyAutos', 'errandsHidden',
-  'wildCaught', 'elmEgg', 'habitatsDone', 'catchChain', 'dexOrder', 'lookByName', 'journeyStart', 'grandparents', 'wildGate', 'questsPaid', 'gateWait', 'cutDay', 'flashGift',
+  'wildCaught', 'elmEgg', 'habitatsDone', 'catchChain', 'dexOrder', 'lookByName', 'journeyStart', 'grandparents', 'wildGate', 'ranchFinds', 'ranchEgg', 'ranchFriend', 'ranchOnBand', 'ranchSeed', 'itemsOwed', 'ranchProgress', 'ranchKept', 'ranchMinute', 'questsPaid', 'gateWait', 'cutDay', 'flashGift',
 ]
 const WRONG = [null, 'garbage', 7, [], { a: 1 }]
 

@@ -5,7 +5,7 @@
 import { buddyBattleFits } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import { dailyPick, isDailyDue } from '../daily.js'
-import { BIRDS, comesWild, encounterOf, isCaught, LEGENDARY, metLevel, pickWild, shinyRolled } from '../dex.js'
+import { BIRDS, comesWild, encounterOf, isCaught, LEGENDARY, metLevel, pickWild, shinyRolled, WILD, wildWith } from '../dex.js'
 import { runawayFoe } from '../encounter.js'
 import {
   activeEvent, disguised, encounterPick, eventPick, isLaprasTime, LEGEND_LEVEL, MEW_TURNS, nextEvent, SNORLAX_LEVEL, specialPick, twiceAsShiny,
@@ -19,7 +19,7 @@ import { downReply, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDown, isTuckedIn, stripTaken } from '../status.js'
-import { firstRound, isGhostHere, placeIndex, placeLegend, placeNow, pityOf, surfLapras, visitIndex, visitNow, wildPool } from '../routes.js'
+import { firstRound, isGhostHere, placeIndex, placeLegend, placeNow, placeWild, pityOf, surfLapras, visitIndex, visitNow, wildPool } from '../routes.js'
 import { legendsFree, legendsOnTrips, luckOf, missesOf, restOf } from './legends.js'
 import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
@@ -70,9 +70,12 @@ function nextWait() {
 // gate gave it, so no battle crowds the catch's Lv. 2; a gate another session claimed since, or
 // one later already, is left as it is
 export async function usualPace($) {
+  const at = S.nowMs + nextWait()
+  // The mons a moment brings, held back before the first catch, wait as long, rather than one
+  // walking in over the catch's Lv. 2
+  S.specialsFrom = at
   const gate = await $.store.get('wildAt')
   const me = await markId($)
-  const at = S.nowMs + nextWait()
   if (typeof gate?.at === 'number' && (gate.by !== me || gate.at >= at)) return
   await $.store.set('wildAt', { at, by: me })
 }
@@ -107,8 +110,9 @@ export async function maybeSpawn($) {
     return
   }
   if (pick) {
-    // A legend claimed here gives way to one another session brought since, the rest as saved
-    if (LEGENDARY.includes(pick.key) && restOf(await $.store.get('legendRest')) > 0) return
+    // A legend claimed here gives way to one another session brought since, the rest as saved;
+    // one of your own that ran away is back whatever the legends do
+    if (!pick.runaway && LEGENDARY.includes(pick.key) && restOf(await $.store.get('legendRest')) > 0) return
     // One of a place, its legend, its Snorlax, its Lapras, or its ghost, comes only while you
     // are still there, out of Cozy mode; a ghost the Scope now shows comes as itself
     if ((pick.place || pick.ghost) && pick.at !== (pick.onTrip || pick.ghost ? visitIndex() : placeIndex())) return
@@ -118,7 +122,7 @@ export async function maybeSpawn($) {
     return
   }
   // A mon a moment brings comes as it happens, not waiting on the gate
-  const special = beforeFirstCatch() ? null : await specialFor($, now)
+  const special = beforeFirstCatch() || now < S.specialsFrom ? null : await specialFor($, now)
   const specialVisit = special ? visitOf(special) : null
   if (specialVisit) return spawnSpecial($, special, specialVisit)
   if (typeof gate?.at !== 'number') return $.store.set('wildAt', { at: now + (beforeFirstCatch() ? FIRST_CATCH_MS : FIRST_WILD_MS), by: me })
@@ -152,7 +156,7 @@ export async function maybeSpawn($) {
   let next =
     spirit ??
     // One of yours that ran away comes back all the same
-    (plain ? ((await runawayPick($, now)) ?? ((pooled = true), chancePick(seenDex))) : null) ??
+    (plain ? ((await runawayPick($, now)) ?? ((pooled = true), plainPick(seenDex))) : null) ??
     brought ??
     (await runawayPick($, now)) ??
     // A legend's day takes its odds before an event's, the full moon's, or Snorlax's mons
@@ -176,7 +180,7 @@ export async function maybeSpawn($) {
   markNewKind(next, seenDex)
   // At the Pokémon Tower without the Silph Scope, its mons come as ghosts, never shiny
   // A ghost no one can tell, never a kind to tell apart by how long it stays
-  if (!next.runaway && !brought && !next.daily && !next.place && isGhostHere(next.key)) {
+  if (!plain && !next.runaway && !brought && !next.daily && !next.place && isGhostHere(next.key)) {
     next.ghost = true
     delete next.newKind
   }
@@ -370,7 +374,7 @@ export async function askBirthday($, ask) {
   S.askBirthday = ask
   await (ask ? $.store.set('askBirthday', true) : $.store.delete('askBirthday'))
   // The question answered or skipped, a new trainer's first wild mon comes at once
-  if (answered) await firstWildNow($)
+  if (answered) await firstWildNow($).catch((err) => logOnce($, err))
 }
 
 // The first wild mon, brought at once as the birthday asked with the partner is answered or
@@ -383,7 +387,7 @@ async function firstWildNow($) {
   if (!beforeFirstCatch() || S.wild || stripTaken() || isTuckedIn() || isAsleep() || isDown() || focusOn()) return
   const dex = await $.store.get('dex')
   const seenDex = dex && typeof dex === 'object' ? dex : {}
-  const pick = chancePick(seenDex)
+  const pick = plainPick(seenDex)
   const visit = visitOf(pick)
   if (!visit) return
   markNewKind(pick, seenDex)
@@ -435,6 +439,13 @@ async function snorlaxHere($, now, dex) {
   const snorlax = { ...encounterOf('snorlax', SNORLAX_LEVEL), asleep: true, road: true, place: place.icon + ' ' + place.name }
   // One too big for the band waits for room, the day's other mons coming meanwhile
   return visitOf(snorlax) ? snorlax : null
+}
+
+// The plain wild mon before the first catch: one of today's place, where it has any, else any
+export function plainPick(dex) {
+  const place = visitNow()
+  const here = place ? placeWild(place, dex) : []
+  return pickWild(Math.random, here.length > 0 ? here : wildWith(WILD, dex))
 }
 
 // The wild mon that comes by chance: of today's place or any, and with the Super Repel, one

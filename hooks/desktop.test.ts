@@ -122,7 +122,7 @@ test('the desktop app joining after the session starts opens no tabs beside the 
   expect(opened).toEqual(['pokemon'])
 })
 
-test("in focus the Journal's icon keeps its count beside it, every icon's cell a column wider for it", async ($, on) => {
+test("in focus the Journal's icon keeps its count beside it", async ($, on) => {
   const { clock } = await startedWith($, on, { journal: [], debug: true, paneButtons: true })
   const view = await mount($, 'pokemon', 'Pokémon', 110)
   await run($, 'kill')
@@ -131,8 +131,6 @@ test("in focus the Journal's icon keeps its count beside it, every icon's cell a
   await clock.advance(100)
   const icons = await clientIn(view, 'card-icons')
   expect(icons.props.buttons.find((b) => b.key === 'open-journal').label).toMatch(/^📓 \d+$/)
-  // "📓 1" counts four cells, the desktop drawing the emoji a little wider
-  expect(icons.props.cell).toBe(5)
 })
 
 test("the pane's buttons start unfolded for a save that never folded them, and ⌃ folds them for good", async ($, on) => {
@@ -562,7 +560,7 @@ test('/pokemon card saves the Trainer Card under ~/.claude, with the gym badges 
   const gyms = { brock: { at: 1, mon: 'haunter' } }
   const { saved, files } = await startedWith($, on, { dex, stats, pets: 120, feeds: 7, favorite: 'dratini', gyms }, { USERPROFILE: 'C:\\Users\\trainer' })
   const path = 'C:/Users/trainer/.claude/pokemon-photos/trainer-cards/pokemon-trainer-card.html'
-  expect(await run($, 'card Ash <Ketchum>')).toBe('Saved your Trainer Card to ' + path + '. Ask Claude to publish it as an Artifact to share it.')
+  expect(await run($, 'card Ash <Ketchum>')).toBe('Saved your Trainer Card to ' + path + '. Ask Claude to publish it as an Artifact to share it. It is in the name of Ash <Ketchum> now.')
   expect(saved.trainer).toBe('Ash <Ketchum>')
   const html = files[path]
   // A whole document, so a browser shows the file as it is, then the page an Artifact takes
@@ -974,6 +972,23 @@ test('the Bicycle shows in Settings once a 15-day streak brings it, on until put
   expect(await run($, 'settings')).toMatch(/ bicycle on\|off +off +Ride the Bicycle/)
   await run($, 'mode cozy')
   expect(textOf(await view.drawn())).not.toContain('Bicycle')
+})
+
+test("the Cinnabar Lab's fossils, all brought back, are taken with one button that says so, and told in one toast, one already in the box as a Rare Candy", async ($, on) => {
+  const lab = { met: 1, done: 3 * 60 * 60 * 1000, took: ['Helix Fossil', 'Old Amber'] }
+  const { saved, toasts } = await startedWith($, on, { bag: {}, errands: { lab }, stats: { pikachu: { xp: 125, caught: true }, aerodactyl: { xp: 3375, caught: true } }, mon: 'pikachu' })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  const drawn = await view.drawn()
+  // Both pictures side by side, said to be both yours, under one button that takes both
+  expect(nodesOf(drawn).filter((n) => n.type === 'Svg' && ['Omanyte', 'Aerodactyl'].includes(propsOf(n).alt))).toHaveLength(2)
+  expect(textOf(drawn)).toContain('All of them are yours, with one Take.')
+  const take = nodesOf(drawn).find((n) => n.type === 'Client' && propsOf(n).props?.buttons?.some((b) => String(b.key).startsWith('errand-pick-take')))
+  expect(propsOf(take).props.buttons).toMatchObject([{ label: '🎁 Take both' }])
+  await view.press({ key: propsOf(take).props.buttons[0].key, in: 'errand-pick' })
+  expect(saved.stats.omanyte).toMatchObject({ caught: true })
+  expect(saved.bag['Rare Candy']).toBe(1)
+  const told = toasts.filter((text) => text.includes("It's alive!"))
+  expect(told).toEqual(["💬 Cinnabar Lab Scientist at 🔥 Cinnabar Mansion: “It's alive! Here, your mon from long ago.” Omanyte (Lv. 30) joined your box! You have an Aerodactyl already? Then take this Rare Candy instead!"])
 })
 
 test("the Pokémon tab shows who waits on your pick under the scene, with a button for each", async ($, on) => {

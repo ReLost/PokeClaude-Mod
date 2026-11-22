@@ -3,6 +3,7 @@
 
 import { backUpWhenDue } from '../backups.js'
 import { buddyRows, stepBuddies } from '../buddy.js'
+import { stepTrails } from '../trail.js'
 import { TIREDNESS_TICKS } from '../fatigue.js'
 import { bandRows, stripTarget } from '../layout.js'
 import { step } from '../motion.js'
@@ -15,6 +16,7 @@ import { syncBuddies } from './buddying.js'
 import { stepAnniversaries } from './anniversary.js'
 import { stepElm } from './elm.js'
 import { stepHabitats } from './habitats.js'
+import { stepOwedItems } from './bag.js'
 import { noteFullMoon, stepEventDay } from './spawning.js'
 import { offerBuddy } from './lore.js'
 import { stepBuddyVisits } from './buddyvisits.js'
@@ -50,6 +52,7 @@ import { rateDex } from './oakreports.js'
 import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
 import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
 import { lookForUpdate } from './updates.js'
+import { stepCozyRanch, stepRanchTab } from './ranch.js'
 
 // How often the Settings tab's draw timings are drawn again, while a measure runs
 const PERF_REDRAW_TICKS = 5000 / TICK_MS
@@ -103,12 +106,16 @@ export function single($, name, run) {
 
 // The band and a buddy's row grow and shrink back around a Transform or a foe taller than the
 // buddy, and the strip around a wild mon's visit
-function fitRows($) {
+export function fitRows($) {
   if (bandRows() !== S.drawnRows) {
     S.drawnRows = bandRows()
     $.ui.invalidate('ui.render')
   }
-  if (S.buddies.some((b) => b.shown && buddyRows(b) !== b.drawnRows)) $.ui.invalidate('ui.render')
+  // Asked for once a height, not every tick till a draw comes, as a pane out of sight draws none
+  for (const b of S.buddies) if (buddyRows(b) === b.drawnRows) b.askedRows = null
+  const grown = S.buddies.filter((b) => b.shown && buddyRows(b) !== b.drawnRows && buddyRows(b) !== b.askedRows)
+  for (const b of grown) b.askedRows = buddyRows(b)
+  if (grown.length > 0) $.ui.invalidate('ui.render')
   if (S.bandId !== null && stripTarget(S.lastBodyColumns) !== S.drawnColumns) {
     S.drawnColumns = stripTarget(S.lastBodyColumns)
     $.ui.invalidate('ui.render')
@@ -136,18 +143,22 @@ export function tick($) {
     guarded($, () => stepDefense($))
     guarded($, () => stepCrewMons())
     guarded($, () => stepBuddies())
+    guarded($, () => stepTrails())
     guarded($, () => stepBuddyVisits($))
     guarded($, () => stepTeamVisit())
     guarded($, () => stepVisit())
     guarded($, () => stepAnniversaries($))
     guarded($, () => stepElm($))
     guarded($, () => stepHabitats($))
+    guarded($, () => stepOwedItems($))
+    guarded($, () => stepRanchTab($))
+    guarded($, () => stepCozyRanch($))
     guarded($, () => stepEventDay($))
     // A buddy teleporting out of its row is drawn anew each tick till its ring has passed, let go
     // here, so a pane not drawing the rows meanwhile keeps none
     if (S.buddiesLeaving.length > 0) {
       S.buddiesLeaving = S.buddiesLeaving.filter((l) => S.tick - l.at < TELEPORT_TICKS)
-      $.ui.invalidate('ui.render')
+      S.tabsDirty.add('main')
     }
     guarded($, () => stepWake($))
     guarded($, () => stepOwed($))

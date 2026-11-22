@@ -93,7 +93,13 @@ export async function plantBerry($, berry) {
 
 // The ripe plots are picked under the claim auto garden takes, read again once it's held, so
 // two sessions never pick them both
-export async function harvestGarden($) {
+// A press after another, or the auto's tending under way, waits its turn, so no plot is picked twice
+export function harvestGarden($) {
+  const run = tending.then(() => pickRipe($))
+  tending = run.catch(() => null)
+  return run
+}
+async function pickRipe($) {
   if (!gardenOf(await $.store.get('garden')).plots.some(isRipe)) return { text: t('Nothing is ripe yet.') }
   if (!(await claimed($, 'gardenClaim'))) return { text: t('Another session is picking your berries now.') }
   let garden = gardenOf(await $.store.get('garden'))

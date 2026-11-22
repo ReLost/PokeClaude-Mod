@@ -13,7 +13,7 @@ import { NEEDY_BELOW, statNow } from '../meters.js'
 import { S } from '../state.js'
 import { isAsleep, isDown, isFainted } from '../status.js'
 import { buddyCare } from './buddying.js'
-import { hatchCommand } from './hatching.js'
+import { hatchCommand, hatchStale } from './hatching.js'
 import { berryBrought, feedMon, petMon } from './pokemon.js'
 import { openCommand } from './presents.js'
 import { nameOf } from '../records.js'
@@ -33,7 +33,7 @@ export async function stepAuto($) {
   try {
     // A plain wild mon of another species than a shiny chain's is left be, so the chain goes on
     if (isAuto('catch') && S.wild?.phase === 'battle' && S.wild.hp === 0 && !S.wild.asleep && !S.wild.trainer && !S.wild.ghost && !chainHoldsWild(S.wild)) throwBall($)
-    if (isAuto('hatch') && S.egg?.ready && !S.egg.hatching && !S.hatching) await hatchCommand($)
+    if (isAuto('hatch') && S.egg?.ready && (!S.egg.hatching || hatchStale(S.egg)) && !S.hatching) await hatchCommand($)
     if (isAuto('open') && S.presents.length > 0 && !S.opening && !S.opened) await openCommand($)
     if (S.needsOn) await tendNeeds($)
     if (S.needsOn) await warnNeeds($).catch((err) => logOnce($, err))
@@ -54,7 +54,7 @@ async function tendNeeds($) {
       if (visitNow('feed')) await berryBrought($, autoUpTo('food'))
       else await feedMon($, autoUpTo('food'))
     }
-    if (isAuto('pet') && S.pettingFills === null && S.tick >= S.petUntil && needs(S.mon, 'happiness')) await petMon($, autoUpTo('happiness'))
+    if (isAuto('pet') && S.pettingFills === null && S.tick >= S.petUntil && !isAsleep() && needs(S.mon, 'happiness')) await petMon($, autoUpTo('happiness'))
   }
   // A buddy over in the mon's strip is cared for once it's back
   for (const b of S.buddies.filter((b) => canShowBuddy(b) && !isFainted(b.name) && !b.play && !isAsleep())) {

@@ -1,7 +1,10 @@
 import { test, expect } from '../tests/kit.ts'
-import { LONG_THOUGHT_MS } from './play/spawning.js'
+import { LONG_THOUGHT_MS, plainPick } from './play/spawning.js'
+import { S } from './state.js'
+import { ROUTES, wildOf } from './routes.js'
 import { onceADay } from './play/birds.js'
-import { APPEARED, MINUTE, run, working } from '../tests/helpers.ts'
+import { APPEARED, HOUR, MINUTE, run, working } from '../tests/helpers.ts'
+import { dayKey } from './journal.js'
 import { DEX, SPECIAL, WILD } from './dex.js'
 import { newEgg } from './egg.js'
 import { isWaking, stepWild, wakeHop } from './wild.js'
@@ -163,11 +166,47 @@ test('the first use of a new MCP tool brings Porygon, and the same tool again br
 
 test('before the first wild catch a new MCP tool brings no Porygon yet, the first wild mon a plain one of the place', async ($, hooks) => {
   hooks('tool.call', { tool: 'mcp__docs__search' }, () => ({ result: 'ok' }))
-  const saved: Record<string, any> = {}
+  // On Route 1, as a partner chosen today starts there
+  const saved: Record<string, any> = { route: { index: 0, day: dayKey(HOUR) } }
   const { toasts, clock } = await working($, hooks, saved)
   await $.tool.call({ tool: 'mcp__docs__search', query: 'x' })
   await clock.advance(MINUTE)
   expect(toasts.some((t) => t.startsWith('A wild Porygon'))).toBe(false)
+  // The first wild mon comes a minute into the work, one of Route 1's own
+  for (let k = 0; k < 4 && !toasts.some((t) => APPEARED.test(t)); k++) {
+    await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
+    await clock.advance(MINUTE)
+  }
+  expect(toasts.filter((t) => APPEARED.test(t))).toEqual([expect.stringMatching(/^A wild (Pidgey|Rattata) \(Lv\. \d+\) appeared!$/)])
+})
+
+test("a moment's mon held back before the first catch waits for the usual pace after it, none walking in over Lv. 2", { timeoutMs: 60000 }, async ($, hooks) => {
+  hooks('tool.call', { tool: 'mcp__docs__search' }, () => ({ result: 'ok' }))
+  const saved: Record<string, any> = { route: { index: 0, day: dayKey(HOUR) }, autoCatch: true, showAll: false }
+  const { toasts, clock } = await working($, hooks, saved)
+  await $.tool.call({ tool: 'mcp__docs__search', query: 'x' })
+  for (let k = 0; k < 40 && !toasts.some((t) => t.startsWith('Gotcha!')); k++) {
+    await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
+    await clock.advance(10000)
+  }
+  expect(toasts.some((t) => t.startsWith('Gotcha!'))).toBe(true)
+  // Ten minutes of work on, its Porygon still waits
+  for (let k = 0; k < 30; k++) {
+    await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
+    await clock.advance(20000)
+  }
+  expect(toasts.some((t) => t.startsWith('A wild Porygon'))).toBe(false)
+})
+
+test("the plain wild mon before the first catch is always one of today's place", () => {
+  const was = { route: S.route, cozy: S.cozy, placeTried: S.placeTried, nowMs: S.nowMs, trip: S.trip }
+  try {
+    Object.assign(S, { route: { index: 0, day: dayKey(HOUR) }, cozy: false, placeTried: null, nowMs: HOUR, trip: null })
+    const here = wildOf(ROUTES[0])
+    for (let k = 0; k < 200; k++) expect(here).toContain(plainPick({}).key)
+  } finally {
+    Object.assign(S, was)
+  }
 })
 
 test('every mon that comes only of its condition tells it in the Pokédex, and none comes from an Egg', () => {

@@ -6,7 +6,7 @@ import { BIG_TRAINER_SIZE, choicesOpen, LOOK_PARTS, trainerSvg, TYPE_COLORS, typ
 import { S } from '../state.js'
 import { bigNpcSvg, NPC_SIZE } from '../npc-art.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from './buttons.js'
-import { capColorWorn, isNewChoice, lookMade, newChoices, PRESETS_MOST, sameLook } from './looking.js'
+import { capColorWorn, isNewChoice, lookMade, lookMark, newChoices, PRESETS_MOST, sameLook } from './looking.js'
 import { builtInPresets, nextToEarn, outfitsEarned } from './outfits.js'
 import { t, typeName } from '../i18n.js'
 
@@ -97,7 +97,7 @@ function presetsSection(elements) {
         buttonsClient(elements, 'look-preset-' + id, buttons),
       ],
     })
-  const kept = S.lookPresets.map((look, i) => preset(look, i, 'Preset ' + (i + 1), [wear(look, i), { key: 'look-forget-' + i, label: '✕', dimColor: true }]))
+  const kept = S.lookPresets.map((look, i) => preset(look, i, t('Preset {n}', { n: i + 1 }), [wear(look, i), { key: 'look-forget-' + i + '-' + lookMark(look), label: '✕', dimColor: true }]))
   const built = builtInPresets().map((p) => preset(p.look, p.id, p.name, [wear(p.look, p.id)], p.name))
   const hint = S.lookPresets.length === 0 ? [Text({ dimColor: true, children: [t('💾 Keep as preset keeps the look you wear, to put on again with a press.')] })] : []
   return Box({

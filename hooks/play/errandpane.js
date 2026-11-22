@@ -69,8 +69,12 @@ function withTip(elements, picture, { key, scope, px, width = TIP_COLUMNS, besid
   return elements.Box({ key: scope, position: 'relative', flexShrink: 0, children: [picture, hoverCard(elements, words, { ...place, width })] })
 }
 
-// A done task's one button, taking all it gives
-const takeButton = (key) => ({ key: 'errand-pick-' + TAKE_WORD + ' ' + key, label: t('🎁 Take'), variant: 'primary' })
+// A done task's one button, taking all it gives, saying so when that's more than one, as the
+// Lab's fossils, so their pictures side by side never pass for a choice
+const takeButton = (key) => {
+  const n = rewardsOf(key, S.errands).length
+  return { key: 'errand-pick-' + TAKE_WORD + ' ' + key, label: n > 2 ? t('🎁 Take all {n}', { n }) : n === 2 ? t('🎁 Take both') : t('🎁 Take'), variant: 'primary' }
+}
 
 // A trade's button: Trade, then, once asked, Yes to make it
 function tradeButton(key) {
@@ -112,7 +116,11 @@ function pickChoices(elements, key) {
     flexDirection: 'column',
     width: columns * picks.length,
     marginTop: 1,
-    children: [Box({ flexDirection: 'row', children: picks.map(choice) }), buttonsClient(elements, 'errand-pick', take, 'spread')],
+    children: [
+      Box({ flexDirection: 'row', children: picks.map(choice) }),
+      ...(isClaim(key) && picks.length > 1 ? [Text({ dimColor: true, children: [t('All of them are yours, with one Take.')] })] : []),
+      buttonsClient(elements, 'errand-pick', take, 'spread'),
+    ],
   })
 }
 

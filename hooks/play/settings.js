@@ -111,6 +111,8 @@ const SECTIONS = [
   ['🔗', 'Sessions', { sync: ['🔄', 'Same mon in every session'] }],
 ]
 const nameOf = ([usage]) => usage.split(' ')[0]
+// A setting's value now, by its name, as its row shows it
+export const settingNow = (name) => SETTINGS.find((row) => nameOf(row) === name)?.[2]?.() ?? null
 // A choice's button label where its option's word isn't one to show, as the languages' names
 const CHOICE_LABELS = { language: LANGUAGES }
 
@@ -129,7 +131,9 @@ function settingRow(elements, [usage, does, value], [icon, label], columns) {
   const flip = choices.length > 0 ? ' ' + (now === 'on' ? 'off' : 'on') : ''
   // On and off as a choice of two, the one on marked: a press on it does nothing, and one on
   // the other turns the setting so, by its name alone or by on and off
-  const pair = ['on', 'off'].map((side) => ({ key: side === now ? 'setting-now:' + name : 'setting:' + name + flip, label: t(side) }))
+  // One turned by its name alone flips, so its button says the side it's for, and a second click
+  // on a button drawn before the first one's redraw finds it so already and does nothing
+  const pair = ['on', 'off'].map((side) => ({ key: side === now ? 'setting-now:' + name : choices.length > 0 ? 'setting:' + name + flip : 'setting-to:' + name + ' ' + side, label: t(side) }))
   const buttons = toggle
     ? radioButtons(pair, 'setting-now:' + name)
     : radioButtons(choices.map((choice) => ({ key: 'setting:' + name + ' ' + choice, label: CHOICE_LABELS[name]?.[choice] ?? t(choice) })), 'setting:' + name + ' ' + now)

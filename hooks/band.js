@@ -136,7 +136,7 @@ export function drawScene(elements, e, site) {
       const svg = svgNow()
       if (svg !== S.sentSvg) S.svgFrame += 1
       S.sentSvg = svg
-      const alt = isOnStage(leadWild()) ? nameOf(S.mon) + ' vs. ' + foeAlt() : nameOf(S.mon) + (conditionOf(S.mon) ? ', ' + conditionOf(S.mon) : '')
+      const alt = isOnStage(leadWild()) ? t('{mon} vs. {foe}', { mon: nameOf(S.mon), foe: foeAlt() }) : nameOf(S.mon) + (conditionOf(S.mon) ? ', ' + conditionOf(S.mon) : '')
       // Filling, the image has no size of its own, so it takes the width the meters leave
       // and keeps its aspect
       const size = site.fill ? {} : { width: zoom.columns * PIXEL_PX, height: zoom.rows * 2 * PIXEL_PX }
@@ -326,9 +326,11 @@ export function festiveBackdrop({ Box, Svg }) {
   const zoom = bandZoom()
   if (!zoom) return []
   const pixels = bandRows() * 2
-  const stamps = [...festiveStamps(BACKDROP_COLUMNS, pixels, S.tick, S.nowMs, { upTo: BACKDROP_COLUMNS, salt: 1 }), ...placeStamps(BACKDROP_COLUMNS, pixels, 0, false)]
-  if (stamps.length === 0) return []
-  const svg = stampsSvg(stamps, BACKDROP_COLUMNS, pixels)
+  const svg = onceATick('backdrop', pixels, () => {
+    const stamps = [...festiveStamps(BACKDROP_COLUMNS, pixels, S.tick, S.nowMs, { upTo: BACKDROP_COLUMNS, salt: 1 }), ...placeStamps(BACKDROP_COLUMNS, pixels, 0, false)]
+    return stamps.length === 0 ? null : stampsSvg(stamps, BACKDROP_COLUMNS, pixels)
+  })
+  if (svg === null) return []
   const height = zoom.rows * 2 * PIXEL_PX
   const image = Svg({ source: svg, alt: t('Event decorations'), width: Math.round((BACKDROP_COLUMNS * height) / pixels), height })
   return [Box({ key: 'backdrop', flexGrow: 1, minWidth: 0, overflow: 'hidden', flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'flex-end', children: [image] })]

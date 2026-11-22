@@ -1,3 +1,4 @@
+import { dexKey } from './dex.js'
 import { stamp } from './art.js'
 import { TICK_MS } from './constants.js'
 import { S } from './state.js'
@@ -32,7 +33,7 @@ export function stepIdleMove(idle, rand = Math.random) {
   S.idleMoveIn -= 1
   if (S.idleMoveIn > 0) return false
   S.idleMoveIn = nextGap(rand)
-  const types = MON_TYPES[S.mon] ?? ['Normal']
+  const types = MON_TYPES[dexKey(S.mon)] ?? ['Normal']
   S.idleMove = { type: types[Math.floor(rand() * types.length)], start: S.tick, seed: Math.floor(rand() * 0x7fffffff) }
   return true
 }

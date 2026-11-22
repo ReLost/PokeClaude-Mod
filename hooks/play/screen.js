@@ -23,12 +23,17 @@ import { drawTodayStrip, todayRows } from './today.js'
 import { oakNow, oakWaiting } from './guide.js'
 import { bandRows } from '../layout.js'
 import { seenOn } from '../surface.js'
+import { ranchBand, ranchCornerButton } from './ranch.js'
 import { t } from '../i18n.js'
+import { clientKey, clientsDown } from '../clients.js'
+import { buttonCells } from '../cells.js'
 
 // The rows the gym battle's switch button takes over the scene
 const SWITCH_ROWS = 2
 // The row the Focus button takes at the pane's foot
 const FOCUS_ROWS = 1
+// The cells a corner button and the column after it take, as cells.js counts a button
+const CORNER_BUTTON_CELLS = buttonCells('📷') + 1
 // A mon's pane narrower than this draws compact
 const NARROW_COLUMNS = 48
 // A gym's leader while the battle lasts, and a moment after, as the pane and the band draw
@@ -64,10 +69,15 @@ export function registerScreen(on) {
     if (S.working !== e.props.isWorking) {
       S.working = e.props.isWorking
       // The pane hears of a turn through the band, so it draws again with it
-      if (S.paneShown) $.ui.invalidate('ui.render')
+      if (S.paneShown) S.tabsDirty.add('main')
     }
     if (!S.working) S.thinking = false
-    if (S.paneShown) return next(e)
+    // The mon in the pane, the band is free for the Ranch, if its tab put it there
+    // No leader on the band while the mon is in the pane, so the pane's rows step aside for none
+    if (S.paneShown) {
+      S.rowsAside = false
+      return desktop && S.ranchOnBand ? ranchBand($, e, next) : next(e)
+    }
     probeDraw('band')
     frameDrawn()
     await readFrame($)
@@ -104,6 +114,7 @@ export function registerScreen(on) {
     // While a leader stands there, the Egg, a present, and an evolution's button step aside,
     // kept out of the scene too, so the battle, the meters, and the battle buttons all fit
     const aside = leader.length > 0
+    S.rowsAside = aside
     if (aside) {
       S.eggInRow = S.egg !== null
       S.presentInRow = S.presents.length > 0
@@ -231,17 +242,28 @@ export function registerScreen(on) {
     const leaderRows = desktop ? leaderStripRows(e.props.bodyColumns) : gymLeaderRows(e.props.bodyColumns)
     // Focus at hand in the bottom right corner, Cozy mode too, and a small DEBUG in the left one
     // while debug is on, a docked pane's spare rows pushing them down to the corners
-    const debugWords = S.probe ? [elements.Text({ dimColor: true, children: ['DEBUG' + (trainer !== null && S.trainerFit ? '  · trainer row: ' + S.trainerFit : '')] })] : []
+    // The DEBUG word a button, five quick taps on it turning debug off; with debug off the empty
+    // space where it stands takes the taps that turn it on
+    const debugText = 'DEBUG' + (trainer !== null && S.trainerFit ? '  · trainer row: ' + S.trainerFit : '')
+    const debugWords = clientsDown()
+      ? S.probe ? [elements.Text({ dimColor: true, children: [debugText] })] : []
+      : S.probe
+        ? [buttonsClient(elements, 'debug-tap-off', [{ key: 'debug-tap-off', label: debugText, dimColor: true }])]
+        : [elements.Client({ key: clientKey('debug-tap-on'), module: '../touch-client.js', flexGrow: 1, height: 1, props: { spots: [{ press: 'debug-tap-on', left: 0, right: 1, card: [] }] } })]
     // With more sessions open than this one, how many, their projects named under the pointer
     const sessions = S.sessionsOpen.length > 1 ? [sessionsButton(elements)] : []
-    const debugMark = Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [...sessions, ...debugWords] })
-    // Over the 🎧 its words while the pointer is, and else the minutes of focus left while it's
-    // on, the corner's own Client too small to hold them
-    const overFocus = S.focusHover ? focusTip() : focusOn() ? focusLeft() + ' min' : null
+    const debugMark = Box({ flexDirection: 'row', flexGrow: 1, gap: 2, alignItems: 'center', children: [...sessions, ...debugWords] })
+    // Over the corner the words of the 🎧, the 📷, or the 🏡 while the pointer is over one, and else
+    // the minutes of focus left while it's on, the corner's own Clients too small to hold them
+    // The 🏡's words only while it stands there
+    const cornerWords = { photo: t('Photo of the scene'), ranch: ranchCornerButton(elements).length > 0 ? t('The Ranch') : null }[S.cornerHover] ?? null
+    const overFocus = cornerWords ?? (S.focusHover ? focusTip() : focusOn() ? focusLeft() + ' min' : null)
     const words = (text) => elements.Text({ dimColor: true, wrap: 'truncate-end', children: [text] })
-    const focusRow = desktop && focusOn() ? [Box({ flexDirection: 'row', justifyContent: 'flex-end', paddingX: 2, children: [words(overFocus)] })] : []
-    const focusWords = overFocus && focusRow.length === 0 ? [Box({ position: 'absolute', top: -1, right: 2, children: [words(overFocus)] })] : []
-    const focus = desktop ? [Box({ flexGrow: 1 }), ...focusRow, Box({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingX: 2, children: [debugMark, Box({ flexDirection: 'row', gap: 1, children: [photoButton(elements), focusButton(elements)] }), ...focusWords] })] : []
+    // The words end over the button they're of: the 🏡's past the 📷 and the 🎧, the 📷's past the 🎧
+    const wordsRight = 2 + ({ ranch: 2 * CORNER_BUTTON_CELLS, photo: CORNER_BUTTON_CELLS }[S.cornerHover] ?? 0)
+    const focusRow = desktop && focusOn() ? [Box({ flexDirection: 'row', justifyContent: 'flex-end', paddingLeft: 2, paddingRight: wordsRight, children: [words(overFocus)] })] : []
+    const focusWords = overFocus && focusRow.length === 0 ? [Box({ position: 'absolute', top: -1, right: wordsRight, children: [words(overFocus)] })] : []
+    const focus = desktop ? [Box({ flexGrow: 1 }), ...focusRow, Box({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingX: 2, children: [debugMark, Box({ flexDirection: 'row', gap: 1, children: [...ranchCornerButton(elements), photoButton(elements), focusButton(elements)] }), ...focusWords] })] : []
     const maxRows = e.props.scroll.bodyRows - (desktop ? FOCUS_ROWS + focusRow.length : 0) - busy.length - (unfolded ? topRowRows() : 0) - todayRows(today) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS + (gym.framed ? FRAME_ROWS : 0) : 0) - (big ? 1 + S.trainerRows : 0) - (gym.section.length > 0 ? S.switchRows : 0)
     // An evolution the mon is ready for that waits for you has its button under the mon's meters
     const evolveButton = desktop ? evolveButtons(elements, await bagNow($), true) : null

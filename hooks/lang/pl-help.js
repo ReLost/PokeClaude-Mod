@@ -12,7 +12,7 @@ export const PL_HELP = {
   "Pet it": "Głaszcze go",
   "Toss it a berry, the middle dropped to any buddies out": "Rzuca mu jagodę, a jej środek spada dla buddy obok",
   "Tuck it in, or wake it": "Kładzie go spać albo budzi",
-  "Take a fainted mon to a Pokémon Center": "Zanosi omdlałego mona do Centrum Pokémon",
+  "Take a fainted mon to a Pokémon Center": "Zanosi zemdlałego mona do Centrum Pokémon",
   "Take the mon on show to a Pokémon Center to get its HP back; how long it takes goes by the difficulty": "Zanosi wystawionego mona do Centrum Pokémon po HP; ile to trwa, zależy od poziomu trudności",
   "Nickname it, up to 12 characters": "Nadaje mu przezwisko, do 12 znaków",
   "Battle": "Walka",

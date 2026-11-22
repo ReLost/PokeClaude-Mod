@@ -213,10 +213,10 @@ export const PL = {
   'Ash! There you are at last... I am afraid you overslept. The other trainers came at dawn, and all three Pokémon are gone. There is nothing left for you.':
     'Ash! Nareszcie jesteś… Obawiam się, że zaspałeś. Inni trenerzy przyszli o świcie i wszystkie trzy Pokémony już poszły. Nie zostało dla Ciebie nic.',
   '...Well. Now that I think of it, there is one more. It is a little wilful, and it does not care for its Poké Ball, but it is yours if you want it.':
-    '…No cóż. Jak tak teraz myślę, został jeszcze jeden. Jest trochę uparty i nie znosi swojego Poké Balla, ale jest Twój, jeśli zechcesz.',
+    '…No cóż. Jak tak teraz myślę, został jeszcze jeden. Jest trochę uparty i nie znosi swojego Pokéballa, ale jest Twój, jeśli zechcesz.',
   // The taps that found Pikachu
   'Oh? Where did that Pikachu come from? It must have slipped out of its Poké Ball again. It is a little wilful, and it does not care for its ball, but it seems to have taken a liking to you. It is yours if you want it.':
-    'Hm? A skąd tu się wziął ten Pikachu? Pewnie znowu wymknął się ze swojego Poké Balla. Jest trochę uparty i nie znosi swojego balla, ale chyba Cię polubił. Jest Twój, jeśli zechcesz.',
+    'Hm? A skąd tu się wziął ten Pikachu? Pewnie znowu wymknął się ze swojego Pokéballa. Jest trochę uparty i nie cierpi Pokéballi, ale chyba Cię polubił. Jest Twój, jeśli zechcesz.',
   'Hello there! Welcome to the world of Pokémon! My name is Oak, and I have three Pokémon for you. Your partner will work beside you, grow with your work, and meet wild mons along the way. First, how would you like to play? You can change it any time in Settings.':
     'Cześć! Witaj w świecie Pokémonów! Nazywam się Oak i mam dla Ciebie trzy Pokémony. Twój partner będzie pracować obok Ciebie, rosnąć razem z Twoją pracą i spotykać po drodze dzikie mony. Najpierw: jak chcesz grać? Możesz to zmienić w każdej chwili w Ustawieniach.',
   'First, what is your name? It goes on your Trainer Card.': 'Jak masz na imię? Trafi na Twoją Kartę Trenera.',

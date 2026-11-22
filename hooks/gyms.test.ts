@@ -481,6 +481,9 @@ test('with all eight badges the Elite Four and then the Champion are battled in 
   }
   expect(sky.some((d) => /#(6ae0ff|c89aff|ff6a6a)/.test(d))).toBe(true)
   expect(saved.league).toMatchObject({ next: 0, run: [], fame: [{ team: ['dragonite', 'dragonite', 'dragonite', 'dragonite', 'dragonite'] }] })
+  // The whole team kept with it too: the mon on show first, the party after it, six at most
+  expect(saved.league.fame[0].party[0]).toBe('dragonite')
+  expect(saved.league.fame[0].party.length).toBeLessThanOrEqual(6)
   expect(saved.bag['Max Revive']).toBe(1)
   expect(saved.bag['Rare Candy']).toBeGreaterThanOrEqual(1)
   expect(saved.journal.some((e) => e.text === 'Became Champion: Dragonite entered the Hall of Fame')).toBe(true)

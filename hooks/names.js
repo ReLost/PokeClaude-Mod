@@ -11,6 +11,13 @@ const DISPLAY_NAMES = {
   venusaur_female: 'Venusaur',
 }
 
+// A command's words with a mon named as it reads, "mr. mime" or "nidoran♀", put as its key,
+// "mrmime" or "nidoran_female"; a name that reads as a key already, as Pikachu's, stays as typed
+const TYPED_NAMES = Object.entries(DISPLAY_NAMES)
+  .map(([key, name]) => [name.toLowerCase(), key])
+  .filter(([name]) => /[^a-z0-9_]/.test(name))
+export const withMonKeys = (words) => TYPED_NAMES.reduce((text, [name, key]) => text.split(name).join(key), words)
+
 export function displayName(mon) {
   return DISPLAY_NAMES[mon] ?? mon.split('_').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
 }

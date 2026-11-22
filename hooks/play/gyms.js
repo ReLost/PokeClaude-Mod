@@ -298,7 +298,7 @@ async function closeLost($, gym, beaten) {
     await recordBattle($, battleOf(gym), false).catch((err) => logOnce($, err))
     tally($, 'battlesLost')
   }
-  if (isLeague(gym)) await endRun($)
+  if (isLeague(gym)) await endRun($, gym)
   if (isStory(gym)) await loseStory($, gym, beaten)
   if (gym.tower !== undefined) await endTowerRun($, gym)
 }

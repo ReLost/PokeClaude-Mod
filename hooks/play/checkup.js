@@ -2,12 +2,14 @@
 // backups, healthy or with what's wrong named, so you can tell at a glance it's safe.
 
 import { caughtCountOf } from '../dex.js'
-import { listBackups, noteListed } from '../backups.js'
+import { AHEAD_MS, listBackups, noteListed, VERSION_SLOT } from '../backups.js'
 import { MONS } from '../sprites.js'
 import { backupLine } from '../texts.js'
 import { t } from '../i18n.js'
 
-// A newest backup older than this is worth a word
+// A newest backup older than this is worth a word, as is one dated a day or more ahead of the clock
+// The newest backup not dated far ahead of the clock, else the newest
+const newestOf = (slots, now) => slots.find((s) => s.at <= now + AHEAD_MS) ?? slots[0]
 const STALE_BACKUP_MS = 2 * 24 * 60 * 60 * 1000
 
 // How long ago a moment was, in words, like "5 min ago" or "3 days ago"
@@ -38,10 +40,16 @@ export async function saveHealth($) {
   const { dir, slots } = await listBackups($)
   if (!dir) problems.push(t('No home folder to keep backups in.'))
   else if (slots.length === 0) problems.push(t('No backups yet: /pokemon backup makes one.'))
-  else if (now - slots[0].at > STALE_BACKUP_MS) problems.push(t('The newest backup is {ago}: /pokemon backup makes a fresh one.', { ago: agoWords(slots[0].at, now) }))
+  else {
+    // One kept for good before a version is never written over, so a clock wrong as it was made
+    // can't be put right; the recent and daily ones are, by the next backup. Either way how old
+    // the newest is is told too.
+    if (slots.some((s) => !s.slot.startsWith(VERSION_SLOT) && s.at > now + AHEAD_MS)) problems.push(t('A backup is dated ahead of the clock: the next backup writes over it.'))
+    if (now - newestOf(slots, now).at > STALE_BACKUP_MS) problems.push(t('The newest backup is {ago}: /pokemon backup makes a fresh one.', { ago: agoWords(newestOf(slots, now).at, now) }))
+  }
   // The Settings tab lists these, each with its Restore
   noteListed(slots.slice(0, 5))
-  const backups = slots.length === 0 ? t('no backups') : t(slots.length === 1 ? '{n} backup, newest {ago}' : '{n} backups, newest {ago}', { n: slots.length, ago: agoWords(slots[0].at, now) })
+  const backups = slots.length === 0 ? t('no backups') : t(slots.length === 1 ? '{n} backup, newest {ago}' : '{n} backups, newest {ago}', { n: slots.length, ago: agoWords(newestOf(slots, now).at, now) })
   const summary = t(mons === 1 ? '{mons} mon, {caught} of 151 caught, {backups}' : '{mons} mons, {caught} of 151 caught, {backups}', { mons, caught, backups })
   return { healthy: problems.length === 0, summary, problems, backups: slots.slice(0, 5).map((s) => ({ slot: s.slot, at: s.at, line: backupLine(s) })), dir }
 }

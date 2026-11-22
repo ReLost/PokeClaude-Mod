@@ -17,7 +17,7 @@ import { dropEvolution } from './evolving.js'
 import { fleeWild } from './battling.js'
 import { endTrainerBattle } from './gyms.js'
 import { refusesBall, walksOut } from './buddying.js'
-import { fetchWithin, roomToFetch } from './fetching.js'
+import { fetchWithin, keepable, roomToFetch } from './fetching.js'
 import { panesChanged } from './panes.js'
 import { freshen, saveMon, saveRecords } from './saving.js'
 import { t } from '../i18n.js'
@@ -125,6 +125,7 @@ export async function newCommand($, wanted) {
   let gen
   const get = (url, init) => fetchWithin($, url, init)
   if (!wanted) return { text: t('Name a mon to fetch, like /pokemon new mudkip, or try /pokemon new random or /pokemon new gen3.') }
+  if (S.wild?.trainer) return { text: t('Finish the battle first.') }
   try {
     if (!(await roomToFetch($))) {
       return { text: t('Your save is past 3 MiB, mostly mons fetched with /pokemon new, and holds 4 MiB at most, so no more can be fetched. Evolutions, Eggs, and events still fetch the mons they need.') }
@@ -139,7 +140,7 @@ export async function newCommand($, wanted) {
     } else if (!/^[a-z0-9_.-]+$/.test(name)) {
       return { text: t('Unknown mon "{name}". Names are like mudkip or mr._mime.', { name: wanted }) }
     }
-    const entry = await fetchMon(get, name, gen)
+    const entry = keepable(await fetchMon(get, name, gen))
     await $.store.set(CUSTOM_PREFIX + name, entry)
     addCustom(name, entry)
     await switchTo($, name)

@@ -48,13 +48,13 @@ export function lookInTurn(change) {
 
 // The look, its presets, and the choices tried read again as saved, so what another session
 // changed since is neither drawn stale nor written over; tried choices only ever add up. The
-// Your Trainer tab draws again when the look or its presets changed.
+// Your Trainer tab draws again when the look, its presets, or the choices tried changed.
 async function readLook($) {
-  const shown = JSON.stringify([S.look, S.lookPresets])
+  const shown = JSON.stringify([S.look, S.lookPresets, S.looksTried.length])
   S.look = lookOf(await $.store.get('trainerLook')) ?? S.look
   S.lookPresets = presetsOf(await $.store.get('lookPresets'))
   S.looksTried = [...new Set([...triedOf(await $.store.get('looksTried')), ...S.looksTried])]
-  if (JSON.stringify([S.look, S.lookPresets]) !== shown) tabsChanged([LOOK_PANE_ID])
+  if (JSON.stringify([S.look, S.lookPresets, S.looksTried.length]) !== shown) tabsChanged([LOOK_PANE_ID])
 }
 export function refreshLook($) {
   return lookInTurn(() => readLook($))
@@ -113,11 +113,14 @@ async function keepPreset($) {
   S.lookPresets = [...S.lookPresets, look]
   await $.store.set('lookPresets', S.lookPresets)
 }
+// A short mark of a look, for a button to name the preset it was drawn for
+export const lookMark = (look) => [...JSON.stringify(look)].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 1000003, 7).toString(36)
 // The preset shown at index dropped: found by its look among the presets as saved now, so one
-// another session moved is still the one dropped
-async function forgetPreset($, index) {
+// another session moved is still the one dropped. A press drawn for another look than the one
+// there now, as a second click lands once the first has dropped its preset, drops nothing.
+async function forgetPreset($, index, mark) {
   const shown = S.lookPresets[index]
-  if (!shown) return
+  if (!shown || lookMark(shown) !== mark) return
   await readLook($)
   S.lookPresets = S.lookPresets.filter((p) => !sameLook(p, shown))
   await $.store.set('lookPresets', S.lookPresets)
@@ -139,7 +142,7 @@ async function pressNow($, key) {
     return $.ui.close({ id: LOOK_PANE_ID })
   }
   const [part, ...value] = key.slice('look-'.length).split('-')
-  if (part === 'forget') await forgetPreset($, Number(value[0]))
+  if (part === 'forget') await forgetPreset($, Number(value[0]), value[1])
   else if (part === 'seen') {
     await readLook($)
     await seeAllChoices($)

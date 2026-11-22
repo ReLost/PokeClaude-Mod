@@ -12,7 +12,7 @@ import { S } from '../state.js'
 import { projectOf } from '../stories.js'
 import { trainerOf } from './gyms.js'
 import { markId } from './sessions.js'
-import { toast } from './toasts.js'
+import { smallToast } from './toasts.js'
 import { t } from '../i18n.js'
 
 const KEY = 'elsewhere'
@@ -61,17 +61,19 @@ export async function shareStrip($) {
 }
 
 // Another session's, read: shown while fresh, told once in a toast but in Cozy mode
+// What another session shares, but for the time it last wrote it again
+const sharedWithoutTime = (shared) => (shared ? JSON.stringify({ ...shared, at: null }) : null)
 export async function readElsewhere($) {
   const saved = await $.store.get(KEY)
   const other = saved && saved.by !== (await markId($)) && typeof saved.at === 'number' && S.nowMs - saved.at < FRESH_MS ? saved : null
-  if (JSON.stringify(other) !== JSON.stringify(S.elsewhere)) {
+  if (sharedWithoutTime(other) !== sharedWithoutTime(S.elsewhere)) {
     S.elsewhere = other
-    $.ui.invalidate('ui.render')
+    S.tabsDirty.add('main')
   }
   const told = other ? other.by + ' ' + other.since : null
   if (!other || told === S.elsewhereTold) return
   S.elsewhereTold = told
-  if (!S.cozy && !S.choosing) toast($, elsewhereWords(other))
+  if (!S.cozy && !S.choosing) smallToast($, elsewhereWords(other))
 }
 
 // Every session's, shared and read, as the sessions sync

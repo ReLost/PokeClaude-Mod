@@ -124,9 +124,16 @@ export const frameTicks = (surface) => MOTIONS[S.motion][surface]
 // The desktop has no Raster to repaint, so a changed frame draws the band again
 export function redrawSvg($) {
   const buddyMoved = () => S.paneShown && S.buddies.some((b) => b.shown && buddySvg(b) !== b.sentSvg)
-  const eggMoved = () => S.eggInRow && S.egg !== null && eggRowSvg() !== S.eggSentSvg
-  const presentMoved = () => S.presentInRow && presentRowSvg() !== S.presentSentSvg
-  if (!bandZoom() || (svgNow() === S.sentSvg && !buddyMoved() && !eggMoved() && !presentMoved())) return
+  // Stepped aside for a leader they aren't drawn, and a present is looked at only while one is left
+  const eggMoved = () => S.eggInRow && !S.rowsAside && S.egg !== null && eggRowSvg() !== S.eggSentSvg
+  const presentMoved = () => S.presentInRow && !S.rowsAside && S.presents.length > 0 && presentRowSvg() !== S.presentSentSvg
+  if (!bandZoom()) return
+  // A frame still waiting to be drawn holds the next back, so none is made only to be held
+  if (frameHeld()) {
+    probeHeld()
+    return
+  }
+  if (svgNow() === S.sentSvg && !buddyMoved() && !eggMoved() && !presentMoved()) return
   nextFrame($)
 }
 
@@ -139,8 +146,9 @@ export function redrawSvg($) {
 const FRAME_WAIT_TICKS = 1000 / TICK_MS
 let frame = 0
 let waitingSince = null
+const frameHeld = () => waitingSince !== null && S.tick - waitingSince < FRAME_WAIT_TICKS
 export function nextFrame($) {
-  if (waitingSince !== null && S.tick - waitingSince < FRAME_WAIT_TICKS) {
+  if (frameHeld()) {
     probeHeld()
     return
   }

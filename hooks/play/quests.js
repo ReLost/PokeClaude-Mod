@@ -15,9 +15,16 @@ import { t } from '../i18n.js'
 
 // Today's quests as saved by any session, rolled now when the day has none yet. Rolled
 // for an event, a toast tells what they are.
+const DAY_MS = 24 * 60 * 60 * 1000
 export async function todaysQuests($, { announce = false } = {}) {
   const day = dayKey(await $.clock.now())
-  const saved = questsOf(await $.store.get('quests'), day)
+  const raw = await $.store.get('quests')
+  // A day before the one saved, as a clock or a time zone set back brings, goes on with the
+  // later day's quests, paid once
+  const tomorrow = dayKey((await $.clock.now()) + DAY_MS)
+  // One kept further ahead than tomorrow, as a clock set wrong once leaves, rolls today's anew
+  const later = typeof raw?.day === 'string' && raw.day > day && raw.day <= tomorrow ? questsOf(raw, raw.day) : null
+  const saved = later ?? questsOf(raw, day)
   if (saved) {
     S.quests = saved
     return saved

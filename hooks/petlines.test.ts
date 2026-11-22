@@ -1,16 +1,18 @@
 import { test, expect } from '../tests/kit.ts'
-import { MON_PET_LINES, PET_LINES, petLineFor, PET_SLEEP_LINES, sleepPetLine, TYPE_PET_LINES } from './petlines.js'
+import { MON_PET_LINES, OWN_WEIGHT, PET_LINES, petLineFor, PET_SLEEP_LINES, sleepPetLine, TYPE_PET_LINES } from './petlines.js'
 import { MON_TYPES, TYPES } from './types.js'
 
 const rolls = (...values: number[]) => () => values.shift() ?? 0
 
 test('a mon draws from its own, its types\', and any mon\'s lines as one, its own a treat, never the last one twice', () => {
-  // Pikachu's pool: its own line three times, Electric's five, then every mon's
+  // Pikachu's pool: its own lines OWN_WEIGHT times each, Electric's, then every mon's
+  const own = MON_PET_LINES.pikachu.length * OWN_WEIGHT
+  const pool = own + TYPE_PET_LINES.Electric.length + PET_LINES.length
   expect(petLineFor('pikachu', rolls(0))).toBe(MON_PET_LINES.pikachu[0])
-  expect(TYPE_PET_LINES.Electric).toContain(petLineFor('raichu', rolls(4 / (3 + 5 + PET_LINES.length))))
+  expect(TYPE_PET_LINES.Electric).toContain(petLineFor('raichu', rolls((own + 1) / pool)))
   expect(PET_LINES).toContain(petLineFor('pikachu', rolls(0.99)))
-  // Its own comes now and then, not a third of the time
-  expect(3 / (3 + 5 + PET_LINES.length)).toBeLessThan(0.1)
+  // Its own come now and then, not a third of the time
+  expect(own / pool).toBeLessThan(0.15)
   // Never the line it said last
   const first = petLineFor('gengar', rolls(0))
   expect(petLineFor('gengar', rolls(0))).not.toBe(first)

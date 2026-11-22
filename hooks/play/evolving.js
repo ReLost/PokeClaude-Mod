@@ -16,7 +16,8 @@ import { giveItem, takeItem, withArticle } from './bag.js'
 import { logOnce } from './errors.js'
 import { fetchedSprite } from './fetching.js'
 import { note, tally } from './journaling.js'
-import { freshen, markEvolved, saveMon, saveStats } from './saving.js'
+import { freshen, markEvolved, saveCopy, saveMon, saveStats } from './saving.js'
+import { keptMoved } from './ranch.js'
 import { toast } from './toasts.js'
 import { loadPartyPicks } from './loading.js'
 import { gymSwitched } from './gyms.js'
@@ -41,8 +42,9 @@ function startEvolution($, into, item = null) {
 export function stepEvolution($) {
   if (S.evolving && !S.attack) finishEvolution($)
   else if (S.evolveDue && !SPRITES[S.evolveDue]) fetchEvolution($, S.evolveDue).catch((err) => logOnce($, err))
-  // One due into a kind that came to the box meanwhile is called off
-  else if (S.evolveDue && ownsKind(S.evolveDue)) S.evolveDue = null
+  // One due into a kind that came to the box meanwhile, or for a mon given an Everstone since, in
+  // this session or another, is called off
+  else if (S.evolveDue && (ownsKind(S.evolveDue) || S.stats[S.mon]?.everstone)) S.evolveDue = null
   else if (S.evolveDue && isFree() && !S.visitor?.buddy) startEvolution($, S.evolveDue)
 }
 
@@ -77,6 +79,7 @@ async function moveRecord($, from, into) {
   if (moving && !(owned && (moving.guest || recordXp(into, owned) >= moving.xp))) S.stats[into] = moving
   delete S.stats[from]
   await saveStats($, [from, into])
+  await keptMoved($, from, into)
   // A pick and an agent type's mon go on as the evolved one
   await loadPartyPicks($)
   if (S.partyPicks?.includes(from)) await $.store.set('partyPicks', (S.partyPicks = S.partyPicks.map((pick) => (pick === from ? into : pick))))
@@ -107,13 +110,25 @@ function finishEvolution($) {
   clampX()
   const name = nameOf(from)
   markEvolved($, from, into, S.stats[from]?.caught, S.nowMs).catch((err) => logOnce($, err))
-  saveMon($).catch((err) => logOnce($, err))
-  moveRecord($, from, into).catch((err) => logOnce($, err))
+  // Its record is the evolved mon's at once, and waiting to be saved, so a turn's XP landing
+  // before the move below is through adds to it, rather than starting a new one that could
+  // then be kept over it, nickname, friendship, and all
+  const { evolveOwed, evolveStopped, ...record } = S.stats[from] ?? {}
+  // Waiting to be saved at once, so no sync meanwhile takes it for a mon released; a box mon of
+  // that kind another session put in meanwhile is kept over it, moveRecord keeping the stronger
+  if (S.stats[from] && (!S.stats[into] || isGuest(into) || isDead(into))) saveCopy($, into, record).catch((err) => logOnce($, err))
+  // The mon saved, then its record moved: each rewrites 'evolved', so one after the other
+  saveMon($)
+    .catch((err) => logOnce($, err))
+    .then(() => moveRecord($, from, into))
+    .catch((err) => logOnce($, err))
   toast($, t('Congratulations! Your {name} evolved into {into}!', { name, into: displayName(into) }))
   note($, 'evolve', t('{name} evolved into {into}', { name, into: displayName(into) }), into)
   tally($, 'evolved')
   $.ui.invalidate('ui.render')
 }
+
+let startingEvolution = false
 
 // Call off an evolution under way or due. The mon stays as it is.
 export function stopEvolution($) {
@@ -177,10 +192,17 @@ export async function evolveCommand($, wanted, { traded = false } = {}) {
   }
   const needs = entry.item ?? (entry.trade ? 'Link Cable' : null)
   const taken = needs && !S.cozy && !traded
-  if (taken && !(await takeItem($, needs))) {
-    return { text: t('{name} needs {anItem} to evolve into {into}. Items turn up from catches, fixed Bugs, Eggs, and unlocks.', { name, anItem: withArticle(needs), item: needs, into }) }
+  // One press at a time takes its stone: a second, landing while the Bag is written, takes none
+  if (startingEvolution) return { text: t('{name} is busy right now.', { name }) }
+  startingEvolution = true
+  try {
+    if (taken && !(await takeItem($, needs))) {
+      return { text: t('{name} needs {anItem} to evolve into {into}. Items turn up from catches, fixed Bugs, Eggs, and unlocks.', { name, anItem: withArticle(needs), item: needs, into }) }
+    }
+    startEvolution($, entry.into, taken ? needs : null)
+  } finally {
+    startingEvolution = false
   }
-  startEvolution($, entry.into, taken ? needs : null)
   if (traded) return { text: t('The trade sets something off: {name} is evolving!', { name }) }
   if (entry.item && S.cozy) return { text: t('{name} evolves without a {item}, as Cozy mode lets it.', { name, item: entry.item }) }
   if (entry.item) return { text: t('You use a {item} on {name}.', { item: entry.item, name }) }

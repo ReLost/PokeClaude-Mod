@@ -225,7 +225,8 @@ test('in Cozy mode a Trainer level tells its toast only for what Cozy has, and P
     await clock.advance(30000)
     await view.drawn()
   }
-  expect(saved.oakNews).toEqual([])
+  // The shiny's gone; the Ranch the Box opened, told after it, still has its while
+  expect(saved.oakNews).toEqual(['lore:ranchCozy'])
   expect(textOf(await view.drawn())).not.toContain('A shiny!')
 })
 
