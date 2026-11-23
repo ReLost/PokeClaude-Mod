@@ -202,36 +202,31 @@ function placedOf(seed) {
 
 // Every zone's oval as it starts on a player's ranch, the new biomes' places among them, come or not
 const startOvals = (seed) => ({ forest: layoutOf(seed).forest, rocks: layoutOf(seed).rocks, pond: layoutOf(seed).pond, ...placedOf(seed) })
-// How far each zone may grow on a player's ranch, worked out once: in a fixed order, each as far
-// as its steps could take it while it stays clear of the path and of the others, those before it
-// at the most they may grow and those after as they start, so how far one grows never hangs on how
-// far another has
+// How far each zone may grow on a player's ranch, worked out once: up to HAND_STEPS, over the
+// others as it may, the smaller on top where two meet, but still on the meadow as its kind keeps to
+// it and clear of the path and the barn; by the Pokédex two steps at the most, as its kinds give
 const STEP_GROWTH = 0.15
-const MOST_STEPS = 2
+const HAND_STEPS = 4
 const capsMade = new Map()
 function growthCaps(seed) {
   if (capsMade.has(seed)) return capsMade.get(seed)
   const start = startOvals(seed)
-  const [most, caps] = [{}, {}]
-  for (const key of Object.keys(start)) {
-    const others = Object.keys(start).filter((k) => k !== key).map((k) => most[k] ?? start[k])
-    caps[key] = 1
-    for (let scale = 1 + STEP_GROWTH * MOST_STEPS; scale > 1.001; scale -= 0.01) {
-      if (onMeadow(scaled(start[key], scale), key) && clearOfAll(scaled(start[key], scale), others, layoutOf(seed).bend)) {
-        caps[key] = scale
-        break
-      }
+  const caps = Object.fromEntries(Object.keys(start).map((key) => {
+    for (let scale = 1 + STEP_GROWTH * HAND_STEPS; scale > 1.001; scale -= 0.01) {
+      if (onMeadow(scaled(start[key], scale), key) && pathClear(scaled(start[key], scale), layoutOf(seed).bend)) return [key, scale]
     }
-    most[key] = scaled(start[key], caps[key])
-  }
+    return [key, 1]
+  }))
   capsMade.set(seed, caps)
   return caps
 }
 // Every zone's oval as the terrain has it: each grown STEP_GROWTH for each of its steps, in place,
-// as far as its room allows; the new ones not on the Ranch left out
+// as far as its room allows, over the others as it may; the new ones not on the Ranch left out;
+// the smaller first, so where two meet the smaller is on top
 function grownOvals(seed, terrain) {
   const [start, caps] = [startOvals(seed), growthCaps(seed)]
-  return Object.fromEntries(Object.keys(start).filter((key) => OVALS.includes(key) || key in terrain).map((key) => [key, scaled(start[key], Math.min(caps[key], 1 + STEP_GROWTH * (terrain[key] ?? 0)))]))
+  const ovals = Object.keys(start).filter((key) => OVALS.includes(key) || key in terrain).map((key) => [key, scaled(start[key], Math.min(caps[key], 1 + STEP_GROWTH * (terrain[key] ?? 0)))])
+  return Object.fromEntries(ovals.sort(([, a], [, b]) => a.rx * a.ry - b.rx * b.ry))
 }
 // The zones' ovals on the player's ranch now, kept while the seed and the terrain stay as they are
 let ovalsNow = { seed: null, terrain: null, ovals: null }
@@ -248,6 +243,9 @@ export function grewOnRanch(key, before, after) {
   return Boolean(now) && (!was || now.rx > was.rx + 1e-9)
 }
 export const freshOnRanch = () => FRESH_BIOMES.filter((key) => key in terrainOvals())
+// The steps a zone's room on the player's ranch lets it grow with its size set by hand, HAND_STEPS
+// at most
+export const stepsRoom = (key) => Math.min(HAND_STEPS, Math.floor(((growthCaps(S.ranchSeed ?? 1)[key] ?? 1) - 1) / STEP_GROWTH + 1e-9))
 // Whether a zone's room on the player's ranch lets it grow past its start by half a step at
 // least, so a choice of its size shows
 export const roomToGrow = (key) => (growthCaps(S.ranchSeed ?? 1)[key] ?? 1) >= 1 + STEP_GROWTH / 2
@@ -294,9 +292,14 @@ export const zoneAt = (fx, fy) => zoneIn(terrainOvals(), fx, fy)
 // winding border, its things scattered a little into the next, its mons standing a little over it
 export const SPILL = 14
 // Whether a point of the meadow, in pixels, is a zone's or no more than SPILL pixels past its edges
+// A zone's home stops where a smaller one lies on top of it
 function homeOf(zone, x, y, width, height) {
   const ovals = terrainOvals()
-  if (zone !== 'meadow') return reachOf(ovals[zone], x, y, width, height, SPILL) <= 1
+  if (zone !== 'meadow') {
+    const own = ovals[zone]
+    const under = Object.entries(ovals).some(([key, oval]) => key !== zone && oval.rx * oval.ry < own.rx * own.ry && reachOf(oval, x, y, width, height, -SPILL) <= 1)
+    return !under && reachOf(own, x, y, width, height, SPILL) <= 1
+  }
   return Object.values(ovals).every((oval) => reachOf(oval, x, y, width, height, -SPILL) > 1)
 }
 // How many pixels of the meadow a zone has,
@@ -1066,7 +1069,12 @@ export function decorOf(width, height, terrain = terrainNow()) {
     box: { left: Math.floor(pond.cx - pond.rx - 1), right: Math.ceil(pond.cx + pond.rx + 1), top: Math.floor(pond.cy - pond.ry - 1), base: Math.ceil(pond.cy + pond.ry + 1) },
     glint: (x, y) => (x + 2 * y) % 13 === 0,
   }
-  const waters = layout.beach ? [lake, seaOf(layout.beach, width, height)] : [lake]
+  // A smaller zone on top of the pond or the beach, where they meet, has no water under it
+  const zones = grownOvals(seed, terrain)
+  const dry = (water) => ({ ...water, into: (x, y) => (['meadow', water.zone].includes(zoneIn(zones, x / width, y / height)) ? water.into(x, y) : 9) })
+  const waters = (layout.beach ? [lake, seaOf(layout.beach, width, height)] : [lake]).map(dry)
+  // Nor its reeds and lilies
+  const pondsOwn = (x, y) => ['meadow', 'pond'].includes(zoneIn(zones, x / width, y / height))
   const inPond = (x, y) => Math.min(...waters.map((water) => water.into(x, y)))
   const wet = (spot) => [spot.left, spot.right].some((x) => [spot.top, spot.base].some((y) => inPond(x, y) <= 1.3))
   // The trails, each leaving the path from its middle at an angle of its own, square off it, a
@@ -1147,12 +1155,12 @@ export function decorOf(width, height, terrain = terrainNow()) {
     const a = (k / 12) * 2 * Math.PI
     const x = Math.round(pond.cx + Math.cos(a) * (pond.rx + 1)) - 1
     const y = Math.round(pond.cy + Math.sin(a) * (pond.ry + 1))
-    if (k % 3 !== 1 && y < height) flat.push({ art: REED, left: x, top: y - REED.length, right: x + 3, base: y })
+    if (k % 3 !== 1 && y < height && pondsOwn(x + 1, y - 1)) flat.push({ art: REED, left: x, top: y - REED.length, right: x + 3, base: y })
   }
   for (const [dx, dy] of [[-0.4, -0.2], [0.3, 0.25], [0.1, -0.45]]) {
     const x = Math.round(pond.cx + dx * pond.rx)
     const y = Math.round(pond.cy + dy * pond.ry)
-    flat.push({ art: LILY, left: x, top: y, right: x + 4, base: y + 2 })
+    if (pondsOwn(x + 2, y + 1)) flat.push({ art: LILY, left: x, top: y, right: x + 4, base: y + 2 })
   }
   // What the ranch's levels brought, on the meadow in front of the barn, each from a seed of its
   // own, so each stays where it stood as the next comes, and the rest of the meadow's things too

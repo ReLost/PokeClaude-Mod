@@ -73,27 +73,51 @@ export function earnedTerrain(caught) {
   }))
 }
 
-// The terrain on show for the kinds caught, the new biomes the Ranch's levels gave a place, and
-// what's put away: for each biome on the Ranch, how many steps it has grown, a new one's coming not
+// Each biome on the Ranch and the steps its kinds caught have grown it, a new one's coming not
 // counted; a new one not come yet, given no place yet, or turned off is not on it
-export function terrainFrom(caught, hidden, placed = S.ranchBiomes) {
+function grownOn(caught, hidden, placed) {
   const earned = earnedTerrain(caught)
-  const terrain = {}
+  const grown = {}
   for (const { key, fresh } of BIOMES) {
     const { steps } = earned[key]
-    const grown = fresh ? Math.max(0, steps - 1) : steps
     if (fresh && (steps === 0 || hidden.includes(key) || !placed.includes(key))) continue
-    terrain[key] = hidden.includes('grown:' + key) ? 0 : grown
+    grown[key] = fresh ? Math.max(0, steps - 1) : steps
   }
-  return terrain
+  return grown
 }
+// The steps the biomes given a place on the Ranch have grown, all told, those turned off too: the
+// points to share among those on when their sizes are set by hand, so turning one off frees its
+// points rather than taking another's
+export const sizePool = (caught, placed = S.ranchBiomes) => Object.values(grownOn(caught, [], placed)).reduce((n, steps) => n + steps, 0)
+// The terrain on show for the kinds caught, the new biomes the Ranch's levels gave a place, and
+// what's put away: for each biome on the Ranch, how many steps it has grown, or one set back to its
+// start size none; or, with points given, the steps set by hand for each, as many as the pool
+// holds, the one given the most giving a step back first while they hold more, the last of them
+// in the biomes' order of those alike
+export function terrainFrom(caught, hidden, placed = S.ranchBiomes, points = null) {
+  const grown = grownOn(caught, hidden, placed)
+  if (!points) return Object.fromEntries(Object.entries(grown).map(([key, steps]) => [key, hidden.includes('grown:' + key) ? 0 : steps]))
+  const given = Object.fromEntries(Object.keys(grown).map((key) => [key, Math.max(0, Math.floor(Number(points[key]) || 0))]))
+  for (let over = Object.values(given).reduce((n, steps) => n + steps, 0) - sizePool(caught, placed); over > 0; over--) {
+    const most = Object.keys(given).reduce((a, b) => (given[b] >= given[a] ? b : a))
+    given[most]--
+  }
+  return given
+}
+// The steps set by hand for each biome while they are, as Cozy mode never has them, or null
+export const handPoints = () => (!S.cozy && S.ranchSizes.manual ? S.ranchSizes.points : null)
 // The terrain on show now, kept while what it's made from stays as it is, as the Ranch asks for
 // it many times a frame
 let made = { from: null, hidden: null, terrain: null }
 export function terrainNow() {
-  const hidden = S.ranchHidden.join() + '|' + S.ranchBiomes.join()
-  if (made.from !== S.caughtKinds || made.hidden !== hidden) made = { from: S.caughtKinds, hidden, terrain: terrainFrom(S.caughtKinds, S.ranchHidden, S.ranchBiomes) }
+  const hidden = S.ranchHidden.join() + '|' + S.ranchBiomes.join() + '|' + JSON.stringify(handPoints())
+  if (made.from !== S.caughtKinds || made.hidden !== hidden) made = { from: S.caughtKinds, hidden, terrain: terrainFrom(S.caughtKinds, S.ranchHidden, S.ranchBiomes, handPoints()) }
   return made.terrain
+}
+// The sizes set by hand as saved, or as none: whether they're on, and the steps given each biome
+export function sizesOf(saved) {
+  const points = saved && typeof saved.points === 'object' && saved.points !== null ? Object.fromEntries(BIOMES.map(({ key }) => [key, Math.max(0, Math.floor(Number(saved.points[key]) || 0))])) : null
+  return { manual: saved?.manual === true && points !== null, points }
 }
 
 // The Ranch's levels that each give a new biome a place on it

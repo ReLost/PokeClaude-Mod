@@ -66,6 +66,11 @@ export const S = {
   ranchBiomes: [],
   // The new biomes earned that wait for a place, in their turn
   ranchWaiting: [],
+  // The biomes' sizes set by hand, from 🧺 Extras, as saved under ranchSizes: whether they are, and
+  // the steps given each
+  ranchSizes: { manual: false, points: null },
+  // The Extras' sections folded, 'decor' and 'biomes', as saved under ranchFolded
+  ranchFolded: [],
   // Professor Oak's Cozy words for the Ranch looked at since the save loaded
   cozyRanchTold: false,
   // Whether the Hall of Fame's statues show its whole team rather than the mons that won its battles

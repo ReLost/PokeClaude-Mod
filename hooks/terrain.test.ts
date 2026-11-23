@@ -4,10 +4,11 @@ import { S } from './state.js'
 import { DEX } from './dex.js'
 import { MONS } from './sprites.js'
 import { SPRITES } from './frames.js'
-import { BIOMES, biomeOfKind, earnedTerrain, FRESH_BIOMES, keptKinds, kindsOf, stepsAt, terrainNow } from './terrain.js'
+import { BIOMES, biomeOfKind, earnedTerrain, FRESH_BIOMES, keptKinds, kindsOf, sizePool, sizesOf, stepsAt, terrainFrom, terrainNow } from './terrain.js'
 import { placeBiomes, readRanchProgress, registerRanch } from './play/ranch.js'
-import { decorOf, FIRST_SEED, freshPlaced, grewOnRanch, roomToGrow, layoutOf, ranchNow, spotFor, standable, terrainOvals, zoneOf } from './ranch.js'
-import { setTerrain, terrainGrew } from './play/ranch.js'
+import { decorOf, FIRST_SEED, freshPlaced, grewOnRanch, roomToGrow, stepsRoom, layoutOf, ranchNow, spotFor, standable, terrainOvals, zoneAt, zoneOf } from './ranch.js'
+import { changeSize, setSizesMode, setTerrain, terrainGrew } from './play/ranch.js'
+import { pressButton } from './play/buttons.js'
 import { flushToasts } from './play/toasts.js'
 import { pointsFor } from './ranchlevel.js'
 
@@ -74,13 +75,13 @@ test('the kinds caught bring the biomes and grow them; one is set back or turned
   expect(terrainNow()).toEqual({ forest: 2, rocks: 0, pond: 0, snow: 1 })
 })
 
-test('on layout after layout, the zones keep clear of each other and of the path, grown or not, and a biome coming or growing moves nothing else', () => {
+test('on layout after layout, the zones start clear of each other, keep clear of the path, grown or not, may grow over each other, and a biome coming or growing moves nothing else', () => {
   for (const seed of [FIRST_SEED, 2, 3, 5, 7, 11, 19, 29, 41, 53]) {
     fresh({ ranchSeed: seed })
     const start = terrainOvals()
+    for (const key of Object.keys(start)) for (const other of Object.keys(start)) if (key !== other) expect(overlap(start[key], start[other])).toBe(false)
     S.caughtKinds = [...DEX]
     const all = terrainOvals()
-    for (const key of Object.keys(all)) for (const other of Object.keys(all)) if (key !== other) expect(overlap(all[key], all[other])).toBe(false)
     // Each where it was, the first three no smaller, every new one with a place on the ranch come
     for (const key of ['forest', 'rocks', 'pond']) {
       expect([all[key].cx, all[key].cy]).toEqual([start[key].cx, start[key].cy])
@@ -344,7 +345,9 @@ test("Extras says at what Ranch level a biome earned but given no place yet come
   const element = (type: string) => (props: Record<string, unknown>) => ({ type, props })
   const $ = { state: { get: async () => null }, store: { get: async () => null, set: async () => {} }, ui: { resolve: () => ({ Box: element('Box'), Client: element('Client'), Svg: element('Svg'), Text: element('Text') }) } }
   const words = JSON.stringify(await hook($, { requestId: 'ranch', surface: 'desktop', props: { bodyColumns: 40, scroll: { offset: 0, bodyRows: 30 } } }))
-  expect(words).toContain('new biomes get a place at its Lv. 3, 5, 7, and 9, off at first')
+  expect(words).toContain("New biomes get a place at the Ranch's Lv. 3, 5, 7, and 9, off at first")
+  expect(words).toContain('▾ 🌷 Decorations')
+  expect(words).toContain('▾ 🗺️ Biomes')
   expect(words).toContain('🔒 Comes at Ranch Lv. 5')
   expect(words).toContain('"ranch-terrain:snow ')
   expect(words).not.toContain('"ranch-terrain:beach ')
@@ -443,4 +446,165 @@ test("a zone's sizes are offered only where its room lets it grow half a step at
     const grown = terrainOvals().forest.rx
     expect(grown / start >= 1.075 - 1e-9).toBe(roomToGrow('forest'))
   }
+})
+
+test("the steps the biomes grew make a pool, and sizes set by hand give each its steps in turn, no more than the pool holds", () => {
+  const caught = [...kindsOf('forest'), ...kindsOf('pond').slice(0, stepsAt('pond')[0])]
+  const hidden: string[] = []
+  // The forest two steps, the pond one, the rocks none: three to share
+  expect(sizePool(caught, [])).toBe(3)
+  expect(terrainFrom(caught, hidden, [], { rocks: 2, forest: 2 })).toEqual({ pond: 0, rocks: 2, forest: 1 })
+  // Given less, the rest free; a start size flag means nothing by hand
+  expect(terrainFrom(caught, ['grown:forest'], [], { forest: 1 })).toEqual({ pond: 0, rocks: 0, forest: 1 })
+  expect(terrainFrom(caught, ['grown:forest'], [])).toEqual({ pond: 1, rocks: 0, forest: 0 })
+  // As saved: whole steps, none below nothing, off without points
+  expect(sizesOf({ manual: true, points: { forest: 1.7, rocks: -3, pond: 'x' } })).toEqual({ manual: true, points: { snow: 0, volcano: 0, beach: 0, city: 0, pond: 0, rocks: 0, forest: 1 } })
+  expect(sizesOf({ manual: true })).toEqual({ manual: false, points: null })
+  expect(sizesOf(null)).toEqual({ manual: false, points: null })
+  // A new biome turned off frees its points, never another's: the snow's step given the rocks stays
+  const withSnow = [...kindsOf('forest'), ...kindsOf('snow').slice(0, stepsAt('snow')[1])]
+  const hand = { snow: 0, rocks: 1, forest: 2 }
+  expect(terrainFrom(withSnow, [], ['snow'], hand)).toEqual({ snow: 0, pond: 0, rocks: 1, forest: 2 })
+  expect(terrainFrom(withSnow, ['snow'], ['snow'], hand)).toEqual({ pond: 0, rocks: 1, forest: 2 })
+  // More given than the pool holds, the one given the most gives a step back first
+  expect(terrainFrom(caught, hidden, [], { pond: 2, rocks: 1, forest: 0 })).toEqual({ pond: 2, rocks: 1, forest: 0 })
+  expect(terrainFrom(caught, hidden, [], { pond: 2, rocks: 0, forest: 2 })).toEqual({ pond: 2, rocks: 0, forest: 1 })
+  expect(terrainFrom(caught, hidden, [], { pond: 2, rocks: 1, forest: 1 })).toEqual({ pond: 1, rocks: 1, forest: 1 })
+  // Alike, the last of them in the biomes' order
+  expect(terrainFrom(caught, hidden, [], { pond: 2, rocks: 2, forest: 0 })).toEqual({ pond: 2, rocks: 1, forest: 0 })
+})
+
+test("by hand, the Extras share the pool out with − and +, each biome as big as its room allows, and a catch brings a point rather than growing one; Cozy mode keeps the Pokédex's", async () => {
+  // A layout with room for the forest's two steps and the rocks' one
+  const seed = Array.from({ length: 120 }, (_, k) => k + 1).find((k) => ((S.ranchSeed = k), stepsRoom('forest') === 2 && stepsRoom('rocks') >= 1))!
+  expect(seed).toBeDefined()
+  const caught = [...kindsOf('forest')]
+  fresh({ ranchSeed: seed, caughtKinds: caught, ranchBiomes: [], ranchHidden: [], ranchSizes: { manual: false, points: null }, ranchExtras: true, openTabs: new Set(['ranch']), tabsDirty: new Set(), tick: 40, paneTrees: new Map(), cozy: false })
+  const { $, data, toasts } = store({})
+  let hook: any
+  registerRanch((_event: string, _match: unknown, fn: any) => (hook = fn))
+  const element = (type: string) => (props: Record<string, unknown>) => ({ type, props })
+  const drawing = { state: { get: async () => null }, store: { get: async () => null, set: async () => {} }, ui: { resolve: () => ({ Box: element('Box'), Client: element('Client'), Svg: element('Svg'), Text: element('Text') }) } }
+  const draw = async () => {
+    S.paneTrees = new Map()
+    S.tick += 40
+    return JSON.stringify(await hook(drawing, { requestId: 'ranch', surface: 'desktop', props: { bodyColumns: 40, scroll: { offset: 0, bodyRows: 30 } } }))
+  }
+  expect(await draw()).toContain('"ranch-now:ranch-sizes:auto"')
+  // By hand: each as big as it stood, the forest's two steps, none free
+  // As the radio button's press has it
+  await pressButton($, 'ranch-sizes:manual')
+  expect(data.get('ranchSizes')).toMatchObject({ manual: true, points: { forest: 2, rocks: 0, pond: 0 } })
+  expect(terrainNow()).toMatchObject({ forest: 2, rocks: 0 })
+  let words = await draw()
+  expect(words).toContain('Points to share: 0 of 2')
+  expect(words).toContain('"key":"ranch-grow:forest -"')
+  expect(words).not.toContain('"key":"ranch-grow:rocks +"')
+  // A step from the forest to the rocks
+  await pressButton($, 'ranch-grow:forest -')
+  expect((await draw())).toContain('Points to share: 1 of 2')
+  await changeSize($, 'rocks', 1)
+  expect(terrainNow()).toMatchObject({ forest: 1, rocks: 1 })
+  // None free, none more; nor below nothing
+  await changeSize($, 'rocks', 1)
+  await changeSize($, 'pond', -1)
+  expect(data.get('ranchSizes').points).toMatchObject({ forest: 1, rocks: 1, pond: 0 })
+  words = await draw()
+  expect(words).toContain('Points to share: 0 of 2')
+  expect(words).not.toContain('"key":"ranch-grow:rocks +"')
+  // A catch that would grow the pond brings a point to share, the pond as it was
+  flushToasts($)
+  toasts.length = 0
+  Object.assign(S, { caughtCount: 30, showAll: true })
+  const more = [...caught, ...kindsOf('pond').slice(0, stepsAt('pond')[0])]
+  await terrainGrew($, caught, more, true)
+  S.caughtKinds = more
+  flushToasts($)
+  expect(toasts.join()).toContain('Your Pokédex earned the Ranch a biome point: share it out in 🧺 Extras.')
+  expect(toasts.join()).not.toContain('The pond on the Ranch grew')
+  expect(terrainNow().pond).toBe(0)
+  expect(await draw()).toContain('Points to share: 1 of 3')
+  // The forest's room holds two steps: a point free can't make it three
+  await changeSize($, 'rocks', -1)
+  await changeSize($, 'forest', 1)
+  await changeSize($, 'forest', 1)
+  expect(data.get('ranchSizes').points).toMatchObject({ forest: 2, rocks: 0 })
+  // Saved past the pool, as a restore leaves, a step taken back frees a point, none coming back
+  data.set('ranchSizes', { manual: true, points: { forest: 2, rocks: 2, pond: 2 } })
+  S.ranchSizes = sizesOf(data.get('ranchSizes'))
+  await changeSize($, 'pond', -1)
+  const kept = data.get('ranchSizes').points
+  expect(kept.forest + kept.rocks + kept.pond).toBe(2)
+  expect(await draw()).toContain('Points to share: 1 of 3')
+  data.set('ranchSizes', { manual: true, points: { forest: 2, rocks: 0, pond: 0 } })
+  S.ranchSizes = sizesOf(data.get('ranchSizes'))
+  // By the Pokédex again: grown by themselves, the points kept for next time
+  await setSizesMode($, 'auto')
+  expect(terrainNow()).toMatchObject({ forest: 2, pond: 1 })
+  expect(data.get('ranchSizes')).toMatchObject({ manual: false, points: { forest: 2, rocks: 0 } })
+  // Each section folds by its title, for every session, the other as it was
+  expect(await draw()).toContain('Flower bed')
+  await pressButton($, 'ranch-fold:decor')
+  expect(data.get('ranchFolded')).toEqual(['decor'])
+  words = await draw()
+  expect(words).toContain('▸ 🌷 Decorations')
+  expect(words).not.toContain('Flower bed')
+  expect(words).toContain('ranch-sizes')
+  await pressButton($, 'ranch-fold:decor')
+  expect(data.get('ranchFolded')).toEqual([])
+  expect(await draw()).toContain('Flower bed')
+  // Cozy mode has the Pokédex's sizes, and no choice of them
+  S.ranchSizes = sizesOf({ manual: true, points: { rocks: 1 } })
+  S.cozy = true
+  expect(terrainNow()).toMatchObject({ forest: 2, rocks: 0 })
+  expect(await draw()).not.toContain('ranch-sizes')
+  S.cozy = false
+})
+
+test('a biome may grow over its neighbors, up to four steps by hand and two by the Pokédex, but never over the path', () => {
+  const all = [...kindsOf('forest'), ...kindsOf('rocks'), ...kindsOf('pond'), ...kindsOf('snow')]
+  const most = { manual: true, points: { forest: 4, rocks: 4, pond: 4, snow: 4, volcano: 0, beach: 0, city: 0 } }
+  for (let seed = 1; seed <= 40; seed++) {
+    fresh({ ranchSeed: seed, caughtKinds: all, ranchBiomes: freshPlaced().includes('snow') ? ['snow'] : [], ranchHidden: [], ranchSizes: { manual: false, points: null } })
+    S.ranchSeed = seed
+    expect(stepsRoom('forest')).toBeLessThanOrEqual(4)
+    // Every zone at the most it may, by the Pokédex and by hand, the path down from the barn still
+    // the meadow's
+    for (const sizes of [{ manual: false, points: null }, most]) {
+      S.ranchSizes = sizes
+      S.caughtKinds = [...all]
+      const bend = layoutOf(seed).bend
+      for (let k = 0; k <= 20; k++) {
+        const down = 0.05 + (k / 20) * 0.95
+        expect(zoneAt(0.47 + bend * down * down, down)).toBe('meadow')
+      }
+    }
+  }
+})
+
+for (const [how, sizes] of [['set by hand', { manual: true, points: { forest: 4, rocks: 4, pond: 4 } }], ['grown by the Pokédex', { manual: false, points: null }]] as const) test('where two biomes ' + how + ' meet, the smaller is on top', () => {
+  const kinds = [...kindsOf('forest'), ...kindsOf('rocks'), ...kindsOf('pond'), ...FRESH_BIOMES.flatMap((key) => kindsOf(key))]
+  const grid = Array.from({ length: 60 * 60 }, (_, k) => [((k % 60) + 0.5) / 60, (Math.floor(k / 60) + 0.5) / 60])
+  let shared = 0
+  for (let seed = 1; seed <= 200 && shared === 0; seed++) {
+    fresh({ ranchSeed: seed, caughtKinds: kinds, ranchHidden: [], ranchSizes: sizes })
+    for (const key of FRESH_BIOMES.filter((k) => freshPlaced().includes(k))) {
+      S.ranchBiomes = [key]
+      // Where one of the first three grown by hand lies, with the new one off
+      S.ranchHidden = [key]
+      S.caughtKinds = [...kinds]
+      const under = grid.map(([x, y]) => zoneAt(x, y))
+      S.ranchHidden = []
+      S.caughtKinds = [...kinds]
+      const ovals = terrainOvals()
+      // The new one on, smaller: the ground they share is its own
+      const meet = grid.filter(([x, y], k) => under[k] !== 'meadow' && zoneAt(x, y) === key)
+      if (meet.length === 0) continue
+      shared = meet.length
+      const big = under[grid.indexOf(meet[0])]
+      expect(ovals[key].rx * ovals[key].ry).toBeLessThan(ovals[big].rx * ovals[big].ry)
+      break
+    }
+  }
+  expect(shared).toBeGreaterThan(0)
 })

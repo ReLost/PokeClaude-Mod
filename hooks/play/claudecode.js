@@ -100,23 +100,34 @@ export async function marketplaceVersion($, install) {
   return path ? manifestVersion(await read(path)) : null
 }
 
-// The desktop app's own Claude Code on Windows, for a computer with no `claude` a terminal finds:
-// <LOCALAPPDATA>/Claude-Data/<app>/claude-code/<version>/<build>/claude.exe, the version running
-// first, else the newest
+// Claude Code on Windows, for a computer with no `claude` a terminal finds: the desktop app's own,
+// <LOCALAPPDATA>/Claude-Data/<app>/claude-code/<version>/<build>/claude.exe, or, the Microsoft
+// Store's app keeping its files apart, the same under <LOCALAPPDATA>/Packages/<Claude…>/LocalCache/
+// Local, the version running first, else the newest; else the one its own installer put in
+// ~/.local/bin, else npm's claude.cmd
 async function dirsIn($, path) {
   return (await $.fs.list(path).catch(() => [])).filter((e) => e.kind === 'dir').map((e) => path + '/' + e.name)
 }
+function exists($, path) {
+  return $.fs.exists(path).catch(() => false)
+}
 async function desktopClaude($) {
   const base = await $.env.get('LOCALAPPDATA').catch(() => undefined)
-  if (!base) return null
-  const apps = await dirsIn($, slashed(base) + '/Claude-Data')
+  const stores = base ? (await dirsIn($, slashed(base) + '/Packages')).filter((dir) => /claude/i.test(dir.split('/').at(-1))) : []
+  const roots = base ? [slashed(base), ...stores.map((store) => store + '/LocalCache/Local')] : []
+  const apps = (await Promise.all(roots.map((root) => dirsIn($, root + '/Claude-Data')))).flat()
   const versions = (await Promise.all(apps.map((app) => dirsIn($, app + '/claude-code')))).flat()
   const builds = (await Promise.all(versions.map((version) => dirsIn($, version)))).flat()
-  const exes = (await Promise.all(builds.map(async (build) => ((await $.fs.exists(build + '/claude.exe').catch(() => false)) ? build + '/claude.exe' : null)))).filter(Boolean)
+  const exes = (await Promise.all(builds.map(async (build) => ((await exists($, build + '/claude.exe')) ? build + '/claude.exe' : null)))).filter(Boolean)
   const running = (await $.session.version().catch(() => null))?.version
   const versionOf = (exe) => exe.split('/').at(-3)
   const ranked = exes.sort((a, b) => (versionOf(b) === running) - (versionOf(a) === running) || compareVersions(versionOf(b), versionOf(a)))
-  return ranked[0]?.replaceAll('/', '\\') ?? null
+  if (ranked[0]) return ranked[0].replaceAll('/', '\\')
+  const home = await $.env.get('USERPROFILE').catch(() => undefined)
+  if (home && (await exists($, slashed(home) + '/.local/bin/claude.exe'))) return slashed(home).replaceAll('/', '\\') + '\\.local\\bin\\claude.exe'
+  const roaming = await $.env.get('APPDATA').catch(() => undefined)
+  if (roaming && (await exists($, slashed(roaming) + '/npm/claude.cmd'))) return slashed(roaming).replaceAll('/', '\\') + '\\npm\\claude.cmd'
+  return null
 }
 
 // Claude Code on macOS and Linux, for a session started with a PATH that misses it, as an app
@@ -195,7 +206,8 @@ async function claudeOnce($, args, cwd) {
   if (!cannotRun(onPath, quick)) return onPath
   if (windows) {
     const desktop = await desktopClaude($)
-    return desktop ? run([desktop, ...args]) : onPath
+    // npm's is a .cmd, which runs through cmd as the one on the PATH does
+    return desktop ? run([...(desktop.endsWith('.cmd') ? ['cmd', '/d', '/s', '/c'] : []), desktop, ...args]) : onPath
   }
   const shell = await shellClaude($)
   const found = shell.path ?? (await installedClaude($))

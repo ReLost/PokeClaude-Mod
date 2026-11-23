@@ -11,6 +11,11 @@ const ROOT = HOME + '\\plugins\\cache\\local-mods\\pokeclaude-mod\\0.88.0'
 const CLONE = HOME + '\\plugins\\marketplaces\\local-mods'
 const LOCAL = 'C:\\Users\\ash\\AppData\\Local'
 const DESKTOP_CLAUDE = LOCAL + '\\Claude-Data\\claude_app\\claude-code\\2.1.325\\build1\\claude.exe'
+// The Microsoft Store's app keeping its files apart, Claude Code's own installer's, and npm's
+const STORE = LOCAL + '\\Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Local'
+const STORE_CLAUDE = STORE + '\\Claude-Data\\claude_app\\claude-code\\2.1.325\\build1\\claude.exe'
+const NATIVE_CLAUDE = 'C:\\Users\\ash\\.local\\bin\\claude.exe'
+const NPM_CLAUDE = 'C:\\Users\\ash\\AppData\\Roaming\\npm\\claude.cmd'
 const slashed = (path: string) => path.replaceAll('\\', '/')
 const SAVE = () => ({ mon: 'pikachu', mode: 'trainer', debug: true, stats: { pikachu: { xp: 125, caught: true } } })
 // A few minutes past the start, so the day's look is due, and a minute on for the next look
@@ -23,7 +28,7 @@ const RECORDS = slashed(HOME) + '/plugins/installed_plugins.json'
 // version as given, and Claude Code's record of the install at 0.88.0 or as given. Each command
 // run is kept: git answers for the clone's remote, and Claude Code's update moves its record on
 // to the newest, unless it skips it or fails, or there's no `claude` on the PATH.
-function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false, recorded = '0.88.0', recordedAt = ROOT, claudeFails = false, skips = false, noClaude = false, brokenClaude = false, gitFails = '', locked = 0, lockedInstall = 0, failsWith = '' } = {}) {
+function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false, recorded = '0.88.0', recordedAt = ROOT, claudeFails = false, skips = false, noClaude = false, brokenClaude = false, gitFails = '', locked = 0, lockedInstall = 0, failsWith = '', claudeAt = DESKTOP_CLAUDE } = {}) {
   let lockedLeft = locked
   let lockedInstallLeft = lockedInstall
   const ran: string[][] = []
@@ -37,14 +42,15 @@ function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false,
     [slashed(CLONE) + '/.claude-plugin/marketplace.json']: LISTING,
     ...(folder ? { [slashed(CLONE) + '/.claude-plugin/plugin.json']: JSON.stringify({ name: 'pokeclaude-mod', version: newest }) } : {}),
   }
+  // The desktop app's Claude Code where claudeAt has it, the Store's under its package
+  const app = claudeAt === STORE_CLAUDE ? slashed(STORE) : claudeAt === DESKTOP_CLAUDE ? slashed(LOCAL) : null
   const dirs: Record<string, string[]> = {
-    [slashed(LOCAL) + '/Claude-Data']: ['claude_app'],
-    [slashed(LOCAL) + '/Claude-Data/claude_app/claude-code']: ['2.1.325'],
-    [slashed(LOCAL) + '/Claude-Data/claude_app/claude-code/2.1.325']: ['build1'],
+    [slashed(LOCAL) + '/Packages']: ['Microsoft.WindowsTerminal_8wekyb3d8bbwe', 'Claude_pzs8sxrjxfjjc'],
+    ...(app ? { [app + '/Claude-Data']: ['claude_app'], [app + '/Claude-Data/claude_app/claude-code']: ['2.1.325'], [app + '/Claude-Data/claude_app/claude-code/2.1.325']: ['build1'] } : {}),
   }
   on('fs.read', ($, e, next) => (slashed(e.path) in files ? { value: files[slashed(e.path)] } : next(e)))
   on('fs.list', ($, e, next) => (slashed(e.path) in dirs ? { value: dirs[slashed(e.path)].map((name) => ({ name, kind: 'dir', size: 0, mtimeMs: 0, isLink: false })) } : next(e)))
-  on('fs.exists', ($, e, next) => (slashed(e.path) === slashed(DESKTOP_CLAUDE) ? { value: true } : next(e)))
+  on('fs.exists', ($, e, next) => (slashed(e.path) === slashed(claudeAt) ? { value: true } : next(e)))
   on('process.run', async ($, e) => {
     ran.push([...e.argv])
     const ok = (stdout = '') => ({ value: { exitCode: 0, stdout, stderr: '' } })
@@ -55,9 +61,9 @@ function marketplace(on, { newest = '9.0.0', folder = false, autoUpdate = false,
       if (e.argv.includes('FETCH_HEAD:.claude-plugin/plugin.json')) return ok(JSON.stringify({ name: 'pokeclaude-mod', version: newest }))
       return ok()
     }
-    if (brokenClaude && e.argv[0] === 'cmd') return { value: { exitCode: 1, stdout: '', stderr: 'Error: claude native binary not installed.\r\n' } }
-    if (noClaude && e.argv[0] === 'cmd') return { value: { exitCode: 9009, stdout: '', stderr: "'claude' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n" } }
-    const args = e.argv.slice(e.argv.findIndex((arg) => arg === 'claude' || arg.endsWith('claude.exe')) + 1)
+    if (brokenClaude && e.argv[0] === 'cmd' && e.argv[4] === 'claude') return { value: { exitCode: 1, stdout: '', stderr: 'Error: claude native binary not installed.\r\n' } }
+    if (noClaude && e.argv[0] === 'cmd' && e.argv[4] === 'claude') return { value: { exitCode: 9009, stdout: '', stderr: "'claude' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n" } }
+    const args = e.argv.slice(e.argv.findIndex((arg) => arg === 'claude' || arg.endsWith('claude.exe') || arg.endsWith('claude.cmd')) + 1)
     if (args[0] === 'plugin' && args[1] === 'marketplace' && lockedLeft > 0) {
       lockedLeft -= 1
       return { value: { exitCode: 1, stdout: '', stderr: "✘ Failed to update marketplace(s): Failed to refresh marketplace 'local-mods': Failed to move the new marketplace clone into place at C:\\Users\\ash\\.claude\\plugins\\marketplaces\\local-mods. Please try again.\n" } }
@@ -409,4 +415,79 @@ test("Claude Code's own words of a file it can't find are no missing command", a
   const reply = await run($, 'update')
   expect(reply).not.toContain("Claude Code's command isn't on this computer")
   expect(ran.filter((argv) => argv[0] === DESKTOP_CLAUDE)).toEqual([])
+})
+
+test("with no `claude` a terminal finds, the Microsoft Store's Claude app's own Claude Code runs the update", async ($, on) => {
+  const { ran } = marketplace(on, { noClaude: true, claudeAt: STORE_CLAUDE })
+  await startedWith($, on, SAVE(), 0, { OS: 'Windows_NT', LOCALAPPDATA: LOCAL, USERPROFILE: 'C:\\Users\\ash', APPDATA: 'C:\\Users\\ash\\AppData\\Roaming' })
+  await run($, 'installed ' + ROOT)
+  expect(await run($, 'update')).toContain('9.0.0 is installed!')
+  expect(ran.filter((argv) => argv[0] === STORE_CLAUDE)).toHaveLength(2)
+})
+
+test("with no `claude` a terminal finds and no Claude app's, Claude Code's own installer's runs the update", async ($, on) => {
+  const { ran } = marketplace(on, { noClaude: true, claudeAt: NATIVE_CLAUDE })
+  await startedWith($, on, SAVE(), 0, { OS: 'Windows_NT', LOCALAPPDATA: LOCAL, USERPROFILE: 'C:\\Users\\ash', APPDATA: 'C:\\Users\\ash\\AppData\\Roaming' })
+  await run($, 'installed ' + ROOT)
+  expect(await run($, 'update')).toContain('9.0.0 is installed!')
+  expect(ran.filter((argv) => argv[0] === NATIVE_CLAUDE)).toHaveLength(2)
+})
+
+test("with only npm's claude.cmd, it runs through cmd", async ($, on) => {
+  const { ran } = marketplace(on, { noClaude: true, claudeAt: NPM_CLAUDE })
+  await startedWith($, on, SAVE(), 0, { OS: 'Windows_NT', LOCALAPPDATA: LOCAL, USERPROFILE: 'C:\\Users\\ash', APPDATA: 'C:\\Users\\ash\\AppData\\Roaming' })
+  await run($, 'installed ' + ROOT)
+  expect(await run($, 'update')).toContain('9.0.0 is installed!')
+  expect(ran.filter((argv) => argv[0] === 'cmd' && argv[4] === NPM_CLAUDE).map((argv) => argv.slice(5, 7))).toEqual([['plugin', 'marketplace'], ['plugin', 'update']])
+})
+
+test('with no Claude Code anywhere, the update says it looked where the Claude app, its installer, and npm put it', async ($, on) => {
+  marketplace(on, { noClaude: true, claudeAt: 'nowhere' })
+  await startedWith($, on, SAVE(), 0, { OS: 'Windows_NT', LOCALAPPDATA: LOCAL, USERPROFILE: 'C:\\Users\\ash', APPDATA: 'C:\\Users\\ash\\AppData\\Roaming' })
+  await run($, 'installed ' + ROOT)
+  expect(await run($, 'update')).toContain("Claude Code's command isn't on this computer, nor where the Claude app, Claude Code's installer, or npm put it.")
+})
+
+test('an update that went through has Professor Oak say how to bring it in, gone once it runs', async ($, on) => {
+  marketplace(on)
+  const saved: Record<string, any> = SAVE()
+  const { clock } = await startedWith($, on, saved, 0)
+  await run($, 'installed ' + ROOT)
+  expect(await run($, 'update')).toContain('9.0.0 is installed!')
+  await clock.advance(2000)
+  expect(saved.oakNews).toContain('updated:9.0.0')
+  expect(oakSaid(saved)).toContain('PokéClaude Mod 9.0.0 is installed! /reload-plugins brings it now, or it comes with the next start of Claude Code.')
+})
+
+test("an update that failed has Professor Oak say why, what mends it, and how else to update, a button trying again where that may work", async ($, on) => {
+  // Claude Code's command found nowhere: no button, the ways from Claude Code itself
+  marketplace(on, { noClaude: true, claudeAt: 'nowhere' })
+  const saved: Record<string, any> = SAVE()
+  const { clock } = await startedWith($, on, saved, 0, { OS: 'Windows_NT', LOCALAPPDATA: LOCAL, USERPROFILE: 'C:\\Users\\ash', APPDATA: 'C:\\Users\\ash\\AppData\\Roaming' })
+  await run($, 'installed ' + ROOT)
+  await run($, 'update')
+  await clock.advance(2000)
+  const said = oakSaid(saved).find((text) => text.startsWith("PokéClaude Mod 9.0.0 couldn't be installed."))
+  expect(said).toBe("PokéClaude Mod 9.0.0 couldn't be installed. Claude Code's command isn't on this computer, nor where the Claude app, Claude Code's installer, or npm put it. Update from Claude Code itself: /plugin, then Marketplaces, local-mods, Update marketplace, and the plugin's update there, then /reload-plugins.")
+  const news = saved.oakNews.find((n: string) => n.startsWith('updatefail:'))
+  expect(JSON.parse(news.slice('updatefail:'.length))).toMatchObject({ version: '9.0.0', kind: 'missing' })
+  // Trying again would fail the same: no button for it
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await clock.advance(2000)
+  const drawn = JSON.stringify(await view.drawn())
+  expect(drawn).toContain("couldn't be installed")
+  expect(drawn).not.toContain('✨ Try again')
+})
+
+test("a failure that trying again may mend has Professor Oak's button for it, Claude Code's own words given", async ($, on) => {
+  marketplace(on, { failsWith: 'Error: something odd happened' })
+  const saved: Record<string, any> = SAVE()
+  const { clock } = await startedWith($, on, saved, 0)
+  await run($, 'installed ' + ROOT)
+  await run($, 'update')
+  await clock.advance(2000)
+  expect(oakSaid(saved)).toContain("PokéClaude Mod 9.0.0 couldn't be installed. Claude Code said: “Error: something odd happened”. Try again with the button, or update from Claude Code itself: /plugin, then Marketplaces, local-mods, Update marketplace, and the plugin's update there, then /reload-plugins.")
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await clock.advance(2000)
+  expect(JSON.stringify(await view.drawn())).toContain('✨ Try again')
 })

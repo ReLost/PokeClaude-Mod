@@ -75,7 +75,7 @@ async function lookFresh($) {
 
 // What the player can do about a failure, by its kind as failureOf tells it
 export function failureHint(kind) {
-  if (kind === 'missing') return t("Claude Code's command isn't on this computer.")
+  if (kind === 'missing') return t("Claude Code's command isn't on this computer, nor where the Claude app, Claude Code's installer, or npm put it.")
   if (kind === 'broken') return t("Claude Code's command on this computer doesn't start, as an update of it left half done leaves it; installing Claude Code again mends it.")
   if (kind === 'locked') return t('Windows held the marketplace\'s folder for a moment, as an antivirus scanning it does; trying again in a while usually works.')
   if (kind === 'auth') return t("GitHub didn't let git in: a private repository needs your GitHub login once, which git ls-remote with the repository's address asks for in a terminal.")
@@ -142,6 +142,44 @@ export function updateNewsOf(news) {
     term: 'A new PokéClaude Mod is out, version {version}! /pokemon update installs it, and it comes with the next start of Claude Code.',
   })
   return { cozy: true, show: { key: 'update-now', label: t('✨ Update to {version}', { version }) }, says: t(says, { version }) }
+}
+
+// His word on an update asked for, as it ended: like "updated:0.92.0", what brings the version
+// installed now; or, as UPDATE_FAILED and a JSON of the version, the kind of failure, and Claude
+// Code's words, why it failed, what mends it, and the ways left to update, with a button trying
+// again where trying again may work. Told whether or not he tells of new versions, as the player
+// asked for it, Cozy mode too; none once the version runs, or is installed by another way.
+export const UPDATED_NEWS = 'updated:'
+export const UPDATE_FAILED = 'updatefail:'
+export function updatedNewsOf(news) {
+  const version = news.slice(UPDATED_NEWS.length)
+  if (!isVersion(version) || !isVersion(S.update.own) || compareVersions(version, S.update.own) <= 0) return null
+  return { cozy: true, says: t('PokéClaude Mod {version} is installed! /reload-plugins brings it now, or it comes with the next start of Claude Code.', { version }) }
+}
+export function updateFailedNewsOf(news) {
+  let failed = null
+  try {
+    failed = JSON.parse(news.slice(UPDATE_FAILED.length))
+  } catch {
+    return null
+  }
+  if (!S.update.install || !newerVersion(failed?.version)) return null
+  const vars = { version: failed.version, marketplace: S.update.install.marketplace, why: String(failed.why ?? '') }
+  const cantRun = failed.kind === 'missing' || failed.kind === 'broken'
+  const again = termWords({ says: 'Try again with the button, or update from Claude Code itself:', term: 'Try /pokemon update again, or update from Claude Code itself:' })
+  const says = said(
+    failed.kind === 'kept' ? t('Claude Code kept PokéClaude Mod as it was rather than install {version}: {why}', vars) : t("PokéClaude Mod {version} couldn't be installed.", vars),
+    failed.kind === 'kept' ? t('A newer Claude Code may be what it needs; update Claude Code, then try again.') : failureHint(failed.kind) || (vars.why ? t('Claude Code said: “{why}”.', vars) : ''),
+    cantRun ? t('Update from Claude Code itself:') : t(again),
+    t("/plugin, then Marketplaces, {marketplace}, Update marketplace, and the plugin's update there, then /reload-plugins.", vars),
+  )
+  return { cozy: true, ...(cantRun ? {} : { show: { key: 'update-now', label: t('✨ Try again') } }), says }
+}
+// An update's end told by Professor Oak, the failure's words cut short
+const UPDATE_WHY_MOST = 160
+function tellUpdated($, version, failure = null) {
+  const news = failure ? UPDATE_FAILED + JSON.stringify({ version, kind: failure.kind ?? 'other', why: (failure.why ?? '').slice(0, UPDATE_WHY_MOST) }) : UPDATED_NEWS + version
+  return oakTells($, news)
 }
 
 // /pokemon updates: whether Professor Oak tells of new versions, said as it stands for a mod
@@ -237,12 +275,17 @@ async function installNow($, install, latest) {
   if (done.exitCode !== 0) {
     const why = firstLine(done) || t('it ended with code {code}', { code: done.exitCode })
     const kind = failureOf(done)
+    await tellUpdated($, latest, { kind, why })
     return { text: said(t("Couldn't update from here ({why}).", { why }), failureHint(kind), otherWays(kind, install)) }
   }
   const record = await installRecord($, install).catch(() => null)
   S.update = { ...S.update, installed: waitingVersion(record?.version) }
   tabsChanged([SETTINGS_PANE_ID])
   $.ui.invalidate('ui.render')
-  if (S.update.installed && compareVersions(S.update.installed, latest) >= 0) return { text: installedWords(S.update.installed) }
+  if (S.update.installed && compareVersions(S.update.installed, latest) >= 0) {
+    await tellUpdated($, S.update.installed)
+    return { text: installedWords(S.update.installed) }
+  }
+  await tellUpdated($, latest, { kind: 'kept', why: firstLine(done) || t('it gave no reason') })
   return { text: t('Claude Code kept PokéClaude Mod at version {version}: {why}', { version: record?.version ?? S.update.own, why: firstLine(done) || t('it gave no reason') }) }
 }

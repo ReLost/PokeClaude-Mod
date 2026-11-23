@@ -43,7 +43,7 @@ import { DEX_ORDERS, DEX_SHOWS } from '../pokedex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
 import { openMapPane, openRanchPane } from './panes.js'
-import { keepOnRanch, petOnRanch, RANCH_NOW, ranchPhoto, relayRanch, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
+import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
 import { travelCommand } from './routing.js'
 import { ROUTES } from '../routes.js'
 import { inParty } from '../team.js'
@@ -481,6 +481,12 @@ export async function pressButton($, key) {
   if (key === 'ranch-info') return toggleRanchInfo()
   if (key === 'ranch-levels') return toggleRanchLevels()
   if (key === 'ranch-photo') return replyToast($, (await ranchPhoto($)).text)
+  if (key.startsWith('ranch-sizes:')) return setSizesMode($, key.slice('ranch-sizes:'.length))
+  if (key.startsWith('ranch-fold:')) return foldRanchSection($, key.slice('ranch-fold:'.length))
+  if (key.startsWith('ranch-grow:')) {
+    const [biome, sign] = key.slice('ranch-grow:'.length).split(' ')
+    return changeSize($, biome, sign === '+' ? 1 : -1)
+  }
   if (key.startsWith('ranch-terrain:')) {
     const [biome, side] = key.slice('ranch-terrain:'.length).split(' ')
     return setTerrain($, biome, side)

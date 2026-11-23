@@ -10,9 +10,9 @@
 import { clientKey, clientsDown } from '../clients.js'
 import { DESKTOP_CELL_PX, DESKTOP_LINE_PX, PIXEL_PX, TICK_MS } from '../constants.js'
 import { petLineFor, sleepPetLine } from '../petlines.js'
-import { decorOf, earnedExtras, fameEntry, fameParty, fameTeam, FIRST_SEED, freshPlaced, grewOnRanch, nextOutOf, roomToGrow, ranchCandidates, ranchLight, zoneOf, FRIEND_TICKS, groundWaiting, NIGHT, RANCH_TURN_MS, RANCH_PIXELS, RANCH_SPECIES, ranchBackSvg, ranchBandSvg, ranchNow, ranchOpen, ranchSights, ranchSpots, ranchSvg, seedOf, stepRanch } from '../ranch.js'
+import { decorOf, earnedExtras, fameEntry, fameParty, fameTeam, FIRST_SEED, freshPlaced, grewOnRanch, nextOutOf, roomToGrow, stepsRoom, ranchCandidates, ranchLight, zoneOf, FRIEND_TICKS, groundWaiting, NIGHT, RANCH_TURN_MS, RANCH_PIXELS, RANCH_SPECIES, ranchBackSvg, ranchBandSvg, ranchNow, ranchOpen, ranchSights, ranchSpots, ranchSvg, seedOf, stepRanch } from '../ranch.js'
 import { GYMS } from '../gyms.js'
-import { BIOME_LEVELS, BIOMES, earnedAt, earnedTerrain, FRESH_BIOMES } from '../terrain.js'
+import { BIOME_LEVELS, BIOMES, earnedAt, earnedTerrain, FRESH_BIOMES, handPoints, sizePool, sizesOf, terrainFrom, terrainNow } from '../terrain.js'
 import { S } from '../state.js'
 import { andList, fullDate, shortCard } from '../texts.js'
 import { savePhoto } from './photo.js'
@@ -381,14 +381,52 @@ function extrasBar(elements) {
     ? [buttonsClient(elements, 'ranch-show-statues', [named(t(EXTRA_LABELS.statues), sides('ranch-show:statues ', ['winners', 'team', 'off']), 'ranch-show:statues ' + statueSide)]),
        ...(statueSide === 'team' && !fameParty() ? [Text({ dimColor: true, children: [t('The whole team stands from your next Hall of Fame on; till then, the mons that won its battles.')] })] : [])]
     : []
-  // Each biome's name and its choices, or when it comes, or that this ranch has no room for it
+  // The biomes' sizes by the Pokédex, or set by hand from the steps they've grown, Cozy mode's by
+  // the Pokédex alone; each biome's name and its choices, or when it comes, or that this ranch has
+  // no room for it
+  const byHand = handPoints() !== null
+  const sizes = S.cozy
+    ? []
+    : [buttonsClient(elements, 'ranch-sizes', [
+        named(t('Biome sizes'), [{ key: 'ranch-sizes:auto', label: t('By the Pokédex') }, { key: 'ranch-sizes:manual', label: t('By hand') }], 'ranch-sizes:' + (byHand ? 'manual' : 'auto')),
+        ...(byHand ? [{ text: t('Points to share: {n} of {pool}', { n: pointsFree(), pool: sizePool(S.caughtKinds) }), dimColor: true }] : []),
+      ])]
   const biomes = biomesToSet().map(({ key, sides: open, at }) =>
     open.length > 0
-      ? named(t(BIOME_LABELS[key]), sides('ranch-terrain:' + key + ' ', open), 'ranch-terrain:' + key + ' ' + terrainSide(key))
+      ? byHand ? handGroup(key, named, sides) : named(t(BIOME_LABELS[key]), sides('ranch-terrain:' + key + ' ', open), 'ranch-terrain:' + key + ' ' + terrainSide(key))
       : { group: [{ text: t(BIOME_LABELS[key]), bold: true }, { text: at ? t('🔒 Comes at Ranch Lv. {level}', { level: at }) : t('No room for it on this Ranch'), dimColor: true }] })
-  const words = Text({ dimColor: true, children: [t("What the Ranch earned shows by itself, and new biomes get a place at its Lv. 3, 5, 7, and 9, off at first: turn on or off here, the meadow below as it changes.")] })
-  return Box({ flexDirection: 'column', children: [words, thingsRow, ...statues, ...(biomes.length > 0 ? [buttonsClient(elements, 'ranch-terrain', biomes)] : [])] })
+  // Two sections, each under its title and its words: the things earned and the statues, then the
+  // biomes, a row between; each folded by its title, as the Pokédex's types are, for every session
+  const section = (which, title, words, rows) => {
+    const open = !S.ranchFolded.includes(which)
+    const fold = buttonsClient(elements, 'ranch-fold-' + which, [{ key: 'ranch-fold:' + which, label: (open ? '▾ ' : '▸ ') + title, plain: true, bold: true }])
+    return Box({ flexDirection: 'column', children: [fold, ...(open ? [Text({ dimColor: true, children: [words] }), ...rows] : [])] })
+  }
+  return Box({
+    flexDirection: 'column',
+    gap: 1,
+    children: [
+      section('decor', t('🌷 Decorations'), t("What the Ranch earned shows by itself: turn each on or off here, the meadow below as it changes."), [thingsRow, ...statues]),
+      section('biomes', t('🗺️ Biomes'), t("New biomes get a place at the Ranch's Lv. 3, 5, 7, and 9, off at first; they grow with your Pokédex, or by hand."), [...sizes, ...(biomes.length > 0 ? [buttonsClient(elements, 'ranch-terrain', biomes)] : [])]),
+    ],
+  })
 }
+// A biome's size set by hand: a new one's on and off, then − and + about a dot for each step it's
+// given of those its room allows, each pressable only while it may go so, the pool's free points
+// for +; one with no room to grow says so
+function handGroup(key, named, sides) {
+  const label = t(BIOME_LABELS[key])
+  const off = S.ranchHidden.includes(key)
+  const onOff = FRESH_BIOMES.includes(key) ? named(label, sides('ranch-terrain:' + key + ' ', ['on', 'off']), 'ranch-terrain:' + key + ' ' + (off ? 'off' : 'on')).group : [{ text: label, bold: true }]
+  const room = stepsRoom(key)
+  if (off) return { group: onOff }
+  const given = terrainNow()[key] ?? 0
+  if (room === 0 && given === 0) return { group: [...onOff, { text: t('No room to grow'), dimColor: true }] }
+  const step = (sign, may) => (may ? { key: 'ranch-grow:' + key + ' ' + sign, label: sign === '+' ? '+' : '−', variant: 'primary' } : { text: sign === '+' ? '+' : '−', dimColor: true })
+  return { group: [...onOff, step('-', given > 0), { text: '●'.repeat(given) + '○'.repeat(Math.max(0, room - given)) }, step('+', given < room && pointsFree() > 0)] }
+}
+// The steps of the pool not given to any biome on the Ranch
+const pointsFree = () => sizePool(S.caughtKinds) - Object.values(terrainNow()).reduce((n, steps) => n + steps, 0)
 // The biomes there's a choice for, as the kinds caught brought them: a first one grown, with its
 // start size or grown; a new one come, off, at its start size, or grown once it has; one with no
 // room on this ranch's layout said so, with none
@@ -398,8 +436,9 @@ function biomesToSet() {
   const earned = earnedTerrain(S.caughtKinds)
   return BIOMES.flatMap(({ key, fresh }) => {
     const { steps } = earned[key]
-    // A size to choose only where its room lets it grow
-    if (!fresh) return steps > 0 && roomToGrow(key) ? [{ key, sides: ['start', 'grown'] }] : []
+    // A size to choose only where its room lets it grow; set by hand, every first one, so a step
+    // given one is never out of reach
+    if (!fresh) return handPoints() || (steps > 0 && roomToGrow(key)) ? [{ key, sides: ['start', 'grown'] }] : []
     if (steps === 0) return []
     if (!freshPlaced().includes(key)) return [{ key, sides: [] }]
     if (!S.ranchBiomes.includes(key)) return [{ key, sides: [], at: placeLevelOf(key) }]
@@ -438,6 +477,51 @@ export async function setStatues($, side) {
 export function setTerrain($, key, side) {
   return changeHidden($, (was) => [...was.filter((name) => name !== key && name !== 'grown:' + key), ...(side === 'off' ? [key] : side === 'start' ? ['grown:' + key] : [])])
 }
+// One of the Extras' sections folded or unfolded, for every session, under ranchFolded
+export async function foldRanchSection($, which) {
+  if (!['decor', 'biomes'].includes(which)) return
+  const saved = await $.store.get('ranchFolded')
+  const was = Array.isArray(saved) ? saved.filter((name) => typeof name === 'string') : []
+  S.ranchFolded = was.includes(which) ? was.filter((name) => name !== which) : [...was, which]
+  await $.store.set('ranchFolded', S.ranchFolded)
+  tabChangedAlone(RANCH_PANE_ID)
+}
+// The biomes' sizes by the Pokédex, or set by hand, saved for every session under ranchSizes; set
+// by hand the first time, each starts as big as it stands now, so the meadow stays as it is, no
+// more than its room lets it grow, so no point lies where it can't show. In line with the Ranch's
+// reads, so a read from before it never puts the sizes back.
+export function setSizesMode($, mode) {
+  return inLine(() => sizesModeNow($, mode))
+}
+async function sizesModeNow($, mode) {
+  if (S.cozy || !(await restoreSettled($))) return
+  const saved = sizesOf(await $.store.get('ranchSizes'))
+  const standing = Object.fromEntries(Object.entries(terrainFrom(S.caughtKinds, S.ranchHidden, S.ranchBiomes)).map(([key, steps]) => [key, Math.min(steps, stepsRoom(key))]))
+  const now = { manual: mode === 'manual', points: saved.points ?? standing }
+  await $.store.set('ranchSizes', now)
+  S.ranchSizes = sizesOf(now)
+  tabChangedAlone(RANCH_PANE_ID)
+}
+// A step more for a biome set by hand, while its room and the pool's free points allow, or one
+// less, the steps saved as the meadow shows them, so none held past the pool comes back for it; in
+// line with the Ranch's reads
+export function changeSize($, key, delta) {
+  return inLine(() => sizeNow($, key, delta))
+}
+async function sizeNow($, key, delta) {
+  if (S.cozy || !(await restoreSettled($))) return
+  const saved = sizesOf(await $.store.get('ranchSizes'))
+  if (!saved.manual) return
+  const given = terrainFrom(S.caughtKinds, S.ranchHidden, S.ranchBiomes, saved.points)
+  if (!(key in given)) return
+  const used = Object.values(given).reduce((n, steps) => n + steps, 0)
+  const next = given[key] + delta
+  if (next < 0 || next > stepsRoom(key) || (delta > 0 && used >= sizePool(S.caughtKinds))) return
+  const now = { manual: true, points: { ...given, [key]: next } }
+  await $.store.set('ranchSizes', now)
+  S.ranchSizes = sizesOf(now)
+  tabChangedAlone(RANCH_PANE_ID)
+}
 
 // The biomes, as they're called in the list and in what's told of them
 const BIOME_LABELS = {
@@ -468,7 +552,13 @@ export function terrainGrew($, before, after, wasOpen) {
   // The layout not known yet, as before the Ranch is first drawn, how a biome stands on it isn't
   if (!wasOpen || !ranchOpen() || S.ranchSeed == null) return Promise.resolve()
   const [was, now] = [earnedTerrain(before), earnedTerrain(after)]
-  for (const { key, fresh } of BIOMES) {
+  // Set by hand, no biome grows by itself: the step it would have is a point to share
+  if (handPoints() && sizePool(after) > sizePool(before)) {
+    const words = t('Your Pokédex earned the Ranch a biome point: share it out in 🧺 Extras.')
+    toast($, words)
+    note($, 'unlock', words)
+  }
+  for (const { key, fresh } of handPoints() ? [] : BIOMES) {
     if (now[key].steps <= was[key].steps || S.ranchHidden.includes(key)) continue
     // A new one comes as the Ranch's levels give it a place, told then; grown, only once there, as
     // grewOnRanch has it
@@ -773,6 +863,12 @@ async function readProgressNow($) {
   const was = [ranchLevel(), S.ranchKept, S.ranchHidden.join(), S.ranchStatueTeam]
   const first = !S.ranchRead
   S.ranchStatueTeam = (await $.store.get('ranchStatueTeam')) === true
+  const sizes = sizesOf(await $.store.get('ranchSizes'))
+  const savedFolds = await $.store.get('ranchFolded')
+  const folded = Array.isArray(savedFolds) ? savedFolds.filter((name) => typeof name === 'string') : []
+  if (JSON.stringify(sizes) !== JSON.stringify(S.ranchSizes) || folded.join() !== S.ranchFolded.join()) panesChanged()
+  S.ranchSizes = sizes
+  S.ranchFolded = folded
   S.ranchRead = true
   // Each mon's later time kept, this session's or another's
   if (lastOut && typeof lastOut === 'object') {

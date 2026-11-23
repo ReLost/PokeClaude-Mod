@@ -435,11 +435,21 @@ export const PL_REPLIES = {
   'You have the newest PokéClaude Mod, version {version}.': 'Masz najnowszy PokéClaude Mod, wersję {version}.',
   'it ended with code {code}': 'zakończyło się kodem {code}',
   "Couldn't update from here ({why}).": 'Nie udało się zaktualizować stąd ({why}).',
+  "PokéClaude Mod {version} is installed! /reload-plugins brings it now, or it comes with the next start of Claude Code.": "PokéClaude Mod {version} jest zainstalowany! /reload-plugins wczyta go od razu, a inaczej przyjdzie z następnym uruchomieniem Claude Code.",
+  "Try again with the button, or update from Claude Code itself:": "Spróbuj jeszcze raz przyciskiem albo zaktualizuj z samego Claude Code:",
+  "Try /pokemon update again, or update from Claude Code itself:": "Spróbuj jeszcze raz /pokemon update albo zaktualizuj z samego Claude Code:",
+  "Claude Code kept PokéClaude Mod as it was rather than install {version}: {why}": "Claude Code zostawił PokéClaude Mod bez zmian zamiast zainstalować {version}: {why}",
+  "PokéClaude Mod {version} couldn't be installed.": "Nie udało się zainstalować PokéClaude Mod {version}.",
+  "A newer Claude Code may be what it needs; update Claude Code, then try again.": "Być może potrzebny jest nowszy Claude Code: zaktualizuj Claude Code i spróbuj jeszcze raz.",
+  "Claude Code said: “{why}”.": "Claude Code odpowiedział: „{why}”.",
+  "Update from Claude Code itself:": "Zaktualizuj z samego Claude Code:",
+  "/plugin, then Marketplaces, {marketplace}, Update marketplace, and the plugin's update there, then /reload-plugins.": "/plugin, potem Marketplaces, {marketplace}, Update marketplace i tam aktualizacja pluginu, a na koniec /reload-plugins.",
+  "✨ Try again": "✨ Spróbuj jeszcze raz",
   '/pokemon update tries again; /plugin, then Marketplaces, {marketplace}, and Update marketplace does it too, as does claude plugin update {id} in a terminal.':
     '/pokemon update spróbuje jeszcze raz; zrobi to też /plugin, potem Marketplaces, {marketplace} i Update marketplace, albo claude plugin update {id} w terminalu.',
   '/pokemon update tries again, or /plugin, then Marketplaces, {marketplace}, and Update marketplace.':
     '/pokemon update spróbuje jeszcze raz; zrobi to też /plugin, potem Marketplaces, {marketplace} i Update marketplace.',
-  "Claude Code's command isn't on this computer.": 'Polecenia Claude Code nie ma na tym komputerze.',
+  "Claude Code's command isn't on this computer, nor where the Claude app, Claude Code's installer, or npm put it.": 'Polecenia Claude Code nie ma na tym komputerze ani tam, gdzie umieszcza je aplikacja Claude, instalator Claude Code czy npm.',
   "Claude Code's command on this computer doesn't start, as an update of it left half done leaves it; installing Claude Code again mends it.":
     'Polecenie Claude Code na tym komputerze się nie uruchamia, jak po niedokończonej aktualizacji; ponowna instalacja Claude Code to naprawia.',
   "GitHub didn't let git in: a private repository needs your GitHub login once, which git ls-remote with the repository's address asks for in a terminal.":

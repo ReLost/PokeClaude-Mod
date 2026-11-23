@@ -6,6 +6,14 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.91.1',
+    items: [
+      "After /pokemon update or Settings' ✨ Update, Professor Oak tells how it went: that /reload-plugins brings the new version in, or why it failed, what mends it, and how else to update, with a button to try again where that may help.",
+      "On Windows, /pokemon update and Settings' ✨ Update find Claude Code in more places when a terminal doesn't: the Microsoft Store's Claude app, Claude Code's own installer, and npm.",
+      "The Ranch's biomes grow over their neighbors where they meet, the smaller on top, never over the path or the barn, so most have room to grow now. Its 🧺 Extras can also set their sizes by hand: the steps your Pokédex grew them make a pool of points to share out among them, up to four steps each, and a catch that would grow one brings a point instead. By the Pokédex, they grow by themselves as before; Cozy mode keeps that.",
+    ],
+  },
+  {
     version: '0.91.0',
     items: [
       "The Box has a 🏡 Ranch, open from 20 species caught: a fenced meadow with a barn, trails, trees, flowers, and a pond, laid out for you alone, where a few of your box's mons live at a time, taking turns, each in the zone of its habitat, the forest, the meadow, the pond, or the rocks, their edges blending into each other, wandering, napping, playing their gags on each other, eating the berries that drop, and sleeping together by the barn at night, a card as you point at one and a pet as you click it. With its tab open, time there, berries, and pets make them fonder of you, the grass turns up an item now and then, and two fond of you that spend a while side by side may find an Egg. The Ranch levels up as it's kept, each level bringing more mons out, more berries and finds, things on its meadow, and from Lv. 5 a mon of your choosing kept there. Its 📌 button puts it on the band while your mon is in the pane, to look at and pet.",

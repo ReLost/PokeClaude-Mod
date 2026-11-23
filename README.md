@@ -358,11 +358,11 @@ a windmill), at Lv. 5 a mon you keep there for good, and at Lv. 8 berries worth 
 Its barn grows with it, bigger at Lv. 4, a silo beside it at Lv. 7 and a weathervane at Lv. 10, and once the gyms are open a case on its wall either side of
 the door holds the eight badges, each won in its color, as the pointer over it lists them, and the team of your first Hall of Fame stands in stone
 along the path, an avenue of statues, a card naming them and the day (Cozy mode, with no gyms nor League, has neither).
-Everything the Ranch earned comes out by itself; its 🧺 Extras button lists it over the meadow, compact, each on or off, so what you change shows on the meadow at once,
+Everything the Ranch earned comes out by itself; its 🧺 Extras button lists it over the meadow, compact, in two sections each folded by a click on its title, 🌷 Decorations and 🗺️ Biomes, each on or off, so what you change shows on the meadow at once,
 and for the statues a choice of the mons that won the League's battles, the whole team (kept from 0.91 on), or none.
 Its land grows with your Pokédex, by itself: the forest, the rocks, and the pond grow a step at half their kinds caught and another at most of them,
 and snow (ice types), a volcano (fire types), a beach (sea mons), and a corner of a city (city mons) can come once a quarter of their kinds are caught (two at least), one at each of the Ranch's Lv. 3, 5, 7, and 9, off at first until you turn it on in Extras,
-and grow a step at 60% and another at most of them (never every kind, so the snow's last step doesn't wait on Articuno), each where the ranch's layout has room for it, the beach a bay by the bottom edge, its sea a flat strip along it, their mons moving in; Extras sets a biome back to its start size, or a new one off.
+and grow a step at 60% and another at most of them (never every kind, so the snow's last step doesn't wait on Articuno), each as far as the meadow's edge, the path, and the barn let it, over its neighbors where they meet, the smaller on top, the beach a bay by the bottom edge, its sea a flat strip along it, their mons moving in; Extras sets a biome back to its start size, or a new one off, or, outside Cozy mode, sets the biomes' sizes by hand: the steps the Pokédex grew them make a pool of points to share out among them, a − and + beside each, up to four steps, a catch bringing a point rather than growing one.
 Its tab keeps to its title, its level, and two lines, a long one wrapping: what the next level brings, or, looked at again after a while, what happened since (the points, berries eaten, finds, Eggs, and new kinds).
 Its ⓘ button shows the rest in the meadow's place, as a table: what it gives, what earns points, and who comes out of the barn next, the mons out longest ago coming out first, and no turns at night, when all sleep;
 under it a folded list of what the levels hold, those reached said and those ahead only hinted at.
@@ -575,8 +575,9 @@ and the What's new tab then marks with a gold line the version you had before. `
 looks and installs right away, `/pokemon update check` only looks, and the Settings tab's Updates
 section shows the version you have, a newer one with its button in gold or, with none found, a
 🔍 Check now button that looks at once and gives way to the gold one when it finds one, and whether Professor Oak tells you of new versions
-(`/pokemon updates`); while one waits, with Professor Oak's notes of versions on and Claude Code not updating the mod by itself, Settings' button in the pane, or the folded ⋯, carries a (!). An update that can't be installed says why and what you can do, and
-when the `claude` command doesn't start, the desktop app's own Claude Code steps in on Windows, and on
+(`/pokemon updates`); while one waits, with Professor Oak's notes of versions on and Claude Code not updating the mod by itself, Settings' button in the pane, or the folded ⋯, carries a (!). Professor Oak tells how an update went: that `/reload-plugins` brings it in, or, when it can't be installed, why, what mends it,
+and how else to update, with a button to try again where that may help. When the `claude` command doesn't start, the desktop
+app's own Claude Code steps in on Windows (the Microsoft Store's app's too), else Claude Code's installer's or npm's, and on
 macOS and Linux the one your own shell finds, or where its installers put it.
 
 Claude Code can also update the mod by itself: run `/plugin`, open Marketplaces, pick the mod's
