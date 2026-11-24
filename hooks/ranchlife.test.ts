@@ -3065,3 +3065,159 @@ test('no wild mon drops by while your trainer is on the meadow', async () => {
   expect(S.ranch.visitor ?? null).toBeNull()
   S.openTabs = new Set()
 })
+
+test('one visit in two Ditto turns into your trainer as it gathers round, in its lavender, itself again as your trainer goes', () => {
+  fresh(['ditto', 'rattata', 'ekans'])
+  inOrder(['ditto', 'rattata', 'ekans'])
+  S.ranch.berryTick = 1e9
+  const ditto = resident('ditto')
+  const seen: boolean[] = []
+  let copied: number | null = null
+  for (let m = 0; m < 3000 && seen.length < 12; m++) {
+    S.nowMs = NOON + m * 60000
+    const hour = new Date(S.nowMs).getHours()
+    if (hour >= 21 || hour < 7) continue
+    for (const r of S.ranch.residents) Object.assign(r, { doing: null, copyTrainer: false, mood: 'stand', until: Infinity })
+    S.ranch.trainer = null
+    trainerVisit(S.ranch, DEFAULT_LOOK)
+    const t = S.ranch.trainer
+    if (!t) continue
+    Object.assign(t, { x: t.target.x, y: t.target.y })
+    S.tick += 4 - (S.tick % 4)
+    stepRanch(12, seeded(2))
+    if (ditto.doing !== 'trainer') continue
+    seen.push(Boolean(ditto.copyTrainer))
+    if (ditto.copyTrainer && copied === null) copied = S.nowMs
+  }
+  expect(seen.some(Boolean)).toBe(true)
+  expect(seen.some((one) => !one)).toBe(true)
+  // Drawn as your trainer, in lavender, Ditto itself not
+  const look = trainerStamps(DEFAULT_LOOK, 'small', 0, 0)[0].rows.join('|')
+  // Again the visit it turned on
+  S.nowMs = copied!
+  for (const r of S.ranch.residents) Object.assign(r, { doing: null, copyTrainer: false, mood: 'stand', until: Infinity })
+  S.ranch.trainer = null
+  trainerVisit(S.ranch, DEFAULT_LOOK)
+  Object.assign(S.ranch.trainer, { x: S.ranch.trainer.target.x, y: S.ranch.trainer.target.y })
+  S.tick += 4 - (S.tick % 4)
+  stepRanch(12, seeded(2))
+  expect(ditto.copyTrainer).toBe(true)
+  const shown = ranchStamps().filter((one: any) => one.rows.join('|') === look)
+  {
+    expect(shown.length).toBe(2)
+    // Glad of it as the others are
+    const copyAt = shown.find((one: any) => one.colors !== shown[0].colors || one === shown[1])
+    const round = S.ranch.residents.filter((r: any) => r.doing === 'trainer')
+    let k = 0
+    while (round.some((r: any) => r.mood !== 'stand') && k++ < 1000) {
+      S.tick++
+      stepRanch(12, seeded(2))
+    }
+    S.tick += 60 - (S.tick % 60)
+    expect(stampsLike(HEART_ROWS).length).toBe(round.length)
+    expect(copyAt).toBeTruthy()
+    const tinted = shown.find((one: any) => Object.values(one.colors as Record<string, number>).every((ink) => typeof ink !== 'number' || ((ink >> 16) >= ((ink >> 8) & 255) && (ink & 255) >= ((ink >> 8) & 255))))
+    expect(tinted).toBeTruthy()
+    expect(ranchStamps().some((one: any) => one.colors === COLORS.ditto.default)).toBe(false)
+    // Your trainer gone, itself again
+    S.tick = S.ranch.trainer.until
+    stepRanch(12, seeded(2))
+    expect(ditto.copyTrainer).toBe(false)
+  }
+})
+
+test('now and then by day a gust blows across the meadow a few seconds, leaves and petals along it, the hats tugged its way', () => {
+  const blown = () => ranchStamps().filter((one: any) => (one.rows.join() === 'l' && [0x5cc85c, 0x8ad86a, 0xff8ab0, 0xffd54f].includes(one.colors.l)) || one.rows.join() === 'sss').length
+  fresh(['rattata', 'ekans'])
+  inOrder(['rattata', 'ekans'])
+  const minutes: number[] = []
+  for (let m = 0; m < 600; m++) {
+    S.nowMs = NOON - 4 * 3600000 + m * 60000 + 2000
+    if (blown() > 0) minutes.push(m)
+  }
+  expect(minutes.length).toBeGreaterThan(20)
+  expect(minutes.length).toBeLessThan(70)
+  const gusty = NOON - 4 * 3600000 + minutes[0] * 60000
+  S.nowMs = gusty + 2000
+  expect(blown()).toBe(10)
+  S.nowMs = gusty + 9000
+  expect(blown()).toBe(0)
+  S.nowMs = gusty + 2000
+  S.rainUntil = 1e12
+  expect(blown()).toBe(0)
+  S.rainUntil = 0
+  // None with the weather off
+  S.weatherOn = false
+  expect(blown()).toBe(0)
+  S.weatherOn = true
+  // The hats tugged its way, a pixel up, now and then
+  const HALLOWEEN = new Date(2026, 9, 28, 8).getTime()
+  fresh(['rattata', 'ekans'], { nowMs: HALLOWEEN, eventsOn: true, birthday: null })
+  inOrder(['rattata', 'ekans'])
+  const witchHat = ['....k..', '...kk..', '..kkk..', '.kpppk.', 'kkkkkkk']
+  let windy = -1
+  for (let m = 0; m < 600 && windy < 0; m++) {
+    S.nowMs = HALLOWEEN + m * 60000 + 2000
+    if (blown() > 0) windy = S.nowMs
+  }
+  expect(windy).toBeGreaterThan(0)
+  S.tick = 0
+  const hatAt = () => stampsLike(witchHat).map((hat: any) => hat.x + ',' + hat.y).sort().join(' ')
+  const tugged = hatAt()
+  S.nowMs = windy + 7000
+  S.nowMs += 2000
+  expect(hatAt()).not.toBe(tugged)
+})
+
+test('by night the moon shines on the pond in its phase, and the night owls up now and then go to its shore to look at it', () => {
+  // A waxing moon three columns of four lit that night
+  fresh(['gastly', 'rattata'], { nowMs: MIDNIGHT })
+  inOrder(['gastly', 'rattata'])
+  const moon = (ink = S.ink.moon) => ranchStamps().find((one: any) => one.colors.m === ink && one.rows.length === 4 && one.rows[0].length === 4)
+  const shine = moon()
+  expect(shine).toBeTruthy()
+  expect(shine.rows.join('').replace(/\./g, '').length).toBeLessThan(12)
+  const pond = decorOf(S.ranch.width, S.ranch.height).waters.find((w: any) => w.zone === 'pond')
+  expect(pond.into(shine.x + 2, shine.y + 2)).toBeLessThan(1)
+  // Shimmering
+  expect(new Set(Array.from({ length: 40 }, (_, t) => ((S.tick = t), moon().rows.join()))).size).toBe(2)
+  const gastly = resident('gastly')
+  Object.assign(gastly, { mood: 'nap', until: 0 })
+  S.tick = 8
+  // A roll past the odds of fading, then one under those of the moon
+  stepRanch(23, rolls(0.9, 0.1))
+  expect(gastly.doing).toBe('moon')
+  const w = SPRITES.gastly.width
+  expect(pond.into(gastly.target.x + w / 2, gastly.target.y)).toBeGreaterThan(1.1)
+  expect(Math.hypot(gastly.target.x + w / 2 - (shine.x + 2), gastly.target.y - (shine.y + 2))).toBeLessThan(30)
+  Object.assign(gastly, { x: gastly.target.x, y: gastly.target.y })
+  S.tick = 12
+  stepRanch(23, seeded(2))
+  expect(gastly).toMatchObject({ mood: 'stand', doing: 'moon' })
+  // By day none, nor at a new moon, the owls not going to look; Halloween's orange at its full moon
+  S.nowMs = NOON
+  expect(moon()).toBeUndefined()
+  fresh(['gastly', 'rattata'], { nowMs: new Date(2026, 11, 7, 0).getTime() })
+  inOrder(['gastly', 'rattata'])
+  expect(ranchStamps().some((one: any) => one.colors.m === S.ink.moon && one.rows.length === 4)).toBe(false)
+  Object.assign(resident('gastly'), { mood: 'nap', until: 0 })
+  S.tick = 8
+  stepRanch(0, rolls(0.9, 0.1))
+  expect(resident('gastly').doing ?? null).not.toBe('moon')
+  fresh(['gastly', 'rattata'], { nowMs: new Date(2026, 9, 28, 23).getTime(), eventsOn: true, birthday: null })
+  const full = moon(0xf08a2a)
+  expect(full.rows.join('').replace(/\./g, '').length).toBeGreaterThanOrEqual(11)
+  // On the pond, never the sea, at any seed with the beach
+  let seas = 0
+  for (let seed = 1; seed <= 20; seed++) {
+    fresh(['gastly', 'tentacool'], { nowMs: MIDNIGHT, ranchSeed: seed, ranchPoints: pointsFor(10), ranchBiomes: ['beach'], caughtKinds: kindsOf('beach'), ranchHidden: [] })
+    const { waters } = decorOf(S.ranch.width, S.ranch.height)
+    if (!waters.some((water: any) => water.zone === 'beach')) continue
+    seas++
+    const one = moon()
+    const ponds = waters.filter((water: any) => water.zone === 'pond')
+    if (one) expect(Math.min(...ponds.map((water: any) => water.into(one.x + 2, one.y + 1)))).toBeLessThan(1)
+  }
+  expect(seas).toBeGreaterThan(0)
+  Object.assign(S, { ranchBiomes: [...FRESH_BIOMES], caughtKinds: [] })
+})

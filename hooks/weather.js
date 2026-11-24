@@ -73,7 +73,7 @@ export function bitStamps(columns, tick, fallRows = BIT_FALL_ROWS) {
 }
 
 // Halloween's moon and the bats that flap across in front of it, wings up and down in turn
-const HALLOWEEN_MOON = 0xf08a2a
+export const HALLOWEEN_MOON = 0xf08a2a
 const BATS = [['b...b', '.bbb.'], ['.b.b.', 'b.b.b']]
 const BAT_ROWS = [2, 5]
 function batStamps(columns, tick) {
