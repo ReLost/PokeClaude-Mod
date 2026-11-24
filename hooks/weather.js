@@ -167,18 +167,30 @@ export const isDownpour = () => isRaining() && S.failedAt.length >= DOWNPOUR_FAI
 // In Winter the rain falls as snow
 export const isSnowing = (ms) => isRaining() && activeEvent(ms)?.sky === 'snow'
 
-// Drops two pixels long, every third column, falling a pixel a tick from staggered starts
+// Drops two pixels long, every third column, falling a pixel a tick from starts scattered by
+// column, so neighbors never line up into slanting rows as a stagger growing along them would
 const RAIN_GAP = 3
+const startOf = (x) => {
+  let h = Math.imul(x + 1, 0x9e3779b1)
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
+  return (h ^ (h >>> 13)) >>> 0
+}
 export function rainStamps(columns, pixels, tick, ms) {
   if (!isRaining()) return []
   const snow = isSnowing(ms)
   const drops = []
   for (let x = 1; x < columns; x += RAIN_GAP) {
     // Snow drifts down at half the pace, a flake a pixel wide swaying a column either way
-    const y = ((Math.floor(snow ? tick / 2 : tick) + x * 7) % (pixels + 2)) - 2
+    const y = ((Math.floor(snow ? tick / 2 : tick) + startOf(x)) % (pixels + 2)) - 2
     drops.push(snow ? stamp(x + (Math.floor((tick + x) / 6) % 2), y, ['s'], { s: S.ink.snow }) : stamp(x, y, ['r', 'r'], { r: S.ink.rain }))
   }
   return drops
+}
+
+// The drops but those falling where a bubble stands, its outline hollow, so none falls through it
+export function dryUnder(drops, covers) {
+  const boxes = covers.map((cover) => ({ left: cover.x, right: cover.x + cover.rows[0].length, top: cover.y, base: cover.y + cover.rows.length }))
+  return drops.filter((drop) => !boxes.some((box) => drop.x >= box.left && drop.x < box.right && drop.y + drop.rows.length > box.top && drop.y < box.base))
 }
 
 // A rainbow arching over the left of the strip, red outside to violet inside

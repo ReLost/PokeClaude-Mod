@@ -66,6 +66,8 @@ export const S = {
   ranchBiomes: [],
   // The new biomes earned that wait for a place, in their turn
   ranchWaiting: [],
+  // The moments the Ranch's mons spent side by side, as saved under ranchPals: { 'a+b': n }
+  ranchPals: {},
   // The biomes' sizes set by hand, from 🧺 Extras, as saved under ranchSizes: whether they are, and
   // the steps given each
   ranchSizes: { manual: false, points: null },

@@ -49,8 +49,8 @@ test('each level costs more than the one before, and brings what the table says,
   expect(ranchPerks(1)).toMatchObject({ seats: 4, berryMinutes: 2, finds: 1, findOdds: 1 / 40, berryFriendship: 1, keep: false, stones: false, decor: [] })
   expect(ranchPerks(4)).toMatchObject({ seats: 5, berryMinutes: 1, finds: 2, decor: ['flowers', 'bench', 'bush'] })
   expect(ranchPerks(5).keep).toBe(true)
-  expect(ranchPerks(8)).toMatchObject({ seats: 6, finds: 3, findOdds: 1 / 30, berryFriendship: 2, decor: ['flowers', 'bench', 'bigBush', 'well', 'hive'] })
-  expect(ranchPerks(10)).toMatchObject({ seats: 8, finds: 4, stones: true, decor: ['flowers', 'bench', 'bigBush', 'well', 'hive', 'scarecrow', 'windmill'] })
+  expect(ranchPerks(8)).toMatchObject({ seats: 6, finds: 3, findOdds: 1 / 30, berryFriendship: 2, decor: ['flowers', 'bench', 'bigBush', 'campfire', 'well', 'hive'] })
+  expect(ranchPerks(10)).toMatchObject({ seats: 8, finds: 4, stones: true, decor: ['flowers', 'bench', 'bigBush', 'campfire', 'well', 'hive', 'scarecrow', 'windmill'] })
 })
 
 test('points earned raise the level, each level reached told with what it brings, in the Journal too, and Professor Oak of the first ones', async () => {
@@ -143,7 +143,8 @@ test('berries drop every other minute to start with, and every minute once the b
 
 test("the bush grown, a berry is twice as dear, a mon's favorite twice that", () => {
   for (const [level, plain] of [[7, 1], [8, 2]]) {
-    fresh(level)
+    // Mons with no chore, so no water brings a friendship more
+    fresh(level, { stats: caught(['pidgey', 'rattata', 'meowth']) })
     ranchNow(0, { width: 160, height: 100 }, seeded(5))
     const eater = S.ranch.residents[0]
     const loved = BERRIES.findIndex((b) => b.name === favoriteBerryOf(eater.name))
@@ -211,7 +212,7 @@ test("what a level brings stands on the meadow, the meadow's other things where 
   fresh(10)
   const grown = decorOf(200, 140)
   const brought = [...grown.tall, ...grown.flat].filter((p) => p.brought)
-  expect(brought.map((p) => p.brought).toSorted()).toEqual(['bench', 'bigBush', 'flowers', 'hive', 'scarecrow', 'well', 'windmill'])
+  expect(brought.map((p) => p.brought).toSorted()).toEqual(['bench', 'bigBush', 'campfire', 'flowers', 'hive', 'scarecrow', 'well', 'windmill'])
   // A tree or a tuft where one stands gives way to it, the rest stay where they stood
   const under = (p: any) => brought.some((a) => a.left < p.right && p.left < a.right && a.top < p.base && p.top < a.base)
   const others = (d: any) => [...d.tall, ...d.flat].filter((p) => !p.brought).map((p) => [p.left, p.top].join())

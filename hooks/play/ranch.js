@@ -10,8 +10,11 @@
 import { clientKey, clientsDown } from '../clients.js'
 import { DESKTOP_CELL_PX, DESKTOP_LINE_PX, PIXEL_PX, TICK_MS } from '../constants.js'
 import { petLineFor, sleepPetLine } from '../petlines.js'
-import { decorOf, earnedExtras, fameEntry, fameParty, fameTeam, FIRST_SEED, freshPlaced, grewOnRanch, nextOutOf, roomToGrow, stepsRoom, ranchCandidates, ranchLight, zoneOf, FRIEND_TICKS, groundWaiting, NIGHT, RANCH_TURN_MS, RANCH_PIXELS, RANCH_SPECIES, ranchBackSvg, ranchBandSvg, ranchNow, ranchOpen, ranchSights, ranchSpots, ranchSvg, seedOf, stepRanch } from '../ranch.js'
+import { BERRY_EVERY_TICKS, eggFound, favoriteWhere, nightOwl, visitorComes, terrainOvals, decorOf, earnedExtras, fameEntry, fameParty, fameTeam, FIRST_SEED, freshPlaced, grewOnRanch, nextOutOf, roomToGrow, stepsRoom, ranchCandidates, ranchLight, zoneOf, FRIEND_TICKS, groundWaiting, NIGHT, RANCH_TURN_MS, RANCH_PIXELS, RANCH_SPECIES, ranchBackSvg, ranchBandSvg, ranchNow, ranchOpen, ranchSights, ranchSpots, ranchSvg, seedOf, stepRanch } from '../ranch.js'
 import { GYMS } from '../gyms.js'
+import { BERRY_SOONER, friendPairs, friendsOf, JOB_WORDS, jobOf, jobsOut, PAL_MOMENTS, palKey, palsOf, visitorKind } from '../ranchlife.js'
+import { renamedPairs } from '../buddy.js'
+import { displayName } from '../names.js'
 import { BIOME_LEVELS, BIOMES, earnedAt, earnedTerrain, FRESH_BIOMES, handPoints, sizePool, sizesOf, terrainFrom, terrainNow } from '../terrain.js'
 import { S } from '../state.js'
 import { andList, fullDate, shortCard } from '../texts.js'
@@ -24,7 +27,7 @@ import { frameTicks } from './blitting.js'
 import { buttonsClient, busyTabRows, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, radioButtons, withBusyLine } from './buttons.js'
 import { heldPane, holdPane, panesChanged, RANCH_BAND_ID, RANCH_PANE_ID, readTab, tabChangedAlone } from './panes.js'
 import { drawTimed } from './drawperf.js'
-import { toast } from './toasts.js'
+import { smallToast, toast } from './toasts.js'
 import { canBreed, DAYCARE_FRIENDSHIP, daycareEgg } from '../egg.js'
 import { dropFor, STONES } from '../items.js'
 import { dexKey } from '../dex.js'
@@ -140,6 +143,7 @@ function infoList(elements) {
     row(t('The Ranch'), words(t('Mons of your box live here, a few at a time. Point at one for its card, click to pet it.') + ' ' + (S.cozy ? t('While this tab is open they grow fonder of you.') : t('While this tab is open they grow fonder of you, and may find an item or an Egg.')))),
     ...(ranchLevel() < RANCH_LEVEL_MOST ? [row(t('Points'), points)] : []),
     ...(nextOutName() ? [row(t('Next out of the barn'), words(nameOf(nextOutName())))] : []),
+    ...(friendPairs().length > 0 ? [row(t('Friendships'), words(friendPairs().map(([a, b]) => nameOf(a) + ' 🤝 ' + nameOf(b)).join(', ')))] : []),
     ...(S.ranchOnBand ? [row(t('On the band'), words(t('On the band too while your mon is in the pane: to look at and pet only.')))] : []),
     ...(NIGHT(new Date(S.nowMs).getHours()) ? [row(t('Night'), words(t('They sleep by the barn till 6:00.')))] : []),
   ]
@@ -165,7 +169,7 @@ const LEVEL_HINTS = {
   2: () => t('🌷 Something colorful takes root, and one more comes out to play'),
   3: () => (S.cozy ? t('🪑 Somewhere to sit and watch, and the land stirs') : t('🪑 Somewhere to sit and watch, the grass gives up a little more, and the land stirs')),
   4: () => t('🫐 Something sweet to snack on, and the barn stretches'),
-  5: () => t('🏡 One of them may stay for good, and the land stirs'),
+  5: () => t('🏡 One of them may stay for good, something glows warm at night, and the land stirs'),
   6: () => t('🪣 Water from deep down, and another friend comes out'),
   7: () => (S.cozy ? t('🐝 A busy buzzing, a tower by the barn, and the land stirs') : t('🐝 A busy buzzing, a tower by the barn, a more generous grass, and the land stirs')),
   8: () => t('🫐 The sweet thing grows sweeter'),
@@ -261,7 +265,7 @@ const DIGEST_MS = 2 * 24 * 60 * 60 * 1000
 // this session's meadow is looked at, seen as it happens
 const DIGEST_MERGE_MS = 15 * 60 * 1000
 const viewingNow = () => S.ranchMeadowAt !== null && S.tick - S.ranchMeadowAt <= LOOKED_AWAY_TICKS
-const DIGEST_COUNTS = ['points', 'berries', 'eggs', 'kinds']
+const DIGEST_COUNTS = ['points', 'berries', 'eggs', 'kinds', 'friends', 'visitors']
 let digestWrites = Promise.resolve()
 function noteDigest($, entry) {
   if (viewingNow()) return Promise.resolve()
@@ -290,11 +294,14 @@ async function tellSince($) {
   const fresh = (Array.isArray(saved) ? saved : []).filter((e) => e && Number.isFinite(e.at) && e.at > since)
   const sum = (field) => fresh.reduce((n, e) => n + (Number(e[field]) || 0), 0)
   const finds = fresh.flatMap((e) => (Array.isArray(e.finds) ? e.finds : [])).filter((item) => typeof item === 'string')
-  // What matters most first, as the row is cut to fit: Eggs, finds, new kinds, berries, points
+  // What matters most first, as the row is cut to fit: Eggs, finds, friendships, new kinds,
+  // visitors, berries, points
   const parts = [
     ...(sum('eggs') > 0 ? [t(sum('eggs') === 1 ? 'an Egg' : '{n} Eggs', { n: sum('eggs') })] : []),
     ...(finds.length > 0 ? [t('found: {items}', { items: finds.map(itemName).join(' / ') })] : []),
+    ...(sum('friends') > 0 ? [t(sum('friends') === 1 ? '{n} new friendship' : '{n} new friendships', { n: sum('friends') })] : []),
     ...(sum('kinds') > 0 ? [t(sum('kinds') === 1 ? '{n} new kind' : '{n} new kinds', { n: sum('kinds') })] : []),
+    ...(sum('visitors') > 0 ? [t(sum('visitors') === 1 ? '{n} visitor' : '{n} visitors', { n: sum('visitors') })] : []),
     ...(sum('berries') > 0 ? [t(sum('berries') === 1 ? '{n} berry eaten' : '{n} berries eaten', { n: sum('berries') })] : []),
     ...(sum('points') > 0 ? [t(sum('points') === 1 ? '+{n} pt' : '+{n} pts', { n: sum('points') })] : []),
   ]
@@ -355,6 +362,7 @@ const EXTRA_LABELS = {
   flowers: '🌷 Flower bed',
   bench: '🪑 Bench',
   bush: '🫐 Berry bush',
+  campfire: '🔥 Campfire',
   well: '🪣 Well',
   hive: '🐝 Beehive',
   scarecrow: '🎃 Scarecrow',
@@ -707,17 +715,46 @@ function ranchCard(name) {
   return [
     ...shortCard(name),
     t(BIOME_LABELS[zoneOf(name)] ?? ZONE_LABELS[zoneOf(name)]),
-    kept ? t('🏡 Kept on the Ranch for good') : going ? t('On its way into the barn') : NIGHT(new Date(S.nowMs).getHours()) ? t('Asleep here till 6:00') : waiting ? t('Back in the barn in about {n} min', { n: minutes }) : t('Stays out while none waits in the barn'),
+    t('📍 Favorite spot: {where}', { where: t(FAVORITE_WHERE[favoriteWhere(name)] ?? FAVORITE_WHERE.meadow) }),
+    kept ? t('🏡 Kept on the Ranch for good') : going ? t('On its way into the barn') : NIGHT(new Date(S.nowMs).getHours()) ? (nightOwl(name) ? t('🌙 Up all night') : t('Asleep here till 6:00')) : waiting ? t('Back in the barn in about {n} min', { n: minutes }) : t('Stays out while none waits in the barn'),
     ...(S.ranchFonder.get(name) === dayKey(S.nowMs) ? [t('❤ Fonder of you today')] : []),
+    ...(friendsOf(name).length > 0 ? [t('🤝 Friends with {names}', { names: andList(friendsOf(name).slice(0, 3).map(nameOf)) })] : []),
+    ...(jobOf(name) ? [t(JOB_WORDS[jobOf(name)])] : []),
   ]
 }
+// Where a mon's favorite spot lies, by what it's nearest, else its zone
+const FAVORITE_WHERE = {
+  pond: 'by the pond',
+  barn: 'by the barn',
+  tree: 'under a tree',
+  boulder: 'by a boulder',
+  house: 'by a house',
+  flowers: 'by the flower bed',
+  bench: 'by the bench',
+  bush: 'by the berry bush',
+  campfire: 'by the campfire',
+  well: 'by the well',
+  hive: 'by the beehive',
+  scarecrow: 'by the scarecrow',
+  windmill: 'by the windmill',
+  statues: 'by the statues',
+  meadow: 'in the meadow',
+  forest: 'in the forest',
+  rocks: 'among the rocks',
+  snow: 'in the snow',
+  volcano: 'on the volcano',
+  beach: 'on the beach',
+  city: 'in the city',
+}
+// A wild visitor's card: who, from where, and that it's only dropping by
+const visitorCard = (v) => [t('{name}, wild', { name: displayName(v.name) }), t(BIOME_LABELS[v.zone] ?? ZONE_LABELS[v.zone]), t('Just dropping by')]
 
 function touchSpotsFor(where, rowWidth = null) {
   const { width, height, residents } = S.ranch
   const key = [Math.floor(S.tick / SPOTS_TICKS), width, height, rowWidth, residents.map((r) => r.name).join()].join('|')
   const made = spotsMade[where]
   if (made.key === key) return made.spots
-  const spotOf = (s) => ({ press: 'ranch-pet-' + s.name, left: s.left, right: s.right, ...(s.top === undefined ? {} : { top: s.top, bottom: s.bottom }), card: where === 'tab' ? ranchCard(s.name) : [] })
+  const spotOf = (s) => ({ press: s.visitor ? 'ranch-look-visitor' : 'ranch-pet-' + s.name, left: s.left, right: s.right, ...(s.top === undefined ? {} : { top: s.top, bottom: s.bottom }), card: where !== 'tab' ? [] : s.visitor ? visitorCard(S.ranch.visitor) : ranchCard(s.name) })
   const sights = where === 'tab' ? ranchSights().map((s) => ({ press: 'ranch-look-' + s.what, left: s.left, right: s.right, top: s.top, bottom: s.bottom, card: sightCard(s.what) })) : []
   return Object.assign(made, { key, spots: [...ranchSpots(rowWidth).map(spotOf), ...sights] }).spots
 }
@@ -726,22 +763,27 @@ function touchSpotsFor(where, rowWidth = null) {
 // whose turn it is kept up whether it's drawn or not, and a frame changed is drawn; what it
 // gives comes with the tab open alone
 const ranchOnBand = () => S.ranchOnBand && S.paneShown && S.ranchBandDrawnAt !== null
-export function stepRanchTab($) {
+export function stepRanchTab($, random = Math.random) {
   const tab = S.openTabs.has(RANCH_PANE_ID)
   const band = ranchOnBand()
+  // A wild visitor is the tab's alone, gone as it closes
+  if (!tab && S.ranch?.visitor) S.ranch.visitor = null
   if ((!tab && !band) || !S.ranch || !ranchOpen()) return
-  ranchNow(S.nowMs)
-  stepRanch(new Date(S.nowMs).getHours(), Math.random, tab)
   // A minute of it by day earns the ranch a point, the band alone one in BAND_MINUTES; a kind out
   // with the tab open that never lived there before earns its own. At night, all asleep, the
-  // minutes earn nothing, so an idle night changes nothing a backup holds.
+  // minutes earn nothing, so an idle night changes nothing a backup holds; a fire mon warms the
+  // night only for a tab in sight, so one left open overnight changes nothing either.
   // A tab out of sight, which the desktop leaves undrawn though asked to draw again, counts as the
   // band does; one shown, all its mons standing still, asked nothing, counts in full
   const drawnAt = S.ranchDrawnAt ?? -Infinity
   const seen = tab && (S.tick - drawnAt <= UNSEEN_TICKS || drawnAt >= (askedAt.get(RANCH_PANE_ID) ?? -Infinity))
+  ranchNow(S.nowMs)
+  stepRanch(new Date(S.nowMs).getHours(), random, tab, seen)
   const night = NIGHT(new Date(S.nowMs).getHours())
   // With no mon out, as all fainted or healing, nothing to watch: no points
-  if (S.tick % MINUTE_TICKS === 0 && !night && S.ranch.residents.length > 0 && (seen || Math.floor(S.nowMs / MINUTE_MS) % BAND_MINUTES === 0)) S.ranch.events.push({ kind: 'minute' })
+  if (S.tick % MINUTE_TICKS === 0 && !night && S.ranch.residents.length > 0 && (seen || Math.floor(S.nowMs / MINUTE_MS) % BAND_MINUTES === 0)) S.ranch.events.push({ kind: 'minute', powered: jobsOut(S.ranch.residents).has('power'), every: seen ? 1 : BAND_MINUTES })
+  // A wild mon dropping by, with the tab open, by day, now and then
+  if (tab && !S.ranchInfo && !night && !S.ranch.visitor && S.tick % MINUTE_TICKS === 0 && random() < VISIT_ODDS) visitNow($, random).catch((err) => logOnce($, err))
   const fresh = tab ? [...new Set(S.ranch.residents.map((r) => dexKey(r.name)))].filter((key) => !S.ranchKinds.includes(key)) : []
   if (fresh.length > 0) {
     S.ranchKinds = [...S.ranchKinds, ...fresh]
@@ -818,7 +860,7 @@ export async function relayRanch($, first) {
   if (!S.probe) return
   S.ranchSeed = first ? FIRST_SEED : newSeed()
   await $.store.set('ranchSeed', S.ranchSeed)
-  for (const r of S.ranch?.residents ?? []) if (r.mood !== 'leave') Object.assign(r, { mood: 'walk', target: null, toBed: false, berry: false, gagNext: false })
+  for (const r of S.ranch?.residents ?? []) if (r.mood !== 'leave') Object.assign(r, { mood: 'walk', target: null, toBed: false, berry: false, gagNext: false, atFire: false, chore: false, working: false, doing: null, greet: false, building: false, tag: null, lulled: null })
   if (S.ranch) S.ranch.berry = null
   tabChangedAlone(RANCH_PANE_ID)
   $.ui.invalidate('ui.render')
@@ -863,6 +905,7 @@ async function readProgressNow($) {
   const was = [ranchLevel(), S.ranchKept, S.ranchHidden.join(), S.ranchStatueTeam]
   const first = !S.ranchRead
   S.ranchStatueTeam = (await $.store.get('ranchStatueTeam')) === true
+  S.ranchPals = palsOf(await $.store.get('ranchPals'))
   const sizes = sizesOf(await $.store.get('ranchSizes'))
   const savedFolds = await $.store.get('ranchFolded')
   const folded = Array.isArray(savedFolds) ? savedFolds.filter((name) => typeof name === 'string') : []
@@ -987,17 +1030,77 @@ const ranchPerksAt = (level) => ranchPerks(level).decor.find((decor) => !ranchPe
 
 // A minute of the ranch's points, once a minute across the sessions, the minute counted kept
 // under ranchMinute
-async function ranchMinute($) {
-  if (await minuteClaimed($, 'ranchMinute')) await addRanchPoints($, RANCH_POINTS.minute)
+// An electric mon powering the barn makes every other minute counted a point more, the band's
+// counted one in every BAND_MINUTES
+async function ranchMinute($, powered = false, every = 1) {
+  const now = await $.clock.now()
+  const other = Math.floor(Math.floor(now / MINUTE_MS) / every) % 2 === 0
+  if (await minuteClaimed($, 'ranchMinute', now)) await addRanchPoints($, RANCH_POINTS.minute + (powered && other ? 1 : 0))
+}
+
+// A moment two mons spent side by side, toward their friendship, saved for every session under
+// ranchPals; the moment they become friends told in a small toast and the Journal
+async function palMoment($, pair) {
+  if (!(await restoreSettled($))) return
+  const mark = await restoreMark($)
+  const pals = palsOf(await $.store.get('ranchPals'))
+  const key = palKey(...pair)
+  if ((pals[key] ?? 0) >= PAL_MOMENTS) {
+    S.ranchPals = pals
+    return
+  }
+  const now = { ...pals, [key]: (pals[key] ?? 0) + 1 }
+  // A restore landed since: nothing written over it
+  if (mark === null || mark !== (await restoreMark($))) return
+  await $.store.set('ranchPals', now)
+  S.ranchPals = now
+  if (now[key] < PAL_MOMENTS) return
+  const [a, b] = key.split('+')
+  const words = t('{a} and {b} became friends on the Ranch.', { a: nameOf(a), b: nameOf(b) })
+  smallToast($, '🤝 ' + words)
+  note($, 'friend', words)
+  await noteDigest($, { friends: 1 }).catch((err) => logOnce($, err))
+  spotsMade.tab.key = null
+}
+
+// A mon evolving keeps its friendships on the Ranch under its new name
+export async function palsMoved($, from, into) {
+  const pals = palsOf(await $.store.get('ranchPals'))
+  if (Object.keys(pals).some((key) => key.split('+').includes(from))) await $.store.set('ranchPals', (S.ranchPals = renamedPairs(pals, from, into)))
+}
+
+// A wild mon dropping by: once in a VISIT_SLOT_MS across the sessions, one of a zone's kinds,
+// told in a small toast and the Journal
+const VISIT_ODDS = 1 / 20
+const VISIT_SLOT_MS = 30 * 60 * 1000
+async function visitNow($, random) {
+  const slot = Math.floor(S.nowMs / VISIT_SLOT_MS)
+  if (!(await claimOnce($, 'ranchVisit', (saved) => (saved?.value ?? saved) === slot, slot))) return
+  if (!S.ranch || S.ranch.visitor || !S.openTabs.has(RANCH_PANE_ID) || S.ranchInfo) return
+  const zones = ['meadow', ...Object.keys(terrainOvals())]
+  const picked = visitorKind(zones, S.ranch.residents.map((r) => dexKey(r.name)), random)
+  if (!picked) return
+  visitorComes(S.ranch, picked.name, picked.zone, random)
+  const where = t(BIOME_LABELS[picked.zone] ?? ZONE_LABELS[picked.zone])
+  const words = t('A wild {name} dropped by the Ranch: {zone}.', { name: displayName(picked.name), zone: where })
+  smallToast($, words)
+  note($, 'wild', words)
+  await noteDigest($, { visitors: 1 }).catch((err) => logOnce($, err))
 }
 // A minute claimed under key, once across the sessions, by the clock as it is now, as a session's
 // own count of time drifts; one claimed a moment ahead, by a session a little ahead, is this one
 async function minuteClaimed($, key, at = null) {
-  const minute = Math.floor((at ?? (await $.clock.now())) / MINUTE_MS)
+  return slotClaimed($, key, at ?? (await $.clock.now()), MINUTE_MS)
+}
+// The same for a span of slotMs: a berry's points once in the shortest time between berries, a grass
+// mon tending them, so each of a session's counts while two sessions' drops count once
+const BERRY_SLOT_MS = BERRY_EVERY_TICKS * BERRY_SOONER * TICK_MS
+async function slotClaimed($, key, at, slotMs) {
+  const slot = Math.floor(at / slotMs)
   return claimOnce($, key, (saved) => {
     const held = Number(saved?.value ?? saved)
-    return Number.isFinite(held) && held >= minute && held - minute <= 2
-  }, minute)
+    return Number.isFinite(held) && held >= slot && held - slot <= 2
+  }, slot)
 }
 // Something had once across the sessions under key: none if one holds it already, else this
 // session's mark written with value and read back, so of two claiming at once the one whose
@@ -1033,11 +1136,12 @@ async function saveEvent($, event) {
   if (!(await restoreSettled($))) return
   if (event.kind === 'friend') await (event.time ? timeTogether($, event.names, event.amount) : friendlier($, event.names, event.amount))
   // A berry's points once a minute across the sessions, as each with the tab open drops its own
-  if (event.kind === 'points' && (!event.berry || (await minuteClaimed($, 'ranchBerry', event.at)))) {
+  if (event.kind === 'points' && (!event.berry || event.visit || (await slotClaimed($, 'ranchBerry', event.at, BERRY_SLOT_MS)))) {
     await addRanchPoints($, event.amount)
     if (event.berry) await noteDigest($, { berries: 1 }).catch((err) => logOnce($, err))
   }
-  if (event.kind === 'minute') await ranchMinute($)
+  if (event.kind === 'minute') await ranchMinute($, event.powered, event.every)
+  if (event.kind === 'pal' && (await minuteClaimed($, 'ranchPal'))) await palMoment($, event.pair)
   if (event.kind === 'kinds') await addRanchPoints($, 0, event.keys)
   if (event.kind === 'find' && (await findInGrass($, event.name))) await addRanchPoints($, RANCH_POINTS.find)
   if (event.kind === 'egg' && (await pairEgg($, event.pair))) await addRanchPoints($, RANCH_POINTS.egg)
@@ -1106,6 +1210,8 @@ export async function pairEgg($, pair) {
   if (!(await claimOnce($, 'ranchEgg', (saved) => (saved?.value ?? saved) === day, day))) return false
   const saved = await $.store.get('dex')
   await givenEgg($, daycareEgg(pair, Math.random, { dex: saved && typeof saved === 'object' ? saved : {} }), t('{pair} got on so well on the Ranch that they found an Egg!', { pair: andList(pair.map(nameOf)) }))
+  // The Egg on the grass between them a while
+  eggFound(pair)
   await noteDigest($, { eggs: 1 }).catch((err) => logOnce($, err))
   return true
 }

@@ -16,7 +16,9 @@ export const MIGHTY_LEVEL = 50
 // Pikachu's, though the dex keeps it apart
 const babyOf = (key) => BABIES.find((baby) => evolutionsOf(baby).some((entry) => entry.into === key)) ?? null
 const formBefore = (key) => preEvolutionOf(key) ?? babyOf(key)
-const stagesUnder = (key) => (formBefore(key) ? 1 + stagesUnder(formBefore(key)) : 0)
+export const stagesUnder = (key) => (formBefore(key) ? 1 + stagesUnder(formBefore(key)) : 0)
+// The first form of a mon's family, an Egg's baby counted
+export const firstForm = (key) => (formBefore(key) ? firstForm(formBefore(key)) : key)
 export function isMighty(name) {
   const key = dexKey(name)
   return LEGENDARY.includes(key) || (stagesUnder(key) >= 2 && Boolean(S.stats[name]) && levelOf(name) >= MIGHTY_LEVEL)

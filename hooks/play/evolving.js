@@ -1,7 +1,7 @@
 // Evolving: started by a level, an item, or /pokemon evolve, played out, and the record
 // moved over to the new form.
 
-import { callBuddy, pairKey } from '../buddy.js'
+import { callBuddy, renamedPairs } from '../buddy.js'
 import { moveKey } from '../commands.js'
 import { evolutionsOf, timeOfDay } from '../evolutions.js'
 import { SPRITES } from '../frames.js'
@@ -17,7 +17,7 @@ import { logOnce } from './errors.js'
 import { fetchedSprite } from './fetching.js'
 import { note, tally } from './journaling.js'
 import { freshen, markEvolved, saveCopy, saveMon, saveStats } from './saving.js'
-import { keptMoved } from './ranch.js'
+import { keptMoved, palsMoved } from './ranch.js'
 import { toast } from './toasts.js'
 import { loadPartyPicks } from './loading.js'
 import { gymSwitched } from './gyms.js'
@@ -80,6 +80,7 @@ async function moveRecord($, from, into) {
   delete S.stats[from]
   await saveStats($, [from, into])
   await keptMoved($, from, into)
+  await palsMoved($, from, into)
   // A pick and an agent type's mon go on as the evolved one
   await loadPartyPicks($)
   if (S.partyPicks?.includes(from)) await $.store.set('partyPicks', (S.partyPicks = S.partyPicks.map((pick) => (pick === from ? into : pick))))
@@ -89,14 +90,7 @@ async function moveRecord($, from, into) {
   // The favorite, and its bonds with the buddies, too
   if ((await $.store.get('favorite')) === from) await $.store.set('favorite', into)
   const bonds = (await $.store.get('buddyBonds')) ?? {}
-  if (Object.keys(bonds).some((key) => key.split('+').includes(from))) {
-    const moved = {}
-    for (const [key, bond] of Object.entries(bonds)) {
-      const to = pairKey(...key.split('+').map((n) => (n === from ? into : n)))
-      moved[to] = Math.max(moved[to] ?? 0, bond)
-    }
-    await $.store.set('buddyBonds', (S.pairBonds = moved))
-  }
+  if (Object.keys(bonds).some((key) => key.split('+').includes(from))) await $.store.set('buddyBonds', (S.pairBonds = renamedPairs(bonds, from, into)))
 }
 
 // The mon becomes the evolved one. Its record moves along, so level, XP, and meters carry over.

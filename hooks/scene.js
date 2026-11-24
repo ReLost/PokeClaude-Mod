@@ -36,7 +36,7 @@ import { walkStamps } from './trainerwalk.js'
 import { moodStamps, placeSky, sceneryStamp } from './scenery.js'
 import { ordinal } from './texts.js'
 import { t } from './i18n.js'
-import { celebrationStamps, heatStamps, rainbowStamps, rainStamps, skyStamps } from './weather.js'
+import { celebrationStamps, dryUnder, heatStamps, rainbowStamps, rainStamps, skyStamps } from './weather.js'
 import { legendFlash, legendShake, legendSince, legendSparkles } from './legendcome.js'
 import { foeBlinks, foeJolt, foeX, HP_BAR, hpBar, isAtBuddy, isHere, isOnStage, isWaking, THROW_TICKS, throwStage, wakeHop } from './wild.js'
 import { zoomedAt, zoomedPixel } from './zoom.js'
@@ -434,14 +434,15 @@ function visitorDrawn(rows) {
   const one = walkerDrawn(shape, visit?.asMon ? S.variant : v.variant, at, visit, hop, rows)
   // A friend's partner hearts the mon; a team mon over is hearted by it instead
   const hearted = at.staying && !v.team && (!v.buddy || v.kind === 'comfort')
-  const bubble = [...(hearted ? bubbleStamps(VISIT_HEART, one.head, 'left') : []), ...(visit?.stamps ?? []), ...berryCarriedIn(v, rows, one.x)]
+  const heart = hearted ? bubbleStamps(VISIT_HEART, one.head, 'left') : []
+  const bubble = [...heart, ...(visit?.stamps ?? []), ...berryCarriedIn(v, rows, one.x)]
   // The second of two buddies over, walking in behind the first, behind it where they cross
   const secondly = v.second && secondAt(v, S.tick - v.start)
   const second = secondly ? walkerDrawn(v.second.mon, v.second.variant, secondly, visit?.second, visit?.second?.hop ? 2 : 0, rows) : null
   // The one looking on in a round of tag stands behind the two running, the lead too
   const [front, back] = visit?.bystander === 'buddy' && second ? [second, one] : [one, second]
   const pixel = second ? (cx, py) => front.pixel(cx, py) ?? back.pixel(cx, py) : one.pixel
-  return { chars: visit?.chars ?? [], pixel, bubble, under: visit?.under ?? [], overLead: visit?.bystander === 'lead' }
+  return { chars: visit?.chars ?? [], pixel, bubble, heart, under: visit?.under ?? [], overLead: visit?.bystander === 'lead' }
 }
 
 // One mon over as drawn, at where its walk has it, moved, turned, hopping hop pixels, lifted, and
@@ -1228,7 +1229,8 @@ export function frameNow(full = false) {
   const open = new Set(S.crew.filter((m) => ballOpen(m, S.tick)).map((m) => m.id))
   const balls = partyStamps(S.party, S.tick, { columns: S.columns, ground: rows * 2 - 1, label: S.ink.party, still, open })
   // The rain and a rainbow fall in front of today's place
-  const rain = !S.weatherOn ? [] : [...rainStamps(S.columns, rows * 2, S.tick, S.nowMs), ...rainbowStamps(S.columns, rows * 2), ...heatStamps(S.columns, rows * 2, S.tick)]
+  // None falling through a bubble
+  const rain = !S.weatherOn ? [] : [...dryUnder(rainStamps(S.columns, rows * 2, S.tick, S.nowMs), [...bubble, ...mateBubbles, ...(visitor?.heart ?? [])]), ...rainbowStamps(S.columns, rows * 2), ...heatStamps(S.columns, rows * 2, S.tick)]
   // You walking in stand behind the mon and in front of the rest
   const walk = youWalk ? walkStamps(S.trainerWalk, S.look, rows, S.tick) : []
   // What a buddy over puts on the ground, as an ice slide or a tower of stones, lies behind the

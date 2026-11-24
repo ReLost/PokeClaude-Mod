@@ -127,7 +127,7 @@ export async function snapshot($) {
 // The keys the open sessions rewrite on their own every few seconds, a session's mark, the probe,
 // another session's wild mon, left out of telling whether the save changed since the newest
 // backup: with them in, it never looks the same, and an idle night fills every recent slot
-const RESTLESS = ['seenAt', 'sessions', 'probe', 'elsewhere', 'callRuns', 'ranchMinute', 'ranchFriend', 'ranchLastOut', 'ranchLooked', 'restoredAt']
+const RESTLESS = ['seenAt', 'sessions', 'probe', 'elsewhere', 'callRuns', 'ranchMinute', 'ranchFriend', 'ranchPal', 'ranchVisit', 'ranchLastOut', 'ranchLooked', 'restoredAt']
 const settledOf = (data) => JSON.stringify(Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => !RESTLESS.includes(key))))
 // How far ahead of the clock a backup's date may be before it counts as one a clock set wrong
 // left: never the newest, and the first written over

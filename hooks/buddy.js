@@ -895,6 +895,16 @@ export const BOND_DANCE = 10
 export const BOND_RIDE = 25
 export const BOND_TEACH = 50
 export const pairKey = (a, b) => [a, b].sort().join('+')
+// A map of pairs, as { 'a+b': n }, with from renamed into, as a mon evolves: of two pairs that
+// become one, the higher kept
+export function renamedPairs(pairs, from, into) {
+  const moved = {}
+  for (const [key, n] of Object.entries(pairs)) {
+    const to = pairKey(...key.split('+').map((name) => (name === from ? into : name)))
+    moved[to] = Math.max(moved[to] ?? 0, n)
+  }
+  return moved
+}
 export const bondOf = (name) => S.pairBonds[pairKey(S.mon, name)] ?? 0
 const bondGames = (name) => (S.cozy ? [] : [...(bondOf(name) >= BOND_DANCE ? ['dance'] : []), ...(bondOf(name) >= BOND_RIDE ? ['ride'] : [])])
 

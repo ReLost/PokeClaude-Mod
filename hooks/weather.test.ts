@@ -1,6 +1,10 @@
 import { test, expect, mock } from '../tests/kit.ts'
 import { BAND, startedWith } from '../tests/helpers.ts'
-import { skyOf } from './weather.js'
+import { rainStamps, skyOf } from './weather.js'
+import { S } from './state.js'
+import { drawScene } from './band.js'
+import { bandRows, homeX, sceneColumns } from './layout.js'
+import { frameNow } from './scene.js'
 
 const at = (hour: number) => new Date(2026, 9, 28, hour, 30).getTime()
 const STATS = { haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } } }
@@ -147,4 +151,64 @@ test('/pokemon weather turns the sky off and on', async ($, on) => {
   expect(saved.weather).toBe(false)
   await clock.advance(200)
   expect(await svg()).not.toContain(STAR)
+})
+
+test('the drops fall from starts scattered by column, never in slanting rows, however tall the strip', () => {
+  try {
+    Object.assign(S, { weatherOn: true, rainUntil: Infinity, tick: 50 })
+    for (let pixels = 10; pixels <= 80; pixels++) {
+      const ys = rainStamps(120, pixels, 50, at(12)).map((drop) => drop.y)
+      // How far down each drop is from the one a column of drops to its left
+      const steps = new Set(ys.slice(1).map((y, k) => (y - ys[k] + pixels + 2) % (pixels + 2)))
+      expect(steps.size).toBeGreaterThan(5)
+    }
+  } finally {
+    S.rainUntil = 0
+  }
+})
+
+// No drop inside the one bubble drawn, over a while of rain
+function dryInBubble() {
+  let fell = 0
+  for (let k = 0; k < 60; k++) {
+    S.tick++
+    const { at: pixel } = frameNow(true)
+    const bubble: number[][] = []
+    const rain: number[][] = []
+    for (let py = 0; py < bandRows() * 2; py++) {
+      for (let cx = 0; cx < sceneColumns(); cx++) {
+        if (pixel(cx, py) === S.ink.bubble) bubble.push([cx, py])
+        if (pixel(cx, py) === S.ink.rain) rain.push([cx, py])
+      }
+    }
+    expect(bubble.length).toBeGreaterThan(10)
+    // Its outline's top row, the tail beside it left out, a pixel short of each side
+    const row = bubble.filter((p) => p[1] === Math.min(...bubble.map((q) => q[1])))
+    const [left, right] = [Math.min(...row.map((p) => p[0])) - 1, Math.max(...row.map((p) => p[0])) + 1]
+    const [top, base] = [Math.min(...bubble.map((p) => p[1])), Math.max(...bubble.map((p) => p[1]))]
+    expect(rain.filter(([x, y]) => x >= left && x <= right && y >= top && y <= base)).toEqual([])
+    fell += rain.length
+  }
+  expect(fell).toBeGreaterThan(0)
+}
+const RAIN_SCENE = { mon: 'charmander', variant: 'default', stats: { charmander: { xp: 50000 } }, weatherOn: true, wild: null, visitor: null, attack: null, food: null, trick: null, evolving: null, trainerWalk: null, working: false, wander: false, idleMove: null, tick: 5000, lastActive: 5000, alertUntil: 0, reactionUntil: 0 }
+function rainScene(more: Record<string, unknown> = {}) {
+  const elements = new Proxy({}, { get: (_, k) => (props) => ({ k, props }) })
+  Object.assign(S, { ...RAIN_SCENE, nowMs: at(12) })
+  drawScene(elements, { surface: 'desktop', requestId: 'rain' }, { maxRows: 60, bodyColumns: 80, fill: true })
+  S.x = homeX()
+  Object.assign(S, { rainUntil: S.tick + 100000, ...more })
+}
+
+test("no drop falls through a bubble, its outline hollow as it is, the mon's own nor a visitor's heart", () => {
+  try {
+    rainScene({ comfortUntil: S.tick + 100000 })
+    dryInBubble()
+    // A friend's partner over, hearting the mon, the mon's own bubble gone
+    rainScene({ comfortUntil: 0, visitor: { name: 'Misty', mon: 'psyduck', variant: 'default', start: 0, stop: 0, stay: 1000000 } })
+    S.tick = 6000
+    dryInBubble()
+  } finally {
+    Object.assign(S, { rainUntil: 0, comfortUntil: 0, visitor: null, weatherOn: false })
+  }
 })

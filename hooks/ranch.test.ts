@@ -2,6 +2,7 @@ import { test, expect } from '../tests/kit.ts'
 import { mount, startedWith } from '../tests/desktop.ts'
 import { BAND, nodesOf, propsOf } from '../tests/helpers.ts'
 import { stampPixel } from './art.js'
+import { COLORS } from './sprites.js'
 import { pointsFor, ranchPerks } from './ranchlevel.js'
 import { PET_SLEEP_LINES } from './petlines.js'
 import { flushToasts } from './play/toasts.js'
@@ -23,9 +24,14 @@ import { DEX } from './dex.js'
 import { TICK_MS } from './constants.js'
 import { FRESH_BIOMES, kindsOf } from './terrain.js'
 import { SPRITES } from './frames.js'
+import { JOB_WORDS } from './ranchlife.js'
 
 const MONS = ['bulbasaur', 'charmander', 'squirtle', 'pidgey', 'rattata', 'geodude', 'psyduck', 'oddish', 'abra']
 const stats = Object.fromEntries(MONS.map((name) => [name, { xp: 125, caught: true }]))
+// Mons with no chore, so the Ranch goes its plain ways
+const CHORELESS = Object.fromEntries(['pidgey', 'rattata', 'abra', 'meowth', 'clefairy', 'jigglypuff'].map((name) => [name, { xp: 125, caught: true }]))
+// A card's lines, the chore's said last aside
+const choreless = (card: string[]) => card.filter((line) => !Object.values(JOB_WORDS).includes(line))
 // A seeded roll, so a run is the same every time
 const seeded = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
 
@@ -67,7 +73,7 @@ test('mons walk, stand, and nap by day, and sleep through the night', () => {
   const random = seeded(3)
   ranchNow(0, { width: 120, height: 100 }, random)
   const moods = new Set<string>()
-  for (let k = 0; k < 3000; k++) {
+  for (let k = 0; k < 6000; k++) {
     S.tick++
     stepRanch(12, random)
     for (const r of S.ranch.residents) moods.add(r.mood)
@@ -143,19 +149,20 @@ test('the Box opens the ranch, which shows its mons, and a click on one pets it'
   expect(list.filter((spot: any) => spot.press.startsWith('ranch-pet-'))).toHaveLength(ranchPerks(1).seats)
   expect(list.at(-1)).toMatchObject({ press: 'ranch-look-badges', card: ['🏅 Badges: 0/8'] })
   // The pointer over one shows who it is: its name and level, its friendship, the zone it lives in,
-  // and how long till its turn in the barn
-  expect(list[0].card).toHaveLength(4)
+  // its favorite spot, and how long till its turn in the barn
+  expect(choreless(list[0].card)).toHaveLength(5)
   expect(list[0].card[0]).toMatch(/, Lv\. \d+$/)
   expect(list[0].card[1]).toMatch(/^Friendship \d+\/\d+, /)
   expect(list[0].card[2]).toMatch(/^\S+ (Meadow|Forest|Rocks|Pond|Snow|Volcano|Beach|City)$/u)
   // The kit's clock starts in the small hours, all asleep
-  expect(list[0].card[3]).toMatch(/^(Back in the barn in about \d+ min|Asleep here till 6:00)$/)
+  expect(list[0].card[3]).toMatch(/^📍 Favorite spot: /u)
+  expect(list[0].card[4]).toMatch(/^(Back in the barn in about \d+ min|Asleep here till 6:00)$/)
   await ranch.post({ press: list[0].press }, { in: spots.key ?? propsOf(spots).key })
   expect(toasts.some((t) => t.endsWith(' ♥'))).toBe(true)
   // Petted, it grew fonder of you there today, as its card says
   await clock.advance(100)
   const again = propsOf(nodesOf(await ranch.drawn()).find((n) => n.type === 'Client' && propsOf(n).props?.spots)).props.spots
-  expect(again.find((spot: any) => spot.press === list[0].press).card.at(-1)).toBe('❤ Fonder of you today')
+  expect(choreless(again.find((spot: any) => spot.press === list[0].press).card).at(-1)).toBe('❤ Fonder of you today')
 })
 
 test('the ranch waits for the Box, opened at Trainer Lv. 2', async ($, on) => {
@@ -194,7 +201,7 @@ test('each mon lives in the area of its habitat, walking there every which way, 
 })
 
 test('by day a berry drops now and then, and the mon nearest walks over and eats it', () => {
-  fresh()
+  fresh({ stats: structuredClone(CHORELESS) })
   const random = seeded(13)
   ranchNow(0, { width: 120, height: 100 }, random)
   S.tick = BERRY_EVERY_TICKS - 1
@@ -217,6 +224,8 @@ test('by day a berry drops now and then, and the mon nearest walks over and eats
   for (let k = 1; k <= 200; k++) {
     S.ranch.berry = null
     S.ranch.residents = []
+    // Each a drop of its own, whenever the last one came
+    S.ranch.berryTick = undefined
     S.tick = BERRY_EVERY_TICKS * k
     stepRanch(12, random)
     const { x, y } = S.ranch.berry
@@ -242,7 +251,7 @@ test('a mon with a gag plays it now and then to its nearest neighbor, as a team 
 })
 
 test('time on the ranch and a berry eaten ask for friendship, and an eater now and then turns up an item', () => {
-  fresh()
+  fresh({ stats: structuredClone(CHORELESS) })
   const random = seeded(17)
   ranchNow(0, { width: 120, height: 100 }, random)
   S.ranch.events = []
@@ -691,7 +700,7 @@ test('the nearer mon is drawn over the one behind it, and the band shows them in
   Object.assign(a, { x: 40, y: 50, mood: 'stand', until: Infinity, since: 0 })
   Object.assign(b, { x: 44, y: 60, mood: 'stand', until: Infinity, since: 0 })
   // The first stamp a pixel has wins: the nearer mon's comes before the one behind's
-  const order = () => ranchStamps().map((stamp) => stamp.x)
+  const order = () => ranchStamps().filter((stamp) => stamp.colors === COLORS.pidgey.default || stamp.colors === COLORS.rattata.default).map((stamp) => stamp.x)
   expect(order()).toEqual([44, 40])
   Object.assign(a, { y: 60 })
   Object.assign(b, { y: 50 })
@@ -845,18 +854,18 @@ test('a mon with a gag walks up beside its neighbor, on its left at the same dep
 })
 
 test('now and then a mon done standing goes to stand by another of the ranch', () => {
-  const [pidgey, rattata] = twoOut('pidgey', 'rattata')
+  const [ekans, rattata] = twoOut('ekans', 'rattata')
   S.tick++
   stepRanch(12, () => 0.1)
-  expect(pidgey.mood).toBe('walk')
-  expect(pidgey.target).toEqual({ x: rattata.x + SPRITES.rattata.width + 2, y: rattata.y })
+  expect(ekans.mood).toBe('walk')
+  expect(ekans.target).toEqual({ x: rattata.x + SPRITES.rattata.width + 2, y: rattata.y })
   // Up from its bed in the morning, it keeps to what it chose
-  Object.assign(pidgey, { mood: 'nap', toBed: true, until: 0, x: 10, y: 40 })
+  Object.assign(ekans, { mood: 'nap', toBed: true, until: 0, x: 10, y: 40 })
   for (let k = 0; k < 2; k++) {
     S.tick++
     stepRanch(12, () => 0.1)
   }
-  expect(pidgey.target).toEqual({ x: rattata.x + SPRITES.rattata.width + 2, y: rattata.y })
+  expect(ekans.target).toEqual({ x: rattata.x + SPRITES.rattata.width + 2, y: rattata.y })
 })
 
 // Whether a point of the meadow lies in a zone or no more than SPILL pixels past its edges, a pixel either way
@@ -1739,7 +1748,7 @@ test("a mon's card says it stays out while none of the box waits in the barn, as
   fresh({ stats: few, nowMs: NOON, showAll: true, openTabs: new Set(['ranch']), tabsDirty: new Set(), tick: 40, paneTrees: new Map() })
   ranchNow(NOON, { width: 160, height: 100 }, seeded(3))
   return drawRanch().then((tree) => {
-    const cards = spotsOf(tree).filter((spot: any) => spot.press.startsWith('ranch-pet-')).map((spot: any) => spot.card.at(-1))
+    const cards = spotsOf(tree).filter((spot: any) => spot.press.startsWith('ranch-pet-')).map((spot: any) => choreless(spot.card).at(-1))
     expect(cards.length).toBe(RANCH_SIZE)
     expect(new Set(cards)).toEqual(new Set(['Stays out while none waits in the barn']))
   })
@@ -1823,7 +1832,8 @@ test('what happens a few minutes apart goes in one entry, a new one once the tab
 })
 
 test('at night, all asleep, no turns are taken and no friendship of time asked for, the card saying so', async () => {
-  fresh({ nowMs: NOON + 11 * 3600 * 1000, showAll: true, openTabs: new Set(['ranch']), tabsDirty: new Set(), tick: 40, paneTrees: new Map() })
+  // No fire mon out to warm the night
+  fresh({ stats: Object.fromEntries(Object.entries(structuredClone(stats)).filter(([name]) => name !== 'charmander')), nowMs: NOON + 11 * 3600 * 1000, showAll: true, openTabs: new Set(['ranch']), tabsDirty: new Set(), tick: 40, paneTrees: new Map() })
   const random = seeded(7)
   ranchNow(0, { width: 120, height: 100 }, random)
   S.ranch.events = []
@@ -1834,7 +1844,7 @@ test('at night, all asleep, no turns are taken and no friendship of time asked f
     stepRanch(23, random)
   }
   expect(S.ranch.events.filter((e: any) => e.kind === 'friend')).toEqual([])
-  const cards = spotsOf(await drawRanch()).filter((spot: any) => spot.press.startsWith('ranch-pet-')).map((spot: any) => spot.card.at(-1))
+  const cards = spotsOf(await drawRanch()).filter((spot: any) => spot.press.startsWith('ranch-pet-')).map((spot: any) => choreless(spot.card).at(-1))
   expect(new Set(cards)).toEqual(new Set(['Asleep here till 6:00']))
   // Morning come, the turn waiting is taken
   S.nowMs = NOON
@@ -1860,7 +1870,7 @@ test("a mon's card counts its place in the turns, says one on its way in is goin
   fresh({ nowMs: NOON, showAll: true, openTabs: new Set(['ranch']), tabsDirty: new Set(), tick: 40, paneTrees: new Map(), ranchPoints: pointsFor(6) })
   ranchNow(NOON, { width: 160, height: 100 }, seeded(3))
   S.ranch.residents.forEach((r, k) => (r.since = k))
-  const card = async () => Object.fromEntries(spotsOf(await drawRanch()).filter((spot: any) => spot.press.startsWith('ranch-pet-')).map((spot: any) => [spot.press.slice(10), spot.card.at(-1)]))
+  const card = async () => Object.fromEntries(spotsOf(await drawRanch()).filter((spot: any) => spot.press.startsWith('ranch-pet-')).map((spot: any) => [spot.press.slice(10), choreless(spot.card).at(-1)]))
   const [first, second] = S.ranch.residents.map((r) => r.name)
   const cards = await card()
   expect(cards[first]).toBe('Back in the barn in about 10 min')
