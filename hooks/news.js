@@ -8,6 +8,7 @@ export const NEWS = [
   {
     version: '0.91.4',
     items: [
+      "Settings' Updates section has a 📰 What's new button that opens the What's new tab, a mod run from its own folder showing the section too with its version, and a new player's Settings start with every section folded.",
       "On the Ranch Ditto now and then turns into your trainer as it visits, in lavender; now and then a gust blows across the meadow, leaves and petals along it and the event's hats tugged its way; and by night the moon shines on the pond, the night owls going to its shore to look at it.",
     ],
   },

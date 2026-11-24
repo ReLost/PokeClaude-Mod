@@ -131,7 +131,7 @@ test('/pokemon difficulty tells the one on and picks another, and /pokemon foes 
 })
 
 test('/pokemon settings lists every setting with its value, and the Settings tab has a button for each', async ($, on) => {
-  const saved: Record<string, any> = { stats: { abra: { ...ABRA } } }
+  const saved: Record<string, any> = { stats: { abra: { ...ABRA } }, settingsFolded: [] }
   await startedWith($, on, saved, 0)
   const text = await run($, 'settings')
   expect(text).toMatch(/^Settings, \/pokemon <option> to change one:\n/)

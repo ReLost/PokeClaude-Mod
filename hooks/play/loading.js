@@ -48,7 +48,7 @@ import { loadOptionsSeen } from './newoptions.js'
 import { tabOptions } from './buttons.js'
 import { dexOrderOf, dexShowOf } from '../pokedex.js'
 import { loadChain } from './chaining.js'
-import { settingOptions } from './settings.js'
+import { FOLDED_AT_START, settingOptions } from './settings.js'
 import { takeRuns } from './callruns.js'
 import { readRanchProgress } from './ranch.js'
 import { seedOf } from '../ranch.js'
@@ -193,7 +193,8 @@ export async function loadSave($) {
   await readCardOpen($)
   S.openTabs = new Set((await $.ui.panes().catch(() => [])).map((pane) => pane.id))
   const folded = await $.store.get('settingsFolded')
-  S.settingsFolded = Array.isArray(folded) ? folded.filter((title) => typeof title === 'string') : []
+  // A new player's Settings start with every section folded away
+  S.settingsFolded = Array.isArray(folded) ? folded.filter((title) => typeof title === 'string') : [...FOLDED_AT_START]
   const savedWidth = await $.store.get('paneWidth')
   S.paneWidth = Number.isInteger(savedWidth) && savedWidth > 0 ? savedWidth : null
   const savedStats = await $.store.get('stats')

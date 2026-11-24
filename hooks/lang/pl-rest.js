@@ -70,6 +70,7 @@ export const PL_REST = {
   'Looking for a new version already…': 'Już sprawdzam, czy jest nowa wersja…',
   'Version {version} is out! /pokemon update installs it.': 'Wersja {version} już jest! /pokemon update ją zainstaluje.',
   '🔍 Check now': '🔍 Sprawdź teraz',
+  "📰 What's new": '📰 Co nowego',
   '🔍 Looking…': '🔍 Sprawdzam…',
   'By number': 'Po numerze',
   'By habitat': 'Po siedlisku',

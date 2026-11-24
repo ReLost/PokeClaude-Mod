@@ -281,7 +281,7 @@ test("a save at Lv. 5 or 6 when the Bag moved there hears of it from Professor O
 })
 
 test("the Save section's folder button opens the backups' folder in Explorer, shown, on Windows", async ($, on) => {
-  const { ran, clock } = await startedWith($, on, {}, { OS: 'Windows_NT', USERPROFILE: 'C:\\Users\\trainer' })
+  const { ran, clock } = await startedWith($, on, { settingsFolded: [] }, { OS: 'Windows_NT', USERPROFILE: 'C:\\Users\\trainer' })
   const settings = await mount($, 'settings', 'Settings', 80)
   await clock.advance(100)
   await settings.drawn()
@@ -798,7 +798,7 @@ test("with debug on, /pokemon guide call and guide rating show Professor Oak's w
 })
 
 test('/pokemon language pl puts the interface in Polish, saved, the open tabs retitled, and en back in English', async ($, on) => {
-  const { saved, titles } = await startedWith($, on, { trainerLevel: 10, showAll: false, paneButtons: true })
+  const { saved, titles } = await startedWith($, on, { trainerLevel: 10, showAll: false, paneButtons: true, settingsFolded: [] })
   const pane = await mount($, 'pokemon', 'Pokémon', 110)
   await pane.press({ key: 'open-settings', in: 'card' })
   expect(titles).toContain('Settings')

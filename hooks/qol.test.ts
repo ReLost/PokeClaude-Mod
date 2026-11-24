@@ -182,7 +182,7 @@ test('on the Indigo League the strip shows a wild foe and how your mon fares by 
 })
 
 test('the Settings tab finds a setting as you type, and folds its sections away by their titles', { timeoutMs: 60000 }, async ($, on) => {
-  const saved: Record<string, any> = {}
+  const saved: Record<string, any> = { settingsFolded: [] }
   const { clock } = await working($, on, saved)
   const view = await $.ui.mount({ ...PANE, requestId: 'settings', surface: 'desktop' })
   await view.post({ settingsFilter: 'Toasts' }, { in: 'settings-search' })

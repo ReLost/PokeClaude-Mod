@@ -111,6 +111,8 @@ const SECTIONS = [
   ['🔗', 'Sessions', { sync: ['🔄', 'Same mon in every session'] }],
 ]
 const nameOf = ([usage]) => usage.split(' ')[0]
+// Every section's title, folded away for a new player, who sees the titles alone till opening one
+export const FOLDED_AT_START = [...SECTIONS.map(([, title]) => title), 'Other', 'Save', 'Backups', 'Birthday', 'Updates']
 // A setting's value now, by its name, as its row shows it
 export const settingNow = (name) => SETTINGS.find((row) => nameOf(row) === name)?.[2]?.() ?? null
 // A choice's button label where its option's word isn't one to show, as the languages' names
@@ -268,13 +270,18 @@ function birthdaySection(elements) {
 // The setting the Updates section draws, with its icon and short name
 const UPDATES_ROW = () => SETTINGS.find((row) => nameOf(row) === 'updates')
 const UPDATES_LABEL = ['🔔', 'Tell me of new versions']
-// The Updates section, for a mod installed from a marketplace: the version running, a newer one
-// found with its button, or the one installed for the next start, or a button to look now;
-// whether its marketplace updates by itself, or how to have it do so; and whether Professor Oak
-// tells of new versions
+// The Updates section: the version running and a button to What's new; for a mod installed from a
+// marketplace also a newer one found with its button, or the one installed for the next start, or
+// a button to look now; whether its marketplace updates by itself, or how to have it do so; and
+// whether Professor Oak tells of new versions
 function updatesSection(elements, columns) {
   const { Box, Text } = elements
   const { own, latest, autoUpdate, installed, install, failed } = S.update
+  const version = Text({ bold: true, children: [t('Version {version}', { version: own ?? '?' })] })
+  const news = buttonsClient(elements, 'settings-news', [{ key: 'open-news', label: t("📰 What's new"), frame: FRAME_GREY }])
+  const folded = (lines) => Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Updates', '⬇️  ' + t('UPDATES') + (updateFlagged() && !unfolded('Updates') ? ' (!)' : '')), ...(unfolded('Updates') ? [Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', gap: 1, children: lines })] : [])] })
+  // A mod run from a folder of its own, as new as that folder, looks for nothing
+  if (!install) return folded([version, news])
   // A new version is always worth having, so its button always stands out in gold
   const found = updateWaiting()
     ? [Text({ children: [t('Version {version} is out!', { version: latest })] }), buttonsClient(elements, 'settings-update', [{ key: 'update-now', label: t('✨ Update to {version}', { version: latest }), variant: 'primary', frame: FRAME_GOLD }])]
@@ -291,8 +298,7 @@ function updatesSection(elements, columns) {
   // With no newer version waiting nor one installed, a look now, the gold Update button coming in
   // its place once one is found
   const check = updateWaiting() || installed ? [] : [buttonsClient(elements, 'settings-update-check', [{ key: 'update-check', label: S.update.checking ? t('🔍 Looking…') : t('🔍 Check now'), frame: FRAME_GREY }])]
-  const lines = [Text({ bold: true, children: [t('Version {version}', { version: own ?? '?' })] }), ...found, ...check, auto, settingRow(elements, UPDATES_ROW(), UPDATES_LABEL, columns - SECTION_INDENT)]
-  return Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Updates', '⬇️  ' + t('UPDATES') + (updateFlagged() && !unfolded('Updates') ? ' (!)' : '')), ...(unfolded('Updates') ? [Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', gap: 1, children: lines })] : [])] })
+  return folded([version, ...found, ...check, news, auto, settingRow(elements, UPDATES_ROW(), UPDATES_LABEL, columns - SECTION_INDENT)])
 }
 
 // While debug is on, how long each pane takes to draw, as drawperf.js times them
@@ -328,7 +334,7 @@ export function settingsScreen(elements, columns, health = null) {
     return rows.length > 0 ? [section(elements, s, rows, columns - 2)] : []
   })
   const search = clientsDown() ? [] : [elements.Client({ key: clientKey('settings-search'), module: '../search-client.js', props: { value: S.settingsFilter, frame: FRAME_GREY, placeholder: t('Search settings') } })]
-  const updates = S.update.install && (S.settingsFilter === '' || answersSearch(UPDATES_ROW(), UPDATES_LABEL[1])) ? [updatesSection(elements, columns - 2)] : []
+  const updates = S.settingsFilter === '' || answersSearch(UPDATES_ROW(), UPDATES_LABEL[1]) ? [updatesSection(elements, columns - 2)] : []
   const nothing = S.settingsFilter !== '' && sections.length === 0 && updates.length === 0 ? [Text({ dimColor: true, children: [t('No setting has "{text}".', { text: S.settingsFilter })] })] : []
   // The trainer's level on top, its emblem beside it, then every level's emblem in a row, a
   // grey one until reached, and what the levels open, a word each, one still shut locked

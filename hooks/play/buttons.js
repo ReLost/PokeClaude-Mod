@@ -42,7 +42,7 @@ import { introSeen, oakAllDone, oakDone, todayOpenOf, todayUnfolded } from './gu
 import { DEX_ORDERS, DEX_SHOWS } from '../pokedex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
-import { openMapPane, openRanchPane } from './panes.js'
+import { openMapPane, openNewsPane, openRanchPane } from './panes.js'
 import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
 import { travelCommand } from './routing.js'
 import { ROUTES } from '../routes.js'
@@ -475,6 +475,7 @@ export async function pressButton($, key) {
   if (key.startsWith('oak-') || key.startsWith('intro-ok-')) return pressGuide($, key)
   if (key.startsWith('garden-')) return pressGarden($, key)
   if (key === 'open-ranch') return openRanchPane($, true)
+  if (key === 'open-news') return openNewsPane($, true)
   if (key.startsWith('ranch-pet-')) return petOnRanch($, key.slice('ranch-pet-'.length))
   if (key === 'ranch-band') return toggleRanchBand($)
   if (key === 'ranch-extras') return toggleRanchExtras()

@@ -413,7 +413,7 @@ test('Cozy mode sets fights, fainting, items, Eggs, presents, and quests aside w
 })
 
 test('in Cozy mode Settings leaves out what it sets aside, and the pane\'s top row has no Bag, Journal, or Card', async ($, on) => {
-  await startedWith($, on, { mode: 'cozy', mon: 'pidgey', stats: { pidgey: { xp: 216 } }, paneButtons: true }, 0)
+  await startedWith($, on, { mode: 'cozy', mon: 'pidgey', stats: { pidgey: { xp: 216 } }, paneButtons: true, settingsFolded: [] }, 0)
   const settings = await $.ui.mount({ ...PANE, requestId: 'settings', surface: 'desktop' })
   const drawn = textOf(await settings.drawn())
   expect(drawn).toContain('Mode')

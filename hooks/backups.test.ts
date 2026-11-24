@@ -329,7 +329,7 @@ const textIn = (tree) => JSON.stringify(tree)
 
 test("the Settings tab's Save section backs up now, and brings a backup back after Restore and its Yes", async ($, on) => {
   const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } } }
-  const { saved, files, clock, toasts } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) } })
+  const { saved, files, clock, toasts } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) }, store: { mon: 'haunter', stats: structuredClone(STATS), settingsFolded: [] } })
   saved.stats.haunter.xp = 27000
   const tab = await settingsTab($)
   await clock.advance(100)
@@ -358,7 +358,7 @@ test('a Restore pressed asks of the backup its button names, and has the Setting
 
 test("a Yes clicked with its Restore, or long after, or once the backup is written over, restores nothing", async ($, on) => {
   const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } } }
-  const { saved, files, clock, toasts } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) } })
+  const { saved, files, clock, toasts } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) }, store: { mon: 'haunter', stats: structuredClone(STATS), settingsFolded: [] } })
   const tab = await settingsTab($)
   const named = 'recent-0-' + (NOON - 3 * HOUR)
   const ask = async () => {
@@ -409,7 +409,7 @@ test('the same version again keeps no second backup of its own', async ($, on) =
 
 test("the Save section folds away as the other sections do, and its backups with their Restore buttons fold on their own", async ($, on) => {
   const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } } }
-  const { saved, clock } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) } })
+  const { saved, clock } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) }, store: { mon: 'haunter', stats: structuredClone(STATS), settingsFolded: [] } })
   const tab = await settingsTab($)
   await clock.advance(100)
   expect(textIn(await tab.drawn())).toContain('backup-restore-recent-0')

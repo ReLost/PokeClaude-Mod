@@ -958,7 +958,7 @@ test("the Pokédex shows the map of Kanto with today's place once turned on, but
 })
 
 test('the Bicycle shows in Settings once a 15-day streak brings it, on until put away, and not in Cozy mode', async ($, on) => {
-  const { saved, clock } = await startedWith($, on, { streak: { best: 14, run: 14, last: dayKey(0) } })
+  const { saved, clock } = await startedWith($, on, { streak: { best: 14, run: 14, last: dayKey(0) }, settingsFolded: [] })
   const view = await mount($, 'settings', 'Settings')
   expect(textOf(await view.drawn())).not.toContain('Bicycle')
   expect(await run($, 'bicycle off')).toBe('The Bicycle comes at a 15-day streak.')
@@ -1131,7 +1131,7 @@ test("the scene's frames draw again only what reads them, not every pane of the 
 })
 
 test('the Settings tab compares the choices side by side when wide enough, and lists them under each row when narrow', async ($, on) => {
-  await startedWith($, on, { difficulty: 'pallet' })
+  await startedWith($, on, { difficulty: 'pallet', settingsFolded: [] })
   const textsOf = async (view) => {
     const found: string[] = []
     const walk = (node) => {

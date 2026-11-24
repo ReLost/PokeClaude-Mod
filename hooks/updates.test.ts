@@ -17,7 +17,8 @@ const STORE_CLAUDE = STORE + '\\Claude-Data\\claude_app\\claude-code\\2.1.325\\b
 const NATIVE_CLAUDE = 'C:\\Users\\ash\\.local\\bin\\claude.exe'
 const NPM_CLAUDE = 'C:\\Users\\ash\\AppData\\Roaming\\npm\\claude.cmd'
 const slashed = (path: string) => path.replaceAll('\\', '/')
-const SAVE = () => ({ mon: 'pikachu', mode: 'trainer', debug: true, stats: { pikachu: { xp: 125, caught: true } } })
+// Settings' sections open, as a player who opened them has them
+const SAVE = () => ({ mon: 'pikachu', mode: 'trainer', debug: true, stats: { pikachu: { xp: 125, caught: true } }, settingsFolded: [] })
 // A few minutes past the start, so the day's look is due, and a minute on for the next look
 const START_WAIT_MS = 6 * 60 * 1000
 const MINUTE_MS = 61 * 1000
@@ -229,6 +230,7 @@ test("Settings' Check now looks at once and installs nothing, its place taken by
   await run($, 'installed ' + ROOT)
   const settings = await mount($, 'settings', 'Settings', 80)
   expect(JSON.stringify(await settings.drawn())).toContain('🔍 Check now')
+  expect(JSON.stringify(await settings.drawn())).toContain("📰 What's new")
   await settings.press({ key: 'update-check', in: 'settings-update-check' })
   // The session a terminal's, its Settings mounted for the look, the reply names the command
   expect(toasts).toContain('Version 9.0.0 is out! /pokemon update installs it.')
@@ -298,14 +300,48 @@ test("a folder's marketplace is read from the folder, with nothing newer saying 
   expect(await run($, 'update')).toBe("Couldn't find PokéClaude Mod's version in the local-mods marketplace.")
 })
 
-test('a mod run from its own folder looks for no updates, and Settings has no Updates section', { timeoutMs: 120000 }, async ($, on) => {
+test("a mod run from its own folder looks for no updates, Settings' Updates section saying its version alone, with What's new", { timeoutMs: 120000 }, async ($, on) => {
   const { ran } = marketplace(on)
+  const opened: string[] = []
+  on('ui.open', ($, e) => {
+    opened.push(e.id)
+    return { value: { isPlaced: true } }
+  })
   const { clock } = await startedWith($, on, SAVE(), 0)
   await clock.advance(START_WAIT_MS)
   expect(ran.filter((argv) => argv[0] === 'git' || argv.includes('claude'))).toEqual([])
   expect(await run($, 'update')).toBe('This PokéClaude Mod runs from its own folder, so it is always as new as that folder.')
   expect(await run($, 'updates')).toBe('Professor Oak keeps new versions to himself.')
-  expect(JSON.stringify(await (await mount($, 'settings', 'Settings', 80)).drawn())).not.toContain('UPDATES')
+  const settings = await mount($, 'settings', 'Settings', 80)
+  const drawn = JSON.stringify(await settings.drawn())
+  expect(drawn).toContain('UPDATES')
+  expect(drawn).toContain("📰 What's new")
+  expect(drawn).not.toContain('🔍 Check now')
+  expect(drawn).not.toContain('Tell me of new versions')
+  // Its button opens What's new
+  opened.length = 0
+  await settings.press({ key: 'open-news', in: 'settings-news' })
+  expect(opened).toEqual(['whatsnew'])
+})
+
+test("a new player's Settings start with every section folded away, a player's own folds kept", { timeoutMs: 120000 }, async ($, on) => {
+  marketplace(on)
+  const save = SAVE() as Record<string, any>
+  delete save.settingsFolded
+  await startedWith($, on, save, 0)
+  const drawn = JSON.stringify(await (await mount($, 'settings', 'Settings', 80)).drawn())
+  for (const title of ['GAME', 'CARE', 'AUTO', 'WORLD', 'DISPLAY', 'PERFORMANCE', 'SESSIONS', 'SAVE', 'UPDATES']) expect(drawn).toContain('▸ ') && expect(drawn).toMatch(new RegExp('▸ [^"]*' + title))
+  expect(drawn).not.toContain('▾ ')
+  expect(drawn).not.toContain("📰 What's new")
+})
+
+test("a player who folded only some sections keeps the others open", { timeoutMs: 120000 }, async ($, on) => {
+  marketplace(on)
+  await startedWith($, on, { ...SAVE(), settingsFolded: ['Game'] }, 0)
+  const drawn = JSON.stringify(await (await mount($, 'settings', 'Settings', 80)).drawn())
+  expect(drawn).toMatch(/▸ [^"]*GAME/)
+  expect(drawn).toMatch(/▾ [^"]*UPDATES/)
+  expect(drawn).toContain("📰 What's new")
 })
 
 test("Claude Code's record found as the plugin's one entry when its folder reads otherwise, its scope kept for the update", async ($, on) => {

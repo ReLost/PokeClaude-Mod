@@ -22,7 +22,7 @@ test('a save meeting new options counts all it shows as seen, and a tab a level 
 
 // The kit closes no tab, so what the Settings tab's closing sees is left to the desktop
 test('a setting a level opens stands framed as new in Settings, its section marked', async ($, on) => {
-  const { saved } = await startedWith($, on, { ...TRAINER, trainerLevel: 4 })
+  const { saved } = await startedWith($, on, { ...TRAINER, trainerLevel: 4, settingsFolded: [] })
   await run($, 'trainerlevel 5')
   const settings = await mount($, 'settings', 'Settings', 80)
   const shown = textOf(await settings.drawn())
@@ -73,7 +73,7 @@ test('a mode switched to has Professor Oak tell what changes, only the latest sw
 })
 
 test('Settings saves a birthday in any mode, picked as the welcome does, its section gone once saved and back once forgotten', async ($, on) => {
-  const { saved, clock } = await startedWith($, on, { mode: 'cozy' })
+  const { saved, clock } = await startedWith($, on, { mode: 'cozy', settingsFolded: [] })
   const settings = await mount($, 'settings', 'Settings', 80)
   expect(textOf(await settings.drawn())).toContain('No birthday saved.')
   await settings.press({ key: 'bday-month-next', in: 'settings-birthday' })

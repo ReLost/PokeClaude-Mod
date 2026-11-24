@@ -586,9 +586,9 @@ a session starts, and Professor Oak tells you of it once, with a button that ins
 Claude Code; it comes with the next start of Claude Code, or `/reload-plugins` brings it at once,
 and the What's new tab then marks with a gold line the version you had before. `/pokemon update`
 looks and installs right away, `/pokemon update check` only looks, and the Settings tab's Updates
-section shows the version you have, a newer one with its button in gold or, with none found, a
+section shows the version you have, a 📰 What's new button that opens the What's new tab, a newer one with its button in gold or, with none found, a
 🔍 Check now button that looks at once and gives way to the gold one when it finds one, and whether Professor Oak tells you of new versions
-(`/pokemon updates`); while one waits, with Professor Oak's notes of versions on and Claude Code not updating the mod by itself, Settings' button in the pane, or the folded ⋯, carries a (!). Professor Oak tells how an update went: that `/reload-plugins` brings it in, or, when it can't be installed, why, what mends it,
+(`/pokemon updates`), a mod run from its own folder showing its version and What's new alone; a new player's Settings start with every section folded, each opened by its title; while one waits, with Professor Oak's notes of versions on and Claude Code not updating the mod by itself, Settings' button in the pane, or the folded ⋯, carries a (!). Professor Oak tells how an update went: that `/reload-plugins` brings it in, or, when it can't be installed, why, what mends it,
 and how else to update, with a button to try again where that may help. When the `claude` command doesn't start, the desktop
 app's own Claude Code steps in on Windows (the Microsoft Store's app's too), else Claude Code's installer's or npm's, and on
 macOS and Linux the one your own shell finds, or where its installers put it.
