@@ -6,6 +6,12 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.91.3',
+    items: [
+      "On the Ranch the fire ones glow by night; Drowzee and Hypno swing a pendulum before another, which drops off to sleep, and now and then walk in their sleep of a night; the water ones blow bubbles and squirt a fire friend, steam rising off it; a Nidoran pair keeps together, hearts between them; your trainer drops by now and then in your own look, the mons gathering round; on your birthday they party round a cake; and every event of the calendar dresses the meadow, its things on the grass, its hat on each mon, and New Year's fireworks at midnight wake the sleepers.",
+    ],
+  },
+  {
     version: '0.91.2',
     items: [
       "The Ranch's mons have ways of their own now: the bats now and then nap hanging upside down under the barn's eaves; Abra and the other Psychic ones teleport about; Ditto turns into a mon near it a while, in lavender; Snorlax lies down across the path for a long nap, snoring, the others walking round it; Slowpoke fishes with its tail by the pond, noticing a bite only a while after; the fighting ones spar or punch a tree; the grass ones bask in the midday sun; the younger of a family follow the elder in a line; a friend now and then shares a berry; a few play hide-and-seek behind the trees; and in the snow they leave paw prints and shake the flakes off after.",

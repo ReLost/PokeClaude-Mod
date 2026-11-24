@@ -2,7 +2,7 @@ import { test, expect } from '../tests/kit.ts'
 import { nodesOf } from '../tests/helpers.ts'
 import { S } from './state.js'
 import { pointsFor, ranchPerks } from './ranchlevel.js'
-import { BERRY_EVERY_TICKS, BOND_TICKS, FRIEND_TICKS, RANCH_TURN_MS, barnOf, decorOf, earnedExtras, eggFound, favoriteSpot, favoriteWhere, flies, nextOutOf, nightOwl, ranchNow, wakeAt, ranchSpots, ranchStamps, stepRanch, visitorComes, standable, zoneAt } from './ranch.js'
+import { BERRY_EVERY_TICKS, BOND_TICKS, FRIEND_TICKS, RANCH_TURN_MS, ranchLight, trainerGone, trainerVisit, barnOf, decorOf, earnedExtras, eggFound, favoriteSpot, favoriteWhere, flies, nextOutOf, nightOwl, ranchNow, wakeAt, ranchSpots, ranchStamps, stepRanch, visitorComes, standable, zoneAt } from './ranch.js'
 import { COLORS } from './sprites.js'
 import { BERRIES } from './art.js'
 import { favoriteBerryOf } from './records.js'
@@ -16,6 +16,8 @@ import { flushToasts } from './play/toasts.js'
 import { journalSettled } from './play/journaling.js'
 import { FRESH_BIOMES, kindsOf } from './terrain.js'
 import { SPRITES } from './frames.js'
+import { DEFAULT_LOOK, TRAINER_SIZE, trainerStamps } from './trainer-art.js'
+import { CAKE } from './scene.js'
 import { TICK_MS } from './constants.js'
 import { xpAt } from './levels.js'
 
@@ -2713,4 +2715,353 @@ test('the hiders of a game hide only where the one seeking can come to them, the
     }
   }
   expect(checked).toBeGreaterThan(20)
+})
+
+test('by night the fire ones glow, a warm light about them, the others none, and none by day', () => {
+  fresh(['charmander', 'rattata'], { nowMs: MIDNIGHT })
+  inOrder(['charmander', 'rattata'])
+  const charmander = resident('charmander')
+  const circles = (hour: number) => [...(ranchLight(hour, S.ranch.width, S.ranch.height) ?? '').matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)"/g)]
+  const glows = circles(23)
+  expect(glows.length).toBe(2)
+  for (const [, cx, cy] of glows) {
+    expect(Number(cx)).toBe(charmander.x + SPRITES.charmander.width / 2)
+    expect(Number(cy) < charmander.y && Number(cy) > charmander.y - SPRITES.charmander.height).toBe(true)
+  }
+  expect(circles(20).length).toBe(0)
+  expect(ranchLight(12, S.ranch.width, S.ranch.height)).toBeNull()
+  // None with no fire mon out
+  fresh(['squirtle', 'rattata'], { nowMs: MIDNIGHT })
+  expect(circles(23).length).toBe(0)
+})
+
+test('Drowzee and Hypno now and then swing a pendulum before one standing near, which sways and drops off to sleep as it ends', () => {
+  fresh(['drowzee', 'rattata'])
+  inOrder(['drowzee', 'rattata'])
+  S.ranch.berryTick = 1e9
+  const [drowzee, rattata] = ['drowzee', 'rattata'].map(resident)
+  Object.assign(drowzee, { x: 20, y: 70, mood: 'nap', until: 0 })
+  Object.assign(rattata, { x: 60, y: 70 })
+  S.tick = 8
+  // A roll past the odds of teleporting, then one under those of the pendulum
+  stepRanch(12, rolls(0.9, 0.1))
+  expect(drowzee).toMatchObject({ doing: 'hypno', with: 'rattata', mood: 'walk' })
+  Object.assign(drowzee, { x: drowzee.target.x, y: drowzee.target.y })
+  S.tick = 12
+  stepRanch(12, seeded(2))
+  expect(rattata).toMatchObject({ doing: 'entranced', with: 'drowzee', meetWith: 'drowzee' })
+  S.tick = 20
+  expect(stampsLike(['oo', 'oo']).length).toBe(1)
+  expect(stampsLike(['.ss', 's.s', 'ss.']).length).toBe(1)
+  expect(new Set(Array.from({ length: 20 }, (_, t) => ((S.tick = 20 + t), stampOf('rattata').x))).size).toBe(2)
+  S.tick = rattata.until
+  stepRanch(12, seeded(2))
+  expect(rattata).toMatchObject({ mood: 'nap', doing: null })
+})
+
+test('the water ones standing about now and then blow bubbles, rising and popping, one close by hopping after them', () => {
+  fresh(['squirtle', 'rattata'])
+  inOrder(['squirtle', 'rattata'])
+  const [squirtle, rattata] = ['squirtle', 'rattata'].map(resident)
+  Object.assign(squirtle, { x: 40, y: 70 })
+  Object.assign(rattata, { x: 40 + SPRITES.squirtle.width + 4, y: 70 })
+  const bubbles = Array.from({ length: 500 }, (_, t) => ((S.tick = t), stampsLike(['.b.', 'b.b', '.b.']).filter((b: any) => b.colors.b === 0xa8e0ff).length))
+  expect(bubbles.filter((n) => n > 0).length).toBeGreaterThan(30)
+  expect(bubbles.filter((n) => n > 0).length).toBeLessThan(70)
+  const when = bubbles.findIndex((n) => n > 0)
+  expect(new Set(Array.from({ length: 10 }, (_, t) => ((S.tick = when + t), feetOf('rattata')))).size).toBe(2)
+  const quiet = bubbles.findIndex((n, t) => t > when + 100 && n === 0)
+  expect(new Set(Array.from({ length: 10 }, (_, t) => ((S.tick = quiet + t), feetOf('rattata')))).size).toBe(1)
+  // None from one at something of its own
+  squirtle.doing = 'bask'
+  expect(Array.from({ length: 500 }, (_, t) => ((S.tick = t), stampsLike(['.b.', 'b.b', '.b.']).length)).every((n) => n === 0)).toBe(true)
+})
+
+test('a water mon now and then squirts a fire friend near, steam rising off it, the two glad of it as it ends', () => {
+  const squirting = (pals: Record<string, number>) => {
+    fresh(['squirtle', 'charmander', 'rattata'], { ranchPals: pals })
+    inOrder(['squirtle', 'charmander', 'rattata'])
+    S.ranch.berryTick = 1e9
+    Object.assign(resident('squirtle'), { x: 20, y: 70, mood: 'nap', until: 0 })
+    Object.assign(resident('charmander'), { x: 60, y: 70 })
+    S.tick = 8
+    // A roll past the odds of its chore, then under those of squirting
+    stepRanch(12, rolls(0.9, 0.1))
+    return resident('squirtle')
+  }
+  expect(squirting({}).doing ?? null).not.toBe('squirt')
+  const squirtle = squirting({ [palKey('squirtle', 'charmander')]: PAL_MOMENTS })
+  const charmander = resident('charmander')
+  expect(squirtle).toMatchObject({ doing: 'squirt', with: 'charmander' })
+  Object.assign(squirtle, { x: squirtle.target.x, y: squirtle.target.y })
+  S.tick = 12
+  stepRanch(12, seeded(2))
+  expect(charmander).toMatchObject({ doing: 'steamed', with: 'squirtle' })
+  S.tick = 20
+  const drops = ranchStamps().filter((d: any) => d.rows.join() === 'd' && d.colors.d === 0x5ab4ff)
+  expect(drops.length).toBe(3)
+  for (const d of drops) expect(d.x >= squirtle.x && d.x <= charmander.x + SPRITES.charmander.width).toBe(true)
+  expect(stampsLike(['.s.', 's.s']).filter((puff: any) => puff.colors.s === 0xd0d0d8).length).toBe(2)
+  expect(stampsLike(HEART_ROWS).length).toBe(0)
+  S.tick = squirtle.until - 10
+  expect(stampsLike(HEART_ROWS).length).toBe(2)
+})
+
+test('a Nidoran pair keeps together: one walking off, the other follows it, a heart rising between them now and then', () => {
+  fresh(['nidoran_male', 'nidoran_female', 'rattata'])
+  inOrder(['nidoran_male', 'nidoran_female', 'rattata'])
+  S.ranch.berryTick = 1e9
+  const [male, female] = ['nidoran_male', 'nidoran_female'].map(resident)
+  Object.assign(male, { x: 40, y: 70, until: 0 })
+  Object.assign(female, { x: 40 + SPRITES.nidoran_male.width + 4, y: 70 })
+  const hearts = Array.from({ length: 300 }, (_, t) => ((S.tick = 1000 + t), stampsLike(HEART_ROWS).length))
+  expect(hearts.filter((n) => n === 1).length).toBe(50)
+  expect(hearts.every((n) => n <= 1)).toBe(true)
+  S.tick = 8
+  // Rolls past a game and a friend, under its favorite spot and the other following
+  stepRanch(12, () => 0.3)
+  expect(female).toMatchObject({ doing: 'follow', with: 'nidoran_male' })
+  // None with another, no Nidoran
+  fresh(['nidoran_male', 'rattata', 'eevee'])
+  inOrder(['nidoran_male', 'rattata', 'eevee'])
+  Object.assign(resident('nidoran_male'), { x: 40, y: 70, until: 0 })
+  Object.assign(resident('rattata'), { x: 70, y: 70 })
+  S.tick = 8
+  stepRanch(12, () => 0.3)
+  expect(resident('rattata').doing ?? null).toBeNull()
+})
+
+test('Drowzee and Hypno now and then walk in their sleep of a night, eyes shut, a little way from their beds and back', () => {
+  fresh(['drowzee', 'rattata'], { nowMs: MIDNIGHT })
+  inOrder(['drowzee', 'rattata'])
+  const drowzee = resident('drowzee')
+  const bed = { x: drowzee.x, y: drowzee.y }
+  Object.assign(drowzee, { mood: 'nap', toBed: true, until: 0, target: bed })
+  let k = 0
+  while (drowzee.doing !== 'sleepwalk' && k++ < 2400) {
+    S.tick++
+    stepRanch(23, () => 0.1)
+  }
+  expect(drowzee).toMatchObject({ doing: 'sleepwalk', mood: 'walk', toBed: true })
+  expect(drowzee.target).not.toEqual(bed)
+  const away = { ...drowzee.target }
+  S.tick += 4 - (S.tick % 4)
+  stepRanch(23, seeded(2))
+  const near = (one: any) => one.x >= drowzee.x - 4 && one.x <= drowzee.x + SPRITES.drowzee.width + 4
+  expect(stampsLike(['zzz', '..z', '.z.', 'zzz']).filter(near).length + ranchStamps().filter((z: any) => z.rows.length === 6 && z.rows[0] === '.ooooo.' && near(z)).length).toBe(1)
+  k = 0
+  while ((drowzee.doing || drowzee.mood !== 'nap') && k++ < 4000) {
+    S.tick++
+    stepRanch(23, seeded(2))
+  }
+  expect(drowzee).toMatchObject({ mood: 'nap', toBed: true, doing: null })
+  // Back where it sleeps, not where it walked to
+  expect({ x: drowzee.x, y: drowzee.y }).not.toEqual(away)
+  // Not another kind
+  fresh(['rattata', 'eevee'], { nowMs: MIDNIGHT })
+  inOrder(['rattata', 'eevee'])
+  Object.assign(resident('rattata'), { x: 60, y: 70, target: { x: 60, y: 70 }, mood: 'nap', toBed: true, until: 0 })
+  let walked = false
+  for (let t = 0; t <= 2400; t++) {
+    S.tick++
+    stepRanch(23, () => 0.1)
+    walked ||= resident('rattata').doing === 'sleepwalk'
+  }
+  expect(walked).toBe(false)
+})
+
+test('your trainer drops by now and then in your look, the mons gathering round it glad of it, then off it goes', () => {
+  fresh(['rattata', 'ekans', 'eevee'])
+  inOrder(['rattata', 'ekans', 'eevee'])
+  S.ranch.berryTick = 1e9
+  let m = 0
+  while (!S.ranch.trainer && m++ < 2000) {
+    S.nowMs = NOON + m * 60000
+    if (new Date(S.nowMs).getHours() >= 21 || new Date(S.nowMs).getHours() < 7) continue
+    trainerVisit(S.ranch, DEFAULT_LOOK)
+  }
+  const t = S.ranch.trainer
+  expect(t).toBeTruthy()
+  expect([-TRAINER_SIZE[0], S.ranch.width]).toContain(t.x)
+  const look = trainerStamps(DEFAULT_LOOK, 'small', 0, 0)[0].rows.join('|')
+  expect(ranchStamps().some((one: any) => one.rows.join('|') === look)).toBe(true)
+  let k = 0
+  while (t.mood !== 'stand' && k++ < 4000) {
+    S.tick++
+    stepRanch(12, seeded(2))
+  }
+  expect(t.mood).toBe('stand')
+  const gathered = S.ranch.residents.filter((r: any) => r.doing === 'trainer')
+  expect(gathered.length).toBe(3)
+  k = 0
+  while (gathered.some((r: any) => r.mood !== 'stand') && t.mood === 'stand' && k++ < 4000) {
+    S.tick++
+    stepRanch(12, seeded(2))
+  }
+  S.tick += 60 - (S.tick % 60)
+  expect(stampsLike(HEART_ROWS).length).toBe(3)
+  // Its while over, off it goes, the mons about their day
+  S.tick = t.until
+  stepRanch(12, seeded(2))
+  expect(t.mood).toBe('leave')
+  expect(gathered.some((r: any) => r.doing === 'trainer')).toBe(false)
+  k = 0
+  while (S.ranch.trainer && k++ < 4000) {
+    S.tick++
+    stepRanch(12, seeded(2))
+  }
+  expect(S.ranch.trainer).toBeNull()
+  // None at night, and gone with the tab
+  fresh(['rattata', 'ekans'], { nowMs: MIDNIGHT })
+  for (let n = 0; n < 300; n++) {
+    S.nowMs = MIDNIGHT + n * 60000
+    trainerVisit(S.ranch, DEFAULT_LOOK)
+  }
+  expect(S.ranch.trainer ?? null).toBeNull()
+  fresh(['rattata', 'ekans'])
+  S.ranch.trainer = { ...t, mood: 'stand', x: 40, until: Infinity }
+  resident('rattata').doing = 'trainer'
+  trainerGone(S.ranch)
+  expect([S.ranch.trainer, resident('rattata').doing]).toEqual([null, null])
+})
+
+test('on your birthday a cake stands on the meadow, confetti falls, and the mons now and then party round it', () => {
+  fresh(['rattata', 'ekans'], { birthday: [11, 20], eventsOn: true })
+  inOrder(['rattata', 'ekans'])
+  S.ranch.berryTick = 1e9
+  const cakes = () => stampsLike(CAKE).length
+  expect(cakes()).toBe(1)
+  S.ranchCheer = null
+  S.tick = 8
+  const rattata = resident('rattata')
+  Object.assign(rattata, { mood: 'nap', until: 0 })
+  stepRanch(12, () => 0.1)
+  expect(S.ranchCheer).toMatchObject({ start: 8 })
+  expect(rattata.doing).toBe('party')
+  Object.assign(rattata, { x: rattata.target.x, y: rattata.target.y })
+  S.tick = 12
+  stepRanch(12, seeded(2))
+  expect(rattata).toMatchObject({ mood: 'stand', doing: 'party' })
+  expect(new Set(Array.from({ length: 16 }, (_, t) => ((S.tick = 20 + t), feetOf('rattata')))).size).toBe(2)
+  // Not the day before, though its party's on, nor with the events off
+  fresh(['rattata', 'ekans'], { birthday: [11, 21] })
+  expect(cakes()).toBe(0)
+  fresh(['rattata', 'ekans'], { birthday: [11, 20], eventsOn: false })
+  expect(cakes()).toBe(0)
+  Object.assign(S, { birthday: null, eventsOn: true })
+})
+
+test('the calendar dresses the Ranch: its things on the meadow, its hat on each mon, its motes, and the fireworks at midnight waking the sleepers', () => {
+  const HALLOWEEN = new Date(2026, 9, 28, 12).getTime()
+  fresh(['rattata', 'ekans'], { nowMs: HALLOWEEN, eventsOn: true, birthday: null })
+  inOrder(['rattata', 'ekans'])
+  const witchHat = ['....k..', '...kk..', '..kkk..', '.kpppk.', 'kkkkkkk']
+  expect(stampsLike(witchHat).length).toBe(2)
+  const pumpkins = ranchStamps().filter((one: any) => one.colors.o === 0xf08a2a && one.rows.length >= 4)
+  expect(pumpkins.length).toBeGreaterThan(0)
+  expect(Array.from({ length: 60 }, (_, t) => ((S.tick = t), stampsLike(['w', 'l']).length)).some((n) => n > 0)).toBe(true)
+  // The hat over the head, drawn in front of it
+  const all = ranchStamps()
+  const body = all.find((one: any) => one.colors === COLORS.rattata.default)
+  const hat = all.find((one: any) => one.rows.join() === witchHat.join() && one.x >= body.x && one.x < body.x + body.rows[0].length)
+  expect(all.indexOf(hat)).toBeLessThan(all.indexOf(body))
+  expect(hat.y + hat.rows.length - 1).toBe(body.y + body.rows.findIndex((row: string) => /[^.]/.test(row)))
+  // None with the events off
+  fresh(['rattata', 'ekans'], { nowMs: HALLOWEEN, eventsOn: false })
+  expect(stampsLike(witchHat).length).toBe(0)
+  // Programmers' Day's bits falling down the meadow
+  fresh(['rattata'], { nowMs: new Date(2026, 8, 13, 12).getTime(), eventsOn: true })
+  expect(Array.from({ length: 40 }, (_, t) => ((S.tick = t), Math.max(-1, ...stampsLike(['bbb', 'b.b', 'bbb']).map((b: any) => b.y)))).some((y) => y > 5)).toBe(true)
+  // New Year's midnight: the fireworks wake the sleepers, back to sleep after
+  fresh(['rattata', 'ekans'], { nowMs: new Date(2026, 11, 31, 23, 55).getTime(), eventsOn: true })
+  inOrder(['rattata', 'ekans'])
+  for (const r of S.ranch.residents) Object.assign(r, { mood: 'nap', toBed: true, until: Infinity })
+  S.tick = 8
+  stepRanch(23, seeded(2))
+  for (const r of S.ranch.residents) expect(r).toMatchObject({ mood: 'stand', watching: true })
+  expect(Array.from({ length: 16 }, (_, t) => ((S.tick = 8 + t), ranchStamps().filter((f: any) => f.rows.join() === 'f').length)).some((n) => n > 0)).toBe(true)
+  S.nowMs = new Date(2027, 0, 1, 0, 15).getTime()
+  S.tick = 30
+  stepRanch(0, seeded(2))
+  for (const r of S.ranch.residents) expect(r).toMatchObject({ mood: 'nap', watching: false })
+})
+
+test('your trainer stops off the water and what the levels brought, the campfire and the statues too, at any seed', () => {
+  const clear = (box: any, piece: any) => box.right <= piece.left || box.left >= piece.right || box.base <= piece.top || box.top >= piece.base
+  let checked = 0
+  for (let seed = 1; seed <= 12; seed++) {
+    fresh(['rattata', 'ekans'], { ranchSeed: seed, ranchPoints: pointsFor(10) })
+    const { tall, flat, inPond } = decorOf(S.ranch.width, S.ranch.height)
+    const brought = [...tall, ...flat].filter((piece: any) => piece.brought)
+    for (let m = 0; m < 600 && checked < seed * 4; m++) {
+      S.nowMs = NOON + m * 60000
+      S.ranch.trainer = null
+      trainerVisit(S.ranch, DEFAULT_LOOK)
+      const spot = S.ranch.trainer?.target
+      if (!spot) continue
+      const box = { left: spot.x, right: spot.x + TRAINER_SIZE[0], top: spot.y - TRAINER_SIZE[1], base: spot.y }
+      for (const piece of brought) expect(clear(box, piece)).toBe(true)
+      expect(inPond(spot.x + TRAINER_SIZE[0] / 2, spot.y)).toBeGreaterThan(1.2)
+      checked++
+    }
+  }
+  expect(checked).toBeGreaterThan(30)
+})
+
+test('a Nidoran mate follows at the end of the line its partner leads, not on top of one of its family', () => {
+  fresh(['nidoking', 'nidorino', 'nidoqueen', 'rattata'])
+  inOrder(['nidoking', 'nidorino', 'nidoqueen', 'rattata'])
+  S.ranch.berryTick = 1e9
+  const [nidoking, nidorino, nidoqueen] = ['nidoking', 'nidorino', 'nidoqueen'].map(resident)
+  Object.assign(nidoking, { x: 60, y: 70, until: 0 })
+  Object.assign(nidorino, { x: 30, y: 70 })
+  Object.assign(nidoqueen, { x: 95, y: 70 })
+  S.tick = 8
+  // Rolls past a game and a friend, under its favorite spot, its family following, and its mate
+  stepRanch(12, () => 0.3)
+  expect(nidorino).toMatchObject({ doing: 'follow', with: 'nidoking' })
+  expect(nidoqueen).toMatchObject({ doing: 'follow', with: 'nidorino' })
+})
+
+test('one still walking in its sleep as day comes wakes from it, about its day, not back to its bed', () => {
+  fresh(['hypno', 'rattata'])
+  inOrder(['hypno', 'rattata'])
+  const hypno = resident('hypno')
+  Object.assign(hypno, { x: 40, y: 70, mood: 'walk', toBed: true, doing: 'sleepwalk', doingAt: null, target: { x: 60, y: 70 } })
+  S.tick = 4
+  stepRanch(12, seeded(2))
+  expect(hypno).toMatchObject({ toBed: false, doing: null })
+})
+
+test('in the Winter event its things on the meadow keep off the day\'s snowman, at any seed', () => {
+  const clear = (a: any, b: any) => a.right <= b.left || a.left >= b.right || a.base <= b.top || a.top >= b.base
+  const WINTER = new Date(2026, 11, 24, 12).getTime()
+  let checked = 0
+  for (let seed = 1; seed <= 24; seed++) {
+    fresh(['rattata', 'ekans', 'eevee'], { ranchSeed: seed, nowMs: WINTER, eventsOn: true })
+    inOrder(['rattata', 'ekans', 'eevee'])
+    S.ranch.berryTick = 1e9
+    S.rainUntil = 1e12
+    S.tick = 7
+    stepRanch(12, seeded(2))
+    const snowman = S.ranch.snowman
+    if (!snowman || snowman.x === null) continue
+    const man = { left: snowman.x, right: snowman.x + 5, top: snowman.y - 7, base: snowman.y }
+    const props = ranchStamps().filter((one: any) => one.colors.t === 0x2e7d32 || one.colors.r === 0xd83a3a || one.colors.k === 0x2a2a3a)
+    for (const prop of props) expect(clear(man, { left: prop.x, right: prop.x + prop.rows[0].length, top: prop.y, base: prop.y + prop.rows.length })).toBe(true)
+    checked += props.length
+  }
+  expect(checked).toBeGreaterThan(20)
+})
+
+test('no wild mon drops by while your trainer is on the meadow', async () => {
+  fresh(['pidgey'], { openTabs: new Set(['ranch']), ranchDrawnAt: 0 })
+  const { $ } = store()
+  S.ranch.saving = true
+  S.ranch.trainer = { x: 40, y: 60, target: { x: 40, y: 60 }, from: -12, mood: 'stand', wide: 12, look: DEFAULT_LOOK, until: Infinity }
+  S.tick = MINUTE_TICKS
+  stepRanchTab($, () => 0)
+  await settled()
+  expect(S.ranch.visitor ?? null).toBeNull()
+  S.openTabs = new Set()
 })

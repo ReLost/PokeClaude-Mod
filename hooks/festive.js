@@ -125,6 +125,9 @@ const DRESS = {
 }
 
 const dressOf = (ms) => DRESS[activeEvent(ms)?.name] ?? null
+// The same for the Ranch, which lays the event's things and motes over its meadow and its hat on
+// each mon
+export const eventDress = dressOf
 
 // The things on the ground, mixed, never the same twice running, some mirrored, with 8 to 17
 // columns between, all of each short of upTo, laid out by the day and salt, so a row holds

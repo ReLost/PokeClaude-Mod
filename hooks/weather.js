@@ -58,16 +58,17 @@ export function skyStamps(columns, ms, tick, withMoon = true, sky = skyOf(ms)) {
 }
 
 // Programmers' Day's bits: a zero or a one falling down each of a few columns of the sky, each
-// column at its own pace, the digit turning over with each fall
+// column at its own pace, the digit turning over with each fall, BIT_FALL_ROWS down or as far as
+// asked, as the Ranch's whole meadow
 const BITS = [['bbb', 'b.b', 'bbb'], ['bb.', '.b.', 'bbb']]
 const BIT_COLUMNS = [0.08, 0.27, 0.46, 0.65, 0.84]
 const BIT_FALL_ROWS = 5
 const BIT_COLOR = 0x5ee08a
-function bitStamps(columns, tick) {
+export function bitStamps(columns, tick, fallRows = BIT_FALL_ROWS) {
   return BIT_COLUMNS.map((x, k) => {
     const fallen = Math.floor(tick / (3 + (k % 3))) + k * 7
-    const digit = BITS[(Math.floor(fallen / BIT_FALL_ROWS) + k) % 2]
-    return stamp(at(x, columns, 3), fallen % BIT_FALL_ROWS, digit, { b: BIT_COLOR })
+    const digit = BITS[(Math.floor(fallen / fallRows) + k) % 2]
+    return stamp(at(x, columns, 3), fallen % fallRows, digit, { b: BIT_COLOR })
   })
 }
 
@@ -95,7 +96,7 @@ export function fireworksNow(ms) {
 // Fireworks for a celebration, as becoming Champion, whatever the sky and the weather
 export const celebrationStamps = (columns, tick) => (S.tick < S.celebrateUntil ? fireworkStamps(columns, tick) : [])
 
-function fireworkStamps(columns, tick) {
+export function fireworkStamps(columns, tick) {
   const n = Math.floor(tick / FIREWORK_TICKS)
   const age = tick % FIREWORK_TICKS
   const x = 3 + ((n * 37) % Math.max(1, columns - 6))

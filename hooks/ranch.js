@@ -29,7 +29,10 @@ import { S } from './state.js'
 import { firstForm, stagesUnder, stepTrail, trailStamps } from './trail.js'
 import { ringRow, teleported, TELEPORT_TICKS } from './teleport.js'
 import { isFainted, isGone, isHealing } from './status.js'
-import { fadeOrder, teamVisit } from './scene.js'
+import { CAKE, CAKE_COLORS, fadeOrder, teamVisit } from './scene.js'
+import { eventDress, hatStamps } from './festive.js'
+import { activeEvent } from './events.js'
+import { TRAINER_SIZE, trainerStamps } from './trainer-art.js'
 import { gagOf, TEAM_STAY } from './teamgags.js'
 import { isOpen } from './trainerlevel.js'
 import { RANCH_LEVEL_MOST, RANCH_POINTS, ranchLevel, ranchPerks } from './ranchlevel.js'
@@ -37,7 +40,7 @@ import { GYMS } from './gyms.js'
 import { biomeOfKind, FRESH_BIOMES, terrainFrom, terrainNow } from './terrain.js'
 import { favoriteBerryOf } from './records.js'
 import { BERRY_SOONER, campfireSize, FIND_MORE, friendsOf, JOB_SIGNS, jobOf, jobsOut, PAL_MOMENTS, palKey } from './ranchlife.js'
-import { heatStamps, isRaining, isSnowing, rainbowStamps, rainStamps } from './weather.js'
+import { bitStamps, fireworksNow, fireworkStamps, heatStamps, isRaining, isSnowing, rainbowStamps, rainStamps } from './weather.js'
 import { MON_TYPES } from './types.js'
 
 // The Ranch opens with the Box and RANCH_SPECIES species caught, a goal of its own past the Box;
@@ -437,6 +440,7 @@ function resized(ranch, width, height) {
     Object.assign(r, { x: Math.round(r.x * sx), y: Math.round(r.y * sy), target: moved(r.target), trail: [], trailX: null, atFire: false, chore: false, working: false, doing: null, greet: false, building: false })
   }
   ranch.berry = moved(ranch.berry)
+  ranch.trainer = null
   if (ranch.snowman?.x != null) ranch.snowman = moved(ranch.snowman)
   // A visitor too, its side the new one, one leaving heading for it
   const v = ranch.visitor
@@ -658,6 +662,13 @@ export function stepRanch(hour, random = Math.random, rewards = true, seen = rew
   const out = ranch.residents.filter((r) => r.mood !== 'leave')
   if (rewards && (!night || (seen && jobs.has('warm'))) && S.tick % FRIEND_TICKS === 0 && out.length > 0) ranch.events.push({ kind: 'friend', names: out.map((r) => r.name), amount: 1, time: true })
   stepVisitor(ranch, night, random)
+  stepTrainer(ranch, night)
+  // Your birthday's confetti as the meadow is first seen that day
+  const today = new Date(S.nowMs).toDateString()
+  if (seen && birthdayToday() && ranch.cheeredOn !== today) {
+    ranch.cheeredOn = today
+    S.ranchCheer = { start: S.tick, until: S.tick + BIRTHDAY_CHEER }
+  }
   if (isRaining() && !isSnowing(S.nowMs)) ranch.wetUntil = S.tick + PUDDLE_TICKS
   shakeOffRain(ranch)
   splashed(ranch)
@@ -667,6 +678,7 @@ export function stepRanch(hour, random = Math.random, rewards = true, seen = rew
   lullabyStep(ranch, evening)
   scribbleStep(ranch)
   seekStep(ranch, night)
+  const fireworks = ranchFireworks()
   for (const r of [...ranch.residents]) {
     if (r.target === null) r.target = spotFor(r.name, random)
     if (flies(r.name)) flyHeight(r)
@@ -682,13 +694,21 @@ export function stepRanch(hour, random = Math.random, rewards = true, seen = rew
     }
     if (night && !owl && !r.toBed && r.mood !== 'leave' && !outOfSight(r)) Object.assign(r, { mood: 'walk', target: bedFor(r), toBed: true, berry: false, gagNext: false, atFire: false, chore: false, working: false, doing: null, greet: false, building: false })
     if (night && owl && r.atFire) Object.assign(r, { atFire: false, until: S.tick })
+    // Drowzee and Hypno now and then walk in their sleep
+    if (night && r.toBed && r.mood === 'nap' && !r.doing && SLEEPWALKERS.includes(dexKey(r.name)) && (S.tick + idOf(r.name) * 31) % SLEEPWALK_EVERY === 0 && random() < SLEEPWALK_ODDS) {
+      const spot = sleepwalkTo(r, random)
+      if (spot) goDo(r, 'sleepwalk', spot)
+    }
+    // New Year's fireworks at midnight wake the sleepers, who watch them till they're over
+    if (fireworks && r.toBed && r.mood === 'nap') Object.assign(r, { mood: 'stand', watching: true, until: Infinity, alertUntil: S.tick + ALERT_TICKS })
+    if (!fireworks && r.watching) Object.assign(r, { watching: false, ...(r.mood === 'stand' ? { mood: 'nap', until: S.tick + between(NAP_TICKS, random) } : {}) })
     // The evening come, each at its time goes to the campfire and stays there till bed; the fire
     // out meanwhile, it goes about its evening
     if (evening && !r.atFire && !r.toBed && !r.berry && !['leave', 'eat', 'gag'].includes(r.mood) && !outOfSight(r) && S.nowMs >= (evening.times[r.name] ?? Infinity) && evening.spots[r.name]) {
       Object.assign(r, { mood: 'walk', target: evening.spots[r.name], atFire: true, gagNext: false, chore: false, working: false, doing: null, greet: false })
     }
     if (!evening && !night && r.atFire) Object.assign(r, { atFire: false, until: S.tick })
-    if (!night && !earlyToBed(r, hour) && r.toBed && r.mood === 'walk') Object.assign(r, { target: spotFor(r.name, random), toBed: false })
+    if (!night && !earlyToBed(r, hour) && r.toBed && r.mood === 'walk') Object.assign(r, { target: spotFor(r.name, random), toBed: false, doing: null })
     // A game of tag over as its time is up, or as either is called off to something else
     if (r.tag) {
       const other = ranch.residents.find((o) => o.name === r.tag.with && o.tag?.with === r.name)
@@ -718,8 +738,9 @@ export function stepRanch(hour, random = Math.random, rewards = true, seen = rew
       }
       if (r.doing === 'follow') followOn(r)
       if (r.x !== r.target.x || r.y !== r.target.y) {
-        // To its favorite berry it runs, twice as fast, as one off to hide or to share a berry
-        walkOn(r, (r.berry && r.lovesBerry) || r.doing === 'hide' || r.doing === 'share' ? 2 : 1)
+        // To its favorite berry it runs, twice as fast, as one off to hide, to share a berry, or to
+        // your trainer
+        walkOn(r, (r.berry && r.lovesBerry) || ['hide', 'share', 'trainer'].includes(r.doing) ? 2 : 1)
         continue
       }
       if (r.mood === 'leave') {
@@ -744,6 +765,14 @@ export function stepRanch(hour, random = Math.random, rewards = true, seen = rew
         const sharer = ranch.residents.find((o) => o.doing === 'share' && o.with === r.name && o.mood === 'stand')
         if (sharer) shareBerry(ranch, sharer, rewards ? perks.berryFriendship : 0)
         continue
+      }
+      // Walking in its sleep: there, it turns back for its bed; back, it sleeps on there
+      if (r.doing === 'sleepwalk') {
+        if (r.doingAt === null) {
+          Object.assign(r, { doingAt: S.tick, target: bedFor(r) })
+          continue
+        }
+        r.doing = null
       }
       // At its bed it sleeps till morning; beside the mon it came to, it plays its gag
       if (r.toBed) {
@@ -781,8 +810,8 @@ export function stepRanch(hour, random = Math.random, rewards = true, seen = rew
         shareArrive(ranch, r, rewards ? perks.berryFriendship : 0)
         continue
       }
-      if (r.doing === 'spar') {
-        sparWith(ranch, r, random)
+      if (PAIRED[r.doing]) {
+        pairUp(ranch, r, random)
         continue
       }
       if (DOINGS[r.doing]) {
@@ -803,9 +832,9 @@ export function stepRanch(hour, random = Math.random, rewards = true, seen = rew
       continue
     }
     if (S.tick < r.until || (night && r.mood === 'nap' && !owl)) continue
-    // Woken with a start, it drops off again
-    if (r.startled) {
-      Object.assign(r, { mood: 'nap', startled: false, until: S.tick + between(NAP_TICKS, random) })
+    // Woken with a start, it drops off again, as one Drowzee or Hypno put to sleep does
+    if (r.startled || r.doing === 'entranced') {
+      Object.assign(r, { mood: 'nap', startled: false, doing: null, until: S.tick + between(NAP_TICKS, random) })
       continue
     }
     // Morning come, each sleeper wakes at a time of its own, the sleepyheads last, and stretches,
@@ -848,6 +877,8 @@ export function stepRanch(hour, random = Math.random, rewards = true, seen = rew
       Object.assign(r, { mood: 'walk', target, chore: true, choreAt: at })
       continue
     }
+    // On your birthday now and then to the cake
+    if (!night && !isRaining() && birthdayToday() && random() < PARTY_ODDS && goParty(ranch, r)) continue
     if (wayOfItsKind(ranch, r, night, random)) continue
     // A friend out is sought first, now and then to play tag with, one standing near in its zone
     const friends = friendsOf(r.name).map((name) => othersOf(r).find((o) => o.name === name)).filter(Boolean)
@@ -862,7 +893,7 @@ export function stepRanch(hour, random = Math.random, rewards = true, seen = rew
     const by = friend && besideRight(r, friend)
     // Else now and then to its favorite spot
     Object.assign(r, { mood: 'walk', target: by && standable(r.name, by) ? by : random() < FAVORITE_ODDS ? favoriteSpot(r.name) : spotFor(r.name, random) })
-    callFamily(r, random)
+    callMate(r, callFamily(r, random), random)
   }
   // A mighty mon's trail behind it on the grass, and paw prints in the snow
   for (const r of ranch.residents) {
@@ -884,8 +915,12 @@ function residentRows(r) {
   const name = copyOf(r) ?? r.name
   const variant = r.visitor || copyOf(r) ? 'default' : variantOf(r.name)
   const sheet = SPRITES[name].variants[variant]
-  // Its eyes shut asleep, as basking in the sun or counting in a game
+  // Its eyes shut asleep, as basking in the sun or counting in a game; walking in its sleep, so
   if (r.mood === 'nap' || doingNow(r, 'bask') || doingNow(r, 'count')) return { rows: sleepingFrame(name, 'idle', variant), variant }
+  if (r.doing === 'sleepwalk' && r.mood === 'walk') {
+    const rows = sleepingFrame(name, 'walk', variant)
+    return { rows: r.dir < 0 ? mirrored(rows) : rows, variant }
+  }
   const elapsed = (S.tick - r.since) * TICK_MS
   if (r.mood === 'walk' || r.mood === 'leave') {
     const rows = frameAt(sheet.walk, elapsed)
@@ -920,6 +955,8 @@ function residentStamps(r, x, ground, target) {
   if (!r.visitor && leaping(r)) lift += Math.round(LEAP_HIGH * Math.sin((Math.PI * leapAt(r)) / LEAP_TICKS))
   if (r.startled && r.until - S.tick > STARTLE_TICKS - 6) lift += 2
   lift += doingLift(r)
+  // One standing by a water mon blowing bubbles hops after them
+  if (!r.visitor && r.mood === 'stand' && !busy(r) && S.tick % 10 < 3 && S.ranch.residents.some((o) => o !== r && blowing(o) && gapOf(o, r) <= BUBBLE_REACH && Math.abs(o.y - r.y) <= 6)) lift += 1
   const stamps = []
   if (r.mood === 'gag' && target) {
     const gag = teamVisit({ mon: r.name, variant, stop: x, gag: gagOf(r.name) }, ground / 2, S.tick - r.gagStart, target)
@@ -945,6 +982,8 @@ function residentStamps(r, x, ground, target) {
   // Shaking the drops off, from side to side
   const shaking = r.shakeUntil > S.tick
   if (shaking) x += S.tick % 4 < 2 ? 1 : -1
+  // The event's hat, on a face where it is
+  if (!r.visitor && !outOfSight(r) && !hanging(r)) stamps.push(...hatOn(rows, x, top))
   // Scribbled on by Jigglypuff, over its face, none while it fades, teleports, or hangs upside down
   if (scribbledNow(r) && !outOfSight(r) && !hanging(r)) stamps.push(scribbleStamp(rows, colors, x, top))
   // Teleporting, the ring of light passing over it
@@ -957,12 +996,13 @@ function residentStamps(r, x, ground, target) {
   if (r.atFire && r.mood === 'stand' && !r.visitor) stamps.push(...songStamps(r, x, top, rows[0].length))
   if (r.doing === 'scribble' && !r.visitor) stamps.push(...crossStamps(r, x, top, rows[0].length))
   if (working) stamps.push(...choreStamps(working, { x, top, wide: rows[0].length, ground }, r.choreAt))
-  if (!r.visitor) stamps.push(...doingStamps(r, { x, top, wide: rows[0].length, ground }))
+  if (!r.visitor) stamps.push(...doingStamps(r, { x, top, wide: rows[0].length, ground }), ...mateStamps(r, { x, top, wide: rows[0].length }))
+  if (blowing(r)) stamps.push(...bubbleStamps(r, { x, top, wide: rows[0].length }))
   // Splashing through the puddles
   if (playing && r.mood === 'walk' && S.tick % SPLASH_TICKS < 3) stamps.push(stamp(x - 1, ground - 1, ['s' + '.'.repeat(rows[0].length) + 's'], { s: SPLASH }))
   // Snorlax across the path snores, a big z over it
   if (snoring(r)) stamps.push(stamp(x + rows[0].length - 3, Math.max(0, top - 6 - (Math.floor(S.tick / 20) % 3)), SNORE, { z: ZED_COLORS[theme()] }))
-  else if (r.mood === 'nap') stamps.push(...(dreamStamps(r, x + rows[0].length - 2, top) ?? [stamp(x + rows[0].length - 2, Math.max(0, top - 5 - (Math.floor(S.tick / 20) % 3)), ZED, { z: ZED_COLORS[theme()] })]))
+  else if (r.mood === 'nap' || r.doing === 'sleepwalk') stamps.push(...(dreamStamps(r, x + rows[0].length - 2, top) ?? [stamp(x + rows[0].length - 2, Math.max(0, top - 5 - (Math.floor(S.tick / 20) % 3)), ZED, { z: ZED_COLORS[theme()] })]))
   if (r.yawnUntil > S.tick) stamps.push(stamp(x + rows[0].length - 1, Math.max(0, top - 4), YAWN, { z: ZED_COLORS[theme()] }))
   if (r.heartUntil > S.tick) stamps.push(stamp(x + Math.floor(rows[0].length / 2) - 1, Math.max(0, top - 4), HEART, { h: HEART_COLORS[theme()] }))
   // At its chore, standing, its sign over it now and then
@@ -1060,14 +1100,16 @@ function walkOn(r, pace) {
 }
 // One asleep across the path that a mon would step into, its feet within a few rows of its depth
 const lyingIn = (r, x, y) => S.ranch.residents.find((o) => o !== r && doingNow(o, 'path') && o.mood === 'nap' && Math.abs(o.y - y) <= 3 && acrossOf(r, x, o))
+// How wide one walking is: a mon its sprite, your trainer its own
+const wideOf = (r) => r.wide ?? widthOf(r.name)
 // Whether a mon at column x is across from another, the two overlapping side to side
-const acrossOf = (r, x, o) => x < o.x + widthOf(o.name) && x + widthOf(r.name) > o.x
+const acrossOf = (r, x, o) => x < o.x + widthOf(o.name) && x + wideOf(r) > o.x
 // A step round one lying in a mon's way: going to its other side in depth, out past its nearer end
 // and then on past it; else further off in depth on the side it's on, along it till it's by
 function roundStep(r, lying) {
   const side = Math.sign(r.y - lying.y)
   const crossing = Math.abs(r.target.y - lying.y) > 3 && side !== Math.sign(r.target.y - lying.y)
-  if (crossing && acrossOf(r, r.x, lying)) r.x += r.x + widthOf(r.name) / 2 < lying.x + widthOf(lying.name) / 2 ? -1 : 1
+  if (crossing && acrossOf(r, r.x, lying)) r.x += r.x + wideOf(r) / 2 < lying.x + widthOf(lying.name) / 2 ? -1 : 1
   else if (crossing) r.y += Math.sign(r.target.y - r.y)
   else {
     const off = side || (r.target.y < lying.y ? -1 : 1)
@@ -1082,6 +1124,9 @@ function lookAt(r) {
   // Its back to the pond fishing, at the tree it trains by
   if (doingNow(r, 'fish')) return r.fishSide > 0 ? r.x - 1 : r.x + widthOf(r.name) + 1
   if (doingNow(r, 'train')) return (r.tree.left + r.tree.right) / 2
+  if (doingNow(r, 'trainer') && S.ranch.trainer) return S.ranch.trainer.x + S.ranch.trainer.wide / 2
+  const cake = doingNow(r, 'party') ? cakeAt(S.ranch) : null
+  if (cake) return cake.x + CAKE[0].length / 2
   const { residents, berry, visitor, width, height } = S.ranch
   const other = S.tick < (r.meetUntil ?? 0) && residents.find((o) => o.name === r.meetWith)
   if (other) return other.x + widthOf(other.name) / 2
@@ -1269,6 +1314,8 @@ function wayOfItsKind(ranch, r, night, random) {
     return true
   }
   if (fights(r.name) && !night && random() < TRAIN_ODDS) return train(r)
+  if (HYPNOTISTS.includes(kind) && !night && random() < HYPNO_ODDS) return pairWith(r, 'hypno', () => true)
+  if (isWaterMon(r.name) && !night && random() < SQUIRT_ODDS && pairWith(r, 'squirt', (o) => friendsOf(r.name).includes(o.name) && isFireMon(o.name))) return true
   if (basks(r.name) && !night && inBaskHours() && random() < BASK_ODDS) {
     Object.assign(r, { mood: 'stand', doing: 'bask', doingAt: S.tick, until: S.tick + between(BASK_TICKS, random) })
     return true
@@ -1442,20 +1489,25 @@ function startSnowman(ranch, day) {
   })
   ranch.snowman = { ...spot, day, start: S.tick }
 }
-function snowmanSpot(ranch, day) {
+const snowmanSpot = (ranch, day) => frontSpot(ranch, 'snowman ' + day, sizeOf(SNOWMAN))
+// A spot on the meadow well in front of the barn for a thing [wide, tall], from a seed of key: out
+// of the water and off what the levels brought and the boxes taken; null for none
+function frontSpot(ranch, key, size, taken = []) {
   const { width, height } = ranch
-  const random = seeded((idOf('snowman ' + day + ' ' + (S.ranchSeed ?? 1)) % 2147483646) + 1)
+  const random = seeded((idOf(key + ' ' + (S.ranchSeed ?? 1)) % 2147483646) + 1)
   const barn = barnOf(width)
   const decor = decorOf(width, height)
-  const wide = SNOWMAN[0].length
+  const [wide] = size
   for (let tries = 0; tries < SNOWMAN_TRIES; tries++) {
     const x = Math.round(random() * (width - wide))
     const y = barn.base + SNOWMAN_FRONT + Math.round(random() * Math.max(0, height - barn.base - SNOWMAN_FRONT))
-    const box = { left: x, right: x + wide, top: y - SNOWMAN.length, base: y }
-    if (y <= height && zoneAt((x + wide / 2) / width, y / height) === 'meadow' && decor.inPond(x + wide / 2, y) >= 1.5 && !onBrought(decor, box, 2)) return { x, y }
+    const box = artBox({ x, y }, size)
+    if (y <= height && zoneAt((x + wide / 2) / width, y / height) === 'meadow' && decor.inPond(x + wide / 2, y) >= 1.5 && !onBrought(decor, box, 2) && !taken.some((other) => overlaps(box, other, 2))) return { x, y }
   }
   return null
 }
+const sizeOf = (art) => [art[0].length, art.length]
+const artBox = (spot, [wide, tall]) => ({ left: spot.x, right: spot.x + wide, top: spot.y - tall, base: spot.y })
 function snowmanStamps() {
   const s = S.ranch.snowman
   if (!s || s.x === null || s.day !== new Date(S.nowMs).toDateString()) return []
@@ -1473,6 +1525,8 @@ const DOINGS = {
   hide: { mood: 'stand', ticks: null },
   seek: { mood: 'stand', ticks: null },
   found: { mood: 'stand', ticks: null },
+  trainer: { mood: 'stand', ticks: null },
+  party: { mood: 'stand', ticks: [400, 800] },
 }
 const doingNow = (r, doing) => r.doing === doing && r.doingAt !== null && r.doingAt !== undefined
 function goDo(r, doing, target, more = {}) {
@@ -1603,18 +1657,12 @@ function fishStamps(r, { x, top, wide, ground }) {
 // leaves falling
 const fights = (name) => firstType(name) === 'Fighting'
 const TRAIN_ODDS = 1 / 3
-const SPAR_REACH = 60
 const SPAR_TICKS = [300, 500]
 const TRAIN_REACH = 80
 const STAR = ['.s.', 'sss', '.s.']
 const STAR_INK = 0xffd23c
 function train(r) {
-  const partner = othersOf(r).find((o) => fights(o.name) && o.mood === 'stand' && !busy(o) && !o.shelter && apart(o, r) <= SPAR_REACH)
-  const spot = partner && besideLeft(r, partner)
-  if (spot && standable(r.name, spot)) {
-    goDo(r, 'spar', spot, { with: partner.name })
-    return true
-  }
+  if (pairWith(r, 'spar', (o) => fights(o.name))) return true
   const { width, height } = S.ranch
   const w = widthOf(r.name)
   const feet = { x: r.x + w / 2, y: r.y }
@@ -1627,22 +1675,6 @@ function train(r) {
     return true
   }
   return false
-}
-// The one a mon spars with, while the two are at it, standing; none once either is called off
-function partnerOf(r) {
-  if (!doingNow(r, 'spar') || r.mood !== 'stand') return null
-  const partner = S.ranch.residents.find((o) => o.name === r.with)
-  return partner && doingNow(partner, 'spar') && partner.mood === 'stand' && partner.with === r.name ? partner : null
-}
-// Beside the one it came to spar with: the two at it, should that one still be up for it
-function sparWith(ranch, r, random) {
-  const partner = ranch.residents.find((o) => o.name === r.with)
-  if (!partner || partner.mood !== 'stand' || busy(partner) || partner.shelter) {
-    Object.assign(r, { mood: 'stand', doing: null, until: S.tick + between(STAND_TICKS, random) })
-    return
-  }
-  const until = S.tick + between(SPAR_TICKS, random)
-  for (const [m, o] of [[r, partner], [partner, r]]) Object.assign(m, { mood: 'stand', doing: 'spar', doingAt: S.tick, with: o.name, until, meetWith: o.name, meetUntil: until })
 }
 
 // The grass ones, Grass first, now and then bask in the sun at midday, their eyes shut, glints of
@@ -1659,19 +1691,21 @@ function inBaskHours() {
 }
 
 // Of one family out, the younger standing near now and then follow the one further evolved in a
-// line as it walks off, each behind the one before it
+// line as it walks off, each behind the one before it; the last in the line, or the one walking
+// off with none behind it
 const FOLLOW_ODDS = 1 / 3
 const FOLLOW_REACH = 60
 const stageOf = (name) => stagesUnder(dexKey(name))
 function callFamily(r, random) {
   const root = firstForm(dexKey(r.name))
   const young = othersOf(r).filter((o) => firstForm(dexKey(o.name)) === root && stageOf(o.name) < stageOf(r.name) && o.mood === 'stand' && !busy(o) && !o.shelter && apart(o, r) <= FOLLOW_REACH)
-  if (young.length === 0 || random() >= FOLLOW_ODDS) return
+  if (young.length === 0 || random() >= FOLLOW_ODDS) return r
   let lead = r
   for (const o of young.toSorted((a, b) => stageOf(b.name) - stageOf(a.name) || apart(a, r) - apart(b, r))) {
     goDo(o, 'follow', behind(o, lead), { with: lead.name })
     lead = o
   }
+  return lead
 }
 // Behind the one it follows, the way that one is going, else the way it last went
 function behind(r, lead) {
@@ -1799,7 +1833,9 @@ function stepPrints(ranch, r) {
 // How much higher a mon at something of its own is drawn this frame: a sparring hop, a found one
 // jumping out, a snorer's breath
 function doingLift(r) {
-  if (partnerOf(r)) return (S.tick + idOf(r.name)) % 12 < 3 ? 1 : 0
+  if (r.doing === 'spar' && partnerOf(r)) return (S.tick + idOf(r.name)) % 12 < 3 ? 1 : 0
+  if (r.doing === 'steamed' && partnerOf(r)) return S.tick % 10 < 2 ? 1 : 0
+  if (doingNow(r, 'party') && r.mood === 'stand') return (S.tick + idOf(r.name)) % 16 < 3 ? 1 : 0
   if (r.doing === 'found' && r.alertUntil - S.tick > ALERT_TICKS - 6) return 2
   if (snoring(r)) return S.tick % 60 < 30 ? 1 : 0
   return 0
@@ -1808,6 +1844,8 @@ function doingLift(r) {
 function doingShift(r) {
   if (doingNow(r, 'train') && S.tick % 12 < 3) return middleOf(r.tree).x > r.x ? 1 : -1
   if (doingNow(r, 'hide') && (S.tick + idOf(r.name) * 13) % PEEK_EVERY < PEEK_TICKS) return idOf(r.name) % 2 === 0 ? PEEK_OUT : -PEEK_OUT
+  // Swaying as Drowzee's or Hypno's pendulum swings
+  if (r.doing === 'entranced' && partnerOf(r)) return Math.floor(S.tick / 10) % 2 === 0 ? 1 : -1
   return 0
 }
 // What shows by a mon at something of its own: Slowpoke's line, a star between two sparring, the
@@ -1829,7 +1867,302 @@ function doingStamps(r, box) {
     const dots = Math.min(3, 1 + Math.floor((S.tick - r.doingAt) / (SEEK_COUNT / 3)))
     return [stamp(x + Math.floor(wide / 2) - 2, Math.max(0, top - 3), ['c.c.c'.slice(0, dots * 2 - 1)], { c: ZED_COLORS[theme()] })]
   }
+  const heart = stamp(x + Math.floor(wide / 2) - 1, Math.max(0, top - 4), HEART, { h: HEART_COLORS[theme()] })
+  if ((doingNow(r, 'trainer') && S.tick % 60 < 30) || (doingNow(r, 'party') && (S.tick + idOf(r.name)) % 80 < 30)) return [heart]
+  const partner = partnerOf(r)
+  if (!partner) return []
+  // Glad of it as their time together ends
+  const glad = r.until - S.tick < GLAD_TICKS && (r.doing === 'squirt' || r.doing === 'steamed') ? [heart] : []
+  const side = partner.x > r.x ? x + wide : x - 3
+  if (r.doing === 'hypno') return pendulumStamps(side, top)
+  if (r.doing === 'entranced') return [stamp(x + Math.floor(wide / 2) - 1, Math.max(0, top - 4), SWIRL, { s: SWIRL_INK })]
+  if (r.doing === 'squirt') return [...squirtStamps(side, top, partner), ...glad]
+  if (r.doing === 'steamed') return [...[0, 1].map((k) => stamp(x + 2 + k * (wide - 6), Math.max(0, top - 3 - (((S.tick + k * 15) % 30) >> 2)), PUFF, { s: STEAM_INK })), ...glad]
   return []
+}
+
+// Two at something together, the one that came and the one it came to: sparring, Drowzee or
+// Hypno putting one to sleep, a water mon squirting a fire friend, the other's doing its own
+const PAIR_REACH = 60
+const HYPNOTISTS = ['drowzee', 'hypno']
+const HYPNO_ODDS = 1 / 3
+const HYPNO_TICKS = [160, 240]
+const SWIRL = ['.ss', 's.s', 'ss.']
+const SWIRL_INK = 0xc89aff
+const PENDULUM = { l: 0xd8d8e0, o: 0xffd23c }
+const SQUIRT_ODDS = 1 / 4
+const SQUIRT_TICKS = [160, 240]
+const PUFF = ['.s.', 's.s']
+const STEAM_INK = 0xd0d0d8
+const isFireMon = (name) => (MON_TYPES[dexKey(name)] ?? []).includes('Fire')
+const PAIRED = { spar: 'spar', hypno: 'entranced', squirt: 'steamed' }
+const PAIR_TICKS = { spar: SPAR_TICKS, hypno: HYPNO_TICKS, squirt: SQUIRT_TICKS }
+const otherSide = (doing) => PAIRED[doing] ?? Object.keys(PAIRED).find((key) => PAIRED[key] === doing)
+// Off beside one standing near that fits, to be at doing with it; false for none
+function pairWith(r, doing, fits) {
+  const partner = othersOf(r).find((o) => fits(o) && o.mood === 'stand' && !busy(o) && !o.shelter && apart(o, r) <= PAIR_REACH)
+  const spot = partner && besideLeft(r, partner)
+  if (!spot || !standable(r.name, spot)) return false
+  goDo(r, doing, spot, { with: partner.name })
+  return true
+}
+// Beside the one it came to: the two at it, should that one still be up for it
+function pairUp(ranch, r, random) {
+  const partner = ranch.residents.find((o) => o.name === r.with)
+  if (!partner || partner.mood !== 'stand' || busy(partner) || partner.shelter) {
+    Object.assign(r, { mood: 'stand', doing: null, until: S.tick + between(STAND_TICKS, random) })
+    return
+  }
+  const until = S.tick + between(PAIR_TICKS[r.doing], random)
+  for (const [m, o, doing] of [[r, partner, r.doing], [partner, r, PAIRED[r.doing]]]) Object.assign(m, { mood: 'stand', doing, doingAt: S.tick, with: o.name, until, meetWith: o.name, meetUntil: until })
+}
+// The other of two at something together while both are at it, standing; none once either is
+// called off
+function partnerOf(r) {
+  if (!r.doing || !otherSide(r.doing) || !doingNow(r, r.doing) || r.mood !== 'stand') return null
+  const partner = S.ranch.residents.find((o) => o.name === r.with)
+  return partner && doingNow(partner, otherSide(r.doing)) && partner.mood === 'stand' && partner.with === r.name ? partner : null
+}
+// The pendulum swinging on its string from the hand on the side of the one it puts to sleep
+function pendulumStamps(side, top) {
+  const swing = Math.round(2 * Math.sin(S.tick / 5))
+  return [stamp(side + 1, top + 3, ['l', 'l', 'l'], PENDULUM), stamp(side + swing, top + 6, ['oo', 'oo'], PENDULUM)]
+}
+// Drops in an arc from the water mon to its friend, three on their way at once
+function squirtStamps(side, top, partner) {
+  const to = partner.x + widthOf(partner.name) / 2
+  return [0, 1, 2].map((k) => {
+    const f = ((S.tick + k * 5) % 20) / 20
+    return stamp(Math.round(side + (to - side) * f), Math.max(0, Math.round(top + 3 - 6 * 4 * f * (1 - f))), ['d'], { d: SPLASH })
+  })
+}
+
+// The water ones standing about now and then blow bubbles, rising and popping, and one standing
+// close by hops after them
+const BUBBLE_EVERY = 500
+const BUBBLE_SHOW = 60
+const BUBBLE_REACH = 20
+const BUBBLE = ['.b.', 'b.b', '.b.']
+const POP = ['b.b']
+const BUBBLE_INK = { dark: 0xa8e0ff, light: 0x4a90c8 }
+const bubbleAt = (r) => (S.tick + idOf(r.name) * 17) % BUBBLE_EVERY
+const blowing = (r) => !r.visitor && r.mood === 'stand' && !busy(r) && isWaterMon(r.name) && bubbleAt(r) < BUBBLE_SHOW
+function bubbleStamps(r, { x, top, wide }) {
+  const look = lookAt(r)
+  const right = look !== null && look > r.x + widthOf(r.name) / 2
+  const mouth = right ? x + wide : x - 3
+  const t = bubbleAt(r)
+  return [0, 1, 2].flatMap((k) => {
+    const age = t - k * 12
+    if (age < 0 || age >= 48) return []
+    return [stamp(mouth + (right ? 1 : -1) * (age >> 3), Math.max(0, top + 2 - (age >> 2)), age >= 42 ? POP : BUBBLE, { b: BUBBLE_INK[theme()] })]
+  })
+}
+
+// Of the Nidoran families, a male and a female out keep together: one walking off, the other now
+// and then follows it, and a heart rises between them now and then as they're close
+const MALES = ['nidoran_male', 'nidorino', 'nidoking']
+const FEMALES = ['nidoran_female', 'nidorina', 'nidoqueen']
+const MATE_ODDS = 2 / 3
+const MATE_HEART_EVERY = 300
+const MATE_HEART_SHOW = 50
+const MATE_REACH = 16
+function mateOf(r) {
+  const kind = dexKey(r.name)
+  const other = MALES.includes(kind) ? FEMALES : FEMALES.includes(kind) ? MALES : null
+  return (other && othersOf(r).find((o) => other.includes(dexKey(o.name)))) || null
+}
+// The mate of one walking off following at the end of its line, after
+function callMate(r, after, random) {
+  const mate = mateOf(r)
+  if (!mate || mate.mood !== 'stand' || busy(mate) || mate.shelter || random() >= MATE_ODDS) return
+  goDo(mate, 'follow', behind(mate, after), { with: after.name })
+}
+function mateStamps(r, { x, top, wide }) {
+  if (!MALES.includes(dexKey(r.name)) || r.mood === 'nap' || outOfSight(r)) return []
+  const mate = mateOf(r)
+  if (!mate || mate.mood === 'nap' || outOfSight(mate) || Math.abs(mate.y - r.y) > 4 || gapOf(r, mate) > MATE_REACH) return []
+  const t = (S.tick + idOf(r.name)) % MATE_HEART_EVERY
+  if (t >= MATE_HEART_SHOW) return []
+  const middle = (x + wide / 2 + mate.x + widthOf(mate.name) / 2) / 2
+  return [stamp(Math.round(middle) - 1, Math.max(0, Math.min(top, mate.y - heightOf(mate.name)) - 4 - (t >> 3)), HEART, { h: HEART_COLORS[theme()] })]
+}
+
+// Drowzee and Hypno now and then walk in their sleep of a night, their eyes shut, a little way
+// from their beds and back, a z over them
+const SLEEPWALKERS = ['drowzee', 'hypno']
+const SLEEPWALK_EVERY = 2400
+const SLEEPWALK_ODDS = 1 / 3
+const SLEEPWALK_OFF = [12, 24]
+function sleepwalkTo(r, random) {
+  const off = between(SLEEPWALK_OFF, random) * (random() < 0.5 ? -1 : 1)
+  const spot = { x: Math.max(0, Math.min(S.ranch.width - widthOf(r.name), r.x + off)), y: Math.min(S.ranch.height, r.y + between([4, 10], random)) }
+  return standable(r.name, spot) ? spot : null
+}
+
+// The fire ones glow by night, their flames' warm light about them, low on their bodies,
+// flickering, so where they sleep shows in the dark
+const GLOW = '#ffb040'
+function glowOf(r) {
+  if (!isFireMon(r.name) || outOfSight(r)) return []
+  const tall = heightOf(r.name)
+  const cx = Math.round(r.x) + widthOf(r.name) / 2
+  const cy = r.y - Math.round(r.air ?? 0) - tall / 3
+  const flicker = Math.floor(S.tick / 8) % 2
+  const circle = (radius, alpha) => '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + radius.toFixed(1) + '" fill="' + GLOW + '" fill-opacity="' + alpha + '"/>'
+  return [circle(tall / 2 + 2 + flicker, 0.16), circle(tall / 4 + 1, 0.22)]
+}
+
+// Your trainer drops by the Ranch now and then with its tab open, by day and dry, in your own
+// look: in from a side to a spot in front of the barn, a while there, the mons up gathering round
+// glad of it, then off the way it came; gone as the tab closes
+const TRAINER_EVERY = 45
+const TRAINER_STAY = 1200
+const TRAINER_GATHER = 4
+export function trainerVisit(ranch, look) {
+  const minute = Math.floor(S.nowMs / 60000)
+  if (!look || ranch.trainer || ranch.visitor || isRaining() || NIGHT(new Date(S.nowMs).getHours())) return
+  if (idOf('trainer ' + minute + ' ' + (S.ranchSeed ?? 1)) % TRAINER_EVERY !== 0) return
+  const [wide] = TRAINER_SIZE
+  // Off the water and what the levels brought, the campfire and the statues too
+  const spot = frontSpot(ranch, 'trainer ' + minute, TRAINER_SIZE)
+  if (!spot) return
+  const from = idOf('trainer side ' + minute) % 2 === 0 ? -wide : ranch.width
+  ranch.trainer = { x: from, y: spot.y, target: spot, from, mood: 'walk', wide, look, until: Infinity }
+}
+export function trainerGone(ranch) {
+  ranch.trainer = null
+  seenOff(ranch)
+}
+const seenOff = (ranch) => {
+  for (const o of ranch.residents) if (o.doing === 'trainer') Object.assign(o, { doing: null, until: S.tick })
+}
+function stepTrainer(ranch, night) {
+  const t = ranch.trainer
+  if (!t) return
+  if (t.mood !== 'leave' && (night || isRaining() || S.tick >= t.until)) {
+    Object.assign(t, { mood: 'leave', target: { x: t.from, y: t.y } })
+    seenOff(ranch)
+  }
+  if (t.mood === 'stand' || S.tick % STEP_TICKS !== 0) return
+  if (t.x !== t.target.x || t.y !== t.target.y) return walkOn(t, 1)
+  if (t.mood === 'leave') {
+    ranch.trainer = null
+    return
+  }
+  Object.assign(t, { mood: 'stand', until: S.tick + TRAINER_STAY })
+  gatherRound(ranch, t)
+}
+// The nearest up, TRAINER_GATHER at most, each to a spot round your trainer of its own
+function gatherRound(ranch, t) {
+  const box = { left: t.x, right: t.x + t.wide, base: t.y }
+  const taken = []
+  const free = ranch.residents.filter((o) => (o.mood === 'stand' || o.mood === 'walk') && !busy(o) && !o.shelter)
+  for (const o of free.toSorted((a, b) => apart(a, t) - apart(b, t)).slice(0, TRAINER_GATHER)) {
+    const spot = ringSpot(o, box, taken)
+    if (!spot) continue
+    taken.push(spot)
+    goDo(o, 'trainer', spot)
+  }
+}
+// A spot round a thing's box for a mon, as round the campfire, where it may stand and none other
+// of taken stands close
+function ringSpot(r, box, taken) {
+  for (let k = 0; k < FIRE_SLOTS; k++) {
+    const spot = fireSlot(box, r.name, k)
+    if (spot.x >= 0 && spot.x <= S.ranch.width - widthOf(r.name) && standable(r.name, spot) && !taken.some((s) => s && Math.abs(s.x - spot.x) < 8 && s.y === spot.y)) return spot
+  }
+  return null
+}
+function trainerOnMeadow() {
+  const t = S.ranch.trainer
+  if (!t) return []
+  const bob = t.mood !== 'stand' && S.tick % 8 < 4 ? 1 : 0
+  return [{ y: t.y, stamps: trainerStamps(t.look, 'small', Math.round(t.x), t.y - TRAINER_SIZE[1] - bob) }]
+}
+
+// On your birthday the mons party round a cake on the meadow in front of the barn, confetti
+// falling as the meadow is first seen that day; each deciding by day goes to it now and then,
+// hopping, glad of it
+const PARTY_ODDS = 1 / 3
+const BIRTHDAY_CHEER = 120
+function birthdayToday() {
+  if (activeEvent(S.nowMs)?.name !== 'Birthday' || !S.birthday) return false
+  const now = new Date(S.nowMs)
+  return S.birthday[0] === now.getMonth() + 1 && S.birthday[1] === now.getDate()
+}
+// The cake's spot, kept for the day and the meadow as it is
+let cakeMade = { key: null, spot: null }
+function cakeAt(ranch) {
+  const day = new Date(S.nowMs).toDateString()
+  const key = [day, ranch.width, ranch.height, S.ranchSeed ?? 1, meadowLook()].join('|')
+  if (cakeMade.key !== key) cakeMade = { key, spot: frontSpot(ranch, 'cake ' + day, sizeOf(CAKE)) }
+  return cakeMade.spot
+}
+function goParty(ranch, r) {
+  const cake = cakeAt(ranch)
+  const spot = cake && ringSpot(r, artBox(cake, sizeOf(CAKE)), ranch.residents.filter((o) => o !== r && o.doing === 'party').map((o) => o.target))
+  if (!spot) return false
+  goDo(r, 'party', spot)
+  return true
+}
+function cakeOnMeadow() {
+  const cake = birthdayToday() ? cakeAt(S.ranch) : null
+  return cake ? [{ y: cake.y, stamps: [stamp(cake.x, cake.y - CAKE.length, CAKE, CAKE_COLORS)] }] : []
+}
+
+// An event's dress over the Ranch, as over the scene: DRESS_PROPS of its things on the meadow in
+// front of the barn, from a seed of the day, its motes in the air, its hat on each mon, and New
+// Year's fireworks over it around midnight, waking the sleepers; Programmers' Day's bits falling
+const DRESS_PROPS = 4
+let propsMade = { key: null, props: [] }
+function dressColors(dress) {
+  return activeEvent(S.nowMs).name === 'Winter' ? { ...dress.colors, w: S.ink.snow } : dress.colors
+}
+function propsOnMeadow() {
+  const dress = eventDress(S.nowMs)
+  if (!dress) return []
+  const ranch = S.ranch
+  const day = new Date(S.nowMs).toDateString()
+  // Off the cake and the snowman, should either stand that day
+  const cake = birthdayToday() ? cakeAt(ranch) : null
+  const snowman = ranch.snowman?.day === day && ranch.snowman.x !== null ? ranch.snowman : null
+  const key = [day, ranch.width, ranch.height, S.ranchSeed ?? 1, meadowLook(), activeEvent(S.nowMs).name, Boolean(cake), snowman?.x].join('|')
+  if (propsMade.key !== key) {
+    const taken = [...(cake ? [artBox(cake, sizeOf(CAKE))] : []), ...(snowman ? [artBox(snowman, sizeOf(SNOWMAN))] : [])]
+    const props = []
+    for (let k = 0; k < DRESS_PROPS; k++) {
+      const art = dress.ground[k % dress.ground.length]
+      const spot = frontSpot(ranch, 'dress ' + day + ' ' + k, sizeOf(art), taken)
+      if (!spot) continue
+      taken.push(artBox(spot, sizeOf(art)))
+      props.push({ ...spot, art })
+    }
+    propsMade = { key, props }
+  }
+  const colors = dressColors(dress)
+  return propsMade.props.map((prop) => ({ y: prop.y, stamps: [stamp(prop.x, prop.y - prop.art.length, prop.art, colors)] }))
+}
+function airOverMeadow(width, height) {
+  const dress = eventDress(S.nowMs)
+  const motes = dress ? dress.motes(width, height, S.tick, S.nowMs, dressColors(dress)) : []
+  const bits = activeEvent(S.nowMs)?.sky === 'bits' ? bitStamps(width, S.tick, height) : []
+  const bursts = ranchFireworks() ? [...fireworkStamps(width, S.tick), ...fireworkStamps(width, S.tick + 8)] : []
+  return [...motes, ...bits, ...bursts]
+}
+function ranchFireworks() {
+  if (!fireworksNow(S.nowMs)) return false
+  const now = new Date(S.nowMs)
+  return (now.getHours() === 23 && now.getMinutes() >= 50) || (now.getHours() === 0 && now.getMinutes() < 10)
+}
+// The event's hat on a mon, as on the scene: centered over its head, the top row of its body,
+// resting on it
+function hatOn(rows, x, top) {
+  const head = rows.findIndex((row) => /[^.]/.test(row))
+  if (head < 0 || !eventDress(S.nowMs)) return []
+  const first = rows[head].search(/[^.]/)
+  const last = rows[head].length - 1 - [...rows[head]].reverse().join('').search(/[^.]/)
+  return hatStamps(S.nowMs, { pixel: (px, py) => (rows[py]?.[px] && rows[py][px] !== '.' ? 1 : null), width: rows[0].length, height: rows.length, left: x, top, head: [x + first, x + last], eyes: () => [] })
 }
 
 // A mon at its chore, now and then, a while: the grass ones by the berry bush, else the flower
@@ -2643,7 +2976,7 @@ export function ranchStamps() {
   const hiding = hidingAny([...residents, ...(S.ranch.visitor ? [S.ranch.visitor] : [])], width, height).map((piece) => ({ y: piece.base, stamps: [stamp(piece.left, piece.top, piece.art, DECOR_INKS[theme()])] }))
   const visitor = S.ranch.visitor ? [{ y: S.ranch.visitor.y, stamps: residentStamps(S.ranch.visitor, Math.round(S.ranch.visitor.x), S.ranch.visitor.y, null) }] : []
   // A flier drawn up in the air, by its depth on the ground
-  const mons = [...residents.map((r) => ({ y: r.y, stamps: residentStamps(r, Math.round(r.x), r.y - Math.round(r.air ?? 0), neighborOf(r, residents)) })), ...visitor, ...campfire(width, height), ...snowmanStamps()]
+  const mons = [...residents.map((r) => ({ y: r.y, stamps: residentStamps(r, Math.round(r.x), r.y - Math.round(r.air ?? 0), neighborOf(r, residents)) })), ...visitor, ...campfire(width, height), ...snowmanStamps(), ...trainerOnMeadow(), ...cakeOnMeadow(), ...propsOnMeadow()]
   const stamps = [...mons, ...hiding].sort((a, b) => b.y - a.y).flatMap((item) => item.stamps)
   const trails = residents.flatMap((r) => trailStamps(r.trail, (speck) => [speck.x, speck.y - 1 - speck.lift]))
   // The scene's weather over the meadow too, with mons out on it: its rain, or snow, its heat haze,
@@ -2656,7 +2989,7 @@ export function ranchStamps() {
   const prints = (S.ranch.prints ?? []).filter((p) => S.tick < p.until).map((p) => stamp(p.x, p.y, PRINT, { p: PRINT_INK[theme()] }))
   // Under the mons, the shadows of those flying
   const shadows = residents.filter((r) => (r.mood === 'walk' || r.mood === 'leave') && (r.air ?? 0) > 2).map((r) => stamp(Math.round(r.x) + 2, r.y - 1, ['s'.repeat(Math.max(1, widthOf(r.name) - 4))], { s: SHADOW[theme()] }))
-  return [...stamps, ...(berry ? [berryStamp(berry, berry.y)] : []), ...egg, ...hearts, ...newShine(width, height), ...confetti(width, height), ...trails, ...weather, ...puddles, ...prints, ...mounds, ...pondStamps(width, height), ...shadows]
+  return [...stamps, ...(berry ? [berryStamp(berry, berry.y)] : []), ...egg, ...hearts, ...newShine(width, height), ...confetti(width, height), ...trails, ...weather, ...airOverMeadow(width, height), ...puddles, ...prints, ...mounds, ...pondStamps(width, height), ...shadows]
 }
 
 // The spots for the campfire nearest the beds, nearest first: a row in front of them, low enough
@@ -2960,7 +3293,8 @@ export function ranchLight(hour, width, height) {
   if (!color) return null
   const glow = '#' + FIREFLY[theme()].toString(16).padStart(6, '0')
   const flies = NIGHT(hour) ? fireflies(width, height).map(([x, y]) => '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + glow + '"/>') : []
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none" shape-rendering="crispEdges"><rect width="' + width + '" height="' + height + '" fill="' + color + '" fill-opacity="' + alpha + '"/>' + flies.join('') + '</svg>'
+  const flames = NIGHT(hour) && S.ranch ? S.ranch.residents.flatMap(glowOf) : []
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none" shape-rendering="crispEdges"><rect width="' + width + '" height="' + height + '" fill="' + color + '" fill-opacity="' + alpha + '"/>' + flies.join('') + flames.join('') + '</svg>'
 }
 // The mons as SVG, at the meadow's size, the layer over its ground: the nearest over the ones
 // behind, a nap's z or a heart over them; made once a tick, as the tab and the step both ask

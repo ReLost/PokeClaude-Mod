@@ -10,7 +10,7 @@
 import { clientKey, clientsDown } from '../clients.js'
 import { DESKTOP_CELL_PX, DESKTOP_LINE_PX, PIXEL_PX, TICK_MS } from '../constants.js'
 import { petLineFor, sleepPetLine } from '../petlines.js'
-import { BERRY_EVERY_TICKS, eggFound, favoriteWhere, nightOwl, visitorComes, terrainOvals, decorOf, earnedExtras, fameEntry, fameParty, fameTeam, FIRST_SEED, freshPlaced, grewOnRanch, nextOutOf, roomToGrow, stepsRoom, ranchCandidates, ranchLight, zoneOf, FRIEND_TICKS, groundWaiting, NIGHT, RANCH_TURN_MS, RANCH_PIXELS, RANCH_SPECIES, ranchBackSvg, ranchBandSvg, ranchNow, ranchOpen, ranchSights, ranchSpots, ranchSvg, seedOf, stepRanch } from '../ranch.js'
+import { BERRY_EVERY_TICKS, eggFound, favoriteWhere, nightOwl, trainerGone, trainerVisit, visitorComes, terrainOvals, decorOf, earnedExtras, fameEntry, fameParty, fameTeam, FIRST_SEED, freshPlaced, grewOnRanch, nextOutOf, roomToGrow, stepsRoom, ranchCandidates, ranchLight, zoneOf, FRIEND_TICKS, groundWaiting, NIGHT, RANCH_TURN_MS, RANCH_PIXELS, RANCH_SPECIES, ranchBackSvg, ranchBandSvg, ranchNow, ranchOpen, ranchSights, ranchSpots, ranchSvg, seedOf, stepRanch } from '../ranch.js'
 import { GYMS } from '../gyms.js'
 import { BERRY_SOONER, friendPairs, friendsOf, JOB_WORDS, jobOf, jobsOut, PAL_MOMENTS, palKey, palsOf, visitorKind } from '../ranchlife.js'
 import { renamedPairs } from '../buddy.js'
@@ -768,6 +768,8 @@ export function stepRanchTab($, random = Math.random) {
   const band = ranchOnBand()
   // A wild visitor is the tab's alone, gone as it closes
   if (!tab && S.ranch?.visitor) S.ranch.visitor = null
+  // Your trainer too
+  if (!tab && S.ranch?.trainer) trainerGone(S.ranch)
   if ((!tab && !band) || !S.ranch || !ranchOpen()) return
   // A minute of it by day earns the ranch a point, the band alone one in BAND_MINUTES; a kind out
   // with the tab open that never lived there before earns its own. At night, all asleep, the
@@ -782,8 +784,10 @@ export function stepRanchTab($, random = Math.random) {
   const night = NIGHT(new Date(S.nowMs).getHours())
   // With no mon out, as all fainted or healing, nothing to watch: no points
   if (S.tick % MINUTE_TICKS === 0 && !night && S.ranch.residents.length > 0 && (seen || Math.floor(S.nowMs / MINUTE_MS) % BAND_MINUTES === 0)) S.ranch.events.push({ kind: 'minute', powered: jobsOut(S.ranch.residents).has('power'), every: seen ? 1 : BAND_MINUTES })
-  // A wild mon dropping by, with the tab open, by day, now and then
-  if (tab && !S.ranchInfo && !night && !S.ranch.visitor && S.tick % MINUTE_TICKS === 0 && random() < VISIT_ODDS) visitNow($, random).catch((err) => logOnce($, err))
+  // A wild mon dropping by, with the tab open, by day, now and then, none while your trainer's there
+  if (tab && !S.ranchInfo && !night && !S.ranch.visitor && !S.ranch.trainer && S.tick % MINUTE_TICKS === 0 && random() < VISIT_ODDS) visitNow($, random).catch((err) => logOnce($, err))
+  // Your trainer dropping by now and then, the same
+  if (tab && !S.ranchInfo && S.tick % MINUTE_TICKS === 0) trainerVisit(S.ranch, S.look)
   const fresh = tab ? [...new Set(S.ranch.residents.map((r) => dexKey(r.name)))].filter((key) => !S.ranchKinds.includes(key)) : []
   if (fresh.length > 0) {
     S.ranchKinds = [...S.ranchKinds, ...fresh]

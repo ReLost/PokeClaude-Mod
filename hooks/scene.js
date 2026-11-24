@@ -501,8 +501,8 @@ const STAR = ['.s.', 'sws', '.s.']
 // stage over the stay
 // An anniversary's cake of two tiers, its candle lit, and the words over it, in the gold of
 // its flame
-const CAKE = ['....f....', '....w....', '..ccccc..', '..ppppp..', '..cyccy..', 'ccccccccc', 'ppppppppp', 'cycccccyc', 'ccccccccc']
-const CAKE_COLORS = { f: 0xffb300, w: 0xf5f5f5, c: 0xfff3e0, p: 0xf06292, y: 0xffd54f }
+export const CAKE = ['....f....', '....w....', '..ccccc..', '..ppppp..', '..cyccy..', 'ccccccccc', 'ppppppppp', 'cycccccyc', 'ccccccccc']
+export const CAKE_COLORS = { f: 0xffb300, w: 0xf5f5f5, c: 0xfff3e0, p: 0xf06292, y: 0xffd54f }
 const CAKE_WORDS = 0xffd54f
 const PUFF = ['.p.', 'ppp']
 // A music note rising as they dance, and how high a floating ball is lobbed between heads
