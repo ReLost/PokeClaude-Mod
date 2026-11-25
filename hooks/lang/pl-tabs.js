@@ -81,6 +81,8 @@ export const PL_TABS = {
   Missing: 'Brakujące',
   'Every kind is caught!': 'Wszystkie gatunki złapane!',
   'None caught yet.': 'Jeszcze żadnego nie złapano.',
+  'Every kind seen is researched!': 'Wszystkie widziane gatunki zbadane!',
+  'None researched yet.': 'Jeszcze żadnego nie zbadano.',
   '{left} XP to Lv. {level}: {opens}': '{left} XP do poziomu {level}: {opens}',
   // The Your Trainer tab's new choices, all marked seen at once
   '✨ {n} new to try': (v) => '✨ ' + v.n + ' ' + plural(v.n, 'nowość', 'nowości', 'nowości') + ' do wypróbowania',

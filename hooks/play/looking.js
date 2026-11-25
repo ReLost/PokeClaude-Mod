@@ -62,11 +62,12 @@ export function refreshLook($) {
 
 // The look saved, and the earned outfits' choices it wears counted as tried, so they're new no
 // more. One worn before its outfit is earned, as a name in the welcome can dress you, is not, so
-// it still shines as new once earned.
+// it still shines as new once earned; nor one of a part that doesn't show, as the glasses' color
+// without them.
 export async function saveLook($) {
   const look = lookMade()
   const earned = outfitsEarned()
-  const worn = LOOK_PARTS.filter(([part]) => isOutfitChoice(part, look[part]) && choicesOpen(part, [[look[part]]], earned).length > 0).map(([part]) => part + ':' + look[part])
+  const worn = LOOK_PARTS.filter(([part]) => partShows(part, look) && isOutfitChoice(part, look[part]) && choicesOpen(part, [[look[part]]], earned).length > 0).map(([part]) => part + ':' + look[part])
   if (worn.some((choice) => !S.looksTried.includes(choice))) {
     S.looksTried = [...new Set([...triedOf(await $.store.get('looksTried')), ...S.looksTried, ...worn])]
     await $.store.set('looksTried', S.looksTried)
@@ -78,9 +79,12 @@ export async function saveLook($) {
 export const isNewChoice = (part, value) => isOutfitChoice(part, value) && !S.looksTried.includes(part + ':' + value)
 // Whether the cap's color shows, as the creator offers it: worn on a cap, a scarf, or mittens
 export const capColorWorn = (look) => look.cap !== 'none' || look.extra === 'scarf' || look.extra === 'mittens'
+// Whether the creator offers a part with the look: the cap's color as it shows, the glasses' with
+// the researcher's round glasses on, any other always
+export const partShows = (part, look) => (part === 'capColor' ? capColorWorn(look) : part === 'specsColor' ? look.extra === 'specs' : true)
 // Every one of them the creator shows, like "cap:shiny"
 export const newChoices = () =>
-  LOOK_PARTS.filter(([part]) => part !== 'capColor' || capColorWorn(lookMade()))
+  LOOK_PARTS.filter(([part]) => partShows(part, lookMade()))
     .flatMap(([part, , choices]) => choicesOpen(part, choices, outfitsEarned()).filter(([value]) => isNewChoice(part, value)).map(([value]) => part + ':' + value))
 
 // Every new choice counted as tried, so none is marked new any more, worn or not
@@ -103,7 +107,8 @@ async function editLook($) {
   await openLookPane($)
 }
 
-export const sameLook = (a, b) => LOOK_PARTS.every(([part]) => a[part] === b[part])
+// Two looks the same as they show, a part neither shows, as the cap's color with no cap, aside
+export const sameLook = (a, b) => LOOK_PARTS.every(([part]) => a[part] === b[part] || (!partShows(part, a) && !partShows(part, b)))
 
 // The look worn kept as a preset, unless it's kept already or the presets are full
 async function keepPreset($) {

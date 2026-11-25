@@ -252,7 +252,10 @@ export function bigNpcSvg(key) {
   return svgs.get(id)
 }
 
+// A person's small picture as a stamp at x, y, as the Ranch draws Professor Oak
+export const npcStamp = (key, x, y) => stamp(x, y, NPCS[key].rows, { ...LEADER_INKS, ...NPCS[key].colors })
+
 export function npcSvg(key) {
-  if (!svgs.has(key)) svgs.set(key, stampsSvg([stamp(0, 0, NPCS[key].rows, { ...LEADER_INKS, ...NPCS[key].colors })], ...LEADER_SIZE))
+  if (!svgs.has(key)) svgs.set(key, stampsSvg([npcStamp(key, 0, 0)], ...LEADER_SIZE))
   return svgs.get(key)
 }

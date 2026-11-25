@@ -16,7 +16,7 @@ import { FRIENDSHIP_MAX, recordFriendship, recordXp } from './records.js'
 import { MONS } from './sprites.js'
 import { ROUTES } from './routes.js'
 import { MON_TYPES, TYPES } from './types.js'
-import { caughtWild, levelEarned, TOP_LEVEL } from './trainerlevel.js'
+import { caughtWild, levelEarned, opensAt, TOP_LEVEL } from './trainerlevel.js'
 import { runOn } from './workdays.js'
 import { yearGroups, yearTitle, yearView } from './yearly.js'
 import { isWon, storyBeats, storyOf } from './story.js'
@@ -25,6 +25,8 @@ import { archiveOf } from './archive.js'
 import { historyLines, monthsSince } from './history.js'
 import { countedSince, trophiesOf, trophyLines } from './trophies.js'
 import { itemName, t, typeName } from './i18n.js'
+import { rankOf, researchedKeys, researchFrom, researchOn, researchXp } from './research.js'
+import { modeOf } from './modes.js'
 
 // The Trainer Card, /pokemon card's page: the save as a whole, laid out like the card in
 // the gen 1 games, with the favorite mon and how close it is, the records, the eight gym
@@ -208,16 +210,17 @@ function madeStats(save) {
 const storyWon = (story, kind) => STORY_BEATS.filter((beat) => beat.kind === kind && isWon(story, beat.key)).length
 
 // The store keys the trainer XP is counted from
-export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'league', 'story', 'wildCaught', 'trainerLevel']
+export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'league', 'story', 'wildCaught', 'trainerLevel', 'research', 'mode']
 
 // The store keys the Card tab shows, its records, its Trainer level, and its look
-export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...SECTION_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLook', 'trainerLevel', 'favorite', 'cardTheme', 'streak', 'cardSeen', 'cardTapped'])]
+export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...SECTION_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLook', 'trainerLevel', 'favorite', 'cardTheme', 'streak', 'cardSeen', 'cardTapped', 'research'])]
 const TALLY_KEYS = ['day', 'month', 'year', 'lastYear', 'archive']
 export const CARD_WATCH_KEYS = CARD_KEYS.filter((key) => !TALLY_KEYS.includes(key))
 
 // An answered turn 1, a catch 5, a level a mon grew 2, an evolved mon or an Egg hatched 10,
-// a gym badge 20, a beat of the story won 10, becoming Champion 50, once, and every 5 pets
-// and feeds 1, so care counts without clicks running it up
+// a gym badge 20, a beat of the story won 10, becoming Champion 50, once, every 5 pets and feeds
+// 1, so care counts without clicks running it up, and each tier of the research reached 1, once
+// the research is open, but in Cozy mode, which sets it aside till another mode comes back to it
 const BADGE_XP = 20
 const STORY_XP = 10
 const CHAMPION_XP = 50
@@ -229,7 +232,8 @@ export function trainerXp(save) {
   const badges = Object.keys(gymsOf(save.gyms)).length
   const champion = leagueStateOf(save.league).fame.length > 0 ? CHAMPION_XP : 0
   const beats = s.rivalWins + storyWon(storyOf(save.story), 'rocket')
-  return (Number(save.turnsTotal) || 0) + 5 * catches + 2 * levels + 10 * (evolved + s.hatched) + BADGE_XP * badges + STORY_XP * beats + champion + Math.floor((s.pets + s.feeds) / 5)
+  const research = modeOf(save.mode) === 'cozy' || !(Number(save.trainerLevel) >= opensAt('research')) ? 0 : researchXp(researchFrom(save.research))
+  return (Number(save.turnsTotal) || 0) + 5 * catches + 2 * levels + 10 * (evolved + s.hatched) + BADGE_XP * badges + STORY_XP * beats + champion + Math.floor((s.pets + s.feeds) / 5) + research
 }
 
 // What the save has unlocked on the card, each by its name, by the Card tab's sections: the
@@ -460,10 +464,12 @@ export function cardSummary(save, at) {
   const trainer = typeof save.trainer === 'string' && save.trainer ? save.trainer : t('Trainer')
   const beaten = gymsOf(save.gyms)
   const fame = leagueStateOf(save.league).fame
+  const researched = researchedKeys(researchFrom(save.research)).length
   const rows = [
     ['Pokédex seen', s.seen + ' / ' + DEX.length],
     ['Pokédex caught', s.caught + ' / ' + DEX.length],
     ['Shiny caught', s.shiny],
+    ['Researched', researched + ' / ' + DEX.length],
     ['Pokémon raised', s.box.length],
     ['Total XP', count(s.xp)],
     ['Highest level', s.top],
@@ -476,7 +482,7 @@ export function cardSummary(save, at) {
     ...(s.lost > 0 ? [['Lost in a nuzlocke', s.lost]] : []),
     ...(s.towerBest > 0 ? [['Battle Tower', t('best streak {n}', { n: s.towerBest })]] : []),
   ]
-  return { s, level, fav, trainer, beaten, earned: Object.keys(beaten).length, fame, rows }
+  return { s, level, fav, trainer, beaten, earned: Object.keys(beaten).length, fame, rows: researchOn() ? rows : rows.filter(([label]) => label !== 'Researched'), rank: researchOn() ? rankOf(researched) : null }
 }
 
 // The Trainer Card as a page: the full one, or, simple, its head, partner, records, badges,

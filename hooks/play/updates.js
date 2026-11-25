@@ -13,7 +13,7 @@ import { S } from '../state.js'
 import { termWords } from '../surface.js'
 import { t } from '../i18n.js'
 import { claudeCommand, failureOf, installOf, installRecord, marketplaceVersion, updatesByItself } from './claudecode.js'
-import { oakTells } from './guide.js'
+import { oakTells, oakTellsAnew } from './guide.js'
 import { firstLine } from './host.js'
 import { SETTINGS_PANE_ID, tabsChanged } from './panes.js'
 import { claimed } from './saving.js'
@@ -75,7 +75,7 @@ async function lookFresh($) {
 
 // What the player can do about a failure, by its kind as failureOf tells it
 export function failureHint(kind) {
-  if (kind === 'missing') return t("Claude Code's command isn't on this computer, nor where the Claude app, Claude Code's installer, or npm put it.")
+  if (kind === 'missing') return t("Claude Code's command isn't on this computer, nor anywhere Claude Code is installed as a rule.")
   if (kind === 'broken') return t("Claude Code's command on this computer doesn't start, as an update of it left half done leaves it; installing Claude Code again mends it.")
   if (kind === 'locked') return t('Windows held the marketplace\'s folder for a moment, as an antivirus scanning it does; trying again in a while usually works.')
   if (kind === 'auth') return t("GitHub didn't let git in: a private repository needs your GitHub login once, which git ls-remote with the repository's address asks for in a terminal.")
@@ -175,11 +175,13 @@ export function updateFailedNewsOf(news) {
   )
   return { cozy: true, ...(cantRun ? {} : { show: { key: 'update-now', label: t('✨ Try again') } }), says }
 }
-// An update's end told by Professor Oak, the failure's words cut short
+// An update's end told by Professor Oak, the failure's words cut short, his word of an update's
+// end before it and of this version out said no more
 const UPDATE_WHY_MOST = 160
 function tellUpdated($, version, failure = null) {
   const news = failure ? UPDATE_FAILED + JSON.stringify({ version, kind: failure.kind ?? 'other', why: (failure.why ?? '').slice(0, UPDATE_WHY_MOST) }) : UPDATED_NEWS + version
-  return oakTells($, news)
+  // A failure leaves the word of a version installed before it, still to bring in
+  return oakTellsAnew($, news, (n) => (!failure && n.startsWith(UPDATED_NEWS)) || n.startsWith(UPDATE_FAILED) || n === UPDATE_NEWS + version)
 }
 
 // /pokemon updates: whether Professor Oak tells of new versions, said as it stands for a mod
@@ -286,6 +288,8 @@ async function installNow($, install, latest) {
     await tellUpdated($, S.update.installed)
     return { text: installedWords(S.update.installed) }
   }
+  // Its record unread, how it ended is unknown: nothing told of it
+  if (!record) return { text: t("Claude Code ended the update well, but its record of what's installed couldn't be read; /reload-plugins shows the version.") }
   await tellUpdated($, latest, { kind: 'kept', why: firstLine(done) || t('it gave no reason') })
   return { text: t('Claude Code kept PokéClaude Mod at version {version}: {why}', { version: record?.version ?? S.update.own, why: firstLine(done) || t('it gave no reason') }) }
 }

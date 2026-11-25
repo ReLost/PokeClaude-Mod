@@ -21,7 +21,8 @@ const CHAIN_RICH = 5
 const CHAIN_RICH_SHARE = 1 / 2
 
 export const chainOf = (saved) => (typeof saved?.key === 'string' && Number.isInteger(saved.n) && saved.n > 0 ? { key: saved.key, n: saved.n } : null)
-export const chainAfterCatch = (chain, key) => (chain?.key === key ? { key, n: chain.n + 1 } : { key, n: 1 })
+// A catch of the chain's own counts step, two with the research's perk for it
+export const chainAfterCatch = (chain, key, step = 1) => (chain?.key === key ? { key, n: chain.n + step } : { key, n: 1 })
 // The extra shiny rolls a wild mon of key gets from the chain
 export const chainRolls = (chain, key) => (chain?.key === key ? (CHAIN_STEPS.find(([from]) => chain.n >= from)?.[1] ?? 0) : 0)
 // The share of encounters the chain's species takes

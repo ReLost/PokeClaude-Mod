@@ -2,7 +2,8 @@ import { test, expect, mock } from '../tests/kit.ts'
 import { BAND, oakSaid, PANE, run, startedWith, THEIRS, toastsOf } from '../tests/helpers.ts'
 import { movedDay } from './starters.js'
 import { S } from './state.js'
-import { DEFAULT_LOOK } from './trainer-art.js'
+import { choicesOpen, DEFAULT_LOOK, LOOK_PARTS, lookOf, trainerSvg } from './trainer-art.js'
+import { partShows, sameLook } from './play/looking.js'
 import { walkAt, walkKindAt, walkRows } from './trainerwalk.js'
 import { callForCaught, callTrainerScene, callTrainerWalk, SCENE_WAIT_MS, stepTrainerWalk } from './play/trainerwalking.js'
 import { nextToEarn } from './play/outfits.js'
@@ -546,7 +547,7 @@ test('what is next to earn: the outfits nearest their goals, most of the way fir
   expect(nextToEarn(3).map((n) => [n.name, n.have, n.need])).toEqual([
     ['Pink, teal, and grey', 3, 4],
     ['A bike helmet', 9, 15],
-    ['Glasses', 3, 6],
+    ['Sunglasses', 3, 6],
   ])
   // Cozy mode leaves out what it can't earn
   S.cozy = true
@@ -954,3 +955,26 @@ test('a Pikachu found by the taps goes with the three when its trainer is rename
   expect(saved.mon).toBe('pikachu')
 })
 
+
+test("the researcher's round glasses have a color of their own, offered only while they're worn; the plain ones are sunglasses", () => {
+  const specs = { ...DEFAULT_LOOK, extra: 'specs' }
+  expect(DEFAULT_LOOK.specsColor).toBe('yellow')
+  expect([partShows('specsColor', DEFAULT_LOOK), partShows('specsColor', specs), partShows('extra', DEFAULT_LOOK)]).toEqual([false, true, true])
+  expect(trainerSvg({ ...specs, specsColor: 'red' })).not.toBe(trainerSvg(specs))
+  expect(trainerSvg({ ...specs, specsColor: 'red' })).toContain('#d03a2a')
+  // Other glasses keep theirs, whatever the color picked
+  expect(trainerSvg({ ...DEFAULT_LOOK, extra: 'glasses', specsColor: 'red' })).toBe(trainerSvg({ ...DEFAULT_LOOK, extra: 'glasses' }))
+  // A look saved before the color comes in gold, as they were
+  expect(lookOf({ ...DEFAULT_LOOK, specsColor: undefined, extra: 'specs' })?.specsColor).toBe('yellow')
+  // The colors earned along the way open for them as for the clothes
+  const colors = LOOK_PARTS.find(([part]) => part === 'specsColor')![2]
+  expect(choicesOpen('specsColor', colors, []).map(([c]) => c)).not.toContain('gold')
+  expect(choicesOpen('specsColor', colors, ['metals']).map(([c]) => c)).toContain('gold')
+  expect(LOOK_PARTS.find(([part]) => part === 'extra')![2].find(([value]) => value === 'glasses')![1]).toBe('Sunglasses')
+})
+
+test('two looks are the same as they show, a part neither shows aside', () => {
+  expect(sameLook({ ...DEFAULT_LOOK, specsColor: 'red' }, DEFAULT_LOOK)).toBe(true)
+  expect(sameLook({ ...DEFAULT_LOOK, extra: 'specs', specsColor: 'red' }, { ...DEFAULT_LOOK, extra: 'specs' })).toBe(false)
+  expect(sameLook({ ...DEFAULT_LOOK, top: 'suit' }, DEFAULT_LOOK)).toBe(false)
+})

@@ -18,10 +18,11 @@ import { LOOK_PANE_ID, tabsChanged } from './panes.js'
 import { bySurface } from '../surface.js'
 import { t } from '../i18n.js'
 import { dressedAs } from '../secretnames.js'
+import { researchedKeys, researchFrom, researchOn } from '../research.js'
 
 // What the store holds that earns an outfit, read now and then into S.outfitFacts: the kinds
 // caught and whether a shiny is among them, the gold Type Medals, the places worked at, whether
-// a friend is a Best Friend, whether a mon was traded, and the outfits told
+// a friend is a Best Friend, whether a mon was traded, the kinds researched, and the outfits told
 export async function readOutfitFacts($) {
   const saved = await $.store.get('dex')
   const dex = saved && typeof saved === 'object' ? saved : {}
@@ -39,6 +40,7 @@ export async function readOutfitFacts($) {
     tour: Array.isArray(tour) ? new Set(tour.filter((i) => Number.isInteger(i))).size : 0,
     bond: Math.max(0, ...Object.values(bondsOf(await $.store.get('bonds')))),
     traded,
+    researched: researchedKeys(researchFrom(await $.store.get('research'))).length,
     told: Array.isArray(told) ? told.filter((t) => typeof t === 'string') : null,
     keysTold: Array.isArray(keysTold) ? keysTold : [],
   }
@@ -46,7 +48,7 @@ export async function readOutfitFacts($) {
 
 const level = () => S.trainerLevel ?? 1
 const badges = () => Object.keys(S.gyms ?? {}).length
-const facts = () => S.outfitFacts ?? { caught: 0, shiny: false, golds: [], medals: {}, tour: 0, bond: 0, traded: false, told: null }
+const facts = () => S.outfitFacts ?? { caught: 0, shiny: false, golds: [], medals: {}, tour: 0, bond: 0, traded: false, researched: 0, told: null }
 const eventNow = (name) => S.eventsOn !== false && eventOn(S.nowMs, S.birthday)?.name === name
 const beaten = (gym) => Boolean(S.gyms?.[gym])
 
@@ -71,7 +73,7 @@ const story = (beat, name, goal, says) => ({ name, goal, have: () => won(beat), 
 const OUTFIT_GOALS = {
   hairstyles: atLevel(2, 'Messy and braided hair', 'New hairstyles for a new Trainer level: messy, and braided.'),
   brights: atLevel(4, 'Pink, teal, and grey', 'Pink, teal, and grey for your clothes, with your Trainer level.'),
-  glasses: atLevel(6, 'Glasses', 'A Trainer of your level reads a lot of Pokédex entries. Here, glasses!'),
+  glasses: atLevel(6, 'Sunglasses', 'A Trainer of your level spends whole days out in the sun. Here, sunglasses!'),
   scarf: atLevel(8, 'A scarf', "A scarf for the road, in your cap's color."),
   metals: atLevel(10, 'Gold and silver', 'Trainer Lv. 10! Gold and silver for your clothes.'),
   neon: { ...atLevel(13, 'Lime, magenta, and cyan', 'Lime, magenta, and cyan for your clothes, with your Trainer level.'), byLevel: true },
@@ -95,6 +97,10 @@ const OUTFIT_GOALS = {
   dex50: { name: 'A bronze Pokédex patch', goal: 'Catch 50 kinds', have: () => facts().caught, need: 50, says: '50 kinds caught! A bronze Pokédex patch for your backpack.' },
   dex100: { name: 'A silver Pokédex patch', goal: 'Catch 100 kinds', have: () => facts().caught, need: 100, says: '100 kinds caught! A silver Pokédex patch for your backpack.' },
   dex151: { name: 'The gold Pokédex patch', goal: 'Catch all 151', have: () => facts().caught, need: 151, says: 'Every one of the 151! The gold Pokédex patch is yours.' },
+  research: { name: "A researcher's field coat", goal: 'Research 25 kinds', have: () => facts().researched, need: 25, aside: true, shows: researchOn, earned: () => researchOn() && facts().researched >= 25, says: "25 kinds researched! A field coat like my aides wear, pockets for your notes and all." },
+  research50: { name: "A researcher's round glasses", goal: 'Research 50 kinds', have: () => facts().researched, need: 50, aside: true, shows: researchOn, earned: () => researchOn() && facts().researched >= 50, says: '50 kinds researched! Round glasses for the small print of the Pokédex, as my own once were.' },
+  research100: { name: 'A magnifying glass', goal: 'Research 100 kinds', have: () => facts().researched, need: 100, aside: true, shows: researchOn, earned: () => researchOn() && facts().researched >= 100, says: '100 kinds researched! A magnifying glass, for the things no Pokédex tells.' },
+  research151: { name: "Professor Oak's lab coat", goal: 'Research all 151 kinds', have: () => facts().researched, need: 151, aside: true, shows: researchOn, earned: () => researchOn() && facts().researched >= 151, says: 'Every one of the 151 researched! Here, my own lab coat: you have earned it more than I ever did.' },
   shiny: { name: 'A shiny cap', goal: 'Catch a shiny', have: () => (facts().shiny ? 1 : 0), need: 1, says: 'Your first shiny! A cap that shines in its colors.' },
   bicycle: { name: 'A bike helmet', goal: 'A 15-day streak', have: () => S.streakBest ?? 0, need: 15, earned: () => KEY_ITEMS.bicycle.earned() && (facts().keysTold ?? []).includes('Bicycle'), says: 'A Bicycle needs a helmet!' },
   fisher: { name: "A fisher's hat", goal: 'Six badges, for the Super Rod', have: badges, need: 6, aside: true, says: "With the Super Rod comes a fisher's bucket hat." },
@@ -134,10 +140,11 @@ const valueOf = (part) => (typeof part === 'function' ? part() : part)
 const wordsOf = (part) => (typeof part === 'function' ? part() : t(part))
 
 // The outfits still to earn nearest their goals, most of the way first, those under way ahead
-// of those not begun, as many as given: each { name, goal, have, need }
+// of those not begun, as many as given, one whose goal doesn't show yet left out: each { name,
+// goal, have, need }
 export function nextToEarn(most) {
   return Object.keys(OUTFIT_GOALS)
-    .filter((outfit) => !isEarned(outfit) && !(S.cozy && OUTFIT_GOALS[outfit].aside))
+    .filter((outfit) => !isEarned(outfit) && !(S.cozy && OUTFIT_GOALS[outfit].aside) && (OUTFIT_GOALS[outfit].shows?.() ?? true))
     .map((outfit, order) => {
       const { name, goal, have, need } = OUTFIT_GOALS[outfit]
       const needed = valueOf(need)

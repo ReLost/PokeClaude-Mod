@@ -102,6 +102,39 @@ test('the year in review draws as many new species as stay under the limit, with
   }
 })
 
+// Every kind with every research tier, its notes read, the research shown
+const ALL_TIERS = { seen: 1, caught: 10, night: 1, rain: 1, places: 3, pet: 30, berry: 15, level: 50, evolve: 1, days: 30, ranch: 15, win: 15, move: 15, oak: 10, type: 15, fav: 50, perfect: 1, told: 2 }
+const researched = () => ({
+  trainerLevel: 20,
+  research: Object.fromEntries(DEX.map((key) => [key, { n: ALL_TIERS, days: { move: '2026-12-29', ranch: '2026-12-29', type: '2026-12-29', fav: '2026-12-29' } }])),
+  dexNote: Object.fromEntries(DEX.map((key) => [key, FLAVOR])),
+})
+
+test('every page of the Pokédex stays under the limit with every kind researched, its opened kind playing its move', { timeoutMs: 300000 }, async ($, on) => {
+  const { clock } = await startedAt($, on, everyMonCaught(researched()), new Date(2026, 11, 30, 15).getTime())
+  const view = await mountTab($, 'pokedex', [80, 60])
+  await clock.advance(200)
+  const total = Number(textOf(await view.drawn()).match(/Strona \d+ z (\d+)/)[1])
+  const sizes: number[] = []
+  for (let page = 0; page < total; page++) {
+    const drawn = JSON.stringify(await view.drawn())
+    const picks = [...drawn.matchAll(/"press":"(dex-pick-[a-z-]+)"/g)].map((m) => m[1])
+    // The biggest of the page opened, its move playing
+    for (const press of picks.filter((p) => ['gyarados', 'dewgong', 'charizard'].some((key) => p.endsWith('-' + key))).concat(picks[0])) {
+      await view.post({ press }, { in: 'dex-row-0' })
+      await clock.advance(200)
+      await view.press({ key: 'dex-move', in: 'dex-move' })
+      await clock.advance(300)
+      sizes.push(sizeOf(await view.drawn()))
+    }
+    await view.press({ key: 'dex-next', in: 'dex-pager' })
+    await clock.advance(200)
+  }
+  console.log('Pokédex researched 80x60: ' + total + ' pages, the biggest ' + Math.max(...sizes))
+  for (const drawn of sizes) expect(drawn).toBeLessThan(LIMIT - MARGIN)
+  await view.unmount()
+})
+
 test("What's new draws the latest updates and points to /pokemon news for the rest, which lists them all", { timeoutMs: 60000 }, async ($, on) => {
   const { clock } = await startedAt($, on, everyMonCaught(), new Date(2026, 11, 30, 15).getTime())
   const view = await mountTab($, 'whatsnew', [80, 60])

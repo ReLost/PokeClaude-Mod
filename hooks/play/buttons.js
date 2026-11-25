@@ -59,6 +59,9 @@ import { buttonRowCells, cellsOf } from '../cells.js'
 import { isNewOption, tabOption } from './newoptions.js'
 import { updateFlagged } from './updates.js'
 import { throwBall } from './battling.js'
+import { oakExplains } from './lore.js'
+import { researchOn } from '../research.js'
+import { playDexMove } from './dexmove.js'
 
 // How long a Restore waits for its Yes, and how long before a Yes counts, so a double click
 // on Restore can't restore
@@ -783,6 +786,10 @@ async function pressPages($, key) {
   } else if (key.startsWith('dex-pick-')) {
     S.dexPicked = key.slice('dex-pick-'.length)
     readFlavor($, S.dexPicked).catch((err) => logOnce($, err))
+    // Its research shows under its entry, Professor Oak telling of it the first time
+    if (researchOn()) oakExplains($, 'research').catch((err) => logOnce($, err))
+  } else if (key === 'dex-move' && S.dexPicked) {
+    playDexMove(S.dexPicked)
   } else if (key.startsWith('dex-show-')) {
     replyToast($, (await pokemonCommand($, { args: key.slice('dex-show-'.length) })).text)
     panesChanged()

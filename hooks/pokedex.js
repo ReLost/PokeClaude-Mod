@@ -16,9 +16,9 @@ const UNSEEN_SHADE = 0x4a4a5a
 // The characters a page's cells may take, under the 100,000 a drawn tree may hold: each mon's
 // picture as the tree carries it, up to about 7,500 in color and 600 as a silhouette, and
 // CELL_CHARS more for its cell, its number, and the spot over it. The map of Kanto under the
-// Pokédex, when shown, takes its own length of it, and the rest of the tab, its entry, the
-// types, and Fast Travel, stays within the 20,000 left.
-export const PAGE_BUDGET = 80000
+// Pokédex, when shown, takes its own length of it, and the rest of the tab, its entry and research,
+// the types, and Fast Travel, stays within the 23,000 left.
+export const PAGE_BUDGET = 77000
 const CELL_CHARS = 450
 // The characters a picture takes in a drawn tree, as JSON, and a grid's cell with it
 export const drawnLength = (svg) => (svg ? JSON.stringify(svg).length : 0)
@@ -56,15 +56,25 @@ const pictureOf = (dex, key) => {
 // The dex in pages of at most fit mons, each page's cells within budget
 export const dexPages = (dex, fit, budget = PAGE_BUDGET, keys = DEX) => pagesWithin(keys, fit, (key) => cellLength(pictureOf(dex, key)), budget)
 // The mons the Pokédex shows: all of them, those still to catch, or those caught, as saved
-export const DEX_SHOWS = ['all', 'missing', 'caught']
+export const DEX_SHOWS = ['all', 'missing', 'caught', 'unresearched', 'researched']
+export const RESEARCH_SHOWS = ['unresearched', 'researched']
 export const dexShowOf = (saved) => (DEX_SHOWS.includes(saved) ? saved : 'all')
-export const DEX_SHOW_WORDS = { all: 'All', missing: 'Missing', caught: 'Caught' }
-// The orders the Pokédex comes in: by number, or by habitat, each habitat's mons on pages of
-// their own under its name, as saved
-export const DEX_ORDERS = ['number', 'habitat']
+export const DEX_SHOW_WORDS = { all: 'All', missing: 'Missing', caught: 'Caught', unresearched: 'To research', researched: 'Researched' }
+// The orders the Pokédex comes in: by number, by habitat, each habitat's mons on pages of their
+// own under its name, or by research, those nearest their ★ first, as saved
+export const DEX_ORDERS = ['number', 'habitat', 'research']
+export const RESEARCH_ORDERS = ['research']
 export const dexOrderOf = (saved) => (DEX_ORDERS.includes(saved) ? saved : 'number')
-export const DEX_ORDER_WORDS = { number: 'By number', habitat: 'By habitat' }
-const shownKeys = (dex, show) => (show === 'missing' ? DEX.filter((key) => !isCaught(dex[key])) : show === 'caught' ? DEX.filter((key) => isCaught(dex[key])) : DEX)
+export const DEX_ORDER_WORDS = { number: 'By number', habitat: 'By habitat', research: 'By research' }
+// The kinds a filter shows: those still to catch, those caught, those seen and not researched yet,
+// those researched, or all
+const SHOWN = {
+  missing: (dex) => DEX.filter((key) => !isCaught(dex[key])),
+  caught: (dex) => DEX.filter((key) => isCaught(dex[key])),
+  unresearched: (dex, researched) => DEX.filter((key) => dex[key] && typeof dex[key] === 'object' && !researched.includes(key)),
+  researched: (dex, researched) => DEX.filter((key) => researched.includes(key)),
+}
+const shownKeys = (dex, show, researched) => SHOWN[show]?.(dex, researched) ?? DEX
 // Every mon of the dex in its colors, as the welcome lists them to choose a partner from in Free
 // and Cozy mode, in pages of as many as the Pokédex's at most, each page's cells within budget
 // and room left for the biggest picture once more, as the welcome frames the one picked. The
@@ -101,17 +111,20 @@ function dexGoals(seen, caught) {
 }
 
 // The page holding the mon first, or the first page, with each page's first mon so the
-// arrows can turn to the next or the last, the mons shown and their order as view has them;
+// arrows can turn to the next or the last, the mons shown and their order as view has them, the
+// kinds researched for the research's filters, every kind in the research's order for it, and the
+// mon opened, whose page it stays on as the order moves under it;
 // by habitat, the page's habitat with how many of it are caught
-export function dexPage(dex, fit, first = null, flavorLine = () => null, budget = PAGE_BUDGET, { show = 'all', order = 'number' } = {}) {
-  const shown = shownKeys(dex, show)
-  const groups = order === 'habitat' ? HABITATS.map((habitat) => ({ habitat, keys: habitat.mons.filter((key) => shown.includes(key)) })) : [{ habitat: null, keys: shown }]
+export function dexPage(dex, fit, first = null, flavorLine = () => null, budget = PAGE_BUDGET, { show = 'all', order = 'number', researched = [], ranked = DEX, keep = null } = {}) {
+  const shown = shownKeys(dex, show, researched)
+  const groups = order === 'habitat' ? HABITATS.map((habitat) => ({ habitat, keys: habitat.mons.filter((key) => shown.includes(key)) })) : [{ habitat: null, keys: order === 'research' ? ranked.filter((key) => shown.includes(key)) : shown }]
   // A habitat is one page, the tab scrolling past the room it has, unless its pictures outgrow the
   // budget, as all of Grassland's 35 in color do
   const fitOf = (group) => (group.habitat ? Math.max(fit, Math.min(PAGE_MONS, group.keys.length)) : fit)
   const paged = groups.filter((group) => group.keys.length > 0).flatMap((group) => dexPages(dex, fitOf(group), budget, group.keys).map((keys) => ({ keys, habitat: group.habitat })))
   const pages = paged.length > 0 ? paged.map((p) => p.keys) : [[]]
-  const page = Math.max(0, pages.findIndex((keys) => keys.includes(first)))
+  const kept = keep ? pages.findIndex((keys) => keys.includes(keep)) : -1
+  const page = kept >= 0 ? kept : Math.max(0, pages.findIndex((keys) => keys.includes(first)))
   const habitat = paged[page]?.habitat ?? null
   const met = DEX.filter((key) => dex[key] && typeof dex[key] === 'object')
   const caught = met.filter((key) => isCaught(dex[key])).length

@@ -13,6 +13,7 @@ import { PL_ERRANDS } from './pl-errands.js'
 import { PL_STORY } from './pl-story.js'
 import { PL_HELP } from './pl-help.js'
 import { PL_NEWS } from './pl-news.js'
+import { PL_RESEARCH } from './pl-research.js'
 
 export const PL = {
   ...PL_TABS,
@@ -24,6 +25,7 @@ export const PL = {
   ...PL_STORY,
   ...PL_HELP,
   ...PL_NEWS,
+  ...PL_RESEARCH,
   // The language setting
   Language: 'Język',
   'The language the mod speaks: English, or Polish': 'Język moda: angielski albo polski',
@@ -187,8 +189,8 @@ export const PL = {
   'Type of play': 'Rodzaj gry',
   'Mons on show': 'Wystawione mony',
   'Mons can faint': 'Mony mogą mdleć',
-  'Items, Eggs, presents, quests, gyms, garden, trades, thanks and cheers, routes, errands, story, ribbons, Journal, difficulty':
-    'Przedmioty, jajka, prezenty, zadania, Sale, ogród, wymiany, podziękowania i doping, trasy, zlecenia, fabuła, wstęgi, Dziennik, poziom trudności',
+  'Items, Eggs, presents, quests, gyms, garden, trades, thanks and cheers, routes, errands, story, ribbons, Journal, research, difficulty':
+    'Przedmioty, jajka, prezenty, zadania, Sale, ogród, wymiany, podziękowania i doping, trasy, zlecenia, fabuła, wstęgi, Dziennik, badania, poziom trudności',
   'Auto catch and care': 'Automatyczne łapanie i opieka',
   'full story': 'pełna fabuła',
   sandbox: 'piaskownica',
@@ -277,6 +279,8 @@ export const PL = {
   Eyes: 'Oczy',
   'Hair color': 'Kolor włosów',
   'Cap color': 'Kolor czapki',
+  'Glasses color': 'Kolor okularów',
+  Sunglasses: 'Okulary przeciwsłoneczne',
   Top: 'Góra',
   'Top color': 'Kolor góry',
   Legs: 'Nogi',

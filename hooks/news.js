@@ -6,6 +6,17 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.92.0',
+    items: [
+      "From Trainer Lv. 4, research tasks in the Pokédex, as in Legends: Arceus: each kind has its own, each counted as it happens: seen, caught, at night, in the rain, and at different places, petted, fed its favorite berry, its level, seen evolving, days together and on the Ranch, battles won in your team, and seen using its signature move, by a mon of yours, a wild one, or a trainer's; one more by its first type's way on the Ranch; and the favorites' own, like Magikarp's leaps or Slowpoke's fishing, these and the signature move counted once a day. Each tier reached is a point, 15 points make the kind researched, a ★ in the Pokédex, and every tier a gold ⭐. What your save knew already counts from the start.",
+      "A mon opened in the Pokédex shows its research under its entry, and /pokemon research <mon> tells it, or with no mon how far your research is. A kind researched is told in a toast and the Journal, Professor Oak speaks up at 10, 25, 50, 100, and all 151, the Trainer Card names your rank of researcher and counts the kinds researched, and 25 of them earn your trainer a researcher's field coat. A kind researched brings a Rare Candy, every tier of it an evolution stone, each tier reached a point of Trainer XP, and no task asks for a shiny: a kind researched comes shiny twice as often, one with every tier four times, and a special one like Snorlax or a legend may come shiny once researched.",
+      "The Pokédex counts the kinds researched and filters those still to research or researched; a kind opened names its task nearest the next tier and shows more as its research grows: its favorite berry, its signature move to play, a field note from PokéAPI, and its shiny colors. Ranks bring perks: the kinds nearest their ★ named, a wild kind of the day coming shiny twice as often, and a shiny chain growing two a catch; and Professor Oak now and then drops by the Ranch with his notebook. Cozy mode leaves the research out, though it counts quietly all along.",
+      "On the Ranch no wild mon drops by in the rain or with your trainer or Professor Oak there, the campfire goes out in the rain, and one put away in Extras warms the night no more; a special mon, a legend at its place or Dratini by the Super Rod too, now comes shiny only by its research.",
+      "The Pokédex lists kinds by research too, those nearest their ★ first, and one with every tier has its entry framed in gold, a gold spark on its picture. Professor Oak on the Ranch goes up to one of the mons to observe it, a task of its own: a point after 3 times, then at 6 and 10, and what he writes of it goes quietly in the Journal. Ranks bring more outfits: round glasses at 50 kinds researched, their rims in a color you pick, the Trainer level's glasses now sunglasses, a magnifying glass at 100, and at all 151 Professor Oak's own lab coat, with the Oval Charm, Eggs hatching half again as fast.",
+      "The Trainer Card's partner shows off its signature move, the one its kind is best known for, like Pikachu's Thunderbolt or Meowth's Pay Day, rather than the first of its moves.",
+    ],
+  },
+  {
     version: '0.91.4',
     items: [
       "Settings' Updates section has a 📰 What's new button that opens the What's new tab, a mod run from its own folder showing the section too with its version, and a new player's Settings start with every section folded.",

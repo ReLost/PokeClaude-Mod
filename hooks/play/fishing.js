@@ -4,7 +4,8 @@
 // came meanwhile, your trainer coming over with the rod for it. /pokemon fish, with debug on,
 // hooks one now.
 
-import { encounterOf, pickWild, SHINY_ODDS, shinyRolled, wildWith } from '../dex.js'
+import { encounterOf, pickWild, wildWith } from '../dex.js'
+import { shinyRoll } from '../research.js'
 import { FISH_GAP_MS, isFishing, RODS, rodNow } from '../fishing.js'
 import { visitNow, wildOf } from '../routes.js'
 import { displayName } from '../names.js'
@@ -38,10 +39,11 @@ async function hookOn($, rod, now, random) {
   const dex = await $.store.get('dex')
   const here = wildWith(wildOf(visitNow()), dex)
   const water = here.filter((key) => MON_TYPES[key].includes('Water'))
-  const special = rod.special && random() < rod.special[1] ? { ...encounterOf(rod.special[0]), variant: random() < SHINY_ODDS ? 'shiny' : 'default' } : null
+  const special = rod.special && random() < rod.special[1] ? encounterOf(rod.special[0]) : null
   if (!special && here.length === 0) return 'none'
   const pick = metPick(special ?? pickWild(random, water.length > 0 ? water : here))
-  if (shinyRolled(pick, dex, random)) pick.variant = 'shiny'
+  // The rod's own catch rolls its own, as the Old Rod's Magikarp; a special one, Dratini, never
+  if (await shinyRoll($, pick, dex, { random, own: special ? 1 : 0 })) pick.variant = 'shiny'
   markNewKind(pick, dex)
   const visit = visitOf(pick)
   // Jessie and James's motto keeps the strip too

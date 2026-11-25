@@ -6,7 +6,7 @@ import { isAlerted } from '../bubble.js'
 import { andList } from '../texts.js'
 import { callBuddy, canShowBuddy, COMBO_POWER, comboBuddy, helpers, helpingHand, isBuddyAsleep, isBuddyHome, joinCombo, startBuddyAttack, visitedBuddy } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
-import { isCaught, LEGENDARY, pickWild, shinyRolled, tierOf, WILD_BUGS, wildWith } from '../dex.js'
+import { isCaught, LEGENDARY, pickWild, tierOf, WILD_BUGS, wildWith } from '../dex.js'
 import { catchCommand, foeMoves, unmaskDitto, wildName } from '../encounter.js'
 import { startLevel } from '../evolutions.js'
 import { dropFor, withItem } from '../items.js'
@@ -43,6 +43,8 @@ import { wildCaughtNow } from './trainerlevel.js'
 import { ROUTES, visitNow } from '../routes.js'
 import { bySurface, inTerminal, termWords } from '../surface.js'
 import { itemName, t } from '../i18n.js'
+import { sawCaught } from './researching.js'
+import { shinyRoll } from '../research.js'
 
 // How long Snorlax naps across a road before it wanders off on its own
 const ROAD_NAP_MS = 30 * 60 * 1000
@@ -219,7 +221,8 @@ async function caughtFoe($, caught) {
   // Where it was caught: a legend's or a Lapras's own place, as it came there, else the place the
   // day's wild mons come from, a trip's or the journey's
   const own = ROUTES.find((place) => caught.place === place.icon + ' ' + place.name)
-  const kept = await keepCaught($, { ...caught, caughtAt: (own ?? visitNow())?.name })
+  const place = (own ?? visitNow())?.name
+  const kept = await keepCaught($, { ...caught, caughtAt: place })
   callForCaught(caught, first)
   if (caught.masterBall) spendMasterBall($).catch((err) => logOnce($, err))
   if (kept === 'back') toast($, t('Gotcha! {name} came back to you.', { name: nameOf(caught.mon) }))
@@ -229,6 +232,7 @@ async function caughtFoe($, caught) {
   callBuddy('cheer')
   const shiny = caught.variant === 'shiny'
   if (kept !== 'back') tally($, 'caught')
+  if (kept !== 'back') sawCaught(caught.mon, place)
   if (kept !== 'back') wildCaughtNow($).catch((err) => logOnce($, err))
   if (kept !== 'back' && caught.variant === 'shiny') tally($, 'shiny')
   if (kept !== 'back') questEvent($, 'caught', caught.mon)
@@ -354,7 +358,7 @@ export async function bugAfter($, tool, failed) {
   if (now - S.lastBugAt < BUG_GAP_MS || Math.random() >= BUG_ODDS) return
   const dex = await $.store.get('dex')
   const pick = metPick(pickWild(Math.random, wildWith(WILD_BUGS, dex)))
-  if (shinyRolled(pick, dex, Math.random)) pick.variant = 'shiny'
+  if (await shinyRoll($, pick, dex)) pick.variant = 'shiny'
   markNewKind(pick, dex)
   const visit = visitOf(pick)
   if (!visit || stripTaken()) return

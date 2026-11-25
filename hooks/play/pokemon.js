@@ -97,6 +97,7 @@ import { LANGUAGES, t } from '../i18n.js'
 import { registerCommand, retitleTabs } from './panes.js'
 import { bySurface } from '../surface.js'
 import { keptMoved } from './ranch.js'
+import { researchCommand } from './researching.js'
 
 // What a fainted mon can't do, and what a mon that's gone can't do either
 const DOWN_WAITS = ['pet', 'feed', 'attack', 'catch', 'evolve', 'sleep']
@@ -400,6 +401,8 @@ async function answerCommand($, e) {
     const daily = asked === 'dex' ? dailyLine(seen, S.nowMs) : null
     const legends = asked === 'dex' && hasKey('radar') ? '\n' + t('Legends:') + '\n' + legendRows(seen).join('\n') : ''
     return { text: dexText(seen, asked.slice('dex'.length).trim(), await $.store.get('graveyard')) + (daily ? '\n' + daily : '') + legends }
+  } else if (asked === 'research' || asked.startsWith('research ')) {
+    return researchCommand($, asked.slice('research'.length).trim())
   } else if (asked === 'map') {
     return mapCommand($)
   } else if (asked === 'photo') {
@@ -711,7 +714,7 @@ async function debugCommand($) {
 }
 
 // The commands Cozy mode sets aside, and what they're of
-const COZY_ASIDE = { difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
+const COZY_ASIDE = { research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy
@@ -719,12 +722,12 @@ const COZY_ASIDE = { difficulty: 'Difficulty settings', nuzlocke: 'Difficulty se
 const MODE_NOW = {
   trainer: 'Trainer mode is on: you show only the mons in your box. /pokemon mode free lets you show any mon.',
   free: 'Free mode is on: you can show any mon, as a guest until you catch one. /pokemon showall on opens every feature at once, and /pokemon mode trainer shows only the mons in your box.',
-  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, garden, trades, routes, errands, or story. /pokemon mode trainer brings them back as they were.',
+  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, garden, trades, routes, errands, story, or research tasks. /pokemon mode trainer brings them back as they were.',
 }
 const MODE_SET = {
   trainer: 'Trainer mode is on: you show only the mons in your box.',
   free: 'Free mode is on: you can show any mon, as a guest until you catch one, and fetch more with /pokemon new. Features open with your Trainer level, or all at once with /pokemon showall on.',
-  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, the garden, trades, the routes, errands, and the story set aside until another mode.',
+  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, the garden, trades, the routes, errands, the story, and the research tasks set aside until another mode.',
 }
 // /pokemon showall [on|off]: every feature open at once, whatever the Trainer level, in Free
 // and Cozy mode, and back to opening with the level; Trainer mode opens them with the level

@@ -14,11 +14,11 @@ import { dayKey, filteredJournal, JOURNAL_FILTERS, journalDays, journalOf, journ
 import { displayName } from '../names.js'
 import { pagesWithin } from '../pages.js'
 import { stillSvg } from '../paint.js'
-import { cellLength, DEX_ORDER_WORDS, DEX_ORDERS, DEX_SHOW_WORDS, DEX_SHOWS, dexGrid, PAGE_BUDGET, pageFit } from '../pokedex.js'
+import { cellLength, DEX_ORDER_WORDS, DEX_ORDERS, DEX_SHOW_WORDS, DEX_SHOWS, dexGrid, PAGE_BUDGET, pageFit, RESEARCH_ORDERS, RESEARCH_SHOWS } from '../pokedex.js'
 import { BANNER_PIXELS, habitatBanner, habitatColor } from '../habitat-art.js'
 import { DESKTOP_CELL_PX, PIXEL_PX } from '../constants.js'
 import { questLines, questsOf } from '../quests.js'
-import { nameOf } from '../records.js'
+import { favoriteBerryOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isOpen, shutReply } from '../trainerlevel.js'
@@ -30,7 +30,7 @@ import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { GYMS, foeFor, LEAGUE_OPENS_AT, nextGym, titled } from '../gyms.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
 import { beforeAt, beforeLabel, NEWS, newsText } from '../news.js'
-import { andList, diaryLines, diplomaLine, monCard, settingsText } from '../texts.js'
+import { andList, berryTitle, diaryLines, diplomaLine, monCard, settingsText } from '../texts.js'
 import { challengeView } from './challenges.js'
 import { favoriteOf, newSpecies, yearLines, yearText, yearTitle, yearView } from '../yearly.js'
 import { bagScreen } from './bagpane.js'
@@ -47,7 +47,7 @@ import { clientKey, clientsDown } from '../clients.js'
 import { logOnce } from './errors.js'
 import {
   BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, debugCorner, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
-  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
+  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, withGlint, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
 } from './panes.js'
 import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nextGymLine, onShowLine } from './gyms.js'
 import { isChampion, loadLeague, nextMember, teamFixes, teamRows } from './league.js'
@@ -64,6 +64,10 @@ import { bagNow } from './bag.js'
 import { cardScreen } from './cardpane.js'
 import { travelShut } from './routing.js'
 import { t, typeName } from '../i18n.js'
+import { nearestTask, researchHead, researchOn, REVEALS, taskParts } from '../research.js'
+import { dexMovePicture } from './dexmove.js'
+import { SIGNATURE_MOVES } from '../moves.js'
+import { cellsOf } from '../cells.js'
 
 // A leader's picture in the Gyms tab, as big as Professor Oak in the welcome, and the shade
 // of a mon of theirs not seen yet, as the Pokédex draws one
@@ -147,8 +151,8 @@ function challengeCard(elements, coming, ready) {
 function legendSection(elements, rows, dex) {
   const { Box, Text } = elements
   const fold = buttonsClient(elements, 'dex-legends-fold', [{ key: 'dex-legends-fold', label: (S.dexLegendsOpen ? '▾ ' : '▸ ') + t('Legends: {caught} of {total} caught', { caught: legendsCaught(dex), total: rows.length }), plain: true, bold: true }])
-  if (!S.dexLegendsOpen) return [fold]
-  return [fold, Box({ flexDirection: 'column', paddingLeft: 2, children: rows.map((line) => Text({ children: [line] })) })]
+  if (!S.dexLegendsOpen) return [framed(elements, [fold])]
+  return [framed(elements, [fold, Box({ flexDirection: 'column', paddingLeft: 2, children: rows.map((line) => Text({ children: [line] })) })])]
 }
 
 // The Pokédex's species caught of each type, as a bar and a count beside its Type Medal, under
@@ -159,23 +163,66 @@ function typeProgress(elements, types) {
   const { Box, Text } = elements
   const caught = types.filter((t) => t.caught === t.total).length
   const fold = buttonsClient(elements, 'dex-types-fold', [{ key: 'dex-types-fold', label: (S.dexTypesOpen ? '▾ ' : '▸ ') + t('By type: {caught} of {total} complete', { caught, total: types.length }), plain: true, bold: true }])
-  if (!S.dexTypesOpen) return [fold]
-  const width = Math.max(...types.map((t) => typeName(t.type).length))
+  if (!S.dexTypesOpen) return [framed(elements, [fold])]
+  const width = Math.max(...types.map((t) => cellsOf(typeName(t.type)))) + COLUMN_GAP
   const row = (t) => {
     const filled = Math.round((t.caught / t.total) * TYPE_BAR)
     return Box({
       flexDirection: 'row',
       gap: 1,
       children: [
-        Text({ children: [typeName(t.type).padEnd(width)] }),
+        Box({ width, flexShrink: 0, children: [Text({ children: [typeName(t.type)] })] }),
         Text({ color: 'success', children: ['■'.repeat(filled)] }),
         Text({ dimColor: true, children: ['□'.repeat(TYPE_BAR - filled) + ' ' + t.caught + '/' + t.total] }),
         ...(t.tier ? [Text({ children: [MEDAL_MARKS[t.tier]] })] : []),
       ],
     })
   }
-  return [Box({ flexDirection: 'column', children: [fold, ...types.map(row)] })]
+  return [framed(elements, [fold, ...types.map(row)])]
 }
+
+// The cells a column's words are given past their own: the desktop draws them in a font of its own,
+// and an emoji wider than counted
+const COLUMN_GAP = 2
+// What the Pokédex's grid says with no kind to show, by what it shows
+const EMPTY_WORDS = { missing: 'Every kind is caught!', unresearched: 'Every kind seen is researched!', researched: 'None researched yet.' }
+// A section of the Pokédex's under a mon's cells, in a frame of its own
+const framed = ({ Box }, children, color = 'inactive') => Box({ flexDirection: 'column', borderStyle: 'round', borderColor: color, paddingX: 1, children })
+
+// A kind's research: its level, bold, then each task in a row, its words in a column as wide as the
+// widest, so the tiers' dots of every task start at the same place
+function researchSection(elements, research) {
+  const { Box, Text } = elements
+  const parts = research.tasks.map((task) => taskParts(task, research.key))
+  const width = Math.max(...parts.map((part) => cellsOf(part.label))) + COLUMN_GAP
+  // In a pane too narrow for it the words' column gives way, wrapping, rather than the row running
+  // past its edge
+  const row = ({ label, dots, count }) =>
+    Box({ flexDirection: 'row', gap: 1, children: [Box({ width, children: [Text({ children: [label] })] }), Text({ children: [dots] }), Text({ dimColor: true, children: [count] })] })
+  const next = nearestTask(research)
+  const hint = next ? [Text({ dimColor: true, children: ['➜ ' + t('Next: {task}, {n} to go', { task: taskParts(next.task, research.key).label, n: next.left })] })] : []
+  return framed(elements, [Text({ bold: true, children: [researchHead(research)] }), ...revealed(elements, research), ...parts.map(row), ...hint])
+}
+
+// What the research shows of a kind by its level, as REVEALS has it
+function revealed(elements, research) {
+  const { Box, Svg, Text } = elements
+  const key = research.key
+  const berry = research.level >= REVEALS.berry ? [Text({ children: ['🍓 ' + t('Favorite berry: {berry}', { berry: berryTitle(favoriteBerryOf(key)) })] })] : []
+  const move = research.level >= REVEALS.signature
+    ? [
+        Box({ flexDirection: 'row', gap: 1, alignItems: 'center', flexWrap: 'wrap', children: [Text({ children: ['💥 ' + t('Signature move: {move}', { move: SIGNATURE_MOVES[key] })] }), buttonsClient(elements, 'dex-move', [{ key: 'dex-move', label: t('▶ Show it'), frame: FRAME_GREY }])] }),
+        ...dexMovePicture(elements, key),
+      ]
+    : []
+  const note = research.note ? [Text({ children: ['📝 ' + research.note] })] : []
+  const scale = SHINY_PX / SPRITES[key].height
+  const shiny = research.done
+    ? [Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [Svg({ source: stillSvg(key, 'shiny'), alt: t('Shiny {name}', { name: displayName(key) }), width: Math.round(SPRITES[key].width * scale), height: SHINY_PX }), Text({ children: [t('✨ Its shiny colors')] })] })]
+    : []
+  return [...berry, ...move, ...note, ...shiny]
+}
+const SHINY_PX = 48
 
 // The map as wide as the pane has room for, under a region that names the place under the
 // pointer and picks the one clicked, laid over it as the Pokédex's grid lays its spots, and
@@ -492,12 +539,15 @@ export function registerTabs(on) {
     const page = await dexPaneProps($, pageFit(grid))
     const picked = page.entries.find((m) => m.key === S.dexPicked)
     const rows = page.entries.length > 0
-      ? pictureGrid(elements, page.entries.map((m) => ({ ...m, lines: [m.label + (m.key === page.daily ? ' 🌟' : '')] })), grid.across, 'dex')
-      : Text({ dimColor: true, children: [t(S.dexShow === 'missing' ? 'Every kind is caught!' : 'None caught yet.')] })
+      ? pictureGrid(elements, page.entries.map((m) => ({ ...m, svg: page.gold.includes(m.key) ? withGlint(m.svg) : m.svg, lines: [m.label + (m.key === page.daily ? ' 🌟' : '') + (page.marks[m.key] ?? '')] })), grid.across, 'dex')
+      : Text({ dimColor: true, children: [t(EMPTY_WORDS[page.show] ?? 'None caught yet.')] })
     // All of them, those still to catch, or those caught
-    const shows = buttonsClient(elements, 'dex-filter', radioButtons(DEX_SHOWS.map((show) => ({ key: 'dex-filter-' + show, label: t(DEX_SHOW_WORDS[show]) })), 'dex-filter-' + S.dexShow))
+    // The research's two only while it shows
+    const showsNow = DEX_SHOWS.filter((show) => researchOn() || !RESEARCH_SHOWS.includes(show))
+    const shows = buttonsClient(elements, 'dex-filter', radioButtons(showsNow.map((show) => ({ key: 'dex-filter-' + show, label: t(DEX_SHOW_WORDS[show]) })), 'dex-filter-' + page.show))
     // By number, or by habitat, the page's habitat named over it with how many of it are caught
-    const orders = buttonsClient(elements, 'dex-order', radioButtons(DEX_ORDERS.map((order) => ({ key: 'dex-order-' + order, label: t(DEX_ORDER_WORDS[order]) })), 'dex-order-' + S.dexOrder))
+    const ordersNow = DEX_ORDERS.filter((order) => researchOn() || !RESEARCH_ORDERS.includes(order))
+    const orders = buttonsClient(elements, 'dex-order', radioButtons(ordersNow.map((order) => ({ key: 'dex-order-' + order, label: t(DEX_ORDER_WORDS[order]) })), 'dex-order-' + page.order))
     const habitat = page.habitat
       ? [Box({ flexDirection: 'column', children: [Text({ bold: true, children: [page.habitat.icon + ' ' + t(page.habitat.name) + ' · ' + t('{caught} of {total} caught', { caught: page.habitat.caught, total: page.habitat.total }) + (page.habitat.caught === page.habitat.total ? ' ✓' : '')] }), habitatStrip(elements, page.habitat, e.props.bodyColumns)] })]
       : []
@@ -526,7 +576,8 @@ export function registerTabs(on) {
         ...habitat,
         page.habitat ? Box({ flexDirection: 'column', borderStyle: 'round', borderColor: habitatColor(page.habitat.key), children: [rows] }) : rows,
         Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: [t('Page {n} of {total}', { n: page.page + 1, total: page.pages })] })] }),
-        Box({ flexDirection: 'column', children: entry.map((line) => Text({ children: [line] })) }),
+        picked ? framed(elements, entry.map((line) => Text({ children: [line] })), page.gold.includes(picked.key) ? FRAME_GOLD : 'inactive') : Text({ dimColor: true, children: [entry[0]] }),
+        ...(picked && page.studied ? [researchSection(elements, page.studied)] : []),
         ...show,
         ...(page.types ? typeProgress(elements, page.types) : []),
         ...(page.legends ? legendSection(elements, page.legends, page.dex) : []),

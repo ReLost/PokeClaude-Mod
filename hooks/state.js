@@ -68,6 +68,11 @@ export const S = {
   ranchWaiting: [],
   // The moments the Ranch's mons spent side by side, as saved under ranchPals: { 'a+b': n }
   ranchPals: {},
+  // What research.js saw since the research was last saved, each { key, event }
+  researchDue: [],
+  // A kind's signature move playing in its Pokédex entry, { mon, attack, drawn }, as play/dexmove.js
+  // plays it
+  dexMove: null,
   // The biomes' sizes set by hand, from 🧺 Extras, as saved under ranchSizes: whether they are, and
   // the steps given each
   ranchSizes: { manual: false, points: null },
@@ -342,6 +347,12 @@ export const S = {
   journalFilter: 'All',
   // The mon whose Pokédex entry is being read from PokéAPI, if any
   flavorReading: null,
+  // The kind whose field note was last asked of PokéAPI and not had
+  noteMissed: null,
+  // How many kinds are researched, as the research was last settled; and the Oval Charm's every
+  // other step of an Egg counted twice
+  researchedCount: 0,
+  ovalTwice: false,
   // The mon clicked in the box pane, and the page it's turned to
   boxPicked: null,
   boxPage: 0,

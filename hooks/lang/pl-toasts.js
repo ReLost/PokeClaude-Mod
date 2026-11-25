@@ -97,6 +97,8 @@ export const PL_TOASTS = {
   // Items found, and where from
   'You found {an} {from}! /pokemon bag holds it.': by('Znalazłeś {item} {from}! Jest w /pokemon bag.', 'Znalazłaś {item} {from}! Jest w /pokemon bag.'),
   'Found {an} {from}': 'Znaleziono {item} {from}',
+  'You found {list} {from}! /pokemon bag holds them.': by('Znalazłeś {list} {from}! Są w /pokemon bag.', 'Znalazłaś {list} {from}! Są w /pokemon bag.'),
+  'Found {list} {from}': 'Znaleziono {list} {from}',
   'held by the wild {name}': 'u dzikiego {name}',
   'where the Bug was': 'tam, gdzie siedział Bug',
   'at {place}': 'w miejscu {place}',

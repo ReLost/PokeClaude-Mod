@@ -286,6 +286,19 @@ async function retireNow($, news) {
 export function oakTells($, news) {
   return oakInTurn(() => addNews($, news))
 }
+// The same, the news it outdates dropped first from what waits, as outdated tells them, so only
+// the latest of them is told
+export function oakTellsAnew($, news, outdated) {
+  return oakInTurn(async () => {
+    const waiting = oakNewsOf(await $.store.get('oakNews'))
+    const kept = waiting.filter((n) => n === news || typeof n !== 'string' || !outdated(n))
+    if (kept.length !== waiting.length) {
+      S.oakNews = kept
+      await $.store.set('oakNews', kept)
+    }
+    await addNews($, news)
+  })
+}
 // The same, as a change already in turn
 export async function addNews($, news) {
   const told = oakOf(news)

@@ -57,7 +57,8 @@ export async function giveItem($, item, from, important = false) {
 // Oak's quiz, is owed under itemsOwed and handed over once it opens, where a find along the way
 // just doesn't turn up. Answers whether it went in now.
 const OWED_MOST = 20
-const owedOf = (saved) => (Array.isArray(saved) ? saved.filter((owed) => typeof owed?.item === 'string' && typeof owed.from === 'string') : [])
+const isBundle = (items) => items && typeof items === 'object' && Object.entries(items).every(([item, n]) => typeof item === 'string' && Number.isInteger(n) && n > 0)
+const owedOf = (saved) => (Array.isArray(saved) ? saved.filter((owed) => (typeof owed?.item === 'string' || isBundle(owed?.items)) && typeof owed.from === 'string') : [])
 export async function giveOrOwe($, item, from, important = false) {
   if (!item || isOpen('bag')) return giveItem($, item, from, important)
   await $.store.set('itemsOwed', [...owedOf(await $.store.get('itemsOwed')), { item, from }].slice(-OWED_MOST))
@@ -85,17 +86,38 @@ async function payOwed($) {
   for (;;) {
     const owed = owedOf(await $.store.get('itemsOwed'))
     if (owed.length === 0 || (await $.store.get('itemsOwedClaim'))?.by !== me) return
-    const [{ item, from }, ...rest] = owed
+    const [first, ...rest] = owed
     await setOwed($, rest)
     let given = false
     try {
-      given = await giveItem($, item, from, true)
+      given = first.items ? await bundleIn($, first.items, first.from) : await giveItem($, first.item, first.from, true)
     } finally {
       // The Bag shut again, as another mode can, or the item not given: it stays owed, the rest too
-      if (!given) await setOwed($, [{ item, from }, ...owedOf(await $.store.get('itemsOwed'))].slice(0, OWED_MOST))
+      if (!given) await setOwed($, [first, ...owedOf(await $.store.get('itemsOwed'))].slice(0, OWED_MOST))
     }
     if (!given) return
   }
+}
+// Several items given at once, each with its count, in one toast and one line of the journal, as
+// the research's rewards for many kinds are; owed as one till the Bag opens, taking a single place
+// among the owed. Answers whether they went in now.
+export async function giveBundle($, items, from) {
+  if (!isOpen('bag')) {
+    await $.store.set('itemsOwed', [...owedOf(await $.store.get('itemsOwed')), { items, from }].slice(-OWED_MOST))
+    return false
+  }
+  return bundleIn($, items, from)
+}
+// The same put in the Bag, or not with the Bag shut, owed by no one then
+async function bundleIn($, items, from) {
+  if (!isOpen('bag')) return false
+  await changeBag($, (bag) => Object.entries(items).reduce((next, [item, n]) => withItem(next, item, n), bag))
+  panesChanged()
+  if (S.cozy) return true
+  const list = Object.entries(items).map(([item, n]) => itemName(item) + ' ×' + n).join(', ')
+  toast($, t('You found {list} {from}! /pokemon bag holds them.', { list, from }))
+  note($, 'item', t('Found {list} {from}', { list, from }))
+  return true
 }
 function setOwed($, owed) {
   return owed.length > 0 ? $.store.set('itemsOwed', owed) : $.store.delete('itemsOwed')

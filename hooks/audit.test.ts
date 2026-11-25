@@ -12,7 +12,7 @@ import { loseMon } from './play/health.js'
 import { keepable } from './play/fetching.js'
 import { removeBuddies } from './play/buddying.js'
 import { fleeWild } from './play/battling.js'
-import { giveOrOwe, stepOwedItems } from './play/bag.js'
+import { giveBundle, giveOrOwe, stepOwedItems } from './play/bag.js'
 import { lostLetter } from './play/lostletter.js'
 import { endRun } from './play/league.js'
 import { settleOwed } from './play/growth.js'
@@ -173,6 +173,22 @@ test('a reward that comes before the Bag opens is owed, and handed over once it 
   // With the Bag open it goes straight in
   expect(await giveOrOwe($, 'Lucky Egg', 'for 5 days of work in a row')).toBe(true)
   expect((data.get('bag') as Record<string, number>)['Lucky Egg']).toBe(2)
+})
+
+test('several items given at once are owed as one before the Bag opens, and handed over together', async () => {
+  Object.assign(S, { nowMs: NOON, cozy: false, showAll: false, trainerMode: true, trainerLevel: 4 })
+  const { $, data } = store({ itemsOwed: [{ item: 'Potion', from: 'for a quiz' }] })
+  expect(await giveBundle($, { 'Rare Candy': 7, 'Fire Stone': 2 }, 'for your research')).toBe(false)
+  expect(data.get('itemsOwed')).toEqual([{ item: 'Potion', from: 'for a quiz' }, { items: { 'Rare Candy': 7, 'Fire Stone': 2 }, from: 'for your research' }])
+  stepOwedItems($)
+  await settled()
+  S.trainerLevel = 5
+  stepOwedItems($)
+  await settled()
+  expect(data.get('bag')).toMatchObject({ Potion: 1, 'Rare Candy': 7, 'Fire Stone': 2 })
+  expect(data.has('itemsOwed')).toBe(false)
+  expect(await giveBundle($, { 'Rare Candy': 1 }, 'for your research')).toBe(true)
+  expect((data.get('bag') as Record<string, number>)['Rare Candy']).toBe(8)
 })
 
 test('owed items are handed over once though another session takes the claim over midway, and one the Bag shut on stays owed', async () => {
@@ -886,4 +902,29 @@ test("five taps on the corner go by the save's own debug, another session's turn
   expect(await taps($, false)).toContain('Debug is off')
   expect(data.has('debug')).toBe(false)
   expect(S.paneVersion).toBeGreaterThan(off)
+})
+
+test('a bundle being handed over as the Bag shuts stays owed once', async () => {
+  Object.assign(S, { nowMs: NOON, cozy: false, showAll: false, trainerMode: true, trainerLevel: 2 })
+  const { $, data } = store({ itemsOwed: [{ items: { 'Rare Candy': 3 }, from: 'for your research' }] })
+  stepOwedItems($)
+  await settled()
+  S.trainerLevel = 5
+  // The Bag shuts again as the bundle comes off the line
+  const set = $.store.set
+  const del = $.store.delete
+  const shut = () => (S.trainerLevel = 2)
+  $.store.set = async (key: string, value: unknown) => {
+    if (key === 'itemsOwed') shut()
+    return set(key, value)
+  }
+  $.store.delete = async (key: string) => {
+    if (key === 'itemsOwed') shut()
+    return del(key)
+  }
+  stepOwedItems($)
+  await settled()
+  expect(data.get('itemsOwed')).toEqual([{ items: { 'Rare Candy': 3 }, from: 'for your research' }])
+  expect(data.has('bag')).toBe(false)
+  Object.assign($.store, { set, delete: del })
 })

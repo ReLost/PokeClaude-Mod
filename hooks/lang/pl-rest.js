@@ -74,6 +74,7 @@ export const PL_REST = {
   '🔍 Looking…': '🔍 Sprawdzam…',
   'By number': 'Po numerze',
   'By habitat': 'Po siedlisku',
+  'By research': 'Po badaniach',
   '{caught} of {total} caught': 'złapano {caught} z {total}',
   Grassland: 'Łąka',
   Forest: 'Las',

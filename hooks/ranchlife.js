@@ -41,7 +41,7 @@ export const friendPairs = (pals = S.ranchPals) =>
 // fire ones, once the Ranch has its campfire at Lv. 5, light it and warm the night, so the sleepers
 // grow fonder of you then too. One mon out doing it does it for the whole Ranch. Cozy mode, with
 // no finds, has no rocks moved.
-const TYPE_JOBS = { Grass: 'bush', Water: 'water', Electric: 'power', Fighting: 'rocks', Rock: 'rocks', Ground: 'rocks', Fire: 'warm' }
+export const TYPE_JOBS = { Grass: 'bush', Water: 'water', Electric: 'power', Fighting: 'rocks', Rock: 'rocks', Ground: 'rocks', Fire: 'warm' }
 export const JOB_WORDS = {
   bush: '🌿 Tends the berries: they come sooner',
   water: '💧 Waters the meadow: a berry brings a friendship point more',
@@ -51,7 +51,8 @@ export const JOB_WORDS = {
 }
 export function jobOf(name) {
   const job = TYPE_JOBS[(MON_TYPES[dexKey(name)] ?? [])[0]] ?? null
-  if (job === 'warm' && !ranchPerks().decor.includes('campfire')) return null
+  // Warming the night asks for the campfire, earned and not put away
+  if (job === 'warm' && (!ranchPerks().decor.includes('campfire') || S.ranchHidden.includes('campfire'))) return null
   return job === 'rocks' && S.cozy ? null : job
 }
 // The chores done on the Ranch now, by the mons out, those going into the barn aside

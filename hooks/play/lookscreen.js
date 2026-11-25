@@ -6,7 +6,7 @@ import { BIG_TRAINER_SIZE, choicesOpen, LOOK_PARTS, trainerSvg, TYPE_COLORS, typ
 import { S } from '../state.js'
 import { bigNpcSvg, NPC_SIZE } from '../npc-art.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from './buttons.js'
-import { capColorWorn, isNewChoice, lookMade, lookMark, newChoices, PRESETS_MOST, sameLook } from './looking.js'
+import { isNewChoice, partShows, lookMade, lookMark, newChoices, PRESETS_MOST, sameLook } from './looking.js'
 import { builtInPresets, nextToEarn, outfitsEarned } from './outfits.js'
 import { t, typeName } from '../i18n.js'
 
@@ -21,7 +21,7 @@ const SECTIONS = [
   ['🧢', 'Cap', ['cap', 'capColor']],
   ['👕', 'Clothes', ['top', 'jacket', 'legs']],
   ['🎒', 'Backpack', ['pack', 'packStyle']],
-  ['✨', 'Extras', ['extra', 'pin']],
+  ['✨', 'Extras', ['extra', 'specsColor', 'pin']],
 ]
 // The cap's color, which a scarf and mittens wear too, shown only while something wears it
 
@@ -42,7 +42,7 @@ export function lookBody(elements, actions, prefix = 'look-') {
   const { Box, Svg, Text } = elements
   const look = lookMade()
   const worn = outfitsEarned()
-  const parts = LOOK_PARTS.map(([key, title, choices]) => [key, title, choicesOpen(key, choices, worn)]).filter(([key, , choices]) => choices.length > 1 && (key !== 'capColor' || capColorWorn(look)))
+  const parts = LOOK_PARTS.map(([key, title, choices]) => [key, title, choicesOpen(key, choices, worn)]).filter(([key, , choices]) => choices.length > 1 && partShows(key, look))
   const [width, height] = BIG_TRAINER_SIZE
   const trainer = Svg({ source: trainerSvg(look), alt: t('Your trainer'), width: width * TRAINER_PX, height: height * TRAINER_PX })
   // Each part's title in a column of its own width, never wrapped, and its buttons in the rest of

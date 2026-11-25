@@ -7,6 +7,8 @@
 import { isGiven } from './errands.js'
 import { gateRushed } from './gatewait.js'
 import { S } from './state.js'
+import { DEX } from './dex.js'
+import { isOpen } from './trainerlevel.js'
 import { isWon } from './story.js'
 import { itemName, t } from './i18n.js'
 
@@ -72,6 +74,9 @@ export const KEY_ITEMS = {
   ticket: { name: 'S.S. Ticket', earned: () => isGiven(S.errands?.bill), passed: () => isWon(S.story, 'rival3'), when: 'from Bill', does: 'Lets you board the S.S. Anne at Vermilion Harbor, where your rival waits on its day' },
   cut: { name: 'HM Cut', earned: () => isWon(S.story, 'rival3'), when: "from the S.S. Anne's captain", does: "Clears the tree before Lt. Surge's gym, and once a day of work, at a place with grass, your mon cuts down a bush and finds an item behind it" },
   secretKey: { name: 'Secret Key', earned: () => isGiven(S.errands?.secretKey), passed: () => Boolean(S.gyms.blaine), when: 'from Cinnabar Mansion', does: "Opens Blaine's gym on Cinnabar Island" },
+  // Every kind of the Pokédex researched, as the save's research counts them, never told of as
+  // coming while the research doesn't show
+  oval: { name: 'Oval Charm', earned: () => S.researchedCount >= DEX.length, passed: () => S.cozy || !isOpen('research'), when: 'with every kind researched', does: 'Eggs hatch half again as fast' },
 }
 // When a key item comes, in words, as its when says it, or a when that depends on how it came
 export const whenOf = (item) => (typeof item.when === 'function' ? item.when() : item.when)

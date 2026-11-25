@@ -48,6 +48,7 @@ import { FRAME_ROWS } from './buttons.js'
 import { callTrainerScene } from './trainerwalking.js'
 import { bySurface, inTerminal } from '../surface.js'
 import { t, typeName } from '../i18n.js'
+import { researchSaw } from '../research.js'
 
 // Who may tell more of a gym's shut door
 const GATES_HINT = 'Professor Oak may know more.'
@@ -195,6 +196,8 @@ function trainerFoeDown($) {
   dropBattle($, gym.key).catch((err) => logOnce($, err))
   recordBattle($, battleOf(gym), true).catch((err) => logOnce($, err))
   tally($, 'battlesWon')
+  // A battle won, a task of the research of each mon of the team out
+  for (const name of [S.mon, ...S.buddies.filter((b) => b.shown).map((b) => b.name)]) researchSaw(name, 'win')
   ;(gym.rematch ? winRematch($, gym) : gym.tower !== undefined ? winTower($, gym) : isStory(gym) ? winStory($, gym) : isLeague(gym) ? winMember($, gym) : winGym($, gym)).catch((err) => logOnce($, err))
 }
 

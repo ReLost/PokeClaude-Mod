@@ -270,6 +270,10 @@ function birthdaySection(elements) {
 // The setting the Updates section draws, with its icon and short name
 const UPDATES_ROW = () => SETTINGS.find((row) => nameOf(row) === 'updates')
 const UPDATES_LABEL = ['🔔', 'Tell me of new versions']
+// Whether the Updates section answers the search: by its setting, for a mod installed from a
+// marketplace, or by what it shows, its version and What's new
+const updatesAnswer = () =>
+  (S.update.install && answersSearch(UPDATES_ROW(), UPDATES_LABEL[1])) || [t('Version {version}', { version: S.update.own ?? '?' }), t("📰 What's new"), t('UPDATES')].some((words) => words.toLowerCase().includes(S.settingsFilter))
 // The Updates section: the version running and a button to What's new; for a mod installed from a
 // marketplace also a newer one found with its button, or the one installed for the next start, or
 // a button to look now; whether its marketplace updates by itself, or how to have it do so; and
@@ -334,7 +338,7 @@ export function settingsScreen(elements, columns, health = null) {
     return rows.length > 0 ? [section(elements, s, rows, columns - 2)] : []
   })
   const search = clientsDown() ? [] : [elements.Client({ key: clientKey('settings-search'), module: '../search-client.js', props: { value: S.settingsFilter, frame: FRAME_GREY, placeholder: t('Search settings') } })]
-  const updates = S.settingsFilter === '' || answersSearch(UPDATES_ROW(), UPDATES_LABEL[1]) ? [updatesSection(elements, columns - 2)] : []
+  const updates = S.settingsFilter === '' || updatesAnswer() ? [updatesSection(elements, columns - 2)] : []
   const nothing = S.settingsFilter !== '' && sections.length === 0 && updates.length === 0 ? [Text({ dimColor: true, children: [t('No setting has "{text}".', { text: S.settingsFilter })] })] : []
   // The trainer's level on top, its emblem beside it, then every level's emblem in a row, a
   // grey one until reached, and what the levels open, a word each, one still shut locked

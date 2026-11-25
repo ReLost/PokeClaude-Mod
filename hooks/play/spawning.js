@@ -3,9 +3,10 @@
 // and event.
 
 import { buddyBattleFits } from '../buddy.js'
+import { researchShiny, shinyRoll } from '../research.js'
 import { TICK_MS } from '../constants.js'
 import { dailyPick, isDailyDue } from '../daily.js'
-import { BIRDS, comesWild, encounterOf, isCaught, LEGENDARY, metLevel, pickWild, shinyRolled, WILD, wildWith } from '../dex.js'
+import { BIRDS, comesWild, encounterOf, isCaught, LEGENDARY, metLevel, pickWild, WILD, wildWith } from '../dex.js'
 import { runawayFoe } from '../encounter.js'
 import {
   activeEvent, disguised, encounterPick, eventPick, isLaprasTime, LEGEND_LEVEL, MEW_TURNS, nextEvent, SNORLAX_LEVEL, specialPick, twiceAsShiny,
@@ -124,7 +125,7 @@ export async function maybeSpawn($) {
   // A mon a moment brings comes as it happens, not waiting on the gate
   const special = beforeFirstCatch() || now < S.specialsFrom ? null : await specialFor($, now)
   const specialVisit = special ? visitOf(special) : null
-  if (specialVisit) return spawnSpecial($, special, specialVisit)
+  if (specialVisit) return spawnSpecial($, await researchShiny($, special, Math.random), specialVisit)
   if (typeof gate?.at !== 'number') return $.store.set('wildAt', { at: now + (beforeFirstCatch() ? FIRST_CATCH_MS : FIRST_WILD_MS), by: me })
   if (now < gate.at) return
   // Your rival or Team Rocket, when the story has them due, come instead of a wild mon,
@@ -184,8 +185,8 @@ export async function maybeSpawn($) {
     next.ghost = true
     delete next.newKind
   }
-  const rolls = (twiceAsShiny(event, next.mon) ? 1 : 0) + (pooled || brought ? 0 : 1) + chainRolls(S.catchChain, next.key)
-  if (!next.ghost && !next.spirit && shinyRolled(next, seenDex, Math.random, rolls)) next.variant = 'shiny'
+  const own = (twiceAsShiny(event, next.mon) ? 1 : 0) + (pooled || brought ? 0 : 1) + chainRolls(S.catchChain, next.key)
+  if (!next.ghost && !next.spirit && (await shinyRoll($, next, seenDex, { own }))) next.variant = 'shiny'
   if (!visitOf(next)) return
   if (!plain && !next.runaway && !brought && !next.daily && !next.place && !next.ghost) Object.assign(next, disguised(next, Math.random, event?.dittoOdds))
   Object.assign(next, metPick(next))

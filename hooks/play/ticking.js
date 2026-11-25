@@ -44,9 +44,11 @@ import { stepRocketMotto } from './story.js'
 import { stepWelcomeSecrets } from './secretwelcome.js'
 import { syncElsewhere } from './elsewhere.js'
 import { stepCardFlourish, stepCardGesture } from './cardpane.js'
+import { stepDexMove } from './dexmove.js'
 import { stepOverslept } from './onboarding.js'
 import { stepTeamVisit } from './teamvisits.js'
 import { tellOutfits } from './outfits.js'
+import { RESEARCH_TICKS, settleResearch } from './researching.js'
 import { refreshLook } from './looking.js'
 import { rateDex } from './oakreports.js'
 import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
@@ -137,6 +139,7 @@ export function tick($) {
     if (S.welcomeMotto || S.glitchUntil !== null) guarded($, () => stepWelcomeSecrets($))
     guarded($, () => stepCardGesture())
     guarded($, () => stepCardFlourish())
+    guarded($, () => stepDexMove())
     guarded($, () => stepBattleBack($))
     guarded($, () => stepClients($))
     guarded($, () => stepWildPhase($))
@@ -181,6 +184,7 @@ export function tick($) {
     if (S.tick % EGG_SAVE_TICKS === 0) single($, 'egg', () => saveEggSteps($))
     if (S.tick % PANE_REFRESH_TICKS === 0 && !S.choosing) single($, 'moon', () => noteFullMoon($, S.nowMs))
     if (S.tick % GARDEN_TICKS === 0 && !S.choosing) single($, 'garden', () => tendGarden($))
+    if (S.tick % RESEARCH_TICKS === 0 && !S.choosing) single($, 'research', () => settleResearch($))
     // A battle another session was fighting when it went: picked up once its mark goes stale
     if (S.tick % TRAINER_TICKS === 0 && resumeWaiting()) single($, 'resume', () => resumeBattle($))
     if (S.tick % TRAINER_TICKS === 0 && !S.choosing)

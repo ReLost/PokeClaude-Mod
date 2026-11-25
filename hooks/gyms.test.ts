@@ -72,6 +72,9 @@ test('a challenge sends the leader\'s mons out one after another, and beating th
   expect(await run($, 'gyms')).toContain('🏅 Boulder Badge, from Brock (Rock)')
   expect(await run($, 'gyms')).toContain('🏟 Next: Leader Misty, Water type. Opens once one of your mons reaches Lv. 21.')
   expect(await run($, 'gym')).toBe("Leader Misty's gym opens once one of your mons reaches Lv. 21.")
+  // The battle won, a task of Squirtle's research, saved within the minute
+  await clock.advance(61000)
+  expect(saved.research.squirtle.n.win).toBe(1)
 })
 
 test('a mon that can\'t touch the leader\'s mons is told so, and losing leaves it on 1 HP with no badge', { timeoutMs: 120000 }, async ($, on) => {

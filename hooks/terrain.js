@@ -107,11 +107,12 @@ export function terrainFrom(caught, hidden, placed = S.ranchBiomes, points = nul
 // The steps set by hand for each biome while they are, as Cozy mode never has them, or null
 export const handPoints = () => (!S.cozy && S.ranchSizes.manual ? S.ranchSizes.points : null)
 // The terrain on show now, kept while what it's made from stays as it is, as the Ranch asks for
-// it many times a frame
-let made = { from: null, hidden: null, terrain: null }
+// it many times a frame, what it's made from told apart by identity, as each is put in anew as it
+// changes, never changed in place
+let made = { from: null, hidden: null, biomes: null, points: null, terrain: null }
 export function terrainNow() {
-  const hidden = S.ranchHidden.join() + '|' + S.ranchBiomes.join() + '|' + JSON.stringify(handPoints())
-  if (made.from !== S.caughtKinds || made.hidden !== hidden) made = { from: S.caughtKinds, hidden, terrain: terrainFrom(S.caughtKinds, S.ranchHidden, S.ranchBiomes, handPoints()) }
+  const points = handPoints()
+  if (made.from !== S.caughtKinds || made.hidden !== S.ranchHidden || made.biomes !== S.ranchBiomes || made.points !== points) made = { from: S.caughtKinds, hidden: S.ranchHidden, biomes: S.ranchBiomes, points, terrain: terrainFrom(S.caughtKinds, S.ranchHidden, S.ranchBiomes, points) }
   return made.terrain
 }
 // The sizes set by hand as saved, or as none: whether they're on, and the steps given each biome

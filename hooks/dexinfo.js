@@ -66,8 +66,16 @@ export function dexInfoLines(dex, key, flavorLine) {
 // one line
 const VERSIONS = ['red', 'blue', 'yellow']
 const FLAVOR_MAX = 400
+const englishOf = (species) => (species.flavor_text_entries ?? []).filter((e) => e.language?.name === 'en' && typeof e.flavor_text === 'string')
+const flavorText = (entry) => entry.flavor_text.replace(/\s+/g, ' ').trim().slice(0, FLAVOR_MAX)
 export function flavorFrom(species) {
-  const english = (species.flavor_text_entries ?? []).filter((e) => e.language?.name === 'en')
+  const english = englishOf(species)
   const picked = VERSIONS.map((v) => english.find((e) => e.version?.name === v)).find(Boolean) ?? english[0]
-  return picked && typeof picked.flavor_text === 'string' ? picked.flavor_text.replace(/\s+/g, ' ').trim().slice(0, FLAVOR_MAX) : null
+  return picked ? flavorText(picked) : null
+}
+// A field note on a kind its research earns: the newest English entry saying other than the
+// Pokédex's, or none
+export function noteFrom(species) {
+  const first = flavorFrom(species)
+  return englishOf(species).map(flavorText).toReversed().find((text) => text !== first) ?? null
 }

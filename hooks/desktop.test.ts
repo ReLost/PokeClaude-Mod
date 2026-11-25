@@ -1347,7 +1347,11 @@ test("the Pokédex folds each type's species caught under its pager, opened by i
   await view.press({ key: 'dex-types-fold', in: 'dex-types-fold' })
   expect(saved.dexTypesOpen).toBe(true)
   expect(await shown()).toContain('🥉')
-  expect(await shown()).toMatch(/Fire +/)
+  // Each type's name in a column of the longest's width, so every bar starts at the same place, framed
+  const names = nodesOf(await view.drawn()).filter((n) => n.type === 'Box' && n.props?.width && ['Fire', 'Electric'].includes(textOf(n)))
+  // Two cells to spare, for the desktop's own font
+  expect(names.map((n) => n.props.width)).toEqual(['Electric'.length + 2, 'Electric'.length + 2])
+  expect(nodesOf(await view.drawn()).some((n) => n.type === 'Box' && n.props?.borderStyle === 'round' && textOf(n).includes('Electric'))).toBe(true)
   await run($, 'mode cozy')
   expect(await json()).not.toContain('By type')
 })

@@ -101,11 +101,11 @@ in a bite with a fishing rod. They wear a bobble hat in Winter and hold an umbre
 eat a pączek on Fat Thursday, splash and get splashed on Dyngus Day, and gesture when clicked
 on the card, which says so till your first click, and where a click on your partner has it hop with a flourish of its type: embers for a
 Fire, bubbles for a Water, and so on, a mon of two types taking them in turn, and the next shows
-off its signature move, like Pikachu's Thunderbolt. Cozy mode keeps your trainer off the strip, so the
+off its signature move, the one its kind is best known for, like Pikachu's Thunderbolt or Meowth's Pay Day. Cozy mode keeps your trainer off the strip, so the
 scene is your mons' alone.
 
 New clothes, hairstyles, and accessories come as you play: from Trainer levels, gym leaders,
-the story, your Pokédex, the journey, the year's holidays, and friends. Professor Oak tells you
+the story, your Pokédex and its research, the journey, the year's holidays, and friends. Professor Oak tells you
 of each, the creator marks each new choice with a ✨ till you wear it, or till ✔ Mark all as
 seen clears them all at once, and it shows what's nearest to earn next.
 
@@ -141,6 +141,7 @@ you what changes.
 | Items, Eggs, presents, quests, gyms, garden, trades, thanks and cheers, routes, errands, story, ribbons | Yes | Yes | Set aside |
 | The Friends, Party, and Card tabs | Yes | Yes | Set aside; friends' partners still visit, their gifts going to the Bag |
 | The Journal | Yes | Yes | Set aside, its entries still kept |
+| Research tasks | From Trainer Lv. 4 | Same | Set aside, still counted quietly |
 | Buddy visits | Yes | Yes | Yes, without spars, gifts, or a growing bond |
 | Autos (catch, hatch, open, feed, pet) | Off until you turn them on; feed and pet up to half | Same | On, Cozy keeping its own choices; feed and pet up to a berry and a pet short of full |
 | Evolving on its own | Off until you turn it on | Same | On |
@@ -369,8 +370,8 @@ under it a folded list of what the levels hold, those reached said and those ahe
 The pointer over a mon shows its zone too, how long till it goes into the barn or that it's kept there, and ❤ once it grew fonder of you there today.
 Two mons that spend a while side by side there become friends, told in a small toast (left out in Cozy mode, as small toasts are) and the Journal, and seek each other out after, the pointer over one naming its friends; one that evolves keeps them.
 Each mon takes on a chore by its first type, said on its card, a small sign over it now and then as it stands: a grass mon tends the berries, so they come sooner; a water one waters the meadow, so a berry brings a friendship point more;
-an electric one powers the barn, a point more every other minute; a fighting, rock, or ground one moves the rocks, so finds turn up more often (not in Cozy mode, which has no finds); and, from Lv. 5, a fire one lights the campfire by the barn at night, the bigger the further it evolved and the higher its level, and warms the night, so the sleepers grow fonder of you then too, while you look at the Ranch, even with the campfire put away in Extras. Now and then each goes off to do its chore where it's done, by the berry bush (or the flower bed), the well, the windmill (or the barn's door), a boulder, or the campfire, falling leaves, drops, sparks, a kicked pebble, or smoke showing it.
-With its tab open, by day, a wild mon of one of its zones, never a legend, drops by now and then, at most one each half hour, to wander a while and go, told in a small toast and the Journal, a card as you point at it.
+an electric one powers the barn, a point more every other minute; a fighting, rock, or ground one moves the rocks, so finds turn up more often (not in Cozy mode, which has no finds); and, from Lv. 5, a fire one lights the campfire by the barn at night, but in the rain or snow, the bigger the further it evolved and the higher its level, and warms the night, so the sleepers grow fonder of you then too, while you look at the Ranch, the campfire not put away in Extras and the night dry. Now and then each goes off to do its chore where it's done, by the berry bush (or the flower bed), the well, the windmill (or the barn's door), a boulder, or the campfire, falling leaves, drops, sparks, a kicked pebble, or smoke showing it.
+With its tab open, by day and dry, a wild mon of one of its zones, never a legend, drops by now and then, never with your trainer or Professor Oak there, at most one each half hour, to wander a while and go, told in a small toast and the Journal, a card as you point at it.
 The scene's weather falls over the meadow too, rain or snow, heat haze, and a rainbow, unless /pokemon weather is off, and in the rain or snow all but the water mons shelter by the barn, the water ones playing in it, hopping and splashing, and a wild visitor but a water one goes home.
 Friends sleep side by side; of an evening, from 21:00, with a fire mon out, the campfire not put away, and no rain or snow, the mons gather round it, lit for them, before bed, one after another, the friends in pairs, or all at once, as the evening has it, sparks rising over a big fire.
 Each mon has a favorite spot it goes back to now and then, its card saying where (under a tree, by the pond, by the well…); about half the wild visitors, leaving by day, leave a berry where they stood, in front of the barn, unless one lies there already;
@@ -395,6 +396,57 @@ Lv. 15 to 18 from Trainer Lv. 10 on, and they join your box at the level you met
 A kind's entry says where you first met it, under the day it was first seen, for the kinds you
 meet from 0.88.0 on: one your save already knew keeps no place of its own, rather than being
 given today's for a meeting long past.
+
+### Research tasks
+
+From Trainer Lv. 4, as in Legends: Arceus, each kind in the Pokédex has research tasks, each
+counted on its own as it happens, with no button to press: seen, caught (up to 10 times, once for a kind that never comes
+wild), at night, in the rain, and at three places, petted, fed its favorite berry,
+the level it reached, seen evolving, days together and days out on the Ranch, battles won with it
+in your team, and seen using its signature move, by a mon of yours, a wild one,
+a trainer's, or your partner on the Trainer Card. One more task follows its first type's way on
+the Ranch: the grass, water, electric, fire (once the campfire is there and not put away), rock,
+and ground ones' chores, the fighting ones'
+sparring, the Psychic ones' teleporting, the ghosts' fading, the fliers' perching, and making
+friends for the rest, the friendships made before counted too; and some favorites have their own, like Magikarp's leaps, Slowpoke's
+fishing, Snorlax's naps across the path, or Jigglypuff's lullaby. The signature move seen, the ways
+on the Ranch, and a favorite's own count once a day, so their tiers tell days, not how busy one day
+was. Each tier reached is a point: 15 points make the kind researched, a ★ on its cell in the Pokédex, and every tier of every task a
+gold ⭐; a task counts no more past its last tier, and one the weather turned off sets aside keeps the
+points it has. What your save already
+knew, its catches, levels, days together, and evolutions, counts from the start, and a mon let go
+keeps the research it brought. The research counts all along, quietly before Lv. 4 and in Cozy
+mode, which leaves it out as asking too much reading, and what it reached meanwhile is told, and
+rewarded, once it shows again.
+
+The Pokédex counts the kinds researched as a bar under its own, its filters show the kinds still
+to research or those researched, and it can list them by research, those nearest their ★ first. A mon opened in it shows its research under its entry, in a
+frame: a bar of its level, each task with its tiers as dots, and the task nearest its next tier;
+and as its research grows, more of it: its favorite berry from Lv. 3, its signature move from Lv.
+5 with a ▶ that plays it there, a field note from Lv. 7, a second entry read from PokéAPI where it
+has one, and its shiny colors once researched; one with every tier has its entry framed in gold and a gold
+spark on its picture. `/pokemon research <mon>` tells its tasks too. A kind
+researched is told in a toast and the Journal, more than three at once in one toast and one line, Professor Oak speaks up at 10, 25, 50, 100, and all 151, the Trainer Card
+names your rank, from Research Assistant to Pokédex Scholar, and counts the kinds researched, and
+25 of them earn your trainer a researcher's field coat, 50 round glasses, their rims in a color you
+pick, 100 a magnifying glass,
+and all 151 Professor Oak's own lab coat, with the Oval Charm, Eggs hatching half again as fast. A
+rank brings more: from 25 kinds the
+Pokédex names the three nearest their ★, from 50 Professor Oak tells of a wild kind seen that comes
+shiny twice as often that day, and from 100 a chain of catches grows two a catch. Now and then by
+day Professor Oak himself drops by the Ranch with his notebook, going up to one of the mons, which waits for
+him, to observe it a while, from the shore for one in the water, a task of its research of his own: a point after 3 times, then at 6 and 10;
+what he writes of it, a line like "Pikachu yawns after every berry", goes quietly in the Journal.
+
+No task asks for a shiny: the research brings them instead, as in Legends: Arceus. A kind
+researched gets a roll more at a shiny, 1 in 128, in the wild, by the rod, or as a Bug, and one
+with every tier three, on top of the Shiny Charm and a chain: twice and four times as often in the
+wild. A special one, like Snorlax, Lapras, Dratini by the Super Rod, or a legend, coming of itself is
+never shiny of its own, the Shiny Charm's rolls none (one an event or the full moon brings rolls as
+any other), may come shiny once researched, three times as
+likely with every tier; Ditto, only ever in another's guise, never. A ⭐ once reached stays. A kind researched also brings a Rare Candy, every tier of it an
+evolution stone, kept for you till the Bag opens, those of many at once together, and each tier
+reached a point of Trainer XP.
 
 ### Eggs
 
@@ -505,6 +557,7 @@ On the desktop most of them also have a tab or a button. For the fine print, see
 | --- | --- |
 | `box` | Every mon you've raised; on the desktop the Box tab |
 | `dex [mon]` | The mons you've seen and caught, and the mon of the day |
+| `research [mon]` | A kind's research tasks, each with its tiers and how far it is; with no mon named, the kinds researched, your rank, and the nearest to researched |
 | `map`, `map on`, `map off` | Kanto's places, a new one each day of work, and each one's mons caught; `on` shows the map under the Pokédex tab, `off` behind a Map button there that opens it in a tab of its own; a legend under the map, folded till you open it, says what its dots and rings mean |
 | `photo` | A photo of the scene as it is now, saved as a page under `~/.claude/pokemon-photos` and opened; the 📷 at the pane's foot does it too |
 | `travel <place>`, `travel back` | Fast Travel, once a place you've worked a day at holds something for you, or once you've worked a day at each of the 25: a trip a day to a place worked at, for its wild Pokémon and fishing, and back to the journey |
@@ -588,7 +641,7 @@ and the What's new tab then marks with a gold line the version you had before. `
 looks and installs right away, `/pokemon update check` only looks, and the Settings tab's Updates
 section shows the version you have, a 📰 What's new button that opens the What's new tab, a newer one with its button in gold or, with none found, a
 🔍 Check now button that looks at once and gives way to the gold one when it finds one, and whether Professor Oak tells you of new versions
-(`/pokemon updates`), a mod run from its own folder showing its version and What's new alone; a new player's Settings start with every section folded, each opened by its title; while one waits, with Professor Oak's notes of versions on and Claude Code not updating the mod by itself, Settings' button in the pane, or the folded ⋯, carries a (!). Professor Oak tells how an update went: that `/reload-plugins` brings it in, or, when it can't be installed, why, what mends it,
+(`/pokemon updates`), a mod run from its own folder showing its version and What's new alone; a new player's Settings, with no mon yet, start with every section folded, each opened by its title; while one waits, with Professor Oak's notes of versions on and Claude Code not updating the mod by itself, Settings' button in the pane, or the folded ⋯, carries a (!). Professor Oak tells how an update went: that `/reload-plugins` brings it in, or, when it can't be installed, why, what mends it,
 and how else to update, with a button to try again where that may help. When the `claude` command doesn't start, the desktop
 app's own Claude Code steps in on Windows (the Microsoft Store's app's too), else Claude Code's installer's or npm's, and on
 macOS and Linux the one your own shell finds, or where its installers put it.
@@ -634,8 +687,8 @@ The item pictures in the Bag tab are built from the item sprites of
 [PokéAPI's sprites](https://github.com/PokeAPI/sprites) (`sprites/items`), cropped and
 kept in `hooks/items-art.js`. The ones with none there are drawn in their style in
 `hooks/item-icons.js`: the Link Cable, the gyms' TMs, the rods, the balls and HMs among the key
-items, the Itemfinder, the Super Repel, the Safari Pass, the Bicycle, the Silph Scope, the S.S.
-Ticket, the Secret Key, the fossils, and the berries.
+items, the Itemfinder, the Super Repel, the Safari Pass, the Bicycle, the Silph Scope, the Oval Charm,
+the S.S. Ticket, the Secret Key, the fossils, and the berries.
 
 ## Disclaimer
 

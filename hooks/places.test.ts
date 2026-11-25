@@ -105,6 +105,8 @@ test('a tool call of a minute at a place to fish casts a line, its bobber on the
   expect(S.fishFrom).toBeNull()
   // With no badge, the Old Rod, mostly a Magikarp
   expect(S.wild).toMatchObject({ fished: 'Old Rod', mon: 'magikarp' })
+  // Its own roll at a shiny, won as every roll is here, with no Shiny Charm nor research
+  expect(S.wild.variant).toBe('shiny')
   expect(kept.fishAt).toBe(NOON)
   // Another session's bite a minute ago keeps this one's line empty
   S.wild = null

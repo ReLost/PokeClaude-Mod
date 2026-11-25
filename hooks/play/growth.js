@@ -33,6 +33,7 @@ import { errandEvent } from './errands.js'
 import { questEvent } from './quests.js'
 import { tip } from './tips.js'
 import { t } from '../i18n.js'
+import { researchSaw } from '../research.js'
 
 // How full this session's context is, read every few seconds, tires the mon to match, as
 // fatigue.js has it. Past the last stage it says once that /compact would help, and the
@@ -212,6 +213,9 @@ async function payOwed($, gains) {
     if (friendship && lands.has(gain)) befriend($, name, friendship)
   }
   const lovedGains = live.filter((g) => g.fed && lands.has(g) && g.berry === favoriteBerryOf(g.name))
+  // A pet, and a favorite berry eaten, each a task of its kind's research
+  for (const { name } of live.filter((g) => !g.fed && g.friendship && lands.has(g))) researchSaw(name, 'pet')
+  for (const { name } of lovedGains) researchSaw(name, 'berry')
   for (const { name, friendship } of lovedGains) {
     befriend($, name, friendship)
     if (name === S.mon) S.hopStart = S.tick

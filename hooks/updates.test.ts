@@ -328,11 +328,24 @@ test("a new player's Settings start with every section folded away, a player's o
   marketplace(on)
   const save = SAVE() as Record<string, any>
   delete save.settingsFolded
+  delete save.mon
   await startedWith($, on, save, 0)
   const drawn = JSON.stringify(await (await mount($, 'settings', 'Settings', 80)).drawn())
+  // Kept so, for the sessions after its partner is chosen
+  expect(Array.isArray(save.settingsFolded) && save.settingsFolded.length > 0).toBe(true)
   for (const title of ['GAME', 'CARE', 'AUTO', 'WORLD', 'DISPLAY', 'PERFORMANCE', 'SESSIONS', 'SAVE', 'UPDATES']) expect(drawn).toContain('▸ ') && expect(drawn).toMatch(new RegExp('▸ [^"]*' + title))
   expect(drawn).not.toContain('▾ ')
   expect(drawn).not.toContain("📰 What's new")
+})
+
+test("a player of a save from before the folds, none folded yet, has every section open", { timeoutMs: 120000 }, async ($, on) => {
+  marketplace(on)
+  const save = SAVE() as Record<string, any>
+  delete save.settingsFolded
+  await startedWith($, on, save, 0)
+  const drawn = JSON.stringify(await (await mount($, 'settings', 'Settings', 80)).drawn())
+  expect(drawn).not.toContain('▸ ')
+  expect(drawn).toContain("📰 What's new")
 })
 
 test("a player who folded only some sections keeps the others open", { timeoutMs: 120000 }, async ($, on) => {
@@ -474,14 +487,15 @@ test("with only npm's claude.cmd, it runs through cmd", async ($, on) => {
   await startedWith($, on, SAVE(), 0, { OS: 'Windows_NT', LOCALAPPDATA: LOCAL, USERPROFILE: 'C:\\Users\\ash', APPDATA: 'C:\\Users\\ash\\AppData\\Roaming' })
   await run($, 'installed ' + ROOT)
   expect(await run($, 'update')).toContain('9.0.0 is installed!')
-  expect(ran.filter((argv) => argv[0] === 'cmd' && argv[4] === NPM_CLAUDE).map((argv) => argv.slice(5, 7))).toEqual([['plugin', 'marketplace'], ['plugin', 'update']])
+  // Its path in quotes kept, as /s would strip them from one with a space
+  expect(ran.filter((argv) => argv[0] === 'cmd' && argv[3] === NPM_CLAUDE).map((argv) => argv.slice(1, 3).concat(argv.slice(4, 6)))).toEqual([['/d', '/c', 'plugin', 'marketplace'], ['/d', '/c', 'plugin', 'update']])
 })
 
 test('with no Claude Code anywhere, the update says it looked where the Claude app, its installer, and npm put it', async ($, on) => {
   marketplace(on, { noClaude: true, claudeAt: 'nowhere' })
   await startedWith($, on, SAVE(), 0, { OS: 'Windows_NT', LOCALAPPDATA: LOCAL, USERPROFILE: 'C:\\Users\\ash', APPDATA: 'C:\\Users\\ash\\AppData\\Roaming' })
   await run($, 'installed ' + ROOT)
-  expect(await run($, 'update')).toContain("Claude Code's command isn't on this computer, nor where the Claude app, Claude Code's installer, or npm put it.")
+  expect(await run($, 'update')).toContain("Claude Code's command isn't on this computer, nor anywhere Claude Code is installed as a rule.")
 })
 
 test('an update that went through has Professor Oak say how to bring it in, gone once it runs', async ($, on) => {
@@ -504,7 +518,7 @@ test("an update that failed has Professor Oak say why, what mends it, and how el
   await run($, 'update')
   await clock.advance(2000)
   const said = oakSaid(saved).find((text) => text.startsWith("PokéClaude Mod 9.0.0 couldn't be installed."))
-  expect(said).toBe("PokéClaude Mod 9.0.0 couldn't be installed. Claude Code's command isn't on this computer, nor where the Claude app, Claude Code's installer, or npm put it. Update from Claude Code itself: /plugin, then Marketplaces, local-mods, Update marketplace, and the plugin's update there, then /reload-plugins.")
+  expect(said).toBe("PokéClaude Mod 9.0.0 couldn't be installed. Claude Code's command isn't on this computer, nor anywhere Claude Code is installed as a rule. Update from Claude Code itself: /plugin, then Marketplaces, local-mods, Update marketplace, and the plugin's update there, then /reload-plugins.")
   const news = saved.oakNews.find((n: string) => n.startsWith('updatefail:'))
   expect(JSON.parse(news.slice('updatefail:'.length))).toMatchObject({ version: '9.0.0', kind: 'missing' })
   // Trying again would fail the same: no button for it
@@ -517,13 +531,26 @@ test("an update that failed has Professor Oak say why, what mends it, and how el
 
 test("a failure that trying again may mend has Professor Oak's button for it, Claude Code's own words given", async ($, on) => {
   marketplace(on, { failsWith: 'Error: something odd happened' })
-  const saved: Record<string, any> = SAVE()
+  // His word of an earlier failure, and of this version out, waiting yet
+  const saved: Record<string, any> = { ...SAVE(), oakNews: ['updatefail:' + JSON.stringify({ version: '9.0.0', kind: 'offline', why: 'offline' }), 'update:9.0.0'] }
   const { clock } = await startedWith($, on, saved, 0)
   await run($, 'installed ' + ROOT)
   await run($, 'update')
   await clock.advance(2000)
+  // Said no more: only the latest failure waits
+  expect(saved.oakNews.filter((n: string) => n.startsWith('update'))).toEqual(['updatefail:' + JSON.stringify({ version: '9.0.0', kind: 'other', why: 'Error: something odd happened' })])
   expect(oakSaid(saved)).toContain("PokéClaude Mod 9.0.0 couldn't be installed. Claude Code said: “Error: something odd happened”. Try again with the button, or update from Claude Code itself: /plugin, then Marketplaces, local-mods, Update marketplace, and the plugin's update there, then /reload-plugins.")
   const view = await mount($, 'pokemon', 'Pokémon')
   await clock.advance(2000)
   expect(JSON.stringify(await view.drawn())).toContain('✨ Try again')
+})
+
+test("a failure leaves Professor Oak's word of a version installed before it, still to bring in", async ($, on) => {
+  marketplace(on, { failsWith: 'Error: something odd happened' })
+  const saved: Record<string, any> = { ...SAVE(), oakNews: ['updated:8.9.0'] }
+  const { clock } = await startedWith($, on, saved, 0)
+  await run($, 'installed ' + ROOT)
+  await run($, 'update')
+  await clock.advance(2000)
+  expect(saved.oakNews.filter((n: string) => n.startsWith('update')).map((n: string) => n.split(':')[0])).toEqual(['updated', 'updatefail'])
 })

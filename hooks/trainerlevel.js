@@ -13,7 +13,7 @@ export const TRAINER_LEVELS = [
   // Lv. 2 comes with the first wild mon caught, its XP none, so it's earned by doing and not by time
   { level: 2, xp: 0, opens: ['collection'], text: '📦 Box, 📕 Pokédex, and 👥 Party', cozy: '📦 Box and 📕 Pokédex', unlocks: [['📦', 'Box'], ['📕', 'Pokédex'], ['👥', 'Party', 'notCozy']] },
   { level: 3, xp: 70, opens: ['card', 'gyms'], text: '🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, and 🏟 Gyms, the gyms opening as your mons grow strong enough', unlocks: [['🪪', 'Card'], ['💌', 'Friends'], ['🏟', 'Gyms']] },
-  { level: 4, xp: 150, opens: ['eggs'], text: '🥚 Eggs, the first a gift', unlocks: [['🥚', 'Eggs']] },
+  { level: 4, xp: 150, opens: ['eggs', 'research'], text: "🥚 Eggs, the first a gift, and 🔬 the Pokédex's research tasks", cozy: '🥚 Eggs, the first a gift', unlocks: [['🥚', 'Eggs'], ['🔬', 'Research', 'notCozy']] },
   { level: 5, xp: 230, opens: ['bag'], text: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and the stone Evolve button', term: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and evolving with a stone by /pokemon evolve', unlocks: [['🎒', 'Bag']] },
   { level: 6, xp: 320, opens: ['garden'], text: '🌱 Garden', unlocks: [['🌱', 'Garden']] },
   { level: 7, xp: 450, opens: ['journal'], text: '📓 Journal', unlocks: [['📓', 'Journal']] },
@@ -51,7 +51,7 @@ export const isOpen = (feature) => (S.showAll && !S.trainerMode) || S.trainerLev
 
 // The commands of each feature the trainer's level opens, by their first word
 export const OPENED_BY = {
-  box: 'collection', dex: 'collection', map: 'collection', travel: 'collection', card: 'card', favorite: 'card', friend: 'card', thanks: 'card', cheer: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
+  box: 'collection', dex: 'collection', research: 'research', map: 'collection', travel: 'collection', card: 'card', favorite: 'card', friend: 'card', thanks: 'card', cheer: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
   bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
   nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection', party: 'collection', rematch: 'rematch', tower: 'tower',
 }

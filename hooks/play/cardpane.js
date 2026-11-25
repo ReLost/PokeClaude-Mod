@@ -20,7 +20,8 @@ import { GYMS } from '../gyms.js'
 import { displayName } from '../names.js'
 import { flourishSvg, partnerCanvas, signatureSvg } from '../paint.js'
 import { prepareAttack } from '../attacks.js'
-import { movesOf } from '../moves.js'
+import { signatureOf } from '../moves.js'
+import { sawMove } from '../research.js'
 import { IDLE_MOVE_TICKS } from '../idlemoves.js'
 import { MON_TYPES } from '../types.js'
 import { SPRITES } from '../frames.js'
@@ -40,7 +41,7 @@ const TRAINER_PX = 2
 const BADGE_PX = 3
 const PARTNER_PX = 72
 // The records the tab shows, of the card's, the rest on the full one
-const RECORDS = ['Pokédex caught', 'Pokédex seen', 'Shiny caught', 'Pokémon raised', 'Highest level', 'Work streak', 'Best friend', 'Battle Tower']
+const RECORDS = ['Pokédex caught', 'Pokédex seen', 'Shiny caught', 'Researched', 'Pokémon raised', 'Highest level', 'Work streak', 'Best friend', 'Battle Tower']
 
 const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpperCase()] })
 
@@ -64,19 +65,20 @@ export function stepCardGesture() {
 }
 
 // A click on your partner, in turn: a flourish of its types, as its idle moves play on the scene,
-// with a hop as it starts, a mon of two types taking them in turn; then its signature move, the
-// first of its moveset, as the welcome shows a starter's
+// with a hop as it starts, a mon of two types taking them in turn; then its signature move, as the
+// welcome shows a starter's move, seen for its research
 export function nextCardFlourish(mon) {
   const types = MON_TYPES[mon] ?? ['Normal']
   const played = S.cardFlourishes
   S.cardFlourishes += 1
-  const signature = movesOf(mon)[0]
+  const signature = signatureOf(mon)
   const seed = Math.floor(Math.random() * 0x7fffffff)
   const play = { mon, start: S.tick, seed, drawn: 0 }
   S.cardFlourish =
     signature && played % 2 === 1
       ? { ...play, attack: { ...prepareAttack(signature, { side: 'right', seed, x: 0, home: 0 }), start: S.tick } }
       : { ...play, type: types[Math.floor(played / 2) % types.length] }
+  if (S.cardFlourish.attack) sawMove(mon, signature)
   tabChangedAlone(CARD_PANE_ID)
 }
 // A frame of the flourish every so many ticks, and the hop's lift in its first frames
@@ -242,7 +244,7 @@ export async function readCardOpen($) {
 
 export function cardScreen(elements, save, at, columns) {
   const { Box, Svg, Text } = elements
-  const { s, level, fav, trainer, beaten, earned, fame, rows } = cardSummary(save, at)
+  const { s, level, fav, trainer, beaten, earned, fame, rows, rank } = cardSummary(save, at)
   const theme = CARD_THEMES[save.cardTheme] ? save.cardTheme : 'default'
   const progress = levelProgress(level, trainerXp(save))
   const look = lookOf(save.trainerLook)
@@ -296,6 +298,7 @@ export function cardScreen(elements, save, at, columns) {
               Text({ bold: true, children: [trainer] }),
               Text({ dimColor: true, children: [t('Trainer Lv. {level} · Badges {n} / {total}', { level, n: earned, total: GYMS.length })] }),
               ...(progress ? [Text({ dimColor: true, children: [progress] })] : []),
+              ...(rank ? [Text({ children: ['🔬 ' + t(rank.name)] })] : []),
               ...(master ? [Text({ bold: true, color: FRAME_GOLD, children: [t('🎓 Pokédex Master')] })] : []),
               ...(level >= TOP_LEVEL ? [Text({ bold: true, color: FRAME_GOLD, children: [t('🏆 Pokémon Master')] })] : []),
             ],

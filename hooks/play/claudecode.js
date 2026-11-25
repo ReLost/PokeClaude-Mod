@@ -206,8 +206,9 @@ async function claudeOnce($, args, cwd) {
   if (!cannotRun(onPath, quick)) return onPath
   if (windows) {
     const desktop = await desktopClaude($)
-    // npm's is a .cmd, which runs through cmd as the one on the PATH does
-    return desktop ? run([...(desktop.endsWith('.cmd') ? ['cmd', '/d', '/s', '/c'] : []), desktop, ...args]) : onPath
+    // npm's is a .cmd, which runs through cmd as the one on the PATH does, its path kept in its
+    // quotes, as /s would strip them from one with a space
+    return desktop ? run([...(desktop.endsWith('.cmd') ? ['cmd', '/d', '/c'] : []), desktop, ...args]) : onPath
   }
   const shell = await shellClaude($)
   const found = shell.path ?? (await installedClaude($))

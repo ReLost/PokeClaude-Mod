@@ -47,6 +47,8 @@ import { languageOf, systemLanguage } from '../i18n.js'
 import { loadOptionsSeen } from './newoptions.js'
 import { tabOptions } from './buttons.js'
 import { dexOrderOf, dexShowOf } from '../pokedex.js'
+import { researchFrom } from '../research.js'
+import { countResearched } from './researching.js'
 import { loadChain } from './chaining.js'
 import { FOLDED_AT_START, settingOptions } from './settings.js'
 import { takeRuns } from './callruns.js'
@@ -193,8 +195,13 @@ export async function loadSave($) {
   await readCardOpen($)
   S.openTabs = new Set((await $.ui.panes().catch(() => [])).map((pane) => pane.id))
   const folded = await $.store.get('settingsFolded')
-  // A new player's Settings start with every section folded away
-  S.settingsFolded = Array.isArray(folded) ? folded.filter((title) => typeof title === 'string') : [...FOLDED_AT_START]
+  // A new player's Settings, a save with no mon yet, start with every section folded away, kept so
+  // for every session after
+  S.settingsFolded = Array.isArray(folded) ? folded.filter((title) => typeof title === 'string') : savedMon == null ? [...FOLDED_AT_START] : []
+  // A write gone wrong never holds the load up: the folds stay for this session all the same
+  if (!Array.isArray(folded) && savedMon == null) await $.store.set('settingsFolded', S.settingsFolded).catch((err) => logOnce($, err))
+  // The kinds researched as saved, for the Oval Charm from the start
+  countResearched(researchFrom(await $.store.get('research')))
   const savedWidth = await $.store.get('paneWidth')
   S.paneWidth = Number.isInteger(savedWidth) && savedWidth > 0 ? savedWidth : null
   const savedStats = await $.store.get('stats')

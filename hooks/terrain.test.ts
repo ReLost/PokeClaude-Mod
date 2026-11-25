@@ -608,3 +608,16 @@ for (const [how, sizes] of [['set by hand', { manual: true, points: { forest: 4,
   }
   expect(shared).toBeGreaterThan(0)
 })
+
+test("a zone offered its sizes always has a step of room to grow by hand, so the size it stands at is kept", () => {
+  const keys = ['forest', 'rocks', 'pond', ...FRESH_BIOMES]
+  let offered = 0
+  for (let seed = 1; seed <= 80; seed++) {
+    S.ranchSeed = seed
+    for (const key of keys.filter(roomToGrow)) {
+      offered++
+      expect(stepsRoom(key)).toBeGreaterThanOrEqual(1)
+    }
+  }
+  expect(offered).toBeGreaterThan(0)
+})

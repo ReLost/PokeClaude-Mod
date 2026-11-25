@@ -110,6 +110,22 @@ const TOPS = {
     const outer = size === 'big' ? x <= 7 || x >= 16 : x <= 3 || x >= 8
     return belowTorso(size, y) && y <= TORSO[size][1] + tails && outer && 'pPk'.includes(c) ? 'L' : c
   },
+  // A researcher's field coat in khaki, open on the shirt, a pocket each side, its tails to the knees
+  fieldcoat: (c, x, y, size) => {
+    const bottom = TORSO[size][1]
+    if (inTorso(size, y) && isCloth(c)) return c === 't' ? 't' : size === 'big' && y >= bottom - 2 && y < bottom && (x === 8 || x === 15) ? 'Q' : c === 'J' ? 'Q' : 'q'
+    const tails = size === 'big' ? 5 : 2
+    const outer = size === 'big' ? x <= 8 || x >= 15 : x <= 4 || x >= 7
+    return belowTorso(size, y) && y <= bottom + tails && outer && 'pPk'.includes(c) ? 'q' : c
+  },
+  // Professor Oak's own: a long white lab coat, its tails to the knees, over a red shirt
+  oakcoat: (c, x, y, size) => {
+    const bottom = TORSO[size][1]
+    if (inTorso(size, y) && isCloth(c)) return c === 't' ? 'R' : c === 'J' ? 'l' : 'L'
+    const tails = size === 'big' ? 5 : 2
+    const outer = size === 'big' ? x <= 8 || x >= 15 : x <= 4 || x >= 7
+    return belowTorso(size, y) && y <= bottom + tails && outer && 'pPk'.includes(c) ? 'L' : c
+  },
   // An Ace Trainer's jacket, a white sash from the shoulder to the hip
   ace: (c, x, y, size) => {
     if (!inTorso(size, y) || !isCloth(c)) return c
@@ -250,13 +266,19 @@ const EXTRAS = {
     big: big(['............', '............', '............', '............', '...OOOOOOOOO', '....OoooO...', '....OOOOO...']),
     small: small(['......', '.OOOOO', '..OoO.']),
   },
+  // Sunglasses, their dark lenses catching the light
   glasses: {
-    big: big([...blank('big', 6), '......GGGG..', '......G..GGG', '......GGGG..']),
-    small: small([...blank('small', 3), '..G..G']),
+    big: big([...blank('big', 6), '......GGGG..', '......GoNGGG', '......GNNG..', '.......GG...']),
+    small: small([...blank('small', 3), '..GNNG']),
   },
   scarf: {
     big: [...big([...blank('big', 13), '......cccccc', '.....ccccccc']), '...............dd.......', '...............dd.......'],
     small: [...small([...blank('small', 6), '..cccc']), '........c...'],
+  },
+  // A researcher's round glasses, a ring round each eye, its rims in a color of their own
+  specs: {
+    big: big([...blank('big', 6), '.......gg...', '......g..ggg', '......g..g..', '.......gg...']),
+    small: small([...blank('small', 3), '..g..g']),
   },
   headband: {
     big: big([...blank('big', 4), '...xxxxxxxxx']),
@@ -310,6 +332,13 @@ const PACK_STYLES = {
     back: {
       big: [...blank('big', 9).map((r) => r + r), '...................uu...', '..................uUu...', '..................uuu...', '..................uUu...'],
       small: [...blank('small', 5).map((r) => r + r), '.........uu.', '.........uu.'],
+    },
+  },
+  // A magnifying glass by the right hand, its glass catching the light
+  lens: {
+    front: {
+      big: [...blank('big', 12).map((r) => r + r), '.....................OO.', '....................OooO', '....................OooO', '.....................OO.', '......................Q.', '......................Q.'],
+      small: [...blank('small', 6).map((r) => r + r), '..........OO', '..........Oo', '..........Q.'],
     },
   },
   cable: {
@@ -373,13 +402,14 @@ export function inks(look) {
   const [jacket, jacketShade] = CLOTHES[look.jacket]
   const [legs, legsShade] = CLOTHES[look.legs]
   const [pack, packShade] = CLOTHES[look.pack]
+  const [rims] = CLOTHES[look.specsColor]
   return {
     s: skin, S: skinShade, e: 0xffffff, k: 0x2a2a2a, m: 0xb05040, h: hair, H: hairLight,
     c: cap, d: capShade, w: 0xf4f4f4, j: jacket, J: jacketShade, t: 0xf0f0f0, p: legs, P: legsShade, b: pack, B: packShade,
     M: PACK_STYLES[look.packStyle].patch ?? packShade,
     y: 0xe8c030, q: 0xd8c08a, Q: 0x9a8458, o: 0x80c8e8, O: 0x3a3a44, G: 0x2a2a30, x: 0xd03a3a, n: 0x8a1a2a, K: 0x2a2a30, N: 0x3a3a5a,
     v: 0x6a3a8a, V: 0x4a2a6a, L: 0xf2f2f2, l: 0xc8c8d0, z: 0x4a5a2a, Z: 0x8a7a4a, u: 0xe8d8a8, U: 0xb89a68, R: 0xb82a2a,
-    1: 0xe85050, 2: 0xe8d040, 3: 0x50a0e8,
+    1: 0xe85050, 2: 0xe8d040, 3: 0x50a0e8, g: rims,
   }
 }
 
@@ -445,7 +475,7 @@ export function trainerSvg(look, size = 'big') {
 
 // The look a save starts with before any is made, and fills a part missing from a saved one
 export const DEFAULT_LOOK = {
-  build: 'boy', skin: 1, eyes: 'open', hair: 'spiky', hairColor: 1, cap: 'cap', capColor: 'red', top: 'jacket', jacket: 'blue', legs: 'blue', pack: 'yellow', packStyle: 'plain', extra: 'none', pin: 'none',
+  build: 'boy', skin: 1, eyes: 'open', hair: 'spiky', hairColor: 1, cap: 'cap', capColor: 'red', top: 'jacket', jacket: 'blue', legs: 'blue', pack: 'yellow', packStyle: 'plain', extra: 'none', specsColor: 'yellow', pin: 'none',
 }
 
 // The parts the creator picks, in its order: each one's key in a look, its title, and its
@@ -453,7 +483,7 @@ export const DEFAULT_LOOK = {
 const SWATCHES = { red: '🟥', blue: '🟦', green: '🟩', yellow: '🟨', purple: '🟪', black: '⬛', white: '⬜', orange: '🟧', khaki: '🟫' }
 const colorLabel = (key) => SWATCHES[key] ?? (key.endsWith('Type') ? key.slice(0, -4)[0].toUpperCase() + key.slice(1, -4) : key[0].toUpperCase() + key.slice(1))
 const colorChoices = CLOTHES_KEYS.map((key) => [key, colorLabel(key)])
-const titled = (keys) => keys.map((key) => [key, key[0].toUpperCase() + key.slice(1)])
+const titled = (keys, names = {}) => keys.map((key) => [key, names[key] ?? key[0].toUpperCase() + key.slice(1)])
 export const LOOK_PARTS = [
   ['build', 'Gender', [['boy', 'Boy'], ['girl', 'Girl']]],
   ['skin', 'Skin', [[0, 'Fair'], [1, 'Light'], [2, 'Tan'], [3, 'Dark']]],
@@ -467,14 +497,15 @@ export const LOOK_PARTS = [
   ['legs', 'Legs', colorChoices],
   ['pack', 'Color', colorChoices],
   ['packStyle', 'Carries', titled(Object.keys(PACK_STYLES))],
-  ['extra', 'Extra', titled(Object.keys(EXTRAS))],
+  ['extra', 'Extra', titled(Object.keys(EXTRAS), { glasses: 'Sunglasses' })],
+  ['specsColor', 'Glasses color', colorChoices],
   ['pin', 'Pin', titled(Object.keys(PINS))],
 ]
 
 // The outfits earned along the way, and the choices each one opens. The Trainer levels open
 // hairstyles, colors, glasses, and a scarf; each gym's leader a part of their look; the story,
 // the collection, the journey, the year's days, and friends the rest.
-const COLOR_PARTS = ['capColor', 'jacket', 'legs', 'pack']
+const COLOR_PARTS = ['capColor', 'jacket', 'legs', 'pack', 'specsColor']
 const colors = (...keys) => keys.flatMap((key) => COLOR_PARTS.map((part) => part + ':' + key))
 export const OUTFITS = {
   hairstyles: ['hair:messy', 'hair:braids'],
@@ -497,6 +528,10 @@ export const OUTFITS = {
   hideout: ['top:rocket'],
   tower: ['top:robe'],
   silph: ['top:labcoat'],
+  research: ['top:fieldcoat'],
+  research50: ['extra:specs'],
+  research100: ['packStyle:lens'],
+  research151: ['top:oakcoat'],
   rival: ['top:sweater'],
   champion: ['cap:champion', 'packStyle:cape'],
   safari: ['cap:safari', ...colors('khaki')],

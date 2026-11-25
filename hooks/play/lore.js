@@ -15,7 +15,7 @@ import { isWilful } from './buddying.js'
 import { friendshipOf, levelOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { inBox, isGone } from '../status.js'
-import { addNews, oakInTurn, oakNewsOf } from './guide.js'
+import { addNews, oakInTurn, oakTellsAnew } from './guide.js'
 import { outfitNewsOf } from './outfits.js'
 import { termWords } from '../surface.js'
 import { RANCH_SPECIES } from '../ranch.js'
@@ -36,7 +36,7 @@ const LORE = {
   // A mode switched to, and Cozy's left
   'mode-cozy': {
     cozy: true,
-    says: 'Cozy mode! Your mon is fed and petted up to a berry and a pet short of full, it evolves on its own, and wild mons never hit back. The Journal, items, Eggs, quests, gyms, and the story wait for you, kept as they were.',
+    says: 'Cozy mode! Your mon is fed and petted up to a berry and a pet short of full, it evolves on its own, and wild mons never hit back. The Journal, items, Eggs, quests, gyms, the story, and the research tasks wait for you, kept as they were.',
   },
   'mode-free': {
     says: 'Free mode! Any mon can go on show now, as a guest until you catch one. The rest stays as it was, and Settings can open every feature at once.',
@@ -55,6 +55,19 @@ const LORE = {
     show: { key: 'open-ranch', label: '🏡 Open the Ranch' },
     says: () => t("{n} kinds caught: the Ranch is open! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you, and they may find an item or an Egg. It grows in levels as you look after it, each bringing it something. Its 📌 button shows it on the band.", { n: RANCH_SPECIES }),
   },
+  // The research tasks, and the counts of kinds researched, each once, waiting out Cozy mode, which
+  // never shows the research
+  research: {
+    cozy: false,
+    show: { key: 'open-dex', label: '📕 Open the Pokédex' },
+    says: "Research tasks, as my aides keep them! Every kind in your Pokédex has its own: seeing it, catching it, petting it, its days with you and on the Ranch, its signature move, and more. Each counts on its own as it happens, every tier a point, and 15 points make the kind researched, with a ★ in the Pokédex. Click a mon there to see its tasks.",
+    term: 'Research tasks, as my aides keep them! Every kind in your Pokédex has its own: seeing it, catching it, petting it, its days with you and on the Ranch, its signature move, and more. Each counts on its own as it happens, every tier a point, and 15 points make the kind researched. /pokemon research <mon> shows its tasks.',
+  },
+  research10: { cozy: false, says: "10 kinds researched! A Field Researcher already, as my aides would say." },
+  research25: { cozy: false, says: "25 kinds researched! A Senior Researcher already. Keep it up!" },
+  research50: { cozy: false, says: '50 kinds researched! Lead Researcher: half a Pokédex studied the way it should be.' },
+  research100: { cozy: false, says: "100 kinds researched! I couldn't do my work without you. My right hand!" },
+  research151: { cozy: false, says: "Every one of the 151 researched! A true Pokédex Scholar. I'm proud of you." },
   // Cozy mode's Ranch, opened with the Box, no count to reach, and none of the finds and Eggs
   ranchCozy: {
     cozy: true,
@@ -222,16 +235,7 @@ export function offerBuddy($) {
 const MODE_NEWS = 'lore:mode-'
 export function oakTellsMode($, from, to) {
   if (from === to) return Promise.resolve()
-  const news = MODE_NEWS + to + (from === 'cozy' ? '-back' : '')
-  return oakInTurn(async () => {
-    const waiting = oakNewsOf(await $.store.get('oakNews'))
-    const kept = waiting.filter((n) => n === news || typeof n !== 'string' || !n.startsWith(MODE_NEWS))
-    if (kept.length !== waiting.length) {
-      S.oakNews = kept
-      await $.store.set('oakNews', kept)
-    }
-    await addNews($, news)
-  })
+  return oakTellsAnew($, MODE_NEWS + to + (from === 'cozy' ? '-back' : ''), (n) => n.startsWith(MODE_NEWS))
 }
 
 // A happening told by Oak the first time it comes, saved as told so no session tells it

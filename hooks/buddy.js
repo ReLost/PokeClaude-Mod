@@ -10,6 +10,7 @@ import { berrySharers, berrySpan, berryTop, dropColumn, berryWorth, eatTicksOf, 
 import { friendshipOf, levelOf } from './records.js'
 import { idleBox, MONS, rowsOf } from './sprites.js'
 import { S } from './state.js'
+import { sawMove } from './research.js'
 import { inBox, isAsleep, isDown, isDrowsy, isFainted, isFree, isGone, isHealing, isTuckedIn } from './status.js'
 import { crewVariant } from './team.js'
 import { MON_TYPES } from './types.js'
@@ -209,6 +210,7 @@ function playBuddyMove(b, move, x, atFoe) {
   const seed = Math.floor(Math.random() * 0x7fffffff)
   const prepared = prepareAttack(move, { side: 'left', seed, x, home: buddyHomeX(b) })
   b.attack = { ...prepared, move, start: S.tick, atFoe, landed: false }
+  sawMove(b.name, move)
 }
 
 // Out of battle, a buddy free in its row now and then copies the move the lead just used, a

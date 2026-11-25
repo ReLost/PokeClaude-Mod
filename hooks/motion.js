@@ -15,6 +15,7 @@ import { prunedParty } from './party.js'
 import { FRIENDSHIP } from './records.js'
 import { boxOf, COLORS, MONS } from './sprites.js'
 import { S } from './state.js'
+import { sawMove } from './research.js'
 import {
   isAsleep, isBackingUp, isDown, isDrowsy, isFainted, isFlinching, isHopping, isPetted, isShaking, isTuckedIn, markActive,
 } from './status.js'
@@ -267,6 +268,7 @@ export function startAttack(move, { foe = false } = {}) {
   const others = MONS.filter((name) => name !== S.mon)
   const aimed = attackPose(prepareAttack(move, { side, seed, x: S.x, home: homeX() }), 0).view === 'side'
   S.attack = { move, side, seed, start: S.tick, backing: !foe, swap: others[Math.floor(Math.random() * others.length)], atFoe: foe, landed: false }
+  sawMove(S.mon, move)
   if (foe) S.wild = { ...S.wild, nextAttackAt: nextAttackTick() }
   if (foe || !aimed || S.x === edgeBehind(side)) playMove()
 }

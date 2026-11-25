@@ -2,7 +2,7 @@ import { test, expect } from '../tests/kit.ts'
 import { nodesOf } from '../tests/helpers.ts'
 import { S } from './state.js'
 import { pointsFor, ranchPerks } from './ranchlevel.js'
-import { BERRY_EVERY_TICKS, BOND_TICKS, FRIEND_TICKS, RANCH_TURN_MS, ranchLight, trainerGone, trainerVisit, barnOf, decorOf, earnedExtras, eggFound, favoriteSpot, favoriteWhere, flies, nextOutOf, nightOwl, ranchNow, wakeAt, ranchSpots, ranchStamps, stepRanch, visitorComes, standable, zoneAt } from './ranch.js'
+import { BERRY_EVERY_TICKS, BOND_TICKS, FRIEND_TICKS, RANCH_TURN_MS, ranchLight, oakVisit, trainerGone, trainerVisit, barnOf, decorOf, earnedExtras, eggFound, favoriteSpot, favoriteWhere, flies, nextOutOf, nightOwl, ranchNow, wakeAt, ranchSpots, ranchStamps, stepRanch, visitorComes, standable, zoneAt } from './ranch.js'
 import { COLORS } from './sprites.js'
 import { BERRIES } from './art.js'
 import { favoriteBerryOf } from './records.js'
@@ -11,10 +11,13 @@ import { RESTORED_KEY } from './backups.js'
 import { run } from '../tests/helpers.ts'
 import { pane, startedWith, STATS } from '../tests/buddy.ts'
 import { BERRY_SOONER, campfireSize, FIND_MORE, friendsOf, JOB_SIGNS, JOB_WORDS, jobOf, jobsOut, PAL_MOMENTS, palKey, palsOf, visitorKind } from './ranchlife.js'
-import { pairEgg, palsMoved, registerRanch, saveRanch, stepRanchTab } from './play/ranch.js'
+import { pairEgg, palsMoved, petOnRanch, registerRanch, saveRanch, stepRanchTab } from './play/ranch.js'
 import { flushToasts } from './play/toasts.js'
 import { journalSettled } from './play/journaling.js'
 import { FRESH_BIOMES, kindsOf } from './terrain.js'
+import { oakNoteOf } from './oaknotes.js'
+import { PL } from './lang/pl.js'
+import { DEX } from './dex.js'
 import { SPRITES } from './frames.js'
 import { DEFAULT_LOOK, TRAINER_SIZE, trainerStamps } from './trainer-art.js'
 import { CAKE } from './scene.js'
@@ -27,10 +30,12 @@ const NOON = new Date(2026, 10, 20, 12).getTime()
 const MIDNIGHT = NOON + 12 * 3600 * 1000
 const SIZE = { width: 160, height: 100 }
 const MINUTE_TICKS = 60000 / TICK_MS
+// What the research saw of a kind since its last save
+const saw = (key: string) => S.researchDue.filter((d: any) => d.key === key).map((d: any) => d.event)
 const caught = (names: string[]) => Object.fromEntries(names.map((name) => [name, { xp: 125, caught: true, friendship: 100 }]))
 
 function fresh(names: string[], extra: Record<string, unknown> = {}) {
-  Object.assign(S, { stats: caught(names), mon: 'pikachu', buddies: [], ranch: null, tick: 0, ranchSeed: 3, ranchPoints: pointsFor(6), ranchKinds: [], ranchKept: null, ranchLastOut: {}, ranchInfo: false, ranchDigestShown: null, ranchLooked: null, ranchDrawnAt: null, ranchMeadowAt: null, ranchLookedSaved: null, ranchRead: true, ranchStatueTeam: false, ranchTip: null, ranchLevelsOpen: false, ranchBiomes: [...FRESH_BIOMES], ranchExtras: false, ranchHidden: [], ranchSentSvg: null, ranchSentLight: null, ranchCheer: null, ranchNew: null, ranchFonder: new Map(), ranchPals: {}, nowMs: NOON, cozy: false, showAll: true, trainerMode: false, toastsImportant: false, rainUntil: 0, rainbowUntil: 0, openTabs: new Set(), tabsDirty: new Set(), paneTrees: new Map(), ...extra })
+  Object.assign(S, { stats: caught(names), mon: 'pikachu', buddies: [], ranch: null, tick: 0, ranchSeed: 3, ranchPoints: pointsFor(6), ranchKinds: [], ranchKept: null, ranchLastOut: {}, ranchInfo: false, ranchDigestShown: null, ranchLooked: null, ranchDrawnAt: null, ranchMeadowAt: null, ranchLookedSaved: null, ranchRead: true, ranchStatueTeam: false, ranchTip: null, ranchLevelsOpen: false, ranchBiomes: [...FRESH_BIOMES], ranchExtras: false, ranchHidden: [], ranchSentSvg: null, ranchSentLight: null, ranchCheer: null, ranchNew: null, ranchFonder: new Map(), ranchPals: {}, researchDue: [], nowMs: NOON, cozy: false, showAll: true, trainerLevel: null, trainerMode: false, toastsImportant: false, rainUntil: 0, rainbowUntil: 0, openTabs: new Set(), tabsDirty: new Set(), paneTrees: new Map(), ...extra })
   ranchNow(S.nowMs, SIZE, seeded(3))
 }
 // A save as the store keeps it, behind a $ with as much as the ranch reaches for
@@ -176,9 +181,9 @@ test('a rock mon moving the rocks turns up finds more often', () => {
   }
 })
 
-test('a fire mon warming the night makes the sleepers fonder of you then too, while the meadow is seen', () => {
-  for (const [names, seen, warmed] of [[['pidgey', 'charmander'], true, true], [['pidgey', 'charmander'], false, false], [['pidgey', 'rattata'], true, false]] as const) {
-    fresh([...names], { nowMs: MIDNIGHT })
+test('a fire mon warming the night makes the sleepers fonder of you then too, while the meadow is seen and dry', () => {
+  for (const [names, seen, warmed, rain] of [[['pidgey', 'charmander'], true, true, 0], [['pidgey', 'charmander'], false, false, 0], [['pidgey', 'rattata'], true, false, 0], [['pidgey', 'charmander'], true, false, 1e9]] as const) {
+    fresh([...names], { nowMs: MIDNIGHT, rainUntil: rain, weatherOn: true })
     S.ranch.events = []
     S.tick = FRIEND_TICKS
     stepRanch(0, seeded(4), true, seen)
@@ -334,25 +339,35 @@ test('in the rain all but the water mons shelter by the barn, and the rain falls
   expect(pidgey.target.y).toBeLessThan(barnOf(S.ranch.width).base + 20)
   expect(psyduck.shelter).toBe(false)
   expect(ranchStamps().length).toBeGreaterThan(dry + 10)
-  // The rain over, the sheltered go about their day
+  // The rain over, the sheltered go about their day, standing a while yet or not
   S.rainUntil = 0
-  Object.assign(pidgey, { mood: 'stand', until: 0 })
+  Object.assign(pidgey, { mood: 'stand', until: 1e9 })
   S.tick = 8
   stepRanch(12, () => 0.9)
   expect(pidgey.shelter).toBe(false)
+  // A mon with a gag shelters rather than play it
+  fresh(['meowth', 'pidgey'], { weatherOn: true })
+  for (const r of S.ranch.residents) Object.assign(r, { mood: 'stand', until: 0, berry: false })
+  S.ranch.berry = null
+  S.ranch.berryTick = 1e9
+  S.tick = 7
+  S.rainUntil = S.tick + 10000
+  stepRanch(12, () => 0)
+  expect(resident('meowth').shelter).toBe(true)
+  expect(resident('meowth').gagNext).toBeFalsy()
 })
 
 // Mons of the levels given, as the box keeps them
 const atLevels = (levels: Record<string, number>) => Object.fromEntries(Object.entries(levels).map(([name, level]) => [name, { xp: xpAt(level), caught: true, friendship: 100 }]))
 
-test('the fire mons warm the night once the Ranch has its campfire, at Lv. 5, put away in Extras or not', () => {
+test('the fire mons warm the night once the Ranch has its campfire, at Lv. 5, but not put away in Extras', () => {
   for (const [level, warm] of [[4, null], [5, 'warm']] as const) {
     S.ranchPoints = pointsFor(level)
     expect(jobOf('charmander')).toBe(warm)
     expect(earnedExtras().includes('campfire')).toBe(warm !== null)
   }
   S.ranchHidden = ['campfire']
-  expect(jobOf('charmander')).toBe('warm')
+  expect(jobOf('charmander')).toBeNull()
   S.ranchHidden = []
 })
 
@@ -374,7 +389,7 @@ test('the campfire burns bigger for a fire mon further evolved and higher in lev
   expect(campfireSize([{ name: 'charizard', mood: 'leave' }, { name: 'charmander', mood: 'stand' }])).toBe(0)
 })
 
-test('by night a fire mon out lights the campfire by the beds, flickering, none by day, put away, or with no fire mon', () => {
+test('by night a fire mon out lights the campfire by the beds, flickering, none by day, put away, in the rain, or with no fire mon', () => {
   const flames = () => ranchStamps().filter((s: any) => s.colors?.r === 0xe04818 && s.colors?.y === 0xffe880)
   fresh(['charizard', 'pidgey'], { nowMs: MIDNIGHT })
   S.stats = atLevels({ charizard: 60, pidgey: 10 })
@@ -396,6 +411,9 @@ test('by night a fire mon out lights the campfire by the beds, flickering, none 
   S.ranchHidden = ['campfire']
   expect(flames()).toEqual([])
   S.ranchHidden = []
+  Object.assign(S, { weatherOn: true, rainUntil: S.tick + 10000 })
+  expect(flames()).toEqual([])
+  S.rainUntil = 0
   S.ranch.residents = S.ranch.residents.filter((r: any) => r.name === 'pidgey')
   expect(flames()).toEqual([])
   // A small one for a young mon
@@ -450,6 +468,38 @@ test('an evolution carries the Ranch friendships along', { timeoutMs: 60000 }, a
   await clock.advance(20000)
   expect(saved.mon).toBe('charmeleon')
   expect(saved.ranchPals).toEqual({ 'charmeleon+rattata': PAL_MOMENTS })
+})
+
+test("an evolution's renaming and a friendship moment wait for each other, and neither writes over a restore", async () => {
+  fresh(['charmander', 'pidgey', 'rattata'])
+  const { $, data } = store({ ranchPals: { 'charmander+pidgey': 3, 'pidgey+rattata': 5 } })
+  // The renaming's read slow to come back, the moment counted meanwhile
+  const slow = $.store.get
+  let first = true
+  $.store.get = async (key: string) => {
+    const value = await slow(key)
+    if (key === 'ranchPals' && first) {
+      first = false
+      await new Promise((done) => setTimeout(done, 40))
+    }
+    return value
+  }
+  const moved = palsMoved($, 'charmander', 'charmeleon')
+  S.ranch.events = [{ kind: 'pal', pair: ['pidgey', 'rattata'] }]
+  const moment = saveRanch($)
+  await Promise.all([moment, moved])
+  expect(data.get('ranchPals')).toEqual({ 'charmeleon+pidgey': 3, 'pidgey+rattata': 6 })
+  $.store.get = slow
+  // A restore landing as the friendships are read: nothing renamed over it
+  data.set(RESTORED_KEY, { at: 1 })
+  const get = $.store.get
+  $.store.get = async (key: string) => {
+    const value = await get(key)
+    if (key === 'ranchPals') data.set(RESTORED_KEY, { at: 2 })
+    return value
+  }
+  await palsMoved($, 'pidgey', 'pidgeotto')
+  expect(data.get('ranchPals')).toEqual({ 'charmeleon+pidgey': 3, 'pidgey+rattata': 6 })
 })
 
 test('a friendship moment never writes over a restore landing meanwhile', async () => {
@@ -799,6 +849,8 @@ test('every other visitor, leaving by day, leaves a berry where it stood on the 
     S.tick++
     stepRanch(hour, () => roll)
     expect(S.ranch.berry !== null).toBe(left)
+    // As a berry dropped, the next no sooner than the time between them after it
+    if (left) expect(S.ranch.berryTick).toBe(S.tick)
   }
 })
 
@@ -999,6 +1051,7 @@ const brought = (...names: string[]) => {
 test('now and then a mon goes to do its chore where it is done, and is at it a while, its leaves falling', () => {
   const oddish = toChore('oddish', ['pidgey'])
   expect(oddish.chore).toBe(true)
+  expect(saw('oddish')).toEqual(['chore'])
   expect(beside(oddish, brought('bush', 'bigBush'))).toBe(true)
   // There, at it
   Object.assign(oddish, { x: oddish.target.x, y: oddish.target.y })
@@ -1014,6 +1067,7 @@ test('now and then a mon goes to do its chore where it is done, and is at it a w
   expect(leaves()).toBe(0)
   // One with no chore never goes to one
   expect(toChore('pidgey', ['rattata']).chore).toBeUndefined()
+  expect(saw('pidgey')).not.toContain('chore')
 })
 
 test("each chore's place: the well, the barn or the windmill, a boulder, the campfire, the flower bed before the bush, else where it stands", () => {
@@ -1669,6 +1723,7 @@ test('the fliers fly up as they go, a shadow under them, and perch on the roof o
   stepRanch(12, () => 0.1)
   const barn = barnOf(S.ranch.width)
   expect(pidgey.perch.key).toBe('barn')
+  expect(saw('pidgey')).toEqual(['perch'])
   expect(pidgey.target).toEqual({ x: barn.door - Math.round(SPRITES.pidgey.width / 2), y: barn.base + 1 })
   for (let k = 0; k < 4000 && (pidgey.mood === 'walk' || pidgey.air !== pidgey.perch.high); k++) {
     S.tick++
@@ -1703,6 +1758,7 @@ test('a digger goes underground, sinking a row a tick, on below twice as fast, a
   // A roll past the odds of its chore, moving the rocks, under those of digging
   stepRanch(12, () => 0.3)
   expect(diglett.mood).toBe('dig')
+  expect(saw('diglett')).toEqual(['dig'])
   const mounds = () => ranchStamps().filter((s: any) => s.rows.join() === '.mm.,mMmm').length
   expect(mounds()).toBe(1)
   const tall = () => ranchStamps().find((s: any) => s.colors === COLORS.diglett.default)?.rows.length ?? 0
@@ -1743,6 +1799,7 @@ test('a ghost fades away and back somewhere else, at night now and then beside a
   S.tick = 8
   stepRanch(12, () => 0.1)
   expect(gastly.mood).toBe('fade')
+  expect(saw('gastly')).toEqual(['fade'])
   const pixels = () => ranchStamps().filter((s: any) => s.colors === COLORS.gastly.default).flatMap((s: any) => [...s.rows.join('')]).filter((c: string) => c !== '.').length
   S.tick = 18
   const half = pixels()
@@ -1771,6 +1828,8 @@ test('a ghost fades away and back somewhere else, at night now and then beside a
   }
   expect(sleeper).toMatchObject({ mood: 'stand', startled: true, meetWith: 'gastly' })
   expect(ghost.meetWith).toBe('rattata')
+  expect(saw('gastly').filter((event) => event === 'scare')).toEqual(['scare'])
+  expect(saw('rattata')).not.toContain('scare')
   expect(stampsLike(ALERT_ROWS).length).toBe(1)
   for (let t = 49; t <= 90; t++) {
     S.tick = t
@@ -1808,6 +1867,9 @@ test('the pond is alive: rings on its water, a mon in it leaping now and then, M
     wet = (near.shakeUntil ?? 0) > S.tick
   }
   expect(wet).toBe(true)
+  // Each leap seen once, Magikarp's for its research
+  expect(saw('magikarp').length).toBeGreaterThan(0)
+  expect(saw('magikarp').every((event) => event === 'leap')).toBe(true)
   expect(near.alertUntil).toBeGreaterThan(S.tick)
   expect(far.shakeUntil ?? 0).toBeLessThanOrEqual(S.tick)
   // On dry ground no leap
@@ -1921,6 +1983,8 @@ test('of some evenings Jigglypuff by the fire sings its lullaby, the others hush
   S.tick = 100
   stepRanch(21, seeded(2))
   expect(S.ranch.lullaby).toMatchObject({ singer: 'jigglypuff', start: 100 })
+  expect(saw('jigglypuff')).toContain('lullaby')
+  expect(S.researchDue.filter((d: any) => d.event === 'lullaby').length).toBe(1)
   const notes = () => ranchStamps().filter((s: any) => s.rows.join() === NOTE_ROWS)
   for (let t = 100; t < 200; t += 7) {
     S.tick = t
@@ -2127,6 +2191,7 @@ test('a bat now and then naps by day hanging upside down under the eaves, at a c
   let k = 0
   while ((zubat.mood !== 'nap' || zubat.air !== zubat.perch.high) && k++ < 4000) stepFor(1)
   expect(zubat.mood).toBe('nap')
+  expect(saw('zubat')).toContain('roost')
   // Upside down, hanging from the eaves
   const hung = stampOf('zubat')
   expect(hung.y + firstRow(hung.rows)).toBe(eave)
@@ -2161,6 +2226,7 @@ test('the Psychic ones now and then teleport to where they are going, the ring o
   S.tick = 8
   stepRanch(12, () => 0.1)
   expect(abra.mood).toBe('blink')
+  expect(saw('abra')).toEqual(['blink'])
   const ring = () => ranchStamps().some((s: any) => Object.values(s.colors).includes(0xff6ad5))
   S.tick = 18
   expect(ring()).toBe(true)
@@ -2295,8 +2361,10 @@ test('Slowpoke now and then fishes by the pond, its back to it, a bite splashing
   const slowpoke = resident('slowpoke')
   Object.assign(slowpoke, { x: slowpoke.target.x, y: slowpoke.target.y })
   S.tick = 12
+  expect(saw('slowpoke')).not.toContain('fish')
   stepRanch(12, seeded(2))
   expect(slowpoke).toMatchObject({ mood: 'stand' })
+  expect(saw('slowpoke')).toContain('fish')
   // Its back to the water
   const facing = rowsOf('slowpoke')
   slowpoke.fishSide = -slowpoke.fishSide
@@ -2324,6 +2392,7 @@ test('the fighting ones now and then spar with another near, stars flying, else 
   S.tick = 12
   stepRanch(12, seeded(2))
   expect(mankey).toMatchObject({ doing: 'spar', with: 'machop', meetWith: 'machop' })
+  expect([saw('machop'), saw('mankey')].map((events) => events.filter((event) => event === 'spar').length)).toEqual([1, 1])
   expect(machop.until).toBe(mankey.until)
   const stars = Array.from({ length: 16 }, (_, t) => ((S.tick = 20 + t), stampsLike(['.s.', 'sss', '.s.']).length))
   expect(Math.max(...stars)).toBe(1)
@@ -2821,6 +2890,7 @@ test('a Nidoran pair keeps together: one walking off, the other follows it, a he
   // Rolls past a game and a friend, under its favorite spot and the other following
   stepRanch(12, () => 0.3)
   expect(female).toMatchObject({ doing: 'follow', with: 'nidoran_male' })
+  expect([saw('nidoran_female'), saw('nidoran_male')].map((events) => events.filter((event) => event === 'mate').length)).toEqual([1, 1])
   // None with another, no Nidoran
   fresh(['nidoran_male', 'rattata', 'eevee'])
   inOrder(['nidoran_male', 'rattata', 'eevee'])
@@ -3093,7 +3163,8 @@ test('one visit in two Ditto turns into your trainer as it gathers round, in its
   expect(seen.some((one) => !one)).toBe(true)
   // Drawn as your trainer, in lavender, Ditto itself not
   const look = trainerStamps(DEFAULT_LOOK, 'small', 0, 0)[0].rows.join('|')
-  // Again the visit it turned on
+  // Again the visit it turned on, its research seeing it there as your trainer
+  S.researchDue = []
   S.nowMs = copied!
   for (const r of S.ranch.residents) Object.assign(r, { doing: null, copyTrainer: false, mood: 'stand', until: Infinity })
   S.ranch.trainer = null
@@ -3113,6 +3184,8 @@ test('one visit in two Ditto turns into your trainer as it gathers round, in its
       S.tick++
       stepRanch(12, seeded(2))
     }
+    expect(saw('ditto')).toEqual(['trainerCopy'])
+    expect(round.filter((r: any) => r !== ditto).every((r: any) => saw(r.name).includes('trainer'))).toBe(true)
     S.tick += 60 - (S.tick % 60)
     expect(stampsLike(HEART_ROWS).length).toBe(round.length)
     expect(copyAt).toBeTruthy()
@@ -3220,4 +3293,358 @@ test('by night the moon shines on the pond in its phase, and the night owls up n
   }
   expect(seas).toBeGreaterThan(0)
   Object.assign(S, { ranchBiomes: [...FRESH_BIOMES], caughtKinds: [] })
+})
+
+test("the Ranch's mons are seen for their kinds' research: a day out on it once a minute, its pet once a turn's time, and a favorite berry eaten", async () => {
+  fresh(['squirtle', 'pidgey'], { openTabs: new Set(['ranch']), ranchDrawnAt: 0, ranchPals: { 'pidgey+squirtle': PAL_MOMENTS - 1 } })
+  inOrder(['squirtle', 'pidgey'])
+  const { $ } = store({ ranchPals: { 'pidgey+squirtle': PAL_MOMENTS - 1 } })
+  S.ranch.saving = true
+  S.tick = MINUTE_TICKS
+  stepRanchTab($, () => 0.99)
+  const days = () => S.researchDue.filter((d: any) => d.event === 'ranch')
+  expect(days()).toEqual([{ key: 'squirtle', event: 'ranch', day: '2026-11-20' }, { key: 'pidgey', event: 'ranch', day: '2026-11-20' }])
+  // Between the minutes none
+  S.tick = MINUTE_TICKS + 1
+  stepRanchTab($, () => 0.99)
+  expect(days().length).toBe(2)
+  // A pet, again at once not counted
+  S.researchDue = []
+  await petOnRanch($, 'squirtle')
+  await petOnRanch($, 'squirtle')
+  expect(saw('squirtle')).toEqual(['pet'])
+  // Its favorite berry eaten, not another's
+  const loved = BERRIES.findIndex((b) => b.name === favoriteBerryOf('squirtle'))
+  for (const [name, kind] of [['squirtle', loved], ['pidgey', loved], ['squirtle', (loved + 1) % BERRIES.length]] as const) {
+    S.researchDue = []
+    const eater = resident(name)
+    S.ranch.berry = { x: 30, y: 60, kind }
+    Object.assign(eater, { x: 30, y: 60, mood: 'walk', berry: true, toBed: false, target: { x: 30, y: 60 } })
+    S.tick += 4 - (S.tick % 4)
+    S.ranch.events = []
+    stepRanch(12, () => 0.99)
+    expect(eater.mood).toBe('eat')
+    // Counted with the berry's points, claimed once across the sessions
+    await saveRanch($)
+    expect(saw(name).includes('berry')).toBe(name === 'squirtle' && kind === loved)
+  }
+  // On the band alone, with no rewards, none
+  S.researchDue = []
+  S.ranch.berry = { x: 30, y: 60, kind: loved }
+  Object.assign(resident('squirtle'), { x: 30, y: 60, mood: 'walk', berry: true, toBed: false, target: { x: 30, y: 60 } })
+  S.ranch.events = []
+  S.tick += 4 - (S.tick % 4)
+  stepRanch(12, () => 0.99, false)
+  await saveRanch($)
+  expect(saw('squirtle')).not.toContain('berry')
+})
+
+test('once the research shows, Professor Oak drops by now and then by day with his notebook, writing a while, never with your trainer, gone as the tab closes', async () => {
+  const comes = (extra: Record<string, unknown> = {}) => {
+    fresh(['pidgey', 'rattata'], extra)
+    inOrder(['pidgey', 'rattata'])
+    S.ranch.berryTick = 1e9
+    for (let m = 0; m < 3000; m++) {
+      S.nowMs = NOON + m * 60000
+      const hour = new Date(S.nowMs).getHours()
+      if (hour >= 21 || hour < 7) continue
+      oakVisit(S.ranch)
+      if (S.ranch.oak) return S.nowMs
+    }
+    return null
+  }
+  // Not in Cozy mode, nor before the research opens
+  expect(comes({ cozy: true })).toBeNull()
+  expect(comes({ trainerLevel: 3, showAll: false })).toBeNull()
+  const at = comes()
+  expect(at).not.toBeNull()
+  const oak = S.ranch.oak
+  expect(oak).toMatchObject({ mood: 'walk' })
+  // By night, or with your trainer there, not at that same minute
+  const visiting = S.ranch.oak
+  S.ranch.oak = null
+  S.ranch.trainer = { x: 0, y: 70, mood: 'stand' }
+  oakVisit(S.ranch)
+  expect(S.ranch.oak).toBeNull()
+  S.ranch.trainer = null
+  // A whole night of minutes, none of them bringing him
+  for (let m = 0; m < 8 * 60; m++) {
+    S.nowMs = MIDNIGHT - 2 * 3600000 + m * 60000
+    oakVisit(S.ranch)
+  }
+  expect(S.ranch.oak).toBeNull()
+  S.nowMs = at!
+  S.ranch.oak = visiting
+  // Your trainer never comes while he's there
+  for (let m = 0; m < 600; m++) {
+    S.nowMs = at! + m * 60000
+    trainerVisit(S.ranch, DEFAULT_LOOK)
+  }
+  expect(S.ranch.trainer ?? null).toBeNull()
+  S.nowMs = at!
+  // At his spot, his notebook out, the pencil moving half the time
+  const notebook = () => ranchStamps().filter((one: any) => one.colors?.n === 0x8a5a2a).length
+  expect(notebook()).toBe(0)
+  let k = 0
+  while (oak.mood !== 'stand' && k++ < 4000) {
+    S.tick++
+    stepRanch(12, seeded(2))
+  }
+  expect(oak.mood).toBe('stand')
+  expect({ x: oak.x, y: oak.y }).toEqual(oak.target)
+  expect(notebook()).toBe(1)
+  const pencil = Array.from({ length: 40 }, (_, t) => ((S.tick = 4000 + t), ranchStamps().filter((one: any) => one.colors?.p === 0x2a2a2a).length))
+  // The pencil moving: on now, off then
+  expect(pencil.filter((n) => n === 1).length).toBeGreaterThan(0)
+  expect(pencil.filter((n) => n === 1).length).toBeLessThan(40)
+  // His while over, off the way he came, and gone
+  S.tick = oak.until
+  stepRanch(12, seeded(2))
+  expect(oak.mood).toBe('leave')
+  expect(oak.target.x).toBe(oak.from)
+  k = 0
+  while (S.ranch.oak && k++ < 8000) {
+    S.tick++
+    stepRanch(12, seeded(2))
+  }
+  expect(S.ranch.oak).toBeNull()
+  // The tab closed, he's gone at once
+  S.ranch.oak = { ...oak, mood: 'stand' }
+  Object.assign(S, { openTabs: new Set(), ranchOnBand: false })
+  stepRanchTab(store().$)
+  expect(S.ranch.oak).toBeNull()
+})
+
+test('no wild mon drops by in the rain, nor with Professor Oak or your trainer on the meadow, one come meanwhile keeping it off', async () => {
+  const tries = async (extra: Record<string, unknown>, meanwhile = () => {}) => {
+    fresh(['pidgey'], { openTabs: new Set(['ranch']), ranchDrawnAt: 0, weatherOn: true, rainUntil: 0, ...extra })
+    const { $ } = store()
+    S.ranch.saving = true
+    S.tick = MINUTE_TICKS
+    if (extra.oak) S.ranch.oak = extra.oak
+    if (extra.trainer) S.ranch.trainer = extra.trainer
+    stepRanchTab($, () => 0)
+    meanwhile()
+    await settled()
+    return S.ranch.visitor ?? null
+  }
+  expect(await tries({})).not.toBeNull()
+  expect(await tries({ rainUntil: 1e9 })).toBeNull()
+  expect(await tries({ oak: { x: 0, y: 70, mood: 'stand', target: { x: 0, y: 70 }, from: -12 } })).toBeNull()
+  expect(await tries({ trainer: { x: 0, y: 70, mood: 'stand' } })).toBeNull()
+  expect(await tries({}, () => (S.ranch.trainer = { x: 0, y: 70, mood: 'stand' }))).toBeNull()
+  expect(await tries({}, () => (S.ranch.oak = { x: 0, y: 70, mood: 'stand', target: { x: 0, y: 70 }, from: -12 }))).toBeNull()
+})
+
+test('the meadow resized sends Professor Oak off, and takes its mounds, hearts, and prints along', () => {
+  fresh(['pidgey'])
+  Object.assign(S.ranch, { oak: { x: 100, y: 70, mood: 'stand', target: { x: 100, y: 70 }, from: 160, wide: 12 }, mounds: [{ x: 80, y: 50, until: 1e9 }], hearts: [{ x: 40, y: 20, until: 1e9 }], prints: [{ x: 120, y: 90, until: 1e9 }], egg: { x: 60, y: 40, until: 1e9 } })
+  ranchNow(S.nowMs, { width: 80, height: 50 }, seeded(3))
+  expect(S.ranch.oak).toBeNull()
+  expect([S.ranch.mounds[0], S.ranch.hearts[0], S.ranch.prints[0], S.ranch.egg]).toMatchObject([{ x: 40, y: 25 }, { x: 20, y: 10 }, { x: 60, y: 45 }, { x: 30, y: 20 }])
+})
+
+test("Professor Oak's notebook and pencil show over him, never under", () => {
+  fresh(['pidgey'], { trainerLevel: null })
+  S.ranch.oak = { x: 60, y: 80, mood: 'stand', target: { x: 60, y: 80 }, from: -12, wide: 12, until: Infinity }
+  S.tick = 0
+  const stamps = ranchStamps()
+  const book = stamps.findIndex((one: any) => one.colors?.n === 0x8a5a2a)
+  const pencil = stamps.findIndex((one: any) => one.colors?.p === 0x2a2a2a)
+  const him = stamps.findIndex((one: any) => one.x === 60 && one.rows?.length > 10)
+  expect(book).toBeGreaterThanOrEqual(0)
+  expect(him).toBeGreaterThan(book)
+  expect(him).toBeGreaterThan(pencil)
+})
+
+test('a mon lulled by the fire wakes should the clock be set back past its lullaby', () => {
+  fresh(['pidgey', 'rattata'], { nowMs: NOON })
+  const pidgey = resident('pidgey')
+  Object.assign(pidgey, { mood: 'nap', atFire: true, until: Infinity, lulled: NOON + 24 * 3600000 })
+  S.tick = 8
+  stepRanch(12, () => 0.9)
+  expect(pidgey.lulled).toBeNull()
+  // One still within its lullaby sleeps on
+  Object.assign(pidgey, { mood: 'nap', atFire: true, until: Infinity, lulled: NOON + 10 * 60000 })
+  S.tick = 9
+  stepRanch(12, () => 0.9)
+  expect(pidgey.lulled).toBe(NOON + 10 * 60000)
+})
+
+test('the evening by the fire is laid out anew as the ground changes, its spots kept off what came', () => {
+  fresh(['charmander', 'pidgey'], { nowMs: NINE_PM })
+  stepRanch(21, seeded(4))
+  const laid = S.ranch.evening
+  expect(laid).toBeTruthy()
+  S.tick++
+  stepRanch(21, seeded(4))
+  expect(S.ranch.evening).toBe(laid)
+  // A biome put away or brought, the ground made anew
+  S.ranchHidden = [...S.ranchHidden]
+  S.tick++
+  stepRanch(21, seeded(4))
+  expect(S.ranch.evening).not.toBe(laid)
+})
+
+test('a younger one never follows into the water, staying where it is', () => {
+  // A layout where the spot behind the one walking off lies in the water
+  let found = false
+  for (let seed = 1; seed <= 40 && !found; seed++) {
+    fresh(['charmeleon', 'charmander', 'rattata'], { ranchSeed: seed })
+    inOrder(['charmeleon', 'charmander', 'rattata'])
+    S.ranch.berryTick = 1e9
+    const [charmeleon, charmander] = ['charmeleon', 'charmander'].map(resident)
+    const { width, height } = S.ranch
+    Object.assign(charmeleon, { until: 0 })
+    S.tick = 8
+    stepRanch(12, () => 0.3)
+    const heading = charmeleon.target
+    const across = SPRITES.charmander.width
+    const wetAt = (x: number, y: number) => x >= 0 && !standable('charmander', { x, y }) && decorOf(width, height).inPond(x + 4, y) < 1
+    let wet = null as any
+    for (let y = 20; !wet && y < height; y++) for (let x = 0; !wet && x < heading.x - across - 6; x++) if (wetAt(x, y)) wet = { x, y }
+    if (!wet) continue
+    found = true
+    Object.assign(charmeleon, { x: wet.x + across + 2, y: wet.y, mood: 'stand', until: 0, target: null, doing: null })
+    Object.assign(charmander, { x: wet.x + 4, y: wet.y + 1, mood: 'stand', until: 1e9, doing: null, target: null })
+    S.tick = 16
+    stepRanch(12, () => 0.3)
+    expect(charmeleon.target).toEqual(heading)
+    expect(charmander.doing ?? null).not.toBe('follow')
+  }
+  expect(found).toBe(true)
+})
+
+test('Professor Oak goes up to a mon out on dry land to observe it, a "!" over him and the mon looking up, its kind observed for its research', () => {
+  let at = null as any
+  for (let m = 0; m < 4000 && !at; m++) {
+    fresh(['pidgey', 'rattata'])
+    inOrder(['pidgey', 'rattata'])
+    S.ranch.berryTick = 1e9
+    for (const r of S.ranch.residents) Object.assign(r, { mood: 'stand', until: 1e9 })
+    S.nowMs = NOON + m * 60000
+    const hour = new Date(S.nowMs).getHours()
+    if (hour >= 21 || hour < 7) continue
+    oakVisit(S.ranch)
+    if (S.ranch.oak?.watching) at = S.nowMs
+  }
+  expect(at).not.toBeNull()
+  const oak = S.ranch.oak
+  const watched = resident(oak.watching)
+  // Beside it, at its feet's height
+  expect(oak.target.y).toBe(watched.y)
+  expect(Math.abs(oak.target.x - watched.x)).toBeLessThan(40)
+  S.researchDue = []
+  let k = 0
+  while (oak.mood !== 'stand' && k++ < 4000) {
+    S.tick++
+    stepRanch(12, seeded(2))
+  }
+  expect(oak.mood).toBe('stand')
+  expect(S.ranch.events.filter((e: any) => e.kind === 'oak')).toEqual([{ kind: 'oak', name: watched.name, minute: Math.floor(at / 60000) }])
+  expect(oak.alertUntil).toBeGreaterThan(S.tick)
+  expect(watched.alertUntil).toBeGreaterThan(S.tick)
+})
+
+test("what Professor Oak observed is seen for its research and noted in the Journal once across the sessions", async () => {
+  fresh(['pikachu', 'rattata'])
+  const { $, data } = store()
+  S.researchDue = []
+  S.ranch.events = [{ kind: 'oak', name: 'pikachu', minute: 123 }]
+  await saveRanch($)
+  await journalSettled()
+  expect(S.researchDue).toEqual([{ key: 'pikachu', event: 'oak' }])
+  const noted = (data.get('journal') as any[]).filter((e) => e.kind === 'research')
+  expect(noted).toHaveLength(1)
+  expect(noted[0].text).toMatch(/^📓 Professor Oak noted: (Pikachu|On the Ranch Pikachu|Where Pikachu)/)
+  expect(noted[0].mon).toBe('pikachu')
+  // Another session's the same visit: told no more
+  S.ranch.events = [{ kind: 'oak', name: 'pikachu', minute: 123 }]
+  await saveRanch($)
+  await journalSettled()
+  expect(S.researchDue).toHaveLength(1)
+  expect((data.get('journal') as any[]).filter((e) => e.kind === 'research')).toHaveLength(1)
+})
+
+test("Professor Oak's lines: a favorite's own, its type's, or any mon's, each with its Polish", () => {
+  expect(new Set(Array.from({ length: 12 }, (_, n) => oakNoteOf('magikarp', n)))).toContain('{name} leaps for no reason at all. Or for one I have not found yet.')
+  expect(new Set(Array.from({ length: 12 }, (_, n) => oakNoteOf('gastly', n)))).toContain('{name} grins at me from the shade.')
+  expect(new Set(Array.from({ length: 12 }, (_, n) => oakNoteOf('pidgey', n)))).not.toContain('{name} grins at me from the shade.')
+  const lines = new Set(DEX.flatMap((key) => Array.from({ length: 12 }, (_, n) => oakNoteOf(key, n))))
+  expect(lines.size).toBeGreaterThan(30)
+  for (const line of lines) {
+    expect(line).toContain('{name}')
+    expect(PL[line]).toBeTruthy()
+  }
+})
+
+test('Professor Oak observes a mon in the water from the shore, dry himself, the mon waiting for him and let go as he leaves', () => {
+  let found = false
+  for (let seed = 1; seed <= 30 && !found; seed++) {
+    fresh(['psyduck', 'pidgey'], { ranchSeed: seed })
+    inOrder(['psyduck', 'pidgey'])
+    S.ranch.berryTick = 1e9
+    const psyduck = resident('psyduck')
+    const pidgey = resident('pidgey')
+    const { width, height } = S.ranch
+    // Psyduck in the pond, Pidgey off at the barn's door where no one stands by it
+    let wet = null as any
+    for (let y = 30; !wet && y < height; y++) for (let x = 0; !wet && x < width - 30; x++) if (decorOf(width, height).inPond(x + 6, y) < 0.7) wet = { x, y }
+    if (!wet) continue
+    Object.assign(psyduck, { x: wet.x, y: wet.y, mood: 'stand', until: 1e9 })
+    Object.assign(pidgey, { mood: 'nap', until: 1e9 })
+    for (let m = 0; m < 4000 && !S.ranch.oak; m++) {
+      S.nowMs = NOON + m * 60000
+      const hour = new Date(S.nowMs).getHours()
+      if (hour >= 21 || hour < 7) continue
+      oakVisit(S.ranch)
+    }
+    if (S.ranch.oak?.watching !== 'psyduck') continue
+    found = true
+    const oak = S.ranch.oak
+    const [wide] = [12]
+    // On dry ground by it, out of every water
+    for (const dx of [0, wide / 2, wide]) expect(decorOf(width, height).waters.every((water: any) => water.into(oak.target.x + dx, oak.target.y) > 1.1)).toBe(true)
+    expect(Math.abs(oak.target.y - psyduck.y)).toBeLessThanOrEqual(12)
+    // It waits, through what would send it off
+    expect(psyduck).toMatchObject({ watched: true, mood: 'stand', until: Infinity })
+    let k = 0
+    while (oak.mood !== 'stand' && k++ < 4000) {
+      S.tick++
+      stepRanch(12, seeded(2))
+    }
+    expect(oak.mood).toBe('stand')
+    expect({ x: psyduck.x, y: psyduck.y }).toEqual({ x: wet.x, y: wet.y })
+    // He goes, and it is let go
+    oak.until = S.tick
+    S.tick++
+    stepRanch(12, seeded(2))
+    expect(psyduck.watched).toBe(false)
+  }
+  expect(found).toBe(true)
+})
+
+test('the mon Professor Oak came for is let go as he leaves early, as the tab closes or the meadow is resized', () => {
+  fresh(['pidgey', 'rattata'])
+  inOrder(['pidgey', 'rattata'])
+  for (const r of S.ranch.residents) Object.assign(r, { mood: 'stand', until: 1e9 })
+  for (let m = 0; m < 4000 && !S.ranch.oak; m++) {
+    S.nowMs = NOON + m * 60000
+    const hour = new Date(S.nowMs).getHours()
+    if (hour >= 21 || hour < 7) continue
+    oakVisit(S.ranch)
+  }
+  const watched = resident(S.ranch.oak.watching)
+  expect(watched.watched).toBe(true)
+  ranchNow(S.nowMs, { width: 200, height: 120 }, seeded(3))
+  expect(S.ranch.oak).toBeNull()
+  expect(watched.watched).toBe(false)
+})
+
+test('an Egg shown near the edge stays on the meadow as it shrinks', () => {
+  fresh(['pidgey'])
+  S.ranch.egg = { x: SIZE.width - 6, y: 60, until: 1e9 }
+  ranchNow(S.nowMs, { width: 60, height: 100 }, seeded(3))
+  expect(S.ranch.egg.x).toBeLessThanOrEqual(60 - 4)
+  expect(S.ranch.egg.x).toBeGreaterThanOrEqual(0)
 })

@@ -11,15 +11,15 @@ import { buddyNamed, endBuddyVisits } from '../buddy.js'
 import { boxOf, CARD_WATCH_KEYS, hearts } from '../card.js'
 import { TICK_MS } from '../constants.js'
 import { dailyLine, monOfDay } from '../daily.js'
-import { dexKey, dexNumber, isCaught } from '../dex.js'
+import { DEX, dexKey, dexNumber, isCaught } from '../dex.js'
 import { MON_TYPES } from '../types.js'
-import { flavorFrom } from '../dexinfo.js'
+import { flavorFrom, noteFrom } from '../dexinfo.js'
 import { activeEvent } from '../events.js'
 import { SPRITES } from '../frames.js'
 import { meterColumns } from '../meters.js'
 import { displayName } from '../names.js'
 import { stillSvg } from '../paint.js'
-import { dexPage, drawnLength, PAGE_BUDGET } from '../pokedex.js'
+import { dexPage, drawnLength, PAGE_BUDGET, RESEARCH_ORDERS, RESEARCH_SHOWS } from '../pokedex.js'
 import { canEvolveNow, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { mapLegendSvg, mapSvg } from '../map-art.js'
@@ -34,6 +34,8 @@ import { drawTimed } from './drawperf.js'
 import { t } from '../i18n.js'
 import { seeOptions, tabOption } from './newoptions.js'
 import { DEX_OPENED, markSeen } from './tips.js'
+import { researchedKeys, researchFacts, researchFrom, researchGoals, researchMark, researchOf, researchOn, researchOrder, REVEALS } from '../research.js'
+import { dayKey } from '../journal.js'
 
 // /pokemon pane moves the scene from the band into a pane, docked beside the transcript in
 // the fullscreen layout so Claude's replies keep the rest of the screen. It's drawn there
@@ -525,27 +527,62 @@ export function boxEntries(stats, dex, bag) {
   })
 }
 
-// A caught mon's Pokédex entry, read from PokéAPI the first time it's opened and kept in
-// the store after, while the pane says it's reading it
+// A caught mon's Pokédex entry, and the field note its research earns, read from PokéAPI the first
+// time it's opened, or its note due, and kept in the store after, while the pane says it's reading
 export async function readFlavor($, key) {
   if (S.flavorReading === key) return
   S.flavorReading = key
+  let noteDue = false
+  let read = false
   try {
     const dex = await $.store.get('dex')
     const flavors = await $.store.get('dexFlavor')
-    if (!isCaught(dex?.[key]) || typeof flavors?.[key] === 'string') return
+    const notes = await $.store.get('dexNote')
+    const flavorDue = isCaught(dex?.[key]) && typeof flavors?.[key] !== 'string'
+    noteDue = typeof notes?.[key] !== 'string' && researchOn() && researchOf(key, researchFrom(await $.store.get('research'))[key], await researchFacts($)).level >= REVEALS.note
+    if (!flavorDue && !noteDue) return
     $.ui.invalidate('ui.render')
     const res = await fetchWithin($, 'https://pokeapi.co/api/v2/pokemon-species/' + dexNumber(key))
-    const text = res.ok ? flavorFrom(JSON.parse(res.text)) : null
-    if (!text) return
-    const saved = await $.store.get('dexFlavor')
-    await $.store.set('dexFlavor', { ...(saved && typeof saved === 'object' ? saved : {}), [key]: text })
+    const species = res.ok ? JSON.parse(res.text) : null
+    const text = species && flavorDue ? flavorFrom(species) : null
+    if (text) await keepText($, 'dexFlavor', key, text)
+    // A kind with no note of its own kept as one with none, so it's never asked for again
+    if (species && noteDue) await keepText($, 'dexNote', key, noteFrom(species) ?? '')
+    read = Boolean(species)
   } finally {
+    // Its note due and not had, as PokéAPI answered with none, too late, or not at all
+    S.noteMissed = noteDue && !read ? key : null
     // Only its own reading is over: another entry opened meanwhile is still being read
     if (S.flavorReading === key) S.flavorReading = null
     panesChanged()
     $.ui.invalidate('ui.render')
   }
+}
+
+// A kind's text kept under storeKey, with what any session kept there meanwhile
+async function keepText($, storeKey, key, text) {
+  const saved = await $.store.get(storeKey)
+  await $.store.set(storeKey, { ...(saved && typeof saved === 'object' ? saved : {}), [key]: text })
+}
+
+// The most an opened kind's research draws: its shiny colors, its move's biggest frame, and its words
+const RESEARCH_ROOM = 16000
+// A picture with a gold spark in its top right corner, as a kind with every research tier has, and
+// the most that spark adds to a cell as drawn
+const GLINT = '#ffd84a'
+const GLINT_CHARS = 80
+export function withGlint(svg) {
+  const [, width] = svg.match(/viewBox="0 0 (\d+) \d+"/) ?? []
+  if (!width) return svg
+  const x = Number(width) - 3
+  return svg.replace('</svg>', '<path fill="' + GLINT + '" d="M' + (x + 1) + ' 0h1v3h-1zM' + x + ' 1h3v1h-3z"/></svg>')
+}
+
+// A field note as the opened kind's entry shows it: kept, being read, missed, or not read yet
+function noteShown(kept) {
+  if (typeof kept === 'string') return kept || null
+  if (S.flavorReading === S.dexPicked) return t('Reading its entry…')
+  return S.noteMissed === S.dexPicked ? t("Its field note couldn't be read. Click it to try again.") : t('Click it to read its field note.')
 }
 
 // The Pokédex pane's page as last turned to, fit mons at most, from the dex as saved by any
@@ -561,7 +598,17 @@ export async function dexPaneProps($, fit) {
   // legend when open, taking their length of the page's budget
   const map = S.mapOn && !S.cozy ? mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex(), known: (i) => S.toured.has(i), legends: radarMarks(dex) }) : null
   const legend = map && S.mapLegendOpen ? mapLegendSvg(hasKey('radar')) : null
-  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - drawnLength(map) - drawnLength(legend), { show: S.dexShow, order: S.dexOrder })
+  // Each species' research while it shows: a ★ or ⭐ on its cell, its filters, the count of those
+  // researched with the rank's perks under the goals, and the tasks of the one opened
+  const research = researchOn() ? researchFrom(await $.store.get('research')) : null
+  const researched = research ? researchedKeys(research) : []
+  const show = research || !RESEARCH_SHOWS.includes(S.dexShow) ? S.dexShow : 'all'
+  const order = research || !RESEARCH_ORDERS.includes(S.dexOrder) ? S.dexOrder : 'number'
+  const ranked = order === 'research' ? researchOrder(research, dex) : DEX
+  // The research's own room taken off the page's: the opened kind's section with its shiny and its
+  // move playing, and a gold spark on every cell
+  const room = research ? RESEARCH_ROOM + GLINT_CHARS * fit : 0
+  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - drawnLength(map) - drawnLength(legend) - room, { show, order, researched, ranked, keep: S.dexPicked })
   S.dexFirsts = page.firsts
   S.dexFirst = page.firsts[page.page]
   // The mon of the day under the goals, its cell marked
@@ -573,5 +620,16 @@ export async function dexPaneProps($, fit) {
   const types = S.cozy ? null : typeMedals(dex)
   // The legends as the Legend Radar tells them, but not in Cozy mode
   const legends = S.cozy || !hasKey('radar') ? null : legendRows(dex)
-  return { ...page, daily: monOfDay(dex, now), goals: daily ? [...page.goals, daily] : page.goals, place, map, types, legends, dex }
+  const facts = await researchFacts($)
+  // The cells' ★ and ⭐ as saved, so none shows before it's told, those with every tier gold
+  const asSaved = research ? Object.fromEntries(page.entries.map((m) => [m.key, researchOf(m.key, research[m.key])])) : {}
+  const marks = Object.fromEntries(Object.entries(asSaved).map(([key, r]) => [key, researchMark(r)]))
+  const gold = Object.keys(asSaved).filter((key) => asSaved[key].perfect)
+  const studied = research && dex[S.dexPicked] ? researchOf(S.dexPicked, research[S.dexPicked], facts) : null
+  const goals = [...page.goals, ...(daily ? [daily] : []), ...(research ? researchGoals(research, facts, dayKey(now)) : [])]
+  // The opened kind's field note once its research earns it, none for one with no note of its own,
+  // or how its reading goes
+  const notes = await $.store.get('dexNote')
+  const note = studied?.level >= REVEALS.note ? noteShown(notes?.[S.dexPicked]) : null
+  return { ...page, daily: monOfDay(dex, now), goals, place, map, types, legends, dex, marks, studied: studied && { ...studied, note }, show, order, gold }
 }

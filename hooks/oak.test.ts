@@ -842,3 +842,12 @@ test('a save below Lv. 10 is told nothing of the challenges, its level telling t
   const low = await startedWith($, on, { trainerLevel: 9, showAll: false, bagMoved: true, challengesTold: false })
   expect([low.saved.challengesTold, low.saved.oakNews ?? []]).toEqual([true, []])
 })
+
+test("the creator offers the round glasses' color while they're worn, and leaves it out without them", async ($, on) => {
+  const { clock } = await startedWith($, on, { trainerLook: { ...DEFAULT_LOOK, extra: 'specs' } })
+  const tab = await mount($, 'look', 'Your Trainer', 110)
+  expect(JSON.stringify(await tab.drawn())).toContain('look-specsColor-red')
+  await tab.press({ key: 'look-extra-none', in: 'look-extra' })
+  await clock.advance(100)
+  expect(JSON.stringify(await tab.drawn())).not.toContain('look-specsColor-red')
+})

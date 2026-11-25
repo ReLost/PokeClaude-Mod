@@ -386,6 +386,30 @@ const SILPH_SCOPE = {
   colors: { o: O, w: 0xe8fbff, L: 0x7fd8e8, D: 0x3a8aa8, R: 0xd03030, k: 0x3a3a48 },
 }
 
+// The Oval Charm: an oval in pink on a little chain, a shine at its top left; k the chain, P and
+// D the charm and its shade, w the shine
+const OVAL_CHARM = {
+  rows: [
+    '................',
+    '.......kk.......',
+    '......k..k......',
+    '.......kk.......',
+    '......oooo......',
+    '....ooPPPPoo....',
+    '...oPwwPPPPPo...',
+    '...oPwPPPPPPo...',
+    '..oPPPPPPPPPPo..',
+    '..oPPPPPPPPPPo..',
+    '..oPPPPPPPPDPo..',
+    '...oPPPPPPDDo...',
+    '...oPPPPPDDDo...',
+    '....ooPPDDoo....',
+    '......oooo......',
+    '................',
+  ],
+  colors: { o: O, k: 0x8a8a92, P: 0xf0a0c0, D: 0xc8708e, w: 0xffffff },
+}
+
 // The Legend Radar: a grey hand-held box, a red light up its antenna, a round green screen with a
 // ring, a sweep up to the right, and a gold blip; w its light edge, d its body, e its shade, G
 // and g the screen and its ring, S the sweep, Y the blip
@@ -450,6 +474,7 @@ const ITEM_ICONS = {
   'Safari Pass': SAFARI_PASS,
   Bicycle: BICYCLE,
   'Silph Scope': SILPH_SCOPE,
+  'Oval Charm': OVAL_CHARM,
   'Legend Radar': LEGEND_RADAR,
   'Helix Fossil': lit(HELIX_FOSSIL, 'L'),
   'Dome Fossil': lit(DOME_FOSSIL, 'L'),

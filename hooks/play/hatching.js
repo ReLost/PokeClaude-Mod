@@ -15,6 +15,7 @@ import { displayName } from '../names.js'
 import { friendshipOf, fromAnotherTrainer, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
+import { hasKey } from '../keyitems.js'
 import { isOpen } from '../trainerlevel.js'
 import { andList } from '../texts.js'
 import { giveItem } from './bag.js'
@@ -145,8 +146,10 @@ export function daycarePair() {
 export const EGG_SAVE_TICKS = 5000 / TICK_MS
 export async function eggStep($) {
   if (!S.egg || S.egg.hatching || S.egg.ready || S.hatching) return
-  // An event like Children's Day counts each step more than once
-  const steps = activeEvent(S.nowMs)?.eggSteps ?? 1
+  // An event like Children's Day counts each step more than once, and the Oval Charm every other
+  // step twice
+  const twice = hasKey('oval') && (S.ovalTwice = !S.ovalTwice)
+  const steps = (activeEvent(S.nowMs)?.eggSteps ?? 1) * (twice ? 2 : 1)
   S.eggSteps += steps
   S.egg = { ...S.egg, steps: S.egg.steps + steps }
   S.eggSteppedAt = S.tick

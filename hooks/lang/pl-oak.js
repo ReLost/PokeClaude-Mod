@@ -260,8 +260,8 @@ export const PL_OAK = {
     'Wszystko w Twoich rękach! Gdy Claude pracuje, Twój mon rośnie, a dzikie mony się pojawiają. Wystawić możesz dowolnego mona, jako gościa, dopóki go nie złapiesz, a funkcje otwierają się wraz z poziomem trenera albo wszystkie naraz przez /pokemon showall on.',
   "Sit back and enjoy! While Claude works, your mon grows and wild mons turn up. You needn't do a thing: your mon is looked after, wild mons never hit back, and I'll speak up only when it's worth it.":
     'Rozsiądź się wygodnie! Gdy Claude pracuje, Twój mon rośnie, a dzikie mony się pojawiają. Nic nie musisz robić: Twój mon jest pod opieką, dzikie mony nigdy nie oddają ciosów, a ja odezwę się tylko wtedy, gdy będzie warto.',
-  'Cozy mode! Your mon is fed and petted up to a berry and a pet short of full, it evolves on its own, and wild mons never hit back. The Journal, items, Eggs, quests, gyms, and the story wait for you, kept as they were.':
-    'Tryb Cozy! Twój mon jest karmiony i głaskany za Ciebie, do jednej jagody i jednego pogłaskania przed pełnym, ewoluuje sam, a dzikie mony nigdy nie oddają ciosów. Dziennik, przedmioty, jajka, zadania, Sale i fabuła czekają na Ciebie bez zmian.',
+  'Cozy mode! Your mon is fed and petted up to a berry and a pet short of full, it evolves on its own, and wild mons never hit back. The Journal, items, Eggs, quests, gyms, the story, and the research tasks wait for you, kept as they were.':
+    'Tryb Cozy! Twój mon jest karmiony i głaskany za Ciebie, do jednej jagody i jednego pogłaskania przed pełnym, ewoluuje sam, a dzikie mony nigdy nie oddają ciosów. Dziennik, przedmioty, jajka, zadania, Sale, fabuła i zadania badawcze czekają na Ciebie bez zmian.',
   'Free mode! Any mon can go on show now, as a guest until you catch one. The rest stays as it was, and Settings can open every feature at once.':
     'Tryb Free! Możesz teraz wystawić dowolnego mona, jako gościa, dopóki go nie złapiesz. Reszta zostaje bez zmian, a Ustawienia mogą otworzyć wszystkie funkcje naraz.',
   'Free mode! Any mon can go on show now, as a guest until you catch one. The rest stays as it was, and /pokemon showall on opens every feature at once.':
@@ -437,7 +437,7 @@ export const PL_OAK = {
   'Pink, teal, and grey': 'Różowy, morski i szary',
   'Pink, teal, and grey for your clothes, with your Trainer level.': 'Różowy, morski i szary dla Twoich ubrań, razem z poziomem trenera.',
   Glasses: 'Okulary',
-  'A Trainer of your level reads a lot of Pokédex entries. Here, glasses!': 'Trener na Twoim poziomie czyta mnóstwo wpisów w Pokédexie. Proszę, okulary!',
+  'A Trainer of your level spends whole days out in the sun. Here, sunglasses!': 'Trener na Twoim poziomie spędza całe dni na słońcu. Proszę, okulary przeciwsłoneczne!',
   'A scarf': 'Szalik',
   "A scarf for the road, in your cap's color.": 'Szalik na drogę, w kolorze Twojej czapki.',
   'Gold and silver': 'Złoto i srebro',

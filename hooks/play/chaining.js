@@ -16,6 +16,7 @@ import { S } from '../state.js'
 import { note } from './journaling.js'
 import { toast } from './toasts.js'
 import { t } from '../i18n.js'
+import { hasPerk, researchFrom } from '../research.js'
 
 const keyOf = (wild) => wild.key ?? dexKey(wild.mon)
 
@@ -51,12 +52,14 @@ export const plainWild = (wild) => wild.variant === 'default' && wild.tier !== '
 export async function chainCaught($, caught, plain = plainWild(caught)) {
   const before = chainOf(await $.store.get('catchChain'))
   if (!chainable(keyOf(caught)) || (before && before.key !== keyOf(caught) && !plain)) return
-  const chain = chainAfterCatch(before, keyOf(caught))
+  const chain = chainAfterCatch(before, keyOf(caught), hasPerk(researchFrom(await $.store.get('research')), 'chain') ? 2 : 1)
   await $.store.set('catchChain', chain)
   S.catchChain = chain
   $.ui.invalidate('ui.render')
   if (before && before.key !== chain.key) toldBroken($, before)
-  if (!CHAIN_TOLD.includes(chain.n)) return
+  // A count it passed told, as one growing two a catch may step over it
+  const was = before?.key === chain.key ? before.n : 0
+  if (!CHAIN_TOLD.some((at) => was < at && chain.n >= at)) return
   const words = t('🔗 A chain of {n} {name}! Its shinies now come {times}× as often.', { n: chain.n, name: displayName(chain.key), times: 1 + chainRolls(chain, chain.key) })
   toast($, words)
   note($, 'catch', words, chain.key)

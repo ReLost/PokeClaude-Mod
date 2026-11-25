@@ -369,6 +369,7 @@ export const HELP = [
     ['box', "Every mon you've raised"],
     ['party', "Your party of 5, buddies among them, the rest coming out for subagents. party add or remove <mon> picks them, party up or down <mon> orders them, party auto lets the box's best come again, party picked keeps the party as it stands to pick from, party assign <agent> <mon> ties one to an agent type and party unassign <agent> takes it back. On the desktop the Party tab does it all"],
     ['dex [mon]', "The wild mons you've seen and caught. On the desktop it also opens the Pokédex as a grid"],
+    ['research [mon]', "A kind's research tasks in the Pokédex, each counted as it happens, 15 points making it researched with a ★; with no mon named, how far your research is"],
     ['event', "The event on now, or the next one: Fat Thursday, Valentine's Day, Pokémon Day, April Fools, Dyngus Day, Children's Day, Programmers' Day, Halloween, Winter, New Year, and your birthday"],
     ['choose', 'Choose your partner as a save with no mon starts: Bulbasaur, Charmander, or Squirtle in Trainer mode, any gen 1 mon in Free or Cozy mode'],
     ['birthday', 'Save your birthday, month first, like /pokemon birthday 12-03, for a party from the day before to the day after, and a present; off forgets it'],

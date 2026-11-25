@@ -10,7 +10,7 @@
 import { clientKey, clientsDown } from '../clients.js'
 import { DESKTOP_CELL_PX, DESKTOP_LINE_PX, PIXEL_PX, TICK_MS } from '../constants.js'
 import { petLineFor, sleepPetLine } from '../petlines.js'
-import { BERRY_EVERY_TICKS, eggFound, favoriteWhere, nightOwl, trainerGone, trainerVisit, visitorComes, terrainOvals, decorOf, earnedExtras, fameEntry, fameParty, fameTeam, FIRST_SEED, freshPlaced, grewOnRanch, nextOutOf, roomToGrow, stepsRoom, ranchCandidates, ranchLight, zoneOf, FRIEND_TICKS, groundWaiting, NIGHT, RANCH_TURN_MS, RANCH_PIXELS, RANCH_SPECIES, ranchBackSvg, ranchBandSvg, ranchNow, ranchOpen, ranchSights, ranchSpots, ranchSvg, seedOf, stepRanch } from '../ranch.js'
+import { BERRY_EVERY_TICKS, eggFound, favoriteWhere, idOf, nightOwl, oakGone, oakVisit, trainerGone, trainerVisit, visitorComes, terrainOvals, decorOf, earnedExtras, fameEntry, fameParty, fameTeam, FIRST_SEED, freshPlaced, grewOnRanch, nextOutOf, roomToGrow, stepsRoom, ranchCandidates, ranchLight, zoneOf, FRIEND_TICKS, groundWaiting, NIGHT, RANCH_TURN_MS, RANCH_PIXELS, RANCH_SPECIES, ranchBackSvg, ranchBandSvg, ranchNow, ranchOpen, ranchSights, ranchSpots, ranchSvg, seedOf, stepRanch } from '../ranch.js'
 import { GYMS } from '../gyms.js'
 import { BERRY_SOONER, friendPairs, friendsOf, JOB_WORDS, jobOf, jobsOut, PAL_MOMENTS, palKey, palsOf, visitorKind } from '../ranchlife.js'
 import { renamedPairs } from '../buddy.js'
@@ -43,6 +43,10 @@ import { befriend } from './growth.js'
 import { givenEgg, savedEgg, savedWaiting } from './hatching.js'
 import { freshen, restoreMark, restoreSettled, saveRecords } from './saving.js'
 import { markId } from './sessions.js'
+import { researchSaw } from '../research.js'
+import { sawOnRanch } from './researching.js'
+import { isRaining } from '../weather.js'
+import { oakNoteOf } from '../oaknotes.js'
 
 // The columns of the tab the meadow leaves either side
 const SIDE_COLUMNS = 2
@@ -770,6 +774,8 @@ export function stepRanchTab($, random = Math.random) {
   if (!tab && S.ranch?.visitor) S.ranch.visitor = null
   // Your trainer too
   if (!tab && S.ranch?.trainer) trainerGone(S.ranch)
+  // And Professor Oak
+  if (!tab && S.ranch?.oak) oakGone(S.ranch)
   if ((!tab && !band) || !S.ranch || !ranchOpen()) return
   // A minute of it by day earns the ranch a point, the band alone one in BAND_MINUTES; a kind out
   // with the tab open that never lived there before earns its own. At night, all asleep, the
@@ -784,10 +790,15 @@ export function stepRanchTab($, random = Math.random) {
   const night = NIGHT(new Date(S.nowMs).getHours())
   // With no mon out, as all fainted or healing, nothing to watch: no points
   if (S.tick % MINUTE_TICKS === 0 && !night && S.ranch.residents.length > 0 && (seen || Math.floor(S.nowMs / MINUTE_MS) % BAND_MINUTES === 0)) S.ranch.events.push({ kind: 'minute', powered: jobsOut(S.ranch.residents).has('power'), every: seen ? 1 : BAND_MINUTES })
-  // A wild mon dropping by, with the tab open, by day, now and then, none while your trainer's there
-  if (tab && !S.ranchInfo && !night && !S.ranch.visitor && !S.ranch.trainer && S.tick % MINUTE_TICKS === 0 && random() < VISIT_ODDS) visitNow($, random).catch((err) => logOnce($, err))
+  // A wild mon dropping by, with the tab open, by day and dry, now and then, none while your
+  // trainer or Professor Oak is there
+  if (tab && !S.ranchInfo && !night && visitFree() && S.tick % MINUTE_TICKS === 0 && random() < VISIT_ODDS) visitNow($, random).catch((err) => logOnce($, err))
+  // A day out on it, for each kind's research
+  if (S.tick % MINUTE_TICKS === 0) sawOnRanch(S.ranch.residents.filter((r) => r.mood !== 'leave').map((r) => r.name), dayKey(S.nowMs))
   // Your trainer dropping by now and then, the same
   if (tab && !S.ranchInfo && S.tick % MINUTE_TICKS === 0) trainerVisit(S.ranch, S.look)
+  // Professor Oak with his notebook now and then, the same, once the research shows
+  if (tab && !S.ranchInfo && S.tick % MINUTE_TICKS === 0) oakVisit(S.ranch)
   const fresh = tab ? [...new Set(S.ranch.residents.map((r) => dexKey(r.name)))].filter((key) => !S.ranchKinds.includes(key)) : []
   if (fresh.length > 0) {
     S.ranchKinds = [...S.ranchKinds, ...fresh]
@@ -889,6 +900,7 @@ export async function petOnRanch($, name) {
   // Once a turn's time per mon, however often it goes and comes back, as a buddy picked and let go
   if (S.nowMs - (petted.get(name) ?? -Infinity) < RANCH_TURN_MS) return
   petted.set(name, S.nowMs)
+  researchSaw(name, 'pet')
   await friendlier($, [name], FRIENDSHIP.pet)
   await addRanchPoints($, RANCH_POINTS.pet)
 }
@@ -914,7 +926,8 @@ async function readProgressNow($) {
   const savedFolds = await $.store.get('ranchFolded')
   const folded = Array.isArray(savedFolds) ? savedFolds.filter((name) => typeof name === 'string') : []
   if (JSON.stringify(sizes) !== JSON.stringify(S.ranchSizes) || folded.join() !== S.ranchFolded.join()) panesChanged()
-  S.ranchSizes = sizes
+  // Each put in anew only as it changed, as the terrain kept for them is told apart by identity
+  if (JSON.stringify(sizes) !== JSON.stringify(S.ranchSizes)) S.ranchSizes = sizes
   S.ranchFolded = folded
   S.ranchRead = true
   // Each mon's later time kept, this session's or another's
@@ -926,7 +939,8 @@ async function readProgressNow($) {
     }
   }
   if (typeof fresh?.name === 'string' && Number.isFinite(fresh.at) && fresh.at > (S.ranchNew?.at ?? -Infinity)) S.ranchNew = fresh
-  S.ranchHidden = Array.isArray(hiddenNow) ? hiddenNow.filter((name) => typeof name === 'string') : []
+  const hidden = Array.isArray(hiddenNow) ? hiddenNow.filter((name) => typeof name === 'string') : []
+  if (hidden.join() !== S.ranchHidden.join()) S.ranchHidden = hidden
   S.ranchPoints = points
   S.ranchKinds = [...new Set([...S.ranchKinds, ...kinds])]
   S.ranchKept = typeof kept === 'string' && Object.hasOwn(SPRITES, kept) ? kept : null
@@ -1042,9 +1056,21 @@ async function ranchMinute($, powered = false, every = 1) {
   if (await minuteClaimed($, 'ranchMinute', now)) await addRanchPoints($, RANCH_POINTS.minute + (powered && other ? 1 : 0))
 }
 
+// The friendships' writes, one at a time, so a moment counted and an evolution's renaming never
+// write over each other
+let palWrites = Promise.resolve()
+function onPals(change) {
+  const run = palWrites.then(change)
+  palWrites = run.catch(() => {})
+  return run
+}
+
 // A moment two mons spent side by side, toward their friendship, saved for every session under
 // ranchPals; the moment they become friends told in a small toast and the Journal
-async function palMoment($, pair) {
+function palMoment($, pair) {
+  return onPals(() => palMomentNow($, pair))
+}
+async function palMomentNow($, pair) {
   if (!(await restoreSettled($))) return
   const mark = await restoreMark($)
   const pals = palsOf(await $.store.get('ranchPals'))
@@ -1067,20 +1093,40 @@ async function palMoment($, pair) {
   spotsMade.tab.key = null
 }
 
-// A mon evolving keeps its friendships on the Ranch under its new name
-export async function palsMoved($, from, into) {
+// A mon Professor Oak observed on the Ranch: seen for its kind's research, and a line of what he
+// wrote of it in the Journal, quietly
+function oakObserved($, { name, minute }) {
+  researchSaw(name, 'oak')
+  const words = t(oakNoteOf(name, idOf(name + ' ' + minute)), { name: displayName(name) })
+  note($, 'research', t('📓 Professor Oak noted: {note}', { note: words }), dexKey(name))
+}
+
+// A mon evolving keeps its friendships on the Ranch under its new name, nothing written over a
+// restore
+export function palsMoved($, from, into) {
+  return onPals(() => palsMovedNow($, from, into))
+}
+async function palsMovedNow($, from, into) {
+  if (!(await restoreSettled($))) return
+  const mark = await restoreMark($)
   const pals = palsOf(await $.store.get('ranchPals'))
-  if (Object.keys(pals).some((key) => key.split('+').includes(from))) await $.store.set('ranchPals', (S.ranchPals = renamedPairs(pals, from, into)))
+  if (!Object.keys(pals).some((key) => key.split('+').includes(from))) return
+  if (mark === null || mark !== (await restoreMark($))) return
+  await $.store.set('ranchPals', (S.ranchPals = renamedPairs(pals, from, into)))
 }
 
 // A wild mon dropping by: once in a VISIT_SLOT_MS across the sessions, one of a zone's kinds,
 // told in a small toast and the Journal
 const VISIT_ODDS = 1 / 20
 const VISIT_SLOT_MS = 30 * 60 * 1000
+// Whether the meadow has room for a visitor: none there, nor your trainer or Professor Oak, and dry
+const visitFree = () => S.ranch && !S.ranch.visitor && !S.ranch.trainer && !S.ranch.oak && !isRaining()
 async function visitNow($, random) {
   const slot = Math.floor(S.nowMs / VISIT_SLOT_MS)
+  if (!visitFree()) return
   if (!(await claimOnce($, 'ranchVisit', (saved) => (saved?.value ?? saved) === slot, slot))) return
-  if (!S.ranch || S.ranch.visitor || !S.openTabs.has(RANCH_PANE_ID) || S.ranchInfo) return
+  // Your trainer or Professor Oak may have come meanwhile
+  if (!visitFree() || !S.openTabs.has(RANCH_PANE_ID) || S.ranchInfo) return
   const zones = ['meadow', ...Object.keys(terrainOvals())]
   const picked = visitorKind(zones, S.ranch.residents.map((r) => dexKey(r.name)), random)
   if (!picked) return
@@ -1143,9 +1189,12 @@ async function saveEvent($, event) {
   if (event.kind === 'points' && (!event.berry || event.visit || (await slotClaimed($, 'ranchBerry', event.at, BERRY_SLOT_MS)))) {
     await addRanchPoints($, event.amount)
     if (event.berry) await noteDigest($, { berries: 1 }).catch((err) => logOnce($, err))
+    // A favorite berry eaten, for its kind's research, once with its points
+    if (event.favorite) researchSaw(event.favorite, 'berry')
   }
   if (event.kind === 'minute') await ranchMinute($, event.powered, event.every)
   if (event.kind === 'pal' && (await minuteClaimed($, 'ranchPal'))) await palMoment($, event.pair)
+  if (event.kind === 'oak' && (await claimOnce($, 'ranchOak', (saved) => (saved?.value ?? saved) === event.minute, event.minute))) oakObserved($, event)
   if (event.kind === 'kinds') await addRanchPoints($, 0, event.keys)
   if (event.kind === 'find' && (await findInGrass($, event.name))) await addRanchPoints($, RANCH_POINTS.find)
   if (event.kind === 'egg' && (await pairEgg($, event.pair))) await addRanchPoints($, RANCH_POINTS.egg)

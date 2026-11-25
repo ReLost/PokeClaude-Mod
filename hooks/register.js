@@ -1,4 +1,5 @@
 import { callBuddy } from './buddy.js'
+import { settleResearch } from './play/researching.js'
 import { backUp, backUpForVersion, moveOldBackups, SESSION_GAP_MS } from './backups.js'
 import { inkFor } from './band.js'
 import { clearAlert, raiseAlert } from './bubble.js'
@@ -467,6 +468,7 @@ export function register(on) {
       await saveEggSteps($).catch((err) => logOnce($, err))
       await tendGarden($).catch((err) => logOnce($, err))
       await settleOwed($).catch((err) => logOnce($, err))
+      await settleResearch($, true).catch((err) => logOnce($, err))
       // The journal's lines still being written, and the counts gathered for a tally a moment
       // later that never comes
       await journalSettled()

@@ -127,7 +127,7 @@ export async function snapshot($) {
 // The keys the open sessions rewrite on their own every few seconds, a session's mark, the probe,
 // another session's wild mon, left out of telling whether the save changed since the newest
 // backup: with them in, it never looks the same, and an idle night fills every recent slot
-const RESTLESS = ['seenAt', 'sessions', 'probe', 'elsewhere', 'callRuns', 'ranchMinute', 'ranchFriend', 'ranchPal', 'ranchVisit', 'ranchLastOut', 'ranchLooked', 'restoredAt']
+const RESTLESS = ['seenAt', 'sessions', 'probe', 'elsewhere', 'callRuns', 'ranchMinute', 'ranchFriend', 'ranchPal', 'ranchVisit', 'ranchOak', 'ranchLastOut', 'ranchLooked', 'restoredAt']
 const settledOf = (data) => JSON.stringify(Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => !RESTLESS.includes(key))))
 // How far ahead of the clock a backup's date may be before it counts as one a clock set wrong
 // left: never the newest, and the first written over
@@ -296,7 +296,7 @@ export const lostFile = (mark, stats) => mark == null && !(stats && typeof stats
 export const restoringOf = (saved, now) => typeof saved?.restoring === 'number' && Math.abs(now - saved.restoring) < RESTORING_STALE_MS
 const KEPT_ON_RESTORE = [
   'trainerId', 'giftCode', 'redeemed', 'giftOpened', 'unlocked', 'masterBall', 'kudosOpened', 'friendVisits', 'bonds', 'buddyGift', 'tradesIn', 'buddyTaught',
-  'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY, 'oakNotes', 'dexRated', 'oakCall', 'archive', 'month', 'callRuns', 'rivalLetter', 'oakMixup', 'oakQuiz', 'legendFan', 'lostLetter', 'remembered', 'awayTold', 'levelYears', 'grandparents', 'journeyStart', 'journeyCelebrated', 'newsSeen', 'newsBefore', 'versionSeen', 'versionBefore', 'lookByName', 'language', 'optionsSeen', 'updateTold', 'updateCheck', 'ranchSeed', 'ranchLooked', 'ranchDigest', 'restoreClaim',
+  'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY, 'oakNotes', 'dexRated', 'oakCall', 'archive', 'month', 'callRuns', 'rivalLetter', 'oakMixup', 'oakQuiz', 'legendFan', 'lostLetter', 'remembered', 'awayTold', 'levelYears', 'grandparents', 'journeyStart', 'journeyCelebrated', 'newsSeen', 'newsBefore', 'versionSeen', 'versionBefore', 'lookByName', 'language', 'optionsSeen', 'updateTold', 'updateCheck', 'ranchSeed', 'ranchLooked', 'ranchDigest', 'restoreClaim', 'settingsFolded', 'ranchFolded',
 ]
 
 // Put the backup in slot back as the save, every key it lacks dropped, once the save as it

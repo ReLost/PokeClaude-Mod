@@ -14,6 +14,7 @@ import { foeDamage, hpOf, withHp } from '../hp.js'
 import { wildAt } from '../layout.js'
 import { flinch } from '../motion.js'
 import { movesOf } from '../moves.js'
+import { sawMove } from '../research.js'
 import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { isAsleep, isDown, isFainted, isGone } from '../status.js'
@@ -75,6 +76,7 @@ export function stepDefense($) {
   const x = foeX(wild, wildAt())
   const seed = Math.floor(Math.random() * 0x7fffffff)
   S.wild = { ...wild, attack: { move, ...prepareAttack(move, { side: 'right', seed, x, home: x }), start: S.tick, landed: false } }
+  sawMove(wild.mon, move)
   smallToast($, t('{name} used {move}!', { name: wild.trainer ? wildName() : t('Wild {name}', { name: displayName(wild.mon) }), move: move.name }))
 }
 

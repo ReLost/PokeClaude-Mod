@@ -24,7 +24,7 @@ export const MODE_ROWS = [
   ['Mons on show', (m) => m.show],
   ['Wild mons hit back', (m) => m.fights],
   ['Mons can faint', (m) => m.faints],
-  ['Items, Eggs, presents, quests, gyms, garden, trades, thanks and cheers, routes, errands, story, ribbons, Journal, difficulty', (m) => m.extras],
+  ['Items, Eggs, presents, quests, gyms, garden, trades, thanks and cheers, routes, errands, story, ribbons, Journal, research, difficulty', (m) => m.extras],
   ['Auto catch and care', (m) => m.auto],
 ]
 

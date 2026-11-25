@@ -435,10 +435,10 @@ export const PL_REPLIES = {
   'You have the newest PokéClaude Mod, version {version}.': 'Masz najnowszy PokéClaude Mod, wersję {version}.',
   'it ended with code {code}': 'zakończyło się kodem {code}',
   "Couldn't update from here ({why}).": 'Nie udało się zaktualizować stąd ({why}).',
-  "PokéClaude Mod {version} is installed! /reload-plugins brings it now, or it comes with the next start of Claude Code.": "PokéClaude Mod {version} jest zainstalowany! /reload-plugins wczyta go od razu, a inaczej przyjdzie z następnym uruchomieniem Claude Code.",
+  "PokéClaude Mod {version} is installed! /reload-plugins brings it now, or it comes with the next start of Claude Code.": "PokéClaude Mod {version} jest zainstalowany! /reload-plugins wczyta go od razu, a jeśli nie, wczyta się sam przy następnym uruchomieniu Claude Code.",
   "Try again with the button, or update from Claude Code itself:": "Spróbuj jeszcze raz przyciskiem albo zaktualizuj z samego Claude Code:",
   "Try /pokemon update again, or update from Claude Code itself:": "Spróbuj jeszcze raz /pokemon update albo zaktualizuj z samego Claude Code:",
-  "Claude Code kept PokéClaude Mod as it was rather than install {version}: {why}": "Claude Code zostawił PokéClaude Mod bez zmian zamiast zainstalować {version}: {why}",
+  "Claude Code kept PokéClaude Mod as it was rather than install {version}: {why}": "Claude Code zostawił PokéClaude Mod bez zmian, zamiast zainstalować {version}: {why}",
   "PokéClaude Mod {version} couldn't be installed.": "Nie udało się zainstalować PokéClaude Mod {version}.",
   "A newer Claude Code may be what it needs; update Claude Code, then try again.": "Być może potrzebny jest nowszy Claude Code: zaktualizuj Claude Code i spróbuj jeszcze raz.",
   "Claude Code said: “{why}”.": "Claude Code odpowiedział: „{why}”.",
@@ -449,7 +449,8 @@ export const PL_REPLIES = {
     '/pokemon update spróbuje jeszcze raz; zrobi to też /plugin, potem Marketplaces, {marketplace} i Update marketplace, albo claude plugin update {id} w terminalu.',
   '/pokemon update tries again, or /plugin, then Marketplaces, {marketplace}, and Update marketplace.':
     '/pokemon update spróbuje jeszcze raz; zrobi to też /plugin, potem Marketplaces, {marketplace} i Update marketplace.',
-  "Claude Code's command isn't on this computer, nor where the Claude app, Claude Code's installer, or npm put it.": 'Polecenia Claude Code nie ma na tym komputerze ani tam, gdzie umieszcza je aplikacja Claude, instalator Claude Code czy npm.',
+  "Claude Code's command isn't on this computer, nor anywhere Claude Code is installed as a rule.": 'Polecenia Claude Code nie ma na tym komputerze ani w żadnym z miejsc, w których Claude Code zwykle się instaluje.',
+  "Claude Code ended the update well, but its record of what's installed couldn't be read; /reload-plugins shows the version.": 'Claude Code zakończył aktualizację bez błędu, ale nie udało się odczytać jego listy zainstalowanych wtyczek; /reload-plugins pokaże wersję.',
   "Claude Code's command on this computer doesn't start, as an update of it left half done leaves it; installing Claude Code again mends it.":
     'Polecenie Claude Code na tym komputerze się nie uruchamia, jak po niedokończonej aktualizacji; ponowna instalacja Claude Code to naprawia.',
   "GitHub didn't let git in: a private repository needs your GitHub login once, which git ls-remote with the repository's address asks for in a terminal.":
@@ -533,13 +534,13 @@ export const PL_REPLIES = {
     'Tryb Trainer włączony: pokazujesz tylko mony z Twojego Boxa. /pokemon mode free pozwala pokazać dowolnego mona.',
   'Free mode is on: you can show any mon, as a guest until you catch one. /pokemon showall on opens every feature at once, and /pokemon mode trainer shows only the mons in your box.':
     'Tryb Free włączony: możesz wystawić dowolnego mona, jako gościa, dopóki go nie złapiesz. /pokemon showall on otwiera od razu wszystkie funkcje, a /pokemon mode trainer pokazuje tylko mony z Twojego Boxa.',
-  'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, garden, trades, routes, errands, or story. /pokemon mode trainer brings them back as they were.':
-    'Tryb Cozy włączony: dowolny mon, dzikie mony do złapania, które nigdy nie oddają ciosów, bez mdlenia i bez przedmiotów, jajek, prezentów, zadań, Sal, ogrodu, wymian, tras, zleceń i fabuły. /pokemon mode trainer przywraca je takie, jakie były.',
+  'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, garden, trades, routes, errands, story, or research tasks. /pokemon mode trainer brings them back as they were.':
+    'Tryb Cozy włączony: dowolny mon, dzikie mony do złapania, które nigdy nie oddają ciosów, bez mdlenia i bez przedmiotów, jajek, prezentów, zadań, Sal, ogrodu, wymian, tras, zleceń, fabuły i zadań badawczych. /pokemon mode trainer przywraca je takie, jakie były.',
   'Trainer mode is on: you show only the mons in your box.': 'Tryb Trainer włączony: pokazujesz tylko mony z Twojego Boxa.',
   'Free mode is on: you can show any mon, as a guest until you catch one, and fetch more with /pokemon new. Features open with your Trainer level, or all at once with /pokemon showall on.':
     'Tryb Free włączony: możesz wystawić dowolnego mona, jako gościa, dopóki go nie złapiesz, i pobrać kolejne przez /pokemon new. Funkcje otwierają się wraz z poziomem trenera albo wszystkie naraz przez /pokemon showall on.',
-  'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, the garden, trades, the routes, errands, and the story set aside until another mode.':
-    'Tryb Cozy włączony: dowolny mon, dzikie mony do złapania, które nigdy nie oddają ciosów, bez mdlenia, a przedmioty, jajka, prezenty, zadania, Sale, ogród, wymiany, trasy, zlecenia i fabuła czekają na inny tryb.',
+  'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, the garden, trades, the routes, errands, the story, and the research tasks set aside until another mode.':
+    'Tryb Cozy włączony: dowolny mon, dzikie mony do złapania, które nigdy nie oddają ciosów, bez mdlenia, a przedmioty, jajka, prezenty, zadania, Sale, ogród, wymiany, trasy, zlecenia, fabuła i zadania badawcze czekają na inny tryb.',
   'Pick trainer, free, or cozy, like /pokemon mode trainer.': 'Wybierz trainer, free albo cozy, np. /pokemon mode trainer.',
   'A gentle start. Wild mons hit softly and only now and then, HP comes back within half an hour, the Pokémon Center heals in a minute, and a mon left hungry and lonely faints after 3 hours.':
     'Łagodny start. Dzikie mony biją lekko i tylko od czasu do czasu, HP wraca w pół godziny, Centrum Pokémon leczy w minutę, a mon zostawiony głodny i samotny mdleje po 3 godzinach.',
