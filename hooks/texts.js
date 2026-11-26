@@ -386,6 +386,7 @@ export const HELP = [
     ['garden', "Your berry garden: each tool call that works waters its plots, and ripe berries go to the bag, the next feed using one. On the desktop it also opens the Garden tab"],
     ['map', "Kanto's places, a new one each day of work: today's, whose wild mons come more often and whose scenery the band shows, and each one's mons caught"],
     ['photo', "A photo of the scene as it is now, the mon, its buddies, and today's place, saved as a page under ~/.claude/pokemon-photos and opened; the 📷 at the pane's foot does the same"],
+    ['call [who]', "Call Professor Oak (oak) for a tip, or Mom (mom) for a chat about your day and, once a day, a parcel, each once every 6 hours; or one of the day's other contacts by name, once. Alone, who you can call today. The 📞 at the pane's foot does the same"],
     ['travel <place>|back', "Fast Travel, once a place you've worked a day at holds something for you, or once you've worked a day at each of the 25: a trip a day to a place worked at, its wild mons and fishing, and the story and the errands waiting there, till the day ends; back returns"],
     ['journal', 'What happened to your mons lately: Eggs, catches, levels, evolutions, friendship, unlocks, Bugs. On the desktop it also opens the Journal tab'],
     ['pick <what>', 'Pick what someone you helped on an errand gives, like the Helix or the Dome Fossil, take what a task done gives, or trade with a Trader, as pick <mon> confirm'],
@@ -483,6 +484,7 @@ const TRAINER_HIDES = ['showall']
 export const hiddenNow = (usage) => S.trainerMode && TRAINER_HIDES.includes(usage.split(' ')[0])
 // What auto feed and auto pet do in Cozy mode, filling to a berry and a pet short of full
 export const COZY_DOES = {
+  'call [who]': "Call Professor Oak (oak) for a tip, or Mom (mom) for a chat about your day, each once every 6 hours. Alone, who you can call. The 📞 at the pane's foot does the same",
   autofeed: 'Feed a hungry mon a berry for you, up to a berry short of full; on by default in Cozy mode',
   autopet: 'Pet a lonely mon for you, up to a pet short of full; on by default in Cozy mode',
 }

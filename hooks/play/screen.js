@@ -14,24 +14,29 @@ import { nextUpButtons } from './league.js'
 import { PANE_ID, readTab, sceneMoved } from './panes.js'
 import { frameDrawn, readFrame } from './blitting.js'
 import { probeDraw } from './probe.js'
-import { clientsBusyLine, BAND_BUTTON, battleButtons, focusButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, OAK_BUTTON, PANE_BUTTON, unfoldButton, bandCard, battleButtonsColumns, buttonsClient, careButtons, careColumn, evolveButtons, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots } from './buttons.js'
+import { clientsBusyLine, BAND_BUTTON, battleButtons, focusButton, phoneButton, photoButton, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, OAK_BUTTON, PANE_BUTTON, unfoldButton, bandCard, battleButtonsColumns, buttonsClient, careButtons, careColumn, evolveButtons, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots } from './buttons.js'
 import { bandLeft, cardRoom } from './bandfit.js'
 import { bagNow } from './bag.js'
 import { drawErrandRow, errandRows, sizeOak } from './errandpane.js'
 import { focusLeft, focusOn } from '../focus.js'
 import { drawTodayStrip, todayRows } from './today.js'
 import { oakNow, oakWaiting } from './guide.js'
+import { callShown, phoneIsNew, phoneOpen } from './calling.js'
 import { bandRows } from '../layout.js'
 import { seenOn } from '../surface.js'
 import { ranchBand, ranchCornerButton } from './ranch.js'
 import { t } from '../i18n.js'
 import { clientKey, clientsDown } from '../clients.js'
-import { buttonCells } from '../cells.js'
+import { buttonCells, buttonRowCells } from '../cells.js'
 
 // The rows the gym battle's switch button takes over the scene
 const SWITCH_ROWS = 2
 // The row the Focus button takes at the pane's foot
 const FOCUS_ROWS = 1
+// The corner's rows, two more while the 📞 stands framed in gold as new
+const cornerRows = () => FOCUS_ROWS + (phoneIsNew() ? FRAME_ROWS : 0)
+// The columns a frame adds to a corner button
+const FRAME_COLUMNS = buttonRowCells([{ label: '📞', frame: FRAME_GOLD }]) - buttonCells('📞')
 // The cells a corner button and the column after it take, as cells.js counts a button
 const CORNER_BUTTON_CELLS = buttonCells('📷') + 1
 // A mon's pane narrower than this draws compact
@@ -219,16 +224,16 @@ export function registerScreen(on) {
     // A trainer's leader line and button over the scene, the most they take
     const stripRows = trainer === null ? 0 : leaderStripRows(e.props.bodyColumns)
     const leaderMost = trainer === null ? 0 : stripRows + SWITCH_ROWS + FRAME_ROWS
-    const room = e.props.scroll.bodyRows - FOCUS_ROWS - (desktop && focusOn() ? 1 : 0) - over - rowsWanted() - leaderMost
-    if (desktop) sizeOak(room, [e.props.scroll.bodyRows, e.props.bodyColumns, over, trainer, stripRows].join(' '))
+    const room = e.props.scroll.bodyRows - cornerRows() - (desktop && focusOn() ? 1 : 0) - over - rowsWanted() - leaderMost
+    if (desktop) sizeOak(room, [e.props.scroll.bodyRows, e.props.bodyColumns, over, trainer, stripRows, cornerRows()].join(' '))
     const others = over + errandRows()
     const switching = trainer === null ? 0 : partySwitchRows(e.props.bodyColumns)
-    const sized = [trainer, e.props.scroll.bodyRows, e.props.bodyColumns, others, switching, rowsWanted()].join(' ')
+    const sized = [trainer, e.props.scroll.bodyRows, e.props.bodyColumns, others, switching, rowsWanted(), cornerRows()].join(' ')
     if (S.trainerRowFor !== sized) {
       const rows = trainer === null ? 0 : trainerRowRows(e.props.bodyColumns)
       // The scene as tall as the trainer's tallest mon makes it, whichever is out now
       const scene = trainer === null ? 0 : Math.max(0, trainerTeamRows() - bandRows())
-      const spare = e.props.scroll.bodyRows - FOCUS_ROWS - (desktop && focusOn() ? 1 : 0) - others - rowsWanted() - scene
+      const spare = e.props.scroll.bodyRows - cornerRows() - (desktop && focusOn() ? 1 : 0) - others - rowsWanted() - scene
       S.trainerRowFor = sized
       S.trainerRows = rows > 0 && spare >= 1 + rows ? rows : 0
       // The Party's section to switch in from under it, while the rows left hold it
@@ -256,15 +261,16 @@ export function registerScreen(on) {
     // Over the corner the words of the 🎧, the 📷, or the 🏡 while the pointer is over one, and else
     // the minutes of focus left while it's on, the corner's own Clients too small to hold them
     // The 🏡's words only while it stands there
-    const cornerWords = { photo: t('Photo of the scene'), ranch: ranchCornerButton(elements).length > 0 ? t('The Ranch') : null }[S.cornerHover] ?? null
+    const cornerWords = { phone: phoneOpen() ? t('Phone') : null, photo: t('Photo of the scene'), ranch: ranchCornerButton(elements).length > 0 ? t('The Ranch') : null }[S.cornerHover] ?? null
     const overFocus = cornerWords ?? (S.focusHover ? focusTip() : focusOn() ? focusLeft() + ' min' : null)
     const words = (text) => elements.Text({ dimColor: true, wrap: 'truncate-end', children: [text] })
-    // The words end over the button they're of: the 🏡's past the 📷 and the 🎧, the 📷's past the 🎧
-    const wordsRight = 2 + ({ ranch: 2 * CORNER_BUTTON_CELLS, photo: CORNER_BUTTON_CELLS }[S.cornerHover] ?? 0)
+    // The words end over the button they're of: the 🏡's past the 📞, the 📷, and the 🎧, and so on
+    const phoneCells = phoneOpen() ? CORNER_BUTTON_CELLS + (phoneIsNew() ? FRAME_COLUMNS : 0) : 0
+    const wordsRight = 2 + ({ ranch: 2 * CORNER_BUTTON_CELLS + phoneCells, phone: 2 * CORNER_BUTTON_CELLS, photo: CORNER_BUTTON_CELLS }[S.cornerHover] ?? 0)
     const focusRow = desktop && focusOn() ? [Box({ flexDirection: 'row', justifyContent: 'flex-end', paddingLeft: 2, paddingRight: wordsRight, children: [words(overFocus)] })] : []
     const focusWords = overFocus && focusRow.length === 0 ? [Box({ position: 'absolute', top: -1, right: wordsRight, children: [words(overFocus)] })] : []
-    const focus = desktop ? [Box({ flexGrow: 1 }), ...focusRow, Box({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingX: 2, children: [debugMark, Box({ flexDirection: 'row', gap: 1, children: [...ranchCornerButton(elements), photoButton(elements), focusButton(elements)] }), ...focusWords] })] : []
-    const maxRows = e.props.scroll.bodyRows - (desktop ? FOCUS_ROWS + focusRow.length : 0) - busy.length - (unfolded ? topRowRows() : 0) - todayRows(today) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS + (gym.framed ? FRAME_ROWS : 0) : 0) - (big ? 1 + S.trainerRows : 0) - (gym.section.length > 0 ? S.switchRows : 0)
+    const focus = desktop ? [Box({ flexGrow: 1 }), ...focusRow, Box({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingX: 2, children: [debugMark, Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [...ranchCornerButton(elements), ...(phoneOpen() ? [phoneButton(elements)] : []), photoButton(elements), focusButton(elements)] }), ...focusWords] })] : []
+    const maxRows = e.props.scroll.bodyRows - (desktop ? cornerRows() + focusRow.length : 0) - busy.length - (unfolded ? topRowRows() : 0) - todayRows(today) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS + (gym.framed ? FRAME_ROWS : 0) : 0) - (big ? 1 + S.trainerRows : 0) - (gym.section.length > 0 ? S.switchRows : 0)
     // An evolution the mon is ready for that waits for you has its button under the mon's meters
     const evolveButton = desktop ? evolveButtons(elements, await bagNow($), true) : null
     const site = { maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), fill: desktop, careButton, careColumn: careColumnOf, touchSpot, hatchButton, openButton, evolveButton }
@@ -282,7 +288,7 @@ export function registerScreen(on) {
     // And someone of an errand, with something to say or to pick, last, or while Professor Oak
     // has news, he and they right under the scene, where the band's 💬 leads
     const errand = desktop ? drawErrandRow(elements) : []
-    const oakFirst = desktop && oakNow() !== null
+    const oakFirst = desktop && (oakNow() !== null || callShown())
     const docked = e.props.placement === 'dock'
     return drawTimed(PANE_ID, drawStarted, Box({
       flexDirection: 'column',

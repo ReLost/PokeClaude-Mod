@@ -231,7 +231,7 @@ async function payOwed($, gains) {
   $.ui.invalidate('ui.render')
   // A feed counts once its berry is eaten: for the card, the day's quests, and the errands
   for (const { name } of gains.filter((g) => g.fed)) {
-    await $.store.set('feeds', Number((await $.store.get('feeds')) ?? 0) + 1)
+    await $.store.set('feeds', (Number(await $.store.get('feeds')) || 0) + 1)
     await markDay($, 'feed')
     questEvent($, 'feed', name)
     errandEvent($, 'care')

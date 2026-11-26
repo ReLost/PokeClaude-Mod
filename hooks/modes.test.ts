@@ -212,21 +212,21 @@ test('in Cozy mode a mon fainted in another mode goes to a Pokémon Center on it
 
 test('in Cozy mode a Trainer level tells its toast only for what Cozy has, and Professor Oak his news only for a while', { timeoutMs: 60000 }, async ($, on) => {
   // Haunter's levels and its evolution count 14 XP, so 56 more turns reach Lv. 3, whose Card,
-  // Friends, and Gyms Cozy sets aside
+  // Friends, and Gyms Cozy sets aside, and whose phone it has
   const { saved, toasts, clock } = await startedWith($, on, { mode: 'cozy', trainerLevel: 2, showAll: false, turnsTotal: 56, oakNews: ['lore:shiny'] })
   const view = await mount($, 'pokemon', 'Pokémon')
   expect(textOf(await view.drawn())).toContain('A shiny!')
   await clock.advance(31000)
   expect(saved.trainerLevel).toBe(3)
-  expect(toasts.some((t) => t.startsWith('🎓 Trainer Lv. 3'))).toBe(false)
-  expect((saved.journal ?? []).some((e) => e.text.startsWith('Trainer Lv. 3'))).toBe(false)
+  expect(toasts).toContain('🎓 Trainer Lv. 3! Open now: 📞 The phone, to call Professor Oak and Mom.')
   // His news goes on its own after 3 minutes shown
   for (let k = 0; k < 8; k++) {
     await clock.advance(30000)
     await view.drawn()
   }
-  // The shiny's gone; the Ranch the Box opened, told after it, still has its while
-  expect(saved.oakNews).toEqual(['lore:ranchCozy'])
+  // The shiny's gone; the Ranch the Box opened and the phone, told after it, still have their while
+  expect(saved.oakNews).toEqual(expect.arrayContaining(['lore:ranchCozy', 'unlock:phone']))
+  expect(saved.oakNews).not.toContain('lore:shiny')
   expect(textOf(await view.drawn())).not.toContain('A shiny!')
 })
 
@@ -322,13 +322,14 @@ test("/pokemon mode free during the welcome makes it the welcome's way to play, 
 })
 
 test('a Trainer level passed quietly in Cozy mode gets its Journal line once Cozy ends', { timeoutMs: 60000 }, async ($, on) => {
-  const { saved, clock } = await startedWith($, on, { mode: 'cozy', trainerLevel: 2, showAll: false, turnsTotal: 56 })
+  // 216 more turns reach Lv. 5, whose Bag Cozy sets aside
+  const { saved, clock } = await startedWith($, on, { mode: 'cozy', trainerLevel: 4, showAll: false, turnsTotal: 216 })
   await clock.advance(31000)
-  expect(saved.trainerLevel).toBe(3)
-  expect((saved.journal ?? []).some((e) => e.text.startsWith('Trainer Lv. 3'))).toBe(false)
+  expect(saved.trainerLevel).toBe(5)
+  expect((saved.journal ?? []).some((e) => e.text.startsWith('Trainer Lv. 5'))).toBe(false)
   await run($, 'mode trainer')
   await clock.advance(31000)
-  expect((saved.journal ?? []).filter((e) => e.text.startsWith('Trainer Lv. 3'))).toHaveLength(1)
+  expect((saved.journal ?? []).filter((e) => e.text.startsWith('Trainer Lv. 5'))).toHaveLength(1)
 })
 
 test("in Cozy mode Lv. 2's Box words leave trades out, and his news, gone on its own, stays in his notes", { timeoutMs: 60000 }, async ($, on) => {
@@ -350,7 +351,7 @@ test("in Cozy mode Lv. 2's Box words leave trades out, and his news, gone on its
 
 test("the desktop app joining a session opens What's new as it did, whatever the session's surfaces read", async ($, on) => {
   on('session.attach', ($, e) => ({ clientId: e.clientId }))
-  const { opened, clock } = await startedWith($, on, { newsSeen: '0.0.1' }, {}, ['terminal'])
+  const { opened, clock } = await startedWith($, on, { newsSeen: '0.0.1' }, {}, { surfaces: ['terminal'] })
   await clock.advance(100)
   expect(opened).not.toContain('whatsnew')
   await $.session.attach({ surface: 'desktop', clientId: 'desktop:default' })

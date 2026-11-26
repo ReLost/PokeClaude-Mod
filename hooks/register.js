@@ -24,6 +24,7 @@ import { oakExplains } from './play/lore.js'
 import { logOnce } from './play/errors.js'
 import { callTrainerWalk } from './play/trainerwalking.js'
 import { weeklyCall } from './play/oakreports.js'
+import { ringIn } from './play/calling.js'
 import { weeklyLetter } from './play/letters.js'
 import { monthlyMixup } from './play/mixups.js'
 import { weeklyQuiz } from './play/quiz.js'
@@ -270,6 +271,7 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   // The turn counted, a level it reaches opens first, so its Egg comes before the turn's own
   await checkTrainer($).catch((err) => logOnce($, err))
   await weeklyCall($).catch((err) => logOnce($, err))
+  await ringIn($).catch((err) => logOnce($, err))
   await weeklyLetter($).catch((err) => logOnce($, err))
   await monthlyMixup($).catch((err) => logOnce($, err))
   await weeklyQuiz($).catch((err) => logOnce($, err))
@@ -512,7 +514,7 @@ export function register(on) {
       S.tabsDirty.add('main')
     }
     // The pointer over the corner's 📷 or 🏡, its words told over the corner as the 🎧's are
-    if (e.data?.hover === 'corner-photo' || e.data?.hover === 'corner-ranch') {
+    if (e.data?.hover === 'corner-phone' || e.data?.hover === 'corner-photo' || e.data?.hover === 'corner-ranch') {
       const what = e.data.hover.slice('corner-'.length)
       S.cornerHover = e.data.over === true ? what : S.cornerHover === what ? null : S.cornerHover
       S.tabsDirty.add('main')

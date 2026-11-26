@@ -93,6 +93,7 @@ import { storyCommand } from './story.js'
 import { callFeedWalk } from './trainerwalking.js'
 import { FOCUS_MINUTES, focusOn } from '../focus.js'
 import { photoCommand } from './photo.js'
+import { callCommand } from './calling.js'
 import { LANGUAGES, t } from '../i18n.js'
 import { registerCommand, retitleTabs } from './panes.js'
 import { bySurface } from '../surface.js'
@@ -367,8 +368,8 @@ async function answerCommand($, e) {
   } else if (asked === 'stop') {
     return stopEvolution($)
   } else if (asked === 'stats') {
-    const pets = Number((await $.store.get('pets')) ?? 0)
-    const feeds = Number((await $.store.get('feeds')) ?? 0)
+    const pets = Number(await $.store.get('pets')) || 0
+    const feeds = Number(await $.store.get('feeds')) || 0
     return { text: statsText(pets, feeds, daycarePair() && !S.egg ? daycarePair().map(nameOf) : null) }
   } else if (asked === 'box') {
     // List every record as last saved by any session
@@ -407,6 +408,8 @@ async function answerCommand($, e) {
     return mapCommand($)
   } else if (asked === 'photo') {
     return photoCommand($)
+  } else if (asked === 'call' || asked.startsWith('call ')) {
+    return callCommand($, asked.slice('call'.length).trim())
   } else if (asked === 'travel' || asked.startsWith('travel ')) {
     return travelCommand($, asked.slice('travel'.length).trim())
   } else if (asked === 'map on' || asked === 'map off') {
@@ -622,7 +625,7 @@ export async function petMon($, upTo = null) {
   if (happiest) return { text: line + ' ' + t('{name} is already as happy as can be.', { name: nameOf(S.mon) }) }
   S.pettingFills = S.mon
   S.pettingUpTo = upTo
-  const pets = Number((await $.store.get('pets')) ?? 0) + 1
+  const pets = (Number(await $.store.get('pets')) || 0) + 1
   await $.store.set('pets', pets)
   await markDay($, 'pet')
   questEvent($, 'pet', S.mon)

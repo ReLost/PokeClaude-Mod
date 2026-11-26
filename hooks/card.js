@@ -65,6 +65,8 @@ export function withToolTotals(saved, calls, tests) {
 
 // The Battle Tower's ribbons, by the streak each takes
 const TOWER_RIBBONS = [['Tower Ace', 10], ['Tower Master', 25], ['Tower Legend', 50]]
+// The phone's calls talked, as play/calling.js counts them
+const TALK_RIBBONS = [['Phone Pal', 10], ['Chatterbox', 50], ['Hotline', 100]]
 // Every trainer a rematch is had with: the eight gyms' leaders, the Elite Four, and the Champion
 const REMATCH_KEYS = [...GYMS.map((g) => g.key), 'lorelei', 'bruno', 'agatha', 'lance', 'blue']
 
@@ -95,6 +97,8 @@ export const RIBBONS = [
   // And the challenges of Trainer Lv. 10
   { name: 'Rematch Master', was: null, goal: 'Win a rematch with every gym leader, the Elite Four, and the Champion', earned: (s) => s.rematchedAll },
   ...TOWER_RIBBONS.map(([name, n]) => ({ name, was: null, goal: 'Win {n} battles in a row in the Battle Tower', n, earned: (s) => s.towerBest >= n })),
+  // And the phone's
+  ...TALK_RIBBONS.map(([name, n]) => ({ name, was: null, goal: 'Talk on the phone {n} times', n, value: (s) => s.calls, earned: (s) => s.calls >= n })),
   // And the legendary mons'
   { name: 'Legendary Birds', was: null, goal: 'Catch the {n} legendary birds', n: BIRDS.length, value: (s) => s.birds, earned: (s) => s.birds >= BIRDS.length },
   { name: 'Legend Hunter', was: null, goal: 'Catch all {n} legendary mons', n: LEGENDARY.length, value: (s) => s.legends.length, earned: (s) => s.legends.length >= LEGENDARY.length },
@@ -134,7 +138,7 @@ export const ACHIEVEMENTS = [
 ]
 
 // The store keys the records, badges, medals, and achievements are counted from
-export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'graveyard', 'hatched', 'bugsFixed', 'toolTotals', 'rematches', 'tower', 'league', 'tour', 'story', 'giftCode', 'giftOpened', 'redeemed', 'tradesOut', 'tradesIn', 'bonds']
+export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'calls', 'graveyard', 'hatched', 'bugsFixed', 'toolTotals', 'rematches', 'tower', 'league', 'tour', 'story', 'giftCode', 'giftOpened', 'redeemed', 'tradesOut', 'tradesIn', 'bonds']
 // What only the card's Bonds and Work rhythm read, kept off RECORD_KEYS: announceUnlocks reads
 // those every answered turn, and no ribbon, achievement or medal turns on any of these
 export const SECTION_KEYS = ['trophies', 'keepsakes', 'archive', 'month', 'year', 'lastYear', 'day', 'journeyStart', 'mode']
@@ -170,8 +174,9 @@ function madeStats(save) {
     evolved: box.some((m) => preEvolutionOf(dexKey(m.name)) !== null),
     top: box[0]?.level ?? 0,
     xp: box.reduce((sum, m) => sum + m.xp, 0),
-    pets: Number(save.pets ?? 0),
-    feeds: Number(save.feeds ?? 0),
+    pets: Number(save.pets) || 0,
+    calls: Number.isInteger(save.calls?.count) && save.calls.count > 0 ? save.calls.count : 0,
+    feeds: Number(save.feeds) || 0,
     lost: Array.isArray(save.graveyard) ? save.graveyard.length : 0,
     medals: typeMedals(dex),
     hatched: Number(save.hatched ?? 0),

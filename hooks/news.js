@@ -6,6 +6,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.93.0',
+    items: [
+      "A 📞 at the pane's foot, and /pokemon call oak or mom: Professor Oak picks the most useful tip for you, a kind still to catch at today's place, the kind nearest its ★, your next Trainer level, or the next gym and the type to bring, with Another topic for the next; Mom talks of your day, the hours worked, your streak, a late night or a weekend, praises today's wins, asks after your mon, and sends a parcel on the first call of the day.",
+      "Professor Oak and Mom are each free once every 6 hours, their button saying when to try again; called too soon, Oak says when to call back, and Mom is busy or Mr. Mime picks up for her. Now and then Oak is out in the field and calls back later, and Mom rings on your birthday and deep in a night of work. About one call in four is small talk.",
+      "The phone opens at Trainer Lv. 3, its 📞 framed in gold as new till first pressed, and the people you meet give you their numbers: those of the errands once theirs is done and rewarded, each gym leader after their badge, and Blue once beaten. Up to four of them can be reached each day, picked by the day, each once, gone till tomorrow after a call; Cozy mode keeps Mom and Oak alone.",
+      "Little touches on the phone: now and then a wrong number reaches Team Rocket, and Blue picks up at the lab and shouts for Grandpa; Mom remembers your late nights, names the mon you caught today, asks about the rain and your Ranch, and greets your very first call; Mom and Oak have a word for the calendar's holidays, and everyone you call wishes you a happy birthday on it; leaders now and then speak of your strongest mon; once a day you can send Mom the berry you have most of; and the Trainer Card has three phone ribbons, for 10, 50, and 100 calls.",
+      "More on the phone: Nurse Joy gives you her number the next time a mon of yours goes to a Pokémon Center; Daisy fetches Oak now and then with a word for your mon; Oak, woken deep in the night, says there is a time and place for everything; he can't recall his grandson's name at first; your mon calls out a hello on Mom's line; and Mom speaks of the season and of your rival beaten.",
+    ],
+  },
+  {
     version: '0.92.0',
     items: [
       "From Trainer Lv. 4, research tasks in the Pokédex, as in Legends: Arceus: each kind has its own, each counted as it happens: seen, caught, at night, in the rain, and at different places, petted, fed its favorite berry, its level, seen evolving, days together and on the Ranch, battles won in your team, and seen using its signature move, by a mon of yours, a wild one, or a trainer's; one more by its first type's way on the Ranch; and the favorites' own, like Magikarp's leaps or Slowpoke's fishing, these and the signature move counted once a day. Each tier reached is a point, 15 points make the kind researched, a ★ in the Pokédex, and every tier a gold ⭐. What your save knew already counts from the start.",

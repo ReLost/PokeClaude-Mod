@@ -44,7 +44,7 @@ export function seededJournal(dex) {
     .slice(-JOURNAL_MAX)
 }
 
-const clockTime = (at) => pad2(new Date(at).getHours()) + ':' + pad2(new Date(at).getMinutes())
+export const clockTime = (at) => pad2(new Date(at).getHours()) + ':' + pad2(new Date(at).getMinutes())
 const dayStart = (at) => new Date(at).setHours(0, 0, 0, 0)
 
 // Today, Yesterday, or the date, as of now

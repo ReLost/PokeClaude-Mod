@@ -224,7 +224,7 @@ export async function buddyCare($, b, verb, upTo = null) {
   else S.owed.push(fedOwed(name, berryWorth(berry), upTo, berry?.name ?? null))
   // A pet counts now; a feed once its berry is eaten, as play/growth.js pays it
   if (petting) {
-    await $.store.set('pets', Number((await $.store.get('pets')) ?? 0) + 1)
+    await $.store.set('pets', (Number(await $.store.get('pets')) || 0) + 1)
     await markDay($, 'pet')
     questEvent($, 'pet', name)
     errandEvent($, 'care')

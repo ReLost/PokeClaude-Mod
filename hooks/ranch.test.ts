@@ -2190,22 +2190,24 @@ test("a title row button's tip is told in the row under it while the pointer is 
   expect(JSON.stringify(await ranch.drawn())).not.toContain('The Ranch on the band while your mon is in the pane')
 })
 
-test("the corner's 📷 and 🏡 tell their words over the corner while the pointer is over one, so no button beside them moves", async ($, on) => {
+test("the corner's 📷, 📞, and 🏡 tell their words over the corner while the pointer is over one, so no button beside them moves", async ($, on) => {
   const { clock } = await startedWith($, on, { mon: 'pikachu', mode: 'free', stats: { ...stats, pikachu: { xp: 125, caught: true } } })
   const view = await mount($, 'pokemon', 'Pokémon')
   const client = (key: string) => view.drawn().then((tree: unknown) => propsOf(nodesOf(tree).find((n) => n.type === 'Client' && JSON.stringify(n).includes('"' + key + '"'))).props)
-  for (const [key, hover, words] of [['photo', 'corner-photo', 'Photo of the scene'], ['open-ranch', 'corner-ranch', 'The Ranch']]) {
+  const clientKeys = { photo: 'photo', phone: 'phone', 'open-ranch': 'ranch-corner' }
+  const steps = { photo: 1, phone: 2, 'open-ranch': 3 }
+  for (const [key, hover, words] of [['photo', 'corner-photo', 'Photo of the scene'], ['phone', 'corner-phone', 'Phone'], ['open-ranch', 'corner-ranch', 'The Ranch']]) {
     const props = await client(key)
     expect(props.hoverKey).toBe(hover)
     expect(props.buttons.every((b: any) => b.tip === undefined && !b.tipBefore)).toBe(true)
-    await view.post({ hover, over: true }, { in: key === 'photo' ? 'photo' : 'ranch-corner' })
+    await view.post({ hover, over: true }, { in: clientKeys[key] })
     await clock.advance(100)
     expect(JSON.stringify(await view.drawn())).toContain('"' + words + '"')
-    // Ending over its own button: the 🏡's left of the 📷 and the 🎧, the 📷's left of the 🎧
+    // Ending over its own button: the 🏡's left of the 📞, the 📷, and the 🎧, and so on
     const over = nodesOf(await view.drawn()).find((n) => n.type === 'Box' && propsOf(n).position === 'absolute' && JSON.stringify(n).includes('"' + words + '"'))
     const step = buttonCells('📷') + 1
-    expect(propsOf(over).right).toBe(2 + (key === 'photo' ? step : 2 * step))
-    await view.post({ hover, over: false }, { in: key === 'photo' ? 'photo' : 'ranch-corner' })
+    expect(propsOf(over).right).toBe(2 + steps[key] * step)
+    await view.post({ hover, over: false }, { in: clientKeys[key] })
     await clock.advance(100)
     expect(JSON.stringify(await view.drawn())).not.toContain('"' + words + '"')
   }

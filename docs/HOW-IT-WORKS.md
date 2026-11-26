@@ -696,6 +696,67 @@ Everything the README sums up, feature by feature, in full: each point one thing
 - Once a week he asks *Who's that Pokémon?*: a shadow in his row and five names to pick from, a berry for a right guess, and the answer the next day either way.
 - And now and then, being an old professor, he gets a name wrong, and owns up to it the next time he speaks.
 
+### The phone
+
+- The phone opens at Trainer Lv. 3, Professor Oak telling of it with the Card, Friends, and the Gyms, and its 📞 stands framed in gold as new till first pressed (`corner:phone` under `optionsSeen`); a save past Lv. 3 sees it framed once too.
+- The 📞 at the Pokémon tab's foot, beside the 📷 and the 🎧, opens the contacts under the scene: Professor Oak and Mom, `/pokemon call oak` or `mom` calling from the terminal.
+- A call rings a moment, *Calling…*, then shows in the row where Oak tells his news, in its place while it lasts: the caller's picture, their words in a bubble, and *Hang up*.
+- Professor Oak and Mom are each free once every 6 hours, so a call before work and one at its end both go through. Under their button a line says when to try again by the part of the day, like *🕒 Try Mom in the evening* or *tomorrow morning*, never in hours.
+
+| Contact | Called when free | Called too soon |
+| --- | --- | --- |
+| 👴 Professor Oak | His most useful tip, *Another topic* giving the next | His short line, with the part of the day to call back |
+| 👩 Mom | Your day, today's wins, your mon, and once a day her parcel | Busy but warm: cooking, shopping, in the garden; or Mr. Mime picks up and mimes where she is |
+
+- **Oak's tips**, most useful first, each left out without its fact:
+  - a kind not caught yet that comes wild at today's place;
+  - the kind nearest its ★ in the research, and its task nearest the next tier;
+  - XP to the next Trainer level and what it brings;
+  - the next gym or Elite Four member, and the type that does best against their team;
+  - the type with the most kinds still to catch, and a place to look.
+- **Mom on your day**, the first that fits: a late night (*go to bed*), a long day of 8 hours or more, a weekend at work, a streak of 5 days or more, breakfast before 10, the hours so far.
+  - She praises today's biggest win: a badge, a shiny, an evolution, or a catch, named from the Journal with the count from 3 on (3 catches or more when none is named); with none she asks after your mon by its name.
+  - Her parcel comes on the first call of the day: Oran or Pecha Berry, a Potion, now and then a Razz Berry, a Super Potion, or a Rare Candy. Cozy mode, which sets items aside, has none.
+  - Now and then she reminds you to change your underwear every day.
+- **Small talk** takes about one call in four, for both: Oak's lab, his grandson, his poems; Mom's garden, the neighbor, Mr. Mime polishing the kitchen. Oak's topics stay a press away.
+- **Calls coming in** are rare, each rung by the session whose turn just ended, a 📳 in the corner and a toast:
+  - Oak is out in the field about one call in six, and calls back 20 to 60 minutes later;
+  - Mom rings on your birthday, once a year, and deep in a night of work, between 1 and 4 at night after 10 turns since midnight, once a night;
+  - *Answer* or the 📞 picks up, *Not now* lets it go, and unanswered it stops after 3 minutes;
+  - while a call is on the line, or during Focus, a call coming in waits for a later turn's end, and a session no surface draws rings no one;
+  - in the terminal, or with the pane out of sight, the words come as a toast, one Cozy mode and quiet toasts let through;
+  - Mom's birthday call comes on the day itself, a 29 February one on 1 March in other years, whether events are on or off;
+  - while a call rings, `/pokemon call` asks you to answer it first.
+- **Other contacts**, met through the story, each with their own picture in the call:
+
+| Contact | Met | They talk of |
+| --- | --- | --- |
+| 👤 The people of the errands: Miguel, the Museum, the Cinnabar Lab, the Celadon and Cerulean girls, the Karate Master, the Salesman, the Nugget Bridge trainer, Jenny, Bill, the Mansion scientist, Mr. Psychic | Once their errand has given what it gives; the Cinnabar Lab once a fossil lives | Their place, the mon they gave you, a tip |
+| 🏟 Each gym leader | Once their badge is won | Their type and how to beat it; from Lv. 10 a rematch at their gym |
+| 🆚 Blue | Once you beat him on Route 22 | Taunts |
+| 👤 Nurse Joy | The next time a mon of yours goes to a Pokémon Center from 0.93.0 on, by `/pokemon center`, `/pokemon revive`, or Cozy mode's own trip | Your team's health, rest and care |
+
+  - Of those met, up to 4 can be reached each day: picked by the day, the same in every session, and topped up as you meet more that day;
+  - each takes one call, with no 6-hour wait, and is gone from the phone till the next day's few;
+  - they never ring you, and Cozy mode keeps only Mom and Oak.
+- **Little touches**:
+  - every 30th call dialed to Oak or Mom is a wrong number: Jessie, James, or Meowth of Team Rocket picks up, in turn, and nothing else is saved;
+  - on Oak's calls, the 5th of every 10 dialed, Blue picks up first and shouts for Grandpa a few seconds, and then Oak comes on, his grandson's name escaping him a moment; on the 8th, but in Cozy mode, his granddaughter Daisy fetches him, with a word for your mon when you have one out;
+  - between 1:00 and 4:00 at night Oak is asleep and says only that there is a time and place for everything, but not now: nothing is saved, and he is free again by day; a call back he owes waits till then too;
+  - one of Oak's small talk lines is about his grandson, whose name he again can't recall at first;
+  - on a quarter of Mom's calls, with a mon out and about (not fainted, nor at the Pokémon Center), it calls out a hello on the line and she greets it, in place of asking after it; Daisy's word for your mon waits for it the same way;
+  - once you have beaten your rival since her last call, Mom says she heard and asks you to be nice to him;
+  - in her small talk, a third of the time (less while your Ranch has mons, as her word on it comes first half the time), she has a word for the season by the month: a scarf in winter, fresh air in spring, water in summer, a jacket in autumn;
+  - Mom's very first call opens with her relief that you finally called;
+  - Mom remembers finding you up late: called late again she says so, called by day she asks whether you rested;
+  - she names the mon you caught last today, from the Journal, asks about the rain while it rains (weather on), and in her small talk now and then asks about your Ranch and how many mons are there;
+  - on the calendar's events (New Year, Halloween, Winter, Pokémon Day, April Fools, Fat Thursday, Dyngus Day; events on) Mom and Oak each have a word for the day;
+  - on your birthday Oak and the day's contacts start with their wishes, and Mom too when you call her;
+  - a leader, half the time, speaks of your strongest mon against their type: worried when it hits their type twice as hard or more, keen when it hits it less, else impressed;
+  - once a day, while the Bag is open, Mom's call has a 🍓 button that sends her the berry you have most of; she thanks you then and on her next call; Cozy mode, which sets items aside, has none;
+  - the Trainer Card's ribbons Phone Pal, Chatterbox, and Hotline come at 10, 50, and 100 calls talked: Oak and Mom picked up, the day's contacts, and calls coming in answered, but not a busy Mom, Oak too soon or out, nor a wrong number.
+- The calls are saved under `calls` and kept when a backup is put back, so a restore never brings another parcel; the day's contacts and who was called are kept there too, as `today`, with `momLate`, the berry `sent`, the calls talked (`count`) and dialed (`dialed`), and whether you have met Nurse Joy (`joy`).
+
 ### Gyms
 
 - Eight gym leaders wait along the way, each once your mons are strong enough and, as in FireRed, the way to them is open: Team Rocket driven out of Mt.
@@ -849,7 +910,7 @@ Everything the README sums up, feature by feature, in full: each point one thing
 - By night the moon shines on the pond in tonight's phase, the night owls now and then going to its shore to look at it.
 - Night darkens the meadow, fireflies over it, and dusk and dawn warm it.
 - A level reached throws confetti over it, and the thing it brought shines for a day.
-- Its 📷 button saves a photo of the meadow, as the scene's does, and once the Ranch is open a 🏡 beside the pane's 📷 and 🎧 opens its tab.
+- Its 📷 button saves a photo of the meadow, as the scene's does, and once the Ranch is open a 🏡 beside the pane's 📞, 📷, and 🎧 opens its tab.
 - On the desktop its 📌 button puts the Ranch's mons on the band, in a row, while your mon is in the pane, just to look at and pet: its gifts come while its tab is open, though a pet there still makes a mon fonder of you and counts toward the level, and its time counts a quarter as fast.
 
 ### Research tasks
@@ -1275,6 +1336,10 @@ Your Trainer level and XP, and what each level opens
 
 Professor Oak's notes: everything he told you, newest first; on the desktop the Journal shows them too
 
+### `/pokemon call [who]`
+
+Call Professor Oak (`oak`) for his most useful tip, or Mom (`mom`) for a chat about your day and, on the first call of the day, her parcel, each once every 6 hours; or one of the day's other contacts by name, like `bill` or `misty`, once a day. Alone it lists who can be called today, and one not around today says so. The 📞 at the Pokémon tab's foot does the same, from Trainer Lv. 3. What was said comes as the reply.
+
 ### `/pokemon weather`
 
 - Toggle the sky behind the scene: stars and the moon in its real phase at night, warm clouds at dawn and dusk by the computer's clock, rain after three failed tool calls within five minutes, a rainbow when a test run passes again, and a heat haze for 10 minutes, once a day, after 20 test runs passing in a row in a session, none failing between.
@@ -1567,7 +1632,7 @@ How big the mon grows at most on the desktop as the pane widens, medium by defau
     - a step taken back saves the sizes as shown, the changes in line with the Ranch's reads;
     - a catch that would grow one tells of a point to share instead, and By the Pokédex has them grow by themselves again, the points kept for next time.
 - Each level reached throws confetti in the session that reached it, and, told once across the sessions under `ranchLevelTold`, is toasted and written in the Journal, Professor Oak telling of Lv. 2 and 3 (`ranch2`, `ranch3`), Cozy mode too, confetti falls over the meadow for six seconds, in every session that has it out, and the thing the level brought twinkles a day long (`ranchNew`).
-- The 📷 in the tab's bottom corner, as the Pokémon tab's is, its words over it under the pointer, the tab as tall as its rows, saves the meadow as it's drawn, its ground and its mons, as a page among the scene's photos, captioned with the Ranch's level and the moment, and once the Ranch is open a 🏡 beside the pane's 📷 and 🎧 opens its tab.
+- The 📷 in the tab's bottom corner, as the Pokémon tab's is, its words over it under the pointer, the tab as tall as its rows, saves the meadow as it's drawn, its ground and its mons, as a page among the scene's photos, captioned with the Ranch's level and the moment, and once the Ranch is open a 🏡 beside the pane's 📞, 📷, and 🎧 opens its tab.
 - Its 📌 button, beside the tab's title, puts the Ranch on the band (`ranchOnBand`, for every session; desktop only) while the mon on show is in the pane.
   - The band gives way to the scene once the mon is back there, is left as it is while the ranch is shut or the band too short for it, and what other plugins draw there is kept under it.
   - Its mons stand in a row, as the band is too short for the meadow, each as far along as it is across the meadow, the nearer over the ones behind.

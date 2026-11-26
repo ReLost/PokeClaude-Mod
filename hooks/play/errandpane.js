@@ -3,7 +3,7 @@
 // is, and small at the band's left end, as the Egg and a present do.
 
 import { hoverCard, speechBubble } from '../band.js'
-import { buttonRowCells, cellsOf } from '../cells.js'
+import { buttonRowCells, cellsOf, wrappedRows } from '../cells.js'
 import { DESKTOP_CELL_PX, DESKTOP_LINE_PX } from '../constants.js'
 import { countOf, ERRANDS, FOSSILS, isClaim, isFinished, isGiven, isPicking, pickHint, pickLabel, pickShort, picksWords, rewardsOf, rewardWords, runningErrands, taskLine, tradeHas, tradeReady } from '../errands.js'
 import { SPRITES } from '../frames.js'
@@ -16,7 +16,11 @@ import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, FRAME_ROWS } from './buttons.js'
 import { heldBack, isHidden, READY, TAKE_WORD, takeableFirst, whoAt } from './errands.js'
-import { oakDrawn, oakMore, oakNow } from './guide.js'
+import { oakCovered, oakDrawn, oakMore, oakNow } from './guide.js'
+import { callerName, callView, phoneView } from './calling.js'
+import { busyLine } from '../calls.js'
+import { CONTACTS } from '../contacts.js'
+import { bigLeaderSvg } from '../gym-art.js'
 import { itemName, t } from '../i18n.js'
 
 const NPC_PX = 2
@@ -165,9 +169,10 @@ const BUBBLE_EDGES = 2
 const FRAMED_BUTTON = 4
 // His notes a press away while the Journal is open, which Cozy mode sets aside
 const notesShown = () => isOpen('journal') && !S.cozy
-const oakButtonColumns = (told) => [told.show && t(told.show.label), t('Got it'), ...(notesShown() ? [t('📜 Notes')] : [])].filter(Boolean).reduce((sum, label) => sum + label.length + FRAMED_BUTTON + 1, 0)
+// A call's row is sized as his, with the labels of its own buttons
+const oakButtonColumns = (told) => (told.labels ?? [told.show && t(told.show.label), t('Got it'), ...(notesShown() ? [t('📜 Notes')] : [])].filter(Boolean)).reduce((sum, label) => sum + label.length + FRAMED_BUTTON + 1, 0)
 function oakRows(told, big) {
-  const width = Math.max(10, (S.paneColumns ?? 0) - (big ? OAK_BIG_SIDE : OAK_SIDE))
+  const width = Math.max(10, (S.paneColumns ?? 0) - (big ? OAK_BIG_SIDE : OAK_SIDE) - (told.wider ? told.wider(big) : 0))
   // Words wrap at spaces, so a line of slack once they wrap at all
   const words = Math.ceil(told.says.length / width) + (told.says.length > width ? 1 : 0)
   const buttonLines = oakButtonColumns(told) > width ? 2 : 1
@@ -185,7 +190,7 @@ const pictureRows = (mon) => Math.ceil((SPRITES[mon].height * QUIZ_PX) / DESKTOP
 // decided once for his news and the pane's size, so he doesn't grow and shrink as buddies come
 // and go
 export function sizeOak(room, sizedFor) {
-  const told = oakNow()
+  const told = topTold()
   const shown = shownErrand()
   const under = waitsOnYou(shown) ? personRows(shown) : 0
   const sized = [told?.says, sizedFor, under].join(' ')
@@ -197,20 +202,33 @@ export function sizeOak(room, sizedFor) {
 // once he's done; one waiting on your Take, pick, or trade stays, under him
 const waitsOnYou = (shown) => shown !== null && isPicking(shown.key, S.errands[shown.key]) && (!ERRANDS[shown.key].trade || tradeReady(shown.key))
 const personRows = (shown) => (shown === null ? 0 : 1 + ERRAND_ROW_ROWS + (waitsOnYou(shown) ? PICK_ROWS : 0))
+// Under the scene first: the phone's contacts, a call, or Oak's news, the call in the place of his,
+// a mon's picture, Mr. Mime's or Meowth's, the columns wider it is drawn
+const topTold = () => {
+  const call = callView()
+  if (!call) return oakNow()
+  const mon = CALLER_PICTURES[call.caller]?.mon
+  return mon ? { ...call.sized, wider: (big) => monWider(mon, big ? OAK_BIG_PX : NPC_PX) } : call.sized
+}
+const topRows = () => (contactsShown() ? phoneRows() : topTold() ? oakRows(topTold(), S.oakBig) : 0)
 export function errandRows() {
-  const told = oakNow()
   const shown = shownErrand()
-  if (!told) return personRows(shown)
-  return oakRows(told, S.oakBig) + (waitsOnYou(shown) ? personRows(shown) : 0)
+  const top = topRows()
+  if (top === 0) return personRows(shown)
+  return top + (waitsOnYou(shown) ? personRows(shown) : 0)
 }
 
 // The desktop's rows under the scene: Professor Oak telling his news, and the person shown if
 // they wait on you, or else the person shown: their picture, who and where with their ✕, what
 // they say in a speech bubble, their task's bar, and the choices of a pick
 export function drawErrandRow(elements) {
+  const call = callView()
   const told = oakNow()
-  if (!told) return drawPersonRow(elements)
-  return [...drawOakRow(elements, told), ...(waitsOnYou(shownErrand()) ? drawPersonRow(elements) : [])]
+  const phone = contactsShown() ? drawPhoneRow(elements) : call ? drawCallRow(elements, call) : null
+  if (phone && told) oakCovered()
+  const top = phone ?? (told ? drawOakRow(elements, told) : null)
+  if (!top) return drawPersonRow(elements)
+  return [...top, ...(waitsOnYou(shownErrand()) ? drawPersonRow(elements) : [])]
 }
 
 function drawPersonRow(elements) {
@@ -249,6 +267,48 @@ function drawOakRow(elements, told) {
   return personRow(elements, 'oak-row', oak, [head, speechBubble(elements, told.says), ...picture, ...choices, buttonsClient(elements, 'oak', buttons)])
 }
 
+// A call on the line, in the place of Oak's news and his size: who, their words, and its buttons,
+// Mr. Mime as its own sprite as tall as a person
+// The picture of each caller: Oak and Mom, Mr. Mime, and the contacts met, a person or a leader
+const CALLER_PICTURES = { oak: { npc: 'oak' }, mom: { npc: 'mom' }, mimey: { mon: 'mrmime' }, daisy: { npc: 'daisy' }, jessie: { leader: 'jessie' }, james: { leader: 'james' }, meowth: { mon: 'meowth' } }
+const pictureOf = (caller) => CALLER_PICTURES[caller] ?? (CONTACTS[caller].npc ? { npc: CONTACTS[caller].npc } : { leader: CONTACTS[caller].leader })
+function drawCallRow(elements, call) {
+  const px = S.oakBig ? OAK_BIG_PX : NPC_PX
+  const caller = { ...pictureOf(call.caller), who: callerName(call.caller), px }
+  const buttons = call.buttons.map(({ key, label, primary }) => ({ key, label, frame: primary ? FRAME_GOLD : FRAME_GREY, ...(primary ? { variant: 'primary' } : {}) }))
+  const title = elements.Text({ bold: true, children: ['📞 ' + callerName(call.caller)] })
+  return personRow(elements, 'call-row', caller, [title, speechBubble(elements, call.says), buttonsClient(elements, 'call', buttons)])
+}
+// The contacts while no call is on: a ✕, each one's button, and the line of each not free yet
+const contactsShown = () => S.phoneOpen && !S.call
+// Its rows: its gap, title, and question, the contacts' buttons on as many lines as they wrap to,
+// and a line for each not free
+const phoneRows = () => {
+  const { contacts, waits } = phoneView()
+  const width = Math.max(10, (S.paneColumns ?? 0) - rowPadding() - 2)
+  // Whole buttons wrap, each line starting afresh
+  let lines = 1
+  let used = 0
+  for (const c of contacts) {
+    const cells = cellsOf(c.label) + FRAMED_BUTTON
+    if (used > 0 && used + 1 + cells > width) {
+      lines += 1
+      used = 0
+    }
+    used += (used > 0 ? 1 : 0) + cells
+  }
+  const words = [t('Who would you like to call?'), ...waits.map(([who, ms]) => busyLine(who, ms, S.nowMs))].reduce((sum, text) => sum + wrappedRows(text, width), 0)
+  return 2 + words + lines * (1 + FRAME_ROWS)
+}
+function drawPhoneRow(elements) {
+  const { Box, Text } = elements
+  const { contacts, waits } = phoneView()
+  const title = Box({ flexDirection: 'row', gap: 1, children: [Text({ bold: true, children: ['📞 ' + t('Phone')] }), buttonsClient(elements, 'phone-close', [{ key: 'phone-close', label: '✕', plain: true }])] })
+  const buttons = buttonsClient(elements, 'phone-contacts', contacts.map((c) => ({ ...c, frame: FRAME_GREY })))
+  const lines = waits.map(([who, ms]) => Text({ dimColor: true, children: [busyLine(who, ms, S.nowMs)] }))
+  return [Box({ key: 'phone-row', flexDirection: 'column', marginTop: 1, paddingLeft: rowPadding(), children: [title, Text({ dimColor: true, children: [t('Who would you like to call?')] }), buttons, ...lines] })]
+}
+
 // The mon Oak shows: all one dark grey while it's a shadow, in its colors once told
 const SHADOW = '#4a4a5c'
 function quizPicture({ Box, Svg }, { mon, silhouette }) {
@@ -263,10 +323,17 @@ const rowPadding = () => (S.narrow ? 1 : 2)
 
 // A person's row under the scene, by its key: their picture, drawn at twice its size, px CSS
 // pixels a pixel, beside their lines, and a tip over them, if any
-function personRow(elements, key, { npc, who, px }, lines, tip = null) {
+// A mon in a person's place, as tall as they would be: its width in CSS pixels, and the columns
+// more than a person's it takes
+const monWidth = (mon, px) => Math.round((SPRITES[mon].width * NPC_SIZE[1] * px) / SPRITES[mon].height)
+const monWider = (mon, px) => Math.max(0, Math.ceil((monWidth(mon, px) - NPC_SIZE[0] * px) / DESKTOP_CELL_PX))
+// A leader drawn as a gym's, at a person's size, and a mon in a person's place as tall as they would be
+function personRow(elements, key, { npc, leader, mon, who, px }, lines, tip = null) {
   const { Box, Svg } = elements
   const [width, height] = NPC_SIZE
-  const picture = Svg({ source: bigNpcSvg(npc), alt: who, width: width * px, height: height * px })
+  const picture = mon
+    ? Svg({ source: stillSvg(mon, 'default'), alt: who, width: monWidth(mon, px), height: Math.round(height * px) })
+    : Svg({ source: leader ? bigLeaderSvg(leader) : bigNpcSvg(npc), alt: who, width: width * px, height: height * px })
   return [
     Box({
       key,

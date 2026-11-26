@@ -136,10 +136,17 @@ const UNLOCKS = {
     term: 'And your Party: up to five mons of your Box come out of their Poké Balls to work beside yours as Claude starts a subagent. /pokemon party picks them.',
   },
   card: { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'Trainer Lv. 3! Your Trainer Card is ready: your records, your ribbons, and your next goals.' },
+  phone: {
+    cozy: true,
+    show: { key: 'phone', label: '📞 Open the phone' },
+    // Cozy mode, which keeps Mom and him alone on it, hears of no one else
+    says: () => (S.cozy ? 'And a phone: the 📞 at the foot of the pane calls me or your mom.' : 'And a phone: the 📞 at the foot of the pane calls me or your mom, and the people you meet on your journey give you their numbers too.'),
+    term: () => (S.cozy ? 'And a phone: /pokemon call oak or mom calls me or your mom.' : 'And a phone: /pokemon call oak or mom calls me or your mom, and the people you meet on your journey give you their numbers too.'),
+  },
   friends: { show: { key: 'open-friends', label: '💌 Open Friends' }, says: 'Friends are open too: swap codes with other trainers, and their partners drop by with a gift now and then.' },
   gyms: { show: { key: 'open-gyms', label: '🏟 Open the Gyms' }, says: 'And the Gyms: each opens once a mon of yours is strong enough, and the Gyms tab tells who to bring.', term: 'And the Gyms: each opens once a mon of yours is strong enough, and /pokemon gyms tells who to bring.' },
 }
-const LEVEL_NEWS = { 2: ['unlock:box', 'unlock:dex', 'unlock:party'], 3: ['unlock:card', 'unlock:friends', 'unlock:gyms'] }
+const LEVEL_NEWS = { 2: ['unlock:box', 'unlock:dex', 'unlock:party'], 3: ['unlock:card', 'unlock:friends', 'unlock:gyms', 'unlock:phone'] }
 // What Oak tells as a level opens: a word for each tab it opens, or one for the level
 export const levelNews = (level) => LEVEL_NEWS[level] ?? (TRAINER_LEVELS.find((l) => l.level === level)?.reward ? [rewardsNews(level, level)] : [level])
 // The levels past the Challenge's, told together as reached, like "rewards:11-13"
@@ -260,6 +267,10 @@ export function oakNow() {
 // The news his row was drawn with, so a press lands on the news seen, never on the next one,
 // and since when it has shown
 let shownSince = null
+// His row covered, as by a call, his news counts as shown afresh once it's drawn again
+export function oakCovered() {
+  shownSince = null
+}
 export function oakDrawn() {
   S.oakShown = shownNow()
   if (shownSince?.news !== S.oakShown) shownSince = { news: S.oakShown, at: S.nowMs }

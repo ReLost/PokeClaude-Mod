@@ -66,6 +66,14 @@ export async function tellChallenges($, levelWasSaved) {
   if (levelWasSaved && S.trainerLevel >= opensAt('tower')) await oakTells($, 'challenges')
 }
 
+// The phone came to Lv. 3 after it opened: a save there already, as it first loads after, hears of
+// it once, Cozy mode's too, which has it; one reaching it later hears with the level
+export async function tellPhone($, levelWasSaved) {
+  if ((await $.store.get('phoneTold')) === true) return
+  await $.store.set('phoneTold', true)
+  if (levelWasSaved && S.trainerLevel !== null && S.trainerLevel >= opensAt('phone')) await oakTells($, PHONE_NEWS)
+}
+
 export async function tellBagMoved($, levelWasSaved) {
   // Cozy mode, which sets the Bag aside, leaves it to tell once Cozy ends
   if (S.cozy || (await $.store.get('bagMoved')) === true) return
@@ -113,13 +121,15 @@ async function checkNow($) {
 // but for the levels whose commands Professor Oak's word after it names; none in Cozy mode for a
 // level whose features it sets aside
 const LEVEL_COMMANDS = {
-  3: '/pokemon card, /pokemon friend, /pokemon gyms',
+  3: '/pokemon card, /pokemon friend, /pokemon gyms, /pokemon call',
   4: '/pokemon hatch',
   5: '/pokemon bag, /pokemon use',
   6: '/pokemon garden',
   7: '/pokemon journal',
 }
-const commandsOf = (level) => (!inTerminal() || !LEVEL_COMMANDS[level] || (S.cozy && !levelNews(level).some(cozyNews)) ? '' : ' ' + t('Try {commands}.', { commands: LEVEL_COMMANDS[level] }))
+// Cozy mode names only those it has
+const COZY_COMMANDS = { 3: '/pokemon call' }
+const commandsOf = (level) => (!inTerminal() || !LEVEL_COMMANDS[level] || (S.cozy && !levelNews(level).some(cozyNews)) ? '' : ' ' + t('Try {commands}.', { commands: (S.cozy && COZY_COMMANDS[level]) || LEVEL_COMMANDS[level] }))
 
 // The levels from past saved up to level told: each opening something as its own, and those
 // bringing looks together, in one toast and one word from Professor Oak, Cozy mode's too
@@ -145,14 +155,21 @@ async function reached($, step) {
     noteLevel($, step)
   }
   for (const news of levelNews(step.level)) await oakTells($, news)
-  // Cozy mode keeps the level, for what it sets aside to be told once it ends
-  if (S.cozy) await $.store.set(COZY_LEVELS, [...cozyLevels(await $.store.get(COZY_LEVELS)), step.level])
-  else await giftEgg($, step)
+  // Cozy mode keeps the level, for what it sets aside to be told once it ends, and whether it
+  // was told meanwhile
+  if (S.cozy) {
+    const levels = cozyLevels(await $.store.get(COZY_LEVELS))
+    const kept = await $.store.get(COZY_TOLD)
+    // Those kept before COZY_TOLD was, judged as they were told then
+    const before = Array.isArray(kept) ? cozyLevels(kept) : levels.filter(toldBeforePhone)
+    await $.store.set(COZY_LEVELS, [...levels, step.level])
+    await $.store.set(COZY_TOLD, [...before, ...(told ? [step.level] : [])])
+  } else await giftEgg($, step)
 }
 
-// The level reached in the Journal, with what it opens
+// The level reached in the Journal, with what it opens, Cozy mode's words for it there
 function noteLevel($, step) {
-  note($, 'unlock', t('Trainer Lv. {level}: {opens}', { level: step.level, opens: t(step.text) }))
+  note($, 'unlock', t('Trainer Lv. {level}: {opens}', { level: step.level, opens: t(S.cozy && step.cozy ? step.cozy : step.text) }))
 }
 
 // Eggs open with an uncommon one from Professor Oak, waiting in line while one is carried
@@ -165,16 +182,24 @@ async function giftEgg($, step) {
 // The levels reached in Cozy mode, saved under COZY_LEVELS, tell what Cozy set aside once it
 // ends: Oak's words Cozy mode has none of, the Journal's line of a level that opened nothing of
 // Cozy's, and the Eggs' gift
+// A save from before COZY_TOLD told a level in Cozy mode for news of it but the phone, which came
+// after; the phone itself is told at load to a save past its level, Cozy's too
 const COZY_LEVELS = 'cozyLevels'
+const COZY_TOLD = 'cozyTold'
+const PHONE_NEWS = 'unlock:phone'
 const cozyLevels = (saved) => (Array.isArray(saved) ? saved.filter((level) => Number.isInteger(level)) : [])
+const toldBeforePhone = (level) => levelNews(level).some((news) => cozyNews(news) && news !== PHONE_NEWS)
 async function tellCozyLevels($) {
   if (S.cozy) return
   const levels = cozyLevels(await $.store.get(COZY_LEVELS))
   if (levels.length === 0) return
+  const kept = await $.store.get(COZY_TOLD)
+  const told = Array.isArray(kept) ? cozyLevels(kept) : null
   await $.store.delete(COZY_LEVELS)
+  await $.store.delete(COZY_TOLD)
   for (const step of TRAINER_LEVELS.filter((l) => levels.includes(l.level))) {
     for (const news of levelNews(step.level).filter((n) => !cozyNews(n))) await oakTells($, news)
-    if (!levelNews(step.level).some(cozyNews)) noteLevel($, step)
+    if (!(told ? told.includes(step.level) : toldBeforePhone(step.level))) noteLevel($, step)
     await giftEgg($, step)
   }
 }

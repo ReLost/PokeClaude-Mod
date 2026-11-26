@@ -21,7 +21,7 @@ const SHOW_DEX = { key: 'open-dex', label: '📕 Open the Pokédex' }
 // The type with the most kinds still to catch that come wild, and a place of the journey one of
 // them is found at, as [type, place index], or [] with none; Cozy mode, which sets the journey
 // aside, names no place
-function missingHint(dex) {
+export function missingHint(dex) {
   const missing = (type) => DEX.filter((key) => MON_TYPES[key]?.includes(type) && !isCaught(dex[key]) && comesWild(key, dex))
   const [type] = TYPES.map((t) => [t, missing(t).length]).filter(([, n]) => n > 0).toSorted((a, b) => b[1] - a[1])[0] ?? []
   if (!type) return []
@@ -29,7 +29,7 @@ function missingHint(dex) {
   const place = S.cozy ? -1 : ROUTES.findIndex((p) => wildOf(p).some((key) => wanted.includes(dexKey(key))))
   return [type, place]
 }
-const hintWords = (type, place) =>
+export const hintWords = (type, place) =>
   !type ? '' : ROUTES[place] ? t(' Not many {type} types caught yet: try {place}.', { type, place: ROUTES[place].icon + ' ' + ROUTES[place].name }) : t(' Not many {type} types caught yet.', { type })
 
 // The week's Monday at midnight in local time, the week as weekOf keys it

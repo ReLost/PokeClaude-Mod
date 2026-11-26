@@ -290,12 +290,14 @@ export function shinyOfDay(dex, day) {
   return seen.length > 0 ? seen[hash % seen.length] : null
 }
 const NEAREST_SHOWN = 3
+// The kinds seen still short of their ★ with points, most points first, count of them at most
+export const nearestToStar = (research, facts, count) => DEX.filter((key) => facts.dex[key]).map((key) => researchOf(key, research[key], facts)).filter((r) => !r.done && r.points > 0).toSorted((a, b) => b.points - a.points).slice(0, count)
 // The research's lines under the Pokédex's goals: its count as a bar, and the rank's perks
 export function researchGoals(research, facts, day) {
   const done = researchedKeys(research).length
   const filled = Math.round((done / DEX.length) * BAR)
   const lines = ['🔬 ' + '█'.repeat(filled) + '░'.repeat(BAR - filled) + ' ' + t('{n} of {total} researched', { n: done, total: DEX.length })]
-  const nearest = hasPerk(research, 'nearest') ? DEX.filter((key) => facts.dex[key]).map((key) => researchOf(key, research[key], facts)).filter((r) => !r.done && r.points > 0).toSorted((a, b) => b.points - a.points).slice(0, NEAREST_SHOWN) : []
+  const nearest = hasPerk(research, 'nearest') ? nearestToStar(research, facts, NEAREST_SHOWN) : []
   if (nearest.length > 0) lines.push(t('Nearest to ★: {list}.', { list: nearest.map((r) => displayName(r.key) + ' ' + r.level + '/' + RESEARCHED_AT).join(', ') }))
   const shiny = hasPerk(research, 'shinyDay') ? shinyOfDay(facts.dex, day) : null
   if (shiny) lines.push(t('✨ Professor Oak says shiny {name} are about today: they come twice as often.', { name: displayName(shiny) }))

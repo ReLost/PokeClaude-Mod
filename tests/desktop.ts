@@ -7,11 +7,11 @@ export const STATS = {
   haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 50, at: 0 } },
 }
 
-// A session showing Haunter on the desktop, with env as its environment and surfaces the
-// ones drawing as it starts. saved is the store, opened the panes opened, files what was
-// written, ran the commands run, closed the panes closed, and focused the ones opened asking
-// to come to the front.
-export async function startedWith($, on, extra: Record<string, unknown> = {}, env: Record<string, string> = {}, surfaces = ['terminal', 'desktop']) {
+// A session showing Haunter on the desktop, with env as its environment, surfaces the ones
+// drawing as it starts, and its clock at now, 0 unless said. saved is the store, opened the
+// panes opened, files what was written, ran the commands run, closed the panes closed, and
+// focused the ones opened asking to come to the front.
+export async function startedWith($, on, extra: Record<string, unknown> = {}, env: Record<string, string> = {}, { surfaces = ['terminal', 'desktop'], now = 0 } = {}) {
   const saved: Record<string, any> = { mon: 'haunter', stats: structuredClone(STATS), ...extra }
   const files: Record<string, string> = {}
   const ran: string[][] = []
@@ -21,7 +21,7 @@ export async function startedWith($, on, extra: Record<string, unknown> = {}, en
   const titles: string[] = []
   const closed: string[] = []
   const focused: string[] = []
-  const clock = mock.clock(on, { now: 0 })
+  const clock = mock.clock(on, { now })
   on('store.get', ($, e) => ({ value: saved[e.key] }))
   on('store.set', ($, e) => {
     saved[e.key] = structuredClone(e.value)

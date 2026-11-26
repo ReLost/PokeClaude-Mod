@@ -91,8 +91,8 @@ export const PL_REPLIES = {
   "Your mon, petting and feeding, wild mons to catch, levels and evolutions, and the calendar's events": 'Twój mon, głaskanie i karmienie, dzikie mony do złapania, poziomy i ewolucje oraz wydarzenia z kalendarza',
   '📦 Box, 📕 Pokédex, and 👥 Party': '📦 Box, 📕 Pokédex i 👥 Drużyna',
   '📦 Box and 📕 Pokédex': '📦 Box i 📕 Pokédex',
-  '🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, and 🏟 Gyms, the gyms opening as your mons grow strong enough':
-    '🪪 Karta Trenera ze wstęgami i długimi celami, 💌 Znajomi i 🏟 Sale, otwierane, gdy Twoje mony nabiorą sił',
+  '🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, 🏟 Gyms, the gyms opening as your mons grow strong enough, and 📞 the phone, to call Professor Oak, Mom, and people you meet':
+    '🪪 Karta Trenera ze wstęgami i długimi celami, 💌 Znajomi, 🏟 Sale, otwierane, gdy Twoje mony nabiorą sił, i 📞 telefon do Profesora Oaka, Mamy i poznanych osób',
   '🥚 Eggs, the first a gift': '🥚 Jajka, pierwsze w prezencie',
   '🎒 Bag: items from catches, Bugs, unlocks, and presents, and the stone Evolve button': '🎒 Plecak: przedmioty ze złapań, Bugów, odblokowań i prezentów oraz przycisk ewolucji kamieniem',
   '🎒 Bag: items from catches, Bugs, unlocks, and presents, and evolving with a stone by /pokemon evolve': '🎒 Plecak: przedmioty ze złapań, Bugów, odblokowań i prezentów oraz ewolucja kamieniem przez /pokemon evolve',

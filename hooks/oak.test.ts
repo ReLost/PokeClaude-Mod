@@ -55,8 +55,8 @@ test('in Cozy mode Professor Oak tells only what Cozy mode has', async ($, on) =
   const { saved, clock } = await startedWith($, on, { ...TUTORIAL, mode: 'cozy', trainerLevel: 2, turnsTotal: 56 })
   await clock.advance(TRAINER_CHECK_MS)
   expect(saved.trainerLevel).toBe(3)
-  // Only the Ranch its Box opened, told in Cozy mode's own words
-  expect(saved.oakNews).toEqual(['lore:ranchCozy'])
+  // Only the Ranch its Box opened, told in Cozy mode's own words, and the phone, which Cozy mode has
+  expect(saved.oakNews).toEqual(['lore:ranchCozy', 'unlock:phone'])
 })
 
 test("a tab opened for the first time says what it's for, till its Got it", async ($, on) => {
@@ -653,7 +653,7 @@ test('/pokemon trainerlevel with debug on sets the Trainer level, each level up 
   expect(saved.trainerLevel).toBe(4)
   for (const level of [2, 3, 4]) expect(toasts.some((t) => t.startsWith('🎓 Trainer Lv. ' + level + '!'))).toBe(true)
   // Each level told in its turn, a word for each tab it opens
-  expect(saved.oakNews).toEqual(['unlock:box', 'unlock:dex', 'unlock:party', 'unlock:card', 'unlock:friends', 'unlock:gyms', 4])
+  expect(saved.oakNews).toEqual(['unlock:box', 'unlock:dex', 'unlock:party', 'unlock:card', 'unlock:friends', 'unlock:gyms', 'unlock:phone', 4])
 })
 
 test('with debug on, /pokemon guide 2 tells each tab Trainer Lv. 2 opens in turn, Got it bringing the next', async ($, on) => {

@@ -15,6 +15,7 @@ import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isDead, isDown, isFainted, isGone, isGuest, isHealing, markActive } from '../status.js'
 import { andList } from '../texts.js'
+import { meetJoy } from './calling.js'
 import { logOnce } from './errors.js'
 import { oakExplains } from './lore.js'
 import { befriend } from './growth.js'
@@ -244,6 +245,7 @@ async function sendToCenter($, name) {
   const until = S.nowMs + difficultyOf(S.difficulty).centerMs
   S.stats[name] = { ...S.stats[name], healing: { from: S.nowMs, until } }
   await saveRecords($, [name])
+  await meetJoy($).catch((err) => logOnce($, err))
   // It comes back out of its ball at home
   if (name === S.mon) S.x = homeX()
   $.ui.invalidate('ui.render')

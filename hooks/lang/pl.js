@@ -14,6 +14,8 @@ import { PL_STORY } from './pl-story.js'
 import { PL_HELP } from './pl-help.js'
 import { PL_NEWS } from './pl-news.js'
 import { PL_RESEARCH } from './pl-research.js'
+import { PL_CALLS } from './pl-calls.js'
+import { PL_CONTACTS } from './pl-contacts.js'
 
 export const PL = {
   ...PL_TABS,
@@ -26,6 +28,8 @@ export const PL = {
   ...PL_HELP,
   ...PL_NEWS,
   ...PL_RESEARCH,
+  ...PL_CALLS,
+  ...PL_CONTACTS,
   // The language setting
   Language: 'Język',
   'The language the mod speaks: English, or Polish': 'Język moda: angielski albo polski',

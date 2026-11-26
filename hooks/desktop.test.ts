@@ -115,7 +115,7 @@ test('on the desktop only the mon\'s pane opens, at the start and with /pokemon 
 
 test('the desktop app joining after the session starts opens no tabs beside the mon\'s', async ($, on) => {
   on('session.attach', ($, e) => ({ clientId: e.clientId }))
-  const { opened, clock } = await startedWith($, on, {}, {}, ['terminal'])
+  const { opened, clock } = await startedWith($, on, {}, {}, { surfaces: ['terminal'] })
   await clock.advance(100)
   expect(opened).toEqual(['pokemon'])
   await $.session.attach({ surface: 'desktop', clientId: 'desktop:default' })
@@ -367,7 +367,7 @@ test('a present waits in a row of its own with an Open button, and shows what wa
 })
 
 test('a terminal session with the scene on the band says nothing of it', async ($, on) => {
-  const { toasts, clock } = await startedWith($, on, { pane: false }, {}, ['terminal'])
+  const { toasts, clock } = await startedWith($, on, { pane: false }, {}, { surfaces: ['terminal'] })
   await clock.advance(100)
   expect(toasts.filter((t) => t.includes('above the prompt'))).toEqual([])
 })

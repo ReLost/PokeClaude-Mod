@@ -172,17 +172,18 @@ test("Professor Oak tells his news in toasts once the session settles, one at a 
   await run($, 'trainerlevel 3')
   // Oak's word after it names the commands, so the level's toast doesn't
   expect(toasts).toContain('🎓 Trainer Lv. 2! Open now: 📦 Box, 📕 Pokédex, and 👥 Party.')
-  expect(toasts).toContain('🎓 Trainer Lv. 3! Open now: 🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, and 🏟 Gyms, the gyms opening as your mons grow strong enough. Try /pokemon card, /pokemon friend, /pokemon gyms.')
+  expect(toasts).toContain('🎓 Trainer Lv. 3! Open now: 🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, 🏟 Gyms, the gyms opening as your mons grow strong enough, and 📞 the phone, to call Professor Oak, Mom, and people you meet. Try /pokemon card, /pokemon friend, /pokemon gyms, /pokemon call.')
   await clock.advance(1000)
   expect(toasts.filter((line) => line.startsWith(OAK))).toHaveLength(1)
   for (let k = 0; k < 8; k++) await clock.advance(15 * 1000)
   const told = toasts.filter((line) => line.startsWith(OAK))
-  expect(told).toHaveLength(8)
+  expect(told).toHaveLength(9)
   expect(told[1]).toBe(OAK + 'Trainer Lv. 2! Your Box is open: /pokemon box lists every mon you raise, /pokemon <mon> shows one, and /pokemon trade <mon> trades one to a friend as a code.')
   expect(told[3]).toBe(OAK + 'And your Party: up to five mons of your Box come out of their Poké Balls to work beside yours as Claude starts a subagent. /pokemon party picks them.')
   expect(told[6]).toBe(OAK + 'And the Gyms: each opens once a mon of yours is strong enough, and /pokemon gyms tells who to bring.')
+  expect(told[7]).toBe(OAK + 'And a phone: /pokemon call oak or mom calls me or your mom, and the people you meet on your journey give you their numbers too.')
   // An outfit the level brought, which a terminal's roll of a look may wear
-  expect(told[7]).toBe(OAK + 'New hairstyles for a new Trainer level: messy, and braided. /pokemon look roll may bring the new look, and on the desktop /pokemon look lets you try it.')
+  expect(told[8]).toBe(OAK + 'New hairstyles for a new Trainer level: messy, and braided. /pokemon look roll may bring the new look, and on the desktop /pokemon look lets you try it.')
   expect(saved.oakNews).toEqual([])
   expect(await run($, 'oak')).toContain('And the Gyms: each opens once a mon of yours is strong enough, and /pokemon gyms tells who to bring.')
   // His notes keep the desktop's words too, for the Journal there

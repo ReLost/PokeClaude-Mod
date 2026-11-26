@@ -108,7 +108,7 @@ nothing: what one mode sets aside waits for you in the others.
 
 ![The Trainer emblem at its first levels, and the shape of what's to come](docs/emblems.svg)
 
-- 🌟 Everything you do earns Trainer XP, and each level opens something new: the Box, the Pokédex, the Trainer Card, gyms, Eggs, the Bag, and more.
+- 🌟 Everything you do earns Trainer XP, and each level opens something new: the Box, the Pokédex, the Trainer Card, gyms, the phone, Eggs, the Bag, and more.
 - 🧭 The Today strip and `/pokemon trainer` say what the next level brings.
 - ⚔️ Lv. 10 opens the Challenge: rematches with the leaders, the Battle Tower, and Nuzlocke.
 - 🏅 Levels 11 to 20 bring looks: card themes, emblem rims, clothes, and the Pokémon Master emblem at the top.
@@ -123,6 +123,26 @@ nothing: what one mode sets aside waits for you in the others.
 - 📞 Early each week he calls about the week gone by, and rates your Pokédex as it grows.
 - ❓ Once a week he asks *Who's that Pokémon?*, a berry for a right guess.
 - 📜 Everything he tells is kept as his notes, under 📜 Notes or with `/pokemon oak`.
+
+### The phone
+
+- 📞 From Trainer Lv. 3, call Professor Oak or Mom from the pane's foot, or with `/pokemon call oak` or `mom`. The 📞 stands framed in gold till you first press it.
+- 💡 Oak picks the most useful tip: a kind to catch here today, the kind nearest its ★, your next Trainer level, or the next gym. *Another topic* gives the next.
+- 👩 Mom talks about your day: the hours worked, your streak, a late night. She praises today's wins and asks after your mon.
+- 📦 On the first call of the day she sends a parcel: a berry, a Potion, now and then better.
+- 🕒 Oak and Mom are each free once every 6 hours. Their button says when to try again, like *in the evening*.
+- 🤹 Called too soon, Oak says when to call back, and Mom is busy, or Mr. Mime picks up for her.
+- 📳 Now and then Oak is out in the field and calls back. Mom rings on your birthday and deep in a night of work.
+- 📇 People you meet give you their numbers: those of the errands once theirs is done and rewarded, each gym leader after their badge, Blue once you beat him, and Nurse Joy the next time a mon of yours goes to a Pokémon Center.
+- 🎲 Up to 4 of them can be reached each day, picked by the day. Each takes one call, then is gone till tomorrow.
+- ☕ Cozy mode keeps only Mom and Oak on the phone.
+- 🚀 Now and then a wrong number reaches Team Rocket, and Blue picks up at the lab and shouts for Grandpa, and Oak can't recall Blue's name at first. Daisy fetches Oak on other calls and has a word for your mon.
+- 😴 Deep in the night Oak is asleep: there is a time and place for everything, but not now.
+- 🐾 Your mon now and then calls out a hello on Mom's line. She speaks of the season and of your rival beaten.
+- 💭 Mom remembers your late nights, names the mon you caught today, and asks about the rain and your Ranch. On the calendar's holidays she and Oak have a word for them.
+- 🍓 Once a day you can send Mom the berry you have most of. She thanks you on her next call.
+- 🎂 On your birthday everyone you call wishes you a happy one. Leaders now and then speak of your strongest mon.
+- 🎀 The Trainer Card has three phone ribbons, for 10, 50, and 100 calls.
 
 ### Gyms
 
@@ -311,6 +331,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | --- | --- |
 | `journal` | What happened to your mons lately |
 | `oak` | Professor Oak's notes |
+| `call [who]` | Call Professor Oak for a tip, Mom for a chat and her parcel, or one of the day's contacts; alone, who you can call |
 | `guess <name>` | Answer Professor Oak's weekly *Who's that Pokémon?* |
 | `today` | The day at a glance |
 | `name <name>` | Your name, for your Trainer Card and friend codes |

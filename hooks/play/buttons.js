@@ -50,6 +50,7 @@ import { inParty } from '../team.js'
 import { typesOf } from '../team.js'
 import { TM_ITEMS } from '../gyms.js'
 import { photoCommand } from './photo.js'
+import { phoneIsNew, pressPhone } from './calling.js'
 import { ownCode, removeFriendKeyed } from './friending.js'
 import { friendKey, friendsOf } from '../friends.js'
 import { giftCodeToSend, giftLine } from './gifting.js'
@@ -91,6 +92,8 @@ export const FRAME_ROWS = 2
 // The photo button beside it, a 📷 alone, its words over the corner under the pointer, as the
 // 🎧's are, so no button beside it moves
 export const photoButton = (elements) => buttonsClient(elements, 'photo', [{ key: 'photo', label: '📷', dimColor: true }], null, 'corner-photo')
+// The phone, 📳 while a call comes in, framed in gold till first pressed
+export const phoneButton = (elements) => buttonsClient(elements, 'phone', [{ key: 'phone', label: S.call?.ring ? '📳' : '📞', dimColor: !S.call?.ring && !phoneIsNew(), ...(phoneIsNew() ? { frame: FRAME_GOLD } : {}) }], null, 'corner-phone')
 
 // The mark of the sessions open, 🔗 and how many, dim, their projects named after it under the
 // pointer, the bottom left corner leaving room for them to the right
@@ -536,6 +539,11 @@ export async function pressButton($, key) {
   }
   if (key === 'photo') {
     replyToast($, (await photoCommand($)).text)
+    return
+  }
+  if (key === 'phone' || key === 'phone-close' || key.startsWith('call-')) {
+    await pressPhone($, key)
+    $.ui.invalidate('ui.render')
     return
   }
   if (key === 'today-fold') {

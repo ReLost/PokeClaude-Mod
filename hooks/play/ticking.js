@@ -51,6 +51,7 @@ import { tellOutfits } from './outfits.js'
 import { RESEARCH_TICKS, settleResearch } from './researching.js'
 import { refreshLook } from './looking.js'
 import { rateDex } from './oakreports.js'
+import { stepCall } from './calling.js'
 import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
 import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
 import { lookForUpdate } from './updates.js'
@@ -157,6 +158,7 @@ export function tick($) {
     guarded($, () => stepRanchTab($))
     guarded($, () => stepCozyRanch($))
     guarded($, () => stepEventDay($))
+    guarded($, () => stepCall())
     // A buddy teleporting out of its row is drawn anew each tick till its ring has passed, let go
     // here, so a pane not drawing the rows meanwhile keeps none
     if (S.buddiesLeaving.length > 0) {

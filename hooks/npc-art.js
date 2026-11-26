@@ -87,6 +87,33 @@ const NPCS = {
     ],
     colors: { h: 0xc8783a, s: 0xf2c9a0, A: 0xe880a8, B: 0xffffff },
   },
+  // Mom: h brown hair, P her pink blouse, W her apron, Q her lavender skirt
+  mom: {
+    rows: [
+      '...hhhhhh...', '..hhhhhhhh..', '.hhsssssshh.', '.hskssssksh.', '.hssssssssh.', '.hhsssmsshh.', '.hh.ssss.hh.',
+      '..PPPWWPPP..', '.sPPPWWPPPs.', '.sPPWWWWPPs.', '.s.PWWWWP.s.', '...PWWWWP...', '..QQWWWWQQ..', '.QQQWWWWQQQ.', '.QQQQQQQQQQ.',
+      '...ss..ss...', '...kk..kk...',
+    ],
+    colors: { h: 0x7a4a2a, s: 0xf2c9a0, P: 0xe890b0, W: 0xf8f8f0, Q: 0x9a7ac8 },
+  },
+  // Daisy, Blue's sister: long auburn hair down her back, a light blue dress with a white collar
+  daisy: {
+    rows: [
+      '...hhhhhh...', '..hhhhhhhh..', '.hhhhhhhhhh.', '.hhsksskshh.', '.hssssssssh.', '.hhsssmsshh.', '.hhhsssshhh.',
+      '.hhWAAAAWhh.', '.hAAAAAAAAh.', '.shAAAAAAhs.', '.s.AAAAAA.s.', '...AAAAAA...', '..AAAAAAAA..', '.AAAAAAAAAA.',
+      '...ss..ss...', '...ss..ss...', '...kk..kk...',
+    ],
+    colors: { h: 0x9a5a30, s: 0xf2c9a0, A: 0x7ab8d8, W: 0xffffff },
+  },
+  // Nurse Joy: her white cap with its red cross, pink hair in its loops, a pink dress, a white apron
+  joy: {
+    rows: [
+      '...WWWWWW...', '...WWRRWW...', '..PPPPPPPP..', '.PPskssksPP.', '.PssssssssP.', '.PPsssmssPP.', 'PPP.ssss.PPP',
+      'PP.AAWWAA.PP', 'P.sAAWWAAs.P', '..sAWWWWAs..', '...AWWWWA...', '..AAWWWWAA..', '.AAAWWWWAAA.', '.AAAAAAAAAA.',
+      '...ss..ss...', '...ss..ss...', '...kk..kk...',
+    ],
+    colors: { W: 0xffffff, R: 0xd03030, P: 0xf08ab0, s: 0xf2c9a0, A: 0xf4b8c8 },
+  },
   karate: {
     rows: [
       '...hhhhhh...', '..RRRRRRRR..', '..hssssssh..', '..skksskks..', '..ssssssss..', '...ssmmss...', '....ssss....',
@@ -204,6 +231,42 @@ const BIG_NPCS = {
       '.......kk......kk.......',
     ],
     colors: { 0: 0xb56483, S: 0xcba986, e: 0xffffff, H: 0xdaa379 },
+  },
+  // Mom: brown hair to her shoulders, a pink blouse, a white apron, and a lavender skirt
+  mom: {
+    rows: [
+      '.......hhhhhhhhhh.......', '.....hhHHHhhhhhhhhh.....', '.....hhHhhhhhhhhhhh.....',
+      '...hhhhhhhhhhhhhhhhhh...', '...hhhhsssssssssshhhh...', '..hhhsssssssssssssshhh..',
+      '..hhhsskksssssskksshhh..', '..hhsssekssssssekssshh..', '..hhssskksssssskkssshh..',
+      '..hhhsssssssSsssssshhh..', '..hhhsssssssssssssshhh..', '..hhhhsssssmmssssshhhh..',
+      '..hhhh.SssssssssS.hhhh..', '...hhh..SssssssS..hhh...', '....0PPPPPWWWWPPPPP0....',
+      '....0PPPPPWWWWPPPPP0....', '...s0PPPPPWWWWPPPPP0s...', '..ss0PPPPPWWWWPPPPP0ss..',
+      '..ss.0PPPWWWWWWPPP0.ss..', '..ss..0PPWWWWWWPP0..ss..', '......0PPWWWWWWPP0......',
+      '.....0QQQWWWWWWQQQ0.....', '.....0QQQWWWWWWQQQ0.....', '...0QQQQQWWWWWWQQQQQ0...',
+      '...0QQQQQWWWWWWQQQQQ0...', '..0QQQQQQWWWWWWQQQQQQ0..', '..0QQQQQQWWWWWWQQQQQQ0..',
+      '...0QQQQQWWWWWWQQQQQ0...', '......ssss....ssss......', '......ssss....ssss......',
+      '......ssss....ssss......', '......ssss....ssss......', '......kkkk....kkkk......',
+      '.......kk......kk.......',
+    ],
+    colors: { 0: 0x9a5a7a, S: 0xcba986, e: 0xffffff, H: 0xa06a40 },
+  },
+  // Daisy: her long hair falling past her shoulders, a light blue dress, its white collar
+  daisy: {
+    rows: [
+      '.......hhhhhhhhhh.......', '.....hhHHHhhhhhhhhh.....', '.....hhHhhhhhhhhhhh.....',
+      '...hhhhhhhhhhhhhhhhhh...', '...hhhhhhhhhhhhhhhhhh...', '..hhhhsssssssssssshhhh..',
+      '..hhhsskksssssskksshhh..', '..hhsssekssssssekssshh..', '..hhssskksssssskkssshh..',
+      '..hhhsssssssSsssssshhh..', '..hhhsssssssssssssshhh..', '..hhhhsssssmmssssshhhh..',
+      '..hhhh.SssssssssS.hhhh..', '..hhhh..SssssssS..hhhh..', '..hhh0AAAWWWWWWAAA0hhh..',
+      '..hhh0AAAAWWWWAAAA0hhh..', '..hhs0AAAAAAAAAAAA0shh..', '..hss0AAAAAAAAAAAA0ssh..',
+      '..ss.0AAAAAAAAAAAA0.ss..', '..ss..0AAAAAAAAAA0..ss..', '......0AAAAAAAAAA0......',
+      '.....0AAAAAAAAAAAA0.....', '.....0AAAAAAAAAAAA0.....', '...0AAAAAAAAAAAAAAAA0...',
+      '...0AAAAAAAAAAAAAAAA0...', '..0AAAAAAAAAAAAAAAAAA0..', '..0AAAAAAAAAAAAAAAAAA0..',
+      '...0AAAAAAAAAAAAAAAA0...', '......ssss....ssss......', '......ssss....ssss......',
+      '......ssss....ssss......', '......ssss....ssss......', '......kkkk....kkkk......',
+      '.......kk......kk.......',
+    ],
+    colors: { 0: 0x4a88a8, S: 0xcba986, e: 0xffffff, H: 0xb87a48 },
   },
   karate: {
     rows: [
