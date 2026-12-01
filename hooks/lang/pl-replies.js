@@ -564,7 +564,7 @@ export const PL_REPLIES = {
 
   // Professor Oak's notes
   'Professor Oak has told you nothing yet. His news comes under the scene as you play.': 'Profesor Oak jeszcze nic Ci nie powiedział. Jego wieści pojawiają się pod sceną, gdy grasz.',
-  '…and {n} older, in the Journal under Oak.': (v) => '…i ' + v.n + ' ' + plural(v.n, 'starsza', 'starsze', 'starszych') + ' w Dzienniku, w filtrze Oak.',
+  "…and {n} older, in Professor Oak's Lab.": (v) => '…i ' + v.n + ' ' + plural(v.n, 'starsza', 'starsze', 'starszych') + ' w Laboratorium Prof. Oaka.',
   'Professor Oak has told you nothing yet. His news comes in a toast as you play, and waits here for you.':
     'Profesor Oak jeszcze nic Ci nie powiedział. Jego wieści przychodzą w powiadomieniach, gdy grasz, i czekają tu na Ciebie.',
   '…and {n} older.': (v) => '…i ' + v.n + ' ' + plural(v.n, 'starsza', 'starsze', 'starszych') + '.',

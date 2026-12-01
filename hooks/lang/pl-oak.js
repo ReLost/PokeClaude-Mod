@@ -79,10 +79,6 @@ export const PL_OAK = {
     "Rower jest Twój, za 15-dniową serię! Na rowerze dzikie mony pojawiają się co 15–30 minut pracy, a nie co 20–40, a raz po południu przejeżdżasz nim przez scenę. Wolisz chodzić? /pokemon bicycle off go odkłada, a on przywraca.",
   'Your Trainer Card is ready, with Friends and the Gyms! The Card shows your records, your next goals, and the partner you pick, and a gym opens once a mon of yours is strong enough.':
     'Twoja Karta Trenera jest gotowa, a z nią Znajomi i Sale! Karta pokazuje Twoje rekordy, kolejne cele i wybranego przez Ciebie partnera, a Sala otwiera się, gdy któryś z Twoich monów jest dość silny.',
-  "Eggs! Carry one as you work, and it hatches into a mon you haven't caught yet.": {
-    boy: 'Jajka! Noś jedno przy pracy, a wykluje się z niego mon, którego jeszcze nie złapałeś.',
-    girl: 'Jajka! Noś jedno przy pracy, a wykluje się z niego mon, którego jeszcze nie złapałaś.',
-  },
   'Your Bag is open! Items come from catches, Bugs, and presents, and key items come as you go.':
     'Twój Plecak jest otwarty! Przedmioty przynoszą złapania, Bugi i prezenty, a przedmioty kluczowe przychodzą z czasem.',
   'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much.': 'Ogród dla Ciebie! Sadź jagody, Twoja praca je podlewa, a dojrzała jagoda syci dwa razy bardziej.',
@@ -141,18 +137,18 @@ export const PL_OAK = {
   // The first focus, told once
   'Focus! Nothing wild will come while it lasts, and your rival and Team Rocket keep their distance; only the big news still toasts. The pane goes quiet too: its buttons shrink to icons, the Today strip comes down to Today alone, and the minutes left stand over the 🎧. It ends by itself, or with focus off.': 'Skupienie! Dopóki trwa, nie przyjdzie nic dzikiego, a Twój rywal i Zespół R trzymają się z daleka; powiadamiają tylko ważne rzeczy. Panel też cichnie: przyciski kurczą się do ikon, pasek Dziś zostaje sam, a nad 🎧 widać pozostałe minuty. Skupienie kończy się samo albo przez focus off.',
   // Who's that Pokémon? once a week
-  "Who's that Pokémon? Look at this shadow!": 'Kto to Pokémon? Spójrz na ten cień!',
+  "Who's that Pokémon? Look at this shadow!": 'Co to za Pokémon? Spójrz na ten cień!',
   'Pick its name below.': 'Wybierz jego imię poniżej.',
   '/pokemon guess <name> answers: {names}.': 'Odpowiedz przez /pokemon guess <imię>: {names}.',
   "Correct! It's {mon}! Here, a berry for a sharp eye.": 'Brawo! To {mon}! Proszę, jagoda za bystre oko.',
   "Ah, not quite! It's {mon}. You'll get the next one.": 'Ach, niezupełnie! To {mon}. Następnym razem się uda.',
-  "Last time's Who's that Pokémon? It was {mon}!": 'Ostatnie „Kto to Pokémon?”: to był {mon}!',
-  "Professor Oak has no Who's that Pokémon? waiting for you now.": 'Profesor Oak nie ma teraz dla Ciebie zagadki „Kto to Pokémon?”.',
+  "Last time's Who's that Pokémon? It was {mon}!": 'Ostatnie „Co to za Pokémon?”: to był {mon}!',
+  "Professor Oak has no Who's that Pokémon? waiting for you now.": 'Profesor Oak nie ma teraz dla Ciebie zagadki „Co to za Pokémon?”.',
   'Pick one of the names Professor Oak gave: {names}.': 'Wybierz jedno z imion od Profesora Oaka: {names}.',
   "Right, it's {mon}!": 'Dobrze, to {mon}!',
   "Not quite: it's {mon}.": 'Niezupełnie: to {mon}.',
   "for Professor Oak's quiz": 'za zagadkę Profesora Oaka',
-  "Who's that Pokémon?": 'Kto to Pokémon?',
+  "Who's that Pokémon?": 'Co to za Pokémon?',
   "Professor Oak's quiz": 'Zagadka Profesora Oaka',
   // Professor Oak's monthly slip of the name, and his apology
   'Ah, Blue! Good to see you working so hard. Keep it up!': 'Ach, Blue! Miło widzieć, że tak ciężko pracujesz. Tak trzymaj!',

@@ -72,7 +72,7 @@ const PEOPLE = {
   psychic: { errand: 'psychic', npc: 'psychic', label: 'Mr. Psychic', lines: [
     '...I knew you would call. I also know you will hang up soon.',
     'My mind sees a rare mon in your future. Or a sandwich. It is hazy.',
-    'Psychic types fear only Bug and Ghost types... and the dark of a cold night.',
+    'Psychic types fear only Bug types... and the dark of a cold night.',
   ] },
 }
 // Each gym leader's lines, their tips as they would give them
@@ -105,7 +105,7 @@ const LEADER_LINES = {
   sabrina: [
     'I knew you would call at this very moment.',
     'Psychic power grows with focus. Focus on your work, and so will your mons.',
-    'Bug and Ghost types trouble Psychic ones. But you knew that already.',
+    'Bug types trouble Psychic ones. Ghosts cannot touch us. But you knew that already.',
   ],
   blaine: [
     'Hah! Quiz time: which type melts Ice and burns Grass? Fire, of course!',

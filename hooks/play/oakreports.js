@@ -113,6 +113,9 @@ const RATINGS = {
   151: "Every one of the 151! Your Pokédex is complete. I couldn't be prouder.",
 }
 
+// His words for the rating at rated kinds, one of RATED_AT, as the Lab shows the latest
+export const ratingWords = (rated) => (Object.hasOwn(RATINGS, rated) ? t(RATINGS[rated]) : null)
+
 // What Oak says of a report's news, like "call:2026-11-02:4:81:Water:3" or "rating:75:Ice:18",
 // or null for one that isn't a report
 export function reportNewsOf(news) {

@@ -16,6 +16,7 @@ import { PL_NEWS } from './pl-news.js'
 import { PL_RESEARCH } from './pl-research.js'
 import { PL_CALLS } from './pl-calls.js'
 import { PL_CONTACTS } from './pl-contacts.js'
+import { PL_LAB } from './pl-lab.js'
 
 export const PL = {
   ...PL_TABS,
@@ -30,6 +31,7 @@ export const PL = {
   ...PL_RESEARCH,
   ...PL_CALLS,
   ...PL_CONTACTS,
+  ...PL_LAB,
   // The language setting
   Language: 'Język',
   'The language the mod speaks: English, or Polish': 'Język moda: angielski albo polski',
@@ -255,6 +257,12 @@ export const PL = {
   '🔔 In another session ({folder}): a wild {mon} (Lv. {level})': '🔔 W innej sesji ({folder}): dziki {mon} (Lv. {level})',
   'BIRTHDAY': 'URODZINY',
   'UPDATES': 'AKTUALIZACJE',
+  // Settings' Buttons section
+  'BUTTONS': 'PRZYCISKI',
+  Corner: 'Dół',
+  Photo: 'Zdjęcie',
+  'Where each button stands, and in what order: on the top row with its name, or in the corner at the foot of the pane as its icon, ▲ and ▼ moving it along its row. The Ranch, the Lab, Friends, and the photo can be off.': 'Gdzie i w jakiej kolejności stoi każdy przycisk: na górnym pasku z nazwą albo w rogu u dołu panelu jako ikonka, a ▲ i ▼ przesuwają go w jego rzędzie. Ranczo, Laboratorium, Znajomych i zdjęcie można wyłączyć.',
+  'The top row is full: it holds {n} buttons at most.': 'Górny pasek jest pełny: mieści najwyżej {n} przycisków.',
   'Tell me of new versions': 'Mów o nowych wersjach',
   'Version {version}': 'Wersja {version}',
   'Version {version} is out!': 'Wyszła wersja {version}!',

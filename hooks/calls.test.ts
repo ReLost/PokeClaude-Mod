@@ -5,6 +5,7 @@ import { blueFirst, BUDDY_ODDS, wasLate, busyLine, daisyFirst, daisySays, oakAft
 import { RIBBONS } from './card.js'
 import { CONTACTS, contactWords, dayPool, metContacts, POOL_SIZE } from './contacts.js'
 import { dayKey } from './journal.js'
+import { isBirthdayOn } from './events.js'
 import { S } from './state.js'
 import { callView } from './play/calling.js'
 
@@ -305,6 +306,39 @@ test('a call coming in stops ringing after 3 minutes unanswered', { timeoutMs: 6
   expect(textOf(await view.drawn())).not.toContain('Ring ring!')
 })
 
+test('a call talked on, left untouched 10 minutes, hangs up by itself, its row freed', { timeoutMs: 60000 }, async ($, on) => {
+  const { clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, calls: { back: NOON - 1 } }, {}, { now: NOON })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await $.turn.complete(ANSWERED)
+  await clock.advance(100)
+  await view.press({ key: 'call-answer', in: 'call' })
+  const minutes = async (n: number) => {
+    for (let i = 0; i < n; i++) await clock.advance(60 * 1000)
+  }
+  await minutes(9)
+  expect(textOf(await view.drawn())).toContain('Sorry I missed you')
+  await minutes(2)
+  expect(JSON.stringify(await view.drawn())).not.toContain('call-hangup')
+})
+
+test("Not now lets Oak's call back go without counting it as his call", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, calls: { back: NOON - 1 } }, {}, { now: NOON })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await $.turn.complete(ANSWERED)
+  await clock.advance(100)
+  await view.press({ key: 'call-decline', in: 'call' })
+  expect(saved.calls.oak ?? null).toBeNull()
+})
+
+test('a wild mon out holds a call coming in for a later turn, nothing used up', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, toasts } = await startedWith($, on, { trainerLevel: 10, showAll: false, debug: true, calls: { back: NOON - 1 } }, {}, { now: NOON })
+  await mount($, 'pokemon', 'Pokémon')
+  expect(await run($, 'wild pidgey')).toBe('A wild Pidgey is on its way.')
+  await $.turn.complete(ANSWERED)
+  expect(toasts).not.toContain('📞 Professor Oak is calling!')
+  expect(saved.calls.back).toBe(NOON - 1)
+})
+
 test('/pokemon call places a call from the terminal and says what was said', { timeoutMs: 60000 }, async ($, on) => {
   await startedWith($, on, { trainerLevel: 10, showAll: false })
   expect(await run($, 'call mom')).toMatch(/^📞 Mom: /)
@@ -542,11 +576,13 @@ test('a double press on Mom places one call and sends one parcel', { timeoutMs: 
 test('a save already past Lv. 3 hears of the phone from Oak once, as it first loads after', { timeoutMs: 60000 }, async ($, on) => {
   const { saved } = await startedWith($, on, { trainerLevel: 10, showAll: false, phoneTold: false })
   expect(saved.phoneTold).toBe(true)
-  expect(saved.oakNews).toContain('unlock:phone')
+  // In words of its own, as no level's news comes before it
+  expect(saved.oakNews).toContain('phone')
 })
 
 test('one that heard of it already hears nothing more', { timeoutMs: 60000 }, async ($, on) => {
   const { saved } = await startedWith($, on, { trainerLevel: 10, showAll: false, phoneTold: true })
+  expect(saved.oakNews ?? []).not.toContain('phone')
   expect(saved.oakNews ?? []).not.toContain('unlock:phone')
 })
 
@@ -561,13 +597,14 @@ test('a Lv. 3 passed in Cozy mode before the phone gets its Journal line once Co
 test('an old Cozy save past Lv. 3 hears of the phone at load, still in Cozy, and not again once Cozy ends', { timeoutMs: 60000 }, async ($, on) => {
   const { saved } = await startedWith($, on, { trainerLevel: 3, showAll: false, mode: 'cozy', cozyLevels: [3], phoneTold: false })
   expect(saved.phoneTold).toBe(true)
-  expect(saved.oakNews).toContain('unlock:phone')
+  expect(saved.oakNews).toContain('phone')
   // Heard and done with, then Cozy ends
   saved.oakNews = []
   expect(await run($, 'mode trainer')).toBeTruthy()
   await $.turn.complete(ANSWERED)
   expect(saved.cozyLevels).toBeUndefined()
   expect(saved.oakNews).not.toContain('unlock:phone')
+  expect(saved.oakNews).not.toContain('phone')
 })
 
 test('a Lv. 3 told in Cozy mode gets no second Journal line, nor the phone again, once Cozy ends', { timeoutMs: 60000 }, async ($, on) => {
@@ -887,12 +924,21 @@ test("a call from the terminal with the pane out of sight is let go, so the ring
   expect(toasts.some((t) => t.startsWith('📞 Professor Oak: Sorry I missed you'))).toBe(true)
 })
 
+test('a 29 February birthday is 1 March in other years, for Mom and the Ranch alike', () => {
+  expect(isBirthdayOn([2, 29], new Date(2028, 1, 29, 12).getTime())).toBe(true)
+  expect(isBirthdayOn([2, 29], new Date(2027, 2, 1, 12).getTime())).toBe(true)
+  expect(isBirthdayOn([2, 29], new Date(2027, 1, 28, 12).getTime())).toBe(false)
+  expect(isBirthdayOn(null, new Date(2027, 2, 1, 12).getTime())).toBe(false)
+})
+
 test('Mom remembers a late night past midnight the same morning, or the night before, and not one weeks old', () => {
   const morning = new Date(2026, 10, 27, 9).getTime()
   expect(wasLate('2026-11-27', morning)).toBe(true)
   expect(wasLate('2026-11-26', morning)).toBe(true)
   expect(wasLate('2026-11-01', morning)).toBe(false)
   expect(wasLate(null, morning)).toBe(false)
+  // The night after the clocks go forward, yesterday is still the day before
+  expect(wasLate('2026-03-29', new Date(2026, 2, 30, 0, 30).getTime())).toBe(true)
 })
 
 test("Mom's parcel isn't offered straight back to her", { timeoutMs: 60000 }, async ($, on) => {

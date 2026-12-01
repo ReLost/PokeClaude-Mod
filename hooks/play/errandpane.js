@@ -3,7 +3,7 @@
 // is, and small at the band's left end, as the Egg and a present do.
 
 import { hoverCard, speechBubble } from '../band.js'
-import { buttonRowCells, cellsOf, wrappedRows } from '../cells.js'
+import { buttonRowCells, cellsOf, wrapLines, wrappedRows } from '../cells.js'
 import { DESKTOP_CELL_PX, DESKTOP_LINE_PX } from '../constants.js'
 import { countOf, ERRANDS, FOSSILS, isClaim, isFinished, isGiven, isPicking, pickHint, pickLabel, pickShort, picksWords, rewardsOf, rewardWords, runningErrands, taskLine, tradeHas, tradeReady } from '../errands.js'
 import { SPRITES } from '../frames.js'
@@ -167,8 +167,8 @@ const OAK_BIG_ROWS = 8
 const BUBBLE_EDGES = 2
 // His buttons' columns: each label framed, 4 more, with a gap between
 const FRAMED_BUTTON = 4
-// His notes a press away while the Journal is open, which Cozy mode sets aside
-const notesShown = () => isOpen('journal') && !S.cozy
+// His notes a press away while his Lab is open, which Cozy mode sets aside
+const notesShown = () => isOpen('lab') && !S.cozy
 // A call's row is sized as his, with the labels of its own buttons
 const oakButtonColumns = (told) => (told.labels ?? [told.show && t(told.show.label), t('Got it'), ...(notesShown() ? [t('📜 Notes')] : [])].filter(Boolean)).reduce((sum, label) => sum + label.length + FRAMED_BUTTON + 1, 0)
 function oakRows(told, big) {
@@ -242,12 +242,12 @@ function drawPersonRow(elements) {
   const words = shown.words ?? (tradeWaits(shown.key) ? waitWords(shown.key) : null)
   // The tip as wide as the pane leaves it, its padding kept
   const tipWidth = Math.min(TIP_COLUMNS, Math.max(20, (S.paneColumns ?? TIP_COLUMNS) - rowPadding() - 2))
-  return personRow(elements, 'errand-row', { npc: errand.npc, who: t(errand.who), px: NPC_PX }, [
+  return personRow(elements, 'errand-row', { npc: errand.npc, who: t(errand.who), px: NPC_PX, tip: { key: shown.key, width: tipWidth } }, [
     named,
     ...(words ? [speechBubble(elements, words)] : []),
     ...(bar ? [bar, Text({ dimColor: true, children: [taskLine(shown.key, record.done)] })] : []),
     ...(picksShown(shown.key) ? [pickChoices(elements, shown.key)] : []),
-  ], { key: shown.key, width: tipWidth })
+  ])
 }
 
 // Professor Oak telling his news: his words, a button to its tab, and Got it
@@ -286,17 +286,9 @@ const contactsShown = () => S.phoneOpen && !S.call
 const phoneRows = () => {
   const { contacts, waits } = phoneView()
   const width = Math.max(10, (S.paneColumns ?? 0) - rowPadding() - 2)
-  // Whole buttons wrap, each line starting afresh
-  let lines = 1
-  let used = 0
-  for (const c of contacts) {
-    const cells = cellsOf(c.label) + FRAMED_BUTTON
-    if (used > 0 && used + 1 + cells > width) {
-      lines += 1
-      used = 0
-    }
-    used += (used > 0 ? 1 : 0) + cells
-  }
+  // Whole buttons wrap, each line starting afresh, a column between two counted with each and the
+  // width a column wider for the last's
+  const lines = wrapLines(contacts, (c) => cellsOf(c.label) + FRAMED_BUTTON + 1, width + 1).length
   const words = [t('Who would you like to call?'), ...waits.map(([who, ms]) => busyLine(who, ms, S.nowMs))].reduce((sum, text) => sum + wrappedRows(text, width), 0)
   return 2 + words + lines * (1 + FRAME_ROWS)
 }
@@ -328,7 +320,7 @@ const rowPadding = () => (S.narrow ? 1 : 2)
 const monWidth = (mon, px) => Math.round((SPRITES[mon].width * NPC_SIZE[1] * px) / SPRITES[mon].height)
 const monWider = (mon, px) => Math.max(0, Math.ceil((monWidth(mon, px) - NPC_SIZE[0] * px) / DESKTOP_CELL_PX))
 // A leader drawn as a gym's, at a person's size, and a mon in a person's place as tall as they would be
-function personRow(elements, key, { npc, leader, mon, who, px }, lines, tip = null) {
+function personRow(elements, key, { npc, leader, mon, who, px, tip = null }, lines) {
   const { Box, Svg } = elements
   const [width, height] = NPC_SIZE
   const picture = mon

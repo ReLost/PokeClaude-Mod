@@ -24,7 +24,7 @@ import { loadCustom } from './fetching.js'
 import { loadTrainerName, welcomeAfresh } from './onboarding.js'
 import { oakNewsLoaded, todayOpenOf } from './guide.js'
 import { applyMode } from './modes.js'
-import { loadTrainer, tellBagMoved, tellChallenges, tellPhone } from './trainerlevel.js'
+import { loadTrainer, tellBagMoved, tellChallenges, tellLab, tellPhone } from './trainerlevel.js'
 import { claimOpening } from './presents.js'
 import { loadGyms } from './gyms.js'
 import { loadLeague, loadRoster } from './league.js'
@@ -46,7 +46,8 @@ import { backupsLoaded, RESTORED_KEY, restoredOf } from '../backups.js'
 import { languageOf, systemLanguage } from '../i18n.js'
 import { loadOptionsSeen } from './newoptions.js'
 import { PHONE_OPTION, phoneOpen } from './calling.js'
-import { tabOptions } from './buttons.js'
+import { LAB_OPTION, labOpen, tabOptions } from './buttons.js'
+import { readButtons } from '../buttonplaces.js'
 import { dexOrderOf, dexShowOf } from '../pokedex.js'
 import { researchFrom } from '../research.js'
 import { countResearched } from './researching.js'
@@ -216,6 +217,10 @@ export async function loadSave($) {
   await tellBagMoved($, levelWasSaved).catch((err) => logOnce($, err))
   await tellChallenges($, levelWasSaved).catch((err) => logOnce($, err))
   await tellPhone($, levelWasSaved).catch((err) => logOnce($, err))
+  await tellLab($, levelWasSaved).catch((err) => logOnce($, err))
+  const buttons = await readButtons($)
+  S.buttonPlaces = buttons.places
+  S.buttonOrder = buttons.order
   S.restedTurns = Number(await $.store.get('rested')) || 0
   S.luckyTurns = Number(await $.store.get('lucky')) || 0
   S.sootheTurns = Number(await $.store.get('soothe')) || 0
@@ -258,7 +263,7 @@ export async function loadSave($) {
   await hintLegendAhead($, (await $.store.get('dex')) ?? {}).catch((err) => logOnce($, err))
   await loadLook($).catch((err) => logOnce($, err))
   // Last, as what the tabs and Settings show hangs on all of the above
-  await loadOptionsSeen($, [...tabOptions(), ...settingOptions(), ...(phoneOpen() ? [PHONE_OPTION] : [])])
+  await loadOptionsSeen($, [...tabOptions(), ...settingOptions(), ...(phoneOpen() ? [PHONE_OPTION] : []), ...(labOpen() ? [LAB_OPTION] : [])])
 }
 
 // The mon loaded from the save goes on show: a parked one's meters pick up where they

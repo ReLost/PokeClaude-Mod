@@ -91,6 +91,7 @@ nothing: what one mode sets aside waits for you in the others.
 | Fainting | If neglected or beaten | Same | Never |
 | Items, Eggs, quests, gyms, garden, story | Yes | Yes | Set aside |
 | Research tasks | From Trainer Lv. 4 | Same | Set aside, counted quietly |
+| Professor Oak's Lab | From Trainer Lv. 4 | Same | Set aside |
 | Autos and evolving on its own | Off till you turn them on | Same | On |
 | Toasts | Everything, or the important ones | Same | Only the big moments |
 
@@ -124,9 +125,19 @@ nothing: what one mode sets aside waits for you in the others.
 - ❓ Once a week he asks *Who's that Pokémon?*, a berry for a right guess.
 - 📜 Everything he tells is kept as his notes, under 📜 Notes or with `/pokemon oak`.
 
+### Professor Oak's Lab
+
+- 🧪 From Trainer Lv. 4, the 🧪, by default at the pane's foot beside the 📞, opens a Lab tab, and so does a button in the Pokédex: Oak in his lab among his books, his PC, and three Poké Balls, blinking now and then over a steaming mug.
+- 💡 A tip of the day from him, on the mod and on Pokémon themselves, each waiting for the feature it's about.
+- 📕 His latest rating of your Pokédex, and how far the next one is.
+- 🔬 The research desk: how many kinds are researched, and your rank's perks: the kinds nearest their ★ and the shiny of the day.
+- ❓ The shelf of his *Who's that Pokémon?* mons, ✓ for each you guessed.
+- 📜 All his notes, newest first; 📜 Notes beside his buttons opens the Lab. `/pokemon lab` tells the tip, the rating, and the desk.
+- ☕ Cozy mode sets the Lab aside.
+
 ### The phone
 
-- 📞 From Trainer Lv. 3, call Professor Oak or Mom from the pane's foot, or with `/pokemon call oak` or `mom`. The 📞 stands framed in gold till you first press it.
+- 📞 From Trainer Lv. 3, call Professor Oak or Mom with the 📞, by default at the pane's foot, or with `/pokemon call oak` or `mom`. The 📞 stands framed in gold till you first press it.
 - 💡 Oak picks the most useful tip: a kind to catch here today, the kind nearest its ★, your next Trainer level, or the next gym. *Another topic* gives the next.
 - 👩 Mom talks about your day: the hours worked, your streak, a late night. She praises today's wins and asks after your mon.
 - 📦 On the first call of the day she sends a parcel: a berry, a Potion, now and then better.
@@ -244,6 +255,7 @@ nothing: what one mode sets aside waits for you in the others.
 
 - 📅 The Today strip tells the day at a glance: where you are, the day's quests, your streak, and what's next.
 - 🔕 Settings can keep only the important toasts.
+- 🔘 Settings' Buttons section puts each of the pane's buttons on the top row with its name, at most 10 there, or in the bottom corner as its icon, in the order ▲ and ▼ set; the Ranch, the Lab, Friends, and the photo can be off.
 - 🎧 Focus keeps wild mons and battles away for 30, 60, or 120 minutes.
 
 ### Autopilot
@@ -331,6 +343,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | --- | --- |
 | `journal` | What happened to your mons lately |
 | `oak` | Professor Oak's notes |
+| `lab` | Professor Oak's tip of the day, his rating, and the research desk; on the desktop the Lab tab |
 | `call [who]` | Call Professor Oak for a tip, Mom for a chat and her parcel, or one of the day's contacts; alone, who you can call |
 | `guess <name>` | Answer Professor Oak's weekly *Who's that Pokémon?* |
 | `today` | The day at a glance |

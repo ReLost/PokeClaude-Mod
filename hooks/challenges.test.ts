@@ -183,7 +183,7 @@ test("between the Tower's battles the next one, a Potion and a way out wait over
   expect(between).toContain('"label":"🧪 Super Potion for Abra"')
   expect(between).toContain('"label":"Leave the Tower"')
   expect(between).toContain('"tip":"Streak 2 · best 2"')
-  expect(between).toContain('"tip":"Gyms (!)"')
+  expect(between).toContain('"label":"🏟 Gyms (!)"')
   await pane.press({ key: 'tower-leave', in: 'gym-next' })
   expect(saved.tower).toEqual({ best: 2, runs: 2, run: null })
   await clock.advance(500)
@@ -196,7 +196,7 @@ test('a rematch open today leaves the Gyms button unmarked, as one comes every d
   await ready($, on, 'squirtle', 20, { ...LV10, ...BROCK_WON, paneButtons: true })
   const pane = await $.ui.mount(PANE)
   const drawn = JSON.stringify(await pane.drawn())
-  expect(drawn).toContain('"tip":"Gyms"')
+  expect(drawn).toContain('"label":"🏟 Gyms"')
   expect(drawn).not.toContain('Gyms (!)')
 })
 

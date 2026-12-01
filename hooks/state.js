@@ -231,14 +231,25 @@ export const S = {
   dig: null,
   // The pointer over the Focus button, as its Client says, for the pane to show its words
   focusHover: false,
-  // The corner's 📞, 📷, or 🏡 the pointer is over, 'phone', 'photo', or 'ranch', its words told over
-  // the corner
+  // The corner's 🧪, 📞, 📷, or 🏡 the pointer is over, 'lab', 'phone', 'photo', or 'ranch', its words
+  // told over the corner
   cornerHover: null,
   // The phone, as play/calling.js keeps it: the call on the line, { who, mimey, says, topics,
   // dialUntil, ring, until }, or null; whether the contacts are open; and the calls as last read
   call: null,
   phoneOpen: false,
   calls: null,
+  // The Lab's picture's frames moved on while its tab is open, and what the tab shows, kept between
+  // them, as play/labpane.js keeps it
+  labFrames: 0,
+  // When the Lab's tab was last drawn and its picture's frame last asked for
+  labDrawnAt: null,
+  labAskedAt: null,
+  labHeld: null,
+  // Where each of the pane's buttons stands, as buttonplaces.js reads it
+  buttonPlaces: null,
+  // And in what order, as buttonplaces.js reads it
+  buttonOrder: null,
   // The taps on the corner's DEBUG word or the empty space where it stands, five quick ones turning
   // debug off or on
   debugTaps: [],

@@ -9,7 +9,8 @@ import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
 import { GYMS } from '../gyms.js'
 import { isOpen, levelProgress, OPENED_BY, roadmapLines, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
 import { doesNow, hiddenNow, SETTINGS } from '../texts.js'
-import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons, restoreAsked } from './buttons.js'
+import { buttonIcon, buttonLabel, buttonShown, buttonsClient, FRAME_GOLD, FRAME_GREY, placedButtons, radioButtons, restoreAsked, topRowFull } from './buttons.js'
+import { buttonOrder, OFFABLE, placeOf, TOP_MOST } from '../buttonplaces.js'
 import { isNewOption, seeOptions, settingOption } from './newoptions.js'
 import { birthdayButtons } from './birthday.js'
 import { drawPerfRows, measuredMs, measureLeft, measuring } from './drawperf.js'
@@ -112,7 +113,7 @@ const SECTIONS = [
 ]
 const nameOf = ([usage]) => usage.split(' ')[0]
 // Every section's title, folded away for a new player, who sees the titles alone till opening one
-export const FOLDED_AT_START = [...SECTIONS.map(([, title]) => title), 'Other', 'Save', 'Backups', 'Birthday', 'Updates']
+export const FOLDED_AT_START = [...SECTIONS.map(([, title]) => title), 'Other', 'Buttons', 'Save', 'Backups', 'Birthday', 'Updates']
 // A setting's value now, by its name, as its row shows it
 export const settingNow = (name) => SETTINGS.find((row) => nameOf(row) === name)?.[2]?.() ?? null
 // A choice's button label where its option's word isn't one to show, as the languages' names
@@ -267,6 +268,39 @@ function birthdaySection(elements) {
   return Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Birthday', '🎂  ' + t('BIRTHDAY')), ...(unfolded('Birthday') ? [body] : [])] })
 }
 
+// The Buttons section: the buttons shown now, those on the top row, then those in the corner, then
+// those off, a row apart, each in its order there, with ▲ and ▼ to trade places with the one before
+// or after, dim at the ends, and a choice of the top row, with its name, or the corner, as its icon,
+// and for one of OFFABLE of neither, moving it last among the others there; the top row's choice
+// greyed for those not on it once it holds TOP_MOST. Each row's name keeps a column of its own,
+// every other row striped as the other sections' are.
+const PLACE_WORDS = { top: 'Top', corner: 'Corner', off: 'Off' }
+const PLACE_NAME_COLUMNS = 26
+function placesSection(elements) {
+  const { Box, Text } = elements
+  const keys = buttonOrder().filter(buttonShown)
+  const full = topRowFull()
+  // One saved on the top row past its TOP_MOST stands in the corner, and is listed there
+  const top = placedButtons().top
+  const standing = (key) => (placeOf(key) === 'top' && !top.includes(key) ? 'corner' : placeOf(key))
+  const groups = ['top', 'corner', 'off'].map((place) => keys.filter((key) => standing(key) === place)).filter((group) => group.length > 0)
+  const row = (group, i) => {
+    const key = group[i]
+    const now = standing(key)
+    const arrow = (label, other) => ({ key: 'order:' + key + ' ' + (other ?? key), label, ...(other ? {} : { dimColor: true }) })
+    const places = ['top', 'corner', ...(OFFABLE.includes(key) ? ['off'] : [])]
+    const choices = radioButtons(places.map((place) => ({ key: 'place:' + key + ' ' + place, label: t(PLACE_WORDS[place]) })), 'place:' + key + ' ' + now)
+    const greyed = choices.map((b, i) => (places[i] === 'top' && full && now !== 'top' ? { text: '○ ' + t(PLACE_WORDS.top), dimColor: true } : b))
+    return buttonsClient(elements, 'place-' + key, [{ group: [{ text: buttonIcon(key) + ' ' + buttonLabel(key), width: PLACE_NAME_COLUMNS }, arrow('▲', group[i - 1]), arrow('▼', group[i + 1]), ...greyed] }])
+  }
+  const lines = [
+    Text({ dimColor: true, children: [t('Where each button stands, and in what order: on the top row with its name, or in the corner at the foot of the pane as its icon, ▲ and ▼ moving it along its row. The Ranch, the Lab, Friends, and the photo can be off.')] }),
+    ...groups.flatMap((group, g) => [...(g > 0 ? [Box({ height: 1 })] : []), ...group.map((key, i) => Box({ ...(i % 2 === 1 ? { backgroundColor: STRIPE } : {}), children: [row(group, i)] }))]),
+    ...(full ? [Text({ dimColor: true, children: [t('The top row is full: it holds {n} buttons at most.', { n: TOP_MOST })] })] : []),
+  ]
+  return Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Buttons', '🔘  ' + t('BUTTONS')), ...(unfolded('Buttons') ? [Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', children: lines })] : [])] })
+}
+
 // The setting the Updates section draws, with its icon and short name
 const UPDATES_ROW = () => SETTINGS.find((row) => nameOf(row) === 'updates')
 const UPDATES_LABEL = ['🔔', 'Tell me of new versions']
@@ -364,6 +398,7 @@ export function settingsScreen(elements, columns, health = null) {
   // While searching, the trainer's level steps aside for the settings found
   const save = health && S.settingsFilter === '' ? [saveSection(elements, health)] : []
   const birthday = S.settingsFilter === '' && !S.birthday ? [birthdaySection(elements)] : []
+  const places = S.settingsFilter === '' ? [placesSection(elements)] : []
   const perf = S.probe && S.settingsFilter === '' ? [perfSection(elements)] : []
-  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: [t('Settings')] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...birthday, ...save, ...updates, ...perf, ...nothing] })
+  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: [t('Settings')] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...places, ...birthday, ...save, ...updates, ...perf, ...nothing] })
 }

@@ -9,7 +9,7 @@ import { TRAINER_KEYS, trainerXp } from '../card.js'
 import { caughtWild, levelEarned, levelWords, opensAt, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
 import { markReached } from './archiving.js'
 import { logOnce } from './errors.js'
-import { cozyNews, levelNews, oakTells, rewardsNews } from './guide.js'
+import { cozyNews, keepNote, levelNews, oakTells, rewardsNews } from './guide.js'
 import { andList } from '../texts.js'
 import { givenEgg } from './hatching.js'
 import { note } from './journaling.js'
@@ -71,7 +71,24 @@ export async function tellChallenges($, levelWasSaved) {
 export async function tellPhone($, levelWasSaved) {
   if ((await $.store.get('phoneTold')) === true) return
   await $.store.set('phoneTold', true)
-  if (levelWasSaved && S.trainerLevel !== null && S.trainerLevel >= opensAt('phone')) await oakTells($, PHONE_NEWS)
+  if (levelWasSaved && S.trainerLevel !== null && S.trainerLevel >= opensAt('phone')) await oakTells($, 'phone')
+}
+
+// The Lab came to Lv. 4 after it opened: a save there already, as it first loads after, hears of it
+// once; Cozy mode, which sets the Lab aside, leaves it to tell once Cozy ends. A save under Lv. 4
+// hears of it with level 4's own word, and one whose level 4 word still waits hears it there, his
+// notes keeping the Lab's own words, as that word's were kept before it came.
+export async function tellLab($, levelWasSaved) {
+  if ((await $.store.get('labTold')) === true) return
+  const before = S.trainerLevel === null || S.trainerLevel < opensAt('lab')
+  const waiting = Array.isArray(await $.store.get('oakNews')) && (await $.store.get('oakNews')).includes(opensAt('lab'))
+  if (waiting) await keepNote($, 'lab')
+  if (before || waiting) return $.store.set('labTold', true)
+  if (S.cozy) return
+  // Its level kept by Cozy mode is told with its own word as Cozy's levels are, the Lab with it
+  if (cozyLevels(await $.store.get(COZY_LEVELS)).includes(opensAt('lab'))) return
+  await $.store.set('labTold', true)
+  if (levelWasSaved) await oakTells($, 'lab')
 }
 
 export async function tellBagMoved($, levelWasSaved) {
@@ -195,6 +212,8 @@ async function tellCozyLevels($) {
   if (levels.length === 0) return
   const kept = await $.store.get(COZY_TOLD)
   const told = Array.isArray(kept) ? cozyLevels(kept) : null
+  // The Lab's level marked told first, so no load meanwhile tells it as one before it
+  if (levels.includes(opensAt('lab'))) await $.store.set('labTold', true)
   await $.store.delete(COZY_LEVELS)
   await $.store.delete(COZY_TOLD)
   for (const step of TRAINER_LEVELS.filter((l) => levels.includes(l.level))) {

@@ -22,7 +22,7 @@ The details behind the [README](../README.md): what the mon reacts to, how it dr
 | A turn ends with an answer | Earns XP, and may level up or evolve | `turn.complete` (main agent only) |
 | A turn ends with an answer, now and then | Hops and digs up an item, as Pickup does in the games: one turn in 50, mostly a berry or a Potion, now and then a Sitrus Berry or a Super Potion, and one time in twenty a Rare Candy. Beside it a mound of earth comes up, clods flying, and the item rises out of it to sit there a moment, its picture in the mon's bubble the while. Once the Bag is open, and never in Cozy mode | `turn.complete` (main agent only) |
 | A turn ends | Toasts, in one line, any ribbon, achievement, or Type Medal tier the Trainer Card unlocked since the last turn, whatever the toast level. The first time it only notes what is already there. Of the toasts the turn brought, the first goes out at once, the rest together as it ends | `turn.complete` (main agent only) |
-| You close a tab on the desktop | Its button comes back to the pane's top row. The mon's own pane, closed by hand, goes back to the band and stays there | `ui.close` |
+| You close a tab on the desktop | Its button comes back to the pane's top row, if it stands there; one in the corner, as the Garden's, Friends', and the Lab's do by default, stays there all along. The mon's own pane, closed by hand, goes back to the band and stays there | `ui.close` |
 | A wild mon is due | Walks home, and the strip widens as the foe walks in from the left | `tool.call` (main agent only), the shared `wildAt` store key |
 | You point at the mon on the desktop | Shows a card with its level, the XP to the next one, and how far it is from evolving: the levels to go, the friendship it has of the 220 it needs, or the stone or trade it takes and the level its Evolve button shows from, or the Everstone holding it back. The mon on show's card also tells a Lucky Egg's and a Soothe Bell's turns left. A click on the mon pets it, as for a buddy. Pointing and clicking work anywhere along the stretch the mon walks, so the spot stays put while it moves | |
 | A desktop button fails | The desktop runs every button of the mod in one frame, which a heavy load can keep from starting or drawing in time, leaving an error where a button was. The desktop tells the mod (`ui.fault`), and every button is drawn anew under new keys, in a fresh frame if need be. Faults that keep coming wait 3 s, then twice as long each time up to a minute, and a calm spell resets the wait. While they wait, a ⏳ line atop the Pokémon pane and each tab says the buttons are paused, in bold so it is the first thing seen, and the paused ones show dim with ⏳ before them; with debug on, `/pokemon fault` pauses them so, to see it | `ui.fault` |
@@ -363,7 +363,7 @@ The 18 mons that evolve with a stone or a trade, like Pikachu, Eevee, and Kadabr
 - Once the Pokédex is open he calls early each week, on one of the week's first five answered turns, the same one in every session and told by one of them, its turn picked by the week: the kinds you first caught the week before, the Pokédex's count, and the type with the most kinds still to catch in the wild with a place of the journey one of them is found at (no place in Cozy mode, which sets the journey aside), or a word on a quiet week.
 - As the kinds caught pass 10, 25, 50, 75, 100, 125, and 151 he rates the Pokédex, once each, with the same kind of hint, a save meeting the ratings past some of them hearing the highest alone (`dexRated`).
 - A call and a rating keep the facts they were told with, so his words stay as he said them, and count as milestones in his queue.
-- Everything he tells is kept the first time he tells it, the newest 30 under `oakNotes`: the Journal shows them among its entries and under its Oak filter, the 📜 Notes beside his buttons opens it there while the Journal is open (not in Cozy mode, which sets the Journal aside), and `/pokemon oak` lists the newest ten.
+- Everything he tells is kept the first time he tells it, the newest 30 under `oakNotes`: his Lab lists them all, the 📜 Notes beside his buttons opening it while the Lab is open (not in Cozy mode, which sets it aside), the Journal shows them among its entries and under its Oak filter, and `/pokemon oak` lists the newest ten.
 
 - A terminal's session with no desktop has no row under the scene, so Professor Oak speaks in toasts instead, `🧑‍🔬 Professor Oak: …`, once the session has settled, 30 seconds after it starts, as the desktop app may yet join it by then.
 - A session counts as a terminal's only once a terminal is seen drawing it, and the desktop never: one nobody sees, as a `-p` run, or the desktop app's before it joins, has the desktop's words and leaves Oak's news, What's new, and the look to the desktop.
@@ -382,6 +382,14 @@ The 18 mons that evolve with a stone or a trade, like Pikachu, Eevee, and Kadabr
 - On the Indigo League a wild battle takes its line while it lasts: the foe, its level and types, and how the mon facing it fares by type.
 - Cozy mode leaves the strip out.
 - The Settings tab has a search field that filters the settings as you type, and each section's title folds it away, as last left in any session.
+- **Buttons**, a section of its own in Settings, folded at first for a new player, places each of the pane's buttons shown now:
+  - on the top row, with its name and its marks (Journal (3), Box ✨ 2, Gyms (!), Settings (!)), 10 at most there;
+  - or in the corner at the pane's foot, as its icon with its marks short beside it (📓3, 📦✨2, 🏟!, ⚙!), its name told over the corner under the pointer; the corner wraps onto more lines as it fills, the scene giving up its rows;
+  - the Ranch, the Lab, Friends, and the photo can be off, the Box still opening the Ranch, the Pokédex the Lab, and `/pokemon photo` taking the photo; Settings, the way in to this section, can't;
+  - with 10 on the top row, Top is greyed for the rest, and more than 10 saved there stand in the corner past the tenth, Settings never among them;
+  - listed in three groups a row apart, the top row's, the corner's, and those off, each in its order; ▲ and ▼ trade a button's place with the one before or after it in its group, dim at the ends, and a button moved to another place goes last there;
+  - by default the tabs stand on the top row, the Garden and Friends aside, which stand in the corner left of the 🏡, 🧪, 📞, 📷, and 🎧; a new one keeps its gold frame wherever it stands;
+  - saved under `buttonPlaces` and `buttonOrder`, kept when a backup is put back and taken in by every open session; Cozy mode lists only the buttons it shows.
 
 - The story runs alongside the journey, once the gyms open with the Trainer Card.
 - Your rival Blue waits at six stops: Route 22 from the start, Route 24 with one badge, Vermilion Harbor's S.S.
@@ -520,7 +528,7 @@ before it clicks shut or the foe breaks out.
 - Under the Pokédex's goals the research shows its count as a bar, and its filters the kinds still to research or researched.
 - A kind opened shows the task nearest its next tier, and by its level (`REVEALS`) its favorite berry from 3, its signature move from 5 with a ▶ playing it in the entry, a field note from 7, the newest English entry of PokéAPI's saying other than the Pokédex's, read with its entry and kept under `dexNote`, an empty one for a kind with none, so it's never asked for again, and its shiny colors once researched;
   - the cells' ★ and ⭐ as saved, so none shows before it's told.
-- The ranks' perks (`PERKS`): from 25 kinds researched the three nearest their ★ named under the goals; from 50 a wild kind seen, the same all day in every session, getting a shiny roll more that day, Professor Oak saying which; from 100 a catch of the chain's own counting two, a count stepped over told all the same.
+- The ranks' perks (`PERKS`): from 25 kinds researched the three nearest their ★ named under the goals; from 50 a wild kind seen, picked by the first session to ask that day and kept under `shinyDay`, so it stays the same all day in every session, getting a shiny roll more that day, Professor Oak saying which; from 100 a catch of the chain's own counting two, a count stepped over told all the same.
 - Professor Oak drops by the Ranch with its tab open, by day and dry, about once in 90 minutes, never with your trainer or a wild visitor there, nor staying as the meadow is resized, walking up beside a mon out, picked by the minute, which stands and waits for him till he leaves, to a spot dry and in front of the barn for a person his size, on the shore by one in the water, or with none to a spot in front of the barn, his notebook out for half a minute, then off the way he came.
 - As he gets to the mon, a "!" over him and the mon looking up, its kind is observed for its research, the task "Observed by Professor Oak" (3, 6, 10), and a line of what he wrote of it goes in the Journal under `research`, no toast, from `oaknotes.js` (a favorite's own, its first type's, or any mon's);
   - both once across the sessions, the visit's minute claimed under `ranchOak`, as every session with the tab open sees the same visit.
@@ -643,6 +651,7 @@ Everything the README sums up, feature by feature, in full: each point one thing
 | The Friends, Party, and Card tabs | Yes | Yes | Set aside; friends' partners still visit, their gifts going to the Bag |
 | The Journal | Yes | Yes | Set aside, its entries still kept |
 | Research tasks | From Trainer Lv. 4 | Same | Set aside, still counted quietly |
+| Professor Oak's Lab | From Trainer Lv. 4 | Same | Set aside, with Oak's 📜 Notes |
 | Buddy visits | Yes | Yes | Yes, without spars, gifts, or a growing bond |
 | Autos (catch, hatch, open, feed, pet) | Off until you turn them on; feed and pet up to half | Same | On, Cozy keeping its own choices; feed and pet up to a berry and a pet short of full |
 | Evolving on its own | Off until you turn it on | Same | On |
@@ -690,17 +699,29 @@ Everything the README sums up, feature by feature, in full: each point one thing
 - With more news waiting, his row says how many, and ✔ Got all is done with them at once.
 - Early each week he calls about the week gone by: the kinds you caught, your Pokédex's count, and a hint of what's still missing and where to look.
 - As your Pokédex passes 10, 25, 50, 75, 100, 125, and 151 kinds, he rates it, and every one of the 151 caught earns his diploma, framed in gold at the top of the Pokédex, the Pokédex Master Ribbon, and a Trainer Card framed in double gold.
-- Everything he tells is kept as his notes, under 📜 Notes beside his buttons, in the Journal's Oak filter, and with `/pokemon oak`.
+- Everything he tells is kept as his notes, in his Lab, which 📜 Notes beside his buttons opens, in the Journal's Oak filter, and with `/pokemon oak`.
 - In the terminal, with no row under the scene, he tells his news in toasts instead, one at a time, naming the commands where the desktop has a tab or a button, and the tips, a Trainer level's toast, and a new trainer's first wild battles name them too.
 - Come back after a few days away and your mon has a heart over its head for you, while he says how long it was and what ripened in your garden meanwhile.
 - Once a week he asks *Who's that Pokémon?*: a shadow in his row and five names to pick from, a berry for a right guess, and the answer the next day either way.
 - And now and then, being an old professor, he gets a name wrong, and owns up to it the next time he speaks.
 
+### Professor Oak's Lab
+
+- Trainer Lv. 4 opens a Lab tab: the 🧪, by default at the Pokémon tab's foot, left of the 📞, and framed in gold till the tab first shows, and a 🧪 button under the Pokédex's goals open it, so the top row stays as it was (Settings' Buttons section can move the 🧪 to the top row or turn it off). Cozy mode sets the Lab aside, and `/pokemon lab` says so there.
+- At its top Oak stands in his lab: a bookshelf, a window, the table with three Poké Balls, and his desk with a PC and a mug of coffee, drawn a whole number of CSS pixels a pixel, up to 4. While the tab is open on the desktop the picture moves on every 2 seconds: he blinks one frame in seven, never the first, steam rises off the mug in three steps, and the PC's screen flickers.
+- **Tip of the day**: one of 40, by the day's place among them, the same all day in every session, on what the mod does and on Pokémon themselves; a tip of a feature not open yet, as the Bag, the Garden, quests, or buddies, waits for it, the next open one standing in.
+- **Pokédex rating**: his latest rating, as told at 10, 25, 50, 75, 100, 125, and 151 kinds caught (`dexRated`), or as the kinds caught have passed a step he hasn't told yet, and how many kinds the next one is away; before the first, when it comes.
+- **Research desk**: the research's lines under the Pokédex's goals: how many kinds are researched, and the rank's perks, the kinds nearest their ★ and the shiny of the day, the same lines drawn in both places.
+- **Who's that Pokémon?**: each week's mon once shown, 12 at most with the rest counted, this week's shadow among them, its name with a ✓ for a right guess, and this week's as a shadow while it waits for one. Weeks are kept from 0.94.0 on, under `quizShelf`, kept when a backup is put back: a quiz answered or shown already goes on at the next turn, a right guess made in another session still earns its ✓, and a try-out by the debug `/pokemon quiz` stays off.
+- **Notes**: every one of his kept notes, newest first, by day with their times. 📜 Notes beside his buttons opens the Lab, from the Lab's own level, not in Cozy mode.
+- The picture alone moves on between its frames; what the tab shows is read again only as the save changes.
+- Level 4's word from Oak tells of the Lab with the Eggs, so his queue of 8 still holds all of levels 2 to 4. A save already past Lv. 4 as 0.94.0 first loads hears of the Lab once in words of its own (`labTold`, kept on restore); a Cozy save that reached Lv. 4 in Cozy hears of it with level 4's word once Cozy ends, one past Lv. 4 before 0.94.0 in its own words at the first load after Cozy ends, and neither again; a save whose level 4 word still waited keeps a note of the Lab's own words too.
+
 ### The phone
 
 - The phone opens at Trainer Lv. 3, Professor Oak telling of it with the Card, Friends, and the Gyms, and its 📞 stands framed in gold as new till first pressed (`corner:phone` under `optionsSeen`); a save past Lv. 3 sees it framed once too.
-- The 📞 at the Pokémon tab's foot, beside the 📷 and the 🎧, opens the contacts under the scene: Professor Oak and Mom, `/pokemon call oak` or `mom` calling from the terminal.
-- A call rings a moment, *Calling…*, then shows in the row where Oak tells his news, in its place while it lasts: the caller's picture, their words in a bubble, and *Hang up*.
+- The 📞, by default at the Pokémon tab's foot beside the 📷 and the 🎧, opens the contacts under the scene: Professor Oak and Mom, `/pokemon call oak` or `mom` calling from the terminal.
+- A call rings a moment, *Calling…*, then shows in the row where Oak tells his news, in its place while it lasts: the caller's picture, their words in a bubble, and *Hang up*; left untouched 10 minutes, it hangs up by itself, so a forgotten call covers Oak's news no longer.
 - Professor Oak and Mom are each free once every 6 hours, so a call before work and one at its end both go through. Under their button a line says when to try again by the part of the day, like *🕒 Try Mom in the evening* or *tomorrow morning*, never in hours.
 
 | Contact | Called when free | Called too soon |
@@ -719,13 +740,13 @@ Everything the README sums up, feature by feature, in full: each point one thing
   - Her parcel comes on the first call of the day: Oran or Pecha Berry, a Potion, now and then a Razz Berry, a Super Potion, or a Rare Candy. Cozy mode, which sets items aside, has none.
   - Now and then she reminds you to change your underwear every day.
 - **Small talk** takes about one call in four, for both: Oak's lab, his grandson, his poems; Mom's garden, the neighbor, Mr. Mime polishing the kitchen. Oak's topics stay a press away.
-- **Calls coming in** are rare, each rung by the session whose turn just ended, a 📳 in the corner and a toast:
+- **Calls coming in** are rare, each rung by the session whose turn just ended, a 📳 where the 📞 stands and a toast, none while a wild mon is out or a visit is on:
   - Oak is out in the field about one call in six, and calls back 20 to 60 minutes later;
   - Mom rings on your birthday, once a year, and deep in a night of work, between 1 and 4 at night after 10 turns since midnight, once a night;
   - *Answer* or the 📞 picks up, *Not now* lets it go, and unanswered it stops after 3 minutes;
   - while a call is on the line, or during Focus, a call coming in waits for a later turn's end, and a session no surface draws rings no one;
-  - in the terminal, or with the pane out of sight, the words come as a toast, one Cozy mode and quiet toasts let through;
-  - Mom's birthday call comes on the day itself, a 29 February one on 1 March in other years, whether events are on or off;
+  - in the terminal, with the pane out of sight, or while you are placing a call, the words come as a toast, one Cozy mode and quiet toasts let through, Oak's call back counted as his call once heard;
+  - Mom's birthday call comes on the day itself, a 29 February one on 1 March in other years, as the Ranch's cake does, whether events are on or off;
   - while a call rings, `/pokemon call` asks you to answer it first.
 - **Other contacts**, met through the story, each with their own picture in the call:
 
@@ -910,7 +931,7 @@ Everything the README sums up, feature by feature, in full: each point one thing
 - By night the moon shines on the pond in tonight's phase, the night owls now and then going to its shore to look at it.
 - Night darkens the meadow, fireflies over it, and dusk and dawn warm it.
 - A level reached throws confetti over it, and the thing it brought shines for a day.
-- Its 📷 button saves a photo of the meadow, as the scene's does, and once the Ranch is open a 🏡 beside the pane's 📞, 📷, and 🎧 opens its tab.
+- Its 📷 button saves a photo of the meadow, as the scene's does, and once the Ranch is open a 🏡 beside the pane's 🧪, 📞, 📷, and 🎧 opens its tab.
 - On the desktop its 📌 button puts the Ranch's mons on the band, in a row, while your mon is in the pane, just to look at and pet: its gifts come while its tab is open, though a pet there still makes a mon fonder of you and counts toward the level, and its time counts a quarter as fast.
 
 ### Research tasks
@@ -1334,11 +1355,15 @@ Your Trainer level and XP, and what each level opens
 
 ### `/pokemon oak`
 
-Professor Oak's notes: everything he told you, newest first; on the desktop the Journal shows them too
+Professor Oak's notes: everything he told you, newest first; on the desktop his Lab shows them all, and the Journal too
+
+### `/pokemon lab`
+
+Professor Oak's Lab, from Trainer Lv. 4: his tip of the day, his rating of your Pokédex with the next one, the research desk, and how full his quiz shelf is. On the desktop it also opens the Lab tab, with the picture of his lab, the shelf, and his notes. Cozy mode sets it aside.
 
 ### `/pokemon call [who]`
 
-Call Professor Oak (`oak`) for his most useful tip, or Mom (`mom`) for a chat about your day and, on the first call of the day, her parcel, each once every 6 hours; or one of the day's other contacts by name, like `bill` or `misty`, once a day. Alone it lists who can be called today, and one not around today says so. The 📞 at the Pokémon tab's foot does the same, from Trainer Lv. 3. What was said comes as the reply.
+Call Professor Oak (`oak`) for his most useful tip, or Mom (`mom`) for a chat about your day and, on the first call of the day, her parcel, each once every 6 hours; or one of the day's other contacts by name, like `bill` or `misty`, once a day. Alone it lists who can be called today, and one not around today says so. The 📞 button does the same, from Trainer Lv. 3. What was said comes as the reply.
 
 ### `/pokemon weather`
 
@@ -1632,7 +1657,7 @@ How big the mon grows at most on the desktop as the pane widens, medium by defau
     - a step taken back saves the sizes as shown, the changes in line with the Ranch's reads;
     - a catch that would grow one tells of a point to share instead, and By the Pokédex has them grow by themselves again, the points kept for next time.
 - Each level reached throws confetti in the session that reached it, and, told once across the sessions under `ranchLevelTold`, is toasted and written in the Journal, Professor Oak telling of Lv. 2 and 3 (`ranch2`, `ranch3`), Cozy mode too, confetti falls over the meadow for six seconds, in every session that has it out, and the thing the level brought twinkles a day long (`ranchNew`).
-- The 📷 in the tab's bottom corner, as the Pokémon tab's is, its words over it under the pointer, the tab as tall as its rows, saves the meadow as it's drawn, its ground and its mons, as a page among the scene's photos, captioned with the Ranch's level and the moment, and once the Ranch is open a 🏡 beside the pane's 📞, 📷, and 🎧 opens its tab.
+- The 📷 in the tab's bottom corner, as the Pokémon tab's is, its words over it under the pointer, the tab as tall as its rows, saves the meadow as it's drawn, its ground and its mons, as a page among the scene's photos, captioned with the Ranch's level and the moment, and once the Ranch is open a 🏡 beside the pane's 🧪, 📞, 📷, and 🎧 opens its tab.
 - Its 📌 button, beside the tab's title, puts the Ranch on the band (`ranchOnBand`, for every session; desktop only) while the mon on show is in the pane.
   - The band gives way to the scene once the mon is back there, is left as it is while the ranch is shut or the band too short for it, and what other plugins draw there is kept under it.
   - Its mons stand in a row, as the band is too short for the meadow, each as far along as it is across the meadow, the nearer over the ones behind.
@@ -1691,7 +1716,7 @@ Release a mon from your box. It starts over at its first level with fresh meters
 
 ### `/pokemon photo`
 
-Save a photo of the scene as it is drawn now, the mon with its foe or party and today's place, its buddies' rows under it, as a page under `~/.claude/pokemon-photos` named by the moment, with a caption, and open it in the browser; the 📷 beside the 🎧 at the Pokémon tab's foot does the same, Cozy mode too
+Save a photo of the scene as it is drawn now, the mon with its foe or party and today's place, its buddies' rows under it, as a page under `~/.claude/pokemon-photos` named by the moment, with a caption, and open it in the browser; the 📷 button, by default beside the 🎧 at the Pokémon tab's foot, does the same, Cozy mode too
 
 ### `/pokemon map`
 
@@ -1712,7 +1737,7 @@ Kanto's 25 places, a new one each day of work, the journey beginning at the firs
 ### `/pokemon focus 30`, `focus 60`, `focus 120`, `focus off`
 
 - Focus for that many minutes, in every session: no wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, told when it is over; your mon still grows with your work.
-- In Settings as radio buttons, and on the desktop a 🎧 in the Pokémon tab's bottom right corner, Cozy mode too, its words showing over it as you point at it, so it and the 📷 stay put, starts it for as long as last time, an hour at first, and while it lasts says the minutes left and stops it, the minutes left showing over it, so it stays put.
+- In Settings as radio buttons, and on the desktop a 🎧 in the Pokémon tab's bottom right corner by default, Cozy mode too, its words showing over it as you point at it, so it and the 📷 stay put, starts it for as long as last time, an hour at first, and while it lasts says the minutes left and stops it, the minutes left showing over it, so it stays put; moved to the top row, it carries them beside its icon.
 - While it lasts the pane keeps quiet: the top buttons as icons, and the Today strip only Today and its ▾, the day behind it
 
 ### `/pokemon bicycle on`, `/pokemon bicycle off`
@@ -1886,7 +1911,7 @@ Open the present an event brought. It waits wrapped in the event's colors, in a 
 - Once a day at most each, while Claude works and the scene is free, a friend's partner walks into columns of its own left of your mon, the strip growing on its left for it as it does for party mons, your mon keeping clear of it, hops with a heart a while, and walks out;
   - it comes, and the day's visit is claimed, only while the band draws the scene whole and has those columns, and goes at once should the strip lose them, as a band narrower than the pane it came in can, a quiet toast saying who came and leaving one of Pickup's berries or Potions, never a Rare Candy, in your Bag once it opens (Cozy mode too);
   - not during focus.
-- On the desktop the 💌 Friends tab along the pane's top does it all with buttons and fields: your code with 📋 Copy, a field to paste a friend's, your friends with 📣 Cheer and ✕, a field for what a friend sent, and Mystery Gift: today's box made, a note hidden in it, its line or code copied.
+- On the desktop the 💌 Friends tab, its button in the pane's corner by default, does it all with buttons and fields: your code with 📋 Copy, a field to paste a friend's, your friends with 📣 Cheer and ✕, a field for what a friend sent, and Mystery Gift: today's box made, a note hidden in it, its line or code copied.
 - Cozy mode sets the tab aside
 
 ### `/pokemon trade <mon>`, `/pokemon trade <mon> confirm`
@@ -1928,7 +1953,7 @@ Open the present an event brought. It waits wrapped in the event's colors, in a 
 
 - Your berry garden: three plots, each growing an Oran, Pecha, Razz, or Sitrus Berry from a sprout to a ripe bush, every tool call that works watering each plot (Oran and Pecha ripen in 400, Razz in 600, Sitrus in 1,000, so a busy day brings some 15 berries).
 - Ripe berries go to the bag, two or three a plot, and the next `/pokemon feed`, or the feed button, uses one, filling twice as much as a berry tossed from nowhere.
-- On the desktop it also opens the Garden tab, which the 🌱 Garden button along the top of the mon's pane opens too.
+- On the desktop it also opens the Garden tab, which the 🌱 Garden button in the corner of the mon's pane, by default, opens too.
 - Cozy mode sets it aside, the plots waiting as they were
 
 ### `/pokemon use <item> [mon]`
@@ -1940,7 +1965,7 @@ Open the present an event brought. It waits wrapped in the event's colors, in a 
 
 ### `/pokemon journal`
 
-- Set aside in Cozy mode, its button and Oak's 📜 Notes with it, though its entries are still kept for the other modes.
+- Set aside in Cozy mode, its button with it, though its entries are still kept for the other modes.
 - List the latest 20 entries of your journal by day: Eggs found and hatched, catches (shiny ones too), wild mons that showed up or fled, Bugs and Bugs fixed, every 10th level and a mon ready to evolve, evolutions, friendship passing into other words, Trainer Card unlocks, a refreshed wake, faints, runaways, and losses.
 - It keeps the latest 150, and a save from before it starts it with the first catch of each species in the Pokédex.
 - On the desktop it opens the Journal in a pane of its own too, a tab the 📓 Journal button along the top of the mon's pane opens too, counting the new entries: the entries by day with each mon's picture, a page at a time, and the count of new ones on its tab until you look.

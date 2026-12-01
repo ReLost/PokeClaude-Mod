@@ -6,6 +6,14 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.94.0',
+    items: [
+      "Professor Oak's Lab, a tab from Trainer Lv. 4 that the 🧪 at the pane's foot or a button in the Pokédex opens: Oak in his lab among his books, his PC, and the three Poké Balls, blinking now and then over a steaming mug, with his tip of the day, his latest rating of your Pokédex and the next one, the research desk, the shelf of his Who's that Pokémon? mons, and all his notes. 📜 Notes beside his buttons opens it, and /pokemon lab tells the tip, the rating, and the desk. Cozy mode sets it aside.",
+      "Settings has a Buttons section: each of the pane's buttons on the top row with its name, at most 10 there, or in the bottom corner as its icon with its marks short beside it, the corner wrapping onto more lines as it fills; the Ranch, the Lab, Friends, and the photo can be off, and ▲ and ▼ set their order along each. By default the Garden and Friends stand in the corner, the rest as they did.",
+      "Fixes from a check of the last three versions: a research ★ is told and rewarded once, also with two sessions open or a broken save; a call coming in while you dial comes as a toast, not lost; Mom's parcel comes once a day across sessions; a call left on the line hangs up after 10 minutes; calls wait while a wild mon is out; the shiny kind of the day stays all day; a 29 February birthday brings the Ranch's cake on 1 March, as Mom's call; Professor Oak leaves the Ranch as Cozy mode begins.",
+    ],
+  },
+  {
     version: '0.93.0',
     items: [
       "A 📞 at the pane's foot, and /pokemon call oak or mom: Professor Oak picks the most useful tip for you, a kind still to catch at today's place, the kind nearest its ★, your next Trainer level, or the next gym and the type to bring, with Another topic for the next; Mom talks of your day, the hours worked, your streak, a late night or a weekend, praises today's wins, asks after your mon, and sends a parcel on the first call of the day.",

@@ -8,7 +8,7 @@ import { S } from '../state.js'
 import { focusOn } from '../focus.js'
 import { busyTabRows } from './buttons.js'
 import { isOpen, levelWords, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
-import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, MAP_PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, panesChanged } from './panes.js'
+import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, LAB_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, MAP_PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, panesChanged } from './panes.js'
 import { DEX_OPENED, markSeen } from './tips.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { GYMS, tmItem } from '../gyms.js'
@@ -36,7 +36,12 @@ import { itemName, t } from '../i18n.js'
 const OAK = {
   2: { cozy: true, show: { key: 'open-dex', label: '📕 Open the Pokédex' }, says: 'Your Box and Pokédex are open! The Box keeps every mon you raise, and the Pokédex counts each kind you have seen and caught.' },
   3: { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'Your Trainer Card is ready, with Friends and the Gyms! The Card shows your records, your next goals, and the partner you pick, and a gym opens once a mon of yours is strong enough.' },
-  4: { says: "Eggs! Carry one as you work, and it hatches into a mon you haven't caught yet." },
+  // Level 4's Eggs, and the Lab with them in one word, as the levels before fill Oak's queue
+  4: {
+    show: { key: 'open-lab', label: '🧪 Open the Lab' },
+    says: "Eggs! Carry one as you work, and it hatches into a mon you haven't caught yet. And my Lab is open to you: my tip of the day, my rating of your Pokédex, the research desk, the shelf of my quiz mons, and my notes.",
+    term: "Eggs! Carry one as you work, and it hatches into a mon you haven't caught yet. And my Lab is open to you: /pokemon lab gives my tip of the day, my rating of your Pokédex, and the research desk.",
+  },
   5: { show: { key: 'open-bag', label: '🎒 Open the Bag' }, says: 'Your Bag is open! Items come from catches, Bugs, and presents, and key items come as you go.' },
   6: { show: { key: 'open-garden', label: '🌱 Open the Garden' }, says: 'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much.' },
   7: { show: { key: 'open-journal', label: '📓 Open the Journal' }, says: 'Your Journal is open! It has written down your days with your mons from the start, and sums each one up.' },
@@ -51,6 +56,18 @@ const OAK = {
     show: { key: 'open-gyms', label: '🏟 Open the Gyms' },
     says: "Challenge is yours now! The leaders you beat take rematches, once a day each, and the Battle Tower waits for a streak: both in the Gyms tab. And Nuzlocke waits in Settings, where a mon that faints is lost for good.",
     term: 'Challenge is yours now! /pokemon rematch takes on a leader you beat again, once a day each, /pokemon tower starts a Battle Tower streak, and /pokemon nuzlocke turns on Nuzlocke, where a mon that faints is lost for good.',
+  },
+  // The Lab and the phone, told once to a save past their level before they came
+  lab: {
+    show: { key: 'open-lab', label: '🧪 Open the Lab' },
+    says: 'Something new for a trainer at your level: my Lab is open to you! My tip of the day, my rating of your Pokédex, the research desk, the shelf of my quiz mons, and my notes.',
+    term: 'Something new for a trainer at your level: my Lab is open to you! /pokemon lab gives my tip of the day, my rating of your Pokédex, and the research desk.',
+  },
+  phone: {
+    cozy: true,
+    show: { key: 'phone', label: '📞 Open the phone' },
+    says: () => (S.cozy ? 'Something new for a trainer at your level: a phone! The 📞 button calls me or your mom.' : 'Something new for a trainer at your level: a phone! The 📞 button calls me or your mom, and the people you meet on your journey give you their numbers too.'),
+    term: () => (S.cozy ? 'Something new for a trainer at your level: a phone! /pokemon call oak or mom calls me or your mom.' : 'Something new for a trainer at your level: a phone! /pokemon call oak or mom calls me or your mom, and the people you meet on your journey give you their numbers too.'),
   },
   // The rematches and the Battle Tower, told once to a save at Lv. 10 before they came
   challenges: {
@@ -140,7 +157,7 @@ const UNLOCKS = {
     cozy: true,
     show: { key: 'phone', label: '📞 Open the phone' },
     // Cozy mode, which keeps Mom and him alone on it, hears of no one else
-    says: () => (S.cozy ? 'And a phone: the 📞 at the foot of the pane calls me or your mom.' : 'And a phone: the 📞 at the foot of the pane calls me or your mom, and the people you meet on your journey give you their numbers too.'),
+    says: () => (S.cozy ? 'And a phone: the 📞 button calls me or your mom.' : 'And a phone: the 📞 button calls me or your mom, and the people you meet on your journey give you their numbers too.'),
     term: () => (S.cozy ? 'And a phone: /pokemon call oak or mom calls me or your mom.' : 'And a phone: /pokemon call oak or mom calls me or your mom, and the people you meet on your journey give you their numbers too.'),
   },
   friends: { show: { key: 'open-friends', label: '💌 Open Friends' }, says: 'Friends are open too: swap codes with other trainers, and their partners drop by with a gift now and then.' },
@@ -178,7 +195,7 @@ const resolved = (entry) => {
   return { cozy, show: (typeof show === 'function' ? show() : show) ?? null, says: t(typeof says === 'function' ? says() : says) }
 }
 const oakOf = (news) => {
-  if (Number.isInteger(news) || news === 'travel' || news === 'moved' || news === 'challenges') return Object.hasOwn(OAK, news) ? resolved(OAK[news]) : null
+  if (Number.isInteger(news) || ['travel', 'moved', 'challenges', 'lab', 'phone'].includes(news)) return Object.hasOwn(OAK, news) ? resolved(OAK[news]) : null
   if (typeof news !== 'string') return null
   if (news.startsWith(LORE_NEWS)) return loreOf(news.slice(LORE_NEWS.length))
   if (news.startsWith('call:') || news.startsWith('rating:') || news.startsWith('journey:') || news.startsWith(AWAY_NEWS) || news.startsWith(LEVEL_YEAR_NEWS)) return reportNewsOf(news)
@@ -368,7 +385,7 @@ const OAK_NOTES_KEPT = 30
 export const oakNotesOf = (saved) => (Array.isArray(saved) ? saved.filter((n) => n && typeof n.at === 'number' && typeof n.text === 'string') : [])
 // A note's words for the session's surface
 export const noteWords = (note) => bySurface(note.text, typeof note.term === 'string' ? note.term : note.text)
-async function keepNote($, news) {
+export async function keepNote($, news) {
   const text = wordsFor('desktop', () => oakOf(news).says)
   const term = wordsFor('terminal', () => oakOf(news).says)
   const notes = oakNotesOf(await $.store.get('oakNotes'))
@@ -405,6 +422,7 @@ const INTROS = {
   [JOURNAL_PANE_ID]: 'Your Journal: your days with your mons, written down for you, each day summed up as it ends.',
   [FRIENDS_PANE_ID]: 'Friends: swap codes with friends, and their partner visits you. Send a thank-you or a cheer, and a Mystery box once your Bag opens.',
   [CARD_PANE_ID]: 'Your Trainer Card: your records, badges, ribbons, and medals, and under them your journey and next goals.',
+  [LAB_PANE_ID]: "Professor Oak's Lab: his tip of the day, his rating of your Pokédex, the research desk, the mons of his quiz, and his notes.",
   [MAP_PANE_ID]: 'Kanto: your journey moves on a place a day of work. Click a place for its mons and who waits there.',
   [SETTINGS_PANE_ID]: 'Settings: how the mod looks and plays. Anything here can be changed again any time.',
 }
@@ -416,11 +434,12 @@ const TERM_INTROS = {
   [BOX_PANE_ID]: 'Your Box: every mon you caught, hatched, or raised. /pokemon <mon> puts one on show.',
   [BAG_PANE_ID]: 'Your Bag: items from catches, Bugs, and presents. /pokemon use <item> uses one; key items come as you go.',
   [MAP_PANE_ID]: 'Kanto: your journey moves on a place a day of work, and 💬 marks who waits where.',
+  [LAB_PANE_ID]: "Professor Oak's Lab: his tip of the day, his rating of your Pokédex, and the research desk.",
 }
 // The tab each command's first reply tells of in a terminal, as its tab's first look does
 export const COMMAND_TABS = {
   dex: DEX_PANE_ID, box: BOX_PANE_ID, party: PARTY_PANE_ID, bag: BAG_PANE_ID, garden: GARDEN_PANE_ID, gyms: GYMS_PANE_ID,
-  journal: JOURNAL_PANE_ID, friend: FRIENDS_PANE_ID, card: CARD_PANE_ID, map: MAP_PANE_ID, settings: SETTINGS_PANE_ID,
+  journal: JOURNAL_PANE_ID, friend: FRIENDS_PANE_ID, card: CARD_PANE_ID, map: MAP_PANE_ID, settings: SETTINGS_PANE_ID, lab: LAB_PANE_ID,
 }
 
 // What a tab is for, while its first look waits in a save the guide started, or in this

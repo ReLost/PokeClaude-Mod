@@ -43,7 +43,7 @@ export const PL_CONTACTS = {
   'The mansion creaks at night. I tell myself it is only the Grimer.': 'Nocą rezydencja skrzypi. Powtarzam sobie, że to tylko Grimery.',
   '...I knew you would call. I also know you will hang up soon.': '...Wiedziałem, że zadzwonisz. Wiem też, że zaraz się rozłączysz.',
   'My mind sees a rare mon in your future. Or a sandwich. It is hazy.': 'Mój umysł widzi w Twojej przyszłości rzadkiego mona. Albo kanapkę. Obraz jest mglisty.',
-  'Psychic types fear only Bug and Ghost types... and the dark of a cold night.': 'Typy psychiczne boją się tylko robaczych i duchowych... i ciemności zimnej nocy.',
+  'Psychic types fear only Bug types... and the dark of a cold night.': 'Typy psychiczne boją się tylko robaczych... i ciemności zimnej nocy.',
   // The gym leaders
   'Training hard? Rock types teach patience: take the hits, then hit back.': 'Ciężko trenujesz? Typy kamienne uczą cierpliwości: przyjmij cios, potem oddaj.',
   'My brothers and sisters say hi. All nine of them.': 'Moje rodzeństwo Cię pozdrawia. Całe dziewięcioro.',
@@ -62,7 +62,7 @@ export const PL_CONTACTS = {
   'My daughter Janine trains hard. One day she will take my gym.': 'Moja córka Janine ciężko trenuje. Kiedyś przejmie moją salę.',
   'I knew you would call at this very moment.': 'Wiedziałam, że zadzwonisz właśnie w tej chwili.',
   'Psychic power grows with focus. Focus on your work, and so will your mons.': 'Moc psychiczna rośnie wraz ze skupieniem. Skup się na pracy, a Twoje mony też się skupią.',
-  'Bug and Ghost types trouble Psychic ones. But you knew that already.': 'Typy robacze i duchowe sprawiają kłopot psychicznym. Ale to już wiesz.',
+  'Bug types trouble Psychic ones. Ghosts cannot touch us. But you knew that already.': 'Typy robacze sprawiają kłopot psychicznym. Duchy nas nie dosięgną. Ale to już wiesz.',
   'Hah! Quiz time: which type melts Ice and burns Grass? Fire, of course!': 'Hah! Pytanie quizowe: który typ topi lód i pali trawę? Ognisty, oczywiście!',
   'My volcano is quiet today. Too quiet. Hah!': 'Mój wulkan jest dziś spokojny. Zbyt spokojny. Hah!',
   'Water puts out my fire. Keep that in mind, and keep your mons warm.': 'Woda gasi mój ogień. Pamiętaj o tym i dbaj, żeby Twoim monom było ciepło.',

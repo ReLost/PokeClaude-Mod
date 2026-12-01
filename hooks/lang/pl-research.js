@@ -163,6 +163,5 @@ export const PL_RESEARCH = {
   'Shiny {name}': '{name} shiny',
   '🔬 {n} kinds researched: {names}!': (v) => '🔬 Zbadano ' + v.n + ' ' + plural(v.n, 'gatunek', 'gatunki', 'gatunków') + ': ' + v.names + '!',
   '⭐ Every research task done for {n} kinds: {names}!': (v) => '⭐ Komplet zadań badawczych dla ' + v.n + ' ' + plural(v.n, 'gatunku', 'gatunków', 'gatunków') + ': ' + v.names + '!',
-  "🥚 Eggs, the first a gift, and 🔬 the Pokédex's research tasks": '🥚 Jajka, pierwsze w prezencie, i 🔬 zadania badawcze Pokédexu',
   'The research tasks': 'Zadania badawcze',
 }

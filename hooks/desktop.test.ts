@@ -160,7 +160,7 @@ test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settin
   await view.press({ key: 'fold-buttons', in: 'card' })
   expect(saved.paneButtons).toBe(true)
   const row = await clientIn(view, 'card')
-  expect(row.props.buttons.map((b) => b.label)).toEqual(['📕 Pokédex', '📦 Box', '👥 Party', '🎒 Bag', '🌱 Garden', '🏟 Gyms (!)', '📓 Journal', '💌 Friends', '🪪 Card', '⚙ Settings', '⌃'])
+  expect(row.props.buttons.map((b) => b.label)).toEqual(['📕 Pokédex', '📦 Box', '👥 Party', '🎒 Bag', '🏟 Gyms (!)', '📓 Journal', '🪪 Card', '⚙ Settings', '⌃'])
   // The band's button stands apart, on the row's left, the rest on its right
   const nodes = nodesOf(await view.drawn())
   const keyOf = (n) => n.key ?? propsOf(n).key
@@ -170,7 +170,7 @@ test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settin
   // A new entry while the Journal's tab isn't open counts on its button
   await run($, 'kill')
   await clock.advance(100)
-  expect((await clientIn(view, 'card')).props.buttons[6].label).toMatch(/^📓 Journal \(\d+\)$/)
+  expect((await clientIn(view, 'card')).props.buttons[5].label).toMatch(/^📓 Journal \(\d+\)$/)
   opened.length = 0
   closed.length = 0
   for (const key of ['open-dex', 'open-box', 'open-journal', 'open-settings']) await view.press({ key, in: 'card' })
@@ -180,7 +180,7 @@ test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settin
   expect(opened).toEqual(['pokedex', 'box', 'journal', 'settings'])
   // A tab open leaves its button out of the row
   await clock.advance(100)
-  expect((await clientIn(view, 'card')).props.buttons.map((b) => b.label)).toEqual(['👥 Party', '🎒 Bag', '🌱 Garden', '🏟 Gyms', '💌 Friends', '🪪 Card', '⌃'])
+  expect((await clientIn(view, 'card')).props.buttons.map((b) => b.label)).toEqual(['👥 Party', '🎒 Bag', '🏟 Gyms', '🪪 Card', '⌃'])
 })
 
 test('⇩ Band moves the mon to the band above the prompt, and the band\'s ⇧ Pane moves it back', async ($, on) => {

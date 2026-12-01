@@ -771,12 +771,11 @@ test('two picks pressed together in the creator are both kept, each saved before
   expect(saved.trainerLook).toMatchObject({ hair: 'ponytail', skin: 3 })
 })
 
-test("the Journal shows Professor Oak's notes among its entries, and under its Oak filter, which his 📜 Notes opens", async ($, on) => {
+test("the Journal shows Professor Oak's notes among its entries, and under its Oak filter", async ($, on) => {
   const { clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, oakNotes: [{ at: 0, kind: 'oak', text: 'Rain! It comes when a few commands fail close together.' }], oakNews: ['lore:bug'] })
-  const view = await mount($, 'pokemon', 'Pokémon', 110)
-  await clock.advance(1000)
-  await view.press({ key: 'oak-notes', in: 'oak' })
   const journal = await mount($, 'journal', 'Journal', 110)
+  await journal.press({ key: 'journal-filter-Oak', in: 'journal-filters' })
+  await clock.advance(1000)
   const shown = textOf(await journal.drawn())
   expect(shown).toContain('Rain! It comes when a few commands fail close together.')
   expect(shown).not.toContain('Caught a wild')

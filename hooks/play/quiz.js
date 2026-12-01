@@ -57,6 +57,20 @@ export function quizOf(week, dex) {
 
 const quizStateOf = (saved, week) => (saved && saved.week === week ? saved : { week })
 
+// Each week's mon once shown, guessed right or not, kept under quizShelf as { week, mon, right }
+// for the shelf in Professor Oak's Lab, once a week
+export const quizShelfOf = (saved) =>
+  Array.isArray(saved) ? saved.filter((q) => q && typeof q.week === 'string' && typeof q.mon === 'string' && Object.hasOwn(SPRITES, q.mon)).map((q) => ({ week: q.week, mon: q.mon, right: q.right === true })) : []
+// A week once on it, a right guess made meanwhile, as in another session, still marks it; a quiz
+// /pokemon quiz asked as a try-out stays off it
+async function shelve($, quiz, right) {
+  if (quiz.tried || typeof quiz.week !== 'string' || !Object.hasOwn(SPRITES, quiz.mon)) return
+  const shelf = quizShelfOf(await $.store.get('quizShelf'))
+  const kept = shelf.find((q) => q.week === quiz.week)
+  if (!kept) await $.store.set('quizShelf', [...shelf, { week: quiz.week, mon: quiz.mon, right }])
+  else if (right && !kept.right) await $.store.set('quizShelf', shelf.map((q) => (q === kept ? { ...q, right } : q)))
+}
+
 export async function weeklyQuiz($) {
   if (S.choosing || S.cozy || !isOpen('collection')) return
   const today = dayKey(S.nowMs)
@@ -64,9 +78,12 @@ export async function weeklyQuiz($) {
   // A guess not made by the next day, or by the week's end, is shown
   if (saved?.asked && saved.asked !== today && !saved.answered && !saved.revealed && (await claimed($, 'oakQuizClaim'))) {
     await $.store.set('oakQuiz', { ...saved, revealed: true })
+    await shelve($, saved, false)
     await dropQuizNews($)
     await oakTells($, QUIZ_ANSWER + saved.mon + ':missed')
   }
+  // A quiz answered or shown before the shelf kept them goes on it
+  if (saved?.asked && (saved.answered || saved.revealed)) await shelve($, saved, saved.answered === 'right')
   const week = weekOf(today)
   const quiz = quizStateOf(saved, week)
   if (quiz.asked) return
@@ -87,7 +104,7 @@ export async function quizCommand($) {
   const dex = await $.store.get('dex')
   const { mon, choices } = quizOf(week + '#' + S.tick, dex && typeof dex === 'object' ? dex : {})
   await dropQuizNews($)
-  await $.store.set('oakQuiz', { week, turns: quizTurn(week), mon, choices, asked: today })
+  await $.store.set('oakQuiz', { week, turns: quizTurn(week), mon, choices, asked: today, tried: true })
   await oakTells($, QUIZ + mon + ':' + choices.join(','))
   return { text: "Professor Oak asks Who's that Pokémon? now, in his row." }
 }
@@ -119,6 +136,7 @@ async function answerNow($, pick) {
   if (!named) return { text: t('Pick one of the names Professor Oak gave: {names}.', { names: saved.choices.map(displayName).join(', ') }) }
   const right = named === saved.mon
   await $.store.set('oakQuiz', { ...saved, answered: right ? 'right' : 'wrong' })
+  await shelve($, saved, right)
   await dropQuizNews($)
   await oakTells($, QUIZ_ANSWER + saved.mon + ':' + (right ? 'right' : 'wrong'))
   if (right) await giveOrOwe($, berryFor(saved.week), t("for Professor Oak's quiz"), true)

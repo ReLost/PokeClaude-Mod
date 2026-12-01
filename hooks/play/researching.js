@@ -16,7 +16,7 @@ import { t } from '../i18n.js'
 import { note } from './journaling.js'
 import { oakExplains } from './lore.js'
 import { DEX_PANE_ID, panesChanged, tabsChanged } from './panes.js'
-import { restoreMark, restoreSettled } from './saving.js'
+import { claimed, restoreMark, restoreSettled } from './saving.js'
 import { toast } from './toasts.js'
 import { giveBundle, giveOrOwe } from './bag.js'
 import { STONES } from '../items.js'
@@ -41,8 +41,10 @@ async function settleNow($, ending) {
   const mark = await restoreMark($)
   const facts = await researchFacts($)
   for (let tries = 0; tries < SETTLE_TRIES; tries++) {
-    const raw = await $.store.get('research')
-    const saved = researchFrom(raw)
+    const stored = await $.store.get('research')
+    // One of the wrong kind, or holding no kind's research, read as none yet
+    const saved = researchFrom(stored)
+    const raw = Object.keys(saved).length > 0 ? stored : null
     const best = withBest(withDue(dailyTrimmed(saved, dayKey(S.nowMs)), due), facts)
     // What reached its ★ or ⭐ since, told as the research shows, the first save's all at once,
     // quietly; while it doesn't show, it waits to be told
@@ -51,10 +53,12 @@ async function settleNow($, ending) {
     // and reward, so none is marked told with its reward cut short
     const next = (!raw || researchOn()) && !(ending && raw) ? withTold(best, fresh) : best
     countResearched(next)
-    if (raw && JSON.stringify(next) === JSON.stringify(saved)) return
+    if (raw && JSON.stringify(next) === JSON.stringify(saved)) return showResearch(saved)
     // A restore landed since: nothing written over it
     if (mark === null || mark !== (await restoreMark($))) return
-    if (JSON.stringify(await $.store.get('research')) !== JSON.stringify(raw)) continue
+    // Of two sessions saving at once, one: the other reads again what that one saved
+    const unchanged = async () => JSON.stringify(await $.store.get('research')) === JSON.stringify(stored)
+    if (!(await unchanged()) || !(await claimed($, 'researchClaim')) || !(await unchanged())) continue
     return saveResearch($, { raw, saved, next, fresh, ending })
   }
   // Saved over by others each time: what was seen waits for the next
@@ -62,13 +66,17 @@ async function settleNow($, ending) {
 }
 async function saveResearch($, { raw, saved, next, fresh, ending }) {
   await $.store.set('research', next)
-  // The Pokédex drawn again only as what it shows changed: a ★, a ⭐, or the mon opened
-  const shown = JSON.stringify([researchedKeys(next), perfectKeys(next), next[S.dexPicked] ?? null])
-  if (shown !== shownLast) tabsChanged([DEX_PANE_ID])
-  shownLast = shown
+  showResearch(next)
   if (raw && researchOn() && !ending) await tellResearch($, fresh, [toldCount(saved), toldCount(next)])
 }
+// The Pokédex drawn again only as what it shows changed, as saved here or by another session: a ★,
+// a ⭐, or the mon opened
 let shownLast = null
+function showResearch(research) {
+  const shown = JSON.stringify([researchedKeys(research), perfectKeys(research), research[S.dexPicked] ?? null])
+  if (shown !== shownLast) tabsChanged([DEX_PANE_ID])
+  shownLast = shown
+}
 // How many kinds are researched, as the Oval Charm asks, the panes drawn again as it comes or goes
 export function countResearched(research) {
   const count = researchedKeys(research).length

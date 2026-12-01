@@ -135,7 +135,7 @@ export function entryOf(saved) {
 export async function researchFacts($) {
   const dex = await $.store.get('dex')
   const evolved = await $.store.get('evolved')
-  return { dex: dex && typeof dex === 'object' ? dex : {}, evolved: evolved && typeof evolved === 'object' ? evolved : {}, records: S.stats, pals: palsOf(await $.store.get('ranchPals')) }
+  return { dex: dex && typeof dex === 'object' ? dex : {}, evolved: evolved && typeof evolved === 'object' ? evolved : {}, records: S.stats, pals: palsOf(await $.store.get('ranchPals')), shinyDay: await shinyKindToday($, dex) }
 }
 // The research as saved, the species of the Pokédex alone
 export const researchFrom = (saved) => Object.fromEntries(DEX.filter((key) => saved?.[key] && typeof saved[key] === 'object').map((key) => [key, entryOf(saved[key])]))
@@ -190,11 +190,11 @@ export const toldCount = (research) => DEX.filter((key) => (research[key]?.n?.to
 export const researchedKeys = (research) => DEX.filter((key) => research?.[key] && researchOf(key, research[key]).done)
 export const perfectKeys = (research) => DEX.filter((key) => research?.[key] && researchOf(key, research[key]).perfect)
 
-// What was seen since the research was last saved: { key, event }, with the day for an event
-// counted once a day, or the place for a catch's
+// What was seen since the research was last saved: { key, event, day }, the day it was seen, so one
+// counted once a day counts for that day though saved after midnight, or the place for a catch's
 export function researchSaw(name, event, more = {}) {
   const key = dexKey(name)
-  if (DEX.includes(key)) S.researchDue.push({ key, event, ...more })
+  if (DEX.includes(key)) S.researchDue.push({ key, event, day: dayKey(S.nowMs), ...more })
 }
 // A move used, by a mon of yours, a buddy, or a foe: its species' signature move counts
 export const sawMove = (name, move) => {
@@ -280,26 +280,36 @@ export function nearestTask(research) {
 // What a rank brings, by the kinds researched: from 25 the kinds nearest their ★ named in the
 // Pokédex, from 50 a wild kind of the day coming shiny twice as often, and from 100 a chain of catches
 // growing two a catch
-export const PERKS = { nearest: 25, shinyDay: 50, chain: 100 }
+const PERKS = { nearest: 25, shinyDay: 50, chain: 100 }
 export const hasPerk = (research, perk) => researchOn() && researchedKeys(research).length >= PERKS[perk]
-// The wild kind seen the day favors, the same in every session, or none with none seen
+// The wild kind seen the day favors, or none with none seen
 export function shinyOfDay(dex, day) {
   const seen = WILD.filter((key) => dex?.[key] && typeof dex[key] === 'object')
   let hash = 0
   for (const ch of day) hash = (hash * 31 + ch.codePointAt(0)) >>> 0
   return seen.length > 0 ? seen[hash % seen.length] : null
 }
+// The day's own, the same all day in every session: picked from the kinds seen by the first to ask
+// that day, and kept under shinyDay, so a kind seen later in the day doesn't move it
+export async function shinyKindToday($, dex) {
+  const day = dayKey(S.nowMs)
+  const kept = await $.store.get('shinyDay')
+  if (kept?.day === day && (kept.key === null || WILD.includes(kept.key))) return kept.key
+  const key = shinyOfDay(dex, day)
+  await $.store.set('shinyDay', { day, key })
+  return key
+}
 const NEAREST_SHOWN = 3
 // The kinds seen still short of their ★ with points, most points first, count of them at most
 export const nearestToStar = (research, facts, count) => DEX.filter((key) => facts.dex[key]).map((key) => researchOf(key, research[key], facts)).filter((r) => !r.done && r.points > 0).toSorted((a, b) => b.points - a.points).slice(0, count)
 // The research's lines under the Pokédex's goals: its count as a bar, and the rank's perks
-export function researchGoals(research, facts, day) {
+export function researchGoals(research, facts) {
   const done = researchedKeys(research).length
   const filled = Math.round((done / DEX.length) * BAR)
   const lines = ['🔬 ' + '█'.repeat(filled) + '░'.repeat(BAR - filled) + ' ' + t('{n} of {total} researched', { n: done, total: DEX.length })]
   const nearest = hasPerk(research, 'nearest') ? nearestToStar(research, facts, NEAREST_SHOWN) : []
   if (nearest.length > 0) lines.push(t('Nearest to ★: {list}.', { list: nearest.map((r) => displayName(r.key) + ' ' + r.level + '/' + RESEARCHED_AT).join(', ') }))
-  const shiny = hasPerk(research, 'shinyDay') ? shinyOfDay(facts.dex, day) : null
+  const shiny = hasPerk(research, 'shinyDay') ? facts.shinyDay : null
   if (shiny) lines.push(t('✨ Professor Oak says shiny {name} are about today: they come twice as often.', { name: displayName(shiny) }))
   return lines
 }
@@ -349,7 +359,7 @@ export function researchHead(research) {
 }
 // The more rolls at a shiny of a species its research brings, as Legends: Arceus gives them: one
 // once researched, three with every tier reached
-export const RESEARCH_ROLLS = { done: 1, perfect: 3 }
+const RESEARCH_ROLLS = { done: 1, perfect: 3 }
 export function researchRolls(research, key) {
   if (!researchOn()) return 0
   const { done, perfect } = researchOf(key, research?.[key])
@@ -358,7 +368,7 @@ export function researchRolls(research, key) {
 // The rolls a wild mon of a kind gets from the research as last saved
 export async function researchRollsOf($, key) {
   const research = researchFrom(await $.store.get('research'))
-  const day = hasPerk(research, 'shinyDay') && shinyOfDay(await $.store.get('dex'), dayKey(S.nowMs)) === key ? 1 : 0
+  const day = hasPerk(research, 'shinyDay') && (await shinyKindToday($, await $.store.get('dex'))) === key ? 1 : 0
   return researchRolls(research, key) + day
 }
 // Whether a wild mon comes shiny: a special one coming of itself, never shiny of its own, by its

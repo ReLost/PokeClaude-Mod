@@ -23,7 +23,7 @@ import { gardenBerryIn, gardenOn, harvestGarden, plantBerry } from './garden.js'
 import { copySent } from './trading.js'
 import { chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, nextWelcomeStep, pickWelcomeMon, prevWelcomeStep, pressBirthday, tapForSecret, turnWelcomePage } from './onboarding.js'
 import {
-  BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, FRIENDS_PANE_ID, openFriendsPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, journalTitle, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID, tabsChanged,
+  BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, FRIENDS_PANE_ID, openFriendsPane, LAB_PANE_ID, openLabPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID, tabsChanged,
 } from './panes.js'
 import { debugTap, pokemonCommand } from './pokemon.js'
 import { cozyAside } from '../modes.js'
@@ -42,7 +42,7 @@ import { introSeen, oakAllDone, oakDone, todayOpenOf, todayUnfolded } from './gu
 import { DEX_ORDERS, DEX_SHOWS } from '../pokedex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
-import { openMapPane, openNewsPane, openRanchPane } from './panes.js'
+import { journalMark, openMapPane, openNewsPane, openRanchPane, RANCH_PANE_ID } from './panes.js'
 import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
 import { travelCommand } from './routing.js'
 import { ROUTES } from '../routes.js'
@@ -50,7 +50,9 @@ import { inParty } from '../team.js'
 import { typesOf } from '../team.js'
 import { TM_ITEMS } from '../gyms.js'
 import { photoCommand } from './photo.js'
-import { phoneIsNew, pressPhone } from './calling.js'
+import { phoneOpen, PHONE_OPTION, pressPhone } from './calling.js'
+import { BUTTON_PLACES, buttonOrder, buttonPlacesOf, placeOf, setPlace, swapButtons, TOP_MOST } from '../buttonplaces.js'
+import { ranchOpen } from '../ranch.js'
 import { ownCode, removeFriendKeyed } from './friending.js'
 import { friendKey, friendsOf } from '../friends.js'
 import { giftCodeToSend, giftLine } from './gifting.js'
@@ -89,11 +91,10 @@ export const FRAME_ROWS = 2
 // The Focus button in the pane's bottom right corner, a 🎧 alone, dim while focus is off, its
 // words, focusTip's, shown over it by the pane under the pointer, so it and the 📷 stay put:
 // off, it starts focus for as long as last time; on, it says the minutes left and stops it
-// The photo button beside it, a 📷 alone, its words over the corner under the pointer, as the
-// 🎧's are, so no button beside it moves
-export const photoButton = (elements) => buttonsClient(elements, 'photo', [{ key: 'photo', label: '📷', dimColor: true }], null, 'corner-photo')
-// The phone, 📳 while a call comes in, framed in gold till first pressed
-export const phoneButton = (elements) => buttonsClient(elements, 'phone', [{ key: 'phone', label: S.call?.ring ? '📳' : '📞', dimColor: !S.call?.ring && !phoneIsNew(), ...(phoneIsNew() ? { frame: FRAME_GOLD } : {}) }], null, 'corner-phone')
+// Professor Oak's Lab, framed in gold till its tab first opens; Cozy mode sets it aside
+export const LAB_OPTION = tabOption(LAB_PANE_ID)
+export const labOpen = () => isOpen('lab') && !S.cozy
+export const labIsNew = () => labOpen() && isNewOption(LAB_OPTION)
 
 // The mark of the sessions open, 🔗 and how many, dim, their projects named after it under the
 // pointer, the bottom left corner leaving room for them to the right
@@ -239,18 +240,72 @@ const TAB_OF = {
   'open-friends': FRIENDS_PANE_ID,
 }
 
-// The option a tab's button is, one a Trainer level opens, or null for Settings, always there
-const optionOf = (b) => (TAB_OF[b.key] && b.key !== 'open-settings' ? tabOption(TAB_OF[b.key]) : null)
-// The tabs' buttons a Trainer level opens shown now, as new options
-export function tabOptions() {
-  return tabButtons().map(optionOf).filter(Boolean)
+// A leader waiting for your challenge, or a Tower run on, marks the Gyms button
+const gymsMarked = () => challengeReady() || challengeWaits()
+// Each of the pane's buttons by its key in buttonplaces.js: whether it shows now, the key its press
+// posts, its icon, its name, and the marks after its name on the top row and short beside its icon
+// in the corner. Cozy mode sets aside the Party, the Bag, the Gyms, the Journal, Friends, the Card,
+// and the Lab, as it does what they open.
+const PANE_BUTTONS = {
+  dex: { shown: () => isOpen('collection'), press: 'open-dex', icon: '📕', label: 'Pokédex' },
+  box: { shown: () => isOpen('collection'), press: 'open-box', icon: '📦', label: 'Box', mark: () => boxReady(), short: () => boxReady().replaceAll(' ', '') },
+  party: { shown: () => isOpen('collection') && !S.cozy, press: 'open-party', icon: '👥', label: 'Party' },
+  bag: { shown: () => !S.cozy && isOpen('bag'), press: 'open-bag', icon: '🎒', label: 'Bag' },
+  garden: { shown: () => gardenOn(), press: 'open-garden', icon: '🌱', label: 'Garden' },
+  gyms: { shown: () => !S.cozy && isOpen('gyms'), press: 'open-gyms', icon: '🏟', label: 'Gyms', mark: () => (gymsMarked() ? ' (!)' : ''), short: () => (gymsMarked() ? '!' : '') },
+  journal: { shown: () => !S.cozy && isOpen('journal'), press: 'open-journal', icon: '📓', label: 'Journal', mark: journalMark, short: () => (S.journalUnread > 0 ? String(S.journalUnread) : '') },
+  friends: { shown: () => !S.cozy && isOpen('card'), press: 'open-friends', icon: '💌', label: 'Friends' },
+  card: { shown: () => !S.cozy && isOpen('card'), press: 'open-card', icon: '🪪', label: 'Card' },
+  // A new version waiting to be installed marks Settings, where its button is
+  settings: { shown: () => true, press: 'open-settings', icon: '⚙', label: 'Settings', mark: () => (updateFlagged() ? ' (!)' : ''), short: () => (updateFlagged() ? '!' : '') },
+  ranch: { shown: () => ranchOpen(), press: 'open-ranch', icon: '🏡', label: 'Ranch' },
+  lab: { shown: () => labOpen(), press: 'open-lab', icon: '🧪', label: 'Lab' },
+  // 📳 while a call comes in
+  phone: { shown: () => phoneOpen(), press: 'phone', icon: () => (S.call?.ring ? '📳' : '📞'), label: 'Phone' },
+  photo: { shown: () => true, press: 'photo', icon: '📷', label: 'Photo' },
+  // On, its minutes left marked, kept beside its icon as the top row goes to icons while it's on
+  focus: { shown: () => true, press: () => (focusOn() ? 'focus-stop' : 'focus-start'), icon: '🎧', label: 'Focus', mark: () => (focusOn() ? ' (' + focusLeft() + ' min)' : '') },
 }
-// A tab new since a level opened it, its button never pressed, stands in a gold frame
-const framedIfNew = (b) => (optionOf(b) && isNewOption(optionOf(b)) ? { ...b, frame: FRAME_GOLD } : b)
+const valueOf = (v) => (typeof v === 'function' ? v() : v)
+export const buttonShown = (key) => PANE_BUTTONS[key].shown()
+export const buttonLabel = (key) => t(PANE_BUTTONS[key].label)
+export const buttonName = (key) => buttonLabel(key) + valueOf(PANE_BUTTONS[key].mark ?? '')
+export const buttonIcon = (key) => valueOf(PANE_BUTTONS[key].icon)
+const pressOf = (key) => valueOf(PANE_BUTTONS[key].press)
+// The option a button is, framing it in gold while new: a tab's that a Trainer level opens, the
+// Lab's, and the phone's; none for Settings, always there, nor the rest
+const optionOfKey = (key) => (key === 'phone' ? PHONE_OPTION : key === 'lab' ? LAB_OPTION : key !== 'settings' && TAB_OF[pressOf(key)] ? tabOption(TAB_OF[pressOf(key)]) : null)
+export const buttonIsNew = (key) => optionOfKey(key) !== null && buttonShown(key) && isNewOption(optionOfKey(key))
+// The buttons shown now as placed, in their order: TOP_MOST of those on the top row, Settings, the
+// way in to this, never among those cut, and the corner's, those placed there and any the top row
+// had no room for
+export function placedButtons() {
+  const shown = buttonOrder().filter(buttonShown)
+  const placed = shown.filter((key) => placeOf(key) === 'top')
+  const cut = placed.filter((key) => key !== 'settings').slice(TOP_MOST - (placed.includes('settings') ? 1 : 0))
+  const top = placed.filter((key) => !cut.includes(key))
+  return { top, corner: shown.filter((key) => placeOf(key) !== 'off' && !top.includes(key)) }
+}
+// Whether the top row holds all it may
+export const topRowFull = () => placedButtons().top.length >= TOP_MOST
+// A button in the corner: its icon, its marks short beside it, dim but while new or ringing,
+// framed in gold while new, its name told over the corner under the pointer; the 🎧 its own
+const CORNER_CLIENTS = { ranch: 'ranch-corner', lab: 'lab-corner', phone: 'phone', photo: 'photo' }
+export const cornerLabel = (key) => buttonIcon(key) + valueOf(PANE_BUTTONS[key].short ?? '')
+export function cornerButton(elements, key) {
+  if (key === 'focus') return focusButton(elements)
+  const fresh = buttonIsNew(key)
+  const ringing = key === 'phone' && Boolean(S.call?.ring)
+  return buttonsClient(elements, CORNER_CLIENTS[key] ?? 'corner-' + key, [{ key: pressOf(key), label: cornerLabel(key), dimColor: !fresh && !ringing, ...(fresh ? { frame: FRAME_GOLD } : {}) }], null, 'corner-' + key)
+}
+// The tabs' buttons a Trainer level opens shown now, wherever they stand, as new options
+export function tabOptions() {
+  return BUTTON_PLACES.map(([key]) => key).filter((key) => buttonShown(key) && key !== 'settings' && TAB_OF[pressOf(key)]).map(optionOfKey)
+}
+// The tab each top-row button opens, the Lab's and the Ranch's with the rest's
+const PANE_OF = { ...TAB_OF, 'open-lab': LAB_PANE_ID, 'open-ranch': RANCH_PANE_ID }
 export function paneButtons() {
-  const shown = tabButtons()
-    .filter((b) => !S.openTabs.has(TAB_OF[b.key]))
-    .map(framedIfNew)
+  const shown = tabButtons().filter((b) => !S.openTabs.has(PANE_OF[b.key]))
   // The names wrap onto a second line first, and only past that go as icons, as they do while
   // focus keeps the pane quiet; an icon names its tab as you point at it
   if (!focusOn() && rowLines(shown) <= TOP_ROW_LINES) return shown
@@ -270,23 +325,10 @@ function boxReady() {
   boxReadyKept = { at: S.nowMs, mon: S.mon, words: ready > 0 ? ' ✨ ' + ready : '' }
   return boxReadyKept.words
 }
+// The top row's buttons as placed, each its icon and name, a new one framed in gold, and the fold
 function tabButtons() {
-  return [
-    ...(isOpen('collection') ? [{ key: 'open-dex', label: '📕 ' + t('Pokédex'), plain: true }, { key: 'open-box', label: '📦 ' + t('Box') + boxReady(), plain: true }] : []),
-    ...(isOpen('collection') && !S.cozy ? [{ key: 'open-party', label: '👥 ' + t('Party'), plain: true }] : []),
-    ...(S.cozy || !isOpen('bag') ? [] : [{ key: 'open-bag', label: '🎒 ' + t('Bag'), plain: true }]),
-    ...(gardenOn() ? [{ key: 'open-garden', label: '🌱 ' + t('Garden'), plain: true }] : []),
-    // A leader waiting for your challenge, or a Tower run on, marks the Gyms button
-    ...(!S.cozy && isOpen('gyms') ? [{ key: 'open-gyms', label: '🏟 ' + t('Gyms') + (challengeReady() || challengeWaits() ? ' (!)' : ''), plain: true }] : []),
-    // Cozy mode sets the Journal aside, as it does the reading and the counting that ask for you
-    ...(S.cozy || !isOpen('journal') ? [] : [{ key: 'open-journal', label: '📓 ' + journalTitle(), plain: true }]),
-    // Friends, the Card, and Settings at the right end, before the fold
-    ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-friends', label: '💌 ' + t('Friends'), plain: true }]),
-    ...(S.cozy || !isOpen('card') ? [] : [{ key: 'open-card', label: '🪪 ' + t('Card'), plain: true }]),
-    // A new version waiting to be installed marks Settings, where its button is
-    { key: 'open-settings', label: '⚙ ' + t('Settings') + (updateFlagged() ? ' (!)' : ''), plain: true },
-    { key: 'fold-buttons', label: '⌃', plain: true },
-  ]
+  const button = (key) => ({ key: pressOf(key), label: buttonIcon(key) + ' ' + buttonName(key), plain: true, ...(buttonIsNew(key) ? { frame: FRAME_GOLD } : {}) })
+  return [...placedButtons().top.map(button), { key: 'fold-buttons', label: '⌃', plain: true }]
 }
 
 const TOP_ROW_LINES = 2
@@ -365,6 +407,7 @@ async function openTab($, key) {
   else if (key === 'open-gyms') await openGymsPane($, true)
   else if (key === 'open-party') await openPartyPane($, true)
   else if (key === 'open-friends') await openFriendsPane($, true)
+  else if (key === 'open-lab') await openLabPane($, true)
   else if (key === 'open-journal') await openJournalPane($, true)
   else if (key === 'open-settings') await openSettingsPane($, true)
   else return false
@@ -568,6 +611,24 @@ export async function pressButton($, key) {
   // A setting's button runs its option as typed, and says what it did
   // A setting's choice already on, pressed again, changes nothing
   if (key.startsWith('setting-now:')) return
+  if (key.startsWith('place:')) {
+    const [name, place] = key.slice('place:'.length).split(' ')
+    const full = place === 'top' && topRowFull() && !placedButtons().top.includes(name)
+    if (buttonPlacesOf({ [name]: place })[name] === place && place !== placeOf(name) && !full) await setPlace($, name, place)
+    panesChanged()
+    $.ui.invalidate('ui.render')
+    return
+  }
+  // Two buttons trading places in the order, as ▲ and ▼ ask
+  if (key.startsWith('order:')) {
+    const [name, other] = key.slice('order:'.length).split(' ')
+    const top = placedButtons().top
+    const cornered = [name, other].filter((k) => placeOf(k) === 'top' && !top.includes(k))
+    if (name !== other && BUTTON_PLACES.some(([k]) => k === name) && BUTTON_PLACES.some(([k]) => k === other)) await swapButtons($, [name, other], cornered)
+    panesChanged()
+    $.ui.invalidate('ui.render')
+    return
+  }
   if (key.startsWith('setting-to:')) {
     const [name, side] = key.slice('setting-to:'.length).split(' ')
     if (settingNow(name) !== side) replyToast($, (await pokemonCommand($, { args: name })).text)
@@ -722,11 +783,9 @@ async function pressTravel($, key) {
 // Professor Oak's buttons, his news done with and the tab it's about opened, and a tab's
 // first look's Got it
 async function pressGuide($, key) {
+  // His notes, in his Lab
   if (key === 'oak-notes') {
-    S.journalFilter = 'Oak'
-    S.journalPage = 0
-    tabsChanged([JOURNAL_PANE_ID])
-    await openJournalPane($, true)
+    await openLabPane($, true)
   } else if (key.startsWith('oak-quiz:')) {
     replyToast($, (await answerQuiz($, key.slice('oak-quiz:'.length))).text)
     $.ui.invalidate('ui.render')

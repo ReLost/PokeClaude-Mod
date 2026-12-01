@@ -22,6 +22,7 @@ import { favoriteBerryOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isOpen, shutReply } from '../trainerlevel.js'
+import { labDataHeld, labData, labScreen, labText } from './labpane.js'
 import { RANCH_SPECIES, ranchOpen } from '../ranch.js'
 import { ranchPerks } from '../ranchlevel.js'
 import { introOf, oakNotesOf, roomUnderIntro } from './guide.js'
@@ -36,7 +37,8 @@ import { favoriteOf, newSpecies, yearLines, yearText, yearTitle, yearView } from
 import { bagScreen } from './bagpane.js'
 import { tradesSent } from './trading.js'
 import { daysLeft, releasedLevel, releasedOf } from './releasing.js'
-import { buttonsClient, fieldClient, withBusyLine, FRAME_GOLD, FRAME_GREY, radioButtons } from './buttons.js'
+import { buttonsClient, fieldClient, withBusyLine, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, labIsNew, LAB_OPTION, radioButtons } from './buttons.js'
+import { seeOptions } from './newoptions.js'
 import { friendsScreen } from './friendspane.js'
 import { lookScreen } from './lookscreen.js'
 import { ownCode } from './friending.js'
@@ -47,7 +49,7 @@ import { clientKey, clientsDown } from '../clients.js'
 import { logOnce } from './errors.js'
 import {
   BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, debugCorner, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
-  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, withGlint, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
+  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, LAB_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, withGlint, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
 } from './panes.js'
 import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nextGymLine, onShowLine } from './gyms.js'
 import { isChampion, loadLeague, nextMember, teamFixes, teamRows } from './league.js'
@@ -316,6 +318,8 @@ async function cardSave($) {
 // By habitat, the header's row, its scenery's two, the gap under them, and the frame's top and
 // bottom rows; and the frame's two sides, beside the grid
 const HABITAT_ROWS = 6
+// The Pokédex's button to the Lab, framed, and the gap under it
+const DEX_LAB_ROWS = 1 + FRAME_ROWS + 1
 const HABITAT_FRAME_COLUMNS = 2
 const BANNER_SPARE_COLUMNS = 4
 // A habitat's scenery, a strip two lines tall across the tab, as the band's scenery draws a place,
@@ -535,7 +539,9 @@ export function registerTabs(on) {
     // The order radio row over the grid, and by habitat its header with its scenery under it, the
     // gap under them, and the grid framed in the habitat's color
     const byHabitat = S.dexOrder === 'habitat'
-    const grid = dexGrid(e.props.bodyColumns - (byHabitat ? HABITAT_FRAME_COLUMNS : 0), roomUnderIntro(e) - 2 - (byHabitat ? HABITAT_ROWS : 0))
+    // The Lab's button under the goals, framed, and the gap under it, while the Lab is open
+    const lab = isOpen('lab') && !S.cozy
+    const grid = dexGrid(e.props.bodyColumns - (byHabitat ? HABITAT_FRAME_COLUMNS : 0), roomUnderIntro(e) - 2 - (byHabitat ? HABITAT_ROWS : 0) - (lab ? DEX_LAB_ROWS : 0))
     const page = await dexPaneProps($, pageFit(grid))
     const picked = page.entries.find((m) => m.key === S.dexPicked)
     const rows = page.entries.length > 0
@@ -571,6 +577,8 @@ export function registerTabs(on) {
         Text({ children: [page.head] }),
         ...diploma,
         ...page.goals.map((line) => Text({ dimColor: true, children: [line] })),
+        // Professor Oak's Lab, his rating and research desk with it, which Cozy mode sets aside
+        ...(lab ? [buttonsClient(elements, 'dex-lab', [{ key: 'open-lab', label: '🧪 ' + t("Professor Oak's Lab"), frame: FRAME_GREY }])] : []),
         shows,
         orders,
         ...habitat,
@@ -604,6 +612,21 @@ export function registerTabs(on) {
     const thanks = Boolean(await thanksLine($))
     const data = { code: await ownCode($), friends: friendsOf(await $.store.get('friends')), bonds: bondsOf(await $.store.get('bonds')), giftOpen: isOpen('bag'), gift, thanks, noteTyped: S.noteTyped }
     return holdTab(elements, e, friendsScreen(elements, { ...data, columns: e.props.bodyColumns }))
+  })
+
+  // Professor Oak's Lab, opened at Trainer Lv. 4; Cozy mode sets it aside
+  on('ui.render', { component: 'Pane', requestId: LAB_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
+    const elements = $.ui.resolve(e)
+    if (S.cozy) return elements.Text({ children: [cozyAside("Professor Oak's Lab", 'is').text] })
+    if (!isOpen('lab')) return elements.Text({ children: [shutReply('lab').text] })
+    if (e.surface !== 'desktop') return elements.Text({ children: [labText(await labData($))] })
+    // Drawn on the desktop, as one it kept open opens with no press, the 🧪's gold frame goes
+    if (labIsNew()) await seeOptions($, [LAB_OPTION])
+    S.labDrawnAt = S.tick
+    const held = heldPane(e)
+    if (held) return held
+    return holdTab(elements, e, labScreen(elements, await labDataHeld($), S.labFrames, e.props.bodyColumns - 2))
   })
 
   // The Trainer Card, simple, from the save as it stands; Cozy mode sets the card aside

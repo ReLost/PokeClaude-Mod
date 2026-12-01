@@ -252,12 +252,6 @@ export function ranchPhoto($) {
   return savePhoto($, [shot], ['🏡 ' + t('The Ranch') + ', Lv. ' + ranchLevel()])
 }
 
-// The 🏡 by the pane's 📷 and 🎧, once the Ranch is open, opening its tab
-export function ranchCornerButton(elements) {
-  if (!isOpen('collection') || !ranchOpen()) return []
-  return [buttonsClient(elements, 'ranch-corner', [{ key: 'open-ranch', label: '🏡', dimColor: true }], null, 'corner-ranch')]
-}
-
 // What happened on the ranch, kept a while under ranchDigest for its tab to tell once looked at
 // again: the points it earned, the berries eaten, the items found, the Eggs, the kinds new to it
 const LOOKED_AWAY_TICKS = 30000 / TICK_MS

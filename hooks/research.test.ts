@@ -17,7 +17,7 @@ import { fedOwed, startAttack } from './motion.js'
 import { BERRIES } from './art.js'
 import { mount, startedWith, textOf } from '../tests/desktop.ts'
 import { S } from './state.js'
-import { DEX } from './dex.js'
+import { DEX, WILD } from './dex.js'
 import { xpAt } from './levels.js'
 import { MOVES, movesOf, SIGNATURE_MOVES, signatureOf } from './moves.js'
 import { PL } from './lang/pl.js'
@@ -38,7 +38,7 @@ import { loreOf } from './play/lore.js'
 import { stepDexMove } from './play/dexmove.js'
 import { eggStep } from './play/hatching.js'
 import { trainerSvg } from './trainer-art.js'
-import { dailyTrimmed, researchFacts, researchOrder, RESEARCH_MILESTONES, RESEARCH_RANKS, RESEARCH_XP, RESEARCHED_AT, researchRolls, researchRollsOf, researchShiny, shinyRoll, shinyWay, nearestTask, researchGoals, shinyOfDay, hasPerk, entryOf, perfectKeys, rankOf, researchedKeys, researchHead, researchLines, researchMark, researchOf, researchSaw, researchSummary, sawMove, taskLine, tasksOf, typeTaskOf, withBest, withDue } from './research.js'
+import { dailyTrimmed, researchFacts, researchOrder, RESEARCH_MILESTONES, RESEARCH_RANKS, RESEARCH_XP, RESEARCHED_AT, researchRolls, researchRollsOf, researchShiny, shinyRoll, shinyWay, nearestTask, researchGoals, shinyKindToday, shinyOfDay, hasPerk, entryOf, perfectKeys, rankOf, researchedKeys, researchHead, researchLines, researchMark, researchOf, researchSaw, researchSummary, sawMove, taskLine, tasksOf, typeTaskOf, withBest, withDue } from './research.js'
 
 // Each species' research tasks, as Legends: Arceus has them: what applies to which, how each
 // counts and is kept at its best, the points and the ★, what the game sees for them, and where
@@ -249,7 +249,7 @@ test("what the game sees is kept for the research: a kind's signature move by an
   expect(due()).toEqual(['pikachu:move', 'nidoran_male:mate'])
   fresh({ nowMs: new Date(2026, 10, 20, 23).getTime(), rainUntil: 100, tick: 5 })
   sawCaught('pidgey', 'Route 1')
-  expect(S.researchDue).toEqual([{ key: 'pidgey', event: 'night' }, { key: 'pidgey', event: 'rain' }, { key: 'pidgey', event: 'place', place: 'Route 1' }])
+  expect(S.researchDue).toEqual([{ key: 'pidgey', event: 'night', day: '2026-11-20' }, { key: 'pidgey', event: 'rain', day: '2026-11-20' }, { key: 'pidgey', event: 'place', day: '2026-11-20', place: 'Route 1' }])
   fresh({ nowMs: new Date(2026, 10, 20, 21).getTime(), rainUntil: 100, tick: 100 })
   sawCaught('pidgey', null)
   expect(S.researchDue).toEqual([])
@@ -305,6 +305,18 @@ test('every word of the research has its Polish', () => {
 
 // A mon researched: seen, caught ten times, petted 30 times, and the like, past fifteen points
 const DONE = { n: { seen: 1, caught: 10, pet: 30, berry: 15, level: 50, days: 30, win: 15 } }
+
+test('a research key of the wrong kind is read as none yet, its first save as quiet as a new one', async () => {
+  for (const wrong of ['garbage', 7, [], { a: 1 }]) {
+    fresh({ stats: { pidgeotto: { xp: xpAt(30), together: { days: 12 } }, pidgey: { xp: xpAt(30), together: { days: 12 } } } })
+    const { $, data, toasts } = store({ research: wrong, dex: { pidgey: { seen: 1, caught: 1, catches: 3, shiny: true }, pidgeotto: { seen: 2, caught: 2 } }, evolved: { pidgey: 'pidgeotto' } })
+    for (const event of ['pet', 'pet', 'pet', 'pet', 'pet', 'berry', 'win', 'move', 'perch', 'ranch', 'night', 'rain']) researchSaw('pidgey', event)
+    await settleResearch($)
+    await settled()
+    expect(toasts).toEqual([])
+    expect(data.get('research').pidgey.n.pet).toBe(5)
+  }
+})
 
 test('the first save of the research reads what the save knows, telling none of it; what is seen after is added, a kind researched told once, and ten of them by Professor Oak', async () => {
   fresh({ stats: { pidgeotto: { xp: xpAt(30), together: { days: 12 } }, pidgey: { xp: xpAt(30), together: { days: 12 } } } })
@@ -875,8 +887,8 @@ test("the ranks' perks: the kinds nearest ★ named from 25, a wild kind of the 
   fresh()
   const facts = { dex: { mew: { seen: 1 }, pidgey: { seen: 1 }, rattata: { seen: 1 } }, evolved: {}, records: {} }
   const short = { mew: { n: { pet: 30 } } }
-  expect(researchGoals({ ...done(24), ...short }, facts, '2026-11-20')).toEqual(['🔬 ███░░░░░░░░░░░░░░░░░ 24 of 151 researched'])
-  const at25 = researchGoals({ ...done(25), ...short }, facts, '2026-11-20')
+  expect(researchGoals({ ...done(24), ...short }, facts)).toEqual(['🔬 ███░░░░░░░░░░░░░░░░░ 24 of 151 researched'])
+  const at25 = researchGoals({ ...done(25), ...short }, facts)
   expect(at25[1]).toBe('Nearest to ★: Mew 4/15.')
   expect(at25.length).toBe(2)
   // The kind of the day, the same all day, among the wild kinds seen
@@ -885,13 +897,20 @@ test("the ranks' perks: the kinds nearest ★ named from 25, a wild kind of the 
   expect(shinyOfDay(facts.dex, '2026-11-20')).toBe(day)
   expect(shinyOfDay({}, '2026-11-20')).toBeNull()
   expect(new Set(['2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23'].map((d) => shinyOfDay(facts.dex, d))).size).toBe(2)
-  expect(researchGoals(done(50), facts, '2026-11-20')).toContain('✨ Professor Oak says shiny ' + day[0].toUpperCase() + day.slice(1) + ' are about today: they come twice as often.')
+  expect(researchGoals(done(50), { ...facts, shinyDay: day })).toContain('✨ Professor Oak says shiny ' + day[0].toUpperCase() + day.slice(1) + ' are about today: they come twice as often.')
   const { $, data } = store({ research: done(49), dex: facts.dex })
   S.nowMs = new Date('2026-11-20T12:00:00').getTime()
   const own = (n: number) => (DEX.slice(0, n).includes(day) ? 1 : 0)
   expect(await researchRollsOf($, day)).toBe(own(49))
   data.set('research', done(50))
   expect(await researchRollsOf($, day)).toBe(own(50) + 1)
+  // Kept for the day: a kind seen later that day moves it nowhere, the next day picks afresh
+  data.set('dex', Object.fromEntries(WILD.map((key) => [key, { seen: 1 }])))
+  expect(await shinyKindToday($, data.get('dex'))).toBe(day)
+  expect(data.get('shinyDay')).toEqual({ day: '2026-11-20', key: day })
+  S.nowMs = new Date('2026-11-21T12:00:00').getTime()
+  expect(await shinyKindToday($, data.get('dex'))).toBe(shinyOfDay(data.get('dex'), '2026-11-21'))
+  S.nowMs = new Date('2026-11-20T12:00:00').getTime()
   // None of it while the research doesn't show
   fresh({ cozy: true, nowMs: S.nowMs })
   expect(hasPerk(done(151), 'chain')).toBe(false)

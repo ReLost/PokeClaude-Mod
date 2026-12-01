@@ -150,7 +150,7 @@ test('reaching a level says what it opens, once, and the Eggs\' level gives an u
   expect(saved.egg).toBeUndefined()
   await answer($)
   expect(saved.trainerLevel).toBe(4)
-  expect(toasts).toContain("🎓 Trainer Lv. 4! Open now: 🥚 Eggs, the first a gift, and 🔬 the Pokédex's research tasks.")
+  expect(toasts).toContain("🎓 Trainer Lv. 4! Open now: 🥚 Eggs, the first a gift, 🔬 the Pokédex's research tasks, and 🧪 Professor Oak's Lab.")
   expect(toasts.some((t) => t.startsWith('Professor Oak sends you an Egg as a gift!'))).toBe(true)
   expect(saved.egg).toMatchObject({ tier: 'uncommon', steps: 0 })
   await answer($)

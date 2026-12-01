@@ -26,4 +26,20 @@ export function wrappedRows(text, columns) {
   }
   return rows
 }
+// The lines items wrap into within width columns, whole, each line starting afresh, as a wrapping
+// row lays them out, each item's cells the column after it among them; one line, empty, for none
+export function wrapLines(items, cellsOfItem, width) {
+  const lines = [[]]
+  let used = 0
+  for (const item of items) {
+    const cells = cellsOfItem(item)
+    if (used > 0 && used + cells > width) {
+      lines.push([])
+      used = 0
+    }
+    lines.at(-1).push(item)
+    used += cells
+  }
+  return lines
+}
 export const buttonRowCells = (buttons) => buttons.reduce((n, b) => n + entryCells(b), 0) + Math.max(0, buttons.length - 1)

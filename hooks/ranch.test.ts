@@ -1,4 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
+import { cornerButton, placedButtons } from './play/buttons.js'
 import { mount, startedWith } from '../tests/desktop.ts'
 import { BAND, nodesOf, propsOf } from '../tests/helpers.ts'
 import { stampPixel } from './art.js'
@@ -10,10 +11,9 @@ import { BERRY_EVERY_TICKS, BOND_TICKS, EGG_BONDS, FRIEND_TICKS, RANCH_SPECIES, 
 import Touch from './touch-client.js'
 import { S } from './state.js'
 import { stepCozyRanch } from './play/ranch.js'
-import { addRanchPoints, ensureRanchSeed, findInGrass, pairEgg, petOnRanch, ranchBand, ranchCornerButton, ranchPhoto, readRanchProgress, registerRanch, saveRanch, stepRanchTab, pointAtRanchButton, ranchTabMoved, setStatues, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './play/ranch.js'
+import { addRanchPoints, ensureRanchSeed, findInGrass, pairEgg, petOnRanch, ranchBand, ranchPhoto, readRanchProgress, registerRanch, saveRanch, stepRanchTab, pointAtRanchButton, ranchTabMoved, setStatues, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './play/ranch.js'
 import { todayUnfolded } from './play/guide.js'
 import { loreOf } from './play/lore.js'
-import { buttonCells } from './cells.js'
 import { FRAME_ROWS, pressButton, stepClients } from './play/buttons.js'
 import { DESKTOP_LINE_PX } from './constants.js'
 import { fullDate } from './texts.js'
@@ -1737,10 +1737,10 @@ test("the Ranch's 📷 saves the meadow, its ground and its mons, as a page", as
 test('the 🏡 by the pane\'s 📷 and 🎧 shows once the Ranch is open, and opens its tab', () => {
   const elements = { Client: (props: any) => ({ type: 'Client', props }) } as any
   fresh({ showAll: true, cozy: true })
-  const [button] = ranchCornerButton(elements)
-  expect(JSON.stringify(button)).toContain('"open-ranch"')
+  expect(placedButtons().corner).toContain('ranch')
+  expect(JSON.stringify(cornerButton(elements, 'ranch'))).toContain('"open-ranch"')
   fresh({ showAll: false, cozy: false, mode: 'trainer', trainerLevel: 1 })
-  expect(ranchCornerButton(elements)).toEqual([])
+  expect(placedButtons().corner).not.toContain('ranch')
 })
 
 test("a mon's card says it stays out while none of the box waits in the barn, as no turn comes", () => {
@@ -2190,23 +2190,24 @@ test("a title row button's tip is told in the row under it while the pointer is 
   expect(JSON.stringify(await ranch.drawn())).not.toContain('The Ranch on the band while your mon is in the pane')
 })
 
-test("the corner's 📷, 📞, and 🏡 tell their words over the corner while the pointer is over one, so no button beside them moves", async ($, on) => {
+test("the corner's 📷, 📞, 🧪, and 🏡 tell their words over the corner while the pointer is over one, so no button beside them moves", async ($, on) => {
   const { clock } = await startedWith($, on, { mon: 'pikachu', mode: 'free', stats: { ...stats, pikachu: { xp: 125, caught: true } } })
   const view = await mount($, 'pokemon', 'Pokémon')
   const client = (key: string) => view.drawn().then((tree: unknown) => propsOf(nodesOf(tree).find((n) => n.type === 'Client' && JSON.stringify(n).includes('"' + key + '"'))).props)
-  const clientKeys = { photo: 'photo', phone: 'phone', 'open-ranch': 'ranch-corner' }
-  const steps = { photo: 1, phone: 2, 'open-ranch': 3 }
-  for (const [key, hover, words] of [['photo', 'corner-photo', 'Photo of the scene'], ['phone', 'corner-phone', 'Phone'], ['open-ranch', 'corner-ranch', 'The Ranch']]) {
+  const clientKeys = { photo: 'photo', phone: 'phone', 'open-lab': 'lab-corner', 'open-ranch': 'ranch-corner' }
+  for (const [key, hover, words] of [['photo', 'corner-photo', 'Photo of the scene'], ['phone', 'corner-phone', 'Phone'], ['open-lab', 'corner-lab', "Professor Oak's Lab"], ['open-ranch', 'corner-ranch', 'The Ranch']]) {
     const props = await client(key)
     expect(props.hoverKey).toBe(hover)
     expect(props.buttons.every((b: any) => b.tip === undefined && !b.tipBefore)).toBe(true)
     await view.post({ hover, over: true }, { in: clientKeys[key] })
     await clock.advance(100)
     expect(JSON.stringify(await view.drawn())).toContain('"' + words + '"')
-    // Ending over its own button: the 🏡's left of the 📞, the 📷, and the 🎧, and so on
-    const over = nodesOf(await view.drawn()).find((n) => n.type === 'Box' && propsOf(n).position === 'absolute' && JSON.stringify(n).includes('"' + words + '"'))
-    const step = buttonCells('📷') + 1
-    expect(propsOf(over).right).toBe(2 + steps[key] * step)
+    // Hung from its own button's box, ending over it, however wide the desktop draws the buttons
+    // after it
+    const kids = (n: any) => n.children ?? propsOf(n).children ?? []
+    const holder = nodesOf(await view.drawn()).find((n) => n.type === 'Box' && kids(n).some((c: any) => propsOf(c).position === 'absolute' && JSON.stringify(c).includes('"' + words + '"')))
+    expect(propsOf(kids(holder)[0]).key).toContain(clientKeys[key])
+    expect(propsOf(kids(holder)[1]).right).toBe(0)
     await view.post({ hover, over: false }, { in: clientKeys[key] })
     await clock.advance(100)
     expect(JSON.stringify(await view.drawn())).not.toContain('"' + words + '"')

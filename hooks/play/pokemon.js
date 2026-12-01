@@ -95,7 +95,8 @@ import { FOCUS_MINUTES, focusOn } from '../focus.js'
 import { photoCommand } from './photo.js'
 import { callCommand } from './calling.js'
 import { LANGUAGES, t } from '../i18n.js'
-import { registerCommand, retitleTabs } from './panes.js'
+import { openLabPane, registerCommand, retitleTabs } from './panes.js'
+import { labData, labText } from './labpane.js'
 import { bySurface } from '../surface.js'
 import { keptMoved } from './ranch.js'
 import { researchCommand } from './researching.js'
@@ -506,6 +507,8 @@ async function answerCommand($, e) {
     return { text: gymsText(won, await challengeView($)) }
   } else if (asked === 'oak') {
     return oakNotesCommand($)
+  } else if (asked === 'lab') {
+    return labCommand($)
   } else if (asked === 'look' || asked.startsWith('look ')) {
     return lookCommand($, asked.slice('look'.length).trim())
   } else if (asked === 'name' || asked.startsWith('name ')) {
@@ -717,7 +720,7 @@ async function debugCommand($) {
 }
 
 // The commands Cozy mode sets aside, and what they're of
-const COZY_ASIDE = { research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
+const COZY_ASIDE = { lab: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy
@@ -923,10 +926,17 @@ async function uncatchCommand($, typed) {
 // /pokemon oak: Professor Oak's notes, the newest NOTES_SHOWN of them, newest first, each with
 // when he told it
 const NOTES_SHOWN = 10
+// /pokemon lab: on the desktop the Lab's tab opened, and his tip, rating, and research desk said;
+// Cozy mode, which sets the Lab aside, answering for it in COZY_ASIDE
+async function labCommand($) {
+  if (S.bandSurface === 'desktop') await openLabPane($, true)
+  return { text: labText(await labData($)) }
+}
+
 async function oakNotesCommand($) {
   const notes = oakNotesOf(await $.store.get('oakNotes')).toReversed()
   if (notes.length === 0) return { text: t(bySurface('Professor Oak has told you nothing yet. His news comes under the scene as you play.', 'Professor Oak has told you nothing yet. His news comes in a toast as you play, and waits here for you.')) }
   const when = (at) => dayKey(at).slice(5) + ' ' + new Date(at).toTimeString().slice(0, 5)
-  const older = notes.length > NOTES_SHOWN ? [t(bySurface('…and {n} older, in the Journal under Oak.', '…and {n} older.'), { n: notes.length - NOTES_SHOWN })] : []
+  const older = notes.length > NOTES_SHOWN ? [t(bySurface("…and {n} older, in Professor Oak's Lab.", '…and {n} older.'), { n: notes.length - NOTES_SHOWN })] : []
   return { text: [t("Professor Oak's notes, newest first:"), ...notes.slice(0, NOTES_SHOWN).map((n) => '  ' + when(n.at) + '  ' + noteWords(n)), ...older].join('\n') }
 }

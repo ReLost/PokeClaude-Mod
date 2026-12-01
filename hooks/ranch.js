@@ -31,7 +31,7 @@ import { ringRow, teleported, TELEPORT_TICKS } from './teleport.js'
 import { isFainted, isGone, isHealing } from './status.js'
 import { CAKE, CAKE_COLORS, fadeOrder, teamVisit } from './scene.js'
 import { eventDress, hatStamps } from './festive.js'
-import { activeEvent } from './events.js'
+import { activeEvent, isBirthdayOn } from './events.js'
 import { TRAINER_SIZE, trainerStamps } from './trainer-art.js'
 import { gagOf, TEAM_STAY } from './teamgags.js'
 import { isOpen } from './trainerlevel.js'
@@ -2186,7 +2186,8 @@ export function oakGone(ranch) {
 function stepOak(ranch, night) {
   const oak = ranch.oak
   if (!oak) return
-  if (oak.mood !== 'leave' && (night || isRaining() || S.tick >= oak.until)) {
+  // Off as the night or rain comes, his time is up, or the research no longer shows, as Cozy mode sets it aside
+  if (oak.mood !== 'leave' && (night || isRaining() || !researchOn() || S.tick >= oak.until)) {
     Object.assign(oak, { mood: 'leave', target: { x: oak.from, y: oak.y } })
     oakLetsGo(ranch)
   }
@@ -2230,11 +2231,7 @@ function trainerOnMeadow() {
 // hopping, glad of it
 const PARTY_ODDS = 1 / 3
 const BIRTHDAY_CHEER = 120
-function birthdayToday() {
-  if (activeEvent(S.nowMs)?.name !== 'Birthday' || !S.birthday) return false
-  const now = new Date(S.nowMs)
-  return S.birthday[0] === now.getMonth() + 1 && S.birthday[1] === now.getDate()
-}
+const birthdayToday = () => activeEvent(S.nowMs)?.name === 'Birthday' && isBirthdayOn(S.birthday, S.nowMs)
 // The cake's spot, kept for the day and the meadow as it is
 let cakeMade = { key: null, spot: null }
 function cakeAt(ranch) {

@@ -513,8 +513,8 @@ export function register(on) {
       S.focusHover = e.data.over === true
       S.tabsDirty.add('main')
     }
-    // The pointer over the corner's 📷 or 🏡, its words told over the corner as the 🎧's are
-    if (e.data?.hover === 'corner-phone' || e.data?.hover === 'corner-photo' || e.data?.hover === 'corner-ranch') {
+    // The pointer over a corner button, its words told over the corner as the 🎧's are
+    if (typeof e.data?.hover === 'string' && e.data.hover.startsWith('corner-')) {
       const what = e.data.hover.slice('corner-'.length)
       S.cornerHover = e.data.over === true ? what : S.cornerHover === what ? null : S.cornerHover
       S.tabsDirty.add('main')

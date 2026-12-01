@@ -10,9 +10,9 @@ import { isContact } from './contacts.js'
 import { itemName, t } from './i18n.js'
 
 export const CALL_GAP_MS = 6 * 60 * 60 * 1000
-export const SMALL_TALK_ODDS = 1 / 4
+const SMALL_TALK_ODDS = 1 / 4
 // Oak out in the field now and then, calling back between the two after
-export const OAK_AWAY_ODDS = 1 / 6
+const OAK_AWAY_ODDS = 1 / 6
 export const CALL_BACK_MS = [20 * 60 * 1000, 60 * 60 * 1000]
 // When Oak, out in the field, calls back, or null when he picks up; never while a call back is owed
 export function oakAwayUntil(calls, now, random) {
@@ -24,8 +24,8 @@ export function oakAwayUntil(calls, now, random) {
 // of them in turn; and on Oak's calls BLUE_AT of every BLUE_EVERY Blue picks up first and shouts
 // for him, and DAISY_AT his sister fetches him. By the calls dialed, so they come now and then,
 // the same in every session.
-export const WRONG_EVERY = 30
-export const BLUE_EVERY = 10
+const WRONG_EVERY = 30
+const BLUE_EVERY = 10
 const BLUE_AT = 5
 const DAISY_AT = 8
 export const isWrongNumber = (dialed) => dialed > 0 && dialed % WRONG_EVERY === 0
@@ -55,9 +55,9 @@ export function daisySays(mon, random) {
 export const oakAsleep = () => t('...Mmh? Who calls at this hour? There is a time and place for everything, but not now! Zzz...')
 
 // Mr. Mime picking up for a busy Mom about one time in this
-export const MIMEY_ODDS = 1 / 4
+const MIMEY_ODDS = 1 / 4
 // The clean-underwear joke, now and then
-export const UNDERWEAR_ODDS = 1 / 12
+const UNDERWEAR_ODDS = 1 / 12
 
 // The calls as saved: when each contact was last called, the day of Mom's last parcel, when Oak
 // calls back after a call he missed, the day and year Mom last rang on her own, the day's other
@@ -175,8 +175,12 @@ const MANY_CAUGHT = 3
 export const isLate = (hour) => hour >= LATE_HOUR || hour < EARLY_HOUR
 // Whether Mom found you up late the time before: on her call today, as one after midnight, or
 // yesterday, and not one long ago
-const DAY_MS = 24 * 60 * 60 * 1000
-export const wasLate = (momLate, now) => [dayKey(now), dayKey(now - DAY_MS)].includes(momLate)
+const dayBefore = (now) => {
+  const date = new Date(now)
+  date.setDate(date.getDate() - 1)
+  return dayKey(date.getTime())
+}
+export const wasLate = (momLate, now) => [dayKey(now), dayBefore(now)].includes(momLate)
 // Mom on your day, from its facts: the hour, the day of the week, today's work, and the run of
 // work days, the first that fits
 function dayLine({ hour, weekday, workMs, streak, lastLate }) {
@@ -265,7 +269,7 @@ export const NIGHT_HOURS = [1, 4]
 export const NIGHT_TURNS = 10
 
 // Mom's parcel, once a day on the first call: mostly a berry or a Potion, now and then better
-export const parcelLine = (item) => t('I sent you a parcel: {item}. Look after yourself!', { item: itemName(item) })
+const parcelLine = (item) => t('I sent you a parcel: {item}. Look after yourself!', { item: itemName(item) })
 const PARCEL = [['Oran Berry', 30], ['Pecha Berry', 20], ['Potion', 25], ['Razz Berry', 10], ['Super Potion', 10], ['Rare Candy', 5]]
 export function parcelItem(random) {
   let left = random() * PARCEL.reduce((sum, [, weight]) => sum + weight, 0)

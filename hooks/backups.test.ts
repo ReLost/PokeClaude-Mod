@@ -471,6 +471,8 @@ test('a restore from before them keeps the save\'s own history and who has alrea
   saved.awayTold = '2026-11-15'
   saved.phoneTold = true
   saved.calls = { parcel: '2026-11-15', count: 4 }
+  saved.buttonPlaces = { lab: 'off' }
+  saved.buttonOrder = ['focus']
   saved.graveyard = [{ mon: 'onix', level: 30, at: 0 }]
 
   await run($, 'restore recent-0')
@@ -484,4 +486,7 @@ test('a restore from before them keeps the save\'s own history and who has alrea
   // The phone told and the calls had, so Oak tells it no second time and Mom sends no second parcel
   expect(saved.phoneTold).toBe(true)
   expect(saved.calls).toMatchObject({ parcel: '2026-11-15', count: 4 })
+  // Where the buttons stand, as set since
+  expect(saved.buttonPlaces).toEqual({ lab: 'off' })
+  expect(saved.buttonOrder).toEqual(['focus'])
 })

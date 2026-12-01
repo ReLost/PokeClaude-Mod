@@ -26,6 +26,7 @@ import { mapLegendSvg, mapSvg } from '../map-art.js'
 import { nextPlaceIndex, placeLine, visitIndex } from '../routes.js'
 import { someoneAt } from '../ahead.js'
 import { OPTIONS, settingsText } from '../texts.js'
+import { buttonOrderOf, buttonPlacesOf } from '../buttonplaces.js'
 import { yearView } from '../yearly.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { fetchWithin } from './fetching.js'
@@ -35,7 +36,6 @@ import { t } from '../i18n.js'
 import { seeOptions, tabOption } from './newoptions.js'
 import { DEX_OPENED, markSeen } from './tips.js'
 import { researchedKeys, researchFacts, researchFrom, researchGoals, researchMark, researchOf, researchOn, researchOrder, REVEALS } from '../research.js'
-import { dayKey } from '../journal.js'
 
 // /pokemon pane moves the scene from the band into a pane, docked beside the transcript in
 // the fullscreen layout so Claude's replies keep the rest of the screen. It's drawn there
@@ -73,6 +73,8 @@ export const CARD_PANE_ID = 'card'
 export const LOOK_PANE_ID = 'look'
 // Friends and Mystery Gift, codes to copy and fields to paste a friend's in
 export const FRIENDS_PANE_ID = 'friends'
+// Professor Oak's Lab: his lab drawn, his tip of the day, rating, research desk, quiz shelf, notes
+export const LAB_PANE_ID = 'lab'
 
 // The pane is wide enough for the mon, its meters, and the bubble on its left, unless
 // /pokemon width set its columns. A width the person drags the dock to wins over both.
@@ -110,7 +112,7 @@ async function openTabbed($, options) {
 const TAB_TITLES = {
   [LOOK_PANE_ID]: 'Your Trainer', [DEX_PANE_ID]: 'Pokédex', [BOX_PANE_ID]: 'Box', [BAG_PANE_ID]: 'Bag', [SETTINGS_PANE_ID]: 'Settings',
   [GARDEN_PANE_ID]: 'Garden', [GYMS_PANE_ID]: 'Gyms', [CARD_PANE_ID]: 'Trainer Card', [FRIENDS_PANE_ID]: 'Friends', [PARTY_PANE_ID]: 'Party',
-  [MAP_PANE_ID]: 'Map', [NEWS_PANE_ID]: "What's new", [RANCH_PANE_ID]: 'Ranch',
+  [MAP_PANE_ID]: 'Map', [NEWS_PANE_ID]: "What's new", [RANCH_PANE_ID]: 'Ranch', [LAB_PANE_ID]: "Professor Oak's Lab",
 }
 const tabTitle = (id) => (id === JOURNAL_PANE_ID ? journalTitle() : id === YEAR_PANE_ID ? t('{year} in review', { year: S.reviewYear }) : t(TAB_TITLES[id]))
 
@@ -144,7 +146,8 @@ export async function registerCommand($) {
 }
 
 // The journal's pane, its tab counting the entries written since it was last shown
-export const journalTitle = () => t('Journal') + (S.journalUnread > 0 ? ' (' + S.journalUnread + ')' : '')
+export const journalMark = () => (S.journalUnread > 0 ? ' (' + S.journalUnread + ')' : '')
+const journalTitle = () => t('Journal') + journalMark()
 export async function openJournalPane($, focus = false) {
   S.journalOpen = true
   return openTabbed($, { id: JOURNAL_PANE_ID, ...front(focus) })
@@ -177,6 +180,10 @@ export function openCardPane($, focus = false) {
 
 export function openFriendsPane($, focus = false) {
   return openTabbed($, { id: FRIENDS_PANE_ID, ...front(focus) })
+}
+
+export function openLabPane($, focus = false) {
+  return openTabbed($, { id: LAB_PANE_ID, ...front(focus) })
 }
 
 export function openPartyPane($, focus = false) {
@@ -351,6 +358,7 @@ const TAB_KEYS = {
   [YEAR_PANE_ID]: ['journal', 'stats', 'day', 'year', 'lastYear'],
   [CARD_PANE_ID]: CARD_WATCH_KEYS,
   [FRIENDS_PANE_ID]: ['friends', 'giftCode', 'bonds', 'redeemed', 'trainer', 'favorite', 'stats', 'dex', 'gyms', 'trainerLevel'],
+  [LAB_PANE_ID]: ['oakNotes', 'dex', 'research', 'dexRated', 'quizShelf', 'oakQuiz', 'stats', 'evolved', 'ranchPals'],
   [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex', 'legendTrail'],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],
@@ -377,12 +385,22 @@ export async function refreshTabs($) {
   // The tabs open now, as the engine keeps them, should the desktop have gone and come back
   const open = (await $.ui.panes().catch(() => null))?.map((pane) => pane.id)
   if (open && JSON.stringify(open.toSorted()) !== JSON.stringify([...S.openTabs].sort())) S.openTabs = new Set(open)
-  const keys = [...new Set([...openTabKeys(), 'bag', 'buddyBonds'])]
+  const [placesBefore, orderBefore] = [S.buttonPlaces, S.buttonOrder]
+  const keys = [...new Set([...openTabKeys(), 'bag', 'buddyBonds', 'buttonPlaces', 'buttonOrder'])]
   const values = await Promise.all(keys.map((key) => $.store.get(key)))
   const valueOf = new Map(keys.map((key, i) => [key, JSON.stringify(values[i])]))
   // A setting, the tabs open, or the hour's turn draws every tab again; else the tabs whose
   // keys changed, as another session wrote them, draw again alone
-  const shared = settingsText() + [...S.openTabs].sort().join()
+  // Where the buttons stand, as another session may have moved them, unless a press here moved one
+  // while they were read
+  const places = buttonPlacesOf(values[keys.indexOf('buttonPlaces')])
+  const order = buttonOrderOf(values[keys.indexOf('buttonOrder')])
+  const moved = JSON.stringify([places, order]) !== JSON.stringify([S.buttonPlaces, S.buttonOrder])
+  if (moved && S.buttonPlaces === placesBefore && S.buttonOrder === orderBefore && S.pressesRunning === 0) {
+    S.buttonPlaces = places
+    S.buttonOrder = order
+  }
+  const shared = settingsText() + [...S.openTabs].sort().join() + JSON.stringify(S.buttonPlaces) + S.buttonOrder
   const changed = []
   for (const id of S.openTabs) {
     if (!TAB_KEYS[id]) continue
@@ -587,6 +605,8 @@ function noteShown(kept) {
 
 // The Pokédex pane's page as last turned to, fit mons at most, from the dex as saved by any
 // session
+// A kind's ★ and ⭐ as its research was saved, so none shows before it's told
+const doneAsSaved = ({ done, perfect }) => ({ done, perfect })
 export async function dexPaneProps($, fit) {
   const saved = await $.store.get('dex')
   const flavors = await $.store.get('dexFlavor')
@@ -625,8 +645,9 @@ export async function dexPaneProps($, fit) {
   const asSaved = research ? Object.fromEntries(page.entries.map((m) => [m.key, researchOf(m.key, research[m.key])])) : {}
   const marks = Object.fromEntries(Object.entries(asSaved).map(([key, r]) => [key, researchMark(r)]))
   const gold = Object.keys(asSaved).filter((key) => asSaved[key].perfect)
-  const studied = research && dex[S.dexPicked] ? researchOf(S.dexPicked, research[S.dexPicked], facts) : null
-  const goals = [...page.goals, ...(daily ? [daily] : []), ...(research ? researchGoals(research, facts, dayKey(now)) : [])]
+  // The opened kind's tasks as they stand, its ★ and ⭐ as saved, as its cell's are
+  const studied = research && dex[S.dexPicked] ? { ...researchOf(S.dexPicked, research[S.dexPicked], facts), ...doneAsSaved(researchOf(S.dexPicked, research[S.dexPicked])) } : null
+  const goals = [...page.goals, ...(daily ? [daily] : []), ...(research ? researchGoals(research, facts) : [])]
   // The opened kind's field note once its research earns it, none for one with no note of its own,
   // or how its reading goes
   const notes = await $.store.get('dexNote')

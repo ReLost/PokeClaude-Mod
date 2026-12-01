@@ -6,7 +6,7 @@
 import { berryThanks, blueFirst, blueShouts, callsOf, daisyFirst, daisySays, isLate, isWrongNumber, momBirthday, momBusy, momCall, momNight, NIGHT_HOURS, NIGHT_TURNS, wasLate, oakAfterBlue, oakAsleep, oakAway, oakAwayUntil, oakCall, oakCallingBack, oakTooSoon, oakTopics, parcelItem, waitOf, wrongNumber } from '../calls.js'
 import { CONTACTS, contactName, contactWords, dayPool, isContact, metContacts, POOL_SIZE } from '../contacts.js'
 import { dexKey, isCaught } from '../dex.js'
-import { activeEvent } from '../events.js'
+import { activeEvent, isBirthdayOn } from '../events.js'
 import { BERRY_ITEMS } from '../garden.js'
 import { displayName } from '../names.js'
 import { ranchOpen } from '../ranch.js'
@@ -23,8 +23,8 @@ import { onDesktop } from '../surface.js'
 import { isOpen, levelWords, TRAINER_LEVELS } from '../trainerlevel.js'
 import { runOn } from '../workdays.js'
 import { bagNow, giveOrOwe, takeItem, withArticle } from './bag.js'
-import { isNewOption, seeOptions } from './newoptions.js'
-import { nextFoe } from './gyms.js'
+import { seeOptions } from './newoptions.js'
+import { nextFoe, visitBusy } from './gyms.js'
 import { hintWords, missingHint } from './oakreports.js'
 import { claimed } from './saving.js'
 import { toast } from './toasts.js'
@@ -34,13 +34,14 @@ import { t } from '../i18n.js'
 // A call rings this long before it's picked up, and a call coming in rings this long unanswered
 const DIAL_TICKS = 30
 const RING_MS = 3 * 60 * 1000
+// A call on the line left untouched this long is let go, so a forgotten one covers nothing for long
+const TALK_MS = 10 * 60 * 1000
 const CALLERS = { oak: 'Professor Oak', mom: 'Mom', mimey: 'Mr. Mime', daisy: 'Daisy', jessie: 'Jessie', james: 'James', meowth: 'Meowth' }
 export const callerName = (caller) => (isContact(caller) ? contactName(caller) : t(CALLERS[caller]))
 
 // The phone opens with a Trainer level, framed in gold as new till first pressed
 export const PHONE_OPTION = 'corner:phone'
 export const phoneOpen = () => isOpen('phone')
-export const phoneIsNew = () => phoneOpen() && isNewOption(PHONE_OPTION)
 
 // Whether the phone has the row under the scene: a call, or the contacts open
 export const callShown = () => S.call !== null || S.phoneOpen
@@ -63,7 +64,7 @@ async function saveCalls($, change) {
 // picks up first a while, { who, says }, as Blue at Oak's, or null
 const RELAY_TICKS = 60
 function onLine(who, says, { topics = [], mimey = false, relay = null } = {}) {
-  S.call = { who, mimey, says, topics, dialUntil: S.tick + DIAL_TICKS, ring: null, until: null, relay, relayUntil: S.tick + DIAL_TICKS + (relay ? RELAY_TICKS : 0), berry: null }
+  S.call = { who, mimey, says, topics, dialUntil: S.tick + DIAL_TICKS, ring: null, until: S.nowMs + TALK_MS, relay, relayUntil: S.tick + DIAL_TICKS + (relay ? RELAY_TICKS : 0), berry: null }
   S.phoneOpen = false
   S.tabsDirty.add('main')
   return true
@@ -72,7 +73,7 @@ function onLine(who, says, { topics = [], mimey = false, relay = null } = {}) {
 // Call who, Oak, Mom, or one of the day's others, as its button or /pokemon call does: one call
 // at a time, so a double click places one; answers whether a call went on the line
 let placing = false
-export async function placeCall($, who, random = Math.random) {
+async function placeCall($, who, random = Math.random) {
   if (placing || !(who === 'oak' || who === 'mom' || isContact(who))) return false
   placing = true
   try {
@@ -100,7 +101,9 @@ async function dial($, who, random) {
     const busy = momBusy(random)
     return onLine('mom', busy.says, { mimey: busy.mimey })
   }
-  const parcel = !S.cozy && calls.parcel !== dayKey(now) ? parcelItem(random) : null
+  // Claimed, and still not given as the store holds it now, so of two sessions calling at once one gives it
+  const due = !S.cozy && calls.parcel !== dayKey(now) && (await claimed($, 'momParcelClaim')) && (await savedCalls($)).parcel !== dayKey(now)
+  const parcel = due ? parcelItem(random) : null
   const facts = await momFacts($, now, parcel, calls)
   // Up late now kept for her next call; your berry thanked once
   await saveCalls($, (fresh) => ({ mom: now, ...(parcel ? { parcel: dayKey(now) } : {}), momLate: isLate(facts.hour) ? dayKey(now) : null, ...(facts.thanks ? { sent: { ...fresh.sent, thanked: true } } : {}), ...talked(fresh) }))
@@ -189,12 +192,12 @@ export async function meetJoy($) {
 }
 
 // The next of Oak's topics
-export function nextTopic() {
+function nextTopic() {
   if (!S.call || S.call.topics.length === 0) return
-  S.call = { ...S.call, says: S.call.topics[0], topics: S.call.topics.slice(1) }
+  S.call = { ...S.call, says: S.call.topics[0], topics: S.call.topics.slice(1), until: S.nowMs + TALK_MS }
   S.tabsDirty.add('main')
 }
-export function hangUp() {
+function hangUp() {
   S.call = null
   S.phoneOpen = false
   S.tabsDirty.add('main')
@@ -267,9 +270,10 @@ async function momFacts($, now, parcel, calls) {
 // birthday, once a year, and Mom deep in a night of work, NIGHT_TURNS since midnight, once a
 // night; rung by the session whose turn it was, one of two at once
 export async function ringIn($) {
-  // Focus keeps it quiet, and a session no surface draws has no one to hear it
+  // Focus keeps it quiet, a wild mon or a visit has the row, and a session no surface draws has no
+  // one to hear it
   // A call being placed would take the row from it
-  if (placing || S.choosing || S.call !== null || !phoneOpen() || focusOn() || !(S.desktopOn || S.terminalOn)) return
+  if (placing || S.choosing || S.call !== null || S.wild || visitBusy() || !phoneOpen() || focusOn() || !(S.desktopOn || S.terminalOn)) return
   const now = await $.clock.now()
   const ring = await ringDue($, await savedCalls($), now)
   if (!ring) return
@@ -279,9 +283,10 @@ export async function ringIn($) {
   const year = new Date(now).getFullYear()
   await saveCalls($, ring === 'back' ? { back: null } : ring === 'birthday' ? { birthday: year } : { night: dayKey(now) })
   const who = ring === 'back' ? 'oak' : 'mom'
-  // With no row to ring in, off the desktop, the pane out of sight, or a call placed meanwhile,
-  // the words come as a toast, one that quiet toasts and Cozy mode let through
-  if (!onDesktop() || !S.paneShown || S.call !== null) {
+  // With no row to ring in, off the desktop, the pane out of sight, or a call placed or being placed
+  // meanwhile, the words come as a toast, one that quiet toasts and Cozy mode let through
+  if (!onDesktop() || !S.paneShown || S.call !== null || placing) {
+    if (ring === 'back') await saveCalls($, { oak: now })
     toast($, '📞 ' + callerName(who) + ': ' + (await ringWords($, ring, now)))
     return
   }
@@ -295,21 +300,15 @@ async function ringDue($, calls, now) {
   if (isBirthday(now) && calls.birthday !== new Date(now).getFullYear()) return 'birthday'
   return isNight(now) && calls.night !== dayKey(now) && (await nightTurns($, now)) >= NIGHT_TURNS ? 'night' : null
 }
-// Your birthday as /pokemon birthday saved it, a 29 February one on 1 March in other years
-function isBirthday(now) {
-  if (!S.birthday) return false
-  const date = new Date(now)
-  const day = new Date(date.getFullYear(), S.birthday[0] - 1, S.birthday[1])
-  return day.getMonth() === date.getMonth() && day.getDate() === date.getDate()
-}
+// Your birthday as /pokemon birthday saved it
+const isBirthday = (now) => isBirthdayOn(S.birthday, now)
 async function nightTurns($, now) {
   return Number(tallyFor(await $.store.get('day'), now).turns) || 0
 }
-// What a call coming in says once picked up; Oak's call back counts as his call, with his topics
+// What a call coming in says once picked up, Oak's with his topics
 async function ringWords($, ring, now) {
   if (ring === 'night') return momNight(clockTime(now))
   if (ring === 'birthday') return momBirthday()
-  await saveCalls($, { oak: now })
   const topics = await oakFacts($)
   if (S.call?.ring === 'back') S.call = { ...S.call, topics: topics.slice(1) }
   return oakCallingBack(topics[0] ?? null)
@@ -324,21 +323,22 @@ export async function answer($) {
     const says = await ringWords($, ring, now)
     // Let go or run out meanwhile, nothing to pick up
     if (S.call?.ring !== ring) return
-    await saveCalls($, talked)
+    // Oak's call back counted as his call, now it's heard
+    await saveCalls($, (fresh) => ({ ...talked(fresh), ...(ring === 'back' ? { oak: now } : {}) }))
     if (S.call?.ring !== ring) return
-    S.call = { ...S.call, says, ring: null, until: null }
+    S.call = { ...S.call, says, ring: null, until: S.nowMs + TALK_MS }
     S.tabsDirty.add('main')
   } finally {
     answering = false
   }
 }
 
-// Each tick: the row drawn again as a call is picked up, and a call coming in let go once it has
-// rung RING_MS unanswered
+// Each tick: the row drawn again as a call is picked up, and a call let go once it has rung RING_MS
+// unanswered, or been left TALK_MS untouched
 export function stepCall() {
   if (S.call === null) return
   if (S.tick === S.call.dialUntil || S.tick === S.call.relayUntil) S.tabsDirty.add('main')
-  if (S.call.ring && S.nowMs > S.call.until) hangUp()
+  if (S.call.until !== null && S.nowMs > S.call.until) hangUp()
 }
 
 // The call's row: who is on the line, their words, a moment of ringing first, and its buttons

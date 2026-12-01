@@ -3339,6 +3339,22 @@ test("the Ranch's mons are seen for their kinds' research: a day out on it once 
   expect(saw('squirtle')).not.toContain('berry')
 })
 
+test('Professor Oak heads home as Cozy mode sets the research aside mid-visit', () => {
+  fresh(['pidgey', 'rattata'])
+  inOrder(['pidgey', 'rattata'])
+  S.ranch.berryTick = 1e9
+  for (let m = 0; m < 3000 && !S.ranch.oak; m++) {
+    S.nowMs = NOON + m * 60000
+    const hour = new Date(S.nowMs).getHours()
+    if (hour >= 21 || hour < 7) continue
+    oakVisit(S.ranch)
+  }
+  expect(S.ranch.oak).not.toBeNull()
+  S.cozy = true
+  stepRanch(12, seeded(2))
+  expect(S.ranch.oak === null || S.ranch.oak.mood === 'leave').toBe(true)
+})
+
 test('once the research shows, Professor Oak drops by now and then by day with his notebook, writing a while, never with your trainer, gone as the tab closes', async () => {
   const comes = (extra: Record<string, unknown> = {}) => {
     fresh(['pidgey', 'rattata'], extra)
@@ -3553,7 +3569,7 @@ test("what Professor Oak observed is seen for its research and noted in the Jour
   S.ranch.events = [{ kind: 'oak', name: 'pikachu', minute: 123 }]
   await saveRanch($)
   await journalSettled()
-  expect(S.researchDue).toEqual([{ key: 'pikachu', event: 'oak' }])
+  expect(S.researchDue).toMatchObject([{ key: 'pikachu', event: 'oak' }])
   const noted = (data.get('journal') as any[]).filter((e) => e.kind === 'research')
   expect(noted).toHaveLength(1)
   expect(noted[0].text).toMatch(/^📓 Professor Oak noted: (Pikachu|On the Ranch Pikachu|Where Pikachu)/)

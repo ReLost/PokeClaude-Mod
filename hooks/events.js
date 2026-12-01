@@ -102,6 +102,14 @@ function birthdayOf([month, day], ms) {
 }
 
 const dayOf = (ms) => [new Date(ms).getMonth() + 1, new Date(ms).getDate()]
+// Whether the day of ms is the birthday [month, day], a 29 February one on 1 March in other years,
+// as its event's days fall
+export function isBirthdayOn(birthday, ms) {
+  if (!birthday) return false
+  const date = new Date(ms)
+  const day = new Date(date.getFullYear(), birthday[0] - 1, birthday[1])
+  return day.getMonth() === date.getMonth() && day.getDate() === date.getDate()
+}
 
 // Easter Sunday of a year as [month, day], by the anonymous Gregorian algorithm
 export function easterOf(year) {

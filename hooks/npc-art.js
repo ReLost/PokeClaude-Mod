@@ -305,12 +305,13 @@ const BIG_NPCS = {
 }
 
 // A person at twice the size, for their row under the scene: drawn as above, or the small
-// picture by Scale2x for one not drawn yet
+// picture by Scale2x for one not drawn yet, its rows and colors, as the Lab's picture draws Oak
+export const bigNpcArt = (key) => ({ rows: BIG_NPCS[key]?.rows ?? scale2x(NPCS[key].rows), colors: { ...LEADER_INKS, ...NPCS[key].colors, ...BIG_NPCS[key]?.colors } })
 export function bigNpcSvg(key) {
   const id = 'big ' + key
   if (!svgs.has(id)) {
-    const rows = BIG_NPCS[key]?.rows ?? scale2x(NPCS[key].rows)
-    svgs.set(id, stampsSvg([stamp(0, 0, rows, { ...LEADER_INKS, ...NPCS[key].colors, ...BIG_NPCS[key]?.colors })], LEADER_SIZE[0] * 2, LEADER_SIZE[1] * 2))
+    const { rows, colors } = bigNpcArt(key)
+    svgs.set(id, stampsSvg([stamp(0, 0, rows, colors)], LEADER_SIZE[0] * 2, LEADER_SIZE[1] * 2))
   }
   return svgs.get(id)
 }
