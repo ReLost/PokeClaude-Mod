@@ -15,9 +15,9 @@ export const TRAINER_LEVELS = [
   { level: 3, xp: 70, opens: ['card', 'gyms', 'phone'], text: '🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, 🏟 Gyms, the gyms opening as your mons grow strong enough, and 📞 the phone, to call Professor Oak, Mom, and people you meet', cozy: '📞 The phone, to call Professor Oak and Mom', unlocks: [['🪪', 'Card'], ['💌', 'Friends'], ['🏟', 'Gyms'], ['📞', 'Phone']] },
   { level: 4, xp: 150, opens: ['eggs', 'research', 'lab'], text: "🥚 Eggs, the first a gift, 🔬 the Pokédex's research tasks, and 🧪 Professor Oak's Lab", cozy: '🥚 Eggs, the first a gift', unlocks: [['🥚', 'Eggs'], ['🔬', 'Research', 'notCozy'], ['🧪', 'Lab', 'notCozy']] },
   { level: 5, xp: 230, opens: ['bag'], text: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and the stone Evolve button', term: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and evolving with a stone by /pokemon evolve', unlocks: [['🎒', 'Bag']] },
-  { level: 6, xp: 320, opens: ['garden'], text: '🌱 Garden', unlocks: [['🌱', 'Garden']] },
+  { level: 6, xp: 320, opens: ['garden', 'specimen'], text: "🌱 Garden, and 🔍 a mon of yours studied at Professor Oak's Lab now and then", cozy: '🌱 Garden', unlocks: [['🌱', 'Garden'], ['🔍', 'Specimen', 'notCozy']] },
   { level: 7, xp: 450, opens: ['journal'], text: '📓 Journal', unlocks: [['📓', 'Journal']] },
-  { level: 8, xp: 650, opens: ['buddies'], text: '🐾 Buddies', unlocks: [['🐾', 'Buddies']] },
+  { level: 8, xp: 650, opens: ['buddies', 'incubator'], text: "🐾 Buddies, and 🥚 Professor Oak's incubator, an Egg beside the one you carry", cozy: '🐾 Buddies', unlocks: [['🐾', 'Buddies'], ['🥚', 'Incubator', 'notCozy']] },
   { level: 9, xp: 900, opens: ['quests'], text: '📜 Daily quests', unlocks: [['📜', 'Quests']] },
   { level: 10, xp: 1200, opens: ['settings', 'rematch', 'tower'], text: '⚔️ Challenge: rematches with the leaders, the Battle Tower, and Nuzlocke, where a mon that faints is lost for good', unlocks: [['⚔️', 'Challenge']] },
   // Past the Challenge, each level brings a look of its own: a card theme, the emblem grown, or
@@ -53,7 +53,7 @@ export const isOpen = (feature) => (S.showAll && !S.trainerMode) || S.trainerLev
 export const OPENED_BY = {
   box: 'collection', dex: 'collection', research: 'research', map: 'collection', travel: 'collection', card: 'card', favorite: 'card', friend: 'card', thanks: 'card', cheer: 'card', hatch: 'eggs', autohatch: 'eggs', journal: 'journal', garden: 'garden', autogarden: 'garden',
   bag: 'bag', use: 'bag', gift: 'bag', redeem: 'bag', open: 'bag', autoopen: 'bag', present: 'bag', stones: 'bag', buddy: 'buddies', quests: 'quests',
-  nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection', party: 'collection', rematch: 'rematch', tower: 'tower', call: 'phone', lab: 'lab',
+  nuzlocke: 'settings', gym: 'gyms', gyms: 'gyms', trade: 'collection', party: 'collection', rematch: 'rematch', tower: 'tower', call: 'phone', lab: 'lab', specimen: 'specimen',
 }
 // The Trainer level a command waits for, by its first word, or null once it's open
 export const lockedAt = (verb) => (Object.hasOwn(OPENED_BY, verb) && !isOpen(OPENED_BY[verb]) ? opensAt(OPENED_BY[verb]) : null)

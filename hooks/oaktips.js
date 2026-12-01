@@ -35,7 +35,7 @@ export const OAK_TIPS = [
   { text: "Psychic types fear only Bug moves. Even Ghost moves can't touch them!" },
   { text: "Caves and water hold kinds you won't find in the grass." },
   { text: 'Some kinds never come wild: trades and Eggs bring them.' },
-  { text: 'The rarest mons come at special places, or once your story is done.' },
+  { text: 'The rarest mons show themselves only at special places, or to a trainer who has faced Team Rocket and entered the Hall of Fame.' },
   { text: 'Fishing finds mons the grass never shows.' },
   { text: 'Magikarp looks weak, but patience turns it into a mighty Gyarados.' },
   { text: 'Grass beats Water, Water beats Fire, and Fire beats Grass. Remember your first choice!' },

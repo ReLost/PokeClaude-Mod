@@ -106,7 +106,7 @@ test("the Trainer Card's journey: badges, story, Kanto, and Pokédex as bars, an
   ])
   const goals = nextGoals({})
   expect(goals).toHaveLength(3)
-  expect(goals[0]).toBe('⭐ Trainer Lv. 8 in 150 XP: 🐾 Buddies')
+  expect(goals[0]).toBe('⭐ Trainer Lv. 8 in 150 XP: 🐾 Buddies, 🥚 Incubator')
   expect(goals[1]).toMatch(/Route 24/)
   expect(goals[2]).toMatch(/^🏟 Leader Misty/)
   S.storyBeats = []

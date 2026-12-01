@@ -17,6 +17,7 @@ import { logOnce } from './errors.js'
 import { fetchedSprite } from './fetching.js'
 import { note, tally } from './journaling.js'
 import { freshen, markEvolved, saveCopy, saveMon, saveStats } from './saving.js'
+import { renameSpecimen } from './labwork.js'
 import { keptMoved, palsMoved } from './ranch.js'
 import { toast } from './toasts.js'
 import { loadPartyPicks } from './loading.js'
@@ -89,6 +90,8 @@ async function moveRecord($, from, into) {
   if (tied.length > 0) await $.store.set('partyAgents', S.partyAgents)
   // The favorite, and its bonds with the buddies, too
   if ((await $.store.get('favorite')) === from) await $.store.set('favorite', into)
+  // A mon at Professor Oak's Lab, or asked for, stays so as what it became
+  await renameSpecimen($, from, into)
   const bonds = (await $.store.get('buddyBonds')) ?? {}
   if (Object.keys(bonds).some((key) => key.split('+').includes(from))) await $.store.set('buddyBonds', (S.pairBonds = renamedPairs(bonds, from, into)))
 }

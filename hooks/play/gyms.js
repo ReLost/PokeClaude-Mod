@@ -21,7 +21,7 @@ import { battleFits, wildAt } from '../layout.js'
 import { knowsMove, levelOf, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { MONS } from '../sprites.js'
-import { inBox, isDown, isFainted, isGone, isHealing, isTuckedIn, stripTaken } from '../status.js'
+import { inBox, isAway, isDown, isFainted, isGone, isHealing, isTuckedIn, stripTaken } from '../status.js'
 import { andList } from '../texts.js'
 import { isOpen } from '../trainerlevel.js'
 import { fleeingWild, newWild } from '../wild.js'
@@ -330,7 +330,7 @@ export function switchPick() {
   return switchKept.pick
 }
 // A mon of your box fit to step in: not gone, fainted, or healing
-export const switchable = (name) => MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name) && !isHealing(name)
+export const switchable = (name) => MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name) && !isHealing(name) && !isAway(name)
 function bestSwitch() {
   const able = (name) => name !== S.mon && switchable(name)
   const ranked = Object.keys(S.stats)
@@ -681,7 +681,7 @@ export async function tellGymOpen($) {
 const PICKS = 3
 export function bestPicks(gym) {
   return Object.keys(S.stats)
-    .filter((name) => MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name))
+    .filter((name) => MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name) && !isAway(name))
     .map((name) => ({ name, level: levelOf(name), ...gymMatch(gym, name, levelOf(name)) }))
     .sort((a, b) => a.hits - b.hits || b.level - a.level)
     .slice(0, PICKS)

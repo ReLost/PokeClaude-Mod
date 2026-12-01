@@ -28,6 +28,9 @@ export const isGone = (name) => isDead(name) || hasRunAway(name)
 export const isFainted = (name) => Boolean(S.stats[name]?.fainted) && !isGone(name)
 // A mon at the Pokémon Center, fainted or taken there to get its HP back
 export const isHealing = (name) => !isGone(name) && typeof S.stats[name]?.healing?.until === 'number'
+// A mon away at Professor Oak's Lab for his study, as play/labwork.js sends one, but while Cozy mode
+// sets his study aside
+export const isAway = (name) => S.labAway === name && !S.cozy
 // The shown mon is fainted, gone, or away at the Pokémon Center, so it stays still and
 // nothing it does runs
 export const isDown = () => isFainted(S.mon) || isGone(S.mon) || isHealing(S.mon)

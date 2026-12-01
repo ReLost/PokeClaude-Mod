@@ -19,7 +19,7 @@ const EGG_SHINY_ODDS = 1 / 64
 
 // An Egg's shiny or not, with the Shiny Charm's rolls and, for an Egg from a mon another
 // trainer sent, the Masuda method's
-const eggVariant = (dex, random, odds = EGG_SHINY_ODDS, masuda = false) =>
+export const eggVariant = (dex, random, odds = EGG_SHINY_ODDS, masuda = false) =>
   random() < odds * (1 + (hasShinyCharm(dex) ? CHARM_ROLLS : 0) + (masuda ? MASUDA_ROLLS : 0)) ? 'shiny' : 'default'
 // How long the Egg shakes before it bursts, and how long the burst takes
 export const HATCH_TICKS = 60

@@ -108,7 +108,7 @@ const RATINGS = {
   25: '25 kinds! Your Pokédex is filling up nicely. Caves and water hold kinds you won\'t find in the grass.',
   50: '50 kinds! Some mons come only in the rain, at night, or for a reason of their own. Keep your eyes open.',
   75: "75 kinds! That's half of Kanto. Trades and Eggs bring the ones the wild never will.",
-  100: "100 kinds! Now that's a real Pokédex. The rarest come at special places, or once your story is done.",
+  100: "100 kinds! Now that's a real Pokédex. The rarest show themselves only at special places, or to a trainer who has faced Team Rocket and entered the Hall of Fame.",
   125: '125 kinds! Only a few remain, legends and gifts most of them.',
   151: "Every one of the 151! Your Pokédex is complete. I couldn't be prouder.",
 }

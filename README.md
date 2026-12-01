@@ -92,6 +92,7 @@ nothing: what one mode sets aside waits for you in the others.
 | Items, Eggs, quests, gyms, garden, story | Yes | Yes | Set aside |
 | Research tasks | From Trainer Lv. 4 | Same | Set aside, counted quietly |
 | Professor Oak's Lab | From Trainer Lv. 4 | Same | Set aside |
+| The Lab's specimen and incubator | From Trainer Lv. 6 and 8 | Same | Set aside |
 | Autos and evolving on its own | Off till you turn them on | Same | On |
 | Toasts | Everything, or the important ones | Same | Only the big moments |
 
@@ -128,6 +129,12 @@ nothing: what one mode sets aside waits for you in the others.
 ### Professor Oak's Lab
 
 - 🧪 From Trainer Lv. 4, the 🧪, by default at the pane's foot beside the 📞, opens a Lab tab, and so does a button in the Pokédex: Oak in his lab among his books, his PC, and three Poké Balls, blinking now and then over a steaming mug.
+- 📋 An assignment a day: the research task of your Box nearest its next tier, done as you play, and a berry, a Potion, or now and then a Rare Candy from him for it.
+- 🎯 What to catch next, a short line each: the kinds at today's place still to catch, your mons a few levels from evolving, and the stones they wait for.
+- 🏆 Your trophies about his lab: the badges in a case, the League's cup and the fossils caught on the bookshelf, a gem for each legend, and the Pokédex's posters.
+- 📊 His study of your week: your time and turns this week and last, the hour you work most, your tools, your streak, and a word from him.
+- 🔍 From Lv. 6, every few days he borrows a spare mon of your Box for a day of study, sending it back with a gift; Settings can have him ask first, sent from the Lab or with `/pokemon specimen send`.
+- 🥚 From Lv. 8, his incubator warms an Egg beside the one you carry, about twice as slowly, and hands it to you ready once you carry none. It's upgraded as your research grows: faster heaters, Oak's Eggs sooner, rare Eggs, and shinies twice as often.
 - 💡 A tip of the day from him, on the mod and on Pokémon themselves, each waiting for the feature it's about.
 - 📕 His latest rating of your Pokédex, and how far the next one is.
 - 🔬 The research desk: how many kinds are researched, and your rank's perks: the kinds nearest their ★ and the shiny of the day.

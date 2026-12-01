@@ -11,6 +11,7 @@ import { withDayFolded } from '../periods.js'
 import { seededYear, yearSummary } from '../yearly.js'
 import { logOnce } from './errors.js'
 import { JOURNAL_PANE_ID, openJournalPane, tabsChanged, YEAR_PANE_ID } from './panes.js'
+import { keepWorkDay } from './labwork.js'
 
 // Write what happened in the journal, as last saved by any session, and count it on the
 // journal's tab until the tab is shown. kind picks its icon, and mon the one pictured.
@@ -133,6 +134,7 @@ async function foldPending($, day, today) {
   }
   await foldWeek($, done, today)
   await foldMonth($, done, today)
+  await keepWorkDay($, done)
 }
 
 // Whether a day is in the year's tally already, as its lastDay, or the last year's, says

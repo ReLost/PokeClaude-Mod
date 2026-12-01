@@ -7,7 +7,7 @@ import { displayName } from '../names.js'
 import { fullNameOf, levelOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
-import { inBox, isDead, isFainted, isGone } from '../status.js'
+import { inBox, isAway, isDead, isFainted, isGone } from '../status.js'
 import { canWork, partyList, partyMons, typesOf } from '../team.js'
 import { removeBuddies } from './buddying.js'
 import { loadPartyPicks } from './loading.js'
@@ -66,6 +66,7 @@ export async function partyCommand($, verb, wanted) {
   if (wanted === S.mon) return { text: t('{name} is the mon on show. Pick another with /pokemon <mon> first.', { name }) }
   if (!inBox(wanted) || isDead(wanted)) return { text: t("{name} isn't in your box. Catch one, or pick it with /pokemon {key}.", { name: displayName(wanted), key: wanted }) }
   if (isGone(wanted)) return { text: t('{name} ran away. Catch it in the wild to bring it back.', { name }) }
+  if (isAway(wanted)) return { text: t("{name} is at Professor Oak's Lab today. Wait till it is back.", { name }) }
   if (picks.includes(wanted) || partyList().includes(wanted)) return { text: t('{name} is already in your party.', { name }) }
   if (partyList().length >= CREW_SIZE) return { text: t('Your party is full at {size}. Take one out with /pokemon party remove <mon> first.', { size: CREW_SIZE }) }
   // Picks no longer in the box, run away, lost, or released, go as one comes

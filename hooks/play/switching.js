@@ -12,7 +12,7 @@ import { park, unpark } from '../meters.js'
 import { dueEvolution, knownMoves, levelOf, nameOf, readyToEvolve, settleHeal } from '../records.js'
 import { addCustom, MONS } from '../sprites.js'
 import { S } from '../state.js'
-import { inBox, isFainted, isGone } from '../status.js'
+import { inBox, isAway, isFainted, isGone } from '../status.js'
 import { dropEvolution } from './evolving.js'
 import { fleeWild } from './battling.js'
 import { endTrainerBattle } from './gyms.js'
@@ -28,7 +28,7 @@ import { t } from '../i18n.js'
 export async function leaveBand($, { save = true } = {}) {
   const gone = S.mon
   const next = Object.keys(S.stats)
-    .filter((name) => name !== gone && MONS.includes(name) && inBox(name) && !isGone(name))
+    .filter((name) => name !== gone && MONS.includes(name) && inBox(name) && !isGone(name) && !isAway(name))
     .sort((a, b) => isFainted(a) - isFainted(b) || levelOf(b) - levelOf(a) || a.localeCompare(b))[0]
   S.attack = null
   S.food = null

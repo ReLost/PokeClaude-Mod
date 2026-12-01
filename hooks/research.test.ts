@@ -306,6 +306,23 @@ test('every word of the research has its Polish', () => {
 // A mon researched: seen, caught ten times, petted 30 times, and the like, past fifteen points
 const DONE = { n: { seen: 1, caught: 10, pet: 30, berry: 15, level: 50, days: 30, win: 15 } }
 
+test("the day's assignment, reached as the research is saved, is told done and rewarded once", async () => {
+  fresh({ stats: { pidgey: { xp: xpAt(20) } } })
+  const { $, data, toasts } = store({ dex: { pidgey: { seen: 1, caught: 1 } }, research: { pidgey: { n: { seen: 1, pet: 4 } } }, labTask: { day: '2026-11-20', key: 'pidgey', task: 'pet', target: 5 }, bag: {} })
+  researchSaw('pidgey', 'pet')
+  await settleResearch($)
+  await settled()
+  expect(data.get('labTask')).toMatchObject({ key: 'pidgey', done: true })
+  expect(toasts.filter((text) => text.includes("Professor Oak's assignment done: Pidgey"))).toHaveLength(1)
+  expect(Object.values(data.get('bag')).reduce((n: number, k: any) => n + k, 0)).toBe(1)
+  researchSaw('pidgey', 'pet')
+  await settleResearch($)
+  await settled()
+  expect(toasts.filter((text) => text.includes("Professor Oak's assignment done"))).toHaveLength(1)
+  expect(Object.values(data.get('bag')).reduce((n: number, k: any) => n + k, 0)).toBe(1)
+  flushToasts($)
+})
+
 test('a research key of the wrong kind is read as none yet, its first save as quiet as a new one', async () => {
   for (const wrong of ['garbage', 7, [], { a: 1 }]) {
     fresh({ stats: { pidgeotto: { xp: xpAt(30), together: { days: 12 } }, pidgey: { xp: xpAt(30), together: { days: 12 } } } })

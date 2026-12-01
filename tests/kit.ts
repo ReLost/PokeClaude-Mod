@@ -16,7 +16,7 @@ const DEFAULT_TIMEOUT_MS = 30000
 // so Professor Oak asks for none and tells none. The mon grows to the big size on the desktop, as most were
 // written before medium was the default, and the pane's buttons start folded, as they did then too.
 const LOOK = { build: 'boy', skin: 1, hair: 'spiky', hairColor: 1, cap: 'cap', capColor: 'red', jacket: 'blue', legs: 'blue', pack: 'yellow' }
-const UNLESS_SAID = { monSize: 'big', language: 'en', weather: false, events: false, questing: false, mode: 'free', foesFight: false, newsSeen: '999.0.0', showAll: true, autoEvolve: true, trainerLook: LOOK, outfitsTold: Object.keys(OUTFITS), challengesTold: true, phoneTold: true, labTold: true, paneButtons: false }
+const UNLESS_SAID = { monSize: 'big', language: 'en', weather: false, events: false, questing: false, mode: 'free', foesFight: false, newsSeen: '999.0.0', showAll: true, autoEvolve: true, trainerLook: LOOK, outfitsTold: Object.keys(OUTFITS), challengesTold: true, phoneTold: true, labTold: true, labWorkTold: true, paneButtons: false }
 const withoutWeather = (on) => (event, ...rest) => {
   if (event !== 'store.get') return on(event, ...rest)
   const hook = rest.at(-1)

@@ -57,6 +57,7 @@ import { giftCommand, redeemCommand } from './gifting.js'
 import { tradeCommand } from './trading.js'
 import { binRelease, keepSake, takeBackCommand } from './releasing.js'
 import { changeBag } from './bag.js'
+import { sendAsked } from './labwork.js'
 import { mapCommand, placeCommand, travelCommand } from './routing.js'
 import { guideCommand, noteWords, oakNotesOf, withIntro } from './guide.js'
 import { loadedWithin } from './loaded.js'
@@ -531,6 +532,12 @@ async function answerCommand($, e) {
     return updateCheckCommand($)
   } else if (asked === 'updates') {
     return updateNotesCommand($)
+  } else if (asked === 'specimen send') {
+    return sendAsked($)
+  } else if (asked === 'specimen auto' || asked === 'specimen ask') {
+    S.specimenAsk = asked === 'specimen ask'
+    await $.store.set('specimenAsk', S.specimenAsk)
+    return { text: t(S.specimenAsk ? 'Professor Oak asks before he borrows a mon: the Lab sends it.' : 'Professor Oak borrows a mon for his study by himself.') }
   } else if (asked === 'quests off' || asked === 'quests on') {
     S.questsOn = asked === 'quests on'
     await $.store.set('questing', S.questsOn)
@@ -720,7 +727,7 @@ async function debugCommand($) {
 }
 
 // The commands Cozy mode sets aside, and what they're of
-const COZY_ASIDE = { lab: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
+const COZY_ASIDE = { lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy

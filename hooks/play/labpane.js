@@ -1,19 +1,27 @@
 // Professor Oak's Lab, a tab from Trainer Lv. 4 that Cozy mode sets aside: his lab drawn with him
-// in it, moving gently, his tip of the day, his rating of your Pokédex and the next one, the
-// research desk as the Pokédex's goals have it, the shelf of his Who's that Pokémon? mons, and
-// his notes, newest first. In a terminal, the same in words but the picture and the notes,
-// which /pokemon oak lists.
+// in it, moving gently, your trophies about it; the day's assignment, what to catch next, his tip
+// of the day, his rating of your Pokédex and the next one, the research desk as the Pokédex's goals
+// have it, the mon he studies (Lv. 6), his incubator (Lv. 8), his study of your week, the shelf of
+// his Who's that Pokémon? mons, and his notes, newest first. In a terminal, the same in words but
+// the picture, the shelf's mons, and the notes, which /pokemon oak lists.
 
 import { DESKTOP_CELL_PX, TICK_MS } from '../constants.js'
 import { SPRITES } from '../frames.js'
-import { dayKey, journalDays } from '../journal.js'
-import { labSvg, LAB_SIZE } from '../lab-art.js'
+import { bagOf } from '../items.js'
+import { counted, dayKey, journalDays, tallyFor } from '../journal.js'
+import { catchAdvice, INCUBATOR_UPGRADES, labTrophies, SPECIMEN_MS, workDaysKept, workLines, workWeeks } from '../labwork.js'
+import { incubatorSvg, INCUBATOR_SIZE, labSvg, LAB_SIZE, specimenSize, specimenSvg } from '../lab-art.js'
 import { displayName } from '../names.js'
 import { tipOfDay } from '../oaktips.js'
 import { stillSvg } from '../paint.js'
 import { researchFacts, researchFrom, researchGoals, researchOn } from '../research.js'
+import { visitNow } from '../routes.js'
+import { runOn } from '../workdays.js'
 import { S } from '../state.js'
+import { buttonsClient } from './buttons.js'
 import { oakNotesOf } from './guide.js'
+import { assignmentView, boxNames, incubatorView, specimenView } from './labwork.js'
+import { isChampion } from './league.js'
 import { RATED_AT, ratingWords } from './oakreports.js'
 import { LAB_PANE_ID, sectionBreak, tabChangedAlone } from './panes.js'
 import { quizShelfOf } from './quiz.js'
@@ -53,8 +61,23 @@ export async function labData($) {
   const day = dayKey(now)
   const research = researchOn() ? researchFrom(await $.store.get('research')) : null
   const quiz = await $.store.get('oakQuiz')
+  const saved = await $.store.get('dex')
+  const dex = saved && typeof saved === 'object' ? saved : {}
+  const names = boxNames()
+  // The week of work: the days kept, and today's as it stands
+  // The week of work: the days kept, the one before today too while it waits for today's first turn
+  // to be folded, and today's as it stands
+  const tally = await $.store.get('day')
+  const unfolded = typeof tally?.day === 'string' && tally.day < day ? workDaysKept(await $.store.get('workDays'), tally.day, tally) : await $.store.get('workDays')
+  const days = workDaysKept(unfolded, day, tallyFor(tally, now))
   return {
     now,
+    assignment: await assignmentView($),
+    advice: catchAdvice({ dex, place: visitNow(), names, bag: bagOf(await $.store.get('bag')), now }),
+    work: workLines(workWeeks(days, day), runOn(S.streak, day)),
+    trophies: labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }),
+    specimen: await specimenView($),
+    incubator: await incubatorView($),
     tip: tipOfDay(day, isOpen),
     rated: Number(await $.store.get('dexRated')) || 0,
     caught: S.caughtCount,
@@ -85,13 +108,55 @@ function ratingLines({ rated, caught }) {
   ]
 }
 
-// The tab in a terminal: the tip, the rating, the research desk, and how full the shelf is
+// The day's assignment, done or how far; the mon he studies or asks for; and his incubator's Egg
+const assignmentLines = (data) => (data.assignment ? [data.assignment.done ? '✓ ' + t('Done for today: {line}', { line: data.assignment.line }) : data.assignment.line] : [])
+const clockOf = (ms) => new Date(ms).toTimeString().slice(0, 5)
+// A share as a bar of BAR cells
+const BAR = 10
+const barOf = (share) => '█'.repeat(Math.round(share * BAR)) + '░'.repeat(BAR - Math.round(share * BAR))
+// How far a day of study has come
+const studied = (data) => Math.min(1, Math.max(0, 1 - (data.specimen.until - Math.max(data.now, S.nowMs)) / SPECIMEN_MS))
+const specimenLines = (data) =>
+  !data.specimen
+    ? [t('Nobody at the Lab today. Every few days Professor Oak borrows a mon of your Box.')]
+    : data.specimen.until === null
+      ? [t('Professor Oak would like to study {name} for a day.', { name: displayName(data.specimen.name) })]
+      : [t('{name} is at the Lab, back at {time}.', { name: displayName(data.specimen.name), time: clockOf(data.specimen.until) }), '🔍 ' + barOf(studied(data)) + ' ' + t('{n}% of the day of study', { n: Math.floor(studied(data) * 100) })]
+// Its level, and the next upgrade and the kinds researched it takes
+const incubatorLevel = (data) =>
+  '⚙️ ' + t('Incubator Lv. {n}/{most}', { n: data.incubator.level, most: INCUBATOR_UPGRADES.length }) + (data.incubator.next ? ' · ' + t('next at {n} kinds researched: {what}', { n: data.incubator.next.at, what: t(data.incubator.next.words) }) : '')
+const incubatorLines = (data) => [...incubatorWarmth(data), incubatorLevel(data)]
+const incubatorWarmth = (data) =>
+  data.incubator.egg
+    ? ['🥚 ' + barOf(data.incubator.share) + ' ' + (data.incubator.share >= 1 ? t('Ready: it comes to you once you carry no Egg.') : t('Warm, {n}% of the way', { n: Math.floor(data.incubator.share * 100) }))]
+    : [t('Empty: an Egg waiting goes in, or one of his own in {turns}.', { turns: counted(data.incubator.turns, 'turn') })]
+// Their pictures on the desktop: the mon on his examination table under his magnifier, and the
+// incubator with its Egg, both moving a step a frame, PICTURE_PX CSS pixels a pixel
+const PICTURE_PX = 3
+function specimenPicture({ Svg }, data, frame) {
+  if (!data.specimen || !SPRITES[data.specimen.name]) return null
+  const variant = S.stats[data.specimen.name]?.variant === 'shiny' ? 'shiny' : 'default'
+  const [w, h] = specimenSize(data.specimen.name)
+  return Svg({ source: specimenSvg(data.specimen.name, variant, frame), alt: t('{name} under his magnifier', { name: displayName(data.specimen.name) }), width: w * PICTURE_PX, height: h * PICTURE_PX })
+}
+function incubatorPicture({ Svg }, data, frame) {
+  const [w, h] = INCUBATOR_SIZE
+  return Svg({ source: incubatorSvg(data.incubator.egg, data.incubator.share ?? 0, frame, data.incubator.level), alt: t("Professor Oak's incubator"), width: w * PICTURE_PX, height: h * PICTURE_PX })
+}
+
+// The tab in a terminal: the assignment, what to catch next, the tip, the rating, the research
+// desk, the specimen and the incubator, the week, and how full the shelf is
 export function labText(data) {
   return [
     "🧪 " + t("Professor Oak's Lab"),
+    ...assignmentLines(data).map((line) => '📋 ' + line),
+    ...data.advice,
     '💡 ' + data.tip,
     ...ratingLines(data),
     ...data.research,
+    ...(isOpen('specimen') ? specimenLines(data) : []),
+    ...(data.incubator ? incubatorLines(data) : []),
+    ...data.work,
     t("Who's that Pokémon? shelf: {n} so far.", { n: data.shelf.length }),
     t('/pokemon oak lists his notes.'),
   ].join('\n')
@@ -122,6 +187,15 @@ function shelfRows(elements, data, columns) {
   return [Box({ flexDirection: 'column', gap: 1, children: rows }), ...(more > 0 ? [Text({ dimColor: true, children: [t('And {n} more from earlier weeks.', { n: more })] })] : [])]
 }
 
+// A section of lines under its title, and what goes under them; none with no lines
+function section(elements, title, lines, { columns, after = [], picture = null }) {
+  const { Box, Text } = elements
+  if (lines.length === 0) return []
+  const words = [...lines.map((line) => Text({ children: [line] })), ...after]
+  const body = picture ? [Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [picture, Box({ flexDirection: 'column', flexShrink: 1, children: words })] })] : words
+  return [Box({ flexDirection: 'column', children: [sectionBreak(elements, title, columns), ...body] })]
+}
+
 // His notes by day, newest first, each with its time
 function noteRows({ Box, Text }, data) {
   if (data.notes.length === 0) return [Text({ dimColor: true, children: [t('Nothing here yet.')] })]
@@ -141,10 +215,15 @@ export function labScreen(elements, data, frame, columns) {
     paddingX: 1,
     children: [
       Text({ bold: true, children: ['🧪 ' + t("Professor Oak's Lab")] }),
-      Svg({ source: labSvg(frame), alt: t('Professor Oak in his lab'), width, height }),
+      Svg({ source: labSvg(frame, data.trophies), alt: t('Professor Oak in his lab'), width, height }),
+      ...section(elements, '📋 ' + t("TODAY'S ASSIGNMENT"), assignmentLines(data), { columns }),
+      ...section(elements, '🎯 ' + t('WHAT TO CATCH NEXT'), data.advice, { columns }),
       Box({ flexDirection: 'column', children: [Text({ bold: true, children: ['💡 ' + t('Tip of the day')] }), Text({ children: [data.tip] })] }),
       Box({ flexDirection: 'column', children: [sectionBreak(elements, '📕 ' + t('POKÉDEX RATING'), columns), ...ratingLines(data).map((line) => Text({ children: [line] }))] }),
       ...(data.research.length > 0 ? [Box({ flexDirection: 'column', children: [sectionBreak(elements, '🔬 ' + t('RESEARCH DESK'), columns), ...data.research.map((line) => Text({ children: [line] }))] })] : []),
+      ...(isOpen('specimen') ? section(elements, '🔍 ' + t('SPECIMEN'), specimenLines(data), { columns, picture: specimenPicture(elements, data, frame), after: data.specimen?.until === null ? [buttonsClient(elements, 'specimen-send', [{ key: 'specimen-send', label: t('🔍 Send it to Professor Oak'), variant: 'primary' }])] : [] }) : []),
+      ...(data.incubator ? section(elements, '🥚 ' + t('INCUBATOR'), incubatorLines(data), { columns, picture: incubatorPicture(elements, data, frame) }) : []),
+      ...section(elements, '📊 ' + t('TRAINER RESEARCH'), data.work, { columns }),
       Box({ flexDirection: 'column', gap: 1, children: [sectionBreak(elements, '❓ ' + t("WHO'S THAT POKÉMON?"), columns), ...shelfRows(elements, data, columns)] }),
       Box({ flexDirection: 'column', gap: 1, children: [sectionBreak(elements, '📜 ' + t('NOTES'), columns), ...noteRows(elements, data)] }),
     ],

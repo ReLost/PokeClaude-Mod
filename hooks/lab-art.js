@@ -1,11 +1,15 @@
 // Professor Oak's lab as the Lab tab's picture, LAB_SIZE pixels: a beige wall with a window, a
 // bookshelf, the table with three Poké Balls, Oak himself, and his desk with its PC and a mug of
 // coffee, on a plank floor. A frame number moves it gently: Oak blinks now and then, steam rises
-// off the mug, and the PC's screen flickers. Each look is kept once made.
+// off the mug, and the PC's screen flickers. Your trophies stand about it, as labwork.js's
+// labTrophies has them. Each look is kept once made.
 
 import { stamp } from './art.js'
 import { bigNpcArt } from './npc-art.js'
+import { EGG, eggColors } from './egg.js'
+import { SPRITES } from './frames.js'
 import { stampsSvg } from './paint.js'
+import { COLORS } from './sprites.js'
 
 export const LAB_SIZE = [106, 44]
 const FLOOR_Y = 32
@@ -70,13 +74,45 @@ const BLINK_EVERY = 7
 const BLINK_AT = 3
 export const labLook = (frame) => ({ blink: frame % BLINK_EVERY === BLINK_AT, steam: frame % STEAM.length, lit: frame % 2 === 0 })
 
+// The trophies: the badges in a case over the PC, each in its gym's color, an empty slot for one
+// to win; the League's cup and the fossils caught on top of the bookshelf; a gem for each legend
+// caught between the bookshelf and the window; and the Pokédex's posters left of Oak, bronze,
+// silver, and gold at so many kinds caught, and blue with a star once enough are researched
+const BADGE_INKS = [0x9a9aa2, 0x4aa0e0, 0xf0a030, 0x60c060, 0xe070b0, 0xd0b040, 0xe04030, 0x70a050]
+const BADGE = ['.x.', 'xxx', '.x.']
+const BADGE_CASE = ['B'.repeat(17), ...block(15, 7, 'b').map((row) => 'B' + row + 'B'), 'B'.repeat(17)]
+const CUP = ['yyyyy', '.yyy.', '..y..', '.yyy.']
+const FOSSILS = [
+  { rows: ['hhh.', 'h.h.', 'hhhh'], colors: { h: 0xc8a060 } },
+  { rows: ['.dd.', 'dddd', 'd..d'], colors: { d: 0x8a6a40 } },
+  { rows: ['.aa', 'aaa', 'aa.'], colors: { a: 0xe09030 } },
+]
+const GEM = ['.g.', 'ggg', '.g.']
+const LEGEND_INKS = [0x80c8f0, 0xf0d040, 0xf08030, 0xa080c0, 0xf0a0c0]
+const POSTER = (mark) => ['ppppp', 'p111p', 'p1' + mark + '1p', 'p111p', 'ppppp']
+const POSTER_INKS = [0xc08040, 0xc0c0c8, 0xe0b040]
+function trophyStamps(trophies) {
+  if (!trophies) return []
+  const { badges, champion, fossils, legends, posters, research } = trophies
+  return [
+    ...badges.flatMap((won, i) => (won ? [stamp(85 + (i % 4) * 4, 3 + Math.floor(i / 4) * 4, BADGE, { x: BADGE_INKS[i] })] : [])),
+    stamp(84, 2, BADGE_CASE, INKS),
+    ...(champion ? [stamp(4, 0, CUP, INKS)] : []),
+    ...fossils.flatMap((caught, i) => (caught ? [stamp(11 + i * 5, 1, FOSSILS[i].rows, FOSSILS[i].colors)] : [])),
+    ...legends.flatMap((caught, i) => (caught ? [stamp(26, 6 + i * 5, GEM, { g: LEGEND_INKS[i] })] : [])),
+    ...posters.flatMap((up, i) => (up ? [stamp(50, 4 + i * 6, POSTER('r'), { ...INKS, p: POSTER_INKS[i] })] : [])),
+    ...(research ? [stamp(50, 22, POSTER('y'), { ...INKS, p: INKS.n })] : []),
+  ]
+}
+
 const svgs = new Map()
-export function labSvg(frame) {
+export function labSvg(frame, trophies = null) {
   const look = labLook(frame)
-  const id = [look.blink, look.steam, look.lit].join(' ')
+  const id = [look.blink, look.steam, look.lit, JSON.stringify(trophies)].join(' ')
   if (!svgs.has(id)) {
     const oak = bigNpcArt('oak')
     const stamps = [
+      ...trophyStamps(trophies),
       stamp(97, 21, MUG, INKS),
       stamp(98, 14, STEAM[look.steam], INKS),
       stamp(82, 13, MONITOR(look.lit), INKS),
@@ -93,3 +129,70 @@ export function labSvg(frame) {
   }
   return svgs.get(id)
 }
+
+// The mon Professor Oak studies, on his examination table, a magnifier passing over it a step a
+// frame: SPECIMEN_MARGIN pixels about it, the table under it
+const SPECIMEN_MARGIN = 6
+const MAGNIFIER = ['.CCC..', 'C1..C.', 'C...C.', 'C...C.', '.CCC..', '....c.', '.....c']
+const specimenSvgs = new Map()
+export function specimenSvg(name, variant, frame) {
+  const { width, height, variants } = SPRITES[name]
+  const step = frame % 3
+  const id = [name, variant, step].join(' ')
+  if (!specimenSvgs.has(id)) {
+    const w = width + SPECIMEN_MARGIN * 2
+    const table = ['T'.repeat(w), 't'.repeat(w), ...block(2, 3, 't').map((legs) => '..' + legs + '.'.repeat(w - 8) + legs + '..')]
+    const glassX = SPECIMEN_MARGIN + Math.round((step * (width - MAGNIFIER[0].length)) / 2)
+    const stamps = [
+      stamp(glassX, Math.max(0, Math.round(height / 3)), MAGNIFIER, INKS),
+      stamp(SPECIMEN_MARGIN, 1, variants[variant].idle[0].rows, COLORS[name][variant]),
+      stamp(0, height + 1, table, INKS),
+    ]
+    specimenSvgs.set(id, stampsSvg(stamps, w, height + 1 + table.length))
+  }
+  return specimenSvgs.get(id)
+}
+export const specimenSize = (name) => [SPRITES[name].width + SPECIMEN_MARGIN * 2, SPRITES[name].height + 6]
+
+// His incubator: a glass dome on a metal base, the Egg in it on a heating pad that glows brighter
+// every other frame, a gauge on the base filled as far as its warmth has come, and a light that
+// turns green once it's ready; empty, the dome stands bare. Each upgrade adds to it, by its level:
+// a blue lamp, brass feet, a brass rim, a gold star, and a gold dome.
+export const INCUBATOR_SIZE = [24, 25]
+const DOME_R = 11
+const GAUGE = 16
+const incubatorSvgs = new Map()
+export function incubatorSvg(egg, share, frame, level = 0) {
+  const filled = Math.round(Math.min(1, share) * GAUGE)
+  const glow = frame % 2 === 0
+  const id = [JSON.stringify(egg && eggColors(egg)), filled, glow, level].join(' ')
+  if (!incubatorSvgs.has(id)) {
+    const [w] = INCUBATOR_SIZE
+    const dome = Array.from({ length: DOME_R + 2 }, (_, y) => {
+      const half = Math.floor(Math.sqrt(Math.max(0, DOME_R * DOME_R - (DOME_R - y) * (DOME_R - y))))
+      const from = 12 - half
+      return '.'.repeat(Math.max(0, from)) + (half > 0 ? 'G' + 'g'.repeat(Math.max(0, half * 2 - 2)) + 'G' : '') + '.'.repeat(Math.max(0, w - from - Math.max(2, half * 2)))
+    })
+    const pad = '.'.repeat(6) + 'h'.repeat(12) + '.'.repeat(6)
+    const base = [
+      (level >= 3 ? 'y' : 'M').repeat(w),
+      'M' + 'm'.repeat(w - 2) + 'M',
+      'Mm' + (filled >= GAUGE ? 'LL' : 'rr') + 'm' + (level >= 1 ? 'nn' : 'mm') + 'm'.repeat(w - 13) + (level >= 4 ? 'mym' : 'mmm') + 'mmM',
+      'Mm' + 'm'.repeat(w - 8) + (level >= 4 ? 'yyy' : 'mmm') + 'mmM',
+      'Mmmm' + 'y'.repeat(filled) + 'b'.repeat(GAUGE - filled) + 'mmmM',
+      'Mmmm' + 'y'.repeat(filled) + 'b'.repeat(GAUGE - filled) + 'mmmM',
+      'M' + 'm'.repeat(w - 2) + 'M',
+      'M'.repeat(w),
+    ]
+    const stamps = [
+      ...(egg ? [stamp(9, DOME_R + 2 - EGG.length, EGG, eggColors(egg))] : []),
+      stamp(0, DOME_R + 2, [pad, pad], { h: glow ? 0xf09040 : 0xc06030 }),
+      stamp(0, 0, dome, level >= 5 ? { ...INKS, G: 0xe0b040 } : INKS),
+      ...(level >= 2 ? [stamp(2, DOME_R + 12, ['yy', 'yy'], INKS), stamp(w - 4, DOME_R + 12, ['yy', 'yy'], INKS)] : []),
+      stamp(0, DOME_R + 4, base, { ...INKS, M: 0x707888, m: 0x9aa2b0, r: 0xc04848, L: 0x60d080, y: 0xf0b040, b: 0x3a3a48 }),
+    ]
+    incubatorSvgs.set(id, stampsSvg(stamps, w, INCUBATOR_SIZE[1]))
+  }
+  return incubatorSvgs.get(id)
+}
+

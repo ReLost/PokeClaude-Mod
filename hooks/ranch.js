@@ -28,7 +28,7 @@ import { COLORS, frameAt, sleepingFrame } from './sprites.js'
 import { S } from './state.js'
 import { firstForm, stagesUnder, stepTrail, trailStamps } from './trail.js'
 import { ringRow, teleported, TELEPORT_TICKS } from './teleport.js'
-import { isFainted, isGone, isHealing } from './status.js'
+import { isAway, isFainted, isGone, isHealing } from './status.js'
 import { CAKE, CAKE_COLORS, fadeOrder, teamVisit } from './scene.js'
 import { eventDress, hatStamps } from './festive.js'
 import { activeEvent, isBirthdayOn } from './events.js'
@@ -391,7 +391,7 @@ export function ranchCandidates() {
   if (counted.key === key && counted.stats === S.stats) return counted.names
   const names = boxOf({ stats: S.stats })
     .map((m) => m.name)
-    .filter((name) => name !== S.mon && !buddies.includes(name) && SPRITES[name] && !isFainted(name) && !isHealing(name) && !isGone(name))
+    .filter((name) => name !== S.mon && !buddies.includes(name) && SPRITES[name] && !isFainted(name) && !isHealing(name) && !isGone(name) && !isAway(name))
   counted = { key, stats: S.stats, names }
   return names
 }

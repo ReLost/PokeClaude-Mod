@@ -71,7 +71,7 @@ export async function eggTurn($) {
 
 // An Egg as it comes: a gen 2 baby in it only once its sprite can be fetched, else another mon
 // of its tier whose sprite is here, so every Egg can hatch
-async function madeEgg($, found) {
+export async function madeEgg($, found) {
   const drawable = (await fetchedSprite($, found.mon)) ? found : { ...(await standInEgg($, found.tier)), variant: found.variant }
   // A streak of 100 days of work makes the next Egg shiny
   const shiny = (await $.store.get('shinyEggDue')) === true

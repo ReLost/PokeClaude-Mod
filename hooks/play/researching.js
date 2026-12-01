@@ -21,6 +21,7 @@ import { toast } from './toasts.js'
 import { giveBundle, giveOrOwe } from './bag.js'
 import { STONES } from '../items.js'
 import { logOnce } from './errors.js'
+import { checkAssignment } from './labwork.js'
 
 export const RESEARCH_TICKS = 60000 / TICK_MS
 
@@ -59,7 +60,9 @@ async function settleNow($, ending) {
     // Of two sessions saving at once, one: the other reads again what that one saved
     const unchanged = async () => JSON.stringify(await $.store.get('research')) === JSON.stringify(stored)
     if (!(await unchanged()) || !(await claimed($, 'researchClaim')) || !(await unchanged())) continue
-    return saveResearch($, { raw, saved, next, fresh, ending })
+    await saveResearch($, { raw, saved, next, fresh, ending })
+    if (!ending) await checkAssignment($, next, facts)
+    return
   }
   // Saved over by others each time: what was seen waits for the next
   S.researchDue.unshift(...due)

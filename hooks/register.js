@@ -25,6 +25,7 @@ import { logOnce } from './play/errors.js'
 import { callTrainerWalk } from './play/trainerwalking.js'
 import { weeklyCall } from './play/oakreports.js'
 import { ringIn } from './play/calling.js'
+import { assignmentTurn, incubatorTurn, specimenTurn } from './play/labwork.js'
 import { weeklyLetter } from './play/letters.js'
 import { monthlyMixup } from './play/mixups.js'
 import { weeklyQuiz } from './play/quiz.js'
@@ -272,6 +273,9 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await checkTrainer($).catch((err) => logOnce($, err))
   await weeklyCall($).catch((err) => logOnce($, err))
   await ringIn($).catch((err) => logOnce($, err))
+  await assignmentTurn($).catch((err) => logOnce($, err))
+  await specimenTurn($).catch((err) => logOnce($, err))
+  await incubatorTurn($, e.durationMs ?? 0).catch((err) => logOnce($, err))
   await weeklyLetter($).catch((err) => logOnce($, err))
   await monthlyMixup($).catch((err) => logOnce($, err))
   await weeklyQuiz($).catch((err) => logOnce($, err))

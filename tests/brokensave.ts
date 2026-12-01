@@ -7,7 +7,7 @@ import { expect, mock, test } from './kit.ts'
 // nothing fails or loses what the rest of the save holds. The keys are split in four files,
 // part of them each, so the runner runs them side by side.
 export const KEYS = [
-  'askBirthday', 'autoEvolve', 'bag', 'birthday', 'calls', 'cozyTold', 'phoneTold', 'labTold', 'quizShelf', 'buttonPlaces', 'buttonOrder', 'research', 'dexNote', 'ranchPals', 'callRuns', 'shinyDay', 'buddies', 'buddy', 'bugs', 'bugsFixed', 'cardTheme', 'day',
+  'askBirthday', 'autoEvolve', 'bag', 'birthday', 'calls', 'cozyTold', 'phoneTold', 'labTold', 'quizShelf', 'buttonPlaces', 'buttonOrder', 'research', 'dexNote', 'ranchPals', 'callRuns', 'shinyDay', 'labWorkTold', 'workDays', 'labTask', 'specimen', 'specimenAsk', 'incubator', 'buddies', 'buddy', 'bugs', 'bugsFixed', 'cardTheme', 'day',
   'daycareTurns', 'debug', 'dex', 'dexFlavor', 'difficulty', 'egg', 'eggTurns', 'emoji', 'eventGift', 'eventSeen',
   'events', 'evolved', 'favorite', 'feeds', 'foesFight', 'giftCode', 'graveyard', 'hatched', 'images', 'journal', 'lastYear',
   'lucky', 'mewAt', 'mode', 'mon', 'motion', 'needs', 'nuzlocke', 'pane', 'paneButtons', 'paneWidth', 'partyAgents',

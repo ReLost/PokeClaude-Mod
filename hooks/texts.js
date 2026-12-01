@@ -417,6 +417,7 @@ export const HELP = [
     ['foes', 'A wild mon plays its own moves at yours in a battle, so HP drops and a mon can faint; off, wild mons only take hits', () => onOff(S.foesFight)],
     ['mode trainer|free|cozy', 'Trainer mode shows only mons from your box, shiny only once one was caught or hatched shiny; free mode any mon, a guest till caught; cozy mode any mon, with fights, fainting, items, Eggs, quests, the Journal, and the difficulty set aside', () => currentMode()],
     ['quests on|off', 'Three small goals a day, like catching a Water type, all three done paying a Rare Candy and an item', () => onOff(S.questsOn)],
+    ['specimen auto|ask', "Every few days Professor Oak borrows a mon of your Box for a day of study, sending it back with a gift: by himself, or once you send it, from the Lab or with /pokemon specimen send", () => (S.specimenAsk ? 'ask' : 'auto')],
     ['wander', 'Your mon walks about the scene while Claude is idle; off, it waits in its place', () => onOff(S.wander)],
     ['needs', 'Your mon grows hungry and lonely over time, and a fed, happy mon earns more XP; off, its meters hide and none faints from neglect', () => onOff(S.needsOn)],
     ['autogarden', 'Plant and pick the garden for you', () => onOff(S.autoGarden)],

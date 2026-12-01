@@ -81,16 +81,16 @@ export const PL_OAK = {
     'Twoja Karta Trenera jest gotowa, a z nią Znajomi i Sale! Karta pokazuje Twoje rekordy, kolejne cele i wybranego przez Ciebie partnera, a Sala otwiera się, gdy któryś z Twoich monów jest dość silny.',
   'Your Bag is open! Items come from catches, Bugs, and presents, and key items come as you go.':
     'Twój Plecak jest otwarty! Przedmioty przynoszą złapania, Bugi i prezenty, a przedmioty kluczowe przychodzą z czasem.',
-  'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much.': 'Ogród dla Ciebie! Sadź jagody, Twoja praca je podlewa, a dojrzała jagoda syci dwa razy bardziej.',
+  'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much. And now and then I will borrow a mon of your Box for a day of study, sending it back with a gift.': 'Ogród dla Ciebie! Sadź jagody, Twoja praca je podlewa, a dojrzała jagoda syci dwa razy bardziej. A od czasu do czasu pożyczę mona z Twojego Boxu na dzień badań i odeślę go z prezentem.',
   'Your Journal is open! It has written down your days with your mons from the start, and sums each one up.': 'Twój Dziennik jest otwarty! Od początku zapisuje Twoje dni z monami i podsumowuje każdy z nich.',
   'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. Buddy, on its card in the Box, picks one.':
     'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego i bawić się z nim. Wybierasz go przyciskiem Buddy na jego karcie w Boxie.',
-  'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them.':
-    'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego, bawić się z nim i pomagać mu w walce. Wybierasz go w zakładce Drużyna.',
+  'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them. And my incubator is yours: an Egg beside the one you carry, warmed as you work.':
+    'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego, bawić się z nim i pomagać mu w walce. Wybierasz go w zakładce Drużyna. A mój inkubator jest do Twojej dyspozycji: jajko obok tego, które nosisz, ogrzewane Twoją pracą.',
   'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, and play with it. /pokemon buddy <mon> picks one.':
     'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego w panelu Pokémon (otwiera go /pokemon pane) i bawić się z nim. Wybierasz go przez /pokemon buddy <mon>.',
-  'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle. /pokemon buddy <mon> picks one.':
-    'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego w panelu Pokémon (otwiera go /pokemon pane), bawić się z nim i pomagać mu w walce. Wybierasz go przez /pokemon buddy <mon>.',
+  'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle. /pokemon buddy <mon> picks one. And my incubator is yours: an Egg beside the one you carry, warmed as you work.':
+    'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego w panelu Pokémon (otwiera go /pokemon pane), bawić się z nim i pomagać mu w walce. Wybierasz go przez /pokemon buddy <mon>. A mój inkubator jest do Twojej dyspozycji: jajko obok tego, które nosisz, ogrzewane Twoją pracą.',
   'Daily quests! Three small goals a day, in /pokemon today and /pokemon quests.': 'Dzienne zadania! Trzy małe cele dziennie, w /pokemon today i /pokemon quests.',
   'Challenge is yours now! /pokemon rematch takes on a leader you beat again, once a day each, /pokemon tower starts a Battle Tower streak, and /pokemon nuzlocke turns on Nuzlocke, where a mon that faints is lost for good.':
     'Wyzwanie należy teraz do Ciebie! /pokemon rematch to rewanż z pokonanym Liderem, raz dziennie z każdym, /pokemon tower zaczyna serię w Battle Tower, a /pokemon nuzlocke włącza Nuzlocke, w którym mon, który zemdleje, przepada na dobre.',
@@ -417,7 +417,7 @@ export const PL_OAK = {
   "25 kinds! Your Pokédex is filling up nicely. Caves and water hold kinds you won't find in the grass.": '25 gatunków! Twój Pokédex ładnie się zapełnia. W jaskiniach i w wodzie żyją gatunki, których nie znajdziesz w trawie.',
   '50 kinds! Some mons come only in the rain, at night, or for a reason of their own. Keep your eyes open.': '50 gatunków! Niektóre mony przychodzą tylko w deszczu, nocą albo z własnego powodu. Miej oczy szeroko otwarte.',
   "75 kinds! That's half of Kanto. Trades and Eggs bring the ones the wild never will.": '75 gatunków! To połowa Kanto. Wymiany i jajka przyniosą te, których dzicz nigdy nie da.',
-  "100 kinds! Now that's a real Pokédex. The rarest come at special places, or once your story is done.": '100 gatunków! To jest prawdziwy Pokédex. Najrzadsze przychodzą w szczególnych miejscach albo gdy Twoja fabuła dobiegnie końca.',
+  "100 kinds! Now that's a real Pokédex. The rarest show themselves only at special places, or to a trainer who has faced Team Rocket and entered the Hall of Fame.": '100 gatunków! To jest prawdziwy Pokédex. Najrzadsze pokazują się tylko w wyjątkowych miejscach albo trenerowi, który stawił czoła Zespołowi R i wszedł do Hall of Fame.',
   '125 kinds! Only a few remain, legends and gifts most of them.': '125 gatunków! Zostało tylko kilka, głównie legendy i prezenty.',
   "Every one of the 151! Your Pokédex is complete. I couldn't be prouder.": 'Wszystkie 151! Twój Pokédex jest kompletny. Nie mógłbym być bardziej dumny.',
 

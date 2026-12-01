@@ -16,7 +16,7 @@ import { changeBag } from './bag.js'
 import { displayName } from '../names.js'
 import { nameOf, ownsKind, RAN_AWAY_HELD, xpOf } from '../records.js'
 import { S } from '../state.js'
-import { hasRunAway, inBox, isDead, isFainted, isGone, isHealing } from '../status.js'
+import { hasRunAway, inBox, isAway, isDead, isFainted, isGone, isHealing } from '../status.js'
 import { readTrade, tradeCode } from '../trade.js'
 import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
@@ -95,6 +95,7 @@ export function leaveBlock(name) {
   if (name === S.mon) return { text: t('Show another mon first: {name} is on show.', { name: nameOf(name) }) }
   if (buddyNamed(name)) return { text: t('Put {name} away as a buddy first: /pokemon buddy off {mon}.', { name: nameOf(name), mon: name }) }
   if (isFainted(name) || isHealing(name)) return { text: t('{name} has to be back on its feet first.', { name: nameOf(name) }) }
+  if (isAway(name)) return { text: t("{name} is at Professor Oak's Lab today. Wait till it is back.", { name: nameOf(name) }) }
   if (S.crew.some((m) => m.mon === name && isOut(m, S.tick))) return { text: t('{name} is out working for a subagent. Trade it once it is back.', { name: nameOf(name) }) }
   return null
 }

@@ -10,7 +10,7 @@ import { levelOf } from './records.js'
 import { crewIcon } from './scene.js'
 import { idleBox, MONS, rowsOf, VARIANTS } from './sprites.js'
 import { S } from './state.js'
-import { inBox, isFainted, isGone } from './status.js'
+import { inBox, isAway, isFainted, isGone } from './status.js'
 
 // The party mons as this session runs them: which mons in the box can work for a
 // subagent, which come out and where they stand, and their walk each tick, kept as data in crew.js
@@ -73,7 +73,7 @@ export function stepCrewMons() {
 
 // The box's mons beside the one on show and the buddies that can work for a subagent: none
 // fainted, run away, or lost. They're the picked party in its order, or the highest level first.
-export const canWork = (name) => name !== S.mon && !S.buddies.some((b) => b.name === name) && MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name)
+export const canWork = (name) => name !== S.mon && !S.buddies.some((b) => b.name === name) && MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name) && !isAway(name)
 
 // A mon assigned to an agent type comes out for that type alone, so it stays out of the
 // party the other subagents draw from

@@ -250,6 +250,11 @@ export const S = {
   buttonPlaces: null,
   // And in what order, as buttonplaces.js reads it
   buttonOrder: null,
+  // The mon away at Professor Oak's Lab for a day of study, and whether he asks before he takes one
+  labAway: null,
+  // The mon he asks for, while it waits to be sent from the Lab
+  labAsking: null,
+  specimenAsk: false,
   // The taps on the corner's DEBUG word or the empty space where it stands, five quick ones turning
   // debug off or on
   debugTaps: [],

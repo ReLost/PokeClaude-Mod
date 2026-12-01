@@ -34,7 +34,7 @@ export const emptyTally = (field, key, since) => ({
   bestDay: null, streak: { best: 0, run: 0, last: null },
 })
 
-const merged = (a = {}, b = {}) => {
+export const merged = (a = {}, b = {}) => {
   const all = { ...a }
   for (const [k, n] of Object.entries(b)) all[k] = (all[k] ?? 0) + n
   return Object.fromEntries(Object.entries(all).sort((x, y) => y[1] - x[1]).slice(0, MAP_KEEP))

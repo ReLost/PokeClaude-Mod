@@ -43,6 +43,7 @@ import { DEX_ORDERS, DEX_SHOWS } from '../pokedex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
 import { journalMark, openMapPane, openNewsPane, openRanchPane, RANCH_PANE_ID } from './panes.js'
+import { sendAsked } from './labwork.js'
 import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
 import { travelCommand } from './routing.js'
 import { ROUTES } from '../routes.js'
@@ -259,7 +260,8 @@ const PANE_BUTTONS = {
   // A new version waiting to be installed marks Settings, where its button is
   settings: { shown: () => true, press: 'open-settings', icon: '⚙', label: 'Settings', mark: () => (updateFlagged() ? ' (!)' : ''), short: () => (updateFlagged() ? '!' : '') },
   ranch: { shown: () => ranchOpen(), press: 'open-ranch', icon: '🏡', label: 'Ranch' },
-  lab: { shown: () => labOpen(), press: 'open-lab', icon: '🧪', label: 'Lab' },
+  // Marked while Professor Oak asks for a mon to study
+  lab: { shown: () => labOpen(), press: 'open-lab', icon: '🧪', label: 'Lab', mark: () => (S.labAsking ? ' (!)' : ''), short: () => (S.labAsking ? '!' : '') },
   // 📳 while a call comes in
   phone: { shown: () => phoneOpen(), press: 'phone', icon: () => (S.call?.ring ? '📳' : '📞'), label: 'Phone' },
   photo: { shown: () => true, press: 'photo', icon: '📷', label: 'Photo' },
@@ -619,6 +621,8 @@ export async function pressButton($, key) {
     $.ui.invalidate('ui.render')
     return
   }
+  // The Lab's Send, for the mon Professor Oak asked for
+  if (key === 'specimen-send') return replyToast($, (await sendAsked($)).text)
   // Two buttons trading places in the order, as ▲ and ▼ ask
   if (key.startsWith('order:')) {
     const [name, other] = key.slice('order:'.length).split(' ')

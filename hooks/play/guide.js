@@ -30,6 +30,13 @@ import { toast } from './toasts.js'
 import { bySurface, inTerminal, termWords, wordsFor } from '../surface.js'
 import { itemName, t } from '../i18n.js'
 
+// The Lab's work as it came to a save past Lv. 4, the specimen and the incubator as its level opens them
+const labWorkWords = () =>
+  isOpen('incubator')
+    ? 'Something new in my Lab: an assignment a day, what to catch next, my study of your week, and your trophies on show. Now and then I will borrow a mon for a day of study, and my incubator warms an Egg beside the one you carry.'
+    : isOpen('specimen')
+      ? 'Something new in my Lab: an assignment a day, what to catch next, my study of your week, and your trophies on show. And now and then I will borrow a mon for a day of study.'
+      : 'Something new in my Lab: an assignment a day, what to catch next, my study of your week, and your trophies on show.'
 // What Professor Oak says as each Trainer level opens, the tab his button opens, and whether
 // Cozy mode has what the level opens; term says it in a terminal's session, where it names the
 // command in place of the tab
@@ -39,23 +46,28 @@ const OAK = {
   // Level 4's Eggs, and the Lab with them in one word, as the levels before fill Oak's queue
   4: {
     show: { key: 'open-lab', label: '🧪 Open the Lab' },
-    says: "Eggs! Carry one as you work, and it hatches into a mon you haven't caught yet. And my Lab is open to you: my tip of the day, my rating of your Pokédex, the research desk, the shelf of my quiz mons, and my notes.",
-    term: "Eggs! Carry one as you work, and it hatches into a mon you haven't caught yet. And my Lab is open to you: /pokemon lab gives my tip of the day, my rating of your Pokédex, and the research desk.",
+    says: "Eggs! Carry one as you work, and it hatches into a mon you haven't caught yet. And my Lab is open to you: an assignment a day, what to catch next, my tip of the day, my rating of your Pokédex, the research desk, my study of your week, your trophies, the shelf of my quiz mons, and my notes.",
+    term: "Eggs! Carry one as you work, and it hatches into a mon you haven't caught yet. And my Lab is open to you: /pokemon lab gives an assignment a day, what to catch next, my tip of the day, my rating of your Pokédex, the research desk, and my study of your week.",
   },
   5: { show: { key: 'open-bag', label: '🎒 Open the Bag' }, says: 'Your Bag is open! Items come from catches, Bugs, and presents, and key items come as you go.' },
-  6: { show: { key: 'open-garden', label: '🌱 Open the Garden' }, says: 'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much.' },
+  6: { show: { key: 'open-garden', label: '🌱 Open the Garden' }, says: 'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much. And now and then I will borrow a mon of your Box for a day of study, sending it back with a gift.' },
   7: { show: { key: 'open-journal', label: '📓 Open the Journal' }, says: 'Your Journal is open! It has written down your days with your mons from the start, and sums each one up.' },
   8: {
     cozy: true,
     show: () => (S.cozy ? { key: 'open-box', label: '📦 Open the Box' } : { key: 'open-party', label: '👥 Open the Party' }),
-    says: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. Buddy, on its card in the Box, picks one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them.'),
-    term: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, and play with it. /pokemon buddy <mon> picks one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle. /pokemon buddy <mon> picks one.'),
+    says: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. Buddy, on its card in the Box, picks one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them. And my incubator is yours: an Egg beside the one you carry, warmed as you work.'),
+    term: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, and play with it. /pokemon buddy <mon> picks one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle. /pokemon buddy <mon> picks one. And my incubator is yours: an Egg beside the one you carry, warmed as you work.'),
   },
   9: { says: "Daily quests! Three small goals a day, in the Today line's ▾ and the Box.", term: 'Daily quests! Three small goals a day, in /pokemon today and /pokemon quests.' },
   10: {
     show: { key: 'open-gyms', label: '🏟 Open the Gyms' },
     says: "Challenge is yours now! The leaders you beat take rematches, once a day each, and the Battle Tower waits for a streak: both in the Gyms tab. And Nuzlocke waits in Settings, where a mon that faints is lost for good.",
     term: 'Challenge is yours now! /pokemon rematch takes on a leader you beat again, once a day each, /pokemon tower starts a Battle Tower streak, and /pokemon nuzlocke turns on Nuzlocke, where a mon that faints is lost for good.',
+  },
+  // The Lab's work, told once to a save past Lv. 4 as it came, what of it its level has
+  labWork: {
+    show: { key: 'open-lab', label: '🧪 Open the Lab' },
+    says: () => labWorkWords(),
   },
   // The Lab and the phone, told once to a save past their level before they came
   lab: {
@@ -195,7 +207,7 @@ const resolved = (entry) => {
   return { cozy, show: (typeof show === 'function' ? show() : show) ?? null, says: t(typeof says === 'function' ? says() : says) }
 }
 const oakOf = (news) => {
-  if (Number.isInteger(news) || ['travel', 'moved', 'challenges', 'lab', 'phone'].includes(news)) return Object.hasOwn(OAK, news) ? resolved(OAK[news]) : null
+  if (Number.isInteger(news) || ['travel', 'moved', 'challenges', 'lab', 'labWork', 'phone'].includes(news)) return Object.hasOwn(OAK, news) ? resolved(OAK[news]) : null
   if (typeof news !== 'string') return null
   if (news.startsWith(LORE_NEWS)) return loreOf(news.slice(LORE_NEWS.length))
   if (news.startsWith('call:') || news.startsWith('rating:') || news.startsWith('journey:') || news.startsWith(AWAY_NEWS) || news.startsWith(LEVEL_YEAR_NEWS)) return reportNewsOf(news)

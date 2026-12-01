@@ -24,7 +24,7 @@ import { loadCustom } from './fetching.js'
 import { loadTrainerName, welcomeAfresh } from './onboarding.js'
 import { oakNewsLoaded, todayOpenOf } from './guide.js'
 import { applyMode } from './modes.js'
-import { loadTrainer, tellBagMoved, tellChallenges, tellLab, tellPhone } from './trainerlevel.js'
+import { loadTrainer, tellBagMoved, tellChallenges, tellLab, tellLabWork, tellPhone } from './trainerlevel.js'
 import { claimOpening } from './presents.js'
 import { loadGyms } from './gyms.js'
 import { loadLeague, loadRoster } from './league.js'
@@ -113,6 +113,8 @@ export async function settingsFrom($) {
     weatherOn: (await get('weather')) !== false,
     updateNotes: (await get('updateNotes')) !== false,
     eventsOn: (await get('events')) !== false,
+    // Off unless turned on, so Professor Oak takes the mon he asks for by himself
+    specimenAsk: (await get('specimenAsk')) === true,
   }
 }
 // The birthday as saved, sound or none, and whether it's still to be asked
@@ -122,7 +124,7 @@ export async function birthdayOf($) {
   return { birthday, askBirthday: (await $.store.get('askBirthday')) === true && !birthday }
 }
 // What those settings come to, to tell a change by
-export const settingsMark = () => JSON.stringify([S.wander, S.emojiOn, S.size, S.monSize, S.imageMode, S.motion, S.autoEvolve, S.stoneButton, S.autoGarden, S.autos, S.cozyAutos, S.bugsOn, S.weatherOn, S.updateNotes, S.eventsOn])
+export const settingsMark = () => JSON.stringify([S.wander, S.emojiOn, S.size, S.monSize, S.imageMode, S.motion, S.autoEvolve, S.stoneButton, S.autoGarden, S.autos, S.cozyAutos, S.bugsOn, S.weatherOn, S.updateNotes, S.eventsOn, S.specimenAsk])
 
 // Take the save from the store: as a session starts, and once a backup is restored
 export async function loadSave($) {
@@ -163,6 +165,9 @@ export async function loadSave($) {
   S.caughtKinds = []
   applyDex(await $.store.get('dex'))
   S.streak = await $.store.get('streak')
+  const away = await $.store.get('specimen')
+  S.labAway = typeof away?.name === 'string' && Number.isFinite(away.until) ? away.name : null
+  S.labAsking = typeof away?.name === 'string' && !Number.isFinite(away.until) ? away.name : null
   S.streakBest = Number(S.streak?.best) || 0
   S.masterBallsUsed = ballsUsedOf(await $.store.get('masterBall'))
   await loadGyms($)
@@ -218,6 +223,7 @@ export async function loadSave($) {
   await tellChallenges($, levelWasSaved).catch((err) => logOnce($, err))
   await tellPhone($, levelWasSaved).catch((err) => logOnce($, err))
   await tellLab($, levelWasSaved).catch((err) => logOnce($, err))
+  await tellLabWork($, levelWasSaved).catch((err) => logOnce($, err))
   const buttons = await readButtons($)
   S.buttonPlaces = buttons.places
   S.buttonOrder = buttons.order

@@ -6,6 +6,7 @@
 import { displayName, andList } from './names.js'
 import { hours } from './texts.js'
 import { dayKey } from './journal.js'
+import { weightedPick } from './weighted.js'
 import { isContact } from './contacts.js'
 import { itemName, t } from './i18n.js'
 
@@ -271,11 +272,4 @@ export const NIGHT_TURNS = 10
 // Mom's parcel, once a day on the first call: mostly a berry or a Potion, now and then better
 const parcelLine = (item) => t('I sent you a parcel: {item}. Look after yourself!', { item: itemName(item) })
 const PARCEL = [['Oran Berry', 30], ['Pecha Berry', 20], ['Potion', 25], ['Razz Berry', 10], ['Super Potion', 10], ['Rare Candy', 5]]
-export function parcelItem(random) {
-  let left = random() * PARCEL.reduce((sum, [, weight]) => sum + weight, 0)
-  for (const [item, weight] of PARCEL) {
-    left -= weight
-    if (left < 0) return item
-  }
-  return PARCEL.at(-1)[0]
-}
+export const parcelItem = (random) => weightedPick(PARCEL, random)

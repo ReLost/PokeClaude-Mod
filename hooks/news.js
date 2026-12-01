@@ -6,6 +6,12 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.94.1',
+    items: [
+      "Professor Oak's Lab gets to work: an assignment a day from your Box's research, what to catch next, your trophies about his lab, and his study of your week; from Lv. 6 he borrows a spare mon for a day of study and sends it back with a gift, and from Lv. 8 his incubator warms an Egg beside the one you carry, upgraded as your research grows.",
+    ],
+  },
+  {
     version: '0.94.0',
     items: [
       "Professor Oak's Lab, a tab from Trainer Lv. 4 that the 🧪 at the pane's foot or a button in the Pokédex opens: Oak in his lab among his books, his PC, and the three Poké Balls, blinking now and then over a steaming mug, with his tip of the day, his latest rating of your Pokédex and the next one, the research desk, the shelf of his Who's that Pokémon? mons, and all his notes. 📜 Notes beside his buttons opens it, and /pokemon lab tells the tip, the rating, and the desk. Cozy mode sets it aside.",
