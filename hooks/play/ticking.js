@@ -53,7 +53,7 @@ import { refreshLook } from './looking.js'
 import { rateDex } from './oakreports.js'
 import { stepCall } from './calling.js'
 import { stepLab } from './labpane.js'
-import { stepRoomTab, tellRoomNews } from './roompane.js'
+import { eatRoomSnack, stepRoomTab, tellRoomNews } from './roompane.js'
 import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
 import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
 import { lookForUpdate } from './updates.js'
@@ -164,6 +164,7 @@ export function tick($) {
     guarded($, () => stepCall())
     guarded($, () => stepLab())
     guarded($, () => stepRoomTab())
+    if (S.roomSnackDue) single($, 'roomSnack', () => eatRoomSnack($))
     // A buddy teleporting out of its row is drawn anew each tick till its ring has passed, let go
     // here, so a pane not drawing the rows meanwhile keeps none
     if (S.buddiesLeaving.length > 0) {

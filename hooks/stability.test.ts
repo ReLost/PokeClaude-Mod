@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { HOUR, PANE, run, startedWith } from '../tests/helpers.ts'
+import { BAND, HOUR, PANE, run, startedWith } from '../tests/helpers.ts'
 import { xpAt } from './levels.js'
 import { single, steps } from './play/ticking.js'
 import { checkTiredness } from './play/growth.js'
@@ -122,6 +122,20 @@ test("with debug on, /pokemon fault pauses the buttons, and the pane and a tab s
   await clock.advance(4000)
   expect(JSON.stringify(await view.drawn())).not.toContain(busy)
   expect(JSON.stringify(await tab.drawn())).not.toContain(busy)
+})
+
+test('with the mon on the band, a pause of the buttons is said atop the band too, shorter', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { mon: 'haunter', showAll: true, debug: true, stats: { haunter: { xp: xpAt(30), caught: true } } }
+  const { clock } = await startedWith($, on, saved, HOUR)
+  const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  await clock.advance(100)
+  const busy = '⏳ Buttons paused: the app is busy.'
+  expect(JSON.stringify(await band.drawn())).not.toContain(busy)
+  await run($, 'fault')
+  await clock.advance(100)
+  expect(JSON.stringify(await band.drawn())).toContain(busy)
+  await clock.advance(4000)
+  expect(JSON.stringify(await band.drawn())).not.toContain(busy)
 })
 
 test('the backups listed read again only the files written since, a restore reading each anew', async () => {

@@ -156,7 +156,12 @@ nothing: what one mode sets aside waits for you in the others.
 - 🛠️ Set up your room as you like it, among what you earned: the walls and the floor, the rug, the console, the posters, the four plushes on the shelf, the bush, and the cup, each left to the room by itself till you pick.
 - 👆 Click what's in the room: the wardrobe changes your look, you open your Trainer Card, Mom takes a call, and the rest show their own section under the room: the badges, the Hall of Fame, the fossils, the legends, each decoration and what's next, your mon, the window's weather, the bed.
 - 👩 As something new comes to your room, Mom tells you under the scene, in her own row as Oak's news comes, with a 🏠 to see it.
-- 📺 Something new is on TV every day.
+- 📺 Something new is on TV every day, its show on the screen; a click turns to another channel.
+- 🐾 Your mon walks about the room a minute at a time, to the rug, the TV, the bookcase, a bush in flower; a click on it pets it. Your party mons not out for a subagent rest on the bed.
+- 🍪 Once a day Mom brings up cookies, and your mon eats a little.
+- 📚 A Pokédex bookcase, a book for every 4 kinds caught in its type's color, and the berry bush grows as your garden does.
+- 🛏️ Bedding in a type's colors once half its kinds are caught.
+- 🎄 The calendar comes in: a tree in winter, pumpkins at Halloween, a cake on your birthday, fireworks at New Year, and more; snow, blossoms, and leaves in the window by the season.
 - 🖥️ On your PC, Professor Oak's study of your week: your time and turns this week and last, the hour you work most, your tools, your streak, and a word from him. `/pokemon room` tells it all in words.
 
 ### The phone

@@ -133,10 +133,12 @@ export function buttonsClient(elements, key, buttons, layout = null, hoverKey = 
 }
 
 // While the Clients wait for their redraw, a line saying the buttons are paused, atop the pane
-// and each tab, so the plain text under it doesn't pass for buttons that do nothing; the desktop
-// alone has Clients
+// and each tab, and a shorter one atop the band, so the plain text under it doesn't pass for
+// buttons that do nothing; the desktop alone has Clients
 const busyOn = (e) => e.surface === 'desktop' && clientsDown()
-export const clientsBusyLine = ({ Text }, e) => (busyOn(e) ? [Text({ bold: true, wrap: 'truncate-end', children: ['⏳ ' + t('The app is busy, so the buttons are paused. They come back in a moment.')] })] : [])
+const busyLine = ({ Text }, e, words) => (busyOn(e) ? [Text({ bold: true, wrap: 'truncate-end', children: ['⏳ ' + t(words)] })] : [])
+export const clientsBusyLine = (elements, e) => busyLine(elements, e, 'The app is busy, so the buttons are paused. They come back in a moment.')
+export const bandBusyLine = (elements, e) => busyLine(elements, e, 'Buttons paused: the app is busy.')
 // A tab's tree with the line over it, and the rows the line and its gap take, for the tabs that
 // fit their pictures to their rows
 const BUSY_GAP = 1
@@ -500,7 +502,7 @@ export const bandCard = (name) => monCard(name).slice(0, 2).join(' · ')
 // /pokemon pane does.
 // A press is the trainer at hand: a mon dozing from the quiet wakes, but for a pet, which
 // leaves a sleeping mon asleep, as /pokemon pet does
-export const pressWakes = (key) => !key.startsWith('pet-') && !key.startsWith('ranch-pet-') && !key.startsWith('ranch-look-') && !key.startsWith('debug-tap-')
+export const pressWakes = (key) => !key.startsWith('pet-') && key !== 'room-thing:mon' && !key.startsWith('ranch-pet-') && !key.startsWith('ranch-look-') && !key.startsWith('debug-tap-')
 
 export async function pressButton($, key) {
   await catchUpBeat($).catch((err) => logOnce($, err))

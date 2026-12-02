@@ -14,7 +14,7 @@ import { nextUpButtons } from './league.js'
 import { PANE_ID, readTab, sceneMoved } from './panes.js'
 import { frameDrawn, readFrame } from './blitting.js'
 import { probeDraw } from './probe.js'
-import { buttonIsNew, buttonName, clientsBusyLine, BAND_BUTTON, battleButtons, cornerButton, cornerLabel, placedButtons, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, OAK_BUTTON, PANE_BUTTON, unfoldButton, bandCard, battleButtonsColumns, buttonsClient, careButtons, careColumn, evolveButtons, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots } from './buttons.js'
+import { bandBusyLine, buttonIsNew, buttonName, clientsBusyLine, BAND_BUTTON, battleButtons, cornerButton, cornerLabel, placedButtons, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, OAK_BUTTON, PANE_BUTTON, unfoldButton, bandCard, battleButtonsColumns, buttonsClient, careButtons, careColumn, evolveButtons, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots } from './buttons.js'
 import { bandLeft, cardRoom } from './bandfit.js'
 import { bagNow } from './bag.js'
 import { drawErrandRow, errandRows, sizeOak } from './errandpane.js'
@@ -153,6 +153,8 @@ export function registerScreen(on) {
     // Drawn at the band's left end on the desktop only, so the terminal's scene keeps the Egg and
     // a present, and only as many as fit beside the scene, the rest in the scene too
     const others = aside || !desktop || S.choosing ? { parts: [], rows: 0, columns: 0 } : bandLeft(elements, fit)
+    // The buttons paused, said so atop the band, the scene a row the shorter for it
+    const busy = bandBusyLine(elements, e)
     const left = S.choosing ? [] : desktop ? [...leader, ...others.parts] : gymLeaderLine(elements)
     const leftRows = Math.max(others.rows, aside ? LEADER_ROWS + (gym.button.length > 0 ? SWITCH_ROWS : 0) : 0)
     // The band's card is one line over the picture, the room left of the meters its own but for
@@ -161,7 +163,7 @@ export function registerScreen(on) {
     // Until a partner is chosen the band says how to choose one in place of the scene
     const corner = S.choosing
       ? [welcomeLine(elements)]
-      : drawScene(elements, e, { maxRows: e.props.maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), careButton, careColumn: careColumnOf, touchSpot, metersColumns, ...card })
+      : drawScene(elements, e, { maxRows: e.props.maxRows - busy.length, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), careButton, careColumn: careColumnOf, touchSpot, metersColumns, ...card })
     const { Box } = elements
     const toPane = desktop ? [buttonsClient(elements, 'to-pane', toPaneButtons)] : []
     const nextAsked = Date.now()
@@ -176,21 +178,22 @@ export function registerScreen(on) {
     // With nothing of the engine's there, the decorations run the band's whole room up to the
     // scene, and the gym's leader, the Egg, and a present stand over their left end, the band
     // as tall as they are, since they stand out of its flow
+    const withBusy = (tree) => (busy.length > 0 ? Box({ flexDirection: 'column', children: [...busy, tree] }) : tree)
     if (backdrop.length > 0 && !theirs && left.length > 0) {
-      return drawTimed(BAND_DRAW, drawStarted, Box({
+      return drawTimed(BAND_DRAW, drawStarted, withBusy(Box({
         position: 'relative',
         minHeight: leftRows,
         children: [
           Box({ flexDirection: 'row', justifyContent: 'space-between', flexGrow: 1, minWidth: 0, children: [...backdrop, right] }),
           Box({ position: 'absolute', top: 0, left: 0, flexDirection: 'row', children: left }),
         ],
-      }))
+      })))
     }
-    return drawTimed(BAND_DRAW, drawStarted, Box({
+    return drawTimed(BAND_DRAW, drawStarted, withBusy(Box({
       flexDirection: 'row',
       justifyContent: theirs || left.length > 0 ? 'space-between' : 'flex-end',
       children: [...(left.length > 0 ? [Box({ flexDirection: 'row', children: left })] : []), ...middle, right],
-    }))
+    })))
   })
 
   // Docked, the pane runs floor to ceiling, and the scene sits at its top edge

@@ -386,7 +386,7 @@ const TAB_KEYS = {
   [FRIENDS_PANE_ID]: ['friends', 'giftCode', 'bonds', 'redeemed', 'trainer', 'favorite', 'stats', 'dex', 'gyms', 'trainerLevel'],
   [LAB_PANE_ID]: ['oakNotes', 'dex', 'research', 'dexRated', 'quizShelf', 'oakQuiz', 'typeQuizShelf', 'specimens', 'specimen', 'incubator', 'stats', 'evolved', 'ranchPals'],
   [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex', 'legendTrail'],
-  [ROOM_PANE_ID]: ['dex', 'gyms', 'league', 'tower', 'tour', 'streak', 'favorite', 'trainerLook', 'trainerLevel', 'roomSetup', 'roomSetupOpen', 'roomTapped', 'workDays', 'trophies', 'rematches', 'story'],
+  [ROOM_PANE_ID]: ['dex', 'gyms', 'league', 'tower', 'tour', 'streak', 'favorite', 'trainerLook', 'trainerLevel', 'roomSetup', 'roomSetupOpen', 'roomTapped', 'roomSnack', 'garden', 'workDays', 'trophies', 'rematches', 'story'],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],
   // The creator's presses draw it again

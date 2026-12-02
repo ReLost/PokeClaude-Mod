@@ -1,14 +1,16 @@
 // Your room's decorations and how each is earned, all as you play, none bought nor chosen: a plush
 // of a mon for each of PLUSH_FAMILIES caught whole; posters for the League and a day's work at each
 // of Kanto's places; a rug for a run of days of work; a console for your Trainer
-// level; a berry bush with the garden; a cup for a run in the Battle Tower; and the walls and floors
-// seen at places of Kanto. Each is told with how far along it is, as { key, kind, words, how, have,
-// need }.
+// level; a berry bush with the garden; a cup for a run in the Battle Tower; the walls and floors
+// seen at places of Kanto; and bedding in a type's colors for half its kinds caught, as its silver
+// Type Medal. Each is told with how far along it is, as { key, kind, words, how, have, need }.
 
 import { DEX, isCaught } from './dex.js'
 import { laterForms } from './evolutions.js'
 import { andList, displayName } from './names.js'
-import { t } from './i18n.js'
+import { t, typeName } from './i18n.js'
+import { typeMedals } from './card.js'
+import { S } from './state.js'
 
 // The families a plush comes of, each its first form, the plush its picture
 const PLUSH_FAMILIES = ['pikachu', 'bulbasaur', 'charmander', 'squirtle', 'pidgey', 'clefairy', 'jigglypuff', 'gastly', 'eevee', 'dratini', 'magikarp', 'snorlax']
@@ -48,12 +50,15 @@ export function roomDecor(facts) {
     { key: 'plant', kind: 'plant', words: t('Berry bush'), how: t('Open the garden'), have: facts.garden ? 1 : 0, need: 1 },
     { key: 'cup', kind: 'cup', words: t('Battle Tower cup'), how: t('Win {n} battles in a row in the Battle Tower', { n: TOWER_RUN }), have: Math.min(TOWER_RUN, facts.towerBest), need: TOWER_RUN },
     ...PLACE_LOOKS.map(({ kind, look, words, place }) => ({ key: kind + '-' + look, kind, look, words: t(words), how: t('Work a day at {place}', { place }), have: facts.visited.includes(place) ? 1 : 0, need: 1 })),
+    ...typeMedals(facts.dex ?? {}).map(({ type, caught, goals }) => ({ key: 'bedding-' + type.toLowerCase(), kind: 'bedding', type, words: t('{type} bedding', { type: typeName(type) }), how: t('Catch half of all {type} kinds', { type: typeName(type) }), have: Math.min(goals[1], caught), need: goals[1] })),
   ]
 }
 export const isEarned = (one) => one.have >= one.need
 // The walls or the floors the room may have, kind 'wall' or 'floor': those from the start and those
 // earned, as [look, words]
 export const roomLooks = (decor, kind) => [...(kind === 'wall' ? WALLS : FLOORS).map(([look, words]) => [look, t(words)]), ...decor.filter((one) => one.kind === kind && isEarned(one)).map((one) => [one.look, one.words])]
+// The beddings the bed may have: red as it comes, and those of the types earned, as [type, words]
+export const beddings = (decor) => [['red', t('Red bedding')], ...decor.filter((one) => one.kind === 'bedding' && isEarned(one)).map((one) => [one.type, one.words])]
 
 // What the room shows of them, as you set it up, earned ones alone, and by itself for what you
 // left to it: the plushes earned, the one of your favorite mon's family first, PLUSHES_SHOWN of them,
@@ -78,6 +83,7 @@ export function roomShows(decor, { favorite, setup = {} }) {
     cup: of('cup').length > 0 && setup.cup !== false,
     wall: look('wall'),
     floor: look('floor'),
+    bedding: beddings(decor).some(([one]) => one === setup.bedding) ? setup.bedding : 'red',
   }
 }
 // The room's setup as saved: for each part, what you chose, a part not set left to the room
@@ -93,6 +99,7 @@ export function roomSetupOf(saved) {
     ...(typeof s.cup === 'boolean' ? { cup: s.cup } : {}),
     ...(typeof s.wall === 'string' ? { wall: s.wall } : {}),
     ...(typeof s.floor === 'string' ? { floor: s.floor } : {}),
+    ...(typeof s.bedding === 'string' ? { bedding: s.bedding } : {}),
   }
 }
 
@@ -101,6 +108,9 @@ export function roomSetupOf(saved) {
 // a button to the room; none in Cozy mode, which sets the room aside
 export const ROOM_NEWS = 'room:'
 const LOOKS_NEWS = ROOM_NEWS + 'looks:'
+// Past MANY_AT things new at once, as an update bringing more to earn brings, they're told together
+const MANY_NEWS = ROOM_NEWS + 'many:'
+const MANY_AT = 3
 const MOM_TELLS = {
   plush: 'You caught the whole {name} family! I sewed you a {name} plush for your room.',
   'poster-league': "Champion of the League! I framed a League poster for your wall. I'm so proud of you!",
@@ -109,20 +119,36 @@ const MOM_TELLS = {
   console: "Trainer Lv. {n}! I got you a {console}, it's by the TV. Not all night, all right?",
   plant: "Your garden's open! I potted a little berry bush for your room.",
   cup: '{n} wins in a row at the Battle Tower! I put a cup for it on your shelf.',
+  bedding: 'Half of all {type} kinds caught! I sewed you bedding in their colors.',
 }
 const NO_FACTS = { dex: {}, champion: false, bestRun: 0, trainerLevel: 1, toured: 0, visited: [], garden: false, towerBest: 0 }
+// Every decoration as none is earned, for their words, kept once worked out for the language
+let blank = null
+const blankDecor = () => {
+  if (blank?.language !== S.language) blank = { language: S.language, decor: roomDecor(NO_FACTS) }
+  return blank.decor
+}
+// Things told by their kinds: one by its words, several of a kind as how many new
+const SEVERAL = { plush: '{n} new plushes', poster: '{n} new posters', rug: '{n} new rugs', console: '{n} new consoles', wall: '{n} new wallpapers', floor: '{n} new floors', bedding: '{n} new beddings' }
+const byKind = (things) =>
+  [...new Set(things.map((one) => one.kind))].map((kind) => {
+    const of = things.filter((one) => one.kind === kind)
+    return of.length > 1 && SEVERAL[kind] ? t(SEVERAL[kind], { n: of.length }) : of.map((one) => one.words).join(', ')
+  })
 const momWords = (one) => {
   if (one.look) return t(PLACE_LOOKS.find((place) => place.look === one.look).mom) + ' ' + t('Pick it in Set up your room.')
-  return t(MOM_TELLS[one.key] ?? MOM_TELLS[one.kind], { name: displayName(one.mon ?? ''), n: one.need, rug: one.words, console: one.words })
+  return t(MOM_TELLS[one.key] ?? MOM_TELLS[one.kind], { name: displayName(one.mon ?? ''), n: one.need, rug: one.words, console: one.words, type: one.type ? typeName(one.type) : '' })
 }
 export function roomNewsOf(news) {
   const show = { key: 'open-room', label: '🏠 See your room' }
-  if (news.startsWith(LOOKS_NEWS)) {
-    const looks = roomDecor(NO_FACTS).filter((one) => news.slice(LOOKS_NEWS.length).split(',').includes(one.key))
-    if (looks.length === 0) return null
-    return { cozy: false, from: 'mom', show, says: t("You've told me so much about your journey that your room has new looks: {looks}. Pick them in Set up your room!", { looks: andList(looks.map((one) => one.words)) }) }
+  if (news.startsWith(LOOKS_NEWS) || news.startsWith(MANY_NEWS)) {
+    const many = news.startsWith(MANY_NEWS)
+    const things = blankDecor().filter((one) => news.slice((many ? MANY_NEWS : LOOKS_NEWS).length).split(',').includes(one.key))
+    if (things.length === 0) return null
+    const words = many ? "So much has come to your room! {looks}. Have a look, and set it up as you like." : "You've told me so much about your journey that your room has new looks: {looks}. Pick them in Set up your room!"
+    return { cozy: false, from: 'mom', show, says: t(words, { looks: andList(many ? byKind(things) : things.map((one) => one.words)) }) }
   }
-  const one = roomDecor(NO_FACTS).find((item) => item.key === news.slice(ROOM_NEWS.length))
+  const one = blankDecor().find((item) => item.key === news.slice(ROOM_NEWS.length))
   return one ? { cozy: false, from: 'mom', show, says: momWords(one) } : null
 }
 // What a save earned since Mom last told it, as saved under roomTold, as her news: each by itself,
@@ -130,7 +156,7 @@ export function roomNewsOf(news) {
 // and the rest untold
 export function roomNewsFor(earned, told) {
   const fresh = earned.filter((key) => !told?.includes(key))
-  if (told) return fresh.map((key) => ROOM_NEWS + key)
+  if (told) return fresh.length > MANY_AT ? [MANY_NEWS + fresh.join(',')] : fresh.map((key) => ROOM_NEWS + key)
   const looks = fresh.filter((key) => key.startsWith('wall-') || key.startsWith('floor-'))
   return looks.length > 0 ? [LOOKS_NEWS + looks.join(',')] : []
 }

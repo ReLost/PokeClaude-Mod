@@ -256,6 +256,10 @@ export const S = {
   // one was drawn and asked for, and what it shows, held between frames
   roomStep: 0,
   roomMom: null,
+  // Mom's snack on the desk while it lasts, its food due once eaten, and the TV's channels turned
+  roomSnack: null,
+  roomSnackDue: false,
+  roomChannel: 0,
   // The thing of the room whose section shows under it, clicked in the picture, or null
   roomDetail: null,
   roomSent: null,

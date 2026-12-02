@@ -17,7 +17,16 @@ import { badgeRow, legendLines } from './cardpane.js'
 import { runOn } from '../workdays.js'
 import { displayName } from '../names.js'
 import { hashBy } from '../periods.js'
-import { isEarned, nextDecor, PLUSHES_SHOWN, roomDecor, roomLooks, roomNewsFor, roomSetupOf, roomShows } from '../roomdecor.js'
+import { beddings, isEarned, nextDecor, PLUSHES_SHOWN, roomDecor, roomLooks, roomNewsFor, roomSetupOf, roomShows } from '../roomdecor.js'
+import { activeEvent } from '../events.js'
+import { GARDEN_BERRIES, gardenOf, stageOf } from '../garden.js'
+import { DEX } from '../dex.js'
+import { MON_TYPES } from '../types.js'
+import { TYPE_COLORS } from '../trainer-art.js'
+import { partyMons } from '../team.js'
+import { variantOf } from '../ranch.js'
+import { andList } from '../names.js'
+import { smallToast } from './toasts.js'
 import { clientsDown } from '../clients.js'
 import { cozyAside } from '../modes.js'
 import { claimedAsRead } from './saving.js'
@@ -52,19 +61,26 @@ const MOM_SAYS = [
   'I washed your cap. And your socks.',
   'Professor Oak called. Or was it the wrong number again?',
   'Your room looks lovely today!',
-  'I baked cookies. {name} found them first.',
   'Take a jacket if you go out!',
 ]
+// Once a day Mom brings cookies up instead, a plate on the desk SNACK_FRAMES frames, your mon
+// eating them, a little food, SNACK_FOOD, as a berry's is FEED_FOOD
+const MOM_SNACK = 'I baked cookies. Here, for you and {name}!'
+const SNACK_FRAMES = 12
+const SNACK_FOOD = 8
+// The shows, each with the mon on the screen, {name} yours
 const TV_SHOWS = [
-  "On today's Pokémon Show: {name} learns to bake a cake.",
-  'On the Pokémon Show: a documentary on Snorlax, six hours of it asleep.',
-  'Today on TV: Magikarp Splash, the championship. Nothing happens, beautifully.',
-  'On the Pokémon Show: how {name} keeps fit, with tips for trainers.',
-  "Tonight's film: Mewtwo Strikes Back, again.",
-  'On the news: a Psyduck has a headache. Experts are puzzled.',
-  'On the Pokémon Show: Clefairy dancing under the full moon.',
-  "Today on TV: Professor Oak's radio hour, now with pictures.",
+  ["On today's Pokémon Show: {name} learns to bake a cake.", null],
+  ['On the Pokémon Show: a documentary on Snorlax, six hours of it asleep.', 'snorlax'],
+  ['Today on TV: Magikarp Splash, the championship. Nothing happens, beautifully.', 'magikarp'],
+  ['On the Pokémon Show: how {name} keeps fit, with tips for trainers.', null],
+  ["Tonight's film: Mewtwo Strikes Back, again.", 'mewtwo'],
+  ['On the news: a Psyduck has a headache. Experts are puzzled.', 'psyduck'],
+  ['On the Pokémon Show: Clefairy dancing under the full moon.', 'clefairy'],
+  ["Today on TV: Professor Oak's radio hour, now with pictures.", 'porygon'],
 ]
+// The show on now: the day's, or another the TV's clicks turned to in this session
+const showNow = (day) => TV_SHOWS[(hashBy(day, SEED) + S.roomChannel) % TV_SHOWS.length]
 
 // Each frame while the tab is open on the desktop: Mom up or down the stairs, and the room drawn
 // again, its picture's alone, once what it shows has changed; random() decides Mom's comings
@@ -73,7 +89,7 @@ export function stepRoomTab(random = Math.random) {
   const data = S.roomHeld?.data
   if (!data) return
   S.roomStep += 1
-  stepMom(random)
+  stepMom(random, data)
   if (frameUndrawn(S.roomDrawnAt, S.roomAskedAt)) return
   const room = roomPicture(roomScene(data))
   if (room.back === S.roomSent?.back && room.front === S.roomSent?.front && room.light === S.roomSent?.light) return
@@ -83,10 +99,27 @@ export function stepRoomTab(random = Math.random) {
   tabChangedAlone(ROOM_PANE_ID)
 }
 const asleepNow = () => asleepAt(new Date(S.nowMs).getHours())
-function stepMom(random) {
+function stepMom(random, data) {
   if (S.roomMom && (S.roomStep >= S.roomMom.until || asleepNow())) S.roomMom = null
+  // The snack eaten, its food comes as the next tick claims the day's
+  if (S.roomSnack && S.roomStep >= S.roomSnack.until) {
+    S.roomSnack = null
+    S.roomSnackDue = true
+  }
   if (S.roomMom || asleepNow() || random() >= 1 / MOM_EVERY) return
-  S.roomMom = { until: S.roomStep + MOM_STAY, line: MOM_SAYS[Math.floor(random() * MOM_SAYS.length)] }
+  const snack = data.snackDay !== dayKey(S.nowMs) && !S.roomSnack && !S.roomSnackDue
+  S.roomMom = { until: S.roomStep + MOM_STAY, line: snack ? MOM_SNACK : MOM_SAYS[Math.floor(random() * MOM_SAYS.length)] }
+  if (snack) S.roomSnack = { until: S.roomStep + SNACK_FRAMES }
+}
+// Mom's snack eaten, its food given once a day of all sessions, as a feed's comes
+export async function eatRoomSnack($) {
+  S.roomSnackDue = false
+  const day = dayKey(S.nowMs)
+  const saved = await $.store.get('roomSnack')
+  if (saved === day || !(await claimedAsRead($, 'roomSnackClaim', 'roomSnack', saved))) return
+  await $.store.set('roomSnack', day)
+  S.owed.push({ name: S.mon, food: SNACK_FOOD })
+  smallToast($, '🍪 ' + t("{name} ate Mom's cookies.", { name: nameOf(S.mon) }))
 }
 
 // What a click on a thing in the room does: the wardrobe changes your look, you open your Trainer
@@ -107,13 +140,20 @@ const THINGS = {
   rug: { title: '🟠 Rug' },
   console: { title: '🎮 Console' },
   plant: { title: '🌿 Berry bush' },
-  mon: { title: '🐾 {name}' },
-  tv: { title: '📺 TV' },
+  mon: { title: '🐾 {name}: a pet' },
+  tv: { title: '📺 TV: another channel' },
+  dexshelf: { title: '📚 Pokédex bookcase' },
+  rest: { title: '💤 Your party, resting' },
+  event: { title: '{event}' },
   pc: { title: '🖥️ Your week' },
   window: { title: '🪟 Window' },
   bed: { title: '🛏️ Bed' },
 }
-const thingTitle = (thing) => t(THINGS[thing].title, { name: nameOf(S.mon) })
+const eventWords = () => {
+  const event = activeEvent(S.nowMs)
+  return event ? event.icon + ' ' + t(event.name) : ''
+}
+const thingTitle = (thing) => t(THINGS[thing].title, { name: nameOf(S.mon), event: eventWords() })
 const pressOpen = (thing) => THINGS[thing].press && (!THINGS[thing].opens || isOpen(THINGS[thing].opens))
 // The things of the room as spots for a click, shares of the picture, a thing's second box and on
 // pressed as 'room-thing:<thing>#<n>', so the pointer's card stands over the box it is on
@@ -127,11 +167,33 @@ export function touchSpots(scene) {
   })
 }
 
-// What the picture shows now: the hour and the weather, the decorations, you, your mon, and Mom
+// Where your mon is: asleep on the bed, by Mom's snack, else a minute at a time on the rug, by the
+// TV, the bookcase, or a bush in flower, as the minute picks
+const MON_MINUTE = 30
+function monSpot(data, asleep) {
+  if (asleep) return 'bed'
+  if (S.roomSnack) return 'snack'
+  const spots = ['rug', 'rug', 'watch', 'shelf', ...(data.shows.plant && data.bush?.stage >= 3 ? ['bush'] : [])]
+  return spots[hashBy(String(Math.floor(S.tick / ROOM_FRAME_TICKS / MON_MINUTE)), SEED) % spots.length]
+}
+// The party mons resting: those of your party not out for a subagent, nor on show
+const restingNow = () => partyMons().filter((name) => name !== S.mon && !S.crew.some((member) => member.mon === name)).slice(0, 2).map((name) => ({ name, variant: variantOf(name) }))
+// The season by the month: winter December to February, spring, summer, autumn
+const SEASONS = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter']
+
+// What the picture shows now: the hour, the weather, and the season, the decorations, the day's
+// show and happening, you, your mon, your party resting, Mom, and her snack
 function roomScene(data) {
   const asleep = asleepNow()
-  const mon = SPRITES[S.mon] ? { name: S.mon, variant: S.variant === 'shiny' ? 'shiny' : 'default', at: asleep ? 'bed' : 'rug', asleep } : null
+  const mon = SPRITES[S.mon] ? { name: S.mon, variant: S.variant === 'shiny' ? 'shiny' : 'default', at: monSpot(data, asleep), asleep } : null
   return {
+    books: data.books,
+    bush: data.bush,
+    tv: showNow(dayKey(S.nowMs))[1] ?? S.mon,
+    event: activeEvent(S.nowMs)?.name ?? null,
+    season: SEASONS[new Date(S.nowMs).getMonth()],
+    snack: Boolean(S.roomSnack),
+    resting: restingNow(),
     frame: Math.floor(S.tick / ROOM_FRAME_TICKS),
     sky: skyOf(S.nowMs),
     rain: isRaining(),
@@ -171,13 +233,28 @@ export async function roomData($) {
     shows: roomShows(decor, { favorite, setup }),
     trophies: labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }),
     work: workLines(workWeeks(days, day), runOn(S.streak, day)),
-    tv: TV_SHOWS[hashBy(day, SEED) % TV_SHOWS.length],
+    tv: showNow(day)[0],
     dex,
+    books: dexBooks(dex),
+    caught: DEX.filter((key) => isCaught(dex[key])).length,
+    bush: bushOf(await $.store.get('garden')),
+    snackDay: await $.store.get('roomSnack'),
     // The trophy case's lines, read only for the League's and the Battle Tower's sections
     cased: S.roomDetail === 'league' || S.roomDetail === 'tower' ? trophyLines(await savedOf($, CASE_KEYS)) : [],
   }
 }
 const CASE_KEYS = ['league', 'trophies', 'rematches', 'tower', 'story']
+// The Pokédex's bookcase: a book for every BOOK_KINDS kinds caught, in the Pokédex's order, each in
+// the color of its last kind's first type
+const BOOK_KINDS = 4
+const dexBooks = (dex) => DEX.filter((key) => isCaught(dex[key])).filter((_, i) => (i + 1) % BOOK_KINDS === 0).map((key) => TYPE_COLORS[MON_TYPES[key][0]])
+// The bush as the garden's furthest plot has grown, its berries in the color of a ripe one's
+function bushOf(saved) {
+  const plots = gardenOf(saved).plots
+  const stage = Math.max(0, ...plots.map(stageOf))
+  const ripe = plots.find((plot) => stageOf(plot) === 4)
+  return { stage, berry: ripe ? GARDEN_BERRIES[ripe.berry].colors.B : null }
+}
 
 // Mom's news of what came to your room since she last told it, as roomdecor.js words it; Cozy mode,
 // which sets the room aside, leaves it till Cozy ends. Of two sessions at once, one tells it.
@@ -205,7 +282,12 @@ export async function pressRoom($, key) {
   // A thing's section opened, or closed by a click on it again or its ✕
   if (key === 'room-thing-close' || key.startsWith('room-thing:')) {
     const thing = key.slice('room-thing:'.length).split('#')[0]
-    S.roomDetail = key === 'room-thing-close' || S.roomDetail === thing ? null : thing
+    // Your mon petted at each click, its section staying; the TV on another channel at each but
+    // the first, which shows what's on
+    if (thing === 'mon') await pressButton($, 'pet-' + S.mon)
+    if (thing === 'tv' && S.roomDetail === 'tv') S.roomChannel += 1
+    const stays = thing === 'mon' || thing === 'tv'
+    S.roomDetail = key === 'room-thing-close' || (S.roomDetail === thing && !stays) ? null : thing
     return tabsChanged([ROOM_PANE_ID])
   }
   // Mom's call, shown under the scene, with the pane brought to the front for it; the wardrobe's
@@ -281,6 +363,7 @@ function setupSection(elements, data, columns) {
   const rows = [
     row('Walls', looks('wall')),
     row('Floor', looks('floor')),
+    row('Bedding', radioButtons(beddings(data.decor).map(([type, label]) => ({ key: 'room-set:bedding:' + type, label })), 'room-set:bedding:' + data.shows.bedding)),
     row('Rug', choice('rug', [['plain', t(RUG_NAMES.plain)], ...earned('rug').map((one) => [one.rug, one.words])])),
     ...(earned('console').length > 0 ? [row('Console', choice('console', [['none', t('No console')], ...earned('console').map((one) => [one.console, CONSOLE_NAMES[one.console]])]))] : []),
     ...(earned('poster').length > 0 ? [row('Posters', toggles('posters', earned('poster').map((one) => [one.poster, one.words])))] : []),
@@ -294,7 +377,9 @@ function setupSection(elements, data, columns) {
 // A thing's section: its lines, the badges' with their pictures. The decorations' lines tell each
 // of its kind, earned or how far along
 const SKY_WORDS = { day: "It's day.", dawn: "It's dawn.", dusk: "It's dusk.", night: "It's night." }
-const DECOR_KINDS = { plushes: 'plush', posters: 'poster', rug: 'rug', console: 'console', plant: 'plant', tower: 'cup' }
+const DECOR_KINDS = { plushes: 'plush', posters: 'poster', rug: 'rug', console: 'console', tower: 'cup' }
+const NEAREST_SHEETS = 2
+const BUSH_WORDS = ['It grows as your garden does: plant a berry there.', 'A sprout, as in your garden.', 'A bush, as in your garden.', 'In flower, as in your garden.', 'Ripe berries, as in your garden: pick them there.']
 const decorLines = (data, kind) => data.decor.filter((one) => one.kind === kind).map((one) => (isEarned(one) ? '✓ ' + one.words + ' · ' + one.how : nextLine(one)))
 const casedLines = (data, ids) => data.cased.filter((line) => ids.includes(line.id)).map((line) => line.words)
 function detailLines(data, thing) {
@@ -313,16 +398,29 @@ function detailLines(data, thing) {
   if (thing === 'legends') return legendLines(data.dex).map((line) => line.words)
   if (thing === 'rug') return [...decorLines(data, 'rug'), t('Days of work in a row: {run} now, {best} at best', { run: S.streak?.run ?? 0, best: S.streak?.best ?? 0 })]
   if (thing === 'console') return [...decorLines(data, 'console'), t('Your Trainer level: {n}', { n: S.trainerLevel ?? 1 })]
+  if (thing === 'plant') return [...decorLines(data, 'plant'), t(BUSH_WORDS[data.bush.stage])]
   if (DECOR_KINDS[thing]) return decorLines(data, DECOR_KINDS[thing])
   if (thing === 'mon') {
     const condition = conditionOf(S.mon)
     const needs = S.needsOn ? [t('Food') + ' ' + iconsFor('food'), t('Happiness') + ' ' + iconsFor('happiness')] : []
     return [nameOf(S.mon) + ' ' + levelLine() + (condition ? ' · ' + condition : ''), ...needs]
   }
-  if (thing === 'tv') return [tvLine(data)]
+  if (thing === 'tv') return [tvLine(data), t('A click on the TV turns to another channel.')]
+  if (thing === 'dexshelf') {
+    const next = (Math.floor(data.caught / BOOK_KINDS) + 1) * BOOK_KINDS
+    return [t('Your Pokédex: {n} of {total} kinds caught.', { n: data.caught, total: DEX.length }), next > DEX.length ? t('Your bookcase is full: no more books to come.') : t('A new book every {n} kinds caught: the next at {next}.', { n: BOOK_KINDS, next })]
+  }
+  if (thing === 'rest') return [t('Resting: {names}.', { names: andList(restingNow().map((one) => nameOf(one.name))) }), t('They come out to work beside yours as Claude starts a subagent.')]
+  if (thing === 'event') return [eventWords(), ...(activeEvent(S.nowMs)?.about ? [t(activeEvent(S.nowMs).about)] : [])]
   if (thing === 'pc') return data.work
   if (thing === 'window') return [t(SKY_WORDS[skyOf(S.nowMs)]), ...(isRaining() ? [t('Rain: several tool calls failed close together.')] : []), ...(isHot() ? [t('A heat wave: test run after test run passed.')] : [])]
-  return [t('From {from}:00 till {to}:00 you sleep here, {name} beside you.', { from: SLEEP_HOURS[0], to: SLEEP_HOURS[1], name: nameOf(S.mon) })]
+  const sheets = data.decor.filter((one) => one.kind === 'bedding')
+  const earned = sheets.filter(isEarned)
+  return [
+    t('From {from}:00 till {to}:00 you sleep here, {name} beside you.', { from: SLEEP_HOURS[0], to: SLEEP_HOURS[1], name: nameOf(S.mon) }),
+    ...(earned.length > 0 ? ['✓ ' + andList(earned.map((one) => one.words))] : []),
+    ...nextDecor(sheets, NEAREST_SHEETS).map(nextLine),
+  ]
 }
 function detailSection(elements, data) {
   const { Box, Text } = elements

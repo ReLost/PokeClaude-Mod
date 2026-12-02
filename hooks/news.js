@@ -6,6 +6,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.95.1',
+    items: [
+      "Your room comes alive: the TV shows its show and a click turns the channel, your mon wanders to the TV, the bookcase, and the bush and a click pets it, your party rests on the bed, Mom brings cookies once a day, a Pokédex bookcase fills with books, the berry bush grows as your garden does, bedding in a type's colors comes with half its kinds, and the calendar comes in: a tree in winter, pumpkins at Halloween, a cake on your birthday, and the season in the window.",
+      "Paused buttons are said so on the band too, while your mon is on it: a short ⏳ line atop it, as the pane and the tabs have, while the Desktop app is too busy to draw them.",
+    ],
+  },
+  {
     version: '0.95.0',
     items: [
       "Your room in Pallet Town, a tab from the start outside Cozy mode, the 🏠 at the pane's foot: you by the TV, at the PC while Claude works, or asleep in bed at night, your mon on the rug or curled up on the bed, Mom at the door now and then, and something new on TV every day. Decorations come by themselves as you play: plushes for families caught whole, posters for the League and Kanto, rugs for days of work in a row, consoles for your Trainer level, a berry bush, and a Battle Tower cup, set up by themselves or as you like. Your trophies move in from the Lab: the badge case, the League's cup, the fossils, and the legends' gems; and on your PC, Professor Oak's study of your week. His Lab gets a map of the research instead. Sky blue walls and light planks of its own, or another of 5 colors and 5 floors, and on the journey striped, starry, and Poké Ball wallpaper, checkered tiles, and tatami to bring home. Click what's in it: the wardrobe for your look, Mom for a call, the badge case, the cup, the TV, the PC, and the rest for a closer look under the room. Mom tells you, in her own row under the scene, as something new comes to it.",
