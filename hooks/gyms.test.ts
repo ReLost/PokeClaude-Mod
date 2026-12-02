@@ -596,6 +596,27 @@ test("the Hall of Fame shows in the Gyms tab with the latest Champion team's pic
   expect(drawn).toContain('"alt":"Gengar"')
 })
 
+test('once Champion, between runs, the Gyms tab leads with a short frame to run the Plateau again, the whole panel back for a run under way', async ($, on) => {
+  const fame = [{ at: Date.UTC(2026, 10, 1, 12), team: ['dragonite'] }]
+  const props = { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} }
+  await gymReady($, on, 'dragonite', 60, { gyms: ALL_BADGES, league: { next: 0, run: [], fame } })
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props })
+  const between = JSON.stringify(await tab.drawn())
+  expect(between).toContain('🏆 CHAMPION · THE PLATEAU WAITS FOR ANOTHER RUN')
+  expect(between).not.toContain('THEIR TEAM')
+  expect(between).not.toContain('YOUR BEST PICKS')
+})
+
+test('once Champion, a run under way at the Plateau shows the whole panel of the next trainer', async ($, on) => {
+  const fame = [{ at: Date.UTC(2026, 10, 1, 12), team: ['dragonite'] }]
+  const props = { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} }
+  await gymReady($, on, 'dragonite', 60, { gyms: ALL_BADGES, league: { next: 1, run: ['dragonite'], fame } })
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props })
+  const during = JSON.stringify(await tab.drawn())
+  expect(during).not.toContain('THE PLATEAU WAITS FOR ANOTHER RUN')
+  expect(during).toContain('THEIR TEAM')
+})
+
 test('Cozy mode sets the gyms aside: no Gyms button, tab, battle, or toast, and a battle under way keeps the mode as it is', { timeoutMs: 60000 }, async ($, on) => {
   // Its evolving on its own, as Cozy mode has it, turned off there so Squirtle stays as it is
   const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 20, { mode: 'cozy', trainerLevel: 10, cozyAutos: { evolve: false } })

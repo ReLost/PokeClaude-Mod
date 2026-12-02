@@ -123,22 +123,26 @@ nothing: what one mode sets aside waits for you in the others.
 - 📢 He tells you what's new as it comes, each with a button to the tab it's about.
 - 💡 The first time something happens, like the rain or a Bug, he explains it once.
 - 📞 Early each week he calls about the week gone by, and rates your Pokédex as it grows.
-- ❓ Once a week he asks *Who's that Pokémon?*, a berry for a right guess.
+- ❓ Once a week he asks *Who's that Pokémon?*, and from Wednesday, from Trainer Lv. 4, his type quiz, which type is super effective against one; a berry for each right answer.
 - 📜 Everything he tells is kept as his notes, under 📜 Notes or with `/pokemon oak`.
 
 ### Professor Oak's Lab
 
-- 🧪 From Trainer Lv. 4, the 🧪, by default at the pane's foot beside the 📞, opens a Lab tab, and so does a button in the Pokédex: Oak in his lab among his books, his PC, and three Poké Balls, blinking now and then over a steaming mug.
+- 🧪 From Trainer Lv. 4, the 🧪, by default at the pane's foot beside the 📞, opens a Lab tab, and so does a button in the Pokédex: his lab as a room, Oak walking from his desk to the Poké Balls, the corkboard, and his other stations while the tab is open.
+- 🌙 Its window shows the hour and the weather; from midnight till 6:00, Oak naps at his desk.
+- 🚪 Now and then Daisy, Mom, or a mon of your team drops by with a word.
+- 🐟 The room grows with your research: an aquarium with your Water mons at 20 kinds researched, a terrarium with your Grass mons at 40, and at 75 a telescope for the moon and shooting stars.
 - 📋 An assignment a day: the research task of your Box nearest its next tier, done as you play, and a berry, a Potion, or now and then a Rare Candy from him for it.
 - 🎯 What to catch next, a short line each: the kinds at today's place still to catch, your mons a few levels from evolving, and the stones they wait for.
 - 🏆 Your trophies about his lab: the badges in a case, the League's cup and the fossils caught on the bookshelf, a gem for each legend, and the Pokédex's posters.
 - 📊 His study of your week: your time and turns this week and last, the hour you work most, your tools, your streak, and a word from him.
-- 🔍 From Lv. 6, every few days he borrows a spare mon of your Box for a day of study, sending it back with a gift; Settings can have him ask first, sent from the Lab or with `/pokemon specimen send`.
-- 🥚 From Lv. 8, his incubator warms an Egg beside the one you carry, about twice as slowly, and hands it to you ready once you carry none. It's upgraded as your research grows: faster heaters, Oak's Eggs sooner, rare Eggs, and shinies twice as often.
+- 🔍 From Lv. 6, every few days he borrows a spare mon of your Box for a day of study on his examination table, sending it back with a gift; Settings can have him ask first, sent from the Lab or with `/pokemon specimen send`.
+- 📌 The mons he studied go up on his corkboard, the newest 8, and the Lab's 📌 Studied mons lists each with its day and his note.
+- 🥚 From Lv. 8, his incubator in the room warms an Egg beside the one you carry, about twice as slowly, and hands it to you ready once you carry none. It's upgraded as your research grows: faster heaters, Oak's Eggs sooner, rare Eggs, and shinies twice as often.
 - 💡 A tip of the day from him, on the mod and on Pokémon themselves, each waiting for the feature it's about.
 - 📕 His latest rating of your Pokédex, and how far the next one is.
 - 🔬 The research desk: how many kinds are researched, and your rank's perks: the kinds nearest their ★ and the shiny of the day.
-- ❓ The shelf of his *Who's that Pokémon?* mons, ✓ for each you guessed.
+- ❓ The shelf of his *Who's that Pokémon?* mons, ✓ for each you guessed, and his type quiz's answers beside it.
 - 📜 All his notes, newest first; 📜 Notes beside his buttons opens the Lab. `/pokemon lab` tells the tip, the rating, and the desk.
 - ☕ Cozy mode sets the Lab aside.
 
@@ -175,6 +179,7 @@ nothing: what one mode sets aside waits for you in the others.
 ![Earned along the way: the Old and Super Rods, an Ultra Ball, HM Surf, and the Bicycle](docs/journey.svg)
 
 - 🗺️ Each day of work takes you to the next of Kanto's 25 places, with its own scenery and wild mons.
+- 🦅 After each pass of the whole map, fully evolved mons turn up in the wild now and then, two-stage lines' first and three-stage lines' from the second pass, more often with each pass but never as often as the others.
 - 🎣 Some places have more: a legend, water to fish in, or someone blocking the road.
 - 🔑 Key items come along the way: better balls, rods, HMs, a Bicycle, and a Legend Radar.
 - 🌫️ A map of Kanto shows in the Pokédex, places not reached yet under fog.
@@ -225,7 +230,7 @@ nothing: what one mode sets aside waits for you in the others.
 ### Research tasks
 
 - 🔬 From Trainer Lv. 4, every kind in the Pokédex has research tasks, as in Legends: Arceus.
-- 📋 They count on their own as things happen: catches, pets, berries, battles, days on the Ranch, and more.
+- 📋 They count on their own as things happen: catches, pets, berries, battles, days on the Ranch with its tab open, and more.
 - ⭐ 15 points make a kind researched, a ★ on its cell, and every tier of every task a gold ⭐.
 - ✨ Research brings shinies: a researched kind comes shiny more often, and special mons and legends come shiny only through it.
 - 🎁 Rewards come along: Rare Candies, stones, Trainer XP, rank perks, outfits, and at all 151 the Oval Charm.
@@ -352,7 +357,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `oak` | Professor Oak's notes |
 | `lab` | Professor Oak's tip of the day, his rating, and the research desk; on the desktop the Lab tab |
 | `call [who]` | Call Professor Oak for a tip, Mom for a chat and her parcel, or one of the day's contacts; alone, who you can call |
-| `guess <name>` | Answer Professor Oak's weekly *Who's that Pokémon?* |
+| `guess <name>` | Answer Professor Oak's weekly *Who's that Pokémon?*, or his type quiz with a type |
 | `today` | The day at a glance |
 | `name <name>` | Your name, for your Trainer Card and friend codes |
 | `year` | Your year so far, in review |

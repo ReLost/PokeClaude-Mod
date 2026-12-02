@@ -30,7 +30,8 @@ export function journeyBars() {
   return [
     bar(t('Badges'), Object.keys(S.gyms).length, GYMS.length),
     ...(storyOn() && beats.length > 0 ? [bar(t('Story'), beats.filter((beat) => isWon(S.story, beat.key)).length, beats.length)] : []),
-    bar('Kanto', S.tourCount, ROUTES.length, t(' places')),
+    // Past the first pass of the map, the pass under way, as its round
+    S.tourPasses > 0 ? bar('Kanto ×' + (S.tourPasses + 1), S.lapPlaces, ROUTES.length, t(' places')) : bar('Kanto', S.tourCount, ROUTES.length, t(' places')),
     bar('Pokédex', S.caughtCount, DEX.length),
   ]
 }

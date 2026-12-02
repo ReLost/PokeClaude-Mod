@@ -195,8 +195,8 @@ export const PL = {
   'Type of play': 'Rodzaj gry',
   'Mons on show': 'Wystawione mony',
   'Mons can faint': 'Mony mogą mdleć',
-  'Items, Eggs, presents, quests, gyms, garden, trades, thanks and cheers, routes, errands, story, ribbons, Journal, research, difficulty':
-    'Przedmioty, jajka, prezenty, zadania, Sale, ogród, wymiany, podziękowania i doping, trasy, zlecenia, fabuła, wstęgi, Dziennik, badania, poziom trudności',
+  "Items, Eggs, presents, quests, gyms, garden, trades, thanks and cheers, routes, errands, story, ribbons, Journal, research, Professor Oak's Lab, difficulty":
+    'Przedmioty, jajka, prezenty, zadania, Sale, ogród, wymiany, podziękowania i doping, trasy, zlecenia, fabuła, wstęgi, Dziennik, badania, Laboratorium Prof. Oaka, poziom trudności',
   'Auto catch and care': 'Automatyczne łapanie i opieka',
   'full story': 'pełna fabuła',
   sandbox: 'piaskownica',

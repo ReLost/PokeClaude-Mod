@@ -81,7 +81,7 @@ export const PL_OAK = {
     'Twoja Karta Trenera jest gotowa, a z nią Znajomi i Sale! Karta pokazuje Twoje rekordy, kolejne cele i wybranego przez Ciebie partnera, a Sala otwiera się, gdy któryś z Twoich monów jest dość silny.',
   'Your Bag is open! Items come from catches, Bugs, and presents, and key items come as you go.':
     'Twój Plecak jest otwarty! Przedmioty przynoszą złapania, Bugi i prezenty, a przedmioty kluczowe przychodzą z czasem.',
-  'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much. And now and then I will borrow a mon of your Box for a day of study, sending it back with a gift.': 'Ogród dla Ciebie! Sadź jagody, Twoja praca je podlewa, a dojrzała jagoda syci dwa razy bardziej. A od czasu do czasu pożyczę mona z Twojego Boxu na dzień badań i odeślę go z prezentem.',
+  'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much. And now and then I will borrow a mon of your Box for a day of study, sending it back with a gift.': 'Ogród dla Ciebie! Sadź jagody, Twoja praca je podlewa, a dojrzała jagoda syci dwa razy bardziej. A od czasu do czasu pożyczę mona z Twojego Boxa na dzień badań i odeślę go z prezentem.',
   'Your Journal is open! It has written down your days with your mons from the start, and sums each one up.': 'Twój Dziennik jest otwarty! Od początku zapisuje Twoje dni z monami i podsumowuje każdy z nich.',
   'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. Buddy, on its card in the Box, picks one.':
     'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego i bawić się z nim. Wybierasz go przyciskiem Buddy na jego karcie w Boxie.',
@@ -347,7 +347,7 @@ export const PL_OAK = {
     'Dziki mon oddał cios! Każdy cios zabiera Twojemu monowi trochę HP, widocznego nad nim w walce, a HP z czasem wraca samo.',
   "A wild mon hit back! Each hit takes some of your mon's HP, shown over it in battle and in the Party tab, and HP comes back on its own over time.":
     'Dziki mon oddał cios! Każdy cios zabiera Twojemu monowi trochę HP, widocznego nad nim w walce i w zakładce Drużyna, a HP z czasem wraca samo.',
-  'The Pokémon Center heals it in full: 🏥 Center in the Party tab, or /pokemon center.': 'Centrum Pokémon leczy go do pełna: „🏥 Center” w zakładce Drużyna albo /pokemon center.',
+  'The Pokémon Center heals it in full: 🏥 Center in the Party tab, or /pokemon center.': 'Centrum Pokémon leczy go do pełna: „🏥 Centrum” w zakładce Drużyna albo /pokemon center.',
   'The Pokémon Center heals it in full: /pokemon center.': 'Centrum Pokémon leczy go do pełna: /pokemon center.',
   'A Potion from the Bag heals it at once.': 'Potion z Plecaka leczy go od razu.',
   'Once your Bag opens, a Potion heals it at once.': 'Gdy otworzy się Twój Plecak, Potion wyleczy go od razu.',

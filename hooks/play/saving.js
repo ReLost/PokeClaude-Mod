@@ -59,9 +59,14 @@ export async function markDex($, key, patch) {
 // only picked to show doesn't, or showing a mon would fill the Pokédex.
 export const evolvesIntoDex = (dex, from, recordCaught) => Boolean(recordCaught) || isCaught(dex?.[dexKey(from)])
 
-export async function markEvolved($, from, into, recordCaught, now) {
-  if (!DEX.includes(dexKey(into)) || !evolvesIntoDex(await $.store.get('dex'), from, recordCaught)) return
-  await markDex($, dexKey(into), { seen: now, caught: now, evolved: true })
+// The record the mon evolved from, null for none, as an evolution read from the save has: one of a
+// kind caught or hatched shiny, as the Pokédex marks it, or traded in shiny, as its record does,
+// marks what it became shiny too, so it shows shiny in Trainer mode
+export async function markEvolved($, from, into, record, now) {
+  const dex = await $.store.get('dex')
+  if (!DEX.includes(dexKey(into)) || !evolvesIntoDex(dex, from, record?.caught)) return
+  const shiny = record?.variant === 'shiny' || dex?.[dexKey(from)]?.shiny === true
+  await markDex($, dexKey(into), { seen: now, caught: now, evolved: true, ...(shiny ? { shiny: true } : {}) })
 }
 
 // The evolutions of a caught kind the Pokédex missed, as an older record's did, marked as the
@@ -70,7 +75,7 @@ export async function markMissedEvolutions($, now) {
   const evolved = await $.store.get('evolved')
   if (!evolved || typeof evolved !== 'object') return
   for (const [from, into] of Object.entries(evolved)) {
-    if (typeof into === 'string') await markEvolved($, from, into, false, now)
+    if (typeof into === 'string') await markEvolved($, from, into, null, now)
   }
 }
 
@@ -265,7 +270,7 @@ async function writeRecords($, records) {
   // A mon raised again from scratch no longer points at what it once evolved into
   if (started.length > 0 && (await restoreSettled($))) {
     const evolved = await $.store.get('evolved')
-    if (evolved && started.some((name) => name in evolved)) {
+    if (evolved && typeof evolved === 'object' && started.some((name) => Object.hasOwn(evolved, name))) {
       const rest = { ...evolved }
       for (const name of started) delete rest[name]
       await $.store.set('evolved', rest)
@@ -296,6 +301,11 @@ export async function claimed($, key) {
   await $.store.set(key, { by: me, at: S.nowMs })
   return (await $.store.get(key))?.by === me
 }
+// Claimed under claim, and key still as read before, saved, so of two sessions acting on it at
+// once, as both answering a quiz, one does
+export async function claimedAsRead($, claim, key, saved) {
+  return (await claimed($, claim)) && JSON.stringify(await $.store.get(key)) === JSON.stringify(saved)
+}
 
 export async function holdRecords() {
   recordsHeld = true
@@ -312,7 +322,7 @@ export async function saveMon($) {
   S.seenPick = S.mon
   await $.store.set('mon', S.mon)
   const evolved = await $.store.get('evolved')
-  if (evolved && S.mon in evolved) {
+  if (evolved && typeof evolved === 'object' && Object.hasOwn(evolved, S.mon)) {
     const { [S.mon]: _, ...rest } = evolved
     await $.store.set('evolved', rest)
   }

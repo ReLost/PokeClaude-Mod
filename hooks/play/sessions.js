@@ -44,7 +44,7 @@ import { loadHidden } from './errands.js'
 import { storyOf } from '../story.js'
 import { toast } from './toasts.js'
 import { RESTORED_KEY, restoredOf, restoringOf } from '../backups.js'
-import { reloadSave } from './trainer.js'
+import { reloadingNow, reloadSave } from './trainer.js'
 import { focusOf, focusOn } from '../focus.js'
 import { loadTrip, tellFastTravel } from './routing.js'
 import { gymSwitched } from './gyms.js'
@@ -177,8 +177,9 @@ export async function syncSessions($) {
     await $.store.set(RESTORED_KEY, S.restoredSeen)
     return
   }
+  // One this session is loading already, as its own restore, isn't loaded twice
   const restored = restoredOf(mark)
-  if (restored !== S.restoredSeen && !S.evolving && !S.hatching && !S.opening) {
+  if (restored !== S.restoredSeen && !S.evolving && !S.hatching && !S.opening && !reloadingNow()) {
     await reloadSave($)
     toast($, t('The save was restored from a backup in another session.'))
     return

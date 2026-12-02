@@ -3,9 +3,10 @@
 // stones they wait for; your week of work as he studies it; the trophies his lab shows; the Box mon
 // he asks to study; and the incubator's pace. The save's side is play/labwork.js.
 
-import { caughtCountOf, dexKey, isCaught, LEGENDARY } from './dex.js'
+import { caughtCountOf, DEX, dexKey, isCaught, LEGENDARY } from './dex.js'
 import { EGG_TURNS } from './egg.js'
 import { evolutionsOf, levelEvolutionOf } from './evolutions.js'
+import { SPRITES } from './frames.js'
 import { GYMS } from './gyms.js'
 import { counted, dayKey } from './journal.js'
 import { andList, displayName } from './names.js'
@@ -13,6 +14,7 @@ import { hashBy, merged } from './periods.js'
 import { levelOf, ownsKind } from './records.js'
 import { entryOf, researchOf, taskParts } from './research.js'
 import { placeWild } from './routes.js'
+import { MON_TYPES } from './types.js'
 import { hours } from './texts.js'
 import { weekOf } from './weekly.js'
 import { itemName, t } from './i18n.js'
@@ -194,3 +196,35 @@ export function incubatorPerks(researched) {
 export const incubates = (egg) => Object.hasOwn(INCUBATOR_MS, egg?.tier)
 export const takesIn = (egg, perks) => incubates(egg) && (egg.tier !== 'rare' || perks.rare)
 export const warmthNeeded = (egg, perks) => INCUBATOR_MS[egg.tier] * perks.heat
+
+// The Lab as the research grows: the aquarium at 20 kinds researched, its fish up to GROWTH_MONS of
+// your caught Water kinds, the terrarium at 40 with your Grass kinds, and the telescope at 75; the
+// kinds picked anew each day. Null for one not in yet.
+export const GROWTH_AT = { aquarium: 20, terrarium: 40, telescope: 75 }
+const GROWTH_MONS = 3
+const caughtOfType = (dex, type) => DEX.filter((key) => isCaught(dex[key]) && MON_TYPES[key]?.includes(type) && SPRITES[key])
+const pickedOf = (kinds, day) => kinds.toSorted((a, b) => hashBy(day + a, SEED) - hashBy(day + b, SEED)).slice(0, GROWTH_MONS)
+export function labGrowth(researched, dex, day) {
+  return {
+    aquarium: researched >= GROWTH_AT.aquarium ? pickedOf(caughtOfType(dex, 'Water'), day) : null,
+    terrarium: researched >= GROWTH_AT.terrarium ? pickedOf(caughtOfType(dex, 'Grass'), day) : null,
+    telescope: researched >= GROWTH_AT.telescope,
+  }
+}
+
+// What he wrote of a mon he studied, one of his notes by the mon and the day
+const STUDY_NOTES = [
+  '{name} ate twice its weight in berries.',
+  '{name} slept through every test. Fascinating.',
+  '{name} was braver than I expected.',
+  '{name} tried to eat my notebook.',
+  '{name} loved the seat by the window.',
+  '{name} would not stop staring at the aquarium.',
+  '{name} was a perfect patient.',
+  '{name} made friends with Daisy at once.',
+  '{name} was shy at first, then would not stop playing.',
+  '{name} sorted my books by color. Helpful, I suppose.',
+]
+export const studyNote = (name, day) => STUDY_NOTES[hashBy(day + name, SEED) % STUDY_NOTES.length]
+// The mons he studied as saved, newest last, each { key, day, note }, of the mons drawn
+export const studiedOf = (saved) => (Array.isArray(saved) ? saved.filter((one) => typeof one?.key === 'string' && Object.hasOwn(SPRITES, one.key) && typeof one.day === 'string' && STUDY_NOTES.includes(one.note)) : [])

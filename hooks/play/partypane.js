@@ -166,7 +166,7 @@ export function partyScreen(elements, bag, columns) {
   const plateau = Object.keys(S.gyms).length === GYMS.length
   const short = plateau ? teamShortfall() : null
   const onShow = [
-    ...(isFainted(S.mon) || hpOf(S.mon) < maxHpOf(S.mon) ? (isHealing(S.mon) ? [] : [{ key: 'party-center', label: '🏥 Center' }]) : []),
+    ...(isFainted(S.mon) || hpOf(S.mon) < maxHpOf(S.mon) ? (isHealing(S.mon) ? [] : [{ key: 'party-center', label: t('🏥 Center') }]) : []),
     ...healButton(S.mon, bag),
     movesButton(S.mon),
   ]

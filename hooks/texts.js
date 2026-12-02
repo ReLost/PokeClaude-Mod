@@ -148,7 +148,7 @@ export function metAt(name, dex) {
 export function diaryLines(name, dex) {
   const met = metAt(name, dex)
   const together = togetherOf(name)
-  const ribbons = together && !S.cozy ? ribbonsAt(together.ms).map((ribbon) => ribbon.name + ' Ribbon') : []
+  const ribbons = together && !S.cozy ? ribbonsAt(together.ms).map((ribbon) => t('{ribbon} Ribbon', { ribbon: t(ribbon.name) })) : []
   const [favorite] = Object.entries(together?.places ?? {}).filter(([i, ms]) => ROUTES[i] && Number.isFinite(ms)).sort((a, b) => b[1] - a[1])
   const place = favorite && !S.cozy ? ROUTES[favorite[0]] : null
   return [
@@ -406,7 +406,7 @@ export const HELP = [
     ['trainer', 'Your Trainer level and XP, and what each level opens: a new save starts with the mon alone and meets the rest as it plays'],
     ['oak', "Professor Oak's notes: everything he told you, newest first; on the desktop his Lab shows them all, and the Journal too"],
     ['lab', "Professor Oak's Lab: his tip of the day, his rating of your Pokédex, and the research desk. On the desktop it also opens the Lab tab, with his quiz mons and notes"],
-    ['guess <name>', "Answer Professor Oak's Who's that Pokémon? with one of the names he gave"],
+    ['guess <name>', "Answer Professor Oak's Who's that Pokémon? with one of the names he gave, or his type quiz with one of the types"],
     ['look [roll|boy|girl]', 'Make your trainer: gender, skin, hair, cap, clothes, and backpack, in a tab of its own on the desktop, and keep up to six looks as presets; elsewhere roll rolls a new look of the same gender, the one before kept as a preset, and boy or girl picks the gender. Trainer levels, the gyms, the story, your collection, the journey, the year, and friends bring more'],
     ['name <name>', 'Your name, up to 24 characters, for your Trainer Card, your friend codes, gifts, and trades'],
     ['news [all]', "What the latest update added, or with all every update. On the desktop the What's new tab, which also opens by itself once after each update; in a terminal a toast tells it"],
@@ -457,6 +457,7 @@ const DEBUG_HELP = ['Debug', [
   ['grandparents', "Have Grandparents' Day's couple drop by now, Machoke and all"],
   ['teamvisit [mon]', 'Have a team mon drop by now, or the one named, with its gag'],
   ['quiz', "Have Professor Oak ask this week's Who's that Pokémon? now"],
+  ['typequiz', "Have Professor Oak ask this week's type quiz now"],
   ['visit', "A friend's partner drops by now"],
   ['play [kind|game]', 'A buddy comes to play with the mon now, or over for a spar, gift, race, feed, cheer, comfort, or greet, or to play ball, float, hide, splash, spark, steam, storm, bloom, smoke, mind, kite, slide, tower, flutter, or wrestle, or two come to play tag, circle, or triangle'],
   ['uncatch <mon> [mon…]', 'Release mons from the box to the bin, and have the Pokédex forget they were caught, seen only'],

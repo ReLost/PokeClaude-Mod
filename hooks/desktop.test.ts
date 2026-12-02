@@ -375,7 +375,7 @@ test('a terminal session with the scene on the band says nothing of it', async (
 test('a mon seen shows its types and how to get it, and one caught its family and its entry too', () => {
   const dex = { squirtle: { seen: 1, caught: 1 }, blastoise: { seen: 2 }, eevee: { seen: 3, caught: 3 }, jolteon: { seen: 4 } }
   const flavor = (key) => 'Entry of ' + key
-  expect(dexInfoLines(dex, 'blastoise', flavor)).toEqual(['Type: Water', 'Evolve Wartortle into Blastoise at Lv. 36', 'Catch it to read its Pokédex entry.'])
+  expect(dexInfoLines(dex, 'blastoise', flavor)).toEqual(['Type: Water', 'Evolve Wartortle into Blastoise at Lv. 36, or meet it in the wild after a pass of the whole map', 'Catch it to read its Pokédex entry.'])
   expect(dexInfoLines(dex, 'squirtle', flavor)).toEqual(['Entry of squirtle', 'Type: Water', 'Family: Squirtle → ??? → Blastoise', 'Found in the wild'])
   expect(dexInfoLines(dex, 'eevee', flavor)[2]).toBe('Family: Eevee → (??? / Jolteon / ??? / Espeon / Umbreon)')
   expect(dexInfoLines(dex, 'rattata', flavor)).toEqual([])
@@ -1179,6 +1179,12 @@ test("What's new opens in front once after an update, and /pokemon news again an
   await mount($, 'pokemon', 'Pokémon')
   expect(await run($, 'news')).toContain('• ' + NEWS[0].items[0])
   expect(opened.filter((id) => id === 'whatsnew')).toHaveLength(2)
+})
+
+test("a version seen past the mod's own, as a later build gone back from leaves, is the mod's, so the next update is told", async ($, on) => {
+  const { saved, opened } = await startedWith($, on, { newsSeen: '9.9.9', pane: true })
+  expect(saved.newsSeen).toBe(LATEST_NEWS)
+  expect(opened).not.toContain('whatsnew')
 })
 
 test("What's new marks the version you had before the update with a gold line, kept till the next update, and /pokemon news all with a line of text", async ($, on) => {

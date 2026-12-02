@@ -1,4 +1,4 @@
-import { BABIES, BASE_FORM, evolutionsOf, preEvolutionOf, startLevel } from './evolutions.js'
+import { BABIES, BASE_FORM, evolutionsOf, laterForms, preEvolutionOf, startLevel } from './evolutions.js'
 import { MON_TYPES } from './types.js'
 
 // The gen 1 Pokédex and how often each mon turns up in the wild. DEX lists the 151
@@ -109,6 +109,33 @@ export const BUGS = DEX.filter((key) => MON_TYPES[key].includes('Bug'))
 export const SPECIAL = [...LEGENDARY, 'snorlax', 'porygon', 'abra', 'dratini', 'omanyte', 'kabuto', 'aerodactyl', 'lapras', 'gyarados', 'ditto']
 const GIVEN_ONLY = ['hitmonlee', 'hitmonchan', 'jynx', 'mrmime', 'lickitung']
 export const WILD = DEX.filter((key) => !SPECIAL.includes(key) && !GIVEN_ONLY.includes(key) && (preEvolutionOf(key) === null || evolutionsOf(key).length > 0))
+
+// The last forms of the lines, as Raticate or Pidgeot, come in the wild once the whole map has
+// been gone round, in place of a mon of their line now and then: as often as FINAL_SHARES has it
+// against that mon, by the length of the line and the passes made, those of two kinds from the
+// first pass, of three from the second, more each pass up to a ceiling under a mon's own
+const FINAL_SHARES = { 2: [0, 0.1, 0.3, 0.75], 3: [0, 0, 0.1, 0.3, 0.5, 0.75] }
+const lineLength = (key) => (DEX.includes(key) ? 1 + lineLength(preEvolutionOf(key)) : 0)
+const isFinal = (key) => DEX.includes(key) && !laterForms(key).some((later) => DEX.includes(later))
+export const finalsOf = (key) => [...new Set(laterForms(key).filter((later) => isFinal(later) && !SPECIAL.includes(later)))]
+export const finalShare = (key, passes) => {
+  const shares = FINAL_SHARES[lineLength(key)] ?? []
+  return shares[Math.min(passes, shares.length - 1)] ?? 0
+}
+// A wild mon picked, or the last form of its line in its place, as the passes made say, one of
+// several picked alike, as Eevee's are, and a line of three's only once its middle form comes in
+// the wild for the Pokédex dex; random() asked nothing when none can come
+export function finalFormOf(pick, { passes, dex }, random) {
+  const finals = finalsOf(pick.key).filter((key) => finalShare(key, passes) > 0 && comesWild(preEvolutionOf(key), dex))
+  if (finals.length === 0) return pick
+  const final = finals[Math.floor(random() * finals.length)]
+  const share = finalShare(final, passes)
+  // As often, against the mon it comes in place of, as its share says
+  if (random() >= share / (1 + share)) return pick
+  return { ...encounterOf(wildForm(final, random)), variant: pick.variant }
+}
+// The last forms that may come in the wild after a pass of the map
+export const WILD_FINALS = [...new Set(WILD.flatMap(finalsOf))]
 
 // The first form a middle one of three, like Ivysaur, waits on to be caught before it comes in
 // the wild, or null for any other mon

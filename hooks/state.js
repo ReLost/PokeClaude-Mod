@@ -124,6 +124,9 @@ export const S = {
   // clicked on the map, its card shown, before travelling
   trip: null,
   tourCount: 0,
+  // The passes of the whole map made, and the places of the one under way, as tourLaps holds them
+  tourPasses: 0,
+  lapPlaces: 0,
   // The places worked a day at on the journey, by their index, the places a trip goes to, and
   // whether Fast Travel opened before every place was worked at
   toured: new Set(),
@@ -240,8 +243,11 @@ export const S = {
   phoneOpen: false,
   calls: null,
   // The Lab's picture's frames moved on while its tab is open, and what the tab shows, kept between
-  // them, as play/labpane.js keeps it
+  // them, as play/labpane.js keeps it; the room as it moves (play/labroom.js), and its layers last
+  // drawn
   labFrames: 0,
+  labRoom: null,
+  labSent: null,
   // When the Lab's tab was last drawn and its picture's frame last asked for
   labDrawnAt: null,
   labAskedAt: null,

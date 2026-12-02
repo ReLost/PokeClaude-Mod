@@ -207,7 +207,8 @@ async function rollLook($, before) {
 export function rollMissingLook($) {
   return lookInTurn(async () => {
     if (S.choosing || lookOf(await $.store.get('trainerLook'))) return
-    await rollLook($, null)
+    // A boy's build, as nobody picked one, so the Polish words keep one gender
+    await rollLook($, { build: 'boy' })
   })
 }
 

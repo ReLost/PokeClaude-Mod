@@ -192,6 +192,9 @@ export async function loadSave($) {
   // The year last reviewed, as a review tab the desktop opens again with the session shows it
   const reviewed = Number(await $.store.get('yearShown'))
   if (reviewed >= new Date(S.nowMs).getFullYear() - 1) S.reviewYear = reviewed
+  // Read from scratch, so a backup brought back without the Ranch's progress starts it over rather
+  // than this session's points, kept for a lost file alone, going back in
+  Object.assign(S, { ranchPoints: 0, ranchKinds: [], ranchPals: {} })
   await readRanchProgress($)
   S.dexTypesOpen = (await $.store.get('dexTypesOpen')) === true
   S.dexLegendsOpen = (await $.store.get('dexLegendsOpen')) === true

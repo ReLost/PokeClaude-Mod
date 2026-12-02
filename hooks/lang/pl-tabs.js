@@ -121,6 +121,8 @@ export const PL_TABS = {
   Cancel: 'Anuluj',
   '📋 Copy': '📋 Kopiuj',
   Partner: 'Partner',
+  '🏆 Champion · the Plateau waits for another run': { boy: '🏆 Mistrz · Plateau czeka na kolejne podejście', girl: '🏆 Mistrzyni · Plateau czeka na kolejne podejście' },
+  '🏥 Center': '🏥 Centrum',
   Records: 'Rekordy',
   Badges: 'Odznaki',
   Favorite: 'Ulubiony',

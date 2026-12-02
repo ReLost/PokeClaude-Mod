@@ -92,6 +92,27 @@ export const nextPlaceIndex = () => (realPlaceIndex() === -1 ? -1 : (realPlaceIn
 // that go by it, stay where they are. The trip is saved under trip as { index, day, back }.
 // Fast Travel: open once a place worked a day at held something you needed there, as
 // travelOpen keeps it, or once every place was worked a day at
+// The passes of the whole map: the first one the tour's, each after it counted anew under tourLaps
+// as { done, places }, done the passes made and places the pass's under way, read from the tour
+// for a save from before them
+export function lapsOf(saved, toured) {
+  if (Number.isInteger(saved?.done) && saved.done >= 0 && Array.isArray(saved.places)) return { done: saved.done, places: saved.places.filter((i) => Number.isInteger(i) && i >= 0 && i < ROUTES.length) }
+  const round = toured.size >= ROUTES.length
+  return { done: round ? 1 : 0, places: round ? [] : [...toured] }
+}
+// The laps with a day's places worked at added, a pass made once its places hold them all
+export function withPlaces(laps, indexes) {
+  let { done, places } = laps
+  for (const i of indexes) {
+    if (!Number.isInteger(i) || places.includes(i)) continue
+    places = [...places, i]
+    if (places.length >= ROUTES.length) {
+      done += 1
+      places = []
+    }
+  }
+  return { done, places }
+}
 export const fastTravelOpen = () => S.travelOpen || S.tourCount >= ROUTES.length
 // Whether a trip goes to a place, by its name: one worked a day at on the journey
 export const canTravelTo = (name) => S.toured.has(ROUTES.findIndex((p) => p.name === name))

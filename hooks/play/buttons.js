@@ -28,6 +28,7 @@ import {
 import { debugTap, pokemonCommand } from './pokemon.js'
 import { cozyAside } from '../modes.js'
 import { answerQuiz } from './quiz.js'
+import { answerTypeQuiz } from './typequiz.js'
 import { probeFault } from './probe.js'
 import { bringBack, challengeReady } from './gyms.js'
 import { challengeWaits } from './challenges.js'
@@ -745,7 +746,7 @@ async function restorePressed($, { slot, at }) {
     tabsChanged([SETTINGS_PANE_ID])
     return
   }
-  const still = (await listBackups($, true)).slots.some((b) => b.slot === slot && b.at === at)
+  const still = (await listBackups($, true, (name) => name === slot)).slots.some((b) => b.at === at)
   await saveReply($, still ? await restoreCommand($, slot) : { text: t('That backup was written over since. Pick one again.') })
 }
 
@@ -792,6 +793,9 @@ async function pressGuide($, key) {
     await openLabPane($, true)
   } else if (key.startsWith('oak-quiz:')) {
     replyToast($, (await answerQuiz($, key.slice('oak-quiz:'.length))).text)
+    $.ui.invalidate('ui.render')
+  } else if (key.startsWith('oak-typequiz:')) {
+    replyToast($, (await answerTypeQuiz($, key.slice('oak-typequiz:'.length))).text)
     $.ui.invalidate('ui.render')
   } else if (key === 'oak-show' || key === 'oak-ok') {
     const tab = await oakDone($, key === 'oak-show')

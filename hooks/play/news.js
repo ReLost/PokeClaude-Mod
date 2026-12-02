@@ -5,7 +5,7 @@
 import { modVersion } from '../backups.js'
 import { compareVersions, isVersion, LATEST_NEWS, NEWS } from '../news.js'
 import { S } from '../state.js'
-import { openNewsPane } from './panes.js'
+import { openNewsPane, panesChanged } from './panes.js'
 import { toast } from './toasts.js'
 import { inTerminal } from '../surface.js'
 import { t } from '../i18n.js'
@@ -21,6 +21,10 @@ async function newsTop($) {
 // session. A save still choosing its partner, to which everything is new, hears of none.
 async function newsDue($) {
   const top = await newsTop($)
+  // One seen past this version, as a later build run and gone back from leaves, is this one, so
+  // the next update's news is told rather than taken for seen
+  const ahead = await $.store.get('newsSeen')
+  if (isVersion(ahead) && compareVersions(ahead, top) > 0) await $.store.set('newsSeen', top)
   const seen = await $.store.get('newsSeen')
   if (typeof seen === 'string' && compareVersions(seen, top) >= 0) {
     // Told already, maybe by a session that started with this one: its version before taken
@@ -28,7 +32,11 @@ async function newsDue($) {
     S.newsBefore = isVersion(before) ? before : null
     return false
   }
-  if (isVersion(seen)) await $.store.set('newsBefore', (S.newsBefore = await versionBefore($, seen, top)))
+  if (isVersion(seen)) {
+    await $.store.set('newsBefore', (S.newsBefore = await versionBefore($, seen, top)))
+    // Its gold line moved, What's new held as drawn is drawn again
+    panesChanged()
+  }
   await $.store.set('newsSeen', top)
   return !S.choosing
 }

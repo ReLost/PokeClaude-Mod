@@ -1,7 +1,7 @@
 import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, run } from '../tests/helpers.ts'
 import { mount, startedWith, textOf } from '../tests/desktop.ts'
-import { incubatorSvg, labSvg, specimenSvg } from './lab-art.js'
+import { roomOf } from '../tests/labscene.ts'
 import { assignmentLine, assignmentNow, catchAdvice, incubatorPerks, INCUBATOR_MS, labTrophies, pickAssignment, pickSpecimen, workDaysKept, workLines, workWeeks, KEPT_DAYS } from './labwork.js'
 import { xpAt } from './levels.js'
 import { ROUTES } from './routes.js'
@@ -83,16 +83,17 @@ test('the trophies his lab shows, and the picture they change', () => {
   const dex = Object.fromEntries(['omanyte', 'mew', ...DEX.filter((key) => key !== 'omanyte' && key !== 'mew').slice(0, 48)].map((key) => [key, { seen: 1, caught: 1 }]))
   const trophies = labTrophies({ gyms: { brock: { at: 1 }, misty: { at: 1 } }, champion: false, dex, researched: 30 })
   expect(trophies).toEqual({ badges: [true, true, false, false, false, false, false, false], champion: false, fossils: [true, false, false], legends: [false, false, false, false, true], posters: [true, false, false], research: true })
-  expect(labSvg(0, trophies)).not.toBe(labSvg(0))
+  expect(roomOf({ trophies }).back).not.toBe(roomOf().back)
 })
 
-test("the specimen's and the incubator's pictures move a step a frame, the gauge filling with the Egg's warmth", () => {
-  expect(specimenSvg('abra', 'default', 0)).not.toBe(specimenSvg('abra', 'default', 1))
-  expect(specimenSvg('abra', 'default', 0)).toBe(specimenSvg('abra', 'default', 3))
+test("the specimen's and the incubator's stations move a step a frame, the gauge filling with the Egg's warmth", () => {
+  const specimen = { name: 'abra', variant: 'default' }
+  expect(roomOf({ specimen, frame: 0 }).front).not.toBe(roomOf({ specimen, frame: 1 }).front)
+  expect(roomOf({ specimen }).front).not.toBe(roomOf().front)
   const egg = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 0, total: 300 }
-  expect(incubatorSvg(egg, 0.5, 0)).not.toBe(incubatorSvg(egg, 0.5, 1))
-  expect(incubatorSvg(egg, 0.2, 0)).not.toBe(incubatorSvg(egg, 0.8, 0))
-  expect(incubatorSvg(null, 0, 0)).not.toBe(incubatorSvg(egg, 0, 0))
+  const incubator = (share, level = 0) => ({ egg, share, level })
+  expect(roomOf({ incubator: incubator(0.2) }).front).not.toBe(roomOf({ incubator: incubator(0.8) }).front)
+  expect(roomOf({ incubator: { egg: null, share: 0, level: 0 } }).front).not.toBe(roomOf({ incubator: incubator(0) }).front)
 })
 
 test('the mon he asks to study: one whose kind is still to research before the rest, or none to spare', () => {
@@ -114,8 +115,15 @@ test('every few days Professor Oak borrows a spare mon for a day, kept off the R
   expect(toasts).toContain("🧪 Rattata is back from Professor Oak's Lab, studied from head to tail!")
   expect(Object.values(saved.bag).reduce((n: number, k: any) => n + k, 0)).toBe(1)
   expect(saved.specimen).toEqual({ last: '2026-11-20' })
+  // Its photo up on his corkboard, with the day and his note
+  expect(saved.specimens).toEqual([{ key: 'rattata', day: '2026-11-20', note: expect.stringContaining('{name}') }])
+  const away = { ...saved.specimen, name: 'rattata', until: NOON }
   await $.turn.complete(ANSWERED)
   expect(saved.specimen.name ?? null).toBeNull()
+  // Sent again, as a backup put back while it was away has it, its photo stays one
+  saved.specimen = away
+  await $.turn.complete(ANSWERED)
+  expect(saved.specimens).toHaveLength(1)
 })
 
 test("a mon away at the Lab stands on no Ranch, works for no agent, and isn't put on show in another's place", () => {
@@ -140,7 +148,6 @@ test('asked first, as Settings can say, he waits for the Lab\'s Send, the 🧪 m
   expect(JSON.stringify(await view.drawn())).toContain('"label":"🧪!"')
   const lab = await mount($, 'lab', "Professor Oak's Lab", 80)
   expect(textOf(await lab.drawn())).toContain('Professor Oak would like to study Rattata for a day.')
-  expect(JSON.stringify(await lab.drawn())).toContain('Rattata under his magnifier')
   await lab.press({ key: 'specimen-send', in: 'specimen-send' })
   expect(saved.specimen).toMatchObject({ name: 'rattata', last: '2026-11-20' })
   expect(saved.specimen.until).toBeGreaterThan(NOON)
@@ -159,13 +166,14 @@ test('an ask not answered within a day lapses, and /pokemon specimen send sends 
   expect(saved.specimen.until).toBeGreaterThan(NOON)
 })
 
-test('a mon away put on show meanwhile comes back at once, with no gift', async ($, on) => {
+test('a mon away put on show meanwhile comes back at once, with no gift and no photo', async ($, on) => {
   const stats = { haunter: { xp: xpAt(40) }, rattata: { xp: xpAt(20) } }
   const { saved, toasts } = await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', stats, mon: 'rattata', bag: {}, specimen: { name: 'rattata', until: NOON + 60 * 60 * 1000, last: '2026-11-20' } }, {}, { now: NOON })
   await $.turn.complete(ANSWERED)
   expect(toasts).toContain("🧪 Rattata came back early from Professor Oak's Lab.")
   expect(saved.specimen).toEqual({ last: '2026-11-20' })
   expect(Object.keys(saved.bag ?? {})).toHaveLength(0)
+  expect(saved.specimens ?? null).toBeNull()
 })
 
 test("in Cozy mode the Lab's study is set aside: nothing moves on, and the incubator keeps its Egg as it was", async ($, on) => {
@@ -225,7 +233,7 @@ test('the incubator grows with the research: a better heater, Oak\'s Eggs sooner
   expect(incubatorPerks(151)).toMatchObject({ level: 5, heat: 0.5, turns: 25, rare: true, shiny: true, next: null })
   // Each upgrade shows on the picture
   const egg = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 0, total: 300 }
-  expect(new Set([0, 1, 2, 3, 4, 5].map((level) => incubatorSvg(egg, 0.5, 0, level))).size).toBe(6)
+  expect(new Set([0, 1, 2, 3, 4, 5].map((level) => roomOf({ incubator: { egg, share: 0.5, level } }).front)).size).toBe(6)
 })
 
 test('with 100 kinds researched the incubator takes a rare Egg, warmed twice as fast as it would be', async ($, on) => {

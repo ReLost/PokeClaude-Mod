@@ -150,7 +150,9 @@ export async function checkNeglect($) {
     // A guest, shown in Free mode, never faints from neglect nor runs away
     if (!S.needsOn || !record || isGone(S.mon) || isHealing(S.mon) || isGuest(S.mon)) return
     const now = S.nowMs
-    const counts = now - (S.firstShown.get(S.mon) ?? now) >= FAINT_GRACE_MS
+    // One come on show otherwise than by a switch, as by evolving or a partner chosen, from now
+    if (!S.firstShown.has(S.mon)) S.firstShown.set(S.mon, now)
+    const counts = now - S.firstShown.get(S.mon) >= FAINT_GRACE_MS
     const added = (clock) => (counts && clock && now - clock.at <= COUNTED_GAP_MS ? Math.max(0, now - clock.at) : 0)
     if (isFainted(S.mon)) {
       if (!clockDue(now)) return

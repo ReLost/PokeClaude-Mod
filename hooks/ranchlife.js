@@ -19,12 +19,24 @@ export const palsOf = (saved) =>
   saved && typeof saved === 'object' && !Array.isArray(saved)
     ? Object.fromEntries(Object.entries(saved).filter(([key, n]) => key.split('+').length === 2 && Number.isFinite(n) && n > 0).map(([key, n]) => [key, Math.floor(n)]))
     : {}
-// A mon's friends on the Ranch, as saved, those still in the box alone
+// A mon's friends on the Ranch, as saved, those still in the box alone; each pals' friends by
+// mon worked out once, as the Ranch asks often
+const friendMaps = new WeakMap()
+function friendMap(pals) {
+  if (!friendMaps.has(pals)) {
+    const map = new Map()
+    for (const [key, n] of Object.entries(pals)) {
+      const [a, b] = key.split('+')
+      if (n < PAL_MOMENTS || !a || !b || a === b) continue
+      map.set(a, [...(map.get(a) ?? []), b])
+      map.set(b, [...(map.get(b) ?? []), a])
+    }
+    friendMaps.set(pals, map)
+  }
+  return friendMaps.get(pals)
+}
 export function friendsOf(name, pals = S.ranchPals) {
-  return Object.entries(pals)
-    .filter(([key, n]) => n >= PAL_MOMENTS && key.split('+').includes(name))
-    .map(([key]) => key.split('+').find((other) => other !== name))
-    .filter((other) => other && S.stats[other])
+  return (friendMap(pals).get(name) ?? []).filter((other) => S.stats[other])
 }
 
 // The friends on the Ranch, as pairs of names, those still in the box alone

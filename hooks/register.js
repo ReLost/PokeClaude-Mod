@@ -29,6 +29,7 @@ import { assignmentTurn, incubatorTurn, specimenTurn } from './play/labwork.js'
 import { weeklyLetter } from './play/letters.js'
 import { monthlyMixup } from './play/mixups.js'
 import { weeklyQuiz } from './play/quiz.js'
+import { weeklyTypeQuiz } from './play/typequiz.js'
 import { legendFan } from './play/legendfan.js'
 import { lostLetter } from './play/lostletter.js'
 import { grandparentsVisit } from './play/grandparents.js'
@@ -279,6 +280,7 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await weeklyLetter($).catch((err) => logOnce($, err))
   await monthlyMixup($).catch((err) => logOnce($, err))
   await weeklyQuiz($).catch((err) => logOnce($, err))
+  await weeklyTypeQuiz($).catch((err) => logOnce($, err))
   await legendFan($).catch((err) => logOnce($, err))
   await lostLetter($).catch((err) => logOnce($, err))
   await grandparentsVisit($).catch((err) => logOnce($, err))

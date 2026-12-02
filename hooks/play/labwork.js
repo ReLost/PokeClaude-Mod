@@ -8,7 +8,7 @@ import { DEX, dexKey } from '../dex.js'
 import { eggOf, eggVariant, newEgg, tierEgg } from '../egg.js'
 import { SPRITES } from '../frames.js'
 import { dayKey } from '../journal.js'
-import { assignmentLine, assignmentNow, incubates, incubatorPerks, INCUBATOR_TURNS, OBSERVED, takesIn, warmthNeeded, pickAssignment, pickSpecimen, SPECIMEN_DAYS, SPECIMEN_MS, workDaysKept } from '../labwork.js'
+import { assignmentLine, assignmentNow, incubates, incubatorPerks, INCUBATOR_TURNS, OBSERVED, studiedOf, studyNote, takesIn, warmthNeeded, pickAssignment, pickSpecimen, SPECIMEN_DAYS, SPECIMEN_MS, workDaysKept } from '../labwork.js'
 import { nameOf } from '../records.js'
 import { researchFacts, researchFrom, researchOn, researchSaw } from '../research.js'
 import { MONS } from '../sprites.js'
@@ -20,7 +20,7 @@ import { weightedPick } from '../weighted.js'
 import { t } from '../i18n.js'
 import { giveOrOwe } from './bag.js'
 import { loadCustom } from './fetching.js'
-import { madeEgg, savedEgg, savedWaiting } from './hatching.js'
+import { madeEgg, savedEgg, savedWaiting, shinyDueSpent } from './hatching.js'
 import { LAB_PANE_ID, panesChanged, tabsChanged } from './panes.js'
 import { claimed, restoreSettled } from './saving.js'
 import { toast } from './toasts.js'
@@ -28,6 +28,8 @@ import { toast } from './toasts.js'
 // What he hands over for a job done: a berry or a Potion mostly, now and then a Rare Candy
 const OAK_BAG = [['Oran Berry', 30], ['Pecha Berry', 20], ['Potion', 30], ['Super Potion', 10], ['Rare Candy', 10]]
 const oakGift = () => weightedPick(OAK_BAG, Math.random)
+// The mons he studied, kept for his corkboard, the last STUDIED_KEPT
+const STUDIED_KEPT = 200
 
 // Your Box's mons about, and their kinds the research knows, each once, gen 2's babies left out
 export const boxNames = () => Object.keys(S.stats).filter((name) => inBox(name) && !isGone(name))
@@ -114,6 +116,11 @@ export async function specimenTurn($) {
     S.labAway = null
     if (calledBack) return toast($, '🧪 ' + t('{name} came back early from Professor Oak\'s Lab.', { name: nameOf(saved.name) }))
     for (let k = 0; k < OBSERVED; k++) researchSaw(saved.name, 'oak')
+    // Its photo on his corkboard, with what he wrote of it, by the day it was due back, so once
+    // though a backup put back sends it again
+    const studied = studiedOf(await $.store.get('specimens'))
+    const day = dayKey(saved.until)
+    if (!studied.some((one) => one.key === saved.name && one.day === day)) await $.store.set('specimens', [...studied, { key: saved.name, day, note: studyNote(saved.name, day) }].slice(-STUDIED_KEPT))
     toast($, '🧪 ' + t('{name} is back from Professor Oak\'s Lab, studied from head to tail!', { name: nameOf(saved.name) }))
     await giveOrOwe($, oakGift(), t('from Professor Oak, for lending him {name}', { name: nameOf(saved.name) }))
     return panesChanged()
@@ -211,6 +218,7 @@ export async function incubatorTurn($, workMs) {
   const found = newEgg(dex, Math.random)
   const egg = await madeEgg($, takesIn(found, perks) ? found : tierEgg(dex, 'uncommon', Math.random))
   await $.store.set('incubator', { egg: shinier(egg, dex, perks), worked: 0, empty: 0 })
+  await shinyDueSpent($)
   toast($, '🥚 ' + t('Professor Oak put an Egg of his own in his incubator for you.'))
   panesChanged()
 }

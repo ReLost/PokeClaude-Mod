@@ -16,7 +16,8 @@ import { claimed } from './saving.js'
 export async function onceADay($, key) {
   const day = dayKey(S.nowMs)
   if ((await $.store.get(key)) === day) return false
-  if (!(await claimed($, key + 'Claim'))) return false
+  // Held, read again, as another session may have had today's meanwhile
+  if (!(await claimed($, key + 'Claim')) || (await $.store.get(key)) === day) return false
   await $.store.set(key, day)
   return true
 }

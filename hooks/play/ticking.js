@@ -109,20 +109,21 @@ export function single($, name, run) {
 }
 
 // The band and a buddy's row grow and shrink back around a Transform or a foe taller than the
-// buddy, and the strip around a wild mon's visit
+// buddy, and the strip around a wild mon's visit: the band and the pane's scene drawn again, which
+// read the scene's count, never the other tabs, each sent anew with every draw
 export function fitRows($) {
   if (bandRows() !== S.drawnRows) {
     S.drawnRows = bandRows()
-    $.ui.invalidate('ui.render')
+    S.tabsDirty.add('main')
   }
   // Asked for once a height, not every tick till a draw comes, as a pane out of sight draws none
   for (const b of S.buddies) if (buddyRows(b) === b.drawnRows) b.askedRows = null
   const grown = S.buddies.filter((b) => b.shown && buddyRows(b) !== b.drawnRows && buddyRows(b) !== b.askedRows)
   for (const b of grown) b.askedRows = buddyRows(b)
-  if (grown.length > 0) $.ui.invalidate('ui.render')
+  if (grown.length > 0) S.tabsDirty.add('main')
   if (S.bandId !== null && stripTarget(S.lastBodyColumns) !== S.drawnColumns) {
     S.drawnColumns = stripTarget(S.lastBodyColumns)
-    $.ui.invalidate('ui.render')
+    S.tabsDirty.add('main')
   }
 }
 

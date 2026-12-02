@@ -5,6 +5,7 @@
 // Today line, till the Trainer Card's Journey tells them. Cozy mode hears only of what it has.
 
 import { S } from '../state.js'
+import { TICK_MS } from '../constants.js'
 import { focusOn } from '../focus.js'
 import { busyTabRows } from './buttons.js'
 import { isOpen, levelWords, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
@@ -25,6 +26,7 @@ import { LEVEL_YEAR_NEWS } from './anniversary.js'
 import { RATED_AT, reportNewsOf, sampleReports } from './oakreports.js'
 import { MIXUP, MIXUP_SORRY, mixupNewsOf } from './mixups.js'
 import { QUIZ, QUIZ_ANSWER, quizNewsOf } from './quiz.js'
+import { TYPE_QUIZ, typeQuizNewsOf } from './typequiz.js'
 import { logOnce } from './errors.js'
 import { toast } from './toasts.js'
 import { bySurface, inTerminal, termWords, wordsFor } from '../surface.js'
@@ -213,6 +215,7 @@ const oakOf = (news) => {
   if (news.startsWith('call:') || news.startsWith('rating:') || news.startsWith('journey:') || news.startsWith(AWAY_NEWS) || news.startsWith(LEVEL_YEAR_NEWS)) return reportNewsOf(news)
   if (news.startsWith('mixup')) return mixupNewsOf(news)
   if (news.startsWith('quiz')) return quizNewsOf(news)
+  if (news.startsWith('typequiz')) return typeQuizNewsOf(news)
   if (news.startsWith(LEGEND_AHEAD)) return legendAheadOf(news)
   if (news.startsWith(UPDATE_NEWS)) return updateNewsOf(news)
   if (news.startsWith(UPDATED_NEWS)) return updatedNewsOf(news)
@@ -226,9 +229,9 @@ const oakOf = (news) => {
 // outfit earned counts as a milestone, as it is told once and never again.
 const OAK_WAITING = 8
 // News just told, kept, is never the one dropped, nor is news the save has written down as
-// told: the quiz asked and Professor Oak's slip, whose answer and apology come after it; the
+// told: the quizzes asked and Professor Oak's slip, whose answer and apology come after it; the
 // answer and the apology themselves make room as any other does
-const held = (news) => typeof news === 'string' && [QUIZ, MIXUP].some((key) => news.startsWith(key) && !news.startsWith(QUIZ_ANSWER) && !news.startsWith(MIXUP_SORRY))
+const held = (news) => typeof news === 'string' && [QUIZ, TYPE_QUIZ, MIXUP].some((key) => news.startsWith(key) && !news.startsWith(QUIZ_ANSWER) && !news.startsWith(MIXUP_SORRY))
 function trimmed(list, kept = null) {
   const left = [...list]
   while (left.length > OAK_WAITING) {
@@ -302,15 +305,16 @@ export function oakCovered() {
 }
 export function oakDrawn() {
   S.oakShown = shownNow()
-  if (shownSince?.news !== S.oakShown) shownSince = { news: S.oakShown, at: S.nowMs }
+  if (shownSince?.news !== S.oakShown) shownSince = { news: S.oakShown, at: S.tick }
 }
 
 // In Cozy mode, which asks nothing of you, his news told under the scene goes on its own once
-// it has shown OAK_COZY_MS, kept in his notes as all he tells is, and the next comes
-const OAK_COZY_MS = 3 * 60 * 1000
+// it has shown OAK_COZY_TICKS, kept in his notes as all he tells is, and the next comes; counted
+// in ticks, which stand still while the computer sleeps, so none goes unseen
+const OAK_COZY_TICKS = (3 * 60 * 1000) / TICK_MS
 export function retireOakNews($) {
   const shown = shownSince
-  if (!S.cozy || trying() || shown?.news == null || shown.news === TRIED || S.nowMs - shown.at < OAK_COZY_MS) return Promise.resolve()
+  if (!S.cozy || trying() || shown?.news == null || shown.news === TRIED || S.tick - shown.at < OAK_COZY_TICKS) return Promise.resolve()
   shownSince = null
   return oakInTurn(() => retireNow($, shown.news))
 }

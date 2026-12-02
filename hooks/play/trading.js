@@ -8,7 +8,7 @@ import { backUp } from '../backups.js'
 import { buddyNamed } from '../buddy.js'
 import { cleanNickname, NICKNAME_MAX } from '../commands.js'
 import { isOut } from '../crew.js'
-import { DEX } from '../dex.js'
+import { DEX, dexKey } from '../dex.js'
 import { evolutionsOf, startLevel } from '../evolutions.js'
 import { levelAt, MAX_LEVEL, xpAt } from '../levels.js'
 import { withItem } from '../items.js'
@@ -118,7 +118,7 @@ export async function leaveBox($, name, words) {
 async function sendChecked($, name, confirmed) {
   const blocked = leaveBlock(name)
   if (blocked) return blocked
-  if (!DEX.includes(name)) return { text: t('Only the 151 of gen 1 can be traded.') }
+  if (!DEX.includes(name)) return { text: DEX.includes(dexKey(name)) ? t("Trade codes carry only the 151 kinds in their usual form, so {name} can't be traded.", { name: nameOf(name) }) : t('Only the 151 of gen 1 can be traded.') }
   if (!confirmed) return { text: t('Trading {name} away takes it out of your box for good: the code is the only way back. /pokemon trade {mon} confirm sends it.', { name: nameOf(name), mon: name }) }
   await backUp($).catch((err) => logOnce($, err))
   await freshen($, [name])

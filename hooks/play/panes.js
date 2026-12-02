@@ -358,7 +358,7 @@ const TAB_KEYS = {
   [YEAR_PANE_ID]: ['journal', 'stats', 'day', 'year', 'lastYear'],
   [CARD_PANE_ID]: CARD_WATCH_KEYS,
   [FRIENDS_PANE_ID]: ['friends', 'giftCode', 'bonds', 'redeemed', 'trainer', 'favorite', 'stats', 'dex', 'gyms', 'trainerLevel'],
-  [LAB_PANE_ID]: ['oakNotes', 'dex', 'research', 'dexRated', 'quizShelf', 'oakQuiz', 'stats', 'evolved', 'ranchPals'],
+  [LAB_PANE_ID]: ['oakNotes', 'dex', 'research', 'dexRated', 'quizShelf', 'oakQuiz', 'typeQuizShelf', 'specimens', 'specimen', 'incubator', 'stats', 'evolved', 'ranchPals'],
   [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex', 'legendTrail'],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],

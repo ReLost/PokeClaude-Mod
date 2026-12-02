@@ -921,7 +921,7 @@ const bottomGap = (rows) => {
   for (let y = rows.length - 1; y >= 0 && !/[^.]/.test(rows[y]); y--) gap++
   return gap
 }
-const variantOf = (name) => (S.stats[name]?.variant === 'shiny' ? 'shiny' : 'default')
+export const variantOf = (name) => (S.stats[name]?.variant === 'shiny' ? 'shiny' : 'default')
 function residentRows(r) {
   const name = copyOf(r) ?? r.name
   const variant = r.visitor || copyOf(r) ? 'default' : variantOf(r.name)

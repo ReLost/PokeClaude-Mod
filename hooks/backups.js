@@ -48,7 +48,33 @@ export async function moveOldBackups($) {
 const briefs = new Map()
 // When each backup file was made, as read off its top, by its path, with its size and time as a stamp
 const heads = new Map()
-const brief = (data) => ({ mon: data.mon, stats: data.stats && typeof data.stats === 'object' ? JSON.parse(JSON.stringify(data.stats)) : data.stats })
+// A listing's line takes the mon, its record, and how many live mons the box holds, so the rest
+// of each record is left out
+const brief = (data) => ({
+  mon: data.mon,
+  stats:
+    data.stats && typeof data.stats === 'object'
+      ? Object.fromEntries(Object.entries(data.stats).map(([name, r]) => [name, name === data.mon ? JSON.parse(JSON.stringify(r)) : r && typeof r === 'object' ? { dead: r.dead, guest: r.guest } : null]))
+      : data.stats,
+})
+// When each was made, kept in the folder too, so a session starting reads that small file rather
+// than every backup whole for its date; each entry by its file's size and time, as heads has it
+const HEADS_FILE = 'heads.json'
+const headsRead = new Set()
+async function readHeads($, dir) {
+  if (headsRead.has(dir)) return
+  headsRead.add(dir)
+  try {
+    const kept = JSON.parse(await $.fs.read(dir + '/' + HEADS_FILE))
+    for (const [name, head] of Object.entries(kept)) if (typeof head?.stamp === 'string' && Number.isFinite(head.at)) heads.set(dir + '/' + name, head)
+  } catch {
+    // None yet, or unreadable: each backup's date is read off its top, and the file written anew
+  }
+}
+async function writeHeads($, dir) {
+  const kept = Object.fromEntries([...heads].filter(([path]) => path.startsWith(dir + '/')).map(([path, head]) => [path.slice(dir.length + 1), head]))
+  await $.fs.write(dir + '/' + HEADS_FILE, JSON.stringify(kept)).catch(() => null)
+}
 
 // How long a file must have stood still before its size and time are taken for its contents.
 // Every open session writes these files, and one written twice inside its time's resolution
@@ -80,6 +106,8 @@ const AT_HEAD = /^\{\s*"at":\s*(\d+)\s*,/
 async function readSlots($, dir, withData = true, wanted = () => true) {
   if (!(await $.fs.exists(dir))) return []
   const now = await $.clock.now()
+  if (withData === null) await readHeads($, dir)
+  let headsAdded = false
   const slots = []
   for (const { name, kind, size, mtimeMs } of await $.fs.list(dir)) {
     const slot = name.match(SLOT_FILE)?.[1]
@@ -102,7 +130,10 @@ async function readSlots($, dir, withData = true, wanted = () => true) {
       const text = await $.fs.read(path)
       const at = withData === null ? Number(text.match(AT_HEAD)?.[1]) : NaN
       if (Number.isFinite(at)) {
-        if (stamp !== null) heads.set(path, { stamp, at })
+        if (stamp !== null) {
+          heads.set(path, { stamp, at })
+          headsAdded = true
+        }
         slots.push({ slot, at, data: null })
         continue
       }
@@ -114,6 +145,7 @@ async function readSlots($, dir, withData = true, wanted = () => true) {
       continue
     }
   }
+  if (headsAdded) await writeHeads($, dir)
   // A daily slot is a copy of a recent one made with it, so the recent one goes first
   return slots.sort((a, b) => b.at - a.at || a.slot.startsWith('daily-') - b.slot.startsWith('daily-'))
 }
@@ -262,17 +294,23 @@ export async function backUpForVersion($) {
   // A backup before this version made already holds the save from before it: kept as it is
   const dir = await backupDir($)
   const file = dir + '/' + VERSION_SLOT + version + '.json'
-  if (dir && !(await $.fs.exists(file))) await $.fs.write(file, JSON.stringify({ at: await $.clock.now(), data: await snapshot($) }, null, 2))
+  if (dir && !(await $.fs.exists(file))) {
+    const data = await snapshot($)
+    // Another session's, as every one starts again at once on a reload, written meanwhile is
+    // kept, never one taken partway through its load
+    if ((await $.store.get('versionSeen')) === seen && !(await $.fs.exists(file))) await $.fs.write(file, JSON.stringify({ at: await $.clock.now(), data }, null, 2))
+  }
   // The version run before, which What's new marks once this one's news is told
   if (typeof seen === 'string') await $.store.set('versionBefore', seen)
   await $.store.set('versionSeen', version)
 }
 
 // Every backup, newest first, as { slot, at, data }, the data only the mon and the box unless
-// withData, each file read anew, as a restore's checks do
-export async function listBackups($, withData = false) {
+// withData, each file read anew, as a restore's checks do, or with withData null when each was
+// made alone; those wanted says of their slot alone, the rest unread
+export async function listBackups($, withData = false, wanted = () => true) {
   const dir = await backupDir($)
-  return { dir, slots: dir ? await readSlots($, dir, withData) : [] }
+  return { dir, slots: dir ? await readSlots($, dir, withData, wanted) : [] }
 }
 
 // The trainer's number and the Mystery box codes made and opened stay as they are, so a
@@ -280,7 +318,8 @@ export async function listBackups($, withData = false) {
 // had once, the unlocks and the Master Ball, so none is rewarded again nor the ball thrown twice,
 // and the trainer's look, its presets, and the outfits told and tried, which are the trainer's
 // own and what the year's days gave for good, not the save's progress, Professor Oak's notes,
-// ratings, and week's call, told for good, and the language the mod speaks. The open sessions' marks
+// ratings, and week's call, told for good, what he explained once, the mons he studied, your
+// friends' codes, your trainer's name, and the language the mod speaks. The open sessions' marks
 // stay as they are too, so none takes the backup's age for time it was closed, and so does when
 // the last restore was, which this one moves on, under RESTORED_KEY.
 export const RESTORED_KEY = 'restoredAt'
@@ -296,7 +335,7 @@ export const lostFile = (mark, stats) => mark == null && !(stats && typeof stats
 export const restoringOf = (saved, now) => typeof saved?.restoring === 'number' && Math.abs(now - saved.restoring) < RESTORING_STALE_MS
 const KEPT_ON_RESTORE = [
   'trainerId', 'giftCode', 'redeemed', 'giftOpened', 'unlocked', 'masterBall', 'kudosOpened', 'friendVisits', 'bonds', 'buddyGift', 'tradesIn', 'buddyTaught',
-  'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY, 'oakNotes', 'dexRated', 'oakCall', 'archive', 'month', 'callRuns', 'rivalLetter', 'oakMixup', 'oakQuiz', 'legendFan', 'lostLetter', 'remembered', 'awayTold', 'levelYears', 'grandparents', 'journeyStart', 'journeyCelebrated', 'newsSeen', 'newsBefore', 'versionSeen', 'versionBefore', 'lookByName', 'language', 'optionsSeen', 'updateTold', 'updateCheck', 'ranchSeed', 'ranchLooked', 'ranchDigest', 'restoreClaim', 'settingsFolded', 'ranchFolded', 'calls', 'phoneTold', 'labTold', 'quizShelf', 'buttonPlaces', 'buttonOrder', 'labWorkTold', 'workDays',
+  'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY, 'oakNotes', 'dexRated', 'oakCall', 'archive', 'month', 'callRuns', 'rivalLetter', 'oakMixup', 'oakQuiz', 'typeQuiz', 'typeQuizShelf', 'legendFan', 'lostLetter', 'remembered', 'awayTold', 'levelYears', 'grandparents', 'journeyStart', 'journeyCelebrated', 'newsSeen', 'newsBefore', 'versionSeen', 'versionBefore', 'lookByName', 'language', 'optionsSeen', 'updateTold', 'updateCheck', 'ranchSeed', 'ranchLooked', 'ranchDigest', 'restoreClaim', 'settingsFolded', 'ranchFolded', 'calls', 'phoneTold', 'labTold', 'quizShelf', 'buttonPlaces', 'buttonOrder', 'labWorkTold', 'workDays', 'specimens', 'loreTold', 'friends', 'trainer',
 ]
 
 // Put the backup in slot back as the save, every key it lacks dropped, once the save as it
@@ -324,9 +363,10 @@ export async function restore($, slot) {
   }
 }
 async function writeBack($, slot) {
-  const { slots } = await listBackups($, true)
-  const restored = slots.find((b) => b.slot === slot)
+  // The backup put back read whole, the others only for when each was made
+  const [restored] = (await listBackups($, true, (name) => name === slot)).slots
   if (!restored) return null
+  const { slots } = await listBackups($, null)
   // Not written means the newest backup holds the save as it stands already
   const { slot: written, newestAt } = await backUp($, { keep: slot })
   const savedTo = written ?? slots.find((b) => b.at === newestAt)?.slot ?? slots[0].slot

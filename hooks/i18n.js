@@ -37,6 +37,9 @@ export const typeName = (type, form = 'name') => (S.language === 'pl' ? typePl(t
 // An item's name as shown, English as the code has it, or in Polish the name lang/items-pl.js
 // gives the few Polish names, the rest staying English; keys, the store, and comparisons keep
 // the English
+// Text typed as its plain letters, in any case, its Polish ones and spaces aside, as "Walczący"
+// typed "walczacy"
+export const plainLetters = (text) => String(text).replace(/ł/g, 'l').replace(/Ł/g, 'L').normalize('NFD').toLowerCase().replace(/[^a-z]/g, '')
 export const itemName = (item) => (S.language === 'pl' ? itemPl(item) : item)
 
 const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (mark, key) => (Object.hasOwn(vars, key) ? String(vars[key]) : mark))

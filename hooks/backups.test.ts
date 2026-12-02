@@ -84,7 +84,7 @@ const OLD = { mon: 'abra', stats: {} }
 
 test('a session started within an hour of the newest backup makes none', async ($, on) => {
   const { files } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - HOUR / 2, OLD) } })
-  expect(Object.keys(files)).toEqual([DIR + '/recent-0.json'])
+  expect(Object.keys(files).filter((path) => !path.endsWith('/heads.json'))).toEqual([DIR + '/recent-0.json'])
 })
 
 test('a session started more than an hour after the newest backup makes one, and today keeps its first', async ($, on) => {

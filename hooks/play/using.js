@@ -70,11 +70,15 @@ async function useTm($, item, name) {
   const move = tmTeaches(item)
   if (knowsMove(name, move)) return { text: t('{name} knows {move} already.', { name: nameOf(name), move }) }
   if (!(await takeItem($, item))) return noItem(item)
-  if (!(await learnMove($, name, move, t('from {item}', { item })))) {
-    await changeBag($, (bag) => withItem(bag, item))
-    return { text: t("{name} isn't in your box.", { name: displayName(name) }) }
-  }
+  if (!(await learnMove($, name, move, t('from {item}', { item })))) return putBack($, item, name)
   return { text: t('💿 {name} learned {move} from {item}!', { name: nameOf(name), move, item }) }
+}
+
+// An item taken for a mon gone from the store meanwhile, as released or evolved in another
+// session, put back in the Bag
+async function putBack($, item, name) {
+  await changeBag($, (bag) => withItem(bag, item))
+  return { text: t("{name} isn't in your box.", { name: displayName(name) }) }
 }
 
 // What's said of an item another session used up meanwhile
@@ -88,6 +92,7 @@ async function usePotion($, item, name) {
   if (was >= maxHpOf(name)) return { text: t('{name} is in full health already.', { name: nameOf(name) }) }
   if (!(await takeItem($, item))) return noItem(item)
   await freshen($, [name])
+  if (!S.stats[name]) return putBack($, item, name)
   S.stats[name] = withHp(name, hpOf(name) + POTIONS[item])
   await saveRecords($, [name])
   return { text: t('You use {anItem}. {name} is back to {hp}.', { anItem: withArticle(item), item, name: nameOf(name), hp: hpLine(name) }) }
@@ -100,6 +105,7 @@ async function useRevive($, item, name) {
   if (S.nuzlockeOn) return { text: t('Under nuzlocke a fainted mon is gone for good. Nothing brings it back.') }
   if (!(await takeItem($, item))) return noItem(item)
   await freshen($, [name])
+  if (!S.stats[name]) return putBack($, item, name)
   const { fainted, healing, starving, hp, ...record } = S.stats[name]
   S.stats[name] = { ...record, ...revivedMeters() }
   S.stats[name] = withHp(name, maxHpOf(name) * REVIVES[item])
@@ -117,6 +123,7 @@ async function useRevive($, item, name) {
 async function holdEverstone($, name) {
   if (!(await takeItem($, 'Everstone'))) return noItem('Everstone')
   await freshen($, [name])
+  if (!S.stats[name]) return putBack($, 'Everstone', name)
   if (name === S.mon) S.evolveDue = null
   S.stats[name] = { ...S.stats[name], everstone: true }
   await saveRecords($, [name])
@@ -150,6 +157,7 @@ async function rareCandy($, name) {
   if (was >= MAX_LEVEL) return { text: t('{name} is at the top level already.', { name: nameOf(name) }) }
   if (!(await takeItem($, 'Rare Candy'))) return noItem('Rare Candy')
   await freshen($, [name])
+  if (!S.stats[name]) return putBack($, 'Rare Candy', name)
   // The level as it is now, as another candy given meanwhile may have raised it already, to the
   // top even, when this one goes back in the Bag
   const now = levelOf(name)

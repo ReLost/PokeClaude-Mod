@@ -815,22 +815,28 @@ test("a session still marked by a restore reads no box to tell the store file lo
 })
 
 test("a buddy's row back at its drawn height and grown again asks to draw again", () => {
+  // Asked as the scene drawn again, the band's and the pane's, never every tab
   let asks = 0
-  const $ = { ui: { invalidate: () => void asks++ } } as any
+  const $ = {} as any
+  const fit = () => {
+    S.tabsDirty.clear()
+    fitRows($)
+    if (S.tabsDirty.has('main')) asks++
+  }
   const b: any = { name: 'onix', shown: true, drawnRows: null, askedRows: null, crew: [] }
   Object.assign(S, { buddies: [b], bandId: null, wild: null, trainerWalk: null })
   S.drawnRows = bandRows()
   const rows = buddyRows(b)
   b.drawnRows = rows - 1
-  fitRows($)
+  fit()
   expect(asks).toBe(1)
-  fitRows($)
+  fit()
   expect(asks).toBe(1)
   // Drawn at that height, then off it again, it asks again
   b.drawnRows = rows
-  fitRows($)
+  fit()
   b.drawnRows = rows - 1
-  fitRows($)
+  fit()
   expect(asks).toBe(2)
   S.buddies = []
 })
@@ -865,6 +871,8 @@ test('a clock set back, most backups dated ahead of it, keeps them as backups: n
   fsOf(empty.$)
   const before = new Map(files)
   await backUp(empty.$, { gapMs: hour })
+  // The file of when each was made aside, which is no backup
+  files.delete(dir + '/heads.json')
   expect(files).toEqual(before)
   // The save changed: a free recent slot and today's daily, the backups dated ahead all kept
   const changed = store({ ...save, stats: { pikachu: { xp: 500 } } }) as any
@@ -875,12 +883,17 @@ test('a clock set back, most backups dated ahead of it, keeps them as backups: n
   expect(dailies.map((slot) => JSON.parse(files.get(dir + '/' + slot + '.json')!).at)).toEqual(dailies.map((_, k) => later - (k + 1) * 24 * hour))
 })
 
-test("a day's tally dated ahead of the clock, as a clock set back leaves, is added to as it is, never moved to another day", async () => {
+test("a day's tally dated a day ahead, as a clock set back over midnight leaves, is added to as it is; one further ahead, as a clock set wrong once leaves, is today's, its counts kept", async () => {
   Object.assign(S, { nowMs: NOON, markId: 'me' })
-  const { $, data } = store({ day: { day: '2027-09-14', turns: 40, caught: 2, hatched: 0, evolved: 0, levels: {} } }) as any
-  $.clock.now = async () => NOON
-  await tally($, 'turns')
-  expect(data.get('day')).toMatchObject({ day: '2027-09-14', turns: 41, caught: 2 })
+  const tomorrow = dayKey(NOON + 24 * 3600 * 1000)
+  const near = store({ day: { day: tomorrow, turns: 40, caught: 2, hatched: 0, evolved: 0, levels: {} } }) as any
+  near.$.clock.now = async () => NOON
+  await tally(near.$, 'turns')
+  expect(near.data.get('day')).toMatchObject({ day: tomorrow, turns: 41, caught: 2 })
+  const far = store({ day: { day: '2027-09-14', turns: 40, caught: 2, hatched: 0, evolved: 0, levels: {} } }) as any
+  far.$.clock.now = async () => NOON
+  await tally(far.$, 'turns')
+  expect(far.data.get('day')).toMatchObject({ day: dayKey(NOON), turns: 41, caught: 2 })
 })
 
 test("five taps on the corner go by the save's own debug, another session's turn caught up with rather than undone, and every tab drawn again", async () => {

@@ -28,7 +28,7 @@ import { fleeingWild, newWild } from '../wild.js'
 import { giveItem } from './bag.js'
 import { logOnce } from './errors.js'
 import { recordBattle } from './trophies.js'
-import { battleToResume, dropBattle, keepBattle } from './battlesave.js'
+import { battleToResume, dropBattle, keepBattle, resumeLater } from './battlesave.js'
 import { claimed } from './saving.js'
 import { badgeNews, oakTells } from './guide.js'
 import { learnMove } from './growth.js'
@@ -138,15 +138,20 @@ export function sendOut($, trainer) {
 }
 
 // A trainer battle kept through a restart goes on: the trainer sends out the mon they had out,
-// as battlesave.js keeps it, picked up by one session alone, the story's lock taken over
+// as battlesave.js keeps it, picked up by one session alone, the story's lock taken over; with
+// its mon down, another on the strip, or a partner still to choose, tried again later
 export async function resumeBattle($) {
-  if (S.cozy || S.choosing || S.wild || !isOpen('gyms') || !S.stats[S.mon] || isDown()) return
+  if (S.cozy || !isOpen('gyms') || S.wild?.trainer) return
+  if (S.choosing || S.wild || !S.stats[S.mon] || isDown()) return resumeLater()
   const kept = await battleToResume($)
   if (!kept) return
   await loadRoster($)
-  if (kept.challenger) S.challenger = kept.challenger
-  const trainer = trainerByKey(kept.key)
+  const trainer = kept.challenger?.key === kept.key ? kept.challenger : trainerByKey(kept.key)
   if (!trainer || kept.index >= trainer.team.length || !(await claimed($, 'battleClaim'))) return
+  // Something else on the strip meanwhile, or the mon down, as the reads above take a while
+  if (S.wild?.trainer) return
+  if (S.wild || isDown()) return resumeLater()
+  if (kept.challenger) S.challenger = kept.challenger
   S.battleBefore = kept.before ?? { mon: S.mon, buddies: S.buddies.map((b) => b.name), run: null }
   S.backOffer = null
   S.wild = { ...newWild(foeFor(trainer, kept.index, fighter()), Math.floor(Math.random() * 0x7fffffff)), to: 'lead' }
@@ -681,7 +686,7 @@ export async function tellGymOpen($) {
 const PICKS = 3
 export function bestPicks(gym) {
   return Object.keys(S.stats)
-    .filter((name) => MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name) && !isAway(name))
+    .filter(switchable)
     .map((name) => ({ name, level: levelOf(name), ...gymMatch(gym, name, levelOf(name)) }))
     .sort((a, b) => a.hits - b.hits || b.level - a.level)
     .slice(0, PICKS)

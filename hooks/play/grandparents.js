@@ -74,12 +74,13 @@ export function playGrandparents($, marks = true) {
 const visitedOf = (saved) => (typeof saved === 'number' ? { year: saved, given: true } : { year: saved?.year ?? null, given: saved?.given === true, until: Number.isFinite(saved?.until) ? saved.until : 0 })
 
 export async function grandparentsVisit($) {
-  if (S.cozy || S.choosing || focusOn() || !grandparentsDay(S.nowMs)) return
+  if (S.cozy || S.choosing || focusOn()) return
   const year = new Date(S.nowMs).getFullYear()
   const visited = visitedOf(await $.store.get('grandparents'))
   // A session closed during the scene leaves the gift owed: it goes in at this turn, no scene,
-  // once their scene is over, which hands it over itself
+  // once their scene is over, which hands it over itself, their day over by then or not
   if (visited.year === year) return visited.given || visitBusy() || S.nowMs < visited.until ? undefined : giveSweetheart($, true)
+  if (!grandparentsDay(S.nowMs)) return
   if (S.wild || visitBusy() || !(await claimed($, 'grandparentsClaim'))) return
   // Saved with when the scene ends, so a session it isn't playing in waits for it
   await $.store.set('grandparents', { year, given: false, until: S.nowMs + GRANDPARENTS_BEATS.length * BEAT_MS })

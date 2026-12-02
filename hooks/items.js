@@ -11,7 +11,8 @@ import { displayName } from './names.js'
 import { waitingWords } from './egg.js'
 import { S } from './state.js'
 import { orList } from './texts.js'
-import { itemName, t } from './i18n.js'
+import { itemName, plainLetters, t } from './i18n.js'
+import { itemPl } from './lang/items-pl.js'
 
 // The bag: items kept in the store as { name: count }. Stones and the Link Cable are spent on
 // the evolutions that call for them, Rare Candy, the Lucky Egg, the Soothe Bell, the Potions,
@@ -79,9 +80,10 @@ export function withItem(bag, item, count = 1) {
   return left > 0 ? { ...rest, [item]: left } : rest
 }
 
-// The item a name typed in any case and spacing stands for, like "rare candy" or "firestone"
-const squeeze = (text) => text.normalize('NFD').toLowerCase().replace(/[^a-z]/g, '')
-export const itemNamed = (typed) => ITEMS.find((item) => squeeze(item) === squeeze(typed)) ?? null
+// The item a name typed in any case and spacing stands for, like "rare candy" or "firestone", or
+// its Polish name, like "poké flet"
+const squeeze = plainLetters
+export const itemNamed = (typed) => ITEMS.find((item) => [item, itemPl(item)].some((name) => squeeze(name) === squeeze(typed))) ?? null
 // An item as a key for a button, which itemNamed reads back, like "pokeflute"
 export const itemKey = (item) => squeeze(item)
 

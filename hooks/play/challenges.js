@@ -106,8 +106,9 @@ export async function rematchCommand($, wanted) {
   const challenger = rematchOf(trainer, level)
   const why = cantBattle(challenger.team)
   if (why) return why
-  S.challenger = challenger
-  sendOut($, challenger)
+  // The day it was taken on, so one won past midnight counts for that day
+  S.challenger = { ...challenger, day: dayKey(S.nowMs) }
+  sendOut($, S.challenger)
   return { text: t('A rematch! {trainer}: “{words}” Their mons are at Lv. {level}.', { trainer: titled(challenger), words: t(trainer.says), level }) }
 }
 
@@ -116,14 +117,15 @@ export async function winRematch($, gym) {
   S.wild = null
   showMoment(gym, true)
   callTrainerScene('highfive')
-  const now = await $.clock.now()
+  const day = typeof gym.day === 'string' ? gym.day : dayKey(await $.clock.now())
   const saved = await loadRematches($)
-  if (saved[gym.rematch]?.day === dayKey(now)) {
+  // The day as saved, or a later one another session won it on, is won already, never moved back
+  if (typeof saved[gym.rematch]?.day === 'string' && saved[gym.rematch].day >= day) {
     toast($, t('You won the rematch with {trainer} again, but it was won today already, in another session.', { trainer: titled(gym) }))
     panesChanged()
     return
   }
-  S.rematches = { ...saved, [gym.rematch]: { day: dayKey(now), wins: (saved[gym.rematch]?.wins ?? 0) + 1 } }
+  S.rematches = { ...saved, [gym.rematch]: { day, wins: (saved[gym.rematch]?.wins ?? 0) + 1 } }
   await $.store.set('rematches', S.rematches)
   toast($, t('You won the rematch with {trainer}!', { trainer: titled(gym) }) + ' 🏆')
   callBuddy('cheer')

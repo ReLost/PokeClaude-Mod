@@ -65,6 +65,8 @@ export async function checkTiredness($) {
 export async function teachMoves($, calls) {
   if (Object.keys(calls).length === 0 || !S.stats[S.mon] || isGone(S.mon)) return
   await freshen($, [S.mon])
+  // Gone from the store meanwhile, as evolved or released in another session
+  if (!S.stats[S.mon]) return
   const { record, learned } = withToolCalls(S.stats[S.mon], calls, knownMoves(S.mon).map((m) => m.name))
   S.stats[S.mon] = record
   await saveRecords($, [S.mon])
@@ -199,9 +201,12 @@ export async function settleOwed($) {
 async function payOwed($, gains) {
   S.nowMs = await $.clock.now()
   const asked = [...new Set(gains.map((g) => g.name))]
+  const had = new Set(asked.filter((name) => S.stats[name]))
   await freshen($, asked)
-  // The mon on show is kept even with no record yet, as a pet or a feed starts its record
-  const kept = (name) => name === S.mon || S.stats[name]
+  // The mon on show is kept even with no record yet, as a pet or a feed starts its record, but
+  // not one whose record went meanwhile, as evolved or released in another session, never brought
+  // back as a new one
+  const kept = (name) => S.stats[name] || (name === S.mon && !had.has(name))
   const names = asked.filter(kept)
   const live = gains.filter((g) => kept(g.name))
   // A gain that fills no higher than upTo, as an auto's does, and finds its meter there already,
@@ -258,8 +263,11 @@ export async function gainXp($, durationMs) {
   const soothe = S.cozy ? 0 : Number(await $.store.get('soothe')) || 0
   // Nothing awaits between taking the records fresh and saving them, so XP another session
   // saves meanwhile isn't written over
+  const had = Boolean(S.stats[S.mon])
   await freshen($, [S.mon, ...buddies])
-  if (isDown()) return []
+  // The mon on show gone from the store meanwhile, as evolved or released in another session,
+  // gets nothing, never brought back as a new one; the sync follows it
+  if (isDown() || (had && !S.stats[S.mon])) return []
   // The mon the turn's XP goes to, as a switch landing while it saves leaves it a buddy or boxed
   const mon = S.mon
   const was = levelOf(mon)

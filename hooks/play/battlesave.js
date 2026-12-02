@@ -48,6 +48,9 @@ export async function dropBattle($, key) {
 // counted gone, so the trainer's timer tries again rather than leaving it till the next start
 let waiting = false
 export const resumeWaiting = () => waiting
+export const resumeLater = () => {
+  waiting = true
+}
 
 // The battle kept, if this session may pick it up now: young enough, and its session gone or
 // this one. One too old is let go.

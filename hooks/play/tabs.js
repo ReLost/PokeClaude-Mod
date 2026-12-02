@@ -48,11 +48,11 @@ import { dayNumber, readCode } from '../mystery.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { logOnce } from './errors.js'
 import {
-  BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, debugCorner, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
+  BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
   CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, LAB_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, withGlint, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
 } from './panes.js'
 import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nextGymLine, onShowLine } from './gyms.js'
-import { isChampion, loadLeague, nextMember, teamFixes, teamRows } from './league.js'
+import { isChampion, loadLeague, nextMember, teamFixes, teamRows, teamShortfall } from './league.js'
 import { settingsScreen } from './settings.js'
 import { fastTravelOpen, nextPlaceIndex, placeLine, realPlaceIndex, ROUTES, tripIndex, visitIndex } from '../routes.js'
 import { MAP_SIZE, mapLegendSvg, mapSpots, mapSvg } from '../map-art.js'
@@ -122,6 +122,28 @@ function challengeSection(elements, view, columns) {
     Text({ dimColor: true, children: [t('Battle after battle, each trainer a level stronger, till one is lost: an item every 7 wins. Best streak {best}, in {runs} runs.', { best: view.tower.best, runs: view.tower.runs })] }),
     ...run,
   ]
+}
+
+// Once Champion, between runs, the Plateau in a short frame of its own: the button to run it
+// again, or what your team still lacks for it, with the buttons that fix that
+function championCard(elements, ready) {
+  const { Box, Text } = elements
+  const lacks = teamShortfall()
+  const fixes = lacks ? teamFixes() : []
+  return Box({
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 1,
+    borderStyle: 'round',
+    borderColor: FRAME_GOLD,
+    paddingX: 2,
+    children: [
+      Text({ bold: true, color: FRAME_GOLD, children: [t('🏆 Champion · the Plateau waits for another run').toUpperCase()] }),
+      ...(ready ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: t('🏆 Face {leader}', { leader: ready.leader }), frame: FRAME_GOLD }])] : []),
+      ...(lacks ? [Text({ dimColor: true, children: [lacks] })] : []),
+      ...(fixes.length > 0 ? [buttonsClient(elements, 'league-fixes', fixes.map((f) => ({ ...f, frame: FRAME_GREY })))] : []),
+    ],
+  })
 }
 
 function challengeCard(elements, coming, ready) {
@@ -357,10 +379,11 @@ export function registerTabs(on) {
     const elements = $.ui.resolve(e)
     const { Box, Text } = elements
     if (S.cozy) return Text({ children: [cozyAside('The garden and its berries').text] })
+    // A redraw with nothing changed sent as it was, the garden not read
+    const held = e.surface === 'desktop' ? heldPane(e) : null
+    if (held) return held
     const garden = gardenOf(await $.store.get('garden'))
     if (e.surface !== 'desktop') return Text({ children: [gardenText(garden, S.autoGarden)] })
-    const held = heldPane(e)
-    if (held) return held
     const plots = garden.plots.map((plot, i) => ({ key: String(i), alt: plotText(plot), svg: plotSvg(plot), lines: plotText(plot).split(', ') }))
     const empty = garden.plots.some((p) => p.berry === null)
     const ripe = garden.plots.some(isRipe)
@@ -426,7 +449,11 @@ export function registerTabs(on) {
             : { key: 'unseen-' + i, alt: t('A mon not seen yet'), svg: stillSvg(mon, 'default', UNSEEN), lines: ['???'] },
         )
       : []
-    const ahead = coming
+    // Once Champion, with no run under way, the Plateau's next trainer is no news: a short frame
+    const again = isChampion() && coming && !GYMS.includes(coming) && S.league.next === 0
+    const ahead = again
+      ? [championCard(elements, ready)]
+      : coming
       ? [
           Box({
             flexDirection: 'row',
@@ -503,13 +530,16 @@ export function registerTabs(on) {
     await readTab($, e.requestId)
     const { Box, Text } = $.ui.resolve(e)
     if (e.surface !== 'desktop') return Text({ children: [newsText(NEWS, S.newsBefore)] })
+    // Changed only with the language or the version before, both of which draw every tab anew
+    const held = heldPane(e)
+    if (held) return held
     const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), ...n.items.map((item) => Text({ children: ['• ' + t(item)] }))] })
     const shown = NEWS.slice(0, NEWS_SHOWN)
     const entries = shown.map(entry)
     const at = beforeAt(shown, S.newsBefore)
     if (at >= 0) entries.splice(at, 0, sectionBreak({ Box, Text }, beforeLabel(S.newsBefore), e.props.bodyColumns - 2, FRAME_GOLD))
     const older = NEWS.length > NEWS_SHOWN ? [Text({ dimColor: true, children: [t('/pokemon news all lists the older ones too.')] })] : []
-    return debugCorner({ Box, Text }, e, Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [Text({ bold: true, children: [t("What's new")] }), ...entries, ...older] }))
+    return holdPane({ Box, Text }, e, Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [Text({ bold: true, children: [t("What's new")] }), ...entries, ...older] }))
   })
 
   // Every setting, a row each with its buttons; in the terminal the list /pokemon settings gives
@@ -626,7 +656,7 @@ export function registerTabs(on) {
     S.labDrawnAt = S.tick
     const held = heldPane(e)
     if (held) return held
-    return holdTab(elements, e, labScreen(elements, await labDataHeld($), S.labFrames, e.props.bodyColumns - 2))
+    return holdTab(elements, e, labScreen(elements, await labDataHeld($), e.props.bodyColumns - 2))
   })
 
   // The Trainer Card, simple, from the save as it stands; Cozy mode sets the card aside

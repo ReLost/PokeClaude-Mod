@@ -37,7 +37,8 @@ test("Oak's quiz picks a mon the Pokédex has seen, and five names with it, the 
   expect(quizTurn(week)).toBeLessThanOrEqual(15)
   // The shadow and the names, then who it was
   const asked = quizNewsOf('quiz:' + mon + ':' + choices.join(','))
-  expect(asked).toMatchObject({ cozy: false, picture: { mon, silhouette: true }, choices })
+  expect(asked).toMatchObject({ cozy: false, picture: { mon, silhouette: true } })
+  expect(asked.choices.map((c) => c.key)).toEqual(choices.map((key) => 'oak-quiz:' + key))
   expect(asked.says).toMatch(/^Who's that Pokémon\? Look at this shadow!/)
   expect(quizNewsOf('quiz-answer:pikachu:missed')).toMatchObject({ says: "Last time's Who's that Pokémon? It was Pikachu!", picture: { mon: 'pikachu', silhouette: false } })
   expect(quizNewsOf('quiz:pikachu:eevee')).toBeNull()

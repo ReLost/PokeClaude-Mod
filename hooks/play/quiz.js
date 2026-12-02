@@ -19,7 +19,7 @@ import { weekOf } from '../weekly.js'
 import { hashBy } from '../periods.js'
 import { giveOrOwe } from './bag.js'
 import { oakInTurn, oakTells } from './guide.js'
-import { claimed } from './saving.js'
+import { claimed, claimedAsRead } from './saving.js'
 import { turnsToward } from './turnsteps.js'
 import { t } from '../i18n.js'
 
@@ -42,20 +42,37 @@ export function quizOf(week, dex) {
   const drawn = DEX.filter((key) => SPRITES[key])
   const seen = drawn.filter((key) => dex?.[key])
   const pool = seen.length >= CHOICES ? seen : drawn
-  let h = hashOf(week)
+  const h = hashOf(week)
   const mon = pool[h % pool.length]
-  const others = drawn.filter((key) => key !== mon)
+  return { mon, choices: choicesAround(mon, drawn.filter((key) => key !== mon), CHOICES, h) }
+}
+// The answer among count - 1 others drawn by the hash h, at a place of h's, the same for the same h;
+// the type quiz's too
+export function choicesAround(answer, others, count, h) {
   const picks = []
-  while (picks.length < CHOICES - 1) {
-    h = (h * 7 + 13) % 100003
-    const key = others[h % others.length]
-    if (!picks.includes(key)) picks.push(key)
+  let next = h
+  while (picks.length < count - 1) {
+    next = (next * 7 + 13) % 100003
+    const pick = others[next % others.length]
+    if (!picks.includes(pick)) picks.push(pick)
   }
-  const at = hashOf(week) % CHOICES
-  return { mon, choices: [...picks.slice(0, at), mon, ...picks.slice(at)] }
+  const at = h % count
+  return [...picks.slice(0, at), answer, ...picks.slice(at)]
 }
 
 const quizStateOf = (saved, week) => (saved && saved.week === week ? saved : { week })
+// A quiz left unanswered is told once a day has gone since it was asked, on another day; one saved
+// before the time it was asked was kept, the next day; the type quiz's too
+const DAY_MS = 24 * 60 * 60 * 1000
+// A quiz of a week before week asked and neither answered nor told yet; the type quiz's too
+export const unrevealedBefore = (saved, week) => Boolean(saved?.asked) && saved.week !== week && !saved.answered && !saved.revealed
+export const overdue = (saved, today) => saved.asked !== today && !(Number.isFinite(saved.askedAt) && S.nowMs - saved.askedAt < DAY_MS)
+// Whether the quiz under key is asked for the week already, as another session may have asked it;
+// the type quiz's too
+export async function askedIn($, key, week) {
+  const saved = await $.store.get(key)
+  return saved?.week === week && Boolean(saved.asked)
+}
 
 // Each week's mon once shown, guessed right or not, kept under quizShelf as { week, mon, right }
 // for the shelf in Professor Oak's Lab, once a week
@@ -65,10 +82,15 @@ export const quizShelfOf = (saved) =>
 // /pokemon quiz asked as a try-out stays off it
 async function shelve($, quiz, right) {
   if (quiz.tried || typeof quiz.week !== 'string' || !Object.hasOwn(SPRITES, quiz.mon)) return
-  const shelf = quizShelfOf(await $.store.get('quizShelf'))
-  const kept = shelf.find((q) => q.week === quiz.week)
-  if (!kept) await $.store.set('quizShelf', [...shelf, { week: quiz.week, mon: quiz.mon, right }])
-  else if (right && !kept.right) await $.store.set('quizShelf', shelf.map((q) => (q === kept ? { ...q, right } : q)))
+  await shelveWeek($, 'quizShelf', { week: quiz.week, mon: quiz.mon, right }, quizShelfOf)
+}
+// A week's entry put on the shelf kept under key, as shelfOf reads it, once; a right guess made
+// meanwhile still marks it; the type quiz's too
+export async function shelveWeek($, key, entry, shelfOf) {
+  const shelf = shelfOf(await $.store.get(key))
+  const kept = shelf.find((q) => q.week === entry.week)
+  if (!kept) await $.store.set(key, [...shelf, entry])
+  else if (entry.right && !kept.right) await $.store.set(key, shelf.map((q) => (q === kept ? { ...q, right: true } : q)))
 }
 
 export async function weeklyQuiz($) {
@@ -76,23 +98,28 @@ export async function weeklyQuiz($) {
   const today = dayKey(S.nowMs)
   const saved = await $.store.get('oakQuiz')
   // A guess not made by the next day, or by the week's end, is shown
-  if (saved?.asked && saved.asked !== today && !saved.answered && !saved.revealed && (await claimed($, 'oakQuizClaim'))) {
-    await $.store.set('oakQuiz', { ...saved, revealed: true })
-    await shelve($, saved, false)
-    await dropQuizNews($)
-    await oakTells($, QUIZ_ANSWER + saved.mon + ':missed')
-  }
+  if (saved?.asked && overdue(saved, today) && !saved.answered && !saved.revealed && (await claimedAsRead($, 'oakQuizClaim', 'oakQuiz', saved))) await revealMissed($, saved)
   // A quiz answered or shown before the shelf kept them goes on it
   if (saved?.asked && (saved.answered || saved.revealed)) await shelve($, saved, saved.answered === 'right')
   const week = weekOf(today)
   const quiz = quizStateOf(saved, week)
-  if (quiz.asked) return
+  // Last week's, asked late and not a day old yet, waits to be told before this week's count
+  // begins over it, as the count is kept in its place
+  if (quiz.asked || unrevealedBefore(saved, week)) return
   const { turns, due, record } = await turnsToward($, 'oakQuiz', quiz, 'week', week, quizTurn(week))
-  if (!due || !(await claimed($, 'oakQuizClaim'))) return
+  if (!due || !(await claimed($, 'oakQuizClaim')) || (await askedIn($, 'oakQuiz', week))) return
   const dex = await $.store.get('dex')
   const { mon, choices } = quizOf(week, dex && typeof dex === 'object' ? dex : {})
-  await $.store.set('oakQuiz', { ...record, turns, mon, choices, asked: today })
+  await $.store.set('oakQuiz', { ...record, turns, mon, choices, asked: today, askedAt: S.nowMs })
   await oakTells($, QUIZ + mon + ':' + choices.join(','))
+}
+
+// A quiz not answered, told: on the shelf, its news dropped, and who it was in his row
+async function revealMissed($, saved) {
+  await $.store.set('oakQuiz', { ...saved, revealed: true })
+  await shelve($, saved, false)
+  await dropNews($, QUIZ)
+  await oakTells($, QUIZ_ANSWER + saved.mon + ':missed')
 }
 
 // /pokemon quiz, debug: Oak asks now, a mon picked afresh, as this week's quiz, answered as one
@@ -103,18 +130,19 @@ export async function quizCommand($) {
   const week = weekOf(today)
   const dex = await $.store.get('dex')
   const { mon, choices } = quizOf(week + '#' + S.tick, dex && typeof dex === 'object' ? dex : {})
-  await dropQuizNews($)
+  await dropNews($, QUIZ)
   await $.store.set('oakQuiz', { week, turns: quizTurn(week), mon, choices, asked: today, tried: true })
   await oakTells($, QUIZ + mon + ':' + choices.join(','))
   return { text: "Professor Oak asks Who's that Pokémon? now, in his row." }
 }
 
-// The quiz's news taken off his queue, asked or shown, so it never shows again
-async function dropQuizNews($) {
+// A quiz's news, the news starting with prefix, taken off his queue, asked or shown, so it never
+// shows again
+export async function dropNews($, prefix) {
   await oakInTurn(async () => {
     const waiting = await $.store.get('oakNews')
     if (!Array.isArray(waiting)) return
-    S.oakNews = waiting.filter((news) => typeof news !== 'string' || !news.startsWith(QUIZ))
+    S.oakNews = waiting.filter((news) => typeof news !== 'string' || !news.startsWith(prefix))
     await $.store.set('oakNews', S.oakNews)
   })
 }
@@ -134,10 +162,11 @@ async function answerNow($, pick) {
   const guess = String(pick).toLowerCase()
   const named = saved.choices.find((key) => key === guess || displayName(key).toLowerCase() === guess)
   if (!named) return { text: t('Pick one of the names Professor Oak gave: {names}.', { names: saved.choices.map(displayName).join(', ') }) }
+  if (!(await claimedAsRead($, 'oakQuizClaim', 'oakQuiz', saved))) return { text: t("Professor Oak has no Who's that Pokémon? waiting for you now.") }
   const right = named === saved.mon
   await $.store.set('oakQuiz', { ...saved, answered: right ? 'right' : 'wrong' })
   await shelve($, saved, right)
-  await dropQuizNews($)
+  await dropNews($, QUIZ)
   await oakTells($, QUIZ_ANSWER + saved.mon + ':' + (right ? 'right' : 'wrong'))
   if (right) await giveOrOwe($, berryFor(saved.week), t("for Professor Oak's quiz"), true)
   return { text: right ? t("Right, it's {mon}!", { mon: displayName(saved.mon) }) : t("Not quite: it's {mon}.", { mon: displayName(saved.mon) }) }
@@ -156,5 +185,11 @@ export function quizNewsOf(news) {
   const choices = (list ?? '').split(',').filter((key) => SPRITES[key])
   if (!SPRITES[mon] || choices.length !== CHOICES) return null
   const how = bySurface('Pick its name below.', '/pokemon guess <name> answers: {names}.')
-  return { cozy: false, show: null, says: t("Who's that Pokémon? Look at this shadow!") + ' ' + t(how, { names: choices.map(displayName).join(', ') }), picture: { mon, silhouette: true }, choices }
+  return {
+    cozy: false,
+    show: null,
+    says: t("Who's that Pokémon? Look at this shadow!") + ' ' + t(how, { names: choices.map(displayName).join(', ') }),
+    picture: { mon, silhouette: true },
+    choices: choices.map((key) => ({ key: 'oak-quiz:' + key, label: displayName(key) })),
+  }
 }

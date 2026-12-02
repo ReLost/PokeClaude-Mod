@@ -225,8 +225,13 @@ export const PL_TOASTS = {
   'It hatched as it came: a {name}!': 'Wykluło się zaraz po przybyciu: to {name}!',
 
   // The garden
-  'You picked {picked} from your garden.': 'Zbierasz {picked} z ogrodu.',
-  'Picked {picked} from the garden': 'Zebrano {picked} z ogrodu',
+  'You picked {picked} from your garden.': 'Zbierasz z ogrodu: {picked}.',
+  ', or meet it in the wild after a pass of the whole map': ' albo spotkaj go w dziczy po przejściu całej mapy',
+  '{event} is on too!': 'Trwa też {event}!',
+  '🗺️ A pass of the whole of Kanto made, {n} in all!': '🗺️ Kolejne przejście całego Kanto, w sumie: {n}!',
+  '🗺️ A pass of the whole of Kanto made, {n} in all! Fully evolved mons turn up in the wild a little more often now.': '🗺️ Kolejne przejście całego Kanto, w sumie: {n}! W pełni wyewoluowane mony trochę częściej pojawiają się teraz w dziczy.',
+  '{count} {berries}': '{item} ×{count}',
+  'Picked {picked} from the garden': 'Zebrane z ogrodu: {picked}',
   'Another session is picking your berries now.': 'Inna sesja właśnie zbiera Twoje jagody.',
   'Every plot is planted.': 'Każda grządka jest obsadzona.',
   'You plant {berry} seeds. Each tool call that works waters them.': 'Sadzisz nasiona {berry}. Każde udane wywołanie narzędzia je podlewa.',

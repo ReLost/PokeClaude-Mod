@@ -31,8 +31,11 @@ export async function backupCommand($) {
 // way are let go, and the scene and the pane start over from the save. A change failing partway
 // still has the save loaded as the store holds it, before its error goes on. Answers what change
 // did, the save not loaded again when that's nothing.
+let reloading = false
+export const reloadingNow = () => reloading
 export async function reloadSave($, change = null) {
   await holdRecords()
+  reloading = true
   let result = true
   try {
     result = change ? await change() : true
@@ -48,6 +51,7 @@ export async function reloadSave($, change = null) {
     if (!err?.busy) await loadSave($).catch(() => (S.restoredSeen = undefined))
     throw err
   } finally {
+    reloading = false
     releaseRecords()
   }
   S.nowMs = await $.clock.now()
@@ -77,7 +81,7 @@ export async function restoreCommand($, typed) {
   }
   const confirmed = typed.endsWith(' confirm')
   const wanted = confirmed ? typed.slice(0, -' confirm'.length).trim() : typed
-  const now = confirmed || listedAt(wanted) === undefined ? null : (await listBackups($, true)).slots.find((b) => b.slot === wanted)
+  const now = confirmed || listedAt(wanted) === undefined ? null : ((await listBackups($, true, (name) => name === wanted)).slots[0] ?? null)
   if (now && now.at !== listedAt(wanted)) {
     noteListed([now])
     return { text: t('{slot} was written over since you listed it, and now holds {backup}. /pokemon restore {slot} confirm brings that one back.', { slot: wanted, backup: backupLine(now) }) }
@@ -87,7 +91,7 @@ export async function restoreCommand($, typed) {
   await S.settling
   // A name that's no backup is answered before records are held for the restore, as the saves
   // asked meanwhile would be skipped. The restore lists them again, as one may be written meanwhile.
-  if (!now && !(await listBackups($, true)).slots.some((b) => b.slot === wanted)) return { text: t('No backup named "{name}". /pokemon restore lists them.', { name: wanted }) }
+  if (!now && (await listBackups($, true, (name) => name === wanted)).slots.length === 0) return { text: t('No backup named "{name}". /pokemon restore lists them.', { name: wanted }) }
   let result
   try {
     result = await reloadSave($, () => restore($, wanted))

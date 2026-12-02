@@ -55,8 +55,8 @@ export async function savedWaiting($) {
 export async function eggTurn($) {
   if (S.cozy || !isOpen('eggs') || (await savedEgg($)) || (await nextEggStarts($))) return
   const pair = daycarePair()
-  const together = pair ? Number((await $.store.get('daycareTurns')) ?? 0) + 1 : 0
-  const turns = Number((await $.store.get('eggTurns')) ?? 0) + 1
+  const together = pair ? (Number(await $.store.get('daycareTurns')) || 0) + 1 : 0
+  const turns = (Number(await $.store.get('eggTurns')) || 0) + 1
   if (together >= DAYCARE_TURNS || turns >= EGG_TURNS) {
     const saved = await $.store.get('dex')
     const dex = saved && typeof saved === 'object' ? saved : {}
@@ -73,10 +73,11 @@ export async function eggTurn($) {
 // of its tier whose sprite is here, so every Egg can hatch
 export async function madeEgg($, found) {
   const drawable = (await fetchedSprite($, found.mon)) ? found : { ...(await standInEgg($, found.tier)), variant: found.variant }
-  // A streak of 100 days of work makes the next Egg shiny
-  const shiny = (await $.store.get('shinyEggDue')) === true
-  if (shiny) await $.store.delete('shinyEggDue')
-  return shiny ? { ...drawable, variant: 'shiny' } : drawable
+  // A streak of 100 days of work makes the next Egg shiny, spent once that Egg is written
+  return (await $.store.get('shinyEggDue')) === true ? { ...drawable, variant: 'shiny' } : drawable
+}
+export async function shinyDueSpent($) {
+  if ((await $.store.get('shinyEggDue')) === true) await $.store.delete('shinyEggDue')
 }
 
 async function standInEgg($, tier) {
@@ -87,10 +88,14 @@ async function standInEgg($, tier) {
 // An Egg come your way, carried at once
 export async function foundEgg($, found, text) {
   const egg = await madeEgg($, found)
-  S.egg = egg
-  await $.store.set('egg', egg)
   await $.store.set('eggTurns', 0)
   await $.store.set('daycareTurns', 0)
+  // One carried meanwhile, as the incubator's handed over while a sprite was fetched, keeps its
+  // place, this one in line
+  if (await savedEgg($)) return lineUp($, egg, text)
+  S.egg = egg
+  await $.store.set('egg', egg)
+  await shinyDueSpent($)
   toast($, text + ' ' + t('It hatches as you work, a step for each tool call that works.'))
   tip($, 'egg', t(bySurface('The Egg hatches by itself as you work. Once it is ready, press Hatch, or /pokemon hatch, and Auto hatch in Settings hatches it for you.', 'The Egg hatches by itself as you work. Once it is ready, /pokemon hatch hatches it, and /pokemon autohatch hatches it for you.')))
   note($, 'egg', text)
@@ -103,10 +108,13 @@ export async function foundEgg($, found, text) {
 // or brought back since.
 export async function givenEgg($, found, text) {
   if (!(await savedEgg($))) return foundEgg($, found, text)
-  const egg = await madeEgg($, found)
+  return lineUp($, await madeEgg($, found), text)
+}
+async function lineUp($, egg, text) {
   if (!(await restoreSettled($))) return
   const waiting = [...(await savedWaiting($)), egg]
   await $.store.set('eggsWaiting', waiting)
+  await shinyDueSpent($)
   S.eggsWaiting = waiting.length
   toast($, text + ' ' + t('It waits in line for the Egg you carry to hatch.'))
   note($, 'egg', text)
@@ -228,6 +236,8 @@ export function stepHatch($) {
   if (!S.hatching || S.tick - S.hatching.start < HATCH_TICKS) return
   const egg = S.egg
   S.hatching = null
+  // Set aside meanwhile, as Cozy mode another session chose takes it, it hatches once it's back
+  if (!egg) return
   S.egg = null
   S.hatched = { mon: egg.mon, variant: egg.variant, until: S.tick + (HATCHED_TICKS[egg.tier] ?? HATCHED_TICKS.common) }
   hatchEgg($, egg).catch((err) => logOnce($, err))

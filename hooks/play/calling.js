@@ -6,7 +6,7 @@
 import { berryThanks, blueFirst, blueShouts, callsOf, daisyFirst, daisySays, isLate, isWrongNumber, momBirthday, momBusy, momCall, momNight, NIGHT_HOURS, NIGHT_TURNS, wasLate, oakAfterBlue, oakAsleep, oakAway, oakAwayUntil, oakCall, oakCallingBack, oakTooSoon, oakTopics, parcelItem, waitOf, wrongNumber } from '../calls.js'
 import { CONTACTS, contactName, contactWords, dayPool, isContact, metContacts, POOL_SIZE } from '../contacts.js'
 import { dexKey, isCaught } from '../dex.js'
-import { activeEvent, isBirthdayOn } from '../events.js'
+import { activeCalendarEvent, activeEvent, isBirthdayOn } from '../events.js'
 import { BERRY_ITEMS } from '../garden.js'
 import { displayName } from '../names.js'
 import { ranchOpen } from '../ranch.js'
@@ -137,7 +137,8 @@ const buddyName = () => (S.mon && S.stats[S.mon] ? nameOf(S.mon) : null)
 // Its name while it's about, not fainted nor at the Pokémon Center, for a call to hear it, or null
 const monAbout = () => (buddyName() && !isFainted(S.mon) && !isHealing(S.mon) ? buddyName() : null)
 // The calendar's day for a call: the event on it, your birthday aside, and whether it's your birthday
-const dayFacts = (now) => ({ event: activeEvent(now)?.name ?? null, birthday: isBirthday(now) })
+// The calendar's event beneath a birthday has its words, the birthday its own
+const dayFacts = (now) => ({ event: (activeCalendarEvent(now) ?? activeEvent(now))?.name ?? null, birthday: isBirthday(now) })
 
 // A berry to send Mom, the one you have most of, once a day, while the Bag is open; none in Cozy
 // mode, which sets items aside

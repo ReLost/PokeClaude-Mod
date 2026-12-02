@@ -1,4 +1,4 @@
-import { isCaught, tierOf, waitsOn, WILD } from './dex.js'
+import { isCaught, tierOf, waitsOn, WILD, WILD_FINALS } from './dex.js'
 import { baseOf } from './egg.js'
 import { givenHow } from './errands.js'
 import { evolutionsOf, preEvolutionOf } from './evolutions.js'
@@ -29,7 +29,7 @@ function howToGet(key) {
   const from = preEvolutionOf(key)
   if (!from) return given
   const entry = evolutionsOf(from).find((e) => e.into === key)
-  const evolve = t('Evolve {mon} into {how}', { mon: displayName(from), how: evolutionText(entry) })
+  const evolve = t('Evolve {mon} into {how}', { mon: displayName(from), how: evolutionText(entry) }) + (WILD_FINALS.includes(key) ? t(', or meet it in the wild after a pass of the whole map') : '')
   return given ? t('{evolve}, or {given}', { evolve, given: given[0].toLowerCase() + given.slice(1) }) : evolve
 }
 

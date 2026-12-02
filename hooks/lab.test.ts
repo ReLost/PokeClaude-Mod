@@ -1,27 +1,144 @@
 import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, nodesOf, propsOf, run } from '../tests/helpers.ts'
 import { mount, startedWith, textOf } from '../tests/desktop.ts'
-import { labLook, labSvg } from './lab-art.js'
+import { labLook, STATIONS } from './lab-art.js'
+import { NOTHING_GROWN, roomOf, SCENE } from '../tests/labscene.ts'
 import { OAK_TIPS, tipOfDay } from './oaktips.js'
 import { quizShelfOf } from './play/quiz.js'
 import { weekOf } from './weekly.js'
 import { dayKey } from './journal.js'
 import { DEX } from './dex.js'
 import { LAB_FRAME_TICKS, stepLab } from './play/labpane.js'
+import { freshRoom, stepRoom, visitorLine } from './play/labroom.js'
 import { S } from './state.js'
 
-// Professor Oak's Lab: a tab from Trainer Lv. 4, his lab drawn and moving gently, his tip of the
+// Professor Oak's Lab: a tab from Trainer Lv. 4, his lab a room he walks about, his tip of the
 // day, his rating, the research desk, the quiz shelf, and his notes; Cozy mode sets it aside
 
 const NOTE = { at: 0, kind: 'oak', text: 'Rain! It comes when a few commands fail close together.' }
+const NOON = new Date(2026, 11, 1, 12).getTime()
+const OPEN = { open: ['desk', 'balls', 'board'], teamMons: [], aquarium: false }
 
 test("the lab's picture blinks, steams, and flickers by its frame, each look kept once made", () => {
   // Never on the first frame, so the tab doesn't open on his eyes shut, and one frame in seven
   expect(labLook(0)).toEqual({ blink: false, steam: 0, lit: true })
   expect(labLook(3)).toEqual({ blink: true, steam: 0, lit: false })
   expect([...Array(14).keys()].filter((f) => labLook(f).blink)).toEqual([3, 10])
-  expect(labSvg(0)).not.toBe(labSvg(1))
-  expect(labSvg(0)).toBe(labSvg(30))
+  expect(roomOf({ frame: 0 }).front).not.toBe(roomOf({ frame: 1 }).front)
+  expect(roomOf({ frame: 0 }).front).toBe(roomOf({ frame: 60 }).front)
+  // Fish swim on past the looks' round, so with an aquarium each frame is its own
+  const fish = { ...NOTHING_GROWN, aquarium: ['magikarp'] }
+  expect(roomOf({ frame: 0, growth: fish }).front).not.toBe(roomOf({ frame: 60, growth: fish }).front)
+})
+
+test('the room by day and by night: its window, the light over it, and Oak asleep at his desk', () => {
+  expect(roomOf().light).toBeNull()
+  expect(roomOf({ sky: 'night' }).light).not.toBeNull()
+  expect(roomOf({ sky: 'night' }).back).not.toBe(roomOf().back)
+  expect(roomOf({ rain: true }).back).not.toBe(roomOf().back)
+  expect(roomOf({ oak: { ...SCENE.oak, nap: true } }).front).not.toBe(roomOf().front)
+  // The moon and a shooting star now and then once the telescope is in, on a clear night
+  const telescope = { ...NOTHING_GROWN, telescope: true }
+  expect(roomOf({ sky: 'night', growth: telescope }).front).not.toBe(roomOf({ growth: telescope }).front)
+  expect(roomOf({ sky: 'night', growth: telescope, rain: true }).front).toBe(roomOf({ growth: telescope, rain: true }).front)
+  expect(roomOf({ sky: 'night', growth: telescope, frame: 5 }).front).toBe(roomOf({ growth: telescope, frame: 5 }).front)
+  expect(roomOf({ sky: 'night' }).front).toBe(roomOf().front)
+})
+
+test('what the research grows in the room, and the corkboard of the mons he studied', () => {
+  expect(roomOf({ growth: { ...NOTHING_GROWN, aquarium: ['magikarp'] } }).front).not.toBe(roomOf().front)
+  expect(roomOf({ growth: { ...NOTHING_GROWN, terrarium: ['oddish'] } }).front).not.toBe(roomOf().front)
+  expect(roomOf({ growth: { ...NOTHING_GROWN, telescope: true } }).back).not.toBe(roomOf().back)
+  expect(roomOf({ board: ['abra'] }).back).not.toBe(roomOf().back)
+  // A kind the art doesn't know has no photo
+  expect(roomOf({ board: ['missingno'] }).back).toBe(roomOf().back)
+  // Your shiny ones shown shiny, on the board, in the tanks, and visiting
+  expect(roomOf({ board: ['abra'], shiny: ['abra'] }).back).not.toBe(roomOf({ board: ['abra'] }).back)
+  const tanks = { ...NOTHING_GROWN, aquarium: ['magikarp'], terrarium: ['oddish'] }
+  expect(roomOf({ growth: tanks, shiny: ['magikarp'] }).front).not.toBe(roomOf({ growth: tanks }).front)
+  expect(roomOf({ growth: tanks, shiny: ['oddish'] }).front).not.toBe(roomOf({ growth: tanks }).front)
+  // Oak's Zs asleep come round as his other looks do, never swapped by a frame kept from before
+  const napping = { ...SCENE.oak, nap: true }
+  expect(roomOf({ oak: napping, frame: 4 }).front).not.toBe(roomOf({ oak: napping, frame: 64 }).front)
+  const pikachu = { mon: 'pikachu', x: 12, y: 94, walking: false }
+  expect(roomOf({ visitor: pikachu, shiny: ['pikachu'] }).front).not.toBe(roomOf({ visitor: pikachu }).front)
+})
+
+test('Oak walks a few pixels a step to his next station, stays a while from his coming, and walks to his desk to nap in the night', () => {
+  S.nowMs = NOON
+  const room = freshRoom()
+  // His while at the desk up at once, the next station the first open other than it
+  stepRoom(room, OPEN, () => 0)
+  expect(room.oak.target).toBe('balls')
+  stepRoom(room, OPEN, () => 0.5)
+  expect(room.oak).toMatchObject({ x: STATIONS.desk[0] - 4, walking: true })
+  let steps = 1
+  while (room.oak.walking) {
+    stepRoom(room, OPEN, () => 0.5)
+    steps += 1
+  }
+  expect([room.oak.x, room.oak.y]).toEqual(STATIONS.balls)
+  expect(steps).toBe(18)
+  // His while there counted in steps from his coming however long the walk: 10 to 25 of them,
+  // 17 here
+  for (let i = 0; i < 17; i++) stepRoom(room, OPEN, () => 0.5)
+  expect(room.oak.target).toBe('balls')
+  stepRoom(room, OPEN, () => 0.5)
+  expect(room.oak.target).toBe('board')
+  // A station gone, as the exam table once the mon is back, sends him back to his desk
+  room.oak.target = 'exam'
+  stepRoom(room, OPEN, () => 0.5)
+  expect(room.oak.target).toBe('desk')
+  // Deep in the night he walks to his desk, and naps once there
+  room.oak.x = STATIONS.balls[0]
+  S.nowMs = new Date(2026, 11, 1, 0, 10).getTime()
+  stepRoom(room, OPEN, () => 0.5)
+  expect(room.oak).toMatchObject({ x: STATIONS.balls[0] + 4, nap: false, walking: true })
+  for (let i = 0; i < 30; i++) stepRoom(room, OPEN, () => 0.5)
+  expect(room.oak).toMatchObject({ x: STATIONS.desk[0], y: STATIONS.desk[1], nap: true })
+  // Up again at six
+  S.nowMs = new Date(2026, 11, 1, 6).getTime()
+  stepRoom(room, OPEN, () => 0.5)
+  expect(room.oak.nap).toBe(false)
+})
+
+test('a visitor walks in, says a word while in, stays a while from coming in, and goes; a mon of your team only while it can come', () => {
+  S.nowMs = NOON
+  const room = freshRoom()
+  stepRoom(room, OPEN, () => 0)
+  expect(room.visitor).toMatchObject({ npc: 'daisy', walking: true })
+  // Nothing said while walking in, off the picture at first
+  expect(visitorLine(room.visitor)).toBeNull()
+  let steps = 0
+  while (room.visitor.walking) {
+    stepRoom(room, OPEN, () => 0.5)
+    steps += 1
+  }
+  expect(steps).toBe(9)
+  expect(visitorLine(room.visitor)).toBe('💬 Daisy: Grandpa, you forgot your lunch again!')
+  // In for 20 steps from coming in, then out by the door
+  for (let i = 0; i < 20; i++) stepRoom(room, OPEN, () => 0.5)
+  expect(room.visitor).toMatchObject({ leaving: false })
+  stepRoom(room, OPEN, () => 0.5)
+  expect(room.visitor).toMatchObject({ leaving: true })
+  expect(visitorLine(room.visitor)).toBeNull()
+  for (let i = 0; i < 10; i++) stepRoom(room, OPEN, () => 0.5)
+  expect(room.visitor).toBeNull()
+  expect(visitorLine(null)).toBeNull()
+  // The last of the kinds is the team's mon, watching the fish when there are any; with none to
+  // send, the last is Mom
+  const randoms = (...values) => () => values.shift() ?? 0.5
+  room.oak.until = Infinity
+  const team = { ...OPEN, teamMons: ['pikachu'], aquarium: true }
+  stepRoom(room, team, randoms(0, 0.9, 0, 0.1))
+  expect(room.visitor).toMatchObject({ mon: 'pikachu', line: 'Pikachu watches the fish in the aquarium.' })
+  stepRoom(room, team, () => 0.5)
+  expect(room.visitor).toMatchObject({ mon: 'pikachu' })
+  // Put on show, picked as a buddy, or away meanwhile, it's gone from here at once
+  stepRoom(room, OPEN, () => 0.5)
+  expect(room.visitor).toBeNull()
+  stepRoom(room, OPEN, randoms(0, 0.9, 0))
+  expect(room.visitor).toMatchObject({ npc: 'mom' })
 })
 
 test("the tip of the day is the same all day, and another the next", () => {
@@ -77,9 +194,9 @@ test('the picture moves on as the Lab stays open', { timeoutMs: 60000 }, async (
   await mount($, 'pokemon', 'Pokémon', 110)
   await run($, 'lab')
   const tab = await mount($, 'lab', "Professor Oak's Lab", 80)
-  // The picture's source, found by its alt
-  const sourceIn = (node) => (node?.props?.alt === 'Professor Oak in his lab' ? node.props.source : (node?.children ?? []).map(sourceIn).find(Boolean))
-  const picture = async () => sourceIn(await tab.drawn())
+  // The picture's layers' sources, found by their alt
+  const sourcesIn = (node) => (node?.props?.alt === 'Professor Oak in his lab' ? [node.props.source] : (node?.children ?? []).flatMap(sourcesIn))
+  const picture = async () => sourcesIn(await tab.drawn()).join('')
   await clock.advance(100)
   const first = await picture()
   expect(first).toBeTruthy()
@@ -197,21 +314,52 @@ test("a quiz tried by the debug command, still waiting for its guess, isn't the 
 
 test("a frame of the picture asked for and not drawn, as a tab out of sight isn't, holds the next back a while", async ($, on) => {
   await startedWith($, on, { trainerLevel: 4, showAll: false, mode: 'trainer' })
-  Object.assign(S, { openTabs: new Set(['lab']), desktopOn: true, labFrames: 0, tick: 1000 * LAB_FRAME_TICKS, labDrawnAt: 0, labAskedAt: null })
-  stepLab()
+  const data = { growth: NOTHING_GROWN, studied: [], trophies: SCENE.trophies, incubator: null, specimen: null }
+  const later = LAB_FRAME_TICKS * 5
+  Object.assign(S, { openTabs: new Set(['lab']), desktopOn: true, labFrames: 0, tick: 1000 * later, nowMs: NOON, labDrawnAt: 0, labAskedAt: null, labHeld: { key: '', data }, labRoom: null, labSent: null })
+  // No visitor walking in meanwhile
+  const random = () => 0.5
+  stepLab(random)
   expect(S.labFrames).toBe(1)
-  S.tick += LAB_FRAME_TICKS
-  stepLab()
+  // A step a frame, none between
+  const step = S.labRoom.step
+  S.tick += 5
+  stepLab(random)
+  expect(S.labRoom.step).toBe(step)
+  S.tick += later - 5
+  stepLab(random)
   expect(S.labFrames).toBe(1)
   S.labDrawnAt = S.tick
-  S.tick += LAB_FRAME_TICKS
-  stepLab()
+  S.tick += later
+  stepLab(random)
   expect(S.labFrames).toBe(2)
+  // Oak staying at his desk, nothing new to show, nothing asked for
+  S.labDrawnAt = S.tick
+  Object.assign(S.labRoom.oak, { x: STATIONS.desk[0], y: STATIONS.desk[1], target: 'desk', until: Infinity })
+  stepLab(random)
+  expect(S.labFrames).toBe(3)
+  S.labDrawnAt = S.tick
+  stepLab(random)
+  expect(S.labFrames).toBe(3)
   // Below the Lab's level none at all
   Object.assign(S, { trainerLevel: 3, labDrawnAt: S.tick })
-  S.tick += LAB_FRAME_TICKS
-  stepLab()
-  expect(S.labFrames).toBe(2)
+  S.tick += later
+  stepLab(random)
+  expect(S.labFrames).toBe(3)
+})
+
+test('the mons he studied listed under the room, newest first with their day and his note, the rest counted', async ($, on) => {
+  const specimens = Array.from({ length: 10 }, (_, i) => ({ key: i === 9 ? 'abra' : 'rattata', day: '2026-11-' + String(10 + i), note: '{name} was a perfect patient.' }))
+  await startedWith($, on, { trainerLevel: 6, showAll: false, mode: 'trainer', specimens: [...specimens, { key: 'pidgey', day: 'never', note: 'made up' }, { key: 'constructor', day: '2026-11-25', note: '{name} was a perfect patient.' }] })
+  const tab = await mount($, 'lab', "Professor Oak's Lab", 80)
+  const text = textOf(await tab.drawn())
+  expect(text).toContain('STUDIED MONS')
+  expect(text).toContain('19.11 · Abra was a perfect patient.')
+  expect(text.indexOf('19.11')).toBeLessThan(text.indexOf('18.11'))
+  expect(text).not.toContain('11.11 · ')
+  expect(text).toContain('And 2 studied before them.')
+  expect(text).not.toContain('made up')
+  expect(text).not.toContain('25.11')
 })
 
 test('the picture is drawn a whole number of CSS pixels a pixel', async ($, on) => {
@@ -220,7 +368,7 @@ test('the picture is drawn a whole number of CSS pixels a pixel', async ($, on) 
   const tab = await mount($, 'lab', "Professor Oak's Lab", 42)
   await clock.advance(100)
   const sizeIn = (node) => (node?.props?.alt === 'Professor Oak in his lab' ? [node.props.width, node.props.height] : (node?.children ?? []).map(sizeIn).find(Boolean))
-  expect(sizeIn(await tab.drawn())).toEqual([318, 132])
+  expect(sizeIn(await tab.drawn())).toEqual([320, 192])
 })
 
 test("the Lab's 🧪 stands in the corner, framed in gold till its tab opens, never on the top row, and the Pokédex opens it too", async ($, on) => {

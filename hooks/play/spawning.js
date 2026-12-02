@@ -6,10 +6,10 @@ import { buddyBattleFits } from '../buddy.js'
 import { researchShiny, shinyRoll } from '../research.js'
 import { TICK_MS } from '../constants.js'
 import { dailyPick, isDailyDue } from '../daily.js'
-import { BIRDS, comesWild, encounterOf, isCaught, LEGENDARY, metLevel, pickWild, WILD, wildWith } from '../dex.js'
+import { BIRDS, comesWild, encounterOf, finalFormOf, isCaught, LEGENDARY, metLevel, pickWild, WILD, wildWith } from '../dex.js'
 import { runawayFoe } from '../encounter.js'
 import {
-  activeEvent, disguised, encounterPick, eventPick, isLaprasTime, LEGEND_LEVEL, MEW_TURNS, nextEvent, SNORLAX_LEVEL, specialPick, twiceAsShiny,
+  activeCalendarEvent, activeEvent, disguised, encounterPick, eventPick, isLaprasTime, LEGEND_LEVEL, MEW_TURNS, nextEvent, SNORLAX_LEVEL, specialPick, twiceAsShiny,
 } from '../events.js'
 import { DOZE_STAGE } from '../fatigue.js'
 import { dayKey } from '../journal.js'
@@ -349,11 +349,19 @@ export async function announceEvent($) {
   const event = activeEvent(now)
   if (!event) return
   for (const mon of event.mons) if (!SPRITES[mon]) await fetchedSprite($, mon)
+  // The calendar's own beneath a birthday said and given too
+  const beneath = activeCalendarEvent(now)
+  await eventSaid($, event, now)
+  if (beneath && beneath !== event) await eventSaid($, beneath, now, true)
+}
+// One beneath a birthday told without what it does, as the birthday's day is the birthday's
+async function eventSaid($, event, now, beneath = false) {
   // An event that runs into the next year is said under the year it began
   const year = new Date(now).getFullYear() - (new Date(now).getMonth() + 1 < event.from[0] ? 1 : 0)
   if (!(await yearDone($, 'eventSeenYears', 'eventSeen', event, year))) {
-    smallToast($, event.icon + ' ' + t('{event} is on! {about}.', { event: event.name, about: t(event.about) }))
-    note($, 'event', t('{event} began: {about}', { event: event.name, about: t(event.about) }))
+    const words = beneath ? t('{event} is on too!', { event: event.name }) : t('{event} is on! {about}.', { event: event.name, about: t(event.about) })
+    smallToast($, event.icon + ' ' + words)
+    note($, 'event', beneath ? words : t('{event} began: {about}', { event: event.name, about: t(event.about) }))
   }
   await givePresent($, event, year)
 }
@@ -450,10 +458,13 @@ export function plainPick(dex) {
 }
 
 // The wild mon that comes by chance: of today's place or any, and with the Super Repel, one
-// of a species caught already is picked again one time in two, so new ones come more
+// of a species caught already is picked again one time in two, so new ones come more; the
+// last form of its line now and then in its place, once the whole map has been gone round
 function chancePick(dex) {
   const pick = pickWild(Math.random, wildPool(Math.random, dex))
-  return hasKey('repel') && isCaught(dex[pick.key]) && Math.random() < 1 / 2 ? pickWild(Math.random, wildPool(Math.random, dex)) : pick
+  const kept = hasKey('repel') && isCaught(dex[pick.key]) && Math.random() < 1 / 2 ? pickWild(Math.random, wildPool(Math.random, dex)) : pick
+  // A Pokémon Tower ghost stays one, never a final form showing through
+  return isGhostHere(kept.key) ? kept : finalFormOf(kept, { passes: S.tourPasses, dex }, Math.random)
 }
 
 // Surfing at a place with water, a Lapras now and then, with the place it came at

@@ -6,6 +6,16 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.94.2',
+    items: [
+      "Professor Oak's Lab becomes a room you look into: Oak walks between his stations, the window shows the hour and the weather, he naps at his desk deep in the night, and Daisy, Mom, or a mon of your team drops by now and then. The incubator and the examination table stand in it, the mons he studied go up on his corkboard with his notes, and your research brings an aquarium of your Water mons, a terrarium of your Grass mons, and a telescope.",
+      "From Wednesday, once a week, Professor Oak's type quiz: which of four types is super effective against one, a berry for the right answer, and the answers kept in the Lab beside the Who's that Pokémon? shelf.",
+      "A big look over the whole mod: a mon switched into a trainer's battle must be fit to fight, a kept battle comes back once your mon is up, a shiny mon stays shiny when it evolves, the Ranch is never started over by a lost save file, a restore keeps your friends, your name, and what Professor Oak explained, a quiz asked late waits a day, a birthday on New Year leaves the fireworks and the present coming too, items can be named in Polish, and sessions start faster with many backups.",
+      "After each pass of the whole map, the last forms of the evolution lines turn up in the wild now and then, in place of a mon of their line: those of two-stage lines from the first pass, those of three-stage lines from the second, more often with each pass but never as often as the others. The Journey's Kanto bar shows the pass under way.",
+      "Once you are Champion, the Gyms tab no longer leads with the whole Plateau panel between runs: a short gold frame says the Plateau waits for another run, with its button, or what your team still lacks.",
+    ],
+  },
+  {
     version: '0.94.1',
     items: [
       "Professor Oak's Lab gets to work: an assignment a day from your Box's research, what to catch next, your trophies about his lab, and his study of your week; from Lv. 6 he borrows a spare mon for a day of study and sends it back with a gift, and from Lv. 8 his incubator warms an Egg beside the one you carry, upgraded as your research grows.",

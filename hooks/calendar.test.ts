@@ -141,15 +141,15 @@ test('/pokemon birthday saves the day month first, tells it, and forgets it with
 })
 
 test('a session starting on your birthday wishes you a happy one with a present, once a year', async ($, hooks) => {
-  // The tests' clock starts on Jan 1, 1970, New Year's Day, which a birthday wins over. An
-  // Egg carried makes the present an item.
+  // The tests' clock starts on Jan 1, 1970, New Year's Day, which a birthday wins over, New
+  // Year's own present coming too. An Egg carried makes the present an item.
   const saved: Record<string, any> = { events: true, birthday: [1, 1], journal: [], egg: PIDGEY_EGG }
   const { toasts } = await working($, hooks, saved)
   expect(toasts).toContain('🎂 Birthday is on! Happy birthday! A party for three days, and a present for you.')
   expect(toasts).toContain('🎁 A Birthday present came for you! /pokemon open opens it.')
-  expect(saved.presents).toEqual([{ event: 'Birthday' }])
+  expect(saved.presents).toEqual([{ event: 'Birthday' }, { event: 'New Year' }])
   await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
-  expect(saved.presents).toEqual([{ event: 'Birthday' }])
+  expect(saved.presents).toEqual([{ event: 'Birthday' }, { event: 'New Year' }])
 })
 
 test("on Valentine's Day a pet grows friendship twice as much", async ($, hooks) => {

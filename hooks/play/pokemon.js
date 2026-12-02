@@ -26,7 +26,7 @@ import { questsText } from '../quests.js'
 import { conditionOf, downReply, goneLine, healingReply, levelOf, nameOf, readyToEvolve, settleHeal, tricksOf } from '../records.js'
 import { MONS, VARIANTS } from '../sprites.js'
 import { S } from '../state.js'
-import { boxEmpty, hasRunAway, inBox, isAsleep, isDead, isDown, isFainted, isGone, isGuest, isTuckedIn, markActive } from '../status.js'
+import { boxEmpty, hasRunAway, inBox, isAsleep, isAway, isDead, isDown, isFainted, isGone, isGuest, isTuckedIn, markActive } from '../status.js'
 import { gardenOf, gardenText } from '../garden.js'
 import { takeGardenBerry } from './garden.js'
 import { latestNewsText, NEWS, newsText } from '../news.js'
@@ -50,7 +50,7 @@ import { oakExplains, oakTellsMode } from './lore.js'
 import { evolveCommand, stopEvolution } from './evolving.js'
 import { loadCustom } from './fetching.js'
 import { applyMode, modeBusy } from './modes.js'
-import { forfeitGym, gymSwitched, gymsText, loadGyms, startGym } from './gyms.js'
+import { forfeitGym, gymSwitched, gymsText, loadGyms, startGym, switchable } from './gyms.js'
 import { challengeView, rematchCommand, towerCommand } from './challenges.js'
 import { loadLeague } from './league.js'
 import { giftCommand, redeemCommand } from './gifting.js'
@@ -68,6 +68,7 @@ import { letterCommand } from './letters.js'
 import { grandparentsCommand } from './grandparents.js'
 import { teamVisitCommand } from './teamvisits.js'
 import { answerQuiz, quizCommand } from './quiz.js'
+import { answerTypeQuiz, namesType, typeQuizCommand } from './typequiz.js'
 import { centerCommand, killCommand, nuzlockeCommand, reviveCommand, stillHealing } from './health.js'
 import { chooseHint, chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, loadTrainerName, nameCommand, welcomeAfresh, welcomeMode } from './onboarding.js'
 import { todayCommand } from './today.js'
@@ -176,6 +177,9 @@ async function answerCommand($, e) {
     if (S.trainerMode && !inBox(asked)) return { text: t("{name} isn't in your box. In Trainer mode you show only the mons you've caught, hatched, or raised: /pokemon box lists them.", { name: displayName(asked) }) }
     if (isDead(asked)) return { text: t('{name} is gone. Catch a new one in the wild to raise it again.', { name: displayName(asked) }) }
     if (hasRunAway(asked)) return { text: goneLine(asked) }
+    // Into a trainer's battle steps only a mon of the box fit to fight: none fainted, healing, away,
+    // nor a guest
+    if (asked !== S.mon && S.wild?.trainer && S.wild.phase !== 'fleeing' && !switchable(asked)) return { text: t("{name} can't battle right now.", { name: displayName(asked) }) }
     if (asked !== S.mon && (await stillHealing($))) return healingReply()
     // A buddy shown in its place is no longer a buddy
     if (buddyNamed(asked)) await removeBuddies($, [asked])
@@ -248,8 +252,13 @@ async function answerCommand($, e) {
     return reply
   } else if (asked === 'quiz' && (reply = await quizCommand($))) {
     return reply
-  } else if (asked.startsWith('guess ') && !S.cozy) {
-    return answerQuiz($, asked.slice('guess '.length).trim())
+  } else if (asked === 'typequiz' && (reply = await typeQuizCommand($))) {
+    return reply
+  } else if (asked.startsWith('guess ')) {
+    // In Cozy mode the answer says the quiz is set aside
+    // A type answers the type quiz, as no mon is named like one
+    const pick = asked.slice('guess '.length).trim()
+    return namesType(pick) ? answerTypeQuiz($, pick) : answerQuiz($, pick)
   } else if ((asked === 'place' || asked.startsWith('place ')) && (reply = await placeCommand($, asked.slice('place'.length).trim()))) {
     return reply
   } else if ((asked === 'errand' || asked.startsWith('errand ')) && (reply = await errandCommand($, asked.slice('errand'.length).trim()))) {
@@ -735,12 +744,12 @@ const COZY_ASIDE = { lab: "Professor Oak's Lab and his tips", specimen: "Profess
 const MODE_NOW = {
   trainer: 'Trainer mode is on: you show only the mons in your box. /pokemon mode free lets you show any mon.',
   free: 'Free mode is on: you can show any mon, as a guest until you catch one. /pokemon showall on opens every feature at once, and /pokemon mode trainer shows only the mons in your box.',
-  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, garden, trades, routes, errands, story, or research tasks. /pokemon mode trainer brings them back as they were.',
+  cozy: "Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, garden, trades, routes, errands, story, research tasks, Journal, or Professor Oak's Lab. /pokemon mode trainer brings them back as they were.",
 }
 const MODE_SET = {
   trainer: 'Trainer mode is on: you show only the mons in your box.',
   free: 'Free mode is on: you can show any mon, as a guest until you catch one, and fetch more with /pokemon new. Features open with your Trainer level, or all at once with /pokemon showall on.',
-  cozy: 'Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, the garden, trades, the routes, errands, the story, and the research tasks set aside until another mode.',
+  cozy: "Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, the garden, trades, the routes, errands, the story, the research tasks, the Journal, and Professor Oak's Lab set aside until another mode.",
 }
 // /pokemon showall [on|off]: every feature open at once, whatever the Trainer level, in Free
 // and Cozy mode, and back to opening with the level; Trainer mode opens them with the level
@@ -858,6 +867,8 @@ async function focusCommand($, typed) {
 async function releaseMon($, wanted, backedUp = false) {
   // A leader's, a rival's, or Team Rocket's battle under way, not a wild's
   if (wanted === S.mon && S.wild?.trainer && S.wild.phase !== 'fleeing') return { text: t('Not now, {name} is in the middle of a battle.', { name: nameOf(S.mon) }) }
+  // One away at Professor Oak's Lab is released once it's back, so his study never names it
+  if (MONS.includes(wanted) && isAway(wanted)) return { text: t("{name} is at Professor Oak's Lab today. Wait till it is back.", { name: nameOf(wanted) }) }
   if (MONS.includes(wanted)) {
     if (!backedUp) await backUp($).catch((err) => logOnce($, err))
     await freshen($, [wanted])
@@ -924,7 +935,8 @@ async function uncatchCommand($, typed) {
       continue
     }
     const released = S.stats[name] ? (await releaseMon($, name, true)).text : displayName(name) + ' is not in your box.'
-    const forgot = await forgetCaught($, dexKey(name))
+    // One kept back, as in a battle or away at the Lab, stays caught
+    const forgot = !S.stats[name] && (await forgetCaught($, dexKey(name)))
     lines.push(released + (forgot ? ' The Pokédex has it as seen now.' : ''))
   }
   return { text: lines.join('\n') }
@@ -944,6 +956,6 @@ async function oakNotesCommand($) {
   const notes = oakNotesOf(await $.store.get('oakNotes')).toReversed()
   if (notes.length === 0) return { text: t(bySurface('Professor Oak has told you nothing yet. His news comes under the scene as you play.', 'Professor Oak has told you nothing yet. His news comes in a toast as you play, and waits here for you.')) }
   const when = (at) => dayKey(at).slice(5) + ' ' + new Date(at).toTimeString().slice(0, 5)
-  const older = notes.length > NOTES_SHOWN ? [t(bySurface("…and {n} older, in Professor Oak's Lab.", '…and {n} older.'), { n: notes.length - NOTES_SHOWN })] : []
+  const older = notes.length > NOTES_SHOWN ? [t(S.cozy ? '…and {n} older.' : bySurface("…and {n} older, in Professor Oak's Lab.", '…and {n} older.'), { n: notes.length - NOTES_SHOWN })] : []
   return { text: [t("Professor Oak's notes, newest first:"), ...notes.slice(0, NOTES_SHOWN).map((n) => '  ' + when(n.at) + '  ' + noteWords(n)), ...older].join('\n') }
 }

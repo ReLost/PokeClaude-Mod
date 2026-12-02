@@ -1,6 +1,6 @@
 import { stamp } from './art.js'
 import { TICK_MS } from './constants.js'
-import { activeEvent, HEAT_RUNS } from './events.js'
+import { activeCalendarEvent, activeEvent, HEAT_RUNS } from './events.js'
 import { MOON_WIDTH, moonStamp } from './moon.js'
 import { S } from './state.js'
 
@@ -34,12 +34,13 @@ const at = (share, columns, width) => Math.max(0, Math.min(columns - width, Math
 // one a place's mood gives it
 // The event's sky, as activeEvent has it, kept for a minute, as every frame asks, and looked up
 // again as events are turned on or off
-let eventSkyKept = { minute: null, sky: null }
-function eventSky(ms) {
+let eventSkyKept = { minute: null, sky: null, calendar: null }
+const skiesKept = (ms) => {
   const minute = Math.floor(ms / 60000) + ' ' + S.eventsOn
-  if (eventSkyKept.minute !== minute) eventSkyKept = { minute, sky: activeEvent(ms)?.sky ?? null }
-  return eventSkyKept.sky
+  if (eventSkyKept.minute !== minute) eventSkyKept = { minute, sky: activeEvent(ms)?.sky ?? null, calendar: activeCalendarEvent(ms)?.sky ?? null }
+  return eventSkyKept
 }
+const eventSky = (ms) => skiesKept(ms).sky
 
 export function skyStamps(columns, ms, tick, withMoon = true, sky = skyOf(ms)) {
   const event = eventSky(ms)
@@ -87,8 +88,9 @@ function batStamps(columns, tick) {
 // in the sky every FIREWORK_TICKS, a dot that opens into a ring of sparks and fades
 const FIREWORK_TICKS = 16
 const FIREWORK_COLORS = [0xff6a6a, 0xffd54f, 0x6ae0ff, 0xc89aff, 0x8ef07a]
+// A birthday on the night leaves them going up too
 export function fireworksNow(ms) {
-  if (eventSky(ms) !== 'fireworks') return false
+  if (skiesKept(ms).calendar !== 'fireworks') return false
   const date = new Date(ms)
   const [month, day, hour] = [date.getMonth() + 1, date.getDate(), date.getHours()]
   return (month === 12 && day === 31 && hour === 23) || (month === 1 && day === 1 && hour === 0)

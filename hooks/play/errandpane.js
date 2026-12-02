@@ -178,7 +178,7 @@ function oakRows(told, big) {
   const buttonLines = oakButtonColumns(told) > width ? 2 : 1
   // A quiz's picture, and its names, framed, on as many lines as they wrap to
   const picture = told.picture ? pictureRows(told.picture.mon) : 0
-  const choices = told.choices ? Math.ceil(told.choices.reduce((sum, key) => sum + displayName(key).length + FRAMED_BUTTON + 1, 0) / width) * (1 + FRAME_ROWS) : 0
+  const choices = told.choices ? Math.ceil(told.choices.reduce((sum, { label }) => sum + label.length + FRAMED_BUTTON + 1, 0) / width) * (1 + FRAME_ROWS) : 0
   return Math.max(big ? OAK_BIG_ROWS : 1 + ERRAND_ROW_ROWS, 2 + BUBBLE_EDGES + words + picture + choices + buttonLines * (1 + FRAME_ROWS))
 }
 // A mon Oak shows, its pixels QUIZ_PX CSS pixels each, with a row of air over and under it, and
@@ -261,9 +261,9 @@ function drawOakRow(elements, told) {
   const oak = { npc: 'oak', who: t('Professor Oak'), px: S.oakBig ? OAK_BIG_PX : NPC_PX }
   const title = elements.Text({ bold: true, children: [t('Professor Oak')] })
   const head = more > 0 ? elements.Box({ flexDirection: 'row', gap: 2, children: [title, elements.Text({ dimColor: true, children: [t('{n} more waiting', { n: more })] })] }) : title
-  // A quiz's mon, a shadow until it's told, and the names to pick from
+  // A quiz's mon, a shadow until it's told, and the names or the types to pick from
   const picture = told.picture ? [quizPicture(elements, told.picture)] : []
-  const choices = told.choices ? [buttonsClient(elements, 'oak-quiz', told.choices.map((key) => ({ key: 'oak-quiz:' + key, label: displayName(key), frame: FRAME_GREY })))] : []
+  const choices = told.choices ? [buttonsClient(elements, 'oak-quiz', told.choices.map((choice) => ({ ...choice, frame: FRAME_GREY })))] : []
   return personRow(elements, 'oak-row', oak, [head, speechBubble(elements, told.says), ...picture, ...choices, buttonsClient(elements, 'oak', buttons)])
 }
 

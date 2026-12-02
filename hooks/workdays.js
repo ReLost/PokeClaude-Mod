@@ -22,7 +22,7 @@ export function followsOn(last, day) {
 
 // A streak, { run, best, last }, with a day of work added; the same streak for a day
 // already in it
-const farAhead = (last, day) => Date.parse(last) - Date.parse(day) > 24 * 60 * 60 * 1000
+export const farAhead = (last, day) => Date.parse(last) - Date.parse(day) > 24 * 60 * 60 * 1000
 export function withWorkday(streak, day) {
   const last = streak?.last ?? null
   // A day before the last one worked, as a time zone moved west or a clock set back leaves,

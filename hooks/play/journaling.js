@@ -12,6 +12,7 @@ import { seededYear, yearSummary } from '../yearly.js'
 import { logOnce } from './errors.js'
 import { JOURNAL_PANE_ID, openJournalPane, tabsChanged, YEAR_PANE_ID } from './panes.js'
 import { keepWorkDay } from './labwork.js'
+import { farAhead } from '../workdays.js'
 
 // Write what happened in the journal, as last saved by any session, and count it on the
 // journal's tab until the tab is shown. kind picks its icon, and mon the one pictured.
@@ -100,14 +101,16 @@ export function tallyLater($, field, name, count = 1) {
 // today's and leaves the fold alone. Once folded it's taken off; a fold its session left
 // unfinished, closed partway, is taken over by any session after FOLD_STALE_MS, so a day is
 // never lost from the year's and the week's. A clock set back over midnight keeps adding to the
-// later day, as the streak does.
+// later day, as the streak does; a day kept further ahead than tomorrow, as a clock set wrong once
+// leaves, is today's, its counts kept.
 const FOLD_STALE_MS = 60 * 1000
 async function addTally($, changes) {
   const now = await $.clock.now()
   const saved = await $.store.get('day')
   const kept = saved && typeof saved === 'object' && saved.day ? saved : null
   const me = await markId($)
-  let today = kept && dayKey(now) <= kept.day ? kept : { ...tallyFor(null, now), ...(kept ? { unfolded: kept } : {}) }
+  const ahead = kept && farAhead(kept.day, dayKey(now))
+  let today = ahead ? { ...kept, day: dayKey(now) } : kept && dayKey(now) <= kept.day ? kept : { ...tallyFor(null, now), ...(kept ? { unfolded: kept } : {}) }
   const folds = Boolean(today.unfolded) && (today.unfolded === kept || !(now - today.foldAt < FOLD_STALE_MS))
   if (folds) today = { ...today, foldBy: me, foldAt: now }
   await $.store.set('day', changes.reduce((t, [field, name, count]) => withTally(t, field, name, count), today))

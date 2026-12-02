@@ -146,18 +146,23 @@ function inRange(day, { from, to }) {
   return before(to, from) ? after || until : after && until
 }
 
-// The event on at ms, birthday the [month, day] saved or none
+// The calendar's own event on at ms, the one a birthday falling on it leaves beneath, so what it
+// brings, as New Year's fireworks, its present, and its words, still comes
+export const calendarEventOn = (ms) => EVENTS.map((event) => datedOf(event, ms)).find((event) => inRange(dayOf(ms), event)) ?? null
+// The event on at ms, birthday the [month, day] saved or none, a birthday before the calendar's
 // Kept for the day and the birthday asked last, as the scene asks several times a frame
 let lastOn = { key: null, event: null }
 export function eventOn(ms, birthday = S.birthday) {
   const key = new Date(ms).toDateString() + '|' + (birthday ? birthday.join('-') : '')
   if (lastOn.key !== key) {
-    lastOn = { key, event: [...(birthday ? [birthdayOf(birthday, ms)] : []), ...EVENTS.map((event) => datedOf(event, ms))].find((event) => inRange(dayOf(ms), event)) ?? null }
+    const party = birthday ? birthdayOf(birthday, ms) : null
+    lastOn = { key, event: party && inRange(dayOf(ms), party) ? party : calendarEventOn(ms) }
   }
   return lastOn.event
 }
-// The event on now, unless /pokemon events turned them off
+// The event on now, and the calendar's beneath a birthday, unless /pokemon events turned them off
 export const activeEvent = (ms) => (S.eventsOn ? eventOn(ms) : null)
+export const activeCalendarEvent = (ms) => (S.eventsOn ? calendarEventOn(ms) : null)
 
 // The next event to start after ms, for /pokemon event when none is on
 export function nextEvent(ms) {

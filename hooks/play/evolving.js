@@ -106,7 +106,7 @@ function finishEvolution($) {
   if (wasHome) S.x = homeX()
   clampX()
   const name = nameOf(from)
-  markEvolved($, from, into, S.stats[from]?.caught, S.nowMs).catch((err) => logOnce($, err))
+  markEvolved($, from, into, S.stats[from] ?? null, S.nowMs).catch((err) => logOnce($, err))
   // Its record is the evolved mon's at once, and waiting to be saved, so a turn's XP landing
   // before the move below is through adds to it, rather than starting a new one that could
   // then be kept over it, nickname, friendship, and all

@@ -3,12 +3,12 @@
 
 import { dayKey } from '../journal.js'
 import { cozyAside } from '../modes.js'
-import { birdHeldBack } from '../dex.js'
+import { birdHeldBack, finalShare, WILD_FINALS } from '../dex.js'
 import { countLegendMiss, legendRestDay, trailHere } from './legends.js'
 import { countGateWait } from './gates.js'
 import { rushPlaces } from '../gates.js'
 import { hintLegendAhead } from './legendnews.js'
-import { daysTo, fastTravelOpen, firstRound, keyOpening, placeCaught, placeLine, placeNamed, placeNow, placeWords, realPlaceIndex, routeFor, routeOf, ROUTES, tripIndex, visitNow, wildOf, tripLeft } from '../routes.js'
+import { daysTo, fastTravelOpen, firstRound, keyOpening, lapsOf, withPlaces, placeCaught, placeLine, placeNamed, placeNow, placeWords, realPlaceIndex, routeFor, routeOf, ROUTES, tripIndex, visitNow, wildOf, tripLeft } from '../routes.js'
 import { sideWords, someoneAt } from '../ahead.js'
 import { ERRANDS, errandToMeet, isPicking, runningErrands, tradeReady } from '../errands.js'
 import { bagOf } from '../items.js'
@@ -19,6 +19,7 @@ import { S } from '../state.js'
 import { smallToast, toast } from './toasts.js'
 import { carryMissed } from './story.js'
 import { panesChanged } from './panes.js'
+import { note } from './journaling.js'
 import { callTrainerScene } from './trainerwalking.js'
 import { itemName, t } from '../i18n.js'
 
@@ -33,11 +34,14 @@ export async function loadTrip($) {
   const tour = await $.store.get('tour')
   const toured = new Set(Array.isArray(tour) ? tour.filter((i) => Number.isInteger(i) && i >= 0 && i < ROUTES.length) : [])
   const open = (await $.store.get('travelOpen')) === true
-  if (JSON.stringify(trip) !== JSON.stringify(S.trip) || toured.size !== S.tourCount || open !== S.travelOpen) panesChanged()
+  const laps = lapsOf(await $.store.get('tourLaps'), toured)
+  if (JSON.stringify(trip) !== JSON.stringify(S.trip) || toured.size !== S.tourCount || open !== S.travelOpen || laps.done !== S.tourPasses || laps.places.length !== S.lapPlaces) panesChanged()
   S.trip = trip
   S.toured = toured
   S.tourCount = toured.size
   S.travelOpen = open
+  S.tourPasses = laps.done
+  S.lapPlaces = laps.places.length
 }
 
 // Fast Travel opened and told once, across sessions, out of Cozy mode, as the sync and a new
@@ -135,13 +139,26 @@ export async function stepRoute($, { quiet = false } = {}) {
   if (isOpen('collection') && !quiet) smallToast($, place.icon + ' ' + (trip ? t('Today you work by {place}, while your trip to {trip} lasts the day.', { place: place.name, trip: trip.icon + ' ' + trip.name }) : t('Today you work by {place}, and its wild Pokémon turn up more often.', { place: place.name })))
 }
 
-// The places worked a day at, under tour, for the Kanto Tour Ribbon
+// The places worked a day at, under tour, for the Kanto Tour Ribbon, and in the pass of the map
+// under way, a pass made told, as the last forms of the lines come wilder with it
 async function visit($, indexes) {
   const saved = await $.store.get('tour')
   const tour = Array.isArray(saved) ? saved.filter(Number.isInteger) : []
   const added = indexes.filter((i) => Number.isInteger(i) && !tour.includes(i))
-  if (added.length === 0) return
-  await $.store.set('tour', [...tour, ...added])
+  const laps = lapsOf(await $.store.get('tourLaps'), new Set(tour.filter((i) => i >= 0 && i < ROUTES.length)))
+  // Today's place alone, as yesterday's was counted on its own day
+  const next = withPlaces(laps, indexes.slice(-1))
+  const moved = JSON.stringify(next) !== JSON.stringify(laps)
+  if (added.length === 0 && !moved) return
+  if (added.length > 0) await $.store.set('tour', [...tour, ...added])
+  if (moved) await $.store.set('tourLaps', next)
+  if (next.done > laps.done) {
+    // More often only while a share grows, which it does up to its ceiling
+    const more = WILD_FINALS.some((key) => finalShare(key, next.done) > finalShare(key, laps.done))
+    const words = t(more ? '🗺️ A pass of the whole of Kanto made, {n} in all! Fully evolved mons turn up in the wild a little more often now.' : '🗺️ A pass of the whole of Kanto made, {n} in all!', { n: next.done })
+    smallToast($, words)
+    note($, 'unlock', words)
+  }
   await loadTrip($)
   await tellFastTravel($)
 }

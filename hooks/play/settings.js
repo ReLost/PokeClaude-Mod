@@ -139,7 +139,7 @@ function settingRow(elements, [usage, does, value], [icon, label], columns) {
   const pair = ['on', 'off'].map((side) => ({ key: side === now ? 'setting-now:' + name : choices.length > 0 ? 'setting:' + name + flip : 'setting-to:' + name + ' ' + side, label: t(side) }))
   const buttons = toggle
     ? radioButtons(pair, 'setting-now:' + name)
-    : radioButtons(choices.map((choice) => ({ key: 'setting:' + name + ' ' + choice, label: CHOICE_LABELS[name]?.[choice] ?? t(choice) })), 'setting:' + name + ' ' + now)
+    : radioButtons(choices.map((choice) => ({ key: choice === now ? 'setting-now:' + name : 'setting:' + name + ' ' + choice, label: CHOICE_LABELS[name]?.[choice] ?? t(choice) })), 'setting-now:' + name)
   // As wide as the section, so its buttons line up at the right edge however short its words
   return Box({
     flexDirection: 'row',
