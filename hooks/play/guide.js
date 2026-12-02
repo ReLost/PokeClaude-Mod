@@ -355,8 +355,8 @@ export async function addNews($, news) {
   S.oakNews = trimmed([...kept, news], news)
   await $.store.set('oakNews', S.oakNews)
   // Told for the first time, it goes in his notes, as the desktop has it and a terminal does; Mom's
-  // in the journal
-  if (kept.length === waiting.length && told.from === 'mom') note($, 'unlock', '👩 ' + told.says)
+  // in the journal, as a terminal has it, naming no button
+  if (kept.length === waiting.length && told.from === 'mom') note($, 'unlock', '👩 ' + wordsFor('terminal', () => oakOf(news).says))
   else if (kept.length === waiting.length) await keepNote($, news)
   oakAloud($).catch((err) => logOnce($, err))
 }

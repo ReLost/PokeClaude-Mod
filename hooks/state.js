@@ -260,6 +260,8 @@ export const S = {
   roomSnack: null,
   roomSnackDue: false,
   roomChannel: 0,
+  // The room's button the pointer is over, its words told over it
+  roomTip: null,
   // The thing of the room whose section shows under it, clicked in the picture, or null
   roomDetail: null,
   roomSent: null,

@@ -18,7 +18,7 @@ import { displayName } from '../names.js'
 import { BIOME_LEVELS, BIOMES, earnedAt, earnedTerrain, FRESH_BIOMES, handPoints, sizePool, sizesOf, terrainFrom, terrainNow } from '../terrain.js'
 import { S } from '../state.js'
 import { andList, fullDate, shortCard } from '../texts.js'
-import { savePhoto } from './photo.js'
+import { layeredShot, photoCorner, savePhoto, tipAfter } from './photo.js'
 import { isOpen } from '../trainerlevel.js'
 import { bandRows, sceneMaxPx } from '../layout.js'
 import { SIZES, zoomFor } from '../zoom.js'
@@ -114,7 +114,7 @@ export function registerRanch(on) {
         Box({ height: SLOT_ROWS, overflow: 'hidden', children: [Text({ dimColor: true, children: [slotWords()] })] }),
         ...(S.ranchExtras ? [extrasBar(elements)] : []),
         S.ranchInfo ? infoList(elements) : none ? Text({ dimColor: true, children: [t('No mon of your box can come out right now: the one on show, buddies, and fainted or healing mons stay off the Ranch.')] }) : meadow,
-        ...(none ? [] : [Box({ flexGrow: 1, flexDirection: 'column', justifyContent: 'flex-end', children: [photoCorner(elements)] })]),
+        ...(none ? [] : [Box({ flexGrow: 1, flexDirection: 'column', justifyContent: 'flex-end', children: [photoCorner(elements, { key: 'ranch-photo', hover: RANCH_TIP + 'photo', words: S.ranchTip === 'photo' ? t('Photo of the Ranch') : null })] })]),
       ],
     })))
   })
@@ -206,7 +206,7 @@ const RANCH_TIPS = {
 }
 // The 📷 in the corner tells its words over itself; the title row's, in the row under it
 export function pointAtRanchButton(name, over) {
-  const tip = over ? name : S.ranchTip === name ? null : S.ranchTip
+  const tip = tipAfter(S.ranchTip, name, over)
   if (tip === S.ranchTip) return
   S.ranchTip = tip
   tabChangedAlone(RANCH_PANE_ID)
@@ -239,17 +239,10 @@ async function tellCozyRanch($) {
 // The Ranch's 📷, a small thing, in the tab's bottom corner as the Pokémon tab's is, its words
 // over it while the pointer is: the meadow as it's drawn now, its ground, its mons, and the hour's
 // light, saved as a page
-function photoCorner(elements) {
-  const { Box, Text } = elements
-  const words = S.ranchTip === 'photo' ? [Box({ position: 'absolute', top: -1, right: 0, children: [Text({ dimColor: true, wrap: 'truncate-end', children: [t('Photo of the Ranch')] })] })] : []
-  return Box({ flexDirection: 'row', justifyContent: 'flex-end', position: 'relative', children: [buttonsClient(elements, 'ranch-photo', [{ key: 'ranch-photo', label: '📷', dimColor: true }], null, RANCH_TIP + 'photo'), ...words] })
-}
 export function ranchPhoto($) {
   if (!S.ranch) return Promise.resolve({ text: t('Open the Ranch first.') })
   const light = ranchLight(new Date(S.nowMs).getHours(), S.ranch.width, S.ranch.height)
-  const over = (svg) => '<div style="position:absolute;inset:0">' + svg + '</div>'
-  const shot = '<div class="shot" style="position:relative">' + ranchBackSvg() + over(ranchSvg()) + (light ? over(light) : '') + '</div>'
-  return savePhoto($, [shot], ['🏡 ' + t('The Ranch') + ', Lv. ' + ranchLevel()])
+  return savePhoto($, [layeredShot(ranchBackSvg(), ranchSvg(), light)], ['🏡 ' + t('The Ranch') + ', Lv. ' + ranchLevel()])
 }
 
 // What happened on the ranch, kept a while under ranchDigest for its tab to tell once looked at

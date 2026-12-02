@@ -4,8 +4,15 @@ import { clientIn, mount, startedWith, textOf } from '../tests/desktop.ts'
 import { beddings, isEarned, nextDecor, roomDecor, roomLooks, roomNewsFor, roomNewsOf, roomSetupOf, roomShows } from './roomdecor.js'
 import { ROUTES } from './routes.js'
 import { EVENT_PROPS, roomPicture, roomSpots } from './room-art.js'
-import { ROOM, roomRows } from './rooms.js'
-import { eatRoomSnack, ROOM_FRAME_TICKS, stepRoomTab, touchSpots } from './play/roompane.js'
+import { ROOM, ROOM_SIZE, roomRows } from './rooms.js'
+import { detailLines, eatRoomSnack, pointAtRoomTip, pressRoom, ROOM_FRAME_TICKS, roomData, roomDataHeld, roomPhoto, roomScene, roomScreen, stepRoomTab, touchSpots } from './play/roompane.js'
+import { refreshTabs, setDrawn } from './play/panes.js'
+import { tendGarden } from './play/garden.js'
+import { dayKey } from './journal.js'
+import { wordsFor } from './surface.js'
+import { addNews } from './play/guide.js'
+import { loreOf } from './play/lore.js'
+import { t } from './i18n.js'
 import { pressWakes } from './play/buttons.js'
 import { DEX } from './dex.js'
 import { DEFAULT_LOOK } from './trainer-art.js'
@@ -185,11 +192,11 @@ test("Mom's news of your room: each thing new by itself in her words, and a save
   expect(roomNewsOf('room:nothing')).toBeNull()
 })
 
-test('the things of the room a click lands on, who is in it first, Mom only while she is at the door', () => {
+test('the things of the room a click lands on, who is in it first, your mon over you, Mom only while she is at the door', () => {
   const decor = roomShows(roomDecor(FACTS), { favorite: null })
   const scene = { frame: 0, sky: 'day', rain: false, decor, trophies: TROPHIES, trainer: { look: DEFAULT_LOOK, at: 'tv' }, mon: { name: 'pikachu', variant: 'default', at: 'rug', asleep: false }, mom: false }
   const things = roomSpots(scene).map((spot) => spot.thing)
-  expect(things.slice(0, 2)).toEqual(['trainer', 'mon'])
+  expect(things.slice(0, 2)).toEqual(['mon', 'trainer'])
   expect(things).toEqual(expect.arrayContaining(['badges', 'wardrobe', 'tv', 'pc', 'bed', 'window', 'rug']))
   // None of what isn't there: no cup, plush, fossil, or gem yet
   expect(things).not.toEqual(expect.arrayContaining(['league']))
@@ -288,7 +295,9 @@ test("a save from before the room hears of its journey's looks once, from Mom, t
   expect(saved.roomTold).toEqual(expect.arrayContaining(['wall-dots', 'console-nes', 'console-snes']))
   const told = saved.journal.filter((entry: { text: string }) => entry.text.startsWith('👩 '))
   expect(told).toHaveLength(1)
-  expect(told[0].text).toContain('new looks: Starry wallpaper.')
+  expect(told[0].text).toContain('a new look: Starry wallpaper.')
+  // The journal, read on both surfaces, names no button of the desktop's
+  expect(told[0].text).not.toContain('Set up')
 })
 
 test('what Mom told of your room already she never tells again', { timeoutMs: 60000 }, async ($, on) => {
@@ -347,9 +356,9 @@ test("the picture: the Pokédex's books, the garden's bush, the day's show, the 
   // April Fools' hangs the posters upside down
   const posters = { decor: { ...decor, posters: ['league'] } }
   expect(back({ ...posters, event: 'April Fools' })).not.toBe(back(posters))
-  for (const season of ['winter', 'spring', 'autumn']) expect(back({ season })).not.toBe(back({ season: 'summer' }))
+  for (const season of ['winter', 'spring', 'autumn']) expect(front({ season })).not.toBe(front({ season: 'summer' }))
   // Rain hides the season's specks
-  expect(back({ season: 'winter', rain: true })).toBe(back({ season: 'summer', rain: true }))
+  expect(front({ season: 'winter', rain: true })).toBe(front({ season: 'summer', rain: true }))
   // Mom's snack and the party resting are in front
   expect(front({ snack: true })).not.toBe(front({}))
   expect(front({ resting: [{ name: 'charmander', variant: 'default' }] })).not.toBe(front({}))
@@ -376,7 +385,7 @@ test("bedding in a type's colors comes with half its kinds caught, set up by han
   // One not earned is no choice
   expect(roomShows(fire, { favorite: null, setup: { bedding: 'Water' } }).bedding).toBe('red')
   expect(roomSetupOf({ bedding: 'Fire' })).toEqual({ bedding: 'Fire' })
-  expect(roomNewsOf('room:bedding-fire').says).toBe('Half of all Fire kinds caught! I sewed you bedding in their colors.')
+  expect(roomNewsOf('room:bedding-fire').says).toMatch(/^Half of all Fire kinds caught! I sewed you bedding in their colors\./)
 })
 
 test('past three things new at once, Mom tells them together', () => {
@@ -389,24 +398,25 @@ test('past three things new at once, Mom tells them together', () => {
 test("once a day Mom brings cookies up: a plate on the desk, your mon by it, and the snack due once eaten", () => {
   const shows = roomShows(roomDecor(FACTS), { favorite: null })
   const data = { decor: [], shows, trophies: TROPHIES, work: [], tv: 'tv', snackDay: null }
-  Object.assign(S, { openTabs: new Set(['room']), desktopOn: true, choosing: false, cozy: false, roomFrames: 0, tick: 1000 * ROOM_FRAME_TICKS, nowMs: NOON, roomDrawnAt: 0, roomAskedAt: null, roomHeld: { key: '', data }, roomSent: null, roomStep: 0, roomMom: null, roomSnack: null, roomSnackDue: false })
-  stepRoomTab(() => 0)
-  expect(S.roomMom.line).toBe('I baked cookies. Here, for you and {name}!')
-  expect(S.roomSnack).not.toBeNull()
-  for (let i = 0; i < 12; i++) {
+  return withS({ openTabs: new Set(['room']), desktopOn: true, choosing: false, cozy: false, roomFrames: 0, tick: 1000 * ROOM_FRAME_TICKS, nowMs: NOON, roomDrawnAt: 0, roomAskedAt: null, roomHeld: { key: '', data }, roomSent: null, roomStep: 0, roomMom: null, roomSnack: null, roomSnackDue: false }, () => {
+    stepRoomTab(() => 0)
+    expect(S.roomMom.line).toBe('I baked cookies. Here, for you and {name}!')
+    expect(S.roomSnack).not.toBeNull()
+    for (let i = 0; i < 12; i++) {
+      S.tick += ROOM_FRAME_TICKS
+      S.roomDrawnAt = S.tick
+      stepRoomTab(() => 0.99)
+    }
+    expect(S.roomSnack).toBeNull()
+    expect(S.roomSnackDue).toBe(true)
+    // Had today, Mom says another word
+    Object.assign(S, { roomMom: null, roomSnackDue: false, roomHeld: { key: '', data: { ...data, snackDay: '2026-12-01' } } })
     S.tick += ROOM_FRAME_TICKS
     S.roomDrawnAt = S.tick
-    stepRoomTab(() => 0.99)
-  }
-  expect(S.roomSnack).toBeNull()
-  expect(S.roomSnackDue).toBe(true)
-  // Had today, Mom says another word
-  Object.assign(S, { roomMom: null, roomSnackDue: false, roomHeld: { key: '', data: { ...data, snackDay: '2026-12-01' } } })
-  S.tick += ROOM_FRAME_TICKS
-  S.roomDrawnAt = S.tick
-  stepRoomTab(() => 0)
-  expect(S.roomMom.line).not.toBe('I baked cookies. Here, for you and {name}!')
-  expect(S.roomSnack).toBeNull()
+    stepRoomTab(() => 0)
+    expect(S.roomMom.line).not.toBe('I baked cookies. Here, for you and {name}!')
+    expect(S.roomSnack).toBeNull()
+  })
 })
 
 test('a click on your mon pets it, on the TV turns to another show, on the bookcase or the bush tells of them', async ($, on) => {
@@ -436,12 +446,17 @@ test('a click on your mon pets it, on the TV turns to another show, on the bookc
   await click('room-thing:mon')
   expect(Number(saved.pets ?? 0)).toBe(pets + 1)
   expect(textOf(await tab.drawn())).toContain('🐾 ')
+  // The show's line, the one over the word of the channel
+  const show = (text: string) => {
+    const lines = text.split('\n')
+    return lines[lines.findIndex((line) => line.includes('A click on the TV turns to another channel.')) - 1]
+  }
   await click('room-thing:tv')
-  const first = textOf(await tab.drawn())
-  expect(first).toContain('A click on the TV turns to another channel.')
+  const first = show(textOf(await tab.drawn()))
+  expect(first).toMatch(/[.!]$/)
   await click('room-thing:tv')
-  const second = textOf(await tab.drawn())
-  expect(second).toContain('A click on the TV turns to another channel.')
+  const second = show(textOf(await tab.drawn()))
+  expect(second).toMatch(/[.!]$/)
   expect(second).not.toBe(first)
   await click('room-thing:dexshelf')
   expect(textOf(await tab.drawn())).toContain('Your Pokédex: 5 of 151 kinds caught.')
@@ -506,3 +521,550 @@ test('a full bookcase says so', async ($, on) => {
   expect(textOf(await tab.drawn())).toContain('Your bookcase is full: no more books to come.')
 })
 
+// 0.95.2: your journey's things, the Egg, a friend's partner, the window alive, curtains, and quiet
+test("the picture: your journey's things, the rod by its tier, the Egg shaking once ready, a friend's partner, the sign, and the curtains", () => {
+  const decor = roomShows(roomDecor(FACTS), { favorite: null })
+  const back = (more: Record<string, any>) => roomPicture({ ...SCENE, decor, ...more }).back
+  const front = (more: Record<string, any>) => roomPicture({ ...SCENE, decor, ...more }).front
+  expect(back({ items: ['rod', 'bicycle', 'master'] })).not.toBe(back({ items: ['rod'] }))
+  expect(back({ items: ['rod'], rod: 'Super Rod' })).not.toBe(back({ items: ['rod'], rod: 'Old Rod' }))
+  expect(front({ egg: { ready: false } })).not.toBe(front({}))
+  // Ready, it shakes from frame to frame; not yet, it lies still
+  expect(front({ egg: { ready: true }, frame: 0 })).not.toBe(front({ egg: { ready: true }, frame: 3 }))
+  expect(front({ egg: { ready: false }, frame: 0, mon: null })).toBe(front({ egg: { ready: false }, frame: 1, mon: null }))
+  expect(front({ guest: { name: 'eevee', variant: 'default' } })).not.toBe(front({}))
+  expect(back({ quiet: true })).not.toBe(back({}))
+  expect(back({ curtains: true })).not.toBe(back({}))
+})
+
+test("the window alive: rain and snow falling frame by frame, gone behind the curtains, which dim the room; the low sun's rays at dawn and dusk", () => {
+  const decor = roomShows(roomDecor(FACTS), { favorite: null })
+  const scene = { ...SCENE, decor, mon: null }
+  const front = (more: Record<string, any>) => roomPicture({ ...scene, ...more }).front
+  // A step of the weather every third frame, on the frames the room is drawn anew anyway
+  expect(front({ rain: true, frame: 0 })).toBe(front({ rain: true, frame: 1 }))
+  expect(front({ rain: true, frame: 0 })).not.toBe(front({ rain: true, frame: 3 }))
+  // Two steps on, the sideways sway is back where it was, so only the fall tells them apart
+  expect(front({ season: 'winter', frame: 0 })).not.toBe(front({ season: 'winter', frame: 6 }))
+  expect(front({ season: 'winter', frame: 0 })).toBe(front({ season: 'winter', frame: 2 }))
+  expect(front({ rain: true, curtains: true })).toBe(front({ curtains: true }))
+  expect(front({ season: 'winter', curtains: true })).toBe(front({ curtains: true }))
+  const light = (more: Record<string, any>) => roomPicture({ ...scene, ...more }).light
+  expect(light({})).toBeNull()
+  expect(light({ curtains: true })).toContain('opacity="0.22"')
+  expect(light({ sky: 'dusk' })).toContain('<polygon')
+  expect(light({ sky: 'dawn' })).toContain('<polygon')
+  expect(light({ sky: 'dusk', rain: true })).not.toContain('<polygon')
+  expect(light({ sky: 'dusk', curtains: true })).not.toContain('<polygon')
+  expect(light({ sky: 'night' })).not.toContain('<polygon')
+})
+
+test("the new things take clicks: your journey's things, the Egg, a friend's partner, and the door", () => {
+  const decor = roomShows(roomDecor(FACTS), { favorite: null })
+  const things = (more: Record<string, any>) => roomSpots({ ...SCENE, decor, ...more }).map((spot) => spot.thing)
+  expect(things({})).toContain('door')
+  expect(things({})).not.toContain('egg')
+  expect(things({ items: ['rod', 'bicycle'] }).filter((thing) => thing === 'keyitems')).toHaveLength(2)
+  expect(things({ egg: { ready: false } })).toContain('egg')
+  expect(things({ guest: { name: 'eevee', variant: 'default' } })).toContain('guest')
+})
+
+test('do not disturb keeps Mom away, and your mon on the rug', () => {
+  const shows = roomShows(roomDecor(FACTS), { favorite: null })
+  const data = { decor: [], shows, trophies: TROPHIES, work: [], tv: 'tv', snackDay: null, quiet: true }
+  return withS({ openTabs: new Set(['room']), desktopOn: true, choosing: false, cozy: false, roomFrames: 0, tick: 1000 * ROOM_FRAME_TICKS, nowMs: NOON, roomDrawnAt: 0, roomAskedAt: null, roomHeld: { key: '', data }, roomSent: null, roomStep: 0, roomMom: null, roomSnack: null, roomSnackDue: false }, () => {
+    stepRoomTab(() => 0)
+    expect(S.roomMom).toBeNull()
+    expect(S.roomSnack).toBeNull()
+    for (let minute = 0; minute < 6; minute++) {
+      S.tick += 30 * ROOM_FRAME_TICKS
+      expect(roomScene({ ...data, books: [], bush: null }).mon.at).toBe('rug')
+    }
+  })
+})
+
+test('a click on the window draws the curtains and opens them, on the door hangs the sign and takes it down, saved for every session', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 3, showAll: false, mode: 'trainer' }, {}, { now: NOON })
+  const tab = await mount($, 'room', 'Your room', 80)
+  await tab.resize({ columns: 80, rows: 24, in: 'room-spots' })
+  const inside = (spot, x: number, y: number) => (x + 0.5) / 80 >= spot.left && (x + 0.5) / 80 <= spot.right && (y + 0.5) / 24 >= spot.top && (y + 0.5) / 24 <= spot.bottom
+  const click = async (press: string) => {
+    const now = (await clientIn(tab, 'room-spots')).props.spots
+    const at = now.findIndex((one) => one.press === press)
+    const cells = Array.from({ length: 80 * 24 }, (_, i) => [i % 80, Math.floor(i / 80)])
+    const [x, y] = cells.find(([cx, cy]) => inside(now[at], cx, cy) && !now.slice(0, at).some((one) => inside(one, cx, cy)))
+    for (const type of ['down', 'up']) await tab.pointer({ type, x, y, button: 'left', in: 'room-spots' })
+    await clock.advance(100)
+  }
+  await click('room-thing:window')
+  expect(saved.roomCurtains).toBe(true)
+  expect(textOf(await tab.drawn())).toContain('The curtains are drawn. A click opens them.')
+  await click('room-thing:window')
+  expect(saved.roomCurtains).toBe(false)
+  await click('room-thing:door')
+  expect(saved.roomQuiet).toBe(true)
+  expect(textOf(await tab.drawn())).toContain('Do not disturb: Mom and visitors stay away')
+  await click('room-thing:door')
+  expect(saved.roomQuiet).toBe(false)
+})
+
+test("the room's 📷 saves it as a page, its light too", async () => {
+  const files = new Map<string, string>()
+  const fake: any = {
+    clock: { now: async () => NOON },
+    env: { get: async (name: string) => (name === 'USERPROFILE' ? 'C:/home' : undefined) },
+    fs: { exists: async () => true, mkdir: async () => {}, write: async (path: string, text: string) => void files.set(path, text) },
+    process: { run: async () => ({ exitCode: 0 }), spawn: async () => ({ exitCode: 0 }) },
+    platform: { os: async () => 'windows' },
+  }
+  const was = S.roomSent
+  S.roomSent = null
+  expect((await roomPhoto(fake)).text).toBe('Open your room first.')
+  S.roomSent = { back: '<svg>back</svg>', front: '<svg>front</svg>', light: '<svg>light</svg>' }
+  await roomPhoto(fake)
+  const [page] = [...files.values()]
+  expect(page).toContain('<svg>back</svg>')
+  expect(page).toContain('<svg>front</svg>')
+  expect(page).toContain('<svg>light</svg>')
+  expect(page).toContain('🏠 Your room · ')
+  S.roomSent = was
+})
+
+test("the room's 📷 stands in the tab's bottom corner, as the Ranch's, its words over it while the pointer is", async ($, on) => {
+  await startedWith($, on, { trainerLevel: 3, showAll: false, mode: 'trainer' }, {}, { now: NOON })
+  const tab = await mount($, 'room', 'Your room', 80)
+  const tree = JSON.stringify(await tab.drawn())
+  expect(tree).toContain('"room-photo"')
+  // Last of the tab, under setting it up
+  expect(tree.lastIndexOf('room-photo')).toBeGreaterThan(tree.lastIndexOf('room-setup-fold'))
+  const was = S.roomTip
+  pointAtRoomTip('photo', true)
+  expect(S.roomTip).toBe('photo')
+  pointAtRoomTip('photo', false)
+  expect(S.roomTip).toBeNull()
+  S.roomTip = was
+})
+
+test("behind drawn curtains the window's sparks and the sill's gems are gone, the gems' clicks too; the bicycle takes clicks on itself alone", () => {
+  const decor = roomShows(roomDecor(FACTS), { favorite: null })
+  const legends = { ...TROPHIES, legends: [true, true, false, false, false] }
+  const back = (more: Record<string, any>) => roomPicture({ ...SCENE, decor, ...more }).back
+  expect(back({ event: 'New Year', curtains: true })).toBe(back({ curtains: true }))
+  expect(back({ event: "Programmers' Day", curtains: true })).toBe(back({ curtains: true }))
+  expect(back({ trophies: legends, curtains: true })).toBe(back({ curtains: true }))
+  expect(back({ trophies: legends })).not.toBe(back({}))
+  const things = (more: Record<string, any>) => roomSpots({ ...SCENE, decor, ...more }).map((spot) => spot.thing)
+  expect(things({ trophies: legends })).toContain('legends')
+  expect(things({ trophies: legends, curtains: true })).not.toContain('legends')
+  const bike = roomSpots({ ...SCENE, decor, items: ['bicycle'] }).find((spot) => spot.thing === 'keyitems')
+  const [x, y, w, h] = bike.box
+  // The bed's corner, left of the bike's wheels, is the bed's
+  expect(x <= 145 && x + w > 145 && y <= 55 && y + h > 55).toBe(false)
+})
+
+test('hanging the sign sends Mom back down at once, her snack with her, uneaten', () => {
+  const shows = roomShows(roomDecor(FACTS), { favorite: null })
+  const data = { decor: [], shows, trophies: TROPHIES, work: [], tv: 'tv', snackDay: null, quiet: true }
+  return withS({ openTabs: new Set(['room']), desktopOn: true, choosing: false, cozy: false, roomFrames: 0, tick: 1000 * ROOM_FRAME_TICKS, nowMs: NOON, roomDrawnAt: 0, roomAskedAt: null, roomHeld: { key: '', data }, roomSent: null, roomStep: 3, roomMom: { until: 20, line: 'x' }, roomSnack: { until: 15 }, roomSnackDue: false }, () => {
+    stepRoomTab(() => 0)
+    expect(S.roomMom).toBeNull()
+    expect(S.roomSnack).toBeNull()
+    expect(S.roomSnackDue).toBe(false)
+  })
+})
+
+test("the scene: a friend's partner visiting comes up, but not under the sign nor a buddy of yours; your journey's things as earned; the Egg's words", () => {
+  const shows = roomShows(roomDecor(FACTS), { favorite: null })
+  const data = { decor: [], shows, trophies: TROPHIES, work: [], tv: 'tv', books: [], bush: null, curtains: false, quiet: false }
+  const was = { visitor: S.visitor, gyms: S.gyms, egg: S.egg, nowMs: S.nowMs }
+  Object.assign(S, { nowMs: NOON, visitor: { name: 'Ash', mon: 'eevee', variant: 'default' }, gyms: {} })
+  expect(roomScene(data).guest).toEqual({ name: 'eevee', variant: 'default' })
+  expect(roomScene({ ...data, quiet: true }).guest).toBeNull()
+  S.visitor = { name: 'Ash', mon: 'eevee', variant: 'default', buddy: true }
+  expect(roomScene(data).guest).toBeNull()
+  expect(roomScene(data).items[0]).toBe('rod')
+  expect(detailLines(data, 'keyitems')[0]).toBe('· Old Rod')
+  S.gyms = { brock: {}, misty: {}, surge: {} }
+  expect(detailLines(data, 'keyitems')[0]).toBe('· Good Rod, with the third badge')
+  S.egg = { mon: 'pidgey', steps: 30, total: 100 }
+  expect(detailLines(data, 'egg')).toEqual(['30% of the way to hatching.'])
+  expect(roomScene(data).egg).toEqual({ ready: false })
+  S.egg = { mon: 'pidgey', steps: 100, total: 100 }
+  expect(detailLines(data, 'egg')).toEqual(['Ready to hatch!'])
+  expect(roomScene(data).egg).toEqual({ ready: true })
+  Object.assign(S, was)
+})
+
+// S as a test found it, put back once it's done, so no test leans on what another left
+async function withS(fields: Record<string, unknown>, body: () => unknown) {
+  const was = Object.fromEntries(Object.keys(fields).map((key) => [key, (S as Record<string, unknown>)[key]]))
+  Object.assign(S, fields)
+  try {
+    return await body()
+  } finally {
+    Object.assign(S, was)
+  }
+}
+// A save in a Map, with the clock, toasts, and the pane's opening counted
+function fakeSession() {
+  const store = new Map<string, unknown>()
+  const toasts: string[] = []
+  const opened: unknown[] = []
+  const $: any = {
+    store: { get: async (key: string) => store.get(key), set: async (key: string, value: unknown) => void store.set(key, value), delete: async (key: string) => void store.delete(key) },
+    session: { id: async () => 'me', surfaces: async () => ['desktop'] },
+    clock: { now: async () => NOON, after: () => {} },
+    ui: { toast: (text: string) => toasts.push(text), open: async (options: unknown) => (opened.push(options), { isPlaced: true }), invalidate: () => {}, close: async () => {}, panes: async () => [...S.openTabs].map((id) => ({ id })) },
+  }
+  return { $, store, toasts, opened }
+}
+const ROOM_S = { cozy: false, desktopOn: true, showAll: true, trainerLevel: 9, nowMs: NOON, tick: 1000, call: null, phoneOpen: false, roomDetail: null, roomTapped: true, calls: null }
+
+test("a click on Mom on the band calls her in a toast, the pane left closed; with the pane on, it's brought to the front for her call", async () => {
+  await withS({ ...ROOM_S, paneOn: false, paneShown: false }, async () => {
+    const { $, toasts, opened } = fakeSession()
+    await pressRoom($, 'room-go:call-mom')
+    expect(opened).toEqual([])
+    expect(S.call).toBeNull()
+    expect(toasts.some((line) => line.startsWith('📞 '))).toBe(true)
+  })
+  await withS({ ...ROOM_S, paneOn: true, paneShown: true }, async () => {
+    const { $, opened } = fakeSession()
+    await pressRoom($, 'room-go:call-mom')
+    expect(opened).toHaveLength(1)
+    expect(S.call).not.toBeNull()
+  })
+})
+
+test('a click on Mom while a call rings or is on the line leaves that call as it is', async () => {
+  const ringing = { who: 'mom', ring: { birthday: true }, says: 'Happy birthday!' }
+  await withS({ ...ROOM_S, paneOn: true, paneShown: true, call: ringing }, async () => {
+    const { $, toasts, opened } = fakeSession()
+    await pressRoom($, 'room-go:call-mom')
+    expect(S.call).toBe(ringing)
+    expect(opened).toHaveLength(1)
+    expect(toasts.at(-1)).toBe('Mom is calling you right now: answer with the 📞 first.')
+  })
+  const talking = { who: 'oak', ring: null, says: 'Hello!' }
+  await withS({ ...ROOM_S, paneOn: true, paneShown: true, call: talking }, async () => {
+    const { $, toasts, opened } = fakeSession()
+    await pressRoom($, 'room-go:call-mom')
+    expect(S.call).toBe(talking)
+    expect(opened).toHaveLength(1)
+    expect(toasts).toEqual([])
+  })
+})
+
+test("your own team's visit to the scene isn't a friend's partner in your room; a guest's or the party's section goes once they do", async () => {
+  const shows = roomShows(roomDecor(FACTS), { favorite: null })
+  const data = { decor: [], shows, trophies: TROPHIES, work: [], tv: 'tv', books: [], bush: null, curtains: false, quiet: false }
+  await withS({ nowMs: NOON, gyms: {}, egg: null, visitor: { mon: 'bulbasaur', variant: 'default', team: true } }, () => {
+    expect(roomScene(data).guest).toBeNull()
+    expect(detailLines(data, 'guest')).toEqual([])
+    S.visitor = { name: 'Ash', mon: 'eevee', variant: 'default' }
+    expect(detailLines(data, 'guest')).toEqual(["Ash's Eevee came to say hi!"])
+    S.visitor = null
+    expect(detailLines(data, 'guest')).toEqual([])
+    expect(detailLines(data, 'egg')).toEqual([])
+  })
+  // The party all out, none rests
+  await withS({ partyPicks: [], crew: [] }, () => expect(detailLines(data, 'rest')).toEqual([]))
+})
+
+test('your mon, your party resting, and a guest lie one over another by depth, the nearest taking the click', () => {
+  const decor = roomShows(roomDecor(FACTS), { favorite: null })
+  const order = (more: Record<string, any>) => roomSpots({ ...SCENE, decor, ...more }).map((spot) => spot.thing).filter((thing) => ['mon', 'rest', 'guest'].includes(thing))
+  const guest = { name: 'eevee', variant: 'default' }
+  // By the TV your mon stands nearer than the guest; on the rug, behind it
+  expect(order({ guest, mon: { ...SCENE.mon, at: 'watch' } })).toEqual(['mon', 'guest'])
+  expect(order({ guest, mon: { ...SCENE.mon, at: 'rug' } })).toEqual(['guest', 'mon'])
+  // While you sleep your party rests on the rug, before your mon asleep on the bed
+  const resting = [{ name: 'charmander', variant: 'default' }]
+  expect(order({ resting, asleep: true, mon: { ...SCENE.mon, at: 'bed', asleep: true } })).toEqual(['rest', 'mon'])
+})
+
+test("your party sleeps on the rug at night whether or not you've made your look", () => {
+  const decor = roomShows(roomDecor(FACTS), { favorite: null })
+  const resting = [{ name: 'charmander', variant: 'default' }]
+  const restBox = (more: Record<string, any>) => roomSpots({ ...SCENE, decor, resting, ...more }).find((spot) => spot.thing === 'rest').box
+  expect(restBox({ trainer: null, asleep: true })).toEqual(restBox({ asleep: true, trainer: { look: DEFAULT_LOOK, at: 'bed' } }))
+  expect(restBox({ trainer: null, asleep: true })).not.toEqual(restBox({ trainer: null, asleep: false }))
+})
+
+test("the desk's things stand apart: the Egg under it, the birthday's cake and the pączki clear of the night lamp; the gems clear of the TV; the bookcase's things on it", () => {
+  const decor = roomShows(roomDecor(FACTS), { favorite: null })
+  const meets = ([ax, ay, aw, ah]: number[], [bx, by, bw, bh]: number[]) => ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah
+  const LAMP_BOX = [108, 40, 8, 6]
+  for (const event of ['Birthday', 'Fat Thursday']) {
+    const spots = roomSpots({ ...SCENE, decor, event, egg: { ready: false } })
+    const egg = spots.find((spot) => spot.thing === 'egg').box
+    const prop = spots.find((spot) => spot.thing === 'event').box
+    expect(meets(egg, prop)).toBe(false)
+    expect(meets(egg, LAMP_BOX)).toBe(false)
+    expect(meets(prop, LAMP_BOX)).toBe(false)
+  }
+  const spots = roomSpots({ ...SCENE, decor, trophies: { ...TROPHIES, legends: [true, true, true, true, true] }, items: ['rod', 'scope', 'radar', 'master', 'oval'] })
+  const box = (thing: string) => spots.find((spot) => spot.thing === thing).box
+  expect(box('legends')[1] + box('legends')[3]).toBeLessThanOrEqual(box('tv')[1])
+  const shelfTop = box('dexshelf')[1]
+  const onShelf = spots.filter((spot) => spot.thing === 'keyitems' && spot.box[0] < 45)
+  expect(onShelf).toHaveLength(4)
+  for (const item of onShelf) expect(item.box[1] + item.box[3]).toBe(shelfTop)
+})
+
+test('in Polish the walls are named as walls, and a leader by who leads', async () => {
+  await withS({ language: 'pl', look: null }, () => {
+    expect(roomLooks(roomDecor(FACTS), 'wall').map(([, words]) => words)).toEqual(['Błękit', 'Mięta', 'Brzoskwinia', 'Lila', 'Krem'])
+    expect(t('Mint')).toBe('Miętowy')
+    expect(t('Leader {leader}', { leader: 'Misty' })).toBe('Liderka Misty')
+    expect(t('Leader {leader}', { leader: 'Brock' })).toBe('Lider Brock')
+  })
+})
+
+test("Mom's bedding and looks say where to pick them on the desktop, and not in a terminal, which has no Set up", async () => {
+  await withS({ desktopOn: true }, () => {
+    expect(roomNewsOf('room:bedding-fire').says).toBe('Half of all Fire kinds caught! I sewed you bedding in their colors. Pick it in Set up your room.')
+    expect(roomNewsOf('room:looks:wall-dots,floor-tatami').says).toBe("You've told me so much about your journey that your room has new looks: Starry wallpaper and Tatami. Pick them in Set up your room!")
+    // A plush is put up by itself
+    expect(roomNewsOf('room:plush-pikachu').says).not.toContain('Set up')
+  })
+  await withS({ desktopOn: false, terminalOn: true }, () => {
+    expect(roomNewsOf('room:bedding-fire').says).toBe('Half of all Fire kinds caught! I sewed you bedding in their colors.')
+    expect(roomNewsOf('room:looks:wall-dots').says).not.toContain('Set up')
+  })
+})
+
+test("in Cozy mode, which sets the Party aside, Professor Oak's word of the first subagent leaves the Party out", async () => {
+  await withS({ cozy: false, showAll: true }, () => {
+    expect(loreOf('party-ball').show).toEqual({ key: 'open-party', label: '👥 Open the Party' })
+    expect(loreOf('party-ball').says).toContain('The Party tab picks who comes.')
+    S.cozy = true
+    expect(loreOf('party-ball').show).toBeNull()
+    expect(loreOf('party-ball').says).not.toContain('Party')
+    expect(loreOf('party-ball').says).toContain('On a narrow pane it waits in its ball.')
+  })
+})
+
+test("pointing at the room's 📷 draws it again without reading the save again", async () => {
+  const data = { held: true }
+  await withS({ roomTip: null, paneVersion: 1, tabDraws: new Map([['room', 5]]), roomFrames: 2, tabsDirty: new Set(), roomHeld: { key: '1 3', data } }, async () => {
+    pointAtRoomTip('photo', true)
+    expect(S.tabsDirty.has('room')).toBe(true)
+    const unread: any = { store: { get: async () => { throw new Error('read') } }, clock: { now: async () => NOON } }
+    expect(await roomDataHeld(unread)).toBe(data)
+  })
+})
+
+test('the bush and the cup turn on and off in Set up your room, saved as such', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 20, mode: 'trainer', roomSetupOpen: true, tower: { best: 7 } }, {}, { now: NOON })
+  const tab = await mount($, 'room', 'Your room', 80)
+  await clock.advance(100)
+  for (const [part, row] of [['plant', 'Berry bush'], ['cup', 'Battle Tower cup']]) {
+    const keys = JSON.stringify(await clientIn(tab, 'room-set-' + row))
+    expect(keys).toContain('"room-set:' + part + ':on"')
+    expect(keys).toContain('"room-set:' + part + ':off"')
+    await tab.press({ key: 'room-set:' + part + ':off', in: 'room-set-' + row })
+    expect(saved.roomSetup[part]).toBe(false)
+    await tab.press({ key: 'room-set:' + part + ':on', in: 'room-set-' + row })
+    expect(saved.roomSetup[part]).toBe(true)
+    await clock.advance(100)
+  }
+})
+
+test("your party resting: two at most, none out for a subagent; Mom goes back down once her time at the door is up", async () => {
+  const shows = roomShows(roomDecor(FACTS), { favorite: null })
+  const data = { decor: [], shows, trophies: TROPHIES, work: [], tv: 'tv', books: [], bush: null, curtains: false, quiet: false, snackDay: '2026-12-01' }
+  const box = { xp: 1000, food: { value: 90, at: 0 }, happiness: { value: 50, at: 0 } }
+  const stats = { pikachu: box, charmander: box, squirtle: box, bulbasaur: box, eevee: box }
+  await withS({ nowMs: NOON, mon: 'pikachu', stats, buddies: [], partyAgents: {}, partyPicks: ['charmander', 'squirtle', 'bulbasaur', 'eevee'], crew: [{ mon: 'squirtle' }] }, () => {
+    expect(roomScene(data).resting.map((one) => one.name)).toEqual(['charmander', 'bulbasaur'])
+  })
+  await withS({ openTabs: new Set(['room']), desktopOn: true, choosing: false, cozy: false, nowMs: NOON, tick: 1000 * ROOM_FRAME_TICKS, roomDrawnAt: 0, roomAskedAt: null, roomHeld: { key: '', data }, roomSent: null, roomStep: 0, roomMom: { until: 2, line: 'x' }, roomSnack: null, roomSnackDue: false, roomFrames: 0 }, () => {
+    stepRoomTab(() => 0.99)
+    expect(S.roomMom).not.toBeNull()
+    S.tick += ROOM_FRAME_TICKS
+    stepRoomTab(() => 0.99)
+    expect(S.roomMom).toBeNull()
+  })
+})
+
+// A front layer as its pixels' colors, row by row, as stampsSvg drew it
+function pixelsOf(svg: string) {
+  const grid: (string | null)[] = new Array(ROOM_SIZE[0] * ROOM_SIZE[1]).fill(null)
+  for (const [, fill, d] of svg.matchAll(/<path fill="([^"]+)" d="([^"]+)"\/>/g))
+    for (const [, left, top, width, height] of d.matchAll(/M(\d+) (\d+)h(\d+)v(\d+)/g))
+      for (let y = +top; y < +top + +height; y++) for (let x = +left; x < +left + +width; x++) grid[y * ROOM_SIZE[0] + x] = fill
+  return grid
+}
+// What adding top to the scene draws lies over what adding under draws, wherever both show, and a
+// click there takes the thing named: how many such pixels there are
+function liesOver(scene: Record<string, any>, top: Record<string, any>, under: Record<string, any>, thing: string) {
+  const front = (more: Record<string, any>) => pixelsOf(roomPicture({ ...scene, ...more }).front)
+  const [bare, alone, below, both] = [front({}), front(top), front(under), front({ ...top, ...under })]
+  const spots = roomSpots({ ...scene, ...top, ...under })
+  let shared = 0
+  for (let i = 0; i < bare.length; i++) {
+    if (alone[i] === bare[i] || below[i] === bare[i]) continue
+    shared++
+    expect(both[i]).toBe(alone[i])
+    const [x, y] = [i % ROOM_SIZE[0], Math.floor(i / ROOM_SIZE[0])]
+    expect(spots.find(({ box: [bx, by, bw, bh] }) => x >= bx && x < bx + bw && y >= by && y < by + bh)?.thing).toBe(thing)
+  }
+  return shared
+}
+
+test('who is in the room lies over what is behind them and takes its clicks: your mon over the Egg and over you, the nearest mon over the farther', () => {
+  const decor = roomShows(roomDecor(FACTS), { favorite: null })
+  const base = { ...SCENE, decor, mon: null, trainer: null }
+  // Your mon at Mom's snack, in front of the Egg under the desk
+  expect(liesOver(base, { mon: { ...SCENE.mon, name: 'charizard', at: 'snack' } }, { egg: { ready: false } }, 'mon')).toBeGreaterThan(0)
+  // By the TV, in front of you
+  expect(liesOver(base, { mon: { ...SCENE.mon, name: 'arcanine', at: 'watch' } }, { trainer: { look: DEFAULT_LOOK, at: 'tv' } }, 'mon')).toBeGreaterThan(0)
+  // Nearer than your party resting on the rug at night
+  const night = { ...base, asleep: true }
+  expect(liesOver(night, { mon: { ...SCENE.mon, name: 'charizard', at: 'watch' } }, { resting: [{ name: 'snorlax', variant: 'default' }] }, 'mon')).toBeGreaterThan(0)
+})
+
+test("the guest keeps clear of your party on the rug, you at the desk clear of the birthday's cake and the pączki, and Dyngus Day's puddle takes a click", () => {
+  const decor = roomShows(roomDecor(FACTS), { favorite: null })
+  const meets = ([ax, ay, aw, ah]: number[], [bx, by, bw, bh]: number[]) => ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah
+  const resting = [{ name: 'snorlax', variant: 'default' }, { name: 'snorlax', variant: 'default' }]
+  const night = roomSpots({ ...SCENE, decor, asleep: true, resting, guest: { name: 'snorlax', variant: 'default' } })
+  const guest = night.find((spot) => spot.thing === 'guest').box
+  expect(night.filter((spot) => spot.thing === 'rest')).toHaveLength(2)
+  for (const rest of night.filter((spot) => spot.thing === 'rest')) expect(meets(guest, rest.box)).toBe(false)
+  for (const event of ['Birthday', 'Fat Thursday']) {
+    const spots = roomSpots({ ...SCENE, decor, event, trainer: { look: DEFAULT_LOOK, at: 'desk' } })
+    expect(meets(spots.find((spot) => spot.thing === 'trainer').box, spots.find((spot) => spot.thing === 'event').box)).toBe(false)
+  }
+  const puddle = EVENT_PROPS['Dyngus Day'].under.at
+  expect(roomSpots({ ...SCENE, decor, event: 'Dyngus Day' }).find(({ box: [x, y, w, h] }) => puddle[0] >= x && puddle[0] < x + w && puddle[1] >= y && puddle[1] < y + h)?.thing).toBe('event')
+})
+
+test("rain and snow keep off the sill's gems; you at the PC, a ready Egg, and the Zs change the picture only on the weather's steps", () => {
+  const decor = roomShows(roomDecor(FACTS), { favorite: null })
+  const trophies = { ...TROPHIES, legends: [true, true, true, true, true] }
+  const scene = { ...SCENE, decor, trophies }
+  const [gx, gy, gw, gh] = roomSpots(scene).find((spot) => spot.thing === 'legends').box
+  const gems = (svg: string) => {
+    const grid = pixelsOf(svg)
+    return Array.from({ length: gh }, (_, y) => grid.slice((gy + y) * ROOM_SIZE[0] + gx, (gy + y) * ROOM_SIZE[0] + gx + gw).join()).join('|')
+  }
+  for (let frame = 0; frame < 24; frame++) {
+    const dry = gems(roomPicture({ ...scene, frame, season: 'summer' }).front)
+    expect(gems(roomPicture({ ...scene, frame, rain: true }).front)).toBe(dry)
+    expect(gems(roomPicture({ ...scene, frame, season: 'winter' }).front)).toBe(dry)
+  }
+  // You at the desk while Claude works, the Egg ready, your mon asleep on the bed: no hop, no weather
+  const busy = { ...scene, season: 'summer', trainer: { look: DEFAULT_LOOK, at: 'desk' }, egg: { ready: true }, mon: { ...SCENE.mon, at: 'bed', asleep: true } }
+  const changed = Array.from({ length: 24 }, (_, frame) => frame).filter((frame) => frame > 0 && roomPicture({ ...busy, frame }).front !== roomPicture({ ...busy, frame: frame - 1 }).front)
+  expect(changed.length).toBeGreaterThan(0)
+  expect(changed.every((frame) => frame % 3 === 0)).toBe(true)
+})
+
+test("a click on Mom with a call on the line but the pane closed by hand calls her in a toast, the pane left closed", async () => {
+  const talking = { who: 'oak', ring: null, says: 'Hello!' }
+  await withS({ ...ROOM_S, paneOn: false, paneShown: false, call: talking }, async () => {
+    const { $, toasts, opened } = fakeSession()
+    await pressRoom($, 'room-go:call-mom')
+    expect(opened).toEqual([])
+    expect(S.call).toBeNull()
+    expect(toasts.some((line) => line.startsWith('📞 '))).toBe(true)
+  })
+})
+
+test("a thing's section gone with the thing is closed, so the next of it opens at the first click; a press draws the room alone", async () => {
+  const { $ } = fakeSession()
+  const elements: any = new Proxy({}, { get: () => (props: unknown) => props })
+  await withS({ ...ROOM_S, roomDetail: 'egg', egg: null, tabsDirty: new Set(), tabDraws: new Map(), gyms: {} }, async () => {
+    const data = await roomData($)
+    roomScreen(elements, data, 80)
+    expect(S.roomDetail).toBeNull()
+    S.egg = { steps: 10, total: 100 }
+    await pressRoom($, 'room-thing:egg')
+    expect(S.roomDetail).toBe('egg')
+    roomScreen(elements, data, 80)
+    expect(S.roomDetail).toBe('egg')
+    // The room's tab alone, the pane and the band left as they are
+    expect(S.tabsDirty.has('room')).toBe(true)
+    expect(S.tabsDirty.has('main')).toBe(false)
+  })
+})
+
+test("what a press here saved isn't drawn again as the refresh finds it; another session's write, or your week moving on, is", async () => {
+  const { $, store } = fakeSession()
+  await withS({ ...ROOM_S, openTabs: new Set(['room']), tabsDirty: new Set(), tabDraws: new Map() }, async () => {
+    await refreshTabs($)
+    await refreshTabs($)
+    S.tabsDirty.clear()
+    await setDrawn($, 'roomCurtains', true)
+    await refreshTabs($)
+    expect(S.tabsDirty.has('room')).toBe(false)
+    store.set('roomCurtains', false)
+    await refreshTabs($)
+    expect(S.tabsDirty.has('room')).toBe(true)
+    S.tabsDirty.clear()
+    // Another session putting back what this one wrote earlier
+    store.set('roomCurtains', true)
+    await refreshTabs($)
+    expect(S.tabsDirty.has('room')).toBe(true)
+    S.tabsDirty.clear()
+    store.set('day', { day: dayKey(NOON), turns: 1 })
+    await refreshTabs($)
+    expect(S.tabsDirty.has('room')).toBe(true)
+  })
+})
+
+test('a bush grown by another session draws the tabs, the room among them, though this one has no water to save', async () => {
+  const { $, store } = fakeSession()
+  const plots = (water: number) => ({ plots: [0, 1, 2].map(() => ({ berry: 'oran', water })) })
+  await withS({ ...ROOM_S, trainerLevel: 99, garden: plots(0), gardenWater: 0, autoGarden: false, paneVersion: 1 }, async () => {
+    store.set('garden', plots(0))
+    await tendGarden($)
+    expect(S.paneVersion).toBe(1)
+    store.set('garden', plots(1000))
+    await tendGarden($)
+    expect(S.paneVersion).toBe(2)
+  })
+})
+
+test("Mom's cookies eaten are kept in the room's held data, so she doesn't bring them again while the tab is out of sight", async () => {
+  const { $ } = fakeSession()
+  await withS({ ...ROOM_S, roomHeld: { key: 'held', data: { snackDay: null } }, owed: [], mon: 'pikachu', roomSnackDue: true }, async () => {
+    await eatRoomSnack($)
+    expect(S.roomHeld.data.snackDay).toBe(dayKey(NOON))
+  })
+})
+
+test("Mom's news of many things and of one look names Set up on the desktop alone, and her journal's word as a terminal has it", async () => {
+  await withS({ desktopOn: true, terminalOn: false, wordsFor: null }, () => {
+    expect(roomNewsOf('room:many:wall-dots,wall-stripes,floor-dark,floor-light').says).toContain('set it up as you like')
+    expect(wordsFor('terminal', () => roomNewsOf('room:many:wall-dots,wall-stripes,floor-dark,floor-light').says)).not.toContain('set it up')
+    expect(wordsFor('terminal', () => roomNewsOf('room:bedding-fire').says)).not.toContain('Set up')
+    expect(roomNewsOf('room:looks:wall-dots').says).toBe("You've told me so much about your journey that your room has a new look: Starry wallpaper. Pick it in Set up your room!")
+  })
+})
+
+test('the room frame unchanged sends nothing, and the curtains and the sign come from the save into the picture', async () => {
+  const shows = roomShows(roomDecor(FACTS), { favorite: null })
+  const data = { decor: [], shows, trophies: TROPHIES, work: [], tv: 'tv', books: [], bush: null, curtains: true, quiet: true, snackDay: dayKey(NOON) }
+  await withS({ ...ROOM_S, nowMs: NOON, gyms: {}, egg: null, visitor: null, openTabs: new Set(['room']), choosing: false, roomHeld: { key: 'held', data }, roomSent: null, roomFrames: 0, roomDrawnAt: null, roomAskedAt: null, roomMom: null, roomSnack: null, tick: 10 * ROOM_FRAME_TICKS, tabsDirty: new Set(), tabDraws: new Map() }, () => {
+    expect(roomScene(data)).toMatchObject({ curtains: true, quiet: true })
+    stepRoomTab(() => 1)
+    expect(S.roomFrames).toBe(1)
+    S.roomDrawnAt = S.tick
+    stepRoomTab(() => 1)
+    expect(S.roomFrames).toBe(1)
+  })
+})
+
+test("Mom's news in the journal, read on both surfaces, names no button of the desktop's, though a desktop session told it", async () => {
+  const { $, store } = fakeSession()
+  await withS({ ...ROOM_S, terminalOn: false, wordsFor: null, oakNews: [], journal: [] }, async () => {
+    await addNews($, 'room:looks:wall-dots')
+    await new Promise((done) => setTimeout(done, 50))
+    const told = JSON.stringify(store.get('journal') ?? [])
+    expect(told).toContain('a new look: Starry wallpaper.')
+    expect(told).not.toContain('Set up')
+  })
+})

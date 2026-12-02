@@ -377,7 +377,8 @@ const TAB_KEYS = {
   [BOX_PANE_ID]: ['stats', 'dex', 'released', 'tradesOut', 'quests', 'buddies', 'partyPicks', 'favorite', 'bag'],
   [PARTY_PANE_ID]: ['stats', 'partyPicks', 'partyAgents', 'buddies', 'bag', 'buddyBonds'],
   [BAG_PANE_ID]: ['bag', 'stats', 'quests'],
-  // The garden is written as each call waters it, too often to draw the tabs again for
+  // The garden is written as each call waters it, too often to draw the tabs again for: a plot
+  // that looks different draws every tab, the room's bush too
   [GARDEN_PANE_ID]: ['bag'],
   [GYMS_PANE_ID]: ['gyms', 'league', 'stats', 'bag', 'dex', 'partyPicks'],
   [JOURNAL_PANE_ID]: ['journal', 'oakNotes'],
@@ -386,7 +387,7 @@ const TAB_KEYS = {
   [FRIENDS_PANE_ID]: ['friends', 'giftCode', 'bonds', 'redeemed', 'trainer', 'favorite', 'stats', 'dex', 'gyms', 'trainerLevel'],
   [LAB_PANE_ID]: ['oakNotes', 'dex', 'research', 'dexRated', 'quizShelf', 'oakQuiz', 'typeQuizShelf', 'specimens', 'specimen', 'incubator', 'stats', 'evolved', 'ranchPals'],
   [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex', 'legendTrail'],
-  [ROOM_PANE_ID]: ['dex', 'gyms', 'league', 'tower', 'tour', 'streak', 'favorite', 'trainerLook', 'trainerLevel', 'roomSetup', 'roomSetupOpen', 'roomTapped', 'roomSnack', 'garden', 'workDays', 'trophies', 'rematches', 'story'],
+  [ROOM_PANE_ID]: ['dex', 'gyms', 'league', 'tower', 'tour', 'streak', 'favorite', 'trainerLook', 'trainerLevel', 'roomSetup', 'roomSetupOpen', 'roomTapped', 'roomSnack', 'roomCurtains', 'roomQuiet', 'workDays', 'day', 'trophies', 'rematches', 'story'],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],
   // The creator's presses draw it again
@@ -407,6 +408,12 @@ let minuteSeen = null
 let turnsSeen = null
 // Each open tab's keys as last read, and the settings and the tabs open
 const tabsSeen = new Map()
+// The keys a press here wrote, its tab drawn for them already, as written since the last refresh
+const wroteHere = new Map()
+export async function setDrawn($, key, value) {
+  await $.store.set(key, value)
+  wroteHere.set(key, JSON.stringify(value))
+}
 let sharedSeen = null
 export async function refreshTabs($) {
   // The tabs open now, as the engine keeps them, should the desktop have gone and come back
@@ -431,10 +438,12 @@ export async function refreshTabs($) {
   const changed = []
   for (const id of S.openTabs) {
     if (!TAB_KEYS[id]) continue
-    const seen = TAB_KEYS[id].map((key) => valueOf.get(key)).join('|')
-    if (tabsSeen.has(id) && tabsSeen.get(id) !== seen) changed.push(id)
+    const seen = TAB_KEYS[id].map((key) => valueOf.get(key))
+    const before = tabsSeen.get(id)
+    if (before && seen.some((value, i) => value !== before[i] && value !== wroteHere.get(TAB_KEYS[id][i]))) changed.push(id)
     tabsSeen.set(id, seen)
   }
+  wroteHere.clear()
   // A party mon's HP, the mon on show's, or a buddy's comes back with time, so the Party tab
   // draws again as one's whole HP moves
   const hp = [S.mon, ...partyList(), ...S.buddies.map((b) => b.name)].map((name) => (S.stats[name] ? Math.floor(hpOf(name)) : null)).join()

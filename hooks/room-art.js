@@ -16,7 +16,7 @@ import { BIG_TRAINER_SIZE, shade, TYPE_COLORS, trainerStamps } from './trainer-a
 import { BADGE, BADGE_INKS, block, CUP, FLOOR_INKS, kept, lift, lightSvg, MONITOR, ROOM_INKS, ROOM_SIZE, roomRows, shrunk, WALL_INKS, WINDOW_SIZE, windowInks, windowRows, zsOver } from './rooms.js'
 
 const [W, H] = ROOM_SIZE
-const INKS = { ...ROOM_INKS, x: 0xf0f0f0, X: 0xd8d8e0, Q: 0xc84040, q: 0xa03030, u: 0x3a6aa0, Y: 0xf0d060, E: 0xf4a0c8, O: 0xe8802a, j: 0x7a3a12 }
+const INKS = { ...ROOM_INKS, x: 0xf0f0f0, X: 0xd8d8e0, Q: 0xc84040, q: 0xa03030, u: 0x3a6aa0, Y: 0xf0d060, E: 0xf4a0c8, O: 0xe8802a, j: 0x7a3a12, A: 0xe0c4a8, D: 0xc4a484, H: 0x8a3ab8, I: 0xf06898, s: 0xd8c890 }
 
 // The furniture
 const DOOR = ['B'.repeat(24), ...block(22, 36, 'd').map((row) => 'B' + row + 'B')]
@@ -90,22 +90,86 @@ export const EVENT_PROPS = {
   Halloween: { at: [128, 86], rows: PUMPKIN, more: [[138, 87]] },
   "Valentine's Day": { at: [44, 0], rows: HEART, more: [[52, 1], [60, 0]] },
   'Pokémon Day': { at: [84, 30], rows: BALLOON },
-  'Fat Thursday': { at: [110, 43], rows: PLATE },
+  'Fat Thursday': { at: [90, 43], rows: PLATE },
   'Dyngus Day': { at: [136, 82], rows: BUCKET, under: { at: [133, 89], rows: PUDDLE } },
   "Children's Day": { at: [100, 88], rows: BLOCKS },
-  Birthday: { at: [110, 41], rows: CAKE },
+  Birthday: { at: [90, 41], rows: CAKE },
 }
-const eventStamps = (event) => {
-  const sparks = (SPARKS[event] ?? []).flatMap((ink, i) => SPARK_AT.filter((_, k) => k % SPARKS[event].length === i).map(([x, y]) => stamp(WINDOW_AT[0] + x, WINDOW_AT[1] + y, ['.' + ink + '.', ink + ink + ink, '.' + ink + '.'], INKS)))
+const eventStamps = (event, curtains) => {
+  const sparks = (curtains ? [] : (SPARKS[event] ?? [])).flatMap((ink, i) => SPARK_AT.filter((_, k) => k % SPARKS[event].length === i).map(([x, y]) => stamp(WINDOW_AT[0] + x, WINDOW_AT[1] + y, ['.' + ink + '.', ink + ink + ink, '.' + ink + '.'], INKS)))
   const prop = EVENT_PROPS[event]
   if (!prop) return sparks
   return [...sparks, ...[prop.at, ...(prop.more ?? [])].map((at) => stamp(...at, prop.rows, INKS)), ...(prop.under ? [stamp(...prop.under.at, prop.under.rows, INKS)] : [])]
 }
-// The season in the window: snowflakes in winter, blossoms in spring, falling leaves in autumn,
-// none in summer, nor while it rains
+// The season in the window, drifting down two or three pixels a step: snowflakes in winter, blossoms
+// in spring, falling leaves in autumn, none in summer, nor while it rains; the rain falling three or
+// four pixels a step. A step is every WEATHER_FRAMES frames, on the frames a hop draws the room anew
+// anyway, your mon's or your party's resting, as each change sends the whole tab again. Kept off the window's bars, and gone behind drawn curtains
+const WEATHER_FRAMES = 3
+const weatherStep = (frame) => Math.floor(frame / WEATHER_FRAMES)
 const SEASON_SPECKS = { winter: ['1', '1'], spring: ['E', '1'], autumn: ['O', 'r'] }
 const SPECK_AT = [[4, 3], [11, 7], [19, 4], [24, 8], [6, 14], [16, 13], [22, 17], [9, 19], [2, 8], [18, 9]]
-const seasonStamps = (season, rain) => (rain || !SEASON_SPECKS[season] ? [] : SPECK_AT.map(([x, y], i) => stamp(WINDOW_AT[0] + x, WINDOW_AT[1] + y, [SEASON_SPECKS[season][i % 2]], INKS)))
+// The pane over the sill: the gems' row and below kept clear of the weather
+const GEM_ROW = WINDOW_SIZE[1] - 2
+const PANE_ROWS = GEM_ROW - 1
+// The rain's lines repeat every 7 rows: it falls four of their spans in LOOKS_EVERY frames
+const RAIN_SPAN = 28
+const onBar = (x, y) => x === 0 || y === 0 || x === WINDOW_SIZE[0] - 1 || y === WINDOW_SIZE[1] - 1 || x === WINDOW_SIZE[0] / 2 || y === WINDOW_SIZE[1] / 2
+function weatherStamps({ season, rain, curtains }, frame) {
+  if (curtains) return []
+  const turn = weatherStep(frame % LOOKS_EVERY)
+  // How far it has fallen by this step, whole spans over the steps LOOKS_EVERY holds, so the last
+  // step leads on to the first
+  const fallen = (span) => Math.floor((turn * span) / (LOOKS_EVERY / WEATHER_FRAMES))
+  if (rain) {
+    const rows = Array.from({ length: WINDOW_SIZE[1] }, (_, y) => Array.from({ length: WINDOW_SIZE[0] }, (_, x) => (!onBar(x, y) && y <= PANE_ROWS && (x + (y - fallen(RAIN_SPAN)) * 2) % 7 === 0 ? 'V' : '.')).join(''))
+    return [stamp(...WINDOW_AT, rows, INKS)]
+  }
+  if (!SEASON_SPECKS[season]) return []
+  return SPECK_AT.flatMap(([x, y], i) => {
+    const down = 1 + ((y - 1 + fallen(PANE_ROWS)) % PANE_ROWS)
+    const across = x + ((turn + i) % 2)
+    return onBar(across, down) ? [] : [stamp(WINDOW_AT[0] + across, WINDOW_AT[1] + down, [SEASON_SPECKS[season][i % 2]], INKS)]
+  })
+}
+// The curtains: gathered at the window's sides, or drawn over it
+const CURTAIN_OPEN = block(3, WINDOW_SIZE[1] + 2, 'A').map((row, y) => (y % 3 === 1 ? 'ADA' : row))
+const CURTAIN_DRAWN = Array.from({ length: WINDOW_SIZE[1] + 2 }, () => Array.from({ length: WINDOW_SIZE[0] + 2 }, (_, x) => (x % 4 === 1 ? 'D' : 'A')).join(''))
+const curtainStamps = (drawn) => (drawn ? [stamp(WINDOW_AT[0] - 1, WINDOW_AT[1] - 1, CURTAIN_DRAWN, INKS)] : [stamp(WINDOW_AT[0] - 2, WINDOW_AT[1] - 1, CURTAIN_OPEN, INKS), stamp(WINDOW_AT[0] + WINDOW_SIZE[0] - 1, WINDOW_AT[1] - 1, CURTAIN_OPEN, INKS)])
+// Do not disturb: a sign hung on the door's knob
+const SIGN = ['..K..', '.K.K.', 'xxxxx', 'xRRRx', 'xxxxx']
+const SIGN_AT = [29, 16]
+// The things of your journey about the room: the Bicycle by the bed, the rod, the S.S. Ticket and
+// the Safari Pass by the wardrobe, the Secret Key on the door, and on the bookcase the
+// Silph Scope, the Legend Radar, a Master Ball, and the Oval Charm
+// The Bicycle leaning along the right wall, seen from an angle, its far wheel the smaller
+const BICYCLE = ['..K..........', '.KKKKK.K.KK..', '.K.KR...K....', 'K...RRR.K....', 'K..RR..RK....', 'K.R.R...K....', 'K.X.R...R....', 'K..RKR.RR....', 'K..RKRR.RKK..', 'K...RRR.RKKK.', '.K.KRRR.R..K.', '.KKK.R.KKR.KK', '..K....K.R..K', '.......K.R..K', '.......K.R..K', '.......K.X..K', '.......K....K', '.......K....K', '.......K....K', '.......KK..KK', '........K..K.', '........KKKK.', '.........KK..']
+const RODS_INK = { 'Old Rod': 0x8a5a30, 'Good Rod': 0x3a6ab0, 'Super Rod': 0xd8a830 }
+const ROD = ['......K', '.....z.', '....z..', '...z...', '..z....', '.z.....', 'z......', 'z......', 'z......', 'z......', 'z......', 'z......', 'z......', 'z......', 'z......', 'zz.....']
+const TICKET = ['xxxxxx', 'xnnnnx', 'xxxxxx']
+const PASS = ['ssssss', 'sooooS', 'ssssss']
+const KEY = ['.y.', 'y.y', '.y.', '.y.', '.yy']
+const SCOPE = ['.KK..', 'KVVKK', '.KK..']
+const RADAR = ['KKKKK', 'KLlLK', 'KKKKK']
+const MASTER = ['.HHH.', 'HIHIH', 'KKKKK', 'xxxxx', '.xxx.']
+const OVAL = ['.y.', 'yYy', '.y.']
+export const ITEM_PROPS = {
+  bicycle: { at: [146, 37], rows: BICYCLE },
+  rod: { at: [122, 6], rows: ROD },
+  ticket: { at: [123, 23], rows: TICKET },
+  safari: { at: [123, 27], rows: PASS },
+  secretKey: { at: [32, 26], rows: KEY },
+  scope: { at: [18, 59], rows: SCOPE },
+  radar: { at: [24, 59], rows: RADAR },
+  master: { at: [30, 57], rows: MASTER },
+  oval: { at: [36, 59], rows: OVAL },
+}
+const itemStamps = (items, rod) => (items ?? []).filter((key) => ITEM_PROPS[key]).map((key) => stamp(...ITEM_PROPS[key].at, ITEM_PROPS[key].rows, { ...INKS, z: RODS_INK[rod] ?? RODS_INK['Old Rod'] }))
+// Your Egg in a nest under the desk, a little shake while it's ready to hatch, on the weather's steps
+const NEST = ['.ss.', 'ssss']
+const EGG = ['.xx.', 'xoxx', 'xxox', '.xx.']
+const EGG_AT = [106, 52]
+const eggStamps = (egg, frame) => (egg ? [stamp(EGG_AT[0] + (egg.ready && weatherStep(frame) % 2 === 0 ? 1 : 0), EGG_AT[1], EGG, INKS), stamp(EGG_AT[0], EGG_AT[1] + EGG.length, NEST, INKS)] : [])
 // The rugs, an oval of the plain one or a ball's colors
 const RUG_INKS = { plain: { top: 'k', bottom: 'k', ring: 'd' }, ball: { top: 'Q', bottom: 'x', ring: 'u' }, great: { top: 'n', bottom: 'x', ring: 'u' }, ultra: { top: 'K', bottom: 'x', ring: 'y' }, master: { top: 'p', bottom: 'x', ring: 'p' } }
 function rugRows(kind) {
@@ -156,19 +220,21 @@ const GEM = ['.g.', 'ggg', '.g.']
 const LEGEND_INKS = [0x80c8f0, 0xf0d040, 0xf08030, 0xa080c0, 0xf0a0c0]
 const CASE_AT = [70, 6]
 const WINDOW_AT = [40, 3]
+// The legends' gems on the sill, clear of the TV under it
+const GEM_Y = WINDOW_AT[1] + GEM_ROW
 function trophyStamps({ badges, champion, fossils, legends }) {
   return [
     ...badges.flatMap((won, i) => (won ? [stamp(CASE_AT[0] + 1 + (i % 4) * 4, CASE_AT[1] + 1 + Math.floor(i / 4) * 4, BADGE, { x: BADGE_INKS[i] })] : [])),
     stamp(...CASE_AT, BADGE_CASE, INKS),
     ...(champion ? [stamp(SHELF_AT[0] + 1, SHELF_AT[1] - CUP.length, CUP, INKS)] : []),
     ...fossils.flatMap((caught, i) => (caught ? [stamp(131 + i * 5, 3, FOSSILS[i].rows, FOSSILS[i].colors)] : [])),
-    ...legends.flatMap((caught, i) => (caught ? [stamp(WINDOW_AT[0] + 2 + i * 5, WINDOW_AT[1] + 21, GEM, { g: LEGEND_INKS[i] })] : [])),
+    ...legends.flatMap((caught, i) => (caught ? [stamp(WINDOW_AT[0] + 2 + i * 5, GEM_Y, GEM, { g: LEGEND_INKS[i] })] : [])),
   ]
 }
 
 // Where each stands, at its feet's row and its left: your trainer by the TV, by the PC as Claude
 // works, or asleep in bed, your mon on the rug or curled up on the bed, Mom in the doorway
-export const ROOM_SPOTS = { tv: [58, 74], desk: [68, 64], rug: [84, 84], bed: [128, 66], door: [15, 40], watch: [62, 95], shelf: [16, 95], bush: [36, 95], snack: [94, 74], rest1: [114, 64], rest2: [130, 64], rug1: [60, 90], rug2: [98, 92] }
+export const ROOM_SPOTS = { tv: [58, 74], desk: [66, 64], rug: [84, 84], bed: [128, 66], door: [15, 40], watch: [62, 95], shelf: [16, 95], bush: [36, 95], snack: [94, 74], rest1: [114, 64], rest2: [130, 64], rug1: [60, 90], rug2: [98, 92], guest: [116, 94] }
 // Where the party mons rest: on the bed, or with you in it, on the rug
 const REST_SPOTS = { awake: ['rest1', 'rest2'], asleep: ['rug1', 'rug2'] }
 const PILLOW = [114, 56]
@@ -176,10 +242,12 @@ const HEAD_ROWS = 6
 
 // The back: what changes only with the hour, the weather, and the decorations
 function backStamps(scene) {
-  const { decor, sky, rain } = scene
+  const { decor, sky } = scene
   return [
-    ...eventStamps(scene.event),
-    ...seasonStamps(scene.season, rain),
+    ...eventStamps(scene.event, scene.curtains),
+    ...curtainStamps(scene.curtains),
+    ...(scene.quiet ? [stamp(...SIGN_AT, SIGN, INKS)] : []),
+    ...itemStamps(scene.items, scene.rod),
     ...(decor.plant && scene.bush ? bushStamps(scene.bush) : []),
     ...spineStamps(scene.books ?? []),
     stamp(...DEX_CASE_AT, DEX_CASE, INKS),
@@ -195,7 +263,7 @@ function backStamps(scene) {
     stamp(...SHELF_AT, SHELF, INKS),
     ...decor.posters.slice(0, POSTER_AT.length).flatMap((key, i) => posterStamps(key, POSTER_AT[i])).map((s) => ({ ...(scene.event === 'April Fools' ? upsideDown(s) : s), y: s.y + 3 })),
     stamp(130, 6, WARDROBE, INKS),
-    stamp(...WINDOW_AT, windowRows({ sky, rain, moon: true }), windowInks(sky)),
+    stamp(...WINDOW_AT, windowRows({ sky, rain: false, moon: true }), windowInks(sky)),
     stamp(13, 3, DOOR, INKS),
     stamp(0, 0, roomRows(decor.wall, decor.floor), { ...INKS, ...WALL_INKS[decor.wall], ...FLOOR_INKS[decor.floor] }),
   ]
@@ -210,11 +278,11 @@ function monPlace({ name, variant, at, asleep, small }) {
   const [x, feet] = ROOM_SPOTS[at]
   return { mon, x, top: feet - mon.rows.length + lift(mon.rows) }
 }
-function monStamps(shown, frame) {
+function monStamps(shown, frame, beat) {
   if (!SPRITES[shown.name]) return []
   const { mon, x, top } = monPlace(shown)
-  const y = top - (!shown.asleep && frame % 6 === 3 ? 1 : 0)
-  return [...(shown.asleep ? zsOver(x + mon.rows[0].length - 2, y + 2, frame) : []), stamp(x, y, mon.rows, mon.colors)]
+  const y = top - (!shown.asleep && (frame + beat) % 6 === 3 ? 1 : 0)
+  return [...(shown.asleep ? zsOver(x + mon.rows[0].length - 2, y + 2, weatherStep(frame) + beat) : []), stamp(x, y, mon.rows, mon.colors)]
 }
 // Your trainer standing, or asleep in bed, the head alone on the pillow, eyes shut, the blanket
 // over the rest
@@ -228,52 +296,65 @@ function trainerAt({ look, at }) {
 }
 // Your party mons resting, small, on the bed or by the rug, asleep while you are
 const restingOf = (scene) => {
-  const asleep = scene.trainer?.at === 'bed'
+  const asleep = Boolean(scene.asleep)
   return (scene.resting ?? []).filter((one) => SPRITES[one.name]).slice(0, 2).map((one, i) => ({ ...one, at: REST_SPOTS[asleep ? 'asleep' : 'awake'][i], asleep, small: true }))
+}
+// Your mon, your party resting and a friend's partner visiting, each with its place, the nearest
+// first, as the picture lays one over another and a click takes the first it's in; beat staggers
+// their hops
+function monsShown(scene) {
+  const shown = [
+    ...(scene.mon ? [{ thing: 'mon', one: scene.mon, beat: 0 }] : []),
+    ...restingOf(scene).map((one) => ({ thing: 'rest', one, beat: 3 })),
+    ...(scene.guest ? [{ thing: 'guest', one: { ...scene.guest, at: 'guest', asleep: false, small: true }, beat: 1 }] : []),
+  ]
+  return shown.filter(({ one }) => SPRITES[one.name]).toSorted((a, b) => ROOM_SPOTS[b.one.at][1] - ROOM_SPOTS[a.one.at][1])
 }
 // Mom's snack on the desk, a plate of cookies while it lasts
 const SNACK = ['.kjkj..', 'XXXXXXX', '.XXXXX.']
 // The front: who's in the room, nearest first, and the bed over a sleeper, the lamp lit by night
 function frontStamps(scene) {
-  const { frame, trainer, mon, mom } = scene
+  const { frame, trainer, mom } = scene
   const sleeping = trainer?.at === 'bed'
   const momArt = bigNpcArt('mom')
   const bed = stamp(112, 54, BED, beddingInks(scene.decor?.bedding))
   return [
+    ...weatherStamps(scene, frame),
     ...(scene.snack ? [stamp(90, 43, SNACK, INKS)] : []),
-    ...(mon ? monStamps(mon, frame) : []),
-    ...restingOf(scene).flatMap((one) => monStamps(one, frame + 3)),
+    ...monsShown(scene).flatMap(({ one, beat }) => monStamps(one, frame, beat)),
     ...(sleeping ? [...trainerAt(trainer), bed] : []),
     ...(trainer && !sleeping ? trainerAt(trainer) : []),
+    ...eggStamps(scene.egg, frame),
     ...(mom ? [stamp(ROOM_SPOTS.door[0], ROOM_SPOTS.door[1] - momArt.rows.length, momArt.rows, momArt.colors)] : []),
     ...(sleeping ? [] : [bed]),
     ...(scene.sky === 'night' ? [stamp(108, 40, LAMP, INKS)] : []),
-    stamp(96, 34, MONITOR(trainer?.at === 'desk' && frame % 2 === 0), INKS),
+    stamp(96, 34, MONITOR(trainer?.at === 'desk' && weatherStep(frame) % 2 === 0), INKS),
   ]
 }
 
 // What a click lands on, each thing with the box it takes, [x, y, w, h], the nearest first so the
 // first a click is in takes it: who's in the room, then what's small before what's big
 export function roomSpots(scene) {
-  const { decor, trophies, trainer, mon, mom } = scene
+  const { decor, trophies, trainer, mom } = scene
   const momRows = mom ? bigNpcArt('mom').rows : null
-  const shown = mon && SPRITES[mon.name] ? monPlace(mon) : null
   const box = (thing, at) => [{ thing, box: at }]
   const any = (list) => list.some(Boolean)
   return [
     ...(momRows ? box('mom', [ROOM_SPOTS.door[0], ROOM_SPOTS.door[1] - momRows.length, momRows[0].length, momRows.length]) : []),
-    ...(trainer?.at === 'bed' ? box('trainer', [PILLOW[0], PILLOW[1], 12, HEAD_ROWS]) : trainer ? box('trainer', [ROOM_SPOTS[trainer.at][0], ROOM_SPOTS[trainer.at][1] - BIG_TRAINER_SIZE[1], ...BIG_TRAINER_SIZE]) : []),
-    ...(shown ? box('mon', [shown.x, shown.top, shown.mon.rows[0].length, shown.mon.rows.length]) : []),
-    ...restingOf(scene).flatMap((one) => {
+    ...monsShown(scene).flatMap(({ thing, one }) => {
       const place = monPlace(one)
-      return box('rest', [place.x, place.top, place.mon.rows[0].length, place.mon.rows.length])
+      return box(thing, [place.x, place.top, place.mon.rows[0].length, place.mon.rows.length])
     }),
+    ...(trainer?.at === 'bed' ? box('trainer', [PILLOW[0], PILLOW[1], 12, HEAD_ROWS]) : trainer ? box('trainer', [ROOM_SPOTS[trainer.at][0], ROOM_SPOTS[trainer.at][1] - BIG_TRAINER_SIZE[1], ...BIG_TRAINER_SIZE]) : []),
     ...eventSpots(scene.event).flatMap((at) => box('event', at)),
+    ...(scene.egg ? box('egg', [...EGG_AT, NEST[0].length, EGG.length + NEST.length]) : []),
+    ...(scene.items ?? []).filter((key) => ITEM_PROPS[key]).flatMap((key) => box('keyitems', [...ITEM_PROPS[key].at, ITEM_PROPS[key].rows[0].length, ITEM_PROPS[key].rows.length])),
     ...(any(trophies.fossils) ? box('fossils', [131, 3, 14, 3]) : []),
     ...(trophies.champion ? box('league', [SHELF_AT[0] + 1, SHELF_AT[1] - CUP.length, CUP[0].length, CUP.length]) : []),
     ...(decor.cup ? box('tower', [118, SHELF_AT[1] - CUP.length, CUP[0].length, CUP.length]) : []),
     ...(decor.plushes.length > 0 ? box('plushes', [PLUSH_AT[0], SHELF_AT[1] - 9, PLUSH_AT.at(-1) + 9 - PLUSH_AT[0], 9]) : []),
-    ...(any(trophies.legends) ? box('legends', [WINDOW_AT[0] + 2, WINDOW_AT[1] + 21, 25, GEM.length]) : []),
+    // Drawn curtains cover the sill's gems, and their clicks go to the curtains
+    ...(!scene.curtains && any(trophies.legends) ? box('legends', [WINDOW_AT[0] + 2, GEM_Y, 25, GEM.length]) : []),
     ...box('badges', [...CASE_AT, BADGE_CASE[0].length, BADGE_CASE.length]),
     ...decor.posters.slice(0, POSTER_AT.length).flatMap((_, i) => box('posters', [POSTER_AT[i], 3, 14, 18])),
     ...(decor.console ? box('console', [48, 51, 10, 3]) : []),
@@ -282,7 +363,8 @@ export function roomSpots(scene) {
     ...box('tv', [42, 26, TV(true)[0].length, TV(true).length]),
     ...box('tv', [40, 40, CABINET[0].length, CABINET.length]),
     ...box('bed', [112, 54, BED[0].length, BED.length]),
-    ...box('window', [...WINDOW_AT, ...WINDOW_SIZE]),
+    ...box('window', [WINDOW_AT[0] - 2, WINDOW_AT[1] - 1, WINDOW_SIZE[0] + 4, WINDOW_SIZE[1] + 2]),
+    ...box('door', [13, 3, DOOR[0].length, DOOR.length]),
     ...box('wardrobe', [130, 6, WARDROBE[0].length, WARDROBE.length]),
     ...box('rug', [58, 72, 40, 14]),
     ...(decor.plant ? box('plant', [...BUSH_AT, BUSH[0].length, BUSH.length + POT.length]) : []),
@@ -292,7 +374,8 @@ export function roomSpots(scene) {
 // The boxes the day's happening takes in the room, the window's sparks being the window's
 const eventSpots = (event) => {
   const prop = EVENT_PROPS[event]
-  return prop ? [prop.at, ...(prop.more ?? [])].map((at) => [...at, prop.rows[0].length, prop.rows.length]) : []
+  if (!prop) return []
+  return [...[prop.at, ...(prop.more ?? [])].map((at) => [...at, prop.rows[0].length, prop.rows.length]), ...(prop.under ? [[...prop.under.at, prop.under.rows[0].length, prop.under.rows.length]] : [])]
 }
 
 // The three layers as SVG, each kept once made: the back, the front, and the light. The front's
@@ -301,7 +384,23 @@ const LOOKS_EVERY = 24
 const backs = new Map()
 const fronts = new Map()
 export function roomPicture(scene) {
-  const backKey = JSON.stringify([scene.sky, scene.rain, scene.decor, scene.trophies, scene.bush, scene.books, scene.tv, scene.event, scene.season])
-  const frontKey = JSON.stringify([scene.frame % LOOKS_EVERY, scene.sky, scene.trainer, scene.mon, scene.mom, scene.snack, scene.resting, scene.decor?.bedding])
-  return { back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)), front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)), light: lightSvg(scene.sky) }
+  const backKey = JSON.stringify([scene.sky, scene.decor, scene.trophies, scene.bush, scene.books, scene.tv, scene.event, scene.curtains, scene.quiet, scene.items, scene.rod])
+  const frontKey = JSON.stringify([scene.frame % LOOKS_EVERY, scene.sky, scene.asleep, scene.trainer, scene.mon, scene.mom, scene.snack, scene.resting, scene.decor?.bedding, scene.rain, scene.season, scene.curtains, scene.egg, scene.guest])
+  return { back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)), front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)), light: roomLight(scene) }
+}
+// Drawn curtains dim the room, the night's dark the more; at dawn and dusk, with the curtains open
+// and no rain, the low sun lays two warm shafts from the window across the floor
+const DRAWN_DIM = 0.22
+const RAYS = '#ffd890'
+const RAYS_OPACITY = 0.22
+function roomLight({ sky, curtains, rain }) {
+  const night = lightSvg(sky)
+  const rays = !curtains && !rain && (sky === 'dawn' || sky === 'dusk')
+  if (!curtains && !rays) return night
+  const [x, y] = WINDOW_AT
+  const [w, h] = WINDOW_SIZE
+  const shaft = (from, to) => '<polygon points="' + [[x + from, y + h], [x + to, y + h], [x + to + 30, H], [x + from + 30, H]].map((p) => p.join(',')).join(' ') + '" fill="' + RAYS + '" opacity="' + RAYS_OPACITY + '"/>'
+  const shade = curtains ? '<rect width="' + W + '" height="' + H + '" fill="#0a1030" opacity="' + DRAWN_DIM + '"/>' : ''
+  const inner = (night ? night.slice(night.indexOf('>') + 1, night.lastIndexOf('</svg>')) : '') + shade + (rays ? shaft(1, w / 2 - 1) + shaft(w / 2 + 1, w - 1) : '')
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '">' + inner + '</svg>'
 }

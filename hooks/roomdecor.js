@@ -11,6 +11,7 @@ import { andList, displayName } from './names.js'
 import { t, typeName } from './i18n.js'
 import { typeMedals } from './card.js'
 import { S } from './state.js'
+import { bySurface } from './surface.js'
 
 // The families a plush comes of, each its first form, the plush its picture
 const PLUSH_FAMILIES = ['pikachu', 'bulbasaur', 'charmander', 'squirtle', 'pidgey', 'clefairy', 'jigglypuff', 'gastly', 'eevee', 'dratini', 'magikarp', 'snorlax']
@@ -56,7 +57,7 @@ export function roomDecor(facts) {
 export const isEarned = (one) => one.have >= one.need
 // The walls or the floors the room may have, kind 'wall' or 'floor': those from the start and those
 // earned, as [look, words]
-export const roomLooks = (decor, kind) => [...(kind === 'wall' ? WALLS : FLOORS).map(([look, words]) => [look, t(words)]), ...decor.filter((one) => one.kind === kind && isEarned(one)).map((one) => [one.look, one.words])]
+export const roomLooks = (decor, kind) => [...(kind === 'wall' ? WALLS : FLOORS).map(([look, words]) => [look, t(words, { part: kind })]), ...decor.filter((one) => one.kind === kind && isEarned(one)).map((one) => [one.look, one.words])]
 // The beddings the bed may have: red as it comes, and those of the types earned, as [type, words]
 export const beddings = (decor) => [['red', t('Red bedding')], ...decor.filter((one) => one.kind === 'bedding' && isEarned(one)).map((one) => [one.type, one.words])]
 
@@ -135,9 +136,13 @@ const byKind = (things) =>
     const of = things.filter((one) => one.kind === kind)
     return of.length > 1 && SEVERAL[kind] ? t(SEVERAL[kind], { n: of.length }) : of.map((one) => one.words).join(', ')
   })
+// Where to pick what is picked by hand, the walls, the floors and the bedding: Set up your room,
+// on the desktop alone
+const setUpHint = (words) => bySurface(' ' + t(words), '')
 const momWords = (one) => {
-  if (one.look) return t(PLACE_LOOKS.find((place) => place.look === one.look).mom) + ' ' + t('Pick it in Set up your room.')
-  return t(MOM_TELLS[one.key] ?? MOM_TELLS[one.kind], { name: displayName(one.mon ?? ''), n: one.need, rug: one.words, console: one.words, type: one.type ? typeName(one.type) : '' })
+  if (one.look) return t(PLACE_LOOKS.find((place) => place.look === one.look).mom) + setUpHint('Pick it in Set up your room.')
+  const says = t(MOM_TELLS[one.key] ?? MOM_TELLS[one.kind], { name: displayName(one.mon ?? ''), n: one.need, rug: one.words, console: one.words, type: one.type ? typeName(one.type) : '' })
+  return says + (one.kind === 'bedding' ? setUpHint('Pick it in Set up your room.') : '')
 }
 export function roomNewsOf(news) {
   const show = { key: 'open-room', label: '🏠 See your room' }
@@ -145,8 +150,11 @@ export function roomNewsOf(news) {
     const many = news.startsWith(MANY_NEWS)
     const things = blankDecor().filter((one) => news.slice((many ? MANY_NEWS : LOOKS_NEWS).length).split(',').includes(one.key))
     if (things.length === 0) return null
-    const words = many ? "So much has come to your room! {looks}. Have a look, and set it up as you like." : "You've told me so much about your journey that your room has new looks: {looks}. Pick them in Set up your room!"
-    return { cozy: false, from: 'mom', show, says: t(words, { looks: andList(many ? byKind(things) : things.map((one) => one.words)) }) }
+    const looks = andList(many ? byKind(things) : things.map((one) => one.words))
+    if (many) return { cozy: false, from: 'mom', show, says: t('So much has come to your room! {looks}.', { looks }) + setUpHint('Have a look, and set it up as you like.') }
+    const one = things.length === 1
+    const says = t(one ? "You've told me so much about your journey that your room has a new look: {looks}." : "You've told me so much about your journey that your room has new looks: {looks}.", { looks }) + setUpHint(one ? 'Pick it in Set up your room!' : 'Pick them in Set up your room!')
+    return { cozy: false, from: 'mom', show, says }
   }
   const one = blankDecor().find((item) => item.key === news.slice(ROOM_NEWS.length))
   return one ? { cozy: false, from: 'mom', show, says: momWords(one) } : null

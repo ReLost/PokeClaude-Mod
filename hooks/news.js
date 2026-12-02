@@ -6,6 +6,12 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.95.2',
+    items: [
+      "Your room keeps your journey: the Bicycle by the bed, your rod, the S.S. Ticket, and the Safari Pass by the wardrobe, the Secret Key on the door, and on the bookcase the Silph Scope, the Legend Radar, a Master Ball, and the Oval Charm; your Egg sits in a nest under the desk, and a friend's partner visiting you comes up too. Rain and snow fall in the window, the low sun lays its rays across the floor at dawn and dusk, a click on the window draws the curtains, a click on the door hangs a do not disturb sign, and the 📷 saves a photo of the room.",
+    ],
+  },
+  {
     version: '0.95.1',
     items: [
       "Your room comes alive: the TV shows its show and a click turns the channel, your mon wanders to the TV, the bookcase, and the bush and a click pets it, your party rests on the bed, Mom brings cookies once a day, a Pokédex bookcase fills with books, the berry bush grows as your garden does, bedding in a type's colors comes with half its kinds, and the calendar comes in: a tree in winter, pumpkins at Halloween, a cake on your birthday, and the season in the window.",

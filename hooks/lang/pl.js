@@ -336,9 +336,10 @@ export const PL = {
   Lime: 'Limonkowy',
   Magenta: 'Purpurowy',
   Cyan: 'Błękitny',
-  Mint: 'Miętowy',
+  // The walls of your room by name, the clothes' by the color
+  Mint: (v) => (v.part === 'wall' ? 'Mięta' : 'Miętowy'),
   Lavender: 'Lawendowy',
-  Peach: 'Brzoskwiniowy',
+  Peach: (v) => (v.part === 'wall' ? 'Brzoskwinia' : 'Brzoskwiniowy'),
   Gold: (v) => (v.part === 'packStyle' ? 'Złota naszywka' : 'Złoty'),
   Silver: (v) => (v.part === 'packStyle' ? 'Srebrna naszywka' : 'Srebrny'),
   Jacket: 'Kurtka',

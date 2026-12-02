@@ -25,6 +25,7 @@ import { t } from '../i18n.js'
 // A wild mon's first hit, HP shown over the mon in battle, and in the Party tab once it opens
 const HIT = "A wild mon hit back! Each hit takes some of your mon's HP, shown over it in battle, and HP comes back on its own over time."
 const HIT_PARTY = "A wild mon hit back! Each hit takes some of your mon's HP, shown over it in battle and in the Party tab, and HP comes back on its own over time."
+const PARTY_BALL_COZY = 'A subagent! As Claude starts one, a mon of your party comes to help: its Poké Ball drops in at the left of the strip, and once the pane has room, the mon steps out of it to work beside yours. On a narrow pane it waits in its ball.'
 const LORE = {
   // The welcome's last word, for the way to play chosen
   'farewell-trainer': { says: "Your journey begins! While Claude works, your mon grows and wild mons turn up: catch one, and Lv. 2 opens at once. Each Trainer level opens something new, and I'll tell you of each as it comes." },
@@ -160,12 +161,12 @@ const LORE = {
   trick: { cozy: true, says: 'A trick! As a mon grows fond of you it learns the spin, the dance, and the flip, and plays one now and then when petted.' },
   shiny: { cozy: true, says: 'A shiny! Its colors are rare among wild mons, and some events make them twice as likely. Catch it while you can.' },
   ditto: { cozy: true, says: 'That was a Ditto in disguise! Now and then a wild mon is one, until a ball or a move gives it away.' },
-  // The first subagent a party mon comes out for
+  // The first subagent a party mon comes out for; Cozy mode, which sets the Party aside, without it
   'party-ball': {
     cozy: true,
-    show: () => (isOpen('collection') ? { key: 'open-party', label: '👥 Open the Party' } : null),
-    says: "A subagent! As Claude starts one, a mon of your party comes to help: its Poké Ball drops in at the left of the strip, and once the pane has room, the mon steps out of it to work beside yours. On a narrow pane it waits in its ball. The Party tab picks who comes.",
-    term: "A subagent! As Claude starts one, a mon of your party comes to help: its Poké Ball drops in at the left of the strip, and once the pane has room, the mon steps out of it to work beside yours. On a narrow pane it waits in its ball. /pokemon party picks who comes.",
+    show: () => (isOpen('collection') && !S.cozy ? { key: 'open-party', label: '👥 Open the Party' } : null),
+    says: () => (S.cozy ? PARTY_BALL_COZY : "A subagent! As Claude starts one, a mon of your party comes to help: its Poké Ball drops in at the left of the strip, and once the pane has room, the mon steps out of it to work beside yours. On a narrow pane it waits in its ball. The Party tab picks who comes."),
+    term: () => (S.cozy ? PARTY_BALL_COZY : "A subagent! As Claude starts one, a mon of your party comes to help: its Poké Ball drops in at the left of the strip, and once the pane has room, the mon steps out of it to work beside yours. On a narrow pane it waits in its ball. /pokemon party picks who comes."),
   },
   daily: { cozy: true, says: 'The mon of the day! Each day one mon comes more often, marked with a 🌟 in the Pokédex.' },
   look: {

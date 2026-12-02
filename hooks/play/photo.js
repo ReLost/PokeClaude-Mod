@@ -10,6 +10,7 @@ import { visitNow } from '../routes.js'
 import { S } from '../state.js'
 import { openOnHost } from './trainer.js'
 import { t } from '../i18n.js'
+import { buttonsClient } from './buttons.js'
 
 const PAGE_HEAD = '<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
 const STYLE =
@@ -35,6 +36,20 @@ export async function photoCommand($) {
   const shots = [svgNow(), ...S.buddies.filter((b) => b.shown).map(buddySvg)].map((svg) => '<div class="shot">' + svg + '</div>')
   return savePhoto($, shots, [nameOf(S.mon) + ', Lv. ' + levelOf(S.mon), ...(place ? [place.icon + ' ' + place.name] : [])])
 }
+
+// A tab's picture in its layers as a photo's shot: the back, what moves over it, and the light
+export function layeredShot(back, front, light) {
+  const over = (svg) => '<div style="position:absolute;inset:0">' + svg + '</div>'
+  return '<div class="shot" style="position:relative">' + back + over(front) + (light ? over(light) : '') + '</div>'
+}
+// A tab's 📷, a small thing in its bottom corner, words over it while the pointer is, as hover posts
+export function photoCorner(elements, { key, hover, words }) {
+  const { Box, Text } = elements
+  const tip = words ? [Box({ position: 'absolute', top: -1, right: 0, children: [Text({ dimColor: true, wrap: 'truncate-end', children: [words] })] })] : []
+  return Box({ flexDirection: 'row', justifyContent: 'flex-end', position: 'relative', children: [buttonsClient(elements, key, [{ key, label: '📷', dimColor: true }], null, hover), ...tip] })
+}
+// The tip a tab shows as the pointer comes over name or leaves it, from the one shown now
+export const tipAfter = (now, name, over) => (over ? name : now === name ? null : now)
 
 // A photo saved as a page, its shots one under another, its caption the words given and the
 // moment, named by the moment, and opened in the browser

@@ -62,6 +62,7 @@ import { cutBush, pickUp } from './play/bag.js'
 import { dropEvolution } from './play/evolving.js'
 import { registerTabs } from './play/tabs.js'
 import { pointAtRanchButton, RANCH_TIP, registerRanch } from './play/ranch.js'
+import { pointAtRoomTip, ROOM_TIP } from './play/roompane.js'
 import { tick } from './play/ticking.js'
 import { markWorked } from './play/streak.js'
 import { questEvent } from './play/quests.js'
@@ -504,14 +505,15 @@ export function register(on) {
     if (typeof e.data?.press === 'string') {
       // What the press changed, the tabs show once it's done, or once it went wrong; a click on
       // your trainer or your partner on the card only plays a gesture or a flourish, which draws
-      // the Trainer Card alone, and a pet on the Ranch or a look at its barn draws its meadow alone
+      // the Trainer Card alone, a pet on the Ranch or a look at its barn draws its meadow alone, and
+      // a press in your room, but a pet of your mon and what opens another tab, draws the room alone
       S.pressesRunning += 1
       S.settingWrites += 1
       try {
         await pressButton($, e.data.press)
       } finally {
         S.pressesRunning -= 1
-        if (e.data.press !== 'card-trainer' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-'].some((start) => e.data.press.startsWith(start))) panesChanged()
+        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo'].some((start) => e.data.press.startsWith(start))) panesChanged()
       }
     }
     // The pointer over the 🎧, for the pane to show its words
@@ -527,6 +529,7 @@ export function register(on) {
     }
     // The pointer over a button of the Ranch's title row, its tip told in the row under it
     if (typeof e.data?.hover === 'string' && e.data.hover.startsWith(RANCH_TIP)) pointAtRanchButton(e.data.hover.slice(RANCH_TIP.length), e.data.over === true)
+    if (typeof e.data?.hover === 'string' && e.data.hover.startsWith(ROOM_TIP)) pointAtRoomTip(e.data.hover.slice(ROOM_TIP.length), e.data.over === true)
     if (typeof e.data?.trainerName === 'string') await nameTrainer($, e.data.trainerName)
     // The note's field typed in, the Friends tab drawn again with its count, the field left be
     if (e.data?.typing === 'giftNote' && Number.isInteger(e.data.length)) {

@@ -29,8 +29,8 @@ export function waterGarden() {
 // The waterings counted here added, and with auto garden on the ripe plots picked and the
 // empty ones planted; saved only when it changed, onto the garden as saved by then, so a pick or
 // a plant another session wrote meanwhile stands. The tabs draw again only once a plot looks
-// different, planted, grown a stage, or picked, as every draw sends them all anew: the water
-// counted shows with that, or the tabs' next redraw.
+// different, planted, grown a stage, or picked, here or by another session since the last tending,
+// as every draw sends them all anew: the water counted shows with that, or the tabs' next redraw.
 const looks = (garden) => garden.plots.map((p) => p.berry + stageOf(p)).join()
 let tending = Promise.resolve()
 export function tendGarden($) {
@@ -40,6 +40,7 @@ export function tendGarden($) {
 }
 async function tendNow($) {
   if (!gardenOn()) return
+  const seen = S.garden
   const drops = S.gardenWater
   S.gardenWater = 0
   let saved = gardenOf(await $.store.get('garden'))
@@ -63,14 +64,17 @@ async function tendNow($) {
     garden = { plots: garden.plots.map((p) => (p.berry === null ? { berry: pickSeed(Math.random()), water: 0 } : p)) }
   }
   S.garden = garden
-  if (JSON.stringify(garden) === JSON.stringify(saved)) return
+  if (JSON.stringify(garden) === JSON.stringify(saved)) {
+    if (seen && looks(garden) !== looks(seen)) panesChanged()
+    return
+  }
   const now = withWater(gardenOf(await $.store.get('garden')), drops)
   garden = { plots: now.plots.map((p, i) => (tended(i) ? garden.plots[i] : p)) }
   S.garden = garden
   await $.store.set('garden', garden)
   // A plot grown to look different draws every tab, the Today strip and the Bag among them;
   // water alone draws the Garden tab, its drops counted as they come
-  if (looks(garden) !== looks(saved)) panesChanged()
+  if (looks(garden) !== looks(seen ?? saved)) panesChanged()
   else tabsChanged([GARDEN_PANE_ID])
 }
 

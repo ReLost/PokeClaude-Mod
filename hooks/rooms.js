@@ -71,12 +71,14 @@ function wallAt(wall, x, y, face) {
   return ink && ink !== '.' ? ink : 'W'
 }
 // The floor's ink at a spot of it, y from the wall's foot: planks with a seam every 16 pixels, a
-// carpet's weave, checkered tiles, or tatami mats in their borders
+// carpet's weave in short dashes every 6 rows, checkered tiles, or tatami mats in their borders.
+// The weave keeps to runs, as each lone pixel costs the tab's SVG, sent whole with every frame: a
+// pixel here and there made the floor alone 20 KB, the dashes 3.5 KB
 function floorAt(floor, x, y) {
   if (floor === 'dark' || floor === 'light') return y % 6 === 5 || (x + Math.floor(y / 6) * 7) % 16 === 0 ? 'f' : 'F'
   if (floor === 'tiles') return (Math.floor(x / 8) + Math.floor(y / 6)) % 2 ? 'f' : 'F'
   if (floor === 'tatami') return y % 12 === 11 || (x + (Math.floor(y / 12) % 2) * 12) % 24 === 0 ? 'f' : 'F'
-  return (x * 3 + y * 5) % 13 === 0 ? 'f' : 'F'
+  return y % 6 === 2 && (x + Math.floor(y / 6) * 5) % 12 < 6 ? 'f' : 'F'
 }
 // The walls and the floor: the back wall with its baseboard, the side walls going in at the floor's
 // corners, in their shade with a wallpaper's pattern as the back wall's, and the floor, kept once

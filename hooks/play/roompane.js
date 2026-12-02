@@ -38,12 +38,15 @@ import { SPRITES } from '../frames.js'
 import { S } from '../state.js'
 import { isOpen, shutReply } from '../trainerlevel.js'
 import { isHot, isRaining, skyOf } from '../weather.js'
+import { hasKey, hasMasterBall, KEY_ITEMS, MASTER_BALL } from '../keyitems.js'
+import { rodNow } from '../fishing.js'
+import { layeredShot, photoCorner, savePhoto, tipAfter } from './photo.js'
 import { isChampion } from './league.js'
 import { buttonsClient, pressButton, radioButtons } from './buttons.js'
-import { frameUndrawn, openPane, ROOM_PANE_ID, roomLayers, sectionBreak, tabChangedAlone, tabsChanged } from './panes.js'
-import { pressPhone } from './calling.js'
+import { frameUndrawn, openPane, ROOM_PANE_ID, roomLayers, sectionBreak, setDrawn, tabChangedAlone } from './panes.js'
+import { callCommand } from './calling.js'
 import { replyToast } from './toasts.js'
-import { t } from '../i18n.js'
+import { itemName, t } from '../i18n.js'
 
 // The room moves on a frame every ROOM_FRAME_TICKS while its tab is open on the desktop
 export const ROOM_FRAME_TICKS = 2000 / TICK_MS
@@ -100,6 +103,12 @@ export function stepRoomTab(random = Math.random) {
 }
 const asleepNow = () => asleepAt(new Date(S.nowMs).getHours())
 function stepMom(random, data) {
+  // Do not disturb: Mom goes back down at once, her snack with her, uneaten
+  if (data.quiet) {
+    S.roomMom = null
+    S.roomSnack = null
+    return
+  }
   if (S.roomMom && (S.roomStep >= S.roomMom.until || asleepNow())) S.roomMom = null
   // The snack eaten, its food comes as the next tick claims the day's
   if (S.roomSnack && S.roomStep >= S.roomSnack.until) {
@@ -115,9 +124,10 @@ function stepMom(random, data) {
 export async function eatRoomSnack($) {
   S.roomSnackDue = false
   const day = dayKey(S.nowMs)
+  if (S.roomHeld?.data) S.roomHeld.data.snackDay = day
   const saved = await $.store.get('roomSnack')
   if (saved === day || !(await claimedAsRead($, 'roomSnackClaim', 'roomSnack', saved))) return
-  await $.store.set('roomSnack', day)
+  await setDrawn($, 'roomSnack', day)
   S.owed.push({ name: S.mon, food: SNACK_FOOD })
   smallToast($, '🍪 ' + t("{name} ate Mom's cookies.", { name: nameOf(S.mon) }))
 }
@@ -146,8 +156,12 @@ const THINGS = {
   rest: { title: '💤 Your party, resting' },
   event: { title: '{event}' },
   pc: { title: '🖥️ Your week' },
-  window: { title: '🪟 Window' },
+  window: { title: '🪟 Window: the curtains' },
   bed: { title: '🛏️ Bed' },
+  door: { title: '🚪 Door: do not disturb' },
+  keyitems: { title: '🎒 From your journey' },
+  egg: { title: '🥚 Your Egg' },
+  guest: { title: '👋 A friend\'s partner' },
 }
 const eventWords = () => {
   const event = activeEvent(S.nowMs)
@@ -157,13 +171,16 @@ const thingTitle = (thing) => t(THINGS[thing].title, { name: nameOf(S.mon), even
 const pressOpen = (thing) => THINGS[thing].press && (!THINGS[thing].opens || isOpen(THINGS[thing].opens))
 // The things of the room as spots for a click, shares of the picture, a thing's second box and on
 // pressed as 'room-thing:<thing>#<n>', so the pointer's card stands over the box it is on
+// Shares kept to SHARE_PLACES places, as the spots go to the desktop with every frame of the room
+const SHARE_PLACES = 4
+const share = (n, of) => Number((n / of).toFixed(SHARE_PLACES))
 export function touchSpots(scene) {
   const [w, h] = ROOM_SIZE
   const boxes = {}
   return roomSpots(scene).map(({ thing, box: [x, y, wide, tall] }) => {
     boxes[thing] = (boxes[thing] ?? 0) + 1
     const press = pressOpen(thing) ? THINGS[thing].press : 'room-thing:' + thing + (boxes[thing] > 1 ? '#' + boxes[thing] : '')
-    return { press, left: x / w, right: (x + wide) / w, top: y / h, bottom: (y + tall) / h, card: [thingTitle(thing)] }
+    return { press, left: share(x, w), right: share(x + wide, w), top: share(y, h), bottom: share(y + tall, h), card: [thingTitle(thing)] }
   })
 }
 
@@ -173,17 +190,23 @@ const MON_MINUTE = 30
 function monSpot(data, asleep) {
   if (asleep) return 'bed'
   if (S.roomSnack) return 'snack'
+  if (data.quiet) return 'rug'
   const spots = ['rug', 'rug', 'watch', 'shelf', ...(data.shows.plant && data.bush?.stage >= 3 ? ['bush'] : [])]
   return spots[hashBy(String(Math.floor(S.tick / ROOM_FRAME_TICKS / MON_MINUTE)), SEED) % spots.length]
 }
 // The party mons resting: those of your party not out for a subagent, nor on show
 const restingNow = () => partyMons().filter((name) => name !== S.mon && !S.crew.some((member) => member.mon === name)).slice(0, 2).map((name) => ({ name, variant: variantOf(name) }))
+// The things of your journey in the room, as the Bag has them, and the rod in hand always
+const ITEM_KEYS = ['bicycle', 'ticket', 'safari', 'secretKey', 'scope', 'radar', 'oval']
+const itemsNow = () => ['rod', ...ITEM_KEYS.filter(hasKey), ...(hasMasterBall() ? ['master'] : [])]
+// A friend's partner visiting the scene, as the room has it in; your team's own visits, and buddies' plays, stay out
+const guestNow = () => Boolean(S.visitor?.name && !S.visitor.team && !S.visitor.buddy && SPRITES[S.visitor.mon])
 // The season by the month: winter December to February, spring, summer, autumn
 const SEASONS = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter']
 
 // What the picture shows now: the hour, the weather, and the season, the decorations, the day's
 // show and happening, you, your mon, your party resting, Mom, and her snack
-function roomScene(data) {
+export function roomScene(data) {
   const asleep = asleepNow()
   const mon = SPRITES[S.mon] ? { name: S.mon, variant: S.variant === 'shiny' ? 'shiny' : 'default', at: monSpot(data, asleep), asleep } : null
   return {
@@ -194,7 +217,14 @@ function roomScene(data) {
     season: SEASONS[new Date(S.nowMs).getMonth()],
     snack: Boolean(S.roomSnack),
     resting: restingNow(),
+    items: itemsNow(),
+    rod: rodNow().name,
+    egg: S.egg ? { ready: S.egg.steps >= S.egg.total } : null,
+    guest: !data.quiet && guestNow() ? { name: S.visitor.mon, variant: S.visitor.variant === 'shiny' ? 'shiny' : 'default' } : null,
+    curtains: data.curtains,
+    quiet: data.quiet,
     frame: Math.floor(S.tick / ROOM_FRAME_TICKS),
+    asleep,
     sky: skyOf(S.nowMs),
     rain: isRaining(),
     decor: data.shows,
@@ -229,6 +259,8 @@ export async function roomData($) {
     decor,
     setup,
     open: (await $.store.get('roomSetupOpen')) === true,
+    curtains: (await $.store.get('roomCurtains')) === true,
+    quiet: (await $.store.get('roomQuiet')) === true,
     tapped: (await $.store.get('roomTapped')) === true,
     shows: roomShows(decor, { favorite, setup }),
     trophies: labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }),
@@ -286,34 +318,45 @@ export async function pressRoom($, key) {
     // the first, which shows what's on
     if (thing === 'mon') await pressButton($, 'pet-' + S.mon)
     if (thing === 'tv' && S.roomDetail === 'tv') S.roomChannel += 1
-    const stays = thing === 'mon' || thing === 'tv'
+    // The curtains drawn or opened, the sign hung or taken down, at each click, saved for every session
+    if (thing === 'window') await setDrawn($, 'roomCurtains', (await $.store.get('roomCurtains')) !== true)
+    if (thing === 'door') await setDrawn($, 'roomQuiet', (await $.store.get('roomQuiet')) !== true)
+    const stays = ['mon', 'tv', 'window', 'door'].includes(thing)
     S.roomDetail = key === 'room-thing-close' || (S.roomDetail === thing && !stays) ? null : thing
-    return tabsChanged([ROOM_PANE_ID])
+    return tabChangedAlone(ROOM_PANE_ID)
   }
-  // Mom's call, shown under the scene, with the pane brought to the front for it; the wardrobe's
-  // and your Trainer Card's presses as their own buttons have them
+  // Mom's call as /pokemon call mom places it, shown under the pane's scene, else said in a toast,
+  // as on the band, which /pokemon call mom leaves no call on, or with another call ringing; a call
+  // on the line the pane shows left as it is. The pane is brought to the front for the call shown
+  // there, or the one ringing at its foot. The wardrobe's and your Trainer Card's presses as their
+  // own buttons have them.
   if (key === 'room-go:call-mom') {
-    await pressPhone($, 'call-mom')
-    await openPane($, true)
-    return $.ui.invalidate('ui.render')
+    const onLine = () => Boolean(S.call && !S.call.ring && S.paneShown)
+    const text = onLine() ? null : (await callCommand($, 'mom')).text
+    if (S.call && S.paneShown) {
+      await openPane($, true)
+      $.ui.invalidate('ui.render')
+    }
+    return onLine() ? null : replyToast($, text)
   }
   if (key.startsWith('room-go:')) return pressButton($, key.slice('room-go:'.length))
+  if (key === 'room-photo') return replyToast($, (await roomPhoto($)).text)
   if (key === 'room-setup-fold') {
-    await $.store.set('roomSetupOpen', (await $.store.get('roomSetupOpen')) !== true)
-    return tabsChanged([ROOM_PANE_ID])
+    await setDrawn($, 'roomSetupOpen', (await $.store.get('roomSetupOpen')) !== true)
+    return tabChangedAlone(ROOM_PANE_ID)
   }
   const [part, value] = key.slice('room-set:'.length).split(':')
   const data = await roomData($)
   const { [part]: _, ...rest } = data.setup
   const setup = value === 'auto' ? rest : { ...data.setup, [part]: chosenNow(data, part, value) }
   if (setup[part] === undefined && value !== 'auto') return replyToast($, t('The shelf holds {n} plushes.', { n: PLUSHES_SHOWN }))
-  await $.store.set('roomSetup', setup)
-  tabsChanged([ROOM_PANE_ID])
+  await setDrawn($, 'roomSetup', setup)
+  tabChangedAlone(ROOM_PANE_ID)
 }
 async function roomTapped($) {
   if ((await $.store.get('roomTapped')) === true) return
-  await $.store.set('roomTapped', true)
-  tabsChanged([ROOM_PANE_ID])
+  await setDrawn($, 'roomTapped', true)
+  tabChangedAlone(ROOM_PANE_ID)
 }
 // What Cozy mode sets aside, as it says
 export const ROOM_ASIDE = 'Your room and its decorations'
@@ -371,9 +414,17 @@ function setupSection(elements, data, columns) {
     ...(earned('plant').length > 0 ? [row('Berry bush', onOff('plant'))] : []),
     ...(earned('cup').length > 0 ? [row('Battle Tower cup', onOff('cup'))] : []),
   ]
-  return [Box({ flexDirection: 'column', gap: 1, children: [Box({ flexDirection: 'column', children: [line, fold] }), Text({ dimColor: true, children: [t('What you set stays; left on Automatically, the room puts what you earned, the newest first.')] }), ...rows] })]
+  return [Box({ flexDirection: 'column', gap: 1, children: [Box({ flexDirection: 'column', children: [line, fold] }), Text({ dimColor: true, children: [t('What you set stays; left on Automatically, the room puts what you earned: the best rug and console, and the plush of your favorite first.')] }), ...rows] })]
 }
 
+// A thing of your journey, and where it came from
+const itemLine = (key) => {
+  if (key === 'rod') return itemName(rodNow().name) + (rodNow().when ? ', ' + t(rodNow().when) : '')
+  if (key === 'master') return itemName(MASTER_BALL.name) + ', ' + t(MASTER_BALL.when)
+  const item = KEY_ITEMS[key]
+  const when = typeof item.when === 'function' ? item.when() : item.when
+  return itemName(item.name) + (when ? ', ' + t(when) : '')
+}
 // A thing's section: its lines, the badges' with their pictures. The decorations' lines tell each
 // of its kind, earned or how far along
 const SKY_WORDS = { day: "It's day.", dawn: "It's dawn.", dusk: "It's dusk.", night: "It's night." }
@@ -382,8 +433,9 @@ const NEAREST_SHEETS = 2
 const BUSH_WORDS = ['It grows as your garden does: plant a berry there.', 'A sprout, as in your garden.', 'A bush, as in your garden.', 'In flower, as in your garden.', 'Ripe berries, as in your garden: pick them there.']
 const decorLines = (data, kind) => data.decor.filter((one) => one.kind === kind).map((one) => (isEarned(one) ? '✓ ' + one.words + ' · ' + one.how : nextLine(one)))
 const casedLines = (data, ids) => data.cased.filter((line) => ids.includes(line.id)).map((line) => line.words)
-function detailLines(data, thing) {
-  if (THINGS[thing].opens) return [shutReply(THINGS[thing].opens).text]
+export function detailLines(data, thing) {
+  // Shut till its level, its section gone once it opens
+  if (THINGS[thing].opens) return isOpen(THINGS[thing].opens) ? [] : [shutReply(THINGS[thing].opens).text]
   if (thing === 'badges') {
     return GYMS.map((gym) => {
       const won = S.gyms[gym.key]
@@ -410,10 +462,14 @@ function detailLines(data, thing) {
     const next = (Math.floor(data.caught / BOOK_KINDS) + 1) * BOOK_KINDS
     return [t('Your Pokédex: {n} of {total} kinds caught.', { n: data.caught, total: DEX.length }), next > DEX.length ? t('Your bookcase is full: no more books to come.') : t('A new book every {n} kinds caught: the next at {next}.', { n: BOOK_KINDS, next })]
   }
-  if (thing === 'rest') return [t('Resting: {names}.', { names: andList(restingNow().map((one) => nameOf(one.name))) }), t('They come out to work beside yours as Claude starts a subagent.')]
+  if (thing === 'rest') return restingNow().length > 0 ? [t('Resting: {names}.', { names: andList(restingNow().map((one) => nameOf(one.name))) }), t('They come out to work beside yours as Claude starts a subagent.')] : []
   if (thing === 'event') return [eventWords(), ...(activeEvent(S.nowMs)?.about ? [t(activeEvent(S.nowMs).about)] : [])]
   if (thing === 'pc') return data.work
-  if (thing === 'window') return [t(SKY_WORDS[skyOf(S.nowMs)]), ...(isRaining() ? [t('Rain: several tool calls failed close together.')] : []), ...(isHot() ? [t('A heat wave: test run after test run passed.')] : [])]
+  if (thing === 'door') return [t(data.quiet ? 'Do not disturb: Mom and visitors stay away, and your mon stays on the rug. A click takes the sign down.' : 'A click hangs a sign: do not disturb. Mom and visitors stay away, and your mon stays on the rug.')]
+  if (thing === 'keyitems') return itemsNow().map((key) => '· ' + itemLine(key))
+  if (thing === 'egg') return S.egg ? [S.egg.steps >= S.egg.total ? t('Ready to hatch!') : t('{n}% of the way to hatching.', { n: Math.floor((100 * S.egg.steps) / S.egg.total) })] : []
+  if (thing === 'guest') return guestNow() ? [t("{friend}'s {mon} came to say hi!", { friend: S.visitor.name, mon: displayName(S.visitor.mon) })] : []
+  if (thing === 'window') return [t(data.curtains ? 'The curtains are drawn. A click opens them.' : 'A click draws the curtains.'), t(SKY_WORDS[skyOf(S.nowMs)]), ...(isRaining() ? [t('Rain: several tool calls failed close together.')] : []), ...(isHot() ? [t('A heat wave: test run after test run passed.')] : [])]
   const sheets = data.decor.filter((one) => one.kind === 'bedding')
   const earned = sheets.filter(isEarned)
   return [
@@ -428,7 +484,13 @@ function detailSection(elements, data) {
   if (!THINGS[thing]) return []
   const title = Box({ flexDirection: 'row', gap: 1, children: [Text({ bold: true, children: [thingTitle(thing)] }), buttonsClient(elements, 'room-thing-close', [{ key: 'room-thing-close', label: '✕', plain: true }])] })
   const badges = thing === 'badges' ? [badgeRow(elements, S.gyms)] : []
-  return [Box({ flexDirection: 'column', children: [title, ...badges, ...detailLines(data, thing).map((line) => Text({ children: [line] }))] })]
+  // A thing gone meanwhile, as the Egg hatched or a guest left, has its section closed with it
+  const lines = detailLines(data, thing)
+  if (lines.length === 0) {
+    S.roomDetail = null
+    return []
+  }
+  return [Box({ flexDirection: 'column', children: [title, ...badges, ...lines.map((line) => Text({ children: [line] }))] })]
 }
 
 // The tab in a terminal: the decorations earned and nearest, the TV, and your week
@@ -444,12 +506,19 @@ export function roomText(data) {
   ].join('\n')
 }
 
+// A photo of the room as it is now, its light too, saved and opened as the Ranch's is
+export function roomPhoto($) {
+  const room = S.roomSent
+  if (!room) return Promise.resolve({ text: t('Open your room first.') })
+  return savePhoto($, [layeredShot(room.back, room.front, room.light)], ['🏠 ' + t('Your room')])
+}
 // Till the first click on a thing of the room, a word that they take clicks
 const tapHint = ({ Text }, data) => (data.tapped || clientsDown() ? [] : [Text({ dimColor: true, children: [t('👆 Click what is in your room for a closer look.')] })])
 
-// The tab on the desktop, columns wide: the room, its things to click, Mom's word while she's at the
-// door, the section of the thing clicked, the decorations, and setting it up
-export function roomScreen(elements, data, columns) {
+// The tab on the desktop, columns wide and at least rows tall, so its 📷 stands at the bottom: the
+// room, its things to click, Mom's word while she's at the door, the section of the thing clicked,
+// the decorations, and setting it up
+export function roomScreen(elements, data, columns, rows = 0) {
   const { Box, Text } = elements
   const scene = roomScene(data)
   const room = roomPicture(scene)
@@ -460,6 +529,7 @@ export function roomScreen(elements, data, columns) {
     flexDirection: 'column',
     gap: 1,
     paddingX: 1,
+    minHeight: rows,
     children: [
       Text({ bold: true, children: ['🏠 ' + t('Your room')] }),
       Box({ flexDirection: 'column', children: [roomLayers(elements, room, { alt: t('Your room'), columns, size: ROOM_SIZE, touch: { key: 'room-spots', spots: touchSpots(scene) } }), ...(said ? [Text({ dimColor: true, children: [said] })] : []), ...tapHint(elements, data)] }),
@@ -474,6 +544,18 @@ export function roomScreen(elements, data, columns) {
         ],
       }),
       ...setupSection(elements, data, columns),
+      Box({ flexGrow: 1, flexDirection: 'column', justifyContent: 'flex-end', children: [photoCorner(elements, { key: 'room-photo', hover: ROOM_TIP + 'photo', words: S.roomTip === 'photo' ? t('Photo of your room') : null })] }),
     ],
   })
+}
+
+// The room's 📷 in the tab's bottom corner as the Ranch's is, its words over it while the pointer is
+export const ROOM_TIP = 'room-tip:'
+export function pointAtRoomTip(name, over) {
+  const tip = tipAfter(S.roomTip, name, over)
+  if (tip === S.roomTip) return
+  S.roomTip = tip
+  // Counted as a frame is, so the room's data isn't read again for it
+  S.roomFrames += 1
+  tabChangedAlone(ROOM_PANE_ID)
 }

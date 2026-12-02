@@ -654,7 +654,7 @@ export function registerTabs(on) {
     S.roomDrawnAt = S.tick
     const held = heldPane(e)
     if (held) return held
-    return holdTab(elements, e, roomScreen(elements, await roomDataHeld($), e.props.bodyColumns - 2))
+    return holdTab(elements, e, roomScreen(elements, await roomDataHeld($), e.props.bodyColumns - 2, roomUnderIntro(e) - (S.probe ? 1 : 0)))
   })
 
   // Professor Oak's Lab, opened at Trainer Lv. 4; Cozy mode sets it aside

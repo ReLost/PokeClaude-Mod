@@ -632,7 +632,7 @@ export async function pressButton($, key) {
   // The Lab's Send, for the mon Professor Oak asked for
   if (key === 'specimen-send') return replyToast($, (await sendAsked($)).text)
   // Your room set up as you like it
-  if (key === 'room-setup-fold' || key.startsWith('room-set:') || key.startsWith('room-thing') || key.startsWith('room-go:')) return pressRoom($, key)
+  if (key === 'room-setup-fold' || key.startsWith('room-set:') || key.startsWith('room-thing') || key.startsWith('room-go:') || key === 'room-photo') return pressRoom($, key)
   // Two buttons trading places in the order, as ▲ and ▼ ask
   if (key.startsWith('order:')) {
     const [name, other] = key.slice('order:'.length).split(' ')

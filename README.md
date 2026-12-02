@@ -148,19 +148,21 @@ nothing: what one mode sets aside waits for you in the others.
 ### Your room
 
 - 🏠 From the start, outside Cozy mode, the 🏠 at the pane's foot opens your room in Pallet Town, drawn as the Lab is: the window with the hour and the weather, a TV, the PC, your bed.
-- 🧢 Your trainer stands by the TV, by the PC while Claude works, and sleeps in bed from midnight till six; your mon on show plays on the rug or sleeps on the bed.
+- 🧢 Your trainer stands by the TV, by the PC while Claude works, and sleeps in bed from midnight till six; your mon on show is about the room by day and sleeps on the bed by night.
 - 👩 Now and then Mom comes up the stairs with a word.
 - 🏆 Your trophies: the badges in a case, the League's cup, the fossils caught, and a gem for each legend.
 - 🧸 Decorations come by themselves as you play: a plush for each family caught whole, posters for the League and Kanto's places, rugs for days of work in a row, consoles for your Trainer level, a berry bush, and a Battle Tower cup. The tab counts those you have and shows the three nearest.
-- 🎨 Sky blue walls and light planks of its own, unlike the Lab, or another of 5 colors and 5 floors; striped, starry, and Poké Ball wallpaper, checkered tiles, and tatami come as you work a day where you see them on the journey.
-- 🛠️ Set up your room as you like it, among what you earned: the walls and the floor, the rug, the console, the posters, the four plushes on the shelf, the bush, and the cup, each left to the room by itself till you pick.
+- 🎨 Sky blue walls and light planks of its own, unlike the Lab, among 5 colors and 5 floors to pick from; striped, starry, and Poké Ball wallpaper, checkered tiles, and tatami come as you work a day where you see them on the journey.
+- 🛠️ Set up your room as you like it, among what you earned: the walls and the floor, the bedding, the rug, the console, the posters, the four plushes on the shelf, the bush, and the cup, each but the walls, the floor, and the bedding left to the room by itself till you pick.
 - 👆 Click what's in the room: the wardrobe changes your look, you open your Trainer Card, Mom takes a call, and the rest show their own section under the room: the badges, the Hall of Fame, the fossils, the legends, each decoration and what's next, your mon, the window's weather, the bed.
 - 👩 As something new comes to your room, Mom tells you under the scene, in her own row as Oak's news comes, with a 🏠 to see it.
 - 📺 Something new is on TV every day, its show on the screen; a click turns to another channel.
 - 🐾 Your mon walks about the room a minute at a time, to the rug, the TV, the bookcase, a bush in flower; a click on it pets it. Your party mons not out for a subagent rest on the bed.
 - 🍪 Once a day Mom brings up cookies, and your mon eats a little.
 - 📚 A Pokédex bookcase, a book for every 4 kinds caught in its type's color, and the berry bush grows as your garden does.
-- 🛏️ Bedding in a type's colors once half its kinds are caught.
+- 🛏️ Bedding in a type's colors once half its kinds are caught, to pick in Set up your room.
+- 🚲 Your journey about the room: the Bicycle, your rod, the S.S. Ticket, the Safari Pass, the Secret Key, the Silph Scope, the Legend Radar, a Master Ball, the Oval Charm; your Egg in a nest under the desk; a friend's partner visiting you comes up too.
+- 🌧️ Rain and snow fall in the window, and the low sun's rays cross the floor at dawn and dusk. A click on the window draws the curtains; on the door, a do not disturb sign keeps Mom and visitors away. 📷 saves a photo of the room.
 - 🎄 The calendar comes in: a tree in winter, pumpkins at Halloween, a cake on your birthday, fireworks at New Year, and more; snow, blossoms, and leaves in the window by the season.
 - 🖥️ On your PC, Professor Oak's study of your week: your time and turns this week and last, the hour you work most, your tools, your streak, and a word from him. `/pokemon room` tells it all in words.
 
@@ -374,7 +376,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `journal` | What happened to your mons lately |
 | `oak` | Professor Oak's notes |
 | `lab` | Professor Oak's tip of the day, his rating, and the research desk; on the desktop the Lab tab |
-| `room` | Your room's decorations, those nearest, and the TV; on the desktop the Room tab |
+| `room` | Your room's decorations, those nearest, the TV, and your week; on the desktop the Room tab |
 | `call [who]` | Call Professor Oak for a tip, Mom for a chat and her parcel, or one of the day's contacts; alone, who you can call |
 | `guess <name>` | Answer Professor Oak's weekly *Who's that Pokémon?*, or his type quiz with a type |
 | `today` | The day at a glance |
