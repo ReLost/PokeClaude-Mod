@@ -1,7 +1,7 @@
 // Where each of the pane's buttons stands, as Settings' Buttons section sets it: on the top row with
 // its name, in the bottom corner as its icon, or, for one of OFFABLE, nowhere, and in what order
 // along them. Saved under buttonPlaces as { key: place } and buttonOrder as the keys in order, a key
-// not saved standing where it stood before the choice came, last in its order. The top row shows
+// not saved, as a button newer than the order, standing where it starts, as your room first. The top row shows
 // TOP_MOST of those placed there at most, the rest going to the corner.
 
 import { S } from './state.js'
@@ -9,13 +9,14 @@ import { S } from './state.js'
 export const TOP_MOST = 10
 // Every button by its key, where it starts, in the order the top row and the corner start with
 export const BUTTON_PLACES = [
+  ['room', 'corner'],
   ['dex', 'top'], ['box', 'top'], ['party', 'top'], ['bag', 'top'], ['garden', 'corner'], ['gyms', 'top'], ['journal', 'top'], ['friends', 'corner'], ['card', 'top'], ['settings', 'top'],
   ['ranch', 'corner'], ['lab', 'corner'], ['phone', 'corner'], ['photo', 'corner'], ['focus', 'corner'],
 ]
 const KEYS = BUTTON_PLACES.map(([key]) => key)
 // Those that may stand nowhere: the Ranch, which the Box opens too, the Lab, which the Pokédex
-// does, Friends, and the photo, which /pokemon photo takes too
-export const OFFABLE = ['ranch', 'lab', 'friends', 'photo']
+// does, Friends, the photo, which /pokemon photo takes too, and your room, which /pokemon room opens
+export const OFFABLE = ['ranch', 'lab', 'room', 'friends', 'photo']
 
 // The places as saved, each one this version knows of and may have, else where it starts
 export function buttonPlacesOf(saved) {
@@ -23,10 +24,11 @@ export function buttonPlacesOf(saved) {
   const fits = (key, place) => place === 'top' || place === 'corner' || (place === 'off' && OFFABLE.includes(key))
   return Object.fromEntries(BUTTON_PLACES.map(([key, start]) => [key, Object.hasOwn(s, key) && fits(key, s[key]) ? s[key] : start]))
 }
-// The order as saved, each key this version knows of once, the rest after them as they start
+// The order as saved, each key this version knows of once, and each not saved at the place it
+// starts at, as a button newer than the order is
 export function buttonOrderOf(saved) {
   const kept = Array.isArray(saved) ? saved.filter((key, i) => KEYS.includes(key) && saved.indexOf(key) === i) : []
-  return [...kept, ...KEYS.filter((key) => !kept.includes(key))]
+  return KEYS.filter((key) => !kept.includes(key)).reduce((order, key) => order.toSpliced(Math.min(KEYS.indexOf(key), order.length), 0, key), kept)
 }
 export const placeOf = (key) => (S.buttonPlaces ?? buttonPlacesOf(null))[key]
 export const buttonOrder = () => S.buttonOrder ?? buttonOrderOf(null)

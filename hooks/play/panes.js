@@ -9,7 +9,7 @@ import { partyList } from '../team.js'
 import { BUBBLE_SPAN } from '../art.js'
 import { buddyNamed, endBuddyVisits } from '../buddy.js'
 import { boxOf, CARD_WATCH_KEYS, hearts } from '../card.js'
-import { TICK_MS } from '../constants.js'
+import { DESKTOP_CELL_PX, DESKTOP_LINE_PX, TICK_MS } from '../constants.js'
 import { dailyLine, monOfDay } from '../daily.js'
 import { DEX, dexKey, dexNumber, isCaught } from '../dex.js'
 import { MON_TYPES } from '../types.js'
@@ -75,6 +75,8 @@ export const LOOK_PANE_ID = 'look'
 export const FRIENDS_PANE_ID = 'friends'
 // Professor Oak's Lab: his lab drawn, his tip of the day, rating, research desk, quiz shelf, notes
 export const LAB_PANE_ID = 'lab'
+// Your room in Pallet Town: you, your mon, Mom now and then, the decorations earned, and the TV
+export const ROOM_PANE_ID = 'room'
 
 // The pane is wide enough for the mon, its meters, and the bubble on its left, unless
 // /pokemon width set its columns. A width the person drags the dock to wins over both.
@@ -113,6 +115,7 @@ const TAB_TITLES = {
   [LOOK_PANE_ID]: 'Your Trainer', [DEX_PANE_ID]: 'Pokédex', [BOX_PANE_ID]: 'Box', [BAG_PANE_ID]: 'Bag', [SETTINGS_PANE_ID]: 'Settings',
   [GARDEN_PANE_ID]: 'Garden', [GYMS_PANE_ID]: 'Gyms', [CARD_PANE_ID]: 'Trainer Card', [FRIENDS_PANE_ID]: 'Friends', [PARTY_PANE_ID]: 'Party',
   [MAP_PANE_ID]: 'Map', [NEWS_PANE_ID]: "What's new", [RANCH_PANE_ID]: 'Ranch', [LAB_PANE_ID]: "Professor Oak's Lab",
+  [ROOM_PANE_ID]: 'Your room',
 }
 const tabTitle = (id) => (id === JOURNAL_PANE_ID ? journalTitle() : id === YEAR_PANE_ID ? t('{year} in review', { year: S.reviewYear }) : t(TAB_TITLES[id]))
 
@@ -184,6 +187,10 @@ export function openFriendsPane($, focus = false) {
 
 export function openLabPane($, focus = false) {
   return openTabbed($, { id: LAB_PANE_ID, ...front(focus) })
+}
+
+export function openRoomPane($, focus = false) {
+  return openTabbed($, { id: ROOM_PANE_ID, ...front(focus) })
 }
 
 export function openPartyPane($, focus = false) {
@@ -321,6 +328,25 @@ export function tabsChanged(ids) {
   for (const id of ids) tabChangedAlone(id)
   S.tabsDirty.add('main')
 }
+// A room tab's frame asked for and not drawn yet, as the desktop leaves a tab out of sight undrawn,
+// holds the next back, till UNSEEN_TICKS let go of it: the Lab's and your room's
+const UNSEEN_TICKS = 60000 / TICK_MS
+export const frameUndrawn = (drawnAt, askedAt) => (drawnAt ?? -Infinity) < (askedAt ?? -Infinity) && S.tick - askedAt < UNSEEN_TICKS
+// A room's picture in its layers, as the Ranch is drawn: the back, what moves over it, and the
+// night's light, columns wide at a whole number of CSS pixels a pixel, up to ROOM_PX
+const ROOM_PX = 4
+// Given touch, { key, spots }, a click on one of its spots, as shares of the picture, posts its press,
+// the region over the picture alone, as wide as it is
+export function roomLayers({ Box, Client, Svg }, room, { alt, columns, size, touch }) {
+  const px = Math.max(1, Math.min(ROOM_PX, Math.floor((columns * DESKTOP_CELL_PX) / size[0])))
+  const [width, height] = size.map((n) => n * px)
+  const over = (child) => Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: [child] })
+  const layer = (source) => over(Svg({ source, alt, width, height }))
+  const spots = touch && !clientsDown() ? [over(Client({ key: clientKey(touch.key), module: '../touch-client.js', width: '100%', height: '100%', props: { spots: touch.spots, rows: height / DESKTOP_LINE_PX, columns: width / DESKTOP_CELL_PX } }))] : []
+  const sized = touch ? { width: width / DESKTOP_CELL_PX } : {}
+  return Box({ flexDirection: 'column', position: 'relative', ...sized, children: [Svg({ source: room.back, alt, width, height }), layer(room.front), ...(room.light ? [layer(room.light)] : []), ...spots] })
+}
+
 // What only one tab shows changed, as a gesture on the Trainer Card: that tab draws again
 // alone, the pane and the band left as they are
 export function tabChangedAlone(id) {
@@ -360,6 +386,7 @@ const TAB_KEYS = {
   [FRIENDS_PANE_ID]: ['friends', 'giftCode', 'bonds', 'redeemed', 'trainer', 'favorite', 'stats', 'dex', 'gyms', 'trainerLevel'],
   [LAB_PANE_ID]: ['oakNotes', 'dex', 'research', 'dexRated', 'quizShelf', 'oakQuiz', 'typeQuizShelf', 'specimens', 'specimen', 'incubator', 'stats', 'evolved', 'ranchPals'],
   [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex', 'legendTrail'],
+  [ROOM_PANE_ID]: ['dex', 'gyms', 'league', 'tower', 'tour', 'streak', 'favorite', 'trainerLook', 'trainerLevel', 'roomSetup', 'roomSetupOpen', 'roomTapped', 'workDays', 'trophies', 'rematches', 'story'],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],
   // The creator's presses draw it again

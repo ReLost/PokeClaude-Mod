@@ -1,0 +1,381 @@
+// Your room in Pallet Town, a tab of its own from the start, set aside in Cozy mode: the room drawn with you
+// in it, by the TV, by the PC as Claude works, or asleep in bed from midnight till six, your mon on
+// show on the rug or asleep on the bed, now and then Mom in the doorway with a word, and your
+// trophies; under it the decorations earned and those nearest, what's on TV today, and on your PC
+// Professor Oak's study of your week. In a terminal, the same in words.
+
+import { TICK_MS } from '../constants.js'
+import { dayKey, tallyFor } from '../journal.js'
+import { FOSSIL_KINDS, labTrophies, workDaysKept, workLines, workWeeks } from '../labwork.js'
+import { GYMS } from '../gyms.js'
+import { isCaught } from '../dex.js'
+import { conditionOf, levelLine, nameOf } from '../records.js'
+import { iconsFor } from '../meters.js'
+import { fullDate } from '../texts.js'
+import { trophyLines } from '../trophies.js'
+import { badgeRow, legendLines } from './cardpane.js'
+import { runOn } from '../workdays.js'
+import { displayName } from '../names.js'
+import { hashBy } from '../periods.js'
+import { isEarned, nextDecor, PLUSHES_SHOWN, roomDecor, roomLooks, roomNewsFor, roomSetupOf, roomShows } from '../roomdecor.js'
+import { clientsDown } from '../clients.js'
+import { cozyAside } from '../modes.js'
+import { claimedAsRead } from './saving.js'
+import { oakTells } from './guide.js'
+import { ROUTES } from '../routes.js'
+import { roomPicture, roomSpots } from '../room-art.js'
+import { asleepAt, ROOM_SIZE, SLEEP_HOURS } from '../rooms.js'
+import { SPRITES } from '../frames.js'
+import { S } from '../state.js'
+import { isOpen, shutReply } from '../trainerlevel.js'
+import { isHot, isRaining, skyOf } from '../weather.js'
+import { isChampion } from './league.js'
+import { buttonsClient, pressButton, radioButtons } from './buttons.js'
+import { frameUndrawn, openPane, ROOM_PANE_ID, roomLayers, sectionBreak, tabChangedAlone, tabsChanged } from './panes.js'
+import { pressPhone } from './calling.js'
+import { replyToast } from './toasts.js'
+import { t } from '../i18n.js'
+
+// The room moves on a frame every ROOM_FRAME_TICKS while its tab is open on the desktop
+export const ROOM_FRAME_TICKS = 2000 / TICK_MS
+// Mom comes up about once in MOM_EVERY frames, by day, and stays MOM_STAY frames in the doorway
+const MOM_EVERY = 150
+const MOM_STAY = 15
+// The decorations nearest to earn shown
+const NEXT_SHOWN = 3
+const SEED = 41
+
+const MOM_SAYS = [
+  "Dinner's ready, sweetie!",
+  'Did you remember to feed {name}?',
+  "Don't stay up too late, all right?",
+  'I washed your cap. And your socks.',
+  'Professor Oak called. Or was it the wrong number again?',
+  'Your room looks lovely today!',
+  'I baked cookies. {name} found them first.',
+  'Take a jacket if you go out!',
+]
+const TV_SHOWS = [
+  "On today's Pokémon Show: {name} learns to bake a cake.",
+  'On the Pokémon Show: a documentary on Snorlax, six hours of it asleep.',
+  'Today on TV: Magikarp Splash, the championship. Nothing happens, beautifully.',
+  'On the Pokémon Show: how {name} keeps fit, with tips for trainers.',
+  "Tonight's film: Mewtwo Strikes Back, again.",
+  'On the news: a Psyduck has a headache. Experts are puzzled.',
+  'On the Pokémon Show: Clefairy dancing under the full moon.',
+  "Today on TV: Professor Oak's radio hour, now with pictures.",
+]
+
+// Each frame while the tab is open on the desktop: Mom up or down the stairs, and the room drawn
+// again, its picture's alone, once what it shows has changed; random() decides Mom's comings
+export function stepRoomTab(random = Math.random) {
+  if (!S.desktopOn || S.choosing || S.cozy || !S.openTabs.has(ROOM_PANE_ID) || S.tick % ROOM_FRAME_TICKS !== 0) return
+  const data = S.roomHeld?.data
+  if (!data) return
+  S.roomStep += 1
+  stepMom(random)
+  if (frameUndrawn(S.roomDrawnAt, S.roomAskedAt)) return
+  const room = roomPicture(roomScene(data))
+  if (room.back === S.roomSent?.back && room.front === S.roomSent?.front && room.light === S.roomSent?.light) return
+  S.roomSent = room
+  S.roomFrames += 1
+  S.roomAskedAt = S.tick
+  tabChangedAlone(ROOM_PANE_ID)
+}
+const asleepNow = () => asleepAt(new Date(S.nowMs).getHours())
+function stepMom(random) {
+  if (S.roomMom && (S.roomStep >= S.roomMom.until || asleepNow())) S.roomMom = null
+  if (S.roomMom || asleepNow() || random() >= 1 / MOM_EVERY) return
+  S.roomMom = { until: S.roomStep + MOM_STAY, line: MOM_SAYS[Math.floor(random() * MOM_SAYS.length)] }
+}
+
+// What a click on a thing in the room does: the wardrobe changes your look, you open your Trainer
+// Card, Mom takes a call, once the Trainer level opens the card and the phone, a section saying
+// when till then; the rest show their own section under the room, a thing at a time, its title
+// what the pointer over it says
+const THINGS = {
+  wardrobe: { press: 'room-go:look-edit', title: '👕 Wardrobe: change your look' },
+  trainer: { press: 'room-go:open-card', opens: 'card', title: '🪪 You: your Trainer Card' },
+  mom: { press: 'room-go:call-mom', opens: 'phone', title: '📞 Mom: give her a call' },
+  badges: { title: '🏅 Badges' },
+  league: { title: '🏆 Hall of Fame' },
+  tower: { title: '🗼 Battle Tower cup' },
+  fossils: { title: '🦴 Fossils' },
+  legends: { title: '💎 Legends' },
+  plushes: { title: '🧸 Plushes' },
+  posters: { title: '🖼️ Posters' },
+  rug: { title: '🟠 Rug' },
+  console: { title: '🎮 Console' },
+  plant: { title: '🌿 Berry bush' },
+  mon: { title: '🐾 {name}' },
+  tv: { title: '📺 TV' },
+  pc: { title: '🖥️ Your week' },
+  window: { title: '🪟 Window' },
+  bed: { title: '🛏️ Bed' },
+}
+const thingTitle = (thing) => t(THINGS[thing].title, { name: nameOf(S.mon) })
+const pressOpen = (thing) => THINGS[thing].press && (!THINGS[thing].opens || isOpen(THINGS[thing].opens))
+// The things of the room as spots for a click, shares of the picture, a thing's second box and on
+// pressed as 'room-thing:<thing>#<n>', so the pointer's card stands over the box it is on
+export function touchSpots(scene) {
+  const [w, h] = ROOM_SIZE
+  const boxes = {}
+  return roomSpots(scene).map(({ thing, box: [x, y, wide, tall] }) => {
+    boxes[thing] = (boxes[thing] ?? 0) + 1
+    const press = pressOpen(thing) ? THINGS[thing].press : 'room-thing:' + thing + (boxes[thing] > 1 ? '#' + boxes[thing] : '')
+    return { press, left: x / w, right: (x + wide) / w, top: y / h, bottom: (y + tall) / h, card: [thingTitle(thing)] }
+  })
+}
+
+// What the picture shows now: the hour and the weather, the decorations, you, your mon, and Mom
+function roomScene(data) {
+  const asleep = asleepNow()
+  const mon = SPRITES[S.mon] ? { name: S.mon, variant: S.variant === 'shiny' ? 'shiny' : 'default', at: asleep ? 'bed' : 'rug', asleep } : null
+  return {
+    frame: Math.floor(S.tick / ROOM_FRAME_TICKS),
+    sky: skyOf(S.nowMs),
+    rain: isRaining(),
+    decor: data.shows,
+    trophies: data.trophies,
+    trainer: S.look ? { look: S.look, at: asleep ? 'bed' : S.working ? 'desk' : 'tv' } : null,
+    mon,
+    mom: Boolean(S.roomMom),
+  }
+}
+
+// What the tab shows, read from the save: the decorations as far as you've come, what the room
+// shows of them, and today's TV
+async function dexSaved($) {
+  const saved = await $.store.get('dex')
+  return saved && typeof saved === 'object' ? saved : {}
+}
+// The decorations as far as the save has come
+const roomDecorOf = (dex) => roomDecor({ dex, champion: isChampion(), bestRun: S.streak?.best ?? 0, trainerLevel: S.trainerLevel ?? 1, toured: S.tourCount, visited: [...S.toured].map((i) => ROUTES[i].name), garden: isOpen('garden'), towerBest: S.tower?.best ?? 0 })
+export async function roomData($) {
+  const now = await $.clock.now()
+  const dex = await dexSaved($)
+  const decor = roomDecorOf(dex)
+  const favorite = (await $.store.get('favorite')) ?? S.mon
+  const setup = roomSetupOf(await $.store.get('roomSetup'))
+  const day = dayKey(now)
+  // The week of work: the days kept, the one before today too while it waits for today's first turn
+  // to be folded, and today's as it stands
+  const tally = await $.store.get('day')
+  const unfolded = typeof tally?.day === 'string' && tally.day < day ? workDaysKept(await $.store.get('workDays'), tally.day, tally) : await $.store.get('workDays')
+  const days = workDaysKept(unfolded, day, tallyFor(tally, now))
+  return {
+    decor,
+    setup,
+    open: (await $.store.get('roomSetupOpen')) === true,
+    tapped: (await $.store.get('roomTapped')) === true,
+    shows: roomShows(decor, { favorite, setup }),
+    trophies: labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }),
+    work: workLines(workWeeks(days, day), runOn(S.streak, day)),
+    tv: TV_SHOWS[hashBy(day, SEED) % TV_SHOWS.length],
+    dex,
+    // The trophy case's lines, read only for the League's and the Battle Tower's sections
+    cased: S.roomDetail === 'league' || S.roomDetail === 'tower' ? trophyLines(await savedOf($, CASE_KEYS)) : [],
+  }
+}
+const CASE_KEYS = ['league', 'trophies', 'rematches', 'tower', 'story']
+
+// Mom's news of what came to your room since she last told it, as roomdecor.js words it; Cozy mode,
+// which sets the room aside, leaves it till Cozy ends. Of two sessions at once, one tells it.
+export async function tellRoomNews($) {
+  if (S.cozy) return
+  const saved = await $.store.get('roomTold')
+  const told = Array.isArray(saved) ? saved : null
+  const earned = roomDecorOf(await dexSaved($)).filter(isEarned).map((one) => one.key)
+  if (told && earned.every((key) => told.includes(key))) return
+  if (!(await claimedAsRead($, 'roomTellClaim', 'roomTold', saved))) return
+  await $.store.set('roomTold', [...new Set([...(told ?? []), ...earned])])
+  for (const news of roomNewsFor(earned, told)) await oakTells($, news)
+}
+async function savedOf($, keys) {
+  return Object.fromEntries(await Promise.all(keys.map(async (key) => [key, await $.store.get(key)])))
+}
+
+// Your room set up as you like it, part by part, among what you earned: the walls and the floor, the
+// rug, the console, the posters on the wall, the plushes on the shelf, the bush, and the cup, each
+// but the walls and the floor left to the room as Automatically, which puts what you earned. Saved under roomSetup, read again before each change.
+export async function pressRoom($, key) {
+  if (S.cozy) return replyToast($, cozyAside(ROOM_ASIDE).text)
+  // A click on a thing of the room, its hint gone from then on
+  if (key.startsWith('room-thing:') || key.startsWith('room-go:')) await roomTapped($)
+  // A thing's section opened, or closed by a click on it again or its ✕
+  if (key === 'room-thing-close' || key.startsWith('room-thing:')) {
+    const thing = key.slice('room-thing:'.length).split('#')[0]
+    S.roomDetail = key === 'room-thing-close' || S.roomDetail === thing ? null : thing
+    return tabsChanged([ROOM_PANE_ID])
+  }
+  // Mom's call, shown under the scene, with the pane brought to the front for it; the wardrobe's
+  // and your Trainer Card's presses as their own buttons have them
+  if (key === 'room-go:call-mom') {
+    await pressPhone($, 'call-mom')
+    await openPane($, true)
+    return $.ui.invalidate('ui.render')
+  }
+  if (key.startsWith('room-go:')) return pressButton($, key.slice('room-go:'.length))
+  if (key === 'room-setup-fold') {
+    await $.store.set('roomSetupOpen', (await $.store.get('roomSetupOpen')) !== true)
+    return tabsChanged([ROOM_PANE_ID])
+  }
+  const [part, value] = key.slice('room-set:'.length).split(':')
+  const data = await roomData($)
+  const { [part]: _, ...rest } = data.setup
+  const setup = value === 'auto' ? rest : { ...data.setup, [part]: chosenNow(data, part, value) }
+  if (setup[part] === undefined && value !== 'auto') return replyToast($, t('The shelf holds {n} plushes.', { n: PLUSHES_SHOWN }))
+  await $.store.set('roomSetup', setup)
+  tabsChanged([ROOM_PANE_ID])
+}
+async function roomTapped($) {
+  if ((await $.store.get('roomTapped')) === true) return
+  await $.store.set('roomTapped', true)
+  tabsChanged([ROOM_PANE_ID])
+}
+// What Cozy mode sets aside, as it says
+export const ROOM_ASIDE = 'Your room and its decorations'
+// A part's choice once a press changes it: one of a choice of one, or a poster or plush put up or
+// taken down from what shows now, none past the shelf's room
+function chosenNow(data, part, value) {
+  if (part === 'plant' || part === 'cup') return value === 'on'
+  if (part !== 'posters' && part !== 'plushes') return value
+  const now = data.shows[part]
+  if (now.includes(value)) return now.filter((one) => one !== value)
+  return part === 'plushes' && now.length >= PLUSHES_SHOWN ? undefined : [...now, value]
+}
+// The same kept between the picture's frames, read again only once the tab is drawn for another
+// reason: its draws counted, less those the frames made
+export async function roomDataHeld($) {
+  const key = S.paneVersion + ' ' + ((S.tabDraws.get(ROOM_PANE_ID) ?? 0) - S.roomFrames)
+  if (S.roomHeld?.key !== key) S.roomHeld = { key, data: await roomData($) }
+  return S.roomHeld.data
+}
+
+// A decoration's line: its name, how to earn it, and how far along
+const BAR = 10
+const barOf = (one) => '█'.repeat(Math.round((one.have / one.need) * BAR)) + '░'.repeat(BAR - Math.round((one.have / one.need) * BAR))
+const nextLine = (one) => barOf(one) + ' ' + one.words + ' · ' + one.how + (one.need > 1 ? ' (' + one.have + '/' + one.need + ')' : '')
+const earnedLine = (data) => data.decor.filter(isEarned).map((one) => one.words).join(', ')
+const titleOf = (data) => t('🧸 Decorations · {n} of {total}', { n: data.decor.filter(isEarned).length, total: data.decor.length })
+const tvLine = (data) => t(data.tv, { name: displayName(S.mon) })
+
+// The room set up as you like it: a part a row, its name and its choices, of what you have alone,
+// Automatically first but for the walls and the floor, folded away till opened
+const RUG_NAMES = { plain: 'Plain rug', ball: 'Poké Ball rug', great: 'Great Ball rug', ultra: 'Ultra Ball rug' }
+const CONSOLE_NAMES = { nes: 'NES', snes: 'SNES', n64: 'Nintendo 64' }
+function setupSection(elements, data, columns) {
+  const { Box, Text } = elements
+  const fold = buttonsClient(elements, 'room-setup-fold', [{ key: 'room-setup-fold', label: (data.open ? '▾ ' : '▸ ') + '🛠️ ' + t('Set up your room'), plain: true, bold: true }])
+  const line = Text({ dimColor: true, wrap: 'truncate', children: ['─'.repeat(Math.max(1, columns))] })
+  if (!data.open) return [Box({ flexDirection: 'column', children: [line, fold] })]
+  const earned = (kind) => data.decor.filter((one) => one.kind === kind && isEarned(one))
+  const row = (name, buttons) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [t(name)] }), buttonsClient(elements, 'room-set-' + name, buttons)] })
+  const choice = (part, options) => radioButtons([{ key: 'room-set:' + part + ':auto', label: t('Automatically') }, ...options.map(([value, label]) => ({ key: 'room-set:' + part + ':' + value, label }))], 'room-set:' + part + ':' + (Object.hasOwn(data.setup, part) ? String(data.setup[part]) : 'auto'))
+  const toggles = (part, options) => [
+    { key: 'room-set:' + part + ':auto', label: (Object.hasOwn(data.setup, part) ? '○ ' : '● ') + t('Automatically'), ...(Object.hasOwn(data.setup, part) ? { dimColor: true } : { variant: 'primary' }) },
+    ...options.map(([value, label]) => ({ key: 'room-set:' + part + ':' + value, label: (data.shows[part].includes(value) ? '✓ ' : '○ ') + label, ...(data.shows[part].includes(value) ? {} : { dimColor: true }) })),
+  ]
+  const looks = (kind) => radioButtons(roomLooks(data.decor, kind).map(([look, label]) => ({ key: 'room-set:' + kind + ':' + look, label })), 'room-set:' + kind + ':' + data.shows[kind])
+  const onOff = (part) => choice(part, [['true', t('on')], ['false', t('off')]]).map((b) => ({ ...b, key: b.key.replace(':true', ':on').replace(':false', ':off') }))
+  const rows = [
+    row('Walls', looks('wall')),
+    row('Floor', looks('floor')),
+    row('Rug', choice('rug', [['plain', t(RUG_NAMES.plain)], ...earned('rug').map((one) => [one.rug, one.words])])),
+    ...(earned('console').length > 0 ? [row('Console', choice('console', [['none', t('No console')], ...earned('console').map((one) => [one.console, CONSOLE_NAMES[one.console]])]))] : []),
+    ...(earned('poster').length > 0 ? [row('Posters', toggles('posters', earned('poster').map((one) => [one.poster, one.words])))] : []),
+    ...(earned('plush').length > 0 ? [row('Shelf', toggles('plushes', earned('plush').map((one) => [one.mon, displayName(one.mon)])))] : []),
+    ...(earned('plant').length > 0 ? [row('Berry bush', onOff('plant'))] : []),
+    ...(earned('cup').length > 0 ? [row('Battle Tower cup', onOff('cup'))] : []),
+  ]
+  return [Box({ flexDirection: 'column', gap: 1, children: [Box({ flexDirection: 'column', children: [line, fold] }), Text({ dimColor: true, children: [t('What you set stays; left on Automatically, the room puts what you earned, the newest first.')] }), ...rows] })]
+}
+
+// A thing's section: its lines, the badges' with their pictures. The decorations' lines tell each
+// of its kind, earned or how far along
+const SKY_WORDS = { day: "It's day.", dawn: "It's dawn.", dusk: "It's dusk.", night: "It's night." }
+const DECOR_KINDS = { plushes: 'plush', posters: 'poster', rug: 'rug', console: 'console', plant: 'plant', tower: 'cup' }
+const decorLines = (data, kind) => data.decor.filter((one) => one.kind === kind).map((one) => (isEarned(one) ? '✓ ' + one.words + ' · ' + one.how : nextLine(one)))
+const casedLines = (data, ids) => data.cased.filter((line) => ids.includes(line.id)).map((line) => line.words)
+function detailLines(data, thing) {
+  if (THINGS[thing].opens) return [shutReply(THINGS[thing].opens).text]
+  if (thing === 'badges') {
+    return GYMS.map((gym) => {
+      const won = S.gyms[gym.key]
+      const when = Number.isFinite(won?.at) ? ' · ' + fullDate(new Date(won.at)) : ''
+      const with_ = won?.mon ? ' · ' + displayName(won.mon) : ''
+      return (won ? '🏅 ' : '· ') + t('{badge} Badge', { badge: gym.badge }) + ' · ' + t('Leader {leader}', { leader: gym.leader }) + when + with_
+    })
+  }
+  if (thing === 'league') return casedLines(data, ['trophy:fame', 'trophy:league'])
+  if (thing === 'tower') return [...casedLines(data, ['trophy:tower']), ...decorLines(data, 'cup')]
+  if (thing === 'fossils') return FOSSIL_KINDS.map((key) => (isCaught(data.dex[key]) ? '✓ ' + displayName(key) : '· ???'))
+  if (thing === 'legends') return legendLines(data.dex).map((line) => line.words)
+  if (thing === 'rug') return [...decorLines(data, 'rug'), t('Days of work in a row: {run} now, {best} at best', { run: S.streak?.run ?? 0, best: S.streak?.best ?? 0 })]
+  if (thing === 'console') return [...decorLines(data, 'console'), t('Your Trainer level: {n}', { n: S.trainerLevel ?? 1 })]
+  if (DECOR_KINDS[thing]) return decorLines(data, DECOR_KINDS[thing])
+  if (thing === 'mon') {
+    const condition = conditionOf(S.mon)
+    const needs = S.needsOn ? [t('Food') + ' ' + iconsFor('food'), t('Happiness') + ' ' + iconsFor('happiness')] : []
+    return [nameOf(S.mon) + ' ' + levelLine() + (condition ? ' · ' + condition : ''), ...needs]
+  }
+  if (thing === 'tv') return [tvLine(data)]
+  if (thing === 'pc') return data.work
+  if (thing === 'window') return [t(SKY_WORDS[skyOf(S.nowMs)]), ...(isRaining() ? [t('Rain: several tool calls failed close together.')] : []), ...(isHot() ? [t('A heat wave: test run after test run passed.')] : [])]
+  return [t('From {from}:00 till {to}:00 you sleep here, {name} beside you.', { from: SLEEP_HOURS[0], to: SLEEP_HOURS[1], name: nameOf(S.mon) })]
+}
+function detailSection(elements, data) {
+  const { Box, Text } = elements
+  const thing = S.roomDetail
+  if (!THINGS[thing]) return []
+  const title = Box({ flexDirection: 'row', gap: 1, children: [Text({ bold: true, children: [thingTitle(thing)] }), buttonsClient(elements, 'room-thing-close', [{ key: 'room-thing-close', label: '✕', plain: true }])] })
+  const badges = thing === 'badges' ? [badgeRow(elements, S.gyms)] : []
+  return [Box({ flexDirection: 'column', children: [title, ...badges, ...detailLines(data, thing).map((line) => Text({ children: [line] }))] })]
+}
+
+// The tab in a terminal: the decorations earned and nearest, the TV, and your week
+export function roomText(data) {
+  const earned = earnedLine(data)
+  return [
+    '🏠 ' + t('Your room'),
+    titleOf(data),
+    earned || t('None yet: they come as you play.'),
+    ...nextDecor(data.decor, NEXT_SHOWN).map(nextLine),
+    '📺 ' + tvLine(data),
+    ...data.work,
+  ].join('\n')
+}
+
+// Till the first click on a thing of the room, a word that they take clicks
+const tapHint = ({ Text }, data) => (data.tapped || clientsDown() ? [] : [Text({ dimColor: true, children: [t('👆 Click what is in your room for a closer look.')] })])
+
+// The tab on the desktop, columns wide: the room, its things to click, Mom's word while she's at the
+// door, the section of the thing clicked, the decorations, and setting it up
+export function roomScreen(elements, data, columns) {
+  const { Box, Text } = elements
+  const scene = roomScene(data)
+  const room = roomPicture(scene)
+  S.roomSent = room
+  const said = S.roomMom ? '💬 ' + t('Mom') + ': ' + t(S.roomMom.line, { name: displayName(S.mon) }) : null
+  const earned = earnedLine(data)
+  return Box({
+    flexDirection: 'column',
+    gap: 1,
+    paddingX: 1,
+    children: [
+      Text({ bold: true, children: ['🏠 ' + t('Your room')] }),
+      Box({ flexDirection: 'column', children: [roomLayers(elements, room, { alt: t('Your room'), columns, size: ROOM_SIZE, touch: { key: 'room-spots', spots: touchSpots(scene) } }), ...(said ? [Text({ dimColor: true, children: [said] })] : []), ...tapHint(elements, data)] }),
+      ...detailSection(elements, data),
+      Box({
+        flexDirection: 'column',
+        children: [
+          sectionBreak(elements, titleOf(data).toUpperCase(), columns),
+          // The room shows those earned; only none yet is said
+          ...(earned ? [] : [Text({ dimColor: true, children: [t('None yet: they come as you play.')] })]),
+          ...(nextDecor(data.decor, NEXT_SHOWN).length > 0 ? [Text({ bold: true, children: [t('Next to earn')] }), ...nextDecor(data.decor, NEXT_SHOWN).map((one) => Text({ children: [nextLine(one)] }))] : []),
+        ],
+      }),
+      ...setupSection(elements, data, columns),
+    ],
+  })
+}

@@ -133,10 +133,13 @@ test("in a corner wrapped onto more lines, a button's words hang a row over the 
   expect(propsOf(words).right).toBe(0)
 })
 
-test('the order as saved keeps each known key once, the rest after it as they start', () => {
+test('the order as saved keeps each known key once, and one not saved where it starts, as your room first', () => {
   const start = buttonOrderOf(null)
-  expect(start.slice(0, 3)).toEqual(['dex', 'box', 'party'])
-  expect(buttonOrderOf(['focus', 'nobody', 'dex', 'focus'])).toEqual(['focus', 'dex', ...start.filter((key) => key !== 'focus' && key !== 'dex')])
+  expect(start.slice(0, 4)).toEqual(['room', 'dex', 'box', 'party'])
+  const saved = start.filter((key) => key !== 'room')
+  expect(buttonOrderOf(saved)).toEqual(start)
+  expect(buttonOrderOf(['focus', 'nobody', 'dex', 'focus']).slice(0, 2)).toEqual(['room', 'focus'])
+  expect(new Set(buttonOrderOf(['focus', 'dex']))).toEqual(new Set(start))
   expect(buttonOrderOf({ dex: 1 })).toEqual(start)
 })
 
@@ -151,14 +154,14 @@ test('▲ and ▼ trade places along a row, dim at its ends, and a button moved 
   await settings.press({ key: 'order:box dex', in: 'place-box' })
   await clock.advance(100)
   expect((await topKeys(view)).slice(0, 2)).toEqual(['open-box', 'open-dex'])
-  expect(saved.buttonOrder.slice(0, 2)).toEqual(['box', 'dex'])
+  expect(saved.buttonOrder.filter((key) => key !== 'room').slice(0, 2)).toEqual(['box', 'dex'])
   // Settings moves as the rest do, and never leaves the top row for the corner
   await settings.press({ key: 'order:settings card', in: 'place-settings' })
   await clock.advance(100)
   expect((await topKeys(view)).slice(-3)).toEqual(['open-settings', 'open-card', 'fold-buttons'])
   // The chosen place pressed again moves nothing
   await settings.press({ key: 'place:box top', in: 'place-box' })
-  expect(saved.buttonOrder.slice(0, 2)).toEqual(['box', 'dex'])
+  expect(saved.buttonOrder.filter((key) => key !== 'room').slice(0, 2)).toEqual(['box', 'dex'])
   await settings.press({ key: 'place:box corner', in: 'place-box' })
   await clock.advance(100)
   expect(saved.buttonOrder.at(-1)).toBe('box')
@@ -172,8 +175,9 @@ test("Settings lists the top row's buttons, then the corner's, then those off, a
   const nodes = nodesOf(await settings.drawn())
   const rows = nodes.filter((n) => n.type === 'Client' && /^place-/.test(propsOf(n).key)).map((n) => propsOf(n).key)
   expect(rows.indexOf('place-settings')).toBeLessThan(rows.indexOf('place-garden'))
-  // The Pokédex first of the corner's, as first in the order
-  expect(rows.indexOf('place-settings') + 1).toBe(rows.indexOf('place-dex'))
+  // Your room first of the corner's, as first in the order, then the Pokédex
+  expect(rows.indexOf('place-settings') + 1).toBe(rows.indexOf('place-room'))
+  expect(rows.indexOf('place-settings') + 2).toBe(rows.indexOf('place-dex'))
   expect(rows.at(-1)).toBe('place-photo')
   const kids = (n: any) => n.children ?? propsOf(n).children ?? []
   // Each row in a box of its own, every other one of a group striped
@@ -186,7 +190,7 @@ test("Settings lists the top row's buttons, then the corner's, then those off, a
   const striped = kids(list).filter((c: any) => rowIn(c) && propsOf(c).backgroundColor).map((c: any) => propsOf(rowIn(c)).key)
   expect(striped).toContain('place-party')
   expect(striped).not.toContain('place-box')
-  expect(striped).not.toContain('place-dex')
+  expect(striped).not.toContain('place-room')
 })
 
 test('Settings, last in the order past ten on the top row, keeps its place there, the one before it cut', async ($, on) => {

@@ -160,6 +160,13 @@ const LORE = {
   trick: { cozy: true, says: 'A trick! As a mon grows fond of you it learns the spin, the dance, and the flip, and plays one now and then when petted.' },
   shiny: { cozy: true, says: 'A shiny! Its colors are rare among wild mons, and some events make them twice as likely. Catch it while you can.' },
   ditto: { cozy: true, says: 'That was a Ditto in disguise! Now and then a wild mon is one, until a ball or a move gives it away.' },
+  // The first subagent a party mon comes out for
+  'party-ball': {
+    cozy: true,
+    show: () => (isOpen('collection') ? { key: 'open-party', label: '👥 Open the Party' } : null),
+    says: "A subagent! As Claude starts one, a mon of your party comes to help: its Poké Ball drops in at the left of the strip, and once the pane has room, the mon steps out of it to work beside yours. On a narrow pane it waits in its ball. The Party tab picks who comes.",
+    term: "A subagent! As Claude starts one, a mon of your party comes to help: its Poké Ball drops in at the left of the strip, and once the pane has room, the mon steps out of it to work beside yours. On a narrow pane it waits in its ball. /pokemon party picks who comes.",
+  },
   daily: { cozy: true, says: 'The mon of the day! Each day one mon comes more often, marked with a 🌟 in the Pokédex.' },
   look: {
     cozy: true,

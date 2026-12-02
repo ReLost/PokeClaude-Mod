@@ -196,9 +196,14 @@ function cardFolds(elements, s, seen, dex) {
 }
 const MEDAL_ICONS = { gold: '🥇 ', silver: '🥈 ', bronze: '🥉 ' }
 
+// The eight badges, those won in their colors, the rest grey, as the card and your room's badge case
+// show them
+export const badgeRow = ({ Box, Svg }, beaten) =>
+  Box({ flexDirection: 'row', gap: 1, flexWrap: 'wrap', children: GYMS.map((g) => Svg({ source: badgeSvg(g.key, !beaten[g.key]), alt: beaten[g.key] ? t('{badge} Badge', { badge: g.badge }) : t('A badge still to win'), width: BADGE_SIZE * BADGE_PX, height: BADGE_SIZE * BADGE_PX })) })
+
 // Each legendary mon on the card: once caught, the day and the place it was caught, or met for
 // one caught before that was kept; once seen, its name; else ???
-function legendLines(dex) {
+export function legendLines(dex) {
   return LEGENDARY.map((key) => {
     const entry = dex[key]
     if (isCaught(entry)) {
@@ -315,7 +320,7 @@ export function cardScreen(elements, save, at, columns) {
       heading(elements, t('Records')),
       Box({ flexDirection: 'column', children: records.map(([label, value]) => Text({ children: [t(label).padEnd(width) + '  ' + value] })) }),
       heading(elements, t('Badges')),
-      Box({ flexDirection: 'row', gap: 1, flexWrap: 'wrap', children: GYMS.map((g) => Svg({ source: badgeSvg(g.key, !beaten[g.key]), alt: beaten[g.key] ? t('{badge} Badge', { badge: g.badge }) : t('A badge still to win'), width: BADGE_SIZE * BADGE_PX, height: BADGE_SIZE * BADGE_PX })) }),
+      badgeRow(elements, beaten),
       ...cardFolds(elements, s, save.cardSeen ?? [], save.dex && typeof save.dex === 'object' ? save.dex : {}),
     ],
   })

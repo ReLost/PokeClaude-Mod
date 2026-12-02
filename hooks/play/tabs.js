@@ -49,8 +49,9 @@ import { clientKey, clientsDown } from '../clients.js'
 import { logOnce } from './errors.js'
 import {
   BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
-  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, LAB_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, withGlint, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
+  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, LAB_PANE_ID, ROOM_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, withGlint, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
 } from './panes.js'
+import { ROOM_ASIDE, roomData, roomDataHeld, roomScreen, roomText } from './roompane.js'
 import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nextGymLine, onShowLine } from './gyms.js'
 import { isChampion, loadLeague, nextMember, teamFixes, teamRows, teamShortfall } from './league.js'
 import { settingsScreen } from './settings.js'
@@ -642,6 +643,18 @@ export function registerTabs(on) {
     const thanks = Boolean(await thanksLine($))
     const data = { code: await ownCode($), friends: friendsOf(await $.store.get('friends')), bonds: bondsOf(await $.store.get('bonds')), giftOpen: isOpen('bag'), gift, thanks, noteTyped: S.noteTyped }
     return holdTab(elements, e, friendsScreen(elements, { ...data, columns: e.props.bodyColumns }))
+  })
+
+  // Your room, from the start; Cozy mode sets it aside
+  on('ui.render', { component: 'Pane', requestId: ROOM_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
+    const elements = $.ui.resolve(e)
+    if (S.cozy) return elements.Text({ children: [cozyAside(ROOM_ASIDE).text] })
+    if (e.surface !== 'desktop') return elements.Text({ children: [roomText(await roomData($))] })
+    S.roomDrawnAt = S.tick
+    const held = heldPane(e)
+    if (held) return held
+    return holdTab(elements, e, roomScreen(elements, await roomDataHeld($), e.props.bodyColumns - 2))
   })
 
   // Professor Oak's Lab, opened at Trainer Lv. 4; Cozy mode sets it aside

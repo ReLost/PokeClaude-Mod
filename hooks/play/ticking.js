@@ -53,6 +53,7 @@ import { refreshLook } from './looking.js'
 import { rateDex } from './oakreports.js'
 import { stepCall } from './calling.js'
 import { stepLab } from './labpane.js'
+import { stepRoomTab, tellRoomNews } from './roompane.js'
 import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
 import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
 import { lookForUpdate } from './updates.js'
@@ -162,6 +163,7 @@ export function tick($) {
     guarded($, () => stepEventDay($))
     guarded($, () => stepCall())
     guarded($, () => stepLab())
+    guarded($, () => stepRoomTab())
     // A buddy teleporting out of its row is drawn anew each tick till its ring has passed, let go
     // here, so a pane not drawing the rows meanwhile keeps none
     if (S.buddiesLeaving.length > 0) {
@@ -193,7 +195,7 @@ export function tick($) {
     // A battle another session was fighting when it went: picked up once its mark goes stale
     if (S.tick % TRAINER_TICKS === 0 && resumeWaiting()) single($, 'resume', () => resumeBattle($))
     if (S.tick % TRAINER_TICKS === 0 && !S.choosing)
-      single($, 'trainer', () => steps($, () => checkTrainer($), () => tellGymOpen($), () => grantGymTms($), () => tellOutfits($), () => rateDex($), () => offerBuddy($), () => refreshLook($)))
+      single($, 'trainer', () => steps($, () => checkTrainer($), () => tellGymOpen($), () => grantGymTms($), () => tellOutfits($), () => rateDex($), () => offerBuddy($), () => refreshLook($), () => tellRoomNews($)))
     if (S.tick % AUTO_TICKS === 0) stepAuto($).catch((err) => logOnce($, err))
     if (S.tick % TRAINER_TICKS === 0 && S.cozy) single($, 'oakNews', () => retireOakNews($))
     saveProbe($).catch((err) => logOnce($, err))

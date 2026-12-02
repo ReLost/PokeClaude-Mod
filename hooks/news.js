@@ -6,6 +6,13 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.95.0',
+    items: [
+      "Your room in Pallet Town, a tab from the start outside Cozy mode, the 🏠 at the pane's foot: you by the TV, at the PC while Claude works, or asleep in bed at night, your mon on the rug or curled up on the bed, Mom at the door now and then, and something new on TV every day. Decorations come by themselves as you play: plushes for families caught whole, posters for the League and Kanto, rugs for days of work in a row, consoles for your Trainer level, a berry bush, and a Battle Tower cup, set up by themselves or as you like. Your trophies move in from the Lab: the badge case, the League's cup, the fossils, and the legends' gems; and on your PC, Professor Oak's study of your week. His Lab gets a map of the research instead. Sky blue walls and light planks of its own, or another of 5 colors and 5 floors, and on the journey striped, starry, and Poké Ball wallpaper, checkered tiles, and tatami to bring home. Click what's in it: the wardrobe for your look, Mom for a call, the badge case, the cup, the TV, the PC, and the rest for a closer look under the room. Mom tells you, in her own row under the scene, as something new comes to it.",
+      "The first time a mon of your party comes out for a subagent, Professor Oak tells you how it goes: its Poké Ball drops in at the left of the strip, and the mon steps out once the pane has room, waiting in its ball on a narrow one.",
+    ],
+  },
+  {
     version: '0.94.2',
     items: [
       "Professor Oak's Lab becomes a room you look into: Oak walks between his stations, the window shows the hour and the weather, he naps at his desk deep in the night, and Daisy, Mom, or a mon of your team drops by now and then. The incubator and the examination table stand in it, the mons he studied go up on his corkboard with his notes, and your research brings an aquarium of your Water mons, a terrarium of your Grass mons, and a telescope.",

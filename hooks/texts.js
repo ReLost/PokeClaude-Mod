@@ -406,6 +406,7 @@ export const HELP = [
     ['trainer', 'Your Trainer level and XP, and what each level opens: a new save starts with the mon alone and meets the rest as it plays'],
     ['oak', "Professor Oak's notes: everything he told you, newest first; on the desktop his Lab shows them all, and the Journal too"],
     ['lab', "Professor Oak's Lab: his tip of the day, his rating of your Pokédex, and the research desk. On the desktop it also opens the Lab tab, with his quiz mons and notes"],
+    ['room', 'Your room in Pallet Town: the decorations you earned and those nearest, and what is on TV. On the desktop it also opens the Room tab'],
     ['guess <name>', "Answer Professor Oak's Who's that Pokémon? with one of the names he gave, or his type quiz with one of the types"],
     ['look [roll|boy|girl]', 'Make your trainer: gender, skin, hair, cap, clothes, and backpack, in a tab of its own on the desktop, and keep up to six looks as presets; elsewhere roll rolls a new look of the same gender, the one before kept as a preset, and boy or girl picks the gender. Trainer levels, the gyms, the story, your collection, the journey, the year, and friends bring more'],
     ['name <name>', 'Your name, up to 24 characters, for your Trainer Card, your friend codes, gifts, and trades'],

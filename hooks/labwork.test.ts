@@ -82,7 +82,7 @@ test("his study of your week: this week's and last week's work, the hour you wor
 test('the trophies his lab shows, and the picture they change', () => {
   const dex = Object.fromEntries(['omanyte', 'mew', ...DEX.filter((key) => key !== 'omanyte' && key !== 'mew').slice(0, 48)].map((key) => [key, { seen: 1, caught: 1 }]))
   const trophies = labTrophies({ gyms: { brock: { at: 1 }, misty: { at: 1 } }, champion: false, dex, researched: 30 })
-  expect(trophies).toEqual({ badges: [true, true, false, false, false, false, false, false], champion: false, fossils: [true, false, false], legends: [false, false, false, false, true], posters: [true, false, false], research: true })
+  expect(trophies).toEqual({ badges: [true, true, false, false, false, false, false, false], champion: false, fossils: [true, false, false], legends: [false, false, false, false, true], posters: [true, false, false], research: true, researched: 30 })
   expect(roomOf({ trophies }).back).not.toBe(roomOf().back)
 })
 
@@ -197,7 +197,7 @@ test("empty 40 turns, the incubator takes one of Oak's own Eggs, never rare; wit
   expect(saved.eggsWaiting).toEqual([])
 })
 
-test("a finished day is kept for his study of your week as it's folded, and the terminal's Lab says it plainly", async ($, on) => {
+test("a finished day is kept for his study of your week as it's folded, and the terminal's room says it plainly", async ($, on) => {
   const stats = { haunter: { xp: xpAt(40) }, rattata: { xp: xpAt(20) } }
   const specimen = { name: 'rattata', until: NOON + 60 * 60 * 1000, last: '2026-11-20' }
   const { saved } = await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', stats, specimen, day: { day: '2026-11-19', turns: 7, workMs: 3600000, hours: { 9: 7 }, tools: { Bash: 4 } } }, {}, { now: NOON })
@@ -206,7 +206,7 @@ test("a finished day is kept for his study of your week as it's folded, and the 
   const text = await run($, 'lab')
   expect(text).toContain('🔍 ')
   expect(text).not.toContain('🔍 🔍')
-  expect(text).toContain('This week:')
+  expect(await run($, 'room')).toContain('This week:')
 })
 
 test('the incubator warms an Egg by your work, hands it over ready once you carry none, and never takes a rare one', async ($, on) => {
@@ -262,19 +262,21 @@ test('a ready Egg waits in the incubator while you carry one', async ($, on) => 
   expect(saved.incubator.egg.mon).toBe('pidgey')
 })
 
-test("the Lab shows the day's assignment, what to catch next, the specimen, the incubator, and his study of your week", async ($, on) => {
+test("the Lab shows the day's assignment, what to catch next, the specimen, and the incubator, and your room his study of your week", async ($, on) => {
   const stats = { haunter: { xp: xpAt(40) }, rattata: { xp: xpAt(20) }, charmander: { xp: xpAt(14) } }
   await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', stats }, {}, { now: NOON })
   const text = textOf(await (await mount($, 'lab', "Professor Oak's Lab", 80)).drawn())
-  for (const title of ["TODAY'S ASSIGNMENT", 'WHAT TO CATCH NEXT', 'SPECIMEN', 'INCUBATOR', 'TRAINER RESEARCH']) expect(text).toContain(title)
+  for (const title of ["TODAY'S ASSIGNMENT", 'WHAT TO CATCH NEXT', 'SPECIMEN', 'INCUBATOR']) expect(text).toContain(title)
   expect(text).toContain('🧬 Charmander +2 → Charmeleon')
-  expect(text).toMatch(/This week: .* of work over \d+ turns\./)
+  expect(text).not.toContain('This week:')
+  // On your room's PC, and in its words
+  expect(await run($, 'room')).toMatch(/This week: .* of work over \d+ turns\./)
 })
 
 test('below their levels the Lab has neither the specimen nor the incubator', async ($, on) => {
   await startedWith($, on, { trainerLevel: 5, showAll: false, mode: 'trainer' }, {}, { now: NOON })
   const text = textOf(await (await mount($, 'lab', "Professor Oak's Lab", 80)).drawn())
-  expect(text).toContain('TRAINER RESEARCH')
+  expect(text).toContain('POKÉDEX RATING')
   expect(text).not.toContain('SPECIMEN')
   expect(text).not.toContain('INCUBATOR')
 })

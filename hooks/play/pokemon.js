@@ -97,8 +97,9 @@ import { FOCUS_MINUTES, focusOn } from '../focus.js'
 import { photoCommand } from './photo.js'
 import { callCommand } from './calling.js'
 import { LANGUAGES, t } from '../i18n.js'
-import { openLabPane, registerCommand, retitleTabs } from './panes.js'
+import { openLabPane, openRoomPane, registerCommand, retitleTabs } from './panes.js'
 import { labData, labText } from './labpane.js'
+import { roomData, roomText } from './roompane.js'
 import { bySurface } from '../surface.js'
 import { keptMoved } from './ranch.js'
 import { researchCommand } from './researching.js'
@@ -519,6 +520,8 @@ async function answerCommand($, e) {
     return oakNotesCommand($)
   } else if (asked === 'lab') {
     return labCommand($)
+  } else if (asked === 'room') {
+    return roomCommand($)
   } else if (asked === 'look' || asked.startsWith('look ')) {
     return lookCommand($, asked.slice('look'.length).trim())
   } else if (asked === 'name' || asked.startsWith('name ')) {
@@ -736,7 +739,7 @@ async function debugCommand($) {
 }
 
 // The commands Cozy mode sets aside, and what they're of
-const COZY_ASIDE = { lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
+const COZY_ASIDE = { room: 'Your room and its decorations', lab: "Professor Oak's Lab and his tips", specimen: "Professor Oak's Lab and his tips", research: 'The research tasks', difficulty: 'Difficulty settings', nuzlocke: 'Difficulty settings', bag: 'Items', use: 'Items', hatch: 'Eggs', autohatch: 'Eggs', open: 'Presents', autoopen: 'Presents', present: 'Presents', gift: 'Mystery boxes', redeem: 'Mystery boxes', quests: 'Quests', gym: 'Gyms', gyms: 'Gyms', rematch: 'Gyms', tower: 'Gyms', garden: 'The garden and its berries', autogarden: 'The garden and its berries', journal: 'The journal and its notes', trade: 'Trades', thanks: 'Thanks and cheers', cheer: 'Thanks and cheers' }
 
 // /pokemon mode: Trainer mode, where only mons from the box are shown, shiny only once
 // caught or hatched shiny, and mons aren't fetched; free mode, where any mon is; or Cozy
@@ -744,12 +747,12 @@ const COZY_ASIDE = { lab: "Professor Oak's Lab and his tips", specimen: "Profess
 const MODE_NOW = {
   trainer: 'Trainer mode is on: you show only the mons in your box. /pokemon mode free lets you show any mon.',
   free: 'Free mode is on: you can show any mon, as a guest until you catch one. /pokemon showall on opens every feature at once, and /pokemon mode trainer shows only the mons in your box.',
-  cozy: "Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, garden, trades, routes, errands, story, research tasks, Journal, or Professor Oak's Lab. /pokemon mode trainer brings them back as they were.",
+  cozy: "Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, garden, trades, routes, errands, story, research tasks, Journal, Professor Oak's Lab, or your room. /pokemon mode trainer brings them back as they were.",
 }
 const MODE_SET = {
   trainer: 'Trainer mode is on: you show only the mons in your box.',
   free: 'Free mode is on: you can show any mon, as a guest until you catch one, and fetch more with /pokemon new. Features open with your Trainer level, or all at once with /pokemon showall on.',
-  cozy: "Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, the garden, trades, the routes, errands, the story, the research tasks, the Journal, and Professor Oak's Lab set aside until another mode.",
+  cozy: "Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, the garden, trades, the routes, errands, the story, the research tasks, the Journal, Professor Oak's Lab, and your room set aside until another mode.",
 }
 // /pokemon showall [on|off]: every feature open at once, whatever the Trainer level, in Free
 // and Cozy mode, and back to opening with the level; Trainer mode opens them with the level
@@ -950,6 +953,12 @@ const NOTES_SHOWN = 10
 async function labCommand($) {
   if (S.bandSurface === 'desktop') await openLabPane($, true)
   return { text: labText(await labData($)) }
+}
+
+// /pokemon room: on the desktop your room's tab opened, and its decorations and TV said
+async function roomCommand($) {
+  if (S.bandSurface === 'desktop') await openRoomPane($, true)
+  return { text: roomText(await roomData($)) }
 }
 
 async function oakNotesCommand($) {

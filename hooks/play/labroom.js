@@ -5,12 +5,11 @@
 // mon is studied there. It moves a step a frame of the picture; lab-art.js draws it.
 
 import { STATIONS } from '../lab-art.js'
+import { asleepAt } from '../rooms.js'
 import { S } from '../state.js'
 import { displayName } from '../names.js'
 import { t } from '../i18n.js'
 
-// The hours he naps at his desk, from midnight till six
-const NAP_HOURS = [0, 6]
 // He stands a while at a station, between STAY_MIN and STAY_MAX steps, and walks up to WALK_PX
 // pixels a step
 const STAY_MIN = 10
@@ -49,7 +48,7 @@ const at = (who, [x, y]) => who.x === x && who.y === y
 export function stepRoom(room, { open, teamMons, aquarium }, random) {
   room.step = (room.step ?? 0) + 1
   const hour = new Date(S.nowMs).getHours()
-  const asleep = hour >= NAP_HOURS[0] && hour < NAP_HOURS[1]
+  const asleep = asleepAt(hour)
   const oak = room.oak
   if (asleep) return napStep(room)
   oak.nap = false

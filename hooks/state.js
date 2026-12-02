@@ -252,6 +252,17 @@ export const S = {
   labDrawnAt: null,
   labAskedAt: null,
   labHeld: null,
+  // Your room's tab: its frames moved on, Mom at the door, the picture sent, its frames drawn, when
+  // one was drawn and asked for, and what it shows, held between frames
+  roomStep: 0,
+  roomMom: null,
+  // The thing of the room whose section shows under it, clicked in the picture, or null
+  roomDetail: null,
+  roomSent: null,
+  roomFrames: 0,
+  roomDrawnAt: null,
+  roomAskedAt: null,
+  roomHeld: null,
   // Where each of the pane's buttons stands, as buttonplaces.js reads it
   buttonPlaces: null,
   // And in what order, as buttonplaces.js reads it

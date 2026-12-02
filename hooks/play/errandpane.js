@@ -258,8 +258,10 @@ function drawOakRow(elements, told) {
   const more = oakMore()
   const all = more > 0 ? [{ key: 'oak-all', label: t('✔ Got all'), frame: FRAME_GREY }] : []
   const buttons = [...(told.show ? [{ key: 'oak-show', label: t(told.show.label), variant: 'primary', frame: FRAME_GOLD }] : []), { key: 'oak-ok', label: t('Got it'), frame: FRAME_GREY }, ...all, ...notes]
-  const oak = { npc: 'oak', who: t('Professor Oak'), px: S.oakBig ? OAK_BIG_PX : NPC_PX }
-  const title = elements.Text({ bold: true, children: [t('Professor Oak')] })
+  // Mom's news of your room in her own row
+  const who = told.from === 'mom' ? t('Mom') : t('Professor Oak')
+  const oak = { npc: told.from ?? 'oak', who, px: S.oakBig ? OAK_BIG_PX : NPC_PX }
+  const title = elements.Text({ bold: true, children: [who] })
   const head = more > 0 ? elements.Box({ flexDirection: 'row', gap: 2, children: [title, elements.Text({ dimColor: true, children: [t('{n} more waiting', { n: more })] })] }) : title
   // A quiz's mon, a shadow until it's told, and the names or the types to pick from
   const picture = told.picture ? [quizPicture(elements, told.picture)] : []

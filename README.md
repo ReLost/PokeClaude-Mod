@@ -37,7 +37,7 @@ to start with.
 ## Why you'll keep it on
 
 - 🔎 **It watches Claude work.** A pencil for edits, a magnifier for reads, `>_` for shell commands, a TM disc for skills.
-- ⚪ **Every subagent is a Poké Ball.** A mon from your box steps out to work beside yours, and goes back in when the subagent reports back.
+- ⚪ **Every subagent is a Poké Ball.** A mon from your box steps out to work beside yours, and goes back in when the subagent reports back. On a narrow pane it waits in its ball; the first time, Professor Oak tells you how it goes.
 - ❓ **It tells you when Claude needs you.** A blue "?" while Claude asks something, a red "!" when a turn has waited a while for your word.
 - 💦 **It flinches when a tool fails**, and ✅ **cheers when your tests pass**.
 - 📈 **It levels up as you ship.** Every answered turn earns XP, and mons evolve at their levels from the games.
@@ -134,8 +134,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🐟 The room grows with your research: an aquarium with your Water mons at 20 kinds researched, a terrarium with your Grass mons at 40, and at 75 a telescope for the moon and shooting stars.
 - 📋 An assignment a day: the research task of your Box nearest its next tier, done as you play, and a berry, a Potion, or now and then a Rare Candy from him for it.
 - 🎯 What to catch next, a short line each: the kinds at today's place still to catch, your mons a few levels from evolving, and the stones they wait for.
-- 🏆 Your trophies about his lab: the badges in a case, the League's cup and the fossils caught on the bookshelf, a gem for each legend, and the Pokédex's posters.
-- 📊 His study of your week: your time and turns this week and last, the hour you work most, your tools, your streak, and a word from him.
+- 🗺️ His research map, a pin for every 6 kinds researched, and his posters for your Pokédex.
 - 🔍 From Lv. 6, every few days he borrows a spare mon of your Box for a day of study on his examination table, sending it back with a gift; Settings can have him ask first, sent from the Lab or with `/pokemon specimen send`.
 - 📌 The mons he studied go up on his corkboard, the newest 8, and the Lab's 📌 Studied mons lists each with its day and his note.
 - 🥚 From Lv. 8, his incubator in the room warms an Egg beside the one you carry, about twice as slowly, and hands it to you ready once you carry none. It's upgraded as your research grows: faster heaters, Oak's Eggs sooner, rare Eggs, and shinies twice as often.
@@ -145,6 +144,20 @@ nothing: what one mode sets aside waits for you in the others.
 - ❓ The shelf of his *Who's that Pokémon?* mons, ✓ for each you guessed, and his type quiz's answers beside it.
 - 📜 All his notes, newest first; 📜 Notes beside his buttons opens the Lab. `/pokemon lab` tells the tip, the rating, and the desk.
 - ☕ Cozy mode sets the Lab aside.
+
+### Your room
+
+- 🏠 From the start, outside Cozy mode, the 🏠 at the pane's foot opens your room in Pallet Town, drawn as the Lab is: the window with the hour and the weather, a TV, the PC, your bed.
+- 🧢 Your trainer stands by the TV, by the PC while Claude works, and sleeps in bed from midnight till six; your mon on show plays on the rug or sleeps on the bed.
+- 👩 Now and then Mom comes up the stairs with a word.
+- 🏆 Your trophies: the badges in a case, the League's cup, the fossils caught, and a gem for each legend.
+- 🧸 Decorations come by themselves as you play: a plush for each family caught whole, posters for the League and Kanto's places, rugs for days of work in a row, consoles for your Trainer level, a berry bush, and a Battle Tower cup. The tab counts those you have and shows the three nearest.
+- 🎨 Sky blue walls and light planks of its own, unlike the Lab, or another of 5 colors and 5 floors; striped, starry, and Poké Ball wallpaper, checkered tiles, and tatami come as you work a day where you see them on the journey.
+- 🛠️ Set up your room as you like it, among what you earned: the walls and the floor, the rug, the console, the posters, the four plushes on the shelf, the bush, and the cup, each left to the room by itself till you pick.
+- 👆 Click what's in the room: the wardrobe changes your look, you open your Trainer Card, Mom takes a call, and the rest show their own section under the room: the badges, the Hall of Fame, the fossils, the legends, each decoration and what's next, your mon, the window's weather, the bed.
+- 👩 As something new comes to your room, Mom tells you under the scene, in her own row as Oak's news comes, with a 🏠 to see it.
+- 📺 Something new is on TV every day.
+- 🖥️ On your PC, Professor Oak's study of your week: your time and turns this week and last, the hour you work most, your tools, your streak, and a word from him. `/pokemon room` tells it all in words.
 
 ### The phone
 
@@ -267,7 +280,7 @@ nothing: what one mode sets aside waits for you in the others.
 
 - 📅 The Today strip tells the day at a glance: where you are, the day's quests, your streak, and what's next.
 - 🔕 Settings can keep only the important toasts.
-- 🔘 Settings' Buttons section puts each of the pane's buttons on the top row with its name, at most 10 there, or in the bottom corner as its icon, in the order ▲ and ▼ set; the Ranch, the Lab, Friends, and the photo can be off.
+- 🔘 Settings' Buttons section puts each of the pane's buttons on the top row with its name, at most 10 there, or in the bottom corner as its icon, in the order ▲ and ▼ set; the Ranch, the Lab, your room, Friends, and the photo can be off.
 - 🎧 Focus keeps wild mons and battles away for 30, 60, or 120 minutes.
 
 ### Autopilot
@@ -356,6 +369,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `journal` | What happened to your mons lately |
 | `oak` | Professor Oak's notes |
 | `lab` | Professor Oak's tip of the day, his rating, and the research desk; on the desktop the Lab tab |
+| `room` | Your room's decorations, those nearest, and the TV; on the desktop the Room tab |
 | `call [who]` | Call Professor Oak for a tip, Mom for a chat and her parcel, or one of the day's contacts; alone, who you can call |
 | `guess <name>` | Answer Professor Oak's weekly *Who's that Pokémon?*, or his type quiz with a type |
 | `today` | The day at a glance |

@@ -1,5 +1,5 @@
 // Professor Oak's lab as the Lab tab's picture, a room seen from above and in front, LAB_SIZE
-// pixels: a back wall with the window, the badge case and posters, the corkboard of the mons he
+// pixels: a back wall with the window, his research map and posters, the corkboard of the mons he
 // studied, and the bookshelf; side walls going in; and a plank floor with his stations: the table
 // with three Poké Balls, his desk with its PC and a mug of coffee, the incubator, the examination
 // table, and as the research grows the aquarium, the terrarium, and the telescope. Oak walks
@@ -7,58 +7,18 @@
 // It's drawn as a back layer that changes slowly, a front layer of what moves, and a light over
 // both at night; each is kept once made. play/labroom.js moves the scene; this draws it.
 
-import { BIG_Z, SMALL_Z, stamp } from './art.js'
+import { stamp } from './art.js'
 import { EGG, eggColors } from './egg.js'
 import { SPRITES } from './frames.js'
 import { bigNpcArt } from './npc-art.js'
 import { stampsSvg } from './paint.js'
-import { COLORS } from './sprites.js'
+import { ROUTES } from './routes.js'
+import { block, kept, lift, lightSvg, MONITOR, ROOM, ROOM_INKS, ROOM_SIZE, shrunk, windowInks, windowRows, zsOver } from './rooms.js'
 
-export const LAB_SIZE = [160, 96]
+export const LAB_SIZE = ROOM_SIZE
 const [W, H] = LAB_SIZE
-const WALL_BOTTOM = 40
-const SIDE = 14
-
-// A block of one ink, w by h
-const block = (w, h, ink) => Array.from({ length: h }, () => ink.repeat(w))
-const INKS = {
-  W: 0xe8dcc0, w: 0xd4c4a0, v: 0xd0bf98, F: 0xb08050, f: 0x906838, K: 0x2a2a2a, R: 0xe03030, '1': 0xffffff,
-  B: 0x7a4e2a, b: 0x5a3a20, T: 0xa0703a, t: 0x7a522a, G: 0xa8d8f0, g: 0xd8eef8,
-  M: 0x3a3a48, S: 0x203040, L: 0x60d080, l: 0x40a060, C: 0x8a94a4, c: 0x6a3a1a, V: 0x7a8698,
-  r: 0xc04848, y: 0xe0b040, n: 0x4878c0, p: 0x8a58a8, o: 0x58a058, k: 0xc89858, a: 0x5aa0d8, d: 0x6b4a2a,
-}
-
-// The walls and the floor: the back wall with its baseboard, the side walls going in at the floor's
-// corners, and planks, a seam every 16 pixels
-const ROOM = Array.from({ length: H }, (_, y) =>
-  Array.from({ length: W }, (_, x) => {
-    const side = y < WALL_BOTTOM ? SIDE : SIDE - (y - WALL_BOTTOM)
-    if (x < side || x >= W - side) return 'v'
-    if (y < WALL_BOTTOM - 1) return 'W'
-    if (y === WALL_BOTTOM - 1) return 'w'
-    return (y - WALL_BOTTOM) % 6 === 5 || (x + Math.floor((y - WALL_BOTTOM) / 6) * 7) % 16 === 0 ? 'f' : 'F'
-  }).join(''),
-)
-
-// The window's sky by the hour: day, dawn, dusk, or night with its stars, and the moon once the
-// telescope is in; rain falling past it in streaks
-const SKIES = { day: [0xa8d8f0, 0xd8eef8], dawn: [0xf0b080, 0xf8d8b0], dusk: [0xd07070, 0xf0a080], night: [0x182040, 0x283060] }
-const WINDOW_SIZE = [28, 22]
-// The night's stars, scattered over the four panes as they fall, clear of the frame and the moon
-const STARS = new Set(['9,1', '2,8', '11,6', '6,9', '17,2', '24,4', '20,8', '15,6', '26,9', '3,14', '10,13', '6,18', '12,20', '18,15', '24,13', '21,19', '16,20', '26,17'])
-function windowRows({ sky, rain, growth }) {
-  const [w, h] = WINDOW_SIZE
-  return Array.from({ length: h }, (_, y) =>
-    Array.from({ length: w }, (_, x) => {
-      if (y === 0 || y === h - 1 || x === 0 || x === w - 1 || x === w / 2 || y === h / 2) return 'B'
-      if (rain && (x + y * 2) % 7 === 0) return 'V'
-      if (sky === 'night' && STARS.has(x + ',' + y)) return '1'
-      if (sky === 'night' && growth.telescope && x >= 4 && x <= 6 && y >= 3 && y <= 5) return 'y'
-      return y < 4 ? 'g' : 'G'
-    }).join(''),
-  )
-}
-const windowInks = (sky) => ({ ...INKS, G: SKIES[sky][0], g: SKIES[sky][1] })
+// The Lab's inks, the room's and its own
+const INKS = ROOM_INKS
 // With the telescope in, on a clear night, a shooting star crosses the window once in SHOOT_EVERY
 // frames, a frame at each of its SHOOT_AT places
 const SHOOT_EVERY = 15
@@ -86,14 +46,7 @@ const BOOKSHELF = [
 const BALL = ['.KKK.', 'KRRRK', 'KK1KK', 'K111K', '.KKK.']
 const TABLE = ['T'.repeat(22), 't'.repeat(22), ...block(2, 9, 't').map((legs) => legs + '.'.repeat(18) + legs)]
 
-// The PC on the desk, its screen in two looks, and the mug
-const MONITOR = (lit) => [
-  'MMMMMMMMMMMMMM',
-  ...Array.from({ length: 8 }, (_, y) => 'M' + (y % 2 === 0 ? (lit ? 'SLLLLLSLLLSS' : 'SlllSSSllSSS') : (lit ? 'SSLLLSSSLLLS' : 'SSSllSSlllSS')) + 'M'),
-  'MMMMMMMMMMMMMM',
-  '.....MMMM.....',
-  '...MMMMMMMM...',
-]
+// The mug on his desk
 const MUG = ['CCCC.', 'CccCC', 'CccC.', 'CCCC.']
 // The steam's three looks, rising
 const STEAM = [
@@ -103,61 +56,39 @@ const STEAM = [
 ]
 // Oak blinking, or asleep: his eyes' white and pupils gone to skin, a line left where they close
 const blinking = (rows) => rows.map((row, y) => (y === 7 ? row.replaceAll('e', 's').replaceAll('k', 's') : row))
-// His Zs asleep, as a sleeping mon's: small and big in turn, drifting up and out, two at a time
-const Z_INKS = { z: 0x6a6ac0 }
-const zsOver = (x, y, frame) =>
-  [0, 2].map((lag) => {
-    const step = (frame + lag) % 4
-    const glyph = Math.floor((frame + lag) / 4) % 2 === lag / 2 ? SMALL_Z : BIG_Z
-    return stamp(x + step, y - step * 3 - glyph.length, glyph, Z_INKS)
-  })
-
 // The look a frame number shows: a blink one frame in BLINK_EVERY, at BLINK_AT, the steam in
 // turn, the screen lit every other frame
 const BLINK_EVERY = 7
 const BLINK_AT = 3
 export const labLook = (frame) => ({ blink: frame % BLINK_EVERY === BLINK_AT, steam: frame % STEAM.length, lit: frame % 2 === 0 })
 
-// The trophies on the back wall: the badges in a case, each in its gym's color, an empty slot for
-// one to win; the Pokédex's posters under it, bronze, silver, and gold at so many kinds caught, and
-// blue with a star once enough are researched; the League's cup and the fossils caught on top of the
-// bookshelf; and a gem for each legend caught on the window's sill
-const BADGE_INKS = [0x9a9aa2, 0x4aa0e0, 0xf0a030, 0x60c060, 0xe070b0, 0xd0b040, 0xe04030, 0x70a050]
-const BADGE = ['.x.', 'xxx', '.x.']
-const BADGE_CASE = ['B'.repeat(17), ...block(15, 7, 'b').map((row) => 'B' + row + 'B'), 'B'.repeat(17)]
-const CUP = ['yyyyy', '.yyy.', '..y..', '.yyy.']
-const FOSSILS = [
-  { rows: ['hhh.', 'h.h.', 'hhhh'], colors: { h: 0xc8a060 } },
-  { rows: ['.dd.', 'dddd', 'd..d'], colors: { d: 0x8a6a40 } },
-  { rows: ['.aa', 'aaa', 'aa.'], colors: { a: 0xe09030 } },
-]
-const GEM = ['.g.', 'ggg', '.g.']
-const LEGEND_INKS = [0x80c8f0, 0xf0d040, 0xf08030, 0xa080c0, 0xf0a0c0]
+// His research on the back wall: a map of Kanto, a pin at a place for every RESEARCH_PER_PIN kinds
+// researched, in the journey's order; and his rating of your Pokédex as posters under it, bronze,
+// silver, and gold at so many kinds caught, and blue with a star once enough are researched. Your
+// trophies, the badges, the cup, the fossils, and the legends, stand in your room.
+const RESEARCH_PER_PIN = 6
+const MAP_SIZE = [17, 9]
 const POSTER = (mark) => ['ppppp', 'p111p', 'p1' + mark + '1p', 'p111p', 'ppppp']
 const POSTER_INKS = [0xc08040, 0xc0c0c8, 0xe0b040]
 const SHELF_AT = [118, 9]
 const WINDOW_AT = [18, 6]
+function researchMap(researched) {
+  const [w, h] = MAP_SIZE
+  const pins = new Set(ROUTES.slice(0, Math.floor(researched / RESEARCH_PER_PIN)).map(({ at: [x, y] }) => 1 + Math.round((x * (w - 3)) / 100) + ',' + (1 + Math.round((y * (h - 3)) / 100))))
+  return Array.from({ length: h }, (_, y) =>
+    Array.from({ length: w }, (_, x) => (y === 0 || y === h - 1 || x === 0 || x === w - 1 ? 'B' : pins.has(x + ',' + y) ? 'R' : x + y < 5 || x > w - 4 + (y % 2) ? 'a' : 'o')).join(''),
+  )
+}
 function trophyStamps(trophies) {
   if (!trophies) return []
-  const { badges, champion, fossils, legends, posters, research } = trophies
+  const { posters, research, researched } = trophies
   return [
-    ...badges.flatMap((won, i) => (won ? [stamp(49 + (i % 4) * 4, 7 + Math.floor(i / 4) * 4, BADGE, { x: BADGE_INKS[i] })] : [])),
-    stamp(48, 6, BADGE_CASE, INKS),
+    stamp(48, 6, researchMap(researched), INKS),
     ...posters.flatMap((up, i) => (up ? [stamp(49 + (i % 2) * 8, 18 + Math.floor(i / 2) * 7, POSTER('r'), { ...INKS, p: POSTER_INKS[i] })] : [])),
     ...(research ? [stamp(57, 25, POSTER('y'), { ...INKS, p: INKS.n })] : []),
-    ...(champion ? [stamp(SHELF_AT[0] + 2, SHELF_AT[1] - CUP.length, CUP, INKS)] : []),
-    ...fossils.flatMap((caught, i) => (caught ? [stamp(SHELF_AT[0] + 9 + i * 5, SHELF_AT[1] - 3, FOSSILS[i].rows, FOSSILS[i].colors)] : [])),
-    ...legends.flatMap((caught, i) => (caught ? [stamp(WINDOW_AT[0] + 2 + i * 5, WINDOW_AT[1] + WINDOW_SIZE[1] - 1, GEM, { g: LEGEND_INKS[i] })] : [])),
   ]
 }
 
-// A mon's first idle frame shrunk to fit most pixels across and down, every so many pixels kept
-function shrunk(name, variant, most) {
-  const rows = SPRITES[name].variants[variant].idle[0].rows
-  const by = Math.max(1, Math.ceil(Math.max(rows.length, rows[0].length) / most))
-  return { rows: rows.filter((_, y) => y % by === 0).map((row) => [...row].filter((_, x) => x % by === 0).join('')), colors: COLORS[name][variant] }
-}
-const lift = (rows) => rows.length - 1 - rows.findLastIndex((row) => /[^.]/.test(row))
 
 // A mon shown as your shiny one is, of the scene's shiny names
 const variantIn = (shiny, name) => (shiny.includes(name) ? 'shiny' : 'default')
@@ -283,7 +214,7 @@ function backStamps(scene) {
     stamp(DESK_AT[0] + 3, DESK_AT[1] - 12, MONITOR(false), INKS),
     stamp(...DESK_AT, TABLE, INKS),
     stamp(...SHELF_AT, BOOKSHELF, INKS),
-    stamp(...WINDOW_AT, windowRows(scene), windowInks(scene.sky)),
+    stamp(...WINDOW_AT, windowRows({ sky: scene.sky, rain: scene.rain, moon: scene.growth.telescope }), windowInks(scene.sky)),
     stamp(0, 0, ROOM, INKS),
   ]
 }
@@ -326,24 +257,14 @@ function frontStamps(scene) {
 // the light, a tint at dusk, dawn, and night, or none by day. The front's looks come round every
 // LOOKS_EVERY frames, as the steam, the screen, the shooting star, and his Zs asleep do, his blink
 // kept apart; its fish swim on without, so with an aquarium in each frame is its own.
-const KEPT_MOST = 200
 const LOOKS_EVERY = 120
 const backs = new Map()
 const fronts = new Map()
-const kept = (made, key, make) => {
-  if (!made.has(key)) {
-    if (made.size >= KEPT_MOST) made.clear()
-    made.set(key, make())
-  }
-  return made.get(key)
-}
-const LIGHTS = { night: ['#0a1030', 0.38], dawn: ['#ff9a40', 0.12], dusk: ['#ff9a40', 0.12] }
 export function labRoom(scene) {
   const backKey = JSON.stringify([scene.sky, scene.rain, scene.board, scene.shiny, scene.trophies, scene.growth.telescope])
   const frame = scene.growth.aquarium?.length ? scene.frame : scene.frame % LOOKS_EVERY
   const frontKey = JSON.stringify([labLook(scene.frame), frame, scene.oak, scene.visitor, scene.incubator, scene.specimen, scene.growth, scene.shiny, scene.sky, scene.rain])
-  const light = LIGHTS[scene.sky]
-  return { back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)), front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)), light: light ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '"><rect width="' + W + '" height="' + H + '" fill="' + light[0] + '" opacity="' + light[1] + '"/></svg>' : null }
+  return { back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)), front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)), light: lightSvg(scene.sky) }
 }
 
 // The stations Oak walks between, at his feet's row and his left, the growths' only once they're in

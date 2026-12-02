@@ -23,7 +23,7 @@ import { gardenBerryIn, gardenOn, harvestGarden, plantBerry } from './garden.js'
 import { copySent } from './trading.js'
 import { chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, nextWelcomeStep, pickWelcomeMon, prevWelcomeStep, pressBirthday, tapForSecret, turnWelcomePage } from './onboarding.js'
 import {
-  BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, FRIENDS_PANE_ID, openFriendsPane, LAB_PANE_ID, openLabPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID, tabsChanged,
+  BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, FRIENDS_PANE_ID, openFriendsPane, LAB_PANE_ID, openLabPane, ROOM_PANE_ID, openRoomPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID, tabsChanged,
 } from './panes.js'
 import { debugTap, pokemonCommand } from './pokemon.js'
 import { cozyAside } from '../modes.js'
@@ -45,6 +45,7 @@ import { flushToasts, replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
 import { journalMark, openMapPane, openNewsPane, openRanchPane, RANCH_PANE_ID } from './panes.js'
 import { sendAsked } from './labwork.js'
+import { pressRoom } from './roompane.js'
 import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
 import { travelCommand } from './routing.js'
 import { ROUTES } from '../routes.js'
@@ -240,6 +241,7 @@ const TAB_OF = {
   'open-party': PARTY_PANE_ID,
   'open-card': CARD_PANE_ID,
   'open-friends': FRIENDS_PANE_ID,
+  'open-room': ROOM_PANE_ID,
 }
 
 // A leader waiting for your challenge, or a Tower run on, marks the Gyms button
@@ -266,6 +268,8 @@ const PANE_BUTTONS = {
   // 📳 while a call comes in
   phone: { shown: () => phoneOpen(), press: 'phone', icon: () => (S.call?.ring ? '📳' : '📞'), label: 'Phone' },
   photo: { shown: () => true, press: 'photo', icon: '📷', label: 'Photo' },
+  // Your room, from the start, set aside in Cozy mode
+  room: { shown: () => !S.cozy, press: 'open-room', icon: '🏠', label: 'Room' },
   // On, its minutes left marked, kept beside its icon as the top row goes to icons while it's on
   focus: { shown: () => true, press: () => (focusOn() ? 'focus-stop' : 'focus-start'), icon: '🎧', label: 'Focus', mark: () => (focusOn() ? ' (' + focusLeft() + ' min)' : '') },
 }
@@ -411,6 +415,7 @@ async function openTab($, key) {
   else if (key === 'open-party') await openPartyPane($, true)
   else if (key === 'open-friends') await openFriendsPane($, true)
   else if (key === 'open-lab') await openLabPane($, true)
+  else if (key === 'open-room') await openRoomPane($, true)
   else if (key === 'open-journal') await openJournalPane($, true)
   else if (key === 'open-settings') await openSettingsPane($, true)
   else return false
@@ -624,6 +629,8 @@ export async function pressButton($, key) {
   }
   // The Lab's Send, for the mon Professor Oak asked for
   if (key === 'specimen-send') return replyToast($, (await sendAsked($)).text)
+  // Your room set up as you like it
+  if (key === 'room-setup-fold' || key.startsWith('room-set:') || key.startsWith('room-thing') || key.startsWith('room-go:')) return pressRoom($, key)
   // Two buttons trading places in the order, as ▲ and ▼ ask
   if (key.startsWith('order:')) {
     const [name, other] = key.slice('order:'.length).split(' ')

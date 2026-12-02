@@ -140,7 +140,7 @@ function oakOnWork({ now, last, hour }) {
 // and the Pokédex's posters, at so many kinds caught and once enough are researched
 export const POSTERS_AT = [50, 100, 151]
 export const RESEARCH_POSTER_AT = 25
-const FOSSIL_KINDS = ['omanyte', 'kabuto', 'aerodactyl']
+export const FOSSIL_KINDS = ['omanyte', 'kabuto', 'aerodactyl']
 export function labTrophies({ gyms, champion, dex, researched }) {
   const caught = caughtCountOf(dex)
   return {
@@ -150,6 +150,7 @@ export function labTrophies({ gyms, champion, dex, researched }) {
     legends: LEGENDARY.map((key) => isCaught(dex[key])),
     posters: POSTERS_AT.map((n) => caught >= n),
     research: researched >= RESEARCH_POSTER_AT,
+    researched,
   }
 }
 

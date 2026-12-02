@@ -9,7 +9,7 @@ import { TICK_MS } from '../constants.js'
 import { focusOn } from '../focus.js'
 import { busyTabRows } from './buttons.js'
 import { isOpen, levelWords, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
-import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, LAB_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, MAP_PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, panesChanged } from './panes.js'
+import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, LAB_PANE_ID, ROOM_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, MAP_PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, panesChanged } from './panes.js'
 import { DEX_OPENED, markSeen } from './tips.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { GYMS, tmItem } from '../gyms.js'
@@ -28,6 +28,8 @@ import { MIXUP, MIXUP_SORRY, mixupNewsOf } from './mixups.js'
 import { QUIZ, QUIZ_ANSWER, quizNewsOf } from './quiz.js'
 import { TYPE_QUIZ, typeQuizNewsOf } from './typequiz.js'
 import { logOnce } from './errors.js'
+import { ROOM_NEWS, roomNewsOf } from '../roomdecor.js'
+import { note } from './journaling.js'
 import { toast } from './toasts.js'
 import { bySurface, inTerminal, termWords, wordsFor } from '../surface.js'
 import { itemName, t } from '../i18n.js'
@@ -221,6 +223,7 @@ const oakOf = (news) => {
   if (news.startsWith(UPDATED_NEWS)) return updatedNewsOf(news)
   if (news.startsWith(UPDATE_FAILED)) return updateFailedNewsOf(news)
   if (news.startsWith(REWARDS_NEWS)) return rewardsOf(news)
+  if (news.startsWith(ROOM_NEWS)) return roomNewsOf(news)
   if (news.startsWith(UNLOCK_NEWS)) return Object.hasOwn(UNLOCKS, news.slice(UNLOCK_NEWS.length)) ? resolved(UNLOCKS[news.slice(UNLOCK_NEWS.length)]) : null
   return keyNewsOf(news) ?? milestoneOf(news)
 }
@@ -351,8 +354,10 @@ export async function addNews($, news) {
   const kept = waiting.filter((n) => n !== news)
   S.oakNews = trimmed([...kept, news], news)
   await $.store.set('oakNews', S.oakNews)
-  // Told for the first time, it goes in his notes, as the desktop has it and a terminal does
-  if (kept.length === waiting.length) await keepNote($, news)
+  // Told for the first time, it goes in his notes, as the desktop has it and a terminal does; Mom's
+  // in the journal
+  if (kept.length === waiting.length && told.from === 'mom') note($, 'unlock', '👩 ' + told.says)
+  else if (kept.length === waiting.length) await keepNote($, news)
   oakAloud($).catch((err) => logOnce($, err))
 }
 
@@ -385,7 +390,7 @@ async function aloudNow($) {
   S.oakNews = waiting.filter((n) => n !== news)
   if (S.oakNews.length === waiting.length) return paced($)
   await $.store.set('oakNews', S.oakNews)
-  toast($, t('🧑‍🔬 Professor Oak: {says}', { says: told.says }))
+  toast($, told.from === 'mom' ? t('👩 Mom: {says}', { says: told.says }) : t('🧑‍🔬 Professor Oak: {says}', { says: told.says }))
   $.clock.after(OAK_PACE_MS, () => paced($))
 }
 function paced($) {
@@ -440,6 +445,7 @@ const INTROS = {
   [CARD_PANE_ID]: 'Your Trainer Card: your records, badges, ribbons, and medals, and under them your journey and next goals.',
   [LAB_PANE_ID]: "Professor Oak's Lab: his tip of the day, his rating of your Pokédex, the research desk, the mons of his quiz, and his notes.",
   [MAP_PANE_ID]: 'Kanto: your journey moves on a place a day of work. Click a place for its mons and who waits there.',
+  [ROOM_PANE_ID]: 'Your room in Pallet Town: you and your mon at home, Mom now and then, your trophies, and decorations that come as you play. Click what is in it for a closer look, and set it up as you like below.',
   [SETTINGS_PANE_ID]: 'Settings: how the mod looks and plays. Anything here can be changed again any time.',
 }
 
@@ -451,11 +457,12 @@ const TERM_INTROS = {
   [BAG_PANE_ID]: 'Your Bag: items from catches, Bugs, and presents. /pokemon use <item> uses one; key items come as you go.',
   [MAP_PANE_ID]: 'Kanto: your journey moves on a place a day of work, and 💬 marks who waits where.',
   [LAB_PANE_ID]: "Professor Oak's Lab: his tip of the day, his rating of your Pokédex, and the research desk.",
+  [ROOM_PANE_ID]: 'Your room in Pallet Town: the decorations you earned and those nearest, what is on TV, and your week. Mom tells you as something new comes to it.',
 }
 // The tab each command's first reply tells of in a terminal, as its tab's first look does
 export const COMMAND_TABS = {
   dex: DEX_PANE_ID, box: BOX_PANE_ID, party: PARTY_PANE_ID, bag: BAG_PANE_ID, garden: GARDEN_PANE_ID, gyms: GYMS_PANE_ID,
-  journal: JOURNAL_PANE_ID, friend: FRIENDS_PANE_ID, card: CARD_PANE_ID, map: MAP_PANE_ID, settings: SETTINGS_PANE_ID, lab: LAB_PANE_ID,
+  journal: JOURNAL_PANE_ID, friend: FRIENDS_PANE_ID, card: CARD_PANE_ID, map: MAP_PANE_ID, settings: SETTINGS_PANE_ID, lab: LAB_PANE_ID, room: ROOM_PANE_ID,
 }
 
 // What a tab is for, while its first look waits in a save the guide started, or in this

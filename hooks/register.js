@@ -703,6 +703,8 @@ export function register(on) {
     if (result?.agentId) {
       S.party = joinParty(S.party, result.agentId, S.tick)
       await joinCrewFor($, result.agentId, e.subagentType).catch((err) => logOnce($, err))
+      // The first one a party mon comes out for, Oak says how it goes
+      if (S.crew.some((member) => member.id === result.agentId)) oakExplains($, 'party-ball').catch((err) => logOnce($, err))
       await noteAgentType($, e.subagentType).catch((err) => logOnce($, err))
       // The Party tab tells who works now
       panesChanged()

@@ -74,7 +74,6 @@ export const PL_LAB = {
   SPECIMEN: 'OKAZ',
   '🔍 Send it to Professor Oak': '🔍 Wyślij do Profesora Oaka',
   INCUBATOR: 'INKUBATOR',
-  'TRAINER RESEARCH': 'BADANIA NAD TRENEREM',
   "Professor Oak's assignment done: {name}! Splendid work.": 'Zlecenie Profesora Oaka wykonane: {name}! Świetna robota.',
   "for Professor Oak's assignment": 'za zlecenie Profesora Oaka',
   "{name} came back early from Professor Oak's Lab.": '{name} wraca wcześniej z Laboratorium Prof. Oaka.',

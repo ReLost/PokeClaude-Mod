@@ -154,8 +154,9 @@ test('a session nobody sees leaves Professor Oak\'s news, What\'s new, and the l
 
 test("Professor Oak tells his news in toasts once the session settles, one at a time, each leaving the queue for his notes", async ($, on) => {
   const toasts = toastsOf(on)
-  // The welcome's last word told already, so the look's comes alone
-  const saved: Record<string, any> = { ...NEW_SAVE, loreTold: ['farewell-trainer'] }
+  // The welcome's last word told already, so the look's comes alone; Mom's word of the console
+  // Lv. 3 brings to your room too, as room.test.ts tells it
+  const saved: Record<string, any> = { ...NEW_SAVE, loreTold: ['farewell-trainer'], roomTold: ['console-nes'] }
   const { clock } = await startedWith($, on, saved, 0)
   await run($, 'choose charmander')
   await clock.advance(1000)
