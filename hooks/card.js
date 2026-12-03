@@ -1,5 +1,5 @@
 import { rematchesOf, towerOf } from './challenges.js'
-import { BIRDS, BUGS, catchesOf, DEX, dexKey, isCaught, LEGENDARY } from './dex.js'
+import { BIRDS, BUGS, catchesOf, DEX, dexKey, isCaught, JOHTO_DEX, LEGENDARY } from './dex.js'
 import { emblemSvg } from './emblem.js'
 import { lookOf, trainerSvg } from './trainer-art.js'
 import { badgeSvg } from './gym-art.js'
@@ -15,7 +15,8 @@ import { stillSvg } from './paint.js'
 import { FRIENDSHIP_MAX, recordFriendship, recordXp } from './records.js'
 import { MONS } from './sprites.js'
 import { ROUTES } from './routes.js'
-import { MON_TYPES, TYPES } from './types.js'
+import { JOHTO_ROUTES } from './routes-johto.js'
+import { MON_TYPES, TYPES, typesNow } from './types.js'
 import { caughtWild, levelEarned, opensAt, TOP_LEVEL } from './trainerlevel.js'
 import { runOn } from './workdays.js'
 import { yearGroups, yearTitle, yearView } from './yearly.js'
@@ -47,6 +48,7 @@ export function boxOf(save) {
 }
 
 const KANTO_PLACES = ROUTES.length
+const JOHTO_PLACES = JOHTO_ROUTES.length
 // The story's beats, your rival's starter aside, and his stops among them
 const STORY_BEATS = storyBeats(null)
 const RIVAL_STOPS = STORY_BEATS.filter((beat) => beat.kind === 'rival').length
@@ -83,6 +85,7 @@ export const RIBBONS = [
   { name: 'Great Collector', was: 'Earth', goal: 'Catch 50 Pokémon', earned: (s) => s.caught >= 50 },
   // Earned since the gyms came, so it was never a badge
   { name: 'Kanto Tour', was: null, goal: "Work a day at each of Kanto's {n} places", n: KANTO_PLACES, earned: (s) => s.tour >= KANTO_PLACES },
+  { name: 'Johto Tour', was: null, goal: "Work a day at each of Johto's {n} places", n: JOHTO_PLACES, earned: (s) => s.johtoTour >= JOHTO_PLACES },
   // And the story's
   { name: 'Rival', was: null, goal: 'Beat your rival Blue at each of his {n} stops', n: RIVAL_STOPS, earned: (s) => s.rivalWins >= RIVAL_STOPS },
   { name: 'Rocket Buster', was: null, goal: 'Drive Team Rocket out of Silph Co.', earned: (s) => s.rocketBusted },
@@ -112,11 +115,13 @@ export const renamedUnlocks = (known) => known.map((name) => {
 })
 
 // The Type Medals, one for each gen 1 type: bronze for a species of the type caught, silver
-// for half its species, and gold for all of them. A mon of two types counts for both.
+// for half its species, and gold for all of them. A mon of two types counts for both. Gen 1's
+// types go by Kanto's 151, and Dark and Steel, which come with Gold and Silver's rules, by all
+// 251, as nearly every kind of them is gen 2's.
 export const MEDAL_TIERS = ['bronze', 'silver', 'gold']
 export function typeMedals(dex) {
-  return TYPES.map((type) => {
-    const species = DEX.filter((key) => MON_TYPES[key].includes(type))
+  return typesNow().map((type) => {
+    const species = (TYPES.includes(type) ? DEX : [...DEX, ...JOHTO_DEX]).filter((key) => MON_TYPES[key].includes(type))
     const caught = species.filter((key) => isCaught(dex[key])).length
     const goals = [1, Math.ceil(species.length / 2), species.length]
     return { type, caught, total: species.length, goals, tier: MEDAL_TIERS.findLast((_, i) => caught >= goals[i]) ?? null }
@@ -138,7 +143,7 @@ export const ACHIEVEMENTS = [
 ]
 
 // The store keys the records, badges, medals, and achievements are counted from
-export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'calls', 'graveyard', 'hatched', 'bugsFixed', 'toolTotals', 'rematches', 'tower', 'league', 'tour', 'story', 'giftCode', 'giftOpened', 'redeemed', 'tradesOut', 'tradesIn', 'bonds']
+export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'calls', 'graveyard', 'hatched', 'bugsFixed', 'toolTotals', 'rematches', 'tower', 'league', 'tour', 'johtoTour', 'story', 'giftCode', 'giftOpened', 'redeemed', 'tradesOut', 'tradesIn', 'bonds']
 // What only the card's Bonds and Work rhythm read, kept off RECORD_KEYS: announceUnlocks reads
 // those every answered turn, and no ribbon, achievement or medal turns on any of these
 export const SECTION_KEYS = ['trophies', 'keepsakes', 'archive', 'month', 'year', 'lastYear', 'day', 'journeyStart', 'mode']
@@ -182,6 +187,7 @@ function madeStats(save) {
     hatched: Number(save.hatched) || 0,
     bugsFixed: Number(save.bugsFixed) || 0,
     tour: Array.isArray(save.tour) ? new Set(save.tour.filter((i) => Number.isInteger(i) && i >= 0 && i < KANTO_PLACES)).size : 0,
+    johtoTour: Array.isArray(save.johtoTour) ? new Set(save.johtoTour.filter((i) => Number.isInteger(i) && i >= 0 && i < JOHTO_PLACES)).size : 0,
     bestFriend: box.toSorted((a, b) => b.friendship - a.friendship || b.level - a.level)[0] ?? null,
     shinies: caught.filter((key) => dex[key].shiny),
     rivalWins: storyWon(storyOf(save.story), 'rival'),

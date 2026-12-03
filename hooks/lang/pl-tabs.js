@@ -327,6 +327,8 @@ export const PL_TABS = {
   'A click on a place shows its card here, ringed in white on the map.': 'Kliknij miejsce, by zobaczyć tu jego kartę; na mapie dostanie białą obwódkę.',
   'On a trip to {trip} today: its wild Pokémon and fishing, and the story and the errands waiting there. The journey waits at {journey}.':
     'Dzisiejsza wycieczka: {trip}, z tamtejszymi dzikimi Pokémonami i wędkowaniem, fabułą i zleceniami. Podróż czeka na Ciebie tu: {journey}.',
+  'On a trip to {trip} today: its wild Pokémon and fishing, and the story and the errands waiting there.':
+    'Dzisiejsza wycieczka: {trip}, z tamtejszymi dzikimi Pokémonami i wędkowaniem, fabułą i zleceniami.',
   '↩ Back to the journey': '↩ Wróć do podróży',
   "One trip a day, to a place you've worked a day at, faint on the map till then: its wild Pokémon and fishing, and the story and the errands waiting there, till the day ends.": {
     boy: 'Jedna wycieczka dziennie, do miejsca, w którym przepracowałeś już dzień (do tego czasu jest blade na mapie): tamtejsze dzikie Pokémony i wędkowanie, fabuła i zlecenia, aż do końca dnia.',
@@ -344,6 +346,9 @@ export const PL_TABS = {
   'Types: {types}': 'Typy: {types}',
   'Found in the wild, rarely': 'Spotykany na wolności, rzadko',
   'Found in the wild': 'Spotykany na wolności',
+  'Found in the wild in Johto, rarely': 'Spotykany na wolności w Johto, rzadko',
+  'Found in the wild in Johto': 'Spotykany na wolności w Johto',
+  'A gift from Professor Elm, one of his three': 'Prezent od Profesora Elma, jeden z jego trzech',
   '{found}, once you have caught {mon}': '{found}, gdy złapiesz {mon}',
   'Evolve {mon} into {how}': 'Ewoluuj {mon} w {how}',
   '{evolve}, or {given}': '{evolve} albo {given}',
@@ -840,4 +845,27 @@ export const PL_TABS = {
   Time: 'Czas',
   Busiest: 'Rekordowy dzień',
   'Your version before: {version}': 'Twoja poprzednia wersja: {version}',
+  // Johto: the Gyms tab's panel, the map's regions, the Pokédex's, the ribbon
+  'Johto Tour': 'Podróż po Johto',
+  "Work a day at each of Johto's {n} places": (v) => 'Przepracuj dzień w każdym z ' + v.n + ' miejsc Johto',
+  '⛵ Yes, set off': '⛵ Tak, wyruszam',
+  'Not yet': 'Jeszcze nie',
+  '⛵ Set off for Johto': '⛵ Wyrusz do Johto',
+  'Professor Elm waits in his lab in New Bark Town with three Pokémon, and one is yours to keep.': 'Profesor Elm czeka w swoim laboratorium w New Bark Town z trzema Pokémonami, a jeden z nich może być Twój.',
+  "Set off for Johto? The S.S. Aqua sails with the next day, and your journey goes on there, a place a day, Kanto waiting where you left it: the map takes you back for a day or for good. Gold and Silver's rules start at once: Dark and Steel join the types.":
+    'Wyruszyć do Johto? S.S. Aqua odpływa następnego dnia, a Twoja podróż ruszy dalej tam, jedno miejsce dziennie, a Kanto zaczeka tam, gdzie je zostawisz: mapa zabierze Cię z powrotem na dzień albo na stałe. Zasady Gold i Silver obowiązują od razu: dochodzą typy Mroczny i Stalowy.',
+  'Professor Elm calls from New Bark Town, in Johto to the west: a hundred Pokémon not seen in Kanto live there. Your S.S. Aqua Ticket takes you.': 'Profesor Elm dzwoni z New Bark Town w Johto, na zachód stąd: żyje tam sto Pokémonów, których nie ma w Kanto. Twój S.S. Aqua Ticket Cię tam zabierze.',
+  "🧪 Professor Elm's Pokémon": '🧪 Pokémony Profesora Elma',
+  '⛵ Johto waits': '⛵ Johto czeka',
+  'Map of Johto': 'Mapa Johto',
+  '🏠 Back to Kanto for good': '🏠 Na stałe do Kanto',
+  '⛵ Back to Johto for good': '⛵ Na stałe do Johto',
+  'A day trip here, and the journey goes on in Johto the next day of work where it was; back for good, it goes on in Kanto from here, and Johto waits for you the same way.':
+    'Wycieczka tutaj trwa dzień, a następnego dnia pracy podróż rusza dalej w Johto, tam gdzie była; po powrocie na stałe rusza dalej w Kanto stąd, a Johto czeka na Ciebie tak samo.',
+  'A day trip here, and the journey goes on in Kanto the next day of work where it was; back for good, it goes on in Johto from here, and Kanto waits for you the same way.':
+    'Wycieczka tutaj trwa dzień, a następnego dnia pracy podróż rusza dalej w Kanto, tam gdzie była; po powrocie na stałe rusza dalej w Johto stąd, a Kanto czeka na Ciebie tak samo.',
+  'Region:': 'Region:',
+  'Kanto + Johto': 'Kanto + Johto',
+  'Professor Elm certifies that you caught all {n} kinds of the Johto Pokédex, completing it on {date}, {year}.':
+    'Profesor Elm zaświadcza, że Twój Pokédex Johto jest pełny: wszystkie {n} gatunków złapane, ukończony {date} {year}.',
 }

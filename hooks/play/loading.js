@@ -13,7 +13,8 @@ import { AUTOS, autoKey, COZY_AUTOS, cozyAutosOf } from '../autopilot.js'
 import { inkFor } from '../band.js'
 import { unpark } from '../meters.js'
 import { IMAGE_MODES } from '../paint.js'
-import { MONS, VARIANTS } from '../sprites.js'
+import { listJohto, MONS, VARIANTS } from '../sprites.js'
+import { goldSilver } from '../johto.js'
 import { S } from '../state.js'
 import { ballsUsedOf } from '../keyitems.js'
 import { boxEmpty, isGone } from '../status.js'
@@ -48,7 +49,7 @@ import { loadOptionsSeen } from './newoptions.js'
 import { PHONE_OPTION, phoneOpen } from './calling.js'
 import { LAB_OPTION, labOpen, tabOptions } from './buttons.js'
 import { readButtons } from '../buttonplaces.js'
-import { dexOrderOf, dexShowOf } from '../pokedex.js'
+import { dexOrderOf, dexRegionOf, dexShowOf } from '../pokedex.js'
 import { researchFrom } from '../research.js'
 import { countResearched } from './researching.js'
 import { loadChain } from './chaining.js'
@@ -137,6 +138,10 @@ export async function loadSave($) {
   // Counts gathered for the save before this one, if any, are not this one's
   forgetWaiting()
   await loadCustom($).catch((err) => logOnce($, err))
+  // Johto's mons the box holds listed before the partner, the party, and the buddies are read
+  // from them, and the rest once the journey and the mode are read, if Johto is open
+  const box = await $.store.get('stats')
+  listJohto(Object.keys(box && typeof box === 'object' ? box : {}))
   const savedMon = await $.store.get('mon')
   if (MONS.includes(savedMon)) S.mon = savedMon
   S.seenPick = savedMon ?? null
@@ -200,6 +205,7 @@ export async function loadSave($) {
   S.dexLegendsOpen = (await $.store.get('dexLegendsOpen')) === true
   S.dexShow = dexShowOf(await $.store.get('dexShow'))
   S.dexOrder = dexOrderOf(await $.store.get('dexOrder'))
+  S.dexRegion = dexRegionOf(await $.store.get('dexRegion'))
   await loadChain($)
   S.mapLegendOpen = (await $.store.get('mapLegendOpen')) === true
   await readCardOpen($)
@@ -222,6 +228,7 @@ export async function loadSave($) {
   // aside: fights, quests, the Egg, and presents
   const levelWasSaved = await loadTrainer($)
   const mode = await applyMode($)
+  if (goldSilver()) listJohto()
   await tellBagMoved($, levelWasSaved).catch((err) => logOnce($, err))
   await tellChallenges($, levelWasSaved).catch((err) => logOnce($, err))
   await tellPhone($, levelWasSaved).catch((err) => logOnce($, err))

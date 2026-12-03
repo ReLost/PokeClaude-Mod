@@ -28,6 +28,8 @@ import { RATED_AT, reportNewsOf, sampleReports } from './oakreports.js'
 import { MIXUP, MIXUP_SORRY, mixupNewsOf } from './mixups.js'
 import { QUIZ, QUIZ_ANSWER, quizNewsOf } from './quiz.js'
 import { TYPE_QUIZ, typeQuizNewsOf } from './typequiz.js'
+import { elmNewsOf } from './departing.js'
+import { ELM_NEWS } from '../johto.js'
 import { logOnce } from './errors.js'
 import { ROOM_NEWS, roomNewsOf } from '../roomdecor.js'
 import { HELD_NEWS, heldNewsOf } from './gifting.js'
@@ -239,6 +241,7 @@ const oakOf = (news) => {
   if (news.startsWith('mixup')) return mixupNewsOf(news)
   if (news.startsWith('quiz')) return quizNewsOf(news)
   if (news.startsWith('typequiz')) return typeQuizNewsOf(news)
+  if (news === ELM_NEWS) return elmNewsOf(news)
   if (news.startsWith(LEGEND_AHEAD)) return legendAheadOf(news)
   if (news.startsWith(UPDATE_NEWS)) return updateNewsOf(news)
   if (news.startsWith(UPDATED_NEWS)) return updatedNewsOf(news)
@@ -258,7 +261,7 @@ const OAK_WAITING = 8
 // told: the quizzes asked and Professor Oak's slip, whose answer and apology come after it; the
 // answer and the apology themselves make room as any other does
 // The word on a mode switched to is held too, as what follows a switch would push it out first
-const held = (news) => typeof news === 'string' && ([QUIZ, TYPE_QUIZ, MIXUP].some((key) => news.startsWith(key) && !news.startsWith(QUIZ_ANSWER) && !news.startsWith(MIXUP_SORRY)) || news.startsWith(MODE_NEWS))
+const held = (news) => typeof news === 'string' && ([QUIZ, TYPE_QUIZ, MIXUP, ELM_NEWS].some((key) => news.startsWith(key) && !news.startsWith(QUIZ_ANSWER) && !news.startsWith(MIXUP_SORRY)) || news.startsWith(MODE_NEWS))
 function trimmed(list, kept = null) {
   const left = [...list]
   while (left.length > OAK_WAITING) {
@@ -461,7 +464,7 @@ async function doneNow($, show) {
 
 // What each tab is for, said atop it the first time it opens
 const INTROS = {
-  [DEX_PANE_ID]: 'The Pokédex: every gen 1 mon you have seen or caught. Click one for its entry and how to get it.',
+  [DEX_PANE_ID]: 'The Pokédex: every mon you have seen or caught. Click one for its entry and how to get it.',
   [BOX_PANE_ID]: 'Your Box: every mon you caught, hatched, or raised. Click one for its card, and to put it on show.',
   [PARTY_PANE_ID]: 'Your Party: up to five mons that come out as Claude starts a subagent, and from Trainer Lv. 8 your buddies, who walk beside your mon.',
   [BAG_PANE_ID]: 'Your Bag: items from catches, Bugs, and presents. Click one to see what it does and use it; key items come as you go.',
@@ -479,7 +482,7 @@ const INTROS = {
 // The same in a terminal's session, said ahead of the first reply of the tab's command, where
 // the tab's words would point at clicks
 const TERM_INTROS = {
-  [DEX_PANE_ID]: 'The Pokédex: every gen 1 mon you have seen or caught. /pokemon dex <mon> tells its entry and how to get it.',
+  [DEX_PANE_ID]: 'The Pokédex: every mon you have seen or caught. /pokemon dex <mon> tells its entry and how to get it.',
   [BOX_PANE_ID]: 'Your Box: every mon you caught, hatched, or raised. /pokemon <mon> puts one on show.',
   [BAG_PANE_ID]: 'Your Bag: items from catches, Bugs, and presents. /pokemon use <item> uses one; key items come as you go.',
   [MAP_PANE_ID]: 'Kanto: your journey moves on a place a day of work, and 💬 marks who waits where.',

@@ -3,7 +3,7 @@
 
 import { bagOf, dropFor, withItem } from '../items.js'
 import { nameOf } from '../records.js'
-import { placeFind, placeNow } from '../routes.js'
+import { journeyDay, placeFind, placeNow } from '../routes.js'
 import { S } from '../state.js'
 import { isDown } from '../status.js'
 import { isOpen } from '../trainerlevel.js'
@@ -160,7 +160,7 @@ export async function cutBush($) {
   const place = placeNow()
   if (isDigging()) return
   if (S.cozy || !hasKey('cut') || !isOpen('bag') || isDown() || S.placeTried !== null || !place || !CUT_KINDS.includes(place.kind)) return
-  const day = S.route?.day ?? dayKey(S.nowMs)
+  const day = journeyDay() ?? dayKey(S.nowMs)
   const claim = await $.store.get('cutDay')
   const me = await markId($)
   if (claim?.day !== day) return $.store.set('cutDay', { day, by: me })

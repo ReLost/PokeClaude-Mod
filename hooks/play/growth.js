@@ -14,7 +14,7 @@ import { careOf, turnXp, xpAt } from '../levels.js'
 import { bumpStat, PET_HAPPINESS, statNow } from '../meters.js'
 import { displayName } from '../names.js'
 import { bumpFriendship, favoriteBerryOf, FRIENDSHIP, friendshipWords, knownMoves, levelOf, movesLearnedSince, nameOf, ownsKind, readyToEvolve, ribbonsAt, togetherOf, tricksOf, xpOf } from '../records.js'
-import { realPlaceIndex } from '../routes.js'
+import { journeyRegion, placeKey, realPlaceIndex } from '../routes.js'
 import { S } from '../state.js'
 import { isDown, isFainted, isGone, isPetted, markActive } from '../status.js'
 import { andList, berryTitle, CARD_CONTEXT_STEP } from '../texts.js'
@@ -308,8 +308,8 @@ function spendTogether($, name, turnMs) {
   const durationMs = Math.min(turnMs, TOGETHER_TURN_MS)
   const was = togetherOf(name) ?? { ms: 0, turns: 0, days: 0, day: null }
   const day = dayKey(S.nowMs)
-  const place = realPlaceIndex()
-  const places = place >= 0 ? { ...was.places, [place]: (Number(was.places?.[place]) || 0) + durationMs } : was.places
+  const place = realPlaceIndex() >= 0 ? placeKey(journeyRegion(), realPlaceIndex()) : null
+  const places = place !== null ? { ...was.places, [place]: (Number(was.places?.[place]) || 0) + durationMs } : was.places
   S.stats[name] = {
     ...S.stats[name],
     together: { ms: was.ms + durationMs, turns: was.turns + 1, days: was.days + (was.day === day ? 0 : 1), day, ...(places ? { places } : {}) },

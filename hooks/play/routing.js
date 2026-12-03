@@ -1,5 +1,6 @@
 // Moving along the routes: the first answered turn of a day of work takes you to the next
-// place, as last saved by any session, told once. Cozy mode stays where it is.
+// place of the journey's region, as last saved by any session, told once. Cozy mode stays where
+// it is.
 
 import { dayKey } from '../journal.js'
 import { cozyAside } from '../modes.js'
@@ -8,7 +9,8 @@ import { countLegendMiss, legendRestDay, trailHere } from './legends.js'
 import { countGateWait } from './gates.js'
 import { rushPlaces } from '../gates.js'
 import { hintLegendAhead } from './legendnews.js'
-import { daysTo, fastTravelOpen, firstRound, keyOpening, lapsOf, withPlaces, placeCaught, placeLine, placeNamed, placeNow, placeWords, realPlaceIndex, routeFor, routeOf, ROUTES, tripIndex, visitNow, wildOf, tripLeft } from '../routes.js'
+import { canTravelTo, daysTo, fastTravelOpen, firstRound, isRegion, journeyOf, journeyRegion, keyOpening, lapsOf, withPlaces, placeCaught, placeLine, placeNamed, placeNow, placeWords, reachable, realPlaceIndex, regionMoveOf, REGIONS, regionPlaces, routeFor, routeOf, ROUTES, tripIndex, tripPlace, visitNow, wildOf, tripLeft } from '../routes.js'
+import { departed, johtoOf } from '../johto.js'
 import { sideWords, someoneAt } from '../ahead.js'
 import { ERRANDS, errandToMeet, isPicking, runningErrands, tradeReady } from '../errands.js'
 import { bagOf } from '../items.js'
@@ -25,24 +27,47 @@ import { callTrainerScene } from './trainerwalking.js'
 import { itemName, t } from '../i18n.js'
 
 export async function loadRoute($) {
-  S.route = routeOf(await $.store.get('route'))
+  await syncRoutes($)
   await loadTrip($)
 }
 
-// The day's trip and the places of Kanto worked a day at, as last saved by any session
+// Each region's place for the day, the region the journey is in, and setting off for Johto, as last
+// saved by any session, a change redrawing the scene and the tabs
+export async function syncRoutes($) {
+  const [route, johtoRoute, move, johto] = await Promise.all(['route', 'johtoRoute', 'region', 'johto'].map((key) => $.store.get(key)))
+  const next = { route: routeOf(route), johtoRoute: routeOf(johtoRoute, 'johto'), regionMove: regionMoveOf(move), johto: johtoOf(johto) }
+  const was = { route: S.route, johtoRoute: S.johtoJourney.route, regionMove: S.regionMove, johto: S.johto }
+  if (JSON.stringify(next) === JSON.stringify(was)) return
+  S.route = next.route
+  S.johtoJourney = { ...S.johtoJourney, route: next.johtoRoute }
+  S.regionMove = next.regionMove
+  S.johto = next.johto
+  panesChanged()
+  $.ui.invalidate('ui.render')
+}
+
+// A region's places worked a day at, as saved under its tour key
+const touredOf = (saved, region) => new Set(Array.isArray(saved) ? saved.filter((i) => Number.isInteger(i) && i >= 0 && i < regionPlaces(region).length) : [])
+
+// The day's trip and the places of each region worked a day at, as last saved by any session
 export async function loadTrip($) {
-  const trip = routeOf(await $.store.get('trip'))
-  const tour = await $.store.get('tour')
-  const toured = new Set(Array.isArray(tour) ? tour.filter((i) => Number.isInteger(i) && i >= 0 && i < ROUTES.length) : [])
+  const saved = await $.store.get('trip')
+  const trip = routeOf(saved, isRegion(saved?.region) ? saved.region : 'kanto')
+  const toured = touredOf(await $.store.get('tour'), 'kanto')
   const open = (await $.store.get('travelOpen')) === true
   const laps = lapsOf(await $.store.get('tourLaps'), toured)
-  if (JSON.stringify(trip) !== JSON.stringify(S.trip) || toured.size !== S.tourCount || open !== S.travelOpen || laps.done !== S.tourPasses || laps.places.length !== S.lapPlaces) panesChanged()
+  const johtoToured = touredOf(await $.store.get('johtoTour'), 'johto')
+  const johtoLaps = lapsOf(await $.store.get('johtoLaps'), johtoToured, 'johto')
+  const johto = S.johtoJourney
+  const moved = johtoToured.size !== johto.tourCount || johtoLaps.done !== johto.tourPasses || johtoLaps.places.length !== johto.lapPlaces
+  if (JSON.stringify(trip) !== JSON.stringify(S.trip) || toured.size !== S.tourCount || open !== S.travelOpen || laps.done !== S.tourPasses || laps.places.length !== S.lapPlaces || moved) panesChanged()
   S.trip = trip
   S.toured = toured
   S.tourCount = toured.size
   S.travelOpen = open
   S.tourPasses = laps.done
   S.lapPlaces = laps.places.length
+  S.johtoJourney = { ...johto, toured: johtoToured, tourCount: johtoToured.size, tourPasses: johtoLaps.done, lapPlaces: johtoLaps.places.length }
 }
 
 // Fast Travel opened and told once, across sessions, out of Cozy mode, as the sync and a new
@@ -51,7 +76,7 @@ export async function loadTrip($) {
 // A tell under way in this session, so a turn and the sync never tell it both
 let telling = false
 export async function tellFastTravel($) {
-  if (S.cozy || telling) return
+  if (S.cozy || telling || journeyRegion() !== 'kanto') return
   telling = true
   try {
     await tellTravelOnce($)
@@ -111,50 +136,66 @@ export async function stepRoute($, { quiet = false } = {}) {
   // Cozy mode has no journey, its days counting the legends' rest down all the same, so Mew, who
   // waits it out, still comes there
   if (S.cozy) return legendRestDay($, dayKey(S.nowMs))
-  if (S.route?.day === dayKey(S.nowMs)) return
-  const saved = await $.store.get('route')
-  const route = routeFor(saved, S.nowMs)
-  S.route = route
+  const region = journeyRegion()
+  if (journeyOf(region).route?.day === dayKey(S.nowMs)) return
+  const key = REGIONS[region].keys.route
+  const saved = await $.store.get(key)
+  const route = routeFor(saved, S.nowMs, region)
+  keepRoute(region, route)
   // The tabs see the route move by its key in the store
   $.ui.invalidate('ui.render')
-  if (routeOf(saved)?.day === route.day) return
-  await $.store.set('route', route)
+  const before = routeOf(saved, region)
+  if (before?.day === route.day) return
+  await $.store.set(key, route)
+  // Kanto's story, legends, and gyms go by its own places
+  const kanto = region === 'kanto'
   // A stop of the story the place before had, missed there, comes on today wherever you are,
   // carried before the new place may open Fast Travel, so it's no reason to
-  const before = ROUTES[routeOf(saved)?.index]
-  if (before) await carryMissed($, before.name)
+  if (kanto && ROUTES[before?.index]) await carryMissed($, ROUTES[before.index].name)
   // A day at a legend's place it didn't come on counts toward its pity, as the round was then
   const dex = dexOf(await $.store.get('dex'))
   const round = firstRound()
-  await countLegendMiss($, routeOf(saved), dex, (mon) => birdHeldBack(mon, dex, round))
+  if (kanto) await countLegendMiss($, before, dex, (mon) => birdHeldBack(mon, dex, round))
   // A day of the journey gone by counts down the legends' rest, and a day the next gym's leader
   // waited on what else they ask
   await legendRestDay($, route.day)
-  await countGateWait($, route.day)
-  await visit($, [routeOf(saved)?.index, route.index])
-  await trailHere($)
-  if (!quiet) await hintLegendAhead($, dex)
+  if (kanto) await countGateWait($, route.day)
+  await visit($, region, [before?.index, route.index])
+  if (kanto) await trailHere($)
+  if (kanto && !quiet) await hintLegendAhead($, dex)
   // Told once the Pokédex, where today's place shows, is open, in a terminal: the desktop's Today
   // strip shows it already
-  const place = ROUTES[route.index]
-  const trip = ROUTES[tripIndex()]
+  const place = regionPlaces(region)[route.index]
+  const trip = tripPlace()
   if (isOpen('collection') && !quiet && inTerminal()) smallToast($, place.icon + ' ' + (trip ? t('Today you work by {place}, while your trip to {trip} lasts the day.', { place: place.name, trip: trip.icon + ' ' + trip.name }) : t('Today you work by {place}, and its wild Pokémon turn up more often.', { place: place.name })))
 }
 
-// The places worked a day at, under tour, for the Kanto Tour Ribbon, and in the pass of the map
-// under way, a pass made told, as the last forms of the lines come wilder with it
-async function visit($, indexes) {
-  const saved = await $.store.get('tour')
+// A region's journey moved to a route in this session
+function keepRoute(region, route) {
+  if (region === 'kanto') S.route = route
+  else S.johtoJourney = { ...S.johtoJourney, route }
+}
+
+// The places worked a day at, under the region's tour key, for its Tour Ribbon, and in the pass
+// of its map under way, a pass made told, as the last forms of Kanto's lines come wilder with it
+// and Johto's first opens its Fast Travel and its mons everywhere
+async function visit($, region, indexes) {
+  const { tour: tourKey, laps: lapsKey } = REGIONS[region].keys
+  const saved = await $.store.get(tourKey)
   const tour = Array.isArray(saved) ? saved.filter(Number.isInteger) : []
   const added = indexes.filter((i) => Number.isInteger(i) && !tour.includes(i))
-  const laps = lapsOf(await $.store.get('tourLaps'), new Set(tour.filter((i) => i >= 0 && i < ROUTES.length)))
+  const laps = lapsOf(await $.store.get(lapsKey), new Set(tour.filter((i) => i >= 0 && i < regionPlaces(region).length)), region)
   // Today's place alone, as yesterday's was counted on its own day
-  const next = withPlaces(laps, indexes.slice(-1))
+  const next = withPlaces(laps, indexes.slice(-1), region)
   const moved = JSON.stringify(next) !== JSON.stringify(laps)
   if (added.length === 0 && !moved) return
-  if (added.length > 0) await $.store.set('tour', [...tour, ...added])
-  if (moved) await $.store.set('tourLaps', next)
-  if (next.done > laps.done) {
+  if (added.length > 0) await $.store.set(tourKey, [...tour, ...added])
+  if (moved) await $.store.set(lapsKey, next)
+  if (region === 'johto' && next.done > laps.done) {
+    const words = next.done === 1 ? t("🗺️ You've worked a day at every place of Johto! Its Pokémon turn up in the wild everywhere now, Kanto too, and Fast Travel is open in Johto.") : t('🗺️ A pass of the whole of Johto made, {n} in all!', { n: next.done })
+    toast($, words)
+    note($, 'unlock', words)
+  } else if (next.done > laps.done) {
     // More often only while a share grows, which it does up to its ceiling
     const more = WILD_FINALS.some((key) => finalShare(key, next.done) > finalShare(key, laps.done))
     const words = t(more ? '🗺️ A pass of the whole of Kanto made, {n} in all! Fully evolved mons turn up in the wild a little more often now.' : '🗺️ A pass of the whole of Kanto made, {n} in all!', { n: next.done })
@@ -179,11 +220,12 @@ export async function placeCommand($, typed) {
     $.ui.invalidate('ui.render')
     return { text: placeNow() ? t("Back to today's place, {place}.", { place: placeNow().icon + ' ' + placeNow().name }) : t("Back to today's place.") }
   }
-  const index = placeNamed(typed)
-  if (index === -1) return { text: 'No place "' + typed + '". /pokemon map lists them.' }
-  S.placeTried = index
+  // A place of the journey's region, as placeTried is one of its places
+  const found = placeNamed(typed)
+  if (found?.region !== journeyRegion()) return { text: 'No place "' + typed + '" in ' + REGIONS[journeyRegion()].name + '. /pokemon map lists them.' }
+  S.placeTried = found.index
   $.ui.invalidate('ui.render')
-  const place = ROUTES[index]
+  const place = regionPlaces()[found.index]
   return { text: 'Trying ' + place.icon + ' ' + place.name + ' in this session; /pokemon place off goes back. The save stays as it is.' }
 }
 
@@ -191,40 +233,81 @@ export async function placeCommand($, typed) {
 // is open; travel back ends it; travel alone says how it stands
 export async function travelCommand($, typed) {
   if (S.cozy) return cozyAside('Routes and the map')
-  const journey = ROUTES[realPlaceIndex()]
-  const trip = tripIndex()
+  if (typed.startsWith('stay ')) return stayCommand($, typed.slice('stay '.length).trim())
+  const journey = regionPlaces()[realPlaceIndex()]
+  const trip = tripPlace()
   if (typed === 'back') {
-    if (trip === null) return { text: t("You're on the journey already.") }
+    if (!trip) return { text: t("You're on the journey already.") }
     S.trip = { ...S.trip, back: true }
     await $.store.set('trip', S.trip)
     tripMoved($)
     callTrainerScene('trip')
     return { text: '↩ ' + (journey ? t('Back on the journey at {place}. Another trip tomorrow.', { place: journey.icon + ' ' + journey.name }) : t('Back on the journey. Another trip tomorrow.')) }
   }
-  if (!fastTravelOpen()) return { text: '✈ ' + travelShut() }
-  if (trip !== null) return { text: '✈ ' + t('On a trip to {place} today. /pokemon travel back returns to the journey.', { place: ROUTES[trip].icon + ' ' + ROUTES[trip].name }) }
+  // Once you set off for Johto, a trip to the other region goes whether Fast Travel is open or not
+  if (!fastTravelOpen() && !departed()) return { text: '✈ ' + travelShut() }
+  if (trip) return { text: '✈ ' + t('On a trip to {place} today. /pokemon travel back returns to the journey.', { place: trip.icon + ' ' + trip.name }) }
   if (S.trip?.day === dayKey(S.nowMs)) return { text: t("Today's trip is over. Another tomorrow.") }
   if (typed === '') return { text: '✈ ' + t("One trip a day, to any place you've worked a day at: /pokemon travel <place>, like /pokemon travel route 1. /pokemon map marks them with ✈.") }
-  const index = placeNamed(typed)
-  if (index === -1) return { text: t('No place "{place}". /pokemon map lists them, ✈ by the ones a trip goes to.', { place: typed }) }
-  if (index === realPlaceIndex()) return { text: t('The journey is at {place} today already.', { place: ROUTES[index].icon + ' ' + ROUTES[index].name }) }
-  if (!S.toured.has(index)) return { text: '✈ ' + notYet(index) }
-  S.trip = { index, day: dayKey(S.nowMs) }
+  const found = placeNamed(typed)
+  if (!found) return { text: t('No place "{place}". /pokemon map lists them, ✈ by the ones a trip goes to.', { place: typed }) }
+  const { region, index } = found
+  const place = regionPlaces(region)[index]
+  const home = region === journeyRegion()
+  if (home && index === realPlaceIndex()) return { text: t('The journey is at {place} today already.', { place: place.icon + ' ' + place.name }) }
+  if (home && !fastTravelOpen()) return { text: '✈ ' + travelShut() }
+  if (!canTravelTo(region, index)) return { text: '✈ ' + notYet(region, index) }
+  S.trip = { index, day: dayKey(S.nowMs), ...(region === 'kanto' ? {} : { region }) }
   S.travelPick = null
   await $.store.set('trip', S.trip)
   tripMoved($)
   callTrainerScene('trip')
-  const place = ROUTES[index]
   return { text: '✈ ' + t('You fly to {place} for the day: its wild Pokémon and fishing, and the story and the errands waiting there, are yours till it ends.', { place: place.icon + ' ' + place.name }) }
 }
 
-// Why Fast Travel is shut still, and when it opens
-export const travelShut = () => t("Fast Travel opens the first time a place you've worked a day at holds something for you, or once you've worked a day at each of Kanto's {places} places: {count} so far.", { places: ROUTES.length, count: S.tourCount })
+// /pokemon travel stay <place>: the journey taken back to the other region for good, from a place
+// of it worked a day at, starting today, the region it leaves kept where it was
+export async function stayCommand($, typed) {
+  if (S.cozy) return cozyAside('Routes and the map')
+  const found = placeNamed(typed)
+  if (!departed() || !found || found.region === journeyRegion()) return { text: t('/pokemon travel stay <place> takes the journey back to the other region for good, to a place you worked a day at there.') }
+  const { region, index } = found
+  const place = regionPlaces(region)[index]
+  if (!reachable(region, index)) return { text: '✈ ' + notYet(region, index) }
+  const today = dayKey(S.nowMs)
+  const route = { index, day: today }
+  await $.store.set(REGIONS[region].keys.route, route)
+  keepRoute(region, route)
+  S.regionMove = { name: region, day: today, from: journeyRegion() }
+  await $.store.set('region', S.regionMove)
+  // A trip under way ends, the journey there now
+  if (tripIndex() !== null) {
+    S.trip = { ...S.trip, back: true }
+    await $.store.set('trip', S.trip)
+  }
+  S.travelPick = null
+  S.mapRegion = null
+  await visit($, region, [index])
+  tripMoved($)
+  callTrainerScene('trip')
+  const words = region === 'kanto' ? "🏠 Back in Kanto for good: the journey goes on from {place}. Johto waits where you left it, the map's Johto taking you back the same way." : "⛵ Back in Johto for good: the journey goes on from {place}. Kanto waits where you left it, the map's Kanto taking you back the same way."
+  return { text: t(words, { place: place.icon + ' ' + place.name }) }
+}
 
-// A place no trip goes to yet, as the journey comes there
-export function notYet(index) {
-  const days = daysTo(ROUTES[index].name, realPlaceIndex())
-  return days === 1 ? t("{place} isn't on your map yet: the journey comes there in {n} day of work.", { place: ROUTES[index].icon + ' ' + ROUTES[index].name, n: days }) : t("{place} isn't on your map yet: the journey comes there in {n} days of work.", { place: ROUTES[index].icon + ' ' + ROUTES[index].name, n: days })
+// Why Fast Travel is shut still, and when it opens
+export const travelShut = () =>
+  journeyRegion() === 'kanto'
+    ? t("Fast Travel opens the first time a place you've worked a day at holds something for you, or once you've worked a day at each of Kanto's {places} places: {count} so far.", { places: ROUTES.length, count: S.tourCount })
+    : t("Fast Travel in Johto opens once you've worked a day at each of Johto's {places} places: {count} so far.", { places: regionPlaces('johto').length, count: S.johtoJourney.tourCount })
+
+// A place no trip goes to yet, as the journey comes there, or a place of the other region not
+// worked a day at
+export function notYet(region, index) {
+  const place = regionPlaces(region)[index]
+  const where = place.icon + ' ' + place.name
+  if (region !== journeyRegion()) return t("{place} isn't on your map yet: you haven't worked a day there.", { place: where })
+  const days = daysTo(place.name, realPlaceIndex())
+  return days === 1 ? t("{place} isn't on your map yet: the journey comes there in {n} day of work.", { place: where, n: days }) : t("{place} isn't on your map yet: the journey comes there in {n} days of work.", { place: where, n: days })
 }
 
 // A trip begun or ended redraws the scene and the tabs, and the wild mon on its way stays
@@ -239,6 +322,8 @@ export async function mapCommand($) {
   const saved = await $.store.get('dex')
   const dex = saved && typeof saved === 'object' ? saved : {}
   const place = visitNow()
-  const lines = ROUTES.map((p, i) => (p === place ? (tripIndex() === i ? '✈ ' : '▶ ') : '  ') + (i + 1 + '. ').padEnd(4) + p.name.padEnd(18) + (placeCaught(p, dex) + '/' + wildOf(p).length).padEnd(7) + p.icon + (someoneAt(p.name) ? ' 💬' : '') + (tripLeft() && S.toured.has(i) && i !== realPlaceIndex() ? ' ✈' : ''))
-  return { text: [placeLine(dex), t('Kanto, a place for each day of work:'), ...lines].join('\n') }
+  const region = journeyRegion()
+  const lines = regionPlaces().map((p, i) => (p === place ? (tripPlace() === p ? '✈ ' : '▶ ') : '  ') + (i + 1 + '. ').padEnd(4) + p.name.padEnd(18) + (placeCaught(p, dex) + '/' + wildOf(p).length).padEnd(7) + p.icon + (someoneAt(p.name) ? ' 💬' : '') + (tripLeft() && canTravelTo(region, i) && i !== realPlaceIndex() ? ' ✈' : ''))
+  const away = departed() ? [t('Your trips go to the other region too: /pokemon travel <place> for a day, /pokemon travel stay <place> for good.')] : []
+  return { text: [placeLine(dex), t(region === 'kanto' ? 'Kanto, a place for each day of work:' : 'Johto, a place for each day of work:'), ...lines, ...away].join('\n') }
 }

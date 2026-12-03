@@ -42,7 +42,7 @@ import { startDrawPerf, stopDrawPerf } from './drawperf.js'
 import { lookInTurn, pressLook, saveLook } from './looking.js'
 import { pickCommand, sendOff } from './errands.js'
 import { introSeen, oakAllDone, oakDone, todayOpenOf, todayUnfolded } from './guide.js'
-import { DEX_ORDERS, DEX_SHOWS } from '../pokedex.js'
+import { DEX_ORDERS, DEX_REGIONS, DEX_SHOWS } from '../pokedex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
 import { journalMark, openMapPane, openNewsPane, openRanchPane } from './panes.js'
@@ -50,7 +50,9 @@ import { sendAsked } from './labwork.js'
 import { pressRoom } from './roompane.js'
 import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchLockedWords, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
 import { travelCommand } from './routing.js'
-import { ROUTES } from '../routes.js'
+import { depart, pickElmStarter } from './departing.js'
+import { regionPlaces } from '../routes.js'
+import { mapPick, mapRegion } from './mapview.js'
 import { inParty } from '../team.js'
 import { typesOf } from '../team.js'
 import { TM_ITEMS } from '../gyms.js'
@@ -565,6 +567,7 @@ export async function pressButton($, key) {
   if (key.startsWith('ranch-look-') || key.startsWith(RANCH_NOW)) return
   if (key === 'ranch-layout-new' || key === 'ranch-layout-first') return relayRanch($, key === 'ranch-layout-first')
   if (key.startsWith('gym-') || key.startsWith('league-')) return pressGym($, key)
+  if (key.startsWith('johto-')) return pressJohto($, key)
   if (key.startsWith('rematch-') || key.startsWith('tower-')) return pressChallenge($, key)
   if (key.startsWith('dex-') || key.startsWith('journal-')) return pressPages($, key)
   if (key.startsWith('welcome-') || key.startsWith('starter-pick-') || key === 'starter-secret') return pressWelcome($, key)
@@ -799,10 +802,30 @@ async function pressErrand($, key) {
 async function pressTravel($, key) {
   if (key === 'open-map') await openMapPane($, true)
   else if (key.startsWith('travel-pick-')) {
-    S.travelPick = Number(key.slice('travel-pick-'.length))
+    S.travelPick = { region: mapRegion(), index: Number(key.slice('travel-pick-'.length)) }
     panesChanged()
     $.ui.invalidate('ui.render')
-  } else if (key === 'travel-go' || key === 'travel-back') replyToast($, (await travelCommand($, key === 'travel-back' ? 'back' : ROUTES[S.travelPick]?.name ?? '')).text)
+  } else if (key.startsWith('travel-region-')) {
+    S.mapRegion = key.slice('travel-region-'.length)
+    S.travelPick = null
+    panesChanged()
+    $.ui.invalidate('ui.render')
+  } else if (key === 'travel-back') replyToast($, (await travelCommand($, 'back')).text)
+  else if (key === 'travel-go' || key === 'travel-stay') {
+    // The place whose card the button is under, the day's trip's too when none was clicked
+    const name = regionPlaces(mapRegion())[mapPick()]?.name ?? ''
+    replyToast($, (await travelCommand($, (key === 'travel-stay' ? 'stay ' : '') + name)).text)
+  }
+}
+
+// The Gyms tab's Johto panel: setting off, asked if you're sure first, and Elm's three
+async function pressJohto($, key) {
+  if (key === 'johto-go' || key === 'johto-not-yet') {
+    S.johtoAsking = key === 'johto-go'
+    panesChanged()
+    $.ui.invalidate('ui.render')
+  } else if (key === 'johto-sure') replyToast($, (await depart($)).text)
+  else if (key.startsWith('johto-starter-')) replyToast($, (await pickElmStarter($, key.slice('johto-starter-'.length))).text)
 }
 
 // Professor Oak's buttons, his news done with and the tab it's about opened, and a tab's
@@ -817,6 +840,8 @@ async function pressGuide($, key) {
   } else if (key.startsWith('oak-typequiz:')) {
     replyToast($, (await answerTypeQuiz($, key.slice('oak-typequiz:'.length))).text)
     $.ui.invalidate('ui.render')
+  } else if (key.startsWith('oak-elm:')) {
+    replyToast($, (await pickElmStarter($, key.slice('oak-elm:'.length))).text)
   } else if (key === 'oak-show' || key === 'oak-ok') {
     const tab = await oakDone($, key === 'oak-show')
     if (tab) await pressButton($, tab)
@@ -893,6 +918,12 @@ async function pressPages($, key) {
     S.dexFirst = null
     S.dexPicked = null
     await $.store.set('dexShow', S.dexShow)
+    panesChanged()
+  } else if (key.startsWith('dex-region-') && DEX_REGIONS.includes(key.slice('dex-region-'.length))) {
+    S.dexRegion = key.slice('dex-region-'.length)
+    S.dexFirst = null
+    S.dexPicked = null
+    await $.store.set('dexRegion', S.dexRegion)
     panesChanged()
   } else if (key.startsWith('dex-order-') && DEX_ORDERS.includes(key.slice('dex-order-'.length))) {
     S.dexOrder = key.slice('dex-order-'.length)

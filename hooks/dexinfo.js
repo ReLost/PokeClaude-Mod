@@ -1,8 +1,9 @@
-import { isCaught, tierOf, waitsOn, WILD, WILD_FINALS } from './dex.js'
+import { isCaught, JOHTO_WILD, tierOf, waitsOn, WILD, WILD_FINALS } from './dex.js'
 import { baseOf } from './egg.js'
 import { givenHow } from './errands.js'
 import { evolutionsOf, preEvolutionOf } from './evolutions.js'
 import { SPECIAL_HOW } from './events.js'
+import { ELM_STARTERS } from './johto.js'
 import { displayName } from './names.js'
 import { evolutionText } from './texts.js'
 import { placesOf } from './routes.js'
@@ -16,13 +17,18 @@ import { t, typeName } from './i18n.js'
 
 const typesLine = (key) => t(MON_TYPES[key].length === 1 ? 'Type: {types}' : 'Types: {types}', { types: MON_TYPES[key].map((type) => typeName(type)).join(' / ') })
 
+// The words for a mon met in the wild, Johto's mons said to be met there, and rarely or not
+const FOUND = { kanto: ['Found in the wild', 'Found in the wild, rarely'], johto: ['Found in the wild in Johto', 'Found in the wild in Johto, rarely'] }
+
 // A mon met in the wild, a middle form once its first is caught, a special one by its
-// condition, one only given by who gives it or trades it, or the last form of a family, which
-// only comes of evolving
+// condition, one of Professor Elm's three, one only given by who gives it or trades it, or the
+// last form of a family, which only comes of evolving
 function howToGet(key) {
   if (SPECIAL_HOW[key]) return t(SPECIAL_HOW[key])
-  if (WILD.includes(key)) {
-    const found = ['rare', 'legendary'].includes(tierOf(key)) ? t('Found in the wild, rarely') : t('Found in the wild')
+  if (ELM_STARTERS.includes(key)) return t('A gift from Professor Elm, one of his three')
+  const region = WILD.includes(key) ? 'kanto' : JOHTO_WILD.includes(key) ? 'johto' : null
+  if (region) {
+    const found = t(FOUND[region][['rare', 'legendary'].includes(tierOf(key)) ? 1 : 0])
     return waitsOn(key) ? t('{found}, once you have caught {mon}', { found, mon: displayName(waitsOn(key)) }) : found
   }
   const given = givenHow(key)

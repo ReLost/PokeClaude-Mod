@@ -4,7 +4,8 @@
 // evolve has no entry. Gen 2 gave Golbat, Chansey, and Eevee evolutions by friendship,
 // { into, friendship: true }, Eevee's by day or by night as time says, and others with its
 // new items, marked johto: Gloom's with the Sun Stone, and trades holding an item,
-// { into, trade: true, item }, which take the Link Cable and the item both.
+// { into, trade: true, item }, which take the Link Cable and the item both. Gen 2's own families,
+// met in Johto, are kept in JOHTO_FAMILIES.
 
 import { johtoWaits } from './johto.js'
 
@@ -131,9 +132,42 @@ const BABY_EVOLUTIONS = {
 // Every baby an Egg can hold
 export const BABIES = Object.keys(BABY_EVOLUTIONS)
 
+// Gen 2's own families as Gold and Silver have them, Togepi's with the babies
+const JOHTO_FAMILIES = {
+  chikorita: [{ into: 'bayleef', level: 16 }],
+  bayleef: [{ into: 'meganium', level: 32 }],
+  cyndaquil: [{ into: 'quilava', level: 14 }],
+  quilava: [{ into: 'typhlosion', level: 36 }],
+  totodile: [{ into: 'croconaw', level: 18 }],
+  croconaw: [{ into: 'feraligatr', level: 30 }],
+  sentret: [{ into: 'furret', level: 15 }],
+  hoothoot: [{ into: 'noctowl', level: 20 }],
+  ledyba: [{ into: 'ledian', level: 18 }],
+  spinarak: [{ into: 'ariados', level: 22 }],
+  chinchou: [{ into: 'lanturn', level: 27 }],
+  natu: [{ into: 'xatu', level: 25 }],
+  mareep: [{ into: 'flaaffy', level: 15 }],
+  flaaffy: [{ into: 'ampharos', level: 30 }],
+  marill: [{ into: 'azumarill', level: 18 }],
+  hoppip: [{ into: 'skiploom', level: 18 }],
+  skiploom: [{ into: 'jumpluff', level: 27 }],
+  sunkern: [{ into: 'sunflora', item: 'Sun Stone' }],
+  wooper: [{ into: 'quagsire', level: 20 }],
+  pineco: [{ into: 'forretress', level: 31 }],
+  snubbull: [{ into: 'granbull', level: 23 }],
+  teddiursa: [{ into: 'ursaring', level: 30 }],
+  slugma: [{ into: 'magcargo', level: 38 }],
+  swinub: [{ into: 'piloswine', level: 33 }],
+  remoraid: [{ into: 'octillery', level: 25 }],
+  houndour: [{ into: 'houndoom', level: 24 }],
+  phanpy: [{ into: 'donphan', level: 25 }],
+  larvitar: [{ into: 'pupitar', level: 30 }],
+  pupitar: [{ into: 'tyranitar', level: 55 }],
+}
+
 // PARENTS maps each evolved mon to the mon it comes from and the entry that takes it there
 const PARENTS = new Map()
-for (const [from, entries] of Object.entries(EVOLUTIONS)) {
+for (const [from, entries] of [...Object.entries(EVOLUTIONS), ...Object.entries(JOHTO_FAMILIES)]) {
   if (BASE_FORM[from]) continue
   for (const entry of entries) PARENTS.set(entry.into, { from, entry })
 }
@@ -141,7 +175,7 @@ for (const [from, entries] of Object.entries(EVOLUTIONS)) {
 const parentOf = (mon) => PARENTS.get(BASE_FORM[mon] ?? mon)
 
 // Every evolution the mon has, Gold and Silver's too whether Cozy mode has them wait or not
-export const everyEvolutionOf = (mon) => EVOLUTIONS[mon] ?? BABY_EVOLUTIONS[mon] ?? []
+export const everyEvolutionOf = (mon) => EVOLUTIONS[mon] ?? JOHTO_FAMILIES[mon] ?? BABY_EVOLUTIONS[mon] ?? []
 
 // Gold and Silver's own wait in Cozy mode as gen 2 does
 export const evolutionsOf = (mon) => everyEvolutionOf(mon).filter((entry) => !entry.johto || !johtoWaits())

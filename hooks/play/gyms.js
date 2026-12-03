@@ -34,6 +34,7 @@ import { badgeNews, oakTells } from './guide.js'
 import { learnMove } from './growth.js'
 import { note, tally } from './journaling.js'
 import { endRun, loadLeague, loadRoster, nextMember, runLine, teamShortfall, winMember } from './league.js'
+import { canDepart } from './departing.js'
 import { panesChanged } from './panes.js'
 import { markDex, saveRecords } from './saving.js'
 import { speechBubble } from '../band.js'
@@ -721,5 +722,6 @@ export function gymsText(won, challenges = null) {
   const lines = [...GYMS.map((g) => (won[g.key] ? '🏅 ' + t('{badge} Badge, from {leader} ({type})', { badge: g.badge, leader: g.leader, type: g.type }) : g === next ? '🏟 ' + nextGymLine(g) : '❔ ???')), ...plateau]
   const picks = next ? bestPicks(next).map((p) => nameOf(p.name) + ' Lv. ' + p.level + ' (' + p.word + ')') : []
   const advice = next ? ['', adviceLine(next), onShowLine(next), ...(picks.length > 0 ? [t('Your best picks: {picks}. /pokemon <mon> shows one.', { picks: picks.join(', ') })] : [])] : []
-  return [t('Badges {won} of {all}:', { won: Object.keys(won).length, all: GYMS.length }), ...lines, ...advice, ...challengeLines(challenges)].join('\n')
+  const johto = canDepart() ? ['', t('⛵ Johto waits! /pokemon johto go sets off on the S.S. Aqua.')] : []
+  return [t('Badges {won} of {all}:', { won: Object.keys(won).length, all: GYMS.length }), ...lines, ...advice, ...challengeLines(challenges), ...johto].join('\n')
 }

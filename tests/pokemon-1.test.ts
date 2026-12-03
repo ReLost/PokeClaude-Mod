@@ -1,7 +1,5 @@
 import { expect, mock, test } from './kit.ts'
 import { SPRITES } from '../hooks/frames.js'
-import { JOHTO_SPRITES } from '../hooks/frames-johto.js'
-import { JOHTO_IN_KANTO } from '../hooks/dex.js'
 import { OPTIONS } from '../hooks/texts.js'
 import { PET_SLEEP_LINES } from '../hooks/petlines.js'
 // A mon asleep, petted: one of its lines
@@ -840,8 +838,6 @@ test('shutting the eyes keeps every frame\'s size and palette', { timeoutMs: 300
   }
 })
 
-test('every frame of every mon one can have has its eyes marked', async () => {
-  // Gen 2's mons met only in Johto get theirs with the region, in 0.96.1
-  const unmarked = shutFrames().filter(({ mon, boxes }) => (!Object.hasOwn(JOHTO_SPRITES, mon) || JOHTO_IN_KANTO.has(mon)) && !Array.isArray(boxes))
-  expect(unmarked.map(({ where }) => where)).toEqual([])
+test('every frame of every mon has its eyes marked', async () => {
+  expect(shutFrames().filter(({ boxes }) => !Array.isArray(boxes)).map(({ where }) => where)).toEqual([])
 })

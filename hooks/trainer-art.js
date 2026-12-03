@@ -361,6 +361,7 @@ export const HAIR_COLORS = [[0x6a4428, 0x8a6038], [0x2a2a30, 0x50505a], [0xe0b84
 export const TYPE_COLORS = {
   Normal: 0xa8a878, Fire: 0xf08030, Water: 0x6890f0, Grass: 0x78c850, Electric: 0xf8d030, Ice: 0x98d8d8, Fighting: 0xc03028, Poison: 0xa040a0,
   Ground: 0xe0c068, Flying: 0xa890f0, Psychic: 0xf85888, Bug: 0xa8b820, Rock: 0xb8a038, Ghost: 0x705898, Dragon: 0x7038f8,
+  Dark: 0x705848, Steel: 0xb8b8d0,
 }
 export const shade = (color) => [16, 8, 0].reduce((sum, at) => sum + (Math.round(((color >> at) & 255) * 0.72) << at), 0)
 export const typeColorKey = (type) => type.toLowerCase() + 'Type'

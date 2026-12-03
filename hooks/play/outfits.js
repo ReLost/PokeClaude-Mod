@@ -17,6 +17,7 @@ import { oakTells } from './guide.js'
 import { LOOK_PANE_ID, tabsChanged } from './panes.js'
 import { bySurface } from '../surface.js'
 import { t } from '../i18n.js'
+import { typesNow } from '../types.js'
 import { dressedAs } from '../secretnames.js'
 import { researchedKeys, researchFrom, researchOn } from '../research.js'
 
@@ -128,6 +129,7 @@ const OUTFIT_GOALS = {
         goal: () => t('A gold {type} Medal: every {type} kind caught', { type }),
         have: () => facts().medals[type]?.[0] ?? 0,
         need: () => facts().medals[type]?.[1] ?? 1,
+        shows: () => typesNow().includes(type),
         earned: () => facts().golds.includes(type),
         says: () => t("A gold {type} Medal! The {type} type's color for your clothes.", { type }),
       },

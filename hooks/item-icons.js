@@ -446,6 +446,8 @@ const SS_TICKET = {
   ],
   colors: { o: O, B: 0x3a68c0, w: 0xf4f0e0, k: 0x8a8a9a, R: 0xd03030 },
 }
+// The S.S. Aqua's ticket to Johto: Bill's ticket, its band the sea's aqua
+const SS_AQUA_TICKET = { ...SS_TICKET, colors: { ...SS_TICKET.colors, B: 0x30b0c8 } }
 // The Secret Key: a golden key, its ring on the left, its shaft and teeth to the right
 const SECRET_KEY = {
   rows: [
@@ -468,6 +470,7 @@ const ITEM_ICONS = {
   'HM Flash': tmIcon('Electric'),
   'HM Cut': tmIcon('Normal'),
   'S.S. Ticket': SS_TICKET,
+  'S.S. Aqua Ticket': SS_AQUA_TICKET,
   'Secret Key': SECRET_KEY,
   Itemfinder: ITEMFINDER,
   'Super Repel': REPEL,

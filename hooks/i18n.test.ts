@@ -9,7 +9,7 @@ import { MODE_INFO, MODE_ROWS } from './modes.js'
 import { DIFFICULTIES, DIFFICULTY_ROWS } from './difficulty.js'
 import { LOOK_PARTS } from './trainer-art.js'
 import { TRAINER_LEVELS } from './trainerlevel.js'
-import { TYPES } from './types.js'
+import { ALL_TYPES } from './types.js'
 import { MON_PET_LINES, PET_LINES, PET_SLEEP_LINES, TYPE_PET_LINES } from './petlines.js'
 import { ACHIEVEMENTS, MEDAL_TIERS, RIBBONS, unlockName } from './card.js'
 import { S } from './state.js'
@@ -32,7 +32,7 @@ test("every word of the interface's tables has its Polish", () => {
   // A part's title and choices, but the colors' swatches and the types, which are names
   for (const [, title, choices] of LOOK_PARTS) {
     need(title)
-    for (const [, label] of choices) if (/[a-z]/i.test(label) && !TYPES.includes(label)) need(label)
+    for (const [, label] of choices) if (/[a-z]/i.test(label) && !ALL_TYPES.includes(label)) need(label)
   }
   for (const level of TRAINER_LEVELS) for (const [, word] of level.unlocks) need(word)
   for (const [title, rows] of HELP) {
@@ -45,7 +45,7 @@ test("every word of the interface's tables has its Polish", () => {
 })
 
 test('every type has its Polish in each form, none left English', () => {
-  const missing = TYPES.flatMap((type) => TYPE_FORMS.filter((form) => !typePl(type, form) || typePl(type, form) === type).map((form) => type + ' ' + form))
+  const missing = ALL_TYPES.flatMap((type) => TYPE_FORMS.filter((form) => !typePl(type, form) || typePl(type, form) === type).map((form) => type + ' ' + form))
   expect(missing).toEqual([])
   expect([typePl('Fire'), typePl('Fire', 'word'), typePl('Fire', 'of')]).toEqual(['Ognisty', 'ognisty', 'ognistego'])
 })
@@ -86,7 +86,7 @@ test('every unlock the Trainer Card tells of is named in Polish, and as saved in
   const names = [
     ...RIBBONS.map((r) => r.name + ' Ribbon'),
     ...ACHIEVEMENTS.map((a) => a.name),
-    ...MEDAL_TIERS.flatMap((tier) => TYPES.map((type) => tier[0].toUpperCase() + tier.slice(1) + ' ' + type + ' Medal')),
+    ...MEDAL_TIERS.flatMap((tier) => ALL_TYPES.map((type) => tier[0].toUpperCase() + tier.slice(1) + ' ' + type + ' Medal')),
   ]
   expect(names.map(unlockName)).toEqual(names)
   S.language = 'pl'

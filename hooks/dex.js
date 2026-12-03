@@ -1,4 +1,5 @@
 import { BABIES, BASE_FORM, evolutionsOf, kantoEvolutionsOf, laterForms, preEvolutionOf, startLevel } from './evolutions.js'
+import { goldSilver } from './johto.js'
 import { MON_TYPES } from './types.js'
 
 // The gen 1 Pokédex and how often each mon turns up in the wild. DEX lists the 151
@@ -41,12 +42,16 @@ export const JOHTO_DEX = [
 export const JOHTO_IN_KANTO = new Set([...BABIES, ...[...DEX, ...BABIES].flatMap(laterForms)].filter((key) => JOHTO_DEX.includes(key)))
 const NATIONAL_DEX = [...DEX, ...JOHTO_DEX]
 export const inNationalDex = (key) => NATIONAL_DEX.includes(key)
+// The kinds the Pokédex holds: Kanto's, and Johto's too once Gold and Silver's rules come
+export const inPokedex = (key) => DEX.includes(key) || (goldSilver() && JOHTO_DEX.includes(key))
 
 export const dexKey = (mon) => BASE_FORM[mon] ?? mon
 
 export const dexNumber = (mon) => NATIONAL_DEX.indexOf(dexKey(mon)) + 1
 
 export const LEGENDARY = ['articuno', 'zapdos', 'moltres', 'mewtwo', 'mew']
+// Gen 2's legends, kept apart from Kanto's, whose places and radar they don't share
+const JOHTO_LEGENDARY = ['raikou', 'entei', 'suicune', 'lugia', 'hooh', 'celebi']
 // The three legendary birds: the first round of Kanto, till every place is worked a day at, lets
 // two of them be caught, the third coming once it's done
 export const BIRDS = ['articuno', 'zapdos', 'moltres']
@@ -59,6 +64,7 @@ export const legendDexOf = (dex) => ({ seen: LEGENDARY.filter((key) => dex?.[key
 const RARE = [
   'lapras', 'snorlax', 'eevee', 'dratini', 'omanyte', 'kabuto', 'aerodactyl', 'chansey', 'tauros', 'kangaskhan',
   'scyther', 'pinsir', 'porygon', 'ditto', 'hitmonlee', 'hitmonchan',
+  'larvitar', 'heracross', 'skarmory', 'smeargle',
 ]
 
 // weight is how often a tier turns up, hits how many attacks wear one out, and catch
@@ -86,7 +92,7 @@ const FEMALE_FORM = Object.fromEntries(Object.entries(BASE_FORM).map(([female, b
 // rarer. A mon with no family is uncommon, and so is a gen 2 baby, which comes of an Egg.
 export function tierOf(mon) {
   const key = dexKey(mon)
-  if (LEGENDARY.includes(key)) return 'legendary'
+  if (LEGENDARY.includes(key) || JOHTO_LEGENDARY.includes(key)) return 'legendary'
   if (BABIES.includes(key)) return 'uncommon'
   let base = key
   let stage = 0
@@ -99,8 +105,8 @@ export function tierOf(mon) {
   return STAGE_TIERS[stage]
 }
 
-// Each tier's mons, gen 2's babies with them for an Egg's draw
-const BY_TIER = Object.fromEntries(Object.keys(TIERS).map((tier) => [tier, [...DEX, ...BABIES].filter((mon) => tierOf(mon) === tier)]))
+// Each tier's mons, gen 2's with them for Johto's wild mons and an Egg's draw
+const BY_TIER = Object.fromEntries(Object.keys(TIERS).map((tier) => [tier, [...DEX, ...JOHTO_DEX].filter((mon) => tierOf(mon) === tier)]))
 
 // A wild mon as an encounter brings it, at its first level unless given one
 export const encounterOf = (mon, level = startLevel(mon)) => ({ mon, variant: 'default', key: dexKey(mon), tier: tierOf(mon), level })
@@ -128,6 +134,11 @@ export const BUGS = DEX.filter((key) => MON_TYPES[key].includes('Bug'))
 export const SPECIAL = [...LEGENDARY, 'snorlax', 'porygon', 'abra', 'dratini', 'omanyte', 'kabuto', 'aerodactyl', 'lapras', 'gyarados', 'ditto']
 const GIVEN_ONLY = ['hitmonlee', 'hitmonchan', 'jynx', 'mrmime', 'lickitung']
 export const WILD = DEX.filter((key) => !SPECIAL.includes(key) && !GIVEN_ONLY.includes(key) && (preEvolutionOf(key) === null || kantoEvolutionsOf(key).length > 0))
+// Gen 2's mons met in the wild, alike: its legends, Professor Elm's starters and their families,
+// Unown of the Ruins of Alph, and Hitmontop left out, with what Kanto's mons evolve into and the
+// babies, an Egg's
+const JOHTO_SPECIAL = [...JOHTO_LEGENDARY, 'chikorita', 'bayleef', 'cyndaquil', 'quilava', 'totodile', 'croconaw', 'unown', 'hitmontop']
+export const JOHTO_WILD = JOHTO_DEX.filter((key) => !JOHTO_SPECIAL.includes(key) && !JOHTO_IN_KANTO.has(key) && (preEvolutionOf(key) === null || evolutionsOf(key).length > 0))
 
 // The last forms of the lines, as Raticate or Pidgeot, come in the wild once the whole map has
 // been gone round, in place of a mon of their line now and then: as often as FINAL_SHARES has it
@@ -218,4 +229,4 @@ export const catchesOf = (dex) =>
   Object.values(dex && typeof dex === 'object' ? dex : {}).filter((e) => e && typeof e === 'object' && isCaught(e)).reduce((sum, e) => sum + (Number(e.catches) || 1), 0)
 // When the Pokédex was completed, every one of the 151 caught: the latest first catch among
 // them, or null while any is missing
-export const dexCompletedAt = (dex) => (DEX.every((key) => isCaught(dex?.[key])) ? Math.max(...DEX.map((key) => dex[key].caught)) : null)
+export const dexCompletedAt = (dex, keys = DEX) => (keys.every((key) => isCaught(dex?.[key])) ? Math.max(...keys.map((key) => dex[key].caught)) : null)

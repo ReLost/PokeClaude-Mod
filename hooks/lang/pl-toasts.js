@@ -766,4 +766,55 @@ export const PL_TOASTS = {
   '{a} and {b} stacked a tower of stones': '{a} i {b} ułożyli wieżę z kamieni',
   '{a} and {b} grew a flower and watched a butterfly land on it': '{a} i {b} wyhodowali kwiatek i patrzyli, jak siada na nim motyl',
   '{a} and {b} had a play fight, rolling in a cloud of dust': '{a} i {b} mocowali się na niby, tarzając się w chmurze kurzu',
+  // Johto: setting off, Elm's starter, the region's journey and trips
+  "🗺️ You've worked a day at every place of Johto! Its Pokémon turn up in the wild everywhere now, Kanto too, and Fast Travel is open in Johto.": by(
+    '🗺️ Przepracowałeś dzień w każdym miejscu Johto! Jego Pokémony pojawiają się teraz w dziczy wszędzie, także w Kanto, a w Johto otwarta jest Szybka Podróż.',
+    '🗺️ Przepracowałaś dzień w każdym miejscu Johto! Jego Pokémony pojawiają się teraz w dziczy wszędzie, także w Kanto, a w Johto otwarta jest Szybka Podróż.',
+  ),
+  '🗺️ A pass of the whole of Johto made, {n} in all!': '🗺️ Kolejne przejście całego Johto, w sumie: {n}!',
+  '/pokemon travel stay <place> takes the journey back to the other region for good, to a place you worked a day at there.': by(
+    '/pokemon travel stay <place> przenosi podróż na stałe z powrotem do drugiego regionu, do miejsca, w którym przepracowałeś tam dzień.',
+    '/pokemon travel stay <place> przenosi podróż na stałe z powrotem do drugiego regionu, do miejsca, w którym przepracowałaś tam dzień.',
+  ),
+  "🏠 Back in Kanto for good: the journey goes on from {place}. Johto waits where you left it, the map's Johto taking you back the same way.": by(
+    '🏠 Na stałe z powrotem w Kanto: podróż rusza dalej z miejsca {place}. Johto czeka tam, gdzie je zostawiłeś, a przycisk Johto na mapie zabierze Cię tam tak samo.',
+    '🏠 Na stałe z powrotem w Kanto: podróż rusza dalej z miejsca {place}. Johto czeka tam, gdzie je zostawiłaś, a przycisk Johto na mapie zabierze Cię tam tak samo.',
+  ),
+  "⛵ Back in Johto for good: the journey goes on from {place}. Kanto waits where you left it, the map's Kanto taking you back the same way.": by(
+    '⛵ Na stałe z powrotem w Johto: podróż rusza dalej z miejsca {place}. Kanto czeka tam, gdzie je zostawiłeś, a przycisk Kanto na mapie zabierze Cię tam tak samo.',
+    '⛵ Na stałe z powrotem w Johto: podróż rusza dalej z miejsca {place}. Kanto czeka tam, gdzie je zostawiłaś, a przycisk Kanto na mapie zabierze Cię tam tak samo.',
+  ),
+  "Fast Travel in Johto opens once you've worked a day at each of Johto's {places} places: {count} so far.": 'Szybka Podróż w Johto otworzy się, gdy przepracujesz dzień w każdym z {places} miejsc Johto: na razie {count}.',
+  "{place} isn't on your map yet: you haven't worked a day there.": by('Miejsca {place} nie ma jeszcze na Twojej mapie: nie przepracowałeś tam dnia.', 'Miejsca {place} nie ma jeszcze na Twojej mapie: nie przepracowałaś tam dnia.'),
+  'Your trips go to the other region too: /pokemon travel <place> for a day, /pokemon travel stay <place> for good.': 'Wycieczki prowadzą też do drugiego regionu: /pokemon travel <place> na dzień, /pokemon travel stay <place> na stałe.',
+  'Johto, a place for each day of work:': 'Johto, jedno miejsce na każdy dzień pracy:',
+  '⛵ Johto waits! /pokemon johto go sets off on the S.S. Aqua.': '⛵ Johto czeka! /pokemon johto go i wyruszasz na S.S. Aqua.',
+  '{place} in Kanto': '{place} w Kanto',
+  'The journey to Johto': 'Podróż do Johto',
+  '⛵ Johto waits! Your S.S. Aqua Ticket takes you there: /pokemon johto go sets off, and the ship sails with the next day.': '⛵ Johto czeka! Twój S.S. Aqua Ticket Cię tam zabierze: /pokemon johto go i wyruszasz, a statek odpływa następnego dnia.',
+  "You've set off for Johto: /pokemon map lists its places, and /pokemon travel takes you back to Kanto for a day or for good.": by(
+    'Wyruszyłeś do Johto: /pokemon map wypisuje jego miejsca, a /pokemon travel zabiera Cię z powrotem do Kanto na dzień albo na stałe.',
+    'Wyruszyłaś do Johto: /pokemon map wypisuje jego miejsca, a /pokemon travel zabiera Cię z powrotem do Kanto na dzień albo na stałe.',
+  ),
+  'Your journey is back in Kanto: /pokemon travel <place> takes you to Johto for a day, and /pokemon travel stay <place> for good, to New Bark Town or a place you worked a day at there.': by(
+    'Twoja podróż wróciła do Kanto: /pokemon travel <place> zabierze Cię do Johto na dzień, a /pokemon travel stay <place> na stałe, do New Bark Town albo miejsca, w którym przepracowałeś tam dzień.',
+    'Twoja podróż wróciła do Kanto: /pokemon travel <place> zabierze Cię do Johto na dzień, a /pokemon travel stay <place> na stałe, do New Bark Town albo miejsca, w którym przepracowałaś tam dzień.',
+  ),
+  'The S.S. Aqua takes a Champion to Johto: enter the Hall of Fame first.': 'S.S. Aqua zabiera do Johto tylko Mistrzów: najpierw wejdź do Hall of Fame.',
+  "You've set off for Johto already.": by('Już wyruszyłeś do Johto.', 'Już wyruszyłaś do Johto.'),
+  'Set off for Johto on the S.S. Aqua': 'Wyprawa do Johto na pokładzie S.S. Aqua',
+  "⛵ The S.S. Aqua sails for Johto with the next day: your journey goes on at New Bark Town, and Kanto waits where you left it. Gold and Silver's rules start now: Dark and Steel join the types, Magnemite and Magneton are Steel too, and Ghost hits Psychic hard.":
+    '⛵ S.S. Aqua odpływa do Johto następnego dnia: Twoja podróż ruszy dalej w New Bark Town, a Kanto zaczeka tam, gdzie je zostawiasz. Zasady Gold i Silver obowiązują od teraz: dochodzą typy Mroczny i Stalowy, Magnemite i Magneton są też Stalowe, a typ Duchowy mocno trafia Psychiczny.',
+  'Professor Elm called from his lab in New Bark Town: three Pokémon wait there, and one is yours to keep! Pick one below.': 'Dzwonił Profesor Elm ze swojego laboratorium w New Bark Town: czekają tam trzy Pokémony, a jeden z nich może być Twój! Wybierz go poniżej.',
+  'Professor Elm called from his lab in New Bark Town: three Pokémon wait there, and one is yours to keep! /pokemon johto <name> picks one: {names}.': 'Dzwonił Profesor Elm ze swojego laboratorium w New Bark Town: czekają tam trzy Pokémony, a jeden z nich może być Twój! /pokemon johto <name> wybiera jednego: {names}.',
+  "Pick one of Professor Elm's three: {names}.": 'Wybierz jednego z trzech od Profesora Elma: {names}.',
+  'Professor Elm waits for you in New Bark Town, once the S.S. Aqua has sailed.': 'Profesor Elm czeka na Ciebie w New Bark Town, gdy tylko S.S. Aqua dopłynie.',
+  'Professor Elm has no Pokémon waiting for you now.': 'Profesor Elm nie ma teraz dla Ciebie żadnego Pokémona.',
+  "Professor Elm's gift in New Bark Town": 'Prezent od Profesora Elma w New Bark Town',
+  'On your way out, a red-haired boy ran from the lab with {rival}, the one strong against yours. Professor Elm is calling the police.': by(
+    'Gdy wychodziłeś, rudy chłopak uciekł z laboratorium z Pokémonem silnym przeciw Twojemu: {rival}. Profesor Elm dzwoni na policję.',
+    'Gdy wychodziłaś, rudy chłopak uciekł z laboratorium z Pokémonem silnym przeciw Twojemu: {rival}. Profesor Elm dzwoni na policję.',
+  ),
+  'A gift from Professor Elm': 'Prezent od Profesora Elma',
+  'Professor Elm of New Bark Town sent you a {mon}, as the Pokémon of Johto come to Kanto. It joined your box!': 'Profesor Elm z New Bark Town przysłał Ci Pokémona {mon}, bo Pokémony z Johto docierają do Kanto. Dołącza do Twojego Boxa!',
 }

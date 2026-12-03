@@ -1,9 +1,15 @@
 // Each gen 1 mon's types as Red and Blue gave them, by dex key: the 15 types of gen 1, so
 // no Steel, Dark, or Fairy (Clefairy is Normal, Magnemite plain Electric). The gen 2 mons have
 // theirs as Gold and Silver gave them, Dark and Steel with them, still no Fairy (Snubbull is Normal).
-// TYPES lists gen 1's, the types the medals, quizzes, and filters go by.
+// TYPES lists gen 1's, the types the medals, quizzes, and filters go by till Gold and Silver's
+// rules come with Johto, see johto.js: then typesNow() adds Dark and Steel, Magnemite and Magneton
+// turn Electric and Steel, and the chart is gen 2's.
+
+import { goldSilver } from './johto.js'
 
 export const TYPES = ['Normal', 'Fire', 'Water', 'Grass', 'Electric', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon']
+export const ALL_TYPES = [...TYPES, 'Dark', 'Steel']
+export const typesNow = () => (goldSilver() ? ALL_TYPES : TYPES)
 
 export const MON_TYPES = {
   bulbasaur: ['Grass', 'Poison'], ivysaur: ['Grass', 'Poison'], venusaur: ['Grass', 'Poison'],
@@ -39,7 +45,12 @@ export const MON_TYPES = {
   geodude: ['Rock', 'Ground'], graveler: ['Rock', 'Ground'], golem: ['Rock', 'Ground'],
   ponyta: ['Fire'], rapidash: ['Fire'],
   slowpoke: ['Water', 'Psychic'], slowbro: ['Water', 'Psychic'],
-  magnemite: ['Electric'], magneton: ['Electric'],
+  get magnemite() {
+    return goldSilver() ? ['Electric', 'Steel'] : ['Electric']
+  },
+  get magneton() {
+    return goldSilver() ? ['Electric', 'Steel'] : ['Electric']
+  },
   farfetchd: ['Normal', 'Flying'],
   doduo: ['Normal', 'Flying'], dodrio: ['Normal', 'Flying'],
   seel: ['Water'], dewgong: ['Water', 'Ice'],
@@ -149,7 +160,7 @@ export const MON_TYPES = {
 // How hard each type hits each other one in Red and Blue, where it isn't 1: 2 super
 // effective, 0.5 not very, 0 no effect. Gen 1's own quirks stay, as Ghost doing nothing to
 // Psychic and Ice hitting Fire for 1. Dark and Steel, which gen 1 hasn't, hit and are hit as in
-// Gold and Silver.
+// Gold and Silver. GOLD_SILVER is what gen 2 changed, its quirks set right.
 const CHART = {
   Normal: { Rock: 0.5, Ghost: 0, Steel: 0.5 },
   Fire: { Fire: 0.5, Water: 0.5, Grass: 2, Ice: 2, Bug: 2, Rock: 0.5, Dragon: 0.5, Steel: 2 },
@@ -170,7 +181,9 @@ const CHART = {
   Steel: { Fire: 0.5, Water: 0.5, Electric: 0.5, Ice: 2, Rock: 2, Steel: 0.5 },
 }
 
+const GOLD_SILVER = { Ghost: { Psychic: 2 }, Bug: { Poison: 0.5 }, Poison: { Bug: 1 }, Ice: { Fire: 0.5 } }
+const hits = (a, d) => (goldSilver() ? (GOLD_SILVER[a]?.[d] ?? CHART[a]?.[d]) : CHART[a]?.[d]) ?? 1
+
 // How hard a mon of the types attacking hits one of the types defending: the best of its
 // types, each multiplied over the defender's
-export const matchup = (attacking, defending) =>
-  Math.max(...attacking.map((a) => defending.reduce((times, d) => times * (CHART[a]?.[d] ?? 1), 1)))
+export const matchup = (attacking, defending) => Math.max(...attacking.map((a) => defending.reduce((times, d) => times * hits(a, d), 1)))

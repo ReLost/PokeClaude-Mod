@@ -10,7 +10,7 @@ import { battleFits } from '../layout.js'
 import { nameOf } from '../records.js'
 import { encounterOf } from '../dex.js'
 import { displayName } from '../names.js'
-import { ROUTES, tripIndex } from '../routes.js'
+import { ROUTES, tripPlace } from '../routes.js'
 import { storyPlaces } from '../gates.js'
 import { S } from '../state.js'
 import { beatsAhead, dueBeats, isWon, JJ_ODDS, jjDue, jjTrainer, mottoBeatAt, mottoWords, SIDES, spiritDue, storyOf, storyOn } from '../story.js'
@@ -54,7 +54,7 @@ export function spiritPick() {
   const beat = spiritDue(S.story, S.storyBeats, { places: storyPlaces(), badges: badges() })
   if (!beat) return null
   const place = ROUTES.find((p) => p.name === beat.at)
-  return { ...encounterOf(beat.spirit.mon, beat.spirit.level), spirit: beat.key, place: place.icon + ' ' + place.name, ...(ROUTES[tripIndex()] === place ? { onTrip: true } : {}) }
+  return { ...encounterOf(beat.spirit.mon, beat.spirit.level), spirit: beat.key, place: place.icon + ' ' + place.name, ...(tripPlace() === place ? { onTrip: true } : {}) }
 }
 
 // A ghost's beat's spirit, by the beat's key

@@ -6,7 +6,7 @@
 
 import { isCaught, LEGENDARY } from '../dex.js'
 import { hasKey } from '../keyitems.js'
-import { daysTo, placeNow, realPlaceIndex, routeFor, ROUTES } from '../routes.js'
+import { daysTo, journeyDay, placeNow, realPlaceIndex, routeFor, ROUTES } from '../routes.js'
 import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { inMainStory, isWon } from '../story.js'
@@ -37,7 +37,7 @@ export async function legendRestDay($, day) {
 // the others, today's day of the journey counted already, as the first turn of a day comes at the
 // day before's place
 export async function legendCame($, wild) {
-  if (wild.place) await noteLegendMet($, wild.key, S.route?.day ?? dayKey(S.nowMs))
+  if (wild.place) await noteLegendMet($, wild.key, journeyDay() ?? dayKey(S.nowMs))
   S.legendRest = LEGEND_REST_DAYS + 1
   await $.store.set('legendRest', { left: S.legendRest, counted: S.route ? routeFor(S.route, S.nowMs).day : dayKey(S.nowMs) })
 }
@@ -136,6 +136,7 @@ function placeWhen(mon) {
   const today = realPlaceIndex()
   if (today === -1) return where
   const days = daysTo(place.name, today)
+  if (days === Infinity) return t('{place} in Kanto', { place: where })
   return days === 0 ? t('{place} today', { place: where }) : days === 1 ? t('{place} the next day of work', { place: where }) : t('{place} in {n} days of work', { place: where, n: days })
 }
 const RUMOR_ICON = '❔'

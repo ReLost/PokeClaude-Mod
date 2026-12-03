@@ -1,7 +1,7 @@
 import { DEX, isCaught } from './dex.js'
 import { displayName } from './names.js'
 import { pagesWithin } from './pages.js'
-import { ROUTES } from './routes.js'
+import { placeOfKey } from './routes.js'
 import { pad2, shortDate } from './texts.js'
 import { MAP_FIELDS, MAX_FIELDS } from './periods.js'
 import { t } from './i18n.js'
@@ -119,8 +119,8 @@ export function daySummary(tally, nameOf) {
 
 // The place of the routes a day was worked at the most, or null
 function dayPlace(tally) {
-  const [top] = Object.entries(tally.places ?? {}).filter(([i, turns]) => ROUTES[i] && Number.isFinite(turns)).sort((a, b) => b[1] - a[1])
-  return top ? ROUTES[top[0]] : null
+  const [top] = Object.entries(tally.places ?? {}).filter(([key, turns]) => placeOfKey(key) && Number.isFinite(turns)).sort((a, b) => b[1] - a[1])
+  return top ? placeOfKey(top[0]) : null
 }
 
 // /pokemon journal's answer: the latest count entries, by day

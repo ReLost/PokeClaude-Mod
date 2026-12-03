@@ -2,11 +2,11 @@
 // Pokédex, the year in review, the Box, the Bag, and the Journal, most kept between redraws.
 
 import { hasKey } from '../keyitems.js'
-import { legendsCaught, radarMarks } from './legends.js'
+import { legendsCaught } from './legends.js'
 import { buddyNamed } from '../buddy.js'
 import { boxOf, CARD_KEYS, unlocksOf } from '../card.js'
 import { dexKey } from '../dex.js'
-import { MON_TYPES, TYPES } from '../types.js'
+import { MON_TYPES, typesNow } from '../types.js'
 import { SPRITES } from '../frames.js'
 import { bagOf, bagText } from '../items.js'
 import { cozyAside } from '../modes.js'
@@ -14,7 +14,7 @@ import { dayKey, filteredJournal, JOURNAL_FILTERS, journalDays, journalOf, journ
 import { displayName } from '../names.js'
 import { pagesWithin } from '../pages.js'
 import { stillSvg } from '../paint.js'
-import { cellLength, DEX_ORDER_WORDS, DEX_ORDERS, DEX_SHOW_WORDS, DEX_SHOWS, dexGrid, PAGE_BUDGET, pageFit, RESEARCH_ORDERS, RESEARCH_SHOWS } from '../pokedex.js'
+import { cellLength, DEX_ORDER_WORDS, DEX_ORDERS, DEX_REGION_WORDS, DEX_REGIONS, DEX_SHOW_WORDS, DEX_SHOWS, dexGrid, PAGE_BUDGET, pageFit, RESEARCH_ORDERS, RESEARCH_SHOWS } from '../pokedex.js'
 import { BANNER_PIXELS, habitatBanner, habitatColor } from '../habitat-art.js'
 import { DESKTOP_CELL_PX, PIXEL_PX } from '../constants.js'
 import { favoriteBerryOf, nameOf } from '../records.js'
@@ -55,9 +55,12 @@ import { ROOM_ASIDE, roomData, roomDataHeld, roomScreen, roomText } from './room
 import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nextGymLine, onShowLine } from './gyms.js'
 import { isChampion, loadLeague, nextMember, teamFixes, teamRows, teamShortfall } from './league.js'
 import { settingsScreen } from './settings.js'
-import { fastTravelOpen, nextPlaceIndex, placeLine, realPlaceIndex, ROUTES, tripIndex, visitIndex } from '../routes.js'
-import { MAP_SIZE, mapLegendSvg, mapSpots, mapSvg } from '../map-art.js'
-import { foggedDetails, placeDetails, someoneAt } from '../ahead.js'
+import { canTravelTo, fastTravelOpen, journeyRegion, placeLine, reachable, realPlaceIndex, REGIONS, regionPlaces, tripPlace } from '../routes.js'
+import { mapPick, mapRegion, placeClear, regionMap } from './mapview.js'
+import { departed, ELM_STARTERS, goldSilver } from '../johto.js'
+import { canDepart, starterWaits } from './departing.js'
+import { MAP_SIZE, mapLegendSvg, mapSpots } from '../map-art.js'
+import { foggedDetails, placeDetails } from '../ahead.js'
 import { saveHealth } from './checkup.js'
 import { partyScreen, partyWork } from './partypane.js'
 import { partyText } from './teams.js'
@@ -144,6 +147,37 @@ function championCard(elements, ready) {
       ...(ready ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: t('🏆 Face {leader}', { leader: ready.leader }), frame: FRAME_GOLD }])] : []),
       ...(lacks ? [Text({ dimColor: true, children: [lacks] })] : []),
       ...(fixes.length > 0 ? [buttonsClient(elements, 'league-fixes', fixes.map((f) => ({ ...f, frame: FRAME_GREY })))] : []),
+    ],
+  })
+}
+
+// Johto, in a gold frame of its own: once Champion, Professor Elm's word and the button that
+// sets off, asked if you're sure; once the ship has sailed, his three to pick from till you do
+function johtoCard(elements) {
+  const { Box, Text } = elements
+  const picking = starterWaits()
+  const buttons = picking
+    ? ELM_STARTERS.map((key) => ({ key: 'johto-starter-' + key, label: displayName(key), variant: 'primary', frame: FRAME_GOLD }))
+    : S.johtoAsking
+      ? [{ key: 'johto-sure', label: t('⛵ Yes, set off'), variant: 'primary', frame: FRAME_GOLD }, { key: 'johto-not-yet', label: t('Not yet'), frame: FRAME_GREY }]
+      : [{ key: 'johto-go', label: t('⛵ Set off for Johto'), variant: 'primary', frame: FRAME_GOLD }]
+  const words = picking
+    ? t('Professor Elm waits in his lab in New Bark Town with three Pokémon, and one is yours to keep.')
+    : S.johtoAsking
+      ? t("Set off for Johto? The S.S. Aqua sails with the next day, and your journey goes on there, a place a day, Kanto waiting where you left it: the map takes you back for a day or for good. Gold and Silver's rules start at once: Dark and Steel join the types.")
+      : t('Professor Elm calls from New Bark Town, in Johto to the west: a hundred Pokémon not seen in Kanto live there. Your S.S. Aqua Ticket takes you.')
+  return Box({
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 1,
+    borderStyle: 'round',
+    borderColor: FRAME_GOLD,
+    paddingX: 2,
+    paddingY: 1,
+    children: [
+      Text({ bold: true, color: FRAME_GOLD, children: [t(picking ? "🧪 Professor Elm's Pokémon" : '⛵ Johto waits').toUpperCase()] }),
+      Text({ dimColor: true, children: [words] }),
+      buttonsClient(elements, 'johto', buttons, 'spread'),
     ],
   })
 }
@@ -252,33 +286,34 @@ const SHINY_PX = 48
 
 // The map as wide as the pane has room for, under a region that names the place under the
 // pointer and picks the one clicked, laid over it as the Pokédex's grid lays its spots, and
-// what its marks mean under it, under a title that folds them away, as they start
-// A place out of the map's fog: today's, or one worked a day at
-const placeClear = (i) => i === visitIndex() || S.toured.has(i)
+// what its marks mean under it, under a title that folds them away, as they start. Once you set
+// off for Johto, a choice of Johto or Kanto over it.
 function mapElement(elements, source, tab) {
   const { Box, Client, Svg } = elements
-  const spots = mapSpots(placeClear).map((spot, i) => ({ ...spot, press: 'travel-pick-' + i }))
+  const region = mapRegion()
+  const spots = mapSpots(placeClear, region).map((spot, i) => ({ ...spot, press: 'travel-pick-' + i }))
   const props = { spots, aspect: MAP_SIZE[1] / MAP_SIZE[0], debug: Boolean(S.probe) }
-  const layer = clientsDown() ? [] : [Client({ key: clientKey('map-spots-' + tab), module: '../map-client.js', width: '100%', height: '100%', props })]
-  const map = Box({ flexDirection: 'column', position: 'relative', children: [Svg({ source, alt: t('Map of Kanto') }), Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: layer })] })
+  const layer = clientsDown() ? [] : [Client({ key: clientKey('map-spots-' + tab + '-' + region), module: '../map-client.js', width: '100%', height: '100%', props })]
+  const map = Box({ flexDirection: 'column', position: 'relative', children: [Svg({ source, alt: t(region === 'kanto' ? 'Map of Kanto' : 'Map of Johto') }), Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: layer })] })
+  const regions = departed() ? [buttonsClient(elements, 'travel-region-' + tab, [{ group: radioButtons(['johto', 'kanto'].map((name) => ({ key: 'travel-region-' + name, label: REGIONS[name].name })), 'travel-region-' + region) }])] : []
   const fold = buttonsClient(elements, 'dex-legend-fold-' + tab, [{ key: 'dex-legend-fold', label: (S.mapLegendOpen ? '▾ ' : '▸ ') + t('What the marks on the map mean'), plain: true, bold: true }])
   const legend = S.mapLegendOpen ? [Svg({ source: mapLegendSvg(hasKey('radar')), alt: t('What the marks on the map mean') })] : []
-  return Box({ flexDirection: 'column', children: [map, fold, ...legend] })
+  return Box({ flexDirection: 'column', children: [...regions, map, fold, ...legend] })
 }
 
 // Under the map the card of the place clicked on it, today's at first, and Fast Travel set
 // apart, columns wide
 function travelSection(elements, dex, tab, columns) {
   const { Box, Text } = elements
-  const journey = realPlaceIndex()
-  const trip = tripIndex()
-  const pick = S.travelPick ?? trip ?? journey
-  const card = pick === -1 ? [] : [placeCard(elements, placeClear(pick) ? placeDetails(pick, dex) : foggedDetails(pick))]
+  const region = mapRegion()
+  const journey = region === journeyRegion() ? realPlaceIndex() : -1
+  const pick = mapPick()
+  const card = pick === -1 ? [] : [placeCard(elements, placeClear(pick) ? placeDetails(pick, dex, region) : foggedDetails(pick, region))]
   return [
     Text({ dimColor: true, children: [t('A click on a place shows its card here, ringed in white on the map.')] }),
     ...card,
     sectionBreak(elements, t('✈ FAST TRAVEL'), columns),
-    ...travelLines(elements, { pick, journey, trip }, tab),
+    ...travelLines(elements, { region, pick, journey }, tab),
   ]
 }
 
@@ -300,21 +335,32 @@ function placeCard({ Box, Text }, { title, caught, missing, complete, notes }) {
 }
 
 // Fast Travel: when it opens, while closed; a trip today with its button back; or a button to
-// go to the place picked
-function travelLines(elements, { pick, journey, trip }, tab) {
+// go to the place picked. On the map of the region the journey isn't in, a place worked a day at
+// there has a button that takes the journey back there for good too.
+function travelLines(elements, { region, pick, journey }, tab) {
   const { Text } = elements
-  if (!fastTravelOpen()) return [Text({ dimColor: true, children: [travelShut()] })]
-  if (trip !== null) {
-    const here = ROUTES[trip]
+  const home = region === journeyRegion()
+  const place = regionPlaces(region)[pick]
+  const stay = !home && place && reachable(region, pick) ? [buttonsClient(elements, 'travel-stay-' + tab, [{ key: 'travel-stay', label: t(region === 'kanto' ? '🏠 Back to Kanto for good' : '⛵ Back to Johto for good'), frame: FRAME_GREY }])] : []
+  const away = home ? [] : [Text({ dimColor: true, children: [t(region === 'kanto' ? 'A day trip here, and the journey goes on in Johto the next day of work where it was; back for good, it goes on in Kanto from here, and Johto waits for you the same way.' : 'A day trip here, and the journey goes on in Kanto the next day of work where it was; back for good, it goes on in Johto from here, and Kanto waits for you the same way.')] })]
+  if (home && !fastTravelOpen()) return [Text({ dimColor: true, children: [travelShut()] })]
+  const trip = tripPlace()
+  if (trip) {
+    // The journey has no place yet the day it reaches a new region, before its first turn of work
+    const here = regionPlaces()[realPlaceIndex()]
+    const words = { trip: trip.icon + ' ' + trip.name, journey: here ? here.icon + ' ' + here.name : null }
     return [
-      Text({ children: [t('On a trip to {trip} today: its wild Pokémon and fishing, and the story and the errands waiting there. The journey waits at {journey}.', { trip: here.icon + ' ' + here.name, journey: ROUTES[journey].icon + ' ' + ROUTES[journey].name })] }),
+      Text({ children: [here ? t('On a trip to {trip} today: its wild Pokémon and fishing, and the story and the errands waiting there. The journey waits at {journey}.', words) : t('On a trip to {trip} today: its wild Pokémon and fishing, and the story and the errands waiting there.', words)] }),
       buttonsClient(elements, 'travel-back-' + tab, [{ key: 'travel-back', label: t('↩ Back to the journey'), frame: FRAME_GREY }]),
+      ...stay,
     ]
   }
-  if (S.trip?.day === dayKey(S.nowMs)) return [Text({ dimColor: true, children: [t("Today's trip is over. Another tomorrow.")] })]
+  if (S.trip?.day === dayKey(S.nowMs)) return [Text({ dimColor: true, children: [t("Today's trip is over. Another tomorrow.")] }), ...stay]
   return [
     Text({ dimColor: true, children: [t("One trip a day, to a place you've worked a day at, faint on the map till then: its wild Pokémon and fishing, and the story and the errands waiting there, till the day ends.")] }),
-    ...(pick !== journey && S.toured.has(pick) ? [buttonsClient(elements, 'travel-go-' + tab, [{ key: 'travel-go', label: t('✈ Travel to {place}', { place: ROUTES[pick].name }), variant: 'primary', frame: FRAME_GOLD }])] : []),
+    ...away,
+    ...(place && pick !== journey && canTravelTo(region, pick) ? [buttonsClient(elements, 'travel-go-' + tab, [{ key: 'travel-go', label: t('✈ Travel to {place}', { place: place.name }), variant: 'primary', frame: FRAME_GOLD }])] : []),
+    ...stay,
   ]
 }
 
@@ -498,6 +544,7 @@ export function registerTabs(on) {
       Text({ dimColor: true, children: [badges ? t('The Elite Four, then the Champion, one after another. Your mons keep their HP between battles, and a loss starts the run again.') : t('The Elite Four and the Champion wait for a trainer with all eight badges and a mon at Lv. {level}.', { level: LEAGUE_OPENS_AT })] }),
       pictureGrid(elements, plateau, plateau.length, 'league'),
       ...hall,
+      ...(canDepart() || starterWaits() ? [johtoCard(elements)] : []),
     ]
     return holdTab(elements, e, Box({
       flexDirection: 'column',
@@ -587,7 +634,9 @@ export function registerTabs(on) {
     const shows = buttonsClient(elements, 'dex-filter', [{ group: [{ text: t('Filter:'), bold: true }, ...radioButtons(showsNow.map((show) => ({ key: 'dex-filter-' + show, label: t(DEX_SHOW_WORDS[show]) })), 'dex-filter-' + page.show)] }])
     // By number, or by habitat, the page's habitat named over it with how many of it are caught
     const ordersNow = DEX_ORDERS.filter((order) => researchOn() || !RESEARCH_ORDERS.includes(order))
-    const orders = buttonsClient(elements, 'dex-order', [{ group: [{ text: t('Order:'), bold: true }, ...radioButtons(ordersNow.map((order) => ({ key: 'dex-order-' + order, label: t(DEX_ORDER_WORDS[order]) })), 'dex-order-' + page.order)] }])
+    const orders = page.region === 'kanto' ? [buttonsClient(elements, 'dex-order', [{ group: [{ text: t('Order:'), bold: true }, ...radioButtons(ordersNow.map((order) => ({ key: 'dex-order-' + order, label: t(DEX_ORDER_WORDS[order]) })), 'dex-order-' + page.order)] }])] : []
+    // Kanto's, Johto's, or both, once Johto opens
+    const regions = goldSilver() ? [buttonsClient(elements, 'dex-region', [{ group: [{ text: t('Region:'), bold: true }, ...radioButtons(DEX_REGIONS.map((region) => ({ key: 'dex-region-' + region, label: t(DEX_REGION_WORDS[region]) })), 'dex-region-' + page.region)] }])] : []
     const habitat = page.habitat
       ? [Box({ flexDirection: 'column', children: [Text({ bold: true, children: [page.habitat.icon + ' ' + t(page.habitat.name) + ' · ' + t('{caught} of {total} caught', { caught: page.habitat.caught, total: page.habitat.total }) + (page.habitat.caught === page.habitat.total ? ' ✓' : '')] }), habitatStrip(elements, page.habitat, e.props.bodyColumns)] })]
       : []
@@ -599,10 +648,10 @@ export function registerTabs(on) {
     // In Free and Cozy mode a mon seen goes on show from its entry, one not caught as a guest
     const seen = picked && page.dex[picked.key] && typeof page.dex[picked.key] === 'object'
     const show = seen && !S.trainerMode && MONS.includes(picked.key) && picked.key !== S.mon ? [buttonsClient(elements, 'dex-show', [{ key: 'dex-show-' + picked.key, label: t('Show'), variant: 'primary', frame: FRAME_GREY }])] : []
-    // Every one caught, Professor Oak's diploma in a gold frame under the head
-    const completed = diplomaLine(page.dex)
-    const diploma = completed
-      ? [Box({ flexDirection: 'column', alignSelf: 'flex-start', borderStyle: 'double', borderColor: FRAME_GOLD, paddingX: 2, children: [Text({ bold: true, color: FRAME_GOLD, children: [t('🎓 Pokédex Diploma')] }), Text({ children: [completed] })] })]
+    // Every one of a region's caught, Professor Oak's diploma or Elm's in a gold frame under the head
+    const completed = (page.region === 'all' ? ['kanto', 'johto'] : [page.region]).map((region) => diplomaLine(page.dex, region)).filter(Boolean)
+    const diploma = completed.length > 0
+      ? [Box({ flexDirection: 'column', alignSelf: 'flex-start', borderStyle: 'double', borderColor: FRAME_GOLD, paddingX: 2, children: [Text({ bold: true, color: FRAME_GOLD, children: [t('🎓 Pokédex Diploma')] }), ...completed.map((line) => Text({ children: [line] }))] })]
       : []
     return holdTab(elements, e, Box({
       flexDirection: 'column',
@@ -613,8 +662,9 @@ export function registerTabs(on) {
         ...page.goals.map((line) => Text({ dimColor: true, children: [line] })),
         // Professor Oak's Lab, his rating and research desk with it, which Cozy mode sets aside
         ...(lab ? [buttonsClient(elements, 'dex-lab', [{ key: 'open-lab', label: '🧪 ' + t("Professor Oak's Lab"), frame: FRAME_GREY }])] : []),
+        ...regions,
         shows,
-        orders,
+        ...orders,
         ...habitat,
         page.habitat ? Box({ flexDirection: 'column', borderStyle: 'round', borderColor: habitatColor(page.habitat.key), children: [rows] }) : rows,
         Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: [t('Page {n} of {total}', { n: page.page + 1, total: page.pages })] })] }),
@@ -623,7 +673,7 @@ export function registerTabs(on) {
         ...show,
         ...(page.types ? typeProgress(elements, page.types) : []),
         ...(page.legends ? legendSection(elements, page.legends, page.dex) : []),
-        ...(page.place ? [sectionBreak(elements, '🗺 KANTO', e.props.bodyColumns), Text({ children: [page.place] })] : []),
+        ...(page.place ? [sectionBreak(elements, '🗺 ' + REGIONS[journeyRegion()].name.toUpperCase(), e.props.bodyColumns), Text({ children: [page.place] })] : []),
         // The map here with Fast Travel under it, or a button that opens them in a tab of their own
         ...(page.map ? [mapElement(elements, page.map, 'dex'), ...travelSection(elements, page.dex, 'dex', e.props.bodyColumns)] : []),
         ...(page.place && !page.map ? [buttonsClient(elements, 'open-map', [{ key: 'open-map', label: t('🗺 Map & Fast Travel'), frame: FRAME_GREY }])] : []),
@@ -724,7 +774,7 @@ export function registerTabs(on) {
       paddingX: 1,
       children: [
         Text({ children: [placeLine(dex)] }),
-        mapElement(elements, mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex(), known: (i) => S.toured.has(i), legends: radarMarks(dex) }), 'map'),
+        mapElement(elements, regionMap(dex), 'map'),
         ...travelSection(elements, dex, 'map', e.props.bodyColumns - 2),
       ],
     }))
@@ -777,7 +827,7 @@ export function registerTabs(on) {
     if (total === 0) return Text({ children: [t('Your box is empty. Catch a wild mon, or finish a turn, to start raising one.')] })
     // The types of the mons in the box, to show only one; one none has any more shows all
     const boxTypes = boxOf({ stats }).map((m) => MON_TYPES[dexKey(m.name)] ?? [])
-    const types = [{ key: 'box-type-all', label: t('All types') }, ...TYPES.filter((t) => boxTypes.some((ts) => ts.includes(t))).map((t) => ({ key: 'box-type-' + t, label: typeName(t) }))]
+    const types = [{ key: 'box-type-all', label: t('All types') }, ...typesNow().filter((t) => boxTypes.some((ts) => ts.includes(t))).map((t) => ({ key: 'box-type-' + t, label: typeName(t) }))]
     if (S.boxType && !types.some((t) => t.key === 'box-type-' + S.boxType)) S.boxType = null
     const entries = boxEntries(stats, dex, bagOf(await $.store.get('bag')))
     // How the mons are ordered, whether all show or only those that can evolve now, and their

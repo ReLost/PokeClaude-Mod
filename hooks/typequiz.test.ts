@@ -41,7 +41,7 @@ test('the week picks a type, one type super effective against it, and three that
   S.language = 'en'
   // Broken news is none
   expect(typeQuizNewsOf('typequiz:Water:Fire,Grass')).toBeNull()
-  expect(typeQuizNewsOf('typequiz:Steel:Fire,Grass,Rock,Normal')).toBeNull()
+  expect(typeQuizNewsOf('typequiz:Fairy:Fire,Grass,Rock,Normal')).toBeNull()
   expect(typeQuizNewsOf('typequiz-answer:Water:Grass:maybe')).toBeNull()
 })
 

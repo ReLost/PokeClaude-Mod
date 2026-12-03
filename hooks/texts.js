@@ -1,5 +1,5 @@
 import { autoEvolves, isAuto } from './autopilot.js'
-import { DEX, dexCompletedAt, dexKey, dexNumber, isCaught, tierOf } from './dex.js'
+import { DEX, dexCompletedAt, dexKey, dexNumber, inPokedex, isCaught, JOHTO_DEX, tierOf } from './dex.js'
 import { difficultyOf } from './difficulty.js'
 import { eggWords } from './egg.js'
 import { evolutionsOf, itemsFor, preEvolutionOf } from './evolutions.js'
@@ -12,13 +12,14 @@ import {
   conditionOf, downReply, EVOLVE_FRIENDSHIP, favoriteBerryOf, FRIENDSHIP_MAX, friendshipLine, friendshipOf, friendshipWords, fullNameOf, goneLine, levelOf,
   nameOf, ownsKind, readyToEvolve, recordXp, ribbonsAt, stoneButtonLevel, togetherOf, tricksOf, xpOf,
 } from './records.js'
-import { ROUTES } from './routes.js'
+import { placeByName, placeOfKey } from './routes.js'
 import { MONS } from './sprites.js'
 import { S } from './state.js'
 import { hasRunAway, inBox, isDead, isFainted, isGone, isGuest } from './status.js'
 import { ERRANDS } from './errands.js'
 import { lockedAt } from './trainerlevel.js'
 import { inTerminal } from './surface.js'
+import { goldSilver } from './johto.js'
 import { t } from './i18n.js'
 
 // The replies that tell you things: stats, the box, the Pokédex, and help
@@ -152,8 +153,8 @@ export function diaryLines(name, dex) {
   const met = metAt(name, dex)
   const together = togetherOf(name)
   const ribbons = together && !S.cozy ? ribbonsAt(together.ms).map((ribbon) => t('{ribbon} Ribbon', { ribbon: t(ribbon.name) })) : []
-  const [favorite] = Object.entries(together?.places ?? {}).filter(([i, ms]) => ROUTES[i] && Number.isFinite(ms)).sort((a, b) => b[1] - a[1])
-  const place = favorite && !S.cozy ? ROUTES[favorite[0]] : null
+  const [favorite] = Object.entries(together?.places ?? {}).filter(([key, ms]) => placeOfKey(key) && Number.isFinite(ms)).sort((a, b) => b[1] - a[1])
+  const place = favorite && !S.cozy ? placeOfKey(favorite[0]) : null
   return [
     met === null ? null : t('Met on {date}, {year}', { date: shortDate([new Date(met).getMonth() + 1, new Date(met).getDate()]), year: new Date(met).getFullYear() }),
     together?.turns > 0
@@ -249,14 +250,16 @@ function graveyardText(graveyard) {
 
 // The Pokédex as saved, { [dexKey]: { seen, caught?, shiny? } }, where shiny marks a shiny
 // catch. The whole dex is a count, the caught mons in dex order, and the ones only seen.
-// One mon is its number, tier, and status.
+// One mon is its number, tier, and status. Once Johto opens, Johto's kinds count on a line of
+// their own, with Professor Elm's diploma, and are listed after Kanto's.
 export function dexText(dex, wanted, graveyard) {
-  const entries = DEX.filter((key) => dex[key] && typeof dex[key] === 'object')
+  const met = (key) => dex[key] && typeof dex[key] === 'object'
+  const entries = [...DEX, ...JOHTO_DEX].filter((key) => inPokedex(key) && met(key))
   if (wanted) {
     if (!MONS.includes(wanted)) return t('Unknown mon "{mon}". See /pokemon list for every mon.', { mon: wanted })
     const key = dexKey(wanted)
-    if (!DEX.includes(key)) return t("{name} isn't in the Pokédex. Only gen 1 mons appear in the wild.", { name: displayName(wanted) })
-    const entry = entries.includes(key) ? dex[key] : null
+    if (!inPokedex(key)) return t("{name} isn't in the Pokédex. Only gen 1 mons appear in the wild.", { name: displayName(wanted) })
+    const entry = dex[key] && typeof dex[key] === 'object' ? dex[key] : null
     const status = isCaught(entry) ? t('Caught ◓') + (entry.shiny ? ' ✦' : '') + '.' : t(entry ? 'Seen, not caught yet.' : 'Not seen yet.')
     const mark = dexMark(key)
     const lost = mark === LOST_MARK ? t(' Gone for good †. Catch a new one to raise it again.') : mark ? t(' Ran away. It may turn up in the wild.') : ''
@@ -266,7 +269,8 @@ export function dexText(dex, wanted, graveyard) {
   const seen = entries.filter((key) => !isCaught(dex[key]))
   const shiny = caught.filter((key) => dex[key].shiny).length
   const diploma = diplomaLine(dex)
-  const head = t('Pokédex: seen {seen}, caught {caught} of {total}', { seen: entries.length, caught: caught.length, total: DEX.length }) + (shiny ? ' (' + shiny + ' shiny)' : '') + '.' + (diploma ? '\n🎓 ' + diploma : '')
+  const kanto = DEX.filter(met)
+  const head = t('Pokédex: seen {seen}, caught {caught} of {total}', { seen: kanto.length, caught: kanto.filter((key) => isCaught(dex[key])).length, total: DEX.length }) + (shiny ? ' (' + shiny + ' shiny)' : '') + '.' + (diploma ? '\n🎓 ' + diploma : '') + johtoHead(dex, met)
   const rest = graveyardText(graveyard)
   if (entries.length === 0) return head + t(' No wild mons met yet.') + rest
   const lines = caught.map((key) => dexLabel(key) + ' ◓' + (dex[key].shiny ? ' ✦' : '') + dexMark(key))
@@ -274,12 +278,26 @@ export function dexText(dex, wanted, graveyard) {
   return head + '\n' + lines.join('\n') + rest
 }
 
-// Professor Oak's diploma for the Pokédex completed, with the day it was, or null while it isn't
-export function diplomaLine(dex) {
-  const at = dexCompletedAt(dex)
+// Johto's count, and Professor Elm's diploma, as a line under Kanto's once Johto opens
+function johtoHead(dex, met) {
+  if (!goldSilver()) return ''
+  const johto = JOHTO_DEX.filter(met)
+  const diploma = diplomaLine(dex, 'johto')
+  return '\n' + t('Johto: seen {seen}, caught {caught} of {total}.', { seen: johto.length, caught: johto.filter((key) => isCaught(dex[key])).length, total: JOHTO_DEX.length }) + (diploma ? '\n🎓 ' + diploma : '')
+}
+
+// Professor Oak's diploma for the Kanto Pokédex completed, or Professor Elm's for Johto's, with
+// the day it was, or null while it isn't
+const DIPLOMAS = {
+  kanto: 'Professor Oak certifies that you caught all {n} kinds of the Kanto Pokédex, completing it on {date}, {year}.',
+  johto: 'Professor Elm certifies that you caught all {n} kinds of the Johto Pokédex, completing it on {date}, {year}.',
+}
+export function diplomaLine(dex, region = 'kanto') {
+  const keys = region === 'kanto' ? DEX : JOHTO_DEX
+  const at = dexCompletedAt(dex, keys)
   if (at === null) return null
   const day = new Date(at)
-  return t('Professor Oak certifies that you caught all {n} kinds of the Kanto Pokédex, completing it on {date}, {year}.', { n: DEX.length, date: shortDate([day.getMonth() + 1, day.getDate()]), year: day.getFullYear() })
+  return t(DIPLOMAS[region], { n: keys.length, date: shortDate([day.getMonth() + 1, day.getDate()]), year: day.getFullYear() })
 }
 
 export const pad2 = (n) => String(n).padStart(2, '0')
@@ -311,7 +329,7 @@ export function dexEntryLines(dex, key) {
   const entry = dex[key] && typeof dex[key] === 'object' ? dex[key] : null
   if (!entry) return ['#' + String(dexNumber(key)).padStart(3, '0') + ' ???. ' + t('Not seen yet.')]
   const lines = [dexText(dex, key)]
-  const met = ROUTES.some((place) => place.name === entry.at) ? entry.at : null
+  const met = placeByName(entry.at) ? entry.at : null
   if (typeof entry.seen === 'number') {
     lines.push(met ? t('First seen {at}, at {place}', { at: localStamp(entry.seen), place: met }) : t('First seen {at}', { at: localStamp(entry.seen) }))
   }
@@ -383,6 +401,8 @@ export const HELP = [
     ['map', "Kanto's places, a new one each day of work: today's, whose wild mons come more often and whose scenery the band shows, and each one's mons caught"],
     ['photo', 'A photo of the scene as it is now, saved as a page under ~/.claude/pokemon-photos and opened'],
     ['travel <place>|back', "Fast Travel for the day to a place you've worked a day at, once one holds something for you; back returns"],
+    ['travel stay <place>', "Once you've set off for Johto, takes the journey back to the other region for good, from a place you've worked a day at there"],
+    ['johto [go|<mon>]', "Once Champion, go sets off for Johto on the S.S. Aqua; there, picks Professor Elm's starter"],
     ['party', 'Your party of 5, who come out for subagents: party add|remove|up|down <mon>, party auto, party picked, party assign <agent> <mon>, party unassign <agent>'],
     ['favorite [mon]', 'Pick the mon your Trainer Card shows'],
     ['card [name]', 'Save your Trainer Card as a page, under your name if given; card simple the simple one, card png a picture; card theme red|blue|yellow|gold|default colors its frame'],

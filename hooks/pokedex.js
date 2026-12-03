@@ -1,4 +1,4 @@
-import { DEX, dexNumber, hasShinyCharm, isCaught } from './dex.js'
+import { DEX, dexNumber, hasShinyCharm, isCaught, JOHTO_DEX } from './dex.js'
 import { dexInfoLines } from './dexinfo.js'
 import { habitatCaught, HABITATS } from './habitats.js'
 import { displayName } from './names.js'
@@ -66,15 +66,20 @@ export const DEX_ORDERS = ['number', 'habitat', 'research']
 export const RESEARCH_ORDERS = ['research']
 export const dexOrderOf = (saved) => (DEX_ORDERS.includes(saved) ? saved : 'number')
 export const DEX_ORDER_WORDS = { number: 'By number', habitat: 'By habitat', research: 'By research' }
-// The kinds a filter shows: those still to catch, those caught, those seen and not researched yet,
-// those researched, or all
+// The regions the Pokédex shows once Johto opens: Kanto's kinds, Johto's, or both, as saved
+export const DEX_REGIONS = ['kanto', 'johto', 'all']
+export const dexRegionOf = (saved) => (DEX_REGIONS.includes(saved) ? saved : 'kanto')
+export const DEX_REGION_WORDS = { kanto: 'Kanto', johto: 'Johto', all: 'Kanto + Johto' }
+export const REGION_DEX = { kanto: DEX, johto: JOHTO_DEX, all: [...DEX, ...JOHTO_DEX] }
+// The kinds of a region's a filter shows: those still to catch, those caught, those seen and not
+// researched yet, those researched, or all
 const SHOWN = {
-  missing: (dex) => DEX.filter((key) => !isCaught(dex[key])),
-  caught: (dex) => DEX.filter((key) => isCaught(dex[key])),
-  unresearched: (dex, researched) => DEX.filter((key) => dex[key] && typeof dex[key] === 'object' && !researched.includes(key)),
-  researched: (dex, researched) => DEX.filter((key) => researched.includes(key)),
+  missing: (dex, researched, keys) => keys.filter((key) => !isCaught(dex[key])),
+  caught: (dex, researched, keys) => keys.filter((key) => isCaught(dex[key])),
+  unresearched: (dex, researched, keys) => keys.filter((key) => dex[key] && typeof dex[key] === 'object' && !researched.includes(key)),
+  researched: (dex, researched, keys) => keys.filter((key) => researched.includes(key)),
 }
-const shownKeys = (dex, show, researched) => SHOWN[show]?.(dex, researched) ?? DEX
+const shownKeys = (dex, show, researched, keys) => SHOWN[show]?.(dex, researched, keys) ?? keys
 // Every mon of the dex in its colors, as the welcome lists them to choose a partner from in Free
 // and Cozy mode, in pages of as many as the Pokédex's at most, each page's cells within budget
 // and room left for the biggest picture once more, as the welcome frames the one picked. The
@@ -103,9 +108,9 @@ function entryOf(dex, key, flavorLine) {
 
 // How far along the Pokédex is: caught of all as a bar, and how many seen are still to catch
 const BAR = 20
-function dexGoals(seen, caught) {
-  const filled = Math.round((caught / DEX.length) * BAR)
-  const lines = ['█'.repeat(filled) + '░'.repeat(BAR - filled) + ' ' + Math.round((caught / DEX.length) * 100) + '%']
+function dexGoals(seen, caught, total) {
+  const filled = Math.round((caught / total) * BAR)
+  const lines = ['█'.repeat(filled) + '░'.repeat(BAR - filled) + ' ' + Math.round((caught / total) * 100) + '%']
   if (seen > caught) lines.push(t('{n} seen but not caught yet. Click one to see how to get it.', { n: seen - caught }))
   return lines
 }
@@ -114,9 +119,11 @@ function dexGoals(seen, caught) {
 // arrows can turn to the next or the last, the mons shown and their order as view has them, the
 // kinds researched for the research's filters, every kind in the research's order for it, and the
 // mon opened, whose page it stays on as the order moves under it;
-// by habitat, the page's habitat with how many of it are caught
-export function dexPage(dex, fit, first = null, flavorLine = () => null, budget = PAGE_BUDGET, { show = 'all', order = 'number', researched = [], ranked = DEX, keep = null } = {}) {
-  const shown = shownKeys(dex, show, researched)
+// by habitat, the page's habitat with how many of it are caught; the region's kinds alone, its
+// count in the head
+export function dexPage(dex, fit, first = null, flavorLine = () => null, budget = PAGE_BUDGET, { show = 'all', order = 'number', researched = [], ranked = DEX, keep = null, region = 'kanto' } = {}) {
+  const keys = REGION_DEX[region]
+  const shown = shownKeys(dex, show, researched, keys)
   const groups = order === 'habitat' ? HABITATS.map((habitat) => ({ habitat, keys: habitat.mons.filter((key) => shown.includes(key)) })) : [{ habitat: null, keys: order === 'research' ? ranked.filter((key) => shown.includes(key)) : shown }]
   // A habitat is one page, the tab scrolling past the room it has, unless its pictures outgrow the
   // budget, as all of Grassland's 35 in color do
@@ -126,14 +133,14 @@ export function dexPage(dex, fit, first = null, flavorLine = () => null, budget 
   const kept = keep ? pages.findIndex((keys) => keys.includes(keep)) : -1
   const page = kept >= 0 ? kept : Math.max(0, pages.findIndex((keys) => keys.includes(first)))
   const habitat = paged[page]?.habitat ?? null
-  const met = DEX.filter((key) => dex[key] && typeof dex[key] === 'object')
+  const met = keys.filter((key) => dex[key] && typeof dex[key] === 'object')
   const caught = met.filter((key) => isCaught(dex[key])).length
   return {
     page,
     pages: pages.length,
     firsts: pages.map((keys) => keys[0]),
-    head: t('Seen {seen}, caught {caught} of {total}.', { seen: met.length, caught, total: DEX.length }) + (hasShinyCharm(dex) ? t(' ✨ Shiny Charm: shinies come three times as often.') : ''),
-    goals: dexGoals(met.length, caught),
+    head: t('Seen {seen}, caught {caught} of {total}.', { seen: met.length, caught, total: keys.length }) + (hasShinyCharm(dex) ? t(' ✨ Shiny Charm: shinies come three times as often.') : ''),
+    goals: dexGoals(met.length, caught, keys.length),
     entries: pages[page].map((key) => entryOf(dex, key, flavorLine)),
     habitat: habitat ? { key: habitat.key, icon: habitat.icon, name: habitat.name, caught: habitatCaught(habitat, dex), total: habitat.mons.length } : null,
   }

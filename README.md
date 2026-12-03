@@ -205,6 +205,16 @@ nothing: what one mode sets aside waits for you in the others.
 - 🌫️ A map of Kanto shows in the Pokédex, places not reached yet under fog.
 - ✈️ Fast Travel takes you back to any place you've worked at, a trip a day.
 
+### On to Johto
+
+- ⛵ Once you're Champion, the S.S. Aqua Ticket takes you to Johto, from a gold panel in the Gyms tab.
+- 🗺️ Each day of work there takes you to the next of Johto's 26 places, with Gold and Silver's mons, some only by day and some only by night.
+- 🧪 Professor Elm has Chikorita, Cyndaquil, and Totodile for you to pick from, and a red-haired boy runs off with another.
+- 🔀 The map switches between Johto and Kanto: the other region is a day trip away, or a move back for good.
+- 🎀 A day at every place of Johto brings its Tour Ribbon, Fast Travel there, and Johto's mons in the wild everywhere.
+- 📕 The Pokédex shows Kanto, Johto, or both, and Gold and Silver's type chart starts as you set off.
+- 🛋️ In Cozy mode, 60 days in, Professor Elm sends you a starter of your first partner's type.
+
 ### People along the way
 
 ![A Super Nerd, a Helix Fossil, a girl in Celadon, and the Karate Master](docs/errands.svg)
@@ -345,6 +355,8 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `map`, `map on`, `map off` | Kanto's places, and the map in the Pokédex |
 | `photo` | Save a photo of the scene |
 | `travel <place>`, `travel back` | Fast Travel to a place you've worked at, and back |
+| `travel stay <place>` | Once in Johto, move the journey back to the other region for good |
+| `johto go`, `johto <mon>` | Set off for Johto once Champion, and pick Professor Elm's starter |
 | `bicycle on`, `bicycle off` | Ride the Bicycle, or put it away |
 | `party …` | Your party of up to 5, who comes out for subagents |
 | `favorite [mon]` | Pick the mon your Trainer Card shows |

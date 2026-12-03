@@ -6,7 +6,7 @@ import { hasKey } from './keyitems.js'
 import { onLegendTrail } from './play/legends.js'
 import { canMeet, ERRANDS, errandsToTell, errandToMeet } from './errands.js'
 import { dayKey } from './journal.js'
-import { daysTo, placeWords, realPlaceIndex, ROUTES, whenWords, wildOf } from './routes.js'
+import { daysTo, journeyRegion, placeWords, realPlaceIndex, regionPlaces, ROUTES, whenWords, wildOf } from './routes.js'
 import { isCaught } from './dex.js'
 import { displayName } from './names.js'
 import { S } from './state.js'
@@ -64,23 +64,25 @@ export const someoneAt = (name) => Boolean(waitingAt(name) || storyAt(name))
 // Who waits at a place, hinted at, never named, for its card
 const HINTS = { errand: 'Someone here could use a hand.', rival: 'A familiar face waits here.', rocket: 'Something shady is going on here.' }
 
-// When the journey comes to a place, by its index, as its card's note: none with no journey
-function journeyWhen(i) {
+// When the journey comes to a place of a region, by its index, as its card's note: none with no
+// journey, nor for the region the journey isn't in, which a trip or a move back reaches
+function journeyWhen(i, region) {
   const journey = realPlaceIndex()
-  if (journey === -1) return []
-  const days = (i - journey + ROUTES.length) % ROUTES.length
+  if (journey === -1 || region !== journeyRegion()) return []
+  const count = regionPlaces(region).length
+  const days = (i - journey + count) % count
   return [days === 0 ? t('The journey is here today.') : days === 1 ? t('The journey comes here the next day of work.') : t('The journey comes here in {n} days of work.', { n: days })]
 }
 
 // A place under the map's fog, as its card shows it: no name nor mons, only when the journey
 // comes there
-export const foggedDetails = (i) => ({ title: '???', caught: t('Under fog: not worked at yet.'), missing: t('Work a day there to see what lives there.'), complete: false, notes: journeyWhen(i) })
+export const foggedDetails = (i, region = 'kanto') => ({ title: '???', caught: t('Under fog: not worked at yet.'), missing: t('Work a day there to see what lives there.'), complete: false, notes: journeyWhen(i, region) })
 
 // A place's details, by its index, as its card under the map shows them: its title, its mons
 // caught and those missing, seen ones named and the rest ???, whether none is, and notes: when the journey comes
 // there, and a hint of who waits there
-export function placeDetails(i, dex) {
-  const place = ROUTES[i]
+export function placeDetails(i, dex, region = 'kanto') {
+  const place = regionPlaces(region)[i]
   const mons = wildOf(place)
   const caught = mons.filter((key) => isCaught(dex[key]))
   const missing = mons.filter((key) => !isCaught(dex[key])).map((key) => (dex[key]?.seen ? displayName(key) : '???'))
@@ -91,7 +93,7 @@ export function placeDetails(i, dex) {
     caught: caught.length > 0 ? t('Caught: {mons}', { mons: caught.map(displayName).join(', ') }) : t('Caught: none yet'),
     missing: missing.length > 0 ? t('Missing: {mons}', { mons: missing.join(', ') }) : t('Every mon of it caught ✓'),
     complete: missing.length === 0,
-    notes: [...journeyWhen(i), ...(hint ? [t(hint)] : []), ...legendNote(place.legend, dex)],
+    notes: [...journeyWhen(i, region), ...(hint ? [t(hint)] : []), ...legendNote(place.legend, dex)],
   }
 }
 

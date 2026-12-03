@@ -1829,7 +1829,21 @@ Ride the Bicycle, or put it away (on once earned, saved; shown in Settings only 
 - Fast Travel, once a place you've worked a day at holds something for you, or once you've worked a day at each of Kanto's 25 places: one trip a day to a place worked at other than today's, its wild Pokémon, fishing, and scenery till the day ends, and the story and the errands waiting there;
   - `back` returns to the journey, and `travel` alone says how it stands.
 - Snorlax stays with the journey, and so do the legends until the story is won and you are in the Hall of Fame.
+- Once you've set off for Johto, a trip goes to the other region too, any place you've worked a day at there and New Bark Town once the ship has sailed, and `travel stay <place>` moves the journey back to it for good, going on from that place the same day, the region left waiting where it was; the map's Johto and Kanto buttons do the same.
+- In Johto, Fast Travel opens once you've worked a day at each of Johto's 26 places.
 - Cozy mode sets it aside
+
+### `/pokemon johto`, `/pokemon johto go`, `/pokemon johto <mon>`
+
+- Once you're Champion, the S.S. Aqua Ticket comes with the Hall of Fame, and a gold panel in the Gyms tab, or `johto go`, sets off for Johto, asking if you're sure first:
+  - Gold and Silver's rules start at once: their type chart (Ghost hits Psychic hard, Poison resists Bug, Poison is plain against Bug, and Fire resists Ice), Magnemite and Magneton Steel, and Dark and Steel among the types the Type Medals, the type quiz, and the Box's filter go by;
+  - the S.S. Aqua sails with the next day, and the journey goes on at New Bark Town, a place a day through Johto's 26, each with Gold and Silver's mons there or on the routes by it, some only by day (6:00 to 18:00) and some only by night, Kanto waiting where you left it;
+  - the map shows Johto, with buttons for Johto and Kanto over it once you've set off, each map showing the way to the other at its edge.
+- Once the ship has sailed, Professor Oak passes on Professor Elm's call under the scene, Chikorita, Cyndaquil, and Totodile his buttons, the Gyms tab's panel holding them too, and `johto <mon>` picks one: it joins at Lv. 5, and a red-haired boy runs from the lab with the one strong against yours.
+- A day's work at every place of Johto brings the Johto Tour Ribbon, Fast Travel in Johto, and Johto's mons in the wild everywhere, Kanto too; the Journey shows a Johto bar beside Kanto's.
+- The Pokédex tab has Kanto, Johto, and Kanto + Johto buttons once Johto opens, each with its own count, Johto's in its numbers' order, and Professor Elm's diploma for Johto's 100 caught.
+- `johto` alone says where it stands, and `dex` counts Johto's kinds on a line of its own once Johto opens, listing them after Kanto's.
+- Cozy mode has no journey there: 60 days in, gen 2's mons and Gold and Silver's rules come, and Professor Elm sends one of his three, the one of your first partner's type, or any of them for a partner of none.
 
 ### `/pokemon map on`, `/pokemon map off`
 

@@ -66,7 +66,7 @@ import { tick } from './play/ticking.js'
 import { markWorked } from './play/streak.js'
 import { questEvent } from './play/quests.js'
 import { stepRoute } from './play/routing.js'
-import { realPlaceIndex } from './routes.js'
+import { journeyRegion, placeKey, realPlaceIndex } from './routes.js'
 import { castLine } from './fishing.js'
 import { reelIn } from './play/fishing.js'
 import { errandEvent } from './play/errands.js'
@@ -261,7 +261,7 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   const tools = Object.entries(calls).map(([tool, n]) => ['tools', tool, n])
   const project = projectOf(S.cwd)
   const spent = together.map((name) => ['together', name, e.durationMs ?? 0])
-  const place = realPlaceIndex() >= 0 ? [['places', String(realPlaceIndex()), 1]] : []
+  const place = realPlaceIndex() >= 0 ? [['places', placeKey(journeyRegion(), realPlaceIndex()), 1]] : []
   // The hour it was answered in, two digits so the hours sort as they come, and the day of the
   // week, by its number from Sunday, as the Date has it
   const answeredAt = new Date(await $.clock.now())

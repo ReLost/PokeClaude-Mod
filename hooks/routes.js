@@ -2,9 +2,14 @@
 // go, round again after Cerulean Cave. The band's scenery shows the kind of place, and about
 // one wild mon in ROUTE_SHARE of those that come by chance is one found there in Red and
 // Blue. The Pokédex's map shows the places, how many of each one's mons you have caught, and
-// where you are today. Kept in the store under route as { index, day }.
+// where you are today. Kept in the store under route as { index, day }. Once you set off for
+// Johto, the journey goes round Johto's places instead, kept under johtoRoute, and the region
+// it is in, under region, moves between the two as you take it back.
 
-import { birdHeldBack, isCaught, LEGENDARY, WILD, wildWith } from './dex.js'
+import { birdHeldBack, isCaught, JOHTO_WILD, LEGENDARY, WILD, wildWith } from './dex.js'
+import { timeOfDay } from './evolutions.js'
+import { departed, johtoWaits } from './johto.js'
+import { JOHTO_ROADS, JOHTO_ROUTES } from './routes-johto.js'
 import { rodNow } from './fishing.js'
 import { dayKey } from './journal.js'
 import { displayName } from './names.js'
@@ -60,73 +65,123 @@ export const ROADS = [
   ['Seafoam Islands', 'Cinnabar Mansion'], ['Cinnabar Mansion', 'Route 21'],
 ]
 
-// The route as saved, or null when what's saved isn't one
-export const routeOf = (saved) =>
-  saved && Number.isInteger(saved.index) && saved.index >= 0 && saved.index < ROUTES.length && typeof saved.day === 'string' ? saved : null
+// The regions: each one's places in the order the journey goes, its roads, and the store's keys
+// its journey is kept under, the day's place, the places worked a day at, and the passes made
+export const REGIONS = {
+  kanto: { name: 'Kanto', places: ROUTES, roads: ROADS, keys: { route: 'route', tour: 'tour', laps: 'tourLaps' } },
+  johto: { name: 'Johto', places: JOHTO_ROUTES, roads: JOHTO_ROADS, keys: { route: 'johtoRoute', tour: 'johtoTour', laps: 'johtoLaps' } },
+}
+export const isRegion = (name) => Object.hasOwn(REGIONS, name)
+
+// A region's journey as this session holds it, Kanto's in the fields it had before Johto came
+export const journeyOf = (region) => (region === 'johto' ? S.johtoJourney : { route: S.route, toured: S.toured, tourCount: S.tourCount, tourPasses: S.tourPasses, lapPlaces: S.lapPlaces })
+
+// The region the journey is in: Kanto, till the day a move saved under region as { name, day,
+// from } takes it to name, from on the days before
+export const regionMoveOf = (saved) => (saved && isRegion(saved.name) && isRegion(saved.from) && typeof saved.day === 'string' ? saved : null)
+export const journeyRegion = () => (!S.regionMove ? 'kanto' : S.regionMove.day <= dayKey(S.nowMs) ? S.regionMove.name : S.regionMove.from)
+export const regionPlaces = (region = journeyRegion()) => REGIONS[region].places
+
+// The route as saved, or null when what's saved isn't one of the region's
+export const routeOf = (saved, region = 'kanto') =>
+  saved && Number.isInteger(saved.index) && saved.index >= 0 && saved.index < REGIONS[region].places.length && typeof saved.day === 'string' ? saved : null
 
 // The route for a day of work, from the one saved: the same on the same day, the next on a
 // new one, and Route 1 to start
 const DAY_AHEAD_MS = 24 * 60 * 60 * 1000
-export function routeFor(saved, now) {
+export function routeFor(saved, now, region = 'kanto') {
   const today = dayKey(now)
-  const kept = routeOf(saved)
+  const kept = routeOf(saved, region)
   // A day before the one kept, as a clock or a time zone set back brings, moves nothing on; one
   // kept further ahead than tomorrow, as a clock set wrong once leaves, is passed
   if (kept && kept.day >= today && kept.day <= dayKey(now + DAY_AHEAD_MS)) return kept
-  return { index: kept ? (kept.index + 1) % ROUTES.length : 0, day: today }
+  return { index: kept ? (kept.index + 1) % REGIONS[region].places.length : 0, day: today }
 }
 
 // The place you are today, the next one already on a new day before its first turn moves
 // you on, or one /pokemon place tries; -1 in Cozy mode, which sets routes aside, and before
 // the first
+// All in the journey's region
 export const placeIndex = () => (S.cozy ? -1 : (S.placeTried ?? realPlaceIndex()))
-export const placeNow = () => ROUTES[placeIndex()] ?? null
+export const placeNow = () => regionPlaces()[placeIndex()] ?? null
 // The place of the journey itself, a tried one aside, for what the save keeps
-export const realPlaceIndex = () => (S.cozy || !S.route ? -1 : routeFor(S.route, S.nowMs).index)
+export function realPlaceIndex() {
+  const region = journeyRegion()
+  const { route } = journeyOf(region)
+  return S.cozy || !route ? -1 : routeFor(route, S.nowMs, region).index
+}
 // The place the journey goes on to the next day of work, or -1 with none yet
-export const nextPlaceIndex = () => (realPlaceIndex() === -1 ? -1 : (realPlaceIndex() + 1) % ROUTES.length)
+export const nextPlaceIndex = () => (realPlaceIndex() === -1 ? -1 : (realPlaceIndex() + 1) % regionPlaces().length)
+// The day of work the journey was last at a place, in the region it is in, or null before its first
+export const journeyDay = () => journeyOf(journeyRegion()).route?.day ?? null
 
 // Fast Travel, open once a day of work was spent at each place: one trip a day, to a place
 // whose wild mons and fishing come instead of the journey's till the day ends or you go back.
 // The journey, and the story, the errands, the legends, Snorlax, the ghosts, and the finds
-// that go by it, stay where they are. The trip is saved under trip as { index, day, back }.
+// that go by it, stay where they are. The trip is saved under trip as { index, day, back,
+// region }, region left out for Kanto's.
 // Fast Travel: open once a place worked a day at held something you needed there, as
-// travelOpen keeps it, or once every place was worked a day at
+// travelOpen keeps it, or once every place was worked a day at. Johto's opens with its tour.
 // The passes of the whole map: the first one the tour's, each after it counted anew under tourLaps
 // as { done, places }, done the passes made and places the pass's under way, read from the tour
 // for a save from before them
-export function lapsOf(saved, toured) {
-  if (Number.isInteger(saved?.done) && saved.done >= 0 && Array.isArray(saved.places)) return { done: saved.done, places: saved.places.filter((i) => Number.isInteger(i) && i >= 0 && i < ROUTES.length) }
-  const round = toured.size >= ROUTES.length
+export function lapsOf(saved, toured, region = 'kanto') {
+  const count = REGIONS[region].places.length
+  if (Number.isInteger(saved?.done) && saved.done >= 0 && Array.isArray(saved.places)) return { done: saved.done, places: saved.places.filter((i) => Number.isInteger(i) && i >= 0 && i < count) }
+  const round = toured.size >= count
   return { done: round ? 1 : 0, places: round ? [] : [...toured] }
 }
 // The laps with a day's places worked at added, a pass made once its places hold them all
-export function withPlaces(laps, indexes) {
+export function withPlaces(laps, indexes, region = 'kanto') {
   let { done, places } = laps
   for (const i of indexes) {
     if (!Number.isInteger(i) || places.includes(i)) continue
     places = [...places, i]
-    if (places.length >= ROUTES.length) {
+    if (places.length >= REGIONS[region].places.length) {
       done += 1
       places = []
     }
   }
   return { done, places }
 }
-export const fastTravelOpen = () => S.travelOpen || S.tourCount >= ROUTES.length
-// Whether a trip goes to a place, by its name: one worked a day at on the journey
-export const canTravelTo = (name) => S.toured.has(ROUTES.findIndex((p) => p.name === name))
+// A region's whole tour made, every place of it worked a day at
+export const touredAll = (region) => journeyOf(region).tourCount >= REGIONS[region].places.length
+// Fast Travel within the journey's region
+export const fastTravelOpen = () => (journeyRegion() === 'kanto' ? S.travelOpen || touredAll('kanto') : touredAll('johto'))
+// The S.S. Aqua has sailed: from the day after you set off for Johto
+export const sailed = () => departed() && dayKey(S.nowMs) > S.johto.departed
+// A place a trip or a move for good reaches, by its index: one worked a day at, and once the ship
+// has sailed New Bark Town, where it lands, so a move back to Kanto before Johto's first day of
+// work never shuts Johto
+export const reachable = (region, i) => journeyOf(region).toured.has(i) || (region === 'johto' && i === 0 && sailed())
+// Whether a trip goes to a place of a region, by its index: one it reaches, in the journey's
+// region with Fast Travel open, and in the other one once you set off for Johto
+export const canTravelTo = (region, i) => reachable(region, i) && (region === journeyRegion() ? fastTravelOpen() : departed())
+// The region a trip goes to, Kanto for one saved before Johto came
+export const tripRegion = () => (isRegion(S.trip?.region) ? S.trip.region : 'kanto')
 export const tripIndex = () => (!S.cozy && S.trip && !S.trip.back && S.trip.day === dayKey(S.nowMs) ? S.trip.index : null)
-// Where the wild mons and the fishing are today: a place tried, the day's trip, or the journey's
+// The day's trip's place, or null
+export const tripPlace = () => (tripIndex() === null ? null : (regionPlaces(tripRegion())[tripIndex()] ?? null))
+// Where the wild mons and the fishing are today: a place tried, the day's trip, or the journey's,
+// and its region
+export const visitRegion = () => (S.placeTried === null && tripIndex() !== null ? tripRegion() : journeyRegion())
 export const visitIndex = () => (S.cozy ? -1 : (S.placeTried ?? tripIndex() ?? realPlaceIndex()))
-export const visitNow = () => ROUTES[visitIndex()] ?? null
+export const visitNow = () => regionPlaces(visitRegion())[visitIndex()] ?? null
 // The places where the story's people and the errands' are met today: the journey's, and the
 // day's trip's while on one
-export const placesToday = () => [realPlaceIndex(), tripIndex() ?? -1].filter((i) => i >= 0).map((i) => ROUTES[i])
+export const placesToday = () => [regionPlaces()[realPlaceIndex()], tripPlace()].filter(Boolean)
 
 // A place's mons that come in the wild, its evolved forms and the mons that come only for a
-// reason left out
-export const wildOf = (place) => place.mons.filter((key) => WILD.includes(key))
+// reason left out, by day and by night both
+const ANY_WILD = new Set([...WILD, ...JOHTO_WILD])
+export const wildOf = (place) => [...place.mons, ...(place.day ?? []), ...(place.night ?? [])].filter((key) => ANY_WILD.has(key))
+// Those that come now, as the time of day has them
+const wildNow = (place) => [...place.mons, ...((timeOfDay(S.nowMs) === 'day' ? place.day : place.night) ?? [])].filter((key) => ANY_WILD.has(key))
+
+// Gen 2's mons come in the wild in Johto, and everywhere once Johto's tour is made, or in Cozy
+// mode once gen 2 no longer waits
+export const johtoWild = () => visitRegion() === 'johto' || touredAll('johto') || (S.cozy && !johtoWaits())
+export const anyWild = () => (johtoWild() ? [...WILD, ...JOHTO_WILD] : WILD)
 
 // Where a wild mon that comes by chance is picked from: today's place's mons that come in
 // the wild, about one time in ROUTE_SHARE, or LIT_SHARE at water with Surf and in a cave with
@@ -134,12 +189,12 @@ export const wildOf = (place) => place.mons.filter((key) => WILD.includes(key))
 // and a middle form of three only once the Pokédex dex has its first form caught.
 const LIT_SHARE = 3 / 4
 // A place's mons that come wild there for this Pokédex, the Safari's waiting for its pass
-export const placeWild = (place, dex) => wildWith(wildOf(place), dex).filter((key) => !place.pass?.includes(key) || hasKey('safari'))
+export const placeWild = (place, dex) => wildWith(wildNow(place), dex).filter((key) => !place.pass?.includes(key) || hasKey('safari'))
 export function wildPool(random, dex) {
   const place = visitNow()
   const here = place ? placeWild(place, dex) : []
   const lit = (place?.fishing && hasKey('surf')) || (place?.kind === 'cave' && hasKey('flash'))
-  return here.length > 0 && random() < (lit ? LIT_SHARE : ROUTE_SHARE) ? here : wildWith(WILD, dex)
+  return here.length > 0 && random() < (lit ? LIT_SHARE : ROUTE_SHARE) ? here : wildWith(anyWild(), dex)
 }
 
 // Surfing at a place with water, now and then a Lapras comes, one chance mon in SURF_LAPRAS
@@ -193,12 +248,31 @@ export function placeFind(random, itemfinder = false) {
   return finds && random() < (itemfinder ? ITEMFINDER_SHARE : PLACE_FIND_SHARE) ? finds[Math.floor(random() * finds.length)] : null
 }
 
-// The places a mon is found at: those it comes in the wild at, and its legendary place
-export const placesOf = (key) => ROUTES.filter((place) => wildOf(place).includes(key) || place.legend === key)
+// The places a mon is found at, in either region: those it comes in the wild at, and its
+// legendary place
+export const placesOf = (key) => [...ROUTES, ...JOHTO_ROUTES].filter((place) => wildOf(place).includes(key) || place.legend === key)
 
-// A place by its name as typed, its case, accents, and marks aside, like "pokemon tower"
+// A place by its name as typed, its case, accents, and marks aside, like "pokemon tower", as
+// { region, index }, the journey's region first, or null
 const plain = (name) => name.normalize('NFD').replace(/[^a-z0-9]/gi, '').toLowerCase()
-export const placeNamed = (typed) => ROUTES.findIndex((place) => plain(place.name) === plain(typed))
+export function placeNamed(typed) {
+  const regions = [journeyRegion(), ...Object.keys(REGIONS).filter((r) => r !== journeyRegion())]
+  for (const region of regions) {
+    const index = regionPlaces(region).findIndex((place) => plain(place.name) === plain(typed))
+    if (index !== -1) return { region, index }
+  }
+  return null
+}
+// A place of either region by its name, and its region
+export const placeByName = (name) => ROUTES.find((p) => p.name === name) ?? JOHTO_ROUTES.find((p) => p.name === name) ?? null
+export const regionOfPlace = (name) => (JOHTO_ROUTES.some((p) => p.name === name) ? 'johto' : 'kanto')
+// A place's key in the tally of turns by place: Kanto's by its index, as before Johto, and
+// Johto's by its index after johto:, and the place a key names
+export const placeKey = (region, i) => (region === 'kanto' ? String(i) : region + ':' + i)
+export function placeOfKey(key) {
+  const [region, i] = key.includes(':') ? key.split(':') : ['kanto', key]
+  return isRegion(region) ? (regionPlaces(region)[i] ?? null) : null
+}
 
 // A place's wild mons caught so far, of all of them
 export const placeCaught = (place, dex) => wildOf(place).filter((key) => isCaught(dex?.[key])).length
@@ -207,7 +281,7 @@ export const placeCaught = (place, dex) => wildOf(place).filter((key) => isCaugh
 // yet: Kakuna and Pikachu.", the day's trip's while on one
 export function placeLine(dex) {
   const place = visitNow()
-  if (!place) return t('Your journey starts at Route 1 with your next turn of work.')
+  if (!place) return t('Your journey starts at {place} with your next turn of work.', { place: regionPlaces()[0].name })
   const passed = (key) => !place.pass?.includes(key) || hasKey('safari')
   const left = wildOf(place).filter((key) => !isCaught(dex[key]) && passed(key))
   const rod = place.fishing ? ', 🎣 ' + itemName(rodNow().name) : ''
@@ -221,9 +295,22 @@ export function placeLine(dex) {
 
 // A place by its name with its icon, the days of work until you get there from today's, and
 // those days in words
-export const placeWords = (name) => ROUTES.find((p) => p.name === name).icon + ' ' + name
-export const daysTo = (name, today) => (ROUTES.findIndex((p) => p.name === name) - today + ROUTES.length) % ROUTES.length
-// A trip still to take today
-export const tripLeft = () => fastTravelOpen() && tripIndex() === null && S.trip?.day !== dayKey(S.nowMs)
-export const whenWords = (days, name) =>
-  ROUTES[tripIndex()]?.name === name ? t('today, on your trip') : days === 0 ? t('today') : t(days === 1 ? 'in {n} day of work' : 'in {n} days of work', { n: days }) + (tripLeft() && canTravelTo(name) ? t(', or ✈ on a trip') : '')
+// A place of the region the journey isn't in is Infinity days off, there by a trip alone.
+export const placeWords = (name) => placeByName(name).icon + ' ' + name
+export function daysTo(name, today) {
+  const places = regionPlaces()
+  const i = places.findIndex((p) => p.name === name)
+  return i === -1 ? Infinity : (i - today + places.length) % places.length
+}
+// A trip still to take today, within the journey's region with Fast Travel open, or to a place of
+// the other one it reaches once you set off for Johto
+const otherRegion = () => (journeyRegion() === 'kanto' ? 'johto' : 'kanto')
+const otherReached = () => regionPlaces(otherRegion()).some((_, i) => reachable(otherRegion(), i))
+export const tripLeft = () => (fastTravelOpen() || (departed() && otherReached())) && tripIndex() === null && S.trip?.day !== dayKey(S.nowMs)
+export function whenWords(days, name) {
+  if (tripPlace()?.name === name) return t('today, on your trip')
+  const region = regionOfPlace(name)
+  const trip = tripLeft() && canTravelTo(region, regionPlaces(region).findIndex((p) => p.name === name)) ? t(', or ✈ on a trip') : ''
+  if (days === Infinity) return t('in {region}', { region: REGIONS[region].name }) + trip
+  return days === 0 ? t('today') : t(days === 1 ? 'in {n} day of work' : 'in {n} days of work', { n: days }) + trip
+}

@@ -60,6 +60,10 @@ export function listMon(name) {
 // asked for with /pokemon new
 const keptForJohto = (name) => Object.hasOwn(JOHTO_SPRITES, name) && !JOHTO_IN_KANTO.has(name)
 for (const name of Object.keys(SPRITES)) addSprite(name, SPRITES[name], !keptForJohto(name))
+// Every one of them listed, once Johto opens, or those of names alone, as a save's box holds them
+export function listJohto(names = Object.keys(JOHTO_SPRITES)) {
+  for (const name of names) if (Object.hasOwn(JOHTO_SPRITES, name)) listMon(name)
+}
 
 // Along one axis of size pixels resized to count, the pixels that full-size pixels lo up
 // to hi land on: blocks voted down to one when shrinking, copies spread out when growing

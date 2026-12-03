@@ -15,6 +15,7 @@ import { blitBuddy, blitFrame, frameTicks, nextFrame, redrawSvg } from './blitti
 import { syncBuddies } from './buddying.js'
 import { stepAnniversaries } from './anniversary.js'
 import { stepElm } from './elm.js'
+import { stepJohto } from './departing.js'
 import { stepHabitats } from './habitats.js'
 import { stepOwedItems } from './bag.js'
 import { noteFullMoon, stepEventDay } from './spawning.js'
@@ -156,6 +157,7 @@ export function tick($) {
     guarded($, () => stepVisit())
     guarded($, () => stepAnniversaries($))
     guarded($, () => stepElm($))
+    guarded($, () => stepJohto($))
     guarded($, () => stepHabitats($))
     guarded($, () => stepOwedItems($))
     guarded($, () => stepRanchTab($))

@@ -3,7 +3,7 @@
 // when they draw again, and the picture grid they share.
 
 import { hasKey } from '../keyitems.js'
-import { legendRows, radarMarks } from './legends.js'
+import { legendRows } from './legends.js'
 import { hpOf } from '../hp.js'
 import { partyList } from '../team.js'
 import { BUBBLE_SPAN } from '../art.js'
@@ -22,9 +22,10 @@ import { stillSvg } from '../paint.js'
 import { dexPage, drawnLength, PAGE_BUDGET, RESEARCH_ORDERS, RESEARCH_SHOWS } from '../pokedex.js'
 import { canEvolveNow, nameOf } from '../records.js'
 import { S } from '../state.js'
-import { mapLegendSvg, mapSvg } from '../map-art.js'
-import { nextPlaceIndex, placeLine, visitIndex } from '../routes.js'
-import { someoneAt } from '../ahead.js'
+import { mapLegendSvg } from '../map-art.js'
+import { regionMap } from './mapview.js'
+import { goldSilver } from '../johto.js'
+import { placeLine } from '../routes.js'
 import { OPTIONS, settingsText } from '../texts.js'
 import { buttonOrderOf, buttonPlacesOf } from '../buttonplaces.js'
 import { yearView } from '../yearly.js'
@@ -373,20 +374,20 @@ export const tabsShowing = (key) => Object.keys(TAB_KEYS).filter((id) => TAB_KEY
 // each draw sends them all to the desktop anew. However quiet, they draw again as the hour
 // turns, for what time alone changes: a day turning over, or day and night at 6:00 and 18:00.
 const TAB_KEYS = {
-  [DEX_PANE_ID]: ['dex', 'route', 'trip', 'tour', 'stats', 'legendTrail'],
+  [DEX_PANE_ID]: ['dex', 'route', 'trip', 'tour', 'stats', 'legendTrail', 'johtoRoute', 'johtoTour', 'region', 'johto'],
   [BOX_PANE_ID]: ['stats', 'dex', 'released', 'tradesOut', 'buddies', 'partyPicks', 'favorite', 'bag'],
   [PARTY_PANE_ID]: ['stats', 'partyPicks', 'partyAgents', 'buddies', 'bag', 'buddyBonds'],
   [BAG_PANE_ID]: ['bag', 'stats', 'quests'],
   // The garden is written as each call waters it, too often to draw the tabs again for: a plot
   // that looks different draws every tab, the room's bush too
   [GARDEN_PANE_ID]: ['bag'],
-  [GYMS_PANE_ID]: ['gyms', 'league', 'stats', 'bag', 'dex', 'partyPicks'],
+  [GYMS_PANE_ID]: ['gyms', 'league', 'stats', 'bag', 'dex', 'partyPicks', 'johto', 'region'],
   [JOURNAL_PANE_ID]: ['journal', 'oakNotes'],
   [YEAR_PANE_ID]: ['journal', 'stats', 'year', 'lastYear'],
   [CARD_PANE_ID]: CARD_WATCH_KEYS,
   [FRIENDS_PANE_ID]: ['friends', 'giftCode', 'bonds', 'redeemed', 'heldBoxes', 'trainer', 'favorite', 'stats', 'dex', 'gyms', 'trainerLevel'],
   [LAB_PANE_ID]: ['oakNotes', 'dex', 'research', 'dexRated', 'quizShelf', 'oakQuiz', 'typeQuizShelf', 'specimens', 'specimen', 'incubator', 'stats', 'evolved', 'ranchPals'],
-  [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex', 'legendTrail'],
+  [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex', 'legendTrail', 'johtoRoute', 'johtoTour', 'region', 'johto'],
   [ROOM_PANE_ID]: ['dex', 'gyms', 'league', 'tower', 'tour', 'streak', 'favorite', 'trainerLook', 'trainerLevel', 'roomSetup', 'roomSetupOpen', 'roomTapped', 'roomSnack', 'roomCurtains', 'roomQuiet', 'workDays', 'trophies', 'rematches', 'story', 'heldBoxes'],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],
@@ -665,19 +666,22 @@ export async function dexPaneProps($, fit) {
   const dex = saved && typeof saved === 'object' ? saved : {}
   // The map of the routes once turned on, but not in Cozy mode, which sets it aside, and its
   // legend when open, taking their length of the page's budget
-  const map = S.mapOn && !S.cozy ? mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex(), known: (i) => S.toured.has(i), legends: radarMarks(dex) }) : null
+  const map = S.mapOn && !S.cozy ? regionMap(dex) : null
   const legend = map && S.mapLegendOpen ? mapLegendSvg(hasKey('radar')) : null
   // Each species' research while it shows: a ★ or ⭐ on its cell, its filters, the count of those
   // researched with the rank's perks under the goals, and the tasks of the one opened
   const research = researchOn() ? researchFrom(await $.store.get('research')) : null
   const researched = research ? researchedKeys(research) : []
   const show = research || !RESEARCH_SHOWS.includes(S.dexShow) ? S.dexShow : 'all'
-  const order = research || !RESEARCH_ORDERS.includes(S.dexOrder) ? S.dexOrder : 'number'
+  // Johto's kinds once Johto opens, in their numbers' order, as the habitats and the research
+  // know Kanto's alone
+  const region = goldSilver() ? S.dexRegion : 'kanto'
+  const order = region !== 'kanto' ? 'number' : research || !RESEARCH_ORDERS.includes(S.dexOrder) ? S.dexOrder : 'number'
   const ranked = order === 'research' ? researchOrder(research, dex) : DEX
   // The research's own room taken off the page's: the opened kind's section with its shiny and its
   // move playing, and a gold spark on every cell
   const room = research ? RESEARCH_ROOM + GLINT_CHARS * fit : 0
-  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - drawnLength(map) - drawnLength(legend) - room, { show, order, researched, ranked, keep: S.dexPicked })
+  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - drawnLength(map) - drawnLength(legend) - room, { show, order, researched, ranked, keep: S.dexPicked, region })
   S.dexFirsts = page.firsts
   S.dexFirst = page.firsts[page.page]
   // The mon of the day under the goals, its cell marked
@@ -694,12 +698,13 @@ export async function dexPaneProps($, fit) {
   const asSaved = research ? Object.fromEntries(page.entries.map((m) => [m.key, researchOf(m.key, research[m.key])])) : {}
   const marks = Object.fromEntries(Object.entries(asSaved).map(([key, r]) => [key, researchMark(r)]))
   const gold = Object.keys(asSaved).filter((key) => asSaved[key].perfect)
-  // The opened kind's tasks as they stand, its ★ and ⭐ as saved, as its cell's are
-  const studied = research && dex[S.dexPicked] ? { ...researchOf(S.dexPicked, research[S.dexPicked], facts), ...doneAsSaved(researchOf(S.dexPicked, research[S.dexPicked])) } : null
+  // The opened kind's tasks as they stand, its ★ and ⭐ as saved, as its cell's are, for Kanto's
+  // kinds alone, which the research covers
+  const studied = research && dex[S.dexPicked] && DEX.includes(S.dexPicked) ? { ...researchOf(S.dexPicked, research[S.dexPicked], facts), ...doneAsSaved(researchOf(S.dexPicked, research[S.dexPicked])) } : null
   const goals = [...page.goals, ...(daily ? [daily] : []), ...(research ? researchGoals(research, facts) : [])]
   // The opened kind's field note once its research earns it, none for one with no note of its own,
   // or how its reading goes
   const notes = await $.store.get('dexNote')
   const note = studied?.level >= REVEALS.note ? noteShown(notes?.[S.dexPicked]) : null
-  return { ...page, daily: monOfDay(dex, now), goals, place, map, types, legends, dex, marks, studied: studied && { ...studied, note }, show, order, gold }
+  return { ...page, daily: monOfDay(dex, now), goals, place, map, types, legends, dex, marks, studied: studied && { ...studied, note }, show, order, gold, region }
 }

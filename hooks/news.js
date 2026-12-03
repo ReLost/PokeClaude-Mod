@@ -6,6 +6,12 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.96.1',
+    items: [
+      "Johto, a region of its own: once Champion, the S.S. Aqua Ticket in your Bag and a gold panel in the Gyms tab, or /pokemon johto go, set off, and the next day your journey goes on at New Bark Town, a place a day through Johto's 26, each with Gold and Silver's mons, some only by day and some only by night. Professor Elm has Chikorita, Cyndaquil, and Totodile for you to pick from, and a red-haired boy runs off with another. Gold and Silver's type chart starts as you set off, Magnemite and Magneton turn Steel, and Dark and Steel join the medals, the type quiz, and the Box's filter. The map switches between Johto and Kanto, the other region a day trip away or a move back for good. A day's work at every place of Johto brings the Johto Tour Ribbon, Fast Travel there, and Johto's mons in the wild everywhere, Kanto too. The Pokédex shows Kanto, Johto, or both, with Professor Elm's diploma for Johto's, and every gen 2 mon has its moves. In Cozy mode, 60 days in, Professor Elm sends you one of his three, of your first partner's type.",
+    ],
+  },
+  {
     version: '0.96.0',
     items: [
       "Johto's first steps: Gloom evolves into Bellossom with a Sun Stone, and a trade with an item to hold evolves Poliwhirl and Slowpoke (King's Rock), Onix and Scyther (Metal Coat), Seadra (Dragon Scale), and Porygon (Up-Grade), the items found around Kanto, the Sun Stone wherever stones turn up and the rest wherever the Link Cable does. The Dark and Steel types come with them, gen 2's mons are part of the mod now, so an evolution or an Egg never waits for a download, and they shut their eyes to sleep. In Cozy mode they come after 60 days of your journey.",

@@ -220,7 +220,7 @@ export const PL_OAK = {
   'Got {item} {when}': (v) => 'Zdobyto ' + itemCase(v.item, 'whom') + ' {when}',
 
   // The tabs' first looks
-  'The Pokédex: every gen 1 mon you have seen or caught. Click one for its entry and how to get it.': 'Pokédex: wszystkie widziane i złapane mony 1. generacji. Kliknij jednego, by zobaczyć jego wpis i jak go zdobyć.',
+  'The Pokédex: every mon you have seen or caught. Click one for its entry and how to get it.': 'Pokédex: wszystkie widziane i złapane mony. Kliknij jednego, by zobaczyć jego wpis i jak go zdobyć.',
   'Your Box: every mon you caught, hatched, or raised. Click one for its card, and to put it on show.': 'Twój Box: każdy złapany, wykluty albo wychowany mon. Kliknij jednego, by zobaczyć jego kartę i wystawić go na pokaz.',
   'Your Party: up to five mons that come out as Claude starts a subagent, and from Trainer Lv. 8 your buddies, who walk beside your mon.':
     'Twoja Drużyna: do pięciu monów, które wychodzą, gdy Claude uruchamia subagenta, a od poziomu trenera 8 także Twoje buddy, które chodzą obok Twojego mona.',
@@ -236,8 +236,8 @@ export const PL_OAK = {
   'Kanto: your journey moves on a place a day of work. Click a place for its mons and who waits there.': 'Kanto: Twoja podróż posuwa się o jedno miejsce na dzień pracy. Kliknij miejsce, by zobaczyć jego mony i kto tam czeka.',
   'Settings: how the mod looks and plays. Anything here can be changed again any time.': 'Ustawienia: jak mod wygląda i jak się w niego gra. Wszystko tu możesz zmienić w każdej chwili.',
   // The same in a terminal, ahead of the first reply of the tab's command
-  'The Pokédex: every gen 1 mon you have seen or caught. /pokemon dex <mon> tells its entry and how to get it.':
-    'Pokédex: wszystkie widziane i złapane mony 1. generacji. /pokemon dex <mon> pokazuje wpis mona i jak go zdobyć.',
+  'The Pokédex: every mon you have seen or caught. /pokemon dex <mon> tells its entry and how to get it.':
+    'Pokédex: wszystkie widziane i złapane mony. /pokemon dex <mon> pokazuje wpis mona i jak go zdobyć.',
   'Your Box: every mon you caught, hatched, or raised. /pokemon <mon> puts one on show.': 'Twój Box: każdy złapany, wykluty albo wychowany mon. /pokemon <mon> pokazuje wybranego.',
   'Your Bag: items from catches, Bugs, and presents. /pokemon use <item> uses one; key items come as you go.':
     'Twój Plecak: przedmioty ze złapań, Bugów i prezentów. /pokemon use <item> go użyje; przedmioty kluczowe przychodzą z czasem.',

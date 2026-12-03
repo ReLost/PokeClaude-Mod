@@ -229,6 +229,7 @@ export const PL_REST = {
   'from the Rocket Hideout': 'z Kryjówki Zespołu R',
   'Lights Rock Tunnel on the way to Erika\'s gym, and at caves brings more of their own mons': 'Oświetla Rock Tunnel w drodze do Sali Eriki, a w jaskiniach sprowadza więcej ich własnych monów',
   'Lets you board the S.S. Anne at Vermilion Harbor, where your rival waits on its day': 'Wpuszcza Cię na pokład S.S. Anne w Vermilion Harbor, gdzie w jej dniu czeka Twój rywal',
+  'Takes you to Johto on the S.S. Aqua, from the Gyms tab or /pokemon johto go': 'Zabiera Cię do Johto na S.S. Aqua, z zakładki Sale albo przez /pokemon johto go',
   'Clears the tree before Lt. Surge\'s gym, and once a day of work, at a place with grass, your mon cuts down a bush and finds an item behind it': 'Ścina drzewko przed Salą Lt. Surge\'a, a raz na dzień pracy, w miejscu z trawą, Twój mon ścina krzak i znajduje za nim przedmiot',
   'Opens Blaine\'s gym on Cinnabar Island': 'Otwiera Salę Blaine\'a na Cinnabar Island',
   'from Bill': 'od Billa',
@@ -294,7 +295,8 @@ export const PL_REST = {
   '📕 {n} species still to catch': (v) => '📕 Jeszcze ' + v.n + ' ' + plural(v.n, 'gatunek', 'gatunki', 'gatunków') + ' do złapania',
 
   // Kanto's places, and who waits along the way
-  'Your journey starts at Route 1 with your next turn of work.': 'Twoja podróż zaczyna się na Route 1 z następną turą pracy.',
+  'Your journey starts at {place} with your next turn of work.': 'Twoja podróż zaczyna się w miejscu {place} z następną turą pracy.',
+  'in {region}': 'w {region}',
   ' The Safari Pass brings more.': ' Wejściówka Safari przyniesie więcej.',
   '✈ On a trip to {place}. ': '✈ Wycieczka: {place}. ',
   'Today: {place}. ': 'Dziś: {place}. ',

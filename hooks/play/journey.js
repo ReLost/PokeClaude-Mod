@@ -6,7 +6,8 @@ import { errandsAhead, storyAhead } from '../ahead.js'
 import { DEX } from '../dex.js'
 import { GYMS, nextGym, titled, typeWords } from '../gyms.js'
 import { keyItemsComing } from '../keyitems.js'
-import { ROUTES } from '../routes.js'
+import { regionPlaces, ROUTES } from '../routes.js'
+import { departed } from '../johto.js'
 import { S } from '../state.js'
 import { inMainStory, isWon, storyOn } from '../story.js'
 import { isOpen } from '../trainerlevel.js'
@@ -24,6 +25,13 @@ const bar = (label, done, total, unit = '') => {
   return label.padEnd(LABEL_WIDTH) + '■'.repeat(filled) + '□'.repeat(BAR_CELLS - filled) + '  ' + done + '/' + total + unit
 }
 
+// Johto's places as Kanto's, once you set off for it
+function johtoBar() {
+  const { tourPasses, lapPlaces, tourCount } = S.johtoJourney
+  const places = regionPlaces('johto').length
+  return tourPasses > 0 ? bar('Johto ×' + (tourPasses + 1), lapPlaces, places, t(' places')) : bar('Johto', tourCount, places, t(' places'))
+}
+
 export function journeyBars() {
   // Team Rocket's return a new chapter of it once you are in the Hall of Fame
   const beats = S.storyBeats.filter((beat) => inMainStory(beat) || isChampion())
@@ -32,6 +40,7 @@ export function journeyBars() {
     ...(storyOn() && beats.length > 0 ? [bar(t('Story'), beats.filter((beat) => isWon(S.story, beat.key)).length, beats.length)] : []),
     // Past the first pass of the map, the pass under way, as its round
     S.tourPasses > 0 ? bar('Kanto ×' + (S.tourPasses + 1), S.lapPlaces, ROUTES.length, t(' places')) : bar('Kanto', S.tourCount, ROUTES.length, t(' places')),
+    ...(departed() ? [johtoBar()] : []),
     bar('Pokédex', S.caughtCount, DEX.length),
   ]
 }

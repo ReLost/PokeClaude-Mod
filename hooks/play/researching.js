@@ -5,7 +5,7 @@
 
 import { TICK_MS } from '../constants.js'
 import { dayKey } from '../journal.js'
-import { DEX, dexKey } from '../dex.js'
+import { DEX, dexKey, inPokedex } from '../dex.js'
 import { NIGHT } from '../ranch.js'
 import { dailyTrimmed, perfectKeys, RESEARCH_MILESTONES, researchedKeys, researchFacts, toldCount, untold, withTold, researchFrom, researchLines, researchOf, researchOn, researchSaw, researchSummary, shinyWay, withBest, withDue } from '../research.js'
 import { displayName } from '../names.js'
@@ -159,7 +159,8 @@ export async function researchCommand($, wanted) {
   if (!wanted) return { text: researchSummary(research, facts).join('\n') }
   if (!MONS.includes(wanted)) return { text: t('Unknown mon "{mon}". See /pokemon list for every mon.', { mon: wanted }) }
   const key = dexKey(wanted)
-  if (!DEX.includes(key)) return { text: t("{name} isn't in the Pokédex. Only gen 1 mons appear in the wild.", { name: displayName(wanted) }) }
+  if (!inPokedex(key)) return { text: t("{name} isn't in the Pokédex. Only gen 1 mons appear in the wild.", { name: displayName(wanted) }) }
+  if (!DEX.includes(key)) return { text: t("{name} is Johto's: Professor Oak's research covers Kanto's {n} kinds.", { name: displayName(key), n: DEX.length }) }
   if (!facts.dex[key]) return { text: t('{name}: not seen yet, so its research waits.', { name: displayName(key) }) }
   return { text: [displayName(key), ...researchLines(researchOf(key, research[key], facts))].join('\n') }
 }

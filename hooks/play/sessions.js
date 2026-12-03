@@ -19,10 +19,9 @@ import { dueEvolution, HEAL_MS, nameOf, readyToEvolve, stoneEvolutionsReady } fr
 import { autoEvolves } from '../autopilot.js'
 import { applyImageMode } from '../paint.js'
 import { currentMode, modeOf } from '../modes.js'
-import { routeOf } from '../routes.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
-import { dexOrderOf, dexShowOf } from '../pokedex.js'
+import { dexOrderOf, dexRegionOf, dexShowOf } from '../pokedex.js'
 import { loadChain } from './chaining.js'
 import { restOf, trailOf } from './legends.js'
 import { birdsOf, focusEnded } from './birds.js'
@@ -46,7 +45,7 @@ import { toast } from './toasts.js'
 import { RESTORED_KEY, restoredOf, restoringOf } from '../backups.js'
 import { reloadingNow, reloadSave } from './trainer.js'
 import { focusOf, focusOn } from '../focus.js'
-import { loadTrip, tellFastTravel } from './routing.js'
+import { loadTrip, syncRoutes, tellFastTravel } from './routing.js'
 import { gymSwitched } from './gyms.js'
 import { maybeTeamVisit } from './teamvisits.js'
 import { maybeVisit } from './friending.js'
@@ -296,10 +295,12 @@ async function syncFolds($) {
   const legendsOpen = (await $.store.get('dexLegendsOpen')) === true
   const show = dexShowOf(await $.store.get('dexShow'))
   const order = dexOrderOf(await $.store.get('dexOrder'))
-  if (typesOpen !== S.dexTypesOpen || legendOpen !== S.mapLegendOpen || legendsOpen !== S.dexLegendsOpen || show !== S.dexShow || order !== S.dexOrder) panesChanged()
-  if (show !== S.dexShow || order !== S.dexOrder) S.dexFirst = null
+  const region = dexRegionOf(await $.store.get('dexRegion'))
+  if (typesOpen !== S.dexTypesOpen || legendOpen !== S.mapLegendOpen || legendsOpen !== S.dexLegendsOpen || show !== S.dexShow || order !== S.dexOrder || region !== S.dexRegion) panesChanged()
+  if (show !== S.dexShow || order !== S.dexOrder || region !== S.dexRegion) S.dexFirst = null
   S.dexShow = show
   S.dexOrder = order
+  S.dexRegion = region
   S.dexLegendsOpen = legendsOpen
   S.dexTypesOpen = typesOpen
   S.mapLegendOpen = legendOpen
@@ -450,13 +451,9 @@ async function syncBonuses($, settingsDue) {
   S.luckyTurns = Number(lucky) || 0
   S.sootheTurns = Number(soothe) || 0
   S.quests = questsOf(quests, dayKey(S.nowMs))
-  // Today's place another session moved to, its scenery and map here too
-  const route = routeOf(await $.store.get('route'))
-  if (JSON.stringify(route) !== JSON.stringify(S.route)) {
-    S.route = route
-    panesChanged()
-    $.ui.invalidate('ui.render')
-  }
+  // Today's place another session moved to, its region, and setting off for Johto, its scenery
+  // and map here too
+  await syncRoutes($)
   // Read first, so a present that started opening meanwhile keeps the list it opened from
   const presents = presentsOf(await $.store.get('presents'))
   if (!S.opening && !S.opened && !S.cozy) S.presents = presents

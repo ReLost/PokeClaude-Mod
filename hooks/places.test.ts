@@ -140,10 +140,10 @@ test("a place's mood moves slowly, and a night one draws nothing of its own", ()
 
 test('/pokemon place tries a place in the session, by its name however typed, the journey as it was', () => {
   at('Route 1')
-  expect(placeNamed('pokemon tower')).toBe(ROUTES.findIndex((p) => p.name === 'Pokémon Tower'))
-  expect(placeNamed("DIGLETT'S CAVE")).toBe(ROUTES.findIndex((p) => p.name === "Diglett's Cave"))
-  expect(placeNamed('nowhere')).toBe(-1)
-  S.placeTried = placeNamed('seafoam islands')
+  expect(placeNamed('pokemon tower')).toEqual({ region: 'kanto', index: ROUTES.findIndex((p) => p.name === 'Pokémon Tower') })
+  expect(placeNamed("DIGLETT'S CAVE")).toEqual({ region: 'kanto', index: ROUTES.findIndex((p) => p.name === "Diglett's Cave") })
+  expect(placeNamed('nowhere')).toBeNull()
+  S.placeTried = placeNamed('seafoam islands').index
   expect(placeNow().name).toBe('Seafoam Islands')
   expect(S.route.index).toBe(0)
   // What the save keeps, the day's tally and the diaries, stays with the journey's own place

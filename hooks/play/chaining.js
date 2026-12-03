@@ -4,9 +4,9 @@
 // more often its shinies come, and a chain of CHAIN_HOLD or more that breaks says so.
 
 import { CHAIN_HOLD, CHAIN_TOLD, chainAfterCatch, chainHolds, chainOf, chainRolls, chainShare } from '../chain.js'
-import { dexKey, encounterOf, isCaught, WILD, wildForm, wildWith } from '../dex.js'
+import { dexKey, encounterOf, isCaught, wildForm, wildWith } from '../dex.js'
 import { hasKey } from '../keyitems.js'
-import { placeWild, visitNow } from '../routes.js'
+import { anyWild, placeWild, visitNow } from '../routes.js'
 import { errandWantsCatch } from '../errands.js'
 import { ownsKind } from '../records.js'
 import { MON_TYPES } from '../types.js'
@@ -44,7 +44,7 @@ export function markNewKind(pick, dex) {
 }
 // A chain only of a kind that comes wild, so it can always grow or end: none of an event's or
 // a reason's alone, as Porygon, Lapras, or Delibird, which would hold auto catch back for good
-const chainable = (key) => WILD.includes(key)
+const chainable = (key) => anyWild().includes(key)
 export const plainWild = (wild) => wild.variant === 'default' && wild.tier !== 'legendary' && !SPARED.some((mark) => wild[mark]) && !questWants(wild)
 
 // A wild mon caught moves the chain on, or starts one; one of another species that isn't plain,
@@ -92,7 +92,7 @@ export function chainPick(dex, random) {
   const chain = S.catchChain
   if (!chain || random() >= chainShare(chain)) return null
   const place = visitNow()
-  const pool = place ? placeWild(place, dex) : wildWith(WILD, dex)
+  const pool = place ? placeWild(place, dex) : wildWith(anyWild(), dex)
   if (!SPRITES[chain.key] || !pool.includes(chain.key)) return null
   if (hasKey('repel') && random() < 1 / 2) return null
   return encounterOf(wildForm(chain.key, random))

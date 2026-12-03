@@ -5,7 +5,7 @@
 // choices, asked, answered, revealed, tried }, each week's under typeQuizShelf as { week, type,
 // answer, right } for the Lab's shelf. A tab of the Lab's, Lv. 4 on; Cozy mode sets it aside.
 
-import { matchup, TYPES } from '../types.js'
+import { ALL_TYPES, matchup, typesNow } from '../types.js'
 import { dayKey } from '../journal.js'
 import { hashBy } from '../periods.js'
 import { S } from '../state.js'
@@ -33,21 +33,22 @@ export const typeQuizTurn = (week) => 5 + (hashBy(week, SEED) % 5)
 // that one among three that aren't
 export function typeQuizOf(week) {
   const h = hashBy(week, SEED)
-  const type = TYPES[h % TYPES.length]
-  const strong = TYPES.filter((a) => matchup([a], [type]) > 1)
-  const answer = strong[Math.floor(h / TYPES.length) % strong.length]
-  return { type, answer, choices: choicesAround(answer, TYPES.filter((a) => matchup([a], [type]) <= 1), CHOICES, h) }
+  const types = typesNow()
+  const type = types[h % types.length]
+  const strong = types.filter((a) => matchup([a], [type]) > 1)
+  const answer = strong[Math.floor(h / types.length) % strong.length]
+  return { type, answer, choices: choicesAround(answer, types.filter((a) => matchup([a], [type]) <= 1), CHOICES, h) }
 }
 
 // Each week's question once answered or told, for the Lab's shelf
 export const typeShelfOf = (saved) =>
-  Array.isArray(saved) ? saved.filter((q) => q && typeof q.week === 'string' && TYPES.includes(q.type) && TYPES.includes(q.answer)).map((q) => ({ week: q.week, type: q.type, answer: q.answer, right: q.right === true })) : []
+  Array.isArray(saved) ? saved.filter((q) => q && typeof q.week === 'string' && ALL_TYPES.includes(q.type) && ALL_TYPES.includes(q.answer)).map((q) => ({ week: q.week, type: q.type, answer: q.answer, right: q.right === true })) : []
 async function shelve($, quiz, right) {
-  if (quiz.tried || typeof quiz.week !== 'string' || !TYPES.includes(quiz.type) || !TYPES.includes(quiz.answer)) return
+  if (quiz.tried || typeof quiz.week !== 'string' || !ALL_TYPES.includes(quiz.type) || !ALL_TYPES.includes(quiz.answer)) return
   await shelveWeek($, 'typeQuizShelf', { week: quiz.week, type: quiz.type, answer: quiz.answer, right }, typeShelfOf)
 }
 // A question as saved, sound enough to answer: its answer among its types to pick
-const askedOf = (saved) => saved?.asked && TYPES.includes(saved.type) && Array.isArray(saved.choices) && saved.choices.every((type) => TYPES.includes(type)) && saved.choices.includes(saved.answer)
+const askedOf = (saved) => saved?.asked && ALL_TYPES.includes(saved.type) && Array.isArray(saved.choices) && saved.choices.every((type) => ALL_TYPES.includes(type)) && saved.choices.includes(saved.answer)
 
 export async function weeklyTypeQuiz($) {
   if (S.choosing || S.cozy || !isOpen('lab')) return
@@ -88,7 +89,7 @@ export async function typeQuizCommand($) {
 
 // Whether a pick names a type, in English or as the language picked names it
 const namedAs = (type, pick) => [type, typeName(type)].some((name) => plainLetters(name) === plainLetters(pick))
-export const namesType = (pick) => TYPES.some((type) => namedAs(type, pick))
+export const namesType = (pick) => ALL_TYPES.some((type) => namedAs(type, pick))
 
 // The answer and the type it's super effective against, as a sentence of his has them
 const answerWords = (type, answer) => ({ type: typeName(type, 'of'), answer: typeName(answer, 'word') })
@@ -126,13 +127,13 @@ const TOLD = {
 export function typeQuizNewsOf(news) {
   if (news.startsWith(TYPE_QUIZ_ANSWER)) {
     const [type, answer, how] = news.slice(TYPE_QUIZ_ANSWER.length).split(':')
-    if (!TYPES.includes(type) || !TYPES.includes(answer) || !Object.hasOwn(TOLD, how)) return null
+    if (!ALL_TYPES.includes(type) || !ALL_TYPES.includes(answer) || !Object.hasOwn(TOLD, how)) return null
     return { cozy: false, show: null, says: t(TOLD[how], answerWords(type, answer)) }
   }
   if (!news.startsWith(TYPE_QUIZ)) return null
   const [type, list] = news.slice(TYPE_QUIZ.length).split(':')
-  const choices = (list ?? '').split(',').filter((key) => TYPES.includes(key))
-  if (!TYPES.includes(type) || choices.length !== CHOICES) return null
+  const choices = (list ?? '').split(',').filter((key) => ALL_TYPES.includes(key))
+  if (!ALL_TYPES.includes(type) || choices.length !== CHOICES) return null
   const how = bySurface('Pick it below.', '/pokemon guess <type> answers: {types}.')
   return {
     cozy: false,

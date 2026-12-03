@@ -59,6 +59,7 @@ import { binRelease, keepSake, takeBackCommand } from './releasing.js'
 import { putBack } from './bag.js'
 import { sendAsked } from './labwork.js'
 import { mapCommand, placeCommand, travelCommand } from './routing.js'
+import { johtoCommand } from './departing.js'
 import { guideCommand, noteWords, oakNotesOf, withIntro } from './guide.js'
 import { loadedWithin } from './loaded.js'
 import { daycarePair, hatchCommand } from './hatching.js'
@@ -427,6 +428,8 @@ async function answerCommand($, e) {
     return callCommand($, asked.slice('call'.length).trim())
   } else if (asked === 'travel' || asked.startsWith('travel ')) {
     return travelCommand($, asked.slice('travel'.length).trim())
+  } else if (asked === 'johto' || asked.startsWith('johto ')) {
+    return johtoCommand($, asked.slice('johto'.length).trim())
   } else if (asked === 'map on' || asked === 'map off') {
     S.mapOn = asked === 'map on'
     await $.store.set('kantoMap', S.mapOn)

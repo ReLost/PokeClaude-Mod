@@ -1,7 +1,7 @@
 // Professor Oak's word the day before the journey reaches a legendary mon's place, apart from
 // play/legends.js so the panes, which import that, don't import the guide
 
-import { nextPlaceIndex, routeFor, ROUTES } from '../routes.js'
+import { journeyRegion, nextPlaceIndex, routeFor, ROUTES } from '../routes.js'
 import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { awaits, noteLegendTrail, placeOf } from './legends.js'
@@ -12,7 +12,7 @@ import { t } from '../i18n.js'
 // legend named once it was seen, something legendary before
 export const LEGEND_AHEAD = 'legend-ahead:'
 export async function hintLegendAhead($, dex) {
-  if (S.cozy || !S.route) return
+  if (S.cozy || !S.route || journeyRegion() !== 'kanto') return
   const mon = ROUTES[nextPlaceIndex()]?.legend
   // Tomorrow's step counts the rest down once more: while it won't be over by then, nothing to tell
   if (!mon || !awaits(mon, dex) || S.legendRest > 1) return

@@ -309,7 +309,7 @@ test('Fast Travel opens once every place was worked a day at: one trip a day fro
   const map = await $.ui.mount({ ...PANE, requestId: 'map', surface: 'desktop' })
   // Today's place's card under the map at first, and a place clicked on the map has its own
   expect(JSON.stringify(await map.drawn())).toContain('Route 1 · 0/2 caught')
-  await map.post({ press: 'travel-pick-15' }, { in: 'map-spots-map' })
+  await map.post({ press: 'travel-pick-15' }, { in: 'map-spots-map-kanto' })
   await clock.advance(100)
   expect(JSON.stringify(await map.drawn())).toContain('✈ Travel to')
   // The place picked has its card under the grid

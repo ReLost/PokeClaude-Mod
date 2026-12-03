@@ -4,7 +4,7 @@
 
 import { stamp } from './art.js'
 import { TICK_MS } from './constants.js'
-import { ROUTES, visitNow } from './routes.js'
+import { regionPlaces, visitNow } from './routes.js'
 import { S } from './state.js'
 import { andList } from './texts.js'
 import { isAsleep, isDown, isTuckedIn } from './status.js'
@@ -29,7 +29,7 @@ export const rodNow = () => RODS.findLast((rod) => Object.keys(S.gyms).length >=
 export function rodWords() {
   const rod = rodNow()
   const next = RODS.find((r) => r.badges > rod.badges)
-  const places = andList(ROUTES.filter((place) => place.fishing).map((place) => place.icon + ' ' + place.name))
+  const places = andList(regionPlaces().filter((place) => place.fishing).map((place) => place.icon + ' ' + place.name))
   const words = t(rod.does)
   const does = words[0].toUpperCase() + words.slice(1)
   return t('{does}, at {places} on a tool call of a minute or more.', { does, places }) + (next ? t(' The {rod} comes {when}.', { rod: itemName(next.name), when: t(next.when) }) : '')

@@ -6,7 +6,7 @@ import { buddyBattleFits } from '../buddy.js'
 import { researchShiny, shinyRoll } from '../research.js'
 import { TICK_MS } from '../constants.js'
 import { dailyPick, isDailyDue } from '../daily.js'
-import { BIRDS, comesWild, encounterOf, finalFormOf, isCaught, LEGENDARY, metLevel, pickWild, WILD, wildWith } from '../dex.js'
+import { BIRDS, comesWild, encounterOf, finalFormOf, isCaught, LEGENDARY, metLevel, pickWild, wildWith } from '../dex.js'
 import { runawayFoe } from '../encounter.js'
 import {
   activeCalendarEvent, activeEvent, disguised, encounterPick, eventPick, isLaprasTime, LEGEND_LEVEL, MEW_TURNS, nextEvent, SNORLAX_LEVEL, specialPick, twiceAsShiny,
@@ -20,7 +20,7 @@ import { downReply, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDown, isTuckedIn, stripTaken } from '../status.js'
-import { firstRound, isGhostHere, placeIndex, placeLegend, placeNow, placeWild, pityOf, surfLapras, visitIndex, visitNow, wildPool } from '../routes.js'
+import { anyWild, firstRound, isGhostHere, journeyRegion, placeIndex, placeLegend, placeNow, placeWild, pityOf, surfLapras, visitIndex, visitNow, visitRegion, wildPool } from '../routes.js'
 import { legendsFree, legendsOnTrips, luckOf, missesOf, restOf } from './legends.js'
 import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
@@ -87,6 +87,9 @@ export async function usualPace($) {
 // landed over its own before the mon shows up.
 // How long a claimed pick waits to show while it can't
 const CLAIM_KEEP_MS = 30 * 60 * 1000
+// Where a claimed pick is met, with its region, so one claimed on a trip never comes at the place
+// of the same number in the other: the trip's for one met on it and a ghost, the journey's else
+const spotOf = (pick) => (pick.onTrip || pick.ghost ? visitRegion() + ':' + visitIndex() : journeyRegion() + ':' + placeIndex())
 
 export async function maybeSpawn($) {
   if (S.tick - S.lastSpawnCheck < SPAWN_CHECK_TICKS) return
@@ -116,7 +119,7 @@ export async function maybeSpawn($) {
     if (!pick.runaway && LEGENDARY.includes(pick.key) && restOf(await $.store.get('legendRest')) > 0) return
     // One of a place, its legend, its Snorlax, its Lapras, or its ghost, comes only while you
     // are still there, out of Cozy mode; a ghost the Scope now shows comes as itself
-    if ((pick.place || pick.ghost) && pick.at !== (pick.onTrip || pick.ghost ? visitIndex() : placeIndex())) return
+    if ((pick.place || pick.ghost) && pick.at !== spotOf(pick)) return
     if (pick.ghost && !isGhostHere(pick.key)) pick.ghost = false
     const visit = gate?.by === me && !stripTaken() && !isDown() ? visitOf(pick) : null
     if (visit) S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit }
@@ -192,7 +195,7 @@ export async function maybeSpawn($) {
   Object.assign(next, metPick(next))
   if (brought) next.story = storyNow(brought.mon, now)
   if (next.place) next.story = storyNow(next.mon, now, { place: next.place })
-  next.at = next.onTrip || next.ghost ? visitIndex() : placeIndex()
+  next.at = spotOf(next)
   await $.store.set('wildAt', { at: now + nextWait(), by: me })
   next.claimedAt = now
   S.claimedPick = next
@@ -405,7 +408,7 @@ async function firstWildNow($) {
   if (!visit) return
   markNewKind(pick, seenDex)
   Object.assign(pick, metPick(pick))
-  pick.at = placeIndex()
+  pick.at = spotOf(pick)
   await $.store.set('wildAt', { at: (await $.clock.now()) + FIRST_CATCH_MS, by: await markId($) })
   S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit }
   S.wanderTarget = null
@@ -458,7 +461,7 @@ async function snorlaxHere($, now, dex) {
 export function plainPick(dex) {
   const place = visitNow()
   const here = place ? placeWild(place, dex) : []
-  return pickWild(Math.random, here.length > 0 ? here : wildWith(WILD, dex))
+  return pickWild(Math.random, here.length > 0 ? here : wildWith(anyWild(), dex))
 }
 
 // The wild mon that comes by chance: of today's place or any, and with the Super Repel, one

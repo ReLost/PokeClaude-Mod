@@ -1,11 +1,12 @@
-// The Pokédex's map of Kanto as an SVG: the places of the routes where Red and Blue's map has
-// them, joined by the roads between neighbors, each a dot filled by how many of its mons you
-// have caught, today's ringed and the next day's faintly, each name above its dot or on the
-// side the place gives. A place not worked at yet lies under fog, its name not known, and a
-// road between two such places is faint, the map clearing as the journey goes.
+// The Pokédex's map of a region as an SVG, Kanto's places where Red and Blue's map has them and
+// Johto's where Gold and Silver's does, joined by the roads between neighbors, each a dot filled
+// by how many of its mons you have caught, today's ringed and the next day's faintly, each name
+// above its dot or on the side the place gives. A place not worked at yet lies under fog, its
+// name not known, and a road between two such places is faint, the map clearing as the journey
+// goes. Once you set off for Johto, each map shows the way to the other at its edge.
 // The desktop draws it as wide as the pane has room for, its height keeping the proportions.
 
-import { placeCaught, ROADS, ROUTES, wildOf } from './routes.js'
+import { placeCaught, REGIONS, wildOf } from './routes.js'
 import { t } from './i18n.js'
 
 const LINE = '#8a8aa0'
@@ -30,9 +31,20 @@ const TALK = '#4a90d9'
 export const MAP_SIZE = [360, 306]
 const VIEW = { left: -10, width: 120, height: 102 }
 // Each place's dot as shares of the picture's width and height
-export const mapSpots = (clear = () => true) =>
-  ROUTES.map((place, i) => ({ x: (place.at[0] - VIEW.left) / VIEW.width, y: place.at[1] / VIEW.height, name: clear(i) ? place.icon + ' ' + place.name : UNKNOWN_NAME }))
-const atOf = (name) => ROUTES.find((place) => place.name === name).at
+export const mapSpots = (clear = () => true, region = 'kanto') =>
+  REGIONS[region].places.map((place, i) => ({ x: (place.at[0] - VIEW.left) / VIEW.width, y: place.at[1] / VIEW.height, name: clear(i) ? place.icon + ' ' + place.name : UNKNOWN_NAME }))
+
+// The way to the other region at a map's edge: the place it leaves from, where it ends, and the
+// side its name goes on
+const EXITS = {
+  kanto: { from: 'Route 22', to: [-8, 54], label: [-9, 51, 'start'], name: 'Johto' },
+  johto: { from: 'New Bark Town', to: [109, 64], label: [109, 70, 'end'], name: 'Kanto' },
+}
+function exitSvg(region) {
+  const { from, to, label, name } = EXITS[region]
+  const [x1, y1] = REGIONS[region].places.find((place) => place.name === from).at
+  return `<line x1="${x1}" y1="${y1}" x2="${to[0]}" y2="${to[1]}" stroke="${LINE}" stroke-width="0.5" stroke-dasharray="0.6 1"/><text x="${label[0]}" y="${label[1]}" text-anchor="${label[2]}" font-size="2.6" fill="${LINE}" font-family="sans-serif">${region === 'kanto' ? '◂ ' + name : name + ' ▸'}</text>`
+}
 
 // The marks a place's dot can carry, each at x, y, so the map and its legend draw them alike:
 // today's place ringed, the next day's faintly in a thin dashed ring, the one picked ringed in
@@ -61,15 +73,18 @@ const legendMark = (x, y, color, caught = false) =>
 // A place not known yet, known saying so by its index, lies under fog with no name, but for
 // today's, which the journey has reached
 // With legends, a place's legend as the Legend Radar marks it, { mon, state }, or null
-export function mapSvg(dex, { today = -1, next = -1, waiting = () => false, picked = -1, known = () => true, legends = () => null } = {}) {
+// With exit, the way to the other region at the map's edge
+export function mapSvg(dex, { region = 'kanto', today = -1, next = -1, waiting = () => false, picked = -1, known = () => true, legends = () => null, exit = false } = {}) {
+  const { places, roads: ways } = REGIONS[region]
   const clear = (i) => i === today || known(i)
-  const indexOf = (name) => ROUTES.findIndex((place) => place.name === name)
-  const roads = ROADS.map(([a, b]) => {
+  const indexOf = (name) => places.findIndex((place) => place.name === name)
+  const atOf = (name) => places[indexOf(name)].at
+  const roads = ways.map(([a, b]) => {
     const [[x1, y1], [x2, y2]] = [atOf(a), atOf(b)]
     const fogged = !clear(indexOf(a)) && !clear(indexOf(b))
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${fogged ? ' opacity="0.3"' : ''}/>`
   })
-  const dots = ROUTES.map((place, i) => {
+  const dots = places.map((place, i) => {
     const caught = placeCaught(place, dex)
     const fill = caught === 0 ? NONE : caught === wildOf(place).length ? ALL : SOME
     const [x, y] = place.at
@@ -85,6 +100,7 @@ export function mapSvg(dex, { today = -1, next = -1, waiting = () => false, pick
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.left} 0 ${VIEW.width} ${VIEW.height}" width="${MAP_SIZE[0]}" height="${MAP_SIZE[1]}">` +
     `<g stroke="${LINE}" stroke-width="0.5" stroke-dasharray="1.2 1">${roads.join('')}</g>` +
+    (exit ? exitSvg(region) : '') +
     `<g font-size="2.6" fill="${LINE}" font-family="sans-serif">${dots.join('')}</g></svg>`
   )
 }

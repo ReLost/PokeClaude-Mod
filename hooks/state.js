@@ -131,7 +131,17 @@ export const S = {
   // whether Fast Travel opened before every place was worked at
   toured: new Set(),
   travelOpen: false,
+  // The place last clicked on the map, as { region, index }, or null
   travelPick: null,
+  // Johto: setting off for it, as kept under johto as { departed, starter, rival }, or null; the
+  // region the journey moves to, as routes.js keeps it under region, or null for Kanto all along;
+  // Johto's journey, as Kanto's is kept in the fields above; and the region the map shows
+  johto: null,
+  regionMove: null,
+  johtoJourney: { route: null, toured: new Set(), tourCount: 0, tourPasses: 0, lapPlaces: 0 },
+  mapRegion: null,
+  // The Gyms tab's panel asking whether you're sure to set off for Johto
+  johtoAsking: false,
   // The Pokédex tab's progress by type shown, saved
   dexTypesOpen: false,
   // The Pokédex tab's legends shown, the Legend Radar's, saved
@@ -140,6 +150,8 @@ export const S = {
   dexShow: 'all',
   // The Pokédex's order, by number or by habitat, as saved
   dexOrder: 'number',
+  // The Pokédex tab's region once Johto opens, saved
+  dexRegion: 'kanto',
   // The shiny chain as last read or written, chain.js's { key, n }, or null
   catchChain: null,
   // Buddies put away teleporting out of their rows: { b, index, at }
