@@ -188,6 +188,11 @@ export const PL_TABS = {
   '🎒 From your journey': '🎒 Z Twojej podróży',
   '🥚 Your Egg': '🥚 Twoje jajko',
   "👋 A friend's partner": '👋 Partner znajomego',
+  '🎁 From your friends': '🎁 Od znajomych',
+  "A Mystery box a friend sent you. Mom keeps it safe till Trainer Lv. {level}, when your Bag comes to hold what's inside.":
+    'Tajemniczy prezent od znajomego. Mama przechowa go do poziomu trenera {level}, kiedy dostaniesz Plecak na to, co jest w środku.',
+  "{n} Mystery boxes your friends sent you. Mom keeps them safe till Trainer Lv. {level}, when your Bag comes to hold what's inside.": (v) =>
+    v.n + ' ' + plural(v.n, 'tajemniczy prezent', 'tajemnicze prezenty', 'tajemniczych prezentów') + ' od Twoich znajomych. Mama przechowa je do poziomu trenera ' + v.level + ', kiedy dostaniesz Plecak na to, co jest w środku.',
   'Do not disturb: Mom and visitors stay away, and your mon stays on the rug. A click takes the sign down.': 'Nie przeszkadzać: Mama i goście nie zaglądają, a Twój mon zostaje na dywanie. Kliknięcie zdejmuje tabliczkę.',
   'A click hangs a sign: do not disturb. Mom and visitors stay away, and your mon stays on the rug.': 'Kliknięcie wiesza tabliczkę „Nie przeszkadzać”: Mama i goście nie zaglądają, a Twój mon zostaje na dywanie.',
   '{n}% of the way to hatching.': '{n}% drogi do wyklucia.',
@@ -621,6 +626,8 @@ export const PL_TABS = {
   'No friends yet.': 'Na razie brak znajomych.',
   'Making Mystery boxes for friends opens with the Bag, at Trainer Lv. {level}. You can take one a friend sends you already: Mom keeps it till then.':
     'Tajemnicze prezenty dla znajomych zrobisz razem z Plecakiem, na poziomie trenera {level}. Prezent od znajomego możesz odebrać już teraz: do tego czasu przechowa go Mama.',
+  'Mom keeps a Mystery box from a friend for you.': 'Mama przechowuje dla Ciebie tajemniczy prezent od znajomego.',
+  'Mom keeps {n} Mystery boxes from friends for you.': (v) => 'Mama przechowuje dla Ciebie ' + v.n + ' ' + plural(v.n, 'tajemniczy prezent', 'tajemnicze prezenty', 'tajemniczych prezentów') + ' od znajomych.',
   "Today's box: {code}": 'Dzisiejszy prezent: {code}',
   '🎁 MYSTERY GIFT': '🎁 TAJEMNICZY PREZENT',
   'One box a day to send a friend, a note with it if you like.': 'Jeden tajemniczy prezent dziennie do wysłania znajomemu, z liścikiem, jeśli chcesz.',

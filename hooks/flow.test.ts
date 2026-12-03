@@ -125,6 +125,7 @@ test("at Lv. 3 a box pasted in the Friends field goes to Mom, its thank-you offe
   expect(saved.presents ?? []).toEqual([])
   await clock.advance(100)
   expect(JSON.stringify(await tab.drawn())).toContain("💌 Copy a thank-you for today's box")
+  expect(textOf(await tab.drawn())).toContain('🎁 Mom keeps a Mystery box from a friend for you.')
   await run($, 'showall on')
   expect(saved.heldBoxes).toEqual([])
   expect(saved.presents).toHaveLength(1)
@@ -133,4 +134,16 @@ test("at Lv. 3 a box pasted in the Friends field goes to Mom, its thank-you offe
   const drawn = textOf(await pane.drawn())
   expect(drawn).toContain('Mom')
   expect(drawn).toContain("Your Bag has come! Here's the Mystery box a friend sent you.")
+})
+
+test("the pointer's card over a mon fully evolved leaves out its evolution line, which the Box's card keeps", async ($, on) => {
+  const stats = { ...structuredClone(STATS), gengar: { xp: 47 ** 3, caught: true, food: FULL, happiness: FULL } }
+  await startedWith($, on, { mon: 'gengar', stats })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  const card = (await clientIn(view, 'touch-gengar')).props.spots[0].card
+  expect(card[0]).toBe('Gengar, Lv. 47')
+  expect(card).not.toContain('Fully evolved')
+  const box = await mount($, 'box', 'Box')
+  await clickSpot(box, 'box-pick-gengar')
+  expect(textOf(await box.drawn())).toContain('Fully evolved')
 })

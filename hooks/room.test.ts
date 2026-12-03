@@ -5,7 +5,7 @@ import { beddings, isEarned, nextDecor, roomDecor, roomLooks, roomNewsFor, roomN
 import { ROUTES } from './routes.js'
 import { EVENT_PROPS, roomPicture, roomSpots } from './room-art.js'
 import { ROOM, ROOM_SIZE, roomRows } from './rooms.js'
-import { detailLines, eatRoomSnack, pointAtRoomTip, pressRoom, ROOM_FRAME_TICKS, roomData, roomDataHeld, roomPhoto, roomScene, roomScreen, stepRoomTab, touchSpots } from './play/roompane.js'
+import { detailLines, eatRoomSnack, pointAtRoomTip, pressRoom, ROOM_FRAME_TICKS, roomData, roomDataHeld, roomPhoto, roomScene, roomScreen, roomText, stepRoomTab, touchSpots } from './play/roompane.js'
 import { refreshTabs, setDrawn } from './play/panes.js'
 import { tendGarden } from './play/garden.js'
 import { dayKey } from './journal.js'
@@ -558,6 +558,56 @@ test("the window alive: rain and snow falling frame by frame, gone behind the cu
   expect(light({ sky: 'dusk', rain: true })).not.toContain('<polygon')
   expect(light({ sky: 'dusk', curtains: true })).not.toContain('<polygon')
   expect(light({ sky: 'night' })).not.toContain('<polygon')
+})
+
+test('the boxes Mom keeps sit wrapped by the bed till the Bag opens, a click on them telling how many', async () => {
+  const { $, store } = fakeSession()
+  await withS({ ...ROOM_S, trainerLevel: 3, showAll: false }, async () => {
+    store.set('heldBoxes', [{}, { note: 'Misty: Hi!' }])
+    const data = await roomData($)
+    const scene = roomScene(data)
+    expect(scene.present).toBe(true)
+    expect(roomPicture(scene).back).not.toBe(roomPicture({ ...scene, present: false }).back)
+    expect(touchSpots(scene).map((spot) => spot.press)).toContain('room-thing:present')
+    expect(detailLines(data, 'present')).toEqual(["2 Mystery boxes your friends sent you. Mom keeps them safe till Trainer Lv. 5, when your Bag comes to hold what's inside."])
+    expect(roomText(data)).toContain('🎁 Mom keeps 2 Mystery boxes from friends for you.')
+    store.set('heldBoxes', [{}])
+    expect(detailLines(await roomData($), 'present')).toEqual(["A Mystery box a friend sent you. Mom keeps it safe till Trainer Lv. 5, when your Bag comes to hold what's inside."])
+    store.set('heldBoxes', [])
+    const none = await roomData($)
+    expect(roomScene(none).present).toBe(false)
+    expect(detailLines(none, 'present')).toEqual([])
+    expect(roomText(none)).not.toContain('🎁')
+  })
+})
+
+test('a box another session leaves with Mom, or she hands over, draws the Friends and Room tabs again', async () => {
+  const { $, store } = fakeSession()
+  await withS({ ...ROOM_S, trainerLevel: 3, showAll: false, openTabs: new Set(['room', 'friends']), tabsDirty: new Set(), tabDraws: new Map() }, async () => {
+    await refreshTabs($)
+    S.tabsDirty.clear()
+    store.set('heldBoxes', [{}])
+    await refreshTabs($)
+    expect(S.tabsDirty.has('room')).toBe(true)
+    expect(S.tabsDirty.has('friends')).toBe(true)
+    S.tabsDirty.clear()
+    store.set('heldBoxes', [])
+    await refreshTabs($)
+    expect(S.tabsDirty.has('room')).toBe(true)
+    expect(S.tabsDirty.has('friends')).toBe(true)
+  })
+})
+
+test("the box Mom keeps stands clear of the bed and of every happening's things on the floor, a pixel between at least", () => {
+  const decor = roomShows(roomDecor(FACTS), { favorite: null })
+  const meets = ([ax, ay, aw, ah]: number[], [bx, by, bw, bh]: number[]) => ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah
+  const around = ([x, y, w, h]: number[]) => [x - 1, y - 1, w + 2, h + 2]
+  for (const event of Object.keys(EVENT_PROPS)) {
+    const spots = roomSpots({ ...SCENE, decor, event, present: true })
+    const present = spots.find((spot) => spot.thing === 'present').box
+    expect(present[0] + present[2]).toBeLessThanOrEqual(ROOM_SIZE[0])
+    for (const spot of spots.filter((one) => one.thing === 'event' || one.thing === 'bed')) expect(meets(around(present), spot.box)).toBe(false)
+  }
 })
 
 test("the new things take clicks: your journey's things, the Egg, a friend's partner, and the door", () => {

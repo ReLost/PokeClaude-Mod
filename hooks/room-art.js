@@ -165,6 +165,9 @@ export const ITEM_PROPS = {
   oval: { at: [36, 59], rows: OVAL },
 }
 const itemStamps = (items, rod) => (items ?? []).filter((key) => ITEM_PROPS[key]).map((key) => stamp(...ITEM_PROPS[key].at, ITEM_PROPS[key].rows, { ...INKS, z: RODS_INK[rod] ?? RODS_INK['Old Rod'] }))
+// A Mystery box from a friend that Mom keeps, wrapped on the floor by the bed till the Bag opens
+const PRESENT = ['..Y.Y..', '...Y...', 'QQQYQQQ', 'QQQYQQQ', 'YYYYYYY', 'QQQYQQQ', 'qqqYqqq']
+const PRESENT_AT = [146, 78]
 // Your Egg in a nest under the desk, a little shake while it's ready to hatch, on the weather's steps
 const NEST = ['.ss.', 'ssss']
 const EGG = ['.xx.', 'xoxx', 'xxox', '.xx.']
@@ -248,6 +251,7 @@ function backStamps(scene) {
     ...curtainStamps(scene.curtains),
     ...(scene.quiet ? [stamp(...SIGN_AT, SIGN, INKS)] : []),
     ...itemStamps(scene.items, scene.rod),
+    ...(scene.present ? [stamp(...PRESENT_AT, PRESENT, INKS)] : []),
     ...(decor.plant && scene.bush ? bushStamps(scene.bush) : []),
     ...spineStamps(scene.books ?? []),
     stamp(...DEX_CASE_AT, DEX_CASE, INKS),
@@ -348,6 +352,7 @@ export function roomSpots(scene) {
     ...(trainer?.at === 'bed' ? box('trainer', [PILLOW[0], PILLOW[1], 12, HEAD_ROWS]) : trainer ? box('trainer', [ROOM_SPOTS[trainer.at][0], ROOM_SPOTS[trainer.at][1] - BIG_TRAINER_SIZE[1], ...BIG_TRAINER_SIZE]) : []),
     ...eventSpots(scene.event).flatMap((at) => box('event', at)),
     ...(scene.egg ? box('egg', [...EGG_AT, NEST[0].length, EGG.length + NEST.length]) : []),
+    ...(scene.present ? box('present', [...PRESENT_AT, PRESENT[0].length, PRESENT.length]) : []),
     ...(scene.items ?? []).filter((key) => ITEM_PROPS[key]).flatMap((key) => box('keyitems', [...ITEM_PROPS[key].at, ITEM_PROPS[key].rows[0].length, ITEM_PROPS[key].rows.length])),
     ...(any(trophies.fossils) ? box('fossils', [131, 3, 14, 3]) : []),
     ...(trophies.champion ? box('league', [SHELF_AT[0] + 1, SHELF_AT[1] - CUP.length, CUP[0].length, CUP.length]) : []),
@@ -384,7 +389,7 @@ const LOOKS_EVERY = 24
 const backs = new Map()
 const fronts = new Map()
 export function roomPicture(scene) {
-  const backKey = JSON.stringify([scene.sky, scene.decor, scene.trophies, scene.bush, scene.books, scene.tv, scene.event, scene.curtains, scene.quiet, scene.items, scene.rod])
+  const backKey = JSON.stringify([scene.sky, scene.decor, scene.trophies, scene.bush, scene.books, scene.tv, scene.event, scene.curtains, scene.quiet, scene.items, scene.rod, scene.present])
   const frontKey = JSON.stringify([scene.frame % LOOKS_EVERY, scene.sky, scene.asleep, scene.trainer, scene.mon, scene.mom, scene.snack, scene.resting, scene.decor?.bedding, scene.rain, scene.season, scene.curtains, scene.egg, scene.guest])
   return { back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)), front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)), light: roomLight(scene) }
 }

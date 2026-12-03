@@ -482,7 +482,7 @@ export function careColumn(elements) {
 export function touchSpots({ Client }, onBand = false) {
   return (name, left, right) => {
     if (clientsDown()) return null
-    const card = onBand ? [] : monCard(name)
+    const card = onBand ? [] : monCard(name, null, { final: false })
     return Client({ key: clientKey('touch-' + name), module: '../touch-client.js', width: '100%', height: '100%', props: { spots: [{ press: 'pet-' + name, left, right, card }] } })
   }
 }

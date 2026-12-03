@@ -6,6 +6,12 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.95.5',
+    items: [
+      "Mom's boxes in view: the Mystery boxes Mom keeps for you till your Bag opens sit wrapped by your bed and are counted in the Friends tab and /pokemon room, her reply says when a note came with one, and the pointer's card over a fully evolved mon is narrower.",
+    ],
+  },
+  {
     version: '0.95.4',
     items: [
       "Friends made easier: the Friends tab takes anything a friend sends you in one field, their code or a Mystery box, a thank-you, or a cheer, and a Mystery box opens from Trainer Lv. 3, Mom keeping it safe until your Bag opens.",

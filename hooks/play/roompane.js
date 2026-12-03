@@ -1,8 +1,8 @@
 // Your room in Pallet Town, a tab of its own from the start, set aside in Cozy mode: the room drawn with you
 // in it, by the TV, by the PC as Claude works, or asleep in bed from midnight till six, your mon on
-// show on the rug or asleep on the bed, now and then Mom in the doorway with a word, and your
-// trophies; under it the decorations earned and those nearest, what's on TV today, and on your PC
-// Professor Oak's study of your week. In a terminal, the same in words.
+// show on the rug or asleep on the bed, now and then Mom in the doorway with a word, the boxes from
+// friends she keeps, and your trophies; under it the decorations earned and those nearest, what's
+// on TV today, and on your PC Professor Oak's study of your week. In a terminal, the same in words.
 
 import { TICK_MS } from '../constants.js'
 import { dayKey, tallyFor } from '../journal.js'
@@ -31,12 +31,13 @@ import { clientsDown } from '../clients.js'
 import { cozyAside } from '../modes.js'
 import { claimedAsRead } from './saving.js'
 import { oakTells } from './guide.js'
+import { boxesKept, keptWords } from './gifting.js'
 import { ROUTES } from '../routes.js'
 import { roomPicture, roomSpots } from '../room-art.js'
 import { asleepAt, ROOM_SIZE, SLEEP_HOURS } from '../rooms.js'
 import { SPRITES } from '../frames.js'
 import { S } from '../state.js'
-import { isOpen, shutReply } from '../trainerlevel.js'
+import { isOpen, opensAt, shutReply } from '../trainerlevel.js'
 import { isHot, isRaining, skyOf } from '../weather.js'
 import { hasKey, hasMasterBall, KEY_ITEMS, MASTER_BALL } from '../keyitems.js'
 import { rodNow } from '../fishing.js'
@@ -162,6 +163,7 @@ const THINGS = {
   keyitems: { title: '🎒 From your journey' },
   egg: { title: '🥚 Your Egg' },
   guest: { title: '👋 A friend\'s partner' },
+  present: { title: '🎁 From your friends' },
 }
 const eventWords = () => {
   const event = activeEvent(S.nowMs)
@@ -220,6 +222,7 @@ export function roomScene(data) {
     items: itemsNow(),
     rod: rodNow().name,
     egg: S.egg ? { ready: S.egg.steps >= S.egg.total } : null,
+    present: data.held > 0,
     guest: !data.quiet && guestNow() ? { name: S.visitor.mon, variant: S.visitor.variant === 'shiny' ? 'shiny' : 'default' } : null,
     curtains: data.curtains,
     quiet: data.quiet,
@@ -271,6 +274,7 @@ export async function roomData($) {
     caught: DEX.filter((key) => isCaught(dex[key])).length,
     bush: bushOf(await $.store.get('garden')),
     snackDay: await $.store.get('roomSnack'),
+    held: await boxesKept($),
     // The trophy case's lines, read only for the League's and the Battle Tower's sections
     cased: S.roomDetail === 'league' || S.roomDetail === 'tower' ? trophyLines(await savedOf($, CASE_KEYS)) : [],
   }
@@ -468,6 +472,7 @@ export function detailLines(data, thing) {
   if (thing === 'door') return [t(data.quiet ? 'Do not disturb: Mom and visitors stay away, and your mon stays on the rug. A click takes the sign down.' : 'A click hangs a sign: do not disturb. Mom and visitors stay away, and your mon stays on the rug.')]
   if (thing === 'keyitems') return itemsNow().map((key) => '· ' + itemLine(key))
   if (thing === 'egg') return S.egg ? [S.egg.steps >= S.egg.total ? t('Ready to hatch!') : t('{n}% of the way to hatching.', { n: Math.floor((100 * S.egg.steps) / S.egg.total) })] : []
+  if (thing === 'present') return data.held > 0 ? [t(data.held === 1 ? "A Mystery box a friend sent you. Mom keeps it safe till Trainer Lv. {level}, when your Bag comes to hold what's inside." : "{n} Mystery boxes your friends sent you. Mom keeps them safe till Trainer Lv. {level}, when your Bag comes to hold what's inside.", { n: data.held, level: opensAt('bag') })] : []
   if (thing === 'guest') return guestNow() ? [t("{friend}'s {mon} came to say hi!", { friend: S.visitor.name, mon: displayName(S.visitor.mon) })] : []
   if (thing === 'window') return [t(data.curtains ? 'The curtains are drawn. A click opens them.' : 'A click draws the curtains.'), t(SKY_WORDS[skyOf(S.nowMs)]), ...(isRaining() ? [t('Rain: several tool calls failed close together.')] : []), ...(isHot() ? [t('A heat wave: test run after test run passed.')] : [])]
   const sheets = data.decor.filter((one) => one.kind === 'bedding')
@@ -493,7 +498,7 @@ function detailSection(elements, data) {
   return [Box({ flexDirection: 'column', children: [title, ...badges, ...lines.map((line) => Text({ children: [line] }))] })]
 }
 
-// The tab in a terminal: the decorations earned and nearest, the TV, and your week
+// The tab in a terminal: the decorations earned and nearest, the boxes Mom keeps, the TV, and your week
 export function roomText(data) {
   const earned = earnedLine(data)
   return [
@@ -501,6 +506,7 @@ export function roomText(data) {
     titleOf(data),
     earned || t('None yet: they come as you play.'),
     ...nextDecor(data.decor, NEXT_SHOWN).map(nextLine),
+    ...(data.held > 0 ? ['🎁 ' + keptWords(data.held)] : []),
     '📺 ' + tvLine(data),
     ...data.work,
   ].join('\n')

@@ -1,6 +1,8 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
+  "Mom's boxes in view: the Mystery boxes Mom keeps for you till your Bag opens sit wrapped by your bed and are counted in the Friends tab and /pokemon room, her reply says when a note came with one, and the pointer's card over a fully evolved mon is narrower.":
+    'Prezenty u Mamy na widoku: tajemnicze prezenty, które Mama przechowuje, aż dostaniesz Plecak, leżą zapakowane przy Twoim łóżku i są policzone w zakładce Znajomi i w /pokemon room, jej odpowiedź wspomina o dołączonym liściku, a dymek nad w pełni wyewoluowanym monem jest węższy.',
   "Friends made easier: the Friends tab takes anything a friend sends you in one field, their code or a Mystery box, a thank-you, or a cheer, and a Mystery box opens from Trainer Lv. 3, Mom keeping it safe until your Bag opens.":
     'Łatwiej ze znajomymi: zakładka Znajomi przyjmuje wszystko, co przysłał Ci znajomy, w jednym polu, jego kod albo tajemniczy prezent, podziękowanie czy doping, a tajemniczy prezent odbierzesz już od poziomu trenera 3, bo Mama przechowa go, aż dostaniesz Plecak.',
   "Smoother everyday play: ⭐ Make Card partner on a mon's card in the Box picks who your Trainer Card shows, Nuzlocke asks before it takes the mons fainted already, the Trainer section of Settings keeps your level in view while folded, a plain wild mon walking in is a small toast, What's new has a button listing every update, the Box and the Pokédex label their rows of choices, Porygon comes once a day at most, and with no other session open the mod reads the save less often.":

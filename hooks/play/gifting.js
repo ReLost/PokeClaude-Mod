@@ -132,8 +132,14 @@ async function redeem($, typed) {
 const heldOf = (saved) => (Array.isArray(saved) ? saved.filter((box) => box && typeof box === 'object') : [])
 async function holdBox($, note) {
   await $.store.set('heldBoxes', [...heldOf(await $.store.get('heldBoxes')), note ? { note } : {}])
-  return t("A Mystery box came for you! Mom takes it in for now and keeps it safe till Trainer Lv. {level}, when your Bag comes to hold what's inside.", { level: opensAt('bag') })
+  return t("A Mystery box came for you! Mom takes it in for now and keeps it safe till Trainer Lv. {level}, when your Bag comes to hold what's inside.", { level: opensAt('bag') }) + (note ? t(' A note came with it: you read it as you open the box.') : '')
 }
+// How many boxes Mom keeps for you now, none once the Bag is open, as she hands them over then
+export async function boxesKept($) {
+  return isOpen('bag') ? 0 : heldOf(await $.store.get('heldBoxes')).length
+}
+// Her word on the n boxes she keeps
+export const keptWords = (n) => t(n === 1 ? 'Mom keeps a Mystery box from a friend for you.' : 'Mom keeps {n} Mystery boxes from friends for you.', { n })
 
 // The boxes Mom kept, wrapped for you once the Bag is open, outside Cozy mode, which sets presents
 // aside, and her word on them. Of two sessions at once, one hands them over: the claim is taken

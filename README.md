@@ -161,7 +161,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🍪 Once a day Mom brings up cookies, and your mon eats a little.
 - 📚 A Pokédex bookcase, a book for every 4 kinds caught in its type's color, and the berry bush grows as your garden does.
 - 🛏️ Bedding in a type's colors once half its kinds are caught, to pick in Set up your room.
-- 🚲 Your journey about the room: the Bicycle, your rod, the S.S. Ticket, the Safari Pass, the Secret Key, the Silph Scope, the Legend Radar, a Master Ball, the Oval Charm; your Egg in a nest under the desk; a friend's partner visiting you comes up too.
+- 🚲 Your journey about the room: the Bicycle, your rod, the S.S. Ticket, the Safari Pass, the Secret Key, the Silph Scope, the Legend Radar, a Master Ball, the Oval Charm; your Egg in a nest under the desk; a Mystery box from a friend that Mom keeps for you, wrapped by the bed; a friend's partner visiting you comes up too.
 - 🌧️ Rain and snow fall in the window, and the low sun's rays cross the floor at dawn and dusk. A click on the window draws the curtains; on the door, a do not disturb sign keeps Mom and visitors away. 📷 saves a photo of the room.
 - 🎄 The calendar comes in: a tree in winter, pumpkins at Halloween, a cake on your birthday, fireworks at New Year, and more; snow, blossoms, and leaves in the window by the season.
 - 🖥️ On your PC, Professor Oak's study of your week: your time and turns this week and last, the hour you work most, your tools, your streak, and a word from him. `/pokemon room` tells it all in words.

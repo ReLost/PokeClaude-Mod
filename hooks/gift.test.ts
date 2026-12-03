@@ -137,7 +137,7 @@ test("a friend's box opened before the Bag waits with Mom, its note kept, and co
   const toasts = toastsOf(hooks)
   const { clock } = await startedWith($, hooks, saved, LATE)
   await clock.advance(100)
-  expect(await run($, 'redeem ' + withNote(codeOn(at(3, 8)), 'Misty: Hi!'))).toBe("🎁 A Mystery box came for you! Mom takes it in for now and keeps it safe till Trainer Lv. 5, when your Bag comes to hold what's inside.")
+  expect(await run($, 'redeem ' + withNote(codeOn(at(3, 8)), 'Misty: Hi!'))).toBe("🎁 A Mystery box came for you! Mom takes it in for now and keeps it safe till Trainer Lv. 5, when your Bag comes to hold what's inside. A note came with it: you read it as you open the box.")
   expect(saved.presents ?? []).toEqual([])
   expect(saved.heldBoxes).toEqual([{ note: 'Misty: Hi!' }])
   // Making one to send still waits for the Bag
@@ -157,7 +157,7 @@ test('a box Mom keeps waits through Cozy mode, which sets presents aside, and co
   const saved: Record<string, any> = { events: false, journal: [], trainerId: 99, trainerLevel: 3, wildCaught: 1, showAll: false, mode: 'free', mon: 'pidgey', stats }
   const { clock } = await startedWith($, hooks, saved, LATE)
   await clock.advance(100)
-  await run($, 'redeem ' + codeOn(at(3, 8)))
+  expect(await run($, 'redeem ' + codeOn(at(3, 8)))).not.toContain('note')
   expect(saved.heldBoxes).toEqual([{}])
   await run($, 'mode cozy')
   saved.trainerLevel = 5

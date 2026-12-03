@@ -105,14 +105,16 @@ const eggText = () => eggWords(S.egg, S.hatching)
 const eggLine = () => t('Egg: {words}', { words: eggText() })
 
 // The card the desktop shows while the pointer is over a mon, like ["Pikachu, Lv. 12",
-// "377 XP to Lv. 13", "Can become Raichu with a Thunder Stone", "Friendship 82/255, wary of you"]
-export function monCard(name, bag = null) {
+// "377 XP to Lv. 13", "Can become Raichu with a Thunder Stone", "Friendship 82/255, wary of you"];
+// with final false, a mon fully evolved has no evolution line, as the pointer's card keeps narrow
+export function monCard(name, bag = null, { final = true } = {}) {
   const level = levelOf(name)
   const next = level < MAX_LEVEL ? t('{xp} XP to Lv. {level}', { xp: xpAt(level + 1) - xpOf(name), level: level + 1 }) : t('Top level')
   // The Egg's row says how it's doing, so the card does only while the Egg sits in the scene
   const own = name === S.mon ? [S.egg && !S.eggInRow ? eggLine() : null, tirednessLine(CARD_CONTEXT_STEP), restedLine(), ...boostLines()].filter(Boolean) : []
   const traded = typeof S.stats[name]?.traded?.from === 'string' ? [t('Came in a trade from {from}', { from: S.stats[name].traded.from })] : []
-  return [fullNameOf(name) + ', Lv. ' + level, hpLine(name), next, evolutionLine(name, bag), friendshipLine(name), ...traded, ...own]
+  const evolution = final || evolutionsOf(name).length > 0 ? [evolutionLine(name, bag)] : []
+  return [fullNameOf(name) + ', Lv. ' + level, hpLine(name), next, ...evolution, friendshipLine(name), ...traded, ...own]
 }
 
 // A mon's card cut to who it is: its name and level, and its friendship, as the Ranch shows it

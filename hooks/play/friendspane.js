@@ -7,17 +7,17 @@ import { friendKey, rankOf, statsWords } from '../friends.js'
 import { clientsDown } from '../clients.js'
 import { displayName } from '../names.js'
 import { buttonsClient, fieldClient, FRAME_GREY } from './buttons.js'
-import { NOTE_WORDS } from './gifting.js'
+import { keptWords, NOTE_WORDS } from './gifting.js'
 import { sectionBreak } from './panes.js'
 import { t } from '../i18n.js'
 import { opensAt } from '../trainerlevel.js'
 
 
-// data: { code, friends, bonds, giftOpen, gift: { code, note } or null, thanks, noteTyped, asking }:
-// bonds the points by trainer number, thanks whether a box was opened today to thank for,
+// data: { code, friends, bonds, giftOpen, held, gift: { code, note } or null, thanks, noteTyped, asking }:
+// bonds the points by trainer number, held the boxes Mom keeps, thanks whether a box was opened today to thank for,
 // noteTyped the characters typed in the note's field, and asking the key of the friend whose ✕
 // waits for a yes
-export function friendsScreen(elements, { code, friends, bonds, giftOpen, gift, thanks, noteTyped, asking, columns }) {
+export function friendsScreen(elements, { code, friends, bonds, giftOpen, held, gift, thanks, noteTyped, asking, columns }) {
   const { Box, Text } = elements
   // A friend's partner and name, how far along they are, and your bond, from a code with their
   // trainer number, which a cheer needs too
@@ -61,8 +61,9 @@ export function friendsScreen(elements, { code, friends, bonds, giftOpen, gift, 
   const tooLong = noteTyped > NOTE_WORDS
   // A box opened today, a thank-you to send back for it, Mom keeping the box or not
   const thanksButton = thanks ? [buttonsClient(elements, 'gift-thanks', [{ key: 'gift-thanks', label: t("💌 Copy a thank-you for today's box"), frame: FRAME_GREY }])] : []
+  const kept = held > 0 ? [Text({ children: ['🎁 ' + keptWords(held)] })] : []
   const giftPart = !giftOpen
-    ? [sectionBreak(elements, t('🎁 MYSTERY GIFT'), columns), Text({ dimColor: true, children: [t('Making Mystery boxes for friends opens with the Bag, at Trainer Lv. {level}. You can take one a friend sends you already: Mom keeps it till then.', { level: opensAt('bag') })] }), ...thanksButton]
+    ? [sectionBreak(elements, t('🎁 MYSTERY GIFT'), columns), Text({ dimColor: true, children: [t('Making Mystery boxes for friends opens with the Bag, at Trainer Lv. {level}. You can take one a friend sends you already: Mom keeps it till then.', { level: opensAt('bag') })] }), ...kept, ...thanksButton]
     : [
         sectionBreak(elements, t('🎁 MYSTERY GIFT'), columns),
         gift

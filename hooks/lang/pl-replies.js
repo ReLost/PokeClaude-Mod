@@ -371,6 +371,7 @@ export const PL_REPLIES = {
   "That's a trade code: /pokemon trade import <code> brings the mon in.": 'To kod wymiany: /pokemon trade import <code> sprowadzi mona.',
   "A Mystery box came for you! Mom takes it in for now and keeps it safe till Trainer Lv. {level}, when your Bag comes to hold what's inside.":
     'Przyszedł do Ciebie tajemniczy prezent! Na razie zaopiekuje się nim Mama i przechowa go do poziomu trenera {level}, kiedy dostaniesz Plecak na to, co jest w środku.',
+  ' A note came with it: you read it as you open the box.': ' Dołączony jest do niego liścik: przeczytasz go, gdy otworzysz prezent.',
   "Your Bag has come! Here's the Mystery box a friend sent you. I kept it safe till you had somewhere to put what's inside.":
     'Masz już Plecak! Oto tajemniczy prezent, który przysłał Ci znajomy. Przechowałam go, aż będziesz mieć gdzie schować to, co jest w środku.',
   "Your Bag has come! Here are the {n} Mystery boxes your friends sent you. I kept them safe till you had somewhere to put what's inside.": (v) =>

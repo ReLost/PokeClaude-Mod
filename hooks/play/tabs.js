@@ -39,6 +39,7 @@ import { daysLeft, releasedLevel, releasedOf } from './releasing.js'
 import { buttonsClient, fieldClient, withBusyLine, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, labIsNew, LAB_OPTION, radioButtons, rowLines } from './buttons.js'
 import { seeOptions } from './newoptions.js'
 import { friendsScreen } from './friendspane.js'
+import { boxesKept } from './gifting.js'
 import { lookScreen } from './lookscreen.js'
 import { ownCode } from './friending.js'
 import { bondsOf, friendsOf } from '../friends.js'
@@ -643,7 +644,7 @@ export function registerTabs(on) {
     const made = await $.store.get('giftCode')
     const gift = made?.day === dayNumber(S.nowMs) && readCode(made.code) ? { code: made.code, note: typeof made.note === 'string' ? made.note : null } : null
     const thanks = Boolean(await thanksLine($))
-    const data = { code: await ownCode($), friends: friendsOf(await $.store.get('friends')), bonds: bondsOf(await $.store.get('bonds')), giftOpen: isOpen('bag'), gift, thanks, noteTyped: S.noteTyped }
+    const data = { code: await ownCode($), friends: friendsOf(await $.store.get('friends')), bonds: bondsOf(await $.store.get('bonds')), giftOpen: isOpen('bag'), held: await boxesKept($), gift, thanks, noteTyped: S.noteTyped }
     return holdTab(elements, e, friendsScreen(elements, { ...data, asking: S.friendAsk, columns: e.props.bodyColumns }))
   })
 
