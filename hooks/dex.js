@@ -1,4 +1,4 @@
-import { BABIES, BASE_FORM, evolutionsOf, laterForms, preEvolutionOf, startLevel } from './evolutions.js'
+import { BABIES, BASE_FORM, evolutionsOf, kantoEvolutionsOf, laterForms, preEvolutionOf, startLevel } from './evolutions.js'
 import { MON_TYPES } from './types.js'
 
 // The gen 1 Pokédex and how often each mon turns up in the wild. DEX lists the 151
@@ -23,9 +23,28 @@ export const DEX = [
   'mew',
 ]
 
+// Gen 2's Pokédex, numbered on from the 151 as the national one is. Kept in the save as the
+// mons come, shown with Johto.
+export const JOHTO_DEX = [
+  'chikorita', 'bayleef', 'meganium', 'cyndaquil', 'quilava', 'typhlosion', 'totodile', 'croconaw', 'feraligatr', 'sentret',
+  'furret', 'hoothoot', 'noctowl', 'ledyba', 'ledian', 'spinarak', 'ariados', 'crobat', 'chinchou', 'lanturn',
+  'pichu', 'cleffa', 'igglybuff', 'togepi', 'togetic', 'natu', 'xatu', 'mareep', 'flaaffy', 'ampharos',
+  'bellossom', 'marill', 'azumarill', 'sudowoodo', 'politoed', 'hoppip', 'skiploom', 'jumpluff', 'aipom', 'sunkern',
+  'sunflora', 'yanma', 'wooper', 'quagsire', 'espeon', 'umbreon', 'murkrow', 'slowking', 'misdreavus', 'unown',
+  'wobbuffet', 'girafarig', 'pineco', 'forretress', 'dunsparce', 'gligar', 'steelix', 'snubbull', 'granbull', 'qwilfish',
+  'scizor', 'shuckle', 'heracross', 'sneasel', 'teddiursa', 'ursaring', 'slugma', 'magcargo', 'swinub', 'piloswine',
+  'corsola', 'remoraid', 'octillery', 'delibird', 'mantine', 'skarmory', 'houndour', 'houndoom', 'kingdra', 'phanpy',
+  'donphan', 'porygon2', 'stantler', 'smeargle', 'tyrogue', 'hitmontop', 'smoochum', 'elekid', 'magby', 'miltank',
+  'blissey', 'raikou', 'entei', 'suicune', 'larvitar', 'pupitar', 'tyranitar', 'lugia', 'hooh', 'celebi',
+]
+// Gen 2's mons one can have before Johto: the babies an Egg holds and what Kanto's mons evolve into
+export const JOHTO_IN_KANTO = new Set([...BABIES, ...[...DEX, ...BABIES].flatMap(laterForms)].filter((key) => JOHTO_DEX.includes(key)))
+const NATIONAL_DEX = [...DEX, ...JOHTO_DEX]
+export const inNationalDex = (key) => NATIONAL_DEX.includes(key)
+
 export const dexKey = (mon) => BASE_FORM[mon] ?? mon
 
-export const dexNumber = (mon) => DEX.indexOf(dexKey(mon)) + 1
+export const dexNumber = (mon) => NATIONAL_DEX.indexOf(dexKey(mon)) + 1
 
 export const LEGENDARY = ['articuno', 'zapdos', 'moltres', 'mewtwo', 'mew']
 // The three legendary birds: the first round of Kanto, till every place is worked a day at, lets
@@ -76,7 +95,7 @@ export function tierOf(mon) {
     stage++
   }
   if (RARE.includes(base)) return 'rare'
-  if (stage === 0 && evolutionsOf(base).length === 0) return 'uncommon'
+  if (stage === 0 && kantoEvolutionsOf(base).length === 0) return 'uncommon'
   return STAGE_TIERS[stage]
 }
 
@@ -108,7 +127,7 @@ export const BUGS = DEX.filter((key) => MON_TYPES[key].includes('Bug'))
 // only given. A mon that never evolves, like Tauros, is met as ever.
 export const SPECIAL = [...LEGENDARY, 'snorlax', 'porygon', 'abra', 'dratini', 'omanyte', 'kabuto', 'aerodactyl', 'lapras', 'gyarados', 'ditto']
 const GIVEN_ONLY = ['hitmonlee', 'hitmonchan', 'jynx', 'mrmime', 'lickitung']
-export const WILD = DEX.filter((key) => !SPECIAL.includes(key) && !GIVEN_ONLY.includes(key) && (preEvolutionOf(key) === null || evolutionsOf(key).length > 0))
+export const WILD = DEX.filter((key) => !SPECIAL.includes(key) && !GIVEN_ONLY.includes(key) && (preEvolutionOf(key) === null || kantoEvolutionsOf(key).length > 0))
 
 // The last forms of the lines, as Raticate or Pidgeot, come in the wild once the whole map has
 // been gone round, in place of a mon of their line now and then: as often as FINAL_SHARES has it
@@ -139,7 +158,7 @@ export const WILD_FINALS = [...new Set(WILD.flatMap(finalsOf))]
 
 // The first form a middle one of three, like Ivysaur, waits on to be caught before it comes in
 // the wild, or null for any other mon
-export const waitsOn = (key) => (evolutionsOf(key).length > 0 ? preEvolutionOf(key) : null)
+export const waitsOn = (key) => (kantoEvolutionsOf(key).length > 0 ? preEvolutionOf(key) : null)
 export const comesWild = (key, dex) => !waitsOn(key) || isCaught(dex?.[waitsOn(key)])
 // The mons of pool that come in the wild with the Pokédex dex
 export const wildWith = (pool, dex) => pool.filter((key) => comesWild(key, dex))

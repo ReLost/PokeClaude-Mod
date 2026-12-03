@@ -11,7 +11,6 @@ import { dayKey } from '../journal.js'
 import { assignmentLine, assignmentNow, incubates, incubatorPerks, INCUBATOR_TURNS, OBSERVED, studiedOf, studyNote, takesIn, warmthNeeded, pickAssignment, pickSpecimen, SPECIMEN_DAYS, SPECIMEN_MS, workDaysKept } from '../labwork.js'
 import { nameOf } from '../records.js'
 import { researchFacts, researchFrom, researchOn, researchSaw } from '../research.js'
-import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { inBox, isFainted, isGone, isHealing } from '../status.js'
 import { bySurface } from '../surface.js'
@@ -19,7 +18,6 @@ import { isOpen } from '../trainerlevel.js'
 import { weightedPick } from '../weighted.js'
 import { t } from '../i18n.js'
 import { giveOrOwe } from './bag.js'
-import { loadCustom } from './fetching.js'
 import { madeEgg, savedEgg, savedWaiting, shinyDueSpent } from './hatching.js'
 import { LAB_PANE_ID, panesChanged, tabsChanged } from './panes.js'
 import { claimed, restoreSettled } from './saving.js'
@@ -180,11 +178,10 @@ const incubatorOf = (saved) => ({
   worked: Number.isFinite(saved?.worked) ? Math.max(0, saved.worked) : 0,
   empty: Number.isInteger(saved?.empty) ? Math.min(INCUBATOR_TURNS, Math.max(0, saved.empty)) : 0,
 })
-// As last saved by any session, a baby's sprite loaded first as for the Egg carried, so its Egg reads
-// as one; null while a saved Egg still can't be read, which nothing then writes over
+// As last saved by any session; null while a saved Egg still can't be read, which nothing then
+// writes over
 async function savedIncubator($) {
   const saved = await $.store.get('incubator')
-  if (typeof saved?.egg?.mon === 'string' && !MONS.includes(saved.egg.mon)) await loadCustom($)
   const incubator = incubatorOf(saved)
   return saved?.egg && !incubator.egg && typeof saved.egg.mon === 'string' ? null : incubator
 }

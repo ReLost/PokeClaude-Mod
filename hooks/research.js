@@ -10,7 +10,7 @@
 // places, where it was caught; and days, the day an event counted once a day last counted.
 
 import { DEX, dexKey, isCaught, shinyRolled, SPECIAL, WILD } from './dex.js'
-import { evolutionsOf } from './evolutions.js'
+import { kantoEvolutionsOf } from './evolutions.js'
 import { levelAt } from './levels.js'
 import { SIGNATURE_MOVES } from './moves.js'
 import { flies } from './ranch.js'
@@ -30,7 +30,7 @@ export const RESEARCHED_AT = 15
 export const researchOn = () => isOpen('research') && !S.cozy
 
 const wild = (key) => WILD.includes(key)
-const evolves = (key) => evolutionsOf(key).length > 0
+const evolves = (key) => kantoEvolutionsOf(key).length > 0
 const caughtEntry = (facts, key) => (isCaught(facts.dex?.[key]) ? facts.dex[key] : null)
 // The best of the box's records of a species, its level and its days together, the records gone
 // through once for the facts given

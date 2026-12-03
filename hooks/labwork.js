@@ -5,7 +5,7 @@
 
 import { caughtCountOf, DEX, dexKey, isCaught, LEGENDARY } from './dex.js'
 import { EGG_TURNS } from './egg.js'
-import { evolutionsOf, levelEvolutionOf } from './evolutions.js'
+import { evolutionsOf, itemsFor, levelEvolutionOf } from './evolutions.js'
 import { SPRITES } from './frames.js'
 import { GYMS } from './gyms.js'
 import { counted, dayKey } from './journal.js'
@@ -73,8 +73,8 @@ export function catchAdvice({ dex, place, names, bag, now }) {
     .filter(({ evolution, left }) => evolution && !ownsKind(evolution.into) && left > 0 && left <= LEVELS_NEAR)
     .slice(0, MONS_MOST)
   if (near.length > 0) lines.push('🧬 ' + near.map(({ name, evolution, left }) => displayName(name) + ' +' + left + ' → ' + displayName(evolution.into)).join(JOINED))
-  const stones = names.flatMap((name) => evolutionsOf(name).filter((e) => e.item && !ownsKind(e.into)).map((e) => ({ name, item: e.item }))).slice(0, MONS_MOST)
-  if (stones.length > 0) lines.push('💎 ' + stones.map(({ name, item }) => displayName(name) + ': ' + itemName(item) + (bag[item] > 0 ? ' ✓' : '')).join(JOINED))
+  const stones = names.flatMap((name) => evolutionsOf(name).filter((e) => e.item && !ownsKind(e.into)).map((e) => ({ name, items: itemsFor(e) }))).slice(0, MONS_MOST)
+  if (stones.length > 0) lines.push('💎 ' + stones.map(({ name, items }) => displayName(name) + ': ' + items.map(itemName).join(' + ') + (items.every((item) => bag[item] > 0) ? ' ✓' : '')).join(JOINED))
   return lines
 }
 

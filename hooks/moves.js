@@ -1,6 +1,8 @@
 // Movesets for /pokemon attack, and the animation each move plays.
 
-import { dexKey } from './dex.js'
+import { movesForTypes } from './custom.js'
+import { dexKey, JOHTO_DEX } from './dex.js'
+import { MON_TYPES } from './types.js'
 
 // Every move's animation: the effect it plays from hooks/effects/, and optionally a
 // color, a power (1 or 2, for moves that share an effect at two sizes), and a line
@@ -308,7 +310,31 @@ export const MOVES = {
   wigglytuff: ['Sing', 'Double Slap', 'Body Slam', 'Rest'],
   zapdos: ['Thunder', 'Drill Peck', 'Agility', 'Light Screen'],
   zubat: ['Leech Life', 'Supersonic', 'Wing Attack'],
+
+  // Gen 2's mons a Kanto mon evolves into or an Egg holds, of the moves above
+  bellossom: ['Petal Dance', 'Solar Beam', 'Sleep Powder', 'Mega Drain'],
+  blissey: ['Soft-Boiled', 'Sing', 'Egg Bomb', 'Double Slap'],
+  cleffa: ['Pound', 'Sing'],
+  crobat: ['Wing Attack', 'Leech Life', 'Bite', 'Confuse Ray'],
+  elekid: ['Quick Attack', 'Thunder Punch', 'Light Screen', 'Swift'],
+  espeon: ['Psychic', 'Confusion', 'Quick Attack', 'Swift'],
+  igglybuff: ['Sing', 'Pound', 'Defense Curl'],
+  kingdra: ['Hydro Pump', 'Outrage', 'Smokescreen', 'Agility'],
+  magby: ['Ember', 'Smog', 'Fire Punch', 'Smokescreen'],
+  pichu: ['Thunder Shock', 'Growl', 'Thunder Wave'],
+  politoed: ['Hypnosis', 'Surf', 'Body Slam', 'Double Slap'],
+  porygon2: ['Tri Attack', 'Psybeam', 'Recover', 'Agility'],
+  scizor: ['Slash', 'Quick Attack', 'Agility', 'Double Team'],
+  slowking: ['Psychic', 'Surf', 'Headbutt', 'Amnesia'],
+  smoochum: ['Pound', 'Lick', 'Confusion', 'Sing'],
+  steelix: ['Slam', 'Earthquake', 'Bind', 'Harden'],
+  togepi: ['Pound', 'Growl', 'Swift'],
+  togetic: ['Swift', 'Fly', 'Pound', 'Growl'],
+  tyrogue: ['Tackle'],
+  umbreon: ['Bite', 'Confuse Ray', 'Quick Attack', 'Screech'],
 }
+// The rest of gen 2, met in Johto, moves picked by their types as a fetched mon's are
+for (const key of JOHTO_DEX) MOVES[key] ??= movesForTypes(MON_TYPES[key].map((type) => type.toLowerCase()))
 
 // A mon's moves, each with its effect and options filled in
 export function movesOf(mon) {
@@ -472,6 +498,27 @@ export const SIGNATURE_MOVES = {
   wigglytuff: 'Sing',
   zapdos: 'Thunder',
   zubat: 'Supersonic',
+
+  bellossom: 'Petal Dance',
+  blissey: 'Soft-Boiled',
+  cleffa: 'Sing',
+  crobat: 'Wing Attack',
+  elekid: 'Thunder Punch',
+  espeon: 'Psychic',
+  igglybuff: 'Sing',
+  kingdra: 'Hydro Pump',
+  magby: 'Ember',
+  pichu: 'Thunder Shock',
+  politoed: 'Hypnosis',
+  porygon2: 'Tri Attack',
+  scizor: 'Slash',
+  slowking: 'Psychic',
+  smoochum: 'Confusion',
+  steelix: 'Slam',
+  togepi: 'Pound',
+  togetic: 'Swift',
+  tyrogue: 'Tackle',
+  umbreon: 'Bite',
 }
 
 // A mon's signature move with its effect and options, or its first move for one with none named

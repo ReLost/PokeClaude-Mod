@@ -47,7 +47,7 @@ The details behind the [README](../README.md): what the mon reacts to, how it dr
 | A year from the first mon you met | Your journey's anniversary, once a year and by one session, the day kept under `journeyStart` (the earliest day you met a mon, written once): a buddy brings a cake, Professor Oak looks back at all of it (answered turns, kinds caught, badges, times in the Hall of Fame, legends caught, the Trainer level), the Journal notes it, and three Rare Candies go in the Bag, Cozy mode leaving them out. With debug on, `/pokemon anniversary journey` shows it | the daily anniversary check |
 | The session's context fills up | Past 60% it yawns now and then, eyes shut and a wavy line in its bubble, past 80% it walks and rests at half pace, and past 95% it dozes whenever Claude isn't working, saying once that /compact would refresh it. It's only how it looks: meters, sleep, and XP go on as ever. The context emptying, by a compact or a /clear, wakes it with a hop, refreshed (after a compact, once the next turn ends and the new size shows), and well rested it earns half again the XP for its next answered turns, 5, 10, or 15 as it was past 60%, 80%, or 95%, a 💤 with the turns left under its level, as a Lucky Egg's 🥚 and a Soothe Bell's 🔔 show theirs (those two paused in Cozy mode), each with a green ↑ by it to say it's a boost. The mon's card and `/pokemon stats` say how tired it is and how full the context is, like "Sleepy, context 77% full" (the card to the nearest 10%, like "~80%", so the desktop draws it again only now and then) | `$.session.usage()` every 5 s |
 | Two friendly buddies are out together | With both at a friendship of 150 or more, every 20 answered turns they spend together while no Egg is carried, the Day Care pair finds an Egg: the first of one of their families, shiny 1 time in 32, or 4 in 32 when one of them came in a trade from another trainer (the Masuda method; your own code doesn't count). A legendary never breeds. `/pokemon stats` says when the pair is getting along | `turn.complete`, the shared `daycareTurns` store key |
-| 40 turns are answered with no Egg carried | The mon finds an Egg, a gen 1 base form or a gen 2 baby you haven't caught (any once you've caught them all, never a legendary), shiny 1 time in 64. The babies, Pichu, Cleffa, Igglybuff, Togepi, Smoochum, Elekid, Magby, and Tyrogue, are uncommon entries of their own, drawn like Onix or Jynx here, in Professor Oak's gift, and in a Mystery box, and an Egg of Pikachu hatches a Pikachu; a baby comes only once its gen 2 sprite can be fetched, another uncommon mon whose sprite is here taking its place offline. An uncommon or rare Egg given while one is carried, Professor Oak's uncommon one as Eggs open at Trainer Lv. 4 or a present's, waits in line and starts as soon as the one carried hatches, rare ones first, then the oldest; the mon's own Egg and the Day Care's come only while none is carried, and never wait. It lies left of the mon's home and hatches after 300, 500, or 800 steps for a common, uncommon, or rare mon, a step for each tool call of yours that works. What's inside stays a secret until it hatches, so no step counts are ever shown. On the desktop it gets a row of its own under the buddies when the pane has room, with a bar and words on how close it is. The Egg is drawn big there: it sways, more often near the end, a crack runs down its shell a pixel at a time with its steps, it glows from inside close to hatching, and it hops with sparkles for each step, and a burst of shell and light as it hatches, after which the new mon shows in the row a moment. Without the room, or in the terminal, it lies in the scene beside the mon; on the desktop's band it stands small at the band's left end, and the mon just hatched stands there a moment after, its name under it. Either way the mon joins your box as a catch would, and `/pokemon stats` and the mon's card say how close the Egg is; how many more wait in line the Bag tells, its tab and `/pokemon bag`, the next starting as soon as the one carried hatches | `turn.complete`, `tool.call` (main agent only), the shared `egg` and `eggsWaiting` store keys |
+| 40 turns are answered with no Egg carried | The mon finds an Egg, a gen 1 base form or a gen 2 baby you haven't caught (any once you've caught them all, never a legendary), shiny 1 time in 64. The babies, Pichu, Cleffa, Igglybuff, Togepi, Smoochum, Elekid, Magby, and Tyrogue, are uncommon entries of their own, drawn like Onix or Jynx here, in Professor Oak's gift, and in a Mystery box, and an Egg of Pikachu hatches a Pikachu. An uncommon or rare Egg given while one is carried, Professor Oak's uncommon one as Eggs open at Trainer Lv. 4 or a present's, waits in line and starts as soon as the one carried hatches, rare ones first, then the oldest; the mon's own Egg and the Day Care's come only while none is carried, and never wait. It lies left of the mon's home and hatches after 300, 500, or 800 steps for a common, uncommon, or rare mon, a step for each tool call of yours that works. What's inside stays a secret until it hatches, so no step counts are ever shown. On the desktop it gets a row of its own under the buddies when the pane has room, with a bar and words on how close it is. The Egg is drawn big there: it sways, more often near the end, a crack runs down its shell a pixel at a time with its steps, it glows from inside close to hatching, and it hops with sparkles for each step, and a burst of shell and light as it hatches, after which the new mon shows in the row a moment. Without the room, or in the terminal, it lies in the scene beside the mon; on the desktop's band it stands small at the band's left end, and the mon just hatched stands there a moment after, its name under it. Either way the mon joins your box as a catch would, and `/pokemon stats` and the mon's card say how close the Egg is; how many more wait in line the Bag tells, its tab and `/pokemon bag`, the next starting as soon as the one carried hatches | `turn.complete`, `tool.call` (main agent only), the shared `egg` and `eggsWaiting` store keys |
 | A command fails | A third of the time, at most every 10 minutes, a wild Bug-type mon crawls out of it. While it stands in battle, each tool call that works hits it like a move, and each command that fails again heals it. Worn out, it's yours to catch | `tool.call` (Bash, main agent only) |
 | Claude works during a battle | Banks a move per tool call and answered turn, and fires one at the foe every 6 to 8 s | `tool.call` (any agent), `turn.complete` |
 | You're idle | Strolls to random spots, resting 3 to 8 s between walks. With wandering off, it walks home and bobs. Every 1 to 2 minutes it stands idle, it plays a 3-second flourish of one of its types: embers, rising bubbles, a drifting leaf, crackles, a Ghost fading to half, a shimmer ring, snowflakes, a popping bubble, a dust puff, a feather, buzzing dots, an aura, a heart or a note, or a quick punch-shake; never while it walks, eats, fights, sleeps, or evolves, nor with a buddy, a friend's partner, or your trainer over; Cozy mode and focus keep them | |
@@ -139,7 +139,7 @@ Run it again to switch back.
   - Each with its picture, level, HP bar, and what it's up to: free, working with the tool its subagent runs or its thinking (the line drawn again as the tool changes while the tab is open), a ☆ buddy beside the mon on show, fainted, at the Pokémon Center, and the agent types it comes out for.
   - Its buttons show a mon, heal it with the Bag's Potion, Super Potion, or Revive, and send the mon on show to the Center.
   - They also order and take out the picks, add the box's best, choose Auto or Picked, make a mon of Lv. 30 or more a ☆ Buddy or put one away, and tie a mon to an agent type from those met so far.
-- Each mon there tells how far it is from evolving (levels to go, friendship as X/220, or the stone or Link Cable and whether the Bag holds one), and its ⚔ opens its moves, the next TM its tool calls bring, and a button for each TM in the Bag it doesn't know yet.
+- Each mon there tells how far it is from evolving (levels to go, friendship as X/220, or the stone, the Link Cable, or the Link Cable and the item a trade has it hold, and whether the Bag holds them), and its ⚔ opens its moves, the next TM its tool calls bring, and a button for each TM in the Bag it doesn't know yet.
 - On the Indigo Plateau it says whether the team is ready.
 - The Box marks a pick ⚑, and a mon's card there has a Party button.
 - Cozy mode sets the Party tab aside.
@@ -210,7 +210,7 @@ Run it again to switch back.
 - Level, XP, and meters carry over.
 - With `/pokemon autoevolve` on, it evolves on its own once idle as it reaches the level.
 
-The 18 mons that evolve with a stone or a trade, like Pikachu, Eevee, and Kadabra, use
+The 23 mons that evolve with a stone or a trade, like Pikachu, Eevee, and Kadabra, use
 `/pokemon evolve`. Eevee needs a pick, like `/pokemon evolve jolteon`.
 
 </details>
@@ -570,7 +570,10 @@ desktop with the Catch and Attack buttons after them.
 
 All 151 gen 1 Pokémon are included, plus `pikachu_female` and `venusaur_female`. Names
 match the source folders, so use `mrmime`, `farfetchd`, `nidoran_female`, and
-`nidoran_male`.
+`nidoran_male`. Gen 2's 100 come too, in `hooks/frames-johto.js`, built from their GIFs
+(Unown as its A, and no female forms); till Johto opens, only the ones Kanto leads to show:
+the gen 2 evolutions of Kanto's mons and the babies an Egg holds. The rest stay out of
+`/pokemon list`, the guests, and Transform till then, unless `/pokemon new` asks for one.
 
 - Each terminal cell holds two pixels with `▀`/`▄` half blocks, and the mon paces inside a 40 column strip, a big mon's at full size as wide as it takes for your trainer to walk in beside it, up to 49 for the widest, where the band has the room.
 - The Desktop app has no cell grid to paint, so it draws the same pixels as an SVG, 4 px per pixel, with the level and meters beside it as text, each run of a color repeated down the rows sent as one rectangle.
@@ -1225,8 +1228,12 @@ List another mon's moves
 - Evolve with a stone or a trade.
 - Your box holds one mon of each kind, a mon that ran away counting since catching its kind brings it back, so a mon never evolves into a kind held already: its card says so, and no button or level starts it.
 - Also evolves a mon at its level with autoevolve off, and restarts an evolution you cancelled.
-- Golbat becomes Crobat and Chansey Blissey with a friendship of 220, and Eevee Espeon by day (6:00 to 18:00) or Umbreon by night; those gen 2 mons are fetched the first time one evolves, so that takes a connection.
-- A minute into each session the mod fetches ahead, one at a time, the gen 2 mons your box can still evolve into and, once Eggs come (not in Cozy mode), the babies an Egg can hold, while the store has room, so an evolution later needs no connection; offline, it stops at the first that fails and tries again next session
+- Golbat becomes Crobat and Chansey Blissey with a friendship of 220, and Eevee Espeon by day (6:00 to 18:00) or Umbreon by night.
+- As in Gold and Silver, Gloom becomes Bellossom with a Sun Stone, and a trade evolves Poliwhirl into Politoed and Slowpoke into Slowking holding a King's Rock, Onix into Steelix and Scyther into Scizor holding a Metal Coat, Seadra into Kingdra holding a Dragon Scale, and Porygon into Porygon2 holding an Up-Grade. `/pokemon evolve` spends the Link Cable and the item, and gives both back if the evolution stops.
+- The items are found at Celadon City (Sun Stone), Vermilion Harbor (Metal Coat), the Seafoam Islands (King's Rock), Cinnabar Mansion (Up-Grade), and Victory Road (Dragon Scale), and turn up as other items do, the Sun Stone wherever stones do and the rest wherever the Link Cable does.
+- In Cozy mode, which needs no items, these evolutions wait for 60 days of the journey, counted from `journeyStart`.
+- Kanto's own rules, which mons come wild, how rare each is, what research counts as evolving, and the fully evolved mon the Elite Four ask for, still go by gen 1's evolutions alone, so Onix, Scyther, and Porygon stay as they were.
+- Gen 2's mons are part of the mod, so no evolution or Egg waits for a download
 
 ### `/pokemon evolve <mon>`
 
@@ -1234,7 +1241,7 @@ Pick what Eevee becomes, like `/pokemon evolve jolteon`
 
 ### `/pokemon stop`
 
-Cancel an evolution
+Cancel an evolution. The items it took go back in the Bag, the item a mon that came in a trade holds too, as does trading or releasing that mon before it evolves, or its evolving another way. Evolved by hand meanwhile, it spends nothing more, and in Cozy mode it evolves even before Gold and Silver's evolutions come.
 
 ### `/pokemon revive`, `/pokemon revive <mon>`
 
@@ -1313,7 +1320,7 @@ Turn auto garden on or off (on by default, saved): the garden plants its empty p
 ### `/pokemon stones`
 
 - Turn the stone evolution button on or off (on by default, saved).
-- On the desktop a ✨ button naming the form, under the mon's meters, evolves the mon on show with a stone or the Link Cable once it has the item and reaches Lv. 30, or Lv. 40 for a family's third form, a baby counting for none; in Cozy mode it needs no item. /pokemon evolve and the Bag evolve at any level
+- On the desktop a ✨ button naming the form, under the mon's meters, evolves the mon on show with a stone, the Link Cable, or the Link Cable and the item a trade has it hold, once it has them and reaches Lv. 30, or Lv. 40 for a family's third form, a baby counting for none; in Cozy mode it needs no item. /pokemon evolve and the Bag evolve at any level
 
 ### `/pokemon bugs`
 
@@ -1334,7 +1341,7 @@ Toggle wild Bugs crawling out of failed commands (on by default, saved across se
 | 🍩 Fat Thursday | The Thursday 52 days before Easter | Slowpoke, Jigglypuff, Chansey, Exeggcute, and Rattata; every feed tosses a pączek that fills twice as much as a berry, the garden's berries kept for another day | Pączki and a chef's hat |
 | 💦 Dyngus Day | Easter Monday | Squirtle, Psyduck, Poliwag, Horsea, Staryu, and Goldeen; shiny Water types twice as often | A bucket, a puddle, water splashing across the scene, and a rain hat |
 | 🧸 Children's Day | Jun 1 | The first forms of the families that evolve; each step of an Egg counts twice; its present is always an Egg holding a gen 2 baby | A beach ball, a toy boat, balloons, and a paper hat |
-| 💻 Programmers' Day | The year's 256th day, Sep 13, or Sep 12 in a leap year | Porygon, Porygon2, and Porygon-Z, the later two fetched from gens 2 and 4, their shinies twice as often; zeros and ones falling down the sky all day; its present is a Link Cable or a Rare Candy | |
+| 💻 Programmers' Day | The year's 256th day, Sep 13, or Sep 12 in a leap year | Porygon, Porygon2, and Porygon-Z, the last fetched from gen 4, their shinies twice as often; zeros and ones falling down the sky all day; its present is a Link Cable or a Rare Candy | |
 | 🎂 Your birthday | As `/pokemon birthday` saves it | | A cake, balloons, and a party hat |
 
 - On a day two events share, one wins: New Year over Winter on Dec 31, and Valentine's Day, Pokémon Day, or April Fools over Fat Thursday or Dyngus Day, which skip that year.
@@ -1764,7 +1771,8 @@ Pick your party from your box, up to 5, saved across sessions, or let the box's 
 - In free mode, fetch a mon from any generation of the sprites in Credits (gen 1 to 5) and show it.
 - It's saved in the mod's store, so it stays through plugin updates and shows up in every session.
 - Moves come from its types, using gen 1 animations.
-- A mon takes 3 to 16 KB of the store, which holds 4 MiB at most, so it fetches no more once the save passes 3 MiB, leaving room for the mons evolutions, Eggs, and events fetch
+- A mon takes 3 to 16 KB of the store, which holds 4 MiB at most, so it fetches no more once the save passes 3 MiB, leaving room for the mons events fetch
+- A gen 2 mon kept back till Johto opens comes from the mod itself, with no download, its name kept in the store so every session shows it
 
 ### `/pokemon new random`, `/pokemon new gen<N>`
 
@@ -1957,7 +1965,6 @@ Send the wild mon away, or give up a gym battle
 - Hatch the Egg once its last step has left it ready.
 - It waits for you, however much more work is done, and on the desktop its row shows a 🥚 Hatch! button, or the scene does when the Egg has no row.
 - Once a save, the first day after you enter the Hall of Fame, Professor Elm of New Bark Town sends a mysterious Egg holding a Togepi (an uncommon Egg, waiting in line behind one carried), saved as sent under `elmEgg`; in Cozy mode, which sets Eggs aside, it comes 30 days after `journeyStart` and hatches as it comes, Togepi joining the box.
-- It waits for Togepi's picture, fetched from gen 2, so offline the next day or session looks again
 
 ### `/pokemon open`
 
@@ -2003,7 +2010,7 @@ Open the present an event brought. It waits wrapped in the event's colors, in a 
 - The mon joins your box with its XP, colors, nickname, and moves, at a friendship of 70, as a traded mon has in the games, and the Pokédex marks it caught; its card says who it came from.
 - XP past Lv. 100's is cut to it, and the nickname and the sender's name are cleaned as the mod's own are.
 - On the desktop the Box tab's Trades section has a field to paste a code in.
-- Kadabra, Machoke, Graveler, and Haunter go on show and evolve as they arrive.
+- Kadabra, Machoke, Graveler, and Haunter go on show and evolve as they arrive, and Poliwhirl, Slowpoke, Onix, Scyther, Seadra, and Porygon do too with the item they'd hold in the Bag, which the trade spends.
 - With no server a code can't be told from one made up; its check catches typos
 
 ### `/pokemon redeem <code>`
@@ -2017,7 +2024,7 @@ Open the present an event brought. It waits wrapped in the event's colors, in a 
 ### `/pokemon bag`
 
 - List your items, how many of each, and what each does.
-- Evolution stones (Fire, Water, Thunder, Leaf, Moon) and the Link Cable are spent on the evolutions that call for them, which `/pokemon evolve` won't start without one.
+- Evolution stones (Fire, Water, Thunder, Leaf, Moon, Sun), the Link Cable, and the items a trade has a mon hold (King's Rock, Metal Coat, Dragon Scale, Up-Grade) are spent on the evolutions that call for them, which `/pokemon evolve` won't start without them.
 - Rare Candy raises a mon a level at once, a Lucky Egg doubles the mon on show's XP for 20 turns, a Soothe Bell its friendship for 50, each added to the turns one used before has left, the turns left showing under its level as 🥚 20 and 🔔 50, and the Everstone, held, keeps a mon from evolving until you take it back.
 - Items turn up now and then from a catch (better from rarer mons), and always from a fixed Bug, a hatched Egg (better from a rarer one), and each Trainer Card unlock.
 - On the desktop it also opens the Bag tab, also behind 🎒 Bag along the top of the mon's pane: a tile for each item held, with its picture, name, and count, under its kind (Evolution, Medicine, Training, Key items), and along the top a choice of one showing all kinds or one.

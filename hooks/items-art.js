@@ -58,4 +58,24 @@ export const ITEM_ART = {
     rows: ['.....aa.............', '....abca............', '....abcca...........', '....abbcca..........', '....abbcccaddddd....', '....abbbcccceeed....', '....abbbcccccecd....', '...ddbbbbccceaad....', '.ddeebbbbcceeeeaa...', 'deeeebbbbceeeeeeeaa.', '.dccdebbbfeeeeeeeeea', '..adeeeeecgggggggggd', '...aeeeeccgggggggda.', '..aeeeeccccggggda...', '..deeecccccggca.....', '..ceeccccccccd......', '.aeeccccccgccd......', '.aecccddgggccd......', '.dddda.dgggcd.......', '........dggcd.......', '.........dgcd.......', '..........dd........'],
     colors: { a: 0x313131, b: 0xf7f7c5, c: 0xa5a53a, d: 0x4a4a00, e: 0xffffff, f: 0xdeefef, g: 0xe6e67b },
   },
+  'Sun Stone': {
+    rows: ['............aa........', '...........abba.......', '...aa.....abcda.......', '...abda.eeddefae......', '...acdeadbbbddbfaeaaa.', '...ebebbddcccbcfeadcca', '....ebbcdfffccfggefffa', '....abccfbbbdcccgdafa.', '...ebccfbbcccccdcbea..', '...agdfbbcbcccdcdda...', '...agdfbcbcdccdddea...', '..aefcfbcdddcdfddda...', '.abebdfdccdddefdfgea..', 'abcecgdfddddeffdggeba.', 'acddeffgffeeffffdfddba', '.aeaabfcffffffgeeecfda', '.....accgffdefeeaaaaa.', '......eefdgdefea......', '.....acdeeeeeeca......', '.....acdfaafccea......', '.....abda..adca.......', '......aa....aa........'],
+    colors: { a: 0x313131, b: 0xffefce, c: 0xffad73, d: 0xe6733a, e: 0x844a29, f: 0xc56329, g: 0xf7844a },
+  },
+  "King's Rock": {
+    rows: ['.........a...........', '........abc..........', '........adc..........', '.......abdc..........', '.......abdeacc.......', '..c....addecddcc.....', '.adc..abddecffddc....', '.cdfcabdgdeafffffac..', '.cdffabdgbdbaffffddc.', 'adfafaedbddecacafefdc', 'aeaeafabddeaa...affda', 'cebea.abddea..ac.afca', 'cebea.ebddea..cdcfcdc', 'cbddeabdddea.cdeecdec', 'cbddeabddgda.ageeeeec', 'cbeddddgdgeccdgeegeea', '.cdebdddbggggggegeeea', '.ccebdddggggedeeeecga', '...cgdbdggeeggeeec.a.', '...accgggeecadeeea...', '.....cgeegc.cdeca....', '......ccccc.ccc......'],
+    colors: { a: 0x4a3a19, b: 0xf7e67b, c: 0x313131, d: 0xe6d65a, e: 0xa59421, f: 0x847321, g: 0xc5b53a },
+  },
+  'Metal Coat': {
+    rows: ['....aaaaaaaaa....', '..aabbbbccbbcdd..', '.abbbbccbbbccbcd.', 'abbbccbbbccbbbccd', 'abccbbbccbbbccbbd', 'dcbbbccbbbccbbbbd', 'debccbbbccbbbbbfd', 'deffbbccbbbbbaafd', 'deffceeffafafaafd', '.dffceeffafafaad.', 'dbdfceeffafafadbd', 'debcdddddddddcbfd', 'deffbbcbbbbbcfafd', 'deffceeffafafaafd', 'deffceeffafafaafd', 'deffceeffafafaafd', 'afffceeffafafaaad', '.dffceeffafafaad.', '..dafffffffffdd..', '....dddddddda....'],
+    colors: { a: 0x526b6b, b: 0xffffff, c: 0xdeefef, d: 0x313131, e: 0xb5c5c5, f: 0x6b8484 },
+  },
+  'Dragon Scale': {
+    rows: ['............abbbba....', '.........aabccccddab..', '.......abeccfffdddddb.', '.....abeghccffffddddia', '....behgghccffffffffib', '...beghgghcccfffffffib', '..begghgghccccccccccib', '.aehgghgghccccccccccib', '.bghgghggggggggggggha.', 'aeghgghggggggggggghib.', 'beghgghhhhhhhhhhhhib..', 'beghggggggggggghiib...', 'beghggggggggghiiab....', 'beghhhhhhhhiiiab......', 'behiiiiiiiiabb........', 'bbbbbbbbbbb...........'],
+    colors: { a: 0x427b9c, b: 0x313131, c: 0xadefde, d: 0xf7f7ad, e: 0xadefff, f: 0xd6efbd, g: 0x9cdeff, h: 0x94d6ef, i: 0x6badce },
+  },
+  'Up-Grade': {
+    rows: ['.........aa.........', '.......abcdaa.......', '.....abcccefeaa.....', '...abccceffffffaa...', '.abcccccffafffebbaa.', 'acccccccbfffebbgddha', 'aiiccggjjbbbbkgddbba', 'aiiibjjjjjccccckbbba', 'aiiillljjjcccgggbbba', 'aiibllmmmkhlmmmmkbba', 'ainbmmgggglllmmmkhba', 'annnbgggggllllmbhhha', '.aannkkggglllbbhhaa.', '...aannkkkbbbhhaa...', '.....aannnhhhaa.....', '.......aanhaa.......', '.........aa.........'],
+    colors: { a: 0x313131, b: 0x63634a, c: 0xfff7de, d: 0xefefc5, e: 0xe69400, f: 0xffde00, g: 0xc5c5c5, h: 0xadad94, i: 0x84846b, j: 0xefffd6, k: 0x848484, l: 0xe6bdbd, m: 0xa5d6a5, n: 0xd6d6b5 },
+  },
 }

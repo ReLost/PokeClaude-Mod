@@ -17,7 +17,7 @@ import { fedOwed, startAttack } from './motion.js'
 import { BERRIES } from './art.js'
 import { mount, startedWith, textOf } from '../tests/desktop.ts'
 import { S } from './state.js'
-import { DEX, WILD } from './dex.js'
+import { DEX, JOHTO_IN_KANTO, WILD } from './dex.js'
 import { xpAt } from './levels.js'
 import { MOVES, movesOf, SIGNATURE_MOVES, signatureOf } from './moves.js'
 import { PL } from './lang/pl.js'
@@ -29,7 +29,6 @@ import { isEarned, nextToEarn, readOutfitFacts } from './play/outfits.js'
 import { choicesOpen, DEFAULT_LOOK, LOOK_PARTS, OUTFITS, trainerStamps } from './trainer-art.js'
 import { flushToasts } from './play/toasts.js'
 import { PAL_MOMENTS } from './ranchlife.js'
-import { SPRITES } from './frames.js'
 import { dexPaneProps } from './play/panes.js'
 import { dexPage, PAGE_BUDGET } from './pokedex.js'
 import { hasKey, keyItemsComing } from './keyitems.js'
@@ -74,9 +73,10 @@ const settled = () => new Promise((done) => setTimeout(done, 30))
 // The days the daily tasks of a saved entry last counted, so settling keeps their counts as they are
 const DAYS = { move: '2026-11-19', ranch: '2026-11-19', type: '2026-11-19', fav: '2026-11-19' }
 
-test('every species has a signature move, one of its own, and a mon of a form plays its kind\'s', () => {
-  expect(Object.keys(SIGNATURE_MOVES).sort()).toEqual([...DEX].sort())
-  for (const key of DEX) expect(MOVES[key].map((entry: any) => (typeof entry === 'string' ? entry : entry.name))).toContain(SIGNATURE_MOVES[key])
+test('every species one can have has a signature move, one of its own, and a mon of a form plays its kind\'s', () => {
+  // Gen 2's mons a Kanto mon evolves into or an Egg holds; the rest get theirs with Johto
+  expect(Object.keys(SIGNATURE_MOVES).sort()).toEqual([...DEX, ...JOHTO_IN_KANTO].sort())
+  for (const key of Object.keys(SIGNATURE_MOVES)) expect(MOVES[key].map((entry: any) => (typeof entry === 'string' ? entry : entry.name))).toContain(SIGNATURE_MOVES[key])
   // Not always the first of its moves, and with its options filled in
   expect(signatureOf('squirtle')).toMatchObject({ name: 'Water Gun', effect: 'watergun' })
   expect(movesOf('squirtle')[0].name).toBe('Tackle')
@@ -488,7 +488,7 @@ test('a restore under way, or landed since the research was read, has nothing wr
 
 test('/pokemon research tells a mon\'s tasks, or the research in short; one not seen, not known, or before the Pokédex opens, says so', async ($, on) => {
   const research = { pidgey: { n: { pet: 6 } }, rattata: DONE }
-  const { saved } = await startedWith($, on, { dex: { pidgey: { seen: 1, caught: 1 }, rattata: { seen: 1, caught: 1 } }, research, 'custom:pichu': { gen: 2, sprite: SPRITES.pikachu, moves: ['Thunder Shock'] } })
+  const { saved } = await startedWith($, on, { dex: { pidgey: { seen: 1, caught: 1 }, rattata: { seen: 1, caught: 1 } }, research })
   const text = await run($, 'research pidgey')
   expect(text.split('\n').slice(0, 2)).toEqual(['Pidgey', '🔬 Research Lv. 3 / 15  ▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱'])
   expect(text).toContain('💗 Times petted  ●○○  6 / 15')

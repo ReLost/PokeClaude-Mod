@@ -11,10 +11,10 @@ import { isOut } from '../crew.js'
 import { DEX, dexKey } from '../dex.js'
 import { evolutionsOf, startLevel } from '../evolutions.js'
 import { levelAt, MAX_LEVEL, xpAt } from '../levels.js'
-import { withItem } from '../items.js'
-import { changeBag } from './bag.js'
+import { bagOf } from '../items.js'
+import { putBack, takeItem } from './bag.js'
 import { displayName } from '../names.js'
-import { nameOf, ownsKind, RAN_AWAY_HELD, xpOf } from '../records.js'
+import { heldItems, nameOf, ownsKind, RAN_AWAY_HELD, xpOf } from '../records.js'
 import { S } from '../state.js'
 import { hasRunAway, inBox, isAway, isDead, isFainted, isGone, isHealing } from '../status.js'
 import { readTrade, tradeCode } from '../trade.js'
@@ -100,12 +100,13 @@ export function leaveBlock(name) {
   return null
 }
 
-// A mon traded away leaves the box for good, as read fresh: an Everstone it held back in the
-// bag, and it out of the party picked and the agent types; false when it was gone already
+// A mon traded away leaves the box for good, as read fresh: an Everstone it held and the item a
+// trade evolution it was owed took back in the bag, and it out of the party picked and the agent
+// types; false when it was gone already
 export async function leaveBox($, name, words) {
   const record = S.stats[name]
   if (!record || isGone(name)) return false
-  if (record.everstone) await changeBag($, (bag) => withItem(bag, 'Everstone'))
+  await putBack($, heldItems(record))
   delete S.stats[name]
   await saveRecords($, [name])
   await leaveParty($, name)
@@ -172,6 +173,12 @@ async function importMon($, words) {
   const from = trainerNameOf(traded.ot) || 'a trainer'
   const nickname = [...cleanNickname(traded.nickname ?? '')].slice(0, NICKNAME_MAX).join('').trim()
   const xp = Math.min(traded.xp, xpAt(MAX_LEVEL))
+  // The item a trade evolution has it hold is taken from the bag at once, kept on its record till
+  // the evolution plays, so /pokemon stop gives it back; one taken by another session meanwhile
+  // leaves it as it is
+  const found = tradeEvolutionOf(mon, bagOf(await $.store.get('bag')))
+  const held = owedEvolution(found) && found.item && !S.cozy ? found.item : null
+  const evolves = held && !(await takeItem($, held)) ? null : found
   S.stats[mon] = {
     xp,
     caught: true,
@@ -186,7 +193,8 @@ async function importMon($, words) {
     traded: { from, at: S.nowMs, trainer: traded.trainer },
     met: S.nowMs,
     // The evolution the trade brings, owed till it plays, should the mon be busy as it arrives
-    ...(owedEvolution(mon) ? { evolveOwed: owedEvolution(mon) } : {}),
+    ...(owedEvolution(evolves) ? { evolveOwed: owedEvolution(evolves) } : {}),
+    ...(held && evolves ? { evolveHeld: held } : {}),
   }
   await saveRecords($, [mon])
   // A new one of the kind starts its bonds over, whatever one traded or released before had
@@ -197,7 +205,6 @@ async function importMon($, words) {
   note($, 'trade', t('{name} came in a trade from {from}', { name: nameOf(mon), from: trainerNameOf(traded.ot) || t('a trainer') }), mon)
   panesChanged()
   const arrived = t('🔁 {name} arrived from {from}!', { name: nameOf(mon), from: trainerNameOf(traded.ot) || t('a trainer') })
-  const evolves = evolutionsOf(mon).find((e) => e.trade)
   if (!evolves) return { text: arrived + t(' It joined your box.') }
   if (ownsKind(evolves.into)) {
     const into = displayName(evolves.into)
@@ -212,8 +219,8 @@ async function importMon($, words) {
   return { text: arrived + ' ' + evolving.text + also }
 }
 
-// The evolution a mon coming in a trade takes, unless its evolved kind is owned already
-function owedEvolution(mon) {
-  const into = evolutionsOf(mon).find((e) => e.trade)?.into
-  return into && !ownsKind(into) ? into : null
-}
+// The evolution a mon coming in a trade takes: one with an item to hold only with the item in the
+// bag, or none needed in Cozy mode
+const tradeEvolutionOf = (mon, bag) => evolutionsOf(mon).find((e) => e.trade && (!e.item || S.cozy || bag[e.item] > 0)) ?? null
+// The mon it evolves into, unless its evolved kind is owned already
+const owedEvolution = (evolves) => (evolves && !ownsKind(evolves.into) ? evolves.into : null)

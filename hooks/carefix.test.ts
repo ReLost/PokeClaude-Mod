@@ -1,7 +1,6 @@
 import { test, expect, mock } from '../tests/kit.ts'
 import { clickSpot, run, working } from '../tests/helpers.ts'
 import { mount, startedWith as onDesktop, textOf } from '../tests/desktop.ts'
-import { SPRITES } from './frames.js'
 import { GARDEN_BERRIES } from './garden.js'
 import { kudosCode } from './kudos.js'
 import { xpAt } from './levels.js'
@@ -15,8 +14,6 @@ const NOON = new Date(2026, 10, 2, 12).getTime()
 const MIDNIGHT = new Date(2026, 10, 2, 23, 30).getTime()
 const HOUR = 60 * 60 * 1000
 const full = (at = NOON) => ({ food: { value: 100, at }, happiness: { value: 100, at } })
-// A mon beyond the bundled ones, as /pokemon new fetches it, drawn as another
-const fetched = (like: string) => ({ gen: 2, sprite: SPRITES[like], moves: ['Tackle', 'Bite'] })
 const GARDEN_TAB = { title: 'Garden', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} }
 
 // A session on the desktop at now, its store saved. Each read of the store is answered by
@@ -102,7 +99,6 @@ test("a mon in the box grown to its evolution's level owes the one of the time o
   const saved: Record<string, any> = {
     mon: 'haunter',
     bag: { 'Rare Candy': 2 },
-    'custom:tyrogue': fetched('machop'),
     stats: {
       haunter: { xp: xpAt(30), caught: true, ...full(MIDNIGHT) },
       tyrogue: { xp: xpAt(19), caught: true, parked: true },

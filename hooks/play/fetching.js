@@ -1,13 +1,10 @@
-// Sprites the mod doesn't ship: a gen 2 mon fetched once and kept, and the mons fetched
+// Sprites the mod doesn't ship: a mon an event brings, fetched once and kept, and the mons fetched
 // with /pokemon new in any session.
 
 import { CUSTOM_PREFIX, fetchMon, LATER_GENS } from '../custom.js'
-import { BABIES, laterForms } from '../evolutions.js'
 import { SPRITES } from '../frames.js'
-import { ownsKind } from '../records.js'
-import { addCustom } from '../sprites.js'
-import { S } from '../state.js'
-import { isOpen } from '../trainerlevel.js'
+import { JOHTO_SPRITES } from '../frames-johto.js'
+import { addCustom, listMon, MONS } from '../sprites.js'
 import { logOnce } from './errors.js'
 
 // $.http.fetch waits as long as the host does, so a fetch with no answer within
@@ -23,8 +20,8 @@ export function fetchWithin($, url, init) {
 }
 
 // The store holds 4 MiB of JSON at most and past it refuses every save, so /pokemon new
-// fetches only while the save is within NEW_LIMIT_CHARS, leaving the rest for the mons
-// evolutions, Eggs, and events fetch
+// fetches only while the save is within NEW_LIMIT_CHARS, leaving the rest for the mons events
+// fetch
 const NEW_LIMIT_CHARS = 3 * 1024 * 1024
 export async function roomToFetch($) {
   return (await storeSize($)) <= NEW_LIMIT_CHARS
@@ -46,10 +43,9 @@ export function keepable(entry) {
   return entry
 }
 
-// A mon past gen 1, one evolves into or an event brings, is fetched the first time it's needed, as
-// /pokemon new fetches one, and kept in the store. Answers whether its sprite is here. One
-// fetched ahead, quiet, logs no failure: offline is no fault there.
-export async function fetchedSprite($, name, quiet = false) {
+// A mon the mod doesn't ship that an event brings is fetched the first time it's needed, as
+// /pokemon new fetches one, and kept in the store. Answers whether its sprite is here.
+export async function fetchedSprite($, name) {
   if (SPRITES[name]) return true
   // Another session's fetch, kept in the store; a store that can't be read fetches anew
   const kept = await $.store.get(CUSTOM_PREFIX + name).catch(() => null)
@@ -63,39 +59,21 @@ export async function fetchedSprite($, name, quiet = false) {
     addCustom(name, entry)
     return true
   } catch (err) {
-    if (!quiet) logOnce($, err)
+    logOnce($, err)
     return false
   }
-}
-
-// A while into a session, the mons past gen 1 it may need are fetched ahead, so an evolution
-// or an Egg's baby needn't wait for a connection: one at a time, PREFETCH_GAP_MS apart, while
-// the store has room, measured once and each mon fetched added to it. The first that fails ends
-// it, as offline the next session tries again.
-export const PREFETCH_DELAY_MS = 60 * 1000
-const PREFETCH_GAP_MS = 10 * 1000
-export async function prefetchSprites($) {
-  let size = await storeSize($)
-  for (const mon of spritesAhead()) {
-    if (size > NEW_LIMIT_CHARS || !(await fetchedSprite($, mon, true))) return
-    size += await keptSize($, CUSTOM_PREFIX + mon)
-    await new Promise((resolve) => $.clock.after(PREFETCH_GAP_MS, resolve))
-  }
-}
-
-// What the mon on show and the box can still evolve into, then the babies an Egg can hold
-// while Eggs are found, those not here yet
-function spritesAhead() {
-  const mons = [S.mon, ...Object.keys(S.stats).filter(ownsKind)]
-  const babies = isOpen('eggs') && !S.cozy ? BABIES : []
-  return [...new Set([...mons.flatMap(laterForms), ...babies])].filter((mon) => !SPRITES[mon])
 }
 
 // Load the mons fetched with /pokemon new, in this session or another, not loaded yet
 export async function loadCustom($) {
   for (const key of await $.store.keys()) {
     const name = key.slice(CUSTOM_PREFIX.length)
-    if (!key.startsWith(CUSTOM_PREFIX) || SPRITES[name]) continue
+    if (!key.startsWith(CUSTOM_PREFIX) || MONS.includes(name)) continue
+    // A gen 2 mon bundled but kept back till Johto, asked for with /pokemon new
+    if (Object.hasOwn(JOHTO_SPRITES, name)) {
+      listMon(name)
+      continue
+    }
     const saved = await $.store.get(key)
     if (saved?.sprite) addCustom(name, saved)
   }

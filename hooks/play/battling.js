@@ -9,18 +9,18 @@ import { SHELL_TOOLS, TICK_MS } from '../constants.js'
 import { isCaught, LEGENDARY, pickWild, tierOf, WILD_BUGS, wildWith } from '../dex.js'
 import { catchCommand, foeMoves, unmaskDitto, wildName } from '../encounter.js'
 import { startLevel } from '../evolutions.js'
-import { dropFor, withItem } from '../items.js'
+import { dropFor } from '../items.js'
 import { dayKey } from '../journal.js'
 import { ballsUsedOf } from '../keyitems.js'
 import { homeX, isHome, wildAt } from '../layout.js'
 import { xpAt } from '../levels.js'
 import { startAttack } from '../motion.js'
 import { displayName } from '../names.js'
-import { nameOf, revivedMeters } from '../records.js'
+import { heldItems, nameOf, revivedMeters } from '../records.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDead, isDown, isFainted, isFlinching, isGuest, isTuckedIn, stripTaken } from '../status.js'
 import { damageOf, fleeingWild, isAtBuddy, isOnStage, newWild, stayTicksOf, stepWild, wornOutTicksOf } from '../wild.js'
-import { changeBag, giveItem } from './bag.js'
+import { giveItem, putBack } from './bag.js'
 import { endTrainerBattle, gymArrived, gymHit } from './gyms.js'
 import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
@@ -187,12 +187,9 @@ export async function keepCaught($, caught) {
   S.nowMs = await $.clock.now()
   await markDex($, caught.key, { caught: S.nowMs, ...(caught.variant === 'shiny' ? { shiny: true } : {}), ...(caught.story ? { story: caught.story } : {}), ...(caught.caughtAt ? { caughtAt: caught.caughtAt } : {}) })
   await freshen($, [species])
-  // A guest of the kind, shown in Free or Cozy mode, gives its place to the one caught, an
-  // Everstone it held going back in the Bag
-  if (isGuest(species)) {
-    if (S.stats[species]?.everstone) await changeBag($, (bag) => withItem(bag, 'Everstone'))
-    delete S.stats[species]
-  }
+  // A guest of the kind, shown in Free or Cozy mode, gives its place to the one caught, the items
+  // it held going back in the Bag
+  if (isGuest(species)) await giveUpRecord($, species)
   if (hasRunAway(species)) {
     const { ranAway, fainted, healing, starving, ...record } = S.stats[species]
     S.stats[species] = { ...record, ...revivedMeters(), ...(species === S.mon ? {} : { parked: true }) }
@@ -200,7 +197,7 @@ export async function keepCaught($, caught) {
     $.ui.invalidate('ui.render')
     return 'back'
   }
-  if (isDead(species)) delete S.stats[species]
+  if (isDead(species)) await giveUpRecord($, species)
   if (S.stats[species]) return 'known'
   // One met above its first level keeps the level it joined at, so Trainer XP counts only the
   // levels it grows with you
@@ -210,6 +207,12 @@ export async function keepCaught($, caught) {
   // A new one of the kind starts its bonds over, whatever one released before had
   await forgetBonds($, species)
   return 'joined'
+}
+
+// A record given up for a fresh one, the items it held back in the Bag
+async function giveUpRecord($, name) {
+  await putBack($, heldItems(S.stats[name]))
+  delete S.stats[name]
 }
 
 // A Master Ball thrown and holding, one more spent than the store has, whatever this session

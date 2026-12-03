@@ -290,8 +290,9 @@ function achievementTile(a, s) {
 
 // Each item's color on its tile: a stone its type's, the rest their own
 const ITEM_COLORS = {
-  'Fire Stone': '#e0623a', 'Water Stone': '#3a8fe0', 'Thunder Stone': '#e8c42a', 'Leaf Stone': '#4caf50', 'Moon Stone': '#9a8fc8',
+  'Fire Stone': '#e0623a', 'Water Stone': '#3a8fe0', 'Thunder Stone': '#e8c42a', 'Leaf Stone': '#4caf50', 'Moon Stone': '#9a8fc8', 'Sun Stone': '#e6733a',
   'Link Cable': '#8a8f98', 'Rare Candy': '#e86aa6', 'Lucky Egg': '#f2e3b3', 'Soothe Bell': '#d9a520', Everstone: '#9a8a74', 'Poké Flute': '#5a9ad8',
+  "King's Rock": '#e6d65a', 'Metal Coat': '#b5c5c5', 'Dragon Scale': '#9cdeff', 'Up-Grade': '#e69400',
   Potion: '#a35ad8', 'Super Potion': '#e8742a', Revive: '#f2d24a', 'Max Revive': '#f2a83a',
   'Oran Berry': '#4a63d8', 'Pecha Berry': '#f48fb1', 'Razz Berry': '#d81b60', 'Sitrus Berry': '#fdd835',
 }

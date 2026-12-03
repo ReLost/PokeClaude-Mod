@@ -1,7 +1,7 @@
 import { PACZEK } from './art.js'
 import { birdHeldBack, DEX, dexKey, encounterOf, isCaught, tierOf, WILD } from './dex.js'
 import { EGG_MONS } from './egg.js'
-import { BABIES, evolutionsOf, preEvolutionOf } from './evolutions.js'
+import { BABIES, kantoEvolutionsOf, preEvolutionOf } from './evolutions.js'
 import { MYSTERY } from './present.js'
 import { S } from './state.js'
 import { MON_TYPES } from './types.js'
@@ -12,10 +12,10 @@ import { MON_TYPES } from './types.js'
 
 // Fat Thursday's mons that love their food, Dyngus Day's Water types, and Children's Day's
 // first forms, of the families that grow up. Children's Day's present is an Egg holding a gen
-// 2 baby. Programmers' Day's Porygon line, its later forms fetched from gens 2 and 4.
+// 2 baby. Programmers' Day's Porygon line, Porygon-Z fetched from gen 4.
 const FOOD_LOVERS = ['slowpoke', 'jigglypuff', 'chansey', 'exeggcute', 'rattata']
 const SPLASHERS = ['squirtle', 'psyduck', 'poliwag', 'horsea', 'staryu', 'goldeen']
-const FIRST_FORMS = WILD.filter((key) => preEvolutionOf(key) === null && evolutionsOf(key).length > 0)
+const FIRST_FORMS = WILD.filter((key) => preEvolutionOf(key) === null && kantoEvolutionsOf(key).length > 0)
 const PORYGONS = ['porygon', 'porygon2', 'porygonz']
 
 // Each event: its days, from and to as [month, day] in local time and wrapping the year when

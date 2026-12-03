@@ -1,4 +1,4 @@
-// The gen 1 types in Polish, keyed by the English name types.js gives each, as Polish fans say
+// The types in Polish, keyed by the English name types.js gives each, as Polish fans say
 // "Pokémon typu ognistego": each type's adjective as a label names it, and its genitive after
 // "typu". Kept apart from the words t reads, where 'Ghost' is the Pokémon Tower's ghost and a
 // Bug the one a failed command calls. Imported by i18n.js and the lang files, it imports nothing.
@@ -19,6 +19,8 @@ const TYPES_PL = {
   Rock: ['Kamienny', 'kamiennego'],
   Ghost: ['Duchowy', 'duchowego'],
   Dragon: ['Smoczy', 'smoczego'],
+  Dark: ['Mroczny', 'mrocznego'],
+  Steel: ['Stalowy', 'stalowego'],
 }
 
 // The forms a type takes: 'name' as a label, heading, or button, "Ognisty"; 'word' inside a

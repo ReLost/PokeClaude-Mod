@@ -6,6 +6,7 @@ const DISPLAY_NAMES = {
   nidoran_male: 'Nidoran♂',
   mrmime: 'Mr. Mime',
   farfetchd: "Farfetch'd",
+  hooh: 'Ho-Oh',
   porygonz: 'Porygon-Z',
   pikachu_female: 'Pikachu',
   venusaur_female: 'Venusaur',
@@ -21,6 +22,9 @@ export const withMonKeys = (words) => TYPED_NAMES.reduce((text, [name, key]) => 
 export function displayName(mon) {
   return DISPLAY_NAMES[mon] ?? mon.split('_').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
 }
+
+// An item's name with a or an before it
+export const withArticle = (item) => (/^[AEIOU]/.test(item) ? 'an ' : 'a ') + item
 
 // Joins items as "A", "A and B", or "A, B, and C", in the language picked
 export const andList = (items) => (items.length < 3 ? items.join(t(' and ')) : items.slice(0, -1).join(', ') + t(', and ') + items.at(-1))

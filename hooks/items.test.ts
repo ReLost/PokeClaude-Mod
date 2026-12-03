@@ -142,10 +142,11 @@ test('a hatched Egg leaves an item, in the bag and the journal', { timeoutMs: 60
   // Toasts close together come out as one a moment later
   await clock.advance(1600)
   const [item] = Object.keys(saved.bag)
-  expect(['Lucky Egg', 'Link Cable', 'Revive']).toContain(item)
-  expect(toasts).toContain('You found a ' + item + " in the Egg's shell! The Bag tab holds it.")
+  expect(['Lucky Egg', 'Link Cable', "King's Rock", 'Metal Coat', 'Dragon Scale', 'Up-Grade', 'Revive']).toContain(item)
+  const anItem = (/^[AEIOU]/.test(item) ? 'an ' : 'a ') + item
+  expect(toasts).toContain('You found ' + anItem + " in the Egg's shell! The Bag tab holds it.")
   await clock.advance(100)
-  expect(saved.journal.map((e) => e.text)).toContain('Found a ' + item + " in the Egg's shell")
+  expect(saved.journal.map((e) => e.text)).toContain('Found ' + anItem + " in the Egg's shell")
 })
 
 test('the Trainer Card shows the bag as chips, each item with its count, what it does on hover', () => {

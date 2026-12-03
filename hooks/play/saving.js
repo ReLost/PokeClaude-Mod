@@ -2,7 +2,9 @@
 // fresh, and counted.
 
 import { lostFile, RESTORED_KEY, restoredOf, restoringOf } from '../backups.js'
-import { caughtCountOf, DEX, dexKey, hasShinyCharm, isCaught, legendDexOf, mergedDexEntry } from '../dex.js'
+import { CUSTOM_PREFIX } from '../custom.js'
+import { caughtCountOf, dexKey, hasShinyCharm, inNationalDex, isCaught, JOHTO_IN_KANTO, legendDexOf, mergedDexEntry } from '../dex.js'
+import { JOHTO_SPRITES } from '../frames-johto.js'
 import { placeNow } from '../routes.js'
 import { S } from '../state.js'
 import { note } from './journaling.js'
@@ -64,7 +66,7 @@ export const evolvesIntoDex = (dex, from, recordCaught) => Boolean(recordCaught)
 // marks what it became shiny too, so it shows shiny in Trainer mode
 export async function markEvolved($, from, into, record, now) {
   const dex = await $.store.get('dex')
-  if (!DEX.includes(dexKey(into)) || !evolvesIntoDex(dex, from, record?.caught)) return
+  if (!inNationalDex(dexKey(into)) || !evolvesIntoDex(dex, from, record?.caught)) return
   const shiny = record?.variant === 'shiny' || dex?.[dexKey(from)]?.shiny === true
   await markDex($, dexKey(into), { seen: now, caught: now, evolved: true, ...(shiny ? { shiny: true } : {}) })
 }
@@ -349,9 +351,19 @@ export async function saveMon($) {
 }
 
 // Earlier versions kept a mon per session under 'mon:' keys, a busy mark under 'busy:' keys,
-// and render diagnostics under 'paneDebug'
+// render diagnostics under 'paneDebug', and the gen 2 mons the mod now has fetched under 'custom:'
+// keys
 export async function forgetOldKeys($) {
   for (const key of await $.store.keys()) {
     if (key.startsWith('mon:') || key.startsWith('busy:') || key === 'paneDebug') await $.store.delete(key)
+    else if (key.startsWith(CUSTOM_PREFIX) && Object.hasOwn(JOHTO_SPRITES, key.slice(CUSTOM_PREFIX.length))) await forgetFetchedJohto($, key)
   }
+}
+
+// A gen 2 mon fetched before the mod had it: one met in Kanto is shown anyway, and one kept back
+// till Johto stays shown, marked as /pokemon new marks one
+async function forgetFetchedJohto($, key) {
+  if (!(await $.store.get(key))?.sprite) return
+  if (JOHTO_IN_KANTO.has(key.slice(CUSTOM_PREFIX.length))) await $.store.delete(key)
+  else await $.store.set(key, { listed: true })
 }

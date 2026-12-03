@@ -10,8 +10,9 @@ import { MON_TYPES } from './types.js'
 // Electric, a Ghost fading to half and back, a shimmer ring rising round a Psychic, snowflakes
 // for an Ice, a bubble popping for a Poison, a puff of dust for a Rock or a Ground, a feather
 // for a Flying, a buzz of dots for a Bug, an aura for a Dragon, a heart or a note for a Normal,
-// and a Fighting's quick punches. Calm, they play in Cozy mode and through focus too. Motion.js
-// says when the mon stands idle, and scene.js draws the move around it.
+// a Fighting's quick punches, wisps of shadow curling up for a Dark, and a glint for a Steel.
+// Calm, they play in Cozy mode and through focus too. Motion.js says when the mon stands idle,
+// and scene.js draws the move around it.
 
 // The idle ticks between moves, at random between the two, and how long a move plays
 export const IDLE_GAP_TICKS = [60000 / TICK_MS, 120000 / TICK_MS]
@@ -97,6 +98,10 @@ const NOTE = ['.nn', '.n.', 'nn.']
 const CHEER_COLORS = { h: 0xff7aa8, n: 0xffd54f }
 const IMPACT = ['s.s', '.s.', 's.s']
 const IMPACT_COLORS = { s: 0xfff0a0 }
+const WISPS = [['ss'], ['.s', 's.'], ['..m', '.s.', 's..'], ['m..', '.m.', '..m']]
+const WISP_COLORS = { s: 0x3c2e4a, m: 0x7a5c8a }
+const GLINTS = [['w'], ['.w.', 'wsw', '.w.'], ['..w..', '..s..', 'wsssw', '..s..', '..w..']]
+const GLINT_COLORS = { w: 0xffffff, s: 0xc8d4e0 }
 
 // A flat ring rx by ry, dotted, the dots moved along by phase, as its half behind a body and
 // its half in front, each one row of art per pixel row
@@ -201,6 +206,19 @@ const DRAWS = {
     age >= 48 ? {} : { over: [stamp(b.right + 1 + (Math.floor(age / 8) % 2), Math.max(0, b.top + 2 - Math.floor(age / 6)), seed % 2 === 0 ? HEART : NOTE, CHEER_COLORS)] },
   Fighting: (age, b, seed, facing) =>
     punching(age) ? { over: [stamp(facing === 'left' ? b.left - 4 : b.right + 2, b.top + Math.floor(b.h / 3), IMPACT, IMPACT_COLORS)] } : {},
+  Dark: (age, b, seed) => ({
+    over: pieces(age, 3, 14, 28, (k, t) => {
+      const art = WISPS[Math.min(WISPS.length - 1, Math.floor(t / 7))]
+      return [stamp(beside(b, seed, k, 3), b.bottom + 1 - art.length - Math.floor(t / 4), art, WISP_COLORS)]
+    }),
+  }),
+  Steel: (age, b, seed) => ({
+    over: pieces(age, 6, 10, 10, (k, t) => {
+      const art = GLINTS[t < 2 ? 0 : t < 4 ? 1 : t < 7 ? 2 : 1]
+      const half = Math.floor(art.length / 2)
+      return [stamp(b.left + roll(seed, k, b.w) - half, b.top + roll(seed, k + 8, Math.ceil(b.h / 2)) - half, art, GLINT_COLORS)]
+    }),
+  }),
 }
 
 // What an idle move draws this tick around a body, its box { left, right, top, bottom } in

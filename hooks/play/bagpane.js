@@ -5,12 +5,12 @@
 // tile, and kinds with none no filter.
 
 import { boxOf } from '../card.js'
-import { evolutionsOf } from '../evolutions.js'
+import { evolutionsOf, itemsFor } from '../evolutions.js'
 import { hpOf, maxHpOf } from '../hp.js'
 import { itemSize, itemSvg } from '../item-icons.js'
 import { BERRY_ITEMS } from '../garden.js'
 import { TM_ITEMS, tmTeaches } from '../gyms.js'
-import { bagOf, ITEM_KINDS, ITEMS, itemKey, itemUse, POTIONS, REVIVES, STONES } from '../items.js'
+import { bagOf, EVOLUTION_ITEMS, ITEM_KINDS, ITEMS, itemKey, itemUse, POTIONS, REVIVES } from '../items.js'
 import { MAX_LEVEL } from '../levels.js'
 import { dexGrid } from '../pokedex.js'
 import { knowsMove, nameOf, ownsKind } from '../records.js'
@@ -36,7 +36,7 @@ const ITEM_PX = 2
 // Whether item works on the mon named now, for the items used on a mon
 function worksOn(item, name, level) {
   const record = S.stats[name]
-  if (STONES.includes(item) || item === 'Link Cable') return !record.everstone && !isFainted(name) && !isHealing(name) && evolutionsOf(name).some((e) => (item === 'Link Cable' ? e.trade : e.item === item) && !ownsKind(e.into))
+  if (EVOLUTION_ITEMS.includes(item)) return !record.everstone && !isFainted(name) && !isHealing(name) && evolutionsOf(name).some((e) => itemsFor(e).includes(item) && !ownsKind(e.into))
   if (item === 'Rare Candy') return level < MAX_LEVEL
   if (POTIONS[item]) return !isFainted(name) && !isHealing(name) && hpOf(name) < maxHpOf(name)
   if (REVIVES[item]) return isFainted(name)

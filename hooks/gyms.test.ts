@@ -541,6 +541,12 @@ test('a run at the Plateau starts only with a ready team: the mon on show and it
   expect(await run($, 'gym')).toBe('You face Elite Four Lorelei at the Indigo Plateau! Dragonair steps up.')
 })
 
+test('Scyther counts as fully evolved for the Plateau, as in gen 1, though Gold and Silver evolve it', { timeoutMs: 60000 }, async ($, on) => {
+  const stats = { dragonair: { xp: xpAt(60), food: FULL, happiness: FULL }, scyther: { xp: xpAt(40), caught: true } }
+  await gymReady($, on, 'dragonair', 60, { stats, gyms: ALL_BADGES, partyPicks: ['scyther'] })
+  expect(await run($, 'gyms')).toContain('Your team is ready.')
+})
+
 const PANE = { plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } }
 
 test("between a run's battles the next trainer's button and a Potion wait by the trainer, and in battle the trainer shows the run's progress", { timeoutMs: 60000 }, async ($, on) => {

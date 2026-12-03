@@ -150,13 +150,15 @@ export const PL_REPLIES = {
   "{name} becomes {into} only by {time}, and it's {now} now.": (v) =>
     v.name + ' staje się ' + v.into + ' tylko ' + (BY_TIME[v.time] ?? v.time) + ', a teraz jest ' + (NOW_TIME[v.now] ?? v.now) + '.',
   "{name} needs a friendship of {need} to evolve into {into}. It's {now}.": '{name} potrzebuje przyjaźni {need}, by ewoluować w {into}. Teraz ma {now}.',
-  "Couldn't fetch {into}. Check the connection and try again.": 'Nie udało się pobrać {into}. Sprawdź połączenie i spróbuj ponownie.',
+  '{name} needs {anItem} and {another} to evolve into {into}. Items turn up from catches, fixed Bugs, Eggs, and unlocks.':
+    '{name} potrzebuje: {item} i {other}, by ewoluować w {into}. Przedmioty trafiają się przy złapaniach, naprawionych Bugach, w jajkach i odblokowaniach.',
   '{name} needs {anItem} to evolve into {into}. Items turn up from catches, fixed Bugs, Eggs, and unlocks.':
     '{name} potrzebuje: {item}, by ewoluować w {into}. Przedmioty trafiają się przy złapaniach, naprawionych Bugach, w jajkach i odblokowaniach.',
   'The trade sets something off: {name} is evolving!': 'Wymiana coś uruchamia: {name} ewoluuje!',
-  '{name} evolves without a {item}, as Cozy mode lets it.': '{name} ewoluuje bez {item}, bo tryb Cozy na to pozwala.',
+  '{name} evolves without {anItem}, as Cozy mode lets it.': '{name} ewoluuje bez {item}, bo tryb Cozy na to pozwala.',
   'You use a {item} on {name}.': 'Używasz {item} na {name}.',
   'You trade {name} to a friend, and they trade it right back.': 'Wymieniasz {name} ze znajomym, a on od razu oddaje go z powrotem.',
+  'You trade {name} to a friend with {anItem} to hold, and they trade it right back.': 'Wymieniasz {name} trzymającego {item} ze znajomym, a on od razu oddaje go z powrotem.',
   '{name} looks at you, glowing with trust.': '{name} patrzy na Ciebie, promieniejąc zaufaniem.',
   'You let {name} evolve.': 'Pozwalasz, by {name} ewoluował.',
 
@@ -165,6 +167,7 @@ export const PL_REPLIES = {
   '{into} with a {item}': '{into} dzięki {item}',
   '{into} with high friendship': '{into} przy wysokiej przyjaźni',
   '{into} by trade': '{into} przez wymianę',
+  '{into} by trade holding {anItem}': '{into} przez wymianę z {item}',
   '{into} at Lv. {level}': '{into} na Lv. {level}',
   'Fully evolved': 'W pełni wyewoluowany',
   "Holds an Everstone, so it won't evolve": 'Trzyma Everstone, więc nie ewoluuje',
@@ -180,8 +183,12 @@ export const PL_REPLIES = {
   ', its button from Lv. {level}': ', przycisk od Lv. {level}',
   ' (one in your Bag)': ' (jeden w Plecaku)',
   ' (none in your Bag yet)': ' (w Plecaku jeszcze brak)',
+  ' (both in your Bag)': ' (oba w Plecaku)',
+  ' (no {item} in your Bag yet)': ' (w Plecaku jeszcze brak: {item})',
   ', no {item} needed in Cozy mode': ', w trybie Cozy bez {item}',
+  ', no {item} or {other} needed in Cozy mode': ', w trybie Cozy bez {item} i {other}',
   ' with a {item}': ' dzięki {item}',
+  ' with {anItem} and {another}': ' dzięki {item} i {other}',
 
   // Stats
   ' /pokemon <mon> picks another.': ' /pokemon <mon> wybiera innego.',

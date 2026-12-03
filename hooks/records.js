@@ -1,7 +1,7 @@
 import { BERRIES } from './art.js'
 import { autoEvolves } from './autopilot.js'
 import { TICK_MS } from './constants.js'
-import { evolutionsOf, friendshipEvolutionOf, levelEvolutionOf, preEvolutionOf, startLevel } from './evolutions.js'
+import { everyEvolutionOf, evolutionsOf, friendshipEvolutionOf, itemsFor, levelEvolutionOf, preEvolutionOf, startLevel } from './evolutions.js'
 import { levelAt, MAX_LEVEL, xpAt } from './levels.js'
 import { MOVE_FX, movesOf } from './moves.js'
 import { displayName } from './names.js'
@@ -106,14 +106,24 @@ export function readyToEvolve() {
   return levelReadyInto(S.mon)
 }
 
+// Whether the mon came in a trade owed entry's evolution, the item it holds taken from the Bag
+// as it came, so the evolution spends nothing more
+export const tradeHeld = (name, entry) => Boolean(S.stats[name]?.evolveHeld) && S.stats[name].evolveOwed === entry.into
+
+// The items a mon's record holds for the Bag to have back as it leaves: an Everstone, and the item
+// a trade evolution it's owed took
+export const heldItems = (record) => [...(record?.everstone ? ['Everstone'] : []), ...(record?.evolveHeld ? [record.evolveHeld] : [])]
+
 // The evolution owed the mon on show as it's shown, the save loads, or it comes back: saved on
 // its record as evolveOwed as it came due, its level's with autoevolve on or a trade's, so none
 // is lost to a session closing before the mon was free to evolve. /pokemon stop and an
 // Everstone hold it back.
 export function dueEvolution() {
   const record = S.stats[S.mon]
-  // Only one of its own evolutions counts, whatever a save edited by hand holds
-  const owed = evolutionsOf(S.mon).some((e) => e.into === record?.evolveOwed) ? record.evolveOwed : null
+  // Only one of its own evolutions counts, whatever a save edited by hand holds; a trade's whose
+  // item was taken as it came plays even while Cozy mode has Gold and Silver's wait
+  const ways = record?.evolveHeld ? everyEvolutionOf(S.mon) : evolutionsOf(S.mon)
+  const owed = ways.some((e) => e.into === record?.evolveOwed) ? record.evolveOwed : null
   // A level's waits on autoevolve, as it did as it came due; a trade's doesn't
   const byLevel = levelReadyInto(S.mon) === owed
   return owed && (autoEvolves() || !byLevel) && !ownsKind(owed) && !S.evolving && !isDown() && !record.everstone ? owed : null
@@ -128,7 +138,7 @@ const STONE_BUTTON_LEVELS = [30, 40]
 export const stoneButtonLevel = (name) => STONE_BUTTON_LEVELS[preEvolutionOf(name) ? 1 : 0]
 function stoneReadyFor(name, bag) {
   if (levelOf(name) < stoneButtonLevel(name)) return []
-  return evolutionsOf(name).filter((e) => (e.item || e.trade) && !ownsKind(e.into) && (S.cozy || bag[e.item ?? 'Link Cable'] > 0))
+  return evolutionsOf(name).filter((e) => itemsFor(e).length > 0 && !ownsKind(e.into) && (S.cozy || itemsFor(e).every((item) => bag[item] > 0)))
 }
 export function stoneEvolutionsReady(bag) {
   if (!S.stoneButton || !isOpen('bag') || S.evolving || S.evolveDue || isDown() || S.stats[S.mon]?.everstone) return []

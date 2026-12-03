@@ -117,10 +117,10 @@ test('no idle move comes in a battle, with a buddy over, eating, fainted, asleep
   cleared()
 })
 
-test("each type's idle move draws around the mon, a Ghost fading and a Fighting's punch shaking it", () => {
+test("each type's idle move draws around the mon, gen 2's Dark and Steel too, a Ghost fading and a Fighting's punch shaking it", () => {
   standing('pikachu')
   const plain = pixels()
-  for (const type of TYPES) {
+  for (const type of [...TYPES, 'Dark', 'Steel']) {
     S.idleMove = { type, start: S.tick - 15, seed: 7 }
     const drawn = pixels()
     expect({ type, same: drawn.every((c, i) => c === plain[i]) }).toEqual({ type, same: false })

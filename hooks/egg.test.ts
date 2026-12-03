@@ -5,7 +5,6 @@ import { baseOf, canBreed, daycareEgg, EGG_MONS, EGG_STEPS, eggRowStamps, giftEg
 import { fromAnotherTrainer } from './records.js'
 import { S } from './state.js'
 import { BABIES, preEvolutionOf } from './evolutions.js'
-import { SPRITES } from './frames.js'
 import { stampsSvg } from './paint.js'
 
 const STATS = { haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } } }
@@ -372,10 +371,8 @@ test('a Day Care Egg holds the first of a family, and a legendary never breeds',
   expect(canBreed('mewtwo')).toBe(false)
 })
 
-test('an Egg holding a baby another session found walks on here too, its sprite loaded from the store', async ($, on) => {
+test('an Egg holding a baby another session found walks on here too', async ($, on) => {
   const { saved, clock } = await startedWith($, on, { bugs: false })
-  // Another session found a Pichu Egg and kept Pichu's fetched sprite
-  saved['custom:pichu'] = { gen: 2, sprite: SPRITES.pikachu, moves: ['Thunder Shock'] }
   saved.egg = { mon: 'pichu', key: 'pichu', tier: 'common', variant: 'default', steps: 10, total: 300 }
   await clock.advance(2100)
   await bash($, 'ok')
@@ -476,14 +473,4 @@ test("gen 2's babies are uncommon Eggs of their own, the ones not caught first, 
   })
   // A Pikachu Egg, as Pokémon Day's present holds, hatches a Pikachu
   expect(giftEgg(['pikachu'], {}, () => 0.5)).toMatchObject({ mon: 'pikachu', key: 'pikachu', tier: 'common', total: EGG_STEPS.common })
-})
-
-test("a baby's Egg whose sprite can't be fetched holds another uncommon mon whose sprite is here", async ($, on) => {
-  on('http.fetch', () => ({ value: { status: 500, ok: false, headers: {}, text: '' } }))
-  const dex = Object.fromEntries(EGG_MONS.filter((key) => key !== 'tyrogue').map((key) => [key, { seen: 1, caught: 1 }]))
-  const { saved } = await startedWith($, on, { dex, eggTurns: 39 })
-  await answer($)
-  expect(saved.egg).toMatchObject({ tier: 'uncommon', steps: 0, total: EGG_STEPS.uncommon })
-  expect(saved.egg.mon).not.toBe('tyrogue')
-  expect(SPRITES[saved.egg.mon]).toBeDefined()
 })

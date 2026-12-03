@@ -223,7 +223,6 @@ export const PL_TOASTS = {
   'You have no Egg. {name} finds one now and then as you work.': 'Nie masz jajka. {name} znajduje je od czasu do czasu, gdy pracujesz.',
   'The Egg is hatching already!': 'Jajko już się wykluwa!',
   "The Egg isn't ready yet.": 'Jajko nie jest jeszcze gotowe.',
-  "The Egg won't hatch until its mon's picture can be fetched. Check the connection and try again.": 'Jajko się nie wykluje, dopóki nie da się pobrać obrazka jego mona. Sprawdź połączenie i spróbuj ponownie.',
   'Oh? The Egg is hatching!': 'Oho? Jajko się wykluwa!',
   'shiny {name}': 'shiny {name}',
   '{name} is back in your box.': '{name} wrócił do Twojego Boxa.',
@@ -600,8 +599,8 @@ export const PL_TOASTS = {
 
   // /pokemon new
   'Name a mon to fetch, like /pokemon new mudkip, or try /pokemon new random or /pokemon new gen3.': 'Podaj mona do pobrania, np. /pokemon new mudkip, albo spróbuj /pokemon new random lub /pokemon new gen3.',
-  'Your save is past 3 MiB, mostly mons fetched with /pokemon new, and holds 4 MiB at most, so no more can be fetched. Evolutions, Eggs, and events still fetch the mons they need.':
-    'Twój save przekroczył 3 MiB, głównie przez mony pobrane przez /pokemon new, a mieści najwyżej 4 MiB, więc więcej nie da się pobrać. Ewolucje, jajka i wydarzenia nadal pobierają potrzebne mony.',
+  'Your save is past 3 MiB, mostly mons fetched with /pokemon new, and holds 4 MiB at most, so no more can be fetched. Events still fetch the mons they need.':
+    'Twój save przekroczył 3 MiB, głównie przez mony pobrane przez /pokemon new, a mieści najwyżej 4 MiB, więc więcej nie da się pobrać. Wydarzenia nadal pobierają potrzebne mony.',
   'You already have every gen {gen} mon.': 'Masz już każdego mona z generacji {gen}.',
   '{name} is already here. /pokemon {key} shows it.': '{name} już tu jest. /pokemon {key} go pokazuje.',
   'Unknown mon "{name}". Names are like mudkip or mr._mime.': 'Nieznany mon „{name}”. Nazwy wyglądają jak mudkip albo mr._mime.',

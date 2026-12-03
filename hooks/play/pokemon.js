@@ -13,7 +13,7 @@ import {
 import { dexKey } from '../dex.js'
 import { DIFFICULTIES, difficultyOf } from '../difficulty.js'
 import { aWildName } from '../encounter.js'
-import { bagOf, bagText, withItem } from '../items.js'
+import { bagOf, bagText } from '../items.js'
 import { dayKey, journalOf, journalText } from '../journal.js'
 import { leadWild } from '../layout.js'
 import { iconsFor, isFull, isHappiest, park, statNow } from '../meters.js'
@@ -23,7 +23,7 @@ import { cozyAside, currentMode, MODES } from '../modes.js'
 import { displayName, withMonKeys } from '../names.js'
 import { applyImageMode, IMAGE_MODES } from '../paint.js'
 import { questsText } from '../quests.js'
-import { conditionOf, downReply, goneLine, healingReply, levelOf, nameOf, readyToEvolve, settleHeal, tricksOf } from '../records.js'
+import { conditionOf, downReply, goneLine, healingReply, heldItems, levelOf, nameOf, readyToEvolve, settleHeal, tricksOf } from '../records.js'
 import { MONS, VARIANTS } from '../sprites.js'
 import { S } from '../state.js'
 import { boxEmpty, hasRunAway, inBox, isAsleep, isAway, isDead, isDown, isFainted, isGone, isGuest, isTuckedIn, markActive } from '../status.js'
@@ -56,7 +56,7 @@ import { loadLeague } from './league.js'
 import { giftCommand, redeemCommand } from './gifting.js'
 import { tradeCommand } from './trading.js'
 import { binRelease, keepSake, takeBackCommand } from './releasing.js'
-import { changeBag } from './bag.js'
+import { putBack } from './bag.js'
 import { sendAsked } from './labwork.js'
 import { mapCommand, placeCommand, travelCommand } from './routing.js'
 import { guideCommand, noteWords, oakNotesOf, withIntro } from './guide.js'
@@ -894,13 +894,18 @@ async function releaseMon($, wanted, backedUp = false) {
   // One that ran away isn't binned: releasing it only frees its place
   const binnable = MONS.includes(wanted) && S.stats[wanted] && !isDead(wanted) && !hasRunAway(wanted)
   if (binnable) park(wanted)
-  // An Everstone it held goes back in the Bag, so the record binned holds none
-  const { everstone: held = false, ...record } = (MONS.includes(wanted) && S.stats[wanted]) || {}
+  // An Everstone it held, and the item a trade evolution it's owed took, go back in the Bag, so
+  // the record binned holds neither, nor that evolution
+  const releasing = (MONS.includes(wanted) && S.stats[wanted]) || {}
+  const held = heldItems(releasing)
+  const { everstone, evolveHeld, ...rest } = releasing
+  const { evolveOwed, ...unowed } = rest
+  const record = evolveHeld ? unowed : rest
   const kept = binnable ? record : null
   const result = releaseCommand(wanted)
   // A mon's record only: a word that is no mon has none to put back
   const left = MONS.includes(wanted) ? S.stats[wanted] : undefined
-  if (held && !left) await changeBag($, (bag) => withItem(bag, 'Everstone'))
+  if (!left) await putBack($, held)
   // In the bin before it leaves the box
   const binned = kept ? await binRelease($, wanted, kept) : false
   // Kept on the card whether the bin took it or not: it has left the box either way

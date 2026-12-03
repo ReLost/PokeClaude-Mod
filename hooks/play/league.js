@@ -7,7 +7,7 @@
 // the Hall of Fame are kept in the store under league.
 
 import { dexKey } from '../dex.js'
-import { evolutionsOf } from '../evolutions.js'
+import { kantoEvolutionsOf } from '../evolutions.js'
 import { TICK_MS } from '../constants.js'
 import { firstStarter, GYMS, leagueOf, leagueStateOf, titled } from '../gyms.js'
 import { hpOf, maxHpOf } from '../hp.js'
@@ -54,7 +54,8 @@ export const isChampion = () => S.league.fame.length > 0
 // What your team, the mon on show and its party, still lacks for a run, in words, or null
 // once every one is at TEAM_LEVEL or more and one can't evolve any further
 export const TEAM_LEVEL = 30
-const isFinal = (name) => evolutionsOf(dexKey(name)).length === 0
+// As gen 1 has it, so Onix or Scyther counts, Gold and Silver's evolutions aside
+const isFinal = (name) => kantoEvolutionsOf(dexKey(name)).length === 0
 const teamOf = () => [S.mon, ...partyList()]
 export function teamShortfall() {
   const team = teamOf()

@@ -40,9 +40,15 @@ export async function keepMetDates($) {
 // The day your journey began, kept once under journeyStart: the earliest day you met a mon
 // still in the box, so letting one go later never moves it
 export async function keepJourneyStart($) {
-  if (Number.isFinite(await $.store.get('journeyStart'))) return
+  const kept = await $.store.get('journeyStart')
+  if (Number.isFinite(kept)) {
+    S.journeyStart = kept
+    return
+  }
   const met = Object.values(S.stats).map((record) => record?.met).filter(Number.isFinite)
-  if (met.length > 0) await $.store.set('journeyStart', Math.min(...met))
+  if (met.length === 0) return
+  S.journeyStart = Math.min(...met)
+  await $.store.set('journeyStart', S.journeyStart)
 }
 
 // /pokemon met <mon> <YYYY-MM-DD>, debug: the day you met a mon, set by hand for one with none

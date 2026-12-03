@@ -13,9 +13,10 @@ import { isOpen } from '../trainerlevel.js'
 import { inBox, isFainted, isGone, isHealing, markActive } from '../status.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { TICK_MS } from '../constants.js'
-import { bagOf, itemNamed, STONES } from '../items.js'
+import { evolutionsOf, itemsFor } from '../evolutions.js'
+import { bagOf, EVOLUTION_ITEMS, itemNamed } from '../items.js'
 import { displayName } from '../names.js'
-import { canEvolveNow, nameOf, readyToEvolve, stoneEvolutionsReady } from '../records.js'
+import { canEvolveNow, nameOf, readyToEvolve, stoneEvolutionsReady, tradeHeld } from '../records.js'
 import { monCard } from '../texts.js'
 import { logOnce } from './errors.js'
 import { catchUpBeat } from './sessions.js'
@@ -435,7 +436,7 @@ export function evolveSpecs(bag, beside = false) {
   const waiting = autoEvolves() ? null : readyToEvolve()
   const ready = [...(waiting ? [{ into: waiting }] : []), ...stoneEvolutionsReady(bag)]
   if (ready.length === 0) return null
-  const takes = (e) => (S.cozy || !(e.item || e.trade) ? '' : ' (' + (e.item ?? 'Link Cable') + ')')
+  const takes = (e) => (S.cozy || itemsFor(e).length === 0 ? '' : ' (' + itemsFor(e).join(' + ') + ')')
   const label = (e) => (beside ? '✨ ' + displayName(e.into) : t('✨ Evolve into {mon}', { mon: displayName(e.into) }) + takes(e))
   return ready.map((e) => ({ key: 'evolve-into-' + e.into, label: label(e), variant: 'primary' }))
 }
@@ -955,7 +956,7 @@ async function pressBag($, key) {
 }
 
 async function useFromBag($, item, name) {
-  if (name && name !== S.mon && (STONES.includes(item) || item === 'Link Cable')) {
+  if (name && name !== S.mon && EVOLUTION_ITEMS.includes(item)) {
     const turnedDown = await stoneTurnedDown($, item, name)
     if (turnedDown) return turnedDown
     const shown = await pokemonCommand($, { args: name })
@@ -964,10 +965,15 @@ async function useFromBag($, item, name) {
   return pokemonCommand($, { args: 'use ' + item + (name ? ' ' + name : '') })
 }
 
-// What would turn a stone or the Link Cable down for the mon named, before it goes on show:
-// none left in the bag, an Everstone held, the mon down, or the mon on show busy
+// What would turn an evolution item down for the mon named, before it goes on show: it or the
+// other item its evolution spends missing from the bag, an Everstone held, the mon down, or the
+// mon on show busy
 async function stoneTurnedDown($, item, name) {
-  if (!bagOf(await $.store.get('bag'))[item]) return { text: t('You have no {item}. /pokemon bag lists your items.', { item }) }
+  const bag = bagOf(await $.store.get('bag'))
+  const entry = evolutionsOf(name).find((e) => itemsFor(e).includes(item))
+  const needs = entry && !tradeHeld(name, entry) ? itemsFor(entry) : [item]
+  const missing = [item, ...needs].find((needed) => !bag[needed])
+  if (missing) return { text: t('You have no {item}. /pokemon bag lists your items.', { item: missing }) }
   if (S.stats[name]?.everstone) return { text: t("{name} holds an Everstone, so it won't evolve.", { name: nameOf(name) }) }
   if (isFainted(name) || isHealing(name)) return { text: t('{name} has to be back on its feet first.', { name: nameOf(name) }) }
   if (S.attack || S.evolving) return { text: t('{name} is busy right now. Try again in a moment.', { name: nameOf(S.mon) }) }

@@ -1,7 +1,7 @@
 // /pokemon use: an item from the bag held, spent on a bonus, or used to evolve a mon, and
 // a Rare Candy.
 
-import { evolutionsOf } from '../evolutions.js'
+import { evolutionsOf, itemsFor } from '../evolutions.js'
 import { hpLine, hpOf, maxHpOf, withHp } from '../hp.js'
 import { BERRY_ITEMS } from '../garden.js'
 import { TM_ITEMS, tmTeaches } from '../gyms.js'
@@ -143,10 +143,10 @@ async function useBonus($, item) {
   return { text: t(said, { anItem: withArticle(item), item, name: nameOf(S.mon), turns }) }
 }
 
-// A stone or the Link Cable, on the mon on show it evolves
+// A stone, the Link Cable, or an item a trade holds, on the mon on show it evolves
 function useEvolutionItem($, item, name) {
   if (name !== S.mon) return { text: t('Show {name} first, then use the {item}: /pokemon {mon}.', { name: nameOf(name), item, mon: name }) }
-  const entry = evolutionsOf(S.mon).find((e) => (item === 'Link Cable' ? e.trade : e.item === item))
+  const entry = evolutionsOf(S.mon).find((e) => itemsFor(e).includes(item))
   if (!entry) return { text: t('{anItem} does nothing for {name}.', { anItem: withArticle(item)[0].toUpperCase() + withArticle(item).slice(1), item, name: nameOf(S.mon) }) }
   return evolveCommand($, entry.into)
 }

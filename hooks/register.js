@@ -45,7 +45,6 @@ import { announceUnlocks, countTools, crewXp, gainXp, settleOwed, teachMoves } f
 import { eggStep, eggTurn, saveEggSteps } from './play/hatching.js'
 import { nameTrainer } from './play/onboarding.js'
 import { loadSave, settleShown, themeInk } from './play/loading.js'
-import { PREFETCH_DELAY_MS, prefetchSprites } from './play/fetching.js'
 import { beat, catchUpBeat, joinCrewFor, unmarkSession } from './play/sessions.js'
 import { checkNeglect } from './play/health.js'
 import { syncBuddies } from './play/buddying.js'
@@ -318,8 +317,6 @@ export function register(on) {
     await welcomeBack($).catch((err) => logOnce($, err))
     await seedJournal($).catch((err) => logOnce($, err))
     announceEvent($).catch((err) => logOnce($, err))
-    // The sprites an evolution or an Egg may need, fetched ahead once the start has settled
-    $.clock.after(PREFETCH_DELAY_MS, () => prefetchSprites($).catch((err) => logOnce($, err)))
     forgetOldKeys($).catch((err) => logOnce($, err))
     S.paneShown = false
     // What's new opens after the mon's pane, so it's the tab in front
@@ -482,9 +479,9 @@ export function register(on) {
       // later that never comes
       await journalSettled()
       await tallyAll($, [])
-      // A stone's or Link Cable's evolution cut short by the end goes back in the Bag, as no
-      // session plays it again
-      if (S.evolving?.item) await dropEvolution($)
+      // A stone's or a trade's evolution cut short by the end gives its items back to the Bag, as
+      // no session plays it again
+      if (S.evolving?.items) await dropEvolution($)
     }
     await unmarkSession($).catch((err) => logOnce($, err))
     return next(e)

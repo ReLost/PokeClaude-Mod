@@ -73,17 +73,18 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/moves.js` | Each move's effect, and each mon's moveset |
 | `hooks/names.js` | Display names, like `Nidoran♀` and `Mr. Mime` |
 | `hooks/levels.js` | The XP curve, and the XP a turn earns |
-| `hooks/evolutions.js` | Gen 1 evolutions, and each mon's start level |
+| `hooks/evolutions.js` | Gen 1 evolutions, gen 2's that Kanto's mons and babies take, and each mon's start level |
 | `hooks/party.js` | The Poké Balls of running subagents |
 | `hooks/crew.js` | The party mons out of those balls: lanes, strolling, coming out, and going back in |
-| `hooks/dex.js` | The Pokédex, and how rare each mon is in the wild |
+| `hooks/dex.js` | The Pokédex, gen 2's numbers after gen 1's, and how rare each mon is in the wild |
 | `hooks/wild.js` | A wild mon's visit: walking in, battle, throws, and fleeing |
 | `hooks/zoom.js` | Shrinks the band to its size and to fit a short pane |
 | `hooks/png.js` | Encodes the small band's frames as PNGs for terminals that draw images |
 | `hooks/eyes.js` | Each mon's eyes on every frame, shut while it sleeps |
 | `hooks/faint.js` | A fainted mon's frame, X eyes in faded colors, and the dizzy stars over it |
 | `hooks/joy.js` | Nurse Joy and her sparkles while a fainted mon heals |
-| `hooks/frames.js` | Generated pixel frames. Don't edit by hand |
+| `hooks/frames.js`, `hooks/frames-johto.js` | Generated pixel frames, gen 1's and gen 2's. Don't edit by hand |
+| `hooks/johto.js` | When gen 2 comes in Cozy mode: 60 days into the journey |
 | `hooks/items-art.js` | Generated pixel art of the items, from PokéAPI's item sprites. Don't edit by hand |
 | `hooks/item-icons.js` | Each item's picture for the Bag tab, the Link Cable drawn by hand |
 | `hooks/garden.js`, `hooks/garden-art.js` | The berry garden's plots and berries, and their pictures |

@@ -57,7 +57,7 @@ test("Pickup finds a place's item one time in three", () => {
   expect(placeFind(rolls(0.3, 0))).toBe('Moon Stone')
   expect(placeFind(() => 0.4)).toBeNull()
   at('Celadon City')
-  expect(placeFind(rolls(0, 0.99))).toBe('Moon Stone')
+  expect(placeFind(rolls(0, 0.99))).toBe('Sun Stone')
   at('Route 1')
   expect(placeFind(() => 0)).toBeNull()
 })

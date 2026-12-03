@@ -2,12 +2,12 @@ import { autoEvolves, isAuto } from './autopilot.js'
 import { DEX, dexCompletedAt, dexKey, dexNumber, isCaught, tierOf } from './dex.js'
 import { difficultyOf } from './difficulty.js'
 import { eggWords } from './egg.js'
-import { evolutionsOf, preEvolutionOf } from './evolutions.js'
+import { evolutionsOf, itemsFor, preEvolutionOf } from './evolutions.js'
 import { hpLine } from './hp.js'
 import { levelAt, MAX_LEVEL, xpAt } from './levels.js'
 import { iconsFor, statNow } from './meters.js'
 import { COZY_SETTINGS, currentMode } from './modes.js'
-import { andList, displayName } from './names.js'
+import { andList, displayName, withArticle } from './names.js'
 import {
   conditionOf, downReply, EVOLVE_FRIENDSHIP, favoriteBerryOf, FRIENDSHIP_MAX, friendshipLine, friendshipOf, friendshipWords, fullNameOf, goneLine, levelOf,
   nameOf, ownsKind, readyToEvolve, recordXp, ribbonsAt, stoneButtonLevel, togetherOf, tricksOf, xpOf,
@@ -34,6 +34,7 @@ const byTime = (time) => (time ? t(' by {time}', { time }) : '')
 // friendship by day"
 export function evolutionText(entry) {
   const into = displayName(entry.into)
+  if (entry.trade && entry.item) return t('{into} by trade holding {anItem}', { into, anItem: withArticle(entry.item), item: entry.item })
   if (entry.item) return t('{into} with a {item}', { into, item: entry.item })
   if (entry.friendship) return t('{into} with high friendship', { into }) + byTime(entry.time)
   return entry.trade ? t('{into} by trade', { into }) : t('{into} at Lv. {level}', { into, level: entry.level }) + byTime(entry.time)
@@ -169,13 +170,18 @@ const evolutionHeld = (e) => evolutionText(e) + (ownsKind(e.into) ? ' (' + heldW
 
 // How far the mon is from evolving: a level's levels to go, a friendship's points of those it
 // needs, a stone's or a trade's item, whether the bag given holds one, and the level its Evolve
-// button shows from, several ways listed
+// button shows from: two ways, as Slowpoke's, each told so, and more, as Eevee's, listed
+const WAYS_TOLD = 2
 export function evolutionLine(name, bag = null) {
   const evolutions = evolutionsOf(name)
   if (evolutions.length === 0) return t('Fully evolved')
   if (S.stats[name]?.everstone && !S.cozy) return t("Holds an Everstone, so it won't evolve")
-  if (evolutions.length > 1) return t('Can become {list}', { list: orList(evolutions.map(evolutionHeld)) })
-  const [entry] = evolutions
+  if (evolutions.length > WAYS_TOLD) return t('Can become {list}', { list: orList(evolutions.map(evolutionHeld)) })
+  return evolutions.map((entry) => wayLine(name, entry, bag)).join(' · ')
+}
+
+// How far the mon is from one way of evolving
+function wayLine(name, entry, bag) {
   const into = displayName(entry.into)
   if (ownsKind(entry.into)) return t('Would evolve into {into}, but {held}', { into, held: heldWords(entry.into) })
   const when = byTime(entry.time)
@@ -188,10 +194,18 @@ export function evolutionLine(name, bag = null) {
     const said = friendship >= EVOLVE_FRIENDSHIP ? t('Ready to evolve into {into}', { into }) : t('Evolves into {into} at friendship {need}: {now}/{need}', { into, need: EVOLVE_FRIENDSHIP, now: friendship })
     return said + when
   }
-  const item = entry.item ?? 'Link Cable'
+  const [item, other] = itemsFor(entry)
   const button = levelOf(name) < stoneButtonLevel(name) ? t(', its button from Lv. {level}', { level: stoneButtonLevel(name) }) : ''
-  const held = bag && !S.cozy ? t(bag[item] ? ' (one in your Bag)' : ' (none in your Bag yet)') : ''
-  return t('Evolves into {into}', { into }) + (S.cozy ? t(', no {item} needed in Cozy mode', { item }) : t(' with a {item}', { item }) + held) + button
+  const cozy = other ? t(', no {item} or {other} needed in Cozy mode', { item, other }) : t(', no {item} needed in Cozy mode', { item })
+  const needed = other ? t(' with {anItem} and {another}', { anItem: withArticle(item), item, another: withArticle(other), other }) : t(' with a {item}', { item })
+  return t('Evolves into {into}', { into }) + (S.cozy ? cozy : needed + (bag ? heldInBag(itemsFor(entry), bag) : '')) + button
+}
+
+// Whether the bag holds the items an evolution spends, like " (one in your Bag)"
+function heldInBag(items, bag) {
+  const missing = items.filter((item) => !bag[item])
+  if (missing.length === 0) return t(items.length > 1 ? ' (both in your Bag)' : ' (one in your Bag)')
+  return missing.length === items.length ? t(' (none in your Bag yet)') : t(' (no {item} in your Bag yet)', { item: missing[0] })
 }
 
 // Every mon with a saved record, one a line, like "Charizard ◓, Lv. 36 ●●●○○ ♥♥♥♡♡ (active)",

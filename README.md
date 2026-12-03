@@ -269,6 +269,7 @@ nothing: what one mode sets aside waits for you in the others.
 ![A few items: a Fire Stone, Rare Candy, a Lucky Egg, and a Potion](docs/bag.svg)
 
 - 🎒 Items turn up as you play: some evolve a mon, some help it grow, and some heal it.
+- 🔗 A few Kanto mons evolve as in Gold and Silver: Gloom into Bellossom with a Sun Stone, and Poliwhirl, Slowpoke, Onix, Scyther, Seadra, and Porygon in a trade holding a King's Rock, a Metal Coat, a Dragon Scale, or an Up-Grade. The Dark and Steel types come with them, and gen 2's mons come with the mod, so an evolution or an Egg never waits for a download. In Cozy mode they wait for 60 days of your journey.
 
 ### The berry garden
 
@@ -351,7 +352,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `trade <mon>`, `trade import <code>` | Send a mon to a friend as a code, or bring one in |
 | `release <mon>`, `release undo [mon]` | Release a mon, or bring it back within a week |
 | `list` | Every mon name |
-| `new <mon>` | In Free mode, fetch a mon from gen 2 to 5 |
+| `new <mon>` | In Free mode, add a mon from gen 2 to 5, fetching any beyond gen 2 |
 
 ### Items, Eggs, and events
 
@@ -444,10 +445,11 @@ without them. If you like the mod, give the original a star. vscode-pokemon buil
 [Anthony Shaw](https://github.com/tonybaloney).
 
 `hooks/frames.js` holds the pixel frames built from the gen 1 GIFs in vscode-pokemon's
-[`media/`](https://github.com/jakobhoeg/vscode-pokemon/tree/main/media) folder.
+[`media/`](https://github.com/jakobhoeg/vscode-pokemon/tree/main/media) folder, and
+`hooks/frames-johto.js` those of gen 2's 100 mons.
 
 While it runs, the mod fetches from two places: the sprites of mons beyond the bundled ones
-(`/pokemon new`, the gen 2 babies, and event mons like Porygon-Z) from vscode-pokemon's repository on
+(`/pokemon new`, and event mons like Porygon-Z) from vscode-pokemon's repository on
 GitHub, and a caught mon's Pokédex entry and types from [PokéAPI](https://pokeapi.co).
 
 The item pictures in the Bag tab are built from the item sprites of

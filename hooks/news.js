@@ -6,6 +6,12 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.96.0',
+    items: [
+      "Johto's first steps: Gloom evolves into Bellossom with a Sun Stone, and a trade with an item to hold evolves Poliwhirl and Slowpoke (King's Rock), Onix and Scyther (Metal Coat), Seadra (Dragon Scale), and Porygon (Up-Grade), the items found around Kanto, the Sun Stone wherever stones turn up and the rest wherever the Link Cable does. The Dark and Steel types come with them, gen 2's mons are part of the mod now, so an evolution or an Egg never waits for a download, and they shut their eyes to sleep. In Cozy mode they come after 60 days of your journey.",
+    ],
+  },
+  {
     version: '0.95.5',
     items: [
       "Mom's boxes in view: the Mystery boxes Mom keeps for you till your Bag opens sit wrapped by your bed and are counted in the Friends tab and /pokemon room, her reply says when a note came with one, and the pointer's card over a fully evolved mon is narrower.",

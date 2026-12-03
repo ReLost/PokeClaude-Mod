@@ -42,7 +42,7 @@ const TYPE_MOVES = {
 }
 
 // Two moves of the first type, one of the second, and Tackle to round out four
-function movesForTypes(types) {
+export function movesForTypes(types) {
   const [first, second] = types.filter((t) => TYPE_MOVES[t])
   const picked = [...(TYPE_MOVES[first] ?? []).slice(0, 2), ...(TYPE_MOVES[second] ?? []).slice(0, 1), 'Tackle']
   return [...new Set(picked)].slice(0, 4)

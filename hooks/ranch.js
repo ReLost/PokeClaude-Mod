@@ -22,6 +22,7 @@ import { boxOf } from './card.js'
 import { TICK_MS } from './constants.js'
 import { dexKey } from './dex.js'
 import { SPRITES } from './frames.js'
+import { JOHTO_SPRITES } from './frames-johto.js'
 import { habitatScenery } from './habitat-art.js'
 import { stampsSvg } from './paint.js'
 import { COLORS, frameAt, sleepingFrame } from './sprites.js'
@@ -3233,11 +3234,13 @@ function nearBeds(barn, width) {
   return spots.sort((a, b) => away(a) - away(b))
 }
 // As wide as the widest sleeper may be, so a spot beside them clears the last bed's, and the
-// widest statue, at half a sprite's width on its plinth
-const WIDEST = Math.max(...Object.values(SPRITES).map((sprite) => sprite.width))
+// widest statue, at half a sprite's width on its plinth: Kanto's widest, so a bigger gen 2 mon, as
+// Steelix is, reaches a little past its room, as a mon fetched with /pokemon new does
+const KANTO_SPRITES = Object.keys(SPRITES).filter((name) => !Object.hasOwn(JOHTO_SPRITES, name)).map((name) => SPRITES[name])
+const WIDEST = Math.max(...KANTO_SPRITES.map((sprite) => sprite.width))
 const SLEEPER_WIDE = WIDEST + 2
 const STATUE_WIDE = Math.ceil(WIDEST / 2) + 2
-const STATUE_TALL = Math.ceil(Math.max(...Object.values(SPRITES).map((sprite) => sprite.height)) / 2) + 2
+const STATUE_TALL = Math.ceil(Math.max(...KANTO_SPRITES.map((sprite) => sprite.height)) / 2) + 2
 
 // The campfire's flames at night, a fire mon out to light it, the bigger the mightier the mightiest
 // of them, flickering; drawn among the mons by its base, so one in front stands over it

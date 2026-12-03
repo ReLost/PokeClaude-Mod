@@ -1,16 +1,16 @@
 // Professor Elm's mysterious Egg, a word from the region to the west before Johto comes: once a
 // save, the first day after you enter the Hall of Fame, or in Cozy mode, which has no League,
 // ELM_COZY_DAYS days into your journey. Inside is a Togepi. Cozy mode sets Eggs aside, so there
-// it hatches as it comes, Togepi joining the box. It waits for Togepi's picture to be fetched,
-// so it never hatches a stand-in, and is saved as given under elmEgg, so it comes once.
+// it hatches as it comes, Togepi joining the box. It is saved as given under elmEgg, so it comes
+// once.
 
 import { TICK_MS } from '../constants.js'
 import { giftEgg } from '../egg.js'
 import { dayKey } from '../journal.js'
+import { daysIntoJourney } from '../johto.js'
 import { S } from '../state.js'
 import { keepCaught } from './battling.js'
 import { logOnce } from './errors.js'
-import { fetchedSprite } from './fetching.js'
 import { givenEgg, hatchTold } from './hatching.js'
 import { isChampion } from './league.js'
 import { restoreSettled } from './saving.js'
@@ -19,13 +19,12 @@ import { t } from '../i18n.js'
 
 const ELM_MON = 'togepi'
 const ELM_COZY_DAYS = 30
-const DAY_MS = 24 * 60 * 60 * 1000
 const CHECK_TICKS = 60000 / TICK_MS
 
 // Whether the Egg is due on the day of ms, as the save stands: fame its Hall of Fame entries,
 // journeyStart the day the journey began
 export function elmEggDue(ms, { cozy, fame, journeyStart }) {
-  if (cozy) return Number.isFinite(journeyStart) && Math.floor((ms - journeyStart) / DAY_MS) >= ELM_COZY_DAYS
+  if (cozy) return daysIntoJourney(ms, journeyStart) >= ELM_COZY_DAYS
   return fame.length > 0 && dayKey(ms) > dayKey(fame[0].at)
 }
 
@@ -51,11 +50,10 @@ const elmSent = (mark) => typeof mark?.at === 'number'
 async function sendElmEgg($) {
   if (elmSent(await $.store.get('elmEgg'))) return
   const due = elmEggDue(S.nowMs, { cozy: S.cozy, fame: isChampion() ? S.league.fame : [], journeyStart: await $.store.get('journeyStart') })
-  // Offline the picture can't come, so the next day, or the next session, looks again
-  if (!due || !(await fetchedSprite($, ELM_MON, true))) return
+  if (!due) return
   // A restore writing the save back is waited out, looked at again in a minute; another session
-  // may have sent it while the picture came, so it's looked for again just before the mark, and
-  // of two sessions marking at once, the one whose mark stands sends it
+  // may have sent it meanwhile, so it's looked for again just before the mark, and of two
+  // sessions marking at once, the one whose mark stands sends it
   if (!(await restoreSettled($))) {
     checkedOn = null
     return

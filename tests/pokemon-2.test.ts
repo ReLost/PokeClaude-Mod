@@ -682,7 +682,7 @@ test('/pokemon moves lists the moves of the mon shown or the one named, and so d
   expect((await $.command.run({ command: 'pokemon', args: 'attack list' })).text).toBe(own.text)
   const other = await $.command.run({ command: 'pokemon', args: 'moves mrmime' })
   expect(other.text).toBe('Mr. Mime knows Barrier, Confusion.')
-  expect((await $.command.run({ command: 'pokemon', args: 'moves togepi' })).text).toMatch(/^Unknown mon "togepi"/)
+  expect((await $.command.run({ command: 'pokemon', args: 'moves torchic' })).text).toMatch(/^Unknown mon "torchic"/)
   // Listing moves doesn't play one
   expect((await $.command.run({ command: 'pokemon', args: 'attack' })).text).toMatch(/^Pikachu used /)
 })

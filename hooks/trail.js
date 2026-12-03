@@ -43,12 +43,15 @@ const SPECKS = {
   Rock: { colors: [0xb8a888, 0x786850], drift: 'lie' },
   Ghost: { colors: [0x9878d8, 0x584090], drift: 'rise' },
   Dragon: { colors: [0x8070ff, 0x4838c0], drift: 'flicker' },
+  Dark: { colors: [0x705848, 0x403028], drift: 'lie' },
+  Steel: { colors: [0xd0d0e0, 0x9090a8], drift: 'flicker' },
 }
 const ON_LIGHT = {
   Normal: [0x8a8070, 0x5a5248],
   Electric: [0xd0a800, 0x907400],
   Ice: [0x40a0d0, 0x2a78a8],
   Flying: [0x7090c0, 0x506890],
+  Steel: [0x8080a0, 0x585870],
 }
 // How long a speck lasts; a speck a tick at most, so never more than as many at once
 export const TRAIL_TICKS = 30

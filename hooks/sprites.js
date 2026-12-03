@@ -1,7 +1,9 @@
 import { HEAD_PIXELS, HEAD_ROWS, PALETTE_LETTERS } from './constants.js'
 import { closedEyes, eyesOf, keptEyesOf, pupilsOf } from './eyes.js'
 import { DIZZY_ROOM, faintedPalette, faintedRows } from './faint.js'
+import { JOHTO_IN_KANTO } from './dex.js'
 import { SPRITES } from './frames.js'
+import { JOHTO_SPRITES } from './frames-johto.js'
 import { MOVES } from './moves.js'
 import { S } from './state.js'
 import { zoomedPixel } from './zoom.js'
@@ -34,7 +36,7 @@ export const WALK_HEAD_RIGHT = {}
 // Fetched mons join here too.
 export function addSprite(name, sprite, listed = true) {
   SPRITES[name] = sprite
-  if (listed && !MONS.includes(name)) MONS.push(name)
+  if (listed) listMon(name)
   const perVariant = (fn) => Object.fromEntries(VARIANTS.map((v) => [v, fn(sprite.variants[v])]))
   COLORS[name] = perVariant(({ palette }) =>
     Object.fromEntries(palette.map((hex, i) => [PALETTE_LETTERS[i], parseInt(hex.slice(1), 16)])),
@@ -50,7 +52,14 @@ export function addSprite(name, sprite, listed = true) {
     Math.max(...walk.flatMap(({ rows }) => rows.slice(0, HEAD_PIXELS).map((row) => row.search(/[^.]\.*$/)))),
   )
 }
-for (const name of Object.keys(SPRITES)) addSprite(name, SPRITES[name])
+// A mon shown, in /pokemon list, and in the box from now on
+export function listMon(name) {
+  if (!MONS.includes(name)) MONS.push(name)
+}
+// Gen 2's mons met only in Johto are measured but kept out of MONS till it opens, unless one is
+// asked for with /pokemon new
+const keptForJohto = (name) => Object.hasOwn(JOHTO_SPRITES, name) && !JOHTO_IN_KANTO.has(name)
+for (const name of Object.keys(SPRITES)) addSprite(name, SPRITES[name], !keptForJohto(name))
 
 // Along one axis of size pixels resized to count, the pixels that full-size pixels lo up
 // to hi land on: blocks voted down to one when shrinking, copies spread out when growing

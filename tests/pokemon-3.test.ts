@@ -1014,8 +1014,8 @@ test('/pokemon new explains a mon it cannot fetch', async ($, on) => {
   const store = memoryStore(on)
   serveMons(on, { 3: ['mudkip'] })
   await startSession($, on)
-  expect((await $.command.run({ command: 'pokemon', args: 'new togepi' })).text).toBe(
-    "Couldn't fetch togepi: No mon named \"togepi\" in generations 1, 2, 3, 4, 5.",
+  expect((await $.command.run({ command: 'pokemon', args: 'new torchic' })).text).toBe(
+    "Couldn't fetch torchic: No mon named \"torchic\" in generations 1, 2, 3, 4, 5.",
   )
   expect((await $.command.run({ command: 'pokemon', args: 'new pikachu' })).text).toBe('Pikachu is already here. /pokemon pikachu shows it.')
   expect(store.has('mon')).toBe(false)
@@ -1028,7 +1028,7 @@ test('/pokemon new fetches no more once the save passes 3 MiB, the store holding
   await startSession($, on)
   asked.length = 0
   expect((await $.command.run({ command: 'pokemon', args: 'new mudkip' })).text).toBe(
-    'Your save is past 3 MiB, mostly mons fetched with /pokemon new, and holds 4 MiB at most, so no more can be fetched. Evolutions, Eggs, and events still fetch the mons they need.',
+    'Your save is past 3 MiB, mostly mons fetched with /pokemon new, and holds 4 MiB at most, so no more can be fetched. Events still fetch the mons they need.',
   )
   expect(asked).toEqual([])
 })

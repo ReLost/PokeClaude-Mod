@@ -1,10 +1,7 @@
 import { test, expect, mock } from '../tests/kit.ts'
 import { dexKey, isCaught, pickWild, tierOf, WILD, WILD_BUGS } from './dex.js'
 import { BABIES, levelEvolutionOf, preEvolutionOf } from './evolutions.js'
-import { SPRITES } from './frames.js'
 
-// A gen 2 mon as /pokemon new saves it, here with a gen 1 sprite, so no test fetches one
-const fetched = (like: string) => ({ gen: 2, sprite: SPRITES[like], moves: ['Tackle', 'Bite'] })
 const NOON = new Date(2026, 9, 27, 12, 0).getTime()
 const MIDNIGHT = new Date(2026, 9, 27, 23, 30).getTime()
 // Meters filled as the session starts, at the time at
@@ -81,7 +78,7 @@ test('a turn answered while hungry raises no friendship', async ($, on) => {
 })
 
 test('a Golbat close enough evolves into Crobat when it grows a level, and its friendship comes along', async ($, on) => {
-  const saved: Record<string, any> = { mon: 'golbat', stats: { golbat: { xp: 23 ** 3 - 1, friendship: 220, ...full() } }, 'custom:crobat': fetched('golbat') }
+  const saved: Record<string, any> = { mon: 'golbat', stats: { golbat: { xp: 23 ** 3 - 1, friendship: 220, ...full() } } }
   const { clock, toasts } = await startedWith($, on, saved)
   await answer($)
   await clock.advance(20000)
@@ -90,23 +87,13 @@ test('a Golbat close enough evolves into Crobat when it grows a level, and its f
   expect(saved.stats.crobat.friendship).toBe(223)
 })
 
-test('a friendship evolution whose mon can\'t be fetched waits, and says so', async ($, on) => {
-  const saved: Record<string, any> = { mon: 'golbat', stats: { golbat: { xp: 23 ** 3 - 1, friendship: 220, ...full() } } }
-  on('http.fetch', () => ({ value: { status: 503, ok: false, text: 'down' } }))
-  const { clock, toasts } = await startedWith($, on, saved)
-  await answer($)
-  await clock.advance(5000)
-  expect(toasts.at(-1)).toBe("Couldn't fetch Crobat, so Golbat waits to evolve. /pokemon evolve tries again.")
-  expect(saved.mon).toBe('golbat')
-})
-
 test('/pokemon evolve tells how close a mon is to a friendship evolution', async ($, on) => {
   await startedWith($, on, { mon: 'golbat', stats: { golbat: { xp: 22 ** 3, ...full() } } })
   expect(await run($, 'evolve')).toBe("Golbat needs a friendship of 220 to evolve into Crobat. It's 92.")
 })
 
 test('Eevee becomes Espeon with high friendship by day, and Umbreon only by night', async ($, on) => {
-  const saved: Record<string, any> = { mon: 'eevee', stats: { eevee: { xp: 30 ** 3, friendship: 230, ...full() } }, 'custom:espeon': fetched('eevee') }
+  const saved: Record<string, any> = { mon: 'eevee', stats: { eevee: { xp: 30 ** 3, friendship: 230, ...full() } } }
   const { clock, toasts } = await startedWith($, on, saved, NOON)
   expect(await run($, 'evolve')).toContain('Espeon with high friendship by day, or Umbreon with high friendship by night')
   expect(await run($, 'evolve umbreon')).toBe("Eevee becomes Umbreon only by night, and it's day now.")
@@ -117,19 +104,11 @@ test('Eevee becomes Espeon with high friendship by day, and Umbreon only by nigh
 })
 
 test('at night Eevee\'s friendship takes it to Umbreon when it grows a level', async ($, on) => {
-  const saved: Record<string, any> = { mon: 'eevee', stats: { eevee: { xp: 31 ** 3 - 1, friendship: 230, ...full(MIDNIGHT) } }, 'custom:umbreon': fetched('eevee') }
+  const saved: Record<string, any> = { mon: 'eevee', stats: { eevee: { xp: 31 ** 3 - 1, friendship: 230, ...full(MIDNIGHT) } } }
   const { clock } = await startedWith($, on, saved, MIDNIGHT)
   await answer($)
   await clock.advance(20000)
   expect(saved.mon).toBe('umbreon')
-})
-
-test('/pokemon evolve fetches the evolved mon first, and says when it can\'t', async ($, on) => {
-  const saved: Record<string, any> = { mon: 'chansey', stats: { chansey: { xp: 30 ** 3, friendship: 240, ...full() } } }
-  on('http.fetch', () => ({ value: { status: 503, ok: false, text: 'down' } }))
-  await startedWith($, on, saved)
-  expect(await run($, 'evolve blissey')).toBe("Couldn't fetch Blissey. Check the connection and try again.")
-  expect(saved.mon).toBe('chansey')
 })
 
 test('the wild has every mon but the last form of a family, which only comes of evolving', () => {
@@ -178,7 +157,6 @@ test('the gen 2 babies are uncommon mons of their own, keyed by their own names,
 test('a hatched Pichu evolves into Pikachu with high friendship, marking Pikachu caught', async ($, on) => {
   const saved: Record<string, any> = {
     mon: 'pichu',
-    'custom:pichu': fetched('pikachu'),
     stats: { pichu: { xp: 6 ** 3 - 1, friendship: 220, caught: true, ...full() } },
   }
   const { clock, toasts } = await startedWith($, on, saved)
@@ -190,7 +168,7 @@ test('a hatched Pichu evolves into Pikachu with high friendship, marking Pikachu
 })
 
 test('/pokemon evolve keeps to the time of day a level evolution needs, as Tyrogue does', async ($, on) => {
-  const saved: Record<string, any> = { mon: 'tyrogue', 'custom:tyrogue': fetched('machop'), stats: { tyrogue: { xp: 20 ** 3, caught: true, ...full() } } }
+  const saved: Record<string, any> = { mon: 'tyrogue', stats: { tyrogue: { xp: 20 ** 3, caught: true, ...full() } } }
   await startedWith($, on, saved)
   expect(await run($, 'evolve hitmonchan')).toBe("Tyrogue becomes Hitmonchan only by night, and it's day now.")
 })

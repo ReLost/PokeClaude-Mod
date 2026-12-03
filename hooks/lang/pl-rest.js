@@ -184,6 +184,8 @@ export const PL_REST = {
 
   // What each item does, and the Bag in the terminal
   'Evolves {mons}, as a trade would': 'Ewoluuje {mons}, jak zrobiłaby to wymiana',
+  ', and {mons} with an item to hold': ', a {mons} z przedmiotem do trzymania',
+  'Evolves {mons} in a trade, with a Link Cable': 'Ewoluuje {mons} przez wymianę, razem z Link Cable',
   'Evolves {mons}': 'Ewoluuje {mons}',
   '✨ Evolve into {mon}': '✨ Ewoluuj w {mon}',
   'Raises a mon a level': 'Podnosi mona o poziom',
@@ -341,9 +343,9 @@ export const PL_REST = {
   'What? {name} is evolving!': 'Co? {name} ewoluuje!',
   "An evolution plays out over the scene. /pokemon stop calls it off, if you'd rather your mon waited.":
     'Ewolucja rozgrywa się na scenie. /pokemon stop ją przerywa, jeśli wolisz, żeby Twój mon poczekał.',
-  "Couldn't fetch {into}, so {name} waits to evolve. /pokemon evolve tries again.": 'Nie udało się pobrać {into}, więc {name} czeka z ewolucją. /pokemon evolve spróbuje ponownie.',
   '{name} evolved into {into}': '{name} ewoluował w {into}',
   'back, as the evolution stopped': 'z powrotem, bo ewolucja została przerwana',
+  'back, as {name} evolved another way': 'z powrotem, bo {name} wyewoluował inaczej',
 
   // Your trainer's look
   'That look is a preset already.': 'Ten wygląd już jest presetem.',

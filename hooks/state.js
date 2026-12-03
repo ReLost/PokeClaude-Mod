@@ -489,8 +489,6 @@ export const S = {
   // Turns left of a Lucky Egg's double XP and a Soothe Bell's double friendship, as saved
   luckyTurns: 0,
   sootheTurns: 0,
-  // While the sprite of a mon one evolves into is being fetched
-  fetchingSprite: false,
   // When a failed command last called a Bug here
   lastBugAt: -Infinity,
   // The tick Claude's running tool calls cast a fishing line at, and when a mon last bit
@@ -683,6 +681,8 @@ export const S = {
   // Eggs, presents, and quests aside, see modes.js.
   trainerMode: false,
   cozy: false,
+  // The day your journey began, as kept under journeyStart once the session starts, or null
+  journeyStart: null,
   // The difficulty, as difficulty.js has them, and whether wild mons hit back, off until
   // the save is read
   difficulty: 'pallet',

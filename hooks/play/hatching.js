@@ -5,15 +5,13 @@ import { isAuto } from '../autopilot.js'
 import { canShowBuddy } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
 import {
-  canBreed, DAYCARE_FRIENDSHIP, DAYCARE_TURNS, daycareEgg, EGG_MONS, EGG_TURNS, eggOf, eggsWaitingOf, eggWords, HATCH_TICKS, newEgg, nextWaiting, tierEgg,
+  canBreed, DAYCARE_FRIENDSHIP, DAYCARE_TURNS, daycareEgg, EGG_TURNS, eggOf, eggsWaitingOf, eggWords, HATCH_TICKS, newEgg, nextWaiting,
 } from '../egg.js'
-import { SPRITES } from '../frames.js'
 import { activeEvent } from '../events.js'
 import { dropFor } from '../items.js'
 import { step } from '../motion.js'
 import { displayName } from '../names.js'
 import { friendshipOf, fromAnotherTrainer, nameOf } from '../records.js'
-import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasKey } from '../keyitems.js'
 import { isOpen } from '../trainerlevel.js'
@@ -23,7 +21,6 @@ import { keepCaught } from './battling.js'
 import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
 import { oakExplains } from './lore.js'
-import { fetchedSprite, loadCustom } from './fetching.js'
 import { trainerIdOf } from './gifting.js'
 import { note, tally } from './journaling.js'
 import { tip } from './tips.js'
@@ -33,19 +30,14 @@ import { toast } from './toasts.js'
 import { bySurface } from '../surface.js'
 import { t } from '../i18n.js'
 
-// The Egg as last saved by any session. A baby in it has a gen 2 sprite the session that
-// found the Egg fetched and kept, which this one loads before it reads the Egg.
+// The Egg as last saved by any session
 export async function savedEgg($) {
-  const saved = await $.store.get('egg')
-  if (typeof saved?.mon === 'string' && !MONS.includes(saved.mon)) await loadCustom($)
-  return eggOf(saved)
+  return eggOf(await $.store.get('egg'))
 }
 
-// The Eggs waiting in line as last saved by any session, a baby's sprite loaded as for the Egg
+// The Eggs waiting in line as last saved by any session
 export async function savedWaiting($) {
-  const saved = await $.store.get('eggsWaiting')
-  if (Array.isArray(saved) && saved.some((egg) => typeof egg?.mon === 'string' && !MONS.includes(egg.mon))) await loadCustom($)
-  return eggsWaitingOf(saved)
+  return eggsWaitingOf(await $.store.get('eggsWaiting'))
 }
 
 // Every EGG_TURNS answered turns while no Egg is carried, the mon on show finds one, and
@@ -69,20 +61,13 @@ export async function eggTurn($) {
   if (pair) await $.store.set('daycareTurns', together)
 }
 
-// An Egg as it comes: a gen 2 baby in it only once its sprite can be fetched, else another mon
-// of its tier whose sprite is here, so every Egg can hatch
+// An Egg as it comes: a streak of 100 days of work makes the next Egg shiny, spent once that Egg is
+// written
 export async function madeEgg($, found) {
-  const drawable = (await fetchedSprite($, found.mon)) ? found : { ...(await standInEgg($, found.tier)), variant: found.variant }
-  // A streak of 100 days of work makes the next Egg shiny, spent once that Egg is written
-  return (await $.store.get('shinyEggDue')) === true ? { ...drawable, variant: 'shiny' } : drawable
+  return (await $.store.get('shinyEggDue')) === true ? { ...found, variant: 'shiny' } : found
 }
 export async function shinyDueSpent($) {
   if ((await $.store.get('shinyEggDue')) === true) await $.store.delete('shinyEggDue')
-}
-
-async function standInEgg($, tier) {
-  const saved = await $.store.get('dex')
-  return tierEgg(saved && typeof saved === 'object' ? saved : {}, tier, Math.random, EGG_MONS.filter((mon) => SPRITES[mon]))
 }
 
 // An Egg come your way, carried at once
@@ -216,7 +201,6 @@ export async function hatchCommand($) {
   if (!egg) return { text: t('You have no Egg. {name} finds one now and then as you work.', { name: nameOf(S.mon) }) }
   if (S.hatching || (egg.hatching && !hatchStale(egg))) return { text: t('The Egg is hatching already!') }
   if (!egg.ready) return { text: t("The Egg isn't ready yet.") + ' ' + eggWords(egg, null) }
-  if (!SPRITES[egg.mon] && !(await fetchedSprite($, egg.mon))) return { text: t("The Egg won't hatch until its mon's picture can be fetched. Check the connection and try again.") }
   const claimed = await claimHatch($, egg)
   if (!claimed) return { text: t('The Egg is hatching already!') }
   S.egg = claimed

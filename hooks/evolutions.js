@@ -2,8 +2,11 @@
 // Pokédex order. Each entry is one thing the mon can become: { into, level } on level-up,
 // { into, item } with an evolution stone, or { into, trade: true }. A mon that doesn't
 // evolve has no entry. Gen 2 gave Golbat, Chansey, and Eevee evolutions by friendship,
-// { into, friendship: true }, Eevee's by day or by night as time says. Those evolved
-// mons are gen 2, so their sprites are fetched when one evolves.
+// { into, friendship: true }, Eevee's by day or by night as time says, and others with its
+// new items, marked johto: Gloom's with the Sun Stone, and trades holding an item,
+// { into, trade: true, item }, which take the Link Cable and the item both.
+
+import { johtoWaits } from './johto.js'
 
 const FIRST_LEVEL = 5
 // Day runs from 6:00 to 18:00 by the computer's clock, and night the rest
@@ -42,7 +45,10 @@ const EVOLUTIONS = {
   zubat: [{ into: 'golbat', level: 22 }],
   golbat: [{ into: 'crobat', friendship: true }],
   oddish: [{ into: 'gloom', level: 21 }],
-  gloom: [{ into: 'vileplume', item: 'Leaf Stone' }],
+  gloom: [
+    { into: 'vileplume', item: 'Leaf Stone' },
+    { into: 'bellossom', item: 'Sun Stone', johto: true },
+  ],
   paras: [{ into: 'parasect', level: 24 }],
   venonat: [{ into: 'venomoth', level: 31 }],
   diglett: [{ into: 'dugtrio', level: 26 }],
@@ -51,7 +57,10 @@ const EVOLUTIONS = {
   mankey: [{ into: 'primeape', level: 28 }],
   growlithe: [{ into: 'arcanine', item: 'Fire Stone' }],
   poliwag: [{ into: 'poliwhirl', level: 25 }],
-  poliwhirl: [{ into: 'poliwrath', item: 'Water Stone' }],
+  poliwhirl: [
+    { into: 'poliwrath', item: 'Water Stone' },
+    { into: 'politoed', trade: true, item: "King's Rock", johto: true },
+  ],
   abra: [{ into: 'kadabra', level: 16 }],
   kadabra: [{ into: 'alakazam', trade: true }],
   machop: [{ into: 'machoke', level: 28 }],
@@ -62,7 +71,10 @@ const EVOLUTIONS = {
   geodude: [{ into: 'graveler', level: 25 }],
   graveler: [{ into: 'golem', trade: true }],
   ponyta: [{ into: 'rapidash', level: 40 }],
-  slowpoke: [{ into: 'slowbro', level: 37 }],
+  slowpoke: [
+    { into: 'slowbro', level: 37 },
+    { into: 'slowking', trade: true, item: "King's Rock", johto: true },
+  ],
   magnemite: [{ into: 'magneton', level: 30 }],
   doduo: [{ into: 'dodrio', level: 31 }],
   seel: [{ into: 'dewgong', level: 34 }],
@@ -70,6 +82,7 @@ const EVOLUTIONS = {
   shellder: [{ into: 'cloyster', item: 'Water Stone' }],
   gastly: [{ into: 'haunter', level: 25 }],
   haunter: [{ into: 'gengar', trade: true }],
+  onix: [{ into: 'steelix', trade: true, item: 'Metal Coat', johto: true }],
   drowzee: [{ into: 'hypno', level: 26 }],
   krabby: [{ into: 'kingler', level: 28 }],
   voltorb: [{ into: 'electrode', level: 30 }],
@@ -79,8 +92,10 @@ const EVOLUTIONS = {
   rhyhorn: [{ into: 'rhydon', level: 42 }],
   chansey: [{ into: 'blissey', friendship: true }],
   horsea: [{ into: 'seadra', level: 32 }],
+  seadra: [{ into: 'kingdra', trade: true, item: 'Dragon Scale', johto: true }],
   goldeen: [{ into: 'seaking', level: 33 }],
   staryu: [{ into: 'starmie', item: 'Water Stone' }],
+  scyther: [{ into: 'scizor', trade: true, item: 'Metal Coat', johto: true }],
   magikarp: [{ into: 'gyarados', level: 20 }],
   eevee: [
     { into: 'vaporeon', item: 'Water Stone' },
@@ -89,6 +104,7 @@ const EVOLUTIONS = {
     { into: 'espeon', friendship: true, time: 'day' },
     { into: 'umbreon', friendship: true, time: 'night' },
   ],
+  porygon: [{ into: 'porygon2', trade: true, item: 'Up-Grade', johto: true }],
   omanyte: [{ into: 'omastar', level: 40 }],
   kabuto: [{ into: 'kabutops', level: 40 }],
   dratini: [{ into: 'dragonair', level: 30 }],
@@ -124,7 +140,18 @@ for (const [from, entries] of Object.entries(EVOLUTIONS)) {
 
 const parentOf = (mon) => PARENTS.get(BASE_FORM[mon] ?? mon)
 
-export const evolutionsOf = (mon) => EVOLUTIONS[mon] ?? BABY_EVOLUTIONS[mon] ?? []
+// Every evolution the mon has, Gold and Silver's too whether Cozy mode has them wait or not
+export const everyEvolutionOf = (mon) => EVOLUTIONS[mon] ?? BABY_EVOLUTIONS[mon] ?? []
+
+// Gold and Silver's own wait in Cozy mode as gen 2 does
+export const evolutionsOf = (mon) => everyEvolutionOf(mon).filter((entry) => !entry.johto || !johtoWaits())
+
+// Its evolutions as Red and Blue have them, Gold and Silver's new ones left out, for what goes by
+// gen 1's families: the tiers, which mons come in the wild, events, and research
+export const kantoEvolutionsOf = (mon) => evolutionsOf(mon).filter((entry) => !entry.johto)
+
+// The items an evolution spends: a stone's, a trade's Link Cable, and the item a trade holds
+export const itemsFor = (entry) => [...(entry.trade ? ['Link Cable'] : []), ...(entry.item ? [entry.item] : [])]
 
 // Every mon the mon can still become, through each step of its family
 export const laterForms = (mon) => evolutionsOf(mon).flatMap((entry) => [entry.into, ...laterForms(entry.into)])

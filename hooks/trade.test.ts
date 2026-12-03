@@ -123,6 +123,87 @@ test("a mon that doesn't evolve by trade joins the box, and one of a kind you ha
   expect(saved.mon).toBe('pikachu')
 })
 
+test('an Onix brought in evolves holding a Metal Coat from the Bag, which the trade spends, and with none joins the box as it is', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await trader($, on, { bag: { 'Metal Coat': 1, 'Link Cable': 1 } })
+  expect(await run($, 'trade import ' + tradeCode({ ...KADABRA, mon: 'onix', nickname: null, learned: [] }))).toBe('🔁 Onix arrived from Misty! The trade sets something off: Onix is evolving!')
+  await clock.advance(20000)
+  expect(saved.stats.steelix).toBeDefined()
+  expect(saved.bag).toEqual({ 'Link Cable': 1 })
+  expect(await run($, 'trade import ' + tradeCode({ ...KADABRA, mon: 'scyther', nickname: null, learned: [] }))).toBe('🔁 Scyther arrived from Misty! It joined your box.')
+})
+
+test('an Onix brought in while busy spends its Metal Coat as it comes, and /pokemon stop gives it back', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await trader($, on, { bag: { 'Metal Coat': 1 } })
+  await run($, 'attack')
+  expect(await run($, 'trade import ' + tradeCode({ ...KADABRA, mon: 'onix', nickname: null, learned: [] }))).toContain(' It evolves in the trade as soon as it is free.')
+  expect(saved.stats.onix).toMatchObject({ evolveOwed: 'steelix', evolveHeld: 'Metal Coat' })
+  expect(saved.bag?.['Metal Coat']).toBeUndefined()
+  await clock.advance(4000)
+  expect(await run($, 'stop')).toBe('Huh? Onix stopped evolving!')
+  await clock.advance(1000)
+  expect(saved.bag).toEqual({ 'Metal Coat': 1 })
+  expect(saved.stats.onix.evolveHeld).toBeUndefined()
+  expect(saved.stats.steelix).toBeUndefined()
+})
+
+test("an Onix's trade evolution cut short as the session ends keeps its Metal Coat spent, still owed for next time", { timeoutMs: 60000 }, async ($, on) => {
+  on('session.end', () => ({ sessionId: 's' }))
+  const { saved } = await trader($, on, { bag: { 'Metal Coat': 1 } })
+  expect(await run($, 'trade import ' + tradeCode({ ...KADABRA, mon: 'onix', nickname: null, learned: [] }))).toContain('Onix is evolving!')
+  await $.session.end({ reason: 'other' })
+  expect(saved.bag?.['Metal Coat']).toBeUndefined()
+  expect(saved.stats.onix).toMatchObject({ evolveOwed: 'steelix', evolveHeld: 'Metal Coat' })
+})
+
+test('an Onix traded away before its owed evolution plays gives its Metal Coat back', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved } = await trader($, on, { bag: { 'Metal Coat': 1 } })
+  await run($, 'attack')
+  await run($, 'trade import ' + tradeCode({ ...KADABRA, mon: 'onix', nickname: null, learned: [] }))
+  expect(saved.bag?.['Metal Coat']).toBeUndefined()
+  await run($, 'pikachu')
+  expect(await run($, 'trade onix confirm')).toContain('PKMN-')
+  expect(saved.bag).toEqual({ 'Metal Coat': 1 })
+})
+
+test('an Onix still owed its trade evolution, evolved by hand, spends nothing more from the Bag', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await trader($, on, { bag: { 'Metal Coat': 2, 'Link Cable': 1 } })
+  await run($, 'attack')
+  await run($, 'trade import ' + tradeCode({ ...KADABRA, mon: 'onix', nickname: null, learned: [] }))
+  expect(saved.bag).toEqual({ 'Metal Coat': 1, 'Link Cable': 1 })
+  await run($, 'pikachu')
+  await clock.advance(4000)
+  await run($, 'onix')
+  expect(await run($, 'evolve steelix')).toBe('You trade Onix to a friend with a Metal Coat to hold, and they trade it right back.')
+  await clock.advance(20000)
+  expect(saved.stats.steelix).toBeDefined()
+  expect(saved.bag).toEqual({ 'Metal Coat': 1, 'Link Cable': 1 })
+})
+
+test("a Slowpoke owed Slowking from a trade that evolves into Slowbro instead gives its King's Rock back", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await trader($, on, { bag: { "King's Rock": 1 } })
+  await run($, 'attack')
+  await run($, 'trade import ' + tradeCode({ ...KADABRA, mon: 'slowpoke', xp: xpAt(40), nickname: null, learned: [] }))
+  expect(saved.stats.slowpoke).toMatchObject({ evolveOwed: 'slowking', evolveHeld: "King's Rock" })
+  await run($, 'pikachu')
+  await clock.advance(4000)
+  await run($, 'slowpoke')
+  expect(await run($, 'evolve slowbro')).toBe('You let Slowpoke evolve.')
+  await clock.advance(20000)
+  expect(saved.stats.slowbro).toBeDefined()
+  expect(saved.bag).toEqual({ "King's Rock": 1 })
+})
+
+test('an Onix released before its owed trade evolution plays gives its Metal Coat back, the record binned owing none', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved } = await trader($, on, { bag: { 'Metal Coat': 1 } })
+  await run($, 'attack')
+  await run($, 'trade import ' + tradeCode({ ...KADABRA, mon: 'onix', nickname: null, learned: [] }))
+  await run($, 'pikachu')
+  expect(await run($, 'release onix')).toContain('You release Onix')
+  expect(saved.bag).toEqual({ 'Metal Coat': 1 })
+  expect(saved.released[0].record).not.toHaveProperty('evolveHeld')
+  expect(saved.released[0].record).not.toHaveProperty('evolveOwed')
+})
+
 test('your own code sent back to yourself is a trade too, so a Kadabra evolves', { timeoutMs: 60000 }, async ($, on) => {
   const { saved, clock } = await trader($, on, { stats: { kadabra: { xp: xpAt(30), caught: true } } })
   const code = (await run($, 'trade kadabra confirm')).match(/PKMN[-0-9A-Z]+/)[0]

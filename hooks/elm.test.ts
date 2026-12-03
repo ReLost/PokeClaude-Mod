@@ -1,18 +1,15 @@
 import { test, expect, mock } from '../tests/kit.ts'
-import { SPRITES } from './frames.js'
 import { elmEggDue } from './play/elm.js'
 
 const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const STATS = { haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 }, caught: true } }
-// Togepi's sprite as fetched before, so no test reaches GitHub
-const TOGEPI = { gen: 2, sprite: SPRITES.clefairy, moves: ['Tackle'] }
 const at = (year: number, month: number, day: number, hour = 12) => new Date(year, month - 1, day, hour).getTime()
 
 // A session showing Haunter at now, its toasts kept
 async function startedWith($, on, now: number, extra: Record<string, unknown> = {}) {
-  const saved: Record<string, any> = { mon: 'haunter', mode: 'trainer', stats: structuredClone(STATS), 'custom:togepi': TOGEPI, ...extra }
+  const saved: Record<string, any> = { mon: 'haunter', mode: 'trainer', stats: structuredClone(STATS), ...extra }
   const toasts: string[] = []
   const clock = mock.clock(on, { now })
   on('store.get', ($, e) => ({ value: saved[e.key] }))
@@ -90,17 +87,6 @@ test("in Cozy mode a Togepi in the box already is told so, Elm's one marked in t
 
 test('no Egg comes before the Hall of Fame', async ($, on) => {
   const { saved, clock } = await startedWith($, on, at(2026, 11, 19, 9))
-  await clock.advance(61 * 1000)
-  expect(saved.elmEgg).toBeUndefined()
-  expect(saved.egg).toBeUndefined()
-})
-
-test("no Egg comes while Togepi's picture can't be fetched, so none hatches a stand-in", async ($, on) => {
-  on('http.fetch', () => {
-    throw new Error('offline')
-  })
-  const league = { next: 0, run: [], fame: [{ at: at(2026, 11, 18, 20), team: ['haunter'] }] }
-  const { saved, clock } = await startedWith($, on, at(2026, 11, 19, 9), { league, 'custom:togepi': undefined })
   await clock.advance(61 * 1000)
   expect(saved.elmEgg).toBeUndefined()
   expect(saved.egg).toBeUndefined()

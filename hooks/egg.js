@@ -71,7 +71,7 @@ export const eggsWaitingOf = (saved) => (Array.isArray(saved) ? saved.map(eggOf)
 export const nextWaiting = (waiting) => waiting.find((egg) => egg.tier === 'rare') ?? waiting[0] ?? null
 
 // Every mon an Egg can hold: gen 1's base forms, but a legendary or a mon that comes only for
-// a reason, and gen 2's babies, uncommon, each its own entry, their pictures fetched
+// a reason, and gen 2's babies, uncommon, each its own entry
 export const EGG_MONS = [...DEX.filter((key) => preEvolutionOf(key) === null && !SPECIAL.includes(key)), ...BABIES]
 
 // A new Egg: a mon of EGG_MONS not caught yet, by the wild's odds of its tier, or any of them
@@ -82,10 +82,10 @@ export function newEgg(dex, random) {
   return { mon, key, tier, variant: eggVariant(dex, random), steps: 0, total: EGG_STEPS[tier] }
 }
 
-// An Egg of the tier given as a gift: one of mons, EGG_MONS unless given, of that rarity, one
-// not caught yet when there is one
-export function tierEgg(dex, tier, random, mons = EGG_MONS) {
-  const bases = mons.filter((key) => tierOf(key) === tier)
+// An Egg of the tier given as a gift: one of EGG_MONS of that rarity, one not caught yet when
+// there is one
+export function tierEgg(dex, tier, random) {
+  const bases = EGG_MONS.filter((key) => tierOf(key) === tier)
   const uncaught = bases.filter((key) => !isCaught(dex[key]))
   const pool = uncaught.length > 0 ? uncaught : bases
   const mon = pool[Math.floor(random() * pool.length)]

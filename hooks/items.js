@@ -1,6 +1,6 @@
 import { DEX } from './dex.js'
 import { BERRY_ITEMS } from './garden.js'
-import { evolutionsOf } from './evolutions.js'
+import { evolutionsOf, itemsFor } from './evolutions.js'
 import { errandLines, FOSSILS } from './errands.js'
 import { errandsAhead, storyAhead } from './ahead.js'
 import { lootLines } from './story.js'
@@ -14,19 +14,23 @@ import { orList } from './texts.js'
 import { itemName, plainLetters, t } from './i18n.js'
 import { itemPl } from './lang/items-pl.js'
 
-// The bag: items kept in the store as { name: count }. Stones and the Link Cable are spent on
-// the evolutions that call for them, Rare Candy, the Lucky Egg, the Soothe Bell, the Potions,
-// and the Revives when used, and the Everstone is held by a mon, stopping it from evolving,
-// until taken back. A gym leader's TM, given to a mon that knew its move already, teaches it
-// to another. Items turn up from catches, fixed Bugs, hatched Eggs, the Trainer Card's
-// unlocks, quests, and birthdays.
+// The bag: items kept in the store as { name: count }. Stones, the Link Cable, and the items a
+// trade evolution has the mon hold are spent on the evolutions that call for them, Rare Candy,
+// the Lucky Egg, the Soothe Bell, the Potions, and the Revives when used, and the Everstone is
+// held by a mon, stopping it from evolving, until taken back. A gym leader's TM, given to a mon
+// that knew its move already, teaches it to another. Items turn up from catches, fixed Bugs,
+// hatched Eggs, the Trainer Card's unlocks, quests, and birthdays.
 
-export const STONES = ['Fire Stone', 'Water Stone', 'Thunder Stone', 'Leaf Stone', 'Moon Stone']
-export const ITEMS = [...STONES, 'Link Cable', 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Everstone', 'Poké Flute', ...Object.keys(FOSSILS), 'Potion', 'Super Potion', 'Revive', 'Max Revive', ...BERRY_ITEMS, ...TM_ITEMS]
+export const STONES = ['Fire Stone', 'Water Stone', 'Thunder Stone', 'Leaf Stone', 'Moon Stone', 'Sun Stone']
+// Gold and Silver's items a mon holds as it's traded, to evolve by it
+export const TRADE_ITEMS = ["King's Rock", 'Metal Coat', 'Dragon Scale', 'Up-Grade']
+// The items used on a mon to evolve it
+export const EVOLUTION_ITEMS = [...STONES, 'Link Cable', ...TRADE_ITEMS]
+export const ITEMS = [...EVOLUTION_ITEMS, 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Everstone', 'Poké Flute', ...Object.keys(FOSSILS), 'Potion', 'Super Potion', 'Revive', 'Max Revive', ...BERRY_ITEMS, ...TM_ITEMS]
 
 // The bag's kinds, each with its items in the order the bag shows them
 export const ITEM_KINDS = [
-  { name: 'Evolution', items: [...STONES, 'Link Cable', 'Everstone'] },
+  { name: 'Evolution', items: [...EVOLUTION_ITEMS, 'Everstone'] },
   { name: 'Medicine', items: ['Potion', 'Super Potion', 'Revive', 'Max Revive'] },
   { name: 'Training', items: ['Rare Candy', 'Lucky Egg', 'Soothe Bell'] },
   { name: 'TMs', items: TM_ITEMS },
@@ -44,14 +48,22 @@ export const LUCKY_XP = 2
 export const SOOTHE_TURNS = 50
 export const SOOTHE_FRIENDSHIP = 2
 
-// The mons an evolution item evolves, by name, as the evolutions have them
+// The mons an evolution item evolves, by name, as the evolutions have them: the Link Cable's those a
+// plain trade does
 const evolvedBy = (item) =>
-  DEX.filter((key) => evolutionsOf(key).some((e) => (item === 'Link Cable' ? e.trade : e.item === item))).map(displayName)
+  DEX.filter((key) => evolutionsOf(key).some((e) => (item === 'Link Cable' ? e.trade && !e.item : e.item === item))).map(displayName)
+// The mons a trade with an item to hold evolves, told after the Link Cable's own, as the cable takes
+// part in it too
+const heldTrades = () => {
+  const mons = DEX.filter((key) => evolutionsOf(key).some((e) => e.trade && e.item)).map(displayName)
+  return mons.length > 0 ? t(', and {mons} with an item to hold', { mons: orList(mons) }) : ''
+}
 
 // What each item does, for the bag's list and the Trainer Card
 export const itemUse = (item) =>
   ({
-    'Link Cable': t('Evolves {mons}, as a trade would', { mons: orList(evolvedBy(item)) }),
+    'Link Cable': t('Evolves {mons}, as a trade would', { mons: orList(evolvedBy(item)) }) + heldTrades(),
+    ...Object.fromEntries(TRADE_ITEMS.map((held) => [held, t('Evolves {mons} in a trade, with a Link Cable', { mons: orList(evolvedBy(held)) })])),
     'Rare Candy': t('Raises a mon a level'),
     'Lucky Egg': t("Doubles the XP the mon on show earns, and its buddies' share of it, for {n} turns", { n: LUCKY_TURNS }),
     'Soothe Bell': t('Doubles the friendship the mon on show gains for {n} turns', { n: SOOTHE_TURNS }),
@@ -92,12 +104,12 @@ export const itemKey = (item) => squeeze(item)
 // event's present is drawn from its own, in events.js.
 const CATCH_ODDS = 1 / 5
 const many = (count, item) => Array(count).fill(item)
-const BETTER = ['Rare Candy', 'Lucky Egg', 'Link Cable', 'Everstone', 'Poké Flute']
+const BETTER = ['Rare Candy', 'Lucky Egg', 'Link Cable', ...TRADE_ITEMS, 'Everstone', 'Poké Flute']
 const DROPS = {
   catch: { common: [...STONES, 'Potion'], uncommon: [...STONES, 'Rare Candy', 'Soothe Bell', 'Super Potion'], rare: [...BETTER, 'Revive'], legendary: [...BETTER, 'Max Revive'] },
   bug: { common: ['Rare Candy', 'Potion', ...STONES] },
-  hatch: { common: STONES, uncommon: ['Rare Candy', 'Soothe Bell', 'Super Potion'], rare: ['Lucky Egg', 'Link Cable', 'Revive'] },
-  unlock: { common: ['Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Link Cable', 'Revive', ...STONES] },
+  hatch: { common: STONES, uncommon: ['Rare Candy', 'Soothe Bell', 'Super Potion'], rare: ['Lucky Egg', 'Link Cable', ...TRADE_ITEMS, 'Revive'] },
+  unlock: { common: ['Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Link Cable', ...TRADE_ITEMS, 'Revive', ...STONES] },
   quest: { common: [...STONES, 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Potion', 'Super Potion', 'Revive'] },
   gym: { common: ['Rare Candy', 'Rare Candy', 'Lucky Egg', 'Soothe Bell', 'Super Potion', 'Revive', ...STONES] },
   // Mostly berries and Potions, Rare Candy one time in twenty, as Pickup finds in the games

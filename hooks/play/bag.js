@@ -19,9 +19,9 @@ import { oakExplains } from './lore.js'
 import { claimed } from './saving.js'
 import { logOnce } from './errors.js'
 import { itemName, t } from '../i18n.js'
+import { withArticle } from '../names.js'
 
-// An item's name with a or an before it
-export const withArticle = (item) => (/^[AEIOU]/.test(item) ? 'an ' : 'a ') + item
+export { withArticle }
 
 // The bag changed by change, given it as last saved and answering it changed or null for no
 // change, one change at a time, so two of this session's never write over each other.
@@ -35,6 +35,11 @@ export function changeBag($, change) {
   })
   bagWrites = run.catch(() => null)
   return run
+}
+
+// Items a mon held back in the bag, quietly, as it leaves the box or its record is given up
+export async function putBack($, items) {
+  if (items.length > 0) await changeBag($, (bag) => items.reduce((kept, item) => withItem(kept, item), bag))
 }
 
 // An item into the bag, as last saved by any session, with a toast and a line in the
@@ -177,7 +182,12 @@ export async function bagNow($) {
 
 // Take one of item from the bag, as last saved by any session; false with none in it
 export async function takeItem($, item) {
-  if (!(await changeBag($, (bag) => (bag[item] ? withItem(bag, item, -1) : null)))) return false
+  return takeItems($, [item])
+}
+// Take one of each of items, as a trade evolution's Link Cable and the item it holds; none
+// unless the bag holds them all
+export async function takeItems($, items) {
+  if (!(await changeBag($, (bag) => (items.every((item) => bag[item]) ? items.reduce((left, item) => withItem(left, item, -1), bag) : null)))) return false
   panesChanged()
   return true
 }

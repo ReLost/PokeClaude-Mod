@@ -3,18 +3,17 @@
 
 import { callBuddy, renamedPairs } from '../buddy.js'
 import { moveKey } from '../commands.js'
-import { evolutionsOf, timeOfDay } from '../evolutions.js'
-import { SPRITES } from '../frames.js'
+import { evolutionsOf, itemsFor, timeOfDay } from '../evolutions.js'
 import { clampX, homeX, isHome } from '../layout.js'
 import { startAttack } from '../motion.js'
 import { displayName } from '../names.js'
-import { downReply, EVOLVE_FRIENDSHIP, friendshipOf, levelOf, nameOf, ownsKind, RAN_AWAY_HELD, recordXp, xpOf } from '../records.js'
+import { downReply, EVOLVE_FRIENDSHIP, friendshipOf, levelOf, nameOf, ownsKind, RAN_AWAY_HELD, recordXp, tradeHeld, xpOf } from '../records.js'
 import { S } from '../state.js'
 import { hasRunAway, isDead, isDown, isFree, isGuest } from '../status.js'
 import { evolutionText, orList } from '../texts.js'
-import { giveItem, takeItem, withArticle } from './bag.js'
+import { bagOf } from '../items.js'
+import { giveItem, takeItems, withArticle } from './bag.js'
 import { logOnce } from './errors.js'
-import { fetchedSprite } from './fetching.js'
 import { note, tally } from './journaling.js'
 import { freshen, markEvolved, saveCopy, saveMon, saveStats } from './saving.js'
 import { renameSpecimen } from './labwork.js'
@@ -26,38 +25,25 @@ import { tip } from './tips.js'
 import { t } from '../i18n.js'
 
 // Play the evolve effect with the evolved mon swapped in, in a band grown to fit both
-function startEvolution($, into, item = null) {
+function startEvolution($, into, items = []) {
   toast($, t('What? {name} is evolving!', { name: nameOf(S.mon) }))
   tip($, 'evolve', t("An evolution plays out over the scene. /pokemon stop calls it off, if you'd rather your mon waited.")).catch((err) => logOnce($, err))
   startAttack({ effect: 'evolve', color: S.ink.silhouette })
   S.attack.swap = into
-  S.evolving = { from: S.mon, into, ...(item ? { item } : {}) }
+  S.evolving = { from: S.mon, into, ...(items.length > 0 ? { items } : {}) }
   // A buddy comes to watch it, and cheers once it's done
   callBuddy('cheer')
   S.evolveDue = null
   $.ui.invalidate('ui.render')
 }
 
-// Start a due evolution once the mon is free and the mon it evolves into has its sprite,
-// and finish one whose effect is over
+// Start a due evolution once the mon is free, and finish one whose effect is over
 export function stepEvolution($) {
   if (S.evolving && !S.attack) finishEvolution($)
-  else if (S.evolveDue && !SPRITES[S.evolveDue]) fetchEvolution($, S.evolveDue).catch((err) => logOnce($, err))
   // One due into a kind that came to the box meanwhile, or for a mon given an Everstone since, in
   // this session or another, is called off
   else if (S.evolveDue && (ownsKind(S.evolveDue) || S.stats[S.mon]?.everstone)) S.evolveDue = null
   else if (S.evolveDue && isFree() && !S.visitor?.buddy) startEvolution($, S.evolveDue)
-}
-
-// A due evolution waits for its sprite, and is called off when it can't be fetched
-async function fetchEvolution($, into) {
-  if (S.fetchingSprite) return
-  S.fetchingSprite = true
-  const fetched = await fetchedSprite($, into)
-  S.fetchingSprite = false
-  if (fetched || S.evolveDue !== into) return
-  S.evolveDue = null
-  toast($, t("Couldn't fetch {into}, so {name} waits to evolve. /pokemon evolve tries again.", { into: displayName(into), name: nameOf(S.mon) }))
 }
 
 // The evolved mon takes over the record as last saved, so XP earned elsewhere comes along, or as
@@ -71,8 +57,9 @@ async function moveRecord($, from, into) {
   const evolved = (await $.store.get('evolved')) ?? {}
   await $.store.set('evolved', { ...evolved, [from]: into })
   await freshen($, [from, into])
-  // The evolution owed is paid now, and one held back with /pokemon stop is past
-  const { evolveOwed, evolveStopped, ...record } = S.stats[from] ?? before ?? {}
+  // The evolution owed is paid now, with the item it held, and one held back with /pokemon stop
+  // is past
+  const { evolveOwed, evolveHeld, evolveStopped, ...record } = S.stats[from] ?? before ?? {}
   const moving = S.stats[from] || before ? { ...record, xp: S.stats[from] ? xpOf(from) : record.xp } : null
   // A guest of the kind it becomes, shown in Free or Cozy mode, gives its place, as does the mark
   // of one of that kind lost for good, and a guest evolving never takes a box mon's
@@ -110,7 +97,9 @@ function finishEvolution($) {
   // Its record is the evolved mon's at once, and waiting to be saved, so a turn's XP landing
   // before the move below is through adds to it, rather than starting a new one that could
   // then be kept over it, nickname, friendship, and all
-  const { evolveOwed, evolveStopped, ...record } = S.stats[from] ?? {}
+  const { evolveOwed, evolveHeld, evolveStopped, ...record } = S.stats[from] ?? {}
+  // The item a trade took for another evolution than this one goes back in the Bag
+  if (evolveHeld && evolveOwed !== into) giveItem($, evolveHeld, t('back, as {name} evolved another way', { name })).catch((err) => logOnce($, err))
   // Waiting to be saved at once, so no sync meanwhile takes it for a mon released; a box mon of
   // that kind another session put in meanwhile is kept over it, moveRecord keeping the stronger
   if (S.stats[from] && (!S.stats[into] || isGuest(into) || isDead(into))) saveCopy($, into, record).catch((err) => logOnce($, err))
@@ -135,28 +124,43 @@ export function stopEvolution($) {
   if (S.evolving) S.attack = null
   dropEvolution($)
   // The evolution owed, its level's or a trade's, is let go too, and remembered as held back, so
-  // Cozy mode coming on or a session starting doesn't owe it again
+  // Cozy mode coming on or a session starting doesn't owe it again; the item a trade's spent as
+  // the mon came in goes back in the Bag
   if (S.stats[S.mon]) {
-    const { evolveOwed, ...record } = S.stats[S.mon]
+    const { evolveOwed, evolveHeld, ...record } = S.stats[S.mon]
     S.stats[S.mon] = { ...record, evolveStopped: into }
     saveStats($, [S.mon]).catch((err) => logOnce($, err))
+    if (evolveHeld) giveItem($, evolveHeld, t('back, as the evolution stopped')).catch((err) => logOnce($, err))
   }
   $.ui.invalidate('ui.render')
   return { text: t('Huh? {name} stopped evolving!', { name }) }
 }
 
 // An evolution called off, as /pokemon stop, a faint, the mon leaving, or the session ending
-// does: the stone or Link Cable it took goes back in the Bag, settled once the promise is
+// does: the stone, Link Cable, or held item it took goes back in the Bag, settled once the promise is
 export function dropEvolution($) {
-  const item = S.evolving?.item
+  const items = S.evolving?.items ?? []
   S.evolving = null
   S.evolveDue = null
-  return item ? giveItem($, item, t('back, as the evolution stopped')).catch((err) => logOnce($, err)) : Promise.resolve()
+  const giveBack = async () => {
+    for (const item of items) await giveItem($, item, t('back, as the evolution stopped'))
+  }
+  return giveBack().catch((err) => logOnce($, err))
+}
+
+// What an evolution lacks of the items it spends, as the bag holds them now
+async function lackingWords($, needs, name, into) {
+  const bag = bagOf(await $.store.get('bag'))
+  const missing = needs.filter((item) => !bag[item])
+  if (missing.length > 1) return t('{name} needs {anItem} and {another} to evolve into {into}. Items turn up from catches, fixed Bugs, Eggs, and unlocks.', { name, anItem: withArticle(missing[0]), item: missing[0], another: withArticle(missing[1]), other: missing[1], into })
+  const item = missing[0] ?? needs[0]
+  return t('{name} needs {anItem} to evolve into {into}. Items turn up from catches, fixed Bugs, Eggs, and unlocks.', { name, anItem: withArticle(item), item, into })
 }
 
 // A stone, a trade, a level the mon has reached, or its friendship at the right time of day
 // starts its evolution now. Several ways and none named get a list. A mon that came in a
-// trade, traded, evolves by it with no Link Cable.
+// trade, traded, evolves by it with nothing from the Bag: the item it holds was taken as it came,
+// as it is for one still owed that evolution, evolved by hand.
 export async function evolveCommand($, wanted, { traded = false } = {}) {
   const name = nameOf(S.mon)
   const entries = evolutionsOf(S.mon)
@@ -185,23 +189,21 @@ export async function evolveCommand($, wanted, { traded = false } = {}) {
     if (friendshipOf(S.mon) < EVOLVE_FRIENDSHIP) {
       return { text: t("{name} needs a friendship of {need} to evolve into {into}. It's {now}.", { name, need: EVOLVE_FRIENDSHIP, into, now: friendshipOf(S.mon) }) }
     }
-    if (!(await fetchedSprite($, entry.into))) return { text: t("Couldn't fetch {into}. Check the connection and try again.", { into }) }
   }
-  const needs = entry.item ?? (entry.trade ? 'Link Cable' : null)
-  const taken = needs && !S.cozy && !traded
+  const needs = traded || tradeHeld(S.mon, entry) ? [] : itemsFor(entry)
+  const taken = needs.length > 0 && !S.cozy
   // One press at a time takes its stone: a second, landing while the Bag is written, takes none
   if (startingEvolution) return { text: t('{name} is busy right now.', { name }) }
   startingEvolution = true
   try {
-    if (taken && !(await takeItem($, needs))) {
-      return { text: t('{name} needs {anItem} to evolve into {into}. Items turn up from catches, fixed Bugs, Eggs, and unlocks.', { name, anItem: withArticle(needs), item: needs, into }) }
-    }
-    startEvolution($, entry.into, taken ? needs : null)
+    if (taken && !(await takeItems($, needs))) return { text: await lackingWords($, needs, name, into) }
+    startEvolution($, entry.into, taken ? needs : [])
   } finally {
     startingEvolution = false
   }
   if (traded) return { text: t('The trade sets something off: {name} is evolving!', { name }) }
-  if (entry.item && S.cozy) return { text: t('{name} evolves without a {item}, as Cozy mode lets it.', { name, item: entry.item }) }
+  if (entry.item && S.cozy) return { text: t('{name} evolves without {anItem}, as Cozy mode lets it.', { name, anItem: withArticle(entry.item), item: entry.item }) }
+  if (entry.trade && entry.item) return { text: t('You trade {name} to a friend with {anItem} to hold, and they trade it right back.', { name, anItem: withArticle(entry.item), item: entry.item }) }
   if (entry.item) return { text: t('You use a {item} on {name}.', { item: entry.item, name }) }
   if (entry.trade) return { text: t('You trade {name} to a friend, and they trade it right back.', { name }) }
   if (entry.friendship) return { text: t('{name} looks at you, glowing with trust.', { name }) }

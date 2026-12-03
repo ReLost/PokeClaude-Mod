@@ -2,7 +2,7 @@ import { test, expect } from '../tests/kit.ts'
 import { compareVersions, LATEST_NEWS, NEWS, newsText } from './news.js'
 import { dayKey } from './journal.js'
 import { ACHIEVEMENTS, CARD_KEYS, CARD_WATCH_KEYS, cardHtml, RIBBONS, trainerStats, typeMedals } from './card.js'
-import { BUGS, DEX, mergedDexEntry } from './dex.js'
+import { BUGS, DEX, JOHTO_DEX, mergedDexEntry } from './dex.js'
 import { flavorFrom, dexInfoLines } from './dexinfo.js'
 import { dexGrid, dexPage, dexPages, pageFit } from './pokedex.js'
 import { dexEntryLines, monCard } from './texts.js'
@@ -377,7 +377,7 @@ test('a mon seen shows its types and how to get it, and one caught its family an
   const flavor = (key) => 'Entry of ' + key
   expect(dexInfoLines(dex, 'blastoise', flavor)).toEqual(['Type: Water', 'Evolve Wartortle into Blastoise at Lv. 36, or meet it in the wild after a pass of the whole map', 'Catch it to read its Pokédex entry.'])
   expect(dexInfoLines(dex, 'squirtle', flavor)).toEqual(['Entry of squirtle', 'Type: Water', 'Family: Squirtle → ??? → Blastoise', 'Found in the wild'])
-  expect(dexInfoLines(dex, 'eevee', flavor)[2]).toBe('Family: Eevee → (??? / Jolteon / ??? / Espeon / Umbreon)')
+  expect(dexInfoLines(dex, 'eevee', flavor)[2]).toBe('Family: Eevee → (??? / Jolteon / ??? / ??? / ???)')
   expect(dexInfoLines(dex, 'rattata', flavor)).toEqual([])
   const species = {
     flavor_text_entries: [
@@ -788,8 +788,9 @@ test('the ribbons come from the save: catches, levels, an evolved mon, pets, and
   expect(earned({ stats: { pidgeot: { xp: 125000, dead: { at: 0 } } } })).toEqual([])
 })
 
-test('every gen 1 mon has its Red and Blue types, one or two of the 15, and the later mons an event brings theirs', () => {
-  expect(Object.keys(MON_TYPES).sort()).toEqual([...DEX, 'porygon2', 'porygonz'].sort())
+test('every gen 1 mon has its Red and Blue types, one or two of the 15, gen 2 its Gold and Silver ones, and the later mons an event brings theirs', () => {
+  expect(Object.keys(MON_TYPES).sort()).toEqual([...DEX, ...JOHTO_DEX, 'porygonz'].sort())
+  for (const key of JOHTO_DEX) expect(MON_TYPES[key].every((type) => [...TYPES, 'Dark', 'Steel'].includes(type))).toBe(true)
   for (const key of DEX) {
     expect(MON_TYPES[key].length).toBeGreaterThan(0)
     expect(MON_TYPES[key].every((type) => TYPES.includes(type))).toBe(true)
