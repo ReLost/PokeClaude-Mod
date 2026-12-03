@@ -24,7 +24,7 @@ import { isOpen, levelWords, TRAINER_LEVELS } from '../trainerlevel.js'
 import { runOn } from '../workdays.js'
 import { bagNow, giveOrOwe, takeItem, withArticle } from './bag.js'
 import { seeOptions } from './newoptions.js'
-import { nextFoe, visitBusy } from './gyms.js'
+import { challengeRegion, nextFoe, visitBusy } from './gyms.js'
 import { hintWords, missingHint } from './oakreports.js'
 import { claimed } from './saving.js'
 import { toast } from './toasts.js'
@@ -231,7 +231,7 @@ function trainerFact() {
   return next ? { level: next.level, left: Math.max(0, next.xp - S.trainerXp), opens: levelWords(next) } : null
 }
 function gymFact() {
-  const gym = !S.cozy && isOpen('gyms') ? nextFoe() : null
+  const gym = !S.cozy && isOpen('gyms') ? nextFoe(challengeRegion()) : null
   if (!gym) return null
   const [strong] = typeAdvice(gym).strong
   return { who: titled(gym), kind: typeWords(gym), strong: strong ?? null }

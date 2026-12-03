@@ -6,6 +6,12 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.96.2',
+    items: [
+      "Johto's gyms and League: Falkner to Clair wait in Johto at levels past Kanto's League, each with the TM Gold and Silver give, and the way to them as there: Team Rocket at the Slowpoke Well and under Mahogany Town, a day at the Burned Tower, the Kimono Girls' dance for HM Whirlpool, a SecretPotion from Cianwood City, and HM Strength. Johto's badges are kept apart from Kanto's, in a row of their own on the Trainer Card, in your room, and at the Ranch. With all eight, the Johto League: Will, Koga, Bruno, Karen, and Champion Lance. Once you are Johto's Champion, Mt. Silver joins the route, and on a day there someone silent waits at the top, again on every day you come back. The Gyms tab switches between Johto and Kanto, /pokemon gyms johto and gyms kanto too, and Johto's leaders and League take rematches. Cozy mode sets them aside.",
+    ],
+  },
+  {
     version: '0.96.1',
     items: [
       "Johto, a region of its own: once Champion, the S.S. Aqua Ticket in your Bag and a gold panel in the Gyms tab, or /pokemon johto go, set off, and the next day your journey goes on at New Bark Town, a place a day through Johto's 26, each with Gold and Silver's mons, some only by day and some only by night. Professor Elm has Chikorita, Cyndaquil, and Totodile for you to pick from, and a red-haired boy runs off with another. Gold and Silver's type chart starts as you set off, Magnemite and Magneton turn Steel, and Dark and Steel join the medals, the type quiz, and the Box's filter. The map switches between Johto and Kanto, the other region a day trip away or a move back for good. A day's work at every place of Johto brings the Johto Tour Ribbon, Fast Travel there, and Johto's mons in the wild everywhere, Kanto too. The Pokédex shows Kanto, Johto, or both, with Professor Elm's diploma for Johto's, and every gen 2 mon has its moves. In Cozy mode, 60 days in, Professor Elm sends you one of his three, of your first partner's type.",

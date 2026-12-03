@@ -27,6 +27,18 @@ const WORDS = {
   Bruno: ['Bruno', 'Bruna', 'Brunowi', 'Bruna', 'Brunem'],
   Lance: ['Lance', "Lance'a", "Lance'owi", "Lance'a", "Lance'em"],
   James: ['James', 'Jamesa', 'Jamesowi', 'Jamesa', 'Jamesem'],
+  // Johto's
+  Falkner: ['Falkner', 'Falknera', 'Falknerowi', 'Falknera', 'Falknerem'],
+  Bugsy: ['Bugsy', "Bugsy'ego", "Bugsy'emu", "Bugsy'ego", 'Bugsym'],
+  Morty: ['Morty', "Morty'ego", "Morty'emu", "Morty'ego", 'Mortym'],
+  Chuck: ['Chuck', 'Chucka', 'Chuckowi', 'Chucka', 'Chuckiem'],
+  Pryce: ['Pryce', "Pryce'a", "Pryce'owi", "Pryce'a", "Pryce'em"],
+  Will: ['Will', 'Willa', 'Willowi', 'Willa', 'Willem'],
+  Red: ['Red', 'Reda', 'Redowi', 'Reda', 'Redem'],
+  Proton: ['Proton', 'Protona', 'Protonowi', 'Protona', 'Protonem'],
+  Petrel: ['Petrel', 'Petrela', 'Petrelowi', 'Petrela', 'Petrelem'],
+  Ariana: ['Ariana', 'Ariany', 'Arianie', 'Arianę', 'Arianą'],
+  Tancerka: ['Tancerka', 'Tancerki', 'Tancerce', 'Tancerkę', 'Tancerką'],
   // The Battle Tower's own trainers
   Obozowiczka: ['Obozowiczka', 'Obozowiczki', 'Obozowiczce', 'Obozowiczkę', 'Obozowiczką'],
   Naukowiec: ['Naukowiec', 'Naukowca', 'Naukowcowi', 'Naukowca', 'Naukowcem'],
@@ -42,7 +54,7 @@ const WORDS = {
 }
 
 // The trainers a sentence speaks of as women: their verbs and titles take her forms
-const WOMEN = ['Liderka', 'Misty', 'Erika', 'Sabrina', 'Lorelei', 'Agatha', 'Obozowiczka', 'Lily', 'Czarownica', 'Morgana']
+const WOMEN = ['Liderka', 'Misty', 'Erika', 'Sabrina', 'Lorelei', 'Agatha', 'Obozowiczka', 'Lily', 'Czarownica', 'Morgana', 'Whitney', 'Jasmine', 'Clair', 'Karen', 'Ariana', 'Tancerka']
 
 const declined = (trainer, form) => String(trainer).replace(/\p{L}+/gu, (word) => (Object.hasOwn(WORDS, word) ? WORDS[word][form] : word))
 

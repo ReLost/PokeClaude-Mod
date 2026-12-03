@@ -1,6 +1,7 @@
 // Johto, gen 2's region, and when its mons come. Cozy mode, which has no journey there, has gen 2
 // JOHTO_COZY_DAYS days into your journey, a step after Elm's Egg.
 
+import { JOHTO_ROUTES } from './routes-johto.js'
 import { S } from './state.js'
 
 export const JOHTO_COZY_DAYS = 60
@@ -24,6 +25,8 @@ export function johtoOf(saved) {
 }
 // Whether you set off for Johto
 export const departed = () => Boolean(S.johto?.departed)
+// Whether a day of work was spent at a Johto place, by its name
+export const touredJohto = (name) => S.johtoJourney.toured.has(JOHTO_ROUTES.findIndex((place) => place.name === name))
 
 // Whether gen 2 still waits: in Cozy mode, till JOHTO_COZY_DAYS days into your journey, unless
 // you set off for Johto before

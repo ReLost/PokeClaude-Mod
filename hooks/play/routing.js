@@ -9,7 +9,7 @@ import { countLegendMiss, legendRestDay, trailHere } from './legends.js'
 import { countGateWait } from './gates.js'
 import { rushPlaces } from '../gates.js'
 import { hintLegendAhead } from './legendnews.js'
-import { canTravelTo, daysTo, fastTravelOpen, firstRound, isRegion, journeyOf, journeyRegion, keyOpening, lapsOf, withPlaces, placeCaught, placeLine, placeNamed, placeNow, placeWords, reachable, realPlaceIndex, regionMoveOf, REGIONS, regionPlaces, routeFor, routeOf, ROUTES, tripIndex, tripPlace, visitNow, wildOf, tripLeft } from '../routes.js'
+import { canTravelTo, daysTo, fastTravelOpen, firstRound, isRegion, journeyOf, journeyRegion, keyOpening, lapsOf, withPlaces, tourCountOf, tourPlaces, placeCaught, placeLine, placeNamed, placeNow, placeWords, reachable, realPlaceIndex, regionMoveOf, REGIONS, regionPlaces, routeFor, routeOf, ROUTES, tripIndex, tripPlace, visitNow, wildOf, tripLeft } from '../routes.js'
 import { departed, johtoOf } from '../johto.js'
 import { sideWords, someoneAt } from '../ahead.js'
 import { ERRANDS, errandToMeet, isPicking, runningErrands, tradeReady } from '../errands.js'
@@ -59,7 +59,8 @@ export async function loadTrip($) {
   const johtoToured = touredOf(await $.store.get('johtoTour'), 'johto')
   const johtoLaps = lapsOf(await $.store.get('johtoLaps'), johtoToured, 'johto')
   const johto = S.johtoJourney
-  const moved = johtoToured.size !== johto.tourCount || johtoLaps.done !== johto.tourPasses || johtoLaps.places.length !== johto.lapPlaces
+  const johtoCount = tourCountOf(johtoToured, 'johto')
+  const moved = johtoCount !== johto.tourCount || johtoLaps.done !== johto.tourPasses || johtoLaps.places.length !== johto.lapPlaces
   if (JSON.stringify(trip) !== JSON.stringify(S.trip) || toured.size !== S.tourCount || open !== S.travelOpen || laps.done !== S.tourPasses || laps.places.length !== S.lapPlaces || moved) panesChanged()
   S.trip = trip
   S.toured = toured
@@ -67,7 +68,7 @@ export async function loadTrip($) {
   S.travelOpen = open
   S.tourPasses = laps.done
   S.lapPlaces = laps.places.length
-  S.johtoJourney = { ...johto, toured: johtoToured, tourCount: johtoToured.size, tourPasses: johtoLaps.done, lapPlaces: johtoLaps.places.length }
+  S.johtoJourney = { ...johto, toured: johtoToured, tourCount: johtoCount, tourPasses: johtoLaps.done, lapPlaces: johtoLaps.places.length }
 }
 
 // Fast Travel opened and told once, across sessions, out of Cozy mode, as the sync and a new
@@ -147,11 +148,12 @@ export async function stepRoute($, { quiet = false } = {}) {
   const before = routeOf(saved, region)
   if (before?.day === route.day) return
   await $.store.set(key, route)
-  // Kanto's story, legends, and gyms go by its own places
+  // Kanto's legends and trails go by its own places
   const kanto = region === 'kanto'
   // A stop of the story the place before had, missed there, comes on today wherever you are,
   // carried before the new place may open Fast Travel, so it's no reason to
-  if (kanto && ROUTES[before?.index]) await carryMissed($, ROUTES[before.index].name)
+  const was = regionPlaces(region)[before?.index]
+  if (was) await carryMissed($, was.name)
   // A day at a legend's place it didn't come on counts toward its pity, as the round was then
   const dex = dexOf(await $.store.get('dex'))
   const round = firstRound()
@@ -159,7 +161,7 @@ export async function stepRoute($, { quiet = false } = {}) {
   // A day of the journey gone by counts down the legends' rest, and a day the next gym's leader
   // waited on what else they ask
   await legendRestDay($, route.day)
-  if (kanto) await countGateWait($, route.day)
+  await countGateWait($, route.day)
   await visit($, region, [before?.index, route.index])
   if (kanto) await trailHere($)
   if (kanto && !quiet) await hintLegendAhead($, dex)
@@ -298,7 +300,7 @@ export async function stayCommand($, typed) {
 export const travelShut = () =>
   journeyRegion() === 'kanto'
     ? t("Fast Travel opens the first time a place you've worked a day at holds something for you, or once you've worked a day at each of Kanto's {places} places: {count} so far.", { places: ROUTES.length, count: S.tourCount })
-    : t("Fast Travel in Johto opens once you've worked a day at each of Johto's {places} places: {count} so far.", { places: regionPlaces('johto').length, count: S.johtoJourney.tourCount })
+    : t("Fast Travel in Johto opens once you've worked a day at each of Johto's {places} places: {count} so far.", { places: tourPlaces('johto').length, count: S.johtoJourney.tourCount })
 
 // A place no trip goes to yet, as the journey comes there, or a place of the other region not
 // worked a day at

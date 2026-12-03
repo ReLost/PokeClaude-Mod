@@ -16,6 +16,7 @@ import { aWildName } from '../encounter.js'
 import { bagOf, bagText } from '../items.js'
 import { dayKey, journalOf, journalText } from '../journal.js'
 import { leadWild } from '../layout.js'
+import { departed } from '../johto.js'
 import { iconsFor, isFull, isHappiest, park, statNow } from '../meters.js'
 import { PET_TICKS } from '../constants.js'
 import { berrySharers, eventBerry, feed, pet, startTrick } from '../motion.js'
@@ -50,7 +51,7 @@ import { oakExplains, oakTellsMode } from './lore.js'
 import { evolveCommand, stopEvolution } from './evolving.js'
 import { loadCustom } from './fetching.js'
 import { applyMode, modeBusy } from './modes.js'
-import { forfeitGym, gymSwitched, gymsText, loadGyms, startGym, switchable } from './gyms.js'
+import { forfeitGym, gymSwitched, gymsText, loadGyms, startGym, switchable, viewGyms } from './gyms.js'
 import { challengeView, rematchCommand, towerCommand } from './challenges.js'
 import { loadLeague } from './league.js'
 import { giftCommand, redeemCommand } from './gifting.js'
@@ -518,11 +519,14 @@ async function answerCommand($, e) {
     return rematchCommand($, asked.slice('rematch'.length).trim())
   } else if (asked === 'tower' || asked.startsWith('tower ')) {
     return towerCommand($, asked.slice('tower'.length).trim())
-  } else if (asked === 'gyms') {
+  } else if (asked === 'gyms' || asked === 'gyms johto' || asked === 'gyms kanto') {
+    const region = asked.slice('gyms'.length).trim()
+    if (region && !departed()) return { text: t("Johto's gyms wait across the sea: /pokemon gyms shows Kanto's.") }
+    if (region) viewGyms(region)
     if (S.bandSurface === 'desktop') await openGymsPane($, true)
-    const won = await loadGyms($)
+    await loadGyms($)
     await loadLeague($)
-    return { text: gymsText(won, await challengeView($)) }
+    return { text: gymsText(await challengeView($)) }
   } else if (asked === 'oak') {
     return oakNotesCommand($)
   } else if (asked === 'lab') {

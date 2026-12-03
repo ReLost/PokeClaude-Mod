@@ -868,4 +868,13 @@ export const PL_TABS = {
   'Kanto + Johto': 'Kanto + Johto',
   'Professor Elm certifies that you caught all {n} kinds of the Johto Pokédex, completing it on {date}, {year}.':
     'Profesor Elm zaświadcza, że Twój Pokédex Johto jest pełny: wszystkie {n} gatunków złapane, ukończony {date} {year}.',
+  // Johto in the Gyms tab and on the Trainer Card
+  'Johto badges': 'Odznaki Johto',
+  'Johto story': 'Fabuła Johto',
+  'Johto badges · {n} / {total}': 'Odznaki Johto · {n} / {total}',
+  'Red beaten on Mt. Silver': 'Red pokonany na Mt. Silver',
+  'Red beaten on Mt. Silver ×{n}': 'Red pokonany na Mt. Silver ×{n}',
+  "Johto's Elite Four and its Champion wait for a trainer with Johto's eight badges and a mon at Lv. {level}.": 'Elitarna Czwórka Johto i jej Mistrz czekają na trenera z ośmioma odznakami Johto i monem na Lv. {level}.',
+  '🏆 INDIGO PLATEAU · JOHTO': '🏆 INDIGO PLATEAU · JOHTO',
+  '🏔️ Face Red': '🏔️ Zmierz się z Redem',
 }

@@ -1,6 +1,7 @@
 // The story of the journey: your rival Blue at six stops on the way to the Indigo Plateau,
 // Team Rocket's plot from Mt. Moon to Silph Co., and Jessie, James, and Meowth now and then;
-// after the Hall of Fame, Team Rocket's return, Giovanni waiting for the new Champion.
+// after the Hall of Fame, Team Rocket's return, Giovanni waiting for the new Champion; and in
+// Johto, Team Rocket back in force and the Kimono Girls' dance, met by Johto's badges.
 // Each stop, a beat, is met on its place's day once the badges it waits for are won and the
 // beat before it is done. Its trainers come one after another instead of wild mons, your
 // work fighting them as it does a gym's. A beat lost comes again the next day, wherever you
@@ -12,6 +13,7 @@
 import { leaderByKey, rivalFamily } from './gyms.js'
 import { isGiven } from './errands.js'
 import { ITEMS } from './items.js'
+import { departed } from './johto.js'
 import { S } from './state.js'
 import { isOpen } from './trainerlevel.js'
 import { t } from './i18n.js'
@@ -26,12 +28,14 @@ export const RIVAL = { title: 'Rival', leader: 'Blue', portraits: ['blue'], type
 const GRUNT = { title: 'Team Rocket', leader: 'Grunt', portraits: ['grunt'], type: null, beaten: 'Urgh! Team Rocket will remember this!', wins: 'Ha! Stay out of Team Rocket\'s business, kid!' }
 const BOSS = { title: 'Team Rocket Boss', leader: 'Giovanni', portraits: ['giovanni'], type: null }
 const EXECUTIVE = { title: 'Rocket Executive', leader: 'Archer', portraits: ['grunt'], type: null }
+const KIMONO = { title: 'Kimono Girl', portraits: ['kimono'], type: null }
 
 // The beats, in the order the story tells them, your rival's starter the one that beats
 // yours at the stage each stop has it. Each: its key, rival, rocket, or ghost, its place, the
 // badges it waits for, the beat it comes after, its trainers, or a ghost's spirit, met as a
 // wild mon is, and its reward: items, a key item, or a mon at a level, given by someone. The
-// beats marked fame come once you are in the Hall of Fame: Team Rocket's return.
+// beats marked fame come once you are in the Hall of Fame: Team Rocket's return. Those marked
+// johto come once you set off for it, their badges Johto's.
 export function storyBeats(starter) {
   const [first, middle, last] = rivalFamily(starter)
   const rival = (key, at, badges, after, team, says, beaten, wins, more = {}) => ({ key, kind: 'rival', at, badges, after, ...more, trainers: [{ ...RIVAL, key, team, says, beaten, wins }] })
@@ -101,6 +105,38 @@ export function storyBeats(starter) {
         { ...BOSS, key: 'return3-boss', team: [['dugtrio', 61], ['persian', 62], ['nidoqueen', 63], ['nidoking', 63], ['rhydon', 65]], says: 'The Champion. I left Kanto to grow strong again, and I came back for you. Show me the power that broke Team Rocket.', beaten: '...I see. Then Team Rocket is finished, for good. Take this. I have no more use for it.', wins: 'Power wins, as it always has. Come back when you are worthy of your title.' },
       ],
     },
+    // Johto: Team Rocket at the Slowpoke Well, the way to Bugsy, and under Mahogany Town, the way
+    // to Pryce; the Kimono Girls' dance in Ecruteak City, the way to Chuck
+    {
+      key: 'slowpoke', kind: 'rocket', johto: true, at: 'Slowpoke Well', badges: 1, after: null, reward: { items: ['Rare Candy'], from: 'Kurt' },
+      trainers: [
+        ...grunts('slowpoke', [[['rattata', 54], ['zubat', 55]], [['ekans', 55], ['koffing', 55]]], "SlowpokeTails sell for a fortune! Team Rocket doesn't share, kid!"),
+        { ...EXECUTIVE, leader: 'Proton', key: 'slowpoke-exec', team: [['zubat', 56], ['golbat', 56], ['koffing', 57]], says: "They call me the scariest guy in Team Rocket. You came all the way down this well to find out why?", beaten: 'Tch. Fine, we leave the well. Team Rocket has bigger plans in Johto.', wins: "That's Team Rocket for you. Go home, kid." },
+      ],
+    },
+    {
+      key: 'kimono', kind: 'kimono', johto: true, at: 'Ecruteak City', badges: 4, after: null, reward: { key: { name: 'HM Whirlpool', from: 'the Kimono Girls' }, from: 'the Kimono Girls' },
+      trainers: [
+        ['Zuki', 'umbreon', 60],
+        ['Naoko', 'espeon', 60],
+        ['Miki', 'flareon', 61],
+        ['Sayo', 'jolteon', 61],
+        ['Kuni', 'vaporeon', 62],
+      ].map(([leader, mon, level], i) => ({
+        ...KIMONO, leader, key: 'kimono-' + (i + 1), team: [[mon, level]],
+        says: 'Welcome to our dance. Will you show us how you and your Pokémon move together?',
+        beaten: i < 4 ? 'Beautiful! My sister dances next.' : 'You danced with all five of us! Please, take HM Whirlpool, as is the custom.',
+        wins: 'A lovely try. Come and dance with us again tomorrow.',
+      })),
+    },
+    {
+      key: 'mahogany', kind: 'rocket', johto: true, at: 'Mahogany Town', badges: 6, after: 'slowpoke', reward: { items: ['Rare Candy', 'Max Revive'], from: 'Lance' },
+      trainers: [
+        ...grunts('mahogany', [[['raticate', 63], ['golbat', 63]], [['koffing', 64], ['arbok', 64]]], "This shop's basement is Team Rocket's hideout! You saw nothing, kid."),
+        { ...EXECUTIVE, leader: 'Petrel', key: 'mahogany-petrel', team: [['koffing', 65], ['weezing', 66]], says: "I'm Petrel, of Team Rocket's executives. Our signal drives the Lake of Rage's Magikarp wild, and nobody stops it!", beaten: "You got me. But the signal isn't mine to turn off.", wins: 'Ha! Team Rocket goes on, and so does the signal.' },
+        { ...EXECUTIVE, leader: 'Ariana', key: 'mahogany-ariana', team: [['arbok', 66], ['gloom', 65], ['murkrow', 67]], says: "So you got past Petrel. I'm Ariana, and the signal stays on as long as I stand here.", beaten: "...Very well. The signal goes off, and we leave Mahogany. Team Rocket isn't finished.", wins: "Team Rocket's executives aren't so easily beaten. Run along." },
+      ],
+    },
   ]
   // Each trainer knows its beat and its kind
   return beats.map((beat) => ({ ...beat, trainers: beat.trainers.map((t) => ({ ...t, beat: beat.key, kind: beat.kind })) }))
@@ -167,11 +203,13 @@ export function storyOf(saved) {
 export const isWon = (story, key) => Number.isFinite(story.beats[key]?.won)
 
 // Whether a beat is open to you: not won, the beat before it won, its badges won, what else it
-// needs held, as the S.S. Anne its ticket, and for Team Rocket's return, the Hall of Fame reached
+// needs held, as the S.S. Anne its ticket, and for Team Rocket's return, the Hall of Fame reached;
+// badges are Kanto's, and a Johto beat counts Johto's, once you set off for it
+const enoughBadges = (beat, badges) => (beat.johto ? departed() && Object.keys(S.johtoGyms).length >= beat.badges : badges >= beat.badges)
 export const beatOpen = (story, beat, badges) =>
-  !isWon(story, beat.key) && (!beat.after || isWon(story, beat.after)) && badges >= beat.badges && (!beat.needs || beat.needs()) && (!beat.fame || S.league.fame.length > 0)
-// The beats of the story as it is before the Hall of Fame, Team Rocket's return aside
-export const inMainStory = (beat) => !beat.fame
+  !isWon(story, beat.key) && (!beat.after || isWon(story, beat.after)) && enoughBadges(beat, badges) && (!beat.needs || beat.needs()) && (!beat.fame || S.league.fame.length > 0)
+// The beats of Kanto's story as it is before the Hall of Fame, Team Rocket's return and Johto aside
+export const inMainStory = (beat) => !beat.fame && !beat.johto
 
 // The ghost's beat to meet now, if any: open, and at one of today's places, places their names
 export const spiritDue = (story, beats, { places, badges }) => beats.find((beat) => beat.spirit && beatOpen(story, beat, badges) && places.includes(beat.at)) ?? null
@@ -213,6 +251,7 @@ export const SIDES = {
   rival: { icon: '⚔️', who: 'Your rival Blue', short: 'Blue', is: 'is' },
   rocket: { icon: '🚀', who: 'Team Rocket', short: 'Team Rocket', is: 'are' },
   ghost: { icon: '👻', who: 'A restless ghost', short: 'The ghost', is: 'is' },
+  kimono: { icon: '👘', who: 'A Kimono Girl', short: 'The Kimono Girls', is: 'is' },
 }
 
 // What Team Rocket holds, for the Bag

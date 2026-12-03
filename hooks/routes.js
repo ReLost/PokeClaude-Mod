@@ -95,7 +95,30 @@ export function routeFor(saved, now, region = 'kanto') {
   // A day before the one kept, as a clock or a time zone set back brings, moves nothing on; one
   // kept further ahead than tomorrow, as a clock set wrong once leaves, is passed
   if (kept && kept.day >= today && kept.day <= dayKey(now + DAY_AHEAD_MS)) return kept
-  return { index: kept ? (kept.index + 1) % REGIONS[region].places.length : 0, day: today }
+  return { index: kept ? placeAfter(kept.index, region) : 0, day: today }
+}
+
+// A region's places its tour, its laps, and Fast Travel count: all but Mt. Silver, which comes
+// last, so the tour's are those whose index is below their count
+export const tourPlaces = (region) => REGIONS[region].places.filter((place) => !place.champion)
+// How many of a region's places worked a day at its tour counts
+export const tourCountOf = (toured, region) => [...toured].filter((i) => i < tourPlaces(region).length).length
+// Whether the journey goes to a place: Mt. Silver once you are Johto's Champion, and any other
+export const placeOpen = (place) => !place.champion || S.johtoLeague.fame.length > 0
+// The place the journey goes to after the one at index i, past one it doesn't go to yet
+export function placeAfter(i, region) {
+  const places = REGIONS[region].places
+  let next = (i + 1) % places.length
+  while (!placeOpen(places[next])) next = (next + 1) % places.length
+  return next
+}
+// The days of work from one place of a region to another, by index, Infinity to one the journey
+// doesn't go to yet
+export function daysBetween(from, to, region) {
+  if (!placeOpen(REGIONS[region].places[to])) return Infinity
+  let days = 0
+  for (let i = from; i !== to; i = placeAfter(i, region)) days += 1
+  return days
 }
 
 // The place you are today, the next one already on a new day before its first turn moves
@@ -111,7 +134,7 @@ export function realPlaceIndex() {
   return S.cozy || !route ? -1 : routeFor(route, S.nowMs, region).index
 }
 // The place the journey goes on to the next day of work, or -1 with none yet
-export const nextPlaceIndex = () => (realPlaceIndex() === -1 ? -1 : (realPlaceIndex() + 1) % regionPlaces().length)
+export const nextPlaceIndex = () => (realPlaceIndex() === -1 ? -1 : placeAfter(realPlaceIndex(), journeyRegion()))
 // The day of work the journey was last at a place, in the region it is in, or null before its first
 export const journeyDay = () => journeyOf(journeyRegion()).route?.day ?? null
 
@@ -126,18 +149,19 @@ export const journeyDay = () => journeyOf(journeyRegion()).route?.day ?? null
 // as { done, places }, done the passes made and places the pass's under way, read from the tour
 // for a save from before them
 export function lapsOf(saved, toured, region = 'kanto') {
-  const count = REGIONS[region].places.length
+  const count = tourPlaces(region).length
   if (Number.isInteger(saved?.done) && saved.done >= 0 && Array.isArray(saved.places)) return { done: saved.done, places: saved.places.filter((i) => Number.isInteger(i) && i >= 0 && i < count) }
-  const round = toured.size >= count
-  return { done: round ? 1 : 0, places: round ? [] : [...toured] }
+  const counted = [...toured].filter((i) => i < count)
+  const round = counted.length >= count
+  return { done: round ? 1 : 0, places: round ? [] : counted }
 }
 // The laps with a day's places worked at added, a pass made once its places hold them all
 export function withPlaces(laps, indexes, region = 'kanto') {
   let { done, places } = laps
   for (const i of indexes) {
-    if (!Number.isInteger(i) || places.includes(i)) continue
+    if (!Number.isInteger(i) || places.includes(i) || i >= tourPlaces(region).length) continue
     places = [...places, i]
-    if (places.length >= REGIONS[region].places.length) {
+    if (places.length >= tourPlaces(region).length) {
       done += 1
       places = []
     }
@@ -145,7 +169,7 @@ export function withPlaces(laps, indexes, region = 'kanto') {
   return { done, places }
 }
 // A region's whole tour made, every place of it worked a day at
-export const touredAll = (region) => journeyOf(region).tourCount >= REGIONS[region].places.length
+export const touredAll = (region) => journeyOf(region).tourCount >= tourPlaces(region).length
 // Fast Travel within the journey's region
 export const fastTravelOpen = () => (journeyRegion() === 'kanto' ? S.travelOpen || touredAll('kanto') : touredAll('johto'))
 // The S.S. Aqua has sailed: from the day after you set off for Johto
@@ -298,9 +322,8 @@ export function placeLine(dex) {
 // A place of the region the journey isn't in is Infinity days off, there by a trip alone.
 export const placeWords = (name) => placeByName(name).icon + ' ' + name
 export function daysTo(name, today) {
-  const places = regionPlaces()
-  const i = places.findIndex((p) => p.name === name)
-  return i === -1 ? Infinity : (i - today + places.length) % places.length
+  const i = regionPlaces().findIndex((p) => p.name === name)
+  return i === -1 ? Infinity : daysBetween(today, i, journeyRegion())
 }
 // A trip still to take today, within the journey's region with Fast Travel open, or to a place of
 // the other one it reaches once you set off for Johto

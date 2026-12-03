@@ -5,6 +5,8 @@
 // tm } }, tm true once the gym's TM was given.
 
 import { dexKey } from './dex.js'
+import { JOHTO_GYMS, JOHTO_LEAGUE, RED } from './gyms-johto.js'
+import { S } from './state.js'
 import { matchup, MON_TYPES, TYPES } from './types.js'
 import { t } from './i18n.js'
 
@@ -19,14 +21,22 @@ export const GYMS = [
   { key: 'giovanni', tm: { number: 27, move: 'Fissure' }, leader: 'Giovanni', type: 'Ground', badge: 'Earth', opensAt: 50, beaten: "Hmph. You have earned it. The Earth Badge is yours.", wins: "That is real power. Come back when you have some.", says: 'So you made it this far. Let me show you what real power is.', team: [['dugtrio', 42], ['nidoking', 45], ['rhydon', 50]] },
 ]
 
-// A gym's TM as an item for the bag, like "TM34 Bide", every one of them, and the move a TM
-// item teaches
+// A region's gyms, Kanto's for one not given
+export const gymsIn = (region = 'kanto') => (region === 'johto' ? JOHTO_GYMS : GYMS)
+// A trainer's region, Kanto's for one not marked, and a region's badges won and League run as
+// this session holds them
+export const regionOf = (trainer) => trainer?.region ?? 'kanto'
+export const wonIn = (region) => (region === 'johto' ? S.johtoGyms : S.gyms)
+export const leagueIn = (region) => (region === 'johto' ? S.johtoLeague : S.league)
+
+// A gym's TM as an item for the bag, like "TM34 Bide", every one of them, Johto's too, and the
+// move a TM item teaches
 // TMs given along the way rather than by a leader: Mr. Psychic's on Route 5, at Saffron's gate
 export const OTHER_TMS = [{ number: 29, move: 'Psychic', type: 'Psychic', from: 'Mr. Psychic' }]
 const tmName = (tm) => 'TM' + String(tm.number).padStart(2, '0') + ' ' + tm.move
 export const tmItem = (gym) => tmName(gym.tm)
-export const TM_ITEMS = [...GYMS.map(tmItem), ...OTHER_TMS.map(tmName)]
-export const tmTeaches = (item) => [...GYMS.map((g) => g.tm), ...OTHER_TMS].find((tm) => tmName(tm) === item).move
+export const TM_ITEMS = [...GYMS.map(tmItem), ...JOHTO_GYMS.map(tmItem), ...OTHER_TMS.map(tmName)]
+export const tmTeaches = (item) => [...GYMS, ...JOHTO_GYMS].map((g) => g.tm).concat(OTHER_TMS).find((tm) => tmName(tm) === item).move
 // A TM given along the way, as an item, by its giver
 export const otherTmItems = () => OTHER_TMS.map((tm) => ({ item: tmName(tm), from: tm.from, type: tm.type }))
 
@@ -70,9 +80,9 @@ export function leagueOf(starter) {
   return [...ELITE_FOUR.map((m) => ({ ...m, opensAt: LEAGUE_OPENS_AT })), { ...champion, opensAt: LEAGUE_OPENS_AT }]
 }
 
-// A gym's leader or one of the Plateau's trainers by key, from the gyms and the league given,
-// or null
-export const leaderByKey = (key, league) => [...GYMS, ...league].find((g) => g.key === key) ?? null
+// A gym's leader or one of the Plateau's trainers by key, from the gyms of both regions, Johto's
+// League and Red, and the league given, or null
+export const leaderByKey = (key, league = []) => [...GYMS, ...JOHTO_GYMS, ...JOHTO_LEAGUE, RED, ...league].find((g) => g.key === key) ?? null
 
 // A trainer as named in a toast, "Leader Brock" or "Elite Four Lorelei"
 export const titled = (gym) => (gym.title === '' ? gym.leader : t('{title} {leader}', { title: t(gym.title ?? 'Leader'), leader: gym.leader, kind: gym.title ?? 'Leader' }))
@@ -91,12 +101,12 @@ export function leagueStateOf(saved) {
   return { next: run.length === next ? next : 0, run: run.length === next ? run : [], fame }
 }
 
-// The badges won as saved, sound ones only
-export const gymsOf = (saved) =>
-  saved && typeof saved === 'object' && !Array.isArray(saved) ? Object.fromEntries(GYMS.filter((g) => typeof saved[g.key]?.at === 'number').map((g) => [g.key, saved[g.key]])) : {}
+// The badges of a region won as saved, sound ones only
+export const gymsOf = (saved, region = 'kanto') =>
+  saved && typeof saved === 'object' && !Array.isArray(saved) ? Object.fromEntries(gymsIn(region).filter((g) => typeof saved[g.key]?.at === 'number').map((g) => [g.key, saved[g.key]])) : {}
 
-// The first gym not beaten yet, or null once all eight are
-export const nextGym = (won) => GYMS.find((g) => !won[g.key]) ?? null
+// A region's first gym not beaten yet, or null once all eight are
+export const nextGym = (won, region = 'kanto') => gymsIn(region).find((g) => !won[g.key]) ?? null
 
 // The hits a leader's mon takes at par, the most a level gap can make it, and the fewest a
 // type's edge can bring it down to

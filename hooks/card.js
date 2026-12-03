@@ -4,6 +4,8 @@ import { emblemSvg } from './emblem.js'
 import { lookOf, trainerSvg } from './trainer-art.js'
 import { badgeSvg } from './gym-art.js'
 import { GYMS, gymsOf, leagueStateOf } from './gyms.js'
+import { JOHTO_GYMS } from './gyms-johto.js'
+import { johtoOf } from './johto.js'
 import { preEvolutionOf, startLevel } from './evolutions.js'
 import { eventOn } from './events.js'
 import { BEST_FRIENDS_AT, bondsOf } from './friends.js'
@@ -14,8 +16,7 @@ import { displayName } from './names.js'
 import { stillSvg } from './paint.js'
 import { FRIENDSHIP_MAX, recordFriendship, recordXp } from './records.js'
 import { MONS } from './sprites.js'
-import { ROUTES } from './routes.js'
-import { JOHTO_ROUTES } from './routes-johto.js'
+import { ROUTES, tourPlaces } from './routes.js'
 import { MON_TYPES, TYPES, typesNow } from './types.js'
 import { caughtWild, levelEarned, opensAt, TOP_LEVEL } from './trainerlevel.js'
 import { runOn } from './workdays.js'
@@ -48,7 +49,7 @@ export function boxOf(save) {
 }
 
 const KANTO_PLACES = ROUTES.length
-const JOHTO_PLACES = JOHTO_ROUTES.length
+const JOHTO_PLACES = tourPlaces('johto').length
 // The story's beats, your rival's starter aside, and his stops among them
 const STORY_BEATS = storyBeats(null)
 const RIVAL_STOPS = STORY_BEATS.filter((beat) => beat.kind === 'rival').length
@@ -224,7 +225,7 @@ const storyWon = (story, kind) => STORY_BEATS.filter((beat) => beat.kind === kin
 export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'league', 'story', 'wildCaught', 'trainerLevel', 'research', 'mode']
 
 // The store keys the Card tab shows, its records, its Trainer level, and its look
-export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...SECTION_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLook', 'trainerLevel', 'favorite', 'cardTheme', 'streak', 'cardSeen', 'cardTapped', 'research'])]
+export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...SECTION_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLook', 'trainerLevel', 'favorite', 'cardTheme', 'streak', 'cardSeen', 'cardTapped', 'research', 'johto', 'johtoGyms', 'johtoLeague', 'red'])]
 // Written as work goes, the Card drawn again with them once a minute, by play/panes.js, not with each
 const TALLY_KEYS = ['day', 'month', 'year', 'lastYear', 'archive', 'turnsTotal', 'toolTotals']
 export const CARD_WATCH_KEYS = CARD_KEYS.filter((key) => !TALLY_KEYS.includes(key))
@@ -243,7 +244,7 @@ export function trainerXp(save) {
   const evolved = s.box.filter((m) => preEvolutionOf(dexKey(m.name)) !== null).length
   const badges = Object.keys(gymsOf(save.gyms)).length
   const champion = leagueStateOf(save.league).fame.length > 0 ? CHAMPION_XP : 0
-  const beats = s.rivalWins + storyWon(storyOf(save.story), 'rocket')
+  const beats = s.rivalWins + storyWon(storyOf(save.story), 'rocket') + storyWon(storyOf(save.story), 'kimono')
   const research = modeOf(save.mode) === 'cozy' || !(Number(save.trainerLevel) >= opensAt('research')) ? 0 : researchXp(researchFrom(save.research))
   return (Number(save.turnsTotal) || 0) + 5 * catches + 2 * levels + 10 * (evolved + s.hatched) + BADGE_XP * badges + STORY_XP * beats + champion + Math.floor((s.pets + s.feeds) / 5) + research
 }
@@ -476,6 +477,9 @@ export function cardSummary(save, at) {
   const fav = favoriteOf(save, s.box)
   const trainer = typeof save.trainer === 'string' && save.trainer ? save.trainer : t('Trainer')
   const beaten = gymsOf(save.gyms)
+  // Johto's badges once you set off for it, and the times Red was beaten
+  const johtoBeaten = johtoOf(save.johto) ? gymsOf(save.johtoGyms, 'johto') : null
+  const redWins = Number.isInteger(save.red?.wins) && save.red.wins > 0 ? save.red.wins : 0
   const fame = leagueStateOf(save.league).fame
   const researched = researchedKeys(researchFrom(save.research)).length
   const rows = [
@@ -495,13 +499,17 @@ export function cardSummary(save, at) {
     ...(s.lost > 0 ? [['Lost in a nuzlocke', s.lost]] : []),
     ...(s.towerBest > 0 ? [['Battle Tower', t('best streak {n}', { n: s.towerBest })]] : []),
   ]
-  return { s, level, fav, trainer, beaten, earned: Object.keys(beaten).length, fame, rows: researchOn() ? rows : rows.filter(([label]) => label !== 'Researched'), rank: researchOn() ? rankOf(researched) : null }
+  return { s, level, fav, trainer, beaten, johtoBeaten, redWins, earned: Object.keys(beaten).length, fame, rows: researchOn() ? rows : rows.filter(([label]) => label !== 'Researched'), rank: researchOn() ? rankOf(researched) : null }
 }
+
+// A region's badges as the page shows them: one not won yet grey, its leader still a secret
+const badgeTiles = (gyms, beaten) =>
+  gyms.map((g) => `<div class="badge${beaten[g.key] ? ' on' : ''}">${badgeSvg(g.key, !beaten[g.key])}<b>${beaten[g.key] ? g.badge : '???'}</b><span>${beaten[g.key] ? g.leader : t('A gym to beat')}</span></div>`).join('')
 
 // The Trainer Card as a page: the full one, or, simple, its head, partner, records, badges,
 // achievements, and the top of the box alone
 export function cardHtml(save, at, simple = false) {
-  const { s, level, fav, trainer, beaten, earned, fame, rows } = cardSummary(save, at)
+  const { s, level, fav, trainer, beaten, johtoBeaten, redWins, earned, fame, rows } = cardSummary(save, at)
   const look = lookOf(save.trainerLook)
   const entry = (f) => `<span class="label">${dayKey(f.at)}</span><div class="shinies">${[...new Set(f.team)].filter((m) => MONS.includes(m)).map((m) => `<figure>${stillSvg(m, 'default')}<figcaption>${displayName(m)}</figcaption></figure>`).join('')}</div>`
   const hall = fame.length > 0 ? `<section><span class="label">${t('Hall of Fame · {n}', { n: fame.length })}</span>${fame.toReversed().slice(0, 5).map(entry).join('')}</section>` : ''
@@ -516,8 +524,11 @@ export function cardHtml(save, at, simple = false) {
     ? `<section class="fav"><span class="label">${t('Partner')}</span>${stillSvg(fav.name, 'default')}<h2>${monName(fav)}</h2><span>Lv. ${fav.level} · ${count(fav.xp)} XP</span><span><span class="hearts">${hearts(fav.friendship)}</span> ${fav.friendship}${best}</span></section>`
     : `<section class="fav"><span class="label">${t('Partner')}</span><p>${t('No Pokémon raised yet.')}</p></section>`
   const stats = `<dl>${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${v}</dd>`).join('')}</dl>`
-  // A badge not won yet shows grey, its leader still a secret
-  const badges = GYMS.map((g) => `<div class="badge${beaten[g.key] ? ' on' : ''}">${badgeSvg(g.key, !beaten[g.key])}<b>${beaten[g.key] ? g.badge : '???'}</b><span>${beaten[g.key] ? g.leader : t('A gym to beat')}</span></div>`).join('')
+  const badges = badgeTiles(GYMS, beaten)
+  const red = redWins > 0 ? ' · ★ ' + t(redWins === 1 ? 'Red beaten on Mt. Silver' : 'Red beaten on Mt. Silver ×{n}', { n: redWins }) : ''
+  const johto = johtoBeaten
+    ? `<section><span class="label">${t('Johto badges · {n} / {total}', { n: Object.keys(johtoBeaten).length, total: JOHTO_GYMS.length })}${red}</span><div class="badges">${badgeTiles(JOHTO_GYMS, johtoBeaten)}</div></section>`
+    : ''
   const ribbons = RIBBONS.map((r) => `<div class="ribbon${r.earned(s) ? ' on' : ''}"><i></i><b>${t(r.name)}</b><span>${t(r.goal, { n: r.n })}</span></div>`).join('')
   const party = s.box
     .slice(0, 6)
@@ -556,10 +567,12 @@ ${s.caught >= DEX.length ? `<div class="seal">${t('🎓 Pokédex Master')}</div>
 <header class="head"><div class="who">${look ? `<div class="trainer">${trainerSvg(look)}</div>` : ''}<div class="emblem">${emblemSvg(level, false, earned === GYMS.length, fame.length > 0)}</div><div><span class="label">${t('Trainer Card')}${event}</span><h1>${escape(trainer)}</h1><span class="label">${t('Trainer Lv. {level}', { level })}${level >= TOP_LEVEL ? ' · ' + t('🏆 Pokémon Master') : ''}</span></div></div><span class="label">${t('Badges {n} / {total}', { n: earned, total: GYMS.length })}</span></header>
 <div class="top">${favorite}<section><span class="label">${t('Records')}</span>${stats}</section></div>
 ${simple ? `<section><span class="label">${t('Badges')}</span><div class="badges">${badges}</div></section>
+${johto}
 ${feats}
 <section><span class="label">${t('Top of the box')}</span><div class="party">${party}</div></section>` : `${year}
 <section><span class="label">${t('Bag')}</span>${bagTiles(bagOf(save.bag))}</section>
 <section><span class="label">${t('Badges')}</span><div class="badges">${badges}</div></section>
+${johto}
 ${hall}
 <section><span class="label">${t('Ribbons')}</span><div class="badges">${ribbons}</div></section>
 ${medals}

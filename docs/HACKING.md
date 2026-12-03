@@ -85,7 +85,9 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/joy.js` | Nurse Joy and her sparkles while a fainted mon heals |
 | `hooks/frames.js`, `hooks/frames-johto.js` | Generated pixel frames, gen 1's and gen 2's. Don't edit by hand |
 | `hooks/johto.js` | Setting off for Johto as saved, Professor Elm's three, and when gen 2 and Gold and Silver's rules come: on setting off, or in Cozy mode 60 days into the journey |
-| `hooks/routes-johto.js` | Johto's 26 places and their roads, as `routes.js` has Kanto's |
+| `hooks/routes-johto.js` | Johto's 26 places, Mt. Silver after them, and their roads, as `routes.js` has Kanto's |
+| `hooks/gyms-johto.js` | Johto's eight gyms, the Johto League, and Red, as `gyms.js` has Kanto's |
+| `hooks/play/red.js` | Red on Mt. Silver: when he waits, his win saved, and the line the Gyms tab tells |
 | `hooks/play/departing.js` | Setting off for Johto, Professor Elm's starter, and his gift in Cozy mode |
 | `hooks/play/mapview.js` | The region the map shows, Johto's or Kanto's |
 | `hooks/items-art.js` | Generated pixel art of the items, from PokéAPI's item sprites. Don't edit by hand |

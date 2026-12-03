@@ -19,7 +19,8 @@ import { bySurface } from '../surface.js'
 import { giveItem } from './bag.js'
 import { cantBattle, loadGyms, sendOut, showMoment, topLevel } from './gyms.js'
 import { note } from './journaling.js'
-import { loadLeague, loadRoster } from './league.js'
+import { isJohtoChampion, loadLeague, loadRoster } from './league.js'
+import { JOHTO_LEAGUE } from '../gyms-johto.js'
 import { panesChanged } from './panes.js'
 import { toast } from './toasts.js'
 import { callTrainerScene } from './trainerwalking.js'
@@ -68,8 +69,9 @@ export async function loadTower($) {
 // Why a challenge can't be had: Cozy mode setting it aside with the gyms, or its level not reached
 const shutNow = (feature) => (S.cozy ? cozyAside('Gyms') : !isOpen(feature) ? shutReply(feature) : null)
 
-// The trainers a rematch is had with, and those of them open today, not won against yet today
-export const rematchesAll = () => rematchable(S.gyms, S.leagueRoster, S.league.fame.length > 0)
+// The trainers a rematch is had with, Kanto's and Johto's, and those of them open today, not won
+// against yet today
+export const rematchesAll = () => [...rematchable(S.gyms, S.leagueRoster, S.league.fame.length > 0), ...rematchable(S.johtoGyms, JOHTO_LEAGUE, isJohtoChampion(), 'johto')]
 const towerAt = (run, n) => towerTrainer(run, n, rematchesAll())
 // The run with the face of its battle at hand written down, so winning a badge while it is on
 // cannot reach back and change who it gives, and the panes read the face rather than working
@@ -101,7 +103,9 @@ export async function rematchCommand($, wanted) {
     return { text: t('Rematches open today, their mons fully evolved at Lv. {level}: {trainers}. /pokemon rematch <name> takes one on.', { level, trainers: andList(open.map(titled)) }) }
   }
   const name = wanted.toLowerCase()
-  const trainer = all.find((g) => g.key === name || g.leader.toLowerCase() === name || g.leader.toLowerCase().endsWith(' ' + name))
+  // Koga, Bruno, and Lance each have two rematches, Kanto's and Johto's: the one still open today first
+  const named = all.filter((g) => g.key === name || g.leader.toLowerCase() === name || g.leader.toLowerCase().endsWith(' ' + name))
+  const trainer = named.find((g) => open.includes(g)) ?? named[0]
   if (!trainer) return { text: t('No rematch with "{name}". /pokemon rematch lists the ones open today.', { name: wanted }) }
   if (!open.includes(trainer)) return { text: t('You won your rematch with {trainer} today. Come back tomorrow.', { trainer: titled(trainer) }) }
   const challenger = rematchOf(trainer, level)

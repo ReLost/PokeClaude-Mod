@@ -27,7 +27,8 @@ import { ranchPerks } from '../ranchlevel.js'
 import { introOf, oakNotesOf, roomUnderIntro } from './guide.js'
 import { plotSvg } from '../garden-art.js'
 import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
-import { GYMS, foeFor, LEAGUE_OPENS_AT, nextGym, titled } from '../gyms.js'
+import { foeFor, gymsIn, LEAGUE_OPENS_AT, leagueIn, regionOf, titled, wonIn } from '../gyms.js'
+import { JOHTO_LEAGUE_OPENS_AT, RED } from '../gyms-johto.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
 import { beforeAt, beforeLabel, NEWS, newsText } from '../news.js'
 import { andList, berryTitle, diaryLines, diplomaLine, monCard, settingsText } from '../texts.js'
@@ -52,8 +53,9 @@ import {
   CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, LAB_PANE_ID, ROOM_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, withGlint, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
 } from './panes.js'
 import { ROOM_ASIDE, roomData, roomDataHeld, roomScreen, roomText } from './roompane.js'
-import { adviceLine, bestPicks, challengeReady, fighter, gymsText, loadGyms, nextGymLine, onShowLine } from './gyms.js'
-import { isChampion, loadLeague, nextMember, teamFixes, teamRows, teamShortfall } from './league.js'
+import { adviceLine, bestPicks, challengeReady, fighter, gymRegion, gymsText, loadGyms, nextFoe, nextGymLine, onShowLine } from './gyms.js'
+import { isChampion, isJohtoChampion, loadLeague, rosterIn, teamFixes, teamRows, teamShortfall } from './league.js'
+import { redLine } from './red.js'
 import { settingsScreen } from './settings.js'
 import { canTravelTo, fastTravelOpen, journeyRegion, placeLine, reachable, realPlaceIndex, REGIONS, regionPlaces, tripPlace } from '../routes.js'
 import { mapPick, mapRegion, placeClear, regionMap } from './mapview.js'
@@ -131,10 +133,10 @@ function challengeSection(elements, view, columns) {
 
 // Once Champion, between runs, the Plateau in a short frame of its own: the button to run it
 // again, or what your team still lacks for it, with the buttons that fix that
-function championCard(elements, ready) {
+function championCard(elements, ready, region) {
   const { Box, Text } = elements
-  const lacks = teamShortfall()
-  const fixes = lacks ? teamFixes() : []
+  const lacks = teamShortfall(region)
+  const fixes = lacks ? teamFixes(region) : []
   return Box({
     flexDirection: 'column',
     alignItems: 'center',
@@ -184,10 +186,12 @@ function johtoCard(elements) {
 
 function challengeCard(elements, coming, ready) {
   const { Box, Text } = elements
-  const gym = GYMS.includes(coming)
+  const region = regionOf(coming)
+  const gyms = gymsIn(region)
+  const gym = gyms.includes(coming)
   const which = gym
-    ? t('🏟  Gym {n} of {total} · {leader}', { n: GYMS.indexOf(coming) + 1, total: GYMS.length, leader: coming.leader })
-    : t('🏆  Indigo Plateau · {n} of {total} · {leader}', { n: S.league.next + 1, total: S.leagueRoster.length, leader: coming.leader })
+    ? t('🏟  Gym {n} of {total} · {leader}', { n: gyms.indexOf(coming) + 1, total: gyms.length, leader: coming.leader })
+    : t('🏆  Indigo Plateau · {n} of {total} · {leader}', { n: leagueIn(region).next + 1, total: rosterIn(region).length, leader: coming.leader })
   const button = ready ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: t(gym ? '🏟 Challenge {leader}' : '🏆 Face {leader}', { leader: ready.leader }), variant: 'primary', frame: FRAME_GOLD }])] : []
   return Box({
     flexDirection: 'column',
@@ -453,13 +457,15 @@ export function registerTabs(on) {
     }))
   })
 
-  // The gyms: the next gym's leader in pixels, saying their piece, what the gym is and when
+  // The gyms of a region, Kanto's or Johto's as the switch on top picks once you set off for
+  // Johto: the next gym's leader in pixels, saying their piece, what the gym is and when
   // it opens, the types strong and weak against it, your best mons for it with a button to
   // show each, how the one on show would fare, and the Challenge button once you can take it
   // on; then each gym as its leader with the badge at their feet, in colors once won and
   // grey, a secret, till then. Under them the Indigo Plateau: its five trainers, grey till
   // all eight badges are won, the run so far, and the Hall of Fame. With the badges won, the
-  // Plateau's next trainer is the one shown on top, as a gym's leader is.
+  // Plateau's next trainer is the one shown on top, as a gym's leader is. Johto's Champion
+  // sees Mt. Silver under them, where Red waits.
   on('ui.render', { component: 'Pane', requestId: GYMS_PANE_ID }, async ($, e, next) => {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
@@ -467,22 +473,31 @@ export function registerTabs(on) {
     if (S.cozy) return Text({ children: [cozyAside('Gyms').text] })
     const held = e.surface === 'desktop' ? heldPane(e) : null
     if (held) return held
-    const won = await loadGyms($)
+    await loadGyms($)
     await loadLeague($)
     const challenges = await challengeView($)
-    if (e.surface !== 'desktop') return Text({ children: [gymsText(won, challenges)] })
-    const coming = nextGym(won) ?? nextMember()
-    const tiles = GYMS.map((g) =>
+    if (e.surface !== 'desktop') return Text({ children: [gymsText(challenges)] })
+    const region = gymRegion()
+    const johto = region === 'johto'
+    const gyms = gymsIn(region)
+    const won = wonIn(region)
+    const league = leagueIn(region)
+    const roster = rosterIn(region)
+    const champion = johto ? isJohtoChampion() : isChampion()
+    const coming = nextFoe(region)
+    const tiles = gyms.map((g) =>
       won[g.key] ? { key: g.key, alt: t('Leader {leader}, the {badge} Badge', { leader: g.leader, badge: g.badge }), svg: gymTileSvg(g.key, true), lines: [g.badge, g.leader] } : { key: g.key, alt: t('A gym still to beat'), svg: gymTileSvg(g.key, false), lines: ['???'] },
     )
-    const ready = challengeReady()
+    // Red, on a day he waits, takes the Challenge button from the Plateau, shown on Mt. Silver
+    const ready = challengeReady(region)
+    const plateauReady = ready?.peak ? null : ready
     const [width, height] = LEADER_SIZE
     // Before a run at the Plateau, your team checked against what it asks, with buttons to fix it
-    const fixes = teamFixes()
-    const checklist = coming && !GYMS.includes(coming) && S.league.next === 0
+    const fixes = teamFixes(region)
+    const checklist = coming && !gyms.includes(coming) && league.next === 0
       ? [
           heading(elements, t('Your team')),
-          ...teamRows().map((m) => Text({ children: [(m.ready ? '✅ ' : '❌ ') + t(m.final ? '{mon} Lv. {level} · fully evolved' : '{mon} Lv. {level} · can still evolve', { mon: nameOf(m.name), level: m.level })] })),
+          ...teamRows(region).map((m) => Text({ children: [(m.ready ? '✅ ' : '❌ ') + t(m.final ? '{mon} Lv. {level} · fully evolved' : '{mon} Lv. {level} · can still evolve', { mon: nameOf(m.name), level: m.level })] })),
           ...(fixes.length > 0 ? [buttonsClient(elements, 'league-fixes', fixes.map((f) => ({ ...f, frame: FRAME_GREY })))] : []),
         ]
       : []
@@ -497,9 +512,9 @@ export function registerTabs(on) {
         )
       : []
     // Once Champion, with no run under way, the Plateau's next trainer is no news: a short frame
-    const again = isChampion() && coming && !GYMS.includes(coming) && S.league.next === 0
+    const again = champion && coming && !gyms.includes(coming) && league.next === 0
     const ahead = again
-      ? [championCard(elements, ready)]
+      ? [championCard(elements, plateauReady, region)]
       : coming
       ? [
           Box({
@@ -511,7 +526,7 @@ export function registerTabs(on) {
               Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: [titled(coming)] }), Text({ children: [t(coming.says)] })] }),
             ],
           }),
-          challengeCard(elements, coming, ready),
+          challengeCard(elements, coming, plateauReady),
           ...checklist,
           heading(elements, t('Their team')),
           pictureGrid(elements, team, team.length, 'gym-team'),
@@ -523,15 +538,15 @@ export function registerTabs(on) {
         ]
       : []
     // The Plateau's trainers, each in colors once met in a run or ever beaten, and grey till then
-    const badges = Object.keys(won).length === GYMS.length
-    const met = (i) => isChampion() || (badges && i <= S.league.next)
-    const plateau = S.leagueRoster.map((m, i) =>
+    const badges = Object.keys(won).length === gyms.length
+    const met = (i) => champion || (badges && i <= league.next)
+    const plateau = roster.map((m, i) =>
       met(i)
-        ? { key: 'league-' + m.key, alt: titled(m), svg: leaderSvg(m.key), lines: [m.leader, i < S.league.next ? t('beaten') : t(m.title)] }
+        ? { key: 'league-' + m.key, alt: titled(m), svg: leaderSvg(m.key), lines: [m.leader, i < league.next ? t('beaten') : t(m.title)] }
         : { key: 'league-' + m.key, alt: t('A trainer still to meet'), svg: leaderSvg(m.key, true), lines: ['???'] },
     )
     // The Hall of Fame: how many times, and the mons of the latest
-    const fame = S.league.fame
+    const fame = league.fame
     const famed = fame.length > 0 ? [...new Set(fame.at(-1).team)].filter((m) => MONS.includes(m)) : []
     const hall = fame.length > 0
       ? [
@@ -539,23 +554,46 @@ export function registerTabs(on) {
           pictureGrid(elements, famed.map((m) => ({ key: 'fame-' + m, alt: displayName(m), svg: stillSvg(m, 'default'), lines: [nameOf(m)] })), Math.max(1, famed.length), 'fame'),
         ]
       : []
+    const waits = johto
+      ? t("Johto's Elite Four and its Champion wait for a trainer with Johto's eight badges and a mon at Lv. {level}.", { level: JOHTO_LEAGUE_OPENS_AT })
+      : t('The Elite Four and the Champion wait for a trainer with all eight badges and a mon at Lv. {level}.', { level: LEAGUE_OPENS_AT })
     const indigo = [
-      sectionBreak(elements, '🏆 INDIGO PLATEAU' + (isChampion() ? t(' · CHAMPION') : ''), e.props.bodyColumns - 2),
-      Text({ dimColor: true, children: [badges ? t('The Elite Four, then the Champion, one after another. Your mons keep their HP between battles, and a loss starts the run again.') : t('The Elite Four and the Champion wait for a trainer with all eight badges and a mon at Lv. {level}.', { level: LEAGUE_OPENS_AT })] }),
+      sectionBreak(elements, (johto ? t('🏆 INDIGO PLATEAU · JOHTO') : '🏆 INDIGO PLATEAU') + (champion ? t(' · CHAMPION') : ''), e.props.bodyColumns - 2),
+      Text({ dimColor: true, children: [badges ? t('The Elite Four, then the Champion, one after another. Your mons keep their HP between battles, and a loss starts the run again.') : waits] }),
       pictureGrid(elements, plateau, plateau.length, 'league'),
       ...hall,
       ...(canDepart() || starterWaits() ? [johtoCard(elements)] : []),
     ]
+    // Mt. Silver, for Johto's Champion: Red in colors once beaten, his word, and the button on a
+    // day he waits
+    const silver = johto && champion
+      ? [
+          sectionBreak(elements, '🏔️ MT. SILVER' + (S.red.wins > 0 ? ' · ★' : ''), e.props.bodyColumns - 2),
+          Box({
+            flexDirection: 'row',
+            gap: 2,
+            alignItems: 'center',
+            children: [
+              Svg({ source: leaderSvg(RED.key, S.red.wins === 0), alt: 'Red', width: width * LEADER_TAB_PX, height: height * LEADER_TAB_PX }),
+              Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: ['Red'] }), Text({ children: [redLine()] })] }),
+            ],
+          }),
+          ...(ready?.peak ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: t('🏔️ Face Red'), variant: 'primary', frame: FRAME_GOLD }])] : []),
+        ]
+      : []
+    const regions = departed() ? [buttonsClient(elements, 'gyms-region', [{ group: radioButtons(['johto', 'kanto'].map((name) => ({ key: 'gyms-region-' + name, label: REGIONS[name].name })), 'gyms-region-' + region) }])] : []
     return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
       paddingX: 1,
       children: [
-        Text({ bold: true, children: [t('Gyms · Badges {n} of {total}', { n: Object.keys(won).length, total: GYMS.length })] }),
+        Text({ bold: true, children: [t('Gyms · Badges {n} of {total}', { n: Object.keys(won).length, total: gyms.length })] }),
+        ...regions,
         Text({ dimColor: true, children: [t("Your mon on show fights the leader's mons one by one with your work, and types matter: show one with the edge.")] }),
         ...ahead,
         pictureGrid(elements, tiles, 4, 'gyms'),
         ...indigo,
+        ...silver,
         ...challengeSection(elements, challenges, e.props.bodyColumns - 2),
       ],
     }))

@@ -1,15 +1,16 @@
-// The Indigo Plateau in play: once all eight badges are won, the Elite Four and then the
+// The Indigo Plateau in play: once a region's eight badges are won, its Elite Four and then its
 // Champion, faced one after another in a run, each battle as a gym's is (see play/gyms.js).
 // Your mons keep their HP between them, so switch and heal as you go; a loss, a forfeit, or a
 // mon that can't fight on starts the run again from the first. A run starts only with a
-// ready team, the mon on show and its party: every one at TEAM_LEVEL or more, and one fully
-// evolved. Beating the Champion enters the mons that won into the Hall of Fame. The run and
-// the Hall of Fame are kept in the store under league.
+// ready team, the mon on show and its party: every one at the region's TEAM_LEVELS or more, and
+// one fully evolved. Beating the Champion enters the mons that won into the Hall of Fame. Kanto's
+// run and Hall of Fame are kept in the store under league, Johto's under johtoLeague.
 
 import { dexKey } from '../dex.js'
-import { kantoEvolutionsOf } from '../evolutions.js'
+import { evolutionsOf, kantoEvolutionsOf } from '../evolutions.js'
 import { TICK_MS } from '../constants.js'
-import { firstStarter, GYMS, leagueOf, leagueStateOf, titled } from '../gyms.js'
+import { firstStarter, gymsIn, leagueIn, leagueOf, leagueStateOf, regionOf, titled, wonIn } from '../gyms.js'
+import { JOHTO_LEAGUE } from '../gyms-johto.js'
 import { hpOf, maxHpOf } from '../hp.js'
 import { itemKey, POTIONS } from '../items.js'
 import { levelOf, nameOf } from '../records.js'
@@ -30,10 +31,18 @@ import { bySurface } from '../surface.js'
 import { isOpen } from '../trainerlevel.js'
 import { t } from '../i18n.js'
 
-// The run and the Hall of Fame as last saved by any session
+// The runs and the Halls of Fame of both regions as last saved by any session, Kanto's given back
+const LEAGUE_KEYS = { kanto: 'league', johto: 'johtoLeague' }
 export async function loadLeague($) {
   S.league = leagueStateOf(await $.store.get('league'))
+  S.johtoLeague = leagueStateOf(await $.store.get('johtoLeague'))
   return S.league
+}
+// A region's run and Hall of Fame saved as they now stand
+async function saveLeague($, region, league) {
+  if (region === 'johto') S.johtoLeague = league
+  else S.league = league
+  await $.store.set(LEAGUE_KEYS[region], league)
 }
 
 // The trainers of the Plateau and of the story, the Champion's and your rival's starter picked
@@ -45,23 +54,31 @@ export async function loadRoster($) {
   S.storyBeats = storyBeats(starter)
 }
 
-// The trainer of the Plateau you face next, once all eight badges are won, or null
-export const nextMember = () => (Object.keys(S.gyms).length === GYMS.length ? (S.leagueRoster[S.league.next] ?? null) : null)
+// A region's trainers of the Plateau, Kanto's Champion picked against your starter
+export const rosterIn = (region) => (region === 'johto' ? JOHTO_LEAGUE : S.leagueRoster)
 
-// Whether you ever became Champion
+// The trainer of a region's Plateau you face next, once its eight badges are won, or null
+export const nextMember = (region = 'kanto') => (Object.keys(wonIn(region)).length === gymsIn(region).length ? (rosterIn(region)[leagueIn(region).next] ?? null) : null)
+
+// Whether you ever became Kanto's Champion, and Johto's
 export const isChampion = () => S.league.fame.length > 0
+export const isJohtoChampion = () => S.johtoLeague.fame.length > 0
+// The region whose run at the Plateau is under way, or null between runs
+export const runRegion = () => (S.league.next > 0 ? 'kanto' : S.johtoLeague.next > 0 ? 'johto' : null)
 
-// What your team, the mon on show and its party, still lacks for a run, in words, or null
-// once every one is at TEAM_LEVEL or more and one can't evolve any further
-export const TEAM_LEVEL = 30
-// As gen 1 has it, so Onix or Scyther counts, Gold and Silver's evolutions aside
-const isFinal = (name) => kantoEvolutionsOf(dexKey(name)).length === 0
+// What your team, the mon on show and its party, still lacks for a region's run, in words, or
+// null once every one is at its TEAM_LEVELS or more and one can't evolve any further
+export const TEAM_LEVELS = { kanto: 30, johto: 55 }
+// For Kanto as gen 1 has it, so Onix or Scyther counts, Gold and Silver's evolutions aside; for
+// Johto as Gold and Silver have it
+const isFinal = (name, region = 'kanto') => (region === 'johto' ? evolutionsOf : kantoEvolutionsOf)(dexKey(name)).length === 0
 const teamOf = () => [S.mon, ...partyList()]
-export function teamShortfall() {
+export function teamShortfall(region = 'kanto') {
+  const level = TEAM_LEVELS[region]
   const team = teamOf()
-  const low = team.filter((name) => levelOf(name) < TEAM_LEVEL)
-  const evolved = team.some(isFinal)
-  const lacks = [...(low.length > 0 ? [t('Lv. {level} for {names}', { level: TEAM_LEVEL, names: andList(low.map(nameOf)) })] : []), ...(evolved ? [] : [t('a fully evolved mon')])]
+  const low = team.filter((name) => levelOf(name) < level)
+  const evolved = team.some((name) => isFinal(name, region))
+  const lacks = [...(low.length > 0 ? [t('Lv. {level} for {names}', { level, names: andList(low.map(nameOf)) })] : []), ...(evolved ? [] : [t('a fully evolved mon')])]
   return lacks.length > 0 ? t('Your team still needs {lacks}.', { lacks: lacks.join(t(' and ')) }) : null
 }
 
@@ -78,84 +95,91 @@ export const wholeTeam = (run) => [...new Set([S.mon, ...run, ...partyList()])].
 export async function winMember($, member) {
   S.wild = null
   await loadLeague($)
-  if (S.leagueRoster.findIndex((m) => m.key === member.key) !== S.league.next) {
+  const region = regionOf(member)
+  const roster = rosterIn(region)
+  const league = leagueIn(region)
+  if (roster.findIndex((m) => m.key === member.key) !== league.next) {
     toast($, t('You beat {trainer}, but your run at the Plateau moved on in another session, so this win leaves it as it is.', { trainer: titled(member) }))
     showMoment(member, true)
     panesChanged()
     $.ui.invalidate('ui.render')
     return
   }
-  const champion = S.league.next === S.leagueRoster.length - 1
+  const champion = league.next === roster.length - 1
   showMoment(member, true, champion ? CHAMPION_MOMENT_TICKS : undefined)
   if (champion) S.celebrateUntil = S.tick + CHAMPION_MOMENT_TICKS
-  const run = [...S.league.run, S.mon]
+  const run = [...league.run, S.mon]
   note($, 'gym', t('Beat {trainer} with {name}', { trainer: titled(member), name: nameOf(S.mon) }), S.mon)
   if (!champion) {
-    S.league = { ...S.league, next: S.league.next + 1, run }
-    await $.store.set('league', S.league)
-    const coming = S.leagueRoster[S.league.next]
+    await saveLeague($, region, { ...league, next: league.next + 1, run })
+    const coming = roster[league.next + 1]
     const next = bySurface('You beat {trainer}! {next} is next. Switch or heal your mon if you like, then face them from the Gyms tab.', 'You beat {trainer}! {next} is next. Switch or heal your mon if you like, then /pokemon gym faces them.')
     toast($, t(next, { trainer: titled(member), next: titled(coming) }))
   } else {
-    const first = !isChampion()
+    const johto = region === 'johto'
+    const first = league.fame.length === 0
     // The mons that won its battles, and the whole team as it stood: the mon on show and its party
     const party = wholeTeam(run)
-    S.league = { next: 0, run: [], fame: [...S.league.fame, { at: await $.clock.now(), team: run, party }] }
-    await $.store.set('league', S.league)
+    await saveLeague($, region, { next: 0, run: [], fame: [...league.fame, { at: await $.clock.now(), team: run, party }] })
     const team = andList([...new Set(run)].map(nameOf))
-    toast($, '🏆 ' + t('You beat {trainer}! {team} entered the Hall of Fame.', { trainer: titled(member), team }) + (first ? ' ' + t('You are the Champion now!') : ''))
-    note($, 'gym', first ? t('Became Champion: {team} entered the Hall of Fame', { team }) : t('Beat the Champion again: {team} entered the Hall of Fame', { team }))
+    const crowned = johto ? t('You are the Champion of Johto now! Mt. Silver is open to you.') : t('You are the Champion now!')
+    toast($, '🏆 ' + t('You beat {trainer}! {team} entered the Hall of Fame.', { trainer: titled(member), team }) + (first ? ' ' + crowned : ''))
+    note($, 'gym', first ? t(johto ? "Became Johto's Champion: {team} entered the Hall of Fame" : 'Became Champion: {team} entered the Hall of Fame', { team }) : t('Beat the Champion again: {team} entered the Hall of Fame', { team }))
     tally($, 'champions')
     for (const item of CHAMPION_ITEMS) await giveItem($, item, t('at the Indigo Plateau'), true)
-    if (first) await oakTells($, 'fame')
+    if (first) await oakTells($, johto ? 'johtofame' : 'fame')
   }
   panesChanged()
   $.ui.invalidate('ui.render')
 }
 
-// The run lost to member: it starts again from the first of the Elite Four, unless another
-// session has moved it on past that trainer since, as a win there leaves it too
+// The run lost to member: it starts again from the first of its region's Elite Four, unless
+// another session has moved it on past that trainer since, as a win there leaves it too
 export async function endRun($, member) {
   await loadLeague($)
-  if (S.leagueRoster.findIndex((m) => m.key === member.key) !== S.league.next) return
-  S.league = { ...S.league, next: 0, run: [] }
-  await $.store.set('league', S.league)
+  const region = regionOf(member)
+  const league = leagueIn(region)
+  if (rosterIn(region).findIndex((m) => m.key === member.key) !== league.next) return
+  await saveLeague($, region, { ...league, next: 0, run: [] })
   panesChanged()
 }
 
-// Your team for a run, as the Gyms tab lists it: each mon, its level, and whether it's
+// Your team for a region's run, as the Gyms tab lists it: each mon, its level, and whether it's
 // fully evolved
-export const teamRows = () => teamOf().map((name) => ({ name, level: levelOf(name), ready: levelOf(name) >= TEAM_LEVEL, final: isFinal(name) }))
+export const teamRows = (region = 'kanto') => teamOf().map((name) => ({ name, level: levelOf(name), ready: levelOf(name) >= TEAM_LEVELS[region], final: isFinal(name, region) }))
 
-// The buttons that ready your team, at most FIXES: each party mon under TEAM_LEVEL swapped for
+// The buttons that ready your team for a region's run, at most FIXES: each party mon under its
+// TEAM_LEVELS swapped for
 // the best spare mon of your box past it, a fully evolved one first; the mon on show under it
 // replaced by showing one; and with none fully evolved still, one that is added to the party,
 // or swapped in for a party mon that can still evolve
 const FIXES = 3
-export function teamFixes() {
+export function teamFixes(region = 'kanto') {
+  const level = TEAM_LEVELS[region]
+  const final = (name) => isFinal(name, region)
   const team = teamOf()
   const party = team.slice(1)
   const spare = Object.keys(S.stats)
-    .filter((name) => canWork(name) && !team.includes(name) && levelOf(name) >= TEAM_LEVEL)
-    .sort((a, b) => isFinal(b) - isFinal(a) || levelOf(b) - levelOf(a))
+    .filter((name) => canWork(name) && !team.includes(name) && levelOf(name) >= level)
+    .sort((a, b) => final(b) - final(a) || levelOf(b) - levelOf(a))
   const take = (wanted) => {
     const at = spare.findIndex(wanted)
     return at === -1 ? null : spare.splice(at, 1)[0]
   }
   const fixes = []
   const swap = (from, to) => fixes.push({ key: 'league-swap-' + from + '-to-' + to, label: t('Swap {from} → {to}', { from: nameOf(from), to: nameOf(to) }), plain: true })
-  for (const name of party.filter((n) => levelOf(n) < TEAM_LEVEL)) {
+  for (const name of party.filter((n) => levelOf(n) < level)) {
     const into = take(() => true)
     if (into) swap(name, into)
   }
-  const shown = levelOf(S.mon) < TEAM_LEVEL ? take(() => true) : null
+  const shown = levelOf(S.mon) < level ? take(() => true) : null
   if (shown) fixes.push({ key: 'gym-show-' + shown, label: t('Show {name}', { name: nameOf(shown) }), plain: true })
   const gaining = fixes.map((f) => f.key.split('-to-')[1] ?? f.key.slice('gym-show-'.length))
-  if (![...team, ...gaining].some(isFinal)) {
-    const final = take(isFinal)
-    const out = party.find((n) => !isFinal(n) && !fixes.some((f) => f.key.startsWith('league-swap-' + n + '-to-')))
-    if (final && party.length < CREW_SIZE) fixes.push({ key: 'league-add-' + final, label: t('Add {name}', { name: nameOf(final) }), plain: true })
-    else if (final && out) swap(out, final)
+  if (![...team, ...gaining].some(final)) {
+    const evolved = take(final)
+    const out = party.find((n) => !final(n) && !fixes.some((f) => f.key.startsWith('league-swap-' + n + '-to-')))
+    if (evolved && party.length < CREW_SIZE) fixes.push({ key: 'league-add-' + evolved, label: t('Add {name}', { name: nameOf(evolved) }), plain: true })
+    else if (evolved && out) swap(out, evolved)
   }
   return fixes.slice(0, FIXES)
 }
@@ -166,8 +190,8 @@ export function teamFixes() {
 // out. The band, short of room, words them short.
 export function nextUpButtons(bag, compact) {
   if (S.cozy || stripTaken()) return []
-  const coming = nextMember()
-  if (coming && S.league.next > 0) return [{ key: 'gym-challenge', label: '🏆 ' + (compact ? coming.leader : t('Face {trainer}', { trainer: titled(coming) })), variant: 'primary' }, ...potionButton(bag, compact)]
+  const coming = runRegion() ? nextMember(runRegion()) : null
+  if (coming) return [{ key: 'gym-challenge', label: '🏆 ' + (compact ? coming.leader : t('Face {trainer}', { trainer: titled(coming) })), variant: 'primary' }, ...potionButton(bag, compact)]
   if (!S.tower.run || !isOpen('tower')) return []
   return [
     { key: 'tower-next', label: compact ? t('🗼 Next battle') : '🗼 ' + t('Next Tower battle'), variant: 'primary', ...(compact ? {} : { tip: t('Streak {n} · best {best}', { n: S.tower.run.streak, best: S.tower.best }), tipBelow: true }) },
@@ -182,12 +206,12 @@ const potionButton = (bag, compact) => {
   return potion ? [{ key: 'gym-heal-' + itemKey(potion), label: '🧪 ' + (compact ? t('Heal') : t('{potion} for {mon}', { potion, mon: nameOf(S.mon) })) }] : []
 }
 
-// The run so far and the rules of it, in words, for the Gyms tab and /pokemon gyms: before a
-// run, what the Plateau asks of your team and what it still lacks
-export function runLine() {
-  const beaten = S.leagueRoster.slice(0, S.league.next).map((m) => m.leader)
+// A region's run so far and the rules of it, in words, for the Gyms tab and /pokemon gyms: before
+// a run, what the Plateau asks of your team and what it still lacks
+export function runLine(region = 'kanto') {
+  const beaten = rosterIn(region).slice(0, leagueIn(region).next).map((m) => m.leader)
   const rules = t('Your mons keep their HP between battles, and a loss starts the run again.')
   if (beaten.length > 0) return t('This run: {names} beaten.', { names: andList(beaten) }) + ' ' + rules
-  const ask = t('A run asks your team, the mon on show and its party, to be Lv. {level} or more, with one fully evolved.', { level: TEAM_LEVEL }) + ' '
-  return ask + (teamShortfall() ?? t('Your team is ready.')) + ' ' + rules
+  const ask = t('A run asks your team, the mon on show and its party, to be Lv. {level} or more, with one fully evolved.', { level: TEAM_LEVELS[region] }) + ' '
+  return ask + (teamShortfall(region) ?? t('Your team is ready.')) + ' ' + rules
 }

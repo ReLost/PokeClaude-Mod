@@ -12,6 +12,8 @@ import { DESKTOP_CELL_PX, DESKTOP_LINE_PX, PIXEL_PX, TICK_MS } from '../constant
 import { petLineFor, sleepPetLine } from '../petlines.js'
 import { BERRY_EVERY_TICKS, eggFound, favoriteWhere, idOf, nightOwl, oakGone, oakVisit, trainerGone, trainerVisit, visitorComes, terrainOvals, decorOf, earnedExtras, fameEntry, fameParty, fameTeam, FIRST_SEED, freshPlaced, grewOnRanch, nextOutOf, roomToGrow, stepsRoom, ranchCandidates, ranchLight, zoneOf, FRIEND_TICKS, groundWaiting, NIGHT, RANCH_TURN_MS, RANCH_PIXELS, RANCH_SPECIES, ranchBackSvg, ranchBandSvg, ranchNow, ranchOpen, ranchSights, ranchSpots, ranchSvg, seedOf, stepRanch } from '../ranch.js'
 import { GYMS } from '../gyms.js'
+import { JOHTO_GYMS } from '../gyms-johto.js'
+import { departed } from '../johto.js'
 import { BERRY_SOONER, friendPairs, friendsOf, JOB_WORDS, jobOf, jobsOut, PAL_MOMENTS, palKey, palsOf, visitorKind } from '../ranchlife.js'
 import { renamedPairs } from '../buddy.js'
 import { displayName } from '../names.js'
@@ -635,7 +637,12 @@ function placeLevelOf(key) {
 function sightCard(what) {
   if (what === 'badges') {
     const won = GYMS.filter((gym) => S.gyms[gym.key])
-    return [t('🏅 Badges: {n}/{all}', { n: won.length, all: GYMS.length }), ...(won.length > 0 ? [andList(won.map((gym) => t('{badge} Badge', { badge: gym.badge })))] : [])]
+    const johto = JOHTO_GYMS.filter((gym) => S.johtoGyms[gym.key])
+    return [
+      t('🏅 Badges: {n}/{all}', { n: won.length, all: GYMS.length }),
+      ...(won.length > 0 ? [andList(won.map((gym) => t('{badge} Badge', { badge: gym.badge })))] : []),
+      ...(departed() ? [t('🏅 Johto badges: {n}/{all}', { n: johto.length, all: JOHTO_GYMS.length }), ...(johto.length > 0 ? [andList(johto.map((gym) => t('{badge} Badge', { badge: gym.badge })))] : [])] : []),
+    ]
   }
   const at = new Date(fameEntry()?.at)
   const standing = decorOf(S.ranch.width, S.ranch.height).tall.filter((piece) => piece.brought === 'statues').map((piece) => piece.name)

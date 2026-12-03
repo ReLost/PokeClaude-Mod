@@ -348,6 +348,7 @@ export const PL_REST = {
   '{name} evolved into {into}': '{name} ewoluował w {into}',
   'back, as the evolution stopped': 'z powrotem, bo ewolucja została przerwana',
   'back, as {name} evolved another way': 'z powrotem, bo {name} wyewoluował inaczej',
+  'back, as {into} came to your box another way': 'z powrotem, bo {into} trafił do Twojego Boxa inaczej',
 
   // Your trainer's look
   'That look is a preset already.': 'Ten wygląd już jest presetem.',
@@ -490,4 +491,13 @@ export const PL_REST = {
   '{tier} {type} Medal': (v) => ({ Bronze: 'brązowy', Silver: 'srebrny', Gold: 'złoty' }[v.tier] ?? v.tier) + ' medal typu ' + typePl(v.type, 'of'),
   // The full moon's night in the Journal
   'A full moon tonight. Clefairy and Jigglypuff come out under it.': 'Dziś pełnia. Clefairy i Jigglypuff wychodzą w jej świetle.',
+  // Johto's key items, and the Kimono Girls in the story
+  'from the Kimono Girls': 'od Tancerek w kimonach',
+  "Calms the whirlpools on the way to Chuck's gym in Cianwood City": 'Ucisza wiry w drodze do Sali Chucka w Cianwood City',
+  "from Cianwood City's pharmacy, past Chuck": 'z apteki w Cianwood City, po Chucku',
+  "Cures the lighthouse's sick Ampharos, so Jasmine comes back to her gym": 'Leczy chorego Ampharosa z latarni, więc Jasmine wraca do swojej Sali',
+  "from a sailor in Olivine City's café": 'od marynarza z kawiarni w Olivine City',
+  "Pushes the Ice Path's boulders aside on the way to Clair's gym": 'Odsuwa głazy z Ice Path w drodze do Sali Clair',
+  'A Kimono Girl': 'Tancerka w kimonie',
+  'The Kimono Girls': 'Tancerki w kimonach',
 }

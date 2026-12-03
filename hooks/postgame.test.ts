@@ -18,7 +18,7 @@ const mainWon = () => storyOf({ beats: Object.fromEntries(BEATS.filter(inMainSto
 test("Team Rocket's return opens only once you are in the Hall of Fame, after Silph Co., each beat on its place's day in turn", () => {
   const was = S.league
   try {
-    expect(BEATS.filter((b) => !inMainStory(b)).map((b) => [b.key, b.at])).toEqual([['return1', 'Celadon City'], ['return2', 'Cinnabar Mansion'], ['return3', 'Route 23']])
+    expect(BEATS.filter((b) => !inMainStory(b) && !b.johto).map((b) => [b.key, b.at])).toEqual([['return1', 'Celadon City'], ['return2', 'Cinnabar Mansion'], ['return3', 'Route 23']])
     const story = mainWon()
     const [first, second] = BEATS.filter((b) => b.fame)
     S.league = { next: 0, run: [], fame: [] }

@@ -4,6 +4,7 @@ import { trainerStats, trainerXp } from './card.js'
 import { dayKey } from './journal.js'
 import { xpAt } from './levels.js'
 import { ROUTES } from './routes.js'
+import { JOHTO_ROUTES } from './routes-johto.js'
 import { dueBeats, jjDue, jjTrainer, JJ_EVERY_MS, storyBeats, storyOf } from './story.js'
 
 const FULL = { value: 100, at: 0 }
@@ -11,13 +12,13 @@ const indexOf = (name: string) => ROUTES.findIndex((p) => p.name === name)
 const BEATS = storyBeats('charmander')
 const fresh = storyOf(null)
 
-test("the rival's starter beats yours, at the stage each stop has it, and every beat's place is Kanto's", () => {
+test("the rival's starter beats yours, at the stage each stop has it, and every beat's place is its region's", () => {
   const starter = (key: string) => BEATS.find((b) => b.key === key).trainers[0].team.at(-1)[0]
   expect(starter('rival1')).toBe('squirtle')
   expect(starter('rival3')).toBe('wartortle')
   expect(starter('rival6')).toBe('blastoise')
   expect(storyBeats('squirtle')[5].trainers[0].team.at(-1)[0]).toBe('venusaur')
-  for (const beat of BEATS) expect(ROUTES.some((p) => p.name === beat.at)).toBe(true)
+  for (const beat of BEATS) expect((beat.johto ? JOHTO_ROUTES : ROUTES).some((p) => p.name === beat.at)).toBe(true)
   // Each trainer knows its beat and kind, Jessie and James theirs too
   expect(BEATS.find((b) => b.key === 'hideout').trainers.map((t) => [t.key, t.beat, t.kind])).toEqual([
     ['hideout-1', 'hideout', 'rocket'],

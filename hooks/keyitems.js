@@ -6,6 +6,7 @@
 
 import { isGiven } from './errands.js'
 import { gateRushed } from './gatewait.js'
+import { departed, touredJohto } from './johto.js'
 import { S } from './state.js'
 import { DEX } from './dex.js'
 import { isOpen } from './trainerlevel.js'
@@ -76,6 +77,13 @@ export const KEY_ITEMS = {
   secretKey: { name: 'Secret Key', earned: () => isGiven(S.errands?.secretKey), passed: () => Boolean(S.gyms.blaine), when: 'from Cinnabar Mansion', does: "Opens Blaine's gym on Cinnabar Island" },
   // The way to Johto, kept once used, as the journey goes back and forth
   aqua: { name: 'S.S. Aqua Ticket', earned: () => S.league.fame.length > 0, when: 'with the Hall of Fame', does: 'Takes you to Johto on the S.S. Aqua, from the Gyms tab or /pokemon johto go' },
+  // The way to Johto's gyms, as the games have it: HM Whirlpool from the Kimono Girls for Chuck,
+  // the SecretPotion from Cianwood's pharmacy for Jasmine, once Chuck's badge is yours and a day of
+  // work was spent in Cianwood City, and HM Strength from Olivine's café for Clair. Each is told of
+  // as coming only in Johto, and none once its gym's badge is won.
+  whirlpool: { name: 'HM Whirlpool', earned: () => isWon(S.story, 'kimono'), passed: () => !departed() || Boolean(S.johtoGyms.chuck), when: 'from the Kimono Girls', does: "Calms the whirlpools on the way to Chuck's gym in Cianwood City" },
+  secretpotion: { name: 'SecretPotion', earned: () => (Boolean(S.johtoGyms.chuck) && touredJohto('Cianwood City')) || gateRushed('jasmine'), passed: () => !departed() || Boolean(S.johtoGyms.jasmine), when: "from Cianwood City's pharmacy, past Chuck", does: "Cures the lighthouse's sick Ampharos, so Jasmine comes back to her gym" },
+  strength: { name: 'HM Strength', earned: () => touredJohto('Olivine City') || gateRushed('clair'), passed: () => !departed() || Boolean(S.johtoGyms.clair), when: "from a sailor in Olivine City's café", does: "Pushes the Ice Path's boulders aside on the way to Clair's gym" },
   // Every kind of the Pokédex researched, as the save's research counts them, never told of as
   // coming while the research doesn't show
   oval: { name: 'Oval Charm', earned: () => S.researchedCount >= DEX.length, passed: () => S.cozy || !isOpen('research'), when: 'with every kind researched', does: 'Eggs hatch half again as fast' },

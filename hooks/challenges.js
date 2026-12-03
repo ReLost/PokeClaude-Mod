@@ -7,7 +7,7 @@
 import { DEX, LEGENDARY } from './dex.js'
 import { rnd } from './effects/draw.js'
 import { evolutionsOf } from './evolutions.js'
-import { GYMS } from './gyms.js'
+import { gymsIn } from './gyms.js'
 import { MON_TYPES } from './types.js'
 
 const MAX_LEVEL = 100
@@ -39,9 +39,9 @@ export const rematchOf = (trainer, level) => ({
   portraits: trainer.portraits ?? [trainer.key],
   team: trainer.team.map(([mon]) => [finalForm(mon), level]),
 })
-// The trainers a rematch is had with: the gyms' leaders whose badge is won, and once the Hall
-// of Fame is reached the Plateau's, by key
-export const rematchable = (won, league, champion) => [...GYMS.filter((g) => won[g.key]), ...(champion ? league : [])]
+// The trainers of a region a rematch is had with: its gyms' leaders whose badge is won, and once
+// its Hall of Fame is reached its Plateau's, by key
+export const rematchable = (won, league, champion, region = 'kanto') => [...gymsIn(region).filter((g) => won[g.key]), ...(champion ? league : [])]
 
 // The rematches as saved under rematches, { key: { day, wins } }, sound ones only
 export const rematchesOf = (saved) =>

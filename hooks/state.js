@@ -538,6 +538,13 @@ export const S = {
   // The Indigo Plateau's run and Hall of Fame, and its trainers, as play/league.js keeps them
   league: { next: 0, run: [], fame: [] },
   leagueRoster: [],
+  // Johto's badges and its League's run and Hall of Fame, kept apart from Kanto's; Red's battles
+  // on Mt. Silver as { wins, first, day }; and the region the Gyms tab shows, null for the
+  // journey's
+  johtoGyms: {},
+  johtoLeague: { next: 0, run: [], fame: [] },
+  red: { wins: 0, first: null, day: null },
+  gymsView: null,
   // The story's beats, your rival's starter set against yours, and the story as last read or
   // written, as story.js keeps them
   storyBeats: [],

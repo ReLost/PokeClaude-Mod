@@ -381,14 +381,14 @@ const TAB_KEYS = {
   // The garden is written as each call waters it, too often to draw the tabs again for: a plot
   // that looks different draws every tab, the room's bush too
   [GARDEN_PANE_ID]: ['bag'],
-  [GYMS_PANE_ID]: ['gyms', 'league', 'stats', 'bag', 'dex', 'partyPicks', 'johto', 'region'],
+  [GYMS_PANE_ID]: ['gyms', 'league', 'stats', 'bag', 'dex', 'partyPicks', 'johto', 'region', 'johtoGyms', 'johtoLeague', 'red', 'johtoRoute', 'trip'],
   [JOURNAL_PANE_ID]: ['journal', 'oakNotes'],
   [YEAR_PANE_ID]: ['journal', 'stats', 'year', 'lastYear'],
   [CARD_PANE_ID]: CARD_WATCH_KEYS,
   [FRIENDS_PANE_ID]: ['friends', 'giftCode', 'bonds', 'redeemed', 'heldBoxes', 'trainer', 'favorite', 'stats', 'dex', 'gyms', 'trainerLevel'],
   [LAB_PANE_ID]: ['oakNotes', 'dex', 'research', 'dexRated', 'quizShelf', 'oakQuiz', 'typeQuizShelf', 'specimens', 'specimen', 'incubator', 'stats', 'evolved', 'ranchPals'],
   [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex', 'legendTrail', 'johtoRoute', 'johtoTour', 'region', 'johto'],
-  [ROOM_PANE_ID]: ['dex', 'gyms', 'league', 'tower', 'tour', 'streak', 'favorite', 'trainerLook', 'trainerLevel', 'roomSetup', 'roomSetupOpen', 'roomTapped', 'roomSnack', 'roomCurtains', 'roomQuiet', 'workDays', 'trophies', 'rematches', 'story', 'heldBoxes'],
+  [ROOM_PANE_ID]: ['dex', 'gyms', 'johtoGyms', 'league', 'johtoLeague', 'tower', 'tour', 'streak', 'favorite', 'trainerLook', 'trainerLevel', 'roomSetup', 'roomSetupOpen', 'roomTapped', 'roomSnack', 'roomCurtains', 'roomQuiet', 'workDays', 'trophies', 'rematches', 'story', 'heldBoxes'],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],
   // The creator's presses draw it again

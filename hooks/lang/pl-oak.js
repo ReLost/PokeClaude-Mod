@@ -16,6 +16,9 @@ const GIVERS = {
   'the old mansion': 'ze starej rezydencji',
   Giovanni: 'od Giovanniego',
   "the S.S. Anne's captain": 'od kapitana S.S. Anne',
+  Kurt: 'od Kurta',
+  Lance: "od Lance'a",
+  'the Kimono Girls': 'od Tancerek w kimonach',
 }
 const fromWho = (who) => GIVERS[who] ?? 'od ' + who
 // A number of years, as Polish counts them, "rok" for one
@@ -570,4 +573,23 @@ export const PL_OAK = {
     'Coś nowego dla trenera na Twoim poziomie! Pokonani Liderzy przyjmują teraz rewanże, raz dziennie każdy, a Battle Tower czeka na Twoją serię: jedno i drugie w zakładce Sale.',
   'Something new for a trainer at your level! /pokemon rematch takes on a leader you beat again, once a day each, and /pokemon tower starts a Battle Tower streak.':
     'Coś nowego dla trenera na Twoim poziomie! /pokemon rematch to rewanż z pokonanym Liderem, raz dziennie z każdym, a /pokemon tower zaczyna serię w Battle Tower.',
+  // Johto's gates, and who gives the story's rewards there
+  'Azalea Town is too quiet: its Slowpoke are gone, and Bugsy has gone looking for whoever took them.': "W Azalea Town jest za cicho: zniknęły tamtejsze Slowpoke, a Bugsy poszedł szukać tego, kto je zabrał.",
+  "Team Rocket is at the Slowpoke Well by Azalea Town, cutting off the Slowpoke's tails to sell. Bugsy won't open his gym while that goes on.": "Zespół R siedzi w Slowpoke Well przy Azalea Town i obcina Slowpoke'om ogony na sprzedaż. Bugsy nie otworzy Sali, dopóki to trwa.",
+  'The way to Bugsy is taking long: Team Rocket at the Slowpoke Well will come to you now, wherever you work.': "Droga do Bugsy'ego się przeciąga: Zespół R ze Slowpoke Well przyjdzie teraz do Ciebie, gdziekolwiek pracujesz.",
+  "Morty's gym is empty. A note on its door says he went to the old Burned Tower, to see what woke there.": "Sala Morty'ego jest pusta. Kartka na drzwiach mówi, że poszedł do starej Burned Tower zobaczyć, co się tam przebudziło.",
+  "Morty is at the Burned Tower, where three legendary beasts are said to have woken. Spend a day of work there, and you'll find him.": 'Morty jest w Burned Tower, gdzie podobno przebudziły się trzy legendarne bestie. Przepracuj tam dzień, a go znajdziesz.',
+  'The way to Morty is taking long: he came back from the Burned Tower himself, and his gym in Ecruteak City is open.': "Droga do Morty'ego się przeciąga: sam wrócił z Burned Tower, a jego Sala w Ecruteak City jest otwarta.",
+  'Cianwood City lies across the sea, past the Whirl Islands, and no boat dares their whirlpools.': 'Cianwood City leży za morzem, za Whirl Islands, a żadna łódź nie odważy się na ich wiry.',
+  "The Kimono Girls dance at Ecruteak City's theater, and whoever beats all five of them is given HM Whirlpool, which calms the sea on the way to Chuck.": 'Tancerki w kimonach tańczą w teatrze Ecruteak City, a kto pokona całą piątkę, dostaje HM Whirlpool, który ucisza morze w drodze do Chucka.',
+  'The way to Chuck is taking long: the Kimono Girls will come to you now, wherever you work.': 'Droga do Chucka się przeciąga: Tancerki w kimonach przyjdą teraz do Ciebie, gdziekolwiek pracujesz.',
+  "Jasmine won't leave the lighthouse: the Ampharos that lights the sea is sick, and nothing in Olivine helps it.": 'Jasmine nie opuszcza latarni: Ampharos, który oświetla morze, jest chory, a nic w Olivine mu nie pomaga.',
+  'Jasmine tends the sick Ampharos at Olivine\'s lighthouse. The pharmacy in Cianwood City makes a SecretPotion for it, for a trainer who beat Chuck there.': 'Jasmine opiekuje się chorym Ampharosem w latarni Olivine. Apteka w Cianwood City robi dla niego SecretPotion, dla trenera, który pokonał tam Chucka.',
+  "Still no medicine for Ampharos? Cianwood's pharmacist sent you the SecretPotion: Jasmine is back in her gym.": 'Wciąż brak lekarstwa dla Ampharosa? Aptekarz z Cianwood przysłał Ci SecretPotion: Jasmine wróciła do swojej Sali.',
+  "A strange signal hums over Mahogany Town, and the road to Pryce's gym is shut while it does.": "Nad Mahogany Town buczy dziwny sygnał, a droga do Sali Pryce'a jest zamknięta, dopóki brzmi.",
+  "Team Rocket hides under a shop in Mahogany Town, and its signal drives the Lake of Rage's Magikarp wild. Clear them out, and Pryce's gym opens.": "Zespół R ukrywa się pod sklepem w Mahogany Town, a jego sygnał doprowadza Magikarpy z Lake of Rage do szału. Przegoń ich, a Sala Pryce'a się otworzy.",
+  'The way to Pryce is taking long: Team Rocket, all the way to Mahogany Town, will come to you now, wherever you work.': "Droga do Pryce'a się przeciąga: Zespół R, aż po Mahogany Town, przyjdzie teraz do Ciebie, gdziekolwiek pracujesz.",
+  'Boulders block the Ice Path to Blackthorn City, too heavy for anyone to push.': 'Głazy blokują Ice Path do Blackthorn City, zbyt ciężkie, by ktokolwiek je przesunął.',
+  "The Ice Path is blocked by boulders, and HM Strength moves them. A sailor in Olivine City's café teaches it to trainers passing through.": 'Ice Path blokują głazy, a HM Strength je przesuwa. Marynarz z kawiarni w Olivine City uczy go przechodzących trenerów.',
+  "Still stuck at the Ice Path? The sailor from Olivine's café sent you HM Strength: Clair awaits you in Blackthorn City.": 'Wciąż stoisz przed Ice Path? Marynarz z kawiarni w Olivine przysłał Ci HM Strength: Clair czeka na Ciebie w Blackthorn City.',
 }

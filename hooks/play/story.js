@@ -188,7 +188,7 @@ export async function winStory($, trainer) {
     beats: beat ? { ...story.beats, [beat.key]: done ? { step, won: now } : { step } } : story.beats,
     loot: trainer.kind === 'rocket' ? [] : story.loot,
   })
-  const more = beat && !done ? t(' More of {side} ahead.', { side: sideShort(beat.kind) }) : ''
+  const more = beat && !done ? t(' More of {side} ahead.', { side: sideShort(beat.kind).replace(/^The /, 'the ') }) : ''
   toast($, t('You beat {trainer}! “{words}”', { trainer: titled(trainer), words: t(trainer.beaten) }) + more)
   note($, 'trainer', t('Beat {trainer} with {name}', { trainer: titled(trainer), name: nameOf(S.mon) }), S.mon)
   await giveItem($, dropFor('gym', 'common', Math.random), t('from {trainer}', { trainer: titled(trainer) }))

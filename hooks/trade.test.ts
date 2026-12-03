@@ -294,3 +294,14 @@ test('Cozy mode sets trades aside: the command, the Box card button, and the Tra
   const drawn = JSON.stringify(await box.drawn())
   expect(drawn).not.toContain('🔁 Trade')
 })
+
+test("a Slowpoke owed Slowking from a trade gives its King's Rock back once a Slowking came to the box another way", { timeoutMs: 60000 }, async ($, on) => {
+  const slowpoke = { xp: xpAt(40), caught: true, evolveOwed: 'slowking', evolveHeld: "King's Rock" }
+  const { saved, clock } = await trader($, on, { stats: { slowpoke, slowking: { xp: xpAt(40), caught: true } } })
+  await run($, 'slowpoke')
+  await clock.advance(4000)
+  expect(saved.bag).toEqual({ "King's Rock": 1 })
+  expect(saved.stats.slowpoke).not.toHaveProperty('evolveHeld')
+  expect(saved.stats.slowpoke).not.toHaveProperty('evolveOwed')
+  expect(saved.stats.slowking).toBeDefined()
+})

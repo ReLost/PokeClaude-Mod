@@ -213,6 +213,9 @@ nothing: what one mode sets aside waits for you in the others.
 - 🔀 The map switches between Johto and Kanto: the other region is a day trip away, or a move back for good.
 - 🎀 A day at every place of Johto brings its Tour Ribbon, Fast Travel there, and Johto's mons in the wild everywhere.
 - 📕 The Pokédex shows Kanto, Johto, or both, and Gold and Silver's type chart starts as you set off.
+- 🏅 Eight more gyms, Falkner to Clair, with their badges kept apart from Kanto's, and the way to them as in Gold and Silver: Team Rocket at the Slowpoke Well and in Mahogany Town, the Burned Tower, the Kimono Girls' dance, a medicine for Ampharos, and HM Strength.
+- 🏆 The Johto League, Will to Champion Lance, and once you're Johto's Champion, Mt. Silver on the route, where someone silent waits at the top.
+- 🔀 The Gyms tab switches between Johto and Kanto, and the Trainer Card shows a row of Johto's badges, its journey bars counting Johto's badges and story too.
 - 🛋️ In Cozy mode, 60 days in, Professor Elm sends you a starter of your first partner's type.
 
 ### People along the way
@@ -342,6 +345,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `catch` | Throw your ball at the wild mon |
 | `run` | Send the wild mon away, or give up a gym battle |
 | `gym`, `gyms` | Challenge the next gym's leader, or see your badges and best mons for it |
+| `gyms johto`, `gyms kanto` | Once in Johto, see the other region's gyms |
 | `rematch [name]` | From Trainer Lv. 10, a rematch with a leader |
 | `tower`, `tower leave` | From Trainer Lv. 10, the Battle Tower |
 

@@ -6,7 +6,7 @@ import { hasKey } from './keyitems.js'
 import { onLegendTrail } from './play/legends.js'
 import { canMeet, ERRANDS, errandsToTell, errandToMeet } from './errands.js'
 import { dayKey } from './journal.js'
-import { daysTo, journeyRegion, placeWords, realPlaceIndex, regionPlaces, ROUTES, whenWords, wildOf } from './routes.js'
+import { daysBetween, daysTo, journeyRegion, placeWords, realPlaceIndex, regionPlaces, ROUTES, whenWords, wildOf } from './routes.js'
 import { isCaught } from './dex.js'
 import { displayName } from './names.js'
 import { S } from './state.js'
@@ -69,8 +69,8 @@ const HINTS = { errand: 'Someone here could use a hand.', rival: 'A familiar fac
 function journeyWhen(i, region) {
   const journey = realPlaceIndex()
   if (journey === -1 || region !== journeyRegion()) return []
-  const count = regionPlaces(region).length
-  const days = (i - journey + count) % count
+  const days = daysBetween(journey, i, region)
+  if (days === Infinity) return [t("The journey comes here once you are Johto's Champion.")]
   return [days === 0 ? t('The journey is here today.') : days === 1 ? t('The journey comes here the next day of work.') : t('The journey comes here in {n} days of work.', { n: days })]
 }
 

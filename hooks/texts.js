@@ -267,9 +267,9 @@ export function dexText(dex, wanted, graveyard) {
   }
   const caught = entries.filter((key) => isCaught(dex[key]))
   const seen = entries.filter((key) => !isCaught(dex[key]))
-  const shiny = caught.filter((key) => dex[key].shiny).length
   const diploma = diplomaLine(dex)
   const kanto = DEX.filter(met)
+  const shiny = kanto.filter((key) => isCaught(dex[key]) && dex[key].shiny).length
   const head = t('Pokédex: seen {seen}, caught {caught} of {total}', { seen: kanto.length, caught: kanto.filter((key) => isCaught(dex[key])).length, total: DEX.length }) + (shiny ? ' (' + shiny + ' shiny)' : '') + '.' + (diploma ? '\n🎓 ' + diploma : '') + johtoHead(dex, met)
   const rest = graveyardText(graveyard)
   if (entries.length === 0) return head + t(' No wild mons met yet.') + rest

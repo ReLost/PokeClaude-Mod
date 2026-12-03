@@ -3,6 +3,7 @@
 
 import { stamp } from './art.js'
 import { GYMS, tmItem, otherTmItems } from './gyms.js'
+import { JOHTO_GYMS } from './gyms-johto.js'
 import { ITEM_ART } from './items-art.js'
 import { ballNamed } from './keyitems.js'
 import { stampsSvg } from './paint.js'
@@ -459,6 +460,9 @@ const SECRET_KEY = {
   colors: { o: O, Y: 0xe8c040 },
 }
 
+// The SecretPotion: a Potion's bottle, its medicine green
+const SECRET_POTION = { ...ITEM_ART.Potion, colors: { ...ITEM_ART.Potion.colors, h: 0xc8f0a0, i: 0x2a6a3a, j: 0x4aa060, k: 0x7ccc84 } }
+
 const ITEM_ICONS = {
   ...ITEM_ART,
   'Link Cable': LINK_CABLE,
@@ -469,6 +473,9 @@ const ITEM_ICONS = {
   'HM Surf': tmIcon('Water'),
   'HM Flash': tmIcon('Electric'),
   'HM Cut': tmIcon('Normal'),
+  'HM Whirlpool': tmIcon('Water'),
+  'HM Strength': tmIcon('Normal'),
+  SecretPotion: SECRET_POTION,
   'S.S. Ticket': SS_TICKET,
   'S.S. Aqua Ticket': SS_AQUA_TICKET,
   'Secret Key': SECRET_KEY,
@@ -483,7 +490,7 @@ const ITEM_ICONS = {
   'Dome Fossil': lit(DOME_FOSSIL, 'L'),
   'Old Amber': lit(OLD_AMBER, 'A'),
   ...BERRY_ICONS,
-  ...Object.fromEntries(GYMS.map((gym) => [tmItem(gym), tmIcon(gym.type)])),
+  ...Object.fromEntries([...GYMS, ...JOHTO_GYMS].map((gym) => [tmItem(gym), tmIcon(gym.type)])),
   ...Object.fromEntries(otherTmItems().map(({ item, type }) => [item, tmIcon(type)])),
 }
 

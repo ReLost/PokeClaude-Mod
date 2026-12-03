@@ -17,6 +17,7 @@ import { DEX, isCaught, LEGENDARY } from '../dex.js'
 import { ROUTES } from '../routes.js'
 import { fullDate } from '../texts.js'
 import { GYMS } from '../gyms.js'
+import { JOHTO_GYMS } from '../gyms-johto.js'
 import { displayName } from '../names.js'
 import { flourishSvg, partnerCanvas, signatureSvg } from '../paint.js'
 import { prepareAttack } from '../attacks.js'
@@ -197,10 +198,10 @@ function cardFolds(elements, s, seen, dex) {
 }
 const MEDAL_ICONS = { gold: '🥇 ', silver: '🥈 ', bronze: '🥉 ' }
 
-// The eight badges, those won in their colors, the rest grey, as the card and your room's badge case
-// show them
-export const badgeRow = ({ Box, Svg }, beaten) =>
-  Box({ flexDirection: 'row', gap: 1, flexWrap: 'wrap', children: GYMS.map((g) => Svg({ source: badgeSvg(g.key, !beaten[g.key]), alt: beaten[g.key] ? t('{badge} Badge', { badge: g.badge }) : t('A badge still to win'), width: BADGE_SIZE * BADGE_PX, height: BADGE_SIZE * BADGE_PX })) })
+// A region's eight badges, those won in their colors, the rest grey, as the card and your room's
+// badge case show them
+export const badgeRow = ({ Box, Svg }, beaten, gyms = GYMS) =>
+  Box({ flexDirection: 'row', gap: 1, flexWrap: 'wrap', children: gyms.map((g) => Svg({ source: badgeSvg(g.key, !beaten[g.key]), alt: beaten[g.key] ? t('{badge} Badge', { badge: g.badge }) : t('A badge still to win'), width: BADGE_SIZE * BADGE_PX, height: BADGE_SIZE * BADGE_PX })) })
 
 // Each legendary mon on the card: once caught, the day and the place it was caught, or met for
 // one caught before that was kept; once seen, its name; else ???
@@ -250,7 +251,7 @@ export async function readCardOpen($) {
 
 export function cardScreen(elements, save, at, columns) {
   const { Box, Svg, Text } = elements
-  const { s, level, fav, trainer, beaten, earned, fame, rows, rank } = cardSummary(save, at)
+  const { s, level, fav, trainer, beaten, johtoBeaten, redWins, earned, fame, rows, rank } = cardSummary(save, at)
   const theme = CARD_THEMES[save.cardTheme] ? save.cardTheme : 'default'
   const progress = levelProgress(level, trainerXp(save))
   const look = lookOf(save.trainerLook)
@@ -324,6 +325,12 @@ export function cardScreen(elements, save, at, columns) {
       Box({ flexDirection: 'column', children: records.map(([label, value]) => Text({ children: [t(label).padEnd(width) + '  ' + value] })) }),
       heading(elements, t('Badges')),
       badgeRow(elements, beaten),
+      ...(johtoBeaten
+        ? [
+            heading(elements, t('Johto badges') + (redWins > 0 ? ' · ★ ' + t(redWins === 1 ? 'Red beaten on Mt. Silver' : 'Red beaten on Mt. Silver ×{n}', { n: redWins }) : '')),
+            badgeRow(elements, johtoBeaten, JOHTO_GYMS),
+          ]
+        : []),
       ...cardFolds(elements, s, save.cardSeen ?? [], save.dex && typeof save.dex === 'object' ? save.dex : {}),
     ],
   })

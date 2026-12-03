@@ -8,6 +8,8 @@ import { TICK_MS } from '../constants.js'
 import { dayKey, tallyFor } from '../journal.js'
 import { FOSSIL_KINDS, labTrophies, workDaysKept, workLines, workWeeks } from '../labwork.js'
 import { GYMS } from '../gyms.js'
+import { JOHTO_GYMS } from '../gyms-johto.js'
+import { departed } from '../johto.js'
 import { isCaught } from '../dex.js'
 import { conditionOf, levelLine, nameOf } from '../records.js'
 import { iconsFor } from '../meters.js'
@@ -279,7 +281,7 @@ export async function roomData($) {
     cased: S.roomDetail === 'league' || S.roomDetail === 'tower' ? trophyLines(await savedOf($, CASE_KEYS)) : [],
   }
 }
-const CASE_KEYS = ['league', 'trophies', 'rematches', 'tower', 'story']
+export const CASE_KEYS = ['league', 'johtoLeague', 'trophies', 'rematches', 'tower', 'story']
 // The Pokédex's bookcase: a book for every BOOK_KINDS kinds caught, in the Pokédex's order, each in
 // the color of its last kind's first type
 const BOOK_KINDS = 4
@@ -437,18 +439,19 @@ const NEAREST_SHEETS = 2
 const BUSH_WORDS = ['It grows as your garden does: plant a berry there.', 'A sprout, as in your garden.', 'A bush, as in your garden.', 'In flower, as in your garden.', 'Ripe berries, as in your garden: pick them there.']
 const decorLines = (data, kind) => data.decor.filter((one) => one.kind === kind).map((one) => (isEarned(one) ? '✓ ' + one.words + ' · ' + one.how : nextLine(one)))
 const casedLines = (data, ids) => data.cased.filter((line) => ids.includes(line.id)).map((line) => line.words)
+// A region's badges in the case, each with when it was won and by whom
+const badgeLines = (gyms, beaten) =>
+  gyms.map((gym) => {
+    const won = beaten[gym.key]
+    const when = Number.isFinite(won?.at) ? ' · ' + fullDate(new Date(won.at)) : ''
+    const with_ = won?.mon ? ' · ' + displayName(won.mon) : ''
+    return (won ? '🏅 ' : '· ') + t('{badge} Badge', { badge: gym.badge }) + ' · ' + t('Leader {leader}', { leader: gym.leader }) + when + with_
+  })
 export function detailLines(data, thing) {
   // Shut till its level, its section gone once it opens
   if (THINGS[thing].opens) return isOpen(THINGS[thing].opens) ? [] : [shutReply(THINGS[thing].opens).text]
-  if (thing === 'badges') {
-    return GYMS.map((gym) => {
-      const won = S.gyms[gym.key]
-      const when = Number.isFinite(won?.at) ? ' · ' + fullDate(new Date(won.at)) : ''
-      const with_ = won?.mon ? ' · ' + displayName(won.mon) : ''
-      return (won ? '🏅 ' : '· ') + t('{badge} Badge', { badge: gym.badge }) + ' · ' + t('Leader {leader}', { leader: gym.leader }) + when + with_
-    })
-  }
-  if (thing === 'league') return casedLines(data, ['trophy:fame', 'trophy:league'])
+  if (thing === 'badges') return [...badgeLines(GYMS, S.gyms), ...(departed() ? badgeLines(JOHTO_GYMS, S.johtoGyms) : [])]
+  if (thing === 'league') return casedLines(data, ['trophy:fame', 'trophy:league', 'trophy:johtofame', 'trophy:johtoleague'])
   if (thing === 'tower') return [...casedLines(data, ['trophy:tower']), ...decorLines(data, 'cup')]
   if (thing === 'fossils') return FOSSIL_KINDS.map((key) => (isCaught(data.dex[key]) ? '✓ ' + displayName(key) : '· ???'))
   if (thing === 'legends') return legendLines(data.dex).map((line) => line.words)
@@ -488,7 +491,7 @@ function detailSection(elements, data) {
   const thing = S.roomDetail
   if (!THINGS[thing]) return []
   const title = Box({ flexDirection: 'row', gap: 1, children: [Text({ bold: true, children: [thingTitle(thing)] }), buttonsClient(elements, 'room-thing-close', [{ key: 'room-thing-close', label: '✕', plain: true }])] })
-  const badges = thing === 'badges' ? [badgeRow(elements, S.gyms)] : []
+  const badges = thing === 'badges' ? [badgeRow(elements, S.gyms), ...(departed() ? [badgeRow(elements, S.johtoGyms, JOHTO_GYMS)] : [])] : []
   // A thing gone meanwhile, as the Egg hatched or a guest left, has its section closed with it
   const lines = detailLines(data, thing)
   if (lines.length === 0) {

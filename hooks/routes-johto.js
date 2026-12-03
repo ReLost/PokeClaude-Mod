@@ -29,6 +29,9 @@ export const JOHTO_ROUTES = [
   { name: 'Ice Path', icon: '🧊', kind: 'cave', at: [90, 22], mons: ['zubat', 'golbat', 'swinub', 'delibird', 'sneasel'], mood: 'snow' },
   { name: 'Blackthorn City', icon: '🐉', kind: 'grass', at: [100, 30], label: 'right', mons: ['geodude', 'gligar', 'teddiursa', 'skarmory', 'phanpy', 'tangela', 'poliwag', 'bellsprout', 'dunsparce'], night: ['houndour', 'sneasel'] },
   { name: "Dragon's Den", icon: '🐲', kind: 'cave', at: [100, 14], mons: ['magikarp', 'horsea', 'seel'], fishing: true },
+  // Mt. Silver, last, where Red waits: the journey goes there once you are Johto's Champion, and
+  // the tour, its laps, and Fast Travel count the places before it
+  { name: 'Mt. Silver', icon: '🏔️', kind: 'cave', at: [110, 22], label: 'below', champion: true, mons: ['golbat', 'graveler', 'onix', 'machoke', 'teddiursa', 'phanpy', 'larvitar'], night: ['sneasel', 'misdreavus'], mood: 'snow' },
 ]
 
 // The roads between neighboring places of Johto, as the map draws them
@@ -38,5 +41,5 @@ export const JOHTO_ROADS = [
   ['Azalea Town', 'Slowpoke Well'], ['Azalea Town', 'Ilex Forest'], ['Ilex Forest', 'Goldenrod City'], ['Goldenrod City', 'National Park'], ['National Park', 'Ecruteak City'],
   ['Ecruteak City', 'Burned Tower'], ['Ecruteak City', 'Bell Tower'], ['Ecruteak City', 'Olivine City'], ['Olivine City', 'Whirl Islands'], ['Whirl Islands', 'Cianwood City'],
   ['Olivine City', 'Cianwood City'], ['Ecruteak City', 'Mt. Mortar'], ['Mt. Mortar', 'Mahogany Town'], ['Mahogany Town', 'Lake of Rage'], ['Mahogany Town', 'Ice Path'],
-  ['Ice Path', 'Blackthorn City'], ['Blackthorn City', "Dragon's Den"],
+  ['Ice Path', 'Blackthorn City'], ['Blackthorn City', "Dragon's Den"], ['Blackthorn City', 'Mt. Silver'],
 ]

@@ -13,7 +13,7 @@ import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, L
 import { DEX_OPENED, markSeen } from './tips.js'
 import { tabOption } from './newoptions.js'
 import { KEY_ITEMS } from '../keyitems.js'
-import { GYMS, tmItem } from '../gyms.js'
+import { gymsIn, leaderByKey, regionOf, tmItem, wonIn } from '../gyms.js'
 import { displayName } from '../names.js'
 import { nameOf } from '../records.js'
 import { andList } from '../texts.js'
@@ -125,23 +125,26 @@ function storyNewsOf(key) {
     t(bagged > 1 ? bySurface(' The Bag tells what each does.', ' /pokemon bag tells what each does.') : bySurface(' The Bag tells what it does.', ' /pokemon bag tells what it does.'))
   return { show: isOpen('bag') ? BAG_BUTTON : null, says }
 }
-// A badge's news names its gym and the badges won with it, like "badge:koga:5"
-export const badgeNews = (gym) => 'badge:' + gym.key + ':' + Object.keys(S.gyms).length
+// A badge's news names its gym and the badges of its region won with it, like "badge:koga:5"
+export const badgeNews = (gym) => 'badge:' + gym.key + ':' + Object.keys(wonIn(regionOf(gym))).length
 function badgeNewsOf(key, count) {
-  const gym = GYMS.find((g) => g.key === key)
-  if (!gym) return null
-  const all = Number(count) === GYMS.length
+  const gym = leaderByKey(key)
+  const region = gym && regionOf(gym)
+  if (!gym || !gymsIn(region).includes(gym)) return null
+  const all = Number(count) === gymsIn(region).length
+  const allWords = region === 'johto' ? " All eight of Johto's badges: its Elite Four wait for you at the Indigo Plateau." : ' All eight badges: the Indigo Plateau waits for you.'
   return {
     show: { key: 'open-gyms', label: '🏟 Open the Gyms' },
     says:
-      t(S.gyms[key]?.tm === false ? 'The {badge} Badge is yours, and its {tm} waits for your Bag to open!' : 'The {badge} Badge is yours, and with it {tm}!', { badge: gym.badge, tm: tmItem(gym) }) +
-      t(all ? ' All eight badges: the Indigo Plateau waits for you.' : ' The next gym opens once a mon of yours is strong enough and its way is open.'),
+      t(wonIn(region)[key]?.tm === false ? 'The {badge} Badge is yours, and its {tm} waits for your Bag to open!' : 'The {badge} Badge is yours, and with it {tm}!', { badge: gym.badge, tm: tmItem(gym) }) +
+      t(all ? allWords : ' The next gym opens once a mon of yours is strong enough and its way is open.'),
   }
 }
 const FAME = { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'You are the Champion! Your team entered the Hall of Fame, a laurel crowns your Trainer emblem, and a Master Ball is yours.' }
+const JOHTO_FAME = { show: { key: 'open-gyms', label: '🏟 Open the Gyms' }, says: "You are Johto's Champion! Your team entered its Hall of Fame. Mt. Silver now lies on your route, and someone waits at its top." }
 const milestoneOf = (news) => {
   const [kind, key, count] = news.split(':')
-  return news === 'fame' ? resolved(FAME) : kind === 'story' ? storyNewsOf(key) : kind === 'badge' ? badgeNewsOf(key, count) : null
+  return news === 'fame' ? resolved(FAME) : news === 'johtofame' ? resolved(JOHTO_FAME) : kind === 'story' ? storyNewsOf(key) : kind === 'badge' ? badgeNewsOf(key, count) : null
 }
 
 // A level that opens more than one tab told a word for each, like "unlock:box", each with its

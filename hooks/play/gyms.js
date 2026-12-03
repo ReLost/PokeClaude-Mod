@@ -1,8 +1,9 @@
 // The gyms in play: a challenge you start, the leader's mons coming one after another as foes
 // the mon on show fights with your work, a badge, an item, and Trainer XP for the win, and for
-// a loss the mon left on 1 HP to try again. The battle runs on S.wild, marked gym. Once all
-// eight badges are won, the Indigo Plateau's trainers are battled the same way, their run
-// kept by play/league.js.
+// a loss the mon left on 1 HP to try again. The battle runs on S.wild, marked gym. Once a
+// region's eight badges are won, its Indigo Plateau's trainers are battled the same way, their
+// run kept by play/league.js, and Red on Mt. Silver by play/red.js. Kanto's badges are kept
+// under gyms, Johto's under johtoGyms.
 
 import { gateOf, gateOpen } from '../gates.js'
 import { oakExplains } from './lore.js'
@@ -13,7 +14,9 @@ import { DESKTOP_CELL_PX, TICK_MS } from '../constants.js'
 import { cellsOf } from '../cells.js'
 import { BADGE_SIZE, badgeSvg, bigLeaderSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { bigNpcSvg, npcSvg } from '../npc-art.js'
-import { edgeOf, foeHits, GYMS, foeFor, gymMatch, gymsOf, matchupWords, nextGym, titled, tmItem, typeAdvice, typeWords } from '../gyms.js'
+import { edgeOf, foeHits, foeFor, gymMatch, gymsIn, gymsOf, leagueIn, matchupWords, nextGym, regionOf, titled, tmItem, typeAdvice, typeWords, wonIn } from '../gyms.js'
+import { RED } from '../gyms-johto.js'
+import { departed } from '../johto.js'
 import { focusOn } from '../focus.js'
 import { withHp } from '../hp.js'
 import { dropFor } from '../items.js'
@@ -33,7 +36,8 @@ import { claimed } from './saving.js'
 import { badgeNews, oakTells } from './guide.js'
 import { learnMove } from './growth.js'
 import { note, tally } from './journaling.js'
-import { endRun, loadLeague, loadRoster, nextMember, runLine, teamShortfall, winMember } from './league.js'
+import { endRun, isJohtoChampion, loadLeague, loadRoster, nextMember, rosterIn, runLine, runRegion, teamShortfall, winMember } from './league.js'
+import { loadRed, redDue, redLine, winRed } from './red.js'
 import { canDepart } from './departing.js'
 import { panesChanged } from './panes.js'
 import { markDex, saveRecords } from './saving.js'
@@ -56,16 +60,34 @@ const GATES_HINT = 'Professor Oak may know more.'
 
 export const trainerOf = (wild) => trainerByKey(wild?.trainer?.key)
 
-// Whether a trainer is one of the Indigo Plateau's rather than a gym's leader
-const isLeague = (gym) => S.leagueRoster.includes(gym)
+// Whether a trainer is one of the Indigo Plateau's, Kanto's or Johto's, rather than a gym's leader
+const isLeague = (gym) => rosterIn(regionOf(gym)).includes(gym)
 // One of the story's, your rival or Team Rocket
 const isStory = (gym) => Boolean(gym.beat)
 // A trainer battle as the trophy case counts it: the trainer, whether one of the Plateau's run,
 // and for a rematch the trainer it is with
 const battleOf = (gym) => ({ key: gym.key, league: isLeague(gym), rematch: gym.rematch ?? null })
 
-// The trainer to take on next: the next gym's leader, or with all eight badges the Plateau's
-export const nextFoe = () => nextGym(S.gyms) ?? nextMember()
+// The region whose gyms you take on: Kanto's before setting off for Johto, and then the one the
+// Gyms tab or /pokemon gyms shows, Johto's till one is picked, as the toasts and marks have it
+// wherever the journey is
+export const gymRegion = () => (departed() ? (S.gymsView ?? 'johto') : 'kanto')
+
+// The region whose gyms the journey works toward: Johto's once you set off for it
+export const challengeRegion = () => (departed() ? 'johto' : 'kanto')
+
+// The Gyms tab and /pokemon gyms turned to a region, kept for this session
+export function viewGyms(region) {
+  S.gymsView = region
+  panesChanged()
+}
+
+// The trainer of a region to take on next: the next gym's leader, or with all eight badges the
+// Plateau's
+export const nextFoe = (region = gymRegion()) => nextGym(wonIn(region), region) ?? nextMember(region)
+// The trainer Challenge and /pokemon gym face: Red, on a day he waits on Mt. Silver and a mon of
+// yours is up to him, or the next
+const challengeFoe = (region) => (region === 'johto' && redDue() && topLevel() >= RED.opensAt ? RED : nextFoe(region))
 
 // The level of your best mon, which opens the gyms
 export const topLevel = () => Math.max(0, ...Object.keys(S.stats).filter((name) => inBox(name) && !isGone(name)).map(levelOf))
@@ -73,22 +95,33 @@ export const topLevel = () => Math.max(0, ...Object.keys(S.stats).filter((name) 
 // The mon on show as a leader's mons face it, they coming up to its level in Indigo League
 export const fighter = () => ({ name: S.mon, level: levelOf(S.mon), scaled: S.difficulty === 'indigo' })
 
-// The badges won, as last saved by any session
+// The badges of both regions won, as last saved by any session, Kanto's given back
+const GYMS_KEYS = { kanto: 'gyms', johto: 'johtoGyms' }
 export async function loadGyms($) {
   S.gyms = gymsOf(await $.store.get('gyms'))
+  S.johtoGyms = gymsOf(await $.store.get('johtoGyms'), 'johto')
+  await loadRed($)
   return S.gyms
 }
+// A region's badges saved as they now stand
+async function saveGyms($, region, won) {
+  if (region === 'johto') S.johtoGyms = won
+  else S.gyms = won
+  await $.store.set(GYMS_KEYS[region], won)
+}
 
-// The gym you can take on now, or null: the next one, once your best mon reaches its level,
-// with no foe here and your mon free to fight
-export function challengeReady() {
-  const gym = nextFoe()
+// The gym of a region you can take on now, or null: the next one, once your best mon reaches its
+// level, with no foe here and your mon free to fight, and none while the other region's Plateau
+// run is under way
+export function challengeReady(region = gymRegion()) {
+  if (runRegion() && runRegion() !== region) return null
+  const gym = challengeFoe(region)
   if (S.cozy || !isOpen('gyms') || !gym || stripTaken() || S.evolving || S.choosing || isDown() || topLevel() < gym.opensAt || !gateOpen(gym) || runWaits(gym)) return null
   return gym
 }
 
 // Whether the Plateau's run can't start yet, your team not ready for it
-const runWaits = (gym) => isLeague(gym) && S.league.next === 0 && teamShortfall() !== null
+const runWaits = (gym) => isLeague(gym) && leagueIn(regionOf(gym)).next === 0 && teamShortfall(regionOf(gym)) !== null
 
 // /pokemon gym and the Challenge button: the next gym's leader, or the Plateau's next trainer,
 // sends out the first mon
@@ -96,16 +129,17 @@ export async function startGym($) {
   await loadGyms($)
   await loadLeague($)
   await loadRoster($)
-  const gym = nextFoe()
+  const gym = challengeFoe(runRegion() ?? gymRegion())
   const league = isLeague(gym)
   if (topLevel() < gym.opensAt) return { text: league ? t('The Elite Four wait at the Indigo Plateau until one of your mons reaches Lv. {level}.', { level: gym.opensAt }) : t("Leader {leader}'s gym opens once one of your mons reaches Lv. {level}.", { leader: gym.leader, level: gym.opensAt }) }
   if (!gateOpen(gym)) return { text: '🔒 ' + t(gateOf(gym).riddle) + ' ' + t(GATES_HINT) }
   // A guest, shown in Free or Cozy mode, takes on no gym nor the Plateau: a mon of your box does
   if (!inBox(S.mon)) return cantBattle(gym.team)
-  if (runWaits(gym)) return { text: t('The Elite Four face only a ready team.') + ' ' + teamShortfall() + ' ' + t('/pokemon party add or remove <mon> changes the party.') }
+  if (runWaits(gym)) return { text: t('The Elite Four face only a ready team.') + ' ' + teamShortfall(regionOf(gym)) + ' ' + t('/pokemon party add or remove <mon> changes the party.') }
   const why = cantBattle(gym.team)
   if (why) return why
   sendOut($, gym)
+  if (gym.peak) return { text: t('You climb to the top of Mt. Silver. Red stands there, silent. {name} steps up.', { name: nameOf(S.mon) }) }
   if (league) return { text: t('You face {trainer} at the Indigo Plateau! {name} steps up.', { trainer: titled(gym), name: nameOf(S.mon) }) }
   return { text: t('You challenge Leader {leader} of the {type}-type gym! {name} steps up.', { leader: gym.leader, type: gym.type, name: nameOf(S.mon) }) }
 }
@@ -204,7 +238,7 @@ function trainerFoeDown($) {
   tally($, 'battlesWon')
   // A battle won, a task of the research of each mon of the team out
   for (const name of [S.mon, ...S.buddies.filter((b) => b.shown).map((b) => b.name)]) researchSaw(name, 'win')
-  ;(gym.rematch ? winRematch($, gym) : gym.tower !== undefined ? winTower($, gym) : isStory(gym) ? winStory($, gym) : isLeague(gym) ? winMember($, gym) : winGym($, gym)).catch((err) => logOnce($, err))
+  ;(gym.rematch ? winRematch($, gym) : gym.tower !== undefined ? winTower($, gym) : isStory(gym) ? winStory($, gym) : gym.peak ? winRed($, gym) : isLeague(gym) ? winMember($, gym) : winGym($, gym)).catch((err) => logOnce($, err))
 }
 
 // A battle won or lost stays a moment over the scene: the leader saying their piece, and a
@@ -215,11 +249,13 @@ export const showMoment = (gym, won, ticks = MOMENT_TICKS) => (S.trainerMoment =
 async function winGym($, gym) {
   S.wild = null
   showMoment(gym, true)
+  const region = regionOf(gym)
   // Before anything is awaited, so the tick can't send the cheer off first; a badge won already
   // here has none
-  if (!S.gyms[gym.key]) callTrainerScene('highfive')
+  if (!wonIn(region)[gym.key]) callTrainerScene('highfive')
   const now = await $.clock.now()
-  const before = await loadGyms($)
+  await loadGyms($)
+  const before = wonIn(region)
   if (before[gym.key]) {
     toast($, t('You beat Leader {leader} again, but the {badge} Badge was won already, in another session.', { leader: gym.leader, badge: gym.badge }))
     panesChanged()
@@ -227,9 +263,7 @@ async function winGym($, gym) {
     return
   }
   const tm = canGiveTm(gym, S.mon)
-  const won = { ...before, [gym.key]: { at: now, mon: S.mon, tm } }
-  S.gyms = won
-  await $.store.set('gyms', won)
+  await saveGyms($, region, { ...before, [gym.key]: { at: now, mon: S.mon, tm } })
   const learned = tm ? await giveTm($, gym, S.mon) : null
   const tmWords = learned ? ' ' + t('With their TM, {learned}.', { learned }) + ' 💿' : tm ? '' : ' ' + t('Their TM waits for you until your Bag opens.')
   toast($, t('You beat Leader {leader} and earned the {badge} Badge!', { leader: gym.leader, badge: gym.badge }) + ' 🏅' + tmWords)
@@ -260,21 +294,26 @@ async function giveTm($, gym, name) {
 
 // A TM that went nowhere, its mon gone meanwhile and the Bag not open, owed again
 async function oweTm($, gym) {
-  const won = await loadGyms($)
+  await loadGyms($)
+  const region = regionOf(gym)
+  const won = wonIn(region)
   if (!won[gym.key]) return
-  S.gyms = { ...won, [gym.key]: { ...won[gym.key], tm: false } }
-  await $.store.set('gyms', S.gyms)
+  await saveGyms($, region, { ...won, [gym.key]: { ...won[gym.key], tm: false } })
 }
 
-// Badges won before the gyms gave TMs bring theirs once, each to the mon that won it, told
-// in one toast
+// Badges won before the gyms gave TMs, or whose TM waited for the Bag, bring theirs once, each
+// to the mon that won it, told in one toast
+const owedTms = (region) => gymsIn(region).filter((g) => wonIn(region)[g.key] && !wonIn(region)[g.key].tm && canGiveTm(g, wonIn(region)[g.key].mon))
 export async function grantGymTms($) {
-  if (S.cozy || !GYMS.some((g) => S.gyms[g.key] && !S.gyms[g.key].tm && canGiveTm(g, S.gyms[g.key].mon))) return
-  const won = await loadGyms($)
-  const owed = GYMS.filter((g) => won[g.key] && !won[g.key].tm && canGiveTm(g, won[g.key].mon))
+  if (S.cozy || (owedTms('kanto').length === 0 && owedTms('johto').length === 0)) return
+  await loadGyms($)
+  const owed = [...owedTms('kanto'), ...owedTms('johto')]
   if (owed.length === 0) return
-  S.gyms = { ...won, ...Object.fromEntries(owed.map((g) => [g.key, { ...won[g.key], tm: true }])) }
-  await $.store.set('gyms', S.gyms)
+  const won = { ...S.gyms, ...S.johtoGyms }
+  for (const region of ['kanto', 'johto']) {
+    const theirs = owedTms(region)
+    if (theirs.length > 0) await saveGyms($, region, { ...wonIn(region), ...Object.fromEntries(theirs.map((g) => [g.key, { ...wonIn(region)[g.key], tm: true }])) })
+  }
   const learned = []
   for (const gym of owed) {
     const what = await giveTm($, gym, won[gym.key].mon)
@@ -286,7 +325,6 @@ export async function grantGymTms($) {
 
 // The mon fighting the leader is out of HP: it stays on 1, and the leader wins this time. At
 // the Plateau the run starts again.
-const AGAIN = ', and the run starts again from Elite Four Lorelei.'
 export async function loseGym($, name) {
   const gym = trainerOf(S.wild)
   S.wild = fleeingWild(S.wild, wildAt())
@@ -321,8 +359,10 @@ const againWords = (gym, gymWords) =>
       : isStory(gym)
         ? '.' + backTomorrow(gym)
         : isLeague(gym)
-          ? t(AGAIN)
-          : gymWords
+          ? t(', and the run starts again from {trainer}.', { trainer: titled(rosterIn(regionOf(gym))[0]) })
+          : gym.peak
+            ? t('. Red waits on Mt. Silver: face him again any time today.')
+            : gymWords
 
 // A mon of your box that would wear the leader's mon standing out in clearly fewer hits than
 // the one on show, by SWITCH_GAIN or more, the best such one, or null. The band and the pane
@@ -488,7 +528,8 @@ function shownLeader() {
   if (!trainer) return null
   const balls = fighting ? trainer.team.map((_, i) => (i < S.wild.trainer.index ? '○' : '●')).join(' ') : ''
   // At the Plateau, which of the run's trainers this is, like 2/5
-  const step = fighting && isLeague(trainer) ? S.leagueRoster.indexOf(trainer) + 1 + '/' + S.leagueRoster.length : fighting && isStory(trainer) ? storyStep(trainer) : null
+  const roster = rosterIn(regionOf(trainer))
+  const step = fighting && isLeague(trainer) ? roster.indexOf(trainer) + 1 + '/' + roster.length : fighting && isStory(trainer) ? storyStep(trainer) : null
   return { trainer, fighting, moment, balls, step, motto }
 }
 
@@ -662,16 +703,23 @@ export function gymLeaderRows(columns) {
 }
 
 // Once a gym opens, as one of your mons reaches its level, it's told once, saved so no
-// session tells it again, as the Challenge button waits in the Gyms tab
+// session tells it again, as the Challenge button waits in the Gyms tab: Kanto's, and once you
+// set off, Johto's
 export async function tellGymOpen($) {
-  const gym = nextFoe()
+  const region = challengeRegion()
+  const gym = nextFoe(region)
   if (S.cozy || !isOpen('gyms') || !gym || topLevel() < gym.opensAt) return
   // Strong enough, but the way still shut: Professor Oak says what opens it, once a save
   if (!gateOpen(gym)) return oakExplains($, 'gate:' + gym.key)
   if ((await $.store.get('gymOpenTold')) === gym.key) return
   // The Plateau is told once as it opens, not for each trainer of a run
-  if (isLeague(gym) && gym !== S.leagueRoster[0]) return
+  if (isLeague(gym) && gym !== rosterIn(region)[0]) return
   await $.store.set('gymOpenTold', gym.key)
+  if (isLeague(gym) && region === 'johto') {
+    toast($, '🏆 ' + t(bySurface("Johto's Elite Four await you at the Indigo Plateau! The Gyms tab says what they ask of your team.", "Johto's Elite Four await you at the Indigo Plateau! /pokemon gyms says what they ask of your team, and /pokemon gym faces them.")))
+    note($, 'gym', t('The Johto League opened'))
+    return
+  }
   if (isLeague(gym)) {
     toast($, '🏆 ' + t(bySurface('The Elite Four await you at the Indigo Plateau! The Gyms tab says what they ask of your team.', 'The Elite Four await you at the Indigo Plateau! /pokemon gyms says what they ask of your team, and /pokemon gym faces them.')))
     note($, 'gym', t('The Indigo Plateau opened'))
@@ -713,15 +761,21 @@ export const gymWhen = (gym) => {
   return runWaits(gym) ? t('Open once your team is ready.') : t('Open now: /pokemon gym, or Challenge.')
 }
 export const nextGymLine = (gym) =>
-  t('Next: {trainer}, {type}.', { trainer: titled(gym), type: typeWords(gym) }) + ' ' + gymWhen(gym) + ' ' + (isLeague(gym) ? runLine() : t('Their prize: the {badge} Badge and {tm}.', { badge: gym.badge, tm: tmItem(gym) }))
+  t('Next: {trainer}, {type}.', { trainer: titled(gym), type: typeWords(gym) }) + ' ' + gymWhen(gym) + ' ' + (isLeague(gym) ? runLine(regionOf(gym)) : t('Their prize: the {badge} Badge and {tm}.', { badge: gym.badge, tm: tmItem(gym) }))
 
-// /pokemon gyms: each badge won, the gym to take on next and when it opens, and the rest a secret
-export function gymsText(won, challenges = null) {
-  const next = nextGym(won) ?? nextMember()
-  const plateau = nextGym(won) || !next ? [] : ['🏆 Indigo Plateau. ' + nextGymLine(next)]
-  const lines = [...GYMS.map((g) => (won[g.key] ? '🏅 ' + t('{badge} Badge, from {leader} ({type})', { badge: g.badge, leader: g.leader, type: g.type }) : g === next ? '🏟 ' + nextGymLine(g) : '❔ ???')), ...plateau]
+// /pokemon gyms: a region's badges won, the gym to take on next and when it opens, and the rest
+// a secret; with Johto set off for, the other region named, and Red once Johto's Champion
+export function gymsText(challenges = null, region = gymRegion()) {
+  const won = wonIn(region)
+  const gyms = gymsIn(region)
+  const next = nextFoe(region)
+  const plateau = nextGym(won, region) || !next ? [] : ['🏆 Indigo Plateau. ' + nextGymLine(next)]
+  const lines = [...gyms.map((g) => (won[g.key] ? '🏅 ' + t('{badge} Badge, from {leader} ({type})', { badge: g.badge, leader: g.leader, type: g.type }) : g === next ? '🏟 ' + nextGymLine(g) : '❔ ???')), ...plateau]
   const picks = next ? bestPicks(next).map((p) => nameOf(p.name) + ' Lv. ' + p.level + ' (' + p.word + ')') : []
   const advice = next ? ['', adviceLine(next), onShowLine(next), ...(picks.length > 0 ? [t('Your best picks: {picks}. /pokemon <mon> shows one.', { picks: picks.join(', ') })] : [])] : []
   const johto = canDepart() ? ['', t('⛵ Johto waits! /pokemon johto go sets off on the S.S. Aqua.')] : []
-  return [t('Badges {won} of {all}:', { won: Object.keys(won).length, all: GYMS.length }), ...lines, ...advice, ...challengeLines(challenges), ...johto].join('\n')
+  const red = region === 'johto' && isJohtoChampion() ? ['', redLine()] : []
+  const other = departed() ? ['', t(region === 'johto' ? "/pokemon gyms kanto shows Kanto's." : "/pokemon gyms johto shows Johto's.")] : []
+  const title = departed() ? t(region === 'johto' ? "Johto's badges {won} of {all}:" : "Kanto's badges {won} of {all}:", { won: Object.keys(won).length, all: gyms.length }) : t('Badges {won} of {all}:', { won: Object.keys(won).length, all: gyms.length })
+  return [title, ...lines, ...advice, ...red, ...challengeLines(challenges), ...johto, ...other].join('\n')
 }

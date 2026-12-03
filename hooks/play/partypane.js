@@ -6,7 +6,7 @@
 import { CREW_SIZE, crewTool } from '../crew.js'
 import { toolKind } from '../bubble.js'
 import { SPRITES } from '../frames.js'
-import { GYMS, TM_ITEMS, tmTeaches } from '../gyms.js'
+import { gymsIn, TM_ITEMS, tmTeaches, wonIn } from '../gyms.js'
 import { hpOf, maxHpOf } from '../hp.js'
 import { POTIONS, REVIVES } from '../items.js'
 import { stillSvg } from '../paint.js'
@@ -20,6 +20,7 @@ import { bondOf, BUDDY_LEVEL, buddyNamed } from '../buddy.js'
 import { isOpen } from '../trainerlevel.js'
 import { buttonsClient, FRAME_GREY, radioButtons } from './buttons.js'
 import { teamShortfall } from './league.js'
+import { challengeRegion } from './gyms.js'
 import { AGENT_TYPES, pickShows } from './teams.js'
 import { sectionBreak } from './panes.js'
 import { t } from '../i18n.js'
@@ -162,8 +163,10 @@ export function partyScreen(elements, bag, columns) {
   // The party, its buddies among it, then the mons given to agent types that aren't in it
   const party = partyList()
   const assigned = [...new Set(Object.values(S.partyAgents))].filter((name) => pickShows(name) && !party.includes(name))
-  const plateau = Object.keys(S.gyms).length === GYMS.length
-  const short = plateau ? teamShortfall() : null
+  // The Plateau of the region the journey works toward, once its eight badges are won
+  const region = challengeRegion()
+  const plateau = Object.keys(wonIn(region)).length === gymsIn(region).length
+  const short = plateau ? teamShortfall(region) : null
   const onShow = [
     ...(isFainted(S.mon) || hpOf(S.mon) < maxHpOf(S.mon) ? (isHealing(S.mon) ? [] : [{ key: 'party-center', label: t('🏥 Center') }]) : []),
     ...healButton(S.mon, bag),

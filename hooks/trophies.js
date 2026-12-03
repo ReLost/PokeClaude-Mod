@@ -9,6 +9,7 @@
 import { rematchesOf, towerOf } from './challenges.js'
 import { startedBefore } from './history.js'
 import { GYMS, leagueOf, leagueStateOf } from './gyms.js'
+import { JOHTO_GYMS, JOHTO_LEAGUE } from './gyms-johto.js'
 import { isWon, storyOf } from './story.js'
 import { fullDate } from './texts.js'
 import { t } from './i18n.js'
@@ -59,23 +60,32 @@ export function withBattle(trophies, battle, won, day) {
 
 // A day as the card tells it, from a time or a YYYY-MM-DD
 const dayWords = (at) => fullDate(typeof at === 'string' ? new Date(at + 'T12:00:00') : new Date(at))
-// Every trainer's name by key, the gyms' and the Plateau's, for the counts
-const NAMES = Object.fromEntries([...GYMS, ...leagueOf(null)].map((g) => [g.key, g.leader]))
+// Every trainer's name by key, the gyms' and the Plateau's, Kanto's and Johto's, for the counts
+const NAMES = Object.fromEntries([...GYMS, ...leagueOf(null), ...JOHTO_GYMS, ...JOHTO_LEAGUE].map((g) => [g.key, g.leader]))
 const counted = (entries) => entries.map(([key, n]) => (NAMES[key] ?? key) + ' × ' + n).join(' · ')
 
+// A Hall of Fame's line, its entries counted with the first day and the last
+const fameLine = (fame, title) => {
+  const last = fame.length > 1 ? ' · ' + t('last {date}', { date: dayWords(fame[fame.length - 1].at) }) : ''
+  return '🏆 ' + title + ' · ' + t('first {date}', { date: dayWords(fame[0].at) }) + last
+}
+// A Plateau's members beaten, each with its wins
+const membersBeaten = (members, trophies) => members.filter((m) => trophies.league[m.key]).map((m) => [m.key, trophies.league[m.key].wins])
+
 // The case's lines from the save, each { id, words }, the id for the card's ✨ while it is new:
-// the Hall of Fame, the Elite Four, the rematches, the Battle Tower, the longest run of wins,
-// and Team Rocket stopped for good. The card keeps them with the rest of its numbers, made once
-// for a save as read.
+// the Hall of Fame and the Elite Four, Kanto's and Johto's, the rematches, the Battle Tower, the
+// longest run of wins, and Team Rocket stopped for good. The card keeps them with the rest of its
+// numbers, made once for a save as read.
 export function trophyLines(save, trophies = trophiesOf(save.trophies)) {
   const fame = leagueStateOf(save.league).fame
+  const johtoFame = leagueStateOf(save.johtoLeague).fame
   const made = []
-  if (fame.length > 0) {
-    const last = fame.length > 1 ? ' · ' + t('last {date}', { date: dayWords(fame[fame.length - 1].at) }) : ''
-    made.push({ id: 'trophy:fame', words: '🏆 ' + t('Hall of Fame × {n}', { n: fame.length }) + ' · ' + t('first {date}', { date: dayWords(fame[0].at) }) + last })
-  }
-  const members = leagueOf(null).filter((m) => trophies.league[m.key]).map((m) => [m.key, trophies.league[m.key].wins])
+  if (fame.length > 0) made.push({ id: 'trophy:fame', words: fameLine(fame, t('Hall of Fame × {n}', { n: fame.length })) })
+  const members = membersBeaten(leagueOf(null), trophies)
   if (members.length > 0) made.push({ id: 'trophy:league', words: '🎖 ' + t('Elite Four and Champion') + ': ' + counted(members) })
+  if (johtoFame.length > 0) made.push({ id: 'trophy:johtofame', words: fameLine(johtoFame, t("Johto's Hall of Fame × {n}", { n: johtoFame.length })) })
+  const johtoMembers = membersBeaten(JOHTO_LEAGUE, trophies)
+  if (johtoMembers.length > 0) made.push({ id: 'trophy:johtoleague', words: '🎖 ' + t("Johto's Elite Four and Champion") + ': ' + counted(johtoMembers) })
   const rematches = Object.entries(rematchesOf(save.rematches)).filter(([, r]) => r.wins > 0)
   if (rematches.length > 0) {
     const days = Object.values(trophies.rematch).map((r) => r.last).sort()

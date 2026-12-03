@@ -32,7 +32,7 @@ import { cozyAside } from '../modes.js'
 import { answerQuiz } from './quiz.js'
 import { answerTypeQuiz } from './typequiz.js'
 import { probeFault } from './probe.js'
-import { bringBack, challengeReady } from './gyms.js'
+import { bringBack, challengeReady, challengeRegion, viewGyms } from './gyms.js'
 import { challengeWaits } from './challenges.js'
 import { backupCommand, cardPngCommand, cardThemeCommand, favoriteCommand, openCard, openFolderReply, restoreCommand } from './trainer.js'
 import { photosDir } from './photo.js'
@@ -251,7 +251,7 @@ const TAB_OF = {
 }
 
 // A leader waiting for your challenge, or a Tower run on, marks the Gyms button
-const gymsMarked = () => challengeReady() || challengeWaits()
+const gymsMarked = () => challengeReady(challengeRegion()) || challengeWaits()
 // Each of the pane's buttons by its key in buttonplaces.js: whether it shows now, the key its press
 // posts, its icon, its name, and the marks after its name on the top row and short beside its icon
 // in the corner. Cozy mode sets aside the Party, the Bag, the Gyms, the Journal, Friends, the Card,
@@ -567,6 +567,7 @@ export async function pressButton($, key) {
   if (key.startsWith('ranch-look-') || key.startsWith(RANCH_NOW)) return
   if (key === 'ranch-layout-new' || key === 'ranch-layout-first') return relayRanch($, key === 'ranch-layout-first')
   if (key.startsWith('gym-') || key.startsWith('league-')) return pressGym($, key)
+  if (key.startsWith('gyms-region-')) return viewGyms(key.slice('gyms-region-'.length))
   if (key.startsWith('johto-')) return pressJohto($, key)
   if (key.startsWith('rematch-') || key.startsWith('tower-')) return pressChallenge($, key)
   if (key.startsWith('dex-') || key.startsWith('journal-')) return pressPages($, key)

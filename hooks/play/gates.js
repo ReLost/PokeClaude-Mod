@@ -1,21 +1,23 @@
 // The next gym's gate in play: each new day of the journey counts a day its leader waited, your
 // best mon strong enough but what else they ask still to come, and from GATE_WAIT_DAYS on
-// Professor Oak says what now comes to you; the count let go once the gate opens. Only the
-// session moving the journey on counts, so a day counts once.
+// Professor Oak says what now comes to you; the count let go once the gate opens, but kept while
+// the wait itself holds a gate open, as Morty's in Johto, till its leader is beaten. Only
+// the session moving the journey on counts, so a day counts once, the others reading it.
 
-import { nextGym } from '../gyms.js'
+import { nextGym, wonIn } from '../gyms.js'
 import { gateOf, gateOpen } from '../gates.js'
 import { GATE_WAIT_DAYS, gateWaitOf } from '../gatewait.js'
 import { S } from '../state.js'
 import { storyOn } from '../story.js'
-import { topLevel } from './gyms.js'
+import { challengeRegion, topLevel } from './gyms.js'
 import { tellKeyItems } from './keynews.js'
 import { oakExplains } from './lore.js'
 
 export async function countGateWait($, day) {
-  const gym = nextGym(S.gyms)
-  const waiting = storyOn() && gym && gateOf(gym) && !gateOpen(gym) && topLevel() >= gym.opensAt
+  const gym = nextGym(wonIn(challengeRegion()), challengeRegion())
   const saved = gateWaitOf(await $.store.get('gateWait'))
+  const rushed = Boolean(gym && saved?.gym === gym.key && saved.days >= GATE_WAIT_DAYS)
+  const waiting = storyOn() && gym && gateOf(gym) && (!gateOpen(gym) || rushed) && topLevel() >= gym.opensAt
   if (!waiting) {
     if (saved) await $.store.delete('gateWait')
     S.gateWait = null

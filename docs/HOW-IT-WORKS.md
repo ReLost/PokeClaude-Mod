@@ -299,7 +299,7 @@ The 23 mons that evolve with a stone or a trade, like Pikachu, Eevee, and Kadabr
   - and the Today strip's ⚡ shows while the journey is at an uncaught legend's place.
 - A legend coming, however it came, flashes the scene to white and shakes it for a moment, sparkles in its color (the map's, Mew's pink) twinkling round it for 2 s, its toast "⚡ A legendary …"; the first time each comes at its place Professor Oak says a word of it (`legend:` under `loreTold`), Mew and the weather's legends keeping their own word.
 - The Trainer Card's Legends section, folded as its other sections, lists the five: once caught the day and the place it was met, once seen its name, else ???; and the Legendary Birds and Legend Hunter ribbons come with the three birds and all five.
-- Its Trophies section is the trophy case: the Hall of Fame's count with its first and last day, the Elite Four and the Champion beaten on the Plateau, the rematches won and the last day, the Battle Tower's best streak and runs, the longest run of trainer battles won and its day, and Team Rocket stopped for good, also on the card's full page.
+- Its Trophies section is the trophy case: the Hall of Fame's count with its first and last day, the Elite Four and the Champion beaten on the Plateau, both Kanto's and, once won there, Johto's, the rematches won and the last day, the Battle Tower's best streak and runs, the longest run of trainer battles won and its day, and Team Rocket stopped for good, also on the card's full page.
 - What the save kept before 0.87.0 shows at once; the Plateau's wins, the rematches' days, and the run of wins count from then on, under `trophies`, a battle lost ending the run and one given up counting neither way.
 - Lv. 2 waits for the first wild mon caught, in every mode, whatever the XP: the catch saves its time under `wildCaught` and counts the level at once, the levels after it opening by XP as before; a save with a level past 1 saved, or a Pokédex counting a catch past its first mon's, as a save from before the gate has, counts as having caught one.
 - Till then `/pokemon trainer` says a wild mon is to be caught for Lv. 2, the Trainer Card's and Settings' bar stands empty with the same words, and the Today strip names Lv. 2 with the first wild catch, wild mons turning up while Claude works.
@@ -854,6 +854,7 @@ Everything the README sums up, feature by feature, in full: each point one thing
 - Mid-battle on the desktop your Party's mons wait under the scene to switch in, the super effective ones framed in gold with a ⭐ (or, with no room, a button switches in a mon with the edge), and once the battle is over another brings back the one you had on show, and a buddy that stepped in.
 - Each badge comes with the leader's TM.
 - And past the last badge, someone waits at the top.
+- In Johto eight more leaders wait, from Falkner to Clair, at levels past Kanto's League, with their own gates as in Gold and Silver, then the Johto League, and past it, at the top of Mt. Silver, someone silent.
 
 ### A journey through Kanto
 
@@ -1895,7 +1896,8 @@ Send the wild mon away, or give up a gym battle
 - A leader strong enough but still shut gets Professor Oak's hint once, naming who and where without the steps (`gate:<leader>` under `loreTold`), and the Gyms tab, `/pokemon gyms`, the Journey's Next and `/pokemon gym` show the gate's riddle of why the door is shut, like 🔒 A small, stubborn tree grows right in front of the gym's door…, after the level still to come when it is.
 - Each new day of the journey with the leader strong enough but shut counts once under `gateWait` as `{ gym, days, day }`;
   - at 7 Oak says so (`gate-rush:<leader>`), and that gate's places come to you wherever you work: the story's stops and the errands of Mt. Moon, of Routes 22 and 24 and Vermilion Harbor, of Mt. Moon, Celadon City and the Pokémon Tower (with Route 5 for Sabrina), or Cinnabar Mansion;
-  - for Erika Oak gives his own HM Flash, kept once she is beaten.
+  - for Erika Oak gives his own HM Flash, kept once she is beaten;
+  - a gate the wait alone opened, as Morty's, Jasmine's, and Clair's in Johto, stays open as the count goes on, till its leader is beaten.
 - With HM Cut, once a day of work at a grass or forest place, a turn there claims the day and the next has your mon cut a bush and dig up an item as Pickup does, a place's own now and then (`cutDay`, one session claiming the day, a turn whose Pickup dug something leaving it for the next), Oak telling it once (`cut` under `loreTold`).
 - Mr. Psychic on Route 5, once Silph Co. is freed, gives TM29 Psychic, with the Bag open.
 - On the desktop the Gyms tab's 🏟 Challenge button does the same, and a gym opening is told once in a toast.
@@ -1919,7 +1921,13 @@ Send the wild mon away, or give up a gym battle
 - Beating the Champion enters the mons that won into the Hall of Fame, on the Trainer Card and in the journal, sets fireworks off over the scene, gives a Rare Candy and a Max Revive, 50 Trainer XP the first time, and a green laurel around your Trainer emblem.
 - The Plateau can be taken on again any time after.
 - Losing leaves your mon on 1 HP, never fainted or lost, to try again, the leader having their say.
-- A leader's mon can't be caught, and the leader waits while your mon sleeps
+- A leader's mon can't be caught, and the leader waits while your mon sleeps.
+- Once you've set off for Johto (hooks/gyms-johto.js), the same command and button take on Johto's eight in turn, Gold and Silver's teams cut to two or three at levels past Kanto's League: Falkner (Lv. 55), Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce, and Clair (Lv. 68), each badge with its TM as in Gold and Silver (Mud-Slap, Fury Cutter, Attract, Shadow Ball, DynamicPunch, Iron Tail, Icy Wind, DragonBreath), saved under `johtoGyms` apart from Kanto's, so all that counts badges (the Trainer emblem, Trainer XP's badges, the story's Kanto beats) stays on Kanto's eight.
+- Five wait on more, as Gold and Silver have it: Bugsy on Team Rocket driven out of the Slowpoke Well (`slowpoke`, after Falkner's badge, Kurt's Rare Candy for it), Morty on a day of work at the Burned Tower, Chuck on HM Whirlpool from the Kimono Girls, five of them danced against at Ecruteak City after four badges (`kimono`), Jasmine on the SecretPotion from Cianwood City's pharmacy (Chuck's badge and a day at Cianwood), Pryce on Team Rocket's hideout under Mahogany Town (`mahogany`, after six badges and the Well, Lance giving a Rare Candy and a Max Revive), and Clair on HM Strength (a day at Olivine City); a week of waiting brings their places to you as Kanto's do, and HM Whirlpool, the SecretPotion, and HM Strength are key items in the Bag.
+- With Johto's eight badges and a mon at Lv. 70, the Johto League: Will, Koga, Bruno, Karen, and Champion Lance, a run asking a team at Lv. 55 or more with one fully evolved; beating Lance enters Johto's Hall of Fame (`johtoLeague`), with the same Rare Candy and Max Revive, and puts Mt. Silver on Johto's route.
+- Mt. Silver, Johto's 27th place, comes after Blackthorn City once you are Johto's Champion and is skipped till then; the Johto Tour Ribbon, Fast Travel, and laps count the 26 before it.
+- On a day there, the journey's or a trip's, Red waits at the top for a mon at Lv. 75, his six from Pikachu (Lv. 81) to the Kanto starters: he says nothing, `gym` or 🏔️ Face Red takes him on, and beaten he nods; the first time a Rare Candy, every time a line in the Journal and his mark on the Trainer Card and in the Gyms tab, and he waits again on your next day there (`red` as `{ wins, first, day }`), lost to as often as you like that day; with no mon of yours at Lv. 75 yet, `gym` takes on the Johto League again.
+- Cozy mode sets Johto's gyms, League, and Red aside, as it does Kanto's
 
 ### `/pokemon rematch`, `/pokemon rematch <name>`
 
@@ -1927,6 +1935,7 @@ Send the wild mon away, or give up a gym battle
 - A gym's leader takes one once you have their badge, and the Elite Four and the Champion once you're in the Hall of Fame.
 - Their team is the one you beat, every mon fully evolved, at your best mon's level and 5 more (100 at most), drawn as them; a win, once a day each (a loss can be tried again), brings an item from the gyms' list, saved under `rematches` as `{ key: { day, wins } }`, and a win against every one of the thirteen earns the Rematch Master Ribbon.
 - The badge stays as it was.
+- Johto's leaders take one once you have their badge, and Johto's Elite Four and Lance once you are Johto's Champion, the Rematch Master Ribbon still counting Kanto's thirteen.
 - A save at Lv. 10 already as the rematches and the Tower came hears of them once from Professor Oak as it first loads (`challengesTold`); one reaching Lv. 10 later hears with the level.
 
 ### `/pokemon tower`, `/pokemon tower leave`
@@ -1955,7 +1964,9 @@ Send the wild mon away, or give up a gym battle
   - and under them the Indigo Plateau: its five trainers in pixels, grey until met, the run so far, and the Hall of Fame with the latest Champion team's pictures.
 - With all eight badges the Plateau's next trainer leads the tab, as a gym's leader does; once you are Champion, between runs, a short gold frame takes their place, with the button to face the first of the Elite Four again, or what your team still lacks for a run and the buttons that fix it.
 - While you battle a leader, the pane shows them over the scene, a ball for each of their mons, and on the desktop with the mon in the band, the band shows them at its left end, the switch button under them.
-- The terminal has them in a line of words beside the scene
+- The terminal has them in a line of words beside the scene.
+- Once you've set off for Johto, the Gyms tab has Johto and Kanto radio buttons over it, Johto picked till you pick Kanto (`gymsView` for the session), wherever the journey is, as the toasts and the button's mark go by Johto's, Johto's showing its eight, the Johto League as 🏆 INDIGO PLATEAU · JOHTO, and once you are its Champion Mt. Silver, with Red's mark and the 🏔️ Face Red button on a day there; `gyms johto` and `gyms kanto` pick the same, and before setting off Johto's are turned down. While one region's Plateau run is under way the other's Challenge waits, and `gym` goes on with the run whichever region the tab shows.
+- The Trainer Card, your room's badge case, and the Ranch's badges card have a row of Johto's badges under Kanto's once you've set off, the Ranch's barn keeping Kanto's eight cases
 
 ### `/pokemon dex`
 

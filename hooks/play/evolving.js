@@ -44,6 +44,18 @@ export function stepEvolution($) {
   // this session or another, is called off
   else if (S.evolveDue && (ownsKind(S.evolveDue) || S.stats[S.mon]?.everstone)) S.evolveDue = null
   else if (S.evolveDue && isFree() && !S.visitor?.buddy) startEvolution($, S.evolveDue)
+  else giveBackHeld($)
+}
+
+// The item a trade took for an evolution into a kind that came to the box another way, in this
+// session or another, goes back in the Bag, that evolution owed no more
+function giveBackHeld($) {
+  const record = S.stats[S.mon]
+  if (!record?.evolveHeld || S.evolving || !ownsKind(record.evolveOwed)) return
+  const { evolveOwed, evolveHeld, ...rest } = record
+  S.stats[S.mon] = rest
+  saveStats($, [S.mon]).catch((err) => logOnce($, err))
+  giveItem($, evolveHeld, t('back, as {into} came to your box another way', { into: displayName(evolveOwed) })).catch((err) => logOnce($, err))
 }
 
 // The evolved mon takes over the record as last saved, so XP earned elsewhere comes along, or as

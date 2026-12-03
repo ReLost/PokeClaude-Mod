@@ -47,6 +47,7 @@ import { reloadingNow, reloadSave } from './trainer.js'
 import { focusOf, focusOn } from '../focus.js'
 import { loadTrip, syncRoutes, tellFastTravel } from './routing.js'
 import { gymSwitched } from './gyms.js'
+import { loadRed } from './red.js'
 import { maybeTeamVisit } from './teamvisits.js'
 import { maybeVisit } from './friending.js'
 import { firstSteps, oakInTurn, oakNewsOf, todayOpenOf } from './guide.js'
@@ -423,10 +424,15 @@ async function syncBonuses($, settingsDue) {
   S.streakBest = Math.max(S.streakBest, Number(S.streak?.best) || 0)
   if (keys !== S.masterBallsUsed + ' ' + S.streakBest) panesChanged()
   // Badges, the Hall of Fame, and the species caught, as the key items and the ghosts read
-  // them; each only grows, so one this session has and hasn't saved yet stays
+  // them, Johto's too; each only grows, so one this session has and hasn't saved yet stays
   S.gyms = { ...S.gyms, ...gymsOf(await $.store.get('gyms')) }
+  S.johtoGyms = { ...S.johtoGyms, ...gymsOf(await $.store.get('johtoGyms'), 'johto') }
   const fame = leagueStateOf(await $.store.get('league')).fame
   if (fame.length > S.league.fame.length) S.league = { ...S.league, fame }
+  const johtoFame = leagueStateOf(await $.store.get('johtoLeague')).fame
+  if (johtoFame.length > S.johtoLeague.fame.length) S.johtoLeague = { ...S.johtoLeague, fame: johtoFame }
+  // Red beaten today in another session waits no more here
+  await loadRed($)
   // A species another session caught may open the Ranch, or bring its count closer on the Box's button
   const dex = await $.store.get('dex')
   const caught = Math.max(S.caughtCount, caughtCountOf(dex))
