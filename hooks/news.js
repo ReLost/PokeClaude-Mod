@@ -6,6 +6,12 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.95.4',
+    items: [
+      "Friends made easier: the Friends tab takes anything a friend sends you in one field, their code or a Mystery box, a thank-you, or a cheer, and a Mystery box opens from Trainer Lv. 3, Mom keeping it safe until your Bag opens.",
+    ],
+  },
+  {
     version: '0.95.3',
     items: [
       "Smoother everyday play: ⭐ Make Card partner on a mon's card in the Box picks who your Trainer Card shows, Nuzlocke asks before it takes the mons fainted already, the Trainer section of Settings keeps your level in view while folded, a plain wild mon walking in is a small toast, What's new has a button listing every update, the Box and the Pokédex label their rows of choices, Porygon comes once a day at most, and with no other session open the mod reads the save less often.",

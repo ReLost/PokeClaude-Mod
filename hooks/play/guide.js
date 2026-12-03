@@ -30,6 +30,7 @@ import { QUIZ, QUIZ_ANSWER, quizNewsOf } from './quiz.js'
 import { TYPE_QUIZ, typeQuizNewsOf } from './typequiz.js'
 import { logOnce } from './errors.js'
 import { ROOM_NEWS, roomNewsOf } from '../roomdecor.js'
+import { HELD_NEWS, heldNewsOf } from './gifting.js'
 import { note } from './journaling.js'
 import { toast } from './toasts.js'
 import { bySurface, inTerminal, termWords, wordsFor } from '../surface.js'
@@ -245,6 +246,7 @@ const oakOf = (news) => {
   if (news.startsWith(REWARDS_NEWS)) return rewardsOf(news)
   if (news.startsWith(COZY_LEVELS_NEWS)) return cozyLevelsOf(news)
   if (news.startsWith(ROOM_NEWS)) return roomNewsOf(news)
+  if (news.startsWith(HELD_NEWS)) return heldNewsOf(news)
   if (news.startsWith(UNLOCK_NEWS)) return Object.hasOwn(UNLOCKS, news.slice(UNLOCK_NEWS.length)) ? resolved(UNLOCKS[news.slice(UNLOCK_NEWS.length)]) : null
   return keyNewsOf(news) ?? milestoneOf(news)
 }

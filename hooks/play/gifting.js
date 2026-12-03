@@ -4,8 +4,16 @@
 import { CODE_DAYS, dayNumber, isTrainerId, makeCode, newTrainerId, openedCodesOf, readCode, withNote } from '../mystery.js'
 import { MYSTERY } from '../present.js'
 import { S } from '../state.js'
+import { isOpen, opensAt } from '../trainerlevel.js'
+import { bySurface } from '../surface.js'
+import { readTrade } from '../trade.js'
+import { isFriendCode } from '../friends.js'
 import { addBond } from './bonds.js'
+import { oakTells } from './guide.js'
 import { openHint, wrap } from './presents.js'
+import { claimedAsRead } from './saving.js'
+import { markId } from './sessions.js'
+import { logOnce } from './errors.js'
 import { t } from '../i18n.js'
 
 const redeemHint = (code) => t('They open it with /pokemon redeem {code} within {days} days.', { code, days: CODE_DAYS })
@@ -98,6 +106,8 @@ export async function redeemCommand($, typed) {
 }
 async function redeem($, typed) {
   if (!typed) return { text: t('Type the code a friend sent you, like /pokemon redeem ABCD-EFGH-JKMN-PQRS.') }
+  if (isFriendCode(typed)) return { text: t("That's a friend code: /pokemon friend <code> adds them as a friend.") }
+  if (readTrade(typed)) return { text: t(bySurface("That's a trade code: paste it in the Box's Trades section to bring the mon in.", "That's a trade code: /pokemon trade import <code> brings the mon in.")) }
   const found = readCode(typed)
   const today = dayNumber(S.nowMs)
   if (!found || found.day > today + 1) return { text: t("That code doesn't look right. Check it against the one your friend sent.") }
@@ -112,5 +122,61 @@ async function redeem($, typed) {
   // Kept for good, for the Trainer Card, as the codes opened are forgotten after their days
   await $.store.set('giftOpened', true)
   const lost = found.noteLost ? t(" The note after its code didn't read, so it's left out.") : ''
-  return { text: '🎁 ' + (await wrap($, MYSTERY, noteOf(found.note ?? ''))) + t(openHint()) + lost }
+  const note = noteOf(found.note ?? '')
+  if (!isOpen('bag')) return { text: '🎁 ' + (await holdBox($, note)) + lost }
+  return { text: '🎁 ' + (await wrap($, MYSTERY, note)) + t(openHint()) + lost }
+}
+
+// A box opened before the Bag, which holds what's inside: Mom keeps it, its note with it, till
+// the Bag opens and she hands it over
+const heldOf = (saved) => (Array.isArray(saved) ? saved.filter((box) => box && typeof box === 'object') : [])
+async function holdBox($, note) {
+  await $.store.set('heldBoxes', [...heldOf(await $.store.get('heldBoxes')), note ? { note } : {}])
+  return t("A Mystery box came for you! Mom takes it in for now and keeps it safe till Trainer Lv. {level}, when your Bag comes to hold what's inside.", { level: opensAt('bag') })
+}
+
+// The boxes Mom kept, wrapped for you once the Bag is open, outside Cozy mode, which sets presents
+// aside, and her word on them. Of two sessions at once, one hands them over: the claim is taken
+// with her list as read, the list is then marked as this session's, so a session claiming after
+// reads it changed, and the claim is read again, so one that claimed before the mark is seen and
+// this session stops. As both can stop so, one that stopped tries once more HAND_OVER_RETRY_MS
+// later, finding the list empty if the other handed them over. Each box leaves her list only once
+// it's wrapped, so a write failing partway loses none.
+const HAND_OVER_RETRY_MS = 5000
+export async function handOverHeld($, retry = true) {
+  if (S.cozy || !isOpen('bag')) return
+  const saved = await $.store.get('heldBoxes')
+  const held = heldOf(saved)
+  if (held.length === 0) return
+  if (!(await tookHeld($, held, saved))) {
+    if (retry) $.clock.after(HAND_OVER_RETRY_MS, () => handOverHeld($, false).catch((err) => logOnce($, err)))
+    return
+  }
+  for (const [i, box] of held.entries()) {
+    await wrap($, MYSTERY, typeof box.note === 'string' ? box.note : null)
+    await $.store.set('heldBoxes', held.slice(i + 1))
+  }
+  await oakTells($, HELD_NEWS + held.length)
+}
+
+// Whether this session has the boxes to hand over: the claim taken with her list as read, the list
+// marked as this session's, and the claim still its own
+async function tookHeld($, held, saved) {
+  if (!(await claimedAsRead($, 'heldClaim', 'heldBoxes', saved))) return false
+  const me = await markId($)
+  await $.store.set('heldBoxes', held.map((box) => ({ ...box, by: me })))
+  return (await $.store.get('heldClaim'))?.by === me
+}
+
+// Mom's word on the boxes she kept, like "heldboxes:2"
+export const HELD_NEWS = 'heldboxes:'
+export function heldNewsOf(news) {
+  const n = Number(news.slice(HELD_NEWS.length))
+  if (!Number.isInteger(n) || n < 1) return null
+  const says =
+    n === 1
+      ? t("Your Bag has come! Here's the Mystery box a friend sent you. I kept it safe till you had somewhere to put what's inside.")
+      : t("Your Bag has come! Here are the {n} Mystery boxes your friends sent you. I kept them safe till you had somewhere to put what's inside.", { n })
+  const open = n === 1 ? bySurface(" It's by your mon: press Open.", ' /pokemon open opens it.') : bySurface(" They're by your mon: press Open.", ' /pokemon open opens them.')
+  return { cozy: false, from: 'mom', says: says + t(open) }
 }

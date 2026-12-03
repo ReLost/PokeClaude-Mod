@@ -1983,7 +1983,7 @@ Open the present an event brought. It waits wrapped in the event's colors, in a 
 - Once a day at most each, while Claude works and the scene is free, a friend's partner walks into columns of its own left of your mon, the strip growing on its left for it as it does for party mons, your mon keeping clear of it, hops with a heart a while, and walks out;
   - it comes, and the day's visit is claimed, only while the band draws the scene whole and has those columns, and goes at once should the strip lose them, as a band narrower than the pane it came in can, a quiet toast saying who came and leaving one of Pickup's berries or Potions, never a Rare Candy, in your Bag once it opens (Cozy mode too);
   - not during focus.
-- On the desktop the 💌 Friends tab, its button in the pane's corner by default, does it all with buttons and fields: your code with 📋 Copy, a field to paste a friend's, your friends with 📣 Cheer and ✕, which asks before taking a friend off, a field for what a friend sent, and Mystery Gift: today's box made, a note hidden in it, its line or code copied with 📋 Copy line and 📋 Copy code.
+- On the desktop the 💌 Friends tab, its button in the pane's corner by default, does it all with buttons and fields: your code with 📋 Copy, one field for anything a friend sends, which adds a `FRND-…` code as a friend and opens anything else as `/pokemon redeem` does, your friends with 📣 Cheer and ✕, which asks before taking a friend off, and Mystery Gift: today's box made, a note hidden in it, its line or code copied with 📋 Copy line and 📋 Copy code.
 - Cozy mode sets the tab aside
 
 ### `/pokemon trade <mon>`, `/pokemon trade <mon> confirm`
@@ -2008,6 +2008,8 @@ Open the present an event brought. It waits wrapped in the event's colors, in a 
 ### `/pokemon redeem <code>`
 
 - Open a thank-you or a cheer, as `/pokemon thanks` tells, or a friend's Mystery box code, a note hidden in it shown as it opens (with debug on, your own code opens too, to try it alone): it waits as a purple present to open with Open or `/pokemon open`, holding an everyday item, now and then a better one, or half the time an Egg of a common or uncommon base form or a gen 2 baby, an uncommon one waiting in line while an Egg is carried and a common one an item then.
+- From Trainer Lv. 3, with Friends, though making a box waits for the Bag at Lv. 5: a box opened before then Mom keeps, under `heldBoxes`, its note with it, and once the Bag opens, as the level reaches it or Cozy mode ends, she hands every one over as a present, with a word in her own row; each leaves her list only once wrapped, and of two sessions at once one hands them over, one that stood back trying once more 5 seconds later. A thank-you for a box she keeps goes back at once, its button in the Friends tab's Mystery Gift too.
+- A trade code given to it says it goes in the Box's Trades section, or `/pokemon trade import`, and opens nothing.
 - One a day, each code once, and none older than 7 days.
 - With no server, a code carries all there is to it: its check catches typos, not a code made up, and the one a day caps what that's worth
 

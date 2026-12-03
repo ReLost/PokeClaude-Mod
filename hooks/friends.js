@@ -31,12 +31,15 @@ export function friendCode({ name, mon, variant, trainer, level, badges, caught 
   return PREFIX + toLetters([...payload, check >>> 8, check & 255]).match(/.{1,4}/g).join('-')
 }
 
+// Whether words typed start as a friend's code, any case
+export const isFriendCode = (typed) => String(typed).trim().toUpperCase().startsWith(PREFIX)
+
 // A friend's code as typed, any case, read back as { name, mon, variant, trainer, level,
 // badges, caught }, a code from before the stats with only the first three, or null when it
 // isn't one
 export function readFriend(typed) {
   const text = String(typed).trim()
-  if (!text.toUpperCase().startsWith(PREFIX)) return null
+  if (!isFriendCode(text)) return null
   const read = fromLetters(text.slice(PREFIX.length))
   if (!read) return null
   const [number, flags, length] = read.bytes

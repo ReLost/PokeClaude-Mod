@@ -613,17 +613,14 @@ export const PL_TABS = {
   // The Friends tab
   '📣 Cheer': '📣 Kibicuj',
   'Your code: {code}': 'Twój kod: {code}',
-  'Send it to a friend. Add theirs below, and their partner drops by your scene once a day at most while you work.':
-    'Wyślij go znajomemu. Dodaj poniżej jego kod, a jego partner wpadnie na Twoją scenę najwyżej raz dziennie, gdy pracujesz.',
-  "A friend's FRND-… code": 'Kod znajomego FRND-…',
-  '➕ Add': '➕ Dodaj',
-  '/pokemon friend <code> adds a friend.': '/pokemon friend <code> dodaje znajomego.',
+  'Send it to a friend, and their partner drops by your scene once a day at most while you work. Paste below what a friend sends you: their code adds them, and a Mystery box, a thank-you, or a cheer opens.':
+    'Wyślij go znajomemu, a jego partner wpadnie na Twoją scenę najwyżej raz dziennie, gdy pracujesz. Poniżej wklej to, co przysłał Ci znajomy: jego kod doda go do znajomych, a tajemniczy prezent, podziękowanie albo doping się otworzy.',
+  "A friend's code, or what they sent": 'Kod znajomego albo to, co przysłał',
+  '📥 Add or open': '📥 Dodaj lub otwórz',
+  '/pokemon friend <code> adds a friend, and /pokemon redeem <code> opens what a friend sent.': '/pokemon friend <code> dodaje znajomego, a /pokemon redeem <code> otwiera to, co przysłał znajomy.',
   'No friends yet.': 'Na razie brak znajomych.',
-  'Open what a friend sent you: a Mystery box, a thank-you, or a cheer.': 'Otwórz, co przysłał Ci znajomy: tajemniczy prezent, podziękowanie albo doping.',
-  'The line a friend sent': 'Tekst od znajomego',
-  '📥 Open': '📥 Otwórz',
-  '/pokemon redeem <code> opens what a friend sent.': '/pokemon redeem <code> otwiera to, co przysłał znajomy.',
-  'Mystery boxes open with the Bag, at Trainer Lv. {level}.': 'Tajemnicze prezenty odblokujesz razem z Plecakiem, na poziomie trenera {level}.',
+  'Making Mystery boxes for friends opens with the Bag, at Trainer Lv. {level}. You can take one a friend sends you already: Mom keeps it till then.':
+    'Tajemnicze prezenty dla znajomych zrobisz razem z Plecakiem, na poziomie trenera {level}. Prezent od znajomego możesz odebrać już teraz: do tego czasu przechowa go Mama.',
   "Today's box: {code}": 'Dzisiejszy prezent: {code}',
   '🎁 MYSTERY GIFT': '🎁 TAJEMNICZY PREZENT',
   'One box a day to send a friend, a note with it if you like.': 'Jeden tajemniczy prezent dziennie do wysłania znajomemu, z liścikiem, jeśli chcesz.',

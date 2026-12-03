@@ -1,6 +1,8 @@
 import { test, expect } from '../tests/kit.ts'
 import { clickSpot, run } from '../tests/helpers.ts'
 import { clientIn, mount, startedWith, STATS, textOf } from '../tests/desktop.ts'
+import { kudosCode } from './kudos.js'
+import { dayNumber, makeCode } from './mystery.js'
 
 // The flow's rough edges smoothed: what a press asks first, what a tab shows, and how loud a toast is
 const FULL = { value: 90, at: 0 }
@@ -104,4 +106,31 @@ test("the Pokédex's rows of choices say what each chooses", async ($, on) => {
   await startedWith($, on)
   const drawn = JSON.stringify(await (await mount($, 'pokedex', 'Pokédex')).drawn())
   for (const label of ['Filter:', 'Order:']) expect(drawn).toContain('"' + label + '"')
+})
+
+test("the Friends tab's one field opens a cheer pasted bare, as it adds a friend's code", async ($, on) => {
+  const { saved, toasts } = await startedWith($, on, { debug: true })
+  const tab = await mount($, 'friends', 'Friends')
+  await tab.post({ friendLine: kudosCode('cheer', 0x1234abcd, 99, dayNumber(0)) }, { in: 'friendLine' })
+  expect(toasts.at(-1)).toBe('📣 A friend cheers you on! Haunter warms to you twice as fast for 10 turns.')
+  expect(saved.soothe).toBe(10)
+  expect(saved.friends ?? []).toEqual([])
+})
+
+test("at Lv. 3 a box pasted in the Friends field goes to Mom, its thank-you offered at once, and showall on brings it with her word", async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 3, wildCaught: 1, showAll: false, mode: 'free' })
+  const tab = await mount($, 'friends', 'Friends')
+  await tab.post({ friendLine: '/pokemon redeem ' + makeCode(0x1234abcd, dayNumber(0), 7) }, { in: 'friendLine' })
+  expect(saved.heldBoxes).toEqual([{}])
+  expect(saved.presents ?? []).toEqual([])
+  await clock.advance(100)
+  expect(JSON.stringify(await tab.drawn())).toContain("💌 Copy a thank-you for today's box")
+  await run($, 'showall on')
+  expect(saved.heldBoxes).toEqual([])
+  expect(saved.presents).toHaveLength(1)
+  const pane = await mount($, 'pokemon', 'Pokémon', 80)
+  await clock.advance(100)
+  const drawn = textOf(await pane.drawn())
+  expect(drawn).toContain('Mom')
+  expect(drawn).toContain("Your Bag has come! Here's the Mystery box a friend sent you.")
 })

@@ -366,6 +366,19 @@ export const PL_REPLIES = {
     girl: 'Dziś już otworzyłaś tajemniczy prezent od znajomego. Jeden dziennie, więc wróć jutro.',
   },
   " The note after its code didn't read, so it's left out.": ' Liścika po kodzie nie dało się odczytać, więc go pominięto.',
+  "That's a friend code: /pokemon friend <code> adds them as a friend.": 'To kod znajomego: /pokemon friend <code> doda go do znajomych.',
+  "That's a trade code: paste it in the Box's Trades section to bring the mon in.": 'To kod wymiany: wklej go w sekcji Wymiany w Boxie, aby sprowadzić mona.',
+  "That's a trade code: /pokemon trade import <code> brings the mon in.": 'To kod wymiany: /pokemon trade import <code> sprowadzi mona.',
+  "A Mystery box came for you! Mom takes it in for now and keeps it safe till Trainer Lv. {level}, when your Bag comes to hold what's inside.":
+    'Przyszedł do Ciebie tajemniczy prezent! Na razie zaopiekuje się nim Mama i przechowa go do poziomu trenera {level}, kiedy dostaniesz Plecak na to, co jest w środku.',
+  "Your Bag has come! Here's the Mystery box a friend sent you. I kept it safe till you had somewhere to put what's inside.":
+    'Masz już Plecak! Oto tajemniczy prezent, który przysłał Ci znajomy. Przechowałam go, aż będziesz mieć gdzie schować to, co jest w środku.',
+  "Your Bag has come! Here are the {n} Mystery boxes your friends sent you. I kept them safe till you had somewhere to put what's inside.": (v) =>
+    'Masz już Plecak! Oto ' + v.n + ' ' + plural(v.n, 'tajemniczy prezent', 'tajemnicze prezenty', 'tajemniczych prezentów') + ' od Twoich znajomych. Przechowałam je, aż będziesz mieć gdzie schować to, co jest w środku.',
+  " It's by your mon: press Open.": ' Czeka obok Twojego Pokémona: naciśnij „🎁 Otwórz!”.',
+  ' /pokemon open opens it.': ' Otworzy go /pokemon open.',
+  " They're by your mon: press Open.": ' Czekają obok Twojego Pokémona: naciśnij „🎁 Otwórz!”.',
+  ' /pokemon open opens them.': ' Otworzy je /pokemon open.',
 
   // Thanks and cheers
   "Open a friend's Mystery box first, and a thank-you goes back for it.": 'Najpierw otwórz tajemniczy prezent od znajomego, a za niego wróci podziękowanie.',

@@ -3,6 +3,7 @@
 import { METER_STYLES } from '../art.js'
 import { autoEvolves } from '../autopilot.js'
 import { buddyNamed } from '../buddy.js'
+import { isFriendCode } from '../friends.js'
 import { attackCommand, battleWait } from '../commands.js'
 import { JOURNAL_FILTERS } from '../journal.js'
 import { filledIcons, STAT_ICONS } from '../meters.js'
@@ -1014,12 +1015,15 @@ async function pressFriends($, key) {
 }
 
 // The fields' commands, by the field's key, for what's typed in it; a friend's line may come
-// with its command's start, as it was sent
+// with its command's start, as it was sent, and the Friends tab's one field adds a friend's code
+// and opens anything else a friend sent
 const FIELD_COMMANDS = {
   tradeCode: (text) => 'trade import ' + text.replace(/^\/?pokemon\s+trade\s+import\s+/i, ''),
-  friendCode: (text) => 'friend ' + text.replace(/^\/?pokemon\s+friend\s+/i, ''),
+  friendLine: (text) => {
+    const code = text.replace(/^\/?pokemon\s+(friend|redeem)\s+/i, '')
+    return (isFriendCode(code) ? 'friend ' : 'redeem ') + code
+  },
   giftNote: (text) => 'gift ' + text,
-  redeemLine: (text) => 'redeem ' + text.replace(/^\/?pokemon\s+redeem\s+/i, ''),
 }
 export const isField = (key) => Object.hasOwn(FIELD_COMMANDS, key)
 

@@ -334,7 +334,7 @@ const RESTORING_STALE_MS = 60 * 1000
 export const lostFile = (mark, stats) => mark == null && !(stats && typeof stats === 'object' && Object.keys(stats).length > 0)
 export const restoringOf = (saved, now) => typeof saved?.restoring === 'number' && Math.abs(now - saved.restoring) < RESTORING_STALE_MS
 const KEPT_ON_RESTORE = [
-  'trainerId', 'giftCode', 'redeemed', 'giftOpened', 'unlocked', 'masterBall', 'kudosOpened', 'friendVisits', 'bonds', 'buddyGift', 'tradesIn', 'buddyTaught',
+  'trainerId', 'giftCode', 'redeemed', 'heldBoxes', 'giftOpened', 'unlocked', 'masterBall', 'kudosOpened', 'friendVisits', 'bonds', 'buddyGift', 'tradesIn', 'buddyTaught',
   'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY, 'oakNotes', 'dexRated', 'oakCall', 'archive', 'month', 'callRuns', 'rivalLetter', 'oakMixup', 'oakQuiz', 'typeQuiz', 'typeQuizShelf', 'legendFan', 'lostLetter', 'remembered', 'awayTold', 'levelYears', 'grandparents', 'journeyStart', 'journeyCelebrated', 'newsSeen', 'newsBefore', 'versionSeen', 'versionBefore', 'lookByName', 'language', 'optionsSeen', 'updateTold', 'updateCheck', 'ranchSeed', 'ranchLooked', 'ranchDigest', 'restoreClaim', 'settingsFolded', 'ranchFolded', 'calls', 'phoneTold', 'labTold', 'quizShelf', 'buttonPlaces', 'buttonOrder', 'labWorkTold', 'workDays', 'specimens', 'loreTold', 'friends', 'trainer',
 ]
 

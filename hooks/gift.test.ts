@@ -4,6 +4,8 @@ import { unlocksOf } from './card.js'
 import { giftsOf } from './events.js'
 import { CODE_DAYS, dayNumber, makeCode, readCode, withNote } from './mystery.js'
 import { MYSTERY } from './present.js'
+import { tradeCode } from './trade.js'
+import { friendCode } from './friends.js'
 
 const at = (month: number, day: number, year = 2026) => new Date(year, month - 1, day, 12).getTime()
 const FRIEND = 0x1234abcd
@@ -128,4 +130,72 @@ test("a note goes with a box: your name and words hidden in the code, told as yo
   await clock.advance(6000)
   expect(toasts.some((t) => t.includes('💌 Misty: You got this!'))).toBe(true)
   expect(saved.journal.some((e) => e.text === 'A note in the Mystery box: Misty: You got this!')).toBe(true)
+})
+
+test("a friend's box opened before the Bag waits with Mom, its note kept, and comes as a present with her word once the Bag opens", async ($, hooks) => {
+  const saved: Record<string, any> = { events: false, journal: [], trainerId: 99, trainerLevel: 3, wildCaught: 1, showAll: false, mode: 'free' }
+  const toasts = toastsOf(hooks)
+  const { clock } = await startedWith($, hooks, saved, LATE)
+  await clock.advance(100)
+  expect(await run($, 'redeem ' + withNote(codeOn(at(3, 8)), 'Misty: Hi!'))).toBe("🎁 A Mystery box came for you! Mom takes it in for now and keeps it safe till Trainer Lv. 5, when your Bag comes to hold what's inside.")
+  expect(saved.presents ?? []).toEqual([])
+  expect(saved.heldBoxes).toEqual([{ note: 'Misty: Hi!' }])
+  // Making one to send still waits for the Bag
+  expect(await run($, 'gift')).toMatch(/^🔒 That opens at Trainer Lv\. 5\./)
+  saved.trainerLevel = 5
+  await clock.advance(31000)
+  expect(saved.heldBoxes).toEqual([])
+  expect(saved.presents).toEqual([{ event: MYSTERY, note: 'Misty: Hi!' }])
+  // A terminal hears her word as a toast
+  await clock.advance(16000)
+  expect(toasts).toContain("👩 Mom: Your Bag has come! Here's the Mystery box a friend sent you. I kept it safe till you had somewhere to put what's inside. /pokemon open opens it.")
+})
+
+test('a box Mom keeps waits through Cozy mode, which sets presents aside, and comes as Cozy ends', async ($, hooks) => {
+  const full = { value: 100, at: 0 }
+  const stats = { pidgey: { xp: 1000, caught: true, food: full, happiness: full } }
+  const saved: Record<string, any> = { events: false, journal: [], trainerId: 99, trainerLevel: 3, wildCaught: 1, showAll: false, mode: 'free', mon: 'pidgey', stats }
+  const { clock } = await startedWith($, hooks, saved, LATE)
+  await clock.advance(100)
+  await run($, 'redeem ' + codeOn(at(3, 8)))
+  expect(saved.heldBoxes).toEqual([{}])
+  await run($, 'mode cozy')
+  saved.trainerLevel = 5
+  await clock.advance(31000)
+  expect(saved.heldBoxes).toEqual([{}])
+  await run($, 'mode free')
+  expect(saved.heldBoxes).toEqual([])
+  expect(saved.presents).toEqual([{ event: MYSTERY }])
+})
+
+test('a trade code given to /pokemon redeem says where it goes', async ($, hooks) => {
+  const saved: Record<string, any> = { events: false, journal: [], trainerId: 99 }
+  await startedWith($, hooks, saved, LATE)
+  const code = tradeCode({ trainer: FRIEND, ot: 'Misty', nonce: 1, mon: 'psyduck', xp: 1000 })
+  expect(await run($, 'redeem ' + code)).toBe("That's a trade code: /pokemon trade import <code> brings the mon in.")
+  expect(await run($, 'redeem ' + friendCode({ name: 'Misty', mon: 'psyduck', variant: 'default' }))).toBe("That's a friend code: /pokemon friend <code> adds them as a friend.")
+  expect(saved.redeemed).toBeUndefined()
+})
+
+test('a hand-over that loses its claim to another session stands back, then tries once more and hands the box over', async ($, hooks) => {
+  const saved: Record<string, any> = { events: false, journal: [], trainerId: 99, trainerLevel: 3, wildCaught: 1, showAll: false, mode: 'free' }
+  // Another session's claim, read in place of this one's once, just as this one re-reads it
+  let claim: any
+  let reads = 0
+  Object.defineProperty(saved, 'heldClaim', {
+    enumerable: true,
+    configurable: true,
+    get: () => (++reads === 2 ? { by: 'another', at: 0 } : claim),
+    set: (value) => (claim = value),
+  })
+  const { clock } = await startedWith($, hooks, saved, LATE)
+  await clock.advance(100)
+  await run($, 'redeem ' + codeOn(at(3, 8)))
+  saved.trainerLevel = 5
+  await clock.advance(31000)
+  expect(saved.heldBoxes).toHaveLength(1)
+  expect(saved.presents ?? []).toEqual([])
+  await clock.advance(5000)
+  expect(saved.heldBoxes).toEqual([])
+  expect(saved.presents).toEqual([{ event: MYSTERY }])
 })

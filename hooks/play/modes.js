@@ -10,6 +10,8 @@ import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { fleeingWild } from '../wild.js'
 import { endFight } from './story.js'
+import { handOverHeld } from './gifting.js'
+import { logOnce } from './errors.js'
 import { dropBattle } from './battlesave.js'
 import { trainerOf } from './gyms.js'
 import { t } from '../i18n.js'
@@ -46,6 +48,8 @@ export async function applyMode($) {
   S.egg = S.cozy ? null : eggOf(await $.store.get('egg'))
   S.eggsWaiting = S.cozy ? 0 : eggsWaitingOf(await $.store.get('eggsWaiting')).length
   S.presents = S.cozy ? [] : presentsOf(await $.store.get('presents'))
+  // A friend's box Mom kept comes once the Bag is open, as the level reaches it or Cozy ends
+  await handOverHeld($).catch((err) => logOnce($, err))
   // Cozy set by another session ends a gym battle here quietly, a Plateau run kept as it was,
   // and a story beat fought here free for another session again
   if (S.cozy && S.wild?.trainer) {

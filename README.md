@@ -281,7 +281,7 @@ nothing: what one mode sets aside waits for you in the others.
 ![Presents for Halloween, Winter, and a Mystery box](docs/presents.svg)
 
 - 🎃 Holidays through the year and your birthday change the wild mons, dress the scene, and bring a present.
-- 🎁 Send a friend a Mystery box once a day, or trade them a mon as a code.
+- 🎁 Send a friend a Mystery box once a day, or trade them a mon as a code; the Friends tab takes anything a friend sends you in one field, and Mom keeps a box that comes before your Bag.
 
 ### Keeping it calm
 

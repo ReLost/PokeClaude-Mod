@@ -84,7 +84,7 @@ test("the Friends tab adds a friend from a pasted code, makes and copies a box w
   expect(over).toContain('"alert":true')
   await tab.post({ typing: 'giftNote', length: 0 }, { in: 'giftNote' })
   expect(JSON.stringify(await tab.drawn())).not.toContain('"alert":true')
-  await tab.post({ friendCode: friendCode({ name: 'Misty', mon: 'psyduck', variant: 'default', trainer: 0x1234abcd, level: 7, badges: 5, caught: 82 }) }, { in: 'friendCode' })
+  await tab.post({ friendLine: friendCode({ name: 'Misty', mon: 'psyduck', variant: 'default', trainer: 0x1234abcd, level: 7, badges: 5, caught: 82 }) }, { in: 'friendLine' })
   expect(saved.friends).toMatchObject([{ name: 'Misty', mon: 'psyduck' }])
   // Her row tells how far along she is and your bond, with a cheer to copy
   await clock.advance(100)
@@ -93,7 +93,7 @@ test("the Friends tab adds a friend from a pasted code, makes and copies a box w
   expect(row).toContain('Lv. 7 · 5 🏅 · 82 caught')
   await tab.press({ key: 'friend-cheer-t' + 0x1234abcd, in: 'friend-row-0' })
   // A friend's whole line pasted in the field adds them as the code alone does
-  await tab.post({ friendCode: '/pokemon friend ' + friendCode({ name: 'Brock', mon: 'onix', variant: 'default' }) }, { in: 'friendCode' })
+  await tab.post({ friendLine: '/pokemon friend ' + friendCode({ name: 'Brock', mon: 'onix', variant: 'default' }) }, { in: 'friendLine' })
   expect(saved.friends.map((f) => f.name)).toEqual(['Misty', 'Brock'])
   await clock.advance(100)
   // The ✕ asks first: Cancel keeps the friend, Yes takes them off
@@ -119,7 +119,7 @@ test("the Friends tab adds a friend from a pasted code, makes and copies a box w
   expect(JSON.stringify(await tab.drawn())).toContain('💌 Ash: Good luck!')
   // A friend's line as they sent it, the command's start and all
   const theirs = makeCode(0x1234abcd, dayNumber(HOUR), 7)
-  await tab.post({ redeemLine: '/pokemon redeem ' + withNote(theirs, 'Misty: Hi!') }, { in: 'redeemLine' })
+  await tab.post({ friendLine: '/pokemon redeem ' + withNote(theirs, 'Misty: Hi!') }, { in: 'friendLine' })
   expect(saved.presents).toMatchObject([{ note: 'Misty: Hi!' }])
   await run($, 'mode cozy')
   await clock.advance(100)

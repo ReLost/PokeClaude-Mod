@@ -1,6 +1,6 @@
-// The Friends tab beside the mon's on the desktop: your friend code to copy, a field for a
-// friend's, your friends with how far along they are and your bond, a cheer for each, and a
-// field for what a friend sent; and Mystery Gift, today's box with its note, the line to send
+// The Friends tab beside the mon's on the desktop: your friend code to copy, one field for a
+// friend's code or what they sent, your friends with how far along they are and your bond, a
+// cheer for each; and Mystery Gift, today's box with its note, the line to send
 // a friend copied at a press, and a thank-you for a box opened. Cozy mode sets it aside.
 
 import { friendKey, rankOf, statsWords } from '../friends.js'
@@ -53,16 +53,16 @@ export function friendsScreen(elements, { code, friends, bonds, giftOpen, gift, 
   const friendsPart = [
     sectionBreak(elements, t('💌 FRIENDS'), columns),
     Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [Text({ children: [t('Your code: {code}', { code })] }), buttonsClient(elements, 'friend-copy', [{ key: 'friend-copy', label: t('📋 Copy'), frame: FRAME_GREY }])] }),
-    Text({ dimColor: true, children: [t('Send it to a friend. Add theirs below, and their partner drops by your scene once a day at most while you work.')] }),
-    fieldClient(elements, { key: 'friendCode', icon: '🤝', placeholder: t("A friend's FRND-… code"), button: t('➕ Add'), command: t('/pokemon friend <code> adds a friend.') }),
+    Text({ dimColor: true, children: [t('Send it to a friend, and their partner drops by your scene once a day at most while you work. Paste below what a friend sends you: their code adds them, and a Mystery box, a thank-you, or a cheer opens.')] }),
+    fieldClient(elements, { key: 'friendLine', icon: '🤝', placeholder: t("A friend's code, or what they sent"), button: t('📥 Add or open'), command: t('/pokemon friend <code> adds a friend, and /pokemon redeem <code> opens what a friend sent.') }),
     ...(friendRows.length > 0 ? friendRows : [Text({ dimColor: true, children: [t('No friends yet.')] })]),
     ...ask,
-    Text({ dimColor: true, children: [t('Open what a friend sent you: a Mystery box, a thank-you, or a cheer.')] }),
-    fieldClient(elements, { key: 'redeemLine', icon: '🎁', placeholder: t('The line a friend sent'), button: t('📥 Open'), command: t('/pokemon redeem <code> opens what a friend sent.') }),
   ]
   const tooLong = noteTyped > NOTE_WORDS
+  // A box opened today, a thank-you to send back for it, Mom keeping the box or not
+  const thanksButton = thanks ? [buttonsClient(elements, 'gift-thanks', [{ key: 'gift-thanks', label: t("💌 Copy a thank-you for today's box"), frame: FRAME_GREY }])] : []
   const giftPart = !giftOpen
-    ? [sectionBreak(elements, t('🎁 MYSTERY GIFT'), columns), Text({ dimColor: true, children: [t('Mystery boxes open with the Bag, at Trainer Lv. {level}.', { level: opensAt('bag') })] })]
+    ? [sectionBreak(elements, t('🎁 MYSTERY GIFT'), columns), Text({ dimColor: true, children: [t('Making Mystery boxes for friends opens with the Bag, at Trainer Lv. {level}. You can take one a friend sends you already: Mom keeps it till then.', { level: opensAt('bag') })] }), ...thanksButton]
     : [
         sectionBreak(elements, t('🎁 MYSTERY GIFT'), columns),
         gift
@@ -96,8 +96,7 @@ export function friendsScreen(elements, { code, friends, bonds, giftOpen, gift, 
               ],
             })
           : buttonsClient(elements, 'gift-actions', [{ key: 'gift-make', label: t("🎁 Make today's box"), variant: 'primary', frame: FRAME_GREY }]),
-        // A box opened today, a thank-you to send back for it
-        ...(thanks ? [buttonsClient(elements, 'gift-thanks', [{ key: 'gift-thanks', label: t("💌 Copy a thank-you for today's box"), frame: FRAME_GREY }])] : []),
+        ...thanksButton,
       ]
   return Box({ flexDirection: 'column', gap: 1, children: [...friendsPart, ...giftPart] })
 }
