@@ -10,7 +10,7 @@ import { foldMonth, keepYear } from './archiving.js'
 import { withDayFolded } from '../periods.js'
 import { seededYear, yearSummary } from '../yearly.js'
 import { logOnce } from './errors.js'
-import { JOURNAL_PANE_ID, openJournalPane, tabsChanged, YEAR_PANE_ID } from './panes.js'
+import { JOURNAL_PANE_ID, openJournalPane, tabsChanged, wroteDrawn, YEAR_PANE_ID } from './panes.js'
 import { keepWorkDay } from './labwork.js'
 import { farAhead } from '../workdays.js'
 
@@ -20,8 +20,9 @@ async function logEvent($, kind, text, mon) {
   await logEntry($, { at: await $.clock.now(), kind, text, ...(mon ? { mon } : {}) })
 }
 async function logEntry($, entry) {
-  const journal = journalOf(await $.store.get('journal'))
-  await $.store.set('journal', withEntry(journal, entry))
+  const journal = withEntry(journalOf(await $.store.get('journal')), entry)
+  await $.store.set('journal', journal)
+  wroteDrawn('journal', journal)
   S.journalUnread += 1
   tabsChanged([JOURNAL_PANE_ID, YEAR_PANE_ID])
   if (S.journalOpen) await openJournalPane($)
@@ -67,7 +68,7 @@ export function tallyAll($, changes) {
 // Counts that can wait: a burst of them, as a day's journal entries are, would read and write
 // the day's tally once each, so they gather here and go in with the next tally, or in one of
 // their own a moment later if none comes. The turn's own tally is never more than a turn away.
-const GATHER_MS = 2000
+const GATHER_MS = 10000
 let waiting = []
 let gathering = false
 function taken() {

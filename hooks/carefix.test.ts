@@ -114,7 +114,7 @@ test("a mon in the box grown to its evolution's level owes the one of the time o
   // Saved once the save under way lands
   await clock.advance(5000)
   expect(saved.stats.tyrogue.evolveOwed).toBe('hitmonchan')
-  expect(toasts).toContain('Tyrogue grew to Lv. 20! It can evolve into Hitmonchan once you show it with /pokemon tyrogue.')
+  expect(toasts).toContain('Tyrogue grew to Lv. 20! It can evolve into Hitmonchan once you show it: Show, on its card in the Box.')
   expect(await run($, 'use rare candy charmander')).toBe('You give Charmander a Rare Candy.')
   await clock.advance(5000)
   expect(saved.stats.charmander.evolveOwed).toBeUndefined()

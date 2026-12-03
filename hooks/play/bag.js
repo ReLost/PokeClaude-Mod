@@ -7,6 +7,7 @@ import { placeFind, placeNow } from '../routes.js'
 import { S } from '../state.js'
 import { isDown } from '../status.js'
 import { isOpen } from '../trainerlevel.js'
+import { bySurface } from '../surface.js'
 import { dayKey } from '../journal.js'
 import { markId } from './sessions.js'
 import { note } from './journaling.js'
@@ -46,7 +47,7 @@ export async function giveItem($, item, from, important = false) {
   await changeBag($, (bag) => withItem(bag, item))
   panesChanged()
   if (S.cozy) return true
-  const found = t('You found {an} {from}! /pokemon bag holds it.', { an: withArticle(item), item: itemName(item), from })
+  const found = t(bySurface('You found {an} {from}! The Bag tab holds it.', 'You found {an} {from}! /pokemon bag holds it.'), { an: withArticle(item), item: itemName(item), from })
   if (important) toast($, found)
   else smallToast($, found)
   note($, 'item', t('Found {an} {from}', { an: withArticle(item), item: itemName(item), from }))
@@ -115,7 +116,7 @@ async function bundleIn($, items, from) {
   panesChanged()
   if (S.cozy) return true
   const list = Object.entries(items).map(([item, n]) => itemName(item) + ' ×' + n).join(', ')
-  toast($, t('You found {list} {from}! /pokemon bag holds them.', { list, from }))
+  toast($, t(bySurface('You found {list} {from}! The Bag tab holds them.', 'You found {list} {from}! /pokemon bag holds them.'), { list, from }))
   note($, 'item', t('Found {list} {from}', { list, from }))
   return true
 }

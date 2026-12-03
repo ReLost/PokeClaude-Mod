@@ -20,6 +20,7 @@ import { isDown, isFainted, isGone, isPetted, markActive } from '../status.js'
 import { andList, berryTitle, CARD_CONTEXT_STEP } from '../texts.js'
 import { TM_USES, withToolCalls } from '../tms.js'
 import { isOpen } from '../trainerlevel.js'
+import { bySurface } from '../surface.js'
 import { changeTurns, giveItem, spendTurn } from './bag.js'
 import { wakeFoe } from './battling.js'
 import { markDay } from './archiving.js'
@@ -364,7 +365,10 @@ function oweEvolution($, name, into) {
 export function monGrew($, was) {
   const level = levelOf(S.mon)
   if (level === was) return
-  toast($, t('{name} grew to Lv. {level}!', { name: nameOf(S.mon), level }))
+  // A level alone is a small toast in Cozy mode, kept quiet; its evolution never is
+  const grew = t('{name} grew to Lv. {level}!', { name: nameOf(S.mon), level })
+  if (S.cozy) smallToast($, grew)
+  else toast($, grew)
   tip($, 'level', t('Each turn Claude answers gives your mon XP. Its levels bring new moves and, in time, an evolution.')).catch((err) => logOnce($, err))
   announceMoves($, S.mon, was)
   callBuddy('cheer')
@@ -378,7 +382,7 @@ export function monGrew($, was) {
     S.evolveDue = into
     oweEvolution($, S.mon, into)
   } else {
-    toast($, t('{name} is ready to evolve into {into}! /pokemon evolve lets it.', { name: nameOf(S.mon), into: displayName(into) }))
+    toast($, t(bySurface('{name} is ready to evolve into {into}! The ✨ button under the scene lets it.', '{name} is ready to evolve into {into}! /pokemon evolve lets it.'), { name: nameOf(S.mon), into: displayName(into) }))
     note($, 'level', t('{name} is ready to evolve into {into}', { name: nameOf(S.mon), into: displayName(into) }), S.mon)
   }
 }
@@ -393,7 +397,7 @@ export function buddyGrew($, name, was) {
   if (ready && autoEvolves()) oweEvolution($, name, evolution.into)
   const grew = t('{name} grew to Lv. {level}!', { name: nameOf(name), level })
   // One that can evolve now is told in full, the rest quietly
-  if (ready) toast($, grew + ' ' + t('It can evolve into {into} once you show it with /pokemon {key}.', { into: displayName(evolution.into), key: name }))
+  if (ready) toast($, grew + ' ' + t(bySurface('It can evolve into {into} once you show it: Show, on its card in the Box.', 'It can evolve into {into} once you show it with /pokemon {key}.'), { into: displayName(evolution.into), key: name }))
   else smallToast($, grew)
   announceMoves($, name, was)
   noteMilestone($, name, was)

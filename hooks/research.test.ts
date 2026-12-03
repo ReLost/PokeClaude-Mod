@@ -354,7 +354,7 @@ test('the first save of the research reads what the save knows, telling none of 
   await journalSettled()
   flushToasts($)
   expect(researchOf('pidgey', data.get('research').pidgey).points).toBe(15)
-  expect(toasts).toEqual(['🔬 Pidgey is researched! Its Pokédex entry shows a ★, and its shinies come twice as often.', 'You found a Rare Candy for researching Pidgey! /pokemon bag holds it.'])
+  expect(toasts).toEqual(['🔬 Pidgey is researched! Its Pokédex entry shows a ★, and its shinies come twice as often.', 'You found a Rare Candy for researching Pidgey! The Bag tab holds it.'])
   expect(data.get('journal').filter((e: any) => e.kind === 'research').map((e: any) => [e.text, e.mon])).toEqual([['Researched Pidgey', 'pidgey']])
   expect(bagOf(data.get('bag'))['Rare Candy']).toBe(1)
   expect(S.researchDue).toEqual([])
@@ -766,7 +766,7 @@ test('many kinds researched at once are told in one toast and one line of the Jo
   await settled()
   await journalSettled()
   flushToasts($)
-  expect(toasts).toEqual(['🔬 5 kinds researched: Pidgey, Rattata, Spearow, Ekans, Sandshrew!', 'You found Rare Candy ×5 for your research! /pokemon bag holds them.'])
+  expect(toasts).toEqual(['🔬 5 kinds researched: Pidgey, Rattata, Spearow, Ekans, Sandshrew!', 'You found Rare Candy ×5 for your research! The Bag tab holds them.'])
   expect(data.get('journal').map((e: any) => [e.kind, e.text])).toEqual([['research', '🔬 5 kinds researched: Pidgey, Rattata, Spearow, Ekans, Sandshrew!'], ['item', 'Found Rare Candy ×5 for your research']])
   expect(bagOf(data.get('bag'))['Rare Candy']).toBe(5)
   // Three told one by one, each with its own

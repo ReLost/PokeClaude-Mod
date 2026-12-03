@@ -29,6 +29,7 @@ import { choiceTable, difficultyChoice, modeChoice } from './settings.js'
 import { lookBody } from './lookscreen.js'
 import { birthdayButtons } from './birthday.js'
 import { LANGUAGES, t, typeName } from '../i18n.js'
+import { opensAt } from '../trainerlevel.js'
 
 const WELCOME = 'Welcome to the world of Pokémon! Professor Oak has three Pokémon for you.'
 // In Free and Cozy mode, where any mon may be the partner
@@ -39,6 +40,8 @@ const MODE_HINT = 'How to play: Trainer, the full story (recommended); Free, any
 const OPEN_HINT = 'Free mode opens the features with your Trainer level, as Trainer mode does, or all at once with /pokemon showall on.'
 const DIFFICULTY_HINT = 'Pallet Town is gentle, Indigo League a challenge: /pokemon difficulty indigo picks it, and you can change it any time.'
 const NAME_HINT = 'Your name for your Trainer Card: /pokemon name Ash.'
+// A terminal's welcome has no look step, so it says how to pick a girl's look
+const GENDER_HINT = 'Once your partner is chosen, /pokemon look girl or boy picks your gender.'
 function welcomeWords() {
   const other = S.language === 'pl' ? 'en' : 'pl'
   return [
@@ -49,7 +52,7 @@ function welcomeWords() {
     ...(welcomeMode() === 'free' ? [t(OPEN_HINT)] : []),
     ...(welcomeMode() === 'cozy' ? [] : [t(DIFFICULTY_HINT)]),
     // Cozy mode's short welcome asks for no name
-    (welcomeMode() === 'cozy' ? '' : t(NAME_HINT) + ' ') + '🌐 ' + LANGUAGES[other] + ': /pokemon language ' + other,
+    (welcomeMode() === 'cozy' ? '' : t(NAME_HINT) + ' ' + t(GENDER_HINT) + ' ') + '🌐 ' + LANGUAGES[other] + ': /pokemon language ' + other,
   ]
 }
 
@@ -64,7 +67,7 @@ const rocketName = (pose) => ROCKET_NAMES[pose.split('-')[0]]
 const OAK_SAYS = {
   oak: 'Hello there! Welcome to the world of Pokémon! My name is Oak, and I have three Pokémon for you. Your partner will work beside you, grow with your work, and meet wild mons along the way. First, how would you like to play? You can change it any time in Settings.',
   open: 'In Free mode any mon is yours to show from the start. And the rest? Shall it open one step at a time as your Trainer level grows, as in Trainer mode, or all at once? You can change it any time in Settings.',
-  name: 'First, what is your name? It goes on your Trainer Card.',
+  name: 'What is your name? It goes on your Trainer Card.',
   look: "Let me get a look at you! Pick each part, or roll the dice. You'll stand on your Trainer Card, and now and then beside your partner.",
   difficulty: 'How hard should your journey be? You can change it any time in Settings.',
   starter: 'Now choose your partner! It joins your box, and in Trainer mode only the mons you catch and raise can join it.',
@@ -341,7 +344,7 @@ export function birthdayPicker(elements) {
         borderColor: FRAME_GOLD,
         paddingX: 1,
         children: [
-          Text({ bold: true, children: ['🎂 ' + t("When is your birthday? From the day before to the day after there's a party, and a present for you.")] }),
+          Text({ bold: true, children: ['🎂 ' + t("When is your birthday? From the day before to the day after there's a party, and a present for you once your Bag opens at Trainer Lv. {level}.", { level: opensAt('bag') })] }),
           buttonsClient(elements, 'birthday', birthdayButtons([
             { key: 'bday-save', label: t('Save'), variant: 'primary', frame: FRAME_GOLD },
             { key: 'bday-skip', label: t('Skip'), frame: FRAME_GREY },

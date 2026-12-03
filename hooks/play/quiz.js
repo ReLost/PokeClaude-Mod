@@ -7,7 +7,8 @@
 // aside.
 
 import { BERRY_ITEMS } from '../garden.js'
-import { DEX, isCaught } from '../dex.js'
+import { DEX, dexKey, isCaught } from '../dex.js'
+import { MON_TYPES } from '../types.js'
 import { dayKey } from '../journal.js'
 import { displayName } from '../names.js'
 import { S } from '../state.js'
@@ -21,7 +22,7 @@ import { giveOrOwe } from './bag.js'
 import { oakInTurn, oakTells } from './guide.js'
 import { claimed, claimedAsRead } from './saving.js'
 import { turnsToward } from './turnsteps.js'
-import { t } from '../i18n.js'
+import { t, typeName } from '../i18n.js'
 
 export const QUIZ = 'quiz:'
 export const QUIZ_ANSWER = 'quiz-answer:'
@@ -188,7 +189,8 @@ export function quizNewsOf(news) {
   return {
     cozy: false,
     show: null,
-    says: t("Who's that Pokémon? Look at this shadow!") + ' ' + t(how, { names: choices.map(displayName).join(', ') }),
+    // A terminal shows no shadow, so it hears the mon's types instead
+    says: t(bySurface("Who's that Pokémon? Look at this shadow!", "Who's that Pokémon? A hint: it's {types} type."), { types: (MON_TYPES[dexKey(mon)] ?? ['Normal']).map((type) => typeName(type, 'word')).join('/') }) + ' ' + t(how, { names: choices.map(displayName).join(', ') }),
     picture: { mon, silhouette: true },
     choices: choices.map((key) => ({ key: 'oak-quiz:' + key, label: displayName(key) })),
   }

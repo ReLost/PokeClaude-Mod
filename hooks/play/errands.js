@@ -152,7 +152,7 @@ function meetSaid($, key) {
   said(key, meet)
   const task = errand.goal > 0 ? ' ' + taskLine(key, 0) + '.' : ''
   toast($, t('💬 {who}: “{words}”{task}', { who: whoAt(errand), words: meet, task }))
-  const lists = bySurface("Someone along the way asked you for a hand. Their task moves on as you work, and the Today line's ▾ lists it.", 'Someone along the way asked you for a hand. Their task moves on as you work, and /pokemon today lists it.')
+  const lists = bySurface("Someone along the way asked you for a hand. Their task moves on as you work, and the Today strip's ▾ lists it.", 'Someone along the way asked you for a hand. Their task moves on as you work, and /pokemon today lists it.')
   if (errand.goal > 0) tip($, 'errand', t(lists)).catch((err) => logOnce($, err))
   note($, 'errand', t('Met {who}', { who: whoAt(errand) }) + (task ? ':' + task : ''))
 }

@@ -143,7 +143,7 @@ export const PL_TABS = {
   'League poster': 'Plakat Ligi',
   'Become Champion': { boy: 'Zostań Mistrzem', girl: 'Zostań Mistrzynią' },
   "Work a day at each of Kanto's 25 places": 'Przepracuj dzień w każdym z 25 miejsc Kanto',
-  'Poké Ball rug': 'Dywan Poké Ball',
+  'Poké Ball rug': 'Dywan Pokéball',
   'Great Ball rug': 'Dywan Great Ball',
   'Ultra Ball rug': 'Dywan Ultra Ball',
   'Work {n} days in a row': (v) => 'Pracuj ' + v.n + ' dni z rzędu',
@@ -207,7 +207,7 @@ export const PL_TABS = {
   "A Karate Master on Route 5 told you of the Saffron Dojo's tatami? I got some for your floor!": 'Mistrz Karate z Route 5 opowiedział Ci o tatami w Dojo w Saffron? Kupiłam trochę na Twoją podłogę!',
   "The S.S. Anne's cabins are papered in stripes, you said? I found the same wallpaper for you!": 'Kajuty S.S. Anne mają tapety w paski, mówisz? Znalazłam dla Ciebie taką samą!',
   'You liked the checkered floor of the Pokémon Center by Rock Tunnel? I got the same tiles for you!': 'Spodobała Ci się podłoga w kratkę w Centrum Pokémon przy Rock Tunnel? Mam dla Ciebie takie same kafelki!',
-  "I saw Poké Ball wallpaper at Celadon's Department Store and thought of you right away!": 'Zobaczyłam tapetę w Poké Balle w domu towarowym w Celadon i od razu pomyślałam o Tobie!',
+  "I saw Poké Ball wallpaper at Celadon's Department Store and thought of you right away!": 'Zobaczyłam tapetę w Pokéballe w domu towarowym w Celadon i od razu pomyślałam o Tobie!',
   'You caught the whole {name} family! I sewed you a {name} plush for your room.': 'Masz już całą rodzinę {name}! Uszyłam Ci do pokoju pluszowego {name}.',
   "Champion of the League! I framed a League poster for your wall. I'm so proud of you!": {
     boy: 'Mistrz Ligi! Oprawiłam Ci plakat Ligi na ścianę. Jestem z Ciebie taka dumna!',
@@ -261,7 +261,7 @@ export const PL_TABS = {
   Tatami: 'Tatami',
   'Striped wallpaper': 'Tapeta w paski',
   'Checkered tiles': 'Kafelki w kratkę',
-  'Poké Ball wallpaper': 'Tapeta w Poké Balle',
+  'Poké Ball wallpaper': 'Tapeta w Pokéballe',
   'Work a day at {place}': 'Przepracuj dzień w miejscu {place}',
   "Dinner's ready, sweetie!": 'Kolacja gotowa, kochanie!',
   'Did you remember to feed {name}?': '{name} czeka na swoją porcję, pamiętasz?',
@@ -278,8 +278,8 @@ export const PL_TABS = {
   'On the news: a Psyduck has a headache. Experts are puzzled.': 'W wiadomościach: Psyducka boli głowa. Eksperci bezradni.',
   'On the Pokémon Show: Clefairy dancing under the full moon.': 'W „Pokémon Show”: Clefairy tańczące przy pełni księżyca.',
   "Today on TV: Professor Oak's radio hour, now with pictures.": 'Dziś w telewizji: audycja Profesora Oaka, tym razem z obrazem.',
-  'Your room in Pallet Town: you and your mon at home, Mom now and then, your trophies, and decorations that come as you play. Click what is in it for a closer look, and set it up as you like below.': 'Twój pokój w Pallet Town: Ty i Twój mon w domu, czasem Mama, Twoje trofea i ozdoby, które przychodzą same, gdy grasz. Kliknij, co w nim jest, by przyjrzeć się bliżej, a niżej urządź go po swojemu.',
-  'Your room in Pallet Town: the decorations you earned and those nearest, what is on TV, and your week. On the desktop it also opens the Room tab': 'Twój pokój w Pallet Town: zdobyte ozdoby, te najbliżej zdobycia, to, co leci w telewizji, i Twój tydzień. Na desktopie otwiera też zakładkę Pokój',
+  'Your room in Pallet Town: you and your mon at home, Mom now and then, your trophies, and decorations that come as you play. Set it up as you like below.': 'Twój pokój w Pallet Town: Ty i Twój mon w domu, czasem Mama, Twoje trofea i ozdoby, które przychodzą same, gdy grasz. Niżej urządź go po swojemu.',
+  'Your room in Pallet Town: the decorations you earned and those nearest, what is on TV, and your week. On the desktop it also opens the Your room tab': 'Twój pokój w Pallet Town: zdobyte ozdoby, te najbliżej zdobycia, to, co leci w telewizji, i Twój tydzień. Na desktopie otwiera też zakładkę Twój pokój',
   '🏆 Champion · the Plateau waits for another run': { boy: '🏆 Mistrz · Plateau czeka na kolejne podejście', girl: '🏆 Mistrzyni · Plateau czeka na kolejne podejście' },
   '🏥 Center': '🏥 Centrum',
   Records: 'Rekordy',
@@ -347,8 +347,8 @@ export const PL_TABS = {
   'Catch it to read its Pokédex entry.': 'Złap go, by przeczytać jego wpis w Pokédexie.',
 
   // The Garden tab
-  'Auto garden plants the empty plots and picks the ripe berries for you. /pokemon autogarden, or Settings, turns it off.':
-    'Automatyczny ogród sadzi na pustych grządkach i zbiera dojrzałe jagody za Ciebie. /pokemon autogarden albo Ustawienia go wyłączają.',
+  'Auto garden plants the empty plots and picks the ripe berries for you. Auto garden in Settings turns it off.':
+    'Automatyczny ogród sadzi na pustych grządkach i zbiera dojrzałe jagody za Ciebie. Wyłączysz go opcją Automatyczny ogród w Ustawieniach.',
   'Plant:': 'Posadź:',
   '🧺 Pick the ripe berries': '🧺 Zbierz dojrzałe jagody',
   'Each tool call that works waters every plot. Ripe berries go to the bag, and the next feed uses one: it fills twice as much.':
@@ -460,8 +460,10 @@ export const PL_TABS = {
   '🏡 Keep on the Ranch': '🏡 Zatrzymaj na Ranczu',
   '🏡 Back to taking turns': '🏡 Znów wychodzi na zmianę',
   'The Ranch': 'Ranczo',
-  '🔒 Ranch': '🔒 Ranczo',
-  '🔒 The Ranch opens at {goal} species caught: {n}/{goal} so far. Each new kind you catch brings it closer.':
+  'A click brings one back as it was.': 'Kliknięcie przywraca go takim, jaki był.',
+  '📜 Show every update': '📜 Pokaż wszystkie aktualizacje',
+  '🔒 Ranch · {n}/{goal} species': '🔒 Ranczo · {n}/{goal} gatunków',
+  '🔒 The Ranch opens at {goal} species caught: {n}/{goal} so far. Each new species you catch brings it closer.':
     '🔒 Ranczo otworzy się przy {goal} złapanych gatunkach: na razie {n}/{goal}. Każdy nowy złapany gatunek je przybliża.',
   '📌 Put on the band': '📌 Przypnij do paska',
   '📌 Take off the band': '📌 Odepnij od paska',
@@ -527,7 +529,6 @@ export const PL_TABS = {
   '🌙 Up all night': '🌙 Czuwa całą noc',
   'Back in the barn in about {n} min': 'Wróci do stodoły za około {n} min',
   '❤ Fonder of you today': '❤ Dziś przyjaźń wzrosła',
-  'Opens at {goal} species caught': 'Otworzy się przy {goal} złapanych gatunkach',
   'The box grid shows on the desktop. /pokemon box lists it here.': 'Siatka Boxa jest na desktopie. /pokemon box wypisuje go tutaj.',
 
   // The Box tab
@@ -558,7 +559,9 @@ export const PL_TABS = {
   'Sent lately, a click copies the code again:': 'Wysłane niedawno, kliknięcie znów kopiuje kod:',
   '{n} mon in your box.': MONS_IN_BOX,
   '{n} mons in your box.': MONS_IN_BOX,
-  "Today's quests": 'Dzisiejsze zadania',
+  'Order:': 'Kolejność:',
+  'Filter:': 'Filtr:',
+  'Type:': 'Typ:',
 
   // The Bag tab
   'Play it': 'Zagraj',
@@ -595,7 +598,6 @@ export const PL_TABS = {
   'Next TM from its work: {move}, {calls}/{most} tool calls': 'Następny TM z jego pracy: {move}, {calls}/{most} wywołań narzędzi',
   'Teach from the Bag:': 'Naucz z Plecaka:',
   '⚔ Moves': '⚔ Ruchy',
-  '👥 Party': '👥 Drużyna',
   '✅ your team is ready': '✅ Twoja drużyna jest gotowa',
   'Party · {n} of {most}': 'Drużyna · {n} z {most}',
   "They come out of subagents' Poké Balls to work beside {mon}, in this order; a ☆ buddy walks beside it instead. From Lv. {level} one can be a buddy.":
@@ -604,7 +606,7 @@ export const PL_TABS = {
   "Auto: the box's best": 'Auto: najlepsze z Boxa',
   Picked: 'Wybrane',
   'No one picked yet.': 'Nikogo jeszcze nie wybrano.',
-  'No other mon can work yet.': 'Żaden inny mon nie może jeszcze pracować.',
+  'No other mon can work yet: catch more, and they join here.': 'Żaden inny mon nie może jeszcze pracować: złap kolejne, a dołączą tutaj.',
   'Add to the party:': 'Dodaj do drużyny:',
   BUDDIES: 'BUDDY',
 
@@ -621,7 +623,7 @@ export const PL_TABS = {
   'The line a friend sent': 'Tekst od znajomego',
   '📥 Open': '📥 Otwórz',
   '/pokemon redeem <code> opens what a friend sent.': '/pokemon redeem <code> otwiera to, co przysłał znajomy.',
-  'Mystery boxes open with the Bag.': 'Tajemnicze prezenty odblokujesz razem z Plecakiem.',
+  'Mystery boxes open with the Bag, at Trainer Lv. {level}.': 'Tajemnicze prezenty odblokujesz razem z Plecakiem, na poziomie trenera {level}.',
   "Today's box: {code}": 'Dzisiejszy prezent: {code}',
   '🎁 MYSTERY GIFT': '🎁 TAJEMNICZY PREZENT',
   'One box a day to send a friend, a note with it if you like.': 'Jeden tajemniczy prezent dziennie do wysłania znajomemu, z liścikiem, jeśli chcesz.',
@@ -629,11 +631,13 @@ export const PL_TABS = {
   '💌 Set note': '💌 Ustaw liścik',
   '/pokemon gift <words> sets a note.': '/pokemon gift <words> ustawia liścik.',
   'The note is too long, cut at {n} characters': 'Liścik jest za długi, zostanie ucięty po {n} znakach',
-  'Redeem line': 'Tekst odbioru',
-  'Redeem code': 'Kod odbioru',
+  '📋 Copy line': '📋 Kopiuj tekst',
+  '📋 Copy code': '📋 Kopiuj kod',
+  'Remove {name} from your friends?': 'Usunąć {name} ze znajomych?',
+  '✕ Yes, remove': '✕ Tak, usuń',
   "🎁 Make today's box": '🎁 Przygotuj dzisiejszy prezent',
   "💌 Copy a thank-you for today's box": '💌 Kopiuj podziękowanie za dzisiejszy prezent',
-  '💌 Friends': '💌 Znajomi',
+  '💌 FRIENDS': '💌 ZNAJOMI',
 
   // The Trainer Card tab
   '{n} gold': counted('złoty', 'złote', 'złotych'),
@@ -652,6 +656,9 @@ export const PL_TABS = {
   '👆 Click your trainer to see them move.': '👆 Kliknij trenera, żeby zobaczyć, jak się rusza.',
   '👆 Click your partner to see it move.': '👆 Kliknij partnera, żeby zobaczyć, jak się rusza.',
   '⭐ Pick the partner your card shows': '⭐ Wybierz partnera, którego pokazuje Twoja karta',
+  "{name} is your partner on the card now. The ⭐ button on a mon's card in the Box changes it.": '{name} to teraz Twój partner na karcie. Zmienisz go przyciskiem ⭐ na karcie mona w Boxie.',
+  '⭐ Card partner': '⭐ Partner Karty',
+  '⭐ Make Card partner': '⭐ Ustaw na Karcie',
   '{name} is your partner on the card now. /pokemon favorite <mon> changes it.': '{name} to teraz Twój partner na karcie. /pokemon favorite <mon> go zmienia.',
   'none yet': 'jeszcze brak',
   Default: 'Domyślny',
@@ -660,9 +667,7 @@ export const PL_TABS = {
   Yellow: 'Żółty',
   "The card's frame:": 'Kolor ramki:',
   '🌐 Open the full card': '🌐 Otwórz pełną kartę',
-  '💾 Save the simple card': '💾 Zapisz prostą kartę',
   '🖼 Save it as a picture': '🖼 Zapisz jako obrazek',
-  '💾 Save the full card': '💾 Zapisz pełną kartę',
   '📂 Open the photos': '📂 Otwórz zdjęcia',
   '🧭 JOURNEY': '🧭 PODRÓŻ',
 
@@ -830,6 +835,5 @@ export const PL_TABS = {
   Turns: 'Tury',
   Time: 'Czas',
   Busiest: 'Rekordowy dzień',
-  '/pokemon news all lists the older ones too.': '/pokemon news all pokazuje też starsze.',
   'Your version before: {version}': 'Twoja poprzednia wersja: {version}',
 }

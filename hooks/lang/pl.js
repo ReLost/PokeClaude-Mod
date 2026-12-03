@@ -64,6 +64,7 @@ export const PL = {
   Sessions: 'Sesje',
   Other: 'Inne',
   TRAINER: 'TRENER',
+  'Lv. {level}, {xp} XP': 'Lv. {level}, {xp} XP',
   'Search settings': 'Szukaj ustawień',
   save: 'zapisz',
   'No setting has "{text}".': 'Żadne ustawienie nie zawiera „{text}”.',
@@ -144,8 +145,7 @@ export const PL = {
   'Ride the Bicycle once a 15-day streak brings it: on, wild mons come every 15 to 30 minutes of work; off, every 20 to 40':
     'Jazda na rowerze, gdy przyniesie go seria 15 dni: włączona, dzikie mony co 15–30 minut pracy; wyłączona, co 20–40',
   'A fainted mon is lost for good': 'Omdlały mon przepada na zawsze',
-  'Professor Oak tells you once of each new version of the mod, with a button installing it, unless its marketplace updates by itself':
-    'Profesor Oak mówi raz o każdej nowej wersji moda, z przyciskiem, który ją instaluje, chyba że jego marketplace aktualizuje się sam',
+  'Professor Oak tells you once of each new version of the mod, unless its marketplace updates by itself': 'Profesor Oak mówi raz o każdej nowej wersji moda, chyba że jego marketplace aktualizuje się sam',
   'Look for a new version of the mod now and install it, for the next start of Claude Code, or with check only look; a mod run from its own folder has none':
     'Sprawdź od razu, czy jest nowa wersja moda, i zainstaluj ją na następne uruchomienie Claude Code, albo z check tylko sprawdź; mod działający z własnego folderu jej nie ma',
 
@@ -227,7 +227,7 @@ export const PL = {
     'Hm? A skąd tu się wziął ten Pikachu? Pewnie znowu wymknął się ze swojego Pokéballa. Jest trochę uparty i nie cierpi Pokéballi, ale chyba Cię polubił. Jest Twój, jeśli zechcesz.',
   'Hello there! Welcome to the world of Pokémon! My name is Oak, and I have three Pokémon for you. Your partner will work beside you, grow with your work, and meet wild mons along the way. First, how would you like to play? You can change it any time in Settings.':
     'Cześć! Witaj w świecie Pokémonów! Nazywam się Oak i mam dla Ciebie trzy Pokémony. Twój partner będzie pracować obok Ciebie, rosnąć razem z Twoją pracą i spotykać po drodze dzikie mony. Najpierw: jak chcesz grać? Możesz to zmienić w każdej chwili w Ustawieniach.',
-  'First, what is your name? It goes on your Trainer Card.': 'Jak masz na imię? Trafi na Twoją Kartę Trenera.',
+  'What is your name? It goes on your Trainer Card.': 'Jak masz na imię? Trafi na Twoją Kartę Trenera.',
   'What is your name? It goes on your Trainer Card.': 'Jak masz na imię? Trafi na Twoją Kartę Trenera.',
   'Hello there! Welcome to the world of Pokémon! My name is Oak, and any Pokémon can be your partner. It will work beside you, grow with your work, and meet wild mons along the way. First, how would you like to play? You can change it any time in Settings.':
     'Cześć! Witaj w świecie Pokémonów! Nazywam się Oak, a Twoim partnerem może zostać dowolny Pokémon. Będzie pracować obok Ciebie, rosnąć razem z Twoją pracą i spotykać po drodze dzikie mony. Najpierw: jak chcesz grać? Możesz to zmienić w każdej chwili w Ustawieniach.',
@@ -277,7 +277,7 @@ export const PL = {
   Save: 'Zapisz',
   Month: 'Miesiąc',
   Day: 'Dzień',
-  "When is your birthday? From the day before to the day after there's a party, and a present for you.": 'Kiedy masz urodziny? Od dnia przed do dnia po jest impreza i prezent dla Ciebie.',
+  "When is your birthday? From the day before to the day after there's a party, and a present for you once your Bag opens at Trainer Lv. {level}.": 'Kiedy masz urodziny? Od dnia przed do dnia po jest impreza, a gdy na poziomie trenera {level} otworzy się Plecak, także prezent dla Ciebie.',
 
   // The creator: its sections and parts
   Body: 'Ciało',

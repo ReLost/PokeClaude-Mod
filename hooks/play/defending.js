@@ -19,6 +19,7 @@ import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { isAsleep, isDown, isFainted, isGone } from '../status.js'
 import { foeX, isAtBuddy } from '../wild.js'
+import { tellsMove } from './battling.js'
 import { logOnce } from './errors.js'
 import { loseGym } from './gyms.js'
 import { knockOut } from './health.js'
@@ -75,9 +76,9 @@ export function stepDefense($) {
   const move = moves[Math.floor(Math.random() * moves.length)]
   const x = foeX(wild, wildAt())
   const seed = Math.floor(Math.random() * 0x7fffffff)
-  S.wild = { ...wild, attack: { move, ...prepareAttack(move, { side: 'right', seed, x, home: x }), start: S.tick, landed: false } }
+  S.wild = { ...wild, attack: { move, ...prepareAttack(move, { side: 'right', seed, x, home: x }), start: S.tick, landed: false }, foeMoveTold: true }
   sawMove(wild.mon, move)
-  smallToast($, t('{name} used {move}!', { name: wild.trainer ? wildName() : t('Wild {name}', { name: displayName(wild.mon) }), move: move.name }))
+  if (tellsMove(wild.foeMoveTold)) smallToast($, t('{name} used {move}!', { name: wild.trainer ? wildName() : t('Wild {name}', { name: displayName(wild.mon) }), move: move.name }))
 }
 
 // The mon named takes the move of power the foe made, and faints with no HP left, or under

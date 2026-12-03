@@ -40,3 +40,6 @@ export const YUM_TICKS = 30
 export const FLINCH_TICKS = 24
 export const SHAKE_TICKS = 12
 export const DRIP_TICKS = 8
+
+// The tools that run commands in a shell, whichever the system uses
+export const SHELL_TOOLS = ['Bash', 'PowerShell']

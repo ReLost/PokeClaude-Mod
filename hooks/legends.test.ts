@@ -287,7 +287,7 @@ test('the Legend Radar comes with the first legendary mon met, told by Professor
   await $.ui.mount({ ...BAND, surface: 'terminal' })
   saved.dex = { mew: { seen: 1, caught: 1 } }
   for (let k = 0; k < 6 && !saved.keysTold.includes('Legend Radar'); k++) await clock.advance(SYNC_MS)
-  expect(toasts.filter((line) => line.startsWith('🔑'))).toContain('🔑 You got the Legend Radar with the first legendary mon you meet! Shows where the legendary mons live and when they may come: on the map, in the Pokédex, and in the Today strip.')
+  expect(toasts.filter((line) => line.startsWith('🔑'))).toEqual([])
   expect(saved.oakNews).toContain('key:Legend Radar')
 })
 

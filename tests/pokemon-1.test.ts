@@ -172,7 +172,8 @@ test('/pokemon help all lists every option in groups, with each setting\'s value
   const help = async () => (await $.command.run({ command: 'pokemon', args: 'help all' })).text.split('\n')
   const lines = await help()
   expect(lines[0]).toBe('Usage: /pokemon <option>')
-  expect(lines).toContain('Care')
+  expect(lines).toContain('Your mon')
+  expect(lines).toContain('Battles and gyms')
   expect(lines).toContain('  pet                             Pet it')
   expect(lines).toContain('  attack [move]                   Use a random move, or the one named')
   // The values start two columns past the longest of them, Pallet Town
@@ -232,7 +233,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
     '  debug                           Turn debug off',
     '',
   ])
-  expect(lines[26]).toBe('Pick')
+  expect(lines[26]).toBe('Your mon')
 })
 
 test('/pokemon charmander draws Charmander', async ($, on) => {

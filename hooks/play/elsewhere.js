@@ -11,7 +11,7 @@ import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { projectOf } from '../stories.js'
 import { trainerOf } from './gyms.js'
-import { markId } from './sessions.js'
+import { alone, markId } from './sessions.js'
 import { smallToast } from './toasts.js'
 import { t } from '../i18n.js'
 
@@ -44,27 +44,28 @@ async function notableNow($) {
 
 // This session's, written while it lasts and taken away once it ends. Another session's, still
 // fresh, keeps its place, as two taking turns would each be told anew every time. Whose is by the
-// session's id, the same across a reload.
-export async function shareStrip($) {
+// session's id, the same across a reload. What is saved after it, for the read that follows.
+async function shareStrip($) {
   const now = await notableNow($)
   const saved = await $.store.get(KEY)
   const me = await markId($)
   const mine = saved?.by === me
   if (!now) {
     if (mine) await $.store.delete(KEY)
-    return
+    return mine ? null : saved
   }
-  if (saved && !mine && S.nowMs - saved.at < FRESH_MS) return
+  if (saved && !mine && S.nowMs - saved.at < FRESH_MS) return saved
   const same = mine && saved.kind === now.kind && saved.name === now.name
-  if (same && S.nowMs - saved.at < REFRESH_MS) return
-  await $.store.set(KEY, { ...now, by: me, folder: projectOf(S.cwd), since: same ? saved.since : S.nowMs, at: S.nowMs })
+  if (same && S.nowMs - saved.at < REFRESH_MS) return saved
+  const shared = { ...now, by: me, folder: projectOf(S.cwd), since: same ? saved.since : S.nowMs, at: S.nowMs }
+  await $.store.set(KEY, shared)
+  return shared
 }
 
 // Another session's, read: shown while fresh, told once in a toast but in Cozy mode
 // What another session shares, but for the time it last wrote it again
 const sharedWithoutTime = (shared) => (shared ? JSON.stringify({ ...shared, at: null }) : null)
-export async function readElsewhere($) {
-  const saved = await $.store.get(KEY)
+async function readElsewhere($, saved) {
   const other = saved && saved.by !== (await markId($)) && typeof saved.at === 'number' && S.nowMs - saved.at < FRESH_MS ? saved : null
   if (sharedWithoutTime(other) !== sharedWithoutTime(S.elsewhere)) {
     S.elsewhere = other
@@ -78,8 +79,15 @@ export async function readElsewhere($) {
 
 // Every session's, shared and read, as the sessions sync
 export async function syncElsewhere($) {
-  await shareStrip($)
-  await readElsewhere($)
+  // Alone, no session reads this one's, nor shares one, so one shown goes
+  if (alone()) {
+    if (S.elsewhere) {
+      S.elsewhere = null
+      S.tabsDirty.add('main')
+    }
+    return
+  }
+  await readElsewhere($, await shareStrip($))
 }
 
 // The words for another session's, as its line and its toast say them

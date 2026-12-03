@@ -555,6 +555,8 @@ export const S = {
   celebrateUntil: 0,
   // The mon of the Box whose trade waits for a yes, or null
   tradeAsk: null,
+  // The key of the friend whose removal from the Friends tab waits for a yes, or null
+  friendAsk: null,
   // The debug probe's stretch being counted, as play/probe.js keeps it, or null with debug off
   probe: null,
   // Each pane's draws timed, by id, by the measure started at drawPerfSince, till drawPerfUntil
@@ -585,6 +587,8 @@ export const S = {
   secretStarter: false,
   // The version you had before the latest update, which What's new marks with a line, or null
   newsBefore: null,
+  // Whether What's new shows every update, as its button asks, for the session
+  newsAll: false,
   // The trainer's look as made, or null before any is, and the looks kept as presets
   look: null,
   lookPresets: [],
@@ -618,6 +622,8 @@ export const S = {
   walksHad: null,
   // The backup a Restore in the Settings tab asks to bring back, till its Yes, or null
   restoreAsk: null,
+  // The mons fainted already that turning Nuzlocke on would lose, named while it asks
+  nuzlockeAsk: null,
   // When the last restore was, as this session last loaded the save, and the turn ending's
   // saves, which a restore waits on
   restoredSeen: null,

@@ -52,6 +52,7 @@ test('every type has its Polish in each form, none left English', () => {
 
 test('the items Polish names have theirs through itemName, declined as a sentence takes them, the rest staying English', () => {
   const POLISH = {
+    'Poké Ball': 'Pokéball',
     'Poké Flute': 'Poké flet',
     'Helix Fossil': 'Skamieniałość Helix',
     'Dome Fossil': 'Skamieniałość Dome',
@@ -63,7 +64,7 @@ test('the items Polish names have theirs through itemName, declined as a sentenc
     Bicycle: 'Rower',
   }
   const names = Object.keys(POLISH)
-  const kept = ['Potion', 'Rare Candy', 'Poké Ball', 'Fire Stone', 'Silph Scope', 'Link Cable']
+  const kept = ['Potion', 'Rare Candy', 'Fire Stone', 'Silph Scope', 'Link Cable']
   expect([...names, ...kept].map(itemName)).toEqual([...names, ...kept])
   const look = S.look
   S.language = 'pl'

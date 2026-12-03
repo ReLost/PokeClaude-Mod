@@ -15,6 +15,7 @@ import { bagOf } from '../items.js'
 import { beatsAhead, SIDES, storyOn } from '../story.js'
 import { oakTells } from './guide.js'
 import { isOpen } from '../trainerlevel.js'
+import { inTerminal } from '../surface.js'
 import { S } from '../state.js'
 import { smallToast, toast } from './toasts.js'
 import { carryMissed } from './story.js'
@@ -133,10 +134,11 @@ export async function stepRoute($, { quiet = false } = {}) {
   await visit($, [routeOf(saved)?.index, route.index])
   await trailHere($)
   if (!quiet) await hintLegendAhead($, dex)
-  // Told once the Pokédex, where today's place shows, is open
+  // Told once the Pokédex, where today's place shows, is open, in a terminal: the desktop's Today
+  // strip shows it already
   const place = ROUTES[route.index]
   const trip = ROUTES[tripIndex()]
-  if (isOpen('collection') && !quiet) smallToast($, place.icon + ' ' + (trip ? t('Today you work by {place}, while your trip to {trip} lasts the day.', { place: place.name, trip: trip.icon + ' ' + trip.name }) : t('Today you work by {place}, and its wild Pokémon turn up more often.', { place: place.name })))
+  if (isOpen('collection') && !quiet && inTerminal()) smallToast($, place.icon + ' ' + (trip ? t('Today you work by {place}, while your trip to {trip} lasts the day.', { place: place.name, trip: trip.icon + ' ' + trip.name }) : t('Today you work by {place}, and its wild Pokémon turn up more often.', { place: place.name })))
 }
 
 // The places worked a day at, under tour, for the Kanto Tour Ribbon, and in the pass of the map

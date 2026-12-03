@@ -135,7 +135,7 @@ test('every page of the Pokédex stays under the limit with every kind researche
   await view.unmount()
 })
 
-test("What's new draws the latest updates and points to /pokemon news for the rest, which lists them all", { timeoutMs: 60000 }, async ($, on) => {
+test("What's new draws the latest updates and a button for the rest, as /pokemon news all lists them all", { timeoutMs: 60000 }, async ($, on) => {
   const { clock } = await startedAt($, on, everyMonCaught(), new Date(2026, 11, 30, 15).getTime())
   const view = await mountTab($, 'whatsnew', [80, 60])
   await clock.advance(200)
@@ -144,7 +144,7 @@ test("What's new draws the latest updates and points to /pokemon news for the re
   console.log("What's new: " + sizeOf(tree))
   expect(drawn).toContain(NEWS[0].version)
   expect(drawn).not.toContain(NEWS.at(-1).version)
-  expect(drawn).toContain('/pokemon news')
+  expect(JSON.stringify(tree)).toContain('"news-all"')
   expect(sizeOf(tree)).toBeLessThan(LIMIT / 4)
   expect(await run($, 'news all')).toContain(NEWS.at(-1).version)
 })

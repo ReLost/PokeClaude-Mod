@@ -179,8 +179,10 @@ function goalsRead() {
 
 // The outfits earned and not told yet told by Oak, each once, and saved as told. A save meeting
 // the outfits for the first time has those it earned already told at once, in one word.
+// Cozy mode, which sets the trainer aside, hears of none: those earned meanwhile are told once it
+// ends, more than one in a single word
 export async function tellOutfits($) {
-  if (S.choosing) return
+  if (S.choosing || S.cozy) return
   await readOutfitFacts($)
   goalsRead()
   const told = facts().told
@@ -197,7 +199,9 @@ export async function tellOutfits($) {
     return
   }
   // One a Trainer level brings is told with the level
-  for (const outfit of fresh.filter((o) => !OUTFIT_GOALS[o].byLevel)) await oakTells($, 'lore:outfit:' + outfit)
+  const own = fresh.filter((o) => !OUTFIT_GOALS[o].byLevel)
+  if (own.length > 1) return oakTells($, 'lore:outfit:catchup')
+  for (const outfit of own) await oakTells($, 'lore:outfit:' + outfit)
 }
 
 // The looks built in, each worn with a press and never dropped: Ash's always, and the rest

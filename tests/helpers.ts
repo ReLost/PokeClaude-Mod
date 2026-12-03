@@ -128,6 +128,9 @@ export function hasBerry(cells: string): boolean {
 }
 
 export const HOUR = 3600 * 1000
+// Another session's mark, as an open one keeps it under sessions, for a test whose store another
+// session writes: alone, a session looks for none of another's writes
+export const anotherSession = (at = 0) => ({ other: { at, place: 'other' } })
 
 // A terminal known to draw Images, which the band tests run in unless they name another
 export const GHOSTTY = { TERM_PROGRAM: 'ghostty' }

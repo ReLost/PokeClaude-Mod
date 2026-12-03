@@ -155,7 +155,6 @@ const movesButton = (name) => {
   return { key: 'party-moves-' + name, label: t('⚔ Moves') + open, short: '⚔' + open }
 }
 
-const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpperCase()] })
 
 export function partyScreen(elements, bag, columns) {
   const { Box, Text } = elements
@@ -196,16 +195,15 @@ export function partyScreen(elements, bag, columns) {
     gap: 1,
     paddingX: 1,
     children: [
-      Text({ bold: true, children: [t('👥 Party')] }),
       ...(plateau ? [Text({ children: ['🏆 Indigo Plateau: ' + (short ? '❌ ' + short : t('✅ your team is ready'))] })] : []),
-      heading(elements, t('On show')),
+      sectionBreak(elements, t('On show').toUpperCase(), columns),
       monRow(elements, S.mon, onShow, bag),
       ...withMoves(elements, S.mon, bag),
       sectionBreak(elements, t('Party · {n} of {most}', { n: party.length, most: CREW_SIZE }).toUpperCase(), columns),
       Text({ dimColor: true, children: [t(isOpen('buddies') ? "They come out of subagents' Poké Balls to work beside {mon}, in this order; a ☆ buddy walks beside it instead. From Lv. {level} one can be a buddy." : "They come out of subagents' Poké Balls to work beside {mon}, in this order.", { mon: nameOf(S.mon), level: BUDDY_LEVEL })] }),
       buttonsClient(elements, 'party-mode', radioButtons([{ key: 'party-mode-auto', label: t("Auto: the box's best") }, { key: 'party-mode-picked', label: t('Picked') }], picked ? 'party-mode-picked' : 'party-mode-auto')),
       ...rows.flat(),
-      ...(party.length === 0 ? [Text({ dimColor: true, children: [picked ? t('No one picked yet.') : t('No other mon can work yet.')] })] : []),
+      ...(party.length === 0 ? [Text({ dimColor: true, children: [picked ? t('No one picked yet.') : t('No other mon can work yet: catch more, and they join here.')] })] : []),
       ...adding,
       ...(buddies.length > 0
         ? [sectionBreak(elements, t('BUDDIES'), columns), ...buddies.flatMap((name) => [monRow(elements, name, [{ key: 'party-show-' + name, label: t('Show') }, ...healButton(name, bag), movesButton(name), ...buddyButton(name)], bag), ...withMoves(elements, name, bag)])]

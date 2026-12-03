@@ -67,13 +67,13 @@ test("a place a button can't have, or the full top row, changes nothing, as a st
   expect(saved.buttonPlaces).toEqual({ garden: 'top', friends: 'top' })
 })
 
-test("the Lab on the top row leaves it while its tab is open, as the rest do", async ($, on) => {
+test("the Lab on the top row stays on it while its tab is open, as the rest do", async ($, on) => {
   const { clock } = await startedWith($, on, { paneButtons: true, trainerLevel: 4, showAll: false, mode: 'trainer', buttonPlaces: { lab: 'top' } })
   const view = await mount($, 'pokemon', 'Pokémon', 110)
   expect(await topKeys(view)).toContain('open-lab')
   await view.press({ key: 'open-lab', in: 'card' })
   await clock.advance(100)
-  expect(await topKeys(view)).not.toContain('open-lab')
+  expect(await topKeys(view)).toContain('open-lab')
 })
 
 test('focus on the top row keeps its minutes left beside its icon while it lasts', async ($, on) => {

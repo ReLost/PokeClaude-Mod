@@ -253,7 +253,6 @@ export function labScreen(elements, data, columns) {
     gap: 1,
     paddingX: 1,
     children: [
-      Text({ bold: true, children: ['🧪 ' + t("Professor Oak's Lab")] }),
       Box({ flexDirection: 'column', children: [roomLayers(elements, room, { alt: t('Professor Oak in his lab'), columns, size: LAB_SIZE }), ...(said ? [Text({ dimColor: true, children: [said] })] : [])] }),
       ...section(elements, '📋 ' + t("TODAY'S ASSIGNMENT"), assignmentLines(data), { columns }),
       ...section(elements, '🎯 ' + t('WHAT TO CATCH NEXT'), data.advice, { columns }),

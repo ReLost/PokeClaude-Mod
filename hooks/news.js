@@ -6,6 +6,12 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.95.3',
+    items: [
+      "Smoother everyday play: ⭐ Make Card partner on a mon's card in the Box picks who your Trainer Card shows, Nuzlocke asks before it takes the mons fainted already, the Trainer section of Settings keeps your level in view while folded, a plain wild mon walking in is a small toast, What's new has a button listing every update, the Box and the Pokédex label their rows of choices, Porygon comes once a day at most, and with no other session open the mod reads the save less often.",
+    ],
+  },
+  {
     version: '0.95.2',
     items: [
       "Your room keeps your journey: the Bicycle by the bed, your rod, the S.S. Ticket, and the Safari Pass by the wardrobe, the Secret Key on the door, and on the bookcase the Silph Scope, the Legend Radar, a Master Ball, and the Oval Charm; your Egg sits in a nest under the desk, and a friend's partner visiting you comes up too. Rain and snow fall in the window, the low sun lays its rays across the floor at dawn and dusk, a click on the window draws the curtains, a click on the door hangs a do not disturb sign, and the 📷 saves a photo of the room.",
@@ -236,7 +242,7 @@ export const NEWS = [
       "When a legendary mon comes, the scene flashes and shakes, sparkles in its color ring it, and the first time a legend comes to its place Professor Oak says a word of it.",
       "The Trainer Card has a Legends section, each legend with the day it was caught and how it came, and two new ribbons: Legendary Birds and Legend Hunter.",
       "Trainer levels go on to 20, each bringing a look: the Green, Silver, and Crystal card themes, a gold rim, a halo, and gems for your emblem, neon and pastel clothes, a Master Ball pin, and at the top the Pokémon Master emblem and title.",
-      "A weekend off never breaks your work streak, and a weekend day worked counts: Professor Oak tells you once, and the Today line and the Trainer Card say so.",
+      "A weekend off never breaks your work streak, and a weekend day worked counts: Professor Oak tells you once, and the Today strip and the Trainer Card say so.",
       "The Your Trainer tab tells how many new choices wait to be tried, with a button marking them all seen at once.",
       "With more of Professor Oak's news waiting, his row says how many, and ✔ Got all is done with them at once, each kept in his notes.",
       "The Pokédex tab shows all its mons, only those still to catch, or only those caught, as you last left it.",
@@ -368,7 +374,7 @@ export const NEWS = [
       "Oak also tells, once, what a happening means the first time it comes: the rain, a downpour, a rainbow, a Bug, Pickup's find, a bite on the line, the Day Care's Egg, the mon tiring and waking refreshed, a faint, a mon ready to be a buddy and what buddies do together, evolving by friendship, a stone, or a trade, a favorite berry, a trick, a shiny, a Ditto, the mon of the day, and each special mon with how it comes.",
       "A task's reward now waits for you to take it, with 🎁 Take in the Pokémon tab or /pokemon pick, wherever you are. Its giver stays a while with their thanks, a ✕ sending them off, and someone waiting on you stays in view while Oak talks.",
       "Fast Travel opens the first time a place you've worked a day at holds something for you: someone to meet or to trade with, the story, or more the Silph Scope or the Safari Pass opens there. Trips go only to the places you've worked at, the rest faint on the map till the journey comes there.",
-      "A new trainer meets each tab with a word on what it's for, hears a tip the first time a catch, a level, an evolution, an errand, the story, or a buddy comes, and sees the next Trainer level's unlocks in the Today line.",
+      "A new trainer meets each tab with a word on what it's for, hears a tip the first time a catch, a level, an evolution, an errand, the story, or a buddy comes, and sees the next Trainer level's unlocks in the Today strip.",
       "The Bag opens at Trainer Lv. 5 now, and the Journal at Lv. 7. The feed button shows the berry the next feed tosses, your garden's best first.",
     ],
   },
@@ -482,7 +488,7 @@ export const NEWS = [
       "Your rival Blue: six stops on the way to the Indigo Plateau, from Route 22 to the S.S. Anne, the Pokémon Tower, and Silph Co., each on its place's day once you have the badges for it. He comes instead of a wild mon and your work battles him as it does a leader, his starter the one that beats yours. Lost, or missed on a short day, he's back the next day of work; all six won, the Rival Ribbon.",
       "Team Rocket: a grunt after the fossils at Mt. Moon, the Rocket Hideout under Celadon's Game Corner with Giovanni at its end, the Pokémon Tower where they hold Mr. Fuji, and Silph Co., where Giovanni waits again. A Rare Candy, a Soothe Bell from Mr. Fuji, and a Lapras from Silph Co. come of it, and the Rocket Buster Ribbon.",
       "Jessie, James, and Meowth turn up once a week or so, motto and all, and blast off again when beaten. On the Indigo League a Rocket who beats you steals an item from your Bag, never a key item or a TM, and you get it back by beating them.",
-      "The Bag, the Today line, and the map tell where your rival and Team Rocket wait next, and each stop won counts toward your Trainer level.",
+      "The Bag, the Today strip, and the map tell where your rival and Team Rocket wait next, and each stop won counts toward your Trainer level.",
       "Your buddies are part of the journey too: their rows on the desktop have today's place, its mood, the sky, and an event's decorations behind them, as your mon's scene does.",
       "On the desktop the line under your mon's meters stays put, empty until a battle's buttons take it, so nothing moves as one starts.",
       "Wild mons grow with you: they're met at your Trainer level and 5, a few levels more by chance, and join your box at the level you met them, a legend at its own. Caterpie, Weedle, Metapod, and Kakuna stay under the level they evolve at.",
@@ -491,7 +497,7 @@ export const NEWS = [
   {
     version: '0.68.0',
     items: [
-      "Errands: people met on their place's day ask for a hand, under the scene on the desktop's Pokémon tab with their picture, what they say, and their task's bar, and small at the band's left end, the task moving on with your work on any day. The Bag lists the ones running, and who still waits where, the Today line and the map mark their places with 💬, and /pokemon pick takes what they offer.",
+      "Errands: people met on their place's day ask for a hand, under the scene on the desktop's Pokémon tab with their picture, what they say, and their task's bar, and small at the band's left end, the task moving on with your work on any day. The Bag lists the ones running, and who still waits where, the Today strip and the map mark their places with 💬, and /pokemon pick takes what they offer.",
       "Fossils: at Mt. Moon, Super Nerd Miguel digs with you for 25 turns, and you pick the Helix or the Dome Fossil, the other dug out on a later visit; after Brock's badge the Pewter Museum's scientist on Route 3 gives the Old Amber for 3 Rock-type catches. On a Cinnabar Mansion day the Lab takes them, and in 3 hours of your work brings back Omanyte, Kabuto, or Aerodactyl, at Lv. 30.",
       "Gifts: a girl in Celadon gives her Eevee, Lv. 25, for 10 pets and feeds of your mons, the Saffron Dojo's Karate Master on Route 5, after Sabrina's badge, Hitmonlee or Hitmonchan, Lv. 30, for 10 wild mons worn out before they land a hit, while wild mons hit back, and on Route 4 the Magikarp salesman his Magikarp, no refunds.",
     ],
@@ -501,7 +507,7 @@ export const NEWS = [
     items: [
       "Snorlax sleeps across Route 12 and Cycling Road, the day's first wild mon there, wandering off after half an hour's nap, and a Poké Flute button by the battle buttons wakes a sleeping foe at a press.",
       "Ghosts at the Pokémon Tower: until your fourth badge brings the Silph Scope, its mons come as a Ghost no one can tell, hit, or catch, and fade away.",
-      "Fishing rods: the Old Rod from the start, biting one time in three and mostly hooking a Magikarp, the Good Rod with the third badge, the Super Rod with the sixth, which bites two times in three and now and then hooks a Dratini. The Bag shows the rod in hand with a picture of its own, and the Pokédex's Today line names it on a day to fish.",
+      "Fishing rods: the Old Rod from the start, biting one time in three and mostly hooking a Magikarp, the Good Rod with the third badge, the Super Rod with the sixth, which bites two times in three and now and then hooks a Dratini. The Bag shows the rod in hand with a picture of its own, and the Pokédex's Today strip names it on a day to fish.",
       "The day's summary tells the place it was worked at, a mon's Box card its favorite place, and the Trainer Card shows Kanto: the places worked at and the legends caught.",
       "The Box filters by type, the types of your box's mons as radio buttons.",
       "Key items that come with your progress, each in the Bag with a picture of its own: the Great Ball with the second badge and the Ultra Ball with the fifth, holding mons better; the Master Ball with the Hall of Fame, kept for Mewtwo or Mew; HM Surf and the Safari Pass with the fifth badge; HM Flash at 10 species caught, the Itemfinder at 30, the Super Repel at 50; and the Bicycle at a 15-day streak, which Settings can put away.",

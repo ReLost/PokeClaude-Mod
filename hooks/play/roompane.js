@@ -531,7 +531,6 @@ export function roomScreen(elements, data, columns, rows = 0) {
     paddingX: 1,
     minHeight: rows,
     children: [
-      Text({ bold: true, children: ['🏠 ' + t('Your room')] }),
       Box({ flexDirection: 'column', children: [roomLayers(elements, room, { alt: t('Your room'), columns, size: ROOM_SIZE, touch: { key: 'room-spots', spots: touchSpots(scene) } }), ...(said ? [Text({ dimColor: true, children: [said] })] : []), ...tapHint(elements, data)] }),
       ...detailSection(elements, data),
       Box({

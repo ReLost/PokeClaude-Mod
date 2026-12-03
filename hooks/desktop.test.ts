@@ -151,7 +151,7 @@ test('opening the Pokédex ticks a new trainer\'s first step, its first look sti
   expect(saved.tipsSeen ?? []).not.toContain('tab-pokedex')
 })
 
-test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settings tabs in front, the Journal counting what\'s new, and leaves out a tab open', async ($, on) => {
+test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settings tabs in front, the Journal counting what\'s new, and keeps a tab open in its place', async ($, on) => {
   const { opened, closed, focused, clock, saved } = await startedWith($, on, { journal: [], debug: true })
   const view = await mount($, 'pokemon', 'Pokémon', 110)
   // Folded, as the kit starts it, only ⋯ shows, in the corner, and it unfolds the row, saved
@@ -178,9 +178,9 @@ test('the row along the pane\'s top opens the Pokédex, Box, Journal, and Settin
   expect(focused).toEqual(['pokedex', 'box', 'journal', 'settings'])
   expect(closed).toEqual([])
   expect(opened).toEqual(['pokedex', 'box', 'journal', 'settings'])
-  // A tab open leaves its button out of the row
+  // A tab open keeps its button where it stands, a press bringing it to the front
   await clock.advance(100)
-  expect((await clientIn(view, 'card')).props.buttons.map((b) => b.label)).toEqual(['👥 Party', '🎒 Bag', '🏟 Gyms', '🪪 Card', '⌃'])
+  expect((await clientIn(view, 'card')).props.buttons.map((b) => b.label)).toEqual(['📕 Pokédex', '📦 Box', '👥 Party', '🎒 Bag', '🏟 Gyms', expect.stringMatching(/^📓 Journal/), '🪪 Card', '⚙ Settings', '⌃'])
 })
 
 test('⇩ Band moves the mon to the band above the prompt, and the band\'s ⇧ Pane moves it back', async ($, on) => {
@@ -549,7 +549,7 @@ test('/pokemon favorite picks a mon from the box for the Trainer Card', async ($
   expect(await run($, 'favorite')).toBe('No favorite picked, so your Trainer Card shows your highest level mon. /pokemon favorite <mon> picks one.')
   expect(await run($, 'favorite pidgey')).toBe("Pidgey isn't in your box.")
   expect(await run($, 'favorite nope')).toBe('Unknown mon "nope". /pokemon box lists yours.')
-  expect(await run($, 'favorite dratini')).toBe('Dratini is your favorite now. /pokemon card shows it on your Trainer Card.')
+  expect(await run($, 'favorite dratini')).toBe('Dratini is the partner your Trainer Card shows now.')
   expect(saved.favorite).toBe('dratini')
   expect(await run($, 'favorite')).toBe('Dratini is your favorite. /pokemon favorite <mon> picks one.')
 })
@@ -592,13 +592,13 @@ test('the pane\'s card button opens the Trainer Card tab, whose button saves a f
   await card.press({ key: 'card-full', in: 'card-actions' })
   expect(files['C:/Users/trainer/.claude/pokemon-photos/trainer-cards/pokemon-trainer-card.html']).toContain('<div class="ribbon on"><i></i><b>Care</b>')
   expect(ran).toEqual([['rundll32', 'url.dll,FileProtocolHandler', 'C:\\Users\\trainer\\.claude\\pokemon-photos\\trainer-cards\\pokemon-trainer-card.html']])
-  expect(toasts.at(-1)).toBe('Opened your Trainer Card.')
+  expect(toasts.at(-1)).toBe('Opened your Trainer Card, saved at C:/Users/trainer/.claude/pokemon-photos/trainer-cards/pokemon-trainer-card.html.')
 })
 
 test("the Card tab's folder button shows the photos' folder, the cards' folder in it", async ($, on) => {
   const { ran, files } = await startedWith($, on, {}, { OS: 'Windows_NT', USERPROFILE: 'C:\\Users\\trainer' })
   const card = await mount($, 'card', 'Trainer Card')
-  await card.press({ key: 'card-save-simple', in: 'card-actions' })
+  await card.press({ key: 'card-png', in: 'card-actions' })
   expect(Object.keys(files)).toContain('C:/Users/trainer/.claude/pokemon-photos/trainer-cards/pokemon-trainer-card-simple.html')
   await card.press({ key: 'card-folder', in: 'card-actions' })
   expect(ran.at(-1)[0]).toBe('powershell')
@@ -616,7 +616,7 @@ test("the Card tab's folder button says so while there's no photo nor card yet",
 test('a folder opened on Windows has its straight and curly quotes doubled, so PowerShell reads its path whole', async ($, on) => {
   const { ran } = await startedWith($, on, {}, { OS: 'Windows_NT', USERPROFILE: "C:\\Users\\O'Bri\u2019en" })
   const card = await mount($, 'card', 'Trainer Card')
-  await card.press({ key: 'card-save-simple', in: 'card-actions' })
+  await card.press({ key: 'card-png', in: 'card-actions' })
   await card.press({ key: 'card-folder', in: 'card-actions' })
   expect(ran.at(-1).at(-1)).toContain("$p = 'C:\\Users\\O''Bri\u2019\u2019en\\.claude\\pokemon-photos'")
 })
@@ -716,7 +716,10 @@ test('an item clicked in the Bag shows what it does and a button for each mon it
   const uses = async () => (await bag.drawn({ in: 'bag-use' })).children.map(buttonLabel)
   // A Potion works on the hurt Dratini alone
   await clickSpot(bag, 'bag-medicine-pick-potion')
-  expect(textOf(await bag.drawn())).toContain('Gives a mon back 20 HP')
+  const shown = textOf(await bag.drawn())
+  expect(shown).toContain('Gives a mon back 20 HP')
+  // Under its own kind's grid, the kinds after it below
+  expect(shown.indexOf('Training', shown.indexOf('Gives a mon back 20 HP'))).toBeGreaterThan(-1)
   expect(await uses()).toEqual(['Dratini Lv. 15'])
   await bag.press({ key: 'bag-use-potion-dratini', in: 'bag-use' })
   expect(saved.bag.Potion).toBe(1)
@@ -954,7 +957,7 @@ test("the Pokédex shows the map of Kanto with today's place once turned on, but
   expect(saved.mapLegendOpen).toBe(true)
   expect(nodesOf(await view.drawn()).filter((n) => n.type === 'Svg' && propsOf(n).alt === LEGEND)).toHaveLength(1)
   await run($, 'mode cozy')
-  expect(textOf(await view.drawn())).not.toContain('🗺 Kanto')
+  expect(nodesOf(await view.drawn()).filter((n) => n.type === 'Svg' && propsOf(n).alt === MAP)).toHaveLength(0)
 })
 
 test('the Bicycle shows in Settings once a 15-day streak brings it, on until put away, and not in Cozy mode', async ($, on) => {
@@ -1187,17 +1190,24 @@ test("a version seen past the mod's own, as a later build gone back from leaves,
   expect(opened).not.toContain('whatsnew')
 })
 
-test("What's new marks the version you had before the update with a gold line, kept till the next update, and /pokemon news all with a line of text", async ($, on) => {
+test("What's new shows what came since the version you had before, a gold line naming it under them, kept till the next update, and a button showing every update", async ($, on) => {
   const before = NEWS[2].version
   const { saved } = await startedWith($, on, { newsSeen: before, pane: true })
   expect(saved.newsBefore).toBe(before)
-  const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
+  const view = await mount($, 'whatsnew', "What's new")
+  const drawn = JSON.stringify(await view.drawn())
   const label = 'Your version before: ' + before
   expect(drawn).toContain(label)
   expect(drawn).toContain('"color":"warning"')
-  // Under what came after it, over its own entry
+  // Under what came after it, its own entry and the older ones a press away, the line in its place
   expect(drawn.indexOf(label)).toBeGreaterThan(drawn.indexOf('"' + NEWS[1].version + '"'))
-  expect(drawn.indexOf(label)).toBeLessThan(drawn.indexOf('"' + before + '"'))
+  expect(drawn).not.toContain('"' + before + '"')
+  await view.press({ key: 'news-all', in: 'news-all' })
+  const all = JSON.stringify(await view.drawn())
+  expect(all.indexOf(label)).toBeGreaterThan(all.indexOf('"' + NEWS[1].version + '"'))
+  expect(all.indexOf(label)).toBeLessThan(all.indexOf('"' + before + '"'))
+  expect(all).toContain('"' + NEWS.at(-1).version + '"')
+  expect(all).not.toContain('Show every update')
   const text = await run($, 'news all')
   expect(text.indexOf('── ' + label + ' ──')).toBeGreaterThan(text.indexOf(NEWS[1].version + '\n'))
   expect(text.indexOf('── ' + label + ' ──')).toBeLessThan(text.indexOf(before + '\n'))
@@ -1210,14 +1220,37 @@ test("What's new marks the version last run when it brought no news of its own, 
   const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
   const label = 'Your version before: ' + NEWS[1].version
   expect(drawn.indexOf(label)).toBeGreaterThan(drawn.indexOf('"' + NEWS[0].version + '"'))
-  expect(drawn.indexOf(label)).toBeLessThan(drawn.indexOf('"' + NEWS[1].version + '"'))
+  expect(drawn).not.toContain('"' + NEWS[1].version + '"')
 })
 
-test("What's new keeps the line in a later session, under every update shown when yours is older, and draws none without one", async ($, on) => {
-  const { saved } = await startedWith($, on, { newsSeen: LATEST_NEWS, newsBefore: '0.1.0', pane: true })
-  expect(saved.newsBefore).toBe('0.1.0')
+test("What's new past ten versions since the version before shows the ten latest without the gold line, which shows once every update does", async ($, on) => {
+  const before = NEWS[12].version
+  await startedWith($, on, { newsSeen: before, pane: true })
+  const view = await mount($, 'whatsnew', "What's new")
+  const label = 'Your version before: ' + before
+  const drawn = JSON.stringify(await view.drawn())
+  expect(drawn).toContain('"' + NEWS[9].version + '"')
+  expect(drawn).not.toContain('"' + NEWS[10].version + '"')
+  expect(drawn).not.toContain(label)
+  await view.press({ key: 'news-all', in: 'news-all' })
+  const all = JSON.stringify(await view.drawn())
+  expect(all.indexOf(label)).toBeGreaterThan(all.indexOf('"' + NEWS[11].version + '"'))
+  expect(all.indexOf(label)).toBeLessThan(all.indexOf('"' + before + '"'))
+})
+
+test("What's new with nothing since the version before, or no version before, shows the latest update alone", async ($, on) => {
+  await startedWith($, on, { newsSeen: LATEST_NEWS, pane: true })
   const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
-  expect(drawn).toContain('Your version before: 0.1.0')
+  expect(drawn).toContain('"' + NEWS[0].version + '"')
+  expect(drawn).not.toContain('"' + NEWS[1].version + '"')
+  expect(drawn).not.toContain('Your version before')
+})
+
+test("What's new keeps the line in a later session, under the updates shown since yours, and draws none without one", async ($, on) => {
+  const { saved } = await startedWith($, on, { newsSeen: LATEST_NEWS, newsBefore: NEWS[3].version, pane: true })
+  expect(saved.newsBefore).toBe(NEWS[3].version)
+  const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
+  expect(drawn).toContain('Your version before: ' + NEWS[3].version)
   const shown = NEWS.filter((n) => drawn.includes('"' + n.version + '"'))
   expect(shown.length).toBeGreaterThan(1)
   expect(drawn.indexOf('Your version before')).toBeGreaterThan(drawn.indexOf('"' + shown.at(-1).version + '"'))
@@ -1246,6 +1279,9 @@ test('the box orders its mons by level, Pokédex number, friendship, or newest c
   const view = await mount($, 'box', 'Box')
   const cells = async () => nodesOf(await view.drawn()).filter((n) => n.type === 'Svg').map((n) => propsOf(n).alt)
   expect(await cells()).toEqual(['Dratini', 'Haunter', 'Abra', 'Pidgey'])
+  // Each row of choices says what it chooses
+  const drawn = JSON.stringify(await view.drawn())
+  for (const label of ['Order:', 'Filter:', 'Type:']) expect(drawn).toContain('"' + label + '"')
   await view.press({ key: 'box-order-dex', in: 'box-order' })
   expect(await cells()).toEqual(['Pidgey', 'Abra', 'Haunter', 'Dratini'])
   await view.press({ key: 'box-order-friendship', in: 'box-order' })

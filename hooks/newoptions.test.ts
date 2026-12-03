@@ -34,6 +34,20 @@ test('a setting a level opens stands framed as new in Settings, its section mark
   expect((await buttonsIn(settings, 'settings-fold-World'))[0].label).toBe('▾ 🌍  WORLD')
 })
 
+test("a new save's Settings start with the Trainer section folded as the others are, its emblems a click away", async ($, on) => {
+  const { saved } = await startedWith($, on, { ...TRAINER, trainerLevel: 4, mon: null, stats: null })
+  expect(saved.settingsFolded).toContain('Trainer')
+  const settings = await mount($, 'settings', 'Settings', 80)
+  const emblems = async () => JSON.stringify(await settings.drawn()).includes('Trainer emblem, Lv. 4')
+  // Folded, its title keeps the level in view
+  expect((await buttonsIn(settings, 'settings-fold-Trainer'))[0].label).toMatch(/^▸ 🎓 {2}TRAINER {2}· {2}Lv\. 4, \d+ XP$/)
+  expect(await emblems()).toBe(false)
+  await settings.press({ key: 'settings-fold-Trainer', in: 'settings-fold-Trainer' })
+  expect((await buttonsIn(settings, 'settings-fold-Trainer'))[0].label).toBe('▾ 🎓  TRAINER')
+  expect(await emblems()).toBe(true)
+  expect(saved.settingsFolded).not.toContain('Trainer')
+})
+
 test("a new option another session saw loses its gold frame here too", { timeoutMs: 60000 }, async ($, on) => {
   const { saved, clock } = await startedWith($, on, { ...TRAINER, trainerLevel: 4 })
   const view = await mount($, 'pokemon', 'Pokémon', 110)

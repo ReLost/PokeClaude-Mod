@@ -31,7 +31,7 @@ test('the welcome says how to play, the difficulty, your name, the language, and
   expect(words).toContain('Welcome to the world of Pokémon! Professor Oak has three Pokémon for you.\nHow to play: Trainer')
   expect(words).toContain('/pokemon mode free or /pokemon mode cozy switches.')
   expect(words).toContain('/pokemon difficulty indigo picks it, and you can change it any time.')
-  expect(words).toContain('Your name for your Trainer Card: /pokemon name Ash. 🌐 Polski: /pokemon language pl')
+  expect(words).toContain('Your name for your Trainer Card: /pokemon name Ash. Once your partner is chosen, /pokemon look girl or boy picks your gender. 🌐 Polski: /pokemon language pl')
   expect(words).toContain('Choose your partner: /pokemon choose bulbasaur, charmander, or squirtle.')
   // How the features open is Free mode's line alone
   expect(words).not.toContain('Free mode opens the features')
@@ -171,9 +171,9 @@ test("Professor Oak tells his news in toasts once the session settles, one at a 
   // A level opening three things tells them a toast at a time
   saved.debug = true
   await run($, 'trainerlevel 3')
-  // Oak's word after it names the commands, so the level's toast doesn't
+  // Oak's words after them name the commands, so the levels' toasts don't
   expect(toasts).toContain('🎓 Trainer Lv. 2! Open now: 📦 Box, 📕 Pokédex, and 👥 Party.')
-  expect(toasts).toContain('🎓 Trainer Lv. 3! Open now: 🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, 🏟 Gyms, the gyms opening as your mons grow strong enough, and 📞 the phone, to call Professor Oak, Mom, and people you meet. Try /pokemon card, /pokemon friend, /pokemon gyms, /pokemon call.')
+  expect(toasts).toContain('🎓 Trainer Lv. 3! Open now: 🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, 🏟 Gyms, the gyms opening as your mons grow strong enough, and 📞 the phone, to call Professor Oak, Mom, and people you meet.')
   await clock.advance(1000)
   expect(toasts.filter((line) => line.startsWith(OAK))).toHaveLength(1)
   for (let k = 0; k < 8; k++) await clock.advance(15 * 1000)

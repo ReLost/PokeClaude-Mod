@@ -76,7 +76,7 @@ test('once every 50 answered turns the mon digs up an item into the bag, and nev
   const found = Object.keys(saved.bag)
   expect(Object.values(saved.bag).reduce((sum: number, n) => sum + (n as number), 0)).toBe(2)
   expect(toasts).toHaveLength(2)
-  expect(toasts[0]).toMatch(/^You found an? .+ that Abra dug up! \/pokemon bag holds it\.$/)
+  expect(toasts[0]).toMatch(/^You found an? .+ that Abra dug up! The Bag tab holds it\.$/)
   expect(found.every((item) => ['Oran Berry', 'Pecha Berry', 'Razz Berry', 'Sitrus Berry', 'Potion', 'Super Potion', 'Rare Candy'].includes(item))).toBe(true)
   expect(S.hopStart).toBe(10)
   S.cozy = true

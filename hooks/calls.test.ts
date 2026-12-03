@@ -472,7 +472,7 @@ test("Oak's word on the phone at Lv. 3 opens it from his row, the gold frame gon
   expect(saved.optionsSeen).toContain('corner:phone')
 })
 
-test("in Cozy mode the terminal's Lv. 3 toast names only the phone's command", { timeoutMs: 60000 }, async ($, on) => {
+test("in Cozy mode the terminal's Lv. 3 toast names only the phone, Professor Oak's word after it its command", { timeoutMs: 60000 }, async ($, on) => {
   const toasts = toastsOf(on)
   const saved: Record<string, any> = { mon: 'haunter', stats: structuredClone(STATS), mode: 'cozy', trainerLevel: 2, showAll: false, turnsTotal: 56 }
   const { clock } = await terminalStart($, on, saved, 0)
@@ -480,7 +480,8 @@ test("in Cozy mode the terminal's Lv. 3 toast names only the phone's command", {
   expect(saved.trainerLevel).toBe(3)
   // Toasts come one at a time
   for (let k = 0; k < 6; k++) await clock.advance(15 * 1000)
-  expect(toasts).toContain('🎓 Trainer Lv. 3! Open now: 📞 The phone, to call Professor Oak and Mom. Try /pokemon call.')
+  expect(toasts).toContain('🎓 Trainer Lv. 3! Open now: 📞 The phone, to call Professor Oak and Mom.')
+  expect(toasts).toContain('🧑‍🔬 Professor Oak: And a phone: /pokemon call oak or mom calls me or your mom.')
 })
 
 test('a call stamped ahead of now, as a clock set wrong leaves, keeps no one busy', () => {
@@ -590,7 +591,7 @@ test('a Lv. 3 passed in Cozy mode before the phone gets its Journal line once Co
   const { saved, clock } = await startedWith($, on, { trainerLevel: 3, showAll: false, cozyLevels: [3], phoneTold: true })
   await clock.advance(31000)
   expect((saved.journal ?? []).filter((e) => e.text.startsWith('Trainer Lv. 3'))).toHaveLength(1)
-  expect(saved.oakNews).toEqual(expect.arrayContaining(['unlock:card', 'unlock:friends', 'unlock:gyms']))
+  expect(saved.oakNews).toContain('cozylevels:3')
   expect(saved.oakNews).not.toContain('unlock:phone')
 })
 
@@ -611,7 +612,7 @@ test('a Lv. 3 told in Cozy mode gets no second Journal line, nor the phone again
   const { saved, clock } = await startedWith($, on, { trainerLevel: 3, showAll: false, cozyLevels: [3], cozyTold: [3], phoneTold: true })
   await clock.advance(31000)
   expect((saved.journal ?? []).some((e) => e.text.startsWith('Trainer Lv. 3'))).toBe(false)
-  expect(saved.oakNews).toEqual(expect.arrayContaining(['unlock:card', 'unlock:friends', 'unlock:gyms']))
+  expect(saved.oakNews).toContain('cozylevels:3')
   expect(saved.oakNews).not.toContain('unlock:phone')
 })
 
@@ -961,7 +962,8 @@ test('Blue stands by 🆚 among the contacts', { timeoutMs: 60000 }, async ($, o
 test("Cozy mode's help promises only what its phone has", { timeoutMs: 60000 }, async ($, on) => {
   await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'cozy' })
   const help = await run($, 'help all')
-  expect(help).toContain("or Mom (mom) for a chat about your day, each once every 6 hours")
+  expect(help).toContain('Call Professor Oak (oak) for a tip, or Mom (mom) for a chat; alone, who you can call')
+  expect(help).not.toContain('parcel')
   expect(help).not.toContain("the day's other contacts")
 })
 

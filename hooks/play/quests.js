@@ -2,6 +2,7 @@
 // any session, and all three finished rewarded.
 
 import { dropFor } from '../items.js'
+import { inTerminal } from '../surface.js'
 import { dayKey } from '../journal.js'
 import { ALL_DONE_ITEM, allDone, questsAfter, questsOf, questText, rolledQuests } from '../quests.js'
 import { S } from '../state.js'
@@ -32,7 +33,8 @@ export async function todaysQuests($, { announce = false } = {}) {
   const quests = rolledQuests(day, Math.random)
   await $.store.set('quests', quests)
   S.quests = quests
-  if (announce) smallToast($, '📜 ' + t("Today's quests: {quests}. /pokemon quests shows how far along they are.", { quests: quests.list.map(questText).join(', ') }))
+  // Told in a terminal, as the desktop's Today strip shows them already
+  if (announce && inTerminal()) smallToast($, '📜 ' + t("Today's quests: {quests}. /pokemon quests shows how far along they are.", { quests: quests.list.map(questText).join(', ') }))
   return quests
 }
 

@@ -93,10 +93,8 @@ export const PL_REPLIES = {
   '📦 Box and 📕 Pokédex': '📦 Box i 📕 Pokédex',
   '🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, 🏟 Gyms, the gyms opening as your mons grow strong enough, and 📞 the phone, to call Professor Oak, Mom, and people you meet':
     '🪪 Karta Trenera ze wstęgami i długimi celami, 💌 Znajomi, 🏟 Sale, otwierane, gdy Twoje mony nabiorą sił, i 📞 telefon do Profesora Oaka, Mamy i poznanych osób',
-  '🥚 Eggs, the first a gift': '🥚 Jajka, pierwsze w prezencie',
   '🎒 Bag: items from catches, Bugs, unlocks, and presents, and the stone Evolve button': '🎒 Plecak: przedmioty ze złapań, Bugów, odblokowań i prezentów oraz przycisk ewolucji kamieniem',
   '🎒 Bag: items from catches, Bugs, unlocks, and presents, and evolving with a stone by /pokemon evolve': '🎒 Plecak: przedmioty ze złapań, Bugów, odblokowań i prezentów oraz ewolucja kamieniem przez /pokemon evolve',
-  '🌱 Garden': '🌱 Ogród',
   '📓 Journal': '📓 Dziennik',
   '🐾 Buddies': '🐾 Buddy',
   '📜 Daily quests': '📜 Dzienne zadania',
@@ -280,12 +278,13 @@ export const PL_REPLIES = {
     'Przywrócono {backup}. Poprzedni save jest w {savedTo}, więc /pokemon restore {savedTo} go przywróci. Inne otwarte sesje wczytają go w kilka sekund.',
 
   // Settings as text
-  'Settings, /pokemon <option> to change one:': 'Ustawienia, /pokemon <option> zmienia jedno:',
+  'Settings, /pokemon <option> to change one:': 'Ustawienia, /pokemon <opcja> zmienia jedno:',
 
   // The Trainer Card and the favorite
   '{name} is your favorite.': '{name} to Twój ulubieniec.',
   'No favorite picked, so your Trainer Card shows your highest level mon.': 'Nie wybrano ulubieńca, więc Karta Trenera pokazuje Twojego mona o najwyższym poziomie.',
   ' /pokemon favorite <mon> picks one.': ' /pokemon favorite <mon> go wybiera.',
+  '{name} is the partner your Trainer Card shows now.': '{name} to teraz partner na Twojej Karcie Trenera.',
   '{name} is your favorite now. /pokemon card shows it on your Trainer Card.': '{name} to teraz Twój ulubieniec. /pokemon card pokaże go na Karcie Trenera.',
   'No home folder to save the Trainer Card in.': 'Brak folderu domowego na Kartę Trenera.',
   'Saved your simple Trainer Card to {path}. Ask Claude to publish it as an Artifact to share it.':
@@ -301,7 +300,7 @@ export const PL_REPLIES = {
   'Pick a theme of {themes}, like /pokemon card theme blue.': 'Wybierz motyw: {themes}, np. /pokemon card theme blue.',
   'Your Trainer Card is framed in {color} now.': 'Twoja Karta Trenera ma teraz ramkę w kolorze: {color}.',
   "Couldn't open {dir}": 'Nie udało się otworzyć {dir}',
-  'Opened your Trainer Card.': 'Otwarto Twoją Kartę Trenera.',
+  'Opened your Trainer Card, saved at {path}.': 'Otwarto Twoją Kartę Trenera, zapisaną w {path}.',
   "Saved your Trainer Card to {path}, but couldn't open it.": 'Zapisano Twoją Kartę Trenera w {path}, ale nie udało się jej otworzyć.',
 
   // Trades
@@ -399,6 +398,7 @@ export const PL_REPLIES = {
   '{name} wakes up.': '{name} się budzi.',
   "{name} can't sleep while Claude is working.": '{name} nie może spać, gdy Claude pracuje.',
   '{name} curls up and falls asleep. Its meters drain slower until Claude starts working.': '{name} zwija się w kłębek i zasypia. Jego wskaźniki spadają wolniej, dopóki Claude nie zacznie pracować.',
+  " It's still fainted, so 🏥 Center in the Party tab takes it to a Pokémon Center.": ' Wciąż jest zemdlały, więc 🏥 Centrum w zakładce Drużyna zabierze go do Centrum Pokémon.',
   " It's still fainted, so /pokemon revive takes it to a Pokémon Center.": ' Wciąż jest zemdlały, więc /pokemon revive zabierze go do Centrum Pokémon.',
   'Needs are on. Keep {name} fed and happy.': 'Potrzeby włączone. Dbaj, by {name} był najedzony i szczęśliwy.',
   "Needs are off. {name} won't get hungry or lonely.": 'Potrzeby wyłączone. {name} nie zgłodnieje ani nie poczuje się samotny.',
@@ -469,6 +469,7 @@ export const PL_REPLIES = {
   'Bugs are off. A failed command calls no Bug.': 'Bugi wyłączone. Nieudane polecenie nie przywoła Buga.',
   "A button offers a stone's or a trade's evolution from Lv. 30, or 40 for a family's third form.":
     'Przycisk oferuje ewolucję kamieniem albo wymianą od Lv. 30, albo od 40 dla trzeciej formy rodziny.',
+  "No button offers a stone's or a trade's evolution. The Bag still does.": 'Żaden przycisk nie oferuje ewolucji kamieniem ani wymianą. Nadal robi to Plecak.',
   "No button offers a stone's or a trade's evolution. /pokemon evolve and the Bag still do.": 'Żaden przycisk nie oferuje ewolucji kamieniem ani wymianą. Nadal robią to /pokemon evolve i Plecak.',
   '{name} waits for /pokemon evolve when it reaches its evolution level.': '{name} czeka na /pokemon evolve, gdy osiągnie poziom ewolucji.',
   '{name} evolves on its own once idle at its evolution level.': '{name} ewoluuje sam, gdy na poziomie ewolucji nic nie robi.',
@@ -484,13 +485,19 @@ export const PL_REPLIES = {
   'Auto catch is off: throw a ball with Catch, or /pokemon catch.': 'Automatyczne łapanie wyłączone: rzuć Pokéball przyciskiem „Złap” albo przez /pokemon catch.',
   'Auto hatch is on: a ready Egg hatches by itself.': 'Automatyczne wykluwanie włączone: gotowe jajko wykluwa się samo.',
   'Auto hatch is off: press Hatch, or /pokemon hatch, once the Egg is ready.': 'Automatyczne wykluwanie wyłączone: naciśnij „🥚 Wykluj!” albo wpisz /pokemon hatch, gdy jajko będzie gotowe.',
+  "Auto garden is off: plant and pick in the desktop app's Garden tab; /pokemon autogarden turns it back on.": 'Automatyczny ogród wyłączony: sadź i zbieraj w zakładce Ogród w aplikacji desktopowej; /pokemon autogarden włącza go z powrotem.',
+  'Auto catch is off: /pokemon catch throws a ball.': 'Automatyczne łapanie wyłączone: /pokemon catch rzuca Pokéball.',
+  'Auto hatch is off: /pokemon hatch hatches the Egg once it is ready.': 'Automatyczne wykluwanie wyłączone: /pokemon hatch wykluwa jajko, gdy jest gotowe.',
+  'Auto open is off: /pokemon open opens a present.': 'Automatyczne otwieranie wyłączone: /pokemon open otwiera prezent.',
   'Auto open is on: a present opens as soon as it comes.': 'Automatyczne otwieranie włączone: prezent otwiera się, gdy tylko przyjdzie.',
   'Auto open is off: press Open, or /pokemon open.': 'Automatyczne otwieranie wyłączone: naciśnij „🎁 Otwórz!” albo wpisz /pokemon open.',
   "Auto feed is on: a hungry mon eats a berry by itself, up to half its food. The rest, and the garden's berries, are yours to give.":
     'Automatyczne karmienie włączone: głodny mon sam zjada jagodę, do połowy jedzenia. Resztę i jagody z ogrodu dajesz Ty.',
+  "Auto feed is off: the berry button beside a hungry mon's food meter feeds it.": 'Automatyczne karmienie wyłączone: głodnego mona karmi przycisk z jagodą przy jego pasku jedzenia.',
   'Auto feed is off: /pokemon feed feeds it.': 'Automatyczne karmienie wyłączone: karmi go /pokemon feed.',
   'Auto pet is on: a lonely mon gets petted for you, up to half its happiness. The rest is yours to give.':
     'Automatyczne głaskanie włączone: samotny mon jest głaskany za Ciebie, do połowy radości. Resztę dajesz Ty.',
+  "Auto pet is off: a click on a lonely mon, or the 💗 button beside its meter, pets it.": 'Automatyczne głaskanie wyłączone: samotnego mona pogłaszcze kliknięcie w niego albo przycisk 💗 przy jego pasku.',
   'Auto pet is off: /pokemon pet pets it.': 'Automatyczne głaskanie wyłączone: głaszcze go /pokemon pet.',
   'Auto feed is on: a hungry mon eats a berry by itself, up to a berry short of full. That last berry is yours to give.':
     'Automatyczne karmienie włączone: głodny mon sam zjada jagody, do jednej jagody przed pełnym. Tę ostatnią jagodę dajesz Ty.',
@@ -499,7 +506,9 @@ export const PL_REPLIES = {
   'In Trainer mode every feature opens with your Trainer level. /pokemon trainer shows which.': 'W trybie Trainer każda funkcja otwiera się wraz z poziomem trenera. /pokemon trainer pokazuje, co i kiedy.',
   'Pick on or off, like /pokemon showall on.': 'Wybierz on albo off, np. /pokemon showall on.',
   'Every feature is open, whatever your Trainer level.': 'Wszystko jest otwarte, niezależnie od poziomu trenera.',
+  "Features open with your Trainer level again. Settings' Trainer section shows which.": 'Funkcje znów otwierają się wraz z poziomem trenera. Sekcja Trener w Ustawieniach pokazuje, co i kiedy.',
   'Features open with your Trainer level again. /pokemon trainer shows which.': 'Funkcje znów otwierają się wraz z poziomem trenera. /pokemon trainer pokazuje, co i kiedy.',
+  "Quests are on. The Today strip's ▾ shows today's.": 'Zadania włączone. Dzisiejsze pokazuje ▾ na pasku Dziś.',
   "Quests are on. /pokemon quests shows today's.": 'Zadania włączone. /pokemon quests pokazuje dzisiejsze.',
   'Quests are off.': 'Zadania wyłączone.',
   'Quests are off. /pokemon quests on turns them back on.': 'Zadania wyłączone. /pokemon quests on włącza je z powrotem.',
@@ -537,6 +546,8 @@ export const PL_REPLIES = {
   "Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and no items, Eggs, presents, quests, gyms, garden, trades, routes, errands, story, research tasks, Journal, Professor Oak's Lab, or your room. /pokemon mode trainer brings them back as they were.":
     'Tryb Cozy włączony: dowolny mon, dzikie mony do złapania, które nigdy nie oddają ciosów, bez mdlenia i bez przedmiotów, jajek, prezentów, zadań, Sal, ogrodu, wymian, tras, zleceń, fabuły, zadań badawczych, Dziennika, Laboratorium Prof. Oaka i Twojego pokoju. /pokemon mode trainer przywraca je takie, jakie były.',
   'Trainer mode is on: you show only the mons in your box.': 'Tryb Trainer włączony: pokazujesz tylko mony z Twojego Boxa.',
+  'Free mode is on: you can show any mon from the Pokédex, as a guest until you catch one. Features open with your Trainer level, or all at once with Open everything at once in Settings.':
+    'Tryb Free włączony: możesz wystawić dowolnego mona z Pokédexu, jako gościa, dopóki go nie złapiesz. Funkcje otwierają się wraz z poziomem trenera albo wszystkie naraz przez „Otwórz wszystko od razu” w Ustawieniach.',
   'Free mode is on: you can show any mon, as a guest until you catch one, and fetch more with /pokemon new. Features open with your Trainer level, or all at once with /pokemon showall on.':
     'Tryb Free włączony: możesz wystawić dowolnego mona, jako gościa, dopóki go nie złapiesz, i pobrać kolejne przez /pokemon new. Funkcje otwierają się wraz z poziomem trenera albo wszystkie naraz przez /pokemon showall on.',
   "Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, the garden, trades, the routes, errands, the story, the research tasks, the Journal, Professor Oak's Lab, and your room set aside until another mode.":
@@ -587,13 +598,17 @@ export const PL_REPLIES = {
   'Your trainer is a girl now.': 'Twój trener jest teraz dziewczyną.',
   'Today:': 'Dziś:',
   'Nothing on today yet. Wild mons, errands, and quests come as you work.': 'Dziś jeszcze nic się nie dzieje. Dzikie mony, zlecenia i zadania przychodzą, gdy pracujesz.',
+  'Nothing on today yet. Wild mons come as you work.': 'Dziś jeszcze nic się nie dzieje. Dzikie mony przychodzą, gdy pracujesz.',
   '/pokemon news all lists every update.': '/pokemon news all wypisuje wszystkie aktualizacje.',
   'PokéClaude Mod {version}: {first} /pokemon news for more.': 'PokéClaude Mod {version}: {first} Więcej: /pokemon news.',
-  'Getting started, /pokemon <option>:': 'Na początek, /pokemon <option>:',
+  "PokéClaude Mod {version}: {first} What's new has more.": 'PokéClaude Mod {version}: {first} Więcej w zakładce Co nowego.',
+  'Getting started, /pokemon <option>:': 'Na początek, /pokemon <opcja>:',
   '/pokemon help all lists every option.': '/pokemon help all wypisuje wszystkie opcje.',
   ' (desktop)': ' (desktop)',
   ' (set aside in Cozy mode)': ' (odłożone w trybie Cozy)',
   'Try {commands}.': 'Spróbuj: {commands}.',
+  'Usage: /pokemon {usage}. {does}.': 'Użycie: /pokemon {usage}. {does}.',
+  '{option} is {value} already.': 'Już ustawione: {option} {value}.',
   "Professor Oak's notes, newest first:": 'Notatki Profesora Oaka, od najnowszych:',
   '{slot} was written over since you listed it, and now holds {backup}. /pokemon restore {slot} confirm brings that one back.':
     '{slot} został nadpisany od czasu wypisania i teraz zawiera {backup}. /pokemon restore {slot} confirm przywraca właśnie ten backup.',

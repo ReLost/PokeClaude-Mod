@@ -206,7 +206,8 @@ function markDaily(pick, dex, now) {
 
 // How long Claude thinks without a break for Abra to come, and Abra once a day at most, as
 // abraDay keeps the day it came; with extended thinking a minute passes on most turns, so a
-// minute alone had it come instead of nearly every other special mon
+// minute alone had it come instead of nearly every other special mon; Porygon too once a day at
+// most, as porygonDay keeps the day it came, however many new tools a day brings
 // A main-loop call, read for the reasons a mon comes: the first use of an MCP tool or a
 // skill, as the store keeps the ones seen
 export const LONG_THOUGHT_MS = 3 * 60 * 1000
@@ -234,7 +235,7 @@ async function specialFor($, now) {
     mewAt: Number(await $.store.get('mewAt')) || MEW_TURNS,
     dex: dex && typeof dex === 'object' ? dex : {},
     snorlaxCame: S.snorlaxCame,
-    newTool: S.newToolDue,
+    newTool: S.newToolDue && (await $.store.get('porygonDay')) !== dayKey(S.nowMs),
     longThought: S.longThoughtDue && (await $.store.get('abraDay')) !== dayKey(S.nowMs),
     clean: S.tick - S.cleanSince >= CLEAN_MS / TICK_MS,
     dratiniCame: S.dratiniCame,
@@ -307,7 +308,10 @@ async function spawnSpecial($, pick, visit) {
   S.wild = { ...newWild(metPick(pick), Math.floor(Math.random() * 0x7fffffff)), ...visit, ...(pick.asleep ? { asleep: true } : {}), story }
   if (pick.mon === 'snorlax') S.snorlaxCame = true
   if (pick.mon === 'dratini') S.dratiniCame = true
-  if (pick.mon === 'porygon') S.newToolDue = false
+  if (pick.mon === 'porygon') {
+    S.newToolDue = false
+    await onceADay($, 'porygonDay')
+  }
   if (pick.mon === 'abra') {
     S.longThoughtDue = false
     await onceADay($, 'abraDay')

@@ -237,7 +237,7 @@ nothing: what one mode sets aside waits for you in the others.
 
 ### The Ranch
 
-- 🏡 From 20 species caught, the Box's 🏡 Ranch opens: a meadow of your own where your box's mons live a few at a time.
+- 🏡 On the desktop app, from 20 species caught, the Box's 🏡 Ranch opens: a meadow of your own where your box's mons live a few at a time.
 - 🍓 They wander, nap, eat the berries that drop, and sleep together by the barn at night.
 - 💕 Time there, berries, and pets make them fonder of you; the grass turns up items, and two fond of you may find an Egg.
 - 📈 It levels up as you look after it, each level bringing something new to its meadow.
@@ -292,7 +292,7 @@ nothing: what one mode sets aside waits for you in the others.
 
 ### Autopilot
 
-- 🤖 Auto catch, hatch, open, feed, and pet do the chores for you, each switched on its own in Settings.
+- 🤖 Auto catch, hatch, open, feed, pet, evolve, and garden do the chores for you, each switched on its own in Settings' Auto section.
 - 🫐 Feeding and petting stop at half, so the rest of caring for your mon stays yours.
 
 ### In Polish
@@ -367,6 +367,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `event` | The event on now, or the next one |
 | `birthday <month-day>` | Save your birthday for a party and a present |
 | `quests` | Today's three quests |
+| `quests on`, `quests off` | Turn the daily quests on or off |
 | `pick <what>` | Take what someone you helped gives, or trade with a Trader |
 
 ### Your story
@@ -383,7 +384,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `name <name>` | Your name, for your Trainer Card and friend codes |
 | `year` | Your year so far, in review |
 | `trainer` | Your Trainer level, and what each level opens |
-| `look` | Make your trainer and keep looks as presets |
+| `look [roll\|boy\|girl]` | Make your trainer on the desktop, keeping looks as presets; in the terminal roll a new look, or pick boy or girl |
 | `news`, `news all` | What the latest update added, or every update |
 | `backup`, `restore [backup]`, `check` | Back up the save, bring a backup back, or look the save over |
 
@@ -416,7 +417,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 
 - 🔄 Installed from a marketplace, the mod looks once a day for a newer version, and Professor Oak tells you of it with a button that installs it.
 - ⬇️ `/pokemon update` installs one right away, and `/reload-plugins` brings it in at once.
-- 📰 The What's new tab shows what each update added, a gold line marking the version you had before.
+- 📰 The What's new tab shows what the updates since your last version added, a gold line naming that version under them, and 📜 Show every update lists the rest.
 - ⚙️ Claude Code can also update the mod by itself: `/plugin`, Marketplaces, the mod's marketplace, Enable auto-update.
 
 ## Requirements

@@ -17,6 +17,7 @@ const UNREADABLE = 'Nieczytelne wpisy w Boxie, odłożone na bok ({n}): {names}.
 const LOOKING_FOR_YOU = (when) => '{side} szuka Cię, ' + when
 
 export const PL_REST = {
+  '🎓 Trainer Lv. {level}!': '🎓 Poziom trenera {level}!',
   '🎓 Trainer Lv. {level}! Open now: {opens}.': '🎓 Poziom trenera {level}! Odblokowane: {opens}.',
   '🎓 Trainer Lv. {level}! New for you: {rewards}.': '🎓 Poziom trenera {level}! Nowe dla Ciebie: {rewards}.',
   '🔒 The {color} theme comes at Trainer Lv. {level}.': (v) => '🔒 Motyw „' + v.color + '” przyjdzie z poziomem trenera ' + v.level + '.',
@@ -149,7 +150,7 @@ export const PL_REST = {
   "Nice to meet you, {name}! …Wait, {name}? That is my grandson's name! Or… what was his name again? Never mind, nice to meet you!":
     'Miło Cię poznać, {name}! …Chwila, {name}? Tak ma na imię mój wnuk! Albo… jak on miał na imię? Mniejsza z tym, miło Cię poznać!',
   'Pika pika! Someone wants to come along.': 'Pika pika! Ktoś chce iść z Tobą.',
-  'The three are gone: you overslept them. Professor Oak is thinking.': 'Trzy startery już poszły: zaspałeś je. Profesor Oak się zastanawia.',
+  'The three are gone: you overslept them. Professor Oak is thinking.': { boy: 'Trzech starterów już nie ma: zaspałeś. Profesor Oak się zastanawia.', girl: 'Trzech starterów już nie ma: zaspałaś. Profesor Oak się zastanawia.' },
   'Choose your partner: /pokemon choose {starters}.': 'Wybierz partnera: /pokemon choose {starters}.',
   'Choose your partner: /pokemon choose {starters}, or any mon, like /pokemon choose eevee.': 'Wybierz partnera: /pokemon choose {starters} albo dowolnego mona, np. /pokemon choose eevee.',
   '📖 OR ANY MON': '📖 ALBO DOWOLNY MON',
@@ -173,6 +174,11 @@ export const PL_REST = {
   '{name} is fed and petted for you, up to a berry and a pet short of full. The last berry and pet are yours: /pokemon feed and /pokemon pet top it off.':
     '{name} jest karmiony i głaskany za Ciebie, do jednej jagody i jednego pogłaskania przed pełnym. Ostatnią jagodę i ostatnie pogłaskanie dajesz Ty przez /pokemon feed i /pokemon pet.',
   '{name} is your partner! Raise it, and catch more to show them too.': '{name} jest Twoim partnerem! Wychowuj go i łap kolejne mony, żeby też je pokazywać.',
+  '{name} is your partner! Raise it, and catch more for your box. Show, in the Pokédex, puts any mon you have seen on show as a guest.':
+    {
+      boy: '{name} jest Twoim partnerem! Wychowuj go i łap kolejne mony do Boxa. „Wystaw” w Pokédexie wystawia jako gościa dowolnego mona, którego już widziałeś.',
+      girl: '{name} jest Twoim partnerem! Wychowuj go i łap kolejne mony do Boxa. „Wystaw” w Pokédexie wystawia jako gościa dowolnego mona, którego już widziałaś.',
+    },
   '{name} is your partner! Raise it, and catch more for your box. /pokemon <mon> shows any mon as a guest.':
     '{name} jest Twoim partnerem! Wychowuj go i łap kolejne mony do Boxa. /pokemon <mon> wystawia dowolnego mona jako gościa.',
 
@@ -458,6 +464,7 @@ export const PL_REST = {
   'Pallet Town is gentle, Indigo League a challenge: /pokemon difficulty indigo picks it, and you can change it any time.':
     'Pallet Town to łagodny poziom, Indigo League to wyzwanie: /pokemon difficulty indigo go wybiera, a zmienisz go w każdej chwili.',
   'Your name for your Trainer Card: /pokemon name Ash.': 'Twoje imię na Kartę Trenera: /pokemon name Ash.',
+  'Once your partner is chosen, /pokemon look girl or boy picks your gender.': 'Gdy wybierzesz partnera, /pokemon look girl albo boy ustawi Twoją płeć.',
   // The rest
   '{name} came in a trade from {from}': '{name} przybył z wymiany od {from}',
   'The ghost': 'Duch',

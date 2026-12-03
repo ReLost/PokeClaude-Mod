@@ -39,7 +39,7 @@ export const PL_OAK = {
     'Twój streak liczy dni pracy. Weekend bez pracy nigdy go nie przerywa, więc odpoczywaj spokojnie, a sobota czy niedziela, w którą jednak usiądziesz do pracy, też się liczy.',
   // The legendary mons: Oak's word of the one ahead, and the Legend Radar
   "A Legend Radar, for the legend you met! It marks where the legendary mons live on the map, lists each in the Pokédex with when and where it may come, and the Today strip tells when one is near.":
-    "Radar legend za spotkaną legendę! Zaznacza na mapie, gdzie mieszkają legendarne mony, wypisuje każdego w Pokédexie z tym, kiedy i gdzie może przyjść, a pasek Today mówi, gdy któryś jest w pobliżu.",
+    "Radar legend za spotkaną legendę! Zaznacza na mapie, gdzie mieszkają legendarne mony, wypisuje każdego w Pokédexie z tym, kiedy i gdzie może przyjść, a pasek Dziś mówi, gdy któryś jest w pobliżu.",
   "A Legend Radar, for the legend you met! /pokemon dex lists each legendary mon with when and where it may come, and /pokemon today tells when one is near.":
     "Radar legend za spotkaną legendę! /pokemon dex wypisuje każdego legendarnego mona z tym, kiedy i gdzie może przyjść, a /pokemon today mówi, gdy któryś jest w pobliżu.",
   "Tomorrow the journey comes to {place}. They say something legendary lives there…":
@@ -47,7 +47,7 @@ export const PL_OAK = {
   "with the first legendary mon you meet":
     "z pierwszym spotkanym legendarnym monem",
   "Shows where the legendary mons live and when they may come: on the map, in the Pokédex, and in the Today strip":
-    "Pokazuje, gdzie mieszkają legendarne mony i kiedy mogą przyjść: na mapie, w Pokédexie i w pasku Today",
+    "Pokazuje, gdzie mieszkają legendarne mony i kiedy mogą przyjść: na mapie, w Pokédexie i na pasku Dziś",
   'Tomorrow the journey comes to {place}, where {mon} was seen. Keep working there, and it may come!':
     'Jutro podróż dotrze do miejsca {place}, gdzie mieszka {mon}. Pracuj tam, a może się pojawić!',
   // Oak offering the first buddy
@@ -82,6 +82,8 @@ export const PL_OAK = {
   'Your Bag is open! Items come from catches, Bugs, and presents, and key items come as you go.':
     'Twój Plecak jest otwarty! Przedmioty przynoszą złapania, Bugi i prezenty, a przedmioty kluczowe przychodzą z czasem.',
   'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much. And now and then I will borrow a mon of your Box for a day of study, sending it back with a gift.': 'Ogród dla Ciebie! Sadź jagody, Twoja praca je podlewa, a dojrzała jagoda syci dwa razy bardziej. A od czasu do czasu pożyczę mona z Twojego Boxa na dzień badań i odeślę go z prezentem.',
+  'A Garden for you! Your work waters its berries, auto garden plants and picks them, and a ripe berry fills twice as much; /pokemon garden shows it. And now and then I will borrow a mon of your Box for a day of study, sending it back with a gift.':
+    'Ogród dla Ciebie! Twoja praca podlewa jagody, automatyczny ogród je sadzi i zbiera, a dojrzała jagoda syci dwa razy bardziej; /pokemon garden go pokazuje. A od czasu do czasu pożyczę mona z Twojego Boxa na dzień badań i odeślę go z prezentem.',
   'Your Journal is open! It has written down your days with your mons from the start, and sums each one up.': 'Twój Dziennik jest otwarty! Od początku zapisuje Twoje dni z monami i podsumowuje każdy z nich.',
   'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. Buddy, on its card in the Box, picks one.':
     'Buddy! Mon na Lv. 30 lub wyższym może chodzić obok Twojego i bawić się z nim. Wybierasz go przyciskiem Buddy na jego karcie w Boxie.',
@@ -98,7 +100,7 @@ export const PL_OAK = {
     boy: 'Szybka Podróż otwarta! Raz dziennie /pokemon travel zabierze Cię do każdego miejsca, w którym przepracowałeś dzień, po jego dzikie Pokémony i tych, którzy tam czekają; /pokemon map je wypisuje.',
     girl: 'Szybka Podróż otwarta! Raz dziennie /pokemon travel zabierze Cię do każdego miejsca, w którym przepracowałaś dzień, po jego dzikie Pokémony i tych, którzy tam czekają; /pokemon map je wypisuje.',
   },
-  "Daily quests! Three small goals a day, in the Today line's ▾ and the Box.": 'Dzienne zadania! Trzy małe cele dziennie, pod ▾ w linii Dziś i w Boxie.',
+  "Daily quests! Three small goals a day, in the Today strip's ▾.": 'Dzienne zadania! Trzy małe cele dziennie, pod ▾ na pasku Dziś.',
   'Challenge is yours now! The leaders you beat take rematches, once a day each, and the Battle Tower waits for a streak: both in the Gyms tab. And Nuzlocke waits in Settings, where a mon that faints is lost for good.':
     'Wyzwanie należy teraz do Ciebie! Pokonani Liderzy przyjmą rewanż, raz dziennie każdy, a Battle Tower czeka na Twoją serię: jedno i drugie w zakładce Sale. A w Ustawieniach czeka Nuzlocke, w którym mon, który zemdleje, przepada na dobre.',
   '🏟 Open the Gyms': '🏟 Otwórz Sale',
@@ -128,16 +130,27 @@ export const PL_OAK = {
     'A Twój Pokédex jest otwarty: /pokemon dex liczy każdy widziany i złapany gatunek, a za monem dnia warto się rozglądać.',
   'Trainer Lv. 3! Your Trainer Card is ready: your records, your ribbons, and your next goals.': 'Poziom trenera 3! Twoja Karta Trenera jest gotowa: Twoje rekordy, wstęgi i kolejne cele.',
   'Friends are open too: swap codes with other trainers, and their partners drop by with a gift now and then.':
-    'Znajomi też są otwarci: wymieniaj się kodami z innymi trenerami, a ich partnerzy od czasu do czasu wpadną z prezentem.',
+    'Otwiera się też zakładka Znajomi: wymieniaj się kodami z innymi trenerami, a ich partnerzy od czasu do czasu wpadną z prezentem.',
+  'Trainer Lv. 3! Your Trainer Card is ready: /pokemon card shows your records, your ribbons, and your next goals.':
+    'Poziom trenera 3! Twoja Karta Trenera jest gotowa: /pokemon card pokazuje Twoje rekordy, wstęgi i kolejne cele.',
+  'Friends are open too: /pokemon friend swaps codes with other trainers, and their partners drop by with a gift now and then.':
+    'Otwiera się też zakładka Znajomi: przez /pokemon friend wymieniasz się kodami z innymi trenerami, a ich partnerzy od czasu do czasu wpadną z prezentem.',
+  'Welcome back! What your Trainer level opened while you were in Cozy mode is yours now: {opens}.':
+    'Witaj z powrotem! To, co Twój poziom trenera otworzył w trybie Cozy, jest teraz Twoje: {opens}.',
   'And the Gyms: each opens once a mon of yours is strong enough, and the Gyms tab tells who to bring.': 'I Sale: każda otwiera się, gdy któryś z Twoich monów jest dość silny, a zakładka Sale podpowiada, kogo zabrać.',
   'And the Gyms: each opens once a mon of yours is strong enough, and /pokemon gyms tells who to bring.': 'I Sale: każda otwiera się, gdy któryś z Twoich monów jest dość silny, a /pokemon gyms podpowiada, kogo zabrać.',
 
   // What was won along the way: a story beat's reward, a badge, and the Hall of Fame
   'the {item}': '{item}',
   // The first focus, told once
-  'Focus! Nothing wild will come while it lasts, and your rival and Team Rocket keep their distance; only the big news still toasts. The pane goes quiet too: its buttons shrink to icons, the Today strip comes down to Today alone, and the minutes left stand over the 🎧. It ends by itself, or with focus off.': 'Skupienie! Dopóki trwa, nie przyjdzie nic dzikiego, a Twój rywal i Zespół R trzymają się z daleka; powiadamiają tylko ważne rzeczy. Panel też cichnie: przyciski kurczą się do ikon, pasek Dziś zostaje sam, a nad 🎧 widać pozostałe minuty. Skupienie kończy się samo albo przez focus off.',
+  'Focus! Nothing wild will come while it lasts, and your rival and Team Rocket keep their distance; only the big news still toasts. The pane goes quiet too: its buttons shrink to icons, the Today strip comes down to Today alone, and the minutes left stand over the 🎧. It ends by itself, or with focus off.': 'Skupienie! Dopóki trwa, nie przyjdzie nic dzikiego, a Twój rywal i Zespół R trzymają się z daleka; powiadomienia dostaniesz już tylko o ważnych wieściach. Panel też cichnie: przyciski kurczą się do ikon, pasek Dziś zostaje sam, a nad 🎧 widać pozostałe minuty. Skupienie kończy się samo albo przez focus off.',
+  'Focus! Nothing wild will come while it lasts, and your rival and Team Rocket keep their distance; only the big news still toasts. It ends by itself, or with /pokemon focus off.':
+    'Skupienie! Dopóki trwa, nie przyjdzie nic dzikiego, a Twój rywal i Zespół R trzymają się z daleka; powiadomienia dostaniesz już tylko o ważnych wieściach. Skupienie kończy się samo albo przez /pokemon focus off.',
+  'Focus! Nothing wild will come while it lasts; only the big news still toasts. It ends by itself, or with /pokemon focus off.':
+    'Skupienie! Dopóki trwa, nie przyjdzie nic dzikiego; powiadomienia dostaniesz już tylko o ważnych wieściach. Skupienie kończy się samo albo przez /pokemon focus off.',
   // Who's that Pokémon? once a week
   "Who's that Pokémon? Look at this shadow!": 'Co to za Pokémon? Spójrz na ten cień!',
+  "Who's that Pokémon? A hint: it's {types} type.": 'Co to za Pokémon? Podpowiedź: to typ {types}.',
   'Pick its name below.': 'Wybierz jego imię poniżej.',
   '/pokemon guess <name> answers: {names}.': 'Odpowiedz przez /pokemon guess <imię>: {names}.',
   "Correct! It's {mon}! Here, a berry for a sharp eye.": 'Brawo! To {mon}! Proszę, jagoda za bystre oko.',
@@ -244,6 +257,8 @@ export const PL_OAK = {
   'Wild mons turn up while Claude works: catch one, and Lv. 2 opens at once. Trainer XP takes you on from there.': 'Dzikie mony pojawiają się, gdy Claude pracuje: złap jednego, a Lv. 2 otworzy się od razu. Dalej poprowadzi Cię XP trenera.',
   'Trainer XP comes from the turns Claude answers, catches, levels, evolutions, Eggs hatched, pets and feeds, badges, and the story.':
     'XP trenera dają tury, na które odpowiada Claude, złapania, poziomy, ewolucje, wyklute jajka, głaskanie i karmienie, odznaki i fabuła.',
+  'Trainer XP comes from the turns Claude answers, catches, levels, evolutions, and pets and feeds.':
+    'XP trenera dają tury, na które odpowiada Claude, złapania, poziomy, ewolucje oraz głaskanie i karmienie.',
 
   // What a happening means, told the first time it comes
   "Your journey begins! While Claude works, your mon grows and wild mons turn up: catch one, and Lv. 2 opens at once. Each Trainer level opens something new, and I'll tell you of each as it comes.":
@@ -255,11 +270,11 @@ export const PL_OAK = {
   "It's all yours! While Claude works, your mon grows and wild mons turn up. Any mon can go on show, as a guest until you catch one, and the features open with your Trainer level, or all at once with /pokemon showall on.":
     'Wszystko w Twoich rękach! Gdy Claude pracuje, Twój mon rośnie, a dzikie mony się pojawiają. Wystawić możesz dowolnego mona, jako gościa, dopóki go nie złapiesz, a funkcje otwierają się wraz z poziomem trenera albo wszystkie naraz przez /pokemon showall on.',
   "A subagent! As Claude starts one, a mon of your party comes to help: its Poké Ball drops in at the left of the strip, and once the pane has room, the mon steps out of it to work beside yours. On a narrow pane it waits in its ball. The Party tab picks who comes.":
-    'Subagent! Gdy Claude go uruchamia, na pomoc przychodzi mon z Twojej drużyny: jego Poké Ball spada po lewej stronie paska, a gdy w panelu jest miejsce, mon z niego wychodzi i pracuje obok Twojego. Na wąskim panelu czeka w swoim Poké Ballu. Zakładka Drużyna wybiera, kto przychodzi.',
+    'Subagent! Gdy Claude go uruchamia, na pomoc przychodzi mon z Twojej drużyny: jego Pokéball spada po lewej stronie paska, a gdy w panelu jest miejsce, mon z niego wychodzi i pracuje obok Twojego. Na wąskim panelu czeka w swoim Pokéballu. Zakładka Drużyna wybiera, kto przychodzi.',
   'A subagent! As Claude starts one, a mon of your party comes to help: its Poké Ball drops in at the left of the strip, and once the pane has room, the mon steps out of it to work beside yours. On a narrow pane it waits in its ball.':
-    'Subagent! Gdy Claude go uruchamia, na pomoc przychodzi mon z Twojej drużyny: jego Poké Ball spada po lewej stronie paska, a gdy w panelu jest miejsce, mon z niego wychodzi i pracuje obok Twojego. Na wąskim panelu czeka w swoim Poké Ballu.',
+    'Subagent! Gdy Claude go uruchamia, na pomoc przychodzi mon z Twojej drużyny: jego Pokéball spada po lewej stronie paska, a gdy w panelu jest miejsce, mon z niego wychodzi i pracuje obok Twojego. Na wąskim panelu czeka w swoim Pokéballu.',
   "A subagent! As Claude starts one, a mon of your party comes to help: its Poké Ball drops in at the left of the strip, and once the pane has room, the mon steps out of it to work beside yours. On a narrow pane it waits in its ball. /pokemon party picks who comes.":
-    'Subagent! Gdy Claude go uruchamia, na pomoc przychodzi mon z Twojej drużyny: jego Poké Ball spada po lewej stronie paska, a gdy w panelu jest miejsce, mon z niego wychodzi i pracuje obok Twojego. Na wąskim panelu czeka w swoim Poké Ballu. /pokemon party wybiera, kto przychodzi.',
+    'Subagent! Gdy Claude go uruchamia, na pomoc przychodzi mon z Twojej drużyny: jego Pokéball spada po lewej stronie paska, a gdy w panelu jest miejsce, mon z niego wychodzi i pracuje obok Twojego. Na wąskim panelu czeka w swoim Pokéballu. /pokemon party wybiera, kto przychodzi.',
   "Sit back and enjoy! While Claude works, your mon grows and wild mons turn up. You needn't do a thing: your mon is looked after, wild mons never hit back, and I'll speak up only when it's worth it.":
     'Rozsiądź się wygodnie! Gdy Claude pracuje, Twój mon rośnie, a dzikie mony się pojawiają. Nic nie musisz robić: Twój mon jest pod opieką, dzikie mony nigdy nie oddają ciosów, a ja odezwę się tylko wtedy, gdy będzie warto.',
   'Cozy mode! Your mon is fed and petted up to a berry and a pet short of full, it evolves on its own, and wild mons never hit back. The Journal, items, Eggs, quests, gyms, the story, and the research tasks wait for you, kept as they were.':
@@ -292,7 +307,7 @@ export const PL_OAK = {
   '🏡 Open the Ranch': '🏡 Otwórz Ranczo',
   "Your Box opened the Ranch too! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you. It grows in levels as you look after it, each bringing it something. The 🏡 by the pane's 📷 opens it, and its 📌 button shows it on the band.":
     'Razem z Boxem otworzyło się Ranczo! Na jego łące mieszka na zmianę po kilka monów z Twojego Boxa. Przy otwartej zakładce czas na Ranczu, jagody i głaskanie zbliżają je do Ciebie. Ranczo zdobywa kolejne poziomy, gdy o nie dbasz, a każdy z nich przynosi mu coś nowego. Otwiera je 🏡 obok 📷 w panelu, a jego przycisk 📌 pokazuje je na pasku.',
-  "{n} kinds caught: the Ranch is open! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you, and they may find an item or an Egg. It grows in levels as you look after it, each bringing it something. Its 📌 button shows it on the band.":
+  "{n} species caught: the Ranch is open! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you, and they may find an item or an Egg. It grows in levels as you look after it, each bringing it something. Its 📌 button shows it on the band.":
     'Masz {n} złapanych gatunków: Ranczo jest otwarte! Na jego łące mieszka na zmianę po kilka monów z Twojego Boxa. Przy otwartej zakładce czas na Ranczu, jagody i głaskanie zbliżają je do Ciebie, a mony czasem znajdą przedmiot albo jajko. Ranczo zdobywa kolejne poziomy, gdy o nie dbasz, a każdy z nich przynosi mu coś nowego. Przycisk 📌 pokazuje je na pasku.',
   'Your Ranch grew to Lv. 2! Time with its tab open, its berries, its pets, its finds, its Eggs, and each new kind living there raise its level, and each level brings it something: more mons out, things on its meadow, more finds. Its tab says what comes next.':
     'Twoje Ranczo urosło do Lv. 2! Czas na Ranczu, jagody, głaskanie, znaleziska, jajka i każdy nowy gatunek, który tam zamieszka, podnoszą jego poziom, a każdy poziom coś mu przynosi: więcej monów naraz, rzeczy na łące, więcej znalezisk. Zakładka mówi, co będzie dalej.',
@@ -300,6 +315,16 @@ export const PL_OAK = {
     'Teren Rancza zmienia się razem z Twoim Pokédexem: każdy biom rośnie, gdy łapiesz więcej jego gatunków, a nowe, śnieg, wulkan, plaża i miasto, dostają miejsce na Lv. 3, 5, 7 i 9 Rancza, gdy złapiesz kilka ich gatunków, na start wyłączone, dopóki nie włączysz ich w 🧺 Dodatkach, które przywracają też biomowi rozmiar startowy.',
   'Your Ranch grew to Lv. 2! Time with its tab open, its berries, its pets, and each new kind living there raise its level, and each level brings it something: more mons out, things on its meadow. Its tab says what comes next.':
     'Twoje Ranczo urosło do Lv. 2! Czas na Ranczu, jagody, głaskanie i każdy nowy gatunek, który tam zamieszka, podnoszą jego poziom, a każdy poziom coś mu przynosi: więcej monów naraz, rzeczy na łące. Zakładka mówi, co będzie dalej.',
+  '{n} species caught: the Ranch is open in the desktop app! Mons of your box live on its meadow a few at a time, taking turns, and grow fonder of you there.':
+    'Masz {n} złapanych gatunków: Ranczo jest otwarte w aplikacji desktopowej! Na jego łące mieszka na zmianę po kilka monów z Twojego Boxa i tam zbliżają się do Ciebie.',
+  'Your Box opened the Ranch too, in the desktop app! Mons of your box live on its meadow a few at a time, taking turns, and grow fonder of you there.':
+    'Razem z Boxem otworzyło się Ranczo, w aplikacji desktopowej! Na jego łące mieszka na zmianę po kilka monów z Twojego Boxa i tam zbliżają się do Ciebie.',
+  'Your Ranch grew to Lv. 2! Each level brings it something, and its tab in the desktop app says what comes next.':
+    'Twoje Ranczo urosło do Lv. 2! Każdy poziom coś mu przynosi, a jego zakładka w aplikacji desktopowej mówi, co będzie dalej.',
+  "The Ranch's land changes with your Pokédex: each biome grows as you catch more of its kinds, and new ones, snow, a volcano, a beach, and a city, get a place at the Ranch's Lv. 3, 5, 7, and 9 once a few of theirs are caught, off till you turn them on in the desktop app.":
+    'Teren Rancza zmienia się razem z Twoim Pokédexem: każdy biom rośnie, gdy łapiesz więcej jego gatunków, a nowe, śnieg, wulkan, plaża i miasto, dostają miejsce na Lv. 3, 5, 7 i 9 Rancza, gdy złapiesz kilka ich gatunków, na start wyłączone, dopóki nie włączysz ich w aplikacji desktopowej.',
+  'Lv. 3 already! A kind of mon that never lived on the Ranch before counts extra, so the more kinds your box holds, the faster it grows. At Lv. 5 you can keep a mon you like there for good, in the desktop app.':
+    'Już Lv. 3! Gatunek, który jeszcze nigdy nie mieszkał na Ranczu, liczy się dodatkowo, więc im więcej gatunków w Twoim Boxie, tym szybciej rośnie Ranczo. Na Lv. 5 możesz zatrzymać tam ulubionego mona na stałe, w aplikacji desktopowej.',
   "Lv. 3 already! A kind of mon that never lived on the Ranch before counts extra, so the more kinds your box holds, the faster it grows. At Lv. 5 you can keep a mon you like there for good, from its card in the Box.":
     'Już Lv. 3! Gatunek, który jeszcze nigdy nie mieszkał na Ranczu, liczy się dodatkowo, więc im więcej gatunków w Twoim Boxie, tym szybciej rośnie Ranczo. Na Lv. 5 możesz zatrzymać tam ulubionego mona na stałe, z jego karty w Boxie.',
   'Professor Oak may know more.': 'Profesor Oak może wiedzieć więcej.',

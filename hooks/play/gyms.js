@@ -229,10 +229,11 @@ async function winGym($, gym) {
   const won = { ...before, [gym.key]: { at: now, mon: S.mon, tm } }
   S.gyms = won
   await $.store.set('gyms', won)
-  await oakTells($, badgeNews(gym))
   const learned = tm ? await giveTm($, gym, S.mon) : null
   const tmWords = learned ? ' ' + t('With their TM, {learned}.', { learned }) + ' 💿' : tm ? '' : ' ' + t('Their TM waits for you until your Bag opens.')
   toast($, t('You beat Leader {leader} and earned the {badge} Badge!', { leader: gym.leader, badge: gym.badge }) + ' 🏅' + tmWords)
+  // Oak's word on what the badge brings after the win itself
+  await oakTells($, badgeNews(gym))
   callBuddy('cheer')
   note($, 'gym', t('Beat Leader {leader} with {name}: the {badge} Badge', { leader: gym.leader, name: nameOf(S.mon), badge: gym.badge }), S.mon)
   tally($, 'badges')

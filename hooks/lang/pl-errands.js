@@ -90,8 +90,8 @@ export const PL_ERRANDS = {
   '💬 {who}: “{words}”': '💬 {who}: „{words}”',
   '💬 {who}: “{words}”{task}': '💬 {who}: „{words}”{task}',
   '💬 {who}: “{words}” {after}': '💬 {who}: „{words}” {after}',
-  "Someone along the way asked you for a hand. Their task moves on as you work, and the Today line's ▾ lists it.":
-    'Ktoś po drodze poprosił Cię o pomoc. Jego zlecenie posuwa się naprzód, gdy pracujesz, a ▾ w linii Dziś je pokazuje.',
+  "Someone along the way asked you for a hand. Their task moves on as you work, and the Today strip's ▾ lists it.":
+    'Ktoś po drodze poprosił Cię o pomoc. Jego zlecenie posuwa się naprzód, gdy pracujesz, a ▾ na pasku Dziś je pokazuje.',
   'Someone along the way asked you for a hand. Their task moves on as you work, and /pokemon today lists it.':
     'Ktoś po drodze poprosił Cię o pomoc. Jego zlecenie posuwa się naprzód, gdy pracujesz, a /pokemon today je pokazuje.',
   'Met {who}': 'Spotkanie: {who}',

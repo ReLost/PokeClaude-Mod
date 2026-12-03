@@ -5,7 +5,7 @@ import { isAuto } from '../autopilot.js'
 import { isAlerted } from '../bubble.js'
 import { andList } from '../texts.js'
 import { callBuddy, canShowBuddy, COMBO_POWER, comboBuddy, helpers, helpingHand, isBuddyAsleep, isBuddyHome, joinCombo, startBuddyAttack, visitedBuddy } from '../buddy.js'
-import { TICK_MS } from '../constants.js'
+import { SHELL_TOOLS, TICK_MS } from '../constants.js'
 import { isCaught, LEGENDARY, pickWild, tierOf, WILD_BUGS, wildWith } from '../dex.js'
 import { catchCommand, foeMoves, unmaskDitto, wildName } from '../encounter.js'
 import { startLevel } from '../evolutions.js'
@@ -58,6 +58,9 @@ const wildTip = () =>
 // A terminal, with no battle buttons, names the commands as a wild mon comes to a new trainer, a
 // save the welcome started, till its Pokédex holds FIRST_CATCHES kinds caught, the partner among them
 const FIRST_CATCHES = 4
+// A move is told while the trainer is new, and after that only a battle's first, as one each half
+// minute or so would be noise
+export const tellsMove = (told) => !told || S.caughtCount < FIRST_CATCHES
 const battleHint = () => (!inTerminal() || !S.tutorial || S.caughtCount >= FIRST_CATCHES || S.wild.asleep || S.wild.ghost ? '' : ' ' + t(S.cozy ? '/pokemon catch throws a ball once it is worn out.' : '/pokemon attack helps, and /pokemon catch throws a ball once it is worn out.'))
 
 // A wild mon on stage left uncaught for its stay, or its turns, gets away: one of a shiny chain's
@@ -140,7 +143,13 @@ export function stepWildPhase($) {
     const spirit = S.wild.spirit ? spiritOf(S.wild.spirit) : null
     if (spirit) toast($, t('The ghost of {name} (Lv. {level}) blocks the way!', { name: displayName(S.wild.mon), level: S.wild.level }) + ' ' + t(spirit.about) + facing + cheer)
     else if (legend) toast($, '⚡ ' + t('A legendary {name} (Lv. {level}) appeared!', { name: displayName(S.wild.mon), level: S.wild.level }) + (S.wild.variant === 'shiny' ? ' ✨' : '') + facing + cheer + battleHint())
-    else toast($, t('A {wild} (Lv. {level}) appeared!', { wild: wildName(), level: S.wild.level }) + daily + bug + hooked + ghost + asleep + facing + cheer + yours + battleHint())
+    else {
+      // A plain wild mon, which the scene shows walking in, is a small toast; one of note a full one
+      const noted = S.wild.variant === 'shiny' || S.wild.daily || S.wild.story || S.wild.fished || S.wild.bug || S.wild.ghost || S.wild.asleep || S.wild.runaway || S.wild.place
+      const words = t('A {wild} (Lv. {level}) appeared!', { wild: wildName(), level: S.wild.level }) + daily + bug + hooked + ghost + asleep + facing + cheer + yours + battleHint()
+      if (noted) toast($, words)
+      else smallToast($, words)
+    }
     const lore = [
       S.wild.bug ? 'bug' : S.wild.fished ? 'fishing' : S.wild.story && !S.wild.place && Object.hasOwn(SPECIAL_HOW, S.wild.mon) ? specialLore(S.wild.mon) : legend ? legendLore(S.wild.key) : null,
       S.wild.variant === 'shiny' ? 'shiny' : null,
@@ -226,9 +235,9 @@ async function caughtFoe($, caught) {
   callForCaught(caught, first)
   if (caught.masterBall) spendMasterBall($).catch((err) => logOnce($, err))
   if (kept === 'back') toast($, t('Gotcha! {name} came back to you.', { name: nameOf(caught.mon) }))
-  else if (kept === 'known') toast($, t("Gotcha! {name} was caught! {name} is already in your box, so it's marked in your Pokédex.", { name }))
+  else if (kept === 'known') smallToast($, t("Gotcha! {name} was caught! {name} is already in your box, so it's marked in your Pokédex.", { name }))
   else toast($, t('Gotcha! {name} was caught! It joined your box.', { name }))
-  if (kept === 'joined') tip($, 'catch', t('Caught mons join your box, and /pokemon <name> puts one on show in place of yours.')).catch((err) => logOnce($, err))
+  if (kept === 'joined') tip($, 'catch', t(bySurface('Caught mons join your box, and a click on one in the Box tab puts it on show in place of yours.', 'Caught mons join your box, and /pokemon <name> puts one on show in place of yours.'))).catch((err) => logOnce($, err))
   callBuddy('cheer')
   const shiny = caught.variant === 'shiny'
   if (kept !== 'back') tally($, 'caught')
@@ -256,8 +265,8 @@ const canStrike = () => !S.wild.ghost && S.wild.hp > 0 && S.wild.charge > 0 && S
 function spendCharge($, name) {
   const moves = foeMoves(name)
   const move = moves[Math.floor(Math.random() * moves.length)]
-  S.wild = { ...S.wild, charge: S.wild.charge - 1 }
-  smallToast($, t('{name} used {move}!', { name: nameOf(name), move: move.name }))
+  if (tellsMove(S.wild.moveTold)) smallToast($, t('{name} used {move}!', { name: nameOf(name), move: move.name }))
+  S.wild = { ...S.wild, charge: S.wild.charge - 1, moveTold: true }
   return move
 }
 
@@ -350,10 +359,10 @@ const BUG_GAP_MS = 10 * 60 * 1000
 export async function bugAfter($, tool, failed) {
   if (S.wild?.bug && S.wild.phase === 'battle') {
     if (!failed) hitFoe($, 1)
-    else if (tool === 'Bash' && S.wild.hp > 0) healFoe($)
+    else if (SHELL_TOOLS.includes(tool) && S.wild.hp > 0) healFoe($)
     return
   }
-  if (!failed || tool !== 'Bash' || !S.bugsOn || stripTaken() || isTuckedIn() || isAsleep() || isDown() || focusOn()) return
+  if (!failed || !SHELL_TOOLS.includes(tool) || !S.bugsOn || stripTaken() || isTuckedIn() || isAsleep() || isDown() || focusOn()) return
   const now = await $.clock.now()
   if (now - S.lastBugAt < BUG_GAP_MS || Math.random() >= BUG_ODDS) return
   const dex = await $.store.get('dex')

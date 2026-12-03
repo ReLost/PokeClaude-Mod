@@ -32,7 +32,7 @@ import { answerTypeQuiz } from './typequiz.js'
 import { probeFault } from './probe.js'
 import { bringBack, challengeReady } from './gyms.js'
 import { challengeWaits } from './challenges.js'
-import { backupCommand, cardPngCommand, cardThemeCommand, openCard, openFolderReply, restoreCommand, saveCardCommand } from './trainer.js'
+import { backupCommand, cardPngCommand, cardThemeCommand, favoriteCommand, openCard, openFolderReply, restoreCommand } from './trainer.js'
 import { photosDir } from './photo.js'
 import { cardTapped, nextCardFlourish, nextCardGesture, pressPartnerPick, readCardOpen, seeCardUnlocks } from './cardpane.js'
 import { backupDir, listBackups } from '../backups.js'
@@ -43,10 +43,10 @@ import { introSeen, oakAllDone, oakDone, todayOpenOf, todayUnfolded } from './gu
 import { DEX_ORDERS, DEX_SHOWS } from '../pokedex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
-import { journalMark, openMapPane, openNewsPane, openRanchPane, RANCH_PANE_ID } from './panes.js'
+import { journalMark, openMapPane, openNewsPane, openRanchPane } from './panes.js'
 import { sendAsked } from './labwork.js'
 import { pressRoom } from './roompane.js'
-import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
+import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchLockedWords, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
 import { travelCommand } from './routing.js'
 import { ROUTES } from '../routes.js'
 import { inParty } from '../team.js'
@@ -254,7 +254,7 @@ const gymsMarked = () => challengeReady() || challengeWaits()
 // and the Lab, as it does what they open.
 const PANE_BUTTONS = {
   dex: { shown: () => isOpen('collection'), press: 'open-dex', icon: '📕', label: 'Pokédex' },
-  box: { shown: () => isOpen('collection'), press: 'open-box', icon: '📦', label: 'Box', mark: () => boxReady(), short: () => boxReady().replaceAll(' ', '') },
+  box: { shown: () => isOpen('collection'), press: 'open-box', icon: '📦', label: 'Box', mark: () => (boxReady() ? ' (' + boxReady() + ')' : ''), short: () => boxReady() },
   party: { shown: () => isOpen('collection') && !S.cozy, press: 'open-party', icon: '👥', label: 'Party' },
   bag: { shown: () => !S.cozy && isOpen('bag'), press: 'open-bag', icon: '🎒', label: 'Bag' },
   garden: { shown: () => gardenOn(), press: 'open-garden', icon: '🌱', label: 'Garden' },
@@ -311,10 +311,8 @@ export function cornerButton(elements, key) {
 export function tabOptions() {
   return BUTTON_PLACES.map(([key]) => key).filter((key) => buttonShown(key) && key !== 'settings' && TAB_OF[pressOf(key)]).map(optionOfKey)
 }
-// The tab each top-row button opens, the Lab's and the Ranch's with the rest's
-const PANE_OF = { ...TAB_OF, 'open-lab': LAB_PANE_ID, 'open-ranch': RANCH_PANE_ID }
 export function paneButtons() {
-  const shown = tabButtons().filter((b) => !S.openTabs.has(PANE_OF[b.key]))
+  const shown = tabButtons()
   // The names wrap onto a second line first, and only past that go as icons, as they do while
   // focus keeps the pane quiet; an icon names its tab as you point at it
   if (!focusOn() && rowLines(shown) <= TOP_ROW_LINES) return shown
@@ -323,7 +321,7 @@ export function paneButtons() {
     return { ...b, label: iconOf(b.label), ...(name ? { tip: name, tipLeft: true } : {}) }
   })
 }
-// The mons of the box that could evolve now, the one on show aside, as ' ✨ 2', or nothing; the
+// The mons of the box that could evolve now, the one on show aside, as '✨2', or nothing; the
 // top row drawn often, worked out again at most every BOX_READY_MS, or as another mon goes on show
 const BOX_READY_MS = 5000
 let boxReadyKept = { at: -Infinity, mon: null, words: '' }
@@ -331,7 +329,7 @@ function boxReady() {
   if (S.nowMs - boxReadyKept.at < BOX_READY_MS && boxReadyKept.mon === S.mon) return boxReadyKept.words
   const bag = S.bagRead?.bag ?? {}
   const ready = Object.keys(S.stats).filter((name) => name !== S.mon && inBox(name) && !isGone(name) && canEvolveNow(name, bag)).length
-  boxReadyKept = { at: S.nowMs, mon: S.mon, words: ready > 0 ? ' ✨ ' + ready : '' }
+  boxReadyKept = { at: S.nowMs, mon: S.mon, words: ready > 0 ? '✨' + ready : '' }
   return boxReadyKept.words
 }
 // The top row's buttons as placed, each its icon and name, a new one framed in gold, and the fold
@@ -345,10 +343,9 @@ const TOP_ROW_LINES = 2
 export const TOP_ROW_GAP = 2
 const BAND_ROW_COLUMNS = 6 + TOP_ROW_GAP
 
-// The lines the top row's buttons wrap into beside ⇩ Band, each as wide as its label and two,
-// and a frame's four
-function rowLines(buttons) {
-  const room = S.paneColumns - BAND_ROW_COLUMNS
+// The lines buttons wrap into, the top row's beside ⇩ Band unless another room is given, each as
+// wide as its label and two, and a frame's four
+export function rowLines(buttons, room = S.paneColumns - BAND_ROW_COLUMNS) {
   let lines = 1
   let used = 0
   for (const { label, frame } of buttons) {
@@ -519,6 +516,11 @@ export async function pressButton($, key) {
   }
   if (key === 'update-now') return replyToast($, (await pokemonCommand($, { args: 'update' })).text)
   if (key === 'update-check') return replyToast($, (await pokemonCommand($, { args: 'update check' })).text)
+  if (key === 'news-all') {
+    S.newsAll = true
+    panesChanged()
+    return $.ui.invalidate('ui.render')
+  }
   if (key.startsWith('friend-') || key.startsWith('gift-')) return pressFriends($, key)
   if (key.startsWith('box-ranch-')) return keepOnRanch($, key.slice('box-ranch-'.length))
   if (key.startsWith('box-')) return pressBox($, key)
@@ -533,7 +535,8 @@ export async function pressButton($, key) {
   if (key === 'open-map' || key.startsWith('travel-')) return pressTravel($, key)
   if (key.startsWith('oak-') || key.startsWith('intro-ok-')) return pressGuide($, key)
   if (key.startsWith('garden-')) return pressGarden($, key)
-  if (key === 'open-ranch') return openRanchPane($, true)
+  // Locked, it says how far off it is, a tab with that line alone being no use
+  if (key === 'open-ranch') return ranchOpen() ? openRanchPane($, true) : replyToast($, ranchLockedWords())
   if (key === 'open-news') return openNewsPane($, true)
   if (key.startsWith('ranch-pet-')) return petOnRanch($, key.slice('ranch-pet-'.length))
   if (key === 'ranch-band') return toggleRanchBand($)
@@ -646,6 +649,13 @@ export async function pressButton($, key) {
   if (key.startsWith('setting-to:')) {
     const [name, side] = key.slice('setting-to:'.length).split(' ')
     if (settingNow(name) !== side) replyToast($, (await pokemonCommand($, { args: name })).text)
+    // What it asks first, as Nuzlocke does, shows under its row
+    tabsChanged([SETTINGS_PANE_ID])
+    return
+  }
+  if (key === 'nuzlocke-no') {
+    S.nuzlockeAsk = null
+    tabsChanged([SETTINGS_PANE_ID])
     return
   }
   if (key.startsWith('setting:')) {
@@ -701,7 +711,6 @@ async function pressCard($, key) {
   }
   else if (key === 'card-full') replyToast($, (await openCard($)).text)
   else if (key === 'card-png') replyToast($, (await cardPngCommand($)).text)
-  else if (key === 'card-save-simple' || key === 'card-save-full') replyToast($, (await saveCardCommand($, key === 'card-save-simple')).text)
   else if (key === 'card-folder') {
     const dir = await photosDir($)
     const reply = dir && !(await $.fs.exists(dir)) ? t('No photos yet: a 📷 or a saved card makes the folder.') : await openFolderReply($, dir, t('No home folder to keep pictures in.'))
@@ -993,7 +1002,12 @@ async function pressFriends($, key) {
     const copied = what ? await $.ui.copy({ text: what }).catch(() => ({ isCopied: false })) : { isCopied: false }
     text = !what ? t('Nothing to copy yet.') : copied.isCopied ? t(COPIED[copyKey(key)]) : what
   } else if (key === 'gift-make') text = (await pokemonCommand($, { args: 'gift' })).text
-  else if (key.startsWith('friend-remove-')) text = await removeFriendKeyed($, key.slice('friend-remove-'.length))
+  else if (key.startsWith('friend-remove-')) S.friendAsk = key.slice('friend-remove-'.length)
+  else if (key === 'friend-removeno') S.friendAsk = null
+  else if (key.startsWith('friend-removeyes-')) {
+    S.friendAsk = null
+    text = await removeFriendKeyed($, key.slice('friend-removeyes-'.length))
+  }
   if (text) replyToast($, text)
   panesChanged()
   $.ui.invalidate('ui.render')
@@ -1074,7 +1088,8 @@ async function pressBox($, key) {
     S.tradeAsk = null
     reply = await pokemonCommand($, { args: 'trade ' + name + ' confirm' })
   } else if (verb === 'back') reply = await pokemonCommand($, { args: 'release undo ' + name })
-  if (verb === 'trade' || verb === 'tradeno' || verb === 'tradeyes' || verb === 'party') panesChanged()
+  else if (verb === 'partner') reply = await favoriteCommand($, name)
+  if (verb === 'trade' || verb === 'tradeno' || verb === 'tradeyes' || verb === 'party' || verb === 'partner') panesChanged()
   if (reply?.text) replyToast($, reply.text)
   $.ui.invalidate('ui.render')
 }

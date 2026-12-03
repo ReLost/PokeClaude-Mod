@@ -41,7 +41,7 @@ import { giveItem } from './bag.js'
 import { logOnce } from './errors.js'
 import { befriend } from './growth.js'
 import { givenEgg, savedEgg, savedWaiting } from './hatching.js'
-import { freshen, restoreMark, restoreSettled, saveRecords } from './saving.js'
+import { claimOnce, freshen, restoreMark, restoreSettled, saveRecords } from './saving.js'
 import { markId } from './sessions.js'
 import { researchSaw } from '../research.js'
 import { sawOnRanch } from './researching.js'
@@ -62,6 +62,9 @@ const UNSEEN_TICKS = 20
 // How often ⓘ's words in the meadow's place are asked to draw again
 const LISTED_TICKS = 10000 / TICK_MS
 
+// How far off the Ranch is while its species count is short, for its tab and its locked button
+export const ranchLockedWords = () => t('🔒 The Ranch opens at {goal} species caught: {n}/{goal} so far. Each new species you catch brings it closer.', { goal: RANCH_SPECIES, n: S.caughtCount })
+
 export function registerRanch(on) {
   on('ui.render', { component: 'Pane', requestId: RANCH_PANE_ID }, async ($, e) => {
     await readTab($, e.requestId)
@@ -75,7 +78,7 @@ export function registerRanch(on) {
     const { Box, Client, Svg, Text } = elements
     if (e.surface !== 'desktop') return Text({ children: [t('The Ranch shows on the desktop.')] })
     if (!isOpen('collection')) return Text({ children: [t('🔒 The Ranch opens with your Box, at Trainer Lv. 2.')] })
-    if (!ranchOpen()) return Text({ children: [t('🔒 The Ranch opens at {goal} species caught: {n}/{goal} so far. Each new kind you catch brings it closer.', { goal: RANCH_SPECIES, n: S.caughtCount })] })
+    if (!ranchOpen()) return Text({ children: [ranchLockedWords()] })
     await ensureRanchSeed($)
     const held = heldPane(e)
     if (held) return held
@@ -554,7 +557,7 @@ export function terrainGrew($, before, after, wasOpen) {
   // Set by hand, no biome grows by itself: the step it would have is a point to share
   if (handPoints() && sizePool(after) > sizePool(before)) {
     const words = t('Your Pokédex earned the Ranch a biome point: share it out in 🧺 Extras.')
-    toast($, words)
+    smallToast($, words)
     note($, 'unlock', words)
   }
   for (const { key, fresh } of handPoints() ? [] : BIOMES) {
@@ -564,7 +567,7 @@ export function terrainGrew($, before, after, wasOpen) {
     if (fresh && was[key].steps === 0) continue
     if (S.ranchHidden.includes('grown:' + key) || !grewOnRanch(key, before, after)) continue
     const words = t(BIOME_GREW[key], { n: now[key].n, total: now[key].total })
-    toast($, words)
+    smallToast($, words)
     note($, 'unlock', words)
     oakExplains($, 'terrain').catch((err) => logOnce($, err))
   }
@@ -600,7 +603,7 @@ export async function placeBiomes($) {
   if (fresh.length > 0 && (await claimOnce($, 'ranchBiomesTold', (told) => fresh.every((key) => (Array.isArray(told?.value) ? told.value : []).includes(key)), now))) {
     for (const key of fresh) {
       const words = t('A new biome can come to the Ranch: {biome}. It starts off; turn it on in 🧺 Extras.', { biome: t(BIOME_LABELS[key]) })
-      toast($, words)
+      smallToast($, words)
       note($, 'unlock', words)
     }
   }
@@ -1039,7 +1042,7 @@ async function levelReached($, level) {
   const decor = ranchPerksAt(level)
   if (decor) $.store.set('ranchNew', { name: decor, at: S.nowMs }).catch((err) => logOnce($, err))
   const brings = levelWords(level)
-  toast($, '🏡 ' + t('The Ranch is Lv. {level}! New: {brings}.', { level, brings }))
+  smallToast($, '🏡 ' + t('The Ranch is Lv. {level}! New: {brings}.', { level, brings }))
   note($, 'unlock', t('The Ranch reached Lv. {level}: {brings}', { level, brings }))
   if (level <= OAK_LEVELS) oakExplains($, 'ranch' + level).catch((err) => logOnce($, err))
   panesChanged()
@@ -1162,15 +1165,6 @@ async function slotClaimed($, key, at, slotMs) {
     const held = Number(saved?.value ?? saved)
     return Number.isFinite(held) && held >= slot && held - slot <= 2
   }, slot)
-}
-// Something had once across the sessions under key: none if one holds it already, else this
-// session's mark written with value and read back, so of two claiming at once the one whose
-// mark stayed has it. A save from before the marks holds the bare value.
-async function claimOnce($, key, holds, value) {
-  if (holds(await $.store.get(key))) return false
-  const me = await markId($)
-  await $.store.set(key, { value, by: me })
-  return (await $.store.get(key))?.by === me
 }
 
 // The ranch's level as its tab's title row shows it: a bar of the way to the next, or that it's

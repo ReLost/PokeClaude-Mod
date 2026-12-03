@@ -77,7 +77,8 @@ test('the Room tab shows the room and its decorations, and /pokemon room says th
   const tab = await mount($, 'room', 'Your room', 80)
   const drawn = await tab.drawn()
   const text = textOf(drawn)
-  expect(text).toContain('Your room')
+  // The tab's own title names it, so the tab doesn't again
+  expect(text).not.toContain('🏠 Your room')
   expect(text).toContain('DECORATIONS · ')
   expect(JSON.stringify(drawn)).toContain('"alt":"Your room"')
   const words = await run($, 'room')
@@ -991,7 +992,7 @@ test("a thing's section gone with the thing is closed, so the next of it opens a
   })
 })
 
-test("what a press here saved isn't drawn again as the refresh finds it; another session's write, or your week moving on, is", async () => {
+test("what a press here saved isn't drawn again as the refresh finds it; another session's write is, and your week moving on within the minute", async () => {
   const { $, store } = fakeSession()
   await withS({ ...ROOM_S, openTabs: new Set(['room']), tabsDirty: new Set(), tabDraws: new Map() }, async () => {
     await refreshTabs($)
@@ -1008,8 +1009,15 @@ test("what a press here saved isn't drawn again as the refresh finds it; another
     store.set('roomCurtains', true)
     await refreshTabs($)
     expect(S.tabsDirty.has('room')).toBe(true)
+    // The week's work, written as work goes, is looked at once a minute, not at every refresh
+    const MINUTE = 60000 / 50
+    S.tick += MINUTE
+    await refreshTabs($)
     S.tabsDirty.clear()
     store.set('day', { day: dayKey(NOON), turns: 1 })
+    await refreshTabs($)
+    expect(S.tabsDirty.has('room')).toBe(false)
+    S.tick += MINUTE
     await refreshTabs($)
     expect(S.tabsDirty.has('room')).toBe(true)
   })

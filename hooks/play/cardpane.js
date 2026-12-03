@@ -34,6 +34,7 @@ import { journeyBars, nextGoals } from './journey.js'
 import { CARD_PANE_ID, panesChanged, sectionBreak, tabChangedAlone } from './panes.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { t, typeName } from '../i18n.js'
+import { bySurface } from '../surface.js'
 
 const EMBLEM_PX = 56
 // The trainer beside the emblem, at twice its pixels
@@ -128,7 +129,7 @@ function partnerPick(elements, save, box) {
 export async function pressPartnerPick($, key) {
   const mon = key.slice('card-fav-'.length)
   const reply = await favoriteCommand($, mon)
-  toast($, (await $.store.get('favorite')) === mon ? t('{name} is your partner on the card now. /pokemon favorite <mon> changes it.', { name: nameOf(mon) }) : reply.text)
+  toast($, (await $.store.get('favorite')) === mon ? t(bySurface("{name} is your partner on the card now. The ⭐ button on a mon's card in the Box changes it.", '{name} is your partner on the card now. /pokemon favorite <mon> changes it.'), { name: nameOf(mon) }) : reply.text)
 }
 
 // A picture with a spot over it for a click, as the starters' pictures have
@@ -287,8 +288,10 @@ export function cardScreen(elements, save, at, columns) {
     paddingX: 2,
     paddingY: 1,
     children: [
+      // Wrapping in a narrow pane, so the name and level keep room of their own
       Box({
         flexDirection: 'row',
+        flexWrap: 'wrap',
         gap: 2,
         alignItems: 'center',
         children: [
@@ -335,9 +338,7 @@ export function cardScreen(elements, save, at, columns) {
       themes,
       buttonsClient(elements, 'card-actions', [
         { key: 'card-full', label: t('🌐 Open the full card'), variant: 'primary', frame: FRAME_GOLD },
-        { key: 'card-save-simple', label: t('💾 Save the simple card'), frame: FRAME_GREY },
         { key: 'card-png', label: t('🖼 Save it as a picture'), frame: FRAME_GREY },
-        { key: 'card-save-full', label: t('💾 Save the full card'), frame: FRAME_GREY },
         { key: 'card-folder', label: t('📂 Open the photos'), frame: FRAME_GREY },
       ]),
       sectionBreak(elements, t('🧭 JOURNEY'), columns),

@@ -17,7 +17,6 @@ import { stillSvg } from '../paint.js'
 import { cellLength, DEX_ORDER_WORDS, DEX_ORDERS, DEX_SHOW_WORDS, DEX_SHOWS, dexGrid, PAGE_BUDGET, pageFit, RESEARCH_ORDERS, RESEARCH_SHOWS } from '../pokedex.js'
 import { BANNER_PIXELS, habitatBanner, habitatColor } from '../habitat-art.js'
 import { DESKTOP_CELL_PX, PIXEL_PX } from '../constants.js'
-import { questLines, questsOf } from '../quests.js'
 import { favoriteBerryOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
@@ -37,7 +36,7 @@ import { favoriteOf, newSpecies, yearLines, yearText, yearTitle, yearView } from
 import { bagScreen } from './bagpane.js'
 import { tradesSent } from './trading.js'
 import { daysLeft, releasedLevel, releasedOf } from './releasing.js'
-import { buttonsClient, fieldClient, withBusyLine, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, labIsNew, LAB_OPTION, radioButtons } from './buttons.js'
+import { buttonsClient, fieldClient, withBusyLine, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, labIsNew, LAB_OPTION, radioButtons, rowLines } from './buttons.js'
 import { seeOptions } from './newoptions.js'
 import { friendsScreen } from './friendspane.js'
 import { lookScreen } from './lookscreen.js'
@@ -82,7 +81,8 @@ const SENT_SHOWN = 5
 // under them that the Pokédex doesn't, the card, quests, trades, and the release bin
 const BOX_BUDGET = PAGE_BUDGET - 10000
 
-// What's new draws the latest updates, /pokemon news all every one
+// What's new draws the updates since the version you had before, this many at most, /pokemon news
+// all every one
 const NEWS_SHOWN = 10
 
 // A section's title, bold in capitals, as the Settings tab's are
@@ -366,7 +366,7 @@ function holdTab(elements, e, tree) {
     borderColor: 'suggestion',
     children: [
       Box({ flexShrink: 1, minWidth: 0, children: [Text({ children: ['💡 ' + intro] })] }),
-      buttonsClient(elements, 'intro-' + e.requestId, [{ key: 'intro-ok-' + e.requestId, label: t('Got it'), plain: true }]),
+      buttonsClient(elements, 'intro-' + e.requestId, [{ key: 'intro-ok-' + e.requestId, label: t('Got it'), frame: FRAME_GREY }]),
     ],
   })
   return holdPane(elements, e, withBusyLine(elements, e, Box({ flexDirection: 'column', gap: 1, children: [line, tree] })))
@@ -389,9 +389,9 @@ export function registerTabs(on) {
     const empty = garden.plots.some((p) => p.berry === null)
     const ripe = garden.plots.some(isRipe)
     const tending = S.autoGarden
-      ? [Text({ dimColor: true, children: [t('Auto garden plants the empty plots and picks the ripe berries for you. /pokemon autogarden, or Settings, turns it off.')] })]
+      ? [Text({ dimColor: true, children: [t('Auto garden plants the empty plots and picks the ripe berries for you. Auto garden in Settings turns it off.')] })]
       : [
-          ...(empty ? [Text({ children: [t('Plant:')] }), buttonsClient(elements, 'garden-plant', Object.entries(GARDEN_BERRIES).map(([key, b]) => ({ key: 'garden-plant-' + key, label: b.emoji + ' ' + b.item })))] : []),
+          ...(empty ? [Text({ children: [t('Plant:')] }), buttonsClient(elements, 'garden-plant', Object.entries(GARDEN_BERRIES).map(([key, b]) => ({ key: 'garden-plant-' + key, label: b.emoji + ' ' + b.item, frame: FRAME_GREY })))] : []),
           ...(ripe ? [buttonsClient(elements, 'garden-harvest', [{ key: 'garden-harvest', label: t('🧺 Pick the ripe berries'), variant: 'primary', frame: FRAME_GREY }])] : []),
         ]
     return holdTab(elements, e, Box({
@@ -399,7 +399,6 @@ export function registerTabs(on) {
       gap: 1,
       paddingX: 1,
       children: [
-        Text({ bold: true, children: [t('Garden')] }),
         Text({ dimColor: true, children: [t('Each tool call that works waters every plot. Ripe berries go to the bag, and the next feed uses one: it fills twice as much.')] }),
         pictureGrid(elements, plots, plots.length, 'garden'),
         ...tending,
@@ -524,23 +523,26 @@ export function registerTabs(on) {
     return holdPane(elements, e, lookScreen(elements))
   })
 
-  // What the latest updates added, newest first, a version's bullets under it, a gold line over
-  // the version you had before the update, and a dim line pointing to /pokemon news all for the
-  // older ones
+  // What the updates since the version you had before added, newest first, a version's bullets
+  // under it, a gold line under them naming that version, and a dim line pointing to /pokemon news
+  // all for the older ones; with none since, or no version before, the latest alone; a button
+  // shows every one, the gold line in its place among them
   on('ui.render', { component: 'Pane', requestId: NEWS_PANE_ID }, async ($, e, next) => {
     await readTab($, e.requestId)
-    const { Box, Text } = $.ui.resolve(e)
+    const elements = $.ui.resolve(e)
+    const { Box, Text } = elements
     if (e.surface !== 'desktop') return Text({ children: [newsText(NEWS, S.newsBefore)] })
-    // Changed only with the language or the version before, both of which draw every tab anew
+    // Changed only with the language, the version before, or its button
     const held = heldPane(e)
     if (held) return held
     const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), ...n.items.map((item) => Text({ children: ['• ' + t(item)] }))] })
-    const shown = NEWS.slice(0, NEWS_SHOWN)
+    const at = beforeAt(NEWS, S.newsBefore)
+    const shown = S.newsAll ? NEWS : NEWS.slice(0, at > 0 ? Math.min(at, NEWS_SHOWN) : 1)
     const entries = shown.map(entry)
-    const at = beforeAt(shown, S.newsBefore)
-    if (at >= 0) entries.splice(at, 0, sectionBreak({ Box, Text }, beforeLabel(S.newsBefore), e.props.bodyColumns - 2, FRAME_GOLD))
-    const older = NEWS.length > NEWS_SHOWN ? [Text({ dimColor: true, children: [t('/pokemon news all lists the older ones too.')] })] : []
-    return holdPane({ Box, Text }, e, Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [Text({ bold: true, children: [t("What's new")] }), ...entries, ...older] }))
+    // Under what came since it, so only while all of that shows
+    if (at > 0 && at <= shown.length) entries.splice(at, 0, sectionBreak({ Box, Text }, beforeLabel(S.newsBefore), e.props.bodyColumns - 2, FRAME_GOLD))
+    const older = NEWS.length > shown.length ? [buttonsClient(elements, 'news-all', [{ key: 'news-all', label: t('📜 Show every update'), frame: FRAME_GREY }])] : []
+    return holdPane({ Box, Text }, e, Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [...entries, ...older] }))
   })
 
   // Every setting, a row each with its buttons; in the terminal the list /pokemon settings gives
@@ -578,13 +580,13 @@ export function registerTabs(on) {
     const rows = page.entries.length > 0
       ? pictureGrid(elements, page.entries.map((m) => ({ ...m, svg: page.gold.includes(m.key) ? withGlint(m.svg) : m.svg, lines: [m.label + (m.key === page.daily ? ' 🌟' : '') + (page.marks[m.key] ?? '')] })), grid.across, 'dex')
       : Text({ dimColor: true, children: [t(EMPTY_WORDS[page.show] ?? 'None caught yet.')] })
-    // All of them, those still to catch, or those caught
+    // All of them, those still to catch, or those caught, the row named as the Box's are
     // The research's two only while it shows
     const showsNow = DEX_SHOWS.filter((show) => researchOn() || !RESEARCH_SHOWS.includes(show))
-    const shows = buttonsClient(elements, 'dex-filter', radioButtons(showsNow.map((show) => ({ key: 'dex-filter-' + show, label: t(DEX_SHOW_WORDS[show]) })), 'dex-filter-' + page.show))
+    const shows = buttonsClient(elements, 'dex-filter', [{ group: [{ text: t('Filter:'), bold: true }, ...radioButtons(showsNow.map((show) => ({ key: 'dex-filter-' + show, label: t(DEX_SHOW_WORDS[show]) })), 'dex-filter-' + page.show)] }])
     // By number, or by habitat, the page's habitat named over it with how many of it are caught
     const ordersNow = DEX_ORDERS.filter((order) => researchOn() || !RESEARCH_ORDERS.includes(order))
-    const orders = buttonsClient(elements, 'dex-order', radioButtons(ordersNow.map((order) => ({ key: 'dex-order-' + order, label: t(DEX_ORDER_WORDS[order]) })), 'dex-order-' + page.order))
+    const orders = buttonsClient(elements, 'dex-order', [{ group: [{ text: t('Order:'), bold: true }, ...radioButtons(ordersNow.map((order) => ({ key: 'dex-order-' + order, label: t(DEX_ORDER_WORDS[order]) })), 'dex-order-' + page.order)] }])
     const habitat = page.habitat
       ? [Box({ flexDirection: 'column', children: [Text({ bold: true, children: [page.habitat.icon + ' ' + t(page.habitat.name) + ' · ' + t('{caught} of {total} caught', { caught: page.habitat.caught, total: page.habitat.total }) + (page.habitat.caught === page.habitat.total ? ' ✓' : '')] }), habitatStrip(elements, page.habitat, e.props.bodyColumns)] })]
       : []
@@ -642,7 +644,7 @@ export function registerTabs(on) {
     const gift = made?.day === dayNumber(S.nowMs) && readCode(made.code) ? { code: made.code, note: typeof made.note === 'string' ? made.note : null } : null
     const thanks = Boolean(await thanksLine($))
     const data = { code: await ownCode($), friends: friendsOf(await $.store.get('friends')), bonds: bondsOf(await $.store.get('bonds')), giftOpen: isOpen('bag'), gift, thanks, noteTyped: S.noteTyped }
-    return holdTab(elements, e, friendsScreen(elements, { ...data, columns: e.props.bodyColumns }))
+    return holdTab(elements, e, friendsScreen(elements, { ...data, asking: S.friendAsk, columns: e.props.bodyColumns }))
   })
 
   // Your room, from the start; Cozy mode sets it aside
@@ -720,7 +722,6 @@ export function registerTabs(on) {
       gap: 1,
       paddingX: 1,
       children: [
-        Text({ bold: true, children: ['🗺 Kanto'] }),
         Text({ children: [placeLine(dex)] }),
         mapElement(elements, mapSvg(dex, { today: visitIndex(), next: nextPlaceIndex(), waiting: someoneAt, picked: S.travelPick ?? visitIndex(), known: (i) => S.toured.has(i), legends: radarMarks(dex) }), 'map'),
         ...travelSection(elements, dex, 'map', e.props.bodyColumns - 2),
@@ -778,14 +779,24 @@ export function registerTabs(on) {
     const types = [{ key: 'box-type-all', label: t('All types') }, ...TYPES.filter((t) => boxTypes.some((ts) => ts.includes(t))).map((t) => ({ key: 'box-type-' + t, label: typeName(t) }))]
     if (S.boxType && !types.some((t) => t.key === 'box-type-' + S.boxType)) S.boxType = null
     const entries = boxEntries(stats, dex, bagOf(await $.store.get('bag')))
-    const grid = dexGrid(e.props.bodyColumns, roomUnderIntro(e) - 8)
+    // How the mons are ordered, whether all show or only those that can evolve now, and their
+    // type, each row named, the grid's room leaving the rows they wrap onto
+    const orders = Object.entries(BOX_ORDERS).map(([key, o]) => ({ key: 'box-order-' + key, label: t(o.label) }))
+    const filters = [{ key: 'box-filter-all', label: t('All') }, { key: 'box-filter-ready', label: t('✨ Can evolve') }]
+    const rows = [
+      ['box-order', t('Order:'), radioButtons(orders, 'box-order-' + (BOX_ORDERS[S.boxOrder] ? S.boxOrder : 'level'))],
+      ['box-filter', t('Filter:'), radioButtons(filters, 'box-filter-' + (S.boxFilter === 'ready' ? 'ready' : 'all'))],
+      ['box-type', t('Type:'), radioButtons(types, 'box-type-' + (S.boxType ?? 'all'))],
+    ]
+    const chooseLines = rows.reduce((n, [, label, buttons]) => n + rowLines([{ label }, ...buttons], e.props.bodyColumns), 0)
+    const grid = dexGrid(e.props.bodyColumns, roomUnderIntro(e) - 5 - chooseLines)
     const pages = pagesWithin(entries, pageFit(grid), (m) => m.svg.length, BOX_BUDGET)
     S.boxPage = Math.max(0, Math.min(S.boxPage, pages.length - 1))
     const picked = entries.find((m) => m.key === S.boxPicked)
     // The card tells the story of a special mon's first catch, as the Pokédex keeps it
     const story = picked ? dex[dexKey(picked.key)]?.story : null
-    // Today's quests, once a day's first event or /pokemon quests rolled them
-    const quests = S.questsOn ? questsOf(await $.store.get('quests'), dayKey(await $.clock.now())) : null
+    // The partner the Trainer Card shows, picked here once the Card is open
+    const partner = picked && !S.cozy && isOpen('card') ? ((await $.store.get('favorite')) ?? null) : undefined
     const arrows = buttonsClient(elements, 'box-pager', [
       { key: 'box-prev', label: '◀', plain: true },
       { key: 'box-next', label: '▶', plain: true },
@@ -798,6 +809,7 @@ export function registerTabs(on) {
             ...(isOpen('buddies') || buddyNamed(picked.key) ? [{ key: 'box-buddy-' + picked.key, label: buddyNamed(picked.key) ? t('Unbuddy') : t('Buddy') }] : []),
             ...(picked.key !== S.mon && !buddyNamed(picked.key) && !S.cozy ? [{ key: 'box-party-' + picked.key, label: inParty(picked.key) ? t('➖ Party') : t('➕ Party') }] : []),
             ...(picked.key !== S.mon && !S.cozy ? [{ key: 'box-trade-' + picked.key, label: t('🔁 Trade') }] : []),
+            ...(partner === undefined ? [] : [partner === picked.key ? { key: 'box-partner-' + picked.key, label: t('⭐ Card partner'), dimColor: true } : { key: 'box-partner-' + picked.key, label: t('⭐ Make Card partner') }]),
             ...(ranchOpen() && ranchPerks().keep && picked.key !== S.mon && !buddyNamed(picked.key) ? [{ key: 'box-ranch-' + picked.key, label: S.ranchKept === picked.key ? t('🏡 Back to taking turns') : t('🏡 Keep on the Ranch') }] : []),
           ].map((b) => ({ ...b, frame: FRAME_GREY }))),
           // A trade asked for waits for a yes, the mon leaving the box for good
@@ -812,16 +824,9 @@ export function registerTabs(on) {
             : []),
         ]
       : [Text({ dimColor: true, children: [t('Click a mon to see its card. ★ on show, ☆ buddy, ⚑ picked for the party, ◆ holds an Everstone, ✨ can evolve now.')] })]
-    // How the mons are ordered, and whether all show or only those that can evolve now
-    const orders = Object.entries(BOX_ORDERS).map(([key, o]) => ({ key: 'box-order-' + key, label: t(o.label) }))
-    const filters = [{ key: 'box-filter-all', label: t('All') }, { key: 'box-filter-ready', label: t('✨ Can evolve') }]
     const choose = Box({
       flexDirection: 'column',
-      children: [
-        buttonsClient(elements, 'box-order', radioButtons(orders, 'box-order-' + (BOX_ORDERS[S.boxOrder] ? S.boxOrder : 'level'))),
-        buttonsClient(elements, 'box-filter', radioButtons(filters, 'box-filter-' + (S.boxFilter === 'ready' ? 'ready' : 'all'))),
-        buttonsClient(elements, 'box-type', radioButtons(types, 'box-type-' + (S.boxType ?? 'all'))),
-      ],
+      children: rows.map(([key, label, buttons]) => buttonsClient(elements, key, [{ group: [{ text: label, bold: true }, ...buttons] }])),
     })
     const tiles = entries.length > 0 ? pictureGrid(elements, pages[S.boxPage], grid.across, 'box') : Text({ dimColor: true, children: [S.boxType ? t('No {type}-type mon in your box can evolve now.', { type: typeName(S.boxType) }) : t('No mon in your box can evolve now.')] })
     // Released lately, a click bringing one back as it was
@@ -833,6 +838,7 @@ export function registerTabs(on) {
             flexDirection: 'column',
             children: [
               sectionBreak(elements, t('↩ RELEASED LATELY'), e.props.bodyColumns),
+              Text({ dimColor: true, children: [t('A click brings one back as it was.')] }),
               buttonsClient(elements, 'box-released', released.map((r) => ({ key: 'box-back-' + r.mon, label: '↩ ' + displayName(r.mon) + ' Lv. ' + releasedLevel(r) + ', ' + daysLeft(r.at), plain: true }))),
             ],
           }),
@@ -854,8 +860,7 @@ export function registerTabs(on) {
       flexDirection: 'column',
       gap: 1,
       children: [
-        Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [Text({ children: [t(total === 1 ? '{n} mon in your box.' : '{n} mons in your box.', { n: total })] }), buttonsClient(elements, 'open-ranch', [{ key: 'open-ranch', label: ranchOpen() ? t('🏡 Ranch') : t('🔒 Ranch') + ' ' + S.caughtCount + '/' + RANCH_SPECIES, ...(ranchOpen() ? {} : { tip: t('Opens at {goal} species caught', { goal: RANCH_SPECIES }) }), frame: FRAME_GREY }])] }),
-        ...(quests ? [Box({ flexDirection: 'column', children: [Text({ bold: true, children: [t("Today's quests")] }), ...questLines(quests).map((line) => Text({ children: [line] }))] })] : []),
+        Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [Text({ children: [t(total === 1 ? '{n} mon in your box.' : '{n} mons in your box.', { n: total })] }), buttonsClient(elements, 'open-ranch', [{ key: 'open-ranch', label: ranchOpen() ? t('🏡 Ranch') : t('🔒 Ranch · {n}/{goal} species', { n: S.caughtCount, goal: RANCH_SPECIES }), frame: FRAME_GREY }])] }),
         choose,
         tiles,
         ...(pages.length > 1 ? [Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: [t('Page {n} of {total}', { n: S.boxPage + 1, total: pages.length })] })] })] : []),

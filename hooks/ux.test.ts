@@ -68,5 +68,5 @@ test("the Box's button counts the mons in it that can evolve now, the one on sho
   const { clock } = await startedWith($, on, saved, HOUR)
   const view = await $.ui.mount({ ...PANE, requestId: 'pokemon', surface: 'desktop', viewport: { columns: 200, rows: 60 }, props: { ...PANE.props, bodyColumns: 200 } })
   await clock.advance(1000)
-  expect(JSON.stringify(await view.drawn())).toContain('📦 Box ✨ 1')
+  expect(JSON.stringify(await view.drawn())).toContain('📦 Box (✨1)')
 })

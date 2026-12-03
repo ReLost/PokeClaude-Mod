@@ -4,10 +4,11 @@
 
 import { DIFFICULTIES, DIFFICULTY_ROWS } from '../difficulty.js'
 import { COZY_SETTINGS, currentMode, MODE_INFO, MODE_ROWS, MODES } from '../modes.js'
+import { cellsOf } from '../cells.js'
 import { S } from '../state.js'
 import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
 import { GYMS } from '../gyms.js'
-import { isOpen, levelProgress, OPENED_BY, roadmapLines, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
+import { isOpen, levelProgress, OPENED_BY, roadmapLines, stillShut, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
 import { doesNow, hiddenNow, SETTINGS } from '../texts.js'
 import { buttonIcon, buttonLabel, buttonShown, buttonsClient, FRAME_GOLD, FRAME_GREY, placedButtons, radioButtons, restoreAsked, topRowFull } from './buttons.js'
 import { buttonOrder, OFFABLE, placeOf, TOP_MOST } from '../buttonplaces.js'
@@ -103,9 +104,9 @@ const choicesOf = (usage) => {
 // The tab's sections, each setting in them by its option with its icon and short name. A
 // setting no section names shows under Other.
 const SECTIONS = [
-  ['⚔️', 'Game', { showall: ['🔓', 'Open everything at once'], difficulty: ['🏆', 'Difficulty'], foes: ['🥊', 'Wild mons hit back'], nuzlocke: ['💀', 'Nuzlocke'], mode: ['🎮', 'Mode'], autoevolve: ['✨', 'Evolve on its own'], stones: ['💎', 'Stone evolution button'], quests: ['📜', 'Daily quests'], specimen: ['🔍', 'Specimen for Professor Oak'], focus: ['🎧', 'Focus'] }],
-  ['🐾', 'Care', { needs: ['🍓', 'Food and happiness'], autogarden: ['🌱', 'Auto garden'], wander: ['👣', 'Wander while idle'] }],
-  ['🤖', 'Auto', { autocatch: ['🎯', 'Auto catch'], autohatch: ['🥚', 'Auto hatch'], autoopen: ['🎁', 'Auto open'], autofeed: ['🫐', 'Auto feed'], autopet: ['💗', 'Auto pet'] }],
+  ['⚔️', 'Game', { showall: ['🔓', 'Open everything at once'], difficulty: ['🏆', 'Difficulty'], foes: ['🥊', 'Wild mons hit back'], nuzlocke: ['💀', 'Nuzlocke'], mode: ['🎮', 'Mode'], stones: ['💎', 'Stone evolution button'], quests: ['📜', 'Daily quests'], specimen: ['🔍', 'Specimen for Professor Oak'], focus: ['🎧', 'Focus'] }],
+  ['🐾', 'Care', { needs: ['🍓', 'Food and happiness'], wander: ['👣', 'Wander while idle'] }],
+  ['🤖', 'Auto', { autocatch: ['🎯', 'Auto catch'], autohatch: ['🥚', 'Auto hatch'], autoopen: ['🎁', 'Auto open'], autofeed: ['🫐', 'Auto feed'], autopet: ['💗', 'Auto pet'], autoevolve: ['✨', 'Evolve on its own'], autogarden: ['🌱', 'Auto garden'] }],
   ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'], map: ['🗺️', 'Map of Kanto'], bicycle: ['🚲', 'Bicycle'] }],
   ['🖥️', 'Display', { pane: ['🪟', 'Docked pane'], width: ['↔️', 'Pane width'], size: ['🔍', 'Band size'], monsize: ['📏', 'Mon size'], emoji: ['😀', 'Emoji meters'], toasts: ['🔔', 'Toasts'], language: ['🌐', 'Language'] }],
   ['⚡', 'Performance', { motion: ['🎞️', 'Smoothness'], images: ['🖼️', 'Pixel images'] }],
@@ -113,7 +114,7 @@ const SECTIONS = [
 ]
 const nameOf = ([usage]) => usage.split(' ')[0]
 // Every section's title, folded away for a new player, who sees the titles alone till opening one
-export const FOLDED_AT_START = [...SECTIONS.map(([, title]) => title), 'Other', 'Buttons', 'Save', 'Backups', 'Birthday', 'Updates']
+export const FOLDED_AT_START = [...SECTIONS.map(([, title]) => title), 'Other', 'Trainer', 'Buttons', 'Save', 'Backups', 'Birthday', 'Updates']
 // A setting's value now, by its name, as its row shows it
 export const settingNow = (name) => SETTINGS.find((row) => nameOf(row) === name)?.[2]?.() ?? null
 // A choice's button label where its option's word isn't one to show, as the languages' names
@@ -141,7 +142,7 @@ function settingRow(elements, [usage, does, value], [icon, label], columns) {
     ? radioButtons(pair, 'setting-now:' + name)
     : radioButtons(choices.map((choice) => ({ key: choice === now ? 'setting-now:' + name : 'setting:' + name + ' ' + choice, label: CHOICE_LABELS[name]?.[choice] ?? t(choice) })), 'setting-now:' + name)
   // As wide as the section, so its buttons line up at the right edge however short its words
-  return Box({
+  const row = Box({
     flexDirection: 'row',
     width: '100%',
     gap: 1,
@@ -151,6 +152,19 @@ function settingRow(elements, [usage, does, value], [icon, label], columns) {
       buttons.length > 0 ? buttonsClient(elements, 'setting-' + name, buttons) : Text({ children: [now] }),
     ],
   })
+  return name === 'nuzlocke' && S.nuzlockeAsk ? Box({ flexDirection: 'column', children: [row, ...nuzlockeAsk(elements)] }) : row
+}
+
+// Nuzlocke turned on with mons fainted already asks first, naming the mons it would lose
+function nuzlockeAsk(elements) {
+  const { Text } = elements
+  return [
+    Text({ color: 'warning', children: [t('Nuzlocke would lose for good the mons fainted already: {names}.', { names: S.nuzlockeAsk })] }),
+    buttonsClient(elements, 'nuzlocke-ask', [
+      { key: 'setting:nuzlocke confirm', label: t('💀 Yes, turn it on'), variant: 'primary', frame: FRAME_GREY },
+      { key: 'nuzlocke-no', label: t('Cancel'), plain: true },
+    ]),
+  ]
 }
 
 // A section: its icon and title, then its settings, a row each, indented within the columns
@@ -273,12 +287,13 @@ function birthdaySection(elements) {
 // or after, dim at the ends, and a choice of the top row, with its name, or the corner, as its icon,
 // and for one of OFFABLE of neither, moving it last among the others there; the top row's choice
 // greyed for those not on it once it holds TOP_MOST. Each row's name keeps a column of its own,
-// every other row striped as the other sections' are.
+// every other row striped as the other sections' are, as wide as the longest name and a column.
 const PLACE_WORDS = { top: 'Top', corner: 'Corner', off: 'Off' }
-const PLACE_NAME_COLUMNS = 26
+const placeName = (key) => buttonIcon(key) + ' ' + buttonLabel(key)
 function placesSection(elements) {
   const { Box, Text } = elements
   const keys = buttonOrder().filter(buttonShown)
+  const nameColumns = Math.max(...keys.map((key) => cellsOf(placeName(key)))) + 1
   const full = topRowFull()
   // One saved on the top row past its TOP_MOST stands in the corner, and is listed there
   const top = placedButtons().top
@@ -291,7 +306,7 @@ function placesSection(elements) {
     const places = ['top', 'corner', ...(OFFABLE.includes(key) ? ['off'] : [])]
     const choices = radioButtons(places.map((place) => ({ key: 'place:' + key + ' ' + place, label: t(PLACE_WORDS[place]) })), 'place:' + key + ' ' + now)
     const greyed = choices.map((b, i) => (places[i] === 'top' && full && now !== 'top' ? { text: '○ ' + t(PLACE_WORDS.top), dimColor: true } : b))
-    return buttonsClient(elements, 'place-' + key, [{ group: [{ text: buttonIcon(key) + ' ' + buttonLabel(key), width: PLACE_NAME_COLUMNS }, arrow('▲', group[i - 1]), arrow('▼', group[i + 1]), ...greyed] }])
+    return buttonsClient(elements, 'place-' + key, [{ group: [{ text: placeName(key), width: nameColumns }, arrow('▲', group[i - 1]), arrow('▼', group[i + 1]), ...greyed] }])
   }
   const lines = [
     Text({ dimColor: true, children: [t('Where each button stands, and in what order: on the top row with its name, or in the corner at the foot of the pane as its icon, ▲ and ▼ moving it along its row. The Ranch, the Lab, Friends, and the photo can be off.')] }),
@@ -380,19 +395,20 @@ export function settingsScreen(elements, columns, health = null) {
   const [level] = roadmapLines(reached, S.trainerXp)
   const progress = levelProgress(reached, S.trainerXp)
   const emblem = (at, px, crowned = false, laurel = false) => Svg({ source: emblemSvg(at, at > reached, crowned, laurel), alt: t('Trainer emblem') + ', Lv. ' + at, width: EMBLEM_WIDTH * px, height: EMBLEM_HEIGHT * px })
-  const unlock = (l) => ([icon, word]) => Text({ dimColor: l.level > reached, children: [(l.level > reached ? '🔒 ' : icon + ' ') + t(word) + (l.level > reached ? ' Lv. ' + l.level : '')] })
+  const shut = (l) => l.level > reached && stillShut(l)
+  const unlock = (l) => ([icon, word]) => Text({ dimColor: shut(l), children: [(shut(l) ? '🔒 ' : icon + ' ') + t(word) + (shut(l) ? ' Lv. ' + l.level : '')] })
   const tiers = Box({ flexDirection: 'row', flexWrap: 'wrap', gap: 1, children: TRAINER_LEVELS.map((l) => emblem(l.level, 1)) })
   const unlocks = Box({ flexDirection: 'row', flexWrap: 'wrap', columnGap: 3, children: TRAINER_LEVELS.flatMap((l) => levelUnlocks(l).map(unlock(l))) })
   const trainer = Box({
     flexDirection: 'column',
     children: [
-      Text({ bold: true, children: ['🎓  ' + t('TRAINER')] }),
-      Box({
+      foldTitle(elements, 'Trainer', '🎓  ' + t('TRAINER') + (unfolded('Trainer') ? '' : '  ·  ' + t('Lv. {level}, {xp} XP', { level: reached, xp: S.trainerXp }))),
+      ...(unfolded('Trainer') ? [Box({
         paddingLeft: 2,
         flexDirection: 'column',
         gap: 1,
         children: [Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [emblem(reached, 4, Object.keys(S.gyms).length === GYMS.length, S.league.fame.length > 0), Box({ flexDirection: 'column', flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: [level] }), ...(progress ? [Text({ dimColor: true, children: [progress] })] : [])] })] }), tiers, unlocks],
-      }),
+      })] : []),
     ],
   })
   // While searching, the trainer's level steps aside for the settings found
@@ -400,5 +416,5 @@ export function settingsScreen(elements, columns, health = null) {
   const birthday = S.settingsFilter === '' && !S.birthday ? [birthdaySection(elements)] : []
   const places = S.settingsFilter === '' ? [placesSection(elements)] : []
   const perf = S.probe && S.settingsFilter === '' ? [perfSection(elements)] : []
-  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [Text({ bold: true, children: [t('Settings')] }), ...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...places, ...birthday, ...save, ...updates, ...perf, ...nothing] })
+  return Box({ flexDirection: 'column', gap: 2, paddingX: 1, children: [...search, ...(S.settingsFilter === '' ? [trainer] : []), ...sections, ...places, ...birthday, ...save, ...updates, ...perf, ...nothing] })
 }

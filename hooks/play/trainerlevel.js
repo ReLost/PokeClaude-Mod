@@ -6,10 +6,10 @@ import { catchesOf } from '../dex.js'
 import { tierEgg } from '../egg.js'
 import { S } from '../state.js'
 import { TRAINER_KEYS, trainerXp } from '../card.js'
-import { caughtWild, levelEarned, levelWords, opensAt, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
+import { allOpen, caughtWild, levelEarned, levelWords, opensAt, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
 import { markReached } from './archiving.js'
 import { logOnce } from './errors.js'
-import { cozyNews, keepNote, levelNews, oakTells, rewardsNews } from './guide.js'
+import { cozyLevelsNews, cozyNews, keepNote, levelNews, oakTells, rewardsNews } from './guide.js'
 import { andList } from '../texts.js'
 import { givenEgg } from './hatching.js'
 import { note } from './journaling.js'
@@ -148,18 +148,14 @@ async function checkNow($) {
 }
 
 // The commands each level opens, named after its toast in a terminal, which has no tabs to open,
-// but for the levels whose commands Professor Oak's word after it names; none in Cozy mode for a
-// level whose features it sets aside
+// but for the levels whose commands Professor Oak's word after it names, as Lv. 3's and 4's; none
+// in Cozy mode for a level whose features it sets aside
 const LEVEL_COMMANDS = {
-  3: '/pokemon card, /pokemon friend, /pokemon gyms, /pokemon call',
-  4: '/pokemon hatch',
   5: '/pokemon bag, /pokemon use',
   6: '/pokemon garden',
   7: '/pokemon journal',
 }
-// Cozy mode names only those it has
-const COZY_COMMANDS = { 3: '/pokemon call' }
-const commandsOf = (level) => (!inTerminal() || !LEVEL_COMMANDS[level] || (S.cozy && !levelNews(level).some(cozyNews)) ? '' : ' ' + t('Try {commands}.', { commands: (S.cozy && COZY_COMMANDS[level]) || LEVEL_COMMANDS[level] }))
+const commandsOf = (level) => (!inTerminal() || !LEVEL_COMMANDS[level] || (S.cozy && !levelNews(level).some(cozyNews)) ? '' : ' ' + t('Try {commands}.', { commands: LEVEL_COMMANDS[level] }))
 
 // The levels from past saved up to level told: each opening something as its own, and those
 // bringing looks together, in one toast and one word from Professor Oak, Cozy mode's too
@@ -177,14 +173,16 @@ async function reachedAll($, saved, level) {
 
 // Cozy mode tells a level only for what it opens there, one that opens only what Cozy sets aside
 // passing quietly, told once Cozy ends as the rest of it is
+// With every feature open already, as Free mode's can have them, a level opens nothing new: it is
+// told by its number alone, with no word from Professor Oak
 async function reached($, step) {
   const told = !S.cozy || levelNews(step.level).some(cozyNews)
   if (told) {
-    toast($, t('🎓 Trainer Lv. {level}! Open now: {opens}.', { level: step.level, opens: levelWords(step) }) + commandsOf(step.level))
+    toast($, allOpen() ? t('🎓 Trainer Lv. {level}!', { level: step.level }) : t('🎓 Trainer Lv. {level}! Open now: {opens}.', { level: step.level, opens: levelWords(step) }) + commandsOf(step.level))
     callTrainerScene('levelup')
     noteLevel($, step)
   }
-  for (const news of levelNews(step.level)) await oakTells($, news)
+  if (!allOpen()) for (const news of levelNews(step.level)) await oakTells($, news)
   // Cozy mode keeps the level, for what it sets aside to be told once it ends, and whether it
   // was told meanwhile
   if (S.cozy) {
@@ -232,8 +230,11 @@ async function tellCozyLevels($) {
   }
   await $.store.delete(COZY_LEVELS)
   await $.store.delete(COZY_TOLD)
-  for (const step of TRAINER_LEVELS.filter((l) => levels.includes(l.level))) {
-    for (const news of levelNews(step.level).filter((n) => !cozyNews(n))) await oakTells($, news)
+  const steps = TRAINER_LEVELS.filter((l) => levels.includes(l.level))
+  const asides = steps.filter((l) => levelNews(l.level).some((n) => !cozyNews(n))).map((l) => l.level)
+  // With every feature open already a level opened nothing to tell of, as reached() has it
+  if (asides.length > 0 && !allOpen()) await oakTells($, cozyLevelsNews(asides))
+  for (const step of steps) {
     if (!(told ? told.includes(step.level) : toldBeforePhone(step.level))) noteLevel($, step)
     await giftEgg($, step)
   }

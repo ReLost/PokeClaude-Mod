@@ -138,7 +138,7 @@ export const PL_LAB = {
   'A gym opens once a mon of yours is strong enough. Bring a type with the edge.': 'Sala otwiera się, gdy któryś z Twoich monów jest dość silny. Weź typ z przewagą.',
   'Buddies walk beside your mon, and you can pet and feed them by name.': 'Buddy chodzą obok Twojego mona, a głaskać i karmić możesz je po imieniu.',
   'Ditto can turn into any mon it sees. A curious one, that Ditto!': 'Ditto potrafi zmienić się w każdego mona, którego widzi. Ciekawy z niego okaz!',
-  'A Snorlax asleep in your way wakes to a Poké Flute, or to /compact.': 'Snorlaxa śpiącego na drodze budzi Poké Flute albo /compact.',
+  'A Snorlax asleep in your way wakes to a Poké Flute, or to /compact.': 'Snorlaxa śpiącego na drodze budzi Poké flet albo /compact.',
   'They say Gengar hides in your shadow on dark nights. Spooky!': 'Mówią, że w ciemne noce Gengar chowa się w Twoim cieniu. Strach się bać!',
   'Rest matters, for trainers too. Take a break now and then!': 'Odpoczynek jest ważny, także dla trenerów. Rób sobie czasem przerwę!',
   'Your mon walks about the scene while Claude is idle. /pokemon wander turns it off or on.': 'Twój mon spaceruje po scenie, gdy Claude odpoczywa. /pokemon wander to wyłącza albo włącza.',

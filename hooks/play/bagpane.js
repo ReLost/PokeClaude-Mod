@@ -115,22 +115,28 @@ export function bagScreen(elements, e, saved) {
   const choices = [{ key: 'bag-filter-all', label: t('All') }, ...kinds.map((kind) => ({ key: 'bag-filter-' + kindKey(kind.name), label: t(kind.name) }))]
   const grid = dexGrid(e.props.bodyColumns, roomUnderIntro(e))
   const tile = (item) => ({ key: itemKey(item), alt: itemName(item), svg: itemSvg(item), size: itemSize(item).map((n) => n * ITEM_PX), lines: [itemName(item), '×' + bag[item]] })
-  const sections = kinds
-    .filter((kind) => filter === 'all' || kindKey(kind.name) === filter)
+  const shown = kinds.filter((kind) => filter === 'all' || kindKey(kind.name) === filter)
+  // The item picked says what it does right under its own kind's grid, where the click was; one
+  // the filter hides is as none picked
+  const picked = shown.some((kind) => kind.items.includes(S.bagPicked)) ? S.bagPicked : null
+  const sections = shown
     .map((kind) =>
       Box({
         flexDirection: 'column',
-        children: [Text({ bold: true, children: [t(kind.name)] }), pictureGrid(elements, kind.items.map(tile), grid.across, 'bag-' + kindKey(kind.name))],
+        children: [
+          Text({ bold: true, children: [t(kind.name)] }),
+          pictureGrid(elements, kind.items.map(tile), grid.across, 'bag-' + kindKey(kind.name)),
+          ...(kind.items.includes(picked) ? [Box({ flexDirection: 'column', marginTop: 1, children: itemCard(elements, picked, bag[picked]) })] : []),
+        ],
       }),
     )
-  const picked = held.includes(S.bagPicked) ? S.bagPicked : null
   return Box({
     flexDirection: 'column',
     gap: 1,
     children: [
       buttonsClient(elements, 'bag-filter', radioButtons(choices, 'bag-filter-' + filter)),
+      ...(picked ? [] : [Text({ dimColor: true, children: [t('Click an item to see what it does and use it.')] })]),
       ...sections,
-      ...(picked ? itemCard(elements, picked, bag[picked]) : [Text({ dimColor: true, children: [t('Click an item to see what it does and use it.')] })]),
       rod,
     ],
   })

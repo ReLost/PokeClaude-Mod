@@ -34,11 +34,11 @@ import { loadCustom } from './fetching.js'
 import { savedEgg, savedWaiting } from './hatching.js'
 import { birthdayOf, loadPartyPicks, settingsFrom, settingsMark } from './loading.js'
 import { applyMode, modeBusy, readPlaySettings } from './modes.js'
-import { applyDex, fileLostHere, freshen, lostFresh, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
+import { applyDex, claimOnce, fileLostHere, freshen, lostFresh, pollStats, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
 import { leaveBand, showForMode, switchTo } from './switching.js'
 import { gymsOf, leagueStateOf } from '../gyms.js'
 import { caughtCountOf } from '../dex.js'
-import { panesChanged, registerCommand, retitleTabs, tabsChanged, tabsShowing } from './panes.js'
+import { panesChanged, RANCH_PANE_ID, registerCommand, retitleTabs, tabsChanged, tabsShowing } from './panes.js'
 import { errandsOf } from '../errands.js'
 import { loadHidden } from './errands.js'
 import { storyOf } from '../story.js'
@@ -59,6 +59,7 @@ import { bagOf } from '../items.js'
 import { languageOf, t } from '../i18n.js'
 import { loadRematches, loadTower } from './challenges.js'
 import { syncOptionsSeen } from './newoptions.js'
+import { faintedWords } from './health.js'
 
 // Saves both meters as they are now before the drain rate changes, so the slower
 // rate only covers the time asleep. The buddies are tucked in and woken with the mon.
@@ -151,8 +152,8 @@ async function followPick($) {
 // Take the shown mon's record as another session showing it saved it: fed, petted, earned
 // XP, or put to bed. Put to bed elsewhere while Claude works here, it wakes right back up
 // in stepWake.
-// The turns of bonuses left, and sync and nuzlocke as another session sets them, change
-// seldom, so they're read every BONUS_SYNC_TICKS, not every sync
+// The turns of bonuses left, and what else another session changes now and then, change seldom,
+// so they're read every BONUS_SYNC_TICKS, not every sync
 const BONUS_SYNC_TICKS = 10000 / TICK_MS
 // The settings that change seldom are read every so many of those
 const SETTINGS_SYNCS = 3
@@ -198,9 +199,11 @@ export async function syncSessions($) {
     const egg = await savedEgg($)
     S.egg = egg && S.eggSteps > 0 ? { ...egg, steps: Math.min(egg.total, egg.steps + S.eggSteps) } : egg
   }
+  // What follows looks only for what another session did
+  if (alone()) return
   if (S.syncOn && (await followPick($))) return
   const writes = statWrites
-  const saved = await $.store.get('stats')
+  const saved = await pollStats($)
   // What the shown mon evolved into matters only once its record is gone
   const evolved = saved?.[S.mon] ? null : await $.store.get('evolved')
   const lost = saved && typeof saved === 'object' ? await lostFresh($, saved, Object.keys(S.stats)) : []
@@ -243,7 +246,7 @@ export async function syncSessions($) {
     const wasFainted = isFainted(S.mon)
     S.stats[S.mon] = theirs
     tabsChanged(tabsShowing('stats'))
-    if (!wasFainted && isFainted(S.mon)) toast($, t('{name} fainted! /pokemon revive takes it to a Pokémon Center.', { name: nameOf(S.mon) }))
+    if (!wasFainted && isFainted(S.mon)) toast($, faintedWords(S.mon))
   }
   $.ui.invalidate('ui.render')
 }
@@ -284,6 +287,42 @@ async function syncSettings($) {
   }
 }
 
+// The Today strip's, the Pokédex's, the map's legend's, and the Card tab's folds and picks, and
+// the bicycle, as any session last left them, read with the settings, as seldom changed
+async function syncFolds($) {
+  S.todayOpen = todayOpenOf(await $.store.get('todayOpen'))
+  const typesOpen = (await $.store.get('dexTypesOpen')) === true
+  const legendOpen = (await $.store.get('mapLegendOpen')) === true
+  const legendsOpen = (await $.store.get('dexLegendsOpen')) === true
+  const show = dexShowOf(await $.store.get('dexShow'))
+  const order = dexOrderOf(await $.store.get('dexOrder'))
+  if (typesOpen !== S.dexTypesOpen || legendOpen !== S.mapLegendOpen || legendsOpen !== S.dexLegendsOpen || show !== S.dexShow || order !== S.dexOrder) panesChanged()
+  if (show !== S.dexShow || order !== S.dexOrder) S.dexFirst = null
+  S.dexShow = show
+  S.dexOrder = order
+  S.dexLegendsOpen = legendsOpen
+  S.dexTypesOpen = typesOpen
+  S.mapLegendOpen = legendOpen
+  if (await readCardOpen($)) panesChanged()
+  S.bikeOn = (await $.store.get('bicycle')) !== false
+}
+
+// What only a command or a moment of play changes, which sets it here as it saves it: as another
+// session changed it, read with the settings
+async function syncCommanded($) {
+  const keys = ['kantoMap', 'toasts', 'legendTrail', 'legendRest', 'gateWait', 'flashGift', 'birdsDue']
+  const [map, toasts, trail, rest, gate, flash, birds] = await Promise.all(keys.map((key) => $.store.get(key)))
+  Object.assign(S, {
+    mapOn: map === true,
+    toastsImportant: toasts === 'important',
+    legendTrail: trailOf(trail),
+    legendRest: restOf(rest),
+    gateWait: gateWaitOf(gate),
+    flashGift: flash === true,
+    birdsDue: birdsOf(birds),
+  })
+}
+
 async function syncBonuses($, settingsDue) {
   // A mode another session switched to, once nothing here is half done, its settings of play
   // read with it, or else as another session may have changed them
@@ -298,12 +337,11 @@ async function syncBonuses($, settingsDue) {
   // The settings of how it looks and what it does for you, an auto, the size, the weather, less
   // often, as they change seldom: one changed in another session is this one's too
   if (settingsDue && !setting) await syncSettings($)
-  S.syncOn = (await $.store.get('sync')) === true
-  S.nuzlockeOn = (await $.store.get('nuzlocke')) === true
-  S.mapOn = (await $.store.get('kantoMap')) === true
-  // The Today strip's, the Pokédex's types', the map's legend's, and the Card tab's folds as any
-  // session last left them
-  S.todayOpen = todayOpenOf(await $.store.get('todayOpen'))
+  if (settingsDue) await syncCommanded($)
+  // Sync and Nuzlocke, which decide what a moment does, sooner
+  const [sync, nuzlocke] = await Promise.all([$.store.get('sync'), $.store.get('nuzlocke')])
+  S.syncOn = sync === true
+  S.nuzlockeOn = nuzlocke === true
   // The Ranch put on the band or taken off in another session: its tab's button and the band too
   const onBand = (await $.store.get('ranchOnBand')) === true
   if (onBand !== S.ranchOnBand) {
@@ -311,22 +349,13 @@ async function syncBonuses($, settingsDue) {
     panesChanged()
     $.ui.invalidate('ui.render')
   }
-  await readRanchProgress($)
-  S.ranchSeed = seedOf(await $.store.get('ranchSeed')) ?? S.ranchSeed
-  const typesOpen = (await $.store.get('dexTypesOpen')) === true
-  const legendOpen = (await $.store.get('mapLegendOpen')) === true
-  const legendsOpen = (await $.store.get('dexLegendsOpen')) === true
-  const show = dexShowOf(await $.store.get('dexShow'))
-  const order = dexOrderOf(await $.store.get('dexOrder'))
-  if (typesOpen !== S.dexTypesOpen || legendOpen !== S.mapLegendOpen || legendsOpen !== S.dexLegendsOpen || show !== S.dexShow || order !== S.dexOrder) panesChanged()
-  if (show !== S.dexShow || order !== S.dexOrder) S.dexFirst = null
-  S.dexShow = show
-  S.dexOrder = order
+  // The Ranch as another session moved it on, at every sync while it shows, else less often
+  if (settingsDue || S.openTabs.has(RANCH_PANE_ID) || S.ranchOnBand) {
+    await readRanchProgress($)
+    S.ranchSeed = seedOf(await $.store.get('ranchSeed')) ?? S.ranchSeed
+  }
+  if (settingsDue) await syncFolds($)
   await loadChain($)
-  S.dexLegendsOpen = legendsOpen
-  S.dexTypesOpen = typesOpen
-  S.mapLegendOpen = legendOpen
-  if (await readCardOpen($)) panesChanged()
   // A trip another session began or ended, and the places it worked a day at
   await loadTrip($)
   // The rematches won today and the Battle Tower's run, as another session left them
@@ -334,7 +363,6 @@ async function syncBonuses($, settingsDue) {
   await loadTower($)
   // The new options another session saw
   await syncOptionsSeen($)
-  S.bikeOn = (await $.store.get('bicycle')) !== false
   // The Eggs waiting in line, as another session gave or started one
   const waiting = S.cozy ? 0 : (await savedWaiting($)).length
   if (waiting !== S.eggsWaiting) {
@@ -348,11 +376,8 @@ async function syncBonuses($, settingsDue) {
     S.oakNews = oak
     $.ui.invalidate('ui.render')
   })
-  // Toasts and focus as another session set them, focus over told once, as this sync finds
-  // it ended since the last
-  S.toastsImportant = (await $.store.get('toasts')) === 'important'
   // The language another session picked, every tab drawn again in it
-  const language = languageOf(await $.store.get('language'))
+  const language = settingsDue ? languageOf(await $.store.get('language')) : S.language
   if (language !== S.language) {
     S.language = language
     await retitleTabs($)
@@ -360,6 +385,7 @@ async function syncBonuses($, settingsDue) {
     panesChanged()
     $.ui.invalidate('ui.render')
   }
+  // Focus as another session set it, its end told once, as this sync finds it ended since the last
   const focus = focusOf(await $.store.get('focus'))
   if (focus.until !== S.focusUntil) {
     panesChanged()
@@ -368,7 +394,8 @@ async function syncBonuses($, settingsDue) {
   S.focusUntil = focus.until
   S.focusMinutes = focus.minutes
   if (S.focusWas && !focusOn() && focus.until > 0) {
-    toast($, '🎧 ' + t('Focus is over: wild mons come again.'))
+    // Told by one session alone, as every open one finds it over
+    if (await claimOnce($, 'focusOverTold', (saved) => saved?.value === focus.until, focus.until)) toast($, '🎧 ' + t('Focus is over: wild mons come again.'))
     await focusEnded($, focus)
   }
   S.focusWas = focusOn()
@@ -404,10 +431,6 @@ async function syncBonuses($, settingsDue) {
   const caught = Math.max(S.caughtCount, caughtCountOf(dex))
   if (caught !== S.caughtCount) panesChanged()
   applyDex(dex, caught)
-  S.legendTrail = trailOf(await $.store.get('legendTrail'))
-  S.legendRest = restOf(await $.store.get('legendRest'))
-  S.gateWait = gateWaitOf(await $.store.get('gateWait'))
-  S.flashGift = (await $.store.get('flashGift')) === true
   // A pet, a feed, or a tab looked into in another session ticks a new trainer's first steps
   // here, read only while some wait
   if (firstSteps()) {
@@ -415,7 +438,6 @@ async function syncBonuses($, settingsDue) {
     S.cared = { pet: S.cared.pet || cared.pet, feed: S.cared.feed || cared.feed }
     S.tipsSeen = withSeen(await $.store.get('tipsSeen'))
   }
-  S.birdsDue = birdsOf(await $.store.get('birdsDue'))
   // Fast Travel opened, and key items earned, once the story, the errands, and the badges are
   // as saved
   await tellFastTravel($)
@@ -423,10 +445,11 @@ async function syncBonuses($, settingsDue) {
   // A stone's or a trade's evolution ready, its ✨ Evolve button showing, has Oak tell the ways
   // a mon evolves
   if (stoneEvolutionsReady(bagOf(await $.store.get('bag'))).length > 0) await oakExplains($, 'evolveWays')
-  S.restedTurns = Number(await $.store.get('rested')) || 0
-  S.luckyTurns = Number(await $.store.get('lucky')) || 0
-  S.sootheTurns = Number(await $.store.get('soothe')) || 0
-  S.quests = questsOf(await $.store.get('quests'), dayKey(S.nowMs))
+  const [rested, lucky, soothe, quests] = await Promise.all(['rested', 'lucky', 'soothe', 'quests'].map((key) => $.store.get(key)))
+  S.restedTurns = Number(rested) || 0
+  S.luckyTurns = Number(lucky) || 0
+  S.sootheTurns = Number(soothe) || 0
+  S.quests = questsOf(quests, dayKey(S.nowMs))
   // Today's place another session moved to, its scenery and map here too
   const route = routeOf(await $.store.get('route'))
   if (JSON.stringify(route) !== JSON.stringify(S.route)) {
@@ -566,6 +589,8 @@ async function markSession($, now) {
     $.ui.invalidate('ui.render')
   }
 }
+// No other session open, as the marks tell, so nothing but this one writes the store
+export const alone = () => S.sessionsOpen.length <= 1
 const placeOf = (cwd) => (typeof cwd === 'string' ? cwd.replaceAll('\\', '/').replace(/\/$/, '').split('/').pop() || cwd : 'a session')
 
 // A session ending takes its mark away, so the others count it gone at once

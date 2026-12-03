@@ -162,6 +162,20 @@ test('the first use of a new MCP tool brings Porygon, and the same tool again br
   await clock.advance(MINUTE)
   expect(saved.toolsSeen).toEqual(['mcp__docs__search'])
   expect(toasts.filter((t) => APPEARED.test(t))).toEqual([expect.stringMatching(/^A wild Porygon \(Lv\. \d+\) appeared!$/)])
+  expect(saved.porygonDay).toBe(dayKey(HOUR))
+})
+
+test('Porygon comes once a day at most, a second new tool the same day bringing none', async ($, hooks) => {
+  hooks('tool.call', { tool: 'mcp__docs__search' }, () => ({ result: 'ok' }))
+  hooks('tool.call', { tool: 'mcp__docs__fetch' }, () => ({ result: 'ok' }))
+  const saved: Record<string, any> = { wildCaught: 1, porygonDay: dayKey(HOUR) }
+  const { toasts, clock } = await working($, hooks, saved)
+  await $.tool.call({ tool: 'mcp__docs__search', query: 'x' })
+  await clock.advance(MINUTE)
+  await $.tool.call({ tool: 'mcp__docs__fetch', query: 'y' })
+  await clock.advance(MINUTE)
+  expect(saved.toolsSeen).toEqual(['mcp__docs__search', 'mcp__docs__fetch'])
+  expect(toasts.some((t) => t.startsWith('A wild Porygon'))).toBe(false)
 })
 
 test('before the first wild catch a new MCP tool brings no Porygon yet, the first wild mon a plain one of the place', async ($, hooks) => {

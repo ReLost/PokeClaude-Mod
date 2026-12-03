@@ -16,7 +16,7 @@ import { oakExplains } from './lore.js'
 import { sparXp } from './growth.js'
 import { note } from './journaling.js'
 import { freshen, saveRecords } from './saving.js'
-import { toast } from './toasts.js'
+import { smallToast } from './toasts.js'
 import { t } from '../i18n.js'
 
 // The journal's words for each visit, with the buddy first and the mon on show second, or for a
@@ -84,7 +84,7 @@ async function growBond($, name, lead) {
   S.pairBonds = bonds
   for (const [at, words, lore] of BOND_STEPS.filter(([at]) => was < at && bonds[key] >= at)) {
     const text = words(nameOf(name), nameOf(lead))
-    toast($, '🤝 ' + text)
+    smallToast($, '🤝 ' + text)
     await note($, 'buddy', text, name)
     oakExplains($, lore).catch((err) => logOnce($, err))
   }
@@ -101,7 +101,7 @@ export async function forgetBonds($, name) {
 // on one game in TEACH_ODDS, once a day at most, in every session
 const TEACH_ODDS = 3
 async function maybeTeach($, name, lead) {
-  if (lead !== S.mon || bondOf(name) < BOND_TEACH || Math.random() >= 1 / TEACH_ODDS) return
+  if (S.cozy || lead !== S.mon || bondOf(name) < BOND_TEACH || Math.random() >= 1 / TEACH_ODDS) return
   const today = dayKey(S.nowMs)
   if ((await $.store.get('buddyTaught')) === today) return
   const moves = knownMoves(name).filter((m) => MOVE_FX[m.name] && m.effect !== 'transform' && !knowsMove(lead, m.name))
@@ -114,7 +114,7 @@ async function maybeTeach($, name, lead) {
   const record = S.stats[lead]
   S.stats[lead] = { ...record, learned: [...(record.learned ?? []), move], taughtBy: { ...record.taughtBy, [move]: name } }
   await saveRecords($, [lead])
-  toast($, '📖 ' + t('{a} taught {b} {move}!', { a: nameOf(name), b: nameOf(S.mon), move }))
+  smallToast($, '📖 ' + t('{a} taught {b} {move}!', { a: nameOf(name), b: nameOf(S.mon), move }))
   await note($, 'tm', t('{name} learned {move} from {from}', { name: nameOf(S.mon), move, from: nameOf(name) }), S.mon)
 }
 

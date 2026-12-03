@@ -181,7 +181,8 @@ test('at Lv. 4 the corner has the Lab, and /pokemon lab opens it with his tip, r
   const tab = await mount($, 'lab', "Professor Oak's Lab", 80)
   await clock.advance(100)
   const shown = textOf(await tab.drawn())
-  expect(shown).toContain("Professor Oak's Lab")
+  // The tab's own title names it, so the tab doesn't again
+  expect(shown).not.toContain("🧪 Professor Oak's Lab")
   expect(shown).toContain('Tip of the day')
   expect(shown).toContain('POKÉDEX RATING')
   expect(shown).toContain('RESEARCH DESK')
@@ -258,7 +259,7 @@ test('a Lv. 4 reached in Cozy mode tells of the Lab once Cozy ends, and no load 
   expect(saved.labTold).toBe(false)
   await run($, 'mode trainer')
   await $.turn.complete(ANSWERED)
-  expect(saved.oakNews).toContain(4)
+  expect(saved.oakNews).toContain('cozylevels:4')
   expect(saved.labTold).toBe(true)
 })
 
@@ -393,7 +394,7 @@ test("a save past Lv. 4 whose Cozy levels hold the Lab's is told it by that leve
   const { saved } = await startedWith($, on, { trainerLevel: 4, showAll: false, mode: 'trainer', cozyLevels: [4], labTold: false })
   expect(saved.oakNews ?? []).not.toContain('lab')
   await $.turn.complete(ANSWERED)
-  expect(saved.oakNews).toContain(4)
+  expect(saved.oakNews).toContain('cozylevels:4')
   expect(saved.labTold).toBe(true)
 })
 

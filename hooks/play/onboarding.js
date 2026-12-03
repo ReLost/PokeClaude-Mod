@@ -233,6 +233,8 @@ export async function chooseStarter($, name) {
   await $.store.set('variant', S.variant)
   await keepCaught($, { mon: name, key: name, variant: 'default' })
   await saveMon($)
+  // The partner the Trainer Card shows, till another is picked
+  await $.store.set('favorite', name)
   // Marked on its own record, so a Pikachu met later is any other mon
   if (wilful) {
     S.stats[name] = { ...S.stats[name], wilful: true }
@@ -273,7 +275,7 @@ export async function chooseStarter($, name) {
     if (!cozy) await oakExplains($, 'look').catch((err) => logOnce($, err))
   }
   $.ui.invalidate('ui.render')
-  const more = S.trainerMode ? t('{name} is your partner! Raise it, and catch more to show them too.', { name: displayName(name) }) : t('{name} is your partner! Raise it, and catch more for your box. /pokemon <mon> shows any mon as a guest.', { name: displayName(name) })
+  const more = S.trainerMode ? t('{name} is your partner! Raise it, and catch more to show them too.', { name: displayName(name) }) : t(bySurface("{name} is your partner! Raise it, and catch more for your box. Show, in the Pokédex, puts any mon you have seen on show as a guest.", '{name} is your partner! Raise it, and catch more for your box. /pokemon <mon> shows any mon as a guest.'), { name: displayName(name) })
   // The desktop's picker asks the birthday on the pane, so its toast stays short; with the pane
   // closed, the words ask it, as a terminal's do
   return { text: more + (S.askBirthday && (inTerminal() || !S.paneShown) ? ' ' + birthdayQuestion() : '') }

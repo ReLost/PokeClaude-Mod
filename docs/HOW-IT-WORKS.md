@@ -320,10 +320,11 @@ The 18 mons that evolve with a stone or a trade, like Pikachu, Eevee, and Kadabr
 - It comes in Cozy mode too.
 - Snorlax, until you catch it, sleeps across Route 12 and Cycling Road as the first wild mon of their day, once a day across your sessions, until /compact or the Poké Flute wakes it, or half an hour on it wanders off.
 - It doesn't walk in: it lies there already, its Zs rising, and once woken hops up with a "!" before the fight.
+- Porygon, which the first use of a new MCP tool or skill brings, comes once a day at most, as Abra does, however many new tools a day brings.
 - A sleeping foe in battle has a Poké Flute button beside Catch and Attack while the Bag holds one.
 - At the Pokémon Tower its own mons come as a Ghost until the Rocket Hideout gives the Silph Scope: a grey shape no one can tell, hit, or catch, which never fights and fades away.
 - The rod in hand grows with the badges: the Old Rod bites one time in three, two bites in three a Magikarp; the Good Rod, with the third badge, one time in two; the Super Rod, with the sixth, two times in three, one bite in eight a Dratini.
-- The Bag shows the rod in hand and when the next comes, and the Pokédex's Today line names it on a day to fish.
+- The Bag shows the rod in hand and when the next comes, and the Today strip names it on a day to fish.
 - The day's summary in the journal tells the place worked at the most that day, a mon's Box card its favorite place, the one it spent the most time at, and the Trainer Card shows Kanto: each place's icon, bright once worked a day at, and the four legends, bright once caught.
 - Cozy mode sets all of it aside but the card's Kanto.
 
@@ -374,20 +375,20 @@ The 18 mons that evolve with a stone or a trade, like Pikachu, Eevee, and Kadabr
 - In a terminal's session: the oldest news waiting first, each leaving the queue as it's told and kept in his notes, the next one 15 seconds after, so a level opening three things never floods the screen, and none once the desktop comes, each claimed from the queue as read again just before it's written, so two terminals never both tell one.
 - His notes keep both his words, the desktop's and a terminal's where they differ, each surface reading its own.
 - His words there name the commands where the desktop's name a tab or a button, like `/pokemon gyms` for the Gyms tab, and each tab's first look is said once ahead of the first reply of its command, like `/pokemon box`.
-- A Trainer level reached names its commands in its toast there, like `Try /pokemon card, /pokemon friend, /pokemon gyms.`, but for the levels whose commands Oak's word after it names (Lv. 2, 8, 9, and 10), and so do the toasts of a gym opening, a Plateau run, an errand's pick, a present, an Egg ready, a key item, and a wild mon in a new trainer's first battles, till four kinds are caught.
+- A Trainer level reached names its commands in its toast there, like `Try /pokemon bag, /pokemon use.`, but for the levels whose commands Oak's word after it names (Lv. 2, 3, 4, 8, 9, and 10), and so do the toasts of a gym opening, a Plateau run, an errand's pick, a present, an Egg ready, a key item, and a wild mon in a new trainer's first battles, till four kinds are caught.
 - A hungry or lonely mon on show whose auto feed or auto pet is off says so once in a toast, naming the button there is on the desktop, the command, and the auto, and again only once that meter is back over 30, the dips told kept under `needsWarned` for every session, so a second session or the next says nothing more of one;
   - never in Cozy mode, nor while it's down or asleep, nor with a berry or a pet on its way, nor in a session nobody sees.
 
 - The desktop's Pokémon tab has the Today strip at its top: today's place, the day's quests done, your streak of workdays, and the first errand running, in one line (`/pokemon today` says it in words), the Egg keeping its own row, a click anywhere on the line, or its ▾, lit as the pointer comes over the line, showing the quests still to do, the errands, the story's next steps, and what Team Rocket holds under it.
 - While focus is on the strip says Today alone, the day behind ▾, the minutes left over the 🎧 in the corner.
 - Under it, in any mode, a line says what another of your sessions has on its strip worth a look, with its folder: a wild mon that walked in of a kind not caught yet, a legend, a shiny, or one of the story's (no Bug and no bite), or a battle with a trainer, Jessie and James's motto included.
-- That session keeps it under `elsewhere` in the store, written again every 5 seconds while it lasts and taken away as it ends; the others trust it 15 seconds, so a session closed mid-battle leaves no line behind, and tell it once in a small toast, but in Cozy mode.
+- That session keeps it under `elsewhere` in the store, written again every 5 seconds while it lasts, while another session is open, and taken away as it ends; the others trust it 15 seconds, so a session closed mid-battle leaves no line behind, and tell it once in a small toast, but in Cozy mode.
 - While a trip is still to take today, a ✈ Trip in the strip opens the map.
 - On the Indigo League a wild battle takes its line while it lasts: the foe, its level and types, and how the mon facing it fares by type.
 - Cozy mode leaves the strip out.
 - The Settings tab has a search field that filters the settings as you type, and each section's title folds it away, as last left in any session.
 - **Buttons**, a section of its own in Settings, folded at first for a new player, places each of the pane's buttons shown now:
-  - on the top row, with its name and its marks (Journal (3), Box ✨ 2, Gyms (!), Settings (!)), 10 at most there;
+  - on the top row, with its name and its marks (Journal (3), Box (✨2), Gyms (!), Settings (!)), 10 at most there;
   - or in the corner at the pane's foot, as its icon with its marks short beside it (📓3, 📦✨2, 🏟!, ⚙!), its name told over the corner under the pointer; the corner wraps onto more lines as it fills, the scene giving up its rows;
   - the Ranch, the Lab, your room, Friends, and the photo can be off, the Box still opening the Ranch, the Pokédex the Lab, `/pokemon room` the room, and `/pokemon photo` taking the photo; Settings, the way in to this section, can't;
   - with 10 on the top row, Top is greyed for the rest, and more than 10 saved there stand in the corner past the tenth, Settings never among them;
@@ -424,7 +425,7 @@ The 18 mons that evolve with a stone or a trade, like Pikachu, Eevee, and Kadabr
 - A terminal's session hears it in one toast.
 - `/pokemon story jjmotto`, with debug on, brings them with the whole motto again.
 - On the Indigo League a Rocket who beats you steals an item from the Bag, never a key item or a TM, and beating Team Rocket gives back all they hold; the Bag lists it.
-- The Bag, the Pokédex's Today line, and the map tell where your rival and Team Rocket wait next.
+- The Bag, the Today strip, and the map tell where your rival and Team Rocket wait next.
 - Cozy mode sets the story aside, as it does the gyms.
 
 - Errands are asked by people met on their place's day, and their task then moves on with your work on any day.
@@ -445,7 +446,7 @@ The 18 mons that evolve with a stone or a trade, like Pikachu, Eevee, and Kadabr
 - A task done, the museum's, the girls', Miguel's, or the Lab's, waits for you to take what it gives, wherever you are: the person stands under the scene with its picture and a 🎁 Take button, or `/pokemon pick` takes it.
 - The fossil errands wait for the Bag to open, the gifts for the Box.
 - On the desktop the person stands under the scene of the Pokémon tab with their picture, what they say, and their task's bar: on their place's day, for a while after they speak, and until you pick what they offer, with a button for each, or /pokemon pick, what they say in a speech bubble.
-- The Bag lists the errands running, and who still waits, unnamed: where, and in how many days of work, or after which badge; the Pokédex's Today line names who is at today's place, and /pokemon map and the map of Kanto mark their places with 💬.
+- The Bag lists the errands running, and who still waits, unnamed: where, and in how many days of work, or after which badge; the Today strip names who is at today's place, and /pokemon map and the map of Kanto mark their places with 💬.
 - The desktop's band has them at its left end, small, beside the Egg: their short name, the task's count and a short bar, or the pick's buttons.
 - A ✕ by the person's name, under the scene or on the band, sends them off till tomorrow, in every session, as the shared `errandsHidden` store key keeps it; a reward they hold still waits in the Bag and for `/pokemon pick`, and Professor Oak's row is not one of theirs.
 - Pointing at the person, on the band or under the scene, shows what their task asks and what it gives, like the dojo's wild mons to wear out and Hitmonlee or Hitmonchan in return, how to take, pick, or trade what's done, or why a trade waits, in a card the desktop reveals by itself, nothing moving.
@@ -471,6 +472,8 @@ name it, and caught it shows ✓ for the rest of the day.
 Your work does the fighting. Each tool call and each answered turn banks a move, two at
 most, and the mon spends one every 6 to 8 s on a random move aimed at the foe. Each hit
 shrinks the HP bar over the foe's head. A common foe takes about 3 hits, a legendary about 10.
+A small toast names each move till four species are caught, and after that only a battle's
+first on each side.
 
 - A wild mon is met at your Trainer level and 5, up to 3 levels more by chance (Lv. 15 to 18 at Trainer Lv. 10, the levels past it bringing looks alone, so no higher), never under its own first level, as a Pidgeotto comes at 18, and under the level it evolves at, so Caterpie and Weedle stay under 7 and Metapod and Kakuna under 10.
 - A legend or a mon an event brings comes at its own level if higher.
@@ -752,7 +755,7 @@ Everything the README sums up, feature by feature, in full: each point one thing
 - Under the room: how many decorations are earned of all, and the three nearest with a bar of how far along each is and what it asks.
 - **🖥️ Your week**, Professor Oak's study of it on your PC, a click away: this week's time of work and turns, and last week's up to the same weekday, from each finished day kept (`workDays`, the last 14, kept when a backup is put back) and today's tally, with a finished day still waiting for today's first turn to fold it; the hour you worked most; your 3 tools used most; your run of work days; and Oak's word on the hour you work, as a night owl, an early riser, through the afternoon, or in the evening, with more or a lighter week than the last.
 - **Mom's news**: every 30 seconds, as the Trainer level is checked, a session reads what is earned against what Mom told already (`roomTold`, one session telling it as two look at once) and queues her news of each new thing with Oak's (`room:<its key>`), in her own row under the scene, her picture and name in his place, a 🏠 See your room button, and her words of how it came: a plush she sewed for a family caught whole, a League poster she framed, the map she hung, a rug she found, a console she got you, a berry bush she potted, the Tower's cup she put up, bedding she sewed, and a wall or a floor from what you told her of the place you saw it, the bedding, the wall, and the floor with Pick it in Set up your room on the desktop. A terminal hears it in a toast, 👩 Mom. Her words go in the journal, not in Oak's notes. A save's first look, as one from before the room, keeps what it earned untold, but for the looks of its journey's places, told together in one news (`room:looks:<keys>`); Cozy mode leaves it all till Cozy ends.
-- Till the first click on a thing of the room, a dim 👆 line under the picture says they take clicks (`roomTapped`). The tab's first look in a save the guide started tells of the room, its trophies, the clicks, and setting it up; in a terminal `/pokemon room`'s first reply starts with a word of its own.
+- Till the first click on a thing of the room, a dim 👆 line under the picture says they take clicks (`roomTapped`). The tab's first look in a save the guide started tells of the room, its trophies, and setting it up; in a terminal `/pokemon room`'s first reply starts with a word of its own.
 - **Life in the room** (0.95.1):
   - the TV shows its show's mon on the screen by day, the day's show one of 8 by the day, a click on the TV showing it and each click after turning to the next (this session alone, `roomChannel`);
   - your mon moves a minute at a time (30 frames), by the minute's hash, among the rug (twice as likely), the TV, the bookcase, and the bush once it flowers; asleep on the bed from midnight till six; a click on it pets it as the scene's does (`pet-<mon>`), a dozing mon left asleep, its section staying open with its meters;
@@ -906,7 +909,7 @@ Everything the README sums up, feature by feature, in full: each point one thing
 
 ### The Ranch
 
-- The Box's button counts the mons in it that can evolve now, like 📦 Box ✨ 2.
+- The Box's button counts the mons in it that can evolve now, like 📦 Box (✨2).
 - From 20 species caught its 🏡 Ranch button opens a meadow seen from a little above.
   - Till then it reads 🔒 with your count, and Professor Oak tells it as it opens.
   - In Cozy mode, or with every feature shown in Free mode, it opens with the Box, Professor Oak telling it in Cozy mode too, in its own words.
@@ -1077,7 +1080,9 @@ Everything the README sums up, feature by feature, in full: each point one thing
 
 ### `/pokemon`
 
-Show the active mon, its variant, level, and meters, and that `/pokemon help` tells a new trainer where to start; an option it doesn't know points at `/pokemon help` and `help all`
+Show the active mon, its variant, level, and meters, and that `/pokemon help` tells a new trainer where to start; an option it doesn't know points at `/pokemon help` and `help all`, and one it knows typed without what it takes answers with its usage, like `Usage: /pokemon use <item> [mon].` with what it does
+
+- A toggle takes `on` or `off` after it, as Settings lists it, `/pokemon autofeed on` turning it on and saying so when it is on already, the bare word flipping it as before.
 
 ### `/pokemon <mon>`
 
@@ -1118,14 +1123,14 @@ Show the active mon, its variant, level, and meters, and that `/pokemon help` te
 - Trainer mode (on by default, saved): you show only the mons in your box, caught, hatched, evolved, or raised; `/pokemon new` fetches none; and a mon shows shiny only once one of its kind was caught or hatched shiny.
 - A session showing a mon not in the box, a guest of another mode's among them, shows the highest level one that is, as does switching to Trainer mode.
 - Every feature opens with the Trainer level there, `/pokemon showall` left out of its help and Settings and answering that it opens with the level, a choice saved in another mode kept for it.
-- Free mode shows any mon, one not caught as a guest (see `/pokemon <mon>`), lets `/pokemon new` fetch more, and opens the features with the Trainer level as Trainer mode does, or all at once with `/pokemon showall on` (`off` back to the level), as its welcome asks.
+- Free mode shows any mon, one not caught as a guest (see `/pokemon <mon>`), lets `/pokemon new` fetch more, and opens the features with the Trainer level as Trainer mode does, or all at once with `/pokemon showall on` (`off` back to the level), as its welcome asks; with all of them open a level's toast names its number alone, Professor Oak telling nothing of what it opened.
 - Cozy mode shows any mon too, and wild mons still come to be caught, but they never hit back, no mon faints, however hungry and lonely, and items, the Bag, Eggs, presents, Mystery boxes, quests, gyms, the garden, trades, the routes, the map and Fast Travel, the errands, the story, and the Party, Trainer Card, and Friends tabs, and thanks and cheers, are set aside: their commands say so, but for `/pokemon party`, `/pokemon card`, and `/pokemon friend`, which still work, and Settings leaves out the difficulty, fights, nuzlocke, quests, autohatch, autoopen, autogarden, the map, and the Bicycle.
 - Mons still evolve: one that a stone or a trade evolves does so with `/pokemon evolve` and no item, while an Everstone held still holds it back, as an evolution can't be taken back.
-- To keep it quiet the pane's top row keeps only the Pokédex, Box, and Settings, and only the big moments toast: a wild mon arriving or caught, a level, an evolution, a fainted mon taken to a Pokémon Center, and What's new; only a save the welcome started, from 0.77.0 on, hears tips.
+- To keep it quiet the pane's top row keeps only the Pokédex, Box, and Settings, and only the big moments toast: a legend, a shiny, the mon of the day, or a mon of the story arriving, a new species caught, an evolution, a fainted mon taken to a Pokémon Center, and What's new, the small toasts of a plain wild mon arriving or one caught again staying quiet; only a save the welcome started, from 0.77.0 on, hears tips.
 - It turns the autos and auto evolve on too, keeping its own choices of them under `cozyAutos`, so turning one off in another mode never reaches it, nor one turned off in it the others;
   - its auto feed and auto pet fill a meter up to a berry's or a pet's worth short of full, feeding a berry whenever there's room for a whole one, so the last is yours to give.
 - A mon that fainted in another mode goes to a Pokémon Center on its own.
-- A Trainer level reached tells its toast and a Journal line only for what Cozy has, the Box and the Pokédex and the buddies, the rest told by Professor Oak once Cozy ends, a level that opened nothing of Cozy's getting its Journal line then; his news goes on its own after 3 minutes; and What's new comes as a toast, not a tab opening in front.
+- A Trainer level reached tells its toast and a Journal line only for what Cozy has, the Box and the Pokédex and the buddies, the rest told by Professor Oak once Cozy ends, unless every feature is open at once then, a level that opened nothing of Cozy's getting its Journal line then; his news goes on its own after 3 minutes; and What's new comes as a toast, not a tab opening in front.
 - The Journal is set aside, its entries still kept.
 - `/pokemon difficulty` and `/pokemon nuzlocke` are set aside too.
 - `/pokemon stop` holding an evolution back is remembered on the record, so Cozy mode coming on doesn't owe it again, and a level's evolution due in Cozy mode waits again once a mode with auto evolve off comes on.
@@ -1156,8 +1161,8 @@ The day at a glance, as the desktop's Today strip has it: today's place, the day
 ### `/pokemon news`, `/pokemon news all`
 
 - What the latest update added, or every update; on the desktop it opens the What's new tab too.
-- After an update a terminal's session with no desktop, and a session in Cozy mode, hears of it once in a toast, its first item and `/pokemon news` for more.
-- The version you had before the update (the version last run, kept as `versionBefore` when a new one first starts, else the news last seen) is kept as `newsBefore` till the next update: the tab draws a gold line and "Your version before: X" over the first entry as old as it, under every entry shown when it is older, and `/pokemon news all` a line of text there
+- After an update a terminal's session with no desktop, and a session in Cozy mode, hears of it once in a toast, its first item and, on the desktop, that What's new has more, in a terminal `/pokemon news`.
+- The version you had before the update (the version last run, kept as `versionBefore` when a new one first starts, else the news last seen) is kept as `newsBefore` till the next update: the tab shows only the updates since it, ten at most, with a gold line and "Your version before: X" under them (the line left out when more than ten came since, as it would not sit right under the last shown), and the latest update alone when there is none since or no version before, and a 📜 Show every update button under them lists them all for as long as the session lasts
 
 ### `/pokemon update`
 
@@ -1254,7 +1259,8 @@ Take the mon on show to a Pokémon Center to get its HP back while it's on its f
 ### `/pokemon settings`
 
 - List every setting with its value.
-- On the desktop it opens a Settings tab, also behind the ⚙ Settings button along the top of the mon's pane, in sections (Game, Care, Auto, World, Display, Performance, Sessions) under a search field that filters them as you type, focus under Game and toasts under Display, each setting with its icon: each setting with what it does, its value, and a button for each choice, the difficulty with what both mean.
+- On the desktop it opens a Settings tab, also behind the ⚙ Settings button along the top of the mon's pane, in sections (Game, Care, Auto, World, Display, Performance, Sessions) under a search field that filters them as you type, focus under Game, toasts under Display, and evolving and the garden on their own under Auto, each setting with its icon: each setting with what it does, its value, and a button for each choice, the difficulty with what both mean.
+- Over them, the Trainer section folds like the rest, a new save's starting folded, its title keeping your level and XP in view while folded: your level, its emblem, and what each level opens, which with Free mode's features all open at once marks open all but the levels' rewards.
 - A Birthday section, in every mode, saves one with the month's and the day's arrows and Save; once one is saved the section goes, `/pokemon birthday` changing or forgetting it from then on, and it comes back once forgotten.
 - A setting a Trainer level or a key item opened stands in a gold frame marked ✨ New, its section's title marked ✨ too, until the Settings tab closes with it drawn (one a search or a folded section kept out of sight stays new); a tab's button a level opens stands in one (in gold, as an icon) until that tab opens.
 - What has been seen is kept under `optionsSeen`, a save meeting it for the first time counting all it shows as seen, each session taking in what another has seen as it syncs, and nothing is new while Free or Cozy mode opens every feature at once.
@@ -1263,6 +1269,8 @@ Take the mon on show to a Pokémon Center to get its HP back while it's on its f
 ### `/pokemon nuzlocke`
 
 Toggle nuzlocke (off by default, saved across sessions), opened by Trainer Lv. 10's ⚔️ Challenge, with the rematches and the Battle Tower. On, a mon that faints is gone for good
+
+- Turned on with mons fainted already, which it would lose for good, it asks first, naming them: on the desktop under its row in Settings, with 💀 Yes, turn it on and Cancel (closing Settings cancels too), in a terminal `/pokemon nuzlocke confirm` turns it on.
 
 ### `/pokemon sleep`
 
@@ -1280,7 +1288,7 @@ Toggle food and happiness (on by default). Off, the faint and runaway clocks sto
 
 ### `/pokemon sync`
 
-Toggle syncing the mon across sessions (off by default, saved across sessions). On, every open session switches to the mon picked last in any of them, fetched mons included. Off, each session keeps its own. Open sessions take each other's feeds, XP, and the Egg's steps within 2 seconds, and sync or nuzlocke turned on in another within 10
+Toggle syncing the mon across sessions (off by default, saved across sessions). On, every open session switches to the mon picked last in any of them, fetched mons included. Off, each session keeps its own. Open sessions take each other's feeds, XP, and the Egg's steps within 2 seconds, and sync or nuzlocke turned on in another within 10 seconds. Alone, a session looks for no records of another's; it finds one open by its mark under `sessions` within 10 seconds of that session's start, and reads them from then on.
 
 ### `/pokemon autogarden`
 
@@ -1351,7 +1359,7 @@ Pick what someone you helped on an errand gives, like `helix`, `dome`, `hitmonle
 - Today's three quests, picked at random as the day's first event comes, shared by every session: like "Catch a Water type", "Finish 5 turns in a row with no failed call", "Pet 3 different mons", "Fix a Bug", or "Wear out a wild mon in battle".
 - Each one done gets a word in the journal, and all three done give a Rare Candy and an item besides, one alone nothing.
 - A clock set back a day goes on with the later day's quests, paid once; quests saved further ahead than tomorrow are rolled anew for today.
-- On the desktop the Box tab shows them.
+- On the desktop the Today strip's ▾ lists them.
 - `/pokemon quests off` turns them off, and `on` back on
 
 ### `/pokemon look`
@@ -1456,7 +1464,7 @@ Draw the small band and the hearts as pixel images, or in half blocks and text (
 - Move the mon out of the band into a pane half the terminal wide, docked beside the transcript in the fullscreen layout so Claude's replies keep the left half.
 - Run it again, or close the pane, to bring it back to the band (saved across sessions).
 - On the main screen the pane sits above the prompt instead.
-- On the desktop only the mon's tab opens as a session starts, with a row of buttons along its top for the Pokédex, Box, Party, Bag, Garden, Gyms, Journal, Settings, Trainer Card, and Friends tabs as each opens, a tab open already leaving its button out until it closes, and ⇩ Band to move the mon to the band; there a ⇧ Pane button moves it back.
+- On the desktop only the mon's tab opens as a session starts, with a row of buttons along its top for the Pokédex, Box, Party, Bag, Garden, Gyms, Journal, Settings, Trainer Card, and Friends tabs as each opens, each button standing in its place while its tab is open and bringing that tab to the front, and ⇩ Band to move the mon to the band; there a ⇧ Pane button moves it back.
 - The row starts unfolded, so a new trainer sees the tabs' buttons, ⌃ folds it under a ⋯ in the pane's corner, and ⋯ unfolds it again, as you last left it (`paneButtons`)
 
 ### `/pokemon width <n>`, `/pokemon width auto`
@@ -1476,14 +1484,14 @@ How big the mon grows at most on the desktop as the pane widens, medium by defau
 ### `/pokemon box`
 
 - List every mon you've raised, highest level first.
-- On the desktop it also opens the Box, a tab the 📦 Box button along the top of the mon's pane opens too, with the Box at Trainer Lv. 2 and in Cozy mode too: your mons as a grid with their levels, friendship hearts, and marks (★ on show, ☆ buddy, ◆ holds an Everstone, ✨ can evolve now, by its level, its friendship, or a stone or trade the Evolve button would offer; the 📦 Box button counts them, the mon on show aside, like 📦 Box ✨ 2).
-- Radio rows above the grid order it by level, Pokédex number, friendship, or newest catch, show all or only the mons that can evolve now, and all types or one.
-- Click one for its card and buttons to put it on show or make it a buddy.
+- On the desktop it also opens the Box, a tab the 📦 Box button along the top of the mon's pane opens too, with the Box at Trainer Lv. 2 and in Cozy mode too: your mons as a grid with their levels, friendship hearts, and marks (★ on show, ☆ buddy, ◆ holds an Everstone, ✨ can evolve now, by its level, its friendship, or a stone or trade the Evolve button would offer; the 📦 Box button counts them, the mon on show aside, like 📦 Box (✨2)).
+- Three labelled radio rows above the grid, Order:, Filter:, and Type:, order it by level, Pokédex number, friendship, or newest catch, show all or only the mons that can evolve now, and all types or one.
+- Click one for its card and buttons to put it on show or make it a buddy, and once the Trainer Card is open, outside Cozy mode, ⭐ Make Card partner to have the card show it (⭐ Card partner, dim, on the one it shows).
 - The card ends with the mon's diary: when you met (for a mon from before 0.64, its kind's first catch in the Pokédex) and the time, days, and turns you have worked together, counted from each answered turn it was on show or a buddy for.
 - 10, 50, and 100 hours together earn it the Work, Partner, and Best Friends Ribbons, each toasted and written in the journal once, and the week's summary in the journal names the mon of the week, the one you spent the most time with.
 - Cozy mode leaves the ribbons and the mon of the week out.
 - Under the card, the mons released in the last week, a click bringing one back.
-- Its 🏡 Ranch button opens the Ranch (hooks/ranch.js, play/ranch.js), from RANCH_SPECIES = 20 species caught, a goal of its own past the Box: till then the button reads 🔒 Ranch with the count, like 🔒 Ranch 8/20, and the tab says what's left;
+- Its 🏡 Ranch button opens the Ranch (hooks/ranch.js, play/ranch.js), from RANCH_SPECIES = 20 species caught, a goal of its own past the Box: till then the button reads 🔒 Ranch with the count, like 🔒 Ranch · 8/20 species, and a press says in a toast how far off it is;
   - the catch that reaches it writes a Journal line and has Professor Oak tell it once (`ranch` under `loreTold`, his 🏡 Open the Ranch button with it);
   - Cozy mode, with no goals to chase, and show-all open it with the Box, Professor Oak telling Cozy mode of it once the Box is open, in words without its finds and Eggs (`ranchCozy`, looked for every 10 seconds till the Box is open, once a save is loaded, and never told to one Professor Oak told of the Ranch at its count, its 🏡 Open the Ranch button with it).
   - It shows a meadow seen from a little above, filling the tab under its two rows of words, all the rows they leave, at least the band row's 40 pixels.
@@ -1929,7 +1937,7 @@ Send the wild mon away, or give up a gym battle
 ### `/pokemon dex`
 
 - Count the wild mons you've seen and caught, and list them in Pokédex order.
-- The Pokédex tab shows all, the missing, or the caught, by radio buttons over its grid, kept for every session under `dexShow`, by number or by habitat under `dexOrder`.
+- The Pokédex tab shows all, the missing, or the caught, by radio buttons over its grid labelled Filter:, kept for every session under `dexShow`, by number or by habitat in the row labelled Order: under `dexOrder`.
   - By habitat it shows the nine of FireRed and LeafGreen, from PokéAPI's pokemon-habitat: 🌾 Grassland, 🌲 Forest, 🏞 Waters-edge, 🌊 Sea, 🕳 Cave, ⛰ Mountain, 🏜 Rough terrain, 🏙 Urban, ✨ Rare.
   - Each habitat's mons are on a page of their own, the tab scrolling past its room (only all 35 of Grassland caught in color outgrow what the desktop draws at once and take two).
   - Each page is under its name and how many of it are caught, ✓ once all are.
@@ -1975,7 +1983,7 @@ Open the present an event brought. It waits wrapped in the event's colors, in a 
 - Once a day at most each, while Claude works and the scene is free, a friend's partner walks into columns of its own left of your mon, the strip growing on its left for it as it does for party mons, your mon keeping clear of it, hops with a heart a while, and walks out;
   - it comes, and the day's visit is claimed, only while the band draws the scene whole and has those columns, and goes at once should the strip lose them, as a band narrower than the pane it came in can, a quiet toast saying who came and leaving one of Pickup's berries or Potions, never a Rare Candy, in your Bag once it opens (Cozy mode too);
   - not during focus.
-- On the desktop the 💌 Friends tab, its button in the pane's corner by default, does it all with buttons and fields: your code with 📋 Copy, a field to paste a friend's, your friends with 📣 Cheer and ✕, a field for what a friend sent, and Mystery Gift: today's box made, a note hidden in it, its line or code copied.
+- On the desktop the 💌 Friends tab, its button in the pane's corner by default, does it all with buttons and fields: your code with 📋 Copy, a field to paste a friend's, your friends with 📣 Cheer and ✕, which asks before taking a friend off, a field for what a friend sent, and Mystery Gift: today's box made, a note hidden in it, its line or code copied with 📋 Copy line and 📋 Copy code.
 - Cozy mode sets the tab aside
 
 ### `/pokemon trade <mon>`, `/pokemon trade <mon> confirm`
@@ -2010,7 +2018,7 @@ Open the present an event brought. It waits wrapped in the event's colors, in a 
 - Rare Candy raises a mon a level at once, a Lucky Egg doubles the mon on show's XP for 20 turns, a Soothe Bell its friendship for 50, each added to the turns one used before has left, the turns left showing under its level as 🥚 20 and 🔔 50, and the Everstone, held, keeps a mon from evolving until you take it back.
 - Items turn up now and then from a catch (better from rarer mons), and always from a fixed Bug, a hatched Egg (better from a rarer one), and each Trainer Card unlock.
 - On the desktop it also opens the Bag tab, also behind 🎒 Bag along the top of the mon's pane: a tile for each item held, with its picture, name, and count, under its kind (Evolution, Medicine, Training, Key items), and along the top a choice of one showing all kinds or one.
-- A click on one tells what it does, with a button for each mon in your box it works on now (a stone the mons it evolves, a Potion the hurt ones, a Revive the fainted ones), the mon on show first, and a press uses it.
+- A click on one tells what it does, in a card right under its kind's grid, with a button for each mon in your box it works on now (a stone the mons it evolves, a Potion the hurt ones, a Revive the fainted ones), the mon on show first, and a press uses it.
 - A stone or the Link Cable puts its mon on show first
 
 ### `/pokemon garden`
@@ -2069,7 +2077,7 @@ Show one mon's Pokédex number, how rare it is, and whether you've seen or caugh
 
 ### `/pokemon favorite <mon>`
 
-Pick the mon your Trainer Card shows. Without one, it shows your highest level mon
+Pick the mon your Trainer Card shows, as ⭐ Make Card partner on a mon's card in the Box does on the desktop. Without one, it shows your highest level mon
 
 ### `/pokemon card png`
 
@@ -2080,7 +2088,7 @@ Pick the mon your Trainer Card shows. Without one, it shows your highest level m
 ### `/pokemon card simple`
 
 - Save the simple Trainer Card to `~/.claude/pokemon-photos/trainer-cards/pokemon-trainer-card-simple.html`: the trainer, the partner, the records, the badges, the achievements, and the top of the box.
-- On the desktop the 🪪 Card button along the Pokémon tab's top opens the Trainer Card tab, the card simple in its frame's color: the emblem, name, level, and badges won, the partner, the main records, the badges, and the achievements, Type Medals, and ribbons counted, with radio buttons for the frame (default, red, blue, yellow, gold), a button opening the full card in the browser, and buttons saving the simple or the full one, under it the Journey: your badges, the story, Kanto, and the Pokédex as bars, and your next three goals.
+- On the desktop the 🪪 Card button along the Pokémon tab's top opens the Trainer Card tab, the card simple in its frame's color: the emblem, name, level, and badges won, the partner, the main records, the badges, and the achievements, Type Medals, and ribbons counted, with radio buttons for the frame (default, red, blue, yellow, gold), a button opening the full card in the browser, its toast naming where it was saved, one saving the simple card as a picture, and one opening the photos' folder, under it the Journey: your badges, the story, Kanto, and the Pokédex as bars, and your next three goals.
 - Cozy mode sets the Trainer Card tab aside; `/pokemon card` still saves the card
 
 ### `/pokemon card [name]`

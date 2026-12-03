@@ -12,14 +12,14 @@ export const TRAINER_LEVELS = [
   { level: 1, xp: 0, opens: [], text: 'Your mon, petting and feeding, wild mons to catch, levels and evolutions, and the calendar\'s events', unlocks: [['🐣', 'Your mon']] },
   // Lv. 2 comes with the first wild mon caught, its XP none, so it's earned by doing and not by time
   { level: 2, xp: 0, opens: ['collection'], text: '📦 Box, 📕 Pokédex, and 👥 Party', cozy: '📦 Box and 📕 Pokédex', unlocks: [['📦', 'Box'], ['📕', 'Pokédex'], ['👥', 'Party', 'notCozy']] },
-  { level: 3, xp: 70, opens: ['card', 'gyms', 'phone'], text: '🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, 🏟 Gyms, the gyms opening as your mons grow strong enough, and 📞 the phone, to call Professor Oak, Mom, and people you meet', cozy: '📞 The phone, to call Professor Oak and Mom', unlocks: [['🪪', 'Card'], ['💌', 'Friends'], ['🏟', 'Gyms'], ['📞', 'Phone']] },
-  { level: 4, xp: 150, opens: ['eggs', 'research', 'lab'], text: "🥚 Eggs, the first a gift, 🔬 the Pokédex's research tasks, and 🧪 Professor Oak's Lab", cozy: '🥚 Eggs, the first a gift', unlocks: [['🥚', 'Eggs'], ['🔬', 'Research', 'notCozy'], ['🧪', 'Lab', 'notCozy']] },
-  { level: 5, xp: 230, opens: ['bag'], text: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and the stone Evolve button', term: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and evolving with a stone by /pokemon evolve', unlocks: [['🎒', 'Bag']] },
-  { level: 6, xp: 320, opens: ['garden', 'specimen'], text: "🌱 Garden, and 🔍 a mon of yours studied at Professor Oak's Lab now and then", cozy: '🌱 Garden', unlocks: [['🌱', 'Garden'], ['🔍', 'Specimen', 'notCozy']] },
-  { level: 7, xp: 450, opens: ['journal'], text: '📓 Journal', unlocks: [['📓', 'Journal']] },
+  { level: 3, xp: 70, opens: ['card', 'gyms', 'phone'], text: '🪪 Trainer Card, with its ribbons and long goals, 💌 Friends, 🏟 Gyms, the gyms opening as your mons grow strong enough, and 📞 the phone, to call Professor Oak, Mom, and people you meet', cozy: '📞 The phone, to call Professor Oak and Mom', unlocks: [['🪪', 'Card', 'notCozy'], ['💌', 'Friends', 'notCozy'], ['🏟', 'Gyms', 'notCozy'], ['📞', 'Phone']] },
+  { level: 4, xp: 150, opens: ['eggs', 'research', 'lab'], text: "🥚 Eggs, the first a gift, 🔬 the Pokédex's research tasks, and 🧪 Professor Oak's Lab", unlocks: [['🥚', 'Eggs', 'notCozy'], ['🔬', 'Research', 'notCozy'], ['🧪', 'Lab', 'notCozy']] },
+  { level: 5, xp: 230, opens: ['bag'], text: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and the stone Evolve button', term: '🎒 Bag: items from catches, Bugs, unlocks, and presents, and evolving with a stone by /pokemon evolve', unlocks: [['🎒', 'Bag', 'notCozy']] },
+  { level: 6, xp: 320, opens: ['garden', 'specimen'], text: "🌱 Garden, and 🔍 a mon of yours studied at Professor Oak's Lab now and then", unlocks: [['🌱', 'Garden', 'notCozy'], ['🔍', 'Specimen', 'notCozy']] },
+  { level: 7, xp: 450, opens: ['journal'], text: '📓 Journal', unlocks: [['📓', 'Journal', 'notCozy']] },
   { level: 8, xp: 650, opens: ['buddies', 'incubator'], text: "🐾 Buddies, and 🥚 Professor Oak's incubator, an Egg beside the one you carry", cozy: '🐾 Buddies', unlocks: [['🐾', 'Buddies'], ['🥚', 'Incubator', 'notCozy']] },
-  { level: 9, xp: 900, opens: ['quests'], text: '📜 Daily quests', unlocks: [['📜', 'Quests']] },
-  { level: 10, xp: 1200, opens: ['settings', 'rematch', 'tower'], text: '⚔️ Challenge: rematches with the leaders, the Battle Tower, and Nuzlocke, where a mon that faints is lost for good', unlocks: [['⚔️', 'Challenge']] },
+  { level: 9, xp: 900, opens: ['quests'], text: '📜 Daily quests', unlocks: [['📜', 'Quests', 'notCozy']] },
+  { level: 10, xp: 1200, opens: ['settings', 'rematch', 'tower'], text: '⚔️ Challenge: rematches with the leaders, the Battle Tower, and Nuzlocke, where a mon that faints is lost for good', unlocks: [['⚔️', 'Challenge', 'notCozy']] },
   // Past the Challenge, each level brings a look of its own: a card theme, the emblem grown, or
   // something for your trainer to wear, and at the top the Pokémon Master's emblem and title
   { level: 11, xp: 1700, opens: [], reward: true, text: '🎨 The Green card theme', unlocks: [['🎨', 'Green']] },
@@ -47,7 +47,9 @@ export const opensAt = (feature) => TRAINER_LEVELS.find((l) => l.opens.includes(
 // Whether a feature is open: by the trainer's level, or every one with /pokemon showall, but for
 // Trainer mode, which opens them with the level alone. Until the level is read, as a session
 // starts, all are.
-export const isOpen = (feature) => (S.showAll && !S.trainerMode) || S.trainerLevel === null || S.trainerLevel >= opensAt(feature)
+export const isOpen = (feature) => allOpen() || S.trainerLevel === null || S.trainerLevel >= opensAt(feature)
+// Every feature open whatever the level, as Free mode's /pokemon showall has them
+export const allOpen = () => S.showAll && !S.trainerMode
 
 // The commands of each feature the trainer's level opens, by their first word
 export const OPENED_BY = {
@@ -65,23 +67,27 @@ export const shutReply = (feature) => ({ text: t('🔒 That opens at Trainer Lv.
 export const levelWords = (step) => t(S.cozy && step.cozy ? step.cozy : bySurface(step.text, step.term ?? step.text))
 // What a level opens, each in a word with its icon, but for what Cozy mode sets aside there
 export const levelUnlocks = (step) => step.unlocks.filter(([, , aside]) => !(S.cozy && aside === 'notCozy'))
+// Whether a level opens anything in the mode, as Cozy mode sets some levels' all aside
+export const opensInMode = (step) => levelUnlocks(step).length > 0
+// Whether a level is still to open something: with every feature open already, only a reward's is
+export const stillShut = (step) => opensInMode(step) && (step.reward || !allOpen())
 
 // How far to the next level, a bar, the XP left, and what it brings, or null at the top
 const PROGRESS_CELLS = 10
 export function levelProgress(level, xp) {
   const at = TRAINER_LEVELS.find((l) => l.level === level)
-  const next = TRAINER_LEVELS.find((l) => l.level === level + 1)
+  const next = TRAINER_LEVELS.find((l) => l.level > level && stillShut(l))
   if (!at || !next) return null
-  if (level === 1) return '▱'.repeat(PROGRESS_CELLS) + '  ' + t('Catch a wild mon for Lv. 2: {opens}', { opens: levelWords(next) })
+  if (level === 1 && next.level === 2) return '▱'.repeat(PROGRESS_CELLS) + '  ' + t('Catch a wild mon for Lv. 2: {opens}', { opens: levelWords(next) })
   const full = Math.floor(Math.max(0, Math.min(1, (xp - at.xp) / (next.xp - at.xp))) * PROGRESS_CELLS)
   return '▰'.repeat(full) + '▱'.repeat(PROGRESS_CELLS - full) + '  ' + t('{left} XP to Lv. {level}: {opens}', { left: Math.max(0, next.xp - xp), level: next.level, opens: levelWords(next) })
 }
 
 // The trainer's level and XP, and every level with ✅ once reached and 🔒 until then
 export function roadmapLines(level, xp) {
-  const next = TRAINER_LEVELS.find((l) => l.level === level + 1)
+  const next = TRAINER_LEVELS.find((l) => l.level > level && stillShut(l))
   return [
-    t('Trainer Lv. {level}, {xp} XP', { level, xp }) + (level === 1 ? t(', a wild mon to catch for Lv. 2') : next ? t(', {left} to Lv. {level}', { left: next.xp - xp, level: next.level }) : t(', the top level')),
-    ...TRAINER_LEVELS.map((l) => (l.level <= level ? '✅' : '🔒') + ' Lv. ' + l.level + ': ' + levelWords(l)),
+    t('Trainer Lv. {level}, {xp} XP', { level, xp }) + (level === 1 && next?.level === 2 ? t(', a wild mon to catch for Lv. 2') : next ? t(', {left} to Lv. {level}', { left: next.xp - xp, level: next.level }) : t(', the top level')),
+    ...TRAINER_LEVELS.filter(opensInMode).map((l) => (l.level <= level || !stillShut(l) ? '✅' : '🔒') + ' Lv. ' + l.level + ': ' + levelWords(l)),
   ]
 }

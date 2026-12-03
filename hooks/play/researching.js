@@ -17,7 +17,7 @@ import { note } from './journaling.js'
 import { oakExplains } from './lore.js'
 import { DEX_PANE_ID, panesChanged, tabsChanged } from './panes.js'
 import { claimed, restoreMark, restoreSettled } from './saving.js'
-import { toast } from './toasts.js'
+import { smallToast } from './toasts.js'
 import { giveBundle, giveOrOwe } from './bag.js'
 import { STONES } from '../items.js'
 import { logOnce } from './errors.js'
@@ -111,12 +111,12 @@ async function tellResearch($, { done, perfect }, [was, now]) {
   const stones = perfect.map(() => STONES[Math.floor(Math.random() * STONES.length)])
   if (done.length + perfect.length > TOLD_ONE_BY_ONE) return tellMany($, { done, perfect }, stones)
   for (const key of done) {
-    toast($, t(RESEARCHED_WORDS[shinyWay(key)], { name: displayName(key) }))
+    smallToast($, t(RESEARCHED_WORDS[shinyWay(key)], { name: displayName(key) }))
     note($, 'research', t('Researched {name}', { name: displayName(key) }), key)
     await giveOrOwe($, 'Rare Candy', t('for researching {name}', { name: displayName(key) }), true)
   }
   for (const [i, key] of perfect.entries()) {
-    toast($, t(PERFECT_WORDS[shinyWay(key)], { name: displayName(key) }))
+    smallToast($, t(PERFECT_WORDS[shinyWay(key)], { name: displayName(key) }))
     note($, 'research', t('Every research task of {name} done', { name: displayName(key) }), key)
     await giveOrOwe($, stones[i], t('for every research task of {name}', { name: displayName(key) }), true)
   }
@@ -125,12 +125,12 @@ async function tellMany($, { done, perfect }, stones) {
   const names = (keys) => keys.map(displayName).join(', ')
   if (done.length > 0) {
     const words = t('🔬 {n} kinds researched: {names}!', { n: done.length, names: names(done) })
-    toast($, words)
+    smallToast($, words)
     note($, 'research', words)
   }
   if (perfect.length > 0) {
     const words = t('⭐ Every research task done for {n} kinds: {names}!', { n: perfect.length, names: names(perfect) })
-    toast($, words)
+    smallToast($, words)
     note($, 'research', words)
   }
   const items = {}

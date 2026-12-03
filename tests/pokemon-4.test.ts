@@ -5,7 +5,7 @@ import { DIZZY_COLORS, faintedPalette, faintedRows } from '../hooks/faint.js'
 import { SPRITES } from '../hooks/frames.js'
 import { atCenter, CENTER_ROWS, centerPhase, centerSpan, centerStamps, JOY_COLORS, recallFlash, recallTint } from '../hooks/joy.js'
 import {
-  BAND, RASTER, paints, cellsIn, svgOf, started, HOUR, startedWith, shown, ANSWERED, toastsOf, bashTools, columnsIn, foeColor, BUG_APPEARED, isHereNow, calledBug, HP_GREEN, inBattle, movesIn, rasterPixels, wearOut, MINUTE, APPEARED, working, EMPTY, FAINTED, run, advanceMinutes, PANE, paneEngine,
+  BAND, anotherSession, RASTER, paints, cellsIn, svgOf, started, HOUR, startedWith, shown, ANSWERED, toastsOf, bashTools, columnsIn, foeColor, BUG_APPEARED, isHereNow, calledBug, HP_GREEN, inBattle, movesIn, rasterPixels, wearOut, MINUTE, APPEARED, working, EMPTY, FAINTED, run, advanceMinutes, PANE, paneEngine,
 } from './helpers.ts'
 
 test('/pokemon wild spawns a mon only with debug on and a band it fits in', async ($, on) => {
@@ -33,7 +33,8 @@ test('/pokemon kill faints the shown mon only with debug on, and loses it under 
   expect(saved.stats.abra.fainted).toEqual({ ms: 0, at: expect.any(Number) })
   expect(await run($, 'kill')).toBe('Spoon has fainted. /pokemon revive takes it to a Pokémon Center.')
   await run($, 'pidgey')
-  await run($, 'nuzlocke')
+  // With Spoon fainted already, Nuzlocke asks first
+  await run($, 'nuzlocke confirm')
   expect(await run($, 'kill')).toBe('Pidgey fainted for good.')
   expect(saved.stats.pidgey).toEqual({ dead: { at: expect.any(Number) } })
 })
@@ -258,6 +259,16 @@ test('banked work fires one move at a time, at most one every six seconds', asyn
   // Work banks two moves at most
   await clock.advance(20000)
   expect(movesIn(toasts).length).toBe(2)
+})
+
+test('past the first four kinds caught a battle tells its first move alone, the rest in the scene', async ($, on) => {
+  const dex = Object.fromEntries(['pidgey', 'rattata', 'caterpie', 'weedle'].map((mon) => [mon, { seen: 1, caught: 1 }]))
+  const { clock, toasts } = await inBattle($, on, { dex })
+  for (let k = 0; k < 3; k++) await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
+  await clock.advance(100)
+  expect(movesIn(toasts).length).toBe(1)
+  await clock.advance(8000)
+  expect(movesIn(toasts).length).toBe(1)
 })
 
 test('a sleeping mon makes no moves, and the foe leaves', async ($, on) => {
@@ -563,7 +574,7 @@ test('a fainted mon keeps every row of its sprite, and the band grows to fit the
   const opaque = (frame: string[]) => frame.map((row) => /[^.]/.test(row))
   expect(opaque(fainted)).toEqual(opaque(rows))
   expect(fainted).not.toEqual(rows)
-  const saved: Record<string, any> = { mon: 'snorlax' }
+  const saved: Record<string, any> = { sessions: anotherSession(), mon: 'snorlax' }
   const { clock } = await startedWith($, on, saved, 0)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   await clock.advance(100)
@@ -574,7 +585,7 @@ test('a fainted mon keeps every row of its sprite, and the band grows to fit the
 })
 
 test('a wild mon flees when the shown mon faints, here or in another session', async ($, on) => {
-  const saved: Record<string, any> = {}
+  const saved: Record<string, any> = { sessions: anotherSession() }
   const { clock, toasts } = await inBattle($, on, saved)
   saved.stats = { abra: { food: EMPTY, happiness: EMPTY, fainted: { ms: 0, at: 0 } } }
   await clock.advance(3000)
@@ -727,7 +738,7 @@ test('with no other mon in the box, the band says the mon ran away', async ($, o
 })
 
 test('a mon that ran away in another session leaves this band too', async ($, on) => {
-  const saved: Record<string, any> = { stats: { abra: { xp: 900 }, pikachu: { xp: 1000, parked: true } } }
+  const saved: Record<string, any> = { sessions: anotherSession(), stats: { abra: { xp: 900 }, pikachu: { xp: 1000, parked: true } } }
   const { clock } = await startedWith($, on, saved, 0)
   saved.stats = { ...saved.stats, abra: { xp: 900, ranAway: { at: 0, variant: 'default' }, parked: true } }
   await clock.advance(2000)
@@ -767,7 +778,9 @@ test('/pokemon nuzlocke makes a faint final: the mon is lost, marked † in the 
   const saved: Record<string, any> = { stats: { abra }, dex: { abra: { seen: 1, caught: 2 } } }
   const { clock } = await startedWith($, on, saved, 0)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect(await run($, 'nuzlocke')).toBe(
+  expect(await run($, 'nuzlocke')).toBe('Nuzlocke would lose for good the mons fainted already: Spoon. /pokemon nuzlocke confirm turns it on.')
+  expect(saved.nuzlocke).toBeUndefined()
+  expect(await run($, 'nuzlocke confirm')).toBe(
     'Nuzlocke is on. A mon that faints is gone for good, with no revive and no coming back. Keep them fed and happy. Spoon has fainted already, so it\'s gone for good in a moment.',
   )
   expect(saved.nuzlocke).toBe(true)

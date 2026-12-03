@@ -30,6 +30,7 @@ import { buttonOrderOf, buttonPlacesOf } from '../buttonplaces.js'
 import { yearView } from '../yearly.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { fetchWithin } from './fetching.js'
+import { saveHealth } from './checkup.js'
 import { typeMedals } from '../card.js'
 import { drawTimed } from './drawperf.js'
 import { t } from '../i18n.js'
@@ -98,8 +99,7 @@ export async function openPane($, focus = false) {
   return opened
 }
 
-// A tab beside the mon's opened, kept among the open ones until it closes, so the pane's
-// buttons leave out those open already
+// A tab beside the mon's opened, kept among the open ones until it closes
 async function openTabbed($, options) {
   const opened = await $.ui.open({ ...options, title: tabTitle(options.id) })
   S.openTabs.add(options.id)
@@ -374,7 +374,7 @@ export const tabsShowing = (key) => Object.keys(TAB_KEYS).filter((id) => TAB_KEY
 // turns, for what time alone changes: a day turning over, or day and night at 6:00 and 18:00.
 const TAB_KEYS = {
   [DEX_PANE_ID]: ['dex', 'route', 'trip', 'tour', 'stats', 'legendTrail'],
-  [BOX_PANE_ID]: ['stats', 'dex', 'released', 'tradesOut', 'quests', 'buddies', 'partyPicks', 'favorite', 'bag'],
+  [BOX_PANE_ID]: ['stats', 'dex', 'released', 'tradesOut', 'buddies', 'partyPicks', 'favorite', 'bag'],
   [PARTY_PANE_ID]: ['stats', 'partyPicks', 'partyAgents', 'buddies', 'bag', 'buddyBonds'],
   [BAG_PANE_ID]: ['bag', 'stats', 'quests'],
   // The garden is written as each call waters it, too often to draw the tabs again for: a plot
@@ -382,12 +382,12 @@ const TAB_KEYS = {
   [GARDEN_PANE_ID]: ['bag'],
   [GYMS_PANE_ID]: ['gyms', 'league', 'stats', 'bag', 'dex', 'partyPicks'],
   [JOURNAL_PANE_ID]: ['journal', 'oakNotes'],
-  [YEAR_PANE_ID]: ['journal', 'stats', 'day', 'year', 'lastYear'],
+  [YEAR_PANE_ID]: ['journal', 'stats', 'year', 'lastYear'],
   [CARD_PANE_ID]: CARD_WATCH_KEYS,
   [FRIENDS_PANE_ID]: ['friends', 'giftCode', 'bonds', 'redeemed', 'trainer', 'favorite', 'stats', 'dex', 'gyms', 'trainerLevel'],
   [LAB_PANE_ID]: ['oakNotes', 'dex', 'research', 'dexRated', 'quizShelf', 'oakQuiz', 'typeQuizShelf', 'specimens', 'specimen', 'incubator', 'stats', 'evolved', 'ranchPals'],
   [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex', 'legendTrail'],
-  [ROOM_PANE_ID]: ['dex', 'gyms', 'league', 'tower', 'tour', 'streak', 'favorite', 'trainerLook', 'trainerLevel', 'roomSetup', 'roomSetupOpen', 'roomTapped', 'roomSnack', 'roomCurtains', 'roomQuiet', 'workDays', 'day', 'trophies', 'rematches', 'story'],
+  [ROOM_PANE_ID]: ['dex', 'gyms', 'league', 'tower', 'tour', 'streak', 'favorite', 'trainerLook', 'trainerLevel', 'roomSetup', 'roomSetupOpen', 'roomTapped', 'roomSnack', 'roomCurtains', 'roomQuiet', 'workDays', 'trophies', 'rematches', 'story'],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],
   // The creator's presses draw it again
@@ -405,14 +405,20 @@ let hourSeen = null
 let bagSeen = null
 let hpSeen = null
 let minuteSeen = null
-let turnsSeen = null
+// Keys written as work goes, a turn's or a tool call's, too often to draw a tab again for each:
+// the tabs that show them look again once a minute
+const MINUTE_KEYS = { [CARD_PANE_ID]: ['turnsTotal', 'toolTotals'], [YEAR_PANE_ID]: ['day'], [ROOM_PANE_ID]: ['day'] }
+const minuteKeysSeen = new Map()
 // Each open tab's keys as last read, and the settings and the tabs open
 const tabsSeen = new Map()
 // The keys a press here wrote, its tab drawn for them already, as written since the last refresh
 const wroteHere = new Map()
+export function wroteDrawn(key, value) {
+  wroteHere.set(key, JSON.stringify(value))
+}
 export async function setDrawn($, key, value) {
   await $.store.set(key, value)
-  wroteHere.set(key, JSON.stringify(value))
+  wroteDrawn(key, value)
 }
 let sharedSeen = null
 export async function refreshTabs($) {
@@ -449,19 +455,8 @@ export async function refreshTabs($) {
   const hp = [S.mon, ...partyList(), ...S.buddies.map((b) => b.name)].map((name) => (S.stats[name] ? Math.floor(hpOf(name)) : null)).join()
   if (S.openTabs.has(PARTY_PANE_ID) && !changed.includes(PARTY_PANE_ID) && hpSeen !== null && hp !== hpSeen) changed.push(PARTY_PANE_ID)
   hpSeen = hp
-  // Settings tells how long ago the newest backup was, by the minute
   const minute = Math.floor(S.tick / MINUTE_TICKS)
-  // The Trainer Card's way to the next level moves with every answered turn, which it doesn't watch
-  // as it would draw again each turn, so it draws again once a minute as turns came
-  if (S.openTabs.has(CARD_PANE_ID) && minute !== minuteSeen) {
-    const turns = await $.store.get('turnsTotal')
-    if (turnsSeen !== null && turns !== turnsSeen && !changed.includes(CARD_PANE_ID)) changed.push(CARD_PANE_ID)
-    turnsSeen = turns
-  }
-  if (S.openTabs.has(SETTINGS_PANE_ID) && minute !== minuteSeen) {
-    S.saveHealth = null
-    changed.push(SETTINGS_PANE_ID)
-  }
+  if (minute !== minuteSeen) await refreshByMinute($, changed)
   minuteSeen = minute
   // The bonds as any session grew them, for the games picked and the Party tab
   const bonds = values[keys.indexOf('buddyBonds')]
@@ -476,6 +471,23 @@ export async function refreshTabs($) {
   else if (changed.length > 0 || bagChanged) tabsChanged(changed)
   hourSeen = hour
   sharedSeen = shared
+}
+// Once a minute, the tabs open that show what work writes all the time, drawn again as it changed,
+// and Settings as the save's health it tells, how long ago the newest backup was among it, changed
+async function refreshByMinute($, changed) {
+  for (const [id, keys] of Object.entries(MINUTE_KEYS)) {
+    if (!S.openTabs.has(id)) {
+      minuteKeysSeen.delete(id)
+      continue
+    }
+    const seen = JSON.stringify(await Promise.all(keys.map((key) => $.store.get(key))))
+    if (minuteKeysSeen.has(id) && seen !== minuteKeysSeen.get(id) && !changed.includes(id)) changed.push(id)
+    minuteKeysSeen.set(id, seen)
+  }
+  if (!S.openTabs.has(SETTINGS_PANE_ID)) return
+  const health = await saveHealth($)
+  if (JSON.stringify(health) !== JSON.stringify(S.saveHealth?.health)) changed.push(SETTINGS_PANE_ID)
+  S.saveHealth = { at: await $.clock.now(), health }
 }
 const paneKey = (e) => S.paneVersion + ' ' + (S.tabDraws.get(e.requestId) ?? 0) + ' ' + e.props.bodyColumns + ' ' + e.props.scroll.bodyRows
 export function heldPane(e) {
@@ -570,8 +582,9 @@ export function boxEntries(stats, dex, bag) {
   const order = BOX_ORDERS[S.boxOrder] ?? BOX_ORDERS.level
   const mons = boxOf({ stats }).sort((a, b) => order.compare(a, b, dex))
   const typed = (m) => !S.boxType || MON_TYPES[dexKey(m.name)]?.includes(S.boxType)
-  return mons.filter((m) => (S.boxFilter !== 'ready' || canEvolveNow(m.name, bag)) && typed(m)).map((m) => {
-    const marks = [m.name === S.mon && '★', buddyNamed(m.name) && '☆', !S.cozy && S.partyPicks?.includes(m.name) && '⚑', stats[m.name]?.everstone && '◆', canEvolveNow(m.name, bag) && '✨'].filter(Boolean).join('')
+  const ready = new Set(mons.filter((m) => canEvolveNow(m.name, bag)).map((m) => m.name))
+  return mons.filter((m) => (S.boxFilter !== 'ready' || ready.has(m.name)) && typed(m)).map((m) => {
+    const marks = [m.name === S.mon && '★', buddyNamed(m.name) && '☆', !S.cozy && S.partyPicks?.includes(m.name) && '⚑', stats[m.name]?.everstone && '◆', ready.has(m.name) && '✨'].filter(Boolean).join('')
     return {
       key: m.name,
       alt: m.nickname ? m.nickname + ' (' + displayName(m.name) + ')' : displayName(m.name),

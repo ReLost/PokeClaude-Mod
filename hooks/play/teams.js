@@ -6,6 +6,7 @@ import { CREW_SIZE, isOut } from '../crew.js'
 import { displayName } from '../names.js'
 import { fullNameOf, levelOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
+import { bySurface } from '../surface.js'
 import { S } from '../state.js'
 import { inBox, isAway, isDead, isFainted, isGone } from '../status.js'
 import { canWork, partyList, partyMons, typesOf } from '../team.js'
@@ -124,7 +125,7 @@ export async function partyModeCommand($, mode) {
     S.partyPicks = partyList()
     await $.store.set('partyPicks', S.partyPicks)
   }
-  return { text: t('Your party is yours to pick: /pokemon party add, remove, up, or down, or the Party tab.') }
+  return { text: t(bySurface('Your party is yours to pick: ➕ and ➖ on a mon in the Box, ▲ and ▼ here.', 'Your party is yours to pick: /pokemon party add, remove, up, or down.')) }
 }
 
 // Assign a box mon to an agent type, so every subagent of that type comes out as it, or

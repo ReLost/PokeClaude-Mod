@@ -18,10 +18,10 @@ test('Trainer mode opens every feature with the Trainer level alone: showall is 
   expect(await run($, 'showall on')).toBe('In Trainer mode every feature opens with your Trainer level. /pokemon trainer shows which.')
   expect(saved.showAll).toBe(true)
   // Free mode finds the choice as it was saved, and can change it
-  expect(await run($, 'mode free')).toContain('/pokemon showall on')
+  expect(await run($, 'mode free')).toContain('Open everything at once in Settings')
   expect(await run($, 'help all')).toContain('showall on|off')
   expect(await run($, 'bag')).not.toMatch(/^🔒/)
-  expect(await run($, 'showall off')).toBe('Features open with your Trainer level again. /pokemon trainer shows which.')
+  expect(await run($, 'showall off')).toBe("Features open with your Trainer level again. Settings' Trainer section shows which.")
   expect(await run($, 'bag')).toMatch(/^🔒 That opens at Trainer Lv\. 5\./)
   expect(saved.showAll).toBe(false)
 })

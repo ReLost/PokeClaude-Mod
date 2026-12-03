@@ -7,7 +7,7 @@ import { compareVersions, isVersion, LATEST_NEWS, NEWS } from '../news.js'
 import { S } from '../state.js'
 import { openNewsPane, panesChanged } from './panes.js'
 import { toast } from './toasts.js'
-import { inTerminal } from '../surface.js'
+import { bySurface, inTerminal } from '../surface.js'
 import { t } from '../i18n.js'
 
 // The newest news of the mod running: the top of NEWS, never past the version it says it is, as
@@ -73,5 +73,5 @@ async function newsInToast($) {
   if (!(await newsDue($))) return
   const top = await newsTop($)
   const entry = NEWS.find((news) => compareVersions(news.version, top) <= 0) ?? NEWS[0]
-  toast($, t('PokéClaude Mod {version}: {first} /pokemon news for more.', { version: entry.version, first: t(entry.items[0]) }))
+  toast($, t(bySurface("PokéClaude Mod {version}: {first} What's new has more.", 'PokéClaude Mod {version}: {first} /pokemon news for more.'), { version: entry.version, first: t(entry.items[0]) }))
 }

@@ -7,10 +7,11 @@
 import { S } from '../state.js'
 import { TICK_MS } from '../constants.js'
 import { focusOn } from '../focus.js'
-import { busyTabRows } from './buttons.js'
-import { isOpen, levelWords, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
+import { busyTabRows, FRAME_ROWS } from './buttons.js'
+import { isOpen, levelWords, opensInMode, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, LAB_PANE_ID, ROOM_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, MAP_PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, panesChanged } from './panes.js'
 import { DEX_OPENED, markSeen } from './tips.js'
+import { tabOption } from './newoptions.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { GYMS, tmItem } from '../gyms.js'
 import { displayName } from '../names.js'
@@ -54,7 +55,7 @@ const OAK = {
     term: "Eggs! Carry one as you work, and it hatches into a mon you haven't caught yet. And my Lab is open to you: /pokemon lab gives an assignment a day, what to catch next, my tip of the day, my rating of your Pokédex, the research desk, and my study of your week.",
   },
   5: { show: { key: 'open-bag', label: '🎒 Open the Bag' }, says: 'Your Bag is open! Items come from catches, Bugs, and presents, and key items come as you go.' },
-  6: { show: { key: 'open-garden', label: '🌱 Open the Garden' }, says: 'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much. And now and then I will borrow a mon of your Box for a day of study, sending it back with a gift.' },
+  6: { show: { key: 'open-garden', label: '🌱 Open the Garden' }, says: 'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much. And now and then I will borrow a mon of your Box for a day of study, sending it back with a gift.', term: 'A Garden for you! Your work waters its berries, auto garden plants and picks them, and a ripe berry fills twice as much; /pokemon garden shows it. And now and then I will borrow a mon of your Box for a day of study, sending it back with a gift.' },
   7: { show: { key: 'open-journal', label: '📓 Open the Journal' }, says: 'Your Journal is open! It has written down your days with your mons from the start, and sums each one up.' },
   8: {
     cozy: true,
@@ -62,7 +63,7 @@ const OAK = {
     says: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours and play with it. Buddy, on its card in the Box, picks one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours, play with it, and help it in battle. The Party tab picks them. And my incubator is yours: an Egg beside the one you carry, warmed as you work.'),
     term: () => (S.cozy ? 'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, and play with it. /pokemon buddy <mon> picks one.' : 'Buddies! A mon of Lv. 30 or more can walk beside yours in the Pokémon pane, which /pokemon pane opens, play with it, and help it in battle. /pokemon buddy <mon> picks one. And my incubator is yours: an Egg beside the one you carry, warmed as you work.'),
   },
-  9: { says: "Daily quests! Three small goals a day, in the Today line's ▾ and the Box.", term: 'Daily quests! Three small goals a day, in /pokemon today and /pokemon quests.' },
+  9: { says: "Daily quests! Three small goals a day, in the Today strip's ▾.", term: 'Daily quests! Three small goals a day, in /pokemon today and /pokemon quests.' },
   10: {
     show: { key: 'open-gyms', label: '🏟 Open the Gyms' },
     says: "Challenge is yours now! The leaders you beat take rematches, once a day each, and the Battle Tower waits for a streak: both in the Gyms tab. And Nuzlocke waits in Settings, where a mon that faints is lost for good.",
@@ -168,7 +169,11 @@ const UNLOCKS = {
     says: 'And your Party: up to five mons of your Box come out of their Poké Balls to work beside yours as Claude starts a subagent.',
     term: 'And your Party: up to five mons of your Box come out of their Poké Balls to work beside yours as Claude starts a subagent. /pokemon party picks them.',
   },
-  card: { show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: 'Trainer Lv. 3! Your Trainer Card is ready: your records, your ribbons, and your next goals.' },
+  card: {
+    show: { key: 'open-card', label: '🪪 Open the Trainer Card' },
+    says: 'Trainer Lv. 3! Your Trainer Card is ready: your records, your ribbons, and your next goals.',
+    term: 'Trainer Lv. 3! Your Trainer Card is ready: /pokemon card shows your records, your ribbons, and your next goals.',
+  },
   phone: {
     cozy: true,
     show: { key: 'phone', label: '📞 Open the phone' },
@@ -176,7 +181,11 @@ const UNLOCKS = {
     says: () => (S.cozy ? 'And a phone: the 📞 button calls me or your mom.' : 'And a phone: the 📞 button calls me or your mom, and the people you meet on your journey give you their numbers too.'),
     term: () => (S.cozy ? 'And a phone: /pokemon call oak or mom calls me or your mom.' : 'And a phone: /pokemon call oak or mom calls me or your mom, and the people you meet on your journey give you their numbers too.'),
   },
-  friends: { show: { key: 'open-friends', label: '💌 Open Friends' }, says: 'Friends are open too: swap codes with other trainers, and their partners drop by with a gift now and then.' },
+  friends: {
+    show: { key: 'open-friends', label: '💌 Open Friends' },
+    says: 'Friends are open too: swap codes with other trainers, and their partners drop by with a gift now and then.',
+    term: 'Friends are open too: /pokemon friend swaps codes with other trainers, and their partners drop by with a gift now and then.',
+  },
   gyms: { show: { key: 'open-gyms', label: '🏟 Open the Gyms' }, says: 'And the Gyms: each opens once a mon of yours is strong enough, and the Gyms tab tells who to bring.', term: 'And the Gyms: each opens once a mon of yours is strong enough, and /pokemon gyms tells who to bring.' },
 }
 const LEVEL_NEWS = { 2: ['unlock:box', 'unlock:dex', 'unlock:party'], 3: ['unlock:card', 'unlock:friends', 'unlock:gyms', 'unlock:phone'] }
@@ -196,6 +205,16 @@ function rewardsOf(news) {
   if (S.cozy) return { cozy: true, show: { key: 'look-edit', label: '🎨 Try it on' }, says: t(REWARDS_COZY, { level: to, rewards }) }
   return { cozy: true, show: { key: 'open-card', label: '🪪 Open the Trainer Card' }, says: t(bySurface(REWARDS_SAYS, REWARDS_TERM), { level: to, rewards }) }
 }
+// The levels reached in Cozy mode, what they opened that Cozy set aside told in one word once it
+// ends, like "cozylevels:4-5-7", as a word for each would flood the queue
+const COZY_LEVELS_NEWS = 'cozylevels:'
+export const cozyLevelsNews = (levels) => COZY_LEVELS_NEWS + levels.join('-')
+function cozyLevelsOf(news) {
+  const levels = news.slice(COZY_LEVELS_NEWS.length).split('-').map(Number)
+  const opens = TRAINER_LEVELS.filter((l) => levels.includes(l.level)).flatMap((l) => l.unlocks.filter(([, , aside]) => aside === 'notCozy'))
+  if (opens.length === 0) return null
+  return { says: t('Welcome back! What your Trainer level opened while you were in Cozy mode is yours now: {opens}.', { opens: opens.map(([icon, word]) => icon + ' ' + t(word)).join(', ') }) }
+}
 // Whether Cozy mode tells news, as it tells only what Cozy mode has
 export const cozyNews = (news) => Boolean(oakOf(news)?.cozy)
 
@@ -203,6 +222,7 @@ export const cozyNews = (news) => Boolean(oakOf(news)?.cozy)
 // means, like "lore:rain", or null
 const LORE_NEWS = 'lore:'
 const OUTFIT_NEWS = LORE_NEWS + 'outfit:'
+export const MODE_NEWS = LORE_NEWS + 'mode-'
 // An entry's show and words, either of which may hang on the mode, as they read now, the words
 // in the language picked, a terminal's own where the entry has them
 const resolved = (entry) => {
@@ -223,6 +243,7 @@ const oakOf = (news) => {
   if (news.startsWith(UPDATED_NEWS)) return updatedNewsOf(news)
   if (news.startsWith(UPDATE_FAILED)) return updateFailedNewsOf(news)
   if (news.startsWith(REWARDS_NEWS)) return rewardsOf(news)
+  if (news.startsWith(COZY_LEVELS_NEWS)) return cozyLevelsOf(news)
   if (news.startsWith(ROOM_NEWS)) return roomNewsOf(news)
   if (news.startsWith(UNLOCK_NEWS)) return Object.hasOwn(UNLOCKS, news.slice(UNLOCK_NEWS.length)) ? resolved(UNLOCKS[news.slice(UNLOCK_NEWS.length)]) : null
   return keyNewsOf(news) ?? milestoneOf(news)
@@ -234,11 +255,12 @@ const OAK_WAITING = 8
 // News just told, kept, is never the one dropped, nor is news the save has written down as
 // told: the quizzes asked and Professor Oak's slip, whose answer and apology come after it; the
 // answer and the apology themselves make room as any other does
-const held = (news) => typeof news === 'string' && [QUIZ, TYPE_QUIZ, MIXUP].some((key) => news.startsWith(key) && !news.startsWith(QUIZ_ANSWER) && !news.startsWith(MIXUP_SORRY))
+// The word on a mode switched to is held too, as what follows a switch would push it out first
+const held = (news) => typeof news === 'string' && ([QUIZ, TYPE_QUIZ, MIXUP].some((key) => news.startsWith(key) && !news.startsWith(QUIZ_ANSWER) && !news.startsWith(MIXUP_SORRY)) || news.startsWith(MODE_NEWS))
 function trimmed(list, kept = null) {
   const left = [...list]
   while (left.length > OAK_WAITING) {
-    const lore = left.findIndex((news) => news !== kept && typeof news === 'string' && news.startsWith(LORE_NEWS) && !news.startsWith(OUTFIT_NEWS))
+    const lore = left.findIndex((news) => news !== kept && typeof news === 'string' && news.startsWith(LORE_NEWS) && !news.startsWith(OUTFIT_NEWS) && !held(news))
     const at = lore >= 0 ? lore : left.findIndex((news) => news !== kept && !held(news))
     // Nothing left to drop: what is held waits for its own telling
     if (at < 0) break
@@ -246,7 +268,10 @@ function trimmed(list, kept = null) {
   }
   return left
 }
-export const oakNewsOf = (saved) => trimmed((Array.isArray(saved) ? saved : [saved]).filter((news) => oakOf(news)))
+// A tab's own news says nothing new once the tab was opened, as its button's gold frame went
+const UNLOCK_TABS = { box: BOX_PANE_ID, dex: DEX_PANE_ID, party: PARTY_PANE_ID, card: CARD_PANE_ID, friends: FRIENDS_PANE_ID, gyms: GYMS_PANE_ID }
+const tabOpened = (news) => typeof news === 'string' && news.startsWith(UNLOCK_NEWS) && Boolean(S.optionsSeen?.includes(tabOption(UNLOCK_TABS[news.slice(UNLOCK_NEWS.length)])))
+export const oakNewsOf = (saved) => trimmed((Array.isArray(saved) ? saved : [saved]).filter((news) => oakOf(news) && !tabOpened(news)))
 // As the save loads, its level known, a level past the trainer's, as a broken save may hold, is
 // no news; later another session may tell one this session hasn't counted yet
 const reached = (news) => !Number.isInteger(news) || S.trainerLevel === null || news <= S.trainerLevel
@@ -445,7 +470,7 @@ const INTROS = {
   [CARD_PANE_ID]: 'Your Trainer Card: your records, badges, ribbons, and medals, and under them your journey and next goals.',
   [LAB_PANE_ID]: "Professor Oak's Lab: his tip of the day, his rating of your Pokédex, the research desk, the mons of his quiz, and his notes.",
   [MAP_PANE_ID]: 'Kanto: your journey moves on a place a day of work. Click a place for its mons and who waits there.',
-  [ROOM_PANE_ID]: 'Your room in Pallet Town: you and your mon at home, Mom now and then, your trophies, and decorations that come as you play. Click what is in it for a closer look, and set it up as you like below.',
+  [ROOM_PANE_ID]: 'Your room in Pallet Town: you and your mon at home, Mom now and then, your trophies, and decorations that come as you play. Set it up as you like below.',
   [SETTINGS_PANE_ID]: 'Settings: how the mod looks and plays. Anything here can be changed again any time.',
 }
 
@@ -482,9 +507,9 @@ export async function withIntro($, verb, reply) {
   if (!intro || !(await introSeen($, id))) return reply
   return { ...reply, text: '💡 ' + intro + '\n' + reply.text }
 }
-// The rows a tab's first look takes atop it, columns wide: its words wrapped beside a plain
-// Got it in a frame, and the gap under them; none once seen
-const INTRO_SIDE = 12
+// The rows a tab's first look takes atop it, columns wide: its words wrapped beside a framed Got
+// it, as tall as its frame at least, in a frame, and the gap under them; none once seen
+const INTRO_SIDE = 16
 const INTRO_FRAME_ROWS = 2
 export function introRows(id, columns) {
   const intro = introOf(id)
@@ -492,7 +517,7 @@ export function introRows(id, columns) {
   const width = Math.max(10, columns - INTRO_SIDE)
   const length = ('💡 ' + intro).length
   // Words wrap at spaces, so a line of slack once they wrap at all
-  return Math.ceil(length / width) + (length > width ? 1 : 0) + INTRO_FRAME_ROWS + 1
+  return Math.max(Math.ceil(length / width) + (length > width ? 1 : 0), FRAME_ROWS + 1) + INTRO_FRAME_ROWS + 1
 }
 // The rows a tab has for itself under its first look, and under the line saying the desktop's
 // buttons are paused while they are
@@ -535,7 +560,7 @@ export async function guideCommand($, typed) {
 }
 
 // The next Trainer level that opens something for the mode, or null
-export const nextUnlock = () => (S.trainerLevel === null ? null : (TRAINER_LEVELS.find((l) => l.level > S.trainerLevel && (!S.cozy || OAK[l.level]?.cozy)) ?? null))
+export const nextUnlock = () => (S.trainerLevel === null ? null : (TRAINER_LEVELS.find((l) => l.level > S.trainerLevel && opensInMode(l)) ?? null))
 // Like "Lv. 3 in 12 XP: 🪪 Card, 💌 Friends", Lv. 2 waiting for the first wild catch instead
 export function unlockWords(step) {
   const unlocks = levelUnlocks(step).map(([icon, word]) => icon + ' ' + t(word)).join(', ')
@@ -574,5 +599,7 @@ export const todayUnfolded = (open = S.todayOpen, steps = firstSteps()) => open 
 export const firstStepsBit = (steps) => '👣 ' + steps.filter(([done]) => done).length + '/' + steps.length
 export const firstStepsLines = (steps) => ['👣 ' + t('First steps:'), ...steps.map(([done, words]) => (done ? '  ✓ ' : '  ○ ') + words)]
 const EARLY_XP = 'Trainer XP comes from the turns Claude answers, catches, levels, evolutions, Eggs hatched, pets and feeds, badges, and the story.'
+// Cozy mode's, which sets Eggs, the gyms, and the story aside
+const COZY_XP = 'Trainer XP comes from the turns Claude answers, catches, levels, evolutions, and pets and feeds.'
 // What brings the early goal on: at Lv. 1 the first wild catch, after it the XP
-export const earlyHint = () => (S.trainerLevel === 1 ? t('Wild mons turn up while Claude works: catch one, and Lv. 2 opens at once. Trainer XP takes you on from there.') : t(EARLY_XP))
+export const earlyHint = () => (S.trainerLevel === 1 ? t('Wild mons turn up while Claude works: catch one, and Lv. 2 opens at once. Trainer XP takes you on from there.') : t(S.cozy ? COZY_XP : EARLY_XP))

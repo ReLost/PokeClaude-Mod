@@ -1,10 +1,11 @@
 // The items Polish gives names of its own, keyed by the English name the code has for each: the
-// Poké Flute, the fossils, the rods, the Safari Pass, the Bicycle, and the Legend Radar. Every other item keeps its English
+// Poké Ball, the Poké Flute, the fossils, the rods, the Safari Pass, the Bicycle, and the Legend Radar. Every other item keeps its English
 // name, as the games' Polish fans say it. Each name in its nominative, genitive, dative,
 // accusative, and instrumental, so a sentence can take it in its case. Imported by i18n.js and
 // the lang files, it imports nothing.
 
 const ITEMS_PL = {
+  'Poké Ball': ['Pokéball', 'Pokéballa', 'Pokéballowi', 'Pokéball', 'Pokéballem'],
   'Poké Flute': ['Poké flet', 'Poké fletu', 'Poké fletowi', 'Poké flet', 'Poké fletem'],
   'Helix Fossil': ['Skamieniałość Helix', 'Skamieniałości Helix', 'Skamieniałości Helix', 'Skamieniałość Helix', 'Skamieniałością Helix'],
   'Dome Fossil': ['Skamieniałość Dome', 'Skamieniałości Dome', 'Skamieniałości Dome', 'Skamieniałość Dome', 'Skamieniałością Dome'],

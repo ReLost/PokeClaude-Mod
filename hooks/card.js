@@ -219,7 +219,8 @@ export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsT
 
 // The store keys the Card tab shows, its records, its Trainer level, and its look
 export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...SECTION_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLook', 'trainerLevel', 'favorite', 'cardTheme', 'streak', 'cardSeen', 'cardTapped', 'research'])]
-const TALLY_KEYS = ['day', 'month', 'year', 'lastYear', 'archive']
+// Written as work goes, the Card drawn again with them once a minute, by play/panes.js, not with each
+const TALLY_KEYS = ['day', 'month', 'year', 'lastYear', 'archive', 'turnsTotal', 'toolTotals']
 export const CARD_WATCH_KEYS = CARD_KEYS.filter((key) => !TALLY_KEYS.includes(key))
 
 // An answered turn 1, a catch 5, a level a mon grew 2, an evolved mon or an Egg hatched 10,

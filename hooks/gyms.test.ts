@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { ANSWERED, BAND, oakSaid, paneEngine, quickTools, startedWith, toastsOf } from '../tests/helpers.ts'
+import { ANSWERED, anotherSession, BAND, oakSaid, paneEngine, quickTools, startedWith, toastsOf } from '../tests/helpers.ts'
 import { cardHtml, renamedUnlocks, trainerXp, unlocksOf } from './card.js'
 import { emblemSvg } from './emblem.js'
 import { bigLeaderSvg, leaderSvg } from './gym-art.js'
@@ -163,7 +163,7 @@ test('a mon taken to the Pokémon Center mid-battle ends it with a word, and a f
 })
 
 test('the mon on show running away in another session mid-battle ends the battle as fainting does', async ($, on) => {
-  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 20, { sync: true })
+  const { saved, toasts, clock } = await gymReady($, on, 'squirtle', 20, { sync: true, sessions: anotherSession() })
   saved.stats.pidgey = { xp: xpAt(12), food: FULL, happiness: FULL }
   await run($, 'gym')
   await clock.advance(5000)

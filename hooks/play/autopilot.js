@@ -72,8 +72,8 @@ async function tendNeeds($) {
 const NEED_AUTOS = { food: 'feed', happiness: 'pet' }
 const needWords = (key) =>
   key === 'food'
-    ? bySurface('{name} is hungry: the berry by its meters or /pokemon feed feeds it, and /pokemon autofeed feeds it for you.', '{name} is hungry: /pokemon feed feeds it, and /pokemon autofeed feeds it for you.')
-    : bySurface('{name} is lonely: a click on it or /pokemon pet pets it, and /pokemon autopet pets it for you.', '{name} is lonely: /pokemon pet pets it, and /pokemon autopet pets it for you.')
+    ? bySurface('{name} is hungry: the berry by its meters feeds it, and 🫐 Auto feed in Settings feeds it for you.', '{name} is hungry: /pokemon feed feeds it, and /pokemon autofeed feeds it for you.')
+    : bySurface('{name} is lonely: a click on it pets it, and 💗 Auto pet in Settings pets it for you.', '{name} is lonely: /pokemon pet pets it, and /pokemon autopet pets it for you.')
 const warnedOf = (saved) => (Array.isArray(saved) ? saved.filter((said) => typeof said === 'string') : [])
 const helpComing = (key) => S.owed.length > 0 || S.paying > 0 || (key === 'food' ? Boolean(S.food) : S.pettingFills !== null)
 const mayWarn = (key, auto) => !isAuto(auto) && !S.cozy && !isDown() && !isAsleep() && !helpComing(key)

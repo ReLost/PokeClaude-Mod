@@ -237,6 +237,7 @@ export const PL_STORY = {
   'You beat {trainer}! Battle Tower: {n} wins in a row.': (v) => 'Pokonujesz ' + whom(v.trainer) + '! Battle Tower: seria ' + v.n + '.',
   'A new best!': 'Nowy rekord!',
   '/pokemon tower for the next.': '/pokemon tower na następną.',
+  '🗼 Next battle in the Gyms tab brings the next.': 'Kolejną rozpoczniesz przyciskiem „🗼 Następna walka” w zakładce Sale.',
   'for {n} wins in a row in the Battle Tower': 'za serię {n} w Battle Tower',
   'Battle Tower: a streak of {n}': 'Battle Tower: seria {n}',
   '. Try the rematch again any time today.': '. Spróbuj rewanżu jeszcze dziś, kiedy zechcesz.',

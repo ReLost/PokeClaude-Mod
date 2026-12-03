@@ -334,83 +334,83 @@ export function backupsText(dir, slots) {
 // reads its current value.
 const onOff = (on) => (on ? 'on' : 'off')
 export const HELP = [
-  ['Pick', [
+  ['Your mon', [
     ['<mon>', 'Show a mon, like /pokemon charmander'],
     ['default', 'Show its default colors'],
     ['shiny', 'Show its shiny colors'],
-    ['new <mon>', 'Fetch a mon from gen 2 to 5, or new random, new gen3'],
-    ['list', 'List every mon name'],
-    ['buddy <mon>|off', "Show a mon of Lv. 30+ under yours in the pane, more stacking below, each taking one of the party's 5 places; pet and feed it by name; off [mon] puts one or all away. A buddy comes over to play, cheer, comfort, and greet, gets half your mon's berries, and adds 10% to its moves in a fight"],
-  ]],
-  ['Care', [
+    ['choose', 'Choose your partner as a save with no mon starts: Bulbasaur, Charmander, or Squirtle in Trainer mode, any gen 1 mon in Free or Cozy mode'],
     ['pet', 'Pet it'],
     ['feed', 'Toss it a berry, the middle dropped to any buddies out'],
     ['sleep', 'Tuck it in, or wake it'],
-    ['revive [mon]', 'Take a fainted mon to a Pokémon Center'],
-    ['center', 'Take the mon on show to a Pokémon Center to get its HP back; how long it takes goes by the difficulty'],
+    ['stats', 'Its level, XP, evolution, meters, and friendship, and once found its favorite berry and tricks'],
     ['nickname <name>', 'Nickname it, up to 12 characters'],
+    ['buddy <mon>|off', "Show a mon of Lv. 30+ beside yours, taking one of the party's places; off [mon] puts one or all away"],
+    ['center', 'Take the mon on show to a Pokémon Center to get its HP back; how long it takes goes by the difficulty'],
+    ['revive [mon]', 'Take a fainted mon to a Pokémon Center'],
+    ['evolve [mon]', 'Evolve with a stone, a trade, or high friendship, or pick what Eevee becomes'],
+    ['stop', 'Cancel an evolution'],
   ]],
-  ['Battle', [
+  ['Battles and gyms', [
     ['attack [move]', 'Use a random move, or the one named'],
     ['moves [mon]', 'List its moves, or another mon\'s'],
     ['catch', 'Throw your ball at the wild mon: a Poké Ball, a Great or Ultra Ball as the badges bring them'],
     ['run', 'Send the wild mon away, or give up a gym battle'],
     ['gym', "Challenge the next gym's leader, once one of your mons is strong enough, and after eight badges the Elite Four; types matter"],
     ['gyms', 'Your gym badges, and the next gym. On the desktop it also opens the Gyms tab'],
-    ['rematch [name]', 'From Trainer Lv. 10, a rematch with a leader you beat, or the Plateau\'s once you are Champion: their mons fully evolved, 5 levels over your best mon, once a day each, for an item'],
-    ['tower [leave]', 'From Trainer Lv. 10, the Battle Tower: battle after battle, each trainer a level stronger, till one is lost; an item every 7 wins, your best streak kept. leave ends the run between battles'],
+    ['rematch [name]', 'From Trainer Lv. 10, a rematch with a leader you beat, once a day each, for an item'],
+    ['tower [leave]', 'From Trainer Lv. 10, the Battle Tower: battle after battle till one is lost; leave ends the run'],
   ]],
-  ['Evolve', [
-    ['evolve [mon]', 'Evolve with a stone, a trade, or high friendship, or pick what Eevee becomes'],
-    ['stop', 'Cancel an evolution'],
-  ]],
-  ['Records', [
-    ['stats', 'Its level, XP, evolution, meters, and friendship, and once found its favorite berry and tricks'],
+  ['Your collection', [
     ['box', "Every mon you've raised"],
-    ['party', "Your party of 5, buddies among them, the rest coming out for subagents. party add or remove <mon> picks them, party up or down <mon> orders them, party auto lets the box's best come again, party picked keeps the party as it stands to pick from, party assign <agent> <mon> ties one to an agent type and party unassign <agent> takes it back. On the desktop the Party tab does it all"],
     ['dex [mon]', "The wild mons you've seen and caught. On the desktop it also opens the Pokédex as a grid"],
     ['research [mon]', "A kind's research tasks in the Pokédex, each counted as it happens, 15 points making it researched with a ★; with no mon named, how far your research is"],
-    ['event', "The event on now, or the next one: Fat Thursday, Valentine's Day, Pokémon Day, April Fools, Dyngus Day, Children's Day, Programmers' Day, Halloween, Winter, New Year, and your birthday"],
-    ['choose', 'Choose your partner as a save with no mon starts: Bulbasaur, Charmander, or Squirtle in Trainer mode, any gen 1 mon in Free or Cozy mode'],
-    ['birthday', 'Save your birthday, month first, like /pokemon birthday 12-03, for a party from the day before to the day after, and a present; off forgets it'],
+    ['map', "Kanto's places, a new one each day of work: today's, whose wild mons come more often and whose scenery the band shows, and each one's mons caught"],
+    ['photo', 'A photo of the scene as it is now, saved as a page under ~/.claude/pokemon-photos and opened'],
+    ['travel <place>|back', "Fast Travel for the day to a place you've worked a day at, once one holds something for you; back returns"],
+    ['party', 'Your party of 5, who come out for subagents: party add|remove|up|down <mon>, party auto, party picked, party assign <agent> <mon>, party unassign <agent>'],
+    ['favorite [mon]', 'Pick the mon your Trainer Card shows'],
+    ['card [name]', 'Save your Trainer Card as a page, under your name if given; card simple the simple one, card png a picture; card theme red|blue|yellow|gold|default colors its frame'],
+    ['trade <mon>|import <code>', 'Trade a mon away as a code to send a friend, or bring one in from a code; a mon that evolves by trade does as it arrives'],
+    ['release <mon>', 'Release a mon, so it starts over'],
+    ['release undo [mon]', 'List the mons released in the last week, or bring one back as it was'],
+    ['list', 'List every mon name'],
+    ['new <mon>', 'Fetch a mon from gen 2 to 5, or new random, new gen3'],
+  ]],
+  ['Items, Eggs, and events', [
+    ['bag', 'Your items: stones, Rare Candy, and the rest; on the desktop the Bag tab, where a click on one tells what it does and uses it on a mon'],
+    ['use <item> [mon]', 'Use an item from the bag, on the mon on show unless you name another'],
+    ['garden', "Your berry garden: each tool call that works waters its plots, and ripe berries go to the bag, the next feed using one. On the desktop it also opens the Garden tab"],
     ['hatch', 'Hatch the Egg once it is ready. On the desktop its row has a Hatch button too'],
     ['open', 'Open a present an event brought. On the desktop its row has an Open button too'],
     ['gift [note]', "Today's Mystery box code to send a friend, one a day, good for 7 days; words given, up to 40 characters, go in it as a note with your name, hidden in the code till they open it"],
-    ['friend [code]', "Your friend code to send, and your friends; a friend's code adds them, their partner dropping by your scene once a day at most while you work. friend remove <name> takes one off"],
+    ['redeem <code>', 'Open what a friend sent: a Mystery box, a thank-you, or a cheer'],
+    ['friend [code]', "Your friend code and your friends; a friend's code adds them, friend remove <name> takes one off"],
     ['thanks', "A thank-you for the friend whose Mystery box you opened today, as a code to send them"],
     ['cheer <friend>', 'A cheer for a friend, as a code to send them, one a day'],
-    ['redeem <code>', "Open what a friend sent: a Mystery box as a present, one a day, an item or now and then an Egg, a note hidden in it told; or a thank-you or a cheer, your mon warming to you twice as fast for 10 turns"],
-    ['trade <mon>|import <code>', 'Trade a mon away as a code to send a friend, or bring one in from a code; a mon that evolves by trade does as it arrives'],
-    ['bag', 'Your items: evolution stones, a Link Cable, Rare Candy, a Lucky Egg, a Soothe Bell, an Everstone, the Poké Flute. On the desktop it also opens the Bag tab, where a click on an item uses it on a mon'],
-    ['use <item> [mon]', 'Use an item from the bag, on the mon on show unless you name another'],
-    ['garden', "Your berry garden: each tool call that works waters its plots, and ripe berries go to the bag, the next feed using one. On the desktop it also opens the Garden tab"],
-    ['map', "Kanto's places, a new one each day of work: today's, whose wild mons come more often and whose scenery the band shows, and each one's mons caught"],
-    ['photo', "A photo of the scene as it is now, the mon, its buddies, and today's place, saved as a page under ~/.claude/pokemon-photos and opened; the 📷 button does the same"],
-    ['call [who]', "Call Professor Oak (oak) for a tip, or Mom (mom) for a chat about your day and, once a day, a parcel, each once every 6 hours; or one of the day's other contacts by name, once. Alone, who you can call today. The 📞 button does the same"],
-    ['travel <place>|back', "Fast Travel, once a place you've worked a day at holds something for you, or once you've worked a day at each of the 25: a trip a day to a place worked at, its wild mons and fishing, and the story and the errands waiting there, till the day ends; back returns"],
-    ['journal', 'What happened to your mons lately: Eggs, catches, levels, evolutions, friendship, unlocks, Bugs. On the desktop it also opens the Journal tab'],
+    ['event', 'The event on now, or the next one'],
+    ['birthday', 'Save your birthday, month first, like /pokemon birthday 12-03, for a party from the day before to the day after, and a present; off forgets it'],
+    ['quests', "Today's three quests and how far along they are; quests off turns them off, quests on back on"],
     ['pick <what>', 'Pick what someone you helped on an errand gives, like the Helix or the Dome Fossil, take what a task done gives, or trade with a Trader, as pick <mon> confirm'],
+  ]],
+  ['Your story', [
+    ['journal', 'What happened to your mons lately: Eggs, catches, levels, evolutions, friendship, unlocks, Bugs. On the desktop it also opens the Journal tab'],
+    ['oak', "Professor Oak's notes: everything he told you, newest first; on the desktop his Lab shows them all, and the Journal too"],
+    ['lab', "Professor Oak's Lab: his tip of the day, his rating of your Pokédex, and the research desk. On the desktop it also opens the Lab tab, with his quiz mons and notes"],
+    ['room', 'Your room in Pallet Town: the decorations you earned and those nearest, what is on TV, and your week. On the desktop it also opens the Your room tab'],
+    ['call [who]', "Call Professor Oak (oak) for a tip, Mom (mom) for a chat and her parcel, or one of the day's contacts by name; alone, who you can call"],
+    ['guess <name>', "Answer Professor Oak's Who's that Pokémon? with one of the names he gave, or his type quiz with one of the types"],
     ['today', "The day at a glance: today's place, the quests, your streak, the errands and the story under way, and your next Trainer level"],
-    ['quests', "Today's three quests and how far along they are, like \"Catch a Water type\" or \"Pet 3 different mons\". All three done give a Rare Candy and an item, and they're new each day. /pokemon quests off turns them off, and on back on"],
-    ['year', 'Your year so far: mons caught, levels, turns and hours with Claude, streaks, top tools and projects. On the desktop it also opens a tab of its own, which opens by itself the first session from Dec 31 on'],
-    ['release <mon>', 'Release a mon, so it starts over'],
-    ['release undo [mon]', 'List the mons released in the last week, or bring one back as it was. The Box tab lists them too'],
-    ['favorite [mon]', 'Pick the mon your Trainer Card shows'],
-    ['card [name]', 'Save your Trainer Card as a web page in ~/.claude/pokemon-photos/trainer-cards, under your name if given; card simple saves the simple one, card png a picture of it to paste anywhere. card theme red, blue, yellow, gold, or default colors its frame, and Trainer Lv. 11, 14, and 17 bring green, silver, and crystal. On the desktop the Card tab shows it, and its 📂 opens the photos and the cards'],
-    ['backup', 'Back up the save now, in ~/.claude/pokeclaude-mod-backups. It also backs itself up as a session starts, before a release or a loss, and before each new version of the mod as before-<version>. The Settings tab\'s Save section has buttons for it'],
+    ['name <name>', 'Your name, up to 24 characters, for your Trainer Card, your friend codes, gifts, and trades'],
+    ['year', 'Your year so far, in review; on the desktop a tab of its own'],
+    ['trainer', 'Your Trainer level and XP, and what each level opens: a new save starts with the mon alone and meets the rest as it plays'],
+    ['look [roll|boy|girl]', 'Make your trainer: gender, skin, hair, cap, clothes, and backpack, in a tab of its own on the desktop, and keep up to six looks as presets; elsewhere roll rolls a new look of the same gender, the one before kept as a preset, and boy or girl picks the gender. Trainer levels, the gyms, the story, your collection, the journey, the year, and friends bring more'],
+    ['news [all]', "What the latest update added, or with all every update. On the desktop the What's new tab, which also opens by itself once after each update; in a terminal a toast tells it"],
+    ['backup', 'Back up the save now, in ~/.claude/pokeclaude-mod-backups; it also backs itself up as a session starts'],
+    ['restore [backup]', 'List the backups, or bring one back, with confirm when its slot changed since listed'],
     ['check', "Look the save over: its mons, its Pokédex, and its backups, healthy or what's wrong named"],
-    ['restore [backup]', 'List the backups, or bring one back, with confirm when its slot changed since listed; the Settings tab\'s Save section does it with a button and a Yes'],
   ]],
   ['Settings', [
     ['settings', 'Every setting at once; on the desktop a tab of its own, with a button for each'],
-    ['trainer', 'Your Trainer level and XP, and what each level opens: a new save starts with the mon alone and meets the rest as it plays'],
-    ['oak', "Professor Oak's notes: everything he told you, newest first; on the desktop his Lab shows them all, and the Journal too"],
-    ['lab', "Professor Oak's Lab: his tip of the day, his rating of your Pokédex, and the research desk. On the desktop it also opens the Lab tab, with his quiz mons and notes"],
-    ['room', 'Your room in Pallet Town: the decorations you earned and those nearest, what is on TV, and your week. On the desktop it also opens the Room tab'],
-    ['guess <name>', "Answer Professor Oak's Who's that Pokémon? with one of the names he gave, or his type quiz with one of the types"],
-    ['look [roll|boy|girl]', 'Make your trainer: gender, skin, hair, cap, clothes, and backpack, in a tab of its own on the desktop, and keep up to six looks as presets; elsewhere roll rolls a new look of the same gender, the one before kept as a preset, and boy or girl picks the gender. Trainer levels, the gyms, the story, your collection, the journey, the year, and friends bring more'],
-    ['name <name>', 'Your name, up to 24 characters, for your Trainer Card, your friend codes, gifts, and trades'],
-    ['news [all]', "What the latest update added, or with all every update. On the desktop the What's new tab, which also opens by itself once after each update; in a terminal a toast tells it"],
     ['update [check]', 'Look for a new version of the mod now and install it, for the next start of Claude Code, or with check only look; a mod run from its own folder has none'],
     ['help [all]', 'The options to start with, or with all every one'],
     ['showall on|off', 'In Free and Cozy mode, open every feature at once, whatever your Trainer level; Trainer mode opens them with the level', () => onOff(S.showAll)],
@@ -446,7 +446,7 @@ export const HELP = [
     ['focus off|30|60|120', 'Focus for a while: no wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, for 30, 60, or 120 minutes', () => (S.nowMs < S.focusUntil ? String(S.focusMinutes) : 'off')],
     ['bicycle on|off', 'Ride the Bicycle once a 15-day streak brings it: on, wild mons come every 15 to 30 minutes of work; off, every 20 to 40', () => onOff(S.bikeOn)],
     ['nuzlocke', 'A fainted mon is lost for good', () => onOff(S.nuzlockeOn)],
-    ['updates', 'Professor Oak tells you once of each new version of the mod, with a button installing it, unless its marketplace updates by itself', () => onOff(S.updateNotes)],
+    ['updates', 'Professor Oak tells you once of each new version of the mod, unless its marketplace updates by itself', () => onOff(S.updateNotes)],
   ]],
 ]
 // The hidden debug options, at the top of /pokemon help only while debug is on
@@ -488,7 +488,7 @@ const TRAINER_HIDES = ['showall']
 export const hiddenNow = (usage) => S.trainerMode && TRAINER_HIDES.includes(usage.split(' ')[0])
 // What auto feed and auto pet do in Cozy mode, filling to a berry and a pet short of full
 export const COZY_DOES = {
-  'call [who]': "Call Professor Oak (oak) for a tip, or Mom (mom) for a chat about your day, each once every 6 hours. Alone, who you can call. The 📞 button does the same",
+  'call [who]': 'Call Professor Oak (oak) for a tip, or Mom (mom) for a chat; alone, who you can call',
   autofeed: 'Feed a hungry mon a berry for you, up to a berry short of full; on by default in Cozy mode',
   autopet: 'Pet a lonely mon for you, up to a pet short of full; on by default in Cozy mode',
 }
@@ -531,6 +531,23 @@ export const OPTIONS = [...new Set([...HELP.flatMap(([, rows]) => rows.map(([usa
 // The settings, as /pokemon help has them, each with its value
 export const SETTINGS = HELP.find(([title]) => title === 'Settings')[1].filter(([, , value]) => value)
 export const settingsText = () => t('Settings, /pokemon <option> to change one:') + '\n' + helpRows(SETTINGS)
+
+// A setting the list shows as on or off, asked with on or off as it reads there, like "needs off":
+// its bare word, which flips it, or null with it so already; anything else as typed
+export function toggleAsked(typed) {
+  const [word, wanted, ...rest] = typed.split(' ')
+  const row = SETTINGS.find(([usage]) => usage === word)
+  const now = row?.[2]()
+  if (rest.length > 0 || (wanted !== 'on' && wanted !== 'off') || (now !== 'on' && now !== 'off')) return typed
+  return now === wanted ? null : word
+}
+
+// An option's usage and what it does, for one typed without what it takes, or null for a word
+// that names none
+export function usageOf(word) {
+  const row = rowNamed(word)
+  return row ? t('Usage: /pokemon {usage}. {does}.', { usage: row[0], does: t(doesNow(row)) }) : null
+}
 
 // A berry's name as a title, like "Oran Berry"
 export const berryTitle = (berry) => berry.replace(/\b\w/g, (c) => c.toUpperCase())

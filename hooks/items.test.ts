@@ -143,7 +143,7 @@ test('a hatched Egg leaves an item, in the bag and the journal', { timeoutMs: 60
   await clock.advance(1600)
   const [item] = Object.keys(saved.bag)
   expect(['Lucky Egg', 'Link Cable', 'Revive']).toContain(item)
-  expect(toasts).toContain('You found a ' + item + " in the Egg's shell! /pokemon bag holds it.")
+  expect(toasts).toContain('You found a ' + item + " in the Egg's shell! The Bag tab holds it.")
   await clock.advance(100)
   expect(saved.journal.map((e) => e.text)).toContain('Found a ' + item + " in the Egg's shell")
 })

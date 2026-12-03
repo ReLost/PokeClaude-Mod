@@ -15,7 +15,7 @@ import { isWilful } from './buddying.js'
 import { friendshipOf, levelOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { inBox, isGone } from '../status.js'
-import { addNews, oakInTurn, oakTellsAnew } from './guide.js'
+import { addNews, MODE_NEWS, oakInTurn, oakTellsAnew } from './guide.js'
 import { outfitNewsOf } from './outfits.js'
 import { termWords } from '../surface.js'
 import { RANCH_SPECIES } from '../ranch.js'
@@ -54,7 +54,8 @@ const LORE = {
   ranch: {
     cozy: false,
     show: { key: 'open-ranch', label: '🏡 Open the Ranch' },
-    says: () => t("{n} kinds caught: the Ranch is open! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you, and they may find an item or an Egg. It grows in levels as you look after it, each bringing it something. Its 📌 button shows it on the band.", { n: RANCH_SPECIES }),
+    says: () => t("{n} species caught: the Ranch is open! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you, and they may find an item or an Egg. It grows in levels as you look after it, each bringing it something. Its 📌 button shows it on the band.", { n: RANCH_SPECIES }),
+    term: () => t('{n} species caught: the Ranch is open in the desktop app! Mons of your box live on its meadow a few at a time, taking turns, and grow fonder of you there.', { n: RANCH_SPECIES }),
   },
   // The research tasks, and the counts of kinds researched, each once, waiting out Cozy mode, which
   // never shows the research
@@ -74,6 +75,7 @@ const LORE = {
     cozy: true,
     show: { key: 'open-ranch', label: '🏡 Open the Ranch' },
     says: () => t("Your Box opened the Ranch too! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you. It grows in levels as you look after it, each bringing it something. The 🏡 by the pane's 📷 opens it, and its 📌 button shows it on the band."),
+    term: () => t('Your Box opened the Ranch too, in the desktop app! Mons of your box live on its meadow a few at a time, taking turns, and grow fonder of you there.'),
   },
   ranch2: {
     cozy: true,
@@ -81,13 +83,17 @@ const LORE = {
       S.cozy
         ? t('Your Ranch grew to Lv. 2! Time with its tab open, its berries, its pets, and each new kind living there raise its level, and each level brings it something: more mons out, things on its meadow. Its tab says what comes next.')
         : t('Your Ranch grew to Lv. 2! Time with its tab open, its berries, its pets, its finds, its Eggs, and each new kind living there raise its level, and each level brings it something: more mons out, things on its meadow, more finds. Its tab says what comes next.'),
+    term: () => t('Your Ranch grew to Lv. 2! Each level brings it something, and its tab in the desktop app says what comes next.'),
   },
   terrain: {
     cozy: true,
     says: () =>
       t("The Ranch's land changes with your Pokédex: each biome grows as you catch more of its kinds, and new ones, snow, a volcano, a beach, and a city, get a place at the Ranch's Lv. 3, 5, 7, and 9 once a few of theirs are caught, off till you turn them on in 🧺 Extras, which also sets a biome back to its start size."),
+    term: () => t("The Ranch's land changes with your Pokédex: each biome grows as you catch more of its kinds, and new ones, snow, a volcano, a beach, and a city, get a place at the Ranch's Lv. 3, 5, 7, and 9 once a few of theirs are caught, off till you turn them on in the desktop app."),
   },
-  ranch3: { cozy: true, says: () => t("Lv. 3 already! A kind of mon that never lived on the Ranch before counts extra, so the more kinds your box holds, the faster it grows. At Lv. 5 you can keep a mon you like there for good, from its card in the Box.") },
+  ranch3: { cozy: true, says: () => t("Lv. 3 already! A kind of mon that never lived on the Ranch before counts extra, so the more kinds your box holds, the faster it grows. At Lv. 5 you can keep a mon you like there for good, from its card in the Box."),
+    term: () => t('Lv. 3 already! A kind of mon that never lived on the Ranch before counts extra, so the more kinds your box holds, the faster it grows. At Lv. 5 you can keep a mon you like there for good, in the desktop app.'),
+  },
   cut: { cozy: false, says: 'HM Cut at work! Once a day of work, at a place with grass, your mon cuts down a bush and finds what lies behind it.' },
   pickup: { cozy: false, says: 'Your mon dug something up! Like Pickup in the games, it finds an item every 50 answers, and with the Itemfinder every 30.' },
   fishing: { cozy: false, says: 'A bite! At a place with water, a tool call running a minute or more casts a line, and a better rod bites more often.' },
@@ -152,6 +158,10 @@ const LORE = {
       'Focus! Nothing wild will come while it lasts' +
       (S.cozy ? '' : ', and your rival and Team Rocket keep their distance') +
       '; only the big news still toasts. The pane goes quiet too: its buttons shrink to icons, the Today strip comes down to Today alone, and the minutes left stand over the 🎧. It ends by itself, or with focus off.',
+    term: () =>
+      'Focus! Nothing wild will come while it lasts' +
+      (S.cozy ? '' : ', and your rival and Team Rocket keep their distance') +
+      '; only the big news still toasts. It ends by itself, or with /pokemon focus off.',
   },
   buddyGift: { cozy: false, says: 'A present from your buddy! Once a day a buddy may bring something for the Bag when it comes over to play.' },
   evolveWays: { cozy: true, says: "Not every mon evolves by level: some need a friendship of 220, some an evolution stone or a trade. Its card tells how far it is, and a ✨ Evolve button shows under its meters once it's ready.",
@@ -240,7 +250,6 @@ export function offerBuddy($) {
 
 // A mode switched to, Oak telling what changes from the one left, Cozy's left its own words. A
 // news of a switch before that's still waiting goes, so only the latest is told.
-const MODE_NEWS = 'lore:mode-'
 export function oakTellsMode($, from, to) {
   if (from === to) return Promise.resolve()
   return oakTellsAnew($, MODE_NEWS + to + (from === 'cozy' ? '-back' : ''), (n) => n.startsWith(MODE_NEWS))

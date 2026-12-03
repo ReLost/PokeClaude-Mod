@@ -24,6 +24,8 @@ import { freshen, saveRecords } from './saving.js'
 import { OFF_AFTER_MS } from '../constants.js'
 import { leaveBand } from './switching.js'
 import { smallToast, toast } from './toasts.js'
+import { bySurface } from '../surface.js'
+import { isOpen } from '../trainerlevel.js'
 import { t } from '../i18n.js'
 
 // The hidden debug faint, /pokemon kill. It faints the shown mon as neglect would, or
@@ -68,13 +70,21 @@ function clockDue(now) {
   return true
 }
 
+// A mon fainted, and the way to the Pokémon Center: on the desktop the Party tab's Center for the
+// mon on show, once it's open, else the command
+export function faintedWords(name) {
+  if (name === S.mon && isOpen('collection')) return t(bySurface('{name} fainted! 🏥 Center in the Party tab takes it to a Pokémon Center.', '{name} fainted! /pokemon revive takes it to a Pokémon Center.'), { name: nameOf(name) })
+  if (isOpen('collection')) return t(bySurface('{name} fainted! Show it, then 🏥 Center in the Party tab takes it to a Pokémon Center.', '{name} fainted! /pokemon revive{key} takes it to a Pokémon Center.'), { name: nameOf(name), key: name === S.mon ? '' : ' ' + name })
+  return t('{name} fainted! /pokemon revive{key} takes it to a Pokémon Center.', { name: nameOf(name), key: name === S.mon ? '' : ' ' + name })
+}
+
 export async function faintMon($, name = S.mon) {
   if (name === S.mon) callBuddy('comfort')
   const { starving, asleep, ...record } = S.stats[name]
   S.stats[name] = { ...record, food: { value: 0, at: S.nowMs }, happiness: { value: 0, at: S.nowMs }, fainted: { ms: 0, at: S.nowMs } }
   befriend($, name, FRIENDSHIP.faint)
   await saveRecords($, [name])
-  toast($, t('{name} fainted! /pokemon revive{key} takes it to a Pokémon Center.', { name: nameOf(name), key: name === S.mon ? '' : ' ' + name }))
+  toast($, faintedWords(name))
   note($, 'faint', t('{name} fainted', { name: nameOf(name) }), name)
   await oakExplains($, 'faint')
   $.ui.invalidate('ui.render')
@@ -271,14 +281,25 @@ export async function stillHealing($) {
   return isHealing(S.mon) && S.nowMs < S.stats[S.mon].healing.until
 }
 
-export async function nuzlockeCommand($) {
-  S.nuzlockeOn = !S.nuzlockeOn
-  await $.store.set('nuzlocke', S.nuzlockeOn)
-  if (!S.nuzlockeOn) return { text: t('Nuzlocke is off. A mon that faints can be revived again. The ones you lost stay gone.') }
+// Turned on with mons fainted already, which it loses for good, it asks first: a Yes in Settings,
+// or confirm typed
+export async function nuzlockeCommand($, confirmed = false) {
+  if (S.nuzlockeOn) {
+    S.nuzlockeOn = false
+    await $.store.set('nuzlocke', false)
+    return { text: t('Nuzlocke is off. A mon that faints can be revived again. The ones you lost stay gone.') }
+  }
   const saved = await $.store.get('stats')
   if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
   const doomed = Object.keys(S.stats).filter((name) => MONS.includes(name) && isFainted(name) && !isHealing(name) && !isGuest(name))
   const names = andList(doomed.map(nameOf))
+  if (doomed.length > 0 && !confirmed) {
+    S.nuzlockeAsk = names
+    return { text: t(bySurface('Nuzlocke would lose for good the mons fainted already: {names}. Its Yes in Settings turns it on.', 'Nuzlocke would lose for good the mons fainted already: {names}. /pokemon nuzlocke confirm turns it on.'), { names }) }
+  }
+  S.nuzlockeAsk = null
+  S.nuzlockeOn = true
+  await $.store.set('nuzlocke', true)
   const fate = doomed.length === 1 ? t("{names} has fainted already, so it's gone for good in a moment.", { names }) : t("{names} have fainted already, so they're gone for good in a moment.", { names })
   const warning = doomed.length > 0 ? ' ' + fate : ''
   return { text: t('Nuzlocke is on. A mon that faints is gone for good, with no revive and no coming back. Keep them fed and happy.') + warning }

@@ -10,13 +10,14 @@ import { buttonsClient, fieldClient, FRAME_GREY } from './buttons.js'
 import { NOTE_WORDS } from './gifting.js'
 import { sectionBreak } from './panes.js'
 import { t } from '../i18n.js'
+import { opensAt } from '../trainerlevel.js'
 
-const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpperCase()] })
 
-// data: { code, friends, bonds, giftOpen, gift: { code, note } or null, thanks, noteTyped }:
-// bonds the points by trainer number, thanks whether a box was opened today to thank for, and
-// noteTyped the characters typed in the note's field
-export function friendsScreen(elements, { code, friends, bonds, giftOpen, gift, thanks, noteTyped, columns }) {
+// data: { code, friends, bonds, giftOpen, gift: { code, note } or null, thanks, noteTyped, asking }:
+// bonds the points by trainer number, thanks whether a box was opened today to thank for,
+// noteTyped the characters typed in the note's field, and asking the key of the friend whose ✕
+// waits for a yes
+export function friendsScreen(elements, { code, friends, bonds, giftOpen, gift, thanks, noteTyped, asking, columns }) {
   const { Box, Text } = elements
   // A friend's partner and name, how far along they are, and your bond, from a code with their
   // trainer number, which a cheer needs too
@@ -38,18 +39,30 @@ export function friendsScreen(elements, { code, friends, bonds, giftOpen, gift, 
       ],
     }),
   )
+  // A friend's ✕ asks first, as a trade does, the friend gone for good once taken off
+  const asked = friends.find((f) => friendKey(f) === asking)
+  const ask = asked
+    ? [
+        Text({ children: [t('Remove {name} from your friends?', { name: asked.name })] }),
+        buttonsClient(elements, 'friend-ask', [
+          { key: 'friend-removeyes-' + asking, label: t('✕ Yes, remove'), variant: 'primary', frame: FRAME_GREY },
+          { key: 'friend-removeno', label: t('Cancel'), plain: true },
+        ]),
+      ]
+    : []
   const friendsPart = [
-    heading(elements, t('Friends')),
+    sectionBreak(elements, t('💌 FRIENDS'), columns),
     Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [Text({ children: [t('Your code: {code}', { code })] }), buttonsClient(elements, 'friend-copy', [{ key: 'friend-copy', label: t('📋 Copy'), frame: FRAME_GREY }])] }),
     Text({ dimColor: true, children: [t('Send it to a friend. Add theirs below, and their partner drops by your scene once a day at most while you work.')] }),
     fieldClient(elements, { key: 'friendCode', icon: '🤝', placeholder: t("A friend's FRND-… code"), button: t('➕ Add'), command: t('/pokemon friend <code> adds a friend.') }),
     ...(friendRows.length > 0 ? friendRows : [Text({ dimColor: true, children: [t('No friends yet.')] })]),
+    ...ask,
     Text({ dimColor: true, children: [t('Open what a friend sent you: a Mystery box, a thank-you, or a cheer.')] }),
     fieldClient(elements, { key: 'redeemLine', icon: '🎁', placeholder: t('The line a friend sent'), button: t('📥 Open'), command: t('/pokemon redeem <code> opens what a friend sent.') }),
   ]
   const tooLong = noteTyped > NOTE_WORDS
   const giftPart = !giftOpen
-    ? [sectionBreak(elements, t('🎁 MYSTERY GIFT'), columns), Text({ dimColor: true, children: [t('Mystery boxes open with the Bag.')] })]
+    ? [sectionBreak(elements, t('🎁 MYSTERY GIFT'), columns), Text({ dimColor: true, children: [t('Mystery boxes open with the Bag, at Trainer Lv. {level}.', { level: opensAt('bag') })] })]
     : [
         sectionBreak(elements, t('🎁 MYSTERY GIFT'), columns),
         gift
@@ -79,13 +92,12 @@ export function friendsScreen(elements, { code, friends, bonds, giftOpen, gift, 
               gap: 1,
               alignItems: 'center',
               children: [
-                Text({ children: [t('📋 Copy')] }),
-                buttonsClient(elements, 'gift-actions', [{ key: 'gift-copy-line', label: t('Redeem line'), frame: FRAME_GREY }, { key: 'gift-copy-code', label: t('Redeem code'), frame: FRAME_GREY }]),
+                buttonsClient(elements, 'gift-actions', [{ key: 'gift-copy-line', label: t('📋 Copy line'), frame: FRAME_GREY }, { key: 'gift-copy-code', label: t('📋 Copy code'), frame: FRAME_GREY }]),
               ],
             })
           : buttonsClient(elements, 'gift-actions', [{ key: 'gift-make', label: t("🎁 Make today's box"), variant: 'primary', frame: FRAME_GREY }]),
         // A box opened today, a thank-you to send back for it
         ...(thanks ? [buttonsClient(elements, 'gift-thanks', [{ key: 'gift-thanks', label: t("💌 Copy a thank-you for today's box"), frame: FRAME_GREY }])] : []),
       ]
-  return Box({ flexDirection: 'column', gap: 1, children: [Text({ bold: true, children: [t('💌 Friends')] }), ...friendsPart, ...giftPart] })
+  return Box({ flexDirection: 'column', gap: 1, children: [...friendsPart, ...giftPart] })
 }

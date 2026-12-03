@@ -639,10 +639,14 @@ test('on the band alone the ranch moves and is drawn again, but gives nothing bu
 const caughtDex = (keys: string[]) => Object.fromEntries(keys.map((key) => [key, { seen: 1, caught: 1 }]))
 
 test('past the Box the Ranch waits for its species count, said on its locked button and in its tab', async ($, on) => {
-  await startedWith($, on, { mon: 'pikachu', mode: 'trainer', showAll: false, trainerLevel: 2, stats: { ...stats, pikachu: { xp: 125, caught: true } }, dex: caughtDex(MONS) })
+  const { opened, toasts } = await startedWith($, on, { mon: 'pikachu', mode: 'trainer', showAll: false, trainerLevel: 2, stats: { ...stats, pikachu: { xp: 125, caught: true } }, dex: caughtDex(MONS) })
   const box = await mount($, 'box', 'Box')
   const button = nodesOf(await box.drawn()).find((n) => n.type === 'Client' && propsOf(n).props?.buttons?.some((b: any) => b.key === 'open-ranch'))
-  expect(propsOf(button).props.buttons[0].label).toBe(`🔒 Ranch ${MONS.length}/${RANCH_SPECIES}`)
+  expect(propsOf(button).props.buttons[0].label).toBe(`🔒 Ranch · ${MONS.length}/${RANCH_SPECIES} species`)
+  // Pressed, it says how far off the Ranch is, opening no tab
+  await box.press({ key: 'open-ranch', in: 'open-ranch' })
+  expect(opened).not.toContain('ranch')
+  expect(toasts.at(-1)).toContain(`🔒 The Ranch opens at ${RANCH_SPECIES} species caught`)
   const ranch = await mount($, 'ranch', 'Ranch')
   expect(JSON.stringify(await ranch.drawn())).toContain(`🔒 The Ranch opens at ${RANCH_SPECIES} species caught: ${MONS.length}/${RANCH_SPECIES} so far.`)
 })

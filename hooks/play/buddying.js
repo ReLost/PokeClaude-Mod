@@ -15,7 +15,7 @@ import { inBox, isFainted, isGone, isHealing, isTuckedIn } from '../status.js'
 import { andList } from '../texts.js'
 import { isAtBuddy, isHere } from '../wild.js'
 import { questEvent } from './quests.js'
-import { freshen, saveRecords, statSaving, statWrites } from './saving.js'
+import { freshen, pollStats, saveRecords, statSaving, statWrites } from './saving.js'
 import { errandEvent } from './errands.js'
 import { CREW_SIZE } from '../crew.js'
 import { partyList } from '../team.js'
@@ -69,11 +69,11 @@ export async function buddyCommand($, wanted) {
   if (buddyNamed(wanted)) return { text: t('{name} is already your buddy.', { name: nameOf(wanted) }) }
   await freshen($, [wanted])
   if (!inBox(wanted) || isGone(wanted)) return { text: t("{name} isn't in your box. /pokemon box lists yours.", { name: displayName(wanted) }) }
-  if (isFainted(wanted)) return { text: t('{name} has fainted. /pokemon revive {key} takes it to a Pokémon Center.', { name: nameOf(wanted), key: wanted }) }
+  if (isFainted(wanted)) return { text: t(bySurface('{name} has fainted. Show it, then 🏥 Center in the Party tab takes it to a Pokémon Center.', '{name} has fainted. /pokemon revive {key} takes it to a Pokémon Center.'), { name: nameOf(wanted), key: wanted }) }
   if (levelOf(wanted) < BUDDY_LEVEL) return { text: t("{name} needs to be Lv. {need} to be a buddy. It's Lv. {level}.", { name: nameOf(wanted), need: BUDDY_LEVEL, level: levelOf(wanted) }) }
   // At work for a subagent, it's out already, and comes beside the mon once that's done
   if (S.crew.some((m) => m.mon === wanted && m.endAt === null)) return { text: t("{name} is working for a subagent. It can be a buddy once that's done.", { name: nameOf(wanted) }) }
-  if (!(await joinAsBuddy($, wanted))) return { text: t('Your party is full at {size}, and a buddy is one of it. /pokemon party remove <mon> makes room.', { size: CREW_SIZE }) }
+  if (!(await joinAsBuddy($, wanted))) return { text: t(bySurface('Your party is full at {size}, and a buddy is one of it. ➖ Party on a mon in the Box makes room.', 'Your party is full at {size}, and a buddy is one of it. /pokemon party remove <mon> makes room.'), { size: CREW_SIZE }) }
   if (!S.paneShown) return { text: t('{name} comes out to keep {mon} company in the Pokémon pane, which /pokemon pane opens.', { name: nameOf(wanted), mon: nameOf(S.mon) }) }
   return { text: t('{name} comes out to keep {mon} company.', { name: nameOf(wanted), mon: nameOf(S.mon) }) }
 }
@@ -178,7 +178,7 @@ export async function syncBuddies($) {
   const out = S.buddies.filter(canShowBuddy).map((b) => b.name)
   if (out.length === 0) return
   const writes = statWrites
-  const stats = await $.store.get('stats')
+  const stats = await pollStats($)
   // Nothing may await between this check and acting on what was read
   if (statSaving > 0 || writes !== statWrites || !stats || typeof stats !== 'object') return
   const parked = out.filter((name) => stats[name]?.parked)
@@ -199,7 +199,7 @@ export async function syncBuddies($) {
 export async function buddyCare($, b, verb, upTo = null) {
   const name = b.name
   const petting = verb === 'pet'
-  if (isFainted(name) || isHealing(name)) return { text: isHealing(name) ? t('{name} is at the Pokémon Center.', { name: nameOf(name) }) : t('{name} has fainted. /pokemon revive {key} takes it to the Pokémon Center.', { name: nameOf(name), key: name }) }
+  if (isFainted(name) || isHealing(name)) return { text: isHealing(name) ? t('{name} is at the Pokémon Center.', { name: nameOf(name) }) : t(bySurface('{name} has fainted. Show it, then 🏥 Center in the Party tab takes it to a Pokémon Center.', '{name} has fainted. /pokemon revive {key} takes it to the Pokémon Center.'), { name: nameOf(name), key: name }) }
   if (!petting && isHere(S.wild) && visitedBuddy() === b) return { text: t('Not now, a {wild} is right there!', { wild: wildName() }) }
   // One berry at a time, as for the mon on show: a new one waits until this one is eaten
   if (!petting && b.shown && b.food) return { text: t('{name} is busy eating. Try again in a moment.', { name: nameOf(name) }) }

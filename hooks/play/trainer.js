@@ -18,6 +18,7 @@ import { loadSave, settleShown } from './loading.js'
 import { leavePane, openPane, PANE_ID } from './panes.js'
 import { freshen, holdRecords, releaseRecords } from './saving.js'
 import { t } from '../i18n.js'
+import { bySurface } from '../surface.js'
 import { isRed, isRival, welcomeSecret } from '../secretnames.js'
 
 export async function backupCommand($) {
@@ -115,7 +116,7 @@ export async function favoriteCommand($, wanted) {
   await freshen($, [wanted])
   if (!inBox(wanted) || isGone(wanted)) return { text: t("{name} isn't in your box.", { name: displayName(wanted) }) }
   await $.store.set('favorite', wanted)
-  return { text: t('{name} is your favorite now. /pokemon card shows it on your Trainer Card.', { name: nameOf(wanted) }) }
+  return { text: t(bySurface('{name} is the partner your Trainer Card shows now.', '{name} is your favorite now. /pokemon card shows it on your Trainer Card.'), { name: nameOf(wanted) }) }
 }
 
 const TRAINER_MAX = 24
@@ -329,5 +330,5 @@ export async function openCard($) {
   const path = await saveCard($)
   if (!path) return noHome()
   const { exitCode } = await openOnHost($, path)
-  return { text: exitCode === 0 ? t('Opened your Trainer Card.') : t("Saved your Trainer Card to {path}, but couldn't open it.", { path }) }
+  return { text: exitCode === 0 ? t('Opened your Trainer Card, saved at {path}.', { path }) : t("Saved your Trainer Card to {path}, but couldn't open it.", { path }) }
 }

@@ -19,19 +19,19 @@ test('the key items a save already holds as it first meets the news are told alr
   expect(saved.oakNews).toBeUndefined()
 })
 
-test('a key item earned is told in a toast and by Professor Oak, his button opening the Bag once it is open', { timeoutMs: 60000 }, async ($, on) => {
+test('a key item earned is told by Professor Oak alone, no toast saying it again, his button opening the Bag once it is open', { timeoutMs: 60000 }, async ($, on) => {
   const toasts = toastsOf(on)
   const saved: Record<string, any> = { ...MON, gyms: badges('brock'), keysTold: [] }
   const { clock } = await startedWith($, on, saved, NOON)
   await $.ui.mount({ ...BAND, surface: 'terminal' })
   saved.gyms = badges('brock', 'misty')
   await clock.advance(SYNC_MS)
-  expect(keyToasts(toasts)).toEqual(['🔑 You got the Great Ball with the second badge! Holds a mon half again as well as a Poké Ball.'])
+  expect(keyToasts(toasts)).toEqual([])
   expect(saved.keysTold).toEqual(['Great Ball'])
   expect(saved.oakNews).toEqual(['key:Great Ball'])
   // Told once
   await clock.advance(SYNC_MS)
-  expect(keyToasts(toasts)).toHaveLength(1)
+  expect(saved.keysTold).toEqual(['Great Ball'])
 })
 
 test('several key items at once are told together, and the Bag still shut leaves Oak without a button', { timeoutMs: 60000 }, async ($, on) => {
@@ -41,7 +41,7 @@ test('several key items at once are told together, and the Bag still shut leaves
   await $.ui.mount({ ...BAND, surface: 'terminal' })
   saved.gyms = badges('brock', 'misty', 'surge', 'erika', 'koga')
   await clock.advance(SYNC_MS)
-  expect(keyToasts(toasts)).toEqual(['🔑 New key items: the Ultra Ball, HM Surf, and the Safari Pass! /pokemon bag tells what each does once it opens.'])
+  expect(keyToasts(toasts)).toEqual([])
   expect(saved.oakNews).toEqual(['key:Ultra Ball|HM Surf|Safari Pass'])
 })
 
@@ -52,8 +52,9 @@ test('Cozy mode tells only its balls, the rest waiting till it ends', { timeoutM
   await $.ui.mount({ ...BAND, surface: 'terminal' })
   saved.gyms = badges('brock', 'misty', 'surge', 'erika', 'koga')
   await clock.advance(SYNC_MS)
-  expect(keyToasts(toasts)).toEqual(['🔑 You got the Ultra Ball with the fifth badge! Holds a mon twice as well as a Poké Ball.'])
+  expect(keyToasts(toasts)).toEqual([])
   expect(saved.keysTold).toEqual(['Great Ball', 'Good Rod', 'Ultra Ball'])
+  expect(saved.oakNews.filter((news) => news.startsWith('key:'))).toEqual(['key:Ultra Ball'])
 })
 
 test('a rod past the Old Rod is told with its badge', { timeoutMs: 60000 }, async ($, on) => {
@@ -63,7 +64,8 @@ test('a rod past the Old Rod is told with its badge', { timeoutMs: 60000 }, asyn
   await $.ui.mount({ ...BAND, surface: 'terminal' })
   saved.gyms = badges('brock', 'misty', 'surge')
   await clock.advance(SYNC_MS)
-  expect(keyToasts(toasts)).toEqual(["🔑 You got the Good Rod with the third badge! A bite one time in two, the place's Water types."])
+  expect(keyToasts(toasts)).toEqual([])
+  expect(saved.oakNews).toEqual(['key:Good Rod'])
 })
 
 test("past eight of Oak's news, what a happening means goes first, then the oldest of any", () => {
@@ -82,7 +84,7 @@ test('the Bicycle is told by Professor Oak on its own, with how to put it away, 
   await $.ui.mount({ ...BAND, surface: 'terminal' })
   saved.streak = { best: 15, run: 15, last: '2026-11-05' }
   await clock.advance(SYNC_MS)
-  expect(keyToasts(toasts)).toEqual(['🔑 You got the Bicycle at a 15-day streak! Wild mons come every 15 to 30 minutes of work, not 20 to 40.'])
+  expect(keyToasts(toasts)).toEqual([])
   for (let k = 0; k < 20 && !oakNewsOf(saved.oakNews).includes('lore:outfit:bicycle'); k++) await clock.advance(SYNC_MS)
   const news = oakNewsOf(saved.oakNews)
   expect(news).toContain('key:Bicycle')

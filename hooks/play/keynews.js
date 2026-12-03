@@ -78,11 +78,13 @@ async function tellNew($) {
   if (fresh.length === 0) return
   // Told before telling, so no other session tells them again
   await $.store.set('keysTold', [...told, ...fresh])
-  toast($, '🔑 ' + newsWords(fresh))
-  for (const name of fresh) note($, 'item', t('Got {item} {when}', { item: the(name), when: whenOf(name) }))
   // One the story gave, Oak tells with the rest of its reward, and the Hall of Fame's Master
   // Ball with the Champion's news
   const unsaid = fresh.filter((name) => !storyGave(name) && !(name === MASTER_BALL.name && S.league.fame.length > 0))
+  // A toast for those alone he doesn't tell here, as his telling is in a toast too in a terminal
+  const toasted = fresh.filter((name) => !unsaid.includes(name))
+  if (toasted.length > 0) toast($, '🔑 ' + newsWords(toasted))
+  for (const name of fresh) note($, 'item', t('Got {item} {when}', { item: the(name), when: whenOf(name) }))
   // One with words of its own he tells on its own, after the rest
   const plain = unsaid.filter((name) => !gearNamed(name).oak)
   if (plain.length > 0) await oakTells($, keyNews(plain))

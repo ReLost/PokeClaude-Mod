@@ -3,7 +3,7 @@ import { settleResearch } from './play/researching.js'
 import { backUp, backUpForVersion, moveOldBackups, SESSION_GAP_MS } from './backups.js'
 import { inkFor } from './band.js'
 import { clearAlert, raiseAlert } from './bubble.js'
-import { TICK_MS } from './constants.js'
+import { SHELL_TOOLS, TICK_MS } from './constants.js'
 import { crewThinking, crewToolEnds, crewToolStarts } from './crew.js'
 import { feed, flinch, pet, step } from './motion.js'
 import { applyImageMode, drawsImages } from './paint.js'
@@ -34,7 +34,7 @@ import { legendFan } from './play/legendfan.js'
 import { lostLetter } from './play/lostletter.js'
 import { grandparentsVisit } from './play/grandparents.js'
 import { seeShownSettings } from './play/settings.js'
-import { FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, registerCommand, sayBandWaits, SETTINGS_PANE_ID, tabChangedAlone, tabsChanged, drawTabs } from './play/panes.js'
+import { BOX_PANE_ID, FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, registerCommand, sayBandWaits, SETTINGS_PANE_ID, tabChangedAlone, tabsChanged, drawTabs } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
 import { journalSettled, seedJournal, tally, tallyAll, tallyLater } from './play/journaling.js'
 import { carryRuns, keepRuns } from './play/callruns.js'
@@ -173,7 +173,7 @@ function comfortOrCheer(failed) {
 // mark in its bubble; tests passing clear the sky too, and call a buddy over to cheer. Tests
 // that fail have the mon's bubble hold a warm heart a while, and a buddy come to comfort it.
 function cheerWork($, tool, command, result, failed) {
-  if (!['Bash', 'PowerShell'].includes(tool)) return
+  if (!SHELL_TOOLS.includes(tool)) return
   const tests = TEST_RUN.test(String(command ?? ''))
   if (!tests && !GIT_LANDS.test(String(command ?? ''))) return
   const output = [result?.text, result?.result?.stdout, result?.result?.stderr].filter((t) => typeof t === 'string').join('\n')
@@ -573,8 +573,13 @@ export function register(on) {
     const result = await next(e)
     if (e.id === JOURNAL_PANE_ID) S.journalOpen = false
     // The settings new in it are seen once Settings closes
-    if (e.id === SETTINGS_PANE_ID) await seeShownSettings($)
-    // Its button comes back to the pane's top row
+    if (e.id === SETTINGS_PANE_ID) {
+      await seeShownSettings($)
+      S.nuzlockeAsk = null
+    }
+    // A question asked in it, left unanswered, is not asked again when it opens
+    if (e.id === FRIENDS_PANE_ID) S.friendAsk = null
+    if (e.id === BOX_PANE_ID) S.tradeAsk = null
     S.openTabs.delete(e.id)
     $.ui.invalidate('ui.render')
     if (e.id !== PANE_ID) return result

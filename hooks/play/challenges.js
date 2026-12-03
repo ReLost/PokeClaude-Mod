@@ -15,6 +15,7 @@ import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { andList } from '../texts.js'
 import { isOpen, shutReply } from '../trainerlevel.js'
+import { bySurface } from '../surface.js'
 import { giveItem } from './bag.js'
 import { cantBattle, loadGyms, sendOut, showMoment, topLevel } from './gyms.js'
 import { note } from './journaling.js'
@@ -185,7 +186,7 @@ export async function winTower($, gym) {
   const run = { ...tower.run, streak, face: faceKeyAt(tower.run, streak, rematchesAll(), tower.run.face ?? null) }
   S.tower = { ...tower, best: Math.max(tower.best, streak), run }
   await $.store.set('tower', S.tower)
-  toast($, t('You beat {trainer}! Battle Tower: {n} wins in a row.', { trainer: titled(gym), n: streak }) + (best ? ' ' + t('A new best!') : '') + ' ' + t('/pokemon tower for the next.'))
+  toast($, t('You beat {trainer}! Battle Tower: {n} wins in a row.', { trainer: titled(gym), n: streak }) + (best ? ' ' + t('A new best!') : '') + ' ' + t(bySurface('🗼 Next battle in the Gyms tab brings the next.', '/pokemon tower for the next.')))
   callBuddy('cheer')
   if (streak % TOWER_PRIZE_EVERY === 0) await giveItem($, dropFor('gym', 'common', Math.random), t('for {n} wins in a row in the Battle Tower', { n: streak }))
   panesChanged()

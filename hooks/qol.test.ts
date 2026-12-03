@@ -190,7 +190,7 @@ test('the Settings tab finds a setting as you type, and folds its sections away 
   let drawn = texts(await view.drawn()).join('\n')
   expect(drawn).toContain('🔔 Toasts')
   expect(drawn).not.toContain('🍓 Food and happiness')
-  expect(drawn).not.toContain('🎓  TRAINER')
+  expect(drawn).not.toContain('Trainer Lv.')
   await view.post({ settingsFilter: 'zzz' }, { in: 'settings-search' })
   await clock.advance(100)
   expect(texts(await view.drawn()).join('\n')).toContain('No setting has "zzz".')
@@ -201,7 +201,7 @@ test('the Settings tab finds a setting as you type, and folds its sections away 
   await clock.advance(100)
   drawn = texts(await view.drawn()).join('\n')
   expect(drawn).not.toContain('🍓 Food and happiness')
-  expect(drawn).toContain('🎓  TRAINER')
+  expect(drawn).toContain('Trainer Lv.')
   expect(saved.settingsFolded).toEqual(['Care'])
 })
 
@@ -472,8 +472,8 @@ test('the Trainer Card tab shows the card simple, picks its frame, and saves the
   expect(saved.cardTheme).toBe('blue')
   await clock.advance(100)
   expect(JSON.stringify(await tab.drawn())).toContain('"borderColor":"#2f5fb8"')
-  await tab.press({ key: 'card-save-simple', in: 'card-actions' })
-  await tab.press({ key: 'card-save-full', in: 'card-actions' })
+  await tab.press({ key: 'card-png', in: 'card-actions' })
+  await tab.press({ key: 'card-full', in: 'card-actions' })
   const file = (name: string) => written[Object.keys(written).find((path) => path.replaceAll('\\', '/').endsWith('/.claude/pokemon-photos/trainer-cards/' + name)) ?? '']
   expect(file('pokemon-trainer-card-simple.html')).toContain('Top of the box')
   expect(file('pokemon-trainer-card-simple.html')).not.toContain('Ribbons')

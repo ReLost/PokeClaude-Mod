@@ -66,7 +66,8 @@ function todayBits(steps = firstSteps()) {
     ...(run > 1 ? ['🔥 ' + (S.narrow ? run : t('{n} days', { n: run }))] : []),
     ...(errand ? ['💬 ' + (S.narrow ? '' : t(ERRANDS[errand].short) + (isPicking(errand, S.errands[errand]) ? '' : ' ')) + (isPicking(errand, S.errands[errand]) ? (S.narrow ? '' : ': ') + pickWord(errand) : countOf(errand, S.errands[errand].done))] : []),
     ...(steps ? [firstStepsBit(steps)] : []),
-    ...(goal ? [goal] : []),
+    // The goal of a first catch is one of the first steps already
+    ...(goal && !(steps && S.trainerLevel === 1) ? [goal] : []),
   ]
 }
 
@@ -108,7 +109,7 @@ export async function todayCommand($) {
   const bits = todayBits(steps)
   const behind = S.cozy ? [...(earlyGoal() ? [earlyHint()] : []), ...chainLines()] : detailLines(steps)
   const lines = [...(bits.length > 0 ? [bits.join('  ·  ')] : []), ...behind]
-  if (lines.length === 0) return { text: t('Nothing on today yet. Wild mons, errands, and quests come as you work.') }
+  if (lines.length === 0) return { text: t(S.cozy ? 'Nothing on today yet. Wild mons come as you work.' : 'Nothing on today yet. Wild mons, errands, and quests come as you work.') }
   return { text: [t('Today:'), ...lines].join('\n') }
 }
 

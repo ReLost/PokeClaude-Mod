@@ -185,7 +185,7 @@ test('the emblem grows a part with each level, Settings shows the one reached wi
   expect(emblemSvg(10, false, true)).not.toBe(emblemSvg(10))
   expect(sizes[9]).toBeGreaterThan(sizes[0])
   expect(emblemSvg(7, true)).not.toBe(emblemSvg(7))
-  await startedWith($, on, { trainerLevel: 3 })
+  await startedWith($, on, { trainerLevel: 3, showAll: false })
   const settings = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'settings', props: { ...PANE, title: 'Settings', placement: 'tab' } })
   const alts: string[] = []
   const texts: string[] = []
@@ -207,7 +207,7 @@ test('the emblem grows a part with each level, Settings shows the one reached wi
   expect(html).toContain(emblemSvg(3))
 })
 
-test("levels reached in Cozy mode tell what Cozy set aside once it ends: Oak's words and the Eggs' gift", async ($, on) => {
+test("levels reached in Cozy mode tell what Cozy set aside once it ends: Oak's word for them all and the Eggs' gift", async ($, on) => {
   const { saved } = await startedWith($, on, { mode: 'cozy', trainerLevel: 2, turnsTotal: TRAINER_LEVELS[3].xp })
   await answer($)
   expect(saved.trainerLevel).toBe(4)
@@ -216,6 +216,7 @@ test("levels reached in Cozy mode tell what Cozy set aside once it ends: Oak's w
   await run($, 'mode trainer')
   await answer($)
   expect(saved.cozyLevels).toBeUndefined()
-  expect(saved.oakNews).toEqual(expect.arrayContaining(['unlock:card', 'unlock:friends', 'unlock:gyms', 4]))
+  expect(saved.oakNews).toContain('cozylevels:3-4')
+  expect(saved.oakNews).not.toContain('unlock:card')
   expect(saved.egg).toBeDefined()
 })

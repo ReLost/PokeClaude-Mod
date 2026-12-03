@@ -226,7 +226,7 @@ test('with foes on, the wild mon in a buddy\'s row hits the buddy as it does the
   expect(saved.stats.dratini.fainted).toBeTruthy()
   // Toasts close together come out a moment later, as one
   await clock.advance(2000)
-  expect(toasts).toContain('Dratini fainted! /pokemon revive dratini takes it to a Pokémon Center.')
+  expect(toasts).toContain('Dratini fainted! Show it, then 🏥 Center in the Party tab takes it to a Pokémon Center.')
   expect(toasts).toContain('Wild Pidgey fled!')
   // The mon on show was never in it
   expect(saved.stats.haunter.hp).toBeUndefined()
@@ -285,7 +285,7 @@ test('the buddy is one of the party, walking beside the mon rather than working,
 test('a buddy takes a place of the party, so none comes past a full one', async ($, on) => {
   const stats = Object.fromEntries(['abra', 'pidgey', 'rattata', 'oddish', 'zubat', 'dratini'].map((name) => [name, { xp: 30000, food: { value: 100, at: 0 }, happiness: { value: 100, at: 0 } }]))
   const { saved } = await startedWith($, on, { stats, partyPicks: ['abra', 'pidgey', 'rattata', 'oddish', 'zubat'] })
-  expect(await run($, 'buddy dratini')).toBe('Your party is full at 5, and a buddy is one of it. /pokemon party remove <mon> makes room.')
+  expect(await run($, 'buddy dratini')).toBe('Your party is full at 5, and a buddy is one of it. ➖ Party on a mon in the Box makes room.')
   await run($, 'party remove zubat')
   expect(await run($, 'buddy dratini')).toContain('comes out to keep')
   expect(saved.partyPicks).toEqual(['abra', 'pidgey', 'rattata', 'oddish', 'dratini'])

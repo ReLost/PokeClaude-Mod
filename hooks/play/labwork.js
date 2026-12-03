@@ -23,7 +23,7 @@ import { loadCustom } from './fetching.js'
 import { madeEgg, savedEgg, savedWaiting, shinyDueSpent } from './hatching.js'
 import { LAB_PANE_ID, panesChanged, tabsChanged } from './panes.js'
 import { claimed, restoreSettled } from './saving.js'
-import { toast } from './toasts.js'
+import { smallToast, toast } from './toasts.js'
 
 // What he hands over for a job done: a berry or a Potion mostly, now and then a Rare Candy
 const OAK_BAG = [['Oran Berry', 30], ['Pecha Berry', 20], ['Potion', 30], ['Super Potion', 10], ['Rare Candy', 10]]
@@ -67,7 +67,7 @@ export async function checkAssignment($, research, facts) {
   const now = assignmentOf(await $.store.get('labTask'))
   if (now?.done || now?.day !== assignment.day) return
   await $.store.set('labTask', { ...assignment, done: true })
-  toast($, '🧪 ' + t("Professor Oak's assignment done: {name}! Splendid work.", { name: nameOf(assignment.key) }))
+  smallToast($, '🧪 ' + t("Professor Oak's assignment done: {name}! Splendid work.", { name: nameOf(assignment.key) }))
   await giveOrOwe($, oakGift(), t("for Professor Oak's assignment"))
   panesChanged()
 }
@@ -114,14 +114,14 @@ export async function specimenTurn($) {
     if (!(await claimed($, 'specimenClaim')) || !(await unchanged($, saved))) return
     await $.store.set('specimen', { last: saved.last })
     S.labAway = null
-    if (calledBack) return toast($, '🧪 ' + t('{name} came back early from Professor Oak\'s Lab.', { name: nameOf(saved.name) }))
+    if (calledBack) return smallToast($, '🧪 ' + t('{name} came back early from Professor Oak\'s Lab.', { name: nameOf(saved.name) }))
     for (let k = 0; k < OBSERVED; k++) researchSaw(saved.name, 'oak')
     // Its photo on his corkboard, with what he wrote of it, by the day it was due back, so once
     // though a backup put back sends it again
     const studied = studiedOf(await $.store.get('specimens'))
     const day = dayKey(saved.until)
     if (!studied.some((one) => one.key === saved.name && one.day === day)) await $.store.set('specimens', [...studied, { key: saved.name, day, note: studyNote(saved.name, day) }].slice(-STUDIED_KEPT))
-    toast($, '🧪 ' + t('{name} is back from Professor Oak\'s Lab, studied from head to tail!', { name: nameOf(saved.name) }))
+    smallToast($, '🧪 ' + t('{name} is back from Professor Oak\'s Lab, studied from head to tail!', { name: nameOf(saved.name) }))
     await giveOrOwe($, oakGift(), t('from Professor Oak, for lending him {name}', { name: nameOf(saved.name) }))
     return panesChanged()
   }
@@ -211,7 +211,7 @@ export async function incubatorTurn($, workMs) {
     const left = (await savedWaiting($)).filter((egg) => JSON.stringify(egg) !== JSON.stringify(first))
     await $.store.set('eggsWaiting', left)
     S.eggsWaiting = left.length
-    toast($, '🥚 ' + t("An Egg waiting went into Professor Oak's incubator."))
+    smallToast($, '🥚 ' + t("An Egg waiting went into Professor Oak's incubator."))
     return panesChanged()
   }
   if (saved.empty + 1 < perks.turns) return $.store.set('incubator', { ...saved, empty: saved.empty + 1 })
@@ -219,7 +219,7 @@ export async function incubatorTurn($, workMs) {
   const egg = await madeEgg($, takesIn(found, perks) ? found : tierEgg(dex, 'uncommon', Math.random))
   await $.store.set('incubator', { egg: shinier(egg, dex, perks), worked: 0, empty: 0 })
   await shinyDueSpent($)
-  toast($, '🥚 ' + t('Professor Oak put an Egg of his own in his incubator for you.'))
+  smallToast($, '🥚 ' + t('Professor Oak put an Egg of his own in his incubator for you.'))
   panesChanged()
 }
 async function warm($, saved, workMs) {
@@ -227,7 +227,7 @@ async function warm($, saved, workMs) {
   const worked = Math.min(need, saved.worked + workMs)
   const carried = Boolean(await savedEgg($))
   if (worked < need || carried) {
-    if (worked >= need && saved.worked < need) toast($, '🥚 ' + t("The Egg in Professor Oak's incubator is ready! It comes to you once you carry none."))
+    if (worked >= need && saved.worked < need) smallToast($, '🥚 ' + t("The Egg in Professor Oak's incubator is ready! It comes to you once you carry none."))
     await $.store.set('incubator', { ...saved, worked })
     return tabsChanged([LAB_PANE_ID])
   }
@@ -238,7 +238,7 @@ async function warm($, saved, workMs) {
   if (JSON.stringify(await savedEgg($)) !== JSON.stringify(egg)) return
   S.egg = egg
   await $.store.set('incubator', { egg: null, worked: 0, empty: 0 })
-  toast($, '🥚 ' + t("The Egg from Professor Oak's incubator is yours, ready to hatch!"))
+  smallToast($, '🥚 ' + t("The Egg from Professor Oak's incubator is yours, ready to hatch!"))
   panesChanged()
 }
 // The incubator for the Lab: its Egg and how far along, or how long till Oak's own

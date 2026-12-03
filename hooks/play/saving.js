@@ -6,10 +6,10 @@ import { caughtCountOf, DEX, dexKey, hasShinyCharm, isCaught, legendDexOf, merge
 import { placeNow } from '../routes.js'
 import { S } from '../state.js'
 import { note } from './journaling.js'
-import { panesChanged, tabsChanged, tabsShowing } from './panes.js'
+import { panesChanged, tabsChanged, tabsShowing, wroteDrawn } from './panes.js'
 import { toast } from './toasts.js'
 import { t } from '../i18n.js'
-import { markId } from './sessions.js'
+import { markId, SYNC_TICKS } from './sessions.js'
 import { RANCH_SPECIES, ranchOpen } from '../ranch.js'
 import { isOpen } from '../trainerlevel.js'
 import { oakExplains } from './lore.js'
@@ -155,6 +155,16 @@ export async function lostFresh($, saved, names) {
 // ones still being written, so a sync that read the store before one landed doesn't undo it.
 export let statWrites = 0
 export let statSaving = 0
+// The polls of a sync round, the sessions' and the buddies', look at the stats once
+// between them, read again after a save of this session's and never kept while one is under way
+let polled = null
+export function pollStats($) {
+  const round = Math.floor(S.tick / SYNC_TICKS)
+  if (polled?.round === round && polled.writes === statWrites) return polled.read
+  const read = $.store.get('stats')
+  polled = statSaving > 0 ? null : { round, writes: statWrites, read }
+  return read
+}
 
 export async function saveStats($, names) {
   await saveRecords($, names)
@@ -262,6 +272,7 @@ async function writeRecords($, records) {
     }
     if (settled) S.stats = withPending(merged)
     await $.store.set('stats', merged)
+    wroteDrawn('stats', merged)
     if (read) await keepJoined($, merged, [...started, ...lost])
   } finally {
     // Landed or failed, these records no longer stand over the store's
@@ -299,6 +310,15 @@ async function keepJoined($, merged, names) {
 export async function claimed($, key) {
   const me = await markId($)
   await $.store.set(key, { by: me, at: S.nowMs })
+  return (await $.store.get(key))?.by === me
+}
+// Something had once across the sessions under key: none if one holds it already, else this
+// session's mark written with value and read back, so of two claiming at once the one whose
+// mark stayed has it. A save from before the marks holds the bare value.
+export async function claimOnce($, key, holds, value) {
+  if (holds(await $.store.get(key))) return false
+  const me = await markId($)
+  await $.store.set(key, { value, by: me })
   return (await $.store.get(key))?.by === me
 }
 // Claimed under claim, and key still as read before, saved, so of two sessions acting on it at

@@ -196,7 +196,7 @@ test('what every turn cost goes into the day: its marks, its tokens and model, h
   // A turn you stop is work and cost too, counted with the rest
   await $.turn.start({ text: 'again', turnId: 't2' })
   await $.turn.complete({ turnId: 't2', answer: '', durationMs: 5000, isAborted: true, reason: 'aborted', usage })
-  await clock.advance(3000)
+  await clock.advance(11000)
   expect(saved.day.tokensIn).toBe(200)
   expect(saved.day.tokensOut).toBe(100)
   expect(saved.day.tokensCache).toBe(8000)

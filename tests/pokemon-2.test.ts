@@ -3,7 +3,7 @@ import { SPRITES } from '../hooks/frames.js'
 import { dayKey } from '../hooks/journal.js'
 import { encodePng } from '../hooks/png.js'
 import {
-  BAND, THEIRS, RASTER, paints, rightEdge, started, BUBBLE_OUTLINE, HOUR, startedWith, shutFrames, shown, ANSWERED, START_XP, toastsOf, colorsOf, pngSize, imageColors, adler32, pngParts, SMALL, startedSmall, PIKACHU, startSession, run,
+  BAND, THEIRS, RASTER, paints, rightEdge, started, BUBBLE_OUTLINE, HOUR, startedWith, shutFrames, shown, ANSWERED, START_XP, toastsOf, colorsOf, pngSize, imageColors, adler32, pngParts, SMALL, startedSmall, PIKACHU, startSession, run, anotherSession,
 } from './helpers.ts'
 
 // Today's route at the clock's 0, as saved by a turn before, so a first turn moves no further
@@ -141,7 +141,7 @@ test('XP another session saves while a turn ends here is kept, the turn adding i
 })
 
 test('put to bed in another session, the mon wakes as soon as Claude works here', async ($, on) => {
-  const saved: Record<string, any> = {}
+  const saved: Record<string, any> = { sessions: anotherSession() }
   on('turn.start', ($, e) => ({ turnId: e.turnId }))
   const { clock } = await startedWith($, on, saved, 0)
   await $.turn.start({ text: 'hi', turnId: 't' })
@@ -152,7 +152,7 @@ test('put to bed in another session, the mon wakes as soon as Claude works here'
 })
 
 test('feeding or petting in another session shows here within two seconds', async ($, on) => {
-  const saved: Record<string, any> = { mon: 'abra', stats: { abra: { food: { value: 30, at: 0 }, happiness: { value: 30, at: 0 } } } }
+  const saved: Record<string, any> = { sessions: anotherSession(), mon: 'abra', stats: { abra: { food: { value: 30, at: 0 }, happiness: { value: 30, at: 0 } } } }
   const { clock } = await startedWith($, on, saved, 0)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: '●●○○○' })).toBeDefined()
@@ -163,7 +163,7 @@ test('feeding or petting in another session shows here within two seconds', asyn
 })
 
 test('a release keeps the records other sessions saved, and one in another session shows here', async ($, on) => {
-  const saved: Record<string, any> = { mon: 'abra', stats: { abra: { xp: 900, nickname: 'Spoon' }, pikachu: { xp: 1728 } } }
+  const saved: Record<string, any> = { sessions: anotherSession(), mon: 'abra', stats: { abra: { xp: 900, nickname: 'Spoon' }, pikachu: { xp: 1728 } } }
   const { clock } = await startedWith($, on, saved, 0)
   // Another session raises Bulbasaur after this one started
   saved.stats = { ...saved.stats, bulbasaur: { xp: 125 } }
@@ -198,7 +198,7 @@ test('a mon picked in another session doesn\'t switch this one', async ($, on) =
 })
 
 test('a mon evolved in another session evolves here too, and picking the old one shows it again', async ($, on) => {
-  const saved: Record<string, any> = { mon: 'charmander', stats: { charmander: { xp: 3000, nickname: 'Embers' } } }
+  const saved: Record<string, any> = { sessions: anotherSession(), mon: 'charmander', stats: { charmander: { xp: 3000, nickname: 'Embers' } } }
   const { clock } = await startedWith($, on, saved, 0)
   // Another session evolves it, as its moveRecord would
   saved.stats = { charmeleon: { xp: 4096, nickname: 'Embers' } }
@@ -226,7 +226,7 @@ test('a new session starts with the mon last picked in any session, and old per-
 })
 
 test('put to bed in another session showing the same mon, it sleeps here too', async ($, on) => {
-  const saved: Record<string, any> = { mon: 'abra', stats: { abra: { food: { value: 80, at: 0 }, happiness: { value: 80, at: 0 } } } }
+  const saved: Record<string, any> = { sessions: anotherSession(), mon: 'abra', stats: { abra: { food: { value: 80, at: 0 }, happiness: { value: 80, at: 0 } } } }
   const { clock } = await startedWith($, on, saved, 0)
   // Another session tucks it in, as its /pokemon sleep would
   saved.stats = { abra: { asleep: true, food: { value: 80, at: 0 }, happiness: { value: 80, at: 0 } } }
@@ -237,7 +237,7 @@ test('put to bed in another session showing the same mon, it sleeps here too', a
 
 test('a mon parked by a session that switched away keeps draining while this one shows it', async ($, on) => {
   const full = { value: 100, at: 0 }
-  const saved: Record<string, any> = { mon: 'abra', stats: { abra: { food: full, happiness: full } } }
+  const saved: Record<string, any> = { sessions: anotherSession(4 * HOUR), mon: 'abra', stats: { abra: { food: full, happiness: full } } }
   const { clock } = await startedWith($, on, saved, 4 * HOUR)
   // Another session showing Abra switches away, parking it at its meters as of now
   saved.stats = { abra: { food: { value: 50, at: 4 * HOUR }, happiness: { value: 200 / 3, at: 4 * HOUR }, parked: true } }

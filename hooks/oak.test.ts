@@ -75,14 +75,23 @@ test('a save from before the welcome gets no first look at its tabs', async ($, 
   expect(textOf(await box.drawn())).not.toContain('Your Box: every mon')
 })
 
-test("a new trainer's Today line tells the next level's unlocks, in Cozy mode too, till the Trainer Card takes over", async ($, on) => {
+test("a new trainer's Today strip tells the next level's unlocks, in Cozy mode too, till the Trainer Card takes over", async ($, on) => {
+  const { clock } = await startedWith($, on, { ...TUTORIAL, turnsTotal: 10, wildCaught: 1, trainerLevel: 2 })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await clock.advance(TRAINER_CHECK_MS)
+  expect(textOf(await view.drawn())).toContain('⭐ Lv. 3')
+  expect(await run($, 'mode cozy')).toContain('Cozy')
+  await clock.advance(1000)
+  expect(textOf(await view.drawn())).toContain('⭐ Lv. 3')
+})
+
+test("while the first steps show at Lv. 1, the Today strip leaves out the first catch's goal, one of them already", async ($, on) => {
   const { clock } = await startedWith($, on, { ...TUTORIAL, turnsTotal: 10 })
   const view = await mount($, 'pokemon', 'Pokémon')
   await clock.advance(TRAINER_CHECK_MS)
-  expect(textOf(await view.drawn())).toContain('⭐ Lv. 2 with your first wild catch: 📦 Box, 📕 Pokédex')
-  expect(await run($, 'mode cozy')).toContain('Cozy')
-  await clock.advance(1000)
-  expect(textOf(await view.drawn())).toContain('⭐ Lv. 2 with your first wild catch: 📦 Box, 📕 Pokédex')
+  const drawn = textOf(await view.drawn())
+  expect(drawn).toContain('Catch your first wild mon')
+  expect(drawn).not.toContain('⭐ Lv. 2')
 })
 
 test('with the Trainer Card open the Today line leaves the next level to its Journey', async ($, on) => {
@@ -806,8 +815,8 @@ test('/pokemon language pl puts the interface in Polish, saved, the open tabs re
   expect(saved.language).toBe('pl')
   expect(titles).toContain('Ustawienia')
   const shown = textOf(await settings.drawn())
-  for (const words of ['Ustawienia', '🌐 Język', 'Język moda: angielski albo polski', 'Wybierz jedno:', 'Rodzaj gry', 'pełna fabuła']) expect(shown).toContain(words)
-  // The top row in Polish, Settings left out as its tab is open
+  for (const words of ['🌐 Język', 'Język moda: angielski albo polski', 'Wybierz jedno:', 'Rodzaj gry', 'pełna fabuła']) expect(shown).toContain(words)
+  // The top row in Polish too
   expect(JSON.stringify(await pane.drawn())).toContain('🎒 Plecak')
   expect(await run($, 'language en')).toBe('The mod speaks English now.')
   expect(textOf(await settings.drawn())).toContain('Choose one:')

@@ -3,7 +3,7 @@ import { DOT_EYED, keptEyesOf, pupilsOf } from '../hooks/eyes.js'
 import { SPRITES } from '../hooks/frames.js'
 import { zoomedPixel } from '../hooks/zoom.js'
 import {
-  BAND, THEIRS, MARGIN, STRIP, PANEL, RASTER, paints, PIXEL_PX, svgOf, rightEdge, started, SPINNER, meanColumn, BUBBLE_OUTLINE, Z_COLOR, BERRY_BODIES, startedWith, shown, imageColors, SMALL, startedSmall, pixelCount, DENY_IMAGES, rowsPainted, smallBattleRows, tallFoeShown, SHELL_ICON, PENCIL_ICON, DISC_ICON, DOTS, ALERT, BALL_TOP, BALL_BOTTOM, PARTY_LABEL, slowTools, groundColors, SWEAT, bashTools, spawnOf, runningAgents, PIKACHU, CHARMANDER, PARTY_BOX, FULL, columnsPainting, CONFUSION, serveMons, memoryStore, startSession, working, run,
+  BAND, THEIRS, MARGIN, STRIP, PANEL, RASTER, paints, PIXEL_PX, svgOf, rightEdge, started, SPINNER, meanColumn, BUBBLE_OUTLINE, Z_COLOR, BERRY_BODIES, startedWith, shown, imageColors, SMALL, startedSmall, pixelCount, DENY_IMAGES, rowsPainted, smallBattleRows, tallFoeShown, SHELL_ICON, PENCIL_ICON, DISC_ICON, DOTS, ALERT, BALL_TOP, BALL_BOTTOM, PARTY_LABEL, slowTools, groundColors, SWEAT, bashTools, spawnOf, runningAgents, PIKACHU, CHARMANDER, PARTY_BOX, FULL, columnsPainting, CONFUSION, serveMons, memoryStore, startSession, working, run, anotherSession,
 } from './helpers.ts'
 
 // The "?" Claude's questions raise, as art.js paints it
@@ -377,7 +377,7 @@ test('/pokemon list names every mon, and the hint and status stay short', async 
   on('env.get', () => ({ value: undefined }))
   on('store.get', () => ({ value: undefined }))
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
-  expect(hint).toBe('[<mon>|default|shiny|new|list|buddy|pet|feed|sleep|revive|center|nickname|attack|moves|catch|run|gym|gyms|rematch|tower|evolve|stop|stats|box|party|dex|research|event|choose|birthday|hatch|open|gift|friend|thanks|cheer|redeem|trade|bag|use|garden|map|photo|call|travel|journal|pick|today|quests|year|release|favorite|card|backup|check|restore|settings|trainer|oak|lab|room|guess|look|name|news|update|help|showall|difficulty|foes|mode|specimen|wander|needs|autogarden|autocatch|autohatch|autoopen|autofeed|autopet|emoji|size|monsize|images|motion|pane|width|sync|autoevolve|stones|bugs|events|weather|language|toasts|focus|bicycle|nuzlocke|updates]')
+  expect(hint).toBe('[<mon>|default|shiny|choose|pet|feed|sleep|stats|nickname|buddy|center|revive|evolve|stop|attack|moves|catch|run|gym|gyms|rematch|tower|box|dex|research|map|photo|travel|party|favorite|card|trade|release|list|new|bag|use|garden|hatch|open|gift|redeem|friend|thanks|cheer|event|birthday|quests|pick|journal|oak|lab|room|call|guess|today|name|year|trainer|look|news|backup|restore|check|settings|update|help|showall|difficulty|foes|mode|specimen|wander|needs|autogarden|autocatch|autohatch|autoopen|autofeed|autopet|emoji|size|monsize|images|motion|pane|width|sync|autoevolve|stones|bugs|events|weather|language|toasts|focus|bicycle|nuzlocke|updates]')
 
   const list = await $.command.run({ command: 'pokemon', args: 'list' })
   expect(list.text).toMatch(/^\d+ mons: abra, /)
@@ -1045,7 +1045,7 @@ test('/pokemon new says when GitHub refuses for the hourly limit', async ($, on)
 
 test('with sync on, a session follows the mon picked in another, fetched mons included', async ($, on) => {
   const clock = mock.clock(on)
-  const store = memoryStore(on, { mon: 'abra' })
+  const store = memoryStore(on, { mon: 'abra', sessions: anotherSession() })
   await startSession($, on)
   expect((await $.command.run({ command: 'pokemon', args: 'sync' })).text).toBe(
     'Sync is on. Every open session shows Abra, and follows the next mon you pick.',

@@ -70,7 +70,7 @@ test('on the desktop the pane welcomes you with the starters, a press chooses on
   expect(textOf(await view.drawn())).toContain('Welcome to the world of Pokémon!')
   // Professor Oak's greeting, your name, your look, the difficulty, then the starters
   await view.press({ key: 'welcome-next-oak', in: 'welcome-next' })
-  expect(textOf(await view.drawn())).toContain('First, what is your name?')
+  expect(textOf(await view.drawn())).toContain('What is your name?')
   await view.post({ trainerName: '  Leaf ' }, { in: 'trainer-name' })
   expect(saved.trainer).toBe('Leaf')
   // Oak's word for it stands under his own on the next steps, no toast of it on the desktop
@@ -434,7 +434,7 @@ test('in Cozy mode Settings leaves out what it sets aside, and the pane\'s top r
   expect((row.props ?? row).props.buttons.map((b) => b.label)).toEqual(['📕 Pokédex', '📦 Box', '⚙ Settings', '⌃'])
 })
 
-test("in Cozy mode a wild mon arriving is told, with the tip worded for Cozy mode's auto catch", async ($, on) => {
+test("in Cozy mode a wild mon arriving goes untoasted, with the tip worded for Cozy mode's auto catch", async ($, on) => {
   const toasts = toastsOf(on)
   const saved: Record<string, any> = { mode: 'cozy', tutorial: true, guided: true, debug: true, wander: false, mon: 'pidgey', stats: { pidgey: { xp: 216, caught: true } } }
   const { clock } = await startedWith($, on, saved, 0)
@@ -442,7 +442,8 @@ test("in Cozy mode a wild mon arriving is told, with the tip worded for Cozy mod
   await clock.advance(1000)
   expect(await run($, 'wild rattata')).toBe('A wild Rattata is on its way.')
   await clock.advance(10000)
-  expect(toasts.filter((t) => t.startsWith('A wild Rattata'))).toHaveLength(1)
+  // A plain wild mon is a small toast, which Cozy mode leaves out; the tip still comes
+  expect(toasts.filter((t) => t.startsWith('A wild Rattata'))).toHaveLength(0)
   expect(toasts.some((t) => t.startsWith('💡 Your work wears wild mons down. Once one is worn out, /pokemon catch throws a ball, and with /pokemon autocatch on, one is thrown for you.'))).toBe(true)
   expect(saved.tipsSeen).toEqual(['wild'])
 })

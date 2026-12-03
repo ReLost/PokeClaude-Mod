@@ -34,7 +34,7 @@ import { installedCommand, updateCheckCommand, updateCommand, updateNotesCommand
 import { isOpen, lockedAt, OPENED_BY, roadmapLines, shutReply } from '../trainerlevel.js'
 import { lookCommand } from './looking.js'
 import { trainerLevelCommand } from './trainerlevel.js'
-import { andList, boxText, dexText, HELP, helpText, orList, settingsText, startHelpText, statsText, WHILE_CHOOSING } from '../texts.js'
+import { andList, boxText, dexText, HELP, helpText, orList, settingsText, startHelpText, statsText, toggleAsked, usageOf, WHILE_CHOOSING } from '../texts.js'
 import { isHere, isOnStage } from '../wild.js'
 import { runOn } from '../workdays.js'
 import { yearText, yearView } from '../yearly.js'
@@ -134,8 +134,11 @@ async function answerCommand($, e) {
   // A mon named as it reads is the mon, in the commands that take one, not where the words are
   // free, as a nickname's or a trainer's name
   const typed = FREE_WORDS.includes(spaced.split(' ')[0]) ? spaced : withMonKeys(spaced)
+  // A setting asked on or off as the list shows it flips, unless it's so already
+  const flips = toggleAsked(typed)
+  if (flips === null) return { text: t('{option} is {value} already.', { option: typed.split(' ')[0], value: t(typed.split(' ')[1]) }) }
   // pet or feed with the shown mon's name is plain pet or feed
-  const asked = typed === 'pet ' + S.mon || typed === 'feed ' + S.mon ? typed.split(' ')[0] : typed
+  const asked = flips === 'pet ' + S.mon || flips === 'feed ' + S.mon ? flips.split(' ')[0] : flips
   let reply
   // Another session may have fetched a mon since this one started
   await loadCustom($).catch(() => {})
@@ -281,7 +284,7 @@ async function answerCommand($, e) {
     await $.store.set('needs', S.needsOn)
     $.ui.invalidate('ui.render')
     const name = nameOf(S.mon)
-    const still = isFainted(S.mon) ? t(" It's still fainted, so /pokemon revive takes it to a Pokémon Center.") : ''
+    const still = isFainted(S.mon) ? t(bySurface(" It's still fainted, so 🏥 Center in the Party tab takes it to a Pokémon Center.", " It's still fainted, so /pokemon revive takes it to a Pokémon Center.")) : ''
     return { text: t(S.needsOn ? 'Needs are on. Keep {name} fed and happy.' : "Needs are off. {name} won't get hungry or lonely.", { name }) + still }
   } else if (asked === 'emoji') {
     S.emojiOn = !S.emojiOn
@@ -360,7 +363,7 @@ async function answerCommand($, e) {
     S.stoneButton = !S.stoneButton
     await $.store.set('stoneButton', S.stoneButton)
     $.ui.invalidate('ui.render')
-    return { text: t(S.stoneButton ? "A button offers a stone's or a trade's evolution from Lv. 30, or 40 for a family's third form." : "No button offers a stone's or a trade's evolution. /pokemon evolve and the Bag still do.") }
+    return { text: t(S.stoneButton ? "A button offers a stone's or a trade's evolution from Lv. 30, or 40 for a family's third form." : bySurface("No button offers a stone's or a trade's evolution. The Bag still does.", "No button offers a stone's or a trade's evolution. /pokemon evolve and the Bag still do.")) }
   } else if (asked === 'autoevolve') {
     await saveAuto($, 'evolve', !autoEvolves())
     const name = nameOf(S.mon)
@@ -373,8 +376,8 @@ async function answerCommand($, e) {
     return { text: t('{name} evolves on its own once idle at its evolution level.', { name }) }
   } else if (asked === 'revive' || asked.startsWith('revive ')) {
     return reviveCommand($, asked.slice('revive'.length).trim())
-  } else if (asked === 'nuzlocke') {
-    return nuzlockeCommand($)
+  } else if (asked === 'nuzlocke' || asked === 'nuzlocke confirm') {
+    return nuzlockeCommand($, asked === 'nuzlocke confirm')
   } else if (asked === 'evolve' || asked.startsWith('evolve ')) {
     return evolveCommand($, asked.slice('evolve'.length).trim())
   } else if (asked === 'stop') {
@@ -498,13 +501,14 @@ async function answerCommand($, e) {
     S.autoGarden = !S.autoGarden
     await $.store.set('autoGarden', S.autoGarden)
     panesChanged()
-    return { text: t(S.autoGarden ? 'Auto garden is on: the garden plants its plots and picks the ripe berries for you.' : 'Auto garden is off: plant and pick in the Garden tab, or /pokemon garden.') }
+    return { text: t(S.autoGarden ? 'Auto garden is on: the garden plants its plots and picks the ripe berries for you.' : bySurface('Auto garden is off: plant and pick in the Garden tab, or /pokemon garden.', "Auto garden is off: plant and pick in the desktop app's Garden tab; /pokemon autogarden turns it back on.")) }
   } else if (asked.startsWith('auto') && AUTOS.includes(asked.slice('auto'.length))) {
     const name = asked.slice('auto'.length)
     await saveAuto($, name, !isAuto(name))
     panesChanged()
     const on = isAuto(name)
-    return { text: t(on && S.cozy && COZY_AUTO_ON[name] ? COZY_AUTO_ON[name] : AUTO_SAID[name][on ? 0 : 1]) }
+    const [onSaid, offSaid, offTerm] = AUTO_SAID[name]
+    return { text: t(on && S.cozy && COZY_AUTO_ON[name] ? COZY_AUTO_ON[name] : on ? onSaid : bySurface(offSaid, offTerm ?? offSaid)) }
   } else if (asked === 'gym') {
     return startGym($)
   } else if (asked === 'rematch' || asked.startsWith('rematch ')) {
@@ -553,7 +557,7 @@ async function answerCommand($, e) {
   } else if (asked === 'quests off' || asked === 'quests on') {
     S.questsOn = asked === 'quests on'
     await $.store.set('questing', S.questsOn)
-    return { text: t(S.questsOn ? "Quests are on. /pokemon quests shows today's." : 'Quests are off.') }
+    return { text: t(S.questsOn ? bySurface("Quests are on. The Today strip's ▾ shows today's.", "Quests are on. /pokemon quests shows today's.") : 'Quests are off.') }
   } else if (asked === 'quests') {
     if (!S.questsOn) return { text: t('Quests are off. /pokemon quests on turns them back on.') }
     const quests = await todaysQuests($)
@@ -602,7 +606,8 @@ async function answerCommand($, e) {
   } else if (asked === 'debug') {
     return debugCommand($)
   } else if (asked) {
-    return { text: t('Unknown option "{option}". /pokemon help lists the options to start with, /pokemon help all every one, and /pokemon list every mon.', { option: asked }) }
+    // A real option typed without what it takes is told how it goes
+    return { text: usageOf(verb) ?? t('Unknown option "{option}". /pokemon help lists the options to start with, /pokemon help all every one, and /pokemon list every mon.', { option: asked }) }
   } else {
     if (isGone(S.mon)) return { text: goneLine(S.mon) + t(' /pokemon <mon> picks another, and /pokemon help lists the options.') }
     const condition = conditionOf(S.mon)
@@ -619,11 +624,11 @@ async function answerCommand($, e) {
 
 // What /pokemon auto<name> says, turned on and off
 const AUTO_SAID = {
-  catch: ['Auto catch is on: a worn out wild mon gets your ball thrown at it for you.', 'Auto catch is off: throw a ball with Catch, or /pokemon catch.'],
-  hatch: ['Auto hatch is on: a ready Egg hatches by itself.', 'Auto hatch is off: press Hatch, or /pokemon hatch, once the Egg is ready.'],
-  open: ['Auto open is on: a present opens as soon as it comes.', 'Auto open is off: press Open, or /pokemon open.'],
-  feed: ['Auto feed is on: a hungry mon eats a berry by itself, up to half its food. The rest, and the garden\'s berries, are yours to give.', 'Auto feed is off: /pokemon feed feeds it.'],
-  pet: ['Auto pet is on: a lonely mon gets petted for you, up to half its happiness. The rest is yours to give.', 'Auto pet is off: /pokemon pet pets it.'],
+  catch: ['Auto catch is on: a worn out wild mon gets your ball thrown at it for you.', 'Auto catch is off: throw a ball with Catch, or /pokemon catch.', 'Auto catch is off: /pokemon catch throws a ball.'],
+  hatch: ['Auto hatch is on: a ready Egg hatches by itself.', 'Auto hatch is off: press Hatch, or /pokemon hatch, once the Egg is ready.', 'Auto hatch is off: /pokemon hatch hatches the Egg once it is ready.'],
+  open: ['Auto open is on: a present opens as soon as it comes.', 'Auto open is off: press Open, or /pokemon open.', 'Auto open is off: /pokemon open opens a present.'],
+  feed: ['Auto feed is on: a hungry mon eats a berry by itself, up to half its food. The rest, and the garden\'s berries, are yours to give.', "Auto feed is off: the berry button beside a hungry mon's food meter feeds it.", 'Auto feed is off: /pokemon feed feeds it.'],
+  pet: ['Auto pet is on: a lonely mon gets petted for you, up to half its happiness. The rest is yours to give.', "Auto pet is off: a click on a lonely mon, or the 💗 button beside its meter, pets it.", 'Auto pet is off: /pokemon pet pets it.'],
 }
 // What auto feed and auto pet say turned on in Cozy mode, where they fill up to a feed or a pet
 // short of full
@@ -751,9 +756,14 @@ const MODE_NOW = {
 }
 const MODE_SET = {
   trainer: 'Trainer mode is on: you show only the mons in your box.',
-  free: 'Free mode is on: you can show any mon, as a guest until you catch one, and fetch more with /pokemon new. Features open with your Trainer level, or all at once with /pokemon showall on.',
+  free: [
+    'Free mode is on: you can show any mon from the Pokédex, as a guest until you catch one. Features open with your Trainer level, or all at once with Open everything at once in Settings.',
+    'Free mode is on: you can show any mon, as a guest until you catch one, and fetch more with /pokemon new. Features open with your Trainer level, or all at once with /pokemon showall on.',
+  ],
   cozy: "Cozy mode is on: any mon, wild mons to catch that never hit back, no fainting, and items, Eggs, presents, quests, gyms, the garden, trades, the routes, errands, the story, the research tasks, the Journal, Professor Oak's Lab, and your room set aside until another mode.",
 }
+// What a mode set says, in the surface's words where they differ
+const modeSet = (mode) => (Array.isArray(MODE_SET[mode]) ? bySurface(...MODE_SET[mode]) : MODE_SET[mode])
 // /pokemon showall [on|off]: every feature open at once, whatever the Trainer level, in Free
 // and Cozy mode, and back to opening with the level; Trainer mode opens them with the level
 // alone, a choice saved in another mode kept for it. While a partner is chosen it is the
@@ -770,7 +780,7 @@ async function showAllCommand($, typed) {
     panesChanged()
     $.ui.invalidate('ui.render')
   }
-  return { text: t(allOpen ? 'Every feature is open, whatever your Trainer level.' : 'Features open with your Trainer level again. /pokemon trainer shows which.') }
+  return { text: t(allOpen ? 'Every feature is open, whatever your Trainer level.' : bySurface("Features open with your Trainer level again. Settings' Trainer section shows which.", 'Features open with your Trainer level again. /pokemon trainer shows which.')) }
 }
 
 async function modeCommand($, wanted) {
@@ -780,7 +790,7 @@ async function modeCommand($, wanted) {
   if (S.choosing) {
     chooseWelcomeMode($, wanted)
     panesChanged()
-    return { text: t(MODE_SET[wanted]) }
+    return { text: t(modeSet(wanted)) }
   }
   const busy = modeBusy()
   if (busy) return { text: busy }
@@ -800,7 +810,7 @@ async function modeCommand($, wanted) {
   if (!S.choosing) await oakTellsMode($, from, wanted).catch((err) => logOnce($, err))
   panesChanged()
   $.ui.invalidate('ui.render')
-  return { text: t(MODE_SET[wanted]) }
+  return { text: t(modeSet(wanted)) }
 }
 
 // /pokemon difficulty: the one on, or pallet or indigo, by key or name, saved
