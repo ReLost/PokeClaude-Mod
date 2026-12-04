@@ -33,6 +33,8 @@ import { weeklyTypeQuiz } from './play/typequiz.js'
 import { legendFan } from './play/legendfan.js'
 import { lostLetter } from './play/lostletter.js'
 import { grandparentsVisit } from './play/grandparents.js'
+import { celebiTurn, viewMemoryAnew } from './play/celebi.js'
+import { capsuleTurn } from './play/capsule.js'
 import { seeShownSettings } from './play/settings.js'
 import { BOX_PANE_ID, FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, registerCommand, sayBandWaits, SETTINGS_PANE_ID, tabChangedAlone, tabsChanged, drawTabs } from './play/panes.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
@@ -285,6 +287,8 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await legendFan($).catch((err) => logOnce($, err))
   await lostLetter($).catch((err) => logOnce($, err))
   await grandparentsVisit($).catch((err) => logOnce($, err))
+  await capsuleTurn($).catch((err) => logOnce($, err))
+  await celebiTurn($).catch((err) => logOnce($, err))
   await someoneRemembers($).catch((err) => logOnce($, err))
   await eggTurn($).catch((err) => logOnce($, err))
   await markWorked($, await $.clock.now()).catch((err) => logOnce($, err))
@@ -314,6 +318,7 @@ export function register(on) {
     if (S.language !== 'en') await registerCommand($)
     await keepMetDates($).catch((err) => logOnce($, err))
     await keepJourneyStart($).catch((err) => logOnce($, err))
+    await viewMemoryAnew($).catch((err) => logOnce($, err))
     await keepArchive($).catch((err) => logOnce($, err))
     await welcomeBack($).catch((err) => logOnce($, err))
     await seedJournal($).catch((err) => logOnce($, err))

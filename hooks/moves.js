@@ -605,6 +605,7 @@ export const SIGNATURE_MOVES = {
   crobat: 'Wing Attack',
   elekid: 'Thunder Punch',
   espeon: 'Psychic',
+  hitmontop: 'Triple Kick',
   igglybuff: 'Sing',
   kingdra: 'Hydro Pump',
   magby: 'Ember',

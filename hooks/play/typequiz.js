@@ -2,9 +2,11 @@
 // is super effective against one: a right pick gets a berry and his praise, and either way he
 // tells the answer; a pick not made by the next day, he tells it then. The week picks the
 // question, the same in every session. Kept under typeQuiz as { week, from, turns, type, answer,
-// choices, asked, answered, revealed, tried }, each week's under typeQuizShelf as { week, type,
-// answer, right } for the Lab's shelf. A tab of the Lab's, Lv. 4 on; Cozy mode sets it aside.
+// choices, chart, asked, answered, revealed, tried }, chart the type chart it was asked under, each
+// week's under typeQuizShelf as { week, type, answer, right } for the Lab's shelf. A tab of the
+// Lab's, Lv. 4 on; Cozy mode sets it aside.
 
+import { goldSilver } from '../johto.js'
 import { ALL_TYPES, matchup, typesNow } from '../types.js'
 import { dayKey } from '../journal.js'
 import { hashBy } from '../periods.js'
@@ -47,6 +49,19 @@ async function shelve($, quiz, right) {
   if (quiz.tried || typeof quiz.week !== 'string' || !ALL_TYPES.includes(quiz.type) || !ALL_TYPES.includes(quiz.answer)) return
   await shelveWeek($, 'typeQuizShelf', { week: quiz.week, type: quiz.type, answer: quiz.answer, right }, typeShelfOf)
 }
+// The type chart as it stands, gen 1's or Gold and Silver's, and a question asked under the other,
+// whose answer and choices it no longer holds to; one saved before the chart was kept isn't told
+const chartNow = () => (goldSilver() ? 'gold-silver' : 'red-blue')
+const staleChart = (saved) => typeof saved?.chart === 'string' && saved.chart !== chartNow()
+// A question waiting for its pick asked anew under the chart as it stands, the week's own, its last
+// one's row dropped
+async function askAnew($, saved) {
+  const { type, answer, choices } = typeQuizOf(saved.week)
+  await $.store.set('typeQuiz', { ...saved, type, answer, choices, chart: chartNow() })
+  await dropNews($, TYPE_QUIZ)
+  await oakTells($, TYPE_QUIZ + type + ':' + choices.join(','))
+}
+
 // A question as saved, sound enough to answer: its answer among its types to pick
 const askedOf = (saved) => saved?.asked && ALL_TYPES.includes(saved.type) && Array.isArray(saved.choices) && saved.choices.every((type) => ALL_TYPES.includes(type)) && saved.choices.includes(saved.answer)
 
@@ -58,12 +73,14 @@ export async function weeklyTypeQuiz($) {
   if (askedOf(saved) && overdue(saved, today) && !saved.answered && !saved.revealed && (await claimedAsRead($, 'typeQuizClaim', 'typeQuiz', saved))) await revealMissed($, saved)
   const week = weekOf(today)
   const quiz = saved && saved.week === week ? saved : { week }
+  // This week's, asked before Gold and Silver's rules came or went, asked anew
+  if (askedOf(quiz) && !quiz.answered && !quiz.revealed && staleChart(quiz) && (await claimedAsRead($, 'typeQuizClaim', 'typeQuiz', saved))) return askAnew($, quiz)
   // Last week's, asked late and not a day old yet, waits to be told before this week's count begins
   if (quiz.asked || (askedOf(saved) && unrevealedBefore(saved, week)) || (new Date(S.nowMs).getDay() + 6) % 7 < MIDWEEK) return
   const { turns, due, record } = await turnsToward($, 'typeQuiz', quiz, 'week', week, typeQuizTurn(week))
   if (!due || !(await claimed($, 'typeQuizClaim')) || (await askedIn($, 'typeQuiz', week))) return
   const { type, answer, choices } = typeQuizOf(week)
-  await $.store.set('typeQuiz', { ...record, turns, type, answer, choices, asked: today, askedAt: S.nowMs })
+  await $.store.set('typeQuiz', { ...record, turns, type, answer, choices, chart: chartNow(), asked: today, askedAt: S.nowMs })
   await oakTells($, TYPE_QUIZ + type + ':' + choices.join(','))
 }
 
@@ -82,7 +99,7 @@ export async function typeQuizCommand($) {
   const week = weekOf(dayKey(S.nowMs))
   const { type, answer, choices } = typeQuizOf(week + '#' + S.tick)
   await dropNews($, TYPE_QUIZ)
-  await $.store.set('typeQuiz', { week, turns: typeQuizTurn(week), type, answer, choices, asked: dayKey(S.nowMs), tried: true })
+  await $.store.set('typeQuiz', { week, turns: typeQuizTurn(week), type, answer, choices, chart: chartNow(), asked: dayKey(S.nowMs), tried: true })
   await oakTells($, TYPE_QUIZ + type + ':' + choices.join(','))
   return { text: 'Professor Oak asks his type quiz now, in his row.' }
 }
@@ -109,6 +126,10 @@ async function answerNow($, pick) {
   const named = saved.choices.find((type) => namedAs(type, pick))
   if (!named) return { text: t('Pick one of the types Professor Oak gave: {types}.', { types: saved.choices.map((type) => typeName(type)).join(', ') }) }
   if (!(await claimedAsRead($, 'typeQuizClaim', 'typeQuiz', saved))) return { text: t('Professor Oak has no type quiz waiting for you now.') }
+  if (staleChart(saved)) {
+    await askAnew($, saved)
+    return { text: t("Johto's type chart changed the answer, so Professor Oak asks his type quiz anew in his row.") }
+  }
   const right = named === saved.answer
   await $.store.set('typeQuiz', { ...saved, answered: right ? 'right' : 'wrong' })
   await shelve($, saved, right)

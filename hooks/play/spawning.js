@@ -6,10 +6,10 @@ import { buddyBattleFits } from '../buddy.js'
 import { researchShiny, shinyRoll } from '../research.js'
 import { TICK_MS } from '../constants.js'
 import { dailyPick, isDailyDue } from '../daily.js'
-import { BIRDS, comesWild, encounterOf, finalFormOf, isCaught, LEGENDARY, metLevel, pickWild, wildWith } from '../dex.js'
+import { ALL_LEGENDARY, BIRDS, comesWild, encounterOf, finalFormOf, isCaught, metLevel, pickWild, wildWith } from '../dex.js'
 import { runawayFoe } from '../encounter.js'
 import {
-  activeCalendarEvent, activeEvent, disguised, encounterPick, eventPick, isLaprasTime, LEGEND_LEVEL, MEW_TURNS, nextEvent, SNORLAX_LEVEL, specialPick, twiceAsShiny,
+  activeCalendarEvent, activeEvent, disguised, encounterPick, eventPick, isLaprasTime, legendLevelOf, MEW_TURNS, nextEvent, SNORLAX_LEVEL, specialPick, twiceAsShiny,
 } from '../events.js'
 import { DOZE_STAGE } from '../fatigue.js'
 import { dayKey } from '../journal.js'
@@ -21,7 +21,8 @@ import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDown, isTuckedIn, stripTaken } from '../status.js'
 import { anyWild, firstRound, isGhostHere, journeyRegion, placeIndex, placeLegend, placeNow, placeWild, pityOf, surfLapras, visitIndex, visitNow, visitRegion, wildPool } from '../routes.js'
-import { legendsFree, legendsOnTrips, luckOf, missesOf, restOf } from './legends.js'
+import { legendPlace, legendsFree, luckOf, missesOf, restOf } from './legends.js'
+import { fleesFirst, roamerPick } from '../roaming.js'
 import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
 import { shortDate } from '../texts.js'
@@ -36,6 +37,7 @@ import { fetchedSprite } from './fetching.js'
 import { note } from './journaling.js'
 import { smallToast } from './toasts.js'
 import { focusOn } from '../focus.js'
+import { inPast } from '../past-art.js'
 import { givePresent, yearDone } from './presents.js'
 import { isChampion } from './league.js'
 import { freshen, saveRecords } from './saving.js'
@@ -94,8 +96,8 @@ const spotOf = (pick) => (pick.onTrip || pick.ghost ? visitRegion() + ':' + visi
 export async function maybeSpawn($) {
   if (S.tick - S.lastSpawnCheck < SPAWN_CHECK_TICKS) return
   S.lastSpawnCheck = S.tick
-  // A pick claimed before focus began waits for its end
-  if (focusOn()) return
+  // A pick claimed before focus began waits for its end, and one before a day in the past for its end
+  if (focusOn() || inPast()) return
   const pick = S.claimedPick
   S.claimedPick = null
   // A pick that can't show now, a battle or a Bug on, the mon resting, waits for the next check,
@@ -116,7 +118,7 @@ export async function maybeSpawn($) {
   if (pick) {
     // A legend claimed here gives way to one another session brought since, the rest as saved;
     // one of your own that ran away is back whatever the legends do
-    if (!pick.runaway && LEGENDARY.includes(pick.key) && restOf(await $.store.get('legendRest')) > 0) return
+    if (!pick.runaway && ALL_LEGENDARY.includes(pick.key) && restOf(await $.store.get('legendRest')) > 0) return
     // One of a place, its legend, its Snorlax, its Lapras, or its ghost, comes only while you
     // are still there, out of Cozy mode; a ghost the Scope now shows comes as itself
     if ((pick.place || pick.ghost) && pick.at !== spotOf(pick)) return
@@ -479,21 +481,17 @@ function laprasSurfing() {
   return surfLapras(Math.random) ? { ...encounterOf('lapras'), place: visitNow().icon + ' ' + visitNow().name, onTrip: true } : null
 }
 
-// Where a place's legend comes: the journey's place, or the day's trip's once the story is won
-// and the Hall of Fame reached, which takes every badge, so a game played out can seek them
-export function legendPlace() {
-  return legendsOnTrips() ? visitNow() : placeNow()
-}
-
-// That place's legendary mon, when its odds come up, with the place it came at; the pity of its
-// missed days on the journey counting at the journey's place alone, not on a trip
+// That place's legendary mon, or a beast roaming there today, when its odds come up, with the
+// place it came at; the pity of a place legend's missed days on the journey counting at the
+// journey's place alone, not on a trip. A beast met for the first time flees at once.
 function legendHere(dex, luck) {
   // None while the legends rest after one came
   if (S.legendRest > 0) return null
   const place = legendPlace()
   const pity = place === placeNow() ? pityOf(missesOf(luck, place?.legend)) : 1
-  const mon = placeLegend(dex, isChampion(), Math.random, place, pity)
-  return mon ? { ...encounterOf(mon, LEGEND_LEVEL), place: place.icon + ' ' + place.name, ...(place !== placeNow() ? { onTrip: true } : {}) } : null
+  const mon = placeLegend(dex, isChampion(), Math.random, place, pity) ?? roamerPick(place, (key) => isCaught(dex[key]), Math.random)
+  if (!mon) return null
+  return { ...encounterOf(mon, legendLevelOf(mon)), place: place.icon + ' ' + place.name, ...(place !== placeNow() ? { onTrip: true } : {}), ...(fleesFirst(mon, dex) ? { flees: true } : {}) }
 }
 
 // The share of encounters that go to a buddy's row while a battle fits one
@@ -552,6 +550,7 @@ export async function wildCommand($, rest) {
   const dex = await $.store.get('dex')
   markDaily(pick, dex && typeof dex === 'object' ? dex : {}, await $.clock.now())
   if (!own) markNewKind(pick, dex && typeof dex === 'object' ? dex : {})
+  if (fleesFirst(pick.key, dex)) pick.flees = true
   const toBuddy = words.includes('buddy')
   const buddy = toBuddy ? S.buddies.find((b) => buddyBattleFits(b, pick.mon, pick.variant)) : null
   if (toBuddy && !buddy) return { text: 'No buddy row with room for a wild ' + displayName(pick.mon) + '. Pick a buddy, or widen or lengthen the pane.' }

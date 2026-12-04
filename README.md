@@ -208,16 +208,23 @@ nothing: what one mode sets aside waits for you in the others.
 ### On to Johto
 
 - ⛵ Once you're Champion, the S.S. Aqua Ticket takes you to Johto: a banner atop the Gyms tab, the ship rocking on the waves, opens the Johto tab, where you decide to set off or wait. A gold bar atop the pane points there till you go or close it, and Professor Oak tells you of it once.
-- 📖 The Johto tab tells what Johto brings in small frames: its mons to catch, the Dark and Steel types, the type chart's changes, the Kanto mons that evolve further, and its leaders and map, its places under fog till you get there. It opens by itself once you set off, and 📖 About Johto beside the Gyms tab's regions, or `/pokemon johto intro`, brings it back. In Cozy mode it opens as gen 2 comes, without the journey's frames.
+- 📖 The Johto tab tells what Johto brings in small frames: its mons to catch, the Dark and Steel types, the type chart's changes, the Kanto mons that evolve further, and its leaders and map, its places under fog till you get there, and what's left to do in Kanto. It opens by itself once you set off, and 📖 About Johto beside the Gyms tab's regions, or `/pokemon johto intro`, brings it back. In Cozy mode it opens as gen 2 comes, without the journey's frames.
 - 🗺️ Each day of work there takes you to the next of Johto's 26 places, with Gold and Silver's mons, some only by day and some only by night.
+- 🔤 Unown lives only at the Ruins of Alph, and one Tyrogue in three becomes Hitmontop, so every one of Johto's 100 can be caught.
 - 🧪 Professor Elm has Chikorita, Cyndaquil, and Totodile for you to pick from, and a red-haired boy runs off with another.
+- ⚔️ Silver, that red-haired boy, waits at five stops along Johto's way, his team growing from the one he took.
 - 🔀 The map switches between Johto and Kanto: the other region is a day trip away, or a move back for good.
 - 🎀 A day at every place of Johto brings its Tour Ribbon, Fast Travel there, and Johto's mons in the wild everywhere.
 - 📕 The Pokédex shows Kanto, Johto, or both, and Gold and Silver's type chart starts as you set off.
 - 🏅 Eight more gyms, Falkner to Clair, with their badges kept apart from Kanto's, and the way to them as in Gold and Silver: Team Rocket at the Slowpoke Well and in Mahogany Town, the Burned Tower, the Kimono Girls' dance, a medicine for Ampharos, and HM Strength.
+- 📻 Team Rocket takes Goldenrod's Radio Tower, its four executives in a row, and the director gives you the Silver Wing; the eighth badge brings the Rainbow Wing.
+- 🌊 Lugia waits at Whirl Islands for the Silver Wing, and 🌈 Ho-Oh at the Bell Tower for the Rainbow Wing, the Legend Radar telling of both.
+- 🌩️ Raikou, Entei, and Suicune wake at the Burned Tower and roam Johto, somewhere new each day: the first meeting with each flees, and the Legend Radar follows them after.
 - 🏆 The Johto League, Will to Champion Lance, and once you're Johto's Champion, Mt. Silver on the route, where someone silent waits at the top.
+- 🍃 Once you're Johto's Champion, Kurt calls about the GS Ball, and at the shrine in Ilex Forest Celebi comes out of it: it takes you back to your first week, the scene in sepia, and joins you at Lv. 65 as you go back to today. Once a month after, it takes you to a day the time capsule kept a month before, but never on a day you'd miss wild mons for, for a few hours, till it circles you restless and 🍃 Back to today, or `/pokemon back`, brings you home. A sepia photo on your room's shelf remembers it.
+- 🕰️ The time capsule: once a month, on a day of work picked by chance, each session is asked for its topic in a short phrase, and the day after one small Haiku call makes the phrases one sentence for Celebi's memories, the phrases then let go. `/pokemon capsule`, or Settings, turns the asking off, the day kept without the sentence.
 - 🔀 The Gyms tab switches between Johto and Kanto, and the Trainer Card shows a row of Johto's badges, its journey bars counting Johto's badges and story too.
-- 🛋️ In Cozy mode, 60 days in, Professor Elm sends you a starter of your first partner's type.
+- 🛋️ In Cozy mode, 60 days in, Professor Elm sends you a starter of your first partner's type, and 150 days in the GS Ball opens by itself, with no Kurt or shrine.
 
 ### People along the way
 

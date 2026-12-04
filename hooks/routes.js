@@ -6,7 +6,7 @@
 // Johto, the journey goes round Johto's places instead, kept under johtoRoute, and the region
 // it is in, under region, moves between the two as you take it back.
 
-import { birdHeldBack, isCaught, JOHTO_WILD, LEGENDARY, WILD, wildWith } from './dex.js'
+import { birdHeldBack, isCaught, JOHTO_WILD, LEGENDARY, PLACE_ONLY, WILD, wildWith } from './dex.js'
 import { timeOfDay } from './evolutions.js'
 import { departed, johtoWaits } from './johto.js'
 import { JOHTO_ROADS, JOHTO_ROUTES } from './routes-johto.js'
@@ -197,15 +197,15 @@ export const placesToday = () => [regionPlaces()[realPlaceIndex()], tripPlace()]
 
 // A place's mons that come in the wild, its evolved forms and the mons that come only for a
 // reason left out, by day and by night both
-const ANY_WILD = new Set([...WILD, ...JOHTO_WILD])
+const ANY_WILD = new Set([...WILD, ...JOHTO_WILD, ...PLACE_ONLY])
 export const wildOf = (place) => [...place.mons, ...(place.day ?? []), ...(place.night ?? [])].filter((key) => ANY_WILD.has(key))
 // Those that come now, as the time of day has them
 const wildNow = (place) => [...place.mons, ...((timeOfDay(S.nowMs) === 'day' ? place.day : place.night) ?? [])].filter((key) => ANY_WILD.has(key))
 
 // Gen 2's mons come in the wild in Johto, and everywhere once Johto's tour is made, or in Cozy
-// mode once gen 2 no longer waits
+// mode once gen 2 no longer waits, those met only at their place with them there
 export const johtoWild = () => visitRegion() === 'johto' || touredAll('johto') || (S.cozy && !johtoWaits())
-export const anyWild = () => (johtoWild() ? [...WILD, ...JOHTO_WILD] : WILD)
+export const anyWild = () => (johtoWild() ? [...WILD, ...JOHTO_WILD, ...(S.cozy ? PLACE_ONLY : [])] : WILD)
 
 // Where a wild mon that comes by chance is picked from: today's place's mons that come in
 // the wild, about one time in ROUTE_SHARE, or LIT_SHARE at water with Surf and in a cave with
@@ -225,17 +225,28 @@ export function wildPool(random, dex) {
 const SURF_LAPRAS = 1 / 30
 export const surfLapras = (random) => Boolean(visitNow()?.fishing) && hasKey('surf') && random() < SURF_LAPRAS
 
-// A place's legendary mon, today's unless another is given, while it isn't caught, comes as one
-// of the wild mons that come by chance: one in FIRST_LEGEND_ODDS until a legendary mon is
-// caught, then one in LATER_LEGEND_ODDS, so the first shows what a place can bring, times the
-// pity its missed days on the journey bring. Mewtwo waits for the Hall of Fame, as it did in the
-// games, and a third bird for the first round of Kanto done.
-const FIRST_LEGEND_ODDS = 1 / 8
-const LATER_LEGEND_ODDS = 1 / 12
-export function placeLegend(dex, champion, random, place = placeNow(), pity = 1) {
+// Whether a place's legend waits on a wing not yet in the Bag: Johto's great birds, Lugia on the
+// Silver Wing and Ho-Oh on the Rainbow Wing
+export const wingMissing = (place) => Boolean(place?.wing) && !hasKey(place.wing)
+// A place's legendary mon that may come there now, by chance, or null: not caught, and not held
+// back, as placeLegend tells
+export function legendOpen(dex, champion, place = placeNow()) {
   const mon = place?.legend
-  if (!mon || isCaught(dex?.[mon]) || (mon === 'mewtwo' && !champion) || birdHeldBack(mon, dex, firstRound())) return null
-  const first = !LEGENDARY.some((key) => key !== 'mew' && isCaught(dex?.[key]))
+  return !mon || isCaught(dex?.[mon]) || (mon === 'mewtwo' && !champion) || birdHeldBack(mon, dex, firstRound()) || wingMissing(place) ? null : mon
+}
+
+// A place's legendary mon, today's unless another is given, while it isn't caught, comes as one
+// of the wild mons that come by chance: one in FIRST_LEGEND_ODDS until a legendary mon of Kanto
+// is caught, then one in LATER_LEGEND_ODDS, as Johto's always do, so the first shows what a place
+// can bring, times the pity its missed days on the journey bring. Mewtwo waits for the Hall of
+// Fame, as it did in the games, a third bird for the first round of Kanto done, and Johto's great
+// birds for their wings.
+const FIRST_LEGEND_ODDS = 1 / 8
+export const LATER_LEGEND_ODDS = 1 / 12
+export function placeLegend(dex, champion, random, place = placeNow(), pity = 1) {
+  const mon = legendOpen(dex, champion, place)
+  if (!mon) return null
+  const first = LEGENDARY.includes(mon) && !LEGENDARY.some((key) => key !== 'mew' && isCaught(dex?.[key]))
   return random() < (first ? FIRST_LEGEND_ODDS : LATER_LEGEND_ODDS) * pity ? mon : null
 }
 // The first round of Kanto: till every place is worked a day at
@@ -334,6 +345,7 @@ export function whenWords(days, name) {
   if (tripPlace()?.name === name) return t('today, on your trip')
   const region = regionOfPlace(name)
   const trip = tripLeft() && canTravelTo(region, regionPlaces(region).findIndex((p) => p.name === name)) ? t(', or ✈ on a trip') : ''
+  if (days === Infinity && !placeOpen(placeByName(name))) return t("once you are Johto's Champion")
   if (days === Infinity) return t('in {region}', { region: REGIONS[region].name }) + trip
   return days === 0 ? t('today') : t(days === 1 ? 'in {n} day of work' : 'in {n} days of work', { n: days }) + trip
 }

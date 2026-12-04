@@ -58,6 +58,7 @@ import { oakExplains } from './lore.js'
 import { bagOf } from '../items.js'
 import { languageOf, t } from '../i18n.js'
 import { loadRematches, loadTower } from './challenges.js'
+import { syncCelebi } from './celebi.js'
 import { syncOptionsSeen } from './newoptions.js'
 import { faintedWords } from './health.js'
 
@@ -360,6 +361,8 @@ async function syncBonuses($, settingsDue) {
   await loadChain($)
   // A trip another session began or ended, and the places it worked a day at
   await loadTrip($)
+  // Celebi's story another session moved on, as a day in the past it began or ended
+  await syncCelebi($)
   // The rematches won today and the Battle Tower's run, as another session left them
   await loadRematches($)
   await loadTower($)

@@ -38,9 +38,11 @@ function johtoBars() {
   ]
 }
 
+// Kanto's story, Team Rocket's return a new chapter of it once you are in the Hall of Fame
+export const kantoBeats = () => S.storyBeats.filter((beat) => !beat.johto && (inMainStory(beat) || isChampion()))
+
 export function journeyBars() {
-  // Team Rocket's return a new chapter of it once you are in the Hall of Fame
-  const beats = S.storyBeats.filter((beat) => !beat.johto && (inMainStory(beat) || isChampion()))
+  const beats = kantoBeats()
   const bars = [
     bar(t('Badges'), Object.keys(S.gyms).length, GYMS.length),
     ...(storyOn() && beats.length > 0 ? [bar(t('Story'), beats.filter((beat) => isWon(S.story, beat.key)).length, beats.length)] : []),

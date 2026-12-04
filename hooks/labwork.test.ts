@@ -82,7 +82,7 @@ test("his study of your week: this week's and last week's work, the hour you wor
 test('the trophies his lab shows, and the picture they change', () => {
   const dex = Object.fromEntries(['omanyte', 'mew', ...DEX.filter((key) => key !== 'omanyte' && key !== 'mew').slice(0, 48)].map((key) => [key, { seen: 1, caught: 1 }]))
   const trophies = labTrophies({ gyms: { brock: { at: 1 }, misty: { at: 1 } }, champion: false, dex, researched: 30 })
-  expect(trophies).toEqual({ badges: [true, true, false, false, false, false, false, false], champion: false, fossils: [true, false, false], legends: [false, false, false, false, true], posters: [true, false, false], research: true, researched: 30 })
+  expect(trophies).toEqual({ badges: [true, true, false, false, false, false, false, false], champion: false, fossils: [true, false, false], legends: [false, false, false, false, true], photo: false, posters: [true, false, false], research: true, researched: 30 })
   expect(roomOf({ trophies }).back).not.toBe(roomOf().back)
 })
 

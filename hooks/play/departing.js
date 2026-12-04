@@ -23,7 +23,7 @@ import { logOnce } from './errors.js'
 import { oakTells } from './guide.js'
 import { dropNews } from './quiz.js'
 import { note } from './journaling.js'
-import { isChampion } from './league.js'
+import { isChampion, loadRoster } from './league.js'
 import { panesChanged } from './panes.js'
 import { claimedAsRead, claimOnce, restoreSettled } from './saving.js'
 import { toast } from './toasts.js'
@@ -52,6 +52,7 @@ export function johtoCommand($, typed) {
   if (S.cozy) return cozyAside('The journey to Johto', 'is')
   if (canDepart()) return { text: t('⛵ Johto waits! Your S.S. Aqua Ticket takes you there: /pokemon johto go sets off, and the ship sails with the next day.') }
   if (starterWaits()) return { text: elmWords() }
+  if (departed() && !sailed()) return { text: t('⛵ The S.S. Aqua sails for Johto with the next day: your journey goes on at New Bark Town.') }
   if (departed() && journeyRegion() === 'kanto') return { text: t('Your journey is back in Kanto: /pokemon travel <place> takes you to Johto for a day, and /pokemon travel stay <place> for good, to New Bark Town or a place you worked a day at there.') }
   if (departed()) return { text: t("You've set off for Johto: /pokemon map lists its places, and /pokemon travel takes you back to Kanto for a day or for good.") }
   return { text: t('The S.S. Aqua takes a Champion to Johto: enter the Hall of Fame first.') }
@@ -130,6 +131,8 @@ async function chooseNow($, typed) {
     throw err
   }
   S.johto = johtoOf(picked)
+  // Silver's team grows from the one he took
+  await loadRoster($)
   await dropNews($, ELM_NEWS)
   note($, 'gift', t("Professor Elm's gift in New Bark Town") + ': ' + displayName(mon), mon)
   panesChanged()

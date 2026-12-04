@@ -18,7 +18,7 @@ import { hpOf, maxHpOf } from './hp.js'
 import { idleFade, idleJolt, idleMoveNow, idleStamps } from './idlemoves.js'
 import { atCenter, centerStamps, RECALL_RED, recallFlash, recallTint, sparkleStamps } from './joy.js'
 import {
-  bandRows, bandZoom, foeBox, foeMiddle, foeName, homeXOf, isHome, isSmall, leadWild, sceneColumns, stripColumns, wildAt,
+  bandRows, bandZoom, crewFloor, foeBox, foeMiddle, foeName, homeXOf, isHome, isSmall, leadWild, sceneColumns, stripColumns, wildAt,
 } from './layout.js'
 import { berryPixel, flinchJolt, foodPixel, heartStamps, isWalking, smallBerryStamp } from './motion.js'
 import { BALL, BALL_COLORS, FLASH, LEANS, LIGHT_COLORS, OPEN, partyStamps } from './party.js'
@@ -31,8 +31,8 @@ import { S } from './state.js'
 import { trailStamps } from './trail.js'
 import { isAsleep, isBackingUp, isDown, isFainted, isHealing, isHopping, isShaking, isWincing } from './status.js'
 import { bobberStamps } from './fishing.js'
-import { visitNow } from './routes.js'
 import { walkStamps } from './trainerwalk.js'
+import { pastAt, pastStamps, scenePlace } from './past-art.js'
 import { moodStamps, placeSky, sceneryStamp } from './scenery.js'
 import { ordinal } from './texts.js'
 import { t } from './i18n.js'
@@ -1013,7 +1013,7 @@ function buddyDrawn(m, rows, asleep) {
 // mood in front of its scenery, and the sky the farthest back, a night mood keeping the night
 // sky all day, the moon in it only where withMoon says, the lead's scene alone having it
 export function placeStamps(columns, pixels, margin, withMoon) {
-  const place = visitNow()
+  const place = scenePlace()
   const mood = S.weatherOn && place?.mood ? moodStamps(place.mood, columns, pixels, S.tick) : []
   const sky = !S.weatherOn ? [] : skyStamps(columns, S.nowMs, S.tick, withMoon, placeSky(S.nowMs))
   return [...mood, ...(place ? [sceneryStamp(place.kind, margin, columns, pixels)] : []), ...sky]
@@ -1081,7 +1081,7 @@ export function buddyFrame(b) {
   // The move shakes the whole row, as it does the lead's scene
   const [shakeX, shakeY] = mon.effect.shake
   const at = (cx, py) => (cx - shakeX < 0 || cx - shakeX >= columns ? null : colorAt(cx - shakeX, py - shakeY))
-  return { at, glyphs: new Map() }
+  return { at: pastAt(at), glyphs: new Map() }
 }
 
 // A buddy's decorations of its own, apart from the lead's and the other buddies'
@@ -1104,7 +1104,7 @@ function emptyRow(b) {
     }
     return null
   }
-  return { at, glyphs: new Map() }
+  return { at: pastAt(at), glyphs: new Map() }
 }
 
 // Each party mon on stage as drawn this tick, as mateDrawn gives it, with its stamps in
@@ -1238,7 +1238,7 @@ export function frameNow(full = false) {
   // The trail of a mighty mon behind what lies on the ground and the balls, in front of the
   // scenery; on a shrunk band in blocks the shrink keeps, still behind the mon
   const trail = trailStamps(S.trail, (speck) => [speck.x, rows * 2 - 1 - speck.lift], shrunk ? 2 * Math.ceil(1 / zoom.scale) - 1 : 1)
-  const under = [...(visitor?.under ?? []), ...(idleArt?.under ?? []), ...walk, ...ball.under, ...(onStage ? [] : bubble), ...balls, ...trail, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...bobberStamps(S.columns, rows * 2, S.tick), ...rain, ...placeStamps(S.columns, rows * 2, S.margin, true), ...celebrationStamps(S.columns, S.tick)]
+  const under = [...(visitor?.under ?? []), ...(idleArt?.under ?? []), ...walk, ...pastStamps(rows * 2, crewFloor()), ...ball.under, ...(onStage ? [] : bubble), ...balls, ...trail, ...eggStamps(rows), ...presentStamps(rows), ...festiveStamps(S.columns, rows * 2, S.tick, S.nowMs, { upTo: homeXOf(S.mon) - 1, salt: 0 }), ...bobberStamps(S.columns, rows * 2, S.tick), ...rain, ...placeStamps(S.columns, rows * 2, S.margin, true), ...celebrationStamps(S.columns, S.tick)]
   const pixels = rows * 2
   const colorAt = (cx, py) => {
     if (py < 0 || py >= pixels) return null
@@ -1338,5 +1338,5 @@ export function frameNow(full = false) {
   // Words a buddy over brings, as an anniversary's
   const words = visitor?.chars ?? []
   for (let k = 0; k < words.length; k += 4) glyphs.set(words[k] + S.margin + ',' + words[k + 1], [words[k + 2], words[k + 3]])
-  return { at, glyphs, zoom }
+  return { at: pastAt(at), glyphs, zoom }
 }

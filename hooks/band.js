@@ -17,6 +17,8 @@ import { conditionOf, goneLine, levelLine, nameOf } from './records.js'
 import { S } from './state.js'
 import { isGone } from './status.js'
 import { placeStamps } from './scene.js'
+import { pastSvg } from './past-art.js'
+import { memoryRowRows } from './play/memoryrow.js'
 import { isAtBuddy, isOnStage } from './wild.js'
 import { t } from './i18n.js'
 import { wildName } from './encounter.js'
@@ -290,7 +292,7 @@ const HATCHED_PX = 3
 const PRESENT_ROW_ROWS = EGG_ROW_ROWS
 const shownPresent = () => S.opened?.present ?? S.presents[0] ?? null
 export const presentRowSvg = () =>
-  onceATick('present', '', () => stampsSvg(presentRowStamps(shownPresent(), { opening: S.opening, opened: S.opened, tick: S.tick, width: ROW_WIDTH, height: ROW_HEIGHT }), ROW_WIDTH, ROW_HEIGHT))
+  onceATick('present', '', () => pastSvg(stampsSvg(presentRowStamps(shownPresent(), { opening: S.opening, opened: S.opened, tick: S.tick, width: ROW_WIDTH, height: ROW_HEIGHT }), ROW_WIDTH, ROW_HEIGHT)))
 
 // The rows the scene and every row under it ahead of a trainer's want, all buddies that can
 // show, the Egg, and a present, whether or not the pane has room for them now: a trainer's big
@@ -299,7 +301,8 @@ export const rowsWanted = () =>
   bandRows() +
   S.buddies.filter(canShowBuddy).reduce((rows, b) => rows + 1 + buddyRows(b), 0) +
   (S.egg || S.hatched ? 1 + EGG_ROW_ROWS : 0) +
-  (S.presents.length > 0 || S.opened ? 1 + PRESENT_ROW_ROWS : 0)
+  (S.presents.length > 0 || S.opened ? 1 + PRESENT_ROW_ROWS : 0) +
+  memoryRowRows()
 
 export function drawPresentRow(elements, site) {
   const { Box, Text } = elements
@@ -328,7 +331,7 @@ export function festiveBackdrop({ Box, Svg }) {
   const pixels = bandRows() * 2
   const svg = onceATick('backdrop', pixels, () => {
     const stamps = [...festiveStamps(BACKDROP_COLUMNS, pixels, S.tick, S.nowMs, { upTo: BACKDROP_COLUMNS, salt: 1 }), ...placeStamps(BACKDROP_COLUMNS, pixels, 0, false)]
-    return stamps.length === 0 ? null : stampsSvg(stamps, BACKDROP_COLUMNS, pixels)
+    return stamps.length === 0 ? null : pastSvg(stampsSvg(stamps, BACKDROP_COLUMNS, pixels))
   })
   if (svg === null) return []
   const height = zoom.rows * 2 * PIXEL_PX
@@ -375,7 +378,7 @@ export function bandHatched(elements) {
   const sprite = SPRITES[mon]
   const width = Math.round((sprite.width * BAND_PICTURE_PX) / sprite.height)
   const words = (variant === 'shiny' ? '✨ ' : '') + displayName(mon) + '!'
-  const parts = bandColumn(elements, 'band-hatched', [elements.Svg({ source: stillSvg(mon, variant), alt: displayName(mon), width, height: BAND_PICTURE_PX }), elements.Text({ bold: true, children: [words] })])
+  const parts = bandColumn(elements, 'band-hatched', [elements.Svg({ source: pastSvg(stillSvg(mon, variant)), alt: displayName(mon), width, height: BAND_PICTURE_PX }), elements.Text({ bold: true, children: [words] })])
   return bandItem('hatched', parts, Math.max(pictureColumns(width), cellsOf(words)), pictureRows(BAND_PICTURE_PX) + 1)
 }
 
@@ -407,7 +410,7 @@ export function bandEgg(elements, hatch) {
   return bandItem('egg', parts, columns, pictureRows(BAND_PICTURE_PX) + 1 + (hatch ? 1 : 0))
 }
 
-export const eggRowSvg = () => onceATick('egg', '', () => stampsSvg(eggRowStamps(S.egg, { hatching: S.hatching, tick: S.tick, steppedAt: S.eggSteppedAt }), ROW_WIDTH, ROW_HEIGHT))
+export const eggRowSvg = () => onceATick('egg', '', () => pastSvg(stampsSvg(eggRowStamps(S.egg, { hatching: S.hatching, tick: S.tick, steppedAt: S.eggSteppedAt }), ROW_WIDTH, ROW_HEIGHT)))
 
 export function drawEggRow(elements, site) {
   const { Box, Svg, Text } = elements
@@ -421,7 +424,7 @@ export function drawEggRow(elements, site) {
   if (S.hatched) {
     const { mon, variant } = S.hatched
     const sprite = SPRITES[mon]
-    picture = Svg({ source: stillSvg(mon, variant), alt: displayName(mon), width: sprite.width * HATCHED_PX, height: sprite.height * HATCHED_PX })
+    picture = Svg({ source: pastSvg(stillSvg(mon, variant)), alt: displayName(mon), width: sprite.width * HATCHED_PX, height: sprite.height * HATCHED_PX })
     lines = [Text({ bold: true, children: [t(variant === 'shiny' ? 'A shiny {name} hatched!' : 'A {name} hatched!', { name: displayName(mon) })] }), Text({ dimColor: true, children: [t('It joined your box.')] })]
   } else {
     picture = eggPicture(elements, EGG_PX)

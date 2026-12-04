@@ -14,6 +14,7 @@ import { hashBy, merged } from './periods.js'
 import { levelOf, ownsKind } from './records.js'
 import { entryOf, researchOf, taskParts } from './research.js'
 import { placeWild } from './routes.js'
+import { S } from './state.js'
 import { MON_TYPES } from './types.js'
 import { hours } from './texts.js'
 import { weekOf } from './weekly.js'
@@ -69,7 +70,7 @@ export function catchAdvice({ dex, place, names, bag, now }) {
     lines.push('🗺️ ' + (here.length > 0 ? place.name + ': ' + here.slice(0, NAMED_MOST).map(displayName).join(', ') : t('{place}: every kind caught', { place: place.name })))
   }
   const near = names
-    .map((name) => ({ name, evolution: levelEvolutionOf(name, now), left: (levelEvolutionOf(name, now)?.level ?? 0) - levelOf(name) }))
+    .map((name) => ({ name, evolution: levelEvolutionOf(name, now, S.stats[name]), left: (levelEvolutionOf(name, now, S.stats[name])?.level ?? 0) - levelOf(name) }))
     .filter(({ evolution, left }) => evolution && !ownsKind(evolution.into) && left > 0 && left <= LEVELS_NEAR)
     .slice(0, MONS_MOST)
   if (near.length > 0) lines.push('🧬 ' + near.map(({ name, evolution, left }) => displayName(name) + ' +' + left + ' → ' + displayName(evolution.into)).join(JOINED))
@@ -148,6 +149,7 @@ export function labTrophies({ gyms, champion, dex, researched }) {
     champion: Boolean(champion),
     fossils: FOSSIL_KINDS.map((key) => isCaught(dex[key])),
     legends: LEGENDARY.map((key) => isCaught(dex[key])),
+    photo: isCaught(dex.celebi),
     posters: POSTERS_AT.map((n) => caught >= n),
     research: researched >= RESEARCH_POSTER_AT,
     researched,

@@ -107,7 +107,7 @@ const SECTIONS = [
   ['⚔️', 'Game', { showall: ['🔓', 'Open everything at once'], difficulty: ['🏆', 'Difficulty'], foes: ['🥊', 'Wild mons hit back'], nuzlocke: ['💀', 'Nuzlocke'], mode: ['🎮', 'Mode'], stones: ['💎', 'Stone evolution button'], quests: ['📜', 'Daily quests'], specimen: ['🔍', 'Specimen for Professor Oak'], focus: ['🎧', 'Focus'] }],
   ['🐾', 'Care', { needs: ['🍓', 'Food and happiness'], wander: ['👣', 'Wander while idle'] }],
   ['🤖', 'Auto', { autocatch: ['🎯', 'Auto catch'], autohatch: ['🥚', 'Auto hatch'], autoopen: ['🎁', 'Auto open'], autofeed: ['🫐', 'Auto feed'], autopet: ['💗', 'Auto pet'], autoevolve: ['✨', 'Evolve on its own'], autogarden: ['🌱', 'Auto garden'] }],
-  ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'], map: ['🗺️', 'Map of Kanto'], bicycle: ['🚲', 'Bicycle'] }],
+  ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'], capsule: ['🍃', 'Time capsule'], map: ['🗺️', 'Map of Kanto'], bicycle: ['🚲', 'Bicycle'] }],
   ['🖥️', 'Display', { pane: ['🪟', 'Docked pane'], width: ['↔️', 'Pane width'], size: ['🔍', 'Band size'], monsize: ['📏', 'Mon size'], emoji: ['😀', 'Emoji meters'], toasts: ['🔔', 'Toasts'], language: ['🌐', 'Language'] }],
   ['⚡', 'Performance', { motion: ['🎞️', 'Smoothness'], images: ['🖼️', 'Pixel images'] }],
   ['🔗', 'Sessions', { sync: ['🔄', 'Same mon in every session'] }],

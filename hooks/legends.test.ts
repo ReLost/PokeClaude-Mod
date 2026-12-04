@@ -1,13 +1,23 @@
 import { test, expect } from '../tests/kit.ts'
 import { BAND, run, startedWith, toastsOf } from '../tests/helpers.ts'
 import { specialPick } from './events.js'
-import { mapLegendSvg, mapSvg } from './map-art.js'
+import { LEGEND_COLORS, mapLegendSvg, mapSvg } from './map-art.js'
 import { pityOf, placeLegend, ROUTES } from './routes.js'
-import { countLegendMiss, legendCame, legendNear, legendRestDay, legendRows, legendsAwake, legendsFree, noteLegendMet } from './play/legends.js'
+import { ALL_LEGENDARY } from './dex.js'
+import { LEGEND_ICONS } from './play/legends.js'
+import { countLegendMiss, legendCame, legendNear, legendRestDay, legendRows, legendsAwake, legendsFree, noteLegendMet, radarMarks } from './play/legends.js'
+import { dayKey } from './journal.js'
 import { focusEnded, heatUp, rainBegan, takeBird } from './play/birds.js'
 import { legendAheadOf } from './play/legendnews.js'
 import { S } from './state.js'
 import { isHot, testsFailed, testsPassed } from './weather.js'
+import { legendLevelOf } from './events.js'
+import { SPRITES } from './frames.js'
+import { JOHTO_GYMS } from './gyms-johto.js'
+import { foeName } from './layout.js'
+import { JOHTO_ROUTES } from './routes-johto.js'
+import { storyOf } from './story.js'
+import { roamerPick, roamersAt, roamersFree, roamPlace, ROAMERS } from './roaming.js'
 
 // The legendary mons: the first round of Kanto letting two birds be caught, the hidden pity of the
 // journey's days a legend didn't come on, Professor Oak's word the day before, and the Legend Radar
@@ -324,6 +334,146 @@ test("the radar's lines tell more as you learn more: a rumor, then the place, th
     expect(legendRows({})).toContain('❔ ??? · They say it visits only the most persistent')
   } finally {
     Object.assign(S, was)
+  }
+})
+
+test("Johto's great birds wait at Whirl Islands and the Bell Tower on their wings, at one in twelve from the first, Lv. 70", () => {
+  const was = { cozy: S.cozy, story: S.story, johto: S.johto, johtoGyms: S.johtoGyms }
+  const at = (name: string) => JOHTO_ROUTES.find((place) => place.name === name)
+  try {
+    Object.assign(S, { cozy: false, story: storyOf(null), johto: { departed: '2026-11-01', starter: 'chikorita', rival: 'cyndaquil' }, johtoGyms: {} })
+    expect(placeLegend({}, true, () => 0, at('Whirl Islands'))).toBeNull()
+    expect(placeLegend({}, true, () => 0, at('Bell Tower'))).toBeNull()
+    S.story = storyOf({ beats: { radio: { step: 6, won: 1 } } })
+    expect(placeLegend({}, true, () => 0, at('Whirl Islands'))).toBe('lugia')
+    // One in twelve, not the first Kanto legend's one in eight
+    expect(placeLegend({}, true, () => 0.1, at('Whirl Islands'))).toBeNull()
+    S.johtoGyms = Object.fromEntries(JOHTO_GYMS.map((gym) => [gym.key, { at: 1, mon: 'pikachu' }]))
+    expect(placeLegend({}, true, () => 0, at('Bell Tower'))).toBe('hooh')
+    expect(placeLegend(caught('hooh'), true, () => 0, at('Bell Tower'))).toBeNull()
+    expect(legendLevelOf('lugia')).toBe(70)
+    expect(legendLevelOf('zapdos')).toBe(50)
+  } finally {
+    Object.assign(S, was)
+  }
+})
+
+test('once you set off, the radar tells of Lugia and Ho-Oh too: a rumor of Johto, then the place and the wing it waits on, then the name', () => {
+  const was = { route: S.route, nowMs: S.nowMs, cozy: S.cozy, league: S.league, legendTrail: S.legendTrail, johto: S.johto, story: S.story, johtoGyms: S.johtoGyms }
+  try {
+    Object.assign(S, { cozy: false, nowMs: NOON, route: { index: 11, day: '2026-11-05' }, league: { ...S.league, fame: [] }, legendTrail: ['lugia'], johto: null, story: storyOf(null), johtoGyms: {} })
+    expect(legendRows({})).toHaveLength(5)
+    S.johto = { departed: '2026-11-01', starter: 'chikorita', rival: 'cyndaquil' }
+    const rows = legendRows({})
+    expect(rows).toHaveLength(10)
+    expect(rows).toContain('🌊 ??? · Whirl Islands, once the Silver Wing is yours')
+    expect(rows).toContain('❔ ??? · Something legendary hides somewhere in Johto')
+    S.story = storyOf({ beats: { radio: { step: 6, won: 1 } } })
+    expect(legendRows({ lugia: { seen: 1 } })).toContain('🌊 Lugia · seen · Whirl Islands in Johto')
+    expect(legendRows({ lugia: { seen: 1, caught: 1 } })).toContain('🌊 Lugia · caught ✓')
+  } finally {
+    Object.assign(S, was)
+  }
+})
+
+test('on the band a great bird stands no taller than the tallest of the rest, and whole in a picture filling the pane', () => {
+  const was = { wild: S.wild, sceneFills: S.sceneFills }
+  try {
+    S.wild = { mon: 'lugia', variant: 'default' }
+    S.sceneFills = false
+    expect(SPRITES[foeName()].height).toBe(32)
+    S.wild = { mon: 'zapdos', variant: 'default' }
+    expect(foeName()).toBe('zapdos')
+    S.wild = { mon: 'lugia', variant: 'default' }
+    S.sceneFills = true
+    expect(foeName()).toBe('lugia')
+  } finally {
+    Object.assign(S, was)
+  }
+})
+
+test('the beasts roam once the Johto journey has worked a day at the Burned Tower, each at a place of its own each day, the same for every session, never Mt. Silver', () => {
+  const was = { cozy: S.cozy, johto: S.johto, johtoJourney: S.johtoJourney, nowMs: S.nowMs }
+  const burned = JOHTO_ROUTES.findIndex((place) => place.name === 'Burned Tower')
+  try {
+    Object.assign(S, { cozy: false, nowMs: NOON, johto: { departed: '2026-11-01', starter: 'chikorita', rival: 'cyndaquil' }, johtoJourney: { ...S.johtoJourney, toured: new Set([0, 1, 2]) } })
+    expect(roamersFree()).toBe(false)
+    expect(ROAMERS.flatMap((mon) => roamersAt(roamPlace(mon, '2026-11-05').name))).toEqual([])
+    S.johtoJourney = { ...S.johtoJourney, toured: new Set([0, 1, 2, burned]) }
+    expect(roamersFree()).toBe(true)
+    for (const mon of ROAMERS) expect(roamersAt(roamPlace(mon, '2026-11-05').name)).toContain(mon)
+    expect(roamPlace('raikou', '2026-11-05')).toBe(roamPlace('raikou', '2026-11-05'))
+    const days = Array.from({ length: 60 }, (_, i) => new Date(2026, 10, 1 + i).toISOString().slice(0, 10))
+    const places = new Set(days.flatMap((day) => ROAMERS.map((mon) => roamPlace(mon, day).name)))
+    expect(places.size).toBeGreaterThan(15)
+    expect(places.has('Mt. Silver')).toBe(false)
+    // One comes at a place legend's later odds, never caught already
+    const raikouAt = JOHTO_ROUTES.find((place) => place.name === roamPlace('raikou', '2026-11-05').name)
+    expect(roamerPick(raikouAt, () => false, () => 0)).toBe(roamersAt(raikouAt.name)[0])
+    expect(roamerPick(raikouAt, () => false, () => 0.1)).toBeNull()
+    expect(roamerPick(raikouAt, () => true, () => 0)).toBeNull()
+    S.cozy = true
+    expect(roamersFree()).toBe(false)
+  } finally {
+    Object.assign(S, was)
+  }
+})
+
+test('the radar tells of the beasts asleep under the Burned Tower, then roaming, then each by name and where it is today once met', () => {
+  const was = { cozy: S.cozy, johto: S.johto, johtoJourney: S.johtoJourney, nowMs: S.nowMs, legendTrail: S.legendTrail }
+  const burned = JOHTO_ROUTES.findIndex((place) => place.name === 'Burned Tower')
+  try {
+    Object.assign(S, { cozy: false, nowMs: NOON, legendTrail: [], johto: { departed: '2026-11-01', starter: 'chikorita', rival: 'cyndaquil' }, johtoJourney: { ...S.johtoJourney, toured: new Set([0]) } })
+    expect(legendRows({}).filter((row) => row === '❔ ??? · Something legendary sleeps under the Burned Tower')).toHaveLength(3)
+    S.johtoJourney = { ...S.johtoJourney, toured: new Set([0, burned]) }
+    const rows = legendRows({ entei: { seen: 1 }, suicune: { seen: 1, caught: 1 } })
+    expect(rows.filter((row) => row === '❔ ??? · Something legendary roams Johto')).toHaveLength(1)
+    expect(rows).toContain('🌋 Entei · seen · roams Johto, today at ' + roamPlace('entei', '2026-11-05').name)
+    expect(rows).toContain('💧 Suicune · caught ✓')
+  } finally {
+    Object.assign(S, was)
+  }
+})
+
+test('a beast met for the first time flees at once as it walks in, seen in the Pokédex', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const toasts = toastsOf(on)
+  const saved: Record<string, any> = { mon: 'pikachu', debug: true, stats: { pikachu: { xp: 8000, caught: true } }, league: { next: 0, run: [], fame: [{ at: NOON - 9 * 86400000, team: ['pikachu'] }] }, johto: { departed: '2026-11-01', starter: 'chikorita' } }
+  const { clock } = await startedWith($, on, saved, NOON)
+  await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await run($, 'wild raikou')).toBe('A wild Raikou is on its way.')
+  for (let k = 0; k < 8 && !toasts.some((line) => line.startsWith('⚡')); k++) await clock.advance(5000)
+  expect(toasts.find((line) => line.startsWith('⚡'))).toMatch(/^⚡ A legendary Raikou \(Lv\. \d+\) appeared! It fled at once: it roams Johto, somewhere new each day\.$/)
+  // Gone, it leaves the way clear for the next wild mon
+  let reply = await run($, 'wild pidgey')
+  for (let k = 0; k < 12 && reply !== 'A wild Pidgey is on its way.'; k++) {
+    await clock.advance(5000)
+    reply = await run($, 'wild pidgey')
+  }
+  expect(reply).toBe('A wild Pidgey is on its way.')
+  expect(toasts.filter((line) => line.startsWith('⚡'))).toHaveLength(1)
+  expect(saved.dex.raikou.seen).toBeGreaterThan(0)
+  // Fled with no battle, it rests no legend
+  expect(saved.legendRest?.left ?? 0).toBe(0)
+})
+
+test("the radar's map follows a beast met to a legend's own place on a day it roams there", () => {
+  const was = { cozy: S.cozy, johto: S.johto, johtoJourney: S.johtoJourney, nowMs: S.nowMs, legendTrail: S.legendTrail, legendDex: S.legendDex }
+  const burned = JOHTO_ROUTES.findIndex((place) => place.name === 'Burned Tower')
+  const whirl = JOHTO_ROUTES.findIndex((place) => place.name === 'Whirl Islands')
+  const day = Array.from({ length: 400 }, (_, i) => new Date(2026, 10, 1 + i, 12).getTime()).find((at) => roamPlace('entei', dayKey(at)).name === 'Whirl Islands')
+  try {
+    Object.assign(S, { cozy: false, nowMs: day, legendTrail: [], legendDex: { ...S.legendDex, seen: ['entei'] }, johto: { departed: '2026-11-01', starter: 'chikorita', rival: 'cyndaquil' }, johtoJourney: { ...S.johtoJourney, toured: new Set([0, burned]) } })
+    expect(radarMarks({ entei: { seen: 1 } }, 'johto')(whirl)).toEqual({ mon: 'entei', state: 'seen' })
+  } finally {
+    Object.assign(S, was)
+  }
+})
+
+test('every legend the radar tells of but Celebi has its icon and its color on the map', () => {
+  for (const mon of ALL_LEGENDARY) {
+    expect(LEGEND_ICONS[mon]).toBeTruthy()
+    expect(LEGEND_COLORS[mon]).toMatch(/^#[0-9a-f]{6}$/)
   }
 })
 

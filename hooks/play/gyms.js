@@ -68,9 +68,8 @@ const isStory = (gym) => Boolean(gym.beat)
 // and for a rematch the trainer it is with
 const battleOf = (gym) => ({ key: gym.key, league: isLeague(gym), rematch: gym.rematch ?? null })
 
-// The region whose gyms you take on: Kanto's before setting off for Johto, and then the one the
-// Gyms tab or /pokemon gyms shows, Johto's till one is picked, as the toasts and marks have it
-// wherever the journey is
+// The region whose gyms the Gyms tab and /pokemon gyms show: Kanto's before setting off for Johto,
+// and then Johto's till another is picked
 export const gymRegion = () => (departed() ? (S.gymsView ?? 'johto') : 'kanto')
 
 // The region whose gyms the journey works toward: Johto's once you set off for it
@@ -124,12 +123,13 @@ export function challengeReady(region = gymRegion()) {
 const runWaits = (gym) => isLeague(gym) && leagueIn(regionOf(gym)).next === 0 && teamShortfall(regionOf(gym)) !== null
 
 // /pokemon gym and the Challenge button: the next gym's leader, or the Plateau's next trainer,
-// sends out the first mon
-export async function startGym($) {
+// sends out the first mon, of the region asked, as the Gyms tab's button asks the one it shows,
+// or else of the one the journey works toward, as the toasts telling of it mean
+export async function startGym($, asked = null) {
   await loadGyms($)
   await loadLeague($)
   await loadRoster($)
-  const gym = challengeFoe(runRegion() ?? gymRegion())
+  const gym = challengeFoe(runRegion() ?? (departed() && asked ? asked : challengeRegion()))
   const league = isLeague(gym)
   if (topLevel() < gym.opensAt) return { text: league ? t('The Elite Four wait at the Indigo Plateau until one of your mons reaches Lv. {level}.', { level: gym.opensAt }) : t("Leader {leader}'s gym opens once one of your mons reaches Lv. {level}.", { leader: gym.leader, level: gym.opensAt }) }
   if (!gateOpen(gym)) return { text: '🔒 ' + t(gateOf(gym).riddle) + ' ' + t(GATES_HINT) }
@@ -392,7 +392,7 @@ function bestSwitch() {
 // another mon on show than as it began, or a buddy lost to stepping in: those offered back, by a
 // button under the scene for BACK_OFFER_MS, or in a terminal by a toast naming their commands
 const BACK_OFFER_MS = 10 * 60 * 1000
-const runGoesOn = (run) => (run === 'league' ? S.league.next > 0 : run === 'tower' ? Boolean(S.tower.run) : false)
+const runGoesOn = (run) => (run === 'league' ? runRegion() !== null : run === 'tower' ? Boolean(S.tower.run) : false)
 // What of a battle's start is missing now and fit to come back: the mon on show, or null, and
 // the buddies, one shown in its place back as a buddy once the mon is; the welcome's Pikachu on
 // show walks out by itself as the mon comes back, so it isn't asked for

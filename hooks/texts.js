@@ -2,7 +2,7 @@ import { autoEvolves, isAuto } from './autopilot.js'
 import { DEX, dexCompletedAt, dexKey, dexNumber, inPokedex, isCaught, JOHTO_DEX, tierOf } from './dex.js'
 import { difficultyOf } from './difficulty.js'
 import { eggWords } from './egg.js'
-import { evolutionsOf, itemsFor, preEvolutionOf } from './evolutions.js'
+import { evolutionsOf, itemsFor, ownWaysOf, preEvolutionOf } from './evolutions.js'
 import { hpLine } from './hp.js'
 import { levelAt, MAX_LEVEL, xpAt } from './levels.js'
 import { iconsFor, statNow } from './meters.js'
@@ -38,7 +38,7 @@ export function evolutionText(entry) {
   if (entry.trade && entry.item) return t('{into} by trade holding {anItem}', { into, anItem: withArticle(entry.item), item: entry.item })
   if (entry.item) return t('{into} with a {item}', { into, item: entry.item })
   if (entry.friendship) return t('{into} with high friendship', { into }) + byTime(entry.time)
-  return entry.trade ? t('{into} by trade', { into }) : t('{into} at Lv. {level}', { into, level: entry.level }) + byTime(entry.time)
+  return entry.trade ? t('{into} by trade', { into }) : t('{into} at Lv. {level}', { into, level: entry.level }) + byTime(entry.time) + (entry.balanced ? t(', one in three') : '')
 }
 
 // The mon's name and level, then a row for each thing about it, its label padded so the
@@ -54,7 +54,7 @@ export function statsText(pets, feeds, daycare = null) {
   if (isGone(S.mon)) return goneLine(S.mon) + t(' /pokemon <mon> picks another.')
   const level = levelOf(S.mon)
   const next = level < MAX_LEVEL ? t(', {xp} to Lv. {level}', { xp: xpAt(level + 1) - xpOf(S.mon), level: level + 1 }) : ''
-  const evolutions = evolutionsOf(S.mon)
+  const evolutions = ownWaysOf(S.mon, S.stats[S.mon])
   const ready = readyToEvolve()
   const becomes = ready
     ? t('Ready to evolve into {into}. /pokemon evolve lets it', { into: displayName(ready) })
@@ -174,7 +174,7 @@ const evolutionHeld = (e) => evolutionText(e) + (ownsKind(e.into) ? ' (' + heldW
 // button shows from: two ways, as Slowpoke's, each told so, and more, as Eevee's, listed
 const WAYS_TOLD = 2
 export function evolutionLine(name, bag = null) {
-  const evolutions = evolutionsOf(name)
+  const evolutions = ownWaysOf(name, S.stats[name])
   if (evolutions.length === 0) return t('Fully evolved')
   if (S.stats[name]?.everstone && !S.cozy) return t("Holds an Everstone, so it won't evolve")
   if (evolutions.length > WAYS_TOLD) return t('Can become {list}', { list: orList(evolutions.map(evolutionHeld)) })
@@ -400,6 +400,7 @@ export const HELP = [
     ['research [mon]', "A kind's research tasks in the Pokédex, each counted as it happens, 15 points making it researched with a ★; with no mon named, how far your research is"],
     ['map', "Kanto's places, a new one each day of work: today's, whose wild mons come more often and whose scenery the band shows, and each one's mons caught"],
     ['photo', 'A photo of the scene as it is now, saved as a page under ~/.claude/pokemon-photos and opened'],
+    ['back', 'From a day in the past, go back to today with Celebi once it offers'],
     ['travel <place>|back', "Fast Travel for the day to a place you've worked a day at, once one holds something for you; back returns"],
     ['travel stay <place>', "Once you've set off for Johto, takes the journey back to the other region for good, from a place you've worked a day at there"],
     ['johto [go|intro|<mon>]', "Once Champion, go sets off for Johto on the S.S. Aqua; there, picks Professor Elm's starter; intro tells what Johto brings, and on the desktop opens its tab"],
@@ -454,6 +455,7 @@ export const HELP = [
     ['foes', 'A wild mon plays its own moves at yours in a battle, so HP drops and a mon can faint; off, wild mons only take hits', () => onOff(S.foesFight)],
     ['mode trainer|free|cozy', 'Trainer mode shows only mons from your box, shiny only once one was caught or hatched shiny; free mode any mon, a guest till caught; cozy mode any mon, with fights, fainting, items, Eggs, quests, the Journal, and the difficulty set aside', () => currentMode()],
     ['quests on|off', 'Three small goals a day, like catching a Water type, all three done paying a Rare Candy and an item', () => onOff(S.questsOn)],
+    ['capsule', "Once a month, on a day of work picked by chance, each session names its topic in a short phrase, asked of its own conversation, and the day after one small completion makes them one sentence for Celebi's memories, the phrases let go; off, the day is kept without it", () => onOff(S.capsuleOn)],
     ['specimen auto|ask', "Every few days Professor Oak borrows a mon of your Box for a day of study, sending it back with a gift: by himself, or once you send it, from the Lab or with /pokemon specimen send", () => (S.specimenAsk ? 'ask' : 'auto')],
     ['wander', 'Your mon walks about the scene while Claude is idle; off, it waits in its place', () => onOff(S.wander)],
     ['needs', 'Your mon grows hungry and lonely over time, and a fed, happy mon earns more XP; off, its meters hide and none faints from neglect', () => onOff(S.needsOn)],
@@ -492,6 +494,7 @@ const DEBUG_HELP = ['Debug', [
   ['fault', 'Pause the desktop buttons as a fault would, until the wait passes'],
   ['letter', 'Have your rival Blue write a letter now, into the Journal'],
   ['grandparents', "Have Grandparents' Day's couple drop by now, Machoke and all"],
+  ['past [day]', 'Have Celebi take you back now to your first week, or to a day the time capsule kept, ready to go back at once'],
   ['teamvisit [mon]', 'Have a team mon drop by now, or the one named, with its gag'],
   ['quiz', "Have Professor Oak ask this week's Who's that Pokémon? now"],
   ['typequiz', "Have Professor Oak ask this week's type quiz now"],

@@ -167,7 +167,7 @@ export function tick($) {
     guarded($, () => stepRanchTab($))
     guarded($, () => stepCozyRanch($))
     guarded($, () => stepEventDay($))
-    guarded($, () => stepCall())
+    guarded($, () => stepCall($))
     guarded($, () => stepLab())
     guarded($, () => stepRoomTab())
     if (S.roomSnackDue) single($, 'roomSnack', () => eatRoomSnack($))

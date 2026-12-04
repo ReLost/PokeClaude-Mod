@@ -29,6 +29,9 @@ import { hintWords, missingHint } from './oakreports.js'
 import { claimed } from './saving.js'
 import { toast } from './toasts.js'
 import { focusOn } from '../focus.js'
+import { celebiOf, kurtCallDue } from '../celebi.js'
+import { kurtRang, kurtWords } from './celebi.js'
+import { isJohtoChampion } from './league.js'
 import { t } from '../i18n.js'
 
 // A call rings this long before it's picked up, and a call coming in rings this long unanswered
@@ -36,7 +39,7 @@ const DIAL_TICKS = 30
 const RING_MS = 3 * 60 * 1000
 // A call on the line left untouched this long is let go, so a forgotten one covers nothing for long
 const TALK_MS = 10 * 60 * 1000
-const CALLERS = { oak: 'Professor Oak', mom: 'Mom', mimey: 'Mr. Mime', daisy: 'Daisy', jessie: 'Jessie', james: 'James', meowth: 'Meowth' }
+const CALLERS = { oak: 'Professor Oak', mom: 'Mom', kurt: 'Kurt', mimey: 'Mr. Mime', daisy: 'Daisy', jessie: 'Jessie', james: 'James', meowth: 'Meowth' }
 export const callerName = (caller) => (isContact(caller) ? contactName(caller) : t(CALLERS[caller]))
 
 // The phone opens with a Trainer level, framed in gold as new till first pressed
@@ -282,8 +285,11 @@ export async function ringIn($) {
   if (!(await claimed($, 'callRingClaim:' + ring))) return
   if ((await ringDue($, await savedCalls($), now)) !== ring) return
   const year = new Date(now).getFullYear()
-  await saveCalls($, ring === 'back' ? { back: null } : ring === 'birthday' ? { birthday: year } : { night: dayKey(now) })
-  const who = ring === 'back' ? 'oak' : 'mom'
+  // Kurt's call rung already by a session it stood due in too, the story moving on once
+  if (ring === 'kurt') {
+    if (!(await kurtRang($, now))) return
+  } else await saveCalls($, ring === 'back' ? { back: null } : ring === 'birthday' ? { birthday: year } : { night: dayKey(now) })
+  const who = ring === 'back' ? 'oak' : ring === 'kurt' ? 'kurt' : 'mom'
   // With no row to ring in, off the desktop, the pane out of sight, or a call placed or being placed
   // meanwhile, the words come as a toast, one that quiet toasts and Cozy mode let through
   if (!onDesktop() || !S.paneShown || S.call !== null || placing) {
@@ -292,11 +298,13 @@ export async function ringIn($) {
     return
   }
   S.call = { who, mimey: false, says: null, topics: [], dialUntil: S.tick, ring, until: now + RING_MS, relay: null, relayUntil: S.tick, berry: null }
-  toast($, '📞 ' + t(who === 'oak' ? 'Professor Oak is calling!' : 'Mom is calling!'))
+  toast($, '📞 ' + t(who === 'oak' ? 'Professor Oak is calling!' : who === 'kurt' ? 'Kurt is calling!' : 'Mom is calling!'))
   S.tabsDirty.add('main')
 }
-// The call due to ring, as the calls stand: 'back', 'birthday', 'night', or null
+// The call due to ring, as the calls stand: 'kurt', 'back', 'birthday', 'night', or null; Kurt's as
+// Celebi's story stands in the store, which another session may have moved on
 async function ringDue($, calls, now) {
+  if (!isNight(now) && isJohtoChampion() && kurtCallDue(celebiOf(await $.store.get('celebi')), true, now)) return 'kurt'
   if (calls.back !== null && now >= calls.back && !isNight(now)) return 'back'
   if (isBirthday(now) && calls.birthday !== new Date(now).getFullYear()) return 'birthday'
   return isNight(now) && calls.night !== dayKey(now) && (await nightTurns($, now)) >= NIGHT_TURNS ? 'night' : null
@@ -310,6 +318,7 @@ async function nightTurns($, now) {
 async function ringWords($, ring, now) {
   if (ring === 'night') return momNight(clockTime(now))
   if (ring === 'birthday') return momBirthday()
+  if (ring === 'kurt') return kurtWords(S.celebi)
   const topics = await oakFacts($)
   if (S.call?.ring === 'back') S.call = { ...S.call, topics: topics.slice(1) }
   return oakCallingBack(topics[0] ?? null)
@@ -336,10 +345,17 @@ export async function answer($) {
 
 // Each tick: the row drawn again as a call is picked up, and a call let go once it has rung RING_MS
 // unanswered, or been left TALK_MS untouched
-export function stepCall() {
+export function stepCall($) {
   if (S.call === null) return
   if (S.tick === S.call.dialUntil || S.tick === S.call.relayUntil) S.tabsDirty.add('main')
-  if (S.call.until !== null && S.nowMs > S.call.until) hangUp()
+  if (S.call.until === null || S.nowMs <= S.call.until) return
+  kurtUnheard($)
+  hangUp()
+}
+// Kurt's words, his call rung out or put off unheard, come as a toast, as the GS Ball's way to the
+// shrine is in them
+function kurtUnheard($) {
+  if (S.call?.ring === 'kurt') toast($, '📞 ' + callerName('kurt') + ': ' + kurtWords(S.celebi))
 }
 
 // The call's row: who is on the line, their words, a moment of ringing first, and its buttons
@@ -385,6 +401,7 @@ export async function pressPhone($, key) {
     S.tabsDirty.add('main')
     return
   }
+  if (key === 'call-decline') kurtUnheard($)
   if (key === 'phone-close' || key === 'call-hangup' || key === 'call-decline') return hangUp()
   if (key === 'call-more') return nextTopic()
   if (key === 'call-berry') return sendBerry($)

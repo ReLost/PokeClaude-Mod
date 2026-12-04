@@ -11,6 +11,7 @@ import { S } from './state.js'
 import { DEX } from './dex.js'
 import { isOpen } from './trainerlevel.js'
 import { isWon } from './story.js'
+import { holdsGsBall } from './celebi.js'
 import { itemName, t } from './i18n.js'
 
 const badges = () => Object.keys(S.gyms).length
@@ -80,10 +81,17 @@ export const KEY_ITEMS = {
   // The way to Johto's gyms, as the games have it: HM Whirlpool from the Kimono Girls for Chuck,
   // the SecretPotion from Cianwood's pharmacy for Jasmine, once Chuck's badge is yours and a day of
   // work was spent in Cianwood City, and HM Strength from Olivine's café for Clair. Each is told of
-  // as coming only in Johto, and none once its gym's badge is won.
+  // as coming only in Johto, and none once its gym's badge is won, kept with the badge however it
+  // came.
   whirlpool: { name: 'HM Whirlpool', earned: () => isWon(S.story, 'kimono'), passed: () => !departed() || Boolean(S.johtoGyms.chuck), when: 'from the Kimono Girls', does: "Calms the whirlpools on the way to Chuck's gym in Cianwood City" },
-  secretpotion: { name: 'SecretPotion', earned: () => (Boolean(S.johtoGyms.chuck) && touredJohto('Cianwood City')) || gateRushed('jasmine'), passed: () => !departed() || Boolean(S.johtoGyms.jasmine), when: "from Cianwood City's pharmacy, past Chuck", does: "Cures the lighthouse's sick Ampharos, so Jasmine comes back to her gym" },
-  strength: { name: 'HM Strength', earned: () => touredJohto('Olivine City') || gateRushed('clair'), passed: () => !departed() || Boolean(S.johtoGyms.clair), when: "from a sailor in Olivine City's café", does: "Pushes the Ice Path's boulders aside on the way to Clair's gym" },
+  secretpotion: { name: 'SecretPotion', earned: () => (Boolean(S.johtoGyms.chuck) && touredJohto('Cianwood City')) || gateRushed('jasmine') || Boolean(S.johtoGyms.jasmine), passed: () => !departed() || Boolean(S.johtoGyms.jasmine), when: "from Cianwood City's pharmacy, past Chuck", does: "Cures the lighthouse's sick Ampharos, so Jasmine comes back to her gym" },
+  strength: { name: 'HM Strength', earned: () => touredJohto('Olivine City') || gateRushed('clair') || Boolean(S.johtoGyms.clair), passed: () => !departed() || Boolean(S.johtoGyms.clair), when: "from a sailor in Olivine City's café", does: "Pushes the Ice Path's boulders aside on the way to Clair's gym" },
+  // The wings that call Johto's two great birds, Lugia to Whirl Islands and Ho-Oh to the Bell
+  // Tower: the Silver Wing from the Radio Tower's director, the Rainbow Wing from a sage of the Bell
+  // Tower with Johto's eighth badge
+  silverWing: { name: 'Silver Wing', earned: () => isWon(S.story, 'radio'), passed: () => !departed(), when: "from the Radio Tower's director", does: 'A shining silver feather: with it, the legend of Whirl Islands may show itself' },
+  rainbowWing: { name: 'Rainbow Wing', earned: () => departed() && Object.keys(S.johtoGyms).length >= 8, passed: () => !departed(), when: "from a sage of the Bell Tower, with Johto's eighth badge", does: 'A feather of seven colors: with it, the legend of the Bell Tower may show itself' },
+  gsBall: { name: 'GS Ball', earned: () => holdsGsBall(S.celebi), passed: () => !departed() || S.celebi.metAt !== null, when: "from Kurt, once you are Johto's Champion", does: 'A ball of gold and silver no one can open: Kurt asks you to take it to the shrine in Ilex Forest' },
   // Every kind of the Pokédex researched, as the save's research counts them, never told of as
   // coming while the research doesn't show
   oval: { name: 'Oval Charm', earned: () => S.researchedCount >= DEX.length, passed: () => S.cozy || !isOpen('research'), when: 'with every kind researched', does: 'Eggs hatch half again as fast' },

@@ -51,7 +51,7 @@ export function storyAhead() {
   const ahead = storyNext()
     .map((beat) => ({ days: rushPlaces().includes(beat.at) ? 0 : daysTo(beat.at, today), beat }))
     .toSorted((a, b) => a.days - b.days)
-    .map(({ days, beat }) => t(beat.kind === 'rival' ? '{side} waits at {place}, {when}' : '{side} was seen at {place}, {when}', { side: sideWords(beat), place: placeWords(beat.at), when: whenWords(days, beat.at) }))
+    .map(({ days, beat }) => t(SIDES[beat.kind].waits ? '{side} waits at {place}, {when}' : '{side} was seen at {place}, {when}', { side: sideWords(beat), place: placeWords(beat.at), when: whenWords(days, beat.at) }))
   return [...after, ...ahead]
 }
 
@@ -62,7 +62,8 @@ const storyAt = (name) => storyNext().find((beat) => beat.at === name) ?? null
 export const someoneAt = (name) => Boolean(waitingAt(name) || storyAt(name))
 
 // Who waits at a place, hinted at, never named, for its card
-const HINTS = { errand: 'Someone here could use a hand.', rival: 'A familiar face waits here.', rocket: 'Something shady is going on here.' }
+const FAMILIAR = 'A familiar face waits here.'
+const HINTS = { errand: 'Someone here could use a hand.', rival: FAMILIAR, silver: FAMILIAR, rocket: 'Something shady is going on here.', kimono: 'Graceful dancers wait here.', ghost: 'Something stirs here in the dark.' }
 
 // When the journey comes to a place of a region, by its index, as its card's note: none with no
 // journey, nor for the region the journey isn't in, which a trip or a move back reaches

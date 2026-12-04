@@ -93,16 +93,16 @@ export const RAN_AWAY_HELD = 'ran away, and your box keeps its place until you c
 // The mon name's level lets it become, or its friendship at this time of day, or null, a
 // kind held already never
 function levelReadyInto(name) {
-  const evolution = levelEvolutionOf(name, S.nowMs)
+  const evolution = levelEvolutionOf(name, S.nowMs, S.stats[name])
   if (evolution && levelOf(name) >= evolution.level) return ownsKind(evolution.into) ? null : evolution.into
   const friendly = friendshipEvolutionOf(name, S.nowMs)
   return friendly && friendshipOf(name) >= EVOLVE_FRIENDSHIP && !ownsKind(friendly.into) ? friendly.into : null
 }
 
 // The mon on show's, while it isn't evolving already or holding an Everstone, in Cozy mode too,
-// as an evolution can't be taken back
+// as an evolution can't be taken back, nor while a trade's evolution it's owed holds the item it took
 export function readyToEvolve() {
-  if (S.evolving || isDown() || S.stats[S.mon]?.everstone) return null
+  if (S.evolving || isDown() || S.stats[S.mon]?.everstone || S.stats[S.mon]?.evolveHeld) return null
   return levelReadyInto(S.mon)
 }
 

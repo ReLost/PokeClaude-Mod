@@ -154,6 +154,9 @@ function ball(top, marks = {}) {
 const tinted = (name, at) => ball(ballNamed(name).top, { at, color: ballNamed(name).mark })
 const great = tinted('Great Ball', (x, y) => y >= 3 && y <= 5 && (x === 3 || x === 4 || x === 11 || x === 12))
 const ultra = tinted('Ultra Ball', (x, y) => (x === 3 || x === 4 || x === 11 || x === 12) && y >= 2 && y <= 6)
+// The GS Ball: a gold top with a darker gold band, a silver bottom
+const GS = ball(0xe8b830, { at: (x, y) => y === 5 && x >= 3 && x <= 12, color: 0xb88a20 })
+const GS_BALL = { ...GS, colors: { ...GS.colors, w: 0xc8ccd8 } }
 const master = tinted('Master Ball', (x, y) => (y === 4 && (x === 3 || x === 12)) || (y >= 3 && y <= 5 && x >= 6 && x <= 9 && (x === 6 || x === 9 || y === 3)))
 
 // The Itemfinder: a screen of green dots, a blinking red light up its antenna, and buttons; w
@@ -463,8 +466,39 @@ const SECRET_KEY = {
 // The SecretPotion: a Potion's bottle, its medicine green
 const SECRET_POTION = { ...ITEM_ART.Potion, colors: { ...ITEM_ART.Potion.colors, h: 0xc8f0a0, i: 0x2a6a3a, j: 0x4aa060, k: 0x7ccc84 } }
 
+// A wing: a feather up to the right, its quill white from the tip at the lower left, its vane
+// colored by how far up it is, a band of colors each its stretch of the length, outlined; o the
+// outline, q the quill
+function wing(bands) {
+  const keys = 'abcdefg'.slice(0, bands.length)
+  // Along the feather from its tip (0) to its top (1), and across it
+  const fill = (x, y) => {
+    const along = (x - 1 + (14 - y)) / 24
+    const across = (x - 1 - (14 - y)) / 2
+    if (along < 0 || along > 1) return null
+    if (along < 0.2) return Math.abs(across) < 0.5 ? 'q' : null
+    const half = 3 * Math.sin((Math.PI * (along - 0.2)) / 0.8) ** 0.6
+    if (Math.abs(across) > half) return null
+    return Math.abs(across) < 0.5 ? 'q' : keys[Math.min(keys.length - 1, Math.floor(((along - 0.2) / 0.8) * keys.length))]
+  }
+  const vane = (x, y) => (fill(x, y) ?? 'q') !== 'q'
+  const rows = []
+  for (let y = 0; y < 16; y++) {
+    let row = ''
+    for (let x = 0; x < 16; x++) row += fill(x, y) ?? (vane(x, y - 1) || vane(x, y + 1) || vane(x - 1, y) || vane(x + 1, y) ? 'o' : '.')
+    rows.push(row)
+  }
+  return { rows, colors: { o: O, q: 0xffffff, ...Object.fromEntries(bands.map((color, i) => [keys[i], color])) } }
+}
+// The Silver Wing in silver shades, and the Rainbow Wing in seven colors
+const SILVER_WING = wing([0x9aa4b8, 0xb8c2d4, 0xd4dce8, 0xc4ccdc])
+const RAINBOW_WING = wing([0xe03030, 0xf08a28, 0xf2d030, 0x48b848, 0x3078e0, 0x5a48c8, 0xa848c0])
+
 const ITEM_ICONS = {
   ...ITEM_ART,
+  'GS Ball': GS_BALL,
+  'Silver Wing': SILVER_WING,
+  'Rainbow Wing': RAINBOW_WING,
   'Link Cable': LINK_CABLE,
   ...RODS,
   'Great Ball': great,

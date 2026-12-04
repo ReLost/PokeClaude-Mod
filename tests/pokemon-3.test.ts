@@ -377,7 +377,7 @@ test('/pokemon list names every mon, and the hint and status stay short', async 
   on('env.get', () => ({ value: undefined }))
   on('store.get', () => ({ value: undefined }))
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
-  expect(hint).toBe('[<mon>|default|shiny|choose|pet|feed|sleep|stats|nickname|buddy|center|revive|evolve|stop|attack|moves|catch|run|gym|gyms|rematch|tower|box|dex|research|map|photo|travel|johto|party|favorite|card|trade|release|list|new|bag|use|garden|hatch|open|gift|redeem|friend|thanks|cheer|event|birthday|quests|pick|journal|oak|lab|room|call|guess|today|name|year|trainer|look|news|backup|restore|check|settings|update|help|showall|difficulty|foes|mode|specimen|wander|needs|autogarden|autocatch|autohatch|autoopen|autofeed|autopet|emoji|size|monsize|images|motion|pane|width|sync|autoevolve|stones|bugs|events|weather|language|toasts|focus|bicycle|nuzlocke|updates]')
+  expect(hint).toBe('[<mon>|default|shiny|choose|pet|feed|sleep|stats|nickname|buddy|center|revive|evolve|stop|attack|moves|catch|run|gym|gyms|rematch|tower|box|dex|research|map|photo|back|travel|johto|party|favorite|card|trade|release|list|new|bag|use|garden|hatch|open|gift|redeem|friend|thanks|cheer|event|birthday|quests|pick|journal|oak|lab|room|call|guess|today|name|year|trainer|look|news|backup|restore|check|settings|update|help|showall|difficulty|foes|mode|capsule|specimen|wander|needs|autogarden|autocatch|autohatch|autoopen|autofeed|autopet|emoji|size|monsize|images|motion|pane|width|sync|autoevolve|stones|bugs|events|weather|language|toasts|focus|bicycle|nuzlocke|updates]')
 
   const list = await $.command.run({ command: 'pokemon', args: 'list' })
   expect(list.text).toMatch(/^\d+ mons: abra, /)

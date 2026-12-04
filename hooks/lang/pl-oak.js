@@ -19,6 +19,7 @@ const GIVERS = {
   Kurt: 'od Kurta',
   Lance: "od Lance'a",
   'the Kimono Girls': 'od Tancerek w kimonach',
+  "the Radio Tower's director": 'od dyrektora Radio Tower',
 }
 const fromWho = (who) => GIVERS[who] ?? 'od ' + who
 // A number of years, as Polish counts them, "rok" for one
@@ -264,6 +265,8 @@ export const PL_OAK = {
     'XP trenera dają tury, na które odpowiada Claude, złapania, poziomy, ewolucje oraz głaskanie i karmienie.',
 
   // What a happening means, told the first time it comes
+  'Three legendary Pokémon woke under the Burned Tower and ran off across Johto! Each roams a new place every day. Meet one, and the Legend Radar follows it from then on.':
+    'Pod Burned Tower obudziły się trzy legendarne Pokémony i rozbiegły się po Johto! Każdy codziennie wędruje gdzie indziej. Spotkaj któregoś, a Radar legend będzie go odtąd śledził.',
   "Your journey begins! While Claude works, your mon grows and wild mons turn up: catch one, and Lv. 2 opens at once. Each Trainer level opens something new, and I'll tell you of each as it comes.":
     'Twoja podróż się zaczyna! Gdy Claude pracuje, Twój mon rośnie, a dzikie mony się pojawiają: złap jednego, a Lv. 2 otworzy się od razu. Każdy poziom trenera otwiera coś nowego, a ja opowiem Ci o każdej nowości, gdy przyjdzie.',
   "It's all yours! While Claude works, your mon grows and wild mons turn up. Every feature is open already, and any mon can go on show, as a guest until you catch one.":

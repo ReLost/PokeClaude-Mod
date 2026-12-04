@@ -42,7 +42,7 @@ export function castLine() {
 }
 
 // A line out long enough at a place to fish, with no wild mon on the scene nor one on its
-// way, the mon awake and up, and the last bite long enough ago
+// way, the mon awake and up, today's and not a day in the past, and the last bite long enough ago
 export const isFishing = () =>
   S.fishFrom !== null &&
   S.tick - S.fishFrom >= FISH_TICKS &&
@@ -50,6 +50,8 @@ export const isFishing = () =>
   !S.wild &&
   !S.claimedPick &&
   !focusOn() &&
+  // No day in the past shown, read as past-art.js's inPast, which imports the routes this file's do
+  S.memoryView === null &&
   !isTuckedIn() &&
   !isAsleep() &&
   !isDown() &&

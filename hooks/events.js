@@ -222,12 +222,17 @@ export const SPECIAL_HOW = {
 // the rain, about one rain in ten, is Zapdos. The legendaries come until caught.
 const LAPRAS_SHARE = 1 / 2
 export const LEGEND_LEVEL = 50
+// Johto's legends come stronger, as Johto's League is past Kanto's: the roaming beasts, and the
+// great birds most of all
+const LEGEND_LEVELS = { raikou: 60, entei: 60, suicune: 60, lugia: 70, hooh: 70 }
+export const legendLevelOf = (mon) => LEGEND_LEVELS[mon] ?? LEGEND_LEVEL
 export const SNORLAX_LEVEL = 30
 const FOSSILS = ['omanyte', 'kabuto', 'aerodactyl']
 // Friday from 15:00 on is Lapras's time, as the games gave it out on Friday afternoons
 const LAPRAS_DAY = 5
 const LAPRAS_HOUR = 15
-export const isLaprasTime = (ms) => new Date(ms).getDay() === LAPRAS_DAY && new Date(ms).getHours() >= LAPRAS_HOUR
+export const isLaprasDay = (ms) => new Date(ms).getDay() === LAPRAS_DAY
+export const isLaprasTime = (ms) => isLaprasDay(ms) && new Date(ms).getHours() >= LAPRAS_HOUR
 
 const legend = (mon) => encounterOf(mon, LEGEND_LEVEL)
 const unmet = (dex, mon) => !isCaught(dex[mon])

@@ -205,7 +205,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
   expect(await help()).not.toContain('Debug')
   saved.debug = true
   const lines = await help()
-  expect(lines.slice(0, 26)).toEqual([
+  expect(lines.slice(0, 27)).toEqual([
     'Usage: /pokemon <option>',
     '',
     'Debug',
@@ -214,6 +214,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
     '  fault                           Pause the desktop buttons as a fault would, until the wait passes',
     '  letter                          Have your rival Blue write a letter now, into the Journal',
     "  grandparents                    Have Grandparents' Day's couple drop by now, Machoke and all",
+    '  past [day]                      Have Celebi take you back now to your first week, or to a day the time capsule kept, ready to go back at once',
     '  teamvisit [mon]                 Have a team mon drop by now, or the one named, with its gag',
     "  quiz                            Have Professor Oak ask this week's Who's that Pokémon? now",
     "  typequiz                        Have Professor Oak ask this week's type quiz now",
@@ -233,7 +234,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
     '  debug                           Turn debug off',
     '',
   ])
-  expect(lines[26]).toBe('Your mon')
+  expect(lines[27]).toBe('Your mon')
 })
 
 test('/pokemon charmander draws Charmander', async ($, on) => {

@@ -71,6 +71,8 @@ export function questsAfter(quests, event, detail = null) {
 
 export const questText = (q) => QUESTS[q.kind].text(q)
 export const allDone = (quests) => quests.list.every(finished)
+// Whether a quest not yet finished waits on a wild mon, to catch or to wear out
+export const waitsOnWild = (quests) => quests.list.some((q) => !finished(q) && ['caught', 'wornOut'].includes(QUESTS[q.kind].on))
 
 // Each quest in a line: a mark, its words, and how far along it is
 export const questLines = (quests) =>

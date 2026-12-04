@@ -6,7 +6,7 @@ import { isAlerted } from '../bubble.js'
 import { andList } from '../texts.js'
 import { callBuddy, canShowBuddy, COMBO_POWER, comboBuddy, helpers, helpingHand, isBuddyAsleep, isBuddyHome, joinCombo, startBuddyAttack, visitedBuddy } from '../buddy.js'
 import { SHELL_TOOLS, TICK_MS } from '../constants.js'
-import { isCaught, LEGENDARY, pickWild, tierOf, WILD_BUGS, wildWith } from '../dex.js'
+import { ALL_LEGENDARY, isCaught, pickWild, tierOf, WILD_BUGS, wildWith } from '../dex.js'
 import { catchCommand, foeMoves, unmaskDitto, wildName } from '../encounter.js'
 import { startLevel } from '../evolutions.js'
 import { dropFor } from '../items.js'
@@ -46,6 +46,7 @@ import { bySurface, inTerminal, termWords } from '../surface.js'
 import { itemName, t } from '../i18n.js'
 import { sawCaught } from './researching.js'
 import { shinyRoll } from '../research.js'
+import { inPast } from '../past-art.js'
 
 // How long Snorlax naps across a road before it wanders off on its own
 const ROAD_NAP_MS = 30 * 60 * 1000
@@ -142,13 +143,15 @@ export function stepWildPhase($) {
     const asleep = S.wild.asleep ? ' ' + t('It is fast asleep, blocking the way. /compact, or a Poké Flute, would wake it.') : ''
     const daily = S.wild.daily ? ' 🌟 ' + t('The mon of the day!') : ''
     // A legend comes in a flash, told as one
-    const legend = LEGENDARY.includes(S.wild.key) && !S.wild.ghost && !S.wild.runaway
+    const legend = ALL_LEGENDARY.includes(S.wild.key) && !S.wild.ghost && !S.wild.runaway
     if (legend) {
       S.wild = { ...S.wild, legendAt: S.tick }
-      legendCame($, S.wild).catch((err) => logOnce($, err))
+      // A beast fleeing at once rests no legend, none met in battle
+      if (!S.wild.flees) legendCame($, S.wild).catch((err) => logOnce($, err))
     }
     const spirit = S.wild.spirit ? spiritOf(S.wild.spirit) : null
     if (spirit) toast($, t('The ghost of {name} (Lv. {level}) blocks the way!', { name: displayName(S.wild.mon), level: S.wild.level }) + ' ' + t(spirit.about) + facing + cheer)
+    else if (legend && S.wild.flees) toast($, '⚡ ' + t('A legendary {name} (Lv. {level}) appeared! It fled at once: it roams Johto, somewhere new each day.', { name: displayName(S.wild.mon), level: S.wild.level }) + (S.wild.variant === 'shiny' ? ' ✨' : ''))
     else if (legend) toast($, '⚡ ' + t('A legendary {name} (Lv. {level}) appeared!', { name: displayName(S.wild.mon), level: S.wild.level }) + (S.wild.variant === 'shiny' ? ' ✨' : '') + facing + cheer + battleHint())
     else {
       // A plain wild mon, which the scene shows walking in, is a small toast; one of note a full one
@@ -171,6 +174,8 @@ export function stepWildPhase($) {
     // A special mon comes with its story, and counts for the year
     if (S.wild.story && !S.wild.spirit) tally($, 'specials', S.wild.mon)
     if (S.wild.runaway) metRunaway($, S.wild.mon).catch((err) => logOnce($, err))
+    // A roaming beast met for the first time is gone at once, its toast telling so
+    if (S.wild.flees) fleeWild($, true)
   } else if (result.event === 'caught') {
     caughtFoe($, S.wild).catch((err) => logOnce($, err))
   } else if (result.event === 'brokefree') {
@@ -373,7 +378,7 @@ export async function bugAfter($, tool, failed) {
     else if (SHELL_TOOLS.includes(tool) && S.wild.hp > 0) healFoe($)
     return
   }
-  if (!failed || !SHELL_TOOLS.includes(tool) || !S.bugsOn || stripTaken() || isTuckedIn() || isAsleep() || isDown() || focusOn()) return
+  if (!failed || !SHELL_TOOLS.includes(tool) || !S.bugsOn || stripTaken() || isTuckedIn() || isAsleep() || isDown() || focusOn() || inPast()) return
   const now = await $.clock.now()
   if (now - S.lastBugAt < BUG_GAP_MS || Math.random() >= BUG_ODDS) return
   const dex = await $.store.get('dex')

@@ -1,7 +1,9 @@
 // The story of the journey: your rival Blue at six stops on the way to the Indigo Plateau,
 // Team Rocket's plot from Mt. Moon to Silph Co., and Jessie, James, and Meowth now and then;
 // after the Hall of Fame, Team Rocket's return, Giovanni waiting for the new Champion; and in
-// Johto, Team Rocket back in force and the Kimono Girls' dance, met by Johto's badges.
+// Johto, Silver, the red-haired boy who ran off with one of Professor Elm's Pokémon, at five
+// stops, Team Rocket back in force up to the Radio Tower, and the Kimono Girls' dance, met by
+// Johto's badges.
 // Each stop, a beat, is met on its place's day once the badges it waits for are won and the
 // beat before it is done. Its trainers come one after another instead of wild mons, your
 // work fighting them as it does a gym's. A beat lost comes again the next day, wherever you
@@ -13,7 +15,7 @@
 import { leaderByKey, rivalFamily } from './gyms.js'
 import { isGiven } from './errands.js'
 import { ITEMS } from './items.js'
-import { departed } from './johto.js'
+import { departed, ELM_STARTER_LINES } from './johto.js'
 import { S } from './state.js'
 import { isOpen } from './trainerlevel.js'
 import { t } from './i18n.js'
@@ -25,6 +27,7 @@ export const JJ_EVERY_MS = 7 * DAY_MS
 export const JJ_ODDS = 1 / 3
 
 export const RIVAL = { title: 'Rival', leader: 'Blue', portraits: ['blue'], type: null }
+const SILVER = { title: 'Rival', leader: 'Silver', portraits: ['silver'], type: null }
 const GRUNT = { title: 'Team Rocket', leader: 'Grunt', portraits: ['grunt'], type: null, beaten: 'Urgh! Team Rocket will remember this!', wins: 'Ha! Stay out of Team Rocket\'s business, kid!' }
 const BOSS = { title: 'Team Rocket Boss', leader: 'Giovanni', portraits: ['giovanni'], type: null }
 const EXECUTIVE = { title: 'Rocket Executive', leader: 'Archer', portraits: ['grunt'], type: null }
@@ -38,6 +41,11 @@ const KIMONO = { title: 'Kimono Girl', portraits: ['kimono'], type: null }
 // johto come once you set off for it, their badges Johto's.
 export function storyBeats(starter) {
   const [first, middle, last] = rivalFamily(starter)
+  // Silver's team is the family of the one he ran off with from Elm's lab, none of his stops met
+  // before your pick, the Cyndaquil line standing in till then
+  const [stolen, grown, final] = ELM_STARTER_LINES[S.johto?.rival ?? 'cyndaquil']
+  const picked = () => Boolean(S.johto?.rival)
+  const silver = (key, at, badges, after, team, says, beaten, wins, more = {}) => ({ key, kind: 'silver', johto: true, at, badges, after, needs: picked, trainers: [{ ...SILVER, key, team, says, beaten, wins, ...more }] })
   const rival = (key, at, badges, after, team, says, beaten, wins, more = {}) => ({ key, kind: 'rival', at, badges, after, ...more, trainers: [{ ...RIVAL, key, team, says, beaten, wins }] })
   const grunts = (key, teams, says) => teams.map((team, i) => ({ ...GRUNT, key: key + '-' + (i + 1), team, says }))
   const beats = [
@@ -105,6 +113,19 @@ export function storyBeats(starter) {
         { ...BOSS, key: 'return3-boss', team: [['dugtrio', 61], ['persian', 62], ['nidoqueen', 63], ['nidoking', 63], ['rhydon', 65]], says: 'The Champion. I left Kanto to grow strong again, and I came back for you. Show me the power that broke Team Rocket.', beaten: '...I see. Then Team Rocket is finished, for good. Take this. I have no more use for it.', wins: 'Power wins, as it always has. Come back when you are worthy of your title.' },
       ],
     },
+    // Johto: Silver at five stops as in Gold and Silver, his name unknown till the first is won,
+    // his team growing up to the Johto League, the one he took from Elm's lab evolving on the way
+    silver('silver1', 'Cherrygrove City', 0, null, [[stolen, 55]],
+      "You got a Pokémon from Elm's lab? A wimp like you doesn't deserve one. Mine's better, and I'll prove it!", "Hmph. Lucky. ...The name's Silver. Remember it: I'm going to be the world's greatest trainer.", "Hmph. Just as I thought. You're a waste of a good Pokémon.",
+      { leader: '???' }),
+    silver('silver2', 'Azalea Town', 1, 'silver1', [['gastly', 56], ['zubat', 56], [grown, 58]],
+      "Team Rocket in the well? They're a bunch of cowards, and so are you. Let's see if you've gotten any stronger.", "...Tch. I only lost because my Pokémon are weak. I'll get stronger ones.", 'See? Strong Pokémon are all that matter.'),
+    silver('silver3', 'Burned Tower', 3, 'silver2', [['haunter', 60], ['zubat', 59], ['magnemite', 58], [grown, 61]],
+      "I came for the legendary Pokémon said to sleep here. Looks like they're gone... so I'll settle for beating you.", 'Grr... The legendary Pokémon would never choose a loser like me? ...Forget it.', 'Get lost. The legendary Pokémon only care about the strong.'),
+    silver('silver4', 'Goldenrod City', 7, 'silver3', [['golbat', 64], ['magnemite', 63], ['haunter', 63], ['sneasel', 64], [grown, 66]],
+      "Team Rocket's back, and they're a joke without Giovanni. I'll crush them myself... right after you.", '...Why? Why do I keep losing to you?', "That's the difference between us."),
+    silver('silver5', 'Blackthorn City', 8, 'silver4', [['sneasel', 67], ['golbat', 68], ['magneton', 67], ['haunter', 67], ['kadabra', 67], [final, 70]],
+      "I heard you're going for the Johto League. Not before I beat you. My Pokémon and I have come a long way.", "...I lost again. Maybe it isn't only about strength... Lance said I don't treat my Pokémon right. I'll think about that.", "...I won. So why doesn't it feel like I thought it would?"),
     // Johto: Team Rocket at the Slowpoke Well, the way to Bugsy, and under Mahogany Town, the way
     // to Pryce; the Kimono Girls' dance in Ecruteak City, the way to Chuck
     {
@@ -135,6 +156,18 @@ export function storyBeats(starter) {
         ...grunts('mahogany', [[['raticate', 63], ['golbat', 63]], [['koffing', 64], ['arbok', 64]]], "This shop's basement is Team Rocket's hideout! You saw nothing, kid."),
         { ...EXECUTIVE, leader: 'Petrel', key: 'mahogany-petrel', team: [['koffing', 65], ['weezing', 66]], says: "I'm Petrel, of Team Rocket's executives. Our signal drives the Lake of Rage's Magikarp wild, and nobody stops it!", beaten: "You got me. But the signal isn't mine to turn off.", wins: 'Ha! Team Rocket goes on, and so does the signal.' },
         { ...EXECUTIVE, leader: 'Ariana', key: 'mahogany-ariana', team: [['arbok', 66], ['gloom', 65], ['murkrow', 67]], says: "So you got past Petrel. I'm Ariana, and the signal stays on as long as I stand here.", beaten: "...Very well. The signal goes off, and we leave Mahogany. Team Rocket isn't finished.", wins: "Team Rocket's executives aren't so easily beaten. Run along." },
+      ],
+    },
+    // Johto: Team Rocket takes Goldenrod's Radio Tower to call Giovanni back, its four executives
+    // one floor after another, the director freed giving the Silver Wing, Lugia's
+    {
+      key: 'radio', kind: 'rocket', johto: true, at: 'Goldenrod City', badges: 7, after: 'mahogany', reward: { key: { name: 'Silver Wing', from: "the Radio Tower's director" }, from: "the Radio Tower's director" },
+      trainers: [
+        ...grunts('radio', [[['raticate', 66], ['golbat', 66]], [['muk', 67], ['koffing', 66]]], 'Team Rocket has taken the Radio Tower! Our broadcast will reach Giovanni wherever he is!'),
+        { ...EXECUTIVE, leader: 'Proton', key: 'radio-proton', team: [['golbat', 68], ['weezing', 68]], says: "You again? The kid from the well isn't ruining this. The Radio Tower is ours!", beaten: "Not again... Petrel's upstairs, and he won't go easy on you.", wins: "Ha! That's payback for the well, kid." },
+        { ...EXECUTIVE, leader: 'Petrel', key: 'radio-petrel', team: [['koffing', 68], ['koffing', 68], ['weezing', 69]], says: "Heh, did I fool you? I'm the director now... or I was, till you showed up. The broadcast goes on!", beaten: "Bah! The real director is locked in the Underground. Much good it does you: Ariana's next.", wins: "The show goes on, and you're not in it." },
+        { ...EXECUTIVE, leader: 'Ariana', key: 'radio-ariana', team: [['arbok', 69], ['vileplume', 69], ['murkrow', 70]], says: 'You stopped us in Mahogany. Not here. With this tower, our message reaches Giovanni wherever he is.', beaten: "...You're something else. Archer waits at the top, and he won't forgive this.", wins: "Team Rocket's message goes out. Run along." },
+        { ...EXECUTIVE, key: 'radio-archer', team: [['houndour', 70], ['koffing', 70], ['houndoom', 71]], says: 'I am Archer, and I lead Team Rocket while Giovanni is away. With this broadcast he will hear us and come back. You will not stop it.', beaten: '...We failed. Giovanni will not hear us. Team Rocket is... finished. I hope the Boss can forgive us.', wins: 'Giovanni will return, and Team Rocket with him.' },
       ],
     },
   ]
@@ -245,10 +278,23 @@ export const trainerByKey = (key) => (S.challenger?.key === key ? S.challenger :
 // Whether the story goes on: out of Cozy mode, once the gyms open
 export const storyOn = () => !S.cozy && isOpen('gyms')
 
-// How each side of the story is told: its icon, who it is in a line and in short, and whether
-// it is or they are
+// How each side of the story is told: its icon, who it is in a line and in short, whether it is
+// or they are, and whether it waits for you where it is rather than being seen there. Silver is
+// the red-haired boy till his name comes with his first stop won.
+const silverNamed = () => isWon(S.story, 'silver1')
 export const SIDES = {
-  rival: { icon: '⚔️', who: 'Your rival Blue', short: 'Blue', is: 'is' },
+  rival: { icon: '⚔️', who: 'Your rival Blue', short: 'Blue', is: 'is', waits: true },
+  silver: {
+    icon: '⚔️',
+    get who() {
+      return silverNamed() ? 'Your rival Silver' : 'A red-haired boy'
+    },
+    get short() {
+      return silverNamed() ? 'Silver' : 'The red-haired boy'
+    },
+    is: 'is',
+    waits: true,
+  },
   rocket: { icon: '🚀', who: 'Team Rocket', short: 'Team Rocket', is: 'are' },
   ghost: { icon: '👻', who: 'A restless ghost', short: 'The ghost', is: 'is' },
   kimono: { icon: '👘', who: 'A Kimono Girl', short: 'The Kimono Girls', is: 'is' },

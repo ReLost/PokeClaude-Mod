@@ -82,6 +82,21 @@ test('a pick at the type quiz is answered, a right one with a berry, a mon still
   expect(JSON.stringify(await view.drawn())).toContain('Correct! Against Water Pokémon, Grass is super effective.')
 })
 
+test("a type quiz asked under gen 1's chart, picked once Johto's has come, is asked anew under it, no pick judged by the old answer", { timeoutMs: 60000 }, async ($, on) => {
+  const today = dayKey(HOUR)
+  const quiz = { week: weekOf(today), turns: 6, type: 'Poison', answer: 'Bug', choices: ['Bug', 'Fire', 'Water', 'Normal'], chart: 'red-blue', asked: today }
+  const saved: Record<string, any> = { ...SAVE, johto: { departed: today, starter: 'cyndaquil' }, typeQuiz: quiz }
+  await startedWith($, on, saved, HOUR)
+  expect(await run($, 'guess bug')).toBe("Johto's type chart changed the answer, so Professor Oak asks his type quiz anew in his row.")
+  expect(saved.typeQuiz).toMatchObject({ week: quiz.week, chart: 'gold-silver', asked: today })
+  expect(saved.typeQuiz.answered).toBeUndefined()
+  expect(matchup([saved.typeQuiz.answer], [saved.typeQuiz.type])).toBeGreaterThan(1)
+  expect(saved.typeQuizShelf ?? []).toEqual([])
+  // One saved before the chart was kept is answered as it was asked
+  saved.typeQuiz = { ...quiz, chart: undefined }
+  expect(await run($, 'guess bug')).toBe('Right: against Poison Pokémon, Bug is super effective!')
+})
+
 test('a type quiz saved with broken types to pick has none to answer, and nothing breaks', { timeoutMs: 60000 }, async ($, on) => {
   const today = dayKey(HOUR)
   const saved: Record<string, any> = { ...SAVE, typeQuiz: { week: weekOf(today), turns: 6, type: 'Water', answer: 'Grass', choices: [null, 'Grass', 7, 'Rock'], asked: today } }

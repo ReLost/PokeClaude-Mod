@@ -171,6 +171,7 @@ export const PL_LAB = {
   '{answer} against {type}': '{answer} na Pokémony typu {type}',
   'Nothing here yet. Professor Oak asks once a week, from Wednesday.': 'Jeszcze nic. Profesor Oak pyta raz w tygodniu, od środy.',
   'Professor Oak has no type quiz waiting for you now.': 'Profesor Oak nie ma teraz dla Ciebie zagadki o typy.',
+  "Johto's type chart changed the answer, so Professor Oak asks his type quiz anew in his row.": 'Tabela typów z Johto zmieniła odpowiedź, więc Profesor Oak zadaje zagadkę o typy od nowa w swoim rzędzie.',
   'Pick one of the types Professor Oak gave: {types}.': 'Wybierz jeden z typów od Profesora Oaka: {types}.',
   'Type quiz! Which type is super effective against {type} Pokémon?': 'Zagadka o typy! Który typ jest super skuteczny na Pokémony typu {type}?',
   'Pick it below.': 'Wybierz go poniżej.',

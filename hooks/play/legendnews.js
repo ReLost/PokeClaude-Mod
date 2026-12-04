@@ -1,7 +1,7 @@
 // Professor Oak's word the day before the journey reaches a legendary mon's place, apart from
 // play/legends.js so the panes, which import that, don't import the guide
 
-import { journeyRegion, nextPlaceIndex, routeFor, ROUTES } from '../routes.js'
+import { journeyOf, journeyRegion, nextPlaceIndex, regionPlaces, routeFor } from '../routes.js'
 import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { awaits, noteLegendTrail, placeOf } from './legends.js'
@@ -12,12 +12,14 @@ import { t } from '../i18n.js'
 // legend named once it was seen, something legendary before
 export const LEGEND_AHEAD = 'legend-ahead:'
 export async function hintLegendAhead($, dex) {
-  if (S.cozy || !S.route || journeyRegion() !== 'kanto') return
-  const mon = ROUTES[nextPlaceIndex()]?.legend
+  const region = journeyRegion()
+  const { route } = journeyOf(region)
+  if (S.cozy || !route) return
+  const mon = regionPlaces(region)[nextPlaceIndex()]?.legend
   // Tomorrow's step counts the rest down once more: while it won't be over by then, nothing to tell
   if (!mon || !awaits(mon, dex) || S.legendRest > 1) return
   // Today's day of the journey, as a session loading before the day's first turn has it too
-  const today = routeFor(S.route, S.nowMs).day
+  const today = routeFor(route, S.nowMs, region).day
   if ((await $.store.get('legendHinted')) === today) return
   await $.store.set('legendHinted', today)
   await oakTells($, LEGEND_AHEAD + mon)

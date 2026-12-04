@@ -21,6 +21,7 @@ import { berrySpan, letGo } from '../motion.js'
 import { S } from '../state.js'
 import { isDown } from '../status.js'
 import { focusOn } from '../focus.js'
+import { inPast } from '../past-art.js'
 import { DAY_WALKS, heldBerryTop, isRide, ROD_REACH, STAYS, WALK_GAP, walkAt, walkDone, walkInTicksOf, walkKindAt, WALKS, walkWidth } from '../trainerwalk.js'
 import { bandRows, buddyWalkFits, foeName, homeX, walkFits, wildAt } from '../layout.js'
 import { idleBox } from '../sprites.js'
@@ -37,7 +38,7 @@ export const SCENE_WAIT_MS = 2 * 60 * 1000
 // No walks while focus is on, before a look is made, while the welcome is under way, or in
 // Cozy mode, whose strip is the mons' alone
 const width = () => walkWidth()
-const walksOff = () => !S.look || focusOn() || S.choosing || S.cozy
+const walksOff = () => !S.look || focusOn() || S.choosing || S.cozy || inPast()
 
 // A bite on the line under way in the mon's strip, not a buddy's row: the mon hooked, till it
 // walks off or is gone

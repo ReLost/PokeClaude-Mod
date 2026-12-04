@@ -114,8 +114,9 @@ const EVOLUTIONS = {
 
 // Gen 2's baby mons, which come only of Eggs, each its own uncommon entry. They lead into gen 1
 // families without changing them, so they're kept apart from EVOLUTIONS and out of PARENTS:
-// Pikachu stays a wild mon and a family's first form. Tyrogue becomes Hitmonlee by day and
-// Hitmonchan by night, and Togepi's family is gen 2's.
+// Pikachu stays a wild mon and a family's first form. Tyrogue becomes Hitmontop one time in three,
+// as Gold and Silver's of balanced strength, and otherwise Hitmonlee by day and Hitmonchan by
+// night, and Togepi's family is gen 2's.
 const BABY_EVOLUTIONS = {
   pichu: [{ into: 'pikachu', friendship: true }],
   cleffa: [{ into: 'clefairy', friendship: true }],
@@ -125,12 +126,15 @@ const BABY_EVOLUTIONS = {
   elekid: [{ into: 'electabuzz', level: 30 }],
   magby: [{ into: 'magmar', level: 30 }],
   tyrogue: [
+    { into: 'hitmontop', level: 20, balanced: true },
     { into: 'hitmonlee', level: 20, time: 'day' },
     { into: 'hitmonchan', level: 20, time: 'night' },
   ],
 }
 // Every baby an Egg can hold
 export const BABIES = Object.keys(BABY_EVOLUTIONS)
+// The baby a mon evolves from, or null, as Tyrogue for Hitmontop
+export const babyOf = (mon) => BABIES.find((baby) => BABY_EVOLUTIONS[baby].some((entry) => entry.into === mon)) ?? null
 
 // Gen 2's own families as Gold and Silver have them, Togepi's with the babies
 const JOHTO_FAMILIES = {
@@ -190,10 +194,20 @@ export const itemsFor = (entry) => [...(entry.trade ? ['Link Cable'] : []), ...(
 // Every mon the mon can still become, through each step of its family
 export const laterForms = (mon) => evolutionsOf(mon).flatMap((entry) => [entry.into, ...laterForms(entry.into)])
 
-// The evolution a level takes the mon to, at the time ms when one goes by the time of day,
-// or its first with no time given
-export const levelEvolutionOf = (mon, ms = null) =>
-  evolutionsOf(mon).find((entry) => entry.level && (!entry.time || ms === null || entry.time === timeOfDay(ms))) ?? null
+// Whether a mon is of balanced strength, as one Tyrogue in three is, by when its record says it
+// was met, so it stays so
+const BALANCED_ONE_IN = 3
+const isBalanced = (record) => Number.isFinite(record?.met) && record.met % BALANCED_ONE_IN === 0
+
+// The evolution a level takes the mon to, at the time ms when one goes by the time of day, and
+// by its record when one goes by its strength, or its first with no time given
+export const levelEvolutionOf = (mon, ms = null, record = null) =>
+  evolutionsOf(mon).find((entry) => entry.level && (!entry.balanced || isBalanced(record)) && (!entry.time || ms === null || entry.time === timeOfDay(ms))) ?? null
+// The ways a mon of this record can evolve: a balanced one's way alone, or the others
+export const ownWaysOf = (mon, record) => {
+  const ways = evolutionsOf(mon)
+  return ways.some((entry) => entry.balanced && isBalanced(record)) ? ways.filter((entry) => entry.balanced) : ways.filter((entry) => !entry.balanced)
+}
 
 export function timeOfDay(ms) {
   const hour = new Date(ms).getHours()

@@ -325,6 +325,23 @@ const LEADERS = {
     ],
     colors: { R: 0xd83030, W: 0xf4f4f4, h: 0x2a2a2a, s: 0xf0c8a0, K: 0x2a2a2a, B: 0x3a5aa8 },
   },
+  silver: {
+    rows: [
+      '...hhhhhh...', '.hhhhhhhhhh.', 'hhhhhhsssshh', 'hhhhskssksh.', 'hhhsssssssh.', '.hhhsssmss..', '.hh..ssss...',
+      '.hKKKRRKKK..', '.KKKKRRKKKK.', 'sKKKKKKKKKKs', 'sKKRKKKKRKKs', '..CCCCCCCC..', '..CCCCCCCC..', '..CCC..CCC..',
+      '..CC....CC..', '..CC....CC..', '..kk....kk..',
+    ],
+    colors: { h: 0xc8303c, s: 0xe7b98e, K: 0x2a2a40, R: 0xd8402a, C: 0x4a4a58 },
+  },
+  // Kurt, Azalea Town's Poké Ball maker: white hair and mustache, a dark robe over a light collar
+  kurt: {
+    rows: [
+      '...hhhhhh...', '..hhhhhhhh..', '..hssssssh..', '..hhsssshh..', '..skssssks..', '..ssssssss..', '..shhhhhhs..',
+      '...shhhhs...', '..KKKWWKKK..', '.KKKKWWKKKK.', 'sKKKKKKKKKKs', 'sKKKAAAAKKKs', '.KKKKKKKKKK.', '..KKKKKKKK..',
+      '..KKK..KKK..', '..KK....KK..', '..kk....kk..',
+    ],
+    colors: { h: 0xe8e8e8, s: 0xe2b48c, K: 0x2e3448, W: 0xd8d4c4, A: 0x8a6a3a },
+  },
   kimono: {
     rows: [
       '...hhhhhhF..', '..hhhhhhhh..', '..hssssssh..', '..skssssks..', '..ssssssss..', '...sssmss...', '....ssss....',

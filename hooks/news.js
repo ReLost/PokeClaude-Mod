@@ -6,6 +6,17 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.96.4',
+    items: [
+      "Celebi: once you are Johto's Champion, Kurt calls about the GS Ball, and at the shrine in Ilex Forest it opens. Celebi takes you back to your first week, the scene in sepia, the mons of those days drifting by as echoes, and joins you at Lv. 65 as you go back to today. After that, once a month, it takes you to a day the time capsule kept, for a few hours, till it circles you restless and 🍃 Back to today brings you home. On the capsule's day each session names its topic in a short phrase, the day after made one sentence for Celebi's memories; Settings can turn that off. A sepia photo on your room's shelf remembers it, and in Cozy mode the GS Ball opens by itself 150 days in.",
+      "Raikou, Entei, and Suicune wake once the journey works a day at the Burned Tower, and roam Johto after, each somewhere new every day, at Lv. 60. The first meeting with each flees at once; after that, the Legend Radar follows it on the map and in the Pokédex, and the Today strip tells when one is near.",
+      "Team Rocket takes Goldenrod's Radio Tower with Johto's seventh badge: beat Proton, Petrel, Ariana, and Archer in a row, and the director gives you the Silver Wing. The eighth badge brings the Rainbow Wing. With them, Lugia may come at Whirl Islands and Ho-Oh at the Bell Tower, at Lv. 70, drawn smaller on the band, and the Legend Radar tells of both.",
+      "Silver, the red-haired boy who ran off with one of Professor Elm's Pokémon, waits for you at five stops in Johto, as in Gold and Silver: Cherrygrove City, Azalea Town, the Burned Tower, Goldenrod City, and Blackthorn City, his team growing from the one he took.",
+      "The Johto tab ends with what's left to do in Kanto, in small frames: your rival's battles, the Pokédex and the places under fog, the puzzles and legends, Team Rocket, and the trades and requests. It stays after you set off, for the trips back.",
+      "Unown lives only at the Ruins of Alph, and at Lv. 20 one Tyrogue in three becomes Hitmontop, so every one of Johto's 100 can be caught. A Delibird caught in Winter before you set off for Johto is kept in the Box at once.",
+    ],
+  },
+  {
     version: '0.96.3',
     items: [
       "Johto in front of you: once you are Champion, a banner atop the Gyms tab shows the S.S. Aqua at sea, rocking as the waves roll by, a gold bar atop the pane points there till you go or close it, and Professor Oak tells you of Johto once.",

@@ -5,6 +5,7 @@ import { lostFile, RESTORED_KEY, restoredOf, restoringOf } from '../backups.js'
 import { CUSTOM_PREFIX } from '../custom.js'
 import { caughtCountOf, dexKey, hasShinyCharm, inNationalDex, isCaught, JOHTO_IN_KANTO, legendDexOf, mergedDexEntry } from '../dex.js'
 import { JOHTO_SPRITES } from '../frames-johto.js'
+import { listJohto } from '../sprites.js'
 import { placeNow } from '../routes.js'
 import { S } from '../state.js'
 import { note } from './journaling.js'
@@ -119,8 +120,9 @@ export async function fileLostHere($, mark) {
 
 // What the Pokédex as saved gives the session: the species caught (a count given, as one that
 // only grows across the sessions), the legends met, the shiny marks, and the kinds caught, the
-// same list kept while they're the same
+// same list kept while they're the same; gen 2's caught listed, as Winter's Delibird before Johto
 export function applyDex(dex, caught = caughtCountOf(dex)) {
+  if (dex && typeof dex === 'object') listJohto(Object.keys(dex).filter((key) => isCaught(dex[key])))
   S.caughtCount = caught
   S.legendDex = legendDexOf(dex)
   S.dexShiny = shinyMarksOf(dex)

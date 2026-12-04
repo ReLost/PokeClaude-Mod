@@ -7,7 +7,7 @@
 import { dexKey } from './dex.js'
 import { JOHTO_GYMS, JOHTO_LEAGUE, RED } from './gyms-johto.js'
 import { S } from './state.js'
-import { matchup, MON_TYPES, TYPES } from './types.js'
+import { matchup, MON_TYPES, typesNow } from './types.js'
 import { t } from './i18n.js'
 
 export const GYMS = [
@@ -151,7 +151,7 @@ export const matchupWords = (times) => (times === 0 ? t("It doesn't affect") : t
 const STRONG = 1.5
 const WEAK = 0.6
 export function typeAdvice(gym) {
-  const scored = TYPES.map((type) => ({ type, score: gym.team.reduce((sum, [mon]) => sum + matchup([type], MON_TYPES[mon]), 0) / gym.team.length }))
+  const scored = typesNow().map((type) => ({ type, score: gym.team.reduce((sum, [mon]) => sum + matchup([type], MON_TYPES[mon]), 0) / gym.team.length }))
   return {
     strong: scored.filter((t) => t.score >= STRONG).sort((a, b) => b.score - a.score).slice(0, 3).map((t) => t.type),
     weak: scored.filter((t) => t.score <= WEAK).sort((a, b) => a.score - b.score).slice(0, 3).map((t) => t.type),

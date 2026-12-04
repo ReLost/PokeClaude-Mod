@@ -18,6 +18,7 @@ import { bandBusyLine, buttonIsNew, buttonName, clientsBusyLine, BAND_BUTTON, ba
 import { bandLeft, cardRoom } from './bandfit.js'
 import { bagNow } from './bag.js'
 import { drawErrandRow, errandRows, sizeOak } from './errandpane.js'
+import { drawMemoryRow } from './memoryrow.js'
 import { focusLeft, focusOn } from '../focus.js'
 import { drawTodayStrip, foldClearance, todayRows } from './today.js'
 import { johtoBar, johtoBarRows, johtoBarShown } from './johtobar.js'
@@ -325,6 +326,8 @@ export function registerScreen(on) {
     // And someone of an errand, with something to say or to pick, last, or while Professor Oak
     // has news, he and they right under the scene, where the band's 💬 leads
     const errand = desktop ? drawErrandRow(elements) : []
+    // A day in the past's own row, right under the scene it shows in
+    const memory = desktop ? drawMemoryRow(elements) : []
     const oakFirst = desktop && (oakNow() !== null || callShown())
     const docked = e.props.placement === 'dock'
     return drawTimed(PANE_ID, drawStarted, Box({
@@ -332,7 +335,7 @@ export function registerScreen(on) {
       justifyContent: 'flex-start',
       position: 'relative',
       height: docked ? e.props.scroll.bodyRows : undefined,
-      children: [...busy, ...top, ...johto, ...today, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...(oakFirst ? errand : []), ...buddies, ...egg, ...present, ...gym.row, ...gym.section, ...(oakFirst ? [] : errand), ...focus, ...fold],
+      children: [...busy, ...top, ...johto, ...today, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...memory, ...(oakFirst ? errand : []), ...buddies, ...egg, ...present, ...gym.row, ...gym.section, ...(oakFirst ? [] : errand), ...focus, ...fold],
     }))
   })
 }

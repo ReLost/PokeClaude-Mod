@@ -13,6 +13,7 @@ export const daysIntoJourney = (ms, journeyStart) => (Number.isFinite(journeySta
 // Professor Elm's three, and the one your rival takes from his lab, the one strong against yours
 export const ELM_STARTERS = ['chikorita', 'cyndaquil', 'totodile']
 export const RIVAL_TAKES = { chikorita: 'cyndaquil', cyndaquil: 'totodile', totodile: 'chikorita' }
+export const ELM_STARTER_LINES = { chikorita: ['chikorita', 'bayleef', 'meganium'], cyndaquil: ['cyndaquil', 'quilava', 'typhlosion'], totodile: ['totodile', 'croconaw', 'feraligatr'] }
 // Professor Oak's news of Elm's call, as his queue keeps it
 export const ELM_NEWS = 'elm:starter'
 // And his word of Johto waiting, once you are Champion

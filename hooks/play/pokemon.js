@@ -69,6 +69,8 @@ import { openCommand, presentCommand } from './presents.js'
 import { faultCommand } from './buttons.js'
 import { letterCommand } from './letters.js'
 import { grandparentsCommand } from './grandparents.js'
+import { backCommand, pastCommand } from './celebi.js'
+import { capsuleCommand } from './capsule.js'
 import { teamVisitCommand } from './teamvisits.js'
 import { answerQuiz, quizCommand } from './quiz.js'
 import { answerTypeQuiz, namesType, typeQuizCommand } from './typequiz.js'
@@ -255,6 +257,8 @@ async function answerCommand($, e) {
     return reply
   } else if (asked === 'grandparents' && (reply = await grandparentsCommand($))) {
     return reply
+  } else if ((asked === 'past' || asked.startsWith('past ')) && (reply = await pastCommand($, asked.slice('past'.length).trim()))) {
+    return reply
   } else if ((asked === 'teamvisit' || asked.startsWith('teamvisit ')) && (reply = await teamVisitCommand($, asked.slice('teamvisit'.length)))) {
     return reply
   } else if (asked === 'quiz' && (reply = await quizCommand($))) {
@@ -426,6 +430,10 @@ async function answerCommand($, e) {
     return mapCommand($)
   } else if (asked === 'photo') {
     return photoCommand($)
+  } else if (asked === 'back') {
+    return backCommand($)
+  } else if (asked === 'capsule') {
+    return capsuleCommand($)
   } else if (asked === 'call' || asked.startsWith('call ')) {
     return callCommand($, asked.slice('call'.length).trim())
   } else if (asked === 'travel' || asked.startsWith('travel ')) {
@@ -516,16 +524,17 @@ async function answerCommand($, e) {
     const on = isAuto(name)
     const [onSaid, offSaid, offTerm] = AUTO_SAID[name]
     return { text: t(on && S.cozy && COZY_AUTO_ON[name] ? COZY_AUTO_ON[name] : on ? onSaid : bySurface(offSaid, offTerm ?? offSaid)) }
-  } else if (asked === 'gym') {
-    return startGym($)
+  } else if (asked === 'gym' || asked === 'gym kanto' || asked === 'gym johto') {
+    return startGym($, asked.split(' ')[1] ?? null)
   } else if (asked === 'rematch' || asked.startsWith('rematch ')) {
     return rematchCommand($, asked.slice('rematch'.length).trim())
   } else if (asked === 'tower' || asked.startsWith('tower ')) {
     return towerCommand($, asked.slice('tower'.length).trim())
   } else if (asked === 'gyms' || asked === 'gyms johto' || asked === 'gyms kanto') {
     const region = asked.slice('gyms'.length).trim()
-    if (region && !departed()) return { text: t("Johto's gyms wait across the sea: /pokemon gyms shows Kanto's.") }
-    if (region) viewGyms(region)
+    // Before you set off, Kanto's are the only ones to show
+    if (region === 'johto' && !departed()) return { text: t("Johto's gyms wait across the sea: /pokemon gyms shows Kanto's.") }
+    if (region && departed()) viewGyms(region)
     if (S.bandSurface === 'desktop') await openGymsPane($, true)
     await loadGyms($)
     await loadLeague($)

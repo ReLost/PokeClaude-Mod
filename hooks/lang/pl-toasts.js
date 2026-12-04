@@ -38,6 +38,7 @@ export const PL_TOASTS = {
   'The ghost of {name} (Lv. {level}) blocks the way!': 'Duch {name} (Lv. {level}) zagradza drogę!',
   'A {wild} (Lv. {level}) appeared!': 'Pojawił się {wild} (Lv. {level})!',
   'A legendary {name} (Lv. {level}) appeared!': 'Pojawił się legendarny {name} (Lv. {level})!',
+  'A legendary {name} (Lv. {level}) appeared! It fled at once: it roams Johto, somewhere new each day.': 'Pojawił się legendarny {name} (Lv. {level})! Od razu uciekł: wędruje po Johto, każdego dnia gdzie indziej.',
   'Your work wears wild mons down. Once one is worn out, Catch it with a ball, or auto catch throws one for you.':
     'Twoja praca osłabia dzikie mony. Gdy któryś jest osłabiony, złap go przyciskiem „Złap” albo automatyczne łapanie rzuci Pokéball za Ciebie.',
   'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball, or Auto catch in Settings throws one for you.':
@@ -789,6 +790,7 @@ export const PL_TOASTS = {
   'Johto, a place for each day of work:': 'Johto, jedno miejsce na każdy dzień pracy:',
   '⛵ Johto waits! /pokemon johto go sets off on the S.S. Aqua.': '⛵ Johto czeka! /pokemon johto go i wyruszasz na S.S. Aqua.',
   '{place} in Kanto': '{place} w Kanto',
+  '{place} in Johto': '{place} w Johto',
   'The journey to Johto': 'Podróż do Johto',
   '⛵ Johto waits! Your S.S. Aqua Ticket takes you there: /pokemon johto go sets off, and the ship sails with the next day.': '⛵ Johto czeka! Twój S.S. Aqua Ticket Cię tam zabierze: /pokemon johto go i wyruszasz, a statek odpływa następnego dnia.',
   "You've set off for Johto: /pokemon map lists its places, and /pokemon travel takes you back to Kanto for a day or for good.": by(
@@ -834,6 +836,9 @@ export const PL_TOASTS = {
   "Became Johto's Champion: {team} entered the Hall of Fame": by('Zostałeś Mistrzem Johto: {team} w Hall of Fame', 'Zostałaś Mistrzynią Johto: {team} w Hall of Fame'),
   "You are Johto's Champion! Your team entered its Hall of Fame. Mt. Silver now lies on your route, and someone waits at its top.": by('Jesteś Mistrzem Johto! Twoja drużyna weszła do jego Hall of Fame. Mt. Silver leży teraz na Twojej trasie, a na jego szczycie ktoś czeka.', 'Jesteś Mistrzynią Johto! Twoja drużyna weszła do jego Hall of Fame. Mt. Silver leży teraz na Twojej trasie, a na jego szczycie ktoś czeka.'),
   "The journey comes here once you are Johto's Champion.": by('Podróż dotrze tu, gdy zostaniesz Mistrzem Johto.', 'Podróż dotrze tu, gdy zostaniesz Mistrzynią Johto.'),
+  "{place} isn't on your map yet: the journey comes there once you are Johto's Champion.": by('Miejsca {place} nie ma jeszcze na Twojej mapie: podróż dotrze tam, gdy zostaniesz Mistrzem Johto.', 'Miejsca {place} nie ma jeszcze na Twojej mapie: podróż dotrze tam, gdy zostaniesz Mistrzynią Johto.'),
+  "once you are Johto's Champion": by('gdy zostaniesz Mistrzem Johto', 'gdy zostaniesz Mistrzynią Johto'),
+  '⛵ The S.S. Aqua sails for Johto with the next day: your journey goes on at New Bark Town.': '⛵ S.S. Aqua odpływa do Johto następnego dnia: Twoja podróż ruszy dalej w New Bark Town.',
   'You climb to the top of Mt. Silver. Red stands there, silent. {name} steps up.': 'Wspinasz się na szczyt Mt. Silver. Stoi tam Red, w milczeniu. {name} wychodzi naprzód.',
   'You beat Red again, but he was beaten today already, in another session.': 'Znów pokonujesz Reda, ale dziś już przegrał, w innej sesji.',
   'You beat Red at the top of Mt. Silver! He nods, once, and says nothing.': 'Pokonujesz Reda na szczycie Mt. Silver! Kiwa głową, raz, i nic nie mówi.',

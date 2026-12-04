@@ -75,4 +75,7 @@ export const PL_HELP = {
   "The day at a glance: today's place, the quests, your streak, the errands and the story under way, and your next Trainer level": "Dzień w skrócie: dzisiejsze miejsce, zadania, Twoja passa, trwające zlecenia i fabuła oraz Twój następny poziom trenera",
   "Once you've set off for Johto, takes the journey back to the other region for good, from a place you've worked a day at there": "Po wyprawie do Johto przenosi podróż na stałe do drugiego regionu, do miejsca, gdzie masz już za sobą dzień pracy",
   "Once Champion, go sets off for Johto on the S.S. Aqua; there, picks Professor Elm's starter; intro tells what Johto brings, and on the desktop opens its tab": "Dla Mistrza: go wyrusza do Johto na S.S. Aqua; tam wybiera startera od Profesora Elma; intro opowiada, co przynosi Johto, a na pulpicie otwiera jego zakładkę",
+  'From a day in the past, go back to today with Celebi once it offers': 'Z dnia z przeszłości wróć z Celebi do dziś, gdy to zaproponuje',
+  "Once a month, on a day of work picked by chance, each session names its topic in a short phrase, asked of its own conversation, and the day after one small completion makes them one sentence for Celebi's memories, the phrases let go; off, the day is kept without it":
+    'Raz w miesiącu, w losowo wybrany dzień pracy, każda sesja nazywa swój temat krótką frazą, o którą pyta własną rozmowę, a następnego dnia jedno małe zapytanie składa je w jedno zdanie do wspomnień Celebi, a frazy przepadają; wyłączone, dzień jest zapisywany bez zdania',
 }

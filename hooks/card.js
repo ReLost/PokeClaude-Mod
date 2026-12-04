@@ -222,7 +222,7 @@ function madeStats(save) {
 const storyWon = (story, kind) => STORY_BEATS.filter((beat) => beat.kind === kind && isWon(story, beat.key)).length
 
 // The store keys the trainer XP is counted from
-export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'league', 'story', 'wildCaught', 'trainerLevel', 'research', 'mode']
+export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'johtoGyms', 'league', 'johtoLeague', 'story', 'wildCaught', 'trainerLevel', 'research', 'mode']
 
 // The store keys the Card tab shows, its records, its Trainer level, and its look
 export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...SECTION_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLook', 'trainerLevel', 'favorite', 'cardTheme', 'streak', 'cardSeen', 'cardTapped', 'research', 'johto', 'johtoGyms', 'johtoLeague', 'red'])]
@@ -231,9 +231,10 @@ const TALLY_KEYS = ['day', 'month', 'year', 'lastYear', 'archive', 'turnsTotal',
 export const CARD_WATCH_KEYS = CARD_KEYS.filter((key) => !TALLY_KEYS.includes(key))
 
 // An answered turn 1, a catch 5, a level a mon grew 2, an evolved mon or an Egg hatched 10,
-// a gym badge 20, a beat of the story won 10, becoming Champion 50, once, every 5 pets and feeds
-// 1, so care counts without clicks running it up, and each tier of the research reached 1, once
-// the research is open, but in Cozy mode, which sets it aside till another mode comes back to it
+// a gym badge 20, Kanto's and Johto's, a beat of the story won 10, becoming Champion 50, once a
+// region, every 5 pets and feeds 1, so care counts without clicks running it up, and each tier of
+// the research reached 1, once the research is open, but in Cozy mode, which sets it aside till
+// another mode comes back to it
 const BADGE_XP = 20
 const STORY_XP = 10
 const CHAMPION_XP = 50
@@ -242,9 +243,9 @@ export function trainerXp(save) {
   const catches = catchesOf(save.dex)
   const levels = s.box.reduce((sum, m) => sum + Math.max(0, m.level - Math.max(startLevel(m.name), m.joined ?? 0)), 0)
   const evolved = s.box.filter((m) => preEvolutionOf(dexKey(m.name)) !== null).length
-  const badges = Object.keys(gymsOf(save.gyms)).length
-  const champion = leagueStateOf(save.league).fame.length > 0 ? CHAMPION_XP : 0
-  const beats = s.rivalWins + storyWon(storyOf(save.story), 'rocket') + storyWon(storyOf(save.story), 'kimono')
+  const badges = Object.keys(gymsOf(save.gyms)).length + Object.keys(gymsOf(save.johtoGyms, 'johto')).length
+  const champion = [save.league, save.johtoLeague].filter((league) => leagueStateOf(league).fame.length > 0).length * CHAMPION_XP
+  const beats = s.rivalWins + ['rocket', 'kimono', 'silver'].reduce((sum, kind) => sum + storyWon(storyOf(save.story), kind), 0)
   const research = modeOf(save.mode) === 'cozy' || !(Number(save.trainerLevel) >= opensAt('research')) ? 0 : researchXp(researchFrom(save.research))
   return (Number(save.turnsTotal) || 0) + 5 * catches + 2 * levels + 10 * (evolved + s.hatched) + BADGE_XP * badges + STORY_XP * beats + champion + Math.floor((s.pets + s.feeds) / 5) + research
 }

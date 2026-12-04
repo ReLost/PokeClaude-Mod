@@ -169,6 +169,7 @@ export const PL_REPLIES = {
   '{into} by trade': '{into} przez wymianę',
   '{into} by trade holding {anItem}': '{into} przez wymianę z {item}',
   '{into} at Lv. {level}': '{into} na Lv. {level}',
+  ', one in three': ', raz na trzy',
   'Fully evolved': 'W pełni wyewoluowany',
   "Holds an Everstone, so it won't evolve": 'Trzyma Everstone, więc nie ewoluuje',
   'Can become {list}': 'Może stać się: {list}',

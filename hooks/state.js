@@ -545,6 +545,15 @@ export const S = {
   johtoLeague: { next: 0, run: [], fame: [] },
   red: { wins: 0, first: null, day: null },
   gymsView: null,
+  // Celebi's story as play/celebi.js keeps it under celebi, and the day in the past open now as it
+  // shows, or null; the turns this session had on the time capsule's day, { day, n }, and the
+  // phrase it named its topic in, { day, session, text }, or null; and whether each session of
+  // that day names its topic for the day's sentence, as the capsule setting has it
+  celebi: { kurtAt: null, ballAt: null, metAt: null, joinedAt: null, memory: null, visits: [] },
+  memoryView: null,
+  capsuleTurns: null,
+  capsulePhrase: null,
+  capsuleOn: true,
   // The gold bar atop the pane calling you to Johto closed with its ✕, as play/johtobar.js keeps it
   johtoBarClosed: false,
   // The story's beats, your rival's starter set against yours, and the story as last read or

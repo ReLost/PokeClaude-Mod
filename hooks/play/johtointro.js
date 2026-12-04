@@ -1,10 +1,11 @@
 // The Johto tab: what Johto brings in small frames, general rather than detailed: its mons to
 // catch, the Dark and Steel types, what Gold and Silver change in the type chart, the Kanto mons
-// that evolve further, and the region, its places, leaders, and map. The banner atop the Gyms
-// tab opens it to set off, its last frame asking if you're sure, so setting off is decided here;
-// once you've set off, a button beside the Gyms tab's regions opens it, and /pokemon johto intro
-// anywhere. It opens by itself once: as you set off, or in Cozy mode as gen 2 comes, where the
-// region's frame and the asking are left out, as Cozy mode has no journey.
+// that evolve further, the region, its places, leaders, and map, and what's left to do in Kanto.
+// The banner atop the Gyms tab opens it to set off, its last frame asking if you're sure, so
+// setting off is decided here; once you've set off, a button beside the Gyms tab's regions opens
+// it, and /pokemon johto intro anywhere. It opens by itself once: as you set off, or in Cozy mode
+// as gen 2 comes, where the region's frame, Kanto's, and the asking are left out, as Cozy mode has
+// no journey.
 
 import { AQUA_SIZE, aquaBannerSvg } from '../aqua-art.js'
 import { DESKTOP_CELL_PX, TICK_MS } from '../constants.js'
@@ -24,6 +25,7 @@ import { S } from '../state.js'
 import { ALL_TYPES, GOLD_SILVER_CHANGES, matchup, TYPES } from '../types.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, STRIPE } from './buttons.js'
 import { canDepart } from './departing.js'
+import { kantoLeftSections } from './kantoleft.js'
 import { rosterIn } from './league.js'
 import { openJohtoPane } from './panes.js'
 import { claimOnce } from './saving.js'
@@ -100,8 +102,14 @@ function tableText({ head, rows }) {
   return [head, ...rows].map((row) => row.map((cell, i) => cell + ' '.repeat(widths[i] - cellsOf(cell))).join('  ').trimEnd())
 }
 
-// Each frame's title, its words, and a table under them, as the tab and /pokemon johto intro say
-// them
+// What's left to do in Kanto, in sections, or that Kanto is all done
+function kantoFrame(dex) {
+  const sections = kantoLeftSections(dex)
+  return { key: 'kanto', title: t('📋 Left to do in Kanto'), lines: sections.length > 0 ? [] : [t('✔ Nothing left: Kanto is all done!')], sections, border: 'double' }
+}
+
+// Each frame's title, its words, a table under them, and sections, as the tab and /pokemon johto
+// intro say them
 function introFrames(dex) {
   const caught = JOHTO_DEX.filter((key) => isCaught(dex[key])).length
   const vars = { n: JOHTO_DEX.length, caught }
@@ -137,15 +145,22 @@ function introFrames(dex) {
         t('Then the Johto League: {four}, and Champion {champion}.', { four: andList(roster.slice(0, -1).map((m) => m.leader)), champion: roster.at(-1).leader }),
       ],
     },
+    kantoFrame(dex),
   ]
 }
 
 const SHUT_WORDS = () => (S.cozy ? t("Johto's Pokémon come to Kanto later in your journey.") : t('The S.S. Aqua takes a Champion to Johto: enter the Hall of Fame first.'))
 
+// A frame as text, its words indented under its title, each section's further under its own
+function frameText(frame, indent) {
+  const lines = [...frame.lines, ...(frame.table ? tableText(frame.table) : [])].map((line) => indent + line)
+  return [frame.title, ...lines, ...(frame.sections ?? []).flatMap((section) => frameText(section, indent).map((line) => indent + line))]
+}
+
 // The tab as text, for a terminal and /pokemon johto intro
 export function johtoIntroText(dex) {
   if (!johtoIntroOpen()) return SHUT_WORDS()
-  const frames = introFrames(dex).map((frame) => [frame.title, ...[...frame.lines, ...(frame.table ? tableText(frame.table) : [])].map((line) => '  ' + line)].join('\n'))
+  const frames = introFrames(dex).map((frame) => frameText(frame, '  ').join('\n'))
   const go = canDepart() ? ['⛵ ' + t('/pokemon johto go sets off, and the ship sails with the next day.')] : []
   return [t('Johto'), ...frames, ...go].join('\n')
 }
@@ -166,14 +181,14 @@ function tableBox({ Box, Text }, { head, rows }, width) {
 }
 
 // One frame: its title in bold over its words and its table, and on the desktop what it draws
-// besides
+// besides, in a round border or the one it asks for
 function frameBox(elements, frame, width, extra = []) {
   const { Box, Text } = elements
   const table = frame.table ? [tableBox(elements, frame.table, width - FRAME_EDGES)] : []
   return Box({
     flexDirection: 'column',
     width,
-    borderStyle: 'round',
+    borderStyle: frame.border ?? 'round',
     borderColor: FRAME_GREY,
     paddingX: 1,
     children: [Text({ bold: true, children: [frame.title] }), ...frame.lines.map((line) => Text({ children: [line] })), ...table, ...extra],
@@ -206,18 +221,27 @@ export function johtoIntroScreen(elements, dex, columns) {
       }),
     ],
   })
-  // Johto's map under fog, as the Map tab has a place till you've worked there
+  // Johto's map under fog, as the Map tab has a place till you've worked there, centred in its frame
   const [fullWidth, fullHeight] = mapSize('johto')
   const mapWidth = Math.min(fullWidth, (columns - FRAME_EDGES) * DESKTOP_CELL_PX)
   const extras = {
     mons: [starters],
-    region: [Svg({ source: mapSvg(dex, { region: 'johto', known: () => false }), alt: t('Map of Johto'), width: mapWidth, height: Math.round((mapWidth * fullHeight) / fullWidth) })],
+    region: [Box({ justifyContent: 'center', children: [Svg({ source: mapSvg(dex, { region: 'johto', known: () => false }), alt: t('Map of Johto'), width: mapWidth, height: Math.round((mapWidth * fullHeight) / fullWidth) })] })],
   }
-  // The region's frame, its map in it, across the tab; the rest two to a row where they fit
-  const small = frames.filter((frame) => frame.key !== 'region').map((frame) => frameBox(elements, frame, half, extras[frame.key]))
-  const rows = []
-  for (let i = 0; i < small.length; i += paired ? 2 : 1) rows.push(Box({ flexDirection: 'row', gap: 1, children: small.slice(i, i + (paired ? 2 : 1)) }))
+  // The frames two to a row where they fit, the region's, its map in it, across the tab under them,
+  // and what's left in Kanto last, in a double frame round its title and its sections' frames, two
+  // to a row too, or saying Kanto is done
+  const inRows = (boxes) => {
+    const rows = []
+    for (let i = 0; i < boxes.length; i += paired ? 2 : 1) rows.push(Box({ flexDirection: 'row', gap: 1, children: boxes.slice(i, i + (paired ? 2 : 1)) }))
+    return rows
+  }
+  const rows = inRows(frames.filter((frame) => !['region', 'kanto'].includes(frame.key)).map((frame) => frameBox(elements, frame, half, extras[frame.key])))
   const region = frames.filter((frame) => frame.key === 'region').map((frame) => frameBox(elements, frame, columns, extras.region))
+  const inner = paired ? Math.floor((columns - FRAME_EDGES - 1) / 2) : columns - FRAME_EDGES
+  const kanto = frames
+    .filter((frame) => frame.key === 'kanto')
+    .map((frame) => frameBox(elements, frame, columns, frame.sections.length > 0 ? [Box({ flexDirection: 'column', gap: 1, marginTop: 1, children: inRows(frame.sections.map((section) => frameBox(elements, section, inner))) })] : []))
   const title = S.cozy ? t('🌿 Johto comes to Kanto') : t('⛵ Johto')
   const lead = S.cozy ? t("The Pokémon of Johto turn up in Kanto now, and Johto's ways with types come with them.") : t("Johto lies west of Kanto, and Professor Elm waits in New Bark Town. Here's what it brings.")
   return Box({
@@ -229,6 +253,7 @@ export function johtoIntroScreen(elements, dex, columns) {
       Text({ children: [lead] }),
       ...rows,
       ...region,
+      ...kanto,
       ...(canDepart() ? [settingOff(elements)] : []),
     ],
   })

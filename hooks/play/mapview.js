@@ -33,7 +33,7 @@ export function regionMap(dex) {
     waiting: kanto ? someoneAt : () => false,
     picked: clickedHere() ?? (here ? visitIndex() : -1),
     known: (i) => reachable(region, i),
-    legends: kanto ? radarMarks(dex) : () => null,
+    legends: radarMarks(dex, region),
     exit: departed(),
   })
 }

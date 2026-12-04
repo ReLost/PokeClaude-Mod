@@ -50,15 +50,16 @@ export const dexKey = (mon) => BASE_FORM[mon] ?? mon
 export const dexNumber = (mon) => NATIONAL_DEX.indexOf(dexKey(mon)) + 1
 
 export const LEGENDARY = ['articuno', 'zapdos', 'moltres', 'mewtwo', 'mew']
-// Gen 2's legends, kept apart from Kanto's, whose places and radar they don't share
-const JOHTO_LEGENDARY = ['raikou', 'entei', 'suicune', 'lugia', 'hooh', 'celebi']
+// Gen 2's legends, kept apart from Kanto's in the trophies, the Legend Radar telling of both
+export const JOHTO_LEGENDARY = ['raikou', 'entei', 'suicune', 'lugia', 'hooh', 'celebi']
+export const ALL_LEGENDARY = [...LEGENDARY, ...JOHTO_LEGENDARY]
 // The three legendary birds: the first round of Kanto, till every place is worked a day at, lets
 // two of them be caught, the third coming once it's done
 export const BIRDS = ['articuno', 'zapdos', 'moltres']
 const FIRST_ROUND_BIRDS = 2
 export const birdHeldBack = (mon, dex, firstRound) => firstRound && BIRDS.includes(mon) && !isCaught(dex?.[mon]) && BIRDS.filter((key) => isCaught(dex?.[key])).length >= FIRST_ROUND_BIRDS
-// The legends met, seen or caught, and caught, as the dex has them
-export const legendDexOf = (dex) => ({ seen: LEGENDARY.filter((key) => dex?.[key] && typeof dex[key] === 'object'), caught: LEGENDARY.filter((key) => isCaught(dex?.[key])) })
+// The legends met, seen or caught, and caught, as the dex has them, Kanto's and Johto's
+export const legendDexOf = (dex) => ({ seen: ALL_LEGENDARY.filter((key) => dex?.[key] && typeof dex[key] === 'object'), caught: ALL_LEGENDARY.filter((key) => isCaught(dex?.[key])) })
 
 // Rare mons and everything they evolve into
 const RARE = [
@@ -92,7 +93,7 @@ const FEMALE_FORM = Object.fromEntries(Object.entries(BASE_FORM).map(([female, b
 // rarer. A mon with no family is uncommon, and so is a gen 2 baby, which comes of an Egg.
 export function tierOf(mon) {
   const key = dexKey(mon)
-  if (LEGENDARY.includes(key) || JOHTO_LEGENDARY.includes(key)) return 'legendary'
+  if (ALL_LEGENDARY.includes(key)) return 'legendary'
   if (BABIES.includes(key)) return 'uncommon'
   let base = key
   let stage = 0
@@ -134,10 +135,13 @@ export const BUGS = DEX.filter((key) => MON_TYPES[key].includes('Bug'))
 export const SPECIAL = [...LEGENDARY, 'snorlax', 'porygon', 'abra', 'dratini', 'omanyte', 'kabuto', 'aerodactyl', 'lapras', 'gyarados', 'ditto']
 const GIVEN_ONLY = ['hitmonlee', 'hitmonchan', 'jynx', 'mrmime', 'lickitung']
 export const WILD = DEX.filter((key) => !SPECIAL.includes(key) && !GIVEN_ONLY.includes(key) && (preEvolutionOf(key) === null || kantoEvolutionsOf(key).length > 0))
+// Gen 2's mons met only at their own place, not anywhere by chance: Unown at the Ruins of Alph, and
+// in Cozy mode, which sets the routes aside, with the rest
+export const PLACE_ONLY = ['unown']
 // Gen 2's mons met in the wild, alike: its legends, Professor Elm's starters and their families,
-// Unown of the Ruins of Alph, and Hitmontop left out, with what Kanto's mons evolve into and the
-// babies, an Egg's
-const JOHTO_SPECIAL = [...JOHTO_LEGENDARY, 'chikorita', 'bayleef', 'cyndaquil', 'quilava', 'totodile', 'croconaw', 'unown', 'hitmontop']
+// those met only at their place, and Hitmontop, a Tyrogue's, left out, with what Kanto's mons
+// evolve into and the babies, an Egg's
+const JOHTO_SPECIAL = [...JOHTO_LEGENDARY, 'chikorita', 'bayleef', 'cyndaquil', 'quilava', 'totodile', 'croconaw', ...PLACE_ONLY, 'hitmontop']
 export const JOHTO_WILD = JOHTO_DEX.filter((key) => !JOHTO_SPECIAL.includes(key) && !JOHTO_IN_KANTO.has(key) && (preEvolutionOf(key) === null || evolutionsOf(key).length > 0))
 
 // The last forms of the lines, as Raticate or Pidgeot, come in the wild once the whole map has

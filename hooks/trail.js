@@ -1,5 +1,5 @@
 import { INKS, stamp } from './art.js'
-import { dexKey, LEGENDARY } from './dex.js'
+import { ALL_LEGENDARY, dexKey } from './dex.js'
 import { BABIES, evolutionsOf, preEvolutionOf } from './evolutions.js'
 import { SPRITES } from './frames.js'
 import { levelOf } from './records.js'
@@ -21,7 +21,7 @@ export const stagesUnder = (key) => (formBefore(key) ? 1 + stagesUnder(formBefor
 export const firstForm = (key) => (formBefore(key) ? firstForm(formBefore(key)) : key)
 export function isMighty(name) {
   const key = dexKey(name)
-  return LEGENDARY.includes(key) || (stagesUnder(key) >= 2 && Boolean(S.stats[name]) && levelOf(name) >= MIGHTY_LEVEL)
+  return ALL_LEGENDARY.includes(key) || (stagesUnder(key) >= 2 && Boolean(S.stats[name]) && levelOf(name) >= MIGHTY_LEVEL)
 }
 
 // Each type's specks: their color, then the dimmer one they fade to, and how they go: rising like

@@ -68,7 +68,7 @@ const fogPuff = (x, y) =>
 const UNKNOWN_NAME = '???'
 // A legend living at a place, as the Legend Radar marks it: a small diamond at the dot's upper
 // left, grey while not met, in the legend's own color once seen, with a white tick once caught
-export const LEGEND_COLORS = { zapdos: '#f2c230', articuno: '#6ec6ff', moltres: '#ff7a2f', mewtwo: '#b48ae0', mew: '#ff9ad5' }
+export const LEGEND_COLORS = { zapdos: '#f2c230', articuno: '#6ec6ff', moltres: '#ff7a2f', mewtwo: '#b48ae0', mew: '#ff9ad5', lugia: '#a8c0f0', hooh: '#f0a030', raikou: '#f8d848', entei: '#c8603a', suicune: '#48c0d8', celebi: '#7fd36b' }
 const UNSEEN = '#9a9ab0'
 const legendMark = (x, y, color, caught = false) =>
   `<path d="M${x - 3.6} ${y - 5.2}l1.5 1.5l-1.5 1.5l-1.5 -1.5z" fill="${color}"/>` +

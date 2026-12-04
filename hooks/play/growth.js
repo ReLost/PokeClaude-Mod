@@ -388,11 +388,12 @@ export function monGrew($, was) {
 }
 
 // A buddy that grew past was toasts its new level, quietly. A buddy never evolves, so one that
-// reached its evolution's level says in full it evolves once it's the mon on show.
+// reached its evolution's level says in full it evolves once it's the mon on show; one owed a
+// trade's evolution, its item held, waits for that one.
 export function buddyGrew($, name, was) {
   const level = levelOf(name)
   if (level === was) return
-  const evolution = S.stats[name]?.everstone ? null : levelEvolutionOf(name, S.nowMs)
+  const evolution = S.stats[name]?.everstone || S.stats[name]?.evolveHeld ? null : levelEvolutionOf(name, S.nowMs, S.stats[name])
   const ready = evolution && level >= evolution.level && was < evolution.level && !ownsKind(evolution.into)
   if (ready && autoEvolves()) oweEvolution($, name, evolution.into)
   const grew = t('{name} grew to Lv. {level}!', { name: nameOf(name), level })

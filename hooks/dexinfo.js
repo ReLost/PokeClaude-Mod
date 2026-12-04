@@ -1,7 +1,7 @@
-import { isCaught, JOHTO_WILD, tierOf, waitsOn, WILD, WILD_FINALS } from './dex.js'
+import { isCaught, JOHTO_WILD, PLACE_ONLY, tierOf, waitsOn, WILD, WILD_FINALS } from './dex.js'
 import { baseOf } from './egg.js'
 import { givenHow } from './errands.js'
-import { evolutionsOf, preEvolutionOf } from './evolutions.js'
+import { babyOf, evolutionsOf, preEvolutionOf } from './evolutions.js'
 import { SPECIAL_HOW } from './events.js'
 import { ELM_STARTERS } from './johto.js'
 import { displayName } from './names.js'
@@ -26,13 +26,14 @@ const FOUND = { kanto: ['Found in the wild', 'Found in the wild, rarely'], johto
 function howToGet(key) {
   if (SPECIAL_HOW[key]) return t(SPECIAL_HOW[key])
   if (ELM_STARTERS.includes(key)) return t('A gift from Professor Elm, one of his three')
-  const region = WILD.includes(key) ? 'kanto' : JOHTO_WILD.includes(key) ? 'johto' : null
+  const region = WILD.includes(key) ? 'kanto' : JOHTO_WILD.includes(key) || PLACE_ONLY.includes(key) ? 'johto' : null
   if (region) {
     const found = t(FOUND[region][['rare', 'legendary'].includes(tierOf(key)) ? 1 : 0])
     return waitsOn(key) ? t('{found}, once you have caught {mon}', { found, mon: displayName(waitsOn(key)) }) : found
   }
   const given = givenHow(key)
-  const from = preEvolutionOf(key)
+  // A baby's evolution told only for one given by no one, as Hitmontop
+  const from = preEvolutionOf(key) ?? (given ? null : babyOf(key))
   if (!from) return given
   const entry = evolutionsOf(from).find((e) => e.into === key)
   const evolve = t('Evolve {mon} into {how}', { mon: displayName(from), how: evolutionText(entry) }) + (WILD_FINALS.includes(key) ? t(', or meet it in the wild after a pass of the whole map') : '')

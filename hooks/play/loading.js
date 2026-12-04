@@ -29,6 +29,7 @@ import { loadTrainer, tellBagMoved, tellChallenges, tellLab, tellLabWork, tellPh
 import { claimOpening } from './presents.js'
 import { loadGyms } from './gyms.js'
 import { loadLeague, loadRoster } from './league.js'
+import { loadCelebi } from './celebi.js'
 import { loadRematches, loadTower } from './challenges.js'
 import { setProbe } from './probe.js'
 import { loadRoute } from './routing.js'
@@ -116,6 +117,7 @@ export async function settingsFrom($) {
     eventsOn: (await get('events')) !== false,
     // Off unless turned on, so Professor Oak takes the mon he asks for by himself
     specimenAsk: (await get('specimenAsk')) === true,
+    capsuleOn: (await get('capsuleTopics')) !== false,
   }
 }
 // The birthday as saved, sound or none, and whether it's still to be asked
@@ -125,7 +127,7 @@ export async function birthdayOf($) {
   return { birthday, askBirthday: (await $.store.get('askBirthday')) === true && !birthday }
 }
 // What those settings come to, to tell a change by
-export const settingsMark = () => JSON.stringify([S.wander, S.emojiOn, S.size, S.monSize, S.imageMode, S.motion, S.autoEvolve, S.stoneButton, S.autoGarden, S.autos, S.cozyAutos, S.bugsOn, S.weatherOn, S.updateNotes, S.eventsOn, S.specimenAsk])
+export const settingsMark = () => JSON.stringify([S.wander, S.emojiOn, S.size, S.monSize, S.imageMode, S.motion, S.autoEvolve, S.stoneButton, S.autoGarden, S.autos, S.cozyAutos, S.bugsOn, S.weatherOn, S.updateNotes, S.eventsOn, S.specimenAsk, S.capsuleOn])
 
 // Take the save from the store: as a session starts, and once a backup is restored
 export async function loadSave($) {
@@ -181,6 +183,7 @@ export async function loadSave($) {
   await loadTower($)
   await loadRoute($)
   await loadRoster($)
+  await loadCelebi($)
   setProbe((await $.store.get('debug')) === true, await $.clock.now())
   Object.assign(S, await birthdayOf($))
   S.cared = await caredOf($)

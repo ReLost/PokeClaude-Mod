@@ -2,7 +2,7 @@ import { test, expect } from '../tests/kit.ts'
 import { errandsAhead } from './ahead.js'
 import { dayKey } from './journal.js'
 import { placeLegend, placesToday, ROUTES } from './routes.js'
-import { legendPlace } from './play/spawning.js'
+import { legendPlace } from './play/legends.js'
 import { S } from './state.js'
 import { dueBeats, storyBeats, storyOf } from './story.js'
 

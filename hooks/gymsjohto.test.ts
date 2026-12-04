@@ -1,18 +1,21 @@
 import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, BAND, quickTools, startedWith, toastsOf } from '../tests/helpers.ts'
-import { CARD_KEYS, cardHtml } from './card.js'
+import { CARD_KEYS, cardHtml, TRAINER_KEYS, trainerXp } from './card.js'
 import { itemUse } from './items.js'
 import { journeyBars } from './play/journey.js'
 import { CASE_KEYS } from './play/roompane.js'
 import { dexText } from './texts.js'
 import { trophyLines } from './trophies.js'
 import { JOHTO_GYMS } from './gyms-johto.js'
+import { hasKey, keyItemsComing } from './keyitems.js'
 import { dayKey } from './journal.js'
 import { xpAt } from './levels.js'
 import { JOHTO_ROUTES } from './routes-johto.js'
 import { daysBetween, placeAfter, tourCountOf, tourPlaces } from './routes.js'
 import { S } from './state.js'
-import { dueBeats, storyBeats, storyOf } from './story.js'
+import { dueBeats, SIDES, storyBeats, storyOf } from './story.js'
+import { stepBattleBack } from './play/gyms.js'
+import { typeAdvice } from './gyms.js'
 
 const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
 const FULL = { value: 100, at: 0 }
@@ -83,7 +86,7 @@ test("in Johto /pokemon gyms tells Johto's badges, Falkner first, and /pokemon g
   expect(await run($, 'gyms johto')).toBe(gyms)
 })
 
-test('before setting off /pokemon gyms johto is turned down', { timeoutMs: 60000 }, async ($, on) => {
+test("before setting off /pokemon gyms johto is turned down, and /pokemon gyms kanto shows Kanto's", { timeoutMs: 60000 }, async ($, on) => {
   const saved = inJohto('pikachu', 60, 1)
   delete saved.johto
   delete saved.region
@@ -91,6 +94,7 @@ test('before setting off /pokemon gyms johto is turned down', { timeoutMs: 60000
   delete saved.johtoTour
   await started($, on, saved)
   expect(await run($, 'gyms johto')).toBe("Johto's gyms wait across the sea: /pokemon gyms shows Kanto's.")
+  expect(await run($, 'gyms kanto')).toBe(await run($, 'gyms'))
 })
 
 test("beating Falkner in Johto earns the Zephyr Badge, kept with Johto's badges and not Kanto's, and Bugsy waits on the Slowpoke Well", { timeoutMs: 180000 }, async ($, on) => {
@@ -160,6 +164,66 @@ test("Johto's story counts Johto's badges: Team Rocket at the Slowpoke Well afte
   }
 })
 
+test("Silver waits at five stops by Johto's badges once Elm's pick is made, a red-haired boy till the first is won, his team the family of the one he took", () => {
+  const before = { johto: S.johto, johtoGyms: S.johtoGyms, story: S.story }
+  const won = (n: number) => Object.fromEntries(JOHTO_GYMS.slice(0, n).map((g) => [g.key, { at: 1, mon: 'pikachu' }]))
+  const after = (...keys: string[]) => storyOf({ beats: Object.fromEntries(keys.map((key) => [key, { step: 3, won: 1 }])) })
+  const due = (place: string, story = storyOf(null)) => dueBeats(story, storyBeats('charmander'), { places: [place], badges: 8, today }).map(({ beat }) => beat.key)
+  const silver = (key: string) => storyBeats('charmander').find((beat) => beat.key === key)!.trainers[0]
+  try {
+    S.johtoGyms = {}
+    S.johto = { departed: yesterday, starter: null, rival: null }
+    expect(due('Cherrygrove City')).toEqual([])
+    S.johto = { departed: yesterday, starter: 'chikorita', rival: 'cyndaquil' }
+    expect(due('Cherrygrove City')).toEqual(['silver1'])
+    expect(silver('silver1')).toMatchObject({ leader: '???', team: [['cyndaquil', 55]] })
+    S.story = storyOf(null)
+    expect(SIDES.silver.who).toBe('A red-haired boy')
+    S.story = after('silver1')
+    expect(SIDES.silver.who).toBe('Your rival Silver')
+    expect(due('Azalea Town', after('silver1'))).toEqual([])
+    S.johtoGyms = won(1)
+    expect(due('Azalea Town', after('silver1'))).toEqual(['silver2'])
+    S.johtoGyms = won(8)
+    expect(due('Blackthorn City', after('silver1', 'silver2', 'silver3', 'silver4'))).toEqual(['silver5'])
+    S.johto = { departed: yesterday, starter: 'cyndaquil', rival: 'totodile' }
+    expect(silver('silver2').team.at(-1)).toEqual(['croconaw', 58])
+    expect(silver('silver5').team).toHaveLength(6)
+    expect(silver('silver5').team.at(-1)).toEqual(['feraligatr', 70])
+    expect(silver('silver5').leader).toBe('Silver')
+  } finally {
+    Object.assign(S, before)
+  }
+})
+
+test("Team Rocket takes the Radio Tower with Johto's seventh badge, after Mahogany, its four executives one after another, the director giving the Silver Wing, and the eighth badge brings the Rainbow Wing", () => {
+  const before = { cozy: S.cozy, johto: S.johto, johtoGyms: S.johtoGyms, story: S.story }
+  const won = (n: number) => Object.fromEntries(JOHTO_GYMS.slice(0, n).map((g) => [g.key, { at: 1, mon: 'pikachu' }]))
+  const after = (...keys: string[]) => storyOf({ beats: Object.fromEntries(keys.map((key) => [key, { step: 9, won: 1 }])) })
+  const due = (place: string, story = storyOf(null)) => dueBeats(story, storyBeats('charmander'), { places: [place], badges: 8, today }).map(({ beat }) => beat.key)
+  try {
+    Object.assign(S, { cozy: false, johto: { departed: yesterday, starter: 'chikorita', rival: 'cyndaquil' }, johtoGyms: won(6), story: storyOf(null) })
+    expect(due('Goldenrod City', after('slowpoke', 'mahogany'))).toEqual([])
+    S.johtoGyms = won(7)
+    expect(due('Goldenrod City', after('slowpoke'))).toEqual([])
+    expect(due('Goldenrod City', after('slowpoke', 'mahogany'))).toEqual(['radio'])
+    const radio = storyBeats('charmander').find((beat) => beat.key === 'radio')!
+    expect(radio.trainers.map((trainer) => trainer.leader)).toEqual(['Grunt', 'Grunt', 'Proton', 'Petrel', 'Ariana', 'Archer'])
+    expect(radio.reward.key).toEqual({ name: 'Silver Wing', from: "the Radio Tower's director" })
+    expect(keyItemsComing()).toContain("Silver Wing from the Radio Tower's director")
+    S.story = after('slowpoke', 'mahogany', 'radio')
+    expect(hasKey('silverWing')).toBe(true)
+    expect(hasKey('rainbowWing')).toBe(false)
+    S.johtoGyms = won(8)
+    expect(hasKey('rainbowWing')).toBe(true)
+    // Before setting off, neither is told of as coming
+    Object.assign(S, { johto: null, johtoGyms: {}, story: storyOf(null) })
+    expect(keyItemsComing().join(' ')).not.toContain('Wing')
+  } finally {
+    Object.assign(S, before)
+  }
+})
+
 test("Morty's gate rushed by a week's wait is open in a session started on the day it opened", { timeoutMs: 60000 }, async ($, on) => {
   const won = Object.fromEntries(['falkner', 'bugsy', 'whitney'].map((k) => [k, { at: 1, mon: 'pikachu' }]))
   await started($, on, inJohto('pikachu', 62, placeAt('Ecruteak City'), { johtoGyms: won, gateWait: { gym: 'morty', days: 7, day: today } }))
@@ -174,6 +238,16 @@ test("Morty's gate rushed stays open on the next day of the journey, the wait co
   await $.turn.complete(ANSWERED)
   expect(saved.gateWait).toMatchObject({ gym: 'morty', days: 8, day: today })
   expect(await run($, 'gym')).toBe('You challenge Leader Morty of the Ghost-type gym! Pikachu steps up.')
+})
+
+test("a gate rushed stays rushed, the SecretPotion it brought kept, once your best mon is no longer up to its gym", { timeoutMs: 60000 }, async ($, on) => {
+  const won = Object.fromEntries(['falkner', 'bugsy', 'whitney', 'morty', 'chuck'].map((k) => [k, { at: 1, mon: 'pikachu' }]))
+  const olivine = placeAt('Olivine City')
+  const saved = inJohto('pikachu', 20, olivine, { johtoGyms: won, gateWait: { gym: 'jasmine', days: 7, day: yesterday }, johtoRoute: { index: olivine, day: yesterday } })
+  await started($, on, saved)
+  await $.turn.complete(ANSWERED)
+  expect(saved.gateWait).toMatchObject({ gym: 'jasmine', days: 8, day: today })
+  expect(await run($, 'bag')).toContain('SecretPotion')
 })
 
 test("with Johto's League run under way, /pokemon gym goes on with it while the Gyms tab shows Kanto", { timeoutMs: 60000 }, async ($, on) => {
@@ -204,6 +278,15 @@ test("Johto's Hall of Fame reaches the Trainer Card tab's and the room's trophy 
   }
 })
 
+test("Johto's badges, Silver's stops, and becoming Johto's Champion are worth Trainer XP as Kanto's are, read by the level's keys", () => {
+  const badges = Object.fromEntries(JOHTO_GYMS.map((g) => [g.key, { at: 1 }]))
+  const silver = Object.fromEntries(['silver1', 'silver2'].map((key) => [key, { step: 1, won: 1 }]))
+  expect(trainerXp({ johtoGyms: badges }) - trainerXp({})).toBe(8 * 20)
+  expect(trainerXp({ story: { beats: silver } }) - trainerXp({})).toBe(2 * 10)
+  expect(trainerXp({ johtoLeague: structuredClone(JOHTO_FAME) }) - trainerXp({})).toBe(50)
+  for (const key of ['johtoGyms', 'johtoLeague', 'story']) expect(TRAINER_KEYS).toContain(key)
+})
+
 test("once Johto opens, the Kanto Pokédex line counts Kanto's shinies alone, and the Sun Stone tells of Sunkern too", () => {
   const before = S.johto
   try {
@@ -225,8 +308,54 @@ test("once in Johto, the Trainer Card's journey shows Johto's badges and story b
     S.story = storyOf({ beats: { slowpoke: { step: 9, won: 1 } } })
     const bars = journeyBars()
     expect(bars.find((line) => line.startsWith('Johto badges'))).toMatch(/  2\/8$/)
-    expect(bars.find((line) => line.startsWith('Johto story'))).toMatch(/  1\/3$/)
+    expect(bars.find((line) => line.startsWith('Johto story'))).toMatch(/  1\/9$/)
     expect(new Set(bars.map((line) => line.search(/[■□]/))).size).toBe(1)
+  } finally {
+    Object.assign(S, before)
+  }
+})
+
+test("after a look at /pokemon gyms kanto, /pokemon gym still takes on Johto's next leader, as its toasts mean", { timeoutMs: 60000 }, async ($, on) => {
+  const saved = inJohto('mewtwo', 80, 1)
+  await started($, on, saved)
+  await run($, 'gyms kanto')
+  expect(await run($, 'gym')).toBe('You challenge Leader Falkner of the Flying-type gym! Mewtwo steps up.')
+})
+
+test("the SecretPotion and HM Strength a rushed gate brought stay in the Bag once their gyms are won", { timeoutMs: 60000 }, async ($, on) => {
+  const won = Object.fromEntries(['falkner', 'bugsy', 'whitney', 'morty', 'chuck', 'jasmine', 'pryce', 'clair'].map((k) => [k, { at: 1, mon: 'mewtwo' }]))
+  const olivine = placeAt('Olivine City')
+  const saved = inJohto('mewtwo', 80, olivine - 1, { johtoGyms: won })
+  await started($, on, saved)
+  const bag = await run($, 'bag')
+  expect(bag).toContain('SecretPotion')
+  expect(bag).toContain('HM Strength')
+})
+
+test("Mt. Silver before you are Johto's Champion is said to open then, not in a number of days", { timeoutMs: 60000 }, async ($, on) => {
+  const saved = inJohto('mewtwo', 80, placeAt('Blackthorn City'), { johtoTour: [...JOHTO_ROUTES.keys()].filter((i) => i !== SILVER) })
+  await started($, on, saved)
+  expect(await run($, 'travel mt. silver')).toContain("isn't on your map yet: the journey comes there once you are Johto's Champion.")
+})
+
+test("between the battles of Johto's League run, the team it began with is kept to offer back at its end", () => {
+  const before = { battleBefore: S.battleBefore, league: S.league, johtoLeague: S.johtoLeague, wild: S.wild, backOffer: S.backOffer }
+  try {
+    const start = { mon: 'mewtwo', buddies: ['onix'], run: 'league' }
+    Object.assign(S, { battleBefore: start, league: { next: 0, run: [], fame: [{ at: 1, team: ['mewtwo'] }] }, johtoLeague: { next: 1, run: ['will'], fame: [] }, wild: null, backOffer: null })
+    stepBattleBack(null)
+    expect(S.battleBefore).toBe(start)
+    expect(S.backOffer).toBe(null)
+  } finally {
+    Object.assign(S, before)
+  }
+})
+
+test("a gym's type advice counts Dark and Steel too, under Gold and Silver's types", () => {
+  const before = { johto: S.johto }
+  try {
+    S.johto = { departed: '2026-11-01' } as any
+    expect(typeAdvice({ team: [['espeon', 30]] }).strong).toEqual(['Bug', 'Ghost', 'Dark'])
   } finally {
     Object.assign(S, before)
   }

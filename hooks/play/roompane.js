@@ -148,6 +148,7 @@ const THINGS = {
   tower: { title: '🗼 Battle Tower cup' },
   fossils: { title: '🦴 Fossils' },
   legends: { title: '💎 Legends' },
+  photo: { title: '🖼️ A photo from a day in the past' },
   plushes: { title: '🧸 Plushes' },
   posters: { title: '🖼️ Posters' },
   rug: { title: '🟠 Rug' },
@@ -455,6 +456,7 @@ export function detailLines(data, thing) {
   if (thing === 'tower') return [...casedLines(data, ['trophy:tower']), ...decorLines(data, 'cup')]
   if (thing === 'fossils') return FOSSIL_KINDS.map((key) => (isCaught(data.dex[key]) ? '✓ ' + displayName(key) : '· ???'))
   if (thing === 'legends') return legendLines(data.dex).map((line) => line.words)
+  if (thing === 'photo') return [t('Your first week, {date}, as Celebi took you back to it.', { date: fullDate(new Date(S.journeyStart)) }), t('Days gone back to with Celebi: {n}', { n: S.celebi.visits.length })]
   if (thing === 'rug') return [...decorLines(data, 'rug'), t('Days of work in a row: {run} now, {best} at best', { run: S.streak?.run ?? 0, best: S.streak?.best ?? 0 })]
   if (thing === 'console') return [...decorLines(data, 'console'), t('Your Trainer level: {n}', { n: S.trainerLevel ?? 1 })]
   if (thing === 'plant') return [...decorLines(data, 'plant'), t(BUSH_WORDS[data.bush.stage])]

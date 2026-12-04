@@ -11,6 +11,7 @@ import { walkBeside, walkRows } from './trainerwalk.js'
 import { battleColumns, foeSpotX, foeX, isAtBuddy, isOnStage } from './wild.js'
 import { MON_SIZES, SIZES, zoomFor } from './zoom.js'
 import { meterColumns } from './meters.js'
+import { pastWidth } from './past-art.js'
 
 // Where the band's parts go: its rows, columns, and scale, the strip, the mon's home at
 // its right edge, and the foe's spot
@@ -23,11 +24,14 @@ export const leadWild = () => (isAtBuddy(S.wild) ? null : S.wild)
 // show, so a big foe makes the band taller rather than shrinking to the home mon. Only a
 // half block band, whose scale goes by the mon, resizes it. Each size is resized once and
 // kept under its own name, unlisted. A foe too tall for the room the home mon leaves in a
-// short band, as on desktop, shrinks to fit it rather than shrinking the home mon with it.
+// short band, as on desktop, shrinks to fit it rather than shrinking the home mon with it. On the
+// band none stands taller than FOE_MOST_PX, Johto's great birds drawn smaller to fit, while a
+// picture filling the pane, which scales to fit, shows them whole.
+const FOE_MOST_PX = 32
 function foeAs(name) {
   const own = SPRITES[name].height
   const shown = SIZES[S.size] >= 1 ? own : Math.max(1, Math.round((own * bandScale(rowsOf(name))) / bandScale()))
-  const height = Math.max(1, Math.min(shown, 2 * (foeRoom() - HEAD_ROWS)))
+  const height = Math.max(1, Math.min(shown, 2 * (foeRoom() - HEAD_ROWS), S.sceneFills ? Infinity : FOE_MOST_PX))
   if (height === own) return name
   const sized = name + '@' + height
   if (!SPRITES[sized]) addSprite(sized, resizedSprite(name, height), false)
@@ -107,7 +111,9 @@ export const isHome = () => S.x >= homeX()
 // The lead keeps to the strip right of the party mons' columns while a party mon, its ball, or a
 // friend's partner is there, and walks the whole strip otherwise, as a buddy does its row
 const sharesStrip = () => S.crew.length > 0 || S.party.length > 0 || Boolean(S.visitor && !S.visitor.buddy)
-export const leadFloor = () => (sharesStrip() ? Math.min(S.crewWidth, homeX()) : 0)
+export const crewFloor = () => (sharesStrip() ? Math.min(S.crewWidth, homeX()) : 0)
+// and right of a day in the past's figures too, standing beside the party mons
+export const leadFloor = () => Math.min(homeX(), crewFloor() + pastWidth())
 
 // The strip edge behind a mon aiming at side, where it backs up to before the move
 export const edgeBehind = (side) => (side === 'left' ? homeX() : leadFloor())

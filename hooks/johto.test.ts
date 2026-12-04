@@ -3,19 +3,24 @@ import { advanceMinutes, oakSaid, PANE, paneEngine, startedWith } from '../tests
 import { aquaBannerSvg, AQUA_SIZE } from './aqua-art.js'
 import { johtoBarRows } from './play/johtobar.js'
 import { mapLegendSvg, mapSize, mapSvg } from './map-art.js'
-import { evolutionsOf } from './evolutions.js'
+import { everyEvolutionOf, evolutionsOf, levelEvolutionOf } from './evolutions.js'
 import { xpAt } from './levels.js'
-import { dueEvolution } from './records.js'
+import { dueEvolution, readyToEvolve } from './records.js'
 import { S } from './state.js'
 import { dayKey } from './journal.js'
 import { JOHTO_ROUTES } from './routes-johto.js'
-import { journeyDay, placeWild, REGIONS, tripLeft } from './routes.js'
+import { anyWild, journeyDay, placeWild, REGIONS, ROUTES, tripLeft, wildOf } from './routes.js'
 import { matchup, MON_TYPES, typesNow } from './types.js'
-import { JOHTO_DEX } from './dex.js'
+import { DEX, JOHTO_DEX, JOHTO_IN_KANTO, JOHTO_LEGENDARY, JOHTO_WILD, LEGENDARY, PLACE_ONLY } from './dex.js'
+import { ERRANDS } from './errands.js'
+import { kantoLeftSections } from './play/kantoleft.js'
 import { dexPage, PAGE_BUDGET } from './pokedex.js'
 import { diplomaLine } from './texts.js'
 import { dexInfoLines } from './dexinfo.js'
 import { nextToEarn } from './play/outfits.js'
+import { ELM_STARTERS } from './johto.js'
+import { applyDex } from './play/saving.js'
+import { MONS } from './sprites.js'
 
 const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
 const FULL = { value: 100, at: 0 }
@@ -127,6 +132,7 @@ test('a Champion sets off for Johto with /pokemon johto go, the ship sailing the
   expect(saved.johto).toEqual({ departed: today })
   expect(saved.region).toEqual({ name: 'johto', day: dayKey(NOON + DAY), from: 'kanto' })
   expect(await run($, 'johto go')).toBe("You've set off for Johto already.")
+  expect(await run($, 'johto')).toBe('⛵ The S.S. Aqua sails for Johto with the next day: your journey goes on at New Bark Town.')
   // Till the ship sails, Elm has nothing for you
   expect(await run($, 'johto chikorita')).toBe('Professor Elm waits for you in New Bark Town, once the S.S. Aqua has sailed.')
 })
@@ -240,6 +246,16 @@ test('/pokemon johto intro tells what Johto brings, opens by itself once on the 
   expect(text).toMatch(/Attacking +Defending +Kanto +Johto/)
   expect(text).toContain('• Eevee has new evolutions.')
   expect(text).toContain('/pokemon johto go sets off')
+  // What's left in Kanto, every beat of its story told as what to do
+  expect(text).toContain('📋 Left to do in Kanto')
+  expect(text).toContain("👻 Solve the mystery of the Pokémon Tower's restless ghost.")
+  expect(text).toContain('🚀 Face Giovanni once more on Route 23.')
+  expect(text).toMatch(/Blue waits for a battle at .*Route 5, and .*Route 22, one after another\./)
+  for (const title of ['⚔️ Your rival', '🔍 Puzzles', '🚀 Team Rocket', '📕 Pokédex', '🔁 Trades and requests']) expect(text).toContain('  ' + title)
+  expect(text).toContain('❔ 5 legendary Pokémon still hide somewhere in Kanto.')
+  expect(text).toMatch(/📕 \d+ Kanto species still to catch\./)
+  expect(text).toContain('🌫 ' + (ROUTES.length - 4) + ' places in Kanto still under fog.')
+  expect(text).not.toContain('undefined')
   // The desktop seen as the pane draws there
   await (await $.ui.mount({ ...PANE, surface: 'desktop' })).drawn()
   await run($, 'johto go')
@@ -265,7 +281,7 @@ test("in Cozy mode the Johto tab opens by itself once gen 2 comes, its frames th
   const tab = JSON.stringify(await (await $.ui.mount(tabMount('johtointro', 'Johto'))).drawn())
   expect(tab).toContain('JOHTO COMES TO KANTO')
   expect(tab).toContain('🔁 Kanto mons evolve further')
-  for (const words of ['🗺 The region', 'Map of Johto', 'Yes, set off', 'Falkner']) expect(tab).not.toContain(words)
+  for (const words of ['🗺 The region', 'Map of Johto', 'Yes, set off', 'Falkner', '📋 Left to do in Kanto']) expect(tab).not.toContain(words)
   await advanceMinutes(clock, 3)
   expect(opened.filter((e) => e.id === 'johtointro')).toHaveLength(1)
 })
@@ -436,11 +452,74 @@ test("a Johto kind's Pokédex entry tells how to get it, and Dark and Steel's me
     expect(lines('sentret')).toContain('Found in the wild in Johto')
     expect(lines('heracross')).toContain('Found in the wild in Johto')
     expect(lines('chikorita')).toContain('A gift from Professor Elm, one of his three')
+    expect(lines('hitmontop')).toContain('Evolve Tyrogue into Hitmontop at Lv. 20, one in three')
+    expect(lines('unown')).toContain('Found in the wild in Johto')
     S.outfitFacts = null
     expect(nextToEarn(99).map((o) => o.name)).toContain('The Dark color')
     S.johto = null
     expect(nextToEarn(99).map((o) => o.name)).not.toContain('The Dark color')
     expect(nextToEarn(99).map((o) => o.name)).not.toContain('The Steel color')
+  } finally {
+    Object.assign(S, before)
+  }
+})
+
+test("what's left in Kanto names a legend met and its place, one on the trail by its place alone, Mew met, a person met, and a place's trades in one line, or nothing", () => {
+  const before = { storyBeats: S.storyBeats, errands: S.errands, tourCount: S.tourCount, legendTrail: S.legendTrail, stats: S.stats }
+  const all = Object.fromEntries([...DEX, ...LEGENDARY].map((mon) => [mon, { seen: 1, caught: 1 }]))
+  const given = Object.fromEntries(Object.keys(ERRANDS).map((key) => [key, { met: 1, given: 1 }]))
+  try {
+    // A Seel of your own, so the Trader's for it never comes to pass
+    Object.assign(S, { storyBeats: [], errands: given, tourCount: ROUTES.length, legendTrail: [], stats: { seel: { caught: true } } })
+    expect(kantoLeftSections(all)).toEqual([])
+    const trades = Object.keys(ERRANDS).filter((key) => ERRANDS[key].trade && ERRANDS[key].at === 'Cinnabar Mansion')
+    expect(trades.length).toBeGreaterThan(1)
+    Object.assign(S, { errands: { ...given, bill: { met: 1 }, ...Object.fromEntries(trades.map((key) => [key, { met: 1 }])) }, legendTrail: ['moltres'] })
+    const sections = kantoLeftSections({ ...all, articuno: { seen: 1 }, moltres: undefined, mew: { seen: 1 } })
+    expect(sections.map((section) => section.key)).toEqual(['pokedex', 'puzzles', 'errands'])
+    expect(sections.flatMap((section) => section.lines)).toEqual([
+      // The legends still to catch are species still to catch too
+      '📕 3 Kanto species still to catch.',
+      '❄️ Articuno still waits to be caught at ❄️ Seafoam Islands.',
+      '🔥 A legendary Pokémon waits at ' + ROUTES.find((place) => place.legend === 'moltres').icon + ' ' + ROUTES.find((place) => place.legend === 'moltres').name + '.',
+      '✨ Mew still roams free, coming by once in a great many answered turns.',
+      '🔁 ' + ROUTES.find((place) => place.name === 'Cinnabar Mansion').icon + ' Cinnabar Mansion: Traders give Electrode for Raichu and Tangela for Venonat.',
+      '💬 Bill at ' + ROUTES.find((place) => place.name === 'Route 24').icon + ' Route 24 still waits on your help.',
+    ])
+  } finally {
+    Object.assign(S, before)
+  }
+})
+
+test("every Johto kind can be caught: Unown at the Ruins of Alph alone, and Hitmontop from one Tyrogue in three", () => {
+  const ruins = JOHTO_ROUTES.find((place) => place.name === 'Ruins of Alph')
+  expect(wildOf(ruins)).toContain('unown')
+  expect(anyWild()).not.toContain('unown')
+  expect(levelEvolutionOf('tyrogue', NOON, { met: 3000 })?.into).toBe('hitmontop')
+  expect(levelEvolutionOf('tyrogue', NOON, { met: 3001 })?.into).toBe('hitmonlee')
+  const reached = new Set([...JOHTO_WILD, ...PLACE_ONLY, ...JOHTO_LEGENDARY, ...ELM_STARTERS, ...JOHTO_IN_KANTO])
+  for (const key of [...reached]) for (const entry of everyEvolutionOf(key)) reached.add(entry.into)
+  for (const key of [...reached]) for (const entry of everyEvolutionOf(key)) reached.add(entry.into)
+  expect(JOHTO_DEX.filter((key) => !reached.has(key))).toEqual([])
+})
+
+test("a gen 2 mon caught before Johto, as Winter's Delibird, is listed at once, to be shown and kept in the Box", () => {
+  const before = { caughtCount: S.caughtCount, legendDex: S.legendDex, dexShiny: S.dexShiny, caughtKinds: S.caughtKinds }
+  try {
+    applyDex({ delibird: { seen: 1, caught: 1 } })
+    expect(MONS).toContain('delibird')
+  } finally {
+    Object.assign(S, before)
+  }
+})
+
+test("a mon owed a trade's evolution, its item held, waits for that one, not the level's", () => {
+  const before = { mon: S.mon, stats: S.stats, evolving: S.evolving }
+  try {
+    Object.assign(S, { mon: 'slowpoke', evolving: false, stats: { slowpoke: { xp: xpAt(40), caught: true, food: FULL, happiness: FULL, evolveOwed: 'slowking', evolveHeld: "King's Rock" } } })
+    expect(readyToEvolve()).toBe(null)
+    S.stats = { slowpoke: { xp: xpAt(40), caught: true, food: FULL, happiness: FULL } }
+    expect(readyToEvolve()).toBe('slowbro')
   } finally {
     Object.assign(S, before)
   }

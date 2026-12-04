@@ -23,10 +23,11 @@ const fanOf = (saved) => ({
   done: saved?.done === true,
 })
 
-// What he comes to say now, or null: his first visit, a legend caught he hasn't written down,
-// or all five
+// What he comes to say now, or null: his first visit, a legend of Kanto caught he hasn't written
+// down, or all five
 function visitNow(fan) {
-  const { seen, caught } = S.legendDex
+  const { seen } = S.legendDex
+  const caught = S.legendDex.caught.filter((key) => LEGENDARY.includes(key))
   if (!fan.met && seen.length > 0) return { fan: { ...fan, met: true }, says: t("Excuse me! Are you the trainer who saw a legendary Pokémon? I'm writing a book about them. Tell me everything!"), noted: t('Lenny the legend fan came by, writing a book on the legends') }
   const fresh = caught.find((key) => !fan.told.includes(key))
   if (fresh) return { fan: { ...fan, met: true, told: [...fan.told, fresh] }, says: t("You caught {legend}?! That goes on page one of my notebook! What was it like? ...Never mind, I'll write 'amazing'.", { legend: displayName(fresh) }), noted: t('Lenny the legend fan wrote down your {legend}', { legend: displayName(fresh) }) }

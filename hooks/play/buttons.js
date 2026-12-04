@@ -1,6 +1,7 @@
 // The desktop's buttons and touch spots, each drawn by a Client, and what a press does.
 
 import { METER_STYLES } from '../art.js'
+import { goBack } from './celebi.js'
 import { autoEvolves } from '../autopilot.js'
 import { buddyNamed } from '../buddy.js'
 import { isFriendCode } from '../friends.js'
@@ -32,7 +33,7 @@ import { cozyAside } from '../modes.js'
 import { answerQuiz } from './quiz.js'
 import { answerTypeQuiz } from './typequiz.js'
 import { probeFault } from './probe.js'
-import { bringBack, challengeReady, challengeRegion, viewGyms } from './gyms.js'
+import { bringBack, challengeReady, challengeRegion, gymRegion, viewGyms } from './gyms.js'
 import { challengeWaits } from './challenges.js'
 import { backupCommand, cardPngCommand, cardThemeCommand, favoriteCommand, openCard, openFolderReply, restoreCommand } from './trainer.js'
 import { photosDir } from './photo.js'
@@ -628,6 +629,10 @@ export async function pressButton($, key) {
     $.ui.invalidate('ui.render')
     return
   }
+  if (key === 'memory-back') {
+    await goBack($)
+    return
+  }
   if (key === 'photo') {
     replyToast($, (await photoCommand($)).text)
     return
@@ -911,7 +916,7 @@ async function pressGym($, key) {
     replyToast($, (await pokemonCommand($, { args: 'party add ' + to })).text)
   } else if (key.startsWith('league-add-')) replyToast($, (await pokemonCommand($, { args: 'party add ' + key.slice('league-add-'.length) })).text)
   else if (key === 'gym-challenge') {
-    replyToast($, (await pokemonCommand($, { args: 'gym' })).text)
+    replyToast($, (await pokemonCommand($, { args: 'gym ' + gymRegion() })).text)
     // A battle begun from the Gyms tab brings the mon's tab to the front, to be watched there
     if (S.wild?.trainer && S.paneShown) await openPane($, true)
   }

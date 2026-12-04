@@ -7,7 +7,7 @@
 
 import { autoKey, isAuto } from '../autopilot.js'
 import { SPECIAL_HOW } from '../events.js'
-import { LEGENDARY } from '../dex.js'
+import { ALL_LEGENDARY } from '../dex.js'
 import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
@@ -30,6 +30,8 @@ const PARTY_BALL_COZY = 'A subagent! As Claude starts one, a mon of your party c
 // Auto catch offered, as wornOutFled tells it
 const AUTO_CATCH = 'autocatch'
 const LORE = {
+  // The legendary beasts woken at the Burned Tower, told once they roam
+  roamers: { says: 'Three legendary Pokémon woke under the Burned Tower and ran off across Johto! Each roams a new place every day. Meet one, and the Legend Radar follows it from then on.' },
   // The welcome's last word, for the way to play chosen
   'farewell-trainer': { says: "Your journey begins! While Claude works, your mon grows and wild mons turn up: catch one, and Lv. 2 opens at once. Each Trainer level opens something new, and I'll tell you of each as it comes." },
   'farewell-free': {
@@ -230,7 +232,7 @@ export function loreOf(id) {
   }
   if (typeof id === 'string' && id.startsWith(OUTFIT)) return outfitNewsOf(id.slice(OUTFIT.length))
   if (typeof id === 'string' && id.startsWith(BUDDY)) return buddyOfferOf(id.slice(BUDDY.length))
-  if (typeof id === 'string' && id.startsWith(LEGEND) && LEGENDARY.includes(id.slice(LEGEND.length))) {
+  if (typeof id === 'string' && id.startsWith(LEGEND) && ALL_LEGENDARY.includes(id.slice(LEGEND.length))) {
     return { cozy: false, show: null, says: t('{name}, a legendary mon! One like it comes once in a long while: wear it out, then throw the best ball you have.', { name: displayName(id.slice(LEGEND.length)) }) }
   }
   const mon = typeof id === 'string' && id.startsWith(SPECIAL) ? id.slice(SPECIAL.length) : null

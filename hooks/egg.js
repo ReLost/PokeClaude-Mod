@@ -1,5 +1,5 @@
 import { SPARKLE, stamp } from './art.js'
-import { CHARM_ROLLS, DEX, dexKey, hasShinyCharm, isCaught, LEGENDARY, MASUDA_ROLLS, pickWild, SPECIAL, tierOf } from './dex.js'
+import { ALL_LEGENDARY, CHARM_ROLLS, DEX, dexKey, hasShinyCharm, isCaught, MASUDA_ROLLS, pickWild, SPECIAL, tierOf } from './dex.js'
 import { BABIES, preEvolutionOf } from './evolutions.js'
 import { MONS } from './sprites.js'
 import { t } from './i18n.js'
@@ -117,7 +117,7 @@ export function baseOf(name) {
   return base
 }
 
-export const canBreed = (name) => !LEGENDARY.includes(baseOf(name))
+export const canBreed = (name) => !ALL_LEGENDARY.includes(baseOf(name))
 
 export function daycareEgg(pair, random, { dex = {}, masuda = false } = {}) {
   const mon = baseOf(pair[Math.floor(random() * pair.length)])

@@ -6,22 +6,25 @@ import { dayKey } from '../journal.js'
 import { cozyAside } from '../modes.js'
 import { birdHeldBack, finalShare, WILD_FINALS } from '../dex.js'
 import { countLegendMiss, legendRestDay, trailHere } from './legends.js'
+import { roamersFree } from '../roaming.js'
 import { countGateWait } from './gates.js'
 import { rushPlaces } from '../gates.js'
 import { hintLegendAhead } from './legendnews.js'
-import { canTravelTo, daysTo, fastTravelOpen, firstRound, isRegion, journeyOf, journeyRegion, keyOpening, lapsOf, withPlaces, tourCountOf, tourPlaces, placeCaught, placeLine, placeNamed, placeNow, placeWords, reachable, realPlaceIndex, regionMoveOf, REGIONS, regionPlaces, routeFor, routeOf, ROUTES, tripIndex, tripPlace, visitNow, wildOf, tripLeft } from '../routes.js'
+import { canTravelTo, daysTo, fastTravelOpen, firstRound, isRegion, journeyOf, journeyRegion, keyOpening, lapsOf, placeOpen, withPlaces, tourCountOf, tourPlaces, placeCaught, placeLine, placeNamed, placeNow, placeWords, reachable, realPlaceIndex, regionMoveOf, REGIONS, regionPlaces, routeFor, routeOf, ROUTES, tripIndex, tripPlace, visitNow, wildOf, tripLeft } from '../routes.js'
 import { departed, johtoOf } from '../johto.js'
 import { sideWords, someoneAt } from '../ahead.js'
 import { ERRANDS, errandToMeet, isPicking, runningErrands, tradeReady } from '../errands.js'
 import { bagOf } from '../items.js'
 import { beatsAhead, SIDES, storyOn } from '../story.js'
 import { oakTells } from './guide.js'
+import { oakExplains } from './lore.js'
 import { isOpen } from '../trainerlevel.js'
 import { inTerminal } from '../surface.js'
 import { S } from '../state.js'
 import { smallToast, toast } from './toasts.js'
 import { carryMissed } from './story.js'
 import { panesChanged } from './panes.js'
+import { loadRoster } from './league.js'
 import { note } from './journaling.js'
 import { callTrainerScene } from './trainerwalking.js'
 import { itemName, t } from '../i18n.js'
@@ -43,6 +46,8 @@ export async function syncRoutes($) {
   S.regionMove = next.regionMove
   S.johto = next.johto
   S.johtoBarClosed = next.johtoBarClosed
+  // Elm's pick in another session grows Silver's team from the one he took
+  if (next.johto?.rival !== was.johto?.rival) await loadRoster($)
   panesChanged()
   $.ui.invalidate('ui.render')
 }
@@ -138,6 +143,8 @@ export async function stepRoute($, { quiet = false } = {}) {
   // Cozy mode has no journey, its days counting the legends' rest down all the same, so Mew, who
   // waits it out, still comes there
   if (S.cozy) return legendRestDay($, dayKey(S.nowMs))
+  // The region as saved, as another session may have moved the journey for good since its last sync
+  S.regionMove = regionMoveOf(await $.store.get('region'))
   const region = journeyRegion()
   if (journeyOf(region).route?.day === dayKey(S.nowMs)) return
   const key = REGIONS[region].keys.route
@@ -149,8 +156,6 @@ export async function stepRoute($, { quiet = false } = {}) {
   const before = routeOf(saved, region)
   if (before?.day === route.day) return
   await $.store.set(key, route)
-  // Kanto's legends and trails go by its own places
-  const kanto = region === 'kanto'
   // A stop of the story the place before had, missed there, comes on today wherever you are,
   // carried before the new place may open Fast Travel, so it's no reason to
   const was = regionPlaces(region)[before?.index]
@@ -158,14 +163,15 @@ export async function stepRoute($, { quiet = false } = {}) {
   // A day at a legend's place it didn't come on counts toward its pity, as the round was then
   const dex = dexOf(await $.store.get('dex'))
   const round = firstRound()
-  if (kanto) await countLegendMiss($, before, dex, (mon) => birdHeldBack(mon, dex, round))
+  if (before) await countLegendMiss($, { ...before, region }, dex, (mon) => birdHeldBack(mon, dex, round))
   // A day of the journey gone by counts down the legends' rest, and a day the next gym's leader
   // waited on what else they ask
   await legendRestDay($, route.day)
   await countGateWait($, route.day)
   await visit($, region, [before?.index, route.index])
-  if (kanto) await trailHere($)
-  if (kanto && !quiet) await hintLegendAhead($, dex)
+  await trailHere($)
+  if (!quiet) await hintLegendAhead($, dex)
+  if (roamersFree()) await oakExplains($, 'roamers')
   // Told once the Pokédex, where today's place shows, is open, in a terminal: the desktop's Today
   // strip shows it already
   const place = regionPlaces(region)[route.index]
@@ -309,6 +315,7 @@ export function notYet(region, index) {
   const place = regionPlaces(region)[index]
   const where = place.icon + ' ' + place.name
   if (region !== journeyRegion()) return t("{place} isn't on your map yet: you haven't worked a day there.", { place: where })
+  if (!placeOpen(place)) return t("{place} isn't on your map yet: the journey comes there once you are Johto's Champion.", { place: where })
   const days = daysTo(place.name, realPlaceIndex())
   return days === 1 ? t("{place} isn't on your map yet: the journey comes there in {n} day of work.", { place: where, n: days }) : t("{place} isn't on your map yet: the journey comes there in {n} days of work.", { place: where, n: days })
 }
