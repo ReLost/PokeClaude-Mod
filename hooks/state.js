@@ -140,8 +140,6 @@ export const S = {
   regionMove: null,
   johtoJourney: { route: null, toured: new Set(), tourCount: 0, tourPasses: 0, lapPlaces: 0 },
   mapRegion: null,
-  // The Gyms tab's panel asking whether you're sure to set off for Johto
-  johtoAsking: false,
   // The Pokédex tab's progress by type shown, saved
   dexTypesOpen: false,
   // The Pokédex tab's legends shown, the Legend Radar's, saved
@@ -241,6 +239,8 @@ export const S = {
   x: STRIP_COLUMNS,
   facing: 'left',
   lastActive: 0,
+  // The tick you last prompted or pressed at, as play/awaycatch.js tells you away by
+  youSeenTick: 0,
   hopStart: -HOP_TICKS,
   // Pickup's find being dug up beside the mon, { item, at, x }, as dig.js draws it
   dig: null,
@@ -545,6 +545,8 @@ export const S = {
   johtoLeague: { next: 0, run: [], fame: [] },
   red: { wins: 0, first: null, day: null },
   gymsView: null,
+  // The gold bar atop the pane calling you to Johto closed with its ✕, as play/johtobar.js keeps it
+  johtoBarClosed: false,
   // The story's beats, your rival's starter set against yours, and the story as last read or
   // written, as story.js keeps them
   storyBeats: [],

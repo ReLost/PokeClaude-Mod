@@ -1167,7 +1167,7 @@ The day at a glance, as the desktop's Today strip has it: today's place, the day
 
 - What the latest update added, or every update; on the desktop it opens the What's new tab too.
 - After an update a terminal's session with no desktop, and a session in Cozy mode, hears of it once in a toast, its first item and, on the desktop, that What's new has more, in a terminal `/pokemon news`.
-- The version you had before the update (the version last run, kept as `versionBefore` when a new one first starts, else the news last seen) is kept as `newsBefore` till the next update: the tab shows only the updates since it, ten at most, with a gold line and "Your version before: X" under them (the line left out when more than ten came since, as it would not sit right under the last shown), and the latest update alone when there is none since or no version before, and a 📜 Show every update button under them lists them all for as long as the session lasts
+- The version you had before the update (the version last run, kept as `versionBefore` when a new one first starts, else the news last seen) is kept as `newsBefore` till the next update: the tab shows only the updates since it, ten at most, with a gold line and "Your version before: X" under them, and under the line the whole minor series you had, from its x.y.0 up to X (the line and the series left out when more than ten came since, as the line would not sit right under the last shown), and the latest update alone when there is none since or no version before, and a 📜 Show every update button under them lists them all for as long as the session lasts
 
 ### `/pokemon update`
 
@@ -1310,6 +1310,9 @@ Turn auto garden on or off (on by default, saved): the garden plants its empty p
   - auto open opens a present as it comes;
   - auto feed feeds a hungry mon, under 30% food, a berry, and auto pet pets a lonely one, under 30% happiness, its buddies as well, each filling the meter no higher than half, so the rest is yours to give, and a plain berry, the garden's kept for your own feeds.
 - An auto never set is off in Trainer and Free mode, and once set it stays as you set it in both.
+- Once two worn out wild mons got away uncaught, all told (`wornFled` counts them), not counting one a shiny chain leaves be, as Auto catch would too, while Auto catch is off and was never set, Professor Oak offers it once, his button turning it on; turned on before he tells it, it's no news. Cozy mode has it on already.
+- Once the desktop's pane first shows 12 of its buttons (BUTTONS_TIP, of 16), Professor Oak tells once, in every session, of Settings' Buttons section: the top row with names, the corner with icons, the order by ▲▼, and the Ranch, the Lab, Friends, the photo, and your room that can be off. His ⚙ Arrange buttons opens Settings with that section unfolded, for every session. Checked with the Trainer level, every 30 seconds; a terminal has no buttons, and Cozy mode, which has few, leaves it be.
+- What Auto catch catches out of your sight is kept under `awayCatches` and told by Professor Oak as you come back, each kind with how many, a shiny marked ✨, and the Box a button away; a word of them still waiting unread takes the new ones in. Out of sight is the mon's pane open but not the one shown (another tab in front, or the desktop gone), or ten minutes with no prompt of yours (typed at the keys, sent from the desktop app, or over Remote Control, but not an event the desktop app sends by itself, its words in a tag of their own), no `/pokemon` command, no typing, and no press in any session, each session sharing when it last saw you under `youSeenAt` at most once a minute, as the app never says whether its window has the focus; you're back once neither holds. A session checks every 5 seconds while it kept a catch, else once a minute, and takes off only the catches it told, so one another session keeps meanwhile waits for its own telling. Cozy mode leaves it be.
 - Cozy mode keeps its own, on until turned off there, under `cozyAutos`, a choice in one never reaching the other; there auto feed feeds a berry whenever the food has room for a whole one under 80%, and auto pet pets whenever the happiness has room for a whole pet under 75%, a berry's and a pet's worth short of full.
 - Settings lists them under Auto, auto hatch from Trainer Lv. 4 and auto open from Lv. 5, and leaves those two out in Cozy mode, which sets Eggs and presents aside
 
@@ -1805,7 +1808,7 @@ Kanto's 25 places, a new one each day of work, the journey beginning at the firs
 
 ### `/pokemon language en`, `/pokemon language pl`
 
-- The language the mod speaks (a new save starts in the system's language, Polish on a Polish system and English on any other; saved, and kept through a restore): every reply, tab, toast, and Professor Oak's words, the open tabs retitled and the other sessions following within seconds.
+- The language the mod speaks (a new save starts in the system's language, Polish on a Polish system and English on any other; saved, and kept through a restore): every reply, tab, toast, and Professor Oak's words, the open tabs retitled and the other sessions following within seconds. A tab title is widened with no-break spaces, on its left one a letter short of six but the first and on its right one more (Box 2 and 4, Johto 0 and 2, a longer one 0 and 1), as the desktop shows no ✕ on hover over a tab too narrow.
 - Also in Settings, and in the corner of the welcome.
 - Journal entries and Oak's notes keep the language they were written in
 
@@ -1834,13 +1837,18 @@ Ride the Bicycle, or put it away (on once earned, saved; shown in Settings only 
 - In Johto, Fast Travel opens once you've worked a day at each of Johto's 26 places.
 - Cozy mode sets it aside
 
-### `/pokemon johto`, `/pokemon johto go`, `/pokemon johto <mon>`
+### `/pokemon johto`, `/pokemon johto go`, `/pokemon johto intro`, `/pokemon johto <mon>`
 
-- Once you're Champion, the S.S. Aqua Ticket comes with the Hall of Fame, and a gold panel in the Gyms tab, or `johto go`, sets off for Johto, asking if you're sure first:
+- Once you're Champion, the S.S. Aqua Ticket comes with the Hall of Fame, and Johto is put in front of you till you set off:
+  - a banner atop the Gyms tab, in a double gold frame, its title on gold and the S.S. Aqua at sea under it, rocking as its waves roll by, with Professor Elm's word and the button that opens the Johto tab;
+  - a gold bar atop the desktop's pane, ⛵ beside Johto over its waiting, Elm's word wrapping beside them, or on a row of its own under them where a narrow pane leaves it under 24 columns, its button opening the Gyms tab, till you set off or close it with its ✕, closed in every session;
+  - Professor Oak's word of it, once a save, his button opening the Gyms tab.
+- The Johto tab tells what Johto brings in small frames, general rather than detailed: its 100 mons to catch with how many you have, Elm's three drawn in a gold frame of their own; Dark and Steel in a table, what each hits hard, what hits it hard, and what can't touch it; the type chart's changes in a table, Kanto's and Johto's, told as what Johto's trainers know; how many Kanto mons evolve further, never into what, with one of each way told: Eevee's new evolutions, Slowpoke's different ways where it had one, and Chansey's first evolution, and many more, and that a few new babies hatch, not which; and the region, how many places it has to find (26, Mt. Silver not counted), its eight leaders, its League, and its map with every place under fog, its names not given away. While Johto waits, its foot asks if you're sure, ⛵ Yes, set off setting off and Not yet closing it, so the banner's button only opens it. It opens by itself once a save on the desktop, once you've set off (by `johto go` too); after that, 📖 About Johto beside the Gyms tab's Johto and Kanto buttons opens it, and `johto intro` anywhere says it, opening the tab on the desktop. In Cozy mode it opens by itself once as gen 2 comes, with the mons, the types, the chart, and the evolutions alone.
+- ⛵ Yes, set off in the Johto tab, or `johto go`, sets off for Johto:
   - Gold and Silver's rules start at once: their type chart (Ghost hits Psychic hard, Poison resists Bug, Poison is plain against Bug, and Fire resists Ice), Magnemite and Magneton Steel, and Dark and Steel among the types the Type Medals, the type quiz, and the Box's filter go by;
   - the S.S. Aqua sails with the next day, and the journey goes on at New Bark Town, a place a day through Johto's 26, each with Gold and Silver's mons there or on the routes by it, some only by day (6:00 to 18:00) and some only by night, Kanto waiting where you left it;
   - the map shows Johto, with buttons for Johto and Kanto over it once you've set off, each map showing the way to the other at its edge.
-- Once the ship has sailed, Professor Oak passes on Professor Elm's call under the scene, Chikorita, Cyndaquil, and Totodile his buttons, the Gyms tab's panel holding them too, and `johto <mon>` picks one: it joins at Lv. 5, and a red-haired boy runs from the lab with the one strong against yours.
+- Once the ship has sailed, Professor Oak passes on Professor Elm's call under the scene, Chikorita, Cyndaquil, and Totodile his buttons, the Gyms tab's banner holding them too, and `johto <mon>` picks one: it joins at Lv. 5, and a red-haired boy runs from the lab with the one strong against yours.
 - A day's work at every place of Johto brings the Johto Tour Ribbon, Fast Travel in Johto, and Johto's mons in the wild everywhere, Kanto too; the Journey shows a Johto bar beside Kanto's.
 - The Pokédex tab has Kanto, Johto, and Kanto + Johto buttons once Johto opens, each with its own count, Johto's in its numbers' order, and Professor Elm's diploma for Johto's 100 caught.
 - `johto` alone says where it stands, and `dex` counts Johto's kinds on a line of its own once Johto opens, listing them after Kanto's.
@@ -1849,6 +1857,7 @@ Ride the Bicycle, or put it away (on once earned, saved; shown in Settings only 
 ### `/pokemon map on`, `/pokemon map off`
 
 - Show the map of Kanto, and Fast Travel under it, in the Pokédex tab, or in a Map tab of its own that a button there opens (off by default, saved): the places joined by their roads, each dot green with every mon of it caught, gold with some, today's ringed and the next day's in a faint dashed ring, a blue speech bubble by a place where someone waits: a person of an errand, or your rival or Team Rocket
+- Each region's map has a frame of its own, Johto's reaching further east than Kanto's so Mt. Silver and Blackthorn City's name stand within it, and its way to Kanto at its edge; the legend under each is in its map's scale.
 
 ### `/pokemon check`
 

@@ -10,7 +10,7 @@ import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
 import { GYMS } from '../gyms.js'
 import { isOpen, levelProgress, OPENED_BY, roadmapLines, stillShut, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
 import { doesNow, hiddenNow, SETTINGS } from '../texts.js'
-import { buttonIcon, buttonLabel, buttonShown, buttonsClient, FRAME_GOLD, FRAME_GREY, placedButtons, radioButtons, restoreAsked, topRowFull } from './buttons.js'
+import { buttonIcon, buttonLabel, buttonShown, buttonsClient, FRAME_GOLD, FRAME_GREY, placedButtons, radioButtons, restoreAsked, STRIPE, topRowFull } from './buttons.js'
 import { buttonOrder, OFFABLE, placeOf, TOP_MOST } from '../buttonplaces.js'
 import { isNewOption, seeOptions, settingOption } from './newoptions.js'
 import { birthdayButtons } from './birthday.js'
@@ -180,8 +180,6 @@ const foldTitle = (elements, title, label, bold = true) =>
 // Its title a button that folds it away and opens it again, a search showing it open. A setting
 // new since the tab last closed stands in a gold frame, its title marked so too while folded.
 const NEW_FRAME = 4
-// Every other row's stripe: a grey see-through enough for the light theme and the dark
-const STRIPE = 'rgba(128, 128, 128, 0.12)'
 function section(elements, [icon, title, named], rows, columns) {
   const { Box, Text } = elements
   const open = unfolded(title)

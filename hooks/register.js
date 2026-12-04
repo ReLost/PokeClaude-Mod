@@ -63,6 +63,7 @@ import { registerTabs } from './play/tabs.js'
 import { pointAtRanchButton, RANCH_TIP, registerRanch } from './play/ranch.js'
 import { pointAtRoomTip, ROOM_TIP } from './play/roompane.js'
 import { tick } from './play/ticking.js'
+import { sawYou, yourPrompt } from './play/awaycatch.js'
 import { markWorked } from './play/streak.js'
 import { questEvent } from './play/quests.js'
 import { stepRoute } from './play/routing.js'
@@ -374,6 +375,7 @@ export function register(on) {
   })
 
   on('command.run', { command: 'pokemon' }, async ($, e) => {
+    if (yourPrompt(e)) sawYou($)
     const reply = await pokemonCommand($, e)
     // What it changed, the tabs show once it's done
     panesChanged()
@@ -384,12 +386,16 @@ export function register(on) {
   // Typing or sending a prompt wakes the mon up and answers its "!"
   on('prompt.edit', async ($, e, next) => {
     markActive()
+    sawYou($)
     clearAlert()
     return next(e)
   })
 
   on('prompt.submit', async ($, e, next) => {
     markActive()
+    // Sent by you, at the keys, from the desktop app, or over Remote Control, not a
+    // notification's, another session's, or the desktop app's own
+    if (yourPrompt(e)) sawYou($)
     clearAlert()
     return next(e)
   })
@@ -506,6 +512,7 @@ export function register(on) {
       // a press in your room, but a pet of your mon and what opens another tab, draws the room alone
       S.pressesRunning += 1
       S.settingWrites += 1
+      sawYou($)
       try {
         await pressButton($, e.data.press)
       } finally {
@@ -582,7 +589,7 @@ export function register(on) {
     if (e.id !== PANE_ID) return result
     S.paneClosed = true
     leavePane($)
-    if (e.origin === 'person') {
+    if (e.origin.kind === 'person') {
       S.paneOn = false
       await $.store.set('pane', false)
     }

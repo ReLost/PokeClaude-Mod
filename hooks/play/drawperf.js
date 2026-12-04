@@ -5,7 +5,7 @@
 // section's Measure starts one, and a measure stops by itself after MEASURE_MS, its numbers kept.
 
 import { S } from '../state.js'
-import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, LAB_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, YEAR_PANE_ID } from './panes.js'
+import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, FRIENDS_PANE_ID, JOHTO_PANE_ID, LAB_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, YEAR_PANE_ID } from './panes.js'
 
 export const BAND_DRAW = 'band'
 const MEASURE_MS = 2 * 60 * 1000
@@ -56,6 +56,7 @@ const names = () => ({
   [CARD_PANE_ID]: 'Trainer Card',
   [FRIENDS_PANE_ID]: 'Friends',
   [LAB_PANE_ID]: 'Lab',
+  [JOHTO_PANE_ID]: 'Johto',
 })
 
 // A draw of id that began at started, its tree as drawn, which it answers. The tree's size is

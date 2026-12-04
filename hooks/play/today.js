@@ -117,12 +117,12 @@ export async function todayCommand($) {
 // new trainer's next step and a shiny chain's count, with nothing to unfold. Under it, in any mode, a line on what another
 // session of yours has on its strip worth a look.
 // The folded ⋯ in the corner, and its (!) while an update waits
-const foldClearance = () => 6 + (updateFlagged() ? cellsOf(' (!)') : 0)
+export const foldClearance = () => 6 + (updateFlagged() ? cellsOf(' (!)') : 0)
 // The rows the strip drawn last takes
 let stripRows = 0
 // The columns its words wrap in: the pane's, less its padding, and a tenth short of them, as the
 // desktop draws its letters in a proportional font, some wider than a cell
-const WRAP_ROOM = 0.9
+export const WRAP_ROOM = 0.9
 const stripColumns = () => Math.max(10, Math.floor(((S.paneColumns ?? 80) - 2 - (S.paneButtonsOpen ? 2 : foldClearance())) * WRAP_ROOM))
 
 export function drawTodayStrip(elements) {

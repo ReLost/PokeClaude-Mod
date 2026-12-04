@@ -23,7 +23,7 @@ import { dexPage, drawnLength, PAGE_BUDGET, RESEARCH_ORDERS, RESEARCH_SHOWS } fr
 import { canEvolveNow, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { mapLegendSvg } from '../map-art.js'
-import { regionMap } from './mapview.js'
+import { mapRegion, regionMap } from './mapview.js'
 import { goldSilver } from '../johto.js'
 import { placeLine } from '../routes.js'
 import { OPTIONS, settingsText } from '../texts.js'
@@ -79,14 +79,16 @@ export const FRIENDS_PANE_ID = 'friends'
 export const LAB_PANE_ID = 'lab'
 // Your room in Pallet Town: you, your mon, Mom now and then, the decorations earned, and the TV
 export const ROOM_PANE_ID = 'room'
+// What Johto brings, in small frames, where setting off for it is decided
+export const JOHTO_PANE_ID = 'johtointro'
 
 // The pane is wide enough for the mon, its meters, and the bubble on its left, unless
 // /pokemon width set its columns. A width the person drags the dock to wins over both.
 const fitPaneColumns = () => SPRITES[S.mon].width + meterColumns() + 1 + BUBBLE_SPAN
 const paneWidthText = () => (S.paneWidth === null ? t('{n} columns (auto)', { n: fitPaneColumns() }) : t('{n} columns', { n: S.paneWidth }))
 
-// The mon's tab wears the icon of the event on
-export const paneTitle = (ms) => 'Pokémon' + (activeEvent(ms) ? ' ' + activeEvent(ms).icon : '')
+// The mon's tab wears the icon of the event on, widened as the other tabs are
+export const paneTitle = (ms) => widened('Pokémon' + (activeEvent(ms) ? ' ' + activeEvent(ms).icon : ''))
 
 // A tab opened for a command or a button asks to come to the front, focus true. The surface
 // grants it only while the prompt holds the keys, so it's a request, not a promise.
@@ -116,9 +118,17 @@ const TAB_TITLES = {
   [LOOK_PANE_ID]: 'Your Trainer', [DEX_PANE_ID]: 'Pokédex', [BOX_PANE_ID]: 'Box', [BAG_PANE_ID]: 'Bag', [SETTINGS_PANE_ID]: 'Settings',
   [GARDEN_PANE_ID]: 'Garden', [GYMS_PANE_ID]: 'Gyms', [CARD_PANE_ID]: 'Trainer Card', [FRIENDS_PANE_ID]: 'Friends', [PARTY_PANE_ID]: 'Party',
   [MAP_PANE_ID]: 'Map', [NEWS_PANE_ID]: "What's new", [RANCH_PANE_ID]: 'Ranch', [LAB_PANE_ID]: "Professor Oak's Lab",
-  [ROOM_PANE_ID]: 'Your room',
+  [ROOM_PANE_ID]: 'Your room', [JOHTO_PANE_ID]: 'Johto',
 }
-const tabTitle = (id) => (id === JOURNAL_PANE_ID ? journalTitle() : id === YEAR_PANE_ID ? t('{year} in review', { year: S.reviewYear }) : t(TAB_TITLES[id]))
+// A tab narrower than the desktop's ✕ shows none on hover, so a title is widened with no-break
+// spaces, which the desktop doesn't collapse: on its left one a letter short of MIN_TITLE but
+// the first, and on its right one more, where the ✕ comes
+const MIN_TITLE = 6
+export function widened(title) {
+  const short = Math.max(0, MIN_TITLE - [...title].length)
+  return '\u00a0'.repeat(Math.max(0, short - 1)) + title + '\u00a0'.repeat(short + 1)
+}
+const tabTitle = (id) => widened(id === JOURNAL_PANE_ID ? journalTitle() : id === YEAR_PANE_ID ? t('{year} in review', { year: S.reviewYear }) : t(TAB_TITLES[id]))
 
 // The open tabs' titles drawn again in the language picked now, those the engine kept open
 // from before this load among them
@@ -192,6 +202,10 @@ export function openLabPane($, focus = false) {
 
 export function openRoomPane($, focus = false) {
   return openTabbed($, { id: ROOM_PANE_ID, ...front(focus) })
+}
+
+export function openJohtoPane($, focus = false) {
+  return openTabbed($, { id: JOHTO_PANE_ID, ...front(focus) })
 }
 
 export function openPartyPane($, focus = false) {
@@ -388,6 +402,7 @@ const TAB_KEYS = {
   [FRIENDS_PANE_ID]: ['friends', 'giftCode', 'bonds', 'redeemed', 'heldBoxes', 'trainer', 'favorite', 'stats', 'dex', 'gyms', 'trainerLevel'],
   [LAB_PANE_ID]: ['oakNotes', 'dex', 'research', 'dexRated', 'quizShelf', 'oakQuiz', 'typeQuizShelf', 'specimens', 'specimen', 'incubator', 'stats', 'evolved', 'ranchPals'],
   [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex', 'legendTrail', 'johtoRoute', 'johtoTour', 'region', 'johto'],
+  [JOHTO_PANE_ID]: ['dex', 'johto', 'league', 'johtoLeague'],
   [ROOM_PANE_ID]: ['dex', 'gyms', 'johtoGyms', 'league', 'johtoLeague', 'tower', 'tour', 'streak', 'favorite', 'trainerLook', 'trainerLevel', 'roomSetup', 'roomSetupOpen', 'roomTapped', 'roomSnack', 'roomCurtains', 'roomQuiet', 'workDays', 'trophies', 'rematches', 'story', 'heldBoxes'],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],
@@ -667,7 +682,7 @@ export async function dexPaneProps($, fit) {
   // The map of the routes once turned on, but not in Cozy mode, which sets it aside, and its
   // legend when open, taking their length of the page's budget
   const map = S.mapOn && !S.cozy ? regionMap(dex) : null
-  const legend = map && S.mapLegendOpen ? mapLegendSvg(hasKey('radar')) : null
+  const legend = map && S.mapLegendOpen ? mapLegendSvg(hasKey('radar'), mapRegion()) : null
   // Each species' research while it shows: a ★ or ⭐ on its cell, its filters, the count of those
   // researched with the rank's perks under the goals, and the tasks of the one opened
   const research = researchOn() ? researchFrom(await $.store.get('research')) : null

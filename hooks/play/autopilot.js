@@ -32,7 +32,11 @@ export async function stepAuto($) {
   stepping = true
   try {
     // A plain wild mon of another species than a shiny chain's is left be, so the chain goes on
-    if (isAuto('catch') && S.wild?.phase === 'battle' && S.wild.hp === 0 && !S.wild.asleep && !S.wild.trainer && !S.wild.ghost && !chainHoldsWild(S.wild)) throwBall($)
+    if (isAuto('catch') && S.wild?.phase === 'battle' && S.wild.hp === 0 && !S.wild.asleep && !S.wild.trainer && !S.wild.ghost && !chainHoldsWild(S.wild)) {
+      throwBall($)
+      // Its catch, made out of your sight, is told as you come back
+      if (S.wild?.phase === 'throw') S.wild = { ...S.wild, autoThrown: true }
+    }
     if (isAuto('hatch') && S.egg?.ready && (!S.egg.hatching || hatchStale(S.egg)) && !S.hatching) await hatchCommand($)
     if (isAuto('open') && S.presents.length > 0 && !S.opening && !S.opened) await openCommand($)
     if (S.needsOn) await tendNeeds($)

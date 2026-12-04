@@ -55,6 +55,8 @@ test("a Champion gets Professor Elm's mysterious Egg the next day, a Togepi insi
   const { saved, toasts, clock } = await startedWith($, on, at(2026, 11, 19, 9), { league })
   await clock.advance(61 * 1000)
   expect(saved.egg).toMatchObject({ mon: 'togepi', tier: 'uncommon', steps: 0 })
+  // Its toast waits its turn after Professor Oak's word of Johto, a moment on
+  await clock.advance(5000)
   expect(toasts.some((toast) => toast.startsWith('Professor Elm of New Bark Town'))).toBe(true)
   // Saved as sent, so a look again, as a mode switch has it, sends none
   expect(saved.elmEgg).toMatchObject({ at: expect.any(Number) })

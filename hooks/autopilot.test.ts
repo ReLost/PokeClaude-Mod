@@ -1,5 +1,7 @@
 import { test, expect } from '../tests/kit.ts'
-import { inBattle, PARTY_BOX, runningAgents, spawnOf, startedWith, toastsOf } from '../tests/helpers.ts'
+import { advanceMinutes, BAND, inBattle, oakSaid, PARTY_BOX, quickTools, runningAgents, spawnOf, startedWith, toastsOf } from '../tests/helpers.ts'
+import { mount, startedWith as deskStarted, textOf } from '../tests/desktop.ts'
+import { awayCaughtNewsOf } from './play/awaycatch.js'
 
 const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
 const LOW = { value: 10, at: 0 }
@@ -91,4 +93,136 @@ test('a party mon earns XP for the subagent it came out for, once the subagent i
   await clock.advance(1000)
   expect(saved.stats.pikachu.xp).toBeGreaterThan(PARTY_BOX.pikachu.xp)
   expect(saved.stats.charmander.xp).toBe(PARTY_BOX.charmander.xp)
+})
+
+test("two worn out wild mons gone uncaught, all told, bring Professor Oak's offer of Auto catch once, never once it was set", { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { wornFled: 1 }
+  const { clock, toasts } = await inBattle($, on, saved)
+  const worn = () => toasts.some((t) => t.startsWith('Wild Pidgey is worn out!'))
+  for (let k = 0; k < 6 && !worn(); k++) {
+    await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
+    await clock.advance(9000)
+  }
+  expect(worn()).toBe(true)
+  for (let k = 0; k < 20 && !toasts.includes('Wild Pidgey fled!'); k++) await clock.advance(10000)
+  expect(toasts).toContain('Wild Pidgey fled!')
+  await clock.advance(1000)
+  expect(saved.wornFled).toBe(2)
+  expect(saved.loreTold).toContain('autocatch')
+  expect(oakSaid(saved).some((said) => said.startsWith('Two worn out wild mons got away before a ball came!'))).toBe(true)
+})
+
+test("Professor Oak's offer of Auto catch turns it on with its button", async ($, on) => {
+  const { saved } = await deskStarted($, on, { oakNews: ['lore:autocatch'] })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  expect(textOf(await view.drawn())).toContain('Two worn out wild mons got away before a ball came!')
+  await view.press({ key: 'oak-show', in: 'oak' })
+  expect(saved.autoCatch).toBe(true)
+})
+
+test("Professor Oak's offer of Auto catch is no news once it was turned on before he told it", async ($, on) => {
+  await deskStarted($, on, { oakNews: ['lore:autocatch'], autoCatch: true })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  expect(textOf(await view.drawn())).not.toContain('Two worn out wild mons')
+})
+
+test('with Auto catch set either way, no offer comes', { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { wornFled: 1, autoCatch: false }
+  const { clock, toasts } = await inBattle($, on, saved)
+  const worn = () => toasts.some((t) => t.startsWith('Wild Pidgey is worn out!'))
+  for (let k = 0; k < 6 && !worn(); k++) {
+    await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
+    await clock.advance(9000)
+  }
+  expect(worn()).toBe(true)
+  for (let k = 0; k < 20 && !toasts.includes('Wild Pidgey fled!'); k++) await clock.advance(10000)
+  expect(toasts).toContain('Wild Pidgey fled!')
+  expect(saved.wornFled).toBe(1)
+  expect(saved.oakNews ?? []).not.toContain('lore:autocatch')
+})
+
+test("a worn out mon a chain left be is no miss, so no offer of Auto catch comes of it", { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = { wornFled: 1, catchChain: { key: 'rattata', n: 3 }, dex: { pidgey: { seen: 1, caught: 1 } }, stats: { pidgey: { xp: 125, caught: true, parked: true } } }
+  const { clock, toasts } = await inBattle($, on, saved)
+  const worn = () => toasts.some((t) => t.startsWith('Wild Pidgey is worn out!'))
+  for (let k = 0; k < 6 && !worn(); k++) {
+    await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
+    await clock.advance(9000)
+  }
+  expect(worn()).toBe(true)
+  for (let k = 0; k < 20 && !toasts.includes('Wild Pidgey fled!'); k++) await clock.advance(10000)
+  expect(toasts).toContain('Wild Pidgey fled!')
+  await clock.advance(1000)
+  expect(saved.wornFled).toBe(1)
+  expect(saved.oakNews ?? []).not.toContain('lore:autocatch')
+})
+
+// A wild Pidgey worn out and caught by Auto catch, minutes after the session started with no
+// prompt of yours
+async function autoCaughtAfter($, on, idleMinutes: number) {
+  const toasts = toastsOf(on)
+  quickTools(on)
+  const saved: Record<string, any> = { autoCatch: true, wander: false, debug: true }
+  const started = await startedWith($, on, saved, 0)
+  await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await advanceMinutes(started.clock, idleMinutes)
+  await run($, 'wild pidgey')
+  await started.clock.advance(10000)
+  const caught = 'Gotcha! Pidgey was caught! It joined your box.'
+  for (let k = 0; k < 12 && !toasts.includes(caught); k++) {
+    await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
+    await started.clock.advance(9000)
+  }
+  expect(toasts).toContain(caught)
+  return { ...started, saved }
+}
+
+test("what Auto catch caught out of your sight, after ten minutes with no prompt of yours, Professor Oak tells once you're back", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await autoCaughtAfter($, on, 11)
+  expect(saved.awayCatches).toEqual(['pidgey'])
+  await clock.advance(6000)
+  expect(oakSaid(saved).some((said) => said.startsWith('While you were away'))).toBe(false)
+  // A prompt sent from the desktop app, which hosts the session as the Agent SDK does
+  await $.prompt.submit({ text: 'hi', origin: { kind: 'sdk' }, wait: false }).catch(() => {})
+  await clock.advance(6000)
+  expect(saved.awayCatches).toBeUndefined()
+  expect(oakSaid(saved).some((said) => said.startsWith('While you were away, Auto catch caught Pidgey.'))).toBe(true)
+})
+
+test('what Auto catch catches while you are there is no news', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await autoCaughtAfter($, on, 0)
+  await clock.advance(6000)
+  expect(saved.awayCatches).toBeUndefined()
+  expect(oakSaid(saved).some((said) => said.startsWith('While you were away'))).toBe(false)
+})
+
+test("a catch while another tab hides the mon's pane is out of your sight too, told once the pane shows again", { timeoutMs: 60000 }, async ($, on) => {
+  let shown = false
+  on('ui.panes', () => ({ value: [{ id: 'pokemon', title: 'Pokémon', isShown: shown, isFocused: false, isPlaced: true }] }))
+  const { saved, clock } = await autoCaughtAfter($, on, 0)
+  expect(saved.awayCatches).toEqual(['pidgey'])
+  await clock.advance(6000)
+  expect(saved.awayCatches).toEqual(['pidgey'])
+  shown = true
+  await clock.advance(6000)
+  expect(saved.awayCatches).toBeUndefined()
+  expect(oakSaid(saved).some((said) => said.startsWith('While you were away, Auto catch caught Pidgey.'))).toBe(true)
+})
+
+test("a notification's prompt is not you back, so what Auto catch caught waits", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await autoCaughtAfter($, on, 11)
+  await $.prompt.submit({ text: 'done', origin: { kind: 'task-notification' }, wait: false }).catch(() => {})
+  await clock.advance(6000)
+  expect(saved.awayCatches).toEqual(['pidgey'])
+})
+
+test("Professor Oak's word of what Auto catch caught away counts each kind and marks a shiny", () => {
+  expect(awayCaughtNewsOf('awaycaught:pidgey,rattata*,pidgey')?.says).toBe('While you were away, Auto catch caught Pidgey ×2 and Rattata ✨. They wait in your Box.')
+})
+
+test("catches kept by another session are told as you're there, taken into his word of them still waiting", { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await deskStarted($, on, { awayCatches: ['pidgey'], oakNews: ['awaycaught:rattata'] })
+  await advanceMinutes(clock, 2)
+  expect(saved.awayCatches).toBeUndefined()
+  expect((saved.oakNews ?? []).filter((news: string) => news.startsWith('awaycaught:'))).toEqual(['awaycaught:rattata,pidgey'])
 })

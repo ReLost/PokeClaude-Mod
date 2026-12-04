@@ -207,7 +207,8 @@ nothing: what one mode sets aside waits for you in the others.
 
 ### On to Johto
 
-- ⛵ Once you're Champion, the S.S. Aqua Ticket takes you to Johto, from a gold panel in the Gyms tab.
+- ⛵ Once you're Champion, the S.S. Aqua Ticket takes you to Johto: a banner atop the Gyms tab, the ship rocking on the waves, opens the Johto tab, where you decide to set off or wait. A gold bar atop the pane points there till you go or close it, and Professor Oak tells you of it once.
+- 📖 The Johto tab tells what Johto brings in small frames: its mons to catch, the Dark and Steel types, the type chart's changes, the Kanto mons that evolve further, and its leaders and map, its places under fog till you get there. It opens by itself once you set off, and 📖 About Johto beside the Gyms tab's regions, or `/pokemon johto intro`, brings it back. In Cozy mode it opens as gen 2 comes, without the journey's frames.
 - 🗺️ Each day of work there takes you to the next of Johto's 26 places, with Gold and Silver's mons, some only by day and some only by night.
 - 🧪 Professor Elm has Chikorita, Cyndaquil, and Totodile for you to pick from, and a red-haired boy runs off with another.
 - 🔀 The map switches between Johto and Kanto: the other region is a day trip away, or a move back for good.
@@ -301,12 +302,12 @@ nothing: what one mode sets aside waits for you in the others.
 
 - 📅 The Today strip tells the day at a glance: where you are, the day's quests, your streak, and what's next.
 - 🔕 Settings can keep only the important toasts.
-- 🔘 Settings' Buttons section puts each of the pane's buttons on the top row with its name, at most 10 there, or in the bottom corner as its icon, in the order ▲ and ▼ set; the Ranch, the Lab, your room, Friends, and the photo can be off.
+- 🔘 Settings' Buttons section puts each of the pane's buttons on the top row with its name, at most 10 there, or in the bottom corner as its icon, in the order ▲ and ▼ set; the Ranch, the Lab, your room, Friends, and the photo can be off. Once the pane holds a dozen buttons, Professor Oak tells you of it once, his button opening it.
 - 🎧 Focus keeps wild mons and battles away for 30, 60, or 120 minutes.
 
 ### Autopilot
 
-- 🤖 Auto catch, hatch, open, feed, pet, evolve, and garden do the chores for you, each switched on its own in Settings' Auto section.
+- 🤖 Auto catch, hatch, open, feed, pet, evolve, and garden do the chores for you, each switched on its own in Settings' Auto section. Once two worn out wild mons got away uncaught, Professor Oak offers Auto catch once, his button turning it on, and what Auto catch caught out of your sight he tells as you come back.
 - 🫐 Feeding and petting stop at half, so the rest of caring for your mon stays yours.
 
 ### In Polish
@@ -361,6 +362,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | `travel <place>`, `travel back` | Fast Travel to a place you've worked at, and back |
 | `travel stay <place>` | Once in Johto, move the journey back to the other region for good |
 | `johto go`, `johto <mon>` | Set off for Johto once Champion, and pick Professor Elm's starter |
+| `johto intro` | What Johto brings, and on the desktop its tab |
 | `bicycle on`, `bicycle off` | Ride the Bicycle, or put it away |
 | `party …` | Your party of up to 5, who comes out for subagents |
 | `favorite [mon]` | Pick the mon your Trainer Card shows |
@@ -434,7 +436,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 
 - 🔄 Installed from a marketplace, the mod looks once a day for a newer version, and Professor Oak tells you of it with a button that installs it.
 - ⬇️ `/pokemon update` installs one right away, and `/reload-plugins` brings it in at once.
-- 📰 The What's new tab shows what the updates since your last version added, a gold line naming that version under them, and 📜 Show every update lists the rest.
+- 📰 The What's new tab shows what the updates since your last version added, a gold line naming that version under them, the whole series you had under the line from its x.y.0, and 📜 Show every update lists the rest.
 - ⚙️ Claude Code can also update the mod by itself: `/plugin`, Marketplaces, the mod's marketplace, Enable auto-update.
 
 ## Requirements

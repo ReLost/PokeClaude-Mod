@@ -308,6 +308,18 @@ export const PL_OAK = {
   'HM Cut at work! Once a day of work, at a place with grass, your mon cuts down a bush and finds what lies behind it.': 'HM Cut w akcji! Raz na dzień pracy, w miejscu z trawą, Twój mon ścina krzak i znajduje to, co za nim leży.',
   'from Professor Oak': 'od Profesora Oaka',
   '🏡 Open the Ranch': '🏡 Otwórz Ranczo',
+  '🎯 Turn on Auto catch': '🎯 Włącz automatyczne łapanie',
+  '⚙ Arrange buttons': '⚙ Ustaw przyciski',
+  'Your pane in the desktop app has gathered quite a few buttons! Its Settings tab has a Buttons section: put the ones you use most on the top row, tuck the rest into the corner as icons, order them, and turn some off.':
+    'Na Twoim panelu w aplikacji desktopowej zebrało się sporo przycisków! W zakładce Ustawienia jest sekcja Przyciski: te, których używasz najczęściej, postaw w górnym rzędzie, resztę schowaj jako ikonki w rogu, ustaw ich kolejność, a niektóre wyłącz.',
+  'Your pane has gathered quite a few buttons! Settings has a Buttons section: put the ones you use most on the top row with their names, tuck the rest into the corner as icons, and order them with ▲▼. The Ranch, the Lab, Friends, the photo, and your room can be turned off too.':
+    'Na Twoim panelu zebrało się sporo przycisków! W Ustawieniach jest sekcja Przyciski: te, których używasz najczęściej, postaw w górnym rzędzie z nazwą, resztę schowaj jako ikonki w rogu, a strzałkami ▲▼ ustaw ich kolejność. Ranczo, Laboratorium, Przyjaciół, zdjęcie i Twój pokój możesz też całkiem wyłączyć.',
+  'While you were away, Auto catch caught {mons}. They wait in your Box.': 'Pod Twoją nieobecność automatyczne łapanie złapało: {mons}. Czekają w Twoim Boxie.',
+  'While you were away, Auto catch caught {mons}. /pokemon box lists them.': 'Pod Twoją nieobecność automatyczne łapanie złapało: {mons}. /pokemon box je wypisze.',
+  'Two worn out wild mons got away before a ball came! Auto catch throws one for you as soon as a wild mon is worn out. The button below turns it on, and Settings turns it off again.':
+    'Dwa osłabione dzikie mony uciekły, zanim poleciał Pokéball! Automatyczne łapanie rzuca go za Ciebie, gdy tylko dziki mon jest osłabiony. Przycisk niżej je włącza, a w Ustawieniach wyłączysz je z powrotem.',
+  'Two worn out wild mons got away before a ball came! Auto catch throws one for you as soon as a wild mon is worn out: /pokemon autocatch turns it on, and off again.':
+    'Dwa osłabione dzikie mony uciekły, zanim poleciał Pokéball! Automatyczne łapanie rzuca go za Ciebie, gdy tylko dziki mon jest osłabiony: /pokemon autocatch je włącza i z powrotem wyłącza.',
   "Your Box opened the Ranch too! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you. It grows in levels as you look after it, each bringing it something. The 🏡 by the pane's 📷 opens it, and its 📌 button shows it on the band.":
     'Razem z Boxem otworzyło się Ranczo! Na jego łące mieszka na zmianę po kilka monów z Twojego Boxa. Przy otwartej zakładce czas na Ranczu, jagody i głaskanie zbliżają je do Ciebie. Ranczo zdobywa kolejne poziomy, gdy o nie dbasz, a każdy z nich przynosi mu coś nowego. Otwiera je 🏡 obok 📷 w panelu, a jego przycisk 📌 pokazuje je na pasku.',
   "{n} species caught: the Ranch is open! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you, and they may find an item or an Egg. It grows in levels as you look after it, each bringing it something. Its 📌 button shows it on the band.":

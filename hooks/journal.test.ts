@@ -33,7 +33,7 @@ async function startedWith($, on, extra: Record<string, unknown> = {}, surfaces 
   on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1000, tokens: 100, percent: 10 }, rateLimits: [] } }))
   on('command.register', () => ({ value: undefined }))
   on('ui.open', ($, e) => {
-    opened.push([e.id, e.title])
+    opened.push([e.id, e.title.trim()])
     return { value: { isPlaced: true } }
   })
   on('ui.close', () => ({ value: undefined }))

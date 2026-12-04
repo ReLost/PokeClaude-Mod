@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { compareVersions, LATEST_NEWS, NEWS, newsText } from './news.js'
+import { compareVersions, LATEST_NEWS, NEWS, newsText, seriesUnder } from './news.js'
 import { dayKey } from './journal.js'
 import { ACHIEVEMENTS, CARD_KEYS, CARD_WATCH_KEYS, cardHtml, RIBBONS, trainerStats, typeMedals } from './card.js'
 import { BUGS, DEX, JOHTO_DEX, mergedDexEntry } from './dex.js'
@@ -16,6 +16,7 @@ import { bandZoom } from './layout.js'
 import { svgNow } from './paint.js'
 import { clickSpot, modTree, nodesOf, propsOf, run, spotFor } from '../tests/helpers.ts'
 import { clientIn, mount, startedWith, STATS, textOf } from '../tests/desktop.ts'
+import { widened } from './play/panes.js'
 
 const MAP = 'Map of Kanto'
 const LEGEND = 'What the marks on the map mean'
@@ -1191,7 +1192,10 @@ test("a version seen past the mod's own, as a later build gone back from leaves,
   expect(opened).not.toContain('whatsnew')
 })
 
-test("What's new shows what came since the version you had before, a gold line naming it under them, kept till the next update, and a button showing every update", async ($, on) => {
+// A version's minor series, like 0.94 for 0.94.2
+const minorOf = (version: string) => version.split('.').slice(0, 2).join('.')
+
+test("What's new shows what came since the version you had before, a gold line naming it under them, its minor series under the line, kept till the next update, and a button showing every update", async ($, on) => {
   const before = NEWS[2].version
   const { saved } = await startedWith($, on, { newsSeen: before, pane: true })
   expect(saved.newsBefore).toBe(before)
@@ -1200,9 +1204,12 @@ test("What's new shows what came since the version you had before, a gold line n
   const label = 'Your version before: ' + before
   expect(drawn).toContain(label)
   expect(drawn).toContain('"color":"warning"')
-  // Under what came after it, its own entry and the older ones a press away, the line in its place
+  // Under what came after it, its own entry and the rest of its minor series under it, the older
+  // ones a press away, the line in its place
   expect(drawn.indexOf(label)).toBeGreaterThan(drawn.indexOf('"' + NEWS[1].version + '"'))
-  expect(drawn).not.toContain('"' + before + '"')
+  expect(drawn.indexOf(label)).toBeLessThan(drawn.indexOf('"' + before + '"'))
+  for (const n of NEWS.slice(2).filter((n) => minorOf(n.version) === minorOf(before))) expect(drawn).toContain('"' + n.version + '"')
+  expect(drawn).not.toContain('"' + NEWS.slice(2).find((n) => minorOf(n.version) !== minorOf(before))!.version + '"')
   await view.press({ key: 'news-all', in: 'news-all' })
   const all = JSON.stringify(await view.drawn())
   expect(all.indexOf(label)).toBeGreaterThan(all.indexOf('"' + NEWS[1].version + '"'))
@@ -1221,7 +1228,7 @@ test("What's new marks the version last run when it brought no news of its own, 
   const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
   const label = 'Your version before: ' + NEWS[1].version
   expect(drawn.indexOf(label)).toBeGreaterThan(drawn.indexOf('"' + NEWS[0].version + '"'))
-  expect(drawn).not.toContain('"' + NEWS[1].version + '"')
+  expect(drawn.indexOf(label)).toBeLessThan(drawn.indexOf('"' + NEWS[1].version + '"'))
 })
 
 test("What's new past ten versions since the version before shows the ten latest without the gold line, which shows once every update does", async ($, on) => {
@@ -1252,10 +1259,20 @@ test("What's new keeps the line in a later session, under the updates shown sinc
   expect(saved.newsBefore).toBe(NEWS[3].version)
   const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
   expect(drawn).toContain('Your version before: ' + NEWS[3].version)
-  const shown = NEWS.filter((n) => drawn.includes('"' + n.version + '"'))
-  expect(shown.length).toBeGreaterThan(1)
-  expect(drawn.indexOf('Your version before')).toBeGreaterThan(drawn.indexOf('"' + shown.at(-1).version + '"'))
+  const line = drawn.indexOf('Your version before')
+  for (const n of NEWS.slice(0, 3)) expect(drawn.indexOf('"' + n.version + '"')).toBeLessThan(line)
+  expect(drawn.indexOf('"' + NEWS[3].version + '"')).toBeGreaterThan(line)
   expect(newsText(NEWS, null)).not.toContain('Your version before')
+})
+
+test("What's new's minor series under the line runs from your version down to its x.y.0", () => {
+  const entries = ['0.94.5', '0.94.4', '0.94.2', '0.94.1', '0.94.0', '0.93.4', '0.93.0', '0.92.0'].map((version) => ({ version, items: [] }))
+  expect(seriesUnder(entries, '0.94.2')).toBe(3)
+  expect(seriesUnder(entries, '0.94.3')).toBe(3)
+  expect(seriesUnder(entries, '0.93.4')).toBe(2)
+  expect(seriesUnder(entries, '0.92.0')).toBe(1)
+  expect(seriesUnder(entries, '0.91.9')).toBe(0)
+  expect(seriesUnder(entries, null)).toBe(0)
 })
 
 test("What's new stays shut once seen, and for a save still choosing its partner", async ($, on) => {
@@ -1404,4 +1421,9 @@ test('a click on a mon pets it and leaves it asleep, while any other press wakes
   const pet = touchSpots({ Client: (p) => p })('pikachu', 0, 1).props.spots[0].press
   expect(pressWakes(pet)).toBe(false)
   for (const key of ['bday-skip', 'open-dex', 'today-fold', 'feed-pikachu']) expect(pressWakes(key)).toBe(true)
+})
+
+test("a tab title is widened with no-break spaces, more on its right, so the desktop's ✕ has room", () => {
+  const spaces = (n: number) => '\u00a0'.repeat(n)
+  expect([widened('Box'), widened('Sale'), widened('Johto'), widened('Pokédex')]).toEqual([spaces(2) + 'Box' + spaces(4), spaces(1) + 'Sale' + spaces(3), 'Johto' + spaces(2), 'Pokédex' + spaces(1)])
 })

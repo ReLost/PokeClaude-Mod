@@ -19,7 +19,8 @@ import { bandLeft, cardRoom } from './bandfit.js'
 import { bagNow } from './bag.js'
 import { drawErrandRow, errandRows, sizeOak } from './errandpane.js'
 import { focusLeft, focusOn } from '../focus.js'
-import { drawTodayStrip, todayRows } from './today.js'
+import { drawTodayStrip, foldClearance, todayRows } from './today.js'
+import { johtoBar, johtoBarRows, johtoBarShown } from './johtobar.js'
 import { oakNow, oakWaiting } from './guide.js'
 import { callShown } from './calling.js'
 import { bandRows } from '../layout.js'
@@ -247,6 +248,10 @@ export function registerScreen(on) {
     const busy = clientsBusyLine(elements, e).map((line) => Box({ paddingX: 2, children: [line] }))
     // Folded, the button to unfold stands over the first row under the line
     const fold = desktop && !unfolded ? [Box({ position: 'absolute', top: busy.length, right: 2, children: [buttonsClient(elements, 'card', [unfoldButton()])] })] : []
+    // Johto waiting for its Champion, in a gold bar atop the rest, clear of the folded ⋯
+    const johtoRight = S.paneButtonsOpen ? 2 : foldClearance()
+    const johto = johtoBarShown(desktop) ? [johtoBar(elements, e.props.bodyColumns, johtoRight)] : []
+    const johtoRows = johto.length > 0 ? johtoBarRows(e.props.bodyColumns, johtoRight) : 0
     // The day at a glance, under the buttons along the top
     const today = desktop ? drawTodayStrip(elements) : []
     // A gym's leader stands over the scene, their switch button under them, or has a big row
@@ -256,7 +261,7 @@ export function registerScreen(on) {
     const trainer = desktop ? shownTrainerKey() : null
     // Professor Oak big when the rows the scene and those under it want leave room for him
     const topRows = unfolded ? topRowRows() : 0
-    const over = topRows + todayRows(today) + busy.length
+    const over = topRows + johtoRows + todayRows(today) + busy.length
     // A trainer's leader line and button over the scene, the most they take
     const stripRows = trainer === null ? 0 : leaderStripRows(e.props.bodyColumns)
     const leaderMost = trainer === null ? 0 : stripRows + SWITCH_ROWS + FRAME_ROWS
@@ -302,7 +307,7 @@ export function registerScreen(on) {
     const focusRow = focusRows > 0 ? [Box({ height: 1 })] : []
     const words = overFocus ? { key: cornerWords ? S.cornerHover : 'focus', text: overFocus, columns: e.props.bodyColumns } : null
     const focus = desktop ? [Box({ flexGrow: 1 }), ...focusRow, Box({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingX: 2, children: [debugMark, cornerBox(elements, lines, words)] })] : []
-    const maxRows = e.props.scroll.bodyRows - (desktop ? footRows : 0) - busy.length - topRows - todayRows(today) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS + (gym.framed ? FRAME_ROWS : 0) : 0) - (big ? 1 + S.trainerRows : 0) - (gym.section.length > 0 ? S.switchRows : 0)
+    const maxRows = e.props.scroll.bodyRows - (desktop ? footRows : 0) - busy.length - topRows - johtoRows - todayRows(today) - (gym.leader.length > 0 ? leaderRows : 0) - (gym.button.length > 0 ? SWITCH_ROWS + (gym.framed ? FRAME_ROWS : 0) : 0) - (big ? 1 + S.trainerRows : 0) - (gym.section.length > 0 ? S.switchRows : 0)
     // An evolution the mon is ready for that waits for you has its button under the mon's meters
     const evolveButton = desktop ? evolveButtons(elements, await bagNow($), true) : null
     const site = { maxRows, bodyColumns: e.props.bodyColumns, buttons: battleButtons(elements), fill: desktop, careButton, careColumn: careColumnOf, touchSpot, hatchButton, openButton, evolveButton }
@@ -327,7 +332,7 @@ export function registerScreen(on) {
       justifyContent: 'flex-start',
       position: 'relative',
       height: docked ? e.props.scroll.bodyRows : undefined,
-      children: [...busy, ...top, ...today, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...(oakFirst ? errand : []), ...buddies, ...egg, ...present, ...gym.row, ...gym.section, ...(oakFirst ? [] : errand), ...focus, ...fold],
+      children: [...busy, ...top, ...johto, ...today, ...(desktop && S.askBirthday ? [birthdayPicker(elements)] : []), ...leader, Box({ flexDirection: 'row', justifyContent: 'flex-end', children: corner }), ...(oakFirst ? errand : []), ...buddies, ...egg, ...present, ...gym.row, ...gym.section, ...(oakFirst ? [] : errand), ...focus, ...fold],
     }))
   })
 }

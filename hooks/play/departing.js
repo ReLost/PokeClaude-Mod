@@ -1,8 +1,8 @@
 // Setting off for Johto, and Professor Elm's starter once there. Once Champion, out of Cozy mode,
-// the Gyms tab's gold panel, or /pokemon johto go, sets off: Gold and Silver's rules start at
-// once, and the S.S. Aqua sails with the next day, the journey going on at New Bark Town then and
-// Kanto's waiting where it was. Once it has sailed, Professor Oak passes on Elm's word, three to
-// pick from, the Gyms tab's panel holding them too, and your rival takes the one strong against
+// the Johto tab the banner atop the Gyms tab opens, or /pokemon johto go, sets off: Gold and
+// Silver's rules start at once, and the S.S. Aqua sails with the next day, the journey going on
+// at New Bark Town then and Kanto's waiting where it was. Once it has sailed, Professor Oak passes on Elm's word, three to
+// pick from, the Gyms tab's banner holding them too, and your rival takes the one strong against
 // yours. Cozy mode, with no journey there, has Elm send one as gen 2 comes, of your first
 // partner's type, or any of the three for a partner of none. Elm gives one starter a save: his
 // Cozy gift is the one he has for you when you set off, and once you have set off, none comes in
@@ -10,7 +10,7 @@
 
 import { TICK_MS } from '../constants.js'
 import { firstStarter } from '../gyms.js'
-import { departed, ELM_NEWS, ELM_STARTERS, goldSilver, johtoOf, johtoWaits, RIVAL_TAKES } from '../johto.js'
+import { departed, ELM_NEWS, ELM_STARTERS, goldSilver, JOHTO_WAITS_NEWS, johtoOf, johtoWaits, RIVAL_TAKES } from '../johto.js'
 import { dayKey } from '../journal.js'
 import { journeyRegion, sailed } from '../routes.js'
 import { cozyAside } from '../modes.js'
@@ -76,7 +76,6 @@ async function departNow($) {
   await $.store.set('region', move)
   S.johto = johtoOf(johto)
   S.regionMove = move
-  S.johtoAsking = false
   listJohto()
   note($, 'event', t('Set off for Johto on the S.S. Aqua'))
   panesChanged()
@@ -87,6 +86,16 @@ async function departNow($) {
 // Elm's word as Oak passes it on, with how to pick
 const elmWords = () =>
   t(bySurface('Professor Elm called from his lab in New Bark Town: three Pokémon wait there, and one is yours to keep! Pick one below.', 'Professor Elm called from his lab in New Bark Town: three Pokémon wait there, and one is yours to keep! /pokemon johto <name> picks one: {names}.'), { names: ELM_STARTERS.map(displayName).join(', ') })
+
+// Oak's word of Johto waiting, its button to the Gyms tab, where the ship sets off, till you do
+export function johtoWaitsNewsOf(news) {
+  if (news !== JOHTO_WAITS_NEWS || !canDepart()) return null
+  const says = bySurface(
+    'Champion, Professor Elm called from New Bark Town, in Johto to the west: a hundred Pokémon never seen in Kanto live there, and eight new gyms wait. Your S.S. Aqua Ticket takes you, from the top of the Gyms tab.',
+    'Champion, Professor Elm called from New Bark Town, in Johto to the west: a hundred Pokémon never seen in Kanto live there, and eight new gyms wait. Your S.S. Aqua Ticket takes you: /pokemon johto go sets off.',
+  )
+  return { cozy: false, show: { key: 'open-gyms', label: '🏟 Open the Gyms' }, says: t(says) }
+}
 
 // Oak's news of Elm's call, its buttons the three, till one is picked
 export function elmNewsOf(news) {
@@ -129,19 +138,24 @@ async function chooseNow($, typed) {
   return { text: joined + ' ' + t('On your way out, a red-haired boy ran from the lab with {rival}, the one strong against yours. Professor Elm is calling the police.', { rival: displayName(RIVAL_TAKES[mon]) }) }
 }
 
-// Once a minute, gen 2's mons listed once Johto opens, Elm's call once the ship has sailed, and in
+// Once a minute, gen 2's mons listed once Johto opens, Oak's word of Johto once you are Champion,
+// Elm's call once the ship has sailed, and in
 // Cozy mode his gift once gen 2 comes, for a trainer who never set off, whose starter Elm keeps
 // for the journey
 export function stepJohto($) {
   if (S.tick % CHECK_TICKS !== 0 || S.choosing) return
   if (goldSilver()) listJohto()
+  if (canDepart()) tellJohtoWaits($).catch((err) => logOnce($, err))
   if (starterWaits()) callElm($).catch((err) => logOnce($, err))
   if (S.cozy && !departed() && !johtoWaits()) sendCozyStarter($).catch((err) => logOnce($, err))
 }
 
-// Told once a save
+// Each told once a save
 async function callElm($) {
   if (await claimOnce($, 'elmCall', Boolean, dayKey(S.nowMs))) await oakTells($, ELM_NEWS)
+}
+async function tellJohtoWaits($) {
+  if (await claimOnce($, 'johtoTold', Boolean, dayKey(S.nowMs))) await oakTells($, JOHTO_WAITS_NEWS)
 }
 
 async function sendCozyStarter($) {

@@ -16,12 +16,14 @@ import { syncBuddies } from './buddying.js'
 import { stepAnniversaries } from './anniversary.js'
 import { stepElm } from './elm.js'
 import { stepJohto } from './departing.js'
+import { stepJohtoIntro } from './johtointro.js'
+import { stepAwayCatches } from './awaycatch.js'
 import { stepHabitats } from './habitats.js'
 import { stepOwedItems } from './bag.js'
 import { noteFullMoon, stepEventDay } from './spawning.js'
 import { offerBuddy } from './lore.js'
 import { stepBuddyVisits } from './buddyvisits.js'
-import { stepClients } from './buttons.js'
+import { stepClients, tipButtons } from './buttons.js'
 import { stepDefense } from './defending.js'
 import { logOnce } from './errors.js'
 import { stepEvolution } from './evolving.js'
@@ -158,6 +160,8 @@ export function tick($) {
     guarded($, () => stepAnniversaries($))
     guarded($, () => stepElm($))
     guarded($, () => stepJohto($))
+    guarded($, () => stepJohtoIntro($).catch((err) => logOnce($, err)))
+    guarded($, () => stepAwayCatches($).catch((err) => logOnce($, err)))
     guarded($, () => stepHabitats($))
     guarded($, () => stepOwedItems($))
     guarded($, () => stepRanchTab($))
@@ -198,7 +202,7 @@ export function tick($) {
     // A battle another session was fighting when it went: picked up once its mark goes stale
     if (S.tick % TRAINER_TICKS === 0 && resumeWaiting()) single($, 'resume', () => resumeBattle($))
     if (S.tick % TRAINER_TICKS === 0 && !S.choosing)
-      single($, 'trainer', () => steps($, () => checkTrainer($), () => tellGymOpen($), () => grantGymTms($), () => tellOutfits($), () => rateDex($), () => offerBuddy($), () => refreshLook($), () => tellRoomNews($)))
+      single($, 'trainer', () => steps($, () => checkTrainer($), () => tellGymOpen($), () => grantGymTms($), () => tellOutfits($), () => rateDex($), () => offerBuddy($), () => refreshLook($), () => tellRoomNews($), () => tipButtons($)))
     if (S.tick % AUTO_TICKS === 0) stepAuto($).catch((err) => logOnce($, err))
     if (S.tick % TRAINER_TICKS === 0 && S.cozy) single($, 'oakNews', () => retireOakNews($))
     saveProbe($).catch((err) => logOnce($, err))

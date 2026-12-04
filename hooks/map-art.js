@@ -27,18 +27,23 @@ const LABELS = {
 }
 
 const TALK = '#4a90d9'
-// The map's own size in CSS pixels, and its viewBox's left and size, for where a dot is drawn
-export const MAP_SIZE = [360, 306]
-const VIEW = { left: -10, width: 120, height: 102 }
+// Each region's viewBox, its left and size, for where a dot is drawn: Johto's reaching further
+// east, where Mt. Silver and Blackthorn City's name stand at its edge
+const VIEWS = { kanto: { left: -10, width: 120, height: 102 }, johto: { left: -10, width: 142, height: 102 } }
+// The map's own size in CSS pixels, so many to a unit of its viewBox
+const UNIT_PX = 3
+export const mapSize = (region = 'kanto') => [VIEWS[region].width * UNIT_PX, VIEWS[region].height * UNIT_PX]
 // Each place's dot as shares of the picture's width and height
-export const mapSpots = (clear = () => true, region = 'kanto') =>
-  REGIONS[region].places.map((place, i) => ({ x: (place.at[0] - VIEW.left) / VIEW.width, y: place.at[1] / VIEW.height, name: clear(i) ? place.icon + ' ' + place.name : UNKNOWN_NAME }))
+export function mapSpots(clear = () => true, region = 'kanto') {
+  const view = VIEWS[region]
+  return REGIONS[region].places.map((place, i) => ({ x: (place.at[0] - view.left) / view.width, y: place.at[1] / view.height, name: clear(i) ? place.icon + ' ' + place.name : UNKNOWN_NAME }))
+}
 
 // The way to the other region at a map's edge: the place it leaves from, where it ends, and the
 // side its name goes on
 const EXITS = {
   kanto: { from: 'Route 22', to: [-8, 54], label: [-9, 51, 'start'], name: 'Johto' },
-  johto: { from: 'New Bark Town', to: [109, 64], label: [109, 70, 'end'], name: 'Kanto' },
+  johto: { from: 'New Bark Town', to: [130, 64], label: [131, 70, 'end'], name: 'Kanto' },
 }
 function exitSvg(region) {
   const { from, to, label, name } = EXITS[region]
@@ -97,8 +102,10 @@ export function mapSvg(dex, { region = 'kanto', today = -1, next = -1, waiting =
     const lives = legend ? legendMark(x, y, legend.state === 'unseen' ? UNSEEN : LEGEND_COLORS[legend.mon], legend.state === 'caught') : ''
     return `${ring}${mark}${placeDot(x, y, fill, !clear(i))}${clear(i) ? '' : fogPuff(x, y)}${label}${talk}${lives}`
   })
+  const view = VIEWS[region]
+  const [width, height] = mapSize(region)
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.left} 0 ${VIEW.width} ${VIEW.height}" width="${MAP_SIZE[0]}" height="${MAP_SIZE[1]}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view.left} 0 ${view.width} ${view.height}" width="${width}" height="${height}">` +
     `<g stroke="${LINE}" stroke-width="0.5" stroke-dasharray="1.2 1">${roads.join('')}</g>` +
     (exit ? exitSvg(region) : '') +
     `<g font-size="2.6" fill="${LINE}" font-family="sans-serif">${dots.join('')}</g></svg>`
@@ -121,17 +128,19 @@ const LEGEND = [
 // The Legend Radar's mark, told only while the radar is held, as the map draws it only then
 const RADAR_ENTRY = [(x, y) => legendMark(x, y, LEGEND_COLORS.zapdos) + placeDot(x, y, SOME), 'A legendary mon lives there']
 const LEGEND_ROW = 7
-export function mapLegendSvg(radar = false) {
+export function mapLegendSvg(radar = false, region = 'kanto') {
+  const view = VIEWS[region]
+  const [width] = mapSize(region)
   const shown = radar ? [...LEGEND, RADAR_ENTRY] : LEGEND
   const rows = Math.ceil(shown.length / 2)
   const height = rows * LEGEND_ROW + 3
   const entries = shown.map(([mark, words], i) => {
-    const x = VIEW.left + 6 + (i >= rows ? VIEW.width / 2 : 0)
+    const x = view.left + 6 + (i >= rows ? view.width / 2 : 0)
     const y = 5 + (i % rows) * LEGEND_ROW
     return `${mark(x, y)}<text x="${x + 6}" y="${y + 0.9}">${escaped(t(words))}</text>`
   })
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.left} 0 ${VIEW.width} ${height}" width="${MAP_SIZE[0]}" height="${Math.round((MAP_SIZE[0] * height) / VIEW.width)}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view.left} 0 ${view.width} ${height}" width="${width}" height="${Math.round((width * height) / view.width)}">` +
     `<g font-size="2.6" fill="${LINE}" font-family="sans-serif">${entries.join('')}</g></svg>`
   )
 }

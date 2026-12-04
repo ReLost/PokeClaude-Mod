@@ -15,6 +15,8 @@ export const ELM_STARTERS = ['chikorita', 'cyndaquil', 'totodile']
 export const RIVAL_TAKES = { chikorita: 'cyndaquil', cyndaquil: 'totodile', totodile: 'chikorita' }
 // Professor Oak's news of Elm's call, as his queue keeps it
 export const ELM_NEWS = 'elm:starter'
+// And his word of Johto waiting, once you are Champion
+export const JOHTO_WAITS_NEWS = 'johto:waits'
 
 // Setting off for Johto, as kept under johto: the day you did, and Elm's starter you picked and the
 // one your rival took once you have, or null before

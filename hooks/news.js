@@ -6,6 +6,17 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.96.3',
+    items: [
+      "Johto in front of you: once you are Champion, a banner atop the Gyms tab shows the S.S. Aqua at sea, rocking as the waves roll by, a gold bar atop the pane points there till you go or close it, and Professor Oak tells you of Johto once.",
+      "The Johto tab: what Johto brings in small frames, its mons to catch, the Dark and Steel types, the type chart's changes, the Kanto mons that evolve further, and its leaders and map, its places under fog till you get there. The banner's button opens it, and you decide at its foot whether to set off or wait. It opens by itself once you set off, the 📖 About Johto button beside the Gyms tab's regions and /pokemon johto intro bring it back, and in Cozy mode it opens as gen 2 comes, without the journey's frames.",
+      "Once two worn out wild mons got away uncaught, Professor Oak offers Auto catch once, his button turning it on. Cozy mode has it on already.",
+      "Once the pane holds a dozen buttons, Professor Oak tells once of Settings' Buttons section, where they go on the top row or in the corner, in the order you like, and some can be turned off; his button opens it. Cozy mode, with few buttons, leaves it be.",
+      "What Auto catch caught out of your sight, while another tab hides the mon's pane or after ten minutes with no sign of you in any session, a prompt, a /pokemon command, typing, or a press, Professor Oak tells as you come back, each kind with how many, a shiny marked ✨, and the Box a button away. Cozy mode leaves it be.",
+      "What's new shows the whole series you had under its gold line, from its x.y.0 up to your version.",
+    ],
+  },
+  {
     version: '0.96.2',
     items: [
       "Johto's gyms and League: Falkner to Clair wait in Johto at levels past Kanto's League, each with the TM Gold and Silver give, and the way to them as there: Team Rocket at the Slowpoke Well and under Mahogany Town, a day at the Burned Tower, the Kimono Girls' dance for HM Whirlpool, a SecretPotion from Cianwood City, and HM Strength. Johto's badges are kept apart from Kanto's, in a row of their own on the Trainer Card, in your room, and at the Ranch. With all eight, the Johto League: Will, Koga, Bruno, Karen, and Champion Lance. Once you are Johto's Champion, Mt. Silver joins the route, and on a day there someone silent waits at the top, again on every day you come back. The Gyms tab switches between Johto and Kanto, /pokemon gyms johto and gyms kanto too, and Johto's leaders and League take rematches. Cozy mode sets them aside.",
@@ -744,6 +755,14 @@ export function beforeAt(entries, before) {
   if (!before) return -1
   const at = entries.findIndex((n) => compareVersions(n.version, before) <= 0)
   return at < 0 ? entries.length : at
+}
+// How many entries under that line are of the minor series you had, x.y.0 up to your version
+export function seriesUnder(entries, before) {
+  const at = beforeAt(entries, before)
+  if (at < 0) return 0
+  const series = before.split('.').slice(0, 2).join('.') + '.'
+  const after = entries.slice(at).findIndex((n) => !n.version.startsWith(series))
+  return after < 0 ? entries.length - at : after
 }
 export const beforeLabel = (before) => t('Your version before: {version}', { version: before })
 

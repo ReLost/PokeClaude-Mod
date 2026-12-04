@@ -31,17 +31,18 @@ export async function loadRoute($) {
   await loadTrip($)
 }
 
-// Each region's place for the day, the region the journey is in, and setting off for Johto, as last
-// saved by any session, a change redrawing the scene and the tabs
+// Each region's place for the day, the region the journey is in, and setting off for Johto and its
+// bar atop the pane closed, as last saved by any session, a change redrawing the scene and the tabs
 export async function syncRoutes($) {
-  const [route, johtoRoute, move, johto] = await Promise.all(['route', 'johtoRoute', 'region', 'johto'].map((key) => $.store.get(key)))
-  const next = { route: routeOf(route), johtoRoute: routeOf(johtoRoute, 'johto'), regionMove: regionMoveOf(move), johto: johtoOf(johto) }
-  const was = { route: S.route, johtoRoute: S.johtoJourney.route, regionMove: S.regionMove, johto: S.johto }
+  const [route, johtoRoute, move, johto, barClosed] = await Promise.all(['route', 'johtoRoute', 'region', 'johto', 'johtoBarClosed'].map((key) => $.store.get(key)))
+  const next = { route: routeOf(route), johtoRoute: routeOf(johtoRoute, 'johto'), regionMove: regionMoveOf(move), johto: johtoOf(johto), johtoBarClosed: barClosed === true }
+  const was = { route: S.route, johtoRoute: S.johtoJourney.route, regionMove: S.regionMove, johto: S.johto, johtoBarClosed: S.johtoBarClosed }
   if (JSON.stringify(next) === JSON.stringify(was)) return
   S.route = next.route
   S.johtoJourney = { ...S.johtoJourney, route: next.johtoRoute }
   S.regionMove = next.regionMove
   S.johto = next.johto
+  S.johtoBarClosed = next.johtoBarClosed
   panesChanged()
   $.ui.invalidate('ui.render')
 }

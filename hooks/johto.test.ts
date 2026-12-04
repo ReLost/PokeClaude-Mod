@@ -1,12 +1,15 @@
 import { test, expect } from '../tests/kit.ts'
-import { PANE, startedWith } from '../tests/helpers.ts'
+import { advanceMinutes, oakSaid, PANE, paneEngine, startedWith } from '../tests/helpers.ts'
+import { aquaBannerSvg, AQUA_SIZE } from './aqua-art.js'
+import { johtoBarRows } from './play/johtobar.js'
+import { mapLegendSvg, mapSize, mapSvg } from './map-art.js'
 import { evolutionsOf } from './evolutions.js'
 import { xpAt } from './levels.js'
 import { dueEvolution } from './records.js'
 import { S } from './state.js'
 import { dayKey } from './journal.js'
 import { JOHTO_ROUTES } from './routes-johto.js'
-import { journeyDay, placeWild, tripLeft } from './routes.js'
+import { journeyDay, placeWild, REGIONS, tripLeft } from './routes.js'
 import { matchup, MON_TYPES, typesNow } from './types.js'
 import { JOHTO_DEX } from './dex.js'
 import { dexPage, PAGE_BUDGET } from './pokedex.js'
@@ -126,6 +129,145 @@ test('a Champion sets off for Johto with /pokemon johto go, the ship sailing the
   expect(await run($, 'johto go')).toBe("You've set off for Johto already.")
   // Till the ship sails, Elm has nothing for you
   expect(await run($, 'johto chikorita')).toBe('Professor Elm waits for you in New Bark Town, once the S.S. Aqua has sailed.')
+})
+
+test("a Champion not yet set off has Johto atop the Gyms tab, the S.S. Aqua rocking at sea, a gold bar atop the pane that its ✕ closes for good, and Professor Oak's word of it once", { timeoutMs: 60000 }, async ($, on) => {
+  const saved = champion()
+  const { clock } = await startedWith($, on, saved, NOON)
+  const gyms = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 100, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
+  await clock.advance(100)
+  const tab = JSON.stringify(await gyms.drawn())
+  expect(tab.indexOf('⛵ JOHTO WAITS')).toBeGreaterThan(-1)
+  expect(tab.indexOf('⛵ JOHTO WAITS')).toBeLessThan(tab.indexOf('Gyms · Badges'))
+  expect(tab).toContain('"isInteractive":true')
+  expect(tab).toContain('The S.S. Aqua sailing west to Johto')
+  const pane = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await clock.advance(100)
+  expect(JSON.stringify(await pane.drawn())).toContain('"waits!"')
+  await pane.press({ key: 'johtobar-close', in: 'johto-bar' })
+  await clock.advance(100)
+  expect(saved.johtoBarClosed).toBe(true)
+  expect(JSON.stringify(await pane.drawn())).not.toContain('"waits!"')
+  const elm = () => oakSaid(saved).filter((said) => said.startsWith('Champion, Professor Elm called from New Bark Town'))
+  await advanceMinutes(clock, 2)
+  expect(elm()).toHaveLength(1)
+  await advanceMinutes(clock, 3)
+  expect(elm()).toHaveLength(1)
+})
+
+test("the gold bar's words go under its title on a narrow pane and beside it on a wide one, its rows counted either way", () => {
+  // Frame 2, then the title's two rows and the words' under them, or the most of the two beside, and the gap
+  expect(johtoBarRows(60, 6)).toBeGreaterThan(johtoBarRows(120, 6))
+  expect(johtoBarRows(120, 6)).toBe(5)
+  expect(johtoBarRows(60, 6)).toBeGreaterThanOrEqual(6)
+})
+
+test("Johto's map has a frame of its own, further east than Kanto's, every place's dot, fog, and name within it, its way to Kanto at its edge", () => {
+  expect(mapSize('kanto')).toEqual([360, 306])
+  expect(mapSize('johto')).toEqual([426, 306])
+  const svg = mapSvg({}, { region: 'johto', exit: true })
+  expect(svg).toContain('viewBox="-10 0 142 102" width="426" height="306"')
+  expect(svg).toContain('x2="130" y2="64"')
+  expect(mapLegendSvg(false, 'johto')).toContain('viewBox="-10 0 142 ')
+  // A dot's fog reaches 4.3 of the map's units each way, and a name about 1.6 a letter at the
+  // map's font size, from where LABELS starts it
+  const LETTER = 1.6
+  for (const place of REGIONS.johto.places) {
+    const [x] = place.at
+    const named = place.name.length * LETTER
+    const side = place.label ?? 'above'
+    const [left, right] = side === 'right' ? [x + 4.4, x + 4.4 + named] : side === 'left' ? [x - 4.4 - named, x - 4.4] : [x - named / 2, x + named / 2]
+    expect(Math.min(left, x - 4.3)).toBeGreaterThan(-10)
+    expect(Math.max(right, x + 4.3)).toBeLessThan(132)
+  }
+})
+
+test('the S.S. Aqua banner moves by its own SMIL, its waves rolling a tile and back, and fits what the desktop draws', () => {
+  const svg = aquaBannerSvg()
+  expect(svg).toMatch(/^<svg [^>]*viewBox="0 0 160 44"/)
+  expect(svg.match(/<animateTransform /g)).toHaveLength(5)
+  expect(svg.length).toBeLessThan(131072)
+  expect(aquaBannerSvg()).toBe(svg)
+  expect(AQUA_SIZE).toEqual([160, 44])
+})
+
+// A desktop tab of the mod's, as wide as columns
+const tabMount = (requestId: string, title: string, columns = 100) => ({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId, props: { title, isFocused: false, bodyColumns: columns, placement: 'tab', scroll: { offset: 0, bodyRows: 80 }, view: {} } })
+
+test("the banner's Set off opens the Johto tab, its frames telling what Johto brings, and setting off is decided at its foot: Not yet closes it, and Yes, set off sets off", { timeoutMs: 60000 }, async ($, on) => {
+  const { opened, closed } = paneEngine(on)
+  const saved = champion()
+  const { clock } = await startedWith($, on, saved, NOON)
+  const gyms = await $.ui.mount(tabMount('gyms', 'Gyms'))
+  await gyms.press({ key: 'johto-go', in: 'johto' })
+  expect(opened.some((e) => e.id === 'johtointro' && e.focus)).toBe(true)
+  expect(saved.johto).toBeUndefined()
+  expect(saved.johtoIntro).toBeTruthy()
+  const intro = await $.ui.mount(tabMount('johtointro', 'Johto'))
+  const tab = JSON.stringify(await intro.drawn())
+  for (const words of ['🐾 Pokémon to catch', '🌑 New types: Dark and Steel', '📊 Type chart changes', '🔁 Kanto mons evolve further', '🗺 The region', 'Map of Johto', '⛵ Yes, set off', 'Not yet']) expect(tab).toContain(words)
+  expect(tab).toContain(JOHTO_DEX.length + ' Pokémon never seen in Kanto live in Johto')
+  // The types and the chart's changes in tables, the Kanto mons that evolve further named alone,
+  // the map's places under fog
+  for (const words of ["🧪 Professor Elm's Pokémon", 'Hits hard', 'Nothing from', 'Attacking', '×½', '10 Kanto mons evolve further', '• Eevee has new evolutions.', '• Slowpoke can now evolve in different ways.', '• Chansey gained an evolution.', '…and many more.', 'A few new babies hatch from Eggs too.', '26 places to find']) expect(tab).toContain(words)
+  for (const words of ['Golbat', 'Pichu', 'as Gold and Silver changed', 'Togepi', 'Mt. Silver', 'Cherrygrove City', 'Ecruteak City']) expect(tab).not.toContain(words)
+  // Every other row of a table striped
+  expect(tab).toContain('"backgroundColor":"rgba(128, 128, 128, 0.12)"')
+  expect(tab).toContain('Falkner')
+  expect(tab).toContain('Champion Lance')
+  await intro.press({ key: 'johto-not-yet', in: 'johto-intro' })
+  expect(closed.some((e) => e.id === 'johtointro')).toBe(true)
+  expect(saved.johto).toBeUndefined()
+  await intro.press({ key: 'johto-sure', in: 'johto-intro' })
+  expect(saved.johto).toEqual({ departed: today })
+  await clock.advance(100)
+  expect(JSON.stringify(await intro.drawn())).not.toContain('⛵ Yes, set off')
+  // Once set off, a button beside the Gyms tab's regions opens it, and it opens by itself no more
+  expect(JSON.stringify(await gyms.drawn())).toContain('📖 About Johto')
+  const before = opened.filter((e) => e.id === 'johtointro').length
+  await advanceMinutes(clock, 2)
+  expect(opened.filter((e) => e.id === 'johtointro')).toHaveLength(before)
+  await gyms.press({ key: 'johto-intro', in: 'gyms-region' })
+  expect(opened.filter((e) => e.id === 'johtointro')).toHaveLength(before + 1)
+})
+
+test('/pokemon johto intro tells what Johto brings, opens by itself once on the desktop after setting off by command, and waits for the Hall of Fame', { timeoutMs: 60000 }, async ($, on) => {
+  const { opened } = paneEngine(on)
+  const saved = champion()
+  const { clock } = await startedWith($, on, saved, NOON)
+  const text = await run($, 'johto intro')
+  expect(text).toContain('🗺 The region')
+  expect(text).toMatch(/Attacking +Defending +Kanto +Johto/)
+  expect(text).toContain('• Eevee has new evolutions.')
+  expect(text).toContain('/pokemon johto go sets off')
+  // The desktop seen as the pane draws there
+  await (await $.ui.mount({ ...PANE, surface: 'desktop' })).drawn()
+  await run($, 'johto go')
+  await advanceMinutes(clock, 2)
+  expect(opened.filter((e) => e.id === 'johtointro')).toHaveLength(1)
+  await advanceMinutes(clock, 3)
+  expect(opened.filter((e) => e.id === 'johtointro')).toHaveLength(1)
+  expect(await run($, 'johto intro')).not.toContain('/pokemon johto go')
+})
+
+test('one not yet Champion has no Johto tab to see', { timeoutMs: 60000 }, async ($, on) => {
+  await startedWith($, on, champion({ league: { next: 0, run: [], fame: [] } }), NOON)
+  expect(await run($, 'johto intro')).toBe('The S.S. Aqua takes a Champion to Johto: enter the Hall of Fame first.')
+})
+
+test("in Cozy mode the Johto tab opens by itself once gen 2 comes, its frames those that fit, no region, map, or setting off", { timeoutMs: 60000 }, async ($, on) => {
+  const { opened } = paneEngine(on)
+  const saved: Record<string, any> = { mon: 'pikachu', mode: 'cozy', wander: false, journeyStart: NOON - 61 * DAY, stats: { pikachu: { xp: xpAt(20), caught: true, food: FULL, happiness: FULL } } }
+  const { clock } = await startedWith($, on, saved, NOON)
+  await (await $.ui.mount({ ...PANE, surface: 'desktop' })).drawn()
+  await advanceMinutes(clock, 2)
+  expect(opened.filter((e) => e.id === 'johtointro')).toHaveLength(1)
+  const tab = JSON.stringify(await (await $.ui.mount(tabMount('johtointro', 'Johto'))).drawn())
+  expect(tab).toContain('JOHTO COMES TO KANTO')
+  expect(tab).toContain('🔁 Kanto mons evolve further')
+  for (const words of ['🗺 The region', 'Map of Johto', 'Yes, set off', 'Falkner']) expect(tab).not.toContain(words)
+  await advanceMinutes(clock, 3)
+  expect(opened.filter((e) => e.id === 'johtointro')).toHaveLength(1)
 })
 
 test('one not yet Champion stays in Kanto', { timeoutMs: 60000 }, async ($, on) => {

@@ -74,5 +74,5 @@ export const PL_HELP = {
   "The options to start with, or with all every one": "Opcje na początek, a z all wszystkie",
   "The day at a glance: today's place, the quests, your streak, the errands and the story under way, and your next Trainer level": "Dzień w skrócie: dzisiejsze miejsce, zadania, Twoja passa, trwające zlecenia i fabuła oraz Twój następny poziom trenera",
   "Once you've set off for Johto, takes the journey back to the other region for good, from a place you've worked a day at there": "Po wyprawie do Johto przenosi podróż na stałe do drugiego regionu, do miejsca, gdzie masz już za sobą dzień pracy",
-  "Once Champion, go sets off for Johto on the S.S. Aqua; there, picks Professor Elm's starter": "Dla Mistrza: go wyrusza do Johto na S.S. Aqua; tam wybiera startera od Profesora Elma",
+  "Once Champion, go sets off for Johto on the S.S. Aqua; there, picks Professor Elm's starter; intro tells what Johto brings, and on the desktop opens its tab": "Dla Mistrza: go wyrusza do Johto na S.S. Aqua; tam wybiera startera od Profesora Elma; intro opowiada, co przynosi Johto, a na pulpicie otwiera jego zakładkę",
 }

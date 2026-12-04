@@ -402,7 +402,7 @@ export const HELP = [
     ['photo', 'A photo of the scene as it is now, saved as a page under ~/.claude/pokemon-photos and opened'],
     ['travel <place>|back', "Fast Travel for the day to a place you've worked a day at, once one holds something for you; back returns"],
     ['travel stay <place>', "Once you've set off for Johto, takes the journey back to the other region for good, from a place you've worked a day at there"],
-    ['johto [go|<mon>]', "Once Champion, go sets off for Johto on the S.S. Aqua; there, picks Professor Elm's starter"],
+    ['johto [go|intro|<mon>]', "Once Champion, go sets off for Johto on the S.S. Aqua; there, picks Professor Elm's starter; intro tells what Johto brings, and on the desktop opens its tab"],
     ['party', 'Your party of 5, who come out for subagents: party add|remove|up|down <mon>, party auto, party picked, party assign <agent> <mon>, party unassign <agent>'],
     ['favorite [mon]', 'Pick the mon your Trainer Card shows'],
     ['card [name]', 'Save your Trainer Card as a page, under your name if given; card simple the simple one, card png a picture; card theme red|blue|yellow|gold|default colors its frame'],

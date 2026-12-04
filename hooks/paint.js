@@ -195,10 +195,16 @@ function runsOf(pixelAt, width, height) {
   return runs
 }
 
-// The SVG of runs over a width by height pixel box, with text drawn over them
-function svgOf(runs, width, height, text = '') {
+// The runs as paths, one a color
+function pathsOf(runs) {
   let paths = ''
   for (const [color, d] of runs) paths += `<path fill="${hexOf(color)}" d="${d}"/>`
+  return paths
+}
+
+// The SVG of runs over a width by height pixel box, with text drawn over them
+function svgOf(runs, width, height, text = '') {
+  const paths = pathsOf(runs)
   const font = text ? `<g font-family="monospace" font-size="2" text-anchor="middle">${text}</g>` : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">${paths}${font}</svg>`
 }
@@ -229,7 +235,10 @@ function frameSvg(at, glyphs, width, height, blank = () => false) {
 // painted onto a grid from the last to the first, each over its own pixels alone, as asking
 // every stamp for every pixel takes seconds with a meadow's many stamps. A stamp between pixels
 // starts on the next whole one down and right, as stampPixel has it.
-export function stampsSvg(stamps, width, height) {
+export const stampsSvg = (stamps, width, height) => svgOf(stampRuns(stamps, width, height), width, height)
+// The same as paths alone, for a picture whose layers move apart
+export const stampsPaths = (stamps, width, height) => pathsOf(stampRuns(stamps, width, height))
+function stampRuns(stamps, width, height) {
   const across = Math.ceil(width)
   const grid = new Array(across * Math.ceil(height)).fill(null)
   for (let i = stamps.length - 1; i >= 0; i--) {
@@ -243,7 +252,7 @@ export function stampsSvg(stamps, width, height) {
       }
     }
   }
-  return svgOf(runsOf((x, y) => grid[y * across + x], width, height), width, height)
+  return runsOf((x, y) => grid[y * across + x], width, height)
 }
 
 // A mon standing still, its first idle frame or the one asked, as SVG for the Pokédex and the

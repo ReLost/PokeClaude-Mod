@@ -182,6 +182,8 @@ const CHART = {
 }
 
 const GOLD_SILVER = { Ghost: { Psychic: 2 }, Bug: { Poison: 0.5 }, Poison: { Bug: 1 }, Ice: { Fire: 0.5 } }
+// What Gold and Silver change, each type attacking and the one defending, how hard it hit before and now
+export const GOLD_SILVER_CHANGES = Object.entries(GOLD_SILVER).flatMap(([attacking, row]) => Object.entries(row).map(([defending, now]) => ({ attacking, defending, before: CHART[attacking]?.[defending] ?? 1, now })))
 const hits = (a, d) => (goldSilver() ? (GOLD_SILVER[a]?.[d] ?? CHART[a]?.[d]) : CHART[a]?.[d]) ?? 1
 
 // How hard a mon of the types attacking hits one of the types defending: the best of its

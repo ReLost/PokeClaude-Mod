@@ -45,12 +45,13 @@ import { introSeen, oakAllDone, oakDone, todayOpenOf, todayUnfolded } from './gu
 import { DEX_ORDERS, DEX_REGIONS, DEX_SHOWS } from '../pokedex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
-import { journalMark, openMapPane, openNewsPane, openRanchPane } from './panes.js'
+import { JOHTO_PANE_ID, journalMark, openMapPane, openNewsPane, openRanchPane } from './panes.js'
 import { sendAsked } from './labwork.js'
 import { pressRoom } from './roompane.js'
 import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchLockedWords, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
 import { travelCommand } from './routing.js'
 import { depart, pickElmStarter } from './departing.js'
+import { openJohtoIntro } from './johtointro.js'
 import { regionPlaces } from '../routes.js'
 import { mapPick, mapRegion } from './mapview.js'
 import { inParty } from '../team.js'
@@ -72,6 +73,7 @@ import { throwBall } from './battling.js'
 import { oakExplains } from './lore.js'
 import { researchOn } from '../research.js'
 import { playDexMove } from './dexmove.js'
+import { closeJohtoBar } from './johtobar.js'
 
 // How long a Restore waits for its Yes, and how long before a Yes counts, so a double click
 // on Restore can't restore
@@ -93,6 +95,9 @@ export const radioButtons = (choices, chosen) =>
 // follow the app's light or dark theme. A frame takes a row over the button and one under it.
 export const FRAME_GOLD = 'warning'
 export const FRAME_GREY = 'inactive'
+// Every other row's stripe, in Settings and the tables: a grey see-through enough for the light
+// theme and the dark
+export const STRIPE = 'rgba(128, 128, 128, 0.12)'
 export const FRAME_ROWS = 2
 
 // The Focus button in the pane's bottom right corner, a 🎧 alone, dim while focus is off, its
@@ -281,6 +286,16 @@ const PANE_BUTTONS = {
 }
 const valueOf = (v) => (typeof v === 'function' ? v() : v)
 export const buttonShown = (key) => PANE_BUTTONS[key].shown()
+
+// Oak's word of Settings' Buttons section once the pane first shows BUTTONS_TIP buttons, on the
+// desktop alone, where they are, and not in Cozy mode, which has few
+const BUTTONS_TIP = 12
+let buttonsTipped = false
+export function tipButtons($) {
+  if (buttonsTipped || S.cozy || S.bandSurface !== 'desktop' || buttonOrder().filter(buttonShown).length < BUTTONS_TIP) return Promise.resolve()
+  buttonsTipped = true
+  return oakExplains($, 'buttons')
+}
 export const buttonLabel = (key) => t(PANE_BUTTONS[key].label)
 export const buttonName = (key) => buttonLabel(key) + valueOf(PANE_BUTTONS[key].mark ?? '')
 export const buttonIcon = (key) => valueOf(PANE_BUTTONS[key].icon)
@@ -505,6 +520,16 @@ export const bandCard = (name) => monCard(name).slice(0, 2).join(' · ')
 // leaves a sleeping mon asleep, as /pokemon pet does
 export const pressWakes = (key) => !key.startsWith('pet-') && key !== 'room-thing:mon' && !key.startsWith('ranch-pet-') && !key.startsWith('ranch-look-') && !key.startsWith('debug-tap-')
 
+// A Settings section folded or not for every session, by fold given whether it was, the others as
+// last saved by any
+async function refold($, title, fold) {
+  const saved = await $.store.get('settingsFolded')
+  const folded = Array.isArray(saved) ? saved.filter((t) => typeof t === 'string') : S.settingsFolded
+  const others = folded.filter((t) => t !== title)
+  S.settingsFolded = fold(folded.includes(title)) ? [...others, title] : others
+  await $.store.set('settingsFolded', S.settingsFolded)
+}
+
 export async function pressButton($, key) {
   await catchUpBeat($).catch((err) => logOnce($, err))
   // What the press changes the tabs show once it's done, as register.js asks then: drawn once
@@ -569,6 +594,7 @@ export async function pressButton($, key) {
   if (key.startsWith('gym-') || key.startsWith('league-')) return pressGym($, key)
   if (key.startsWith('gyms-region-')) return viewGyms(key.slice('gyms-region-'.length))
   if (key.startsWith('johto-')) return pressJohto($, key)
+  if (key === 'johtobar-close') return closeJohtoBar($)
   if (key.startsWith('rematch-') || key.startsWith('tower-')) return pressChallenge($, key)
   if (key.startsWith('dex-') || key.startsWith('journal-')) return pressPages($, key)
   if (key.startsWith('welcome-') || key.startsWith('starter-pick-') || key === 'starter-secret') return pressWelcome($, key)
@@ -585,13 +611,16 @@ export async function pressButton($, key) {
   if (key.startsWith('settings-fold-')) {
     // A search holds every section open, so a fold would only be seen once it's cleared
     if (S.settingsFilter !== '') return
-    const title = key.slice('settings-fold-'.length)
-    const saved = await $.store.get('settingsFolded')
-    S.settingsFolded = Array.isArray(saved) ? saved.filter((t) => typeof t === 'string') : S.settingsFolded
-    S.settingsFolded = S.settingsFolded.includes(title) ? S.settingsFolded.filter((t) => t !== title) : [...S.settingsFolded, title]
-    await $.store.set('settingsFolded', S.settingsFolded)
+    await refold($, key.slice('settings-fold-'.length), (folded) => !folded)
     panesChanged()
     $.ui.invalidate('ui.render')
+    return
+  }
+  // Oak's button: Settings opened on its Buttons section
+  if (key === 'arrange-buttons') {
+    await refold($, 'Buttons', () => false)
+    panesChanged()
+    await openSettingsPane($, true)
     return
   }
   if (key === 'focus-start' || key === 'focus-stop') {
@@ -819,13 +848,12 @@ async function pressTravel($, key) {
   }
 }
 
-// The Gyms tab's Johto panel: setting off, asked if you're sure first, and Elm's three
+// The Gyms tab's Johto banner and button opening the Johto tab, its asking whether to set off,
+// and Elm's three
 async function pressJohto($, key) {
-  if (key === 'johto-go' || key === 'johto-not-yet') {
-    S.johtoAsking = key === 'johto-go'
-    panesChanged()
-    $.ui.invalidate('ui.render')
-  } else if (key === 'johto-sure') replyToast($, (await depart($)).text)
+  if (key === 'johto-go' || key === 'johto-intro') await openJohtoIntro($)
+  else if (key === 'johto-not-yet') await $.ui.close({ id: JOHTO_PANE_ID })
+  else if (key === 'johto-sure') replyToast($, (await depart($)).text)
   else if (key.startsWith('johto-starter-')) replyToast($, (await pickElmStarter($, key.slice('johto-starter-'.length))).text)
 }
 

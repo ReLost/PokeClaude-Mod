@@ -23,13 +23,14 @@ import { loreOf } from './lore.js'
 import { LEGEND_AHEAD, legendAheadOf } from './legendnews.js'
 import { UPDATE_FAILED, UPDATE_NEWS, UPDATED_NEWS, updatedNewsOf, updateFailedNewsOf, updateNewsOf } from './updates.js'
 import { AWAY_NEWS } from './awayback.js'
+import { AWAY_CAUGHT_NEWS, awayCaughtNewsOf } from './awaycatch.js'
 import { LEVEL_YEAR_NEWS } from './anniversary.js'
 import { RATED_AT, reportNewsOf, sampleReports } from './oakreports.js'
 import { MIXUP, MIXUP_SORRY, mixupNewsOf } from './mixups.js'
 import { QUIZ, QUIZ_ANSWER, quizNewsOf } from './quiz.js'
 import { TYPE_QUIZ, typeQuizNewsOf } from './typequiz.js'
-import { elmNewsOf } from './departing.js'
-import { ELM_NEWS } from '../johto.js'
+import { elmNewsOf, johtoWaitsNewsOf } from './departing.js'
+import { ELM_NEWS, JOHTO_WAITS_NEWS } from '../johto.js'
 import { logOnce } from './errors.js'
 import { ROOM_NEWS, roomNewsOf } from '../roomdecor.js'
 import { HELD_NEWS, heldNewsOf } from './gifting.js'
@@ -245,6 +246,8 @@ const oakOf = (news) => {
   if (news.startsWith('quiz')) return quizNewsOf(news)
   if (news.startsWith('typequiz')) return typeQuizNewsOf(news)
   if (news === ELM_NEWS) return elmNewsOf(news)
+  if (news === JOHTO_WAITS_NEWS) return johtoWaitsNewsOf(news)
+  if (news.startsWith(AWAY_CAUGHT_NEWS)) return awayCaughtNewsOf(news)
   if (news.startsWith(LEGEND_AHEAD)) return legendAheadOf(news)
   if (news.startsWith(UPDATE_NEWS)) return updateNewsOf(news)
   if (news.startsWith(UPDATED_NEWS)) return updatedNewsOf(news)
@@ -368,7 +371,7 @@ export function oakTells($, news) {
 }
 // The same, the news it outdates dropped first from what waits, as outdated tells them, so only
 // the latest of them is told
-export function oakTellsAnew($, news, outdated) {
+export function oakTellsAnew($, news, outdated, noted = news) {
   return oakInTurn(async () => {
     const waiting = oakNewsOf(await $.store.get('oakNews'))
     const kept = waiting.filter((n) => n === news || typeof n !== 'string' || !outdated(n))
@@ -376,11 +379,12 @@ export function oakTellsAnew($, news, outdated) {
       S.oakNews = kept
       await $.store.set('oakNews', kept)
     }
-    await addNews($, news)
+    await addNews($, news, noted)
   })
 }
-// The same, as a change already in turn
-export async function addNews($, news) {
+// The same, as a change already in turn, noted in his notes as noted says, the news itself unless
+// it takes in some told before
+export async function addNews($, news, noted = news) {
   const told = oakOf(news)
   if (!told || (S.cozy && !told.cozy)) return
   const waiting = oakNewsOf(await $.store.get('oakNews'))
@@ -390,7 +394,7 @@ export async function addNews($, news) {
   // Told for the first time, it goes in his notes, as the desktop has it and a terminal does; Mom's
   // in the journal, as a terminal has it, naming no button
   if (kept.length === waiting.length && told.from === 'mom') note($, 'unlock', '👩 ' + wordsFor('terminal', () => oakOf(news).says))
-  else if (kept.length === waiting.length) await keepNote($, news)
+  else if (kept.length === waiting.length) await keepNote($, noted)
   oakAloud($).catch((err) => logOnce($, err))
 }
 

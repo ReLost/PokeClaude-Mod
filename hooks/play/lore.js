@@ -5,6 +5,7 @@
 // buddies do, evolving other than by level, a favorite berry and a trick, a shiny, a Ditto,
 // the mon of the day, and each special mon. Cozy mode hears only of what it has.
 
+import { autoKey, isAuto } from '../autopilot.js'
 import { SPECIAL_HOW } from '../events.js'
 import { LEGENDARY } from '../dex.js'
 import { displayName } from '../names.js'
@@ -26,6 +27,8 @@ import { t } from '../i18n.js'
 const HIT = "A wild mon hit back! Each hit takes some of your mon's HP, shown over it in battle, and HP comes back on its own over time."
 const HIT_PARTY = "A wild mon hit back! Each hit takes some of your mon's HP, shown over it in battle and in the Party tab, and HP comes back on its own over time."
 const PARTY_BALL_COZY = 'A subagent! As Claude starts one, a mon of your party comes to help: its Poké Ball drops in at the left of the strip, and once the pane has room, the mon steps out of it to work beside yours. On a narrow pane it waits in its ball.'
+// Auto catch offered, as wornOutFled tells it
+const AUTO_CATCH = 'autocatch'
 const LORE = {
   // The welcome's last word, for the way to play chosen
   'farewell-trainer': { says: "Your journey begins! While Claude works, your mon grows and wild mons turn up: catch one, and Lv. 2 opens at once. Each Trainer level opens something new, and I'll tell you of each as it comes." },
@@ -56,6 +59,21 @@ const LORE = {
     show: { key: 'open-ranch', label: '🏡 Open the Ranch' },
     says: () => t("{n} species caught: the Ranch is open! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you, and they may find an item or an Egg. It grows in levels as you look after it, each bringing it something. Its 📌 button shows it on the band.", { n: RANCH_SPECIES }),
     term: () => t('{n} species caught: the Ranch is open in the desktop app! Mons of your box live on its meadow a few at a time, taking turns, and grow fonder of you there.', { n: RANCH_SPECIES }),
+  },
+  // Auto catch offered once worn out wild mons got away uncaught, its button turning it on; Cozy
+  // mode has it on already
+  [AUTO_CATCH]: {
+    cozy: false,
+    show: { key: 'setting-to:autocatch on', label: '🎯 Turn on Auto catch' },
+    says: 'Two worn out wild mons got away before a ball came! Auto catch throws one for you as soon as a wild mon is worn out. The button below turns it on, and Settings turns it off again.',
+    term: 'Two worn out wild mons got away before a ball came! Auto catch throws one for you as soon as a wild mon is worn out: /pokemon autocatch turns it on, and off again.',
+  },
+  // Settings' Buttons section, once the desktop's pane holds many buttons, its button opening it
+  buttons: {
+    cozy: false,
+    show: { key: 'arrange-buttons', label: '⚙ Arrange buttons' },
+    says: 'Your pane has gathered quite a few buttons! Settings has a Buttons section: put the ones you use most on the top row with their names, tuck the rest into the corner as icons, and order them with ▲▼. The Ranch, the Lab, Friends, the photo, and your room can be turned off too.',
+    term: 'Your pane in the desktop app has gathered quite a few buttons! Its Settings tab has a Buttons section: put the ones you use most on the top row, tuck the rest into the corner as icons, order them, and turn some off.',
   },
   // The research tasks, and the counts of kinds researched, each once, waiting out Cozy mode, which
   // never shows the research
@@ -203,6 +221,8 @@ const GATE_RUSH = 'gate-rush:'
 export function loreOf(id) {
   if (typeof id === 'string' && id.startsWith(GATE) && GATES[id.slice(GATE.length)]) return { cozy: false, show: GYMS_BUTTON, says: t(GATES[id.slice(GATE.length)].says) }
   if (typeof id === 'string' && id.startsWith(GATE_RUSH) && GATES[id.slice(GATE_RUSH.length)]) return { cozy: false, show: GYMS_BUTTON, says: t(GATES[id.slice(GATE_RUSH.length)].rushSays) }
+  // Turned on before it was told, it's no news
+  if (id === AUTO_CATCH && isAuto('catch')) return null
   if (Object.hasOwn(LORE, id)) {
     const { cozy, show } = LORE[id]
     const now = (part) => (typeof part === 'function' ? part() : part)
@@ -253,6 +273,17 @@ export function offerBuddy($) {
 export function oakTellsMode($, from, to) {
   if (from === to) return Promise.resolve()
   return oakTellsAnew($, MODE_NEWS + to + (from === 'cozy' ? '-back' : ''), (n) => n.startsWith(MODE_NEWS))
+}
+
+// Every worn out wild mon got away uncaught counted, a save's first WORN_FLED_OFFER bringing
+// Oak's offer of Auto catch, while it's off and was never set
+const WORN_FLED_OFFER = 2
+export async function wornOutFled($) {
+  if (S.cozy || isAuto('catch') || typeof (await $.store.get(autoKey('catch'))) === 'boolean') return
+  const fled = Number(await $.store.get('wornFled')) || 0
+  if (fled >= WORN_FLED_OFFER) return
+  await $.store.set('wornFled', fled + 1)
+  if (fled + 1 >= WORN_FLED_OFFER) await oakExplains($, AUTO_CATCH)
 }
 
 // A happening told by Oak the first time it comes, saved as told so no session tells it

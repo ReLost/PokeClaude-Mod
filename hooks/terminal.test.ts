@@ -213,6 +213,7 @@ test('a bare /pokemon says how to start, an unknown option points at help, and h
   expect(await run($, 'fly')).toBe('Unknown option "fly". /pokemon help lists the options to start with, /pokemon help all every one, and /pokemon list every mon.')
   const help = (await run($, 'help')).split('\n')
   expect(help.filter((line) => line.startsWith('  ')).map((line) => line.trim().split(' ')[0])).toEqual(['pet', 'feed', 'sleep', 'attack', 'catch', 'run', 'evolve', 'today', 'trainer', 'oak', 'name', 'mode', 'language'])
+  expect(await run($, 'help all')).toContain('johto [go|intro|<mon>]')
 })
 
 test('/pokemon today tells the day at a glance and the next Trainer level', async ($, on) => {

@@ -30,7 +30,7 @@ import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { foeFor, gymsIn, LEAGUE_OPENS_AT, leagueIn, regionOf, titled, wonIn } from '../gyms.js'
 import { JOHTO_LEAGUE_OPENS_AT, RED } from '../gyms-johto.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
-import { beforeAt, beforeLabel, NEWS, newsText } from '../news.js'
+import { beforeAt, beforeLabel, NEWS, newsText, seriesUnder } from '../news.js'
 import { andList, berryTitle, diaryLines, diplomaLine, monCard, settingsText } from '../texts.js'
 import { challengeView } from './challenges.js'
 import { favoriteOf, newSpecies, yearLines, yearText, yearTitle, yearView } from '../yearly.js'
@@ -50,7 +50,7 @@ import { clientKey, clientsDown } from '../clients.js'
 import { logOnce } from './errors.js'
 import {
   BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
-  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, LAB_PANE_ID, ROOM_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, withGlint, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
+  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, LAB_PANE_ID, ROOM_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, withGlint, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
 } from './panes.js'
 import { ROOM_ASIDE, roomData, roomDataHeld, roomScreen, roomText } from './roompane.js'
 import { adviceLine, bestPicks, challengeReady, fighter, gymRegion, gymsText, loadGyms, nextFoe, nextGymLine, onShowLine } from './gyms.js'
@@ -61,7 +61,8 @@ import { canTravelTo, fastTravelOpen, journeyRegion, placeLine, reachable, realP
 import { mapPick, mapRegion, placeClear, regionMap } from './mapview.js'
 import { departed, ELM_STARTERS, goldSilver } from '../johto.js'
 import { canDepart, starterWaits } from './departing.js'
-import { MAP_SIZE, mapLegendSvg, mapSpots } from '../map-art.js'
+import { aquaPicture, johtoIntroOpen, johtoIntroScreen, johtoIntroText } from './johtointro.js'
+import { mapLegendSvg, mapSize, mapSpots } from '../map-art.js'
 import { foggedDetails, placeDetails } from '../ahead.js'
 import { saveHealth } from './checkup.js'
 import { partyScreen, partyWork } from './partypane.js'
@@ -153,32 +154,32 @@ function championCard(elements, ready, region) {
   })
 }
 
-// Johto, in a gold frame of its own: once Champion, Professor Elm's word and the button that
-// sets off, asked if you're sure; once the ship has sailed, his three to pick from till you do
-function johtoCard(elements) {
+// Johto, atop the tab while it waits, in a double gold frame: its title on gold across it, the
+// S.S. Aqua at sea, its waves rolling, and once Champion, Professor Elm's word and the button that
+// opens the Johto tab, where setting off is decided; once the ship has sailed, his three to pick
+// from till you do. The picture within the frame's columns.
+const AQUA_FRAME_COLUMNS = 6
+function johtoBanner(elements, columns) {
   const { Box, Text } = elements
   const picking = starterWaits()
   const buttons = picking
     ? ELM_STARTERS.map((key) => ({ key: 'johto-starter-' + key, label: displayName(key), variant: 'primary', frame: FRAME_GOLD }))
-    : S.johtoAsking
-      ? [{ key: 'johto-sure', label: t('⛵ Yes, set off'), variant: 'primary', frame: FRAME_GOLD }, { key: 'johto-not-yet', label: t('Not yet'), frame: FRAME_GREY }]
-      : [{ key: 'johto-go', label: t('⛵ Set off for Johto'), variant: 'primary', frame: FRAME_GOLD }]
+    : [{ key: 'johto-go', label: t('⛵ Set off for Johto'), variant: 'primary', frame: FRAME_GOLD }]
   const words = picking
     ? t('Professor Elm waits in his lab in New Bark Town with three Pokémon, and one is yours to keep.')
-    : S.johtoAsking
-      ? t("Set off for Johto? The S.S. Aqua sails with the next day, and your journey goes on there, a place a day, Kanto waiting where you left it: the map takes you back for a day or for good. Gold and Silver's rules start at once: Dark and Steel join the types.")
-      : t('Professor Elm calls from New Bark Town, in Johto to the west: a hundred Pokémon not seen in Kanto live there. Your S.S. Aqua Ticket takes you.')
+    : t('Professor Elm calls from New Bark Town, in Johto to the west: a hundred Pokémon not seen in Kanto live there. Your S.S. Aqua Ticket takes you.')
   return Box({
     flexDirection: 'column',
     alignItems: 'center',
     gap: 1,
-    borderStyle: 'round',
+    borderStyle: 'double',
     borderColor: FRAME_GOLD,
     paddingX: 2,
-    paddingY: 1,
+    paddingBottom: 1,
     children: [
-      Text({ bold: true, color: FRAME_GOLD, children: [t(picking ? "🧪 Professor Elm's Pokémon" : '⛵ Johto waits').toUpperCase()] }),
-      Text({ dimColor: true, children: [words] }),
+      Box({ width: '100%', justifyContent: 'center', backgroundColor: FRAME_GOLD, children: [Text({ bold: true, color: 'inverseText', children: ['  ' + t(picking ? "🧪 Professor Elm's Pokémon" : '⛵ Johto waits').toUpperCase() + '  '] })] }),
+      aquaPicture(elements, columns - AQUA_FRAME_COLUMNS),
+      Text({ children: [words] }),
       buttonsClient(elements, 'johto', buttons, 'spread'),
     ],
   })
@@ -296,12 +297,13 @@ function mapElement(elements, source, tab) {
   const { Box, Client, Svg } = elements
   const region = mapRegion()
   const spots = mapSpots(placeClear, region).map((spot, i) => ({ ...spot, press: 'travel-pick-' + i }))
-  const props = { spots, aspect: MAP_SIZE[1] / MAP_SIZE[0], debug: Boolean(S.probe) }
+  const [width, height] = mapSize(region)
+  const props = { spots, aspect: height / width, debug: Boolean(S.probe) }
   const layer = clientsDown() ? [] : [Client({ key: clientKey('map-spots-' + tab + '-' + region), module: '../map-client.js', width: '100%', height: '100%', props })]
   const map = Box({ flexDirection: 'column', position: 'relative', children: [Svg({ source, alt: t(region === 'kanto' ? 'Map of Kanto' : 'Map of Johto') }), Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: layer })] })
   const regions = departed() ? [buttonsClient(elements, 'travel-region-' + tab, [{ group: radioButtons(['johto', 'kanto'].map((name) => ({ key: 'travel-region-' + name, label: REGIONS[name].name })), 'travel-region-' + region) }])] : []
   const fold = buttonsClient(elements, 'dex-legend-fold-' + tab, [{ key: 'dex-legend-fold', label: (S.mapLegendOpen ? '▾ ' : '▸ ') + t('What the marks on the map mean'), plain: true, bold: true }])
-  const legend = S.mapLegendOpen ? [Svg({ source: mapLegendSvg(hasKey('radar')), alt: t('What the marks on the map mean') })] : []
+  const legend = S.mapLegendOpen ? [Svg({ source: mapLegendSvg(hasKey('radar'), region), alt: t('What the marks on the map mean') })] : []
   return Box({ flexDirection: 'column', children: [...regions, map, fold, ...legend] })
 }
 
@@ -562,7 +564,6 @@ export function registerTabs(on) {
       Text({ dimColor: true, children: [badges ? t('The Elite Four, then the Champion, one after another. Your mons keep their HP between battles, and a loss starts the run again.') : waits] }),
       pictureGrid(elements, plateau, plateau.length, 'league'),
       ...hall,
-      ...(canDepart() || starterWaits() ? [johtoCard(elements)] : []),
     ]
     // Mt. Silver, for Johto's Champion: Red in colors once beaten, his word, and the button on a
     // day he waits
@@ -581,12 +582,16 @@ export function registerTabs(on) {
           ...(ready?.peak ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: t('🏔️ Face Red'), variant: 'primary', frame: FRAME_GOLD }])] : []),
         ]
       : []
-    const regions = departed() ? [buttonsClient(elements, 'gyms-region', [{ group: radioButtons(['johto', 'kanto'].map((name) => ({ key: 'gyms-region-' + name, label: REGIONS[name].name })), 'gyms-region-' + region) }])] : []
+    // Johto's or Kanto's, once you've set off, and the Johto tab beside them
+    const regions = departed()
+      ? [buttonsClient(elements, 'gyms-region', [{ group: radioButtons(['johto', 'kanto'].map((name) => ({ key: 'gyms-region-' + name, label: REGIONS[name].name })), 'gyms-region-' + region) }, { key: 'johto-intro', label: t('📖 About Johto'), frame: FRAME_GREY }])]
+      : []
     return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
       paddingX: 1,
       children: [
+        ...(canDepart() || starterWaits() ? [johtoBanner(elements, e.props.bodyColumns - 2)] : []),
         Text({ bold: true, children: [t('Gyms · Badges {n} of {total}', { n: Object.keys(won).length, total: gyms.length })] }),
         ...regions,
         Text({ dimColor: true, children: [t("Your mon on show fights the leader's mons one by one with your work, and types matter: show one with the edge.")] }),
@@ -597,6 +602,18 @@ export function registerTabs(on) {
         ...challengeSection(elements, challenges, e.props.bodyColumns - 2),
       ],
     }))
+  })
+
+  // What Johto brings, in small frames, and while it waits setting off for it
+  on('ui.render', { component: 'Pane', requestId: JOHTO_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
+    const elements = $.ui.resolve(e)
+    const held = e.surface === 'desktop' ? heldPane(e) : null
+    if (held) return held
+    const saved = await $.store.get('dex')
+    const dex = saved && typeof saved === 'object' ? saved : {}
+    if (e.surface !== 'desktop' || !johtoIntroOpen()) return elements.Text({ children: [johtoIntroText(dex)] })
+    return holdTab(elements, e, elements.Box({ flexDirection: 'column', paddingX: 1, children: [johtoIntroScreen(elements, dex, e.props.bodyColumns - 2)] }))
   })
 
   // Your trainer's look, made part by part, and its presets
@@ -610,9 +627,9 @@ export function registerTabs(on) {
   })
 
   // What the updates since the version you had before added, newest first, a version's bullets
-  // under it, a gold line under them naming that version, and a dim line pointing to /pokemon news
-  // all for the older ones; with none since, or no version before, the latest alone; a button
-  // shows every one, the gold line in its place among them
+  // under it, a gold line under them naming that version, and under it the minor series you had,
+  // x.y.0 up to it; with none since, or no version before, the latest alone; a button shows every
+  // one, the gold line in its place among them
   on('ui.render', { component: 'Pane', requestId: NEWS_PANE_ID }, async ($, e, next) => {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
@@ -623,7 +640,8 @@ export function registerTabs(on) {
     if (held) return held
     const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), ...n.items.map((item) => Text({ children: ['• ' + t(item)] }))] })
     const at = beforeAt(NEWS, S.newsBefore)
-    const shown = S.newsAll ? NEWS : NEWS.slice(0, at > 0 ? Math.min(at, NEWS_SHOWN) : 1)
+    const since = at > 0 ? Math.min(at, NEWS_SHOWN) : 1
+    const shown = S.newsAll ? NEWS : NEWS.slice(0, since === at ? at + seriesUnder(NEWS, S.newsBefore) : since)
     const entries = shown.map(entry)
     // Under what came since it, so only while all of that shows
     if (at > 0 && at <= shown.length) entries.splice(at, 0, sectionBreak({ Box, Text }, beforeLabel(S.newsBefore), e.props.bodyColumns - 2, FRAME_GOLD))

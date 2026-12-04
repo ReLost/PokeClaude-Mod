@@ -151,10 +151,10 @@ test('on a day of no event the scene wears nothing of one', async ($, on) => {
 
 test('the mon\'s tab wears the event\'s icon, and loses it as events are turned off', async ($, on) => {
   const { titles, clock } = await startedAt($, on, HALLOWEEN)
-  expect(titles.at(-1)).toBe('Pokémon 🎃')
+  expect(titles.at(-1)).toBe('Pokémon 🎃\u00a0')
   await $.command.run({ command: 'pokemon', args: 'events' })
   await clock.advance(5000)
-  expect(titles.at(-1)).toBe('Pokémon')
+  expect(titles.at(-1)).toBe('Pokémon\u00a0')
 })
 
 test('the hat sits centered on the head, its brim on the head\'s highest pixel under it', () => {

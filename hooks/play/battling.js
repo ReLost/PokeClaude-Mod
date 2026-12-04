@@ -24,8 +24,9 @@ import { giveItem, putBack } from './bag.js'
 import { endTrainerBattle, gymArrived, gymHit } from './gyms.js'
 import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
+import { keepAwayCatch } from './awaycatch.js'
 import { chainCaught, chainFled, chainHoldsWild, markNewKind, plainWild } from './chaining.js'
-import { legendLore, oakExplains, specialLore } from './lore.js'
+import { legendLore, oakExplains, specialLore, wornOutFled } from './lore.js'
 import { legendCame } from './legends.js'
 import { SPECIAL_HOW } from '../events.js'
 import { note, tally } from './journaling.js'
@@ -66,7 +67,13 @@ const battleHint = () => (!inTerminal() || !S.tutorial || S.caughtCount >= FIRST
 // A wild mon on stage left uncaught for its stay, or its turns, gets away: one of a shiny chain's
 // species ends the chain. Its other ways off, as your mon dozing or a switch, aren't getting away.
 export function wildGotAway($) {
-  if (isOnStage(S.wild) && S.wild.phase !== 'fleeing' && !S.wild.trainer) chainFled($, S.wild).catch((err) => logOnce($, err))
+  if (isOnStage(S.wild) && S.wild.phase !== 'fleeing' && !S.wild.trainer) {
+    // Worn out and still uncaught, one Auto catch would have thrown at, Oak may offer it; not a
+    // mon a shiny chain leaves be, as Auto catch does
+    const missed = S.wild.hp === 0 && !S.wild.ghost && !S.wild.spirit && !chainHoldsWild(S.wild)
+    chainFled($, S.wild).catch((err) => logOnce($, err))
+    if (missed) wornOutFled($).catch((err) => logOnce($, err))
+  }
   fleeWild($)
 }
 
@@ -250,6 +257,7 @@ async function caughtFoe($, caught) {
   if (kept !== 'back') questEvent($, 'caught', caught.mon)
   if (kept !== 'back') chainCaught($, caught, plain).catch((err) => logOnce($, err))
   if (kept !== 'back') errandEvent($, 'caught', caught.mon)
+  if (kept !== 'back' && caught.autoThrown) keepAwayCatch($, caught.mon, shiny).catch((err) => logOnce($, err))
   const story = caught.story ? '. ' + caught.story : ''
   note($, shiny ? 'shiny' : 'catch', (kept === 'back' ? t('{name} came back to you', { name: nameOf(caught.mon) }) : shiny ? t('Caught a shiny {name}', { name }) : t('Caught a wild {name}', { name })) + story, caught.mon)
   if (caught.daily) note($, 'catch', t('🌟 Caught the mon of the day: {name}', { name }), caught.mon)

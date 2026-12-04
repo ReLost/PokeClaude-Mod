@@ -11,8 +11,11 @@ export const STATS = {
 // drawing as it starts, and its clock at now, 0 unless said. saved is the store, opened the
 // panes opened, files what was written, ran the commands run, closed the panes closed, and
 // focused the ones opened asking to come to the front.
-export async function startedWith($, on, extra: Record<string, unknown> = {}, env: Record<string, string> = {}, { surfaces = ['terminal', 'desktop'], now = 0 } = {}) {
-  const saved: Record<string, any> = { mon: 'haunter', stats: structuredClone(STATS), ...extra }
+export async function startedWith($, on, extra: Record<string, unknown> = {}, env: Record<string, string> = {}, { surfaces = ['terminal', 'desktop'], now = 0, buttonsTip = false } = {}) {
+  // Oak's word of Settings' Buttons section told already, as a pane full of buttons would bring it,
+  // beside what the test has told, unless it asks for the tip
+  const told = Array.isArray(extra.loreTold) ? extra.loreTold : []
+  const saved: Record<string, any> = { mon: 'haunter', stats: structuredClone(STATS), ...extra, loreTold: [...(buttonsTip ? [] : ['buttons']), ...told] }
   const files: Record<string, string> = {}
   const ran: string[][] = []
   const toasts: string[] = []
@@ -49,7 +52,8 @@ export async function startedWith($, on, extra: Record<string, unknown> = {}, en
   on('command.register', () => ({ value: undefined }))
   on('ui.open', ($, e) => {
     opened.push(e.id)
-    titles.push(e.title)
+    // Its words, without the no-break spaces that widen a tab
+    titles.push(e.title.trim())
     if (e.focus) focused.push(e.id)
     return { value: { isPlaced: true } }
   })

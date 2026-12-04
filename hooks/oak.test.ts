@@ -258,7 +258,7 @@ test('no buddy is offered while only the mon on show is strong enough', async ($
 })
 
 test('Cozy mode keeps the buddy offer for later, told never there', async ($, on) => {
-  const cozy = await startedWith($, on, { mode: 'cozy', trainerLevel: 10, showAll: false, stats: structuredClone(BUDDY_BOX) })
+  const cozy = await startedWith($, on, { mode: 'cozy', trainerLevel: 10, showAll: false, stats: structuredClone(BUDDY_BOX) }, {}, { buttonsTip: true })
   await cozy.clock.advance(TRAINER_CHECK_MS)
   // The Ranch its Box opened aside, told in Cozy mode's own words
   const other = (list: unknown[] | undefined) => (list ?? []).filter((n) => !String(n).includes('ranchCozy'))
@@ -858,4 +858,28 @@ test("the creator offers the round glasses' color while they're worn, and leaves
   await tab.press({ key: 'look-extra-none', in: 'look-extra' })
   await clock.advance(100)
   expect(JSON.stringify(await tab.drawn())).not.toContain('look-specsColor-red')
+})
+
+test("once the desktop's pane shows a dozen buttons Professor Oak tells of Settings' Buttons section", async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 30, showAll: false }, {}, { buttonsTip: true })
+  await mount($, 'pokemon', 'Pokémon', 110)
+  await clock.advance(31000)
+  expect(saved.loreTold).toContain('buttons')
+  expect(oakNewsOf(saved.oakNews)).toContain('lore:buttons')
+})
+
+test("a pane with few buttons hears nothing of Settings' Buttons section", async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 1, showAll: false }, {}, { buttonsTip: true })
+  await mount($, 'pokemon', 'Pokémon', 110)
+  await clock.advance(31000)
+  expect(saved.loreTold ?? []).not.toContain('buttons')
+})
+
+test("Professor Oak's button opens Settings on its Buttons section, unfolded", async ($, on) => {
+  const { saved, opened } = await startedWith($, on, { trainerLevel: 30, showAll: false, oakNews: ['lore:buttons'], settingsFolded: ['Buttons', 'Save'] })
+  const view = await mount($, 'pokemon', 'Pokémon', 110)
+  expect(textOf(await view.drawn())).toContain('Your pane has gathered quite a few buttons!')
+  await view.press({ key: 'oak-show', in: 'oak' })
+  expect(saved.settingsFolded).toEqual(['Save'])
+  expect(opened).toContain('settings')
 })
