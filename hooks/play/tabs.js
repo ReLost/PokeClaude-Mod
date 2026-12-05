@@ -30,8 +30,14 @@ import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { foeFor, gymsIn, LEAGUE_OPENS_AT, leagueIn, regionOf, titled, wonIn } from '../gyms.js'
 import { JOHTO_LEAGUE_OPENS_AT, RED } from '../gyms-johto.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
-import { beforeAt, beforeLabel, NEWS, newsText, seriesUnder } from '../news.js'
-import { andList, berryTitle, diaryLines, diplomaLine, monCard, settingsText } from '../texts.js'
+import { beforeAt, beforeLabel, headlineOf, NEWS, newsText, seriesUnder } from '../news.js'
+import { andList, berryTitle, diaryLines, diplomaLine, monCard, panelWords, settingsText } from '../texts.js'
+import { isFull, LETTERS, letterName, lettersCaught, PANELS } from '../unown.js'
+import { panelCluesOf } from './unown.js'
+import { letterKey } from '../unown-art.js'
+import { PUZZLE_SIDE, RIDDLE_TRIES, spelled } from '../alph.js'
+import { BASE, baseSvg, CAPITAL, capitalSvg, GATE, gateSvg, panelSvg, STONE, STONE_DARK, STONE_LIGHT, STONE_SHADE, tileSize, tileSvg } from '../alph-art.js'
+import { elmPuzzleThanks, elmRiddleThanks, elmShows, panelWanted, puzzleShown, puzzleWhole, readAlph, riddleClue, riddleShown } from './alph.js'
 import { challengeView } from './challenges.js'
 import { favoriteOf, newSpecies, yearLines, yearText, yearTitle, yearView } from '../yearly.js'
 import { bagScreen } from './bagpane.js'
@@ -50,7 +56,7 @@ import { clientKey, clientsDown } from '../clients.js'
 import { logOnce } from './errors.js'
 import {
   BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
-  CARD_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, LAB_PANE_ID, ROOM_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, withGlint, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
+  CARD_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, LAB_PANE_ID, ROOM_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, withGlint, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
 } from './panes.js'
 import { ROOM_ASIDE, roomData, roomDataHeld, roomScreen, roomText } from './roompane.js'
 import { adviceLine, bestPicks, challengeReady, fighter, gymRegion, gymsText, loadGyms, nextFoe, nextGymLine, onShowLine } from './gyms.js'
@@ -91,6 +97,8 @@ const BOX_BUDGET = PAGE_BUDGET - 10000
 // What's new draws the updates since the version you had before, this many at most, /pokemon news
 // all every one
 const NEWS_SHOWN = 10
+// The frame of the headline of an update that brought something big
+const FRAME_FEATURE = '#6fa8dc'
 
 // A section's title, bold in capitals, as the Settings tab's are
 const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpperCase()] })
@@ -218,6 +226,123 @@ function legendSection(elements, rows, dex) {
   const fold = buttonsClient(elements, 'dex-legends-fold', [{ key: 'dex-legends-fold', label: (S.dexLegendsOpen ? '▾ ' : '▸ ') + t('Legends: {caught} of {total} caught', { caught: legendsCaught(dex), total: rows.length }), plain: true, bold: true }])
   if (!S.dexLegendsOpen) return [framed(elements, [fold])]
   return [framed(elements, [fold, Box({ flexDirection: 'column', paddingLeft: 2, children: rows.map((line) => Text({ children: [line] })) })])]
+}
+
+// The Unown Report under Unown's entry: every letter, those caught in their colors, a click on one
+// showing it on your Unown, framed in gold, those still to catch in shadow, and the panels' clues
+const REPORT_ACROSS = 9
+const REPORT_PX = 3
+const REPORT_SHADE = '#4a4a5c'
+// A letter's picture, in its colors, or in shadow while it isn't lit
+function letterPicture(letter, lit) {
+  const key = letterKey(letter)
+  return { svg: stillSvg(key, 'default', lit ? null : REPORT_SHADE), size: [SPRITES[key].width * REPORT_PX, SPRITES[key].height * REPORT_PX] }
+}
+function unownReport(elements, report, preview, clues) {
+  const { Text } = elements
+  const cell = (letter) => {
+    const caught = Boolean(report.caught[letter])
+    return { key: letter, ...letterPicture(letter, caught), alt: letterName(letter), lines: [letter.toUpperCase()], off: preview || !caught, ...(letter === report.shown ? { frame: FRAME_GOLD } : {}) }
+  }
+  const head = '🗿 ' + t('Unown Report: {n} of {total} letters', { n: lettersCaught(report), total: LETTERS.length }) + (isFull(report) ? ' ✓' : '')
+  return [framed(elements, [
+    Text({ bold: true, children: [head] }),
+    pictureGrid(elements, LETTERS.map(cell), REPORT_ACROSS, 'dex-unown'),
+    ...PANELS.map((panel) => Text({ dimColor: true, children: [panelWords(panel, clues)] })),
+    Text({ dimColor: true, children: [preview ? 'A preview, nothing saved: /pokemon unown preview off ends it.' : t('Click a letter you caught, and your Unown shows it.')] }),
+  ], isFull(report) ? FRAME_GOLD : 'inactive')]
+}
+
+// Professor Elm's riddle in his tab once taken on: the name in Unown, the letters caught in their
+// colors and the rest in shadow, his clue, and a field to read it in; then, read or tried out,
+// the name whole and his thanks
+const hex = (color) => '#' + color.toString(16).padStart(6, '0')
+const SANDSTONE = hex(STONE)
+function riddleSection(elements, riddle) {
+  const { Text } = elements
+  const done = riddle.solved || riddle.tries >= RIDDLE_TRIES
+  const glyph = (letter, i) => {
+    const lit = done || Boolean(S.unown.caught[letter])
+    const shown = lit ? letter.toUpperCase() : '?'
+    return { key: String(i), ...letterPicture(letter, lit), alt: shown, lines: [shown], off: true }
+  }
+  const letters = [...spelled(riddle.mon).toLowerCase()]
+  const head = Text({ bold: true, children: ['🗿 ' + t("Professor Elm's riddle")] })
+  const word = pictureGrid(elements, letters.map(glyph), letters.length, 'elm-riddle')
+  if (done) return [framed(elements, [head, word, ...elmSays(elements, elmRiddleThanks(riddle), 'elm-riddle-close')], riddle.solved ? FRAME_GOLD : SANDSTONE)]
+  return [framed(elements, [
+    head,
+    word,
+    Text({ children: [riddleClue(riddle)] }),
+    fieldClient(elements, { key: 'unownRead', icon: '🗿', placeholder: t('The name, as you read it'), button: t('🔍 Read'), command: t('/pokemon unown read <name> answers it.') }),
+    Text({ dimColor: true, children: [t('Tries left this week: {n}.', { n: RIDDLE_TRIES - riddle.tries })] }),
+  ], SANDSTONE)]
+}
+// Elm's words in his tab, and the button that says goodbye to him
+function elmSays(elements, words, close) {
+  const { Text } = elements
+  return [
+    Text({ bold: true, children: [t('Professor Elm')] }),
+    Text({ italic: true, children: ['“' + words + '”'] }),
+    buttonsClient(elements, close, [{ key: close, label: t('👋 Bye, Professor!'), frame: FRAME_GREY }]),
+  ]
+}
+
+// A panel's puzzle in his tab once taken on: its tiles to slide back with the picture whole beside
+// them, then, whole again, the letters it may call, and once one is picked his thanks
+// A tile drawn about TILE_PX across in whole pixels of its own, and its cell square: as wide as the
+// tile and its padding and border, a column each side, as it is tall with its border's two lines,
+// the grid wide enough for its cells at the share of it each gets; the picture whole at about half
+const TILE_PX = 56
+const CELL_EDGES_PX = 2 * DESKTOP_CELL_PX + 2 * DESKTOP_CELL_PX
+const CELL_SHARE = Math.floor(100 / PUZZLE_SIDE) / 100
+function puzzleSection(elements, puzzle) {
+  const { Box, Svg, Text } = elements
+  const head = Text({ bold: true, children: ['🧩 ' + t('The {panel} panel', { panel: displayName(puzzle.panel) })] })
+  if (!puzzle.solved) {
+    const side = tileSize(puzzle.panel)
+    const px = Math.max(1, Math.round(TILE_PX / side))
+    const tile = (tile, at) => ({ key: String(at), svg: tileSvg(puzzle.panel, tile), alt: tile === 0 ? t('The gap') : t('Tile {n}', { n: tile }), size: [side * px, side * px], lines: [], off: tile === 0, frame: FRAME_GREY })
+    const gridColumns = Math.ceil((side * px + CELL_EDGES_PX) / CELL_SHARE / DESKTOP_CELL_PX)
+    const whole = PUZZLE_SIDE * side * Math.max(1, Math.round(px / 2))
+    return [framed(elements, [
+      head,
+      Text({ dimColor: true, children: [t('Click a tile beside the gap to slide it in. Moves: {n}', { n: puzzle.moves })] }),
+      Box({ width: gridColumns, flexShrink: 0, children: [pictureGrid(elements, puzzle.tiles.map(tile), PUZZLE_SIDE, 'elm-tile')] }),
+      Text({ dimColor: true, children: [t('Whole, it looks like this:')] }),
+      Svg({ source: panelSvg(puzzle.panel), alt: displayName(puzzle.panel), width: whole, height: whole }),
+    ], SANDSTONE)]
+  }
+  if (puzzle.picked || puzzleWhole(puzzle)) return [framed(elements, [head, ...elmSays(elements, elmPuzzleThanks(puzzle), 'elm-puzzle-close')], FRAME_GOLD)]
+  return [framed(elements, [
+    head,
+    Text({ children: [t('Whole again! Moves: {n}. The panel calls one of its letters: pick it.', { n: puzzle.moves })] }),
+    buttonsClient(elements, 'elm-letters', panelWanted(puzzle).map((letter) => ({ key: 'elm-letter-' + letter, label: letterName(letter), frame: FRAME_GREY }))),
+  ], FRAME_GOLD)]
+}
+
+// The Ruins of Alph about his tab: the gate with Elm in its doorway over it all, and a low column
+// either side of the sections, its shaft fluted and as tall as they are, while the pane is wide
+// enough to spare them beside the widest puzzle
+const GATE_PX = 3
+const COLUMN_PX = 2
+const COLUMNS_FROM = 60
+const FLUTES = [STONE_LIGHT, STONE, STONE_SHADE, STONE_DARK].map(hex)
+function ruins(elements, sections, bodyColumns) {
+  const { Box, Svg } = elements
+  const gateWidth = Math.min(GATE[0] * GATE_PX, Math.max(1, bodyColumns - 2) * DESKTOP_CELL_PX)
+  const gate = Box({ alignSelf: 'center', children: [Svg({ source: gateSvg(), alt: t('The Ruins of Alph'), width: gateWidth, height: Math.round((gateWidth * GATE[1]) / GATE[0]) })] })
+  const body = Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, gap: 1, children: sections })
+  if (bodyColumns < COLUMNS_FROM) return Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [gate, body] })
+  const piece = (source, [width, height]) => Svg({ source, alt: '', width: width * COLUMN_PX, height: height * COLUMN_PX })
+  const column = (key) => Box({
+    key,
+    flexDirection: 'column',
+    flexShrink: 0,
+    width: (CAPITAL[0] * COLUMN_PX) / DESKTOP_CELL_PX,
+    children: [piece(capitalSvg(), CAPITAL), Box({ flexGrow: 1, flexDirection: 'row', paddingX: 1, children: FLUTES.map((color, i) => Box({ key: String(i), flexGrow: 1, backgroundColor: color })) }), piece(baseSvg(), BASE)],
+  })
+  return Box({ flexDirection: 'column', gap: 1, children: [gate, Box({ flexDirection: 'row', gap: 1, children: [column('left'), body, column('right')] })] })
 }
 
 // The Pokédex's species caught of each type, as a bar and a count beside its Type Medal, under
@@ -604,6 +729,21 @@ export function registerTabs(on) {
     }))
   })
 
+  // Professor Elm's line, while his riddle or a panel's puzzle waits on it; Cozy mode sets it aside
+  on('ui.render', { component: 'Pane', requestId: ELM_PANE_ID }, async ($, e, next) => {
+    await readTab($, e.requestId)
+    const elements = $.ui.resolve(e)
+    const { Text } = elements
+    if (S.cozy) return Text({ children: [cozyAside("Professor Elm's line", 'is').text] })
+    if (e.surface !== 'desktop') return Text({ children: [t("Professor Elm's line shows on the desktop; /pokemon unown read shows his riddle.")] })
+    const held = heldPane(e)
+    if (held) return held
+    await readAlph($)
+    if (!elmShows()) return Text({ dimColor: true, children: [t("Nothing waits on Professor Elm's line now. He calls when something does.")] })
+    const sections = [...(riddleShown() ? riddleSection(elements, S.alphRiddle) : []), ...(puzzleShown() ? puzzleSection(elements, S.alphPuzzle) : [])]
+    return holdTab(elements, e, ruins(elements, sections, e.props.bodyColumns))
+  })
+
   // What Johto brings, in small frames, and while it waits setting off for it
   on('ui.render', { component: 'Pane', requestId: JOHTO_PANE_ID }, async ($, e, next) => {
     await readTab($, e.requestId)
@@ -638,13 +778,20 @@ export function registerTabs(on) {
     // Changed only with the language, the version before, or its button
     const held = heldPane(e)
     if (held) return held
-    const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), ...n.items.map((item) => Text({ children: ['• ' + t(item)] }))] })
+    // An update that brought something big has its headline framed under its version, gold and
+    // double for a new adventure
+    const headline = (n) => {
+      const color = n.big ? FRAME_GOLD : FRAME_FEATURE
+      return Box({ alignSelf: 'flex-start', borderStyle: n.big ? 'double' : 'round', borderColor: color, paddingX: 1, children: [Text({ bold: true, color, children: [headlineOf(n)] })] })
+    }
+    const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), ...(n.title ? [headline(n)] : []), ...n.items.map((item) => Text({ children: ['• ' + t(item)] }))] })
     const at = beforeAt(NEWS, S.newsBefore)
     const since = at > 0 ? Math.min(at, NEWS_SHOWN) : 1
     const shown = S.newsAll ? NEWS : NEWS.slice(0, since === at ? at + seriesUnder(NEWS, S.newsBefore) : since)
+    // The gold line under what came since it, so only while all of that shows
+    const line = at > 0 && at <= shown.length ? sectionBreak({ Box, Text }, beforeLabel(S.newsBefore), e.props.bodyColumns - 2, FRAME_GOLD) : null
     const entries = shown.map(entry)
-    // Under what came since it, so only while all of that shows
-    if (at > 0 && at <= shown.length) entries.splice(at, 0, sectionBreak({ Box, Text }, beforeLabel(S.newsBefore), e.props.bodyColumns - 2, FRAME_GOLD))
+    if (line) entries.splice(at, 0, line)
     const older = NEWS.length > shown.length ? [buttonsClient(elements, 'news-all', [{ key: 'news-all', label: t('📜 Show every update'), frame: FRAME_GREY }])] : []
     return holdPane({ Box, Text }, e, Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [...entries, ...older] }))
   })
@@ -727,6 +874,7 @@ export function registerTabs(on) {
         picked ? framed(elements, entry.map((line) => Text({ children: [line] })), page.gold.includes(picked.key) ? FRAME_GOLD : 'inactive') : Text({ dimColor: true, children: [entry[0]] }),
         ...(picked && page.studied ? [researchSection(elements, page.studied)] : []),
         ...show,
+        ...(picked?.key === 'unown' && lettersCaught(S.unownPreview ?? S.unown) > 0 ? unownReport(elements, S.unownPreview ?? S.unown, S.unownPreview !== null, await panelCluesOf($)) : []),
         ...(page.types ? typeProgress(elements, page.types) : []),
         ...(page.legends ? legendSection(elements, page.legends, page.dex) : []),
         ...(page.place ? [sectionBreak(elements, '🗺 ' + REGIONS[journeyRegion()].name.toUpperCase(), e.props.bodyColumns), Text({ children: [page.place] })] : []),

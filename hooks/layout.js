@@ -8,6 +8,7 @@ import { S } from './state.js'
 import { isFainted, isHealing } from './status.js'
 import { crewWanted } from './team.js'
 import { walkBeside, walkRows } from './trainerwalk.js'
+import { wildDrawn } from './unown-art.js'
 import { battleColumns, foeSpotX, foeX, isAtBuddy, isOnStage } from './wild.js'
 import { MON_SIZES, SIZES, zoomFor } from './zoom.js'
 import { meterColumns } from './meters.js'
@@ -37,7 +38,7 @@ function foeAs(name) {
   if (!SPRITES[sized]) addSprite(sized, resizedSprite(name, height), false)
   return sized
 }
-export const foeName = () => (isAtBuddy(S.wild) ? S.wild.mon : foeAs(S.wild.mon))
+export const foeName = () => (isAtBuddy(S.wild) ? wildDrawn(S.wild) : foeAs(wildDrawn(S.wild)))
 
 // While a mon evolves or transforms, the band is tall enough for both shapes, while it
 // heals, for the Pokémon Center, and while it's fainted, for the stars over its head
@@ -151,7 +152,7 @@ export function baseStrip(room) {
   // A battle in a picture that fills the pane takes the room it needs, the picture scaling
   // down to fit, so a big foe stays whole however narrow the pane is, or grows
   const battleRoom = S.sceneFills ? Infinity : room
-  if (isOnStage(S.wild) && isAtBuddy(S.wild) && visitedBuddy()) return Math.max(strip, Math.min(buddyBattleNeeds(visitedBuddy(), S.wild.mon, S.wild.variant), battleRoom))
+  if (isOnStage(S.wild) && isAtBuddy(S.wild) && visitedBuddy()) return Math.max(strip, Math.min(buddyBattleNeeds(visitedBuddy(), wildDrawn(S.wild), S.wild.variant), battleRoom))
   if (isOnStage(S.wild)) return Math.max(strip, Math.min(battleNeeds(foeName(), S.wild.variant), battleRoom))
   return isHealing(S.mon) ? Math.max(strip, Math.min(healNeeds(), room)) : strip
 }

@@ -26,6 +26,7 @@ export const PL_CALLS = {
   'Another topic': 'Inny temat',
   'Hang up': 'Rozłącz',
   'Professor Oak is calling!': 'Dzwoni Profesor Oak!',
+  'Professor Elm is calling!': 'Dzwoni Profesor Elm!',
   'Mom is calling!': 'Dzwoni Mama!',
   'from Mom': 'od Mamy',
   '{who} is calling you right now: answer with the 📞 first.': '{who} właśnie do Ciebie dzwoni: najpierw odbierz 📞.',

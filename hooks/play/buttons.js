@@ -26,7 +26,7 @@ import { gardenBerryIn, gardenOn, harvestGarden, plantBerry } from './garden.js'
 import { copySent } from './trading.js'
 import { chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, nextWelcomeStep, pickWelcomeMon, prevWelcomeStep, pressBirthday, tapForSecret, turnWelcomePage } from './onboarding.js'
 import {
-  BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, FRIENDS_PANE_ID, openFriendsPane, LAB_PANE_ID, openLabPane, ROOM_PANE_ID, openRoomPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID, tabsChanged,
+  BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, ELM_PANE_ID, openElmPane, FRIENDS_PANE_ID, openFriendsPane, LAB_PANE_ID, openLabPane, ROOM_PANE_ID, openRoomPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID, tabsChanged,
 } from './panes.js'
 import { debugTap, pokemonCommand } from './pokemon.js'
 import { cozyAside } from '../modes.js'
@@ -75,6 +75,8 @@ import { oakExplains } from './lore.js'
 import { researchOn } from '../research.js'
 import { playDexMove } from './dexmove.js'
 import { closeJohtoBar } from './johtobar.js'
+import { pickLetter } from './unown.js'
+import { elmShows, pressElm, tuneIn } from './alph.js'
 
 // How long a Restore waits for its Yes, and how long before a Yes counts, so a double click
 // on Restore can't restore
@@ -261,7 +263,7 @@ const gymsMarked = () => challengeReady(challengeRegion()) || challengeWaits()
 // Each of the pane's buttons by its key in buttonplaces.js: whether it shows now, the key its press
 // posts, its icon, its name, and the marks after its name on the top row and short beside its icon
 // in the corner. Cozy mode sets aside the Party, the Bag, the Gyms, the Journal, Friends, the Card,
-// and the Lab, as it does what they open.
+// the Lab, and Professor Elm's 🗿, as it does what they open.
 const PANE_BUTTONS = {
   dex: { shown: () => isOpen('collection'), press: 'open-dex', icon: '📕', label: 'Pokédex' },
   box: { shown: () => isOpen('collection'), press: 'open-box', icon: '📦', label: 'Box', mark: () => (boxReady() ? ' (' + boxReady() + ')' : ''), short: () => boxReady() },
@@ -277,6 +279,8 @@ const PANE_BUTTONS = {
   ranch: { shown: () => ranchOpen(), press: 'open-ranch', icon: '🏡', label: 'Ranch' },
   // Marked while Professor Oak asks for a mon to study
   lab: { shown: () => labOpen(), press: 'open-lab', icon: '🧪', label: 'Lab', mark: () => (S.labAsking ? ' (!)' : ''), short: () => (S.labAsking ? '!' : '') },
+  // Professor Elm's tab brought back while something waits in it, closed
+  elm: { shown: () => elmShows() && !S.openTabs.has(ELM_PANE_ID), press: 'open-elm', icon: '🗿', label: 'Elm' },
   // 📳 while a call comes in
   phone: { shown: () => phoneOpen(), press: 'phone', icon: () => (S.call?.ring ? '📳' : '📞'), label: 'Phone' },
   photo: { shown: () => true, press: 'photo', icon: '📷', label: 'Photo' },
@@ -434,6 +438,7 @@ async function openTab($, key) {
   else if (key === 'open-party') await openPartyPane($, true)
   else if (key === 'open-friends') await openFriendsPane($, true)
   else if (key === 'open-lab') await openLabPane($, true)
+  else if (key === 'open-elm') await openElmPane($, true)
   else if (key === 'open-room') await openRoomPane($, true)
   else if (key === 'open-journal') await openJournalPane($, true)
   else if (key === 'open-settings') await openSettingsPane($, true)
@@ -626,6 +631,17 @@ export async function pressButton($, key) {
   }
   if (key === 'focus-start' || key === 'focus-stop') {
     replyToast($, (await pokemonCommand($, { args: key === 'focus-stop' ? 'focus off' : 'focus ' + (S.focusMinutes || FOCUS_FIRST) })).text)
+    $.ui.invalidate('ui.render')
+    return
+  }
+  if (key === 'radio-tune') {
+    replyToast($, (await tuneIn($)).text)
+    return
+  }
+  if (key.startsWith('elm-')) {
+    // Answered on his call, which then ends; his tab's own buttons leave a call ringing be
+    if (S.call?.who === 'elm' && (key.endsWith('-take') || key.endsWith('-pass'))) await pressPhone($, 'call-hangup')
+    await pressElm($, key)
     $.ui.invalidate('ui.render')
     return
   }
@@ -937,6 +953,8 @@ async function pressPages($, key) {
     S.mapLegendOpen = (await $.store.get('mapLegendOpen')) !== true
     await $.store.set('mapLegendOpen', S.mapLegendOpen)
     panesChanged()
+  } else if (key.startsWith('dex-unown-pick-')) {
+    replyToast($, (await pickLetter($, key.slice('dex-unown-pick-'.length))).text)
   } else if (key.startsWith('dex-pick-')) {
     S.dexPicked = key.slice('dex-pick-'.length)
     readFlavor($, S.dexPicked).catch((err) => logOnce($, err))
@@ -1095,6 +1113,7 @@ const FIELD_COMMANDS = {
     return (isFriendCode(code) ? 'friend ' : 'redeem ') + code
   },
   giftNote: (text) => 'gift ' + text,
+  unownRead: (text) => 'unown read ' + text,
 }
 export const isField = (key) => Object.hasOwn(FIELD_COMMANDS, key)
 

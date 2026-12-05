@@ -43,7 +43,7 @@ const TRAINER_PX = 2
 const BADGE_PX = 3
 const PARTNER_PX = 72
 // The records the tab shows, of the card's, the rest on the full one
-const RECORDS = ['Pokédex caught', 'Pokédex seen', 'Shiny caught', 'Researched', 'Pokémon raised', 'Highest level', 'Work streak', 'Best friend', 'Battle Tower']
+const RECORDS = ['Pokédex caught', 'Pokédex seen', 'Shiny caught', 'Unown Report', 'Researched', 'Pokémon raised', 'Highest level', 'Work streak', 'Best friend', 'Battle Tower']
 
 const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpperCase()] })
 

@@ -11,7 +11,7 @@ export const TOP_MOST = 10
 export const BUTTON_PLACES = [
   ['room', 'corner'],
   ['dex', 'top'], ['box', 'top'], ['party', 'top'], ['bag', 'top'], ['garden', 'corner'], ['gyms', 'top'], ['journal', 'top'], ['friends', 'corner'], ['card', 'top'], ['settings', 'top'],
-  ['ranch', 'corner'], ['lab', 'corner'], ['phone', 'corner'], ['photo', 'corner'], ['focus', 'corner'],
+  ['ranch', 'corner'], ['lab', 'corner'], ['elm', 'corner'], ['phone', 'corner'], ['photo', 'corner'], ['focus', 'corner'],
 ]
 const KEYS = BUTTON_PLACES.map(([key]) => key)
 // Those that may stand nowhere: the Ranch, which the Box opens too, the Lab, which the Pokédex

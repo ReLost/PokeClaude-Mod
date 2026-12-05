@@ -276,4 +276,5 @@ export function encounterPick(when) {
 // event has them, or DITTO_ODDS
 const DITTO_ODDS = 1 / 15
 export const disguised = (pick, random, odds = DITTO_ODDS) => (random() < odds ? { ...pick, ditto: true } : pick)
-export const revealedDitto = (wild) => ({ ...wild, mon: 'ditto', key: 'ditto', variant: 'default', tier: tierOf('ditto'), ditto: false })
+// An Unown's letter goes with its disguise
+export const revealedDitto = ({ letter, ...wild }) => ({ ...wild, mon: 'ditto', key: 'ditto', variant: 'default', tier: tierOf('ditto'), ditto: false })

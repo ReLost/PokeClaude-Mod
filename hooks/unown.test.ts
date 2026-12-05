@@ -1,0 +1,261 @@
+import { test, expect } from '../tests/kit.ts'
+import { clickSpot, inBattle, run, startedWith } from '../tests/helpers.ts'
+import { mount, startedWith as desktopStart, textOf } from '../tests/desktop.ts'
+import { trainerXp } from './card.js'
+import { eyesOf } from './eyes.js'
+import { SPRITES } from './frames.js'
+import { JOHTO_SPRITES } from './frames-johto.js'
+import { UNOWN_SPRITES } from './frames-unown.js'
+import { hasMasterBall } from './keyitems.js'
+import { stillSvg } from './paint.js'
+import { roomSpots } from './room-art.js'
+import { roomDecor, roomShows } from './roomdecor.js'
+import { labTrophies } from './labwork.js'
+import { DEFAULT_LOOK } from './trainer-art.js'
+import { listJohto, MONS } from './sprites.js'
+import { S } from './state.js'
+import { loadUnown, pickLetter } from './play/unown.js'
+import { dexText, panelWords } from './texts.js'
+import { loreOf } from './play/lore.js'
+import { isFull, LETTERS, letterFor, lettersCaught, openLetters, PANELS, reportOf, withLetter } from './unown.js'
+import { letterKey, letterSprite, wildDrawn } from './unown-art.js'
+import { newWild } from './wild.js'
+import { revealedDitto } from './events.js'
+import { caughtKindsOf } from './terrain.js'
+
+// Unown's letters: the panels at the Ruins of Alph, the Unown Report, the letter Unown shows, and
+// the Report full
+
+const caughtAll = (but: string[] = []) => Object.fromEntries(LETTERS.filter((letter) => !but.includes(letter)).map((letter, i) => [letter, i + 1]))
+const CAUGHT = { seen: 1, caught: 1 }
+
+// Work until the foe is worn out, as a Read a turn wears it
+async function wearOut($, clock, toasts: string[], name: string) {
+  for (let k = 0; k < 8 && !toasts.some((t) => t.startsWith('Wild ' + name + ' is worn out!')); k++) {
+    await $.tool.call({ tool: 'Read', file_path: '/work/a.ts' })
+    await clock.advance(9000)
+  }
+}
+// A wild Unown worn out and caught: before any panel opens, an A
+async function caughtUnown($, on, saved: Record<string, any>) {
+  const { clock, toasts } = await inBattle($, on, saved, 'unown')
+  await wearOut($, clock, toasts, 'Unown')
+  await run($, 'catch')
+  await clock.advance(70000)
+  return { clock, toasts }
+}
+// The store, as a session reads and writes it, outside the engine
+const storeOf = (saved: Record<string, any>) => ({ store: { get: async (key: string) => saved[key], set: async (key: string, value: unknown) => void (saved[key] = value) } })
+
+test("the Ruins' panels open their letters as their mons are caught, A alone before any", () => {
+  expect(openLetters([])).toEqual(['a'])
+  expect(openLetters(['kabuto']).join('')).toBe('abcdefghijk')
+  expect(openLetters(['omanyte']).join('')).toBe('lmnopqr')
+  expect(openLetters(['kabuto', 'omanyte', 'aerodactyl', 'hooh']).join('')).toBe(LETTERS.join(''))
+  const open = openLetters(['aerodactyl', 'hooh'])
+  const met = new Set(Array.from({ length: 400 }, (_, seed) => letterFor(seed, open)))
+  expect([...met].sort().join('')).toBe('stuvwxyz')
+})
+
+test('a wild Unown comes as a letter open, drawn by its own name, unlisted, with its eye', () => {
+  S.caughtKinds = []
+  expect(newWild({ mon: 'unown' }, 7).letter).toBe('a')
+  expect(newWild({ mon: 'pidgey' }, 7).letter).toBeUndefined()
+  S.caughtKinds = ['omanyte']
+  expect('lmnopqr').toContain(newWild({ mon: 'unown' }, 7).letter)
+  S.caughtKinds = []
+  expect(wildDrawn({ mon: 'unown', letter: 'q' })).toBe('unown_q')
+  expect(wildDrawn({ mon: 'pidgey' })).toBe('pidgey')
+  expect(SPRITES.unown_q).toBe(UNOWN_SPRITES.q)
+  expect(MONS).not.toContain('unown_q')
+})
+
+test("every letter's eye box holds the whole of its eye, in both frames, so each one blinks and sleeps", () => {
+  for (const letter of LETTERS) {
+    const key = letterKey(letter)
+    const { palette, idle } = letterSprite(letter).variants.default
+    const white = 'abcdefghijklmnopqrstuvwxyz'[palette.findIndex((hex) => hex.toLowerCase() === '#e8e8f8')]
+    idle.forEach(({ rows }, frame) => {
+      const [[x, y, w, h]] = eyesOf(key, 'default', 'idle', frame)
+      const whites = rows.flatMap((row, py) => [...row].flatMap((c, px) => (c === white ? [[px, py]] : [])))
+      expect(whites.length).toBe(12)
+      expect(whites.every(([px, py]) => px >= x && px < x + w && py >= y && py < y + h)).toBe(true)
+    })
+  }
+})
+
+test('the Report keeps the first letter shown, each first catch, and the day the last came', () => {
+  let report = reportOf(null)
+  expect(report).toEqual({ caught: {}, shown: null, fullAt: null })
+  report = withLetter(report, 'q', 5)
+  report = withLetter(report, 'a', 6)
+  report = withLetter(report, 'q', 9)
+  expect(report).toEqual({ caught: { q: 5, a: 6 }, shown: 'q', fullAt: null })
+  const full = withLetter(reportOf({ caught: caughtAll(['z']), shown: 'b' }), 'z', 50)
+  expect([isFull(full), full.fullAt, lettersCaught(full)]).toEqual([true, 50, 26])
+  expect(withLetter(full, 'a', 60).fullAt).toBe(50)
+  // A save gone wrong keeps what it can: a letter it never caught isn't shown, one it caught is
+  expect(reportOf({ caught: { q: 3, '?': 4, b: 'x' }, shown: 'z', fullAt: 'soon' })).toEqual({ caught: { q: 3 }, shown: 'q', fullAt: null })
+})
+
+test('a new letter caught goes in the Report, told in place of the Box knowing Unown', async ($, on) => {
+  const saved: Record<string, any> = { dex: { unown: CAUGHT }, unown: { caught: { q: 1 }, shown: 'q' }, stats: { haunter: { xp: 125, caught: true }, unown: { xp: 125, caught: true } } }
+  const { toasts } = await caughtUnown($, on, saved)
+  expect(toasts).toContain('Gotcha! Unown A was caught! A new letter for your Unown Report: 2 of 26.')
+  expect(Object.keys(saved.unown.caught).sort()).toEqual(['a', 'q'])
+  expect(saved.unown.shown).toBe('q')
+  S.unown = reportOf(saved.unown)
+  listJohto(['unown'])
+  const johto = S.johto
+  S.johto = { departed: '2026-11-01' }
+  expect(dexText(saved.dex, 'unown', [])).toContain('Unown Report: 2 of 26 letters')
+  expect(dexText(saved.dex, 'unown', [])).toContain('A · · · · · · · · · ·   · · · · · Q ·')
+  S.johto = johto
+  S.unown = reportOf(null)
+})
+
+test('a new letter is told as one after your Unown was released too', async ($, on) => {
+  const saved: Record<string, any> = { dex: { unown: CAUGHT }, unown: { caught: { q: 1 }, shown: 'q' }, stats: { haunter: { xp: 125, caught: true } } }
+  const { toasts } = await caughtUnown($, on, saved)
+  expect(toasts).toContain('Gotcha! Unown A was caught! A new letter for your Unown Report: 2 of 26.')
+})
+
+test('a letter held already is told as the Box knowing Unown', async ($, on) => {
+  const saved: Record<string, any> = { dex: { unown: CAUGHT }, unown: { caught: { a: 1 }, shown: 'a' }, stats: { haunter: { xp: 125, caught: true }, unown: { xp: 125, caught: true } } }
+  const { toasts } = await caughtUnown($, on, saved)
+  expect(toasts).toContain("Gotcha! Unown A was caught! Unown A is already in your box, so it's marked in your Pokédex.")
+  expect(saved.unown.caught).toEqual({ a: 1 })
+})
+
+test('the first letter caught is shown, and Professor Elm tells of the Report', async ($, on) => {
+  const saved: Record<string, any> = { dex: { unown: { seen: 1 } }, johto: { departed: '2026-11-01' } }
+  const { toasts } = await caughtUnown($, on, saved)
+  expect(toasts).toContain('Gotcha! Unown A was caught! It joined your box.')
+  expect(saved.unown.caught.a).toBeGreaterThan(0)
+  expect(saved.unown.shown).toBe('a')
+  expect(saved.loreTold).toContain('unown')
+})
+
+test('a letter picked goes on your Unown, drawn anew with its eye, and one not caught never does', async () => {
+  const saved: Record<string, any> = { unown: { caught: { a: 1, q: 2 }, shown: 'a' } }
+  const engine = storeOf(saved)
+  await loadUnown(engine)
+  expect(SPRITES.unown).toBe(JOHTO_SPRITES.unown)
+  const before = stillSvg('unown', 'default')
+  expect((await pickLetter(engine, 'Q')).text).toBe('Your Unown shows the letter Q now.')
+  expect(saved.unown.shown).toBe('q')
+  expect(SPRITES.unown).toBe(UNOWN_SPRITES.q)
+  expect(stillSvg('unown', 'default')).not.toBe(before)
+  expect(eyesOf('unown', 'default', 'idle', 1)).toEqual(eyesOf(letterKey('q'), 'default', 'idle', 1))
+  expect((await pickLetter(engine, 'z')).text).toBe("Unown Z isn't in your Unown Report yet.")
+  expect((await pickLetter(engine, '7')).text).toBe('Unown come as the letters A to Z: /pokemon unown <letter> shows one you caught.')
+  expect(saved.unown.shown).toBe('q')
+  // A save showing no letter loads with Unown as A again
+  await loadUnown(storeOf({}))
+  expect(SPRITES.unown).toBe(JOHTO_SPRITES.unown)
+})
+
+test('/pokemon unown <letter> answers as the Report has it', async ($, on) => {
+  const saved: Record<string, any> = { unown: { caught: { a: 1, q: 2 }, shown: 'a' } }
+  await startedWith($, on, saved, 0)
+  expect(await run($, 'unown q')).toBe('Your Unown shows the letter Q now.')
+  expect(saved.unown.shown).toBe('q')
+})
+
+test('the last letter fills the Report: a Master Ball, 50 Trainer XP, a frame in your room, and a word from Professor Elm', async ($, on) => {
+  const saved: Record<string, any> = { dex: { unown: CAUGHT }, unown: { caught: caughtAll(['a']), shown: 'b' }, stats: { haunter: { xp: 125, caught: true }, unown: { xp: 125, caught: true } } }
+  await caughtUnown($, on, saved)
+  expect(saved.unown.fullAt).toBeGreaterThan(0)
+  expect(saved.loreTold).toContain('unown-full')
+  expect(await run($, 'bag')).toContain('Master Ball')
+  expect(trainerXp({ unown: saved.unown }) - trainerXp({})).toBe(50)
+  expect(trainerXp({ unown: { caught: caughtAll(['a']) } }) - trainerXp({})).toBe(0)
+  S.unown = reportOf(saved.unown)
+  expect(hasMasterBall()).toBe(true)
+  const decor = roomShows(roomDecor({ dex: {}, champion: false, bestRun: 0, trainerLevel: 9, toured: 0, visited: [], garden: false, towerBest: 0 }), {})
+  const room = (report: boolean) => ({ frame: 0, sky: 'day', decor, books: [], trophies: { ...labTrophies({ gyms: {}, champion: false, dex: {}, researched: 0 }), report }, trainer: { look: DEFAULT_LOOK, at: 'tv' }, mon: { name: 'pikachu', variant: 'default', at: 'rug', asleep: false }, resting: [], items: [] })
+  expect([true, false].map((report) => roomSpots(room(report)).some((spot) => spot.thing === 'report'))).toEqual([true, false])
+  S.unown = reportOf(null)
+})
+
+test("a Master Ball holds Johto's legends too", async ($, on) => {
+  const saved: Record<string, any> = { johto: { departed: '2026-11-01' }, unown: { caught: caughtAll(), shown: 'a', fullAt: 1 } }
+  await inBattle($, on, saved, 'lugia')
+  expect(await run($, 'catch')).toBe('You threw the Master Ball!')
+})
+
+test("the debug preview opens the Pokédex on Unown, as though it were clicked, before Johto too, its Report under the entry and in the reply, saving nothing, and only while debug is on", async ($, on) => {
+  const { saved, clock, opened } = await desktopStart($, on, { debug: true, dexShow: 'unresearched' })
+  await mount($, 'pokemon', 'Pokémon')
+  const reply = await run($, 'unown preview')
+  expect(reply).toContain('Unown Report: 12 of 26 letters')
+  expect(reply).toContain('A preview, nothing saved: the Pokédex shows it. /pokemon unown preview off ends it.')
+  expect(opened).toContain('pokedex')
+  const view = await mount($, 'pokedex', 'Pokédex')
+  await clock.advance(100)
+  expect(textOf(await view.drawn())).toContain('🗿 Unown Report: 12 of 26 letters')
+  expect(await run($, 'unown preview full')).toContain('Unown Report: 26 of 26 letters ✓')
+  expect(await run($, 'unown preview off')).toBe('The Unown Report preview is over.')
+  await clock.advance(100)
+  expect(textOf(await view.drawn())).not.toContain('Unown Report')
+  expect(saved.unown).toBeUndefined()
+  expect(saved.dexShow).toBe('unresearched')
+  saved.debug = false
+  expect(await run($, 'unown preview')).toBe('Unown come as the letters A to Z: /pokemon unown <letter> shows one you caught.')
+})
+
+test('a panel opening is told once the hunt for letters began', async ($, on) => {
+  const saved: Record<string, any> = { unown: { caught: { a: 1 }, shown: 'a' } }
+  const { clock, toasts } = await inBattle($, on, saved, 'kabuto')
+  await wearOut($, clock, toasts, 'Kabuto')
+  await run($, 'catch')
+  await clock.advance(70000)
+  expect(toasts).toContain('🗿 Something stirred at the Ruins of Alph: the Kabuto panel woke, and with it Unown A to K!')
+})
+
+test("Ho-Oh caught counts for its panel, as Johto's kinds do, and a Ditto unmasked drops the letter it wore", () => {
+  expect(caughtKindsOf({ hooh: CAUGHT, kabuto: CAUGHT, onix: { seen: 1 } })).toEqual(['kabuto', 'hooh'])
+  expect(openLetters(caughtKindsOf({ hooh: CAUGHT }))).toEqual(['x', 'y', 'z'])
+  const ditto = revealedDitto({ mon: 'unown', key: 'unown', variant: 'default', letter: 'q', ditto: true })
+  expect(ditto).toMatchObject({ mon: 'ditto', ditto: false })
+  expect('letter' in ditto).toBe(false)
+  expect(wildDrawn(ditto)).toBe('ditto')
+})
+
+test("the Report's panels are a riddle, plainer as you come closer, and awake once their mon is caught", () => {
+  const kept = S.caughtKinds
+  try {
+    S.caughtKinds = []
+    const [kabuto, omanyte, aerodactyl, hooh] = PANELS
+    expect(panelWords(kabuto)).toBe('🪨 A small Pokémon under a dome-shaped shell, as if from ancient seas.')
+    expect(panelWords(kabuto, { bag: { 'Dome Fossil': 1 } })).toBe('🪨 That dome... just like your Dome Fossil! The Cinnabar Lab could bring it back to life.')
+    expect(panelWords(aerodactyl, { bag: { 'Old Amber': 1 } })).toContain('just like your Old Amber')
+    expect(panelWords(hooh)).toBe('🌈 A great bird in rainbow colors. Not Articuno, Zapdos, or Moltres... A legend of Johto, maybe?')
+    expect(panelWords(hooh, { seen: ['hooh'] })).toBe("🌈 Why, it's the rainbow bird in your Pokédex: Ho-Oh!")
+    expect(loreOf('unown').says).toContain('Only A has shown itself so far. Four panels on the walls of the Ruins')
+    expect(loreOf('unown').says).toContain('Maybe something of them is left in the rocks?')
+    S.caughtKinds = ['omanyte']
+    expect(panelWords(omanyte)).toBe('✨ Omanyte panel awake: letters L to R')
+    expect(panelWords(kabuto)).toBe('🪨 Another ancient Pokémon, like your Omanyte. Look for what is left of it.')
+    expect(loreOf('unown').says).not.toContain('Only A')
+    expect(loreOf('unown').says).toContain('look just like the fossils from Mt. Moon')
+    S.caughtKinds = ['omanyte', 'kabuto', 'aerodactyl']
+    expect(loreOf('unown').says).toContain('woken three panels already!')
+  } finally {
+    S.caughtKinds = kept
+  }
+})
+
+test("the Pokédex shows the Report under Unown's entry, and a letter clicked goes on your Unown", async ($, on) => {
+  const { saved, clock } = await desktopStart($, on, { dex: { unown: CAUGHT }, dexShow: 'caught', dexRegion: 'johto', johto: { departed: '2026-11-01' }, unown: { caught: { a: 1, q: 2 }, shown: 'a' } })
+  const view = await mount($, 'pokedex', 'Pokédex')
+  await clickSpot(view, 'dex-pick-unown')
+  await clock.advance(100)
+  const text = textOf(await view.drawn())
+  expect(text).toContain('🗿 Unown Report: 2 of 26 letters')
+  expect(text).toContain('🪨 A small Pokémon under a dome-shaped shell, as if from ancient seas.')
+  expect(text).not.toContain('Kabuto')
+  await clickSpot(view, 'dex-unown-pick-q')
+  await clock.advance(100)
+  expect(saved.unown.shown).toBe('q')
+})

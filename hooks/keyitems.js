@@ -8,7 +8,7 @@ import { isGiven } from './errands.js'
 import { gateRushed } from './gatewait.js'
 import { departed, touredJohto } from './johto.js'
 import { S } from './state.js'
-import { DEX } from './dex.js'
+import { DEX, JOHTO_LEGENDARY } from './dex.js'
 import { isOpen } from './trainerlevel.js'
 import { isWon } from './story.js'
 import { holdsGsBall } from './celebi.js'
@@ -26,14 +26,14 @@ export const BALLS = [
 ]
 export const ballNow = () => BALLS.findLast((ball) => badges() >= ball.badges)
 
-// The Master Balls, one from Silph Co.'s president as Team Rocket leaves it and one with the
-// Hall of Fame, kept for Mewtwo or Mew, whom one holds for sure; its when is the Hall of
-// Fame's, the story telling its own
-export const MASTER_FOR = ['mewtwo', 'mew']
-export const MASTER_BALL = { name: 'Master Ball', top: 0x8a3ab8, mark: 0xf06898, when: 'with the Hall of Fame', does: 'Kept for Mewtwo or Mew, whom it holds for sure, once' }
+// The Master Balls, one from Silph Co.'s president as Team Rocket leaves it, one with the Hall of
+// Fame, and one from Professor Elm for the Unown Report full, kept for Mewtwo, Mew, and Johto's
+// legends, whom one holds for sure; its when is the Hall of Fame's, the story telling its own
+export const MASTER_FOR = ['mewtwo', 'mew', ...JOHTO_LEGENDARY]
+export const MASTER_BALL = { name: 'Master Ball', top: 0x8a3ab8, mark: 0xf06898, when: 'with the Hall of Fame', does: "Kept for Mewtwo, Mew, and Johto's legends, whom it holds for sure, once" }
 // A ball by its name, a Poké Ball for none
 export const ballNamed = (name) => [...BALLS, MASTER_BALL].find((b) => b.name === name) ?? BALLS[0]
-const masterBallsEarned = () => (isWon(S.story, 'silph') ? 1 : 0) + (S.league.fame.length > 0 ? 1 : 0)
+const masterBallsEarned = () => (isWon(S.story, 'silph') ? 1 : 0) + (S.league.fame.length > 0 ? 1 : 0) + (S.unown.fullAt !== null ? 1 : 0)
 const masterBallsLeft = () => masterBallsEarned() - S.masterBallsUsed
 export const hasMasterBall = () => masterBallsLeft() > 0
 // The Master Balls spent as saved, a count, or 'used' as the one there was once saved it

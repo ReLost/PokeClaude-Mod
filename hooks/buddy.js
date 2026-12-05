@@ -14,6 +14,7 @@ import { sawMove } from './research.js'
 import { inBox, isAsleep, isDown, isDrowsy, isFainted, isFree, isGone, isHealing, isTuckedIn } from './status.js'
 import { crewVariant } from './team.js'
 import { MON_TYPES } from './types.js'
+import { wildDrawn } from './unown-art.js'
 import { battleColumns, foeSpotX, isAtBuddy, isOnStage } from './wild.js'
 import { visitorAt, walkInTicks } from './friends.js'
 import { walkRows } from './trainerwalk.js'
@@ -50,7 +51,7 @@ const foeInRow = (b) => isOnStage(S.wild) && visitedBuddy() === b
 
 // The buddy's rows, as tall as its sprite, as the foe in its row, and as you walking in with
 // its berry
-export const buddyRows = (b) => Math.max(rowsOf(b.name), foeInRow(b) ? rowsOf(S.wild.mon) : 0, S.trainerWalk?.buddy === b.name ? walkRows() : 0)
+export const buddyRows = (b) => Math.max(rowsOf(b.name), foeInRow(b) ? rowsOf(wildDrawn(S.wild)) : 0, S.trainerWalk?.buddy === b.name ? walkRows() : 0)
 
 // It sleeps while the lead sleeps, unless it has a berry to eat, walking home under the lead
 // first and drawn asleep once there
@@ -107,7 +108,7 @@ export function buddyBattleNeeds(b, foe, foeVariant) {
 // the row's left edge
 export function buddyWildAt() {
   const b = visitedBuddy()
-  return { spot: foeSpotX(buddyHomeX(b) + homeBox(b).left, idleBox(S.wild.mon, S.wild.variant)), offLeft: -SPRITES[S.wild.mon].width }
+  return { spot: foeSpotX(buddyHomeX(b) + homeBox(b).left, idleBox(wildDrawn(S.wild), S.wild.variant)), offLeft: -SPRITES[wildDrawn(S.wild)].width }
 }
 
 // Whether a battle with this foe fits a buddy's row: the row shows, the battle is no wider

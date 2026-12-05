@@ -30,8 +30,9 @@ export async function loadChain($) {
 // A plain wild mon, as auto catch leaves be for a chain: a kind in your box, as spawning.js marks
 // it, that no quest of the day (while on) or running errand wants, and not a shiny, a legend, the mon of the day, an
 // event's or the full moon's, a Bug a failed command called, a Ditto in disguise, one of the
-// story's or a reason's, your own come back, or one fished on purpose
-const SPARED = ['daily', 'story', 'runaway', 'fished', 'event', 'moon', 'bug', 'ditto', 'newKind']
+// story's or a reason's, your own come back, one fished on purpose, an Unown Professor Elm's line
+// called, or one of a letter still to catch
+const SPARED = ['daily', 'story', 'runaway', 'fished', 'event', 'moon', 'bug', 'ditto', 'newKind', 'called']
 const questWants = (wild) =>
   (S.questsOn && !S.cozy ? (S.quests?.list ?? []) : []).some((q) => q.done < q.goal && (q.kind === 'catch' || (q.kind === 'catchType' && MON_TYPES[keyOf(wild)]?.includes(q.type)))) ||
   (!S.cozy && errandWantsCatch(S.errands, wild.mon))
@@ -45,7 +46,7 @@ export function markNewKind(pick, dex) {
 // A chain only of a kind that comes wild, so it can always grow or end: none of an event's or
 // a reason's alone, as Porygon, Lapras, or Delibird, which would hold auto catch back for good
 const chainable = (key) => anyWild().includes(key)
-export const plainWild = (wild) => wild.variant === 'default' && wild.tier !== 'legendary' && !SPARED.some((mark) => wild[mark]) && !questWants(wild)
+export const plainWild = (wild) => wild.variant === 'default' && wild.tier !== 'legendary' && !SPARED.some((mark) => wild[mark]) && !(wild.letter && !S.unown.caught[wild.letter]) && !questWants(wild)
 
 // A wild mon caught moves the chain on, or starts one; one of another species that isn't plain,
 // as auto catch still catches, or of a kind that never comes wild, leaves the chain as it is

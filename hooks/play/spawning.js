@@ -20,6 +20,8 @@ import { downReply, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isAsleep, isDown, isTuckedIn, stripTaken } from '../status.js'
+import { openLetters } from '../unown.js'
+import { letterKey } from '../unown-art.js'
 import { anyWild, firstRound, isGhostHere, journeyRegion, placeIndex, placeLegend, placeNow, placeWild, pityOf, surfLapras, visitIndex, visitNow, visitRegion, wildPool } from '../routes.js'
 import { legendPlace, legendsFree, luckOf, missesOf, restOf } from './legends.js'
 import { fleesFirst, roamerPick } from '../roaming.js'
@@ -500,9 +502,12 @@ const BUDDY_VISITS = 1 / 3
 // Where a foe comes, as the visit's to and buddy: now and then to a buddy's row, picked at
 // random from those the battle fits, always when only they have room, and otherwise to
 // the home mon's strip. Null when the battle fits nowhere.
-export function visitOf({ mon, variant }) {
-  const roomy = S.buddies.filter((b) => buddyBattleFits(b, mon, variant))
-  const lead = battleFits(mon, variant)
+// An Unown has room as each letter it may come as does, its letter picked only as it comes
+const roomKeys = ({ mon, letter }) => (mon === 'unown' ? (letter ? [letter] : openLetters()).map(letterKey) : [mon])
+export function visitOf(pick) {
+  const keys = roomKeys(pick)
+  const roomy = S.buddies.filter((b) => keys.every((key) => buddyBattleFits(b, key, pick.variant)))
+  const lead = keys.every((key) => battleFits(key, pick.variant))
   if (roomy.length > 0 && (!lead || Math.random() < BUDDY_VISITS)) return { to: 'buddy', buddy: roomy[Math.floor(Math.random() * roomy.length)].name }
   return lead ? { to: 'lead' } : null
 }

@@ -22,6 +22,9 @@ import { termWords } from '../surface.js'
 import { RANCH_SPECIES } from '../ranch.js'
 import { GATES } from '../gates.js'
 import { t } from '../i18n.js'
+import { FOSSILS } from '../errands.js'
+import { ANCIENT } from '../texts.js'
+import { openPanels } from '../unown.js'
 
 // A wild mon's first hit, HP shown over the mon in battle, and in the Party tab once it opens
 const HIT = "A wild mon hit back! Each hit takes some of your mon's HP, shown over it in battle, and HP comes back on its own over time."
@@ -30,6 +33,9 @@ const PARTY_BALL_COZY = 'A subagent! As Claude starts one, a mon of your party c
 // Auto catch offered, as wornOutFled tells it
 const AUTO_CATCH = 'autocatch'
 const LORE = {
+  // The Unown Report, told by Professor Elm with the first letter caught, and full, with all 26
+  unown: { cozy: true, says: () => unownIntro(false), term: () => unownIntro(true) },
+  'unown-full': { cozy: true, says: "Professor Elm called: all 26 Unown letters! Your Unown Report is full, the first I've ever seen. Take this Master Ball, and look in your room: the Report hangs there now, framed in gold." },
   // The legendary beasts woken at the Burned Tower, told once they roam
   roamers: { says: 'Three legendary Pokémon woke under the Burned Tower and ran off across Johto! Each roams a new place every day. Meet one, and the Legend Radar follows it from then on.' },
   // The welcome's last word, for the way to play chosen
@@ -209,6 +215,28 @@ const LORE = {
 
 // What Oak says of a happening, by its id, like "rain" or "special:abra", or null
 const SPECIAL = 'special:'
+// Professor Elm's word on the Unown Report as the first letter is caught: its panels a riddle, three
+// ancient Pokémon and a rainbow bird carved on them, with a nudge as far as you've come: the rocks,
+// then the fossils and the Cinnabar Lab once you hold one or have an ancient mon, or three panels
+// awake already
+function unownIntro(terminal) {
+  const ancient = ANCIENT.filter((mon) => S.caughtKinds.includes(mon))
+  const bag = S.bagRead?.bag ?? {}
+  const fossil = Object.keys(FOSSILS).some((name) => bag[name] > 0)
+  const nudge =
+    ancient.length === ANCIENT.length
+      ? 'It seems your ancient Pokémon have woken three panels already!'
+      : ancient.length > 0 || fossil
+        ? 'You know what? Those carvings look just like the fossils from Mt. Moon and the amber from the museum! If the Cinnabar Lab brought them back to life...'
+        : 'Maybe something of them is left in the rocks?'
+  return [
+    t('Professor Elm called: Unown come in 26 shapes, one for each letter, and the Unown Report in your Pokédex keeps every letter you catch.'),
+    ...(openPanels().length === 0 ? [t('Only A has shown itself so far.')] : []),
+    t('Four panels on the walls of the Ruins each carry a carved Pokémon, and the Unown seem to wake as someone finds that Pokémon again. Three of them are ancient creatures no one has seen alive for thousands of years; the fourth, a great bird in rainbow colors...'),
+    t(nudge),
+    t(terminal ? '/pokemon unown <letter> shows one on your Unown, and /pokemon dex unown lists the Report.' : 'Click a letter in the Report, and your Unown shows it.'),
+  ].join(' ')
+}
 // A legend come at its place, like "legend:zapdos", told the first time it comes
 const LEGEND = 'legend:'
 // An outfit earned, like "outfit:brock", as outfits.js tells it

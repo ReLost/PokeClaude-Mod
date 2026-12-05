@@ -636,4 +636,53 @@ export const PL_REPLIES = {
   "Professor Oak's notes, newest first:": 'Notatki Profesora Oaka, od najnowszych:',
   '{slot} was written over since you listed it, and now holds {backup}. /pokemon restore {slot} confirm brings that one back.':
     '{slot} został nadpisany od czasu wypisania i teraz zawiera {backup}. /pokemon restore {slot} confirm przywraca właśnie ten backup.',
+  // The Unown Report, /pokemon unown and /pokemon dex unown
+  "{name} isn't in your Unown Report yet.":
+    '{name}: tej litery nie ma jeszcze w Twoim Raporcie Unown.',
+  'Your Unown shows the letter {letter} now.':
+    'Twój Unown pokazuje teraz literę {letter}.',
+  'Unown come as the letters A to Z: /pokemon unown <letter> shows one you caught.':
+    'Unowny to litery od A do Z: /pokemon unown <litera> pokazuje jedną ze złapanych.',
+  'Unown Report: {n} of {total} letters':
+    'Raport Unown: {n} z {total} liter',
+  'Your Unown shows {letter}. /pokemon unown <letter> shows another you caught.':
+    'Twój Unown pokazuje {letter}. /pokemon unown <litera> pokazuje inną ze złapanych.',
+  '{mon} panel awake: letters {from} to {to}':
+    'Panel {mon} przebudzony: litery od {from} do {to}',
+  'A small Pokémon under a dome-shaped shell, as if from ancient seas.':
+    'Mały Pokémon pod kopulastą skorupą, jakby z pradawnych mórz.',
+  'That dome... just like your Dome Fossil! The Cinnabar Lab could bring it back to life.':
+    'Ta kopuła... zupełnie jak Twoja Skamieniałość Dome! Cinnabar Lab mogłoby ją ożywić.',
+  'A spiral shell with tentacles, from the floor of an ancient sea.':
+    'Spiralna muszla z mackami, z dna pradawnego morza.',
+  'That spiral... just like your Helix Fossil! The Cinnabar Lab could bring it back to life.':
+    'Ta spirala... zupełnie jak Twoja Skamieniałość Helix! Cinnabar Lab mogłoby ją ożywić.',
+  'A winged hunter with sharp fangs, from the days when reptiles ruled the sky.':
+    'Skrzydlaty łowca o ostrych kłach, z czasów, gdy po niebie latały gady.',
+  'That amber... just like your Old Amber! The Cinnabar Lab could bring back what is inside.':
+    'Ten bursztyn... zupełnie jak Twój Stary Bursztyn! Cinnabar Lab mogłoby ożywić to, co w nim jest.',
+  'A great bird in rainbow colors. Not Articuno, Zapdos, or Moltres... A legend of Johto, maybe?':
+    'Wielki ptak w barwach tęczy. To nie Articuno, Zapdos ani Moltres... Może jakaś legenda Johto?',
+  "Why, it's the rainbow bird in your Pokédex: Ho-Oh!":
+    'Przecież to ten tęczowy ptak z Twojego Pokédexu: Ho-Oh!',
+  'Another ancient Pokémon, like your {mon}. Look for what is left of it.':
+    'Kolejny pradawny Pokémon, tak jak Twój {mon}. Poszukaj tego, co po nim zostało.',
+  "No riddle waits on Professor Elm's line now. He has a new one each week.":
+    'Profesor Elm nie ma teraz dla Ciebie zagadki. Co tydzień przysyła nową.',
+  'Right, {name}! An Unown heard you read it: a wild {unown} is on its way.':
+    'Zgadza się, {name}! Unown usłyszał, jak to czytasz: dziki {unown} jest w drodze.',
+  'Not quite. Tries left this week: {n}.':
+    'Nie tym razem. Pozostałe próby w tym tygodniu: {n}.',
+  'Not quite. It read {name}. Professor Elm will have another riddle next week.':
+    'Nie tym razem. Było tam napisane {name}. Profesor Elm przyśle nową zagadkę w przyszłym tygodniu.',
+  'A Pokémon of {region}, of the type {types}, with {n} letters.':
+    'Pokémon z regionu {region}, typ {types}, liczba liter: {n}.',
+  "Professor Elm's riddle:":
+    'Zagadka Profesora Elma:',
+  'Type /pokemon unown read <name>. Tries left this week: {n}.':
+    'Wpisz /pokemon unown read <imię>. Pozostałe próby w tym tygodniu: {n}.',
+  'Only static on the radio now.':
+    'W radiu teraz tylko szum.',
+  'The signal clears into a strange call: a wild {unown} is on its way.':
+    'Sygnał przechodzi w dziwne wołanie: dziki {unown} jest w drodze.',
 }

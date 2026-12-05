@@ -258,6 +258,11 @@ export function headOf(name, v) {
   heads.set(key, head)
   return head
 }
+// A mon's head and fainted palette forgotten, as when Unown shows another letter
+export function forgetMeasures(name) {
+  delete FAINTED_COLORS[name]
+  for (const v of VARIANTS) heads.delete(name + ':' + v)
+}
 
 export const addCustom = (name, { sprite, moves }) => {
   addSprite(name, sprite)

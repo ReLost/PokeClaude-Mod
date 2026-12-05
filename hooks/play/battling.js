@@ -47,6 +47,9 @@ import { itemName, t } from '../i18n.js'
 import { sawCaught } from './researching.js'
 import { shinyRoll } from '../research.js'
 import { inPast } from '../past-art.js'
+import { LETTERS, letterName } from '../unown.js'
+import { reportLetter } from './unown.js'
+import { unownBack } from './alph.js'
 
 // How long Snorlax naps across a road before it wanders off on its own
 const ROAD_NAP_MS = 30 * 60 * 1000
@@ -74,6 +77,8 @@ export function wildGotAway($) {
     const missed = S.wild.hp === 0 && !S.wild.ghost && !S.wild.spirit && !chainHoldsWild(S.wild)
     chainFled($, S.wild).catch((err) => logOnce($, err))
     if (missed) wornOutFled($).catch((err) => logOnce($, err))
+    // An Unown Professor Elm's line called comes again
+    if (S.wild.called) unownBack($, S.wild.letter).catch((err) => logOnce($, err))
   }
   fleeWild($)
 }
@@ -239,7 +244,7 @@ async function caughtFoe($, caught) {
   // Whether it leaves a chain of another species be, as it stood when caught, before the quest
   // it may finish moves on
   const plain = plainWild(caught)
-  const name = displayName(caught.mon)
+  const name = caught.letter ? letterName(caught.letter) : displayName(caught.mon)
   const dex = await $.store.get('dex')
   const first = !isCaught(dex?.[caught.key])
   // Where it was caught: a legend's or a Lapras's own place, as it came there, else the place the
@@ -247,9 +252,12 @@ async function caughtFoe($, caught) {
   const own = ROUTES.find((place) => caught.place === place.icon + ' ' + place.name)
   const place = (own ?? visitNow())?.name
   const kept = await keepCaught($, { ...caught, caughtAt: place })
+  // An Unown's letter goes in the Unown Report, a new one told in place of the Box knowing Unown
+  const letters = caught.letter ? await reportLetter($, caught.letter) : null
   callForCaught(caught, first)
   if (caught.masterBall) spendMasterBall($).catch((err) => logOnce($, err))
   if (kept === 'back') toast($, t('Gotcha! {name} came back to you.', { name: nameOf(caught.mon) }))
+  else if (letters !== null && (kept === 'known' || letters > 1)) toast($, t('Gotcha! {name} was caught! A new letter for your Unown Report: {n} of {total}.', { name, n: letters, total: LETTERS.length }))
   else if (kept === 'known') smallToast($, t("Gotcha! {name} was caught! {name} is already in your box, so it's marked in your Pokédex.", { name }))
   else toast($, t('Gotcha! {name} was caught! It joined your box.', { name }))
   if (kept === 'joined') tip($, 'catch', t(bySurface('Caught mons join your box, and a click on one in the Box tab puts it on show in place of yours.', 'Caught mons join your box, and /pokemon <name> puts one on show in place of yours.'))).catch((err) => logOnce($, err))

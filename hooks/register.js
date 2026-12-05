@@ -30,6 +30,7 @@ import { weeklyLetter } from './play/letters.js'
 import { monthlyMixup } from './play/mixups.js'
 import { weeklyQuiz } from './play/quiz.js'
 import { weeklyTypeQuiz } from './play/typequiz.js'
+import { weeklyAlph } from './play/alph.js'
 import { legendFan } from './play/legendfan.js'
 import { lostLetter } from './play/lostletter.js'
 import { grandparentsVisit } from './play/grandparents.js'
@@ -276,6 +277,8 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   // The turn counted, a level it reaches opens first, so its Egg comes before the turn's own
   await checkTrainer($).catch((err) => logOnce($, err))
   await weeklyCall($).catch((err) => logOnce($, err))
+  // Elm's riddle or puzzle of the week set before the phone rings, so his call can ask it now
+  await weeklyAlph($).catch((err) => logOnce($, err))
   await ringIn($).catch((err) => logOnce($, err))
   await assignmentTurn($).catch((err) => logOnce($, err))
   await specimenTurn($).catch((err) => logOnce($, err))

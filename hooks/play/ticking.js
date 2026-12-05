@@ -61,6 +61,7 @@ import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS,
 import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
 import { lookForUpdate } from './updates.js'
 import { stepCozyRanch, stepRanchTab } from './ranch.js'
+import { stepAlph } from './alph.js'
 
 // How often the Settings tab's draw timings are drawn again, while a measure runs
 const PERF_REDRAW_TICKS = 5000 / TICK_MS
@@ -170,6 +171,7 @@ export function tick($) {
     guarded($, () => stepCall($))
     guarded($, () => stepLab())
     guarded($, () => stepRoomTab())
+    guarded($, () => stepAlph($).catch((err) => logOnce($, err)))
     if (S.roomSnackDue) single($, 'roomSnack', () => eatRoomSnack($))
     // A buddy teleporting out of its row is drawn anew each tick till its ring has passed, let go
     // here, so a pane not drawing the rows meanwhile keeps none

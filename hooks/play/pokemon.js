@@ -57,7 +57,7 @@ import { loadLeague } from './league.js'
 import { giftCommand, redeemCommand } from './gifting.js'
 import { tradeCommand } from './trading.js'
 import { binRelease, keepSake, takeBackCommand } from './releasing.js'
-import { putBack } from './bag.js'
+import { bagNow, putBack } from './bag.js'
 import { sendAsked } from './labwork.js'
 import { mapCommand, placeCommand, travelCommand } from './routing.js'
 import { johtoCommand } from './departing.js'
@@ -100,7 +100,7 @@ import { storyCommand } from './story.js'
 import { callFeedWalk } from './trainerwalking.js'
 import { FOCUS_MINUTES, focusOn } from '../focus.js'
 import { photoCommand } from './photo.js'
-import { callCommand } from './calling.js'
+import { callCommand, ringHeld, ringIn } from './calling.js'
 import { LANGUAGES, t } from '../i18n.js'
 import { openLabPane, openRoomPane, registerCommand, retitleTabs } from './panes.js'
 import { labData, labText } from './labpane.js'
@@ -108,6 +108,8 @@ import { roomData, roomText } from './roompane.js'
 import { bySurface } from '../surface.js'
 import { keptMoved } from './ranch.js'
 import { researchCommand } from './researching.js'
+import { pickLetter, previewCommand } from './unown.js'
+import { alphDebugCommand, elmRangToday, readRiddle, tuneIn } from './alph.js'
 
 // What a fainted mon can't do, and what a mon that's gone can't do either
 const DOWN_WAITS = ['pet', 'feed', 'attack', 'catch', 'evolve', 'sleep']
@@ -116,6 +118,9 @@ const GONE_WAITS = [...DOWN_WAITS, ...VARIANTS, 'nickname']
 // The buddies out listed or put away, as a buddy may be out before buddies open: the welcome's
 // Pikachu, refusing its ball
 const buddiesPutAway = (asked) => S.buddies.length > 0 && (asked === 'buddy' || asked.startsWith('buddy off'))
+
+// What keeps Elm's call from ringing at a debug try, as ringHeld names it
+const ELM_HELD = { call: 'the call on the line ends', choosing: 'the choice open is made', wild: 'the wild Pokémon on the scene is gone', visit: 'the visit on the scene is over', phone: 'your phone opens', focus: 'Focus ends', unseen: 'the pane shows' }
 
 // /pokemon, also run by the care buttons. In a terminal a command of a tab, once open, says the
 // tab's first look ahead of its first reply.
@@ -423,6 +428,8 @@ async function answerCommand($, e) {
     const seen = dex && typeof dex === 'object' ? dex : {}
     const daily = asked === 'dex' ? dailyLine(seen, S.nowMs) : null
     const legends = asked === 'dex' && hasKey('radar') ? '\n' + t('Legends:') + '\n' + legendRows(seen).join('\n') : ''
+    // The Bag read first, for the Unown Report's panels to know a fossil in it
+    await bagNow($)
     return { text: dexText(seen, asked.slice('dex'.length).trim(), await $.store.get('graveyard')) + (daily ? '\n' + daily : '') + legends }
   } else if (asked === 'research' || asked.startsWith('research ')) {
     return researchCommand($, asked.slice('research'.length).trim())
@@ -440,6 +447,20 @@ async function answerCommand($, e) {
     return travelCommand($, asked.slice('travel'.length).trim())
   } else if (asked === 'johto intro') {
     return johtoIntroCommand($)
+  } else if ((asked === 'unown preview' || asked.startsWith('unown preview ')) && (reply = await previewCommand($, asked.slice('unown preview'.length).trim()))) {
+    return reply
+  } else if (asked === 'unown read' || asked.startsWith('unown read ')) {
+    return readRiddle($, asked.slice('unown read'.length).trim())
+  } else if (asked === 'radio') {
+    return tuneIn($)
+  } else if ((asked === 'alph' || asked.startsWith('alph ')) && (reply = await alphDebugCommand($, asked.slice('alph'.length).trim()))) {
+    if (!reply.ring) return reply
+    await ringIn($)
+    if (S.call?.who === 'elm') return { text: 'Professor Elm is calling on the phone.' }
+    if (elmRangToday(reply.ring)) return { text: 'Professor Elm called; his words came as a toast.' }
+    return { text: 'Professor Elm calls at the end of a turn once ' + (ELM_HELD[ringHeld()] ?? 'the pane is in sight, no other call goes first, and he has not called already today') + '.' }
+  } else if (asked.startsWith('unown ')) {
+    return pickLetter($, asked.slice('unown '.length).trim())
   } else if (asked === 'johto' || asked.startsWith('johto ')) {
     return johtoCommand($, asked.slice('johto'.length).trim())
   } else if (asked === 'map on' || asked === 'map off') {

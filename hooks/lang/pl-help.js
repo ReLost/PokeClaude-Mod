@@ -78,4 +78,11 @@ export const PL_HELP = {
   'From a day in the past, go back to today with Celebi once it offers': 'Z dnia z przeszłości wróć z Celebi do dziś, gdy to zaproponuje',
   "Once a month, on a day of work picked by chance, each session names its topic in a short phrase, asked of its own conversation, and the day after one small completion makes them one sentence for Celebi's memories, the phrases let go; off, the day is kept without it":
     'Raz w miesiącu, w losowo wybrany dzień pracy, każda sesja nazywa swój temat krótką frazą, o którą pyta własną rozmowę, a następnego dnia jedno małe zapytanie składa je w jedno zdanie do wspomnień Celebi, a frazy przepadają; wyłączone, dzień jest zapisywany bez zdania',
+  // /pokemon unown
+  'Your Unown shows a letter you caught; /pokemon dex unown lists the Unown Report, every letter from the Ruins of Alph':
+    'Twój Unown pokazuje złapaną literę; /pokemon dex unown wypisuje Raport Unown, wszystkie litery z Ruins of Alph',
+  "Professor Elm's weekly riddle, a Pokémon's name spelled in Unown: with a name, your reading of it; with none, the riddle":
+    'Cotygodniowa zagadka Profesora Elma, imię Pokémona zapisane Unownami: z imieniem Twoja odpowiedź, bez niego sama zagadka',
+  'Tune in to the strange radio signal while it lasts, a quarter of an hour, and a wild Unown comes':
+    'Dostraja się do dziwnego sygnału w radiu, póki trwa (kwadrans), a wtedy przychodzi dziki Unown',
 }

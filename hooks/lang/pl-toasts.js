@@ -855,4 +855,21 @@ export const PL_TOASTS = {
   'Red waits there again on your next day at Mt. Silver.': 'Red czeka tam znowu w Twój następny dzień na Mt. Silver.',
   'Red waits at the top on the days your journey spends there.': 'Red czeka na szczycie w dni, które Twoja podróż tam spędza.',
   '🏅 Johto badges: {n}/{all}': '🏅 Odznaki Johto: {n}/{all}',
+  // Unown's letters and the Unown Report
+  'Gotcha! {name} was caught! A new letter for your Unown Report: {n} of {total}.':
+    'Mam cię! Złapano {name}! Nowa litera w Twoim Raporcie Unown: {n} z {total}.',
+  'Something stirred at the Ruins of Alph: the {mon} panel woke, and with it Unown {from} to {to}!':
+    'W Ruins of Alph coś drgnęło: panel {mon} się przebudził, a z nim Unowny od {from} do {to}!',
+  'Every Unown letter caught: the Unown Report is full':
+    'Złapano wszystkie litery Unown: Raport Unown jest pełny',
+  'The {panel} panel at the Ruins of Alph slid back together':
+    'Panel {panel} w Ruins of Alph znów jest ułożony',
+  'A strange signal crackles on the radio... Tune in within 15 minutes: 📻 under the scene, or /pokemon radio.':
+    'W radiu trzeszczy dziwny sygnał... Dostrój się w ciągu 15 minut: 📻 pod sceną albo /pokemon radio.',
+  'A strange signal crackles on the radio... Tune in within 15 minutes with /pokemon radio.':
+    'W radiu trzeszczy dziwny sygnał... Dostrój się w ciągu 15 minut przez /pokemon radio.',
+  'A strange signal crackles on the radio...':
+    'W radiu trzeszczy dziwny sygnał...',
+  '📻 Tune in':
+    '📻 Dostrój',
 }

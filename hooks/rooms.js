@@ -157,9 +157,13 @@ export const BADGE_INKS = [0x9a9aa2, 0x4aa0e0, 0xf0a030, 0x60c060, 0xe070b0, 0xd
 export const BADGE = ['.x.', 'xxx', '.x.']
 export const CUP = ['yyyyy', '.yyy.', '..y..', '.yyy.']
 
-// A layer kept once made, under key in made, up to KEPT_MOST of them
+// A layer kept once made, under key in made, up to KEPT_MOST of them. Every made is kept track
+// of, so all of them can be forgotten at once, as a room drawn with Unown's old letter is.
 const KEPT_MOST = 200
+const allMade = new Set()
+export const forgetKept = () => allMade.forEach((made) => made.clear())
 export function kept(made, key, make) {
+  allMade.add(made)
   if (!made.has(key)) {
     if (made.size >= KEPT_MOST) made.clear()
     made.set(key, make())

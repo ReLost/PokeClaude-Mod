@@ -16,11 +16,12 @@ import { placeByName, placeOfKey } from './routes.js'
 import { MONS } from './sprites.js'
 import { S } from './state.js'
 import { hasRunAway, inBox, isDead, isFainted, isGone, isGuest } from './status.js'
-import { ERRANDS } from './errands.js'
+import { ERRANDS, FOSSILS } from './errands.js'
 import { lockedAt } from './trainerlevel.js'
 import { inTerminal } from './surface.js'
 import { goldSilver } from './johto.js'
 import { t } from './i18n.js'
+import { isFull, LETTERS, lettersCaught, panelLetters, PANELS } from './unown.js'
 
 // The replies that tell you things: stats, the box, the Pokédex, and help
 
@@ -248,6 +249,39 @@ function graveyardText(graveyard) {
   return '\n' + t('Rest well: {list}.', { list: lines.join('; ') })
 }
 
+// The Unown Report's panels as the riddle they are, as /pokemon dex unown and the Pokédex tell
+// them: one whose mon is caught awake, named with its letters; before, a clue to the mon carved on
+// it, plainer as you come closer, its fossil in your Bag, another ancient mon caught, or Ho-Oh
+// seen in your Pokédex. The clues know your Bag and the kinds seen.
+const PANEL_CLUES = {
+  kabuto: { icon: '🪨', clue: 'A small Pokémon under a dome-shaped shell, as if from ancient seas.', near: 'That dome... just like your Dome Fossil! The Cinnabar Lab could bring it back to life.' },
+  omanyte: { icon: '🌀', clue: 'A spiral shell with tentacles, from the floor of an ancient sea.', near: 'That spiral... just like your Helix Fossil! The Cinnabar Lab could bring it back to life.' },
+  aerodactyl: { icon: '🦴', clue: 'A winged hunter with sharp fangs, from the days when reptiles ruled the sky.', near: 'That amber... just like your Old Amber! The Cinnabar Lab could bring back what is inside.' },
+  hooh: { icon: '🌈', clue: 'A great bird in rainbow colors. Not Articuno, Zapdos, or Moltres... A legend of Johto, maybe?', seen: "Why, it's the rainbow bird in your Pokédex: Ho-Oh!" },
+}
+export const ANCIENT = Object.values(FOSSILS)
+const fossilOf = (mon) => Object.keys(FOSSILS).find((fossil) => FOSSILS[fossil] === mon)
+export function panelWords(panel, { bag = {}, seen = [] } = {}) {
+  if (S.caughtKinds.includes(panel.mon)) return '✨ ' + t('{mon} panel awake: letters {from} to {to}', { mon: displayName(panel.mon), from: panel.from.toUpperCase(), to: panel.to.toUpperCase() })
+  const { icon, clue, near, seen: known } = PANEL_CLUES[panel.mon]
+  const fossil = fossilOf(panel.mon)
+  const kin = ANCIENT.find((mon) => mon !== panel.mon && S.caughtKinds.includes(mon))
+  if (fossil && bag[fossil] > 0) return icon + ' ' + t(near)
+  if (fossil && kin) return icon + ' ' + t('Another ancient Pokémon, like your {mon}. Look for what is left of it.', { mon: displayName(kin) })
+  if (known && seen.includes(panel.mon)) return icon + ' ' + t(known)
+  return icon + ' ' + t(clue)
+}
+// The Unown Report: the letters caught, a dot for each still to catch, the panels, and the letter shown
+export function unownText(report, clues) {
+  const letters = PANELS.map((panel) => panelLetters(panel).map((letter) => (report.caught[letter] ? letter.toUpperCase() : '·')).join(' ')).join('   ')
+  return [
+    t('Unown Report: {n} of {total} letters', { n: lettersCaught(report), total: LETTERS.length }) + (isFull(report) ? ' ✓' : ''),
+    letters,
+    ...PANELS.map((panel) => panelWords(panel, clues)),
+    t('Your Unown shows {letter}. /pokemon unown <letter> shows another you caught.', { letter: report.shown.toUpperCase() }),
+  ].join('\n')
+}
+
 // The Pokédex as saved, { [dexKey]: { seen, caught?, shiny? } }, where shiny marks a shiny
 // catch. The whole dex is a count, the caught mons in dex order, and the ones only seen.
 // One mon is its number, tier, and status. Once Johto opens, Johto's kinds count on a line of
@@ -263,7 +297,8 @@ export function dexText(dex, wanted, graveyard) {
     const status = isCaught(entry) ? t('Caught ◓') + (entry.shiny ? ' ✦' : '') + '.' : t(entry ? 'Seen, not caught yet.' : 'Not seen yet.')
     const mark = dexMark(key)
     const lost = mark === LOST_MARK ? t(' Gone for good †. Catch a new one to raise it again.') : mark ? t(' Ran away. It may turn up in the wild.') : ''
-    return dexLabel(key) + ', ' + t(tierOf(key)) + '. ' + status + lost
+    const report = key === 'unown' && lettersCaught(S.unown) > 0 ? '\n' + unownText(S.unown, { bag: S.bagRead?.bag ?? {}, seen: Object.keys(dex) }) : ''
+    return dexLabel(key) + ', ' + t(tierOf(key)) + '. ' + status + lost + report
   }
   const caught = entries.filter((key) => isCaught(dex[key]))
   const seen = entries.filter((key) => !isCaught(dex[key]))
@@ -397,6 +432,9 @@ export const HELP = [
   ['Your collection', [
     ['box', "Every mon you've raised"],
     ['dex [mon]', "The wild mons you've seen and caught. On the desktop it also opens the Pokédex as a grid"],
+    ['unown <letter>', 'Your Unown shows a letter you caught; /pokemon dex unown lists the Unown Report, every letter from the Ruins of Alph'],
+    ['unown read [name]', "Professor Elm's weekly riddle, a Pokémon's name spelled in Unown: with a name, your reading of it; with none, the riddle"],
+    ['radio', 'Tune in to the strange radio signal while it lasts, a quarter of an hour, and a wild Unown comes'],
     ['research [mon]', "A kind's research tasks in the Pokédex, each counted as it happens, 15 points making it researched with a ★; with no mon named, how far your research is"],
     ['map', "Kanto's places, a new one each day of work: today's, whose wild mons come more often and whose scenery the band shows, and each one's mons caught"],
     ['photo', 'A photo of the scene as it is now, saved as a page under ~/.claude/pokemon-photos and opened'],
@@ -504,6 +542,8 @@ const DEBUG_HELP = ['Debug', [
   ['met <mon> <YYYY-MM-DD>', 'Set the day you met a mon, for its anniversary'],
   ['installed [folder]', 'Take the mod as installed at that folder, as Claude Code installs it from a marketplace, so its updates are looked for; with no folder, as it runs'],
   ['anniversary [mon]', "Show the mon's anniversary now, the named one's, or with journey your journey's, with nothing kept"],
+  ['alph riddle|puzzle|signal', "Bring Professor Elm's riddle, a panel's puzzle, or the strange radio signal now, in Johto or not, for a try this session"],
+  ['unown preview [full|off]', "Show a Report of a dozen Unown letters, or with full all 26 and the room's frame, in the Pokédex and here, for this session alone, nothing saved; off ends it"],
   ['trainerlevel <n>', 'Set the Trainer level, each level up to it told as if reached; never under what your XP counts'],
   ['present [event]', "Wrap an event's present now, the one on unless you name another"],
   ['place <name>|off', "Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is"],

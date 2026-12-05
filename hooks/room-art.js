@@ -213,7 +213,8 @@ const SHELF_AT = [72, 30]
 // Your trophies: the badges in a case, each in its gym's color, an empty slot for one to win; the
 // League's cup on the shelf once you are Champion; the fossils caught on the wardrobe; a gem for
 // each legend caught on the window's sill; and once Celebi joined you, a photo in sepia at the
-// shelf's end, from the day in the past it took you back to
+// shelf's end, from the day in the past it took you back to; and the Unown Report, every letter
+// caught, in a gold frame on the wall under the shelf
 const BADGE_CASE = ['B'.repeat(17), ...block(15, 7, 'b').map((row) => 'B' + row + 'B'), 'B'.repeat(17)]
 const FOSSILS = [
   { rows: ['hhh.', 'h.h.', 'hhhh'], colors: { h: 0xc8a060 } },
@@ -229,7 +230,10 @@ const GEM_Y = WINDOW_AT[1] + GEM_ROW
 const PHOTO = ['fffff', 'fpPpf', 'fPPPf', 'fffff']
 const PHOTO_INKS = { f: 0x6a4a2a, p: 0xe8d4a8, P: 0x8a6a48 }
 const PHOTO_AT = [123, SHELF_AT[1] - PHOTO.length]
-function trophyStamps({ badges, champion, fossils, legends, photo }) {
+const REPORT = ['fffffffffff', 'fpkpkkpkkpf', 'fpppppppppf', 'fpkkpkpkpkf', 'fffffffffff']
+const REPORT_INKS = { f: 0xd8a838, p: 0xe8d4a8, k: 0x404858 }
+const REPORT_AT = [74, SHELF_AT[1] + 4]
+function trophyStamps({ badges, champion, fossils, legends, photo, report }) {
   return [
     ...badges.flatMap((won, i) => (won ? [stamp(CASE_AT[0] + 1 + (i % 4) * 4, CASE_AT[1] + 1 + Math.floor(i / 4) * 4, BADGE, { x: BADGE_INKS[i] })] : [])),
     stamp(...CASE_AT, BADGE_CASE, INKS),
@@ -237,6 +241,7 @@ function trophyStamps({ badges, champion, fossils, legends, photo }) {
     ...fossils.flatMap((caught, i) => (caught ? [stamp(131 + i * 5, 3, FOSSILS[i].rows, FOSSILS[i].colors)] : [])),
     ...legends.flatMap((caught, i) => (caught ? [stamp(WINDOW_AT[0] + 2 + i * 5, GEM_Y, GEM, { g: LEGEND_INKS[i] })] : [])),
     ...(photo ? [stamp(...PHOTO_AT, PHOTO, PHOTO_INKS)] : []),
+    ...(report ? [stamp(...REPORT_AT, REPORT, REPORT_INKS)] : []),
   ]
 }
 
@@ -363,6 +368,7 @@ export function roomSpots(scene) {
     ...(trophies.champion ? box('league', [SHELF_AT[0] + 1, SHELF_AT[1] - CUP.length, CUP[0].length, CUP.length]) : []),
     ...(decor.cup ? box('tower', [118, SHELF_AT[1] - CUP.length, CUP[0].length, CUP.length]) : []),
     ...(trophies.photo ? box('photo', [...PHOTO_AT, PHOTO[0].length, PHOTO.length]) : []),
+    ...(trophies.report ? box('report', [...REPORT_AT, REPORT[0].length, REPORT.length]) : []),
     ...(decor.plushes.length > 0 ? box('plushes', [PLUSH_AT[0], SHELF_AT[1] - 9, PLUSH_AT.at(-1) + 9 - PLUSH_AT[0], 9]) : []),
     // Drawn curtains cover the sill's gems, and their clicks go to the curtains
     ...(!scene.curtains && any(trophies.legends) ? box('legends', [WINDOW_AT[0] + 2, GEM_Y, 25, GEM.length]) : []),

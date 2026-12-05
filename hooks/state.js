@@ -554,6 +554,16 @@ export const S = {
   capsuleTurns: null,
   capsulePhrase: null,
   capsuleOn: true,
+  // The Unown Report as play/unown.js reads it: the letters caught, the one shown, and when it was full
+  unown: { caught: {}, shown: null, fullAt: null },
+  // A Report shown in its place by /pokemon unown preview while debug is on, never saved, or null
+  unownPreview: null,
+  // Professor Elm's line as play/alph.js reads it: the week's riddle, the panel's puzzle, the radio
+  // signal, and a debug try opening it this session
+  alphRiddle: null,
+  alphPuzzle: null,
+  alphSignal: null,
+  alphDebug: false,
   // The gold bar atop the pane calling you to Johto closed with its ✕, as play/johtobar.js keeps it
   johtoBarClosed: false,
   // The story's beats, your rival's starter set against yours, and the story as last read or

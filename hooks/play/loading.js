@@ -30,6 +30,8 @@ import { claimOpening } from './presents.js'
 import { loadGyms } from './gyms.js'
 import { loadLeague, loadRoster } from './league.js'
 import { loadCelebi } from './celebi.js'
+import { loadUnown } from './unown.js'
+import { readAlph } from './alph.js'
 import { loadRematches, loadTower } from './challenges.js'
 import { setProbe } from './probe.js'
 import { loadRoute } from './routing.js'
@@ -184,6 +186,8 @@ export async function loadSave($) {
   await loadRoute($)
   await loadRoster($)
   await loadCelebi($)
+  await loadUnown($)
+  await readAlph($)
   setProbe((await $.store.get('debug')) === true, await $.clock.now())
   Object.assign(S, await birthdayOf($))
   S.cared = await caredOf($)

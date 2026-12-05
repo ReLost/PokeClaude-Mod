@@ -367,6 +367,17 @@ const EYES = {
   yanma: { idle: [[[9, 16, 4, 3], [18, 16, 4, 3]], [[9, 15, 4, 3], [18, 15, 4, 3]]], walk: [[[21, 13, 2, 2]], [[21, 12, 2, 2]]] },
 }
 
+// Unown's letters, each with one eye facing you, 5 pixels square, at [x, y] in each idle frame,
+// and none walking, as it turns side on; Unown's own entry above is A's
+const LETTER_EYES = { a: [[2, 5], [2, 6]], b: [[4, 3], [4, 4]], c: [[5, 5], [5, 6]], d: [[2, 5], [2, 6]], e: [[4, 5], [4, 6]], f: [[2, 2], [2, 3]], g: [[2, 6], [2, 7]], h: [[5, 5], [5, 6]], i: [[2, 5], [2, 6]], j: [[2, 2], [2, 3]], k: [[2, 5], [2, 6]], l: [[2, 2], [2, 3]], m: [[5, 5], [5, 6]], n: [[5, 4], [5, 5]], o: [[5, 5], [5, 6]], p: [[2, 2], [2, 3]], q: [[2, 2], [3, 3]], r: [[2, 2], [2, 3]], s: [[3, 6], [3, 7]], t: [[3, 6], [3, 6]], u: [[5, 3], [5, 4]], v: [[2, 7], [2, 7]], w: [[4, 6], [4, 6]], x: [[3, 3], [3, 4]], y: [[3, 3], [3, 4]], z: [[2, 6], [2, 7]] }
+const EYE_SIDE = 5
+// A letter's eyes put under the name its sprite is drawn by, as unown-art.js does for a wild one's
+// and play/unown.js for the letter your Unown shows
+export function eyeLetter(name, letter) {
+  const [[x0, y0], [x1, y1]] = LETTER_EYES[letter]
+  EYES[name] = { idle: [[[x0, y0, EYE_SIDE, EYE_SIDE]], [[x1, y1, EYE_SIDE, EYE_SIDE]]], walk: [[], []] }
+}
+
 // The eye boxes for one frame of a mon, or null when it has none marked
 export function eyesOf(mon, variant, view, frame) {
   const own = EYES[mon]?.[variant] ?? EYES[mon]

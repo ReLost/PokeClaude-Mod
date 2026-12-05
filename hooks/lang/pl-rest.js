@@ -210,7 +210,7 @@ export const PL_REST = {
   // Key items and rods: what they do, and when they come
   'Holds a mon half again as well as a Poké Ball': 'Łapie o połowę skuteczniej niż Pokéball',
   'Holds a mon twice as well as a Poké Ball': 'Łapie dwa razy skuteczniej niż Pokéball',
-  'Kept for Mewtwo or Mew, whom it holds for sure, once': 'Tylko na Mewtwo albo Mew: łapie na pewno, jednorazowo',
+  "Kept for Mewtwo, Mew, and Johto's legends, whom it holds for sure, once": 'Tylko na Mewtwo, Mew i legendy Johto: łapie na pewno, jednorazowo',
   'At places with water, more of their own mons, and now and then a Lapras': 'W miejscach z wodą więcej ich własnych monów, a czasem Lapras',
   'At caves, more of their own mons': 'W jaskiniach więcej ich własnych monów',
   "Pickup finds something every 30 turns, not 50, and a place's own item one time in two": 'Pickup znajduje coś co 30 tur, nie co 50, a przedmiot danego miejsca co drugi raz',

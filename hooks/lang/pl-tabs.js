@@ -947,4 +947,65 @@ export const PL_TABS = {
   'Then the Johto League: {four}, and Champion {champion}.': 'Potem Liga Johto: {four}, a na koniec Mistrz {champion}.',
   "Johto's Pokémon come to Kanto later in your journey.": 'Pokémony z Johto przyjdą do Kanto później w Twojej podróży.',
   '/pokemon johto go sets off, and the ship sails with the next day.': '/pokemon johto go i wyruszasz, a statek odpływa następnego dnia.',
+  // The Unown Report in the Pokédex, on the Trainer Card, and framed in your room
+  'Click a letter you caught, and your Unown shows it.':
+    'Kliknij złapaną literę, a Twój Unown ją pokaże.',
+  'Unown Report':
+    'Raport Unown',
+  '🗿 The Unown Report':
+    '🗿 Raport Unown',
+  'Every one of the 26 Unown letters, caught at the Ruins of Alph.':
+    'Wszystkie 26 liter Unown, złapane w Ruins of Alph.',
+  'Full since {date}':
+    'Pełny od {date}',
+  'Professor Elm':
+    'Profesor Elm',
+  Elm:
+    'Elm',
+  "Professor Elm's line":
+    'Linia Profesora Elma',
+  "Professor Elm's riddle":
+    'Zagadka Profesora Elma',
+  'The name, as you read it':
+    'Imię, tak jak je odczytujesz',
+  '🔍 Read':
+    '🔍 Odczytaj',
+  '/pokemon unown read <name> answers it.':
+    '/pokemon unown read <imię> na nią odpowiada.',
+  'Tries left this week: {n}.':
+    'Pozostałe próby w tym tygodniu: {n}.',
+  'The {panel} panel':
+    'Panel {panel}',
+  "🧩 I'll take it on":
+    '🧩 Podejmę się',
+  'Not this week':
+    'Nie w tym tygodniu',
+  'The gap':
+    'Puste pole',
+  'Tile {n}':
+    'Kafelek {n}',
+  'Click a tile beside the gap to slide it in. Moves: {n}':
+    'Kliknij kafelek obok pustego pola, by go tam przesunąć. Ruchy: {n}',
+  'Whole, it looks like this:':
+    'Ułożony wygląda tak:',
+  'Whole again! Moves: {n}. The panel calls one of its letters: pick it.':
+    'Znów cały! Ruchy: {n}. Panel przywoła jedną ze swoich liter: wybierz ją.',
+  "Professor Elm's line shows on the desktop; /pokemon unown read shows his riddle.":
+    'Linia Profesora Elma działa na desktopie; /pokemon unown read pokazuje jego zagadkę.',
+  "Nothing waits on Professor Elm's line now. He calls when something does.":
+    'Na linii Profesora Elma nic teraz nie czeka. Zadzwoni, gdy coś się pojawi.',
+  "🗿 I'll help":
+    '🗿 Pomogę',
+  "So it read {name}... Don't worry, the Ruins hold plenty more writing. I'll call you next week!":
+    'Czyli to było {name}... Nic nie szkodzi, w Ruinach jest jeszcze mnóstwo napisów. Zadzwonię za tydzień!',
+  "{name}! That's it! The Unown here stirred as you read it, and a wild {unown} is on its way. Catch it on the main screen. Thank you!":
+    { boy: '{name}! Właśnie tak! Unowny poruszyły się, gdy to odczytywałeś, i dziki {unown} jest już w drodze. Złap go na ekranie głównym. Dziękuję Ci!', girl: '{name}! Właśnie tak! Unowny poruszyły się, gdy to odczytywałaś, i dziki {unown} jest już w drodze. Złap go na ekranie głównym. Dziękuję Ci!' },
+  'The {panel} panel is whole again, thanks to you! It called a wild {unown} out to you. Catch it on the main screen!':
+    'Panel {panel} znów jest cały, dzięki Tobie! Przywołał dla Ciebie dzikiego Unowna: {unown}. Złap go na ekranie głównym!',
+  'The {panel} panel is whole again, thanks to you! Every letter it calls is in your Unown Report already.':
+    'Panel {panel} znów jest cały, dzięki Tobie! Każdą literę, którą przywołuje, masz już w Raporcie Unown.',
+  '👋 Bye, Professor!':
+    '👋 Do usłyszenia, Profesorze!',
+  'The Ruins of Alph':
+    'Ruins of Alph',
 }

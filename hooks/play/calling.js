@@ -1,7 +1,8 @@
 // The phone in play: the 📞 in the pane's corner opens the contacts, a call rings a moment and
 // then shows in the row under the scene where Oak tells his news, and /pokemon call places one
-// from the terminal. Mom rings on her own on your birthday and deep in a night of work, and Oak
-// calls back after a call he missed; elsewhere than the desktop her words come as a toast.
+// from the terminal. Mom rings on her own on your birthday and deep in a night of work, Oak
+// calls back after a call he missed, and Professor Elm asks for your help at the Ruins of Alph;
+// elsewhere than the desktop their words come as a toast.
 
 import { berryThanks, blueFirst, blueShouts, callsOf, daisyFirst, daisySays, isLate, isWrongNumber, momBirthday, momBusy, momCall, momNight, NIGHT_HOURS, NIGHT_TURNS, wasLate, oakAfterBlue, oakAsleep, oakAway, oakAwayUntil, oakCall, oakCallingBack, oakTooSoon, oakTopics, parcelItem, waitOf, wrongNumber } from '../calls.js'
 import { CONTACTS, contactName, contactWords, dayPool, isContact, metContacts, POOL_SIZE } from '../contacts.js'
@@ -32,6 +33,7 @@ import { focusOn } from '../focus.js'
 import { celebiOf, kurtCallDue } from '../celebi.js'
 import { kurtRang, kurtWords } from './celebi.js'
 import { isJohtoChampion } from './league.js'
+import { elmCallButtons, elmCallWords, elmKindOf, elmRang, elmRingDue, readAlph } from './alph.js'
 import { t } from '../i18n.js'
 
 // A call rings this long before it's picked up, and a call coming in rings this long unanswered
@@ -39,7 +41,7 @@ const DIAL_TICKS = 30
 const RING_MS = 3 * 60 * 1000
 // A call on the line left untouched this long is let go, so a forgotten one covers nothing for long
 const TALK_MS = 10 * 60 * 1000
-const CALLERS = { oak: 'Professor Oak', mom: 'Mom', kurt: 'Kurt', mimey: 'Mr. Mime', daisy: 'Daisy', jessie: 'Jessie', james: 'James', meowth: 'Meowth' }
+const CALLERS = { oak: 'Professor Oak', mom: 'Mom', kurt: 'Kurt', elm: 'Professor Elm', mimey: 'Mr. Mime', daisy: 'Daisy', jessie: 'Jessie', james: 'James', meowth: 'Meowth' }
 export const callerName = (caller) => (isContact(caller) ? contactName(caller) : t(CALLERS[caller]))
 
 // The phone opens with a Trainer level, framed in gold as new till first pressed
@@ -270,43 +272,62 @@ async function momFacts($, now, parcel, calls) {
   }
 }
 
+// What keeps a call from ringing now, or null: a call on the line or being placed, which would take
+// the row from it, a choice open, a wild mon or a visit having the row, the phone not open yet,
+// Focus keeping it quiet, or no surface drawing this session, so no one to hear it
+export function ringHeld() {
+  if (placing || S.call !== null) return 'call'
+  if (S.choosing) return 'choosing'
+  if (S.wild) return 'wild'
+  if (visitBusy()) return 'visit'
+  if (!phoneOpen()) return 'phone'
+  if (focusOn()) return 'focus'
+  return S.desktopOn || S.terminalOn ? null : 'unseen'
+}
 // A turn's end: Oak calling back once due, but not deep in the night, while he sleeps, Mom on your
-// birthday, once a year, and Mom deep in a night of work, NIGHT_TURNS since midnight, once a
-// night; rung by the session whose turn it was, one of two at once
+// birthday, once a year, Professor Elm with his riddle or puzzle by day, and Mom deep in a night
+// of work, NIGHT_TURNS since midnight, once a night; rung by the session whose turn it was, one of
+// two at once
 export async function ringIn($) {
-  // Focus keeps it quiet, a wild mon or a visit has the row, and a session no surface draws has no
-  // one to hear it
-  // A call being placed would take the row from it
-  if (placing || S.choosing || S.call !== null || S.wild || visitBusy() || !phoneOpen() || focusOn() || !(S.desktopOn || S.terminalOn)) return
+  if (ringHeld()) return
   const now = await $.clock.now()
   const ring = await ringDue($, await savedCalls($), now)
   if (!ring) return
+  // Elm's call waits for the pane in sight on the desktop, to ring where his help is asked
+  const elm = elmKindOf(ring)
+  if (elm && onDesktop() && !S.paneShown) return
   // Claimed, then due still as the store holds it now, so a session that rang it meanwhile is heard
   if (!(await claimed($, 'callRingClaim:' + ring))) return
+  if (elm) await readAlph($)
   if ((await ringDue($, await savedCalls($), now)) !== ring) return
   const year = new Date(now).getFullYear()
   // Kurt's call rung already by a session it stood due in too, the story moving on once
   if (ring === 'kurt') {
     if (!(await kurtRang($, now))) return
-  } else await saveCalls($, ring === 'back' ? { back: null } : ring === 'birthday' ? { birthday: year } : { night: dayKey(now) })
-  const who = ring === 'back' ? 'oak' : ring === 'kurt' ? 'kurt' : 'mom'
+  } else if (elm) await elmRang($, elm, !onDesktop())
+  else await saveCalls($, ring === 'back' ? { back: null } : ring === 'birthday' ? { birthday: year } : { night: dayKey(now) })
+  const who = ring === 'back' ? 'oak' : ring === 'kurt' ? 'kurt' : elm ? 'elm' : 'mom'
   // With no row to ring in, off the desktop, the pane out of sight, or a call placed or being placed
   // meanwhile, the words come as a toast, one that quiet toasts and Cozy mode let through
   if (!onDesktop() || !S.paneShown || S.call !== null || placing) {
     if (ring === 'back') await saveCalls($, { oak: now })
-    toast($, '📞 ' + callerName(who) + ': ' + (await ringWords($, ring, now)))
+    toast($, '📞 ' + callerName(who) + ': ' + (elm ? elmCallWords(elm, !onDesktop()) : await ringWords($, ring, now)))
     return
   }
-  S.call = { who, mimey: false, says: null, topics: [], dialUntil: S.tick, ring, until: now + RING_MS, relay: null, relayUntil: S.tick, berry: null }
-  toast($, '📞 ' + t(who === 'oak' ? 'Professor Oak is calling!' : who === 'kurt' ? 'Kurt is calling!' : 'Mom is calling!'))
+  S.call = { who, mimey: false, says: null, topics: [], dialUntil: S.tick, ring, until: now + RING_MS, relay: null, relayUntil: S.tick, berry: null, elm }
+  toast($, '📞 ' + t(RINGING[who]))
   S.tabsDirty.add('main')
 }
-// The call due to ring, as the calls stand: 'kurt', 'back', 'birthday', 'night', or null; Kurt's as
-// Celebi's story stands in the store, which another session may have moved on
+const RINGING = { oak: 'Professor Oak is calling!', kurt: 'Kurt is calling!', elm: 'Professor Elm is calling!', mom: 'Mom is calling!' }
+// The call due to ring, as the calls stand: 'kurt', 'back', 'birthday', Elm's, 'night', or null;
+// Kurt's as Celebi's story stands in the store, which another session may have moved on; Elm's,
+// as his line stands, by day or for a debug try
 async function ringDue($, calls, now) {
   if (!isNight(now) && isJohtoChampion() && kurtCallDue(celebiOf(await $.store.get('celebi')), true, now)) return 'kurt'
   if (calls.back !== null && now >= calls.back && !isNight(now)) return 'back'
   if (isBirthday(now) && calls.birthday !== new Date(now).getFullYear()) return 'birthday'
+  const elm = !isNight(now) || S.alphDebug ? elmRingDue() : null
+  if (elm) return elm
   return isNight(now) && calls.night !== dayKey(now) && (await nightTurns($, now)) >= NIGHT_TURNS ? 'night' : null
 }
 // Your birthday as /pokemon birthday saved it
@@ -319,6 +340,7 @@ async function ringWords($, ring, now) {
   if (ring === 'night') return momNight(clockTime(now))
   if (ring === 'birthday') return momBirthday()
   if (ring === 'kurt') return kurtWords(S.celebi)
+  if (elmKindOf(ring)) return elmCallWords(elmKindOf(ring))
   const topics = await oakFacts($)
   if (S.call?.ring === 'back') S.call = { ...S.call, topics: topics.slice(1) }
   return oakCallingBack(topics[0] ?? null)
@@ -366,14 +388,16 @@ export function callView() {
   const relaying = !dialing && call.relay !== null && S.tick < call.relayUntil
   const talking = !dialing && !relaying
   const berry = call.berry ? [{ key: 'call-berry', label: '🍓 ' + t('Send Mom a berry') }] : []
+  // Elm's call, once he has asked, answered by helping or not
+  const asked = !call.ring && call.elm ? elmCallButtons(call.elm) : null
   const buttons = call.ring
     ? [{ key: 'call-answer', label: '📞 ' + t('Answer'), primary: true }, { key: 'call-decline', label: t('Not now') }]
-    : [...(talking && call.topics.length > 0 ? [{ key: 'call-more', label: t('Another topic') }] : []), ...(talking ? berry : []), { key: 'call-hangup', label: t('Hang up') }]
+    : (asked ?? [...(talking && call.topics.length > 0 ? [{ key: 'call-more', label: t('Another topic') }] : []), ...(talking ? berry : []), { key: 'call-hangup', label: t('Hang up') }])
   const says = call.ring ? '📞 ' + t('Ring ring!') : dialing ? '📞 ' + t('Calling…') : relaying ? call.relay.says : call.says
   // Sized for the longest words the call can show: those picked up, who picks up first, each topic
   // to come, and Mom's thanks for a berry, so the row keeps its size through the call
   const thanks = call.berry && call.says ? call.says + ' ' + berryThanks(call.berry, withArticle(call.berry)) : ''
-  const sized = { says: [thanks, call.relay?.says ?? '', ...call.topics, call.says ?? says].reduce((a, b) => (b.length >= a.length ? b : a)), labels: call.ring ? buttons.map((b) => b.label) : [...(call.topics.length > 0 ? [t('Another topic')] : []), ...berry.map((b) => b.label), t('Hang up')] }
+  const sized = { says: [thanks, call.relay?.says ?? '', ...call.topics, call.says ?? says].reduce((a, b) => (b.length >= a.length ? b : a)), labels: call.ring || asked ? buttons.map((b) => b.label) : [...(call.topics.length > 0 ? [t('Another topic')] : []), ...berry.map((b) => b.label), t('Hang up')] }
   return { caller: dialing ? (call.dialed ?? call.who) : relaying ? call.relay.who : call.mimey ? 'mimey' : call.who, says, buttons, sized }
 }
 // The contacts: Oak's and Mom's buttons, the day's others not called yet, a leader by 🏟, Blue by

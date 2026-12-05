@@ -44,8 +44,8 @@ export function catchCommand() {
   const unmasked = S.wild.ditto ? unmaskDitto() + ' ' : ''
   const rows = buddy ? buddyRows(buddy) : bandRows()
   const drop = Math.max(0, rows * 2 - BALL.length - (foeMiddle(rows).y - Math.floor(BALL.length / 2)))
-  // The Master Ball, kept for Mewtwo or Mew, holds one for sure, and goes; one worn out, which
-  // any ball holds, or your own come back, keeps it
+  // The Master Ball, kept for Mewtwo, Mew, and Johto's legends, holds one for sure, and goes; one
+  // worn out, which any ball holds, or your own come back, keeps it
   if (MASTER_FOR.includes(S.wild.mon) && S.wild.hp > 0 && !S.wild.runaway && hasMasterBall()) {
     S.masterBallsUsed += 1
     S.wild = { ...thrownWild(S.wild, S.tick, drop, Infinity), attack: null, masterBall: true, ball: 'Master Ball' }
@@ -71,5 +71,6 @@ const RUNAWAY_CATCH = 0.5
 export function runawayFoe(name) {
   const tier = TIER_ORDER[Math.min(TIER_ORDER.length - 1, TIER_ORDER.indexOf(tierOf(name)) + 1)]
   const variant = VARIANTS.includes(S.stats[name].ranAway.variant) ? S.stats[name].ranAway.variant : 'default'
-  return { mon: name, variant, key: dexKey(name), tier, level: levelOf(name), runaway: true, catchScale: RUNAWAY_CATCH }
+  // Your Unown comes back as the letter it showed
+  return { mon: name, variant, key: dexKey(name), tier, level: levelOf(name), runaway: true, catchScale: RUNAWAY_CATCH, ...(name === 'unown' ? { letter: S.unown.shown ?? 'a' } : {}) }
 }

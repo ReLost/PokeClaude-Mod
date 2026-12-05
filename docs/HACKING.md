@@ -83,7 +83,11 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/eyes.js` | Each mon's eyes on every frame, shut while it sleeps |
 | `hooks/faint.js` | A fainted mon's frame, X eyes in faded colors, and the dizzy stars over it |
 | `hooks/joy.js` | Nurse Joy and her sparkles while a fainted mon heals |
-| `hooks/frames.js`, `hooks/frames-johto.js` | Generated pixel frames, gen 1's and gen 2's. Don't edit by hand |
+| `hooks/frames.js`, `hooks/frames-johto.js`, `hooks/frames-unown.js` | Generated pixel frames, gen 1's, gen 2's, and Unown's letters B to Z. Don't edit by hand |
+| `hooks/unown.js`, `hooks/unown-art.js` | Unown's letters: the Ruins of Alph's panels, the letter a wild Unown comes as, the Unown Report as saved, and the name each letter is drawn by |
+| `hooks/play/unown.js` | The Unown Report in play: a letter caught, the letter your Unown shows, a panel opening, and the Report full |
+| `hooks/alph.js`, `hooks/alph-art.js` | Professor Elm's line to the Ruins of Alph: the riddle's name, the signal's timing, and a panel's sliding puzzle, its tiles drawn, and the Ruins' gate and columns about his tab |
+| `hooks/play/alph.js` | Professor Elm's line in play: his weekly riddle and puzzle, his call about each, his thanks, the radio signal's row under the scene, and the wild Unown each brings |
 | `hooks/johto.js` | Setting off for Johto as saved, Professor Elm's three, and when gen 2 and Gold and Silver's rules come: on setting off, or in Cozy mode 60 days into the journey |
 | `hooks/routes-johto.js` | Johto's 26 places, Mt. Silver after them, and their roads, as `routes.js` has Kanto's |
 | `hooks/gyms-johto.js` | Johto's eight gyms, the Johto League, and Red, as `gyms.js` has Kanto's |
@@ -106,7 +110,8 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `tests/desktop.ts`, `tests/buddy.ts` | What the desktop's tests (`hooks/desktop.test.ts`, `hooks/oak.test.ts`) and the buddy's (`hooks/buddy.test.ts`, `hooks/buddygames.test.ts`, `hooks/buddytrio.test.ts`) share, each split in two files so the runner runs them side by side |
 
 Each change moves the version in `.claude-plugin/plugin.json` on, and a change worth telling
-adds an entry at the top of `hooks/news.js`, which the What's new tab shows once after the
+adds an entry at the top of `hooks/news.js` (one that brings something big with an `icon` and a
+`title` for its headline, and `big: true` for a new adventure's gold frame), which the What's new tab shows once after the
 update, and a terminal's session tells in a toast, its first item and `/pokemon news` for more.
 Every text the player reads, a new What's new entry among them, needs its Polish in
 `hooks/lang/` too: `hooks/i18n.test.ts` checks the tables, the help, the types, the unlocks, and

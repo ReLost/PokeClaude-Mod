@@ -19,6 +19,7 @@ import { isGone } from './status.js'
 import { placeStamps } from './scene.js'
 import { pastSvg } from './past-art.js'
 import { memoryRowRows } from './play/memoryrow.js'
+import { signalRowRows } from './play/alph.js'
 import { isAtBuddy, isOnStage } from './wild.js'
 import { t } from './i18n.js'
 import { wildName } from './encounter.js'
@@ -302,7 +303,8 @@ export const rowsWanted = () =>
   S.buddies.filter(canShowBuddy).reduce((rows, b) => rows + 1 + buddyRows(b), 0) +
   (S.egg || S.hatched ? 1 + EGG_ROW_ROWS : 0) +
   (S.presents.length > 0 || S.opened ? 1 + PRESENT_ROW_ROWS : 0) +
-  memoryRowRows()
+  memoryRowRows() +
+  signalRowRows()
 
 export function drawPresentRow(elements, site) {
   const { Box, Text } = elements

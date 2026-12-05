@@ -265,6 +265,24 @@ export const PL_OAK = {
     'XP trenera dają tury, na które odpowiada Claude, złapania, poziomy, ewolucje oraz głaskanie i karmienie.',
 
   // What a happening means, told the first time it comes
+  'Professor Elm called: Unown come in 26 shapes, one for each letter, and the Unown Report in your Pokédex keeps every letter you catch.':
+    'Dzwonił Profesor Elm: Unowny mają 26 kształtów, po jednym na każdą literę, a Raport Unown w Twoim Pokédexie zapisze każdą, którą złapiesz.',
+  'Only A has shown itself so far.':
+    'Na razie pokazała się tylko litera A.',
+  'Four panels on the walls of the Ruins each carry a carved Pokémon, and the Unown seem to wake as someone finds that Pokémon again. Three of them are ancient creatures no one has seen alive for thousands of years; the fourth, a great bird in rainbow colors...':
+    'Na ścianach Ruin są cztery panele z wyrytymi Pokémonami. Wygląda na to, że Unowny budzą się, gdy ktoś znów odnajdzie Pokémona z panelu. Trzy z nich to pradawne stworzenia, których od tysięcy lat nikt nie widział żywych. Czwarty to wielki ptak w barwach tęczy...',
+  'It seems your ancient Pokémon have woken three panels already!':
+    'Zdaje się, że Twoje pradawne Pokémony już obudziły trzy panele!',
+  'You know what? Those carvings look just like the fossils from Mt. Moon and the amber from the museum! If the Cinnabar Lab brought them back to life...':
+    'Wiesz co? Te rysunki wyglądają zupełnie jak skamieniałości z Mt. Moon i bursztyn z muzeum! Gdyby Cinnabar Lab przywróciło je do życia...',
+  'Maybe something of them is left in the rocks?':
+    'Może coś po nich zostało w skałach?',
+  'Click a letter in the Report, and your Unown shows it.':
+    'Kliknij literę w Raporcie, a Twój Unown ją pokaże.',
+  '/pokemon unown <letter> shows one on your Unown, and /pokemon dex unown lists the Report.':
+    '/pokemon unown <litera> pokazuje ją na Twoim Unownie, a /pokemon dex unown wypisuje Raport.',
+  "Professor Elm called: all 26 Unown letters! Your Unown Report is full, the first I've ever seen. Take this Master Ball, and look in your room: the Report hangs there now, framed in gold.":
+    'Dzwonił Profesor Elm: wszystkie 26 liter Unown! Twój Raport Unown jest pełny, pierwszy, jaki w życiu widziałem. Weź ten Master Ball i zajrzyj do swojego pokoju: Raport wisi tam teraz w złotej ramce.',
   'Three legendary Pokémon woke under the Burned Tower and ran off across Johto! Each roams a new place every day. Meet one, and the Legend Radar follows it from then on.':
     'Pod Burned Tower obudziły się trzy legendarne Pokémony i rozbiegły się po Johto! Każdy codziennie wędruje gdzie indziej. Spotkaj któregoś, a Radar legend będzie go odtąd śledził.',
   "Your journey begins! While Claude works, your mon grows and wild mons turn up: catch one, and Lv. 2 opens at once. Each Trainer level opens something new, and I'll tell you of each as it comes.":
@@ -607,4 +625,18 @@ export const PL_OAK = {
   'Boulders block the Ice Path to Blackthorn City, too heavy for anyone to push.': 'Głazy blokują Ice Path do Blackthorn City, zbyt ciężkie, by ktokolwiek je przesunął.',
   "The Ice Path is blocked by boulders, and HM Strength moves them. A sailor in Olivine City's café teaches it to trainers passing through.": 'Ice Path blokują głazy, a HM Strength je przesuwa. Marynarz z kawiarni w Olivine City uczy go przechodzących trenerów.',
   "Still stuck at the Ice Path? The sailor from Olivine's café sent you HM Strength: Clair awaits you in Blackthorn City.": 'Wciąż stoisz przed Ice Path? Marynarz z kawiarni w Olivine przysłał Ci HM Strength: Clair czeka na Ciebie w Blackthorn City.',
+  'Type /pokemon unown read to help him.':
+    'Wpisz /pokemon unown read, żeby mu pomóc.',
+  "There's a name carved in Unown on the wall here, and I can't read it alone! It takes {minutes} minutes at most. Have you got the time?":
+    'Na ścianie jest tu wyryte imię Unownami, a sam go nie odczytam! To zajmie najwyżej {minutes} min. Masz czas?',
+  "I'm standing before a word in Unown, and I'm stuck. Would you help me read it? {minutes} minutes, no more.":
+    'Stoję przed słowem zapisanym Unownami i utknąłem. Pomożesz mi je odczytać? {minutes} min, nie dłużej.',
+  'New Unown writing turned up on the wall! Reading it with me takes {minutes} minutes at most. Can you spare them?':
+    'Na ścianie pojawił się nowy napis Unownami! Odczytanie go ze mną zajmie najwyżej {minutes} min. Znajdziesz chwilę?',
+  'The {panel} panel was just uncovered, its tiles all slid apart. Putting it back takes {minutes} minutes at most. Would you have the time?':
+    'Właśnie odsłonięto panel {panel}, a jego kafelki się rozsypały. Ułożenie go zajmie najwyżej {minutes} min. Masz czas?',
+  "I've got the {panel} panel here in pieces. Will you slide it back together with me? It's {minutes} minutes at most.":
+    'Mam tu panel {panel} w kawałkach. Ułożysz go ze mną z powrotem? To najwyżej {minutes} min.',
+  "The {panel} panel! Its tiles are scattered. Give me {minutes} minutes at most, and we'll have it whole. Can you?":
+    'Panel {panel}! Kafelki są porozrzucane. Daj mi najwyżej {minutes} min, a złożymy go w całość. Dasz radę?',
 }

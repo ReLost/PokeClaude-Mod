@@ -20,6 +20,9 @@ const UNSEEN_SHADE = 0x4a4a5a
 // the types, and Fast Travel, stays within the 23,000 left.
 export const PAGE_BUDGET = 77000
 const CELL_CHARS = 450
+// The Unown Report under Unown's entry, every letter's picture and cell, taken off the page's
+// while it shows
+export const REPORT_CHARS = 26 * (850 + CELL_CHARS)
 // The characters a picture takes in a drawn tree, as JSON, and a grid's cell with it
 export const drawnLength = (svg) => (svg ? JSON.stringify(svg).length : 0)
 export const cellLength = (svg) => drawnLength(svg) + CELL_CHARS

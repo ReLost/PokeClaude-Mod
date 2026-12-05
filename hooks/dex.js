@@ -40,7 +40,7 @@ export const JOHTO_DEX = [
 ]
 // Gen 2's mons one can have before Johto: the babies an Egg holds and what Kanto's mons evolve into
 export const JOHTO_IN_KANTO = new Set([...BABIES, ...[...DEX, ...BABIES].flatMap(laterForms)].filter((key) => JOHTO_DEX.includes(key)))
-const NATIONAL_DEX = [...DEX, ...JOHTO_DEX]
+export const NATIONAL_DEX = [...DEX, ...JOHTO_DEX]
 export const inNationalDex = (key) => NATIONAL_DEX.includes(key)
 // The kinds the Pokédex holds: Kanto's, and Johto's too once Gold and Silver's rules come
 export const inPokedex = (key) => DEX.includes(key) || (goldSilver() && JOHTO_DEX.includes(key))

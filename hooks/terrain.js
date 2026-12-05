@@ -6,7 +6,7 @@
 // or a new one turned off, for every session, under ranchHidden: 'grown:<biome>' for its start
 // size, the biome's own name for off.
 
-import { DEX, dexKey, isCaught } from './dex.js'
+import { DEX, dexKey, isCaught, NATIONAL_DEX } from './dex.js'
 import { HABITATS } from './habitats.js'
 import { S } from './state.js'
 import { MON_TYPES } from './types.js'
@@ -53,8 +53,9 @@ export function stepsAt(biome) {
   return (fresh ? SHARES.fresh : SHARES.first).map((share, k) => Math.min(total - 1, Math.max(fresh && k === 0 ? 2 : 1, Math.ceil(share * total))))
 }
 
-// The kinds caught, as the Pokédex keeps them, for S.caughtKinds
-export const caughtKindsOf = (dex) => (dex && typeof dex === 'object' ? DEX.filter((key) => isCaught(dex[key])) : [])
+// The kinds caught, as the Pokédex keeps them, Johto's too, for S.caughtKinds; the biomes count
+// Kanto's alone
+export const caughtKindsOf = (dex) => (dex && typeof dex === 'object' ? NATIONAL_DEX.filter((key) => isCaught(dex[key])) : [])
 // The kinds caught as a Pokédex read has them, the list as it was kept when they're the same, so
 // what's made from it isn't made anew, and when the read is no Pokédex, as one gone wrong is
 export const keptKinds = (was, dex) => {

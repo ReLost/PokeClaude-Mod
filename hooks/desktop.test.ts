@@ -1217,8 +1217,8 @@ test("What's new shows what came since the version you had before, a gold line n
   expect(all).toContain('"' + NEWS.at(-1).version + '"')
   expect(all).not.toContain('Show every update')
   const text = await run($, 'news all')
-  expect(text.indexOf('── ' + label + ' ──')).toBeGreaterThan(text.indexOf(NEWS[1].version + '\n'))
-  expect(text.indexOf('── ' + label + ' ──')).toBeLessThan(text.indexOf(before + '\n'))
+  expect(text.indexOf('── ' + label + ' ──')).toBeGreaterThan(text.indexOf('\n' + NEWS[1].version))
+  expect(text.indexOf('── ' + label + ' ──')).toBeLessThan(text.indexOf('\n' + before))
   expect(await run($, 'news')).not.toContain(label)
 })
 
@@ -1229,6 +1229,24 @@ test("What's new marks the version last run when it brought no news of its own, 
   const label = 'Your version before: ' + NEWS[1].version
   expect(drawn.indexOf(label)).toBeGreaterThan(drawn.indexOf('"' + NEWS[0].version + '"'))
   expect(drawn.indexOf(label)).toBeLessThan(drawn.indexOf('"' + NEWS[1].version + '"'))
+})
+
+test("What's new frames the headline of an update that brought something big under its version, a new adventure's in gold", async ($, on) => {
+  await startedWith($, on, { newsSeen: '0.95.5', pane: true })
+  const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
+  const between = (headline: string, version: string, item: string) => {
+    expect(drawn.indexOf(headline)).toBeGreaterThan(drawn.indexOf('"' + version + '"'))
+    expect(drawn.indexOf(headline)).toBeLessThan(drawn.indexOf(item))
+  }
+  between('🗿 Unown letters', '0.96.5', "Unown's 26 letters")
+  between('⛵ A new adventure: Johto', '0.96.0', "Johto's first steps")
+  expect(drawn.split('⛵ A new adventure: Johto').length).toBe(2)
+  expect(drawn.split('"borderStyle":"double"').length).toBe(2)
+  expect(drawn.indexOf('🏠 Your room')).toBeGreaterThan(drawn.indexOf('Your version before: 0.95.5'))
+  expect(drawn).not.toContain('🧪 Professor Oak')
+  const said = newsText(NEWS.filter((n) => n.version === '0.96.5' || n.version === '0.96.0'))
+  expect(said).toContain('0.96.5\n  [🗿 Unown letters]\n  • ')
+  expect(said).toContain('0.96.0\n  [⛵ A new adventure: Johto]\n  • ')
 })
 
 test("What's new past ten versions since the version before shows the ten latest without the gold line, which shows once every update does", async ($, on) => {

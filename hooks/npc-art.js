@@ -79,6 +79,12 @@ const NPCS = {
     rows: ['...hhhhhh...', '..hhhhhhhh..', '..hssssssh..', '..sGwssGws..', '..ssssssss..', '...sssmss...', '....ssss....', ...LAB_COAT],
     colors: { ...GLASSES, h: 0x6a4a2a, s: 0xf2c9a0, W: 0xf4f4f4, B: 0x4caf50, R: 0x2a5a2a, C: 0x3a3a48 },
   },
+  // Professor Elm of New Bark Town: brown hair standing up untidy, round glasses, and his lab coat
+  // over a teal shirt
+  elm: {
+    rows: ['..h.hh.h....', '..hhhhhhhh..', '.hhssssssh..', '..sGwssGws..', '..ssssssss..', '...sssmss...', '....ssss....', ...LAB_COAT],
+    colors: { ...GLASSES, h: 0x7a4e2a, s: 0xf2c9a0, W: 0xf4f4f4, B: 0x3a9a8a, R: 0x2a6a60, C: 0x6a6450 },
+  },
   girl: {
     rows: [
       '...hhhhhh...', '..hhhhhhhh..', '.hhsssssshh.', '.hskssssksh.', '.hssssssssh.', '.hhsssmsshh.', '.hh.ssss.hh.',
@@ -306,6 +312,17 @@ const BIG_NPCS = {
 
 // A person at twice the size, for their row under the scene: drawn as above, or the small
 // picture by Scale2x for one not drawn yet, its rows and colors, as the Lab's picture draws Oak
+// Professor Elm at twice the size, in the lab aide's coat with a head of his own
+BIG_NPCS.elm = {
+  rows: [
+    '......h..hh..h.hh.......', '.....hhhhHhhhhHhhhh.....', '....hhhHHhhhhhhhhhhh....',
+    '...hhhhhhhhhhhhhhhhhh...', '...hhhhsssssssssshhhh...', '....hssssssssssssssh....',
+    '....ssGGwwssssGGwwss....', '....ssGGkkssssGGkkss....', '....ssssssssssssssss....',
+    '.....sssssssSssssss.....', '.....ssssssssssssss.....', '.......ssssmmssss.......',
+    '.......SssssssssS.......', '........SssssssS........', ...BIG_NPCS.lab.rows.slice(14),
+  ],
+  colors: { 0: 0xbebebe, 1: 0x4a4636, S: 0xcba986, e: 0xffffff, H: 0xa8784a },
+}
 export const bigNpcArt = (key) => ({ rows: BIG_NPCS[key]?.rows ?? scale2x(NPCS[key].rows), colors: { ...LEADER_INKS, ...NPCS[key].colors, ...BIG_NPCS[key]?.colors } })
 export function bigNpcSvg(key) {
   const id = 'big ' + key

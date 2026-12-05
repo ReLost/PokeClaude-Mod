@@ -20,6 +20,7 @@ import { logOnce } from './errors.js'
 import { shinyMarksOf } from '../team.js'
 import { caughtKindsOf, keptKinds } from '../terrain.js'
 import { terrainGrew } from './ranch.js'
+import { panelsOpened } from './unown.js'
 
 // Mark a mon in the Pokédex as last saved by any session, so two sessions marking at once
 // lose a mark at worst. One read during a restore, or across one, isn't written over it.
@@ -44,6 +45,7 @@ export async function markDex($, key, patch) {
   // another session's catch since this one last synced is neither told again nor lost
   applyDex(dex)
   terrainGrew($, caughtKindsOf(saved), S.caughtKinds, wasOpen)
+  panelsOpened($, caughtKindsOf(saved), S.caughtKinds)
   panesChanged()
   // The catch that reaches the Ranch's count opens it, Professor Oak telling it once; Cozy mode
   // has it with the Box

@@ -35,6 +35,10 @@ function shapeOf(mon, most, echo) {
   }
   return shapes.get(key)
 }
+// A mon's shapes forgotten, as when Unown shows another letter
+export function forgetShapes(mon) {
+  for (const key of shapes.keys()) if (key.startsWith(mon + ' ')) shapes.delete(key)
+}
 // A mon standing on the ground at x, shrunk to most, half there for an echo
 function standing(mon, x, pixels, most, echo) {
   const { rows, colors, lift: up } = shapeOf(mon, most, echo)

@@ -149,6 +149,7 @@ const THINGS = {
   fossils: { title: '🦴 Fossils' },
   legends: { title: '💎 Legends' },
   photo: { title: '🖼️ A photo from a day in the past' },
+  report: { title: '🗿 The Unown Report' },
   plushes: { title: '🧸 Plushes' },
   posters: { title: '🖼️ Posters' },
   rug: { title: '🟠 Rug' },
@@ -269,7 +270,7 @@ export async function roomData($) {
     quiet: (await $.store.get('roomQuiet')) === true,
     tapped: (await $.store.get('roomTapped')) === true,
     shows: roomShows(decor, { favorite, setup }),
-    trophies: labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }),
+    trophies: { ...labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }), report: (S.unownPreview ?? S.unown).fullAt !== null },
     work: workLines(workWeeks(days, day), runOn(S.streak, day)),
     tv: showNow(day)[0],
     dex,
@@ -457,6 +458,7 @@ export function detailLines(data, thing) {
   if (thing === 'fossils') return FOSSIL_KINDS.map((key) => (isCaught(data.dex[key]) ? '✓ ' + displayName(key) : '· ???'))
   if (thing === 'legends') return legendLines(data.dex).map((line) => line.words)
   if (thing === 'photo') return [t('Your first week, {date}, as Celebi took you back to it.', { date: fullDate(new Date(S.journeyStart)) }), t('Days gone back to with Celebi: {n}', { n: S.celebi.visits.length })]
+  if (thing === 'report') return [t('Every one of the 26 Unown letters, caught at the Ruins of Alph.'), t('Full since {date}', { date: fullDate(new Date((S.unownPreview ?? S.unown).fullAt)) })]
   if (thing === 'rug') return [...decorLines(data, 'rug'), t('Days of work in a row: {run} now, {best} at best', { run: S.streak?.run ?? 0, best: S.streak?.best ?? 0 })]
   if (thing === 'console') return [...decorLines(data, 'console'), t('Your Trainer level: {n}', { n: S.trainerLevel ?? 1 })]
   if (thing === 'plant') return [...decorLines(data, 'plant'), t(BUSH_WORDS[data.bush.stage])]

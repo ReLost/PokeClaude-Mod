@@ -41,6 +41,7 @@ import { panesChanged, RANCH_PANE_ID, registerCommand, retitleTabs, tabsChanged,
 import { errandsOf } from '../errands.js'
 import { loadHidden } from './errands.js'
 import { storyOf } from '../story.js'
+import { syncUnown } from './unown.js'
 import { toast } from './toasts.js'
 import { RESTORED_KEY, restoredOf, restoringOf } from '../backups.js'
 import { reloadingNow, reloadSave } from './trainer.js'
@@ -410,6 +411,8 @@ async function syncBonuses($, settingsDue) {
     S.story = story
     panesChanged()
   }
+  // An Unown letter caught or shown in another session, in the Report here too
+  await syncUnown($)
   // An errand moved on in another session, in the Bag here too
   const errands = errandsOf(await $.store.get('errands'))
   if (JSON.stringify(errands) !== JSON.stringify(S.errands)) {

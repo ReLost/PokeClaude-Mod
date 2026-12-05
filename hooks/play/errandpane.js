@@ -272,7 +272,7 @@ function drawOakRow(elements, told) {
 // A call on the line, in the place of Oak's news and his size: who, their words, and its buttons,
 // Mr. Mime as its own sprite as tall as a person
 // The picture of each caller: Oak and Mom, Mr. Mime, and the contacts met, a person or a leader
-const CALLER_PICTURES = { oak: { npc: 'oak' }, mom: { npc: 'mom' }, kurt: { leader: 'kurt' }, mimey: { mon: 'mrmime' }, daisy: { npc: 'daisy' }, jessie: { leader: 'jessie' }, james: { leader: 'james' }, meowth: { mon: 'meowth' } }
+const CALLER_PICTURES = { oak: { npc: 'oak' }, mom: { npc: 'mom' }, kurt: { leader: 'kurt' }, elm: { npc: 'elm' }, mimey: { mon: 'mrmime' }, daisy: { npc: 'daisy' }, jessie: { leader: 'jessie' }, james: { leader: 'james' }, meowth: { mon: 'meowth' } }
 const pictureOf = (caller) => CALLER_PICTURES[caller] ?? (CONTACTS[caller].npc ? { npc: CONTACTS[caller].npc } : { leader: CONTACTS[caller].leader })
 function drawCallRow(elements, call) {
   const px = S.oakBig ? OAK_BIG_PX : NPC_PX

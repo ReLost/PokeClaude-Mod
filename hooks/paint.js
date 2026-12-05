@@ -286,6 +286,12 @@ export function flourishSvg(name, variant, move = null, lift = 0) {
   if (!restingSvgs.has(id)) restingSvgs.set(id, flourishDrawn(name, variant, null, 0))
   return restingSvgs.get(id)
 }
+// A mon's pictures above forgotten, as when Unown shows another letter
+export function forgetPictures(name) {
+  for (const made of [stillSvgs, restingSvgs]) {
+    for (const id of made.keys()) if (id.startsWith(name + ' ')) made.delete(id)
+  }
+}
 function flourishDrawn(name, variant, move, lift) {
   const { width, height, variants } = SPRITES[name]
   const rows = variants[variant].idle[0].rows

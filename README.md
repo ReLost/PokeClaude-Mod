@@ -211,6 +211,8 @@ nothing: what one mode sets aside waits for you in the others.
 - 📖 The Johto tab tells what Johto brings in small frames: its mons to catch, the Dark and Steel types, the type chart's changes, the Kanto mons that evolve further, and its leaders and map, its places under fog till you get there, and what's left to do in Kanto. It opens by itself once you set off, and 📖 About Johto beside the Gyms tab's regions, or `/pokemon johto intro`, brings it back. In Cozy mode it opens as gen 2 comes, without the journey's frames.
 - 🗺️ Each day of work there takes you to the next of Johto's 26 places, with Gold and Silver's mons, some only by day and some only by night.
 - 🔤 Unown lives only at the Ruins of Alph, and one Tyrogue in three becomes Hitmontop, so every one of Johto's 100 can be caught.
+- 🗿 Unown come as 26 letters, a long hunt: the four panels at the Ruins open them, each woken by the Pokémon carved on it, a riddle the Report and Professor Elm give clues to as you come closer, the Unown Report under Unown's entry in the Pokédex keeps each one caught, and a click puts it on your Unown. All 26 bring a Master Ball, 50 Trainer XP, and the Report framed on your room's wall; every Master Ball now holds Johto's legends too, not only Mewtwo and Mew.
+- 📞 Professor Elm's line speeds the hunt, once you're in Johto with a letter caught, while the panels awake hold another to catch: your phone rings on the main screen, Elm asking your help and saying how long it takes, and I'll help opens his tab at the Ruins of Alph, a gate over it and, in a wide pane, columns beside it: his weekly riddle, two minutes at most, a Pokémon's name in Unown to read there or with `/pokemon unown read <name>`, Elm thanking you in the tab; a call let ring rings again the next day; a strange radio signal once a week, a quarter of an hour to tune in under the scene or with `/pokemon radio`; and on the desktop, from Thursday, a panel's sliding puzzle, five minutes at most. The riddle and the puzzle are yours to take on or turn down with Not this week, and 🗿 in the pane's corner brings his tab back while something waits in it. Each brings a wild Unown of a letter still to catch. Cozy mode sets it aside.
 - 🧪 Professor Elm has Chikorita, Cyndaquil, and Totodile for you to pick from, and a red-haired boy runs off with another.
 - ⚔️ Silver, that red-haired boy, waits at five stops along Johto's way, his team growing from the one he took.
 - 🔀 The map switches between Johto and Kanto: the other region is a day trip away, or a move back for good.
@@ -363,6 +365,9 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 | --- | --- |
 | `box` | Every mon you've raised |
 | `dex [mon]` | The mons you've seen and caught |
+| `unown <letter>` | Your Unown shows a letter you caught; `dex unown` lists the Unown Report |
+| `unown read [name]` | Professor Elm's weekly riddle, or your reading of it |
+| `radio` | Tune in to the strange radio signal while it lasts |
 | `research [mon]` | A kind's research tasks, or how far your research is |
 | `map`, `map on`, `map off` | Kanto's places, and the map in the Pokédex |
 | `photo` | Save a photo of the scene |
@@ -443,7 +448,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 
 - 🔄 Installed from a marketplace, the mod looks once a day for a newer version, and Professor Oak tells you of it with a button that installs it.
 - ⬇️ `/pokemon update` installs one right away, and `/reload-plugins` brings it in at once.
-- 📰 The What's new tab shows what the updates since your last version added, a gold line naming that version under them, the whole series you had under the line from its x.y.0, and 📜 Show every update lists the rest.
+- 📰 The What's new tab shows what the updates since your last version added, an update that brought something big with a framed headline under its version, gold for 0.96.0's Johto, a gold line naming that version under them, the whole series you had under the line from its x.y.0, and 📜 Show every update lists the rest.
 - ⚙️ Claude Code can also update the mod by itself: `/plugin`, Marketplaces, the mod's marketplace, Enable auto-update.
 
 ## Requirements
@@ -471,7 +476,7 @@ without them. If you like the mod, give the original a star. vscode-pokemon buil
 
 `hooks/frames.js` holds the pixel frames built from the gen 1 GIFs in vscode-pokemon's
 [`media/`](https://github.com/jakobhoeg/vscode-pokemon/tree/main/media) folder, and
-`hooks/frames-johto.js` those of gen 2's 100 mons.
+`hooks/frames-johto.js` those of gen 2's 100 mons; `hooks/frames-unown.js` holds Unown's letters B to Z.
 
 While it runs, the mod fetches from two places: the sprites of mons beyond the bundled ones
 (`/pokemon new`, and event mons like Porygon-Z) from vscode-pokemon's repository on

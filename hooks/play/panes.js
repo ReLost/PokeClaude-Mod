@@ -19,7 +19,8 @@ import { SPRITES } from '../frames.js'
 import { meterColumns } from '../meters.js'
 import { displayName } from '../names.js'
 import { stillSvg } from '../paint.js'
-import { dexPage, drawnLength, PAGE_BUDGET, RESEARCH_ORDERS, RESEARCH_SHOWS } from '../pokedex.js'
+import { dexPage, drawnLength, PAGE_BUDGET, REPORT_CHARS, RESEARCH_ORDERS, RESEARCH_SHOWS } from '../pokedex.js'
+import { lettersCaught } from '../unown.js'
 import { canEvolveNow, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { mapLegendSvg } from '../map-art.js'
@@ -81,6 +82,8 @@ export const LAB_PANE_ID = 'lab'
 export const ROOM_PANE_ID = 'room'
 // What Johto brings, in small frames, where setting off for it is decided
 export const JOHTO_PANE_ID = 'johtointro'
+// Professor Elm's line: his riddle and a panel's puzzle from the Ruins of Alph, while one waits
+export const ELM_PANE_ID = 'elm'
 
 // The pane is wide enough for the mon, its meters, and the bubble on its left, unless
 // /pokemon width set its columns. A width the person drags the dock to wins over both.
@@ -118,7 +121,7 @@ const TAB_TITLES = {
   [LOOK_PANE_ID]: 'Your Trainer', [DEX_PANE_ID]: 'Pokédex', [BOX_PANE_ID]: 'Box', [BAG_PANE_ID]: 'Bag', [SETTINGS_PANE_ID]: 'Settings',
   [GARDEN_PANE_ID]: 'Garden', [GYMS_PANE_ID]: 'Gyms', [CARD_PANE_ID]: 'Trainer Card', [FRIENDS_PANE_ID]: 'Friends', [PARTY_PANE_ID]: 'Party',
   [MAP_PANE_ID]: 'Map', [NEWS_PANE_ID]: "What's new", [RANCH_PANE_ID]: 'Ranch', [LAB_PANE_ID]: "Professor Oak's Lab",
-  [ROOM_PANE_ID]: 'Your room', [JOHTO_PANE_ID]: 'Johto',
+  [ROOM_PANE_ID]: 'Your room', [JOHTO_PANE_ID]: 'Johto', [ELM_PANE_ID]: 'Professor Elm',
 }
 // A tab narrower than the desktop's ✕ shows none on hover, so a title is widened with no-break
 // spaces, which the desktop doesn't collapse: on its left one a letter short of MIN_TITLE but
@@ -206,6 +209,10 @@ export function openRoomPane($, focus = false) {
 
 export function openJohtoPane($, focus = false) {
   return openTabbed($, { id: JOHTO_PANE_ID, ...front(focus) })
+}
+
+export function openElmPane($, focus = false) {
+  return openTabbed($, { id: ELM_PANE_ID, ...front(focus) })
 }
 
 export function openPartyPane($, focus = false) {
@@ -403,6 +410,7 @@ const TAB_KEYS = {
   [LAB_PANE_ID]: ['oakNotes', 'dex', 'research', 'dexRated', 'quizShelf', 'oakQuiz', 'typeQuizShelf', 'specimens', 'specimen', 'incubator', 'stats', 'evolved', 'ranchPals'],
   [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex', 'legendTrail', 'johtoRoute', 'johtoTour', 'region', 'johto'],
   [JOHTO_PANE_ID]: ['dex', 'johto', 'league', 'johtoLeague'],
+  [ELM_PANE_ID]: ['alphRiddle', 'alphPuzzle', 'unown'],
   [ROOM_PANE_ID]: ['dex', 'gyms', 'johtoGyms', 'league', 'johtoLeague', 'tower', 'tour', 'streak', 'favorite', 'trainerLook', 'trainerLevel', 'roomSetup', 'roomSetupOpen', 'roomTapped', 'roomSnack', 'roomCurtains', 'roomQuiet', 'workDays', 'trophies', 'rematches', 'story', 'heldBoxes'],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],
@@ -687,16 +695,18 @@ export async function dexPaneProps($, fit) {
   // researched with the rank's perks under the goals, and the tasks of the one opened
   const research = researchOn() ? researchFrom(await $.store.get('research')) : null
   const researched = research ? researchedKeys(research) : []
-  const show = research || !RESEARCH_SHOWS.includes(S.dexShow) ? S.dexShow : 'all'
+  // The Unown Report's debug preview shows Johto's kinds, every one, as though Unown were clicked
+  const show = S.unownPreview ? 'all' : research || !RESEARCH_SHOWS.includes(S.dexShow) ? S.dexShow : 'all'
   // Johto's kinds once Johto opens, in their numbers' order, as the habitats and the research
   // know Kanto's alone
-  const region = goldSilver() ? S.dexRegion : 'kanto'
+  const region = S.unownPreview ? 'johto' : goldSilver() ? S.dexRegion : 'kanto'
   const order = region !== 'kanto' ? 'number' : research || !RESEARCH_ORDERS.includes(S.dexOrder) ? S.dexOrder : 'number'
   const ranked = order === 'research' ? researchOrder(research, dex) : DEX
   // The research's own room taken off the page's: the opened kind's section with its shiny and its
   // move playing, and a gold spark on every cell
   const room = research ? RESEARCH_ROOM + GLINT_CHARS * fit : 0
-  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - drawnLength(map) - drawnLength(legend) - room, { show, order, researched, ranked, keep: S.dexPicked, region })
+  const report = (S.dexPicked === 'unown' || S.unownPreview) && lettersCaught(S.unownPreview ?? S.unown) > 0 ? REPORT_CHARS : 0
+  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - drawnLength(map) - drawnLength(legend) - room - report, { show, order, researched, ranked, keep: S.dexPicked, region })
   S.dexFirsts = page.firsts
   S.dexFirst = page.firsts[page.page]
   // The mon of the day under the goals, its cell marked
