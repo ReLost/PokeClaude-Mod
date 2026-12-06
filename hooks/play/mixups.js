@@ -16,6 +16,7 @@ import { claimed } from './saving.js'
 import { turnsToward } from './turnsteps.js'
 import { trainerNameOf } from './trainer.js'
 import { t } from '../i18n.js'
+import { OAK_MIXUP_CLAIM_KEY, OAK_MIXUP_KEY, OAK_NEWS_KEY, TRAINER_KEY } from '../storekeys.js'
 
 export const MIXUP = 'mixup:'
 export const MIXUP_SORRY = 'mixup-sorry:'
@@ -47,20 +48,20 @@ export async function monthlyMixup($) {
   if (S.choosing || S.cozy || !isOpen('collection')) return
   const month = dayKey(S.nowMs).slice(0, 7)
   if (doneIn === month) return
-  const saved = await $.store.get('oakMixup')
+  const saved = await $.store.get(OAK_MIXUP_KEY)
   // A slip told whose apology is still due keeps its record across the month's turn
   const mixup = saved?.month === month || (saved?.told && Array.isArray(saved.sorry)) ? saved : { month, turns: 0, told: false }
   // His apology waits for the slip to have been told, so it comes as his next news, not under it
   if (mixup.told) return sorryWhenTold($, mixup, month)
-  const { turns, due, record } = await turnsToward($, 'oakMixup', mixup, 'month', month, mixupTurn(month))
-  if (!due || !(await claimed($, 'oakMixupClaim'))) return
-  const name = trainerNameOf(String((await $.store.get('trainer')) ?? ''))
+  const { turns, due, record } = await turnsToward($, OAK_MIXUP_KEY, mixup, 'month', month, mixupTurn(month))
+  if (!due || !(await claimed($, OAK_MIXUP_CLAIM_KEY))) return
+  const name = trainerNameOf(String((await $.store.get(TRAINER_KEY)) ?? ''))
   // You, by name, every other month, and your mon otherwise or with no name kept; a mon past the
   // 151 he knows has him slip on your name, or with none, no slip this time
   const known = DEX.includes(dexKey(S.mon))
   const parts = name && (hashOf(month) % 2 === 0 || !known) ? ['you', name] : known ? ['mon', S.mon, wrongMon(S.mon, month)] : null
   if (!parts) return
-  await $.store.set('oakMixup', { ...record, turns, told: true, sorry: parts })
+  await $.store.set(OAK_MIXUP_KEY, { ...record, turns, told: true, sorry: parts })
   await oakTells($, slipNews(parts))
 }
 
@@ -70,10 +71,10 @@ async function sorryWhenTold($, mixup, month) {
     doneIn = month
     return
   }
-  if (oakNewsOf(await $.store.get('oakNews')).includes(slipNews(mixup.sorry))) return
-  if (!(await claimed($, 'oakMixupClaim'))) return
+  if (oakNewsOf(await $.store.get(OAK_NEWS_KEY)).includes(slipNews(mixup.sorry))) return
+  if (!(await claimed($, OAK_MIXUP_CLAIM_KEY))) return
   const { sorry, ...rest } = mixup
-  await $.store.set('oakMixup', rest)
+  await $.store.set(OAK_MIXUP_KEY, rest)
   await oakTells($, sorryNews(sorry))
   // The month it was of, so one carried over leaves this month's slip still to come
   doneIn = mixup.month

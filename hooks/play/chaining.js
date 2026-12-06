@@ -17,11 +17,12 @@ import { note } from './journaling.js'
 import { toast } from './toasts.js'
 import { t } from '../i18n.js'
 import { hasPerk, researchFrom } from '../research.js'
+import { CATCH_CHAIN_KEY, RESEARCH_KEY } from '../storekeys.js'
 
 const keyOf = (wild) => wild.key ?? dexKey(wild.mon)
 
 export async function loadChain($) {
-  const chain = chainOf(await $.store.get('catchChain'))
+  const chain = chainOf(await $.store.get(CATCH_CHAIN_KEY))
   // Another session's catch moved it on: the Today strip counts it again
   if (JSON.stringify(chain) !== JSON.stringify(S.catchChain)) $.ui.invalidate('ui.render')
   S.catchChain = chain
@@ -51,10 +52,10 @@ export const plainWild = (wild) => wild.variant === 'default' && wild.tier !== '
 // A wild mon caught moves the chain on, or starts one; one of another species that isn't plain,
 // as auto catch still catches, or of a kind that never comes wild, leaves the chain as it is
 export async function chainCaught($, caught, plain = plainWild(caught)) {
-  const before = chainOf(await $.store.get('catchChain'))
+  const before = chainOf(await $.store.get(CATCH_CHAIN_KEY))
   if (!chainable(keyOf(caught)) || (before && before.key !== keyOf(caught) && !plain)) return
-  const chain = chainAfterCatch(before, keyOf(caught), hasPerk(researchFrom(await $.store.get('research')), 'chain') ? 2 : 1)
-  await $.store.set('catchChain', chain)
+  const chain = chainAfterCatch(before, keyOf(caught), hasPerk(researchFrom(await $.store.get(RESEARCH_KEY)), 'chain') ? 2 : 1)
+  await $.store.set(CATCH_CHAIN_KEY, chain)
   S.catchChain = chain
   $.ui.invalidate('ui.render')
   if (before && before.key !== chain.key) toldBroken($, before)
@@ -70,9 +71,9 @@ export async function chainCaught($, caught, plain = plainWild(caught)) {
 // or your own come back isn't one
 export async function chainFled($, wild) {
   if (wild.ditto || wild.ghost || wild.spirit || wild.runaway) return
-  const before = chainOf(await $.store.get('catchChain'))
+  const before = chainOf(await $.store.get(CATCH_CHAIN_KEY))
   if (!before || before.key !== keyOf(wild)) return
-  await $.store.delete('catchChain')
+  await $.store.delete(CATCH_CHAIN_KEY)
   S.catchChain = null
   $.ui.invalidate('ui.render')
   toldBroken($, before)

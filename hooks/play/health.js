@@ -24,14 +24,17 @@ import { freshen, saveRecords } from './saving.js'
 import { OFF_AFTER_MS } from '../constants.js'
 import { leaveBand } from './switching.js'
 import { smallToast, toast } from './toasts.js'
+import { ask, drop } from './asks.js'
+import { SETTINGS_PANE_ID } from './panes.js'
 import { bySurface } from '../surface.js'
 import { isOpen } from '../trainerlevel.js'
 import { t } from '../i18n.js'
+import { DEBUG_KEY, GRAVEYARD_KEY, NUZLOCKE_KEY, STATS_KEY } from '../storekeys.js'
 
 // The hidden debug faint, /pokemon kill. It faints the shown mon as neglect would, or
 // loses it under nuzlocke. Null when debug is off, so it reads as an unknown option.
 export async function killCommand($) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   S.nowMs = await $.clock.now()
   await freshen($, [S.mon])
   if (isDown()) return downReply()
@@ -114,8 +117,8 @@ export async function loseMon($, name, backedUp = false) {
   // Its record first, so a grave is never dug for a loss that didn't save
   S.stats[name] = { dead: { at: S.nowMs } }
   await saveRecords($, [name])
-  const graveyard = await $.store.get('graveyard')
-  await $.store.set('graveyard', [...(Array.isArray(graveyard) ? graveyard : []), grave])
+  const graveyard = await $.store.get(GRAVEYARD_KEY)
+  await $.store.set(GRAVEYARD_KEY, [...(Array.isArray(graveyard) ? graveyard : []), grave])
   // Lost, it's no buddy anymore
   if (buddyNamed(name)) await removeBuddies($, [name])
   const next = name === S.mon ? await leaveBand($) : null
@@ -125,7 +128,7 @@ export async function loseMon($, name, backedUp = false) {
 
 // With nuzlocke on, every fainted mon in the box is lost, except one already being healed
 async function loseFainted($) {
-  const saved = await $.store.get('stats')
+  const saved = await $.store.get(STATS_KEY)
   if (!saved || typeof saved !== 'object') return
   const names = Object.keys(saved).filter((name) => saved[name]?.fainted && !saved[name].healing && !saved[name].dead && !saved[name].ranAway && !saved[name].guest)
   if (names.length === 0) return
@@ -289,20 +292,20 @@ export async function stillHealing($) {
 export async function nuzlockeCommand($, confirmed = false) {
   if (S.nuzlockeOn) {
     S.nuzlockeOn = false
-    await $.store.set('nuzlocke', false)
+    await $.store.set(NUZLOCKE_KEY, false)
     return { text: t('Nuzlocke is off. A mon that faints can be revived again. The ones you lost stay gone.') }
   }
-  const saved = await $.store.get('stats')
+  const saved = await $.store.get(STATS_KEY)
   if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
   const doomed = Object.keys(S.stats).filter((name) => MONS.includes(name) && isFainted(name) && !isHealing(name) && !isGuest(name))
   const names = andList(doomed.map(nameOf))
   if (doomed.length > 0 && !confirmed) {
-    S.nuzlockeAsk = names
+    ask(SETTINGS_PANE_ID, 'nuzlocke', await $.clock.now(), names)
     return { text: t(bySurface('Nuzlocke would lose for good the mons fainted already: {names}. Its Yes in Settings turns it on.', 'Nuzlocke would lose for good the mons fainted already: {names}. /pokemon nuzlocke confirm turns it on.'), { names }) }
   }
-  S.nuzlockeAsk = null
+  drop(SETTINGS_PANE_ID, 'nuzlocke')
   S.nuzlockeOn = true
-  await $.store.set('nuzlocke', true)
+  await $.store.set(NUZLOCKE_KEY, true)
   const fate = doomed.length === 1 ? t("{names} has fainted already, so it's gone for good in a moment.", { names }) : t("{names} have fainted already, so they're gone for good in a moment.", { names })
   const warning = doomed.length > 0 ? ' ' + fate : ''
   return { text: t('Nuzlocke is on. A mon that faints is gone for good, with no revive and no coming back. Keep them fed and happy.') + warning }

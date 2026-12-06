@@ -54,6 +54,7 @@ import { callTrainerScene } from './trainerwalking.js'
 import { bySurface, inTerminal } from '../surface.js'
 import { t, typeName } from '../i18n.js'
 import { researchSaw } from '../research.js'
+import { BATTLE_CLAIM_KEY, BATTLE_ON_KEY, GYMS_KEY, GYM_OPEN_TOLD_KEY, JOHTO_GYMS_KEY, STORY_FIGHT_KEY } from '../storekeys.js'
 
 // Who may tell more of a gym's shut door
 const GATES_HINT = 'Professor Oak may know more.'
@@ -95,10 +96,10 @@ export const topLevel = () => Math.max(0, ...Object.keys(S.stats).filter((name) 
 export const fighter = () => ({ name: S.mon, level: levelOf(S.mon), scaled: S.difficulty === 'indigo' })
 
 // The badges of both regions won, as last saved by any session, Kanto's given back
-const GYMS_KEYS = { kanto: 'gyms', johto: 'johtoGyms' }
+const GYMS_KEYS = { kanto: GYMS_KEY, johto: JOHTO_GYMS_KEY }
 export async function loadGyms($) {
-  S.gyms = gymsOf(await $.store.get('gyms'))
-  S.johtoGyms = gymsOf(await $.store.get('johtoGyms'), 'johto')
+  S.gyms = gymsOf(await $.store.get(GYMS_KEY))
+  S.johtoGyms = gymsOf(await $.store.get(JOHTO_GYMS_KEY), 'johto')
   await loadRed($)
   return S.gyms
 }
@@ -182,7 +183,7 @@ export async function resumeBattle($) {
   if (!kept) return
   await loadRoster($)
   const trainer = kept.challenger?.key === kept.key ? kept.challenger : trainerByKey(kept.key)
-  if (!trainer || kept.index >= trainer.team.length || !(await claimed($, 'battleClaim'))) return
+  if (!trainer || kept.index >= trainer.team.length || !(await claimed($, BATTLE_CLAIM_KEY))) return
   // Something else on the strip meanwhile, or the mon down, as the reads above take a while
   if (S.wild?.trainer) return
   if (S.wild || isDown()) return resumeLater()
@@ -191,8 +192,8 @@ export async function resumeBattle($) {
   S.backOffer = null
   S.wild = { ...newWild(foeFor(trainer, kept.index, fighter()), Math.floor(Math.random() * 0x7fffffff)), to: 'lead' }
   S.wanderTarget = null
-  await $.store.set('battleOn', { ...kept, at: S.nowMs })
-  if (trainer.beat) await $.store.set('storyFight', { beat: trainer.beat, by: kept.by, at: S.nowMs })
+  await $.store.set(BATTLE_ON_KEY, { ...kept, at: S.nowMs })
+  if (trainer.beat) await $.store.set(STORY_FIGHT_KEY, { beat: trainer.beat, by: kept.by, at: S.nowMs })
   toast($, t('{trainer}: the battle goes on.', { trainer: titled(trainer) }))
   panesChanged()
   $.ui.invalidate('ui.render')
@@ -711,10 +712,10 @@ export async function tellGymOpen($) {
   if (S.cozy || !isOpen('gyms') || !gym || topLevel() < gym.opensAt) return
   // Strong enough, but the way still shut: Professor Oak says what opens it, once a save
   if (!gateOpen(gym)) return oakExplains($, 'gate:' + gym.key)
-  if ((await $.store.get('gymOpenTold')) === gym.key) return
+  if ((await $.store.get(GYM_OPEN_TOLD_KEY)) === gym.key) return
   // The Plateau is told once as it opens, not for each trainer of a run
   if (isLeague(gym) && gym !== rosterIn(region)[0]) return
-  await $.store.set('gymOpenTold', gym.key)
+  await $.store.set(GYM_OPEN_TOLD_KEY, gym.key)
   if (isLeague(gym) && region === 'johto') {
     toast($, '🏆 ' + t(bySurface("Johto's Elite Four await you at the Indigo Plateau! The Gyms tab says what they ask of your team.", "Johto's Elite Four await you at the Indigo Plateau! /pokemon gyms says what they ask of your team, and /pokemon gym faces them.")))
     note($, 'gym', t('The Johto League opened'))

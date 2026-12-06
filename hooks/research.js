@@ -22,6 +22,7 @@ import { displayName } from './names.js'
 import { t } from './i18n.js'
 import { isOpen } from './trainerlevel.js'
 import { dayKey } from './journal.js'
+import { DEX_KEY, EVOLVED_KEY, RANCH_PALS_KEY, RESEARCH_KEY, SHINY_DAY_KEY } from './storekeys.js'
 
 export const RESEARCHED_AT = 15
 
@@ -133,9 +134,9 @@ export function entryOf(saved) {
 // What the save knows that the research reads: the Pokédex, the evolutions, the box's records, and
 // the friendships on the Ranch
 export async function researchFacts($) {
-  const dex = await $.store.get('dex')
-  const evolved = await $.store.get('evolved')
-  return { dex: dex && typeof dex === 'object' ? dex : {}, evolved: evolved && typeof evolved === 'object' ? evolved : {}, records: S.stats, pals: palsOf(await $.store.get('ranchPals')), shinyDay: await shinyKindToday($, dex) }
+  const dex = await $.store.get(DEX_KEY)
+  const evolved = await $.store.get(EVOLVED_KEY)
+  return { dex: dex && typeof dex === 'object' ? dex : {}, evolved: evolved && typeof evolved === 'object' ? evolved : {}, records: S.stats, pals: palsOf(await $.store.get(RANCH_PALS_KEY)), shinyDay: await shinyKindToday($, dex) }
 }
 // The research as saved, the species of the Pokédex alone
 export const researchFrom = (saved) => Object.fromEntries(DEX.filter((key) => saved?.[key] && typeof saved[key] === 'object').map((key) => [key, entryOf(saved[key])]))
@@ -293,10 +294,10 @@ export function shinyOfDay(dex, day) {
 // that day, and kept under shinyDay, so a kind seen later in the day doesn't move it
 export async function shinyKindToday($, dex) {
   const day = dayKey(S.nowMs)
-  const kept = await $.store.get('shinyDay')
+  const kept = await $.store.get(SHINY_DAY_KEY)
   if (kept?.day === day && (kept.key === null || WILD.includes(kept.key))) return kept.key
   const key = shinyOfDay(dex, day)
-  await $.store.set('shinyDay', { day, key })
+  await $.store.set(SHINY_DAY_KEY, { day, key })
   return key
 }
 const NEAREST_SHOWN = 3
@@ -367,8 +368,8 @@ export function researchRolls(research, key) {
 }
 // The rolls a wild mon of a kind gets from the research as last saved
 export async function researchRollsOf($, key) {
-  const research = researchFrom(await $.store.get('research'))
-  const day = hasPerk(research, 'shinyDay') && (await shinyKindToday($, await $.store.get('dex'))) === key ? 1 : 0
+  const research = researchFrom(await $.store.get(RESEARCH_KEY))
+  const day = hasPerk(research, 'shinyDay') && (await shinyKindToday($, await $.store.get(DEX_KEY))) === key ? 1 : 0
   return researchRolls(research, key) + day
 }
 // Whether a wild mon comes shiny: a special one coming of itself, never shiny of its own, by its

@@ -2,12 +2,13 @@ import { test, expect } from '../tests/kit.ts'
 import { nodesOf } from '../tests/helpers.ts'
 import { S } from './state.js'
 import { pointsFor, ranchPerks } from './ranchlevel.js'
-import { BERRY_EVERY_TICKS, BOND_TICKS, FRIEND_TICKS, RANCH_TURN_MS, ranchLight, oakVisit, trainerGone, trainerVisit, barnOf, decorOf, earnedExtras, eggFound, favoriteSpot, favoriteWhere, flies, nextOutOf, nightOwl, ranchNow, wakeAt, ranchSpots, ranchStamps, stepRanch, visitorComes, standable, zoneAt } from './ranch.js'
+import { BERRY_EVERY_TICKS, BOND_TICKS, FRIEND_TICKS, RANCH_TURN_MS, ranchLight, oakVisit, trainerGone, trainerVisit, eggFound, favoriteSpot, favoriteWhere, flies, nextOutOf, nightOwl, ranchNow, wakeAt, ranchSpots, ranchStamps, stepRanch, visitorComes, standable } from './ranch.js'
+import { zoneAt } from './ranchlayout.js'
+import { barnOf, decorOf, earnedExtras } from './ranchmeadow.js'
 import { COLORS } from './sprites.js'
 import { BERRIES } from './art.js'
 import { favoriteBerryOf } from './records.js'
 import { LEGENDARY } from './dex.js'
-import { RESTORED_KEY } from './backups.js'
 import { run } from '../tests/helpers.ts'
 import { pane, startedWith, STATS } from '../tests/buddy.ts'
 import { BERRY_SOONER, campfireSize, FIND_MORE, friendsOf, JOB_SIGNS, JOB_WORDS, jobOf, jobsOut, PAL_MOMENTS, palKey, palsOf, visitorKind } from './ranchlife.js'
@@ -23,6 +24,7 @@ import { DEFAULT_LOOK, TRAINER_SIZE, trainerStamps } from './trainer-art.js'
 import { CAKE } from './scene.js'
 import { TICK_MS } from './constants.js'
 import { xpAt } from './levels.js'
+import { RESTORED_AT_KEY } from './storekeys.js'
 
 // Numbers from a seed, the same each run
 const seeded = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
@@ -491,11 +493,11 @@ test("an evolution's renaming and a friendship moment wait for each other, and n
   expect(data.get('ranchPals')).toEqual({ 'charmeleon+pidgey': 3, 'pidgey+rattata': 6 })
   $.store.get = slow
   // A restore landing as the friendships are read: nothing renamed over it
-  data.set(RESTORED_KEY, { at: 1 })
+  data.set(RESTORED_AT_KEY, { at: 1 })
   const get = $.store.get
   $.store.get = async (key: string) => {
     const value = await get(key)
-    if (key === 'ranchPals') data.set(RESTORED_KEY, { at: 2 })
+    if (key === 'ranchPals') data.set(RESTORED_AT_KEY, { at: 2 })
     return value
   }
   await palsMoved($, 'pidgey', 'pidgeotto')
@@ -504,12 +506,12 @@ test("an evolution's renaming and a friendship moment wait for each other, and n
 
 test('a friendship moment never writes over a restore landing meanwhile', async () => {
   fresh(['pidgey', 'rattata'])
-  const { $, data } = store({ ranchPals: { 'pidgey+rattata': 5 }, [RESTORED_KEY]: { at: 1 } })
+  const { $, data } = store({ ranchPals: { 'pidgey+rattata': 5 }, [RESTORED_AT_KEY]: { at: 1 } })
   const get = $.store.get
   $.store.get = async (key: string) => {
     const value = await get(key)
     // A restore lands as the friendships are read
-    if (key === 'ranchPals') data.set(RESTORED_KEY, { at: 2 })
+    if (key === 'ranchPals') data.set(RESTORED_AT_KEY, { at: 2 })
     return value
   }
   S.ranch.events = [{ kind: 'pal', pair: ['pidgey', 'rattata'] }]

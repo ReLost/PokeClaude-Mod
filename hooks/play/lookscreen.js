@@ -4,6 +4,8 @@
 
 import { BIG_TRAINER_SIZE, choicesOpen, LOOK_PARTS, trainerSvg, TYPE_COLORS, typeColorKey } from '../trainer-art.js'
 import { S } from '../state.js'
+import { asked } from './asks.js'
+import { LOOK_PANE_ID } from './panes.js'
 import { bigNpcSvg, NPC_SIZE } from '../npc-art.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from './buttons.js'
 import { isNewChoice, partShows, lookMade, lookMark, newChoices, PRESETS_MOST, sameLook } from './looking.js'
@@ -99,12 +101,13 @@ function presetsSection(elements) {
     })
   const kept = S.lookPresets.map((look, i) => preset(look, i, t('Preset {n}', { n: i + 1 }), [wear(look, i), { key: 'look-ask-' + i + '-' + lookMark(look), label: '✕', dimColor: true }]))
   // A preset's ✕ asks first, the look gone for good once dropped
-  const asked = S.lookForgetAsk === null ? -1 : S.lookPresets.findIndex((look) => S.lookForgetAsk.endsWith('-' + lookMark(look)))
-  const ask = asked >= 0
+  const forgetting = asked(LOOK_PANE_ID, 'forget')
+  const askedOf = forgetting === null ? -1 : S.lookPresets.findIndex((look) => forgetting.endsWith('-' + lookMark(look)))
+  const ask = askedOf >= 0
     ? [
-        Text({ color: 'warning', children: [t('Drop preset {n}? It cannot be put back.', { n: asked + 1 })] }),
+        Text({ color: 'warning', children: [t('Drop preset {n}? It cannot be put back.', { n: askedOf + 1 })] }),
         buttonsClient(elements, 'look-ask', [
-          { key: 'look-forget-' + S.lookForgetAsk, label: t('✕ Yes, drop it'), variant: 'primary', frame: FRAME_GREY },
+          { key: 'look-forget-' + forgetting, label: t('✕ Yes, drop it'), variant: 'primary', frame: FRAME_GREY },
           { key: 'look-ask-none', label: t('Cancel'), plain: true },
         ]),
       ]

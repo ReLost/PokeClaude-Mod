@@ -21,6 +21,7 @@ import { toast } from './toasts.js'
 import { logOnce } from './errors.js'
 import { bySurface, inTerminal, onDesktop } from '../surface.js'
 import { t } from '../i18n.js'
+import { NEEDS_WARNED_KEY } from '../storekeys.js'
 
 export const AUTO_TICKS = 2000 / TICK_MS
 
@@ -85,15 +86,15 @@ const mayWarn = (key, auto) => !isAuto(auto) && !S.cozy && !isDown() && !isAslee
 let warned = null
 async function warnNeeds($) {
   if (!onDesktop() && !inTerminal()) return
-  warned ??= warnedOf(await $.store.get('needsWarned'))
+  warned ??= warnedOf(await $.store.get(NEEDS_WARNED_KEY))
   for (const [key, auto] of Object.entries(NEED_AUTOS)) {
     const said = S.mon + ' ' + key
     const low = statNow(S.mon, key) < NEEDY_BELOW
     if (low === warned.includes(said) || (low && !mayWarn(key, auto))) continue
-    warned = warnedOf(await $.store.get('needsWarned'))
+    warned = warnedOf(await $.store.get(NEEDS_WARNED_KEY))
     if (low === warned.includes(said)) continue
     warned = low ? [...warned, said] : warned.filter((w) => w !== said)
-    await $.store.set('needsWarned', warned)
+    await $.store.set(NEEDS_WARNED_KEY, warned)
     if (low) toast($, t(needWords(key), { name: nameOf(S.mon) }))
   }
 }

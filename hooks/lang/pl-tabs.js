@@ -553,6 +553,7 @@ export const PL_TABS = {
   '➕ Party': '➕ Drużyna',
   '🕊 Release': '🕊 Wypuść',
   '🕊 Yes, release': '🕊 Tak, wypuść',
+  "Release {mon} for good? It won't wait in Released lately, so there's no bringing it back.": 'Wypuścić {mon} na dobre? Nie trafi do Niedawno wypuszczonych, więc nie da się go przywrócić.',
   'Release {mon}? Released lately, under the box, can bring it back within a week.': 'Wypuścić {mon}? Niedawno wypuszczone, pod Boxem, mogą go przywrócić w ciągu tygodnia.',
   'A nickname, up to {max} characters': 'Pseudonim, do {max} znaków',
   '✏️ Set nickname': '✏️ Ustaw pseudonim',

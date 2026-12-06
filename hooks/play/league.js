@@ -30,12 +30,13 @@ import { toast } from './toasts.js'
 import { bySurface } from '../surface.js'
 import { isOpen } from '../trainerlevel.js'
 import { t } from '../i18n.js'
+import { DEX_KEY, JOHTO_LEAGUE_KEY, LEAGUE_KEY } from '../storekeys.js'
 
 // The runs and the Halls of Fame of both regions as last saved by any session, Kanto's given back
-const LEAGUE_KEYS = { kanto: 'league', johto: 'johtoLeague' }
+const LEAGUE_KEYS = { kanto: LEAGUE_KEY, johto: JOHTO_LEAGUE_KEY }
 export async function loadLeague($) {
-  S.league = leagueStateOf(await $.store.get('league'))
-  S.johtoLeague = leagueStateOf(await $.store.get('johtoLeague'))
+  S.league = leagueStateOf(await $.store.get(LEAGUE_KEY))
+  S.johtoLeague = leagueStateOf(await $.store.get(JOHTO_LEAGUE_KEY))
   return S.league
 }
 // A region's run and Hall of Fame saved as they now stand
@@ -49,7 +50,7 @@ async function saveLeague($, region, league) {
 // against yours. The Pokédex it reads is big, so it's read as the session starts and as a
 // battle does, not as the Gyms tab draws.
 export async function loadRoster($) {
-  const starter = firstStarter(await $.store.get('dex'))
+  const starter = firstStarter(await $.store.get(DEX_KEY))
   S.leagueRoster = leagueOf(starter)
   S.storyBeats = storyBeats(starter)
 }

@@ -103,7 +103,7 @@ test("the Friends tab adds a friend from a pasted code, makes and copies a box w
   await tab.press({ key: 'friend-removeno', in: 'friend-ask' })
   expect(saved.friends.map((f) => f.name)).toEqual(['Misty', 'Brock'])
   await tab.press({ key: 'friend-remove-nBrock', in: 'friend-row-1' })
-  await clock.advance(100)
+  await clock.advance(1000)
   await tab.press({ key: 'friend-removeyes-nBrock', in: 'friend-ask' })
   expect(saved.friends.map((f) => f.name)).toEqual(['Misty'])
   expect(copied.at(-1)).toMatch(/^\/pokemon redeem CHEER-/)

@@ -440,10 +440,11 @@ test('someone waiting on your Take stands under Professor Oak, with a ✕ to sen
 
 // Oak's picture as drawn, its width in CSS pixels
 // A preset's ✕ as drawn, its place and a mark of the look it was drawn for, pressed and then its yes
-const dropPreset = async (tab, i: number) => {
+const dropPreset = async (tab, i: number, clock) => {
   const ask = JSON.stringify(await tab.drawn()).match(new RegExp('look-ask-' + i + '-[a-z0-9]+'))[0]
   await tab.press({ key: ask, in: 'look-preset-' + i })
   expect(textOf(await tab.drawn())).toContain('It cannot be put back.')
+  await clock.advance(1000)
   await tab.press({ key: ask.replace('look-ask-', 'look-forget-'), in: 'look-ask' })
 }
 const oakWidth = async (view) => propsOf(nodesOf(await view.drawn()).find((n) => n.type === 'Svg' && propsOf(n).alt === 'Professor Oak'))?.width
@@ -542,7 +543,7 @@ test("the creator keeps up to six presets beside Ash's, which is always there, e
   expect(shown).toContain('"key":"look-wear-1","label":"● Worn"')
   await tab.press({ key: 'look-wear-0', in: 'look-preset-0' })
   expect(saved.trainerLook.hair).toBe('long')
-  await dropPreset(tab, 0)
+  await dropPreset(tab, 0, clock)
   expect(saved.lookPresets.map((p) => p.hair)).toEqual(['bob'])
   // Six kept at most
   for (const hair of ['short', 'ponytail']) {
@@ -737,7 +738,7 @@ test("a press in the creator keeps what another session saved since: its look's 
   await clock.advance(100)
   const ahead = { ...DEFAULT_LOOK, hair: 'bob' }
   saved.lookPresets = [ahead, ...saved.lookPresets]
-  await dropPreset(tab, 0)
+  await dropPreset(tab, 0, clock)
   expect(saved.lookPresets.map((p) => [p.hair, p.skin])).toEqual([['bob', DEFAULT_LOOK.skin], ['long', 3]])
 })
 

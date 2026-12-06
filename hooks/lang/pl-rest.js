@@ -449,6 +449,7 @@ export const PL_REST = {
   Attack: 'Atak',
   'No photos yet: a 📷 or a saved card makes the folder.': 'Nie ma jeszcze zdjęć: folder powstanie po 📷 albo zapisaniu karty.',
   'No home folder to keep pictures in.': 'Brak folderu domowego na obrazki.',
+  'That was asked a while ago. Press it again to be sure.': 'To pytanie padło jakiś czas temu. Naciśnij jeszcze raz, by mieć pewność.',
   'That Restore was a while ago. Press it again to be sure.': '„Przywróć” było jakiś czas temu. Naciśnij je jeszcze raz, by mieć pewność.',
   'That backup was written over since. Pick one again.': 'Ten backup został w międzyczasie nadpisany. Wybierz jeszcze raz.',
   "{name} holds an Everstone, so it won't evolve.": '{name} trzyma Everstone, więc nie ewoluuje.',

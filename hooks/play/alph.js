@@ -30,6 +30,7 @@ import { ELM_PANE_ID, openElmPane, panesChanged } from './panes.js'
 import { claimedAsRead, claimOnce } from './saving.js'
 import { metPick, visitOf } from './spawning.js'
 import { toast } from './toasts.js'
+import { ALPH_DUE_CLAIM_KEY, ALPH_DUE_KEY, ALPH_PUZZLE_CLAIM_KEY, ALPH_PUZZLE_KEY, ALPH_RIDDLE_CLAIM_KEY, ALPH_RIDDLE_KEY, ALPH_SIGNAL_CLAIM_KEY, ALPH_SIGNAL_KEY, ALPH_TUNE_CLAIM_KEY, DEBUG_KEY, DEX_KEY } from '../storekeys.js'
 
 const CHECK_TICKS = 60000 / TICK_MS
 // The puzzle comes from Thursday to Sunday, as the riddle from Monday
@@ -71,6 +72,8 @@ const puzzleWaits = (puzzle = S.alphPuzzle) => puzzle?.week === weekNow() && puz
 // Taken on and done this week, read, tried out, or whole with its letter picked or none left to
 // pick, his thanks not yet closed
 const riddleDone = (riddle = S.alphRiddle) => riddle?.week === weekNow() && riddle.taken === true && (riddle.solved || riddle.tries >= RIDDLE_TRIES) && !riddle.closed
+// The Ruins' gate shut for the week, this week's riddle tried out unread
+const gateShut = (riddle = S.alphRiddle) => riddle?.week === weekNow() && !riddle.solved && riddle.tries >= RIDDLE_TRIES
 const puzzleDone = (puzzle = S.alphPuzzle) => puzzle?.week === weekNow() && puzzle.taken === true && (Boolean(puzzle.picked) || puzzleWhole(puzzle)) && !puzzle.closed
 // Whole, with none of its panel's letters left to pick, as caught elsewhere meanwhile
 export const puzzleWhole = (puzzle) => puzzle.solved && panelWanted(puzzle).length === 0
@@ -91,7 +94,8 @@ const letRing = (record) => record?.week === weekNow() && record.taken === null 
 export function elmRingDue() {
   if (!alphOpen() || [S.alphRiddle, S.alphPuzzle].some(letRing)) return null
   if (riddleWaits() && unasked(S.alphRiddle)) return ELM_RING + 'riddle'
-  return S.desktopOn && puzzleWaits() && unasked(S.alphPuzzle) ? ELM_RING + 'puzzle' : null
+  // Not with the puzzle while the gate he said shut for the week stays so
+  return S.desktopOn && !gateShut() && puzzleWaits() && unasked(S.alphPuzzle) ? ELM_RING + 'puzzle' : null
 }
 const RECORDS = { riddle: 'alphRiddle', puzzle: 'alphPuzzle' }
 export async function elmRang($, kind, away) {
@@ -132,9 +136,9 @@ const MISSED_MAX = 12
 // The three as saved, anything else none
 const recordOf = (saved) => (saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : null)
 export async function readAlph($) {
-  S.alphRiddle = recordOf(await $.store.get('alphRiddle'))
-  S.alphPuzzle = recordOf(await $.store.get('alphPuzzle'))
-  S.alphSignal = recordOf(await $.store.get('alphSignal'))
+  S.alphRiddle = recordOf(await $.store.get(ALPH_RIDDLE_KEY))
+  S.alphPuzzle = recordOf(await $.store.get(ALPH_PUZZLE_KEY))
+  S.alphSignal = recordOf(await $.store.get(ALPH_SIGNAL_KEY))
 }
 async function saveAlph($, key, record) {
   S[key] = record
@@ -149,11 +153,11 @@ async function saveAlph($, key, record) {
 const dueOf = (saved) => (Array.isArray(saved) ? saved.filter((letter) => LETTERS.includes(letter)) : [])
 const dueRoom = () => (S.desktopOn || S.terminalOn) && !stripTaken() && !isDown() && !isTuckedIn() && !isAsleep() && !focusOn() && !inPast()
 async function callUnown($, letter) {
-  await $.store.set('alphDue', [...dueOf(await $.store.get('alphDue')), letter])
+  await $.store.set(ALPH_DUE_KEY, [...dueOf(await $.store.get(ALPH_DUE_KEY)), letter])
   await unownDue($, true)
 }
 async function unownBack($, letter) {
-  await $.store.set('alphDue', [letter, ...dueOf(await $.store.get('alphDue'))])
+  await $.store.set(ALPH_DUE_KEY, [letter, ...dueOf(await $.store.get(ALPH_DUE_KEY))])
 }
 // An Unown the line called, leaving uncaught however it leaves, as your mon dozing, a switch, a
 // run, its stay over, or the session ending, comes again
@@ -164,15 +168,15 @@ export function calledGone($) {
 // Cozy mode sets the line aside, a letter it owes waiting for Cozy to end
 async function unownDue($, earned = false) {
   if (S.cozy || !dueRoom() || !(earned || S.turnRunning)) return
-  const saved = await $.store.get('alphDue')
+  const saved = await $.store.get(ALPH_DUE_KEY)
   const [due, ...rest] = dueOf(saved)
   if (!due) return
   const letter = S.unown.caught[due] ? (lettersWanted(S.unown).find((wanted) => !rest.includes(wanted)) ?? due) : due
   const visit = visitOf({ mon: 'unown', letter, variant: 'default' })
-  if (!visit || !(await claimedAsRead($, 'alphDueClaim', 'alphDue', saved))) return
-  await $.store.set('alphDue', rest)
+  if (!visit || !(await claimedAsRead($, ALPH_DUE_CLAIM_KEY, ALPH_DUE_KEY, saved))) return
+  await $.store.set(ALPH_DUE_KEY, rest)
   // A mon that came meanwhile keeps the scene, the letter waiting again
-  if (!dueRoom()) return $.store.set('alphDue', [due, ...dueOf(await $.store.get('alphDue'))])
+  if (!dueRoom()) return $.store.set(ALPH_DUE_KEY, [due, ...dueOf(await $.store.get(ALPH_DUE_KEY))])
   S.wild = { ...newWild(metPick(encounterOf('unown')), seed()), letter, called: true, ...visit }
   S.wanderTarget = null
 }
@@ -185,16 +189,16 @@ export async function weeklyAlph($) {
   await readAlph($)
   if (S.alphRiddle?.week !== week) {
     const riddle = await riddleNow($)
-    if (riddle && (await claimOnce($, 'alphRiddleClaim', (claim) => claim?.value === week, week))) await saveAlph($, 'alphRiddle', newRiddle(week, riddle))
+    if (riddle && (await claimOnce($, ALPH_RIDDLE_CLAIM_KEY, (claim) => claim?.value === week, week))) await saveAlph($, ALPH_RIDDLE_KEY, newRiddle(week, riddle))
   }
   if (S.desktopOn && puzzleDay() && S.alphPuzzle?.week !== week) {
     const panel = puzzlePanel(seed(), S.unown, S.caughtKinds)
-    if (panel && (await claimOnce($, 'alphPuzzleClaim', (claim) => claim?.value === week, week))) await saveAlph($, 'alphPuzzle', newPuzzle(week, panel))
+    if (panel && (await claimOnce($, ALPH_PUZZLE_CLAIM_KEY, (claim) => claim?.value === week, week))) await saveAlph($, ALPH_PUZZLE_KEY, newPuzzle(week, panel))
   }
 }
 // A riddle from the names the Pokédex has seen, or null when none holds a letter still to catch
 async function riddleNow($) {
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   return riddleFor(seed(), S.unown, Object.keys(dex && typeof dex === 'object' ? dex : {}), S.caughtKinds)
 }
 const newRiddle = (week, riddle) => ({ week, ...riddle, ask: askOf(), taken: null, rang: null, tries: 0, solved: false, closed: false })
@@ -212,12 +216,12 @@ export async function readRiddle($, typed) {
   if (readsRiddle(riddle, typed)) {
     // Its letter caught since Monday, one still to catch comes in its place
     const letter = S.unown.caught[riddle.letter] ? (lettersWanted(S.unown)[0] ?? riddle.letter) : riddle.letter
-    await saveAlph($, 'alphRiddle', { ...riddle, letter, solved: true })
+    await saveAlph($, ALPH_RIDDLE_KEY, { ...riddle, letter, solved: true })
     await callUnown($, letter)
     return { text: t('Right, {name}! An Unown heard you read it: a wild {unown} is on its way.', { name: spelled(riddle.mon), unown: letterName(letter) }) }
   }
   const tries = riddle.tries + 1
-  await saveAlph($, 'alphRiddle', { ...riddle, tries, missed: typed.trim().toUpperCase().slice(0, MISSED_MAX) })
+  await saveAlph($, ALPH_RIDDLE_KEY, { ...riddle, tries, missed: typed.trim().toUpperCase().slice(0, MISSED_MAX) })
   if (tries < RIDDLE_TRIES) return { text: t('Not quite. Tries left this week: {n}.', { n: RIDDLE_TRIES - tries }) }
   return { text: t('Not quite. It read {name}. {gate} Professor Elm will have another riddle then.', { name: spelled(riddle.mon), gate: gateWords() }) }
 }
@@ -259,13 +263,13 @@ async function pressOnce($, key) {
     const tiles = slid(puzzle.tiles, Number(key.slice('elm-tile-pick-'.length)))
     if (tiles === puzzle.tiles) return
     const solved = isSolved(tiles)
-    await saveAlph($, 'alphPuzzle', { ...puzzle, tiles, moves: puzzle.moves + 1, solved })
+    await saveAlph($, ALPH_PUZZLE_KEY, { ...puzzle, tiles, moves: puzzle.moves + 1, solved })
     if (solved) note($, 'quest', t('The {panel} panel at the Ruins of Alph slid back together', { panel: displayName(puzzle.panel) }), 'unown')
     return
   }
   const letter = key.slice('elm-letter-'.length)
   if (key.startsWith('elm-letter-') && puzzle.solved && panelWanted(puzzle).includes(letter)) {
-    await saveAlph($, 'alphPuzzle', { ...puzzle, picked: letter })
+    await saveAlph($, ALPH_PUZZLE_KEY, { ...puzzle, picked: letter })
     await callUnown($, letter)
   }
 }
@@ -295,9 +299,9 @@ async function tuneOnce($) {
   await readAlph($)
   const wanted = lettersWanted(S.unown)
   // Of two sessions tuning in at once, one brings the Unown
-  const tuned = signalOn() && wanted.length > 0 && (await claimOnce($, 'alphTuneClaim', (claim) => claim?.value === S.alphSignal.on, S.alphSignal.on))
+  const tuned = signalOn() && wanted.length > 0 && (await claimOnce($, ALPH_TUNE_CLAIM_KEY, (claim) => claim?.value === S.alphSignal.on, S.alphSignal.on))
   if (!tuned) return { text: t('Only static on the radio now.') }
-  await saveAlph($, 'alphSignal', { at: nextSignal(S.nowMs, true, seed()), on: null })
+  await saveAlph($, ALPH_SIGNAL_KEY, { at: nextSignal(S.nowMs, true, seed()), on: null })
   const letter = wanted[Math.floor(Math.random() * wanted.length)]
   await callUnown($, letter)
   S.tabsDirty.add('main')
@@ -319,16 +323,16 @@ export async function stepAlph($) {
   if (S.openTabs.has(ELM_PANE_ID) && !elmShows()) await $.ui.close({ id: ELM_PANE_ID })
   if (!alphOpen() || S.alphDebug || lettersWanted(S.unown).length === 0) return
   const signal = S.alphSignal
-  if (!Number.isFinite(signal?.at)) return saveAlph($, 'alphSignal', { at: nextSignal(S.nowMs, false, seed()), on: null })
+  if (!Number.isFinite(signal?.at)) return saveAlph($, ALPH_SIGNAL_KEY, { at: nextSignal(S.nowMs, false, seed()), on: null })
   if (Number.isFinite(signal.on) && !signalOn(signal)) {
     S.tabsDirty.add('main')
-    return saveAlph($, 'alphSignal', { at: nextSignal(S.nowMs, signal.missed === true, seed()), on: null, missed: signal.missed !== true })
+    return saveAlph($, ALPH_SIGNAL_KEY, { at: nextSignal(S.nowMs, signal.missed === true, seed()), on: null, missed: signal.missed !== true })
   }
   if (Number.isFinite(signal.on) || S.nowMs < signal.at || !S.turnRunning || focusOn() || inPast()) return
-  if (await claimOnce($, 'alphSignalClaim', (claim) => claim?.value === signal.at, signal.at)) await beginSignal($)
+  if (await claimOnce($, ALPH_SIGNAL_CLAIM_KEY, (claim) => claim?.value === signal.at, signal.at)) await beginSignal($)
 }
 async function beginSignal($) {
-  await saveAlph($, 'alphSignal', { ...S.alphSignal, at: S.alphSignal?.at ?? S.nowMs, on: S.nowMs })
+  await saveAlph($, ALPH_SIGNAL_KEY, { ...S.alphSignal, at: S.alphSignal?.at ?? S.nowMs, on: S.nowMs })
   S.tabsDirty.add('main')
   toast($, '📻 ' + (S.desktopOn ? t('A strange signal crackles on the radio... Tune in within 15 minutes: 📻 under the scene, or /pokemon radio.') : t('A strange signal crackles on the radio... Tune in within 15 minutes with /pokemon radio.')))
 }
@@ -354,21 +358,21 @@ export function drawSignalRow(elements) {
 // /pokemon alph riddle|puzzle|signal, while debug is on: each brought now, as in play, for this
 // session, in Johto or not, the riddle and the puzzle for his call to ring with them
 export async function alphDebugCommand($, what) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   if (S.cozy) return { text: 'Cozy mode sets Professor Elm\'s line aside.' }
   const week = weekNow()
   if (what === 'riddle') {
     const riddle = await riddleNow($)
     if (!riddle) return { text: 'No name the Pokédex has seen holds a letter still to catch.' }
     S.alphDebug = true
-    await saveAlph($, 'alphRiddle', newRiddle(week, riddle))
+    await saveAlph($, ALPH_RIDDLE_KEY, newRiddle(week, riddle))
     return { ring: 'riddle' }
   }
   if (what === 'puzzle') {
     const panel = puzzlePanel(seed(), S.unown, S.caughtKinds)
     if (!panel) return { text: 'No panel open holds a letter still to catch.' }
     S.alphDebug = true
-    await saveAlph($, 'alphPuzzle', newPuzzle(week, panel))
+    await saveAlph($, ALPH_PUZZLE_KEY, newPuzzle(week, panel))
     return { ring: 'puzzle' }
   }
   if (what === 'signal') {

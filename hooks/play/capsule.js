@@ -14,6 +14,7 @@ import { S } from '../state.js'
 import { logOnce } from './errors.js'
 import { claimed, claimOnce } from './saving.js'
 import { t } from '../i18n.js'
+import { CAPSULE_CLAIM_KEY, CAPSULE_KEY, CAPSULE_SENTENCE_TRY_KEY, CAPSULE_TOPICS_KEY, DEX_KEY } from '../storekeys.js'
 
 const LANGUAGE_NAMES = { en: 'English', pl: 'Polish' }
 const language = () => LANGUAGE_NAMES[S.language] ?? 'English'
@@ -32,8 +33,8 @@ const sentenceAsk = (phrases) =>
 
 // The capsule changed as saved now, written only for a change that isn't null
 async function saveCapsule($, change) {
-  const next = change(capsuleOf(await $.store.get('capsule')))
-  if (next !== null) await $.store.set('capsule', next)
+  const next = change(capsuleOf(await $.store.get(CAPSULE_KEY)))
+  if (next !== null) await $.store.set(CAPSULE_KEY, next)
 }
 
 // The day as it stands now: where the journey is, the mon on show and its level, your trainer's
@@ -48,7 +49,7 @@ const momentNow = () => {
 export async function capsuleTurn($) {
   if (S.choosing || !S.mon) return
   const today = dayKey(S.nowMs)
-  const capsule = capsuleOf(await $.store.get('capsule'))
+  const capsule = capsuleOf(await $.store.get(CAPSULE_KEY))
   await finishDays($, capsule, today)
   if (!isCapsuleDay(capsule, today)) return
   S.capsuleTurns = { day: today, n: S.capsuleTurns?.day === today ? S.capsuleTurns.n + 1 : 1 }
@@ -84,10 +85,10 @@ let finishing = false
 const triedOn = new Map()
 async function finishDays($, capsule, today) {
   const open = Object.entries(capsule.days).filter(([day, record]) => day < today && (!record.catches || (record.phrases && triedOn.get(day) !== today)))
-  if (open.length === 0 || finishing || !(await claimed($, 'capsuleClaim'))) return
+  if (open.length === 0 || finishing || !(await claimed($, CAPSULE_CLAIM_KEY))) return
   finishing = true
   try {
-    const dex = await $.store.get('dex')
+    const dex = await $.store.get(DEX_KEY)
     for (const [day, record] of open) {
       const catches = record.catches ?? catchesOn(dex, day)
       await saveCapsule($, (fresh) => {
@@ -106,7 +107,7 @@ async function finishDays($, capsule, today) {
 // A day's phrases made one sentence, tried by one session a day
 async function trySentence($, day, today, phrases) {
   const tryKey = day + ' ' + today
-  if (!(await claimOnce($, 'capsuleSentenceTry', (saved) => saved?.value === tryKey, tryKey))) return
+  if (!(await claimOnce($, CAPSULE_SENTENCE_TRY_KEY, (saved) => saved?.value === tryKey, tryKey))) return
   const sentence = await sentenceOf($, phrases)
   if (!sentence) return
   await saveCapsule($, (fresh) => (fresh.days[day]?.phrases && !fresh.days[day].sentence ? withDay(fresh, day, withSentence(fresh.days[day], sentence)) : null))
@@ -114,7 +115,7 @@ async function trySentence($, day, today, phrases) {
 // /pokemon capsule: whether each session of the capsule's day names its topic for its sentence
 export async function capsuleCommand($) {
   S.capsuleOn = !S.capsuleOn
-  await $.store.set('capsuleTopics', S.capsuleOn)
+  await $.store.set(CAPSULE_TOPICS_KEY, S.capsuleOn)
   return {
     text: t(
       S.capsuleOn

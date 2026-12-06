@@ -16,6 +16,7 @@ import { isChampion } from './league.js'
 import { restoreSettled } from './saving.js'
 import { markId } from './sessions.js'
 import { t } from '../i18n.js'
+import { DEX_KEY, EGGS_WAITING_KEY, EGG_KEY, ELM_EGG_KEY, JOURNEY_START_KEY } from '../storekeys.js'
 
 const ELM_MON = 'togepi'
 const ELM_COZY_DAYS = 30
@@ -30,8 +31,8 @@ export function elmEggDue(ms, { cozy, fame, journeyStart }) {
 
 // Togepi's Egg carried or waiting in line
 async function elmEggKept($) {
-  const waiting = await $.store.get('eggsWaiting')
-  return (await $.store.get('egg'))?.mon === ELM_MON || (Array.isArray(waiting) && waiting.some((egg) => egg?.mon === ELM_MON))
+  const waiting = await $.store.get(EGGS_WAITING_KEY)
+  return (await $.store.get(EGG_KEY))?.mon === ELM_MON || (Array.isArray(waiting) && waiting.some((egg) => egg?.mon === ELM_MON))
 }
 
 // Once a minute, whether a day turned, or the mode or the Hall of Fame changed, since the last
@@ -48,8 +49,8 @@ export function stepElm($) {
 // Elm's mark, as only a send writes it: what else a save holds there sends nothing to stop
 const elmSent = (mark) => typeof mark?.at === 'number'
 async function sendElmEgg($) {
-  if (elmSent(await $.store.get('elmEgg'))) return
-  const due = elmEggDue(S.nowMs, { cozy: S.cozy, fame: isChampion() ? S.league.fame : [], journeyStart: await $.store.get('journeyStart') })
+  if (elmSent(await $.store.get(ELM_EGG_KEY))) return
+  const due = elmEggDue(S.nowMs, { cozy: S.cozy, fame: isChampion() ? S.league.fame : [], journeyStart: await $.store.get(JOURNEY_START_KEY) })
   if (!due) return
   // A restore writing the save back is waited out, looked at again in a minute; another session
   // may have sent it meanwhile, so it's looked for again just before the mark, and of two
@@ -59,10 +60,10 @@ async function sendElmEgg($) {
     return
   }
   const me = await markId($)
-  if (elmSent(await $.store.get('elmEgg'))) return
-  await $.store.set('elmEgg', { at: S.nowMs, by: me })
-  if ((await $.store.get('elmEgg'))?.by !== me) return
-  const dex = await $.store.get('dex')
+  if (elmSent(await $.store.get(ELM_EGG_KEY))) return
+  await $.store.set(ELM_EGG_KEY, { at: S.nowMs, by: me })
+  if ((await $.store.get(ELM_EGG_KEY))?.by !== me) return
+  const dex = await $.store.get(DEX_KEY)
   const egg = giftEgg([ELM_MON], dex && typeof dex === 'object' ? dex : {}, Math.random)
   const word = t('Professor Elm of New Bark Town, in a region to the west, sent you a mysterious Egg, as Professor Oak told him you would look after it well.')
   if (!S.cozy) {
@@ -71,7 +72,7 @@ async function sendElmEgg($) {
     } finally {
       // An Egg that didn't reach the save, a restore under way or a write failing, goes again,
       // the mark let go
-      if (!(await elmEggKept($)) && (await $.store.get('elmEgg'))?.by === me) await $.store.delete('elmEgg')
+      if (!(await elmEggKept($)) && (await $.store.get(ELM_EGG_KEY))?.by === me) await $.store.delete(ELM_EGG_KEY)
     }
     return
   }
@@ -79,7 +80,7 @@ async function sendElmEgg($) {
   try {
     kept = await keepCaught($, egg)
   } catch (err) {
-    await $.store.delete('elmEgg')
+    await $.store.delete(ELM_EGG_KEY)
     throw err
   }
   await hatchTold($, egg, kept, (name) => word + ' ' + t('It hatched as it came: a {name}!', { name }))

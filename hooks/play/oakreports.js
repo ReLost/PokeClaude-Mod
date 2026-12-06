@@ -14,6 +14,7 @@ import { oakTells } from './guide.js'
 import { claimed } from './saving.js'
 import { plural } from '../texts.js'
 import { t } from '../i18n.js'
+import { DEX_KEY, DEX_RATED_CLAIM_KEY, DEX_RATED_KEY, OAK_CALL_CLAIM_KEY, OAK_CALL_KEY } from '../storekeys.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const SHOW_DEX = { key: 'open-dex', label: '📕 Open the Pokédex' }
@@ -48,19 +49,19 @@ export async function weeklyCall($) {
   if (S.choosing || !isOpen('collection')) return
   const monday = mondayOf(S.nowMs)
   const week = dayKey(monday)
-  const saved = await $.store.get('oakCall')
+  const saved = await $.store.get(OAK_CALL_KEY)
   const call = saved?.week === week ? saved : { week, turns: 0, told: false }
   if (call.told) return
   const turns = (Number(call.turns) || 0) + 1
   const due = turns >= callTurn(week)
-  await $.store.set('oakCall', { week, turns, told: due })
-  if (!due || !(await claimed($, 'oakCallClaim'))) return
+  await $.store.set(OAK_CALL_KEY, { week, turns, told: due })
+  if (!due || !(await claimed($, OAK_CALL_CLAIM_KEY))) return
   await oakTells($, callNews(await savedDex($), monday))
 }
 
 // The Pokédex as saved, an empty one for none
 async function savedDex($) {
-  const stored = await $.store.get('dex')
+  const stored = await $.store.get(DEX_KEY)
   return stored && typeof stored === 'object' ? stored : {}
 }
 // The week's call as news: the kinds first caught the week before monday, the count, a hint
@@ -97,9 +98,9 @@ export async function rateDex($) {
   checked = passed
   const dex = await savedDex($)
   const reached = RATED_AT.filter((n) => caughtCountOf(dex) >= n).at(-1) ?? 0
-  if (reached <= (Number(await $.store.get('dexRated')) || 0)) return
-  await $.store.set('dexRated', reached)
-  if (!(await claimed($, 'dexRatedClaim'))) return
+  if (reached <= (Number(await $.store.get(DEX_RATED_KEY)) || 0)) return
+  await $.store.set(DEX_RATED_KEY, reached)
+  if (!(await claimed($, DEX_RATED_CLAIM_KEY))) return
   await oakTells($, ratingNews(dex, reached))
 }
 

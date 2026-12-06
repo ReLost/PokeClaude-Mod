@@ -7,6 +7,7 @@ import { S } from '../state.js'
 import { awaits, noteLegendTrail, placeOf } from './legends.js'
 import { oakTells } from './guide.js'
 import { t } from '../i18n.js'
+import { LEGEND_HINTED_KEY } from '../storekeys.js'
 
 // Professor Oak's word the day before the journey reaches a legend's place, once that day: the
 // legend named once it was seen, something legendary before
@@ -20,8 +21,8 @@ export async function hintLegendAhead($, dex) {
   if (!mon || !awaits(mon, dex) || S.legendRest > 1) return
   // Today's day of the journey, as a session loading before the day's first turn has it too
   const today = routeFor(route, S.nowMs, region).day
-  if ((await $.store.get('legendHinted')) === today) return
-  await $.store.set('legendHinted', today)
+  if ((await $.store.get(LEGEND_HINTED_KEY)) === today) return
+  await $.store.set(LEGEND_HINTED_KEY, today)
   await oakTells($, LEGEND_AHEAD + mon)
   await noteLegendTrail($, mon)
 }

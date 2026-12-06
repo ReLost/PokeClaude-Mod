@@ -28,6 +28,7 @@ import { loadRoster } from './league.js'
 import { note } from './journaling.js'
 import { callTrainerScene } from './trainerwalking.js'
 import { itemName, t } from '../i18n.js'
+import { BAG_KEY, DEBUG_KEY, DEX_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_KEY, JOHTO_LAPS_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, REGION_KEY, ROUTE_KEY, TOUR_KEY, TOUR_LAPS_KEY, TRAVEL_OPEN_KEY, TRAVEL_TOLD_KEY, TRIP_KEY } from '../storekeys.js'
 
 export async function loadRoute($) {
   await syncRoutes($)
@@ -37,7 +38,7 @@ export async function loadRoute($) {
 // Each region's place for the day, the region the journey is in, and setting off for Johto and its
 // bar atop the pane closed, as last saved by any session, a change redrawing the scene and the tabs
 export async function syncRoutes($) {
-  const [route, johtoRoute, move, johto, barClosed] = await Promise.all(['route', 'johtoRoute', 'region', 'johto', 'johtoBarClosed'].map((key) => $.store.get(key)))
+  const [route, johtoRoute, move, johto, barClosed] = await Promise.all([ROUTE_KEY, JOHTO_ROUTE_KEY, REGION_KEY, JOHTO_KEY, JOHTO_BAR_CLOSED_KEY].map((key) => $.store.get(key)))
   const next = { route: routeOf(route), johtoRoute: routeOf(johtoRoute, 'johto'), regionMove: regionMoveOf(move), johto: johtoOf(johto), johtoBarClosed: barClosed === true }
   const was = { route: S.route, johtoRoute: S.johtoJourney.route, regionMove: S.regionMove, johto: S.johto, johtoBarClosed: S.johtoBarClosed }
   if (JSON.stringify(next) === JSON.stringify(was)) return
@@ -57,13 +58,13 @@ const touredOf = (saved, region) => new Set(Array.isArray(saved) ? saved.filter(
 
 // The day's trip and the places of each region worked a day at, as last saved by any session
 export async function loadTrip($) {
-  const saved = await $.store.get('trip')
+  const saved = await $.store.get(TRIP_KEY)
   const trip = routeOf(saved, isRegion(saved?.region) ? saved.region : 'kanto')
-  const toured = touredOf(await $.store.get('tour'), 'kanto')
-  const open = (await $.store.get('travelOpen')) === true
-  const laps = lapsOf(await $.store.get('tourLaps'), toured)
-  const johtoToured = touredOf(await $.store.get('johtoTour'), 'johto')
-  const johtoLaps = lapsOf(await $.store.get('johtoLaps'), johtoToured, 'johto')
+  const toured = touredOf(await $.store.get(TOUR_KEY), 'kanto')
+  const open = (await $.store.get(TRAVEL_OPEN_KEY)) === true
+  const laps = lapsOf(await $.store.get(TOUR_LAPS_KEY), toured)
+  const johtoToured = touredOf(await $.store.get(JOHTO_TOUR_KEY), 'johto')
+  const johtoLaps = lapsOf(await $.store.get(JOHTO_LAPS_KEY), johtoToured, 'johto')
   const johto = S.johtoJourney
   const johtoCount = tourCountOf(johtoToured, 'johto')
   const moved = johtoCount !== johto.tourCount || johtoLaps.done !== johto.tourPasses || johtoLaps.places.length !== johto.lapPlaces
@@ -93,16 +94,16 @@ export async function tellFastTravel($) {
 }
 
 async function tellTravelOnce($) {
-  if ((await $.store.get('travelTold')) === true) return
+  if ((await $.store.get(TRAVEL_TOLD_KEY)) === true) return
   const toured = fastTravelOpen() ? null : await travelNeed($)
   if (!fastTravelOpen() && !toured) return
   // Open before told, so a session closing between never leaves it told and shut
   if (!fastTravelOpen()) {
     S.travelOpen = true
-    await $.store.set('travelOpen', true)
+    await $.store.set(TRAVEL_OPEN_KEY, true)
     panesChanged()
   }
-  await $.store.set('travelTold', true)
+  await $.store.set(TRAVEL_TOLD_KEY, true)
   // Open already, as a session that closed before telling left it, it's said plainly
   const every = S.tourCount >= ROUTES.length
   toast($, '✈ ' + (toured ? t('Fast Travel is open! {reason}. Once a day the map takes you to any place you have worked a day at.', { reason: toured }) : every ? t("You've worked a day at every place of Kanto! Fast Travel is open: the map takes you to any place for a day, its wild Pokémon and fishing with it.") : t('Fast Travel is open! Once a day the map takes you to any place you have worked a day at.')))
@@ -118,8 +119,8 @@ const tradeAt = (name) => runningErrands(S.errands).some((key) => ERRANDS[key].t
 // over to wherever you are.
 async function travelNeed($) {
   const today = realPlaceIndex()
-  const bag = bagOf(await $.store.get('bag'))
-  const saved = await $.store.get('dex')
+  const bag = bagOf(await $.store.get(BAG_KEY))
+  const saved = await $.store.get(DEX_KEY)
   const dex = saved && typeof saved === 'object' ? saved : {}
   const carried = S.route && S.route.day !== dayKey(S.nowMs) ? ROUTES[S.route.index]?.name : null
   const beats = storyOn() ? beatsAhead(S.story, S.storyBeats, Object.keys(S.gyms).length).filter((b) => b.spirit || b.at !== carried) : []
@@ -144,7 +145,7 @@ export async function stepRoute($, { quiet = false } = {}) {
   // waits it out, still comes there
   if (S.cozy) return legendRestDay($, dayKey(S.nowMs))
   // The region as saved, as another session may have moved the journey for good since its last sync
-  S.regionMove = regionMoveOf(await $.store.get('region'))
+  S.regionMove = regionMoveOf(await $.store.get(REGION_KEY))
   const region = journeyRegion()
   if (journeyOf(region).route?.day === dayKey(S.nowMs)) return
   const key = REGIONS[region].keys.route
@@ -161,7 +162,7 @@ export async function stepRoute($, { quiet = false } = {}) {
   const was = regionPlaces(region)[before?.index]
   if (was) await carryMissed($, was.name)
   // A day at a legend's place it didn't come on counts toward its pity, as the round was then
-  const dex = dexOf(await $.store.get('dex'))
+  const dex = dexOf(await $.store.get(DEX_KEY))
   const round = firstRound()
   if (before) await countLegendMiss($, { ...before, region }, dex, (mon) => birdHeldBack(mon, dex, round))
   // A day of the journey gone by counts down the legends' rest, and a day the next gym's leader
@@ -221,9 +222,9 @@ async function visit($, region, indexes) {
 export async function placeCommand($, typed) {
   // Off works with debug off too, so a try left on never sticks
   const off = typed === '' || typed === 'off'
-  if (!off && (await $.store.get('debug')) !== true) return null
+  if (!off && (await $.store.get(DEBUG_KEY)) !== true) return null
   if (!off && S.cozy) return cozyAside('Routes and the map')
-  if (off && S.placeTried === null && (await $.store.get('debug')) !== true) return null
+  if (off && S.placeTried === null && (await $.store.get(DEBUG_KEY)) !== true) return null
   if (off) {
     S.placeTried = null
     $.ui.invalidate('ui.render')
@@ -248,7 +249,7 @@ export async function travelCommand($, typed) {
   if (typed === 'back') {
     if (!trip) return { text: t("You're on the journey already.") }
     S.trip = { ...S.trip, back: true }
-    await $.store.set('trip', S.trip)
+    await $.store.set(TRIP_KEY, S.trip)
     tripMoved($)
     callTrainerScene('trip')
     return { text: '↩ ' + (journey ? t('Back on the journey at {place}. Another trip tomorrow.', { place: journey.icon + ' ' + journey.name }) : t('Back on the journey. Another trip tomorrow.')) }
@@ -268,7 +269,7 @@ export async function travelCommand($, typed) {
   if (!canTravelTo(region, index)) return { text: '✈ ' + notYet(region, index) }
   S.trip = { index, day: dayKey(S.nowMs), ...(region === 'kanto' ? {} : { region }) }
   S.travelPick = null
-  await $.store.set('trip', S.trip)
+  await $.store.set(TRIP_KEY, S.trip)
   tripMoved($)
   callTrainerScene('trip')
   return { text: '✈ ' + t('You fly to {place} for the day: its wild Pokémon and fishing, and the story and the errands waiting there, are yours till it ends.', { place: place.icon + ' ' + place.name }) }
@@ -288,11 +289,11 @@ export async function stayCommand($, typed) {
   await $.store.set(REGIONS[region].keys.route, route)
   keepRoute(region, route)
   S.regionMove = { name: region, day: today, from: journeyRegion() }
-  await $.store.set('region', S.regionMove)
+  await $.store.set(REGION_KEY, S.regionMove)
   // A trip under way ends, the journey there now
   if (tripIndex() !== null) {
     S.trip = { ...S.trip, back: true }
-    await $.store.set('trip', S.trip)
+    await $.store.set(TRIP_KEY, S.trip)
   }
   S.travelPick = null
   S.mapRegion = null
@@ -329,7 +330,7 @@ function tripMoved($) {
 // /pokemon map: where you are today, and each place's mons caught, of all of them
 export async function mapCommand($) {
   if (S.cozy) return cozyAside('Routes and the map')
-  const saved = await $.store.get('dex')
+  const saved = await $.store.get(DEX_KEY)
   const dex = saved && typeof saved === 'object' ? saved : {}
   const place = visitNow()
   const region = journeyRegion()

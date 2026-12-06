@@ -18,6 +18,7 @@ import { visitOf } from './spawning.js'
 import { metPick } from './spawning.js'
 import { callTrainerScene } from './trainerwalking.js'
 import { markNewKind } from './chaining.js'
+import { DEBUG_KEY, DEX_KEY, FISH_AT_KEY } from '../storekeys.js'
 
 export async function reelIn($, random = Math.random) {
   const cast = isFishing()
@@ -26,7 +27,7 @@ export async function reelIn($, random = Math.random) {
   if (!cast || random() >= rod.bite) return
   const now = await $.clock.now()
   // The gap is every session's, so more of them hook no more
-  const fishedAt = Number(await $.store.get('fishAt'))
+  const fishedAt = Number(await $.store.get(FISH_AT_KEY))
   if (fishedAt <= now) S.lastFishAt = Math.max(S.lastFishAt, fishedAt)
   if (now - S.lastFishAt < FISH_GAP_MS || !visitNow()) return
   await hookOn($, rod, now, random)
@@ -36,7 +37,7 @@ export async function reelIn($, random = Math.random) {
 // none, or neither the mon's strip nor a buddy's row has the room for it: 'hooked', 'taken',
 // 'none', or 'no room'
 async function hookOn($, rod, now, random) {
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   const here = wildWith(wildOf(visitNow()), dex)
   const water = here.filter((key) => MON_TYPES[key].includes('Water'))
   const special = rod.special && random() < rod.special[1] ? encounterOf(rod.special[0]) : null
@@ -53,7 +54,7 @@ async function hookOn($, rod, now, random) {
   S.lastFishAt = now
   S.wild = { ...newWild(pick, Math.floor(random() * 0x7fffffff)), ...visit, fished: rod.name }
   callTrainerScene('fish', { rod: rod.name })
-  await $.store.set('fishAt', now)
+  await $.store.set(FISH_AT_KEY, now)
   return 'hooked'
 }
 
@@ -66,7 +67,7 @@ const NO_BITE = {
   'no room': "Something bites, but neither the mon's strip nor a buddy's row has the room for it.",
 }
 export async function fishCommand($, wanted) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   if (S.cozy) return { text: 'Fishing is set aside in Cozy mode.' }
   const rod = wanted ? RODS.find((r) => r.name.toLowerCase() === wanted + ' rod') : rodNow()
   if (!rod) return { text: 'Fish with which rod? old, good, or super.' }

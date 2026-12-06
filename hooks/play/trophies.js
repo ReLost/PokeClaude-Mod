@@ -5,6 +5,7 @@
 import { dayKey } from '../journal.js'
 import { trophiesOf, withBattle } from '../trophies.js'
 import { CARD_PANE_ID, tabsChanged } from './panes.js'
+import { TROPHIES_KEY } from '../storekeys.js'
 
 let writes = Promise.resolve()
 export function recordBattle($, battle, won) {
@@ -15,7 +16,7 @@ export function recordBattle($, battle, won) {
 
 async function writeBattle($, battle, won) {
   const day = dayKey(await $.clock.now())
-  const saved = trophiesOf(await $.store.get('trophies'))
-  await $.store.set('trophies', withBattle(saved, battle, won, day))
+  const saved = trophiesOf(await $.store.get(TROPHIES_KEY))
+  await $.store.set(TROPHIES_KEY, withBattle(saved, battle, won, day))
   tabsChanged([CARD_PANE_ID])
 }

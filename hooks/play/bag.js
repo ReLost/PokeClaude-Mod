@@ -20,6 +20,7 @@ import { claimed } from './saving.js'
 import { logOnce } from './errors.js'
 import { itemName, t } from '../i18n.js'
 import { withArticle } from '../names.js'
+import { BAG_KEY, CUT_DAY_KEY, ITEMS_OWED_CLAIM_KEY, ITEMS_OWED_KEY } from '../storekeys.js'
 
 export { withArticle }
 
@@ -29,8 +30,8 @@ export { withArticle }
 let bagWrites = Promise.resolve()
 export function changeBag($, change) {
   const run = bagWrites.then(async () => {
-    const changed = change(bagOf(await $.store.get('bag')))
-    if (changed) await $.store.set('bag', changed)
+    const changed = change(bagOf(await $.store.get(BAG_KEY)))
+    if (changed) await $.store.set(BAG_KEY, changed)
     return changed
   })
   bagWrites = run.catch(() => null)
@@ -67,7 +68,7 @@ const isBundle = (items) => items && typeof items === 'object' && Object.entries
 const owedOf = (saved) => (Array.isArray(saved) ? saved.filter((owed) => (typeof owed?.item === 'string' || isBundle(owed?.items)) && typeof owed.from === 'string') : [])
 export async function giveOrOwe($, item, from, important = false) {
   if (!item || isOpen('bag')) return giveItem($, item, from, important)
-  await $.store.set('itemsOwed', [...owedOf(await $.store.get('itemsOwed')), { item, from }].slice(-OWED_MOST))
+  await $.store.set(ITEMS_OWED_KEY, [...owedOf(await $.store.get(ITEMS_OWED_KEY)), { item, from }].slice(-OWED_MOST))
   return false
 }
 // The Bag open, what is owed is handed over, by one session of those open
@@ -87,11 +88,11 @@ export function stepOwedItems($) {
 // and the line still holds it, read anew, so a session whose Bag opened a moment later, taking
 // the claim over, never gives one this one is giving
 async function payOwed($) {
-  if (owedOf(await $.store.get('itemsOwed')).length === 0 || !(await claimed($, 'itemsOwedClaim'))) return
+  if (owedOf(await $.store.get(ITEMS_OWED_KEY)).length === 0 || !(await claimed($, ITEMS_OWED_CLAIM_KEY))) return
   const me = await markId($)
   for (;;) {
-    const owed = owedOf(await $.store.get('itemsOwed'))
-    if (owed.length === 0 || (await $.store.get('itemsOwedClaim'))?.by !== me) return
+    const owed = owedOf(await $.store.get(ITEMS_OWED_KEY))
+    if (owed.length === 0 || (await $.store.get(ITEMS_OWED_CLAIM_KEY))?.by !== me) return
     const [first, ...rest] = owed
     await setOwed($, rest)
     let given = false
@@ -99,7 +100,7 @@ async function payOwed($) {
       given = first.items ? await bundleIn($, first.items, first.from) : await giveItem($, first.item, first.from, true)
     } finally {
       // The Bag shut again, as another mode can, or the item not given: it stays owed, the rest too
-      if (!given) await setOwed($, [first, ...owedOf(await $.store.get('itemsOwed'))].slice(0, OWED_MOST))
+      if (!given) await setOwed($, [first, ...owedOf(await $.store.get(ITEMS_OWED_KEY))].slice(0, OWED_MOST))
     }
     if (!given) return
   }
@@ -109,7 +110,7 @@ async function payOwed($) {
 // among the owed. Answers whether they went in now.
 export async function giveBundle($, items, from) {
   if (!isOpen('bag')) {
-    await $.store.set('itemsOwed', [...owedOf(await $.store.get('itemsOwed')), { items, from }].slice(-OWED_MOST))
+    await $.store.set(ITEMS_OWED_KEY, [...owedOf(await $.store.get(ITEMS_OWED_KEY)), { items, from }].slice(-OWED_MOST))
     return false
   }
   return bundleIn($, items, from)
@@ -126,7 +127,7 @@ async function bundleIn($, items, from) {
   return true
 }
 function setOwed($, owed) {
-  return owed.length > 0 ? $.store.set('itemsOwed', owed) : $.store.delete('itemsOwed')
+  return owed.length > 0 ? $.store.set(ITEMS_OWED_KEY, owed) : $.store.delete(ITEMS_OWED_KEY)
 }
 
 // Once every PICKUP_TURNS answered turns, turns being the count of them so far, the mon on
@@ -161,11 +162,11 @@ export async function cutBush($) {
   if (isDigging()) return
   if (S.cozy || !hasKey('cut') || !isOpen('bag') || isDown() || S.placeTried !== null || !place || !CUT_KINDS.includes(place.kind)) return
   const day = journeyDay() ?? dayKey(S.nowMs)
-  const claim = await $.store.get('cutDay')
+  const claim = await $.store.get(CUT_DAY_KEY)
   const me = await markId($)
-  if (claim?.day !== day) return $.store.set('cutDay', { day, by: me })
+  if (claim?.day !== day) return $.store.set(CUT_DAY_KEY, { day, by: me })
   if (claim.by !== me || claim.found) return
-  await $.store.set('cutDay', { ...claim, found: true })
+  await $.store.set(CUT_DAY_KEY, { ...claim, found: true })
   const item = placeFind(Math.random, hasKey('itemfinder')) ?? dropFor('pickup', 'common', Math.random)
   S.hopStart = S.tick
   startDig(item)
@@ -176,7 +177,7 @@ export async function cutBush($) {
 // The bag as last saved, read again only once what the panes show may have changed, so a
 // pane drawn every frame doesn't read it each time
 export async function bagNow($) {
-  if (S.bagRead?.version !== S.paneVersion) S.bagRead = { version: S.paneVersion, bag: bagOf(await $.store.get('bag')) }
+  if (S.bagRead?.version !== S.paneVersion) S.bagRead = { version: S.paneVersion, bag: bagOf(await $.store.get(BAG_KEY)) }
   return S.bagRead.bag
 }
 

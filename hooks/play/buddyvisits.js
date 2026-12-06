@@ -18,6 +18,7 @@ import { note } from './journaling.js'
 import { freshen, saveRecords } from './saving.js'
 import { smallToast } from './toasts.js'
 import { t } from '../i18n.js'
+import { BUDDY_BONDS_KEY, BUDDY_GIFT_KEY, BUDDY_NOTED_KEY, BUDDY_TAUGHT_KEY } from '../storekeys.js'
 
 // The journal's words for each visit, with the buddy first and the mon on show second, or for a
 // game of three, the two buddies first and the mon on show third
@@ -63,7 +64,7 @@ export function stepBuddyVisits($) {
 
 // Today's gift waits while the Bag is open, out of Cozy mode, and none came yet today
 async function giftDue($) {
-  S.buddyGiftDue = !S.cozy && isOpen('bag') && (await $.store.get('buddyGift')) !== dayKey(S.nowMs)
+  S.buddyGiftDue = !S.cozy && isOpen('bag') && (await $.store.get(BUDDY_GIFT_KEY)) !== dayKey(S.nowMs)
 }
 
 // A game finished grows the pair's bond by one, outside Cozy mode, each step it reaches told
@@ -75,12 +76,12 @@ const BOND_STEPS = [
 async function growBond($, name, lead) {
   // A lead evolved or released meanwhile has no bond left to grow under that name
   if (S.cozy || !S.stats[lead]) return
-  const saved = await $.store.get('buddyBonds')
+  const saved = await $.store.get(BUDDY_BONDS_KEY)
   const bonds = saved && typeof saved === 'object' ? { ...saved } : {}
   const key = pairKey(lead, name)
   const was = bonds[key] ?? 0
   bonds[key] = was + 1
-  await $.store.set('buddyBonds', bonds)
+  await $.store.set(BUDDY_BONDS_KEY, bonds)
   S.pairBonds = bonds
   for (const [at, words, lore] of BOND_STEPS.filter(([at]) => was < at && bonds[key] >= at)) {
     const text = words(nameOf(name), nameOf(lead))
@@ -92,9 +93,9 @@ async function growBond($, name, lead) {
 
 // A mon new to the box has no bonds yet: any a released one of its kind left are dropped
 export async function forgetBonds($, name) {
-  const bonds = (await $.store.get('buddyBonds')) ?? {}
+  const bonds = (await $.store.get(BUDDY_BONDS_KEY)) ?? {}
   if (!Object.keys(bonds).some((key) => key.split('+').includes(name))) return
-  await $.store.set('buddyBonds', (S.pairBonds = Object.fromEntries(Object.entries(bonds).filter(([key]) => !key.split('+').includes(name)))))
+  await $.store.set(BUDDY_BONDS_KEY, (S.pairBonds = Object.fromEntries(Object.entries(bonds).filter(([key]) => !key.split('+').includes(name)))))
 }
 
 // A buddy close enough teaches the lead a move it doesn't know, one of its own with a picture,
@@ -103,14 +104,14 @@ const TEACH_ODDS = 3
 async function maybeTeach($, name, lead) {
   if (S.cozy || lead !== S.mon || bondOf(name) < BOND_TEACH || Math.random() >= 1 / TEACH_ODDS) return
   const today = dayKey(S.nowMs)
-  if ((await $.store.get('buddyTaught')) === today) return
+  if ((await $.store.get(BUDDY_TAUGHT_KEY)) === today) return
   const moves = knownMoves(name).filter((m) => MOVE_FX[m.name] && m.effect !== 'transform' && !knowsMove(lead, m.name))
   if (moves.length === 0) return
   const move = moves[Math.floor(Math.random() * moves.length)].name
   // A lead evolved or released elsewhere meanwhile isn't written back under its old name
   await freshen($, [lead])
   if (lead !== S.mon || !S.stats[lead] || knowsMove(lead, move)) return
-  await $.store.set('buddyTaught', today)
+  await $.store.set(BUDDY_TAUGHT_KEY, today)
   const record = S.stats[lead]
   S.stats[lead] = { ...record, learned: [...(record.learned ?? []), move], taughtBy: { ...record.taughtBy, [move]: name } }
   await saveRecords($, [lead])
@@ -121,8 +122,8 @@ async function maybeTeach($, name, lead) {
 async function metVisit($, { kind, game, name, second, item, winner, lead }) {
   if (kind === 'brought') {
     // Read again, as another session's buddy may have brought today's already
-    if (S.cozy || (await $.store.get('buddyGift')) === dayKey(S.nowMs)) return
-    await $.store.set('buddyGift', dayKey(S.nowMs))
+    if (S.cozy || (await $.store.get(BUDDY_GIFT_KEY)) === dayKey(S.nowMs)) return
+    await $.store.set(BUDDY_GIFT_KEY, dayKey(S.nowMs))
     S.buddyGiftDue = false
     await giveItem($, item, t('that {a} brought {b}', { a: nameOf(name), b: nameOf(S.mon) }))
     await oakExplains($, 'buddyGift')
@@ -145,9 +146,9 @@ async function metVisit($, { kind, game, name, second, item, winner, lead }) {
   const words = NOTES[what]
   if (!words) return
   const today = dayKey(S.nowMs)
-  const saved = await $.store.get('buddyNoted')
+  const saved = await $.store.get(BUDDY_NOTED_KEY)
   const noted = saved?.day === today && Array.isArray(saved.kinds) ? saved.kinds : []
   if (noted.includes(what)) return
-  await $.store.set('buddyNoted', { day: today, kinds: [...noted, what] })
+  await $.store.set(BUDDY_NOTED_KEY, { day: today, kinds: [...noted, what] })
   await note($, 'buddy', second ? words(nameOf(name), nameOf(second), nameOf(S.mon)) : words(nameOf(name), nameOf(S.mon), winner), name)
 }

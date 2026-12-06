@@ -17,6 +17,7 @@ import { inMainStory, isWon } from '../story.js'
 import { dayKey } from '../journal.js'
 import { itemName, t } from '../i18n.js'
 import { ROAMERS, roamersAt, roamersFree, roamPlace } from '../roaming.js'
+import { LEGEND_LUCK_KEY, LEGEND_REST_KEY, LEGEND_TRAIL_KEY } from '../storekeys.js'
 
 // In the Hall of Fame, Kanto's and Johto's, as play/league.js has it, read here as the panes import
 // this and league.js imports the guide, which imports the panes
@@ -35,12 +36,12 @@ const LEGEND_REST_DAYS = 5
 export const restOf = (saved) => (Number.isInteger(saved?.left) && saved.left > 0 ? saved.left : 0)
 export const legendsFree = () => legendsAwake() && !(S.legendRest > 0)
 export async function legendRestDay($, day) {
-  const saved = await $.store.get('legendRest')
+  const saved = await $.store.get(LEGEND_REST_KEY)
   const left = restOf(saved)
   S.legendRest = left
   if (left === 0 || saved.counted === day) return
   S.legendRest = left - 1
-  await $.store.set('legendRest', { left: S.legendRest, counted: day })
+  await $.store.set(LEGEND_REST_KEY, { left: S.legendRest, counted: day })
 }
 // A legend come: one of a place starts its pity over, on the journey's day, and any, Mew too, rests
 // the others, today's day of the journey counted already, as the first turn of a day comes at the
@@ -48,7 +49,7 @@ export async function legendRestDay($, day) {
 export async function legendCame($, wild) {
   if (wild.place) await noteLegendMet($, wild.key, journeyDay() ?? dayKey(S.nowMs))
   S.legendRest = LEGEND_REST_DAYS + 1
-  await $.store.set('legendRest', { left: S.legendRest, counted: S.route ? routeFor(S.route, S.nowMs).day : dayKey(S.nowMs) })
+  await $.store.set(LEGEND_REST_KEY, { left: S.legendRest, counted: S.route ? routeFor(S.route, S.nowMs).day : dayKey(S.nowMs) })
 }
 // Whether a region's place legend comes on a trip there: once its story is won and its Hall of
 // Fame reached, so a game played out can seek them; before, it comes at the journey's place alone
@@ -71,12 +72,12 @@ const met = (dex, mon) => Boolean(dex?.[mon] && typeof dex[mon] === 'object')
 // Oak told of it the day before; Mewtwo's only once it's there, after the Hall of Fame
 export const trailOf = (saved) => (Array.isArray(saved) ? saved.filter((mon) => ALL_LEGENDARY.includes(mon)) : [])
 export async function noteLegendTrail($, mon) {
-  const trail = trailOf(await $.store.get('legendTrail'))
+  const trail = trailOf(await $.store.get(LEGEND_TRAIL_KEY))
   S.legendTrail = trail
   // A place with no legend, as most are, puts nothing on the trail
   if (!ALL_LEGENDARY.includes(mon) || !placeOf(mon) || trail.includes(mon) || (mon === 'mewtwo' && !isChampion())) return
   S.legendTrail = [...trail, mon]
-  await $.store.set('legendTrail', S.legendTrail)
+  await $.store.set(LEGEND_TRAIL_KEY, S.legendTrail)
 }
 // The journey at a legend's place puts it on the trail
 export function trailHere($) {
@@ -100,8 +101,8 @@ export const missesOf = (luck, mon) => luck[mon]?.misses ?? 0
 
 // A place legend come on a day: its pity starts over, and the day keeps it from counting as missed
 export async function noteLegendMet($, mon, day) {
-  const luck = luckOf(await $.store.get('legendLuck'))
-  await $.store.set('legendLuck', { ...luck, [mon]: { ...luck[mon], misses: 0, met: day } })
+  const luck = luckOf(await $.store.get(LEGEND_LUCK_KEY))
+  await $.store.set(LEGEND_LUCK_KEY, { ...luck, [mon]: { ...luck[mon], misses: 0, met: day } })
 }
 
 // The journey moving on from a day at a legend's place it didn't come on adds to its pity, once
@@ -111,10 +112,10 @@ export async function noteLegendMet($, mon, day) {
 export async function countLegendMiss($, route, dex, heldBack) {
   const mon = regionPlaces(route?.region ?? 'kanto')[route?.index]?.legend
   if (!mon || !awaits(mon, dex) || heldBack(mon) || S.legendRest > 0 || (legendsOnTrips(tripRegion()) && S.trip?.day === route.day)) return
-  const luck = luckOf(await $.store.get('legendLuck'))
+  const luck = luckOf(await $.store.get(LEGEND_LUCK_KEY))
   const entry = luck[mon] ?? { misses: 0, met: null, counted: null }
   if (entry.counted === route.day || entry.met === route.day) return
-  await $.store.set('legendLuck', { ...luck, [mon]: { ...entry, misses: entry.misses + 1, counted: route.day } })
+  await $.store.set(LEGEND_LUCK_KEY, { ...luck, [mon]: { ...entry, misses: entry.misses + 1, counted: route.day } })
 }
 
 // The Legend Radar's mark of a region's place on the map: unseen, seen, or caught, or null where

@@ -14,6 +14,7 @@ import { claimed } from './saving.js'
 import { turnsToward } from './turnsteps.js'
 import { smallToast } from './toasts.js'
 import { t } from '../i18n.js'
+import { LOST_LETTER_CLAIM_KEY, LOST_LETTER_KEY } from '../storekeys.js'
 
 // What a lost letter may say, and who wrote it
 export const LOST_LETTERS = [
@@ -37,11 +38,11 @@ export async function lostLetter($) {
   if (S.cozy || S.choosing || !isOpen('journal')) return
   const today = dayKey(S.nowMs)
   const month = today.slice(0, 7)
-  const saved = await $.store.get('lostLetter')
+  const saved = await $.store.get(LOST_LETTER_KEY)
   // Lost a couple of days ago and not found yet: the mon on show finds it
   if (saved?.lostAt && !saved.found && Date.parse(today) - Date.parse(saved.lostAt) >= FOUND_AFTER_DAYS * DAY_MS) {
-    if (!(await claimed($, 'lostLetterClaim'))) return
-    await $.store.set('lostLetter', { ...saved, found: today })
+    if (!(await claimed($, LOST_LETTER_CLAIM_KEY))) return
+    await $.store.set(LOST_LETTER_KEY, { ...saved, found: today })
     smallToast($, '📮 ' + t("{mon} found the postman's lost letter! The Journal has what it says.", { mon: nameOf(S.mon) }))
     await note($, 'letter', t("{mon} found the postman's lost letter. It reads: “{text}”", { mon: nameOf(S.mon), text: t(letterOfMonth(saved.month)) }), S.mon)
     return
@@ -50,10 +51,10 @@ export async function lostLetter($) {
   if (saved?.lostAt && !saved.found && saved.lostAt <= today) return
   const letter = saved?.month === month ? saved : { month, turns: 0 }
   if (letter.lostAt) return
-  const { turns, due, record } = await turnsToward($, 'lostLetter', letter, 'month', month, lostTurn(month))
-  if (!due || !(await claimed($, 'lostLetterClaim'))) return
+  const { turns, due, record } = await turnsToward($, LOST_LETTER_KEY, letter, 'month', month, lostTurn(month))
+  if (!due || !(await claimed($, LOST_LETTER_CLAIM_KEY))) return
   const place = ROUTES[hashOf(month) % ROUTES.length].name
-  await $.store.set('lostLetter', { ...record, turns, lostAt: today, place })
+  await $.store.set(LOST_LETTER_KEY, { ...record, turns, lostAt: today, place })
   smallToast($, '📮 ' + t('The postman dropped a letter somewhere around {place}. Keep an eye out!', { place: placeWords(place) }))
   await note($, 'letter', t('The postman dropped a letter somewhere around {place}', { place: placeWords(place) }))
 }

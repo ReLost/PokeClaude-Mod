@@ -20,6 +20,7 @@ import { freshen, holdRecords, releaseRecords } from './saving.js'
 import { t } from '../i18n.js'
 import { bySurface } from '../surface.js'
 import { isRed, isRival, welcomeSecret } from '../secretnames.js'
+import { CARD_THEME_KEY, FAVORITE_KEY, TRAINER_KEY } from '../storekeys.js'
 
 export async function backupCommand($) {
   const { dir, slot } = await backUp($)
@@ -108,14 +109,14 @@ export async function restoreCommand($, typed) {
 // /pokemon favorite <mon> picks the mon the Trainer Card shows, from the box
 export async function favoriteCommand($, wanted) {
   if (!wanted) {
-    const saved = await $.store.get('favorite')
+    const saved = await $.store.get(FAVORITE_KEY)
     const now = typeof saved === 'string' && inBox(saved) && !isGone(saved) ? t('{name} is your Card partner.', { name: nameOf(saved) }) : t('No Card partner picked, so your Trainer Card shows your highest level mon.')
     return { text: now + t(' /pokemon favorite <mon> picks one.') }
   }
   if (!MONS.includes(wanted)) return { text: t('Unknown mon "{mon}". /pokemon box lists yours.', { mon: wanted }) }
   await freshen($, [wanted])
   if (!inBox(wanted) || isGone(wanted)) return { text: t("{name} isn't in your box.", { name: displayName(wanted) }) }
-  await $.store.set('favorite', wanted)
+  await $.store.set(FAVORITE_KEY, wanted)
   return { text: t(bySurface('{name} is your Card partner now.', '{name} is your Card partner now. /pokemon card shows it on your Trainer Card.'), { name: nameOf(wanted) }) }
 }
 
@@ -129,7 +130,7 @@ export async function saveTrainerName($, typed) {
   const name = trainerNameOf(typed)
   if (name) {
     S.trainerName = name
-    await $.store.set('trainer', name)
+    await $.store.set(TRAINER_KEY, name)
   }
   return name
 }
@@ -184,7 +185,7 @@ export function greeting(name, inWelcome = false) {
 export async function nameReply($, typed) {
   const name = await saveTrainerName($, typed)
   if (name) return { text: greeting(name, S.choosing) + ' ' + t('Your Trainer Card and your friend codes carry your name.') }
-  const saved = await $.store.get('trainer')
+  const saved = await $.store.get(TRAINER_KEY)
   if (typeof saved === 'string' && saved) return { text: t('You are {name}. /pokemon name <name> changes it.', { name: saved }) }
   return { text: t('Give your name, like /pokemon name Ash, up to {most} characters.', { most: TRAINER_MAX }) }
 }
@@ -261,8 +262,8 @@ function revealOnHost($, path, windows) {
 // The card's frame color by theme, or default for the card's own red, saved for every card; false
 // for a theme there's none of
 async function saveCardTheme($, color) {
-  if (color === 'default') await $.store.delete('cardTheme')
-  else if (themesOpen(S.trainerLevel ?? 1).includes(color)) await $.store.set('cardTheme', color)
+  if (color === 'default') await $.store.delete(CARD_THEME_KEY)
+  else if (themesOpen(S.trainerLevel ?? 1).includes(color)) await $.store.set(CARD_THEME_KEY, color)
   else return false
   return true
 }
@@ -289,7 +290,7 @@ export async function cardCommand($, trainer) {
     trainer = ''
   }
   const named = trainer ? trainerNameOf(trainer) : ''
-  if (named) await $.store.set('trainer', named)
+  if (named) await $.store.set(TRAINER_KEY, named)
   const path = await saveCard($)
   if (!path) return noHome()
   const saved = t('Saved your Trainer Card to {path}. Ask Claude to publish it as an Artifact to share it.', { path })

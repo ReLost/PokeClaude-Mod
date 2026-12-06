@@ -28,11 +28,12 @@ import { SECRET_STARTER } from '../starters.js'
 import { oakExplains } from './lore.js'
 import { petLineFor } from '../petlines.js'
 import { fleeWild } from './battling.js'
+import { BUDDIES_KEY, BUDDY_KEY, DEBUG_KEY, PARTY_PICKS_KEY, PETS_KEY } from '../storekeys.js'
 
 // /pokemon play [kind or game], debug: a buddy comes over now, to play its own game or the one
 // named, or for the visit named, or two come for a game of three named
 export async function playCommand($, wanted = '') {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   if (wanted && !VISIT_KINDS.includes(wanted) && !PLAY_GAMES.includes(wanted)) return { text: 'Play what? ' + [...VISIT_KINDS, ...PLAY_GAMES].join(', ') + '.' }
   const b = PLAY_GAMES.includes(wanted) ? visitNow('play', wanted) : visitNow(wanted || 'play')
   if (!b) return { text: "No buddy can come over now: one needs to be out, awake, idle, and with room in the mon's strip, with no foe or friend over; play, spar, and gift need the mon free too, and Cozy mode leaves spar and gift out. Tag, circle, and triangle need two buddies free and room in the strip for both." }
@@ -85,7 +86,7 @@ async function joinAsBuddy($, name) {
   const party = partyList()
   const full = S.partyPicks ? !party.includes(name) && party.length >= CREW_SIZE : S.buddies.length >= CREW_SIZE
   if (full) return false
-  if (S.partyPicks && !S.partyPicks.includes(name)) await $.store.set('partyPicks', (S.partyPicks = [...S.partyPicks, name]))
+  if (S.partyPicks && !S.partyPicks.includes(name)) await $.store.set(PARTY_PICKS_KEY, (S.partyPicks = [...S.partyPicks, name]))
   await addBuddy($, name)
   return true
 }
@@ -113,13 +114,13 @@ export async function walksOut($, name) {
 // The buddies picked, as saved for every session. A save from before there could be
 // more than one names its one buddy as buddy, and moves over to the list here.
 async function savedBuddies($) {
-  const saved = await $.store.get('buddies')
+  const saved = await $.store.get(BUDDIES_KEY)
   // Each once, as two picks at once could each have saved it
   if (Array.isArray(saved)) return [...new Set(saved.filter((name) => MONS.includes(name)))]
-  const one = await $.store.get('buddy')
+  const one = await $.store.get(BUDDY_KEY)
   if (!MONS.includes(one)) return []
-  await $.store.set('buddies', [one])
-  await $.store.delete('buddy')
+  await $.store.set(BUDDIES_KEY, [one])
+  await $.store.delete(BUDDY_KEY)
   return [one]
 }
 
@@ -135,7 +136,7 @@ async function addBuddy($, name) {
   // Picked again meanwhile, by a second press, it's out once
   if (S.buddies.some((b) => b.name === name)) return
   S.buddies = [...S.buddies, newBuddy(name)]
-  await $.store.set('buddies', S.buddies.map((b) => b.name))
+  await $.store.set(BUDDIES_KEY, S.buddies.map((b) => b.name))
   tip($, 'buddy', t(bySurface('A buddy walks in a row of its own, earns a tenth of the XP your mon does, and now and then comes over to play.', 'A buddy walks in a row of its own in the Pokémon pane, which /pokemon pane opens, earns a tenth of the XP your mon does, and now and then comes over to play.'))).catch((err) => logOnce($, err))
   $.ui.invalidate('ui.render')
 }
@@ -150,7 +151,7 @@ export async function removeBuddies($, names, { teleport = false } = {}) {
   if (teleport) for (const b of S.buddies) if (names.includes(b.name) && b.shown && teleports(b.name)) S.buddiesLeaving.push({ b, index: S.buddies.indexOf(b), at: S.tick })
   S.buddies = S.buddies.filter((b) => !names.includes(b.name))
   wildLeavesWithBuddy($)
-  await $.store.set('buddies', S.buddies.map((b) => b.name))
+  await $.store.set(BUDDIES_KEY, S.buddies.map((b) => b.name))
   $.ui.invalidate('ui.render')
 }
 
@@ -224,7 +225,7 @@ export async function buddyCare($, b, verb, upTo = null) {
   else S.owed.push(fedOwed(name, berryWorth(berry), upTo, berry?.name ?? null))
   // A pet counts now; a feed once its berry is eaten, as play/growth.js pays it
   if (petting) {
-    await $.store.set('pets', (Number(await $.store.get('pets')) || 0) + 1)
+    await $.store.set(PETS_KEY, (Number(await $.store.get(PETS_KEY)) || 0) + 1)
     await markDay($, 'pet')
     questEvent($, 'pet', name)
     errandEvent($, 'care')

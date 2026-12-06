@@ -31,6 +31,7 @@ import { itemName, t, typeName } from './i18n.js'
 import { rankOf, researchedKeys, researchFrom, researchOn, researchXp } from './research.js'
 import { modeOf } from './modes.js'
 import { LETTERS, lettersCaught, reportOf } from './unown.js'
+import { ARCHIVE_KEY, BONDS_KEY, BUGS_FIXED_KEY, CALLS_KEY, CARD_SEEN_KEY, CARD_TAPPED_KEY, CARD_THEME_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, FEEDS_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRAVEYARD_KEY, GYMS_KEY, HATCHED_KEY, JOHTO_GYMS_KEY, JOHTO_KEY, JOHTO_LEAGUE_KEY, JOHTO_TOUR_KEY, JOURNEY_START_KEY, KEEPSAKES_KEY, LAST_YEAR_KEY, LEAGUE_KEY, MODE_KEY, MONTH_KEY, PETS_KEY, REDEEMED_KEY, RED_KEY, REMATCHES_KEY, RESEARCH_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, TOOL_TOTALS_KEY, TOUR_KEY, TOWER_KEY, TRADES_IN_KEY, TRADES_OUT_KEY, TRAINER_KEY, TRAINER_LEVEL_KEY, TRAINER_LOOK_KEY, TROPHIES_KEY, TURNS_TOTAL_KEY, UNOWN_KEY, WILD_CAUGHT_KEY, YEAR_KEY } from './storekeys.js'
 
 // The Trainer Card, /pokemon card's page: the save as a whole, laid out like the card in
 // the gen 1 games, with the favorite mon and how close it is, the records, the eight gym
@@ -146,10 +147,10 @@ export const ACHIEVEMENTS = [
 ]
 
 // The store keys the records, badges, medals, and achievements are counted from
-export const RECORD_KEYS = ['dex', 'stats', 'pets', 'feeds', 'calls', 'graveyard', 'hatched', 'bugsFixed', 'toolTotals', 'rematches', 'tower', 'league', 'tour', 'johtoTour', 'story', 'giftCode', 'giftOpened', 'redeemed', 'tradesOut', 'tradesIn', 'bonds']
+export const RECORD_KEYS = [DEX_KEY, STATS_KEY, PETS_KEY, FEEDS_KEY, CALLS_KEY, GRAVEYARD_KEY, HATCHED_KEY, BUGS_FIXED_KEY, TOOL_TOTALS_KEY, REMATCHES_KEY, TOWER_KEY, LEAGUE_KEY, TOUR_KEY, JOHTO_TOUR_KEY, STORY_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, REDEEMED_KEY, TRADES_OUT_KEY, TRADES_IN_KEY, BONDS_KEY]
 // What only the card's Bonds and Work rhythm read, kept off RECORD_KEYS: announceUnlocks reads
 // those every answered turn, and no ribbon, achievement or medal turns on any of these
-export const SECTION_KEYS = ['trophies', 'keepsakes', 'archive', 'month', 'year', 'lastYear', 'day', 'journeyStart', 'mode']
+export const SECTION_KEYS = [TROPHIES_KEY, KEEPSAKES_KEY, ARCHIVE_KEY, MONTH_KEY, YEAR_KEY, LAST_YEAR_KEY, DAY_KEY, JOURNEY_START_KEY, MODE_KEY]
 // The tallies the Work rhythm reads, which move with every batch of work: the card is drawn from
 // them but not drawn again for them, as the day's alone changes every few seconds of work and the
 // whole card would go to the desktop each time. The tabs draw again as the hour turns anyway.
@@ -225,12 +226,12 @@ function madeStats(save) {
 const storyWon = (story, kind) => STORY_BEATS.filter((beat) => beat.kind === kind && isWon(story, beat.key)).length
 
 // The store keys the trainer XP is counted from
-export const TRAINER_KEYS = ['dex', 'stats', 'pets', 'feeds', 'hatched', 'turnsTotal', 'gyms', 'johtoGyms', 'league', 'johtoLeague', 'story', 'wildCaught', 'trainerLevel', 'research', 'mode', 'unown']
+export const TRAINER_KEYS = [DEX_KEY, STATS_KEY, PETS_KEY, FEEDS_KEY, HATCHED_KEY, TURNS_TOTAL_KEY, GYMS_KEY, JOHTO_GYMS_KEY, LEAGUE_KEY, JOHTO_LEAGUE_KEY, STORY_KEY, WILD_CAUGHT_KEY, TRAINER_LEVEL_KEY, RESEARCH_KEY, MODE_KEY, UNOWN_KEY]
 
 // The store keys the Card tab shows, its records, its Trainer level, and its look
-export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...SECTION_KEYS, ...TRAINER_KEYS, 'trainer', 'trainerLook', 'trainerLevel', 'favorite', 'cardTheme', 'streak', 'cardSeen', 'cardTapped', 'research', 'johto', 'johtoGyms', 'johtoLeague', 'red'])]
+export const CARD_KEYS = [...new Set([...RECORD_KEYS, ...SECTION_KEYS, ...TRAINER_KEYS, TRAINER_KEY, TRAINER_LOOK_KEY, TRAINER_LEVEL_KEY, FAVORITE_KEY, CARD_THEME_KEY, STREAK_KEY, CARD_SEEN_KEY, CARD_TAPPED_KEY, RESEARCH_KEY, JOHTO_KEY, JOHTO_GYMS_KEY, JOHTO_LEAGUE_KEY, RED_KEY])]
 // Written as work goes, the Card drawn again with them once a minute, by play/panes.js, not with each
-const TALLY_KEYS = ['day', 'month', 'year', 'lastYear', 'archive', 'turnsTotal', 'toolTotals']
+const TALLY_KEYS = [DAY_KEY, MONTH_KEY, YEAR_KEY, LAST_YEAR_KEY, ARCHIVE_KEY, TURNS_TOTAL_KEY, TOOL_TOTALS_KEY]
 export const CARD_WATCH_KEYS = CARD_KEYS.filter((key) => !TALLY_KEYS.includes(key))
 
 // An answered turn 1, a catch 5, a level a mon grew 2, an evolved mon or an Egg hatched 10,

@@ -21,6 +21,7 @@ import { askedIn, berryFor, choicesAround, dropNews, overdue, shelveWeek, unreve
 import { claimed, claimedAsRead } from './saving.js'
 import { turnsToward } from './turnsteps.js'
 import { plainLetters, t, typeName } from '../i18n.js'
+import { DEBUG_KEY, TYPE_QUIZ_CLAIM_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY } from '../storekeys.js'
 
 export const TYPE_QUIZ = 'typequiz:'
 export const TYPE_QUIZ_ANSWER = 'typequiz-answer:'
@@ -47,7 +48,7 @@ export const typeShelfOf = (saved) =>
   Array.isArray(saved) ? saved.filter((q) => q && typeof q.week === 'string' && ALL_TYPES.includes(q.type) && ALL_TYPES.includes(q.answer)).map((q) => ({ week: q.week, type: q.type, answer: q.answer, right: q.right === true })) : []
 async function shelve($, quiz, right) {
   if (quiz.tried || typeof quiz.week !== 'string' || !ALL_TYPES.includes(quiz.type) || !ALL_TYPES.includes(quiz.answer)) return
-  await shelveWeek($, 'typeQuizShelf', { week: quiz.week, type: quiz.type, answer: quiz.answer, right }, typeShelfOf)
+  await shelveWeek($, TYPE_QUIZ_SHELF_KEY, { week: quiz.week, type: quiz.type, answer: quiz.answer, right }, typeShelfOf)
 }
 // The type chart as it stands, gen 1's or Gold and Silver's, and a question asked under the other,
 // whose answer and choices it no longer holds to; one saved before the chart was kept isn't told
@@ -57,7 +58,7 @@ const staleChart = (saved) => typeof saved?.chart === 'string' && saved.chart !=
 // one's row dropped
 async function askAnew($, saved) {
   const { type, answer, choices } = typeQuizOf(saved.week)
-  await $.store.set('typeQuiz', { ...saved, type, answer, choices, chart: chartNow() })
+  await $.store.set(TYPE_QUIZ_KEY, { ...saved, type, answer, choices, chart: chartNow() })
   await dropNews($, TYPE_QUIZ)
   await oakTells($, TYPE_QUIZ + type + ':' + choices.join(','))
 }
@@ -68,25 +69,25 @@ const askedOf = (saved) => saved?.asked && ALL_TYPES.includes(saved.type) && Arr
 export async function weeklyTypeQuiz($) {
   if (S.choosing || S.cozy || !isOpen('lab')) return
   const today = dayKey(S.nowMs)
-  const saved = await $.store.get('typeQuiz')
+  const saved = await $.store.get(TYPE_QUIZ_KEY)
   // A pick not made by the next day, or by the week's end, is told
-  if (askedOf(saved) && overdue(saved, today) && !saved.answered && !saved.revealed && (await claimedAsRead($, 'typeQuizClaim', 'typeQuiz', saved))) await revealMissed($, saved)
+  if (askedOf(saved) && overdue(saved, today) && !saved.answered && !saved.revealed && (await claimedAsRead($, TYPE_QUIZ_CLAIM_KEY, TYPE_QUIZ_KEY, saved))) await revealMissed($, saved)
   const week = weekOf(today)
   const quiz = saved && saved.week === week ? saved : { week }
   // This week's, asked before Gold and Silver's rules came or went, asked anew
-  if (askedOf(quiz) && !quiz.answered && !quiz.revealed && staleChart(quiz) && (await claimedAsRead($, 'typeQuizClaim', 'typeQuiz', saved))) return askAnew($, quiz)
+  if (askedOf(quiz) && !quiz.answered && !quiz.revealed && staleChart(quiz) && (await claimedAsRead($, TYPE_QUIZ_CLAIM_KEY, TYPE_QUIZ_KEY, saved))) return askAnew($, quiz)
   // Last week's, asked late and not a day old yet, waits to be told before this week's count begins
   if (quiz.asked || (askedOf(saved) && unrevealedBefore(saved, week)) || (new Date(S.nowMs).getDay() + 6) % 7 < MIDWEEK) return
-  const { turns, due, record } = await turnsToward($, 'typeQuiz', quiz, 'week', week, typeQuizTurn(week))
-  if (!due || !(await claimed($, 'typeQuizClaim')) || (await askedIn($, 'typeQuiz', week))) return
+  const { turns, due, record } = await turnsToward($, TYPE_QUIZ_KEY, quiz, 'week', week, typeQuizTurn(week))
+  if (!due || !(await claimed($, TYPE_QUIZ_CLAIM_KEY)) || (await askedIn($, TYPE_QUIZ_KEY, week))) return
   const { type, answer, choices } = typeQuizOf(week)
-  await $.store.set('typeQuiz', { ...record, turns, type, answer, choices, chart: chartNow(), asked: today, askedAt: S.nowMs })
+  await $.store.set(TYPE_QUIZ_KEY, { ...record, turns, type, answer, choices, chart: chartNow(), asked: today, askedAt: S.nowMs })
   await oakTells($, TYPE_QUIZ + type + ':' + choices.join(','))
 }
 
 // A question not answered, told: on the shelf, its news dropped, and the answer in his row
 async function revealMissed($, saved) {
-  await $.store.set('typeQuiz', { ...saved, revealed: true })
+  await $.store.set(TYPE_QUIZ_KEY, { ...saved, revealed: true })
   await shelve($, saved, false)
   await dropNews($, TYPE_QUIZ)
   await oakTells($, TYPE_QUIZ_ANSWER + saved.type + ':' + saved.answer + ':missed')
@@ -94,12 +95,12 @@ async function revealMissed($, saved) {
 
 // /pokemon typequiz, debug: Oak asks now, a question picked afresh, answered as this week's
 export async function typeQuizCommand($) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   if (S.cozy) return { text: "Professor Oak's quiz is set aside in Cozy mode." }
   const week = weekOf(dayKey(S.nowMs))
   const { type, answer, choices } = typeQuizOf(week + '#' + S.tick)
   await dropNews($, TYPE_QUIZ)
-  await $.store.set('typeQuiz', { week, turns: typeQuizTurn(week), type, answer, choices, chart: chartNow(), asked: dayKey(S.nowMs), tried: true })
+  await $.store.set(TYPE_QUIZ_KEY, { week, turns: typeQuizTurn(week), type, answer, choices, chart: chartNow(), asked: dayKey(S.nowMs), tried: true })
   await oakTells($, TYPE_QUIZ + type + ':' + choices.join(','))
   return { text: 'Professor Oak asks his type quiz now, in his row.' }
 }
@@ -121,17 +122,17 @@ export function answerTypeQuiz($, pick) {
 }
 async function answerNow($, pick) {
   if (S.cozy) return cozyAside("Professor Oak's quiz", 'is')
-  const saved = await $.store.get('typeQuiz')
+  const saved = await $.store.get(TYPE_QUIZ_KEY)
   if (!askedOf(saved) || saved.answered || saved.revealed) return { text: t('Professor Oak has no type quiz waiting for you now.') }
   const named = saved.choices.find((type) => namedAs(type, pick))
   if (!named) return { text: t('Pick one of the types Professor Oak gave: {types}.', { types: saved.choices.map((type) => typeName(type)).join(', ') }) }
-  if (!(await claimedAsRead($, 'typeQuizClaim', 'typeQuiz', saved))) return { text: t('Professor Oak has no type quiz waiting for you now.') }
+  if (!(await claimedAsRead($, TYPE_QUIZ_CLAIM_KEY, TYPE_QUIZ_KEY, saved))) return { text: t('Professor Oak has no type quiz waiting for you now.') }
   if (staleChart(saved)) {
     await askAnew($, saved)
     return { text: t("Johto's type chart changed the answer, so Professor Oak asks his type quiz anew in his row.") }
   }
   const right = named === saved.answer
-  await $.store.set('typeQuiz', { ...saved, answered: right ? 'right' : 'wrong' })
+  await $.store.set(TYPE_QUIZ_KEY, { ...saved, answered: right ? 'right' : 'wrong' })
   await shelve($, saved, right)
   await dropNews($, TYPE_QUIZ)
   await oakTells($, TYPE_QUIZ_ANSWER + saved.type + ':' + saved.answer + ':' + (right ? 'right' : 'wrong'))

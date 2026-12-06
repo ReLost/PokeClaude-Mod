@@ -1,14 +1,14 @@
 // What the mod does for you, each turned on and off by /pokemon auto<name> and kept in the
 // store under autoKey(name). One never set follows the mode: off in Trainer and Free mode, and
-// on in Cozy mode, which keeps its own choices under COZY_AUTOS, so one made in another mode
+// on in Cozy mode, which keeps its own choices under COZY_AUTOS_KEY, so one made in another mode
 // never reaches it, nor one made in it the others. Auto evolve is one of Cozy mode's too.
 
 import { FEED_FOOD, NEEDY_BELOW, PET_HAPPINESS } from './meters.js'
 import { S } from './state.js'
+import { COZY_AUTOS_KEY } from './storekeys.js'
 
 export const AUTOS = ['catch', 'hatch', 'open', 'feed', 'pet']
 export const autoKey = (name) => 'auto' + name[0].toUpperCase() + name.slice(1)
-export const COZY_AUTOS = 'cozyAutos'
 export const isAuto = (name) => (S.cozy ? (S.cozyAutos[name] ?? true) : (S.autos[name] ?? false))
 // Whether a mon evolves on its own at its level: on in Cozy mode unless turned off there, and
 // in the others as saved under autoEvolve, off unless turned on
@@ -21,8 +21,8 @@ export const cozyAutosOf = (saved) =>
 // session saved there, and in the others under its own key
 export async function saveAuto($, name, on) {
   if (S.cozy) {
-    S.cozyAutos = { ...cozyAutosOf(await $.store.get(COZY_AUTOS)), [name]: on }
-    await $.store.set(COZY_AUTOS, S.cozyAutos)
+    S.cozyAutos = { ...cozyAutosOf(await $.store.get(COZY_AUTOS_KEY)), [name]: on }
+    await $.store.set(COZY_AUTOS_KEY, S.cozyAutos)
   } else if (name === 'evolve') {
     S.autoEvolve = on
     await $.store.set(autoKey(name), on)

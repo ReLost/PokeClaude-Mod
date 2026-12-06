@@ -13,6 +13,7 @@ import { note } from './journaling.js'
 import { smallToast } from './toasts.js'
 import { GARDEN_PANE_ID, panesChanged, tabsChanged } from './panes.js'
 import { itemName, t } from '../i18n.js'
+import { BAG_KEY, GARDEN_CLAIM_KEY, GARDEN_KEY } from '../storekeys.js'
 
 // Tended every half minute: a session's work waters it meanwhile, counted here, and its end
 // tends it once more, so less often writes the whole store less often for the same garden
@@ -43,17 +44,17 @@ async function tendNow($) {
   const seen = S.garden
   const drops = S.gardenWater
   S.gardenWater = 0
-  let saved = gardenOf(await $.store.get('garden'))
+  let saved = gardenOf(await $.store.get(GARDEN_KEY))
   let watered = drops > 0 ? withWater(saved, drops) : saved
   // Ripe plots are picked by one of the open sessions: another picking them now, this one's
   // water waits for its next tending, the garden left as that session writes it; held, it's read
   // again, so a plot another session picked meanwhile isn't picked twice
   if (S.autoGarden && watered.plots.some(isRipe)) {
-    if (!(await claimed($, 'gardenClaim'))) {
+    if (!(await claimed($, GARDEN_CLAIM_KEY))) {
       S.gardenWater += drops
       return
     }
-    saved = gardenOf(await $.store.get('garden'))
+    saved = gardenOf(await $.store.get(GARDEN_KEY))
     watered = drops > 0 ? withWater(saved, drops) : saved
   }
   let garden = watered
@@ -68,10 +69,10 @@ async function tendNow($) {
     if (seen && looks(garden) !== looks(seen)) panesChanged()
     return
   }
-  const now = withWater(gardenOf(await $.store.get('garden')), drops)
+  const now = withWater(gardenOf(await $.store.get(GARDEN_KEY)), drops)
   garden = { plots: now.plots.map((p, i) => (tended(i) ? garden.plots[i] : p)) }
   S.garden = garden
-  await $.store.set('garden', garden)
+  await $.store.set(GARDEN_KEY, garden)
   // A plot grown to look different draws every tab, the Today strip and the Bag among them;
   // water alone draws the Garden tab, its drops counted as they come
   if (looks(garden) !== looks(seen ?? saved)) panesChanged()
@@ -91,11 +92,11 @@ async function harvest($, garden, i) {
 
 // The Garden tab's presses: plant a berry in the first empty plot, or pick every ripe one
 export async function plantBerry($, berry) {
-  const garden = gardenOf(await $.store.get('garden'))
+  const garden = gardenOf(await $.store.get(GARDEN_KEY))
   const empty = garden.plots.findIndex((p) => p.berry === null)
   if (!GARDEN_BERRIES[berry] || empty === -1) return { text: t('Every plot is planted.') }
   S.garden = { plots: garden.plots.map((p, i) => (i === empty ? { berry, water: 0 } : p)) }
-  await $.store.set('garden', S.garden)
+  await $.store.set(GARDEN_KEY, S.garden)
   panesChanged()
   return { text: t('You plant {berry} seeds. Each tool call that works waters them.', { berry: GARDEN_BERRIES[berry].item }) }
 }
@@ -109,20 +110,20 @@ export function harvestGarden($) {
   return run
 }
 async function pickRipe($) {
-  if (!gardenOf(await $.store.get('garden')).plots.some(isRipe)) return { text: t('Nothing is ripe yet.') }
-  if (!(await claimed($, 'gardenClaim'))) return { text: t('Another session is picking your berries now.') }
-  let garden = gardenOf(await $.store.get('garden'))
+  if (!gardenOf(await $.store.get(GARDEN_KEY)).plots.some(isRipe)) return { text: t('Nothing is ripe yet.') }
+  if (!(await claimed($, GARDEN_CLAIM_KEY))) return { text: t('Another session is picking your berries now.') }
+  let garden = gardenOf(await $.store.get(GARDEN_KEY))
   if (!garden.plots.some(isRipe)) return { text: t('Nothing is ripe yet.') }
   for (const i of garden.plots.keys()) if (isRipe(garden.plots[i])) garden = await harvest($, garden, i)
   S.garden = garden
-  await $.store.set('garden', garden)
+  await $.store.set(GARDEN_KEY, garden)
   panesChanged()
   return { text: t('Your berries are in the bag. The next feeds use them.') }
 }
 
 // A berry from the garden for a feed, taken from the bag, the rarest first, or null with none
 export async function takeGardenBerry($) {
-  const berry = gardenBerryIn(bagOf(await $.store.get('bag')))
+  const berry = gardenBerryIn(bagOf(await $.store.get(BAG_KEY)))
   if (!berry || !(await takeItem($, berry.item))) return null
   return berry
 }

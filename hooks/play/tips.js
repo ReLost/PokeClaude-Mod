@@ -4,6 +4,7 @@
 import { S } from '../state.js'
 import { focusOn } from '../focus.js'
 import { toast } from './toasts.js'
+import { TIPS_SEEN_KEY } from '../storekeys.js'
 
 // The tips the guide added, said only in a save the guide started, as is any tip in Cozy mode
 const GUIDE_TIPS = ['catch', 'level', 'evolve', 'errand', 'buddy']
@@ -34,9 +35,9 @@ export const withSeen = (saved) => [...new Set([...(Array.isArray(saved) ? saved
 // A tip, or a tab's first look, marked as had, as every session reads it; false when another
 // session had it since this one started
 export async function markSeen($, id) {
-  S.tipsSeen = withSeen(await $.store.get('tipsSeen'))
+  S.tipsSeen = withSeen(await $.store.get(TIPS_SEEN_KEY))
   if (S.tipsSeen.includes(id)) return false
   S.tipsSeen = [...S.tipsSeen, id]
-  await $.store.set('tipsSeen', S.tipsSeen)
+  await $.store.set(TIPS_SEEN_KEY, S.tipsSeen)
   return true
 }

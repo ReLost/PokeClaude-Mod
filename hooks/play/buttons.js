@@ -26,7 +26,7 @@ import { gardenBerryIn, gardenOn, harvestGarden, plantBerry } from './garden.js'
 import { copySent } from './trading.js'
 import { chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, nextWelcomeStep, pickWelcomeMon, prevWelcomeStep, pressBirthday, tapForSecret, turnWelcomePage } from './onboarding.js'
 import {
-  BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, ELM_PANE_ID, openElmPane, FRIENDS_PANE_ID, openFriendsPane, LAB_PANE_ID, openLabPane, ROOM_PANE_ID, openRoomPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID, tabsChanged,
+  BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, ELM_PANE_ID, openElmPane, FRIENDS_PANE_ID, openFriendsPane, LAB_PANE_ID, openLabPane, ROOM_PANE_ID, openRoomPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID, tabsChanged, PANE_ID,
 } from './panes.js'
 import { debugTap, nicknameMon, pokemonCommand } from './pokemon.js'
 import { cozyAside } from '../modes.js'
@@ -46,6 +46,7 @@ import { callBack, pickCommand, sendOff } from './errands.js'
 import { introSeen, oakAllDone, oakDone, todayOpenOf, todayUnfolded } from './guide.js'
 import { DEX_ORDERS, DEX_REGIONS, DEX_SHOWS } from '../pokedex.js'
 import { flushToasts, replyToast } from './toasts.js'
+import { ask, drop, yesCounts } from './asks.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
 import { JOHTO_PANE_ID, journalMark, openMapPane, openNewsPane, openRanchPane } from './panes.js'
 import { sendAsked } from './labwork.js'
@@ -79,11 +80,7 @@ import { playDexMove } from './dexmove.js'
 import { closeJohtoBar } from './johtobar.js'
 import { pickLetter } from './unown.js'
 import { elmShows, pressElm, tuneIn } from './alph.js'
-
-// How long a Restore waits for its Yes, and how long before a Yes counts, so a double click
-// on Restore can't restore
-const RESTORE_ASK_MS = 30 * 1000
-const RESTORE_SURE_MS = 1000
+import { BAG_KEY, CARD_OPEN_KEY, DEBUG_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, FRIENDS_KEY, MAP_LEGEND_OPEN_KEY, PANE_BUTTONS_KEY, SETTINGS_FOLDED_KEY, TABS_OPEN_KEY, TODAY_OPEN_KEY } from '../storekeys.js'
 
 // The desktop's buttons are drawn by a Client, buttons-client.js, which posts the key of
 // the one pressed. The desktop builds the pane anew on every redraw, many a second while
@@ -187,7 +184,7 @@ export function clientFaulted($, phase, fault = null) {
 // until the wait passes, to see them paused without a desktop struggling; the debug probe counts
 // no fault for it, as none happened
 export async function faultCommand($) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   Object.assign(S, { clientsFaulted: true, clientsRedrawnAt: S.tick })
   panesChanged()
   $.ui.invalidate('ui.render')
@@ -440,7 +437,7 @@ async function openTab($, key) {
   else if (key === 'open-gyms') await openGymsPane($, true)
   // open-gyms:<section>,<section> opens it with those sections unfolded, as his news asks
   else if (key.startsWith('open-gyms:')) {
-    for (const name of key.slice('open-gyms:'.length).split(',')) await unfold($, 'tabsOpen', name)
+    for (const name of key.slice('open-gyms:'.length).split(',')) await unfold($, TABS_OPEN_KEY, name)
     await openGymsPane($, true)
   }
   else if (key === 'open-party') await openPartyPane($, true)
@@ -539,11 +536,11 @@ export const pressWakes = (key) => !key.startsWith('pet-') && key !== 'room-thin
 // A Settings section folded or not for every session, by fold given whether it was, the others as
 // last saved by any
 async function refold($, title, fold) {
-  const saved = await $.store.get('settingsFolded')
+  const saved = await $.store.get(SETTINGS_FOLDED_KEY)
   const folded = Array.isArray(saved) ? saved.filter((t) => typeof t === 'string') : S.settingsFolded
   const others = folded.filter((t) => t !== title)
   S.settingsFolded = fold(folded.includes(title)) ? [...others, title] : others
-  await $.store.set('settingsFolded', S.settingsFolded)
+  await $.store.set(SETTINGS_FOLDED_KEY, S.settingsFolded)
 }
 
 export async function pressButton($, key) {
@@ -608,7 +605,7 @@ export async function pressButton($, key) {
   if (key.startsWith('ranch-look-') || key.startsWith(RANCH_NOW)) return
   if (key === 'ranch-layout-new' || key === 'ranch-layout-first') return relayRanch($, key === 'ranch-layout-first')
   if (key.startsWith('tab-fold-')) {
-    await toggleOpen($, 'tabsOpen', key.slice('tab-fold-'.length))
+    await toggleOpen($, TABS_OPEN_KEY, key.slice('tab-fold-'.length))
     return panesChanged()
   }
   if (key.startsWith('gym-') || key.startsWith('league-')) return pressGym($, key)
@@ -647,7 +644,7 @@ export async function pressButton($, key) {
   }
   if (key === 'open-dex:legends') {
     S.dexLegendsOpen = true
-    await $.store.set('dexLegendsOpen', true)
+    await $.store.set(DEX_LEGENDS_OPEN_KEY, true)
     panesChanged()
     await openDexPane($, true)
     return
@@ -683,22 +680,22 @@ export async function pressButton($, key) {
   }
   if (key === 'today-fold') {
     // Folded or unfolded from what it shows, as any session last left it, by hand for good
-    S.todayOpen = !todayUnfolded(todayOpenOf(await $.store.get('todayOpen')))
-    await $.store.set('todayOpen', S.todayOpen)
+    S.todayOpen = !todayUnfolded(todayOpenOf(await $.store.get(TODAY_OPEN_KEY)))
+    await $.store.set(TODAY_OPEN_KEY, S.todayOpen)
     $.ui.invalidate('ui.render')
     return
   }
   // Oak's word of the quests: the Today strip unfolded for good, on the mon's tab in front
   if (key === 'today-open') {
     S.todayOpen = true
-    await $.store.set('todayOpen', true)
+    await $.store.set(TODAY_OPEN_KEY, true)
     await openPane($, true)
     $.ui.invalidate('ui.render')
     return
   }
   if (key === 'fold-buttons') {
     S.paneButtonsOpen = !S.paneButtonsOpen
-    await $.store.set('paneButtons', S.paneButtonsOpen)
+    await $.store.set(PANE_BUTTONS_KEY, S.paneButtonsOpen)
     $.ui.invalidate('ui.render')
     return
   }
@@ -741,7 +738,11 @@ export async function pressButton($, key) {
     return
   }
   if (key === 'nuzlocke-no') {
-    S.nuzlockeAsk = null
+    drop(SETTINGS_PANE_ID, 'nuzlocke')
+    tabsChanged([SETTINGS_PANE_ID])
+    return
+  }
+  if (key === 'setting:nuzlocke confirm' && !(await yesCounts($, SETTINGS_PANE_ID, 'nuzlocke'))) {
     tabsChanged([SETTINGS_PANE_ID])
     return
   }
@@ -795,7 +796,7 @@ async function pressCard($, key) {
   } else if (key.startsWith('card-fold-')) {
     const name = key.slice('card-fold-'.length)
     await seeCardUnlocks($, name)
-    await toggleOpen($, 'cardOpen', name)
+    await toggleOpen($, CARD_OPEN_KEY, name)
     panesChanged()
   }
   else if (key === 'card-full') replyToast($, (await openCard($)).text)
@@ -815,26 +816,20 @@ async function pressCard($, key) {
 // Cancel taking the ask back, and the backups' folder opened
 async function pressSave($, key) {
   if (key === 'backup-now') {
-    S.restoreAsk = null
+    drop(SETTINGS_PANE_ID, 'restore')
     await saveReply($, await backupCommand($))
   } else if (key.startsWith('backup-yes-')) {
-    await restorePressed($, backupNamed(key.slice('backup-yes-'.length)))
+    await restorePressed($, key.slice('backup-yes-'.length))
   } else if (key === 'backup-cancel') {
-    S.restoreAsk = null
+    drop(SETTINGS_PANE_ID, 'restore')
     tabsChanged([SETTINGS_PANE_ID])
   } else if (key.startsWith('backup-restore-')) {
-    S.restoreAsk = { ...backupNamed(key.slice('backup-restore-'.length)), asked: await $.clock.now() }
+    ask(SETTINGS_PANE_ID, 'restore', await $.clock.now(), key.slice('backup-restore-'.length))
     tabsChanged([SETTINGS_PANE_ID])
   } else if (key === 'backup-folder') {
     const reply = await openFolderReply($, await backupDir($), t('No home folder to keep backups in.'))
     if (reply) replyToast($, reply)
   }
-}
-
-// The backup a Restore asked of while its ask stands, named as its buttons name it, or null
-export function restoreAsked() {
-  const ask = S.restoreAsk
-  return ask && S.nowMs <= ask.asked + RESTORE_ASK_MS ? ask.slot + '-' + ask.at : null
 }
 
 // A backup's buttons name its slot and when it was made, as <slot>-<at>
@@ -843,19 +838,14 @@ function backupNamed(name) {
   return { slot: name.slice(0, cut), at: Number(name.slice(cut + 1)) }
 }
 
-// A Yes restores the backup its Restore asked of, while the ask stands and the slot still holds
-// that backup. A Yes in the moment after the ask is the second click of a double one; one long
-// after has the ask asked again.
-async function restorePressed($, { slot, at }) {
-  const ask = S.restoreAsk
-  const now = await $.clock.now()
-  if (ask?.slot !== slot || ask.at !== at || now < ask.asked + RESTORE_SURE_MS) return
-  S.restoreAsk = null
-  if (now > ask.asked + RESTORE_ASK_MS) {
-    replyToast($, t('That Restore was a while ago. Press it again to be sure.'))
+// A Yes restores the backup its Restore asked of, named as its buttons name it, while the ask
+// stands and the slot still holds that backup
+async function restorePressed($, name) {
+  if (!(await yesCounts($, SETTINGS_PANE_ID, 'restore', name))) {
     tabsChanged([SETTINGS_PANE_ID])
     return
   }
+  const { slot, at } = backupNamed(name)
   const still = (await listBackups($, true, (name) => name === slot)).slots.some((b) => b.at === at)
   await saveReply($, still ? await restoreCommand($, slot) : { text: t('That backup was written over since. Pick one again.') })
 }
@@ -879,14 +869,33 @@ async function pressDrawPerf($, key) {
 // errand-ask-none taking that back, called back from the Bag by errand-back-<key>, or their
 // pick or Take, errand-trade-no taking a trade's ask back
 async function pressErrand($, key) {
-  if (key.startsWith('errand-close-')) await sendOff($, key.slice('errand-close-'.length))
-  else if (key.startsWith('errand-ask-')) {
-    S.errandCloseAsk = key === 'errand-ask-none' ? null : key.slice('errand-ask-'.length)
+  if (key.startsWith('errand-close-')) {
+    // Their ✕ sends them off at once, or, where it asked first, its yes once it counts, a yes
+    // too late saying so, the question then gone
+    const person = key.slice('errand-close-'.length)
+    const standing = S.asks[PANE_ID]
+    if (standing?.kind !== 'close' || standing.of !== person) await sendOff($, person)
+    else if (await yesCounts($, PANE_ID, 'close', person)) await sendOff($, person)
+    else {
+      panesChanged()
+      $.ui.invalidate('ui.render')
+    }
+  } else if (key === 'errand-ask-none') {
+    drop(PANE_ID, 'close')
+    panesChanged()
+    $.ui.invalidate('ui.render')
+  } else if (key.startsWith('errand-ask-')) {
+    ask(PANE_ID, 'close', await $.clock.now(), key.slice('errand-ask-'.length))
     panesChanged()
     $.ui.invalidate('ui.render')
   } else if (key.startsWith('errand-back-')) await callBack($, key.slice('errand-back-'.length))
   else if (key === 'errand-trade-no') {
-    S.npcTradeAsk = null
+    drop(PANE_ID, 'trade')
+    panesChanged()
+    $.ui.invalidate('ui.render')
+  }
+  // A trade's Yes, once it counts
+  else if (key.startsWith('errand-pick-') && key.endsWith(' confirm') && !(await yesCounts($, PANE_ID, 'trade'))) {
     panesChanged()
     $.ui.invalidate('ui.render')
   }
@@ -931,7 +940,7 @@ async function pressJohto($, key) {
 async function pressGuide($, key) {
   // His notes, in his Lab, unfolded
   if (key === 'oak-notes') {
-    await unfold($, 'tabsOpen', 'lab-notes')
+    await unfold($, TABS_OPEN_KEY, 'lab-notes')
     await openLabPane($, true)
   } else if (key.startsWith('oak-quiz:')) {
     replyToast($, (await answerQuiz($, key.slice('oak-quiz:'.length))).text)
@@ -995,16 +1004,16 @@ async function pressGym($, key) {
 // mon's entry shown, and the journal's filter and its pages, newer or older
 async function pressPages($, key) {
   if (key === 'dex-types-fold') {
-    S.dexTypesOpen = (await $.store.get('dexTypesOpen')) !== true
-    await $.store.set('dexTypesOpen', S.dexTypesOpen)
+    S.dexTypesOpen = (await $.store.get(DEX_TYPES_OPEN_KEY)) !== true
+    await $.store.set(DEX_TYPES_OPEN_KEY, S.dexTypesOpen)
     panesChanged()
   } else if (key === 'dex-legends-fold') {
-    S.dexLegendsOpen = (await $.store.get('dexLegendsOpen')) !== true
-    await $.store.set('dexLegendsOpen', S.dexLegendsOpen)
+    S.dexLegendsOpen = (await $.store.get(DEX_LEGENDS_OPEN_KEY)) !== true
+    await $.store.set(DEX_LEGENDS_OPEN_KEY, S.dexLegendsOpen)
     panesChanged()
   } else if (key === 'dex-legend-fold') {
-    S.mapLegendOpen = (await $.store.get('mapLegendOpen')) !== true
-    await $.store.set('mapLegendOpen', S.mapLegendOpen)
+    S.mapLegendOpen = (await $.store.get(MAP_LEGEND_OPEN_KEY)) !== true
+    await $.store.set(MAP_LEGEND_OPEN_KEY, S.mapLegendOpen)
     panesChanged()
   } else if (key.startsWith('dex-unown-pick-')) {
     replyToast($, (await pickLetter($, key.slice('dex-unown-pick-'.length))).text)
@@ -1022,19 +1031,19 @@ async function pressPages($, key) {
     S.dexShow = key.slice('dex-filter-'.length)
     S.dexFirst = null
     S.dexPicked = null
-    await $.store.set('dexShow', S.dexShow)
+    await $.store.set(DEX_SHOW_KEY, S.dexShow)
     panesChanged()
   } else if (key.startsWith('dex-region-') && DEX_REGIONS.includes(key.slice('dex-region-'.length))) {
     S.dexRegion = key.slice('dex-region-'.length)
     S.dexFirst = null
     S.dexPicked = null
-    await $.store.set('dexRegion', S.dexRegion)
+    await $.store.set(DEX_REGION_KEY, S.dexRegion)
     panesChanged()
   } else if (key.startsWith('dex-order-') && DEX_ORDERS.includes(key.slice('dex-order-'.length))) {
     S.dexOrder = key.slice('dex-order-'.length)
     S.dexFirst = null
     S.dexPicked = null
-    await $.store.set('dexOrder', S.dexOrder)
+    await $.store.set(DEX_ORDER_KEY, S.dexOrder)
     panesChanged()
   } else if (key === 'dex-prev' || key === 'dex-next') {
     const pages = S.dexFirsts.length
@@ -1094,7 +1103,7 @@ async function pressBag($, key) {
 // A mon of the box evolved from its card: put on show, and its evolution started there as its
 // ✨ button would, the mon's tab brought to the front so it's watched as it plays
 async function evolveFromBox($, name) {
-  const into = evolvesNowInto(name, bagOf(await $.store.get('bag')))
+  const into = evolvesNowInto(name, bagOf(await $.store.get(BAG_KEY)))
   if (!into) return null
   if (name !== S.mon) {
     const shown = await pokemonCommand($, { args: name })
@@ -1119,7 +1128,7 @@ async function useFromBag($, item, name) {
 // other item its evolution spends missing from the bag, an Everstone held, the mon down, or the
 // mon on show busy
 async function stoneTurnedDown($, item, name) {
-  const bag = bagOf(await $.store.get('bag'))
+  const bag = bagOf(await $.store.get(BAG_KEY))
   const entry = evolutionsOf(name).find((e) => itemsFor(e).includes(item))
   const needs = entry && !tradeHeld(name, entry) ? itemsFor(entry) : [item]
   const missing = [item, ...needs].find((needed) => !bag[needed])
@@ -1146,7 +1155,7 @@ const copyKey = (key) => (key.startsWith('friend-cheer-') ? 'friend-cheer' : key
 async function copyOf($, key) {
   if (key === 'friend-copy') return ownCode($)
   if (key === 'gift-thanks') return thanksLine($)
-  if (key.startsWith('friend-cheer-')) return cheerLine($, friendsOf(await $.store.get('friends')).find((f) => friendKey(f) === key.slice('friend-cheer-'.length)))
+  if (key.startsWith('friend-cheer-')) return cheerLine($, friendsOf(await $.store.get(FRIENDS_KEY)).find((f) => friendKey(f) === key.slice('friend-cheer-'.length)))
   return key === 'gift-copy-line' ? giftLine($) : giftCodeToSend($)
 }
 
@@ -1159,10 +1168,9 @@ async function pressFriends($, key) {
     const copied = what ? await $.ui.copy({ text: what }).catch(() => ({ isCopied: false })) : { isCopied: false }
     text = !what ? t('Nothing to copy yet.') : copied.isCopied ? t(COPIED[copyKey(key)]) : what
   } else if (key === 'gift-make') text = (await pokemonCommand($, { args: 'gift' })).text
-  else if (key.startsWith('friend-remove-')) S.friendAsk = key.slice('friend-remove-'.length)
-  else if (key === 'friend-removeno') S.friendAsk = null
-  else if (key.startsWith('friend-removeyes-')) {
-    S.friendAsk = null
+  else if (key.startsWith('friend-remove-')) ask(FRIENDS_PANE_ID, 'remove', await $.clock.now(), key.slice('friend-remove-'.length))
+  else if (key === 'friend-removeno') drop(FRIENDS_PANE_ID)
+  else if (key.startsWith('friend-removeyes-') && (await yesCounts($, FRIENDS_PANE_ID, 'remove', key.slice('friend-removeyes-'.length)))) {
     text = await removeFriendKeyed($, key.slice('friend-removeyes-'.length))
   }
   if (text) replyToast($, text)
@@ -1247,24 +1255,19 @@ async function pressBox($, key) {
   else if (verb === 'type') S.boxType = name === 'all' ? null : name
   if (verb === 'order' || verb === 'filter' || verb === 'type') S.boxPage = 0
   // Another mon picked, an ask for the last one is gone
-  if (verb === 'pick' && S.boxPicked !== name) Object.assign(S, { releaseAsk: null, tradeAsk: null })
+  if (verb === 'pick' && S.boxPicked !== name) drop(BOX_PANE_ID)
   if (verb === 'pick') S.boxPicked = name
   else if (verb === 'prev' || verb === 'next') S.boxPage = Math.max(0, S.boxPage + (verb === 'next' ? 1 : -1))
   else if (verb === 'show') reply = await pokemonCommand($, { args: name })
   else if (verb === 'evolve') reply = await evolveFromBox($, name)
   else if (verb === 'buddy') reply = await pokemonCommand($, { args: (buddyNamed(name) ? 'buddy off ' : 'buddy ') + name })
   else if (verb === 'party') reply = await pokemonCommand($, { args: (inParty(name) ? 'party remove ' : 'party add ') + name })
-  else if (verb === 'trade') Object.assign(S, { tradeAsk: name, releaseAsk: null })
-  else if (verb === 'tradeno') S.tradeAsk = null
-  else if (verb === 'release') Object.assign(S, { releaseAsk: name, tradeAsk: null })
-  else if (verb === 'releaseno') S.releaseAsk = null
-  // A yes counts for the ask standing alone, so a second click of it does nothing
-  else if (verb === 'releaseyes' && S.releaseAsk === name) {
-    S.releaseAsk = null
+  else if (verb === 'trade' || verb === 'release') ask(BOX_PANE_ID, verb, await $.clock.now(), name)
+  else if (verb === 'tradeno' || verb === 'releaseno') drop(BOX_PANE_ID)
+  else if (verb === 'releaseyes' && (await yesCounts($, BOX_PANE_ID, 'release', name))) {
     reply = await pokemonCommand($, { args: 'release ' + name })
   }
-  else if (verb === 'tradeyes' && S.tradeAsk === name) {
-    S.tradeAsk = null
+  else if (verb === 'tradeyes' && (await yesCounts($, BOX_PANE_ID, 'trade', name))) {
     reply = await pokemonCommand($, { args: 'trade ' + name + ' confirm' })
   } else if (verb === 'back') reply = await pokemonCommand($, { args: 'release undo ' + name })
   else if (verb === 'partner') reply = await favoriteCommand($, name)

@@ -15,6 +15,7 @@ import { claimedAsRead } from './saving.js'
 import { markId } from './sessions.js'
 import { logOnce } from './errors.js'
 import { t } from '../i18n.js'
+import { DEBUG_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, HELD_BOXES_KEY, HELD_CLAIM_KEY, REDEEMED_KEY, TRAINER_ID_KEY, TRAINER_KEY } from '../storekeys.js'
 
 const redeemHint = (code) => t('They open it with /pokemon redeem {code} within {days} days.', { code, days: CODE_DAYS })
 
@@ -28,7 +29,7 @@ const noteWords = (words) => [...noteOf(words)].slice(0, NOTE_WORDS).join('').tr
 
 // The name a note goes under
 async function noteName($) {
-  const saved = await $.store.get('trainer')
+  const saved = await $.store.get(TRAINER_KEY)
   return typeof saved === 'string' && saved ? saved : 'A friend'
 }
 
@@ -50,25 +51,25 @@ export async function trainerIdOf($) {
   return S.trainerId
 }
 async function readTrainerId($) {
-  const saved = await $.store.get('trainerId')
+  const saved = await $.store.get(TRAINER_ID_KEY)
   if (isTrainerId(saved)) return saved
   const trainer = newTrainerId(Math.random)
-  await $.store.set('trainerId', trainer)
+  await $.store.set(TRAINER_ID_KEY, trainer)
   // Another session making one at the same moment may have written last: its number is the save's
-  const kept = await $.store.get('trainerId')
+  const kept = await $.store.get(TRAINER_ID_KEY)
   return isTrainerId(kept) ? kept : trainer
 }
 
 // Today's code, made once a day and the same all day, under this trainer's number
 // Today's line to send a friend, its note with it, or null with no box made today
 export async function giftLine($) {
-  const made = await $.store.get('giftCode')
+  const made = await $.store.get(GIFT_CODE_KEY)
   return made?.day === dayNumber(S.nowMs) && readCode(made.code) ? redeemLine(made.code, made.note) : null
 }
 
 // Today's code alone, its note hidden in it, or null with no box made today
 export async function giftCodeToSend($) {
-  const made = await $.store.get('giftCode')
+  const made = await $.store.get(GIFT_CODE_KEY)
   return made?.day === dayNumber(S.nowMs) && readCode(made.code) ? withNote(made.code, made.note) : null
 }
 
@@ -76,18 +77,18 @@ export async function giftCodeToSend($) {
 // hidden in the code to send
 export async function giftCommand($, words = '') {
   const today = dayNumber(S.nowMs)
-  const made = await $.store.get('giftCode')
+  const made = await $.store.get(GIFT_CODE_KEY)
   const said = noteWords(words)
   const note = said ? noteOf((await noteName($)) + ': ' + said) : ''
   if (made?.day === today && readCode(made.code)) {
-    if (note) await $.store.set('giftCode', { ...made, note })
+    if (note) await $.store.set(GIFT_CODE_KEY, { ...made, note })
     const kept = note || made.note
     const full = withNote(made.code, kept)
     return { text: t("Today's Mystery box for a friend is {code}. ", { code: full }) + redeemHint(full) + (kept ? t(HIDDEN) : '') + t(' A new one comes tomorrow.') }
   }
   const trainer = await trainerIdOf($)
   const code = makeCode(trainer, today, Math.floor(Math.random() * 0x10000))
-  await $.store.set('giftCode', { day: today, code, ...(note ? { note } : {}) })
+  await $.store.set(GIFT_CODE_KEY, { day: today, code, ...(note ? { note } : {}) })
   const full = withNote(code, note)
   return { text: t('🎁 A Mystery box for a friend: {code}. ', { code: full }) + redeemHint(full) + t(note ? HIDDEN : bySurface(' The note field under it adds a note.', ' /pokemon gift <words> adds a note to it.')) + t(' One code a day.') }
 }
@@ -112,15 +113,15 @@ async function redeem($, typed) {
   const today = dayNumber(S.nowMs)
   if (!found || found.day > today + 1) return { text: t("That code doesn't look right. Check it against the one your friend sent.") }
   // With debug on, your own code opens too, to try a box and its note alone
-  if (found.trainer === (await $.store.get('trainerId')) && (await $.store.get('debug')) !== true) return { text: t("That's your own code. Send it to a friend, and they open the box.") }
+  if (found.trainer === (await $.store.get(TRAINER_ID_KEY)) && (await $.store.get(DEBUG_KEY)) !== true) return { text: t("That's your own code. Send it to a friend, and they open the box.") }
   if (today - found.day > CODE_DAYS) return { text: t('That code ran out: a code opens within {days} days of being made.', { days: CODE_DAYS }) }
-  const opened = openedCodesOf(await $.store.get('redeemed'), today)
+  const opened = openedCodesOf(await $.store.get(REDEEMED_KEY), today)
   if (opened.some((r) => r.code === found.code)) return { text: t('You opened that box already.') }
   if (opened.some((r) => r.on === today)) return { text: t('You opened a box from a friend today. One a day, so come back tomorrow.') }
-  await $.store.set('redeemed', [...opened, { code: found.code, on: today }])
+  await $.store.set(REDEEMED_KEY, [...opened, { code: found.code, on: today }])
   await addBond($, found.trainer, 'gift')
   // Kept for good, for the Trainer Card, as the codes opened are forgotten after their days
-  await $.store.set('giftOpened', true)
+  await $.store.set(GIFT_OPENED_KEY, true)
   const lost = found.noteLost ? t(" The note after its code didn't read, so it's left out.") : ''
   const note = noteOf(found.note ?? '')
   if (!isOpen('bag')) return { text: '🎁 ' + (await holdBox($, note)) + lost }
@@ -131,12 +132,12 @@ async function redeem($, typed) {
 // the Bag opens and she hands it over
 const heldOf = (saved) => (Array.isArray(saved) ? saved.filter((box) => box && typeof box === 'object') : [])
 async function holdBox($, note) {
-  await $.store.set('heldBoxes', [...heldOf(await $.store.get('heldBoxes')), note ? { note } : {}])
+  await $.store.set(HELD_BOXES_KEY, [...heldOf(await $.store.get(HELD_BOXES_KEY)), note ? { note } : {}])
   return t("A Mystery box came for you! Mom takes it in for now and keeps it safe till Trainer Lv. {level}, when your Bag comes to hold what's inside.", { level: opensAt('bag') }) + (note ? t(' A note came with it: you read it as you open the box.') : '')
 }
 // How many boxes Mom keeps for you now, none once the Bag is open, as she hands them over then
 export async function boxesKept($) {
-  return isOpen('bag') ? 0 : heldOf(await $.store.get('heldBoxes')).length
+  return isOpen('bag') ? 0 : heldOf(await $.store.get(HELD_BOXES_KEY)).length
 }
 // Her word on the n boxes she keeps
 export const keptWords = (n) => t(n === 1 ? 'Mom keeps a Mystery box from a friend for you.' : 'Mom keeps {n} Mystery boxes from friends for you.', { n })
@@ -151,7 +152,7 @@ export const keptWords = (n) => t(n === 1 ? 'Mom keeps a Mystery box from a frie
 const HAND_OVER_RETRY_MS = 5000
 export async function handOverHeld($, retry = true) {
   if (S.cozy || !isOpen('bag')) return
-  const saved = await $.store.get('heldBoxes')
+  const saved = await $.store.get(HELD_BOXES_KEY)
   const held = heldOf(saved)
   if (held.length === 0) return
   if (!(await tookHeld($, held, saved))) {
@@ -160,7 +161,7 @@ export async function handOverHeld($, retry = true) {
   }
   for (const [i, box] of held.entries()) {
     await wrap($, MYSTERY, typeof box.note === 'string' ? box.note : null)
-    await $.store.set('heldBoxes', held.slice(i + 1))
+    await $.store.set(HELD_BOXES_KEY, held.slice(i + 1))
   }
   await oakTells($, HELD_NEWS + held.length)
 }
@@ -168,10 +169,10 @@ export async function handOverHeld($, retry = true) {
 // Whether this session has the boxes to hand over: the claim taken with her list as read, the list
 // marked as this session's, and the claim still its own
 async function tookHeld($, held, saved) {
-  if (!(await claimedAsRead($, 'heldClaim', 'heldBoxes', saved))) return false
+  if (!(await claimedAsRead($, HELD_CLAIM_KEY, HELD_BOXES_KEY, saved))) return false
   const me = await markId($)
-  await $.store.set('heldBoxes', held.map((box) => ({ ...box, by: me })))
-  return (await $.store.get('heldClaim'))?.by === me
+  await $.store.set(HELD_BOXES_KEY, held.map((box) => ({ ...box, by: me })))
+  return (await $.store.get(HELD_CLAIM_KEY))?.by === me
 }
 
 // Mom's word on the boxes she kept, like "heldboxes:2"

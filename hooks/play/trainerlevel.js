@@ -21,6 +21,7 @@ import { claimed } from './saving.js'
 import { inTerminal } from '../surface.js'
 import { t } from '../i18n.js'
 import { usualPace } from './spawning.js'
+import { BAG_MOVED_KEY, CHALLENGES_TOLD_KEY, COZY_LEVELS_KEY, COZY_TOLD_KEY, DEBUG_KEY, DEX_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LEVEL_CLAIM_KEY, OAK_NEWS_KEY, PHONE_TOLD_KEY, SHOW_ALL_KEY, TRAINER_LEVEL_KEY, WILD_CAUGHT_KEY, WILD_GATE_KEY } from '../storekeys.js'
 
 export const TRAINER_TICKS = 30000 / TICK_MS
 
@@ -34,13 +35,13 @@ async function earnedNow($) {
 // As the save loads: the level as saved, or for a save from before levels, its whole past
 // counted and saved at once, telling nothing
 export async function loadTrainer($) {
-  S.showAll = (await $.store.get('showAll')) === true
+  S.showAll = (await $.store.get(SHOW_ALL_KEY)) === true
   await countOldCatches($).catch((err) => logOnce($, err))
-  const saved = Number(await $.store.get('trainerLevel')) || 0
+  const saved = Number(await $.store.get(TRAINER_LEVEL_KEY)) || 0
   const earned = await earnedNow($)
   S.trainerLevel = Math.min(TOP_LEVEL, saved || earned)
   // A save that can't be written still starts, its level counted again next time
-  if (saved !== S.trainerLevel) await $.store.set('trainerLevel', S.trainerLevel).catch((err) => logOnce($, err))
+  if (saved !== S.trainerLevel) await $.store.set(TRAINER_LEVEL_KEY, S.trainerLevel).catch((err) => logOnce($, err))
   return saved > 0
 }
 
@@ -48,10 +49,10 @@ export async function loadTrainer($) {
 // counted once: a catch past its first mon's is taken as that catch. A save begun since counts
 // nothing so, its starter's evolution or a gift opening no Lv. 2 of itself.
 async function countOldCatches($) {
-  if ((await $.store.get('wildGate')) === true) return
-  if (typeof (await $.store.get('wildCaught')) !== 'number' && catchesOf(await $.store.get('dex')) > 1) await $.store.set('wildCaught', await $.clock.now())
+  if ((await $.store.get(WILD_GATE_KEY)) === true) return
+  if (typeof (await $.store.get(WILD_CAUGHT_KEY)) !== 'number' && catchesOf(await $.store.get(DEX_KEY)) > 1) await $.store.set(WILD_CAUGHT_KEY, await $.clock.now())
   // Marked once counted, so a count that failed is tried again as the save next loads
-  await $.store.set('wildGate', true)
+  await $.store.set(WILD_GATE_KEY, true)
 }
 
 // The Bag opens at Lv. 5 now and the Journal at Lv. 7, once the other way round: a save whose
@@ -61,16 +62,16 @@ async function countOldCatches($) {
 // The rematches and the Battle Tower came to Lv. 10 after it opened: a save there already, as it
 // first loads after, hears of them once; one reaching it later hears with the level, as any
 export async function tellChallenges($, levelWasSaved) {
-  if (S.cozy || (await $.store.get('challengesTold')) === true) return
-  await $.store.set('challengesTold', true)
+  if (S.cozy || (await $.store.get(CHALLENGES_TOLD_KEY)) === true) return
+  await $.store.set(CHALLENGES_TOLD_KEY, true)
   if (levelWasSaved && S.trainerLevel >= opensAt('tower')) await oakTells($, 'challenges')
 }
 
 // The phone came to Lv. 3 after it opened: a save there already, as it first loads after, hears of
 // it once, Cozy mode's too, which has it; one reaching it later hears with the level
 export async function tellPhone($, levelWasSaved) {
-  if ((await $.store.get('phoneTold')) === true) return
-  await $.store.set('phoneTold', true)
+  if ((await $.store.get(PHONE_TOLD_KEY)) === true) return
+  await $.store.set(PHONE_TOLD_KEY, true)
   if (levelWasSaved && S.trainerLevel !== null && S.trainerLevel >= opensAt('phone')) await oakTells($, 'phone')
 }
 
@@ -79,15 +80,15 @@ export async function tellPhone($, levelWasSaved) {
 // hears of it with level 4's own word, and one whose level 4 word still waits hears it there, his
 // notes keeping the Lab's own words, as that word's were kept before it came.
 export async function tellLab($, levelWasSaved) {
-  if ((await $.store.get('labTold')) === true) return
+  if ((await $.store.get(LAB_TOLD_KEY)) === true) return
   const before = S.trainerLevel === null || S.trainerLevel < opensAt('lab')
-  const waiting = Array.isArray(await $.store.get('oakNews')) && (await $.store.get('oakNews')).includes(opensAt('lab'))
+  const waiting = Array.isArray(await $.store.get(OAK_NEWS_KEY)) && (await $.store.get(OAK_NEWS_KEY)).includes(opensAt('lab'))
   if (waiting) await keepNote($, 'lab')
-  if (before || waiting) return $.store.set('labTold', true)
+  if (before || waiting) return $.store.set(LAB_TOLD_KEY, true)
   if (S.cozy) return
   // Its level kept by Cozy mode is told with its own word as Cozy's levels are, the Lab with it
-  if (cozyLevels(await $.store.get(COZY_LEVELS)).includes(opensAt('lab'))) return
-  await $.store.set('labTold', true)
+  if (cozyLevels(await $.store.get(COZY_LEVELS_KEY)).includes(opensAt('lab'))) return
+  await $.store.set(LAB_TOLD_KEY, true)
   if (levelWasSaved) await oakTells($, 'lab')
 }
 
@@ -95,19 +96,19 @@ export async function tellLab($, levelWasSaved) {
 // sets the Lab aside, leaving it till Cozy ends; one under Lv. 4, or whose level 4 word still waits,
 // hears of it with that word
 export async function tellLabWork($, levelWasSaved) {
-  if ((await $.store.get('labWorkTold')) === true) return
+  if ((await $.store.get(LAB_WORK_TOLD_KEY)) === true) return
   const before = S.trainerLevel === null || S.trainerLevel < opensAt('lab')
-  const waiting = Array.isArray(await $.store.get('oakNews')) && (await $.store.get('oakNews')).includes(opensAt('lab'))
-  if (before || waiting) return $.store.set('labWorkTold', true)
-  if (S.cozy || cozyLevels(await $.store.get(COZY_LEVELS)).includes(opensAt('lab'))) return
-  await $.store.set('labWorkTold', true)
+  const waiting = Array.isArray(await $.store.get(OAK_NEWS_KEY)) && (await $.store.get(OAK_NEWS_KEY)).includes(opensAt('lab'))
+  if (before || waiting) return $.store.set(LAB_WORK_TOLD_KEY, true)
+  if (S.cozy || cozyLevels(await $.store.get(COZY_LEVELS_KEY)).includes(opensAt('lab'))) return
+  await $.store.set(LAB_WORK_TOLD_KEY, true)
   if (levelWasSaved) await oakTells($, 'labWork')
 }
 
 export async function tellBagMoved($, levelWasSaved) {
   // Cozy mode, which sets the Bag aside, leaves it to tell once Cozy ends
-  if (S.cozy || (await $.store.get('bagMoved')) === true) return
-  await $.store.set('bagMoved', true)
+  if (S.cozy || (await $.store.get(BAG_MOVED_KEY)) === true) return
+  await $.store.set(BAG_MOVED_KEY, true)
   if (levelWasSaved && S.trainerLevel >= opensAt('bag') && S.trainerLevel < opensAt('journal')) await oakTells($, 'moved')
 }
 
@@ -125,7 +126,7 @@ async function checkNow($) {
   const earned = await earnedNow($)
   // The Settings tab tells the XP
   if (S.trainerXp !== was) tabsChanged([SETTINGS_PANE_ID])
-  const saved = Math.min(TOP_LEVEL, Number(await $.store.get('trainerLevel')) || S.trainerLevel || 1)
+  const saved = Math.min(TOP_LEVEL, Number(await $.store.get(TRAINER_LEVEL_KEY)) || S.trainerLevel || 1)
   const level = Math.max(saved, earned)
   const had = S.trainerLevel
   S.trainerLevel = level
@@ -137,10 +138,10 @@ async function checkNow($) {
     }
     return
   }
-  await $.store.set('trainerLevel', level)
+  await $.store.set(TRAINER_LEVEL_KEY, level)
   await markReached($, level).catch((err) => logOnce($, err))
   // Two sessions reaching it together tell it once
-  if (await claimed($, 'levelClaim')) await reachedAll($, saved, level)
+  if (await claimed($, LEVEL_CLAIM_KEY)) await reachedAll($, saved, level)
   // Quests, set aside until their level, may be open now
   await applyMode($)
   panesChanged()
@@ -186,12 +187,12 @@ async function reached($, step) {
   // Cozy mode keeps the level, for what it sets aside to be told once it ends, and whether it
   // was told meanwhile
   if (S.cozy) {
-    const levels = cozyLevels(await $.store.get(COZY_LEVELS))
-    const kept = await $.store.get(COZY_TOLD)
-    // Those kept before COZY_TOLD was, judged as they were told then
+    const levels = cozyLevels(await $.store.get(COZY_LEVELS_KEY))
+    const kept = await $.store.get(COZY_TOLD_KEY)
+    // Those kept before COZY_TOLD_KEY was, judged as they were told then
     const before = Array.isArray(kept) ? cozyLevels(kept) : levels.filter(toldBeforePhone)
-    await $.store.set(COZY_LEVELS, [...levels, step.level])
-    await $.store.set(COZY_TOLD, [...before, ...(told ? [step.level] : [])])
+    await $.store.set(COZY_LEVELS_KEY, [...levels, step.level])
+    await $.store.set(COZY_TOLD_KEY, [...before, ...(told ? [step.level] : [])])
   } else await giftEgg($, step)
 }
 
@@ -203,33 +204,31 @@ function noteLevel($, step) {
 // Eggs open with an uncommon one from Professor Oak, waiting in line while one is carried
 async function giftEgg($, step) {
   if (!step.opens.includes('eggs')) return
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   await givenEgg($, tierEgg(dex && typeof dex === 'object' ? dex : {}, 'uncommon', Math.random), t('Professor Oak sends you an Egg as a gift!'))
 }
 
-// The levels reached in Cozy mode, saved under COZY_LEVELS, tell what Cozy set aside once it
+// The levels reached in Cozy mode, saved under COZY_LEVELS_KEY, tell what Cozy set aside once it
 // ends: Oak's words Cozy mode has none of, the Journal's line of a level that opened nothing of
 // Cozy's, and the Eggs' gift
-// A save from before COZY_TOLD told a level in Cozy mode for news of it but the phone, which came
+// A save from before COZY_TOLD_KEY told a level in Cozy mode for news of it but the phone, which came
 // after; the phone itself is told at load to a save past its level, Cozy's too
-const COZY_LEVELS = 'cozyLevels'
-const COZY_TOLD = 'cozyTold'
 const PHONE_NEWS = 'unlock:phone'
 const cozyLevels = (saved) => (Array.isArray(saved) ? saved.filter((level) => Number.isInteger(level)) : [])
 const toldBeforePhone = (level) => levelNews(level).some((news) => cozyNews(news) && news !== PHONE_NEWS)
 async function tellCozyLevels($) {
   if (S.cozy) return
-  const levels = cozyLevels(await $.store.get(COZY_LEVELS))
+  const levels = cozyLevels(await $.store.get(COZY_LEVELS_KEY))
   if (levels.length === 0) return
-  const kept = await $.store.get(COZY_TOLD)
+  const kept = await $.store.get(COZY_TOLD_KEY)
   const told = Array.isArray(kept) ? cozyLevels(kept) : null
   // The Lab's level marked told first, so no load meanwhile tells it as one before it
   if (levels.includes(opensAt('lab'))) {
-    await $.store.set('labTold', true)
-    await $.store.set('labWorkTold', true)
+    await $.store.set(LAB_TOLD_KEY, true)
+    await $.store.set(LAB_WORK_TOLD_KEY, true)
   }
-  await $.store.delete(COZY_LEVELS)
-  await $.store.delete(COZY_TOLD)
+  await $.store.delete(COZY_LEVELS_KEY)
+  await $.store.delete(COZY_TOLD_KEY)
   const steps = TRAINER_LEVELS.filter((l) => levels.includes(l.level))
   const asides = steps.filter((l) => levelNews(l.level).some((n) => !cozyNews(n))).map((l) => l.level)
   // With every feature open already a level opened nothing to tell of, as reached() has it
@@ -243,8 +242,8 @@ async function tellCozyLevels($) {
 // The first wild mon caught, which Lv. 2 waits for, kept with its time, and the level counted at
 // once so Lv. 2 comes with the catch itself, and the encounters back at their usual pace
 export async function wildCaughtNow($) {
-  if (typeof (await $.store.get('wildCaught')) === 'number') return
-  await $.store.set('wildCaught', S.nowMs)
+  if (typeof (await $.store.get(WILD_CAUGHT_KEY)) === 'number') return
+  await $.store.set(WILD_CAUGHT_KEY, S.nowMs)
   await usualPace($)
   await checkTrainer($)
 }
@@ -253,7 +252,7 @@ export async function wildCaughtNow($) {
 // to it told as it would be, its unlocks, Oak's word, and the Eggs' gift; a lower one taken back
 // to, telling nothing, but never under what the save's XP counts
 export async function trainerLevelCommand($, typed) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   const level = Number(typed)
   if (!Number.isInteger(level) || level < 1 || level > TOP_LEVEL) return { text: 'A Trainer level from 1 to ' + TOP_LEVEL + ', like /pokemon trainerlevel 5.' }
   // A level under what the save's XP counts would be counted straight back up, each level told
@@ -262,7 +261,7 @@ export async function trainerLevelCommand($, typed) {
   if (level < earned) return { text: 'Your save counts Trainer Lv. ' + earned + ' already' + (level === 1 ? ', a wild mon caught' : '') + ', so a lower level would come straight back.' }
   const saved = S.trainerLevel ?? 1
   S.trainerLevel = level
-  await $.store.set('trainerLevel', level)
+  await $.store.set(TRAINER_LEVEL_KEY, level)
   await reachedAll($, saved, level)
   await applyMode($)
   panesChanged()

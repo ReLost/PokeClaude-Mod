@@ -21,6 +21,7 @@ import { fetchWithin, keepable, roomToFetch } from './fetching.js'
 import { panesChanged } from './panes.js'
 import { freshen, saveMon, saveRecords } from './saving.js'
 import { t } from '../i18n.js'
+import { DEX_KEY, VARIANT_KEY } from '../storekeys.js'
 
 // The mon on show ran away or died, so the band shows the next one in the box: the
 // highest level one still standing, else a fainted one. With none, the band is a line of
@@ -111,9 +112,9 @@ export async function showForMode($) {
 // In Trainer mode the mon on show is shiny only when one of its kind was caught or hatched
 // shiny, and back in its colors otherwise
 export async function keepVariantEarned($) {
-  if (!S.trainerMode || S.variant !== 'shiny' || (await $.store.get('dex'))?.[dexKey(S.mon)]?.shiny) return
+  if (!S.trainerMode || S.variant !== 'shiny' || (await $.store.get(DEX_KEY))?.[dexKey(S.mon)]?.shiny) return
   S.variant = 'default'
-  await $.store.set('variant', S.variant)
+  await $.store.set(VARIANT_KEY, S.variant)
 }
 
 // /pokemon new <mon> fetches a mon from any generation and shows it. "random" picks one

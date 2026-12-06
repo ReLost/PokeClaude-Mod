@@ -28,6 +28,7 @@ import { panesChanged } from './panes.js'
 import { claimedAsRead, claimOnce, restoreSettled } from './saving.js'
 import { toast } from './toasts.js'
 import { t } from '../i18n.js'
+import { DEX_KEY, ELM_CALL_KEY, ELM_STARTER_KEY, JOHTO_KEY, JOHTO_PICK_KEY, JOHTO_TOLD_KEY, REGION_KEY } from '../storekeys.js'
 
 const STARTER_LEVEL = 5
 const CHECK_TICKS = 60000 / TICK_MS
@@ -70,11 +71,11 @@ async function departNow($) {
   if (!isChampion()) return { text: t('The S.S. Aqua takes a Champion to Johto: enter the Hall of Fame first.') }
   S.nowMs = await $.clock.now()
   // Elm's gift in Cozy mode before is his starter here too, so he offers no other
-  const sent = (await $.store.get('elmStarter'))?.value
+  const sent = (await $.store.get(ELM_STARTER_KEY))?.value
   const johto = { departed: dayKey(S.nowMs), ...(ELM_STARTERS.includes(sent) ? { starter: sent } : {}) }
   const move = { name: 'johto', day: dayAfter(S.nowMs), from: 'kanto' }
-  await $.store.set('johto', johto)
-  await $.store.set('region', move)
+  await $.store.set(JOHTO_KEY, johto)
+  await $.store.set(REGION_KEY, move)
   S.johto = johtoOf(johto)
   S.regionMove = move
   listJohto()
@@ -116,10 +117,10 @@ async function chooseNow($, typed) {
   if (!mon) return { text: t('Pick one of Professor Elm\'s three: {names}.', { names: ELM_STARTERS.map(displayName).join(', ') }) }
   S.nowMs = await $.clock.now()
   if (!starterWaits()) return { text: departed() && !S.johto.starter ? t('Professor Elm waits for you in New Bark Town, once the S.S. Aqua has sailed.') : t('Professor Elm has no Pokémon waiting for you now.') }
-  const saved = await $.store.get('johto')
-  if (johtoOf(saved)?.starter || !(await claimedAsRead($, 'johtoPick', 'johto', saved))) return { text: t('Professor Elm has no Pokémon waiting for you now.') }
+  const saved = await $.store.get(JOHTO_KEY)
+  if (johtoOf(saved)?.starter || !(await claimedAsRead($, JOHTO_PICK_KEY, JOHTO_KEY, saved))) return { text: t('Professor Elm has no Pokémon waiting for you now.') }
   const picked = { ...saved, starter: mon }
-  await $.store.set('johto', picked)
+  await $.store.set(JOHTO_KEY, picked)
   listJohto()
   let kept
   try {
@@ -127,7 +128,7 @@ async function chooseNow($, typed) {
   } catch (err) {
     // A starter that didn't reach the box, a restore under way or a write failing, waits to be
     // picked again
-    await $.store.set('johto', saved)
+    await $.store.set(JOHTO_KEY, saved)
     throw err
   }
   S.johto = johtoOf(picked)
@@ -155,24 +156,24 @@ export function stepJohto($) {
 
 // Each told once a save
 async function callElm($) {
-  if (await claimOnce($, 'elmCall', Boolean, dayKey(S.nowMs))) await oakTells($, ELM_NEWS)
+  if (await claimOnce($, ELM_CALL_KEY, Boolean, dayKey(S.nowMs))) await oakTells($, ELM_NEWS)
 }
 async function tellJohtoWaits($) {
-  if (await claimOnce($, 'johtoTold', Boolean, dayKey(S.nowMs))) await oakTells($, JOHTO_WAITS_NEWS)
+  if (await claimOnce($, JOHTO_TOLD_KEY, Boolean, dayKey(S.nowMs))) await oakTells($, JOHTO_WAITS_NEWS)
 }
 
 async function sendCozyStarter($) {
-  if ((await $.store.get('elmStarter')) || !(await restoreSettled($))) return
-  const dex = await $.store.get('dex')
+  if ((await $.store.get(ELM_STARTER_KEY)) || !(await restoreSettled($))) return
+  const dex = await $.store.get(DEX_KEY)
   const mon = MATCHES[firstStarter(dex)] ?? ELM_STARTERS[Math.floor(Math.random() * ELM_STARTERS.length)]
-  if (!(await claimOnce($, 'elmStarter', Boolean, mon))) return
+  if (!(await claimOnce($, ELM_STARTER_KEY, Boolean, mon))) return
   listJohto()
   let kept
   try {
     kept = await keepCaught($, { mon, key: mon, variant: 'default', story: t('A gift from Professor Elm'), level: STARTER_LEVEL })
   } catch (err) {
     // A gift that didn't reach the box goes again, the claim let go
-    await $.store.delete('elmStarter')
+    await $.store.delete(ELM_STARTER_KEY)
     throw err
   }
   if (kept !== 'joined') return

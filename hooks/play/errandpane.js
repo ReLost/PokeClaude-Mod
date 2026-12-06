@@ -13,6 +13,8 @@ import { bigNpcSvg, NPC_SIZE, npcSvg } from '../npc-art.js'
 import { stillSvg } from '../paint.js'
 import { storyPlaces } from '../gates.js'
 import { S } from '../state.js'
+import { asked } from './asks.js'
+import { PANE_ID } from './panes.js'
 import { isOpen } from '../trainerlevel.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, FRAME_ROWS } from './buttons.js'
 import { heldBack, isHidden, READY, TAKE_WORD, takeableFirst, whoAt } from './errands.js'
@@ -43,7 +45,7 @@ const picksShown = (key) => isPicking(key, S.errands[key]) && !tradeWaits(key)
 
 // A person's ✕, sending them off till tomorrow, asking first while something of theirs waits
 // for you, then a yes and Cancel where their pick's choices stand
-const askingClose = (key) => S.errandCloseAsk === key && picksShown(key)
+const askingClose = (key) => asked(PANE_ID, 'close') === key && picksShown(key)
 const closeButtons = (key) => (askingClose(key) ? [] : [{ key: (picksShown(key) ? 'errand-ask-' : 'errand-close-') + key, label: '✕', plain: true }])
 const sendOffButtons = (key) => [{ key: 'errand-close-' + key, label: t('✕ Send off'), frame: FRAME_GREY }, { key: 'errand-ask-none', label: t('Cancel'), plain: true }]
 // A person's name with their ✕ beside it, none while their ask stands
@@ -91,7 +93,7 @@ export const takeButton = (key) => {
 // A trade's buttons: Trade, then, once asked, Yes to make it and Cancel
 function tradeButtons(key) {
   const { wants } = ERRANDS[key].trade
-  return S.npcTradeAsk?.key === key && S.nowMs < S.npcTradeAsk.until
+  return asked(PANE_ID, 'trade') === key
     ? [{ key: 'errand-pick-' + wants + ' confirm', label: t('Yes, trade {mon}', { mon: displayName(wants) }), variant: 'primary', frame: FRAME_GOLD }, { key: 'errand-trade-no', label: t('Cancel'), plain: true }]
     : [{ key: 'errand-pick-' + wants, label: t('Trade {mon}', { mon: displayName(wants) }), variant: 'primary', frame: FRAME_GREY }]
 }

@@ -14,8 +14,8 @@ import { trainerOf } from './gyms.js'
 import { alone, markId } from './sessions.js'
 import { smallToast } from './toasts.js'
 import { t } from '../i18n.js'
+import { DEX_KEY, ELSEWHERE_KEY } from '../storekeys.js'
 
-const KEY = 'elsewhere'
 // How often the session it's in writes it again, and how long the others trust it after, so a
 // session closed mid-battle leaves no line behind for long
 const REFRESH_MS = 5 * 1000
@@ -25,7 +25,7 @@ const FRESH_MS = 15 * 1000
 async function notableWild($) {
   const wild = S.wild
   if (wild.notable !== undefined) return wild.notable
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   const notable = wild.variant === 'shiny' || tierOf(wild.mon) === 'legendary' || Boolean(wild.story || wild.spirit) || !isCaught(dex?.[dexKey(wild.key ?? wild.mon)])
   if (S.wild?.seed === wild.seed) S.wild = { ...S.wild, notable }
   return notable
@@ -47,18 +47,18 @@ async function notableNow($) {
 // session's id, the same across a reload. What is saved after it, for the read that follows.
 async function shareStrip($) {
   const now = await notableNow($)
-  const saved = await $.store.get(KEY)
+  const saved = await $.store.get(ELSEWHERE_KEY)
   const me = await markId($)
   const mine = saved?.by === me
   if (!now) {
-    if (mine) await $.store.delete(KEY)
+    if (mine) await $.store.delete(ELSEWHERE_KEY)
     return mine ? null : saved
   }
   if (saved && !mine && S.nowMs - saved.at < FRESH_MS) return saved
   const same = mine && saved.kind === now.kind && saved.name === now.name
   if (same && S.nowMs - saved.at < REFRESH_MS) return saved
   const shared = { ...now, by: me, folder: projectOf(S.cwd), since: same ? saved.since : S.nowMs, at: S.nowMs }
-  await $.store.set(KEY, shared)
+  await $.store.set(ELSEWHERE_KEY, shared)
   return shared
 }
 

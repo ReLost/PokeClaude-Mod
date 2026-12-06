@@ -30,6 +30,7 @@ import { visitOf } from './spawning.js'
 import { smallToast, toast } from './toasts.js'
 import { logOnce } from './errors.js'
 import { t } from '../i18n.js'
+import { BAG_KEY, DEBUG_KEY, ROCKET_MOTTO_KEY, STORY_FIGHT_KEY, STORY_KEY } from '../storekeys.js'
 
 const badges = () => Object.keys(S.gyms).length
 
@@ -37,10 +38,10 @@ const badges = () => Object.keys(S.gyms).length
 // band, or, once a week now and then, Jessie and James
 export async function storyEncounter($, now) {
   if (!storyOn()) return null
-  const story = storyOf(await $.store.get('story'))
+  const story = storyOf(await $.store.get(STORY_KEY))
   const fits = (trainer) => trainer.team.every(([mon]) => battleFits(mon, 'default'))
   // A beat another session is fighting now waits for it to end there
-  const fight = await $.store.get('storyFight')
+  const fight = await $.store.get(STORY_FIGHT_KEY)
   const elsewhere = fight?.by !== (await markId($)) && now - Number(fight?.at) < STORY_FIGHT_MS ? fight.beat : null
   const due = dueBeats(story, S.storyBeats, { places: storyPlaces(), badges: badges(), today: dayKey(now) }).find(({ beat, trainer }) => beat.key !== elsewhere && fits(trainer))
   if (due) return due.trainer
@@ -69,7 +70,7 @@ export async function calmSpirit($) {
   $.ui.invalidate('ui.render')
   if (!beat) return
   toast($, t(beat.spirit.rests))
-  const story = storyOf(await $.store.get('story'))
+  const story = storyOf(await $.store.get(STORY_KEY))
   if (isWon(story, key)) return
   await saveStory($, { ...story, beats: { ...story.beats, [key]: { step: 0, won: await $.clock.now() } } })
   note($, 'trainer', t('Laid the ghost of {name} to rest at the {place}', { name: displayName(beat.spirit.mon), place: beat.at }), S.mon)
@@ -85,7 +86,7 @@ const STORY_FIGHT_MS = 60 * 60 * 1000
 // ghost isn't: it waits where it rests.
 export async function carryMissed($, place) {
   if (!storyOn()) return
-  const story = storyOf(await $.store.get('story'))
+  const story = storyOf(await $.store.get(STORY_KEY))
   const missed = beatsAhead(story, S.storyBeats, badges()).filter((beat) => beat.at === place && !beat.spirit)
   if (missed.length === 0) return
   await saveStory($, { ...story, beats: { ...story.beats, ...Object.fromEntries(missed.map((beat) => [beat.key, { step: 0 }])) } })
@@ -97,14 +98,14 @@ export async function carryMissed($, place) {
 // session starts it too, and Jessie and James spent for the week only as they come
 export async function startTrainer($, trainer, fullMotto = false) {
   const now = await $.clock.now()
-  const mottoTold = trainer.beat === 'jj' && (await $.store.get(MOTTO_KEY)) === true
+  const mottoTold = trainer.beat === 'jj' && (await $.store.get(ROCKET_MOTTO_KEY)) === true
   const me = await markId($)
   // A battle that began meanwhile keeps the strip, the trainer coming another time
   if (stripTaken()) return
   // The claim the other sessions go by is saved first, and the strip taken after it only if
   // nothing came meanwhile
   if (trainer.beat === 'jj') {
-    const story = storyOf(await $.store.get('story'))
+    const story = storyOf(await $.store.get(STORY_KEY))
     await saveStory($, { ...story, jjAt: now })
     // The strip taken meanwhile, they come another time, their week not spent
     if (stripTaken()) return saveStory($, story)
@@ -112,7 +113,7 @@ export async function startTrainer($, trainer, fullMotto = false) {
     startMotto($, trainer, fullMotto || !mottoTold)
     return
   }
-  await $.store.set('storyFight', { beat: trainer.beat, by: me, at: now })
+  await $.store.set(STORY_FIGHT_KEY, { beat: trainer.beat, by: me, at: now })
   if (stripTaken()) return endFight($)
   sendOut($, trainer)
   toast($, SIDES[trainer.kind].icon + ' ' + t('{trainer}: “{words}”', { trainer: titled(trainer), words: t(trainer.says) }))
@@ -124,7 +125,6 @@ export async function startTrainer($, trainer, fullMotto = false) {
 // scene: the whole of it the first time, kept as said once it ends, and from their names on
 // every time after. A terminal's session hears it in one toast. A battle that began meanwhile
 // ends it, and they come another time.
-const MOTTO_KEY = 'rocketMotto'
 function startMotto($, trainer, full) {
   S.rocketMotto = { trainer, full, start: S.tick, beat: mottoBeatAt(full, 0) }
   if (inTerminal()) toast($, SIDES.rocket.icon + ' ' + t('{trainer}: “{words}”', { trainer: titled(trainer), words: mottoWords(full) }))
@@ -148,12 +148,12 @@ export function stepRocketMotto($) {
   endMotto($, motto).catch((err) => logOnce($, err))
 }
 async function endMotto($, motto) {
-  if (motto.full) await $.store.set(MOTTO_KEY, true)
+  if (motto.full) await $.store.set(ROCKET_MOTTO_KEY, true)
   if (!S.wild) sendOut($, motto.trainer)
 }
 
 async function saveStory($, story) {
-  await $.store.set('story', story)
+  await $.store.set(STORY_KEY, story)
   S.story = story
   panesChanged()
   $.ui.invalidate('ui.render')
@@ -163,8 +163,8 @@ async function saveStory($, story) {
 // gives back what they stole. One beaten already, in another session, gives nothing again.
 // The battle over here, another session may start the beat again
 export async function endFight($) {
-  const fight = await $.store.get('storyFight')
-  if (fight?.by === (await markId($))) await $.store.delete('storyFight')
+  const fight = await $.store.get(STORY_FIGHT_KEY)
+  if (fight?.by === (await markId($))) await $.store.delete(STORY_FIGHT_KEY)
 }
 
 export async function winStory($, trainer) {
@@ -172,7 +172,7 @@ export async function winStory($, trainer) {
   await endFight($)
   showMoment(trainer, true)
   const now = await $.clock.now()
-  const story = storyOf(await $.store.get('story'))
+  const story = storyOf(await $.store.get(STORY_KEY))
   const beat = S.storyBeats.find((b) => b.key === trainer.beat) ?? null
   const step = beat ? beat.trainers.findIndex((t) => t.key === trainer.key) + 1 : 0
   if (beat && (isWon(story, beat.key) || (story.beats[beat.key]?.step ?? 0) >= step)) {
@@ -206,7 +206,7 @@ export async function loseStory($, trainer, beaten) {
   await endFight($)
   const now = await $.clock.now()
   const stolen = beaten && trainer.kind === 'rocket' && S.difficulty === 'indigo' ? await stealItem($) : null
-  const story = storyOf(await $.store.get('story'))
+  const story = storyOf(await $.store.get(STORY_KEY))
   const lost = trainer.beat !== 'jj' && !isWon(story, trainer.beat)
   await saveStory($, {
     ...story,
@@ -221,7 +221,7 @@ const STEALABLE = ITEM_KINDS.filter((kind) => kind.name !== 'Key items' && kind.
 
 // One item taken from the bag at random, answered, or null with none to take
 async function stealItem($) {
-  const bag = bagOf(await $.store.get('bag'))
+  const bag = bagOf(await $.store.get(BAG_KEY))
   const held = STEALABLE.filter((item) => bag[item] > 0)
   if (held.length === 0) return null
   const item = held[Math.floor(Math.random() * held.length)]
@@ -237,9 +237,9 @@ export const backTomorrow = (trainer) => (trainer.beat === 'jj' ? '' : t(' {side
 // /pokemon story <beat>|jj, with debug on: that beat's trainer, at the step it has come to, or
 // Jessie and James, battles you now; story off <beat> sets a beat aside as if never met
 export async function storyCommand($, typed) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   if (S.cozy) return { text: 'The story waits while Cozy mode is on.' }
-  const story = storyOf(await $.store.get('story'))
+  const story = storyOf(await $.store.get(STORY_KEY))
   if (typed.startsWith('off')) return storyOff($, story, typed.slice('off'.length).trim())
   const beat = S.storyBeats.find((b) => b.key === typed)
   if (beat && isWon(story, beat.key)) return { text: 'The ' + beat.key + ' beat is won already. /pokemon story off ' + beat.key + ' sets it aside first.' }

@@ -10,6 +10,7 @@
 import { TICK_MS } from '../constants.js'
 import { S } from '../state.js'
 import { stopDrawPerf } from './drawperf.js'
+import { DEBUG_KEY, PROBE_KEY } from '../storekeys.js'
 
 const PROBE_TICKS = 5000 / TICK_MS
 const PROBE_SAMPLES = 120
@@ -70,7 +71,7 @@ export async function saveProbe($) {
   if (!S.probe || S.tick % PROBE_TICKS !== 0) return
   // Debug turned off in another session stops this one's probe too
   const readAt = Date.now()
-  if ((await $.store.get('debug')) !== true) {
+  if ((await $.store.get(DEBUG_KEY)) !== true) {
     S.probe = null
     unsaved.length = 0
     return
@@ -105,9 +106,9 @@ export async function saveProbe($) {
   unsaved.push(sample)
   wroteMs = null
   if (unsaved.length < PROBE_WRITE_SAMPLES) return
-  const saved = await $.store.get('probe')
+  const saved = await $.store.get(PROBE_KEY)
   const writeAt = Date.now()
-  await $.store.set('probe', [...(Array.isArray(saved) ? saved : []), ...unsaved.splice(0)].slice(-PROBE_SAMPLES))
+  await $.store.set(PROBE_KEY, [...(Array.isArray(saved) ? saved : []), ...unsaved.splice(0)].slice(-PROBE_SAMPLES))
   // The write's own time, told by the sample after it
   wroteMs = Date.now() - writeAt
 }

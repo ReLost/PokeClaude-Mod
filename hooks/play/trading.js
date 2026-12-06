@@ -31,6 +31,7 @@ import { trainerNameOf } from './trainer.js'
 import { t } from '../i18n.js'
 import { bySurface } from '../surface.js'
 import { keptMoved } from './ranch.js'
+import { BAG_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, TRADES_IN_KEY, TRADES_OUT_KEY, TRAINER_KEY } from '../storekeys.js'
 
 // The friendship a mon comes in a trade with, as in the games
 const TRADED_FRIENDSHIP = 70
@@ -53,7 +54,7 @@ export async function tradeCommand($, args) {
 
 // The codes sent lately, newest first, so one lost in a chat can be found again
 export async function tradesSent($) {
-  const saved = await $.store.get('tradesOut')
+  const saved = await $.store.get(TRADES_OUT_KEY)
   return Array.isArray(saved) ? saved.filter((t) => typeof t?.code === 'string' && DEX.includes(t.mon)) : []
 }
 async function sentLately($) {
@@ -129,7 +130,7 @@ async function sendChecked($, name, confirmed) {
   const label = nameOf(name)
   const code = tradeCode({
     trainer: await trainerIdOf($),
-    ot: (await $.store.get('trainer')) ?? '',
+    ot: (await $.store.get(TRAINER_KEY)) ?? '',
     nonce: Math.floor(Math.random() * 0x10000),
     mon: name,
     xp: xpOf(name),
@@ -138,8 +139,8 @@ async function sendChecked($, name, confirmed) {
     learned: record.learned ?? [],
   })
   if (readTrade(code)?.mon !== name) return { text: t('Something went wrong making the code, so {name} stays in your box.', { name: label }) }
-  const sent = await $.store.get('tradesOut')
-  await $.store.set('tradesOut', [{ code, mon: name, at: S.nowMs }, ...(Array.isArray(sent) ? sent : [])].slice(0, KEPT_OUT))
+  const sent = await $.store.get(TRADES_OUT_KEY)
+  await $.store.set(TRADES_OUT_KEY, [{ code, mon: name, at: S.nowMs }, ...(Array.isArray(sent) ? sent : [])].slice(0, KEPT_OUT))
   await leaveBox($, name, 'Traded ' + label + ' away')
   return { code, label }
 }
@@ -148,12 +149,12 @@ async function sendChecked($, name, confirmed) {
 async function leaveParty($, name) {
   if (S.partyPicks?.includes(name)) {
     S.partyPicks = S.partyPicks.filter((pick) => pick !== name)
-    await $.store.set('partyPicks', S.partyPicks)
+    await $.store.set(PARTY_PICKS_KEY, S.partyPicks)
   }
   const tied = Object.keys(S.partyAgents).filter((type) => S.partyAgents[type] === name)
   if (tied.length === 0) return
   for (const type of tied) delete S.partyAgents[type]
-  await $.store.set('partyAgents', S.partyAgents)
+  await $.store.set(PARTY_AGENTS_KEY, S.partyAgents)
 }
 
 // A mon brought in from a code: once a code, never over a mon of its kind in your box, and
@@ -163,7 +164,7 @@ async function importMon($, words) {
   const tried = words.slice(0, CODE_WORDS)
   const traded = tried.map((_, i) => readTrade(tried.slice(0, tried.length - i).join(''))).find(Boolean)
   if (!traded) return { text: t("That trade code doesn't look right. Check it against the one you were sent.") }
-  const came = await $.store.get('tradesIn')
+  const came = await $.store.get(TRADES_IN_KEY)
   const comeIn = Array.isArray(came) ? came.filter((c) => typeof c === 'string') : []
   if (comeIn.includes(traded.code)) return { text: t('That mon came in already.') }
   if (S.wild || S.evolving || S.hatching || S.choosing) return { text: t('Finish what is going on first, then bring the mon in.') }
@@ -177,7 +178,7 @@ async function importMon($, words) {
   // The item a trade evolution has it hold is taken from the bag at once, kept on its record till
   // the evolution plays, so /pokemon stop gives it back; one taken by another session meanwhile
   // leaves it as it is
-  const found = tradeEvolutionOf(mon, bagOf(await $.store.get('bag')))
+  const found = tradeEvolutionOf(mon, bagOf(await $.store.get(BAG_KEY)))
   const held = owedEvolution(found) && found.item && !S.cozy ? found.item : null
   const evolves = held && !(await takeItem($, held)) ? null : found
   S.stats[mon] = {
@@ -201,7 +202,7 @@ async function importMon($, words) {
   // A new one of the kind starts its bonds over, whatever one traded or released before had
   await forgetBonds($, mon)
   await markDex($, mon, { seen: S.nowMs, caught: S.nowMs, ...(traded.shiny ? { shiny: true } : {}) })
-  await $.store.set('tradesIn', [traded.code, ...comeIn].slice(0, KEPT_IN))
+  await $.store.set(TRADES_IN_KEY, [traded.code, ...comeIn].slice(0, KEPT_IN))
   await markDay($, 'tradeIn')
   note($, 'trade', t('{name} came in a trade from {from}', { name: nameOf(mon), from: trainerNameOf(traded.ot) || t('a trainer') }), mon)
   panesChanged()

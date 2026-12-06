@@ -21,7 +21,6 @@ import { DEX, JOHTO_IN_KANTO, WILD } from './dex.js'
 import { xpAt } from './levels.js'
 import { MOVES, movesOf, SIGNATURE_MOVES, signatureOf } from './moves.js'
 import { PL } from './lang/pl.js'
-import { RESTORED_KEY } from './backups.js'
 import { nextCardFlourish } from './play/cardpane.js'
 import { sawCaught, settleResearch } from './play/researching.js'
 import { journalSettled } from './play/journaling.js'
@@ -38,6 +37,7 @@ import { stepDexMove } from './play/dexmove.js'
 import { eggStep } from './play/hatching.js'
 import { trainerSvg } from './trainer-art.js'
 import { dailyTrimmed, researchFacts, researchOrder, RESEARCH_MILESTONES, RESEARCH_RANKS, RESEARCH_XP, RESEARCHED_AT, researchRolls, researchRollsOf, researchShiny, shinyRoll, shinyWay, nearestTask, researchGoals, shinyKindToday, shinyOfDay, hasPerk, entryOf, perfectKeys, rankOf, researchedKeys, researchHead, researchLines, researchMark, researchOf, researchSaw, researchSummary, sawMove, taskLine, tasksOf, typeTaskOf, withBest, withDue } from './research.js'
+import { RESTORED_AT_KEY } from './storekeys.js'
 
 // Each species' research tasks, as Legends: Arceus has them: what applies to which, how each
 // counts and is kept at its best, the points and the ★, what the game sees for them, and where
@@ -468,18 +468,18 @@ test("a kind researched as the research is first saved is told by no one", async
 
 test('a restore under way, or landed since the research was read, has nothing written over it', async () => {
   fresh({ restoredSeen: null })
-  const { $, data } = store({ dex: { pidgey: { seen: 1 } }, [RESTORED_KEY]: { restoring: NOON } })
+  const { $, data } = store({ dex: { pidgey: { seen: 1 } }, [RESTORED_AT_KEY]: { restoring: NOON } })
   researchSaw('pidgey', 'pet')
   await settleResearch($)
   expect(data.has('research')).toBe(false)
   // The seen is dropped, never saved over the backup put back
   expect(S.researchDue).toEqual([])
   // One landing between the read and the write
-  data.delete(RESTORED_KEY)
+  data.delete(RESTORED_AT_KEY)
   const get = $.store.get
   let reads = 0
   $.store.get = async (key: string) => {
-    if (key === RESTORED_KEY && ++reads === 3) data.set(RESTORED_KEY, { restoring: NOON })
+    if (key === RESTORED_AT_KEY && ++reads === 3) data.set(RESTORED_AT_KEY, { restoring: NOON })
     return get(key)
   }
   await settleResearch($)

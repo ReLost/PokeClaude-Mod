@@ -8,6 +8,20 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.97.2',
+    icon: '🔧',
+    title: 'Steadier questions',
+    rank: 1,
+    items: [
+      "A question a tab asks before something is done for good, as a Release or a friend removed, goes once the tab closes or after five minutes, and a Yes pressed in the second after it does nothing, so a double click can't answer it.",
+      "A nickname given to a mon that another session released, traded or evolved meanwhile says it's no longer in your box, instead of bringing it back.",
+      "Releasing a mon whose kind already waits further grown in Released lately asks to release it for good, as it couldn't be brought back.",
+      "Someone's ✕ Send off pressed after its question's five minutes sends no one off, and says so.",
+      "Professor Elm doesn't call with a panel's puzzle while the Ruins' gate stays shut for the week.",
+      "A trade asked of someone sent off today names its command, as their Yes isn't shown.",
+    ],
+  },
+  {
     version: '0.97.1',
     icon: '🔎',
     title: 'Clearer in every tab',

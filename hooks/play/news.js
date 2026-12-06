@@ -9,6 +9,7 @@ import { openNewsPane, panesChanged } from './panes.js'
 import { toast } from './toasts.js'
 import { bySurface, inTerminal } from '../surface.js'
 import { t } from '../i18n.js'
+import { NEWS_BEFORE_KEY, NEWS_SEEN_KEY, VERSION_BEFORE_KEY } from '../storekeys.js'
 
 // The newest news of the mod running: the top of NEWS, never past the version it says it is, as
 // news written ahead of its release would be, so it's marked seen only once that version runs
@@ -23,28 +24,28 @@ async function newsDue($) {
   const top = await newsTop($)
   // One seen past this version, as a later build run and gone back from leaves, is this one, so
   // the next update's news is told rather than taken for seen
-  const ahead = await $.store.get('newsSeen')
-  if (isVersion(ahead) && compareVersions(ahead, top) > 0) await $.store.set('newsSeen', top)
-  const seen = await $.store.get('newsSeen')
+  const ahead = await $.store.get(NEWS_SEEN_KEY)
+  if (isVersion(ahead) && compareVersions(ahead, top) > 0) await $.store.set(NEWS_SEEN_KEY, top)
+  const seen = await $.store.get(NEWS_SEEN_KEY)
   if (typeof seen === 'string' && compareVersions(seen, top) >= 0) {
     // Told already, maybe by a session that started with this one: its version before taken
-    const before = await $.store.get('newsBefore')
+    const before = await $.store.get(NEWS_BEFORE_KEY)
     S.newsBefore = isVersion(before) ? before : null
     return false
   }
   if (isVersion(seen)) {
-    await $.store.set('newsBefore', (S.newsBefore = await versionBefore($, seen, top)))
+    await $.store.set(NEWS_BEFORE_KEY, (S.newsBefore = await versionBefore($, seen, top)))
     // Its gold line moved, What's new held as drawn is drawn again
     panesChanged()
   }
-  await $.store.set('newsSeen', top)
+  await $.store.set(NEWS_SEEN_KEY, top)
   return !S.choosing
 }
 
 // The version you had before this update: the one last run, which may have brought no news of
 // its own, else the news last seen
 async function versionBefore($, seen, top) {
-  const ran = await $.store.get('versionBefore')
+  const ran = await $.store.get(VERSION_BEFORE_KEY)
   return isVersion(ran) && compareVersions(ran, seen) > 0 && compareVersions(ran, top) < 0 ? ran : seen
 }
 

@@ -2,7 +2,7 @@
 // back on a beat; the meters while Claude Code was closed; sleep shared with the mon.
 
 import { gateWaitOf } from '../gatewait.js'
-import { seedOf } from '../ranch.js'
+import { seedOf } from '../ranchlayout.js'
 import { readRanchProgress } from './ranch.js'
 import { readOpen } from './folds.js'
 import { canShowBuddy } from '../buddy.js'
@@ -43,7 +43,7 @@ import { loadHidden } from './errands.js'
 import { storyOf } from '../story.js'
 import { syncUnown } from './unown.js'
 import { toast } from './toasts.js'
-import { RESTORED_KEY, restoredOf, restoringOf } from '../backups.js'
+import { restoredOf, restoringOf } from '../backups.js'
 import { reloadingNow, reloadSave } from './trainer.js'
 import { focusOf, focusOn } from '../focus.js'
 import { loadTrip, syncRoutes, tellFastTravel } from './routing.js'
@@ -62,6 +62,7 @@ import { loadRematches, loadTower } from './challenges.js'
 import { syncCelebi } from './celebi.js'
 import { syncOptionsSeen } from './newoptions.js'
 import { faintedWords } from './health.js'
+import { BAG_KEY, BICYCLE_KEY, BIRDS_DUE_KEY, CARD_OPEN_KEY, DEX_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, ERRANDS_KEY, EVOLVED_KEY, FLASH_GIFT_KEY, FOCUS_KEY, FOCUS_OVER_TOLD_KEY, GATE_WAIT_KEY, GYMS_KEY, JOHTO_GYMS_KEY, JOHTO_LEAGUE_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, LEAGUE_KEY, LEGEND_REST_KEY, LEGEND_TRAIL_KEY, LUCKY_KEY, MAP_LEGEND_OPEN_KEY, MASTER_BALL_KEY, MODE_KEY, MON_KEY, NUZLOCKE_KEY, OAK_NEWS_KEY, PRESENTS_KEY, QUESTS_KEY, RANCH_ON_BAND_KEY, RANCH_SEED_KEY, RESTED_KEY, RESTORED_AT_KEY, SEEN_AT_KEY, SESSIONS_KEY, SHOW_ALL_KEY, SOOTHE_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, SYNC_KEY, TABS_OPEN_KEY, TIPS_SEEN_KEY, TOASTS_KEY, TODAY_OPEN_KEY } from '../storekeys.js'
 
 // Saves both meters as they are now before the drain rate changes, so the slower
 // rate only covers the time asleep. The buddies are tucked in and woken with the mon.
@@ -105,10 +106,10 @@ export async function syncParty($) {
 // Give a new subagent the mon assigned to its agent type, or when that one is busy or
 // can't work, the next party mon nobody has, from the box as last saved
 export async function joinCrewFor($, id, type) {
-  const saved = await $.store.get('stats')
+  const saved = await $.store.get(STATS_KEY)
   if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
   await loadPartyPicks($)
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   const assigned = assignedTo(type)
   const mons = assigned && canWork(assigned) ? [assigned, ...partyMons()] : partyMons()
   S.crew = joinCrew(S.crew, id, mons, (name) => crewVariant(name, dex))
@@ -134,10 +135,10 @@ function followEvolution($, into, record) {
 // With sync on, show the mon last picked in another session. A pick that's this mon
 // evolving elsewhere is left to followEvolution. Says whether it switched.
 async function followPick($) {
-  const pick = await $.store.get('mon')
+  const pick = await $.store.get(MON_KEY)
   if (pick === S.seenPick || typeof pick !== 'string') return false
   if (!MONS.includes(pick)) await loadCustom($)
-  const evolved = await $.store.get('evolved')
+  const evolved = await $.store.get(EVOLVED_KEY)
   if (S.evolving || S.attack || evolved?.[S.mon] === pick) return false
   S.seenPick = pick
   if (pick === S.mon || !MONS.includes(pick)) return false
@@ -162,8 +163,8 @@ const BONUS_SYNC_TICKS = 10000 / TICK_MS
 const SETTINGS_SYNCS = 3
 // Whether the store holds a partner in the box, named as the mon on show
 async function partnerChosen($) {
-  const mon = await $.store.get('mon')
-  const record = typeof mon === 'string' ? (await $.store.get('stats'))?.[mon] : null
+  const mon = await $.store.get(MON_KEY)
+  const record = typeof mon === 'string' ? (await $.store.get(STATS_KEY))?.[mon] : null
   return Boolean(record && typeof record === 'object' && record.caught === true && !record.guest)
 }
 export async function syncSessions($) {
@@ -173,12 +174,12 @@ export async function syncSessions($) {
   // A backup another session restored is loaded here too, before anything here is saved over
   // it; an evolution, a hatch, or a present opening finishes first. One still being written back
   // is waited for, nothing read from it.
-  const mark = await $.store.get(RESTORED_KEY)
+  const mark = await $.store.get(RESTORED_AT_KEY)
   if (restoringOf(mark, S.nowMs)) return
   // The store file lost, every key gone, is no restore: the mark goes back, and this session's
   // records with the next save
   if (await fileLostHere($, mark)) {
-    await $.store.set(RESTORED_KEY, S.restoredSeen)
+    await $.store.set(RESTORED_AT_KEY, S.restoredSeen)
     return
   }
   // One this session is loading already, as its own restore, isn't loaded twice
@@ -208,7 +209,7 @@ export async function syncSessions($) {
   const writes = statWrites
   const saved = await pollStats($)
   // What the shown mon evolved into matters only once its record is gone
-  const evolved = saved?.[S.mon] ? null : await $.store.get('evolved')
+  const evolved = saved?.[S.mon] ? null : await $.store.get(EVOLVED_KEY)
   const lost = saved && typeof saved === 'object' ? await lostFresh($, saved, Object.keys(S.stats)) : []
   // Nothing may await between this check and acting on what was read
   if (statSaving > 0 || writes !== statWrites) return
@@ -248,7 +249,7 @@ export async function syncSessions($) {
   } else {
     const wasFainted = isFainted(S.mon)
     S.stats[S.mon] = theirs
-    tabsChanged(tabsShowing('stats'))
+    tabsChanged(tabsShowing(STATS_KEY))
     if (!wasFainted && isFainted(S.mon)) toast($, faintedWords(S.mon))
   }
   $.ui.invalidate('ui.render')
@@ -273,7 +274,7 @@ async function syncSettings($) {
   if (wandering && !S.wander) S.wanderTarget = null
   // Show-all, the birthday, and whether to ask for it, as another session set them, the settings
   // of play show-all opens read with it
-  const showAll = (await $.store.get('showAll')) === true
+  const showAll = (await $.store.get(SHOW_ALL_KEY)) === true
   const { birthday: shownBirthday, askBirthday } = await birthdayOf($)
   const others = JSON.stringify([showAll, shownBirthday, askBirthday]) !== JSON.stringify([S.showAll, S.birthday, S.askBirthday])
   if (others) {
@@ -293,13 +294,13 @@ async function syncSettings($) {
 // The Today strip's, the Pokédex's, the map's legend's, the Card tab's and the long tabs' folds and picks, and
 // the bicycle, as any session last left them, read with the settings, as seldom changed
 async function syncFolds($) {
-  S.todayOpen = todayOpenOf(await $.store.get('todayOpen'))
-  const typesOpen = (await $.store.get('dexTypesOpen')) === true
-  const legendOpen = (await $.store.get('mapLegendOpen')) === true
-  const legendsOpen = (await $.store.get('dexLegendsOpen')) === true
-  const show = dexShowOf(await $.store.get('dexShow'))
-  const order = dexOrderOf(await $.store.get('dexOrder'))
-  const region = dexRegionOf(await $.store.get('dexRegion'))
+  S.todayOpen = todayOpenOf(await $.store.get(TODAY_OPEN_KEY))
+  const typesOpen = (await $.store.get(DEX_TYPES_OPEN_KEY)) === true
+  const legendOpen = (await $.store.get(MAP_LEGEND_OPEN_KEY)) === true
+  const legendsOpen = (await $.store.get(DEX_LEGENDS_OPEN_KEY)) === true
+  const show = dexShowOf(await $.store.get(DEX_SHOW_KEY))
+  const order = dexOrderOf(await $.store.get(DEX_ORDER_KEY))
+  const region = dexRegionOf(await $.store.get(DEX_REGION_KEY))
   if (typesOpen !== S.dexTypesOpen || legendOpen !== S.mapLegendOpen || legendsOpen !== S.dexLegendsOpen || show !== S.dexShow || order !== S.dexOrder || region !== S.dexRegion) panesChanged()
   if (show !== S.dexShow || order !== S.dexOrder || region !== S.dexRegion) S.dexFirst = null
   S.dexShow = show
@@ -308,15 +309,15 @@ async function syncFolds($) {
   S.dexLegendsOpen = legendsOpen
   S.dexTypesOpen = typesOpen
   S.mapLegendOpen = legendOpen
-  const cardChanged = await readOpen($, 'cardOpen')
-  if ((await readOpen($, 'tabsOpen')) || cardChanged) panesChanged()
-  S.bikeOn = (await $.store.get('bicycle')) !== false
+  const cardChanged = await readOpen($, CARD_OPEN_KEY)
+  if ((await readOpen($, TABS_OPEN_KEY)) || cardChanged) panesChanged()
+  S.bikeOn = (await $.store.get(BICYCLE_KEY)) !== false
 }
 
 // What only a command or a moment of play changes, which sets it here as it saves it: as another
 // session changed it, read with the settings
 async function syncCommanded($) {
-  const keys = ['kantoMap', 'toasts', 'legendTrail', 'legendRest', 'gateWait', 'flashGift', 'birdsDue']
+  const keys = [KANTO_MAP_KEY, TOASTS_KEY, LEGEND_TRAIL_KEY, LEGEND_REST_KEY, GATE_WAIT_KEY, FLASH_GIFT_KEY, BIRDS_DUE_KEY]
   const [map, toasts, trail, rest, gate, flash, birds] = await Promise.all(keys.map((key) => $.store.get(key)))
   Object.assign(S, {
     mapOn: map === true,
@@ -335,7 +336,7 @@ async function syncBonuses($, settingsDue) {
   // A command or a press here setting one, between its change and its write, isn't undone by a
   // read of the value it's writing over: they're read at the next sync
   const setting = S.commandsRunning > 0 || S.pressesRunning > 0
-  if (!setting && modeOf(await $.store.get('mode')) !== currentMode() && !modeBusy()) {
+  if (!setting && modeOf(await $.store.get(MODE_KEY)) !== currentMode() && !modeBusy()) {
     await applyMode($)
     await showForMode($)
     $.ui.invalidate('ui.render')
@@ -345,11 +346,11 @@ async function syncBonuses($, settingsDue) {
   if (settingsDue && !setting) await syncSettings($)
   if (settingsDue) await syncCommanded($)
   // Sync and Nuzlocke, which decide what a moment does, sooner
-  const [sync, nuzlocke] = await Promise.all([$.store.get('sync'), $.store.get('nuzlocke')])
+  const [sync, nuzlocke] = await Promise.all([$.store.get(SYNC_KEY), $.store.get(NUZLOCKE_KEY)])
   S.syncOn = sync === true
   S.nuzlockeOn = nuzlocke === true
   // The Ranch put on the band or taken off in another session: its tab's button and the band too
-  const onBand = (await $.store.get('ranchOnBand')) === true
+  const onBand = (await $.store.get(RANCH_ON_BAND_KEY)) === true
   if (onBand !== S.ranchOnBand) {
     S.ranchOnBand = onBand
     panesChanged()
@@ -358,7 +359,7 @@ async function syncBonuses($, settingsDue) {
   // The Ranch as another session moved it on, at every sync while it shows, else less often
   if (settingsDue || S.openTabs.has(RANCH_PANE_ID) || S.ranchOnBand) {
     await readRanchProgress($)
-    S.ranchSeed = seedOf(await $.store.get('ranchSeed')) ?? S.ranchSeed
+    S.ranchSeed = seedOf(await $.store.get(RANCH_SEED_KEY)) ?? S.ranchSeed
   }
   if (settingsDue) await syncFolds($)
   await loadChain($)
@@ -379,13 +380,13 @@ async function syncBonuses($, settingsDue) {
   }
   // Professor Oak's news told or done with in another session, read in turn with this one's
   await oakInTurn(async () => {
-    const oak = oakNewsOf(await $.store.get('oakNews'))
+    const oak = oakNewsOf(await $.store.get(OAK_NEWS_KEY))
     if (JSON.stringify(oak) === JSON.stringify(S.oakNews)) return
     S.oakNews = oak
     $.ui.invalidate('ui.render')
   })
   // The language another session picked, every tab drawn again in it
-  const language = settingsDue ? languageOf(await $.store.get('language')) : S.language
+  const language = settingsDue ? languageOf(await $.store.get(LANGUAGE_KEY)) : S.language
   if (language !== S.language) {
     S.language = language
     await retitleTabs($)
@@ -394,7 +395,7 @@ async function syncBonuses($, settingsDue) {
     $.ui.invalidate('ui.render')
   }
   // Focus as another session set it, its end told once, as this sync finds it ended since the last
-  const focus = focusOf(await $.store.get('focus'))
+  const focus = focusOf(await $.store.get(FOCUS_KEY))
   if (focus.until !== S.focusUntil) {
     panesChanged()
     $.ui.invalidate('ui.render')
@@ -403,12 +404,12 @@ async function syncBonuses($, settingsDue) {
   S.focusMinutes = focus.minutes
   if (S.focusWas && !focusOn() && focus.until > 0) {
     // Told by one session alone, as every open one finds it over
-    if (await claimOnce($, 'focusOverTold', (saved) => saved?.value === focus.until, focus.until)) toast($, '🎧 ' + t('Focus is over: wild mons come again.'))
+    if (await claimOnce($, FOCUS_OVER_TOLD_KEY, (saved) => saved?.value === focus.until, focus.until)) toast($, '🎧 ' + t('Focus is over: wild mons come again.'))
     await focusEnded($, focus)
   }
   S.focusWas = focusOn()
   // The story moved on in another session, in the Bag here too
-  const story = storyOf(await $.store.get('story'))
+  const story = storyOf(await $.store.get(STORY_KEY))
   if (JSON.stringify(story) !== JSON.stringify(S.story)) {
     S.story = story
     panesChanged()
@@ -416,7 +417,7 @@ async function syncBonuses($, settingsDue) {
   // An Unown letter caught or shown in another session, in the Report here too
   await syncUnown($)
   // An errand moved on in another session, in the Bag here too
-  const errands = errandsOf(await $.store.get('errands'))
+  const errands = errandsOf(await $.store.get(ERRANDS_KEY))
   if (JSON.stringify(errands) !== JSON.stringify(S.errands)) {
     S.errands = errands
     panesChanged()
@@ -426,23 +427,23 @@ async function syncBonuses($, settingsDue) {
   // A Master Ball spent, or a best streak reached, in another session changes the Bag here
   const keys = S.masterBallsUsed + ' ' + S.streakBest
   // One thrown here and still shaking is spent, though the store hears of it only once it holds
-  const spent = ballsUsedOf(await $.store.get('masterBall'))
+  const spent = ballsUsedOf(await $.store.get(MASTER_BALL_KEY))
   S.masterBallsUsed = S.wild?.masterBall ? Math.max(S.masterBallsUsed, spent) : spent
-  S.streak = await $.store.get('streak')
+  S.streak = await $.store.get(STREAK_KEY)
   S.streakBest = Math.max(S.streakBest, Number(S.streak?.best) || 0)
   if (keys !== S.masterBallsUsed + ' ' + S.streakBest) panesChanged()
   // Badges, the Hall of Fame, and the species caught, as the key items and the ghosts read
   // them, Johto's too; each only grows, so one this session has and hasn't saved yet stays
-  S.gyms = { ...S.gyms, ...gymsOf(await $.store.get('gyms')) }
-  S.johtoGyms = { ...S.johtoGyms, ...gymsOf(await $.store.get('johtoGyms'), 'johto') }
-  const fame = leagueStateOf(await $.store.get('league')).fame
+  S.gyms = { ...S.gyms, ...gymsOf(await $.store.get(GYMS_KEY)) }
+  S.johtoGyms = { ...S.johtoGyms, ...gymsOf(await $.store.get(JOHTO_GYMS_KEY), 'johto') }
+  const fame = leagueStateOf(await $.store.get(LEAGUE_KEY)).fame
   if (fame.length > S.league.fame.length) S.league = { ...S.league, fame }
-  const johtoFame = leagueStateOf(await $.store.get('johtoLeague')).fame
+  const johtoFame = leagueStateOf(await $.store.get(JOHTO_LEAGUE_KEY)).fame
   if (johtoFame.length > S.johtoLeague.fame.length) S.johtoLeague = { ...S.johtoLeague, fame: johtoFame }
   // Red beaten today in another session waits no more here
   await loadRed($)
   // A species another session caught may open the Ranch, or bring its count closer on the Box's button
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   const caught = Math.max(S.caughtCount, caughtCountOf(dex))
   if (caught !== S.caughtCount) panesChanged()
   applyDex(dex, caught)
@@ -451,7 +452,7 @@ async function syncBonuses($, settingsDue) {
   if (firstSteps()) {
     const cared = await caredOf($)
     S.cared = { pet: S.cared.pet || cared.pet, feed: S.cared.feed || cared.feed }
-    S.tipsSeen = withSeen(await $.store.get('tipsSeen'))
+    S.tipsSeen = withSeen(await $.store.get(TIPS_SEEN_KEY))
   }
   // Fast Travel opened, and key items earned, once the story, the errands, and the badges are
   // as saved
@@ -459,8 +460,8 @@ async function syncBonuses($, settingsDue) {
   await tellKeyItems($)
   // A stone's or a trade's evolution ready, its ✨ Evolve button showing, has Oak tell the ways
   // a mon evolves
-  if (stoneEvolutionsReady(bagOf(await $.store.get('bag'))).length > 0) await oakExplains($, 'evolveWays')
-  const [rested, lucky, soothe, quests] = await Promise.all(['rested', 'lucky', 'soothe', 'quests'].map((key) => $.store.get(key)))
+  if (stoneEvolutionsReady(bagOf(await $.store.get(BAG_KEY))).length > 0) await oakExplains($, 'evolveWays')
+  const [rested, lucky, soothe, quests] = await Promise.all([RESTED_KEY, LUCKY_KEY, SOOTHE_KEY, QUESTS_KEY].map((key) => $.store.get(key)))
   S.restedTurns = Number(rested) || 0
   S.luckyTurns = Number(lucky) || 0
   S.sootheTurns = Number(soothe) || 0
@@ -469,7 +470,7 @@ async function syncBonuses($, settingsDue) {
   // and map here too
   await syncRoutes($)
   // Read first, so a present that started opening meanwhile keeps the list it opened from
-  const presents = presentsOf(await $.store.get('presents'))
+  const presents = presentsOf(await $.store.get(PRESENTS_KEY))
   if (!S.opening && !S.opened && !S.cozy) S.presents = presents
 }
 
@@ -536,21 +537,21 @@ export function beat($) {
   return beating
 }
 async function beatNow($) {
-  const saved = await $.store.get('seenAt')
+  const saved = await $.store.get(SEEN_AT_KEY)
   const now = await $.clock.now()
   const since = typeof saved === 'number' && saved <= now ? saved : null
   S.nowMs = now
   S.beatAt = now
   const off = since !== null && now - since > OFF_AFTER_MS
-  if (since === null || now - since >= SEEN_WRITE_MS) await $.store.set('seenAt', now)
+  if (since === null || now - since >= SEEN_WRITE_MS) await $.store.set(SEEN_AT_KEY, now)
   // The time off not counted, as a failure leaves it, is left for the next beat: the mark goes back
   // A failure that wrote none of it, the box as it was, puts the mark back; one that wrote it
   // keeps the mark, so no beat counts it again
   if (off) {
-    const box = () => $.store.get('stats').then(JSON.stringify, () => null)
+    const box = () => $.store.get(STATS_KEY).then(JSON.stringify, () => null)
     const before = await box()
     await slowMeters($, now, now - since - BEAT_MS).catch(async (err) => {
-      if ((await $.store.get('seenAt')) === now && (await box()) === before) await $.store.set('seenAt', since)
+      if ((await $.store.get(SEEN_AT_KEY)) === now && (await box()) === before) await $.store.set(SEEN_AT_KEY, since)
       throw err
     })
   }
@@ -585,14 +586,14 @@ export async function markId($) {
 }
 
 async function markSession($, now) {
-  const saved = await $.store.get('sessions')
+  const saved = await $.store.get(SESSIONS_KEY)
   const marks = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
   const open = Object.fromEntries(Object.entries(marks).filter(([, m]) => typeof m?.at === 'number' && now - m.at < SESSION_GONE_MS && typeof m.place === 'string'))
   const id = await markId($)
   const mine = open[id]
   if (!mine || now - mine.at >= SEEN_WRITE_MS) {
     open[id] = { at: now, place: placeOf(S.cwd) }
-    await $.store.set('sessions', open)
+    await $.store.set(SESSIONS_KEY, open)
   }
   const places = Object.values(open).map((m) => m.place).sort()
   if (places.join() !== S.sessionsOpen.join()) {
@@ -606,11 +607,11 @@ const placeOf = (cwd) => (typeof cwd === 'string' ? cwd.replaceAll('\\', '/').re
 
 // A session ending takes its mark away, so the others count it gone at once
 export async function unmarkSession($) {
-  const saved = await $.store.get('sessions')
+  const saved = await $.store.get(SESSIONS_KEY)
   const id = await markId($)
   if (!saved || typeof saved !== 'object' || Array.isArray(saved) || !(id in saved)) return
   const { [id]: _, ...rest } = saved
-  await $.store.set('sessions', rest)
+  await $.store.set(SESSIONS_KEY, rest)
 }
 
 export async function resyncMeters($) {

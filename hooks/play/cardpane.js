@@ -38,6 +38,7 @@ import { CARD_PANE_ID, panesChanged, sectionBreak, tabChangedAlone } from './pan
 import { clientKey, clientsDown } from '../clients.js'
 import { t, typeName } from '../i18n.js'
 import { bySurface } from '../surface.js'
+import { CARD_SEEN_KEY, CARD_TAPPED_KEY, FAVORITE_KEY } from '../storekeys.js'
 
 const EMBLEM_PX = 56
 // The trainer beside the emblem, at twice its pixels
@@ -132,7 +133,7 @@ function partnerPick(elements, save, box) {
 export async function pressPartnerPick($, key) {
   const mon = key.slice('card-fav-'.length)
   const reply = await favoriteCommand($, mon)
-  toast($, (await $.store.get('favorite')) === mon ? t(bySurface("{name} is your partner on the card now. The ⭐ button on a mon's card in the Box changes it.", '{name} is your partner on the card now. /pokemon favorite <mon> changes it.'), { name: nameOf(mon) }) : reply.text)
+  toast($, (await $.store.get(FAVORITE_KEY)) === mon ? t(bySurface("{name} is your partner on the card now. The ⭐ button on a mon's card in the Box changes it.", '{name} is your partner on the card now. /pokemon favorite <mon> changes it.'), { name: nameOf(mon) }) : reply.text)
 }
 
 // A picture with a spot over it for a click, as the starters' pictures have
@@ -227,16 +228,16 @@ function cardFold(elements, name, title, lines, fresh) {
 
 // A section opened or folded has its unlocks seen: those it drew last, added to the seen as saved
 export async function seeCardUnlocks($, name) {
-  const saved = await $.store.get('cardSeen')
+  const saved = await $.store.get(CARD_SEEN_KEY)
   const seen = Array.isArray(saved) ? saved : []
   const unseen = (S.cardUnlocks?.[name] ?? []).filter((unlock) => !seen.includes(unlock))
-  if (unseen.length > 0) await $.store.set('cardSeen', [...seen, ...unseen])
+  if (unseen.length > 0) await $.store.set(CARD_SEEN_KEY, [...seen, ...unseen])
 }
 
 // The first click on your trainer or partner told, so the card's word of it goes
 export async function cardTapped($) {
-  if ((await $.store.get('cardTapped')) === true) return
-  await $.store.set('cardTapped', true)
+  if ((await $.store.get(CARD_TAPPED_KEY)) === true) return
+  await $.store.set(CARD_TAPPED_KEY, true)
   panesChanged()
 }
 

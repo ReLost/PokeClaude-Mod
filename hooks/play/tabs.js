@@ -18,8 +18,10 @@ import { cellLength, DEX_ORDER_WORDS, DEX_ORDERS, DEX_REGION_WORDS, DEX_REGIONS,
 import { BANNER_PIXELS, habitatBanner, habitatColor } from '../habitat-art.js'
 import { DESKTOP_CELL_PX, PIXEL_PX } from '../constants.js'
 import { evolvesNowInto, favoriteBerryOf, nameOf } from '../records.js'
+import { hasRunAway, isDead } from '../status.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
+import { asked } from './asks.js'
 import { isOpen, shutReply } from '../trainerlevel.js'
 import { labDataHeld, labData, labScreen, labText } from './labpane.js'
 import { RANCH_SPECIES, ranchOpen } from '../ranch.js'
@@ -43,7 +45,7 @@ import { favoriteOf, newSpecies, yearPairs, yearText, yearTitle, yearView } from
 import { labelRows } from './labelrows.js'
 import { bagScreen } from './bagpane.js'
 import { tradesSent } from './trading.js'
-import { daysLeft, releasedLevel, releasedOf } from './releasing.js'
+import { binTakes, daysLeft, releasedLevel, releasedOf } from './releasing.js'
 import { NICKNAME_MAX } from '../commands.js'
 import { buttonsClient, fieldClient, FRAME_GOLD, FRAME_GREY, FRAME_RED, FRAME_ROWS, labIsNew, LAB_OPTION, radioButtons, rowLines } from './buttons.js'
 import { seeOptions } from './newoptions.js'
@@ -86,6 +88,7 @@ import { nearestTask, researchHead, researchOn, REVEALS, taskParts } from '../re
 import { dexMovePicture } from './dexmove.js'
 import { SIGNATURE_MOVES } from '../moves.js'
 import { cellsOf } from '../cells.js'
+import { BAG_KEY, BONDS_KEY, CARD_SEEN_KEY, DEX_KEY, FAVORITE_KEY, FRIENDS_KEY, GARDEN_KEY, GIFT_CODE_KEY, JOURNAL_KEY, OAK_NOTES_KEY, STATS_KEY } from '../storekeys.js'
 
 // A leader's picture in the Gyms tab, as big as Professor Oak in the welcome, and the shade
 // of a mon of theirs not seen yet, as the Pokédex draws one
@@ -524,7 +527,7 @@ async function cardSave($) {
   // A save meeting the sections' ✨ first has seen all it unlocked till then
   if (!Array.isArray(save.cardSeen)) {
     save.cardSeen = unlocksOf(save)
-    await $.store.set('cardSeen', save.cardSeen)
+    await $.store.set(CARD_SEEN_KEY, save.cardSeen)
   }
   S.cardHeld = playing ? { version: S.paneVersion, save } : null
   return save
@@ -557,7 +560,7 @@ export function registerTabs(on) {
     // A redraw with nothing changed sent as it was, the garden not read
     const held = e.surface === 'desktop' ? heldPane(e) : null
     if (held) return held
-    const garden = gardenOf(await $.store.get('garden'))
+    const garden = gardenOf(await $.store.get(GARDEN_KEY))
     if (e.surface !== 'desktop') return Text({ children: [gardenText(garden, S.autoGarden)] })
     const plots = garden.plots.map((plot, i) => ({ key: String(i), alt: plotText(plot), svg: plotSvg(plot), lines: plotText(plot).split(', ') }))
     const empty = garden.plots.some((p) => p.berry === null)
@@ -626,7 +629,7 @@ export function registerTabs(on) {
       : []
     // The leader's team, a mon seen anywhere before shown with its level against yours, and one
     // not seen yet as a shadow
-    const seen = (await $.store.get('dex')) ?? {}
+    const seen = (await $.store.get(DEX_KEY)) ?? {}
     const team = coming
       ? coming.team.map(([mon], i) =>
           seen[mon]
@@ -746,7 +749,7 @@ export function registerTabs(on) {
     const elements = $.ui.resolve(e)
     const held = e.surface === 'desktop' ? heldPane(e) : null
     if (held) return held
-    const saved = await $.store.get('dex')
+    const saved = await $.store.get(DEX_KEY)
     const dex = saved && typeof saved === 'object' ? saved : {}
     if (e.surface !== 'desktop' || !johtoIntroOpen()) return elements.Text({ children: [johtoIntroText(dex)] })
     return holdTab(elements, e, elements.Box({ flexDirection: 'column', paddingX: 1, children: [johtoIntroScreen(elements, dex, e.props.bodyColumns - 2)] }))
@@ -890,11 +893,11 @@ export function registerTabs(on) {
     if (e.surface !== 'desktop') return elements.Text({ children: [t('The Friends tab shows on the desktop. /pokemon friend and /pokemon gift do the same.')] })
     const held = heldPane(e)
     if (held) return held
-    const made = await $.store.get('giftCode')
+    const made = await $.store.get(GIFT_CODE_KEY)
     const gift = made?.day === dayNumber(S.nowMs) && readCode(made.code) ? { code: made.code, note: typeof made.note === 'string' ? made.note : null } : null
     const thanks = Boolean(await thanksLine($))
-    const data = { code: await ownCode($), friends: friendsOf(await $.store.get('friends')), bonds: bondsOf(await $.store.get('bonds')), giftOpen: isOpen('bag'), held: await boxesKept($), gift, thanks, noteTyped: S.noteTyped }
-    return holdTab(elements, e, friendsScreen(elements, { ...data, asking: S.friendAsk, columns: e.props.bodyColumns }))
+    const data = { code: await ownCode($), friends: friendsOf(await $.store.get(FRIENDS_KEY)), bonds: bondsOf(await $.store.get(BONDS_KEY)), giftOpen: isOpen('bag'), held: await boxesKept($), gift, thanks, noteTyped: S.noteTyped }
+    return holdTab(elements, e, friendsScreen(elements, { ...data, asking: asked(FRIENDS_PANE_ID, 'remove'), columns: e.props.bodyColumns }))
   })
 
   // Your room, from the start; Cozy mode sets it aside
@@ -964,7 +967,7 @@ export function registerTabs(on) {
     if (S.cozy) return Text({ children: [cozyAside('Routes and the map').text] })
     const held = e.surface === 'desktop' ? heldPane(e) : null
     if (held) return held
-    const saved = await $.store.get('dex')
+    const saved = await $.store.get(DEX_KEY)
     const dex = saved && typeof saved === 'object' ? saved : {}
     if (e.surface !== 'desktop') return Text({ children: [placeLine(dex)] })
     return holdTab(elements, e, Box({
@@ -1018,9 +1021,9 @@ export function registerTabs(on) {
     if (e.surface !== 'desktop') return Text({ children: [t('The box grid shows on the desktop. /pokemon box lists it here.')] })
     const held = heldPane(e)
     if (held) return held
-    const saved = await $.store.get('stats')
+    const saved = await $.store.get(STATS_KEY)
     const stats = saved && typeof saved === 'object' ? saved : {}
-    const savedDex = await $.store.get('dex')
+    const savedDex = await $.store.get(DEX_KEY)
     const dex = savedDex && typeof savedDex === 'object' ? savedDex : {}
     const total = boxOf({ stats }).length
     if (total === 0) return Text({ children: [t('Your box is empty. Catch a wild mon, or finish a turn, to start raising one.')] })
@@ -1028,7 +1031,7 @@ export function registerTabs(on) {
     const boxTypes = boxOf({ stats }).map((m) => MON_TYPES[dexKey(m.name)] ?? [])
     const types = [{ key: 'box-type-all', label: t('All types') }, ...typesNow().filter((t) => boxTypes.some((ts) => ts.includes(t))).map((t) => ({ key: 'box-type-' + t, label: typeName(t) }))]
     if (S.boxType && !types.some((t) => t.key === 'box-type-' + S.boxType)) S.boxType = null
-    const entries = boxEntries(stats, dex, bagOf(await $.store.get('bag')))
+    const entries = boxEntries(stats, dex, bagOf(await $.store.get(BAG_KEY)))
     // How the mons are ordered, whether all show or only those that can evolve now, and their
     // type, each row named, the grid's room leaving the rows they wrap onto
     const orders = Object.entries(BOX_ORDERS).map(([key, o]) => ({ key: 'box-order-' + key, label: t(o.label) }))
@@ -1046,7 +1049,7 @@ export function registerTabs(on) {
     // The card tells the story of a special mon's first catch, as the Pokédex keeps it
     const story = picked ? dex[dexKey(picked.key)]?.story : null
     // The partner the Trainer Card shows, picked here once the Card is open
-    const partner = picked && !S.cozy && isOpen('card') ? ((await $.store.get('favorite')) ?? null) : undefined
+    const partner = picked && !S.cozy && isOpen('card') ? ((await $.store.get(FAVORITE_KEY)) ?? null) : undefined
     const arrows = buttonsClient(elements, 'box-pager', [
       { key: 'box-prev', label: '◀', plain: true },
       { key: 'box-next', label: '▶', plain: true },
@@ -1060,6 +1063,10 @@ export function registerTabs(on) {
     const into = picked ? evolvesNowInto(picked.key, bag) : null
     // A mon that may leave the box: not the one on show, nor a buddy, out of Cozy mode
     const letsGo = picked && picked.key !== S.mon && !buddyNamed(picked.key) && !S.cozy
+    // Released lately, a click bringing one back as it was
+    const released = S.cozy ? [] : await releasedOf($)
+    // Whether a release of the mon picked would wait there, as releaseMon bins it
+    const binned = letsGo && !isDead(picked.key) && !hasRunAway(picked.key) && binTakes(released, picked.key, S.stats[picked.key])
     const card = picked
       ? [
           Box({ flexDirection: 'column', children: [...monCard(picked.key, bag), ...diaryLines(picked.key, dex), ...(typeof story === 'string' ? [story] : [])].map((line) => Text({ children: [line] })) }),
@@ -1078,10 +1085,11 @@ export function registerTabs(on) {
           ...(letsGo
             ? [buttonsClient(elements, 'box-trade', [{ key: 'box-trade-' + picked.key, label: t('🔁 Trade'), frame: FRAME_RED }, { key: 'box-release-' + picked.key, label: t('🕊 Release'), frame: FRAME_RED }])]
             : []),
-          // A release asked for waits for a yes, the mon back from Released lately within a week
-          ...(letsGo && S.releaseAsk === picked.key
+          // A release asked for waits for a yes, the mon back from Released lately within a week,
+          // or said to be gone for good where the bin won't take it
+          ...(letsGo && asked(BOX_PANE_ID, 'release') === picked.key
             ? [
-                Text({ color: 'warning', children: [t('Release {mon}? Released lately, under the box, can bring it back within a week.', { mon: nameOf(picked.key) })] }),
+                Text({ color: 'warning', children: [t(binned ? 'Release {mon}? Released lately, under the box, can bring it back within a week.' : "Release {mon} for good? It won't wait in Released lately, so there's no bringing it back.", { mon: nameOf(picked.key) })] }),
                 buttonsClient(elements, 'box-release-ask', [
                   { key: 'box-releaseyes-' + picked.key, label: t('🕊 Yes, release'), variant: 'primary', frame: FRAME_GREY },
                   { key: 'box-releaseno-' + picked.key, label: t('Cancel'), plain: true },
@@ -1089,7 +1097,7 @@ export function registerTabs(on) {
               ]
             : []),
           // A trade asked for waits for a yes, the mon leaving the box for good
-          ...(letsGo && S.tradeAsk === picked.key
+          ...(letsGo && asked(BOX_PANE_ID, 'trade') === picked.key
             ? [
                 Text({ color: 'warning', children: [t('Trade {mon} away for good? Its code, on your clipboard, is the only way back.', { mon: nameOf(picked.key) })] }),
                 buttonsClient(elements, 'box-trade-ask', [
@@ -1105,8 +1113,6 @@ export function registerTabs(on) {
       children: rows.map(([key, label, buttons]) => buttonsClient(elements, key, [{ group: [{ text: label, bold: true }, ...buttons] }])),
     })
     const tiles = entries.length > 0 ? pictureGrid(elements, pages[S.boxPage], grid.across, 'box') : Text({ dimColor: true, children: [S.boxType ? t('No {type}-type mon in your box can evolve now.', { type: typeName(S.boxType) }) : t('No mon in your box can evolve now.')] })
-    // Released lately, a click bringing one back as it was
-    const released = S.cozy ? [] : await releasedOf($)
     const bin = released.length === 0
       ? []
       : [
@@ -1153,8 +1159,8 @@ export function registerTabs(on) {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     if (S.cozy) return elements.Text({ children: [cozyAside('Items').text] })
-    if (e.surface !== 'desktop') return elements.Text({ children: [bagText(bagOf(await $.store.get('bag')))] })
-    return heldPane(e) ?? holdTab(elements, e, bagScreen(elements, e, await $.store.get('bag')))
+    if (e.surface !== 'desktop') return elements.Text({ children: [bagText(bagOf(await $.store.get(BAG_KEY)))] })
+    return heldPane(e) ?? holdTab(elements, e, bagScreen(elements, e, await $.store.get(BAG_KEY)))
   })
 
   // The journal pane: the latest entries by day, a page at a time, each with its mon's
@@ -1171,8 +1177,8 @@ export function registerTabs(on) {
     const held = e.surface === 'desktop' ? heldPane(e) : null
     if (held) return held
     // Professor Oak's notes among the entries, by when he told them, in the surface's words
-    const notes = oakNotesOf(await $.store.get('oakNotes')).map((n) => (e.surface === 'desktop' || typeof n.term !== 'string' ? n : { ...n, text: n.term }))
-    const all = [...journalOf(await $.store.get('journal')), ...notes].toSorted((a, b) => a.at - b.at)
+    const notes = oakNotesOf(await $.store.get(OAK_NOTES_KEY)).map((n) => (e.surface === 'desktop' || typeof n.term !== 'string' ? n : { ...n, text: n.term }))
+    const all = [...journalOf(await $.store.get(JOURNAL_KEY)), ...notes].toSorted((a, b) => a.at - b.at)
     const now = await $.clock.now()
     if (e.surface !== 'desktop' || all.length === 0) return Text({ children: [journalText(all, now)] })
     const journal = filteredJournal(all, S.journalFilter)

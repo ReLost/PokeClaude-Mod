@@ -103,11 +103,11 @@ export function workWeeks(days, today) {
 }
 // The days kept for it: each day's time, turns, hours, and tools, the last KEPT_DAYS of them
 export const KEPT_DAYS = 14
-const DAY_KEY = /^\d{4}-\d\d-\d\d$/
+const DAY_STAMP = /^\d{4}-\d\d-\d\d$/
 const countsOf = (saved) => (saved && typeof saved === 'object' ? Object.fromEntries(Object.entries(saved).filter(([, n]) => Number.isFinite(n))) : {})
 export const workDayOf = (tally) => ({ workMs: Number(tally?.workMs) || 0, turns: Number(tally?.turns) || 0, hours: countsOf(tally?.hours), tools: countsOf(tally?.tools) })
 export function workDaysKept(saved, day, tally) {
-  const sound = saved && typeof saved === 'object' && !Array.isArray(saved) ? Object.entries(saved).filter(([key, d]) => DAY_KEY.test(key) && d && typeof d === 'object') : []
+  const sound = saved && typeof saved === 'object' && !Array.isArray(saved) ? Object.entries(saved).filter(([key, d]) => DAY_STAMP.test(key) && d && typeof d === 'object') : []
   const all = { ...Object.fromEntries(sound.map(([key, d]) => [key, workDayOf(d)])), [day]: workDayOf(tally) }
   return Object.fromEntries(Object.entries(all).toSorted(([a], [b]) => a.localeCompare(b)).slice(-KEPT_DAYS))
 }

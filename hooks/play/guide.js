@@ -38,6 +38,7 @@ import { note } from './journaling.js'
 import { toast } from './toasts.js'
 import { bySurface, inTerminal, termWords, wordsFor } from '../surface.js'
 import { itemName, t } from '../i18n.js'
+import { OAK_NEWS_KEY, OAK_NOTES_KEY } from '../storekeys.js'
 
 // The Lab's work as it came to a save past Lv. 4, the specimen and the incubator as its level opens them
 const labWorkWords = () =>
@@ -324,8 +325,8 @@ export function oakAllDone($) {
       return
     }
     const waiting = S.oakNews.filter((news) => toldNow(news) && !asks(news))
-    S.oakNews = oakNewsOf(await $.store.get('oakNews')).filter((news) => !waiting.includes(news))
-    await $.store.set('oakNews', S.oakNews)
+    S.oakNews = oakNewsOf(await $.store.get(OAK_NEWS_KEY)).filter((news) => !waiting.includes(news))
+    await $.store.set(OAK_NEWS_KEY, S.oakNews)
   })
 }
 
@@ -360,8 +361,8 @@ export function retireOakNews($) {
   return oakInTurn(() => retireNow($, shown.news))
 }
 async function retireNow($, news) {
-  S.oakNews = oakNewsOf(await $.store.get('oakNews')).filter((n) => n !== news)
-  await $.store.set('oakNews', S.oakNews)
+  S.oakNews = oakNewsOf(await $.store.get(OAK_NEWS_KEY)).filter((n) => n !== news)
+  await $.store.set(OAK_NEWS_KEY, S.oakNews)
   panesChanged()
   $.ui.invalidate('ui.render')
 }
@@ -375,11 +376,11 @@ export function oakTells($, news) {
 // the latest of them is told
 export function oakTellsAnew($, news, outdated, noted = news) {
   return oakInTurn(async () => {
-    const waiting = oakNewsOf(await $.store.get('oakNews'))
+    const waiting = oakNewsOf(await $.store.get(OAK_NEWS_KEY))
     const kept = waiting.filter((n) => n === news || typeof n !== 'string' || !outdated(n))
     if (kept.length !== waiting.length) {
       S.oakNews = kept
-      await $.store.set('oakNews', kept)
+      await $.store.set(OAK_NEWS_KEY, kept)
     }
     await addNews($, news, noted)
   })
@@ -389,10 +390,10 @@ export function oakTellsAnew($, news, outdated, noted = news) {
 export async function addNews($, news, noted = news) {
   const told = oakOf(news)
   if (!told || (S.cozy && !told.cozy)) return
-  const waiting = oakNewsOf(await $.store.get('oakNews'))
+  const waiting = oakNewsOf(await $.store.get(OAK_NEWS_KEY))
   const kept = waiting.filter((n) => n !== news)
   S.oakNews = trimmed([...kept, news], news)
-  await $.store.set('oakNews', S.oakNews)
+  await $.store.set(OAK_NEWS_KEY, S.oakNews)
   // Told for the first time, it goes in his notes, as the desktop has it and a terminal does; Mom's
   // in the journal, as a terminal has it, naming no button
   if (kept.length === waiting.length && told.from === 'mom') note($, 'unlock', '👩 ' + wordsFor('terminal', () => oakOf(news).says))
@@ -418,17 +419,17 @@ export function oakAloud($) {
 // The news is claimed from the queue as read again just before it's written, so one another
 // session told meanwhile isn't told twice
 async function aloudNow($) {
-  S.oakNews = oakNewsOf(await $.store.get('oakNews'))
+  S.oakNews = oakNewsOf(await $.store.get(OAK_NEWS_KEY))
   const news = newsNow()
   if (news === undefined || !inTerminal()) {
     pacing = false
     return
   }
   const told = oakOf(news)
-  const waiting = oakNewsOf(await $.store.get('oakNews'))
+  const waiting = oakNewsOf(await $.store.get(OAK_NEWS_KEY))
   S.oakNews = waiting.filter((n) => n !== news)
   if (S.oakNews.length === waiting.length) return paced($)
-  await $.store.set('oakNews', S.oakNews)
+  await $.store.set(OAK_NEWS_KEY, S.oakNews)
   toast($, told.from === 'mom' ? t('👩 Mom: {says}', { says: told.says }) : t('🧑‍🔬 Professor Oak: {says}', { says: told.says }))
   $.clock.after(OAK_PACE_MS, () => paced($))
 }
@@ -448,8 +449,8 @@ export const noteWords = (note) => bySurface(note.text, typeof note.term === 'st
 export async function keepNote($, news) {
   const text = wordsFor('desktop', () => oakOf(news).says)
   const term = wordsFor('terminal', () => oakOf(news).says)
-  const notes = oakNotesOf(await $.store.get('oakNotes'))
-  await $.store.set('oakNotes', [...notes, { at: S.nowMs, kind: 'oak', text, ...(term === text ? {} : { term }) }].slice(-OAK_NOTES_KEPT))
+  const notes = oakNotesOf(await $.store.get(OAK_NOTES_KEY))
+  await $.store.set(OAK_NOTES_KEY, [...notes, { at: S.nowMs, kind: 'oak', text, ...(term === text ? {} : { term }) }].slice(-OAK_NOTES_KEPT))
 }
 
 // Oak's row done with, by Got it or his button, which gives the key of the tab it opens; the
@@ -465,8 +466,8 @@ async function doneNow($, show) {
   const told = oakNow()
   if (shown === TRIED) S.guideTried = { ...S.guideTried, news: S.guideTried.news.slice(1) }
   else {
-    S.oakNews = oakNewsOf(await $.store.get('oakNews')).filter((news) => news !== shown)
-    await $.store.set('oakNews', S.oakNews)
+    S.oakNews = oakNewsOf(await $.store.get(OAK_NEWS_KEY)).filter((news) => news !== shown)
+    await $.store.set(OAK_NEWS_KEY, S.oakNews)
   }
   return show ? (told?.show?.key ?? null) : null
 }

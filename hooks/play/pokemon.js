@@ -111,6 +111,7 @@ import { keptMoved } from './ranch.js'
 import { researchCommand } from './researching.js'
 import { pickLetter, previewCommand } from './unown.js'
 import { alphDebugCommand, elmRangToday, readRiddle, tuneIn } from './alph.js'
+import { AUTO_GARDEN_KEY, BAG_KEY, BICYCLE_KEY, BUGS_KEY, DEBUG_KEY, DEX_KEY, DIFFICULTY_KEY, EMOJI_KEY, EVENTS_KEY, FEEDS_KEY, FOCUS_KEY, FOES_FIGHT_KEY, GARDEN_KEY, GRAVEYARD_KEY, IMAGES_KEY, JOURNAL_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, MODE_KEY, MON_SIZE_KEY, MOTION_KEY, NEEDS_KEY, OAK_NOTES_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, PETS_KEY, PROBE_KEY, QUESTING_KEY, SHOW_ALL_KEY, SIZE_KEY, SPECIMEN_ASK_KEY, STATS_KEY, STONE_BUTTON_KEY, STREAK_KEY, SYNC_KEY, TOASTS_KEY, VARIANT_KEY, WANDER_KEY, WEATHER_KEY } from '../storekeys.js'
 
 // What a fainted mon can't do, and what a mon that's gone can't do either
 const DOWN_WAITS = ['pet', 'feed', 'attack', 'catch', 'evolve', 'sleep']
@@ -211,15 +212,15 @@ async function answerCommand($, e) {
     if (await stillHealing($)) return healingReply()
     return newCommand($, asked.slice('new'.length).trim())
   } else if (VARIANTS.includes(asked)) {
-    if (S.trainerMode && asked === 'shiny' && !(await $.store.get('dex'))?.[dexKey(S.mon)]?.shiny) {
+    if (S.trainerMode && asked === 'shiny' && !(await $.store.get(DEX_KEY))?.[dexKey(S.mon)]?.shiny) {
       return { text: t('In Trainer mode a mon shows shiny only once you caught or hatched one shiny. {name} stays in its colors.', { name: displayName(S.mon) }) }
     }
     S.variant = asked
-    await $.store.set('variant', S.variant)
+    await $.store.set(VARIANT_KEY, S.variant)
   } else if (asked === 'wander') {
     S.wander = !S.wander
     S.wanderTarget = null
-    await $.store.set('wander', S.wander)
+    await $.store.set(WANDER_KEY, S.wander)
     return { text: t(S.wander ? '{name} is free to wander.' : '{name} is heading home.', { name: nameOf(S.mon) }) }
   } else if (asked === 'pet') {
     await markStep($, PETTED_BY_HAND)
@@ -298,14 +299,14 @@ async function answerCommand($, e) {
     return movesText(whose)
   } else if (asked === 'needs') {
     S.needsOn = !S.needsOn
-    await $.store.set('needs', S.needsOn)
+    await $.store.set(NEEDS_KEY, S.needsOn)
     $.ui.invalidate('ui.render')
     const name = nameOf(S.mon)
     const still = isFainted(S.mon) ? t(bySurface(" It's still fainted, so 🏥 Center in the Party tab takes it to a Pokémon Center.", " It's still fainted, so /pokemon revive takes it to a Pokémon Center.")) : ''
     return { text: t(S.needsOn ? 'Needs are on. Keep {name} fed and happy.' : "Needs are off. {name} won't get hungry or lonely.", { name }) + still }
   } else if (asked === 'emoji') {
     S.emojiOn = !S.emojiOn
-    await $.store.set('emoji', S.emojiOn)
+    await $.store.set(EMOJI_KEY, S.emojiOn)
     $.ui.invalidate('ui.render')
     const icons = iconsFor('food').trimEnd() + ' ' + iconsFor('happiness').trimEnd()
     return { text: t(S.emojiOn ? 'The meters show emoji: {icons}' : 'The meters show text icons: {icons}', { icons }) }
@@ -315,7 +316,7 @@ async function answerCommand($, e) {
     if (!wanted) return { text: t('The band is {size}. Sizes: {sizes}.', { size: S.size, sizes }) }
     if (!Object.hasOwn(SIZES, wanted)) return { text: t('Unknown size "{size}". Try one of: {sizes}.', { size: wanted, sizes }) }
     S.size = wanted
-    await $.store.set('size', S.size)
+    await $.store.set(SIZE_KEY, S.size)
     $.ui.invalidate('ui.render')
     return { text: t('The band is {size}.', { size: S.size }) }
   } else if (asked === 'monsize' || asked.startsWith('monsize ')) {
@@ -324,7 +325,7 @@ async function answerCommand($, e) {
     if (!wanted) return { text: t('On the desktop the mon grows at most {size}. Sizes: {sizes}.', { size: S.monSize, sizes }) }
     if (!Object.hasOwn(MON_SIZES, wanted)) return { text: t('Unknown size "{size}". Try one of: {sizes}.', { size: wanted, sizes }) }
     S.monSize = wanted
-    await $.store.set('monSize', S.monSize)
+    await $.store.set(MON_SIZE_KEY, S.monSize)
     $.ui.invalidate('ui.render')
     return { text: t('On the desktop the mon grows at most {size}.', { size: S.monSize }) }
   } else if (asked === 'motion' || asked.startsWith('motion ')) {
@@ -333,7 +334,7 @@ async function answerCommand($, e) {
     if (!wanted) return { text: t('Motion is {motion}. Choices: {motions}.', { motion: S.motion, motions }) }
     if (!Object.hasOwn(MOTIONS, wanted)) return { text: t('Unknown motion "{motion}". Try one of: {motions}.', { motion: wanted, motions }) }
     S.motion = wanted
-    await $.store.set('motion', S.motion)
+    await $.store.set(MOTION_KEY, S.motion)
     return { text: t('Motion is {motion}.', { motion: S.motion }) }
   } else if (asked === 'images' || asked.startsWith('images ')) {
     const wanted = asked.slice('images'.length).trim()
@@ -342,7 +343,7 @@ async function answerCommand($, e) {
     if (!wanted) return { text: t('Images are {mode}, so the band draws {drawn}. Modes: {modes}.', { mode: S.imageMode, drawn: drawn(), modes }) }
     if (!Object.hasOwn(IMAGE_MODES, wanted)) return { text: t('Unknown mode "{mode}". Try one of: {modes}.', { mode: wanted, modes }) }
     S.imageMode = wanted
-    await $.store.set('images', S.imageMode)
+    await $.store.set(IMAGES_KEY, S.imageMode)
     applyImageMode()
     $.ui.invalidate('ui.render')
     return { text: t('Images are {mode}, so the band draws {drawn}.', { mode: S.imageMode, drawn: drawn() }) }
@@ -358,7 +359,7 @@ async function answerCommand($, e) {
     return widthCommand($, asked.slice('width'.length).trim())
   } else if (asked === 'sync') {
     S.syncOn = !S.syncOn
-    await $.store.set('sync', S.syncOn)
+    await $.store.set(SYNC_KEY, S.syncOn)
     const name = nameOf(S.mon)
     if (!S.syncOn) return { text: t('Sync is off. Each session keeps the mon picked in it.') }
     // This session's mon becomes the pick the others follow
@@ -366,19 +367,19 @@ async function answerCommand($, e) {
     return { text: t('Sync is on. Every open session shows {name}, and follows the next mon you pick.', { name }) }
   } else if (asked === 'events') {
     S.eventsOn = !S.eventsOn
-    await $.store.set('events', S.eventsOn)
+    await $.store.set(EVENTS_KEY, S.eventsOn)
     return { text: t(S.eventsOn ? 'Events are on: the days of the year that change the wild mons and dress the scene, your birthday too.' : 'Events are off.') }
   } else if (asked === 'weather') {
     S.weatherOn = !S.weatherOn
-    await $.store.set('weather', S.weatherOn)
+    await $.store.set(WEATHER_KEY, S.weatherOn)
     return { text: t(S.weatherOn ? 'Weather is on. The scene shows the time of day, and rain after a run of errors.' : 'Weather is off. The sky stays clear.') }
   } else if (asked === 'bugs') {
     S.bugsOn = !S.bugsOn
-    await $.store.set('bugs', S.bugsOn)
+    await $.store.set(BUGS_KEY, S.bugsOn)
     return { text: t(S.bugsOn ? 'Bugs are on. A failed command may call a wild Bug-type mon.' : 'Bugs are off. A failed command calls no Bug.') }
   } else if (asked === 'stones') {
     S.stoneButton = !S.stoneButton
-    await $.store.set('stoneButton', S.stoneButton)
+    await $.store.set(STONE_BUTTON_KEY, S.stoneButton)
     $.ui.invalidate('ui.render')
     return { text: t(S.stoneButton ? "A button offers a stone's or a trade's evolution from Lv. 30, or 40 for a family's third form." : bySurface("No button offers a stone's or a trade's evolution. The Bag still does.", "No button offers a stone's or a trade's evolution. /pokemon evolve and the Bag still do.")) }
   } else if (asked === 'autoevolve') {
@@ -400,17 +401,17 @@ async function answerCommand($, e) {
   } else if (asked === 'stop') {
     return stopEvolution($)
   } else if (asked === 'stats') {
-    const pets = Number(await $.store.get('pets')) || 0
-    const feeds = Number(await $.store.get('feeds')) || 0
+    const pets = Number(await $.store.get(PETS_KEY)) || 0
+    const feeds = Number(await $.store.get(FEEDS_KEY)) || 0
     return { text: statsText(pets, feeds, daycarePair() && !S.egg ? daycarePair().map(nameOf) : null) }
   } else if (asked === 'box') {
     // List every record as last saved by any session
-    const saved = await $.store.get('stats')
+    const saved = await $.store.get(STATS_KEY)
     if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
     const healed = Object.keys(S.stats).filter((name) => name !== S.mon && settleHeal(name))
     if (healed.length > 0) await saveRecords($, healed)
     if (S.bandSurface === 'desktop') await openBoxPane($, true)
-    const dex = await $.store.get('dex')
+    const dex = await $.store.get(DEX_KEY)
     return { text: boxText(dex && typeof dex === 'object' ? dex : {}) }
   } else if (asked === 'party') {
     return { text: await partyText($) }
@@ -426,16 +427,16 @@ async function answerCommand($, e) {
     const [, verb, ...rest] = asked.split(/\s+/)
     return partyCommand($, verb, rest.join(' '))
   } else if (asked === 'dex' || asked.startsWith('dex ')) {
-    const saved = await $.store.get('stats')
+    const saved = await $.store.get(STATS_KEY)
     if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
-    const dex = await $.store.get('dex')
+    const dex = await $.store.get(DEX_KEY)
     if (asked === 'dex' && S.bandSurface === 'desktop') await openDexPane($, true)
     const seen = dex && typeof dex === 'object' ? dex : {}
     const daily = asked === 'dex' ? dailyLine(seen, S.nowMs) : null
     const legends = asked === 'dex' && hasKey('radar') ? '\n' + t('Legends:') + '\n' + legendRows(seen).join('\n') : ''
     // The Bag read first, for the Unown Report's panels to know a fossil in it
     await bagNow($)
-    return { text: dexText(seen, asked.slice('dex'.length).trim(), await $.store.get('graveyard')) + (daily ? '\n' + daily : '') + legends }
+    return { text: dexText(seen, asked.slice('dex'.length).trim(), await $.store.get(GRAVEYARD_KEY)) + (daily ? '\n' + daily : '') + legends }
   } else if (asked === 'research' || asked.startsWith('research ')) {
     return researchCommand($, asked.slice('research'.length).trim())
   } else if (asked === 'map') {
@@ -470,7 +471,7 @@ async function answerCommand($, e) {
     return johtoCommand($, asked.slice('johto'.length).trim())
   } else if (asked === 'map on' || asked === 'map off') {
     S.mapOn = asked === 'map on'
-    await $.store.set('kantoMap', S.mapOn)
+    await $.store.set(KANTO_MAP_KEY, S.mapOn)
     panesChanged()
     $.ui.invalidate('ui.render')
     const desktopSaid = t(S.mapOn ? 'The Pokédex tab shows the map of Kanto under its mons, Fast Travel with it.' : 'The Pokédex tab has a Map button in place of the map, which opens it in a tab of its own, Fast Travel with it.')
@@ -514,7 +515,7 @@ async function answerCommand($, e) {
     return cheerCommand($, e.args.trim().slice('cheer'.length).trim())
   } else if (asked === 'bag') {
     if (S.bandSurface === 'desktop') await openBagPane($, true)
-    return { text: bagText(bagOf(await $.store.get('bag'))) }
+    return { text: bagText(bagOf(await $.store.get(BAG_KEY))) }
   } else if (asked.startsWith('use ')) {
     return useCommand($, asked.slice('use'.length).trim())
   } else if (asked === 'year') {
@@ -530,17 +531,17 @@ async function answerCommand($, e) {
   } else if (asked === 'foes') {
     if (S.cozy) return { text: t('Wild mons never hit back in Cozy mode.') }
     S.foesFight = !S.foesFight
-    await $.store.set('foesFight', S.foesFight)
+    await $.store.set(FOES_FIGHT_KEY, S.foesFight)
     return { text: t(S.foesFight ? 'Wild mons fight back: their moves take HP, and a mon with none left faints.' : 'Wild mons no longer fight back.') }
   } else if (asked === 'settings') {
     if (S.bandSurface === 'desktop') await openSettingsPane($, true)
     return { text: settingsText() }
   } else if (asked === 'garden') {
     if (S.bandSurface === 'desktop') await openGardenPane($, true)
-    return { text: gardenText(gardenOf(await $.store.get('garden')), S.autoGarden) }
+    return { text: gardenText(gardenOf(await $.store.get(GARDEN_KEY)), S.autoGarden) }
   } else if (asked === 'autogarden') {
     S.autoGarden = !S.autoGarden
-    await $.store.set('autoGarden', S.autoGarden)
+    await $.store.set(AUTO_GARDEN_KEY, S.autoGarden)
     panesChanged()
     return { text: t(S.autoGarden ? 'Auto garden is on: the garden plants its plots and picks the ripe berries for you.' : bySurface('Auto garden is off: plant and pick in the Garden tab, or /pokemon garden.', "Auto garden is off: plant and pick in the desktop app's Garden tab; /pokemon autogarden turns it back on.")) }
   } else if (asked.startsWith('auto') && AUTOS.includes(asked.slice('auto'.length))) {
@@ -597,21 +598,21 @@ async function answerCommand($, e) {
     return sendAsked($)
   } else if (asked === 'specimen auto' || asked === 'specimen ask') {
     S.specimenAsk = asked === 'specimen ask'
-    await $.store.set('specimenAsk', S.specimenAsk)
+    await $.store.set(SPECIMEN_ASK_KEY, S.specimenAsk)
     return { text: t(S.specimenAsk ? 'Professor Oak asks before he borrows a mon: the Lab sends it.' : 'Professor Oak borrows a mon for his study by himself.') }
   } else if (asked === 'quests off' || asked === 'quests on') {
     S.questsOn = asked === 'quests on'
-    await $.store.set('questing', S.questsOn)
+    await $.store.set(QUESTING_KEY, S.questsOn)
     return { text: t(S.questsOn ? bySurface("Quests are on. The Today strip's ▾ shows today's.", "Quests are on. /pokemon quests shows today's.") : 'Quests are off.') }
   } else if (asked === 'quests') {
     if (!S.questsOn) return { text: t('Quests are off. /pokemon quests on turns them back on.') }
     const quests = await todaysQuests($)
-    return { text: questsText(quests, runOn(await $.store.get('streak'), quests.day)) }
+    return { text: questsText(quests, runOn(await $.store.get(STREAK_KEY), quests.day)) }
   } else if (asked === 'journal') {
     S.journalUnread = 0
     S.journalPage = 0
     if (S.bandSurface === 'desktop') await openJournalPane($, true)
-    return { text: journalText(journalOf(await $.store.get('journal')), S.nowMs) }
+    return { text: journalText(journalOf(await $.store.get(JOURNAL_KEY)), S.nowMs) }
   } else if (asked === 'favorite' || asked.startsWith('favorite ')) {
     return favoriteCommand($, asked.slice('favorite'.length).trim())
   } else if (asked === 'card' || asked.startsWith('card ')) {
@@ -643,7 +644,7 @@ async function answerCommand($, e) {
   } else if (asked === 'help') {
     return { text: startHelpText(S.choosing) }
   } else if (asked === 'help all') {
-    return { text: helpText((await $.store.get('debug')) === true) }
+    return { text: helpText((await $.store.get(DEBUG_KEY)) === true) }
   } else if (asked === 'debug') {
     return debugCommand($)
   } else if (asked) {
@@ -693,8 +694,8 @@ export async function petMon($, upTo = null) {
   if (happiest) return { text: line + ' ' + t('{name} is already as happy as can be.', { name: nameOf(S.mon) }) }
   S.pettingFills = S.mon
   S.pettingUpTo = upTo
-  const pets = (Number(await $.store.get('pets')) || 0) + 1
-  await $.store.set('pets', pets)
+  const pets = (Number(await $.store.get(PETS_KEY)) || 0) + 1
+  await $.store.set(PETS_KEY, pets)
   await markDay($, 'pet')
   questEvent($, 'pet', S.mon)
   errandEvent($, 'care')
@@ -753,7 +754,7 @@ export async function debugTap($, on) {
   S.debugTaps = []
   // Already as the taps ask, as another session may have turned it, nothing changes but this
   // session catching up
-  const saved = (await $.store.get('debug')) === true
+  const saved = (await $.store.get(DEBUG_KEY)) === true
   if (saved === on) {
     if (Boolean(S.probe) !== saved) {
       setProbe(saved, S.nowMs)
@@ -767,8 +768,8 @@ export async function debugTap($, on) {
 }
 
 async function debugCommand($) {
-  if ((await $.store.get('debug')) === true) {
-    await $.store.delete('debug')
+  if ((await $.store.get(DEBUG_KEY)) === true) {
+    await $.store.delete(DEBUG_KEY)
     setProbe(false)
     // A place or the guide tried in debug ends with it
     S.placeTried = null
@@ -776,9 +777,9 @@ async function debugCommand($) {
     $.ui.invalidate('ui.render')
     return { text: 'Debug is off. The probe stopped, its samples kept in the store under probe.' }
   }
-  await $.store.set('debug', true)
+  await $.store.set(DEBUG_KEY, true)
   // Each debug run probes afresh
-  await $.store.delete('probe')
+  await $.store.delete(PROBE_KEY)
   setProbe(true, S.nowMs)
   $.ui.invalidate('ui.render')
   return { text: 'Debug is on. /pokemon help all lists its options first, the probe samples how drawing goes every 5 s and saves the samples once a minute, and /pokemon debug turns it off.' }
@@ -816,7 +817,7 @@ async function showAllCommand($, typed) {
   if (S.choosing) chooseWelcomeOpen($, allOpen)
   else {
     S.showAll = allOpen
-    await $.store.set('showAll', S.showAll)
+    await $.store.set(SHOW_ALL_KEY, S.showAll)
     await applyMode($)
     panesChanged()
     $.ui.invalidate('ui.render')
@@ -836,7 +837,7 @@ async function modeCommand($, wanted) {
   const busy = modeBusy()
   if (busy) return { text: busy }
   const from = currentMode()
-  await $.store.set('mode', wanted)
+  await $.store.set(MODE_KEY, wanted)
   await applyMode($)
   // Trainer and Cozy mode start choosing a partner for a save with no mon in its box, the welcome
   // begun afresh
@@ -861,7 +862,7 @@ async function difficultyCommand($, wanted) {
   const key = Object.keys(DIFFICULTIES).find((k) => k === wanted || DIFFICULTIES[k].name.toLowerCase() === wanted)
   if (!key) return { text: t('Pick pallet or indigo, like /pokemon difficulty indigo.') }
   S.difficulty = key
-  await $.store.set('difficulty', key)
+  await $.store.set(DIFFICULTY_KEY, key)
   panesChanged()
   return { text: t('{name} it is. ', { name: DIFFICULTIES[key].name }) + t(DIFFICULTIES[key].about) }
 }
@@ -872,7 +873,7 @@ async function bicycleCommand($, on) {
   if (S.cozy) return cozyAside('The Bicycle', 'is')
   if (!KEY_ITEMS.bicycle.earned()) return { text: t('The Bicycle comes {when}.', { when: t(KEY_ITEMS.bicycle.when) }) }
   S.bikeOn = on
-  await $.store.set('bicycle', on)
+  await $.store.set(BICYCLE_KEY, on)
   panesChanged()
   return { text: t(on ? 'You ride the Bicycle: wild mons come every 15 to 30 minutes of work.' : 'The Bicycle is put away: wild mons come every 20 to 40 minutes of work.') }
 }
@@ -881,7 +882,7 @@ async function bicycleCommand($, on) {
 // an evolution, a badge, the story's
 async function toastsCommand($, important) {
   S.toastsImportant = important
-  await $.store.set('toasts', important ? 'important' : 'all')
+  await $.store.set(TOASTS_KEY, important ? 'important' : 'all')
   panesChanged()
   return { text: t(important ? 'Only the important toasts show now: a catch, a level, an evolution, a badge, the story. The journal keeps the rest.' : 'Every toast shows again.') }
 }
@@ -890,7 +891,7 @@ async function toastsCommand($, important) {
 async function languageCommand($, typed) {
   if (!Object.hasOwn(LANGUAGES, typed)) return { text: t('The mod speaks {language}. /pokemon language en or pl changes it.', { language: LANGUAGES[S.language] }) }
   S.language = typed
-  await $.store.set('language', typed)
+  await $.store.set(LANGUAGE_KEY, typed)
   await retitleTabs($)
   await registerCommand($)
   panesChanged()
@@ -908,7 +909,7 @@ async function focusCommand($, typed) {
   const focus = typed === 'off' ? { until: 0, minutes: S.focusMinutes } : { until: now + minutes * 60 * 1000, minutes }
   S.focusUntil = focus.until
   S.focusMinutes = focus.minutes
-  await $.store.set('focus', focus)
+  await $.store.set(FOCUS_KEY, focus)
   // Told as focus begins, not as one already running is stretched
   if (typed !== 'off' && !wasOn) await oakExplains($, 'focus').catch((err) => logOnce($, err))
   panesChanged()
@@ -918,7 +919,10 @@ async function focusCommand($, typed) {
 // A mon's nickname set or taken away, read fresh and saved: /pokemon nickname's for the mon on
 // show, a Box card's field's for its mon
 export async function nicknameMon($, mon, wanted) {
+  const had = Boolean(S.stats[mon])
   await freshen($, [mon])
+  // Gone from the box meanwhile, as another session released, traded, or evolved it
+  if (had && !S.stats[mon]) return { text: t("{name} isn't in your box.", { name: displayName(mon) }) }
   const result = nicknameCommand(wanted, mon)
   await saveRecords($, [mon])
   $.ui.invalidate('ui.render')
@@ -979,12 +983,12 @@ async function leaveTeams($, name) {
   await keptMoved($, name)
   if (S.partyPicks?.includes(name)) {
     S.partyPicks = S.partyPicks.filter((pick) => pick !== name)
-    await $.store.set('partyPicks', S.partyPicks)
+    await $.store.set(PARTY_PICKS_KEY, S.partyPicks)
   }
   const agents = Object.entries(S.partyAgents).filter(([, mon]) => mon === name)
   if (agents.length > 0) {
     for (const [type] of agents) delete S.partyAgents[type]
-    await $.store.set('partyAgents', S.partyAgents)
+    await $.store.set(PARTY_AGENTS_KEY, S.partyAgents)
   }
 }
 
@@ -992,7 +996,7 @@ async function leaveTeams($, name) {
 // Pokédex forgetting they were caught, seen only, as for mons caught before a rule said they
 // couldn't be
 async function uncatchCommand($, typed) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   const names = typed.toLowerCase().split(/[\s,]+/).filter(Boolean)
   if (names.length === 0) return { text: 'Name the mons, like /pokemon uncatch rapidash omastar.' }
   // Once, before any of it, so the save as it stood can be brought back
@@ -1028,7 +1032,7 @@ async function roomCommand($) {
 }
 
 async function oakNotesCommand($) {
-  const notes = oakNotesOf(await $.store.get('oakNotes')).toReversed()
+  const notes = oakNotesOf(await $.store.get(OAK_NOTES_KEY)).toReversed()
   if (notes.length === 0) return { text: t(bySurface('Professor Oak has told you nothing yet. His news comes under the scene as you play.', 'Professor Oak has told you nothing yet. His news comes in a toast as you play, and waits here for you.')) }
   const when = (at) => dayKey(at).slice(5) + ' ' + new Date(at).toTimeString().slice(0, 5)
   const older = notes.length > NOTES_SHOWN ? [t(S.cozy ? '…and {n} older.' : bySurface("…and {n} older, in Professor Oak's Lab.", '…and {n} older.'), { n: notes.length - NOTES_SHOWN })] : []

@@ -13,6 +13,7 @@ import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { claimed } from './saving.js'
 import { t } from '../i18n.js'
+import { LEGEND_FAN_CLAIM_KEY, LEGEND_FAN_KEY } from '../storekeys.js'
 
 const FAN = { title: 'Legend fan', leader: 'Lenny', portraits: ['nerd'], type: null, key: 'legend-fan', team: [] }
 const FAN_MS = 14000
@@ -39,10 +40,10 @@ export async function legendFan($) {
   // Someone else over now, he comes at the next turn instead; with no legend seen yet there is
   // nothing for him to come about, so his record goes unread
   if (S.cozy || S.choosing || S.wild || focusOn() || S.legendDex.seen.length === 0 || visitBusy()) return
-  const fan = fanOf(await $.store.get('legendFan'))
+  const fan = fanOf(await $.store.get(LEGEND_FAN_KEY))
   const visit = visitNow(fan)
-  if (!visit || !(await claimed($, 'legendFanClaim'))) return
-  await $.store.set('legendFan', visit.fan)
+  if (!visit || !(await claimed($, LEGEND_FAN_CLAIM_KEY))) return
+  await $.store.set(LEGEND_FAN_KEY, visit.fan)
   visitScene(FAN, [{ portraits: FAN.portraits, prop: '📓', says: visit.says, npc: true, ms: FAN_MS }])
   await note($, 'event', visit.noted)
   panesChanged()

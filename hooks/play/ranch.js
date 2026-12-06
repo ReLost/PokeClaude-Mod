@@ -10,7 +10,9 @@
 import { clientKey, clientsDown } from '../clients.js'
 import { DESKTOP_CELL_PX, DESKTOP_LINE_PX, PIXEL_PX, TICK_MS } from '../constants.js'
 import { petLineFor, sleepPetLine } from '../petlines.js'
-import { BERRY_EVERY_TICKS, eggFound, favoriteWhere, idOf, nightOwl, oakGone, oakVisit, trainerGone, trainerVisit, visitorComes, terrainOvals, decorOf, earnedExtras, fameEntry, fameParty, fameTeam, FIRST_SEED, freshPlaced, grewOnRanch, nextOutOf, roomToGrow, stepsRoom, ranchCandidates, ranchLight, zoneOf, FRIEND_TICKS, groundWaiting, NIGHT, RANCH_TURN_MS, RANCH_PIXELS, RANCH_SPECIES, ranchBackSvg, ranchBandSvg, ranchNow, ranchOpen, ranchSights, ranchSpots, ranchSvg, seedOf, stepRanch } from '../ranch.js'
+import { BERRY_EVERY_TICKS, eggFound, favoriteWhere, nightOwl, oakGone, oakVisit, trainerGone, trainerVisit, visitorComes, nextOutOf, ranchCandidates, ranchLight, FRIEND_TICKS, NIGHT, RANCH_TURN_MS, RANCH_PIXELS, RANCH_SPECIES, ranchBandSvg, ranchNow, ranchOpen, ranchSights, ranchSpots, ranchSvg, stepRanch } from '../ranch.js'
+import { terrainOvals, FIRST_SEED, freshPlaced, grewOnRanch, roomToGrow, stepsRoom, zoneOf, seedOf } from '../ranchlayout.js'
+import { idOf, decorOf, earnedExtras, fameEntry, fameParty, fameTeam, groundWaiting, ranchBackSvg } from '../ranchmeadow.js'
 import { GYMS } from '../gyms.js'
 import { JOHTO_GYMS } from '../gyms-johto.js'
 import { departed } from '../johto.js'
@@ -51,6 +53,7 @@ import { researchSaw } from '../research.js'
 import { sawOnRanch } from './researching.js'
 import { isRaining } from '../weather.js'
 import { oakNoteOf } from '../oaknotes.js'
+import { DEX_KEY, LORE_TOLD_KEY, RANCH_BERRY_KEY, RANCH_BIOMES_KEY, RANCH_BIOMES_TOLD_KEY, RANCH_DIGEST_KEY, RANCH_EGG_KEY, RANCH_FINDS_KEY, RANCH_FOLDED_KEY, RANCH_FRIEND_KEY, RANCH_HIDDEN_KEY, RANCH_KEPT_KEY, RANCH_LAST_OUT_KEY, RANCH_LEVEL_TOLD_KEY, RANCH_LOOKED_KEY, RANCH_MINUTE_KEY, RANCH_NEW_KEY, RANCH_OAK_KEY, RANCH_ON_BAND_KEY, RANCH_PALS_KEY, RANCH_PAL_KEY, RANCH_PETS_KEY, RANCH_PROGRESS_KEY, RANCH_SEED_KEY, RANCH_SIZES_KEY, RANCH_STATUE_TEAM_KEY, RANCH_VISIT_KEY } from '../storekeys.js'
 
 // The columns of the tab the meadow leaves either side
 const SIDE_COLUMNS = 2
@@ -238,7 +241,7 @@ export function stepCozyRanch($) {
   })
 }
 async function tellCozyRanch($) {
-  const told = await $.store.get('loreTold')
+  const told = await $.store.get(LORE_TOLD_KEY)
   if (Array.isArray(told) && told.includes('ranch')) return
   await oakExplains($, 'ranchCozy')
 }
@@ -272,7 +275,7 @@ function noteDigest($, entry) {
   return run
 }
 async function digestNow($, entry) {
-  const saved = await $.store.get('ranchDigest')
+  const saved = await $.store.get(RANCH_DIGEST_KEY)
   const now = S.nowMs
   const kept = (Array.isArray(saved) ? saved : []).filter((e) => e && Number.isFinite(e.at) && now - e.at < DIGEST_MS)
   const last = kept.at(-1)
@@ -282,10 +285,10 @@ async function digestNow($, entry) {
   const counts = Object.fromEntries(DIGEST_COUNTS.filter((field) => sum(field) > 0).map((field) => [field, sum(field)]))
   const finds = [...(merge && Array.isArray(last.finds) ? last.finds : []), ...(entry.find ? [entry.find] : [])]
   const fresh = { ...counts, ...(finds.length > 0 ? { finds } : {}), at: now }
-  await $.store.set('ranchDigest', [...(merge ? kept.slice(0, -1) : kept), fresh].slice(-DIGEST_KEPT))
+  await $.store.set(RANCH_DIGEST_KEY, [...(merge ? kept.slice(0, -1) : kept), fresh].slice(-DIGEST_KEPT))
 }
 async function tellSince($) {
-  const saved = await $.store.get('ranchDigest')
+  const saved = await $.store.get(RANCH_DIGEST_KEY)
   // Since the meadow was last looked at, in this session or another, else in the last 12 hours
   const looked = await lookedAt($)
   const since = Number.isFinite(looked) ? looked : S.nowMs - DIGEST_MS / 4
@@ -317,13 +320,13 @@ async function saveLooked($) {
   const looked = S.ranchLooked
   S.ranchLookedSaved = looked
   if (!(await restoreSettled($))) return
-  const saved = Number(await $.store.get('ranchLooked')) || 0
-  if (saved < looked || saved > S.nowMs) await $.store.set('ranchLooked', looked)
+  const saved = Number(await $.store.get(RANCH_LOOKED_KEY)) || 0
+  if (saved < looked || saved > S.nowMs) await $.store.set(RANCH_LOOKED_KEY, looked)
 }
 // When the meadow was last looked at, this session's or another's saved, one saved ahead of the
 // clock, as a clock set back leaves, no look at all
 async function lookedAt($) {
-  const saved = Number(await $.store.get('ranchLooked')) || -Infinity
+  const saved = Number(await $.store.get(RANCH_LOOKED_KEY)) || -Infinity
   return Math.max(S.ranchLooked ?? -Infinity, saved > S.nowMs ? -Infinity : saved)
 }
 // The rows the meadow fills: what the tab leaves under its title row with its framed button and
@@ -461,9 +464,9 @@ function terrainSide(key) {
 // written, for every session; answers whether it was written
 async function changeHidden($, change) {
   if (!(await restoreSettled($))) return false
-  const saved = await $.store.get('ranchHidden')
+  const saved = await $.store.get(RANCH_HIDDEN_KEY)
   const now = change(Array.isArray(saved) ? saved.filter((name) => typeof name === 'string') : [])
-  await $.store.set('ranchHidden', now)
+  await $.store.set(RANCH_HIDDEN_KEY, now)
   S.ranchHidden = now
   tabChangedAlone(RANCH_PANE_ID)
   return true
@@ -476,7 +479,7 @@ export function showExtra($, extra, on) {
 export async function setStatues($, side) {
   if (side !== 'off' && (await restoreSettled($))) {
     S.ranchStatueTeam = side === 'team'
-    await $.store.set('ranchStatueTeam', S.ranchStatueTeam)
+    await $.store.set(RANCH_STATUE_TEAM_KEY, S.ranchStatueTeam)
   }
   return showExtra($, 'statues', side !== 'off')
 }
@@ -487,10 +490,10 @@ export function setTerrain($, key, side) {
 // One of the Extras' sections folded or unfolded, for every session, under ranchFolded
 export async function foldRanchSection($, which) {
   if (!['decor', 'biomes'].includes(which)) return
-  const saved = await $.store.get('ranchFolded')
+  const saved = await $.store.get(RANCH_FOLDED_KEY)
   const was = Array.isArray(saved) ? saved.filter((name) => typeof name === 'string') : []
   S.ranchFolded = was.includes(which) ? was.filter((name) => name !== which) : [...was, which]
-  await $.store.set('ranchFolded', S.ranchFolded)
+  await $.store.set(RANCH_FOLDED_KEY, S.ranchFolded)
   tabChangedAlone(RANCH_PANE_ID)
 }
 // The biomes' sizes by the Pokédex, or set by hand, saved for every session under ranchSizes; set
@@ -502,10 +505,10 @@ export function setSizesMode($, mode) {
 }
 async function sizesModeNow($, mode) {
   if (S.cozy || !(await restoreSettled($))) return
-  const saved = sizesOf(await $.store.get('ranchSizes'))
+  const saved = sizesOf(await $.store.get(RANCH_SIZES_KEY))
   const standing = Object.fromEntries(Object.entries(terrainFrom(S.caughtKinds, S.ranchHidden, S.ranchBiomes)).map(([key, steps]) => [key, Math.min(steps, stepsRoom(key))]))
   const now = { manual: mode === 'manual', points: saved.points ?? standing }
-  await $.store.set('ranchSizes', now)
+  await $.store.set(RANCH_SIZES_KEY, now)
   S.ranchSizes = sizesOf(now)
   tabChangedAlone(RANCH_PANE_ID)
 }
@@ -517,7 +520,7 @@ export function changeSize($, key, delta) {
 }
 async function sizeNow($, key, delta) {
   if (S.cozy || !(await restoreSettled($))) return
-  const saved = sizesOf(await $.store.get('ranchSizes'))
+  const saved = sizesOf(await $.store.get(RANCH_SIZES_KEY))
   if (!saved.manual) return
   const given = terrainFrom(S.caughtKinds, S.ranchHidden, S.ranchBiomes, saved.points)
   if (!(key in given)) return
@@ -525,7 +528,7 @@ async function sizeNow($, key, delta) {
   const next = given[key] + delta
   if (next < 0 || next > stepsRoom(key) || (delta > 0 && used >= sizePool(S.caughtKinds))) return
   const now = { manual: true, points: { ...given, [key]: next } }
-  await $.store.set('ranchSizes', now)
+  await $.store.set(RANCH_SIZES_KEY, now)
   S.ranchSizes = sizesOf(now)
   tabChangedAlone(RANCH_PANE_ID)
 }
@@ -588,7 +591,7 @@ export function terrainGrew($, before, after, wasOpen) {
 // ranchBiomesTold. A save from before this has none, so its new biomes come anew as its level
 // allows. The ones still waiting kept in their turn, for when Extras says each comes.
 export async function placeBiomes($) {
-  const saved = await $.store.get('ranchBiomes')
+  const saved = await $.store.get(RANCH_BIOMES_KEY)
   const had = Array.isArray(saved) ? saved.filter((key) => FRESH_BIOMES.includes(key)) : []
   // Those placed as saved, as another session may have placed one
   if (Array.isArray(saved) && had.join() !== S.ranchBiomes.join()) {
@@ -603,9 +606,9 @@ export async function placeBiomes($) {
   S.ranchWaiting = waiting.slice(fresh.length)
   if (fresh.length === 0 && Array.isArray(saved)) return
   if (!(await changeHidden($, (was) => [...new Set([...was, ...fresh])])) || !(await restoreSettled($))) return
-  await $.store.set('ranchBiomes', now)
+  await $.store.set(RANCH_BIOMES_KEY, now)
   S.ranchBiomes = now
-  if (fresh.length > 0 && (await claimOnce($, 'ranchBiomesTold', (told) => fresh.every((key) => (Array.isArray(told?.value) ? told.value : []).includes(key)), now))) {
+  if (fresh.length > 0 && (await claimOnce($, RANCH_BIOMES_TOLD_KEY, (told) => fresh.every((key) => (Array.isArray(told?.value) ? told.value : []).includes(key)), now))) {
     for (const key of fresh) {
       const words = t('A new biome can come to the Ranch: {biome}. It starts off; turn it on in 🧺 Extras.', { biome: t(BIOME_LABELS[key]) })
       smallToast($, words)
@@ -623,7 +626,7 @@ async function biomesWaiting($, placed) {
   // Put in their turn once for the kinds caught, as every sync asks
   const key = S.caughtKinds.length + '|' + waiting.join()
   if (biomeOrder.key !== key) {
-    const dex = await $.store.get('dex')
+    const dex = await $.store.get(DEX_KEY)
     biomeOrder = { key, order: waiting.toSorted((a, b) => earnedAt(a, dex) - earnedAt(b, dex)) }
   }
   return biomeOrder.order
@@ -869,9 +872,9 @@ export function ensureRanchSeed($) {
   return seeding
 }
 async function pickSeed($) {
-  const kept = seedOf(await $.store.get('ranchSeed'))
+  const kept = seedOf(await $.store.get(RANCH_SEED_KEY))
   const seed = kept ?? newSeed()
-  if (kept === null) await $.store.set('ranchSeed', seed)
+  if (kept === null) await $.store.set(RANCH_SEED_KEY, seed)
   S.ranchSeed = seed
 }
 
@@ -880,7 +883,7 @@ async function pickSeed($) {
 export async function relayRanch($, first) {
   if (!S.probe) return
   S.ranchSeed = first ? FIRST_SEED : newSeed()
-  await $.store.set('ranchSeed', S.ranchSeed)
+  await $.store.set(RANCH_SEED_KEY, S.ranchSeed)
   for (const r of S.ranch?.residents ?? []) if (r.mood !== 'leave') Object.assign(r, { mood: 'walk', target: null, toBed: false, berry: false, gagNext: false, atFire: false, chore: false, working: false, doing: null, greet: false, building: false, tag: null, lulled: null })
   if (S.ranch) S.ranch.berry = null
   tabChangedAlone(RANCH_PANE_ID)
@@ -889,8 +892,8 @@ export async function relayRanch($, first) {
 
 // The 📌 button pressed: the ranch on the band or off it, kept for every session
 export async function toggleRanchBand($) {
-  S.ranchOnBand = (await $.store.get('ranchOnBand')) !== true
-  await $.store.set('ranchOnBand', S.ranchOnBand)
+  S.ranchOnBand = (await $.store.get(RANCH_ON_BAND_KEY)) !== true
+  await $.store.set(RANCH_ON_BAND_KEY, S.ranchOnBand)
   tabChangedAlone(RANCH_PANE_ID)
   $.ui.invalidate('ui.render')
 }
@@ -923,21 +926,21 @@ const soundRecord = (saved) => Boolean(saved) && typeof saved === 'object' && !A
 async function readProgressNow($) {
   // Missing or broken, the session's own kept, its next write putting them back, never the
   // ranch started over
-  const savedProgress = await $.store.get('ranchProgress')
+  const savedProgress = await $.store.get(RANCH_PROGRESS_KEY)
   const { points, kinds } = soundRecord(savedProgress) ? progressOf(savedProgress) : { points: S.ranchPoints, kinds: S.ranchKinds }
-  const kept = await $.store.get('ranchKept')
-  const hiddenNow = await $.store.get('ranchHidden')
-  const lastOut = await $.store.get('ranchLastOut')
-  const fresh = await $.store.get('ranchNew')
+  const kept = await $.store.get(RANCH_KEPT_KEY)
+  const hiddenNow = await $.store.get(RANCH_HIDDEN_KEY)
+  const lastOut = await $.store.get(RANCH_LAST_OUT_KEY)
+  const fresh = await $.store.get(RANCH_NEW_KEY)
   const was = [ranchLevel(), S.ranchKept, S.ranchHidden.join(), S.ranchStatueTeam]
   const first = !S.ranchRead
-  S.ranchStatueTeam = (await $.store.get('ranchStatueTeam')) === true
-  const savedPals = await $.store.get('ranchPals')
+  S.ranchStatueTeam = (await $.store.get(RANCH_STATUE_TEAM_KEY)) === true
+  const savedPals = await $.store.get(RANCH_PALS_KEY)
   const pals = soundRecord(savedPals) ? palsOf(savedPals) : S.ranchPals
   // The same kept as it was unchanged, as the friends worked out from it are kept by it
   if (JSON.stringify(pals) !== JSON.stringify(S.ranchPals)) S.ranchPals = pals
-  const sizes = sizesOf(await $.store.get('ranchSizes'))
-  const savedFolds = await $.store.get('ranchFolded')
+  const sizes = sizesOf(await $.store.get(RANCH_SIZES_KEY))
+  const savedFolds = await $.store.get(RANCH_FOLDED_KEY)
   const folded = Array.isArray(savedFolds) ? savedFolds.filter((name) => typeof name === 'string') : []
   if (JSON.stringify(sizes) !== JSON.stringify(S.ranchSizes) || folded.join() !== S.ranchFolded.join()) panesChanged()
   // Each put in anew only as it changed, as the terrain kept for them is told apart by identity
@@ -970,21 +973,21 @@ async function readProgressNow($) {
 // { name: at }, those of the last turn's time alone, so it never grows; a time ahead of the clock,
 // as one set back leaves, holds nothing
 async function petClaimed($, name) {
-  const saved = await $.store.get('ranchPets')
+  const saved = await $.store.get(RANCH_PETS_KEY)
   const recent = Object.entries(soundRecord(saved) ? saved : {}).filter(([, at]) => Number.isFinite(at) && at <= S.nowMs && S.nowMs - at < RANCH_TURN_MS)
   if (recent.some(([kept]) => kept === name)) return false
-  await $.store.set('ranchPets', { ...Object.fromEntries(recent), [name]: S.nowMs })
-  return (await $.store.get('ranchPets'))?.[name] === S.nowMs
+  await $.store.set(RANCH_PETS_KEY, { ...Object.fromEntries(recent), [name]: S.nowMs })
+  return (await $.store.get(RANCH_PETS_KEY))?.[name] === S.nowMs
 }
 
 // The mon kept on the ranch gone from the box, released or traded, is kept no more; one evolved
 // is kept as what it became
 export async function keptMoved($, from, into = null) {
   // The one kept as saved, as another session may have kept it since this one last read it
-  if ((await $.store.get('ranchKept')) !== from || !(await restoreSettled($))) return
+  if ((await $.store.get(RANCH_KEPT_KEY)) !== from || !(await restoreSettled($))) return
   S.ranchKept = into
-  if (into) await $.store.set('ranchKept', into)
-  else await $.store.delete('ranchKept')
+  if (into) await $.store.set(RANCH_KEPT_KEY, into)
+  else await $.store.delete(RANCH_KEPT_KEY)
 }
 
 // A mon of the box kept on the ranch, as its card's button in the Box keeps it, once the ranch's
@@ -993,10 +996,10 @@ export async function keptMoved($, from, into = null) {
 export async function keepOnRanch($, name) {
   if (!ranchOpen() || !ranchPerks().keep || !(await restoreSettled($))) return
   // As another session may have kept one since this one last read it
-  const kept = await $.store.get('ranchKept')
+  const kept = await $.store.get(RANCH_KEPT_KEY)
   S.ranchKept = kept === name ? null : name
-  if (S.ranchKept) await $.store.set('ranchKept', S.ranchKept)
-  else await $.store.delete('ranchKept')
+  if (S.ranchKept) await $.store.set(RANCH_KEPT_KEY, S.ranchKept)
+  else await $.store.delete(RANCH_KEPT_KEY)
   panesChanged()
 }
 
@@ -1022,7 +1025,7 @@ async function pointsNow($, amount, kinds) {
   for (let tries = 0; tries < PROGRESS_TRIES; tries++) {
     // None in the store, as a lost file reads, the points this session holds go back in, never
     // the ranch started over
-    const raw = await $.store.get('ranchProgress')
+    const raw = await $.store.get(RANCH_PROGRESS_KEY)
     const saved = soundRecord(raw) ? progressOf(raw) : { points: S.ranchPoints, kinds: S.ranchKinds }
     const seq = Number(raw?.seq) || 0
     const fresh = kinds.filter((key) => !saved.kinds.includes(key))
@@ -1030,9 +1033,9 @@ async function pointsNow($, amount, kinds) {
     if (points !== saved.points || fresh.length > 0 || !soundRecord(raw)) {
       // A restore landed since: nothing written over it
       if (mark === null || mark !== (await restoreMark($))) return
-      await $.store.set('ranchProgress', { points, kinds: [...saved.kinds, ...fresh], seq: seq + 1, by: me })
+      await $.store.set(RANCH_PROGRESS_KEY, { points, kinds: [...saved.kinds, ...fresh], seq: seq + 1, by: me })
       // Another session's write from the same read over this one: these points go on top of its
-      const back = await $.store.get('ranchProgress')
+      const back = await $.store.get(RANCH_PROGRESS_KEY)
       if (back?.by !== me && Number(back?.seq) === seq + 1) continue
     }
     S.ranchPoints = points
@@ -1048,9 +1051,9 @@ async function pointsNow($, amount, kinds) {
 // and a Journal line say what it brings, Professor Oak telling of the first ones; every tab draws it
 async function levelReached($, level) {
   cheer(level, S.nowMs)
-  if (!(await claimOnce($, 'ranchLevelTold', (saved) => Number(saved?.value ?? saved) >= level, level))) return panesChanged()
+  if (!(await claimOnce($, RANCH_LEVEL_TOLD_KEY, (saved) => Number(saved?.value ?? saved) >= level, level))) return panesChanged()
   const decor = ranchPerksAt(level)
-  if (decor) $.store.set('ranchNew', { name: decor, at: S.nowMs }).catch((err) => logOnce($, err))
+  if (decor) $.store.set(RANCH_NEW_KEY, { name: decor, at: S.nowMs }).catch((err) => logOnce($, err))
   const brings = levelWords(level)
   smallToast($, '🏡 ' + t('The Ranch is Lv. {level}! New: {brings}.', { level, brings }))
   note($, 'unlock', t('The Ranch reached Lv. {level}: {brings}', { level, brings }))
@@ -1076,7 +1079,7 @@ const ranchPerksAt = (level) => ranchPerks(level).decor.find((decor) => !ranchPe
 async function ranchMinute($, powered = false, every = 1) {
   const now = await $.clock.now()
   const other = Math.floor(Math.floor(now / MINUTE_MS) / every) % 2 === 0
-  if (await minuteClaimed($, 'ranchMinute', now)) await addRanchPoints($, RANCH_POINTS.minute + (powered && other ? 1 : 0))
+  if (await minuteClaimed($, RANCH_MINUTE_KEY, now)) await addRanchPoints($, RANCH_POINTS.minute + (powered && other ? 1 : 0))
 }
 
 // The friendships' writes, one at a time, so a moment counted and an evolution's renaming never
@@ -1096,7 +1099,7 @@ function palMoment($, pair) {
 async function palMomentNow($, pair) {
   if (!(await restoreSettled($))) return
   const mark = await restoreMark($)
-  const savedPals = await $.store.get('ranchPals')
+  const savedPals = await $.store.get(RANCH_PALS_KEY)
   const pals = soundRecord(savedPals) ? palsOf(savedPals) : S.ranchPals
   const key = palKey(...pair)
   if ((pals[key] ?? 0) >= PAL_MOMENTS) {
@@ -1106,7 +1109,7 @@ async function palMomentNow($, pair) {
   const now = { ...pals, [key]: (pals[key] ?? 0) + 1 }
   // A restore landed since: nothing written over it
   if (mark === null || mark !== (await restoreMark($))) return
-  await $.store.set('ranchPals', now)
+  await $.store.set(RANCH_PALS_KEY, now)
   S.ranchPals = now
   if (now[key] < PAL_MOMENTS) return
   const [a, b] = key.split('+')
@@ -1133,10 +1136,10 @@ export function palsMoved($, from, into) {
 async function palsMovedNow($, from, into) {
   if (!(await restoreSettled($))) return
   const mark = await restoreMark($)
-  const pals = palsOf(await $.store.get('ranchPals'))
+  const pals = palsOf(await $.store.get(RANCH_PALS_KEY))
   if (!Object.keys(pals).some((key) => key.split('+').includes(from))) return
   if (mark === null || mark !== (await restoreMark($))) return
-  await $.store.set('ranchPals', (S.ranchPals = renamedPairs(pals, from, into)))
+  await $.store.set(RANCH_PALS_KEY, (S.ranchPals = renamedPairs(pals, from, into)))
 }
 
 // A wild mon dropping by: once in a VISIT_SLOT_MS across the sessions, one of a zone's kinds,
@@ -1148,7 +1151,7 @@ const visitFree = () => S.ranch && !S.ranch.visitor && !S.ranch.trainer && !S.ra
 async function visitNow($, random) {
   const slot = Math.floor(S.nowMs / VISIT_SLOT_MS)
   if (!visitFree()) return
-  if (!(await claimOnce($, 'ranchVisit', (saved) => (saved?.value ?? saved) === slot, slot))) return
+  if (!(await claimOnce($, RANCH_VISIT_KEY, (saved) => (saved?.value ?? saved) === slot, slot))) return
   // Your trainer or Professor Oak may have come meanwhile
   if (!visitFree() || !S.openTabs.has(RANCH_PANE_ID) || S.ranchInfo) return
   const zones = ['meadow', ...Object.keys(terrainOvals())]
@@ -1201,15 +1204,15 @@ async function saveEvent($, event) {
   if (!(await restoreSettled($))) return
   if (event.kind === 'friend') await (event.time ? timeTogether($, event.names, event.amount) : friendlier($, event.names, event.amount))
   // A berry's points once a minute across the sessions, as each with the tab open drops its own
-  if (event.kind === 'points' && (!event.berry || event.visit || (await slotClaimed($, 'ranchBerry', event.at, BERRY_SLOT_MS)))) {
+  if (event.kind === 'points' && (!event.berry || event.visit || (await slotClaimed($, RANCH_BERRY_KEY, event.at, BERRY_SLOT_MS)))) {
     await addRanchPoints($, event.amount)
     if (event.berry) await noteDigest($, { berries: 1 }).catch((err) => logOnce($, err))
     // A favorite berry eaten, for its kind's research, once with its points
     if (event.favorite) researchSaw(event.favorite, 'berry')
   }
   if (event.kind === 'minute') await ranchMinute($, event.powered, event.every)
-  if (event.kind === 'pal' && (await minuteClaimed($, 'ranchPal'))) await palMoment($, event.pair)
-  if (event.kind === 'oak' && (await claimOnce($, 'ranchOak', (saved) => (saved?.value ?? saved) === event.minute, event.minute))) oakObserved($, event)
+  if (event.kind === 'pal' && (await minuteClaimed($, RANCH_PAL_KEY))) await palMoment($, event.pair)
+  if (event.kind === 'oak' && (await claimOnce($, RANCH_OAK_KEY, (saved) => (saved?.value ?? saved) === event.minute, event.minute))) oakObserved($, event)
   if (event.kind === 'kinds') await addRanchPoints($, 0, event.keys)
   if (event.kind === 'find' && (await findInGrass($, event.name))) await addRanchPoints($, RANCH_POINTS.find)
   if (event.kind === 'egg' && (await pairEgg($, event.pair))) await addRanchPoints($, RANCH_POINTS.egg)
@@ -1218,19 +1221,19 @@ async function saveEvent($, event) {
 // When a mon last went into the barn, saved for every session, the later time kept
 async function keepOut($, outs) {
   if (!(await restoreSettled($))) return
-  const saved = await $.store.get('ranchLastOut')
+  const saved = await $.store.get(RANCH_LAST_OUT_KEY)
   const was = saved && typeof saved === 'object' ? saved : {}
   // The later kept, one ahead of the clock written over
   const later = outs.filter((out) => (Number(was[out.name]) || 0) < out.at || Number(was[out.name]) > S.nowMs)
   if (later.length === 0) return
-  await $.store.set('ranchLastOut', { ...was, ...Object.fromEntries(later.map((out) => [out.name, out.at])) })
+  await $.store.set(RANCH_LAST_OUT_KEY, { ...was, ...Object.fromEntries(later.map((out) => [out.name, out.at])) })
 }
 
 // The friendship of time on the ranch, once a FRIEND_TICKS span across the sessions, the span
 // counted kept under ranchFriend, so two sessions with the ranch open grow it no faster
 async function timeTogether($, names, amount) {
   const span = Math.floor(S.nowMs / (FRIEND_TICKS * TICK_MS))
-  if (!(await claimOnce($, 'ranchFriend', (saved) => (saved?.value ?? saved) === span, span))) return
+  if (!(await claimOnce($, RANCH_FRIEND_KEY, (saved) => (saved?.value ?? saved) === span, span))) return
   await friendlier($, names, amount)
 }
 
@@ -1255,13 +1258,13 @@ export async function findInGrass($, name) {
   if (S.cozy) return false
   const { finds, stones } = ranchPerks()
   const day = dayKey(S.nowMs)
-  const saved = await $.store.get('ranchFinds')
+  const saved = await $.store.get(RANCH_FINDS_KEY)
   const n = saved?.day === day && Number.isInteger(saved.n) ? saved.n : 0
   if (n >= finds || !isOpen('bag')) return false
   // The day's count claimed first, so two sessions finding at once find one
   const me = await markId($)
-  await $.store.set('ranchFinds', { day, n: n + 1, by: me })
-  if ((await $.store.get('ranchFinds'))?.by !== me) return false
+  await $.store.set(RANCH_FINDS_KEY, { day, n: n + 1, by: me })
+  if ((await $.store.get(RANCH_FINDS_KEY))?.by !== me) return false
   const item = stones && Math.random() < STONE_ODDS ? STONES[Math.floor(Math.random() * STONES.length)] : dropFor('pickup', 'common', Math.random)
   const given = await giveItem($, item, t('that {name} turned up in the grass of the Ranch', { name: nameOf(name) }))
   if (given) await noteDigest($, { find: item }).catch((err) => logOnce($, err))
@@ -1275,8 +1278,8 @@ export async function pairEgg($, pair) {
   if (S.cozy || !isOpen('eggs') || pair.some((name) => !S.stats[name] || friendshipOf(name) < DAYCARE_FRIENDSHIP || !canBreed(name))) return false
   const day = dayKey(S.nowMs)
   if ((await savedEgg($)) || (await savedWaiting($)).length > 0) return false
-  if (!(await claimOnce($, 'ranchEgg', (saved) => (saved?.value ?? saved) === day, day))) return false
-  const saved = await $.store.get('dex')
+  if (!(await claimOnce($, RANCH_EGG_KEY, (saved) => (saved?.value ?? saved) === day, day))) return false
+  const saved = await $.store.get(DEX_KEY)
   await givenEgg($, daycareEgg(pair, Math.random, { dex: saved && typeof saved === 'object' ? saved : {} }), t('{pair} got on so well on the Ranch that they found an Egg!', { pair: andList(pair.map(nameOf)) }))
   // The Egg on the grass between them a while
   eggFound(pair)

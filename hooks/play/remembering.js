@@ -15,6 +15,7 @@ import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { claimed } from './saving.js'
 import { t } from '../i18n.js'
+import { ERRANDS_KEY, REMEMBERED_KEY, REMEMBER_CLAIM_KEY } from '../storekeys.js'
 
 // How long after the meeting they may come back, and how long between two of them
 const REMEMBER_DAYS = 90
@@ -63,13 +64,13 @@ export async function someoneRemembers($) {
   if (S.choosing || S.wild || focusOn() || visitBusy()) return
   const today = dayKey(S.nowMs)
   if (lookedOn === today) return
-  const errands = errandsOf(await $.store.get('errands'))
+  const errands = errandsOf(await $.store.get(ERRANDS_KEY))
   if (Object.keys(errands).length === 0) return
-  const said = rememberedOf(await $.store.get('remembered'))
+  const said = rememberedOf(await $.store.get(REMEMBERED_KEY))
   // Looked, so nothing more is read today, whatever the look came to
   lookedOn = today
   const meeting = oldestMeeting(errands, said, S.nowMs)
-  if (!meeting || !(await claimed($, 'rememberClaim'))) return
+  if (!meeting || !(await claimed($, REMEMBER_CLAIM_KEY))) return
   const npc = ERRANDS[meeting.key]
   const months = monthsBetween(meeting.met, S.nowMs)
   const lines = rememberLines(meeting.key, months, Object.keys(S.gyms).length)
@@ -78,7 +79,7 @@ export async function someoneRemembers($) {
   // and visitScene would cut them short rather than wait.
   if (visitBusy()) return
   visitScene({ title: '', leader: t(npc.who), portraits: [npc.npc], type: null, key: 'remember-' + meeting.key, team: [] }, lines.map((says) => ({ portraits: [npc.npc], says, npc: true, ms: LINE_MS })))
-  await $.store.set('remembered', { ...said, [meeting.key]: today })
+  await $.store.set(REMEMBERED_KEY, { ...said, [meeting.key]: today })
   await note($, 'event', notedWords(meeting.key, months))
   panesChanged()
   $.ui.invalidate('ui.render')

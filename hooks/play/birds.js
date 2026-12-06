@@ -11,6 +11,7 @@ import { dayKey } from '../journal.js'
 import { S } from '../state.js'
 import { startHeat } from '../weather.js'
 import { claimed } from './saving.js'
+import { BIRDS_DUE_KEY, BIRD_CLAIM_KEY, FOCUS_DAY_KEY, HEAT_DAY_KEY, RAIN_DAY_KEY } from '../storekeys.js'
 
 // Whether today's roll under key is this session's, it the first to come today
 export async function onceADay($, key) {
@@ -26,32 +27,32 @@ export async function onceADay($, key) {
 export const birdsOf = (saved) => (Array.isArray(saved) ? saved.filter((mon) => BIRDS.includes(mon)) : [])
 export async function keepBirdsDue($, due) {
   S.birdsDue = due
-  await $.store.set('birdsDue', due)
+  await $.store.set(BIRDS_DUE_KEY, due)
 }
 async function birdDue($, mon) {
-  const due = birdsOf(await $.store.get('birdsDue'))
+  const due = birdsOf(await $.store.get(BIRDS_DUE_KEY))
   if (!due.includes(mon)) await keepBirdsDue($, [...due, mon])
 }
 
 // A due bird taken to show, by one session alone: still due, and this session's claim
 export async function takeBird($, mon) {
-  if (!birdsOf(await $.store.get('birdsDue')).includes(mon) || !(await claimed($, 'birdClaim'))) return false
+  if (!birdsOf(await $.store.get(BIRDS_DUE_KEY)).includes(mon) || !(await claimed($, BIRD_CLAIM_KEY))) return false
   // Another session that claimed it a moment sooner has taken it from what's due by now
-  if (!birdsOf(await $.store.get('birdsDue')).includes(mon)) return false
-  await keepBirdsDue($, birdsOf(await $.store.get('birdsDue')).filter((due) => due !== mon))
+  if (!birdsOf(await $.store.get(BIRDS_DUE_KEY)).includes(mon)) return false
+  await keepBirdsDue($, birdsOf(await $.store.get(BIRDS_DUE_KEY)).filter((due) => due !== mon))
   return true
 }
 
 // The day's first rain rolls whether it brings Zapdos
 export async function rainBegan($, random = Math.random) {
   if (S.cozy) return
-  if ((await onceADay($, 'rainDay')) && random() < 1 / RAIN_LEGEND_ODDS) await birdDue($, 'zapdos')
+  if ((await onceADay($, RAIN_DAY_KEY)) && random() < 1 / RAIN_LEGEND_ODDS) await birdDue($, 'zapdos')
 }
 
 // A heat wave, once a day and with the weather on: whether one began, and whether it brings
 // Moltres, rolled as it does
 export async function heatUp($, random = Math.random) {
-  if (!S.weatherOn || !(await onceADay($, 'heatDay'))) return false
+  if (!S.weatherOn || !(await onceADay($, HEAT_DAY_KEY))) return false
   startHeat()
   if (!S.cozy && random() < 1 / HEAT_LEGEND_ODDS) await birdDue($, 'moltres')
   return true
@@ -61,5 +62,5 @@ export async function heatUp($, random = Math.random) {
 const FOCUS_LEGEND_MINUTES = 60
 export async function focusEnded($, focus, random = Math.random) {
   if (S.cozy || focus.minutes < FOCUS_LEGEND_MINUTES) return
-  if ((await onceADay($, 'focusDay')) && random() < 1 / FOCUS_LEGEND_ODDS) await birdDue($, 'articuno')
+  if ((await onceADay($, FOCUS_DAY_KEY)) && random() < 1 / FOCUS_LEGEND_ODDS) await birdDue($, 'articuno')
 }

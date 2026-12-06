@@ -357,9 +357,9 @@ test("the Settings tab's Save section backs up now, and brings a backup back aft
 test('a Restore pressed asks of the backup its button names, and has the Settings tab drawn again', async () => {
   const draws = S.tabDraws.get('settings') ?? 0
   await pressButton({ clock: { now: async () => 1000 } }, 'backup-restore-before-0.78.0-5')
-  expect(S.restoreAsk).toEqual({ slot: 'before-0.78.0', at: 5, asked: 1000 })
+  expect(S.asks.settings).toEqual({ kind: 'restore', of: 'before-0.78.0-5', at: 1000 })
   expect(S.tabDraws.get('settings')).toBe(draws + 1)
-  S.restoreAsk = null
+  S.asks = {}
 })
 
 test("a Yes clicked with its Restore, or long after, or once the backup is written over, restores nothing", async ($, on) => {

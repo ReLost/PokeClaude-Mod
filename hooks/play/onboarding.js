@@ -31,6 +31,7 @@ import { rollMissingLook, wearNamedLook } from './looking.js'
 import { welcomeNamed } from './secretwelcome.js'
 import { bySurface, inTerminal } from '../surface.js'
 import { t } from '../i18n.js'
+import { FAVORITE_KEY, GUIDED_KEY, MODE_KEY, SHOW_ALL_KEY, TRAINER_KEY, TRAINER_LOOK_KEY, TUTORIAL_KEY, VARIANT_KEY } from '../storekeys.js'
 
 export const WELCOME_STEPS = ['oak', 'open', 'name', 'look', 'difficulty', 'starter']
 
@@ -136,7 +137,7 @@ export const oversleptNow = () => S.choosing && !anyPartner() && S.welcomeStep =
 // past its welcome never reads it for this
 export async function loadTrainerName($) {
   if (!S.choosing) return
-  S.trainerName = String((await $.store.get('trainer')) ?? '')
+  S.trainerName = String((await $.store.get(TRAINER_KEY)) ?? '')
 }
 
 // The welcome as a save starting it has it: no secret starter found, its first step, and none of
@@ -223,18 +224,18 @@ export async function chooseStarter($, name) {
   // Free and Cozy mode keep the welcome's choice of how the features open
   if (welcomeMode() !== 'trainer') {
     S.showAll = S.welcomeAllOpen
-    await $.store.set('showAll', S.showAll)
+    await $.store.set(SHOW_ALL_KEY, S.showAll)
   }
-  if (S.welcomeMode) await $.store.set('mode', S.welcomeMode)
+  if (S.welcomeMode) await $.store.set(MODE_KEY, S.welcomeMode)
   S.welcomeMode = null
   await applyMode($)
   S.mon = name
   S.variant = 'default'
-  await $.store.set('variant', S.variant)
+  await $.store.set(VARIANT_KEY, S.variant)
   await keepCaught($, { mon: name, key: name, variant: 'default' })
   await saveMon($)
   // The partner the Trainer Card shows, till another is picked
-  await $.store.set('favorite', name)
+  await $.store.set(FAVORITE_KEY, name)
   // Marked on its own record, so a Pikachu met later is any other mon
   if (wilful) {
     S.stats[name] = { ...S.stats[name], wilful: true }
@@ -242,9 +243,9 @@ export async function chooseStarter($, name) {
   }
   note($, 'catch', t('You chose {name} as your partner', { name: displayName(name) }), name)
   S.tutorial = true
-  await $.store.set('tutorial', true)
+  await $.store.set(TUTORIAL_KEY, true)
   S.guided = true
-  await $.store.set('guided', true)
+  await $.store.set(GUIDED_KEY, true)
   // Cozy mode's short welcome asks for no birthday; /pokemon birthday saves one any time
   await askBirthday($, !S.birthday && !S.cozy)
   // The journey begins at once, today's place and its scenery on the scene from the first look
@@ -269,7 +270,7 @@ export async function chooseStarter($, name) {
   // and Cozy mode, whose short welcome skips the look, roll one at once and keep it, so your
   // trainer walks on there too, Cozy with no word of it.
   const cozy = S.cozy
-  if (!lookOf(await $.store.get('trainerLook'))) {
+  if (!lookOf(await $.store.get(TRAINER_LOOK_KEY))) {
     S.look = null
     if (inTerminal() || cozy) await rollMissingLook($).catch((err) => logOnce($, err))
     if (!cozy) await oakExplains($, 'look').catch((err) => logOnce($, err))

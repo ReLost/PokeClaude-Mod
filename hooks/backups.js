@@ -5,6 +5,7 @@
 // each slot is a fixed file written over.
 
 import { isVersion } from './news.js'
+import { ARCHIVE_KEY, AWAY_TOLD_KEY, BONDS_KEY, BUDDY_GIFT_KEY, BUDDY_TAUGHT_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, CALLS_KEY, CALL_RUNS_KEY, DEX_RATED_KEY, ELSEWHERE_KEY, FRIENDS_KEY, FRIEND_VISITS_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRANDPARENTS_KEY, HELD_BOXES_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, JOHTO_TOLD_KEY, JOURNEY_CELEBRATED_KEY, JOURNEY_START_KEY, KUDOS_OPENED_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LANGUAGE_KEY, LEGEND_FAN_KEY, LEVEL_YEARS_KEY, LOOKS_TRIED_KEY, LOOK_BY_NAME_KEY, LOOK_PRESETS_KEY, LORE_TOLD_KEY, LOST_LETTER_KEY, MASTER_BALL_KEY, MONTH_KEY, NEWS_BEFORE_KEY, NEWS_SEEN_KEY, OAK_CALL_KEY, OAK_MIXUP_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, OPTIONS_SEEN_KEY, OUTFITS_TOLD_KEY, PHONE_TOLD_KEY, PROBE_KEY, QUIZ_SHELF_KEY, RANCH_DIGEST_KEY, RANCH_FOLDED_KEY, RANCH_FRIEND_KEY, RANCH_LAST_OUT_KEY, RANCH_LOOKED_KEY, RANCH_MINUTE_KEY, RANCH_OAK_KEY, RANCH_PAL_KEY, RANCH_SEED_KEY, RANCH_VISIT_KEY, REDEEMED_KEY, REMEMBERED_KEY, RESTORED_AT_KEY, RESTORE_CLAIM_KEY, RIVAL_LETTER_KEY, SEEN_AT_KEY, SESSIONS_KEY, SETTINGS_FOLDED_KEY, SPECIMENS_KEY, TRADES_IN_KEY, TRAINER_ID_KEY, TRAINER_KEY, TRAINER_LOOK_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, UNLOCKED_KEY, UPDATE_CHECK_KEY, UPDATE_TOLD_KEY, VERSION_BEFORE_KEY, VERSION_SEEN_KEY, WORK_DAYS_KEY } from './storekeys.js'
 
 const RECENT_SLOTS = 10
 // A session started sooner than this after the newest backup makes no new one
@@ -159,7 +160,7 @@ export async function snapshot($) {
 // The keys the open sessions rewrite on their own every few seconds, a session's mark, the probe,
 // another session's wild mon, left out of telling whether the save changed since the newest
 // backup: with them in, it never looks the same, and an idle night fills every recent slot
-const RESTLESS = ['seenAt', 'sessions', 'probe', 'elsewhere', 'callRuns', 'ranchMinute', 'ranchFriend', 'ranchPal', 'ranchVisit', 'ranchOak', 'ranchLastOut', 'ranchLooked', 'restoredAt']
+const RESTLESS = [SEEN_AT_KEY, SESSIONS_KEY, PROBE_KEY, ELSEWHERE_KEY, CALL_RUNS_KEY, RANCH_MINUTE_KEY, RANCH_FRIEND_KEY, RANCH_PAL_KEY, RANCH_VISIT_KEY, RANCH_OAK_KEY, RANCH_LAST_OUT_KEY, RANCH_LOOKED_KEY, RESTORED_AT_KEY]
 const settledOf = (data) => JSON.stringify(Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => !RESTLESS.includes(key))))
 // How far ahead of the clock a backup's date may be before it counts as one a clock set wrong
 // left: never the newest, and the first written over
@@ -222,7 +223,7 @@ export async function backUp($, { gapMs = 0, keep = null } = {}) {
     broken.add(b.slot)
   }
   const newestAt = newest?.at ?? null
-  if (restoringOf(await $.store.get(RESTORED_KEY), now)) return { dir, slot: null, newestAt }
+  if (restoringOf(await $.store.get(RESTORED_AT_KEY), now)) return { dir, slot: null, newestAt }
   // A newest backup dated ahead of the clock, as a clock set wrong once leaves, isn't a recent
   // one; with one young enough the save isn't read at all
   if (newest && newest.at <= now && now - newest.at < gapMs) return { dir, slot: null, newestAt }
@@ -289,7 +290,7 @@ export async function modVersion($, root = $.plugin.root) {
 }
 export async function backUpForVersion($) {
   const version = await modVersion($)
-  const seen = await $.store.get('versionSeen')
+  const seen = await $.store.get(VERSION_SEEN_KEY)
   if (!version || seen === version) return
   // A backup before this version made already holds the save from before it: kept as it is
   const dir = await backupDir($)
@@ -298,11 +299,11 @@ export async function backUpForVersion($) {
     const data = await snapshot($)
     // Another session's, as every one starts again at once on a reload, written meanwhile is
     // kept, never one taken partway through its load
-    if ((await $.store.get('versionSeen')) === seen && !(await $.fs.exists(file))) await $.fs.write(file, JSON.stringify({ at: await $.clock.now(), data }, null, 2))
+    if ((await $.store.get(VERSION_SEEN_KEY)) === seen && !(await $.fs.exists(file))) await $.fs.write(file, JSON.stringify({ at: await $.clock.now(), data }, null, 2))
   }
   // The version run before, which What's new marks once this one's news is told
-  if (typeof seen === 'string') await $.store.set('versionBefore', seen)
-  await $.store.set('versionSeen', version)
+  if (typeof seen === 'string') await $.store.set(VERSION_BEFORE_KEY, seen)
+  await $.store.set(VERSION_SEEN_KEY, version)
 }
 
 // Every backup, newest first, as { slot, at, data }, the data only the mon and the box unless
@@ -313,6 +314,16 @@ export async function listBackups($, withData = false, wanted = () => true) {
   return { dir, slots: dir ? await readSlots($, dir, withData, wanted) : [] }
 }
 
+// The stamp as saved, or null for none or one of another kind, compared by value
+export const restoredOf = (saved) => (typeof saved === 'number' ? saved : null)
+// While a restore writes the backup back key by key, RESTORED_AT_KEY holds { restoring: when }, so
+// no session saves over it or loads it half written. One older than RESTORING_STALE_MS, as a
+// restore whose session closed partway leaves, holds nothing back.
+const RESTORING_STALE_MS = 60 * 1000
+// A lost store file reads as no mark and no box, which is no restore: the records this session
+// holds go back in, as writeRecords puts them
+export const lostFile = (mark, stats) => mark == null && !(stats && typeof stats === 'object' && Object.keys(stats).length > 0)
+export const restoringOf = (saved, now) => typeof saved?.restoring === 'number' && Math.abs(now - saved.restoring) < RESTORING_STALE_MS
 // The trainer's number and the Mystery box codes made and opened stay as they are, so a
 // backup from before them lets no one open their own code, or one twice, and so do what's been
 // had once, the unlocks and the Master Ball, so none is rewarded again nor the ball thrown twice,
@@ -321,25 +332,14 @@ export async function listBackups($, withData = false, wanted = () => true) {
 // ratings, and week's call, told for good, what he explained once, the mons he studied, your
 // friends' codes, your trainer's name, and the language the mod speaks. The open sessions' marks
 // stay as they are too, so none takes the backup's age for time it was closed, and so does when
-// the last restore was, which this one moves on, under RESTORED_KEY.
-export const RESTORED_KEY = 'restoredAt'
-// The stamp as saved, or null for none or one of another kind, compared by value
-export const restoredOf = (saved) => (typeof saved === 'number' ? saved : null)
-// While a restore writes the backup back key by key, RESTORED_KEY holds { restoring: when }, so
-// no session saves over it or loads it half written. One older than RESTORING_STALE_MS, as a
-// restore whose session closed partway leaves, holds nothing back.
-const RESTORING_STALE_MS = 60 * 1000
-// A lost store file reads as no mark and no box, which is no restore: the records this session
-// holds go back in, as writeRecords puts them
-export const lostFile = (mark, stats) => mark == null && !(stats && typeof stats === 'object' && Object.keys(stats).length > 0)
-export const restoringOf = (saved, now) => typeof saved?.restoring === 'number' && Math.abs(now - saved.restoring) < RESTORING_STALE_MS
+// the last restore was, which this one moves on, under RESTORED_AT_KEY.
 const KEPT_ON_RESTORE = [
-  'trainerId', 'giftCode', 'redeemed', 'heldBoxes', 'giftOpened', 'unlocked', 'masterBall', 'kudosOpened', 'friendVisits', 'bonds', 'buddyGift', 'tradesIn', 'buddyTaught',
-  'trainerLook', 'lookPresets', 'looksTried', 'outfitsTold', 'seenAt', 'sessions', RESTORED_KEY, 'oakNotes', 'dexRated', 'oakCall', 'archive', 'month', 'callRuns', 'rivalLetter', 'oakMixup', 'oakQuiz', 'typeQuiz', 'typeQuizShelf', 'legendFan', 'lostLetter', 'remembered', 'awayTold', 'levelYears', 'grandparents', 'journeyStart', 'journeyCelebrated', 'newsSeen', 'newsBefore', 'versionSeen', 'versionBefore', 'lookByName', 'language', 'optionsSeen', 'updateTold', 'updateCheck', 'ranchSeed', 'ranchLooked', 'ranchDigest', 'restoreClaim', 'settingsFolded', 'ranchFolded', 'calls', 'phoneTold', 'labTold', 'quizShelf', 'buttonPlaces', 'buttonOrder', 'labWorkTold', 'workDays', 'specimens', 'loreTold', 'friends', 'trainer', 'johtoTold', 'johtoBarClosed', 'johtoIntro',
+  TRAINER_ID_KEY, GIFT_CODE_KEY, REDEEMED_KEY, HELD_BOXES_KEY, GIFT_OPENED_KEY, UNLOCKED_KEY, MASTER_BALL_KEY, KUDOS_OPENED_KEY, FRIEND_VISITS_KEY, BONDS_KEY, BUDDY_GIFT_KEY, TRADES_IN_KEY, BUDDY_TAUGHT_KEY,
+  TRAINER_LOOK_KEY, LOOK_PRESETS_KEY, LOOKS_TRIED_KEY, OUTFITS_TOLD_KEY, SEEN_AT_KEY, SESSIONS_KEY, RESTORED_AT_KEY, OAK_NOTES_KEY, DEX_RATED_KEY, OAK_CALL_KEY, ARCHIVE_KEY, MONTH_KEY, CALL_RUNS_KEY, RIVAL_LETTER_KEY, OAK_MIXUP_KEY, OAK_QUIZ_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, LEGEND_FAN_KEY, LOST_LETTER_KEY, REMEMBERED_KEY, AWAY_TOLD_KEY, LEVEL_YEARS_KEY, GRANDPARENTS_KEY, JOURNEY_START_KEY, JOURNEY_CELEBRATED_KEY, NEWS_SEEN_KEY, NEWS_BEFORE_KEY, VERSION_SEEN_KEY, VERSION_BEFORE_KEY, LOOK_BY_NAME_KEY, LANGUAGE_KEY, OPTIONS_SEEN_KEY, UPDATE_TOLD_KEY, UPDATE_CHECK_KEY, RANCH_SEED_KEY, RANCH_LOOKED_KEY, RANCH_DIGEST_KEY, RESTORE_CLAIM_KEY, SETTINGS_FOLDED_KEY, RANCH_FOLDED_KEY, CALLS_KEY, PHONE_TOLD_KEY, LAB_TOLD_KEY, QUIZ_SHELF_KEY, BUTTON_PLACES_KEY, BUTTON_ORDER_KEY, LAB_WORK_TOLD_KEY, WORK_DAYS_KEY, SPECIMENS_KEY, LORE_TOLD_KEY, FRIENDS_KEY, TRAINER_KEY, JOHTO_TOLD_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY,
 ]
 
 // Put the backup in slot back as the save, every key it lacks dropped, once the save as it
-// stands is backed up, and mark when, under RESTORED_KEY, for the other open sessions to load it
+// stands is backed up, and mark when, under RESTORED_AT_KEY, for the other open sessions to load it
 // too. Answers that backup and the slot holding the old save, or null when no backup is in
 // slot. A write failing partway throws, the error naming that slot as savedTo.
 const RESTORE_CLAIM_MS = 60 * 1000
@@ -348,18 +348,18 @@ export async function restore($, slot) {
   // session's claim, a token read back, holds a minute, so two asking at once can't both go on.
   const busy = () => Object.assign(new Error('another session is restoring a backup'), { busy: true })
   const now = await $.clock.now()
-  if (restoringOf(await $.store.get(RESTORED_KEY), now)) throw busy()
-  const claim = await $.store.get('restoreClaim')
+  if (restoringOf(await $.store.get(RESTORED_AT_KEY), now)) throw busy()
+  const claim = await $.store.get(RESTORE_CLAIM_KEY)
   if (claim && Math.abs(now - Number(claim.at)) < RESTORE_CLAIM_MS) throw busy()
   const me = now + ':' + Math.random().toString(36).slice(2)
-  await $.store.set('restoreClaim', { at: now, by: me })
-  if ((await $.store.get('restoreClaim'))?.by !== me) throw busy()
+  await $.store.set(RESTORE_CLAIM_KEY, { at: now, by: me })
+  if ((await $.store.get(RESTORE_CLAIM_KEY))?.by !== me) throw busy()
   try {
     return await writeBack($, slot)
   } finally {
     // Done, gone wrong, or no such backup after all, the claim let go, so another restore may
     // follow at once
-    if ((await $.store.get('restoreClaim').catch(() => null))?.by === me) await $.store.delete('restoreClaim').catch(() => null)
+    if ((await $.store.get(RESTORE_CLAIM_KEY).catch(() => null))?.by === me) await $.store.delete(RESTORE_CLAIM_KEY).catch(() => null)
   }
 }
 async function writeBack($, slot) {
@@ -372,13 +372,13 @@ async function writeBack($, slot) {
   const savedTo = written ?? slots.find((b) => b.at === newestAt)?.slot ?? slots[0].slot
   const taken = (key) => !KEPT_ON_RESTORE.includes(key)
   try {
-    await $.store.set(RESTORED_KEY, { restoring: await $.clock.now() })
+    await $.store.set(RESTORED_AT_KEY, { restoring: await $.clock.now() })
     for (const key of await $.store.keys()) if (taken(key) && !Object.hasOwn(restored.data, key)) await $.store.delete(key)
     for (const [key, value] of Object.entries(restored.data)) if (taken(key)) await $.store.set(key, value)
-    await $.store.set(RESTORED_KEY, await $.clock.now())
+    await $.store.set(RESTORED_AT_KEY, await $.clock.now())
   } catch (err) {
     // Stopped partway, the save as the store holds it is loaded everywhere, nothing waiting on it
-    await $.store.set(RESTORED_KEY, await $.clock.now()).catch(() => null)
+    await $.store.set(RESTORED_AT_KEY, await $.clock.now()).catch(() => null)
     throw Object.assign(new Error(String(err?.message ?? err)), { savedTo })
   }
   return { restored, savedTo }

@@ -7,7 +7,9 @@ import { COLORS } from './sprites.js'
 import { pointsFor, ranchPerks } from './ranchlevel.js'
 import { PET_SLEEP_LINES } from './petlines.js'
 import { flushToasts } from './play/toasts.js'
-import { BERRY_EVERY_TICKS, BOND_TICKS, EGG_BONDS, FRIEND_TICKS, RANCH_SPECIES, RANCH_TURN_MS, FIRST_SEED, SPILL, barnOf, fameTeam, decorOf, decorStamps, earnedExtras, groundRows, layoutOf, groundWaiting, nextOutOf, standable, ranchBackSvg, ranchBandSvg, ranchCandidates, ranchLight, ranchNow, ranchSights, ranchSpots, ranchStamps, ranchSvg, ranchZones, spotFor, stepRanch, zoneAt, zoneOf } from './ranch.js'
+import { BERRY_EVERY_TICKS, BOND_TICKS, EGG_BONDS, FRIEND_TICKS, RANCH_SPECIES, RANCH_TURN_MS, nextOutOf, standable, ranchBandSvg, ranchCandidates, ranchLight, ranchNow, ranchSights, ranchSpots, ranchStamps, ranchSvg, spotFor, stepRanch } from './ranch.js'
+import { FIRST_SEED, SPILL, layoutOf, ranchZones, zoneAt, zoneOf } from './ranchlayout.js'
+import { barnOf, fameTeam, decorOf, decorStamps, earnedExtras, groundRows, groundWaiting, ranchBackSvg } from './ranchmeadow.js'
 import Touch from './touch-client.js'
 import { S } from './state.js'
 import { stepCozyRanch } from './play/ranch.js'
@@ -17,7 +19,6 @@ import { loreOf } from './play/lore.js'
 import { FRAME_ROWS, pressButton, stepClients } from './play/buttons.js'
 import { DESKTOP_LINE_PX } from './constants.js'
 import { fullDate } from './texts.js'
-import { RESTORED_KEY } from './backups.js'
 import { birthdayCommand } from './play/spawning.js'
 import { markDex } from './play/saving.js'
 import { DEX } from './dex.js'
@@ -25,6 +26,7 @@ import { TICK_MS } from './constants.js'
 import { FRESH_BIOMES, kindsOf } from './terrain.js'
 import { SPRITES } from './frames.js'
 import { JOB_WORDS } from './ranchlife.js'
+import { RESTORED_AT_KEY } from './storekeys.js'
 
 const MONS = ['bulbasaur', 'charmander', 'squirtle', 'pidgey', 'rattata', 'geodude', 'psyduck', 'oddish', 'abra']
 const stats = Object.fromEntries(MONS.map((name) => [name, { xp: 125, caught: true }]))
@@ -2051,7 +2053,7 @@ test("a restore landing while points are added is never written over", async () 
     const value = await get(key)
     if (key === 'ranchProgress' && !landed) {
       landed = true
-      data.set(RESTORED_KEY, NOON + 5)
+      data.set(RESTORED_AT_KEY, NOON + 5)
       data.set('ranchProgress', { points: 10, kinds: [] })
     }
     return value
@@ -2128,7 +2130,7 @@ test("a berry's points are claimed by when it dropped, so two eaten in the same 
 test("the times the mons came out are left as they are while a restore is written back", async () => {
   fresh({ nowMs: NOON })
   ranchNow(0, { width: 120, height: 100 }, seeded(3))
-  const { $, data } = store({ [RESTORED_KEY]: { restoring: NOON } })
+  const { $, data } = store({ [RESTORED_AT_KEY]: { restoring: NOON } })
   S.ranch.events = [{ kind: 'out', name: 'pidgey', at: NOON }]
   await saveRanch($)
   expect(data.get('ranchLastOut')).toBeUndefined()

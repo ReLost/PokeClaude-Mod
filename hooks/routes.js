@@ -18,6 +18,7 @@ import { andList } from './texts.js'
 import { hasKey } from './keyitems.js'
 import { hereWords } from './ahead.js'
 import { itemName, t } from './i18n.js'
+import { JOHTO_LAPS_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, ROUTE_KEY, TOUR_KEY, TOUR_LAPS_KEY } from './storekeys.js'
 
 export const ROUTE_SHARE = 0.5
 
@@ -68,8 +69,8 @@ export const ROADS = [
 // The regions: each one's places in the order the journey goes, its roads, and the store's keys
 // its journey is kept under, the day's place, the places worked a day at, and the passes made
 export const REGIONS = {
-  kanto: { name: 'Kanto', places: ROUTES, roads: ROADS, keys: { route: 'route', tour: 'tour', laps: 'tourLaps' } },
-  johto: { name: 'Johto', places: JOHTO_ROUTES, roads: JOHTO_ROADS, keys: { route: 'johtoRoute', tour: 'johtoTour', laps: 'johtoLaps' } },
+  kanto: { name: 'Kanto', places: ROUTES, roads: ROADS, keys: { route: ROUTE_KEY, tour: TOUR_KEY, laps: TOUR_LAPS_KEY } },
+  johto: { name: 'Johto', places: JOHTO_ROUTES, roads: JOHTO_ROADS, keys: { route: JOHTO_ROUTE_KEY, tour: JOHTO_TOUR_KEY, laps: JOHTO_LAPS_KEY } },
 }
 export const isRegion = (name) => Object.hasOwn(REGIONS, name)
 

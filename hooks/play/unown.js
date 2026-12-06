@@ -18,15 +18,16 @@ import { openDexPane, panesChanged } from './panes.js'
 import { toast } from './toasts.js'
 import { unownText } from '../texts.js'
 import { bagNow } from './bag.js'
+import { DEBUG_KEY, DEX_KEY, UNOWN_KEY } from '../storekeys.js'
 
 // The Report read in as the save loads, Unown drawn as the letter it shows, A till one is caught
 export async function loadUnown($) {
-  S.unown = reportOf(await $.store.get('unown'))
+  S.unown = reportOf(await $.store.get(UNOWN_KEY))
   showLetter(S.unown.shown ?? 'a')
 }
 // The Report as another session left it, Unown drawn here as the letter it shows there
 export async function syncUnown($) {
-  const report = reportOf(await $.store.get('unown'))
+  const report = reportOf(await $.store.get(UNOWN_KEY))
   if (JSON.stringify(report) === JSON.stringify(S.unown)) return
   S.unown = report
   showLetter(report.shown ?? 'a')
@@ -49,11 +50,11 @@ function showLetter(letter) {
 // it held this one already. The first letter caught is the one shown, and Professor Elm tells of
 // the Report; the last brings his word of it full.
 export async function reportLetter($, letter) {
-  const was = reportOf(await $.store.get('unown'))
+  const was = reportOf(await $.store.get(UNOWN_KEY))
   S.unown = was
   if (was.caught[letter]) return null
   const report = withLetter(was, letter, S.nowMs)
-  await $.store.set('unown', report)
+  await $.store.set(UNOWN_KEY, report)
   S.unown = report
   showLetter(report.shown)
   const n = lettersCaught(report)
@@ -76,12 +77,12 @@ async function reportFull($) {
 export async function pickLetter($, typed) {
   const letter = typed.toLowerCase()
   if (!LETTERS.includes(letter)) return { text: t('Unown come as the letters A to Z: /pokemon unown <letter> shows one you caught.') }
-  const report = reportOf(await $.store.get('unown'))
+  const report = reportOf(await $.store.get(UNOWN_KEY))
   S.unown = report
   if (!report.caught[letter]) return { text: t("{name} isn't in your Unown Report yet.", { name: letterName(letter) }) }
   if (report.shown !== letter) {
     S.unown = { ...report, shown: letter }
-    await $.store.set('unown', S.unown)
+    await $.store.set(UNOWN_KEY, S.unown)
     showLetter(letter)
     panesChanged()
   }
@@ -93,7 +94,7 @@ export async function pickLetter($, typed) {
 // of yours for this session, nothing saved
 const PREVIEW_LETTERS = 'abcdefgkqrsx'
 export async function previewCommand($, rest) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   if (rest === 'off') {
     S.unownPreview = null
     panesChanged()
@@ -120,6 +121,6 @@ export function panelsOpened($, before, now) {
 }
 // What the panels' clues know: your Bag, for a fossil in it, and the kinds your Pokédex has seen
 export async function panelCluesOf($) {
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   return { bag: await bagNow($), seen: Object.keys(dex && typeof dex === 'object' ? dex : {}) }
 }

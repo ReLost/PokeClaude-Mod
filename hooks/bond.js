@@ -22,11 +22,11 @@ const named = (key, nickname) => (nickname ? nickname + ' (' + displayName(key) 
 const daysWith = (days) => t(days === 1 ? '{n} day with you' : '{n} days with you', { n: days })
 
 // A mon's key as the mod has them, one fetched in another session too
-const MON_KEY = /^[a-z0-9_.-]+$/
+const MON_NAME = /^[a-z0-9_.-]+$/
 // A keepsake as saved, made sound: a mon's key, the days it was with you, and when it
 // went
 export function keepsakesOf(saved) {
-  const kept = (k) => k && typeof k === 'object' && typeof k.mon === 'string' && MON_KEY.test(k.mon) && Number.isFinite(k.at) && Number.isInteger(k.days) && k.days >= 0
+  const kept = (k) => k && typeof k === 'object' && typeof k.mon === 'string' && MON_NAME.test(k.mon) && Number.isFinite(k.at) && Number.isInteger(k.days) && k.days >= 0
   return (Array.isArray(saved) ? saved : []).filter(kept).slice(0, KEEPSAKES_KEPT)
 }
 

@@ -23,10 +23,11 @@ import { note } from './journaling.js'
 import { claimed, freshen, saveRecords } from './saving.js'
 import { toast } from './toasts.js'
 import { t } from '../i18n.js'
+import { ARCHIVE_KEY, DEBUG_KEY, DEX_KEY, JOURNEY_CELEBRATED_KEY, JOURNEY_CLAIM_KEY, JOURNEY_START_KEY, LEVEL_YEARS_KEY, LEVEL_YEAR_CLAIM_KEY, TURNS_TOTAL_KEY } from '../storekeys.js'
 
 // The mons with no met yet get the day the Pokédex gives them
 export async function keepMetDates($) {
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   const missing = Object.keys(S.stats).filter((name) => inBox(name) && typeof S.stats[name].met !== 'number' && !isGone(name))
   if (missing.length === 0) return
   // The mon on show as loaded, its parked mark kept for settleShown to unpark it
@@ -40,7 +41,7 @@ export async function keepMetDates($) {
 // The day your journey began, kept once under journeyStart: the earliest day you met a mon
 // still in the box, so letting one go later never moves it
 export async function keepJourneyStart($) {
-  const kept = await $.store.get('journeyStart')
+  const kept = await $.store.get(JOURNEY_START_KEY)
   if (Number.isFinite(kept)) {
     S.journeyStart = kept
     return
@@ -48,13 +49,13 @@ export async function keepJourneyStart($) {
   const met = Object.values(S.stats).map((record) => record?.met).filter(Number.isFinite)
   if (met.length === 0) return
   S.journeyStart = Math.min(...met)
-  await $.store.set('journeyStart', S.journeyStart)
+  await $.store.set(JOURNEY_START_KEY, S.journeyStart)
 }
 
 // /pokemon met <mon> <YYYY-MM-DD>, debug: the day you met a mon, set by hand for one with none
 // or the wrong one, its anniversary going by it
 export async function metCommand($, typed) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   const [name, day] = typed.toLowerCase().split(/\s+/)
   const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day ?? '')
   if (!name || !date) return { text: t('Name the mon and the day, like /pokemon met gengar 2026-10-07.') }
@@ -90,11 +91,11 @@ export function stepAnniversaries($) {
 // sum of it all, its Journal line, and three Rare Candies
 const JOURNEY_GIFT = 3
 async function celebrateJourney($) {
-  const start = await $.store.get('journeyStart')
+  const start = await $.store.get(JOURNEY_START_KEY)
   const years = Number.isFinite(start) ? yearsOn(start, S.nowMs) : 0
   const year = new Date(S.nowMs).getFullYear()
-  if (years === 0 || (await $.store.get('journeyCelebrated')) === year || !(await claimed($, 'journeyClaim'))) return
-  await $.store.set('journeyCelebrated', year)
+  if (years === 0 || (await $.store.get(JOURNEY_CELEBRATED_KEY)) === year || !(await claimed($, JOURNEY_CLAIM_KEY))) return
+  await $.store.set(JOURNEY_CELEBRATED_KEY, year)
   S.cakeYears = years
   S.cakeDue = true
   callBuddy('cake')
@@ -112,27 +113,27 @@ async function celebrateJourney($) {
 export const LEVEL_YEAR_NEWS = 'level-year:'
 async function celebrateLevel($) {
   if (S.cozy || focusOn()) return
-  const { reached } = archiveOf(await $.store.get('archive'))
+  const { reached } = archiveOf(await $.store.get(ARCHIVE_KEY))
   const year = new Date(S.nowMs).getFullYear()
   const due = Object.entries(reached)
     .map(([level, day]) => ({ level: Number(level), years: yearsOn(Date.parse(day + 'T12:00:00'), S.nowMs) }))
     .filter((one) => one.years > 0)
     .sort((a, b) => b.level - a.level)[0]
   if (!due) return
-  const told = await $.store.get('levelYears')
+  const told = await $.store.get(LEVEL_YEARS_KEY)
   const kept = told && typeof told === 'object' && !Array.isArray(told) ? told : {}
-  if (kept[due.level] === year || !(await claimed($, 'levelYearClaim'))) return
-  await $.store.set('levelYears', { ...kept, [due.level]: year })
+  if (kept[due.level] === year || !(await claimed($, LEVEL_YEAR_CLAIM_KEY))) return
+  await $.store.set(LEVEL_YEARS_KEY, { ...kept, [due.level]: year })
   await oakTells($, LEVEL_YEAR_NEWS + due.level + ':' + due.years)
 }
 
 // Professor Oak's sum of the journey so far, as news: the years, answered turns, kinds caught,
 // badges, times in the Hall of Fame, legends caught, and the Trainer level
 async function journeyNews($, years) {
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   const kept = dex && typeof dex === 'object' ? dex : {}
   const legends = LEGENDARY.filter((key) => isCaught(kept[key])).length
-  const turns = Number(await $.store.get('turnsTotal')) || 0
+  const turns = Number(await $.store.get(TURNS_TOTAL_KEY)) || 0
   return ['journey', years, turns, caughtCountOf(kept), Object.keys(S.gyms).length, S.league.fame.length, legends, S.trainerLevel].join(':')
 }
 
@@ -181,7 +182,7 @@ const anniversaryLine = (name, n) => {
 // /pokemon anniversary [mon], debug: the mon on show's anniversary, or the named one's, shown now
 // as a year's would be, the cake and the toast, with nothing written: no journal, no Rare Candy
 export async function anniversaryCommand($, typed) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   // The journey's, shown as a first one would be, with nothing kept
   if (typed.toLowerCase() === 'journey') {
     S.cakeYears = 1

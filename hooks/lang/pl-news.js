@@ -11,6 +11,7 @@ export const PL_NEWS = {
   'Routes': 'Trasy',
   'The Indigo Plateau': 'Indigo Plateau',
   'A new adventure: Johto': 'Nowa przygoda: Johto',
+  'Steadier questions': 'Pewniejsze pytania',
   'Clearer in every tab': 'Czytelniej w każdej zakładce',
   'Lighter on the app': 'Lżej dla aplikacji',
   'Johto in front of you': 'Johto przed Tobą',
@@ -75,6 +76,12 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 0.97.2
+  "A nickname given to a mon that another session released, traded or evolved meanwhile says it's no longer in your box, instead of bringing it back.": 'Przezwisko dane monowi, którego inna sesja w międzyczasie wypuściła, wymieniła albo rozwinęła, mówi, że nie ma go już w Twoim boxie, zamiast go przywracać.',
+  "Releasing a mon whose kind already waits further grown in Released lately asks to release it for good, as it couldn't be brought back.": 'Wypuszczenie mona, którego gatunek czeka już bardziej rozwinięty w Niedawno wypuszczonych, pyta o wypuszczenie na dobre, bo nie dałoby się go przywrócić.',
+  "Someone's ✕ Send off pressed after its question's five minutes sends no one off, and says so.": '„✕ Odeślij” naciśnięte po pięciu minutach od pytania nikogo nie odsyła i mówi o tym.',
+  "Professor Elm doesn't call with a panel's puzzle while the Ruins' gate stays shut for the week.": 'Profesor Elm nie dzwoni z układanką z panelu, dopóki brama Ruins jest zamknięta na ten tydzień.',
+  "A trade asked of someone sent off today names its command, as their Yes isn't shown.": 'Wymiana, o którą prosisz kogoś odesłanego dziś, podaje swoją komendę, bo jego „Tak” nie jest widoczne.',
   "Every update in What's new has a headline, a few words on what it brought, framed by how big it was: gray, blue, or gold for a new adventure.": 'Każda aktualizacja w Co nowego ma hasło, kilka słów o tym, co przyniosła, w ramce na miarę jej wielkości: szarej, niebieskiej albo złotej przy nowej przygodzie.',
   "Lighter on the app: the Ranch tab sends over a third less with each frame, and the Ranch's band and the other tabs with pictures up to a fifth less. The scene and the Ranch make each frame once, not twice, so the mod takes less of your computer's time.":
     'Lżej dla aplikacji: zakładka Ranczo wysyła z każdą klatką o ponad jedną trzecią mniej, a pasek Rancza i inne zakładki z obrazkami do jednej piątej mniej. Scena i Ranczo robią każdą klatkę raz, a nie dwa razy, więc mod zajmuje mniej czasu Twojego komputera.',
@@ -115,6 +122,7 @@ export const PL_NEWS = {
   "A mon's card in the Box says in words whether it's on show, a buddy or your Card partner, and 🔁 Trade stands apart in red.": 'Karta mona w Boxie mówi słowami, czy jest wystawiony, czy to buddy albo Partner Karty, a 🔁 Wymiana stoi osobno, w czerwonej ramce.',
   'In the Party tab, ▲ ▼ ✕ stand in front of each mon, apart from its buttons.': 'W zakładce Drużyna ▲ ▼ ✕ stoją przed każdym monem, z dala od jego przycisków.',
   'Dropping a look preset asks first, and removing a friend asks right under the friend.': 'Usunięcie presetu wyglądu najpierw pyta, a usunięcie znajomego pyta tuż pod nim.',
+  "A question a tab asks before something is done for good, as a Release or a friend removed, goes once the tab closes or after five minutes, and a Yes pressed in the second after it does nothing, so a double click can't answer it.": 'Pytanie, które zakładka zadaje, zanim coś zrobi na dobre, jak Wypuść czy usunięcie przyjaciela, znika po zamknięciu zakładki albo po pięciu minutach, a Tak naciśnięte w sekundzie po pytaniu nic nie robi, więc podwójne kliknięcie na nie nie odpowie.',
   'Every date reads like Nov 1, 2026, and the badge counts like 3 / 8.': 'Każda data wygląda jak 1 lis 2026, a liczniki odznak jak 3 / 8.',
   "The Journal says how many entries a filter shows, and the Trainer Card's tables line up.": 'Dziennik mówi, ile wpisów pokazuje filtr, a tabele na Karcie Trenera stoją równo.',
   "The welcome's language and the Ranch's 📌 and 🧺 say which is on.": 'Język na powitaniu oraz 📌 i 🧺 na Ranczu mówią, co jest włączone.',

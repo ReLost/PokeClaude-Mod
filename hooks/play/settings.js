@@ -10,7 +10,9 @@ import { EMBLEM_HEIGHT, EMBLEM_WIDTH, emblemSvg } from '../emblem.js'
 import { GYMS } from '../gyms.js'
 import { isOpen, levelProgress, OPENED_BY, roadmapLines, stillShut, TRAINER_LEVELS, levelUnlocks } from '../trainerlevel.js'
 import { doesNow, hiddenNow, SETTINGS } from '../texts.js'
-import { buttonIcon, buttonLabel, buttonShown, buttonsClient, FRAME_GOLD, FRAME_GREY, placedButtons, radioButtons, restoreAsked, STRIPE, topRowFull } from './buttons.js'
+import { buttonIcon, buttonLabel, buttonShown, buttonsClient, FRAME_GOLD, FRAME_GREY, placedButtons, radioButtons, STRIPE, topRowFull } from './buttons.js'
+import { asked } from './asks.js'
+import { SETTINGS_PANE_ID } from './panes.js'
 import { buttonOrder, OFFABLE, placeOf, TOP_MOST } from '../buttonplaces.js'
 import { isNewOption, seeOptions, settingOption } from './newoptions.js'
 import { birthdayButtons } from './birthday.js'
@@ -154,14 +156,14 @@ function settingRow(elements, [usage, does, value], [icon, label], columns) {
       buttons.length > 0 ? buttonsClient(elements, 'setting-' + name, buttons) : Text({ children: [now] }),
     ],
   })
-  return name === 'nuzlocke' && S.nuzlockeAsk ? Box({ flexDirection: 'column', children: [row, ...nuzlockeAsk(elements)] }) : row
+  return name === 'nuzlocke' && asked(SETTINGS_PANE_ID, 'nuzlocke') ? Box({ flexDirection: 'column', children: [row, ...nuzlockeAsk(elements)] }) : row
 }
 
 // Nuzlocke turned on with mons fainted already asks first, naming the mons it would lose
 function nuzlockeAsk(elements) {
   const { Text } = elements
   return [
-    Text({ color: 'warning', children: [t('Nuzlocke would lose for good the mons fainted already: {names}.', { names: S.nuzlockeAsk })] }),
+    Text({ color: 'warning', children: [t('Nuzlocke would lose for good the mons fainted already: {names}.', { names: asked(SETTINGS_PANE_ID, 'nuzlocke') })] }),
     buttonsClient(elements, 'nuzlocke-ask', [
       { key: 'setting:nuzlocke confirm', label: t('💀 Yes, turn it on'), variant: 'primary', frame: FRAME_GREY },
       { key: 'nuzlocke-no', label: t('Cancel'), plain: true },
@@ -245,7 +247,7 @@ export function seeShownSettings($) {
 // Restore and then Yes, the save as it stands backed up first
 function saveSection(elements, health) {
   const { Box, Text } = elements
-  const asked = restoreAsked()
+  const asking = asked(SETTINGS_PANE_ID, 'restore')
   const restore = ({ slot, at, line }) =>
     Box({
       flexDirection: 'row',
@@ -253,13 +255,13 @@ function saveSection(elements, health) {
       alignItems: 'center',
       children: [
         Text({ dimColor: true, children: [line] }),
-        buttonsClient(elements, 'backup-' + slot, asked === slot + '-' + at ? [{ key: 'backup-yes-' + slot + '-' + at, label: t('Yes, restore'), variant: 'primary', frame: FRAME_GREY }, { key: 'backup-cancel', label: t('Cancel'), plain: true }] : [{ key: 'backup-restore-' + slot + '-' + at, label: t('Restore'), frame: FRAME_GREY }]),
+        buttonsClient(elements, 'backup-' + slot, asking === slot + '-' + at ? [{ key: 'backup-yes-' + slot + '-' + at, label: t('Yes, restore'), variant: 'primary', frame: FRAME_GREY }, { key: 'backup-cancel', label: t('Cancel'), plain: true }] : [{ key: 'backup-restore-' + slot + '-' + at, label: t('Restore'), frame: FRAME_GREY }]),
       ],
     })
   const backups = [
     Text({ dimColor: true, children: [t('In {dir}:', { dir: health.dir })] }),
     ...health.backups.map(restore),
-    ...(asked ? [Text({ color: 'warning', children: [t('Restoring brings back that backup in place of the save, after backing the save up as it stands.')] })] : []),
+    ...(asking ? [Text({ color: 'warning', children: [t('Restoring brings back that backup in place of the save, after backing the save up as it stands.')] })] : []),
   ]
   const lines = [
     Text({ children: [(health.healthy ? t('✅ Healthy: ') : '⚠ ') + health.summary + '.'] }),

@@ -1,7 +1,7 @@
 // The mons' records and the Pokédex in the store every session shares: saved, read back
 // fresh, and counted.
 
-import { lostFile, RESTORED_KEY, restoredOf, restoringOf } from '../backups.js'
+import { lostFile, restoredOf, restoringOf } from '../backups.js'
 import { CUSTOM_PREFIX } from '../custom.js'
 import { caughtCountOf, dexKey, hasShinyCharm, inNationalDex, isCaught, JOHTO_IN_KANTO, legendDexOf, mergedDexEntry } from '../dex.js'
 import { JOHTO_SPRITES } from '../frames-johto.js'
@@ -21,6 +21,7 @@ import { shinyMarksOf } from '../team.js'
 import { caughtKindsOf, keptKinds } from '../terrain.js'
 import { terrainGrew } from './ranch.js'
 import { panelsOpened } from './unown.js'
+import { DEX_KEY, EVOLVED_KEY, MON_KEY, RELEASED_KEY, RESTORED_AT_KEY, STATS_KEY } from '../storekeys.js'
 
 // A kind met for the first time keeps where you were; one the save already knows is left as
 // it is, rather than given today's place for a meeting of long ago
@@ -38,21 +39,21 @@ const holdsMark = (entry, patch) =>
 // this one, takes no catch out: one taken out is written again, a few times at most.
 export async function markDex($, key, patch) {
   const mark = await restoreMark($)
-  const before = await $.store.get('dex')
+  const before = await $.store.get(DEX_KEY)
   // A mon seen before, seen again, changes nothing, so the tabs aren't drawn anew for it
   const known = before && typeof before === 'object' ? before[key] : undefined
   if (JSON.stringify(dexEntryOf(known, patch)) === JSON.stringify(known)) return
   if (mark === null || mark !== (await restoreMark($))) return
-  const saved = await $.store.get('dex')
+  const saved = await $.store.get(DEX_KEY)
   const dex = saved && typeof saved === 'object' ? { ...saved } : {}
   const entry = dexEntryOf(dex[key], patch)
   if (JSON.stringify(entry) === JSON.stringify(dex[key])) return
   dex[key] = entry
-  await $.store.set('dex', dex)
+  await $.store.set(DEX_KEY, dex)
   for (let tries = 0; tries < WRITE_TRIES; tries++) {
-    const back = await $.store.get('dex')
+    const back = await $.store.get(DEX_KEY)
     if (!back || typeof back !== 'object' || holdsMark(back[key], patch) || mark !== (await restoreMark($))) break
-    await $.store.set('dex', { ...back, [key]: back[key] ? mergedDexEntry(back[key], patch) : entry })
+    await $.store.set(DEX_KEY, { ...back, [key]: back[key] ? mergedDexEntry(back[key], patch) : entry })
   }
   // The Settings tab's save check counts the mons caught, so it's read again once that changed
   if (caughtCountOf(dex) !== S.caughtCount) S.saveHealth = null
@@ -86,7 +87,7 @@ export const evolvesIntoDex = (dex, from, recordCaught) => Boolean(recordCaught)
 // kind caught or hatched shiny, as the Pokédex marks it, or traded in shiny, as its record does,
 // marks what it became shiny too, so it shows shiny in Trainer mode
 export async function markEvolved($, from, into, record, now) {
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   if (!inNationalDex(dexKey(into)) || !evolvesIntoDex(dex, from, record?.caught)) return
   const shiny = record?.variant === 'shiny' || dex?.[dexKey(from)]?.shiny === true
   await markDex($, dexKey(into), { seen: now, caught: now, evolved: true, ...(shiny ? { shiny: true } : {}) })
@@ -95,7 +96,7 @@ export async function markEvolved($, from, into, record, now) {
 // The evolutions of a caught kind the Pokédex missed, as an older record's did, marked as the
 // save loads
 export async function markMissedEvolutions($, now) {
-  const evolved = await $.store.get('evolved')
+  const evolved = await $.store.get(EVOLVED_KEY)
   if (!evolved || typeof evolved !== 'object') return
   for (const [from, into] of Object.entries(evolved)) {
     if (typeof into === 'string') await markEvolved($, from, into, null, now)
@@ -105,11 +106,11 @@ export async function markMissedEvolutions($, now) {
 // The Pokédex forgets a species was caught, as debug's uncatch asks: seen it stays, its catches,
 // shiny catch, and story gone. Gives whether it had it as caught.
 export async function forgetCaught($, key) {
-  const saved = await $.store.get('dex')
+  const saved = await $.store.get(DEX_KEY)
   const dex = saved && typeof saved === 'object' ? { ...saved } : {}
   if (!isCaught(dex[key]) || !(await restoreSettled($))) return false
   dex[key] = { seen: dex[key].seen ?? dex[key].caught }
-  await $.store.set('dex', dex)
+  await $.store.set(DEX_KEY, dex)
   applyDex(dex)
   panesChanged()
   return true
@@ -126,7 +127,7 @@ export async function countUp($, key) {
 // Whether the save is still the one this session loaded: no restore writing a backup back, and
 // none landed since, which the session loads before it saves anything over it
 export async function restoreSettled($) {
-  const saved = await $.store.get(RESTORED_KEY)
+  const saved = await $.store.get(RESTORED_AT_KEY)
   if (await fileLostHere($, saved)) return true
   return !restoringOf(saved, S.nowMs) && restoredOf(saved) === S.restoredSeen
 }
@@ -135,7 +136,7 @@ export async function restoreSettled($) {
 // after a restore failed (restoredSeen undefined), which must save nothing at all
 export async function fileLostHere($, mark) {
   // The mark first, so the box is read only once no mark is left, as a lost file leaves
-  return mark == null && S.restoredSeen != null && lostFile(mark, await $.store.get('stats'))
+  return mark == null && S.restoredSeen != null && lostFile(mark, await $.store.get(STATS_KEY))
 }
 
 // What the Pokédex as saved gives the session: the species caught (a count given, as one that
@@ -152,7 +153,7 @@ export function applyDex(dex, caught = caughtCountOf(dex)) {
 // The restore's mark as saved, or null while a restore writes a backup back, so a read and the
 // write after it can tell a restore landed between them
 export async function restoreMark($) {
-  const saved = await $.store.get(RESTORED_KEY)
+  const saved = await $.store.get(RESTORED_AT_KEY)
   return restoringOf(saved, S.nowMs) ? null : JSON.stringify(saved ?? null)
 }
 
@@ -167,8 +168,8 @@ const isFresh = (record) => typeof record?.met === 'number' && Math.abs(S.nowMs 
 export async function lostFresh($, saved, names) {
   const missing = names.filter((name) => !saved[name] && isFresh(S.stats[name]))
   if (missing.length === 0) return []
-  const bin = await $.store.get('released')
-  const evolved = await $.store.get('evolved')
+  const bin = await $.store.get(RELEASED_KEY)
+  const evolved = await $.store.get(EVOLVED_KEY)
   const released = (name) => Array.isArray(bin) && bin.some((r) => r?.mon === name && r.at >= S.stats[name].met)
   const evolvedAway = (name) => typeof evolved?.[name] === 'string' && Boolean(saved[evolved[name]])
   return missing.filter((name) => !released(name) && !evolvedAway(name))
@@ -185,7 +186,7 @@ let polled = null
 export function pollStats($) {
   const round = Math.floor(S.tick / SYNC_TICKS)
   if (polled?.round === round && polled.writes === statWrites) return polled.read
-  const read = $.store.get('stats')
+  const read = $.store.get(STATS_KEY)
   polled = statSaving > 0 ? null : { round, writes: statWrites, read }
   return read
 }
@@ -202,7 +203,7 @@ export async function saveStats($, names) {
 export async function freshen($, names) {
   const busy = new Set(names.filter((name) => pendingRecords.has(name)))
   const asked = new Map(names.map((name) => [name, savesOf.get(name) ?? 0]))
-  const saved = await $.store.get('stats')
+  const saved = await $.store.get(STATS_KEY)
   if (!saved || typeof saved !== 'object') return
   const lost = await lostFresh($, saved, names)
   for (const name of names) {
@@ -229,7 +230,7 @@ const savesOf = new Map()
 let recordsHeld = false
 export function saveRecords($, names) {
   if (recordsHeld) return Promise.resolve()
-  tabsChanged(tabsShowing('stats'))
+  tabsChanged(tabsShowing(STATS_KEY))
   statWrites += 1
   statSaving += 1
   const records = new Map(names.map((name) => [name, S.stats[name]]))
@@ -276,7 +277,7 @@ const WRITE_TRIES = 3
 async function writeRecords($, records) {
   let started = []
   try {
-    const first = await $.store.get('stats')
+    const first = await $.store.get(STATS_KEY)
     const read = first && typeof first === 'object'
     const lost = read ? await lostFresh($, first, Object.keys(S.stats)) : []
     // A restore under way, or landed since this session loaded the save, takes nothing it holds
@@ -286,7 +287,7 @@ async function writeRecords($, records) {
     // The box read again once the reads above are done, right before it's written, so another
     // session's save landing meanwhile is kept rather than written back over, and a restore
     // landed before the look above is the box a mon met moments ago goes into
-    const again = read ? await $.store.get('stats') : null
+    const again = read ? await $.store.get(STATS_KEY) : null
     const saved = again && typeof again === 'object' ? again : first
     // A store read as nothing, a new save or a read gone wrong, takes this session's records as
     // they stand, never only these mons, which would empty the box
@@ -301,8 +302,8 @@ async function writeRecords($, records) {
       else delete merged[name]
     }
     if (settled) S.stats = withPending(merged)
-    await $.store.set('stats', merged)
-    wroteDrawn('stats', merged)
+    await $.store.set(STATS_KEY, merged)
+    wroteDrawn(STATS_KEY, merged)
     if (read) await keepWritten($, merged, [...started, ...lost], changed)
   } finally {
     // Landed or failed, these records no longer stand over the store's
@@ -310,11 +311,11 @@ async function writeRecords($, records) {
   }
   // A mon raised again from scratch no longer points at what it once evolved into
   if (started.length > 0 && (await restoreSettled($))) {
-    const evolved = await $.store.get('evolved')
+    const evolved = await $.store.get(EVOLVED_KEY)
     if (evolved && typeof evolved === 'object' && started.some((name) => Object.hasOwn(evolved, name))) {
       const rest = { ...evolved }
       for (const name of started) delete rest[name]
-      await $.store.set('evolved', rest)
+      await $.store.set(EVOLVED_KEY, rest)
     }
   }
 }
@@ -324,14 +325,14 @@ async function writeRecords($, records) {
 // over that one, a changed one not once a restore landed meanwhile
 async function keepWritten($, merged, joined, changed) {
   for (let tries = 0; tries < WRITE_TRIES && joined.length + changed.length > 0; tries++) {
-    const back = await $.store.get('stats')
+    const back = await $.store.get(STATS_KEY)
     if (!back || typeof back !== 'object') return
     // A mon new to the box goes back in whatever landed, as a restore knew nothing of it
     const reverted = (await restoreSettled($)) ? changed.filter(([name, before]) => JSON.stringify(back[name]) === before).map(([name]) => name) : []
     const missing = [...joined.filter((name) => !back[name]), ...reverted]
     if (missing.length === 0) return
     for (const name of missing) back[name] = merged[name]
-    await $.store.set('stats', back)
+    await $.store.set(STATS_KEY, back)
   }
 }
 
@@ -373,11 +374,11 @@ export function releaseRecords() {
 // picked here is shown as itself, even if it once evolved in another session.
 export async function saveMon($) {
   S.seenPick = S.mon
-  await $.store.set('mon', S.mon)
-  const evolved = await $.store.get('evolved')
+  await $.store.set(MON_KEY, S.mon)
+  const evolved = await $.store.get(EVOLVED_KEY)
   if (evolved && typeof evolved === 'object' && Object.hasOwn(evolved, S.mon)) {
     const { [S.mon]: _, ...rest } = evolved
-    await $.store.set('evolved', rest)
+    await $.store.set(EVOLVED_KEY, rest)
   }
 }
 

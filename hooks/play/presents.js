@@ -16,9 +16,10 @@ import { toast } from './toasts.js'
 import { bySurface } from '../surface.js'
 import { itemName, t } from '../i18n.js'
 import { markId } from './sessions.js'
+import { DEBUG_KEY, DEX_KEY, EVENT_GIFT_KEY, EVENT_GIFT_YEARS_KEY, PRESENTS_KEY } from '../storekeys.js'
 
 async function savedPresents($) {
-  return presentsOf(await $.store.get('presents'))
+  return presentsOf(await $.store.get(PRESENTS_KEY))
 }
 
 // A present for the event named name, wrapped after any waiting, answering what to say of it;
@@ -26,7 +27,7 @@ async function savedPresents($) {
 export async function wrap($, name, note = null) {
   const present = { event: name, ...(note ? { note } : {}) }
   S.presents = [...(await savedPresents($)), present]
-  await $.store.set('presents', S.presents)
+  await $.store.set(PRESENTS_KEY, S.presents)
   $.ui.invalidate('ui.render')
   const came = withArticle(presentName(present))
   return t('{A} came', { A: came[0].toUpperCase() + came.slice(1), present: presentName(present) })
@@ -55,7 +56,7 @@ export async function yearDone($, key, oldKey, event, year) {
 export async function givePresent($, event, year) {
   // Cozy mode sets presents aside, so the year's waits for another mode while the event lasts
   // A present holds items or an Egg, so it waits for the Bag to open too
-  if (S.cozy || !isOpen('bag') || (await yearDone($, 'eventGiftYears', 'eventGift', event, year))) return
+  if (S.cozy || !isOpen('bag') || (await yearDone($, EVENT_GIFT_YEARS_KEY, EVENT_GIFT_KEY, event, year))) return
   const told = await wrap($, event.name)
   toast($, '🎁 ' + told + (isAuto('open') ? '!' : t(openHint())))
   note($, 'item', told)
@@ -66,7 +67,7 @@ export async function givePresent($, event, year) {
 // start enough, or the one on now, else the first of the calendar. It leaves the year's own
 // present still due. Null when debug is off, so it reads as an unknown option.
 export async function presentCommand($, wanted) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   const names = [...EVENTS.map((event) => event.name), 'Birthday', MYSTERY]
   const name = wanted ? names.find((n) => n.toLowerCase().startsWith(wanted.toLowerCase())) : (activeEvent(await $.clock.now())?.name ?? names[0])
   if (!name) return { text: 'Unknown event "' + wanted + '". Pick one of ' + names.join(', ') + '.' }
@@ -88,7 +89,7 @@ export async function claimOpening($, { leftOpening = false } = {}) {
   const first = presents[0]
   if (!first || (first.opening ? !openingStale(first) : leftOpening)) return false
   const me = await markId($)
-  await $.store.set('presents', [{ ...first, opening: me, openingAt: S.nowMs }, ...presents.slice(1)])
+  await $.store.set(PRESENTS_KEY, [{ ...first, opening: me, openingAt: S.nowMs }, ...presents.slice(1)])
   S.presents = await savedPresents($)
   return S.presents[0]?.opening === me
 }
@@ -134,7 +135,7 @@ async function unwrap($, present) {
     $.ui.invalidate('ui.render')
     return
   }
-  await $.store.set('presents', saved.slice(1))
+  await $.store.set(PRESENTS_KEY, saved.slice(1))
   // A friend's words sent with it, told as it opens and kept in the journal
   if (typeof present.note === 'string' && present.note) {
     toast($, '💌 ' + present.note)
@@ -143,7 +144,7 @@ async function unwrap($, present) {
   const { items, eggs, eggOdds = EGG_ODDS } = giftsOf(present.event) ?? NO_GIFTS
   const inside = t('in the {present}', { present: presentName(present) })
   const drawn = eggs.length > 0 && Math.random() < eggOdds
-  const dex = drawn ? await $.store.get('dex') : null
+  const dex = drawn ? await $.store.get(DEX_KEY) : null
   const egg = drawn ? giftEgg(eggs, dex && typeof dex === 'object' ? dex : {}, Math.random) : null
   if (egg && (egg.tier !== 'common' || !(await savedEgg($)))) {
     if (S.opened) S.opened.found = t('an Egg')

@@ -20,6 +20,7 @@ import { befriend, buddyGrew, learnMove, monGrew } from './growth.js'
 import { freshen, saveRecords } from './saving.js'
 import { FOSSILS } from '../errands.js'
 import { itemName, t } from '../i18n.js'
+import { BAG_KEY } from '../storekeys.js'
 
 // /pokemon use <item> [mon] uses an item from the bag, on the mon on show unless another in
 // the box is named. A stone or the Link Cable evolves the mon on show that it evolves, Rare
@@ -36,7 +37,7 @@ export async function useCommand($, wanted) {
   if (FOSSILS[item]) return { text: itemUse(item) + '.' }
   // The Poké Flute plays for whatever is near, never used up
   if (item === 'Poké Flute') {
-    if (!bagOf(await $.store.get('bag'))[item]) return noItem(item)
+    if (!bagOf(await $.store.get(BAG_KEY))[item]) return noItem(item)
     if (!S.wild?.asleep) return { text: t('You play the Poké Flute. A lovely tune, but nothing near is asleep.') }
     wakeFoe($, 'hears the Poké Flute')
     return { text: t('You play the Poké Flute.') }
@@ -54,7 +55,7 @@ export async function useCommand($, wanted) {
     await changeBag($, (bag) => withItem(bag, item))
     return { text: t('You take the Everstone back from {name}.', { name: nameOf(name) }) }
   }
-  const bag = bagOf(await $.store.get('bag'))
+  const bag = bagOf(await $.store.get(BAG_KEY))
   if (!bag[item]) return noItem(item)
   if (item === 'Everstone') return holdEverstone($, name)
   if (item === 'Rare Candy') return rareCandy($, name)

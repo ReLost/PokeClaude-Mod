@@ -9,6 +9,7 @@ import { monthSummary } from '../history.js'
 import { logSummary } from './journaling.js'
 import { monthOfDay, withDayFolded } from '../periods.js'
 import { S } from '../state.js'
+import { ARCHIVE_KEY, FEEDS_KEY, LAST_YEAR_KEY, MONTH_KEY, PETS_KEY } from '../storekeys.js'
 
 // Another session writing the archive between this one's read and its write would drop this
 // one's change, so the write is read back, and a write that landed on top of it is made again
@@ -18,11 +19,11 @@ let writes = Promise.resolve()
 function change($, how) {
   const run = writes.then(async () => {
     for (let tries = 0; tries < TRIES; tries++) {
-      const next = how(archiveOf(await $.store.get('archive')))
+      const next = how(archiveOf(await $.store.get(ARCHIVE_KEY)))
       if (!next) return
       const mine = JSON.stringify(archiveOf(next))
-      await $.store.set('archive', next)
-      if (JSON.stringify(archiveOf(await $.store.get('archive'))) === mine) return
+      await $.store.set(ARCHIVE_KEY, next)
+      if (JSON.stringify(archiveOf(await $.store.get(ARCHIVE_KEY))) === mine) return
     }
   })
   writes = run.catch(() => null)
@@ -35,8 +36,8 @@ function change($, how) {
 export async function keepArchive($) {
   // Not whether the archive is there, but whether it says from when it counts: a day folded
   // before this ever ran makes one without a since of its own
-  if (archiveOf(await $.store.get('archive')).since) return
-  const lastYear = await $.store.get('lastYear')
+  if (archiveOf(await $.store.get(ARCHIVE_KEY)).since) return
+  const lastYear = await $.store.get(LAST_YEAR_KEY)
   const sound = lastYear && typeof lastYear === 'object' && typeof lastYear.year === 'number' ? lastYear : null
   await change($, (archive) => ({ ...(sound ? withYearKept(archive, sound) : archive), since: dayKey(S.nowMs) }))
 }
@@ -52,11 +53,11 @@ export function keepYear($, year) {
 // brings back, the month and the archive kept through a restore, is left out: one in the month's
 // tally already, or of a month kept as finished, which it would otherwise replace with itself.
 export async function foldMonth($, day, today) {
-  const kept = await $.store.get('month')
+  const kept = await $.store.get(MONTH_KEY)
   // Marks a clock set ahead once left, past today, mark nothing
   const counted = typeof kept?.lastDay === 'string' && kept.lastDay >= day.day && kept.lastDay <= today
   const thisMonth = monthOfDay(today)
-  if (counted || archiveOf(await $.store.get('archive')).months.some((month) => month.month >= monthOfDay(day.day) && month.month <= thisMonth)) return
+  if (counted || archiveOf(await $.store.get(ARCHIVE_KEY)).months.some((month) => month.month >= monthOfDay(day.day) && month.month <= thisMonth)) return
   const { tally, finished } = withDayFolded(kept, day, 'month', monthOfDay)
   const month = { ...tally, lastDay: day.day }
   const ended = finished ?? (monthOfDay(today) !== month.month ? month : null)
@@ -64,8 +65,8 @@ export async function foldMonth($, day, today) {
     await change($, (archive) => withMonthKept(archive, ended))
     if (!S.cozy && ended.turns > 0) await logSummary($, monthSummary(ended))
   }
-  if (ended === month) await $.store.delete('month')
-  else await $.store.set('month', month)
+  if (ended === month) await $.store.delete(MONTH_KEY)
+  else await $.store.set(MONTH_KEY, month)
 }
 
 // The day a Trainer level was first reached, written once
@@ -82,7 +83,7 @@ export async function markReached($, level) {
 // one is kept for good, and the last moves on
 // Whether the save has ever petted a mon and fed one, as its counts have it
 export async function caredOf($) {
-  return { pet: Number(await $.store.get('pets')) > 0, feed: Number(await $.store.get('feeds')) > 0 }
+  return { pet: Number(await $.store.get(PETS_KEY)) > 0, feed: Number(await $.store.get(FEEDS_KEY)) > 0 }
 }
 
 export async function markDay($, what) {

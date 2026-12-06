@@ -1054,7 +1054,7 @@ test("someone's ✕ sends them off till tomorrow, a reward they hold still in th
   await clock.advance(1000)
   expect(textOf(await view.drawn())).toContain('Super Nerd Miguel')
   await view.press({ key: 'errand-ask-dig', in: 'errand-close' })
-  await clock.advance(100)
+  await clock.advance(1000)
   await view.press({ key: 'errand-close-dig', in: 'errand-close' })
   await clock.advance(1000)
   expect(saved.errandsHidden).toEqual({ dig: dayKey(0) })

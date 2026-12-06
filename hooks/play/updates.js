@@ -18,6 +18,7 @@ import { firstLine } from './host.js'
 import { SETTINGS_PANE_ID, tabsChanged } from './panes.js'
 import { claimed } from './saving.js'
 import { toast } from './toasts.js'
+import { DEBUG_KEY, UPDATE_CHECK_CLAIM_KEY, UPDATE_CHECK_KEY, UPDATE_NOTES_KEY, UPDATE_TOLD_KEY } from '../storekeys.js'
 
 // A version recorded as installed that is newer than the one running: waiting for the next start
 const waitingVersion = (version) => (isVersion(version) && isVersion(S.update.own) && compareVersions(version, S.update.own) > 0 ? version : null)
@@ -27,7 +28,7 @@ const waitingVersion = (version) => (isVersion(version) && isVersion(S.update.ow
 // whether its marketplace updates by itself. An update under way stays marked.
 export async function knowUpdates($, root = $.plugin.root) {
   const found = installOf(root)
-  const checked = await $.store.get('updateCheck')
+  const checked = await $.store.get(UPDATE_CHECK_KEY)
   S.update = { ...S.update, install: null, own: await modVersion($, root), latest: isVersion(checked?.latest) ? checked.latest : null, failed: failedOf(checked), autoUpdate: false, installed: null }
   if (!found) return
   const record = await installRecord($, { ...found, root }).catch(() => null)
@@ -63,12 +64,12 @@ async function lookFresh($) {
   } catch (err) {
     const failed = failureOf({ stderr: err?.message ?? String(err) }) ?? 'other'
     S.update = { ...S.update, failed }
-    await $.store.set('updateCheck', { day: dayKey(S.nowMs), latest: S.update.latest, failed })
+    await $.store.set(UPDATE_CHECK_KEY, { day: dayKey(S.nowMs), latest: S.update.latest, failed })
     tabsChanged([SETTINGS_PANE_ID])
     throw err
   }
   S.update = { ...S.update, latest, failed: null }
-  await $.store.set('updateCheck', { day: dayKey(S.nowMs), latest })
+  await $.store.set(UPDATE_CHECK_KEY, { day: dayKey(S.nowMs), latest })
   tabsChanged([SETTINGS_PANE_ID])
   return latest
 }
@@ -94,8 +95,8 @@ const said = (...parts) => parts.filter(Boolean).join(' ')
 // What the other sessions changed since: the newest version a look found, whether Professor Oak
 // tells of new versions, and what Claude Code has installed. Today's look, as saved.
 async function catchUp($) {
-  const checked = await $.store.get('updateCheck')
-  S.updateNotes = (await $.store.get('updateNotes')) !== false
+  const checked = await $.store.get(UPDATE_CHECK_KEY)
+  S.updateNotes = (await $.store.get(UPDATE_NOTES_KEY)) !== false
   const record = await installRecord($, S.update.install).catch(() => null)
   const latest = isVersion(checked?.latest) ? checked.latest : S.update.latest
   const installed = waitingVersion(record?.version)
@@ -117,8 +118,8 @@ export async function lookForUpdate($) {
   const checked = await catchUp($)
   const today = dayKey(S.nowMs)
   if (S.update.autoUpdate || checked?.day === today) return
-  if (!(await claimed($, 'updateCheckClaim'))) return
-  await $.store.set('updateCheck', { day: today, latest: S.update.latest })
+  if (!(await claimed($, UPDATE_CHECK_CLAIM_KEY))) return
+  await $.store.set(UPDATE_CHECK_KEY, { day: today, latest: S.update.latest })
   const latest = await lookNow($).catch(() => null)
   if (latest) await tellUpdate($, latest)
 }
@@ -126,8 +127,8 @@ export async function lookForUpdate($) {
 // Professor Oak tells of a newer version once, unless told not to
 async function tellUpdate($, latest) {
   if (!S.updateNotes || !newerVersion(latest)) return
-  if ((await $.store.get('updateTold')) === latest) return
-  await $.store.set('updateTold', latest)
+  if ((await $.store.get(UPDATE_TOLD_KEY)) === latest) return
+  await $.store.set(UPDATE_TOLD_KEY, latest)
   await oakTells($, UPDATE_NEWS + latest)
 }
 
@@ -188,7 +189,7 @@ function tellUpdated($, version, failure = null) {
 // installed from a marketplace and for one run from its own folder, which has none to tell
 export async function updateNotesCommand($) {
   S.updateNotes = !S.updateNotes
-  await $.store.set('updateNotes', S.updateNotes)
+  await $.store.set(UPDATE_NOTES_KEY, S.updateNotes)
   if (S.updateNotes) return { text: t('Professor Oak tells you of each new version of the mod.') }
   if (!S.update.install) return { text: t('Professor Oak keeps new versions to himself.') }
   return { text: t('Professor Oak keeps new versions to himself; Settings and /pokemon update still look for one.') }
@@ -198,7 +199,7 @@ export async function updateNotesCommand($) {
 // installs it from a marketplace, so its updates are looked for, as in a sandbox; with no
 // folder, as it runs
 export async function installedCommand($, root) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   await knowUpdates($, root || $.plugin.root)
   const { install, own } = S.update
   return { text: install ? 'Taken as installed from the ' + install.marketplace + ' marketplace, version ' + own + '.' : 'Taken as run from its own folder.' }

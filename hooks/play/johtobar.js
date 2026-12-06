@@ -9,6 +9,7 @@ import { canDepart } from './departing.js'
 import { panesChanged } from './panes.js'
 import { WRAP_ROOM } from './today.js'
 import { t } from '../i18n.js'
+import { JOHTO_BAR_CLOSED_KEY } from '../storekeys.js'
 
 // Its margin on the left, its frame, and its padding, and the gap between two of what's in it
 const BAR_EDGES = 2 + 2 + 2
@@ -71,7 +72,7 @@ export function johtoBar(elements, columns, right) {
 
 export async function closeJohtoBar($) {
   S.johtoBarClosed = true
-  await $.store.set('johtoBarClosed', true)
+  await $.store.set(JOHTO_BAR_CLOSED_KEY, true)
   panesChanged()
   $.ui.invalidate('ui.render')
 }

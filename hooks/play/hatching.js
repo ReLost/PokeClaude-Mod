@@ -29,15 +29,16 @@ import { markId } from './sessions.js'
 import { toast } from './toasts.js'
 import { bySurface } from '../surface.js'
 import { t } from '../i18n.js'
+import { DAYCARE_TURNS_KEY, DEX_KEY, EGGS_WAITING_KEY, EGG_KEY, EGG_TURNS_KEY, HATCHED_KEY, SHINY_EGG_DUE_KEY } from '../storekeys.js'
 
 // The Egg as last saved by any session
 export async function savedEgg($) {
-  return eggOf(await $.store.get('egg'))
+  return eggOf(await $.store.get(EGG_KEY))
 }
 
 // The Eggs waiting in line as last saved by any session
 export async function savedWaiting($) {
-  return eggsWaitingOf(await $.store.get('eggsWaiting'))
+  return eggsWaitingOf(await $.store.get(EGGS_WAITING_KEY))
 }
 
 // Every EGG_TURNS answered turns while no Egg is carried, the mon on show finds one, and
@@ -47,39 +48,39 @@ export async function savedWaiting($) {
 export async function eggTurn($) {
   if (S.cozy || !isOpen('eggs') || (await savedEgg($)) || (await nextEggStarts($))) return
   const pair = daycarePair()
-  const together = pair ? (Number(await $.store.get('daycareTurns')) || 0) + 1 : 0
-  const turns = (Number(await $.store.get('eggTurns')) || 0) + 1
+  const together = pair ? (Number(await $.store.get(DAYCARE_TURNS_KEY)) || 0) + 1 : 0
+  const turns = (Number(await $.store.get(EGG_TURNS_KEY)) || 0) + 1
   if (together >= DAYCARE_TURNS || turns >= EGG_TURNS) {
-    const saved = await $.store.get('dex')
+    const saved = await $.store.get(DEX_KEY)
     const dex = saved && typeof saved === 'object' ? saved : {}
     if (turns >= EGG_TURNS && together < DAYCARE_TURNS) return foundEgg($, newEgg(dex, Math.random), t('{name} found an Egg!', { name: nameOf(S.mon) }))
     const masuda = pair.some(fromAnotherTrainer(await trainerIdOf($)))
     await foundEgg($, daycareEgg(pair, Math.random, { dex, masuda }), t('Your Day Care pair, {pair}, found an Egg!', { pair: andList(pair.map(nameOf)) }))
     return oakExplains($, 'daycare')
   }
-  await $.store.set('eggTurns', turns)
-  if (pair) await $.store.set('daycareTurns', together)
+  await $.store.set(EGG_TURNS_KEY, turns)
+  if (pair) await $.store.set(DAYCARE_TURNS_KEY, together)
 }
 
 // An Egg as it comes: a streak of 100 days of work makes the next Egg shiny, spent once that Egg is
 // written
 export async function madeEgg($, found) {
-  return (await $.store.get('shinyEggDue')) === true ? { ...found, variant: 'shiny' } : found
+  return (await $.store.get(SHINY_EGG_DUE_KEY)) === true ? { ...found, variant: 'shiny' } : found
 }
 export async function shinyDueSpent($) {
-  if ((await $.store.get('shinyEggDue')) === true) await $.store.delete('shinyEggDue')
+  if ((await $.store.get(SHINY_EGG_DUE_KEY)) === true) await $.store.delete(SHINY_EGG_DUE_KEY)
 }
 
 // An Egg come your way, carried at once
 export async function foundEgg($, found, text) {
   const egg = await madeEgg($, found)
-  await $.store.set('eggTurns', 0)
-  await $.store.set('daycareTurns', 0)
+  await $.store.set(EGG_TURNS_KEY, 0)
+  await $.store.set(DAYCARE_TURNS_KEY, 0)
   // One carried meanwhile, as the incubator's handed over while a sprite was fetched, keeps its
   // place, this one in line
   if (await savedEgg($)) return lineUp($, egg, text)
   S.egg = egg
-  await $.store.set('egg', egg)
+  await $.store.set(EGG_KEY, egg)
   await shinyDueSpent($)
   toast($, text + ' ' + t('It hatches as you work, a step for each tool call that works.'))
   tip($, 'egg', t(bySurface('The Egg hatches by itself as you work. Once it is ready, press Hatch, or /pokemon hatch, and Auto hatch in Settings hatches it for you.', 'The Egg hatches by itself as you work. Once it is ready, /pokemon hatch hatches it, and /pokemon autohatch hatches it for you.')))
@@ -98,7 +99,7 @@ export async function givenEgg($, found, text) {
 async function lineUp($, egg, text) {
   if (!(await restoreSettled($))) return
   const waiting = [...(await savedWaiting($)), egg]
-  await $.store.set('eggsWaiting', waiting)
+  await $.store.set(EGGS_WAITING_KEY, waiting)
   await shinyDueSpent($)
   S.eggsWaiting = waiting.length
   toast($, text + ' ' + t('It waits in line for the Egg you carry to hatch.'))
@@ -114,11 +115,11 @@ async function nextEggStarts($) {
   const next = nextWaiting(await savedWaiting($))
   if (!next || !(await restoreSettled($))) return false
   S.egg = next
-  await $.store.set('egg', next)
+  await $.store.set(EGG_KEY, next)
   const waiting = await savedWaiting($)
   const at = waiting.findIndex((egg) => JSON.stringify(egg) === JSON.stringify(next))
   const left = waiting.filter((_, k) => k !== at)
-  await $.store.set('eggsWaiting', left)
+  await $.store.set(EGGS_WAITING_KEY, left)
   S.eggsWaiting = left.length
   toast($, t('The next Egg waiting starts to hatch as you work.'))
   note($, 'egg', t('The next Egg waiting starts to hatch as you work.'))
@@ -175,7 +176,7 @@ async function saveStepsNow($) {
     note($, 'egg', t('The Egg is ready to hatch'))
   }
   if (!S.hatching) S.egg = next
-  await $.store.set('egg', next)
+  await $.store.set(EGG_KEY, next)
   S.tabsDirty.add('main')
 }
 
@@ -185,7 +186,7 @@ async function saveStepsNow($) {
 export async function claimHatch($, egg) {
   if (!(await restoreSettled($))) return null
   const me = await markId($)
-  await $.store.set('egg', { ...egg, hatching: me, hatchAt: S.nowMs })
+  await $.store.set(EGG_KEY, { ...egg, hatching: me, hatchAt: S.nowMs })
   const saved = await savedEgg($)
   return saved?.hatching === me ? saved : null
 }
@@ -230,7 +231,7 @@ export function stepHatch($) {
 // A mon out of an Egg, kept as keepCaught answered, counted and told: headline says it hatched,
 // by its name, a shiny's said so, and then whether it joined the box
 export async function hatchTold($, egg, kept, headline) {
-  await countUp($, 'hatched')
+  await countUp($, HATCHED_KEY)
   await markDay($, 'hatch')
   const name = egg.variant === 'shiny' ? t('shiny {name}', { name: displayName(egg.mon) }) : displayName(egg.mon)
   const joined = kept === 'back' ? t('{name} is back in your box.', { name: nameOf(egg.mon) }) : kept === 'known' ? t("{name} is in your box already, so it's marked in your Pokédex.", { name: displayName(egg.mon) }) : t('It joined your box.')
@@ -245,7 +246,7 @@ export async function hatchTold($, egg, kept, headline) {
 async function hatchEgg($, egg) {
   const kept = await keepCaught($, egg)
   const gone = (await savedEgg($))?.hatching === (await markId($))
-  if (gone) await $.store.delete('egg')
+  if (gone) await $.store.delete(EGG_KEY)
   await hatchTold($, egg, kept, (name) => t('Congratulations! A {name} hatched from the Egg!', { name }))
   await giveItem($, dropFor('hatch', egg.tier, Math.random), t("in the Egg's shell"))
   if (gone) await nextEggStarts($)

@@ -39,6 +39,7 @@ import { t } from '../i18n.js'
 import { seeOptions, tabOption } from './newoptions.js'
 import { BOX_OPENED, DEX_OPENED, markStep } from './tips.js'
 import { researchedKeys, researchFacts, researchFrom, researchGoals, researchMark, researchOf, researchOn, researchOrder, REVEALS } from '../research.js'
+import { ALPH_PUZZLE_KEY, ALPH_RIDDLE_KEY, BAG_KEY, BONDS_KEY, BUDDIES_KEY, BUDDY_BONDS_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, DAY_KEY, DEX_FLAVOR_KEY, DEX_KEY, DEX_NOTE_KEY, DEX_RATED_KEY, EVOLVED_KEY, FAVORITE_KEY, FRIENDS_KEY, GIFT_CODE_KEY, GYMS_KEY, HELD_BOXES_KEY, INCUBATOR_KEY, JOHTO_GYMS_KEY, JOHTO_KEY, JOHTO_LEAGUE_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, JOURNAL_KEY, LAST_YEAR_KEY, LEAGUE_KEY, LEGEND_TRAIL_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, PANE_KEY, PANE_WIDTH_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, QUESTS_KEY, QUIZ_SHELF_KEY, RANCH_PALS_KEY, REDEEMED_KEY, RED_KEY, REGION_KEY, RELEASED_KEY, REMATCHES_KEY, RESEARCH_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROUTE_KEY, SPECIMENS_KEY, SPECIMEN_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, TOOL_TOTALS_KEY, TOUR_KEY, TOWER_KEY, TRADES_OUT_KEY, TRAINER_KEY, TRAINER_LEVEL_KEY, TRAINER_LOOK_KEY, TRIP_KEY, TROPHIES_KEY, TURNS_TOTAL_KEY, TYPE_QUIZ_SHELF_KEY, UNOWN_KEY, WORK_DAYS_KEY, YEAR_KEY, YEAR_SHOWN_KEY } from '../storekeys.js'
 
 // /pokemon pane moves the scene from the band into a pane, docked beside the transcript in
 // the fullscreen layout so Claude's replies keep the rest of the screen. It's drawn there
@@ -243,7 +244,7 @@ export function openYearPane($) {
 
 // What the year in review reads from the store
 export async function yearSave($) {
-  return Object.fromEntries(await Promise.all(['year', 'lastYear', 'day', 'dex', 'stats'].map(async (key) => [key, await $.store.get(key)])))
+  return Object.fromEntries(await Promise.all([YEAR_KEY, LAST_YEAR_KEY, DAY_KEY, DEX_KEY, STATS_KEY].map(async (key) => [key, await $.store.get(key)])))
 }
 
 // The year a session starting at ms reviews once: from Dec 31 on, the year ending, and
@@ -251,7 +252,7 @@ export async function yearSave($) {
 async function reviewDue($, ms) {
   const date = new Date(ms)
   const year = date.getMonth() === 11 && date.getDate() === 31 ? date.getFullYear() : date.getFullYear() - 1
-  if (Number(await $.store.get('yearShown')) >= year) return null
+  if (Number(await $.store.get(YEAR_SHOWN_KEY)) >= year) return null
   return yearView(await yearSave($), year) ? year : null
 }
 
@@ -263,7 +264,7 @@ export async function openReviewBehind($) {
   const review = await reviewDue($, await $.clock.now())
   if (review === null) return
   S.reviewYear = review
-  await $.store.set('yearShown', review)
+  await $.store.set(YEAR_SHOWN_KEY, review)
   await openYearPane($)
   await $.ui.close({ id: PANE_ID })
   await openPane($)
@@ -278,12 +279,12 @@ export async function widthCommand($, wanted) {
   }
   if (wanted === 'auto') {
     S.paneWidth = null
-    await $.store.delete('paneWidth')
+    await $.store.delete(PANE_WIDTH_KEY)
   } else {
     const asked = Number(wanted)
     if (!Number.isInteger(asked) || asked <= 0) return { text: t('Pane width must be a whole number of columns, or auto.') }
     S.paneWidth = Math.max(SPRITES[S.mon].width, asked)
-    await $.store.set('paneWidth', S.paneWidth)
+    await $.store.set(PANE_WIDTH_KEY, S.paneWidth)
   }
   // Closed and opened anew, so the dock takes the new width
   if (S.paneOn) {
@@ -324,14 +325,14 @@ export async function sayBandWaits($) {
 export async function paneCommand($, presentation) {
   if (S.paneOn) {
     S.paneOn = false
-    await $.store.set('pane', false)
+    await $.store.set(PANE_KEY, false)
     await $.ui.close({ id: PANE_ID })
     leavePane($)
     if (S.bandSurface === 'desktop') return { text: t('{name} is back above the prompt, where it shows once you send your next message.', { name: nameOf(S.mon) }) }
     return { text: t('{name} is back above the prompt.', { name: nameOf(S.mon) }) }
   }
   S.paneOn = true
-  await $.store.set('pane', true)
+  await $.store.set(PANE_KEY, true)
   const opened = await openPane($)
   if (opened.isPlaced && S.bandSurface === 'desktop') await openReviewBehind($)
   if (!opened.isPlaced) return { text: t("{name}'s pane is open but waits for a wider terminal. /pokemon pane brings it back to the band.", { name: nameOf(S.mon) }) }
@@ -401,23 +402,23 @@ export const tabsShowing = (key) => Object.keys(TAB_KEYS).filter((id) => TAB_KEY
 // each draw sends them all to the desktop anew. However quiet, they draw again as the hour
 // turns, for what time alone changes: a day turning over, or day and night at 6:00 and 18:00.
 const TAB_KEYS = {
-  [DEX_PANE_ID]: ['dex', 'route', 'trip', 'tour', 'stats', 'legendTrail', 'johtoRoute', 'johtoTour', 'region', 'johto'],
-  [BOX_PANE_ID]: ['stats', 'dex', 'released', 'tradesOut', 'buddies', 'partyPicks', 'favorite', 'bag'],
-  [PARTY_PANE_ID]: ['stats', 'partyPicks', 'partyAgents', 'buddies', 'bag', 'buddyBonds'],
-  [BAG_PANE_ID]: ['bag', 'stats', 'quests'],
+  [DEX_PANE_ID]: [DEX_KEY, ROUTE_KEY, TRIP_KEY, TOUR_KEY, STATS_KEY, LEGEND_TRAIL_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, REGION_KEY, JOHTO_KEY],
+  [BOX_PANE_ID]: [STATS_KEY, DEX_KEY, RELEASED_KEY, TRADES_OUT_KEY, BUDDIES_KEY, PARTY_PICKS_KEY, FAVORITE_KEY, BAG_KEY],
+  [PARTY_PANE_ID]: [STATS_KEY, PARTY_PICKS_KEY, PARTY_AGENTS_KEY, BUDDIES_KEY, BAG_KEY, BUDDY_BONDS_KEY],
+  [BAG_PANE_ID]: [BAG_KEY, STATS_KEY, QUESTS_KEY],
   // The garden is written as each call waters it, too often to draw the tabs again for: a plot
   // that looks different draws every tab, the room's bush too
-  [GARDEN_PANE_ID]: ['bag'],
-  [GYMS_PANE_ID]: ['gyms', 'league', 'stats', 'bag', 'dex', 'partyPicks', 'johto', 'region', 'johtoGyms', 'johtoLeague', 'red', 'johtoRoute', 'trip'],
-  [JOURNAL_PANE_ID]: ['journal', 'oakNotes'],
-  [YEAR_PANE_ID]: ['journal', 'stats', 'year', 'lastYear'],
+  [GARDEN_PANE_ID]: [BAG_KEY],
+  [GYMS_PANE_ID]: [GYMS_KEY, LEAGUE_KEY, STATS_KEY, BAG_KEY, DEX_KEY, PARTY_PICKS_KEY, JOHTO_KEY, REGION_KEY, JOHTO_GYMS_KEY, JOHTO_LEAGUE_KEY, RED_KEY, JOHTO_ROUTE_KEY, TRIP_KEY],
+  [JOURNAL_PANE_ID]: [JOURNAL_KEY, OAK_NOTES_KEY],
+  [YEAR_PANE_ID]: [JOURNAL_KEY, STATS_KEY, YEAR_KEY, LAST_YEAR_KEY],
   [CARD_PANE_ID]: CARD_WATCH_KEYS,
-  [FRIENDS_PANE_ID]: ['friends', 'giftCode', 'bonds', 'redeemed', 'heldBoxes', 'trainer', 'favorite', 'stats', 'dex', 'gyms', 'trainerLevel'],
-  [LAB_PANE_ID]: ['oakNotes', 'dex', 'research', 'dexRated', 'quizShelf', 'oakQuiz', 'typeQuizShelf', 'specimens', 'specimen', 'incubator', 'stats', 'evolved', 'ranchPals'],
-  [MAP_PANE_ID]: ['route', 'trip', 'tour', 'dex', 'legendTrail', 'johtoRoute', 'johtoTour', 'region', 'johto'],
-  [JOHTO_PANE_ID]: ['dex', 'johto', 'league', 'johtoLeague'],
-  [ELM_PANE_ID]: ['alphRiddle', 'alphPuzzle', 'unown'],
-  [ROOM_PANE_ID]: ['dex', 'gyms', 'johtoGyms', 'league', 'johtoLeague', 'tower', 'tour', 'streak', 'favorite', 'trainerLook', 'trainerLevel', 'roomSetup', 'roomSetupOpen', 'roomTapped', 'roomSnack', 'roomCurtains', 'roomQuiet', 'workDays', 'trophies', 'rematches', 'story', 'heldBoxes'],
+  [FRIENDS_PANE_ID]: [FRIENDS_KEY, GIFT_CODE_KEY, BONDS_KEY, REDEEMED_KEY, HELD_BOXES_KEY, TRAINER_KEY, FAVORITE_KEY, STATS_KEY, DEX_KEY, GYMS_KEY, TRAINER_LEVEL_KEY],
+  [LAB_PANE_ID]: [OAK_NOTES_KEY, DEX_KEY, RESEARCH_KEY, DEX_RATED_KEY, QUIZ_SHELF_KEY, OAK_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, SPECIMENS_KEY, SPECIMEN_KEY, INCUBATOR_KEY, STATS_KEY, EVOLVED_KEY, RANCH_PALS_KEY],
+  [MAP_PANE_ID]: [ROUTE_KEY, TRIP_KEY, TOUR_KEY, DEX_KEY, LEGEND_TRAIL_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, REGION_KEY, JOHTO_KEY],
+  [JOHTO_PANE_ID]: [DEX_KEY, JOHTO_KEY, LEAGUE_KEY, JOHTO_LEAGUE_KEY],
+  [ELM_PANE_ID]: [ALPH_RIDDLE_KEY, ALPH_PUZZLE_KEY, UNOWN_KEY],
+  [ROOM_PANE_ID]: [DEX_KEY, GYMS_KEY, JOHTO_GYMS_KEY, LEAGUE_KEY, JOHTO_LEAGUE_KEY, TOWER_KEY, TOUR_KEY, STREAK_KEY, FAVORITE_KEY, TRAINER_LOOK_KEY, TRAINER_LEVEL_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_TAPPED_KEY, ROOM_SNACK_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, WORK_DAYS_KEY, TROPHIES_KEY, REMATCHES_KEY, STORY_KEY, HELD_BOXES_KEY],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],
   // The creator's presses draw it again
@@ -437,7 +438,7 @@ let hpSeen = null
 let minuteSeen = null
 // Keys written as work goes, a turn's or a tool call's, too often to draw a tab again for each:
 // the tabs that show them look again once a minute
-const MINUTE_KEYS = { [CARD_PANE_ID]: ['turnsTotal', 'toolTotals'], [YEAR_PANE_ID]: ['day'], [ROOM_PANE_ID]: ['day'] }
+const MINUTE_KEYS = { [CARD_PANE_ID]: [TURNS_TOTAL_KEY, TOOL_TOTALS_KEY], [YEAR_PANE_ID]: [DAY_KEY], [ROOM_PANE_ID]: [DAY_KEY] }
 const minuteKeysSeen = new Map()
 // Each open tab's keys as last read, and the settings and the tabs open
 const tabsSeen = new Map()
@@ -456,15 +457,15 @@ export async function refreshTabs($) {
   const open = (await $.ui.panes().catch(() => null))?.map((pane) => pane.id)
   if (open && JSON.stringify(open.toSorted()) !== JSON.stringify([...S.openTabs].sort())) S.openTabs = new Set(open)
   const [placesBefore, orderBefore] = [S.buttonPlaces, S.buttonOrder]
-  const keys = [...new Set([...openTabKeys(), 'bag', 'buddyBonds', 'buttonPlaces', 'buttonOrder'])]
+  const keys = [...new Set([...openTabKeys(), BAG_KEY, BUDDY_BONDS_KEY, BUTTON_PLACES_KEY, BUTTON_ORDER_KEY])]
   const values = await Promise.all(keys.map((key) => $.store.get(key)))
   const valueOf = new Map(keys.map((key, i) => [key, JSON.stringify(values[i])]))
   // A setting, the tabs open, or the hour's turn draws every tab again; else the tabs whose
   // keys changed, as another session wrote them, draw again alone
   // Where the buttons stand, as another session may have moved them, unless a press here moved one
   // while they were read
-  const places = buttonPlacesOf(values[keys.indexOf('buttonPlaces')])
-  const order = buttonOrderOf(values[keys.indexOf('buttonOrder')])
+  const places = buttonPlacesOf(values[keys.indexOf(BUTTON_PLACES_KEY)])
+  const order = buttonOrderOf(values[keys.indexOf(BUTTON_ORDER_KEY)])
   const moved = JSON.stringify([places, order]) !== JSON.stringify([S.buttonPlaces, S.buttonOrder])
   if (moved && S.buttonPlaces === placesBefore && S.buttonOrder === orderBefore && S.pressesRunning === 0) {
     S.buttonPlaces = places
@@ -489,10 +490,10 @@ export async function refreshTabs($) {
   if (minute !== minuteSeen) await refreshByMinute($, changed)
   minuteSeen = minute
   // The bonds as any session grew them, for the games picked and the Party tab
-  const bonds = values[keys.indexOf('buddyBonds')]
+  const bonds = values[keys.indexOf(BUDDY_BONDS_KEY)]
   S.pairBonds = bonds && typeof bonds === 'object' ? bonds : {}
   // Another session's bag: the bag kept for drawing is read again, and the pane draws with it
-  const bag = valueOf.get('bag')
+  const bag = valueOf.get(BAG_KEY)
   const bagChanged = bagSeen !== null && bag !== bagSeen
   if (bagChanged) S.bagRead = null
   bagSeen = bag
@@ -632,19 +633,19 @@ export async function readFlavor($, key) {
   let noteDue = false
   let read = false
   try {
-    const dex = await $.store.get('dex')
-    const flavors = await $.store.get('dexFlavor')
-    const notes = await $.store.get('dexNote')
+    const dex = await $.store.get(DEX_KEY)
+    const flavors = await $.store.get(DEX_FLAVOR_KEY)
+    const notes = await $.store.get(DEX_NOTE_KEY)
     const flavorDue = isCaught(dex?.[key]) && typeof flavors?.[key] !== 'string'
-    noteDue = typeof notes?.[key] !== 'string' && researchOn() && researchOf(key, researchFrom(await $.store.get('research'))[key], await researchFacts($)).level >= REVEALS.note
+    noteDue = typeof notes?.[key] !== 'string' && researchOn() && researchOf(key, researchFrom(await $.store.get(RESEARCH_KEY))[key], await researchFacts($)).level >= REVEALS.note
     if (!flavorDue && !noteDue) return
     $.ui.invalidate('ui.render')
     const res = await fetchWithin($, 'https://pokeapi.co/api/v2/pokemon-species/' + dexNumber(key))
     const species = res.ok ? JSON.parse(res.text) : null
     const text = species && flavorDue ? flavorFrom(species) : null
-    if (text) await keepText($, 'dexFlavor', key, text)
+    if (text) await keepText($, DEX_FLAVOR_KEY, key, text)
     // A kind with no note of its own kept as one with none, so it's never asked for again
-    if (species && noteDue) await keepText($, 'dexNote', key, noteFrom(species) ?? '')
+    if (species && noteDue) await keepText($, DEX_NOTE_KEY, key, noteFrom(species) ?? '')
     read = Boolean(species)
   } finally {
     // Its note due and not had, as PokéAPI answered with none, too late, or not at all
@@ -687,8 +688,8 @@ function noteShown(kept) {
 // A kind's ★ and ⭐ as its research was saved, so none shows before it's told
 const doneAsSaved = ({ done, perfect }) => ({ done, perfect })
 export async function dexPaneProps($, fit) {
-  const saved = await $.store.get('dex')
-  const flavors = await $.store.get('dexFlavor')
+  const saved = await $.store.get(DEX_KEY)
+  const flavors = await $.store.get(DEX_FLAVOR_KEY)
   const flavorLine = (key) =>
     (flavors && typeof flavors[key] === 'string' ? flavors[key] : null) ??
     (S.flavorReading === key ? t('Reading its entry…') : t("Its entry couldn't be read. Click it to try again."))
@@ -699,7 +700,7 @@ export async function dexPaneProps($, fit) {
   const legend = map && S.mapLegendOpen ? mapLegendSvg(hasKey('radar'), mapRegion()) : null
   // Each species' research while it shows: a ★ or ⭐ on its cell, its filters, the count of those
   // researched with the rank's perks under the goals, and the tasks of the one opened
-  const research = researchOn() ? researchFrom(await $.store.get('research')) : null
+  const research = researchOn() ? researchFrom(await $.store.get(RESEARCH_KEY)) : null
   const researched = research ? researchedKeys(research) : []
   // The Unown Report's debug preview shows Johto's kinds, every one, as though Unown were clicked
   const show = S.unownPreview ? 'all' : research || !RESEARCH_SHOWS.includes(S.dexShow) ? S.dexShow : 'all'
@@ -735,7 +736,7 @@ export async function dexPaneProps($, fit) {
   const goals = [...page.goals, ...(daily ? [daily] : []), ...(research ? researchGoals(research, facts) : [])]
   // The opened kind's field note once its research earns it, none for one with no note of its own,
   // or how its reading goes
-  const notes = await $.store.get('dexNote')
+  const notes = await $.store.get(DEX_NOTE_KEY)
   const note = studied?.level >= REVEALS.note ? noteShown(notes?.[S.dexPicked]) : null
   return { ...page, daily: monOfDay(dex, now), goals, place, map, types, legends, dex, marks, studied: studied && { ...studied, note }, show, order, gold, region }
 }

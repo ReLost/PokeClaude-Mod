@@ -593,12 +593,8 @@ export const S = {
   focusWas: false,
   // The tick fireworks fly over the scene until, as for a new Champion
   celebrateUntil: 0,
-  // The mon of the Box whose trade waits for a yes, or null
-  tradeAsk: null,
-  // The mon of the Box whose Release waits for a yes
-  releaseAsk: null,
-  // The key of the friend whose removal from the Friends tab waits for a yes, or null
-  friendAsk: null,
+  // The question each tab asks before something is done for good, by the tab's id, as play/asks.js keeps them
+  asks: {},
   // The debug probe's stretch being counted, as play/probe.js keeps it, or null with debug off
   probe: null,
   // Each pane's draws timed, by id, by the measure started at drawPerfSince, till drawPerfUntil
@@ -634,8 +630,6 @@ export const S = {
   // The trainer's look as made, or null before any is, and the looks kept as presets
   look: null,
   lookPresets: [],
-  // The preset kept whose drop waits for a yes, as <index>-<its mark>
-  lookForgetAsk: null,
   // The outfits' choices worn once, as part:value, the rest earned marked new in the creator
   looksTried: [],
   // The tabs and settings a level or key item opened that have been seen, by play/newoptions.js;
@@ -664,10 +658,6 @@ export const S = {
   backOffer: null,
   // The day each of the day's walks was had, as last read, so a turn after it reads nothing
   walksHad: null,
-  // The backup a Restore in the Settings tab asks to bring back, till its Yes, or null
-  restoreAsk: null,
-  // The mons fainted already that turning Nuzlocke on would lose, named while it asks
-  nuzlockeAsk: null,
   // When the last restore was, as this session last loaded the save, and the turn ending's
   // saves, which a restore waits on
   restoredSeen: null,
@@ -704,10 +694,6 @@ export const S = {
   // Whether this session asked Professor Oak to tell of the streak's weekends, once a run is on
   streakLoreAsked: false,
   masterBallsUsed: 0,
-  // The Trader's trade asked about, { key, until }, its Yes shown till then
-  npcTradeAsk: null,
-  // The person whose ✕ waits for a yes, something of theirs still waiting for you
-  errandCloseAsk: null,
   // The bag as last read for the panes, and the S.paneVersion it was read at
   bagRead: null,
   // With /pokemon bugs off, a failed command calls no Bug

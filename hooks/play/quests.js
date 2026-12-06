@@ -13,13 +13,14 @@ import { markId } from './sessions.js'
 import { panesChanged } from './panes.js'
 import { smallToast } from './toasts.js'
 import { t } from '../i18n.js'
+import { QUESTS_KEY, QUESTS_PAID_KEY } from '../storekeys.js'
 
 // Today's quests as saved by any session, rolled now when the day has none yet. Rolled
 // for an event, a toast tells what they are.
 const DAY_MS = 24 * 60 * 60 * 1000
 export async function todaysQuests($, { announce = false } = {}) {
   const day = dayKey(await $.clock.now())
-  const raw = await $.store.get('quests')
+  const raw = await $.store.get(QUESTS_KEY)
   // A day before the one saved, as a clock or a time zone set back brings, goes on with the
   // later day's quests, paid once
   const tomorrow = dayKey((await $.clock.now()) + DAY_MS)
@@ -31,7 +32,7 @@ export async function todaysQuests($, { announce = false } = {}) {
     return saved
   }
   const quests = rolledQuests(day, Math.random)
-  await $.store.set('quests', quests)
+  await $.store.set(QUESTS_KEY, quests)
   S.quests = quests
   // Told in a terminal, as the desktop's Today strip shows them already
   if (announce && inTerminal()) smallToast($, '📜 ' + t("Today's quests: {quests}. /pokemon quests shows how far along they are.", { quests: quests.list.map(questText).join(', ') }))
@@ -81,12 +82,12 @@ async function moveQuests($, event, detail) {
   if (JSON.stringify(next) === JSON.stringify(quests)) return
   // Read once more just before the write, so a quest another session moved on meanwhile keeps
   // its progress; a clean run this event broke stays broken
-  const stored = await $.store.get('quests')
+  const stored = await $.store.get(QUESTS_KEY)
   // Another session rolled the next day's meanwhile: those stand, this event's day gone
   if (typeof stored?.day === 'string' && stored.day !== next.day) return
   const latest = questsOf(stored, next.day)
   const merged = latest ? { ...next, list: next.list.map((q, i) => keptAhead(q, latest.list[i], quests.list[i])) } : next
-  await $.store.set('quests', merged)
+  await $.store.set(QUESTS_KEY, merged)
   S.quests = merged
   // Done by this event, as neither it before nor the other session had it done
   const finished = merged.list.map((q, i) => (done(q) && !done(quests.list[i]) && !(latest && done(latest.list[i])) ? i : -1)).filter((i) => i >= 0)
@@ -95,10 +96,10 @@ async function moveQuests($, event, detail) {
   // All three, once: by the event that finished the last, never one the other session paid for
   if (finished.length === 0 || !allDone(merged) || (latest && allDone(latest))) return
   // Two sessions finishing the last together mostly pay it once: the day's mark that stands pays
-  if ((await $.store.get('questsPaid'))?.day === merged.day) return
+  if ((await $.store.get(QUESTS_PAID_KEY))?.day === merged.day) return
   const me = await markId($)
-  await $.store.set('questsPaid', { day: merged.day, by: me })
-  if ((await $.store.get('questsPaid'))?.by !== me) return
+  await $.store.set(QUESTS_PAID_KEY, { day: merged.day, by: me })
+  if ((await $.store.get(QUESTS_PAID_KEY))?.by !== me) return
   await giveItem($, ALL_DONE_ITEM, t("for all of today's quests"))
   await giveItem($, dropFor('quest', 'common', Math.random), t("for all of today's quests"))
 }

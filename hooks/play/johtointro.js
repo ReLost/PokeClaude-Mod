@@ -30,6 +30,7 @@ import { rosterIn } from './league.js'
 import { openJohtoPane } from './panes.js'
 import { claimOnce } from './saving.js'
 import { t, typeName } from '../i18n.js'
+import { DEX_KEY, JOHTO_INTRO_KEY } from '../storekeys.js'
 
 const CHECK_TICKS = 60000 / TICK_MS
 // The S.S. Aqua a whole number of CSS pixels a pixel, at most AQUA_PX
@@ -282,14 +283,14 @@ function settingOff(elements) {
 
 // The tab opened, in front, never then to open by itself
 export async function openJohtoIntro($) {
-  await claimOnce($, 'johtoIntro', Boolean, dayKey(S.nowMs))
+  await claimOnce($, JOHTO_INTRO_KEY, Boolean, dayKey(S.nowMs))
   return openJohtoPane($, true)
 }
 
 // /pokemon johto intro: the tab's words, and on the desktop the tab too
 export async function johtoIntroCommand($) {
   if (johtoIntroOpen() && S.bandSurface === 'desktop') await openJohtoIntro($)
-  const saved = await $.store.get('dex')
+  const saved = await $.store.get(DEX_KEY)
   return { text: johtoIntroText(saved && typeof saved === 'object' ? saved : {}) }
 }
 
@@ -297,5 +298,5 @@ export async function johtoIntroCommand($) {
 // gen 2 comes in Cozy mode
 export async function stepJohtoIntro($) {
   if (S.tick % CHECK_TICKS !== 0 || S.choosing || !S.desktopOn || !(departed() || (S.cozy && goldSilver()))) return
-  if (await claimOnce($, 'johtoIntro', Boolean, dayKey(S.nowMs))) await openJohtoPane($, true)
+  if (await claimOnce($, JOHTO_INTRO_KEY, Boolean, dayKey(S.nowMs))) await openJohtoPane($, true)
 }

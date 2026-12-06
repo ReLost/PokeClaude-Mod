@@ -24,6 +24,7 @@ import { gymSwitched } from './gyms.js'
 import { tip } from './tips.js'
 import { t } from '../i18n.js'
 import { bySurface } from '../surface.js'
+import { BAG_KEY, BUDDY_BONDS_KEY, EVOLVED_KEY, EVOLVE_TOLD_KEY, FAVORITE_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY } from '../storekeys.js'
 
 // Play the evolve effect with the evolved mon swapped in, in a band grown to fit both
 function startEvolution($, into, items = []) {
@@ -67,8 +68,8 @@ function giveBackHeld($) {
 // or a freshen meanwhile would find the evolved kind missing from the store and drop it.
 async function moveRecord($, from, into) {
   const before = S.stats[from]
-  const evolved = (await $.store.get('evolved')) ?? {}
-  await $.store.set('evolved', { ...evolved, [from]: into })
+  const evolved = (await $.store.get(EVOLVED_KEY)) ?? {}
+  await $.store.set(EVOLVED_KEY, { ...evolved, [from]: into })
   await freshen($, [from, into])
   // The evolution owed is paid now, with the item it held, and one held back with /pokemon stop
   // is past
@@ -84,16 +85,16 @@ async function moveRecord($, from, into) {
   await palsMoved($, from, into)
   // A pick and an agent type's mon go on as the evolved one
   await loadPartyPicks($)
-  if (S.partyPicks?.includes(from)) await $.store.set('partyPicks', (S.partyPicks = S.partyPicks.map((pick) => (pick === from ? into : pick))))
+  if (S.partyPicks?.includes(from)) await $.store.set(PARTY_PICKS_KEY, (S.partyPicks = S.partyPicks.map((pick) => (pick === from ? into : pick))))
   const tied = Object.keys(S.partyAgents).filter((type) => S.partyAgents[type] === from)
   for (const type of tied) S.partyAgents[type] = into
-  if (tied.length > 0) await $.store.set('partyAgents', S.partyAgents)
+  if (tied.length > 0) await $.store.set(PARTY_AGENTS_KEY, S.partyAgents)
   // The favorite, and its bonds with the buddies, too
-  if ((await $.store.get('favorite')) === from) await $.store.set('favorite', into)
+  if ((await $.store.get(FAVORITE_KEY)) === from) await $.store.set(FAVORITE_KEY, into)
   // A mon at Professor Oak's Lab, or asked for, stays so as what it became
   await renameSpecimen($, from, into)
-  const bonds = (await $.store.get('buddyBonds')) ?? {}
-  if (Object.keys(bonds).some((key) => key.split('+').includes(from))) await $.store.set('buddyBonds', (S.pairBonds = renamedPairs(bonds, from, into)))
+  const bonds = (await $.store.get(BUDDY_BONDS_KEY)) ?? {}
+  if (Object.keys(bonds).some((key) => key.split('+').includes(from))) await $.store.set(BUDDY_BONDS_KEY, (S.pairBonds = renamedPairs(bonds, from, into)))
 }
 
 // The mon becomes the evolved one. Its record moves along, so level, XP, and meters carry over.
@@ -129,7 +130,7 @@ function finishEvolution($) {
 // The evolution in the journal and the counts, by the one session of two that played it at once
 // that claims it, as two showing the same mon may
 async function noteEvolved($, name, into, id) {
-  if (!(await claimOnce($, 'evolveTold', (held) => held?.value === id, id))) return
+  if (!(await claimOnce($, EVOLVE_TOLD_KEY, (held) => held?.value === id, id))) return
   note($, 'evolve', t('{name} evolved into {into}', { name, into: displayName(into) }), into)
   tally($, 'evolved')
 }
@@ -170,7 +171,7 @@ export function dropEvolution($) {
 
 // What an evolution lacks of the items it spends, as the bag holds them now
 async function lackingWords($, needs, name, into) {
-  const bag = bagOf(await $.store.get('bag'))
+  const bag = bagOf(await $.store.get(BAG_KEY))
   const missing = needs.filter((item) => !bag[item])
   if (missing.length > 1) return t('{name} needs {anItem} and {another} to evolve into {into}. Items turn up from catches, fixed Bugs, Eggs, and unlocks.', { name, anItem: withArticle(missing[0]), item: missing[0], another: withArticle(missing[1]), other: missing[1], into })
   const item = missing[0] ?? needs[0]

@@ -59,7 +59,7 @@ test('Nuzlocke turned on with a mon fainted already asks first, naming it, and C
   expect(textOf(await view.drawn())).not.toContain('would lose for good')
   expect(saved.nuzlocke).toBeUndefined()
   await view.press({ key: 'setting-to:nuzlocke on', in: 'setting-nuzlocke' })
-  await clock.advance(100)
+  await clock.advance(1000)
   await view.press({ key: 'setting:nuzlocke confirm', in: 'nuzlocke-ask' })
   expect(saved.nuzlocke).toBe(true)
   expect(toasts.at(-1)).toMatch(/^Nuzlocke is on\./)
@@ -198,7 +198,7 @@ test("someone holding a reward asks before their ✕ sends them off, Cancel keep
   expect(await labels(view, 'errand-close')).toEqual(['✕'])
   expect(saved.errandsHidden ?? {}).toEqual({})
   await view.press({ key: 'errand-ask-dig', in: 'errand-close' })
-  await clock.advance(100)
+  await clock.advance(1000)
   await view.press({ key: 'errand-close-dig', in: 'errand-close' })
   await clock.advance(1000)
   expect(saved.errandsHidden).toEqual({ dig: dayKey(0) })
@@ -260,10 +260,23 @@ test("a mon's card in the Box releases it after a yes, Cancel taking the ask bac
   expect(textOf(await view.drawn())).not.toContain('Release Noodle?')
   expect(saved.stats.dratini).toBeDefined()
   await view.press({ key: 'box-release-dratini', in: 'box-trade' })
-  await clock.advance(100)
+  await clock.advance(1000)
   await view.press({ key: 'box-releaseyes-dratini', in: 'box-release-ask' })
   expect(saved.stats.dratini).toBeUndefined()
   expect(toasts.at(-1)).toContain("The Box's Released lately brings it back within a week.")
+})
+
+test("a release the bin won't take says so as it asks: a further grown one of its kind waits there already", async ($, on) => {
+  const stats = { ...structuredClone(STATS), dratini: { xp: 15 ** 3, caught: true, food: FULL, happiness: FULL } }
+  const { saved, clock } = await startedWith($, on, { stats, released: [{ mon: 'dratini', record: { xp: 30 ** 3, caught: true }, at: 0 }] })
+  const view = await mount($, 'box', 'Box')
+  await clickSpot(view, 'box-pick-dratini')
+  await view.press({ key: 'box-release-dratini', in: 'box-trade' })
+  await clock.advance(100)
+  const text = textOf(await view.drawn())
+  expect(text).toContain("Release Dratini for good? It won't wait in Released lately, so there's no bringing it back.")
+  expect(text).not.toContain('can bring it back within a week')
+  expect(saved.stats.dratini).toBeDefined()
 })
 
 test("a release's yes counts only for the ask standing, gone once the mon is shown or another picked", async ($, on) => {

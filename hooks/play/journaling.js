@@ -13,6 +13,7 @@ import { logOnce } from './errors.js'
 import { JOURNAL_PANE_ID, openJournalPane, tabsChanged, wroteDrawn, YEAR_PANE_ID } from './panes.js'
 import { keepWorkDay } from './labwork.js'
 import { farAhead } from '../workdays.js'
+import { DAY_KEY, DEX_KEY, JOURNAL_KEY, LAST_YEAR_KEY, WEEK_KEY, YEAR_KEY } from '../storekeys.js'
 
 // Write what happened in the journal, as last saved by any session, and count it on the
 // journal's tab until the tab is shown. kind picks its icon, and mon the one pictured.
@@ -20,9 +21,9 @@ async function logEvent($, kind, text, mon) {
   await logEntry($, { at: await $.clock.now(), kind, text, ...(mon ? { mon } : {}) })
 }
 async function logEntry($, entry) {
-  const journal = withEntry(journalOf(await $.store.get('journal')), entry)
-  await $.store.set('journal', journal)
-  wroteDrawn('journal', journal)
+  const journal = withEntry(journalOf(await $.store.get(JOURNAL_KEY)), entry)
+  await $.store.set(JOURNAL_KEY, journal)
+  wroteDrawn(JOURNAL_KEY, journal)
   S.journalUnread += 1
   tabsChanged([JOURNAL_PANE_ID, YEAR_PANE_ID])
   if (S.journalOpen) await openJournalPane($)
@@ -119,20 +120,20 @@ async function addTally($, changes) {
   const now = await $.clock.now()
   // This session's mark asked first, so nothing comes between the tally's read and its write
   const me = await markId($)
-  const saved = await $.store.get('day')
+  const saved = await $.store.get(DAY_KEY)
   const kept = saved && typeof saved === 'object' && saved.day ? saved : null
   const ahead = kept && farAhead(kept.day, dayKey(now))
   let today = ahead ? { ...kept, day: dayKey(now) } : kept && dayKey(now) <= kept.day ? kept : { ...tallyFor(null, now), ...(kept ? { unfolded: kept } : {}) }
   const folds = Boolean(today.unfolded) && (today.unfolded === kept || !(now - today.foldAt < FOLD_STALE_MS))
   if (folds) today = { ...today, foldBy: me, foldAt: now }
-  await $.store.set('day', changes.reduce((t, [field, name, count]) => withTally(t, field, name, count), today))
-  if (!folds || (await $.store.get('day'))?.foldBy !== me) return
+  await $.store.set(DAY_KEY, changes.reduce((t, [field, name, count]) => withTally(t, field, name, count), today))
+  if (!folds || (await $.store.get(DAY_KEY))?.foldBy !== me) return
   await foldPending($, today.unfolded, today.day)
   // Folded, the mark is taken off today's tally as it stands now
-  const after = await $.store.get('day')
+  const after = await $.store.get(DAY_KEY)
   if (after?.day !== today.day || after.foldBy !== me) return
   const { unfolded, foldBy, foldAt, ...rest } = after
-  await $.store.set('day', rest)
+  await $.store.set(DAY_KEY, rest)
 }
 
 // A finished day folded: its summary in the journal, and into the year's and the week's, today
@@ -154,7 +155,7 @@ async function foldPending($, day, today) {
 
 // Whether a day is in the year's tally already, as its lastDay, or the last year's, says
 async function foldedAlready($, day, today) {
-  const years = [await $.store.get('year'), await $.store.get('lastYear')]
+  const years = [await $.store.get(YEAR_KEY), await $.store.get(LAST_YEAR_KEY)]
   return years.some((year) => typeof year?.lastDay === 'string' && year.lastDay >= day && year.lastDay <= today)
 }
 
@@ -163,28 +164,28 @@ async function foldedAlready($, day, today) {
 // last year's, with its summary in the journal, and the next starts with today. A tally
 // broken in the save is started over.
 async function foldDay($, day, today) {
-  const kept = await $.store.get('year')
-  const dex = await $.store.get('dex')
-  const start = typeof kept?.year === 'number' ? kept : seededYear(dex, Number(day.day.slice(0, 4)), day.day, await $.store.get('lastYear'))
+  const kept = await $.store.get(YEAR_KEY)
+  const dex = await $.store.get(DEX_KEY)
+  const start = typeof kept?.year === 'number' ? kept : seededYear(dex, Number(day.day.slice(0, 4)), day.day, await $.store.get(LAST_YEAR_KEY))
   const folded = withDayFolded(start, day)
   const year = { ...folded.tally, lastDay: day.day }
   const ended = folded.finished ?? (Number(today.slice(0, 4)) !== year.year ? year : null)
   if (ended) {
     // A year kept before as longer, as a backup restored across New Year folds it again from an
     // earlier day, stays as it was
-    const before = await $.store.get('lastYear')
-    if (!(before?.year === ended.year && typeof before.lastDay === 'string' && before.lastDay > ended.lastDay)) await $.store.set('lastYear', ended)
+    const before = await $.store.get(LAST_YEAR_KEY)
+    if (!(before?.year === ended.year && typeof before.lastDay === 'string' && before.lastDay > ended.lastDay)) await $.store.set(LAST_YEAR_KEY, ended)
     await keepYear($, ended)
     await logSummary($, yearSummary(ended, dex, nameOf))
   }
-  if (ended === year) await $.store.delete('year')
-  else await $.store.set('year', year)
+  if (ended === year) await $.store.delete(YEAR_KEY)
+  else await $.store.set(YEAR_KEY, year)
 }
 
 // A finished day folded into the week's tally. Today in a later week, the week is over, and
 // its summary goes in the journal.
 async function foldWeek($, day, today) {
-  const kept = await $.store.get('week')
+  const kept = await $.store.get(WEEK_KEY)
   // A day in the week's tally already, as a fold taken over brings, goes in once
   if (kept?.week === weekOf(day.day) && typeof kept.lastDay === 'string' && kept.lastDay >= day.day && kept.lastDay <= today) return
   const folded = withDayWeeked(kept, day)
@@ -196,14 +197,14 @@ async function foldWeek($, day, today) {
     if (!summary) continue
     await logSummary($, summary)
   }
-  if (ended.includes(week)) await $.store.delete('week')
-  else await $.store.set('week', week)
+  if (ended.includes(week)) await $.store.delete(WEEK_KEY)
+  else await $.store.set(WEEK_KEY, week)
 }
 
 // A save from before the journal starts it with the first catch of each species in its Pokédex
 export async function seedJournal($) {
   // A key never set reads as null from the engine
-  if ((await $.store.get('journal')) != null) return
-  const dex = await $.store.get('dex')
-  await $.store.set('journal', seededJournal(dex && typeof dex === 'object' ? dex : {}))
+  if ((await $.store.get(JOURNAL_KEY)) != null) return
+  const dex = await $.store.get(DEX_KEY)
+  await $.store.set(JOURNAL_KEY, seededJournal(dex && typeof dex === 'object' ? dex : {}))
 }

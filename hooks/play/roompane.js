@@ -50,6 +50,7 @@ import { frameUndrawn, openPane, ROOM_PANE_ID, roomLayers, sectionBreak, setDraw
 import { callCommand } from './calling.js'
 import { replyToast } from './toasts.js'
 import { itemName, t } from '../i18n.js'
+import { DAY_KEY, DEX_KEY, FAVORITE_KEY, GARDEN_KEY, JOHTO_LEAGUE_KEY, LEAGUE_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
 
 // The room moves on a frame every ROOM_FRAME_TICKS while its tab is open on the desktop
 export const ROOM_FRAME_TICKS = 2000 / TICK_MS
@@ -128,9 +129,9 @@ export async function eatRoomSnack($) {
   S.roomSnackDue = false
   const day = dayKey(S.nowMs)
   if (S.roomHeld?.data) S.roomHeld.data.snackDay = day
-  const saved = await $.store.get('roomSnack')
-  if (saved === day || !(await claimedAsRead($, 'roomSnackClaim', 'roomSnack', saved))) return
-  await setDrawn($, 'roomSnack', day)
+  const saved = await $.store.get(ROOM_SNACK_KEY)
+  if (saved === day || !(await claimedAsRead($, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, saved))) return
+  await setDrawn($, ROOM_SNACK_KEY, day)
   S.owed.push({ name: S.mon, food: SNACK_FOOD })
   smallToast($, '🍪 ' + t("{name} ate Mom's cookies.", { name: nameOf(S.mon) }))
 }
@@ -245,7 +246,7 @@ export function roomScene(data) {
 // What the tab shows, read from the save: the decorations as far as you've come, what the room
 // shows of them, and today's TV
 async function dexSaved($) {
-  const saved = await $.store.get('dex')
+  const saved = await $.store.get(DEX_KEY)
   return saved && typeof saved === 'object' ? saved : {}
 }
 // The decorations as far as the save has come
@@ -254,21 +255,21 @@ export async function roomData($) {
   const now = await $.clock.now()
   const dex = await dexSaved($)
   const decor = roomDecorOf(dex)
-  const favorite = (await $.store.get('favorite')) ?? S.mon
-  const setup = roomSetupOf(await $.store.get('roomSetup'))
+  const favorite = (await $.store.get(FAVORITE_KEY)) ?? S.mon
+  const setup = roomSetupOf(await $.store.get(ROOM_SETUP_KEY))
   const day = dayKey(now)
   // The week of work: the days kept, the one before today too while it waits for today's first turn
   // to be folded, and today's as it stands
-  const tally = await $.store.get('day')
-  const unfolded = typeof tally?.day === 'string' && tally.day < day ? workDaysKept(await $.store.get('workDays'), tally.day, tally) : await $.store.get('workDays')
+  const tally = await $.store.get(DAY_KEY)
+  const unfolded = typeof tally?.day === 'string' && tally.day < day ? workDaysKept(await $.store.get(WORK_DAYS_KEY), tally.day, tally) : await $.store.get(WORK_DAYS_KEY)
   const days = workDaysKept(unfolded, day, tallyFor(tally, now))
   return {
     decor,
     setup,
-    open: (await $.store.get('roomSetupOpen')) === true,
-    curtains: (await $.store.get('roomCurtains')) === true,
-    quiet: (await $.store.get('roomQuiet')) === true,
-    tapped: (await $.store.get('roomTapped')) === true,
+    open: (await $.store.get(ROOM_SETUP_OPEN_KEY)) === true,
+    curtains: (await $.store.get(ROOM_CURTAINS_KEY)) === true,
+    quiet: (await $.store.get(ROOM_QUIET_KEY)) === true,
+    tapped: (await $.store.get(ROOM_TAPPED_KEY)) === true,
     shows: roomShows(decor, { favorite, setup }),
     trophies: { ...labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }), report: (S.unownPreview ?? S.unown).fullAt !== null },
     work: workLines(workWeeks(days, day), runOn(S.streak, day)),
@@ -276,14 +277,14 @@ export async function roomData($) {
     dex,
     books: dexBooks(dex),
     caught: DEX.filter((key) => isCaught(dex[key])).length,
-    bush: bushOf(await $.store.get('garden')),
-    snackDay: await $.store.get('roomSnack'),
+    bush: bushOf(await $.store.get(GARDEN_KEY)),
+    snackDay: await $.store.get(ROOM_SNACK_KEY),
     held: await boxesKept($),
     // The trophy case's lines, read only for the League's and the Battle Tower's sections
     cased: S.roomDetail === 'league' || S.roomDetail === 'tower' ? trophyLines(await savedOf($, CASE_KEYS)) : [],
   }
 }
-export const CASE_KEYS = ['league', 'johtoLeague', 'trophies', 'rematches', 'tower', 'story']
+export const CASE_KEYS = [LEAGUE_KEY, JOHTO_LEAGUE_KEY, TROPHIES_KEY, REMATCHES_KEY, TOWER_KEY, STORY_KEY]
 // The Pokédex's bookcase: a book for every BOOK_KINDS kinds caught, in the Pokédex's order, each in
 // the color of its last kind's first type
 const BOOK_KINDS = 4
@@ -300,12 +301,12 @@ function bushOf(saved) {
 // which sets the room aside, leaves it till Cozy ends. Of two sessions at once, one tells it.
 export async function tellRoomNews($) {
   if (S.cozy) return
-  const saved = await $.store.get('roomTold')
+  const saved = await $.store.get(ROOM_TOLD_KEY)
   const told = Array.isArray(saved) ? saved : null
   const earned = roomDecorOf(await dexSaved($)).filter(isEarned).map((one) => one.key)
   if (told && earned.every((key) => told.includes(key))) return
-  if (!(await claimedAsRead($, 'roomTellClaim', 'roomTold', saved))) return
-  await $.store.set('roomTold', [...new Set([...(told ?? []), ...earned])])
+  if (!(await claimedAsRead($, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, saved))) return
+  await $.store.set(ROOM_TOLD_KEY, [...new Set([...(told ?? []), ...earned])])
   for (const news of roomNewsFor(earned, told)) await oakTells($, news)
 }
 async function savedOf($, keys) {
@@ -327,8 +328,8 @@ export async function pressRoom($, key) {
     if (thing === 'mon') await pressButton($, 'pet-' + S.mon)
     if (thing === 'tv' && S.roomDetail === 'tv') S.roomChannel += 1
     // The curtains drawn or opened, the sign hung or taken down, at each click, saved for every session
-    if (thing === 'window') await setDrawn($, 'roomCurtains', (await $.store.get('roomCurtains')) !== true)
-    if (thing === 'door') await setDrawn($, 'roomQuiet', (await $.store.get('roomQuiet')) !== true)
+    if (thing === 'window') await setDrawn($, ROOM_CURTAINS_KEY, (await $.store.get(ROOM_CURTAINS_KEY)) !== true)
+    if (thing === 'door') await setDrawn($, ROOM_QUIET_KEY, (await $.store.get(ROOM_QUIET_KEY)) !== true)
     const stays = ['mon', 'tv', 'window', 'door'].includes(thing)
     S.roomDetail = key === 'room-thing-close' || (S.roomDetail === thing && !stays) ? null : thing
     return tabChangedAlone(ROOM_PANE_ID)
@@ -350,7 +351,7 @@ export async function pressRoom($, key) {
   if (key.startsWith('room-go:')) return pressButton($, key.slice('room-go:'.length))
   if (key === 'room-photo') return replyToast($, (await roomPhoto($)).text)
   if (key === 'room-setup-fold') {
-    await setDrawn($, 'roomSetupOpen', (await $.store.get('roomSetupOpen')) !== true)
+    await setDrawn($, ROOM_SETUP_OPEN_KEY, (await $.store.get(ROOM_SETUP_OPEN_KEY)) !== true)
     return tabChangedAlone(ROOM_PANE_ID)
   }
   const [part, value] = key.slice('room-set:'.length).split(':')
@@ -358,12 +359,12 @@ export async function pressRoom($, key) {
   const { [part]: _, ...rest } = data.setup
   const setup = value === 'auto' ? rest : { ...data.setup, [part]: chosenNow(data, part, value) }
   if (setup[part] === undefined && value !== 'auto') return replyToast($, t('The shelf holds {n} plushes.', { n: PLUSHES_SHOWN }))
-  await setDrawn($, 'roomSetup', setup)
+  await setDrawn($, ROOM_SETUP_KEY, setup)
   tabChangedAlone(ROOM_PANE_ID)
 }
 async function roomTapped($) {
-  if ((await $.store.get('roomTapped')) === true) return
-  await setDrawn($, 'roomTapped', true)
+  if ((await $.store.get(ROOM_TAPPED_KEY)) === true) return
+  await setDrawn($, ROOM_TAPPED_KEY, true)
   tabChangedAlone(ROOM_PANE_ID)
 }
 // What Cozy mode sets aside, as it says

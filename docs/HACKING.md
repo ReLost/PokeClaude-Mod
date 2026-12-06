@@ -49,14 +49,19 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/play/screen.js` | The band above the prompt and the mon's pane, drawn on each ui.render, hooked through `registerScreen(on)` |
 | `hooks/play/bandfit.js` | The desktop band's left end: the Egg or the mon just hatched, a present, an errand's person, and an evolution's button, as many as fit beside the scene |
 | `hooks/play/ticking.js` | The tick: the scene's step, and each job that runs now and then |
+| `hooks/play/asks.js` | The question a tab asks before something is done for good, one a tab: asked, shown, taken back, gone with its tab closed or after five minutes, and a Yes that counts only a second after it |
 | `hooks/play/` | What the hooks set going, a module a part, each function there handed `$`: `pokemon` (the command), `panes` and `tabs` (the desktop's tabs), `looking` and `lookscreen` (the trainer's creator), `outfits` (what earns each outfit, and the presets built in), `trainerwalking` (the trainer's walks onto the strip), `oakreports` (Professor Oak's weekly call and Pokédex ratings), `buttons` (a press sent by its key's prefix to its part's own function, as a table of handlers taking `$` would not load), `spawning`, `battling`, `evolving`, `hatching`, `growth`, `health`, `sessions`, `switching`, `loading`, `fetching`, `saving`, `journaling`, `bag`, `using`, `buddying`, `teams`, `trainer`, `updates` (the mod's own updates), `claudecode` (Claude Code's plugin files and its command, as they need), `host` (the computer: Windows, a command's first line), `gyms`, `league` (the Indigo Plateau's run and Hall of Fame), `blitting`, and `errors`. Past the hooks module the engine follows `$` only into a function declaration, so each one taking `$` is declared, never an arrow function |
 | `hooks/buttons-client.js`, `hooks/name-client.js`, `hooks/touch-client.js`, `hooks/clients.js` | The desktop's Clients, its buttons, the trainer's name field, and the spots over the mons, and their keys, which change to draw them anew in a fresh frame |
 | `hooks/state.js` | The session's band state, shared by the modules below |
+| `hooks/storekeys.js` | The mod's store keys, each under a name of its own, `DEX_KEY` for `dex`: the modules read and write the store through these, so a key mistyped is a name never declared, and a new key is added here. Keys made as they're needed stay built from their parts: `custom:` and a mon, the autos' (`autoKey`), and the daily rolls' claims (`<key>Claim`) |
 | `hooks/constants.js` | The tick, and the timings and sizes the band's parts share |
 | `hooks/art.js` | Pixel art for hearts, berries, bubbles, and tool icons, and the theme inks |
 | `hooks/sprites.js` | Each mon's sprite measured, and its frames asleep, fainted, or resized |
 | `hooks/layout.js` | The band's rows, columns, and scale, and where the mon, crew, and foe stand |
 | `hooks/status.js` | Whether the mon is asleep, petted, fainted, gone, and so on |
+| `hooks/ranch.js` | The Ranch's mons: who is out, their turns, berries and bonds, what each kind does there, the visitors, and the meadow and the band drawn with them |
+| `hooks/ranchlayout.js` | The Ranch's layout from the player's seed: the zones' ovals and how they grow, the path's bend, and the zone a point lies in |
+| `hooks/ranchmeadow.js` | The Ranch's meadow behind the mons: the barn, the fence, the trails, the things and where they stand, the statues, and the ground |
 | `hooks/motion.js` | Walking, hopping, eating, petting, flinching, and moves along the strip |
 | `hooks/idlemoves.js` | The mon's flourish of its type now and then while it stands idle, and its pixels |
 | `hooks/bubble.js` | The thought bubble, the "!", Zs, and the sweat drop |

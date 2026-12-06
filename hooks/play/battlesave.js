@@ -8,6 +8,7 @@
 import { TICK_MS } from '../constants.js'
 import { S } from '../state.js'
 import { markId } from './sessions.js'
+import { BATTLE_ON_KEY, SESSIONS_KEY } from '../storekeys.js'
 
 export const KEEP_MS = 60 * 60 * 1000
 // A session not seen for this long is gone, as sessions.js has it
@@ -32,14 +33,14 @@ export async function keepBattle($, trainer, index) {
   if (index > 0 && S.tick - wroteAt < BATTLE_WRITE_TICKS) return
   wroteAt = S.tick
   const challenger = S.challenger?.key === trainer.key ? S.challenger : null
-  await $.store.set('battleOn', { by: await markId($), at: S.nowMs, key: trainer.key, index, challenger, before: S.battleBefore })
+  await $.store.set(BATTLE_ON_KEY, { by: await markId($), at: S.nowMs, key: trainer.key, index, challenger, before: S.battleBefore })
 }
 
 // The battle kept let go, once this session's battle with key ended; another battle's record,
 // as the next one begun meanwhile writes, stays as it is
 export async function dropBattle($, key) {
-  const kept = battleOnOf(await $.store.get('battleOn'))
-  if (kept && kept.key === key && kept.by === (await markId($))) await $.store.delete('battleOn')
+  const kept = battleOnOf(await $.store.get(BATTLE_ON_KEY))
+  if (kept && kept.key === key && kept.by === (await markId($))) await $.store.delete(BATTLE_ON_KEY)
   waiting = false
   wroteAt = -Infinity
 }
@@ -56,14 +57,14 @@ export const resumeLater = () => {
 // this one. One too old is let go.
 export async function battleToResume($) {
   waiting = false
-  const kept = battleOnOf(await $.store.get('battleOn'))
+  const kept = battleOnOf(await $.store.get(BATTLE_ON_KEY))
   if (!kept) return null
   if (S.nowMs - kept.at >= KEEP_MS) {
-    await $.store.delete('battleOn')
+    await $.store.delete(BATTLE_ON_KEY)
     return null
   }
   const me = await markId($)
-  const marks = await $.store.get('sessions')
+  const marks = await $.store.get(SESSIONS_KEY)
   const owner = marks && typeof marks === 'object' ? marks[kept.by] : null
   const alive = kept.by !== me && typeof owner?.at === 'number' && S.nowMs - owner.at < GONE_MS
   waiting = alive

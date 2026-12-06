@@ -37,7 +37,8 @@ import { grandparentsVisit } from './play/grandparents.js'
 import { celebiTurn, viewMemoryAnew } from './play/celebi.js'
 import { capsuleTurn } from './play/capsule.js'
 import { seeShownSettings } from './play/settings.js'
-import { BOX_PANE_ID, FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, registerCommand, sayBandWaits, SETTINGS_PANE_ID, tabChangedAlone, tabsChanged, drawTabs } from './play/panes.js'
+import { FRIENDS_PANE_ID, JOURNAL_PANE_ID, leavePane, openPane, openReviewBehind, PANE_ID, panesChanged, registerCommand, sayBandWaits, SETTINGS_PANE_ID, tabChangedAlone, tabsChanged, drawTabs } from './play/panes.js'
+import { drop } from './play/asks.js'
 import { countUp, forgetOldKeys } from './play/saving.js'
 import { journalSettled, seedJournal, tally, tallyAll, tallyLater } from './play/journaling.js'
 import { carryRuns, keepRuns } from './play/callruns.js'
@@ -77,6 +78,7 @@ import { errandEvent } from './play/errands.js'
 import { flushToasts } from './play/toasts.js'
 import { noteAgentType } from './play/teams.js'
 import { registerScreen } from './play/screen.js'
+import { PANE_KEY, TURNS_TOTAL_KEY } from './storekeys.js'
 
 // One pixel Pokémon lives in a strip at the right of the band above the prompt.
 // While Claude works it paces, with a thought bubble while Claude thinks. It
@@ -272,7 +274,7 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   const hour = [['hours', String(answeredAt.getHours()).padStart(2, '0'), 1], ['weekdays', String(answeredAt.getDay()), 1]]
   await tallyAll($, [['turns', null, 1], ['workMs', null, e.durationMs ?? 0], ...(project ? [['projects', project, 1]] : []), ...tools, ...spent, ...place, ...hour])
   await stepRoute($).catch((err) => logOnce($, err))
-  S.turnsTotal = (await countUp($, 'turnsTotal').catch((err) => logOnce($, err))) ?? null
+  S.turnsTotal = (await countUp($, TURNS_TOTAL_KEY).catch((err) => logOnce($, err))) ?? null
   await countTools($, calls, tests).catch((err) => logOnce($, err))
   // The turn counted, a level it reaches opens first, so its Egg comes before the turn's own
   await checkTrainer($).catch((err) => logOnce($, err))
@@ -587,13 +589,9 @@ export function register(on) {
     const result = await next(e)
     if (e.id === JOURNAL_PANE_ID) S.journalOpen = false
     // The settings new in it are seen once Settings closes
-    if (e.id === SETTINGS_PANE_ID) {
-      await seeShownSettings($)
-      S.nuzlockeAsk = null
-    }
+    if (e.id === SETTINGS_PANE_ID) await seeShownSettings($)
     // A question asked in it, left unanswered, is not asked again when it opens
-    if (e.id === FRIENDS_PANE_ID) S.friendAsk = null
-    if (e.id === BOX_PANE_ID) S.tradeAsk = null
+    drop(e.id)
     S.openTabs.delete(e.id)
     $.ui.invalidate('ui.render')
     if (e.id !== PANE_ID) return result
@@ -601,7 +599,7 @@ export function register(on) {
     leavePane($)
     if (e.origin.kind === 'person') {
       S.paneOn = false
-      await $.store.set('pane', false)
+      await $.store.set(PANE_KEY, false)
     }
     return result
   })

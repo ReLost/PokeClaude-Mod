@@ -25,6 +25,7 @@ import { t } from '../i18n.js'
 import { FOSSILS } from '../errands.js'
 import { ANCIENT } from '../texts.js'
 import { openPanels } from '../unown.js'
+import { LORE_TOLD_KEY, WORN_FLED_KEY } from '../storekeys.js'
 
 // A wild mon's first hit, HP shown over the mon in battle, and in the Party tab once it opens
 const HIT = "A wild mon hit back! Each hit takes some of your mon's HP, shown over it in battle, and HP comes back on its own over time."
@@ -314,9 +315,9 @@ export function oakTellsMode($, from, to) {
 const WORN_FLED_OFFER = 2
 export async function wornOutFled($) {
   if (S.cozy || isAuto('catch') || typeof (await $.store.get(autoKey('catch'))) === 'boolean') return
-  const fled = Number(await $.store.get('wornFled')) || 0
+  const fled = Number(await $.store.get(WORN_FLED_KEY)) || 0
   if (fled >= WORN_FLED_OFFER) return
-  await $.store.set('wornFled', fled + 1)
+  await $.store.set(WORN_FLED_KEY, fled + 1)
   if (fled + 1 >= WORN_FLED_OFFER) await oakExplains($, AUTO_CATCH)
 }
 
@@ -332,9 +333,9 @@ async function explainNow($, id) {
 }
 // News told once a save, under id, as loreTold keeps what was
 async function tellOnce($, id, news) {
-  const saved = await $.store.get('loreTold')
+  const saved = await $.store.get(LORE_TOLD_KEY)
   const told = Array.isArray(saved) ? saved.filter((t) => typeof t === 'string') : []
   if (told.includes(id)) return
-  await $.store.set('loreTold', [...told, id])
+  await $.store.set(LORE_TOLD_KEY, [...told, id])
   await addNews($, news)
 }

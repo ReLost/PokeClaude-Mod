@@ -22,6 +22,7 @@ import { madeEgg, savedEgg, savedWaiting, shinyDueSpent } from './hatching.js'
 import { LAB_PANE_ID, panesChanged, tabsChanged } from './panes.js'
 import { claimed, restoreSettled } from './saving.js'
 import { smallToast, toast } from './toasts.js'
+import { DEX_KEY, EGGS_WAITING_KEY, EGG_KEY, INCUBATOR_CLAIM_KEY, INCUBATOR_KEY, LAB_TASK_CLAIM_KEY, LAB_TASK_KEY, MON_KEY, RESEARCH_KEY, SPECIMENS_KEY, SPECIMEN_ASK_CLAIM_KEY, SPECIMEN_CLAIM_KEY, SPECIMEN_KEY, WORK_DAYS_KEY } from '../storekeys.js'
 
 // What he hands over for a job done: a berry or a Potion mostly, now and then a Rare Candy
 const OAK_BAG = [['Oran Berry', 30], ['Pecha Berry', 20], ['Potion', 30], ['Super Potion', 10], ['Rare Candy', 10]]
@@ -38,33 +39,33 @@ const assignmentOf = (saved) => (saved && typeof saved.day === 'string' && typeo
 export async function assignmentToday($) {
   if (!isOpen('lab') || !researchOn()) return null
   const day = dayKey(await $.clock.now())
-  const saved = assignmentOf(await $.store.get('labTask'))
+  const saved = assignmentOf(await $.store.get(LAB_TASK_KEY))
   if (saved?.day === day) return saved
-  const picked = pickAssignment(researchFrom(await $.store.get('research')), await researchFacts($), boxKinds(), day)
-  if (picked) await $.store.set('labTask', picked)
+  const picked = pickAssignment(researchFrom(await $.store.get(RESEARCH_KEY)), await researchFacts($), boxKinds(), day)
+  if (picked) await $.store.set(LAB_TASK_KEY, picked)
   return picked
 }
 // A turn's end: the day's assignment picked, and checked as the research stands, so one reached in a
 // save made as a session ended is rewarded too
 export async function assignmentTurn($) {
   if (!(await assignmentToday($))) return
-  await checkAssignment($, researchFrom(await $.store.get('research')), await researchFacts($))
+  await checkAssignment($, researchFrom(await $.store.get(RESEARCH_KEY)), await researchFacts($))
 }
 // The assignment and how it stands, in a line, for the Lab
 export async function assignmentView($) {
   const assignment = await assignmentToday($)
   if (!assignment) return null
-  const now = assignmentNow(assignment, researchFrom(await $.store.get('research')), await researchFacts($))
+  const now = assignmentNow(assignment, researchFrom(await $.store.get(RESEARCH_KEY)), await researchFacts($))
   return { line: assignmentLine(assignment, now), done: Boolean(assignment.done) }
 }
 // As the research is saved: the day's assignment reached is told done and rewarded, by one session
 export async function checkAssignment($, research, facts) {
-  const assignment = assignmentOf(await $.store.get('labTask'))
+  const assignment = assignmentOf(await $.store.get(LAB_TASK_KEY))
   if (!researchOn() || !assignment || assignment.done || assignment.day !== dayKey(S.nowMs) || assignmentNow(assignment, research, facts).left > 0) return
-  if (!(await claimed($, 'labTaskClaim'))) return
-  const now = assignmentOf(await $.store.get('labTask'))
+  if (!(await claimed($, LAB_TASK_CLAIM_KEY))) return
+  const now = assignmentOf(await $.store.get(LAB_TASK_KEY))
   if (now?.done || now?.day !== assignment.day) return
-  await $.store.set('labTask', { ...assignment, done: true })
+  await $.store.set(LAB_TASK_KEY, { ...assignment, done: true })
   smallToast($, '🧪 ' + t("Professor Oak's assignment done: {name}! Splendid work.", { name: nameOf(assignment.key) }))
   await giveOrOwe($, oakGift(), t("for Professor Oak's assignment"))
   panesChanged()
@@ -88,7 +89,7 @@ const daysSince = (from, to) => Math.round((new Date(to).setHours(12) - new Date
 // The specimen as it stands in the save now, the same as read before, so of two sessions acting on
 // it at once one does
 async function unchanged($, saved) {
-  return JSON.stringify(specimenOf(await $.store.get('specimen'))) === JSON.stringify(saved)
+  return JSON.stringify(specimenOf(await $.store.get(SPECIMEN_KEY))) === JSON.stringify(saved)
 }
 // A turn's end: a mon away comes back once its day is up, with his observations and a gift, or at
 // once with neither as it's put on show or picked as a buddy meanwhile; a request not answered by
@@ -103,22 +104,22 @@ export async function specimenTurn($) {
   }
   const now = await $.clock.now()
   const today = dayKey(now)
-  const saved = specimenOf(await $.store.get('specimen'))
+  const saved = specimenOf(await $.store.get(SPECIMEN_KEY))
   S.labAway = saved.until !== null ? saved.name : null
   S.labAsking = saved.name && saved.until === null ? saved.name : null
   if (saved.name && saved.until !== null) {
     const calledBack = saved.name === S.mon || S.buddies.some((b) => b.name === saved.name)
     if (now < saved.until && !calledBack) return
-    if (!(await claimed($, 'specimenClaim')) || !(await unchanged($, saved))) return
-    await $.store.set('specimen', { last: saved.last })
+    if (!(await claimed($, SPECIMEN_CLAIM_KEY)) || !(await unchanged($, saved))) return
+    await $.store.set(SPECIMEN_KEY, { last: saved.last })
     S.labAway = null
     if (calledBack) return smallToast($, '🧪 ' + t('{name} came back early from Professor Oak\'s Lab.', { name: nameOf(saved.name) }))
     for (let k = 0; k < OBSERVED; k++) researchSaw(saved.name, 'oak')
     // Its photo on his corkboard, with what he wrote of it, by the day it was due back, so once
     // though a backup put back sends it again
-    const studied = studiedOf(await $.store.get('specimens'))
+    const studied = studiedOf(await $.store.get(SPECIMENS_KEY))
     const day = dayKey(saved.until)
-    if (!studied.some((one) => one.key === saved.name && one.day === day)) await $.store.set('specimens', [...studied, { key: saved.name, day, note: studyNote(saved.name, day) }].slice(-STUDIED_KEPT))
+    if (!studied.some((one) => one.key === saved.name && one.day === day)) await $.store.set(SPECIMENS_KEY, [...studied, { key: saved.name, day, note: studyNote(saved.name, day) }].slice(-STUDIED_KEPT))
     smallToast($, '🧪 ' + t('{name} is back from Professor Oak\'s Lab, studied from head to tail!', { name: nameOf(saved.name) }))
     await giveOrOwe($, oakGift(), t('from Professor Oak, for lending him {name}', { name: nameOf(saved.name) }))
     return panesChanged()
@@ -126,14 +127,14 @@ export async function specimenTurn($) {
   // An ask not answered within a day lapses
   if (saved.name && (saved.askedAt === null || now - saved.askedAt > SPECIMEN_MS)) {
     S.labAsking = null
-    return $.store.set('specimen', { last: saved.last })
+    return $.store.set(SPECIMEN_KEY, { last: saved.last })
   }
   // Not mid-battle, nor taking a mon a battle's end offers back to the team
   if (saved.name || S.wild || (saved.last && daysSince(saved.last, now) < SPECIMEN_DAYS)) return
-  const name = pickSpecimen(spare(await $.store.get('mon')), researchFrom(await $.store.get('research')), today)
-  if (!name || !(await claimed($, 'specimenAskClaim')) || !(await unchanged($, saved))) return
+  const name = pickSpecimen(spare(await $.store.get(MON_KEY)), researchFrom(await $.store.get(RESEARCH_KEY)), today)
+  if (!name || !(await claimed($, SPECIMEN_ASK_CLAIM_KEY)) || !(await unchanged($, saved))) return
   if (S.specimenAsk) {
-    await $.store.set('specimen', { name, askedAt: now, last: today })
+    await $.store.set(SPECIMEN_KEY, { name, askedAt: now, last: today })
     S.labAsking = name
     toast($, '🧪 ' + t('Professor Oak would like to study {name} for a day.', { name: nameOf(name) }) + ' ' + bySurface(t('Send it from the Lab.'), t('/pokemon specimen send sends it.')))
     return panesChanged()
@@ -143,7 +144,7 @@ export async function specimenTurn($) {
 // The mon sent, and what says so
 async function sendSpecimen($, name, last) {
   const now = await $.clock.now()
-  await $.store.set('specimen', { name, until: now + SPECIMEN_MS, last })
+  await $.store.set(SPECIMEN_KEY, { name, until: now + SPECIMEN_MS, last })
   S.labAway = name
   S.labAsking = null
   panesChanged()
@@ -151,24 +152,24 @@ async function sendSpecimen($, name, last) {
 }
 // A mon evolving while away at the Lab or asked for, kept so under its new name
 export async function renameSpecimen($, from, into) {
-  const saved = await $.store.get('specimen')
+  const saved = await $.store.get(SPECIMEN_KEY)
   if (saved?.name !== from) return
-  await $.store.set('specimen', { ...saved, name: into })
+  await $.store.set(SPECIMEN_KEY, { ...saved, name: into })
   if (S.labAway === from) S.labAway = into
   if (S.labAsking === from) S.labAsking = into
 }
 // The Lab's Send, or /pokemon specimen send, for the mon he asked for, while it's still spare;
 // answers what to say
 export async function sendAsked($) {
-  const saved = specimenOf(await $.store.get('specimen'))
+  const saved = specimenOf(await $.store.get(SPECIMEN_KEY))
   if (!saved.name || saved.until !== null) return { text: t('Professor Oak asks for no mon now.') }
-  if (!spare(await $.store.get('mon')).includes(saved.name)) return { text: t('{name} is busy now. Send it once it is free.', { name: nameOf(saved.name) }) }
+  if (!spare(await $.store.get(MON_KEY)).includes(saved.name)) return { text: t('{name} is busy now. Send it once it is free.', { name: nameOf(saved.name) }) }
   return { text: await sendSpecimen($, saved.name, saved.last) }
 }
 // The specimen for the Lab: the mon asked for, or away and till when
 export async function specimenView($) {
   if (!isOpen('specimen')) return null
-  const saved = specimenOf(await $.store.get('specimen'))
+  const saved = specimenOf(await $.store.get(SPECIMEN_KEY))
   return saved.name ? { name: saved.name, until: saved.until } : null
 }
 
@@ -181,7 +182,7 @@ const incubatorOf = (saved) => ({
 // As last saved by any session; null while a saved Egg still can't be read, which nothing then
 // writes over
 async function savedIncubator($) {
-  const saved = await $.store.get('incubator')
+  const saved = await $.store.get(INCUBATOR_KEY)
   const incubator = incubatorOf(saved)
   return saved?.egg && !incubator.egg && typeof saved.egg.mon === 'string' ? null : incubator
 }
@@ -193,28 +194,28 @@ const shinier = (egg, dex, perks) => (perks.shiny && egg.variant !== 'shiny' ? {
 // carried once no Egg is; empty, it takes the line's first Egg its upgrades let it, or after as many
 // turns as they say one of Oak's own, rare only once they let it
 export async function incubatorTurn($, workMs) {
-  if (!isOpen('incubator') || S.cozy || !(await restoreSettled($)) || !(await claimed($, 'incubatorClaim'))) return
+  if (!isOpen('incubator') || S.cozy || !(await restoreSettled($)) || !(await claimed($, INCUBATOR_CLAIM_KEY))) return
   const saved = await savedIncubator($)
   if (!saved) return
   if (saved.egg) return warm($, saved, workMs)
   // The line's Egg goes in beside one carried; with none carried, the line's next is carried first.
   // It's in the incubator before it leaves the line, as the line is read again, so none is lost.
   const perks = perksNow()
-  const storedDex = await $.store.get('dex')
+  const storedDex = await $.store.get(DEX_KEY)
   const dex = storedDex && typeof storedDex === 'object' ? storedDex : {}
   const first = (await savedEgg($)) ? (await savedWaiting($)).find((egg) => takesIn(egg, perks)) : null
   if (first) {
-    await $.store.set('incubator', { egg: shinier(first, dex, perks), worked: 0, empty: 0 })
+    await $.store.set(INCUBATOR_KEY, { egg: shinier(first, dex, perks), worked: 0, empty: 0 })
     const left = (await savedWaiting($)).filter((egg) => JSON.stringify(egg) !== JSON.stringify(first))
-    await $.store.set('eggsWaiting', left)
+    await $.store.set(EGGS_WAITING_KEY, left)
     S.eggsWaiting = left.length
     smallToast($, '🥚 ' + t("An Egg waiting went into Professor Oak's incubator."))
     return panesChanged()
   }
-  if (saved.empty + 1 < perks.turns) return $.store.set('incubator', { ...saved, empty: saved.empty + 1 })
+  if (saved.empty + 1 < perks.turns) return $.store.set(INCUBATOR_KEY, { ...saved, empty: saved.empty + 1 })
   const found = newEgg(dex, Math.random)
   const egg = await madeEgg($, takesIn(found, perks) ? found : tierEgg(dex, 'uncommon', Math.random))
-  await $.store.set('incubator', { egg: shinier(egg, dex, perks), worked: 0, empty: 0 })
+  await $.store.set(INCUBATOR_KEY, { egg: shinier(egg, dex, perks), worked: 0, empty: 0 })
   await shinyDueSpent($)
   smallToast($, '🥚 ' + t('Professor Oak put an Egg of his own in his incubator for you.'))
   panesChanged()
@@ -225,16 +226,16 @@ async function warm($, saved, workMs) {
   const carried = Boolean(await savedEgg($))
   if (worked < need || carried) {
     if (worked >= need && saved.worked < need) smallToast($, '🥚 ' + t("The Egg in Professor Oak's incubator is ready! It comes to you once you carry none."))
-    await $.store.set('incubator', { ...saved, worked })
+    await $.store.set(INCUBATOR_KEY, { ...saved, worked })
     return tabsChanged([LAB_PANE_ID])
   }
   // Handed over, then read back: cleared from the incubator only if the Egg carried is this one, so
   // another Egg started meanwhile takes nothing from it
   const egg = { ...saved.egg, steps: saved.egg.total, ready: true }
-  await $.store.set('egg', egg)
+  await $.store.set(EGG_KEY, egg)
   if (JSON.stringify(await savedEgg($)) !== JSON.stringify(egg)) return
   S.egg = egg
-  await $.store.set('incubator', { egg: null, worked: 0, empty: 0 })
+  await $.store.set(INCUBATOR_KEY, { egg: null, worked: 0, empty: 0 })
   smallToast($, '🥚 ' + t("The Egg from Professor Oak's incubator is yours, ready to hatch!"))
   panesChanged()
 }
@@ -250,5 +251,5 @@ export async function incubatorView($) {
 // A finished day's tally kept for his study of your week, the last KEPT_DAYS of them
 export async function keepWorkDay($, day) {
   if (typeof day?.day !== 'string') return
-  await $.store.set('workDays', workDaysKept(await $.store.get('workDays'), day.day, day))
+  await $.store.set(WORK_DAYS_KEY, workDaysKept(await $.store.get(WORK_DAYS_KEY), day.day, day))
 }

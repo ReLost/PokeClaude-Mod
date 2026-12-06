@@ -14,6 +14,7 @@ import { crewVariant, partyList } from '../team.js'
 import { CUES, gagOf, TEAM_STAY, teamStayed } from '../teamgags.js'
 import { YAWN_TICKS } from '../fatigue.js'
 import { teleports } from '../teleport.js'
+import { DEBUG_KEY } from '../storekeys.js'
 
 const TEAM_VISIT_ODDS = 90
 
@@ -64,7 +65,7 @@ export function stepTeamVisit() {
 
 // /pokemon teamvisit [mon], debug: a team mon over now, or the one named, if it can come
 export async function teamVisitCommand($, typed) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   const wanted = typed.trim().toLowerCase() || null
   if (wanted && !SPRITES[wanted]) return { text: 'No mon named "' + wanted + '".' }
   if (S.visitor && !S.visitor.team) return { text: 'Someone is over with your mon already. Try again once they have gone.' }

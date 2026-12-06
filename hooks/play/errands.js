@@ -18,13 +18,15 @@ import { bagNow, giveItem, takeItem, withArticle } from './bag.js'
 import { keepCaught } from './battling.js'
 import { logOnce } from './errors.js'
 import { note } from './journaling.js'
-import { panesChanged } from './panes.js'
+import { PANE_ID, panesChanged } from './panes.js'
+import { ask, drop } from './asks.js'
 import { toast } from './toasts.js'
 import { leaveBlock, leaveBox } from './trading.js'
 import { freshen } from './saving.js'
 import { tip } from './tips.js'
 import { bySurface } from '../surface.js'
 import { itemName, t } from '../i18n.js'
+import { BAG_KEY, DEBUG_KEY, ERRANDS_HIDDEN_KEY, ERRANDS_KEY } from '../storekeys.js'
 
 // How long the person stays under the scene after a word, while nothing waits on you, and
 // after their thanks for what they gave
@@ -39,13 +41,12 @@ const said = (key, words, ms = SAID_MS) => {
 
 // The people sent off till tomorrow by their ✕, in every session, under the store's
 // errandsHidden as { [key]: day }
-const HIDDEN_KEY = 'errandsHidden'
 const hiddenOf = (saved) => Object.fromEntries(Object.entries(saved && typeof saved === 'object' ? saved : {}).filter(([key, day]) => Object.hasOwn(ERRANDS, key) && typeof day === 'string'))
 export const isHidden = (key) => S.errandsHidden[key] === dayKey(S.nowMs)
 
 // The people sent off as saved, as a session starts and as another session sends one off
 export async function loadHidden($) {
-  const hidden = hiddenOf(await $.store.get(HIDDEN_KEY))
+  const hidden = hiddenOf(await $.store.get(ERRANDS_HIDDEN_KEY))
   if (JSON.stringify(hidden) === JSON.stringify(S.errandsHidden)) return
   S.errandsHidden = hidden
   panesChanged()
@@ -55,7 +56,7 @@ export async function loadHidden($) {
 // The person under the scene sent off till tomorrow, as their ✕ asks, their words gone with
 // them; a reward they hold waits, the Bag's button bringing it back.
 export async function sendOff($, key) {
-  S.errandCloseAsk = null
+  drop(PANE_ID, 'close')
   if (S.npcSaid?.key === key) S.npcSaid = null
   await setHidden($, key, true)
 }
@@ -68,9 +69,9 @@ export function callBack($, key) {
 // A person hidden till tomorrow or shown again, as saved, the days past let go as it's written
 async function setHidden($, key, hidden) {
   const today = dayKey(S.nowMs)
-  const kept = Object.entries(hiddenOf(await $.store.get(HIDDEN_KEY))).filter(([other, day]) => day === today && other !== key)
+  const kept = Object.entries(hiddenOf(await $.store.get(ERRANDS_HIDDEN_KEY))).filter(([other, day]) => day === today && other !== key)
   S.errandsHidden = { ...Object.fromEntries(kept), ...(hidden ? { [key]: today } : {}) }
-  await $.store.set(HIDDEN_KEY, S.errandsHidden)
+  await $.store.set(ERRANDS_HIDDEN_KEY, S.errandsHidden)
   panesChanged()
   $.ui.invalidate('ui.render')
 }
@@ -89,7 +90,7 @@ export function errandEvent($, event, detail = null) {
 async function moveErrands($, event, detail) {
   if (S.cozy) return
   const meeting = event === 'turn' ? await meetErrand($) : null
-  const saved = errandsOf(await $.store.get('errands'))
+  const saved = errandsOf(await $.store.get(ERRANDS_KEY))
   let errands = event === 'turn' ? errandsAfter(errandsAfter(saved, 'turn'), 'work', detail) : errandsAfter(saved, event, detail)
   // Met by another session meanwhile, the fossils the Lab took here go back
   const meets = meeting && !errands[meeting.key]
@@ -117,7 +118,7 @@ async function moveErrands($, event, detail) {
 export const READY = "It's ready for you!"
 
 async function saveErrands($, errands) {
-  await $.store.set('errands', errands)
+  await $.store.set(ERRANDS_KEY, errands)
   S.errands = errands
   panesChanged()
   $.ui.invalidate('ui.render')
@@ -127,7 +128,7 @@ async function saveErrands($, errands) {
 // its own changes go in, an errand another session ended or gave meanwhile staying so, so no
 // reward comes twice and none is lost; the errands as written
 async function saveChanges($, base, ours) {
-  const latest = errandsOf(await $.store.get('errands'))
+  const latest = errandsOf(await $.store.get(ERRANDS_KEY))
   const merged = { ...latest }
   for (const key of new Set([...Object.keys(base), ...Object.keys(ours)])) {
     if (JSON.stringify(ours[key]) === JSON.stringify(base[key])) continue
@@ -146,8 +147,8 @@ async function meetErrand($) {
   // Today's, and those a gym's gate waited on too long brings to you
   const places = storyPlaces()
   if (places.length === 0) return null
-  const bag = bagOf(await $.store.get('bag'))
-  const errands = errandsOf(await $.store.get('errands'))
+  const bag = bagOf(await $.store.get(BAG_KEY))
+  const errands = errandsOf(await $.store.get(ERRANDS_KEY))
   const key = places.map((place) => errandToMeet(errands, place, isOpen, bag)).find(Boolean)
   if (!key) return null
   if (!ERRANDS[key].again) return { key, record: { met: S.nowMs, done: 0 } }
@@ -238,7 +239,7 @@ export function pickCommand($, typed) {
 
 async function pickNow($, typed) {
   if (S.cozy) return { text: t('Errands wait while Cozy mode is on.') }
-  const errands = errandsOf(await $.store.get('errands'))
+  const errands = errandsOf(await $.store.get(ERRANDS_KEY))
   const [wants, confirm] = typed.toLowerCase().split(/\s+/)
   const trading = runningErrands(errands).find((k) => ERRANDS[k].trade?.wants === wants && isPicking(k, errands[k]))
   if (trading) return tradeNow($, errands, trading, confirm === 'confirm')
@@ -287,7 +288,7 @@ async function claimNow($, errands, key) {
   const record = errands[key]
   // The Lab's record leaves the errands as it gives, so one gone from them as saved now was
   // taken in another session
-  if (ERRANDS[key].again && !(key in errandsOf(await $.store.get('errands')))) return { text: t("That's been taken already.") }
+  if (ERRANDS[key].again && !(key in errandsOf(await $.store.get(ERRANDS_KEY)))) return { text: t("That's been taken already.") }
   const wanted = withGiven(errands, key)
   if ((await saveChanges($, errands, wanted))[key]?.given !== wanted[key]?.given) return { text: t("That's been taken already.") }
   // Told already in the giver's toasts, so a button says it no more
@@ -298,7 +299,6 @@ async function claimNow($, errands, key) {
 // backed up first, and yours leaves the box, in that order, so a failure between never loses
 // both. Never for a mon you can't send now, nor for one of a kind you have already, one that
 // ran away included, as the box is saved by any session.
-const TRADE_ASK_MS = 5 * 60 * 1000
 async function tradeNow($, errands, key, confirmed) {
   const errand = ERRANDS[key]
   const { wants, gives } = errand.trade
@@ -308,18 +308,20 @@ async function tradeNow($, errands, key, confirmed) {
   const blocked = leaveBlock(wants)
   if (blocked) return blocked
   if (!confirmed) {
-    S.npcTradeAsk = { key, until: S.nowMs + TRADE_ASK_MS }
+    ask(PANE_ID, 'trade', await $.clock.now(), key)
     panesChanged()
-    const ask = bySurface('Trading {name} away for {gives} takes it out of your box for good. Its Yes button trades it.', 'Trading {name} away for {gives} takes it out of your box for good. /pokemon pick {wants} confirm trades it.')
-    return { text: t(ask, { name: nameOf(wants), gives: displayName(gives), wants }) }
+    // Its Yes stands only where the person does: one sent off today is out of sight, so the
+    // command it is
+    const words = isHidden(key) ? 'Trading {name} away for {gives} takes it out of your box for good. /pokemon pick {wants} confirm trades it.' : bySurface('Trading {name} away for {gives} takes it out of your box for good. Its Yes button trades it.', 'Trading {name} away for {gives} takes it out of your box for good. /pokemon pick {wants} confirm trades it.')
+    return { text: t(words, { name: nameOf(wants), gives: displayName(gives), wants }) }
   }
-  S.npcTradeAsk = null
+  drop(PANE_ID, 'trade')
   await backUp($).catch((err) => logOnce($, err))
   const label = nameOf(wants)
   const level = levelOf(wants)
   said(key, t(errand.thanks, errand.vars), THANKS_MS)
   await giveMon($, { ...errand, level }, gives, t('Traded for {a} at {at}', { a: withArticle(displayName(wants)), mon: displayName(wants), at: errand.at }))
-  await saveErrands($, { ...errandsOf(await $.store.get('errands')), [key]: { ...errands[key], given: S.nowMs } })
+  await saveErrands($, { ...errandsOf(await $.store.get(ERRANDS_KEY)), [key]: { ...errands[key], given: S.nowMs } })
   await leaveBox($, wants, t('Traded {name} to the Trader at {at} for {gives}', { name: label, at: errand.at, gives: displayName(gives) }))
   return { text: t('You traded {name} for {gives}.', { name: label, gives: displayName(gives) }), told: true }
 }
@@ -331,13 +333,13 @@ const errandNamed = (typed) => Object.keys(ERRANDS).find((key) => key.toLowerCas
 // minute short of its goal, so the next one of its kind finishes it; the Lab takes the
 // fossils in the bag as it does on its day
 export async function errandCommand($, typed) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   if (S.cozy) return { text: 'Errands wait while Cozy mode is on.' }
   if (typed.startsWith('off')) return errandOff($, typed.slice('off'.length).trim())
   const key = errandNamed(typed)
   if (!key) return { text: 'Errands: ' + Object.keys(ERRANDS).join(', ') + '.' }
   const errand = ERRANDS[key]
-  if (errand.again && errandsOf(await $.store.get('errands'))[key]) return { text: 'The Lab is at work already. /pokemon errand off lab sets it aside, its fossils back in the bag.' }
+  if (errand.again && errandsOf(await $.store.get(ERRANDS_KEY))[key]) return { text: 'The Lab is at work already. /pokemon errand off lab sets it aside, its fossils back in the bag.' }
   const bag = await bagNow($)
   const took = errand.again ? fossilsIn(bag) : null
   if (took?.length === 0) return { text: 'The Lab needs a fossil in the bag.' }
@@ -345,7 +347,7 @@ export async function errandCommand($, typed) {
   const step = errand.on === 'work' ? 60 * 1000 : 1
   const done = Math.max(0, errand.goal - step)
   said(key, t(errand.meet, errand.vars))
-  await saveErrands($, { ...errandsOf(await $.store.get('errands')), [key]: { met: S.nowMs, done, ...(took ? { took } : {}) } })
+  await saveErrands($, { ...errandsOf(await $.store.get(ERRANDS_KEY)), [key]: { met: S.nowMs, done, ...(took ? { took } : {}) } })
   return { text: 'Met ' + whoAt(errand) + '. ' + (errand.goal > 0 ? taskLine(key, done) + '.' : '') }
 }
 
@@ -353,7 +355,7 @@ export async function errandCommand($, typed) {
 // back in the bag; what it gave already stays
 async function errandOff($, typed) {
   const key = errandNamed(typed)
-  const errands = errandsOf(await $.store.get('errands'))
+  const errands = errandsOf(await $.store.get(ERRANDS_KEY))
   if (!ERRANDS[key] || !errands[key]) return { text: 'Errands met: ' + (runningErrands(errands).join(', ') || 'none') + '. /pokemon errand off <name> sets one aside.' }
   const { [key]: record, ...rest } = errands
   for (const fossil of record.took ?? []) await giveItem($, fossil, 'back from the Cinnabar Lab', true)

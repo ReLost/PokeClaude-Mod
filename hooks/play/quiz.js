@@ -23,6 +23,7 @@ import { oakInTurn, oakTells } from './guide.js'
 import { claimed, claimedAsRead } from './saving.js'
 import { turnsToward } from './turnsteps.js'
 import { t, typeName } from '../i18n.js'
+import { DEBUG_KEY, DEX_KEY, OAK_NEWS_KEY, OAK_QUIZ_CLAIM_KEY, OAK_QUIZ_KEY, QUIZ_SHELF_KEY } from '../storekeys.js'
 
 export const QUIZ = 'quiz:'
 export const QUIZ_ANSWER = 'quiz-answer:'
@@ -83,7 +84,7 @@ export const quizShelfOf = (saved) =>
 // /pokemon quiz asked as a try-out stays off it
 async function shelve($, quiz, right) {
   if (quiz.tried || typeof quiz.week !== 'string' || !Object.hasOwn(SPRITES, quiz.mon)) return
-  await shelveWeek($, 'quizShelf', { week: quiz.week, mon: quiz.mon, right }, quizShelfOf)
+  await shelveWeek($, QUIZ_SHELF_KEY, { week: quiz.week, mon: quiz.mon, right }, quizShelfOf)
 }
 // A week's entry put on the shelf kept under key, as shelfOf reads it, once; a right guess made
 // meanwhile still marks it; the type quiz's too
@@ -97,9 +98,9 @@ export async function shelveWeek($, key, entry, shelfOf) {
 export async function weeklyQuiz($) {
   if (S.choosing || S.cozy || !isOpen('collection')) return
   const today = dayKey(S.nowMs)
-  const saved = await $.store.get('oakQuiz')
+  const saved = await $.store.get(OAK_QUIZ_KEY)
   // A guess not made by the next day, or by the week's end, is shown
-  if (saved?.asked && overdue(saved, today) && !saved.answered && !saved.revealed && (await claimedAsRead($, 'oakQuizClaim', 'oakQuiz', saved))) await revealMissed($, saved)
+  if (saved?.asked && overdue(saved, today) && !saved.answered && !saved.revealed && (await claimedAsRead($, OAK_QUIZ_CLAIM_KEY, OAK_QUIZ_KEY, saved))) await revealMissed($, saved)
   // A quiz answered or shown before the shelf kept them goes on it
   if (saved?.asked && (saved.answered || saved.revealed)) await shelve($, saved, saved.answered === 'right')
   const week = weekOf(today)
@@ -107,17 +108,17 @@ export async function weeklyQuiz($) {
   // Last week's, asked late and not a day old yet, waits to be told before this week's count
   // begins over it, as the count is kept in its place
   if (quiz.asked || unrevealedBefore(saved, week)) return
-  const { turns, due, record } = await turnsToward($, 'oakQuiz', quiz, 'week', week, quizTurn(week))
-  if (!due || !(await claimed($, 'oakQuizClaim')) || (await askedIn($, 'oakQuiz', week))) return
-  const dex = await $.store.get('dex')
+  const { turns, due, record } = await turnsToward($, OAK_QUIZ_KEY, quiz, 'week', week, quizTurn(week))
+  if (!due || !(await claimed($, OAK_QUIZ_CLAIM_KEY)) || (await askedIn($, OAK_QUIZ_KEY, week))) return
+  const dex = await $.store.get(DEX_KEY)
   const { mon, choices } = quizOf(week, dex && typeof dex === 'object' ? dex : {})
-  await $.store.set('oakQuiz', { ...record, turns, mon, choices, asked: today, askedAt: S.nowMs })
+  await $.store.set(OAK_QUIZ_KEY, { ...record, turns, mon, choices, asked: today, askedAt: S.nowMs })
   await oakTells($, QUIZ + mon + ':' + choices.join(','))
 }
 
 // A quiz not answered, told: on the shelf, its news dropped, and who it was in his row
 async function revealMissed($, saved) {
-  await $.store.set('oakQuiz', { ...saved, revealed: true })
+  await $.store.set(OAK_QUIZ_KEY, { ...saved, revealed: true })
   await shelve($, saved, false)
   await dropNews($, QUIZ)
   await oakTells($, QUIZ_ANSWER + saved.mon + ':missed')
@@ -125,14 +126,14 @@ async function revealMissed($, saved) {
 
 // /pokemon quiz, debug: Oak asks now, a mon picked afresh, as this week's quiz, answered as one
 export async function quizCommand($) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   if (S.cozy) return { text: "Professor Oak's quiz is set aside in Cozy mode." }
   const today = dayKey(S.nowMs)
   const week = weekOf(today)
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   const { mon, choices } = quizOf(week + '#' + S.tick, dex && typeof dex === 'object' ? dex : {})
   await dropNews($, QUIZ)
-  await $.store.set('oakQuiz', { week, turns: quizTurn(week), mon, choices, asked: today, tried: true })
+  await $.store.set(OAK_QUIZ_KEY, { week, turns: quizTurn(week), mon, choices, asked: today, tried: true })
   await oakTells($, QUIZ + mon + ':' + choices.join(','))
   return { text: "Professor Oak asks Who's that Pokémon? now, in his row." }
 }
@@ -141,10 +142,10 @@ export async function quizCommand($) {
 // shows again
 export async function dropNews($, prefix) {
   await oakInTurn(async () => {
-    const waiting = await $.store.get('oakNews')
+    const waiting = await $.store.get(OAK_NEWS_KEY)
     if (!Array.isArray(waiting)) return
     S.oakNews = waiting.filter((news) => typeof news !== 'string' || !news.startsWith(prefix))
-    await $.store.set('oakNews', S.oakNews)
+    await $.store.set(OAK_NEWS_KEY, S.oakNews)
   })
 }
 
@@ -158,14 +159,14 @@ export function answerQuiz($, pick) {
 }
 async function answerNow($, pick) {
   if (S.cozy) return cozyAside("Professor Oak's quiz", 'is')
-  const saved = await $.store.get('oakQuiz')
+  const saved = await $.store.get(OAK_QUIZ_KEY)
   if (!saved?.asked || saved.answered || saved.revealed) return { text: t("Professor Oak has no Who's that Pokémon? waiting for you now.") }
   const guess = String(pick).toLowerCase()
   const named = saved.choices.find((key) => key === guess || displayName(key).toLowerCase() === guess)
   if (!named) return { text: t('Pick one of the names Professor Oak gave: {names}.', { names: saved.choices.map(displayName).join(', ') }) }
-  if (!(await claimedAsRead($, 'oakQuizClaim', 'oakQuiz', saved))) return { text: t("Professor Oak has no Who's that Pokémon? waiting for you now.") }
+  if (!(await claimedAsRead($, OAK_QUIZ_CLAIM_KEY, OAK_QUIZ_KEY, saved))) return { text: t("Professor Oak has no Who's that Pokémon? waiting for you now.") }
   const right = named === saved.mon
-  await $.store.set('oakQuiz', { ...saved, answered: right ? 'right' : 'wrong' })
+  await $.store.set(OAK_QUIZ_KEY, { ...saved, answered: right ? 'right' : 'wrong' })
   await shelve($, saved, right)
   await dropNews($, QUIZ)
   await oakTells($, QUIZ_ANSWER + saved.mon + ':' + (right ? 'right' : 'wrong'))

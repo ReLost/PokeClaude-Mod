@@ -5,6 +5,7 @@
 // TOP_MOST of those placed there at most, the rest going to the corner.
 
 import { S } from './state.js'
+import { BUTTON_ORDER_KEY, BUTTON_PLACES_KEY } from './storekeys.js'
 
 export const TOP_MOST = 10
 // Every button by its key, where it starts, in the order the top row and the corner start with
@@ -35,7 +36,7 @@ export const buttonOrder = () => S.buttonOrder ?? buttonOrderOf(null)
 
 // The places and the order as the store holds them now
 export async function readButtons($) {
-  const [places, order] = await Promise.all([$.store.get('buttonPlaces'), $.store.get('buttonOrder')])
+  const [places, order] = await Promise.all([$.store.get(BUTTON_PLACES_KEY), $.store.get(BUTTON_ORDER_KEY)])
   return { places: buttonPlacesOf(places), order: buttonOrderOf(order) }
 }
 // One change to the places and the order, made over what the store holds now, one after another so
@@ -46,8 +47,8 @@ function saveButtons($, change) {
     const { places, order } = change(await readButtons($))
     S.buttonPlaces = places
     S.buttonOrder = order
-    await $.store.set('buttonPlaces', places)
-    await $.store.set('buttonOrder', order)
+    await $.store.set(BUTTON_PLACES_KEY, places)
+    await $.store.set(BUTTON_ORDER_KEY, order)
   })
   return saving
 }

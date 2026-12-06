@@ -53,11 +53,11 @@ test("a Trader's trade asked of has Cancel beside its Yes", () => {
   S.route = { index: ROUTES.findIndex((p) => p.name === 'Route 2'), day: dayKey(NOON) }
   S.errands = { tradeMime: { met: 1, done: 0 } }
   S.stats = { pikachu: mon(20), abra: mon(23) }
-  S.npcTradeAsk = { key: 'tradeMime', until: NOON + 60000 }
+  S.asks = { pokemon: { kind: 'trade', of: 'tradeMime', at: NOON } }
   const row = JSON.stringify(drawErrandRow(elements))
   expect(row).toContain('errand-pick-abra confirm')
   expect(row).toContain('errand-trade-no')
-  S.npcTradeAsk = null
+  S.asks = {}
   expect(JSON.stringify(drawErrandRow(elements))).not.toContain('errand-trade-no')
 })
 

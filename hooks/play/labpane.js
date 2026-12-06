@@ -36,6 +36,7 @@ import { quizShelfOf } from './quiz.js'
 import { typeShelfOf } from './typequiz.js'
 import { isOpen } from '../trainerlevel.js'
 import { t, typeName } from '../i18n.js'
+import { BAG_KEY, DEX_KEY, DEX_RATED_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, QUIZ_SHELF_KEY, RESEARCH_KEY, SPECIMENS_KEY, TYPE_QUIZ_SHELF_KEY } from '../storekeys.js'
 
 // The room moves on a frame every LAB_FRAME_TICKS while the tab is open, its people a step, its
 // looks, as Oak's blink and the steam, a frame
@@ -107,28 +108,28 @@ function labScene(data) {
 export async function labData($) {
   const now = await $.clock.now()
   const day = dayKey(now)
-  const research = researchOn() ? researchFrom(await $.store.get('research')) : null
-  const quiz = await $.store.get('oakQuiz')
-  const saved = await $.store.get('dex')
+  const research = researchOn() ? researchFrom(await $.store.get(RESEARCH_KEY)) : null
+  const quiz = await $.store.get(OAK_QUIZ_KEY)
+  const saved = await $.store.get(DEX_KEY)
   const dex = saved && typeof saved === 'object' ? saved : {}
   const names = boxNames()
   return {
     now,
     assignment: await assignmentView($),
-    advice: catchAdvice({ dex, place: visitNow(), names, bag: bagOf(await $.store.get('bag')), now }),
+    advice: catchAdvice({ dex, place: visitNow(), names, bag: bagOf(await $.store.get(BAG_KEY)), now }),
     trophies: labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }),
     growth: labGrowth(S.researchedCount, dex, day),
-    studied: studiedOf(await $.store.get('specimens')).toReversed(),
+    studied: studiedOf(await $.store.get(SPECIMENS_KEY)).toReversed(),
     specimen: await specimenView($),
     incubator: await incubatorView($),
     tip: tipOfDay(day, isOpen),
-    rated: Number(await $.store.get('dexRated')) || 0,
+    rated: Number(await $.store.get(DEX_RATED_KEY)) || 0,
     caught: S.caughtCount,
     research: research ? researchGoals(research, await researchFacts($)) : [],
-    shelf: quizShelfOf(await $.store.get('quizShelf')).toReversed(),
-    typeShelf: typeShelfOf(await $.store.get('typeQuizShelf')).toReversed(),
+    shelf: quizShelfOf(await $.store.get(QUIZ_SHELF_KEY)).toReversed(),
+    typeShelf: typeShelfOf(await $.store.get(TYPE_QUIZ_SHELF_KEY)).toReversed(),
     waiting: quiz?.asked && !quiz.tried && !quiz.answered && !quiz.revealed && Object.hasOwn(SPRITES, quiz.mon) ? quiz.mon : null,
-    notes: oakNotesOf(await $.store.get('oakNotes')),
+    notes: oakNotesOf(await $.store.get(OAK_NOTES_KEY)),
   }
 }
 // The same kept between the picture's frames, read again only once the tab is drawn for another

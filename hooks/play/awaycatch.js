@@ -14,13 +14,13 @@ import { oakNewsOf, oakTellsAnew } from './guide.js'
 import { logOnce } from './errors.js'
 import { PANE_ID } from './panes.js'
 import { t } from '../i18n.js'
+import { AWAY_CATCHES_KEY, OAK_NEWS_KEY, YOU_SEEN_AT_KEY } from '../storekeys.js'
 
 const AWAY_MS = 10 * 60 * 1000
 // Checked every few seconds while this session kept a catch, so its word comes as you're back,
 // and once a minute for those another session kept
 const SOON_TICKS = 5000 / TICK_MS
 const CHECK_TICKS = 60000 / TICK_MS
-const AWAY_CATCHES = 'awayCatches'
 export const AWAY_CAUGHT_NEWS = 'awaycaught:'
 // A shiny's mark after its name, as kept and in Oak's word
 const SHINY = '*'
@@ -31,7 +31,6 @@ const YOUR_PROMPTS = ['composer', 'sdk', 'bridge']
 const APP_EVENT = /^\s*<[a-z][\w-]*[\s>]/
 export const yourPrompt = (e) => YOUR_PROMPTS.includes(e.origin?.kind) && !(e.origin.kind === 'sdk' && APP_EVENT.test(e.text ?? ''))
 // When you were last seen in any session, written at most every SHARE_MS
-const SEEN_KEY = 'youSeenAt'
 const SHARE_MS = 60 * 1000
 let sharedAt = -Infinity
 
@@ -40,12 +39,12 @@ export function sawYou($) {
   S.youSeenTick = S.tick
   if (S.nowMs - sharedAt < SHARE_MS) return
   sharedAt = S.nowMs
-  $.store.set(SEEN_KEY, S.nowMs).catch((err) => logOnce($, err))
+  $.store.set(YOU_SEEN_AT_KEY, S.nowMs).catch((err) => logOnce($, err))
 }
 
 // Away: unseen for AWAY_MS here and in every other session, or the mon's pane behind another tab
 async function outOfSight($) {
-  const seen = await $.store.get(SEEN_KEY)
+  const seen = await $.store.get(YOU_SEEN_AT_KEY)
   const seenElsewhere = typeof seen === 'number' && S.nowMs - seen < AWAY_MS
   if ((S.tick - S.youSeenTick) * TICK_MS >= AWAY_MS && !seenElsewhere) return true
   const pane = (await $.ui.panes().catch(() => [])).find((p) => p.id === PANE_ID)
@@ -72,7 +71,7 @@ export function keepAwayCatch($, mon, shiny = false) {
   return inTurn(async () => {
     if (S.cozy || !(await outOfSight($))) return
     keptHere = true
-    await $.store.set(AWAY_CATCHES, [...catchesOf(await $.store.get(AWAY_CATCHES)), mon + (shiny ? SHINY : '')])
+    await $.store.set(AWAY_CATCHES_KEY, [...catchesOf(await $.store.get(AWAY_CATCHES_KEY)), mon + (shiny ? SHINY : '')])
   })
 }
 
@@ -82,23 +81,23 @@ export function stepAwayCatches($) {
   if (S.tick % (keptHere ? SOON_TICKS : CHECK_TICKS) !== 0 || S.cozy || S.choosing || checking) return Promise.resolve()
   checking = true
   return inTurn(async () => {
-    const kept = catchesOf(await $.store.get(AWAY_CATCHES))
+    const kept = catchesOf(await $.store.get(AWAY_CATCHES_KEY))
     if (kept.length === 0) {
       keptHere = false
       return
     }
     if (await outOfSight($)) return
     // His notes keep the catches new to this word alone, those waiting noted when first told
-    const waiting = oakNewsOf(await $.store.get('oakNews')).filter((news) => typeof news === 'string' && news.startsWith(AWAY_CAUGHT_NEWS))
+    const waiting = oakNewsOf(await $.store.get(OAK_NEWS_KEY)).filter((news) => typeof news === 'string' && news.startsWith(AWAY_CAUGHT_NEWS))
     const news = AWAY_CAUGHT_NEWS + [...waiting.flatMap(caughtIn), ...kept].join(',')
     await oakTellsAnew($, news, (told) => told.startsWith(AWAY_CAUGHT_NEWS), AWAY_CAUGHT_NEWS + kept.join(','))
-    const left = catchesOf(await $.store.get(AWAY_CATCHES))
+    const left = catchesOf(await $.store.get(AWAY_CATCHES_KEY))
     for (const mon of kept) {
       const at = left.indexOf(mon)
       if (at >= 0) left.splice(at, 1)
     }
-    if (left.length > 0) await $.store.set(AWAY_CATCHES, left)
-    else await $.store.delete(AWAY_CATCHES)
+    if (left.length > 0) await $.store.set(AWAY_CATCHES_KEY, left)
+    else await $.store.delete(AWAY_CATCHES_KEY)
     keptHere = left.length > 0
   }).finally(() => {
     checking = false

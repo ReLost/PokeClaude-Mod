@@ -13,6 +13,7 @@ import { logOnce } from './errors.js'
 import { panesChanged } from './panes.js'
 import { claimed } from './saving.js'
 import { t } from '../i18n.js'
+import { DEBUG_KEY, GRANDPARENTS_CLAIM_KEY, GRANDPARENTS_KEY } from '../storekeys.js'
 
 const COUPLE = { title: 'Grandparents', leader: 'Ruth & Walter', portraits: ['grandma', 'grandpa'], type: null, key: 'grandparents', team: [] }
 const GIFT = 'machoke'
@@ -42,18 +43,18 @@ async function giveSweetheart($, marks) {
   giving = true
   try {
     const year = new Date(S.nowMs).getFullYear()
-    const visited = visitedOf(await $.store.get('grandparents'))
+    const visited = visitedOf(await $.store.get(GRANDPARENTS_KEY))
     if (marks && visited.year === year && visited.given) return
-    if (!(await claimed($, 'grandparentsClaim'))) return
+    if (!(await claimed($, GRANDPARENTS_CLAIM_KEY))) return
     // Another session may have handed it over meanwhile
-    const since = visitedOf(await $.store.get('grandparents'))
+    const since = visitedOf(await $.store.get(GRANDPARENTS_KEY))
     if (marks && since.year === year && since.given) return
     const at = placeNow()?.name ?? ROUTES[0].name
     const giver = { who: 'Ruth and Walter', at, level: GIFT_LEVEL, thanks: 'Take good care of our sweetheart!' }
     // Given, then marked, so one going wrong is given again later rather than never; given twice,
     // the second is one the box knows already
     await giveMon($, giver, GIFT, t("A gift from Ruth and Walter on Grandparents' Day"))
-    if (marks) await $.store.set('grandparents', { year, given: true })
+    if (marks) await $.store.set(GRANDPARENTS_KEY, { year, given: true })
   } finally {
     giving = false
   }
@@ -76,20 +77,20 @@ const visitedOf = (saved) => (typeof saved === 'number' ? { year: saved, given: 
 export async function grandparentsVisit($) {
   if (S.cozy || S.choosing || focusOn()) return
   const year = new Date(S.nowMs).getFullYear()
-  const visited = visitedOf(await $.store.get('grandparents'))
+  const visited = visitedOf(await $.store.get(GRANDPARENTS_KEY))
   // A session closed during the scene leaves the gift owed: it goes in at this turn, no scene,
   // once their scene is over, which hands it over itself, their day over by then or not
   if (visited.year === year) return visited.given || visitBusy() || S.nowMs < visited.until ? undefined : giveSweetheart($, true)
   if (!grandparentsDay(S.nowMs)) return
-  if (S.wild || visitBusy() || !(await claimed($, 'grandparentsClaim'))) return
+  if (S.wild || visitBusy() || !(await claimed($, GRANDPARENTS_CLAIM_KEY))) return
   // Saved with when the scene ends, so a session it isn't playing in waits for it
-  await $.store.set('grandparents', { year, given: false, until: S.nowMs + GRANDPARENTS_BEATS.length * BEAT_MS })
+  await $.store.set(GRANDPARENTS_KEY, { year, given: false, until: S.nowMs + GRANDPARENTS_BEATS.length * BEAT_MS })
   playGrandparents($)
 }
 
 // /pokemon grandparents, debug: their visit now, Machoke given as on the day
 export async function grandparentsCommand($) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   if (S.cozy) return { text: "Grandparents' Day is set aside in Cozy mode." }
   playGrandparents($, false)
   return { text: "Ruth and Walter drop by, as on Grandparents' Day." }

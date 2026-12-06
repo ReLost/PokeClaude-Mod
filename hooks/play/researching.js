@@ -22,6 +22,7 @@ import { giveBundle, giveOrOwe } from './bag.js'
 import { STONES } from '../items.js'
 import { logOnce } from './errors.js'
 import { checkAssignment } from './labwork.js'
+import { RESEARCH_CLAIM_KEY, RESEARCH_KEY } from '../storekeys.js'
 
 export const RESEARCH_TICKS = 60000 / TICK_MS
 
@@ -42,7 +43,7 @@ async function settleNow($, ending) {
   const mark = await restoreMark($)
   const facts = await researchFacts($)
   for (let tries = 0; tries < SETTLE_TRIES; tries++) {
-    const stored = await $.store.get('research')
+    const stored = await $.store.get(RESEARCH_KEY)
     // One of the wrong kind, or holding no kind's research, read as none yet
     const saved = researchFrom(stored)
     const raw = Object.keys(saved).length > 0 ? stored : null
@@ -58,8 +59,8 @@ async function settleNow($, ending) {
     // A restore landed since: nothing written over it
     if (mark === null || mark !== (await restoreMark($))) return
     // Of two sessions saving at once, one: the other reads again what that one saved
-    const unchanged = async () => JSON.stringify(await $.store.get('research')) === JSON.stringify(stored)
-    if (!(await unchanged()) || !(await claimed($, 'researchClaim')) || !(await unchanged())) continue
+    const unchanged = async () => JSON.stringify(await $.store.get(RESEARCH_KEY)) === JSON.stringify(stored)
+    if (!(await unchanged()) || !(await claimed($, RESEARCH_CLAIM_KEY)) || !(await unchanged())) continue
     await saveResearch($, { raw, saved, next, fresh, ending })
     if (!ending) await checkAssignment($, next, facts)
     return
@@ -68,7 +69,7 @@ async function settleNow($, ending) {
   S.researchDue.unshift(...due)
 }
 async function saveResearch($, { raw, saved, next, fresh, ending }) {
-  await $.store.set('research', next)
+  await $.store.set(RESEARCH_KEY, next)
   showResearch(next)
   if (raw && researchOn() && !ending) await tellResearch($, fresh, [toldCount(saved), toldCount(next)])
 }
@@ -155,7 +156,7 @@ export async function researchCommand($, wanted) {
   oakExplains($, 'research').catch((err) => logOnce($, err))
   await settleResearch($)
   const facts = await researchFacts($)
-  const research = researchFrom(await $.store.get('research'))
+  const research = researchFrom(await $.store.get(RESEARCH_KEY))
   if (!wanted) return { text: researchSummary(research, facts).join('\n') }
   if (!MONS.includes(wanted)) return { text: t('Unknown mon "{mon}". See /pokemon list for every mon.', { mon: wanted }) }
   const key = dexKey(wanted)

@@ -48,6 +48,7 @@ import { hasKey } from '../keyitems.js'
 import { spiritPick, startTrainer, storyEncounter } from './story.js'
 import { storyOn } from '../story.js'
 import { t } from '../i18n.js'
+import { ABRA_DAY_KEY, ASK_BIRTHDAY_KEY, BIRDS_DUE_KEY, BIRTHDAY_KEY, DEBUG_KEY, DEX_KEY, EVENT_SEEN_KEY, EVENT_SEEN_YEARS_KEY, FULL_MOON_KEY, LEGEND_LUCK_KEY, LEGEND_REST_KEY, MEW_AT_KEY, PORYGON_DAY_KEY, ROAD_BLOCK_KEY, STATS_KEY, TOOLS_SEEN_KEY, TURNS_TOTAL_KEY, WILD_AT_KEY } from '../storekeys.js'
 
 const SPAWN_CHECK_TICKS = (30 * 1000) / TICK_MS
 const FIRST_WILD_MS = 5 * 60 * 1000
@@ -79,10 +80,10 @@ export async function usualPace($) {
   // The mons a moment brings, held back before the first catch, wait as long, rather than one
   // walking in over the catch's Lv. 2
   S.specialsFrom = at
-  const gate = await $.store.get('wildAt')
+  const gate = await $.store.get(WILD_AT_KEY)
   const me = await markId($)
   if (typeof gate?.at === 'number' && (gate.by !== me || gate.at >= at)) return
-  await $.store.set('wildAt', { at, by: me })
+  await $.store.set(WILD_AT_KEY, { at, by: me })
 }
 
 // Every session shares one gate in the store, wildAt = { at, by }, so encounters come
@@ -110,7 +111,7 @@ export async function maybeSpawn($) {
   }
   const now = await $.clock.now()
   if (pick && !(now - pick.claimedAt < CLAIM_KEEP_MS)) return
-  const gate = await $.store.get('wildAt')
+  const gate = await $.store.get(WILD_AT_KEY)
   const me = await markId($)
   if (pick?.trainer) {
     // Your rival or Team Rocket come once no other session's claim landed over this one's
@@ -120,7 +121,7 @@ export async function maybeSpawn($) {
   if (pick) {
     // A legend claimed here gives way to one another session brought since, the rest as saved;
     // one of your own that ran away is back whatever the legends do
-    if (!pick.runaway && ALL_LEGENDARY.includes(pick.key) && restOf(await $.store.get('legendRest')) > 0) return
+    if (!pick.runaway && ALL_LEGENDARY.includes(pick.key) && restOf(await $.store.get(LEGEND_REST_KEY)) > 0) return
     // One of a place, its legend, its Snorlax, its Lapras, or its ghost, comes only while you
     // are still there, out of Cozy mode; a ghost the Scope now shows comes as itself
     if ((pick.place || pick.ghost) && pick.at !== spotOf(pick)) return
@@ -133,18 +134,18 @@ export async function maybeSpawn($) {
   const special = beforeFirstCatch() || now < S.specialsFrom ? null : await specialFor($, now)
   const specialVisit = special ? visitOf(special) : null
   if (specialVisit) return spawnSpecial($, await researchShiny($, special, Math.random), specialVisit)
-  if (typeof gate?.at !== 'number') return $.store.set('wildAt', { at: now + (beforeFirstCatch() ? FIRST_CATCH_MS : FIRST_WILD_MS), by: me })
+  if (typeof gate?.at !== 'number') return $.store.set(WILD_AT_KEY, { at: now + (beforeFirstCatch() ? FIRST_CATCH_MS : FIRST_WILD_MS), by: me })
   if (now < gate.at) return
   // Your rival or Team Rocket, when the story has them due, come instead of a wild mon,
   // claimed as one is
   const trainer = await storyEncounter($, now)
   if (trainer) {
-    await $.store.set('wildAt', { at: now + nextWait(), by: me })
+    await $.store.set(WILD_AT_KEY, { at: now + nextWait(), by: me })
     S.claimedPick = { trainer, claimedAt: now }
     return
   }
   const event = activeEvent(now)
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   const seenDex = dex && typeof dex === 'object' ? dex : {}
   // The story's ghost at its place comes before any wild mon
   const plain = beforeFirstCatch()
@@ -156,7 +157,7 @@ export async function maybeSpawn($) {
     awake: !S.cozy && legendsFree(),
     random: Math.random,
   })
-  const luck = luckOf(await $.store.get('legendLuck'))
+  const luck = luckOf(await $.store.get(LEGEND_LUCK_KEY))
   // The mon of the day comes once the Pokédex is open to show it
   const daily = isOpen('collection') ? dailyPick(seenDex, now, Math.random) : null
   // The random pool rolls its own shininess; a mon picked any other way takes the roll here
@@ -200,7 +201,7 @@ export async function maybeSpawn($) {
   if (brought) next.story = storyNow(brought.mon, now)
   if (next.place) next.story = storyNow(next.mon, now, { place: next.place })
   next.at = spotOf(next)
-  await $.store.set('wildAt', { at: now + nextWait(), by: me })
+  await $.store.set(WILD_AT_KEY, { at: now + nextWait(), by: me })
   next.claimedAt = now
   S.claimedPick = next
 }
@@ -222,10 +223,10 @@ const TOOLS_SEEN_MAX = 300
 export async function noteTool($, name, e) {
   const tool = name === 'Skill' ? 'skill:' + e.skill : name.startsWith('mcp__') ? name : null
   if (!tool) return
-  const seen = await $.store.get('toolsSeen')
+  const seen = await $.store.get(TOOLS_SEEN_KEY)
   const known = Array.isArray(seen) ? seen : []
   if (known.includes(tool)) return
-  await $.store.set('toolsSeen', [...known, tool].slice(-TOOLS_SEEN_MAX))
+  await $.store.set(TOOLS_SEEN_KEY, [...known, tool].slice(-TOOLS_SEEN_MAX))
   S.newToolDue = true
   S.newToolName = tool
 }
@@ -234,16 +235,16 @@ export async function noteTool($, name, e) {
 async function specialFor($, now) {
   // The legends' rest as saved, so one another session brought keeps them all away here too, the
   // same day, the wild pick after this one reading it as well
-  S.legendRest = restOf(await $.store.get('legendRest'))
-  const dex = await $.store.get('dex')
+  S.legendRest = restOf(await $.store.get(LEGEND_REST_KEY))
+  const dex = await $.store.get(DEX_KEY)
   const when = {
     sleepy: S.tiredness >= DOZE_STAGE,
-    turns: Number(await $.store.get('turnsTotal')) || 0,
-    mewAt: Number(await $.store.get('mewAt')) || MEW_TURNS,
+    turns: Number(await $.store.get(TURNS_TOTAL_KEY)) || 0,
+    mewAt: Number(await $.store.get(MEW_AT_KEY)) || MEW_TURNS,
     dex: dex && typeof dex === 'object' ? dex : {},
     snorlaxCame: S.snorlaxCame,
-    newTool: S.newToolDue && (await $.store.get('porygonDay')) !== dayKey(S.nowMs),
-    longThought: S.longThoughtDue && (await $.store.get('abraDay')) !== dayKey(S.nowMs),
+    newTool: S.newToolDue && (await $.store.get(PORYGON_DAY_KEY)) !== dayKey(S.nowMs),
+    longThought: S.longThoughtDue && (await $.store.get(ABRA_DAY_KEY)) !== dayKey(S.nowMs),
     clean: S.tick - S.cleanSince >= CLEAN_MS / TICK_MS,
     dratiniCame: S.dratiniCame,
     oldFile: S.oldFileDue,
@@ -251,7 +252,7 @@ async function specialFor($, now) {
     // Cozy mode sets them aside, as it does the rest of the legends, Mew aside
     awake: !S.cozy && legendsFree(),
     resting: S.legendRest > 0,
-    due: !S.cozy && S.birdsDue.length > 0 ? birdsOf(await $.store.get('birdsDue')) : [],
+    due: !S.cozy && S.birdsDue.length > 0 ? birdsOf(await $.store.get(BIRDS_DUE_KEY)) : [],
     firstRound: firstRound(),
     random: Math.random,
   }
@@ -305,7 +306,7 @@ async function dugIntoOldFile($, now) {
 // A special mon walks in. Snorlax comes once a session, and Mew, missed, comes again
 // MEW_TURNS turns on.
 async function spawnSpecial($, pick, visit) {
-  const turns = Number(await $.store.get('turnsTotal')) || 0
+  const turns = Number(await $.store.get(TURNS_TOTAL_KEY)) || 0
   // A battle that began meanwhile, a gym's or the story's, keeps the strip; the special mon's
   // reason stays due for later
   if (stripTaken() || isDown()) return
@@ -317,14 +318,14 @@ async function spawnSpecial($, pick, visit) {
   if (pick.mon === 'dratini') S.dratiniCame = true
   if (pick.mon === 'porygon') {
     S.newToolDue = false
-    await onceADay($, 'porygonDay')
+    await onceADay($, PORYGON_DAY_KEY)
   }
   if (pick.mon === 'abra') {
     S.longThoughtDue = false
-    await onceADay($, 'abraDay')
+    await onceADay($, ABRA_DAY_KEY)
   }
   if (['omanyte', 'kabuto', 'aerodactyl'].includes(pick.mon)) S.oldFileDue = false
-  if (pick.mon === 'mew') await $.store.set('mewAt', turns + MEW_TURNS)
+  if (pick.mon === 'mew') await $.store.set(MEW_AT_KEY, turns + MEW_TURNS)
 }
 
 // A full moon tonight, told in the Journal once a night, by the session that saves it first
@@ -332,8 +333,8 @@ export async function noteFullMoon($, now) {
   const night = moonNight(now)
   if (!isMoonNight(now, skyOf(now)) || S.moonTold === night) return
   S.moonTold = night
-  if ((await $.store.get('fullMoon')) === night) return
-  await $.store.set('fullMoon', night)
+  if ((await $.store.get(FULL_MOON_KEY)) === night) return
+  await $.store.set(FULL_MOON_KEY, night)
   note($, 'moon', t('A full moon tonight. Clefairy and Jigglypuff come out under it.'))
 }
 
@@ -369,7 +370,7 @@ export async function announceEvent($) {
 async function eventSaid($, event, now, beneath = false) {
   // An event that runs into the next year is said under the year it began
   const year = new Date(now).getFullYear() - (new Date(now).getMonth() + 1 < event.from[0] ? 1 : 0)
-  if (!(await yearDone($, 'eventSeenYears', 'eventSeen', event, year))) {
+  if (!(await yearDone($, EVENT_SEEN_YEARS_KEY, EVENT_SEEN_KEY, event, year))) {
     const words = beneath ? t('{event} is on too!', { event: event.name }) : t('{event} is on! {about}.', { event: event.name, about: t(event.about) })
     smallToast($, event.icon + ' ' + words)
     note($, 'event', beneath ? words : t('{event} began: {about}', { event: event.name, about: t(event.about) }))
@@ -392,7 +393,7 @@ export async function eventCommand($) {
 export async function askBirthday($, ask) {
   const answered = S.askBirthday && !ask
   S.askBirthday = ask
-  await (ask ? $.store.set('askBirthday', true) : $.store.delete('askBirthday'))
+  await (ask ? $.store.set(ASK_BIRTHDAY_KEY, true) : $.store.delete(ASK_BIRTHDAY_KEY))
   // The question answered or skipped, a new trainer's first wild mon comes at once
   if (answered) await firstWildNow($).catch((err) => logOnce($, err))
 }
@@ -405,7 +406,7 @@ async function firstWildNow($) {
   // The answer, typed or pressed, woke a mon dozing from the quiet before it; one tucked in for
   // the night still sleeps, its first wild mon left to the work
   if (!beforeFirstCatch() || S.wild || stripTaken() || isTuckedIn() || isAsleep() || isDown() || focusOn()) return
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   const seenDex = dex && typeof dex === 'object' ? dex : {}
   const pick = plainPick(seenDex)
   const visit = visitOf(pick)
@@ -413,7 +414,7 @@ async function firstWildNow($) {
   markNewKind(pick, seenDex)
   Object.assign(pick, metPick(pick))
   pick.at = spotOf(pick)
-  await $.store.set('wildAt', { at: (await $.clock.now()) + FIRST_CATCH_MS, by: await markId($) })
+  await $.store.set(WILD_AT_KEY, { at: (await $.clock.now()) + FIRST_CATCH_MS, by: await markId($) })
   S.wild = { ...newWild(pick, Math.floor(Math.random() * 0x7fffffff)), ...visit }
   S.wanderTarget = null
 }
@@ -433,7 +434,7 @@ export async function birthdayCommand($, wanted) {
   }
   if (wanted === 'off') {
     S.birthday = null
-    await $.store.delete('birthday')
+    await $.store.delete(BIRTHDAY_KEY)
     return { text: t('Birthday forgotten.') }
   }
   const [, month, day] = (wanted.match(/^(\d{1,2})-(\d{1,2})$/) ?? []).map(Number)
@@ -445,7 +446,7 @@ export async function birthdayCommand($, wanted) {
   // The picker in Settings starts at it too, so its Save never puts an older date back
   S.birthdayDraft = [month, day]
   await askBirthday($, false)
-  await $.store.set('birthday', S.birthday)
+  await $.store.set(BIRTHDAY_KEY, S.birthday)
   return { text: t("Birthday saved: {date}. From the day before to the day after there's a party, and a present for you. 🎂", { date: shortDate(S.birthday) }) }
 }
 
@@ -455,7 +456,7 @@ export async function birthdayCommand($, wanted) {
 async function snorlaxHere($, now, dex) {
   const place = placeNow()
   // Caught, it sleeps across no road again, as it came once in the games
-  if (!place?.snorlax || isCaught(dex?.snorlax) || (await $.store.get('roadBlock')) === dayKey(now)) return null
+  if (!place?.snorlax || isCaught(dex?.snorlax) || (await $.store.get(ROAD_BLOCK_KEY)) === dayKey(now)) return null
   const snorlax = { ...encounterOf('snorlax', SNORLAX_LEVEL), asleep: true, road: true, place: place.icon + ' ' + place.name }
   // One too big for the band waits for room, the day's other mons coming meanwhile
   return visitOf(snorlax) ? snorlax : null
@@ -518,7 +519,7 @@ const RUNAWAY_ODDS = 0.25
 // The first encounter at least RUNAWAY_BACK_MS after a mon ran away is that mon, and after
 // that it's one in RUNAWAY_ODDS until it's caught. Null for a wild mon as usual.
 async function runawayPick($, now) {
-  const saved = await $.store.get('stats')
+  const saved = await $.store.get(STATS_KEY)
   if (!saved || typeof saved !== 'object') return null
   const back = Object.keys(saved).filter((name) => MONS.includes(name) && saved[name]?.ranAway && !saved[name].dead && now - saved[name].ranAway.at >= RUNAWAY_BACK_MS)
   if (back.length === 0) return null
@@ -541,7 +542,7 @@ export async function metRunaway($, name) {
 // so it reads as an unknown option. A mon that ran away comes as itself, and buddy sends
 // the foe to the first buddy's row it fits.
 export async function wildCommand($, rest) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   const words = rest.split(/\s+/).filter(Boolean)
   const name = words.find((word) => word !== 'shiny' && word !== 'buddy')
   if (name && !MONS.includes(name)) return { text: 'Unknown mon "' + name + '". See /pokemon list for every mon.' }
@@ -552,7 +553,7 @@ export async function wildCommand($, rest) {
   const own = name && hasRunAway(name) ? runawayFoe(name) : null
   const pick = own ?? metPick(name ? encounterOf(name) : pickWild(Math.random))
   if (words.includes('shiny')) pick.variant = 'shiny'
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   markDaily(pick, dex && typeof dex === 'object' ? dex : {}, await $.clock.now())
   if (!own) markNewKind(pick, dex && typeof dex === 'object' ? dex : {})
   if (fleesFirst(pick.key, dex)) pick.flees = true

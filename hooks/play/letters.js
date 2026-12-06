@@ -20,17 +20,18 @@ import { claimed } from './saving.js'
 import { turnsToward } from './turnsteps.js'
 import { smallToast } from './toasts.js'
 import { t } from '../i18n.js'
+import { DEBUG_KEY, RIVAL_LETTER_CLAIM_KEY, RIVAL_LETTER_KEY } from '../storekeys.js'
 
 export async function weeklyLetter($) {
   if (S.choosing || !storyOn() || !isOpen('journal') || !isWon(S.story, 'rival1')) return
   const week = weekOf(dayKey(S.nowMs))
-  const saved = await $.store.get('rivalLetter')
+  const saved = await $.store.get(RIVAL_LETTER_KEY)
   const letter = saved?.week === week ? saved : { week, turns: 0, told: false }
   if (letter.told) return
-  const { turns, due, record } = await turnsToward($, 'rivalLetter', letter, 'week', week, letterTurn(week))
+  const { turns, due, record } = await turnsToward($, RIVAL_LETTER_KEY, letter, 'week', week, letterTurn(week))
   if (!due) return
-  await $.store.set('rivalLetter', { ...record, turns, told: true })
-  if (!(await claimed($, 'rivalLetterClaim'))) return
+  await $.store.set(RIVAL_LETTER_KEY, { ...record, turns, told: true })
+  if (!(await claimed($, RIVAL_LETTER_CLAIM_KEY))) return
   await writeLetter($, week)
 }
 
@@ -51,7 +52,7 @@ async function writeLetter($, week) {
 
 // With debug on, /pokemon letter has your rival write one now, the week's or another
 export async function letterCommand($) {
-  if ((await $.store.get('debug')) !== true) return null
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
   if (S.cozy) return cozyAside("Your rival's letters")
   await writeLetter($, weekOf(dayKey(S.nowMs)) + '#' + S.tick)
   return { text: 'Your rival Blue wrote you a letter, in the Journal.' }

@@ -15,6 +15,7 @@ import { logOnce } from './errors.js'
 import { dropBattle } from './battlesave.js'
 import { trainerOf } from './gyms.js'
 import { t } from '../i18n.js'
+import { DIFFICULTY_KEY, EGGS_WAITING_KEY, EGG_KEY, FOES_FIGHT_KEY, MODE_KEY, NEEDS_KEY, PRESENTS_KEY, QUESTING_KEY } from '../storekeys.js'
 
 // Why the mode can't change just now, or null: an evolution, an Egg hatching, or a present
 // opening, which a mode's switch of the mon on show, or Cozy, would leave half done
@@ -31,23 +32,23 @@ export function modeBusy() {
 // and the difficulty, read as the save loads, the mode changes, and the sessions sync, so a need
 // turned off in one session never makes the mon faint in another
 export async function readPlaySettings($) {
-  S.needsOn = (await $.store.get('needs')) !== false
-  S.foesFight = !S.cozy && (await $.store.get('foesFight')) !== false
-  S.questsOn = !S.cozy && isOpen('quests') && (await $.store.get('questing')) !== false
-  const difficulty = await $.store.get('difficulty')
+  S.needsOn = (await $.store.get(NEEDS_KEY)) !== false
+  S.foesFight = !S.cozy && (await $.store.get(FOES_FIGHT_KEY)) !== false
+  S.questsOn = !S.cozy && isOpen('quests') && (await $.store.get(QUESTING_KEY)) !== false
+  const difficulty = await $.store.get(DIFFICULTY_KEY)
   S.difficulty = Object.hasOwn(DIFFICULTIES, difficulty) ? difficulty : DEFAULT_DIFFICULTY
 }
 
 // The mode as saved, and what it sets aside for now, the saved settings, Eggs, and presents
 // left as they are
 export async function applyMode($) {
-  const mode = modeOf(await $.store.get('mode'))
+  const mode = modeOf(await $.store.get(MODE_KEY))
   S.cozy = mode === 'cozy'
   S.trainerMode = mode === 'trainer'
   await readPlaySettings($)
-  S.egg = S.cozy ? null : eggOf(await $.store.get('egg'))
-  S.eggsWaiting = S.cozy ? 0 : eggsWaitingOf(await $.store.get('eggsWaiting')).length
-  S.presents = S.cozy ? [] : presentsOf(await $.store.get('presents'))
+  S.egg = S.cozy ? null : eggOf(await $.store.get(EGG_KEY))
+  S.eggsWaiting = S.cozy ? 0 : eggsWaitingOf(await $.store.get(EGGS_WAITING_KEY)).length
+  S.presents = S.cozy ? [] : presentsOf(await $.store.get(PRESENTS_KEY))
   // A friend's box Mom kept comes once the Bag is open, as the level reaches it or Cozy ends
   await handOverHeld($).catch((err) => logOnce($, err))
   // Cozy set by another session ends a gym battle here quietly, a Plateau run kept as it was,

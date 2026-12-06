@@ -16,6 +16,7 @@ import { andList } from '../texts.js'
 import { panesChanged } from './panes.js'
 import { freshen, saveRecords } from './saving.js'
 import { t } from '../i18n.js'
+import { KEEPSAKES_KEY, RELEASED_KEY } from '../storekeys.js'
 
 const RELEASED_DAYS = 7
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -26,7 +27,7 @@ const RELEASED_KEPT = 20
 // broke and, to show, any from a clock set back since; written back, those stay, so the clock
 // put right shows them again
 export async function releasedOf($, toWrite = false) {
-  const saved = await $.store.get('released')
+  const saved = await $.store.get(RELEASED_KEY)
   const sound = (r) => MONS.includes(r?.mon) && r.record && typeof r.record === 'object' && !Array.isArray(r.record) && Number.isFinite(r.at)
   const kept = (r) => sound(r) && (r.at > S.nowMs ? toWrite : S.nowMs - r.at < RELEASED_DAYS * DAY_MS)
   return Array.isArray(saved) ? saved.filter(kept).slice(0, RELEASED_KEPT) : []
@@ -41,14 +42,21 @@ export const daysLeft = (at) => {
 // A released mon's level as it left
 export const releasedLevel = (r) => levelAt(recordXp(r.mon, r.record))
 
+// Whether the bin takes a mon of record: none of its kind there, or one grown no further, as
+// the bin keeps one of a kind, the further grown
+export const binTakes = (bin, mon, record) => {
+  const other = bin.find((r) => r.mon === mon)
+  return !(other && releasedLevel(other) > levelAt(recordXp(mon, record)))
+}
+
 // A mon just released goes in the bin with its record as it was, its meters parked as in
-// the box. The bin keeps one of a kind, the further grown. Gives whether it went in.
+// the box. Gives whether it went in.
 export async function binRelease($, mon, record) {
   S.nowMs = await $.clock.now()
   const bin = await releasedOf($, true)
+  if (!binTakes(bin, mon, record)) return false
   const other = bin.find((r) => r.mon === mon)
-  if (other && releasedLevel(other) > levelAt(recordXp(mon, record))) return false
-  await $.store.set('released', [{ mon, record, at: S.nowMs }, ...bin.filter((r) => r !== other)].slice(0, RELEASED_KEPT))
+  await $.store.set(RELEASED_KEY, [{ mon, record, at: S.nowMs }, ...bin.filter((r) => r !== other)].slice(0, RELEASED_KEPT))
   panesChanged()
   return true
 }
@@ -58,8 +66,8 @@ export async function binRelease($, mon, record) {
 // for a further-grown one of its kind, as that parting is the one nothing can undo. One taken
 // back out of the bin takes its keepsake with it, so only a parting that stands is remembered.
 export async function keepSake($, mon, record) {
-  const kept = keepsakesOf(await $.store.get('keepsakes'))
-  await $.store.set('keepsakes', [keepsakeOf(mon, record, S.nowMs), ...kept.filter((k) => k.mon !== mon)].slice(0, KEEPSAKES_KEPT))
+  const kept = keepsakesOf(await $.store.get(KEEPSAKES_KEY))
+  await $.store.set(KEEPSAKES_KEY, [keepsakeOf(mon, record, S.nowMs), ...kept.filter((k) => k.mon !== mon)].slice(0, KEEPSAKES_KEPT))
 }
 
 // A record started over in place of a released mon on show, as it may be in the box by now:
@@ -99,9 +107,9 @@ export async function takeBackCommand($, wanted) {
   else park(wanted)
   await saveRecords($, [wanted])
   // As saved now, for a mon another session released meanwhile
-  await $.store.set('released', (await releasedOf($, true)).filter((r) => r.mon !== wanted))
+  await $.store.set(RELEASED_KEY, (await releasedOf($, true)).filter((r) => r.mon !== wanted))
   // Back in the box, so nothing is kept of a parting that did not stand
-  await $.store.set('keepsakes', keepsakesOf(await $.store.get('keepsakes')).filter((k) => k.mon !== wanted))
+  await $.store.set(KEEPSAKES_KEY, keepsakesOf(await $.store.get(KEEPSAKES_KEY)).filter((k) => k.mon !== wanted))
   panesChanged()
   $.ui.invalidate('ui.render')
   return { text: t(held ? '{name} comes back to your box in place of the fresh one, just as it was.' : '{name} comes back to your box, just as it was.', { name: nameOf(wanted) }) }

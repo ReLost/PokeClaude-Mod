@@ -18,6 +18,7 @@ import { endRun } from './play/league.js'
 import { settleOwed } from './play/growth.js'
 import { buddyCare } from './play/buddying.js'
 import { lookMark, pressLook } from './play/looking.js'
+import { ask } from './play/asks.js'
 import { harvestGarden } from './play/garden.js'
 import { beat } from './play/sessions.js'
 import { readSettings, settingsMark } from './play/loading.js'
@@ -28,7 +29,7 @@ import { withMonKeys, displayName } from './names.js'
 import { readFriend, friendCode } from './friends.js'
 import { routeFor } from './routes.js'
 import { dayKey } from './journal.js'
-import { backUp, restore, RESTORED_KEY } from './backups.js'
+import { backUp, restore } from './backups.js'
 import { fitRows } from './play/ticking.js'
 import { wholeTeam } from './play/league.js'
 import { buddyRows } from './buddy.js'
@@ -39,7 +40,10 @@ import { saveHealth } from './play/checkup.js'
 import { kindsOf } from './terrain.js'
 import { flushToasts } from './play/toasts.js'
 import { tally } from './play/journaling.js'
-import { debugTap } from './play/pokemon.js'
+import { debugTap, nicknameMon } from './play/pokemon.js'
+import { elmRingDue } from './play/alph.js'
+import { pressButton } from './play/buttons.js'
+import { weekOf } from './weekly.js'
 import { MONS } from './sprites.js'
 import { eggTurn } from './play/hatching.js'
 import { markWorked } from './play/streak.js'
@@ -48,6 +52,7 @@ import { crewVariant, shinyMarksOf } from './team.js'
 import { reloadSave } from './play/trainer.js'
 import { addRanchPoints, showExtra } from './play/ranch.js'
 import { withWorkday } from './workdays.js'
+import { RESTORED_AT_KEY } from './storekeys.js'
 
 // What a whole-app audit found, each fixed and kept so here
 
@@ -289,6 +294,7 @@ test("a second click on a preset's ✕, landing once the first has dropped it, d
   Object.assign(S, { lookPresets: structuredClone(looks) })
   const { $, data } = store({ lookPresets: looks })
   const key = 'look-forget-0-' + lookMark(looks[0])
+  ask('look', 'forget', S.nowMs - 2000, '0-' + lookMark(looks[0]))
   await Promise.all([pressLook($, key), pressLook($, key)])
   expect(data.get('lookPresets')).toEqual(looks.slice(1))
 })
@@ -804,7 +810,7 @@ test("a restore asked for while another session's claim holds is refused, nothin
 })
 
 test("a session still marked by a restore reads no box to tell the store file lost", async () => {
-  const { $ } = store({ [RESTORED_KEY]: NOON - 5, stats: { pikachu: { xp: 125 } } }) as any
+  const { $ } = store({ [RESTORED_AT_KEY]: NOON - 5, stats: { pikachu: { xp: 125 } } }) as any
   Object.assign(S, { restoredSeen: NOON - 5, nowMs: NOON })
   const get = $.store.get
   const asked: string[] = []
@@ -940,4 +946,32 @@ test('a bundle being handed over as the Bag shuts stays owed once', async () => 
   expect(data.get('itemsOwed')).toEqual([{ items: { 'Rare Candy': 3 }, from: 'for your research' }])
   expect(data.has('bag')).toBe(false)
   Object.assign($.store, { set, delete: del })
+})
+
+test('a nickname for a mon another session released meanwhile brings no record of it back', async () => {
+  Object.assign(S, { nowMs: NOON, mon: 'pikachu', stats: { pikachu: { xp: 125 }, pidgeotto: { xp: 8000, caught: true } }, buddies: [], partyPicks: [], partyAgents: {} })
+  const { $, data } = store({ mon: 'pikachu', stats: { pikachu: { xp: 125 } } })
+  const reply = await nicknameMon($, 'pidgeotto', 'Wings')
+  expect(reply.text).toBe("Pidgeotto isn't in your box.")
+  expect((data.get('stats') as any).pidgeotto).toBeUndefined()
+  expect(S.stats.pidgeotto).toBeUndefined()
+})
+
+test("Professor Elm doesn't call with the puzzle while the gate he said shut for the week stays shut", () => {
+  const week = weekOf(dayKey(NOON))
+  const puzzle = { week, panel: 'kabuto', taken: null, solved: false }
+  Object.assign(S, { nowMs: NOON, cozy: false, alphDebug: true, desktopOn: true, unown: {}, alphPuzzle: puzzle })
+  S.alphRiddle = { week, taken: true, solved: false, tries: 3 }
+  expect(elmRingDue()).toBeNull()
+  S.alphRiddle = { week, taken: true, solved: true, tries: 1 }
+  expect(elmRingDue()).toBe('elm-puzzle')
+})
+
+test("a ✕ Send off pressed once its ask's five minutes ran out sends no one off and takes the ask back", async () => {
+  Object.assign(S, { nowMs: NOON, cozy: false, errands: { dig: { met: 1, done: 25 } }, asks: { pokemon: { kind: 'close', of: 'dig', at: NOON - 5 * 60 * 1000 - 1 } } })
+  const { $, data, toasts } = store({ errands: { dig: { met: 1, done: 25 } } })
+  await pressButton($ as any, 'errand-close-dig')
+  expect(data.has('errandsHidden')).toBe(false)
+  expect(S.asks).toEqual({})
+  expect(toasts.at(-1)).toBe(JSON.stringify('That was asked a while ago. Press it again to be sure.'))
 })

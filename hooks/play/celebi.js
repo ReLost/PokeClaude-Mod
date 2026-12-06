@@ -26,6 +26,7 @@ import { legendPlace } from './legends.js'
 import { panesChanged } from './panes.js'
 import { claimed, claimOnce } from './saving.js'
 import { toast } from './toasts.js'
+import { CAPSULE_KEY, CELEBI_BACK_TOLD_KEY, CELEBI_CLAIM_KEY, CELEBI_GIVEN_KEY, CELEBI_KEY, DEBUG_KEY, DEX_KEY, QUESTS_KEY, STATS_KEY } from '../storekeys.js'
 
 const BEAT_MS = 6000
 const OAK = { title: 'Professor Oak', leader: 'Professor Oak', portraits: ['oak'], type: null, key: 'celebi', team: [] }
@@ -40,7 +41,7 @@ const shrineBeats = (cozy) =>
 // Celebi's story as saved, read again, as another session may have moved it on, the day in the
 // past it shows worked out again only as it changed; whether it changed
 export async function loadCelebi($) {
-  const celebi = celebiOf(await $.store.get('celebi'))
+  const celebi = celebiOf(await $.store.get(CELEBI_KEY))
   if (JSON.stringify(celebi) === JSON.stringify(S.celebi)) return false
   const memoryWas = S.celebi.memory
   S.celebi = celebi
@@ -59,8 +60,8 @@ export async function syncCelebi($) {
   $.ui.invalidate('ui.render')
 }
 async function saveCelebi($, change) {
-  const next = change(celebiOf(await $.store.get('celebi')))
-  await $.store.set('celebi', next)
+  const next = change(celebiOf(await $.store.get(CELEBI_KEY)))
+  await $.store.set(CELEBI_KEY, next)
   S.celebi = next
   return next
 }
@@ -89,11 +90,11 @@ export const kurtWords = (celebi) =>
 async function memoryView($, memory) {
   if (memory.day === 'first') {
     const start = S.journeyStart
-    const partner = firstPartner(await $.store.get('stats'))
-    const dex = await $.store.get('dex')
+    const partner = firstPartner(await $.store.get(STATS_KEY))
+    const dex = await $.store.get(DEX_KEY)
     return { first: true, date: start, place: ROUTES[0], scenery: ROUTES[0], mon: partner ? baseOf(partner) : null, level: 5, look: S.look, echoes: firstWeekEchoes(dex, start), sentence: null, dexThen: firstWeekCaught(dex, start) }
   }
-  const record = capsuleOf(await $.store.get('capsule')).days[memory.day] ?? {}
+  const record = capsuleOf(await $.store.get(CAPSULE_KEY)).days[memory.day] ?? {}
   const place = record.place ?? null
   return { first: false, date: dateOf(memory.day).getTime(), place, scenery: placeByName(place?.name), mon: record.mon ?? null, level: record.level ?? null, look: record.look ?? S.look, echoes: record.catches ?? [], sentence: record.sentence ?? null, dexThen: record.dexCaught ?? null }
 }
@@ -113,7 +114,7 @@ async function openGsBall($) {
   const celebi = S.celebi
   if (celebi.metAt !== null || focusOn() || S.wild || visitBusy()) return
   const due = S.cozy ? daysIntoJourney(S.nowMs, S.journeyStart) >= COZY_BALL_DAYS : holdsGsBall(celebi) && placesToday().some((place) => place.name === SHRINE)
-  if (!due || !(await claimed($, 'celebiClaim'))) return
+  if (!due || !(await claimed($, CELEBI_CLAIM_KEY))) return
   const fresh = await saveCelebi($, (saved) => (saved.metAt === null ? { ...saved, ballAt: saved.ballAt ?? S.nowMs, metAt: S.nowMs } : saved))
   if (fresh.metAt !== S.nowMs) return
   visitScene(OAK, shrineBeats(S.cozy))
@@ -126,8 +127,8 @@ async function stepMemory($) {
   const today = dayKey(S.nowMs)
   const { memory } = S.celebi
   if (memory) return tellOffer($, memory)
-  const day = memoryDay(today, capsuleOf(await $.store.get('capsule')))
-  if (!day || S.wild || visitBusy() || (await wildDay($)) || !(await claimed($, 'celebiClaim'))) return
+  const day = memoryDay(today, capsuleOf(await $.store.get(CAPSULE_KEY)))
+  if (!day || S.wild || visitBusy() || (await wildDay($)) || !(await claimed($, CELEBI_CLAIM_KEY))) return
   const fresh = await saveCelebi($, (saved) => (saved.memory || saved.visits.some((v) => v.on === today) ? saved : { ...saved, memory: { on: today, day, at: S.nowMs }, visits: [...saved.visits, { on: today, day }] }))
   if (fresh.memory?.at !== S.nowMs) return
   S.memoryView = await memoryView($, fresh.memory)
@@ -139,11 +140,11 @@ async function stepMemory($) {
 // of today's quests waiting on a wild mon, or on the day's quests yet to be rolled
 async function wildDay($) {
   if (isLaprasDay(S.nowMs)) return true
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   const place = legendPlace()
   if (!(S.legendRest > 0) && (legendOpen(dex, isChampion(), place) || roamersAt(place?.name).some((mon) => !isCaught(dex?.[mon])))) return true
   if (!S.questsOn) return false
-  const quests = questsOf(await $.store.get('quests'), dayKey(S.nowMs))
+  const quests = questsOf(await $.store.get(QUESTS_KEY), dayKey(S.nowMs))
   return quests === null || waitsOnWild(quests)
 }
 // The day Celebi takes you back to today, or null: your first week the day after you met it,
@@ -160,7 +161,7 @@ async function tellOffer($, memory) {
   if (memory.debug || toldAt === memory.at || !backOffered(memory, S.nowMs)) return
   toldAt = memory.at
   panesChanged()
-  if (await claimOnce($, 'celebiBackTold', (saved) => saved?.value === memory.at, memory.at)) toast($, '🍃 ' + t('Celebi circles you, restless: it wants to take you back to today.'))
+  if (await claimOnce($, CELEBI_BACK_TOLD_KEY, (saved) => saved?.value === memory.at, memory.at)) toast($, '🍃 ' + t('Celebi circles you, restless: it wants to take you back to today.'))
 }
 
 // /pokemon back: back to today with Celebi, once it offers
@@ -175,8 +176,8 @@ export async function backCommand($) {
 // /pokemon past [day], debug: a day in the past now, your first week or a day the capsule kept,
 // Celebi offering to go back at once, and no visit counted nor Celebi given
 export async function pastCommand($, day) {
-  if ((await $.store.get('debug')) !== true) return null
-  const kept = capsuleOf(await $.store.get('capsule')).days
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
+  const kept = capsuleOf(await $.store.get(CAPSULE_KEY)).days
   const memory = { on: dayKey(S.nowMs), day: kept[day] ? day : 'first', at: 0, debug: true }
   memory.at = S.nowMs - backAfter(memory)
   await saveCelebi($, (saved) => ({ ...saved, memory }))
@@ -200,7 +201,7 @@ export async function goBack($) {
     S.memoryView = null
     panesChanged()
     $.ui.invalidate('ui.render')
-    if (before.joinedAt === null && after.joinedAt === S.nowMs && (await claimOnce($, 'celebiGiven', Boolean, true))) {
+    if (before.joinedAt === null && after.joinedAt === S.nowMs && (await claimOnce($, CELEBI_GIVEN_KEY, Boolean, true))) {
       const giver = { who: 'Celebi', at: SHRINE, level: CELEBI_LEVEL, thanks: 'Biii!' }
       await giveMon($, giver, CELEBI, t('Came back with you from a day in the past'))
     } else toast($, '🍃 ' + t('A green light, leaves swirling... and you are back in today.'))

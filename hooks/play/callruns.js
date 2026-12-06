@@ -10,6 +10,7 @@
 import { S } from '../state.js'
 import { tallyLater } from './journaling.js'
 import { markId, SESSION_GONE_MS } from './sessions.js'
+import { CALL_RUNS_KEY, SESSIONS_KEY } from '../storekeys.js'
 
 // How many sessions' runs the save keeps, the last to end a turn first
 const RUNS_KEPT = 8
@@ -48,8 +49,8 @@ export async function keepRuns($, durationMs, failed) {
   tallyLater($, 'bestFailRun', null, S.failRunPeak)
   S.okRunPeak = S.okRun
   S.failRunPeak = S.failRun
-  const runs = { ...runsOf(await $.store.get('callRuns')), [await markId($)]: { ok: S.okRun, fail: S.failRun, at: await $.clock.now() } }
-  await $.store.set('callRuns', Object.fromEntries(Object.entries(runs).sort((a, b) => b[1].at - a[1].at).slice(0, RUNS_KEPT)))
+  const runs = { ...runsOf(await $.store.get(CALL_RUNS_KEY)), [await markId($)]: { ok: S.okRun, fail: S.failRun, at: await $.clock.now() } }
+  await $.store.set(CALL_RUNS_KEY, Object.fromEntries(Object.entries(runs).sort((a, b) => b[1].at - a[1].at).slice(0, RUNS_KEPT)))
 }
 
 // As the save first loads in a session: its own run, or else that of the session that ended a
@@ -58,9 +59,9 @@ export async function keepRuns($, durationMs, failed) {
 export async function takeRuns($) {
   if (S.runsTaken) return
   S.runsTaken = true
-  const runs = runsOf(await $.store.get('callRuns'))
+  const runs = runsOf(await $.store.get(CALL_RUNS_KEY))
   const me = await markId($)
-  const marks = await $.store.get('sessions')
+  const marks = await $.store.get(SESSIONS_KEY)
   const now = await $.clock.now()
   const open = (id) => id !== me && typeof marks?.[id]?.at === 'number' && now - marks[id].at < SESSION_GONE_MS
   const [last] = runs[me] ? [runs[me]] : Object.entries(runs).filter(([id]) => !open(id)).map(([, run]) => run).sort((a, b) => b.at - a.at)

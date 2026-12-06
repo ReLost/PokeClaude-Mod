@@ -20,18 +20,19 @@ import { t } from '../i18n.js'
 import { typesNow } from '../types.js'
 import { dressedAs } from '../secretnames.js'
 import { researchedKeys, researchFrom, researchOn } from '../research.js'
+import { BONDS_KEY, DEX_KEY, KEYS_TOLD_KEY, OUTFITS_TOLD_KEY, RESEARCH_KEY, TOUR_KEY, TRADES_IN_KEY, TRADES_OUT_KEY } from '../storekeys.js'
 
 // What the store holds that earns an outfit, read now and then into S.outfitFacts: the kinds
 // caught and whether a shiny is among them, the gold Type Medals, the places worked at, whether
 // a friend is a Best Friend, whether a mon was traded, the kinds researched, and the outfits told
 export async function readOutfitFacts($) {
-  const saved = await $.store.get('dex')
+  const saved = await $.store.get(DEX_KEY)
   const dex = saved && typeof saved === 'object' ? saved : {}
   const caught = DEX.filter((key) => isCaught(dex[key]))
-  const tour = await $.store.get('tour')
-  const traded = [await $.store.get('tradesOut'), await $.store.get('tradesIn')].some((list) => Array.isArray(list) && list.length > 0)
-  const told = await $.store.get('outfitsTold')
-  const keysTold = await $.store.get('keysTold')
+  const tour = await $.store.get(TOUR_KEY)
+  const traded = [await $.store.get(TRADES_OUT_KEY), await $.store.get(TRADES_IN_KEY)].some((list) => Array.isArray(list) && list.length > 0)
+  const told = await $.store.get(OUTFITS_TOLD_KEY)
+  const keysTold = await $.store.get(KEYS_TOLD_KEY)
   const medals = typeMedals(dex)
   S.outfitFacts = {
     caught: caught.length,
@@ -39,9 +40,9 @@ export async function readOutfitFacts($) {
     golds: medals.filter((m) => m.tier === 'gold').map((m) => m.type),
     medals: Object.fromEntries(medals.map((m) => [m.type, [m.caught, m.total]])),
     tour: Array.isArray(tour) ? new Set(tour.filter((i) => Number.isInteger(i))).size : 0,
-    bond: Math.max(0, ...Object.values(bondsOf(await $.store.get('bonds')))),
+    bond: Math.max(0, ...Object.values(bondsOf(await $.store.get(BONDS_KEY)))),
     traded,
-    researched: researchedKeys(researchFrom(await $.store.get('research'))).length,
+    researched: researchedKeys(researchFrom(await $.store.get(RESEARCH_KEY))).length,
     told: Array.isArray(told) ? told.filter((t) => typeof t === 'string') : null,
     keysTold: Array.isArray(keysTold) ? keysTold : [],
   }
@@ -192,9 +193,9 @@ export async function tellOutfits($) {
   const fresh = told ? earned.filter((o) => !told.includes(o)) : earned
   if (fresh.length === 0 && told) return
   // Merged with what another session saved as told meanwhile, so neither's is lost
-  const latest = await $.store.get('outfitsTold')
+  const latest = await $.store.get(OUTFITS_TOLD_KEY)
   const all = [...new Set([...(Array.isArray(latest) ? latest.filter((t) => typeof t === 'string') : []), ...(told ?? []), ...fresh])]
-  await $.store.set('outfitsTold', all)
+  await $.store.set(OUTFITS_TOLD_KEY, all)
   S.outfitFacts = { ...facts(), told: all }
   if (!told) {
     if (fresh.length > 0) await oakTells($, 'lore:outfit:catchup')

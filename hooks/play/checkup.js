@@ -6,6 +6,7 @@ import { AHEAD_MS, listBackups, noteListed, VERSION_SLOT } from '../backups.js'
 import { MONS } from '../sprites.js'
 import { backupLine } from '../texts.js'
 import { t } from '../i18n.js'
+import { DEX_KEY, STATS_KEY } from '../storekeys.js'
 
 // A newest backup older than this is worth a word, as is one dated a day or more ahead of the clock
 // The newest backup not dated far ahead of the clock, else the newest
@@ -28,13 +29,13 @@ export function agoWords(at, now) {
 export async function saveHealth($) {
   const now = await $.clock.now()
   const problems = []
-  const stats = await $.store.get('stats')
+  const stats = await $.store.get(STATS_KEY)
   const records = stats && typeof stats === 'object' && !Array.isArray(stats) ? Object.entries(stats) : []
   if (records.length === 0) problems.push(t('The box holds no mons.'))
   const broken = records.filter(([name, record]) => !MONS.includes(name) || !record || typeof record !== 'object')
   if (broken.length > 0) problems.push(t(broken.length === 1 ? '{n} box entry is unreadable and left aside: {names}.' : '{n} box entries are unreadable and left aside: {names}.', { n: broken.length, names: broken.map(([name]) => name).join(', ') }))
   const mons = records.filter(([name, record]) => MONS.includes(name) && record && typeof record === 'object' && !record.dead && !record.guest).length
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   const caught = dex && typeof dex === 'object' ? caughtCountOf(dex) : 0
   if (!dex || typeof dex !== 'object') problems.push(t('The Pokédex is unreadable.'))
   const { dir, slots } = await listBackups($)

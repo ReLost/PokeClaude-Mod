@@ -14,12 +14,13 @@ import { removeBuddies } from './buddying.js'
 import { loadPartyPicks } from './loading.js'
 import { freshen } from './saving.js'
 import { t } from '../i18n.js'
+import { AGENT_TYPES_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, STATS_KEY } from '../storekeys.js'
 
 // The box's mons beside the one on show that come out of subagents' balls, one a line,
 // like "Sparky (Pikachu), Lv. 12, working for Count files", with the agent named by its
 // description in the agent list
 export async function partyText($) {
-  const saved = await $.store.get('stats')
+  const saved = await $.store.get(STATS_KEY)
   if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
   await loadPartyPicks($)
   const assigned = [...new Set(Object.values(S.partyAgents))].filter(canWork)
@@ -47,7 +48,7 @@ export const pickShows = (name) => inBox(name) && !isGone(name) && name !== S.mo
 // Add a box mon to the party or take one out. The first change starts from the party as
 // it stands, and a mon taken out while it works finishes its subagent first.
 export async function partyCommand($, verb, wanted) {
-  const saved = await $.store.get('stats')
+  const saved = await $.store.get(STATS_KEY)
   if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
   await loadPartyPicks($)
   const example = verb === 'add' ? 'dratini' : (partyMons()[0] ?? 'pikachu')
@@ -58,7 +59,7 @@ export async function partyCommand($, verb, wanted) {
   if (verb === 'remove') {
     if (!picks.includes(wanted) && !partyList().includes(wanted)) return { text: t("{name} isn't in your party.", { name }) }
     S.partyPicks = picks.filter((pick) => pick !== wanted)
-    await $.store.set('partyPicks', S.partyPicks)
+    await $.store.set(PARTY_PICKS_KEY, S.partyPicks)
     // A buddy is one of the party, so one taken out goes back in its ball
     if (buddyNamed(wanted)) await removeBuddies($, [wanted])
     const working = S.crew.some((m) => m.mon === wanted && m.endAt === null)
@@ -72,7 +73,7 @@ export async function partyCommand($, verb, wanted) {
   if (partyList().length >= CREW_SIZE) return { text: t('Your party is full at {size}. Take one out with /pokemon party remove <mon> first.', { size: CREW_SIZE }) }
   // Picks no longer in the box, run away, lost, or released, go as one comes
   S.partyPicks = [...picks.filter((pick) => inBox(pick) && !isDead(pick)), wanted]
-  await $.store.set('partyPicks', S.partyPicks)
+  await $.store.set(PARTY_PICKS_KEY, S.partyPicks)
   const resting = isFainted(wanted) ? ' ' + t("It rests until it's revived.") : ''
   return { text: t('{name} joins your party.', { name }) + resting }
 }
@@ -85,9 +86,9 @@ export const AGENT_TYPES = ['general-purpose', 'explore', 'plan']
 export async function noteAgentType($, type) {
   const met = String(type || 'general-purpose').toLowerCase()
   if (S.agentTypes.includes(met)) return
-  const saved = await $.store.get('agentTypes')
+  const saved = await $.store.get(AGENT_TYPES_KEY)
   S.agentTypes = [...new Set([...(Array.isArray(saved) ? saved.filter((t) => typeof t === 'string') : []), ...S.agentTypes, met])]
-  await $.store.set('agentTypes', S.agentTypes)
+  await $.store.set(AGENT_TYPES_KEY, S.agentTypes)
 }
 
 // /pokemon party up|down <mon>: a pick one place sooner or later, the first out of a
@@ -107,7 +108,7 @@ export async function partyOrderCommand($, verb, wanted) {
   const order = [...picks]
   ;[order[a], order[b]] = [order[b], order[a]]
   S.partyPicks = order
-  await $.store.set('partyPicks', S.partyPicks)
+  await $.store.set(PARTY_PICKS_KEY, S.partyPicks)
   return { text: t('{name} is {nth} in your party now.', { name: nameOf(wanted), nth: ordinal(to + 1), n: to + 1 }) }
 }
 const ordinal = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th')
@@ -118,12 +119,12 @@ export async function partyModeCommand($, mode) {
   await loadPartyPicks($)
   if (mode === 'auto') {
     S.partyPicks = null
-    await $.store.set('partyPicks', null)
+    await $.store.set(PARTY_PICKS_KEY, null)
     return { text: t('Your party picks itself again: the best mons of your box that can work.') }
   }
   if (S.partyPicks === null) {
     S.partyPicks = partyList()
-    await $.store.set('partyPicks', S.partyPicks)
+    await $.store.set(PARTY_PICKS_KEY, S.partyPicks)
   }
   return { text: t(bySurface('Your party is yours to pick: ➕ and ➖ on a mon in the Box, ▲ and ▼ here.', 'Your party is yours to pick: /pokemon party add, remove, up, or down.')) }
 }
@@ -131,7 +132,7 @@ export async function partyModeCommand($, mode) {
 // Assign a box mon to an agent type, so every subagent of that type comes out as it, or
 // take an assignment back. A mon works for one agent type at a time.
 export async function assignCommand($, verb, words) {
-  const saved = await $.store.get('stats')
+  const saved = await $.store.get(STATS_KEY)
   if (saved && typeof saved === 'object') await freshen($, Object.keys(saved))
   await loadPartyPicks($)
   if (verb === 'unassign') {
@@ -140,7 +141,7 @@ export async function assignCommand($, verb, words) {
     if (!Object.hasOwn(S.partyAgents, type)) return { text: t('No mon is assigned to {type}.', { type }) }
     const name = nameOf(S.partyAgents[type])
     delete S.partyAgents[type]
-    await $.store.set('partyAgents', S.partyAgents)
+    await $.store.set(PARTY_AGENTS_KEY, S.partyAgents)
     return { text: t('{name} no longer comes out for {type}.', { name, type }) }
   }
   if (words.length < 2) return { text: t('Name the agent type and the mon, like /pokemon party assign explore abra.') }
@@ -155,7 +156,7 @@ export async function assignCommand($, verb, words) {
   const before = typesOf(wanted).filter((other) => other !== type)
   for (const other of before) delete S.partyAgents[other]
   S.partyAgents[type] = wanted
-  await $.store.set('partyAgents', S.partyAgents)
+  await $.store.set(PARTY_AGENTS_KEY, S.partyAgents)
   const moved = before.length > 0 ? ' ' + t('It no longer comes out for {types}.', { types: before.join(t(' or ')) }) : ''
   const resting = isFainted(wanted) ? ' ' + t("It rests until it's revived.") : ''
   return { text: t('{name} comes out for every {type} subagent.', { name, type }) + moved + resting }

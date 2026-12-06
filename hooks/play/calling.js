@@ -35,6 +35,7 @@ import { kurtRang, kurtWords } from './celebi.js'
 import { isJohtoChampion } from './league.js'
 import { elmCallButtons, elmCallWords, elmKindOf, elmRang, elmRingDue, readAlph } from './alph.js'
 import { t } from '../i18n.js'
+import { CALLS_KEY, CELEBI_KEY, DAY_KEY, DEX_KEY, JOURNAL_KEY, MOM_PARCEL_CLAIM_KEY, RESEARCH_KEY } from '../storekeys.js'
 
 // A call rings this long before it's picked up, and a call coming in rings this long unanswered
 const DIAL_TICKS = 30
@@ -53,16 +54,16 @@ export const callShown = () => S.call !== null || S.phoneOpen
 
 // The calls as saved, and a change to them saved over what the store holds now
 async function savedCalls($) {
-  S.calls = callsOf(await $.store.get('calls'))
+  S.calls = callsOf(await $.store.get(CALLS_KEY))
   return S.calls
 }
 // A change as a function is made of the calls as the store holds them now
 // A call talked, counted toward the Trainer Card's ribbons
 const talked = (fresh) => ({ count: fresh.count + 1 })
 async function saveCalls($, change) {
-  const fresh = callsOf(await $.store.get('calls'))
+  const fresh = callsOf(await $.store.get(CALLS_KEY))
   S.calls = { ...fresh, ...(typeof change === 'function' ? change(fresh) : change) }
-  await $.store.set('calls', S.calls)
+  await $.store.set(CALLS_KEY, S.calls)
 }
 
 // A call on the line: who, what they say, the topics left, the moment it's picked up, and who
@@ -107,7 +108,7 @@ async function dial($, who, random) {
     return onLine('mom', busy.says, { mimey: busy.mimey })
   }
   // Claimed, and still not given as the store holds it now, so of two sessions calling at once one gives it
-  const due = !S.cozy && calls.parcel !== dayKey(now) && (await claimed($, 'momParcelClaim')) && (await savedCalls($)).parcel !== dayKey(now)
+  const due = !S.cozy && calls.parcel !== dayKey(now) && (await claimed($, MOM_PARCEL_CLAIM_KEY)) && (await savedCalls($)).parcel !== dayKey(now)
   const parcel = due ? parcelItem(random) : null
   const facts = await momFacts($, now, parcel, calls)
   // Up late now kept for her next call; your berry thanked once
@@ -194,7 +195,7 @@ function strongestMon() {
 
 // A mon of yours at a Pokémon Center: Nurse Joy met, a contact from then on
 export async function meetJoy($) {
-  if (!callsOf(await $.store.get('calls')).joy) await saveCalls($, { joy: true })
+  if (!callsOf(await $.store.get(CALLS_KEY)).joy) await saveCalls($, { joy: true })
 }
 
 // The next of Oak's topics
@@ -211,7 +212,7 @@ function hangUp() {
 
 // Oak's topics as the save stands, most useful first
 async function oakFacts($) {
-  const stored = await $.store.get('dex')
+  const stored = await $.store.get(DEX_KEY)
   const dex = stored && typeof stored === 'object' ? stored : {}
   const place = visitNow()
   const mons = place ? placeWild(place, dex).filter((key) => !isCaught(dex[key])) : []
@@ -225,7 +226,7 @@ async function oakFacts($) {
   })
 }
 async function nearestFact($) {
-  const [research] = nearestToStar(researchFrom(await $.store.get('research')), await researchFacts($), 1)
+  const [research] = nearestToStar(researchFrom(await $.store.get(RESEARCH_KEY)), await researchFacts($), 1)
   const next = research ? nearestTask(research) : null
   return next ? { key: research.key, level: research.level, total: RESEARCHED_AT, task: taskParts(next.task, research.key).label, left: next.left } : null
 }
@@ -247,10 +248,10 @@ function gymFact() {
 // the berry you sent, still to thank you for, whether you have beaten your rival since her last
 // call, and your mon while it's about to be heard
 async function momFacts($, now, parcel, calls) {
-  const tally = tallyFor(await $.store.get('day'), now)
+  const tally = tallyFor(await $.store.get(DAY_KEY), now)
   const date = new Date(now)
   const count = (field) => Number(tally[field]) || 0
-  const caught = journalOf(await $.store.get('journal')).findLast((e) => (e.kind === 'catch' || e.kind === 'shiny') && typeof e.mon === 'string' && dayKey(e.at) === dayKey(now))
+  const caught = journalOf(await $.store.get(JOURNAL_KEY)).findLast((e) => (e.kind === 'catch' || e.kind === 'shiny') && typeof e.mon === 'string' && dayKey(e.at) === dayKey(now))
   return {
     ...dayFacts(now),
     first: calls.mom === null,
@@ -323,7 +324,7 @@ const RINGING = { oak: 'Professor Oak is calling!', kurt: 'Kurt is calling!', el
 // Kurt's as Celebi's story stands in the store, which another session may have moved on; Elm's,
 // as his line stands, by day or for a debug try
 async function ringDue($, calls, now) {
-  if (!S.cozy && !isNight(now) && isJohtoChampion() && kurtCallDue(celebiOf(await $.store.get('celebi')), true, now)) return 'kurt'
+  if (!S.cozy && !isNight(now) && isJohtoChampion() && kurtCallDue(celebiOf(await $.store.get(CELEBI_KEY)), true, now)) return 'kurt'
   if (calls.back !== null && now >= calls.back && !isNight(now)) return 'back'
   if (isBirthday(now) && calls.birthday !== new Date(now).getFullYear()) return 'birthday'
   const elm = !isNight(now) || S.alphDebug ? elmRingDue() : null
@@ -333,7 +334,7 @@ async function ringDue($, calls, now) {
 // Your birthday as /pokemon birthday saved it
 const isBirthday = (now) => isBirthdayOn(S.birthday, now)
 async function nightTurns($, now) {
-  return Number(tallyFor(await $.store.get('day'), now).turns) || 0
+  return Number(tallyFor(await $.store.get(DAY_KEY), now).turns) || 0
 }
 // What a call coming in says once picked up, Oak's with his topics
 async function ringWords($, ring, now) {

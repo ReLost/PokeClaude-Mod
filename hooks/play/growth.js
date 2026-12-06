@@ -35,6 +35,7 @@ import { questEvent } from './quests.js'
 import { tip } from './tips.js'
 import { t } from '../i18n.js'
 import { researchSaw } from '../research.js'
+import { FEEDS_KEY, LUCKY_KEY, RESTED_KEY, SOOTHE_KEY, TOOL_TOTALS_KEY, UNLOCKED_KEY } from '../storekeys.js'
 
 // How full this session's context is, read every few seconds, tires the mon to match, as
 // fatigue.js has it. Past the last stage it says once that /compact would help, and the
@@ -105,7 +106,7 @@ function wakeRefreshed($) {
   // reload keeps it
   const turns = RESTED_TURNS[tired]
   S.restedTurns = turns
-  changeTurns($, 'rested', () => turns).catch((err) => logOnce($, err))
+  changeTurns($, RESTED_KEY, () => turns).catch((err) => logOnce($, err))
   smallToast($, t('{name} wakes up refreshed! Well rested, it earns half again the XP for {turns} turns.', { name: nameOf(S.mon), turns }))
   oakExplains($, 'rested').catch((err) => logOnce($, err))
   note($, 'rested', t('{name} woke up refreshed: half again the XP for {turns} turns', { name: nameOf(S.mon), turns }), S.mon)
@@ -114,13 +115,13 @@ function wakeRefreshed($) {
 
 // A turn's tool calls and test runs added to the totals the work ribbons count, as last saved
 export async function countTools($, calls, tests) {
-  await $.store.set('toolTotals', withToolTotals(await $.store.get('toolTotals'), calls, tests))
+  await $.store.set(TOOL_TOTALS_KEY, withToolTotals(await $.store.get(TOOL_TOTALS_KEY), calls, tests))
 }
 
 // What the Trainer Card has unlocked since the last turn ended, in one toast. The first
 // time, with nothing saved yet, it notes what's there without a word.
 export async function announceUnlocks($) {
-  const saved = await $.store.get('unlocked')
+  const saved = await $.store.get(UNLOCKED_KEY)
   // Old badges kept as unlocks are saved under their ribbons' names
   const known = Array.isArray(saved) ? renamedUnlocks(saved) : saved
   const renamed = Array.isArray(known) && known.some((name, i) => name !== saved[i])
@@ -129,7 +130,7 @@ export async function announceUnlocks($) {
   const now = unlocksOf(save)
   const fresh = Array.isArray(known) ? now.filter((name) => !known.includes(name)) : []
   if (Array.isArray(known) && fresh.length === 0 && !renamed) return
-  await $.store.set('unlocked', [...new Set([...(Array.isArray(known) ? known : []), ...now])])
+  await $.store.set(UNLOCKED_KEY, [...new Set([...(Array.isArray(known) ? known : []), ...now])])
   if (fresh.length > 0) toast($, t('Unlocked on your Trainer Card: {names}!', { names: andList(fresh.map(unlockName)) }))
   for (const name of fresh) {
     await note($, 'unlock', t('Unlocked {name}', { name: unlockName(name) }))
@@ -237,7 +238,7 @@ async function payOwed($, gains) {
   $.ui.invalidate('ui.render')
   // A feed counts once its berry is eaten: for the card, the day's quests, and the errands
   for (const { name } of gains.filter((g) => g.fed)) {
-    await $.store.set('feeds', (Number(await $.store.get('feeds')) || 0) + 1)
+    await $.store.set(FEEDS_KEY, (Number(await $.store.get(FEEDS_KEY)) || 0) + 1)
     await markDay($, 'feed')
     questEvent($, 'feed', name)
     errandEvent($, 'care')
@@ -257,11 +258,11 @@ export async function gainXp($, durationMs) {
   S.nowMs = await $.clock.now()
   const buddies = S.buddies.filter(canShowBuddy).map((b) => b.name)
   // Well rested, after a compact woke it, it earns half again the XP for the turns RESTED_TURNS gives
-  const rested = Number(await $.store.get('rested')) || 0
+  const rested = Number(await $.store.get(RESTED_KEY)) || 0
   // A Lucky Egg used doubles it for LUCKY_TURNS turns, and a Soothe Bell the friendship
   // In Cozy mode, with items set aside, their turns wait for another mode
-  const lucky = S.cozy ? 0 : Number(await $.store.get('lucky')) || 0
-  const soothe = S.cozy ? 0 : Number(await $.store.get('soothe')) || 0
+  const lucky = S.cozy ? 0 : Number(await $.store.get(LUCKY_KEY)) || 0
+  const soothe = S.cozy ? 0 : Number(await $.store.get(SOOTHE_KEY)) || 0
   // Nothing awaits between taking the records fresh and saving them, so XP another session
   // saves meanwhile isn't written over
   const had = Boolean(S.stats[S.mon])
@@ -286,9 +287,9 @@ export async function gainXp($, durationMs) {
   }
   for (const name of [S.mon, ...earning]) spendTogether($, name, durationMs)
   await saveStats($, [S.mon, ...earning])
-  if (rested > 0) S.restedTurns = await spendTurn($, 'rested')
-  if (lucky > 0) S.luckyTurns = await spendTurn($, 'lucky')
-  if (soothe > 0) S.sootheTurns = await spendTurn($, 'soothe')
+  if (rested > 0) S.restedTurns = await spendTurn($, RESTED_KEY)
+  if (lucky > 0) S.luckyTurns = await spendTurn($, LUCKY_KEY)
+  if (soothe > 0) S.sootheTurns = await spendTurn($, SOOTHE_KEY)
   if (rested > 0 || lucky > 0 || soothe > 0) $.ui.invalidate('ui.render')
   for (const [name, from] of [[mon, was], ...levels]) {
     // Evolved or released while the turn saved, its record is gone, and it grew nothing here

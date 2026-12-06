@@ -9,8 +9,10 @@ import { S } from '../state.js'
 import { oakExplains } from './lore.js'
 import { LOOK_PANE_ID, openLookPane, tabsChanged } from './panes.js'
 import { replyToast } from './toasts.js'
+import { ask, drop, yesCounts } from './asks.js'
 import { onDesktop } from '../surface.js'
 import { t } from '../i18n.js'
+import { LOOKS_TRIED_KEY, LOOK_BY_NAME_KEY, LOOK_PRESETS_KEY, TRAINER_LOOK_KEY } from '../storekeys.js'
 
 export const PRESETS_MOST = 6
 
@@ -20,9 +22,9 @@ const presetsOf = (saved) => (Array.isArray(saved) ? saved.map(lookOf).filter(Bo
 const triedOf = (saved) => (Array.isArray(saved) ? saved.filter((choice) => typeof choice === 'string') : [])
 
 export async function loadLook($) {
-  S.look = lookOf(await $.store.get('trainerLook'))
-  S.looksTried = triedOf(await $.store.get('looksTried'))
-  S.lookPresets = presetsOf(await $.store.get('lookPresets'))
+  S.look = lookOf(await $.store.get(TRAINER_LOOK_KEY))
+  S.looksTried = triedOf(await $.store.get(LOOKS_TRIED_KEY))
+  S.lookPresets = presetsOf(await $.store.get(LOOK_PRESETS_KEY))
   // The facts another save earned its outfits by are none of this one's
   S.outfitFacts = null
   // A save made before the trainer had a look hears of it from Oak, once, and of the outfits it
@@ -51,9 +53,9 @@ export function lookInTurn(change) {
 // Your Trainer tab draws again when the look, its presets, or the choices tried changed.
 async function readLook($) {
   const shown = JSON.stringify([S.look, S.lookPresets, S.looksTried.length])
-  S.look = lookOf(await $.store.get('trainerLook')) ?? S.look
-  S.lookPresets = presetsOf(await $.store.get('lookPresets'))
-  S.looksTried = [...new Set([...triedOf(await $.store.get('looksTried')), ...S.looksTried])]
+  S.look = lookOf(await $.store.get(TRAINER_LOOK_KEY)) ?? S.look
+  S.lookPresets = presetsOf(await $.store.get(LOOK_PRESETS_KEY))
+  S.looksTried = [...new Set([...triedOf(await $.store.get(LOOKS_TRIED_KEY)), ...S.looksTried])]
   if (JSON.stringify([S.look, S.lookPresets, S.looksTried.length]) !== shown) tabsChanged([LOOK_PANE_ID])
 }
 export function refreshLook($) {
@@ -69,10 +71,10 @@ export async function saveLook($) {
   const earned = outfitsEarned()
   const worn = LOOK_PARTS.filter(([part]) => partShows(part, look) && isOutfitChoice(part, look[part]) && choicesOpen(part, [[look[part]]], earned).length > 0).map(([part]) => part + ':' + look[part])
   if (worn.some((choice) => !S.looksTried.includes(choice))) {
-    S.looksTried = [...new Set([...triedOf(await $.store.get('looksTried')), ...S.looksTried, ...worn])]
-    await $.store.set('looksTried', S.looksTried)
+    S.looksTried = [...new Set([...triedOf(await $.store.get(LOOKS_TRIED_KEY)), ...S.looksTried, ...worn])]
+    await $.store.set(LOOKS_TRIED_KEY, S.looksTried)
   }
-  await $.store.set('trainerLook', look)
+  await $.store.set(TRAINER_LOOK_KEY, look)
 }
 
 // An outfit's choice earned and never worn yet, marked new in the creator
@@ -92,7 +94,7 @@ async function seeAllChoices($) {
   const fresh = newChoices()
   if (fresh.length === 0) return
   S.looksTried = [...new Set([...S.looksTried, ...fresh])]
-  await $.store.set('looksTried', S.looksTried)
+  await $.store.set(LOOKS_TRIED_KEY, S.looksTried)
   tabsChanged([LOOK_PANE_ID])
 }
 
@@ -116,7 +118,7 @@ async function keepPreset($) {
   if ([...builtInPresets().map((p) => p.look), ...S.lookPresets].some((p) => sameLook(p, look))) return replyToast($, t('That look is a preset already.'))
   if (S.lookPresets.length >= PRESETS_MOST) return replyToast($, t('{n} presets are kept already: ✕ one to make room.', { n: PRESETS_MOST }))
   S.lookPresets = [...S.lookPresets, look]
-  await $.store.set('lookPresets', S.lookPresets)
+  await $.store.set(LOOK_PRESETS_KEY, S.lookPresets)
 }
 // A short mark of a look, for a button to name the preset it was drawn for
 export const lookMark = (look) => [...JSON.stringify(look)].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 1000003, 7).toString(36)
@@ -128,7 +130,7 @@ async function forgetPreset($, index, mark) {
   if (!shown || lookMark(shown) !== mark) return
   await readLook($)
   S.lookPresets = S.lookPresets.filter((p) => !sameLook(p, shown))
-  await $.store.set('lookPresets', S.lookPresets)
+  await $.store.set(LOOK_PRESETS_KEY, S.lookPresets)
 }
 
 // A press in the creator, in its turn: look-done closes it, look-random rolls a new look,
@@ -144,14 +146,14 @@ async function pressNow($, key) {
   if (key === 'look-done') {
     // A look rolled to start from as the tab drew, never saved, as a tab the desktop opened again
     // with the session draws it, is kept as the creator closes
-    if (S.look && !lookOf(await $.store.get('trainerLook'))) await saveLook($)
+    if (S.look && !lookOf(await $.store.get(TRAINER_LOOK_KEY))) await saveLook($)
     return $.ui.close({ id: LOOK_PANE_ID })
   }
   const [part, ...value] = key.slice('look-'.length).split('-')
-  if (part === 'ask') S.lookForgetAsk = value[0] === 'none' ? null : value.join('-')
+  if (part === 'ask' && value[0] === 'none') drop(LOOK_PANE_ID)
+  else if (part === 'ask') ask(LOOK_PANE_ID, 'forget', await $.clock.now(), value.join('-'))
   else if (part === 'forget') {
-    S.lookForgetAsk = null
-    await forgetPreset($, Number(value[0]), value[1])
+    if (await yesCounts($, LOOK_PANE_ID, 'forget', value.join('-'))) await forgetPreset($, Number(value[0]), value[1])
   }
   else if (part === 'seen') {
     await readLook($)
@@ -183,15 +185,15 @@ async function pressNow($, key) {
 // too, and a name's look goes when the name does, the look step then starting afresh.
 export function wearNamedLook($, name) {
   return lookInTurn(async () => {
-    const saved = lookOf(await $.store.get('trainerLook'))
-    const byName = lookOf(await $.store.get('lookByName'))
+    const saved = lookOf(await $.store.get(TRAINER_LOOK_KEY))
+    const byName = lookOf(await $.store.get(LOOK_BY_NAME_KEY))
     if (saved && !(byName && sameLook(byName, saved))) return
     const look = namedLook(name)
     if (!look && !saved) return
     S.look = look ? { ...look } : null
-    await $.store.set('lookByName', look)
+    await $.store.set(LOOK_BY_NAME_KEY, look)
     if (look) await saveLook($)
-    else await $.store.set('trainerLook', null)
+    else await $.store.set(TRAINER_LOOK_KEY, null)
     $.ui.invalidate('ui.render')
   })
 }
@@ -211,7 +213,7 @@ async function rollLook($, before) {
 // meanwhile stays
 export function rollMissingLook($) {
   return lookInTurn(async () => {
-    if (S.choosing || lookOf(await $.store.get('trainerLook'))) return
+    if (S.choosing || lookOf(await $.store.get(TRAINER_LOOK_KEY))) return
     // A boy's build, as nobody picked one, so the Polish words keep one gender
     await rollLook($, { build: 'boy' })
   })
@@ -223,14 +225,14 @@ async function keepBefore($, look) {
   if ([...builtInPresets().map((p) => p.look), ...S.lookPresets].some((p) => sameLook(p, look))) return 'preset'
   if (S.lookPresets.length >= PRESETS_MOST) return 'replaced'
   S.lookPresets = [...S.lookPresets, look]
-  await $.store.set('lookPresets', S.lookPresets)
+  await $.store.set(LOOK_PRESETS_KEY, S.lookPresets)
   return 'kept'
 }
 // /pokemon look roll: the look as saved now kept, then a new one rolled, its gender kept; what
 // became of the one before, or 'none' with none
 async function rollAgain($) {
   await readLook($)
-  const before = lookOf(await $.store.get('trainerLook'))
+  const before = lookOf(await $.store.get(TRAINER_LOOK_KEY))
   const kept = before ? await keepBefore($, before) : 'none'
   await rollLook($, before)
   return kept

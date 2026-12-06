@@ -20,6 +20,7 @@ import { note } from './journaling.js'
 import { isJohtoChampion } from './league.js'
 import { panesChanged } from './panes.js'
 import { toast } from './toasts.js'
+import { RED_KEY } from '../storekeys.js'
 
 // The battles with Red as saved, made sound
 export const redOf = (saved) => ({
@@ -28,7 +29,7 @@ export const redOf = (saved) => ({
   day: typeof saved?.day === 'string' ? saved.day : null,
 })
 export async function loadRed($) {
-  S.red = redOf(await $.store.get('red'))
+  S.red = redOf(await $.store.get(RED_KEY))
   return S.red
 }
 
@@ -51,7 +52,7 @@ export async function winRed($, gym) {
   }
   const first = before.wins === 0
   S.red = { wins: before.wins + 1, first: before.first ?? now, day: dayKey(now) }
-  await $.store.set('red', S.red)
+  await $.store.set(RED_KEY, S.red)
   toast($, '🏔️ ' + t(first ? 'You beat Red at the top of Mt. Silver! He nods, once, and says nothing.' : 'You beat Red again! He nods, and says nothing.'))
   note($, 'gym', t(first ? 'Beat Red at the top of Mt. Silver with {name}' : 'Beat Red again with {name}', { name: nameOf(S.mon) }), S.mon)
   callBuddy('cheer')

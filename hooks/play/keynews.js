@@ -14,6 +14,7 @@ import { note } from './journaling.js'
 import { toast } from './toasts.js'
 import { bySurface, termWords } from '../surface.js'
 import { itemName, t } from '../i18n.js'
+import { KEYS_TOLD_KEY } from '../storekeys.js'
 
 // Each key item and rod but the Poké Ball and the Old Rod you start with
 const GEAR = [...BALLS.filter((ball) => ball.badges > 0), MASTER_BALL, ...Object.values(KEY_ITEMS), ...RODS.filter((rod) => rod.badges > 0)]
@@ -71,13 +72,13 @@ export function tellKeyItems($) {
 }
 
 async function tellNew($) {
-  const saved = await $.store.get('keysTold')
-  if (!Array.isArray(saved)) return $.store.set('keysTold', gearHeld())
+  const saved = await $.store.get(KEYS_TOLD_KEY)
+  if (!Array.isArray(saved)) return $.store.set(KEYS_TOLD_KEY, gearHeld())
   const told = saved.filter((name) => typeof name === 'string')
   const fresh = gearHeld().filter((name) => !told.includes(name) && (!S.cozy || BALL_NAMES.includes(name)))
   if (fresh.length === 0) return
   // Told before telling, so no other session tells them again
-  await $.store.set('keysTold', [...told, ...fresh])
+  await $.store.set(KEYS_TOLD_KEY, [...told, ...fresh])
   // One the story gave, Oak tells with the rest of its reward, and the Hall of Fame's Master
   // Ball with the Champion's news
   const unsaid = fresh.filter((name) => !storyGave(name) && !(name === MASTER_BALL.name && S.league.fame.length > 0))

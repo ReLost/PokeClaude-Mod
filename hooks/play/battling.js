@@ -50,6 +50,7 @@ import { inPast } from '../past-art.js'
 import { LETTERS, letterName } from '../unown.js'
 import { reportLetter } from './unown.js'
 import { calledGone } from './alph.js'
+import { BUGS_FIXED_KEY, DEX_KEY, MASTER_BALL_KEY, ROAD_BLOCK_KEY } from '../storekeys.js'
 
 // How long Snorlax naps across a road before it wanders off on its own
 const ROAD_NAP_MS = 30 * 60 * 1000
@@ -143,7 +144,7 @@ export function stepWildPhase($) {
     // A sleeping foe stays until it's woken, but one asleep across a road wanders off after a
     // nap, so a day there isn't blocked for good, and it blocks no other session that day
     if (S.wild.asleep) S.wild = { ...S.wild, leaveAt: S.wild.road ? S.tick + ROAD_NAP_MS / TICK_MS : Infinity }
-    if (S.wild.road && S.placeTried === null) $.store.set('roadBlock', dayKey(S.nowMs)).catch((err) => logOnce($, err))
+    if (S.wild.road && S.placeTried === null) $.store.set(ROAD_BLOCK_KEY, dayKey(S.nowMs)).catch((err) => logOnce($, err))
     const asleep = S.wild.asleep ? ' ' + t('It is fast asleep, blocking the way. /compact, or a Poké Flute, would wake it.') : ''
     const daily = S.wild.daily ? ' 🌟 ' + t('The mon of the day!') : ''
     // A legend comes in a flash, told as one
@@ -236,9 +237,9 @@ async function giveUpRecord($, name) {
 // A Master Ball thrown and holding, one more spent than the store has, whatever this session
 // synced since
 async function spendMasterBall($) {
-  const spent = ballsUsedOf(await $.store.get('masterBall')) + 1
+  const spent = ballsUsedOf(await $.store.get(MASTER_BALL_KEY)) + 1
   S.masterBallsUsed = Math.max(S.masterBallsUsed, spent)
-  await $.store.set('masterBall', spent)
+  await $.store.set(MASTER_BALL_KEY, spent)
 }
 
 async function caughtFoe($, caught) {
@@ -246,7 +247,7 @@ async function caughtFoe($, caught) {
   // it may finish moves on
   const plain = plainWild(caught)
   const name = caught.letter ? letterName(caught.letter) : displayName(caught.mon)
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   const first = !isCaught(dex?.[caught.key])
   // Where it was caught: a legend's or a Lapras's own place, as it came there, else the place the
   // day's wild mons come from, a trip's or the journey's
@@ -361,7 +362,7 @@ function hitFoe($, power) {
   if (hp === 0 && S.wild.bug) {
     note($, 'bug', t('Bug fixed: wild {name} is worn out', { name: displayName(S.wild.mon) }), S.wild.mon)
     giveItem($, dropFor('bug', 'common', Math.random), t('where the Bug was')).catch((err) => logOnce($, err))
-    countUp($, 'bugsFixed').catch((err) => logOnce($, err))
+    countUp($, BUGS_FIXED_KEY).catch((err) => logOnce($, err))
     markDay($, 'bug').catch((err) => logOnce($, err))
     tally($, 'bugsFixed')
     questEvent($, 'bugFixed')
@@ -390,7 +391,7 @@ export async function bugAfter($, tool, failed) {
   if (!failed || !SHELL_TOOLS.includes(tool) || !S.bugsOn || stripTaken() || isTuckedIn() || isAsleep() || isDown() || focusOn() || inPast()) return
   const now = await $.clock.now()
   if (now - S.lastBugAt < BUG_GAP_MS || Math.random() >= BUG_ODDS) return
-  const dex = await $.store.get('dex')
+  const dex = await $.store.get(DEX_KEY)
   const pick = metPick(pickWild(Math.random, wildWith(WILD_BUGS, dex)))
   if (await shinyRoll($, pick, dex)) pick.variant = 'shiny'
   markNewKind(pick, dex)

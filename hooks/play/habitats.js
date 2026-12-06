@@ -18,6 +18,7 @@ import { markId } from './sessions.js'
 import { toast } from './toasts.js'
 import { andList } from '../texts.js'
 import { t } from '../i18n.js'
+import { DEX_KEY, HABITATS_DONE_KEY } from '../storekeys.js'
 
 const CHECK_TICKS = 60000 / TICK_MS
 const HABITAT_GIFT = 'Rare Candy'
@@ -34,9 +35,9 @@ export function stepHabitats($) {
 }
 
 async function tellHabitats($) {
-  const done = habitatsDone(await $.store.get('dex'))
+  const done = habitatsDone(await $.store.get(DEX_KEY))
   const me = await markId($)
-  const saved = await $.store.get('habitatsDone')
+  const saved = await $.store.get(HABITATS_DONE_KEY)
   const told = keysOf(saved?.told)
   const candied = keysOf(saved?.candied)
   const fresh = done.filter((key) => !told.includes(key))
@@ -47,8 +48,8 @@ async function tellHabitats($) {
     lookedAt = null
     return
   }
-  await $.store.set('habitatsDone', { told: [...told, ...fresh], candied: [...candied, ...owed], by: me })
-  if ((await $.store.get('habitatsDone'))?.by !== me) return
+  await $.store.set(HABITATS_DONE_KEY, { told: [...told, ...fresh], candied: [...candied, ...owed], by: me })
+  if ((await $.store.get(HABITATS_DONE_KEY))?.by !== me) return
   if (fresh.length > 0) {
     const habitats = andList(fresh.map((key) => HABITATS.find((h) => h.key === key).icon + ' ' + nameOf(key)))
     toast($, '🧑‍🔬 ' + (fresh.length === 1 ? t('Professor Oak: every mon of the {habitats} habitat is in your Pokédex! Splendid work!', { habitats }) : t('Professor Oak: every mon of the {habitats} habitats is in your Pokédex! Splendid work!', { habitats })))

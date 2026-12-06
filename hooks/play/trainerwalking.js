@@ -29,6 +29,7 @@ import { isAtBuddy, isOnStage } from '../wild.js'
 import { SPRITES } from '../frames.js'
 import { ballNamed, KEY_ITEMS } from '../keyitems.js'
 import { tierOf } from '../dex.js'
+import { TRAINER_WALKS_KEY } from '../storekeys.js'
 
 // The mons whose ball you raise with sparkles all around
 const LEGENDS = ['articuno', 'zapdos', 'moltres', 'mewtwo', 'mew']
@@ -71,12 +72,12 @@ export async function callTrainerWalk($) {
   }
 }
 async function callWalk($, kind, today) {
-  const saved = await $.store.get('trainerWalks')
+  const saved = await $.store.get(TRAINER_WALKS_KEY)
   const had = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
   S.walksHad = had
   if (had[kind] === today) return
   S.walksHad = { ...had, [kind]: today }
-  await $.store.set('trainerWalks', S.walksHad)
+  await $.store.set(TRAINER_WALKS_KEY, S.walksHad)
   S.trainerCalls = [...S.trainerCalls, { kind, at: S.nowMs }]
 }
 
