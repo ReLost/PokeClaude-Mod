@@ -3,9 +3,9 @@
 import { PUZZLE_SIDE } from './alph.js'
 import { SPRITES } from './frames.js'
 import { bigNpcArt } from './npc-art.js'
-import { stampsSvg } from './paint.js'
 import { COLORS } from './sprites.js'
 import { letterSprite } from './unown-art.js'
+import { stampsSvg } from './svg.js'
 
 // The panel's picture as the puzzle cuts it: its mon trimmed to what is drawn and centered in a
 // square whose side splits in three, as wide a margin either side, so a mon drawn symmetric cuts

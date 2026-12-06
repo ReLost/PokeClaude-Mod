@@ -8,7 +8,7 @@ import { EGG_TURNS } from './egg.js'
 import { evolutionsOf, itemsFor, levelEvolutionOf } from './evolutions.js'
 import { SPRITES } from './frames.js'
 import { GYMS } from './gyms.js'
-import { counted, dayKey } from './journal.js'
+import { counted } from './journal.js'
 import { andList, displayName } from './names.js'
 import { hashBy, merged } from './periods.js'
 import { levelOf, ownsKind } from './records.js'
@@ -19,6 +19,7 @@ import { MON_TYPES } from './types.js'
 import { hours } from './texts.js'
 import { weekOf } from './weekly.js'
 import { itemName, t } from './i18n.js'
+import { dayKey } from './dates.js'
 
 const SEED = 4441
 const DAY_MS = 24 * 60 * 60 * 1000

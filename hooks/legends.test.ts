@@ -6,7 +6,6 @@ import { pityOf, placeLegend, ROUTES } from './routes.js'
 import { ALL_LEGENDARY } from './dex.js'
 import { LEGEND_ICONS } from './play/legends.js'
 import { countLegendMiss, legendCame, legendNear, legendRestDay, legendRows, legendsAwake, legendsFree, noteLegendMet, radarMarks } from './play/legends.js'
-import { dayKey } from './journal.js'
 import { focusEnded, heatUp, rainBegan, takeBird } from './play/birds.js'
 import { legendAheadOf } from './play/legendnews.js'
 import { S } from './state.js'
@@ -18,6 +17,7 @@ import { foeName } from './layout.js'
 import { JOHTO_ROUTES } from './routes-johto.js'
 import { storyOf } from './story.js'
 import { roamerPick, roamersAt, roamersFree, roamPlace, ROAMERS } from './roaming.js'
+import { dayKey } from './dates.js'
 
 // The legendary mons: the first round of Kanto letting two birds be caught, the hidden pity of the
 // journey's days a legend didn't come on, Professor Oak's word the day before, and the Legend Radar

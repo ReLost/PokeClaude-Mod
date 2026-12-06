@@ -10,7 +10,7 @@ import { visitNow } from '../routes.js'
 import { S } from '../state.js'
 import { openOnHost } from './trainer.js'
 import { t } from '../i18n.js'
-import { buttonsClient } from './buttons.js'
+import { buttonsClient } from '../clients.js'
 
 const PAGE_HEAD = '<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
 const STYLE =

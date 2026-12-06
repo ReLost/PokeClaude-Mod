@@ -11,9 +11,9 @@ import { stamp } from './art.js'
 import { EGG, eggColors } from './egg.js'
 import { SPRITES } from './frames.js'
 import { bigNpcArt } from './npc-art.js'
-import { stampsSvg } from './paint.js'
 import { ROUTES } from './routes.js'
 import { block, kept, lift, lightSvg, MONITOR, ROOM, ROOM_INKS, ROOM_SIZE, shrunk, windowInks, windowRows, zsOver } from './rooms.js'
+import { stampsSvg } from './svg.js'
 
 export const LAB_SIZE = ROOM_SIZE
 const [W, H] = LAB_SIZE

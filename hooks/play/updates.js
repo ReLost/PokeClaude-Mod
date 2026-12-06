@@ -7,7 +7,6 @@
 
 import { modVersion } from '../backups.js'
 import { TICK_MS } from '../constants.js'
-import { dayKey } from '../journal.js'
 import { compareVersions, isVersion } from '../news.js'
 import { S } from '../state.js'
 import { termWords } from '../surface.js'
@@ -15,9 +14,11 @@ import { t } from '../i18n.js'
 import { claudeCommand, failureOf, installOf, installRecord, marketplaceVersion, updatesByItself } from './claudecode.js'
 import { oakTells, oakTellsAnew } from './guide.js'
 import { firstLine } from './host.js'
-import { SETTINGS_PANE_ID, tabsChanged } from './panes.js'
+import { tabsChanged } from './panes.js'
 import { claimed } from './saving.js'
 import { toast } from './toasts.js'
+import { dayKey } from '../dates.js'
+import { SETTINGS_PANE_ID } from './paneids.js'
 import { DEBUG_KEY, UPDATE_CHECK_CLAIM_KEY, UPDATE_CHECK_KEY, UPDATE_NOTES_KEY, UPDATE_TOLD_KEY } from '../storekeys.js'
 
 // A version recorded as installed that is newer than the one running: waiting for the next start

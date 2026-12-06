@@ -7,8 +7,8 @@
 import { displayName } from './names.js'
 import { levelAt } from './levels.js'
 import { recordXp } from './records.js'
-import { fullDate } from './texts.js'
 import { t } from './i18n.js'
+import { fullDate } from './dates.js'
 
 // How many of each the card shows
 export const BONDS_SHOWN = 4

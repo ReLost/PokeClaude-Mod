@@ -4,11 +4,11 @@
 
 import { S } from '../state.js'
 import { buttonRowCells, cellsOf, wrappedRows } from '../cells.js'
-import { buttonsClient, FRAME_GOLD, FRAME_ROWS } from './buttons.js'
 import { canDepart } from './departing.js'
 import { panesChanged } from './panes.js'
 import { WRAP_ROOM } from './today.js'
 import { t } from '../i18n.js'
+import { buttonsClient, FRAME_GOLD, FRAME_ROWS } from '../clients.js'
 import { JOHTO_BAR_CLOSED_KEY } from '../storekeys.js'
 
 // Its margin on the left, its frame, and its padding, and the gap between two of what's in it
@@ -36,7 +36,7 @@ function wordsPlace(columns, right) {
 export function johtoBarRows(columns, right) {
   const place = wordsPlace(columns, right)
   const lines = wrappedRows(words(), Math.floor(place.columns * WRAP_ROOM))
-  // Its framed button's rows, its label's and its frame's, read here as buttons.js loads after this
+  // Its framed button's rows, its label's and its frame's
   const top = Math.max(title().length, 1 + FRAME_ROWS)
   return 2 + (place.under ? top + lines : Math.max(top, lines)) + 1
 }

@@ -4,7 +4,6 @@
 // week and the Pokédex stood when it was told, so his words stay as he said them.
 
 import { caughtCountOf, comesWild, DEX, dexKey, isCaught } from '../dex.js'
-import { dayKey } from '../journal.js'
 import { ROUTES, wildOf } from '../routes.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
@@ -14,6 +13,7 @@ import { oakTells } from './guide.js'
 import { claimed } from './saving.js'
 import { plural } from '../texts.js'
 import { t } from '../i18n.js'
+import { dayKey } from '../dates.js'
 import { DEX_KEY, DEX_RATED_CLAIM_KEY, DEX_RATED_KEY, OAK_CALL_CLAIM_KEY, OAK_CALL_KEY } from '../storekeys.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000

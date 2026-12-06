@@ -3,10 +3,10 @@ import { arriveTicks, visitorAt } from './friends.js'
 import { ringRow, teleported, TELEPORT_TICKS } from './teleport.js'
 import { TEAM_STAY } from './teamgags.js'
 import { attackFrame, attackPose } from './attacks.js'
-import { bubbleIcon, bubbleStamps, dotsIcon, sleepStamps, sweatStamps, toolIcon, toolKind } from './bubble.js'
+import { bubbleIcon, bubbleStamps, sleepStamps, sweatStamps } from './bubble.js'
 import { ballAt, buddyRows, circleAt, danceAt, hideAt, hideBefore, hideBehind, isBuddyNapping, kickAt, liftAt, passAt, raceAt, rideAt, rideRise, secondAt, slideAt, tagAt, towerAt, visitBerryAt, visitedBuddy } from './buddy.js'
 import { FLINCH_TICKS, HEAD_PIXELS, SHAKE_TICKS, TICK_MS } from './constants.js'
-import { ballOpen, crewFlash, crewHidden, crewHopping, crewPhase, crewRed, crewTool, crewWalking, isShown } from './crew.js'
+import { ballOpen, crewFlash, crewHidden, crewHopping, crewPhase, crewRed, crewWalking, isShown } from './crew.js'
 import { EGG, eggArt, eggColors, eggWobble } from './egg.js'
 import { PRESENT, presentColors, presentShake } from './present.js'
 import { dizzyStamps } from './faint.js'
@@ -40,6 +40,7 @@ import { celebrationStamps, dryUnder, heatStamps, rainbowStamps, rainStamps, sky
 import { legendFlash, legendShake, legendSince, legendSparkles } from './legendcome.js'
 import { foeBlinks, foeJolt, foeX, HP_BAR, hpBar, isAtBuddy, isHere, isOnStage, isWaking, THROW_TICKS, throwStage, wakeHop } from './wild.js'
 import { zoomedAt, zoomedPixel } from './zoom.js'
+import { crewIcon } from './team.js'
 
 // One frame of the scene put together: the mon as its pose and move leave it, the foe,
 // the ball, and every stamp over and under them
@@ -365,14 +366,6 @@ function throwStamps(rows, from) {
     return { over: [at(rest - (flash.length - BALL.length), flash, light)], under: [] }
   }
   return { over: [], under: [] }
-}
-
-// What a party mon's bubble shows: its agent's running tool, or dots while it thinks
-export function crewIcon(m) {
-  if (crewPhase(m, S.tick) !== 'out') return null
-  const tool = crewTool(m)
-  if (tool !== null) return toolIcon(toolKind(tool))
-  return m.thinking ? dotsIcon() : null
 }
 
 // A party mon as drawn this tick, its feet on the ground of a band rows tall: its pixels,

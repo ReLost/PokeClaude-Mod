@@ -1,8 +1,8 @@
 import { TICK_MS } from './constants.js'
 import { displayName } from './names.js'
 import { S } from './state.js'
-import { pad2 } from './texts.js'
 import { t } from './i18n.js'
+import { pad2 } from './dates.js'
 
 // The story of a special mon's coming, kept with its first catch in the Pokédex: why it came,
 // as the moment that brought it left it, the project the session worked in, and the first

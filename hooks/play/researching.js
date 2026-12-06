@@ -4,7 +4,6 @@
 // as a mon of the Pokédex is first opened, or the command first asked.
 
 import { TICK_MS } from '../constants.js'
-import { dayKey } from '../journal.js'
 import { DEX, dexKey, inPokedex } from '../dex.js'
 import { NIGHT } from '../ranch.js'
 import { dailyTrimmed, perfectKeys, RESEARCH_MILESTONES, researchedKeys, researchFacts, toldCount, untold, withTold, researchFrom, researchLines, researchOf, researchOn, researchSaw, researchSummary, shinyWay, withBest, withDue } from '../research.js'
@@ -15,13 +14,15 @@ import { isRaining } from '../weather.js'
 import { t } from '../i18n.js'
 import { note } from './journaling.js'
 import { oakExplains } from './lore.js'
-import { DEX_PANE_ID, panesChanged, tabsChanged } from './panes.js'
+import { panesChanged, tabsChanged } from './panes.js'
 import { claimed, restoreMark, restoreSettled } from './saving.js'
 import { smallToast } from './toasts.js'
 import { giveBundle, giveOrOwe } from './bag.js'
 import { STONES } from '../items.js'
 import { logOnce } from './errors.js'
 import { checkAssignment } from './labwork.js'
+import { dayKey } from '../dates.js'
+import { DEX_PANE_ID } from './paneids.js'
 import { RESEARCH_CLAIM_KEY, RESEARCH_KEY } from '../storekeys.js'
 
 export const RESEARCH_TICKS = 60000 / TICK_MS

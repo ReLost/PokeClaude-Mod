@@ -7,8 +7,8 @@ import { DEFAULT_LOOK, trainerStamps } from './trainer-art.js'
 import { STAYS, walkAt, walkStamps } from './trainerwalk.js'
 import { callForCaught, callTrainerScene, callTrainerWalk, stepTrainerWalk } from './play/trainerwalking.js'
 import { GESTURE_ORDER, GESTURES, poseSvg } from './trainer-poses.js'
-import { dayKey } from './journal.js'
 import { ROUTES } from './routes.js'
+import { dayKey } from './dates.js'
 
 const AFTERNOON = new Date(2026, 10, 6, 14).getTime()
 const WINTER = new Date(2026, 11, 24, 14).getTime()

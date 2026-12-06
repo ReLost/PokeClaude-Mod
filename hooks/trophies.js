@@ -11,8 +11,8 @@ import { startedBefore } from './history.js'
 import { GYMS, leagueOf, leagueStateOf } from './gyms.js'
 import { JOHTO_GYMS, JOHTO_LEAGUE } from './gyms-johto.js'
 import { isWon, storyOf } from './story.js'
-import { fullDate } from './texts.js'
 import { t } from './i18n.js'
+import { fullDate } from './dates.js'
 
 const DAY = /^\d{4}-\d\d-\d\d$/
 const isDay = (value) => typeof value === 'string' && DAY.test(value)

@@ -6,7 +6,6 @@
 
 import { ERRANDS, errandsOf } from '../errands.js'
 import { focusOn } from '../focus.js'
-import { dayKey } from '../journal.js'
 import { placeWords } from '../routes.js'
 import { S } from '../state.js'
 import { plural } from '../texts.js'
@@ -15,6 +14,7 @@ import { note } from './journaling.js'
 import { panesChanged } from './panes.js'
 import { claimed } from './saving.js'
 import { t } from '../i18n.js'
+import { dayKey } from '../dates.js'
 import { ERRANDS_KEY, REMEMBERED_KEY, REMEMBER_CLAIM_KEY } from '../storekeys.js'
 
 // How long after the meeting they may come back, and how long between two of them

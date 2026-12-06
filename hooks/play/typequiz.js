@@ -8,7 +8,6 @@
 
 import { goldSilver } from '../johto.js'
 import { ALL_TYPES, matchup, typesNow } from '../types.js'
-import { dayKey } from '../journal.js'
 import { hashBy } from '../periods.js'
 import { S } from '../state.js'
 import { bySurface } from '../surface.js'
@@ -21,6 +20,7 @@ import { askedIn, berryFor, choicesAround, dropNews, overdue, shelveWeek, unreve
 import { claimed, claimedAsRead } from './saving.js'
 import { turnsToward } from './turnsteps.js'
 import { plainLetters, t, typeName } from '../i18n.js'
+import { dayKey } from '../dates.js'
 import { DEBUG_KEY, TYPE_QUIZ_CLAIM_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY } from '../storekeys.js'
 
 export const TYPE_QUIZ = 'typequiz:'

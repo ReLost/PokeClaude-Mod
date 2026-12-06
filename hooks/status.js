@@ -1,4 +1,3 @@
-import { isAlerted } from './bubble.js'
 import { FLINCH_TICKS, HOP_TICKS, SHAKE_TICKS, SLEEP_AFTER_MS, TICK_MS } from './constants.js'
 import { isHome } from './layout.js'
 import { S } from './state.js'
@@ -55,3 +54,7 @@ export const isBackingUp = () => S.attack !== null && S.attack.backing === true
 // A due evolution waits until the mon is idle, awake, not calling you over, done with
 // any move or berry, and rid of any wild mon
 export const isFree = () => !S.working && !S.attack && !S.food && !S.wild && !isAsleep() && !isAlerted() && !isDown()
+
+// The mon calls you over while a dialog waits on a call to one of alertTools,
+// or until the idle alert runs out at alertUntil
+export const isAlerted = () => S.alertTools.size > 0 || S.tick < S.alertUntil

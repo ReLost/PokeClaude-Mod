@@ -2,9 +2,9 @@ import { DEX, isCaught } from './dex.js'
 import { displayName } from './names.js'
 import { pagesWithin } from './pages.js'
 import { placeOfKey } from './routes.js'
-import { pad2, shortDate } from './texts.js'
 import { MAP_FIELDS, MAX_FIELDS } from './periods.js'
 import { t } from './i18n.js'
+import { dayKey, pad2, shortDate } from './dates.js'
 
 // The journal: what happened to your mons, kept in the store, oldest first, JOURNAL_MAX
 // entries at most. Each entry is { at, kind, text, mon? }, mon the one to picture by it.
@@ -72,7 +72,6 @@ export function journalDays(entries, now) {
 // it, workMs, shiny, rains, bugsFixed, and maps of tools, projects, and specials counted by
 // name, and for the week's, together: { mon: ms spent with you }, and places: { index of a
 // route's place: turns there }. Day like 2026-10-28 in local time.
-export const dayKey = (at) => new Date(at).getFullYear() + '-' + pad2(new Date(at).getMonth() + 1) + '-' + pad2(new Date(at).getDate())
 export const tallyFor = (saved, at) =>
   saved && typeof saved === 'object' && saved.day === dayKey(at) ? saved : { day: dayKey(at), turns: 0, caught: 0, hatched: 0, evolved: 0, levels: {} }
 export const withTally = (tally, field, name, count) =>

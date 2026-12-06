@@ -3,7 +3,6 @@
 
 import { dropFor } from '../items.js'
 import { inTerminal } from '../surface.js'
-import { dayKey } from '../journal.js'
 import { ALL_DONE_ITEM, allDone, questsAfter, questsOf, questText, rolledQuests } from '../quests.js'
 import { S } from '../state.js'
 import { giveItem } from './bag.js'
@@ -13,6 +12,7 @@ import { markId } from './sessions.js'
 import { panesChanged } from './panes.js'
 import { smallToast } from './toasts.js'
 import { t } from '../i18n.js'
+import { dayKey } from '../dates.js'
 import { QUESTS_KEY, QUESTS_PAID_KEY } from '../storekeys.js'
 
 // Today's quests as saved by any session, rolled now when the day has none yet. Rolled

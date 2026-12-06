@@ -34,7 +34,7 @@ import { resumeWaiting } from './battlesave.js'
 import { checkTiredness, STAT_REDRAW_TICKS, stepOwed } from './growth.js'
 import { EGG_SAVE_TICKS, saveEggSteps, stepHatch } from './hatching.js'
 import { checkNeglect, settleAway, stepDown } from './health.js'
-import { drawTabs, openPane, PANE_REFRESH_TICKS, paneTitle, PARTY_PANE_ID, refreshTabs, SETTINGS_PANE_ID, tabChangedAlone, tabsChanged } from './panes.js'
+import { drawTabs, openPane, PANE_REFRESH_TICKS, paneTitle, refreshTabs, tabChangedAlone, tabsChanged } from './panes.js'
 import { partyWork } from './partypane.js'
 import { TICK_MS } from '../constants.js'
 import { TELEPORT_TICKS } from '../teleport.js'
@@ -62,6 +62,7 @@ import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
 import { lookForUpdate } from './updates.js'
 import { stepCozyRanch, stepRanchTab } from './ranch.js'
 import { stepAlph } from './alph.js'
+import { PARTY_PANE_ID, SETTINGS_PANE_ID } from './paneids.js'
 
 // How often the Settings tab's draw timings are drawn again, while a measure runs
 const PERF_REDRAW_TICKS = 5000 / TICK_MS

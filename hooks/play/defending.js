@@ -5,10 +5,9 @@
 
 import { aimsAhead, prepareAttack } from '../attacks.js'
 import { buddyNamed, isBuddyAsleep, visitedBuddy } from '../buddy.js'
-import { FALLBACK_MOVES } from '../commands.js'
 import { TICK_MS } from '../constants.js'
 import { difficultyOf } from '../difficulty.js'
-import { wildName } from '../encounter.js'
+import { FALLBACK_MOVES, wildName } from '../encounter.js'
 import { gymHitTimes } from '../gyms.js'
 import { foeDamage, hpOf, withHp } from '../hp.js'
 import { wildAt } from '../layout.js'

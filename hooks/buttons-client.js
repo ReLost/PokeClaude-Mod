@@ -1,4 +1,4 @@
-// The desktop's buttons, in a row that wraps when it runs out of room, for play/buttons.js:
+// The desktop's buttons, in a row that wraps when it runs out of room, for clients.js and play/buttons.js:
 // props.buttons is a list of Button props, each with its key. A press posts that key to the
 // hooks module, which acts on it. A button with a tip shows it while the pointer is over the
 // row, as a tooltip would: an arrow saying where it moves the mon. The tip follows the label,

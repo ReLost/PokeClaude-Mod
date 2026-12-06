@@ -7,9 +7,9 @@
 // leaves the whole section out.
 
 import { archiveOf } from './archive.js'
-import { dayKey } from './journal.js'
-import { hours, monthWord, shortDate, weekdayWord } from './texts.js'
+import { hours } from './texts.js'
 import { t } from './i18n.js'
+import { dayKey, monthWord, shortDate, weekdayWord } from './dates.js'
 
 // A big number with its thousands apart, as the card writes them
 const count = (n) => Number(n ?? 0).toLocaleString('en-US')

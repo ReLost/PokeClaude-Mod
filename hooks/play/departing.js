@@ -11,7 +11,6 @@
 import { TICK_MS } from '../constants.js'
 import { firstStarter } from '../gyms.js'
 import { departed, ELM_NEWS, ELM_STARTERS, goldSilver, JOHTO_WAITS_NEWS, johtoOf, johtoWaits, RIVAL_TAKES } from '../johto.js'
-import { dayKey } from '../journal.js'
 import { journeyRegion, sailed } from '../routes.js'
 import { cozyAside } from '../modes.js'
 import { displayName } from '../names.js'
@@ -28,6 +27,7 @@ import { panesChanged } from './panes.js'
 import { claimedAsRead, claimOnce, restoreSettled } from './saving.js'
 import { toast } from './toasts.js'
 import { t } from '../i18n.js'
+import { dayKey } from '../dates.js'
 import { DEX_KEY, ELM_CALL_KEY, ELM_STARTER_KEY, JOHTO_KEY, JOHTO_PICK_KEY, JOHTO_TOLD_KEY, REGION_KEY } from '../storekeys.js'
 
 const STARTER_LEVEL = 5

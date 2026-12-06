@@ -4,7 +4,7 @@
 // picker over the scene once the partner is chosen.
 
 import { cellsOf } from '../cells.js'
-import { clientKey, clientsDown } from '../clients.js'
+import { buttonsClient, clientKey, clientsDown, FRAME_GOLD, FRAME_GREY, radioButtons } from '../clients.js'
 import { TICK_MS } from '../constants.js'
 import { dexKey, dexNumber } from '../dex.js'
 import { SPRITES } from '../frames.js'
@@ -17,7 +17,6 @@ import { prepareAttack } from '../attacks.js'
 import { SECRET_STARTER, SHOWN_MOVES, STARTERS } from '../starters.js'
 import { S } from '../state.js'
 import { MON_TYPES } from '../types.js'
-import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from './buttons.js'
 import { bigLeaderSvg } from '../gym-art.js'
 import { glitchSvg } from '../glitch.js'
 import { glitchSeed } from './secretwelcome.js'

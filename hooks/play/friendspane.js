@@ -4,9 +4,8 @@
 // a friend copied at a press, and a thank-you for a box opened. Cozy mode sets it aside.
 
 import { friendKey, rankOf, statsWords } from '../friends.js'
-import { clientsDown } from '../clients.js'
+import { buttonsClient, clientsDown, fieldClient, FRAME_GREY } from '../clients.js'
 import { displayName } from '../names.js'
-import { buttonsClient, fieldClient, FRAME_GREY } from './buttons.js'
 import { keptWords, NOTE_WORDS } from './gifting.js'
 import { sectionBreak } from './panes.js'
 import { t } from '../i18n.js'

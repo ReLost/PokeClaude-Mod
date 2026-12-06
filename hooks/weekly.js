@@ -4,9 +4,10 @@
 // ones worked. As the week ends its summary goes in the journal, like "Week: 5 days, 640
 // turns, 9 caught. Dragonair +3 lv. Mon of the week: Dragonair, 12 h".
 
-import { counted, dayKey, endOfDay, partsText, tallyParts } from './journal.js'
+import { counted, endOfDay, partsText, tallyParts } from './journal.js'
 import { hours } from './texts.js'
 import { t } from './i18n.js'
+import { dayKey } from './dates.js'
 
 const SUMS = ['turns', 'caught', 'hatched', 'evolved', 'dailies', 'badges', 'champions']
 // The mons that grew the most, as many as the summary names

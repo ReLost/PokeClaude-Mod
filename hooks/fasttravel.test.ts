@@ -1,8 +1,8 @@
 import { test, expect } from '../tests/kit.ts'
 import { BAND, run, startedWith, toastsOf } from '../tests/helpers.ts'
-import { dayKey } from './journal.js'
 import { keyOpening, ROUTES, whenWords } from './routes.js'
 import { S } from './state.js'
+import { dayKey } from './dates.js'
 
 const NOON = new Date(2026, 10, 2, 12).getTime()
 const at = (name: string) => ROUTES.findIndex((p) => p.name === name)

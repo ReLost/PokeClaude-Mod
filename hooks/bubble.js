@@ -9,7 +9,7 @@ import { teamStayed } from './teamgags.js'
 import { stripColumns } from './layout.js'
 import { NEEDY_BELOW, statNow, STATS } from './meters.js'
 import { S } from './state.js'
-import { isAsleep, isDown, isPetted, markActive } from './status.js'
+import { isAlerted, isAsleep, isDown, isPetted, markActive } from './status.js'
 
 // What shows by the mon's head: the thought bubble and its icon, the "?" while Claude asks you
 // something and the "!" that calls you over, a yawn's wavy line, the Zs while it sleeps, and a sweat drop when a tool call fails
@@ -85,10 +85,6 @@ function teamGreeting() {
   if (stayed === null || stayed >= 2 * GREET_TICKS) return null
   return stayed < GREET_TICKS ? BUBBLE_ICONS.happiness : QUESTION_ICON
 }
-
-// The mon calls you over while a dialog waits on a call to one of alertTools,
-// or until the idle alert runs out at alertUntil
-export const isAlerted = () => S.alertTools.size > 0 || S.tick < S.alertUntil
 
 // Wake up, stand still facing you, and show the "!" until a call to the tool
 // resolves or the ticks run out, or until you answer first

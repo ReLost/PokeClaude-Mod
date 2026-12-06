@@ -6,7 +6,7 @@
 // the whole.
 
 import { stamp } from './art.js'
-import { stampsSvg } from './paint.js'
+import { stampsSvg } from './svg.js'
 
 export const EMBLEM_WIDTH = 22
 export const EMBLEM_HEIGHT = 24

@@ -3,9 +3,9 @@
 // nothing saved, which turns up in DAILY_SHARE of the day's encounters until it's caught
 
 import { encounterOf, isCaught, waitsOn, WILD } from './dex.js'
-import { dayKey } from './journal.js'
 import { displayName } from './names.js'
 import { t } from './i18n.js'
+import { dayKey } from './dates.js'
 
 const DAILY_SHARE = 1 / 8
 

@@ -1,6 +1,5 @@
 import { aimsAhead } from './attacks.js'
 import { buddyRows, visitedBuddy } from './buddy.js'
-import { FALLBACK_MOVES } from './commands.js'
 import { dexKey, tierOf, TIERS } from './dex.js'
 import { revealedDitto } from './events.js'
 import { GYMS, titled } from './gyms.js'
@@ -74,3 +73,5 @@ export function runawayFoe(name) {
   // Your Unown comes back as the letter it showed
   return { mon: name, variant, key: dexKey(name), tier, level: levelOf(name), runaway: true, catchScale: RUNAWAY_CATCH, ...(name === 'unown' ? { letter: S.unown.shown ?? 'a' } : {}) }
 }
+
+export const FALLBACK_MOVES = [{ name: 'Tackle', effect: 'tackle' }]

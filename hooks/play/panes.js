@@ -1,4 +1,4 @@
-// The panes beside the mon's on the desktop: their ids and titles, opening them, the tabs
+// The panes beside the mon's on the desktop: their titles, opening them, the tabs
 // that open behind the mon's, the pane's width, the trees the tabs keep between redraws and
 // when they draw again, and the picture grid they share.
 
@@ -26,7 +26,6 @@ import { S } from '../state.js'
 import { mapLegendSvg } from '../map-art.js'
 import { mapRegion, regionMap } from './mapview.js'
 import { goldSilver } from '../johto.js'
-import { placeLine } from '../routes.js'
 import { OPTIONS, settingsText } from '../texts.js'
 import { buttonOrderOf, buttonPlacesOf } from '../buttonplaces.js'
 import { yearView } from '../yearly.js'
@@ -39,52 +38,9 @@ import { t } from '../i18n.js'
 import { seeOptions, tabOption } from './newoptions.js'
 import { BOX_OPENED, DEX_OPENED, markStep } from './tips.js'
 import { researchedKeys, researchFacts, researchFrom, researchGoals, researchMark, researchOf, researchOn, researchOrder, REVEALS } from '../research.js'
+import { placeLine } from '../ahead.js'
+import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PANE_ID, PARTY_PANE_ID, RANCH_BAND_ID, RANCH_PANE_ID, ROOM_PANE_ID, SETTINGS_PANE_ID, YEAR_PANE_ID } from './paneids.js'
 import { ALPH_PUZZLE_KEY, ALPH_RIDDLE_KEY, BAG_KEY, BONDS_KEY, BUDDIES_KEY, BUDDY_BONDS_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, DAY_KEY, DEX_FLAVOR_KEY, DEX_KEY, DEX_NOTE_KEY, DEX_RATED_KEY, EVOLVED_KEY, FAVORITE_KEY, FRIENDS_KEY, GIFT_CODE_KEY, GYMS_KEY, HELD_BOXES_KEY, INCUBATOR_KEY, JOHTO_GYMS_KEY, JOHTO_KEY, JOHTO_LEAGUE_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, JOURNAL_KEY, LAST_YEAR_KEY, LEAGUE_KEY, LEGEND_TRAIL_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, PANE_KEY, PANE_WIDTH_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, QUESTS_KEY, QUIZ_SHELF_KEY, RANCH_PALS_KEY, REDEEMED_KEY, RED_KEY, REGION_KEY, RELEASED_KEY, REMATCHES_KEY, RESEARCH_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROUTE_KEY, SPECIMENS_KEY, SPECIMEN_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, TOOL_TOTALS_KEY, TOUR_KEY, TOWER_KEY, TRADES_OUT_KEY, TRAINER_KEY, TRAINER_LEVEL_KEY, TRAINER_LOOK_KEY, TRIP_KEY, TROPHIES_KEY, TURNS_TOTAL_KEY, TYPE_QUIZ_SHELF_KEY, UNOWN_KEY, WORK_DAYS_KEY, YEAR_KEY, YEAR_SHOWN_KEY } from '../storekeys.js'
-
-// /pokemon pane moves the scene from the band into a pane, docked beside the transcript in
-// the fullscreen layout so Claude's replies keep the rest of the screen. It's drawn there
-// once the surface places it; until then the band goes on drawing it.
-export const PANE_ID = 'pokemon'
-// /pokemon dex on the desktop also opens the Pokédex in a pane of its own, as a grid
-export const DEX_PANE_ID = 'pokedex'
-// The journal of what happened to your mons, a pane of its own on the desktop too
-export const JOURNAL_PANE_ID = 'journal'
-// Your box as a grid on the desktop, where a click shows a mon or makes it a buddy
-export const BOX_PANE_ID = 'box'
-// The year in review, a tab of its own on the desktop
-export const YEAR_PANE_ID = 'year'
-// The bag's items as tiles, where a click uses one on a mon
-export const BAG_PANE_ID = 'bag'
-// Every setting with a button, a tab of its own on the desktop
-export const SETTINGS_PANE_ID = 'settings'
-// What the latest updates added, a tab of its own on the desktop
-export const NEWS_PANE_ID = 'whatsnew'
-// The berry garden's plots, a tab of its own on the desktop
-export const GARDEN_PANE_ID = 'garden'
-// The gyms and their badges, a tab of its own on the desktop
-export const GYMS_PANE_ID = 'gyms'
-// Kanto's map in a tab of its own, with Fast Travel, while the Pokédex leaves it out
-export const MAP_PANE_ID = 'map'
-// The Ranch, the box's mons on a meadow, opened from the Box
-export const RANCH_PANE_ID = 'ranch'
-// The Ranch on the band, its own count drawing it again as the meadow moves
-export const RANCH_BAND_ID = 'ranchband'
-// The party, the mon on show, and the buddies, with their HP and what they're up to
-export const PARTY_PANE_ID = 'party'
-// The Trainer Card, simple, with its theme and the full card a button away
-export const CARD_PANE_ID = 'card'
-// Your trainer's look made, a tab of its own, opened in front and closed by its ✔ Done
-export const LOOK_PANE_ID = 'look'
-// Friends and Mystery Gift, codes to copy and fields to paste a friend's in
-export const FRIENDS_PANE_ID = 'friends'
-// Professor Oak's Lab: his lab drawn, his tip of the day, rating, research desk, quiz shelf, notes
-export const LAB_PANE_ID = 'lab'
-// Your room in Pallet Town: you, your mon, Mom now and then, the decorations earned, and the TV
-export const ROOM_PANE_ID = 'room'
-// What Johto brings, in small frames, where setting off for it is decided
-export const JOHTO_PANE_ID = 'johtointro'
-// Professor Elm's line: his riddle and a panel's puzzle from the Ruins of Alph, while one waits
-export const ELM_PANE_ID = 'elm'
 
 // The pane is wide enough for the mon, its meters, and the bubble on its left, unless
 // /pokemon width set its columns. A width the person drags the dock to wins over both.

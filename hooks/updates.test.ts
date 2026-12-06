@@ -1,8 +1,8 @@
 import { test, expect } from '../tests/kit.ts'
 import { oakSaid, run, startedWith, toastsOf } from '../tests/helpers.ts'
 import { mount } from '../tests/desktop.ts'
-import { dayKey } from './journal.js'
 import { claudeCommand, installOf } from './play/claudecode.js'
+import { dayKey } from './dates.js'
 
 // The mod as Claude Code installs it from a marketplace, Claude Code's record of it, and that
 // marketplace's own copy

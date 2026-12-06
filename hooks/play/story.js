@@ -5,7 +5,6 @@
 
 import { titled } from '../gyms.js'
 import { ITEM_KINDS, bagOf, dropFor } from '../items.js'
-import { dayKey } from '../journal.js'
 import { battleFits } from '../layout.js'
 import { nameOf } from '../records.js'
 import { encounterOf } from '../dex.js'
@@ -24,12 +23,14 @@ import { oakTells } from './guide.js'
 import { oakExplains } from './lore.js'
 import { sendOut, showMoment } from './gyms.js'
 import { note } from './journaling.js'
-import { GYMS_PANE_ID, panesChanged, tabsChanged } from './panes.js'
+import { panesChanged, tabsChanged } from './panes.js'
 import { markId } from './sessions.js'
 import { visitOf } from './spawning.js'
 import { smallToast, toast } from './toasts.js'
 import { logOnce } from './errors.js'
 import { t } from '../i18n.js'
+import { dayKey } from '../dates.js'
+import { GYMS_PANE_ID } from './paneids.js'
 import { BAG_KEY, DEBUG_KEY, ROCKET_MOTTO_KEY, STORY_FIGHT_KEY, STORY_KEY } from '../storekeys.js'
 
 const badges = () => Object.keys(S.gyms).length

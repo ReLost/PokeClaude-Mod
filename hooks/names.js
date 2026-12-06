@@ -28,3 +28,7 @@ export const withArticle = (item) => (/^[AEIOU]/.test(item) ? 'an ' : 'a ') + it
 
 // Joins items as "A", "A and B", or "A, B, and C", in the language picked
 export const andList = (items) => (items.length < 3 ? items.join(t(' and ')) : items.slice(0, -1).join(', ') + t(', and ') + items.at(-1))
+
+// Joins items as "A", "A or B", or "A, B, or C", in the language picked
+const joined = (items, two, last) => (items.length < 3 ? items.join(two) : items.slice(0, -1).join(', ') + last + items.at(-1))
+export const orList = (items) => joined(items, t(' or '), t(', or '))

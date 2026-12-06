@@ -1,18 +1,11 @@
 import { DEX, inPokedex, JOHTO_DEX } from './dex.js'
 import { BERRY_ITEMS } from './garden.js'
 import { evolutionsOf } from './evolutions.js'
-import { errandLines, FOSSILS } from './errands.js'
-import { errandsAhead, storyAhead } from './ahead.js'
-import { lootLines } from './story.js'
-import { rodText } from './fishing.js'
-import { keyItemsComing, keyItemsHeld } from './keyitems.js'
+import { FOSSILS } from './errands.js'
 import { GYMS, otherTmItems, TM_ITEMS, tmItem, tmTeaches } from './gyms.js'
 import { JOHTO_GYMS } from './gyms-johto.js'
-import { displayName } from './names.js'
-import { waitingWords } from './egg.js'
-import { S } from './state.js'
-import { orList } from './texts.js'
-import { itemName, plainLetters, t } from './i18n.js'
+import { displayName, orList } from './names.js'
+import { plainLetters, t } from './i18n.js'
 import { itemPl } from './lang/items-pl.js'
 
 // The bag: items kept in the store as { name: count }. Stones, the Link Cable, and the items a
@@ -125,21 +118,4 @@ export function dropFor(source, tier, random) {
   if (source === 'catch' && random() >= CATCH_ODDS) return null
   const table = DROPS[source][tier] ?? DROPS[source].common
   return table[Math.floor(random() * table.length)]
-}
-
-// /pokemon bag's answer: each item held, its count, and what it does
-// The key items as lines: the rod, the others held, and the ones still to come
-function keyItemsText(bag) {
-  const coming = keyItemsComing()
-  return [rodText(), ...keyItemsHeld().map((item) => '🗝 ' + itemName(item.label ?? item.name) + ': ' + item.does + '.'), ...(coming.length > 0 ? [t('Still to come: {items}', { items: coming.join(', ') }) + '.'] : []), ...errandLines(), ...errandsAhead(bag), ...storyAhead(), ...lootLines()]
-}
-
-export function bagText(bag) {
-  const held = ITEMS.filter((item) => bag[item])
-  // The Eggs waiting in line, each starting as the one carried hatches
-  const waiting = S.eggsWaiting > 0 ? ['🥚 ' + waitingWords(S.eggsWaiting)] : []
-  if (held.length === 0) return [t('Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.'), ...waiting, ...keyItemsText(bag)].join('\n')
-  const width = Math.max(...held.map((item) => itemName(item).length)) + 2
-  const rows = held.map((item) => '  ' + (itemName(item) + ' ×' + bag[item]).padEnd(width + 3) + itemUse(item))
-  return [t('Your bag:'), ...rows, t('/pokemon use <item> [mon] uses one.'), ...waiting, ...keyItemsText(bag)].join('\n')
 }

@@ -4,13 +4,13 @@ import { S } from './state.js'
 import { ROUTES, wildOf } from './routes.js'
 import { onceADay } from './play/birds.js'
 import { APPEARED, HOUR, MINUTE, run, working } from '../tests/helpers.ts'
-import { dayKey } from './journal.js'
 import { DEX, SPECIAL, WILD } from './dex.js'
 import { newEgg } from './egg.js'
 import { isWaking, stepWild, wakeHop } from './wild.js'
 import {
   disguised, encounterPick, EVENTS, eventOn, eventPick, isLaprasTime, nextEvent, revealedDitto, SPECIAL_HOW, specialPick, twiceAsShiny,
 } from './events.js'
+import { dayKey } from './dates.js'
 
 const on = (month: number, day: number, hour = 12) => new Date(2026, month - 1, day, hour).getTime()
 const named = (ms: number) => eventOn(ms)?.name ?? null

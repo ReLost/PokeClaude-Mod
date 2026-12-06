@@ -16,7 +16,6 @@ import { dexGrid } from '../pokedex.js'
 import { knowsMove, nameOf, ownsKind } from '../records.js'
 import { S } from '../state.js'
 import { isFainted, isGone, isHealing } from '../status.js'
-import { buttonsClient, FRAME_GREY, radioButtons } from './buttons.js'
 import { pictureGrid, sectionBreak } from './panes.js'
 import { rodNow, rodWords } from '../fishing.js'
 import { keyItemsComing, keyItemsHeld } from '../keyitems.js'
@@ -28,6 +27,7 @@ import { errandsAhead, storyAhead } from '../ahead.js'
 import { lootLines } from '../story.js'
 import { roomUnderIntro } from './guide.js'
 import { itemName, t } from '../i18n.js'
+import { buttonsClient, FRAME_GREY, radioButtons } from '../clients.js'
 
 // A key item's picture in the Bag
 const KEY_PX = 48

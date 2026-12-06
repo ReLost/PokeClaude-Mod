@@ -12,7 +12,7 @@ import { eventBerry, feed, nextBerry, pet } from '../motion.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { inBox, isDown, isFainted, isGone, isHealing, markActive } from '../status.js'
-import { clientKey, clientsDown } from '../clients.js'
+import { buttonsClient, clientKey, clientsDown, FRAME_GOLD } from '../clients.js'
 import { TICK_MS } from '../constants.js'
 import { evolutionsOf, itemsFor } from '../evolutions.js'
 import { bagOf, EVOLUTION_ITEMS, itemNamed } from '../items.js'
@@ -26,7 +26,24 @@ import { gardenBerryIn, gardenOn, harvestGarden, plantBerry } from './garden.js'
 import { copySent } from './trading.js'
 import { chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, nextWelcomeStep, pickWelcomeMon, prevWelcomeStep, pressBirthday, tapForSecret, turnWelcomePage } from './onboarding.js'
 import {
-  BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, ELM_PANE_ID, openElmPane, FRIENDS_PANE_ID, openFriendsPane, LAB_PANE_ID, openLabPane, ROOM_PANE_ID, openRoomPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID, tabsChanged, PANE_ID,
+  openElmPane,
+  openFriendsPane,
+  openLabPane,
+  openRoomPane,
+  openBagPane,
+  openBoxPane,
+  openCardPane,
+  openDexPane,
+  openGardenPane,
+  openGymsPane,
+  openJournalPane,
+  openPane,
+  openPartyPane,
+  openSettingsPane,
+  paneCommand,
+  panesChanged,
+  readFlavor,
+  tabsChanged,
 } from './panes.js'
 import { debugTap, nicknameMon, pokemonCommand } from './pokemon.js'
 import { cozyAside } from '../modes.js'
@@ -48,7 +65,7 @@ import { DEX_ORDERS, DEX_REGIONS, DEX_SHOWS } from '../pokedex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { ask, drop, yesCounts } from './asks.js'
 import { FOCUS_FIRST, focusLeft, focusOn } from '../focus.js'
-import { JOHTO_PANE_ID, journalMark, openMapPane, openNewsPane, openRanchPane } from './panes.js'
+import { journalMark, openMapPane, openNewsPane, openRanchPane } from './panes.js'
 import { sendAsked } from './labwork.js'
 import { pressRoom } from './roompane.js'
 import { changeSize, foldRanchSection, keepOnRanch, petOnRanch, RANCH_NOW, ranchLockedWords, ranchPhoto, relayRanch, setSizesMode, setStatues, setTerrain, showExtra, toggleRanchBand, toggleRanchExtras, toggleRanchInfo, toggleRanchLevels } from './ranch.js'
@@ -80,29 +97,8 @@ import { playDexMove } from './dexmove.js'
 import { closeJohtoBar } from './johtobar.js'
 import { pickLetter } from './unown.js'
 import { elmShows, pressElm, tuneIn } from './alph.js'
+import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, PANE_ID, PARTY_PANE_ID, ROOM_PANE_ID, SETTINGS_PANE_ID } from './paneids.js'
 import { BAG_KEY, CARD_OPEN_KEY, DEBUG_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, FRIENDS_KEY, MAP_LEGEND_OPEN_KEY, PANE_BUTTONS_KEY, SETTINGS_FOLDED_KEY, TABS_OPEN_KEY, TODAY_OPEN_KEY } from '../storekeys.js'
-
-// The desktop's buttons are drawn by a Client, buttons-client.js, which posts the key of
-// the one pressed. The desktop builds the pane anew on every redraw, many a second while
-// the mon moves, so a Button drawn in it would be a new one each time: its hover would
-// blink, and a click whose press and release span a redraw would be lost. A Client's
-// region is kept across redraws and drawn again only when its props change.
-// Buttons for a choice of one, radio style: the one chosen lit with a full dot, the others
-// dim with an empty one. choices are { key, label } and chosen the key of the one on.
-export const radioButtons = (choices, chosen) =>
-  choices.map(({ key, label }) => (key === chosen ? { key, label: '● ' + label, variant: 'primary' } : { key, label: '○ ' + label, dimColor: true }))
-
-// The frames a big button stands in, so it reads as one where the desktop draws it as bare
-// text: gold for a fight or a moment to celebrate, grey for the rest, as theme keys, so they
-// follow the app's light or dark theme. A frame takes a row over the button and one under it.
-export const FRAME_GOLD = 'warning'
-export const FRAME_GREY = 'inactive'
-// The frame of a button that lets something go for good
-export const FRAME_RED = 'error'
-// Every other row's stripe, in Settings and the tables: a grey see-through enough for the light
-// theme and the dark
-export const STRIPE = 'rgba(128, 128, 128, 0.12)'
-export const FRAME_ROWS = 2
 
 // The Focus button in the pane's bottom right corner, a 🎧 alone, dim while focus is off, its
 // words, focusTip's, shown over it by the pane under the pointer, so it and the 📷 stay put:
@@ -129,36 +125,6 @@ export function focusButton(elements) {
   const buttons = [{ key: on ? 'focus-stop' : 'focus-start', label: '🎧', dimColor: !on }]
   if (clientsDown()) return buttonsClient(elements, 'focus', buttons)
   return elements.Client({ key: clientKey('focus'), props: { buttons, hoverKey: 'focus' }, module: '../buttons-client.js' })
-}
-
-// Laid out 'spread', the buttons take even columns across the whole row, as under a picture
-// grid; 'end', the lines a long row wraps into keep to the right
-// With hoverKey its pointer coming and going is posted to the pane, which shows the tip itself
-export function buttonsClient(elements, key, buttons, layout = null, hoverKey = null) {
-  // An entry with text and no key is words, not a button, as buttons-client.js draws it
-  if (clientsDown()) return elements.Text({ dimColor: true, children: ['⏳ ' + buttons.flatMap((b) => b.group ?? [b]).map((b) => b.text ?? b.label).join('   ')] })
-  const room = layout === 'spread'
-    ? { width: '100%', props: { buttons, spread: true } }
-    : layout === 'column'
-      ? { props: { buttons, column: true } }
-      : { ...(layout === 'grow' ? { flexGrow: 1 } : {}), props: { buttons, ...(layout === 'end' ? { end: true } : {}), ...(hoverKey ? { hoverKey } : {}) } }
-  return elements.Client({ key: clientKey(key), ...room, module: '../buttons-client.js' })
-}
-
-// While the Clients wait for their redraw, a line saying the buttons are paused, atop the pane
-// and each tab, and a shorter one atop the band, so the plain text under it doesn't pass for
-// buttons that do nothing; the desktop alone has Clients
-const busyOn = (e) => e.surface === 'desktop' && clientsDown()
-const busyLine = ({ Text }, e, words) => (busyOn(e) ? [Text({ bold: true, wrap: 'truncate-end', children: ['⏳ ' + t(words)] })] : [])
-export const clientsBusyLine = (elements, e) => busyLine(elements, e, 'The app is busy, so the buttons are paused. They come back in a moment.')
-export const bandBusyLine = (elements, e) => busyLine(elements, e, 'Buttons paused: the app is busy.')
-// A tab's tree with the line over it, and the rows the line and its gap take, for the tabs that
-// fit their pictures to their rows
-const BUSY_GAP = 1
-export const busyTabRows = (e) => (busyOn(e) ? 1 + BUSY_GAP : 0)
-export function withBusyLine(elements, e, tree) {
-  const line = clientsBusyLine(elements, e)
-  return line.length > 0 ? elements.Box({ flexDirection: 'column', gap: BUSY_GAP, children: [...line, tree] }) : tree
 }
 
 // The desktop says when one of the mod's Clients failed (ui.fault): its module didn't load,
@@ -416,10 +382,6 @@ export function topButtons(elements, buttons) {
   // A new tab's icon in gold, as its framed name is
   return elements.Client({ key: clientKey('card-icons'), flexGrow: 1, props: { buttons: buttons.map(({ tipLeft, frame, ...b }) => (frame ? { ...b, color: frame, bold: true } : b)) }, module: '../icons-client.js' })
 }
-
-// The columns a framed button takes: its label, the frame and padding, and two to spare, as a
-// label's letters may draw wider than the columns counted
-export const framedColumns = (label) => cellsOf(label) + 6
 
 // A button's label as its icon, with what its brackets say, like "📓 3" for "📓 Journal (3)"
 function iconOf(label) {
@@ -1194,15 +1156,6 @@ const FIELD_COMMANDS = {
 // A Box card's nickname field, answered for the mon of the card, which no command names
 const BOX_NICKNAME = 'boxNickname'
 export const isField = (key) => Object.hasOwn(FIELD_COMMANDS, key) || key === BOX_NICKNAME
-
-// A field to type or paste into, by field-client.js, in a frame as wide as the pane, grey, or
-// red with field.alert, what's typed posted under field.key; with the Clients down,
-// field.command, the command that does the same, as words
-// A field's Client keyed by client if given, so one drawn for another thing starts empty
-export function fieldClient(elements, { key, client, command, alert, ...field }) {
-  if (clientsDown()) return elements.Text({ dimColor: true, children: [command] })
-  return elements.Client({ key: clientKey(client ?? key), module: '../field-client.js', width: '100%', props: { frame: FRAME_GREY, post: key, alert: Boolean(alert), ...field } })
-}
 
 // What's typed in a field, run as its command, the reply toasted
 export async function sendField($, key, text) {

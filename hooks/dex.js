@@ -234,3 +234,8 @@ export const catchesOf = (dex) =>
 // When the Pokédex was completed, every one of the 151 caught: the latest first catch among
 // them, or null while any is missing
 export const dexCompletedAt = (dex, keys = DEX) => (keys.every((key) => isCaught(dex?.[key])) ? Math.max(...keys.map((key) => dex[key].caught)) : null)
+
+// The kinds that fly, as the Ranch's fliers do: the Flying ones, but not those that never leave
+// the ground or the water, nor the bugs
+const FLIERS_NOT = ['doduo', 'dodrio', 'gyarados', 'butterfree', 'scyther']
+export const flies = (name) => (MON_TYPES[dexKey(name)] ?? []).includes('Flying') && !FLIERS_NOT.includes(dexKey(name))

@@ -5,10 +5,10 @@
 
 import { displayName, andList } from './names.js'
 import { hours } from './texts.js'
-import { dayKey } from './journal.js'
 import { weightedPick } from './weighted.js'
 import { isContact } from './contacts.js'
 import { itemName, t } from './i18n.js'
+import { dayKey } from './dates.js'
 
 export const CALL_GAP_MS = 6 * 60 * 60 * 1000
 const SMALL_TALK_ODDS = 1 / 4

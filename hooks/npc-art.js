@@ -4,7 +4,7 @@
 
 import { scale2x, stamp } from './art.js'
 import { LEADER_INKS, LEADER_SIZE } from './gym-art.js'
-import { stampsSvg } from './paint.js'
+import { stampsSvg } from './svg.js'
 
 const LAB_COAT = ['..WWWBBWWW..', '.WWWWRRWWWW.', 'WWWWWRRWWWWW', 'sWWWWBBWWWWs', 'sWWWWWWWWWWs', '..CCCCCCCC..', '..CCC..CCC..', '..CC....CC..', '..CC....CC..', '..kk....kk..']
 const GLASSES = { G: 0x2a2a2a, w: 0xd0e8f0 }

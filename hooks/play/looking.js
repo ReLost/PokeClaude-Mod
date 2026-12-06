@@ -7,11 +7,12 @@ import { choicesOpen, isOutfitChoice, LOOK_PARTS, lookOf, partValue, randomLook 
 import { builtInPresets, namedLook, outfitsEarned, tellOutfits } from './outfits.js'
 import { S } from '../state.js'
 import { oakExplains } from './lore.js'
-import { LOOK_PANE_ID, openLookPane, tabsChanged } from './panes.js'
+import { openLookPane, tabsChanged } from './panes.js'
 import { replyToast } from './toasts.js'
 import { ask, drop, yesCounts } from './asks.js'
 import { onDesktop } from '../surface.js'
 import { t } from '../i18n.js'
+import { LOOK_PANE_ID } from './paneids.js'
 import { LOOKS_TRIED_KEY, LOOK_BY_NAME_KEY, LOOK_PRESETS_KEY, TRAINER_LOOK_KEY } from '../storekeys.js'
 
 export const PRESETS_MOST = 6

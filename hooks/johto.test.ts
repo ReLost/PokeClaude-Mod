@@ -7,7 +7,6 @@ import { everyEvolutionOf, evolutionsOf, levelEvolutionOf } from './evolutions.j
 import { xpAt } from './levels.js'
 import { dueEvolution, readyToEvolve } from './records.js'
 import { S } from './state.js'
-import { dayKey } from './journal.js'
 import { JOHTO_ROUTES } from './routes-johto.js'
 import { anyWild, journeyDay, placeWild, REGIONS, ROUTES, tripLeft, wildOf } from './routes.js'
 import { matchup, MON_TYPES, typesNow } from './types.js'
@@ -21,6 +20,7 @@ import { nextToEarn } from './play/outfits.js'
 import { ELM_STARTERS } from './johto.js'
 import { applyDex } from './play/saving.js'
 import { MONS } from './sprites.js'
+import { dayKey } from './dates.js'
 
 const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
 const FULL = { value: 100, at: 0 }

@@ -6,10 +6,10 @@ import { stamp } from './art.js'
 import { TICK_MS } from './constants.js'
 import { regionPlaces, visitNow } from './routes.js'
 import { S } from './state.js'
-import { andList } from './texts.js'
 import { isAsleep, isDown, isTuckedIn } from './status.js'
 import { focusOn } from './focus.js'
 import { itemName, t } from './i18n.js'
+import { andList } from './names.js'
 
 const FISH_TICKS = 60000 / TICK_MS
 // The least time between two bites

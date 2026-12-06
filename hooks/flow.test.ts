@@ -3,9 +3,9 @@ import { clickSpot, run } from '../tests/helpers.ts'
 import { clientIn, mount, startedWith, STATS, textOf } from '../tests/desktop.ts'
 import { kudosCode } from './kudos.js'
 import { dayNumber, makeCode } from './mystery.js'
-import { dayKey } from './journal.js'
 import { S } from './state.js'
 import { evolveSpecs } from './play/buttons.js'
+import { dayKey } from './dates.js'
 
 // The flow's rough edges smoothed: what a press asks first, what a tab shows, and how loud a toast is
 const FULL = { value: 90, at: 0 }

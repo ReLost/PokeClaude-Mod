@@ -1,6 +1,6 @@
 import { aimsAhead } from './attacks.js'
 import { isBuddyHome, mimicLead, startBuddyAttack, visitedBuddy } from './buddy.js'
-import { foeMoves, wildName } from './encounter.js'
+import { FALLBACK_MOVES, foeMoves, wildName } from './encounter.js'
 import { startAttack } from './motion.js'
 import { displayName } from './names.js'
 import { downReply, knownMoves, moveLabel, nameOf } from './records.js'
@@ -89,7 +89,6 @@ export function nicknameCommand(wanted, mon = S.mon) {
   return { text: t('{old} is now {nickname}!', { old: old ?? species, nickname }) }
 }
 
-export const FALLBACK_MOVES = [{ name: 'Tackle', effect: 'tackle' }]
 export const moveKey = (name) => name.toLowerCase().replace(/[\s\-_'.]/g, '')
 
 // A mon's moves, like "Pikachu knows Thunderbolt, Quick Attack, Thunder, Agility, Fly (TM).",

@@ -9,7 +9,8 @@ import { displayName } from '../names.js'
 import { partnerCanvas, signatureSvg } from '../paint.js'
 import { S } from '../state.js'
 import { t } from '../i18n.js'
-import { DEX_PANE_ID, tabChangedAlone } from './panes.js'
+import { tabChangedAlone } from './panes.js'
+import { DEX_PANE_ID } from './paneids.js'
 
 // A frame every so many ticks, a picture this many pixels tall for the mon
 const FRAME_TICKS = 3

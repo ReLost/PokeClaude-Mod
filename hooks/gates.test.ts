@@ -3,13 +3,13 @@ import { run, startedWith, working } from '../tests/helpers.ts'
 import { ERRANDS, errandToMeet } from './errands.js'
 import { gateOpen, rushPlaces, storyPlaces } from './gates.js'
 import { GYMS, TM_ITEMS, tmTeaches } from './gyms.js'
-import { dayKey } from './journal.js'
 import { KEY_ITEMS, keyItemsComing } from './keyitems.js'
 import { xpAt } from './levels.js'
 import { gymWhen } from './play/gyms.js'
 import { ROUTES } from './routes.js'
 import { S } from './state.js'
 import { beatOpen, storyBeats } from './story.js'
+import { dayKey } from './dates.js'
 
 // The leaders asking for more than a mon strong enough: the way the story opens, or a key item
 const HOUR = 60 * 60 * 1000

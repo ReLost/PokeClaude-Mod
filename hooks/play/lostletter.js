@@ -3,7 +3,6 @@
 // Each answered turn counts toward it under lostLetter as { month, turns, lostAt, place, found },
 // the turn lostTurn names losing it, by one session. Cozy mode sets it aside.
 
-import { dayKey } from '../journal.js'
 import { placeWords, ROUTES } from '../routes.js'
 import { nameOf } from '../records.js'
 import { hashBy } from '../periods.js'
@@ -14,6 +13,7 @@ import { claimed } from './saving.js'
 import { turnsToward } from './turnsteps.js'
 import { smallToast } from './toasts.js'
 import { t } from '../i18n.js'
+import { dayKey } from '../dates.js'
 import { LOST_LETTER_CLAIM_KEY, LOST_LETTER_KEY } from '../storekeys.js'
 
 // What a lost letter may say, and who wrote it

@@ -14,9 +14,7 @@ import { stillSvg } from '../paint.js'
 import { storyPlaces } from '../gates.js'
 import { S } from '../state.js'
 import { asked } from './asks.js'
-import { PANE_ID } from './panes.js'
 import { isOpen } from '../trainerlevel.js'
-import { buttonsClient, FRAME_GOLD, FRAME_GREY, FRAME_ROWS } from './buttons.js'
 import { heldBack, isHidden, READY, TAKE_WORD, takeableFirst, whoAt } from './errands.js'
 import { oakCovered, oakDrawn, oakMore, oakNow } from './guide.js'
 import { callerName, callView, phoneView } from './calling.js'
@@ -24,6 +22,8 @@ import { busyLine } from '../calls.js'
 import { CONTACTS } from '../contacts.js'
 import { bigLeaderSvg } from '../gym-art.js'
 import { itemName, t } from '../i18n.js'
+import { buttonsClient, FRAME_GOLD, FRAME_GREY, FRAME_ROWS } from '../clients.js'
+import { PANE_ID } from './paneids.js'
 
 const NPC_PX = 2
 const BAR_CELLS = 10

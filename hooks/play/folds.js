@@ -1,5 +1,5 @@
 import { S } from '../state.js'
-import { buttonsClient } from './buttons.js'
+import { buttonsClient } from '../clients.js'
 
 // A section under a title that folds it away, a ▸ or ▾ before the title saying which; what
 // can't wait, as a button to press today, stands under the title folded or not

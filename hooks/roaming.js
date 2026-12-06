@@ -5,10 +5,10 @@
 // them aside with the other legends.
 
 import { departed, touredJohto } from './johto.js'
-import { dayKey } from './journal.js'
 import { hashBy } from './periods.js'
 import { LATER_LEGEND_ODDS, tourPlaces } from './routes.js'
 import { S } from './state.js'
+import { dayKey } from './dates.js'
 
 export const ROAMERS = ['raikou', 'entei', 'suicune']
 const SEED = 2511

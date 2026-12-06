@@ -4,8 +4,8 @@ import { mount, startedWith, textOf } from '../tests/desktop.ts'
 import { isSolved, lettersWanted, nextSignal, puzzlePanel, readsRiddle, riddleFor, shuffled, SIGNAL_MS, slid, spelled } from './alph.js'
 import { DEX, JOHTO_DEX } from './dex.js'
 import { LETTERS } from './unown.js'
-import { dayKey } from './journal.js'
 import { weekOf } from './weekly.js'
+import { dayKey } from './dates.js'
 
 // Professor Elm's line to the Ruins of Alph: his riddle, the strange signal, and a panel's puzzle
 

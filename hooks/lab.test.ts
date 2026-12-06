@@ -6,11 +6,11 @@ import { NOTHING_GROWN, roomOf, SCENE } from '../tests/labscene.ts'
 import { OAK_TIPS, tipOfDay } from './oaktips.js'
 import { quizShelfOf } from './play/quiz.js'
 import { weekOf } from './weekly.js'
-import { dayKey } from './journal.js'
 import { DEX } from './dex.js'
 import { LAB_FRAME_TICKS, stepLab } from './play/labpane.js'
 import { freshRoom, stepRoom, visitorLine } from './play/labroom.js'
 import { S } from './state.js'
+import { dayKey } from './dates.js'
 
 // Professor Oak's Lab: a tab from Trainer Lv. 4, his lab a room he walks about, his tip of the
 // day, his rating, the research desk, the quiz shelf, and his notes; Cozy mode sets it aside

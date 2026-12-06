@@ -21,10 +21,10 @@
 import { BERRIES, stamp } from './art.js'
 import { boxOf } from './card.js'
 import { TICK_MS } from './constants.js'
-import { dexKey } from './dex.js'
+import { dexKey, flies } from './dex.js'
 import { SPRITES } from './frames.js'
 import { habitatScenery } from './habitat-art.js'
-import { onceATick, stampsSvg } from './paint.js'
+import { onceATick } from './paint.js'
 import { COLORS, frameAt, sleepingFrame } from './sprites.js'
 import { S } from './state.js'
 import { firstForm, stagesUnder, stepTrail, trailStamps } from './trail.js'
@@ -47,6 +47,7 @@ import { researchOn, researchSaw } from './research.js'
 import { NPC_SIZE, npcStamp } from './npc-art.js'
 import { heightOf, homeOf, ovalBox, ranchZones, seeded, SPILL, terrainOvals, widthOf, zoneAt, zoneOf } from './ranchlayout.js'
 import { barnOf, barnStage, BED_STEP, BOULDER, DECOR_INKS, decorOf, extraOf, FIRE_PIT, hashOf, hidden, hidingAny, HOUSE, idOf, LAVA_ROCK, LAYOUT_BASE, meadowLook, overlaps, PALM, shownBadges, SNOW_PINE, SNOWMAN, theme, TREE, VANE } from './ranchmeadow.js'
+import { stampsSvg } from './svg.js'
 
 // The Ranch opens with the Box and RANCH_SPECIES species caught, a goal of its own past the Box;
 // Cozy mode, with no goals to chase, and show-all open it with the Box
@@ -1089,10 +1090,7 @@ function wayOfItsKind(ranch, r, night, random) {
 }
 
 // The fliers fly: up off the ground as they go, a shadow under them, and now and then off to perch
-// on the barn's roof or a treetop, one to a perch; not those that never leave the ground or the
-// water, nor the bugs
-const FLIERS_NOT = ['doduo', 'dodrio', 'gyarados', 'butterfree', 'scyther']
-export const flies = (name) => (MON_TYPES[dexKey(name)] ?? []).includes('Flying') && !FLIERS_NOT.includes(dexKey(name))
+// on the barn's roof or a treetop, one to a perch
 const FLY_HEIGHT = 8
 const PERCH_ODDS = 1 / 3
 const SHADOW = { dark: 0x1a2a1c, light: 0x8aa88a }

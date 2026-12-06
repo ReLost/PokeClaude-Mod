@@ -12,8 +12,8 @@ import { S } from '../state.js'
 import { bySurface } from '../surface.js'
 import { oakNewsOf, oakTellsAnew } from './guide.js'
 import { logOnce } from './errors.js'
-import { PANE_ID } from './panes.js'
 import { t } from '../i18n.js'
+import { PANE_ID } from './paneids.js'
 import { AWAY_CATCHES_KEY, OAK_NEWS_KEY, YOU_SEEN_AT_KEY } from '../storekeys.js'
 
 const AWAY_MS = 10 * 60 * 1000

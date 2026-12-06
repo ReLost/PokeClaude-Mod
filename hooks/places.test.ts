@@ -7,7 +7,7 @@ import { hasScope, isGhostHere, placeFind, placeIndex, placeLegend, placeNamed, 
 import { attackCommand } from './commands.js'
 import { catchCommand } from './encounter.js'
 import { daySummary } from './journal.js'
-import { placeLine } from './routes.js'
+import { placeLine } from './ahead.js'
 import { diaryLines } from './texts.js'
 import { battleButtons } from './play/buttons.js'
 import { boxEntries } from './play/panes.js'

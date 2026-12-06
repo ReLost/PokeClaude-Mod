@@ -16,7 +16,6 @@
 
 import { BERRY_SIZE } from '../art.js'
 import { bringsBerry, buddyBerrySpan, buddyNamed, buddyRows } from '../buddy.js'
-import { dayKey } from '../journal.js'
 import { berrySpan, letGo } from '../motion.js'
 import { S } from '../state.js'
 import { isDown } from '../status.js'
@@ -29,6 +28,7 @@ import { isAtBuddy, isOnStage } from '../wild.js'
 import { SPRITES } from '../frames.js'
 import { ballNamed, KEY_ITEMS } from '../keyitems.js'
 import { tierOf } from '../dex.js'
+import { dayKey } from '../dates.js'
 import { TRAINER_WALKS_KEY } from '../storekeys.js'
 
 // The mons whose ball you raise with sparkles all around

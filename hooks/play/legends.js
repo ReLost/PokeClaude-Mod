@@ -14,9 +14,9 @@ import { daysTo, journeyDay, placeNow, realPlaceIndex, regionOfPlace, regionPlac
 import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { inMainStory, isWon } from '../story.js'
-import { dayKey } from '../journal.js'
 import { itemName, t } from '../i18n.js'
 import { ROAMERS, roamersAt, roamersFree, roamPlace } from '../roaming.js'
+import { dayKey } from '../dates.js'
 import { LEGEND_LUCK_KEY, LEGEND_REST_KEY, LEGEND_TRAIL_KEY } from '../storekeys.js'
 
 // In the Hall of Fame, Kanto's and Johto's, as play/league.js has it, read here as the panes import

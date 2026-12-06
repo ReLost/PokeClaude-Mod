@@ -8,7 +8,6 @@ import { INKS, stamp } from './art.js'
 import { TICK_MS } from './constants.js'
 import { SPRITES } from './frames.js'
 import { JOHTO_SPRITES } from './frames-johto.js'
-import { stampsSvg } from './paint.js'
 import { COLORS } from './sprites.js'
 import { S } from './state.js'
 import { isOpen } from './trainerlevel.js'
@@ -16,6 +15,7 @@ import { RANCH_LEVEL_MOST, ranchLevel, ranchPerks } from './ranchlevel.js'
 import { GYMS } from './gyms.js'
 import { terrainNow } from './terrain.js'
 import { grownOvals, heightOf, homeOf, layoutOf, ovalBox, PATH_AT, pathAt, seeded, SPILL, startOvals, terrainOvals, widthOf, zoneIn, zonePixels } from './ranchlayout.js'
+import { stampsSvg } from './svg.js'
 
 // How far apart the beds in front of the barn are, along each of their two rows
 export const BED_STEP = 20

@@ -50,8 +50,8 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/play/bandfit.js` | The desktop band's left end: the Egg or the mon just hatched, a present, an errand's person, and an evolution's button, as many as fit beside the scene |
 | `hooks/play/ticking.js` | The tick: the scene's step, and each job that runs now and then |
 | `hooks/play/asks.js` | The question a tab asks before something is done for good, one a tab: asked, shown, taken back, gone with its tab closed or after five minutes, and a Yes that counts only a second after it |
-| `hooks/play/` | What the hooks set going, a module a part, each function there handed `$`: `pokemon` (the command), `panes` and `tabs` (the desktop's tabs), `looking` and `lookscreen` (the trainer's creator), `outfits` (what earns each outfit, and the presets built in), `trainerwalking` (the trainer's walks onto the strip), `oakreports` (Professor Oak's weekly call and Pokédex ratings), `buttons` (a press sent by its key's prefix to its part's own function, as a table of handlers taking `$` would not load), `spawning`, `battling`, `evolving`, `hatching`, `growth`, `health`, `sessions`, `switching`, `loading`, `fetching`, `saving`, `journaling`, `bag`, `using`, `buddying`, `teams`, `trainer`, `updates` (the mod's own updates), `claudecode` (Claude Code's plugin files and its command, as they need), `host` (the computer: Windows, a command's first line), `gyms`, `league` (the Indigo Plateau's run and Hall of Fame), `blitting`, and `errors`. Past the hooks module the engine follows `$` only into a function declaration, so each one taking `$` is declared, never an arrow function |
-| `hooks/buttons-client.js`, `hooks/name-client.js`, `hooks/touch-client.js`, `hooks/clients.js` | The desktop's Clients, its buttons, the trainer's name field, and the spots over the mons, and their keys, which change to draw them anew in a fresh frame |
+| `hooks/play/` | What the hooks set going, a module a part, each function there handed `$`: `pokemon` (the command), `panes`, `paneids`, and `tabs` (the desktop's tabs and their ids), `looking` and `lookscreen` (the trainer's creator), `outfits` (what earns each outfit, and the presets built in), `trainerwalking` (the trainer's walks onto the strip), `oakreports` (Professor Oak's weekly call and Pokédex ratings), `buttons` (a press sent by its key's prefix to its part's own function, as a table of handlers taking `$` would not load), `spawning`, `battling`, `evolving`, `hatching`, `growth`, `health`, `sessions`, `switching`, `loading`, `fetching`, `saving`, `journaling`, `bag`, `using`, `buddying`, `teams`, `trainer`, `updates` (the mod's own updates), `claudecode` (Claude Code's plugin files and its command, as they need), `host` (the computer: Windows, a command's first line), `gyms`, `league` (the Indigo Plateau's run and Hall of Fame), `blitting`, and `errors`. Past the hooks module the engine follows `$` only into a function declaration, so each one taking `$` is declared, never an arrow function |
+| `hooks/buttons-client.js`, `hooks/name-client.js`, `hooks/touch-client.js`, `hooks/clients.js` | The desktop's Clients, its buttons, the trainer's name field, and the spots over the mons, and their keys, which change to draw them anew in a fresh frame; clients.js also draws the buttons, fields, and frames with them, as plain text under a busy line while they're down |
 | `hooks/state.js` | The session's band state, shared by the modules below |
 | `hooks/storekeys.js` | The mod's store keys, each under a name of its own, `DEX_KEY` for `dex`: the modules read and write the store through these, so a key mistyped is a name never declared, and a new key is added here. Keys made as they're needed stay built from their parts: `custom:` and a mon, the autos' (`autoKey`), and the daily rolls' claims (`<key>Claim`) |
 | `hooks/constants.js` | The tick, and the timings and sizes the band's parts share |
@@ -67,6 +67,7 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/bubble.js` | The thought bubble, the "!", Zs, and the sweat drop |
 | `hooks/scene.js` | One frame of the scene put together, party mons included |
 | `hooks/paint.js` | A frame as Raster cells, an Image PNG, or an Svg, and the pixel hearts |
+| `hooks/svg.js` | Pixels as SVG: a picture's pixels, or stamps laid over each other, one path of rectangles a color |
 | `hooks/band.js` | The scene laid out in the band or pane with its meters |
 | `hooks/surface.js` | Whether the session shows on the desktop app or in a terminal alone, and the words picked for each |
 | `hooks/cells.js` | The columns text and buttons take on the desktop, for laying out what has to fit beside something else |
@@ -74,12 +75,13 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `hooks/records.js` | A mon's name, level, and condition as read from its record |
 | `hooks/encounter.js` | The wild mon on show as the home mon faces it |
 | `hooks/team.js` | Which boxed mons work for subagents, and the crew's walk each tick |
-| `hooks/texts.js` | The stats, box, Pokédex, and help replies |
+| `hooks/texts.js` | The stats, box, Pokédex, Bag, and help replies |
 | `hooks/commands.js` | The `/pokemon` options that need nothing from the engine |
 | `hooks/attacks.js` | Attack registry: each move's pose, aim, and frame |
 | `hooks/effects/*.js` | Attack animations, one file per family |
 | `hooks/moves.js` | Each move's effect, and each mon's moveset |
-| `hooks/names.js` | Display names, like `Nidoran♀` and `Mr. Mime` |
+| `hooks/names.js` | Display names, like `Nidoran♀` and `Mr. Mime`, and lists joined by and or by or |
+| `hooks/dates.js` | A day's key, like `2026-10-28`, and dates, months, and weekdays in words |
 | `hooks/levels.js` | The XP curve, and the XP a turn earns |
 | `hooks/evolutions.js` | Gen 1 evolutions, gen 2's that Kanto's mons and babies take, and each mon's start level |
 | `hooks/party.js` | The Poké Balls of running subagents |

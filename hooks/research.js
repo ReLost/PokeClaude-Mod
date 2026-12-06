@@ -9,11 +9,10 @@
 // best its save-read tasks reached, kept so a mon let go never takes its research with it;
 // places, where it was caught; and days, the day an event counted once a day last counted.
 
-import { DEX, dexKey, isCaught, shinyRolled, SPECIAL, WILD } from './dex.js'
+import { DEX, dexKey, flies, isCaught, shinyRolled, SPECIAL, WILD } from './dex.js'
 import { kantoEvolutionsOf } from './evolutions.js'
 import { levelAt } from './levels.js'
 import { SIGNATURE_MOVES } from './moves.js'
-import { flies } from './ranch.js'
 import { recordXp } from './records.js'
 import { PAL_MOMENTS, palsOf, TYPE_JOBS } from './ranchlife.js'
 import { S } from './state.js'
@@ -21,7 +20,7 @@ import { MON_TYPES } from './types.js'
 import { displayName } from './names.js'
 import { t } from './i18n.js'
 import { isOpen } from './trainerlevel.js'
-import { dayKey } from './journal.js'
+import { dayKey } from './dates.js'
 import { DEX_KEY, EVOLVED_KEY, RANCH_PALS_KEY, RESEARCH_KEY, SHINY_DAY_KEY } from './storekeys.js'
 
 export const RESEARCHED_AT = 15

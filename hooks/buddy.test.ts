@@ -1,12 +1,12 @@
 import { test, expect } from '../tests/kit.ts'
 import { BERRIES, HEART_COLORS, INKS } from './art.js'
-import { dayKey } from './journal.js'
 import { FEED_FOOD } from './meters.js'
 import { nodesOf, paintedIn, run } from '../tests/helpers.ts'
 import { altsOf, pane, startedWith, STATS } from '../tests/buddy.ts'
 import { S } from './state.js'
 import { buddyBattleNeeds, newBuddy } from './buddy.js'
 import { baseStrip } from './layout.js'
+import { dayKey } from './dates.js'
 
 // The text under a drawn tree
 function textOf(tree) {

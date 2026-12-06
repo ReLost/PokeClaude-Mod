@@ -2,7 +2,6 @@
 // place of the journey's region, as last saved by any session, told once. Cozy mode stays where
 // it is.
 
-import { dayKey } from '../journal.js'
 import { cozyAside } from '../modes.js'
 import { birdHeldBack, finalShare, WILD_FINALS } from '../dex.js'
 import { countLegendMiss, legendRestDay, trailHere } from './legends.js'
@@ -10,9 +9,9 @@ import { roamersFree } from '../roaming.js'
 import { countGateWait } from './gates.js'
 import { rushPlaces } from '../gates.js'
 import { hintLegendAhead } from './legendnews.js'
-import { canTravelTo, daysTo, fastTravelOpen, firstRound, isRegion, journeyOf, journeyRegion, keyOpening, lapsOf, placeOpen, withPlaces, tourCountOf, tourPlaces, placeCaught, placeLine, placeNamed, placeNow, placeWords, reachable, realPlaceIndex, regionMoveOf, REGIONS, regionPlaces, routeFor, routeOf, ROUTES, tripIndex, tripPlace, visitNow, wildOf, tripLeft } from '../routes.js'
+import { canTravelTo, daysTo, fastTravelOpen, firstRound, isRegion, journeyOf, journeyRegion, keyOpening, lapsOf, placeOpen, withPlaces, tourCountOf, tourPlaces, placeCaught, placeNamed, placeNow, placeWords, reachable, realPlaceIndex, regionMoveOf, REGIONS, regionPlaces, routeFor, routeOf, ROUTES, tripIndex, tripPlace, visitNow, wildOf, tripLeft } from '../routes.js'
 import { departed, johtoOf } from '../johto.js'
-import { sideWords, someoneAt } from '../ahead.js'
+import { placeLine, sideWords, someoneAt } from '../ahead.js'
 import { ERRANDS, errandToMeet, isPicking, runningErrands, tradeReady } from '../errands.js'
 import { bagOf } from '../items.js'
 import { beatsAhead, SIDES, storyOn } from '../story.js'
@@ -28,6 +27,7 @@ import { loadRoster } from './league.js'
 import { note } from './journaling.js'
 import { callTrainerScene } from './trainerwalking.js'
 import { itemName, t } from '../i18n.js'
+import { dayKey } from '../dates.js'
 import { BAG_KEY, DEBUG_KEY, DEX_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_KEY, JOHTO_LAPS_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, REGION_KEY, ROUTE_KEY, TOUR_KEY, TOUR_LAPS_KEY, TRAVEL_OPEN_KEY, TRAVEL_TOLD_KEY, TRIP_KEY } from '../storekeys.js'
 
 export async function loadRoute($) {

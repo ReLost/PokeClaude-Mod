@@ -8,7 +8,6 @@ import { ROOM, ROOM_SIZE, roomRows } from './rooms.js'
 import { detailLines, eatRoomSnack, pointAtRoomTip, pressRoom, ROOM_FRAME_TICKS, roomData, roomDataHeld, roomPhoto, roomScene, roomScreen, roomText, stepRoomTab, touchSpots } from './play/roompane.js'
 import { refreshTabs, setDrawn } from './play/panes.js'
 import { tendGarden } from './play/garden.js'
-import { dayKey } from './journal.js'
 import { wordsFor } from './surface.js'
 import { addNews } from './play/guide.js'
 import { loreOf } from './play/lore.js'
@@ -18,6 +17,7 @@ import { DEX } from './dex.js'
 import { DEFAULT_LOOK } from './trainer-art.js'
 import { labTrophies } from './labwork.js'
 import { S } from './state.js'
+import { dayKey } from './dates.js'
 
 // Your room in Pallet Town: you, your mon, Mom now and then, and decorations earned as you play
 

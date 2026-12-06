@@ -1,6 +1,6 @@
 import { BERRIES, BERRY, BERRY_SIZE, HEART_COLORS, HEART_SHINE, HEARTS, SMALL_BERRY, stamp } from './art.js'
 import { attackPose, prepareAttack } from './attacks.js'
-import { isAlerted, stepIdleAlert } from './bubble.js'
+import { stepIdleAlert } from './bubble.js'
 import {
   EAT_TICKS, FALL_TICKS, HEART_COUNT, HEART_GAP_TICKS, HEART_RISE_TICKS, HOP_TICKS, MOVE_TICKS, PET_TICKS, REST_TICKS, TICK_MS,
   YUM_TICKS,
@@ -17,7 +17,18 @@ import { boxOf, COLORS, MONS } from './sprites.js'
 import { S } from './state.js'
 import { sawMove } from './research.js'
 import {
-  isAsleep, isBackingUp, isDown, isDrowsy, isFainted, isFlinching, isHopping, isPetted, isShaking, isTuckedIn, markActive,
+  isAlerted,
+  isAsleep,
+  isBackingUp,
+  isDown,
+  isDrowsy,
+  isFainted,
+  isFlinching,
+  isHopping,
+  isPetted,
+  isShaking,
+  isTuckedIn,
+  markActive,
 } from './status.js'
 import { ATTACK_GAP_MS, ATTACK_JITTER_MS, isAtBuddy } from './wild.js'
 

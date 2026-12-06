@@ -8,7 +8,6 @@
 import { callBuddy } from '../buddy.js'
 import { leagueIn } from '../gyms.js'
 import { RED } from '../gyms-johto.js'
-import { dayKey } from '../journal.js'
 import { nameOf } from '../records.js'
 import { placesToday } from '../routes.js'
 import { S } from '../state.js'
@@ -20,6 +19,7 @@ import { note } from './journaling.js'
 import { isJohtoChampion } from './league.js'
 import { panesChanged } from './panes.js'
 import { toast } from './toasts.js'
+import { dayKey } from '../dates.js'
 import { RED_KEY } from '../storekeys.js'
 
 // The battles with Red as saved, made sound

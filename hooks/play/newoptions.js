@@ -6,7 +6,6 @@
 
 import { S } from '../state.js'
 import { logOnce } from './errors.js'
-import { panesChanged } from './panes.js'
 import { OPTIONS_SEEN_KEY } from '../storekeys.js'
 
 const seenOf = (saved) => (Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : null)
@@ -24,13 +23,13 @@ export async function loadOptionsSeen($, shown) {
 
 export const isNewOption = (id) => S.optionsSeen !== null && !(S.showAll && !S.trainerMode) && !S.optionsSeen.includes(id)
 
-// Options another session saw, seen here too, so a frame it took down goes here as well
+// Options another session saw, seen here too, so a frame it took down goes here as well, and
+// whether there were any new
 export async function syncOptionsSeen($) {
   const saved = seenOf(await $.store.get(OPTIONS_SEEN_KEY))
-  if (S.optionsSeen === null || !saved || saved.every((id) => S.optionsSeen.includes(id))) return
+  if (S.optionsSeen === null || !saved || saved.every((id) => S.optionsSeen.includes(id))) return false
   S.optionsSeen = [...new Set([...S.optionsSeen, ...saved])]
-  panesChanged()
-  $.ui.invalidate('ui.render')
+  return true
 }
 
 // Options seen, kept with those another session saw meanwhile

@@ -14,10 +14,10 @@ import { SEEN_SHADE } from '../pokedex.js'
 import { conditionOf, levelOf, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { partyList } from '../team.js'
-import { FRAME_GOLD, FRAME_GREY } from './buttons.js'
 import { switchable } from './gyms.js'
 import { pictureGrid } from './panes.js'
 import { t } from '../i18n.js'
+import { FRAME_GOLD, FRAME_GREY } from '../clients.js'
 
 // Each mon's picture this tall, and the columns and rows a framed cell takes: the frame, the
 // picture, and its two lines

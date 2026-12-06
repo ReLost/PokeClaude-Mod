@@ -10,14 +10,10 @@ import { birdHeldBack, isCaught, JOHTO_WILD, LEGENDARY, PLACE_ONLY, WILD, wildWi
 import { timeOfDay } from './evolutions.js'
 import { departed, johtoWaits } from './johto.js'
 import { JOHTO_ROADS, JOHTO_ROUTES } from './routes-johto.js'
-import { rodNow } from './fishing.js'
-import { dayKey } from './journal.js'
-import { displayName } from './names.js'
 import { S } from './state.js'
-import { andList } from './texts.js'
 import { hasKey } from './keyitems.js'
-import { hereWords } from './ahead.js'
-import { itemName, t } from './i18n.js'
+import { t } from './i18n.js'
+import { dayKey } from './dates.js'
 import { JOHTO_LAPS_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, ROUTE_KEY, TOUR_KEY, TOUR_LAPS_KEY } from './storekeys.js'
 
 export const ROUTE_SHARE = 0.5
@@ -312,22 +308,6 @@ export function placeOfKey(key) {
 
 // A place's wild mons caught so far, of all of them
 export const placeCaught = (place, dex) => wildOf(place).filter((key) => isCaught(dex?.[key])).length
-
-// Today's place and its mons not caught yet, like "Today: Viridian Forest. Not caught here
-// yet: Kakuna and Pikachu.", the day's trip's while on one
-export function placeLine(dex) {
-  const place = visitNow()
-  if (!place) return t('Your journey starts at {place} with your next turn of work.', { place: regionPlaces()[0].name })
-  const passed = (key) => !place.pass?.includes(key) || hasKey('safari')
-  const left = wildOf(place).filter((key) => !isCaught(dex[key]) && passed(key))
-  const rod = place.fishing ? ', 🎣 ' + itemName(rodNow().name) : ''
-  const shut = wildOf(place).some((key) => !isCaught(dex[key]) && !passed(key)) ? t(' The Safari Pass brings more.') : ''
-  // Who is here, at the journey's own place or the trip's, not one tried in debug
-  const trip = tripIndex() !== null && S.placeTried === null
-  const met = S.placeTried === null ? hereWords(place.name) : ''
-  const here = place.icon + ' ' + place.name + rod
-  return (trip ? t('✈ On a trip to {place}. ', { place: here }) : t('Today: {place}. ', { place: here })) + (left.length > 0 ? t('Not caught here yet: {mons}.', { mons: andList(left.map(displayName)) }) : t('Every mon of it caught ✓')) + shut + met
-}
 
 // A place by its name with its icon, the days of work until you get there from today's, and
 // those days in words

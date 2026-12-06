@@ -4,9 +4,9 @@ import { mixupNewsOf, mixupTurn, slipNews, sorryNews, wrongMon } from './play/mi
 import { oakNewsOf } from './play/guide.js'
 import { berryFor, quizNewsOf, quizOf, quizTurn } from './play/quiz.js'
 import { MON_TYPES } from './types.js'
-import { dayKey } from './journal.js'
 import { weekOf } from './weekly.js'
 import { xpAt } from './levels.js'
+import { dayKey } from './dates.js'
 
 // Professor Oak's monthly slip of the name, and his weekly Who's that Pokémon?
 

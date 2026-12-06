@@ -1,10 +1,10 @@
 import { expect, mock, test } from './kit.ts'
 import { SPRITES } from '../hooks/frames.js'
-import { dayKey } from '../hooks/journal.js'
 import { encodePng } from '../hooks/png.js'
 import {
   BAND, THEIRS, RASTER, paints, rightEdge, started, BUBBLE_OUTLINE, HOUR, startedWith, shutFrames, shown, ANSWERED, START_XP, toastsOf, colorsOf, pngSize, imageColors, adler32, pngParts, SMALL, startedSmall, PIKACHU, startSession, run, anotherSession,
 } from './helpers.ts'
+import { dayKey } from '../hooks/dates.js'
 
 // Today's route at the clock's 0, as saved by a turn before, so a first turn moves no further
 const ROUTE_AT_0 = { index: 0, day: dayKey(0) }

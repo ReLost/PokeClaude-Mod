@@ -3,7 +3,6 @@
 // the Journal, by one session, with a small toast, and he drops by with it over the scene. It waits for your first battle with him won
 // and the Journal open; Cozy mode, which sets the story aside, sets his letters aside too.
 
-import { dayKey } from '../journal.js'
 import { letterOf, letterPhase, letterTurn } from '../letters.js'
 import { cozyAside } from '../modes.js'
 import { displayName } from '../names.js'
@@ -20,6 +19,7 @@ import { claimed } from './saving.js'
 import { turnsToward } from './turnsteps.js'
 import { smallToast } from './toasts.js'
 import { t } from '../i18n.js'
+import { dayKey } from '../dates.js'
 import { DEBUG_KEY, RIVAL_LETTER_CLAIM_KEY, RIVAL_LETTER_KEY } from '../storekeys.js'
 
 export async function weeklyLetter($) {

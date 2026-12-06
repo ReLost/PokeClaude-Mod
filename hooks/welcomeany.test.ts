@@ -2,8 +2,8 @@ import { test, expect } from '../tests/kit.ts'
 import { nodesOf, propsOf, run, startedWith as startedInTerminal } from '../tests/helpers.ts'
 import { clientIn, mount, startedWith, textOf } from '../tests/desktop.ts'
 import { DEX } from './dex.js'
-import { dayKey } from './journal.js'
 import { stillSvg } from './paint.js'
+import { dayKey } from './dates.js'
 
 // In Free and Cozy mode the partner may be any gen 1 mon: under the three starters the welcome
 // lists every one, a page at a time as the Pokédex does, the one clicked framed with a button to

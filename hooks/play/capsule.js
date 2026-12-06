@@ -7,13 +7,13 @@
 // phrases and no sentence.
 
 import { capsuleOf, catchesOn, isCapsuleDay, PHRASE_TURNS, sentenceDue, withDay, withMoment, withoutPhrases, withPhrase, withSentence } from '../capsule.js'
-import { dayKey } from '../journal.js'
 import { placeNow } from '../routes.js'
 import { levelOf } from '../records.js'
 import { S } from '../state.js'
 import { logOnce } from './errors.js'
 import { claimed, claimOnce } from './saving.js'
 import { t } from '../i18n.js'
+import { dayKey } from '../dates.js'
 import { CAPSULE_CLAIM_KEY, CAPSULE_KEY, CAPSULE_SENTENCE_TRY_KEY, CAPSULE_TOPICS_KEY, DEX_KEY } from '../storekeys.js'
 
 const LANGUAGE_NAMES = { en: 'English', pl: 'Polish' }

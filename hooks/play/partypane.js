@@ -18,12 +18,12 @@ import { isFainted, isGone, isHealing } from '../status.js'
 import { canWork, partyList, typesOf } from '../team.js'
 import { bondOf, BUDDY_LEVEL, buddyNamed } from '../buddy.js'
 import { isOpen } from '../trainerlevel.js'
-import { buttonsClient, FRAME_GREY, radioButtons } from './buttons.js'
 import { teamShortfall } from './league.js'
 import { challengeRegion } from './gyms.js'
 import { AGENT_TYPES, pickShows } from './teams.js'
 import { sectionBreak } from './panes.js'
 import { t } from '../i18n.js'
+import { buttonsClient, FRAME_GREY, radioButtons } from '../clients.js'
 
 const PICTURE_PX = 28
 const HP_CELLS = 10

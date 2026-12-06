@@ -6,7 +6,6 @@
 
 import { TICK_MS } from '../constants.js'
 import { giftEgg } from '../egg.js'
-import { dayKey } from '../journal.js'
 import { daysIntoJourney } from '../johto.js'
 import { S } from '../state.js'
 import { keepCaught } from './battling.js'
@@ -16,6 +15,7 @@ import { isChampion } from './league.js'
 import { restoreSettled } from './saving.js'
 import { markId } from './sessions.js'
 import { t } from '../i18n.js'
+import { dayKey } from '../dates.js'
 import { DEX_KEY, EGGS_WAITING_KEY, EGG_KEY, ELM_EGG_KEY, JOURNEY_START_KEY } from '../storekeys.js'
 
 const ELM_MON = 'togepi'

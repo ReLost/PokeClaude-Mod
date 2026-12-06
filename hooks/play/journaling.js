@@ -1,7 +1,7 @@
 // Writing the journal: its entries one at a time, and the day's tally, folded into the
 // year's and the week's as a day ends.
 
-import { dayKey, daySummary, journalOf, seededJournal, tallyFor, withEntry, withTally } from '../journal.js'
+import { daySummary, journalOf, seededJournal, tallyFor, withEntry, withTally } from '../journal.js'
 import { nameOf } from '../records.js'
 import { S } from '../state.js'
 import { markId } from './sessions.js'
@@ -10,9 +10,11 @@ import { foldMonth, keepYear } from './archiving.js'
 import { withDayFolded } from '../periods.js'
 import { seededYear, yearSummary } from '../yearly.js'
 import { logOnce } from './errors.js'
-import { JOURNAL_PANE_ID, openJournalPane, tabsChanged, wroteDrawn, YEAR_PANE_ID } from './panes.js'
+import { openJournalPane, tabsChanged, wroteDrawn } from './panes.js'
 import { keepWorkDay } from './labwork.js'
 import { farAhead } from '../workdays.js'
+import { dayKey } from '../dates.js'
+import { JOURNAL_PANE_ID, YEAR_PANE_ID } from './paneids.js'
 import { DAY_KEY, DEX_KEY, JOURNAL_KEY, LAST_YEAR_KEY, WEEK_KEY, YEAR_KEY } from '../storekeys.js'
 
 // Write what happened in the journal, as last saved by any session, and count it on the

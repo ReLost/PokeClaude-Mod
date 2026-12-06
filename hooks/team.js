@@ -1,16 +1,16 @@
 import { BUBBLE_SPAN } from './art.js'
 import { FLINCH_TICKS, HOP_TICKS, MOVE_TICKS } from './constants.js'
-import { cheerCrew, CREW_SIZE, crewFit, crewLanes, crewPhase, endedCrew, isOut, spanOf, stepCrew } from './crew.js'
+import { cheerCrew, CREW_SIZE, crewFit, crewLanes, crewPhase, crewTool, endedCrew, isOut, spanOf, stepCrew } from './crew.js'
 import { dexKey } from './dex.js'
 import { SPRITES } from './frames.js'
 import { bandRows, foeBox, foeRoom, leadWild } from './layout.js'
 import { displayName } from './names.js'
 import { ballReady, leaveParty, PARTY_SIZE } from './party.js'
 import { levelOf } from './records.js'
-import { crewIcon } from './scene.js'
 import { idleBox, MONS, rowsOf, VARIANTS } from './sprites.js'
 import { S } from './state.js'
 import { inBox, isAway, isFainted, isGone } from './status.js'
+import { dotsIcon, toolIcon, toolKind } from './bubble.js'
 
 // The party mons as this session runs them: which mons in the box can work for a
 // subagent, which come out and where they stand, and their walk each tick, kept as data in crew.js
@@ -120,3 +120,11 @@ export function crewVariant(name, dex) {
 
 // Whether a mon is in the party, picked or as it picks itself, for the Box's mark and button
 export const inParty = (name) => partyList().includes(name)
+
+// What a party mon's bubble shows: its agent's running tool, or dots while it thinks
+export function crewIcon(m) {
+  if (crewPhase(m, S.tick) !== 'out') return null
+  const tool = crewTool(m)
+  if (tool !== null) return toolIcon(toolKind(tool))
+  return m.thinking ? dotsIcon() : null
+}

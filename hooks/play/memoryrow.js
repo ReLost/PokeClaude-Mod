@@ -8,9 +8,9 @@ import { clockTime } from '../journal.js'
 import { displayName } from '../names.js'
 import { inPast } from '../past-art.js'
 import { S } from '../state.js'
-import { fullDate, shortDate } from '../texts.js'
 import { t } from '../i18n.js'
-import { buttonsClient, FRAME_GREY } from './buttons.js'
+import { fullDate, shortDate } from '../dates.js'
+import { buttonsClient, FRAME_GREY } from '../clients.js'
 
 const CELEBI_GREEN = '#7fd36b'
 // The columns of the row's padding, either side

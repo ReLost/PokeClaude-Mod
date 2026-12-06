@@ -8,10 +8,10 @@ import { boxOf, CARD_KEYS, unlocksOf } from '../card.js'
 import { dexKey } from '../dex.js'
 import { MON_TYPES, typesNow } from '../types.js'
 import { SPRITES } from '../frames.js'
-import { bagOf, bagText } from '../items.js'
+import { bagOf } from '../items.js'
 import { cozyAside } from '../modes.js'
-import { dayKey, filteredJournal, JOURNAL_FILTERS, journalDays, journalOf, journalPage, journalText } from '../journal.js'
-import { displayName } from '../names.js'
+import { filteredJournal, JOURNAL_FILTERS, journalDays, journalOf, journalPage, journalText } from '../journal.js'
+import { andList, displayName } from '../names.js'
 import { pagesWithin } from '../pages.js'
 import { stillSvg } from '../paint.js'
 import { cellLength, DEX_ORDER_WORDS, DEX_ORDERS, DEX_REGION_WORDS, DEX_REGIONS, DEX_SHOW_WORDS, DEX_SHOWS, dexGrid, PAGE_BUDGET, pageFit, RESEARCH_ORDERS, RESEARCH_SHOWS } from '../pokedex.js'
@@ -33,7 +33,7 @@ import { foeFor, gymsIn, LEAGUE_OPENS_AT, leagueIn, regionOf, titled, wonIn } fr
 import { JOHTO_LEAGUE_OPENS_AT, RED } from '../gyms-johto.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
 import { beforeAt, beforeLabel, headlineOf, NEWS, newsText, seriesUnder } from '../news.js'
-import { andList, berryTitle, diaryLines, diplomaLine, fullDate, monCard, panelWords, settingsText } from '../texts.js'
+import { bagText, berryTitle, diaryLines, diplomaLine, monCard, panelWords, settingsText } from '../texts.js'
 import { isFull, LETTERS, letterName, lettersCaught, PANELS } from '../unown.js'
 import { panelCluesOf } from './unown.js'
 import { letterKey } from '../unown-art.js'
@@ -47,7 +47,7 @@ import { bagScreen } from './bagpane.js'
 import { tradesSent } from './trading.js'
 import { binTakes, daysLeft, releasedLevel, releasedOf } from './releasing.js'
 import { NICKNAME_MAX } from '../commands.js'
-import { buttonsClient, fieldClient, FRAME_GOLD, FRAME_GREY, FRAME_RED, FRAME_ROWS, labIsNew, LAB_OPTION, radioButtons, rowLines } from './buttons.js'
+import { labIsNew, LAB_OPTION, rowLines } from './buttons.js'
 import { seeOptions } from './newoptions.js'
 import { friendsScreen } from './friendspane.js'
 import { boxesKept } from './gifting.js'
@@ -56,24 +56,35 @@ import { ownCode } from './friending.js'
 import { bondsOf, friendsOf } from '../friends.js'
 import { thanksLine } from './kudos.js'
 import { dayNumber, readCode } from '../mystery.js'
-import { clientKey, clientsDown } from '../clients.js'
+import { buttonsClient, clientKey, clientsDown, fieldClient, FRAME_GOLD, FRAME_GREY, FRAME_RED, FRAME_ROWS, radioButtons } from '../clients.js'
 import { logOnce } from './errors.js'
 import {
-  BAG_PANE_ID, BOX_ORDERS, BOX_PANE_ID, boxEntries, GARDEN_PANE_ID, DEX_PANE_ID, dexPaneProps, heldPane, holdPane, JOURNAL_BUDGET, JOURNAL_PANE_ID, openJournalPane,
-  CARD_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, LAB_PANE_ID, ROOM_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, pictureGrid, readTab, withGlint, sectionBreak, SETTINGS_PANE_ID, timeDrawFromNow, YEAR_PANE_ID, yearSave,
+  BOX_ORDERS,
+  boxEntries,
+  dexPaneProps,
+  heldPane,
+  holdPane,
+  JOURNAL_BUDGET,
+  openJournalPane,
+  pictureGrid,
+  readTab,
+  withGlint,
+  sectionBreak,
+  timeDrawFromNow,
+  yearSave,
 } from './panes.js'
 import { ROOM_ASIDE, roomData, roomDataHeld, roomScreen, roomText } from './roompane.js'
 import { adviceLine, bestPicks, challengeReady, fighter, gymRegion, gymsText, loadGyms, nextFoe, nextGymLine, onShowLine } from './gyms.js'
 import { isChampion, isJohtoChampion, loadLeague, rosterIn, teamFixes, teamRows, teamShortfall } from './league.js'
 import { redLine } from './red.js'
 import { settingsScreen } from './settings.js'
-import { canTravelTo, fastTravelOpen, journeyRegion, placeLine, reachable, realPlaceIndex, REGIONS, regionPlaces, tripPlace } from '../routes.js'
+import { canTravelTo, fastTravelOpen, journeyRegion, reachable, realPlaceIndex, REGIONS, regionPlaces, tripPlace } from '../routes.js'
 import { mapPick, mapRegion, placeClear, regionMap } from './mapview.js'
 import { departed, ELM_STARTERS, goldSilver } from '../johto.js'
 import { canDepart, starterWaits } from './departing.js'
 import { aquaPicture, johtoIntroOpen, johtoIntroScreen, johtoIntroText } from './johtointro.js'
 import { mapLegendSvg, mapSize, mapSpots } from '../map-art.js'
-import { foggedDetails, placeDetails } from '../ahead.js'
+import { foggedDetails, placeDetails, placeLine } from '../ahead.js'
 import { saveHealth } from './checkup.js'
 import { partyScreen, partyWork } from './partypane.js'
 import { partyText } from './teams.js'
@@ -88,6 +99,8 @@ import { nearestTask, researchHead, researchOn, REVEALS, taskParts } from '../re
 import { dexMovePicture } from './dexmove.js'
 import { SIGNATURE_MOVES } from '../moves.js'
 import { cellsOf } from '../cells.js'
+import { dayKey, fullDate } from '../dates.js'
+import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PARTY_PANE_ID, ROOM_PANE_ID, SETTINGS_PANE_ID, YEAR_PANE_ID } from './paneids.js'
 import { BAG_KEY, BONDS_KEY, CARD_SEEN_KEY, DEX_KEY, FAVORITE_KEY, FRIENDS_KEY, GARDEN_KEY, GIFT_CODE_KEY, JOURNAL_KEY, OAK_NOTES_KEY, STATS_KEY } from '../storekeys.js'
 
 // A leader's picture in the Gyms tab, as big as Professor Oak in the welcome, and the shade

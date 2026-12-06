@@ -4,7 +4,7 @@
 // so the tab never draws again for it.
 
 import { stamp } from './art.js'
-import { stampsPaths } from './paint.js'
+import { stampsPaths } from './svg.js'
 
 export const AQUA_SIZE = [160, 44]
 const [WIDTH, HEIGHT] = AQUA_SIZE

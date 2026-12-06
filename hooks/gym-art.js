@@ -2,7 +2,7 @@
 // silhouette for one not won yet
 
 import { scale2x, stamp } from './art.js'
-import { stampsSvg } from './paint.js'
+import { stampsSvg } from './svg.js'
 
 export const BADGE_SIZE = 9
 

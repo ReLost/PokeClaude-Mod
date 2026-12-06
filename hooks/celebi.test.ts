@@ -4,13 +4,13 @@ import { mount, startedWith as desktopStart } from '../tests/desktop.ts'
 import { aimOf, capsuleOf, catchesOn, isCapsuleDay, memoryDue, monthAfter, sentenceDue, withDay, withPhrase, withSentence } from './capsule.js'
 import { backOffered, celebiOf, echoNow, ECHO_EVERY_MS, firstPartner, firstWeekCaught, firstWeekEchoes, holdsGsBall, kurtCallDue, KURT_DAYS, sepia, withKurtCall } from './celebi.js'
 import { baseOf } from './egg.js'
-import { dayKey } from './journal.js'
 import { xpAt } from './levels.js'
 import { memoryRowRows } from './play/memoryrow.js'
 import { kurtRang } from './play/celebi.js'
 import { isFishing } from './fishing.js'
 import { ROUTES } from './routes.js'
 import { S } from './state.js'
+import { dayKey } from './dates.js'
 
 // Celebi, the GS Ball, the days in the past, and the time capsule they come from
 

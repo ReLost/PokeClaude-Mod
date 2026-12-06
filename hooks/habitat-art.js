@@ -3,8 +3,8 @@
 // stand along the strip, some on its ground and some hanging from its top, a few apart.
 
 import { INKS, stamp } from './art.js'
-import { stampsSvg } from './paint.js'
 import { S } from './state.js'
+import { stampsSvg } from './svg.js'
 
 // The strip's height in pixels: two lines of the desktop at PIXEL_PX each
 export const BANNER_PIXELS = 8

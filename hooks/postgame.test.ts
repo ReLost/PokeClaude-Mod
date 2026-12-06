@@ -4,9 +4,9 @@ import { beatOpen, dueBeats, inMainStory, storyBeats, storyOf } from './story.js
 import { trophiesOf, trophyLines, withBattle } from './trophies.js'
 import { LETTER_TEXTS, letterOf, letterPhase, letterTurn } from './letters.js'
 import { legendsOnTrips } from './play/legends.js'
-import { dayKey } from './journal.js'
 import { xpAt } from './levels.js'
 import { S } from './state.js'
+import { dayKey } from './dates.js'
 
 // After the Hall of Fame: Team Rocket's return, the Trainer Card's trophy case, and your rival
 // Blue's weekly letters

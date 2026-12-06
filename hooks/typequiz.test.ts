@@ -4,10 +4,10 @@ import { mount, startedWith as startedOnDesktop, textOf } from '../tests/desktop
 import { oakNewsOf } from './play/guide.js'
 import { typeQuizNewsOf, typeQuizOf, typeQuizTurn } from './play/typequiz.js'
 import { matchup, TYPES } from './types.js'
-import { dayKey } from './journal.js'
 import { weekOf } from './weekly.js'
 import { xpAt } from './levels.js'
 import { S } from './state.js'
+import { dayKey } from './dates.js'
 
 // Professor Oak's weekly type quiz: which of four types is super effective against one
 

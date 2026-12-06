@@ -12,7 +12,6 @@ import {
   activeCalendarEvent, activeEvent, disguised, encounterPick, eventPick, isLaprasTime, legendLevelOf, MEW_TURNS, nextEvent, SNORLAX_LEVEL, specialPick, twiceAsShiny,
 } from '../events.js'
 import { DOZE_STAGE } from '../fatigue.js'
-import { dayKey } from '../journal.js'
 import { SPRITES } from '../frames.js'
 import { battleFits, wildAt } from '../layout.js'
 import { displayName } from '../names.js'
@@ -27,7 +26,6 @@ import { legendPlace, legendsFree, luckOf, missesOf, restOf } from './legends.js
 import { fleesFirst, roamerPick } from '../roaming.js'
 import { storyNow } from '../stories.js'
 import { isOpen } from '../trainerlevel.js'
-import { shortDate } from '../texts.js'
 import { isDownpour, skyOf } from '../weather.js'
 import { birdsOf, keepBirdsDue, onceADay, takeBird } from './birds.js'
 import { isMoonNight, moonNight, moonPick } from '../moon.js'
@@ -48,6 +46,7 @@ import { hasKey } from '../keyitems.js'
 import { spiritPick, startTrainer, storyEncounter } from './story.js'
 import { storyOn } from '../story.js'
 import { t } from '../i18n.js'
+import { dayKey, shortDate } from '../dates.js'
 import { ABRA_DAY_KEY, ASK_BIRTHDAY_KEY, BIRDS_DUE_KEY, BIRTHDAY_KEY, DEBUG_KEY, DEX_KEY, EVENT_SEEN_KEY, EVENT_SEEN_YEARS_KEY, FULL_MOON_KEY, LEGEND_LUCK_KEY, LEGEND_REST_KEY, MEW_AT_KEY, PORYGON_DAY_KEY, ROAD_BLOCK_KEY, STATS_KEY, TOOLS_SEEN_KEY, TURNS_TOTAL_KEY, WILD_AT_KEY } from '../storekeys.js'
 
 const SPAWN_CHECK_TICKS = (30 * 1000) / TICK_MS

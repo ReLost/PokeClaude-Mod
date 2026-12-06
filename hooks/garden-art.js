@@ -2,7 +2,7 @@
 
 import { stamp } from './art.js'
 import { GARDEN_BERRIES, stageOf } from './garden.js'
-import { stampsSvg } from './paint.js'
+import { stampsSvg } from './svg.js'
 
 // A plot's picture at each stage, 16x16: d soil, E its shade, l its light, g leaf, G dark leaf,
 // f petal, y flower's heart, b the berry's rim, B its body, h its shine

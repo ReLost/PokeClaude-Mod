@@ -5,13 +5,13 @@ import { dexInfoLines } from './dexinfo.js'
 import { ERRANDS, errandLines } from './errands.js'
 import { bandErrand, drawErrandRow, errandRows } from './play/errandpane.js'
 import { S } from './state.js'
-import { dayKey } from './journal.js'
 import { xpAt } from './levels.js'
 import { ROUTES } from './routes.js'
 import { dueBeats, spiritDue, storyBeats, storyOf } from './story.js'
 import { storyAhead } from './ahead.js'
 import { carryMissed } from './play/story.js'
 import { WILD_TYPES } from './quests.js'
+import { dayKey } from './dates.js'
 
 const FULL = { value: 100, at: 0 }
 const BEATS = storyBeats('charmander')

@@ -7,10 +7,10 @@
 
 import { BIRDS } from '../dex.js'
 import { FOCUS_LEGEND_ODDS, HEAT_LEGEND_ODDS, RAIN_LEGEND_ODDS } from '../events.js'
-import { dayKey } from '../journal.js'
 import { S } from '../state.js'
 import { startHeat } from '../weather.js'
 import { claimed } from './saving.js'
+import { dayKey } from '../dates.js'
 import { BIRDS_DUE_KEY, BIRD_CLAIM_KEY, FOCUS_DAY_KEY, HEAT_DAY_KEY, RAIN_DAY_KEY } from '../storekeys.js'
 
 // Whether today's roll under key is this session's, it the first to come today

@@ -4,8 +4,8 @@ import { AWAY_DAYS, awayDays, welcomeBack } from './play/awayback.js'
 import { oldestMeeting, rememberLines } from './play/remembering.js'
 import { reportNewsOf } from './play/oakreports.js'
 import { S } from './state.js'
-import { dayKey } from './journal.js'
 import { xpAt } from './levels.js'
+import { dayKey } from './dates.js'
 
 // Coming back after days away, and someone who remembers where you met
 

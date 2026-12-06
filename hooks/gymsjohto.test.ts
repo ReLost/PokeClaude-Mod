@@ -8,7 +8,6 @@ import { dexText } from './texts.js'
 import { trophyLines } from './trophies.js'
 import { JOHTO_GYMS } from './gyms-johto.js'
 import { hasKey, keyItemsComing } from './keyitems.js'
-import { dayKey } from './journal.js'
 import { xpAt } from './levels.js'
 import { JOHTO_ROUTES } from './routes-johto.js'
 import { daysBetween, placeAfter, tourCountOf, tourPlaces } from './routes.js'
@@ -16,6 +15,7 @@ import { S } from './state.js'
 import { dueBeats, SIDES, storyBeats, storyOf } from './story.js'
 import { stepBattleBack } from './play/gyms.js'
 import { typeAdvice } from './gyms.js'
+import { dayKey } from './dates.js'
 
 const run = async ($, args: string) => (await $.command.run({ command: 'pokemon', args })).text
 const FULL = { value: 100, at: 0 }

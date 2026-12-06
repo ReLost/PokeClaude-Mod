@@ -5,11 +5,11 @@
 
 import { focusOn } from '../focus.js'
 import { gardenOf, isRipe } from '../garden.js'
-import { dayKey } from '../journal.js'
 import { markActive } from '../status.js'
 import { S } from '../state.js'
 import { oakTells } from './guide.js'
 import { claimed } from './saving.js'
+import { dayKey } from '../dates.js'
 import { AWAY_CLAIM_KEY, AWAY_TOLD_KEY, GARDEN_KEY, SEEN_AT_KEY } from '../storekeys.js'
 
 // The days away that make a return worth saying anything about: a weekend and a day off are

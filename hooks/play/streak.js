@@ -1,7 +1,6 @@
 // The streak in play: each answered turn marks its day worked, shared by every session, and a
 // run reaching a reward's days brings it.
 
-import { dayKey } from '../journal.js'
 import { S } from '../state.js'
 import { rewardAt, withWorkday } from '../workdays.js'
 import { giveOrOwe } from './bag.js'
@@ -11,6 +10,7 @@ import { smallToast } from './toasts.js'
 import { logOnce } from './errors.js'
 import { oakExplains } from './lore.js'
 import { t } from '../i18n.js'
+import { dayKey } from '../dates.js'
 import { SHINY_EGG_DUE_KEY, STREAK_CLAIM_KEY, STREAK_KEY } from '../storekeys.js'
 
 // Mark the day of now worked. The first answered turn of a day carrying a run to a reward's

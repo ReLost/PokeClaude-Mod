@@ -10,7 +10,7 @@ import {
 } from './layout.js'
 import { filledIcons, iconsFor, meterColumns, meterStyle, STAT_ICONS } from './meters.js'
 import { displayName } from './names.js'
-import { buddyCells, buddySvg, cellsNow, drawsHearts, drawsImage, heartsImage, imageNow, onceATick, stampsSvg, stillSvg, svgNow } from './paint.js'
+import { buddyCells, buddySvg, cellsNow, drawsHearts, drawsImage, heartsImage, imageNow, onceATick, stillSvg, svgNow } from './paint.js'
 import { festiveStamps } from './festive.js'
 import { presentName, presentRowStamps } from './present.js'
 import { conditionOf, goneLine, levelLine, nameOf } from './records.js'
@@ -23,6 +23,7 @@ import { signalRowRows } from './play/alph.js'
 import { isAtBuddy, isOnStage } from './wild.js'
 import { t } from './i18n.js'
 import { wildName } from './encounter.js'
+import { stampsSvg } from './svg.js'
 
 // The scene laid out in the band or the pane, with the level and meters beside or over it
 

@@ -8,6 +8,15 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.97.3',
+    icon: '🧹',
+    title: 'Tidier inside',
+    rank: 1,
+    items: [
+      "Tidier under the hood: the mod's parts were sorted so each loads on its own, whichever loads first. Nothing in play changes.",
+    ],
+  },
+  {
     version: '0.97.2',
     icon: '🔧',
     title: 'Steadier questions',

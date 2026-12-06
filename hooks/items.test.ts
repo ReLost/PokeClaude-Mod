@@ -1,7 +1,8 @@
 import { test, expect, mock } from '../tests/kit.ts'
 import { cardHtml } from './card.js'
-import { bagOf, bagText, dropFor, ITEM_KINDS, ITEMS, itemNamed, STONES, withItem } from './items.js'
+import { bagOf, dropFor, ITEM_KINDS, ITEMS, itemNamed, STONES, withItem } from './items.js'
 import { xpAt } from './levels.js'
+import { bagText } from './texts.js'
 
 const NOON = new Date(2026, 9, 28, 12, 0).getTime()
 const full = (at = NOON) => ({ food: { value: 90, at }, happiness: { value: 90, at } })

@@ -5,7 +5,6 @@
 // aside.
 
 import { DEX, dexKey } from '../dex.js'
-import { dayKey } from '../journal.js'
 import { displayName } from '../names.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
@@ -16,6 +15,7 @@ import { claimed } from './saving.js'
 import { turnsToward } from './turnsteps.js'
 import { trainerNameOf } from './trainer.js'
 import { t } from '../i18n.js'
+import { dayKey } from '../dates.js'
 import { OAK_MIXUP_CLAIM_KEY, OAK_MIXUP_KEY, OAK_NEWS_KEY, TRAINER_KEY } from '../storekeys.js'
 
 export const MIXUP = 'mixup:'

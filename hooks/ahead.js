@@ -1,19 +1,20 @@
 // Who waits where along the journey: the people of the errands and the story's beats still to
-// meet, for the Bag's lines, the Today line's "is here", and the marks on the map. Each tells
+// meet, for the Bag's lines, the Today line, and the marks on the map. Each tells
 // where and in how many days of work, as the places come one a day of work.
 
 import { hasKey } from './keyitems.js'
 import { onLegendTrail } from './play/legends.js'
 import { canMeet, ERRANDS, errandsToTell, errandToMeet } from './errands.js'
-import { dayKey } from './journal.js'
-import { daysBetween, daysTo, journeyRegion, placeWords, realPlaceIndex, regionPlaces, ROUTES, whenWords, wildOf } from './routes.js'
+import { daysBetween, daysTo, journeyRegion, placeWords, realPlaceIndex, regionPlaces, ROUTES, tripIndex, visitNow, whenWords, wildOf } from './routes.js'
 import { isCaught } from './dex.js'
-import { displayName } from './names.js'
+import { andList, displayName } from './names.js'
 import { S } from './state.js'
 import { beatOpen, beatsAhead, SIDES, storyOn } from './story.js'
 import { isOpen } from './trainerlevel.js'
 import { rushPlaces } from './gates.js'
-import { t } from './i18n.js'
+import { itemName, t } from './i18n.js'
+import { dayKey } from './dates.js'
+import { rodNow } from './fishing.js'
 
 // Who waits at a place, by its name: someone met there and still at it, or someone to meet
 // there now, the Lab only once met, as the fossils it waits for are the bag's
@@ -107,8 +108,24 @@ function legendNote(mon, dex) {
 }
 
 // Who is here, at the journey's own place by its name, as words for the Today line
-export function hereWords(name) {
+function hereWords(name) {
   const waiting = waitingAt(name)
   const beat = storyAt(name)
   return (waiting ? t(' 💬 {who} is here.', { who: t(ERRANDS[waiting].who) }) : '') + (beat ? t(' {side} {is} here.', { side: sideWords(beat), is: SIDES[beat.kind].is }) : '')
+}
+
+// Today's place and its mons not caught yet, like "Today: Viridian Forest. Not caught here
+// yet: Kakuna and Pikachu.", the day's trip's while on one
+export function placeLine(dex) {
+  const place = visitNow()
+  if (!place) return t('Your journey starts at {place} with your next turn of work.', { place: regionPlaces()[0].name })
+  const passed = (key) => !place.pass?.includes(key) || hasKey('safari')
+  const left = wildOf(place).filter((key) => !isCaught(dex[key]) && passed(key))
+  const rod = place.fishing ? ', 🎣 ' + itemName(rodNow().name) : ''
+  const shut = wildOf(place).some((key) => !isCaught(dex[key]) && !passed(key)) ? t(' The Safari Pass brings more.') : ''
+  // Who is here, at the journey's own place or the trip's, not one tried in debug
+  const trip = tripIndex() !== null && S.placeTried === null
+  const met = S.placeTried === null ? hereWords(place.name) : ''
+  const here = place.icon + ' ' + place.name + rod
+  return (trip ? t('✈ On a trip to {place}. ', { place: here }) : t('Today: {place}. ', { place: here })) + (left.length > 0 ? t('Not caught here yet: {mons}.', { mons: andList(left.map(displayName)) }) : t('Every mon of it caught ✓')) + shut + met
 }

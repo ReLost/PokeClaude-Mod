@@ -10,10 +10,10 @@
 import { stamp } from './art.js'
 import { SPRITES } from './frames.js'
 import { bigNpcArt } from './npc-art.js'
-import { stampsSvg } from './paint.js'
 import { sleepingFrame } from './sprites.js'
 import { BIG_TRAINER_SIZE, shade, TYPE_COLORS, trainerStamps } from './trainer-art.js'
 import { BADGE, BADGE_INKS, block, CUP, FLOOR_INKS, kept, lift, lightSvg, MONITOR, ROOM_INKS, ROOM_SIZE, roomRows, shrunk, WALL_INKS, WINDOW_SIZE, windowInks, windowRows, zsOver } from './rooms.js'
+import { stampsSvg } from './svg.js'
 
 const [W, H] = ROOM_SIZE
 const INKS = { ...ROOM_INKS, x: 0xf0f0f0, X: 0xd8d8e0, Q: 0xc84040, q: 0xa03030, u: 0x3a6aa0, Y: 0xf0d060, E: 0xf4a0c8, O: 0xe8802a, j: 0x7a3a12, A: 0xe0c4a8, D: 0xc4a484, H: 0x8a3ab8, I: 0xf06898, s: 0xd8c890 }

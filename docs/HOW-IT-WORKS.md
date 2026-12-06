@@ -1563,7 +1563,7 @@ How big the mon grows at most on the desktop as the pane widens, medium by defau
   - All of it is drawn once a size, theme, and layout as the layer under the mons.
     - The tab dragged through one size after another keeps the one made last till a size holds half a second (SIZE_SETTLE_TICKS), the step then asking for the tab anew (groundWaiting).
     - The last four sizes' things are kept (DECORS_KEPT).
-    - Its ground's noise is worked out near the borders alone, and its stamps are painted onto a grid (paint.js's stampsSvg), each over its own pixels, rather than every stamp asked for every pixel;
+    - Its ground's noise is worked out near the borders alone, and its stamps are painted onto a grid (svg.js's stampsSvg), each over its own pixels, rather than every stamp asked for every pixel;
   - a mon behind a tree or a boulder stands hidden by it, that one thing drawn again among the mons in the frame where it stands;
   - each walks every which way to a spot of its own there, up to SPILL pixels past its edges, but never on the barn nor with a foot in the water (but for those of its own water: the pond's in the pond, the beach's in the sea);
     - or, one time in four by day, to stand beside another of the ranch, on its right, never beside one standing where it may not, as a pond mon in the water;

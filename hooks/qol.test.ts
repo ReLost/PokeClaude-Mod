@@ -2,13 +2,13 @@ import { test, expect } from '../tests/kit.ts'
 import { HOUR, inBattle, MINUTE, nodesOf, PANE, paneEngine, run, startedWith, toastsOf, unfoldToday, working } from '../tests/helpers.ts'
 import { flushToasts, replyToast, smallToast, toast } from './play/toasts.js'
 import { tip } from './play/tips.js'
-import { dayKey } from './journal.js'
 import { xpAt } from './levels.js'
 import { S } from './state.js'
 import { workWords } from './play/partypane.js'
 import { halvedLine } from './texts.js'
 import { wrappedRows } from './cells.js'
 import { drawTodayStrip, todayRows } from './play/today.js'
+import { dayKey } from './dates.js'
 
 const FULL = { value: 100, at: 0 }
 

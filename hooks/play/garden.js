@@ -11,8 +11,9 @@ import { changeBag, takeItem } from './bag.js'
 import { claimed } from './saving.js'
 import { note } from './journaling.js'
 import { smallToast } from './toasts.js'
-import { GARDEN_PANE_ID, panesChanged, tabsChanged } from './panes.js'
+import { panesChanged, tabsChanged } from './panes.js'
 import { itemName, t } from '../i18n.js'
+import { GARDEN_PANE_ID } from './paneids.js'
 import { BAG_KEY, GARDEN_CLAIM_KEY, GARDEN_KEY } from '../storekeys.js'
 
 // Tended every half minute: a session's work waters it meanwhile, counted here, and its end

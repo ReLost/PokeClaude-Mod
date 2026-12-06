@@ -4,11 +4,11 @@
 // never drop one another's.
 
 import { archiveOf, withMark, withMonthKept, withReached, withYearKept } from '../archive.js'
-import { dayKey } from '../journal.js'
 import { monthSummary } from '../history.js'
 import { logSummary } from './journaling.js'
 import { monthOfDay, withDayFolded } from '../periods.js'
 import { S } from '../state.js'
+import { dayKey } from '../dates.js'
 import { ARCHIVE_KEY, FEEDS_KEY, LAST_YEAR_KEY, MONTH_KEY, PETS_KEY } from '../storekeys.js'
 
 // Another session writing the archive between this one's read and its write would drop this

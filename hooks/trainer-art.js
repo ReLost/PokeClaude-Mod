@@ -14,7 +14,7 @@
 // u and U a map, R a cape, and 1 to 3 a shiny cap's colors.
 
 import { stamp } from './art.js'
-import { stampsSvg } from './paint.js'
+import { stampsSvg } from './svg.js'
 
 export const TRAINER_SIZE = [12, 17]
 export const BIG_TRAINER_SIZE = [24, 34]

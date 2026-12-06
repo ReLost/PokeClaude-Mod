@@ -16,8 +16,8 @@ import { note } from './journaling.js'
 import { restoreSettled } from './saving.js'
 import { markId } from './sessions.js'
 import { toast } from './toasts.js'
-import { andList } from '../texts.js'
 import { t } from '../i18n.js'
+import { andList } from '../names.js'
 import { DEX_KEY, HABITATS_DONE_KEY } from '../storekeys.js'
 
 const CHECK_TICKS = 60000 / TICK_MS

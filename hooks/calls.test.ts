@@ -4,10 +4,10 @@ import { mount, startedWith, STATS, textOf } from '../tests/desktop.ts'
 import { blueFirst, BUDDY_ODDS, wasLate, busyLine, daisyFirst, daisySays, oakAfterBlue, oakAsleep, CALL_BACK_MS, isWrongNumber, wrongNumber, CALL_GAP_MS, callsOf, momBirthday, momBusy, momCall, momNight, oakAway, oakAwayUntil, oakCall, oakCallingBack, oakTooSoon, oakTopics, parcelItem, waitOf, whenFree } from './calls.js'
 import { RIBBONS } from './card.js'
 import { CONTACTS, contactWords, dayPool, metContacts, POOL_SIZE } from './contacts.js'
-import { dayKey } from './journal.js'
 import { isBirthdayOn } from './events.js'
 import { S } from './state.js'
 import { callView } from './play/calling.js'
+import { dayKey } from './dates.js'
 
 // The phone: Professor Oak's tips and Mom's talk of your day, each once every 6 hours
 

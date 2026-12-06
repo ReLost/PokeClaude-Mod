@@ -6,9 +6,9 @@
 // wave's elbow goes out and its hand opens, beside the head, never an arm held straight up.
 
 import { SPARKLE, stamp } from './art.js'
-import { stampsSvg } from './paint.js'
 import { BALL, BALL_COLORS } from './party.js'
 import { BIG_TRAINER_SIZE, handFreed, inks, trainerStamps } from './trainer-art.js'
+import { stampsSvg } from './svg.js'
 
 // The rows over the head, and the picture's size with them
 const HEADROOM = 4

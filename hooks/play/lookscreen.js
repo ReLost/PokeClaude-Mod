@@ -5,12 +5,12 @@
 import { BIG_TRAINER_SIZE, choicesOpen, LOOK_PARTS, trainerSvg, TYPE_COLORS, typeColorKey } from '../trainer-art.js'
 import { S } from '../state.js'
 import { asked } from './asks.js'
-import { LOOK_PANE_ID } from './panes.js'
 import { bigNpcSvg, NPC_SIZE } from '../npc-art.js'
-import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from './buttons.js'
 import { isNewChoice, partShows, lookMade, lookMark, newChoices, PRESETS_MOST, sameLook } from './looking.js'
 import { builtInPresets, nextToEarn, outfitsEarned } from './outfits.js'
 import { t, typeName } from '../i18n.js'
+import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from '../clients.js'
+import { LOOK_PANE_ID } from './paneids.js'
 
 const TRAINER_PX = 4
 const PRESET_PX = 2

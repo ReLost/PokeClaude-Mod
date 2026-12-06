@@ -8,7 +8,6 @@ import { readOpen } from './folds.js'
 import { canShowBuddy } from '../buddy.js'
 import { OFF_AFTER_MS, TICK_MS } from '../constants.js'
 import { joinCrew } from '../crew.js'
-import { dayKey } from '../journal.js'
 import { clampX, homeX, isHome } from '../layout.js'
 import { hpOf, withHp } from '../hp.js'
 import { bumpStat, STATS } from '../meters.js'
@@ -37,7 +36,7 @@ import { applyDex, claimOnce, fileLostHere, freshen, lostFresh, pollStats, saveR
 import { leaveBand, showForMode, switchTo } from './switching.js'
 import { gymsOf, leagueStateOf } from '../gyms.js'
 import { caughtCountOf } from '../dex.js'
-import { panesChanged, RANCH_PANE_ID, registerCommand, retitleTabs, tabsChanged, tabsShowing } from './panes.js'
+import { panesChanged, registerCommand, retitleTabs, tabsChanged, tabsShowing } from './panes.js'
 import { errandsOf } from '../errands.js'
 import { loadHidden } from './errands.js'
 import { storyOf } from '../story.js'
@@ -62,6 +61,8 @@ import { loadRematches, loadTower } from './challenges.js'
 import { syncCelebi } from './celebi.js'
 import { syncOptionsSeen } from './newoptions.js'
 import { faintedWords } from './health.js'
+import { dayKey } from '../dates.js'
+import { RANCH_PANE_ID } from './paneids.js'
 import { BAG_KEY, BICYCLE_KEY, BIRDS_DUE_KEY, CARD_OPEN_KEY, DEX_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, ERRANDS_KEY, EVOLVED_KEY, FLASH_GIFT_KEY, FOCUS_KEY, FOCUS_OVER_TOLD_KEY, GATE_WAIT_KEY, GYMS_KEY, JOHTO_GYMS_KEY, JOHTO_LEAGUE_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, LEAGUE_KEY, LEGEND_REST_KEY, LEGEND_TRAIL_KEY, LUCKY_KEY, MAP_LEGEND_OPEN_KEY, MASTER_BALL_KEY, MODE_KEY, MON_KEY, NUZLOCKE_KEY, OAK_NEWS_KEY, PRESENTS_KEY, QUESTS_KEY, RANCH_ON_BAND_KEY, RANCH_SEED_KEY, RESTED_KEY, RESTORED_AT_KEY, SEEN_AT_KEY, SESSIONS_KEY, SHOW_ALL_KEY, SOOTHE_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, SYNC_KEY, TABS_OPEN_KEY, TIPS_SEEN_KEY, TOASTS_KEY, TODAY_OPEN_KEY } from '../storekeys.js'
 
 // Saves both meters as they are now before the drain rate changes, so the slower
@@ -371,7 +372,10 @@ async function syncBonuses($, settingsDue) {
   await loadRematches($)
   await loadTower($)
   // The new options another session saw
-  await syncOptionsSeen($)
+  if (await syncOptionsSeen($)) {
+    panesChanged()
+    $.ui.invalidate('ui.render')
+  }
   // The Eggs waiting in line, as another session gave or started one
   const waiting = S.cozy ? 0 : (await savedWaiting($)).length
   if (waiting !== S.eggsWaiting) {

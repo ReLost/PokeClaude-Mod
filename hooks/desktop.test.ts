@@ -1,14 +1,13 @@
 import { test, expect } from '../tests/kit.ts'
 import { compareVersions, LATEST_NEWS, NEWS, newsText, seriesUnder } from './news.js'
-import { dayKey } from './journal.js'
 import { ACHIEVEMENTS, CARD_KEYS, CARD_WATCH_KEYS, cardHtml, RIBBONS, trainerStats, typeMedals } from './card.js'
 import { BUGS, DEX, JOHTO_DEX, mergedDexEntry } from './dex.js'
 import { flavorFrom, dexInfoLines } from './dexinfo.js'
 import { dexGrid, dexPage, dexPages, pageFit } from './pokedex.js'
 import { dexEntryLines, monCard } from './texts.js'
 import { MON_TYPES, TYPES } from './types.js'
-import { clientKey } from './clients.js'
-import { buttonsClient, clientFaulted, clientsBusyLine, pressWakes, retryClients, stepClients, touchSpots } from './play/buttons.js'
+import { buttonsClient, clientKey, clientsBusyLine } from './clients.js'
+import { clientFaulted, pressWakes, retryClients, stepClients, touchSpots } from './play/buttons.js'
 import { S } from './state.js'
 import { cardRoom } from './play/bandfit.js'
 import { drawScene } from './band.js'
@@ -17,6 +16,7 @@ import { svgNow } from './paint.js'
 import { clickSpot, modTree, nodesOf, propsOf, run, spotFor } from '../tests/helpers.ts'
 import { clientIn, mount, startedWith, STATS, textOf } from '../tests/desktop.ts'
 import { widened } from './play/panes.js'
+import { dayKey } from './dates.js'
 
 const MAP = 'Map of Kanto'
 const LEGEND = 'What the marks on the map mean'
@@ -1238,7 +1238,7 @@ test("every update in What's new has an icon, a title, and a rank from 1 to 3", 
 })
 
 test("What's new frames each update's headline under its version by its rank: gray, blue, a new adventure's gold and double", async ($, on) => {
-  await startedWith($, on, { newsSeen: '0.95.5', pane: true })
+  await startedWith($, on, { newsSeen: '0.96.3', pane: true })
   const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
   const between = (headline: string, version: string, item: string) => {
     expect(drawn.indexOf(headline)).toBeGreaterThan(drawn.indexOf('"' + version + '"'))
@@ -1246,16 +1246,16 @@ test("What's new frames each update's headline under its version by its rank: gr
   }
   between('🗿 Unown letters', '0.96.5', "Unown's 26 letters")
   between('⛵ A new adventure: Johto', '0.96.0', "Johto's first steps")
-  between("🎁 Mom's boxes", '0.95.5', "Mom's boxes in view")
+  between('🔧 Steadier questions', '0.97.2', 'A question a tab asks')
   const frameOf = (headline: string) => {
     const before = drawn.slice(0, drawn.indexOf(headline))
     return before.slice(before.lastIndexOf('"borderColor":"') + 15).split('"')[0]
   }
-  expect([frameOf("🎁 Mom's boxes"), frameOf('🗿 Unown letters'), frameOf('⛵ A new adventure: Johto')]).toEqual(['inactive', '#6fa8dc', 'warning'])
+  expect([frameOf('🔧 Steadier questions'), frameOf('🗿 Unown letters'), frameOf('⛵ A new adventure: Johto')]).toEqual(['inactive', '#6fa8dc', 'warning'])
   expect(drawn.split('⛵ A new adventure: Johto').length).toBe(2)
   expect(drawn.split('"borderStyle":"double"').length).toBe(2)
-  expect(drawn.indexOf('🏠 Your room')).toBeGreaterThan(drawn.indexOf('Your version before: 0.95.5'))
-  expect(drawn).not.toContain('🧪 Professor Oak')
+  expect(drawn.indexOf('⛵ A new adventure: Johto')).toBeGreaterThan(drawn.indexOf('Your version before: 0.96.3'))
+  expect(drawn).not.toContain("🎁 Mom's boxes")
   const said = newsText(NEWS.filter((n) => n.version === '0.96.5' || n.version === '0.96.0'))
   expect(said).toContain('0.96.5\n  [🗿 Unown letters]\n  • ')
   expect(said).toContain('0.96.0\n  [⛵ A new adventure: Johto]\n  • ')

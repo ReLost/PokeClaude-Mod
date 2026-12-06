@@ -1,8 +1,9 @@
 import { test, expect } from '../tests/kit.ts'
 import { stamp, stampPixel } from './art.js'
-import { lookAt, onceATick, stampsSvg } from './paint.js'
+import { lookAt, onceATick } from './paint.js'
 import { S } from './state.js'
 import { paintedOf, rectsOf } from '../tests/helpers.ts'
+import { stampsSvg } from './svg.js'
 
 // Numbers from a seed, the same each run
 const seeded = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646

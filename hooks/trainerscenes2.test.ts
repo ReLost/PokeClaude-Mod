@@ -3,7 +3,6 @@ import { BAND, paints, run, startedWith } from '../tests/helpers.ts'
 import { pane, startedWith as buddyStarted } from '../tests/buddy.ts'
 import { BERRIES, BERRY_SIZE, PACZEK } from './art.js'
 import { buddyRows, newBuddy, stepBuddies } from './buddy.js'
-import { dayKey } from './journal.js'
 import { bandRows, foeName, gapRightOf, homeX, isHome, wildAt } from './layout.js'
 import { drawScene } from './band.js'
 import { SPRITES } from './frames.js'
@@ -19,6 +18,7 @@ import { callFeedWalk, callForCaught, callTrainerScene, callTrainerWalk, FEED_WA
 import { fishCommand, reelIn } from './play/fishing.js'
 import { displayName } from './names.js'
 import { isOnStage, stepWild } from './wild.js'
+import { dayKey } from './dates.js'
 
 const MINUTE = 60 * 1000
 // The feed walk's hour is kept for the session, so each test here feeds a day after the last

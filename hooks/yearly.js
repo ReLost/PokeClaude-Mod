@@ -1,10 +1,11 @@
 import { isCaught } from './dex.js'
 import { displayName } from './names.js'
 import { toolLabel } from './stories.js'
-import { hours, shortDate } from './texts.js'
+import { hours } from './texts.js'
 import { counted } from './journal.js'
 import { emptyTally, withDayFolded, yearOfDay } from './periods.js'
 import { t } from './i18n.js'
+import { shortDate } from './dates.js'
 
 // The year in review: each finished day's tally, as journal.js keeps it, folded into the
 // year's, kept in the store as 'year', and the year before as 'lastYear' once a new one

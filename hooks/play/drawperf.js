@@ -5,7 +5,7 @@
 // section's Measure starts one, and a measure stops by itself after MEASURE_MS, its numbers kept.
 
 import { S } from '../state.js'
-import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, JOHTO_PANE_ID, LAB_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, YEAR_PANE_ID } from './panes.js'
+import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PANE_ID, PARTY_PANE_ID, SETTINGS_PANE_ID, YEAR_PANE_ID } from './paneids.js'
 
 export const BAND_DRAW = 'band'
 const MEASURE_MS = 2 * 60 * 1000
@@ -36,8 +36,7 @@ export function drawPerfDue(nowMs) {
 
 // The seconds the measure under way has left at nowMs
 export const measureLeft = (nowMs) => Math.max(0, Math.ceil((S.drawPerfUntil - nowMs) / 1000))
-// Read as drawn, as the pane ids come from a module that may still be loading as this one does
-const names = () => ({
+const names = {
   [PANE_ID]: 'Pokémon',
   [BAND_DRAW]: 'Band',
   [DEX_PANE_ID]: 'Pokédex',
@@ -58,7 +57,7 @@ const names = () => ({
   [LAB_PANE_ID]: 'Lab',
   [JOHTO_PANE_ID]: 'Johto',
   [ELM_PANE_ID]: 'Elm',
-})
+}
 
 // A draw of id that began at started, its tree as drawn, which it answers. The tree's size is
 // weighed once every KB_EVERY_MS at most, as weighing the scene's pictures on every draw would
@@ -80,7 +79,7 @@ export function drawPerfRows(nowMs) {
   const minutes = Math.max(1 / 60, measuredMs(nowMs) / 60000)
   return [...S.drawPerf.entries()]
     .toSorted(([, a], [, b]) => b.totalMs - a.totalMs)
-    .map(([id, p]) => ({ name: names()[id] ?? id, perMinute: p.draws / minutes, meanMs: p.totalMs / p.draws, maxMs: p.maxMs, kb: p.kb }))
+    .map(([id, p]) => ({ name: names[id] ?? id, perMinute: p.draws / minutes, meanMs: p.totalMs / p.draws, maxMs: p.maxMs, kb: p.kb }))
 }
 
 // How long the last measure has run, up to nowMs while it still does

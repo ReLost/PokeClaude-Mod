@@ -2,9 +2,10 @@
 // it. The writes go one at a time, each reading the case anew, so two battles ending together
 // never drop one another's win.
 
-import { dayKey } from '../journal.js'
 import { trophiesOf, withBattle } from '../trophies.js'
-import { CARD_PANE_ID, tabsChanged } from './panes.js'
+import { tabsChanged } from './panes.js'
+import { dayKey } from '../dates.js'
+import { CARD_PANE_ID } from './paneids.js'
 import { TROPHIES_KEY } from '../storekeys.js'
 
 let writes = Promise.resolve()

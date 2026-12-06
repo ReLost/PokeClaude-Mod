@@ -1,11 +1,11 @@
 import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, BAND, HOUR, MINUTE, run, startedWith, working } from '../tests/helpers.ts'
 import { trainerStats, trainerXp } from './card.js'
-import { dayKey } from './journal.js'
 import { xpAt } from './levels.js'
 import { ROUTES } from './routes.js'
 import { JOHTO_ROUTES } from './routes-johto.js'
 import { dueBeats, jjDue, jjTrainer, JJ_EVERY_MS, storyBeats, storyOf } from './story.js'
+import { dayKey } from './dates.js'
 
 const FULL = { value: 100, at: 0 }
 const indexOf = (name: string) => ROUTES.findIndex((p) => p.name === name)

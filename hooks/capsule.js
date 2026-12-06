@@ -6,8 +6,8 @@
 // only thing kept of the work: each session of the day names its topic in a short phrase, and
 // the next day one small completion makes the phrases one sentence, the phrases then let go.
 
-import { dayKey } from './journal.js'
 import { hashBy, monthOfDay } from './periods.js'
+import { dayKey } from './dates.js'
 
 const SEED = 7207
 // How many days the capsule keeps, the oldest let go: two years of months

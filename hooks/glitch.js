@@ -1,7 +1,7 @@
 // MissingNo.'s glitch over a picture: its colors turned inside out and some of its rows slipped
 // sideways, which rows and how far by seed, so a new seed slips them anew. It works on the SVG
-// paint.js makes, a path per color of runs "M<x> <y>h<w>v<h>h-<w>", each starting where it stands
-// or by a move "m<dx> <dy>" from the last one's end.
+// paint.js makes with svg.js, a path per color of runs "M<x> <y>h<w>v<h>h-<w>", each starting
+// where it stands or by a move "m<dx> <dy>" from the last one's end.
 
 const SLIP_ONE_IN = 3
 const SLIP_MOST = 3

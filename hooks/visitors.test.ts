@@ -2,8 +2,8 @@ import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, HOUR, PANE, run, startedWith, toastsOf } from '../tests/helpers.ts'
 import { grandparentsDay } from './play/grandparents.js'
 import { LOST_LETTERS, letterOfMonth, lostTurn } from './play/lostletter.js'
-import { dayKey } from './journal.js'
 import { xpAt } from './levels.js'
+import { dayKey } from './dates.js'
 
 // The postman's lost letter, and Lenny the legend fan
 

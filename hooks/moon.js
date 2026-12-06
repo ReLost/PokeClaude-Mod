@@ -5,7 +5,7 @@
 
 import { stamp } from './art.js'
 import { encounterOf } from './dex.js'
-import { dayKey } from './journal.js'
+import { dayKey } from './dates.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const SYNODIC_DAYS = 29.530588853

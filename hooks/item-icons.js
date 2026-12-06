@@ -6,7 +6,7 @@ import { GYMS, tmItem, otherTmItems } from './gyms.js'
 import { JOHTO_GYMS } from './gyms-johto.js'
 import { ITEM_ART } from './items-art.js'
 import { ballNamed } from './keyitems.js'
-import { stampsSvg } from './paint.js'
+import { stampsSvg } from './svg.js'
 
 // A Link Cable coiled, its two plugs up: o outline, w shine, g grey, d dark grey, p cable, q
 // its light side

@@ -5,7 +5,6 @@
 
 import { bondOf, BOND_DANCE, BOND_RIDE, BOND_TEACH, callBuddy, pairKey } from '../buddy.js'
 import { TICK_MS } from '../constants.js'
-import { dayKey } from '../journal.js'
 import { MOVE_FX } from '../moves.js'
 import { knownMoves, knowsMove, nameOf } from '../records.js'
 import { S } from '../state.js'
@@ -18,6 +17,7 @@ import { note } from './journaling.js'
 import { freshen, saveRecords } from './saving.js'
 import { smallToast } from './toasts.js'
 import { t } from '../i18n.js'
+import { dayKey } from '../dates.js'
 import { BUDDY_BONDS_KEY, BUDDY_GIFT_KEY, BUDDY_NOTED_KEY, BUDDY_TAUGHT_KEY } from '../storekeys.js'
 
 // The journal's words for each visit, with the buddy first and the mon on show second, or for a

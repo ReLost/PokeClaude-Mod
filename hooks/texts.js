@@ -1,13 +1,13 @@
 import { autoEvolves, isAuto } from './autopilot.js'
 import { DEX, dexCompletedAt, dexKey, dexNumber, inPokedex, isCaught, JOHTO_DEX, tierOf } from './dex.js'
 import { difficultyOf } from './difficulty.js'
-import { eggWords } from './egg.js'
+import { eggWords, waitingWords } from './egg.js'
 import { evolutionsOf, itemsFor, ownWaysOf, preEvolutionOf } from './evolutions.js'
 import { hpLine } from './hp.js'
 import { levelAt, MAX_LEVEL, xpAt } from './levels.js'
 import { iconsFor, statNow } from './meters.js'
 import { COZY_SETTINGS, currentMode } from './modes.js'
-import { andList, displayName, withArticle } from './names.js'
+import { andList, displayName, orList, withArticle } from './names.js'
 import {
   conditionOf, downReply, EVOLVE_FRIENDSHIP, favoriteBerryOf, FRIENDSHIP_MAX, friendshipLine, friendshipOf, friendshipWords, fullNameOf, goneLine, levelOf,
   nameOf, ownsKind, readyToEvolve, recordXp, ribbonsAt, stoneButtonLevel, togetherOf, tricksOf, xpOf,
@@ -16,18 +16,20 @@ import { placeByName, placeOfKey } from './routes.js'
 import { MONS } from './sprites.js'
 import { S } from './state.js'
 import { hasRunAway, inBox, isDead, isFainted, isGone, isGuest } from './status.js'
-import { ERRANDS, FOSSILS } from './errands.js'
+import { errandLines, ERRANDS, FOSSILS } from './errands.js'
 import { lockedAt } from './trainerlevel.js'
 import { inTerminal } from './surface.js'
 import { goldSilver } from './johto.js'
-import { t } from './i18n.js'
+import { itemName, t } from './i18n.js'
 import { isFull, LETTERS, lettersCaught, panelLetters, PANELS } from './unown.js'
+import { fullDate, pad2, shortDate } from './dates.js'
+import { ITEMS, itemUse } from './items.js'
+import { errandsAhead, storyAhead } from './ahead.js'
+import { keyItemsComing, keyItemsHeld } from './keyitems.js'
+import { lootLines } from './story.js'
+import { rodText } from './fishing.js'
 
-// The replies that tell you things: stats, the box, the Pokédex, and help
-
-// Joins items as "A", "A or B", or "A, B, or C", in the language picked
-const joined = (items, two, last) => (items.length < 3 ? items.join(two) : items.slice(0, -1).join(', ') + last + items.at(-1))
-export const orList = (items) => joined(items, t(' or '), t(', or '))
+// The replies that tell you things: stats, the box, the Pokédex, the Bag, and help
 
 // The time of day an evolution waits for, like " by night", or nothing for any time
 const byTime = (time) => (time ? t(' by {time}', { time }) : '')
@@ -335,18 +337,6 @@ export function diplomaLine(dex, region = 'kanto') {
   return t(DIPLOMAS[region], { n: keys.length, date: shortDate([day.getMonth() + 1, day.getDate()]), year: day.getFullYear() })
 }
 
-export const pad2 = (n) => String(n).padStart(2, '0')
-// Like "Oct 24", for a [month, day], in the language picked
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-// A month by its short name alone, like "Oct". Never take one back out of shortDate's words:
-// Polish puts the day first, so the first word of a date there is the day.
-export const monthWord = (month) => t(MONTHS[month - 1])
-// The days of the week in the plural, by the number a Date gives them, counting from Sunday
-const WEEKDAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays']
-export const weekdayWord = (day) => t(WEEKDAYS[day])
-export const shortDate = ([month, day]) => t('{month} {day}', { month: monthWord(month), day })
-// Like "Oct 24, 2026", for a Date, or nothing for one that isn't a day: every date on screen
-export const fullDate = (at) => (Number.isFinite(at.getTime()) ? t('{date}, {year}', { date: shortDate([at.getMonth() + 1, at.getDate()]), year: at.getFullYear() }) : '')
 // Like "1 turn" or "3 turns"
 // A count as an ordinal, like "1st", "2nd", "11th", or "23rd"
 export const ordinal = (n) => n + (Math.floor(n / 10) % 10 === 1 ? 'th' : (['st', 'nd', 'rd'][(n % 10) - 1] ?? 'th'))
@@ -631,10 +621,6 @@ export function usageOf(word) {
 // A berry's name as a title, like "Oran Berry"
 export const berryTitle = (berry) => berry.replace(/\b\w/g, (c) => c.toUpperCase())
 
-// Joins items as "A", "A and B", or "A, B, and C", in the language picked, from names.js, which
-// errands.js can import
-export { andList }
-
 // A line longer than LONG_LINE, split in two at the space nearest its middle, so a column of
 // text stays narrow; a shorter one, or one with no space, whole
 const LONG_LINE = 40
@@ -646,4 +632,21 @@ export function halvedLine(text) {
     if (best === -1 || Math.abs(i - middle) < Math.abs(best - middle)) best = i
   }
   return best === -1 ? [text] : [text.slice(0, best), text.slice(best + 1)]
+}
+
+// /pokemon bag's answer: each item held, its count, and what it does
+// The key items as lines: the rod, the others held, and the ones still to come
+function keyItemsText(bag) {
+  const coming = keyItemsComing()
+  return [rodText(), ...keyItemsHeld().map((item) => '🗝 ' + itemName(item.label ?? item.name) + ': ' + item.does + '.'), ...(coming.length > 0 ? [t('Still to come: {items}', { items: coming.join(', ') }) + '.'] : []), ...errandLines(), ...errandsAhead(bag), ...storyAhead(), ...lootLines()]
+}
+
+export function bagText(bag) {
+  const held = ITEMS.filter((item) => bag[item])
+  // The Eggs waiting in line, each starting as the one carried hatches
+  const waiting = S.eggsWaiting > 0 ? ['🥚 ' + waitingWords(S.eggsWaiting)] : []
+  if (held.length === 0) return [t('Your bag is empty. Items turn up from catches, fixed Bugs, hatched Eggs, and Trainer Card unlocks.'), ...waiting, ...keyItemsText(bag)].join('\n')
+  const width = Math.max(...held.map((item) => itemName(item).length)) + 2
+  const rows = held.map((item) => '  ' + (itemName(item) + ' ×' + bag[item]).padEnd(width + 3) + itemUse(item))
+  return [t('Your bag:'), ...rows, t('/pokemon use <item> [mon] uses one.'), ...waiting, ...keyItemsText(bag)].join('\n')
 }

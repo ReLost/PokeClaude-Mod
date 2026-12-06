@@ -13,8 +13,9 @@ import { bandZoom, leadWild } from '../layout.js'
 import { levelLine, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { isOnStage } from '../wild.js'
-import { buttonsClient, evolveSpecs } from './buttons.js'
+import { evolveSpecs } from './buttons.js'
 import { bandErrand } from './errandpane.js'
+import { buttonsClient } from '../clients.js'
 
 // The column kept clear between the left end and the scene
 const GAP = 1

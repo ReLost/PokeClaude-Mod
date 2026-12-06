@@ -11,6 +11,7 @@ export const PL_NEWS = {
   'Routes': 'Trasy',
   'The Indigo Plateau': 'Indigo Plateau',
   'A new adventure: Johto': 'Nowa przygoda: Johto',
+  'Tidier inside': 'Porządek w środku',
   'Steadier questions': 'Pewniejsze pytania',
   'Clearer in every tab': 'Czytelniej w każdej zakładce',
   'Lighter on the app': 'Lżej dla aplikacji',
@@ -76,6 +77,8 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 0.97.3
+  "Tidier under the hood: the mod's parts were sorted so each loads on its own, whichever loads first. Nothing in play changes.": 'Porządek pod maską: części moda zostały uporządkowane tak, że każda wczytuje się sama, niezależnie od tego, która wczyta się pierwsza. W grze nic się nie zmienia.',
   // 0.97.2
   "A nickname given to a mon that another session released, traded or evolved meanwhile says it's no longer in your box, instead of bringing it back.": 'Przezwisko dane monowi, którego inna sesja w międzyczasie wypuściła, wymieniła albo rozwinęła, mówi, że nie ma go już w Twoim boxie, zamiast go przywracać.',
   "Releasing a mon whose kind already waits further grown in Released lately asks to release it for good, as it couldn't be brought back.": 'Wypuszczenie mona, którego gatunek czeka już bardziej rozwinięty w Niedawno wypuszczonych, pyta o wypuszczenie na dobre, bo nie dałoby się go przywrócić.',

@@ -5,7 +5,7 @@ import { baseOf, canBreed, daycareEgg, EGG_MONS, EGG_STEPS, eggRowStamps, giftEg
 import { fromAnotherTrainer } from './records.js'
 import { S } from './state.js'
 import { BABIES, preEvolutionOf } from './evolutions.js'
-import { stampsSvg } from './paint.js'
+import { stampsSvg } from './svg.js'
 
 const STATS = { haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } } }
 const PIDGEY_EGG = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 0, total: 300 }

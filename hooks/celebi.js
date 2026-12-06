@@ -11,7 +11,7 @@
 
 import { DEX, isCaught } from './dex.js'
 import { JOHTO_COZY_DAYS } from './johto.js'
-import { dayKey } from './journal.js'
+import { dayKey } from './dates.js'
 
 export const CELEBI = 'celebi'
 export const CELEBI_LEVEL = 65

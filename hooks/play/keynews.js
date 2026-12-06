@@ -6,7 +6,6 @@
 import { RODS, rodNow } from '../fishing.js'
 import { BALLS, KEY_ITEMS, keyItemsHeld, MASTER_BALL, whenOf as gearWhen } from '../keyitems.js'
 import { S } from '../state.js'
-import { andList } from '../texts.js'
 import { isWon } from '../story.js'
 import { isOpen } from '../trainerlevel.js'
 import { oakTells } from './guide.js'
@@ -14,6 +13,7 @@ import { note } from './journaling.js'
 import { toast } from './toasts.js'
 import { bySurface, termWords } from '../surface.js'
 import { itemName, t } from '../i18n.js'
+import { andList } from '../names.js'
 import { KEYS_TOLD_KEY } from '../storekeys.js'
 
 // Each key item and rod but the Poké Ball and the Old Rod you start with
