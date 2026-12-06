@@ -323,7 +323,7 @@ const RINGING = { oak: 'Professor Oak is calling!', kurt: 'Kurt is calling!', el
 // Kurt's as Celebi's story stands in the store, which another session may have moved on; Elm's,
 // as his line stands, by day or for a debug try
 async function ringDue($, calls, now) {
-  if (!isNight(now) && isJohtoChampion() && kurtCallDue(celebiOf(await $.store.get('celebi')), true, now)) return 'kurt'
+  if (!S.cozy && !isNight(now) && isJohtoChampion() && kurtCallDue(celebiOf(await $.store.get('celebi')), true, now)) return 'kurt'
   if (calls.back !== null && now >= calls.back && !isNight(now)) return 'back'
   if (isBirthday(now) && calls.birthday !== new Date(now).getFullYear()) return 'birthday'
   const elm = !isNight(now) || S.alphDebug ? elmRingDue() : null

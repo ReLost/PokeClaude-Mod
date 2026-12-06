@@ -20,7 +20,9 @@ import { buttonsClient, FRAME_GREY, radioButtons } from './buttons.js'
 import { pictureGrid, sectionBreak } from './panes.js'
 import { rodNow, rodWords } from '../fishing.js'
 import { keyItemsComing, keyItemsHeld } from '../keyitems.js'
-import { errandLines } from '../errands.js'
+import { errandLine, errandsToTell, isClaim, isPicking } from '../errands.js'
+import { isHidden } from './errands.js'
+import { takeButton } from './errandpane.js'
 import { waitingWords } from '../egg.js'
 import { errandsAhead, storyAhead } from '../ahead.js'
 import { lootLines } from '../story.js'
@@ -75,6 +77,16 @@ function itemCard(elements, item, count) {
 // A kind as a key for its filter and its grid, like "keyitems"
 const kindKey = (name) => name.toLowerCase().replace(/[^a-z]/g, '')
 
+// An errand's line, and for a person sent off today with something waiting for you, the button
+// that brings it here: their Take, or calling them back under the scene for a pick or a trade
+function errandRow(elements, key) {
+  const { Box, Text } = elements
+  const line = Text({ children: [errandLine(key)] })
+  if (!isPicking(key, S.errands[key]) || !isHidden(key)) return line
+  const button = isClaim(key) ? { ...takeButton(key), frame: FRAME_GREY } : { key: 'errand-back-' + key, label: t('↩ Call them back'), frame: FRAME_GREY }
+  return Box({ flexDirection: 'column', children: [line, buttonsClient(elements, 'bag-errand-' + key, [button])] })
+}
+
 // The tab, from the bag as saved: the filters, then each kind shown, its name over its tiles
 export function bagScreen(elements, e, saved) {
   const { Box, Text } = elements
@@ -100,7 +112,7 @@ export function bagScreen(elements, e, saved) {
       // The Eggs waiting in line, each starting as the one carried hatches
       ...(S.eggsWaiting > 0 ? [Text({ children: ['🥚 ' + waitingWords(S.eggsWaiting)] })] : []),
       // The errands running, how far along each is
-      ...errandLines().map((line) => Text({ children: [line] })),
+      ...(S.cozy ? [] : errandsToTell(S.errands).map((key) => errandRow(elements, key))),
       // And the ones still to meet, where and when
       ...errandsAhead(bag).map((line) => Text({ dimColor: true, children: [line] })),
       // Your rival's and Team Rocket's next stops, and what Team Rocket stole

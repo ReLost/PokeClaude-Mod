@@ -3,6 +3,9 @@ import { clickSpot, run } from '../tests/helpers.ts'
 import { clientIn, mount, startedWith, STATS, textOf } from '../tests/desktop.ts'
 import { kudosCode } from './kudos.js'
 import { dayNumber, makeCode } from './mystery.js'
+import { dayKey } from './journal.js'
+import { S } from './state.js'
+import { evolveSpecs } from './play/buttons.js'
 
 // The flow's rough edges smoothed: what a press asks first, what a tab shows, and how loud a toast is
 const FULL = { value: 90, at: 0 }
@@ -16,9 +19,9 @@ test("a mon's card in the Box makes it the Trainer Card's partner, the one shown
   expect(await labels(view, 'box-actions')).toContain('⭐ Make Card partner')
   await view.press({ key: 'box-partner-dratini', in: 'box-actions' })
   expect(saved.favorite).toBe('dratini')
-  expect(toasts.at(-1)).toBe('Dratini is the partner your Trainer Card shows now.')
+  expect(toasts.at(-1)).toBe('Dratini is your Card partner now.')
   await clock.advance(100)
-  expect(await labels(view, 'box-actions')).toContain('⭐ Card partner')
+  expect(textOf(await view.drawn())).toContain('⭐ Card partner')
   expect(await labels(view, 'box-actions')).not.toContain('⭐ Make Card partner')
 })
 
@@ -146,4 +149,189 @@ test("the pointer's card over a mon fully evolved leaves out its evolution line,
   const box = await mount($, 'box', 'Box')
   await clickSpot(box, 'box-pick-gengar')
   expect(textOf(await box.drawn())).toContain('Fully evolved')
+})
+
+
+test("his news of the rematches and the Tower opens the Gyms with both unfolded", async ($, on) => {
+  const { saved, opened } = await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', oakNews: [10] })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  expect(textOf(await view.drawn())).toContain('Challenge is yours now!')
+  await view.press({ key: 'oak-show', in: 'oak' })
+  expect(opened).toContain('gyms')
+  expect(saved.tabsOpen).toEqual(['gyms-rematches', 'gyms-tower'])
+})
+
+test("📜 Notes opens the Lab with his notes unfolded, the newest 10 shown and the rest counted, the shelves folded", async ($, on) => {
+  const oakNotes = 'abcdefghijkl'.split('').map((letter, i) => ({ at: i * 60000, kind: 'oak', text: 'Note ' + letter + '.' }))
+  const { saved, opened, clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', oakNews: [10], oakNotes })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await view.press({ key: 'oak-notes', in: 'oak' })
+  expect(opened).toContain('lab')
+  expect(saved.tabsOpen).toEqual(['lab-notes'])
+  const lab = await mount($, 'lab', "Professor Oak's Lab", 80)
+  const text = textOf(await lab.drawn())
+  expect(JSON.stringify(await lab.drawn())).toContain('▾ 📜 NOTES')
+  expect(text).toContain('Note l.')
+  expect(text).toContain('Note c.')
+  expect(text).not.toContain('Note b.')
+  expect(text).toContain('And 2 older notes.')
+  expect(JSON.stringify(await lab.drawn())).toContain("▸ ❓ WHO'S THAT POKÉMON?")
+  expect(text).not.toContain('Nothing on the shelf yet.')
+  await lab.press({ key: 'tab-fold-lab-shelf', in: 'tab-fold-lab-shelf' })
+  expect(saved.tabsOpen).toEqual(['lab-notes', 'lab-shelf'])
+  await clock.advance(100)
+  expect(textOf(await lab.drawn())).toContain('Nothing on the shelf yet.')
+})
+
+
+test("someone holding a reward asks before their ✕ sends them off, Cancel keeps them, and the Bag calls them back", async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { bag: {}, errands: { dig: { met: 1, done: 25 } } })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await clock.advance(1000)
+  expect((await clientIn(view, 'errand-close')).props.buttons).toEqual([{ key: 'errand-ask-dig', label: '✕', plain: true }])
+  await view.press({ key: 'errand-ask-dig', in: 'errand-close' })
+  await clock.advance(100)
+  expect(textOf(await view.drawn())).toContain('Super Nerd Miguel still has something for you.')
+  expect(await labels(view, 'errand-close')).toEqual(['✕ Send off', 'Cancel'])
+  await view.press({ key: 'errand-ask-none', in: 'errand-close' })
+  await clock.advance(100)
+  expect(await labels(view, 'errand-close')).toEqual(['✕'])
+  expect(saved.errandsHidden ?? {}).toEqual({})
+  await view.press({ key: 'errand-ask-dig', in: 'errand-close' })
+  await clock.advance(100)
+  await view.press({ key: 'errand-close-dig', in: 'errand-close' })
+  await clock.advance(1000)
+  expect(saved.errandsHidden).toEqual({ dig: dayKey(0) })
+  const bag = await mount($, 'bag', 'Bag')
+  await clock.advance(100)
+  expect(await labels(bag, 'bag-errand-dig')).toEqual(['↩ Call them back'])
+  await bag.press({ key: 'errand-back-dig', in: 'bag-errand-dig' })
+  expect(saved.errandsHidden).toEqual({})
+})
+
+test("a mon of the box ready to evolve has its button first on its card, evolving it on show, where ✋ Stop calls it off", async ($, on) => {
+  const stats = { ...structuredClone(STATS), charmander: { xp: 20 ** 3, caught: true, food: FULL, happiness: FULL } }
+  const { saved, opened, clock } = await startedWith($, on, { stats })
+  const view = await mount($, 'box', 'Box')
+  await clickSpot(view, 'box-pick-charmander')
+  expect((await labels(view, 'box-actions'))[0]).toBe('✨ Evolve into Charmeleon')
+  await view.press({ key: 'box-evolve-charmander', in: 'box-actions' })
+  await clock.advance(100)
+  expect(saved.mon).toBe('charmander')
+  expect(opened).toContain('pokemon')
+  const pane = await mount($, 'pokemon', 'Pokémon', 80)
+  await clock.advance(100)
+  expect(await labels(pane, 'evolve')).toEqual(['✋ Stop'])
+  await pane.press({ key: 'evolve-stop', in: 'evolve' })
+  expect(saved.stats.charmander.evolveStopped).toBe('charmeleon')
+})
+
+test("the Garden's word of auto garden opens Settings with its Auto section unfolded", async ($, on) => {
+  const { saved, opened, clock } = await startedWith($, on, { settingsFolded: ['World', 'Auto'] })
+  const garden = await mount($, 'garden', 'Garden')
+  await clock.advance(100)
+  await garden.press({ key: 'open-settings:Auto', in: 'garden-settings' })
+  expect(opened).toContain('settings')
+  expect(saved.settingsFolded).toEqual(['World'])
+})
+
+test("his word of the daily quests unfolds the Today strip on the mon's tab", async ($, on) => {
+  const { saved } = await startedWith($, on, { trainerLevel: 9, showAll: false, mode: 'trainer', oakNews: [9], todayOpen: false })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  expect(textOf(await view.drawn())).toContain('Daily quests!')
+  await view.press({ key: 'oak-show', in: 'oak' })
+  expect(saved.todayOpen).toBe(true)
+})
+
+test("a mon's card in the Box releases it after a yes, Cancel taking the ask back, and its field gives it a nickname", async ($, on) => {
+  const stats = { ...structuredClone(STATS), dratini: { xp: 15 ** 3, caught: true, food: FULL, happiness: FULL } }
+  const { saved, toasts, clock } = await startedWith($, on, { stats })
+  const view = await mount($, 'box', 'Box')
+  await clickSpot(view, 'box-pick-dratini')
+  await view.post({ boxNickname: 'Noodle' }, { in: 'boxNickname-dratini' })
+  expect(saved.stats.dratini.nickname).toBe('Noodle')
+  expect(toasts.at(-1)).toBe('Dratini is now Noodle!')
+  expect(await labels(view, 'box-trade')).toEqual(['🔁 Trade', '🕊 Release'])
+  await view.press({ key: 'box-release-dratini', in: 'box-trade' })
+  await clock.advance(100)
+  expect(textOf(await view.drawn())).toContain('Release Noodle? Released lately, under the box, can bring it back within a week.')
+  await view.press({ key: 'box-releaseno-dratini', in: 'box-release-ask' })
+  await clock.advance(100)
+  expect(textOf(await view.drawn())).not.toContain('Release Noodle?')
+  expect(saved.stats.dratini).toBeDefined()
+  await view.press({ key: 'box-release-dratini', in: 'box-trade' })
+  await clock.advance(100)
+  await view.press({ key: 'box-releaseyes-dratini', in: 'box-release-ask' })
+  expect(saved.stats.dratini).toBeUndefined()
+  expect(toasts.at(-1)).toContain("The Box's Released lately brings it back within a week.")
+})
+
+test("a release's yes counts only for the ask standing, gone once the mon is shown or another picked", async ($, on) => {
+  const stats = { ...structuredClone(STATS), dratini: { xp: 15 ** 3, caught: true, food: FULL, happiness: FULL }, abra: { xp: 15 ** 3, caught: true, food: FULL, happiness: FULL } }
+  const { saved, clock } = await startedWith($, on, { stats })
+  const view = await mount($, 'box', 'Box')
+  await clickSpot(view, 'box-pick-dratini')
+  await view.press({ key: 'box-release-dratini', in: 'box-trade' })
+  await clock.advance(100)
+  await view.press({ key: 'box-show-dratini', in: 'box-actions' })
+  await clock.advance(100)
+  expect(textOf(await view.drawn())).not.toContain('Release Dratini?')
+  await clickSpot(view, 'box-pick-abra')
+  await view.press({ key: 'box-release-abra', in: 'box-trade' })
+  await view.press({ key: 'box-trade-abra', in: 'box-trade' })
+  await clock.advance(100)
+  expect(textOf(await view.drawn())).not.toContain('Release Abra?')
+  expect(textOf(await view.drawn())).toContain('Trade Abra away for good?')
+  expect(saved.stats.abra).toBeDefined()
+  expect(saved.stats.dratini).toBeDefined()
+})
+
+test('the ask to send someone off is gone once what they held is taken', async ($, on) => {
+  const { clock } = await startedWith($, on, { bag: {}, errands: { dig: { met: 1, done: 25 } } })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await clock.advance(1000)
+  await view.press({ key: 'errand-ask-dig', in: 'errand-close' })
+  await clock.advance(100)
+  expect(JSON.stringify(await view.drawn())).not.toContain('errand-pick')
+  await run($, 'pick helix')
+  await clock.advance(100)
+  expect(textOf(await view.drawn())).not.toContain('still has something for you')
+})
+
+test('Cozy mode leaves the Box card without Release and its nickname field, and the Card without its name field', async ($, on) => {
+  const stats = { ...structuredClone(STATS), dratini: { xp: 15 ** 3, caught: true, food: FULL, happiness: FULL } }
+  await startedWith($, on, { stats, mode: 'cozy' })
+  const view = await mount($, 'box', 'Box')
+  await clickSpot(view, 'box-pick-dratini')
+  const drawn = JSON.stringify(await view.drawn())
+  expect(drawn).not.toContain('box-release-dratini')
+  expect(drawn).not.toContain('boxNickname')
+})
+
+test("the Trainer Card's field changes your name", async ($, on) => {
+  const { saved } = await startedWith($, on, { trainer: 'Ash' })
+  const card = await mount($, 'card', 'Trainer Card')
+  await card.post({ cardName: 'Misty' }, { in: 'cardName' })
+  expect(saved.trainer).toBe('Misty')
+})
+
+test('an evolution due has ✋ Stop where its button stands, Cozy mode leaving it out', () => {
+  Object.assign(S, { mon: 'charmander', stats: { charmander: { xp: 20 ** 3, caught: true } }, evolving: null, evolveDue: 'charmeleon', cozy: false })
+  expect(evolveSpecs({})).toEqual([{ key: 'evolve-stop', label: '✋ Stop' }])
+  S.cozy = true
+  expect((evolveSpecs({}) ?? []).some((b) => b.key === 'evolve-stop')).toBe(false)
+  // A mon down keeps the evolution it owes, with no Stop to give it up by
+  Object.assign(S, { cozy: false, stats: { charmander: { xp: 20 ** 3, caught: true, fainted: true } } })
+  expect((evolveSpecs({}) ?? []).some((b) => b.key === 'evolve-stop')).toBe(false)
+  Object.assign(S, { evolveDue: null, cozy: false })
+})
+
+test('a fainted mon of the party has its own 🏥 Center in the Party tab', async ($, on) => {
+  const stats = { ...structuredClone(STATS), dratini: { xp: 15 ** 3, caught: true, food: FULL, happiness: FULL, fainted: true } }
+  const { saved, clock } = await startedWith($, on, { stats, partyPicks: ['dratini'] })
+  const tab = await mount($, 'party', 'Party')
+  await clock.advance(100)
+  expect(await labels(tab, 'party-row-dratini')).toContain('🏥 Center')
+  await tab.press({ key: 'party-revive-dratini', in: 'party-row-dratini' })
+  expect(saved.stats.dratini.healing).toEqual(expect.objectContaining({ until: expect.any(Number) }))
 })

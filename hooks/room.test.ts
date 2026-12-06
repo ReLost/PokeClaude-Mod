@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { ANSWERED, run, startedWith as startedAt, toastsOf } from '../tests/helpers.ts'
+import { ANSWERED, paintedOf, run, startedWith as startedAt, toastsOf } from '../tests/helpers.ts'
 import { clientIn, mount, startedWith, textOf } from '../tests/desktop.ts'
 import { beddings, isEarned, nextDecor, roomDecor, roomLooks, roomNewsFor, roomNewsOf, roomSetupOf, roomShows } from './roomdecor.js'
 import { ROUTES } from './routes.js'
@@ -942,9 +942,10 @@ test("your party resting: two at most, none out for a subagent; Mom goes back do
 // A front layer as its pixels' colors, row by row, as stampsSvg drew it
 function pixelsOf(svg: string) {
   const grid: (string | null)[] = new Array(ROOM_SIZE[0] * ROOM_SIZE[1]).fill(null)
-  for (const [, fill, d] of svg.matchAll(/<path fill="([^"]+)" d="([^"]+)"\/>/g))
-    for (const [, left, top, width, height] of d.matchAll(/M(\d+) (\d+)h(\d+)v(\d+)/g))
-      for (let y = +top; y < +top + +height; y++) for (let x = +left; x < +left + +width; x++) grid[y * ROOM_SIZE[0] + x] = fill
+  for (const [at, fill] of paintedOf(svg)) {
+    const [x, y] = at.split(',').map(Number)
+    grid[y * ROOM_SIZE[0] + x] = fill
+  }
   return grid
 }
 // What adding top to the scene draws lies over what adding under draws, wherever both show, and a

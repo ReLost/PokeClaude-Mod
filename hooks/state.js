@@ -158,6 +158,8 @@ export const S = {
   mapLegendOpen: false,
   // The Card tab's sections unfolded: achievements, ribbons, medals, saved
   cardOpen: [],
+  // The long tabs' sections unfolded, the Gyms' and the Lab's, saved
+  tabsOpen: [],
   // The ids of the tabs beside the mon's open now, as play/panes.js opens them and ui.close shuts them
   openTabs: new Set(),
   // The trainer and pane size the big row was decided for, and the rows it takes, 0 for none
@@ -593,6 +595,8 @@ export const S = {
   celebrateUntil: 0,
   // The mon of the Box whose trade waits for a yes, or null
   tradeAsk: null,
+  // The mon of the Box whose Release waits for a yes
+  releaseAsk: null,
   // The key of the friend whose removal from the Friends tab waits for a yes, or null
   friendAsk: null,
   // The debug probe's stretch being counted, as play/probe.js keeps it, or null with debug off
@@ -630,6 +634,8 @@ export const S = {
   // The trainer's look as made, or null before any is, and the looks kept as presets
   look: null,
   lookPresets: [],
+  // The preset kept whose drop waits for a yes, as <index>-<its mark>
+  lookForgetAsk: null,
   // The outfits' choices worn once, as part:value, the rest earned marked new in the creator
   looksTried: [],
   // The tabs and settings a level or key item opened that have been seen, by play/newoptions.js;
@@ -700,6 +706,8 @@ export const S = {
   masterBallsUsed: 0,
   // The Trader's trade asked about, { key, until }, its Yes shown till then
   npcTradeAsk: null,
+  // The person whose ✕ waits for a yes, something of theirs still waiting for you
+  errandCloseAsk: null,
   // The bag as last read for the panes, and the S.paneVersion it was read at
   bagRead: null,
   // With /pokemon bugs off, a failed command calls no Bug

@@ -37,7 +37,7 @@ import { typeMedals } from '../card.js'
 import { drawTimed } from './drawperf.js'
 import { t } from '../i18n.js'
 import { seeOptions, tabOption } from './newoptions.js'
-import { DEX_OPENED, markSeen } from './tips.js'
+import { BOX_OPENED, DEX_OPENED, markStep } from './tips.js'
 import { researchedKeys, researchFacts, researchFrom, researchGoals, researchMark, researchOf, researchOn, researchOrder, REVEALS } from '../research.js'
 
 // /pokemon pane moves the scene from the band into a pane, docked beside the transcript in
@@ -105,13 +105,19 @@ export async function openPane($, focus = false) {
   return opened
 }
 
+// The tabs whose first opening ticks a new trainer's first steps, and the mark each leaves, as
+// their tab or, in a terminal, their command opens them
+const OPENED_MARKS = { [DEX_PANE_ID]: DEX_OPENED, [BOX_PANE_ID]: BOX_OPENED }
+export function markOpened($, id) {
+  return OPENED_MARKS[id] ? markStep($, OPENED_MARKS[id]) : Promise.resolve(false)
+}
 // A tab beside the mon's opened, kept among the open ones until it closes
 async function openTabbed($, options) {
   const opened = await $.ui.open({ ...options, title: tabTitle(options.id) })
   S.openTabs.add(options.id)
   // Its button, new, is seen
   await seeOptions($, [tabOption(options.id)])
-  if (options.id === DEX_PANE_ID && S.guided && !S.tipsSeen.includes(DEX_OPENED)) await markSeen($, DEX_OPENED)
+  await markOpened($, options.id)
   $.ui.invalidate('ui.render')
   return opened
 }

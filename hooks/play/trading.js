@@ -29,6 +29,7 @@ import { forgetBonds } from './buddyvisits.js'
 import { showInstead } from './switching.js'
 import { trainerNameOf } from './trainer.js'
 import { t } from '../i18n.js'
+import { bySurface } from '../surface.js'
 import { keptMoved } from './ranch.js'
 
 // The friendship a mon comes in a trade with, as in the games
@@ -93,7 +94,7 @@ async function sendMon($, name, confirmed) {
 export function leaveBlock(name) {
   if (!inBox(name) || isGone(name) || isDead(name) || hasRunAway(name)) return { text: t("{name} isn't in your box.", { name: displayName(name) }) }
   if (name === S.mon) return { text: t('Show another mon first: {name} is on show.', { name: nameOf(name) }) }
-  if (buddyNamed(name)) return { text: t('Put {name} away as a buddy first: /pokemon buddy off {mon}.', { name: nameOf(name), mon: name }) }
+  if (buddyNamed(name)) return { text: t(bySurface('Put {name} away as a buddy first: its Unbuddy button in the Box.', 'Put {name} away as a buddy first: /pokemon buddy off {mon}.'), { name: nameOf(name), mon: name }) }
   if (isFainted(name) || isHealing(name)) return { text: t('{name} has to be back on its feet first.', { name: nameOf(name) }) }
   if (isAway(name)) return { text: t("{name} is at Professor Oak's Lab today. Wait till it is back.", { name: nameOf(name) }) }
   if (S.crew.some((m) => m.mon === name && isOut(m, S.tick))) return { text: t('{name} is out working for a subagent. Trade it once it is back.', { name: nameOf(name) }) }

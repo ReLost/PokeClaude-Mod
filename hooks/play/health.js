@@ -10,7 +10,7 @@ import { hpOf, maxHpOf } from '../hp.js'
 import { homeX } from '../layout.js'
 import { statNow } from '../meters.js'
 import { displayName } from '../names.js'
-import { downReply, FRIENDSHIP, goneLine, levelOf, nameOf, settleHeal } from '../records.js'
+import { downReply, dueEvolution, FRIENDSHIP, goneLine, levelOf, nameOf, settleHeal } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { hasRunAway, isDead, isDown, isFainted, isGone, isGuest, isHealing, markActive } from '../status.js'
@@ -211,6 +211,8 @@ async function finishHeal($) {
       S.hopStart = S.tick
       S.releasedAt = S.tick
       smallToast($, t('{name} is healed and back on its feet!', { name: nameOf(S.mon) }))
+      // An evolution it owes, cut short as it went down, plays now
+      if (!S.evolving && !S.evolveDue) S.evolveDue = dueEvolution()
       $.ui.invalidate('ui.render')
     }
   } finally {
@@ -223,7 +225,8 @@ export function stepDown($) {
   if (!isDown()) return
   if (isHealing(S.mon) && !S.finishingHeal && S.nowMs >= S.stats[S.mon].healing.until) finishHeal($).catch((err) => logOnce($, err))
   S.attack = null
-  dropEvolution($)
+  // One playing is called off; one due waits, as a mon down starts none
+  if (S.evolving) dropEvolution($)
   S.food = null
 }
 

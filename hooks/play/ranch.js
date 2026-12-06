@@ -26,8 +26,10 @@ import { bandRows, sceneMaxPx } from '../layout.js'
 import { SIZES, zoomFor } from '../zoom.js'
 import { itemName, t } from '../i18n.js'
 import { frameTicks } from './blitting.js'
-import { buttonsClient, busyTabRows, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, radioButtons, withBusyLine } from './buttons.js'
-import { heldPane, holdPane, panesChanged, RANCH_BAND_ID, RANCH_PANE_ID, readTab, tabChangedAlone } from './panes.js'
+import { lookAt } from '../paint.js'
+import { buttonsClient, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, radioButtons } from './buttons.js'
+import { heldPane, panesChanged, RANCH_BAND_ID, RANCH_PANE_ID, readTab, tabChangedAlone } from './panes.js'
+import { holdTab, introRows, roomUnderIntro } from './guide.js'
 import { drawTimed } from './drawperf.js'
 import { smallToast, toast } from './toasts.js'
 import { canBreed, DAYCARE_FRIENDSHIP, daycareEgg } from '../egg.js'
@@ -105,12 +107,12 @@ export function registerRanch(on) {
       position: 'relative',
       children: [Svg({ source: ranchBackSvg(), alt: t('The Ranch'), ...sized }), over([Svg({ source: svg, alt: t('The Ranch'), ...sized })]), ...(light ? [over([Svg({ source: light, alt: t('The Ranch'), ...sized })])] : []), over(layer)],
     })
-    return holdPane(elements, e, withBusyLine(elements, e, Box({
+    return holdTab(elements, e, Box({
       flexDirection: 'column',
       gap: 1,
       paddingX: 1,
       // As tall as the tab, so the 📷 stands at its very bottom, but for debug's DEBUG row under it
-      minHeight: e.props.scroll.bodyRows - busyTabRows(e) - (S.probe ? DEBUG_MARK_ROWS : 0),
+      minHeight: roomUnderIntro(e) - (S.probe ? DEBUG_MARK_ROWS : 0),
       children: [
         Box({ flexDirection: 'row', gap: 2, alignItems: 'center', children: [Text({ bold: true, children: ['🏡 ' + t('The Ranch')] }), Box({ flexDirection: 'column', children: ranchLevelLines().map((line) => Text({ dimColor: true, wrap: 'truncate-end', children: [line] })) }), infoButton(elements), bandButton(elements), extrasButton(elements)] }),
         // With debug on, its layout buttons in a row of their own, so the title row stays in the tab
@@ -121,7 +123,7 @@ export function registerRanch(on) {
         S.ranchInfo ? infoList(elements) : none ? Text({ dimColor: true, children: [t('No mon of your box can come out right now: the one on show, buddies, and fainted or healing mons stay off the Ranch.')] }) : meadow,
         ...(none ? [] : [Box({ flexGrow: 1, flexDirection: 'column', justifyContent: 'flex-end', children: [photoCorner(elements, { key: 'ranch-photo', hover: RANCH_TIP + 'photo', words: S.ranchTip === 'photo' ? t('Photo of the Ranch') : null })] })]),
       ],
-    })))
+    }))
   })
 }
 
@@ -337,15 +339,16 @@ const DEBUG_MARK_ROWS = 1
 const SLOT_ROWS = 2
 function meadowRows(e) {
   const used = 1 + FRAME_ROWS + (S.probe ? 1 + FRAME_ROWS + 1 + DEBUG_MARK_ROWS : 0) + 1 + SLOT_ROWS + 1 + PHOTO_ROWS
-  return Math.max(LEAST_ROWS, e.props.scroll.bodyRows - used)
+  // The paused buttons' line pushes the meadow down rather than shrinking it, so its things stay put
+  return Math.max(LEAST_ROWS, e.props.scroll.bodyRows - introRows(e.requestId, e.props.bodyColumns) - used)
 }
 
 // The button that puts the ranch on the band, or takes it off
-// Its icon alone, so the title row fits the tab, framed gold while the Ranch is on the band
-const bandButton = (elements) => buttonsClient(elements, 'ranch-band', [{ key: 'ranch-band', label: '📌', frame: S.ranchOnBand ? FRAME_GOLD : FRAME_GREY }], null, RANCH_TIP + 'band')
+// Its icon alone, so the title row fits the tab, framed gold and saying so while the Ranch is on the band
+const bandButton = (elements) => buttonsClient(elements, 'ranch-band', [{ key: 'ranch-band', label: S.ranchOnBand ? '📌 ' + t('On the band') : '📌', frame: S.ranchOnBand ? FRAME_GOLD : FRAME_GREY }], null, RANCH_TIP + 'band')
 
 // The button that opens the Extras over the meadow, or closes them, framed gold while they're open
-const extrasButton = (elements) => buttonsClient(elements, 'ranch-extras', [{ key: 'ranch-extras', label: '🧺', frame: S.ranchExtras ? FRAME_GOLD : FRAME_GREY }], null, RANCH_TIP + 'extras')
+const extrasButton = (elements) => buttonsClient(elements, 'ranch-extras', [{ key: 'ranch-extras', label: S.ranchExtras ? '🧺 ' + t('Close') : '🧺', frame: S.ranchExtras ? FRAME_GOLD : FRAME_GREY }], null, RANCH_TIP + 'extras')
 export function toggleRanchExtras() {
   S.ranchExtras = !S.ranchExtras
   S.ranchInfo = false
@@ -639,9 +642,9 @@ function sightCard(what) {
     const won = GYMS.filter((gym) => S.gyms[gym.key])
     const johto = JOHTO_GYMS.filter((gym) => S.johtoGyms[gym.key])
     return [
-      t('🏅 Badges: {n}/{all}', { n: won.length, all: GYMS.length }),
+      t('🏅 Badges: {n} / {all}', { n: won.length, all: GYMS.length }),
       ...(won.length > 0 ? [andList(won.map((gym) => t('{badge} Badge', { badge: gym.badge })))] : []),
-      ...(departed() ? [t('🏅 Johto badges: {n}/{all}', { n: johto.length, all: JOHTO_GYMS.length }), ...(johto.length > 0 ? [andList(johto.map((gym) => t('{badge} Badge', { badge: gym.badge })))] : [])] : []),
+      ...(departed() ? [t('🏅 Johto badges: {n} / {all}', { n: johto.length, all: JOHTO_GYMS.length }), ...(johto.length > 0 ? [andList(johto.map((gym) => t('{badge} Badge', { badge: gym.badge })))] : [])] : []),
     ]
   }
   const at = new Date(fameEntry()?.at)
@@ -847,7 +850,7 @@ function redrawWhenMoved(id, drawnAt, moved) {
   if (S.tick % (unseen ? UNSEEN_TICKS : frameTicks('desktop')) !== 0) return
   const asked = askedAt.get(id) ?? -Infinity
   if ((drawnAt ?? -Infinity) < asked && S.tick >= asked && S.tick - asked < UNSEEN_TICKS) return
-  if (!moved()) return
+  if (!lookAt(moved)) return
   askedAt.set(id, S.tick)
   tabChangedAlone(id)
 }

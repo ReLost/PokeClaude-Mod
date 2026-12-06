@@ -40,7 +40,7 @@ test("every word of the interface's tables has its Polish", () => {
     for (const [, does] of rows) need(does)
   }
   need('Usage: /pokemon <option>')
-  for (const entry of NEWS) for (const item of entry.items) need(item)
+  for (const entry of NEWS) for (const text of [entry.title, ...entry.items]) need(text)
   expect(missing).toEqual([])
 })
 

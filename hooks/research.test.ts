@@ -578,14 +578,14 @@ test("the Trainer Card names your rank of research, and its records count the ki
   await startedWith($, on, { research: Object.fromEntries(ten.map((key) => [key, DONE])), trainer: 'Ash' })
   const card = textOf(await (await mount($, 'card', 'Trainer Card')).drawn())
   expect(card).toContain('🔬 Field Researcher')
-  expect(card).toMatch(/Researched +10 \/ 151/)
+  expect(card).toContain('Researched\n10 / 151')
 })
 
 test('a Trainer Card with no kind researched names no rank', async ($, on) => {
   await startedWith($, on, { research: { pidgey: { n: { pet: 5 } } }, trainer: 'Ash' })
   const card = textOf(await (await mount($, 'card', 'Trainer Card')).drawn())
   expect(card).not.toContain('🔬')
-  expect(card).toMatch(/Researched +0 \/ 151/)
+  expect(card).toContain('Researched\n0 / 151')
 })
 
 test("25 kinds researched earn a researcher's field coat, a top in khaki with its tails to the knees", async () => {

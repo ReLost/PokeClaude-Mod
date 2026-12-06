@@ -69,6 +69,18 @@ test("a tab opened for the first time says what it's for, till its Got it", asyn
   expect(textOf(await box.drawn())).not.toContain('Your Box: every mon')
 })
 
+test("the Ranch says what it is the first time it opens, the Lab what it holds first, till their Got it", async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { ...TUTORIAL, mode: 'free', showAll: true, trainerLevel: 4 })
+  const ranch = await mount($, 'ranch', 'Ranch')
+  expect(textOf(await ranch.drawn())).toContain('The Ranch: mons of your box live on its meadow a few at a time, taking turns.')
+  await ranch.press({ key: 'intro-ok-ranch', in: 'intro-ranch' })
+  await clock.advance(1000)
+  expect(saved.tipsSeen).toContain('tab-ranch')
+  expect(textOf(await ranch.drawn())).not.toContain('The Ranch: mons of your box')
+  const lab = await mount($, 'lab', "Professor Oak's Lab", 80)
+  expect(textOf(await lab.drawn())).toContain("Professor Oak's Lab: an assignment a day, what to catch next,")
+})
+
 test('a save from before the welcome gets no first look at its tabs', async ($, on) => {
   await startedWith($, on, { trainerLevel: 2, showAll: false })
   const box = await mount($, 'box', 'Box')
@@ -201,6 +213,15 @@ test("with more of Oak's news waiting, his row says how many, and Got all is don
   expect(saved.oakNews).toEqual([])
   await clock.advance(100)
   expect(textOf(await view.drawn())).not.toContain('Professor Oak')
+})
+
+test("Got all leaves a quiz's question waiting, as only you can answer it", async ($, on) => {
+  const quiz = 'quiz:pikachu:eevee,pikachu,onix,abra,gengar'
+  const { saved, clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, gyms: { brock: { at: 1 }, misty: { at: 2 } }, oakNews: ['badge:misty', quiz, 'lore:rain'] })
+  const view = await mount($, 'pokemon', 'Pokémon')
+  await clock.advance(1000)
+  await view.press({ key: 'oak-all', in: 'oak' })
+  expect(saved.oakNews).toEqual([quiz])
 })
 
 test("with debug on, /pokemon guide queue shows three of Oak's news in turn, saving nothing", async ($, on) => {
@@ -414,12 +435,17 @@ test('someone waiting on your Take stands under Professor Oak, with a ✕ to sen
   expect(shown).toContain('Professor Oak')
   expect(shown).toContain('Girl in Celadon Mansion')
   expect(shown.indexOf('Professor Oak')).toBeLessThan(shown.indexOf('Girl in Celadon Mansion'))
-  expect(propsOf(nodesOf(await view.drawn()).find((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'errand-close')).props.buttons).toEqual([{ key: 'errand-close-eevee', label: '✕', plain: true }])
+  expect(propsOf(nodesOf(await view.drawn()).find((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'errand-close')).props.buttons).toEqual([{ key: 'errand-ask-eevee', label: '✕', plain: true }])
 })
 
 // Oak's picture as drawn, its width in CSS pixels
-// A preset's ✕ as drawn: its place and a mark of the look it was drawn for
-const forgetKey = async (tab, i: number) => JSON.stringify(await tab.drawn()).match(new RegExp('look-forget-' + i + '-[a-z0-9]+'))[0]
+// A preset's ✕ as drawn, its place and a mark of the look it was drawn for, pressed and then its yes
+const dropPreset = async (tab, i: number) => {
+  const ask = JSON.stringify(await tab.drawn()).match(new RegExp('look-ask-' + i + '-[a-z0-9]+'))[0]
+  await tab.press({ key: ask, in: 'look-preset-' + i })
+  expect(textOf(await tab.drawn())).toContain('It cannot be put back.')
+  await tab.press({ key: ask.replace('look-ask-', 'look-forget-'), in: 'look-ask' })
+}
 const oakWidth = async (view) => propsOf(nodesOf(await view.drawn()).find((n) => n.type === 'Svg' && propsOf(n).alt === 'Professor Oak'))?.width
 
 test("Professor Oak's picture is a trainer's size when the pane has room under the scene, and an errand's when it hasn't", async ($, on) => {
@@ -516,7 +542,7 @@ test("the creator keeps up to six presets beside Ash's, which is always there, e
   expect(shown).toContain('"key":"look-wear-1","label":"● Worn"')
   await tab.press({ key: 'look-wear-0', in: 'look-preset-0' })
   expect(saved.trainerLook.hair).toBe('long')
-  await tab.press({ key: await forgetKey(tab, 0), in: 'look-preset-0' })
+  await dropPreset(tab, 0)
   expect(saved.lookPresets.map((p) => p.hair)).toEqual(['bob'])
   // Six kept at most
   for (const hair of ['short', 'ponytail']) {
@@ -711,7 +737,7 @@ test("a press in the creator keeps what another session saved since: its look's 
   await clock.advance(100)
   const ahead = { ...DEFAULT_LOOK, hair: 'bob' }
   saved.lookPresets = [ahead, ...saved.lookPresets]
-  await tab.press({ key: await forgetKey(tab, 0), in: 'look-preset-0' })
+  await dropPreset(tab, 0)
   expect(saved.lookPresets.map((p) => [p.hair, p.skin])).toEqual([['bob', DEFAULT_LOOK.skin], ['long', 3]])
 })
 

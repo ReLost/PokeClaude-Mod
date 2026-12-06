@@ -35,18 +35,24 @@ const CHECK_TICKS = 60000 / TICK_MS
 // The puzzle comes from Thursday to Sunday, as the riddle from Monday
 const puzzleDay = () => [4, 5, 6, 0].includes(new Date(S.nowMs).getDay())
 const seed = () => Math.floor(Math.random() * 0x7fffffff)
-// Elm asks from the Ruins, in one of his ways, how long it takes said so you know what you agree to
+// Elm asks from the Ruins of Alph, saying so, in one of his ways, how long it takes said so you know what you agree to
 const RIDDLE_MINUTES = 2
 const PUZZLE_MINUTES = 5
 const RIDDLE_ASKS = [
-  "There's a name carved in Unown on the wall here, and I can't read it alone! It takes {minutes} minutes at most. Have you got the time?",
-  "I'm standing before a word in Unown, and I'm stuck. Would you help me read it? {minutes} minutes, no more.",
-  'New Unown writing turned up on the wall! Reading it with me takes {minutes} minutes at most. Can you spare them?',
+  "I'm at the Ruins of Alph, and there's a name carved in Unown on the wall that I can't read alone! It takes {minutes} minutes at most. Have you got the time?",
+  "Here in the Ruins of Alph I'm standing before a word in Unown, and I'm stuck. Would you help me read it? {minutes} minutes, no more.",
+  'New Unown writing turned up on a wall of the Ruins of Alph! Reading it with me takes {minutes} minutes at most. Can you spare them?',
+  'Hello from the Ruins of Alph! The Unown spelled out a name overnight, and two pairs of eyes read faster than one. {minutes} minutes at most. Will you help?',
+  "I've been staring at a line of Unown in the Ruins of Alph for ages! Read it with me? It's {minutes} minutes at most.",
+  "The Ruins of Alph have a new inscription, a Pokémon's name, I think. Help me make it out? {minutes} minutes at most.",
 ]
 const PUZZLE_ASKS = [
-  'The {panel} panel was just uncovered, its tiles all slid apart. Putting it back takes {minutes} minutes at most. Would you have the time?',
-  "I've got the {panel} panel here in pieces. Will you slide it back together with me? It's {minutes} minutes at most.",
-  "The {panel} panel! Its tiles are scattered. Give me {minutes} minutes at most, and we'll have it whole. Can you?",
+  'At the Ruins of Alph the {panel} panel was just uncovered, its tiles all slid apart. Putting it back takes {minutes} minutes at most. Would you have the time?',
+  "I've got the {panel} panel here in the Ruins of Alph, in pieces. Will you slide it back together with me? It's {minutes} minutes at most.",
+  "The {panel} panel in the Ruins of Alph! Its tiles are scattered. Give me {minutes} minutes at most, and we'll have it whole. Can you?",
+  'Someone bumped the {panel} panel in the Ruins of Alph, and now its tiles are all mixed up! Help me set them right? {minutes} minutes at most.',
+  "I'm in a chamber of the Ruins of Alph with the {panel} panel in pieces. With you sliding too, it's {minutes} minutes at most. Shall we?",
+  'The tiles of the {panel} panel in the Ruins of Alph have shifted again. Will you help me put it back? It takes {minutes} minutes at most.',
 ]
 const askOf = () => Math.floor(Math.random() * RIDDLE_ASKS.length)
 // His words asking, for the riddle or the puzzle as saved
@@ -104,10 +110,24 @@ export const elmCallButtons = (kind) =>
 // His thanks in his tab, for the riddle read or tried out, and the panel whole with its letter
 export function elmRiddleThanks(riddle) {
   const name = spelled(riddle.mon)
-  if (!riddle.solved) return t("So it read {name}... Don't worry, the Ruins hold plenty more writing. I'll call you next week!", { name })
-  return t("{name}! That's it! The Unown here stirred as you read it, and a wild {unown} is on its way. Catch it on the main screen. Thank you!", { name, unown: letterName(riddle.letter) })
+  if (!riddle.solved) return t("So it read {name}... {gate} I'll call you then!", { name, gate: gateWords() })
+  return t("{name}! That's it! The Unown here stirred as you read it, and a wild {unown} is on its way. Catch it in the scene. Thank you!", { name, unown: letterName(riddle.letter) })
 }
-export const elmPuzzleThanks = (puzzle) => !puzzle.picked ? t('The {panel} panel is whole again, thanks to you! Every letter it calls is in your Unown Report already.', { panel: displayName(puzzle.panel) }) : t('The {panel} panel is whole again, thanks to you! It called a wild {unown} out to you. Catch it on the main screen!', { panel: displayName(puzzle.panel), unown: letterName(puzzle.picked) })
+export const elmPuzzleThanks = (puzzle) => !puzzle.picked ? t('The {panel} panel is whole again, thanks to you! Every letter it calls is in your Unown Report already.', { panel: displayName(puzzle.panel) }) : t('The {panel} panel is whole again, thanks to you! It called a wild {unown} out to you. Catch it in the scene!', { panel: displayName(puzzle.panel), unown: letterName(puzzle.picked) })
+
+// His word on a wrong reading, in his tab till the next, the gate's warning with one try left
+export function elmMissed(riddle) {
+  if (!riddle.missed) return null
+  return t(RIDDLE_TRIES - riddle.tries === 1 ? 'Not {guess} either... Careful: one more wrong reading, and the stone gate shuts for the week!' : "{guess}? Hmm, that doesn't fit the letters on the wall. Look again at the ones you know!", { guess: riddle.missed })
+}
+// The riddle tried out: the Ruins' gate shut till next week's riddle, Monday's, as its hourglass tells
+const daysToNextWeek = () => 7 - ((new Date(S.nowMs).getDay() + 6) % 7)
+function gateWords() {
+  const n = daysToNextWeek()
+  return n === 1 ? t('The stone gate rumbled shut, but the Unown hourglass beside it has turned: by the sand left, it opens again tomorrow.') : t('The stone gate rumbled shut, but the Unown hourglass beside it has turned: by the sand left, it opens again in about {n} days.', { n })
+}
+// A wrong reading as he repeats it, as long as a name gets
+const MISSED_MAX = 12
 
 // The three as saved, anything else none
 const recordOf = (saved) => (saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : null)
@@ -132,11 +152,18 @@ async function callUnown($, letter) {
   await $.store.set('alphDue', [...dueOf(await $.store.get('alphDue')), letter])
   await unownDue($, true)
 }
-export async function unownBack($, letter) {
+async function unownBack($, letter) {
   await $.store.set('alphDue', [letter, ...dueOf(await $.store.get('alphDue'))])
 }
+// An Unown the line called, leaving uncaught however it leaves, as your mon dozing, a switch, a
+// run, its stay over, or the session ending, comes again
+export function calledGone($) {
+  if (!S.wild?.called || S.wild.phase === 'fleeing') return Promise.resolve()
+  return unownBack($, S.wild.letter)
+}
+// Cozy mode sets the line aside, a letter it owes waiting for Cozy to end
 async function unownDue($, earned = false) {
-  if (!dueRoom() || !(earned || S.turnRunning)) return
+  if (S.cozy || !dueRoom() || !(earned || S.turnRunning)) return
   const saved = await $.store.get('alphDue')
   const [due, ...rest] = dueOf(saved)
   if (!due) return
@@ -179,7 +206,7 @@ export async function readRiddle($, typed) {
   if (S.cozy) return cozyAside("Professor Elm's line", 'is')
   await readAlph($)
   if (!alphOpen() || !riddleWaits()) return { text: t('No riddle waits on Professor Elm\'s line now. He has a new one each week.') }
-  if (S.alphRiddle.taken === null) await saveAlph($, 'alphRiddle', { ...S.alphRiddle, taken: true })
+  if (S.alphRiddle.taken === null) await takeOn($, 'riddle')
   const riddle = S.alphRiddle
   if (!typed) return { text: riddleText(riddle) }
   if (readsRiddle(riddle, typed)) {
@@ -190,9 +217,9 @@ export async function readRiddle($, typed) {
     return { text: t('Right, {name}! An Unown heard you read it: a wild {unown} is on its way.', { name: spelled(riddle.mon), unown: letterName(letter) }) }
   }
   const tries = riddle.tries + 1
-  await saveAlph($, 'alphRiddle', { ...riddle, tries })
+  await saveAlph($, 'alphRiddle', { ...riddle, tries, missed: typed.trim().toUpperCase().slice(0, MISSED_MAX) })
   if (tries < RIDDLE_TRIES) return { text: t('Not quite. Tries left this week: {n}.', { n: RIDDLE_TRIES - tries }) }
-  return { text: t('Not quite. It read {name}. Professor Elm will have another riddle next week.', { name: spelled(riddle.mon) }) }
+  return { text: t('Not quite. It read {name}. {gate} Professor Elm will have another riddle then.', { name: spelled(riddle.mon), gate: gateWords() }) }
 }
 // The riddle's clue: its types, its region, and how long it is
 export const riddleClue = (riddle) => t('A Pokémon of {region}, of the type {types}, with {n} letters.', { region: riddleRegion(riddle.mon), types: (MON_TYPES[riddle.mon] ?? []).map((type) => typeName(type)).join('/'), n: spelled(riddle.mon).length })
@@ -216,8 +243,9 @@ async function pressOnce($, key) {
   const record = S[RECORDS[kind]]
   if (act === 'take' || act === 'pass') {
     if (!alphOpen() || !(kind === 'riddle' ? riddleWaits() : puzzleWaits()) || record.taken !== null) return
-    await saveAlph($, RECORDS[kind], { ...record, taken: act === 'take' })
-    if (act === 'take') await openElmPane($, true)
+    if (act === 'pass') return saveAlph($, RECORDS[kind], { ...record, taken: false })
+    await takeOn($, kind)
+    await openElmPane($, true)
     return
   }
   if (act === 'close') {
@@ -240,6 +268,17 @@ async function pressOnce($, key) {
     await saveAlph($, 'alphPuzzle', { ...puzzle, picked: letter })
     await callUnown($, letter)
   }
+}
+// The riddle or the puzzle taken on, one at a time: the other of this week, taken on before, lets
+// go, as Not this week does, its thanks closed with it; a panel slid whole keeps the letter it
+// earned to pick
+async function takeOn($, kind) {
+  await saveAlph($, RECORDS[kind], { ...S[RECORDS[kind]], taken: true })
+  const other = RECORDS[kind === 'riddle' ? 'puzzle' : 'riddle']
+  const record = S[other]
+  if (record?.week !== weekNow() || record.taken !== true || record.closed) return
+  if (other === RECORDS.puzzle && record.solved && puzzleWaits(record)) return
+  await saveAlph($, other, { ...record, taken: false, closed: true })
 }
 // The letters still to catch of the puzzle's panel
 export const panelWanted = (puzzle) => panelLetters(PANELS.find((panel) => panel.mon === puzzle.panel)).filter((letter) => !S.unown.caught[letter])

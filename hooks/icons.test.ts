@@ -98,6 +98,6 @@ test('the pane counts the lines its top row takes as the icons wrap them, howeve
     expect(buttons.some((b) => b.tipLeft)).toBe(true)
     // The Client's region is the row less ⇩ and the gap after it
     const lines = Icons({ buttons }, surfaceOf(columns - 8)).children.length
-    expect(topRowRows()).toBe(lines + 1)
+    expect(topRowRows(buttons)).toBe(lines + 1)
   }
 })

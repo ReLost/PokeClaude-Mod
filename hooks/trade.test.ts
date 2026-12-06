@@ -222,7 +222,7 @@ test("the Box card's Trade button asks first, and Yes trades the mon away, its c
   const box = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'box', props: { title: 'Box', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   await box.drawn()
   await clickSpot(box, 'box-pick-kadabra')
-  await box.press({ key: 'box-trade-kadabra', in: 'box-actions' })
+  await box.press({ key: 'box-trade-kadabra', in: 'box-trade' })
   expect(JSON.stringify(await box.drawn())).toContain('Trade Kadabra away for good?')
   await box.press({ key: 'box-tradeyes-kadabra', in: 'box-trade-ask' })
   expect(saved.stats.kadabra).toBeUndefined()

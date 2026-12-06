@@ -1,8 +1,9 @@
 // The Polish words of What's new, every update's items, as lang/pl.js joins them; see there for the form of an entry.
 
 export const PL_NEWS = {
-  // The headlines of the updates that brought something big
+  // Every update's headline
   'Unown letters': 'Litery Unown',
+  'Celebi': 'Celebi',
   'The phone': 'Telefon',
   "Team Rocket's last plot": 'Ostatni plan Zespołu R',
   'In Polish': 'Po polsku',
@@ -10,42 +11,218 @@ export const PL_NEWS = {
   'Routes': 'Trasy',
   'The Indigo Plateau': 'Indigo Plateau',
   'A new adventure: Johto': 'Nowa przygoda: Johto',
-  "What's new puts a short headline in a frame under the version of each update that brought something big, as the Ranch, the phone, or Professor Oak's Lab did, and a gold one under 0.96.0, where Johto's adventure began.":
-    'Co nowego pokazuje pod numerem wersji ramkę z krótkim hasłem przy każdej aktualizacji, która przyniosła coś dużego, jak Ranczo, Telefon czy Laboratorium Prof. Oaka, a złotą pod 0.96.0, gdzie zaczęła się przygoda w Johto.',
-  "Professor Elm's line to the Ruins of Alph, a quicker way to the Unown letters still to catch, once you're in Johto with a letter caught, while the panels awake hold another to catch: once a week your phone rings on the main screen, Elm asking your help with a riddle, two minutes at most, and I'll help opens his tab, the Ruins of Alph, a gate carved with Unown over it and, in a wide pane, a column either side: a Pokémon's name spelled in Unown, the letters you caught in their colors and the rest in shadow, longer as your Report grows, three tries to read it in the tab's field or with /pokemon unown read <name>, and Elm thanking you there once it's read; closed with something still in it, 🗿 in the pane's corner brings it back. A call let ring rings again the next day. Once a week a strange signal crackles on the radio for a quarter of an hour, tuned in with 📻 under the scene or /pokemon radio, and back once in a day or two when missed; and from Thursday on the desktop he calls the same way about a panel's sliding puzzle, five minutes at most, its letter yours to pick once it's whole. Each brings a wild Unown of a letter still to catch. Cozy mode sets his line aside.":
-    'Linia Profesora Elma do Ruins of Alph, szybsza droga do brakujących liter Unown, gdy jesteś w Johto i masz już jedną literę, a obudzone panele kryją kolejne do złapania: raz w tygodniu na ekranie głównym dzwoni Twój telefon, a Elm prosi o pomoc przy zagadce, najwyżej dwie minuty. „Pomogę” otwiera jego zakładkę, Ruins of Alph, z bramą z wyrytymi Unownami u góry i, w szerokim panelu, kolumną po każdej stronie: imię Pokémona zapisane Unownami, złapane litery w kolorze, reszta w cieniu, coraz dłuższe, im pełniejszy Twój Raport, trzy próby w polu zakładki albo przez /pokemon unown read <imię>, a po odczytaniu Elm dziękuje Ci właśnie tam; zamkniętą, gdy coś w niej jeszcze czeka, przywraca 🗿 w rogu panelu. Nieodebrany telefon zadzwoni następnego dnia. Raz w tygodniu w radiu przez kwadrans trzeszczy dziwny sygnał, do którego dostrajasz się 📻 pod sceną albo /pokemon radio, a przegapiony wraca raz, za dzień lub dwa; a od czwartku na desktopie Elm dzwoni tak samo w sprawie przesuwanki z panelu, najwyżej pięć minut, a po ułożeniu wybierasz jej literę. Każda z nich przywołuje dzikiego Unowna z brakującą literą. Tryb Cozy odkłada linię Elma na bok.',
-  "Unown's 26 letters, a long hunt: each Unown met at the Ruins of Alph is one letter, and the Unown Report under Unown's entry in the Pokédex keeps every one you catch, a click on one putting it on your Unown (in a terminal, /pokemon unown <letter>, and /pokemon dex unown lists them). Only A shows at first; the four panels at the Ruins open the rest, each woken by the Pokémon carved on it, a riddle the Report and Professor Elm give clues to as you come closer. All 26 bring Professor Elm's word, a Master Ball, which, as every Master Ball now, holds Johto's legends too, 50 Trainer XP, a ✓ on the Report's row of your Trainer Card, and a gold frame on your room's wall. Cozy mode has them too.":
-    '26 liter Unown, długie polowanie: każdy Unown spotkany w Ruins of Alph to jedna litera, a Raport Unown pod wpisem Unowna w Pokédexie zapisuje każdą złapaną, a kliknięta pojawia się na Twoim Unownie (w terminalu /pokemon unown <litera>, a /pokemon dex unown je wypisuje). Na początku pokazuje się tylko A; resztę otwierają cztery panele w Ruinach, a każdy budzi Pokémon na nim wyryty. To zagadka, do której Raport i Profesor Elm dają tym więcej wskazówek, im bliżej jesteś. Wszystkie 26 to słowo Profesora Elma, Master Ball, który, jak teraz każdy Master Ball, łapie też legendy Johto, 50 XP trenera, ✓ przy Raporcie na Twojej Karcie Trenera i złota ramka na ścianie Twojego pokoju. W trybie Cozy też są.',
-  "Celebi: once you are Johto's Champion, Kurt calls about the GS Ball, and at the shrine in Ilex Forest it opens. Celebi takes you back to your first week, the scene in sepia, the mons of those days drifting by as echoes, and joins you at Lv. 65 as you go back to today. After that, once a month, it takes you to a day the time capsule kept, for a few hours, till it circles you restless and 🍃 Back to today brings you home. On the capsule's day each session names its topic in a short phrase, the day after made one sentence for Celebi's memories; Settings can turn that off. A sepia photo on your room's shelf remembers it, and in Cozy mode the GS Ball opens by itself 150 days in.":
-    { boy: 'Celebi: gdy zostaniesz Mistrzem Johto, dzwoni Kurt w sprawie GS Balla, a przy kapliczce w Ilex Forest ten się otwiera. Celebi zabiera Cię do Twojego pierwszego tygodnia: scena w sepii, a Pokémony z tamtych dni przemykają jak echa; gdy wracasz do dziś, dołącza do Ciebie na Lv. 65. Potem raz w miesiącu zabiera Cię w dzień zachowany przez kapsułę czasu, na kilka godzin, aż zacznie niecierpliwie krążyć, a 🍃 Wracamy do dziś sprowadzi Cię z powrotem. W dzień kapsuły każda sesja nazywa swój temat krótką frazą, a następnego dnia powstaje z nich jedno zdanie do wspomnień Celebi; można to wyłączyć w Ustawieniach. Zdjęcie w sepii na półce w Twoim pokoju o tym przypomina, a w trybie Cozy GS Ball otwiera się sam po 150 dniach.', girl: 'Celebi: gdy zostaniesz Mistrzynią Johto, dzwoni Kurt w sprawie GS Balla, a przy kapliczce w Ilex Forest ten się otwiera. Celebi zabiera Cię do Twojego pierwszego tygodnia: scena w sepii, a Pokémony z tamtych dni przemykają jak echa; gdy wracasz do dziś, dołącza do Ciebie na Lv. 65. Potem raz w miesiącu zabiera Cię w dzień zachowany przez kapsułę czasu, na kilka godzin, aż zacznie niecierpliwie krążyć, a 🍃 Wracamy do dziś sprowadzi Cię z powrotem. W dzień kapsuły każda sesja nazywa swój temat krótką frazą, a następnego dnia powstaje z nich jedno zdanie do wspomnień Celebi; można to wyłączyć w Ustawieniach. Zdjęcie w sepii na półce w Twoim pokoju o tym przypomina, a w trybie Cozy GS Ball otwiera się sam po 150 dniach.' },
-  "Johto in front of you: once you are Champion, a banner atop the Gyms tab shows the S.S. Aqua at sea, rocking as the waves roll by, a gold bar atop the pane points there till you go or close it, and Professor Oak tells you of Johto once.":
-    { boy: 'Johto na pierwszym planie: gdy jesteś już Mistrzem, baner na samej górze zakładki Sale pokazuje S.S. Aqua na morzu, kołyszący się na falach, złoty pasek na górze panelu wskazuje drogę, dopóki nie wyruszysz albo go nie zamkniesz, a Profesor Oak raz opowiada Ci o Johto.', girl: 'Johto na pierwszym planie: gdy jesteś już Mistrzynią, baner na samej górze zakładki Sale pokazuje S.S. Aqua na morzu, kołyszący się na falach, złoty pasek na górze panelu wskazuje drogę, dopóki nie wyruszysz albo go nie zamkniesz, a Profesor Oak raz opowiada Ci o Johto.' },
-  "Raikou, Entei, and Suicune wake once the journey works a day at the Burned Tower, and roam Johto after, each somewhere new every day, at Lv. 60. The first meeting with each flees at once; after that, the Legend Radar follows it on the map and in the Pokédex, and the Today strip tells when one is near.":
-    'Raikou, Entei i Suicune budzą się, gdy podróż spędzi dzień w Burned Tower, a potem wędrują po Johto, każdego dnia gdzie indziej, na Lv. 60. Przy pierwszym spotkaniu każdy od razu ucieka; potem Radar legend śledzi go na mapie i w Pokédexie, a pasek Today mówi, gdy jest blisko.',
-  "Team Rocket takes Goldenrod's Radio Tower with Johto's seventh badge: beat Proton, Petrel, Ariana, and Archer in a row, and the director gives you the Silver Wing. The eighth badge brings the Rainbow Wing. With them, Lugia may come at Whirl Islands and Ho-Oh at the Bell Tower, at Lv. 70, drawn smaller on the band, and the Legend Radar tells of both.":
-    'Zespół R przejmuje Radio Tower w Goldenrod przy siódmej odznace Johto: pokonaj z rzędu Protona, Petrela, Arianę i Archera, a dyrektor da Ci Silver Wing. Ósma odznaka przynosi Rainbow Wing. Z nimi Lugia może się pojawić na Whirl Islands, a Ho-Oh w Bell Tower, na Lv. 70, na pasku rysowane mniejsze, a Radar legend mówi o obu.',
-  "Silver, the red-haired boy who ran off with one of Professor Elm's Pokémon, waits for you at five stops in Johto, as in Gold and Silver: Cherrygrove City, Azalea Town, the Burned Tower, Goldenrod City, and Blackthorn City, his team growing from the one he took.":
-    'Silver, rudowłosy chłopak, który uciekł z jednym z Pokémonów Profesora Elma, czeka na Ciebie w pięciu miejscach Johto, jak w Gold i Silver: w Cherrygrove City, Azalea Town, Burned Tower, Goldenrod City i Blackthorn City, a jego drużyna rośnie od tego jednego, którego zabrał.',
-  "The Johto tab ends with what's left to do in Kanto, in small frames: your rival's battles, the Pokédex and the places under fog, the puzzles and legends, Team Rocket, and the trades and requests. It stays after you set off, for the trips back.":
-    'Zakładka Johto kończy się tym, co zostało do zrobienia w Kanto, w małych ramkach: walki z rywalem, Pokédex i miejsca pod mgłą, zagadki i legendy, Zespół R oraz wymiany i prośby. Zostaje też po wypłynięciu, na wycieczki z powrotem.',
-  "Unown lives only at the Ruins of Alph, and at Lv. 20 one Tyrogue in three becomes Hitmontop, so every one of Johto's 100 can be caught. A Delibird caught in Winter before you set off for Johto is kept in the Box at once.":
-    'Unown żyje tylko w Ruins of Alph, a co trzeci Tyrogue na Lv. 20 staje się Hitmontopem, więc da się złapać każdego ze 100 Pokémonów Johto. Delibird złapany zimą, zanim wyruszysz do Johto, od razu trafia do Boxa.',
-  "The Johto tab: what Johto brings in small frames, its mons to catch, the Dark and Steel types, the type chart's changes, the Kanto mons that evolve further, and its leaders and map, its places under fog till you get there. The banner's button opens it, and you decide at its foot whether to set off or wait. It opens by itself once you set off, the 📖 About Johto button beside the Gyms tab's regions and /pokemon johto intro bring it back, and in Cozy mode it opens as gen 2 comes, without the journey's frames.":
-    'Zakładka Johto: to, co przynosi Johto, w małych ramkach: mony do złapania, typy Mroczny i Stalowy, zmiany w tabeli typów, mony z Kanto, które ewoluują dalej, oraz liderzy i mapa, której miejsca kryje mgła, póki tam nie dotrzesz. Otwiera ją przycisk banera, a na jej dole decydujesz, czy wyruszasz, czy jeszcze czekasz. Otwiera się sama raz, gdy wyruszysz, wraca przyciskiem 📖 O Johto obok regionów w zakładce Sale i przez /pokemon johto intro, a w trybie Cozy otwiera się, gdy przychodzi 2. generacja, bez ramek o podróży.',
-  "What Auto catch caught out of your sight, while another tab hides the mon's pane or after ten minutes with no sign of you in any session, a prompt, a /pokemon command, typing, or a press, Professor Oak tells as you come back, each kind with how many, a shiny marked ✨, and the Box a button away. Cozy mode leaves it be.":
-    'To, co automatyczne łapanie złapało poza Twoim wzrokiem, gdy inna zakładka zasłania panel z monem albo po dziesięciu minutach bez śladu Ciebie w żadnej sesji (promptu, komendy /pokemon, pisania czy kliknięcia), Profesor Oak opowiada po Twoim powrocie: każdy gatunek z liczbą, shiny oznaczony ✨, a Box jest o przycisk dalej. Tryb Cozy to pomija.',
-  "Once two worn out wild mons got away uncaught, Professor Oak offers Auto catch once, his button turning it on. Cozy mode has it on already.":
-    'Gdy dwa osłabione dzikie mony uciekną niezłapane, Profesor Oak raz proponuje automatyczne łapanie, a jego przycisk je włącza. W trybie Cozy jest ono już włączone.',
-  "Once the pane holds a dozen buttons, Professor Oak tells once of Settings' Buttons section, where they go on the top row or in the corner, in the order you like, and some can be turned off; his button opens it. Cozy mode, with few buttons, leaves it be.":
-    'Gdy na panelu zbierze się tuzin przycisków, Profesor Oak raz opowie o sekcji Przyciski w Ustawieniach: tam ustawisz je w górnym rzędzie albo w rogu, w kolejności, jaką lubisz, a niektóre wyłączysz; jego przycisk ją otwiera. Tryb Cozy, z niewieloma przyciskami, tego nie robi.',
-  "What's new shows the whole series you had under its gold line, from its x.y.0 up to your version.":
-    { boy: "What's new pokazuje pod złotą linią całą serię, którą miałeś, od jej x.y.0 aż po Twoją wersję.", girl: "What's new pokazuje pod złotą linią całą serię, którą miałaś, od jej x.y.0 aż po Twoją wersję." },
-  "Johto's gyms and League: Falkner to Clair wait in Johto at levels past Kanto's League, each with the TM Gold and Silver give, and the way to them as there: Team Rocket at the Slowpoke Well and under Mahogany Town, a day at the Burned Tower, the Kimono Girls' dance for HM Whirlpool, a SecretPotion from Cianwood City, and HM Strength. Johto's badges are kept apart from Kanto's, in a row of their own on the Trainer Card, in your room, and at the Ranch. With all eight, the Johto League: Will, Koga, Bruno, Karen, and Champion Lance. Once you are Johto's Champion, Mt. Silver joins the route, and on a day there someone silent waits at the top, again on every day you come back. The Gyms tab switches between Johto and Kanto, /pokemon gyms johto and gyms kanto too, and Johto's leaders and League take rematches. Cozy mode sets them aside.":
-    "Sale i Liga Johto: od Falknera do Clair liderzy czekają w Johto na poziomach ponad Ligą Kanto, każdy z TM-em jak w Gold i Silver, a droga do nich wiedzie jak tam: Zespół R w Slowpoke Well i pod Mahogany Town, dzień w Burned Tower, taniec Tancerek w kimonach o HM Whirlpool, SecretPotion z Cianwood City i HM Strength. Odznaki Johto są osobno od odznak Kanto, we własnym rzędzie na Karcie Trenera, w Twoim pokoju i na Ranczu. Z wszystkimi ośmioma czeka Liga Johto: Will, Koga, Bruno, Karen i Mistrz Lance. Gdy zostaniesz Mistrzem Johto, Mt. Silver dołącza do trasy, a w dniu tam ktoś milczący czeka na szczycie, znów w każdym dniu, gdy tam wrócisz. Zakładka Sale przełącza się między Johto a Kanto, tak samo /pokemon gyms johto i gyms kanto, a liderzy i Liga Johto przyjmują rewanże. Tryb Cozy je pomija.",
-  "Johto, a region of its own: once Champion, the S.S. Aqua Ticket in your Bag and a gold panel in the Gyms tab, or /pokemon johto go, set off, and the next day your journey goes on at New Bark Town, a place a day through Johto's 26, each with Gold and Silver's mons, some only by day and some only by night. Professor Elm has Chikorita, Cyndaquil, and Totodile for you to pick from, and a red-haired boy runs off with another. Gold and Silver's type chart starts as you set off, Magnemite and Magneton turn Steel, and Dark and Steel join the medals, the type quiz, and the Box's filter. The map switches between Johto and Kanto, the other region a day trip away or a move back for good. A day's work at every place of Johto brings the Johto Tour Ribbon, Fast Travel there, and Johto's mons in the wild everywhere, Kanto too. The Pokédex shows Kanto, Johto, or both, with Professor Elm's diploma for Johto's, and every gen 2 mon has its moves. In Cozy mode, 60 days in, Professor Elm sends you one of his three, of your first partner's type.":
-    "Johto, osobny region: jako Mistrz, z S.S. Aqua Ticket w Plecaku, wyruszasz złotym panelem w zakładce Sale albo przez /pokemon johto go, a następnego dnia Twoja podróż rusza dalej w New Bark Town, jedno miejsce dziennie przez 26 miejsc Johto, każde z monami z Gold i Silver, niektórymi tylko za dnia, a innymi tylko nocą. Profesor Elm daje Ci do wyboru Chikoritę, Cyndaquila i Totodile'a, a rudy chłopak ucieka z innym. Tabela typów z Gold i Silver obowiązuje od wyjazdu, Magnemite i Magneton stają się Stalowe, a typy Mroczny i Stalowy dochodzą do medali, quizu typów i filtra Boxa. Mapa przełącza się między Johto a Kanto, a drugi region jest o jednodniową wycieczkę albo powrót na stałe. Dzień pracy w każdym miejscu Johto daje Wstęgę Podróż po Johto, Szybką Podróż w Johto i mony Johto w dziczy wszędzie, także w Kanto. Pokédex pokazuje Kanto, Johto albo oba, z dyplomem Profesora Elma za Johto, a każdy mon gen 2 ma swoje ruchy. W trybie Cozy, po 60 dniach, Profesor Elm przysyła Ci jednego ze swojej trójki, w typie Twojego pierwszego partnera.",
-  "Johto's first steps: Gloom evolves into Bellossom with a Sun Stone, and a trade with an item to hold evolves Poliwhirl and Slowpoke (King's Rock), Onix and Scyther (Metal Coat), Seadra (Dragon Scale), and Porygon (Up-Grade), the items found around Kanto, the Sun Stone wherever stones turn up and the rest wherever the Link Cable does. The Dark and Steel types come with them, gen 2's mons are part of the mod now, so an evolution or an Egg never waits for a download, and they shut their eyes to sleep. In Cozy mode they come after 60 days of your journey.":
-    "Pierwsze kroki w Johto: Gloom ewoluuje w Bellossom dzięki Sun Stone, a przez wymianę z przedmiotem do trzymania ewoluują Poliwhirl i Slowpoke (King's Rock), Onix i Scyther (Metal Coat), Seadra (Dragon Scale) oraz Porygon (Up-Grade); te przedmioty znajdziesz w Kanto, Sun Stone wszędzie tam, gdzie trafiają się kamienie, a resztę tam, gdzie Link Cable. Przychodzą z nimi typy Mroczny i Stalowy, mony gen 2 są teraz częścią moda, więc ewolucja ani Jajo nigdy nie czekają na pobieranie, a do snu zamykają oczy. W trybie Cozy przychodzą po 60 dniach Twojej podróży.",
+  'Clearer in every tab': 'Czytelniej w każdej zakładce',
+  'Lighter on the app': 'Lżej dla aplikacji',
+  'Johto in front of you': 'Johto przed Tobą',
+  "Johto's gyms and League": 'Sale i Liga Johto',
+  'The Johto region': 'Region Johto',
+  "Mom's boxes": 'Prezenty od Mamy',
+  'Friends made easier': 'Łatwiej o znajomych',
+  'Smoother everyday play': 'Płynniej na co dzień',
+  'Your room keeps your journey': 'Twój pokój pamięta podróż',
+  'Your room comes alive': 'Twój pokój ożywa',
+  "Professor Oak's type quiz": 'Zagadka o typy Profesora Oaka',
+  'The Lab gets to work': 'Laboratorium bierze się do pracy',
+  'Ditto on the Ranch': 'Ditto na Ranczu',
+  'The Ranch by night': 'Ranczo nocą',
+  'Life on the Ranch': 'Życie na Ranczu',
+  'After an update': 'Po aktualizacji',
+  'As in FireRed': 'Jak w FireRed',
+  'Shiny chains': 'Łańcuchy shiny',
+  'Effort in Work rhythm': 'Wysiłek w Rytmie pracy',
+  'Updates try again': 'Aktualizacje próbują ponownie',
+  'Why an update failed': 'Dlaczego aktualizacja się nie udała',
+  'Install from GitHub': 'Instalacja z GitHuba',
+  'Updates once a day': 'Aktualizacje raz dziennie',
+  'Work rhythm': 'Rytm pracy',
+  'The Battle Tower remembers': 'Battle Tower pamięta',
+  'Lighter and safer': 'Lżej i bezpieczniej',
+  'The Legend Radar': 'Radar legend',
+  'Rematches and the Battle Tower': 'Rewanże i Battle Tower',
+  'Sessions in sync': 'Zgrane sesje',
+  'Other sessions in the Today strip': 'Inne sesje na pasku Dziś',
+  "Team Rocket's motto": 'Motto Zespołu R',
+  'Three ways to play': 'Trzy sposoby gry',
+  'Full play in the terminal': 'Pełna gra w terminalu',
+  'Your trainer lends a hand': 'Twój trener pomaga',
+  'Polish holidays': 'Polskie święta',
+  "Professor Oak's weekly call": 'Cotygodniowy telefon Profesora Oaka',
+  'Evolution waits for you': 'Ewolucja czeka na Ciebie',
+  'Professor Oak tells': 'Profesor Oak opowiada',
+  'The story on the road': 'Historia w drodze',
+  'Buddies keep company': 'Buddy dotrzymują towarzystwa',
+  'Pickup on show': 'Pickup na oczach',
+  'Fixes': 'Poprawki',
+  'Fast Travel': 'Szybka Podróż',
+  'The Today strip': 'Pasek Dziś',
+  'Errands': 'Zlecenia',
+  'Snorlax, ghosts and rods': 'Snorlax, duchy i wędki',
+  'Legends at their places': 'Legendy na swoich miejscach',
+  'Safer trades': 'Bezpieczniejsze wymiany',
+  "A mon's diary": 'Pamiętnik mona',
+  "The Egg's own row": 'Osobny rząd dla Jajka',
+  'Cozy mode sets more aside': 'Tryb Cozy odkłada więcej',
+  'Pickup and the weekly journal': 'Pickup i dziennik tygodnia',
+  'A hop for a commit': 'Podskok za commit',
+  'The mon of the day': 'Mon dnia',
+  'Autos': 'Automaty',
+  'Smoother clicks': 'Płynniejsze kliknięcia',
+  'Trainer levels': 'Poziomy trenera',
+  'The berry garden': 'Ogród jagód',
+  'A richer mon card': 'Bogatsza karta mona',
+  'The Box in order': 'Porządek w Boxie',
+  'Lighter tabs': 'Lżejsze zakładki',
+  'Evolve when you like': 'Ewolucja, kiedy chcesz',
+  'Smoother animations': 'Płynniejsze animacje',
+  'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  "Every update in What's new has a headline, a few words on what it brought, framed by how big it was: gray, blue, or gold for a new adventure.": 'Każda aktualizacja w Co nowego ma hasło, kilka słów o tym, co przyniosła, w ramce na miarę jej wielkości: szarej, niebieskiej albo złotej przy nowej przygodzie.',
+  "Lighter on the app: the Ranch tab sends over a third less with each frame, and the Ranch's band and the other tabs with pictures up to a fifth less. The scene and the Ranch make each frame once, not twice, so the mod takes less of your computer's time.":
+    'Lżej dla aplikacji: zakładka Ranczo wysyła z każdą klatką o ponad jedną trzecią mniej, a pasek Rancza i inne zakładki z obrazkami do jednej piątej mniej. Scena i Ranczo robią każdą klatkę raz, a nie dwa razy, więc mod zajmuje mniej czasu Twojego komputera.',
+  "The shadows in Professor Oak's quiz, on the Lab's shelf, and on the Unown letters still to catch have their own gray.":
+    "Cienie w quizie Profesora Oaka, na półce w Laboratorium i na literach Unown, których jeszcze nie masz, mają swoją własną szarość.",
+  'Someone holding something for you asks before their ✕ sends them off, and the Bag brings back one sent off today: their 🎁 Take, or ↩ Call them back.': 'Ktoś, kto ma coś dla Ciebie, pyta, zanim ✕ go odeśle, a Plecak przywraca osobę odesłaną dziś: jej 🎁 Odbierz albo ↩ Przywołaj.',
+  'A mon of the Box ready to evolve has ✨ Evolve first on its card, and evolves on show in front of you.': 'Mon z Boxa gotowy do ewolucji ma ✨ Ewoluuj na początku swojej karty i ewoluuje na pokazie, na Twoich oczach.',
+  "A mon's card in the Box has 🕊 Release, which asks first, and a field for its nickname, and the Trainer Card a field for your name. Cozy mode leaves them out.": 'Karta mona w Boxie ma 🕊 Wypuść, które najpierw pyta, i pole na pseudonim, a Karta Trenera pole na Twoje imię. Tryb Cozy je pomija.',
+  'While an evolution plays or is due, ✋ Stop stands where its button does.': 'Gdy ewolucja trwa albo czeka, w miejscu jej przycisku stoi ✋ Przerwij.',
+  "A fainted mon in the Party tab has its own 🏥 Center, and Professor Oak's word of a faint opens the Party.": 'Zemdlały mon w zakładce Drużyna ma własne 🏥 Centrum, a słowo Profesora Oaka o omdleniu otwiera Drużynę.',
+  "Professor Oak's buttons open what his words name: the Bicycle's Settings at World, the Legend Radar's Pokédex at its legends, the daily quests' Today strip, the rematches and the Tower unfolded in the Gyms, and his notes in the Lab. A first buddy he offers opens the Party.": 'Przyciski Profesora Oaka otwierają to, o czym mówi: Ustawienia Roweru na sekcji Świat, Pokédex Radaru legend na legendach, pasek Dziś z dziennymi zadaniami, rozwinięte rewanże i Battle Tower w Salach oraz jego notatki w Laboratorium. Pierwszy buddy, którego proponuje, otwiera Drużynę.',
+  "A rematch or a Battle Tower battle begun in the Gyms tab brings your mon's tab to the front, as a gym's does.": 'Rewanż albo walka w Battle Tower zaczęta w zakładce Sale przenosi na wierzch zakładkę Twojego mona, tak jak walka w sali.',
+  "A backup's Restore and a Trader's trade have Cancel beside their Yes.": 'Przywracanie kopii i wymiana u Handlarza mają Anuluj obok Tak.',
+  "On the desktop, replies name the button to press instead of a command: a Trader's trade, a gift's note, an Everstone held, a buddy to trade, and a release taken back. A buddy's card in the Box has no Trade.": 'Na desktopie odpowiedzi wskazują przycisk zamiast komendy: przy wymianie u Handlarza, liściku do prezentu, trzymanym Everstone, buddym do wymiany i cofaniu wypuszczenia. Karta buddy’ego w Boxie nie ma Wymiany.',
+  "Professor Oak says his study of your week waits on the PC in your room, and the Ranch's news names its 🏡 Ranch button wherever it stands.": 'Profesor Oak mówi, że jego badania nad Twoim tygodniem czekają na PC w Twoim pokoju, a wiadomość o Ranczu wskazuje przycisk 🏡 Ranczo, gdziekolwiek stoi.',
+  "The Ranch says what it is the first time it opens, as the other tabs do, and the Lab's first word names the day's assignment and what to catch next.": 'Ranczo przy pierwszym otwarciu mówi, czym jest, jak inne zakładki, a pierwsze słowo Laboratorium wymienia zlecenie dnia i to, co złapać dalej.',
+  "A wrong reading of his riddle has Professor Elm say so in his tab, warning you before the last try. With all three missed, the Ruins' gate shuts, and its hourglass tells when it opens again.": 'Przy złym odczytaniu zagadki Profesor Elm mówi o tym w swojej zakładce i ostrzega przed ostatnią próbą. Po trzech chybionych brama Ruin się zamyka, a jej klepsydra mówi, kiedy otworzy się znowu.',
+  "Taking on Professor Elm's riddle or a panel's puzzle sets aside the other one you took on that week: one at a time.": 'Przyjęcie zagadki Profesora Elma albo układanki z panelu odkłada drugą, przyjętą w tym tygodniu: jedna naraz.',
+  "Professor Elm's call says he's at the Ruins of Alph, and he asks in more ways than before.": 'Profesor Elm mówi przez telefon, że dzwoni z Ruins of Alph, i prosi o pomoc na więcej sposobów niż dotąd.',
+  'A new trainer in Cozy mode has first steps too: the last pet and berry given by hand, the first catch, and the Pokédex and the Box looked into.': 'Nowy trener w trybie Cozy też ma pierwsze kroki: ostatnie głaskanie i jagodę dane własnoręcznie, pierwsze złapanie mona oraz zajrzenie do Pokédexu i Boxa.',
+  'In a terminal, /pokemon help names the Pokédex, the Box, and the pane among the first options.': 'W terminalu /pokemon help wymienia wśród pierwszych opcji Pokédex, Box i panel.',
+  "An Unown Professor Elm calls comes back if it leaves uncaught, even as a session ends.":
+    "Unown przywołany przez Profesora Elma wraca, jeśli odejdzie niezłapany, nawet gdy sesja się kończy.",
+  'Kurt, and the Unown Professor Elm calls, stay away in Cozy mode.':
+    'Kurt i Unowny przywołane przez Profesora Elma nie pojawiają się w trybie Cozy.',
+  "An evolution cut short by the Pokémon Center or a faint plays once your mon is back on its feet.":
+    "Ewolucja przerwana przez Centrum Pokémon albo omdlenie rusza, gdy Twój Pokémon wróci do sił.",
+  "✔ Got all no longer closes Professor Oak's quiz.":
+    "„✔ Wszystko przeczytane” nie zamyka już quizu Profesora Oaka.",
+  "MissingNo.'s glitch slips every row again.":
+    "Glitch MissingNo. znów przesuwa wszystkie rzędy.",
+  "Two sessions saving at once no longer lose XP or a Pokédex mark, or note one evolution twice.":
+    "Dwie sesje zapisujące naraz nie gubią już doświadczenia ani wpisu w Pokédexie i nie notują jednej ewolucji dwa razy.",
+  "The Trainer Card and the Pokédex's Rest well list show dates in your time zone.":
+    "Karta Trenera i lista „Pamiętamy” w Pokédexie podają daty według Twojej strefy czasowej.",
+  'The Gyms tab shows your badges first, then the fight ahead; the Plateau, Mt. Silver, the rematches and the Battle Tower fold under their titles.': 'Zakładka Sale pokazuje najpierw Twoje odznaki, potem najbliższą walkę; Indigo Plateau, Mt. Silver, rewanże i Battle Tower zwijają się pod tytułami.',
+  "Professor Oak's Lab folds what he kept from before, and shows his newest ten notes.": 'Laboratorium Profesora Oaka zwija to, co zachował z dawna, i pokazuje jego dziesięć najnowszych notatek.',
+  "A mon's card in the Box says in words whether it's on show, a buddy or your Card partner, and 🔁 Trade stands apart in red.": 'Karta mona w Boxie mówi słowami, czy jest wystawiony, czy to buddy albo Partner Karty, a 🔁 Wymiana stoi osobno, w czerwonej ramce.',
+  'In the Party tab, ▲ ▼ ✕ stand in front of each mon, apart from its buttons.': 'W zakładce Drużyna ▲ ▼ ✕ stoją przed każdym monem, z dala od jego przycisków.',
+  'Dropping a look preset asks first, and removing a friend asks right under the friend.': 'Usunięcie presetu wyglądu najpierw pyta, a usunięcie znajomego pyta tuż pod nim.',
+  'Every date reads like Nov 1, 2026, and the badge counts like 3 / 8.': 'Każda data wygląda jak 1 lis 2026, a liczniki odznak jak 3 / 8.',
+  "The Journal says how many entries a filter shows, and the Trainer Card's tables line up.": 'Dziennik mówi, ile wpisów pokazuje filtr, a tabele na Karcie Trenera stoją równo.',
+  "The welcome's language and the Ranch's 📌 and 🧺 say which is on.": 'Język na powitaniu oraz 📌 i 🧺 na Ranczu mówią, co jest włączone.',
+  "The Johto bar's ⛵ Open Johto stands in a gold frame and opens the Johto tab, where you set off, as Professor Oak's word of Johto does.": '⛵ Otwórz Johto na pasku Johto stoi w złotej ramce i otwiera zakładkę Johto, skąd wyruszasz, tak jak słowo Profesora Oaka o Johto.',
+  "Professor Elm's panel puzzle shows the picture whole beside its tiles, as big as they are, where the tab has room.": 'Układanka z panelem Profesora Elma pokazuje ułożony obrazek obok kafelków, tak duży jak one, gdy w zakładce jest miejsce.',
+  'Clearer help texts and labels across the tabs, and smoother Polish.': 'Jaśniejsze opisy i etykiety w zakładkach oraz płynniejszy polski.',
+  "Lighter on the app: every picture is about a tenth shorter, so each frame of the scene, the Ranch, and the tabs sends less.":
+    "Lżej dla aplikacji: każdy obrazek jest o około jedną dziesiątą krótszy, więc z każdą klatką sceny, Rancza i zakładek wysyła się mniej.",
+  "A busy turn saves the day's counts once a minute instead of every ten seconds.":
+    "Pracowita tura zapisuje liczniki dnia raz na minutę zamiast co dziesięć sekund.",
+  "With debug on, the probe also shows which button failed and why, the longest pause, and how long the save takes to read and write.":
+    "Z włączonym debugiem sonda pokazuje też, który przycisk zawiódł i dlaczego, najdłuższą przerwę oraz jak długo trwa odczyt i zapis gry.",
+  "Professor Elm calls once a week once you're in Johto with an Unown letter caught: a riddle, a Pokémon's name spelled in Unown. 🗿 I'll help opens his tab, the Ruins of Alph.":
+    "Profesor Elm dzwoni raz w tygodniu, gdy jesteś w Johto i masz złapaną literę Unown: zagadka, czyli imię Pokémona zapisane Unownami. „🗿 Pomogę” otwiera jego zakładkę, Ruins of Alph.",
+  "Read the name in his tab or with /pokemon unown read <name>. You get three tries, and the more letters your Report has, the longer the names.":
+    "Imię odczytasz w jego zakładce albo przez /pokemon unown read <imię>. Masz trzy próby, a im więcej liter w Twoim Raporcie, tym dłuższe imiona.",
+  "A strange radio signal crackles once a week for 15 minutes. Tune in with 📻 under the scene or /pokemon radio. Missed, it comes back once in a day or two.":
+    "Raz w tygodniu przez 15 minut w radiu trzeszczy dziwny sygnał. Dostroisz się 📻 pod sceną albo przez /pokemon radio. Przegapiony wraca raz, za dzień lub dwa.",
+  "From Thursday, on the desktop, he may call about a sliding puzzle from a panel instead. Once it's whole, you pick its letter.":
+    "Od czwartku, na desktopie, Elm może zamiast tego zadzwonić w sprawie przesuwanki z panelu. Gdy ją ułożysz, wybierasz jej literę.",
+  "Each one brings a wild Unown of a letter you still need. A missed call rings again the next day, and 🗿 in the pane's corner reopens his tab. Cozy mode skips his calls.":
+    "Każda z nich przywołuje dzikiego Unowna z literą, której Ci brakuje. Nieodebrany telefon zadzwoni następnego dnia, a 🗿 w rogu panelu znów otwiera jego zakładkę. Tryb Cozy pomija jego telefony.",
+  "What's new frames a short headline under each update that brought something big, as the Ranch, the phone, or Professor Oak's Lab did, and a gold one under 0.96.0, where Johto began.":
+    "Co nowego pokazuje w ramce krótkie hasło pod każdą aktualizacją, która przyniosła coś dużego, jak Ranczo, Telefon czy Laboratorium Profesora Oaka, a złote pod 0.96.0, gdzie zaczęło się Johto.",
+  "Unown's 26 letters: each Unown met at the Ruins of Alph is one letter, and the Unown Report under Unown's Pokédex entry keeps every one you catch.":
+    "26 liter Unown: każdy Unown spotkany w Ruins of Alph to jedna litera, a Raport Unown pod wpisem Unowna w Pokédexie zapisuje każdą złapaną.",
+  "Click a letter in the Report to put it on your Unown. In a terminal: /pokemon unown <letter>, and /pokemon dex unown lists them.":
+    "Kliknij literę w Raporcie, a pojawi się na Twoim Unownie. W terminalu: /pokemon unown <litera>, a /pokemon dex unown je wypisuje.",
+  "Only A shows at first. The four panels at the Ruins open the rest, each woken by the Pokémon carved on it: a riddle the Report and Professor Elm give clues to.":
+    "Na początku widać tylko A. Resztę otwierają cztery panele w Ruinach, a każdy budzi Pokémon na nim wyryty: to zagadka, do której Raport i Profesor Elm dają wskazówki.",
+  "All 26 bring a word from Professor Elm, a Master Ball (every Master Ball now catches Johto's legends too), 50 Trainer XP, a ✓ on your Trainer Card, and a gold frame on your room's wall. Cozy mode has them too.":
+    "Wszystkie 26 to słowo od Profesora Elma, Master Ball (każdy Master Ball łapie teraz też legendy Johto), 50 XP trenera, ✓ na Twojej Karcie Trenera i złota ramka na ścianie Twojego pokoju. W trybie Cozy też są.",
+  "Celebi: once you're Johto's Champion, Kurt calls about the GS Ball, and it opens at the shrine in Ilex Forest.":
+    { boy: "Celebi: gdy zostaniesz Mistrzem Johto, dzwoni Kurt w sprawie GS Balla, a ten otwiera się przy kapliczce w Ilex Forest.", girl: "Celebi: gdy zostaniesz Mistrzynią Johto, dzwoni Kurt w sprawie GS Balla, a ten otwiera się przy kapliczce w Ilex Forest." },
+  "Celebi takes you back to your first week, the scene in sepia and the mons of those days drifting by, and joins you at Lv. 65 as you return.":
+    "Celebi zabiera Cię do Twojego pierwszego tygodnia: scena w sepii, a Pokémony z tamtych dni przemykają obok. Gdy wracasz, dołącza do Ciebie na Lv. 65.",
+  "After that, once a month, it takes you to a day the time capsule kept, for a few hours. 🍃 Back to today brings you home.":
+    "Potem raz w miesiącu zabiera Cię na kilka godzin w dzień zachowany przez kapsułę czasu. 🍃 Wracamy do dziś sprowadza Cię z powrotem.",
+  "On the capsule's day each session sums up its topic in a few words, and the next day they become one sentence for Celebi's memories. Settings can turn it off.":
+    "W dzień kapsuły każda sesja streszcza swój temat w kilku słowach, a następnego dnia powstaje z nich jedno zdanie do wspomnień Celebi. Można to wyłączyć w Ustawieniach.",
+  "A sepia photo on your room's shelf remembers the trip. In Cozy mode the GS Ball opens by itself after 150 days.":
+    "Zdjęcie w sepii na półce w Twoim pokoju przypomina tę podróż. W trybie Cozy GS Ball otwiera się sam po 150 dniach.",
+  "Raikou, Entei, and Suicune wake after the journey's day at the Burned Tower and roam Johto at Lv. 60, somewhere new each day.":
+    "Raikou, Entei i Suicune budzą się po dniu podróży w Burned Tower i wędrują po Johto na Lv. 60, każdego dnia gdzie indziej.",
+  "Each flees at your first meeting. After that the Legend Radar tracks it on the map and in the Pokédex, and the Today strip says when one is near.":
+    "Przy pierwszym spotkaniu każdy ucieka. Potem Radar legend śledzi go na mapie i w Pokédexie, a pasek Dziś mówi, gdy któryś jest blisko.",
+  "Team Rocket takes Goldenrod's Radio Tower after Johto's seventh badge. Beat Proton, Petrel, Ariana, and Archer in a row, and the Radio Tower's director gives you the Silver Wing.":
+    "Zespół R przejmuje Radio Tower w Goldenrod po siódmej odznace Johto. Pokonaj z rzędu Protona, Petrela, Arianę i Archera, a dyrektor Radio Tower da Ci Silver Wing.",
+  "The eighth badge brings the Rainbow Wing. With the wings, Lugia may appear at Whirl Islands and Ho-Oh at the Bell Tower, at Lv. 70, and the Legend Radar tracks both.":
+    "Ósma odznaka przynosi Rainbow Wing. Ze skrzydłami Lugia może pojawić się na Whirl Islands, a Ho-Oh w Bell Tower, na Lv. 70, a Radar legend śledzi oba.",
+  "Silver, the red-haired boy who ran off with one of Professor Elm's Pokémon, waits for you at five stops in Johto, as in Gold and Silver, his team growing each time: Cherrygrove City, Azalea Town, the Burned Tower, Goldenrod City, and Blackthorn City.":
+    "Silver, rudowłosy chłopak, który uciekł z jednym z Pokémonów Profesora Elma, czeka na Ciebie w pięciu miejscach Johto, jak w Gold i Silver, a jego drużyna za każdym razem rośnie: w Cherrygrove City, Azalea Town, Burned Tower, Goldenrod City i Blackthorn City.",
+  "The Johto tab ends with what's left in Kanto, in small frames: rival battles, the Pokédex and the places under fog, puzzles and legends, Team Rocket, trades and requests. It stays after you set off.":
+    "Zakładka Johto kończy się tym, co zostało w Kanto, w małych ramkach: walki z rywalem, Pokédex i miejsca pod mgłą, zagadki i legendy, Zespół R, wymiany i prośby. Zostaje też po wypłynięciu.",
+  "Unown lives only at the Ruins of Alph, and one Tyrogue in three becomes Hitmontop at Lv. 20, so all 100 of Johto's mons can be caught.":
+    "Unown żyje tylko w Ruins of Alph, a co trzeci Tyrogue na Lv. 20 staje się Hitmontopem, więc da się złapać wszystkie 100 monów Johto.",
+  "A Delibird caught in Winter before you set off for Johto goes straight to the Box.":
+    "Delibird złapany zimą, zanim wyruszysz do Johto, od razu trafia do Boxa.",
+  "Johto ahead: once you're Champion, a banner atop the Gyms tab shows the S.S. Aqua at sea, and a gold bar atop the pane points there until you go or close it. Professor Oak tells you about Johto once.":
+    { boy: "Johto przed Tobą: gdy zostaniesz Mistrzem, baner na górze zakładki Sale pokazuje S.S. Aqua na morzu, a złoty pasek na górze panelu wskazuje tam drogę, dopóki nie wyruszysz albo go nie zamkniesz. Profesor Oak raz opowiada Ci o Johto.", girl: "Johto przed Tobą: gdy zostaniesz Mistrzynią, baner na górze zakładki Sale pokazuje S.S. Aqua na morzu, a złoty pasek na górze panelu wskazuje tam drogę, dopóki nie wyruszysz albo go nie zamkniesz. Profesor Oak raz opowiada Ci o Johto." },
+  "The Johto tab shows what Johto brings in small frames: its mons, the Dark and Steel types, the type chart's changes, the Kanto mons that evolve further, its leaders, and its map.":
+    "Zakładka Johto pokazuje w małych ramkach, co przynosi Johto: jego mony, typy Mroczny i Stalowy, zmiany w tabeli typów, mony z Kanto, które ewoluują dalej, liderów i mapę.",
+  "The banner's button opens it, and at its foot you choose to set off or wait. Later, 📖 About Johto in the Gyms tab or /pokemon johto intro brings it back. In Cozy mode it opens as gen 2 arrives.":
+    "Otwiera ją przycisk banera, a na jej dole wybierasz: wyruszyć czy poczekać. Później wraca przez 📖 O Johto w zakładce Sale albo /pokemon johto intro. W trybie Cozy otwiera się, gdy przychodzi 2. generacja.",
+  "After two worn-out wild mons get away, Professor Oak offers Auto catch once. Cozy mode has it on already.":
+    "Gdy dwa osłabione dzikie mony uciekną, Profesor Oak raz proponuje automatyczne łapanie. W trybie Cozy jest już włączone.",
+  "Once the pane has a dozen buttons, Professor Oak points you once to the Buttons section in Settings: move them to the top row or the corner, reorder them, or turn some off. Cozy mode skips it.":
+    "Gdy na panelu będzie tuzin przycisków, Profesor Oak raz wskaże sekcję Przyciski w Ustawieniach: przeniesiesz je do górnego rzędu albo do rogu, zmienisz kolejność albo niektóre wyłączysz. Tryb Cozy to pomija.",
+  "What Auto catch caught while you were away, behind another tab or after ten idle minutes, Professor Oak lists when you're back: each kind with a count, shinies marked ✨, and a button to the Box. Cozy mode skips it.":
+    "To, co automatyczne łapanie złapało pod Twoją nieobecność, za inną zakładką albo po dziesięciu minutach bezczynności, Profesor Oak wymienia po Twoim powrocie: każdy gatunek z liczbą, shiny oznaczone ✨ i przycisk do Boxa. Tryb Cozy to pomija.",
+  "What's new shows your whole series under its gold line, from x.y.0 up to your version.":
+    "Co nowego pokazuje pod złotą linią całą Twoją serię, od x.y.0 aż po Twoją wersję.",
+  "Johto's gyms: Falkner to Clair wait at levels past Kanto's League, each giving the TM from Gold and Silver.":
+    "Sale Johto: od Falknera do Clair liderzy czekają na poziomach ponad Ligą Kanto, każdy z TM-em jak w Gold i Silver.",
+  "The way to them is as in the games: Team Rocket at the Slowpoke Well and under Mahogany Town, a day at the Burned Tower, the Kimono Girls' dance for HM Whirlpool, a SecretPotion from Cianwood City, and HM Strength.":
+    "Droga do nich wiedzie jak w grach: Zespół R w Slowpoke Well i pod Mahogany Town, dzień w Burned Tower, taniec Tancerek w kimonach o HM Whirlpool, SecretPotion z Cianwood City i HM Strength.",
+  "Johto's badges get their own row on the Trainer Card, in your room, and at the Ranch.":
+    "Odznaki Johto mają własny rząd na Karcie Trenera, w Twoim pokoju i na Ranczu.",
+  "With all eight comes the Johto League: Will, Koga, Bruno, Karen, and Champion Lance.":
+    "Z wszystkimi ośmioma czeka Liga Johto: Will, Koga, Bruno, Karen i Mistrz Lance.",
+  "As Johto's Champion, Mt. Silver joins the route, and someone silent waits at the top on each day you're there.":
+    { boy: "Gdy zostaniesz Mistrzem Johto, Mt. Silver dołącza do trasy, a w każdy dzień, który tam spędzasz, na szczycie czeka ktoś milczący.", girl: "Gdy zostaniesz Mistrzynią Johto, Mt. Silver dołącza do trasy, a w każdy dzień, który tam spędzasz, na szczycie czeka ktoś milczący." },
+  "The Gyms tab switches between Johto and Kanto, as /pokemon gyms johto and gyms kanto do, and Johto's leaders and League take rematches. Cozy mode sets them aside.":
+    "Zakładka Sale przełącza się między Johto a Kanto, tak jak /pokemon gyms johto i gyms kanto, a liderzy i Liga Johto przyjmują rewanże. Tryb Cozy je pomija.",
+  "Johto, a region of its own: as Champion, with the S.S. Aqua Ticket in your Bag, set off from the gold panel in the Gyms tab or with /pokemon johto go.":
+    { boy: "Johto, osobny region: jako Mistrz, z S.S. Aqua Ticket w Plecaku, wyruszasz złotym panelem w zakładce Sale albo przez /pokemon johto go.", girl: "Johto, osobny region: jako Mistrzyni, z S.S. Aqua Ticket w Plecaku, wyruszasz złotym panelem w zakładce Sale albo przez /pokemon johto go." },
+  "The next day your journey goes on at New Bark Town, a place a day through Johto's 26, each with Gold and Silver's mons, some only by day or only by night.":
+    "Następnego dnia Twoja podróż rusza dalej w New Bark Town, jedno miejsce dziennie przez 26 miejsc Johto, każde z monami z Gold i Silver, niektórymi tylko za dnia albo tylko nocą.",
+  "Professor Elm lets you pick Chikorita, Cyndaquil, or Totodile, and a red-haired boy runs off with another.":
+    "Profesor Elm daje Ci do wyboru Chikoritę, Cyndaquila albo Totodile'a, a rudy chłopak ucieka z innym.",
+  "Gold and Silver's type chart starts as you set off: Magnemite and Magneton turn Steel, and Dark and Steel join the medals, the type quiz, and the Box's filter.":
+    "Tabela typów z Gold i Silver obowiązuje od wyjazdu: Magnemite i Magneton stają się Stalowe, a typy Mroczny i Stalowy dochodzą do medali, quizu o typach i filtra Boxa.",
+  "The map switches between Johto and Kanto; the other region is a day trip away, or a move back for good.":
+    "Mapa przełącza się między Johto a Kanto; drugi region jest o jednodniową wycieczkę albo powrót na stałe.",
+  "A day's work at every place in Johto brings the Johto Tour Ribbon, Fast Travel there, and Johto's mons in the wild everywhere, Kanto too.":
+    "Dzień pracy w każdym miejscu Johto daje Wstęgę Podróż po Johto, Szybką Podróż w Johto i mony Johto w dziczy wszędzie, także w Kanto.",
+  "The Pokédex shows Kanto, Johto, or both, with Professor Elm's diploma for Johto, and every gen 2 mon has its moves.":
+    "Pokédex pokazuje Kanto, Johto albo oba, z dyplomem Profesora Elma za Johto, a każdy mon gen 2 ma swoje ruchy.",
+  "In Cozy mode, after 60 days, Professor Elm sends you one of his three, of your first partner's type.":
+    "W trybie Cozy, po 60 dniach, Profesor Elm przysyła Ci jednego ze swojej trójki, w typie Twojego pierwszego partnera.",
+  "Johto's first steps: Gloom evolves into Bellossom with a Sun Stone, found wherever stones turn up.":
+    "Pierwsze kroki w Johto: Gloom ewoluuje w Bellossom dzięki Sun Stone, który znajdziesz tam, gdzie trafiają się kamienie.",
+  "A trade with a held item evolves Poliwhirl and Slowpoke (King's Rock), Onix and Scyther (Metal Coat), Seadra (Dragon Scale), and Porygon (Up-Grade). The items turn up around Kanto wherever the Link Cable does.":
+    "Przez wymianę z trzymanym przedmiotem ewoluują Poliwhirl i Slowpoke (King's Rock), Onix i Scyther (Metal Coat), Seadra (Dragon Scale) oraz Porygon (Up-Grade). Te przedmioty znajdziesz w Kanto tam, gdzie trafia się Link Cable.",
+  "The Dark and Steel types arrive, and gen 2's mons are part of the mod, so an evolution or an Egg never waits for a download. They shut their eyes to sleep.":
+    "Przychodzą typy Mroczny i Stalowy, a mony gen 2 są częścią moda, więc ewolucja ani jajko nigdy nie czekają na pobieranie. Do snu zamykają oczy.",
+  "In Cozy mode they come after 60 days of your journey.":
+    "W trybie Cozy przychodzą po 60 dniach Twojej podróży.",
   "Mom's boxes in view: the Mystery boxes Mom keeps for you till your Bag opens sit wrapped by your bed and are counted in the Friends tab and /pokemon room, her reply says when a note came with one, and the pointer's card over a fully evolved mon is narrower.":
     'Prezenty u Mamy na widoku: tajemnicze prezenty, które Mama przechowuje, aż dostaniesz Plecak, leżą zapakowane przy Twoim łóżku i są policzone w zakładce Znajomi i w /pokemon room, jej odpowiedź wspomina o dołączonym liściku, a dymek nad w pełni wyewoluowanym monem jest węższy.',
   "Friends made easier: the Friends tab takes anything a friend sends you in one field, their code or a Mystery box, a thank-you, or a cheer, and a Mystery box opens from Trainer Lv. 3, Mom keeping it safe until your Bag opens.":
@@ -79,13 +256,13 @@ export const PL_NEWS = {
   "Settings has a Buttons section: each of the pane's buttons on the top row with its name, at most 10 there, or in the bottom corner as its icon with its marks short beside it, the corner wrapping onto more lines as it fills; the Ranch, the Lab, Friends, and the photo can be off, and ▲ and ▼ set their order along each. By default the Garden and Friends stand in the corner, the rest as they did.":
     'W Ustawieniach jest sekcja Przyciski: każdy przycisk panelu na górnym pasku z nazwą, najwyżej 10 tam, albo w rogu u dołu jako ikonka z krótkim dopiskiem, a róg zawija się w kolejne wiersze, gdy się zapełnia; Ranczo, Laboratorium, Znajomych i zdjęcie można wyłączyć, a ▲ i ▼ ustawiają kolejność w każdym rzędzie. Domyślnie Ogród i Znajomi stoją w rogu, reszta jak dotąd.',
   "Professor Oak's Lab, a tab from Trainer Lv. 4 that the 🧪 at the pane's foot or a button in the Pokédex opens: Oak in his lab among his books, his PC, and the three Poké Balls, blinking now and then over a steaming mug, with his tip of the day, his latest rating of your Pokédex and the next one, the research desk, the shelf of his Who's that Pokémon? mons, and all his notes. 📜 Notes beside his buttons opens it, and /pokemon lab tells the tip, the rating, and the desk. Cozy mode sets it aside.":
-    'Laboratorium Prof. Oaka, zakładka od poziomu Trenera 4, otwierana przez 🧪 u dołu panelu albo przyciskiem w Pokédexie: Oak w swoim laboratorium wśród książek, przy PC i trzech Pokéballach, mrugający od czasu do czasu nad parującym kubkiem, z poradą dnia, ostatnią oceną Twojego Pokédexu i następną, biurkiem badań, półką z monami z zagadek „Co to za Pokémon?” i wszystkimi swoimi notatkami. 📜 Notatki obok jego przycisków je otwierają, a /pokemon lab podaje poradę, ocenę i biurko. Tryb Cozy je odkłada.',
+    'Laboratorium Prof. Oaka, zakładka od poziomu trenera 4, otwierana przez 🧪 u dołu panelu albo przyciskiem w Pokédexie: Oak w swoim laboratorium wśród książek, przy PC i trzech Pokéballach, mrugający od czasu do czasu nad parującym kubkiem, z poradą dnia, ostatnią oceną Twojego Pokédexu i następną, biurkiem badań, półką z monami z zagadek „Co to za Pokémon?” i wszystkimi swoimi notatkami. 📜 Notatki obok jego przycisków je otwierają, a /pokemon lab podaje poradę, ocenę i biurko. Tryb Cozy je odkłada.',
   "A 📞 at the pane's foot, and /pokemon call oak or mom: Professor Oak picks the most useful tip for you, a kind still to catch at today's place, the kind nearest its ★, your next Trainer level, or the next gym and the type to bring, with Another topic for the next; Mom talks of your day, the hours worked, your streak, a late night or a weekend, praises today's wins, asks after your mon, and sends a parcel on the first call of the day.":
-    '📞 u dołu panelu i /pokemon call oak albo mom: Profesor Oak wybiera dla Ciebie najprzydatniejszą wskazówkę, mona do złapania w dzisiejszym miejscu, gatunek najbliżej ★, kolejny poziom Trenera albo następną salę i typ, który warto wziąć, a Inny temat daje kolejną; Mama mówi o Twoim dniu, przepracowanych godzinach, serii, późnej nocy czy weekendzie, chwali dzisiejsze sukcesy, pyta o Twojego mona i przy pierwszej rozmowie dnia wysyła paczkę.',
+    '📞 u dołu panelu i /pokemon call oak albo mom: Profesor Oak wybiera dla Ciebie najprzydatniejszą wskazówkę, mona do złapania w dzisiejszym miejscu, gatunek najbliżej ★, kolejny poziom trenera albo następną salę i typ, który warto wziąć, a Inny temat daje kolejną; Mama mówi o Twoim dniu, przepracowanych godzinach, serii, późnej nocy czy weekendzie, chwali dzisiejsze sukcesy, pyta o Twojego mona i przy pierwszej rozmowie dnia wysyła paczkę.',
   "Professor Oak and Mom are each free once every 6 hours, their button saying when to try again; called too soon, Oak says when to call back, and Mom is busy or Mr. Mime picks up for her. Now and then Oak is out in the field and calls back later, and Mom rings on your birthday and deep in a night of work. About one call in four is small talk.":
     'Do Profesora Oaka i Mamy można dzwonić raz na 6 godzin, a przycisk podpowiada, kiedy spróbować; gdy zadzwonisz za wcześnie, Oak mówi, kiedy zadzwonić znowu, a Mama jest zajęta albo odbiera za nią Mr. Mime. Czasem Oak jest w terenie i oddzwania później, a Mama sama dzwoni w Twoje urodziny i gdy pracujesz głęboko w nocy. Mniej więcej co czwarta rozmowa to pogaduszki.',
   "The phone opens at Trainer Lv. 3, its 📞 framed in gold as new till first pressed, and the people you meet give you their numbers: those of the errands once theirs is done and rewarded, each gym leader after their badge, and Blue once beaten. Up to four of them can be reached each day, picked by the day, each once, gone till tomorrow after a call; Cozy mode keeps Mom and Oak alone.":
-    'Telefon otwiera się na poziomie Trenera 3, a jego 📞 stoi w złotej ramce jako nowość, dopóki go nie klikniesz. Poznani ludzie dają Ci swoje numery: osoby ze zleceń po ich wykonaniu i odebraniu nagrody, każdy lider po zdobyciu odznaki i Blue, gdy go pokonasz. Każdego dnia można się dodzwonić do najwyżej czterech z nich, wybranych na dany dzień, do każdego raz, po rozmowie znika do jutra; w Cozy zostają tylko Mama i Oak.',
+    'Telefon otwiera się na poziomie trenera 3, a jego 📞 stoi w złotej ramce jako nowość, dopóki go nie klikniesz. Poznani ludzie dają Ci swoje numery: osoby ze zleceń po ich wykonaniu i odebraniu nagrody, każdy lider po zdobyciu odznaki i Blue, gdy go pokonasz. Każdego dnia można się dodzwonić do najwyżej czterech z nich, wybranych na dany dzień, do każdego raz, po rozmowie znika do jutra; w Cozy zostają tylko Mama i Oak.',
   "Little touches on the phone: now and then a wrong number reaches Team Rocket, and Blue picks up at the lab and shouts for Grandpa; Mom remembers your late nights, names the mon you caught today, asks about the rain and your Ranch, and greets your very first call; Mom and Oak have a word for the calendar's holidays, and everyone you call wishes you a happy birthday on it; leaders now and then speak of your strongest mon; once a day you can send Mom the berry you have most of; and the Trainer Card has three phone ribbons, for 10, 50, and 100 calls.":
     'Smaczki telefonu: czasem trafiasz pod zły numer i odbiera Zespół R, a w laboratorium słuchawkę podnosi Blue i woła dziadka; Mama pamięta Twoje zarwane noce, wymienia mona złapanego dziś, pyta o deszcz i Twoje Ranczo, a na Twój pierwszy telefon odpowiada z ulgą; Mama i Oak mają słowo na święta z kalendarza, a w Twoje urodziny każdy, do kogo zadzwonisz, składa życzenia; liderzy czasem mówią o Twoim najsilniejszym monie; raz dziennie możesz wysłać Mamie jagodę, której masz najwięcej; a na Karcie Trenera są trzy wstęgi telefoniczne, za 10, 50 i 100 rozmów.',
   "More on the phone: Nurse Joy gives you her number the next time a mon of yours goes to a Pokémon Center; Daisy fetches Oak now and then with a word for your mon; Oak, woken deep in the night, says there is a time and place for everything; he can't recall his grandson's name at first; your mon calls out a hello on Mom's line; and Mom speaks of the season and of your rival beaten.":
@@ -216,7 +393,7 @@ export const PL_NEWS = {
     'Dla moda zainstalowanego z marketplace Ustawienia mają sekcję Aktualizacje: wersję, którą masz, nowszą z jej przyciskiem, czy Claude Code aktualizuje moda sam albo jak to włączyć, i czy Profesor Oak mówi Ci o nowych wersjach.',
   // 0.88.0
   "The Trainer Card has a Work rhythm section: this month against the one before, the turns of each month as bars, the hours and the days of the week you mostly work in, how long a day of work runs, how the tool calls went, the tokens, and the day you reached each Trainer level.":
-    'Karta Trenera ma sekcję Rytm pracy: ten miesiąc względem poprzedniego, tury każdego miesiąca jako słupki, godziny i dni tygodnia, w których najczęściej pracujesz, ile trwa dzień pracy, jak poszły wywołania narzędzi, tokeny oraz dzień zdobycia każdego poziomu Trenera.',
+    'Karta Trenera ma sekcję Rytm pracy: ten miesiąc względem poprzedniego, tury każdego miesiąca jako słupki, godziny i dni tygodnia, w których najczęściej pracujesz, ile trwa dzień pracy, jak poszły wywołania narzędzi, tokeny oraz dzień zdobycia każdego poziomu trenera.',
   "Each month gone by is summed up in the Journal, as a week and a year already are.":
     'Każdy miniony miesiąc dostaje podsumowanie w Dzienniku, tak jak tydzień i rok.',
   "The Trainer Card has a Bonds fold: the mons you have worked beside the longest, counted by the days they were really out, and under them the ones you let go for good.":
@@ -229,12 +406,12 @@ export const PL_NEWS = {
     { boy: 'Ktoś, kogo poznałeś dawno temu przy zleceniu, wpada po miesiącach, żeby powiedzieć, że pamięta, gdzie się poznaliście i co osiągnąłeś od tamtej pory.', girl: 'Ktoś, kogo poznałaś dawno temu przy zleceniu, wpada po miesiącach, żeby powiedzieć, że pamięta, gdzie się poznaliście i co osiągnęłaś od tamtej pory.' },
   // 0.87.1
   "A Battle Tower run keeps the trainer it has lined up for you next, even if you win a badge in the middle of the run.":
-    'Bieg w Battle Tower trzyma trenera, którego już dla Ciebie wybrał, nawet gdy w trakcie biegu zdobędziesz odznakę.',
+    'Seria w Battle Tower zachowuje trenera, którego już dla Ciebie wybrała, nawet gdy w jej trakcie zdobędziesz odznakę.',
   "A gym opening, its TMs, and Professor Oak's word on your Pokédex are each told on their own, so one that can't be told never keeps the others from you.":
     'Otwarcie sali, jej TM-y i słowo Profesora Oaka o Twoim Pokédexie przychodzą każde osobno, więc jedno, którego nie da się powiedzieć, nie zatrzymuje już pozostałych.',
   // 0.87.0
   "Once you're the Champion, Team Rocket returns for one last plot across Kanto, their boss waiting for you at the end.":
-    'Gdy zostaniesz Mistrzem, Zespół R wraca z ostatnim planem w Kanto, a na jego końcu czeka na Ciebie ich szef.',
+    { boy: 'Gdy zostaniesz Mistrzem, Zespół R wraca z ostatnim planem w Kanto, a na jego końcu czeka na Ciebie ich szef.', girl: 'Gdy zostaniesz Mistrzynią, Zespół R wraca z ostatnim planem w Kanto, a na jego końcu czeka na Ciebie ich szef.' },
   "Your rival Blue drops by once a week with a letter, read out over the scene and kept in the Journal under its new Letters filter: how he trains, what he caught, and what he plans next.":
     'Twój rywal Blue raz w tygodniu wpada z listem: czyta go nad sceną, a list zostaje w Dzienniku pod nowym filtrem Listy. Pisze, jak trenuje, kogo złapał i co planuje.',
   "The Trainer Card has a trophy case: the Hall of Fame, the Elite Four and the Champion beaten, rematches, the Battle Tower, and your longest run of wins.":
@@ -299,7 +476,7 @@ export const PL_NEWS = {
     "Radar legend przychodzi z pierwszym spotkanym legendarnym monem i mówi tym więcej, im więcej wiesz: najpierw plotkę o każdej legendzie, potem jej miejsce na mapie i dzień, gdy podróż tam dotrze albo Profesor Oak o nim powie, a po spotkaniu jej imię i wszystkie sposoby, na jakie przychodzi; pasek Dziś mówi, gdy któraś jest w pobliżu.",
   // 0.85.0
   "Trainer Lv. 10's Challenge brings rematches and the Battle Tower. The leaders you've beaten, and the Elite Four and the Champion once you're Champion, take a rematch once a day, their mons fully evolved at five levels over your best, each win bringing an item. The Tower runs battle after battle till one is lost, each trainer a level stronger, an item every seven wins. Both wait in the Gyms tab, its button marked (!) while a Tower run goes on.":
-    "Wyzwanie z Trainer Lv. 10 przynosi rewanże i Battle Tower. Pokonani liderzy, a gdy zostaniesz Mistrzem także Elitarna Czwórka i Mistrz, przyjmują rewanż raz dziennie, z monami w pełni wyewoluowanymi na poziomie o pięć wyższym niż Twój najlepszy, a każda wygrana daje przedmiot. W Wieży walka goni walkę, aż którąś przegrasz, każdy trener o poziom silniejszy, przedmiot co siedem wygranych. Oba czekają w zakładce Sale, której przycisk ma (!), póki trwa seria w Wieży.",
+    { boy: 'Wyzwanie od poziomu trenera 10 przynosi rewanże i Battle Tower. Pokonani liderzy, a gdy zostaniesz Mistrzem także Elitarna Czwórka i Mistrz, przyjmują rewanż raz dziennie, z monami w pełni wyewoluowanymi na poziomie o pięć wyższym niż Twój najlepszy, a każda wygrana daje przedmiot. W Wieży walka goni walkę, aż którąś przegrasz, każdy trener o poziom silniejszy, przedmiot co siedem wygranych. Oba czekają w zakładce Sale, której przycisk ma (!), póki trwa seria w Wieży.', girl: 'Wyzwanie od poziomu trenera 10 przynosi rewanże i Battle Tower. Pokonani liderzy, a gdy zostaniesz Mistrzynią także Elitarna Czwórka i Mistrz, przyjmują rewanż raz dziennie, z monami w pełni wyewoluowanymi na poziomie o pięć wyższym niż Twój najlepszy, a każda wygrana daje przedmiot. W Wieży walka goni walkę, aż którąś przegrasz, każdy trener o poziom silniejszy, przedmiot co siedem wygranych. Oba czekają w zakładce Sale, której przycisk ma (!), póki trwa seria w Wieży.' },
   "The Trainer Card's tab lists every achievement, ribbon, and Type Medal with how far along it is, each kind folded under its title and marked ✨ when something new is in it. A click on your partner has it hop with a flourish of its type, and the next shows off its signature move, as one on your trainer plays a gesture; while no partner is picked, the card offers the pick of one.":
     "Zakładka Karty Trenera pokazuje wszystkie osiągnięcia, wstęgi i Medale typów z postępem, każdy rodzaj zwinięty pod swoim tytułem i oznaczony ✨, gdy jest w nim coś nowego. Kliknięcie partnera sprawia, że podskakuje z efektem swojego typu, a kolejne pokazuje jego popisowy atak, tak jak kliknięcie trenera odpala jego gest; dopóki nie wybierzesz partnera, karta proponuje jego wybór.",
   "New ribbons: Builder, Explorer, and Tester for 1000 edits, 1000 reads and searches, and 500 test runs with Claude, counted from this update on; Rematch Master for a rematch won with each of them; and Tower Ace, Master, and Legend for Tower streaks of 10, 25, and 50.":

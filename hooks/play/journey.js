@@ -17,10 +17,9 @@ import { isChampion } from './league.js'
 import { t } from '../i18n.js'
 
 const BAR_CELLS = 10
-const LABEL_WIDTH = 9
 const GOALS = 3
 
-// A bar's label and the bar itself, put together as the labels' width is known
+// A bar's label and the bar itself
 const bar = (label, done, total, unit = '') => {
   const filled = Math.floor((done / total) * BAR_CELLS)
   return [label, '■'.repeat(filled) + '□'.repeat(BAR_CELLS - filled) + '  ' + done + '/' + total + unit]
@@ -51,9 +50,7 @@ export function journeyBars() {
     ...(departed() ? johtoBars() : []),
     bar('Pokédex', S.caughtCount, DEX.length),
   ]
-  // Each label as wide as the longest, so the bars line up
-  const width = Math.max(LABEL_WIDTH, ...bars.map(([label]) => label.length + 1))
-  return bars.map(([label, shown]) => label.padEnd(width) + shown)
+  return bars
 }
 
 // The next goals, the nearest first of each kind: the Trainer level's next unlocks, the story,

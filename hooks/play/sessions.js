@@ -4,7 +4,7 @@
 import { gateWaitOf } from '../gatewait.js'
 import { seedOf } from '../ranch.js'
 import { readRanchProgress } from './ranch.js'
-import { readCardOpen } from './cardpane.js'
+import { readOpen } from './folds.js'
 import { canShowBuddy } from '../buddy.js'
 import { OFF_AFTER_MS, TICK_MS } from '../constants.js'
 import { joinCrew } from '../crew.js'
@@ -157,7 +157,8 @@ async function followPick($) {
 // The turns of bonuses left, and what else another session changes now and then, change seldom,
 // so they're read every BONUS_SYNC_TICKS, not every sync
 const BONUS_SYNC_TICKS = 10000 / TICK_MS
-// The settings that change seldom are read every so many of those
+// The settings that change seldom are read every so many of those, on one the trainer's count
+// and the minute's checks don't share, so their reads never land on one tick together
 const SETTINGS_SYNCS = 3
 // Whether the store holds a partner in the box, named as the mon on show
 async function partnerChosen($) {
@@ -168,7 +169,7 @@ async function partnerChosen($) {
 export async function syncSessions($) {
   // Due by the tick it starts at, as the reads below can take past the next one
   const bonusDue = S.tick % BONUS_SYNC_TICKS === 0
-  const settingsDue = S.tick % (BONUS_SYNC_TICKS * SETTINGS_SYNCS) === 0
+  const settingsDue = S.tick % (BONUS_SYNC_TICKS * SETTINGS_SYNCS) === BONUS_SYNC_TICKS
   // A backup another session restored is loaded here too, before anything here is saved over
   // it; an evolution, a hatch, or a present opening finishes first. One still being written back
   // is waited for, nothing read from it.
@@ -289,7 +290,7 @@ async function syncSettings($) {
   }
 }
 
-// The Today strip's, the Pokédex's, the map's legend's, and the Card tab's folds and picks, and
+// The Today strip's, the Pokédex's, the map's legend's, the Card tab's and the long tabs' folds and picks, and
 // the bicycle, as any session last left them, read with the settings, as seldom changed
 async function syncFolds($) {
   S.todayOpen = todayOpenOf(await $.store.get('todayOpen'))
@@ -307,7 +308,8 @@ async function syncFolds($) {
   S.dexLegendsOpen = legendsOpen
   S.dexTypesOpen = typesOpen
   S.mapLegendOpen = legendOpen
-  if (await readCardOpen($)) panesChanged()
+  const cardChanged = await readOpen($, 'cardOpen')
+  if ((await readOpen($, 'tabsOpen')) || cardChanged) panesChanged()
   S.bikeOn = (await $.store.get('bicycle')) !== false
 }
 

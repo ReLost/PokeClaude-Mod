@@ -232,6 +232,15 @@ test("Kurt's call rung out unanswered leaves his words in a toast", { timeoutMs:
   expect(toasts.some((line) => line.startsWith('📞 Kurt: Kurt here, of Azalea Town.'))).toBe(true)
 })
 
+test('Kurt never rings in Cozy mode, which keeps Mom and Professor Oak alone on the phone', { timeoutMs: 60000 }, async ($, on) => {
+  const noon = new Date(1970, 0, 1, 12).getTime()
+  const { saved, toasts } = await desktopStart($, on, { trainerLevel: 10, showAll: false, mode: 'cozy', johtoLeague: { next: 0, run: [], fame: [{ at: noon - 2 * DAY, team: ['haunter'] }] } }, {}, { now: noon })
+  await mount($, 'pokemon', 'Pokémon')
+  await $.turn.complete(ANSWERED)
+  expect(toasts).not.toContain('📞 Kurt is calling!')
+  expect(saved.celebi?.kurtAt).toBeUndefined()
+})
+
 test("Kurt's call put off with Not now leaves his words in a toast too", { timeoutMs: 60000 }, async ($, on) => {
   const noon = new Date(1970, 0, 1, 12).getTime()
   const { clock, toasts } = await desktopStart($, on, { trainerLevel: 10, showAll: false, johtoLeague: { next: 0, run: [], fame: [{ at: noon - 2 * DAY, team: ['haunter'] }] } }, {}, { now: noon })

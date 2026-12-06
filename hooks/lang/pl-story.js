@@ -109,7 +109,7 @@ export const PL_STORY = {
 
   // Team Rocket's return, after the Hall of Fame
   "Team Rocket is back, and so is the Boss! The Game Corner is ours again!": 'Zespół R wrócił, a z nim Szef! Game Corner znów jest nasz!',
-  'The Executive is busy in here. Turn back, Champion!': 'Dyrektor jest tu zajęty. Zawracaj, Mistrzu!',
+  'The Executive is busy in here. Turn back, Champion!': by('Dyrektor jest tu zajęty. Zawracaj, Mistrzu!', 'Dyrektor jest tu zajęty. Zawracaj, Mistrzyni!'),
   'So the Champion comes. The research hidden in this mansion belongs to Team Rocket now. The Boss has plans for it.': 'A więc przychodzi Mistrz. Badania ukryte w tej rezydencji należą teraz do Zespołu R. Szef ma wobec nich plany.',
   'Impossible... Go on, then. The Boss waits for you on the road to the Plateau.': 'Niemożliwe… Idź więc. Szef czeka na Ciebie na drodze na Plateau.',
   'A Champion, beaten by Team Rocket. The Boss will be pleased.': 'Mistrz pokonany przez Zespół R. Szef będzie zadowolony.',
@@ -221,7 +221,7 @@ export const PL_STORY = {
   'Ha! Fifty years, and still learning.': 'Ha! Pięćdziesiąt lat, a wciąż się uczę.',
   'Experience wins out, youngster.': 'Doświadczenie zwycięża, młodzieży.',
   "No rematch yet: a gym's leader is open to one once you have their badge, and the Plateau's once you are Champion.":
-    'Jeszcze żadnego rewanżu: Lider przyjmie go, gdy masz jego odznakę, a Plateau, gdy zostaniesz Mistrzem.',
+    by('Jeszcze żadnego rewanżu: Lider przyjmie go, gdy masz jego odznakę, a Plateau, gdy zostaniesz Mistrzem.', 'Jeszcze żadnego rewanżu: Lider przyjmie go, gdy masz jego odznakę, a Plateau, gdy zostaniesz Mistrzynią.'),
   'You had every rematch today. Come back tomorrow.': 'Dziś masz już wszystkie rewanże za sobą. Wróć jutro.',
   'Rematches open today, their mons fully evolved at Lv. {level}: {trainers}. /pokemon rematch <name> takes one on.':
     'Rewanże na dziś, mony w pełni wyewoluowane na Lv. {level}: {trainers}. /pokemon rematch <imię> zaczyna jeden z nich.',
@@ -244,13 +244,13 @@ export const PL_STORY = {
   'Battle Tower: a streak of {n}': 'Battle Tower: seria {n}',
   '. Try the rematch again any time today.': '. Spróbuj rewanżu jeszcze dziś, kiedy zechcesz.',
   '. Your Battle Tower streak ends at {n}.': '. Twoja seria w Battle Tower kończy się na {n}.',
-  "Rematches: a leader you beat takes one, once a day; the Plateau's once you are Champion.": 'Rewanże: pokonany Lider przyjmie jeden dziennie; Plateau, gdy zostaniesz Mistrzem.',
+  "Rematches: a leader you beat takes one, once a day; the Plateau's once you are Champion.": by('Rewanże: pokonany Lider przyjmie jeden dziennie; Plateau, gdy zostaniesz Mistrzem.', 'Rewanże: pokonany Lider przyjmie jeden dziennie; Plateau, gdy zostaniesz Mistrzynią.'),
   'Rematches: every one won today. Back tomorrow.': 'Rewanże: dziś wszystkie wygrane. Wróć jutro.',
   'Rematches today, at Lv. {level}: {trainers}. /pokemon rematch <name>.': 'Rewanże na dziś, na Lv. {level}: {trainers}. /pokemon rematch <imię>.',
   'Battle Tower: a streak of {n} on, {trainer} next at Lv. {level}. /pokemon tower, or tower leave. Best {best}.':
     'Battle Tower: trwa seria {n}, dalej {trainer} na Lv. {level}. /pokemon tower albo tower leave. Rekord: {best}.',
   'Battle Tower: best streak {best} in {runs} runs. /pokemon tower starts a run.': 'Battle Tower: najlepsza seria {best}, podejść: {runs}. /pokemon tower zaczyna serię.',
-  "A leader you beat takes a rematch here, once a day; the Plateau's once you are Champion.": 'Pokonany Lider przyjmie tu rewanż, raz dziennie; Plateau, gdy zostaniesz Mistrzem.',
+  "A leader you beat takes a rematch here, once a day; the Plateau's once you are Champion.": by('Pokonany Lider przyjmie tu rewanż, raz dziennie; Plateau, gdy zostaniesz Mistrzem.', 'Pokonany Lider przyjmie tu rewanż, raz dziennie; Plateau, gdy zostaniesz Mistrzynią.'),
   'Their mons fully evolved at Lv. {level}, once a day each, for an item.': 'Ich mony w pełni wyewoluowane na Lv. {level}, raz dziennie z każdym, za przedmiot.',
   'Every rematch won today. Back tomorrow.': 'Dziś wszystkie rewanże wygrane. Wróć jutro.',
   'Won today: {trainers}.': 'Dziś wygrane: {trainers}.',
@@ -265,6 +265,7 @@ export const PL_STORY = {
   'Streak {n} · best {best}': 'Seria {n} · rekord {best}',
   'Leave': 'Wyjdź',
   '🗼 Enter the Tower': '🗼 Wejdź do Wieży',
+  '{n} open today': 'dziś otwarte: {n}',
   '⚔️ REMATCHES': '⚔️ REWANŻE',
   '🗼 BATTLE TOWER': '🗼 BATTLE TOWER',
   'Battle after battle, each trainer a level stronger, till one is lost: an item every 7 wins. Best streak {best}, in {runs} runs.':

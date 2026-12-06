@@ -7,7 +7,7 @@ import { hearts } from '../card.js'
 import { IMAGE_WAIT_TICKS, TICK_MS } from '../constants.js'
 import { bandZoom } from '../layout.js'
 import { filledIcons, STAT_ICONS } from '../meters.js'
-import { buddyCells, buddySvg, cellsNow, drawsHearts, drawsImage, heartsImage, imageNow, svgNow } from '../paint.js'
+import { buddyCells, buddySvg, cellsNow, drawsHearts, drawsImage, heartsImage, imageNow, lookAt, svgNow } from '../paint.js'
 import { S } from '../state.js'
 import { logOnce } from './errors.js'
 import { probeFrame, probeHeld } from './probe.js'
@@ -123,7 +123,7 @@ export const frameTicks = (surface) => MOTIONS[S.motion][surface]
 
 // The desktop has no Raster to repaint, so a changed frame draws the band again
 export function redrawSvg($) {
-  const buddyMoved = () => S.paneShown && S.buddies.some((b) => b.shown && buddySvg(b) !== b.sentSvg)
+  const buddyMoved = () => S.paneShown && S.buddies.filter((b) => b.shown).map((b) => buddySvg(b) !== b.sentSvg).includes(true)
   // Stepped aside for a leader they aren't drawn, and a present is looked at only while one is left
   const eggMoved = () => S.eggInRow && !S.rowsAside && S.egg !== null && eggRowSvg() !== S.eggSentSvg
   const presentMoved = () => S.presentInRow && !S.rowsAside && S.presents.length > 0 && presentRowSvg() !== S.presentSentSvg
@@ -133,7 +133,8 @@ export function redrawSvg($) {
     probeHeld()
     return
   }
-  if (svgNow() === S.sentSvg && !buddyMoved() && !eggMoved() && !presentMoved()) return
+  // Each looked at, none passed over once another has moved, so the draw that follows takes them all
+  if (!lookAt(() => [svgNow() !== S.sentSvg, buddyMoved(), eggMoved(), presentMoved()]).includes(true)) return
   nextFrame($)
 }
 

@@ -95,7 +95,11 @@ export const PL = {
   'Calendar events': 'Wydarzenia z kalendarza',
   'Weather and night sky': 'Pogoda i nocne niebo',
   'Bugs from failed commands': 'Bugi z nieudanych poleceń',
+  'In the Pokédex': 'W Pokédexie',
+  'A tab of its own': 'Osobna zakładka',
   'Map of Kanto': 'Mapa Kanto',
+  '{date}, {year}': '{date} {year}',
+  'Where the map is': 'Gdzie jest mapa',
   Bicycle: 'Rower',
   'Docked pane': 'Panel boczny',
   'Pane width': 'Szerokość panelu',
@@ -117,7 +121,7 @@ export const PL = {
   'A wild mon plays its own moves at yours in a battle, so HP drops and a mon can faint; off, wild mons only take hits': 'Dziki mon w walce używa swoich ruchów przeciw Twojemu, więc HP spada i mon może zemdleć; wyłączone, dzikie mony tylko przyjmują ciosy',
   'Trainer mode shows only mons from your box, shiny only once one was caught or hatched shiny; free mode any mon, a guest till caught; cozy mode any mon, with fights, fainting, items, Eggs, quests, the Journal, and the difficulty set aside':
     'Tryb Trainer pokazuje tylko mony z Twojego Boxa, shiny dopiero gdy złapiesz albo wyklujesz shiny; tryb Free dowolnego mona, jako gościa, dopóki go nie złapiesz; tryb Cozy dowolnego mona, bez walk, mdlenia, przedmiotów, jajek, zadań, Dziennika i poziomu trudności',
-  'Three small goals a day, like catching a Water type, all three done paying a Rare Candy and an item': 'Trzy małe cele dziennie, np. złapanie typu Woda; wszystkie trzy wykonane dają Rare Candy i jeszcze jeden przedmiot',
+  'Three small goals a day, like catching a Water type, all three done paying a Rare Candy and an item': 'Trzy małe cele dziennie, np. złapanie mona typu wodnego; wszystkie trzy wykonane dają Rare Candy i jeszcze jeden przedmiot',
   'Plant and pick the garden for you': 'Sadzi i zbiera w ogrodzie za Ciebie',
   'Throw a ball at a worn out wild mon for you; on by default in Cozy mode': 'Rzuca Pokéballem w osłabionego dzikiego mona za Ciebie; w Cozy domyślnie włączone',
   'Hatch the Egg for you once it is ready; on by default in Cozy mode': 'Wykluwa gotowe jajko za Ciebie; w Cozy domyślnie włączone',
@@ -137,8 +141,8 @@ export const PL = {
   'A failed command may call a wild Bug, worn down by each command that works and caught once weak': 'Nieudane polecenie może przywołać dzikiego Buga; każde udane polecenie go osłabia, a słabego możesz złapać',
   'Holidays and your birthday dress the scene, bring their own mons, and give a present once a year': 'Święta i Twoje urodziny stroją scenę, przyprowadzają własne mony i raz w roku dają prezent',
   'Stars and the moon at night, clouds at dawn and dusk, rain after a run of errors': 'Gwiazdy i księżyc nocą, chmury o świcie i zmierzchu, deszcz po serii błędów',
-  'Where the map of Kanto and Fast Travel show: on under the Pokédex tab, off in a Map tab of their own that a button there opens':
-    'Gdzie są mapa Kanto i Szybka Podróż: włączone, pod zakładką Pokédex; wyłączone, w osobnej zakładce Mapa, którą otwiera przycisk w Pokédexie',
+  'Where the map and Fast Travel show: on, in the Pokédex tab; off, in a Map tab of their own, opened from the Pokédex':
+    'Gdzie są mapa i Szybka Podróż: włączone, w zakładce Pokédex; wyłączone, w osobnej zakładce Mapa, otwieranej z Pokédexu',
   'Which toasts show: all, or only the important ones, a catch, a level, an evolution, a badge, the story': 'Które powiadomienia widać: wszystkie albo tylko ważne: złapanie, poziom, ewolucja, odznaka, fabuła',
   'Focus for a while: no wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, for 30, 60, or 120 minutes':
     'Skupienie na chwilę: bez dzikich monów, wędkowania, Bugów, rywala i Zespołu R, tylko ważne powiadomienia, na 30, 60 albo 120 minut',
@@ -228,7 +232,6 @@ export const PL = {
   'Hello there! Welcome to the world of Pokémon! My name is Oak, and I have three Pokémon for you. Your partner will work beside you, grow with your work, and meet wild mons along the way. First, how would you like to play? You can change it any time in Settings.':
     'Cześć! Witaj w świecie Pokémonów! Nazywam się Oak i mam dla Ciebie trzy Pokémony. Twój partner będzie pracować obok Ciebie, rosnąć razem z Twoją pracą i spotykać po drodze dzikie mony. Najpierw: jak chcesz grać? Możesz to zmienić w każdej chwili w Ustawieniach.',
   'What is your name? It goes on your Trainer Card.': 'Jak masz na imię? Trafi na Twoją Kartę Trenera.',
-  'What is your name? It goes on your Trainer Card.': 'Jak masz na imię? Trafi na Twoją Kartę Trenera.',
   'Hello there! Welcome to the world of Pokémon! My name is Oak, and any Pokémon can be your partner. It will work beside you, grow with your work, and meet wild mons along the way. First, how would you like to play? You can change it any time in Settings.':
     'Cześć! Witaj w świecie Pokémonów! Nazywam się Oak, a Twoim partnerem może zostać dowolny Pokémon. Będzie pracować obok Ciebie, rosnąć razem z Twoją pracą i spotykać po drodze dzikie mony. Najpierw: jak chcesz grać? Możesz to zmienić w każdej chwili w Ustawieniach.',
   'In Free mode any mon is yours to show from the start. And the rest? Shall it open one step at a time as your Trainer level grows, as in Trainer mode, or all at once? You can change it any time in Settings.':
@@ -261,7 +264,7 @@ export const PL = {
   'BUTTONS': 'PRZYCISKI',
   Corner: 'Dół',
   Photo: 'Zdjęcie',
-  'Where each button stands, and in what order: on the top row with its name, or in the corner at the foot of the pane as its icon, ▲ and ▼ moving it along its row. The Ranch, the Lab, Friends, and the photo can be off.': 'Gdzie i w jakiej kolejności stoi każdy przycisk: na górnym pasku z nazwą albo w rogu u dołu panelu jako ikonka, a ▲ i ▼ przesuwają go w jego rzędzie. Ranczo, Laboratorium, Znajomych i zdjęcie można wyłączyć.',
+  'Where each button stands, and in what order: on the top row with its name, or in the corner at the foot of the pane as its icon, ▲ and ▼ moving it along its row. The Ranch, the Lab, your room, Friends, and the photo can be off.': 'Gdzie i w jakiej kolejności stoi każdy przycisk: na górnym pasku z nazwą albo w rogu u dołu panelu jako ikonka, a ▲ i ▼ przesuwają go w jego rzędzie. Ranczo, Laboratorium, Twój pokój, Znajomych i zdjęcie można wyłączyć.',
   'The top row is full: it holds {n} buttons at most.': 'Górny pasek jest pełny: mieści najwyżej {n} przycisków.',
   'Tell me of new versions': 'Mów o nowych wersjach',
   'Version {version}': 'Wersja {version}',
@@ -372,7 +375,7 @@ export const PL = {
   '🎲 Random': '🎲 Losuj',
   '💾 Keep as preset': '💾 Zapisz jako preset',
   '✔ Done': '✔ Gotowe',
-  '✔ Wear': '✔ Załóż',
+  '○ Wear': '○ Załóż',
   '● Worn': '● Założony',
   'PRESETS  {kept} / {most} kept': 'PRESETY  {kept} / {most} zapisanych',
   '💾 Keep as preset keeps the look you wear, to put on again with a press.': '💾 Zapisz jako preset zachowuje obecny wygląd, by założyć go jednym kliknięciem.',

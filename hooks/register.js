@@ -30,7 +30,7 @@ import { weeklyLetter } from './play/letters.js'
 import { monthlyMixup } from './play/mixups.js'
 import { weeklyQuiz } from './play/quiz.js'
 import { weeklyTypeQuiz } from './play/typequiz.js'
-import { weeklyAlph } from './play/alph.js'
+import { calledGone, weeklyAlph } from './play/alph.js'
 import { legendFan } from './play/legendfan.js'
 import { lostLetter } from './play/lostletter.js'
 import { grandparentsVisit } from './play/grandparents.js'
@@ -493,6 +493,8 @@ export function register(on) {
       // later that never comes
       await journalSettled()
       await tallyAll($, [])
+      // An Unown Professor Elm's line called, still on the scene, comes again in another session
+      await calledGone($).catch((err) => logOnce($, err))
       // A stone's or a trade's evolution cut short by the end gives its items back to the Bag, as
       // no session plays it again
       if (S.evolving?.items) await dropEvolution($)
@@ -506,7 +508,7 @@ export function register(on) {
 
   // A desktop Client of the mod failed, so every one is drawn anew under fresh keys
   on('ui.fault', async ($, e, next) => {
-    clientFaulted($, e.phase)
+    clientFaulted($, e.phase, e)
     return next(e)
   })
 

@@ -65,9 +65,9 @@ export const partyWork = () => S.crew.filter((m) => m.endAt === null).map((m) =>
 // A party mon's buddy button, and its agent type's for one that works: a buddy goes back in
 // its ball, one of Lv. BUDDY_LEVEL or more comes out beside the mon on show
 function buddyButton(name) {
-  if (buddyNamed(name)) return [{ key: 'party-unbuddy-' + name, label: t('★ Unbuddy'), short: '★' }]
+  if (buddyNamed(name)) return [{ key: 'party-unbuddy-' + name, label: t('☆ Unbuddy'), short: '☆✕' }]
   const can = isOpen('buddies') && levelOf(name) >= BUDDY_LEVEL && workWords(name) === null
-  return [...(can ? [{ key: 'party-buddy-' + name, label: '☆ Buddy', short: '☆' }] : []), { key: 'party-assign-' + name, label: '🤝 Agent', short: '🤝' }]
+  return [...(can ? [{ key: 'party-buddy-' + name, label: t('☆ Buddy'), short: '☆' }] : []), { key: 'party-assign-' + name, label: '🤝 Agent', short: '🤝' }]
 }
 
 // The bag's best way to heal a mon: a Revive for one fainted, else a Potion for one short of
@@ -81,10 +81,13 @@ function healItem(name, bag) {
   return order.find((item) => bag[item]) ?? null
 }
 
-// A mon's row: its picture, its name and level over its HP, its state, and how far it is from
-// evolving, and its buttons
+// A mon's row: its place in the party's order, its picture, its name and level over its HP, its
+// state, and how far it is from evolving, and its buttons
 function monRow(elements, name, buttons, bag) {
   const { Box, Svg, Text } = elements
+  // The small plain ▲ ▼ ✕ move it or take it out, so they stand first, apart from the framed actions
+  const order = buttons.filter((b) => b.plain)
+  const actions = buttons.filter((b) => !b.plain)
   const sprite = SPRITES[name]
   const picture = sprite ? [Svg({ source: stillSvg(name, S.stats[name]?.variant ?? 'default'), alt: nameOf(name), width: Math.round((sprite.width * PICTURE_PX) / sprite.height), height: PICTURE_PX })] : []
   return Box({
@@ -92,6 +95,7 @@ function monRow(elements, name, buttons, bag) {
     gap: 1,
     alignItems: 'center',
     children: [
+      ...(order.length > 0 ? [buttonsClient(elements, 'party-order-' + name, order)] : []),
       ...picture,
       Box({
         flexDirection: 'column',
@@ -104,8 +108,8 @@ function monRow(elements, name, buttons, bag) {
           ...halvedLine('✨ ' + evolutionLine(name, bag)).map((line) => Text({ dimColor: true, children: [line] })),
         ],
       }),
-      // Framed, as the desktop draws a bare button as text, but the small ▲ ▼ ✕ left as they are
-      ...(buttons.length > 0 ? [buttonsClient(elements, 'party-row-' + name, buttons.map((b) => (b.plain ? b : { frame: FRAME_GREY, ...b })), 'grow')] : []),
+      // Framed, as the desktop draws a bare button as text
+      ...(actions.length > 0 ? [buttonsClient(elements, 'party-row-' + name, actions.map((b) => ({ frame: FRAME_GREY, ...b })), 'grow')] : []),
     ],
   })
 }
@@ -180,7 +184,8 @@ export function partyScreen(elements, bag, columns) {
           { key: 'party-remove-' + name, label: '✕', plain: true },
         ]
       : []
-    const buttons = [...order, { key: 'party-show-' + name, label: t('Show') }, ...healButton(name, bag), movesButton(name), ...buddyButton(name)]
+    const center = isFainted(name) && !isHealing(name) ? [{ key: 'party-revive-' + name, label: t('🏥 Center') }] : []
+    const buttons = [...order, { key: 'party-show-' + name, label: t('Show') }, ...center, ...healButton(name, bag), movesButton(name), ...buddyButton(name)]
     return [monRow(elements, name, buttons, bag), ...withMoves(elements, name, bag), ...(S.partyAssigning === name ? [assignRow(elements, name)] : [])]
   })
   // The box's best mons not in the party yet, to add while there's room

@@ -700,6 +700,31 @@ export async function unfoldToday(view) {
   await view.pointer({ type: 'down', x: 2, y: 0, button: 'left', in: key })
   await view.pointer({ type: 'up', x: 2, y: 0, button: 'left', in: key })
 }
+// The rectangles of a path as stampsSvg drew it, each [left, top, width, height], its start
+// told as where it stands or as a move from the last one's end
+export function rectsOf(d: string) {
+  const rects: number[][] = []
+  let [x, y] = [0, 0]
+  for (const [, move, a, b, width, height] of d.matchAll(/([Mm])(-?\d+) ?(-?\d+)h(\d+)v(\d+)h-\d+/g)) {
+    ;[x, y] = move === 'M' ? [+a, +b] : [x + +a, y + +b]
+    rects.push([x, y, +width, +height])
+    y += +height
+  }
+  return rects
+}
+
+// A picture's pixels as stampsSvg drew it, each 'x,y' with the fill it shows: its colors are
+// painted one over another, so a pixel shows the last to cover it
+export function paintedOf(svg: string) {
+  const painted = new Map<string, string>()
+  for (const [, fill, d] of svg.matchAll(/<path fill="([^"]+)" d="([^"]*)"\/>/g))
+    for (const [left, top, width, height] of rectsOf(d))
+      for (let y = top; y < top + height; y++) for (let x = left; x < left + width; x++) painted.set(x + ',' + y, fill)
+  return painted
+}
+// How many of a picture's pixels show a color
+export const paintedIn = (svg: string, color: string) => [...paintedOf(svg).values()].filter((fill) => fill === color).length
+
 export async function clickSpot(view, press: string) {
   const { key, x } = await spotFor(view, press)
   await view.pointer({ type: 'down', x, y: 3, button: 'left', in: key })

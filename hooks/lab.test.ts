@@ -170,7 +170,7 @@ test("the Lab opens at Trainer Lv. 4, its 🧪 in the pane's corner then and not
 })
 
 test('at Lv. 4 the corner has the Lab, and /pokemon lab opens it with his tip, rating, research desk, shelf, and notes', async ($, on) => {
-  const { opened, clock } = await startedWith($, on, { trainerLevel: 4, showAll: false, mode: 'trainer', paneButtons: true, dexRated: 25, oakNotes: [NOTE] })
+  const { opened, clock } = await startedWith($, on, { tabsOpen: ['lab-studied', 'lab-shelf', 'lab-quiz', 'lab-notes'], trainerLevel: 4, showAll: false, mode: 'trainer', paneButtons: true, dexRated: 25, oakNotes: [NOTE] })
   const view = await mount($, 'pokemon', 'Pokémon', 110)
   expect(JSON.stringify(await view.drawn())).toContain('open-lab')
   const said = await run($, 'lab')
@@ -183,7 +183,7 @@ test('at Lv. 4 the corner has the Lab, and /pokemon lab opens it with his tip, r
   const shown = textOf(await tab.drawn())
   // The tab's own title names it, so the tab doesn't again
   expect(shown).not.toContain("🧪 Professor Oak's Lab")
-  expect(shown).toContain('Tip of the day')
+  expect(shown).toContain('TIP OF THE DAY')
   expect(shown).toContain('POKÉDEX RATING')
   expect(shown).toContain('RESEARCH DESK')
   expect(shown).toContain('Nothing on the shelf yet.')
@@ -215,11 +215,13 @@ test("his 📜 Notes opens his Lab", async ($, on) => {
 
 test("a quiz mon goes on the shelf once guessed, with its ✓ for a right guess, and the Lab shows it", async ($, on) => {
   const week = weekOf(dayKey(0))
-  const { saved, clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', oakQuiz: { week, mon: 'pikachu', choices: ['pikachu', 'eevee', 'abra', 'zubat', 'oddish'], asked: dayKey(0) } })
+  const { saved, clock } = await startedWith($, on, { tabsOpen: ['lab-studied', 'lab-shelf', 'lab-quiz', 'lab-notes'], trainerLevel: 10, showAll: false, mode: 'trainer', oakQuiz: { week, mon: 'pikachu', choices: ['pikachu', 'eevee', 'abra', 'zubat', 'oddish'], asked: dayKey(0) } })
   await run($, 'lab')
   const tab = await mount($, 'lab', "Professor Oak's Lab", 80)
   await clock.advance(100)
   expect(JSON.stringify(await tab.drawn())).toContain("Who's that Pokémon?")
+  // The shadow in its own color
+  expect(JSON.stringify(await tab.drawn())).toContain('fill=\\"#4a4a5c\\"')
   await run($, 'guess pikachu')
   expect(saved.quizShelf).toEqual([{ week, mon: 'pikachu', right: true }])
   await clock.advance(6000)
@@ -278,7 +280,7 @@ test('the rating never shows null, and follows the kinds caught past a step not 
 test('the shelf shows the newest 12, the rest counted, and a right guess made elsewhere still earns its ✓', async ($, on) => {
   const weeks = [...Array(15).keys()].map((i) => ({ week: '2026-0' + (1 + Math.floor(i / 4)) + '-1' + (i % 4), mon: 'pikachu', right: false }))
   const week = weekOf(dayKey(0))
-  const { saved, clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', quizShelf: [...weeks, { week, mon: 'eevee', right: false }], oakQuiz: { week, mon: 'eevee', choices: ['pikachu', 'eevee', 'abra', 'zubat', 'oddish'], asked: dayKey(0) } })
+  const { saved, clock } = await startedWith($, on, { tabsOpen: ['lab-studied', 'lab-shelf', 'lab-quiz', 'lab-notes'], trainerLevel: 10, showAll: false, mode: 'trainer', quizShelf: [...weeks, { week, mon: 'eevee', right: false }], oakQuiz: { week, mon: 'eevee', choices: ['pikachu', 'eevee', 'abra', 'zubat', 'oddish'], asked: dayKey(0) } })
   await run($, 'guess eevee')
   expect(saved.quizShelf.at(-1)).toEqual({ week, mon: 'eevee', right: true })
   await run($, 'lab')
@@ -351,13 +353,13 @@ test("a frame of the picture asked for and not drawn, as a tab out of sight isn'
 
 test('the mons he studied listed under the room, newest first with their day and his note, the rest counted', async ($, on) => {
   const specimens = Array.from({ length: 10 }, (_, i) => ({ key: i === 9 ? 'abra' : 'rattata', day: '2026-11-' + String(10 + i), note: '{name} was a perfect patient.' }))
-  await startedWith($, on, { trainerLevel: 6, showAll: false, mode: 'trainer', specimens: [...specimens, { key: 'pidgey', day: 'never', note: 'made up' }, { key: 'constructor', day: '2026-11-25', note: '{name} was a perfect patient.' }] })
+  await startedWith($, on, { tabsOpen: ['lab-studied', 'lab-shelf', 'lab-quiz', 'lab-notes'], trainerLevel: 6, showAll: false, mode: 'trainer', specimens: [...specimens, { key: 'pidgey', day: 'never', note: 'made up' }, { key: 'constructor', day: '2026-11-25', note: '{name} was a perfect patient.' }] })
   const tab = await mount($, 'lab', "Professor Oak's Lab", 80)
   const text = textOf(await tab.drawn())
-  expect(text).toContain('STUDIED MONS')
-  expect(text).toContain('19.11 · Abra was a perfect patient.')
-  expect(text.indexOf('19.11')).toBeLessThan(text.indexOf('18.11'))
-  expect(text).not.toContain('11.11 · ')
+  expect(JSON.stringify(await tab.drawn())).toContain('▾ 📌 STUDIED MONS')
+  expect(text).toContain('Nov 19 · Abra was a perfect patient.')
+  expect(text.indexOf('Nov 19 · ')).toBeLessThan(text.indexOf('Nov 18 · '))
+  expect(text).not.toContain('Nov 11 · ')
   expect(text).toContain('And 2 studied before them.')
   expect(text).not.toContain('made up')
   expect(text).not.toContain('25.11')
@@ -441,7 +443,7 @@ test("the shelf keeps prototype names out, and counts this week's shadow within 
   expect(quizShelfOf([{ week: '2026-11-23', mon: 'constructor' }, { week: '2026-11-16', mon: 'toString' }])).toEqual([])
   const weeks = [...Array(15).keys()].map((i) => ({ week: '2026-0' + (1 + Math.floor(i / 4)) + '-1' + (i % 4), mon: 'pikachu', right: false }))
   const week = weekOf(dayKey(0))
-  const { clock } = await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', quizShelf: weeks, oakQuiz: { week, mon: 'eevee', choices: ['pikachu', 'eevee', 'abra', 'zubat', 'oddish'], asked: dayKey(0) } })
+  const { clock } = await startedWith($, on, { tabsOpen: ['lab-studied', 'lab-shelf', 'lab-quiz', 'lab-notes'], trainerLevel: 10, showAll: false, mode: 'trainer', quizShelf: weeks, oakQuiz: { week, mon: 'eevee', choices: ['pikachu', 'eevee', 'abra', 'zubat', 'oddish'], asked: dayKey(0) } })
   await run($, 'lab')
   const tab = await mount($, 'lab', "Professor Oak's Lab", 80)
   await clock.advance(100)

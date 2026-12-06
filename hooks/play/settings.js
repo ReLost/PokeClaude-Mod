@@ -107,7 +107,7 @@ const SECTIONS = [
   ['⚔️', 'Game', { showall: ['🔓', 'Open everything at once'], difficulty: ['🏆', 'Difficulty'], foes: ['🥊', 'Wild mons hit back'], nuzlocke: ['💀', 'Nuzlocke'], mode: ['🎮', 'Mode'], stones: ['💎', 'Stone evolution button'], quests: ['📜', 'Daily quests'], specimen: ['🔍', 'Specimen for Professor Oak'], focus: ['🎧', 'Focus'] }],
   ['🐾', 'Care', { needs: ['🍓', 'Food and happiness'], wander: ['👣', 'Wander while idle'] }],
   ['🤖', 'Auto', { autocatch: ['🎯', 'Auto catch'], autohatch: ['🥚', 'Auto hatch'], autoopen: ['🎁', 'Auto open'], autofeed: ['🫐', 'Auto feed'], autopet: ['💗', 'Auto pet'], autoevolve: ['✨', 'Evolve on its own'], autogarden: ['🌱', 'Auto garden'] }],
-  ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'], capsule: ['🍃', 'Time capsule'], map: ['🗺️', 'Map of Kanto'], bicycle: ['🚲', 'Bicycle'] }],
+  ['🌍', 'World', { events: ['🎉', 'Calendar events'], weather: ['🌦️', 'Weather and night sky'], bugs: ['🐛', 'Bugs from failed commands'], capsule: ['🍃', 'Time capsule'], map: ['🗺️', 'Where the map is'], bicycle: ['🚲', 'Bicycle'] }],
   ['🖥️', 'Display', { pane: ['🪟', 'Docked pane'], width: ['↔️', 'Pane width'], size: ['🔍', 'Band size'], monsize: ['📏', 'Mon size'], emoji: ['😀', 'Emoji meters'], toasts: ['🔔', 'Toasts'], language: ['🌐', 'Language'] }],
   ['⚡', 'Performance', { motion: ['🎞️', 'Smoothness'], images: ['🖼️', 'Pixel images'] }],
   ['🔗', 'Sessions', { sync: ['🔄', 'Same mon in every session'] }],
@@ -119,6 +119,8 @@ export const FOLDED_AT_START = [...SECTIONS.map(([, title]) => title), 'Other', 
 export const settingNow = (name) => SETTINGS.find((row) => nameOf(row) === name)?.[2]?.() ?? null
 // A choice's button label where its option's word isn't one to show, as the languages' names
 const CHOICE_LABELS = { language: LANGUAGES }
+// On and off named for what they do, where the words alone don't say it
+const SIDE_LABELS = { map: { on: 'In the Pokédex', off: 'A tab of its own' } }
 
 // One setting's row: its icon and name over what it does, and its buttons on the right, or
 // its value where it takes a number; a choice of one laid out in columns as wide
@@ -137,7 +139,7 @@ function settingRow(elements, [usage, does, value], [icon, label], columns) {
   // the other turns the setting so, by its name alone or by on and off
   // One turned by its name alone flips, so its button says the side it's for, and a second click
   // on a button drawn before the first one's redraw finds it so already and does nothing
-  const pair = ['on', 'off'].map((side) => ({ key: side === now ? 'setting-now:' + name : choices.length > 0 ? 'setting:' + name + flip : 'setting-to:' + name + ' ' + side, label: t(side) }))
+  const pair = ['on', 'off'].map((side) => ({ key: side === now ? 'setting-now:' + name : choices.length > 0 ? 'setting:' + name + flip : 'setting-to:' + name + ' ' + side, label: t(SIDE_LABELS[name]?.[side] ?? side) }))
   const buttons = toggle
     ? radioButtons(pair, 'setting-now:' + name)
     : radioButtons(choices.map((choice) => ({ key: choice === now ? 'setting-now:' + name : 'setting:' + name + ' ' + choice, label: CHOICE_LABELS[name]?.[choice] ?? t(choice) })), 'setting-now:' + name)
@@ -251,7 +253,7 @@ function saveSection(elements, health) {
       alignItems: 'center',
       children: [
         Text({ dimColor: true, children: [line] }),
-        buttonsClient(elements, 'backup-' + slot, [asked === slot + '-' + at ? { key: 'backup-yes-' + slot + '-' + at, label: t('Yes, restore'), variant: 'primary', frame: FRAME_GREY } : { key: 'backup-restore-' + slot + '-' + at, label: t('Restore'), frame: FRAME_GREY }]),
+        buttonsClient(elements, 'backup-' + slot, asked === slot + '-' + at ? [{ key: 'backup-yes-' + slot + '-' + at, label: t('Yes, restore'), variant: 'primary', frame: FRAME_GREY }, { key: 'backup-cancel', label: t('Cancel'), plain: true }] : [{ key: 'backup-restore-' + slot + '-' + at, label: t('Restore'), frame: FRAME_GREY }]),
       ],
     })
   const backups = [
@@ -307,7 +309,7 @@ function placesSection(elements) {
     return buttonsClient(elements, 'place-' + key, [{ group: [{ text: placeName(key), width: nameColumns }, arrow('▲', group[i - 1]), arrow('▼', group[i + 1]), ...greyed] }])
   }
   const lines = [
-    Text({ dimColor: true, children: [t('Where each button stands, and in what order: on the top row with its name, or in the corner at the foot of the pane as its icon, ▲ and ▼ moving it along its row. The Ranch, the Lab, Friends, and the photo can be off.')] }),
+    Text({ dimColor: true, children: [t('Where each button stands, and in what order: on the top row with its name, or in the corner at the foot of the pane as its icon, ▲ and ▼ moving it along its row. The Ranch, the Lab, your room, Friends, and the photo can be off.')] }),
     ...groups.flatMap((group, g) => [...(g > 0 ? [Box({ height: 1 })] : []), ...group.map((key, i) => Box({ ...(i % 2 === 1 ? { backgroundColor: STRIPE } : {}), children: [row(group, i)] }))]),
     ...(full ? [Text({ dimColor: true, children: [t('The top row is full: it holds {n} buttons at most.', { n: TOP_MOST })] })] : []),
   ]

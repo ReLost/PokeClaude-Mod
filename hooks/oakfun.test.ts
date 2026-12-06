@@ -55,6 +55,8 @@ test("with debug on, /pokemon quiz has Oak ask now, a shadow and five names in h
   const drawn = JSON.stringify(await view.drawn())
   expect(drawn).toContain("Who's that Pokémon? Look at this shadow!")
   expect(drawn).toContain('oak-quiz:' + saved.oakQuiz.mon)
+  // The shadow in its own color
+  expect(drawn).toContain('fill=\\"#4a4a5c\\"')
 })
 
 test("a guess at Oak's quiz is answered, a right one with a berry, and none after it", { timeoutMs: 60000 }, async ($, on) => {

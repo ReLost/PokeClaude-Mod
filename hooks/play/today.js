@@ -48,11 +48,14 @@ function chainLines() {
   return chain ? [t('🔗 A chain of {n} {name}: its shinies come {times}× as often, and it comes more often. A plain wild mon of another kind caught, or one of it getting away, ends it.', { n: chain.n, name: displayName(chain.key), times: chainTimes(chain) })] : []
 }
 
-// The strip's bits, each short, for what is on now; in Cozy mode only a new trainer's next step
-// and a shiny chain's count
+// The strip's bits, each short, for what is on now; in Cozy mode only a new trainer's first steps
+// and next step, and a shiny chain's count
 function todayBits(steps = firstSteps()) {
   const goal = earlyGoal()
-  if (S.cozy) return [...(goal ? [goal] : []), ...chainBit()]
+  // The goal of a first catch is one of the first steps already
+  const goalBit = goal && !(steps && S.trainerLevel === 1) ? [goal] : []
+  const stepsBit = steps ? [firstStepsBit(steps)] : []
+  if (S.cozy) return [...stepsBit, ...goalBit, ...chainBit()]
   const place = visitNow()
   const quests = todaysQuests()
   const run = runOn(S.streak, dayKey(S.nowMs))
@@ -65,9 +68,8 @@ function todayBits(steps = firstSteps()) {
     ...chainBit(),
     ...(run > 1 ? ['🔥 ' + (S.narrow ? run : t('{n} days', { n: run }))] : []),
     ...(errand ? ['💬 ' + (S.narrow ? '' : t(ERRANDS[errand].short) + (isPicking(errand, S.errands[errand]) ? '' : ' ')) + (isPicking(errand, S.errands[errand]) ? (S.narrow ? '' : ': ') + pickWord(errand) : countOf(errand, S.errands[errand].done))] : []),
-    ...(steps ? [firstStepsBit(steps)] : []),
-    // The goal of a first catch is one of the first steps already
-    ...(goal && !(steps && S.trainerLevel === 1) ? [goal] : []),
+    ...stepsBit,
+    ...goalBit,
   ]
 }
 
@@ -88,9 +90,9 @@ function battleLine() {
 function todayLines(steps) {
   const day = focusOn() ? todayBits(steps) : []
   const dim = (text) => ({ text, look: { dimColor: true } })
-  const bright = steps ? firstStepsLines(steps).map((text, i) => ({ text, look: i === 0 ? { bold: true } : {} })) : []
-  return [...(day.length > 0 ? [dim(day.join('  ·  '))] : []), ...bright, ...restLines(steps).map(dim)]
+  return [...(day.length > 0 ? [dim(day.join('  ·  '))] : []), ...brightSteps(steps), ...restLines(steps).map(dim)]
 }
+const brightSteps = (steps) => (steps ? firstStepsLines(steps).map((text, i) => ({ text, look: i === 0 ? { bold: true } : {} })) : [])
 const detailLines = (steps) => [...(steps ? firstStepsLines(steps) : []), ...restLines(steps)]
 // Behind the first steps, if any: the next level's hint, left out while they say it, and the day's
 const restLines = (steps) => {
@@ -102,19 +104,19 @@ const restLines = (steps) => {
 
 // /pokemon today: the day at a glance, as the Today strip has it, its line and the lines behind
 // it, for the terminal, which has no strip, and the desktop alike; in Cozy mode a new trainer's
-// next step alone
+// first steps and next step alone
 export async function todayCommand($) {
   if (S.questsOn && !S.cozy) await rollQuests($)
   const steps = firstSteps()
   const bits = todayBits(steps)
-  const behind = S.cozy ? [...(earlyGoal() ? [earlyHint()] : []), ...chainLines()] : detailLines(steps)
+  const behind = S.cozy ? [...(steps ? firstStepsLines(steps) : []), ...(earlyGoal() && !steps ? [earlyHint()] : []), ...chainLines()] : detailLines(steps)
   const lines = [...(bits.length > 0 ? [bits.join('  ·  ')] : []), ...behind]
   if (lines.length === 0) return { text: t(S.cozy ? 'Nothing on today yet. Wild mons come as you work.' : 'Nothing on today yet. Wild mons, errands, and quests come as you work.') }
   return { text: [t('Today:'), ...lines].join('\n') }
 }
 
 // The strip, as rows of the pane, or none with nothing to tell; in Cozy mode no more than a
-// new trainer's next step and a shiny chain's count, with nothing to unfold. Under it, in any mode, a line on what another
+// new trainer's first steps, shown whole, their next step, and a shiny chain's count, with nothing to unfold. Under it, in any mode, a line on what another
 // session of yours has on its strip worth a look.
 // The folded ⋯ in the corner, and its (!) while an update waits
 export const foldClearance = () => 6 + (updateFlagged() ? cellsOf(' (!)') : 0)
@@ -138,7 +140,7 @@ export function drawTodayStrip(elements) {
   const bits = battle ? [battle] : focusOn() && !S.cozy ? [t('Today')] : todayBits(steps)
   if (bits.length === 0) return awayOnly()
   const unfolded = todayUnfolded(S.todayOpen, steps)
-  const lines = unfolded && !S.cozy ? todayLines(steps) : []
+  const lines = S.cozy ? brightSteps(steps) : unfolded ? todayLines(steps) : []
   // A trip still to take today, the map a click away, but not while focus keeps the strip quiet
   const tripReady = !S.cozy && !focusOn() && !battle && tripLeft()
   const tripLabel = S.narrow ? '✈' : t('✈ Trip')

@@ -49,7 +49,7 @@ import { shinyRoll } from '../research.js'
 import { inPast } from '../past-art.js'
 import { LETTERS, letterName } from '../unown.js'
 import { reportLetter } from './unown.js'
-import { unownBack } from './alph.js'
+import { calledGone } from './alph.js'
 
 // How long Snorlax naps across a road before it wanders off on its own
 const ROAD_NAP_MS = 30 * 60 * 1000
@@ -58,7 +58,7 @@ const ROAD_NAP_MS = 30 * 60 * 1000
 // in a terminal
 const wildTip = () =>
   S.cozy
-    ? bySurface('Your work wears wild mons down. Once one is worn out, Catch it with a ball, or auto catch throws one for you.', 'Your work wears wild mons down. Once one is worn out, /pokemon catch throws a ball, and with /pokemon autocatch on, one is thrown for you.')
+    ? bySurface('Your work wears wild mons down. Once one is worn out, Catch it with a ball, or Auto catch throws one for you.', 'Your work wears wild mons down. Once one is worn out, /pokemon catch throws a ball, and with /pokemon autocatch on, one is thrown for you.')
     : bySurface('Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball, or Auto catch in Settings throws one for you.', 'Your work wears wild mons down, and /pokemon attack helps. Once one is worn out, /pokemon catch throws a ball, and /pokemon autocatch throws one for you.')
 // A terminal, with no battle buttons, names the commands as a wild mon comes to a new trainer, a
 // save the welcome started, till its Pokédex holds FIRST_CATCHES kinds caught, the partner among them
@@ -77,14 +77,13 @@ export function wildGotAway($) {
     const missed = S.wild.hp === 0 && !S.wild.ghost && !S.wild.spirit && !chainHoldsWild(S.wild)
     chainFled($, S.wild).catch((err) => logOnce($, err))
     if (missed) wornOutFled($).catch((err) => logOnce($, err))
-    // An Unown Professor Elm's line called comes again
-    if (S.wild.called) unownBack($, S.wild.letter).catch((err) => logOnce($, err))
   }
   fleeWild($)
 }
 
 // Send the foe off, with a toast unless quiet. One still calling just doesn't come.
 export function fleeWild($, quiet = false) {
+  calledGone($).catch((err) => logOnce($, err))
   // A leader's mon leaves a gym battle quietly, the battle's end said by itself
   const shown = isOnStage(S.wild) && S.wild.phase !== 'fleeing' && !S.wild.trainer
   if (shown && !quiet) {
@@ -182,6 +181,8 @@ export function stepWildPhase($) {
     // A roaming beast met for the first time is gone at once, its toast telling so
     if (S.wild.flees) fleeWild($, true)
   } else if (result.event === 'caught') {
+    // Caught, an Unown Elm's line called is owed no more, whatever ends its stay on the scene
+    S.wild.called = false
     caughtFoe($, S.wild).catch((err) => logOnce($, err))
   } else if (result.event === 'brokefree') {
     toast($, t(BROKE_FREE[S.wild.throw.shakes]))
@@ -353,7 +354,7 @@ function hitFoe($, power) {
   S.wild = { ...S.wild, hp, hitAt: S.tick, leaveAt: S.tick + stay }
   // A ghost of the story worn out finds its rest
   if (hp === 0 && S.wild.spirit) return void calmSpirit($).catch((err) => logOnce($, err))
-  if (hp === 0) toast($, (S.wild.bug ? t('Bug fixed!') + ' ' : '') + t('Wild {name} is worn out!', { name: displayName(S.wild.mon) }) + (!isAuto('catch') ? ' ' + t(termWords({ says: 'Throw a ball with the Catch button.', term: 'Throw a ball with /pokemon catch.' })) : chainHoldsWild(S.wild) ? ' ' + t(termWords({ says: 'Auto catch leaves it be for your chain of {n} {name}; the Catch button still throws a ball, which ends the chain.', term: 'Auto catch leaves it be for your chain of {n} {name}; /pokemon catch still throws a ball, which ends the chain.' }), { n: S.catchChain.n, name: displayName(S.catchChain.key) }) : ''))
+  if (hp === 0) toast($, (S.wild.bug ? t('Bug fixed!') + ' ' : '') + t('Wild {name} is worn out!', { name: displayName(S.wild.mon) }) + (!isAuto('catch') ? ' ' + t(termWords({ says: 'Throw a ball with the Catch button.', term: 'Throw a ball with /pokemon catch.' })) : chainHoldsWild(S.wild) ? ' ' + t(termWords({ says: 'Auto catch skips it to keep your {name} chain ({n}). The Catch button still works, but ends the chain.', term: 'Auto catch skips it to keep your {name} chain ({n}). /pokemon catch still works, but ends the chain.' }), { n: S.catchChain.n, name: displayName(S.catchChain.key) }) : ''))
   if (hp === 0) questEvent($, 'wornOut')
   // Worn out with no hit taken, while wild mons hit back, is a clean win
   if (hp === 0 && S.foesFight && !S.wild.hurt) errandEvent($, 'cleanWin')

@@ -49,7 +49,7 @@ to start with.
 - 🏟 **Gym leaders wait**, and 🗺️ **every day of work is a step through Kanto**.
 - 💬 **People ask for a hand**, and ⚔️ **your rival and Team Rocket cross your path**.
 - 🏡 **Your box lives on a Ranch** of its own, and 🔬 **every kind has research tasks**, as in Legends: Arceus.
-- 🎨 **All 151 gen 1 Pokémon**, each in default and shiny.
+- 🎨 **All 251 Pokémon of the first two generations**, each in default and shiny: Kanto's 151 from the start, and Johto's 100 once you get there.
 
 ## Gameplay
 
@@ -62,7 +62,8 @@ you takes a click. Every detail of every feature is in
 - 👋 Professor Oak welcomes you and asks how you'd like to play.
 - 🧢 He asks your name, lets you make your trainer, and has you pick a difficulty.
 - 🌱 Then you pick your partner: Bulbasaur, Charmander, or Squirtle, or in Free and Cozy mode any of the 151.
-- ☕ Cozy mode skips the questions and goes straight to your partner.
+- 🎂 Last he asks your birthday, for a party and a present on the day; Skip leaves it for later, and `/pokemon birthday` saves it any time.
+- ☕ Cozy mode skips the questions, the birthday too, and goes straight to your partner.
 
 ### Your trainer
 
@@ -212,7 +213,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 🗺️ Each day of work there takes you to the next of Johto's 26 places, with Gold and Silver's mons, some only by day and some only by night.
 - 🔤 Unown lives only at the Ruins of Alph, and one Tyrogue in three becomes Hitmontop, so every one of Johto's 100 can be caught.
 - 🗿 Unown come as 26 letters, a long hunt: the four panels at the Ruins open them, each woken by the Pokémon carved on it, a riddle the Report and Professor Elm give clues to as you come closer, the Unown Report under Unown's entry in the Pokédex keeps each one caught, and a click puts it on your Unown. All 26 bring a Master Ball, 50 Trainer XP, and the Report framed on your room's wall; every Master Ball now holds Johto's legends too, not only Mewtwo and Mew.
-- 📞 Professor Elm's line speeds the hunt, once you're in Johto with a letter caught, while the panels awake hold another to catch: your phone rings on the main screen, Elm asking your help and saying how long it takes, and I'll help opens his tab at the Ruins of Alph, a gate over it and, in a wide pane, columns beside it: his weekly riddle, two minutes at most, a Pokémon's name in Unown to read there or with `/pokemon unown read <name>`, Elm thanking you in the tab; a call let ring rings again the next day; a strange radio signal once a week, a quarter of an hour to tune in under the scene or with `/pokemon radio`; and on the desktop, from Thursday, a panel's sliding puzzle, five minutes at most. The riddle and the puzzle are yours to take on or turn down with Not this week, and 🗿 in the pane's corner brings his tab back while something waits in it. Each brings a wild Unown of a letter still to catch. Cozy mode sets it aside.
+- 📞 Professor Elm's line speeds the hunt, once you're in Johto with a letter caught, while the panels awake hold another to catch: your phone rings on the main screen, Elm asking your help from the Ruins of Alph, a little differently each time, and saying how long it takes, and I'll help opens his tab at the Ruins of Alph, a gate over it and, in a wide pane, columns beside it: his weekly riddle, two minutes at most, a Pokémon's name in Unown to read there or with `/pokemon unown read <name>`, Elm thanking you in the tab; a call let ring rings again the next day; a strange radio signal once a week, a quarter of an hour to tune in under the scene or with `/pokemon radio`; and on the desktop, from Thursday, a panel's sliding puzzle, five minutes at most. The riddle and the puzzle are yours to take on, one at a time, or turn down with Not this week; a wrong reading has Elm say so in his tab, and three shut the Ruins' gate till its hourglass runs out, and 🗿 in the pane's corner brings his tab back while something waits in it. Each brings a wild Unown of a letter still to catch. Cozy mode sets it aside.
 - 🧪 Professor Elm has Chikorita, Cyndaquil, and Totodile for you to pick from, and a red-haired boy runs off with another.
 - ⚔️ Silver, that red-haired boy, waits at five stops along Johto's way, his team growing from the one he took.
 - 🔀 The map switches between Johto and Kanto: the other region is a day trip away, or a move back for good.
@@ -448,7 +449,7 @@ The fine print is in [every command in detail](docs/HOW-IT-WORKS.md#every-comman
 
 - 🔄 Installed from a marketplace, the mod looks once a day for a newer version, and Professor Oak tells you of it with a button that installs it.
 - ⬇️ `/pokemon update` installs one right away, and `/reload-plugins` brings it in at once.
-- 📰 The What's new tab shows what the updates since your last version added, an update that brought something big with a framed headline under its version, gold for 0.96.0's Johto, a gold line naming that version under them, the whole series you had under the line from its x.y.0, and 📜 Show every update lists the rest.
+- 📰 The What's new tab shows what the updates since your last version added, each update with a framed headline under its version, a few words on what it brought, gray, blue for something big, or gold for 0.96.0's Johto, a gold line naming that version under them, the whole series you had under the line from its x.y.0, and 📜 Show every update lists the rest.
 - ⚙️ Claude Code can also update the mod by itself: `/plugin`, Marketplaces, the mod's marketplace, Enable auto-update.
 
 ## Requirements

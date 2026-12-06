@@ -208,6 +208,28 @@ test('what every turn cost goes into the day: its marks, its tokens and model, h
   expect(saved.day.calls).toEqual({ done: 1, failed: 1 })
 })
 
+test("a running turn's calls wait for its own tally, written a minute on while it still runs, not every ten seconds", async ($, hooks) => {
+  hooks('turn.complete', () => ({ text: '' }))
+  hooks('turn.start', ($, e) => ({ turnId: e.turnId }))
+  bashTools($, hooks)
+  const saved: Record<string, any> = {}
+  const { clock } = await startedWith($, hooks, saved, 0)
+  await clock.advance(60000)
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  // Half a minute on the turn still runs, so nothing is written for the call alone
+  await clock.advance(30000)
+  expect(saved.day?.calls).toBeUndefined()
+  // A minute on it goes in, the turn still running
+  await clock.advance(31000)
+  expect(saved.day.calls).toEqual({ done: 1 })
+  // The next call goes in with the turn's own tally as it ends
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await $.turn.complete({ turnId: 't1', answer: 'ok', durationMs: 20000, isAborted: false, reason: 'answer' })
+  await clock.advance(1000)
+  expect(saved.day.calls).toEqual({ done: 2 })
+})
+
 test('a main turn stopped while its first response streams closes the stream beneath', async ($, hooks) => {
   let closed = false
   hooks('turn.step', async function* (_, e) {

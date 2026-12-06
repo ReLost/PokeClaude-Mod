@@ -24,7 +24,7 @@ import { dexKey } from './dex.js'
 import { SPRITES } from './frames.js'
 import { JOHTO_SPRITES } from './frames-johto.js'
 import { habitatScenery } from './habitat-art.js'
-import { stampsSvg } from './paint.js'
+import { onceATick, stampsSvg } from './paint.js'
 import { COLORS, frameAt, sleepingFrame } from './sprites.js'
 import { S } from './state.js'
 import { firstForm, stagesUnder, stepTrail, trailStamps } from './trail.js'
@@ -3522,29 +3522,23 @@ export function ranchLight(hour, width, height) {
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none" shape-rendering="crispEdges"><rect width="' + width + '" height="' + height + '" fill="' + color + '" fill-opacity="' + alpha + '"/>' + flies.join('') + flames.join('') + '</svg>'
 }
 // The mons as SVG, at the meadow's size, the layer over its ground: the nearest over the ones
-// behind, a nap's z or a heart over them; made once a tick, as the tab and the step both ask
-let made = { key: null, svg: null }
+// behind, a nap's z or a heart over them; made once for the look whether it moved and the draw after
 export function ranchSvg() {
   const { width, height } = S.ranch
-  const key = S.tick + '|' + width + '|' + height + '|' + theme() + '|' + (S.ranchSeed ?? 1) + '|' + meadowLook()
-  if (made.key !== key) made = { key, svg: stampsSvg(ranchStamps(), width, height) }
-  return made.svg
+  return onceATick('ranch', width + '|' + height + '|' + theme() + '|' + (S.ranchSeed ?? 1) + '|' + meadowLook(), () => stampsSvg(ranchStamps(), width, height))
 }
 
 // The band's row, width pixels wide: the same mons in a line, each as far along as it is across
 // the meadow, one at its edge at the row's, the nearer over the ones behind, before the scenery of their zones' spans
-let madeRow = { key: null, svg: null }
 const alongRow = (x, width, wide) => Math.round((x * (width - wide)) / Math.max(1, S.ranch.width - wide))
-export function ranchBandSvg(width) {
-  const key = S.tick + '|' + width + '|' + S.ranch.width + '|' + theme()
-  if (madeRow.key === key) return madeRow.svg
+export const ranchBandSvg = (width) => onceATick('ranch band', width + '|' + S.ranch.width + '|' + theme(), () => ranchRowSvg(width))
+function ranchRowSvg(width) {
   const { residents, berry } = S.ranch
   const stamps = [...residents].sort((a, b) => b.y - a.y).flatMap((r) => residentStamps(r, alongRow(r.x, width, widthOf(r.name)), RANCH_PIXELS, null))
   if (berry) stamps.push(berryStamp({ ...berry, x: alongRow(berry.x, width, BERRIES[berry.kind].rows[0].length) }, RANCH_PIXELS))
   stamps.push(...residents.flatMap((r) => trailStamps(r.trail, (speck) => [alongRow(speck.from, width, speck.wide) + speck.off, RANCH_PIXELS - 1 - speck.lift])))
   const zones = ranchZones(residents, width).map((z) => habitatScenery(z.art, z.x, z.width, RANCH_PIXELS))
-  madeRow = { key, svg: stampsSvg([...stamps, ...zones], width, RANCH_PIXELS) }
-  return madeRow.svg
+  return stampsSvg([...stamps, ...zones], width, RANCH_PIXELS)
 }
 
 // The mon a gag plays to: the neighbor nearest, or, left alone on the meadow as it plays, itself

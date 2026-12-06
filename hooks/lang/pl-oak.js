@@ -81,8 +81,8 @@ export const PL_OAK = {
     "Rower jest Twój, za 15-dniową serię! Na rowerze dzikie mony pojawiają się co 15–30 minut pracy, a nie co 20–40, a raz po południu przejeżdżasz nim przez scenę. Wolisz chodzić? Ustawienia go odkładają i przywracają.",
   "The Bicycle is yours, for your 15-day streak! On it, wild mons come every 15 to 30 minutes of work, not 20 to 40, and once an afternoon you ride it across the scene. Rather walk? /pokemon bicycle off puts it away, and on brings it back.":
     "Rower jest Twój, za 15-dniową serię! Na rowerze dzikie mony pojawiają się co 15–30 minut pracy, a nie co 20–40, a raz po południu przejeżdżasz nim przez scenę. Wolisz chodzić? /pokemon bicycle off go odkłada, a on przywraca.",
-  'Your Trainer Card is ready, with Friends and the Gyms! The Card shows your records, your next goals, and the partner you pick, and a gym opens once a mon of yours is strong enough.':
-    'Twoja Karta Trenera jest gotowa, a z nią Znajomi i Sale! Karta pokazuje Twoje rekordy, kolejne cele i wybranego przez Ciebie partnera, a Sala otwiera się, gdy któryś z Twoich monów jest dość silny.',
+  'Your Trainer Card is ready, with Friends and the Gyms! The Card shows your records, your next goals, and the Card partner you pick, and a gym opens once a mon of yours is strong enough.':
+    'Twoja Karta Trenera jest gotowa, a z nią Znajomi i Sale! Karta pokazuje Twoje rekordy, kolejne cele i wybranego przez Ciebie Partnera Karty, a Sala otwiera się, gdy któryś z Twoich monów jest dość silny.',
   'Your Bag is open! Items come from catches, Bugs, and presents, and key items come as you go.':
     'Twój Plecak jest otwarty! Przedmioty przynoszą złapania, Bugi i prezenty, a przedmioty kluczowe przychodzą z czasem.',
   'A Garden for you! Plant berries, your work waters them, and a ripe berry fills twice as much. And now and then I will borrow a mon of your Box for a day of study, sending it back with a gift.': 'Ogród dla Ciebie! Sadź jagody, Twoja praca je podlewa, a dojrzała jagoda syci dwa razy bardziej. A od czasu do czasu pożyczę mona z Twojego Boxa na dzień badań i odeślę go z prezentem.',
@@ -104,10 +104,10 @@ export const PL_OAK = {
     boy: 'Szybka Podróż otwarta! Raz dziennie /pokemon travel zabierze Cię do każdego miejsca, w którym przepracowałeś dzień, po jego dzikie Pokémony i tych, którzy tam czekają; /pokemon map je wypisuje.',
     girl: 'Szybka Podróż otwarta! Raz dziennie /pokemon travel zabierze Cię do każdego miejsca, w którym przepracowałaś dzień, po jego dzikie Pokémony i tych, którzy tam czekają; /pokemon map je wypisuje.',
   },
+  "📋 Show today's quests": '📋 Pokaż dzisiejsze zadania',
   "Daily quests! Three small goals a day, in the Today strip's ▾.": 'Dzienne zadania! Trzy małe cele dziennie, pod ▾ na pasku Dziś.',
   'Challenge is yours now! The leaders you beat take rematches, once a day each, and the Battle Tower waits for a streak: both in the Gyms tab. And Nuzlocke waits in Settings, where a mon that faints is lost for good.':
     'Wyzwanie należy teraz do Ciebie! Pokonani Liderzy przyjmą rewanż, raz dziennie każdy, a Battle Tower czeka na Twoją serię: jedno i drugie w zakładce Sale. A w Ustawieniach czeka Nuzlocke, w którym mon, który zemdleje, przepada na dobre.',
-  '🏟 Open the Gyms': '🏟 Otwórz Sale',
   "Fast Travel is open! Once a day you can fly to any place you've worked a day at, for its wild Pokémon and whoever waits there.": {
     boy: 'Szybka Podróż otwarta! Raz dziennie możesz polecieć do każdego miejsca, w którym przepracowałeś dzień, po jego dzikie Pokémony i tych, którzy tam czekają.',
     girl: 'Szybka Podróż otwarta! Raz dziennie możesz polecieć do każdego miejsca, w którym przepracowałaś dzień, po jego dzikie Pokémony i tych, którzy tam czekają.',
@@ -166,7 +166,7 @@ export const PL_OAK = {
   "Not quite: it's {mon}.": 'Niezupełnie: to {mon}.',
   "for Professor Oak's quiz": 'za zagadkę Profesora Oaka',
   "Who's that Pokémon?": 'Co to za Pokémon?',
-  "Professor Oak's quiz": 'Zagadka Profesora Oaka',
+  "Professor Oak's quiz": 'Quiz Profesora Oaka',
   // Professor Oak's monthly slip of the name, and his apology
   'Ah, Blue! Good to see you working so hard. Keep it up!': 'Ach, Blue! Miło widzieć, że tak ciężko pracujesz. Tak trzymaj!',
   'Wait, did I call you Blue earlier? That is my grandson! Forgive me, {name}, so many trainers in my head.': 'Chwileczkę, czy ja nazwałem Cię wcześniej Blue? Przecież to mój wnuk! Wybacz, {name}, tylu trenerów mam w głowie.',
@@ -174,7 +174,7 @@ export const PL_OAK = {
   'Hm, {wrong}? I meant {mon}, of course! Forgive an old professor, so many Pokémon in my head.': 'Hm, {wrong}? Chodziło mi oczywiście o: {mon}! Wybacz staremu profesorowi, tyle Pokémonów mam w głowie.',
   // The journey's anniversary
   '{years} since you reached Trainer Lv. {level}. You have come a long way.': (v) =>
-    yearsPl(v.n) + ' od zdobycia poziomu Trenera {level}. Kawał drogi za Tobą.',
+    yearsPl(v.n) + ' od zdobycia poziomu trenera {level}. Kawał drogi za Tobą.',
   // Back after days away, and the one who remembers you
   'Welcome back! {days} since you were last here, and your mon has been waiting.': (v) =>
     'Witaj z powrotem! Od Twojej ostatniej wizyty minęło ' + daysPl(v.n) + ', a Twój mon czekał.',
@@ -254,8 +254,10 @@ export const PL_OAK = {
   'Lv. 2 with your first wild catch: {unlocks}': 'Lv. 2 po pierwszym złapaniu dzikiego mona: {unlocks}',
   'Catch a wild mon for Lv. 2: {opens}': 'Złap dzikiego mona, by dostać Lv. 2: {opens}',
   ', a wild mon to catch for Lv. 2': ', do Lv. 2 brakuje złapania dzikiego mona',
+  'Give {name} its last pet and berry yourself': 'Własnoręcznie pogłaszcz {name} i daj mu ostatnią jagodę',
   'Pet {name} and give it a berry': 'Pogłaszcz {name} i daj mu jagodę',
   'Catch your first wild mon': 'Złap swojego pierwszego dzikiego mona',
+  'Open the Box, where your mons live': 'Otwórz Box, w którym mieszkają Twoje mony',
   'Open the Pokédex and look at your mons': 'Otwórz Pokédex i obejrzyj swoje mony',
   'First steps:': 'Pierwsze kroki:',
   'Wild mons turn up while Claude works: catch one, and Lv. 2 opens at once. Trainer XP takes you on from there.': 'Dzikie mony pojawiają się, gdy Claude pracuje: złap jednego, a Lv. 2 otworzy się od razu. Dalej poprowadzi Cię XP trenera.',
@@ -341,8 +343,8 @@ export const PL_OAK = {
     'Dwa osłabione dzikie mony uciekły, zanim poleciał Pokéball! Automatyczne łapanie rzuca go za Ciebie, gdy tylko dziki mon jest osłabiony. Przycisk niżej je włącza, a w Ustawieniach wyłączysz je z powrotem.',
   'Two worn out wild mons got away before a ball came! Auto catch throws one for you as soon as a wild mon is worn out: /pokemon autocatch turns it on, and off again.':
     'Dwa osłabione dzikie mony uciekły, zanim poleciał Pokéball! Automatyczne łapanie rzuca go za Ciebie, gdy tylko dziki mon jest osłabiony: /pokemon autocatch je włącza i z powrotem wyłącza.',
-  "Your Box opened the Ranch too! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you. It grows in levels as you look after it, each bringing it something. The 🏡 by the pane's 📷 opens it, and its 📌 button shows it on the band.":
-    'Razem z Boxem otworzyło się Ranczo! Na jego łące mieszka na zmianę po kilka monów z Twojego Boxa. Przy otwartej zakładce czas na Ranczu, jagody i głaskanie zbliżają je do Ciebie. Ranczo zdobywa kolejne poziomy, gdy o nie dbasz, a każdy z nich przynosi mu coś nowego. Otwiera je 🏡 obok 📷 w panelu, a jego przycisk 📌 pokazuje je na pasku.',
+  "Your Box opened the Ranch too! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you. It grows in levels as you look after it, each bringing it something. The pane's 🏡 Ranch button opens it, and its 📌 button shows it on the band.":
+    'Razem z Boxem otworzyło się Ranczo! Na jego łące mieszka na zmianę po kilka monów z Twojego Boxa. Przy otwartej zakładce czas na Ranczu, jagody i głaskanie zbliżają je do Ciebie. Ranczo zdobywa kolejne poziomy, gdy o nie dbasz, a każdy z nich przynosi mu coś nowego. Otwiera je przycisk 🏡 Ranczo w panelu, a jego przycisk 📌 pokazuje je na pasku.',
   "{n} species caught: the Ranch is open! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you, and they may find an item or an Egg. It grows in levels as you look after it, each bringing it something. Its 📌 button shows it on the band.":
     'Masz {n} złapanych gatunków: Ranczo jest otwarte! Na jego łące mieszka na zmianę po kilka monów z Twojego Boxa. Przy otwartej zakładce czas na Ranczu, jagody i głaskanie zbliżają je do Ciebie, a mony czasem znajdą przedmiot albo jajko. Ranczo zdobywa kolejne poziomy, gdy o nie dbasz, a każdy z nich przynosi mu coś nowego. Przycisk 📌 pokazuje je na pasku.',
   'Your Ranch grew to Lv. 2! Time with its tab open, its berries, its pets, its finds, its Eggs, and each new kind living there raise its level, and each level brings it something: more mons out, things on its meadow, more finds. Its tab says what comes next.':
@@ -422,6 +424,7 @@ export const PL_OAK = {
   'With no HP left, a mon faints.': 'Bez HP mon mdleje.',
   "Your rival Blue is on the road too, and Team Rocket is up to no good in Kanto! They come in place of a wild mon at places along your journey, and your work battles them as it does a gym's leader. Each one beaten moves the story on.":
     'Twój rywal Blue też jest w drodze, a Zespół R knuje coś w Kanto! Przychodzą zamiast dzikiego mona w miejscach na Twojej trasie, a Twoja praca walczy z nimi tak jak z Liderem Sali. Każde zwycięstwo popycha fabułę naprzód.',
+  'Your mon fainted: its meters ran out, or a fight wore it down. 🏥 Center in the Party tab takes it to a Pokémon Center to heal, and one left fainted a day runs away.': 'Twój mon zemdlał: jego wskaźniki się wyczerpały albo walka go wykończyła. 🏥 Centrum w zakładce Drużyna zabiera go do Centrum Pokémon na leczenie, a mon zostawiony w omdleniu na dzień ucieka.',
   'Your mon fainted: its meters ran out, or a fight wore it down. /pokemon revive takes it to a Pokémon Center to heal, and one left fainted a day runs away.':
     'Twój mon zemdlał: jego wskaźniki się wyczerpały albo walka go wykończyła. /pokemon revive zabiera go do Centrum Pokémon na leczenie, a mon zostawiony w omdleniu na dzień ucieka.',
   'Your buddy came over to play! Buddies drop by for a game now and then, cheer your mon on, and keep it company when things go wrong. Some types have a game of their own, which comes up most: hide-and-seek for a Ghost, floating for a Psychic, splashing for a Water, and sparks for an Electric.':
@@ -627,16 +630,22 @@ export const PL_OAK = {
   "Still stuck at the Ice Path? The sailor from Olivine's café sent you HM Strength: Clair awaits you in Blackthorn City.": 'Wciąż stoisz przed Ice Path? Marynarz z kawiarni w Olivine przysłał Ci HM Strength: Clair czeka na Ciebie w Blackthorn City.',
   'Type /pokemon unown read to help him.':
     'Wpisz /pokemon unown read, żeby mu pomóc.',
-  "There's a name carved in Unown on the wall here, and I can't read it alone! It takes {minutes} minutes at most. Have you got the time?":
-    'Na ścianie jest tu wyryte imię Unownami, a sam go nie odczytam! To zajmie najwyżej {minutes} min. Masz czas?',
-  "I'm standing before a word in Unown, and I'm stuck. Would you help me read it? {minutes} minutes, no more.":
-    'Stoję przed słowem zapisanym Unownami i utknąłem. Pomożesz mi je odczytać? {minutes} min, nie dłużej.',
-  'New Unown writing turned up on the wall! Reading it with me takes {minutes} minutes at most. Can you spare them?':
-    'Na ścianie pojawił się nowy napis Unownami! Odczytanie go ze mną zajmie najwyżej {minutes} min. Znajdziesz chwilę?',
-  'The {panel} panel was just uncovered, its tiles all slid apart. Putting it back takes {minutes} minutes at most. Would you have the time?':
-    'Właśnie odsłonięto panel {panel}, a jego kafelki się rozsypały. Ułożenie go zajmie najwyżej {minutes} min. Masz czas?',
-  "I've got the {panel} panel here in pieces. Will you slide it back together with me? It's {minutes} minutes at most.":
-    'Mam tu panel {panel} w kawałkach. Ułożysz go ze mną z powrotem? To najwyżej {minutes} min.',
-  "The {panel} panel! Its tiles are scattered. Give me {minutes} minutes at most, and we'll have it whole. Can you?":
-    'Panel {panel}! Kafelki są porozrzucane. Daj mi najwyżej {minutes} min, a złożymy go w całość. Dasz radę?',
+  "I'm at the Ruins of Alph, and there's a name carved in Unown on the wall that I can't read alone! It takes {minutes} minutes at most. Have you got the time?":
+    'Jestem w Ruins of Alph, a na ścianie jest imię wyryte Unownami, którego sam nie odczytam! To zajmie najwyżej {minutes} min. Masz czas?',
+  "Here in the Ruins of Alph I'm standing before a word in Unown, and I'm stuck. Would you help me read it? {minutes} minutes, no more.":
+    'Stoję w Ruins of Alph przed słowem zapisanym Unownami i utknąłem. Pomożesz mi je odczytać? {minutes} min, nie dłużej.',
+  "The Ruins of Alph have a new inscription, a Pokémon's name, I think. Help me make it out? {minutes} minutes at most.": 'W Ruins of Alph jest nowy napis, chyba imię jakiegoś Pokémona. Pomożesz mi go rozszyfrować? Najwyżej {minutes} min.',
+  "I've been staring at a line of Unown in the Ruins of Alph for ages! Read it with me? It's {minutes} minutes at most.": 'Od dawna wpatruję się w rząd Unownów w Ruins of Alph! Odczytasz go ze mną? To najwyżej {minutes} min.',
+  'Hello from the Ruins of Alph! The Unown spelled out a name overnight, and two pairs of eyes read faster than one. {minutes} minutes at most. Will you help?': 'Pozdrowienia z Ruins of Alph! Unowny ułożyły w nocy imię, a dwie pary oczu czytają szybciej niż jedna. Najwyżej {minutes} min. Pomożesz?',
+  'New Unown writing turned up on a wall of the Ruins of Alph! Reading it with me takes {minutes} minutes at most. Can you spare them?':
+    'Na ścianie w Ruins of Alph pojawił się nowy napis Unownami! Odczytanie go ze mną zajmie najwyżej {minutes} min. Znajdziesz chwilę?',
+  'At the Ruins of Alph the {panel} panel was just uncovered, its tiles all slid apart. Putting it back takes {minutes} minutes at most. Would you have the time?':
+    'W Ruins of Alph właśnie odsłonięto panel {panel}, a jego kafelki się rozsypały. Ułożenie go zajmie najwyżej {minutes} min. Masz czas?',
+  "I've got the {panel} panel here in the Ruins of Alph, in pieces. Will you slide it back together with me? It's {minutes} minutes at most.":
+    'Mam tu w Ruins of Alph panel {panel} w kawałkach. Ułożysz go ze mną z powrotem? To najwyżej {minutes} min.',
+  'The tiles of the {panel} panel in the Ruins of Alph have shifted again. Will you help me put it back? It takes {minutes} minutes at most.': 'Kafelki panelu {panel} w Ruins of Alph znów się poprzesuwały. Pomożesz mi go ułożyć? To najwyżej {minutes} min.',
+  "I'm in a chamber of the Ruins of Alph with the {panel} panel in pieces. With you sliding too, it's {minutes} minutes at most. Shall we?": 'Jestem w jednej z komnat Ruins of Alph, a panel {panel} leży w kawałkach. Jeśli pomożesz, zajmie to najwyżej {minutes} min. Zaczynamy?',
+  'Someone bumped the {panel} panel in the Ruins of Alph, and now its tiles are all mixed up! Help me set them right? {minutes} minutes at most.': 'Ktoś potrącił panel {panel} w Ruins of Alph i kafelki całkiem się pomieszały! Pomożesz mi je poukładać? Najwyżej {minutes} min.',
+  "The {panel} panel in the Ruins of Alph! Its tiles are scattered. Give me {minutes} minutes at most, and we'll have it whole. Can you?":
+    'Panel {panel} w Ruins of Alph! Kafelki są porozrzucane. Daj mi najwyżej {minutes} min, a złożymy go w całość. Dasz radę?',
 }

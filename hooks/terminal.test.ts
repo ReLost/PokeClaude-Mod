@@ -68,6 +68,14 @@ test('/pokemon help while choosing lists the welcome\'s options, and help all ev
   expect((await run($, 'help all')).split('\n').length).toBeGreaterThan(80)
 })
 
+test('/pokemon help once a partner is chosen names the Pokédex, the Box, and the pane', async ($, on) => {
+  await startedWith($, on, { stats: { pidgey: { xp: 125, caught: true } }, mon: 'pidgey' }, 0)
+  const help = await run($, 'help')
+  expect(help).toContain('  dex [mon] ')
+  expect(help).toContain('  box ')
+  expect(help).toContain('  pane ')
+})
+
 test('choosing in a terminal rolls a look at once, and the tips name the commands', async ($, on) => {
   const toasts = toastsOf(on)
   const saved: Record<string, any> = { ...NEW_SAVE }
@@ -212,7 +220,7 @@ test('a bare /pokemon says how to start, an unknown option points at help, and h
   expect(await run($, '')).toMatch(/^Showing default Pidgey Lv\. 5.*\. New here\? \/pokemon help lists what to start with\.$/)
   expect(await run($, 'fly')).toBe('Unknown option "fly". /pokemon help lists the options to start with, /pokemon help all every one, and /pokemon list every mon.')
   const help = (await run($, 'help')).split('\n')
-  expect(help.filter((line) => line.startsWith('  ')).map((line) => line.trim().split(' ')[0])).toEqual(['pet', 'feed', 'sleep', 'attack', 'catch', 'run', 'evolve', 'today', 'trainer', 'oak', 'name', 'mode', 'language'])
+  expect(help.filter((line) => line.startsWith('  ')).map((line) => line.trim().split(' ')[0])).toEqual(['pet', 'feed', 'sleep', 'attack', 'catch', 'run', 'evolve', 'today', 'dex', 'box', 'pane', 'trainer', 'oak', 'name', 'mode', 'language'])
   expect(await run($, 'help all')).toContain('johto [go|intro|<mon>]')
 })
 
@@ -296,8 +304,31 @@ test('first steps are for a save the guide started', async ($, on) => {
   expect(await run($, 'today')).not.toContain('👣')
 })
 
-test('first steps wait out Cozy mode, whose autos care for the mon', async ($, on) => {
-  await startedWith($, on, { ...NEW_SAVE, mode: 'cozy', stats: { pidgey: { xp: 125, caught: true } }, mon: 'pidgey', guided: true, tutorial: true }, 0)
+test("Cozy mode's first steps are the last pet and berry given by hand, the first catch, and the Pokédex and the Box looked into", async ($, on) => {
+  // Pets and feeds counted already, as Cozy's autos give them, tick nothing
+  const saved: Record<string, any> = { ...NEW_SAVE, mode: 'cozy', stats: { pidgey: { xp: 125, caught: true, nickname: 'Pip' } }, mon: 'pidgey', guided: true, tutorial: true, pets: 3, feeds: 3 }
+  const { clock } = await startedWith($, on, saved, 0)
+  const today = async () => (await run($, 'today')).split('\n')
+  const again = () => $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+  expect((await today())[1]).toContain('👣 0/4')
+  expect(await today()).toEqual(expect.arrayContaining(['👣 First steps:', '  ○ Give Pip its last pet and berry yourself', '  ○ Catch your first wild mon', '  ○ Open the Pokédex and look at your mons', '  ○ Open the Box, where your mons live']))
+  await run($, 'pet')
+  await clock.advance(10000)
+  expect(await today()).toContain('  ○ Give Pip its last pet and berry yourself')
+  await run($, 'feed')
+  await clock.advance(10000)
+  expect(await today()).toContain('  ✓ Give Pip its last pet and berry yourself')
+  expect(saved.tipsSeen).toEqual(expect.arrayContaining(['petted-by-hand', 'fed-by-hand']))
+  Object.assign(saved, { wildCaught: 1, trainerLevel: 2 })
+  await again()
+  expect((await today())[1]).toContain('👣 2/4')
+  await run($, 'dex')
+  await run($, 'box')
+  expect((await today()).join('\n')).not.toContain('👣')
+})
+
+test("Cozy mode's first steps are a new trainer's, gone from Trainer Lv. 5", async ($, on) => {
+  await startedWith($, on, { ...NEW_SAVE, mode: 'cozy', stats: { pidgey: { xp: 125, caught: true } }, mon: 'pidgey', guided: true, tutorial: true, wildCaught: 9, trainerLevel: 5 }, 0)
   expect(await run($, 'today')).not.toContain('👣')
 })
 
@@ -332,7 +363,7 @@ test("/pokemon news tells the latest update, news all every one, and a terminal 
   expect(latest.split('\n').at(-1)).toBe('/pokemon news all lists every update.')
   expect(await run($, 'news all')).toContain(NEWS[1].version)
   await clock.advance(SETTLE_MS + 2000)
-  expect(toasts).toContain('PokéClaude Mod ' + NEWS[0].version + ': ' + NEWS[0].items[0] + ' /pokemon news for more.')
+  expect(toasts).toContain('PokéClaude Mod ' + NEWS[0].version + ': ' + NEWS[0].items[0].split(/(?<=[.!?])\s/)[0] + ' /pokemon news for more.')
   expect(saved.newsSeen).toBe(NEWS[0].version)
 })
 

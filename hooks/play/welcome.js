@@ -17,7 +17,7 @@ import { prepareAttack } from '../attacks.js'
 import { SECRET_STARTER, SHOWN_MOVES, STARTERS } from '../starters.js'
 import { S } from '../state.js'
 import { MON_TYPES } from '../types.js'
-import { buttonsClient, FRAME_GOLD, FRAME_GREY } from './buttons.js'
+import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from './buttons.js'
 import { bigLeaderSvg } from '../gym-art.js'
 import { glitchSvg } from '../glitch.js'
 import { glitchSeed } from './secretwelcome.js'
@@ -301,9 +301,9 @@ export function welcomeScreen(elements, e) {
   const oakWords = [Text({ bold: true, children: [t('Professor Oak')] }), speechBubble(elements, t(oakSays(S.welcomeStep))), ...named]
   const mottoWords = beat ? [Box({ flexDirection: 'column', marginBottom: 1, children: [Text({ bold: true, children: [t('Team Rocket')] }), Text({ children: [t(beat.says)] })] })] : []
   const says = Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [...mottoWords, ...oakWords] })
-  // The language in the top right corner, a press switching to the other
-  const other = S.language === 'pl' ? 'en' : 'pl'
-  const language = Box({ alignSelf: 'flex-start', flexShrink: 0, children: [buttonsClient(elements, 'welcome-language', [{ key: 'setting:language ' + other, label: '🌐 ' + LANGUAGES[other], frame: FRAME_GREY }])] })
+  // The language in the top right corner, the two as a choice, the one on marked
+  const languages = Object.keys(LANGUAGES).map((code) => ({ key: code === S.language ? 'setting-now:language' : 'setting:language ' + code, label: LANGUAGES[code] }))
+  const language = Box({ alignSelf: 'flex-start', flexShrink: 0, children: [buttonsClient(elements, 'welcome-language', radioButtons(languages, 'setting-now:language'))] })
   // Back to the step before in the top left corner, on every step but Oak's greeting, its key
   // naming the step it goes back from, as Next's does. Its region as wide as the label, frame,
   // and a little room, as the desktop's letters run wider than the cells they're counted in and

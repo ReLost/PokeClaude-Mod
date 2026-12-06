@@ -28,6 +28,9 @@ over with it; `/pokemon place <name>` tries a place to fish first. Without debug
 store every 5 s, under `probe`, the newest 120 kept: the ticks run against the ticks due, the frames
 the scene put out, the draws of the pane and the band the desktop asked for, how long after a frame
 its draw came, and the Clients that failed, so a desktop slow to draw can be told from a mod slow to tick.
+A sample also tells the last Client that failed (`fault`: where, which, when, and why as the desktop
+said it), the longest gap between two ticks (`maxGapMs`), and how long the save took to read a key
+(`readMs`) and to write (`writeMs`, in the sample after the minute's write).
 
 <details>
 <summary>Development</summary>
@@ -110,8 +113,8 @@ To try a mon beyond the bundled 151, `/pokemon new <mon>` fetches it at runtime.
 | `tests/desktop.ts`, `tests/buddy.ts` | What the desktop's tests (`hooks/desktop.test.ts`, `hooks/oak.test.ts`) and the buddy's (`hooks/buddy.test.ts`, `hooks/buddygames.test.ts`, `hooks/buddytrio.test.ts`) share, each split in two files so the runner runs them side by side |
 
 Each change moves the version in `.claude-plugin/plugin.json` on, and a change worth telling
-adds an entry at the top of `hooks/news.js` (one that brings something big with an `icon` and a
-`title` for its headline, and `big: true` for a new adventure's gold frame), which the What's new tab shows once after the
+adds an entry at the top of `hooks/news.js` (with an `icon` and a `title` for its headline, and a
+`rank`: 1 for most, 2 for something big, 3 for a new adventure), which the What's new tab shows once after the
 update, and a terminal's session tells in a toast, its first item and `/pokemon news` for more.
 Every text the player reads, a new What's new entry among them, needs its Polish in
 `hooks/lang/` too: `hooks/i18n.test.ts` checks the tables, the help, the types, the unlocks, and

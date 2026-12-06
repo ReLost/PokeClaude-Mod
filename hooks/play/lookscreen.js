@@ -86,7 +86,7 @@ function presetsSection(elements) {
   const { Box, Svg, Text } = elements
   const [width, height] = BIG_TRAINER_SIZE
   const worn = lookMade()
-  const wear = (look, id) => (sameLook(look, worn) ? { key: 'look-wear-' + id, label: t('● Worn'), variant: 'primary' } : { key: 'look-wear-' + id, label: t('✔ Wear') })
+  const wear = (look, id) => (sameLook(look, worn) ? { key: 'look-wear-' + id, label: t('● Worn'), variant: 'primary' } : { key: 'look-wear-' + id, label: t('○ Wear'), dimColor: true })
   const preset = (look, id, alt, buttons, name = null) =>
     Box({
       flexDirection: 'column',
@@ -97,13 +97,24 @@ function presetsSection(elements) {
         buttonsClient(elements, 'look-preset-' + id, buttons),
       ],
     })
-  const kept = S.lookPresets.map((look, i) => preset(look, i, t('Preset {n}', { n: i + 1 }), [wear(look, i), { key: 'look-forget-' + i + '-' + lookMark(look), label: '✕', dimColor: true }]))
+  const kept = S.lookPresets.map((look, i) => preset(look, i, t('Preset {n}', { n: i + 1 }), [wear(look, i), { key: 'look-ask-' + i + '-' + lookMark(look), label: '✕', dimColor: true }]))
+  // A preset's ✕ asks first, the look gone for good once dropped
+  const asked = S.lookForgetAsk === null ? -1 : S.lookPresets.findIndex((look) => S.lookForgetAsk.endsWith('-' + lookMark(look)))
+  const ask = asked >= 0
+    ? [
+        Text({ color: 'warning', children: [t('Drop preset {n}? It cannot be put back.', { n: asked + 1 })] }),
+        buttonsClient(elements, 'look-ask', [
+          { key: 'look-forget-' + S.lookForgetAsk, label: t('✕ Yes, drop it'), variant: 'primary', frame: FRAME_GREY },
+          { key: 'look-ask-none', label: t('Cancel'), plain: true },
+        ]),
+      ]
+    : []
   const built = builtInPresets().map((p) => preset(p.look, p.id, p.name, [wear(p.look, p.id)], p.name))
   const hint = S.lookPresets.length === 0 ? [Text({ dimColor: true, children: [t('💾 Keep as preset keeps the look you wear, to put on again with a press.')] })] : []
   return Box({
     flexDirection: 'column',
     gap: 1,
-    children: [Text({ bold: true, children: [t('PRESETS  {kept} / {most} kept', { kept: S.lookPresets.length, most: PRESETS_MOST })] }), Box({ flexDirection: 'row', flexWrap: 'wrap', gap: 2, children: [...built, ...kept] }), ...hint],
+    children: [Text({ bold: true, children: [t('PRESETS  {kept} / {most} kept', { kept: S.lookPresets.length, most: PRESETS_MOST })] }), Box({ flexDirection: 'row', flexWrap: 'wrap', gap: 2, children: [...built, ...kept] }), ...ask, ...hint],
   })
 }
 

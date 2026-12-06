@@ -15,7 +15,7 @@ import { bagOf } from '../items.js'
 import { giveItem, takeItems, withArticle } from './bag.js'
 import { logOnce } from './errors.js'
 import { note, tally } from './journaling.js'
-import { freshen, markEvolved, saveCopy, saveMon, saveStats } from './saving.js'
+import { claimOnce, freshen, markEvolved, saveCopy, saveMon, saveStats } from './saving.js'
 import { renameSpecimen } from './labwork.js'
 import { keptMoved, palsMoved } from './ranch.js'
 import { toast } from './toasts.js'
@@ -23,6 +23,7 @@ import { loadPartyPicks } from './loading.js'
 import { gymSwitched } from './gyms.js'
 import { tip } from './tips.js'
 import { t } from '../i18n.js'
+import { bySurface } from '../surface.js'
 
 // Play the evolve effect with the evolved mon swapped in, in a band grown to fit both
 function startEvolution($, into, items = []) {
@@ -121,9 +122,16 @@ function finishEvolution($) {
     .then(() => moveRecord($, from, into))
     .catch((err) => logOnce($, err))
   toast($, t('Congratulations! Your {name} evolved into {into}!', { name, into: displayName(into) }))
+  noteEvolved($, name, into, from + '>' + into + '@' + (record.met ?? '')).catch((err) => logOnce($, err))
+  $.ui.invalidate('ui.render')
+}
+
+// The evolution in the journal and the counts, by the one session of two that played it at once
+// that claims it, as two showing the same mon may
+async function noteEvolved($, name, into, id) {
+  if (!(await claimOnce($, 'evolveTold', (held) => held?.value === id, id))) return
   note($, 'evolve', t('{name} evolved into {into}', { name, into: displayName(into) }), into)
   tally($, 'evolved')
-  $.ui.invalidate('ui.render')
 }
 
 let startingEvolution = false
@@ -190,7 +198,7 @@ export async function evolveCommand($, wanted, { traded = false } = {}) {
   if (ownsKind(entry.into)) return { text: t("{name} can't evolve into {into}: you have one already, and your box holds one of each kind. Trade or release yours first.", { name, into }) }
   // An Everstone holds in Cozy mode too, as an evolution can't be taken back; Cozy mode needs no
   // item for an evolution that takes one
-  if (S.stats[S.mon]?.everstone) return { text: t("{name} holds an Everstone, so it won't evolve. /pokemon use everstone takes it back.", { name }) }
+  if (S.stats[S.mon]?.everstone) return { text: t(bySurface("{name} holds an Everstone, so it won't evolve. The Bag's Everstone takes it back.", "{name} holds an Everstone, so it won't evolve. /pokemon use everstone takes it back."), { name }) }
   const level = levelOf(S.mon)
   if (entry.level && level < entry.level) {
     return { text: t("{name} evolves into {into} at Lv. {need}. It's Lv. {level}.", { name, into, need: entry.level, level }) }

@@ -1,6 +1,7 @@
 // MissingNo.'s glitch over a picture: its colors turned inside out and some of its rows slipped
 // sideways, which rows and how far by seed, so a new seed slips them anew. It works on the SVG
-// paint.js makes, a path per color whose runs each start with an absolute "M<x> <y>".
+// paint.js makes, a path per color of runs "M<x> <y>h<w>v<h>h-<w>", each starting where it stands
+// or by a move "m<dx> <dy>" from the last one's end.
 
 const SLIP_ONE_IN = 3
 const SLIP_MOST = 3
@@ -24,10 +25,21 @@ export function forgetGlitched() {
 function slipped(svg, seed) {
   return svg
     .replace(/fill="#([0-9a-fA-F]{6})"/g, (_, hex) => `fill="${inverted(hex)}"`)
-    .replace(/M(-?\d+) (\d+)/g, (run, x, y) => {
-      const roll = (Math.imul(Number(y) + 1, 2654435761) ^ Math.imul(seed + 1, 40503)) >>> 0
-      if (roll % SLIP_ONE_IN !== 0) return run
-      const slip = ((roll >>> 8) % (SLIP_MOST * 2 + 1)) - SLIP_MOST
-      return 'M' + (Number(x) + slip) + ' ' + y
-    })
+    .replace(/ d="([^"]*)"/g, (_, d) => ` d="${slippedPath(d, seed)}"`)
+}
+// How far a row slips, by seed
+function slipOf(y, seed) {
+  const roll = (Math.imul(y + 1, 2654435761) ^ Math.imul(seed + 1, 40503)) >>> 0
+  return roll % SLIP_ONE_IN === 0 ? ((roll >>> 8) % (SLIP_MOST * 2 + 1)) - SLIP_MOST : 0
+}
+// A path's runs, each written where it stands, slipped by its top row
+const RUN = /([Mm])(-?\d+) ?(-?\d+)h(\d+)v(\d+)h(-\d+)/g
+function slippedPath(d, seed) {
+  let [x, y] = [0, 0]
+  return d.replace(RUN, (_, move, a, b, wide, tall, back) => {
+    ;[x, y] = move === 'M' ? [Number(a), Number(b)] : [x + Number(a), y + Number(b)]
+    const run = `M${x + slipOf(y, seed)} ${y}h${wide}v${tall}h${back}`
+    y += Number(tall)
+    return run
+  })
 }

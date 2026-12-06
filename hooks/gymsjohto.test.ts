@@ -307,9 +307,8 @@ test("once in Johto, the Trainer Card's journey shows Johto's badges and story b
     S.johtoGyms = { falkner: { at: 1, mon: 'mewtwo' }, bugsy: { at: 1, mon: 'mewtwo' } }
     S.story = storyOf({ beats: { slowpoke: { step: 9, won: 1 } } })
     const bars = journeyBars()
-    expect(bars.find((line) => line.startsWith('Johto badges'))).toMatch(/  2\/8$/)
-    expect(bars.find((line) => line.startsWith('Johto story'))).toMatch(/  1\/9$/)
-    expect(new Set(bars.map((line) => line.search(/[■□]/))).size).toBe(1)
+    expect(bars.find(([label]) => label === 'Johto badges')?.[1]).toMatch(/  2\/8$/)
+    expect(bars.find(([label]) => label === 'Johto story')?.[1]).toMatch(/  1\/9$/)
   } finally {
     Object.assign(S, before)
   }

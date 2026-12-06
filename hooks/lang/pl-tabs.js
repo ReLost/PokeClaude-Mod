@@ -239,7 +239,7 @@ export const PL_TABS = {
   '🏅 Badges': '🏅 Odznaki',
   '🏆 Hall of Fame': '🏆 Hall of Fame',
   '🗼 Battle Tower cup': '🗼 Puchar Battle Tower',
-  '🦴 Fossils': '🦴 Skamieliny',
+  '🦴 Fossils': '🦴 Skamieniałości',
   '💎 Legends': '💎 Legendy',
   '🧸 Plushes': '🧸 Pluszaki',
   '🖼️ Posters': '🖼️ Plakaty',
@@ -291,6 +291,7 @@ export const PL_TABS = {
   'Your room in Pallet Town: you and your mon at home, Mom now and then, your trophies, and decorations that come as you play. Set it up as you like below.': 'Twój pokój w Pallet Town: Ty i Twój mon w domu, czasem Mama, Twoje trofea i ozdoby, które przychodzą same, gdy grasz. Niżej urządź go po swojemu.',
   'Your room in Pallet Town: the decorations you earned and those nearest, what is on TV, and your week. On the desktop it also opens the Your room tab': 'Twój pokój w Pallet Town: zdobyte ozdoby, te najbliżej zdobycia, to, co leci w telewizji, i Twój tydzień. Na desktopie otwiera też zakładkę Twój pokój',
   '🏆 Champion · the Plateau waits for another run': { boy: '🏆 Mistrz · Plateau czeka na kolejne podejście', girl: '🏆 Mistrzyni · Plateau czeka na kolejne podejście' },
+  '✋ Stop': '✋ Przerwij',
   '🏥 Center': '🏥 Centrum',
   Records: 'Rekordy',
   Badges: 'Odznaki',
@@ -314,7 +315,7 @@ export const PL_TABS = {
   'Their team': 'Drużyna przeciwnika',
   'Your best picks': 'Twoje najlepsze wybory',
   'A click puts one on show:': 'Kliknij, by wystawić go na pokaz:',
-  beaten: 'wygrana',
+  beaten: 'pokonano',
   'A trainer still to meet': 'Trener jeszcze do spotkania',
   'Hall of Fame: {n} time, the latest on {date}:': FAME,
   'Hall of Fame: {n} times, the latest on {date}:': FAME,
@@ -323,7 +324,7 @@ export const PL_TABS = {
     'Elitarna Czwórka, a potem Mistrz, jeden po drugim. Twoje mony zachowują HP między walkami, a porażka zaczyna podejście od nowa.',
   'The Elite Four and the Champion wait for a trainer with all eight badges and a mon at Lv. {level}.':
     'Elitarna Czwórka i Mistrz czekają na trenera ze wszystkimi ośmioma odznakami i monem na Lv. {level}.',
-  'Gyms · Badges {n} of {total}': 'Sale · Odznaki {n} z {total}',
+  'Gyms · Badges {n} / {total}': 'Sale · Odznaki {n} / {total}',
   "Your mon on show fights the leader's mons one by one with your work, and types matter: show one with the edge.":
     'Twój wystawiony mon walczy z monami Lidera po kolei, gdy pracujesz, a typy mają znaczenie: wystaw takiego, który ma przewagę.',
 
@@ -335,10 +336,7 @@ export const PL_TABS = {
   'On a trip to {trip} today: its wild Pokémon and fishing, and the story and the errands waiting there.':
     'Dzisiejsza wycieczka: {trip}, z tamtejszymi dzikimi Pokémonami i wędkowaniem, fabułą i zleceniami.',
   '↩ Back to the journey': '↩ Wróć do podróży',
-  "One trip a day, to a place you've worked a day at, faint on the map till then: its wild Pokémon and fishing, and the story and the errands waiting there, till the day ends.": {
-    boy: 'Jedna wycieczka dziennie, do miejsca, w którym przepracowałeś już dzień (do tego czasu jest blade na mapie): tamtejsze dzikie Pokémony i wędkowanie, fabuła i zlecenia, aż do końca dnia.',
-    girl: 'Jedna wycieczka dziennie, do miejsca, w którym przepracowałaś już dzień (do tego czasu jest blade na mapie): tamtejsze dzikie Pokémony i wędkowanie, fabuła i zlecenia, aż do końca dnia.',
-  },
+  "Once a day, travel to a place you've worked a day at; the others are pale on the map. Its wild Pokémon, fishing, story, and errands are yours till the day ends.": { boy: 'Raz dziennie możesz pojechać do miejsca, w którym przepracowałeś już dzień; pozostałe są blade na mapie. Jego dzikie Pokémony, wędkowanie, fabuła i zlecenia są Twoje do końca dnia.', girl: 'Raz dziennie możesz pojechać do miejsca, w którym przepracowałaś już dzień; pozostałe są blade na mapie. Jego dzikie Pokémony, wędkowanie, fabuła i zlecenia są Twoje do końca dnia.' },
   '✈ Travel to {place}': '✈ Wycieczka: {place}',
   'The Pokédex grid shows on the desktop. /pokemon dex lists it here.': 'Siatka Pokédexu jest na desktopie. /pokemon dex wypisuje go tutaj.',
   'Click a mon to see its entry.': 'Kliknij mona, by zobaczyć jego wpis.',
@@ -401,7 +399,7 @@ export const PL_TABS = {
   '🏅 Badge cases on the barn': '🏅 Gabloty z odznakami na stodole',
   '🗿 Hall of Fame statues': '🗿 Posągi Hall of Fame',
   "Nothing earned for the meadow yet: the Ranch's levels bring things for it.": 'Ranczo nie zdobyło jeszcze nic na łąkę: przynoszą to kolejne poziomy.',
-  '🏅 Badges: {n}/{all}': '🏅 Odznaki: {n}/{all}',
+  '🏅 Badges: {n} / {all}': '🏅 Odznaki: {n} / {all}',
   '🗿 Hall of Fame': '🗿 Hall of Fame',
   'No room for it on this Ranch': 'Brak miejsca na tym Ranczu',
   'On': 'Wł.',
@@ -553,6 +551,15 @@ export const PL_TABS = {
   Buddy: 'Buddy',
   '➖ Party': '➖ Drużyna',
   '➕ Party': '➕ Drużyna',
+  '🕊 Release': '🕊 Wypuść',
+  '🕊 Yes, release': '🕊 Tak, wypuść',
+  'Release {mon}? Released lately, under the box, can bring it back within a week.': 'Wypuścić {mon}? Niedawno wypuszczone, pod Boxem, mogą go przywrócić w ciągu tygodnia.',
+  'A nickname, up to {max} characters': 'Pseudonim, do {max} znaków',
+  '✏️ Set nickname': '✏️ Ustaw pseudonim',
+  '/pokemon nickname <name> names the mon on show.': '/pokemon nickname <imię> nadaje pseudonim monowi na pokazie.',
+  'Your name on the card:': 'Twoje imię na karcie:',
+  '✏️ Set name': '✏️ Ustaw imię',
+  '/pokemon name <name> changes it.': '/pokemon name <imię> je zmienia.',
   '🔁 Trade': '🔁 Wymiana',
   'Trade {mon} away for good? Its code, on your clipboard, is the only way back.': 'Oddać {mon} w wymianie na zawsze? Jego kod w Twoim schowku to jedyna droga powrotu.',
   '🔁 Yes, trade': '🔁 Tak, wymień',
@@ -606,7 +613,14 @@ export const PL_TABS = {
   ' and ': ' i ',
   working: 'pracuje',
   thinking: 'myśli',
-  '★ Unbuddy': '★ Odwołaj buddy',
+  '☆ Buddy': '☆ Buddy',
+  'Drop preset {n}? It cannot be put back.': 'Usunąć preset {n}? Nie da się go przywrócić.',
+  '✕ Yes, drop it': '✕ Tak, usuń',
+  'Close': 'Zamknij',
+  '✕ Send off': '✕ Odeślij',
+  '↩ Call them back': '↩ Przywołaj',
+  '{who} still has something for you. Sent off, they come back tomorrow, and the Bag calls them back sooner.': '{who} wciąż ma coś dla Ciebie. Po odesłaniu wróci jutro, a Plecak przywoła tę osobę wcześniej.',
+  '☆ Unbuddy': '☆ Odwołaj buddy',
   none: 'brak',
   'Comes out of every subagent of type:': 'Wychodzi z każdego subagenta typu:',
   'Knows {moves}': 'Zna: {moves}',
@@ -794,6 +808,8 @@ export const PL_TABS = {
   Oak: 'Oak',
   'Page {n} of {total}, newest first': 'Strona {n} z {total}, od najnowszych',
   'Nothing here yet.': 'Na razie nic tu nie ma.',
+  'No entries of this kind yet. All shows every one.': 'Na razie brak takich wpisów. „Wszystkie” pokazuje każdy.',
+  'Showing {n} of {total} entries.': 'Pokazane wpisy: {n} z {total}.',
   '{n} entries in your journal.': (v) => v.n + ' ' + plural(v.n, 'wpis', 'wpisy', 'wpisów') + ' w Twoim Dzienniku.',
   'Your journal is empty. What happens to your mons shows up here.': 'Twój Dziennik jest pusty. Tu pojawi się to, co spotka Twoje mony.',
   '…and {n} older entries.': (v) => '…i ' + v.n + ' ' + plural(v.n, 'starszy wpis', 'starsze wpisy', 'starszych wpisów') + '.',
@@ -855,7 +871,6 @@ export const PL_TABS = {
   "Work a day at each of Johto's {n} places": (v) => 'Przepracuj dzień w każdym z ' + v.n + ' miejsc Johto',
   '⛵ Yes, set off': '⛵ Tak, wyruszam',
   'Not yet': 'Jeszcze nie',
-  '⛵ Set off for Johto': '⛵ Wyrusz do Johto',
   'Professor Elm waits in his lab in New Bark Town with three Pokémon, and one is yours to keep.': 'Profesor Elm czeka w swoim laboratorium w New Bark Town z trzema Pokémonami, a jeden z nich może być Twój.',
   "Set off for Johto? The S.S. Aqua sails with the next day, and your journey goes on there, a place a day, Kanto waiting where you left it: the map takes you back for a day or for good. Johto's ways with types start at once: Dark and Steel join them.":
     'Wyruszyć do Johto? S.S. Aqua odpływa następnego dnia, a Twoja podróż ruszy dalej tam, jedno miejsce dziennie, a Kanto zaczeka tam, gdzie je zostawisz: mapa zabierze Cię z powrotem na dzień albo na stałe. Zwyczaje typów z Johto obowiązują od razu: dochodzą do nich Mroczny i Stalowy.',
@@ -886,6 +901,7 @@ export const PL_TABS = {
   '🏆 INDIGO PLATEAU · JOHTO': '🏆 INDIGO PLATEAU · JOHTO',
   '🏔️ Face Red': '🏔️ Zmierz się z Redem',
   '📖 About Johto': '📖 O Johto',
+  '⛵ Open Johto': '⛵ Otwórz Johto',
   'Johto': 'Johto',
   '⛵ Johto': '⛵ Johto',
   '🌿 Johto comes to Kanto': '🌿 Johto przychodzi do Kanto',
@@ -963,7 +979,7 @@ export const PL_TABS = {
   Elm:
     'Elm',
   "Professor Elm's line":
-    'Linia Profesora Elma',
+    'Telefon od Profesora Elma',
   "Professor Elm's riddle":
     'Zagadka Profesora Elma',
   'The name, as you read it':
@@ -991,17 +1007,21 @@ export const PL_TABS = {
   'Whole again! Moves: {n}. The panel calls one of its letters: pick it.':
     'Znów cały! Ruchy: {n}. Panel przywoła jedną ze swoich liter: wybierz ją.',
   "Professor Elm's line shows on the desktop; /pokemon unown read shows his riddle.":
-    'Linia Profesora Elma działa na desktopie; /pokemon unown read pokazuje jego zagadkę.',
+    'Telefon od Profesora Elma działa na desktopie; /pokemon unown read pokazuje jego zagadkę.',
   "Nothing waits on Professor Elm's line now. He calls when something does.":
-    'Na linii Profesora Elma nic teraz nie czeka. Zadzwoni, gdy coś się pojawi.',
+    'Profesor Elm nie ma teraz nic dla Ciebie. Zadzwoni, gdy coś się pojawi.',
   "🗿 I'll help":
     '🗿 Pomogę',
-  "So it read {name}... Don't worry, the Ruins hold plenty more writing. I'll call you next week!":
-    'Czyli to było {name}... Nic nie szkodzi, w Ruinach jest jeszcze mnóstwo napisów. Zadzwonię za tydzień!',
-  "{name}! That's it! The Unown here stirred as you read it, and a wild {unown} is on its way. Catch it on the main screen. Thank you!":
-    { boy: '{name}! Właśnie tak! Unowny poruszyły się, gdy to odczytywałeś, i dziki {unown} jest już w drodze. Złap go na ekranie głównym. Dziękuję Ci!', girl: '{name}! Właśnie tak! Unowny poruszyły się, gdy to odczytywałaś, i dziki {unown} jest już w drodze. Złap go na ekranie głównym. Dziękuję Ci!' },
-  'The {panel} panel is whole again, thanks to you! It called a wild {unown} out to you. Catch it on the main screen!':
-    'Panel {panel} znów jest cały, dzięki Tobie! Przywołał dla Ciebie dzikiego Unowna: {unown}. Złap go na ekranie głównym!',
+  'Not {guess} either... Careful: one more wrong reading, and the stone gate shuts for the week!': 'To też nie {guess}... Ostrożnie: jeszcze jedno złe odczytanie i kamienna brama zamknie się na ten tydzień!',
+  "{guess}? Hmm, that doesn't fit the letters on the wall. Look again at the ones you know!": '{guess}? Hmm, to nie pasuje do liter na ścianie. Przyjrzyj się jeszcze raz tym, które znasz!',
+  'The stone gate rumbled shut, but the Unown hourglass beside it has turned: by the sand left, it opens again tomorrow.': 'Kamienna brama zamknęła się z łoskotem, ale stojąca obok klepsydra Unownów już się obróciła: sądząc po piasku, otworzy się znowu jutro.',
+  'The stone gate rumbled shut, but the Unown hourglass beside it has turned: by the sand left, it opens again in about {n} days.': 'Kamienna brama zamknęła się z łoskotem, ale stojąca obok klepsydra Unownów już się obróciła: sądząc po piasku, otworzy się znowu za jakieś {n} dni.',
+  "So it read {name}... {gate} I'll call you then!":
+    'Czyli to było {name}... {gate} Wtedy do Ciebie zadzwonię!',
+  "{name}! That's it! The Unown here stirred as you read it, and a wild {unown} is on its way. Catch it in the scene. Thank you!":
+    { boy: '{name}! Właśnie tak! Unowny poruszyły się, gdy to odczytywałeś, i dziki {unown} jest już w drodze. Złap go na scenie. Dziękuję Ci!', girl: '{name}! Właśnie tak! Unowny poruszyły się, gdy to odczytywałaś, i dziki {unown} jest już w drodze. Złap go na scenie. Dziękuję Ci!' },
+  'The {panel} panel is whole again, thanks to you! It called a wild {unown} out to you. Catch it in the scene!':
+    'Panel {panel} znów jest cały, dzięki Tobie! Przywołał dla Ciebie dzikiego Unowna: {unown}. Złap go na scenie!',
   'The {panel} panel is whole again, thanks to you! Every letter it calls is in your Unown Report already.':
     'Panel {panel} znów jest cały, dzięki Tobie! Każdą literę, którą przywołuje, masz już w Raporcie Unown.',
   '👋 Bye, Professor!':

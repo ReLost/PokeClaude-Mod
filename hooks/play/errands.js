@@ -53,13 +53,24 @@ export async function loadHidden($) {
 }
 
 // The person under the scene sent off till tomorrow, as their ✕ asks, their words gone with
-// them; a reward they hold waits in the Bag. The days past are let go as it's written.
+// them; a reward they hold waits, the Bag's button bringing it back.
 export async function sendOff($, key) {
-  const today = dayKey(S.nowMs)
-  const kept = Object.entries(hiddenOf(await $.store.get(HIDDEN_KEY))).filter(([, day]) => day === today)
-  S.errandsHidden = { ...Object.fromEntries(kept), [key]: today }
-  await $.store.set(HIDDEN_KEY, S.errandsHidden)
+  S.errandCloseAsk = null
   if (S.npcSaid?.key === key) S.npcSaid = null
+  await setHidden($, key, true)
+}
+
+// One sent off today called back under the scene, as the Bag's button asks
+export function callBack($, key) {
+  return setHidden($, key, false)
+}
+
+// A person hidden till tomorrow or shown again, as saved, the days past let go as it's written
+async function setHidden($, key, hidden) {
+  const today = dayKey(S.nowMs)
+  const kept = Object.entries(hiddenOf(await $.store.get(HIDDEN_KEY))).filter(([other, day]) => day === today && other !== key)
+  S.errandsHidden = { ...Object.fromEntries(kept), ...(hidden ? { [key]: today } : {}) }
+  await $.store.set(HIDDEN_KEY, S.errandsHidden)
   panesChanged()
   $.ui.invalidate('ui.render')
 }
@@ -299,7 +310,8 @@ async function tradeNow($, errands, key, confirmed) {
   if (!confirmed) {
     S.npcTradeAsk = { key, until: S.nowMs + TRADE_ASK_MS }
     panesChanged()
-    return { text: t('Trading {name} away for {gives} takes it out of your box for good. /pokemon pick {wants} confirm trades it.', { name: nameOf(wants), gives: displayName(gives), wants }) }
+    const ask = bySurface('Trading {name} away for {gives} takes it out of your box for good. Its Yes button trades it.', 'Trading {name} away for {gives} takes it out of your box for good. /pokemon pick {wants} confirm trades it.')
+    return { text: t(ask, { name: nameOf(wants), gives: displayName(gives), wants }) }
   }
   S.npcTradeAsk = null
   await backUp($).catch((err) => logOnce($, err))

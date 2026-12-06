@@ -51,6 +51,29 @@ test("a guest can't challenge a gym or the Plateau", async ($, on) => {
   expect(await run($, 'gym')).not.toContain('guest')
 })
 
+test('an evolution another session showing the same mon told already goes in the journal and the counts once', { timeoutMs: 30000 }, async ($, on) => {
+  const toasts = toastsOf(on)
+  const saved: Record<string, any> = { mode: 'free', mon: 'charmander', autoEvolve: true, evolveTold: { value: 'charmander>charmeleon@', by: 'other' }, stats: { charmander: { xp: 16 ** 3 + 10, food: FULL, happiness: FULL, evolveOwed: 'charmeleon' } } }
+  const { clock } = await startedWith($, on, saved, 0)
+  for (let k = 0; k < 400 && !toasts.includes('Congratulations! Your Charmander evolved into Charmeleon!'); k++) await clock.advance(100)
+  expect(toasts).toContain('Congratulations! Your Charmander evolved into Charmeleon!')
+  await clock.advance(70000)
+  expect(JSON.stringify(saved.journal ?? [])).not.toContain('evolved into')
+  expect(saved.day?.evolved ?? 0).toBe(0)
+  expect(saved.day?.kinds?.evolve).toBeUndefined()
+})
+
+test('an evolution this session alone plays goes in the journal', { timeoutMs: 30000 }, async ($, on) => {
+  const toasts = toastsOf(on)
+  const saved: Record<string, any> = { mode: 'free', mon: 'charmander', autoEvolve: true, stats: { charmander: { xp: 16 ** 3 + 10, food: FULL, happiness: FULL, evolveOwed: 'charmeleon' } } }
+  const { clock } = await startedWith($, on, saved, 0)
+  for (let k = 0; k < 400 && !toasts.includes('Congratulations! Your Charmander evolved into Charmeleon!'); k++) await clock.advance(100)
+  await clock.advance(70000)
+  expect(JSON.stringify(saved.journal)).toContain('Charmander evolved into Charmeleon')
+  expect(saved.evolveTold?.value).toBe('charmander>charmeleon@')
+  expect(saved.day.evolved).toBe(1)
+})
+
 test("a guest evolving never takes the record of a box mon of its kind another session brought in meanwhile", { timeoutMs: 30000 }, async ($, on) => {
   const toasts = toastsOf(on)
   const saved: Record<string, any> = { mode: 'free', mon: 'charmander', autoEvolve: true, stats: { charmander: { guest: true, xp: 16 ** 3 + 10, food: FULL, happiness: FULL, evolveOwed: 'charmeleon' } } }

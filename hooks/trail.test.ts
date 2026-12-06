@@ -1,4 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
+import { paintedOf } from '../tests/helpers.ts'
 import { drawScene } from './band.js'
 import { xpAt } from './levels.js'
 import { bandRows, homeX } from './layout.js'
@@ -178,7 +179,7 @@ test("the Ranch's band row puts each speck just past its mon's edge there, and a
   expect(speck).toMatchObject({ from: 106, wide: SPRITES.venusaur.width })
   const svg = ranchBandSvg(120)
   const left = Math.round((106 * (120 - SPRITES.venusaur.width)) / (240 - SPRITES.venusaur.width))
-  expect(svg).toMatch(new RegExp('fill="#78e060"[^>]*d="[^"]*M' + (left + speck.off) + ' ' + (RANCH_PIXELS - 1 - speck.lift) + 'h'))
+  expect(paintedOf(svg).get(left + speck.off + ',' + (RANCH_PIXELS - 1 - speck.lift))).toBe('#78e060')
   ranchNow(0, { width: 200, height: 80 })
   expect(r.trail).toEqual([])
   expect(r.trailX).toBeNull()

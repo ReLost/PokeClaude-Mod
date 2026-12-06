@@ -63,8 +63,8 @@ export const PL_REST = {
   'Nice to meet you, {name}! That name reminds me of a region to the west of here… but that is a story for another day.': 'Miło Cię poznać, {name}! To imię przypomina mi pewien region na zachód stąd… ale to opowieść na inny dzień.',
   '🔗 A chain of {n} {name}! Its shinies now come {times}× as often.': '🔗 Łańcuch {n}× {name}! Jego shiny pojawiają się teraz {times}× częściej.',
   '🔗 The chain of {n} {name} broke.': '🔗 Łańcuch {n}× {name} się zerwał.',
-  'Auto catch leaves it be for your chain of {n} {name}; /pokemon catch still throws a ball, which ends the chain.': 'Auto catch go zostawia dla Twojego łańcucha {n}× {name}; /pokemon catch nadal rzuca Pokéballem, co zrywa łańcuch.',
-  'Auto catch leaves it be for your chain of {n} {name}; the Catch button still throws a ball, which ends the chain.': 'Auto catch go zostawia dla Twojego łańcucha {n}× {name}; przycisk Złap nadal rzuca Pokéballem, co zrywa łańcuch.',
+  'Auto catch skips it to keep your {name} chain ({n}). /pokemon catch still works, but ends the chain.': 'Automatyczne łapanie go pomija, by nie zerwać Twojego łańcucha {name} ({n}). /pokemon catch nadal działa, ale zrywa łańcuch.',
+  'Auto catch skips it to keep your {name} chain ({n}). The Catch button still works, but ends the chain.': 'Automatyczne łapanie go pomija, by nie zerwać Twojego łańcucha {name} ({n}). Przycisk Złap nadal działa, ale zrywa łańcuch.',
   '🔗 A chain of {n} {name}: its shinies come {times}× as often, and it comes more often. A plain wild mon of another kind caught, or one of it getting away, ends it.':
     '🔗 Łańcuch {n}× {name}: jego shiny pojawiają się {times}× częściej, a on sam częściej przychodzi. Złapanie zwykłego dzikiego mona innego gatunku albo ucieczka tego zrywa łańcuch.',
   'Version {version} is out! The ✨ Update button in Settings installs it.': 'Wersja {version} już jest! Złoty przycisk ✨ Aktualizuj w Ustawieniach ją zainstaluje.',

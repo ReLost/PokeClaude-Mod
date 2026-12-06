@@ -119,6 +119,18 @@ test("/pokemon center takes a hurt mon away and brings it back at full HP, its m
   expect(await run($, 'center')).toBe('Abra is in full health already.')
 })
 
+test('an evolution due as the mon is at the Pokémon Center plays once it is back on its feet', { timeoutMs: 60000 }, async ($, on) => {
+  const toasts = toastsOf(on)
+  const saved: Record<string, any> = { mode: 'free', mon: 'charmander', autoEvolve: true, stats: { charmander: { xp: 16 ** 3 + 10, food: FULL, happiness: FULL, evolveOwed: 'charmeleon', healing: { from: 0, until: MINUTE } } } }
+  const { clock } = await startedWith($, on, saved, 0)
+  await clock.advance(2000)
+  expect(toasts).not.toContain('What? Charmander is evolving!')
+  await clock.advance(MINUTE)
+  expect(toasts).toContain('Charmander is healed and back on its feet!')
+  for (let k = 0; k < 100 && !toasts.includes('What? Charmander is evolving!'); k++) await clock.advance(100)
+  expect(toasts).toContain('What? Charmander is evolving!')
+})
+
 test('/pokemon difficulty tells the one on and picks another, and /pokemon foes turns the hits back on', async ($, on) => {
   const saved: Record<string, any> = { stats: { abra: { ...ABRA } } }
   await startedWith($, on, saved, 0)

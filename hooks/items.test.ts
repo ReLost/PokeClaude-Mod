@@ -126,7 +126,7 @@ test('an Everstone held keeps a mon from evolving until it is taken back', { tim
   await answer($)
   await clock.advance(20000)
   expect(saved.mon).toBe('charmander')
-  expect(await run($, 'evolve')).toBe("Charmander holds an Everstone, so it won't evolve. /pokemon use everstone takes it back.")
+  expect(await run($, 'evolve')).toBe("Charmander holds an Everstone, so it won't evolve. The Bag's Everstone takes it back.")
   expect(await run($, 'stats')).toContain("\n  Holds       An Everstone, so it won't evolve\n")
   expect(await run($, 'use everstone')).toBe('You take the Everstone back from Charmander.')
   expect(saved.bag).toEqual({ Everstone: 1 })

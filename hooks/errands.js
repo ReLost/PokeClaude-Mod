@@ -262,8 +262,8 @@ export function givenHow(mon) {
 }
 
 // The errands still running, a line each, for the Bag
-export const errandLines = () =>
-  S.cozy ? [] : errandsToTell(S.errands).map((key) => '💬 ' + t(ERRANDS[key].who) + ': ' + (isPicking(key, S.errands[key]) ? pickHint(key) : taskLine(key, S.errands[key].done)))
+export const errandLine = (key) => '💬 ' + t(ERRANDS[key].who) + ': ' + (isPicking(key, S.errands[key]) ? pickHint(key) : taskLine(key, S.errands[key].done))
+export const errandLines = () => (S.cozy ? [] : errandsToTell(S.errands).map(errandLine))
 
 // A pick by what was typed, like "helix" or "hitmonchan", of the errand waiting on one
 export const pickNamed = (key, typed) => ERRANDS[key].picks.find((p) => p.toLowerCase().startsWith(typed.trim().toLowerCase())) ?? null

@@ -21,7 +21,7 @@ export function friendsScreen(elements, { code, friends, bonds, giftOpen, held, 
   const { Box, Text } = elements
   // A friend's partner and name, how far along they are, and your bond, from a code with their
   // trainer number, which a cheer needs too
-  const friendRows = friends.map((f, i) =>
+  const friendRow = (f, i) =>
     Box({
       flexDirection: 'row',
       gap: 1,
@@ -37,26 +37,22 @@ export function friendsScreen(elements, { code, friends, bonds, giftOpen, held, 
         }),
         buttonsClient(elements, 'friend-row-' + i, [...(f.trainer ? [{ key: 'friend-cheer-' + friendKey(f), label: t('📣 Cheer'), frame: FRAME_GREY }] : []), { key: 'friend-remove-' + friendKey(f), label: '✕', plain: true }]),
       ],
-    }),
-  )
-  // A friend's ✕ asks first, as a trade does, the friend gone for good once taken off
-  const asked = friends.find((f) => friendKey(f) === asking)
-  const ask = asked
-    ? [
-        Text({ children: [t('Remove {name} from your friends?', { name: asked.name })] }),
-        buttonsClient(elements, 'friend-ask', [
-          { key: 'friend-removeyes-' + asking, label: t('✕ Yes, remove'), variant: 'primary', frame: FRAME_GREY },
-          { key: 'friend-removeno', label: t('Cancel'), plain: true },
-        ]),
-      ]
-    : []
+    })
+  // A friend's ✕ asks first, as a trade does, right under the friend, gone for good once taken off
+  const ask = (f) => [
+    Text({ color: 'warning', children: [t('Remove {name} from your friends?', { name: f.name })] }),
+    buttonsClient(elements, 'friend-ask', [
+      { key: 'friend-removeyes-' + asking, label: t('✕ Yes, remove'), variant: 'primary', frame: FRAME_GREY },
+      { key: 'friend-removeno', label: t('Cancel'), plain: true },
+    ]),
+  ]
+  const friendRows = friends.flatMap((f, i) => [friendRow(f, i), ...(friendKey(f) === asking ? ask(f) : [])])
   const friendsPart = [
     sectionBreak(elements, t('💌 FRIENDS'), columns),
     Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [Text({ children: [t('Your code: {code}', { code })] }), buttonsClient(elements, 'friend-copy', [{ key: 'friend-copy', label: t('📋 Copy'), frame: FRAME_GREY }])] }),
     Text({ dimColor: true, children: [t('Send it to a friend, and their partner drops by your scene once a day at most while you work. Paste below what a friend sends you: their code adds them, and a Mystery box, a thank-you, or a cheer opens.')] }),
     fieldClient(elements, { key: 'friendLine', icon: '🤝', placeholder: t("A friend's code, or what they sent"), button: t('📥 Add or open'), command: t('/pokemon friend <code> adds a friend, and /pokemon redeem <code> opens what a friend sent.') }),
     ...(friendRows.length > 0 ? friendRows : [Text({ dimColor: true, children: [t('No friends yet.')] })]),
-    ...ask,
   ]
   const tooLong = noteTyped > NOTE_WORDS
   // A box opened today, a thank-you to send back for it, Mom keeping the box or not

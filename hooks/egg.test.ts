@@ -1,5 +1,5 @@
 import { test, expect, mock } from '../tests/kit.ts'
-import { modTree } from '../tests/helpers.ts'
+import { modTree, paintedIn } from '../tests/helpers.ts'
 import { DEX, hasShinyCharm, isCaught, LEGENDARY, SHINY_ODDS, shinyRolled } from './dex.js'
 import { baseOf, canBreed, daycareEgg, EGG_MONS, EGG_STEPS, eggRowStamps, giftEgg, newEgg, ROW_HEIGHT, ROW_WIDTH, tierEgg } from './egg.js'
 import { fromAnotherTrainer } from './records.js'
@@ -278,7 +278,7 @@ test('a step makes the Egg hop with sparkles, and the mon hatched shows in its r
 
 test('the big Egg\'s crack grows with its steps, and its shell glows near hatching', () => {
   const drawn = (steps, tick = 0) => stampsSvg(eggRowStamps({ ...PIDGEY_EGG, steps }, { hatching: null, tick, steppedAt: -Infinity }), ROW_WIDTH, ROW_HEIGHT)
-  const crack = (svg) => svg.match(/fill="#4a3a28" d="([^"]*)"/)?.[1].split('M').length - 1 || 0
+  const crack = (svg) => paintedIn(svg, '#4a3a28')
   expect(crack(drawn(0))).toBe(0)
   const half = crack(drawn(150))
   const most = crack(drawn(270))
@@ -292,11 +292,7 @@ test('the big Egg\'s crack grows with its steps, and its shell glows near hatchi
 test('an Egg\'s shell shows its rarity, and a rarer one shines, twinkles, and bursts bigger', () => {
   const egg = (tier) => ({ ...PIDGEY_EGG, tier, steps: 0, total: EGG_STEPS[tier] })
   const drawn = (tier, tick, opts = {}) => stampsSvg(eggRowStamps(egg(tier), { hatching: null, tick, steppedAt: -Infinity, ...opts }), ROW_WIDTH, ROW_HEIGHT)
-  // The pixels drawn in a color, each rectangle of them being Mx yhWvHh-Wz
-  const pixels = (svg, color) => {
-    const path = svg.match(new RegExp('fill="' + color + '" d="([^"]*)"'))?.[1] ?? ''
-    return [...path.matchAll(/M-?\d+ -?\d+h(\d+)v(\d+)/g)].reduce((sum, [, width, height]) => sum + Number(width) * Number(height), 0)
-  }
+  const pixels = paintedIn
   // Cream, blue, and gold shells
   expect(drawn('common', 30)).toContain('fill="#f3ead2"')
   expect(drawn('uncommon', 30)).toContain('fill="#a9d2f5"')

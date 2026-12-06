@@ -22,20 +22,38 @@ import { caughtKindsOf, keptKinds } from '../terrain.js'
 import { terrainGrew } from './ranch.js'
 import { panelsOpened } from './unown.js'
 
-// Mark a mon in the Pokédex as last saved by any session, so two sessions marking at once
-// lose a mark at worst. One read during a restore, or across one, isn't written over it.
+// A kind met for the first time keeps where you were; one the save already knows is left as
+// it is, rather than given today's place for a meeting of long ago
+const dexEntryOf = (old, patch) => mergedDexEntry(old, old ? patch : { at: placeNow()?.name, ...patch })
+// Whether a Pokédex entry holds a mark: its seen, its catch, its shine
+const holdsMark = (entry, patch) =>
+  Boolean(entry) &&
+  (typeof patch.seen !== 'number' || typeof entry.seen === 'number') &&
+  (typeof patch.caught !== 'number' || (patch.evolved ? isCaught(entry) : entry.lastCaught >= patch.caught)) &&
+  (!patch.shiny || Boolean(entry.shiny))
+
+// Mark a mon in the Pokédex as last saved by any session. One read during a restore, or across
+// one, isn't written over it. The Pokédex is read again right before it's written, and read back
+// after, so another session's mark landing about then, merged over a read of its own from before
+// this one, takes no catch out: one taken out is written again, a few times at most.
 export async function markDex($, key, patch) {
   const mark = await restoreMark($)
+  const before = await $.store.get('dex')
+  // A mon seen before, seen again, changes nothing, so the tabs aren't drawn anew for it
+  const known = before && typeof before === 'object' ? before[key] : undefined
+  if (JSON.stringify(dexEntryOf(known, patch)) === JSON.stringify(known)) return
+  if (mark === null || mark !== (await restoreMark($))) return
   const saved = await $.store.get('dex')
   const dex = saved && typeof saved === 'object' ? { ...saved } : {}
-  // A kind met for the first time keeps where you were; one the save already knows is left as
-  // it is, rather than given today's place for a meeting of long ago
-  const entry = mergedDexEntry(dex[key], dex[key] ? patch : { at: placeNow()?.name, ...patch })
-  // A mon seen before, seen again, changes nothing, so the tabs aren't drawn anew for it
+  const entry = dexEntryOf(dex[key], patch)
   if (JSON.stringify(entry) === JSON.stringify(dex[key])) return
   dex[key] = entry
-  if (mark === null || mark !== (await restoreMark($))) return
   await $.store.set('dex', dex)
+  for (let tries = 0; tries < WRITE_TRIES; tries++) {
+    const back = await $.store.get('dex')
+    if (!back || typeof back !== 'object' || holdsMark(back[key], patch) || mark !== (await restoreMark($))) break
+    await $.store.set('dex', { ...back, [key]: back[key] ? mergedDexEntry(back[key], patch) : entry })
+  }
   // The Settings tab's save check counts the mons caught, so it's read again once that changed
   if (caughtCountOf(dex) !== S.caughtCount) S.saveHealth = null
   // Open before this catch, by the count as saved, as another session may have reached it since
@@ -258,20 +276,26 @@ const WRITE_TRIES = 3
 async function writeRecords($, records) {
   let started = []
   try {
-    const saved = await $.store.get('stats')
-    const read = saved && typeof saved === 'object'
-    // A store read as nothing, a new save or a read gone wrong, takes this session's records as
-    // they stand, never only these mons, which would empty the box
-    const merged = read ? { ...saved } : { ...S.stats }
-    const lost = read ? await lostFresh($, saved, Object.keys(S.stats)) : []
+    const first = await $.store.get('stats')
+    const read = first && typeof first === 'object'
+    const lost = read ? await lostFresh($, first, Object.keys(S.stats)) : []
     // A restore under way, or landed since this session loaded the save, takes nothing it holds
     // from before: only a mon met moments ago, new to the box, still goes in, as the restore
     // knew nothing of it
     const settled = await restoreSettled($)
+    // The box read again once the reads above are done, right before it's written, so another
+    // session's save landing meanwhile is kept rather than written back over, and a restore
+    // landed before the look above is the box a mon met moments ago goes into
+    const again = read ? await $.store.get('stats') : null
+    const saved = again && typeof again === 'object' ? again : first
+    // A store read as nothing, a new save or a read gone wrong, takes this session's records as
+    // they stand, never only these mons, which would empty the box
+    const merged = read ? { ...saved } : { ...S.stats }
     const writing = [...records].filter(([name, record]) => !overBoxMon(merged[name], record) && (settled || (record && !merged[name] && isFresh(record))))
     if (!settled && writing.length === 0 && lost.length === 0) return
     started = writing.filter(([name, record]) => record && !merged[name]).map(([name]) => name)
-    for (const name of lost) merged[name] = S.stats[name]
+    const changed = writing.filter(([name, record]) => record && merged[name] && JSON.stringify(record) !== JSON.stringify(merged[name])).map(([name]) => [name, JSON.stringify(merged[name])])
+    for (const name of lost) if (!merged[name]) merged[name] = S.stats[name]
     for (const [name, record] of writing) {
       if (record) merged[name] = record
       else delete merged[name]
@@ -279,7 +303,7 @@ async function writeRecords($, records) {
     if (settled) S.stats = withPending(merged)
     await $.store.set('stats', merged)
     wroteDrawn('stats', merged)
-    if (read) await keepJoined($, merged, [...started, ...lost])
+    if (read) await keepWritten($, merged, [...started, ...lost], changed)
   } finally {
     // Landed or failed, these records no longer stand over the store's
     for (const [name, record] of records) if (pendingRecords.get(name) === record) pendingRecords.delete(name)
@@ -295,13 +319,16 @@ async function writeRecords($, records) {
   }
 }
 
-// The records new to the box read back after their save, any another session's save took out
-// written again over that one
-async function keepJoined($, merged, names) {
-  for (let tries = 0; tries < WRITE_TRIES && names.length > 0; tries++) {
+// The records a save brought to the box or changed read back after it: any another session's
+// save, read before this one landed, took out or put back as they were before is written again
+// over that one, a changed one not once a restore landed meanwhile
+async function keepWritten($, merged, joined, changed) {
+  for (let tries = 0; tries < WRITE_TRIES && joined.length + changed.length > 0; tries++) {
     const back = await $.store.get('stats')
     if (!back || typeof back !== 'object') return
-    const missing = names.filter((name) => !back[name])
+    // A mon new to the box goes back in whatever landed, as a restore knew nothing of it
+    const reverted = (await restoreSettled($)) ? changed.filter(([name, before]) => JSON.stringify(back[name]) === before).map(([name]) => name) : []
+    const missing = [...joined.filter((name) => !back[name]), ...reverted]
     if (missing.length === 0) return
     for (const name of missing) back[name] = merged[name]
     await $.store.set('stats', back)

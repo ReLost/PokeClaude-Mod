@@ -2,7 +2,7 @@ import { test, expect } from '../tests/kit.ts'
 import './register.js'
 import { S } from './state.js'
 import { stepEvolution } from './play/evolving.js'
-import { freshen } from './play/saving.js'
+import { freshen, markDex, saveRecords } from './play/saving.js'
 import { syncSessions } from './play/sessions.js'
 import { buddyCommand } from './play/buddying.js'
 import { gainXp } from './play/growth.js'
@@ -55,6 +55,41 @@ test("an evolution's record survives a sync or a freshen landing while it moves,
   }
 })
 
+// Another session's save, read before this one's landed, landing right after it
+function landsAfter($: any, key: string, theirs: () => unknown) {
+  const set = $.store.set
+  let landed = false
+  $.store.set = async (at: string, value: unknown) => {
+    await set(at, value)
+    if (at !== key || landed) return
+    landed = true
+    await set(key, theirs())
+  }
+}
+
+test("a record saved here, written back as it was by another session's save read before it, is written again", async () => {
+  const stats = { pikachu: { xp: 100, caught: true }, eevee: { xp: 50, caught: true } }
+  const { $, data } = slowStore({ stats })
+  Object.assign(S, { mon: 'pikachu', stats: structuredClone(stats), restoredSeen: null, nowMs: Date.parse('2026-11-11T12:00:00Z') })
+  landsAfter($, 'stats', () => ({ ...stats, eevee: { xp: 51, caught: true } }))
+  S.stats.pikachu = { xp: 200, caught: true }
+  await saveRecords($, ['pikachu'])
+  await wait(200)
+  expect(data.get('stats')).toEqual({ pikachu: { xp: 200, caught: true }, eevee: { xp: 51, caught: true } })
+})
+
+test("a Pokédex mark made here, taken out by another session's mark read before it, is made again", async () => {
+  const dex = { pikachu: { seen: 1, caught: 1, catches: 1, lastCaught: 1 } }
+  const { $, data } = slowStore({ dex, stats: { pikachu: { xp: 100 } } })
+  Object.assign(S, { mon: 'pikachu', stats: { pikachu: { xp: 100 } }, restoredSeen: null, nowMs: Date.parse('2026-11-11T12:00:00Z') })
+  landsAfter($, 'dex', () => ({ ...dex, rattata: { seen: 5 } }))
+  await markDex($, 'bulbasaur', { seen: 9, caught: 9 })
+  await wait(200)
+  const saved = data.get('dex') as any
+  expect(Object.keys(saved).sort()).toEqual(['bulbasaur', 'pikachu', 'rattata'])
+  expect(saved.bulbasaur.catches).toBe(1)
+})
+
 test('a buddy picked twice at once, by a double press, is out and saved once', async () => {
   const stats = { pikachu: { xp: 64000 }, snorlax: { xp: 30 ** 3 + 10, caught: true, friendship: 200 } }
   const { $, data } = slowStore({ stats, buddies: [] })
@@ -94,7 +129,7 @@ test("a day's fold its session left unfinished, closed partway, is taken over af
 
 test("a setting a command here is writing isn't read back over it by a sync meanwhile, and a stroll turned off elsewhere lets its spot go", async () => {
   const { $, data } = slowStore({ wander: false, mode: 'free' })
-  Object.assign(S, { tick: 600, nowMs: Date.parse('2026-11-11T12:00:00Z'), wander: true, wanderTarget: 12, commandsRunning: 1, restoredSeen: null, choosing: false })
+  Object.assign(S, { tick: 200, nowMs: Date.parse('2026-11-11T12:00:00Z'), wander: true, wanderTarget: 12, commandsRunning: 1, restoredSeen: null, choosing: false })
   await syncSessions($)
   expect(S.wander).toBe(true)
   S.commandsRunning = 0
@@ -114,7 +149,7 @@ test("a settings read a command began during is let go, a birthday pick under wa
     if (key === 'size') S.settingWrites += 1
     return value
   }
-  Object.assign(S, { tick: 600, nowMs: Date.parse('2026-11-11T12:00:00Z'), size: 'small', commandsRunning: 0, pressesRunning: 0, restoredSeen: null, choosing: false })
+  Object.assign(S, { tick: 200, nowMs: Date.parse('2026-11-11T12:00:00Z'), size: 'small', commandsRunning: 0, pressesRunning: 0, restoredSeen: null, choosing: false })
   await syncSessions($)
   expect(S.size).toBe('small')
   ;($.store as any).get = get

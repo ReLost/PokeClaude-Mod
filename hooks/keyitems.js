@@ -53,7 +53,7 @@ export const KEY_ITEMS = {
     when: 'at a 15-day streak',
     does: 'Wild mons come every 15 to 30 minutes of work, not 20 to 40',
     oak: {
-      show: { key: 'open-settings', label: '⚙ Open Settings' },
+      show: { key: 'open-settings:World', label: '⚙ Open Settings' },
       says: "The Bicycle is yours, for your 15-day streak! On it, wild mons come every 15 to 30 minutes of work, not 20 to 40, and once an afternoon you ride it across the scene. Rather walk? Settings puts it away, and brings it back.",
       term: "The Bicycle is yours, for your 15-day streak! On it, wild mons come every 15 to 30 minutes of work, not 20 to 40, and once an afternoon you ride it across the scene. Rather walk? /pokemon bicycle off puts it away, and on brings it back.",
     },
@@ -65,7 +65,7 @@ export const KEY_ITEMS = {
     when: 'with the first legendary mon you meet',
     does: 'Shows where the legendary mons live and when they may come: on the map, in the Pokédex, and in the Today strip',
     oak: {
-      show: { key: 'open-dex', label: '📕 Open the Pokédex' },
+      show: { key: 'open-dex:legends', label: '📕 Open the Pokédex' },
       says: "A Legend Radar, for the legend you met! It marks where the legendary mons live on the map, lists each in the Pokédex with when and where it may come, and the Today strip tells when one is near.",
       term: "A Legend Radar, for the legend you met! /pokemon dex lists each legendary mon with when and where it may come, and /pokemon today tells when one is near.",
     },

@@ -11,6 +11,7 @@ import { eventOn } from './events.js'
 import { BEST_FRIENDS_AT, bondsOf } from './friends.js'
 import { bagOf, ITEMS, itemUse } from './items.js'
 import { dayKey } from './journal.js'
+import { fullDate } from './texts.js'
 import { levelAt } from './levels.js'
 import { displayName } from './names.js'
 import { stillSvg } from './paint.js'
@@ -516,7 +517,7 @@ const badgeTiles = (gyms, beaten) =>
 export function cardHtml(save, at, simple = false) {
   const { s, level, fav, trainer, beaten, johtoBeaten, redWins, earned, fame, rows } = cardSummary(save, at)
   const look = lookOf(save.trainerLook)
-  const entry = (f) => `<span class="label">${dayKey(f.at)}</span><div class="shinies">${[...new Set(f.team)].filter((m) => MONS.includes(m)).map((m) => `<figure>${stillSvg(m, 'default')}<figcaption>${displayName(m)}</figcaption></figure>`).join('')}</div>`
+  const entry = (f) => `<span class="label">${fullDate(new Date(f.at))}</span><div class="shinies">${[...new Set(f.team)].filter((m) => MONS.includes(m)).map((m) => `<figure>${stillSvg(m, 'default')}<figcaption>${displayName(m)}</figcaption></figure>`).join('')}</div>`
   const hall = fame.length > 0 ? `<section><span class="label">${t('Hall of Fame · {n}', { n: fame.length })}</span>${fame.toReversed().slice(0, 5).map(entry).join('')}</section>` : ''
   // The case says from when it counts here too: a page handed to someone else must not read
   // as the whole journey's record when the counting started partway through it
@@ -552,7 +553,7 @@ export function cardHtml(save, at, simple = false) {
     : ''
   const dex = save.dex && typeof save.dex === 'object' ? save.dex : {}
   const theme = CARD_THEMES[save.cardTheme] ? themeStyle(CARD_THEMES[save.cardTheme]) : ''
-  const date = new Date(at).toISOString().slice(0, 10)
+  const date = fullDate(new Date(at))
   const review = yearView(save, new Date(at).getFullYear())
   const nicknamed = (name) => save.stats?.[name]?.nickname ?? displayName(name)
   const year = review

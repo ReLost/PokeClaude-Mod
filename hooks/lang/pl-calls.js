@@ -42,8 +42,8 @@ export const PL_CALLS = {
   // Professor Oak's tips
   'Today at {place} you could find {mons}, still missing from your Pokédex!': (v) => 'Dziś tutaj, {place}, możesz spotkać: {mons}. ' + (v.n === 1 ? 'Wciąż go brakuje' : 'Wciąż ich brakuje') + ' w Twoim Pokédexie!',
   '{mon} is the nearest to its ★, {level} of {total}. Next: {task}, {left} to go.': '{mon} jest najbliżej ★: {level} z {total}. Dalej: {task}, brakuje {left}.',
-  'Catch your first wild mon and you reach Trainer Lv. 2!': 'Złap pierwszego dzikiego mona, a dojdziesz do poziomu Trenera 2!',
-  'Trainer Lv. {level} is {left} XP away. It brings {opens}.': 'Do poziomu Trenera {level} brakuje Ci {left} XP. Da Ci: {opens}.',
+  'Catch your first wild mon and you reach Trainer Lv. 2!': 'Złap pierwszego dzikiego mona, a dojdziesz do poziomu trenera 2!',
+  'Trainer Lv. {level} is {left} XP away. It brings {opens}.': 'Do poziomu trenera {level} brakuje Ci {left} XP. Da Ci: {opens}.',
   '{who} waits for you next: {kind}. Bring {type} types!': (v) => 'Następna walka: {who}, {kind}. Weź mona typu ' + typePl(v.type, 'of') + '!',
   '{who} waits for you next: {kind}.': 'Następna walka: {who}, {kind}.',
   // His hello and small talk

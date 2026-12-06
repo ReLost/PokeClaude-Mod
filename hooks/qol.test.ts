@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { HOUR, inBattle, MINUTE, nodesOf, PANE, run, startedWith, toastsOf, unfoldToday, working } from '../tests/helpers.ts'
+import { HOUR, inBattle, MINUTE, nodesOf, PANE, paneEngine, run, startedWith, toastsOf, unfoldToday, working } from '../tests/helpers.ts'
 import { flushToasts, replyToast, smallToast, toast } from './play/toasts.js'
 import { tip } from './play/tips.js'
 import { dayKey } from './journal.js'
@@ -143,6 +143,25 @@ test('a new trainer\'s Today strip starts unfolded on the first steps, the steps
   expect(saved.todayOpen).toBe(false)
   expect(await line()).not.toContain('👣 First steps:')
   expect(await line()).toContain('👣 0/3')
+})
+
+test("Cozy mode's strip shows a new trainer's first steps whole, and opening the Box ticks its step", { timeoutMs: 60000 }, async ($, on) => {
+  const saved: Record<string, any> = {
+    mode: 'cozy', mon: 'haunter', journal: [], route: { index: 0, day: dayKey(HOUR) }, guided: true, tutorial: true, wildCaught: 1, trainerLevel: 2,
+    stats: { haunter: { xp: xpAt(5), food: FULL, happiness: FULL, caught: true } }, tipsSeen: ['petted-by-hand', 'fed-by-hand', 'dex-opened'],
+  }
+  paneEngine(on)
+  const { clock } = await working($, on, saved)
+  const view = await $.ui.mount({ ...PANE, requestId: 'pokemon', surface: 'desktop' })
+  await clock.advance(100)
+  const line = async () => texts(await view.drawn()).join('\n')
+  expect(await line()).toContain('👣 3/4')
+  expect(await line()).toContain('👣 First steps:')
+  expect(await line()).toContain('○ Open the Box, where your mons live')
+  await run($, 'box')
+  expect(saved.tipsSeen).toContain('box-opened')
+  await clock.advance(100)
+  expect(await line()).not.toContain('👣')
 })
 
 test('the Today strip tells the day at a glance on the Pokémon tab, its lines behind a click, and none in Cozy mode', { timeoutMs: 60000 }, async ($, on) => {
@@ -343,7 +362,7 @@ test('the Party tab shows the mon on show, the party, and the buddies with their
   expect(drawn).not.toContain('party-up-')
   await tab.press({ key: 'party-mode-picked', in: 'party-mode' })
   expect(saved.partyPicks).toEqual(['abra', 'pidgey'])
-  await tab.press({ key: 'party-down-abra', in: 'party-row-abra' })
+  await tab.press({ key: 'party-down-abra', in: 'party-order-abra' })
   expect(saved.partyPicks).toEqual(['pidgey', 'abra'])
   // Abra short of HP gets a Potion button
   drawn = JSON.stringify(await tab.drawn())
@@ -353,7 +372,7 @@ test('the Party tab shows the mon on show, the party, and the buddies with their
   await tab.press({ key: 'party-assign-abra', in: 'party-row-abra' })
   await tab.press({ key: 'party-agent-explore', in: 'party-agents' })
   expect(saved.partyAgents).toEqual({ explore: 'abra' })
-  await tab.press({ key: 'party-remove-pidgey', in: 'party-row-pidgey' })
+  await tab.press({ key: 'party-remove-pidgey', in: 'party-order-pidgey' })
   expect(saved.partyPicks).toEqual(['abra'])
   await tab.press({ key: 'party-mode-auto', in: 'party-mode' })
   expect(saved.partyPicks).toBe(null)

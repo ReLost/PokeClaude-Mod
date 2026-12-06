@@ -129,7 +129,7 @@ test('the Gyms tab shows the badges, the next gym, and its Challenge button once
   await run($, 'squirtle')
   const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 40 }, view: {} } })
   const text = JSON.stringify(await tab.drawn())
-  expect(text).toContain('Gyms · Badges 1 of 8')
+  expect(text).toContain('Gyms · Badges 1 / 8')
   // The next leader in pixels, saying their piece, and each gym as its leader with its badge
   expect(text).toContain('"alt":"Leader Misty"')
   expect(text).toContain('My water Pokémon will wash you right out of my gym!')
@@ -502,7 +502,7 @@ test("a forfeit at the Plateau starts the run again from Lorelei, and a trainer'
 })
 
 test('before eight badges the Plateau waits, and the Gyms tab shows its trainers grey; once in a run, the next one leads the tab', async ($, on) => {
-  const { saved, clock } = await gymReady($, on, 'dragonite', 60, { gyms: { brock: { at: 1, mon: 'dragonite', tm: true } } })
+  const { saved, clock } = await gymReady($, on, 'dragonite', 60, { gyms: { brock: { at: 1, mon: 'dragonite', tm: true } }, tabsOpen: ['gyms-indigo'] })
   const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
   const before = JSON.stringify(await tab.drawn())
   expect(before).toContain('🏆 INDIGO PLATEAU')
@@ -523,7 +523,7 @@ test("the Trainer Card keeps the Hall of Fame, a Champion's emblem wears a laure
   const save = { gyms: ALL_BADGES, trainerLevel: 10, stats: { dragonite: { xp: xpAt(70) } }, league: { next: 0, run: [], fame: [{ at: Date.UTC(2026, 10, 1), team: ['dragonite', 'gengar'] }] } }
   const html = cardHtml(save, Date.UTC(2026, 10, 2))
   expect(html).toContain('Hall of Fame · 1')
-  expect(html).toContain('2026-11-01')
+  expect(html).toContain('Nov 1, 2026')
   expect(html).toContain(emblemSvg(10, false, true, true))
   expect(emblemSvg(10, false, true, true)).not.toBe(emblemSvg(10, false, true))
   expect(trainerXp(save) - trainerXp({ ...save, league: undefined })).toBe(50)
@@ -594,11 +594,11 @@ test("the Gyms tab lists your team against the Plateau's rule, and a button swap
 })
 
 test("the Hall of Fame shows in the Gyms tab with the latest Champion team's pictures", async ($, on) => {
-  await gymReady($, on, 'dragonite', 60, { gyms: ALL_BADGES, league: { next: 0, run: [], fame: [{ at: Date.UTC(2026, 10, 1, 12), team: ['dragonite', 'dragonite', 'gengar'] }] } })
+  await gymReady($, on, 'dragonite', 60, { gyms: ALL_BADGES, league: { next: 0, run: [], fame: [{ at: Date.UTC(2026, 10, 1, 12), team: ['dragonite', 'dragonite', 'gengar'] }] }, tabsOpen: ['gyms-indigo'] })
   const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
   const drawn = JSON.stringify(await tab.drawn())
   expect(drawn).toContain('🏆 INDIGO PLATEAU · CHAMPION')
-  expect(drawn).toContain('Hall of Fame: 1 time, the latest on 2026-11-01:')
+  expect(drawn).toContain('Hall of Fame: 1 time, the latest on Nov 1, 2026:')
   expect(drawn).toContain('"alt":"Gengar"')
 })
 
@@ -691,4 +691,20 @@ test("a pane with room shows the Party's mons to switch in, the super effective 
   expect(toasts.at(-1)).toMatch(/Squirtle/)
   expect(saved.mon).toBe('squirtle')
   expect(JSON.stringify(await pane.drawn())).not.toContain('⭐ Squirtle')
+})
+
+
+test("the Gyms tab shows its badges, then the fight ahead, and folds the Plateau till its title is pressed", async ($, on) => {
+  const { saved, clock } = await gymReady($, on, 'dragonite', 60, { gyms: { brock: { at: 1, mon: 'dragonite', tm: true } } })
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'gyms', props: { title: 'Gyms', isFocused: false, bodyColumns: 60, placement: 'tab', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+  let drawn = JSON.stringify(await tab.drawn())
+  expect(drawn.indexOf('Leader Brock, the Boulder Badge')).toBeLessThan(drawn.indexOf('THEIR TEAM'))
+  expect(drawn).toContain('▸ 🏆 INDIGO PLATEAU')
+  expect(drawn).not.toContain('wait for a trainer with all eight badges')
+  await tab.press({ key: 'tab-fold-gyms-indigo', in: 'tab-fold-gyms-indigo' })
+  expect(saved.tabsOpen).toEqual(['gyms-indigo'])
+  await clock.advance(100)
+  drawn = JSON.stringify(await tab.drawn())
+  expect(drawn).toContain('▾ 🏆 INDIGO PLATEAU')
+  expect(drawn).toContain('wait for a trainer with all eight badges')
 })

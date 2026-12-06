@@ -398,7 +398,7 @@ export function buddyGrew($, name, was) {
   if (ready && autoEvolves()) oweEvolution($, name, evolution.into)
   const grew = t('{name} grew to Lv. {level}!', { name: nameOf(name), level })
   // One that can evolve now is told in full, the rest quietly
-  if (ready) toast($, grew + ' ' + t(bySurface('It can evolve into {into} once you show it: Show, on its card in the Box.', 'It can evolve into {into} once you show it with /pokemon {key}.'), { into: displayName(evolution.into), key: name }))
+  if (ready) toast($, grew + ' ' + t(bySurface('To evolve it into {into}: Box, its card, ✨ Evolve into {into}.', 'It can evolve into {into} once you show it with /pokemon {key}.'), { into: displayName(evolution.into), key: name }))
   else smallToast($, grew)
   announceMoves($, name, was)
   noteMilestone($, name, was)

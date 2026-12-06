@@ -98,11 +98,11 @@ test("the Trainer Card's journey: badges, story, Kanto, and Pokédex as bars, an
   S.errands = {}
   const bars = journeyBars()
   expect(bars).toEqual([
-    'Badges   ■□□□□□□□□□  1/8',
+    ['Badges', '■□□□□□□□□□  1/8'],
     // Before the Hall of Fame, Team Rocket's return not yet counted
-    'Story    ■□□□□□□□□□  2/' + BEATS.filter(inMainStory).length,
-    'Kanto    ■■□□□□□□□□  5/25 places',
-    'Pokédex  ■□□□□□□□□□  30/151',
+    ['Story', '■□□□□□□□□□  2/' + BEATS.filter(inMainStory).length],
+    ['Kanto', '■■□□□□□□□□  5/25 places'],
+    ['Pokédex', '■□□□□□□□□□  30/151'],
   ])
   const goals = nextGoals({})
   expect(goals).toHaveLength(3)

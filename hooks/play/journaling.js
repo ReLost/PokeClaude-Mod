@@ -67,10 +67,15 @@ export function tallyAll($, changes) {
 
 // Counts that can wait: a burst of them, as a day's journal entries are, would read and write
 // the day's tally once each, so they gather here and go in with the next tally, or in one of
-// their own a moment later if none comes. The turn's own tally is never more than a turn away.
+// their own a moment later if none comes. The turn's own tally is never more than a turn away,
+// so while a turn runs they wait for it, a minute at most: its calls' counts would else write
+// the day's tally, the whole save with it, every ten seconds of a busy turn, and the tabs that
+// show them look again only once a minute.
 const GATHER_MS = 10000
+const TURN_GATHERS = 6
 let waiting = []
 let gathering = false
+let gathers = 0
 function taken() {
   const changes = waiting
   waiting = []
@@ -86,8 +91,13 @@ export function tallyLater($, field, name, count = 1) {
   waiting.push([field, name, count])
   if (gathering) return
   gathering = true
+  gathers = 0
+  gatherOn($)
+}
+function gatherOn($) {
   try {
     $.clock.after(GATHER_MS, () => {
+      if (waiting.length > 0 && S.turnRunning && ++gathers < TURN_GATHERS) return gatherOn($)
       gathering = false
       if (waiting.length > 0) tallyAll($, [])
     })
@@ -107,9 +117,10 @@ export function tallyLater($, field, name, count = 1) {
 const FOLD_STALE_MS = 60 * 1000
 async function addTally($, changes) {
   const now = await $.clock.now()
+  // This session's mark asked first, so nothing comes between the tally's read and its write
+  const me = await markId($)
   const saved = await $.store.get('day')
   const kept = saved && typeof saved === 'object' && saved.day ? saved : null
-  const me = await markId($)
   const ahead = kept && farAhead(kept.day, dayKey(now))
   let today = ahead ? { ...kept, day: dayKey(now) } : kept && dayKey(now) <= kept.day ? kept : { ...tallyFor(null, now), ...(kept ? { unfolded: kept } : {}) }
   const folds = Boolean(today.unfolded) && (today.unfolded === kept || !(now - today.foldAt < FOLD_STALE_MS))

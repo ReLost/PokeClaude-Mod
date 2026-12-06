@@ -103,10 +103,12 @@ export function yearGroups(view, dex, nameOf) {
   ]
 }
 
-// The year's rows as lines, each label padded to the longest in the language picked and two
-// more, for /pokemon year and its pane
+// The year's rows, each label in the language picked, for its pane
+export const yearPairs = (view, dex, nameOf) => yearRows(view, dex, nameOf).map(([label, value]) => [t(label), value])
+
+// The year's rows as lines, each label padded to the longest and two more, for /pokemon year
 export function yearLines(view, dex, nameOf) {
-  const rows = yearRows(view, dex, nameOf).map(([label, value]) => [t(label), value])
+  const rows = yearPairs(view, dex, nameOf)
   const width = Math.max(...rows.map(([label]) => label.length)) + 2
   return rows.map(([label, value]) => label.padEnd(width) + value)
 }

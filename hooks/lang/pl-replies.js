@@ -6,7 +6,7 @@ import { plural } from './plural.js'
 const turnsFor = (n) => n + ' ' + plural(n, 'turę', 'tury', 'tur')
 const monsCount = (n) => n + ' ' + plural(n, 'mon', 'mony', 'monów')
 // records.js's RAN_AWAY_HELD, said in Polish
-const RAN_AWAY = 'uciekł, a Twój Box trzyma jego miejsce, dopóki go nie złapiesz z powrotem albo nie wypuścisz'
+const RAN_AWAY = 'uciekł, ale Box zachowuje dla niego miejsce, dopóki go nie złapiesz z powrotem albo nie wypuścisz'
 const BY_TIME = { day: 'za dnia', night: 'nocą' }
 const NOW_TIME = { day: 'dzień', night: 'noc' }
 
@@ -46,8 +46,9 @@ export const PL_REPLIES = {
   "{name} isn't in your box.": '{name} nie ma w Twoim Boxie.',
   'You release {name}. Bye-bye, {name}!': '{name} wraca na wolność. Pa, pa, {name}!',
   'You release {name}. Bye-bye, {name}! A fresh {species} takes its place.': '{name} wraca na wolność. Pa, pa, {name}! Jego miejsce zajmuje świeży {species}.',
+  " The Box's Released lately brings it back within a week.": ' Niedawno wypuszczone w Boxie przywrócą go w ciągu tygodnia.',
   ' /pokemon release undo {mon} brings it back within a week.': ' /pokemon release undo {mon} przywróci go w ciągu tygodnia.',
-  ' The bin keeps your further grown {name} from before, so this one is gone for good.': ' Kosz trzyma Twojego wcześniejszego, bardziej rozwiniętego {name}, więc ten odchodzi na zawsze.',
+  ' The bin keeps your further grown {name} from before, so this one is gone for good.': ' W koszu jest już Twój wcześniejszy, bardziej rozwinięty {name}, więc ten odchodzi na zawsze.',
   'Not now, {name} is in the middle of a battle.': 'Nie teraz, {name} jest w środku walki.',
   '{n} day left': 'został {n} dzień',
   '{n} days left': (v) => plural(v.n, 'został', 'zostały', 'zostało') + ' ' + v.n + ' ' + plural(v.n, 'dzień', 'dni', 'dni'),
@@ -57,7 +58,7 @@ export const PL_REPLIES = {
   'Finish what is going on first, then bring {name} back.': 'Najpierw dokończ to, co się dzieje, potem przywróć {name}.',
   'Your {mon} {held}.': 'Twój {mon} ' + RAN_AWAY + '.',
   'You have {name} already, and your box holds one of each kind. Release that one first, and the bin keeps the further grown of the two.':
-    'Masz już {name}, a Twój Box trzyma po jednym z każdego gatunku. Najpierw wypuść tamtego, a kosz zachowa bardziej rozwiniętego z dwóch.',
+    'Masz już {name}, a w Twoim Boxie może być tylko jeden mon każdego gatunku. Najpierw wypuść tamtego, a kosz zachowa bardziej rozwiniętego z dwóch.',
   '{name} comes back to your box in place of the fresh one, just as it was.': '{name} wraca do Twojego Boxa na miejsce świeżego, dokładnie taki, jaki był.',
   '{name} comes back to your box, just as it was.': '{name} wraca do Twojego Boxa, dokładnie taki, jaki był.',
 
@@ -114,6 +115,7 @@ export const PL_REPLIES = {
   // Items
   'Use what? /pokemon bag lists your items.': 'Użyć czego? /pokemon bag wypisuje Twoje przedmioty.',
   "Your garden's berries go to the next feed: /pokemon feed.": 'Jagody z ogrodu idą na następne karmienie: /pokemon feed.',
+  'You have no {item}.': 'Nie masz: {item}.',
   'You have no {item}. /pokemon bag lists your items.': 'Nie masz: {item}. /pokemon bag wypisuje Twoje przedmioty.',
   'You play the Poké Flute. A lovely tune, but nothing near is asleep.': 'Grasz na Poké flecie. Piękna melodia, ale nic w pobliżu nie śpi.',
   'You play the Poké Flute.': 'Grasz na Poké flecie.',
@@ -144,7 +146,8 @@ export const PL_REPLIES = {
   '{name} can become {list}. Try /pokemon evolve {example}.': '{name} może stać się: {list}. Spróbuj /pokemon evolve {example}.',
   "{name} can't evolve into {into}: your {into} {held}.": '{name} nie może ewoluować w {into}: Twój {into} ' + RAN_AWAY + '.',
   "{name} can't evolve into {into}: you have one already, and your box holds one of each kind. Trade or release yours first.":
-    '{name} nie może ewoluować w {into}: już takiego masz, a Twój Box trzyma po jednym z każdego gatunku. Najpierw wymień albo wypuść swojego.',
+    '{name} nie może ewoluować w {into}: już takiego masz, a w Twoim Boxie może być tylko jeden mon każdego gatunku. Najpierw wymień albo wypuść swojego.',
+  "{name} holds an Everstone, so it won't evolve. The Bag's Everstone takes it back.": '{name} trzyma Everstone, więc nie ewoluuje. Everstone odbierzesz mu w Plecaku.',
   "{name} holds an Everstone, so it won't evolve. /pokemon use everstone takes it back.": '{name} trzyma Everstone, więc nie ewoluuje. /pokemon use everstone go zabiera.',
   "{name} evolves into {into} at Lv. {need}. It's Lv. {level}.": '{name} ewoluuje w {into} na Lv. {need}. Teraz ma Lv. {level}.',
   "{name} becomes {into} only by {time}, and it's {now} now.": (v) =>
@@ -291,11 +294,11 @@ export const PL_REPLIES = {
   'Settings, /pokemon <option> to change one:': 'Ustawienia, /pokemon <opcja> zmienia jedno:',
 
   // The Trainer Card and the favorite
-  '{name} is your favorite.': '{name} to Twój ulubieniec.',
-  'No favorite picked, so your Trainer Card shows your highest level mon.': 'Nie wybrano ulubieńca, więc Karta Trenera pokazuje Twojego mona o najwyższym poziomie.',
+  '{name} is your Card partner.': '{name} to Twój Partner Karty.',
+  'No Card partner picked, so your Trainer Card shows your highest level mon.': 'Nie wybrano Partnera Karty, więc Karta Trenera pokazuje Twojego mona o najwyższym poziomie.',
   ' /pokemon favorite <mon> picks one.': ' /pokemon favorite <mon> go wybiera.',
-  '{name} is the partner your Trainer Card shows now.': '{name} to teraz partner na Twojej Karcie Trenera.',
-  '{name} is your favorite now. /pokemon card shows it on your Trainer Card.': '{name} to teraz Twój ulubieniec. /pokemon card pokaże go na Karcie Trenera.',
+  '{name} is your Card partner now.': '{name} to teraz Twój Partner Karty.',
+  '{name} is your Card partner now. /pokemon card shows it on your Trainer Card.': '{name} to teraz Twój Partner Karty. /pokemon card pokaże go na Karcie Trenera.',
   'No home folder to save the Trainer Card in.': 'Brak folderu domowego na Kartę Trenera.',
   'Saved your simple Trainer Card to {path}. Ask Claude to publish it as an Artifact to share it.':
     "Zapisano Twoją prostą Kartę Trenera w {path}. Poproś Claude'a, by opublikował ją jako Artifact, żeby się nią podzielić.",
@@ -325,6 +328,7 @@ export const PL_REPLIES = {
     '🔁 {name} jest gotowy do drogi, jego kod jest w Twoim schowku: {code}. Znajomy przyjmie go przez /pokemon trade import <code>.',
   '🔁 {name} is ready to travel: {code}. Your friend brings it in with /pokemon trade import <code>.': '🔁 {name} jest gotowy do drogi: {code}. Znajomy przyjmie go przez /pokemon trade import <code>.',
   'Show another mon first: {name} is on show.': 'Najpierw wystaw innego mona: {name} jest wystawiony.',
+  'Put {name} away as a buddy first: its Unbuddy button in the Box.': 'Najpierw odeślij buddy {name}: przycisk Odwołaj buddy w Boxie.',
   'Put {name} away as a buddy first: /pokemon buddy off {mon}.': 'Najpierw odeślij buddy {name}: /pokemon buddy off {mon}.',
   '{name} has to be back on its feet first.': '{name} musi najpierw stanąć na nogi.',
   '{name} is out working for a subagent. Trade it once it is back.': '{name} pracuje teraz dla subagenta. Wymień go, gdy wróci.',
@@ -336,7 +340,7 @@ export const PL_REPLIES = {
   'That mon came in already.': 'Ten mon już przybył.',
   'Finish what is going on first, then bring the mon in.': 'Najpierw dokończ to, co się dzieje, potem przyjmij mona.',
   'You have {mon} already, and your box holds one of each kind. Trade or release yours first.':
-    'Masz już {mon}, a Twój Box trzyma po jednym z każdego gatunku. Najpierw wymień albo wypuść swojego.',
+    'Masz już {mon}, a w Twoim Boxie może być tylko jeden mon każdego gatunku. Najpierw wymień albo wypuść swojego.',
   'a trainer': 'trenera',
   '🔁 {name} arrived from {from}!': '🔁 {name} przybywa od {from}!',
   ' It joined your box.': ' Dołącza do Twojego Boxa.',
@@ -363,6 +367,7 @@ export const PL_REPLIES = {
   "Today's Mystery box for a friend is {code}. ": 'Dzisiejszy tajemniczy prezent dla znajomego to {code}. ',
   ' A new one comes tomorrow.': ' Nowy będzie jutro.',
   '🎁 A Mystery box for a friend: {code}. ': '🎁 Tajemniczy prezent dla znajomego: {code}. ',
+  ' The note field under it adds a note.': ' Liścik dodasz w polu pod nim.',
   ' /pokemon gift <words> adds a note to it.': ' /pokemon gift <words> dodaje do niego liścik.',
   ' One code a day.': ' Jeden kod dziennie.',
   'Opening it already.': 'Już się otwiera.',
@@ -673,8 +678,8 @@ export const PL_REPLIES = {
     'Zgadza się, {name}! Unown usłyszał, jak to czytasz: dziki {unown} jest w drodze.',
   'Not quite. Tries left this week: {n}.':
     'Nie tym razem. Pozostałe próby w tym tygodniu: {n}.',
-  'Not quite. It read {name}. Professor Elm will have another riddle next week.':
-    'Nie tym razem. Było tam napisane {name}. Profesor Elm przyśle nową zagadkę w przyszłym tygodniu.',
+  'Not quite. It read {name}. {gate} Professor Elm will have another riddle then.':
+    'Nie tym razem. Było tam napisane {name}. {gate} Wtedy Profesor Elm będzie miał nową zagadkę.',
   'A Pokémon of {region}, of the type {types}, with {n} letters.':
     'Pokémon z regionu {region}, typ {types}, liczba liter: {n}.',
   "Professor Elm's riddle:":

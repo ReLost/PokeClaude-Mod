@@ -132,7 +132,8 @@ async function forgetPreset($, index, mark) {
 }
 
 // A press in the creator, in its turn: look-done closes it, look-random rolls a new look,
-// look-keep keeps it as a preset, look-wear-<n> and look-forget-<n> wear or drop a preset,
+// look-keep keeps it as a preset, look-wear-<n> wears a preset, look-ask-<n> asks to drop one
+// and look-forget-<n> drops it,
 // look-wear-<id> wears a preset built in, look-seen marks every new choice seen, and
 // look-<part>-<value> picks a part
 export function pressLook($, key) {
@@ -147,7 +148,11 @@ async function pressNow($, key) {
     return $.ui.close({ id: LOOK_PANE_ID })
   }
   const [part, ...value] = key.slice('look-'.length).split('-')
-  if (part === 'forget') await forgetPreset($, Number(value[0]), value[1])
+  if (part === 'ask') S.lookForgetAsk = value[0] === 'none' ? null : value.join('-')
+  else if (part === 'forget') {
+    S.lookForgetAsk = null
+    await forgetPreset($, Number(value[0]), value[1])
+  }
   else if (part === 'seen') {
     await readLook($)
     await seeAllChoices($)

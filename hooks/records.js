@@ -145,10 +145,10 @@ export function stoneEvolutionsReady(bag) {
   return stoneReadyFor(S.mon, bag)
 }
 
-// Whether a mon in the box could evolve now, given the bag: by its level or friendship, or by
-// a stone or a trade as the button would offer it, unless an Everstone holds it back
-export const canEvolveNow = (name, bag) =>
-  !S.stats[name]?.everstone && (levelReadyInto(name) !== null || stoneReadyFor(name, bag).length > 0)
+// What a mon in the box could evolve into now, given the bag: by its level or friendship, or by
+// a stone or a trade as the button would offer it, unless an Everstone holds it back; or null
+export const evolvesNowInto = (name, bag) => (S.stats[name]?.everstone ? null : (levelReadyInto(name) ?? stoneReadyFor(name, bag)[0]?.into ?? null))
+export const canEvolveNow = (name, bag) => evolvesNowInto(name, bag) !== null
 
 export const HEAL_MS = 5 * 60 * 1000
 const REVIVED = { food: 50, happiness: 30 }

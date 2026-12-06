@@ -88,14 +88,14 @@ async function departNow($) {
 const elmWords = () =>
   t(bySurface('Professor Elm called from his lab in New Bark Town: three Pokémon wait there, and one is yours to keep! Pick one below.', 'Professor Elm called from his lab in New Bark Town: three Pokémon wait there, and one is yours to keep! /pokemon johto <name> picks one: {names}.'), { names: ELM_STARTERS.map(displayName).join(', ') })
 
-// Oak's word of Johto waiting, its button to the Gyms tab, where the ship sets off, till you do
+// Oak's word of Johto waiting, its button to the Johto tab, where the ship sets off, till you do
 export function johtoWaitsNewsOf(news) {
   if (news !== JOHTO_WAITS_NEWS || !canDepart()) return null
   const says = bySurface(
-    'Champion, Professor Elm called from New Bark Town, in Johto to the west: a hundred Pokémon never seen in Kanto live there, and eight new gyms wait. Your S.S. Aqua Ticket takes you, from the top of the Gyms tab.',
+    'Champion, Professor Elm called from New Bark Town, in Johto to the west: a hundred Pokémon never seen in Kanto live there, and eight new gyms wait. Your S.S. Aqua Ticket takes you, from the Johto tab.',
     'Champion, Professor Elm called from New Bark Town, in Johto to the west: a hundred Pokémon never seen in Kanto live there, and eight new gyms wait. Your S.S. Aqua Ticket takes you: /pokemon johto go sets off.',
   )
-  return { cozy: false, show: { key: 'open-gyms', label: '🏟 Open the Gyms' }, says: t(says) }
+  return { cozy: false, show: { key: 'johto-go', label: '⛵ Open Johto' }, says: t(says) }
 }
 
 // Oak's news of Elm's call, its buttons the three, till one is picked

@@ -17,33 +17,35 @@ import { stillSvg } from '../paint.js'
 import { cellLength, DEX_ORDER_WORDS, DEX_ORDERS, DEX_REGION_WORDS, DEX_REGIONS, DEX_SHOW_WORDS, DEX_SHOWS, dexGrid, PAGE_BUDGET, pageFit, RESEARCH_ORDERS, RESEARCH_SHOWS } from '../pokedex.js'
 import { BANNER_PIXELS, habitatBanner, habitatColor } from '../habitat-art.js'
 import { DESKTOP_CELL_PX, PIXEL_PX } from '../constants.js'
-import { favoriteBerryOf, nameOf } from '../records.js'
+import { evolvesNowInto, favoriteBerryOf, nameOf } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
 import { isOpen, shutReply } from '../trainerlevel.js'
 import { labDataHeld, labData, labScreen, labText } from './labpane.js'
 import { RANCH_SPECIES, ranchOpen } from '../ranch.js'
 import { ranchPerks } from '../ranchlevel.js'
-import { introOf, oakNotesOf, roomUnderIntro } from './guide.js'
+import { holdTab, oakNotesOf, roomUnderIntro } from './guide.js'
 import { plotSvg } from '../garden-art.js'
 import { gymTileSvg, LEADER_SIZE, leaderSvg } from '../gym-art.js'
 import { foeFor, gymsIn, LEAGUE_OPENS_AT, leagueIn, regionOf, titled, wonIn } from '../gyms.js'
 import { JOHTO_LEAGUE_OPENS_AT, RED } from '../gyms-johto.js'
 import { GARDEN_BERRIES, gardenOf, gardenText, isRipe, plotText } from '../garden.js'
 import { beforeAt, beforeLabel, headlineOf, NEWS, newsText, seriesUnder } from '../news.js'
-import { andList, berryTitle, diaryLines, diplomaLine, monCard, panelWords, settingsText } from '../texts.js'
+import { andList, berryTitle, diaryLines, diplomaLine, fullDate, monCard, panelWords, settingsText } from '../texts.js'
 import { isFull, LETTERS, letterName, lettersCaught, PANELS } from '../unown.js'
 import { panelCluesOf } from './unown.js'
 import { letterKey } from '../unown-art.js'
 import { PUZZLE_SIDE, RIDDLE_TRIES, spelled } from '../alph.js'
 import { BASE, baseSvg, CAPITAL, capitalSvg, GATE, gateSvg, panelSvg, STONE, STONE_DARK, STONE_LIGHT, STONE_SHADE, tileSize, tileSvg } from '../alph-art.js'
-import { elmPuzzleThanks, elmRiddleThanks, elmShows, panelWanted, puzzleShown, puzzleWhole, readAlph, riddleClue, riddleShown } from './alph.js'
+import { elmMissed, elmPuzzleThanks, elmRiddleThanks, elmShows, panelWanted, puzzleShown, puzzleWhole, readAlph, riddleClue, riddleShown } from './alph.js'
 import { challengeView } from './challenges.js'
-import { favoriteOf, newSpecies, yearLines, yearText, yearTitle, yearView } from '../yearly.js'
+import { favoriteOf, newSpecies, yearPairs, yearText, yearTitle, yearView } from '../yearly.js'
+import { labelRows } from './labelrows.js'
 import { bagScreen } from './bagpane.js'
 import { tradesSent } from './trading.js'
 import { daysLeft, releasedLevel, releasedOf } from './releasing.js'
-import { buttonsClient, fieldClient, withBusyLine, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, labIsNew, LAB_OPTION, radioButtons, rowLines } from './buttons.js'
+import { NICKNAME_MAX } from '../commands.js'
+import { buttonsClient, fieldClient, FRAME_GOLD, FRAME_GREY, FRAME_RED, FRAME_ROWS, labIsNew, LAB_OPTION, radioButtons, rowLines } from './buttons.js'
 import { seeOptions } from './newoptions.js'
 import { friendsScreen } from './friendspane.js'
 import { boxesKept } from './gifting.js'
@@ -77,6 +79,7 @@ import { loadPartyPicks } from './loading.js'
 import { inParty } from '../team.js'
 import { bagNow } from './bag.js'
 import { cardScreen } from './cardpane.js'
+import { tabFold } from './folds.js'
 import { travelShut } from './routing.js'
 import { t, typeName } from '../i18n.js'
 import { nearestTask, researchHead, researchOn, REVEALS, taskParts } from '../research.js'
@@ -99,6 +102,8 @@ const BOX_BUDGET = PAGE_BUDGET - 10000
 const NEWS_SHOWN = 10
 // The frame of the headline of an update that brought something big
 const FRAME_FEATURE = '#6fa8dc'
+// The frame of a headline by its update's rank, and whether its words take the frame's color
+const RANK_FRAMES = { 1: { color: FRAME_GREY, style: 'round', tinted: false }, 2: { color: FRAME_FEATURE, style: 'round', tinted: true }, 3: { color: FRAME_GOLD, style: 'double', tinted: true } }
 
 // A section's title, bold in capitals, as the Settings tab's are
 const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpperCase()] })
@@ -109,7 +114,7 @@ const heading = ({ Text }, words) => Text({ bold: true, children: [words.toUpper
 // The challenges of Trainer Lv. 10, under the Plateau, as challengeView has them: a button for
 // each rematch open today and those won today named, and the Battle Tower, its best streak, and
 // the run on with the trainer it brings next
-function challengeSection(elements, view, columns) {
+function challengeSection(elements, view) {
   if (!view) return []
   const { Text } = elements
   const rematches =
@@ -131,12 +136,11 @@ function challengeSection(elements, view, columns) {
         ]),
       ]
     : [buttonsClient(elements, 'tower', [{ key: 'tower-next', label: t('🗼 Enter the Tower'), variant: 'primary', frame: FRAME_GOLD }])]
+  // Folded, the rematches open today counted in the title, and a run on at the Tower kept in view
+  const tower = Text({ dimColor: true, children: [t('Battle after battle, each trainer a level stronger, till one is lost: an item every 7 wins. Best streak {best}, in {runs} runs.', { best: view.tower.best, runs: view.tower.runs })] })
   return [
-    sectionBreak(elements, t('⚔️ REMATCHES'), columns),
-    ...rematches,
-    sectionBreak(elements, t('🗼 BATTLE TOWER'), columns),
-    Text({ dimColor: true, children: [t('Battle after battle, each trainer a level stronger, till one is lost: an item every 7 wins. Best streak {best}, in {runs} runs.', { best: view.tower.best, runs: view.tower.runs })] }),
-    ...run,
+    tabFold(elements, { name: 'gyms-rematches', title: t('⚔️ REMATCHES') + (view.open.length > 0 ? ' · ' + t('{n} open today', { n: view.open.length }) : '') }, rematches),
+    view.next ? tabFold(elements, { name: 'gyms-tower', title: t('🗼 BATTLE TOWER'), always: run }, [tower]) : tabFold(elements, { name: 'gyms-tower', title: t('🗼 BATTLE TOWER') }, [tower, ...run]),
   ]
 }
 
@@ -172,7 +176,7 @@ function johtoBanner(elements, columns) {
   const picking = starterWaits()
   const buttons = picking
     ? ELM_STARTERS.map((key) => ({ key: 'johto-starter-' + key, label: displayName(key), variant: 'primary', frame: FRAME_GOLD }))
-    : [{ key: 'johto-go', label: t('⛵ Set off for Johto'), variant: 'primary', frame: FRAME_GOLD }]
+    : [{ key: 'johto-go', label: t('⛵ Open Johto'), variant: 'primary', frame: FRAME_GOLD }]
   const words = picking
     ? t('Professor Elm waits in his lab in New Bark Town with three Pokémon, and one is yours to keep.')
     : t('Professor Elm calls from New Bark Town, in Johto to the west: a hundred Pokémon not seen in Kanto live there. Your S.S. Aqua Ticket takes you.')
@@ -232,7 +236,7 @@ function legendSection(elements, rows, dex) {
 // showing it on your Unown, framed in gold, those still to catch in shadow, and the panels' clues
 const REPORT_ACROSS = 9
 const REPORT_PX = 3
-const REPORT_SHADE = '#4a4a5c'
+const REPORT_SHADE = 0x4a4a5c
 // A letter's picture, in its colors, or in shadow while it isn't lit
 function letterPicture(letter, lit) {
   const key = letterKey(letter)
@@ -274,29 +278,33 @@ function riddleSection(elements, riddle) {
     head,
     word,
     Text({ children: [riddleClue(riddle)] }),
+    ...(elmMissed(riddle) ? elmSays(elements, elmMissed(riddle)) : []),
     fieldClient(elements, { key: 'unownRead', icon: '🗿', placeholder: t('The name, as you read it'), button: t('🔍 Read'), command: t('/pokemon unown read <name> answers it.') }),
     Text({ dimColor: true, children: [t('Tries left this week: {n}.', { n: RIDDLE_TRIES - riddle.tries })] }),
   ], SANDSTONE)]
 }
-// Elm's words in his tab, and the button that says goodbye to him
-function elmSays(elements, words, close) {
+// Elm's words in his tab, and the button that says goodbye to him, if one is given
+function elmSays(elements, words, close = null) {
   const { Text } = elements
   return [
     Text({ bold: true, children: [t('Professor Elm')] }),
     Text({ italic: true, children: ['“' + words + '”'] }),
-    buttonsClient(elements, close, [{ key: close, label: t('👋 Bye, Professor!'), frame: FRAME_GREY }]),
+    ...(close ? [buttonsClient(elements, close, [{ key: close, label: t('👋 Bye, Professor!'), frame: FRAME_GREY }])] : []),
   ]
 }
 
-// A panel's puzzle in his tab once taken on: its tiles to slide back with the picture whole beside
-// them, then, whole again, the letters it may call, and once one is picked his thanks
+// A panel's puzzle in his tab once taken on, within columns: its tiles to slide back with the
+// picture whole beside them, then, whole again, the letters it may call, and once one is picked his
+// thanks
 // A tile drawn about TILE_PX across in whole pixels of its own, and its cell square: as wide as the
 // tile and its padding and border, a column each side, as it is tall with its border's two lines,
-// the grid wide enough for its cells at the share of it each gets; the picture whole at about half
+// the grid wide enough for its cells at the share of it each gets; the picture whole as wide as the
+// grid beside it, PICTURE_GAP columns off, where there's room, else about half the tiles' size under it
 const TILE_PX = 56
 const CELL_EDGES_PX = 2 * DESKTOP_CELL_PX + 2 * DESKTOP_CELL_PX
 const CELL_SHARE = Math.floor(100 / PUZZLE_SIDE) / 100
-function puzzleSection(elements, puzzle) {
+const PICTURE_GAP = 2
+function puzzleSection(elements, puzzle, columns) {
   const { Box, Svg, Text } = elements
   const head = Text({ bold: true, children: ['🧩 ' + t('The {panel} panel', { panel: displayName(puzzle.panel) })] })
   if (!puzzle.solved) {
@@ -304,13 +312,15 @@ function puzzleSection(elements, puzzle) {
     const px = Math.max(1, Math.round(TILE_PX / side))
     const tile = (tile, at) => ({ key: String(at), svg: tileSvg(puzzle.panel, tile), alt: tile === 0 ? t('The gap') : t('Tile {n}', { n: tile }), size: [side * px, side * px], lines: [], off: tile === 0, frame: FRAME_GREY })
     const gridColumns = Math.ceil((side * px + CELL_EDGES_PX) / CELL_SHARE / DESKTOP_CELL_PX)
-    const whole = PUZZLE_SIDE * side * Math.max(1, Math.round(px / 2))
+    const big = Math.floor((gridColumns * DESKTOP_CELL_PX) / (PUZZLE_SIDE * side))
+    const beside = big >= 1 && columns >= 2 * gridColumns + PICTURE_GAP
+    const whole = PUZZLE_SIDE * side * (beside ? big : Math.max(1, Math.round(px / 2)))
+    const grid = Box({ width: gridColumns, flexShrink: 0, children: [pictureGrid(elements, puzzle.tiles.map(tile), PUZZLE_SIDE, 'elm-tile')] })
+    const picture = [Text({ dimColor: true, children: [t('Whole, it looks like this:')] }), Svg({ source: panelSvg(puzzle.panel), alt: displayName(puzzle.panel), width: whole, height: whole })]
     return [framed(elements, [
       head,
       Text({ dimColor: true, children: [t('Click a tile beside the gap to slide it in. Moves: {n}', { n: puzzle.moves })] }),
-      Box({ width: gridColumns, flexShrink: 0, children: [pictureGrid(elements, puzzle.tiles.map(tile), PUZZLE_SIDE, 'elm-tile')] }),
-      Text({ dimColor: true, children: [t('Whole, it looks like this:')] }),
-      Svg({ source: panelSvg(puzzle.panel), alt: displayName(puzzle.panel), width: whole, height: whole }),
+      ...(beside ? [Box({ flexDirection: 'row', gap: PICTURE_GAP, children: [grid, Box({ flexDirection: 'column', width: gridColumns, flexShrink: 0, children: picture })] })] : [grid, ...picture]),
     ], SANDSTONE)]
   }
   if (puzzle.picked || puzzleWhole(puzzle)) return [framed(elements, [head, ...elmSays(elements, elmPuzzleThanks(puzzle), 'elm-puzzle-close')], FRAME_GOLD)]
@@ -327,6 +337,12 @@ function puzzleSection(elements, puzzle) {
 const GATE_PX = 3
 const COLUMN_PX = 2
 const COLUMNS_FROM = 60
+// A low column's width, in the pane's columns
+const RUIN_COLUMNS = (CAPITAL[0] * COLUMN_PX) / DESKTOP_CELL_PX
+// The columns within a section's frame, its border and padding two a side, the ruins' columns and
+// their gaps beside it while they show
+const FRAME_EDGES = 4
+const sectionColumns = (bodyColumns) => (bodyColumns < COLUMNS_FROM ? bodyColumns - 2 : bodyColumns - 2 * RUIN_COLUMNS - 2) - FRAME_EDGES
 const FLUTES = [STONE_LIGHT, STONE, STONE_SHADE, STONE_DARK].map(hex)
 function ruins(elements, sections, bodyColumns) {
   const { Box, Svg } = elements
@@ -339,7 +355,7 @@ function ruins(elements, sections, bodyColumns) {
     key,
     flexDirection: 'column',
     flexShrink: 0,
-    width: (CAPITAL[0] * COLUMN_PX) / DESKTOP_CELL_PX,
+    width: RUIN_COLUMNS,
     children: [piece(capitalSvg(), CAPITAL), Box({ flexGrow: 1, flexDirection: 'row', paddingX: 1, children: FLUTES.map((color, i) => Box({ key: String(i), flexGrow: 1, backgroundColor: color })) }), piece(baseSvg(), BASE)],
   })
   return Box({ flexDirection: 'column', gap: 1, children: [gate, Box({ flexDirection: 'row', gap: 1, children: [column('left'), body, column('right')] })] })
@@ -488,7 +504,7 @@ function travelLines(elements, { region, pick, journey }, tab) {
   }
   if (S.trip?.day === dayKey(S.nowMs)) return [Text({ dimColor: true, children: [t("Today's trip is over. Another tomorrow.")] }), ...stay]
   return [
-    Text({ dimColor: true, children: [t("One trip a day, to a place you've worked a day at, faint on the map till then: its wild Pokémon and fishing, and the story and the errands waiting there, till the day ends.")] }),
+    Text({ dimColor: true, children: [t("Once a day, travel to a place you've worked a day at; the others are pale on the map. Its wild Pokémon, fishing, story, and errands are yours till the day ends.")] }),
     ...away,
     ...(place && pick !== journey && canTravelTo(region, pick) ? [buttonsClient(elements, 'travel-go-' + tab, [{ key: 'travel-go', label: t('✈ Travel to {place}', { place: place.name }), variant: 'primary', frame: FRAME_GOLD }])] : []),
     ...stay,
@@ -530,26 +546,6 @@ function habitatStrip({ Svg }, habitat, columns) {
   return Svg({ source: habitatBanner(habitat.key, width / PIXEL_PX), alt: habitat.icon + ' ' + t(habitat.name), width, height: BANNER_PIXELS * PIXEL_PX })
 }
 
-function holdTab(elements, e, tree) {
-  const intro = introOf(e.requestId)
-  // The buttons paused, said so atop the tab, its intro under the line
-  if (!intro) return holdPane(elements, e, withBusyLine(elements, e, tree))
-  const { Box, Text } = elements
-  const line = Box({
-    flexDirection: 'row',
-    gap: 1,
-    paddingX: 1,
-    alignItems: 'center',
-    borderStyle: 'round',
-    borderColor: 'suggestion',
-    children: [
-      Box({ flexShrink: 1, minWidth: 0, children: [Text({ children: ['💡 ' + intro] })] }),
-      buttonsClient(elements, 'intro-' + e.requestId, [{ key: 'intro-ok-' + e.requestId, label: t('Got it'), frame: FRAME_GREY }]),
-    ],
-  })
-  return holdPane(elements, e, withBusyLine(elements, e, Box({ flexDirection: 'column', gap: 1, children: [line, tree] })))
-}
-
 export function registerTabs(on) {
   // The berry garden: each plot's picture over its berry and how far it has grown, and with
   // auto garden off, buttons to plant the empty plots and pick the ripe ones
@@ -567,7 +563,7 @@ export function registerTabs(on) {
     const empty = garden.plots.some((p) => p.berry === null)
     const ripe = garden.plots.some(isRipe)
     const tending = S.autoGarden
-      ? [Text({ dimColor: true, children: [t('Auto garden plants the empty plots and picks the ripe berries for you. Auto garden in Settings turns it off.')] })]
+      ? [Text({ dimColor: true, children: [t('Auto garden plants the empty plots and picks the ripe berries for you. Auto garden in Settings turns it off.')] }), buttonsClient(elements, 'garden-settings', [{ key: 'open-settings:Auto', label: t('⚙ Open Settings'), frame: FRAME_GREY }])]
       : [
           ...(empty ? [Text({ children: [t('Plant:')] }), buttonsClient(elements, 'garden-plant', Object.entries(GARDEN_BERRIES).map(([key, b]) => ({ key: 'garden-plant-' + key, label: b.emoji + ' ' + b.item, frame: FRAME_GREY })))] : []),
           ...(ripe ? [buttonsClient(elements, 'garden-harvest', [{ key: 'garden-harvest', label: t('🧺 Pick the ripe berries'), variant: 'primary', frame: FRAME_GREY }])] : []),
@@ -677,24 +673,23 @@ export function registerTabs(on) {
     const famed = fame.length > 0 ? [...new Set(fame.at(-1).team)].filter((m) => MONS.includes(m)) : []
     const hall = fame.length > 0
       ? [
-          Text({ children: [t(fame.length === 1 ? 'Hall of Fame: {n} time, the latest on {date}:' : 'Hall of Fame: {n} times, the latest on {date}:', { n: fame.length, date: dayKey(fame.at(-1).at) })] }),
+          Text({ children: [t(fame.length === 1 ? 'Hall of Fame: {n} time, the latest on {date}:' : 'Hall of Fame: {n} times, the latest on {date}:', { n: fame.length, date: fullDate(new Date(fame.at(-1).at)) })] }),
           pictureGrid(elements, famed.map((m) => ({ key: 'fame-' + m, alt: displayName(m), svg: stillSvg(m, 'default'), lines: [nameOf(m)] })), Math.max(1, famed.length), 'fame'),
         ]
       : []
     const waits = johto
       ? t("Johto's Elite Four and its Champion wait for a trainer with Johto's eight badges and a mon at Lv. {level}.", { level: JOHTO_LEAGUE_OPENS_AT })
       : t('The Elite Four and the Champion wait for a trainer with all eight badges and a mon at Lv. {level}.', { level: LEAGUE_OPENS_AT })
-    const indigo = [
-      sectionBreak(elements, (johto ? t('🏆 INDIGO PLATEAU · JOHTO') : '🏆 INDIGO PLATEAU') + (champion ? t(' · CHAMPION') : ''), e.props.bodyColumns - 2),
+    const indigo = tabFold(elements, { name: 'gyms-indigo', title: (johto ? t('🏆 INDIGO PLATEAU · JOHTO') : '🏆 INDIGO PLATEAU') + (champion ? t(' · CHAMPION') : '') }, [
       Text({ dimColor: true, children: [badges ? t('The Elite Four, then the Champion, one after another. Your mons keep their HP between battles, and a loss starts the run again.') : waits] }),
       pictureGrid(elements, plateau, plateau.length, 'league'),
       ...hall,
-    ]
+    ])
     // Mt. Silver, for Johto's Champion: Red in colors once beaten, his word, and the button on a
-    // day he waits
+    // day he waits, kept in view folded or not
     const silver = johto && champion
       ? [
-          sectionBreak(elements, '🏔️ MT. SILVER' + (S.red.wins > 0 ? ' · ★' : ''), e.props.bodyColumns - 2),
+          tabFold(elements, { name: 'gyms-silver', title: '🏔️ MT. SILVER' + (S.red.wins > 0 ? ' · ★' : ''), always: ready?.peak ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: t('🏔️ Face Red'), variant: 'primary', frame: FRAME_GOLD }])] : [] }, [
           Box({
             flexDirection: 'row',
             gap: 2,
@@ -704,7 +699,7 @@ export function registerTabs(on) {
               Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [Text({ bold: true, children: ['Red'] }), Text({ children: [redLine()] })] }),
             ],
           }),
-          ...(ready?.peak ? [buttonsClient(elements, 'gym-tab', [{ key: 'gym-challenge', label: t('🏔️ Face Red'), variant: 'primary', frame: FRAME_GOLD }])] : []),
+          ]),
         ]
       : []
     // Johto's or Kanto's, once you've set off, and the Johto tab beside them
@@ -717,14 +712,15 @@ export function registerTabs(on) {
       paddingX: 1,
       children: [
         ...(canDepart() || starterWaits() ? [johtoBanner(elements, e.props.bodyColumns - 2)] : []),
-        Text({ bold: true, children: [t('Gyms · Badges {n} of {total}', { n: Object.keys(won).length, total: gyms.length })] }),
+        Text({ bold: true, children: [t('Gyms · Badges {n} / {total}', { n: Object.keys(won).length, total: gyms.length })] }),
         ...regions,
         Text({ dimColor: true, children: [t("Your mon on show fights the leader's mons one by one with your work, and types matter: show one with the edge.")] }),
-        ...ahead,
+        // The badges first, then the fight ahead, then the rest folded under their titles
         pictureGrid(elements, tiles, 4, 'gyms'),
-        ...indigo,
+        ...ahead,
+        indigo,
         ...silver,
-        ...challengeSection(elements, challenges, e.props.bodyColumns - 2),
+        ...challengeSection(elements, challenges),
       ],
     }))
   })
@@ -740,7 +736,7 @@ export function registerTabs(on) {
     if (held) return held
     await readAlph($)
     if (!elmShows()) return Text({ dimColor: true, children: [t("Nothing waits on Professor Elm's line now. He calls when something does.")] })
-    const sections = [...(riddleShown() ? riddleSection(elements, S.alphRiddle) : []), ...(puzzleShown() ? puzzleSection(elements, S.alphPuzzle) : [])]
+    const sections = [...(riddleShown() ? riddleSection(elements, S.alphRiddle) : []), ...(puzzleShown() ? puzzleSection(elements, S.alphPuzzle, sectionColumns(e.props.bodyColumns)) : [])]
     return holdTab(elements, e, ruins(elements, sections, e.props.bodyColumns))
   })
 
@@ -778,13 +774,12 @@ export function registerTabs(on) {
     // Changed only with the language, the version before, or its button
     const held = heldPane(e)
     if (held) return held
-    // An update that brought something big has its headline framed under its version, gold and
-    // double for a new adventure
+    // Each update has its headline framed under its version, the frame by its rank
     const headline = (n) => {
-      const color = n.big ? FRAME_GOLD : FRAME_FEATURE
-      return Box({ alignSelf: 'flex-start', borderStyle: n.big ? 'double' : 'round', borderColor: color, paddingX: 1, children: [Text({ bold: true, color, children: [headlineOf(n)] })] })
+      const { color, style, tinted } = RANK_FRAMES[n.rank]
+      return Box({ alignSelf: 'flex-start', borderStyle: style, borderColor: color, paddingX: 1, children: [Text({ bold: true, ...(tinted ? { color } : {}), children: [headlineOf(n)] })] })
     }
-    const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), ...(n.title ? [headline(n)] : []), ...n.items.map((item) => Text({ children: ['• ' + t(item)] }))] })
+    const entry = (n) => Box({ flexDirection: 'column', children: [Text({ bold: true, children: [n.version] }), headline(n), ...n.items.map((item) => Text({ children: ['• ' + t(item)] }))] })
     const at = beforeAt(NEWS, S.newsBefore)
     const since = at > 0 ? Math.min(at, NEWS_SHOWN) : 1
     const shown = S.newsAll ? NEWS : NEWS.slice(0, since === at ? at + seriesUnder(NEWS, S.newsBefore) : since)
@@ -872,8 +867,8 @@ export function registerTabs(on) {
         page.habitat ? Box({ flexDirection: 'column', borderStyle: 'round', borderColor: habitatColor(page.habitat.key), children: [rows] }) : rows,
         Box({ flexDirection: 'row', gap: 1, alignItems: 'center', children: [arrows, Text({ children: [t('Page {n} of {total}', { n: page.page + 1, total: page.pages })] })] }),
         picked ? framed(elements, entry.map((line) => Text({ children: [line] })), page.gold.includes(picked.key) ? FRAME_GOLD : 'inactive') : Text({ dimColor: true, children: [entry[0]] }),
-        ...(picked && page.studied ? [researchSection(elements, page.studied)] : []),
         ...show,
+        ...(picked && page.studied ? [researchSection(elements, page.studied)] : []),
         ...(picked?.key === 'unown' && lettersCaught(S.unownPreview ?? S.unown) > 0 ? unownReport(elements, S.unownPreview ?? S.unown, S.unownPreview !== null, await panelCluesOf($)) : []),
         ...(page.types ? typeProgress(elements, page.types) : []),
         ...(page.legends ? legendSection(elements, page.legends, page.dex) : []),
@@ -1009,7 +1004,7 @@ export function registerTabs(on) {
       children: [
         Text({ bold: true, children: [yearTitle(view)] }),
         ...(shown.length > 0 ? [pictureGrid(elements, shown, grid.across, 'year')] : []),
-        Box({ flexDirection: 'column', children: yearLines(view, save.dex, nameOf).map((line) => Text({ children: [line] })) }),
+        labelRows(elements, yearPairs(view, save.dex, nameOf)),
       ],
     }))
   })
@@ -1056,21 +1051,47 @@ export function registerTabs(on) {
       { key: 'box-prev', label: '◀', plain: true },
       { key: 'box-next', label: '▶', plain: true },
     ])
+    // What the mon picked is, said once in words, its buttons left for what a press does
+    const states = picked
+      ? [...(picked.key === S.mon ? ['★ ' + t('On show')] : []), ...(buddyNamed(picked.key) ? ['☆ ' + t('Buddy')] : []), ...(partner === picked.key ? [t('⭐ Card partner')] : [])]
+      : []
+    const bag = picked ? await bagNow($) : null
+    // What it can evolve into now, its button first on its card
+    const into = picked ? evolvesNowInto(picked.key, bag) : null
+    // A mon that may leave the box: not the one on show, nor a buddy, out of Cozy mode
+    const letsGo = picked && picked.key !== S.mon && !buddyNamed(picked.key) && !S.cozy
     const card = picked
       ? [
-          Box({ flexDirection: 'column', children: [...monCard(picked.key, await bagNow($)), ...diaryLines(picked.key, dex), ...(typeof story === 'string' ? [story] : [])].map((line) => Text({ children: [line] })) }),
+          Box({ flexDirection: 'column', children: [...monCard(picked.key, bag), ...diaryLines(picked.key, dex), ...(typeof story === 'string' ? [story] : [])].map((line) => Text({ children: [line] })) }),
+          ...(states.length > 0 ? [Text({ color: 'success', children: [states.join(' · ')] })] : []),
           buttonsClient(elements, 'box-actions', [
-            picked.key === S.mon ? { key: 'box-show-' + picked.key, label: t('On show'), dimColor: true } : { key: 'box-show-' + picked.key, label: t('Show'), variant: 'primary' },
+            ...(into ? [{ key: 'box-evolve-' + picked.key, label: t('✨ Evolve into {mon}', { mon: displayName(into) }), variant: 'primary' }] : []),
+            ...(picked.key === S.mon ? [] : [{ key: 'box-show-' + picked.key, label: t('Show'), ...(into ? {} : { variant: 'primary' }) }]),
             ...(isOpen('buddies') || buddyNamed(picked.key) ? [{ key: 'box-buddy-' + picked.key, label: buddyNamed(picked.key) ? t('Unbuddy') : t('Buddy') }] : []),
             ...(picked.key !== S.mon && !buddyNamed(picked.key) && !S.cozy ? [{ key: 'box-party-' + picked.key, label: inParty(picked.key) ? t('➖ Party') : t('➕ Party') }] : []),
-            ...(picked.key !== S.mon && !S.cozy ? [{ key: 'box-trade-' + picked.key, label: t('🔁 Trade') }] : []),
-            ...(partner === undefined ? [] : [partner === picked.key ? { key: 'box-partner-' + picked.key, label: t('⭐ Card partner'), dimColor: true } : { key: 'box-partner-' + picked.key, label: t('⭐ Make Card partner') }]),
+            ...(partner === undefined || partner === picked.key ? [] : [{ key: 'box-partner-' + picked.key, label: t('⭐ Make Card partner') }]),
             ...(ranchOpen() && ranchPerks().keep && picked.key !== S.mon && !buddyNamed(picked.key) ? [{ key: 'box-ranch-' + picked.key, label: S.ranchKept === picked.key ? t('🏡 Back to taking turns') : t('🏡 Keep on the Ranch') }] : []),
           ].map((b) => ({ ...b, frame: FRAME_GREY }))),
-          // A trade asked for waits for a yes, the mon leaving the box for good
-          ...(S.tradeAsk === picked.key
+          // Its nickname, typed in, out of Cozy mode
+          ...(S.cozy ? [] : [fieldClient(elements, { key: 'boxNickname', client: 'boxNickname-' + picked.key, icon: '✏️', placeholder: t('A nickname, up to {max} characters', { max: NICKNAME_MAX }), button: t('✏️ Set nickname'), command: t('/pokemon nickname <name> names the mon on show.') })]),
+          // A trade or a release lets the mon go, so they stand apart from the rest, framed in red
+          ...(letsGo
+            ? [buttonsClient(elements, 'box-trade', [{ key: 'box-trade-' + picked.key, label: t('🔁 Trade'), frame: FRAME_RED }, { key: 'box-release-' + picked.key, label: t('🕊 Release'), frame: FRAME_RED }])]
+            : []),
+          // A release asked for waits for a yes, the mon back from Released lately within a week
+          ...(letsGo && S.releaseAsk === picked.key
             ? [
-                Text({ children: [t('Trade {mon} away for good? Its code, on your clipboard, is the only way back.', { mon: nameOf(picked.key) })] }),
+                Text({ color: 'warning', children: [t('Release {mon}? Released lately, under the box, can bring it back within a week.', { mon: nameOf(picked.key) })] }),
+                buttonsClient(elements, 'box-release-ask', [
+                  { key: 'box-releaseyes-' + picked.key, label: t('🕊 Yes, release'), variant: 'primary', frame: FRAME_GREY },
+                  { key: 'box-releaseno-' + picked.key, label: t('Cancel'), plain: true },
+                ]),
+              ]
+            : []),
+          // A trade asked for waits for a yes, the mon leaving the box for good
+          ...(letsGo && S.tradeAsk === picked.key
+            ? [
+                Text({ color: 'warning', children: [t('Trade {mon} away for good? Its code, on your clipboard, is the only way back.', { mon: nameOf(picked.key) })] }),
                 buttonsClient(elements, 'box-trade-ask', [
                   { key: 'box-tradeyes-' + picked.key, label: t('🔁 Yes, trade'), variant: 'primary', frame: FRAME_GREY },
                   { key: 'box-tradeno-' + picked.key, label: t('Cancel'), plain: true },
@@ -1171,7 +1192,8 @@ export function registerTabs(on) {
         alignItems: 'center',
         children: [
           Box({ width: 4, justifyContent: 'center', children: [svg ? Svg({ source: svg, alt: displayName(entry.mon), width: 28, height: 28 }) : Text({ children: [entry.icon] })] }),
-          Box({ flexDirection: 'column', flexShrink: 1, children: [Text({ dimColor: true, children: [entry.time + ' ' + entry.icon] }), Text({ children: [entry.text] })] }),
+          // Its icon beside its time only where a picture stands in the icon's place on the left
+          Box({ flexDirection: 'column', flexShrink: 1, children: [Text({ dimColor: true, children: [svg ? entry.time + ' ' + entry.icon : entry.time] }), Text({ children: [entry.text] })] }),
         ],
       })
     }
@@ -1185,7 +1207,10 @@ export function registerTabs(on) {
           Text({ children: [t('Page {n} of {total}, newest first', { n: page.page + 1, total: page.pages })] }),
         ] })]
       : []
-    const shown = journal.length === 0 ? [Text({ dimColor: true, children: [t('Nothing here yet.')] })] : [...days, ...pager]
-    return holdTab(elements, e, Box({ flexDirection: 'column', gap: 1, children: [filters, Text({ children: [t('{n} entries in your journal.', { n: all.length })] }), ...shown] }))
+    const filtered = S.journalFilter !== 'All'
+    const none = t(filtered ? 'No entries of this kind yet. All shows every one.' : 'Nothing here yet.')
+    const shown = journal.length === 0 ? [Text({ dimColor: true, children: [none] })] : [...days, ...pager]
+    const count = filtered ? t('Showing {n} of {total} entries.', { n: journal.length, total: all.length }) : t('{n} entries in your journal.', { n: all.length })
+    return holdTab(elements, e, Box({ flexDirection: 'column', gap: 1, children: [filters, Text({ children: [count] }), ...shown] }))
   })
 }

@@ -1,5 +1,5 @@
 import { test, expect, mock } from '../tests/kit.ts'
-import { BAND, oakSaid, PANE, run, startedWith, THEIRS, toastsOf } from '../tests/helpers.ts'
+import { BAND, oakSaid, PANE, rectsOf, run, startedWith, THEIRS, toastsOf } from '../tests/helpers.ts'
 import { movedDay } from './starters.js'
 import { S } from './state.js'
 import { choicesOpen, DEFAULT_LOOK, LOOK_PARTS, lookOf, trainerSvg } from './trainer-art.js'
@@ -229,7 +229,7 @@ test('every 2 seconds the next starter shows off its move, named under its pictu
   const widest = async (alt) => {
     let most = 0
     for (let k = 0; k < 60; k++) {
-      const xs = [...(await picture(alt)).matchAll(/M(\d+) /g)].map((m) => Number(m[1]))
+      const xs = [...(await picture(alt)).matchAll(/ d="([^"]*)"/g)].flatMap((m) => rectsOf(m[1]).map(([x]) => x))
       most = Math.max(most, ...xs)
       await clock.advance(150)
     }
@@ -821,12 +821,12 @@ test("the welcome's top right corner switches the language, Professor Oak speaki
   const saved: Record<string, any> = { mode: 'trainer' }
   await startedWith($, on, saved, 0)
   const view = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect(JSON.stringify(await view.drawn())).toContain('"label":"🌐 Polski"')
+  expect(JSON.stringify(await view.drawn())).toContain('"label":"○ Polski"')
   await view.press({ key: 'setting:language pl', in: 'welcome-language' })
   expect(saved.language).toBe('pl')
   const shown = textOf(await view.drawn())
   expect(shown).toContain('Witaj w świecie Pokémonów!')
-  expect(JSON.stringify(await view.drawn())).toContain('"label":"🌐 English"')
+  expect(JSON.stringify(await view.drawn())).toContain('"label":"○ English"')
 })
 
 test('a trainer named Ash overslept the three: Professor Oak says they are gone, then owns up to the one left, a Pikachu', { timeoutMs: 60000 }, async ($, on) => {

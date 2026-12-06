@@ -74,12 +74,12 @@ test('the trophy case shows what the save kept before it, the Hall of Fame, rema
   const lines = trophyLines(save)
   expect(lines.map((l) => l.id)).toEqual(['trophy:fame', 'trophy:league', 'trophy:rematch', 'trophy:tower', 'trophy:streak', 'trophy:rocket'])
   expect(lines.map((l) => l.words)).toEqual([
-    '🏆 Hall of Fame × 2 · first Nov 1 2026 · last Nov 9 2026',
+    '🏆 Hall of Fame × 2 · first Nov 1, 2026 · last Nov 9, 2026',
     '🎖 Elite Four and Champion: Lorelei × 1',
     '🔁 Rematches: Brock × 2',
     '🗼 Battle Tower · best streak 7 · runs 3',
-    '🔥 Longest run of wins: 2 · Nov 13 2026',
-    '🚀 Team Rocket stopped for good · Nov 14 2026',
+    '🔥 Longest run of wins: 2 · Nov 13, 2026',
+    '🚀 Team Rocket stopped for good · Nov 14, 2026',
   ])
   expect(trophyLines({})).toEqual([])
 })

@@ -39,7 +39,7 @@ export const PL_TOASTS = {
   'A {wild} (Lv. {level}) appeared!': 'Pojawił się {wild} (Lv. {level})!',
   'A legendary {name} (Lv. {level}) appeared!': 'Pojawił się legendarny {name} (Lv. {level})!',
   'A legendary {name} (Lv. {level}) appeared! It fled at once: it roams Johto, somewhere new each day.': 'Pojawił się legendarny {name} (Lv. {level})! Od razu uciekł: wędruje po Johto, każdego dnia gdzie indziej.',
-  'Your work wears wild mons down. Once one is worn out, Catch it with a ball, or auto catch throws one for you.':
+  'Your work wears wild mons down. Once one is worn out, Catch it with a ball, or Auto catch throws one for you.':
     'Twoja praca osłabia dzikie mony. Gdy któryś jest osłabiony, złap go przyciskiem „Złap” albo automatyczne łapanie rzuci Pokéball za Ciebie.',
   'Your work wears wild mons down, and Attack helps. Once one is worn out, Catch it with a ball, or Auto catch in Settings throws one for you.':
     'Twoja praca osłabia dzikie mony, a przycisk „Atak” pomaga. Gdy któryś jest osłabiony, złap go przyciskiem „Złap” albo Automatyczne łapanie w Ustawieniach rzuci Pokéball za Ciebie.',
@@ -165,7 +165,7 @@ export const PL_TOASTS = {
   '{name} is ready to evolve into {into}': '{name} jest gotów ewoluować w {into}',
   'It can evolve into {into} once you show it with /pokemon {key}.': 'Może ewoluować w {into}, gdy wystawisz go przez /pokemon {key}.',
   '{name} is ready to evolve into {into}! The ✨ button under the scene lets it.': '{name} jest gotów ewoluować w {into}! Pozwoli mu na to przycisk ✨ pod sceną.',
-  'It can evolve into {into} once you show it: Show, on its card in the Box.': 'Może ewoluować w {into}, gdy go wystawisz: „Wystaw” na jego karcie w Boxie.',
+  'To evolve it into {into}: Box, its card, ✨ Evolve into {into}.': 'Aby ewoluował w {into}: Box, jego karta, ✨ Ewoluuj w {into}.',
   '{name} can evolve into {into}': '{name} może ewoluować w {into}',
   '{name} reached Lv. {level}': '{name} osiągnął Lv. {level}',
   'Congratulations! Your {name} evolved into {into}!': 'Gratulacje! Twój {name} ewoluował w {into}!',
@@ -806,7 +806,7 @@ export const PL_TOASTS = {
   'Set off for Johto on the S.S. Aqua': 'Wyprawa do Johto na pokładzie S.S. Aqua',
   "⛵ The S.S. Aqua sails for Johto with the next day: your journey goes on at New Bark Town, and Kanto waits where you left it. Gold and Silver's rules start now: Dark and Steel join the types, Magnemite and Magneton are Steel too, and Ghost hits Psychic hard.":
     '⛵ S.S. Aqua odpływa do Johto następnego dnia: Twoja podróż ruszy dalej w New Bark Town, a Kanto zaczeka tam, gdzie je zostawiasz. Zasady Gold i Silver obowiązują od teraz: dochodzą typy Mroczny i Stalowy, Magnemite i Magneton są też Stalowe, a typ Duchowy mocno trafia Psychiczny.',
-  'Champion, Professor Elm called from New Bark Town, in Johto to the west: a hundred Pokémon never seen in Kanto live there, and eight new gyms wait. Your S.S. Aqua Ticket takes you, from the top of the Gyms tab.': { boy: 'Mistrzu, dzwonił Profesor Elm z New Bark Town w Johto, na zachód stąd: żyje tam sto Pokémonów, których nigdy nie widziano w Kanto, i czeka osiem nowych sal. Twój S.S. Aqua Ticket Cię tam zabierze, z samej góry zakładki Sale.', girl: 'Mistrzyni, dzwonił Profesor Elm z New Bark Town w Johto, na zachód stąd: żyje tam sto Pokémonów, których nigdy nie widziano w Kanto, i czeka osiem nowych sal. Twój S.S. Aqua Ticket Cię tam zabierze, z samej góry zakładki Sale.' },
+  'Champion, Professor Elm called from New Bark Town, in Johto to the west: a hundred Pokémon never seen in Kanto live there, and eight new gyms wait. Your S.S. Aqua Ticket takes you, from the Johto tab.': { boy: 'Mistrzu, dzwonił Profesor Elm z New Bark Town w Johto, na zachód stąd: żyje tam sto Pokémonów, których nigdy nie widziano w Kanto, i czeka osiem nowych sal. Twój S.S. Aqua Ticket Cię tam zabierze, z zakładki Johto.', girl: 'Mistrzyni, dzwonił Profesor Elm z New Bark Town w Johto, na zachód stąd: żyje tam sto Pokémonów, których nigdy nie widziano w Kanto, i czeka osiem nowych sal. Twój S.S. Aqua Ticket Cię tam zabierze, z zakładki Johto.' },
   'Champion, Professor Elm called from New Bark Town, in Johto to the west: a hundred Pokémon never seen in Kanto live there, and eight new gyms wait. Your S.S. Aqua Ticket takes you: /pokemon johto go sets off.': { boy: 'Mistrzu, dzwonił Profesor Elm z New Bark Town w Johto, na zachód stąd: żyje tam sto Pokémonów, których nigdy nie widziano w Kanto, i czeka osiem nowych sal. Twój S.S. Aqua Ticket Cię tam zabierze: /pokemon johto go i wyruszasz.', girl: 'Mistrzyni, dzwonił Profesor Elm z New Bark Town w Johto, na zachód stąd: żyje tam sto Pokémonów, których nigdy nie widziano w Kanto, i czeka osiem nowych sal. Twój S.S. Aqua Ticket Cię tam zabierze: /pokemon johto go i wyruszasz.' },
   'Professor Elm called from his lab in New Bark Town: three Pokémon wait there, and one is yours to keep! Pick one below.': 'Dzwonił Profesor Elm ze swojego laboratorium w New Bark Town: czekają tam trzy Pokémony, a jeden z nich może być Twój! Wybierz go poniżej.',
   'Professor Elm called from his lab in New Bark Town: three Pokémon wait there, and one is yours to keep! /pokemon johto <name> picks one: {names}.': 'Dzwonił Profesor Elm ze swojego laboratorium w New Bark Town: czekają tam trzy Pokémony, a jeden z nich może być Twój! /pokemon johto <name> wybiera jednego: {names}.',
@@ -854,7 +854,7 @@ export const PL_TOASTS = {
   'Red waits at the top today, for a mon of yours at Lv. {level}.': 'Red czeka dziś na szczycie, na Twojego mona na Lv. {level}.',
   'Red waits there again on your next day at Mt. Silver.': 'Red czeka tam znowu w Twój następny dzień na Mt. Silver.',
   'Red waits at the top on the days your journey spends there.': 'Red czeka na szczycie w dni, które Twoja podróż tam spędza.',
-  '🏅 Johto badges: {n}/{all}': '🏅 Odznaki Johto: {n}/{all}',
+  '🏅 Johto badges: {n} / {all}': '🏅 Odznaki Johto: {n} / {all}',
   // Unown's letters and the Unown Report
   'Gotcha! {name} was caught! A new letter for your Unown Report: {n} of {total}.':
     'Mam cię! Złapano {name}! Nowa litera w Twoim Raporcie Unown: {n} z {total}.',

@@ -183,7 +183,7 @@ test('a mon released waits a week in the bin, and comes back as it was', async (
   const { saved } = await startedWith($, on)
   saved.stats.dratini.xp = 8000
   saved.stats.dratini.nickname = 'Noodle'
-  expect(await run($, 'release dratini')).toBe('You release Noodle. Bye-bye, Noodle! /pokemon release undo dratini brings it back within a week.')
+  expect(await run($, 'release dratini')).toBe("You release Noodle. Bye-bye, Noodle! The Box's Released lately brings it back within a week.")
   expect(await run($, 'release undo')).toBe('Released lately, /pokemon release undo <mon> brings one back: Dratini (Lv. 20, 7 days left).')
   // Two days on
   saved.released[0].at -= 2 * 24 * HOUR
@@ -343,6 +343,12 @@ test("the Settings tab's Save section backs up now, and brings a backup back aft
   await clock.advance(1000)
   expect(saved.mon).toBe('haunter')
   expect(textIn(await tab.drawn())).toContain('after backing the save up as it stands')
+  // Cancel takes the ask back
+  await tab.press({ key: 'backup-cancel', in: 'backup-recent-0' })
+  await clock.advance(100)
+  expect(textIn(await tab.drawn())).not.toContain('after backing the save up as it stands')
+  await tab.press({ key: 'backup-restore-' + named, in: 'backup-recent-0' })
+  await clock.advance(1000)
   await tab.press({ key: 'backup-yes-' + named, in: 'backup-recent-0' })
   expect(saved.mon).toBe('dratini')
   expect(toasts.some((t) => t.startsWith('Restored recent-0'))).toBe(true)

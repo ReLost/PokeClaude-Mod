@@ -89,7 +89,7 @@ export async function giftCommand($, words = '') {
   const code = makeCode(trainer, today, Math.floor(Math.random() * 0x10000))
   await $.store.set('giftCode', { day: today, code, ...(note ? { note } : {}) })
   const full = withNote(code, note)
-  return { text: t('🎁 A Mystery box for a friend: {code}. ', { code: full }) + redeemHint(full) + t(note ? HIDDEN : ' /pokemon gift <words> adds a note to it.') + t(' One code a day.') }
+  return { text: t('🎁 A Mystery box for a friend: {code}. ', { code: full }) + redeemHint(full) + t(note ? HIDDEN : bySurface(' The note field under it adds a note.', ' /pokemon gift <words> adds a note to it.')) + t(' One code a day.') }
 }
 
 // A friend's code wraps a Mystery box to open: one that's no code or this trainer's own,

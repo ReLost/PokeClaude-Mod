@@ -1,98 +1,213 @@
 // What's new, newest first: the version each change came in and what it added, as the What's
 // new tab lists it, once after each update, and /pokemon news. An update with nothing to tell
-// adds no entry, so the tab doesn't open for it. One that brought something big has its icon and
-// title, a headline framed under its version in the tab, and one that opened a new adventure is
-// big, its frame gold.
+// adds no entry, so the tab doesn't open for it. Each has its icon and title, a headline framed
+// under its version in the tab, and its rank, how big it was: 1 for most updates, 2 for one that
+// brought something big, 3 for one that opened a new adventure.
 
 import { t } from './i18n.js'
 
 export const NEWS = [
   {
-    version: '0.96.6',
+    version: '0.97.1',
+    icon: '🔎',
+    title: 'Clearer in every tab',
+    rank: 1,
     items: [
-      "Professor Elm's line to the Ruins of Alph, a quicker way to the Unown letters still to catch, once you're in Johto with a letter caught, while the panels awake hold another to catch: once a week your phone rings on the main screen, Elm asking your help with a riddle, two minutes at most, and I'll help opens his tab, the Ruins of Alph, a gate carved with Unown over it and, in a wide pane, a column either side: a Pokémon's name spelled in Unown, the letters you caught in their colors and the rest in shadow, longer as your Report grows, three tries to read it in the tab's field or with /pokemon unown read <name>, and Elm thanking you there once it's read; closed with something still in it, 🗿 in the pane's corner brings it back. A call let ring rings again the next day. Once a week a strange signal crackles on the radio for a quarter of an hour, tuned in with 📻 under the scene or /pokemon radio, and back once in a day or two when missed; and from Thursday on the desktop he calls the same way about a panel's sliding puzzle, five minutes at most, its letter yours to pick once it's whole. Each brings a wild Unown of a letter still to catch. Cozy mode sets his line aside.",
-      "What's new puts a short headline in a frame under the version of each update that brought something big, as the Ranch, the phone, or Professor Oak's Lab did, and a gold one under 0.96.0, where Johto's adventure began.",
+      "Every update in What's new has a headline, a few words on what it brought, framed by how big it was: gray, blue, or gold for a new adventure.",
+      "Lighter on the app: the Ranch tab sends over a third less with each frame, and the Ranch's band and the other tabs with pictures up to a fifth less. The scene and the Ranch make each frame once, not twice, so the mod takes less of your computer's time.",
+      "The shadows in Professor Oak's quiz, on the Lab's shelf, and on the Unown letters still to catch have their own gray.",
+      "The Gyms tab shows your badges first, then the fight ahead; the Plateau, Mt. Silver, the rematches and the Battle Tower fold under their titles.",
+      "Professor Oak's Lab folds what he kept from before, and shows his newest ten notes.",
+      "A mon's card in the Box says in words whether it's on show, a buddy or your Card partner, and 🔁 Trade stands apart in red.",
+      "In the Party tab, ▲ ▼ ✕ stand in front of each mon, apart from its buttons.",
+      "Dropping a look preset asks first, and removing a friend asks right under the friend.",
+      "Every date reads like Nov 1, 2026, and the badge counts like 3 / 8.",
+      "The Journal says how many entries a filter shows, and the Trainer Card's tables line up.",
+      "The welcome's language and the Ranch's 📌 and 🧺 say which is on.",
+      "The Johto bar's ⛵ Open Johto stands in a gold frame and opens the Johto tab, where you set off, as Professor Oak's word of Johto does.",
+      "Professor Elm's panel puzzle shows the picture whole beside its tiles, as big as they are, where the tab has room.",
+      'Someone holding something for you asks before their ✕ sends them off, and the Bag brings back one sent off today: their 🎁 Take, or ↩ Call them back.',
+      'A mon of the Box ready to evolve has ✨ Evolve first on its card, and evolves on show in front of you.',
+      "A mon's card in the Box has 🕊 Release, which asks first, and a field for its nickname, and the Trainer Card a field for your name. Cozy mode leaves them out.",
+      'While an evolution plays or is due, ✋ Stop stands where its button does.',
+      "A fainted mon in the Party tab has its own 🏥 Center, and Professor Oak's word of a faint opens the Party.",
+      "Professor Oak's buttons open what his words name: the Bicycle's Settings at World, the Legend Radar's Pokédex at its legends, the daily quests' Today strip, the rematches and the Tower unfolded in the Gyms, and his notes in the Lab. A first buddy he offers opens the Party.",
+      "A rematch or a Battle Tower battle begun in the Gyms tab brings your mon's tab to the front, as a gym's does.",
+      "A backup's Restore and a Trader's trade have Cancel beside their Yes.",
+      "On the desktop, replies name the button to press instead of a command: a Trader's trade, a gift's note, an Everstone held, a buddy to trade, and a release taken back. A buddy's card in the Box has no Trade.",
+      "Professor Oak says his study of your week waits on the PC in your room, and the Ranch's news names its 🏡 Ranch button wherever it stands.",
+      "The Ranch says what it is the first time it opens, as the other tabs do, and the Lab's first word names the day's assignment and what to catch next.",
+      'In a terminal, /pokemon help names the Pokédex, the Box, and the pane among the first options.',
+      'A new trainer in Cozy mode has first steps too: the last pet and berry given by hand, the first catch, and the Pokédex and the Box looked into.',
+      "Professor Elm's call says he's at the Ruins of Alph, and he asks in more ways than before.",
+      "Taking on Professor Elm's riddle or a panel's puzzle sets aside the other one you took on that week: one at a time.",
+      "A wrong reading of his riddle has Professor Elm say so in his tab, warning you before the last try. With all three missed, the Ruins' gate shuts, and its hourglass tells when it opens again.",
+      "Clearer help texts and labels across the tabs, and smoother Polish.",
+      "An Unown Professor Elm calls comes back if it leaves uncaught, even as a session ends.",
+      "Kurt, and the Unown Professor Elm calls, stay away in Cozy mode.",
+      "An evolution cut short by the Pokémon Center or a faint plays once your mon is back on its feet.",
+      "✔ Got all no longer closes Professor Oak's quiz.",
+      "MissingNo.'s glitch slips every row again.",
+      "Two sessions saving at once no longer lose XP or a Pokédex mark, or note one evolution twice.",
+      "The Trainer Card and the Pokédex's Rest well list show dates in your time zone.",
+    ],
+  },
+  {
+    version: '0.97.0',
+    icon: '🪶',
+    title: 'Lighter on the app',
+    rank: 1,
+    items: [
+      "Lighter on the app: every picture is about a tenth shorter, so each frame of the scene, the Ranch, and the tabs sends less.",
+      "A busy turn saves the day's counts once a minute instead of every ten seconds.",
+      "With debug on, the probe also shows which button failed and why, the longest pause, and how long the save takes to read and write.",
+    ],
+  },
+  {
+    version: '0.96.6',
+    icon: '📻',
+    title: "Professor Elm's line",
+    rank: 1,
+    items: [
+      "Professor Elm calls once a week once you're in Johto with an Unown letter caught: a riddle, a Pokémon's name spelled in Unown. 🗿 I'll help opens his tab, the Ruins of Alph.",
+      "Read the name in his tab or with /pokemon unown read <name>. You get three tries, and the more letters your Report has, the longer the names.",
+      "A strange radio signal crackles once a week for 15 minutes. Tune in with 📻 under the scene or /pokemon radio. Missed, it comes back once in a day or two.",
+      "From Thursday, on the desktop, he may call about a sliding puzzle from a panel instead. Once it's whole, you pick its letter.",
+      "Each one brings a wild Unown of a letter you still need. A missed call rings again the next day, and 🗿 in the pane's corner reopens his tab. Cozy mode skips his calls.",
+      "What's new frames a short headline under each update that brought something big, as the Ranch, the phone, or Professor Oak's Lab did, and a gold one under 0.96.0, where Johto began.",
     ],
   },
   {
     version: '0.96.5',
     icon: '🗿',
     title: 'Unown letters',
+    rank: 2,
     items: [
-      "Unown's 26 letters, a long hunt: each Unown met at the Ruins of Alph is one letter, and the Unown Report under Unown's entry in the Pokédex keeps every one you catch, a click on one putting it on your Unown (in a terminal, /pokemon unown <letter>, and /pokemon dex unown lists them). Only A shows at first; the four panels at the Ruins open the rest, each woken by the Pokémon carved on it, a riddle the Report and Professor Elm give clues to as you come closer. All 26 bring Professor Elm's word, a Master Ball, which, as every Master Ball now, holds Johto's legends too, 50 Trainer XP, a ✓ on the Report's row of your Trainer Card, and a gold frame on your room's wall. Cozy mode has them too.",
+      "Unown's 26 letters: each Unown met at the Ruins of Alph is one letter, and the Unown Report under Unown's Pokédex entry keeps every one you catch.",
+      "Click a letter in the Report to put it on your Unown. In a terminal: /pokemon unown <letter>, and /pokemon dex unown lists them.",
+      "Only A shows at first. The four panels at the Ruins open the rest, each woken by the Pokémon carved on it: a riddle the Report and Professor Elm give clues to.",
+      "All 26 bring a word from Professor Elm, a Master Ball (every Master Ball now catches Johto's legends too), 50 Trainer XP, a ✓ on your Trainer Card, and a gold frame on your room's wall. Cozy mode has them too.",
     ],
   },
   {
     version: '0.96.4',
     icon: '🍃',
     title: 'Celebi',
+    rank: 2,
     items: [
-      "Celebi: once you are Johto's Champion, Kurt calls about the GS Ball, and at the shrine in Ilex Forest it opens. Celebi takes you back to your first week, the scene in sepia, the mons of those days drifting by as echoes, and joins you at Lv. 65 as you go back to today. After that, once a month, it takes you to a day the time capsule kept, for a few hours, till it circles you restless and 🍃 Back to today brings you home. On the capsule's day each session names its topic in a short phrase, the day after made one sentence for Celebi's memories; Settings can turn that off. A sepia photo on your room's shelf remembers it, and in Cozy mode the GS Ball opens by itself 150 days in.",
-      "Raikou, Entei, and Suicune wake once the journey works a day at the Burned Tower, and roam Johto after, each somewhere new every day, at Lv. 60. The first meeting with each flees at once; after that, the Legend Radar follows it on the map and in the Pokédex, and the Today strip tells when one is near.",
-      "Team Rocket takes Goldenrod's Radio Tower with Johto's seventh badge: beat Proton, Petrel, Ariana, and Archer in a row, and the director gives you the Silver Wing. The eighth badge brings the Rainbow Wing. With them, Lugia may come at Whirl Islands and Ho-Oh at the Bell Tower, at Lv. 70, drawn smaller on the band, and the Legend Radar tells of both.",
-      "Silver, the red-haired boy who ran off with one of Professor Elm's Pokémon, waits for you at five stops in Johto, as in Gold and Silver: Cherrygrove City, Azalea Town, the Burned Tower, Goldenrod City, and Blackthorn City, his team growing from the one he took.",
-      "The Johto tab ends with what's left to do in Kanto, in small frames: your rival's battles, the Pokédex and the places under fog, the puzzles and legends, Team Rocket, and the trades and requests. It stays after you set off, for the trips back.",
-      "Unown lives only at the Ruins of Alph, and at Lv. 20 one Tyrogue in three becomes Hitmontop, so every one of Johto's 100 can be caught. A Delibird caught in Winter before you set off for Johto is kept in the Box at once.",
+      "Celebi: once you're Johto's Champion, Kurt calls about the GS Ball, and it opens at the shrine in Ilex Forest.",
+      "Celebi takes you back to your first week, the scene in sepia and the mons of those days drifting by, and joins you at Lv. 65 as you return.",
+      "After that, once a month, it takes you to a day the time capsule kept, for a few hours. 🍃 Back to today brings you home.",
+      "On the capsule's day each session sums up its topic in a few words, and the next day they become one sentence for Celebi's memories. Settings can turn it off.",
+      "A sepia photo on your room's shelf remembers the trip. In Cozy mode the GS Ball opens by itself after 150 days.",
+      "Raikou, Entei, and Suicune wake after the journey's day at the Burned Tower and roam Johto at Lv. 60, somewhere new each day.",
+      "Each flees at your first meeting. After that the Legend Radar tracks it on the map and in the Pokédex, and the Today strip says when one is near.",
+      "Team Rocket takes Goldenrod's Radio Tower after Johto's seventh badge. Beat Proton, Petrel, Ariana, and Archer in a row, and the Radio Tower's director gives you the Silver Wing.",
+      "The eighth badge brings the Rainbow Wing. With the wings, Lugia may appear at Whirl Islands and Ho-Oh at the Bell Tower, at Lv. 70, and the Legend Radar tracks both.",
+      "Silver, the red-haired boy who ran off with one of Professor Elm's Pokémon, waits for you at five stops in Johto, as in Gold and Silver, his team growing each time: Cherrygrove City, Azalea Town, the Burned Tower, Goldenrod City, and Blackthorn City.",
+      "The Johto tab ends with what's left in Kanto, in small frames: rival battles, the Pokédex and the places under fog, puzzles and legends, Team Rocket, trades and requests. It stays after you set off.",
+      "Unown lives only at the Ruins of Alph, and one Tyrogue in three becomes Hitmontop at Lv. 20, so all 100 of Johto's mons can be caught.",
+      "A Delibird caught in Winter before you set off for Johto goes straight to the Box.",
     ],
   },
   {
     version: '0.96.3',
+    icon: '🔭',
+    title: 'Johto in front of you',
+    rank: 1,
     items: [
-      "Johto in front of you: once you are Champion, a banner atop the Gyms tab shows the S.S. Aqua at sea, rocking as the waves roll by, a gold bar atop the pane points there till you go or close it, and Professor Oak tells you of Johto once.",
-      "The Johto tab: what Johto brings in small frames, its mons to catch, the Dark and Steel types, the type chart's changes, the Kanto mons that evolve further, and its leaders and map, its places under fog till you get there. The banner's button opens it, and you decide at its foot whether to set off or wait. It opens by itself once you set off, the 📖 About Johto button beside the Gyms tab's regions and /pokemon johto intro bring it back, and in Cozy mode it opens as gen 2 comes, without the journey's frames.",
-      "Once two worn out wild mons got away uncaught, Professor Oak offers Auto catch once, his button turning it on. Cozy mode has it on already.",
-      "Once the pane holds a dozen buttons, Professor Oak tells once of Settings' Buttons section, where they go on the top row or in the corner, in the order you like, and some can be turned off; his button opens it. Cozy mode, with few buttons, leaves it be.",
-      "What Auto catch caught out of your sight, while another tab hides the mon's pane or after ten minutes with no sign of you in any session, a prompt, a /pokemon command, typing, or a press, Professor Oak tells as you come back, each kind with how many, a shiny marked ✨, and the Box a button away. Cozy mode leaves it be.",
-      "What's new shows the whole series you had under its gold line, from its x.y.0 up to your version.",
+      "Johto ahead: once you're Champion, a banner atop the Gyms tab shows the S.S. Aqua at sea, and a gold bar atop the pane points there until you go or close it. Professor Oak tells you about Johto once.",
+      "The Johto tab shows what Johto brings in small frames: its mons, the Dark and Steel types, the type chart's changes, the Kanto mons that evolve further, its leaders, and its map.",
+      "The banner's button opens it, and at its foot you choose to set off or wait. Later, 📖 About Johto in the Gyms tab or /pokemon johto intro brings it back. In Cozy mode it opens as gen 2 arrives.",
+      "After two worn-out wild mons get away, Professor Oak offers Auto catch once. Cozy mode has it on already.",
+      "Once the pane has a dozen buttons, Professor Oak points you once to the Buttons section in Settings: move them to the top row or the corner, reorder them, or turn some off. Cozy mode skips it.",
+      "What Auto catch caught while you were away, behind another tab or after ten idle minutes, Professor Oak lists when you're back: each kind with a count, shinies marked ✨, and a button to the Box. Cozy mode skips it.",
+      "What's new shows your whole series under its gold line, from x.y.0 up to your version.",
     ],
   },
   {
     version: '0.96.2',
+    icon: '🏅',
+    title: "Johto's gyms and League",
+    rank: 1,
     items: [
-      "Johto's gyms and League: Falkner to Clair wait in Johto at levels past Kanto's League, each with the TM Gold and Silver give, and the way to them as there: Team Rocket at the Slowpoke Well and under Mahogany Town, a day at the Burned Tower, the Kimono Girls' dance for HM Whirlpool, a SecretPotion from Cianwood City, and HM Strength. Johto's badges are kept apart from Kanto's, in a row of their own on the Trainer Card, in your room, and at the Ranch. With all eight, the Johto League: Will, Koga, Bruno, Karen, and Champion Lance. Once you are Johto's Champion, Mt. Silver joins the route, and on a day there someone silent waits at the top, again on every day you come back. The Gyms tab switches between Johto and Kanto, /pokemon gyms johto and gyms kanto too, and Johto's leaders and League take rematches. Cozy mode sets them aside.",
+      "Johto's gyms: Falkner to Clair wait at levels past Kanto's League, each giving the TM from Gold and Silver.",
+      "The way to them is as in the games: Team Rocket at the Slowpoke Well and under Mahogany Town, a day at the Burned Tower, the Kimono Girls' dance for HM Whirlpool, a SecretPotion from Cianwood City, and HM Strength.",
+      "Johto's badges get their own row on the Trainer Card, in your room, and at the Ranch.",
+      "With all eight comes the Johto League: Will, Koga, Bruno, Karen, and Champion Lance.",
+      "As Johto's Champion, Mt. Silver joins the route, and someone silent waits at the top on each day you're there.",
+      "The Gyms tab switches between Johto and Kanto, as /pokemon gyms johto and gyms kanto do, and Johto's leaders and League take rematches. Cozy mode sets them aside.",
     ],
   },
   {
     version: '0.96.1',
+    icon: '🌄',
+    title: 'The Johto region',
+    rank: 1,
     items: [
-      "Johto, a region of its own: once Champion, the S.S. Aqua Ticket in your Bag and a gold panel in the Gyms tab, or /pokemon johto go, set off, and the next day your journey goes on at New Bark Town, a place a day through Johto's 26, each with Gold and Silver's mons, some only by day and some only by night. Professor Elm has Chikorita, Cyndaquil, and Totodile for you to pick from, and a red-haired boy runs off with another. Gold and Silver's type chart starts as you set off, Magnemite and Magneton turn Steel, and Dark and Steel join the medals, the type quiz, and the Box's filter. The map switches between Johto and Kanto, the other region a day trip away or a move back for good. A day's work at every place of Johto brings the Johto Tour Ribbon, Fast Travel there, and Johto's mons in the wild everywhere, Kanto too. The Pokédex shows Kanto, Johto, or both, with Professor Elm's diploma for Johto's, and every gen 2 mon has its moves. In Cozy mode, 60 days in, Professor Elm sends you one of his three, of your first partner's type.",
+      "Johto, a region of its own: as Champion, with the S.S. Aqua Ticket in your Bag, set off from the gold panel in the Gyms tab or with /pokemon johto go.",
+      "The next day your journey goes on at New Bark Town, a place a day through Johto's 26, each with Gold and Silver's mons, some only by day or only by night.",
+      "Professor Elm lets you pick Chikorita, Cyndaquil, or Totodile, and a red-haired boy runs off with another.",
+      "Gold and Silver's type chart starts as you set off: Magnemite and Magneton turn Steel, and Dark and Steel join the medals, the type quiz, and the Box's filter.",
+      "The map switches between Johto and Kanto; the other region is a day trip away, or a move back for good.",
+      "A day's work at every place in Johto brings the Johto Tour Ribbon, Fast Travel there, and Johto's mons in the wild everywhere, Kanto too.",
+      "The Pokédex shows Kanto, Johto, or both, with Professor Elm's diploma for Johto, and every gen 2 mon has its moves.",
+      "In Cozy mode, after 60 days, Professor Elm sends you one of his three, of your first partner's type.",
     ],
   },
   {
     version: '0.96.0',
     icon: '⛵',
     title: 'A new adventure: Johto',
-    big: true,
+    rank: 3,
     items: [
-      "Johto's first steps: Gloom evolves into Bellossom with a Sun Stone, and a trade with an item to hold evolves Poliwhirl and Slowpoke (King's Rock), Onix and Scyther (Metal Coat), Seadra (Dragon Scale), and Porygon (Up-Grade), the items found around Kanto, the Sun Stone wherever stones turn up and the rest wherever the Link Cable does. The Dark and Steel types come with them, gen 2's mons are part of the mod now, so an evolution or an Egg never waits for a download, and they shut their eyes to sleep. In Cozy mode they come after 60 days of your journey.",
+      "Johto's first steps: Gloom evolves into Bellossom with a Sun Stone, found wherever stones turn up.",
+      "A trade with a held item evolves Poliwhirl and Slowpoke (King's Rock), Onix and Scyther (Metal Coat), Seadra (Dragon Scale), and Porygon (Up-Grade). The items turn up around Kanto wherever the Link Cable does.",
+      "The Dark and Steel types arrive, and gen 2's mons are part of the mod, so an evolution or an Egg never waits for a download. They shut their eyes to sleep.",
+      "In Cozy mode they come after 60 days of your journey.",
     ],
   },
   {
     version: '0.95.5',
+    icon: '🎁',
+    title: "Mom's boxes",
+    rank: 1,
     items: [
       "Mom's boxes in view: the Mystery boxes Mom keeps for you till your Bag opens sit wrapped by your bed and are counted in the Friends tab and /pokemon room, her reply says when a note came with one, and the pointer's card over a fully evolved mon is narrower.",
     ],
   },
   {
     version: '0.95.4',
+    icon: '👋',
+    title: 'Friends made easier',
+    rank: 1,
     items: [
       "Friends made easier: the Friends tab takes anything a friend sends you in one field, their code or a Mystery box, a thank-you, or a cheer, and a Mystery box opens from Trainer Lv. 3, Mom keeping it safe until your Bag opens.",
     ],
   },
   {
     version: '0.95.3',
+    icon: '☕',
+    title: 'Smoother everyday play',
+    rank: 1,
     items: [
       "Smoother everyday play: ⭐ Make Card partner on a mon's card in the Box picks who your Trainer Card shows, Nuzlocke asks before it takes the mons fainted already, the Trainer section of Settings keeps your level in view while folded, a plain wild mon walking in is a small toast, What's new has a button listing every update, the Box and the Pokédex label their rows of choices, Porygon comes once a day at most, and with no other session open the mod reads the save less often.",
     ],
   },
   {
     version: '0.95.2',
+    icon: '🚲',
+    title: 'Your room keeps your journey',
+    rank: 1,
     items: [
       "Your room keeps your journey: the Bicycle by the bed, your rod, the S.S. Ticket, and the Safari Pass by the wardrobe, the Secret Key on the door, and on the bookcase the Silph Scope, the Legend Radar, a Master Ball, and the Oval Charm; your Egg sits in a nest under the desk, and a friend's partner visiting you comes up too. Rain and snow fall in the window, the low sun lays its rays across the floor at dawn and dusk, a click on the window draws the curtains, a click on the door hangs a do not disturb sign, and the 📷 saves a photo of the room.",
     ],
   },
   {
     version: '0.95.1',
+    icon: '📺',
+    title: 'Your room comes alive',
+    rank: 1,
     items: [
       "Your room comes alive: the TV shows its show and a click turns the channel, your mon wanders to the TV, the bookcase, and the bush and a click pets it, your party rests on the bed, Mom brings cookies once a day, a Pokédex bookcase fills with books, the berry bush grows as your garden does, bedding in a type's colors comes with half its kinds, and the calendar comes in: a tree in winter, pumpkins at Halloween, a cake on your birthday, and the season in the window.",
       "Paused buttons are said so on the band too, while your mon is on it: a short ⏳ line atop it, as the pane and the tabs have, while the Desktop app is too busy to draw them.",
@@ -102,6 +217,7 @@ export const NEWS = [
     version: '0.95.0',
     icon: '🏠',
     title: 'Your room',
+    rank: 2,
     items: [
       "Your room in Pallet Town, a tab from the start outside Cozy mode, the 🏠 at the pane's foot: you by the TV, at the PC while Claude works, or asleep in bed at night, your mon on the rug or curled up on the bed, Mom at the door now and then, and something new on TV every day. Decorations come by themselves as you play: plushes for families caught whole, posters for the League and Kanto, rugs for days of work in a row, consoles for your Trainer level, a berry bush, and a Battle Tower cup, set up by themselves or as you like. Your trophies move in from the Lab: the badge case, the League's cup, the fossils, and the legends' gems; and on your PC, Professor Oak's study of your week. His Lab gets a map of the research instead. Sky blue walls and light planks of its own, or another of 5 colors and 5 floors, and on the journey striped, starry, and Poké Ball wallpaper, checkered tiles, and tatami to bring home. Click what's in it: the wardrobe for your look, Mom for a call, the badge case, the cup, the TV, the PC, and the rest for a closer look under the room. Mom tells you, in her own row under the scene, as something new comes to it.",
       "The first time a mon of your party comes out for a subagent, Professor Oak tells you how it goes: its Poké Ball drops in at the left of the strip, and the mon steps out once the pane has room, waiting in its ball on a narrow one.",
@@ -109,6 +225,9 @@ export const NEWS = [
   },
   {
     version: '0.94.2',
+    icon: '❓',
+    title: "Professor Oak's type quiz",
+    rank: 1,
     items: [
       "Professor Oak's Lab becomes a room you look into: Oak walks between his stations, the window shows the hour and the weather, he naps at his desk deep in the night, and Daisy, Mom, or a mon of your team drops by now and then. The incubator and the examination table stand in it, the mons he studied go up on his corkboard with his notes, and your research brings an aquarium of your Water mons, a terrarium of your Grass mons, and a telescope.",
       "From Wednesday, once a week, Professor Oak's type quiz: which of four types is super effective against one, a berry for the right answer, and the answers kept in the Lab beside the Who's that Pokémon? shelf.",
@@ -119,6 +238,9 @@ export const NEWS = [
   },
   {
     version: '0.94.1',
+    icon: '🧫',
+    title: 'The Lab gets to work',
+    rank: 1,
     items: [
       "Professor Oak's Lab gets to work: an assignment a day from your Box's research, what to catch next, your trophies about his lab, and his study of your week; from Lv. 6 he borrows a spare mon for a day of study and sends it back with a gift, and from Lv. 8 his incubator warms an Egg beside the one you carry, upgraded as your research grows.",
     ],
@@ -127,6 +249,7 @@ export const NEWS = [
     version: '0.94.0',
     icon: '🧪',
     title: "Professor Oak's Lab",
+    rank: 2,
     items: [
       "Professor Oak's Lab, a tab from Trainer Lv. 4 that the 🧪 at the pane's foot or a button in the Pokédex opens: Oak in his lab among his books, his PC, and the three Poké Balls, blinking now and then over a steaming mug, with his tip of the day, his latest rating of your Pokédex and the next one, the research desk, the shelf of his Who's that Pokémon? mons, and all his notes. 📜 Notes beside his buttons opens it, and /pokemon lab tells the tip, the rating, and the desk. Cozy mode sets it aside.",
       "Settings has a Buttons section: each of the pane's buttons on the top row with its name, at most 10 there, or in the bottom corner as its icon with its marks short beside it, the corner wrapping onto more lines as it fills; the Ranch, the Lab, Friends, and the photo can be off, and ▲ and ▼ set their order along each. By default the Garden and Friends stand in the corner, the rest as they did.",
@@ -137,6 +260,7 @@ export const NEWS = [
     version: '0.93.0',
     icon: '📞',
     title: 'The phone',
+    rank: 2,
     items: [
       "A 📞 at the pane's foot, and /pokemon call oak or mom: Professor Oak picks the most useful tip for you, a kind still to catch at today's place, the kind nearest its ★, your next Trainer level, or the next gym and the type to bring, with Another topic for the next; Mom talks of your day, the hours worked, your streak, a late night or a weekend, praises today's wins, asks after your mon, and sends a parcel on the first call of the day.",
       "Professor Oak and Mom are each free once every 6 hours, their button saying when to try again; called too soon, Oak says when to call back, and Mom is busy or Mr. Mime picks up for her. Now and then Oak is out in the field and calls back later, and Mom rings on your birthday and deep in a night of work. About one call in four is small talk.",
@@ -149,6 +273,7 @@ export const NEWS = [
     version: '0.92.0',
     icon: '🔬',
     title: 'Research',
+    rank: 2,
     items: [
       "From Trainer Lv. 4, research tasks in the Pokédex, as in Legends: Arceus: each kind has its own, each counted as it happens: seen, caught, at night, in the rain, and at different places, petted, fed its favorite berry, its level, seen evolving, days together and on the Ranch, battles won in your team, and seen using its signature move, by a mon of yours, a wild one, or a trainer's; one more by its first type's way on the Ranch; and the favorites' own, like Magikarp's leaps or Slowpoke's fishing, these and the signature move counted once a day. Each tier reached is a point, 15 points make the kind researched, a ★ in the Pokédex, and every tier a gold ⭐. What your save knew already counts from the start.",
       "A mon opened in the Pokédex shows its research under its entry, and /pokemon research <mon> tells it, or with no mon how far your research is. A kind researched is told in a toast and the Journal, Professor Oak speaks up at 10, 25, 50, 100, and all 151, the Trainer Card names your rank of researcher and counts the kinds researched, and 25 of them earn your trainer a researcher's field coat. A kind researched brings a Rare Candy, every tier of it an evolution stone, each tier reached a point of Trainer XP, and no task asks for a shiny: a kind researched comes shiny twice as often, one with every tier four times, and a special one like Snorlax or a legend may come shiny once researched.",
@@ -160,6 +285,9 @@ export const NEWS = [
   },
   {
     version: '0.91.4',
+    icon: '🟣',
+    title: 'Ditto on the Ranch',
+    rank: 1,
     items: [
       "Settings' Updates section has a 📰 What's new button that opens the What's new tab, a mod run from its own folder showing the section too with its version, and a new player's Settings start with every section folded.",
       "On the Ranch Ditto now and then turns into your trainer as it visits, in lavender; now and then a gust blows across the meadow, leaves and petals along it and the event's hats tugged its way; and by night the moon shines on the pond, the night owls going to its shore to look at it.",
@@ -167,12 +295,18 @@ export const NEWS = [
   },
   {
     version: '0.91.3',
+    icon: '🔥',
+    title: 'The Ranch by night',
+    rank: 1,
     items: [
       "On the Ranch the fire ones glow by night; Drowzee and Hypno swing a pendulum before another, which drops off to sleep, and now and then walk in their sleep of a night; the water ones blow bubbles and squirt a fire friend, steam rising off it; a Nidoran pair keeps together, hearts between them; your trainer drops by now and then in your own look, the mons gathering round; on your birthday they party round a cake; and every event of the calendar dresses the meadow, its things on the grass, its hat on each mon, and New Year's fireworks at midnight wake the sleepers.",
     ],
   },
   {
     version: '0.91.2',
+    icon: '🌻',
+    title: 'Life on the Ranch',
+    rank: 1,
     items: [
       "The Ranch's mons have ways of their own now: the bats now and then nap hanging upside down under the barn's eaves; Abra and the other Psychic ones teleport about; Ditto turns into a mon near it a while, in lavender; Snorlax lies down across the path for a long nap, snoring, the others walking round it; Slowpoke fishes with its tail by the pond, noticing a bite only a while after; the fighting ones spar or punch a tree; the grass ones bask in the midday sun; the younger of a family follow the elder in a line; a friend now and then shares a berry; a few play hide-and-seek behind the trees; and in the snow they leave paw prints and shake the flakes off after.",
       "By the Ranch's campfire the mons sing now and then, notes rising by them; and of some evenings, Jigglypuff among them, it sings its lullaby and all by the fire fall asleep there, waking one after another to go to their beds; every other such evening Jigglypuff, cross that they slept through its song, scribbles a mustache on each sleeper's face, there till morning.",
@@ -187,6 +321,9 @@ export const NEWS = [
   },
   {
     version: '0.91.1',
+    icon: '🛠️',
+    title: 'After an update',
+    rank: 1,
     items: [
       "After /pokemon update or Settings' ✨ Update, Professor Oak tells how it went: that /reload-plugins brings the new version in, or why it failed, what mends it, and how else to update, with a button to try again where that may help.",
       "On Windows, /pokemon update and Settings' ✨ Update find Claude Code in more places when a terminal doesn't: the Microsoft Store's Claude app, Claude Code's own installer, and npm.",
@@ -197,6 +334,7 @@ export const NEWS = [
     version: '0.91.0',
     icon: '🏡',
     title: 'The Ranch',
+    rank: 2,
     items: [
       "The Box has a 🏡 Ranch, open from 20 species caught: a fenced meadow with a barn, trails, trees, flowers, and a pond, laid out for you alone, where a few of your box's mons live at a time, taking turns, each in the zone of its habitat, the forest, the meadow, the pond, or the rocks, their edges blending into each other, wandering, napping, playing their gags on each other, eating the berries that drop, and sleeping together by the barn at night, a card as you point at one and a pet as you click it. With its tab open, time there, berries, and pets make them fonder of you, the grass turns up an item now and then, and two fond of you that spend a while side by side may find an Egg. The Ranch levels up as it's kept, each level bringing more mons out, more berries and finds, things on its meadow, and from Lv. 5 a mon of your choosing kept there. Its 📌 button puts it on the band while your mon is in the pane, to look at and pet.",
       "The Ranch's barn grows with its level, a silo and a weathervane coming in time, with cases on its wall for the badges you win; your first Hall of Fame stands in stone along its path, as its winners or its whole team; and its 🧺 Extras, over the meadow so a change shows on it at once, put away each thing it earned, or bring it back, and pick the statues.",
@@ -212,6 +350,9 @@ export const NEWS = [
   },
   {
     version: '0.90.0',
+    icon: '🎓',
+    title: 'As in FireRed',
+    rank: 1,
     items: [
       "As in FireRed, the gym leaders wait on more than a strong mon: Team Rocket driven out of Mt. Moon for Misty, HM Cut from the S.S. Anne's captain for Lt. Surge, HM Flash for Erika, the Poké Flute for Koga, Silph Co. freed for Sabrina, and the Secret Key from Cinnabar Mansion for Blaine, each shut door with a riddle of why, Professor Oak's hint of who and where, and a week of waiting bringing it to you.",
       "A gentler start for a new trainer: the first wild mon is a plain one of the place, your birthday answered or skipped right after your partner brings that first wild mon at once, Professor Oak's last word says what happens while Claude works, the Today strip starts unfolded on your first steps till they're done or you fold it, and the line saying the app is busy stands out in bold.",
@@ -222,6 +363,9 @@ export const NEWS = [
   },
   {
     version: '0.89.6',
+    icon: '🔗',
+    title: 'Shiny chains',
+    rank: 1,
     items: [
       "Your first wild mon caught brings Trainer Lv. 2 at once, with the Box and the Pokédex, and the Party outside Cozy mode, instead of the turns going by.",
       "The Pokémon tab's row of buttons starts unfolded, so the tabs are there to see, and a click anywhere on the Today strip's line unfolds it, not only on its ▾.",
@@ -240,6 +384,9 @@ export const NEWS = [
   },
   {
     version: '0.89.5',
+    icon: '⏱️',
+    title: 'Effort in Work rhythm',
+    rank: 1,
     items: [
       "Beside the model you work with most, the Trainer Card's Work rhythm names the effort its turns asked, the most used first, like high 98% · xhigh 2%, counted from now on.",
       "A new version waiting to be installed marks Settings with (!), and the folded ⋯ in the pane's corner too, as Professor Oak would tell of it, and its Update button stands out in gold with a ✨, in Settings and in his news alike.",
@@ -248,12 +395,18 @@ export const NEWS = [
   },
   {
     version: '0.89.4',
+    icon: '♻️',
+    title: 'Updates try again',
+    rank: 1,
     items: [
       "An update Windows held up for a moment, as an antivirus scanning the marketplace's folder does, tries once more by itself a few seconds on, and says so if that too was held.",
     ],
   },
   {
     version: '0.89.3',
+    icon: '❗',
+    title: 'Why an update failed',
+    rank: 1,
     items: [
       "An update that can't be installed says why and what you can do: a Claude Code command that doesn't start, GitHub asking for your login, no connection, or a wait too long. On Windows a Claude Code command that doesn't start gives way to the desktop app's own.",
       "Settings' Updates section says when the day's look for a new version failed, and why.",
@@ -261,12 +414,18 @@ export const NEWS = [
   },
   {
     version: '0.89.1',
+    icon: '📘',
+    title: 'Install from GitHub',
+    rank: 1,
     items: [
       "The README shows how to install the mod from GitHub, the way that brings each new version: Professor Oak tells of it, and its button installs it.",
     ],
   },
   {
     version: '0.89.0',
+    icon: '🔔',
+    title: 'Updates once a day',
+    rank: 1,
     items: [
       "What's new marks the version you had before an update with a gold line, so all that came since stands above it; /pokemon news all marks it too.",
       "Installed from a marketplace, the mod looks once a day for a newer version, and Professor Oak tells you of it once, with a button that installs it for the next start of Claude Code. /pokemon update looks and installs at once.",
@@ -275,6 +434,9 @@ export const NEWS = [
   },
   {
     version: '0.88.0',
+    icon: '📈',
+    title: 'Work rhythm',
+    rank: 1,
     items: [
       "The Trainer Card has a Work rhythm section: this month against the one before, the turns of each month as bars, the hours and the days of the week you mostly work in, how long a day of work runs, how the tool calls went, the tokens, and the day you reached each Trainer level.",
       "Each month gone by is summed up in the Journal, as a week and a year already are.",
@@ -286,6 +448,9 @@ export const NEWS = [
   },
   {
     version: '0.87.1',
+    icon: '🗼',
+    title: 'The Battle Tower remembers',
+    rank: 1,
     items: [
       "A Battle Tower run keeps the trainer it has lined up for you next, even if you win a badge in the middle of the run.",
       "A gym opening, its TMs, and Professor Oak's word on your Pokédex are each told on their own, so one that can't be told never keeps the others from you.",
@@ -295,6 +460,7 @@ export const NEWS = [
     version: '0.87.0',
     icon: '🚀',
     title: "Team Rocket's last plot",
+    rank: 2,
     items: [
       "Once you're the Champion, Team Rocket returns for one last plot across Kanto, their boss waiting for you at the end.",
       "Your rival Blue drops by once a week with a letter, read out over the scene and kept in the Journal under its new Letters filter: how he trains, what he caught, and what he plans next.",
@@ -314,6 +480,9 @@ export const NEWS = [
   },
   {
     version: '0.86.1',
+    icon: '⏳',
+    title: 'Lighter and safer',
+    rank: 1,
     items: [
       "When the Claude app is too busy to draw the mod's buttons, a ⏳ line atop the Pokémon pane and each tab says they're paused, and the paused ones show dim with ⏳, so nothing looks clickable that isn't; they come back after 3 seconds rather than 10.",
       "Lighter on the app: the context's fill redraws only the mon's card, the garden is saved every half minute, the backups list reads only new files, and the mod's background jobs never run twice at once.",
@@ -322,6 +491,9 @@ export const NEWS = [
   },
   {
     version: '0.86.0',
+    icon: '📡',
+    title: 'The Legend Radar',
+    rank: 1,
     items: [
       "Professor Oak tells you the day before the journey reaches a legendary mon's place, naming the legend once it was seen.",
       "The Legend Radar comes with the first legendary mon you meet and tells more as you learn more: a rumor of each legend, then its place on the map and its day once the journey reaches it or Professor Oak tells of it, then its name and every way it comes once met; the Today strip tells when one is near.",
@@ -341,6 +513,9 @@ export const NEWS = [
   },
   {
     version: '0.85.0',
+    icon: '⚔️',
+    title: 'Rematches and the Battle Tower',
+    rank: 1,
     items: [
       "Trainer Lv. 10's Challenge brings rematches and the Battle Tower. The leaders you've beaten, and the Elite Four and the Champion once you're Champion, take a rematch once a day, their mons fully evolved at five levels over your best, each win bringing an item. The Tower runs battle after battle till one is lost, each trainer a level stronger, an item every seven wins. Both wait in the Gyms tab, its button marked (!) while a Tower run goes on.",
       "The Trainer Card's tab lists every achievement, ribbon, and Type Medal with how far along it is, each kind folded under its title and marked ✨ when something new is in it. A click on your partner has it hop with a flourish of its type, and the next shows off its signature move, as one on your trainer plays a gesture; while no partner is picked, the card offers the pick of one.",
@@ -353,6 +528,9 @@ export const NEWS = [
   },
   {
     version: '0.84.3',
+    icon: '🔄',
+    title: 'Sessions in sync',
+    rank: 1,
     items: [
       "An evolution ending just as your open sessions synced could lose the mon from your save; its record now always moves over to the evolved form.",
       "Needs, foes, quests, and the difficulty changed in one session now reach your other open sessions within seconds, so a need turned off never makes the mon faint elsewhere.",
@@ -362,12 +540,18 @@ export const NEWS = [
   },
   {
     version: '0.84.2',
+    icon: '🪟',
+    title: 'Other sessions in the Today strip',
+    rank: 1,
     items: [
       "With more than one session open, the Today strip says what another has worth a look: a wild mon of a kind you haven't caught, a legend, a shiny, one of the story's, or a trainer's battle, with a toast the first time (none in Cozy mode).",
     ],
   },
   {
     version: '0.84.1',
+    icon: '🎤',
+    title: "Team Rocket's motto",
+    rank: 1,
     items: [
       "Jessie and James say their motto before they battle, a line at a time the first time they come and from their names on after, James with his rose and Meowth popping up at the end.",
       "A trainer's mon no longer waits for good when your mon was away as the battle began: your trainer comes to cheer once it has walked in.",
@@ -376,6 +560,9 @@ export const NEWS = [
   },
   {
     version: '0.84.0',
+    icon: '🎮',
+    title: 'Three ways to play',
+    rank: 1,
     items: [
       "The three ways to play part ways: Trainer opens every feature with your Trainer level alone, Professor Oak telling you of each; Free can open them all at once; and Cozy is as idle as it gets, with no trainer walks, Journal, or difficulty, evolving on its own, and its autos topping up to a berry and a pet short of full.",
       "The welcome fits each way to play: in Free and Cozy mode any of the 151 can be your partner, picked from a list as in the Pokédex, Free mode asks whether the features open step by step or all at once, and Cozy's welcome is short. ◂ Back takes you a step back, and a ▶ Pokémon Intro button plays the theme.",
@@ -386,6 +573,9 @@ export const NEWS = [
   },
   {
     version: '0.83.0',
+    icon: '⌨️',
+    title: 'Full play in the terminal',
+    rank: 1,
     items: [
       "The terminal is a full way to play: Professor Oak speaks in toasts, tips and his words name the commands, your trainer gets a look of their own (/pokemon look roll for another), and the welcome tells the ways to play, your name, and the difficulty.",
       "New commands: /pokemon name gives your trainer a name, /pokemon today shows your day, /pokemon help is short with /pokemon help all for the rest, and /pokemon news shows the latest update.",
@@ -396,6 +586,9 @@ export const NEWS = [
   },
   {
     version: '0.82.0',
+    icon: '🫐',
+    title: 'Your trainer lends a hand',
+    rank: 1,
     items: [
       "Your trainer now and then brings the berry over when you feed your mon or a buddy, reels in a bite with a fishing rod in the colors of the rod in hand, eats a pączek on Fat Thursday, and splashes water from a bucket on Dyngus Day. A catch a buddy makes in its row has your trainer raise the ball there.",
       "Two buddies out now and then come over together for tag, a ring dance, or a ball passed round a triangle, and more pairs of types have games of their own: a campfire, catch with their minds, a kite, an ice slide, a tower of stones that topples, a butterfly over a flower, and a play fight.",
@@ -406,6 +599,9 @@ export const NEWS = [
   },
   {
     version: '0.81.0',
+    icon: '🍩',
+    title: 'Polish holidays',
+    rank: 1,
     items: [
       "Three Polish holidays, in either language: Fat Thursday tosses pączki that feed twice as much, Dyngus Day splashes the scene and brings Water types, and Children's Day brings first forms, hatches Eggs twice as fast, and gives an Egg holding a gen 2 baby.",
       "Your trainer rides a bicycle across the scene on a trip and once a day with the Bicycle on, holds an umbrella in the rain and wears a bobble hat in Winter, raises the ball a special catch was made with, a legend's in a shower of sparkles, and hops at each Trainer level. A click on them on the Trainer Card plays a gesture.",
@@ -418,6 +614,7 @@ export const NEWS = [
     version: '0.80.0',
     icon: '🇵🇱',
     title: 'In Polish',
+    rank: 2,
     items: [
       "PokéClaude Mod speaks Polish: pick Polski in Settings, with /pokemon language pl, or in the corner of Professor Oak's welcome. The Polish follows the anime's Polish dub: Zespół R and their motto, Centrum Pokémon, the Elitarna Czwórka, and the types, the holidays, and a few key items in Polish.",
       "Buddies play the games of their types most often: hide-and-seek for a Ghost, floating for a Psychic, splashing for a Water, and sparks for an Electric.",
@@ -427,6 +624,9 @@ export const NEWS = [
   },
   {
     version: '0.79.0',
+    icon: '📜',
+    title: "Professor Oak's weekly call",
+    rank: 1,
     items: [
       "Professor Oak calls early each week: the kinds you caught the week before, your Pokédex's count, and a hint of what's still missing and where to look.",
       "He rates your Pokédex as it passes 10, 25, 50, 75, 100, 125, and 151 kinds, each with a hint.",
@@ -435,6 +635,9 @@ export const NEWS = [
   },
   {
     version: '0.78.1',
+    icon: '🌀',
+    title: 'Evolution waits for you',
+    rank: 1,
     items: [
       "A new save waits for you to evolve your mon: /pokemon evolve or the ✨ button, so you see it happen. /pokemon autoevolve has it evolve on its own, as before.",
       "The map of Kanto has a legend under it: what its dots and rings mean, from the mons caught at a place to someone waiting there.",
@@ -444,6 +647,7 @@ export const NEWS = [
     version: '0.78.0',
     icon: '🧢',
     title: 'Make your trainer',
+    rank: 2,
     items: [
       "Make your trainer: a gender, skin, hair, a cap, and colors for your clothes and backpack, picked part by part or rolled at random, in the welcome after your name, and any time in a Your Trainer tab of its own, opened by 🎨 Change look on the Trainer Card or /pokemon look. Keep up to six looks as presets to wear again, beside Ash's, always there.",
       "Your trainer stands on the Trainer Card, and walks over to your mon: with a coffee on the first turn of a morning and a torch on the first of an evening, for a high five when you win a badge, waving at a legend caught, and cheering it on through a battle with a trainer.",
@@ -459,6 +663,9 @@ export const NEWS = [
   },
   {
     version: '0.77.0',
+    icon: '🧓',
+    title: 'Professor Oak tells',
+    rank: 1,
     items: [
       "Professor Oak under the scene of the Pokémon tab tells what you've won as it comes: each Trainer level and what it opens, Fast Travel, each key item and rod, each badge with its TM, the story's rewards, and the Hall of Fame, with a button to the tab it's about. His news waits its turn, Got it bringing the next, and he has a portrait of his own, big when the pane has room.",
       "Oak also tells, once, what a happening means the first time it comes: the rain, a downpour, a rainbow, a Bug, Pickup's find, a bite on the line, the Day Care's Egg, the mon tiring and waking refreshed, a faint, a mon ready to be a buddy and what buddies do together, evolving by friendship, a stone, or a trade, a favorite berry, a trick, a shiny, a Ditto, the mon of the day, and each special mon with how it comes.",
@@ -470,6 +677,9 @@ export const NEWS = [
   },
   {
     version: '0.76.0',
+    icon: '📖',
+    title: 'The story on the road',
+    rank: 1,
     items: [
       "The story and the errands come on Fast Travel trips too: a stop or a person waiting at the place you travel to meets you there, so the story no longer takes rounds of the journey to finish. Once the story is won and you are in the Hall of Fame, a trip brings that place's legend too.",
       "Marowak's ghost haunts the Pokémon Tower once the Silph Scope is yours, before Team Rocket and Mr. Fuji there: it can't be caught, but worn out it finds its rest, and the Channeler gives you its Cubone.",
@@ -483,6 +693,9 @@ export const NEWS = [
   },
   {
     version: '0.75.0',
+    icon: '🐾',
+    title: 'Buddies keep company',
+    rank: 1,
     items: [
       "Buddies keep your mon company: now and then, while your mon is free, a buddy leaves its row and walks into your mon's, hearts rise as they meet, and they kick a ball to each other a while, a little happier for it; with a buddy out your mon eats its berry's edges, still a full feed, and drops the middle to each buddy, which walks over and eats it, even when your mon is already full; and asleep with your mon, a buddy walks home under it to nap.",
       "Each play is a game picked at random: ball, or one of its type or your mon's, a floating ball for Psychic types, hide-and-seek for Ghosts, splashing for Water, sparks for Electric; now and then a friendly spar instead, and once a day a gift for the Bag. Cozy mode keeps the visits and leaves spars and gifts out.",
@@ -501,6 +714,7 @@ export const NEWS = [
     version: '0.74.0',
     icon: '🤝',
     title: 'Friends',
+    rank: 2,
     items: [
       "Friends: /pokemon friend gives your code and adds a friend's, and once a day at most their partner drops by your scene while you work, hopping with a heart beside your mon.",
       "The 💌 Friends tab along the Pokémon tab's top, opening with the Trainer Card at Trainer Lv. 3: your friend code to copy, a field to add a friend's, your friends, a field for what a friend sent you, a box, a thank-you, or a cheer, and Mystery Gift: today's box made with its note, its redeem line or code copied at a press.",
@@ -518,6 +732,9 @@ export const NEWS = [
   },
   {
     version: '0.73.0',
+    icon: '⛏️',
+    title: 'Pickup on show',
+    rank: 1,
     items: [
       "Pickup shows: a mound of earth comes up beside your mon, clods flying, and what it found rises out of it for a moment, its picture in the mon's bubble.",
       "The Pokémon tab's buttons drawn as icons name their tab in a chip to their left as you point at them, and the 🎧 says its words over it, nothing in the row moving.",
@@ -530,6 +747,9 @@ export const NEWS = [
   },
   {
     version: '0.72.1',
+    icon: '🔧',
+    title: 'Fixes',
+    rank: 1,
     items: [
       "A feed counts, for the card, the day's quests, and the errands, once the berry is eaten, not when it's thrown, and a buddy takes one berry at a time, as the mon on show does.",
       "Your rival and Team Rocket start in one session at a time, Jessie and James count for the week only once they come, and a trainer due as Cozy mode comes on waits for another mode.",
@@ -541,6 +761,9 @@ export const NEWS = [
   },
   {
     version: '0.72.0',
+    icon: '✈️',
+    title: 'Fast Travel',
+    rank: 1,
     items: [
       "Fast Travel, once you've worked a day at every place of Kanto: one trip a day, from the map or /pokemon travel <place>, brings a place's wild Pokémon and fishing till the day ends, the journey, the story, and the errands waiting where they are. The map shows under the Pokédex, or with map off in a Map tab of its own that a button there opens.",
       "The Pokédex tab folds a list of each type under its pages: the species of it caught, as a bar and a count, and its Type Medal, opened by a click on its title. Cozy mode leaves it out.",
@@ -548,6 +771,9 @@ export const NEWS = [
   },
   {
     version: '0.71.0',
+    icon: '👥',
+    title: 'The Party tab',
+    rank: 1,
     items: [
       "The 👥 Party tab: the mon on show, your party, and your buddies, each with its HP and what it's up to, and buttons to heal them from the Bag, send the mon on show to the Pokémon Center, order and pick the party or let it pick itself, and tie a mon to an agent type. /pokemon party up, down, auto, and picked do it too, and the Box marks a pick ⚑.",
       "In the Party tab each mon tells how far it is from evolving, the Bag's stone or Link Cable and its friendship of 220 counted, and its ⚔ opens its moves, the next TM its work brings, and a button for each TM in the Bag it doesn't know. The Box's card tells the same of evolving.",
@@ -558,6 +784,9 @@ export const NEWS = [
   },
   {
     version: '0.70.0',
+    icon: '📅',
+    title: 'The Today strip',
+    rank: 1,
     items: [
       "The Today strip at the top of the desktop's Pokémon tab: today's place, the day's quests, your streak, focus, and the errand under way, in one line, and a click on ▾ shows the lines behind it. Cozy mode leaves it out.",
       "Toasts that come close together come out as one, the first at once and the rest a moment later, or as soon as the turn, command, or click that brought them ends. /pokemon toasts important, or Settings, keeps only the important ones: a catch, a level, an evolution, a badge, the story.",
@@ -578,6 +807,7 @@ export const NEWS = [
     version: '0.69.0',
     icon: '🥊',
     title: 'Your rival Blue',
+    rank: 2,
     items: [
       "Your rival Blue: six stops on the way to the Indigo Plateau, from Route 22 to the S.S. Anne, the Pokémon Tower, and Silph Co., each on its place's day once you have the badges for it. He comes instead of a wild mon and your work battles him as it does a leader, his starter the one that beats yours. Lost, or missed on a short day, he's back the next day of work; all six won, the Rival Ribbon.",
       "Team Rocket: a grunt after the fossils at Mt. Moon, the Rocket Hideout under Celadon's Game Corner with Giovanni at its end, the Pokémon Tower where they hold Mr. Fuji, and Silph Co., where Giovanni waits again. A Rare Candy, a Soothe Bell from Mr. Fuji, and a Lapras from Silph Co. come of it, and the Rocket Buster Ribbon.",
@@ -590,6 +820,9 @@ export const NEWS = [
   },
   {
     version: '0.68.0',
+    icon: '📋',
+    title: 'Errands',
+    rank: 1,
     items: [
       "Errands: people met on their place's day ask for a hand, under the scene on the desktop's Pokémon tab with their picture, what they say, and their task's bar, and small at the band's left end, the task moving on with your work on any day. The Bag lists the ones running, and who still waits where, the Today strip and the map mark their places with 💬, and /pokemon pick takes what they offer.",
       "Fossils: at Mt. Moon, Super Nerd Miguel digs with you for 25 turns, and you pick the Helix or the Dome Fossil, the other dug out on a later visit; after Brock's badge the Pewter Museum's scientist on Route 3 gives the Old Amber for 3 Rock-type catches. On a Cinnabar Mansion day the Lab takes them, and in 3 hours of your work brings back Omanyte, Kabuto, or Aerodactyl, at Lv. 30.",
@@ -598,6 +831,9 @@ export const NEWS = [
   },
   {
     version: '0.67.0',
+    icon: '😴',
+    title: 'Snorlax, ghosts and rods',
+    rank: 1,
     items: [
       "Snorlax sleeps across Route 12 and Cycling Road, the day's first wild mon there, wandering off after half an hour's nap, and a Poké Flute button by the battle buttons wakes a sleeping foe at a press.",
       "Ghosts at the Pokémon Tower: until your fourth badge brings the Silph Scope, its mons come as a Ghost no one can tell, hit, or catch, and fade away.",
@@ -609,6 +845,9 @@ export const NEWS = [
   },
   {
     version: '0.66.0',
+    icon: '⚡',
+    title: 'Legends at their places',
+    rank: 1,
     items: [
       'Legends at their places: Zapdos on Power Plant days, Articuno at Seafoam Islands, Moltres on Victory Road, and after the Hall of Fame Mewtwo in Cerulean Cave, now and then among the wild mons until caught, more often before your first legend.',
       "Pickup finds a place's item now and then: a Moon Stone at Mt. Moon, a Thunder Stone at the Power Plant, a Water Stone at Seafoam, a Fire Stone at Cinnabar, and any stone in Celadon.",
@@ -622,6 +861,7 @@ export const NEWS = [
     version: '0.65.0',
     icon: '🗺️',
     title: 'Routes',
+    rank: 2,
     items: [
       "Routes: each day of work takes you to the next place of Kanto, Route 1 to Cerulean Cave, its scenery behind your mon and about half the wild mons that come by chance ones found there. The Pokédex tab tells where you are and which of its mons you haven't caught, /pokemon map lists every place's mons caught, and a map of Kanto under the Pokédex tab can be turned on in Settings.",
       'Ribbons for the hours you work together: Work at 10 h, Partner at 50 h, Best Friends at 100 h, on the Box card, and the week sums up with the mon of the week, the one you spent the most time with.',
@@ -632,6 +872,9 @@ export const NEWS = [
   },
   {
     version: '0.64.1',
+    icon: '🛡️',
+    title: 'Safer trades',
+    rank: 1,
     items: [
       "Trades are safer: a nickname or trainer name in Japanese, emoji, or other wide characters no longer makes a code that can't be read, a code is read back before the mon leaves, a double click sends one code, and a code can't come in twice by adding letters to it.",
       "A mon that ran away still counts as yours, since catching its kind brings it back, so no trade or evolution takes its record over, and its card and replies say it ran away rather than that you have one.",
@@ -644,14 +887,23 @@ export const NEWS = [
   },
   {
     version: '0.64.0',
+    icon: '📔',
+    title: "A mon's diary",
+    rank: 1,
     items: ["A mon's diary: its card in the Box tab tells when you met and how long you have worked together, in hours, days, and turns, counted from the turns it is on show or a buddy for. A mon you had before tells its date from the Pokédex, and its time from now on."],
   },
   {
     version: '0.63.1',
+    icon: '🥚',
+    title: "The Egg's own row",
+    rank: 1,
     items: ["On the desktop the mon's pane always gives the Egg and a present a row of their own under the mon and its buddies, where it used to squeeze them into the scene though there was room."],
   },
   {
     version: '0.63.0',
+    icon: '📨',
+    title: 'Trades',
+    rank: 1,
     items: [
       "Trades: /pokemon trade <mon> sends a mon of your box to a friend as a code, with its level, colors, nickname, and TM moves, and /pokemon trade import <code> brings one in. It leaves your box for good once you confirm, the save backed up first, and on the desktop the Box card's 🔁 Trade button copies the code for you. The Box tab's Trades section takes a friend's code, and copies the ones you sent again.",
       'A Kadabra, Machoke, Graveler, or Haunter that comes in a trade evolves as it arrives, as in the games, and your own code sent back to yourself counts as a trade too.',
@@ -662,12 +914,16 @@ export const NEWS = [
   },
   {
     version: '0.62.1',
+    icon: '🧸',
+    title: 'Cozy mode sets more aside',
+    rank: 1,
     items: ['Cozy mode sets the gyms, the Indigo Plateau, and the berry garden aside too, so as little as can happens around your work. Your badges, your Hall of Fame, and your plots wait in the other modes as they were.', 'The Pokédex leaves out the Type Medal nearest its next tier, which the Trainer Card still counts.'],
   },
   {
     version: '0.62.0',
     icon: '🏆',
     title: 'The Indigo Plateau',
+    rank: 2,
     items: [
       "The Indigo Plateau: with all eight badges and a mon at Lv. 55, the Elite Four, Lorelei, Bruno, Agatha, and Lance, then Champion Blue, your rival, whose last mon is the starter that beats yours. /pokemon gym or the Gyms tab's Face button takes each on.",
       "A run starts only with a ready team, the mon on show and its party: every one at Lv. 30 or more, and one fully evolved. They come one after another: your mons keep their HP between battles, so switch and heal as you go, and a loss starts the run again from Lorelei.",
@@ -679,6 +935,7 @@ export const NEWS = [
     version: '0.61.0',
     icon: '🏟️',
     title: 'Gyms',
+    rank: 2,
     items: [
       "Gyms, opening with the Trainer Card at Trainer Lv. 3: eight leaders to beat one after another, each with a badge. Once one of your mons is strong enough, the gym is told open, and the Gyms tab's 🏟 Challenge, or /pokemon gym, takes it on.",
       "In Indigo League the leaders' mons come up close to your mon's level, so the gyms stay a fight. Win or lose, the leader has their say over the scene.",
@@ -694,6 +951,9 @@ export const NEWS = [
   },
   {
     version: '0.60.0',
+    icon: '🍒',
+    title: 'Pickup and the weekly journal',
+    rank: 1,
     items: [
       'Pickup: now and then, as a turn ends, your mon hops and digs something up, mostly a berry or a Potion, and once in a while something better.',
       "The journal sums up each week too: the first turn of a new week writes the last one's days, turns, catches, mons of the day, and the mons that grew most.",
@@ -701,10 +961,16 @@ export const NEWS = [
   },
   {
     version: '0.59.1',
+    icon: '✔️',
+    title: 'A hop for a commit',
+    rank: 1,
     items: ['A commit or a push Claude makes that works gets a hop and a check mark, as passing tests do. A merge conflict makes the mon flinch, as any failed command does.'],
   },
   {
     version: '0.59.0',
+    icon: '🌟',
+    title: 'The mon of the day',
+    rank: 1,
     items: [
       'A mon of the day: each day one wild species you have yet to catch turns up more often, about one encounter in eight, until you catch it.',
       'The Pokédex names it under its goals and marks its cell 🌟, it says so as it comes, and its catch goes in the journal.',
@@ -712,6 +978,9 @@ export const NEWS = [
   },
   {
     version: '0.58.0',
+    icon: '🤖',
+    title: 'Autos',
+    rank: 1,
     items: [
       'Autos, under Auto in Settings: auto catch throws a ball at a worn out wild mon, auto hatch and auto open hatch a ready Egg and open a present, and auto feed and auto pet look after a hungry or lonely mon, up to half its meters, so the rest is yours to give.',
       "They're on by default in Cozy mode and off in the others, and each stays as you set it.",
@@ -720,6 +989,9 @@ export const NEWS = [
   },
   {
     version: '0.57.4',
+    icon: '🖱️',
+    title: 'Smoother clicks',
+    rank: 1,
     items: [
       "The click and pointer layer over your mon no longer starts anew with every frame of its walk, which kept the desktop busy and made the mod's buttons fail while Claude worked.",
       "If the desktop still can't keep up, the buttons show as plain text for a moment instead of an error, and come back as soon as the turn ends.",
@@ -727,10 +999,16 @@ export const NEWS = [
   },
   {
     version: '0.57.1',
+    icon: '🔰',
+    title: 'Trainer emblem',
+    rank: 1,
     items: ['A Trainer emblem that grows with your level: a Poké Ball, a Great Ball, an Ultra Ball, a bronze, silver, then gold wreath, a ribbon, a star, sparkles, and at the top a Master Ball. It shows in Settings, beside each level the emblem it brings, and on the Trainer Card.'],
   },
   {
     version: '0.57.0',
+    icon: '⭐',
+    title: 'Trainer levels',
+    rank: 1,
     items: [
       'Trainer levels: a new trainer starts with the mon alone, and the Box, Pokédex, Trainer Card, Eggs, Journal, Garden, Bag, buddies, quests, and the last settings open a level at a time, each told once as it opens.',
       'Trainer XP comes from everything you do: answered turns, catches, levels grown, evolutions, Eggs hatched, and petting and feeding. A save from before counts its whole past, so yours keeps everything open.',
@@ -739,6 +1017,9 @@ export const NEWS = [
   },
   {
     version: '0.56.0',
+    icon: '🌱',
+    title: 'The berry garden',
+    rank: 1,
     items: [
       'A berry garden, in the 🌱 Garden tab: each tool call that works waters its three plots, and Oran, Pecha, Razz, and Sitrus Berries grow from a sprout to a ripe bush.',
       'Auto garden, on by default, plants the empty plots and picks the ripe berries for you, so it tends itself beside your work. /pokemon autogarden, or Settings, turns it off.',
@@ -747,10 +1028,16 @@ export const NEWS = [
   },
   {
     version: '0.55.1',
+    icon: '🃏',
+    title: 'A richer mon card',
+    rank: 1,
     items: ["Pointing at a mon shows more on its card: the friendship it needs to evolve, the stone or trade it takes and the level its Evolve button shows from, an Everstone holding it back, and a Lucky Egg's or a Soothe Bell's turns left."],
   },
   {
     version: '0.55.0',
+    icon: '🗂️',
+    title: 'The Box in order',
+    rank: 1,
     items: [
       'The Box orders your mons by level, Pokédex number, friendship, or newest catch, and can show only the ones that can evolve now, marked ✨.',
       'The Pokédex shows a bar of how many you have caught, how many seen are still to catch, and the Type Medal nearest its next tier.',
@@ -758,14 +1045,23 @@ export const NEWS = [
   },
   {
     version: '0.54.2',
+    icon: '💨',
+    title: 'Lighter tabs',
+    rank: 1,
     items: ['Open tabs draw again only when what they show has changed, not every few seconds, so the desktop has less to do while Claude works.'],
   },
   {
     version: '0.54.1',
+    icon: '✨',
+    title: 'Evolve when you like',
+    rank: 1,
     items: ["With /pokemon autoevolve off, a mon that reaches its evolution level, or its friendship, gets a ✨ Evolve button too, so it evolves when you say."],
   },
   {
     version: '0.54.0',
+    icon: '💎',
+    title: 'Stone evolution button',
+    rank: 1,
     items: [
       "A button under the scene evolves your mon with a stone, or the Link Cable, once it has the item and reaches Lv. 30, or Lv. 40 for a family's third form. In Cozy mode it needs no item.",
       '/pokemon stones, or Stone evolution button in Settings, turns the button off. /pokemon evolve and the Bag still evolve at any level.',
@@ -773,6 +1069,9 @@ export const NEWS = [
   },
   {
     version: '0.53.3',
+    icon: '🎞️',
+    title: 'Smoother animations',
+    rank: 1,
     items: [
       'Smoother animations while Claude works: a new frame draws only the scene again, not every tab, so attacks and Poké Balls play out mid-task.',
       '🥚 and 🔔 under your mon\'s level count the turns a Lucky Egg or a Soothe Bell has left.',
@@ -783,6 +1082,9 @@ export const NEWS = [
   },
   {
     version: '0.52.3',
+    icon: '🛋️',
+    title: 'Cozy mode and the Bag',
+    rank: 1,
     items: [
       'Cozy mode: wild mons still come to be caught, but none hits back, no mon faints, and items, Eggs, and quests wait for another mode. Pick it in Settings, or /pokemon mode cozy.',
       'Professor Oak\'s welcome starts by asking how you\'d like to play: Trainer, Free, or Cozy.',
@@ -796,7 +1098,7 @@ export const NEWS = [
 export const LATEST_NEWS = NEWS[0].version
 
 // An entry's headline, its icon and title, for one that brought something big
-export const headlineOf = (entry) => (entry.title ? entry.icon + ' ' + t(entry.title) : null)
+export const headlineOf = (entry) => entry.icon + ' ' + t(entry.title)
 
 // Below zero, zero, or above as version a comes before b, is it, or comes after it
 export function compareVersions(a, b) {
@@ -831,7 +1133,7 @@ export const beforeLabel = (before) => t('Your version before: {version}', { ver
 // The entries as the terminal says them, every one unless given fewer, as /pokemon news says the
 // latest and /pokemon news all every one, given the version you had before marked
 export function newsText(entries = NEWS, before = null) {
-  const lines = entries.map((n) => n.version + '\n' + (n.title ? '  [' + headlineOf(n) + ']\n' : '') + n.items.map((item) => '  • ' + t(item)).join('\n'))
+  const lines = entries.map((n) => n.version + '\n  [' + headlineOf(n) + ']\n' + n.items.map((item) => '  • ' + t(item)).join('\n'))
   const at = beforeAt(entries, before)
   if (at >= 0) lines.splice(at, 0, '── ' + beforeLabel(before) + ' ──')
   return t("What's new") + ':\n' + lines.join('\n')

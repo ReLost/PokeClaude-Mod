@@ -35,7 +35,7 @@ test('the week picks a type, one type super effective against it, and three that
   expect(asked.choices.map((c) => c.key)).toEqual(['oak-typequiz:Fire', 'oak-typequiz:Grass', 'oak-typequiz:Rock', 'oak-typequiz:Normal'])
   expect(typeQuizNewsOf('typequiz-answer:Water:Grass:missed')?.says).toBe("Last time's type quiz? Against Water Pokémon, Grass is super effective!")
   S.language = 'pl'
-  expect(typeQuizNewsOf('typequiz:Water:Fire,Grass,Rock,Normal').says).toMatch(/^Zagadka o typy! Który typ jest super skuteczny na Pokémony typu wodnego\?/)
+  expect(typeQuizNewsOf('typequiz:Water:Fire,Grass,Rock,Normal').says).toMatch(/^Quiz o typach! Który typ jest super skuteczny na Pokémony typu wodnego\?/)
   expect(typeQuizNewsOf('typequiz:Water:Fire,Grass,Rock,Normal').choices[1].label).toBe('Trawiasty')
   expect(typeQuizNewsOf('typequiz-answer:Water:Grass:right')?.says).toBe('Brawo! Na Pokémony typu wodnego super skuteczny jest typ trawiasty. Proszę, jagoda za bystry umysł.')
   S.language = 'en'
@@ -151,10 +151,10 @@ test("the Lab's shelf keeps the type quiz's answers by the mon quiz's, ✓ for a
     { week: '2026-11-16', type: 'Fire', answer: 'Water', right: false },
     { week: '2026-11-23', type: 'Water', answer: 'Grass', right: true },
   ]
-  await startedOnDesktop($, on, { trainerLevel: 4, showAll: false, mode: 'trainer', typeQuizShelf })
+  await startedOnDesktop($, on, { tabsOpen: ['lab-quiz'], trainerLevel: 4, showAll: false, mode: 'trainer', typeQuizShelf })
   const lab = await mount($, 'lab', "Professor Oak's Lab", 80)
   const text = textOf(await lab.drawn())
-  expect(text).toContain('TYPE QUIZ')
+  expect(JSON.stringify(await lab.drawn())).toContain('▾ 🧩 TYPE QUIZ')
   expect(text.indexOf('Grass against Water ✓')).toBeLessThan(text.indexOf('Water against Fire'))
   expect(text).toContain('Type quiz: right 1 of 2 so far.')
 })

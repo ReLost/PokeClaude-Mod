@@ -60,9 +60,9 @@ test('the passes of the map: the tour the first, each after it counted anew, a s
 test("the Journey's Kanto bar shows the pass under way once one is made", () => {
   const was = { tourPasses: S.tourPasses, lapPlaces: S.lapPlaces, tourCount: S.tourCount }
   Object.assign(S, { tourPasses: 0, tourCount: 12 })
-  expect(journeyBars().find((line) => line.startsWith('Kanto'))).toContain('12/25')
+  expect(journeyBars().find(([label]) => label === 'Kanto')?.[1]).toContain('12/25')
   Object.assign(S, { tourPasses: 1, lapPlaces: 7 })
-  expect(journeyBars().find((line) => line.startsWith('Kanto'))).toMatch(/^Kanto ×2 .* 7\/25/)
+  expect(journeyBars().find(([label]) => label === 'Kanto ×2')?.[1]).toMatch(/ 7\/25/)
   Object.assign(S, was)
 })
 

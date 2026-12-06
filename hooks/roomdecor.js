@@ -51,7 +51,7 @@ export function roomDecor(facts) {
     { key: 'plant', kind: 'plant', words: t('Berry bush'), how: t('Open the garden'), have: facts.garden ? 1 : 0, need: 1 },
     { key: 'cup', kind: 'cup', words: t('Battle Tower cup'), how: t('Win {n} battles in a row in the Battle Tower', { n: TOWER_RUN }), have: Math.min(TOWER_RUN, facts.towerBest), need: TOWER_RUN },
     ...PLACE_LOOKS.map(({ kind, look, words, place }) => ({ key: kind + '-' + look, kind, look, words: t(words), how: t('Work a day at {place}', { place }), have: facts.visited.includes(place) ? 1 : 0, need: 1 })),
-    ...typeMedals(facts.dex ?? {}).map(({ type, caught, goals }) => ({ key: 'bedding-' + type.toLowerCase(), kind: 'bedding', type, words: t('{type} bedding', { type: typeName(type) }), how: t('Catch half of all {type} kinds', { type: typeName(type) }), have: Math.min(goals[1], caught), need: goals[1] })),
+    ...typeMedals(facts.dex ?? {}).map(({ type, caught, goals }) => ({ key: 'bedding-' + type.toLowerCase(), kind: 'bedding', type, words: t('{type} bedding', { type: typeName(type, 'of') }), how: t('Catch half of all {type} kinds', { type: typeName(type, 'of') }), have: Math.min(goals[1], caught), need: goals[1] })),
   ]
 }
 export const isEarned = (one) => one.have >= one.need
@@ -141,7 +141,7 @@ const byKind = (things) =>
 const setUpHint = (words) => bySurface(' ' + t(words), '')
 const momWords = (one) => {
   if (one.look) return t(PLACE_LOOKS.find((place) => place.look === one.look).mom) + setUpHint('Pick it in Set up your room.')
-  const says = t(MOM_TELLS[one.key] ?? MOM_TELLS[one.kind], { name: displayName(one.mon ?? ''), n: one.need, rug: one.words, console: one.words, type: one.type ? typeName(one.type) : '' })
+  const says = t(MOM_TELLS[one.key] ?? MOM_TELLS[one.kind], { name: displayName(one.mon ?? ''), n: one.need, rug: one.words, console: one.words, type: one.type ? typeName(one.type, 'of') : '' })
   return says + (one.kind === 'bedding' ? setUpHint('Pick it in Set up your room.') : '')
 }
 export function roomNewsOf(news) {

@@ -18,6 +18,15 @@ export async function tip($, id, text) {
 // The Pokédex's tab opened once, for a new trainer's first steps, kept apart from its first look
 // so that look still shows
 export const DEX_OPENED = 'dex-opened'
+// The Box's tab opened once, as the Pokédex's is, and the mon petted and fed by hand once, not by
+// the autos, for Cozy mode's first steps
+export const BOX_OPENED = 'box-opened'
+export const PETTED_BY_HAND = 'petted-by-hand'
+export const FED_BY_HAND = 'fed-by-hand'
+// A first step's mark, left once in a save the guide started
+export function markStep($, id) {
+  return S.guided && !S.tipsSeen.includes(id) ? markSeen($, id) : Promise.resolve(false)
+}
 
 // The tips had here and those saved, as another session may have had more
 export const withSeen = (saved) => [...new Set([...(Array.isArray(saved) ? saved : []), ...S.tipsSeen])]

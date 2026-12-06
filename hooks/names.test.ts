@@ -3,6 +3,7 @@ import { run, startedWith as startedInTerminal, toastsOf } from '../tests/helper
 import { mount, startedWith } from '../tests/desktop.ts'
 import { DEFAULT_LOOK } from './trainer-art.js'
 import { bigNpcSvg } from './npc-art.js'
+import { glitchSvg } from './glitch.js'
 import { S } from './state.js'
 import { WELCOME_IDS } from './secretnames.js'
 import { WELCOME_GREETINGS } from './play/trainer.js'
@@ -24,6 +25,11 @@ async function named($, on, name: string) {
 }
 // The welcome as drawn, Oak's word for the name among it
 const drawnText = async (view) => JSON.stringify(await view.drawn())
+
+test('a name given in the welcome is said once, as the Trainer Card field has a key of its own', async ($, on) => {
+  const { toasts } = await named($, on, 'Leaf')
+  expect(toasts.filter((toast) => toast.includes('Your Trainer Card and your friend codes carry your name.'))).toEqual([])
+})
 
 test("an Ash named in the welcome starts in Ash's look, which the look step keeps", async ($, on) => {
   const { saved, view } = await named($, on, ' ash ketchum ')
@@ -151,6 +157,17 @@ test("a MissingNo. named in the welcome glitches its pictures for a minute, and 
   expect(JSON.stringify(await view.drawn())).not.toContain(oak)
   await clock.advance(61000)
   expect(JSON.stringify(await view.drawn())).toContain(oak)
+})
+
+test("MissingNo.'s glitch slips a run started by a move from the last one's end, as one started where it stands", () => {
+  const svg = '<svg><path fill="#102030" d="M0 0h2v1h-2m0 1h2v1h-2m1 1h2v1h-2"/></svg>'
+  const runs = Array.from({ length: 40 }, (_, seed) => glitchSvg(svg, seed).match(/ d="([^"]*)"/)?.[1])
+  // Each run written where it stands, its row kept, the painter's pen left at a run's bottom left,
+  // its colors turned inside out
+  for (const d of runs) expect(d).toMatch(/^M-?\d+ 0h2v1h-2M-?\d+ 2h2v1h-2M-?\d+ 4h2v1h-2$/)
+  expect(glitchSvg(svg, 0)).toContain('fill="#efdfcf"')
+  // The rows a move reaches slip too, with some seed
+  expect(runs.some((d) => !d?.includes('M1 4h2'))).toBe(true)
 })
 
 test('in the welcome the heroes of other games each get a nod of their own, in Polish too', async ($, on) => {

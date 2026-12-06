@@ -73,5 +73,9 @@ async function newsInToast($) {
   if (!(await newsDue($))) return
   const top = await newsTop($)
   const entry = NEWS.find((news) => compareVersions(news.version, top) <= 0) ?? NEWS[0]
-  toast($, t(bySurface("PokéClaude Mod {version}: {first} What's new has more.", 'PokéClaude Mod {version}: {first} /pokemon news for more.'), { version: entry.version, first: t(entry.items[0]) }))
+  toast($, t(bySurface("PokéClaude Mod {version}: {first} What's new has more.", 'PokéClaude Mod {version}: {first} /pokemon news for more.'), { version: entry.version, first: firstSentence(t(entry.items[0])) }))
 }
+// A news item's first sentence, all a toast has room for: it ends at . ! or ? before a capital,
+// though not at an abbreviation, an initial like the S.S.'s or one like Lv. or Mt.
+const SENTENCE_END = /(?<!(?:\b[A-Z]|\bLv|\bLt|\bMt|\bProf|\bDr|\bSt|\bNo|\bnp|\bm\.in|\bwz)\.)(?<=[.!?])\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ"“„(])/u
+const firstSentence = (text) => text.split(SENTENCE_END)[0]

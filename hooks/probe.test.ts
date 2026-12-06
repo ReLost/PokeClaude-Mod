@@ -16,7 +16,7 @@ test('with debug on, the probe samples every 5 s the ticks run, the frames put o
   await clock.advance(55000)
   expect(saved.probe.length).toBeGreaterThanOrEqual(12)
   const [sample] = saved.probe
-  expect(sample).toMatchObject({ wallMs: expect.any(Number), ticks: expect.any(Number), ticksDue: expect.any(Number), frames: expect.any(Number), pane: 0, faults: 0, working: false, wild: null })
+  expect(sample).toMatchObject({ wallMs: expect.any(Number), ticks: expect.any(Number), ticksDue: expect.any(Number), frames: expect.any(Number), pane: 0, faults: 0, fault: null, maxGapMs: expect.any(Number), readMs: expect.any(Number), working: false, wild: null })
   expect(sample.ticks).toBeGreaterThan(0)
   expect(Math.abs(sample.ticks - sample.ticksDue)).toBeLessThanOrEqual(2)
   expect(await run($, 'debug')).toMatch(/^Debug is off\. The probe stopped/)

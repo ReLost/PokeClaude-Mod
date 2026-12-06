@@ -17,12 +17,14 @@ import { isAway } from '../status.js'
 import { partyMons } from '../team.js'
 import { isRaining, skyOf } from '../weather.js'
 import { displayName } from '../names.js'
+import { shortDate } from '../texts.js'
 import { tipOfDay } from '../oaktips.js'
 import { stillSvg } from '../paint.js'
 import { researchFacts, researchFrom, researchGoals, researchOn } from '../research.js'
 import { visitNow } from '../routes.js'
 import { S } from '../state.js'
-import { buttonsClient } from './buttons.js'
+import { buttonsClient, FRAME_GOLD } from './buttons.js'
+import { tabFold } from './folds.js'
 import { oakNotesOf } from './guide.js'
 import { assignmentView, boxNames, incubatorView, specimenView } from './labwork.js'
 import { freshRoom, stepRoom, visitorLine } from './labroom.js'
@@ -43,9 +45,11 @@ const SHELF_PX = 2
 const SHELF_CELL_COLUMNS = 12
 // The newest shown on the shelf, the rest counted, so the tab stays within what the desktop draws
 const SHELF_SHOWN = 12
+// His notes the Lab shows, the newest
+const NOTES_SHOWN = 10
 // The type quiz's answers shown, newest first
 const TYPES_SHOWN = 4
-const SHADOW = '#4a4a5c'
+const SHADOW = 0x4a4a5c
 
 // Each frame while the tab is open on the desktop: the room moved on a step, and drawn again, the
 // picture's alone, once what it shows has changed; random() as stepRoom takes it
@@ -178,7 +182,7 @@ const typeShelfLines = (data) => [
 ]
 // The mons he studied, the newest BOARD_MOST with their day and what he wrote, the rest counted
 const studiedLines = (data) => [
-  ...data.studied.slice(0, BOARD_MOST).map((one) => one.day.slice(5).split('-').reverse().join('.') + ' · ' + t(one.note, { name: displayName(one.key) })),
+  ...data.studied.slice(0, BOARD_MOST).map((one) => shortDate([Number(one.day.slice(5, 7)), Number(one.day.slice(8, 10))]) + ' · ' + t(one.note, { name: displayName(one.key) })),
   ...(data.studied.length > BOARD_MOST ? [t('And {n} studied before them.', { n: data.studied.length - BOARD_MOST })] : []),
 ]
 
@@ -233,12 +237,14 @@ function section(elements, title, lines, { columns, after = [] }) {
   return [Box({ flexDirection: 'column', children: [sectionBreak(elements, title, columns), ...lines.map((line) => Text({ children: [line] })), ...after] })]
 }
 
-// His notes by day, newest first, each with its time
+// His notes by day, the newest NOTES_SHOWN, newest first, each with its time, the rest counted
 function noteRows({ Box, Text }, data) {
   if (data.notes.length === 0) return [Text({ dimColor: true, children: [t('Nothing here yet.')] })]
-  return journalDays(data.notes, data.now).map(({ day, entries }) =>
+  const older = Math.max(0, data.notes.length - NOTES_SHOWN)
+  const days = journalDays(data.notes.slice(older), data.now).map(({ day, entries }) =>
     Box({ flexDirection: 'column', children: [Text({ bold: true, children: [day] }), ...entries.map((n) => Text({ children: [n.time + ' ' + n.text] }))] }),
   )
+  return [...days, ...(older > 0 ? [Text({ dimColor: true, children: [t('And {n} older notes.', { n: older })] })] : [])]
 }
 
 // The tab on the desktop, columns wide, the room a whole number of CSS pixels a pixel, and what a
@@ -256,15 +262,17 @@ export function labScreen(elements, data, columns) {
       Box({ flexDirection: 'column', children: [roomLayers(elements, room, { alt: t('Professor Oak in his lab'), columns, size: LAB_SIZE }), ...(said ? [Text({ dimColor: true, children: [said] })] : [])] }),
       ...section(elements, '📋 ' + t("TODAY'S ASSIGNMENT"), assignmentLines(data), { columns }),
       ...section(elements, '🎯 ' + t('WHAT TO CATCH NEXT'), data.advice, { columns }),
-      Box({ flexDirection: 'column', children: [Text({ bold: true, children: ['💡 ' + t('Tip of the day')] }), Text({ children: [data.tip] })] }),
+      ...section(elements, '💡 ' + t('TIP OF THE DAY'), [data.tip], { columns }),
       Box({ flexDirection: 'column', children: [sectionBreak(elements, '📕 ' + t('POKÉDEX RATING'), columns), ...ratingLines(data).map((line) => Text({ children: [line] }))] }),
       ...(data.research.length > 0 ? [Box({ flexDirection: 'column', children: [sectionBreak(elements, '🔬 ' + t('RESEARCH DESK'), columns), ...data.research.map((line) => Text({ children: [line] }))] })] : []),
-      ...(isOpen('specimen') ? section(elements, '🔍 ' + t('SPECIMEN'), specimenLines(data), { columns, after: data.specimen?.until === null ? [buttonsClient(elements, 'specimen-send', [{ key: 'specimen-send', label: t('🔍 Send it to Professor Oak'), variant: 'primary' }])] : [] }) : []),
+      ...(isOpen('specimen') ? section(elements, '🔍 ' + t('SPECIMEN'), specimenLines(data), { columns, after: data.specimen?.until === null ? [buttonsClient(elements, 'specimen-send', [{ key: 'specimen-send', label: t('🔍 Send it to Professor Oak'), variant: 'primary', frame: FRAME_GOLD }])] : [] }) : []),
       ...(data.incubator ? section(elements, '🥚 ' + t('INCUBATOR'), incubatorLines(data), { columns }) : []),
-      ...(isOpen('specimen') ? section(elements, '📌 ' + t('STUDIED MONS'), studiedLines(data), { columns }) : []),
-      Box({ flexDirection: 'column', gap: 1, children: [sectionBreak(elements, '❓ ' + t("WHO'S THAT POKÉMON?"), columns), ...shelfRows(elements, data, columns)] }),
-      Box({ flexDirection: 'column', children: [sectionBreak(elements, '🧩 ' + t('TYPE QUIZ'), columns), ...(data.typeShelf.length > 0 ? typeShelfLines(data).map((line) => Text({ children: [line] })) : [Text({ dimColor: true, children: [t('Nothing here yet. Professor Oak asks once a week, from Wednesday.')] })])] }),
-      Box({ flexDirection: 'column', gap: 1, children: [sectionBreak(elements, '📜 ' + t('NOTES'), columns), ...noteRows(elements, data)] }),
+      // What he kept from before, folded under its titles
+      sectionBreak(elements, '🗄 ' + t('ARCHIVE'), columns),
+      ...(isOpen('specimen') && studiedLines(data).length > 0 ? [tabFold(elements, { name: 'lab-studied', title: '📌 ' + t('STUDIED MONS') }, studiedLines(data).map((line) => Text({ children: [line] })))] : []),
+      tabFold(elements, { name: 'lab-shelf', title: '❓ ' + t("WHO'S THAT POKÉMON?") }, shelfRows(elements, data, columns - 2)),
+      tabFold(elements, { name: 'lab-quiz', title: '🧩 ' + t('TYPE QUIZ') }, data.typeShelf.length > 0 ? typeShelfLines(data).map((line) => Text({ children: [line] })) : [Text({ dimColor: true, children: [t('Nothing here yet. Professor Oak asks once a week, from Wednesday.')] })]),
+      tabFold(elements, { name: 'lab-notes', title: '📜 ' + t('NOTES') }, noteRows(elements, data)),
     ],
   })
 }

@@ -162,9 +162,9 @@ test("a Champion not yet set off has Johto atop the Gyms tab, the S.S. Aqua rock
 })
 
 test("the gold bar's words go under its title on a narrow pane and beside it on a wide one, its rows counted either way", () => {
-  // Frame 2, then the title's two rows and the words' under them, or the most of the two beside, and the gap
+  // Frame 2, then the framed button's three rows and the words' under them, or the most of the two beside, and the gap
   expect(johtoBarRows(60, 6)).toBeGreaterThan(johtoBarRows(120, 6))
-  expect(johtoBarRows(120, 6)).toBe(5)
+  expect(johtoBarRows(120, 6)).toBe(6)
   expect(johtoBarRows(60, 6)).toBeGreaterThanOrEqual(6)
 })
 

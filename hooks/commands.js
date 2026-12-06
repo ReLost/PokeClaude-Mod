@@ -67,24 +67,25 @@ export const NICKNAME_MAX = 12
 // A nickname as typed with control characters taken out and its spaces closed up
 export const cleanNickname = (wanted) => wanted.replace(/(?!\u200d)\p{C}/gu, '').replace(/\s+/g, ' ').trim()
 
-// Name the active mon. Its species name, as in the games, takes the nickname away.
-export function nicknameCommand(wanted) {
-  const species = displayName(S.mon)
+// Name a mon, the active one unless another is named. Its species name, as in the games, takes
+// the nickname away.
+export function nicknameCommand(wanted, mon = S.mon) {
+  const species = displayName(mon)
   const nickname = cleanNickname(wanted)
   if (!nickname) {
-    const now = S.stats[S.mon]?.nickname ? t('{species} goes by {nickname}. ', { species, nickname: S.stats[S.mon].nickname }) : ''
+    const now = S.stats[mon]?.nickname ? t('{species} goes by {nickname}. ', { species, nickname: S.stats[mon].nickname }) : ''
     return { text: now + t('Name it with /pokemon nickname <name>, up to {max} characters.', { max: NICKNAME_MAX }) }
   }
   if ([...nickname].length > NICKNAME_MAX) return { text: t("That's too long. A nickname fits {max} characters.", { max: NICKNAME_MAX }) }
-  const old = S.stats[S.mon]?.nickname
-  if (moveKey(nickname) === moveKey(species) || moveKey(nickname) === moveKey(S.mon)) {
+  const old = S.stats[mon]?.nickname
+  if (moveKey(nickname) === moveKey(species) || moveKey(nickname) === moveKey(mon)) {
     if (!old) return { text: t('{species} has no nickname.', { species }) }
-    const { nickname: _, ...rest } = S.stats[S.mon]
-    if (Object.keys(rest).length > 0) S.stats[S.mon] = rest
-    else delete S.stats[S.mon]
+    const { nickname: _, ...rest } = S.stats[mon]
+    if (Object.keys(rest).length > 0) S.stats[mon] = rest
+    else delete S.stats[mon]
     return { text: t('{old} is just {species} again.', { old, species }) }
   }
-  S.stats[S.mon] = { ...S.stats[S.mon], nickname }
+  S.stats[mon] = { ...S.stats[mon], nickname }
   return { text: t('{old} is now {nickname}!', { old: old ?? species, nickname }) }
 }
 

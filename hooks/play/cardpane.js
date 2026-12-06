@@ -27,11 +27,13 @@ import { IDLE_MOVE_TICKS } from '../idlemoves.js'
 import { MON_TYPES } from '../types.js'
 import { SPRITES } from '../frames.js'
 import { S } from '../state.js'
-import { buttonsClient, FRAME_GOLD, FRAME_GREY, framedColumns, radioButtons } from './buttons.js'
+import { buttonsClient, fieldClient, FRAME_GOLD, FRAME_GREY, framedColumns, radioButtons } from './buttons.js'
 import { favoriteCommand } from './trainer.js'
 import { toast } from './toasts.js'
 import { nameOf } from '../records.js'
 import { journeyBars, nextGoals } from './journey.js'
+import { labelRows } from './labelrows.js'
+import { foldSection } from './folds.js'
 import { CARD_PANE_ID, panesChanged, sectionBreak, tabChangedAlone } from './panes.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { t, typeName } from '../i18n.js'
@@ -219,10 +221,8 @@ export function legendLines(dex) {
   })
 }
 function cardFold(elements, name, title, lines, fresh) {
-  const { Box } = elements
   const open = S.cardOpen.includes(name)
-  const fold = buttonsClient(elements, 'card-fold-' + name, [{ key: 'card-fold-' + name, label: (open ? '▾ ' : '▸ ') + title + (!open && fresh(name) ? '  ✨' : ''), plain: true, bold: true }])
-  return Box({ flexDirection: 'column', children: [fold, ...(open ? [Box({ flexDirection: 'column', paddingLeft: 2, children: lines })] : [])] })
+  return foldSection(elements, { key: 'card-fold-' + name, title: title + (!open && fresh(name) ? '  ✨' : ''), open }, lines)
 }
 
 // A section opened or folded has its unlocks seen: those it drew last, added to the seen as saved
@@ -240,14 +240,6 @@ export async function cardTapped($) {
   panesChanged()
 }
 
-// The Card tab's sections unfolded as saved, as the sync and a press read them; whether they changed
-export async function readCardOpen($) {
-  const saved = await $.store.get('cardOpen')
-  const open = Array.isArray(saved) ? saved.filter((name) => typeof name === 'string') : []
-  const changed = open.join() !== S.cardOpen.join()
-  S.cardOpen = open
-  return changed
-}
 
 export function cardScreen(elements, save, at, columns) {
   const { Box, Svg, Text } = elements
@@ -280,7 +272,6 @@ export function cardScreen(elements, save, at, columns) {
       ]
     : [Text({ dimColor: true, children: [t('No Pokémon raised yet.')] })]
   const records = rows.filter(([label]) => RECORDS.includes(label))
-  const width = Math.max(...records.map(([label]) => t(label).length))
   const card = Box({
     flexDirection: 'column',
     gap: 1,
@@ -322,7 +313,7 @@ export function cardScreen(elements, save, at, columns) {
       ...partner,
       ...partnerPick(elements, save, s.box),
       heading(elements, t('Records')),
-      Box({ flexDirection: 'column', children: records.map(([label, value]) => Text({ children: [t(label).padEnd(width) + '  ' + value] })) }),
+      labelRows(elements, records.map(([label, value]) => [t(label), value])),
       heading(elements, t('Badges')),
       badgeRow(elements, beaten),
       ...(johtoBeaten
@@ -341,6 +332,9 @@ export function cardScreen(elements, save, at, columns) {
     paddingX: 1,
     children: [
       card,
+      ...(S.cozy
+        ? []
+        : [Text({ dimColor: true, children: [t('Your name on the card:')] }), fieldClient(elements, { key: 'cardName', icon: '✏️', placeholder: trainer, button: t('✏️ Set name'), command: t('/pokemon name <name> changes it.') })]),
       Text({ dimColor: true, children: [t("The card's frame:")] }),
       themes,
       buttonsClient(elements, 'card-actions', [
@@ -349,7 +343,7 @@ export function cardScreen(elements, save, at, columns) {
         { key: 'card-folder', label: t('📂 Open the photos'), frame: FRAME_GREY },
       ]),
       sectionBreak(elements, t('🧭 JOURNEY'), columns),
-      Box({ flexDirection: 'column', children: journeyBars().map((line) => Text({ children: [line] })) }),
+      labelRows(elements, journeyBars()),
       Box({ flexDirection: 'column', children: [Text({ bold: true, children: [t('Next')] }), ...nextGoals(S.bagRead?.bag ?? {}).map((line) => Text({ children: [line] }))] }),
     ],
   })

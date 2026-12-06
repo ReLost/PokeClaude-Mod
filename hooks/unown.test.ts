@@ -255,6 +255,8 @@ test("the Pokédex shows the Report under Unown's entry, and a letter clicked go
   expect(text).toContain('🗿 Unown Report: 2 of 26 letters')
   expect(text).toContain('🪨 A small Pokémon under a dome-shaped shell, as if from ancient seas.')
   expect(text).not.toContain('Kabuto')
+  // The letters still to catch in their shade's own color
+  expect(JSON.stringify(await view.drawn())).toContain('fill=\\"#4a4a5c\\"')
   await clickSpot(view, 'dex-unown-pick-q')
   await clock.advance(100)
   expect(saved.unown.shown).toBe('q')

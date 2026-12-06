@@ -11,13 +11,13 @@ import { filledIcons, STAT_ICONS } from '../meters.js'
 import { eventBerry, feed, nextBerry, pet } from '../motion.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
-import { inBox, isFainted, isGone, isHealing, markActive } from '../status.js'
+import { inBox, isDown, isFainted, isGone, isHealing, markActive } from '../status.js'
 import { clientKey, clientsDown } from '../clients.js'
 import { TICK_MS } from '../constants.js'
 import { evolutionsOf, itemsFor } from '../evolutions.js'
 import { bagOf, EVOLUTION_ITEMS, itemNamed } from '../items.js'
 import { displayName } from '../names.js'
-import { canEvolveNow, nameOf, readyToEvolve, stoneEvolutionsReady, tradeHeld } from '../records.js'
+import { canEvolveNow, evolvesNowInto, nameOf, readyToEvolve, stoneEvolutionsReady, tradeHeld } from '../records.js'
 import { monCard } from '../texts.js'
 import { logOnce } from './errors.js'
 import { catchUpBeat } from './sessions.js'
@@ -28,7 +28,7 @@ import { chooseStarter, chooseWelcomeMode, chooseWelcomeOpen, nextWelcomeStep, p
 import {
   BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, ELM_PANE_ID, openElmPane, FRIENDS_PANE_ID, openFriendsPane, LAB_PANE_ID, openLabPane, ROOM_PANE_ID, openRoomPane, DEX_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOURNAL_PANE_ID, openBagPane, openBoxPane, openCardPane, openDexPane, openGardenPane, openGymsPane, openJournalPane, openPane, openPartyPane, openSettingsPane, paneCommand, panesChanged, PARTY_PANE_ID, readFlavor, SETTINGS_PANE_ID, tabsChanged,
 } from './panes.js'
-import { debugTap, pokemonCommand } from './pokemon.js'
+import { debugTap, nicknameMon, pokemonCommand } from './pokemon.js'
 import { cozyAside } from '../modes.js'
 import { answerQuiz } from './quiz.js'
 import { answerTypeQuiz } from './typequiz.js'
@@ -37,11 +37,12 @@ import { bringBack, challengeReady, challengeRegion, gymRegion, viewGyms } from 
 import { challengeWaits } from './challenges.js'
 import { backupCommand, cardPngCommand, cardThemeCommand, favoriteCommand, openCard, openFolderReply, restoreCommand } from './trainer.js'
 import { photosDir } from './photo.js'
-import { cardTapped, nextCardFlourish, nextCardGesture, pressPartnerPick, readCardOpen, seeCardUnlocks } from './cardpane.js'
+import { cardTapped, nextCardFlourish, nextCardGesture, pressPartnerPick, seeCardUnlocks } from './cardpane.js'
+import { toggleOpen, unfold } from './folds.js'
 import { backupDir, listBackups } from '../backups.js'
 import { startDrawPerf, stopDrawPerf } from './drawperf.js'
 import { lookInTurn, pressLook, saveLook } from './looking.js'
-import { pickCommand, sendOff } from './errands.js'
+import { callBack, pickCommand, sendOff } from './errands.js'
 import { introSeen, oakAllDone, oakDone, todayOpenOf, todayUnfolded } from './guide.js'
 import { DEX_ORDERS, DEX_REGIONS, DEX_SHOWS } from '../pokedex.js'
 import { flushToasts, replyToast } from './toasts.js'
@@ -67,6 +68,7 @@ import { friendKey, friendsOf } from '../friends.js'
 import { giftCodeToSend, giftLine } from './gifting.js'
 import { cheerLine, thanksLine } from './kudos.js'
 import { itemName, t } from '../i18n.js'
+import { bySurface } from '../surface.js'
 import { buttonRowCells, cellsOf } from '../cells.js'
 import { isNewOption, tabOption } from './newoptions.js'
 import { updateFlagged } from './updates.js'
@@ -98,6 +100,8 @@ export const radioButtons = (choices, chosen) =>
 // follow the app's light or dark theme. A frame takes a row over the button and one under it.
 export const FRAME_GOLD = 'warning'
 export const FRAME_GREY = 'inactive'
+// The frame of a button that lets something go for good
+export const FRAME_RED = 'error'
 // Every other row's stripe, in Settings and the tables: a grey see-through enough for the light
 // theme and the dark
 export const STRIPE = 'rgba(128, 128, 128, 0.12)'
@@ -169,8 +173,8 @@ export function withBusyLine(elements, e, tree) {
 // desktop that was busy with the turn has the time again. Meanwhile no Client is drawn.
 const FAULT_TICKS = 3000 / TICK_MS
 const FAULT_MAX_TICKS = 60000 / TICK_MS
-export function clientFaulted($, phase) {
-  probeFault()
+export function clientFaulted($, phase, fault = null) {
+  probeFault(fault)
   logOnce($, new Error('a desktop Client failed (' + phase + '), so they are drawn anew'))
   S.clientsFaulted = true
   stepClients($)
@@ -402,16 +406,15 @@ function iconLines(buttons) {
   return lines
 }
 
-// The rows the top row takes, its lines and the empty one under them
-export function topRowRows() {
-  const buttons = paneButtons()
+// The rows the top row of buttons, as paneButtons gives them, takes: its lines and the empty one under them
+export function topRowRows(buttons) {
   return (buttons.some((b) => b.tipLeft) ? iconLines(buttons) : rowLines(buttons)) + 1
 }
 
 // The pane's top buttons: by name, or as icons naming their tab under the pointer, in a Client
-// as wide as the row's free room, so the name has room to the left of the first icon too
-export function topButtons(elements) {
-  const buttons = paneButtons()
+// as wide as the row's free room, so the name has room to the left of the first icon too; the
+// buttons as paneButtons gives them
+export function topButtons(elements, buttons) {
   if (!buttons.some((b) => b.tipLeft) || clientsDown()) return buttonsClient(elements, 'card', buttons, 'end')
   // A new tab's icon in gold, as its framed name is
   return elements.Client({ key: clientKey('card-icons'), flexGrow: 1, props: { buttons: buttons.map(({ tipLeft, frame, ...b }) => (frame ? { ...b, color: frame, bold: true } : b)) }, module: '../icons-client.js' })
@@ -435,6 +438,11 @@ async function openTab($, key) {
   else if (key === 'open-bag') await openBagPane($, true)
   else if (key === 'open-garden') await openGardenPane($, true)
   else if (key === 'open-gyms') await openGymsPane($, true)
+  // open-gyms:<section>,<section> opens it with those sections unfolded, as his news asks
+  else if (key.startsWith('open-gyms:')) {
+    for (const name of key.slice('open-gyms:'.length).split(',')) await unfold($, 'tabsOpen', name)
+    await openGymsPane($, true)
+  }
   else if (key === 'open-party') await openPartyPane($, true)
   else if (key === 'open-friends') await openFriendsPane($, true)
   else if (key === 'open-lab') await openLabPane($, true)
@@ -454,8 +462,10 @@ export function evolveButtons(elements, bag, beside = false) {
   const buttons = evolveSpecs(bag, beside)
   return buttons ? buttonsClient(elements, 'evolve', buttons) : null
 }
-// The evolution buttons' own props, or null with none
+// The evolution buttons' own props, or null with none; while an evolution plays, or is due to a mon
+// not down, out of Cozy mode, its ✋ Stop
 export function evolveSpecs(bag, beside = false) {
+  if ((S.evolving || (S.evolveDue && !isDown())) && !S.cozy) return [{ key: 'evolve-stop', label: t('✋ Stop') }]
   const waiting = autoEvolves() ? null : readyToEvolve()
   const ready = [...(waiting ? [{ into: waiting }] : []), ...stoneEvolutionsReady(bag)]
   if (ready.length === 0) return null
@@ -597,6 +607,10 @@ export async function pressButton($, key) {
   // changes nothing
   if (key.startsWith('ranch-look-') || key.startsWith(RANCH_NOW)) return
   if (key === 'ranch-layout-new' || key === 'ranch-layout-first') return relayRanch($, key === 'ranch-layout-first')
+  if (key.startsWith('tab-fold-')) {
+    await toggleOpen($, 'tabsOpen', key.slice('tab-fold-'.length))
+    return panesChanged()
+  }
   if (key.startsWith('gym-') || key.startsWith('league-')) return pressGym($, key)
   if (key.startsWith('gyms-region-')) return viewGyms(key.slice('gyms-region-'.length))
   if (key.startsWith('johto-')) return pressJohto($, key)
@@ -623,10 +637,19 @@ export async function pressButton($, key) {
     return
   }
   // Oak's button: Settings opened on its Buttons section
-  if (key === 'arrange-buttons') {
-    await refold($, 'Buttons', () => false)
+  // open-settings:<section> opens Settings with that section unfolded, as news and words leading
+  // to it ask, arrange-buttons its Buttons; open-dex:legends the Pokédex with its legends
+  if (key === 'arrange-buttons' || key.startsWith('open-settings:')) {
+    await refold($, key === 'arrange-buttons' ? 'Buttons' : key.slice('open-settings:'.length), () => false)
     panesChanged()
     await openSettingsPane($, true)
+    return
+  }
+  if (key === 'open-dex:legends') {
+    S.dexLegendsOpen = true
+    await $.store.set('dexLegendsOpen', true)
+    panesChanged()
+    await openDexPane($, true)
     return
   }
   if (key === 'focus-start' || key === 'focus-stop') {
@@ -662,6 +685,14 @@ export async function pressButton($, key) {
     // Folded or unfolded from what it shows, as any session last left it, by hand for good
     S.todayOpen = !todayUnfolded(todayOpenOf(await $.store.get('todayOpen')))
     await $.store.set('todayOpen', S.todayOpen)
+    $.ui.invalidate('ui.render')
+    return
+  }
+  // Oak's word of the quests: the Today strip unfolded for good, on the mon's tab in front
+  if (key === 'today-open') {
+    S.todayOpen = true
+    await $.store.set('todayOpen', true)
+    await openPane($, true)
     $.ui.invalidate('ui.render')
     return
   }
@@ -728,6 +759,10 @@ export async function pressButton($, key) {
     replyToast($, (await pokemonCommand($, { args: 'open' })).text)
     return
   }
+  if (key === 'evolve-stop') {
+    replyToast($, (await pokemonCommand($, { args: 'stop' })).text)
+    return
+  }
   if (key.startsWith('evolve-into-')) {
     replyToast($, (await pokemonCommand($, { args: 'evolve ' + key.slice('evolve-into-'.length) })).text)
     return
@@ -760,9 +795,7 @@ async function pressCard($, key) {
   } else if (key.startsWith('card-fold-')) {
     const name = key.slice('card-fold-'.length)
     await seeCardUnlocks($, name)
-    await readCardOpen($)
-    S.cardOpen = S.cardOpen.includes(name) ? S.cardOpen.filter((open) => open !== name) : [...S.cardOpen, name]
-    await $.store.set('cardOpen', S.cardOpen)
+    await toggleOpen($, 'cardOpen', name)
     panesChanged()
   }
   else if (key === 'card-full') replyToast($, (await openCard($)).text)
@@ -778,14 +811,17 @@ async function pressCard($, key) {
   }
 }
 
-// The Settings tab's Save section: a backup now, one brought back after its Restore and Yes,
-// and the backups' folder opened
+// The Settings tab's Save section: a backup now, one brought back after its Restore and Yes, or
+// Cancel taking the ask back, and the backups' folder opened
 async function pressSave($, key) {
   if (key === 'backup-now') {
     S.restoreAsk = null
     await saveReply($, await backupCommand($))
   } else if (key.startsWith('backup-yes-')) {
     await restorePressed($, backupNamed(key.slice('backup-yes-'.length)))
+  } else if (key === 'backup-cancel') {
+    S.restoreAsk = null
+    tabsChanged([SETTINGS_PANE_ID])
   } else if (key.startsWith('backup-restore-')) {
     S.restoreAsk = { ...backupNamed(key.slice('backup-restore-'.length)), asked: await $.clock.now() }
     tabsChanged([SETTINGS_PANE_ID])
@@ -839,9 +875,21 @@ async function pressDrawPerf($, key) {
 }
 
 // The person of an errand under the scene or on the band: sent off till tomorrow by their ✕,
-// errand-close-<key>, or their pick or Take
+// errand-close-<key>, asked first with errand-ask-<key> while something of theirs waits and
+// errand-ask-none taking that back, called back from the Bag by errand-back-<key>, or their
+// pick or Take, errand-trade-no taking a trade's ask back
 async function pressErrand($, key) {
   if (key.startsWith('errand-close-')) await sendOff($, key.slice('errand-close-'.length))
+  else if (key.startsWith('errand-ask-')) {
+    S.errandCloseAsk = key === 'errand-ask-none' ? null : key.slice('errand-ask-'.length)
+    panesChanged()
+    $.ui.invalidate('ui.render')
+  } else if (key.startsWith('errand-back-')) await callBack($, key.slice('errand-back-'.length))
+  else if (key === 'errand-trade-no') {
+    S.npcTradeAsk = null
+    panesChanged()
+    $.ui.invalidate('ui.render')
+  }
   else if (key.startsWith('errand-pick-')) {
     const reply = await pickCommand($, key.slice('errand-pick-'.length))
     if (reply.told) flushToasts($)
@@ -881,8 +929,9 @@ async function pressJohto($, key) {
 // Professor Oak's buttons, his news done with and the tab it's about opened, and a tab's
 // first look's Got it
 async function pressGuide($, key) {
-  // His notes, in his Lab
+  // His notes, in his Lab, unfolded
   if (key === 'oak-notes') {
+    await unfold($, 'tabsOpen', 'lab-notes')
     await openLabPane($, true)
   } else if (key.startsWith('oak-quiz:')) {
     replyToast($, (await answerQuiz($, key.slice('oak-quiz:'.length))).text)
@@ -895,6 +944,8 @@ async function pressGuide($, key) {
   } else if (key === 'oak-show' || key === 'oak-ok') {
     const tab = await oakDone($, key === 'oak-show')
     if (tab) await pressButton($, tab)
+    // The buddy his offer made, in the Party tab where buddies are kept
+    if (tab?.startsWith('party-buddy-') && isOpen('collection') && !S.cozy) await openPartyPane($, true)
     $.ui.invalidate('ui.render')
   } else if (key === 'oak-all') {
     await oakAllDone($)
@@ -916,6 +967,8 @@ async function pressGarden($, key) {
 async function pressChallenge($, key) {
   const asked = key.startsWith('rematch-') ? 'rematch ' + key.slice('rematch-'.length) : key === 'tower-leave' ? 'tower leave' : 'tower'
   replyToast($, (await pokemonCommand($, { args: asked })).text)
+  // A rematch or a Tower battle begun brings the mon's tab to the front, as a gym's does
+  if (S.wild?.trainer && S.paneShown) await openPane($, true)
 }
 
 // The gyms' buttons: a mon shown or switched in, a Potion between battles, the team readied for
@@ -1038,6 +1091,20 @@ async function pressBag($, key) {
   $.ui.invalidate('ui.render')
 }
 
+// A mon of the box evolved from its card: put on show, and its evolution started there as its
+// ✨ button would, the mon's tab brought to the front so it's watched as it plays
+async function evolveFromBox($, name) {
+  const into = evolvesNowInto(name, bagOf(await $.store.get('bag')))
+  if (!into) return null
+  if (name !== S.mon) {
+    const shown = await pokemonCommand($, { args: name })
+    if (S.mon !== name) return shown
+  }
+  const reply = S.evolving ? null : await pokemonCommand($, { args: 'evolve ' + into })
+  if (S.paneShown) await openPane($, true)
+  return reply
+}
+
 async function useFromBag($, item, name) {
   if (name && name !== S.mon && EVOLUTION_ITEMS.includes(item)) {
     const turnedDown = await stoneTurnedDown($, item, name)
@@ -1056,7 +1123,7 @@ async function stoneTurnedDown($, item, name) {
   const entry = evolutionsOf(name).find((e) => itemsFor(e).includes(item))
   const needs = entry && !tradeHeld(name, entry) ? itemsFor(entry) : [item]
   const missing = [item, ...needs].find((needed) => !bag[needed])
-  if (missing) return { text: t('You have no {item}. /pokemon bag lists your items.', { item: missing }) }
+  if (missing) return { text: t(bySurface('You have no {item}.', 'You have no {item}. /pokemon bag lists your items.'), { item: itemName(missing) }) }
   if (S.stats[name]?.everstone) return { text: t("{name} holds an Everstone, so it won't evolve.", { name: nameOf(name) }) }
   if (isFainted(name) || isHealing(name)) return { text: t('{name} has to be back on its feet first.', { name: nameOf(name) }) }
   if (S.attack || S.evolving) return { text: t('{name} is busy right now. Try again in a moment.', { name: nameOf(S.mon) }) }
@@ -1114,21 +1181,28 @@ const FIELD_COMMANDS = {
   },
   giftNote: (text) => 'gift ' + text,
   unownRead: (text) => 'unown read ' + text,
+  cardName: (text) => 'name ' + text,
 }
-export const isField = (key) => Object.hasOwn(FIELD_COMMANDS, key)
+// A Box card's nickname field, answered for the mon of the card, which no command names
+const BOX_NICKNAME = 'boxNickname'
+export const isField = (key) => Object.hasOwn(FIELD_COMMANDS, key) || key === BOX_NICKNAME
 
 // A field to type or paste into, by field-client.js, in a frame as wide as the pane, grey, or
 // red with field.alert, what's typed posted under field.key; with the Clients down,
 // field.command, the command that does the same, as words
-export function fieldClient(elements, { key, command, alert, ...field }) {
+// A field's Client keyed by client if given, so one drawn for another thing starts empty
+export function fieldClient(elements, { key, client, command, alert, ...field }) {
   if (clientsDown()) return elements.Text({ dimColor: true, children: [command] })
-  return elements.Client({ key: clientKey(key), module: '../field-client.js', width: '100%', props: { frame: FRAME_GREY, post: key, alert: Boolean(alert), ...field } })
+  return elements.Client({ key: clientKey(client ?? key), module: '../field-client.js', width: '100%', props: { frame: FRAME_GREY, post: key, alert: Boolean(alert), ...field } })
 }
 
 // What's typed in a field, run as its command, the reply toasted
 export async function sendField($, key, text) {
   if (text.trim() === '') return
-  replyToast($, (await pokemonCommand($, { args: FIELD_COMMANDS[key](text.trim()) })).text)
+  // A nickname for the mon picked, as long as it's still in the box
+  if (key === BOX_NICKNAME && !inBox(S.boxPicked)) return
+  const reply = key === BOX_NICKNAME ? await nicknameMon($, S.boxPicked, text.trim()) : await pokemonCommand($, { args: FIELD_COMMANDS[key](text.trim()) })
+  replyToast($, reply.text)
 }
 
 // A press in the Party tab, most of them run as the /pokemon command they stand for
@@ -1141,6 +1215,7 @@ async function pressParty($, key) {
     const [item, ...mon] = after('party-use-').split('-')
     args = 'use ' + item.replace(/_/g, ' ') + ' ' + mon.join('-')
   } else if (key.startsWith('party-show-')) args = after('party-show-')
+  else if (key.startsWith('party-revive-')) args = 'revive ' + after('party-revive-')
   else if (key.startsWith('party-unbuddy-')) args = 'buddy off ' + after('party-unbuddy-')
   else if (key.startsWith('party-buddy-')) args = 'buddy ' + after('party-buddy-')
   else if (key.startsWith('party-moves-')) S.partyMovesOf = S.partyMovesOf === after('party-moves-') ? null : after('party-moves-')
@@ -1171,19 +1246,29 @@ async function pressBox($, key) {
   else if (verb === 'filter') S.boxFilter = name
   else if (verb === 'type') S.boxType = name === 'all' ? null : name
   if (verb === 'order' || verb === 'filter' || verb === 'type') S.boxPage = 0
+  // Another mon picked, an ask for the last one is gone
+  if (verb === 'pick' && S.boxPicked !== name) Object.assign(S, { releaseAsk: null, tradeAsk: null })
   if (verb === 'pick') S.boxPicked = name
   else if (verb === 'prev' || verb === 'next') S.boxPage = Math.max(0, S.boxPage + (verb === 'next' ? 1 : -1))
   else if (verb === 'show') reply = await pokemonCommand($, { args: name })
+  else if (verb === 'evolve') reply = await evolveFromBox($, name)
   else if (verb === 'buddy') reply = await pokemonCommand($, { args: (buddyNamed(name) ? 'buddy off ' : 'buddy ') + name })
   else if (verb === 'party') reply = await pokemonCommand($, { args: (inParty(name) ? 'party remove ' : 'party add ') + name })
-  else if (verb === 'trade') S.tradeAsk = name
+  else if (verb === 'trade') Object.assign(S, { tradeAsk: name, releaseAsk: null })
   else if (verb === 'tradeno') S.tradeAsk = null
-  else if (verb === 'tradeyes') {
+  else if (verb === 'release') Object.assign(S, { releaseAsk: name, tradeAsk: null })
+  else if (verb === 'releaseno') S.releaseAsk = null
+  // A yes counts for the ask standing alone, so a second click of it does nothing
+  else if (verb === 'releaseyes' && S.releaseAsk === name) {
+    S.releaseAsk = null
+    reply = await pokemonCommand($, { args: 'release ' + name })
+  }
+  else if (verb === 'tradeyes' && S.tradeAsk === name) {
     S.tradeAsk = null
     reply = await pokemonCommand($, { args: 'trade ' + name + ' confirm' })
   } else if (verb === 'back') reply = await pokemonCommand($, { args: 'release undo ' + name })
   else if (verb === 'partner') reply = await favoriteCommand($, name)
-  if (verb === 'trade' || verb === 'tradeno' || verb === 'tradeyes' || verb === 'party' || verb === 'partner') panesChanged()
+  if (['trade', 'tradeno', 'tradeyes', 'release', 'releaseno', 'releaseyes', 'party', 'partner'].includes(verb)) panesChanged()
   if (reply?.text) replyToast($, reply.text)
   $.ui.invalidate('ui.render')
 }

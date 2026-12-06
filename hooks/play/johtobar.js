@@ -1,10 +1,10 @@
 // The gold bar atop the desktop's pane while Johto waits for its Champion: a word of it and the
-// button to the Gyms tab, where the S.S. Aqua sets off, till you set off or close it with its ✕,
+// button to the Johto tab, where the S.S. Aqua sets off, till you set off or close it with its ✕,
 // every session keeping it closed.
 
 import { S } from '../state.js'
 import { buttonRowCells, cellsOf, wrappedRows } from '../cells.js'
-import { buttonsClient, FRAME_GOLD } from './buttons.js'
+import { buttonsClient, FRAME_GOLD, FRAME_ROWS } from './buttons.js'
 import { canDepart } from './departing.js'
 import { panesChanged } from './panes.js'
 import { WRAP_ROOM } from './today.js'
@@ -20,7 +20,7 @@ export const johtoBarShown = (desktop) => desktop && canDepart() && !S.johtoBarC
 
 const title = () => [t('Johto'), t('waits!')]
 const words = () => t('Professor Elm calls from New Bark Town, and your S.S. Aqua Ticket takes you.')
-const barButtons = () => [{ key: 'open-gyms', label: t('🏟 Open the Gyms'), variant: 'primary' }, { key: 'johtobar-close', label: '✕' }]
+const barButtons = () => [{ key: 'johto-go', label: t('⛵ Open Johto'), variant: 'primary', frame: FRAME_GOLD }, { key: 'johtobar-close', label: '✕' }]
 
 // Where its words go within columns less right on its right: beside the title and the buttons
 // while they have WORDS_BESIDE columns there, else on a row of their own under them, across it
@@ -30,12 +30,14 @@ function wordsPlace(columns, right) {
   return left >= WORDS_BESIDE ? { under: false, columns: left } : { under: true, columns: inner }
 }
 
-// The rows it takes, the gap under it too: its frame's two, the title's two, and its words
-// wrapped beside or under them
+// The rows it takes, the gap under it too: its frame's two, the title's two or its framed
+// button's three, and its words wrapped beside or under them
 export function johtoBarRows(columns, right) {
   const place = wordsPlace(columns, right)
   const lines = wrappedRows(words(), Math.floor(place.columns * WRAP_ROOM))
-  return 2 + (place.under ? title().length + lines : Math.max(title().length, lines)) + 1
+  // Its framed button's rows, its label's and its frame's, read here as buttons.js loads after this
+  const top = Math.max(title().length, 1 + FRAME_ROWS)
+  return 2 + (place.under ? top + lines : Math.max(top, lines)) + 1
 }
 
 // The bar within columns, clear on its right of what stands over the pane's top right corner

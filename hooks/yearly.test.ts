@@ -152,7 +152,8 @@ test('the year in review opens behind the mon\'s pane once, the first desktop se
   }
   walk(await view.drawn())
   expect(texts).toContain('2026 in review (counted since Nov 2)')
-  expect(texts.some((t) => t.startsWith('Work') && t.includes('9 turns over 1 day'))).toBe(true)
+  expect(texts).toContain('Work')
+  expect(texts.some((t) => t.includes('9 turns over 1 day'))).toBe(true)
   opened.length = 0
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.advance(100)

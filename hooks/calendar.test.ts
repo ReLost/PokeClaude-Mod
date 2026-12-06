@@ -1,6 +1,7 @@
 import { test, expect } from '../tests/kit.ts'
 import { run, startedWith, toastsOf, working } from '../tests/helpers.ts'
 import { cardHtml } from './card.js'
+import { dexText } from './texts.js'
 import { giftEgg } from './egg.js'
 import { disguised, eventOn, EVENTS } from './events.js'
 import { wildColors } from './festive.js'
@@ -10,6 +11,12 @@ const at = (month: number, day: number, year = 2027) => new Date(year, month - 1
 const named = (ms: number, birthday = null) => eventOn(ms, birthday)?.name ?? null
 const PIDGEY_EGG = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 0, total: 300 }
 const HALLOWEEN = EVENTS.find((e) => e.name === 'Halloween')
+
+test("the Trainer Card's and the graveyard's dates are the day where you are, as a moment past midnight is", () => {
+  const pastMidnight = new Date(2027, 0, 2, 0, 30).getTime()
+  expect(cardHtml({}, pastMidnight)).toContain('on Jan 2, 2027.')
+  expect(dexText({}, null, [{ mon: 'onix', level: 30, at: pastMidnight }])).toContain('Onix, Lv. 30, on Jan 2, 2027')
+})
 
 test("the calendar has Valentine's Day, Pokémon Day, and April Fools, each a day long", () => {
   expect([at(2, 13), at(2, 14), at(2, 15), at(2, 27), at(2, 28), at(4, 1), at(4, 2)].map((ms) => named(ms))).toEqual([

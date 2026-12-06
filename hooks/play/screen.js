@@ -14,7 +14,7 @@ import { nextUpButtons } from './league.js'
 import { PANE_ID, readTab, sceneMoved } from './panes.js'
 import { frameDrawn, readFrame } from './blitting.js'
 import { probeDraw } from './probe.js'
-import { bandBusyLine, buttonIsNew, buttonName, clientsBusyLine, BAND_BUTTON, battleButtons, cornerButton, cornerLabel, placedButtons, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, OAK_BUTTON, PANE_BUTTON, unfoldButton, bandCard, battleButtonsColumns, buttonsClient, careButtons, careColumn, evolveButtons, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots } from './buttons.js'
+import { bandBusyLine, buttonIsNew, buttonName, clientsBusyLine, BAND_BUTTON, battleButtons, cornerButton, cornerLabel, placedButtons, FRAME_GOLD, FRAME_GREY, FRAME_ROWS, OAK_BUTTON, PANE_BUTTON, unfoldButton, bandCard, battleButtonsColumns, buttonsClient, careButtons, careColumn, evolveButtons, paneButtons, topButtons, topRowRows, TOP_ROW_GAP, focusTip, sessionsButton, touchSpots } from './buttons.js'
 import { bandLeft, cardRoom } from './bandfit.js'
 import { bagNow } from './bag.js'
 import { drawErrandRow, errandRows, sizeOak } from './errandpane.js'
@@ -243,7 +243,9 @@ export function registerScreen(on) {
     const focusRows = desktop && focusOn() && inCorner('focus') ? 1 : 0
     const footRows = lines.reduce((rows, line) => rows + lineRows(line), 0) + focusRows
     const unfolded = desktop && S.paneButtonsOpen
-    const topRow = unfolded ? [buttonsClient(elements, 'to-band', [{ ...BAND_BUTTON, tip: t(BAND_BUTTON.tip) }]), topButtons(elements)] : []
+    // Worked out once, for the row and the rows it takes
+    const topList = unfolded ? paneButtons() : []
+    const topRow = unfolded ? [buttonsClient(elements, 'to-band', [{ ...BAND_BUTTON, tip: t(BAND_BUTTON.tip) }]), topButtons(elements, topList)] : []
     // ⇩ keeps a gap of its own from the rest, however they wrap beside it
     const top = unfolded ? [Box({ flexDirection: 'row', justifyContent: 'space-between', columnGap: TOP_ROW_GAP, paddingLeft: 2, paddingRight: 2, marginBottom: 1, children: topRow })] : []
     // The buttons paused, said so atop the pane
@@ -262,7 +264,7 @@ export function registerScreen(on) {
     // go as their mons walk in, and is decided again as an Egg, a present, or a buddy row comes.
     const trainer = desktop ? shownTrainerKey() : null
     // Professor Oak big when the rows the scene and those under it want leave room for him
-    const topRows = unfolded ? topRowRows() : 0
+    const topRows = unfolded ? topRowRows(topList) : 0
     const over = topRows + johtoRows + todayRows(today) + busy.length
     // A trainer's leader line and button over the scene, the most they take
     const stripRows = trainer === null ? 0 : leaderStripRows(e.props.bodyColumns)

@@ -100,7 +100,7 @@ const LORE = {
   ranchCozy: {
     cozy: true,
     show: { key: 'open-ranch', label: '🏡 Open the Ranch' },
-    says: () => t("Your Box opened the Ranch too! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you. It grows in levels as you look after it, each bringing it something. The 🏡 by the pane's 📷 opens it, and its 📌 button shows it on the band."),
+    says: () => t("Your Box opened the Ranch too! Mons of your box live on its meadow a few at a time, taking turns. With its tab open, time there, berries, and pets make them fonder of you. It grows in levels as you look after it, each bringing it something. The pane's 🏡 Ranch button opens it, and its 📌 button shows it on the band."),
     term: () => t('Your Box opened the Ranch too, in the desktop app! Mons of your box live on its meadow a few at a time, taking turns, and grow fonder of you there.'),
   },
   ranch2: {
@@ -137,10 +137,14 @@ const LORE = {
   rested: { cozy: true, says: 'Your mon woke up refreshed! Once a tired mon has its context cleared, by /compact or /clear, it earns half again the XP for a while.' },
   faint: {
     cozy: true,
+    show: () => (isOpen('collection') && !S.cozy ? { key: 'open-party', label: '👥 Open the Party' } : null),
     says: () =>
       S.cozy
         ? 'Your mon fainted. In Cozy mode a fainted mon goes to a Pokémon Center on its own, and comes back healed.'
-        : 'Your mon fainted: its meters ran out, or a fight wore it down. /pokemon revive takes it to a Pokémon Center to heal, and one left fainted a day runs away.',
+        : isOpen('collection')
+          ? 'Your mon fainted: its meters ran out, or a fight wore it down. 🏥 Center in the Party tab takes it to a Pokémon Center to heal, and one left fainted a day runs away.'
+          : 'Your mon fainted: its meters ran out, or a fight wore it down. /pokemon revive takes it to a Pokémon Center to heal, and one left fainted a day runs away.',
+    term: () => (S.cozy ? 'Your mon fainted. In Cozy mode a fainted mon goes to a Pokémon Center on its own, and comes back healed.' : 'Your mon fainted: its meters ran out, or a fight wore it down. /pokemon revive takes it to a Pokémon Center to heal, and one left fainted a day runs away.'),
   },
   hit: {
     cozy: false,

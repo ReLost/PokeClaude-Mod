@@ -42,7 +42,7 @@ test('auto catch leaves another species be for a chain, which goes on as that on
   const saved: Record<string, any> = { autoCatch: true, catchChain: { key: 'rattata', n: 3 }, dex: { pidgey: { seen: 1, caught: 1 } }, stats: { pidgey: { xp: 125, caught: true, parked: true } } }
   const { clock, toasts } = await inBattle($, on, saved)
   await wearOut($, clock, toasts, 'Pidgey')
-  expect(toasts.some((t) => t.startsWith('Wild Pidgey is worn out! Auto catch leaves it be for your chain of 3 Rattata'))).toBe(true)
+  expect(toasts.some((t) => t.startsWith('Wild Pidgey is worn out! Auto catch skips it to keep your Rattata chain (3).'))).toBe(true)
   await clock.advance(8000)
   expect(saved.dex.pidgey.catches).toBeUndefined()
   expect(await run($, 'run')).toBe('Got away safely!')

@@ -147,7 +147,7 @@ test('the Box opens the ranch, which shows its mons, and a click on one pets it'
   const { spots: list } = propsOf(spots).props
   // A ranch new to the save starts at Lv. 1, and behind its mons the barn shows its badge cases' card
   expect(list.filter((spot: any) => spot.press.startsWith('ranch-pet-'))).toHaveLength(ranchPerks(1).seats)
-  expect(list.at(-1)).toMatchObject({ press: 'ranch-look-badges', card: ['🏅 Badges: 0/8'] })
+  expect(list.at(-1)).toMatchObject({ press: 'ranch-look-badges', card: ['🏅 Badges: 0 / 8'] })
   // The pointer over one shows who it is: its name and level, its friendship, the zone it lives in,
   // its favorite spot, and how long till its turn in the barn
   expect(choreless(list[0].card)).toHaveLength(5)
@@ -1509,7 +1509,7 @@ test('the cards of the barn and the statues come after the mons in the tab, and 
   const spots = spotsOf(await drawRanch(100, 60))
   const looks = spots.filter((spot: any) => spot.press.startsWith('ranch-look-'))
   expect(spots.slice(-2)).toEqual(looks)
-  expect(looks.find((spot: any) => spot.press === 'ranch-look-badges').card).toEqual(['🏅 Badges: 1/8', 'Boulder Badge'])
+  expect(looks.find((spot: any) => spot.press === 'ranch-look-badges').card).toEqual(['🏅 Badges: 1 / 8', 'Boulder Badge'])
   const statues = looks.find((spot: any) => spot.press === 'ranch-look-statues').card
   expect(statues[0]).toBe('🗿 Hall of Fame')
   expect(statues.at(-1)).toBe('Charizard and Pikachu')

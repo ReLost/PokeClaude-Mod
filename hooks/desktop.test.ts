@@ -547,12 +547,12 @@ test('an entry tells when its mon was first seen, first and last caught, and how
 
 test('/pokemon favorite picks a mon from the box for the Trainer Card', async ($, on) => {
   const { saved } = await startedWith($, on, { stats: { ...structuredClone(STATS), dratini: { xp: 3375 } } })
-  expect(await run($, 'favorite')).toBe('No favorite picked, so your Trainer Card shows your highest level mon. /pokemon favorite <mon> picks one.')
+  expect(await run($, 'favorite')).toBe('No Card partner picked, so your Trainer Card shows your highest level mon. /pokemon favorite <mon> picks one.')
   expect(await run($, 'favorite pidgey')).toBe("Pidgey isn't in your box.")
   expect(await run($, 'favorite nope')).toBe('Unknown mon "nope". /pokemon box lists yours.')
-  expect(await run($, 'favorite dratini')).toBe('Dratini is the partner your Trainer Card shows now.')
+  expect(await run($, 'favorite dratini')).toBe('Dratini is your Card partner now.')
   expect(saved.favorite).toBe('dratini')
-  expect(await run($, 'favorite')).toBe('Dratini is your favorite. /pokemon favorite <mon> picks one.')
+  expect(await run($, 'favorite')).toBe('Dratini is your Card partner. /pokemon favorite <mon> picks one.')
 })
 
 test('/pokemon card saves the Trainer Card under ~/.claude, with the gym badges won and the ribbons the save has earned', async ($, on) => {
@@ -754,7 +754,7 @@ test('a stone from the Bag that would be turned down leaves the mon on show as i
   // Another session spends the stone meanwhile
   saved.bag = {}
   await bag.press({ key: 'bag-use-firestone-vulpix', in: 'bag-use' })
-  expect(toasts.at(-1)).toBe('You have no Fire Stone. /pokemon bag lists your items.')
+  expect(toasts.at(-1)).toBe('You have no Fire Stone.')
   expect(saved.mon).toBe('haunter')
 })
 
@@ -835,7 +835,7 @@ test('the page carries the trophy case and the bonds, and the case says from whe
   // handed to someone else, so it must not read as the whole journey's record
   expect(html).toContain('<span class="label">Trophies · 1</span>')
   expect(html).toContain('Longest run of wins: 4')
-  expect(html).toContain('<p class="label">Elite Four wins and runs of wins counted since Sep 1 2026</p>')
+  expect(html).toContain('<p class="label">Elite Four wins and runs of wins counted since Sep 1, 2026</p>')
   // And the bonds, counted by the days a mon was really out
   expect(html).toContain('<span class="label">Bonds · 1</span>')
   expect(html).toContain('12 days with you')
@@ -947,7 +947,7 @@ test("the Pokédex shows the map of Kanto with today's place once turned on, but
   // The map is off by default, today's place told all the same
   expect(nodesOf(await view.drawn()).filter((n) => n.type === 'Svg' && propsOf(n).alt === MAP)).toHaveLength(0)
   expect(textOf(await view.drawn())).toContain('Today: 🌲 Viridian Forest. Not caught here yet: Caterpie, Metapod, Weedle, and Kakuna.')
-  expect(await run($, 'settings')).toMatch(/ map on\|off +off +Where the map of Kanto/)
+  expect(await run($, 'settings')).toMatch(/ map on\|off +off +Where the map and Fast Travel show/)
   expect(await run($, 'map on')).toBe('The Pokédex tab shows the map of Kanto under its mons, Fast Travel with it.')
   expect(saved.kantoMap).toBe(true)
   expect(textOf(await view.drawn())).toContain('Today: 🌲 Viridian Forest. Not caught here yet: Caterpie, Metapod, Weedle, and Kakuna.')
@@ -1053,6 +1053,8 @@ test("someone's ✕ sends them off till tomorrow, a reward they hold still in th
   const view = await mount($, 'pokemon', 'Pokémon')
   await clock.advance(1000)
   expect(textOf(await view.drawn())).toContain('Super Nerd Miguel')
+  await view.press({ key: 'errand-ask-dig', in: 'errand-close' })
+  await clock.advance(100)
   await view.press({ key: 'errand-close-dig', in: 'errand-close' })
   await clock.advance(1000)
   expect(saved.errandsHidden).toEqual({ dig: dayKey(0) })
@@ -1231,7 +1233,11 @@ test("What's new marks the version last run when it brought no news of its own, 
   expect(drawn.indexOf(label)).toBeLessThan(drawn.indexOf('"' + NEWS[1].version + '"'))
 })
 
-test("What's new frames the headline of an update that brought something big under its version, a new adventure's in gold", async ($, on) => {
+test("every update in What's new has an icon, a title, and a rank from 1 to 3", () => {
+  for (const n of NEWS) expect([n.version, typeof n.icon, typeof n.title, [1, 2, 3].includes(n.rank)]).toEqual([n.version, 'string', 'string', true])
+})
+
+test("What's new frames each update's headline under its version by its rank: gray, blue, a new adventure's gold and double", async ($, on) => {
   await startedWith($, on, { newsSeen: '0.95.5', pane: true })
   const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
   const between = (headline: string, version: string, item: string) => {
@@ -1240,6 +1246,12 @@ test("What's new frames the headline of an update that brought something big und
   }
   between('🗿 Unown letters', '0.96.5', "Unown's 26 letters")
   between('⛵ A new adventure: Johto', '0.96.0', "Johto's first steps")
+  between("🎁 Mom's boxes", '0.95.5', "Mom's boxes in view")
+  const frameOf = (headline: string) => {
+    const before = drawn.slice(0, drawn.indexOf(headline))
+    return before.slice(before.lastIndexOf('"borderColor":"') + 15).split('"')[0]
+  }
+  expect([frameOf("🎁 Mom's boxes"), frameOf('🗿 Unown letters'), frameOf('⛵ A new adventure: Johto')]).toEqual(['inactive', '#6fa8dc', 'warning'])
   expect(drawn.split('⛵ A new adventure: Johto').length).toBe(2)
   expect(drawn.split('"borderStyle":"double"').length).toBe(2)
   expect(drawn.indexOf('🏠 Your room')).toBeGreaterThan(drawn.indexOf('Your version before: 0.95.5'))
@@ -1247,6 +1259,7 @@ test("What's new frames the headline of an update that brought something big und
   const said = newsText(NEWS.filter((n) => n.version === '0.96.5' || n.version === '0.96.0'))
   expect(said).toContain('0.96.5\n  [🗿 Unown letters]\n  • ')
   expect(said).toContain('0.96.0\n  [⛵ A new adventure: Johto]\n  • ')
+  expect(newsText(NEWS.filter((n) => n.version === '0.95.5'))).toContain("0.95.5\n  [🎁 Mom's boxes]\n  • ")
 })
 
 test("What's new past ten versions since the version before shows the ten latest without the gold line, which shows once every update does", async ($, on) => {

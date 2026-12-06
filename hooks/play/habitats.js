@@ -51,7 +51,7 @@ async function tellHabitats($) {
   if ((await $.store.get('habitatsDone'))?.by !== me) return
   if (fresh.length > 0) {
     const habitats = andList(fresh.map((key) => HABITATS.find((h) => h.key === key).icon + ' ' + nameOf(key)))
-    toast($, fresh.length === 1 ? t('Professor Oak: every mon of the {habitats} habitat is in your Pokédex! Splendid work!', { habitats }) : t('Professor Oak: every mon of the {habitats} habitats is in your Pokédex! Splendid work!', { habitats }))
+    toast($, '🧑‍🔬 ' + (fresh.length === 1 ? t('Professor Oak: every mon of the {habitats} habitat is in your Pokédex! Splendid work!', { habitats }) : t('Professor Oak: every mon of the {habitats} habitats is in your Pokédex! Splendid work!', { habitats })))
     for (const key of fresh) note($, 'ribbon', t('Every mon of the {habitat} habitat caught', { habitat: nameOf(key) }))
   }
   for (const key of owed) await giveItem($, HABITAT_GIFT, t('for the {habitat} habitat complete', { habitat: nameOf(key) }))

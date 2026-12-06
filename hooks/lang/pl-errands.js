@@ -146,5 +146,6 @@ export const PL_ERRANDS = {
   'You have {a} already, so the trade waits.': 'Masz już {name}, więc wymiana poczeka.',
   'Trading {name} away for {gives} takes it out of your box for good. /pokemon pick {wants} confirm trades it.':
     'Wymiana {name} na {gives} zabierze go z Twojego Boxa na zawsze. /pokemon pick {wants} confirm go wymienia.',
+  'Trading {name} away for {gives} takes it out of your box for good. Its Yes button trades it.': 'Wymiana {name} na {gives} zabierze go z Twojego Boxa na zawsze. Przycisk Tak go wymienia.',
   'You traded {name} for {gives}.': by('Wymieniłeś {name} na {gives}.', 'Wymieniłaś {name} na {gives}.'),
 }

@@ -244,7 +244,7 @@ function dexMark(key) {
 function graveyardText(graveyard) {
   if (!Array.isArray(graveyard) || graveyard.length === 0) return ''
   const lines = graveyard.map((g) =>
-    t('{mon}, Lv. {level}, on {date}', { mon: g.nickname ? g.nickname + ' (' + displayName(g.mon) + ')' : displayName(g.mon), level: g.level, date: new Date(g.at).toISOString().slice(0, 10) }),
+    t('{mon}, Lv. {level}, on {date}', { mon: g.nickname ? g.nickname + ' (' + displayName(g.mon) + ')' : displayName(g.mon), level: g.level, date: fullDate(new Date(g.at)) }),
   )
   return '\n' + t('Rest well: {list}.', { list: lines.join('; ') })
 }
@@ -345,8 +345,8 @@ export const monthWord = (month) => t(MONTHS[month - 1])
 const WEEKDAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays']
 export const weekdayWord = (day) => t(WEEKDAYS[day])
 export const shortDate = ([month, day]) => t('{month} {day}', { month: monthWord(month), day })
-// Like "Oct 24 2026", for a Date, or nothing for one that isn't a day
-export const fullDate = (at) => (Number.isFinite(at.getTime()) ? shortDate([at.getMonth() + 1, at.getDate()]) + ' ' + at.getFullYear() : '')
+// Like "Oct 24, 2026", for a Date, or nothing for one that isn't a day: every date on screen
+export const fullDate = (at) => (Number.isFinite(at.getTime()) ? t('{date}, {year}', { date: shortDate([at.getMonth() + 1, at.getDate()]), year: at.getFullYear() }) : '')
 // Like "1 turn" or "3 turns"
 // A count as an ordinal, like "1st", "2nd", "11th", or "23rd"
 export const ordinal = (n) => n + (Math.floor(n / 10) % 10 === 1 ? 'th' : (['st', 'nd', 'rd'][(n % 10) - 1] ?? 'th'))
@@ -442,8 +442,8 @@ export const HELP = [
     ['travel <place>|back', "Fast Travel for the day to a place you've worked a day at, once one holds something for you; back returns"],
     ['travel stay <place>', "Once you've set off for Johto, takes the journey back to the other region for good, from a place you've worked a day at there"],
     ['johto [go|intro|<mon>]', "Once Champion, go sets off for Johto on the S.S. Aqua; there, picks Professor Elm's starter; intro tells what Johto brings, and on the desktop opens its tab"],
-    ['party', 'Your party of 5, who come out for subagents: party add|remove|up|down <mon>, party auto, party picked, party assign <agent> <mon>, party unassign <agent>'],
-    ['favorite [mon]', 'Pick the mon your Trainer Card shows'],
+    ['party', 'Your party of 5, who come out for subagents: party add, remove, up, or down <mon> changes it, party auto fills it, party picked shows it, and party assign <agent> <mon> or unassign <agent> pairs one with an agent'],
+    ['favorite [mon]', 'Pick your Card partner, the mon your Trainer Card shows'],
     ['card [name]', 'Save your Trainer Card as a page, under your name if given; card simple the simple one, card png a picture; card theme red|blue|yellow|gold|default colors its frame'],
     ['trade <mon>|import <code>', 'Trade a mon away as a code to send a friend, or bring one in from a code; a mon that evolves by trade does as it arrives'],
     ['release <mon>', 'Release a mon, so it starts over'],
@@ -465,7 +465,7 @@ export const HELP = [
     ['event', 'The event on now, or the next one'],
     ['birthday', 'Save your birthday, month first, like /pokemon birthday 12-03, for a party from the day before to the day after, and a present; off forgets it'],
     ['quests', "Today's three quests and how far along they are; quests off turns them off, quests on back on"],
-    ['pick <what>', 'Pick what someone you helped on an errand gives, like the Helix or the Dome Fossil, take what a task done gives, or trade with a Trader, as pick <mon> confirm'],
+    ['pick <what>', "Take a reward: what someone you helped on an errand gives, like the Helix or the Dome Fossil, what a finished task gives, or a Trader's swap, confirmed with pick <mon> confirm"],
   ]],
   ['Your story', [
     ['journal', 'What happened to your mons lately: Eggs, catches, levels, evolutions, friendship, unlocks, Bugs. On the desktop it also opens the Journal tab'],
@@ -478,7 +478,7 @@ export const HELP = [
     ['name <name>', 'Your name, up to 24 characters, for your Trainer Card, your friend codes, gifts, and trades'],
     ['year', 'Your year so far, in review; on the desktop a tab of its own'],
     ['trainer', 'Your Trainer level and XP, and what each level opens: a new save starts with the mon alone and meets the rest as it plays'],
-    ['look [roll|boy|girl]', 'Make your trainer: gender, skin, hair, cap, clothes, and backpack, in a tab of its own on the desktop, and keep up to six looks as presets; elsewhere roll rolls a new look of the same gender, the one before kept as a preset, and boy or girl picks the gender. Trainer levels, the gyms, the story, your collection, the journey, the year, and friends bring more'],
+    ['look [roll|boy|girl]', 'Make your trainer: gender, skin, hair, cap, clothes, and backpack, with up to six looks kept as presets, on the desktop in a tab of its own. Elsewhere roll rolls a new look, the old one kept as a preset, and boy or girl picks the gender. More parts come as you play: Trainer levels, the gyms, the story, your collection, and friends'],
     ['news [all]', "What the latest update added, or with all every update. On the desktop the What's new tab, which also opens by itself once after each update; in a terminal a toast tells it"],
     ['backup', 'Back up the save now, in ~/.claude/pokeclaude-mod-backups; it also backs itself up as a session starts'],
     ['restore [backup]', 'List the backups, or bring one back, with confirm when its slot changed since listed'],
@@ -493,7 +493,7 @@ export const HELP = [
     ['foes', 'A wild mon plays its own moves at yours in a battle, so HP drops and a mon can faint; off, wild mons only take hits', () => onOff(S.foesFight)],
     ['mode trainer|free|cozy', 'Trainer mode shows only mons from your box, shiny only once one was caught or hatched shiny; free mode any mon, a guest till caught; cozy mode any mon, with fights, fainting, items, Eggs, quests, the Journal, and the difficulty set aside', () => currentMode()],
     ['quests on|off', 'Three small goals a day, like catching a Water type, all three done paying a Rare Candy and an item', () => onOff(S.questsOn)],
-    ['capsule', "Once a month, on a day of work picked by chance, each session names its topic in a short phrase, asked of its own conversation, and the day after one small completion makes them one sentence for Celebi's memories, the phrases let go; off, the day is kept without it", () => onOff(S.capsuleOn)],
+    ['capsule', "Once a month, each session sums up its topic in a few words, and the next day Claude joins them into one sentence for Celebi's memories, the words then forgotten. Off: the day is kept without that sentence", () => onOff(S.capsuleOn)],
     ['specimen auto|ask', "Every few days Professor Oak borrows a mon of your Box for a day of study, sending it back with a gift: by himself, or once you send it, from the Lab or with /pokemon specimen send", () => (S.specimenAsk ? 'ask' : 'auto')],
     ['wander', 'Your mon walks about the scene while Claude is idle; off, it waits in its place', () => onOff(S.wander)],
     ['needs', 'Your mon grows hungry and lonely over time, and a fed, happy mon earns more XP; off, its meters hide and none faints from neglect', () => onOff(S.needsOn)],
@@ -516,7 +516,7 @@ export const HELP = [
     ['bugs', 'A failed command may call a wild Bug, worn down by each command that works and caught once weak', () => onOff(S.bugsOn)],
     ['events', 'Holidays and your birthday dress the scene, bring their own mons, and give a present once a year', () => onOff(S.eventsOn)],
     ['weather', 'Stars and the moon at night, clouds at dawn and dusk, rain after a run of errors', () => onOff(S.weatherOn)],
-    ['map on|off', "Where the map of Kanto and Fast Travel show: on under the Pokédex tab, off in a Map tab of their own that a button there opens", () => onOff(S.mapOn)],
+    ['map on|off', "Where the map and Fast Travel show: on, in the Pokédex tab; off, in a Map tab of their own, opened from the Pokédex", () => onOff(S.mapOn)],
     ['language en|pl', 'The language the mod speaks: English, or Polish', () => S.language],
     ['toasts all|important', 'Which toasts show: all, or only the important ones, a catch, a level, an evolution, a badge, the story', () => (S.toastsImportant ? 'important' : 'all')],
     ['focus off|30|60|120', 'Focus for a while: no wild mons, fishing, Bugs, rival, or Team Rocket, and only the important toasts, for 30, 60, or 120 minutes', () => (S.nowMs < S.focusUntil ? String(S.focusMinutes) : 'off')],
@@ -596,7 +596,7 @@ export function helpText(debug) {
 
 // The options a new trainer needs first, by their first word, as /pokemon help lists them, and
 // while the partner is still to be chosen, the welcome's own
-const GETTING_STARTED = ['pet', 'feed', 'sleep', 'attack', 'catch', 'run', 'evolve', 'today', 'trainer', 'oak', 'name', 'mode', 'language']
+const GETTING_STARTED = ['pet', 'feed', 'sleep', 'attack', 'catch', 'run', 'evolve', 'today', 'dex', 'box', 'pane', 'trainer', 'oak', 'name', 'mode', 'language']
 const CHOOSING_FIRST = ['choose', 'mode', 'difficulty', 'name', 'language', 'birthday']
 const rowNamed = (word) => HELP.flatMap(([, rows]) => rows).find(([usage]) => usage.split(' ')[0] === word)
 export function startHelpText(choosing) {

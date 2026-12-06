@@ -103,6 +103,7 @@ import { photoCommand } from './photo.js'
 import { callCommand, ringHeld, ringIn } from './calling.js'
 import { LANGUAGES, t } from '../i18n.js'
 import { openLabPane, openRoomPane, registerCommand, retitleTabs } from './panes.js'
+import { FED_BY_HAND, markStep, PETTED_BY_HAND } from './tips.js'
 import { labData, labText } from './labpane.js'
 import { roomData, roomText } from './roompane.js'
 import { bySurface } from '../surface.js'
@@ -221,12 +222,16 @@ async function answerCommand($, e) {
     await $.store.set('wander', S.wander)
     return { text: t(S.wander ? '{name} is free to wander.' : '{name} is heading home.', { name: nameOf(S.mon) }) }
   } else if (asked === 'pet') {
+    await markStep($, PETTED_BY_HAND)
     return petMon($)
   } else if (asked === 'feed') {
     // A feed you start may bring your trainer over with the berry, as auto feed never does
     const before = S.food
     const reply = await feedMon($)
-    if (S.food && S.food !== before) callFeedWalk()
+    if (S.food && S.food !== before) {
+      callFeedWalk()
+      await markStep($, FED_BY_HAND)
+    }
     return reply
   } else if (asked === 'sleep') {
     const name = nameOf(S.mon)
@@ -632,11 +637,7 @@ async function answerCommand($, e) {
   } else if ((asked === 'trainerlevel' || asked.startsWith('trainerlevel ')) && (reply = await trainerLevelCommand($, asked.slice('trainerlevel'.length).trim()))) {
     return reply
   } else if (asked === 'nickname' || asked.startsWith('nickname ')) {
-    await freshen($, [S.mon])
-    const result = nicknameCommand(e.args.trim().slice('nickname'.length))
-    await saveRecords($, [S.mon])
-    $.ui.invalidate('ui.render')
-    return result
+    return nicknameMon($, S.mon, e.args.trim().slice('nickname'.length))
   } else if (asked === 'list') {
     return { text: t('{n} mons: {list}', { n: MONS.length, list: MONS.join(', ') }) }
   } else if (asked === 'help') {
@@ -914,6 +915,16 @@ async function focusCommand($, typed) {
   return { text: typed === 'off' ? t('Focus is off: wild mons come again, and the toasts as you set them.') : t('🎧 Focus for {minutes} minutes: no wild mons, and only the important toasts. Your mon still grows with your work.', { minutes }) }
 }
 
+// A mon's nickname set or taken away, read fresh and saved: /pokemon nickname's for the mon on
+// show, a Box card's field's for its mon
+export async function nicknameMon($, mon, wanted) {
+  await freshen($, [mon])
+  const result = nicknameCommand(wanted, mon)
+  await saveRecords($, [mon])
+  $.ui.invalidate('ui.render')
+  return result
+}
+
 // /pokemon release <mon>: out of the box, its record as it was in the bin for a week, unless
 // the bin holds a further grown one of its kind
 // backedUp, the save was backed up already, as uncatch does once for all it releases
@@ -956,7 +967,7 @@ async function releaseMon($, wanted, backedUp = false) {
   if (MONS.includes(wanted)) await saveRecords($, [wanted])
   if (MONS.includes(wanted) && !S.stats[wanted]) await leaveTeams($, wanted)
   $.ui.invalidate('ui.render')
-  if (binned && !S.cozy) return { text: result.text + t(' /pokemon release undo {mon} brings it back within a week.', { mon: wanted }) }
+  if (binned && !S.cozy) return { text: result.text + t(bySurface(" The Box's Released lately brings it back within a week.", ' /pokemon release undo {mon} brings it back within a week.'), { mon: wanted }) }
   // The bin keeps the further grown of a kind, so this one is gone for good
   if (kept && !binned) return { text: result.text + t(' The bin keeps your further grown {name} from before, so this one is gone for good.', { name: displayName(wanted) }) }
   return result

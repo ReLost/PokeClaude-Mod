@@ -1,6 +1,6 @@
 import { HEART_CELL, HEART_ICON, HEART_TOP, METER_STYLES, stampPixel } from './art.js'
 import { buddyRows } from './buddy.js'
-import { DEFAULT_COLOR, IMAGE_UP, IMAGE_WAIT_TICKS } from './constants.js'
+import { DEFAULT_COLOR, IMAGE_UP, IMAGE_WAIT_TICKS, TICK_MS } from './constants.js'
 import { SPRITES } from './frames.js'
 import { bandRows, bandZoom, isSmall, sceneColumns, sceneMaxPx, underPanel } from './layout.js'
 import { STAT_ICONS } from './meters.js'
@@ -18,16 +18,31 @@ const UPPER_HALF = 0x2580
 const LOWER_HALF = 0x2584
 const SPACE = 0x20
 
-// A desktop picture made at most once a tick: the tick looks whether it changed, and the
-// draw that follows sends it, so both take the one made. A press between them shows a
-// tick later, which the next look catches. Only the last of each kind is kept, made at the
-// size it names, and one made before the save loaded, of the defaults, is never reused.
+// A desktop picture made at most once a tick. A look whether it changed makes it afresh, and the
+// draw that follows, as late as the desktop comes to it, takes the one that look made, for up to
+// LOOK_KEPT_TICKS, so none is made twice; a press between them shows once the next look catches
+// it. Only the last of each kind is kept, made at the size it names, and one made before the save
+// loaded, of the defaults, is never reused.
+const LOOK_KEPT_TICKS = 1000 / TICK_MS
 const lastMade = new Map()
+let looking = false
+export function lookAt(look) {
+  looking = true
+  try {
+    return look()
+  } finally {
+    looking = false
+  }
+}
 export function onceATick(kind, size, make) {
   const made = lastMade.get(kind)
-  if (made?.tick === S.tick && made.size === size && made.loaded === S.saveLoaded) return made.picture
+  const kept = made?.size === size && made.loaded === S.saveLoaded && (made.tick === S.tick || (!looking && made.looked && S.tick - made.tick < LOOK_KEPT_TICKS))
+  if (kept) {
+    made.looked ||= looking
+    return made.picture
+  }
   const picture = make()
-  lastMade.set(kind, { tick: S.tick, size, loaded: S.saveLoaded, picture })
+  lastMade.set(kind, { tick: S.tick, size, loaded: S.saveLoaded, picture, looked: looking })
   return picture
 }
 
@@ -160,42 +175,97 @@ export function cellsNow() {
 
 const hexOf = (color) => '#' + color.toString(16).padStart(6, '0')
 
-// Each color's pixels as one path of rectangles: a run of one color in a row, grown down over
-// the rows under it that repeat the run, so the SVG sent many times a second stays small. Each
-// rectangle's path is left open, as a fill closes it all the same.
+// Each color's pixels as one path of rectangles, the colors painted one over another, the one
+// with the most pixels first, so the SVG sent many times a second stays small: a run of a color
+// in a row reaches from a pixel of its own to its last one before an empty pixel or one of a
+// color painted earlier, under the pixels of the colors painted after it, and grows down over
+// the rows under it that repeat the run. A ground many specks lie on is so a few wide rectangles,
+// not the pieces left between them. Each rectangle's path is left open, as a fill closes it all
+// the same, and starts by a move from the last one's end where that's shorter to write than
+// where it stands.
+const EMPTY = -1
 function runsOf(pixelAt, width, height) {
-  const rects = []
-  const below = new Map()
-  for (let py = 0; py < height; py++) {
-    // The pixel that ends a run starts the next, so each pixel is read once
-    let color = pixelAt(0, py)
-    for (let cx = 0; cx < width; ) {
-      let end = cx + 1
-      let next = end < width ? pixelAt(end, py) : null
-      while (end < width && next === color) {
-        end++
-        next = end < width ? pixelAt(end, py) : null
-      }
-      if (color !== null) {
-        const id = cx + ' ' + end + ' ' + color
-        const rect = below.get(id)
-        if (rect?.bottom === py) rect.bottom++
-        else {
-          const fresh = { color, left: cx, top: py, width: end - cx, bottom: py + 1 }
-          below.set(id, fresh)
-          rects.push(fresh)
-        }
-      }
-      cx = end
-      color = next
+  // Each pixel read once and kept as its color's number, the colors numbered as they're met,
+  // whatever a caller has for one, and each color's pixels counted, a run of it at a time
+  const [across, rows] = [Math.ceil(width), Math.ceil(height)]
+  const pixels = new Int32Array(across * rows)
+  const colors = []
+  const counts = []
+  const numbers = new Map()
+  const numberOf = (color) => {
+    if (!numbers.has(color)) {
+      numbers.set(color, colors.length)
+      colors.push(color)
+      counts.push(0)
     }
+    return numbers.get(color)
+  }
+  for (let py = 0, i = 0; py < rows; py++) {
+    let [last, number, run] = [null, EMPTY, 0]
+    for (let cx = 0; cx < across; cx++, i++) {
+      const color = pixelAt(cx, py) ?? null
+      if (color !== last) {
+        if (number !== EMPTY) counts[number] += run
+        ;[last, number, run] = [color, color === null ? EMPTY : numberOf(color), 0]
+      }
+      pixels[i] = number
+      run++
+    }
+    if (number !== EMPTY) counts[number] += run
+  }
+  const painted = colors.map((_, number) => number).sort((a, b) => counts[b] - counts[a])
+  const turn = new Int32Array(colors.length)
+  painted.forEach((number, at) => (turn[number] = at))
+  const rects = painted.map(() => [])
+  const below = new Map()
+  // A run ended in row py: one more row of the rectangle over it that it repeats, or a new one
+  const close = (run, py) => {
+    const id = run.left + ' ' + run.end + ' ' + run.turn
+    const rect = below.get(id)
+    if (rect?.bottom === py) return rect.bottom++
+    const fresh = { left: run.left, top: py, width: run.end - run.left, bottom: py + 1 }
+    below.set(id, fresh)
+    rects[run.turn].push(fresh)
+  }
+  // The runs open at a pixel, the one painted first at the bottom, top the last: a pixel ends
+  // those painted after its color, and an empty one ends them all
+  const open = []
+  for (let py = 0, i = 0; py < rows; py++) {
+    let top = null
+    for (let cx = 0; cx < across; cx++, i++) {
+      const number = pixels[i]
+      if (top !== null && top.number === number) {
+        top.end = cx + 1
+        continue
+      }
+      const at = number === EMPTY ? -1 : turn[number]
+      while (top !== null && top.turn > at) {
+        close(open.pop(), py)
+        top = open.length > 0 ? open[open.length - 1] : null
+      }
+      if (number === EMPTY) continue
+      if (top !== null && top.turn === at) top.end = cx + 1
+      else open.push((top = { number, turn: at, left: cx, end: cx + 1 }))
+    }
+    while (open.length > 0) close(open.pop(), py)
   }
   const runs = new Map()
-  for (const { color, left, top, width: w, bottom } of rects) runs.set(color, (runs.get(color) ?? '') + `M${left} ${top}h${w}v${bottom - top}h${-w}`)
+  painted.forEach((number, at) => {
+    let d = ''
+    let end = null
+    for (const { left, top, width: w, bottom } of rects[at]) {
+      const down = end ? top - end[1] : 0
+      const there = `M${left} ${top}`
+      const along = end ? `m${left - end[0]}${down < 0 ? '' : ' '}${down}` : there
+      d += `${along.length < there.length ? along : there}h${w}v${bottom - top}h${-w}`
+      end = [left, bottom]
+    }
+    runs.set(colors[number], d)
+  })
   return runs
 }
 
-// The runs as paths, one a color
+// The runs as paths, one a color, in the order they're painted
 function pathsOf(runs) {
   let paths = ''
   for (const [color, d] of runs) paths += `<path fill="${hexOf(color)}" d="${d}"/>`

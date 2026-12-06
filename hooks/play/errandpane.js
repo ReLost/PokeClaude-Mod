@@ -41,8 +41,16 @@ const waitWords = (key) => t(ERRANDS[key].owned, ERRANDS[key].vars)
 // Whether a person shows the buttons of their pick, Take, or trade
 const picksShown = (key) => isPicking(key, S.errands[key]) && !tradeWaits(key)
 
-// A person's ✕, sending them off till tomorrow
-const closeButton = (key) => ({ key: 'errand-close-' + key, label: '✕', plain: true })
+// A person's ✕, sending them off till tomorrow, asking first while something of theirs waits
+// for you, then a yes and Cancel where their pick's choices stand
+const askingClose = (key) => S.errandCloseAsk === key && picksShown(key)
+const closeButtons = (key) => (askingClose(key) ? [] : [{ key: (picksShown(key) ? 'errand-ask-' : 'errand-close-') + key, label: '✕', plain: true }])
+const sendOffButtons = (key) => [{ key: 'errand-close-' + key, label: t('✕ Send off'), frame: FRAME_GREY }, { key: 'errand-ask-none', label: t('Cancel'), plain: true }]
+// A person's name with their ✕ beside it, none while their ask stands
+const namedRow = (elements, words, key, client) => {
+  const close = closeButtons(key)
+  return elements.Box({ flexDirection: 'row', gap: 1, children: [elements.Text({ bold: true, children: [words] }), ...(close.length > 0 ? [buttonsClient(elements, client, close)] : [])] })
+}
 
 // What a person's task asks and what it gives: a running task's words with its count and its
 // reward, how to take, pick, or trade what's done, or why a trade waits; null for a task of
@@ -75,24 +83,24 @@ function withTip(elements, picture, { key, scope, px, width = TIP_COLUMNS, besid
 
 // A done task's one button, taking all it gives, saying so when that's more than one, as the
 // Lab's fossils, so their pictures side by side never pass for a choice
-const takeButton = (key) => {
+export const takeButton = (key) => {
   const n = rewardsOf(key, S.errands).length
   return { key: 'errand-pick-' + TAKE_WORD + ' ' + key, label: n > 2 ? t('🎁 Take all {n}', { n }) : n === 2 ? t('🎁 Take both') : t('🎁 Take'), variant: 'primary' }
 }
 
-// A trade's button: Trade, then, once asked, Yes to make it
-function tradeButton(key) {
+// A trade's buttons: Trade, then, once asked, Yes to make it and Cancel
+function tradeButtons(key) {
   const { wants } = ERRANDS[key].trade
   return S.npcTradeAsk?.key === key && S.nowMs < S.npcTradeAsk.until
-    ? { key: 'errand-pick-' + wants + ' confirm', label: t('Yes, trade {mon}', { mon: displayName(wants) }), variant: 'primary', frame: FRAME_GOLD }
-    : { key: 'errand-pick-' + wants, label: t('Trade {mon}', { mon: displayName(wants) }), variant: 'primary', frame: FRAME_GREY }
+    ? [{ key: 'errand-pick-' + wants + ' confirm', label: t('Yes, trade {mon}', { mon: displayName(wants) }), variant: 'primary', frame: FRAME_GOLD }, { key: 'errand-trade-no', label: t('Cancel'), plain: true }]
+    : [{ key: 'errand-pick-' + wants, label: t('Trade {mon}', { mon: displayName(wants) }), variant: 'primary', frame: FRAME_GREY }]
 }
 
 // The band's buttons of a pick, each by its short name, an "or" between them so they read as
 // two choices, or a trade's
 const bandPicks = (key) =>
   ERRANDS[key].trade
-    ? [tradeButton(key)]
+    ? tradeButtons(key)
     : isClaim(key)
       ? [takeButton(key)]
       : ERRANDS[key].picks.flatMap((pick, i) => [...(i > 0 ? [{ text: t('or'), dimColor: true }] : []), { key: 'errand-pick-' + pick, label: pickShort(pick), variant: 'primary' }])
@@ -115,7 +123,7 @@ function pickChoices(elements, key) {
   }
   const columns = Math.max(CHOICE_MIN_COLUMNS, Math.min(CHOICE_COLUMNS, Math.floor(((S.paneColumns ?? Infinity) - CHOICE_SIDE) / picks.length)))
   const choice = (pick) => Box({ width: columns, flexDirection: 'column', alignItems: 'center', children: [...picture(pick), Text({ bold: true, children: [itemName(pickLabel(pick))] })] })
-  const take = ERRANDS[key].trade ? [tradeButton(key)] : isClaim(key) ? [{ ...takeButton(key), frame: FRAME_GOLD }] : picks.map((pick) => ({ key: 'errand-pick-' + pick, label: t('Take'), variant: 'primary', frame: FRAME_GREY }))
+  const take = ERRANDS[key].trade ? tradeButtons(key) : isClaim(key) ? [{ ...takeButton(key), frame: FRAME_GOLD }] : picks.map((pick) => ({ key: 'errand-pick-' + pick, label: t('Take'), variant: 'primary', frame: FRAME_GREY }))
   return Box({
     flexDirection: 'column',
     width: columns * picks.length,
@@ -238,7 +246,11 @@ function drawPersonRow(elements) {
   const errand = ERRANDS[shown.key]
   const record = S.errands[shown.key]
   const bar = errandBar(elements, shown.key, BAR_CELLS)
-  const named = Box({ flexDirection: 'row', gap: 1, children: [Text({ bold: true, children: [whoAt(errand)] }), buttonsClient(elements, 'errand-close', [closeButton(shown.key)])] })
+  const named = namedRow(elements, whoAt(errand), shown.key, 'errand-close')
+  const asking = [
+    Text({ color: 'warning', children: [t('{who} still has something for you. Sent off, they come back tomorrow, and the Bag calls them back sooner.', { who: t(errand.who) })] }),
+    buttonsClient(elements, 'errand-close', sendOffButtons(shown.key)),
+  ]
   const words = shown.words ?? (tradeWaits(shown.key) ? waitWords(shown.key) : null)
   // The tip as wide as the pane leaves it, its padding kept
   const tipWidth = Math.min(TIP_COLUMNS, Math.max(20, (S.paneColumns ?? TIP_COLUMNS) - rowPadding() - 2))
@@ -246,7 +258,7 @@ function drawPersonRow(elements) {
     named,
     ...(words ? [speechBubble(elements, words)] : []),
     ...(bar ? [bar, Text({ dimColor: true, children: [taskLine(shown.key, record.done)] })] : []),
-    ...(picksShown(shown.key) ? [pickChoices(elements, shown.key)] : []),
+    ...(askingClose(shown.key) ? asking : picksShown(shown.key) ? [pickChoices(elements, shown.key)] : []),
   ])
 }
 
@@ -304,7 +316,7 @@ function drawPhoneRow(elements) {
 }
 
 // The mon Oak shows: all one dark grey while it's a shadow, in its colors once told
-const SHADOW = '#4a4a5c'
+const SHADOW = 0x4a4a5c
 function quizPicture({ Box, Svg }, { mon, silhouette }) {
   const { width, height } = SPRITES[mon]
   const picture = Svg({ source: stillSvg(mon, 'default', silhouette ? SHADOW : null), alt: silhouette ? t("Who's that Pokémon?") : displayName(mon), width: width * QUIZ_PX, height: height * QUIZ_PX })
@@ -356,9 +368,12 @@ export function bandErrand(elements) {
   const bar = errandBar(elements, shown.key, BAND_BAR_CELLS)
   const name = t(errand.short) + (bar ? ' ' + countOf(shown.key, record.done) : '')
   const picks = picksShown(shown.key) ? bandPicks(shown.key) : null
-  const close = [closeButton(shown.key)]
-  const named = Box({ flexDirection: 'row', gap: 1, children: [Text({ bold: true, children: [name] }), buttonsClient(elements, 'band-errand-close', close)] })
-  const lines = [named, ...(bar ? [bar] : []), ...(picks ? [buttonsClient(elements, 'band-errand-pick', picks)] : [])]
+  const named = namedRow(elements, name, shown.key, 'band-errand-close')
+  // The ask in the place of the pick, saying in its button what it does
+  const asking = askingClose(shown.key)
+  const choiceSpecs = asking ? sendOffButtons(shown.key) : picks
+  const choices = choiceSpecs ? buttonsClient(elements, asking ? 'band-errand-close' : 'band-errand-pick', choiceSpecs) : null
+  const lines = [named, ...(bar ? [bar] : []), ...(choices ? [choices] : [])]
   const parts = [
     Box({
       key: 'band-errand',
@@ -372,7 +387,7 @@ export function bandErrand(elements) {
       ],
     }),
   ]
-  const columns = BAND_PADDING + Math.ceil((width * NPC_PX) / DESKTOP_CELL_PX) + 1 + Math.max(cellsOf(name) + 1 + buttonRowCells(close), bar ? BAND_BAR_CELLS : 0, picks ? buttonRowCells(picks) : 0)
+  const columns = BAND_PADDING + Math.ceil((width * NPC_PX) / DESKTOP_CELL_PX) + 1 + Math.max(cellsOf(name) + 1 + buttonRowCells(closeButtons(shown.key)), bar ? BAND_BAR_CELLS : 0, choiceSpecs ? buttonRowCells(choiceSpecs) : 0)
   const rows = Math.max(Math.ceil((height * NPC_PX) / DESKTOP_LINE_PX), lines.length)
   return { key: 'errand', parts, columns, rows, waits: Boolean(picks) }
 }

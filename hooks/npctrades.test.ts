@@ -45,6 +45,22 @@ test('a trade asks first, then your mon leaves the box and theirs joins at its l
   expect(await run($, 'pick abra')).toBe('Nobody is waiting on a pick of yours.')
 })
 
+test("a Trader's trade asked of has Cancel beside its Yes", () => {
+  const NOON = new Date(2026, 10, 2, 12).getTime()
+  const node = (type: string) => (props: any) => ({ type, props })
+  const elements = { Box: node('Box'), Text: node('Text'), Svg: node('Svg'), Client: node('Client') }
+  Object.assign(S, { cozy: false, nowMs: NOON, trip: null, placeTried: null, npcSaid: null, errandsHidden: {} })
+  S.route = { index: ROUTES.findIndex((p) => p.name === 'Route 2'), day: dayKey(NOON) }
+  S.errands = { tradeMime: { met: 1, done: 0 } }
+  S.stats = { pikachu: mon(20), abra: mon(23) }
+  S.npcTradeAsk = { key: 'tradeMime', until: NOON + 60000 }
+  const row = JSON.stringify(drawErrandRow(elements))
+  expect(row).toContain('errand-pick-abra confirm')
+  expect(row).toContain('errand-trade-no')
+  S.npcTradeAsk = null
+  expect(JSON.stringify(drawErrandRow(elements))).not.toContain('errand-trade-no')
+})
+
 test('no trade of the mon on show, of one you lack, or for one you have already', { timeoutMs: 60000 }, async ($, on) => {
   const saved: Record<string, any> = {
     mon: 'abra', errands: { tradeMime: { met: 1, done: 0 }, tradeJynx: { met: 1, done: 0 }, tradeFarfetchd: { met: 1, done: 0 } },

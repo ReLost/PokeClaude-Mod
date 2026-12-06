@@ -6,7 +6,7 @@ import { caredOf } from './archiving.js'
 import { hintLegendAhead } from './legendnews.js'
 import { restOf, trailHere } from './legends.js'
 import { birdsOf } from './birds.js'
-import { readCardOpen } from './cardpane.js'
+import { readOpen } from './folds.js'
 import { forgetWaiting } from './journaling.js'
 import { INKS } from '../art.js'
 import { AUTOS, autoKey, COZY_AUTOS, cozyAutosOf } from '../autopilot.js'
@@ -215,7 +215,8 @@ export async function loadSave($) {
   S.dexRegion = dexRegionOf(await $.store.get('dexRegion'))
   await loadChain($)
   S.mapLegendOpen = (await $.store.get('mapLegendOpen')) === true
-  await readCardOpen($)
+  await readOpen($, 'cardOpen')
+  await readOpen($, 'tabsOpen')
   S.openTabs = new Set((await $.ui.panes().catch(() => [])).map((pane) => pane.id))
   const folded = await $.store.get('settingsFolded')
   // A new player's Settings, a save with no mon yet, start with every section folded away, kept so

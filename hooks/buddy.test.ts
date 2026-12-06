@@ -2,7 +2,7 @@ import { test, expect } from '../tests/kit.ts'
 import { BERRIES, HEART_COLORS, INKS } from './art.js'
 import { dayKey } from './journal.js'
 import { FEED_FOOD } from './meters.js'
-import { nodesOf, run } from '../tests/helpers.ts'
+import { nodesOf, paintedIn, run } from '../tests/helpers.ts'
 import { altsOf, pane, startedWith, STATS } from '../tests/buddy.ts'
 import { S } from './state.js'
 import { buddyBattleNeeds, newBuddy } from './buddy.js'
@@ -210,17 +210,13 @@ test('the pane left for the band mid-battle in the buddy\'s row, the foe walks o
   expect(toasts).not.toContain('Wild Pidgey fled!')
 })
 
-// The pixels of one color in an Svg, as its runs of that color add up
-const pixelsOf = (svg: string, color: string) =>
-  [...(svg.match(new RegExp('fill="' + color + '" d="([^"]*)"'))?.[1] ?? '').matchAll(/h(\d+)/g)].reduce((sum, m) => sum + Number(m[1]), 0)
-
 test('with foes on, the wild mon in a buddy\'s row hits the buddy as it does the mon, both HP bars showing, and a buddy with none left faints and the foe leaves', { timeoutMs: 60000 }, async ($, on) => {
   const stats = { ...structuredClone(STATS), dratini: { ...STATS.dratini, hp: { value: 3, at: 0 } } }
   const { view, toasts, clock, saved } = await buddyBattle($, on, 80, { foesFight: true, difficulty: 'indigo', stats })
   const buddySvg = async () => nodesOf(await view.drawn()).filter((n) => n.type === 'Svg').map((n) => n.props ?? n).find((p) => p.alt === 'Dratini vs. wild Pidgey')?.source ?? ''
   // The foe's bar, full, and the buddy's, low on HP
-  expect(pixelsOf(await buddySvg(), '#48c858')).toBeGreaterThanOrEqual(12)
-  expect(pixelsOf(await buddySvg(), '#e04040')).toBeGreaterThan(0)
+  expect(paintedIn(await buddySvg(), '#48c858')).toBeGreaterThanOrEqual(12)
+  expect(paintedIn(await buddySvg(), '#e04040')).toBeGreaterThan(0)
   for (let k = 0; k < 90 && !saved.stats.dratini.fainted; k++) await clock.advance(1000)
   expect(toasts.some((t) => /^Wild Pidgey used .+!$/.test(t))).toBe(true)
   expect(saved.stats.dratini.fainted).toBeTruthy()
