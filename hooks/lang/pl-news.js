@@ -79,6 +79,17 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 0.98.0
+  "Professor Elm's tab is now the Ruins of Alph, open for good from your first Unown letter caught, in Cozy mode too: a scene with its hour and weather, the Research Center, the dig site, and the letters you caught floating over the grass.":
+    'Zakładka Profesora Elma to teraz Ruins of Alph, otwarte na stałe od pierwszej złapanej litery Unown, także w trybie Cozy: scena z porą dnia i pogodą, Centrum Badawcze, wykopalisko i złapane litery unoszące się nad trawą.',
+  "Four chambers carved with Kabuto, Omastar, Aerodactyl and Ho-Oh stay dark till their panel wakes. Click a door, or its button, to see the chamber's wall with its word in Unown, the letters you caught lit. Under them lies your Unown Report, folded, and a click opens it as in the Pokédex.":
+    'Cztery komnaty z rzeźbami Kabuto, Omastara, Aerodactyla i Ho-Oh pozostają ciemne, dopóki nie obudzi się ich panel. Kliknij drzwi albo przycisk komnaty, by zobaczyć jej ścianę ze słowem zapisanym w Unown, ze złapanymi literami podświetlonymi. Pod nimi leży zwinięty Raport Unown, a kliknięcie otwiera go jak w Pokédexie.',
+  "A wall reads itself once its chamber is awake and every letter of its word is caught, and a niche opens behind it: ESCAPE holds an Old Amber, WATER a Water Stone, LIGHT a Sun Stone, and HO-OH three Rare Candy and a carving of Ho-Oh for your room.":
+    'Ściana odczytuje się sama, gdy jej komnata jest przebudzona, a każda litera jej słowa złapana, i otwiera się za nią nisza: w ESCAPE jest Old Amber, w WATER Water Stone, w LIGHT Sun Stone, a w HO-OH trzy Rare Candy i płaskorzeźba Ho-Oh do Twojego pokoju.',
+  "The spiral panel, L to R, now wakes with Omastar, one step further: raise an Omanyte for it.":
+    'Panel ze spiralą, od L do R, budzi się teraz z Omastarem, o krok dalej: wychowaj do tego Omanyte’a.',
+  "The 🗿 Ruins button shows (!) while Elm's riddle or a panel's puzzle waits. It all adds to the hunt: wild Unown, Elm and the radio still bring every letter.":
+    'Przycisk 🗿 Ruiny pokazuje (!), gdy czeka zagadka Elma albo układanka panelu. To wszystko tylko dodatek: dzikie Unowny, Elm i radio nadal dają każdą literę.',
   // 0.97.5
   "A look for a new version that failed while you were offline is tried again an hour on, and one a closed session left half done is taken over, instead of waiting for tomorrow.":
     'Sprawdzenie nowej wersji, które się nie udało, gdy nie było internetu, jest ponawiane po godzinie, a to, które zamknięta sesja zostawiła w połowie, przejmuje inna sesja, zamiast czekać do jutra.',

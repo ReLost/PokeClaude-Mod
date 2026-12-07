@@ -50,8 +50,10 @@ const storeOf = (saved: Record<string, any>) => ({ store: { get: async (key: str
 test("the Ruins' panels open their letters as their mons are caught, A alone before any", () => {
   expect(openLetters([])).toEqual(['a'])
   expect(openLetters(['kabuto']).join('')).toBe('abcdefghijk')
-  expect(openLetters(['omanyte']).join('')).toBe('lmnopqr')
-  expect(openLetters(['kabuto', 'omanyte', 'aerodactyl', 'hooh']).join('')).toBe(LETTERS.join(''))
+  expect(openLetters(['omastar']).join('')).toBe('lmnopqr')
+  // The spiral's panel wakes for Omastar alone, an Omanyte raised to it
+  expect(openLetters(['omanyte'])).toEqual(['a'])
+  expect(openLetters(['kabuto', 'omastar', 'aerodactyl', 'hooh']).join('')).toBe(LETTERS.join(''))
   const open = openLetters(['aerodactyl', 'hooh'])
   const met = new Set(Array.from({ length: 400 }, (_, seed) => letterFor(seed, open)))
   expect([...met].sort().join('')).toBe('stuvwxyz')
@@ -61,7 +63,7 @@ test('a wild Unown comes as a letter open, drawn by its own name, unlisted, with
   S.caughtKinds = []
   expect(newWild({ mon: 'unown' }, 7).letter).toBe('a')
   expect(newWild({ mon: 'pidgey' }, 7).letter).toBeUndefined()
-  S.caughtKinds = ['omanyte']
+  S.caughtKinds = ['omastar']
   expect('lmnopqr').toContain(newWild({ mon: 'unown' }, 7).letter)
   S.caughtKinds = []
   expect(wildDrawn({ mon: 'unown', letter: 'q' })).toBe('unown_q')
@@ -225,7 +227,7 @@ test('the Ho-Oh panel waits for its legend out of Cozy mode, and tells Cozy mode
   const [, , , hooh] = PANELS
   const kept = { cozy: S.cozy, unown: S.unown, kinds: S.caughtKinds }
   try {
-    S.caughtKinds = ['kabuto', 'omanyte', 'aerodactyl']
+    S.caughtKinds = ['kabuto', 'omastar', 'aerodactyl']
     S.unown = reportOf({ caught: caughtAll(['x', 'y', 'z']) })
     S.cozy = false
     expect(openLetters()).not.toContain('x')
@@ -255,7 +257,7 @@ test("the Report's panels are a riddle, plainer as you come closer, and awake on
   const kept = S.caughtKinds
   try {
     S.caughtKinds = []
-    const [kabuto, omanyte, aerodactyl, hooh] = PANELS
+    const [kabuto, omastar, aerodactyl, hooh] = PANELS
     expect(panelWords(kabuto)).toBe('🪨 A small Pokémon under a dome-shaped shell, as if from ancient seas.')
     expect(panelWords(kabuto, { bag: { 'Dome Fossil': 1 } })).toBe('🪨 That dome... just like your Dome Fossil! The Cinnabar Lab could bring it back to life.')
     expect(panelWords(aerodactyl, { bag: { 'Old Amber': 1 } })).toContain('just like your Old Amber')
@@ -263,12 +265,18 @@ test("the Report's panels are a riddle, plainer as you come closer, and awake on
     expect(panelWords(hooh, { seen: ['hooh'] })).toBe("🌈 Why, it's the rainbow bird in your Pokédex: Ho-Oh!")
     expect(loreOf('unown').says).toContain('Only A has shown itself so far. Four panels on the walls of the Ruins')
     expect(loreOf('unown').says).toContain('Maybe something of them is left in the rocks?')
+    expect(panelWords(omastar, { bag: { 'Helix Fossil': 1 } })).toBe('🌀 That spiral... just like your Helix Fossil! The Cinnabar Lab could bring it back to life, and in time it might grow into this one.')
     S.caughtKinds = ['omanyte']
-    expect(panelWords(omanyte)).toBe('✨ Omanyte panel awake: letters L to R')
+    // Omanyte caught, the spiral's panel still waits for it raised to Omastar
+    expect(panelWords(omastar)).toBe('🌀 Your Omanyte has that spiral shell, only smaller. Raised well, it might grow into the one carved here.')
     expect(panelWords(kabuto)).toBe('🪨 Another ancient Pokémon, like your Omanyte. Look for what is left of it.')
+    S.caughtKinds = ['omanyte', 'omastar']
+    expect(panelWords(omastar)).toBe('✨ Omastar panel awake: letters L to R')
     expect(loreOf('unown').says).not.toContain('Only A')
     expect(loreOf('unown').says).toContain('look just like the fossils from Mt. Moon')
     S.caughtKinds = ['omanyte', 'kabuto', 'aerodactyl']
+    expect(loreOf('unown').says).not.toContain('woken three panels already!')
+    S.caughtKinds = ['omanyte', 'omastar', 'kabuto', 'aerodactyl']
     expect(loreOf('unown').says).toContain('woken three panels already!')
   } finally {
     S.caughtKinds = kept

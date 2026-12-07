@@ -531,7 +531,8 @@ export function register(on) {
       // What the press changed, the tabs show once it's done, or once it went wrong; a click on
       // your trainer or your partner on the card only plays a gesture or a flourish, which draws
       // the Trainer Card alone, a pet on the Ranch or a look at its barn draws its meadow alone, and
-      // a press in your room, but a pet of your mon and what opens another tab, draws the room alone
+      // a press in your room, but a pet of your mon and what opens another tab, draws the room alone,
+      // as a door or the Unown Report's fold at the Ruins of Alph draws their tab
       S.pressesRunning += 1
       S.settingWrites += 1
       sawYou($)
@@ -539,7 +540,7 @@ export function register(on) {
         await pressButton($, e.data.press)
       } finally {
         S.pressesRunning -= 1
-        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo'].some((start) => e.data.press.startsWith(start))) panesChanged()
+        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo', 'ruins-door:', 'ruins-report-fold'].some((start) => e.data.press.startsWith(start))) panesChanged()
       }
     }
     // The pointer over the 🎧, for the pane to show its words

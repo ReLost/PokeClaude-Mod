@@ -569,6 +569,17 @@ export const S = {
   alphPuzzle: null,
   alphSignal: null,
   alphDebug: false,
+  // The Ruins of Alph atop Elm's tab, as play/ruinspane.js keeps it: the words read as last read,
+  // the chamber whose wall shows, the frames moved on, the layers last sent, when the tab was last
+  // drawn and its frame asked for, what it shows, held between frames, and its Unown Report unfolded
+  alphWords: null,
+  ruinsWall: null,
+  ruinsReportOpen: false,
+  ruinsFrames: 0,
+  ruinsSent: null,
+  ruinsDrawnAt: null,
+  ruinsAskedAt: null,
+  ruinsHeld: null,
   // The gold bar atop the pane calling you to Johto closed with its ✕, as play/johtobar.js keeps it
   johtoBarClosed: false,
   // The story's beats, your rival's starter set against yours, and the story as last read or

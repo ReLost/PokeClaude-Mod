@@ -253,11 +253,11 @@ function graveyardText(graveyard) {
 
 // The Unown Report's panels as the riddle they are, as /pokemon dex unown and the Pokédex tell
 // them: one whose mon is caught awake, named with its letters; before, a clue to the mon carved on
-// it, plainer as you come closer, its fossil in your Bag, another ancient mon caught, or Ho-Oh
-// seen in your Pokédex. The clues know your Bag and the kinds seen.
+// it, plainer as you come closer, its fossil in your Bag, the mon it grows from caught, another
+// ancient mon caught, or Ho-Oh seen in your Pokédex. The clues know your Bag and the kinds seen.
 const PANEL_CLUES = {
   kabuto: { icon: '🪨', clue: 'A small Pokémon under a dome-shaped shell, as if from ancient seas.', near: 'That dome... just like your Dome Fossil! The Cinnabar Lab could bring it back to life.' },
-  omanyte: { icon: '🌀', clue: 'A spiral shell with tentacles, from the floor of an ancient sea.', near: 'That spiral... just like your Helix Fossil! The Cinnabar Lab could bring it back to life.' },
+  omastar: { icon: '🌀', young: 'omanyte', clue: 'A great spiral shell with many tentacles, from the floor of an ancient sea.', near: 'That spiral... just like your Helix Fossil! The Cinnabar Lab could bring it back to life, and in time it might grow into this one.', grown: 'Your Omanyte has that spiral shell, only smaller. Raised well, it might grow into the one carved here.' },
   aerodactyl: { icon: '🦴', clue: 'A winged hunter with sharp fangs, from the days when reptiles ruled the sky.', near: 'That amber... just like your Old Amber! The Cinnabar Lab could bring back what is inside.' },
   hooh: { icon: '🌈', clue: 'A great bird in rainbow colors. Not Articuno, Zapdos, or Moltres... A legend of Johto, maybe?', seen: "Why, it's the rainbow bird in your Pokédex: Ho-Oh!" },
 }
@@ -265,10 +265,11 @@ export const ANCIENT = Object.values(FOSSILS)
 const fossilOf = (mon) => Object.keys(FOSSILS).find((fossil) => FOSSILS[fossil] === mon)
 export function panelWords(panel, { bag = {}, seen = [] } = {}) {
   if (panelOpen(panel)) return '✨ ' + t('{mon} panel awake: letters {from} to {to}', { mon: displayName(panel.mon), from: panel.from.toUpperCase(), to: panel.to.toUpperCase() })
-  const { icon, clue, near, seen: known } = PANEL_CLUES[panel.mon]
+  const { icon, clue, near, young, grown, seen: known } = PANEL_CLUES[panel.mon]
   if (S.cozy && panel.cozyByLetters) return icon + ' ' + t('In Cozy mode this panel wakes once every other letter is caught.')
-  const fossil = fossilOf(panel.mon)
-  const kin = ANCIENT.find((mon) => mon !== panel.mon && S.caughtKinds.includes(mon))
+  const fossil = fossilOf(young ?? panel.mon)
+  const kin = ANCIENT.find((mon) => mon !== panel.mon && mon !== young && S.caughtKinds.includes(mon))
+  if (young && S.caughtKinds.includes(young)) return icon + ' ' + t(grown)
   if (fossil && bag[fossil] > 0) return icon + ' ' + t(near)
   if (fossil && kin) return icon + ' ' + t('Another ancient Pokémon, like your {mon}. Look for what is left of it.', { mon: displayName(kin) })
   if (known && seen.includes(panel.mon)) return icon + ' ' + t(known)

@@ -214,7 +214,8 @@ const SHELF_AT = [72, 30]
 // League's cup on the shelf once you are Champion; the fossils caught on the wardrobe; a gem for
 // each legend caught on the window's sill; and once Celebi joined you, a photo in sepia at the
 // shelf's end, from the day in the past it took you back to; and the Unown Report, every letter
-// caught, in a gold frame on the wall under the shelf
+// caught, in a gold frame on the wall under the shelf, and beside it the carving of Ho-Oh from the
+// Ruins of Alph, a stone tablet
 const BADGE_CASE = ['B'.repeat(17), ...block(15, 7, 'b').map((row) => 'B' + row + 'B'), 'B'.repeat(17)]
 const FOSSILS = [
   { rows: ['hhh.', 'h.h.', 'hhhh'], colors: { h: 0xc8a060 } },
@@ -233,7 +234,22 @@ const PHOTO_AT = [123, SHELF_AT[1] - PHOTO.length]
 const REPORT = ['fffffffffff', 'fpkpkkpkkpf', 'fpppppppppf', 'fpkkpkpkpkf', 'fffffffffff']
 const REPORT_INKS = { f: 0xd8a838, p: 0xe8d4a8, k: 0x404858 }
 const REPORT_AT = [74, SHELF_AT[1] + 4]
-function trophyStamps({ badges, champion, fossils, legends, photo, report }) {
+const CARVING_INKS = { f: 0x8a7650, s: 0xc8b48a, k: 0x5a4a30 }
+const CARVING_AT = [86, SHELF_AT[1] + 2]
+const CARVING_MOST = 7
+const CARVING_EDGE = 1
+let carving = null
+// The tablet and Ho-Oh cut in it, made once
+function carvingOf() {
+  if (carving) return carving
+  const mon = shrunk('hooh', 'default', CARVING_MOST)
+  const [w, h] = [mon.rows[0].length + 2 * CARVING_EDGE, mon.rows.length + 2 * CARVING_EDGE]
+  const tablet = ['f'.repeat(w), ...block(w - 2, h - 2, 's').map((row) => 'f' + row + 'f'), 'f'.repeat(w)]
+  carving = { tablet, cut: mon.rows.map((row) => row.replace(/[^.]/g, 'k')) }
+  return carving
+}
+const carvingStamps = () => [stamp(CARVING_AT[0] + CARVING_EDGE, CARVING_AT[1] + CARVING_EDGE, carvingOf().cut, CARVING_INKS), stamp(...CARVING_AT, carvingOf().tablet, CARVING_INKS)]
+function trophyStamps({ badges, champion, fossils, legends, photo, report, carving }) {
   return [
     ...badges.flatMap((won, i) => (won ? [stamp(CASE_AT[0] + 1 + (i % 4) * 4, CASE_AT[1] + 1 + Math.floor(i / 4) * 4, BADGE, { x: BADGE_INKS[i] })] : [])),
     stamp(...CASE_AT, BADGE_CASE, INKS),
@@ -242,6 +258,7 @@ function trophyStamps({ badges, champion, fossils, legends, photo, report }) {
     ...legends.flatMap((caught, i) => (caught ? [stamp(WINDOW_AT[0] + 2 + i * 5, GEM_Y, GEM, { g: LEGEND_INKS[i] })] : [])),
     ...(photo ? [stamp(...PHOTO_AT, PHOTO, PHOTO_INKS)] : []),
     ...(report ? [stamp(...REPORT_AT, REPORT, REPORT_INKS)] : []),
+    ...(carving ? carvingStamps() : []),
   ]
 }
 
@@ -369,6 +386,7 @@ export function roomSpots(scene) {
     ...(decor.cup ? box('tower', [118, SHELF_AT[1] - CUP.length, CUP[0].length, CUP.length]) : []),
     ...(trophies.photo ? box('photo', [...PHOTO_AT, PHOTO[0].length, PHOTO.length]) : []),
     ...(trophies.report ? box('report', [...REPORT_AT, REPORT[0].length, REPORT.length]) : []),
+    ...(trophies.carving ? box('carving', [...CARVING_AT, carvingOf().tablet[0].length, carvingOf().tablet.length]) : []),
     ...(decor.plushes.length > 0 ? box('plushes', [PLUSH_AT[0], SHELF_AT[1] - 9, PLUSH_AT.at(-1) + 9 - PLUSH_AT[0], 9]) : []),
     // Drawn curtains cover the sill's gems, and their clicks go to the curtains
     ...(!scene.curtains && any(trophies.legends) ? box('legends', [WINDOW_AT[0] + 2, GEM_Y, 25, GEM.length]) : []),

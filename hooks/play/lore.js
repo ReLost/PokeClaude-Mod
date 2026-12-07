@@ -24,7 +24,7 @@ import { GATES } from '../gates.js'
 import { t } from '../i18n.js'
 import { FOSSILS } from '../errands.js'
 import { ANCIENT } from '../texts.js'
-import { openPanels } from '../unown.js'
+import { openPanels, panelOpen, PANELS } from '../unown.js'
 import { LORE_TOLD_KEY, WORN_FLED_KEY } from '../storekeys.js'
 
 // A wild mon's first hit, HP shown over the mon in battle, and in the Party tab once it opens
@@ -226,10 +226,11 @@ const SPECIAL = 'special:'
 // awake already
 function unownIntro(terminal) {
   const ancient = ANCIENT.filter((mon) => S.caughtKinds.includes(mon))
+  const woken = PANELS.filter((panel) => !panel.cozyByLetters && panelOpen(panel)).length
   const bag = S.bagRead?.bag ?? {}
   const fossil = Object.keys(FOSSILS).some((name) => bag[name] > 0)
   const nudge =
-    ancient.length === ANCIENT.length
+    woken === ANCIENT.length
       ? 'It seems your ancient Pokémon have woken three panels already!'
       : ancient.length > 0 || fossil
         ? 'You know what? Those carvings look just like the fossils from Mt. Moon and the amber from the museum! If the Cinnabar Lab brought them back to life...'

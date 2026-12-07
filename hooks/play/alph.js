@@ -2,7 +2,8 @@
 // riddle, asked by his call on the phone and read in his tab or with /pokemon unown read; the
 // strange radio signal, a quarter of an hour under the scene, tuned in with its button or
 // /pokemon radio; and from Thursday on the desktop a panel's puzzle, asked the same way. His tab,
-// the Ruins of Alph, opens as you agree to help and keeps his thanks till you close them. Each
+// the Ruins of Alph, opens as you agree to help and keeps his thanks till you close them, the
+// Ruins staying open in it from your first letter caught, in Cozy mode too. Each
 // brings a wild Unown of a letter still to catch. Cozy mode sets them aside. Saved under
 // alphRiddle { week, mon, letter, ask, taken, rang, told, tries, solved, closed }, alphPuzzle { week,
 // panel, ask, taken, rang, told, tiles, moves, solved, picked, closed }, alphSignal { at, on, missed }, and
@@ -14,6 +15,7 @@ import { encounterOf } from '../dex.js'
 import { focusOn } from '../focus.js'
 import { t, typeName } from '../i18n.js'
 import { departed } from '../johto.js'
+import { ruinsOpen } from '../ruins.js'
 import { displayName } from '../names.js'
 import { inPast } from '../past-art.js'
 import { S } from '../state.js'
@@ -73,8 +75,8 @@ const puzzleWaits = (puzzle = S.alphPuzzle) => puzzle?.week === weekNow() && puz
 // Taken on and done this week, read, tried out, or whole with its letter picked or none left to
 // pick, his thanks not yet closed
 const riddleDone = (riddle = S.alphRiddle) => riddle?.week === weekNow() && riddle.taken === true && (riddle.solved || riddle.tries >= RIDDLE_TRIES) && !riddle.closed
-// The Ruins' gate shut for the week, this week's riddle tried out unread
-const gateShut = (riddle = S.alphRiddle) => riddle?.week === weekNow() && !riddle.solved && riddle.tries >= RIDDLE_TRIES
+// The Ruins silent for the week, this week's riddle tried out unread
+const ruinsSilent = (riddle = S.alphRiddle) => riddle?.week === weekNow() && !riddle.solved && riddle.tries >= RIDDLE_TRIES
 const puzzleDone = (puzzle = S.alphPuzzle) => puzzle?.week === weekNow() && puzzle.taken === true && (Boolean(puzzle.picked) || puzzleWhole(puzzle)) && !puzzle.closed
 // Whole, with none of its panel's letters left to pick, as caught elsewhere meanwhile
 export const puzzleWhole = (puzzle) => puzzle.solved && panelWanted(puzzle).length === 0
@@ -95,8 +97,8 @@ const letRing = (record) => record?.week === weekNow() && record.taken === null 
 export function elmRingDue() {
   if (!alphOpen() || [S.alphRiddle, S.alphPuzzle].some(letRing)) return null
   if (riddleWaits() && unasked(S.alphRiddle)) return ELM_RING + 'riddle'
-  // Not with the puzzle while the gate he said shut for the week stays so
-  return S.desktopOn && !gateShut() && puzzleWaits() && unasked(S.alphPuzzle) ? ELM_RING + 'puzzle' : null
+  // Not with the puzzle while the Ruins he said silent for the week stay so
+  return S.desktopOn && !ruinsSilent() && puzzleWaits() && unasked(S.alphPuzzle) ? ELM_RING + 'puzzle' : null
 }
 const RECORDS = { riddle: 'alphRiddle', puzzle: 'alphPuzzle' }
 export async function elmRang($, kind, away) {
@@ -115,21 +117,22 @@ export const elmCallButtons = (kind) =>
 // His thanks in his tab, for the riddle read or tried out, and the panel whole with its letter
 export function elmRiddleThanks(riddle) {
   const name = spelled(riddle.mon)
-  if (!riddle.solved) return t("So it read {name}... {gate} I'll call you then!", { name, gate: gateWords() })
+  if (!riddle.solved) return t("So it read {name}... {gate} I'll call you then!", { name, gate: silentWords() })
   return t("{name}! That's it! The Unown here stirred as you read it, and a wild {unown} is on its way. Catch it in the scene. Thank you!", { name, unown: letterName(riddle.letter) })
 }
 export const elmPuzzleThanks = (puzzle) => !puzzle.picked ? t('The {panel} panel is whole again, thanks to you! Every letter it calls is in your Unown Report already.', { panel: displayName(puzzle.panel) }) : t('The {panel} panel is whole again, thanks to you! It called a wild {unown} out to you. Catch it in the scene!', { panel: displayName(puzzle.panel), unown: letterName(puzzle.picked) })
 
-// His word on a wrong reading, in his tab till the next, the gate's warning with one try left
+// His word on a wrong reading, in his tab till the next, warning with one try left that the Ruins
+// fall silent
 export function elmMissed(riddle) {
   if (!riddle.missed) return null
-  return t(RIDDLE_TRIES - riddle.tries === 1 ? 'Not {guess} either... Careful: one more wrong reading, and the stone gate shuts for the week!' : "{guess}? Hmm, that doesn't fit the letters on the wall. Look again at the ones you know!", { guess: riddle.missed })
+  return t(RIDDLE_TRIES - riddle.tries === 1 ? 'Not {guess} either... Careful: one more wrong reading, and the Ruins fall silent for the week!' : "{guess}? Hmm, that doesn't fit the letters on the wall. Look again at the ones you know!", { guess: riddle.missed })
 }
-// The riddle tried out: the Ruins' gate shut till next week's riddle, Monday's, as its hourglass tells
+// The riddle tried out: the Ruins silent till next week's riddle, Monday's
 const daysToNextWeek = () => 7 - ((new Date(S.nowMs).getDay() + 6) % 7)
-function gateWords() {
+function silentWords() {
   const n = daysToNextWeek()
-  return n === 1 ? t('The stone gate rumbled shut, but the Unown hourglass beside it has turned: by the sand left, it opens again tomorrow.') : t('The stone gate rumbled shut, but the Unown hourglass beside it has turned: by the sand left, it opens again in about {n} days.', { n })
+  return n === 1 ? t("The Unown on the walls went still: the Ruins stay silent till next week's riddle, tomorrow.") : t("The Unown on the walls went still: the Ruins stay silent till next week's riddle, in about {n} days.", { n })
 }
 // A wrong reading as he repeats it, as long as a name gets
 const MISSED_MAX = 12
@@ -224,7 +227,7 @@ export async function readRiddle($, typed) {
   const tries = riddle.tries + 1
   await saveAlph($, ALPH_RIDDLE_KEY, { ...riddle, tries, missed: typed.trim().toUpperCase().slice(0, MISSED_MAX) })
   if (tries < RIDDLE_TRIES) return { text: t('Not quite. Tries left this week: {n}.', { n: RIDDLE_TRIES - tries }) }
-  return { text: t('Not quite. It read {name}. {gate} Professor Elm will have another riddle then.', { name: spelled(riddle.mon), gate: gateWords() }) }
+  return { text: t('Not quite. It read {name}. {gate} Professor Elm will have another riddle then.', { name: spelled(riddle.mon), gate: silentWords() }) }
 }
 // The riddle's clue: its types, its region, and how long it is
 export const riddleClue = (riddle) => t('A Pokémon of {region}, of the type {types}, with {n} letters.', { region: riddleRegion(riddle.mon), types: (MON_TYPES[riddle.mon] ?? []).map((type) => typeName(type)).join('/'), n: spelled(riddle.mon).length })
@@ -235,7 +238,7 @@ function riddleText(riddle) {
 }
 
 // The riddle or the puzzle taken on, his tab opening on it, or let go; a tile slid, the letter
-// its panel calls picked, and his thanks closed, the tab with them once nothing else shows; one
+// its panel calls picked, and his thanks closed, the tab with them were the Ruins shut; one
 // press after another, so a double click slides one tile and earns one Unown
 let pressing = Promise.resolve()
 export function pressElm($, key) {
@@ -255,7 +258,7 @@ async function pressOnce($, key) {
   }
   if (act === 'close') {
     if (record) await saveAlph($, RECORDS[kind], { ...record, closed: true })
-    if (!elmShows()) await $.ui.close({ id: ELM_PANE_ID })
+    if (!ruinsOpen()) await $.ui.close({ id: ELM_PANE_ID })
     return
   }
   const puzzle = S.alphPuzzle
@@ -286,7 +289,7 @@ async function takeOn($, kind) {
   await saveAlph($, other, { ...record, taken: false, closed: true })
 }
 // The letters still to catch of the puzzle's panel
-export const panelWanted = (puzzle) => panelLetters(PANELS.find((panel) => panel.mon === puzzle.panel)).filter((letter) => !S.unown.caught[letter])
+export const panelWanted = (puzzle) => panelLetters(PANELS.find((panel) => panel.mon === puzzle.panel || panel.was === puzzle.panel)).filter((letter) => !S.unown.caught[letter])
 
 // /pokemon radio, or 📻 under the scene: the signal tuned in while it lasts
 const signalOn = (signal = S.alphSignal) => alphOpen() && Number.isFinite(signal?.on) && S.nowMs < signal.on + SIGNAL_MS
@@ -309,7 +312,7 @@ async function tuneOnce($) {
   return { text: '📻 ' + t('The signal clears into a strange call: a wild {unown} is on its way.', { unown: letterName(letter) }) }
 }
 
-// Once a minute: Elm's tab closed once nothing waits on it, an Unown earned brought, and the
+// Once a minute: Elm's tab closed were the Ruins shut, as a debug try ends, an Unown earned brought, and the
 // signal begun as it's due while you work, out of Focus mode and the past, or missed as its
 // quarter of an hour ends
 let shownSeen = null
@@ -321,7 +324,7 @@ export async function stepAlph($) {
   const shown = JSON.stringify([signalOn(), elmShows()])
   if (shownSeen !== null && shown !== shownSeen) S.tabsDirty.add('main')
   shownSeen = shown
-  if (S.openTabs.has(ELM_PANE_ID) && !elmShows()) await $.ui.close({ id: ELM_PANE_ID })
+  if (S.openTabs.has(ELM_PANE_ID) && !ruinsOpen()) await $.ui.close({ id: ELM_PANE_ID })
   if (!alphOpen() || S.alphDebug || lettersWanted(S.unown).length === 0) return
   const signal = S.alphSignal
   if (!Number.isFinite(signal?.at)) return saveAlph($, ALPH_SIGNAL_KEY, { at: nextSignal(S.nowMs, false, seed()), on: null })

@@ -674,10 +674,12 @@ export const PL_REPLIES = {
     'Mały Pokémon pod kopulastą skorupą, jakby z pradawnych mórz.',
   'That dome... just like your Dome Fossil! The Cinnabar Lab could bring it back to life.':
     'Ta kopuła... zupełnie jak Twoja Skamieniałość Dome! Cinnabar Lab mogłoby ją ożywić.',
-  'A spiral shell with tentacles, from the floor of an ancient sea.':
-    'Spiralna muszla z mackami, z dna pradawnego morza.',
-  'That spiral... just like your Helix Fossil! The Cinnabar Lab could bring it back to life.':
-    'Ta spirala... zupełnie jak Twoja Skamieniałość Helix! Cinnabar Lab mogłoby ją ożywić.',
+  'A great spiral shell with many tentacles, from the floor of an ancient sea.':
+    'Wielka spiralna muszla z mnóstwem macek, z dna pradawnego morza.',
+  'That spiral... just like your Helix Fossil! The Cinnabar Lab could bring it back to life, and in time it might grow into this one.':
+    'Ta spirala... zupełnie jak Twoja Skamieniałość Helix! Cinnabar Lab mogłoby ją ożywić, a z czasem mogłaby wyrosnąć na tego tutaj.',
+  'Your Omanyte has that spiral shell, only smaller. Raised well, it might grow into the one carved here.':
+    'Twój Omanyte ma taką spiralną muszlę, tylko mniejszą. Dobrze wychowany może wyrosnąć na tego wyrytego tutaj.',
   'A winged hunter with sharp fangs, from the days when reptiles ruled the sky.':
     'Skrzydlaty łowca o ostrych kłach, z czasów, gdy po niebie latały gady.',
   'That amber... just like your Old Amber! The Cinnabar Lab could bring back what is inside.':

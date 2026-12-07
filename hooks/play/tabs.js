@@ -38,8 +38,8 @@ import { isFull, LETTERS, letterName, lettersCaught, PANELS } from '../unown.js'
 import { panelCluesOf } from './unown.js'
 import { letterKey } from '../unown-art.js'
 import { PUZZLE_SIDE, RIDDLE_TRIES, spelled } from '../alph.js'
-import { BASE, baseSvg, CAPITAL, capitalSvg, GATE, gateSvg, panelSvg, STONE, STONE_DARK, STONE_LIGHT, STONE_SHADE, tileSize, tileSvg } from '../alph-art.js'
-import { elmMissed, elmPuzzleThanks, elmRiddleThanks, elmShows, panelWanted, puzzleShown, puzzleWhole, readAlph, riddleClue, riddleShown } from './alph.js'
+import { BASE, baseSvg, CAPITAL, capitalSvg, panelSvg, STONE, STONE_DARK, STONE_LIGHT, STONE_SHADE, tileSize, tileSvg } from '../alph-art.js'
+import { elmMissed, elmPuzzleThanks, elmRiddleThanks, elmShows, panelWanted, puzzleShown, puzzleWhole, riddleClue, riddleShown } from './alph.js'
 import { challengeView } from './challenges.js'
 import { favoriteOf, newSpecies, yearPairs, yearText, yearTitle, yearView } from '../yearly.js'
 import { labelRows } from './labelrows.js'
@@ -47,7 +47,9 @@ import { bagScreen } from './bagpane.js'
 import { tradesSent } from './trading.js'
 import { binTakes, daysLeft, releasedLevel, releasedOf } from './releasing.js'
 import { NICKNAME_MAX } from '../commands.js'
-import { labIsNew, LAB_OPTION, rowLines } from './buttons.js'
+import { labIsNew, LAB_OPTION, rowLines, RUINS_OPTION, ruinsIsNew } from './buttons.js'
+import { ruinsData, ruinsDataHeld, ruinsPicture, ruinsSection, ruinsText } from './ruinspane.js'
+import { ruinsOpen } from '../ruins.js'
 import { seeOptions } from './newoptions.js'
 import { friendsScreen } from './friendspane.js'
 import { boxesKept } from './gifting.js'
@@ -248,8 +250,9 @@ function legendSection(elements, rows, dex) {
   return [framed(elements, [fold, Box({ flexDirection: 'column', paddingLeft: 2, children: rows.map((line) => Text({ children: [line] })) })])]
 }
 
-// The Unown Report under Unown's entry: every letter, those caught in their colors, a click on one
-// showing it on your Unown, framed in gold, those still to catch in shadow, and the panels' clues
+// The Unown Report under Unown's entry, and in the Ruins' tab: every letter, those caught in their
+// colors, a click on one showing it on your Unown, framed in gold, those still to catch in shadow,
+// and the panels' clues
 const REPORT_ACROSS = 9
 const REPORT_PX = 3
 const REPORT_SHADE = 0x4a4a5c
@@ -258,19 +261,29 @@ function letterPicture(letter, lit) {
   const key = letterKey(letter)
   return { svg: stillSvg(key, 'default', lit ? null : REPORT_SHADE), size: [SPRITES[key].width * REPORT_PX, SPRITES[key].height * REPORT_PX] }
 }
-function unownReport(elements, report, preview, clues) {
+// Its head: the letters caught of all, ✓ once whole
+const reportHead = (report) => '🗿 ' + t('Unown Report: {n} of {total} letters', { n: lettersCaught(report), total: LETTERS.length }) + (isFull(report) ? ' ✓' : '')
+// Its clicks posted under prefix, and head, given, in place of the bold one
+function unownReport(elements, clues, prefix, head) {
   const { Text } = elements
+  const report = S.unownPreview ?? S.unown
+  const preview = S.unownPreview !== null
   const cell = (letter) => {
     const caught = Boolean(report.caught[letter])
     return { key: letter, ...letterPicture(letter, caught), alt: letterName(letter), lines: [letter.toUpperCase()], off: preview || !caught, ...(letter === report.shown ? { frame: FRAME_GOLD } : {}) }
   }
-  const head = '🗿 ' + t('Unown Report: {n} of {total} letters', { n: lettersCaught(report), total: LETTERS.length }) + (isFull(report) ? ' ✓' : '')
   return [framed(elements, [
-    Text({ bold: true, children: [head] }),
-    pictureGrid(elements, LETTERS.map(cell), REPORT_ACROSS, 'dex-unown'),
+    head ?? Text({ bold: true, children: [reportHead(report)] }),
+    pictureGrid(elements, LETTERS.map(cell), REPORT_ACROSS, prefix),
     ...PANELS.map((panel) => Text({ dimColor: true, children: [panelWords(panel, clues)] })),
     Text({ dimColor: true, children: [preview ? 'A preview, nothing saved: /pokemon unown preview off ends it.' : t('Click a letter you caught, and your Unown shows it.')] }),
   ], isFull(report) ? FRAME_GOLD : 'inactive')]
+}
+// In the Ruins' tab, folded under its head until clicked open
+function ruinsReport(elements, clues) {
+  const label = (S.ruinsReportOpen ? '▾ ' : '▸ ') + reportHead(S.unownPreview ?? S.unown)
+  const fold = buttonsClient(elements, 'ruins-report-fold', [{ key: 'ruins-report-fold', label, plain: true, bold: true }])
+  return S.ruinsReportOpen ? unownReport(elements, clues, 'ruins-unown', fold) : [framed(elements, [fold])]
 }
 
 // Professor Elm's riddle in his tab once taken on: the name in Unown, the letters caught in their
@@ -347,10 +360,9 @@ function puzzleSection(elements, puzzle, columns) {
   ], FRAME_GOLD)]
 }
 
-// The Ruins of Alph about his tab: the gate with Elm in its doorway over it all, and a low column
-// either side of the sections, its shaft fluted and as tall as they are, while the pane is wide
-// enough to spare them beside the widest puzzle
-const GATE_PX = 3
+// The Ruins of Alph about his tab: their scene over it all, and a low column either side of the
+// sections, its shaft fluted and as tall as they are, while the pane is wide enough to spare them
+// beside the widest puzzle
 const COLUMN_PX = 2
 const COLUMNS_FROM = 60
 // A low column's width, in the pane's columns
@@ -360,12 +372,10 @@ const RUIN_COLUMNS = (CAPITAL[0] * COLUMN_PX) / DESKTOP_CELL_PX
 const FRAME_EDGES = 4
 const sectionColumns = (bodyColumns) => (bodyColumns < COLUMNS_FROM ? bodyColumns - 2 : bodyColumns - 2 * RUIN_COLUMNS - 2) - FRAME_EDGES
 const FLUTES = [STONE_LIGHT, STONE, STONE_SHADE, STONE_DARK].map(hex)
-function ruins(elements, sections, bodyColumns) {
+function ruins(elements, scene, sections, bodyColumns) {
   const { Box, Svg } = elements
-  const gateWidth = Math.min(GATE[0] * GATE_PX, Math.max(1, bodyColumns - 2) * DESKTOP_CELL_PX)
-  const gate = Box({ alignSelf: 'center', children: [Svg({ source: gateSvg(), alt: t('The Ruins of Alph'), width: gateWidth, height: Math.round((gateWidth * GATE[1]) / GATE[0]) })] })
   const body = Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, gap: 1, children: sections })
-  if (bodyColumns < COLUMNS_FROM) return Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [gate, body] })
+  if (bodyColumns < COLUMNS_FROM) return Box({ flexDirection: 'column', gap: 1, paddingX: 1, children: [scene, body] })
   const piece = (source, [width, height]) => Svg({ source, alt: '', width: width * COLUMN_PX, height: height * COLUMN_PX })
   const column = (key) => Box({
     key,
@@ -374,7 +384,7 @@ function ruins(elements, sections, bodyColumns) {
     width: RUIN_COLUMNS,
     children: [piece(capitalSvg(), CAPITAL), Box({ flexGrow: 1, flexDirection: 'row', paddingX: 1, children: FLUTES.map((color, i) => Box({ key: String(i), flexGrow: 1, backgroundColor: color })) }), piece(baseSvg(), BASE)],
   })
-  return Box({ flexDirection: 'column', gap: 1, children: [gate, Box({ flexDirection: 'row', gap: 1, children: [column('left'), body, column('right')] })] })
+  return Box({ flexDirection: 'column', gap: 1, children: [scene, Box({ flexDirection: 'row', gap: 1, children: [column('left'), body, column('right')] })] })
 }
 
 // The Pokédex's species caught of each type, as a bar and a count beside its Type Medal, under
@@ -741,19 +751,30 @@ export function registerTabs(on) {
     }))
   })
 
-  // Professor Elm's line, while his riddle or a panel's puzzle waits on it; Cozy mode sets it aside
+  // The Ruins of Alph, Professor Elm's tab, from your first Unown letter caught: their scene, the
+  // chambers' walls, his riddle or a panel's puzzle while one waits on him, which Cozy mode sets
+  // aside, the Ruins staying, and the Unown Report folded
   on('ui.render', { component: 'Pane', requestId: ELM_PANE_ID }, async ($, e, next) => {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     const { Text } = elements
-    if (S.cozy) return Text({ children: [cozyAside("Professor Elm's line", 'is').text] })
-    if (e.surface !== 'desktop') return Text({ children: [t("Professor Elm's line shows on the desktop; /pokemon unown read shows his riddle.")] })
+    if (!ruinsOpen()) return Text({ dimColor: true, children: [t('The Ruins of Alph open with your first Unown letter caught.')] })
+    if (e.surface !== 'desktop') return Text({ children: [ruinsText(await ruinsData($))] })
+    // Drawn on the desktop, the 🗿's gold frame goes
+    if (ruinsIsNew()) await seeOptions($, [RUINS_OPTION])
+    S.ruinsDrawnAt = S.tick
     const held = heldPane(e)
     if (held) return held
-    await readAlph($)
-    if (!elmShows()) return Text({ dimColor: true, children: [t("Nothing waits on Professor Elm's line now. He calls when something does.")] })
-    const sections = [...(riddleShown() ? riddleSection(elements, S.alphRiddle) : []), ...(puzzleShown() ? puzzleSection(elements, S.alphPuzzle, sectionColumns(e.props.bodyColumns)) : [])]
-    return holdTab(elements, e, ruins(elements, sections, e.props.bodyColumns))
+    const data = await ruinsDataHeld($)
+    const columns = sectionColumns(e.props.bodyColumns)
+    const waits = elmShows()
+    const sections = [
+      ruinsSection(elements, data, columns),
+      ...(waits && riddleShown() ? riddleSection(elements, S.alphRiddle) : []),
+      ...(waits && puzzleShown() ? puzzleSection(elements, S.alphPuzzle, columns) : []),
+      ...ruinsReport(elements, data.clues),
+    ]
+    return holdTab(elements, e, ruins(elements, ruinsPicture(elements, data, e.props.bodyColumns - 2), sections, e.props.bodyColumns))
   })
 
   // What Johto brings, in small frames, and while it waits setting off for it
@@ -885,7 +906,7 @@ export function registerTabs(on) {
         picked ? framed(elements, entry.map((line) => Text({ children: [line] })), page.gold.includes(picked.key) ? FRAME_GOLD : 'inactive') : Text({ dimColor: true, children: [entry[0]] }),
         ...show,
         ...(picked && page.studied ? [researchSection(elements, page.studied)] : []),
-        ...(picked?.key === 'unown' && lettersCaught(S.unownPreview ?? S.unown) > 0 ? unownReport(elements, S.unownPreview ?? S.unown, S.unownPreview !== null, await panelCluesOf($)) : []),
+        ...(picked?.key === 'unown' && lettersCaught(S.unownPreview ?? S.unown) > 0 ? unownReport(elements, await panelCluesOf($), 'dex-unown') : []),
         ...(page.types ? typeProgress(elements, page.types) : []),
         ...(page.legends ? legendSection(elements, page.legends, page.dex) : []),
         ...(page.place ? [sectionBreak(elements, '🗺 ' + REGIONS[journeyRegion()].name.toUpperCase(), e.props.bodyColumns), Text({ children: [page.place] })] : []),

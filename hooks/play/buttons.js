@@ -43,6 +43,7 @@ import {
   paneCommand,
   panesChanged,
   readFlavor,
+  tabChangedAlone,
   tabsChanged,
 } from './panes.js'
 import { debugTap, nicknameMon, pokemonCommand } from './pokemon.js'
@@ -97,6 +98,7 @@ import { playDexMove } from './dexmove.js'
 import { closeJohtoBar } from './johtobar.js'
 import { pickLetter } from './unown.js'
 import { elmShows, pressElm, tuneIn } from './alph.js'
+import { ruinsOpen, wordOf } from '../ruins.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, PANE_ID, PARTY_PANE_ID, ROOM_PANE_ID, SETTINGS_PANE_ID } from './paneids.js'
 import { BAG_KEY, CARD_OPEN_KEY, DEBUG_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, FRIENDS_KEY, MAP_LEGEND_OPEN_KEY, PANE_BUTTONS_KEY, SETTINGS_FOLDED_KEY, TABS_OPEN_KEY, TODAY_OPEN_KEY } from '../storekeys.js'
 
@@ -107,6 +109,9 @@ import { BAG_KEY, CARD_OPEN_KEY, DEBUG_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY,
 export const LAB_OPTION = tabOption(LAB_PANE_ID)
 export const labOpen = () => isOpen('lab') && !S.cozy
 export const labIsNew = () => labOpen() && isNewOption(LAB_OPTION)
+// The Ruins of Alph, framed in gold till first drawn on the desktop, as Elm's tab grew into them
+export const RUINS_OPTION = 'tab:ruins'
+export const ruinsIsNew = () => ruinsOpen() && isNewOption(RUINS_OPTION)
 
 // The mark of the sessions open, 🔗 and how many, dim, their projects named after it under the
 // pointer, the bottom left corner leaving room for them to the right
@@ -232,7 +237,7 @@ const gymsMarked = () => challengeReady(challengeRegion()) || challengeWaits()
 // Each of the pane's buttons by its key in buttonplaces.js: whether it shows now, the key its press
 // posts, its icon, its name, and the marks after its name on the top row and short beside its icon
 // in the corner. Cozy mode sets aside the Party, the Bag, the Gyms, the Journal, Friends, the Card,
-// the Lab, and Professor Elm's 🗿, as it does what they open.
+// and the Lab, as it does what they open.
 const PANE_BUTTONS = {
   dex: { shown: () => isOpen('collection'), press: 'open-dex', icon: '📕', label: 'Pokédex' },
   box: { shown: () => isOpen('collection'), press: 'open-box', icon: '📦', label: 'Box', mark: () => (boxReady() ? ' (' + boxReady() + ')' : ''), short: () => boxReady() },
@@ -248,8 +253,9 @@ const PANE_BUTTONS = {
   ranch: { shown: () => ranchOpen(), press: 'open-ranch', icon: '🏡', label: 'Ranch' },
   // Marked while Professor Oak asks for a mon to study
   lab: { shown: () => labOpen(), press: 'open-lab', icon: '🧪', label: 'Lab', mark: () => (S.labAsking ? ' (!)' : ''), short: () => (S.labAsking ? '!' : '') },
-  // Professor Elm's tab brought back while something waits in it, closed
-  elm: { shown: () => elmShows() && !S.openTabs.has(ELM_PANE_ID), press: 'open-elm', icon: '🗿', label: 'Elm' },
+  // The Ruins of Alph, Professor Elm's tab, from your first Unown letter caught, closed; marked
+  // while his riddle or a panel's puzzle waits in it
+  elm: { shown: () => ruinsOpen() && !S.openTabs.has(ELM_PANE_ID), press: 'open-elm', icon: '🗿', label: 'Ruins', mark: () => (elmShows() ? ' (!)' : ''), short: () => (elmShows() ? '!' : '') },
   // 📳 while a call comes in
   phone: { shown: () => phoneOpen(), press: 'phone', icon: () => (S.call?.ring ? '📳' : '📞'), label: 'Phone' },
   photo: { shown: () => true, press: 'photo', icon: '📷', label: 'Photo' },
@@ -275,8 +281,8 @@ export const buttonName = (key) => buttonLabel(key) + valueOf(PANE_BUTTONS[key].
 export const buttonIcon = (key) => valueOf(PANE_BUTTONS[key].icon)
 const pressOf = (key) => valueOf(PANE_BUTTONS[key].press)
 // The option a button is, framing it in gold while new: a tab's that a Trainer level opens, the
-// Lab's, and the phone's; none for Settings, always there, nor the rest
-const optionOfKey = (key) => (key === 'phone' ? PHONE_OPTION : key === 'lab' ? LAB_OPTION : key !== 'settings' && TAB_OF[pressOf(key)] ? tabOption(TAB_OF[pressOf(key)]) : null)
+// Lab's, the Ruins', and the phone's; none for Settings, always there, nor the rest
+const optionOfKey = (key) => (key === 'phone' ? PHONE_OPTION : key === 'lab' ? LAB_OPTION : key === 'elm' ? RUINS_OPTION : key !== 'settings' && TAB_OF[pressOf(key)] ? tabOption(TAB_OF[pressOf(key)]) : null)
 export const buttonIsNew = (key) => optionOfKey(key) !== null && buttonShown(key) && isNewOption(optionOfKey(key))
 // The buttons shown now as placed, in their order: TOP_MOST of those on the top row, Settings, the
 // way in to this, never among those cut, and the corner's, those placed there and any the top row
@@ -622,6 +628,20 @@ export async function pressButton($, key) {
     replyToast($, (await tuneIn($)).text)
     return
   }
+  // A chamber's door at the Ruins of Alph clicked, or its button: its wall shown under the scene,
+  // or hidden again
+  if (key.startsWith('ruins-door:')) {
+    const mon = key.slice('ruins-door:'.length)
+    if (!wordOf(mon)) return
+    S.ruinsWall = S.ruinsWall === mon ? null : mon
+    return tabChangedAlone(ELM_PANE_ID)
+  }
+  // The Unown Report under the Ruins folded open or shut, and a letter clicked in it
+  if (key === 'ruins-report-fold') {
+    S.ruinsReportOpen = !S.ruinsReportOpen
+    return tabChangedAlone(ELM_PANE_ID)
+  }
+  if (key.startsWith('ruins-unown-pick-')) return replyToast($, (await pickLetter($, key.slice('ruins-unown-pick-'.length))).text)
   if (key.startsWith('elm-')) {
     // Answered on his call, which then ends; his tab's own buttons leave a call ringing be
     if (S.call?.who === 'elm' && (key.endsWith('-take') || key.endsWith('-pass'))) await pressPhone($, 'call-hangup')

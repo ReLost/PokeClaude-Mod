@@ -8,6 +8,19 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.98.0',
+    icon: '🗿',
+    title: 'The Ruins of Alph',
+    rank: 2,
+    items: [
+      "Professor Elm's tab is now the Ruins of Alph, open for good from your first Unown letter caught, in Cozy mode too: a scene with its hour and weather, the Research Center, the dig site, and the letters you caught floating over the grass.",
+      "Four chambers carved with Kabuto, Omastar, Aerodactyl and Ho-Oh stay dark till their panel wakes. Click a door, or its button, to see the chamber's wall with its word in Unown, the letters you caught lit. Under them lies your Unown Report, folded, and a click opens it as in the Pokédex.",
+      "A wall reads itself once its chamber is awake and every letter of its word is caught, and a niche opens behind it: ESCAPE holds an Old Amber, WATER a Water Stone, LIGHT a Sun Stone, and HO-OH three Rare Candy and a carving of Ho-Oh for your room.",
+      "The spiral panel, L to R, now wakes with Omastar, one step further: raise an Omanyte for it.",
+      "The 🗿 Ruins button shows (!) while Elm's riddle or a panel's puzzle waits. It all adds to the hunt: wild Unown, Elm and the radio still bring every letter.",
+    ],
+  },
+  {
     version: '0.97.5',
     icon: '🔄',
     title: 'Sturdier updates',

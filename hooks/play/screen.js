@@ -68,7 +68,7 @@ function cornerBox(elements, lines, words) {
 }
 // What a corner button's words say over the corner under the pointer: the Lab, the Ranch, and the
 // photo in full, the rest by their names
-const CORNER_WORDS = { lab: "Professor Oak's Lab", elm: "Professor Elm's line", ranch: 'The Ranch', photo: 'Photo of the scene' }
+const CORNER_WORDS = { lab: "Professor Oak's Lab", elm: 'The Ruins of Alph', ranch: 'The Ranch', photo: 'Photo of the scene' }
 // A mon's pane narrower than this draws compact
 const NARROW_COLUMNS = 48
 // A gym's leader while the battle lasts, and a moment after, as the pane and the band draw

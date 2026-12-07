@@ -982,7 +982,7 @@ test('a nickname for a mon another session released meanwhile brings no record o
   expect(S.stats.pidgeotto).toBeUndefined()
 })
 
-test("Professor Elm doesn't call with the puzzle while the gate he said shut for the week stays shut", () => {
+test("Professor Elm doesn't call with the puzzle while the Ruins he said silent for the week stay so", () => {
   const week = weekOf(dayKey(NOON))
   const puzzle = { week, panel: 'kabuto', taken: null, solved: false }
   Object.assign(S, { nowMs: NOON, cozy: false, alphDebug: true, desktopOn: true, unown: {}, alphPuzzle: puzzle })

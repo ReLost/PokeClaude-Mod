@@ -35,6 +35,7 @@ import { oakTells } from './guide.js'
 import { boxesKept, keptWords } from './gifting.js'
 import { ROUTES } from '../routes.js'
 import { roomPicture, roomSpots } from '../room-art.js'
+import { wordsOf } from '../ruins.js'
 import { asleepAt, ROOM_SIZE, SLEEP_HOURS } from '../rooms.js'
 import { SPRITES } from '../frames.js'
 import { S } from '../state.js'
@@ -51,7 +52,7 @@ import { replyToast } from './toasts.js'
 import { itemName, t } from '../i18n.js'
 import { dayKey, fullDate } from '../dates.js'
 import { ROOM_PANE_ID } from './paneids.js'
-import { DAY_KEY, DEX_KEY, FAVORITE_KEY, GARDEN_KEY, JOHTO_LEAGUE_KEY, LEAGUE_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
+import { ALPH_WORDS_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, GARDEN_KEY, JOHTO_LEAGUE_KEY, LEAGUE_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
 
 // The room moves on a frame every ROOM_FRAME_TICKS while its tab is open on the desktop
 export const ROOM_FRAME_TICKS = 2000 / TICK_MS
@@ -152,6 +153,7 @@ const THINGS = {
   legends: { title: '💎 Legends' },
   photo: { title: '🖼️ A photo from a day in the past' },
   report: { title: '🗿 The Unown Report' },
+  carving: { title: '🗿 A carving of Ho-Oh' },
   plushes: { title: '🧸 Plushes' },
   posters: { title: '🖼️ Posters' },
   rug: { title: '🟠 Rug' },
@@ -272,7 +274,7 @@ export async function roomData($) {
     quiet: (await $.store.get(ROOM_QUIET_KEY)) === true,
     tapped: (await $.store.get(ROOM_TAPPED_KEY)) === true,
     shows: roomShows(decor, { favorite, setup }),
-    trophies: { ...labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }), report: (S.unownPreview ?? S.unown).fullAt !== null },
+    trophies: { ...labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }), report: (S.unownPreview ?? S.unown).fullAt !== null, carving: wordsOf(await $.store.get(ALPH_WORDS_KEY))['ho-oh'] ?? null },
     work: workLines(workWeeks(days, day), runOn(S.streak, day)),
     tv: showNow(day)[0],
     dex,
@@ -460,6 +462,7 @@ export function detailLines(data, thing) {
   if (thing === 'fossils') return FOSSIL_KINDS.map((key) => (isCaught(data.dex[key]) ? '✓ ' + displayName(key) : '· ???'))
   if (thing === 'legends') return legendLines(data.dex).map((line) => line.words)
   if (thing === 'photo') return [t('Your first week, {date}, as Celebi took you back to it.', { date: fullDate(new Date(S.journeyStart)) }), t('Days gone back to with Celebi: {n}', { n: S.celebi.visits.length })]
+  if (thing === 'carving') return [t('From the wall of the Ho-Oh chamber at the Ruins of Alph, read on {date}.', { date: fullDate(new Date(data.trophies.carving)) })]
   if (thing === 'report') return [t('Every one of the 26 Unown letters, caught at the Ruins of Alph.'), t('Full since {date}', { date: fullDate(new Date((S.unownPreview ?? S.unown).fullAt)) })]
   if (thing === 'rug') return [...decorLines(data, 'rug'), t('Days of work in a row: {run} now, {best} at best', { run: S.streak?.run ?? 0, best: S.streak?.best ?? 0 })]
   if (thing === 'console') return [...decorLines(data, 'console'), t('Your Trainer level: {n}', { n: S.trainerLevel ?? 1 })]

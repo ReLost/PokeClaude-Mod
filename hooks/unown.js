@@ -5,11 +5,12 @@ import { rnd } from './effects/draw.js'
 import { S } from './state.js'
 
 export const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('')
-// The Ruins' four panels, each opened by catching its mon, as in Gold and Silver; in Cozy mode,
-// where Ho-Oh never comes, its panel opens once every other letter is in the Report
+// The Ruins' four panels, each opened by catching its mon, as in Gold and Silver, the spiral's by
+// Omastar, so an Omanyte raised to it, Omanyte's before (was, as a puzzle saved then names it); in
+// Cozy mode, where Ho-Oh never comes, its panel opens once every other letter is in the Report
 export const PANELS = [
   { mon: 'kabuto', from: 'a', to: 'k' },
-  { mon: 'omanyte', from: 'l', to: 'r' },
+  { mon: 'omastar', was: 'omanyte', from: 'l', to: 'r' },
   { mon: 'aerodactyl', from: 's', to: 'w' },
   { mon: 'hooh', from: 'x', to: 'z', cozyByLetters: true },
 ]

@@ -3,6 +3,8 @@ import { ANSWERED, clickSpot, nodesOf, propsOf, quickTools, run, startedWith as 
 import { mount, startedWith, textOf } from '../tests/desktop.ts'
 import { isSolved, lettersWanted, nextSignal, puzzlePanel, readsRiddle, riddleFor, shuffled, SIGNAL_MS, slid, spelled } from './alph.js'
 import { DEX, JOHTO_DEX } from './dex.js'
+import { panelWanted } from './play/alph.js'
+import { S } from './state.js'
 import { LETTERS } from './unown.js'
 import { weekOf } from './weekly.js'
 import { dayKey } from './dates.js'
@@ -21,7 +23,7 @@ test('Unown spell a name of A to Z alone', () => {
 })
 
 test("Elm's riddle is a name seen holding a letter still to catch, longer as the Report grows", () => {
-  const caught = ['kabuto', 'omanyte']
+  const caught = ['kabuto', 'omastar']
   for (const [letters, shortest, longest] of [['a', 3, 5], ['abcdefghij', 5, 7], ['abcdefghijklmnopq', 5, 7]] as const) {
     const report = reportOf(letters)
     for (let seed = 1; seed < 40; seed++) {
@@ -58,7 +60,7 @@ test("a panel's puzzle comes shuffled but solvable, a tile sliding only into the
   const nearly = [1, 2, 3, 4, 5, 6, 7, 0, 8]
   expect(slid(nearly, 0)).toBe(nearly)
   expect(isSolved(slid(nearly, 8))).toBe(true)
-  expect(puzzlePanel(1, reportOf('abcdefghijk'), ['kabuto', 'omanyte'])).toMatchObject({ mon: 'omanyte' })
+  expect(puzzlePanel(1, reportOf('abcdefghijk'), ['kabuto', 'omastar'])).toMatchObject({ mon: 'omastar' })
   expect(puzzlePanel(1, reportOf(LETTERS.join('')), ['kabuto'])).toBeNull()
   expect(puzzlePanel(1, reportOf(''), [])).toBeNull()
 })
@@ -99,7 +101,7 @@ test("Elm rings on the main screen as the week's first turn ends, and I'll help 
   expect(saved.alphRiddle.taken).toBe(true)
   expect(opened).toContain('elm')
   expect(JSON.stringify(await band.drawn())).not.toContain('elm-riddle-take')
-  const view = await mount($, 'elm', 'Professor Elm', 80)
+  const view = await mount($, 'elm', 'Ruins of Alph', 80)
   const drawn = JSON.stringify(await view.drawn())
   expect(drawn).toContain('The Ruins of Alph')
   expect(drawn).toContain('"backgroundColor"')
@@ -113,7 +115,7 @@ test('a name read right brings his thanks in his tab and a wild Unown of its let
   const { saved, band, clock } = await weekBegun($, on)
   await answered(band, 'elm-riddle-take')
   await clock.advance(100)
-  const view = await mount($, 'elm', 'Professor Elm')
+  const view = await mount($, 'elm', 'Ruins of Alph')
   expect(await run($, 'unown read')).toContain("🗿 Professor Elm's riddle: · · · ·")
   expect(await run($, 'unown read onyx')).toBe('Not quite. Tries left this week: 2.')
   expect(await run($, 'unown read Onix')).toBe('Right, ONIX! An Unown heard you read it: a wild Unown I is on its way.')
@@ -127,7 +129,10 @@ test('a name read right brings his thanks in his tab and a wild Unown of its let
   expect(thanks).not.toContain('Tries left')
   await view.press({ key: 'elm-riddle-close', in: 'elm-riddle-close' })
   expect(saved.alphRiddle.closed).toBe(true)
-  expect(textOf(await view.drawn())).toContain("Nothing waits on Professor Elm's line now.")
+  // The Ruins stay in his tab, his thanks gone
+  const after = textOf(await view.drawn())
+  expect(after).not.toContain("ONIX! That's it!")
+  expect(after).toContain('Words read 0/4')
 })
 
 test('an Unown earned while the scene is busy is saved till it has room, and a letter caught since Monday gives way to one still to catch', { timeoutMs: 60000 }, async ($, on) => {
@@ -239,23 +244,23 @@ test("Elm's riddle waits no more once every letter of the panels awake is caught
   expect(await run($, 'unown read onix')).toBe("No riddle waits on Professor Elm's line now. He has a new one each week.")
 })
 
-test("three wrong readings end the week's riddle with its answer, Elm saying each in his tab, and the gate's hourglass tells when it opens", { timeoutMs: 60000 }, async ($, on) => {
+test("three wrong readings end the week's riddle with its answer, Elm saying each in his tab, and the Ruins fall silent till next week's", { timeoutMs: 60000 }, async ($, on) => {
   const { saved, band, clock } = await weekBegun($, on)
   await answered(band, 'elm-riddle-take')
   await clock.advance(100)
-  const view = await mount($, 'elm', 'Professor Elm')
+  const view = await mount($, 'elm', 'Ruins of Alph')
   await run($, 'unown read abra')
   await clock.advance(100)
   expect(textOf(await view.drawn())).toContain("ABRA? Hmm, that doesn't fit the letters on the wall.")
   await run($, 'unown read zubat')
   await clock.advance(100)
-  expect(textOf(await view.drawn())).toContain('Not ZUBAT either... Careful: one more wrong reading, and the stone gate shuts for the week!')
+  expect(textOf(await view.drawn())).toContain('Not ZUBAT either... Careful: one more wrong reading, and the Ruins fall silent for the week!')
   // A Thursday, Monday's riddle four days off
-  expect(await run($, 'unown read eevee')).toBe('Not quite. It read ONIX. The stone gate rumbled shut, but the Unown hourglass beside it has turned: by the sand left, it opens again in about 4 days. Professor Elm will have another riddle then.')
+  expect(await run($, 'unown read eevee')).toBe("Not quite. It read ONIX. The Unown on the walls went still: the Ruins stay silent till next week's riddle, in about 4 days. Professor Elm will have another riddle then.")
   expect(saved.alphRiddle.tries).toBe(3)
   await clock.advance(100)
-  expect(textOf(await view.drawn())).toContain('So it read ONIX... The stone gate rumbled shut')
-  expect(textOf(await view.drawn())).toContain("it opens again in about 4 days. I'll call you then!")
+  expect(textOf(await view.drawn())).toContain('So it read ONIX... The Unown on the walls went still')
+  expect(textOf(await view.drawn())).toContain("till next week's riddle, in about 4 days. I'll call you then!")
 })
 
 test("taking on Elm's riddle lets go of a panel's puzzle taken on before, one at a time", { timeoutMs: 60000 }, async ($, on) => {
@@ -265,7 +270,7 @@ test("taking on Elm's riddle lets go of a panel's puzzle taken on before, one at
   await clock.advance(100)
   expect(saved.alphRiddle.taken).toBe(true)
   expect(saved.alphPuzzle).toMatchObject({ taken: false, closed: true })
-  const view = await mount($, 'elm', 'Professor Elm')
+  const view = await mount($, 'elm', 'Ruins of Alph')
   expect(textOf(await view.drawn())).not.toContain('The Kabuto panel')
 })
 
@@ -309,7 +314,7 @@ test('a button in his tab leaves a call of his ringing be', { timeoutMs: 60000 }
   const solved = { week: weekOf(dayKey(NOON)), mon: 'onix', letter: 'i', ask: 0, taken: true, rang: null, tries: 0, solved: true, closed: false }
   const { band, saved } = await weekBegun($, on, { alphRiddle: solved })
   expect(textOf(await band.drawn())).toContain('Ring ring!')
-  const view = await mount($, 'elm', 'Professor Elm')
+  const view = await mount($, 'elm', 'Ruins of Alph')
   await view.press({ key: 'elm-riddle-close', in: 'elm-riddle-close' })
   expect(saved.alphRiddle.closed).toBe(true)
   expect(textOf(await band.drawn())).toContain('Ring ring!')
@@ -359,10 +364,10 @@ test("a panel's puzzle rings once the riddle's call is answered, is slid whole i
   saved.alphPuzzle = { ...saved.alphPuzzle, tiles: [1, 2, 3, 4, 5, 6, 7, 0, 8] }
   // The picture whole beside the tiles as wide as their grid on a wide pane, under them at about half their size on a narrow one
   const whole = (tree) => propsOf(nodesOf(tree).find((n) => n.type === 'Svg' && propsOf(n).alt === 'Kabuto')).width
-  const wide = await mount($, 'elm', 'Professor Elm', 120)
+  const wide = await mount($, 'elm', 'Ruins of Alph', 120)
   expect(whole(await wide.drawn())).toBe(255)
   await wide.unmount()
-  const view = await mount($, 'elm', 'Professor Elm')
+  const view = await mount($, 'elm', 'Ruins of Alph')
   expect(textOf(await view.drawn())).toContain('The Kabuto panel')
   expect(whole(await view.drawn())).toBe(90)
   expect(JSON.stringify(await view.drawn())).toContain('"elm-tile-pick-8"')
@@ -463,4 +468,22 @@ test("debug's call held by a wild mon on the scene says so, and rings at a turn'
   await $.turn.complete(ANSWERED)
   await clock.advance(100)
   expect(toasts).toContain('📞 Professor Elm is calling!')
+})
+
+test('a puzzle saved before the spiral panel woke with Omastar still calls its letters', () => {
+  const before = S.unown
+  S.unown = { caught: { l: 1 }, shown: 'l', fullAt: null }
+  try {
+    expect(panelWanted({ panel: 'omanyte' })).toEqual(['m', 'n', 'o', 'p', 'q', 'r'])
+  } finally {
+    S.unown = before
+  }
+})
+
+test("off the desktop the Ruins' tab points to Elm's riddle while it waits", { timeoutMs: 60000 }, async ($, on) => {
+  const { band, clock } = await weekBegun($, on)
+  await answered(band, 'elm-riddle-take')
+  await clock.advance(100)
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'terminal', component: 'Pane', requestId: 'elm', props: { title: 'Ruins of Alph', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+  expect(textOf(await tab.drawn())).toContain("Professor Elm's riddle waits: /pokemon unown read shows it.")
 })

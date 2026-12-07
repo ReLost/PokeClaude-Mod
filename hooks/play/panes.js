@@ -40,7 +40,7 @@ import { BOX_OPENED, DEX_OPENED, markStep } from './tips.js'
 import { researchedKeys, researchFacts, researchFrom, researchGoals, researchMark, researchOf, researchOn, researchOrder, REVEALS } from '../research.js'
 import { placeLine } from '../ahead.js'
 import { BAG_PANE_ID, BOX_PANE_ID, CARD_PANE_ID, DEX_PANE_ID, ELM_PANE_ID, FRIENDS_PANE_ID, GARDEN_PANE_ID, GYMS_PANE_ID, JOHTO_PANE_ID, JOURNAL_PANE_ID, LAB_PANE_ID, LOOK_PANE_ID, MAP_PANE_ID, NEWS_PANE_ID, PANE_ID, PARTY_PANE_ID, RANCH_BAND_ID, RANCH_PANE_ID, ROOM_PANE_ID, SETTINGS_PANE_ID, YEAR_PANE_ID } from './paneids.js'
-import { ALPH_PUZZLE_KEY, ALPH_RIDDLE_KEY, BAG_KEY, BONDS_KEY, BUDDIES_KEY, BUDDY_BONDS_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, DAY_KEY, DEX_FLAVOR_KEY, DEX_KEY, DEX_NOTE_KEY, DEX_RATED_KEY, EVOLVED_KEY, FAVORITE_KEY, FRIENDS_KEY, GIFT_CODE_KEY, GYMS_KEY, HELD_BOXES_KEY, INCUBATOR_KEY, JOHTO_GYMS_KEY, JOHTO_KEY, JOHTO_LEAGUE_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, JOURNAL_KEY, LAST_YEAR_KEY, LEAGUE_KEY, LEGEND_TRAIL_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, PANE_KEY, PANE_WIDTH_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, QUESTS_KEY, QUIZ_SHELF_KEY, RANCH_PALS_KEY, REDEEMED_KEY, RED_KEY, REGION_KEY, RELEASED_KEY, REMATCHES_KEY, RESEARCH_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROUTE_KEY, SPECIMENS_KEY, SPECIMEN_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, TOOL_TOTALS_KEY, TOUR_KEY, TOWER_KEY, TRADES_OUT_KEY, TRAINER_KEY, TRAINER_LEVEL_KEY, TRAINER_LOOK_KEY, TRIP_KEY, TROPHIES_KEY, TURNS_TOTAL_KEY, TYPE_QUIZ_SHELF_KEY, UNOWN_KEY, WORK_DAYS_KEY, YEAR_KEY, YEAR_SHOWN_KEY } from '../storekeys.js'
+import { ALPH_PUZZLE_KEY, ALPH_RIDDLE_KEY, ALPH_WORDS_KEY, BAG_KEY, BONDS_KEY, BUDDIES_KEY, BUDDY_BONDS_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, DAY_KEY, DEX_FLAVOR_KEY, DEX_KEY, DEX_NOTE_KEY, DEX_RATED_KEY, EVOLVED_KEY, FAVORITE_KEY, FRIENDS_KEY, GIFT_CODE_KEY, GYMS_KEY, HELD_BOXES_KEY, INCUBATOR_KEY, JOHTO_GYMS_KEY, JOHTO_KEY, JOHTO_LEAGUE_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, JOURNAL_KEY, LAST_YEAR_KEY, LEAGUE_KEY, LEGEND_TRAIL_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, PANE_KEY, PANE_WIDTH_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, QUESTS_KEY, QUIZ_SHELF_KEY, RANCH_PALS_KEY, REDEEMED_KEY, RED_KEY, REGION_KEY, RELEASED_KEY, REMATCHES_KEY, RESEARCH_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROUTE_KEY, SPECIMENS_KEY, SPECIMEN_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, TOOL_TOTALS_KEY, TOUR_KEY, TOWER_KEY, TRADES_OUT_KEY, TRAINER_KEY, TRAINER_LEVEL_KEY, TRAINER_LOOK_KEY, TRIP_KEY, TROPHIES_KEY, TURNS_TOTAL_KEY, TYPE_QUIZ_SHELF_KEY, UNOWN_KEY, WORK_DAYS_KEY, YEAR_KEY, YEAR_SHOWN_KEY } from '../storekeys.js'
 
 // The pane is wide enough for the mon, its meters, and the bubble on its left, unless
 // /pokemon width set its columns. A width the person drags the dock to wins over both.
@@ -84,7 +84,7 @@ const TAB_TITLES = {
   [LOOK_PANE_ID]: 'Your Trainer', [DEX_PANE_ID]: 'Pokédex', [BOX_PANE_ID]: 'Box', [BAG_PANE_ID]: 'Bag', [SETTINGS_PANE_ID]: 'Settings',
   [GARDEN_PANE_ID]: 'Garden', [GYMS_PANE_ID]: 'Gyms', [CARD_PANE_ID]: 'Trainer Card', [FRIENDS_PANE_ID]: 'Friends', [PARTY_PANE_ID]: 'Party',
   [MAP_PANE_ID]: 'Map', [NEWS_PANE_ID]: "What's new", [RANCH_PANE_ID]: 'Ranch', [LAB_PANE_ID]: "Professor Oak's Lab",
-  [ROOM_PANE_ID]: 'Your room', [JOHTO_PANE_ID]: 'Johto', [ELM_PANE_ID]: 'Professor Elm',
+  [ROOM_PANE_ID]: 'Your room', [JOHTO_PANE_ID]: 'Johto', [ELM_PANE_ID]: 'Ruins of Alph',
 }
 // A tab narrower than the desktop's ✕ shows none on hover, so a title is widened with no-break
 // spaces, which the desktop doesn't collapse: on its left one a letter short of MIN_TITLE but
@@ -317,8 +317,8 @@ export function tabsChanged(ids) {
 // holds the next back, till UNSEEN_TICKS let go of it: the Lab's and your room's
 const UNSEEN_TICKS = 60000 / TICK_MS
 export const frameUndrawn = (drawnAt, askedAt) => (drawnAt ?? -Infinity) < (askedAt ?? -Infinity) && S.tick - askedAt < UNSEEN_TICKS
-// A room's picture in its layers, as the Ranch is drawn: the back, what moves over it, and the
-// night's light, columns wide at a whole number of CSS pixels a pixel, up to ROOM_PX
+// A room's picture in its layers, as the Ranch is drawn: the back, what moves over it, the
+// night's light, and what glows through it, as the Ruins' doors, columns wide at a whole number of CSS pixels a pixel, up to ROOM_PX
 const ROOM_PX = 4
 // Given touch, { key, spots }, a click on one of its spots, as shares of the picture, posts its press,
 // the region over the picture alone, as wide as it is
@@ -329,7 +329,7 @@ export function roomLayers({ Box, Client, Svg }, room, { alt, columns, size, tou
   const layer = (source) => over(Svg({ source, alt, width, height }))
   const spots = touch && !clientsDown() ? [over(Client({ key: clientKey(touch.key), module: '../touch-client.js', width: '100%', height: '100%', props: { spots: touch.spots, rows: height / DESKTOP_LINE_PX, columns: width / DESKTOP_CELL_PX } }))] : []
   const sized = touch ? { width: width / DESKTOP_CELL_PX } : {}
-  return Box({ flexDirection: 'column', position: 'relative', ...sized, children: [Svg({ source: room.back, alt, width, height }), layer(room.front), ...(room.light ? [layer(room.light)] : []), ...spots] })
+  return Box({ flexDirection: 'column', position: 'relative', ...sized, children: [Svg({ source: room.back, alt, width, height }), layer(room.front), ...(room.light ? [layer(room.light)] : []), ...(room.glow ? [layer(room.glow)] : []), ...spots] })
 }
 
 // What only one tab shows changed, as a gesture on the Trainer Card: that tab draws again
@@ -373,8 +373,8 @@ const TAB_KEYS = {
   [LAB_PANE_ID]: [OAK_NOTES_KEY, DEX_KEY, RESEARCH_KEY, DEX_RATED_KEY, QUIZ_SHELF_KEY, OAK_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, SPECIMENS_KEY, SPECIMEN_KEY, INCUBATOR_KEY, STATS_KEY, EVOLVED_KEY, RANCH_PALS_KEY],
   [MAP_PANE_ID]: [ROUTE_KEY, TRIP_KEY, TOUR_KEY, DEX_KEY, LEGEND_TRAIL_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, REGION_KEY, JOHTO_KEY],
   [JOHTO_PANE_ID]: [DEX_KEY, JOHTO_KEY, LEAGUE_KEY, JOHTO_LEAGUE_KEY],
-  [ELM_PANE_ID]: [ALPH_RIDDLE_KEY, ALPH_PUZZLE_KEY, UNOWN_KEY],
-  [ROOM_PANE_ID]: [DEX_KEY, GYMS_KEY, JOHTO_GYMS_KEY, LEAGUE_KEY, JOHTO_LEAGUE_KEY, TOWER_KEY, TOUR_KEY, STREAK_KEY, FAVORITE_KEY, TRAINER_LOOK_KEY, TRAINER_LEVEL_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_TAPPED_KEY, ROOM_SNACK_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, WORK_DAYS_KEY, TROPHIES_KEY, REMATCHES_KEY, STORY_KEY, HELD_BOXES_KEY],
+  [ELM_PANE_ID]: [ALPH_RIDDLE_KEY, ALPH_PUZZLE_KEY, UNOWN_KEY, ALPH_WORDS_KEY, DEX_KEY],
+  [ROOM_PANE_ID]: [DEX_KEY, GYMS_KEY, JOHTO_GYMS_KEY, LEAGUE_KEY, JOHTO_LEAGUE_KEY, TOWER_KEY, TOUR_KEY, STREAK_KEY, FAVORITE_KEY, TRAINER_LOOK_KEY, TRAINER_LEVEL_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_TAPPED_KEY, ROOM_SNACK_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, WORK_DAYS_KEY, TROPHIES_KEY, REMATCHES_KEY, STORY_KEY, HELD_BOXES_KEY, ALPH_WORDS_KEY],
   // The settings' own changes draw every tab; the Trainer XP it tells draws it alone
   [SETTINGS_PANE_ID]: [],
   // The creator's presses draw it again

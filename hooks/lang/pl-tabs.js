@@ -971,14 +971,16 @@ export const PL_TABS = {
     'Raport Unown',
   '🗿 The Unown Report':
     '🗿 Raport Unown',
+  '🗿 A carving of Ho-Oh':
+    '🗿 Płaskorzeźba Ho-Oh',
+  'From the wall of the Ho-Oh chamber at the Ruins of Alph, read on {date}.':
+    'Ze ściany komnaty Ho-Oh w Ruins of Alph, odczytanej {date}.',
   'Every one of the 26 Unown letters, caught at the Ruins of Alph.':
     'Wszystkie 26 liter Unown, złapane w Ruins of Alph.',
   'Full since {date}':
     'Pełny od {date}',
   'Professor Elm':
     'Profesor Elm',
-  Elm:
-    'Elm',
   "Professor Elm's line":
     'Telefon od Profesora Elma',
   "Professor Elm's riddle":
@@ -1007,16 +1009,48 @@ export const PL_TABS = {
     'Ułożony wygląda tak:',
   'Whole again! Moves: {n}. The panel calls one of its letters: pick it.':
     'Znów cały! Ruchy: {n}. Panel przywoła jedną ze swoich liter: wybierz ją.',
-  "Professor Elm's line shows on the desktop; /pokemon unown read shows his riddle.":
-    'Telefon od Profesora Elma działa na desktopie; /pokemon unown read pokazuje jego zagadkę.',
-  "Nothing waits on Professor Elm's line now. He calls when something does.":
-    'Profesor Elm nie ma teraz nic dla Ciebie. Zadzwoni, gdy coś się pojawi.',
+  'Ruins of Alph':
+    'Ruins of Alph',
+  'Ruins':
+    'Ruiny',
+  'The Ruins of Alph open with your first Unown letter caught.':
+    'Ruins of Alph otwierają się wraz z pierwszą złapaną literą Unown.',
+  '🗿 The Ruins of Alph':
+    '🗿 Ruins of Alph',
+  '🗿 The {chamber} chamber: click to see its wall':
+    '🗿 Komnata {chamber}: kliknij, by zobaczyć jej ścianę',
+  '🔤 Letters {letters}/{all} · 🚪 Chambers awake {awake}/{chambers} · 📜 Words read {read}/{chambers}':
+    '🔤 Litery {letters}/{all} · 🚪 Przebudzone komnaty {awake}/{chambers} · 📜 Odczytane słowa {read}/{chambers}',
+  "Click a chamber's door, or its button, to see its wall.":
+    'Kliknij drzwi komnaty albo jej przycisk, by zobaczyć jej ścianę.',
+  'The wall reads: {word}':
+    'Na ścianie widnieje: {word}',
+  'Read on {date}. A niche opened behind it, holding {items}.':
+    'Odczytane {date}. Za ścianą otworzyła się nisza, a w niej: {items}.',
+  'A carving of Ho-Oh came with them; it hangs in your room now.':
+    'Była tam też płaskorzeźba Ho-Oh; wisi teraz w Twoim pokoju.',
+  'Sealed. Its panel wakes once every other letter is in your Unown Report.':
+    'Zapieczętowana. Jej panel budzi się, gdy wszystkie pozostałe litery będą w Twoim Raporcie Unown.',
+  'Sealed. Its panel wakes once you catch {mon}.':
+    'Zapieczętowana. Jej panel budzi się, gdy złapiesz {mon}.',
+  'Catch the letters still missing, and the wall reads itself whole. Something waits behind it.':
+    'Złap brakujące litery, a ściana odczyta się cała. Coś czeka za nią.',
+  '🗿 The {chamber} chamber':
+    '🗿 Komnata {chamber}',
+  'The {chamber} chamber':
+    'Komnata {chamber}',
+  'sealed':
+    'zapieczętowana',
+  'The wall of the {chamber} chamber at the Ruins of Alph reads {word}':
+    'Na ścianie komnaty {chamber} w Ruins of Alph odczytano słowo {word}',
+  'in a niche of the {chamber} chamber at the Ruins of Alph':
+    'w niszy komnaty {chamber} w Ruins of Alph',
   "🗿 I'll help":
     '🗿 Pomogę',
-  'Not {guess} either... Careful: one more wrong reading, and the stone gate shuts for the week!': 'To też nie {guess}... Ostrożnie: jeszcze jedno złe odczytanie i kamienna brama zamknie się na ten tydzień!',
+  'Not {guess} either... Careful: one more wrong reading, and the Ruins fall silent for the week!': 'To też nie {guess}... Ostrożnie: jeszcze jedno złe odczytanie i Ruiny ucichną na ten tydzień!',
   "{guess}? Hmm, that doesn't fit the letters on the wall. Look again at the ones you know!": '{guess}? Hmm, to nie pasuje do liter na ścianie. Przyjrzyj się jeszcze raz tym, które znasz!',
-  'The stone gate rumbled shut, but the Unown hourglass beside it has turned: by the sand left, it opens again tomorrow.': 'Kamienna brama zamknęła się z łoskotem, ale stojąca obok klepsydra Unownów już się obróciła: sądząc po piasku, otworzy się znowu jutro.',
-  'The stone gate rumbled shut, but the Unown hourglass beside it has turned: by the sand left, it opens again in about {n} days.': 'Kamienna brama zamknęła się z łoskotem, ale stojąca obok klepsydra Unownów już się obróciła: sądząc po piasku, otworzy się znowu za jakieś {n} dni.',
+  "The Unown on the walls went still: the Ruins stay silent till next week's riddle, tomorrow.": 'Unowny na ścianach znieruchomiały: Ruiny milczą aż do zagadki z przyszłego tygodnia, czyli do jutra.',
+  "The Unown on the walls went still: the Ruins stay silent till next week's riddle, in about {n} days.": 'Unowny na ścianach znieruchomiały: Ruiny milczą aż do zagadki z przyszłego tygodnia, za jakieś {n} dni.',
   "So it read {name}... {gate} I'll call you then!":
     'Czyli to było {name}... {gate} Wtedy do Ciebie zadzwonię!',
   "{name}! That's it! The Unown here stirred as you read it, and a wild {unown} is on its way. Catch it in the scene. Thank you!":
@@ -1027,6 +1061,7 @@ export const PL_TABS = {
     'Panel {panel} znów jest cały, dzięki Tobie! Każdą literę, którą przywołuje, masz już w Raporcie Unown.',
   '👋 Bye, Professor!':
     '👋 Do usłyszenia, Profesorze!',
+  "Professor Elm's riddle waits: /pokemon unown read shows it.": 'Czeka zagadka Profesora Elma: /pokemon unown read ją pokaże.',
   'The Ruins of Alph':
     'Ruins of Alph',
 }
