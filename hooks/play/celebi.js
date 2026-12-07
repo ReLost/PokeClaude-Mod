@@ -196,13 +196,25 @@ export async function goBack($) {
     await syncCelebi($)
     if (!S.celebi.memory) return
     const before = S.celebi
+    const view = S.memoryView
     const after = await saveCelebi($, (saved) => ({ ...saved, memory: null, ...(saved.memory?.day === 'first' && !saved.memory.debug && saved.joinedAt === null ? { joinedAt: S.nowMs } : {}) }))
     S.memoryView = null
     panesChanged()
     $.ui.invalidate('ui.render')
     if (before.joinedAt === null && after.joinedAt === S.nowMs && (await claimOnce($, CELEBI_GIVEN_KEY, Boolean, true))) {
       const giver = { who: 'Celebi', at: SHRINE, level: CELEBI_LEVEL, thanks: 'Biii!' }
-      await giveMon($, giver, CELEBI, t('Came back with you from a day in the past'))
+      try {
+        await giveMon($, giver, CELEBI, t('Came back with you from a day in the past'))
+      } catch (err) {
+        // Celebi that didn't reach the box, a restore under way or a write failing, waits in the
+        // day in the past to be gone back with again
+        if (S.stats[CELEBI]) throw err
+        await $.store.delete(CELEBI_GIVEN_KEY)
+        await saveCelebi($, (saved) => ({ ...saved, memory: before.memory, joinedAt: null }))
+        S.memoryView = view
+        panesChanged()
+        throw err
+      }
     } else toast($, '🍃 ' + t('A green light, leaves swirling... and you are back in today.'))
   } catch (err) {
     logOnce($, err)

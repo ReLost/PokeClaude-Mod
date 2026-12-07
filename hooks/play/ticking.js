@@ -59,6 +59,7 @@ import { stepLab } from './labpane.js'
 import { eatRoomSnack, stepRoomTab, tellRoomNews } from './roompane.js'
 import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
 import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
+import { tellLostSave } from './trainer.js'
 import { lookForUpdate } from './updates.js'
 import { stepCozyRanch, stepRanchTab } from './ranch.js'
 import { stepAlph } from './alph.js'
@@ -214,7 +215,7 @@ export function tick($) {
     if (S.tick % SYNC_TICKS === 0 && S.openTabs.has(PARTY_PANE_ID) && partyWork() !== S.partyWork) tabChangedAlone(PARTY_PANE_ID)
     if (S.tick % SYNC_TICKS === 0) single($, 'buddies', () => syncBuddies($))
     if (S.tick % PARTY_SYNC_TICKS === 0) single($, 'party', () => syncParty($))
-    if (S.tick % BACKUP_TICKS === 0) single($, 'backup', () => backUpWhenDue($))
+    if (S.tick % BACKUP_TICKS === 0) single($, 'backup', async () => (await backUpWhenDue($)) && tellLostSave($))
     if (S.tick % BACKUP_TICKS === 0 && S.update.install && !S.choosing) single($, 'updates', () => lookForUpdate($))
     // The beat, the mark the other sessions see this one alive by, never waits on the neglect
     // checks after it, which run one at a time on their own

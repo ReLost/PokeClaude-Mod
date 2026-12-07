@@ -1,8 +1,9 @@
 // The Party's mons to switch in through a trainer's battle, as the pane shows them under the
-// scene while it has the room, in place of the one button naming the box's best: each with its
+// scene while it has the room, in place of the one button naming the Party's best: each with its
 // picture, name, and level, framed in gold with a ⭐ where its type is super effective on the
 // foe's mon standing, marked ✖ where it can't hurt it, and greyed, with why, while it can't
-// battle. A press switches it in, as /pokemon <mon> does.
+// battle. With too little room for the pictures, those fit to battle as a row of buttons by
+// name, marked alike. A press switches it in, as /pokemon <mon> does.
 
 import { cellsOf } from '../cells.js'
 import { DESKTOP_LINE_PX, TICK_MS } from '../constants.js'
@@ -16,8 +17,9 @@ import { S } from '../state.js'
 import { partyList } from '../team.js'
 import { switchable } from './gyms.js'
 import { pictureGrid } from './panes.js'
+import { rowLines } from './buttons.js'
 import { t } from '../i18n.js'
-import { FRAME_GOLD, FRAME_GREY } from '../clients.js'
+import { buttonsClient, FRAME_GOLD, FRAME_GREY, FRAME_ROWS } from '../clients.js'
 
 // Each mon's picture this tall, and the columns and rows a framed cell takes: the frame, the
 // picture, and its two lines
@@ -48,10 +50,38 @@ export function partySwitchRows(columns) {
   return headRows(columns) + lines * CELL_ROWS + (lines - 1)
 }
 
+// The row of buttons in the pictures' place, under the section's title: the mons fit to battle,
+// each by its mark and name, framed in gold where super effective and in grey else, a column
+// clear on each side
+function rowButtons() {
+  return switchMons()
+    .filter(switchable)
+    .map((name) => {
+      const { times } = edgeOf(name, S.wild.mon)
+      return { key: 'gym-switch-' + name, label: markOf(times) + nameOf(name), frame: times >= 2 ? FRAME_GOLD : FRAME_GREY }
+    })
+}
+const ROW_PAD = 2
+// The rows the row of buttons takes, its title's and the lines it wraps into, each as tall as
+// its frames make it, or 0 with none fit to battle
+export function partyRowRows(columns) {
+  const buttons = rowButtons()
+  return buttons.length === 0 ? 0 : headRows(columns) + rowLines(buttons, columns - 2 * ROW_PAD) * (1 + FRAME_ROWS)
+}
+function partyRow({ Box, Text, ...elements }) {
+  const buttons = rowButtons()
+  if (buttons.length === 0) return []
+  const title = Text({ dimColor: true, children: [t(TITLE)] })
+  return [Box({ key: 'party-switch', flexDirection: 'column', marginTop: 1, paddingX: ROW_PAD, children: [title, buttonsClient({ Box, Text, ...elements }, 'gym-party-buttons', buttons)] })]
+}
+
+// A mon's mark by how hard its type hits the foe's mon: ⭐ super effective, ✖ not at all
+const markOf = (times) => (times >= 2 ? '⭐ ' : times === 0 ? '✖ ' : '')
+
 function cellOf(name) {
   const able = switchable(name)
   const { times } = edgeOf(name, S.wild.mon)
-  const mark = times >= 2 ? '⭐ ' : times === 0 ? '✖ ' : ''
+  const mark = markOf(times)
   const sprite = SPRITES[name]
   const scale = PICTURE_HEIGHT_PX / sprite.height
   return {
@@ -65,10 +95,12 @@ function cellOf(name) {
   }
 }
 
-// The section, or none with no mon to show
-export function partySwitch(elements, columns) {
+// The section, or none with no mon to show: the pictures, or the row of buttons where the rows
+// given are too few for them
+export function partySwitch(elements, columns, rows) {
   const mons = switchMons()
   if (mons.length === 0) return []
+  if (rows < partySwitchRows(columns)) return partyRow(elements)
   const { Box, Text } = elements
   return [
     Box({

@@ -209,6 +209,18 @@ test('an Unown his line called, on the scene as the session ends, waits for anot
   expect(saved.alphDue).toEqual(['b'])
 })
 
+test('an Unown his line called stays on the scene through a /clear, owed to no other session', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.start', ($, e) => ({ turnId: e.turnId }))
+  on('session.end', () => ({ sessionId: 's' }))
+  const { saved, clock } = await startedWith($, on, { ...IN_JOHTO, alphDue: ['b'] }, {}, { now: NOON })
+  await mount($, 'pokemon', 'Pokémon')
+  await $.turn.start({ text: 'hi', turnId: 't' })
+  await clock.advance(61000)
+  expect(saved.alphDue).toEqual([])
+  await $.session.end({ reason: 'clear' })
+  expect(saved.alphDue).toEqual([])
+})
+
 test('Cozy mode leaves a letter his line owes waiting, its Unown not brought', { timeoutMs: 60000 }, async ($, on) => {
   on('turn.start', ($, e) => ({ turnId: e.turnId }))
   const { saved, clock } = await startedWith($, on, { ...IN_JOHTO, alphDue: ['b'], mode: 'cozy' }, {}, { now: NOON })

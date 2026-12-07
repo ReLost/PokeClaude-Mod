@@ -8,6 +8,19 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.97.4',
+    icon: '🥚',
+    title: "Elm's other starters",
+    rank: 1,
+    items: [
+      'Professor Elm sends his other two starters as Eggs, after 4 and 8 Johto badges, or in Cozy mode 30 and 60 days after his gift, so all three can be yours.',
+      'In Cozy mode, where Ho-Oh never comes, the Unown panel for X to Z wakes once every other letter is caught.',
+      "In a trainer's battle the mon suggested to switch in is one of your Party, no longer any mon of your box, and a pane with too little room for the Party's pictures shows its mons as a row of buttons by name, the ⭐ and ✖ kept.",
+      "The pane counts the room its scene and buddies take by your mon size, so at medium, as set by default, the Party's pictures and a trainer's big row show in a shorter pane, and at large nothing is cut off.",
+      'Steadier everywhere: a look over the whole mod fixed over twenty rare slips, among them your only mon, run away, now walking back on its own, a backup restore cut short finished by the next session, and backups waiting when the save looks lost.',
+    ],
+  },
+  {
     version: '0.97.3',
     icon: '🧹',
     title: 'Tidier inside',

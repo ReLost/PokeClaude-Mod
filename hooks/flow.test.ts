@@ -72,6 +72,9 @@ test('typed, Nuzlocke asks first too, and confirm turns it on', async ($, on) =>
   expect(saved.nuzlocke).toBeUndefined()
   expect(await run($, 'nuzlocke confirm')).toMatch(/^Nuzlocke is on\./)
   expect(saved.nuzlocke).toBe(true)
+  // A confirm once it's on, as a Yes pressed after another session turned it on, keeps it on
+  expect(await run($, 'nuzlocke confirm')).toBe('Nuzlocke is on already.')
+  expect(saved.nuzlocke).toBe(true)
   expect(await run($, 'nuzlocke')).toMatch(/^Nuzlocke is off\./)
 })
 

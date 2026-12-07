@@ -1,6 +1,7 @@
 import { BERRIES } from './art.js'
 import { autoEvolves } from './autopilot.js'
 import { TICK_MS } from './constants.js'
+import { DIFFICULTIES } from './difficulty.js'
 import { everyEvolutionOf, evolutionsOf, friendshipEvolutionOf, itemsFor, levelEvolutionOf, preEvolutionOf, startLevel } from './evolutions.js'
 import { levelAt, MAX_LEVEL, xpAt } from './levels.js'
 import { MOVE_FX, movesOf } from './moves.js'
@@ -151,6 +152,10 @@ export const evolvesNowInto = (name, bag) => (S.stats[name]?.everstone ? null : 
 export const canEvolveNow = (name, bag) => evolvesNowInto(name, bag) !== null
 
 export const HEAL_MS = 5 * 60 * 1000
+// No Pokémon Center stay lasts longer than this, so one ending later than it from now was set
+// before the clock was put back, and is over
+const LONGEST_STAY_MS = Math.max(...Object.values(DIFFICULTIES).map((d) => d.centerMs))
+export const healOver = (name) => isHealing(name) && !(S.nowMs < S.stats[name].healing.until && S.stats[name].healing.until - S.nowMs <= LONGEST_STAY_MS)
 const REVIVED = { food: 50, happiness: 30 }
 
 export const revivedMeters = () => ({ food: { value: REVIVED.food, at: S.nowMs }, happiness: { value: REVIVED.happiness, at: S.nowMs } })
@@ -181,10 +186,16 @@ export function healTicks() {
 // A heal that's over sends the mon back at full HP, and a fainted one stood up with some food
 // and happiness and a fresh faint clock
 export function settleHeal(name) {
-  if (!isHealing(name) || S.nowMs < S.stats[name].healing.until) return false
+  if (!healOver(name)) return false
   const { fainted, healing, starving, hp, ...record } = S.stats[name]
   S.stats[name] = fainted ? { ...record, ...revivedMeters() } : record
   return true
+}
+
+// A mon that ran away back in the box: its record as it left, revived
+export function takeBack(name) {
+  const { ranAway, fainted, healing, starving, ...record } = S.stats[name]
+  S.stats[name] = { ...record, ...revivedMeters() }
 }
 
 export const healingReply = () => ({ text: downReply().text + t(' Wait for it before switching.') })

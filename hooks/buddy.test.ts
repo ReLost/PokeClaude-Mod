@@ -4,7 +4,7 @@ import { FEED_FOOD } from './meters.js'
 import { nodesOf, paintedIn, run } from '../tests/helpers.ts'
 import { altsOf, pane, startedWith, STATS } from '../tests/buddy.ts'
 import { S } from './state.js'
-import { buddyBattleNeeds, newBuddy } from './buddy.js'
+import { buddyBattleFits, buddyBattleNeeds, newBuddy } from './buddy.js'
 import { baseStrip } from './layout.js'
 import { dayKey } from './dates.js'
 
@@ -466,5 +466,15 @@ test("a battle in a buddy's row of a pane its picture fills takes the columns it
   // A band, its strip as wide as its room, keeps to it
   S.sceneFills = false
   expect(baseStrip(36)).toBe(36)
+  Object.assign(S, was)
+})
+
+test("a fainted buddy's row takes no wild mon, which would only leave it unseen", () => {
+  const was = { ...S }
+  Object.assign(S, { mon: 'pikachu', variant: 'default', stats: { pikachu: { xp: 30000 }, bulbasaur: { xp: 30000, caught: true } }, crew: [], visitor: null, lastBodyColumns: 200, maxRows: 400 })
+  S.buddies = [{ ...newBuddy('bulbasaur'), shown: true }]
+  expect(buddyBattleFits(S.buddies[0], 'pidgey', 'default')).toBe(true)
+  S.stats.bulbasaur.fainted = true
+  expect(buddyBattleFits(S.buddies[0], 'pidgey', 'default')).toBe(false)
   Object.assign(S, was)
 })

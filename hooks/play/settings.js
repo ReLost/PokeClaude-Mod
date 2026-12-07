@@ -304,11 +304,12 @@ function placesSection(elements) {
   const row = (group, i) => {
     const key = group[i]
     const now = standing(key)
-    const arrow = (label, other) => ({ key: 'order:' + key + ' ' + (other ?? key), label, ...(other ? {} : { dimColor: true }) })
+    // ▼'s key says so, as the button comes after the other once they trade
+    const arrow = (label, other, way = '') => ({ key: 'order:' + key + ' ' + (other ?? key) + way, label, ...(other ? {} : { dimColor: true }) })
     const places = ['top', 'corner', ...(OFFABLE.includes(key) ? ['off'] : [])]
     const choices = radioButtons(places.map((place) => ({ key: 'place:' + key + ' ' + place, label: t(PLACE_WORDS[place]) })), 'place:' + key + ' ' + now)
     const greyed = choices.map((b, i) => (places[i] === 'top' && full && now !== 'top' ? { text: '○ ' + t(PLACE_WORDS.top), dimColor: true } : b))
-    return buttonsClient(elements, 'place-' + key, [{ group: [{ text: placeName(key), width: nameColumns }, arrow('▲', group[i - 1]), arrow('▼', group[i + 1]), ...greyed] }])
+    return buttonsClient(elements, 'place-' + key, [{ group: [{ text: placeName(key), width: nameColumns }, arrow('▲', group[i - 1]), arrow('▼', group[i + 1], ' down'), ...greyed] }])
   }
   const lines = [
     Text({ dimColor: true, children: [t('Where each button stands, and in what order: on the top row with its name, or in the corner at the foot of the pane as its icon, ▲ and ▼ moving it along its row. The Ranch, the Lab, your room, Friends, and the photo can be off.')] }),

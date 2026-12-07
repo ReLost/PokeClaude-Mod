@@ -21,7 +21,7 @@ import { lockedAt } from './trainerlevel.js'
 import { inTerminal } from './surface.js'
 import { goldSilver } from './johto.js'
 import { itemName, t } from './i18n.js'
-import { isFull, LETTERS, lettersCaught, panelLetters, PANELS } from './unown.js'
+import { isFull, LETTERS, lettersCaught, panelLetters, panelOpen, PANELS } from './unown.js'
 import { fullDate, pad2, shortDate } from './dates.js'
 import { ITEMS, itemUse } from './items.js'
 import { errandsAhead, storyAhead } from './ahead.js'
@@ -264,8 +264,9 @@ const PANEL_CLUES = {
 export const ANCIENT = Object.values(FOSSILS)
 const fossilOf = (mon) => Object.keys(FOSSILS).find((fossil) => FOSSILS[fossil] === mon)
 export function panelWords(panel, { bag = {}, seen = [] } = {}) {
-  if (S.caughtKinds.includes(panel.mon)) return '✨ ' + t('{mon} panel awake: letters {from} to {to}', { mon: displayName(panel.mon), from: panel.from.toUpperCase(), to: panel.to.toUpperCase() })
+  if (panelOpen(panel)) return '✨ ' + t('{mon} panel awake: letters {from} to {to}', { mon: displayName(panel.mon), from: panel.from.toUpperCase(), to: panel.to.toUpperCase() })
   const { icon, clue, near, seen: known } = PANEL_CLUES[panel.mon]
+  if (S.cozy && panel.cozyByLetters) return icon + ' ' + t('In Cozy mode this panel wakes once every other letter is caught.')
   const fossil = fossilOf(panel.mon)
   const kin = ANCIENT.find((mon) => mon !== panel.mon && S.caughtKinds.includes(mon))
   if (fossil && bag[fossil] > 0) return icon + ' ' + t(near)
@@ -534,6 +535,7 @@ const DEBUG_HELP = ['Debug', [
   ['anniversary [mon]', "Show the mon's anniversary now, the named one's, or with journey your journey's, with nothing kept"],
   ['alph riddle|puzzle|signal', "Bring Professor Elm's riddle, a panel's puzzle, or the strange radio signal now, in Johto or not, for a try this session"],
   ['unown preview [full|off]', "Show a Report of a dozen Unown letters, or with full all 26 and the room's frame, in the Pokédex and here, for this session alone, nothing saved; off ends it"],
+  ['switchrow [pictures|off]', "Have a trainer's battle show the Party's row of buttons in the pane even where its pictures have room, or with pictures its pictures even with no room, for this session alone; off ends it"],
   ['trainerlevel <n>', 'Set the Trainer level, each level up to it told as if reached; never under what your XP counts'],
   ['present [event]', "Wrap an event's present now, the one on unless you name another"],
   ['place <name>|off', "Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is"],

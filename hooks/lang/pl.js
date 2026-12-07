@@ -253,6 +253,8 @@ export const PL = {
     'Teraz wybierz partnera! Trafi do Twojego Boxa, a w trybie Trainer dołączają do niego tylko mony, które złapiesz i wychowasz.',
   'Now choose your partner: one of the three, or any mon below! It joins your box, and the mons you catch join it too.':
     'Teraz wybierz partnera: jednego z trzech albo dowolnego mona poniżej! Trafi do Twojego Boxa, a dołączą do niego też mony, które złapiesz.',
+  'All your Pokémon have fainted for good... Let them rest. Your journey goes on: choose a new partner to travel with.':
+    'Wszystkie Twoje Pokémony zemdlały na zawsze... Niech odpoczywają. Twoja podróż trwa dalej: wybierz nowego partnera.',
   'Next ▸': 'Dalej ▸',
   '◂ Back': '◂ Wstecz',
   '✨ New': '✨ Nowość',

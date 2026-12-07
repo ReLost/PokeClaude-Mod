@@ -538,6 +538,18 @@ test('a restore turned away, another session writing its own back, loads nothing
   expect(S.restoredSeen).toBeNull()
 })
 
+test('an evolution begun while a backup is put back ends with the save it began on, never finishing on the one restored', async () => {
+  Object.assign(S, { nowMs: NOON, mon: 'eevee', restoredSeen: null, evolving: null, paneOn: false })
+  const { $ } = store({ mon: 'pikachu', stats: { pikachu: { xp: 125 } } }) as any
+  Object.assign($.ui, { close: async () => {}, open: async () => ({ isPlaced: false }), panes: async () => [] })
+  await reloadSave($, async () => {
+    S.evolving = { from: 'eevee', into: 'vaporeon' }
+    return true
+  })
+  expect(S.mon).toBe('pikachu')
+  expect(S.evolving).toBeNull()
+})
+
 test("a newest backup cut short is no backup: an empty box after it still isn't backed up over the one before, and the ring full it's the first written over", async () => {
   const hour = 3600 * 1000
   Object.assign(S, { nowMs: NOON })
@@ -757,6 +769,19 @@ test('time off a failure leaves uncounted is left for the next beat, its mark pu
   $.store.get = async (key: string) => (key === 'stats' ? Promise.reject(new Error('disk')) : get(key))
   await beat($).catch(() => null)
   expect(data.get('seenAt')).toBe(NOON)
+})
+
+test('time off two sessions woke to together is counted by one, the other finding the mark moved on', async () => {
+  const hours = 10 * 3600 * 1000
+  const stats = { pikachu: { xp: 125, caught: true, food: { value: 100, at: NOON }, happiness: { value: 100, at: NOON } } }
+  Object.assign(S, { nowMs: NOON + hours, mon: 'pikachu', buddies: [], stats: structuredClone(stats), needsOn: true })
+  const { $, data } = store({ stats, seenAt: NOON }) as any
+  // Another session waking a moment sooner moved the mark on after this one first read it
+  const get = $.store.get
+  let reads = 0
+  $.store.get = async (key: string) => (key === 'seenAt' && reads++ > 0 ? NOON + hours - 1000 : get(key))
+  await beat($)
+  expect(data.get('stats')).toEqual(stats)
 })
 
 test("a restore asked for while another session's claim holds is refused, nothing written, and the Ranch's seed and look are kept", async () => {

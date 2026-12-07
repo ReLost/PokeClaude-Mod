@@ -12,7 +12,7 @@ const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
 
 // The letters still to catch of the panels open
-export const lettersWanted = (report, caught) => openLetters(caught).filter((letter) => !report.caught[letter])
+export const lettersWanted = (report, caught) => openLetters(caught, report).filter((letter) => !report.caught[letter])
 
 // The riddle's names grow with the Report: up to 5 letters while it holds under 9, 5 to 7 under
 // 18, and 7 or more after
@@ -49,7 +49,7 @@ export const nextSignal = (at, tuned, seed) => at + (tuned ? 7 * DAY_MS + (rnd(s
 
 // The week's panel to slide back together, by its seed: one open with letters still to catch
 export function puzzlePanel(seed, report, caught) {
-  const panels = openPanels(caught).filter((panel) => panelLetters(panel).some((letter) => !report.caught[letter]))
+  const panels = openPanels(caught, report).filter((panel) => panelLetters(panel).some((letter) => !report.caught[letter]))
   return panels.length > 0 ? panels[Math.floor(rnd(seed, 4, 41) * panels.length)] : null
 }
 // A 3 by 3 puzzle, its tiles by place, 0 the gap, solved as 1 to 8 with the gap last. Shuffled

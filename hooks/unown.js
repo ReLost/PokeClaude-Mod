@@ -5,18 +5,21 @@ import { rnd } from './effects/draw.js'
 import { S } from './state.js'
 
 export const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('')
-// The Ruins' four panels, each opened by catching its mon, as in Gold and Silver
+// The Ruins' four panels, each opened by catching its mon, as in Gold and Silver; in Cozy mode,
+// where Ho-Oh never comes, its panel opens once every other letter is in the Report
 export const PANELS = [
   { mon: 'kabuto', from: 'a', to: 'k' },
   { mon: 'omanyte', from: 'l', to: 'r' },
   { mon: 'aerodactyl', from: 's', to: 'w' },
-  { mon: 'hooh', from: 'x', to: 'z' },
+  { mon: 'hooh', from: 'x', to: 'z', cozyByLetters: true },
 ]
 export const panelLetters = ({ from, to }) => LETTERS.slice(LETTERS.indexOf(from), LETTERS.indexOf(to) + 1)
-export const openPanels = (caught = S.caughtKinds) => PANELS.filter((panel) => caught.includes(panel.mon))
+export const panelOpen = (panel, caught = S.caughtKinds, report = S.unown) =>
+  caught.includes(panel.mon) || (S.cozy && Boolean(panel.cozyByLetters) && LETTERS.every((letter) => panelLetters(panel).includes(letter) || Number.isFinite(report?.caught?.[letter])))
+export const openPanels = (caught = S.caughtKinds, report = S.unown) => PANELS.filter((panel) => panelOpen(panel, caught, report))
 // The letters an Unown met may be: those of the panels open, or A alone before any is
-export function openLetters(caught = S.caughtKinds) {
-  const open = openPanels(caught).flatMap(panelLetters)
+export function openLetters(caught = S.caughtKinds, report = S.unown) {
+  const open = openPanels(caught, report).flatMap(panelLetters)
   return open.length > 0 ? open : ['a']
 }
 // The letter of an Unown met, picked by its seed from those open

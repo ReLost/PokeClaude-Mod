@@ -255,15 +255,15 @@ function zoneShares() {
 }
 export const zonePixels = (zone, width, height) => (zoneShares()[zone] ?? 0) * width * height
 
-// The zones of the mons out, as spans of the band's row, each as wide as its share of them
+// The zones of the mons out, as spans of the band's row, each as wide as its share of them:
+// each edge rounded from the mons before it, so the spans fill the row and none runs past it
 export function ranchZones(residents, width) {
   const counts = ROW_ORDER.map((key) => ({ zone: zoneNamed(key), n: residents.filter((r) => zoneOf(r.name) === key).length })).filter((c) => c.n > 0)
   const total = counts.reduce((sum, c) => sum + c.n, 0)
-  let x = 0
-  return counts.map((c, i) => {
-    const w = i === counts.length - 1 ? width - x : Math.round((width * c.n) / total)
-    const span = { key: c.zone.key, art: c.zone.art, x, width: w }
-    x += w
-    return span
+  let before = 0
+  return counts.map((c) => {
+    const x = Math.round((width * before) / total)
+    before += c.n
+    return { key: c.zone.key, art: c.zone.art, x, width: Math.round((width * before) / total) - x }
   })
 }

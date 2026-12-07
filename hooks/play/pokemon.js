@@ -51,7 +51,7 @@ import { oakExplains, oakTellsMode } from './lore.js'
 import { evolveCommand, stopEvolution } from './evolving.js'
 import { loadCustom } from './fetching.js'
 import { applyMode, modeBusy } from './modes.js'
-import { forfeitGym, gymSwitched, gymsText, loadGyms, startGym, switchable, viewGyms } from './gyms.js'
+import { forfeitGym, gymSwitched, gymsText, loadGyms, startGym, switchable, switchRowCommand, viewGyms } from './gyms.js'
 import { challengeView, rematchCommand, towerCommand } from './challenges.js'
 import { loadLeague } from './league.js'
 import { giftCommand, redeemCommand } from './gifting.js'
@@ -253,6 +253,7 @@ async function answerCommand($, e) {
   } else if (asked === 'run') {
     if (!S.wild || S.wild.phase === 'fleeing') return { text: t("There's no wild Pokémon here.") }
     if (S.wild.trainer) return forfeitGym($)
+    if (S.wild.phase === 'throw') return { text: t('Wait for the move to end.') }
     // Running from one of a shiny chain's species ends the chain
     if (isOnStage(S.wild)) chainFled($, S.wild).catch((err) => logOnce($, err))
     fleeWild($, true)
@@ -455,6 +456,8 @@ async function answerCommand($, e) {
   } else if (asked === 'johto intro') {
     return johtoIntroCommand($)
   } else if ((asked === 'unown preview' || asked.startsWith('unown preview ')) && (reply = await previewCommand($, asked.slice('unown preview'.length).trim()))) {
+    return reply
+  } else if ((asked === 'switchrow' || asked.startsWith('switchrow ')) && (reply = await switchRowCommand($, asked.slice('switchrow'.length).trim()))) {
     return reply
   } else if (asked === 'unown read' || asked.startsWith('unown read ')) {
     return readRiddle($, asked.slice('unown read'.length).trim())
@@ -844,6 +847,7 @@ async function modeCommand($, wanted) {
   // begun afresh
   const wasChoosing = S.choosing
   S.choosing = wanted !== 'free' && boxEmpty()
+  S.partnerAgain = false
   if (S.choosing && !wasChoosing) {
     welcomeAfresh()
     await loadTrainerName($)

@@ -5,7 +5,7 @@
 // each slot is a fixed file written over.
 
 import { isVersion } from './news.js'
-import { ARCHIVE_KEY, AWAY_TOLD_KEY, BONDS_KEY, BUDDY_GIFT_KEY, BUDDY_TAUGHT_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, CALLS_KEY, CALL_RUNS_KEY, DEX_RATED_KEY, ELSEWHERE_KEY, FRIENDS_KEY, FRIEND_VISITS_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRANDPARENTS_KEY, HELD_BOXES_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, JOHTO_TOLD_KEY, JOURNEY_CELEBRATED_KEY, JOURNEY_START_KEY, KUDOS_OPENED_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LANGUAGE_KEY, LEGEND_FAN_KEY, LEVEL_YEARS_KEY, LOOKS_TRIED_KEY, LOOK_BY_NAME_KEY, LOOK_PRESETS_KEY, LORE_TOLD_KEY, LOST_LETTER_KEY, MASTER_BALL_KEY, MONTH_KEY, NEWS_BEFORE_KEY, NEWS_SEEN_KEY, OAK_CALL_KEY, OAK_MIXUP_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, OPTIONS_SEEN_KEY, OUTFITS_TOLD_KEY, PHONE_TOLD_KEY, PROBE_KEY, QUIZ_SHELF_KEY, RANCH_DIGEST_KEY, RANCH_FOLDED_KEY, RANCH_FRIEND_KEY, RANCH_LAST_OUT_KEY, RANCH_LOOKED_KEY, RANCH_MINUTE_KEY, RANCH_OAK_KEY, RANCH_PAL_KEY, RANCH_SEED_KEY, RANCH_VISIT_KEY, REDEEMED_KEY, REMEMBERED_KEY, RESTORED_AT_KEY, RESTORE_CLAIM_KEY, RIVAL_LETTER_KEY, SEEN_AT_KEY, SESSIONS_KEY, SETTINGS_FOLDED_KEY, SPECIMENS_KEY, TRADES_IN_KEY, TRAINER_ID_KEY, TRAINER_KEY, TRAINER_LOOK_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, UNLOCKED_KEY, UPDATE_CHECK_KEY, UPDATE_TOLD_KEY, VERSION_BEFORE_KEY, VERSION_SEEN_KEY, WORK_DAYS_KEY } from './storekeys.js'
+import { ARCHIVE_KEY, AWAY_TOLD_KEY, BONDS_KEY, BUDDY_GIFT_KEY, BUDDY_TAUGHT_KEY, BUTTON_ORDER_KEY, BUTTON_PLACES_KEY, CALLS_KEY, CALL_RUNS_KEY, DEX_KEY, DEX_RATED_KEY, ELSEWHERE_KEY, FRIENDS_KEY, FRIEND_VISITS_KEY, GIFT_CODE_KEY, GIFT_OPENED_KEY, GRANDPARENTS_KEY, HELD_BOXES_KEY, JOHTO_BAR_CLOSED_KEY, JOHTO_INTRO_KEY, JOHTO_TOLD_KEY, JOURNEY_CELEBRATED_KEY, JOURNEY_START_KEY, KUDOS_OPENED_KEY, LAB_TOLD_KEY, LAB_WORK_TOLD_KEY, LANGUAGE_KEY, LEGEND_FAN_KEY, LEVEL_YEARS_KEY, LOOKS_TRIED_KEY, LOOK_BY_NAME_KEY, LOOK_PRESETS_KEY, LORE_TOLD_KEY, LOST_LETTER_KEY, MASTER_BALL_KEY, MONTH_KEY, NEWS_BEFORE_KEY, NEWS_SEEN_KEY, OAK_CALL_KEY, OAK_MIXUP_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, OPTIONS_SEEN_KEY, OUTFITS_TOLD_KEY, PHONE_TOLD_KEY, PROBE_KEY, QUIZ_SHELF_KEY, RANCH_DIGEST_KEY, RANCH_FOLDED_KEY, RANCH_FRIEND_KEY, RANCH_LAST_OUT_KEY, RANCH_LOOKED_KEY, RANCH_MINUTE_KEY, RANCH_OAK_KEY, RANCH_PAL_KEY, RANCH_SEED_KEY, RANCH_VISIT_KEY, REDEEMED_KEY, REMEMBERED_KEY, RESTORED_AT_KEY, RESTORE_CLAIM_KEY, RIVAL_LETTER_KEY, SEEN_AT_KEY, SESSIONS_KEY, SETTINGS_FOLDED_KEY, SPECIMENS_KEY, TRADES_IN_KEY, TRAINER_ID_KEY, TRAINER_KEY, TRAINER_LOOK_KEY, TYPE_QUIZ_KEY, TYPE_QUIZ_SHELF_KEY, UNLOCKED_KEY, UPDATE_CHECK_KEY, UPDATE_TOLD_KEY, VERSION_BEFORE_KEY, VERSION_SEEN_KEY, WORK_DAYS_KEY } from './storekeys.js'
 
 const RECENT_SLOTS = 10
 // A session started sooner than this after the newest backup makes no new one
@@ -187,13 +187,19 @@ async function savedIn($, dir, slot) {
 
 // A save whose box holds no mon, as a store file gone missing reads
 const boxEmpty = (data) => !data?.stats || typeof data.stats !== 'object' || Object.keys(data.stats).length === 0
+// A save far poorer than the newest backup, as a store file lost and written anew leaves: no mon
+// in its box where the backup has some, or under half the Pokédex the backup holds, which only
+// ever grows otherwise
+const dexSize = (data) => (data?.[DEX_KEY] && typeof data[DEX_KEY] === 'object' ? Object.keys(data[DEX_KEY]).length : 0)
+const looksLost = (data, newestData) => (boxEmpty(data) && !boxEmpty(newestData)) || dexSize(data) * 2 < dexSize(newestData)
 
 // Back the save up, unless the newest backup holds it already or is younger than gapMs, or a
-// restore is writing the save back. One made on a gap, as a session's start and its hours make,
-// keeps no empty box over a newest backup with mons in it, so a store file lost fills no ring.
-// Answers the folder, or null without one, the recent slot written, or null, and when the
-// newest backup before it was made, or null.
-export async function backUp($, { gapMs = 0, keep = null } = {}) {
+// restore is writing the save back. One not asked for, as a session's start, its hours, and a
+// loss make, keeps no save far poorer than the newest backup over it, unless a restore came
+// since that backup, so a store file lost fills no ring. Answers the folder, or null without one,
+// the recent slot written, or null, when the newest backup before it was made, or null, and lost
+// when the save looked lost.
+export async function backUp($, { gapMs = 0, keep = null, asked = false } = {}) {
   const dir = await backupDir($)
   if (!dir) return { dir: null, slot: null, newestAt: null }
   const now = await $.clock.now()
@@ -232,8 +238,9 @@ export async function backUp($, { gapMs = 0, keep = null } = {}) {
   // backup asked for with no gap, however like the newest the save is
   const ahead = slots.some((b) => b.at > horizon)
   if (newest && !(gapMs === 0 && ahead) && settledOf(newestData) === settledOf(data)) return { dir, slot: null, newestAt }
-  if (gapMs > 0 && newest && boxEmpty(data) && !boxEmpty(newestData)) return { dir, slot: null, newestAt }
-  const text = JSON.stringify({ at: now, data }, null, 2)
+  if (!asked && keep === null && newest && looksLost(data, newestData) && !((restoredOf(await $.store.get(RESTORED_AT_KEY)) ?? 0) > newest.at)) return { dir, slot: null, newestAt, lost: true }
+  // Unindented, as a file may hold 4 MiB at most and the save may near that
+  const text = JSON.stringify({ at: now, data })
   const slot = nextRecent(slots, keep, horizon, broken)
   await writeBackup($, dir + '/' + slot + '.json', text)
   // Today's daily one, unless it holds today's already, read whole, as one cut short doesn't; and
@@ -249,13 +256,15 @@ export async function backUp($, { gapMs = 0, keep = null } = {}) {
 
 // A session open for hours backs the save up as a session starting does, once SESSION_GAP_MS
 // past the newest backup. When that is is kept, so the tick looks at the backups only then.
+// Answers whether the save looked lost.
 let backupDue = 0
 export async function backUpWhenDue($) {
   const now = await $.clock.now()
-  if (now < backupDue) return
-  const { slot, newestAt } = await backUp($, { gapMs: SESSION_GAP_MS })
+  if (now < backupDue) return false
+  const { slot, newestAt, lost } = await backUp($, { gapMs: SESSION_GAP_MS })
   const young = !slot && newestAt !== null && newestAt <= now && now - newestAt < SESSION_GAP_MS
   backupDue = (young ? newestAt : now) + SESSION_GAP_MS
+  return Boolean(lost)
 }
 
 // The backups last listed in this session, each slot with when its backup was made, so a
@@ -292,14 +301,15 @@ export async function backUpForVersion($) {
   const version = await modVersion($)
   const seen = await $.store.get(VERSION_SEEN_KEY)
   if (!version || seen === version) return
-  // A backup before this version made already holds the save from before it: kept as it is
+  // A backup before this version made already holds the save from before it: kept as it is,
+  // unless it was cut short, as a write broken off leaves it, and reads whole no more
   const dir = await backupDir($)
-  const file = dir + '/' + VERSION_SLOT + version + '.json'
-  if (dir && !(await $.fs.exists(file))) {
+  const slot = VERSION_SLOT + version
+  if (dir && !(await savedIn($, dir, slot))) {
     const data = await snapshot($)
     // Another session's, as every one starts again at once on a reload, written meanwhile is
     // kept, never one taken partway through its load
-    if ((await $.store.get(VERSION_SEEN_KEY)) === seen && !(await $.fs.exists(file))) await $.fs.write(file, JSON.stringify({ at: await $.clock.now(), data }, null, 2))
+    if ((await $.store.get(VERSION_SEEN_KEY)) === seen && !(await savedIn($, dir, slot))) await $.fs.write(dir + '/' + slot + '.json', JSON.stringify({ at: await $.clock.now(), data }))
   }
   // The version run before, which What's new marks once this one's news is told
   if (typeof seen === 'string') await $.store.set(VERSION_BEFORE_KEY, seen)
@@ -316,14 +326,18 @@ export async function listBackups($, withData = false, wanted = () => true) {
 
 // The stamp as saved, or null for none or one of another kind, compared by value
 export const restoredOf = (saved) => (typeof saved === 'number' ? saved : null)
-// While a restore writes the backup back key by key, RESTORED_AT_KEY holds { restoring: when }, so
-// no session saves over it or loads it half written. One older than RESTORING_STALE_MS, as a
-// restore whose session closed partway leaves, holds nothing back.
+// While a restore writes the backup back key by key, RESTORED_AT_KEY holds { restoring: when, slot },
+// so no session saves over it, backs it up, or loads it half written. One older than
+// RESTORING_STALE_MS was left by a session closed partway, and holds the save back still until
+// the next session to see it finishes it, as finishRestore does; one with no slot, as versions
+// before it left, holds nothing back once that old.
 const RESTORING_STALE_MS = 60 * 1000
 // A lost store file reads as no mark and no box, which is no restore: the records this session
 // holds go back in, as writeRecords puts them
 export const lostFile = (mark, stats) => mark == null && !(stats && typeof stats === 'object' && Object.keys(stats).length > 0)
-export const restoringOf = (saved, now) => typeof saved?.restoring === 'number' && Math.abs(now - saved.restoring) < RESTORING_STALE_MS
+export const restoringOf = (saved, now) => typeof saved?.restoring === 'number' && (Math.abs(now - saved.restoring) < RESTORING_STALE_MS || typeof saved.slot === 'string')
+// The slot of a restore left by a session closed partway, for finishRestore, or null
+export const cutShortOf = (saved, now) => (typeof saved?.restoring === 'number' && typeof saved.slot === 'string' && !(Math.abs(now - saved.restoring) < RESTORING_STALE_MS) ? saved.slot : null)
 // The trainer's number and the Mystery box codes made and opened stay as they are, so a
 // backup from before them lets no one open their own code, or one twice, and so do what's been
 // had once, the unlocks and the Master Ball, so none is rewarded again nor the ball thrown twice,
@@ -344,23 +358,61 @@ const KEPT_ON_RESTORE = [
 // slot. A write failing partway throws, the error naming that slot as savedTo.
 const RESTORE_CLAIM_MS = 60 * 1000
 export async function restore($, slot) {
-  // One restore at a time among the sessions: two writing key by key would mix two backups. A
-  // session's claim, a token read back, holds a minute, so two asking at once can't both go on.
   const busy = () => Object.assign(new Error('another session is restoring a backup'), { busy: true })
   const now = await $.clock.now()
   if (restoringOf(await $.store.get(RESTORED_AT_KEY), now)) throw busy()
+  const done = await claimingRestore($, now, () => writeBack($, slot))
+  if (done === CLAIMED_ELSEWHERE) throw busy()
+  return done
+}
+
+// One restore at a time among the sessions: two writing key by key would mix two backups. A
+// session's claim, a token read back, holds a minute, so two asking at once can't both go on.
+// Answers what write answers, or CLAIMED_ELSEWHERE.
+const CLAIMED_ELSEWHERE = Symbol('claimed elsewhere')
+async function claimingRestore($, now, write) {
   const claim = await $.store.get(RESTORE_CLAIM_KEY)
-  if (claim && Math.abs(now - Number(claim.at)) < RESTORE_CLAIM_MS) throw busy()
+  if (claim && Math.abs(now - Number(claim.at)) < RESTORE_CLAIM_MS) return CLAIMED_ELSEWHERE
   const me = now + ':' + Math.random().toString(36).slice(2)
   await $.store.set(RESTORE_CLAIM_KEY, { at: now, by: me })
-  if ((await $.store.get(RESTORE_CLAIM_KEY))?.by !== me) throw busy()
+  if ((await $.store.get(RESTORE_CLAIM_KEY))?.by !== me) return CLAIMED_ELSEWHERE
   try {
-    return await writeBack($, slot)
+    return await write()
   } finally {
     // Done, gone wrong, or no such backup after all, the claim let go, so another restore may
     // follow at once
     if ((await $.store.get(RESTORE_CLAIM_KEY).catch(() => null))?.by === me) await $.store.delete(RESTORE_CLAIM_KEY).catch(() => null)
   }
+}
+
+// A restore left by a session closed partway, as cutShortOf finds it, written back whole by the
+// session that claims it, and marked done. A backup gone since, or one that can't be read for
+// GIVE_UP_MS after the restore began, leaves the save as it stands. Answers whether it was
+// finished from the backup, or null when another session claimed it or the mark moved on.
+const GIVE_UP_MS = 10 * 60 * 1000
+export async function finishRestore($, slot) {
+  const now = await $.clock.now()
+  const done = await claimingRestore($, now, async () => {
+    const mark = await $.store.get(RESTORED_AT_KEY)
+    if (cutShortOf(mark, now) !== slot) return null
+    const read = await listBackups($, true, (name) => name === slot).catch((err) => {
+      if (now - mark.restoring < GIVE_UP_MS) throw err
+      return { slots: [] }
+    })
+    const [restored] = read.slots
+    if (restored) await writeKeys($, restored.data)
+    await $.store.set(RESTORED_AT_KEY, now)
+    return Boolean(restored)
+  })
+  return done === CLAIMED_ELSEWHERE ? null : done
+}
+
+// The backup's keys written over the save, every key it lacks dropped, those kept on a restore
+// left as they are
+const takenOnRestore = (key) => !KEPT_ON_RESTORE.includes(key)
+async function writeKeys($, data) {
+  for (const key of await $.store.keys()) if (takenOnRestore(key) && !Object.hasOwn(data, key)) await $.store.delete(key)
+  for (const [key, value] of Object.entries(data)) if (takenOnRestore(key)) await $.store.set(key, value)
 }
 async function writeBack($, slot) {
   // The backup put back read whole, the others only for when each was made
@@ -370,11 +422,9 @@ async function writeBack($, slot) {
   // Not written means the newest backup holds the save as it stands already
   const { slot: written, newestAt } = await backUp($, { keep: slot })
   const savedTo = written ?? slots.find((b) => b.at === newestAt)?.slot ?? slots[0].slot
-  const taken = (key) => !KEPT_ON_RESTORE.includes(key)
   try {
-    await $.store.set(RESTORED_AT_KEY, { restoring: await $.clock.now() })
-    for (const key of await $.store.keys()) if (taken(key) && !Object.hasOwn(restored.data, key)) await $.store.delete(key)
-    for (const [key, value] of Object.entries(restored.data)) if (taken(key)) await $.store.set(key, value)
+    await $.store.set(RESTORED_AT_KEY, { restoring: await $.clock.now(), slot })
+    await writeKeys($, restored.data)
     await $.store.set(RESTORED_AT_KEY, await $.clock.now())
   } catch (err) {
     // Stopped partway, the save as the store holds it is loaded everywhere, nothing waiting on it

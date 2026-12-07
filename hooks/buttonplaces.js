@@ -56,8 +56,9 @@ function saveButtons($, change) {
 export async function setPlace($, key, place) {
   return saveButtons($, ({ places, order }) => ({ places: buttonPlacesOf({ ...places, [key]: place }), order: [...order.filter((k) => k !== key), key] }))
 }
-// Two buttons trading places in the order, those of them standing in the corner while saved on the
-// top row, as the top row had no room, saved in the corner, so the trade moves none onto the top row
+// Two buttons trading places in the order, the first coming before the second, those of them
+// standing in the corner while saved on the top row, as the top row had no room, saved in the
+// corner, so the trade moves none onto the top row; the first before already, nothing moves
 export async function swapButtons($, [key, other], cornered) {
-  return saveButtons($, ({ places, order }) => ({ places: buttonPlacesOf({ ...places, ...Object.fromEntries(cornered.map((k) => [k, 'corner'])) }), order: order.map((k) => (k === key ? other : k === other ? key : k)) }))
+  return saveButtons($, ({ places, order }) => (order.indexOf(key) < order.indexOf(other) ? { places, order } : { places: buttonPlacesOf({ ...places, ...Object.fromEntries(cornered.map((k) => [k, 'corner'])) }), order: order.map((k) => (k === key ? other : k === other ? key : k)) }))
 }

@@ -667,6 +667,21 @@ test('a Client the desktop says failed has every Client drawn anew under fresh k
   expect(redraws).toBe(before)
 })
 
+test("the rest of a failed frame's Clients, reporting with the old keys, wait for no second redraw", () => {
+  let redraws = 0
+  const $ = { ui: { invalidate: () => redraws++, log: () => {} } }
+  Object.assign(S, { tick: 1000, clientGen: 0, clientsFaulted: false, clientsRedrawnAt: -Infinity, clientsWait: 60, paneVersion: 0 })
+  clientFaulted($, 'load', { element: 'card' })
+  expect([clientKey('card'), S.clientsFaulted]).toEqual(['card~1', false])
+  S.tick += 1
+  clientFaulted($, 'load', { element: 'focus' })
+  clientFaulted($, 'load', { element: 'touch-pikachu' })
+  expect([clientKey('card'), S.clientsFaulted, redraws]).toEqual(['card~1', false, 1])
+  // One of the new generation failing is a fault of its own
+  clientFaulted($, 'load', { element: 'card~1' })
+  expect(S.clientsFaulted).toBe(true)
+})
+
 // A box with a hurt Dratini, a Vulpix a Fire Stone evolves, and a bag of three items
 const BAG_STATS = {
   haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 50, at: 0 } },
@@ -917,7 +932,7 @@ test('the box pane shows your mons with their levels, marks, and hearts, and a c
   await view.press({ key: 'box-buddy-dratini', in: 'box-actions' })
   expect(saved.buddies).toEqual(['dratini'])
   expect(await shown()).toContain('Lv. 31 ☆')
-  await view.press({ key: 'box-buddy-dratini', in: 'box-actions' })
+  await view.press({ key: 'box-unbuddy-dratini', in: 'box-actions' })
   expect(saved.buddies ?? []).toEqual([])
   await pick('pidgey')
   await view.press({ key: 'box-show-pidgey', in: 'box-actions' })

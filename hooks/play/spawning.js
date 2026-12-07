@@ -4,7 +4,7 @@
 
 import { buddyBattleFits } from '../buddy.js'
 import { researchShiny, shinyRoll } from '../research.js'
-import { TICK_MS } from '../constants.js'
+import { RUNAWAY_BACK_MS, TICK_MS } from '../constants.js'
 import { dailyPick, isDailyDue } from '../daily.js'
 import { ALL_LEGENDARY, BIRDS, comesWild, encounterOf, finalFormOf, isCaught, metLevel, pickWild, wildWith } from '../dex.js'
 import { runawayFoe } from '../encounter.js'
@@ -133,7 +133,9 @@ export async function maybeSpawn($) {
   const special = beforeFirstCatch() || now < S.specialsFrom ? null : await specialFor($, now)
   const specialVisit = special ? visitOf(special) : null
   if (specialVisit) return spawnSpecial($, await researchShiny($, special, Math.random), specialVisit)
-  if (typeof gate?.at !== 'number') return $.store.set(WILD_AT_KEY, { at: now + (beforeFirstCatch() ? FIRST_CATCH_MS : FIRST_WILD_MS), by: me })
+  // One further ahead than the longest wait, as a clock set back after running ahead leaves, is
+  // no gate, so the wild mons don't wait days on it
+  if (typeof gate?.at !== 'number' || gate.at - now > WILD_EVERY_MS[1]) return $.store.set(WILD_AT_KEY, { at: now + (beforeFirstCatch() ? FIRST_CATCH_MS : FIRST_WILD_MS), by: me })
   if (now < gate.at) return
   // Your rival or Team Rocket, when the story has them due, come instead of a wild mon,
   // claimed as one is
@@ -512,7 +514,6 @@ export function visitOf(pick) {
   return lead ? { to: 'lead' } : null
 }
 
-const RUNAWAY_BACK_MS = 30 * 60 * 1000
 const RUNAWAY_ODDS = 0.25
 
 // The first encounter at least RUNAWAY_BACK_MS after a mon ran away is that mon, and after

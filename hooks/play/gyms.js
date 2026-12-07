@@ -24,6 +24,7 @@ import { battleFits, wildAt } from '../layout.js'
 import { knowsMove, levelOf, nameOf } from '../records.js'
 import { S } from '../state.js'
 import { MONS } from '../sprites.js'
+import { partyList } from '../team.js'
 import { inBox, isAway, isDown, isFainted, isGone, isHealing, isTuckedIn, stripTaken } from '../status.js'
 import { isOpen } from '../trainerlevel.js'
 import { fleeingWild, newWild } from '../wild.js'
@@ -53,7 +54,7 @@ import { bySurface, inTerminal } from '../surface.js'
 import { t, typeName } from '../i18n.js'
 import { researchSaw } from '../research.js'
 import { FRAME_ROWS } from '../clients.js'
-import { BATTLE_CLAIM_KEY, BATTLE_ON_KEY, GYMS_KEY, GYM_OPEN_TOLD_KEY, JOHTO_GYMS_KEY, STORY_FIGHT_KEY } from '../storekeys.js'
+import { BATTLE_CLAIM_KEY, BATTLE_ON_KEY, DEBUG_KEY, GYMS_KEY, GYM_OPEN_TOLD_KEY, JOHTO_GYMS_KEY, STORY_FIGHT_KEY } from '../storekeys.js'
 
 // Who may tell more of a gym's shut door
 const GATES_HINT = 'Professor Oak may know more.'
@@ -364,7 +365,7 @@ const againWords = (gym, gymWords) =>
             ? t('. Red waits on Mt. Silver: face him again any time today.')
             : gymWords
 
-// A mon of your box that would wear the leader's mon standing out in clearly fewer hits than
+// A mon of your Party that would wear the leader's mon standing out in clearly fewer hits than
 // the one on show, by SWITCH_GAIN or more, the best such one, or null. The band and the pane
 // ask each frame, so the pick is kept for a second while the foe and your mon stay the same.
 const SWITCH_GAIN = 0.75
@@ -380,12 +381,31 @@ export function switchPick() {
 export const switchable = (name) => MONS.includes(name) && inBox(name) && !isGone(name) && !isFainted(name) && !isHealing(name) && !isAway(name)
 function bestSwitch() {
   const able = (name) => name !== S.mon && switchable(name)
-  const ranked = Object.keys(S.stats)
+  const ranked = partyList()
     .filter(able)
     .map((name) => ({ name, level: levelOf(name), hits: foeHits(S.wild.mon, S.wild.level, name, levelOf(name)) }))
     .sort((a, b) => a.hits - b.hits || b.level - a.level)
   const best = ranked[0]
   return best && best.hits < foeHits(S.wild.mon, S.wild.level, S.mon, levelOf(S.mon)) * SWITCH_GAIN ? best.name : null
+}
+
+// /pokemon switchrow [pictures|off], while debug is on: a trainer's battle in the pane shows the
+// Party's row of buttons where its pictures would have room too, or with pictures its pictures
+// where they have none, the scene squeezed, for this session, nothing saved
+const SWITCH_PREVIEWS = {
+  '': ['row', "A trainer's battle shows the Party's row of buttons in the pane now, room for the pictures or not; /pokemon story jj brings one. /pokemon switchrow off ends it."],
+  pictures: ['pictures', "A trainer's battle shows the Party's pictures in the pane now, room or not, the rest squeezed if need be; /pokemon story jj brings one. /pokemon switchrow off ends it."],
+  off: [null, "The Party's pictures and its row are back to the room the pane has."],
+}
+export async function switchRowCommand($, rest) {
+  if ((await $.store.get(DEBUG_KEY)) !== true) return null
+  if (!Object.hasOwn(SWITCH_PREVIEWS, rest)) return { text: '/pokemon switchrow shows the row, switchrow pictures the pictures, and switchrow off neither.' }
+  const [preview, words] = SWITCH_PREVIEWS[rest]
+  S.switchRowPreview = preview
+  // The room is decided again, with the row or the pictures
+  S.trainerRowFor = null
+  panesChanged()
+  return { text: words }
 }
 
 // A trainer's battle over, and the run it was of, the Plateau's or the Battle Tower's, with

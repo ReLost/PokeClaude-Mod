@@ -312,7 +312,8 @@ export function register(on) {
     S.cwd = e.cwd ?? null
     seenOn(e.surface)
     await readSurfaces($)
-    await registerCommand($)
+    // A command turned away leaves the mon going all the same, the pane's buttons doing its work
+    await registerCommand($).catch((err) => logOnce($, err))
     // Backups kept under the mod's earlier ids join the ones kept now, before the next is made
     await moveOldBackups($).catch((err) => logOnce($, err))
     await backUp($, { gapMs: SESSION_GAP_MS }).catch((err) => logOnce($, err))
@@ -321,7 +322,7 @@ export function register(on) {
     await knowUpdates($).catch((err) => logOnce($, err))
     await loadSave($)
     // Registered before the save was read, in English; again in the language it picks
-    if (S.language !== 'en') await registerCommand($)
+    if (S.language !== 'en') await registerCommand($).catch((err) => logOnce($, err))
     await keepMetDates($).catch((err) => logOnce($, err))
     await keepJourneyStart($).catch((err) => logOnce($, err))
     await viewMemoryAnew($).catch((err) => logOnce($, err))
@@ -481,10 +482,15 @@ export function register(on) {
   })
 
   // A session ending right after a turn, as a -p run does, saves what the turn earned
-  // first, within the short time the end allows
+  // first, within the short time the end allows. A /clear or a resume goes on in this process,
+  // its mon, its evolution, its Unown and its mark with it, so it only saves what it counted.
   on('session.end', async ($, e, next) => {
-    // A session whose save never loaded has no turn to settle, and mustn't wait on one
-    if (S.saveLoaded) await settling
+    const goesOn = e.reason === 'clear' || e.reason === 'resume'
+    // A session whose save never loaded has no turn to settle, and mustn't wait on one. A turn
+    // still settling is waited on for half of what the end's short bound leaves, so the saves
+    // below still fit in it
+    const left = next.budget.remainingMs
+    if (S.saveLoaded) await (Number.isFinite(left) ? Promise.race([settling, $.clock.sleep(left / 2).catch(() => {})]) : settling)
     // What this session counted and hadn't saved yet goes in: the Egg's steps, the garden's
     // water, and a pet whose hearts were still floating
     if (S.saveLoaded) {
@@ -496,6 +502,9 @@ export function register(on) {
       // later that never comes
       await journalSettled()
       await tallyAll($, [])
+    }
+    if (goesOn) return next(e)
+    if (S.saveLoaded) {
       // An Unown Professor Elm's line called, still on the scene, comes again in another session
       await calledGone($).catch((err) => logOnce($, err))
       // A stone's or a trade's evolution cut short by the end gives its items back to the Bag, as

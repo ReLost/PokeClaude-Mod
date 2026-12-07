@@ -12,6 +12,9 @@ import { t } from './i18n.js'
 // a fault the desktop reports moves it to (play/buttons.js), draws them all anew in a fresh
 // frame. Generation 0 keeps the keys as given.
 export const clientKey = (key) => (S.clientGen === 0 ? key : key + '~' + S.clientGen)
+// Whether a Client's key is of the generation drawn now: when the frame goes, each Client it held
+// reports the fault, all of an older generation once the first moved it on
+export const ofThisGeneration = (key) => (S.clientGen === 0 ? !key.includes('~') : key.endsWith('~' + S.clientGen))
 
 // While a fault waits for its redraw, as it does through a busy turn, no Client is drawn, so
 // none shows the desktop's fault in its place: buttons are drawn as plain text, and the spots

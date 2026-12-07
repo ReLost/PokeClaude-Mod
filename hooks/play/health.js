@@ -10,18 +10,18 @@ import { hpOf, maxHpOf } from '../hp.js'
 import { homeX } from '../layout.js'
 import { statNow } from '../meters.js'
 import { andList, displayName } from '../names.js'
-import { downReply, dueEvolution, FRIENDSHIP, goneLine, levelOf, nameOf, settleHeal } from '../records.js'
+import { downReply, dueEvolution, FRIENDSHIP, goneLine, healOver, levelOf, nameOf, settleHeal, takeBack } from '../records.js'
 import { MONS } from '../sprites.js'
 import { S } from '../state.js'
-import { hasRunAway, isDead, isDown, isFainted, isGone, isGuest, isHealing, markActive } from '../status.js'
+import { hasRunAway, inBox, isDead, isDown, isFainted, isGone, isGuest, isHealing, markActive } from '../status.js'
 import { meetJoy } from './calling.js'
 import { logOnce } from './errors.js'
 import { oakExplains } from './lore.js'
 import { befriend } from './growth.js'
 import { note } from './journaling.js'
 import { freshen, saveRecords } from './saving.js'
-import { OFF_AFTER_MS } from '../constants.js'
-import { leaveBand } from './switching.js'
+import { OFF_AFTER_MS, RUNAWAY_BACK_MS } from '../constants.js'
+import { leaveBand, switchTo } from './switching.js'
 import { smallToast, toast } from './toasts.js'
 import { ask, drop } from './asks.js'
 import { bySurface } from '../surface.js'
@@ -141,11 +141,41 @@ async function loseFainted($) {
 // Move the shown mon's faint clock or runaway clock on, as often as the beat
 export async function settleAway($) {
   S.nowMs = await $.clock.now()
-  const done = Object.keys(S.stats).filter((name) => name !== S.mon && isHealing(name) && S.nowMs >= S.stats[name].healing.until)
-  if (done.length === 0) return
-  await freshen($, done)
-  const healed = done.filter((name) => S.stats[name] && settleHeal(name))
-  if (healed.length > 0) await saveRecords($, healed)
+  const done = Object.keys(S.stats).filter((name) => name !== S.mon && healOver(name))
+  if (done.length > 0) {
+    await freshen($, done)
+    const healed = done.filter((name) => S.stats[name] && settleHeal(name))
+    if (healed.length > 0) await saveRecords($, healed)
+  }
+  await backAlone($)
+}
+
+// With no mon in the box left standing, no wild one comes for a runaway to come back as: the
+// one gone longest walks back on its own once it may, and in Trainer mode a box whose mons all fainted for good
+// gets a new partner from Professor Oak, chosen as the welcome's last step
+async function backAlone($) {
+  if (S.choosing || !isGone(S.mon)) return
+  const box = Object.keys(S.stats).filter((name) => MONS.includes(name) && inBox(name))
+  if (box.length === 0 || !box.every(isGone)) return
+  const back = box.filter((name) => hasRunAway(name) && S.nowMs - S.stats[name].ranAway.at >= RUNAWAY_BACK_MS).sort((a, b) => S.stats[a].ranAway.at - S.stats[b].ranAway.at)[0]
+  if (back) return walkBack($, back)
+  // Free mode shows any mon as a guest, so only Trainer mode needs one
+  if (!box.every(isDead) || !S.trainerMode) return
+  S.choosing = true
+  S.partnerAgain = true
+  S.welcomeStep = 'starter'
+  toast($, t(bySurface('Professor Oak has a new partner for you. Choose one in the pane.', 'Professor Oak has a new partner for you: /pokemon choose <mon> picks one.')))
+  $.ui.invalidate('ui.render')
+}
+
+async function walkBack($, name) {
+  await freshen($, [name])
+  if (!hasRunAway(name)) return
+  takeBack(name)
+  await saveRecords($, [name])
+  await switchTo($, name)
+  toast($, t('{name} came back to you on its own!', { name: nameOf(name) }))
+  note($, 'catch', t('{name} came back to you', { name: nameOf(name) }), name)
 }
 
 export async function checkNeglect($) {
@@ -225,7 +255,7 @@ async function finishHeal($) {
 // Stop whatever the shown mon was doing once it's down, here or in another session
 export function stepDown($) {
   if (!isDown()) return
-  if (isHealing(S.mon) && !S.finishingHeal && S.nowMs >= S.stats[S.mon].healing.until) finishHeal($).catch((err) => logOnce($, err))
+  if (healOver(S.mon) && !S.finishingHeal) finishHeal($).catch((err) => logOnce($, err))
   S.attack = null
   // One playing is called off; one due waits, as a mon down starts none
   if (S.evolving) dropEvolution($)
@@ -283,13 +313,17 @@ export async function centerCommand($) {
 // The shown mon is at the Pokémon Center, so it can't be swapped out until it's back
 export async function stillHealing($) {
   await freshen($, [S.mon])
-  return isHealing(S.mon) && S.nowMs < S.stats[S.mon].healing.until
+  return isHealing(S.mon) && !healOver(S.mon)
 }
 
 // Turned on with mons fainted already, which it loses for good, it asks first: a Yes in Settings,
-// or confirm typed
+// or confirm typed, which only ever turns it on, as another session may have meanwhile
 export async function nuzlockeCommand($, confirmed = false) {
   if (S.nuzlockeOn) {
+    if (confirmed) {
+      drop(SETTINGS_PANE_ID, 'nuzlocke')
+      return { text: t('Nuzlocke is on already.') }
+    }
     S.nuzlockeOn = false
     await $.store.set(NUZLOCKE_KEY, false)
     return { text: t('Nuzlocke is off. A mon that faints can be revived again. The ones you lost stay gone.') }

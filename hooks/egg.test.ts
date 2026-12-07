@@ -6,6 +6,7 @@ import { fromAnotherTrainer } from './records.js'
 import { S } from './state.js'
 import { BABIES, preEvolutionOf } from './evolutions.js'
 import { stampsSvg } from './svg.js'
+import { withoutEgg } from './play/hatching.js'
 
 const STATS = { haunter: { xp: 21333, food: { value: 90, at: 0 }, happiness: { value: 90, at: 0 } } }
 const PIDGEY_EGG = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 0, total: 300 }
@@ -469,4 +470,11 @@ test("gen 2's babies are uncommon Eggs of their own, the ones not caught first, 
   })
   // A Pikachu Egg, as Pokémon Day's present holds, hatches a Pikachu
   expect(giftEgg(['pikachu'], {}, () => 0.5)).toMatchObject({ mon: 'pikachu', key: 'pikachu', tier: 'common', total: EGG_STEPS.common })
+})
+
+test('an Egg taken from the line takes one of two alike, the other still waiting', () => {
+  const egg = { mon: 'togepi', key: 'togepi', tier: 'rare', variant: 'default', steps: 0, total: 900 }
+  const other = { ...egg, mon: 'pichu', key: 'pichu' }
+  expect(withoutEgg([egg, other, { ...egg }], egg)).toEqual([other, egg])
+  expect(withoutEgg([other], egg)).toEqual([other])
 })

@@ -186,6 +186,14 @@ test('each mon lives in the area of its habitat, walking there every which way, 
   const zones = ranchZones(S.ranch.residents, 160)
   expect(zones.map((z) => z.key)).toEqual(['forest', 'meadow', 'pond', 'rocks'].filter((k) => zones.some((z) => z.key === k)))
   expect(zones.reduce((sum, z) => sum + z.width, 0)).toBe(160)
+  // A mon of each area on a row of any width: the spans still fill it, none of them past its end
+  const kinds = Object.keys(SPRITES)
+  const ofEach = [...new Set(kinds.map(zoneOf))].map((zone) => ({ name: kinds.find((n) => zoneOf(n) === zone) }))
+  for (let width = 1; width <= 40; width++) {
+    const narrow = ranchZones(ofEach, width)
+    expect(narrow.every((z) => z.width >= 0 && z.x + z.width <= width)).toBe(true)
+    expect(narrow.reduce((sum, z) => sum + z.width, 0)).toBe(width)
+  }
   // Standing on its own, a mon is mostly in its own area or a little past it, a visit to another aside; the ranch's mons
   // up and down the meadow too
   const depths = new Set<number>()

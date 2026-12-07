@@ -111,11 +111,11 @@ export function buddyWildAt() {
   return { spot: foeSpotX(buddyHomeX(b) + homeBox(b).left, idleBox(wildDrawn(S.wild), S.wild.variant)), offLeft: -SPRITES[wildDrawn(S.wild)].width }
 }
 
-// Whether a battle with this foe fits a buddy's row: the row shows, the battle is no wider
-// than the row can grow beside its meters, and the pane still has the rows for every row
-// shown, this one grown as tall as the foe, each under a row between
+// Whether a battle with this foe fits a buddy's row: the row shows, its buddy standing, the
+// battle is no wider than the row can grow beside its meters, and the pane still has the rows
+// for every row shown, this one grown as tall as the foe, each under a row between
 export function buddyBattleFits(b, foe, foeVariant) {
-  if (!b.shown || !canShowBuddy(b) || b.play) return false
+  if (!b.shown || !canShowBuddy(b) || b.play || isFainted(b.name)) return false
   const room = S.lastBodyColumns - meterColumns() - 1
   const rowsWithFoe = (o) => (o === b ? Math.max(rowsOf(b.name), rowsOf(foe)) : buddyRows(o))
   const rows = S.buddies.filter((o) => o.shown).reduce((sum, o) => sum + 1 + rowsWithFoe(o), 0)

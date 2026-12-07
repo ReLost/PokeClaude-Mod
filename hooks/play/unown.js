@@ -10,7 +10,7 @@ import { forgetShapes } from '../past-art.js'
 import { forgetKept } from '../rooms.js'
 import { S } from '../state.js'
 import { addSprite, forgetMeasures } from '../sprites.js'
-import { isFull, LETTERS, letterName, lettersCaught, PANELS, reportOf, withLetter } from '../unown.js'
+import { isFull, LETTERS, letterName, lettersCaught, panelOpen, PANELS, reportOf, withLetter } from '../unown.js'
 import { letterSprite } from '../unown-art.js'
 import { note } from './journaling.js'
 import { oakExplains } from './lore.js'
@@ -64,6 +64,8 @@ export async function reportLetter($, letter) {
     await oakExplains($, 'unown')
   }
   if (isFull(report) && was.fullAt === null) await reportFull($)
+  // Cozy mode's Ho-Oh panel, woken by the letters
+  for (const panel of PANELS) if (panelOpen(panel, S.caughtKinds, report) && !panelOpen(panel, S.caughtKinds, was)) tellPanel($, panel)
   panesChanged()
   return n
 }
@@ -115,9 +117,11 @@ export async function previewCommand($, rest) {
 export function panelsOpened($, before, now) {
   if (lettersCaught(S.unown) === 0) return
   for (const panel of PANELS) {
-    if (!now.includes(panel.mon) || before.includes(panel.mon)) continue
-    toast($, '🗿 ' + t('Something stirred at the Ruins of Alph: the {mon} panel woke, and with it Unown {from} to {to}!', { mon: displayName(panel.mon), from: panel.from.toUpperCase(), to: panel.to.toUpperCase() }))
+    if (now.includes(panel.mon) && !before.includes(panel.mon)) tellPanel($, panel)
   }
+}
+function tellPanel($, panel) {
+  toast($, '🗿 ' + t('Something stirred at the Ruins of Alph: the {mon} panel woke, and with it Unown {from} to {to}!', { mon: displayName(panel.mon), from: panel.from.toUpperCase(), to: panel.to.toUpperCase() }))
 }
 // What the panels' clues know: your Bag, for a fossil in it, and the kinds your Pokédex has seen
 export async function panelCluesOf($) {

@@ -205,7 +205,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
   expect(await help()).not.toContain('Debug')
   saved.debug = true
   const lines = await help()
-  expect(lines.slice(0, 29)).toEqual([
+  expect(lines.slice(0, 30)).toEqual([
     'Usage: /pokemon <option>',
     '',
     'Debug',
@@ -226,6 +226,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
     "  anniversary [mon]               Show the mon's anniversary now, the named one's, or with journey your journey's, with nothing kept",
     "  alph riddle|puzzle|signal       Bring Professor Elm's riddle, a panel's puzzle, or the strange radio signal now, in Johto or not, for a try this session",
     "  unown preview [full|off]        Show a Report of a dozen Unown letters, or with full all 26 and the room's frame, in the Pokédex and here, for this session alone, nothing saved; off ends it",
+    "  switchrow [pictures|off]        Have a trainer's battle show the Party's row of buttons in the pane even where its pictures have room, or with pictures its pictures even with no room, for this session alone; off ends it",
     '  trainerlevel <n>                Set the Trainer level, each level up to it told as if reached; never under what your XP counts',
     "  present [event]                 Wrap an event's present now, the one on unless you name another",
     "  place <name>|off                Try a place in this session, its scenery, mood, legend, and fishing; the save's journey stays as it is",
@@ -236,7 +237,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
     '  debug                           Turn debug off',
     '',
   ])
-  expect(lines[29]).toBe('Your mon')
+  expect(lines[30]).toBe('Your mon')
 })
 
 test('/pokemon charmander draws Charmander', async ($, on) => {

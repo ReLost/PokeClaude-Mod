@@ -10,6 +10,9 @@ import { noteFrom } from './dexinfo.js'
 import { favoriteBerryOf } from './records.js'
 import { berryTitle } from './texts.js'
 import { stepDefense } from './play/defending.js'
+import { stepWildPhase } from './play/battling.js'
+import { encounterOf } from './dex.js'
+import { newWild, thrownWild } from './wild.js'
 import { startBuddyAttack } from './buddy.js'
 import { aimsAhead } from './attacks.js'
 import { stepOwed } from './play/growth.js'
@@ -1211,4 +1214,27 @@ test("a field note PokéAPI couldn't be asked for says so, offline as with a ref
   await clickSpot(view, 'dex-pick-pidgey')
   await clock.advance(100)
   expect(textOf(await view.drawn())).toContain("Its field note couldn't be read. Click it to try again.")
+})
+
+test('a ball that caught the foe lands, a run waiting for it', async ($, on) => {
+  const saved: Record<string, any> = {}
+  const { clock, toasts } = await inBattle($, on, saved)
+  await wearOut($, clock, toasts)
+  await run($, 'catch')
+  expect(await run($, 'run')).toBe('Wait for the move to end.')
+  await clock.advance(70000)
+  expect(toasts).toContain('Gotcha! Pidgey was caught! It joined your box.')
+})
+
+test("a legend caught is caught at its own place in Johto, wherever the day's wild mons come from as the ball lands", async () => {
+  fresh({ mon: 'haunter', stats: { haunter: { xp: 125, caught: true } }, buddies: [], attack: null, wild: null, evolving: null, evolveDue: null })
+  const { $, data } = store({ mon: 'haunter', stats: { haunter: { xp: 125, caught: true } }, dex: {} })
+  const wild = { ...newWild({ ...encounterOf('lugia', 40), place: '🌀 Whirl Islands', onTrip: true }, 7), x: 10, phase: 'battle', hp: 0 }
+  S.wild = thrownWild(wild, S.tick, 0, Infinity)
+  for (let k = 0; k < 60 && !(data.get('dex') as any)?.lugia?.caught; k++) {
+    S.tick++
+    stepWildPhase($)
+    await settled()
+  }
+  expect((data.get('dex') as any).lugia.caughtAt).toBe('Whirl Islands')
 })

@@ -257,6 +257,7 @@ export async function loadSave($) {
   S.opening = S.presents[0]?.opening && (await claimOpening($, { leftOpening: true })) ? { start: S.tick } : null
   // Trainer and Cozy mode start a save with no mon yet by choosing a partner
   S.choosing = mode !== 'free' && savedMon == null && boxEmpty()
+  S.partnerAgain = false
   // A new save speaks the system's language from its welcome on, kept so every session agrees
   if (savedLanguage == null && savedMon == null && Object.keys(S.stats).length === 0) {
     S.language = systemLanguage()

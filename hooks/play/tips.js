@@ -4,6 +4,7 @@
 import { S } from '../state.js'
 import { focusOn } from '../focus.js'
 import { toast } from './toasts.js'
+import { logOnce } from './errors.js'
 import { TIPS_SEEN_KEY } from '../storekeys.js'
 
 // The tips the guide added, said only in a save the guide started, as is any tip in Cozy mode
@@ -13,7 +14,9 @@ export async function tip($, id, text) {
   if (!S.tutorial || (!S.guided && (S.cozy || GUIDE_TIPS.includes(id))) || S.tipsSeen.includes(id)) return
   // A tip waits to be said another time while only the important toasts show, or focus is on
   if (S.toastsImportant || focusOn()) return
-  if (await markSeen($, id)) toast($, '💡 ' + text)
+  // Said beside what it tells of, never awaited, so a mark the store failed to save leaves it
+  // for another time
+  if (await markSeen($, id).catch((err) => (logOnce($, err), false))) toast($, '💡 ' + text)
 }
 
 // The Pokédex's tab opened once, for a new trainer's first steps, kept apart from its first look

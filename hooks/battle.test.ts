@@ -131,6 +131,38 @@ test('an evolution due as the mon is at the Pokémon Center plays once it is bac
   expect(toasts).toContain('What? Charmander is evolving!')
 })
 
+test('a Pokémon Center stay set days ahead, as a clock put back leaves one, is over at once', async ($, on) => {
+  const toasts = toastsOf(on)
+  const saved: Record<string, any> = { mode: 'free', mon: 'abra', stats: { abra: { ...ABRA, healing: { from: 3 * 24 * HOUR, until: 3 * 24 * HOUR + MINUTE } } } }
+  const { clock } = await startedWith($, on, saved, 0)
+  await clock.advance(3000)
+  expect(toasts).toContain('Abra is healed and back on its feet!')
+  expect(saved.stats.abra.healing).toBeUndefined()
+})
+
+test('the only mon in the box, run away, walks back on its own once it may, as no wild one comes to be it', async ($, on) => {
+  const toasts = toastsOf(on)
+  const saved: Record<string, any> = { mon: 'abra', stats: { abra: { ...ABRA, caught: true, ranAway: { at: 0, variant: 'default' } } } }
+  const { clock } = await startedWith($, on, saved, 28 * MINUTE)
+  await clock.advance(15000)
+  expect(saved.stats.abra.ranAway).toBeDefined()
+  for (let k = 0; k < 20 && saved.stats.abra.ranAway; k++) await clock.advance(15000)
+  expect(toasts).toContain('Abra came back to you on its own!')
+  expect(saved.stats.abra.ranAway).toBeUndefined()
+  expect(saved.stats.abra.food.value).toBeGreaterThan(0)
+})
+
+test('a box whose mons all fainted for good under Nuzlocke gets a new partner to choose', async ($, on) => {
+  const saved: Record<string, any> = { mode: 'trainer', mon: 'abra', nuzlocke: true, tutorial: false, stats: { abra: { dead: { at: 0 } } } }
+  const { clock } = await startedWith($, on, saved, HOUR)
+  await clock.advance(15000)
+  expect(await run($, 'choose squirtle')).toContain('Squirtle is your partner!')
+  expect(saved.mon).toBe('squirtle')
+  expect(saved.stats.squirtle.caught).toBe(true)
+  expect(saved.stats.abra.dead).toBeDefined()
+  expect(saved.tutorial).toBe(false)
+})
+
 test('/pokemon difficulty tells the one on and picks another, and /pokemon foes turns the hits back on', async ($, on) => {
   const saved: Record<string, any> = { stats: { abra: { ...ABRA } } }
   await startedWith($, on, saved, 0)

@@ -13,7 +13,7 @@ import { homeX, isHome, wildAt } from '../layout.js'
 import { xpAt } from '../levels.js'
 import { startAttack } from '../motion.js'
 import { andList, displayName } from '../names.js'
-import { heldItems, nameOf, revivedMeters } from '../records.js'
+import { heldItems, nameOf, takeBack } from '../records.js'
 import { S } from '../state.js'
 import { hasRunAway, isAlerted, isAsleep, isDead, isDown, isFainted, isFlinching, isGuest, isTuckedIn, stripTaken } from '../status.js'
 import { damageOf, fleeingWild, isAtBuddy, isOnStage, newWild, stayTicksOf, stepWild, wornOutTicksOf } from '../wild.js'
@@ -38,7 +38,7 @@ import { focusOn } from '../focus.js'
 import { calmSpirit, spiritOf } from './story.js'
 import { callForCaught } from './trainerwalking.js'
 import { wildCaughtNow } from './trainerlevel.js'
-import { ROUTES, visitNow } from '../routes.js'
+import { REGIONS, visitNow } from '../routes.js'
 import { bySurface, inTerminal, termWords } from '../surface.js'
 import { itemName, t } from '../i18n.js'
 import { sawCaught } from './researching.js'
@@ -80,8 +80,10 @@ export function wildGotAway($) {
   fleeWild($)
 }
 
-// Send the foe off, with a toast unless quiet. One still calling just doesn't come.
+// Send the foe off, with a toast unless quiet. One still calling just doesn't come. One a ball
+// caught stays for the ball to land, its catch kept as the throw ends.
 export function fleeWild($, quiet = false) {
+  if (S.wild?.phase === 'throw' && S.wild.throw?.caught) return
   calledGone($).catch((err) => logOnce($, err))
   // A leader's mon leaves a gym battle quietly, the battle's end said by itself
   const shown = isOnStage(S.wild) && S.wild.phase !== 'fleeing' && !S.wild.trainer
@@ -208,8 +210,8 @@ export async function keepCaught($, caught) {
   // it held going back in the Bag
   if (isGuest(species)) await giveUpRecord($, species)
   if (hasRunAway(species)) {
-    const { ranAway, fainted, healing, starving, ...record } = S.stats[species]
-    S.stats[species] = { ...record, ...revivedMeters(), ...(species === S.mon ? {} : { parked: true }) }
+    takeBack(species)
+    if (species !== S.mon) S.stats[species] = { ...S.stats[species], parked: true }
     await saveRecords($, [species])
     $.ui.invalidate('ui.render')
     return 'back'
@@ -249,7 +251,9 @@ async function caughtFoe($, caught) {
   const first = !isCaught(dex?.[caught.key])
   // Where it was caught: a legend's or a Lapras's own place, as it came there, else the place the
   // day's wild mons come from, a trip's or the journey's
-  const own = ROUTES.find((place) => caught.place === place.icon + ' ' + place.name)
+  const own = Object.values(REGIONS)
+    .flatMap((region) => region.places)
+    .find((place) => caught.place === place.icon + ' ' + place.name)
   const place = (own ?? visitNow())?.name
   const kept = await keepCaught($, { ...caught, caughtAt: place })
   // An Unown's letter goes in the Unown Report, a new one told in place of the Box knowing Unown

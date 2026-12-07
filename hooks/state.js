@@ -560,6 +560,9 @@ export const S = {
   unown: { caught: {}, shown: null, fullAt: null },
   // A Report shown in its place by /pokemon unown preview while debug is on, never saved, or null
   unownPreview: null,
+  // A trainer's battle shows the Party's row of buttons ('row') or its pictures ('pictures'),
+  // room or not, by /pokemon switchrow while debug is on, never saved, or null
+  switchRowPreview: null,
   // Professor Elm's line as play/alph.js reads it: the week's riddle, the panel's puzzle, the radio
   // signal, and a debug try opening it this session
   alphRiddle: null,
@@ -731,6 +734,9 @@ export const S = {
   // The welcome's step on the desktop, as onboarding.js has them, and the mini-tutorial: on for
   // a save that started with the welcome, with the tips it said already
   welcomeStep: 'oak',
+  // Whether the partner chosen now comes after the box's mons all fainted for good, as
+  // play/health.js offers one: the starters alone, with no way back to the welcome's steps
+  partnerAgain: false,
   // The mode the welcome's first step picked, saved once the partner is chosen, or null, and in
   // Free mode whether every feature opens at once, as /pokemon showall has it, saved with it
   welcomeMode: null,

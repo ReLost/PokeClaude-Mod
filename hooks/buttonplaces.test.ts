@@ -1,7 +1,7 @@
 import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, nodesOf, propsOf, run } from '../tests/helpers.ts'
 import { mount, startedWith, textOf } from '../tests/desktop.ts'
-import { buttonOrderOf, buttonPlacesOf } from './buttonplaces.js'
+import { buttonOrderOf, buttonPlacesOf, swapButtons } from './buttonplaces.js'
 
 // Settings' Buttons section: each of the pane's buttons on the top row with its name, in the
 // corner as its icon, or, the Ranch, the Lab, Friends, and the photo, off; the top row ten at most
@@ -143,6 +143,15 @@ test('the order as saved keeps each known key once, and one not saved where it s
   expect(buttonOrderOf({ dex: 1 })).toEqual(start)
 })
 
+test('a trade asked twice, as a double click on one drawing sends it, moves the buttons once', async () => {
+  const data = new Map<string, unknown>([['buttonOrder', ['dex', 'box']]])
+  const $ = { store: { get: async (key: string) => data.get(key) ?? null, set: async (key: string, value: unknown) => void data.set(key, value) } }
+  await swapButtons($, ['box', 'dex'], [])
+  await swapButtons($, ['box', 'dex'], [])
+  const order = data.get('buttonOrder') as string[]
+  expect(order.indexOf('box')).toBeLessThan(order.indexOf('dex'))
+})
+
 test('▲ and ▼ trade places along a row, dim at its ends, and a button moved to another place goes last there', async ($, on) => {
   const { saved, clock } = await startedWith($, on, { paneButtons: true })
   const view = await mount($, 'pokemon', 'Pokémon', 110)
@@ -150,11 +159,17 @@ test('▲ and ▼ trade places along a row, dim at its ends, and a button moved 
   const row = async (key) => JSON.stringify(await clientOf(settings, 'place-' + key))
   // The first of the top row and the last of the corner can't go further
   expect(await row('dex')).toContain('"key":"order:dex dex","label":"▲","dimColor":true')
-  expect(await row('focus')).toContain('"key":"order:focus focus","label":"▼","dimColor":true')
+  expect(await row('focus')).toContain('"key":"order:focus focus down","label":"▼","dimColor":true')
   await settings.press({ key: 'order:box dex', in: 'place-box' })
   await clock.advance(100)
   expect((await topKeys(view)).slice(0, 2)).toEqual(['open-box', 'open-dex'])
   expect(saved.buttonOrder.filter((key) => key !== 'room').slice(0, 2)).toEqual(['box', 'dex'])
+  // ▼ says so in its key, and takes it back after the Pokédex
+  await settings.press({ key: 'order:box dex down', in: 'place-box' })
+  await clock.advance(100)
+  expect(saved.buttonOrder.filter((key) => key !== 'room').slice(0, 2)).toEqual(['dex', 'box'])
+  await settings.press({ key: 'order:box dex', in: 'place-box' })
+  await clock.advance(100)
   // Settings moves as the rest do, and never leaves the top row for the corner
   await settings.press({ key: 'order:settings card', in: 'place-settings' })
   await clock.advance(100)

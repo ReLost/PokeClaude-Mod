@@ -162,7 +162,7 @@ function wildLeavesWithBuddy($) {
   // from there, told as a wild mon fleeing is, a chain ended as one fleeing ends it
   const { to, buddy, ...wild } = S.wild
   S.wild = wild
-  if (wild.phase !== 'throw' || !wild.throw?.caught) fleeWild($)
+  fleeWild($)
 }
 
 // Picked or put away in another session, the buddies follow here, and so do their meters

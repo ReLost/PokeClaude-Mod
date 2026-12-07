@@ -213,6 +213,35 @@ test('a panel opening is told once the hunt for letters began', async ($, on) =>
   expect(toasts).toContain('🗿 Something stirred at the Ruins of Alph: the Kabuto panel woke, and with it Unown A to K!')
 })
 
+test('in Cozy mode, where Ho-Oh never comes, its panel wakes once every other letter is caught', async ($, on) => {
+  const others = LETTERS.filter((letter) => !'axyz'.includes(letter))
+  const saved: Record<string, any> = { mode: 'cozy', dex: { unown: CAUGHT }, stats: { haunter: { xp: 125, caught: true }, unown: { xp: 125, caught: true } }, unown: { caught: Object.fromEntries(others.map((letter, i) => [letter, i + 1])), shown: 'b' } }
+  const { toasts } = await caughtUnown($, on, saved)
+  expect(Object.keys(saved.unown.caught)).toHaveLength(23)
+  expect(toasts).toContain('🗿 Something stirred at the Ruins of Alph: the Ho-Oh panel woke, and with it Unown X to Z!')
+})
+
+test('the Ho-Oh panel waits for its legend out of Cozy mode, and tells Cozy mode the letters it waits for', () => {
+  const [, , , hooh] = PANELS
+  const kept = { cozy: S.cozy, unown: S.unown, kinds: S.caughtKinds }
+  try {
+    S.caughtKinds = ['kabuto', 'omanyte', 'aerodactyl']
+    S.unown = reportOf({ caught: caughtAll(['x', 'y', 'z']) })
+    S.cozy = false
+    expect(openLetters()).not.toContain('x')
+    S.cozy = true
+    expect(openLetters()).toContain('x')
+    expect(panelWords(hooh)).toBe('✨ Ho-Oh panel awake: letters X to Z')
+    S.unown = reportOf({ caught: caughtAll(['a', 'x', 'y', 'z']) })
+    expect(openLetters()).not.toContain('x')
+    expect(panelWords(hooh)).toBe('🌈 In Cozy mode this panel wakes once every other letter is caught.')
+  } finally {
+    S.cozy = kept.cozy
+    S.unown = kept.unown
+    S.caughtKinds = kept.kinds
+  }
+})
+
 test("Ho-Oh caught counts for its panel, as Johto's kinds do, and a Ditto unmasked drops the letter it wore", () => {
   expect(caughtKindsOf({ hooh: CAUGHT, kabuto: CAUGHT, onix: { seen: 1 } })).toEqual(['kabuto', 'hooh'])
   expect(openLetters(caughtKindsOf({ hooh: CAUGHT }))).toEqual(['x', 'y', 'z'])

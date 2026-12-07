@@ -148,7 +148,7 @@ test('a restore marks the save as being written back before it changes a key, an
   expect(store.mon).toBe('dratini')
   expect(store.emoji).toBeUndefined()
   expect(marks.length).toBeGreaterThan(1)
-  expect(marks).toEqual(marks.map(() => ({ restoring: NOW })))
+  expect(marks).toEqual(marks.map(() => ({ restoring: NOW, slot: 'recent-0' })))
   expect(store.restoredAt).toBe(NOW)
   // A backup asked for while another restore is under way makes none
   store.restoredAt = { restoring: NOW }
@@ -164,7 +164,7 @@ test('a backup on a gap keeps no empty box over a newest backup with mons, as a 
   expect((await backUp($, { gapMs: HOUR })).slot).toBe(null)
   expect(Object.keys(files)).toEqual([DIR + '/recent-0.json'])
   // Asked for by hand, it's made
-  expect((await backUp($)).slot).toBe('recent-1')
+  expect((await backUp($, { asked: true })).slot).toBe('recent-1')
 })
 
 test('a session open for hours backs the save up once the newest backup is an hour old', async () => {

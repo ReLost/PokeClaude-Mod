@@ -59,10 +59,11 @@ async function tendNow($) {
     watered = drops > 0 ? withWater(saved, drops) : saved
   }
   let garden = watered
+  let picks = []
   // The plots auto garden picks or plants, the others taking only the water
   const tended = (i) => S.autoGarden && (isRipe(watered.plots[i]) || watered.plots[i].berry === null)
   if (S.autoGarden) {
-    for (const i of garden.plots.keys()) if (isRipe(garden.plots[i])) garden = await harvest($, garden, i)
+    ;({ garden, picks } = picked(garden))
     garden = { plots: garden.plots.map((p) => (p.berry === null ? { berry: pickSeed(Math.random()), water: 0 } : p)) }
   }
   S.garden = garden
@@ -74,21 +75,32 @@ async function tendNow($) {
   garden = { plots: now.plots.map((p, i) => (tended(i) ? garden.plots[i] : p)) }
   S.garden = garden
   await $.store.set(GARDEN_KEY, garden)
+  await bagPicks($, picks)
   // A plot grown to look different draws every tab, the Today strip and the Bag among them;
   // water alone draws the Garden tab, its drops counted as they come
   if (looks(garden) !== looks(seen ?? saved)) panesChanged()
   else tabsChanged([GARDEN_PANE_ID])
 }
 
-// Plot i's berries into the bag, the plot left empty
-async function harvest($, garden, i) {
-  const { item } = GARDEN_BERRIES[garden.plots[i].berry]
-  const count = HARVEST[0] + Math.floor(Math.random() * (HARVEST[1] - HARVEST[0] + 1))
-  await changeBag($, (bag) => withItem(bag, item, count))
-  const picked = t('{count} {berries}', { count, berries: item.slice(0, -1) + 'ies', item: itemName(item) })
-  smallToast($, '🧺 ' + t('You picked {picked} from your garden.', { picked }))
-  note($, 'garden', t('Picked {picked} from the garden', { picked }))
-  return { plots: garden.plots.map((p, j) => (j === i ? { berry: null, water: 0 } : p)) }
+// The ripe plots' berries, counted, and the garden with those plots left empty: saved before
+// the berries go in the bag, so a session claiming the garden after finds nothing ripe
+function picked(garden) {
+  const picks = []
+  const plots = garden.plots.map((p) => {
+    if (!isRipe(p)) return p
+    picks.push({ item: GARDEN_BERRIES[p.berry].item, count: HARVEST[0] + Math.floor(Math.random() * (HARVEST[1] - HARVEST[0] + 1)) })
+    return { berry: null, water: 0 }
+  })
+  return { garden: { plots }, picks }
+}
+// The berries picked into the bag, each told
+async function bagPicks($, picks) {
+  for (const { item, count } of picks) {
+    await changeBag($, (bag) => withItem(bag, item, count))
+    const words = t('{count} {berries}', { count, berries: item.slice(0, -1) + 'ies', item: itemName(item) })
+    smallToast($, '🧺 ' + t('You picked {picked} from your garden.', { picked: words }))
+    note($, 'garden', t('Picked {picked} from the garden', { picked: words }))
+  }
 }
 
 // The Garden tab's presses: plant a berry in the first empty plot, or pick every ripe one
@@ -113,11 +125,12 @@ export function harvestGarden($) {
 async function pickRipe($) {
   if (!gardenOf(await $.store.get(GARDEN_KEY)).plots.some(isRipe)) return { text: t('Nothing is ripe yet.') }
   if (!(await claimed($, GARDEN_CLAIM_KEY))) return { text: t('Another session is picking your berries now.') }
-  let garden = gardenOf(await $.store.get(GARDEN_KEY))
-  if (!garden.plots.some(isRipe)) return { text: t('Nothing is ripe yet.') }
-  for (const i of garden.plots.keys()) if (isRipe(garden.plots[i])) garden = await harvest($, garden, i)
+  const ripe = gardenOf(await $.store.get(GARDEN_KEY))
+  if (!ripe.plots.some(isRipe)) return { text: t('Nothing is ripe yet.') }
+  const { garden, picks } = picked(ripe)
   S.garden = garden
   await $.store.set(GARDEN_KEY, garden)
+  await bagPicks($, picks)
   panesChanged()
   return { text: t('Your berries are in the bag. The next feeds use them.') }
 }

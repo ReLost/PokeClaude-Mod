@@ -60,6 +60,14 @@ test('a kind whose mon ran away is still yours, as it comes back when one is cau
   expect(saved.stats.abra).toEqual(abra)
 })
 
+test('a code brought in twice at once, as a double press sends it, comes in once', { timeoutMs: 60000 }, async ($, on) => {
+  await trader($, on)
+  const code = tradeCode({ ...KADABRA, mon: 'abra' })
+  const replies = await Promise.all([run($, 'trade import ' + code), run($, 'trade import ' + code)])
+  expect(replies.filter((reply) => reply.includes('arrived from Misty'))).toHaveLength(1)
+  expect(replies).toContain('That mon came in already.')
+})
+
 test('words pasted after a code, like a thank-you, are left out', { timeoutMs: 60000 }, async ($, on) => {
   const { saved } = await trader($, on)
   const code = tradeCode({ ...KADABRA, mon: 'abra' })

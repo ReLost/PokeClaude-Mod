@@ -12,7 +12,7 @@ import { eventBerry, feed, nextBerry, pet } from '../motion.js'
 import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { inBox, isDown, isFainted, isGone, isHealing, markActive } from '../status.js'
-import { buttonsClient, clientKey, clientsDown, FRAME_GOLD } from '../clients.js'
+import { buttonsClient, clientKey, clientsDown, FRAME_GOLD, ofThisGeneration } from '../clients.js'
 import { TICK_MS } from '../constants.js'
 import { evolutionsOf, itemsFor } from '../evolutions.js'
 import { bagOf, EVOLUTION_ITEMS, itemNamed } from '../items.js'
@@ -138,6 +138,8 @@ const FAULT_TICKS = 3000 / TICK_MS
 const FAULT_MAX_TICKS = 60000 / TICK_MS
 export function clientFaulted($, phase, fault = null) {
   probeFault(fault)
+  // The rest of a frame's Clients, failing with it, are drawn anew already
+  if (typeof fault?.element === 'string' && !ofThisGeneration(fault.element)) return
   logOnce($, new Error('a desktop Client failed (' + phase + '), so they are drawn anew'))
   S.clientsFaulted = true
   stepClients($)
@@ -682,12 +684,12 @@ export async function pressButton($, key) {
   if (key === 'specimen-send') return replyToast($, (await sendAsked($)).text)
   // Your room set up as you like it
   if (key === 'room-setup-fold' || key.startsWith('room-set:') || key.startsWith('room-thing') || key.startsWith('room-go:') || key === 'room-photo') return pressRoom($, key)
-  // Two buttons trading places in the order, as ▲ and ▼ ask
+  // Two buttons trading places in the order, as ▲ and ▼ ask, ▼ putting the button after the other
   if (key.startsWith('order:')) {
-    const [name, other] = key.slice('order:'.length).split(' ')
+    const [name, other, way] = key.slice('order:'.length).split(' ')
     const top = placedButtons().top
     const cornered = [name, other].filter((k) => placeOf(k) === 'top' && !top.includes(k))
-    if (name !== other && BUTTON_PLACES.some(([k]) => k === name) && BUTTON_PLACES.some(([k]) => k === other)) await swapButtons($, [name, other], cornered)
+    if (name !== other && BUTTON_PLACES.some(([k]) => k === name) && BUTTON_PLACES.some(([k]) => k === other)) await swapButtons($, way === 'down' ? [other, name] : [name, other], cornered)
     panesChanged()
     $.ui.invalidate('ui.render')
     return
@@ -1102,7 +1104,7 @@ async function stoneTurnedDown($, item, name) {
 }
 
 // A press in the box pane: box-pick-<mon> shows its card, box-prev and box-next turn the
-// page, box-show-<mon> puts it on show, box-buddy-<mon> makes it a buddy or puts it away,
+// page, box-show-<mon> puts it on show, box-buddy-<mon> makes it a buddy, box-unbuddy-<mon> puts it away,
 // box-trade-<mon> asks to trade it away, box-tradeyes-<mon> doing it, and box-back-<mon>
 // brings a released mon back
 // The Friends tab's copy buttons, what each says once it's copied, and what it copies
@@ -1213,8 +1215,11 @@ async function pressBox($, key) {
   else if (verb === 'prev' || verb === 'next') S.boxPage = Math.max(0, S.boxPage + (verb === 'next' ? 1 : -1))
   else if (verb === 'show') reply = await pokemonCommand($, { args: name })
   else if (verb === 'evolve') reply = await evolveFromBox($, name)
-  else if (verb === 'buddy') reply = await pokemonCommand($, { args: (buddyNamed(name) ? 'buddy off ' : 'buddy ') + name })
-  else if (verb === 'party') reply = await pokemonCommand($, { args: (inParty(name) ? 'party remove ' : 'party add ') + name })
+  // Each says what it makes the mon, so a second press drawn before the first redrew does nothing
+  else if (verb === 'buddy' && !buddyNamed(name)) reply = await pokemonCommand($, { args: 'buddy ' + name })
+  else if (verb === 'unbuddy' && buddyNamed(name)) reply = await pokemonCommand($, { args: 'buddy off ' + name })
+  else if (verb === 'party' && !inParty(name)) reply = await pokemonCommand($, { args: 'party add ' + name })
+  else if (verb === 'unparty' && inParty(name)) reply = await pokemonCommand($, { args: 'party remove ' + name })
   else if (verb === 'trade' || verb === 'release') ask(BOX_PANE_ID, verb, await $.clock.now(), name)
   else if (verb === 'tradeno' || verb === 'releaseno') drop(BOX_PANE_ID)
   else if (verb === 'releaseyes' && (await yesCounts($, BOX_PANE_ID, 'release', name))) {
@@ -1224,7 +1229,7 @@ async function pressBox($, key) {
     reply = await pokemonCommand($, { args: 'trade ' + name + ' confirm' })
   } else if (verb === 'back') reply = await pokemonCommand($, { args: 'release undo ' + name })
   else if (verb === 'partner') reply = await favoriteCommand($, name)
-  if (['trade', 'tradeno', 'tradeyes', 'release', 'releaseno', 'releaseyes', 'party', 'partner'].includes(verb)) panesChanged()
+  if (['trade', 'tradeno', 'tradeyes', 'release', 'releaseno', 'releaseyes', 'party', 'unparty', 'partner'].includes(verb)) panesChanged()
   if (reply?.text) replyToast($, reply.text)
   $.ui.invalidate('ui.render')
 }

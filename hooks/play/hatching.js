@@ -40,6 +40,17 @@ export async function savedWaiting($) {
   return eggsWaitingOf(await $.store.get(EGGS_WAITING_KEY))
 }
 
+// Whether an Egg of mon is carried or waiting in line
+export async function eggKept($, mon) {
+  return (await savedEgg($))?.mon === mon || (await savedWaiting($)).some((egg) => egg?.mon === mon)
+}
+
+// The line without one Egg taken from it, the first like it: two alike may wait, as Eggs carry no id
+export function withoutEgg(waiting, egg) {
+  const at = waiting.findIndex((other) => JSON.stringify(other) === JSON.stringify(egg))
+  return waiting.filter((_, k) => k !== at)
+}
+
 // Every EGG_TURNS answered turns while no Egg is carried, the mon on show finds one, and
 // every DAYCARE_TURNS of them spent together, the Day Care pair finds one of their own. An Egg
 // waiting in line, as one a restore brought back or a hatch whose session closed partway leaves,
@@ -115,9 +126,7 @@ async function nextEggStarts($) {
   if (!next || !(await restoreSettled($))) return false
   S.egg = next
   await $.store.set(EGG_KEY, next)
-  const waiting = await savedWaiting($)
-  const at = waiting.findIndex((egg) => JSON.stringify(egg) === JSON.stringify(next))
-  const left = waiting.filter((_, k) => k !== at)
+  const left = withoutEgg(await savedWaiting($), next)
   await $.store.set(EGGS_WAITING_KEY, left)
   S.eggsWaiting = left.length
   toast($, t('The next Egg waiting starts to hatch as you work.'))

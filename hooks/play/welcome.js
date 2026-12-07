@@ -88,7 +88,8 @@ const ANY_SAYS = {
 // An Ash at the starter step hears he overslept the three, and a moment later of the one left.
 // The one left is there once S.secretStarter is on, which play/onboarding.js turns on after the
 // wait, so his word for it and what is drawn under him always say the same thing.
-const oakSays = (step) => (oversleptNow() ? (S.secretStarter ? OVERSLEPT_SAYS.one : OVERSLEPT_SAYS.late) : (anyPartner() && ANY_SAYS[step]) || (step === 'starter' && S.secretStarter && SECRET_SAYS) || OAK_SAYS[step])
+const AGAIN_SAYS = 'All your Pokémon have fainted for good... Let them rest. Your journey goes on: choose a new partner to travel with.'
+const oakSays = (step) => (S.partnerAgain ? AGAIN_SAYS : oversleptNow() ? (S.secretStarter ? OVERSLEPT_SAYS.one : OVERSLEPT_SAYS.late) : (anyPartner() && ANY_SAYS[step]) || (step === 'starter' && S.secretStarter && SECRET_SAYS) || OAK_SAYS[step])
 
 // The starters to choose from: the three, and in Trainer mode Pikachu once the secret is found
 const startersShown = () => (oversleptNow() ? [SECRET_STARTER] : S.secretStarter && !anyPartner() ? [...STARTERS, SECRET_STARTER] : STARTERS)
@@ -309,7 +310,7 @@ export function welcomeScreen(elements, e) {
   // a wide one like Wstecz's W would cut the frame.
   const backLabel = t('◂ Back')
   const back =
-    S.welcomeStep === WELCOME_STEPS[0]
+    S.welcomeStep === WELCOME_STEPS[0] || S.partnerAgain
       ? []
       : [Box({ alignSelf: 'flex-start', flexShrink: 0, width: cellsOf(backLabel) + BACK_ROOM, children: [buttonsClient(elements, 'welcome-back', [{ key: 'welcome-back-' + S.welcomeStep, label: backLabel, frame: FRAME_GREY }], 'grow')] })]
   return Box({

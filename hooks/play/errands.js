@@ -21,13 +21,13 @@ import { panesChanged } from './panes.js'
 import { ask, drop } from './asks.js'
 import { toast } from './toasts.js'
 import { leaveBlock, leaveBox } from './trading.js'
-import { freshen } from './saving.js'
+import { claimOnce, freshen } from './saving.js'
 import { tip } from './tips.js'
 import { bySurface } from '../surface.js'
 import { itemName, t } from '../i18n.js'
 import { dayKey } from '../dates.js'
 import { PANE_ID } from './paneids.js'
-import { BAG_KEY, DEBUG_KEY, ERRANDS_HIDDEN_KEY, ERRANDS_KEY } from '../storekeys.js'
+import { BAG_KEY, DEBUG_KEY, ERRANDS_HIDDEN_KEY, ERRANDS_KEY, LAB_TAKE_CLAIM_KEY } from '../storekeys.js'
 
 // How long the person stays under the scene after a word, while nothing waits on you, and
 // after their thanks for what they gave
@@ -287,8 +287,9 @@ async function claimNow($, errands, key) {
   const words = rewardWords(key, errands)
   if (heldBack(key)) return { text: t(rewardsOf(key, errands).length > 1 ? '{rewards} wait for your Bag to open.' : '{rewards} waits for your Bag to open.', { rewards: words[0].toUpperCase() + words.slice(1) }) }
   const record = errands[key]
-  // The Lab's record leaves the errands as it gives, so one gone from them as saved now was
-  // taken in another session
+  // The Lab's record leaves the errands as it gives, so no given stamp tells two sessions apart:
+  // the visit's own met is claimed once, and one gone from them as saved now was taken already
+  if (ERRANDS[key].again && !(await claimOnce($, LAB_TAKE_CLAIM_KEY, (held) => held?.value === record.met, record.met))) return { text: t("That's been taken already.") }
   if (ERRANDS[key].again && !(key in errandsOf(await $.store.get(ERRANDS_KEY)))) return { text: t("That's been taken already.") }
   const wanted = withGiven(errands, key)
   if ((await saveChanges($, errands, wanted))[key]?.given !== wanted[key]?.given) return { text: t("That's been taken already.") }

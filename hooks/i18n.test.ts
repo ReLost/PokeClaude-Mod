@@ -134,3 +134,12 @@ test('every petting line, awake and asleep, says itself in Polish too', () => {
     S.language = 'en'
   }
 })
+
+test("a text named like one of an object's own, as a name typed may be, stays as it is in Polish", () => {
+  S.language = 'pl'
+  try {
+    expect(['constructor', 'toString', '__proto__', 'hasOwnProperty'].map((text) => t(text))).toEqual(['constructor', 'toString', '__proto__', 'hasOwnProperty'])
+  } finally {
+    S.language = 'en'
+  }
+})

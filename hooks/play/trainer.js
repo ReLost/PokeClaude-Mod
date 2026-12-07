@@ -17,6 +17,7 @@ import { isWindows } from './host.js'
 import { loadSave, settleShown } from './loading.js'
 import { leavePane, openPane } from './panes.js'
 import { freshen, holdRecords, releaseRecords } from './saving.js'
+import { toast } from './toasts.js'
 import { t } from '../i18n.js'
 import { bySurface } from '../surface.js'
 import { isRed, isRival, welcomeSecret } from '../secretnames.js'
@@ -24,9 +25,17 @@ import { PANE_ID } from './paneids.js'
 import { CARD_THEME_KEY, FAVORITE_KEY, TRAINER_KEY } from '../storekeys.js'
 
 export async function backupCommand($) {
-  const { dir, slot } = await backUp($)
+  const { dir, slot } = await backUp($, { asked: true })
   if (!dir) return { text: t('No home folder to keep backups in.') }
   return { text: slot ? t('Backed up the save to {dir}/{slot}.json.', { dir, slot }) : t('The newest backup holds the save as it stands already. /pokemon restore lists them.') }
+}
+
+// The save looking lost to the backups, told once a session, with the ways on
+let lostTold = false
+export function tellLostSave($) {
+  if (lostTold) return
+  lostTold = true
+  toast($, t('Your save holds far less than its newest backup, as a lost save file leaves, so backups wait to keep your mons. /pokemon restore brings one back; if you started over on purpose, /pokemon backup makes this save the newest.'))
 }
 
 // The save loaded again as the store holds it, after change, when given, has changed the store:
@@ -45,6 +54,8 @@ export async function reloadSave($, change = null) {
     if (!result) return result
     if (S.wild) fleeWild($)
     S.attack = null
+    // One begun meanwhile ends with the save it began on, its items spent in that one
+    S.evolving = null
     S.evolveDue = null
     await loadSave($)
   } catch (err) {
@@ -89,9 +100,10 @@ export async function restoreCommand($, typed) {
     noteListed([now])
     return { text: t('{slot} was written over since you listed it, and now holds {backup}. /pokemon restore {slot} confirm brings that one back.', { slot: wanted, backup: backupLine(now) }) }
   }
+  // Once the turn ending has settled, as a level it earned may start an evolution
+  await S.settling
   if (S.evolving) return { text: t('Wait for {name} to finish evolving.', { name: nameOf(S.mon) }) }
   if (S.hatching || S.opening) return { text: t(S.hatching ? 'Wait for the Egg to hatch first.' : 'Wait for the present to open first.') }
-  await S.settling
   // A name that's no backup is answered before records are held for the restore, as the saves
   // asked meanwhile would be skipped. The restore lists them again, as one may be written meanwhile.
   if (!now && (await listBackups($, true, (name) => name === wanted)).slots.length === 0) return { text: t('No backup named "{name}". /pokemon restore lists them.', { name: wanted }) }

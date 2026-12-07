@@ -241,10 +241,14 @@ export async function chooseStarter($, name) {
     await saveRecords($, [name])
   }
   note($, 'catch', t('You chose {name} as your partner', { name: displayName(name) }), name)
-  S.tutorial = true
-  await $.store.set(TUTORIAL_KEY, true)
-  S.guided = true
-  await $.store.set(GUIDED_KEY, true)
+  // A partner after the box's mons all fainted for good starts no new trainer's first steps
+  if (!S.partnerAgain) {
+    S.tutorial = true
+    await $.store.set(TUTORIAL_KEY, true)
+    S.guided = true
+    await $.store.set(GUIDED_KEY, true)
+  }
+  S.partnerAgain = false
   // Cozy mode's short welcome asks for no birthday; /pokemon birthday saves one any time
   await askBirthday($, !S.birthday && !S.cozy)
   // The journey begins at once, today's place and its scenery on the scene from the first look

@@ -11,6 +11,7 @@ export const PL_NEWS = {
   'Routes': 'Trasy',
   'The Indigo Plateau': 'Indigo Plateau',
   'A new adventure: Johto': 'Nowa przygoda: Johto',
+  "Elm's other starters": 'Pozostałe startery Elma',
   'Tidier inside': 'Porządek w środku',
   'Steadier questions': 'Pewniejsze pytania',
   'Clearer in every tab': 'Czytelniej w każdej zakładce',
@@ -77,6 +78,12 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 0.97.4
+  'Professor Elm sends his other two starters as Eggs, after 4 and 8 Johto badges, or in Cozy mode 30 and 60 days after his gift, so all three can be yours.': 'Profesor Elm przysyła swoje dwa pozostałe startery jako Jaja, po 4 i 8 odznakach z Johto, a w trybie Cozy 30 i 60 dni po swoim prezencie, więc wszystkie trzy mogą być Twoje.',
+  'In Cozy mode, where Ho-Oh never comes, the Unown panel for X to Z wakes once every other letter is caught.': 'W trybie Cozy, gdzie Ho-Oh nigdy nie przychodzi, panel Unown od X do Z budzi się, gdy złapiesz każdą inną literę.',
+  "In a trainer's battle the mon suggested to switch in is one of your Party, no longer any mon of your box, and a pane with too little room for the Party's pictures shows its mons as a row of buttons by name, the ⭐ and ✖ kept.": 'W walce z trenerem mon proponowany do zmiany jest z Twojej drużyny, a nie dowolnym monem z boxa, a panel bez miejsca na obrazki drużyny pokazuje jej mony jako rząd przycisków z imionami, z tymi samymi ⭐ i ✖.',
+  "The pane counts the room its scene and buddies take by your mon size, so at medium, as set by default, the Party's pictures and a trainer's big row show in a shorter pane, and at large nothing is cut off.": 'Panel liczy miejsce zajmowane przez scenę i buddy według rozmiaru Twoich monów, więc przy domyślnym medium obrazki drużyny i duży rząd trenera mieszczą się w niższym panelu, a przy large nic się nie przycina.',
+  'Steadier everywhere: a look over the whole mod fixed over twenty rare slips, among them your only mon, run away, now walking back on its own, a backup restore cut short finished by the next session, and backups waiting when the save looks lost.': 'Stabilniej wszędzie: przegląd całego moda naprawił ponad dwadzieścia rzadkich potknięć, a wśród nich: Twój jedyny mon, który uciekł, wraca teraz sam, przerwane przywracanie kopii dokańcza następna sesja, a kopie zapasowe czekają, gdy zapis wygląda na zgubiony.',
   // 0.97.3
   "Tidier under the hood: the mod's parts were sorted so each loads on its own, whichever loads first. Nothing in play changes.": 'Porządek pod maską: części moda zostały uporządkowane tak, że każda wczytuje się sama, niezależnie od tego, która wczyta się pierwsza. W grze nic się nie zmienia.',
   // 0.97.2

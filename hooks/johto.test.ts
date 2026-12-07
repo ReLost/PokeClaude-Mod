@@ -1,5 +1,5 @@
 import { test, expect } from '../tests/kit.ts'
-import { advanceMinutes, oakSaid, PANE, paneEngine, startedWith } from '../tests/helpers.ts'
+import { advanceMinutes, oakSaid, PANE, paneEngine, startedWith, toastsOf } from '../tests/helpers.ts'
 import { aquaBannerSvg, AQUA_SIZE } from './aqua-art.js'
 import { johtoBarRows } from './play/johtobar.js'
 import { mapLegendSvg, mapSize, mapSvg } from './map-art.js'
@@ -113,6 +113,16 @@ test("an Onix's own evolution cut short as the session ends gives its Link Cable
   await $.session.end({ reason: 'other' })
   expect(saved.bag).toEqual({ 'Link Cable': 1, 'Metal Coat': 1 })
   expect(saved.stats.steelix).toBeUndefined()
+})
+
+test("a /clear goes on in this process, so an Onix's evolution under way plays on, its items still held", { timeoutMs: 60000 }, async ($, on) => {
+  on('session.end', () => ({ sessionId: 's' }))
+  const saved: Record<string, any> = { ...structuredClone(ONIX), bag: { 'Link Cable': 1, 'Metal Coat': 1 } }
+  await startedWith($, on, saved, 0)
+  expect(await run($, 'evolve')).toContain('Metal Coat to hold')
+  await $.session.end({ reason: 'clear' })
+  expect(saved.bag).toEqual({})
+  expect(await run($, 'stop')).toBe('Huh? Onix stopped evolving!')
 })
 
 // Johto as a region: setting off, Elm's starter, Gold and Silver's rules, the journey there
@@ -332,6 +342,14 @@ test("in Johto a place worked at in Kanto is a trip away, and travel stay takes 
   expect(await run($, 'map')).toContain('Kanto, a place for each day of work:')
 })
 
+test("travel stay as a day's first doing counts that day of the journey, as a turn of work first would", { timeoutMs: 60000 }, async ($, on) => {
+  const saved = sailed({ johtoRoute: { index: 0, day: yesterday }, johtoTour: [0], legendRest: { left: 3, counted: yesterday } })
+  await startedWith($, on, saved, NOON)
+  expect(await run($, 'travel stay route 22')).toMatch(/^🏠 Back in Kanto for good/)
+  expect(saved.legendRest).toEqual({ left: 2, counted: today })
+  expect(saved.route).toEqual({ index: 1, day: today })
+})
+
 test("on a trip to Kanto before Johto's first turn of work the map draws, and its button takes the journey back to the trip's place for good", { timeoutMs: 60000 }, async ($, on) => {
   const saved = sailed()
   const { clock } = await startedWith($, on, saved, NOON)
@@ -375,11 +393,58 @@ test("Elm's gift in Cozy mode is his starter on setting off, so he offers no oth
   expect(saved.johto).toEqual({ departed: today, starter: 'totodile' })
 })
 
+test("Silver's team, set off with Elm's gift from Cozy mode, grows from the one he took from Elm's lab", { timeoutMs: 60000 }, async ($, on) => {
+  const toasts = toastsOf(on)
+  const saved = champion({ elmStarter: { value: 'totodile', by: 'another' }, debug: true })
+  const { clock } = await startedWith($, on, saved, NOON)
+  await run($, 'johto go')
+  expect(await run($, 'story silver1')).toMatch(/^You meet /)
+  await clock.advance(30000)
+  expect(toasts.join(' ')).toContain('Chikorita')
+  expect(toasts.join(' ')).not.toContain('Cyndaquil')
+})
+
 test('once you have set off, Cozy mode sends no starter of its own, as Elm keeps his for the journey', { timeoutMs: 60000 }, async ($, on) => {
   const saved = sailed({ mode: 'cozy', journeyStart: NOON - 100 * DAY })
   const { clock } = await startedWith($, on, saved, NOON)
   await clock.advance(61000)
   expect(saved.elmStarter).toBeUndefined()
+})
+
+// Johto badges won, the first n leaders' as saved
+const badges = (n: number) => Object.fromEntries(['falkner', 'bugsy', 'whitney', 'morty', 'chuck', 'jasmine', 'pryce', 'clair'].slice(0, n).map((key) => [key, { at: 1, mon: 'pikachu' }]))
+
+test("Elm's two other starters come as Eggs, one after 4 Johto badges and the last after 8", { timeoutMs: 60000 }, async ($, on) => {
+  const toasts = toastsOf(on)
+  const saved = sailed({ johto: { departed: yesterday, starter: 'cyndaquil' }, elmEgg: { at: 1, by: 'another' }, johtoGyms: badges(8) })
+  const { clock } = await startedWith($, on, saved, NOON)
+  await clock.advance(61000)
+  expect(saved.egg?.mon).toBe('chikorita')
+  expect(toasts.some((text) => text.startsWith('Professor Elm called to cheer your 4 Johto badges, and sent you an Egg from his lab.'))).toBe(true)
+  await clock.advance(60000)
+  expect(saved.eggsWaiting?.map((egg) => egg.mon)).toEqual(['totodile'])
+  expect(saved.elmStarterEggs.value).toEqual(['chikorita', 'totodile'])
+})
+
+test("Elm sends no starter's Egg before 4 Johto badges", { timeoutMs: 60000 }, async ($, on) => {
+  const saved = sailed({ johto: { departed: yesterday, starter: 'cyndaquil' }, elmEgg: { at: 1, by: 'another' }, johtoGyms: badges(3) })
+  const { clock } = await startedWith($, on, saved, NOON)
+  await clock.advance(121000)
+  expect(saved.egg).toBeUndefined()
+  expect(saved.elmStarterEggs).toBeUndefined()
+})
+
+test("in Cozy mode Elm's two other starters hatch as they come, 30 and 60 days after his gift", { timeoutMs: 60000 }, async ($, on) => {
+  const toasts = toastsOf(on)
+  const saved = champion({ mode: 'cozy', journeyStart: NOON - 100 * DAY, elmEgg: { at: 1, by: 'another' }, elmStarter: { value: 'totodile', by: 'another' }, dex: { totodile: { seen: NOON - 31 * DAY, caught: NOON - 31 * DAY } }, stats: { pikachu: { xp: xpAt(60), caught: true, food: FULL, happiness: FULL }, totodile: { xp: xpAt(5), caught: true } } })
+  const { clock } = await startedWith($, on, saved, NOON)
+  await clock.advance(61000)
+  expect(saved.stats.chikorita).toBeDefined()
+  // Its toast, behind any open before it
+  await clock.advance(10000)
+  expect(toasts.some((text) => text.startsWith('Professor Elm called, glad to hear how well your Totodile is doing, and sent you an Egg from his lab.'))).toBe(true)
+  expect(saved.stats.cyndaquil).toBeUndefined()
+  expect(saved.elmStarterEggs.value).toEqual(['chikorita'])
 })
 
 test("the journey's day, and a trip left, go by the region the journey is in", () => {

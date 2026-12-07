@@ -47,7 +47,7 @@ const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (mark, key) => (Object.h
 // text in the language picked, its marks filled from vars; a gender's form may be a function
 // of vars too
 export function t(text, vars = {}) {
-  const polish = S.language === 'pl' ? PL[text] : undefined
+  const polish = S.language === 'pl' && Object.hasOwn(PL, text) ? PL[text] : undefined
   const picked = polish && typeof polish === 'object' ? polish[S.look?.build === 'girl' ? 'girl' : 'boy'] : polish
   const chosen = typeof picked === 'function' ? picked(vars) : picked
   return fill(chosen ?? text, vars)

@@ -32,7 +32,7 @@ import { loadCustom } from './fetching.js'
 import { savedEgg, savedWaiting } from './hatching.js'
 import { birthdayOf, loadPartyPicks, settingsFrom, settingsMark } from './loading.js'
 import { applyMode, modeBusy, readPlaySettings } from './modes.js'
-import { applyDex, claimOnce, fileLostHere, freshen, lostFresh, pollStats, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
+import { applyDex, claimedAsRead, claimOnce, fileLostHere, freshen, lostFresh, pollStats, saveRecords, saveStats, statSaving, statWrites } from './saving.js'
 import { leaveBand, showForMode, switchTo } from './switching.js'
 import { gymsOf, leagueStateOf } from '../gyms.js'
 import { caughtCountOf } from '../dex.js'
@@ -42,7 +42,7 @@ import { loadHidden } from './errands.js'
 import { storyOf } from '../story.js'
 import { syncUnown } from './unown.js'
 import { toast } from './toasts.js'
-import { restoredOf, restoringOf } from '../backups.js'
+import { cutShortOf, finishRestore, restoredOf, restoringOf } from '../backups.js'
 import { reloadingNow, reloadSave } from './trainer.js'
 import { focusOf, focusOn } from '../focus.js'
 import { loadTrip, syncRoutes, tellFastTravel } from './routing.js'
@@ -63,7 +63,7 @@ import { syncOptionsSeen } from './newoptions.js'
 import { faintedWords } from './health.js'
 import { dayKey } from '../dates.js'
 import { RANCH_PANE_ID } from './paneids.js'
-import { BAG_KEY, BICYCLE_KEY, BIRDS_DUE_KEY, CARD_OPEN_KEY, DEX_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, ERRANDS_KEY, EVOLVED_KEY, FLASH_GIFT_KEY, FOCUS_KEY, FOCUS_OVER_TOLD_KEY, GATE_WAIT_KEY, GYMS_KEY, JOHTO_GYMS_KEY, JOHTO_LEAGUE_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, LEAGUE_KEY, LEGEND_REST_KEY, LEGEND_TRAIL_KEY, LUCKY_KEY, MAP_LEGEND_OPEN_KEY, MASTER_BALL_KEY, MODE_KEY, MON_KEY, NUZLOCKE_KEY, OAK_NEWS_KEY, PRESENTS_KEY, QUESTS_KEY, RANCH_ON_BAND_KEY, RANCH_SEED_KEY, RESTED_KEY, RESTORED_AT_KEY, SEEN_AT_KEY, SESSIONS_KEY, SHOW_ALL_KEY, SOOTHE_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, SYNC_KEY, TABS_OPEN_KEY, TIPS_SEEN_KEY, TOASTS_KEY, TODAY_OPEN_KEY } from '../storekeys.js'
+import { BAG_KEY, BICYCLE_KEY, BIRDS_DUE_KEY, CARD_OPEN_KEY, DEX_KEY, DEX_LEGENDS_OPEN_KEY, DEX_ORDER_KEY, DEX_REGION_KEY, DEX_SHOW_KEY, DEX_TYPES_OPEN_KEY, ERRANDS_KEY, EVOLVED_KEY, FLASH_GIFT_KEY, FOCUS_KEY, FOCUS_OVER_TOLD_KEY, GATE_WAIT_KEY, GYMS_KEY, JOHTO_GYMS_KEY, JOHTO_LEAGUE_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, LEAGUE_KEY, LEGEND_REST_KEY, LEGEND_TRAIL_KEY, LUCKY_KEY, MAP_LEGEND_OPEN_KEY, MASTER_BALL_KEY, MODE_KEY, MON_KEY, NUZLOCKE_KEY, OAK_NEWS_KEY, PRESENTS_KEY, QUESTS_KEY, RANCH_ON_BAND_KEY, RANCH_SEED_KEY, RESTED_KEY, RESTORED_AT_KEY, SEEN_AT_KEY, SESSIONS_KEY, SHOW_ALL_KEY, SOOTHE_KEY, STATS_KEY, STORY_KEY, STREAK_KEY, SYNC_KEY, TABS_OPEN_KEY, TIME_OFF_CLAIM_KEY, TIPS_SEEN_KEY, TOASTS_KEY, TODAY_OPEN_KEY } from '../storekeys.js'
 
 // Saves both meters as they are now before the drain rate changes, so the slower
 // rate only covers the time asleep. The buddies are tucked in and woken with the mon.
@@ -176,6 +176,15 @@ export async function syncSessions($) {
   // it; an evolution, a hatch, or a present opening finishes first. One still being written back
   // is waited for, nothing read from it.
   const mark = await $.store.get(RESTORED_AT_KEY)
+  // One left by a session closed partway is finished here, once nothing here is midway itself
+  const cutShort = cutShortOf(mark, S.nowMs)
+  if (cutShort && !S.evolving && !S.hatching && !S.opening && !reloadingNow()) {
+    const finished = await finishRestore($, cutShort)
+    if (finished === null) return
+    await reloadSave($)
+    toast($, t(finished ? 'A backup restore cut short was finished.' : "A backup restore cut short couldn't be finished, as its backup is gone, so the save stays as it was left."))
+    return
+  }
   if (restoringOf(mark, S.nowMs)) return
   // The store file lost, every key gone, is no restore: the mark goes back, and this session's
   // records with the next save
@@ -546,7 +555,9 @@ async function beatNow($) {
   const since = typeof saved === 'number' && saved <= now ? saved : null
   S.nowMs = now
   S.beatAt = now
-  const off = since !== null && now - since > OFF_AFTER_MS
+  // Of the sessions waking together, the one whose claim held with the mark still as it read it
+  // counts the time off, the others finding it moved on
+  const off = since !== null && now - since > OFF_AFTER_MS && (await claimedAsRead($, TIME_OFF_CLAIM_KEY, SEEN_AT_KEY, saved))
   if (since === null || now - since >= SEEN_WRITE_MS) await $.store.set(SEEN_AT_KEY, now)
   // The time off not counted, as a failure leaves it, is left for the next beat: the mark goes back
   // A failure that wrote none of it, the box as it was, puts the mark back; one that wrote it

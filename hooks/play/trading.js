@@ -159,8 +159,15 @@ async function leaveParty($, name) {
 
 // A mon brought in from a code: once a code, never over a mon of its kind in your box, and
 // with a trade evolution it goes on show and evolves at once, unless you have the mon it
-// would become already, whose record the evolution would take over
-async function importMon($, words) {
+// would become already, whose record the evolution would take over. One after another, so a
+// code sent twice at once finds itself come in already.
+let importing = Promise.resolve()
+function importMon($, words) {
+  const reply = importing.then(() => importNow($, words))
+  importing = reply.catch(() => null)
+  return reply
+}
+async function importNow($, words) {
   const tried = words.slice(0, CODE_WORDS)
   const traded = tried.map((_, i) => readTrade(tried.slice(0, tried.length - i).join(''))).find(Boolean)
   if (!traded) return { text: t("That trade code doesn't look right. Check it against the one you were sent.") }

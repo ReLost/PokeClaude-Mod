@@ -162,6 +162,29 @@ test("the Cinnabar Lab's mons, taken in another session meanwhile, aren't given 
   expect(saved.bag['Rare Candy']).toBeUndefined()
 })
 
+test("the Cinnabar Lab's visit, claimed by another session still giving it, isn't given twice", async ($, on) => {
+  const dig = { met: 1, done: 25, given: 2, pick: 'Helix Fossil' }
+  const saved: Record<string, any> = { mon: 'haunter', wander: false, bag: {}, errands: { dig, lab: { met: 1, done: 3 * HOUR, took: ['Helix Fossil'] } }, labTakeClaim: { value: 1, by: 'another session' }, stats: { haunter: { xp: xpAt(30), caught: true, ...full() } } }
+  await session($, on, saved)
+  expect(await run($, 'pick')).toBe("That's been taken already.")
+  expect(saved.stats.omanyte).toBeUndefined()
+  expect(saved.errands.lab).toBeDefined()
+})
+
+test('the ripe plots picked at a press are saved empty before the berries go in the bag', async ($, on) => {
+  const saved: Record<string, any> = { mon: 'haunter', autoGarden: false, stats: { haunter: { xp: xpAt(30), caught: true, ...full() } }, garden: { plots: [{ berry: 'pecha', water: GARDEN_BERRIES.pecha.water }, { berry: null, water: 0 }, { berry: null, water: 0 }] } }
+  const { read } = await session($, on, saved)
+  let atBag: any = null
+  read((key, value) => {
+    if (key === 'bag' && !atBag) atBag = structuredClone(saved.garden)
+    return value
+  })
+  const tab = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'garden', props: GARDEN_TAB })
+  await tab.press({ key: 'garden-harvest', in: 'garden-harvest' })
+  expect(atBag.plots[0]).toEqual({ berry: null, water: 0 })
+  expect(saved.bag['Pecha Berry']).toBeGreaterThan(0)
+})
+
 test('a badge won turns the cheer into the high five at once, before the tick could send it off', async () => {
   const store: Record<string, any> = {}
   const $ = {

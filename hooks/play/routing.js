@@ -284,6 +284,9 @@ export async function stayCommand($, typed) {
   const { region, index } = found
   const place = regionPlaces(region)[index]
   if (!reachable(region, index)) return { text: '✈ ' + notYet(region, index) }
+  // The day's step in the region left comes first, as a turn of work first would take it, so
+  // the day's counts aren't skipped by the journey starting today in the other
+  await stepRoute($, { quiet: true })
   const today = dayKey(S.nowMs)
   const route = { index, day: today }
   await $.store.set(REGIONS[region].keys.route, route)

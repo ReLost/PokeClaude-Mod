@@ -1,14 +1,59 @@
-import { test, expect } from '../tests/kit.ts'
-import { BAND, HOUR, PANE, run, startedWith } from '../tests/helpers.ts'
+import { test, expect, mock } from '../tests/kit.ts'
+import { BAND, HOUR, PANE, run, startedWith, working } from '../tests/helpers.ts'
 import { xpAt } from './levels.js'
 import { single, steps } from './play/ticking.js'
 import { checkTiredness } from './play/growth.js'
 import { listBackups } from './backups.js'
 import { noteFile } from './play/spawning.js'
 import { S } from './state.js'
+import { tip } from './play/tips.js'
 
 // The tick's jobs run one at a time, the context's fill redraws only where it shows, the
 // backups listed read only the files written since, and git never sees a network path
+
+test('a gate for the next wild mon set days ahead, as a clock set back after running ahead leaves, is set anew', async ($, on) => {
+  // The session working starts at HOUR, as working has it
+  const saved: Record<string, any> = { mon: 'haunter', stats: { haunter: { xp: xpAt(30), caught: true } }, wildAt: { at: HOUR + 3 * 24 * HOUR, by: 'another' } }
+  const { clock, read } = await working($, on, saved)
+  await read()
+  await clock.advance(60000)
+  expect(saved.wildAt.at).toBeLessThan(2 * HOUR)
+})
+
+test('a session whose /pokemon the engine turned away still loads its save and keeps its mon going', async ($, on) => {
+  const saved: Record<string, any> = { mon: 'haunter', stats: { haunter: { xp: xpAt(30), caught: true } } }
+  const clock = mock.clock(on, { now: 0 })
+  on('session.start', () => ({ cwd: '/work' }))
+  on('session.surfaces', () => ({ value: ['terminal'] }))
+  on('env.get', () => ({ value: undefined }))
+  on('command.register', () => {
+    throw new Error('a command of that name is taken')
+  })
+  on('store.get', ($, e) => ({ value: saved[e.key] }))
+  on('store.set', ($, e) => {
+    saved[e.key] = e.value
+    return { value: undefined }
+  })
+  on('store.keys', () => ({ value: Object.keys(saved) }))
+  on('store.delete', ($, e) => {
+    delete saved[e.key]
+    return { value: undefined }
+  })
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+  await clock.advance(60000)
+  expect(saved.sessions).toBeDefined()
+})
+
+test('a tip whose mark the store failed to save is left for another time, never failing what said it', async () => {
+  const was = { tutorial: S.tutorial, guided: S.guided, tipsSeen: S.tipsSeen }
+  Object.assign(S, { tutorial: true, guided: true, tipsSeen: [] })
+  const $ = { store: { get: async () => null, set: async () => Promise.reject(new Error('disk full')) }, ui: { log() {}, toast: async () => {} } }
+  try {
+    await expect(tip($, 'egg', 'An Egg hatches as you work.')).resolves.toBeUndefined()
+  } finally {
+    Object.assign(S, was)
+  }
+})
 
 test("a periodic job still running when its turn comes again is left to finish, and one running past a minute is taken for lost", async () => {
   const was = S.tick

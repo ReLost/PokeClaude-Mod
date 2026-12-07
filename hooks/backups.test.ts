@@ -80,6 +80,11 @@ test('a session backs the save up as it starts, to a recent slot and the slot fo
   expect(read(files, TODAY)).toEqual(backup)
 })
 
+test('a backup is written unindented, so a save near the 4 MiB a file may hold still fits in one', async ($, on) => {
+  const { files } = await startedWith($, on)
+  expect(files[DIR + '/recent-0.json']).toBe(JSON.stringify({ at: NOON, data: { mon: 'haunter', stats: STATS } }))
+})
+
 const OLD = { mon: 'abra', stats: {} }
 
 test('a session started within an hour of the newest backup makes none', async ($, on) => {
@@ -408,6 +413,14 @@ test('a backup before a version kept already stays as it is, the version seen al
   expect(saved.versionSeen).toBe('0.78.0')
 })
 
+test('a backup before a version cut short, as a write broken off leaves it, is written anew whole', async ($, on) => {
+  const torn = backupFile(NOON - 24 * HOUR, { mon: 'dratini' }).slice(0, 20)
+  const store = { mon: 'haunter', stats: structuredClone(STATS), versionSeen: '0.77.0' }
+  const before = structuredClone(store)
+  const { files } = await startedWith($, on, { files: { [DIR + '/before-0.78.0.json']: torn }, store, version: '0.78.0' })
+  expect(read(files, 'before-0.78.0')).toEqual({ at: NOON, data: before })
+})
+
 test('the same version again keeps no second backup of its own', async ($, on) => {
   const { files } = await startedWith($, on, { store: { mon: 'haunter', stats: structuredClone(STATS), versionSeen: '0.78.0' }, version: '0.78.0' })
   expect(Object.keys(files).some((path) => path.includes('before-'))).toBe(false)
@@ -459,6 +472,39 @@ test('a backup restored in another session is loaded here within seconds, before
   expect(toasts).toContain('The save was restored from a backup in another session.')
   expect(await run($, '')).toContain('Showing default Dratini Lv. 15')
   expect(Object.keys(saved.stats)).toEqual(['dratini'])
+})
+
+test('a restore cut short as its session closed is finished by the next session to see it', async ($, on) => {
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375, food: { value: 50, at: NOON }, happiness: { value: 50, at: NOON } } }, emoji: true }
+  // The mon written back, the box and the rest not yet, as a session closed partway leaves it
+  const store = { mon: 'dratini', stats: structuredClone(STATS), graveyard: [{ mon: 'onix', level: 30, at: 0 }], restoredAt: { restoring: NOON - 5 * 60 * 1000, slot: 'recent-0' } }
+  const { saved, clock, toasts } = await startedWith($, on, { store, files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older) } })
+  await clock.advance(6000)
+  expect(Object.keys(saved.stats)).toEqual(['dratini'])
+  expect(saved.graveyard).toBeUndefined()
+  expect(saved.emoji).toBe(true)
+  expect(typeof saved.restoredAt).toBe('number')
+  expect(toasts).toContain('A backup restore cut short was finished.')
+  expect(await run($, '')).toContain('Showing default Dratini Lv. 15')
+})
+
+test('a restore cut short whose backup is gone since leaves the save as it stands', async ($, on) => {
+  const store = { mon: 'haunter', stats: structuredClone(STATS), restoredAt: { restoring: NOON - 5 * 60 * 1000, slot: 'recent-5' } }
+  const { saved, clock } = await startedWith($, on, { store })
+  await clock.advance(6000)
+  expect(typeof saved.restoredAt).toBe('number')
+  expect(Object.keys(saved.stats)).toEqual(['haunter', 'dratini'])
+})
+
+test('a save far poorer than the newest backup, as a lost store file leaves, is backed up only when asked, and the player told', async ($, on) => {
+  const dex = Object.fromEntries(['bulbasaur', 'ivysaur', 'charmander', 'squirtle', 'pidgey', 'rattata', 'gastly', 'haunter', 'dratini', 'onix'].map((key) => [key, { caught: 1 }]))
+  const { saved, files, clock, toasts } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 2 * HOUR, { mon: 'haunter', stats: structuredClone(STATS), dex }) } })
+  saved.dex = { haunter: { caught: 1 } }
+  await clock.advance(61000)
+  expect(Object.keys(files).filter((path) => path.includes('/recent-'))).toEqual([DIR + '/recent-0.json'])
+  expect(toasts.some((text) => text.startsWith('Your save holds far less than its newest backup'))).toBe(true)
+  await run($, 'backup')
+  expect(read(files, 'recent-1').data.dex).toEqual({ haunter: { caught: 1 } })
 })
 
 test("a restore's mark of another kind, as a save edited by hand may hold, is no restore to load", async ($, on) => {

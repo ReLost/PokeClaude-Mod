@@ -362,6 +362,20 @@ test('with the mon in the band, the desktop band shows the leader at its left en
   expect(toasts.some((t) => t.startsWith('Leader Brock sent out Geodude'))).toBe(true)
 })
 
+test('the switch suggested in a battle is of your Party only, a mon of the box left out however it would fare', { timeoutMs: 60000 }, async ($, on) => {
+  // Oddish's Grass wears Geodude out faster than Squirtle's Water, but only Squirtle is in the Party
+  const stats = { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL }, squirtle: { xp: xpAt(18), caught: true }, oddish: { xp: xpAt(40), caught: true } }
+  const saved: Record<string, any> = { mon: 'pikachu', wander: false, pane: false, journal: [], stats, partyPicks: ['squirtle'] }
+  quickTools(on)
+  const { clock } = await startedWith($, on, saved, 0)
+  const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  await run($, 'gym')
+  await clock.advance(5000)
+  const drawn = JSON.stringify(await band.drawn())
+  expect(drawn).toContain('"label":"🔁 Squirtle"')
+  expect(drawn).not.toContain('Oddish')
+})
+
 test("an event's decorations show in the desktop band beside the Egg", async ($, on) => {
   const egg = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 10, total: 300 }
   const saved: Record<string, any> = { mon: 'squirtle', wander: false, pane: false, events: true, egg, stats: { squirtle: { xp: xpAt(20), food: FULL, happiness: FULL } } }
@@ -693,6 +707,73 @@ test("a pane with room shows the Party's mons to switch in, the super effective 
   expect(JSON.stringify(await pane.drawn())).not.toContain('⭐ Squirtle')
 })
 
+
+test("a pane with too little room for the Party's pictures shows its mons fit to battle as a row of buttons, marked alike", { timeoutMs: 120000 }, async ($, on) => {
+  const stats = { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL }, squirtle: { xp: xpAt(18), caught: true }, voltorb: { xp: xpAt(15), caught: true }, oddish: { xp: xpAt(12), caught: true, fainted: true } }
+  const { saved, clock } = await gymReady($, on, 'pikachu', 20, { stats, partyPicks: ['squirtle', 'voltorb', 'oddish'] })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 32 }, view: {} } })
+  await run($, 'gym')
+  await clock.advance(5000)
+  const drawn = JSON.stringify(await pane.drawn())
+  // The section's title over the row, and no pictures
+  expect(drawn).toContain('🔁 Switch in from your Party (⭐ super effective):')
+  expect(drawn).not.toContain('gym-party-row-0')
+  // Squirtle framed in gold, its ⭐ inside, Voltorb in grey
+  expect(drawn).toContain('"key":"gym-switch-squirtle","label":"⭐ Squirtle","frame":"warning"}')
+  expect(drawn).toContain('"key":"gym-switch-voltorb","label":"✖ Voltorb","frame":"inactive"}')
+  // Oddish, fainted, is left out, and the row takes the one button's place
+  expect(drawn).not.toContain('gym-switch-oddish')
+  expect(drawn).not.toContain('who has the edge')
+  await pane.press({ key: 'gym-switch-squirtle', in: 'gym-party-buttons' })
+  expect(saved.mon).toBe('squirtle')
+})
+
+test("with debug, /pokemon switchrow has a pane with room for the Party's pictures show its row of buttons instead, off bringing the pictures back", { timeoutMs: 120000 }, async ($, on) => {
+  const stats = { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL }, squirtle: { xp: xpAt(18), caught: true } }
+  const { clock } = await gymReady($, on, 'pikachu', 20, { stats, partyPicks: ['squirtle'], debug: true })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 90 }, view: {} } })
+  await run($, 'gym')
+  await clock.advance(5000)
+  expect(JSON.stringify(await pane.drawn())).toContain('gym-party-row-0')
+  expect(await run($, 'switchrow')).toContain('/pokemon switchrow off ends it.')
+  await clock.advance(1000)
+  let drawn = JSON.stringify(await pane.drawn())
+  expect(drawn).not.toContain('gym-party-row-0')
+  expect(drawn).toContain('"key":"gym-switch-squirtle","label":"⭐ Squirtle","frame":"warning"}')
+  await run($, 'switchrow off')
+  await clock.advance(1000)
+  drawn = JSON.stringify(await pane.drawn())
+  expect(drawn).toContain('gym-party-row-0')
+})
+
+test("with debug, /pokemon switchrow pictures has a pane too short for the Party's pictures show them anyway", { timeoutMs: 120000 }, async ($, on) => {
+  const stats = { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL }, squirtle: { xp: xpAt(18), caught: true }, voltorb: { xp: xpAt(15), caught: true } }
+  const { clock } = await gymReady($, on, 'pikachu', 20, { stats, partyPicks: ['squirtle', 'voltorb'], debug: true })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 32 }, view: {} } })
+  await run($, 'gym')
+  await clock.advance(5000)
+  expect(JSON.stringify(await pane.drawn())).not.toContain('gym-party-row-0')
+  expect(await run($, 'switchrow pictures')).toContain("shows the Party's pictures")
+  await clock.advance(1000)
+  expect(JSON.stringify(await pane.drawn())).toContain('gym-party-row-0')
+  expect(await run($, 'switchrow sideways')).toContain('switchrow pictures the pictures')
+})
+
+test("the pane counts its pictures' rows by the mon size, so at medium the Party's pictures fit where at big only the row does", { timeoutMs: 120000 }, async ($, on) => {
+  const stats = { pikachu: { xp: xpAt(20), food: FULL, happiness: FULL }, squirtle: { xp: xpAt(30), caught: true, food: FULL, happiness: FULL }, voltorb: { xp: xpAt(15), caught: true } }
+  const { saved, clock } = await gymReady($, on, 'pikachu', 20, { stats, buddies: ['squirtle'], partyPicks: ['squirtle', 'voltorb'], monSize: 'big', debug: true })
+  const pane = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'desktop', component: 'Pane', requestId: 'pokemon', props: { title: 'Pokémon', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 42 }, view: {} } })
+  await run($, 'gym')
+  await clock.advance(5000)
+  let drawn = JSON.stringify(await pane.drawn())
+  expect(drawn).toContain('gym-party-buttons')
+  expect(drawn).not.toContain('gym-party-row-0')
+  await run($, 'monsize medium')
+  expect(saved.monSize).toBe('medium')
+  await clock.advance(1000)
+  drawn = JSON.stringify(await pane.drawn())
+  expect(drawn).toContain('gym-party-row-0')
+})
 
 test("the Gyms tab shows its badges, then the fight ahead, and folds the Plateau till its title is pressed", async ($, on) => {
   const { saved, clock } = await gymReady($, on, 'dragonite', 60, { gyms: { brock: { at: 1, mon: 'dragonite', tm: true } } })

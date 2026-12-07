@@ -3,6 +3,8 @@
 export const TICK_MS = 50
 // A gap between a session's beats longer than this was time off, as a sleeping laptop leaves
 export const OFF_AFTER_MS = 60 * 1000
+// How long a mon that ran away stays away before it may come back
+export const RUNAWAY_BACK_MS = 30 * 60 * 1000
 // A sprite's palette, a color to a letter in this order, as frames, fetched mons, and the eyes
 // read them
 export const PALETTE_LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'

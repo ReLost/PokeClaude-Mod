@@ -224,6 +224,34 @@ test('the incubator warms an Egg by your work, hands it over ready once you carr
   expect(saved.incubator).toMatchObject({ egg: null, empty: 1 })
 })
 
+test("the incubator another session handed its Egg over from, after this one read it, is left as that session left it", async ($, on) => {
+  const egg = { mon: 'pidgey', key: 'pidgey', tier: 'common', variant: 'default', steps: 0, total: 300 }
+  const carried = { mon: 'rattata', key: 'rattata', tier: 'common', variant: 'default', steps: 10, total: 300 }
+  const { saved } = await startedWith($, on, { trainerLevel: 10, showAll: false, mode: 'trainer', egg: carried }, {}, { now: NOON })
+  // The first read of the incubator as the turn ends answers it full, the store then written as
+  // another session handing its Egg over would
+  let incubator: any = { egg, worked: INCUBATOR_MS.common + 5000, empty: 0 }
+  let handed = false
+  Object.defineProperty(saved, 'incubator', {
+    get() {
+      const value = incubator
+      if (!handed) {
+        handed = true
+        incubator = { egg: null, worked: 0, empty: 0 }
+      }
+      return value
+    },
+    set(value) {
+      incubator = value
+    },
+    enumerable: true,
+    configurable: true,
+  })
+  await $.turn.complete(ANSWERED)
+  expect(handed).toBe(true)
+  expect(incubator.egg).toBeNull()
+})
+
 test('the incubator grows with the research: a better heater, Oak\'s Eggs sooner, the best heater, rare Eggs, and shinies', () => {
   expect(incubatorPerks(0)).toMatchObject({ level: 0, heat: 1, turns: 40, rare: false, shiny: false, next: { at: 10 } })
   expect(incubatorPerks(10)).toMatchObject({ level: 1, heat: 0.75, turns: 40 })

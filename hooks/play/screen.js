@@ -8,7 +8,7 @@ import { birthdayPicker, welcomeLine, welcomeScreen } from './welcome.js'
 import { S } from '../state.js'
 import { nameOf } from '../records.js'
 import { BAND_DRAW, drawTimed } from './drawperf.js'
-import { partySwitch, partySwitchRows } from './partyswitch.js'
+import { partyRowRows, partySwitch, partySwitchRows } from './partyswitch.js'
 import { backButtons, gymLeaderLine, gymLeaderRows, leaderStripRows, trainerStripRow, trainerBigRow, LEADER_ROWS, shownTrainerKey, switchPick, trainerRowRows, trainerTeamRows } from './gyms.js'
 import { nextUpButtons } from './league.js'
 import { readTab, sceneMoved } from './panes.js'
@@ -25,7 +25,7 @@ import { drawTodayStrip, foldClearance, todayRows } from './today.js'
 import { johtoBar, johtoBarRows, johtoBarShown } from './johtobar.js'
 import { oakNow, oakWaiting } from './guide.js'
 import { callShown } from './calling.js'
-import { bandRows } from '../layout.js'
+import { bandRows, paneRows } from '../layout.js'
 import { seenOn } from '../surface.js'
 import { ranchBand } from './ranch.js'
 import { t } from '../i18n.js'
@@ -74,12 +74,12 @@ const NARROW_COLUMNS = 48
 // A gym's leader while the battle lasts, and a moment after, as the pane and the band draw
 // them: their row, and under it a button to switch to a mon of yours with the edge over the
 // leader's mon standing, or, where the pane has the room, the Party's mons to switch in, in a
-// section of their own under the rest (play/partyswitch.js). Between the battles of a run at
-// the Plateau, the buttons are the
+// section of their own under the rest, as pictures or a row of buttons (play/partyswitch.js).
+// Between the battles of a run at the Plateau, the buttons are the
 // next trainer's and a Potion's, from the bag given. With big, the pane has room for the
 // trainer's big row under the rest, and they and their buttons go there instead, in row.
 function gymSide(elements, bag, compact = false, big = false, columns = 0) {
-  const section = compact || S.switchRows === 0 ? [] : partySwitch(elements, columns)
+  const section = compact || S.switchRows === 0 ? [] : partySwitch(elements, columns, S.switchRows)
   const pick = section.length > 0 ? null : switchPick()
   const label = () => (compact ? '🔁 ' + nameOf(pick) : t('🔁 Switch to {mon}, who has the edge', { mon: nameOf(pick) }))
   // The pane frames the next trainer's button and the Potion's, the band too short for frames
@@ -267,24 +267,30 @@ export function registerScreen(on) {
     // Professor Oak big when the rows the scene and those under it want leave room for him
     const topRows = unfolded ? topRowRows(topList) : 0
     const over = topRows + johtoRows + todayRows(today) + busy.length
+    // The pictures' rows as the pane draws them: on the desktop by the mon size's pixels
+    const pictureRows = desktop ? paneRows : (rows) => rows
+    const wanted = rowsWanted(pictureRows)
     // A trainer's leader line and button over the scene, the most they take
     const stripRows = trainer === null ? 0 : leaderStripRows(e.props.bodyColumns)
     const leaderMost = trainer === null ? 0 : stripRows + SWITCH_ROWS + FRAME_ROWS
-    const room = e.props.scroll.bodyRows - footRows - over - rowsWanted() - leaderMost
+    const room = e.props.scroll.bodyRows - footRows - over - wanted - leaderMost
     if (desktop) sizeOak(room, [e.props.scroll.bodyRows, e.props.bodyColumns, over, trainer, stripRows, footRows].join(' '))
     const others = over + errandRows()
     const switching = trainer === null ? 0 : partySwitchRows(e.props.bodyColumns)
-    const sized = [trainer, e.props.scroll.bodyRows, e.props.bodyColumns, others, switching, rowsWanted(), footRows].join(' ')
+    const switchRow = trainer === null ? 0 : partyRowRows(e.props.bodyColumns)
+    const sized = [trainer, e.props.scroll.bodyRows, e.props.bodyColumns, others, switching, switchRow, wanted, footRows].join(' ')
     if (S.trainerRowFor !== sized) {
       const rows = trainer === null ? 0 : trainerRowRows(e.props.bodyColumns)
       // The scene as tall as the trainer's tallest mon makes it, whichever is out now
-      const scene = trainer === null ? 0 : Math.max(0, trainerTeamRows() - bandRows())
-      const spare = e.props.scroll.bodyRows - footRows - others - rowsWanted() - scene
+      const scene = trainer === null ? 0 : Math.max(0, pictureRows(trainerTeamRows()) - pictureRows(bandRows()))
+      const spare = e.props.scroll.bodyRows - footRows - others - wanted - scene
       S.trainerRowFor = sized
       S.trainerRows = rows > 0 && spare >= 1 + rows ? rows : 0
-      // The Party's section to switch in from under it, while the rows left hold it
+      // The Party's section to switch in from under it, while the rows left hold it, its pictures
+      // or else its row of buttons
       const left = spare - (S.trainerRows > 0 ? 1 + S.trainerRows : leaderStripRows(e.props.bodyColumns))
-      S.switchRows = switching > 0 && left >= switching ? switching : 0
+      const pictures = switching > 0 && S.switchRowPreview !== 'row' && (left >= switching || S.switchRowPreview === 'pictures')
+      S.switchRows = pictures ? switching : switchRow > 0 && left >= switchRow ? switchRow : 0
       S.trainerFit = trainer === null ? null : rows + 1 + ' rows wanted, ' + spare + ' spare'
     }
     const big = trainer !== null && S.trainerRows > 0

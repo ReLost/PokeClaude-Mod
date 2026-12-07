@@ -1,6 +1,6 @@
 import { BUBBLE_SPAN } from './art.js'
 import { buddyBattleNeeds, buddyRows, buddyWildAt, visitedBuddy } from './buddy.js'
-import { DESKTOP_CELL_PX, HEAD_ROWS, SCENE_MAX_PX, STRIP_COLUMNS } from './constants.js'
+import { DESKTOP_CELL_PX, DESKTOP_LINE_PX, HEAD_ROWS, SCENE_MAX_PX, STRIP_COLUMNS } from './constants.js'
 import { SPRITES } from './frames.js'
 import { CENTER_ROWS, centerSpan } from './joy.js'
 import { addSprite, dizzyRows, idleBox, resizedSprite, RIGHT_GAP, rowsOf, WALK_HEAD_RIGHT } from './sprites.js'
@@ -197,6 +197,9 @@ const WIDE_STRIP_MOST = 480
 const wideStrip = (bodyColumns) => Math.min(WIDE_STRIP_MOST, Math.floor(((bodyColumns - meterColumns() - METERS_SLACK - 3) * DESKTOP_CELL_PX) / sceneMaxPx()) - BUBBLE_SPAN)
 // The most CSS pixels a scene's pixel takes on the desktop, at the chosen /pokemon monsize
 export const sceneMaxPx = () => SCENE_MAX_PX * MON_SIZES[S.monSize]
+// The rows of text a picture so many strip rows tall takes at most in the desktop's pane, two of
+// its pixels a strip row, each sceneMaxPx: fewer at a smaller /pokemon monsize, more at large
+export const paneRows = (rows) => Math.ceil((rows * 2 * sceneMaxPx()) / DESKTOP_LINE_PX)
 
 // The foe's spot facing the home mon, and the column just out of sight past the scene's
 // left edge, or in a buddy's row, facing that buddy at its home

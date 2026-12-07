@@ -92,6 +92,14 @@ export const PL_TOASTS = {
   'Caught mons join your box, and /pokemon <name> puts one on show in place of yours.': 'Złapane mony trafiają do Boxa, a /pokemon <name> wystawia jednego zamiast Twojego.',
   'Caught mons join your box, and a click on one in the Box tab puts it on show in place of yours.': 'Złapane mony trafiają do Boxa, a kliknięcie jednego w zakładce Box wystawia go zamiast Twojego.',
   '{name} came back to you': '{name} wrócił do Ciebie',
+  '{name} came back to you on its own!': '{name} sam wrócił do Ciebie!',
+  'Your save holds far less than its newest backup, as a lost save file leaves, so backups wait to keep your mons. /pokemon restore brings one back; if you started over on purpose, /pokemon backup makes this save the newest.':
+    'Twój zapis ma dużo mniej niż jego najnowsza kopia, jak po zgubionym pliku zapisu, więc kopie zapasowe czekają, żeby zachować Twoje mony. /pokemon restore przywraca kopię, a jeśli zaczynasz od nowa celowo, /pokemon backup robi z tego zapisu najnowszą kopię.',
+  'In Cozy mode this panel wakes once every other letter is caught.': 'W trybie Cozy ten panel budzi się, gdy złapiesz każdą inną literę.',
+  'A backup restore cut short was finished.': 'Przerwane przywracanie kopii zapasowej zostało dokończone.',
+  "A backup restore cut short couldn't be finished, as its backup is gone, so the save stays as it was left.": 'Nie udało się dokończyć przerwanego przywracania, bo jego kopii już nie ma, więc zapis zostaje taki, jaki był.',
+  'Professor Oak has a new partner for you. Choose one in the pane.': 'Profesor Oak ma dla Ciebie nowego partnera. Wybierz go w panelu.',
+  'Professor Oak has a new partner for you: /pokemon choose <mon> picks one.': 'Profesor Oak ma dla Ciebie nowego partnera: /pokemon choose <mon> go wybiera.',
   'Caught a shiny {name}': 'Złapano shiny {name}',
   'Caught a wild {name}': 'Złapano dzikiego {name}',
   '🌟 Caught the mon of the day: {name}': '🌟 Złapano mona dnia: {name}',
@@ -199,6 +207,7 @@ export const PL_TOASTS = {
   'Nuzlocke would lose for good the mons fainted already: {names}. /pokemon nuzlocke confirm turns it on.': 'Nuzlocke zabrałby na zawsze mony, które już zemdlały: {names}. Włączysz go przez /pokemon nuzlocke confirm.',
   'Nuzlocke would lose for good the mons fainted already: {names}.': 'Nuzlocke zabrałby na zawsze mony, które już zemdlały: {names}.',
   '💀 Yes, turn it on': '💀 Tak, włącz',
+  'Nuzlocke is on already.': 'Nuzlocke jest już włączony.',
   'Nuzlocke is off. A mon that faints can be revived again. The ones you lost stay gone.': 'Nuzlocke wyłączony. Mona, który zemdleje, znów można ocucić. Utracone mony nie wrócą.',
   "{names} has fainted already, so it's gone for good in a moment.": '{names} już zemdlał, więc za chwilę odejdzie na zawsze.',
   "{names} have fainted already, so they're gone for good in a moment.": '{names} już zemdleli, więc za chwilę odejdą na zawsze.',
@@ -234,6 +243,8 @@ export const PL_TOASTS = {
   'Professor Elm of New Bark Town, in a region to the west, sent you a mysterious Egg, as Professor Oak told him you would look after it well.':
     'Profesor Elm z New Bark Town, z regionu na zachód stąd, przysłał Ci tajemnicze jajko, bo Profesor Oak zapewnił go, że dobrze się nim zaopiekujesz.',
   'It hatched as it came: a {name}!': 'Wykluło się zaraz po przybyciu: to {name}!',
+  'Professor Elm called to cheer your {n} Johto badges, and sent you an Egg from his lab.': 'Profesor Elm zadzwonił, żeby pogratulować Ci {n} odznak z Johto, i przysłał Ci Jajo ze swojego laboratorium.',
+  'Professor Elm called, glad to hear how well your {mon} is doing, and sent you an Egg from his lab.': 'Profesor Elm zadzwonił, ucieszony, że Twój {mon} tak dobrze sobie radzi, i przysłał Ci Jajo ze swojego laboratorium.',
 
   // The garden
   'You picked {picked} from your garden.': 'Zbierasz z ogrodu: {picked}.',

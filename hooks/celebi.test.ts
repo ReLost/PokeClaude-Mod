@@ -145,6 +145,31 @@ test('the day after Celebi comes out of the GS Ball, your first week opens in se
   expect(allSepia(await sceneSvg(view))).toBe(false)
 })
 
+test('Celebi that failed to reach the box waits in the day in the past, to be gone back with again', { timeoutMs: 60000 }, async ($, on) => {
+  on('turn.complete', () => ({ text: '' }))
+  const memory = { on: dayKey(NOW), day: 'first', at: NOW - 9 * HOUR_MS }
+  let failing = true
+  // The Pokédex written with Celebi in it fails while failing holds, as a full disk would
+  const saved: Record<string, any> = new Proxy({ mon: 'haunter', showAll: true, stats: stats(), dex: dex(), journeyStart: START, quests: calm(NOW), celebi: { kurtAt: NOW - 9 * DAY, ballAt: NOW - 5 * DAY, metAt: NOW - DAY, memory, visits: [memory] } }, {
+    set(store, key, value) {
+      if (failing && key === 'dex' && value?.celebi) throw new Error('disk full')
+      store[key] = value
+      return true
+    },
+  })
+  const { clock } = await startedWith($, on, saved, NOW)
+  await run($, 'back')
+  await clock.advance(1000)
+  expect(saved.celebi.memory).toEqual(memory)
+  expect(saved.celebi.joinedAt ?? null).toBe(null)
+  expect(saved.celebiGiven).toBeUndefined()
+  failing = false
+  await run($, 'back')
+  await clock.advance(1000)
+  expect(saved.celebi.memory).toBe(null)
+  expect(saved.stats.celebi).toBeDefined()
+})
+
 test('once Celebi joined, the day the capsule kept comes back a month on', { timeoutMs: 60000 }, async ($, on) => {
   on('turn.complete', () => ({ text: '' }))
   const kept = { place: { name: 'Route 1', icon: '🌿' }, mon: 'pidgey', level: 12, catches: [{ mon: 'rattata', at: NOW - 30 * DAY }], sentence: 'I was polishing the Ranch', dexCaught: 3 }

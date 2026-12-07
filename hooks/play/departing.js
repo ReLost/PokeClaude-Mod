@@ -79,6 +79,8 @@ async function departNow($) {
   S.johto = johtoOf(johto)
   S.regionMove = move
   listJohto()
+  // Silver's team grows from the one he took, Elm's gift from Cozy mode setting it already
+  if (S.johto.starter) await loadRoster($)
   note($, 'event', t('Set off for Johto on the S.S. Aqua'))
   panesChanged()
   $.ui.invalidate('ui.render')

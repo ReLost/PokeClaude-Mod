@@ -1087,8 +1087,8 @@ export function registerTabs(on) {
           buttonsClient(elements, 'box-actions', [
             ...(into ? [{ key: 'box-evolve-' + picked.key, label: t('✨ Evolve into {mon}', { mon: displayName(into) }), variant: 'primary' }] : []),
             ...(picked.key === S.mon ? [] : [{ key: 'box-show-' + picked.key, label: t('Show'), ...(into ? {} : { variant: 'primary' }) }]),
-            ...(isOpen('buddies') || buddyNamed(picked.key) ? [{ key: 'box-buddy-' + picked.key, label: buddyNamed(picked.key) ? t('Unbuddy') : t('Buddy') }] : []),
-            ...(picked.key !== S.mon && !buddyNamed(picked.key) && !S.cozy ? [{ key: 'box-party-' + picked.key, label: inParty(picked.key) ? t('➖ Party') : t('➕ Party') }] : []),
+            ...(isOpen('buddies') || buddyNamed(picked.key) ? [{ key: (buddyNamed(picked.key) ? 'box-unbuddy-' : 'box-buddy-') + picked.key, label: buddyNamed(picked.key) ? t('Unbuddy') : t('Buddy') }] : []),
+            ...(picked.key !== S.mon && !buddyNamed(picked.key) && !S.cozy ? [{ key: (inParty(picked.key) ? 'box-unparty-' : 'box-party-') + picked.key, label: inParty(picked.key) ? t('➖ Party') : t('➕ Party') }] : []),
             ...(partner === undefined || partner === picked.key ? [] : [{ key: 'box-partner-' + picked.key, label: t('⭐ Make Card partner') }]),
             ...(ranchOpen() && ranchPerks().keep && picked.key !== S.mon && !buddyNamed(picked.key) ? [{ key: 'box-ranch-' + picked.key, label: S.ranchKept === picked.key ? t('🏡 Back to taking turns') : t('🏡 Keep on the Ranch') }] : []),
           ].map((b) => ({ ...b, frame: FRAME_GREY }))),

@@ -17,9 +17,9 @@ import { isOpen } from '../trainerlevel.js'
 import { weightedPick } from '../weighted.js'
 import { t } from '../i18n.js'
 import { giveOrOwe } from './bag.js'
-import { madeEgg, savedEgg, savedWaiting, shinyDueSpent } from './hatching.js'
+import { madeEgg, savedEgg, savedWaiting, shinyDueSpent, withoutEgg } from './hatching.js'
 import { panesChanged, tabsChanged } from './panes.js'
-import { claimed, restoreSettled } from './saving.js'
+import { claimed, claimedAsRead, restoreSettled } from './saving.js'
 import { smallToast, toast } from './toasts.js'
 import { dayKey } from '../dates.js'
 import { LAB_PANE_ID } from './paneids.js'
@@ -195,7 +195,11 @@ const shinier = (egg, dex, perks) => (perks.shiny && egg.variant !== 'shiny' ? {
 // carried once no Egg is; empty, it takes the line's first Egg its upgrades let it, or after as many
 // turns as they say one of Oak's own, rare only once they let it
 export async function incubatorTurn($, workMs) {
-  if (!isOpen('incubator') || S.cozy || !(await restoreSettled($)) || !(await claimed($, INCUBATOR_CLAIM_KEY))) return
+  if (!isOpen('incubator') || S.cozy || !(await restoreSettled($))) return
+  // Claimed with the incubator still as read, so one another session changed meanwhile, as by
+  // handing its Egg over, is left as it left it
+  const raw = await $.store.get(INCUBATOR_KEY)
+  if (!(await claimedAsRead($, INCUBATOR_CLAIM_KEY, INCUBATOR_KEY, raw))) return
   const saved = await savedIncubator($)
   if (!saved) return
   if (saved.egg) return warm($, saved, workMs)
@@ -207,7 +211,7 @@ export async function incubatorTurn($, workMs) {
   const first = (await savedEgg($)) ? (await savedWaiting($)).find((egg) => takesIn(egg, perks)) : null
   if (first) {
     await $.store.set(INCUBATOR_KEY, { egg: shinier(first, dex, perks), worked: 0, empty: 0 })
-    const left = (await savedWaiting($)).filter((egg) => JSON.stringify(egg) !== JSON.stringify(first))
+    const left = withoutEgg(await savedWaiting($), first)
     await $.store.set(EGGS_WAITING_KEY, left)
     S.eggsWaiting = left.length
     smallToast($, '🥚 ' + t("An Egg waiting went into Professor Oak's incubator."))

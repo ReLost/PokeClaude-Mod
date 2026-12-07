@@ -298,10 +298,11 @@ export const presentRowSvg = () =>
 
 // The rows the scene and every row under it ahead of a trainer's want, all buddies that can
 // show, the Egg, and a present, whether or not the pane has room for them now: a trainer's big
-// row takes only what they leave, so it never pushes one out
-export const rowsWanted = () =>
-  bandRows() +
-  S.buddies.filter(canShowBuddy).reduce((rows, b) => rows + 1 + buddyRows(b), 0) +
+// row takes only what they leave, so it never pushes one out. The pictures' rows as pictureRows
+// counts them, as drawn where that's not one a strip row.
+export const rowsWanted = (pictureRows = (rows) => rows) =>
+  pictureRows(bandRows()) +
+  S.buddies.filter(canShowBuddy).reduce((rows, b) => rows + 1 + pictureRows(buddyRows(b)), 0) +
   (S.egg || S.hatched ? 1 + EGG_ROW_ROWS : 0) +
   (S.presents.length > 0 || S.opened ? 1 + PRESENT_ROW_ROWS : 0) +
   memoryRowRows() +
