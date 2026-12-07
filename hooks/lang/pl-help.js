@@ -85,4 +85,6 @@ export const PL_HELP = {
     'Cotygodniowa zagadka Profesora Elma, imię Pokémona zapisane Unownami: z imieniem Twoja odpowiedź, bez niego sama zagadka',
   'Tune in to the strange radio signal while it lasts, a quarter of an hour, and a wild Unown comes':
     'Dostraja się do dziwnego sygnału w radiu, póki trwa (kwadrans), a wtedy przychodzi dziki Unown',
+  'The dig site at the Ruins of Alph: how far to the next find, and what it found; auto has your Ground or Rock mons from the Box, out of your party, take turns helping, a mon named or manual picks one by hand, and none digs alone; list shows the register of diggers, with the gifts and rank of each kind, sorted by power, stamina, rest, knack, or rank when one follows it':
+    'Wykopaliska w Ruins of Alph: ile zostało do następnego znaleziska i co już znaleziono; auto sprawia, że Twoje mony typu ziemnego albo kamiennego z Boxa, spoza drużyny, pomagają na zmianę, podany mon albo manual wybiera jednego ręcznie, none zostawia wykopaliska bez pomocnika, a list pokazuje rejestr kopaczy z cechami i rangą każdego gatunku, posortowany według power, stamina, rest, knack albo rank, jeśli dopiszesz jedno z tych słów',
 }

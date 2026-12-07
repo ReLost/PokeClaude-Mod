@@ -117,13 +117,19 @@ export async function giveBundle($, items, from) {
 }
 // The same put in the Bag, or not with the Bag shut, owed by no one then
 async function bundleIn($, items, from) {
-  if (!isOpen('bag')) return false
-  await changeBag($, (bag) => Object.entries(items).reduce((next, [item, n]) => withItem(next, item, n), bag))
-  panesChanged()
+  if (!(await slipIn($, items))) return false
   if (S.cozy) return true
   const list = Object.entries(items).map(([item, n]) => itemName(item) + ' ×' + n).join(', ')
   toast($, t(bySurface('You found {list} {from}! The Bag tab holds them.', 'You found {list} {from}! /pokemon bag holds them.'), { list, from }))
   note($, 'item', t('Found {list} {from}', { list, from }))
+  return true
+}
+// Items put in the Bag with no word of it, as most of the dig's finds at the Ruins of Alph; none
+// with the Bag shut
+export async function slipIn($, items) {
+  if (!isOpen('bag')) return false
+  await changeBag($, (bag) => Object.entries(items).reduce((next, [item, n]) => withItem(next, item, n), bag))
+  panesChanged()
   return true
 }
 function setOwed($, owed) {

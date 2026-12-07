@@ -1029,8 +1029,6 @@ export const PL_TABS = {
     'Odczytane {date}. Za ścianą otworzyła się nisza, a w niej: {items}.',
   'A carving of Ho-Oh came with them; it hangs in your room now.':
     'Była tam też płaskorzeźba Ho-Oh; wisi teraz w Twoim pokoju.',
-  'Sealed. Its panel wakes once every other letter is in your Unown Report.':
-    'Zapieczętowana. Jej panel budzi się, gdy wszystkie pozostałe litery będą w Twoim Raporcie Unown.',
   'Sealed. Its panel wakes once you catch {mon}.':
     'Zapieczętowana. Jej panel budzi się, gdy złapiesz {mon}.',
   'Catch the letters still missing, and the wall reads itself whole. Something waits behind it.':
@@ -1064,4 +1062,147 @@ export const PL_TABS = {
   "Professor Elm's riddle waits: /pokemon unown read shows it.": 'Czeka zagadka Profesora Elma: /pokemon unown read ją pokaże.',
   'The Ruins of Alph':
     'Ruins of Alph',
+  // The dig at the Ruins of Alph, its finds, its helper, and the ornaments in your room
+  '⛏️ The dig site':
+    '⛏️ Wykopaliska',
+  '{n}% of the way to the next find':
+    '{n}% drogi do następnego znaleziska',
+  'Latest finds: {finds}':
+    'Ostatnie znaleziska: {finds}',
+  'Nothing found yet: something turns up about every three days of work.':
+    'Jeszcze nic nie znaleziono: coś wychodzi na wierzch mniej więcej co trzy dni pracy.',
+  'Ancient ornaments {n}/{all}':
+    'Starożytne ozdoby {n}/{all}',
+  'Stone carved with {letter}':
+    'Kamień z literą {letter}',
+  'The helper you pick keeps to the dig now, resting as it tires.':
+    'Od teraz wybrany przez Ciebie pomocnik zostaje przy wykopaliskach i odpoczywa, gdy się zmęczy.',
+  'Each one found stands in the glass case in your room too.':
+    'Każda znaleziona stoi też w szklanej gablocie w Twoim pokoju.',
+  'A helper steps in as your next turn ends.':
+    'Pomocnik wkroczy, gdy skończy się Twoja następna tura.',
+  'Every helper is resting; the first one rested steps in as a turn ends.':
+    'Wszyscy pomocnicy odpoczywają; pierwszy wypoczęty wkroczy pod koniec tury.',
+  '{name} is away from the dig; it helps again once it can.':
+    '{name} jest z dala od wykopalisk; wróci do pomocy, gdy znów będzie to możliwe.',
+  '{name} is resting; the dig goes at its own pace meanwhile.':
+    '{name} odpoczywa; w tym czasie wykopaliska idą swoim tempem.',
+  'Digging now: {name} {bar}':
+    'Teraz kopie: {name} {bar}',
+  '🔄 Your helpers take turns by themselves; /pokemon dig <mon> picks one by hand, /pokemon dig none digs alone.':
+    '🔄 Twoi pomocnicy sami się zmieniają; /pokemon dig <mon> wybiera jednego ręcznie, a /pokemon dig none zostawia wykopaliska bez pomocnika.',
+  '✋ Your helper is picked by hand; /pokemon dig auto has them take turns, /pokemon dig none digs alone.':
+    '✋ Pomocnika wybierasz ręcznie; /pokemon dig auto sprawia, że sami się zmieniają, a /pokemon dig none zostawia wykopaliska bez pomocnika.',
+  '🚫 No helper: /pokemon dig auto has your Ground or Rock mons take turns at the dig, or /pokemon dig <mon> picks one.':
+    '🚫 Bez pomocnika: /pokemon dig auto sprawia, że Twoje mony typu ziemnego albo kamiennego zmieniają się przy wykopaliskach, a /pokemon dig <mon> wybiera jednego.',
+  'Your helpers take turns at the dig now, each resting as it tires.':
+    'Od teraz Twoi pomocnicy zmieniają się przy wykopaliskach, a każdy odpoczywa, gdy się zmęczy.',
+  '{name} helps at the dig now.':
+    '{name} pomaga teraz przy wykopaliskach.',
+  '🔄 Take turns by themselves':
+    '🔄 Sami się zmieniają',
+  '✋ Picked by hand':
+    '✋ Wybór ręczny',
+  '🚫 No helper':
+    '🚫 Bez pomocnika',
+  'A Ground or Rock mon in your Box, out of your party, could help at the dig.':
+    'Mon typu ziemnego albo kamiennego z Twojego Boxa, spoza drużyny, mógłby pomóc przy wykopaliskach.',
+  '{name} rises to {rank} at the dig of the Ruins of Alph!':
+    '{name} awansuje na wykopaliskach w Ruins of Alph: {rank}!',
+  'Sand':
+    'Piasek',
+  'Clay':
+    'Glina',
+  'Bedrock':
+    'Skała',
+  'Ancient floor':
+    'Starożytna posadzka',
+  'Layer {n}/{all}: {layer}':
+    'Warstwa {n}/{all}: {layer}',
+  'next, {layer}, after one more find':
+    'następna, {layer}, po jeszcze jednym znalezisku',
+  'next, {layer}, after {n} more finds':
+    'następna, {layer}, po jeszcze {n} znaleziskach',
+  'the deepest':
+    'najgłębsza',
+  'Evolution stones and Rare Candy turn up more often here, ornaments less often.':
+    'Tu częściej trafiają się kamienie ewolucyjne i Rare Candy, a rzadziej ozdoby.',
+  'A little of everything turns up here.':
+    'Tu trafia się wszystkiego po trochu.',
+  'Fossils and Old Amber turn up twice as often here.':
+    'Tu skamieniałości i Stary Bursztyn trafiają się dwa razy częściej.',
+  'Ornaments, letter stones and Old Amber turn up twice as often here.':
+    'Tu ozdoby, kamienie z literami i Stary Bursztyn trafiają się dwa razy częściej.',
+  'The dig at the Ruins of Alph reached a new layer: {layer}!':
+    'Wykopaliska w Ruins of Alph dotarły do nowej warstwy: {layer}!',
+  "📒 Diggers' register {n}/{all}":
+    '📒 Rejestr kopaczy {n}/{all}',
+  'away from the dig':
+    'poza wykopaliskami',
+  '⛏️ power · 💪 stamina · 😴 rest · 🎯 knack':
+    '⛏️ siła kopania · 💪 wytrzymałość · 😴 regeneracja · 🎯 specjalność',
+  '{n} more Ground or Rock kinds still to find for the register.':
+    'Gatunki typu ziemnego albo kamiennego, których jeszcze brakuje w rejestrze: {n}.',
+  'One more Ground or Rock kind still to find for the register.':
+    'Brakuje jeszcze jednego gatunku typu ziemnego albo kamiennego w rejestrze.',
+  'evolution stones':
+    'kamienie ewolucyjne',
+  'fossils':
+    'skamieniałości',
+  'ornaments':
+    'ozdoby',
+  'Novice':
+    'Nowicjusz',
+  'Digger':
+    'Kopacz',
+  'Archaeologist':
+    'Archeolog',
+  'Sort by:':
+    'Sortuj według:',
+  '📖 Pokédex':
+    '📖 Pokédex',
+  '⛏️ Power':
+    '⛏️ Siła kopania',
+  '💪 Stamina':
+    '💪 Wytrzymałość',
+  '😴 Rest':
+    '😴 Regeneracja',
+  '🎯 Knack':
+    '🎯 Specjalność',
+  '🏅 Rank':
+    '🏅 Ranga',
+  'The register sorts by {sorts}.':
+    'Rejestr możesz posortować według: {sorts}.',
+  'The dig goes on without a helper.':
+    'Wykopaliska idą dalej bez pomocnika.',
+  "{mon} can't help at the dig now: a Ground or Rock mon in your Box can, while it's out of your party, off the show, and not down.":
+    '{mon} nie może teraz pomóc przy wykopaliskach: może mon typu ziemnego albo kamiennego z Twojego Boxa, o ile jest spoza drużyny, nie jest pokazywany, nie zemdlał i nie jest w Centrum Pokémon.',
+  'at the dig site of the Ruins of Alph':
+    'na wykopaliskach w Ruins of Alph',
+  'The dig at the Ruins of Alph turned up an ancient ornament: {ornament}! It stands in the case in your room now.':
+    'Wykopaliska w Ruins of Alph odsłoniły starożytną ozdobę: {ornament}! Stoi teraz w gablocie w Twoim pokoju.',
+  'A stone carved with the letter {letter} came up at the dig at the Ruins of Alph... and a wild {unown} is on its way!':
+    'Na wykopaliskach w Ruins of Alph wyszedł na wierzch kamień z wyrytą literą {letter}... i dziki {unown} jest już w drodze!',
+  '🏺 Ornaments from the Ruins of Alph':
+    '🏺 Ozdoby z Ruins of Alph',
+  '{ornament}: dug up on {date}':
+    '{ornament}: wykopano {date}',
+  'Found at the dig of the Ruins of Alph: {n} of {all}.':
+    'Znalezione na wykopaliskach w Ruins of Alph: {n} z {all}.',
+  'Clay pot':
+    'Gliniany dzban',
+  'Stone tablet':
+    'Kamienna tabliczka',
+  'Bronze bell':
+    'Brązowy dzwonek',
+  'Stone mask':
+    'Kamienna maska',
+  'Jade Kabuto':
+    'Nefrytowy Kabuto',
+  'Clay bowl':
+    'Gliniana misa',
+  'Golden Unown idol':
+    'Złota figurka Unowna',
+  'Golden feather':
+    'Złote pióro',
 }

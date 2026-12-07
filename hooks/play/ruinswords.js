@@ -1,7 +1,7 @@
 // The words on the Ruins of Alph's walls read as they become readable, looked at once a minute:
 // a letter or a chamber's mon caught, a save loaded, or another session's catch. Each is read once
 // across the sessions, its niche's items given, or owed till the Bag opens, with their toast, or
-// the wall's own while owed or in Cozy mode, and a line in the journal.
+// the wall's own while owed, and a line in the journal.
 import { TICK_MS } from '../constants.js'
 import { t } from '../i18n.js'
 import { displayName } from '../names.js'
@@ -46,8 +46,8 @@ async function nicheOpened($, entry) {
   const chamber = displayName(entry.mon)
   const reads = t('The wall of the {chamber} chamber at the Ruins of Alph reads {word}', { chamber, word: entry.word.toUpperCase() })
   note($, 'quest', reads, 'unown')
-  // Its find tells of itself as it comes, but neither owed nor in Cozy mode: the wall does then
-  if (!isOpen('bag') || S.cozy) toast($, '🗿 ' + reads)
+  // Its find tells of itself as it comes, but not owed: the wall does then
+  if (!isOpen('bag')) toast($, '🗿 ' + reads)
   const from = t('in a niche of the {chamber} chamber at the Ruins of Alph', { chamber })
   const items = Object.entries(entry.items)
   if (items.length === 1 && items[0][1] === 1) await giveOrOwe($, items[0][0], from, true)

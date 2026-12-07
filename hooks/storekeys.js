@@ -4,8 +4,11 @@
 
 export const ABRA_DAY_KEY = 'abraDay'
 export const AGENT_TYPES_KEY = 'agentTypes'
+export const ALPH_DIG_KEY = 'alphDig'
+export const ALPH_DIG_CLAIM_KEY = 'alphDigClaim'
 export const ALPH_DUE_KEY = 'alphDue'
 export const ALPH_DUE_CLAIM_KEY = 'alphDueClaim'
+export const ALPH_ORNAMENTS_KEY = 'alphOrnaments'
 export const ALPH_PUZZLE_KEY = 'alphPuzzle'
 export const ALPH_PUZZLE_CLAIM_KEY = 'alphPuzzleClaim'
 export const ALPH_RIDDLE_KEY = 'alphRiddle'

@@ -1,5 +1,6 @@
 import { FLINCH_TICKS, HOP_TICKS, SHAKE_TICKS, SLEEP_AFTER_MS, TICK_MS } from './constants.js'
 import { isHome } from './layout.js'
+import { ruinsOpen } from './ruins.js'
 import { S } from './state.js'
 
 // What the shown mon is doing or going through right now
@@ -30,6 +31,8 @@ export const isHealing = (name) => !isGone(name) && typeof S.stats[name]?.healin
 // A mon away at Professor Oak's Lab for his study, as play/labwork.js sends one, but while Cozy mode
 // sets his study aside
 export const isAway = (name) => S.labAway === name && !S.cozy
+// A mon helping at the dig of the Ruins of Alph, while they're open
+export const atTheDig = (name) => S.digHelper === name && ruinsOpen()
 // The shown mon is fainted, gone, or away at the Pokémon Center, so it stays still and
 // nothing it does runs
 export const isDown = () => isFainted(S.mon) || isGone(S.mon) || isHealing(S.mon)

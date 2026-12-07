@@ -427,6 +427,7 @@ export const HELP = [
     ['unown <letter>', 'Your Unown shows a letter you caught; /pokemon dex unown lists the Unown Report, every letter from the Ruins of Alph'],
     ['unown read [name]', "Professor Elm's weekly riddle, a Pokémon's name spelled in Unown: with a name, your reading of it; with none, the riddle"],
     ['radio', 'Tune in to the strange radio signal while it lasts, a quarter of an hour, and a wild Unown comes'],
+    ['dig [mon|auto|none|list]', 'The dig site at the Ruins of Alph: how far to the next find, and what it found; auto has your Ground or Rock mons from the Box, out of your party, take turns helping, a mon named or manual picks one by hand, and none digs alone; list shows the register of diggers, with the gifts and rank of each kind, sorted by power, stamina, rest, knack, or rank when one follows it'],
     ['research [mon]', "A kind's research tasks in the Pokédex, each counted as it happens, 15 points making it researched with a ★; with no mon named, how far your research is"],
     ['map', "Kanto's places, a new one each day of work: today's, whose wild mons come more often and whose scenery the band shows, and each one's mons caught"],
     ['photo', 'A photo of the scene as it is now, saved as a page under ~/.claude/pokemon-photos and opened'],

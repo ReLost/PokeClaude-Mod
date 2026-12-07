@@ -48,7 +48,7 @@ import { tradesSent } from './trading.js'
 import { binTakes, daysLeft, releasedLevel, releasedOf } from './releasing.js'
 import { NICKNAME_MAX } from '../commands.js'
 import { labIsNew, LAB_OPTION, rowLines, RUINS_OPTION, ruinsIsNew } from './buttons.js'
-import { ruinsData, ruinsDataHeld, ruinsPicture, ruinsSection, ruinsText } from './ruinspane.js'
+import { registerSection, ruinsData, ruinsDataHeld, ruinsPicture, ruinsSection, ruinsText } from './ruinspane.js'
 import { ruinsOpen } from '../ruins.js'
 import { seeOptions } from './newoptions.js'
 import { friendsScreen } from './friendspane.js'
@@ -751,14 +751,14 @@ export function registerTabs(on) {
     }))
   })
 
-  // The Ruins of Alph, Professor Elm's tab, from your first Unown letter caught: their scene, the
-  // chambers' walls, his riddle or a panel's puzzle while one waits on him, which Cozy mode sets
-  // aside, the Ruins staying, and the Unown Report folded
+  // The Ruins of Alph, Professor Elm's tab, from your first Unown letter caught, out of Cozy mode:
+  // their scene, the chambers' walls, his riddle or a panel's puzzle while one waits on him, and the
+  // Unown Report folded
   on('ui.render', { component: 'Pane', requestId: ELM_PANE_ID }, async ($, e, next) => {
     await readTab($, e.requestId)
     const elements = $.ui.resolve(e)
     const { Text } = elements
-    if (!ruinsOpen()) return Text({ dimColor: true, children: [t('The Ruins of Alph open with your first Unown letter caught.')] })
+    if (!ruinsOpen()) return Text({ dimColor: true, children: [S.cozy ? cozyAside('The Ruins of Alph').text : t('The Ruins of Alph open with your first Unown letter caught.')] })
     if (e.surface !== 'desktop') return Text({ children: [ruinsText(await ruinsData($))] })
     // Drawn on the desktop, the 🗿's gold frame goes
     if (ruinsIsNew()) await seeOptions($, [RUINS_OPTION])
@@ -773,6 +773,7 @@ export function registerTabs(on) {
       ...(waits && riddleShown() ? riddleSection(elements, S.alphRiddle) : []),
       ...(waits && puzzleShown() ? puzzleSection(elements, S.alphPuzzle, columns) : []),
       ...ruinsReport(elements, data.clues),
+      registerSection(elements, data.dig),
     ]
     return holdTab(elements, e, ruins(elements, ruinsPicture(elements, data, e.props.bodyColumns - 2), sections, e.props.bodyColumns))
   })

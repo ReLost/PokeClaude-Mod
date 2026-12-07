@@ -103,7 +103,11 @@ test("a chamber's door, or its button, shows its wall under the scene, and again
   expect(drawn).not.toContain('main')
   await tab.press({ key: 'ruins-door:aerodactyl', in: 'ruins-walls' })
   await clock.advance(100)
-  expect(textOf(await tab.drawn())).toContain('Sealed. Its panel wakes once you catch Aerodactyl.')
+  const picked = await tab.drawn()
+  expect(textOf(picked)).toContain('Sealed. Its panel wakes once you catch Aerodactyl.')
+  // The chambers' buttons each in its frame, the one picked in gold
+  const walls = propsOf(nodesOf(picked).find((n) => n.type === 'Client' && propsOf(n).props?.buttons?.some((b) => b.key === 'ruins-door:kabuto'))).props.buttons
+  expect(walls.map((b) => [b.label, b.frame, b.variant ?? null])).toEqual([['Kabuto', 'inactive', null], ['Omastar', 'inactive', null], ['Aerodactyl', 'warning', 'primary'], ['Ho-Oh', 'inactive', null]])
 })
 
 test('the Unown Report lies folded under the Ruins, opens with a click, and a letter clicked in it goes on your Unown', { timeoutMs: 60000 }, async ($, on) => {
@@ -202,19 +206,16 @@ test("HO-OH read gives three Rare Candy and hangs Ho-Oh's carving in your room",
   expect(spots.filter((s) => s !== carving && overlaps(s, carving)).map((s) => s.press)).toEqual([])
 })
 
-test('Cozy mode keeps the Ruins and their walls, with no riddle of Elm', { timeoutMs: 60000 }, async ($, on) => {
+test('Cozy mode sets the Ruins aside: no button, no wall read, and their tab says so', { timeoutMs: 60000 }, async ($, on) => {
   const { saved, toasts, clock } = await startedWith($, on, { ...FIRST, mode: 'cozy', paneButtons: true, unown: { caught: reportOf('escap').caught, shown: 'a', fullAt: null }, bag: {} })
   const view = await mount($, 'pokemon', 'Pokémon', 110)
-  expect(JSON.stringify(await view.drawn())).toContain('open-elm')
+  expect(JSON.stringify(await view.drawn())).not.toContain('open-elm')
   await clock.advance(61000)
-  expect(Object.keys(saved.alphWords ?? {})).toEqual(['escape'])
-  // Its find put in the Bag with no toast, as Cozy mode has it, the wall read says so itself
-  expect(saved.bag['Old Amber']).toBe(1)
-  expect(toasts.filter((line) => line.includes('The wall of the Kabuto chamber at the Ruins of Alph reads ESCAPE'))).toHaveLength(1)
+  expect(saved.alphWords).toBeUndefined()
+  expect(saved.bag).toEqual({})
+  expect(toasts.some((line) => line.includes('reads ESCAPE'))).toBe(false)
   const tab = await mount($, 'elm', 'Ruins of Alph', 80)
-  const text = textOf(await tab.drawn())
-  expect(text).toContain('Words read 1/4')
-  expect(text).not.toContain("Professor Elm's riddle")
+  expect(textOf(await tab.drawn())).toContain('The Ruins of Alph are set aside in Cozy mode')
 })
 
 test('off the desktop the Ruins come in words', { timeoutMs: 60000 }, async ($, on) => {

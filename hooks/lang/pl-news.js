@@ -2,6 +2,7 @@
 
 export const PL_NEWS = {
   // Every update's headline
+  'The dig at the Ruins of Alph': 'Wykopaliska w Ruins of Alph',
   'Unown letters': 'Litery Unown',
   'Celebi': 'Celebi',
   'The phone': 'Telefon',
@@ -79,13 +80,32 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 0.98.1
+  "Cozy mode sets the Ruins of Alph aside, their tab, walls, and dig with them, so it stays as simple as can be: what they gave you stays yours, and out of Cozy mode they come back as they were.":
+    'Tryb Cozy odkłada na bok Ruins of Alph, razem z ich zakładką, ścianami i wykopaliskami, żeby był jak najprostszy: to, co już od nich masz, zostaje, a poza trybem Cozy wracają takie, jak były.',
+  "The dig site at the Ruins of Alph opens with the Ruins: your work digs it, and about every three days of work something turns up, mostly an evolution stone or Rare Candy, put in the Bag without a word.":
+    'Wykopaliska w Ruins of Alph otwierają się razem z Ruinami: kopie je Twoja praca, a mniej więcej co trzy dni pracy coś wychodzi na wierzch, najczęściej kamień ewolucyjny albo Rare Candy, które bez słowa trafiają do Plecaka.',
+  "Now and then it's a Helix or Dome Fossil, or one of eight ancient ornaments, which stand in a new glass case on your room's wall; rarely Old Amber; and very rarely a stone carved with a letter you're missing, calling its Unown.":
+    'Czasem to Skamieniałość Helix albo Dome albo jedna z ośmiu starożytnych ozdób, które stają w nowej gablocie na ścianie Twojego pokoju; rzadko Stary Bursztyn; a bardzo rzadko kamień z wyrytą brakującą Ci literą, który przywołuje jej Unowna.',
+  "Ground or Rock mons from your Box, out of your party, help at the dig: the one digging shows in the scene, now and then vanishing underground, and stays off the Ranch meanwhile.":
+    'Mony typu ziemnego albo kamiennego z Twojego Boxa, spoza drużyny, pomagają przy wykopaliskach: ten, który kopie, pokazuje się na scenie, co jakiś czas znika pod ziemią i w tym czasie nie ma go na Ranczu.',
+  "A helper tires after a while and goes off to rest, and the next rested one steps in by itself. The dig's buttons in the Ruins tab, or /pokemon dig <mon>, manual, and none, pick one by hand instead, or none, and /pokemon dig auto has them take turns again.":
+    'Pomocnik po pewnym czasie się męczy i idzie odpocząć, a jego miejsce sam zajmuje następny wypoczęty. Przyciski wykopalisk w zakładce Ruin albo /pokemon dig <mon>, manual i none pozwalają zamiast tego wybrać jednego ręcznie albo żadnego, a /pokemon dig auto przywraca zmiany.',
+  "📒 The diggers' register, folded in a frame of its own under the Unown Report, lists each Ground or Rock kind of yours with gifts of its own: its power, its stamina, how soon it's rested, and a knack for some finds, which it turns up twice as often. Hours dug raise a helper from Novice to Digger and Archaeologist, each a little faster, told in the journal. Radio buttons sort it by power, stamina, rest, knack, or hours dug; /pokemon dig list tells the register too, sorted by a word after it, as /pokemon dig list power.":
+    '📒 Rejestr kopaczy, zwinięty we własnej ramce pod Raportem Unown, pokazuje każdy Twój gatunek typu ziemnego albo kamiennego z jego własnymi cechami: siłą kopania, wytrzymałością, tym, jak szybko odpoczywa, i specjalnością, czyli rodzajem znalezisk, na które trafia dwa razy częściej. Przekopane godziny podnoszą rangę pomocnika z Nowicjusza na Kopacza i Archeologa, każda trochę szybsza, z wpisem w dzienniku. Przyciski radiowe sortują go według siły kopania, wytrzymałości, regeneracji, specjalności albo przekopanych godzin; /pokemon dig list też pokazuje rejestr, posortowany według słowa dopisanego po nim, np. /pokemon dig list power.',
+  "🏺 The ornaments dug up fill a gallery of their own under the dig, folded in its frame: each in its colors with its name, those still to find in shadow, gold once all eight are found.":
+    '🏺 Wykopane ozdoby mają własną galerię pod wykopaliskami, zwiniętą w ramce: każda w swoich kolorach i z nazwą, te jeszcze nieznalezione w cieniu, ramka złota, gdy znajdziesz wszystkie osiem.',
+  "🚪 The chambers' buttons in the Ruins tab stand in frames, the one picked in gold.":
+    '🚪 Przyciski komnat w zakładce Ruin stoją w ramkach, wybrany w złotej.',
+  "🟫 The pit goes down through four layers as finds come up: sand, clay, bedrock, and an ancient floor, all but the clay turning up some finds more often, the deepest ornaments, letter stones, and Old Amber. Its walls show the layers dug through, a ladder goes down from the bedrock on, and a lantern stands by it on the ancient floor, lit at night; the Ruins tab and /pokemon dig tell the layer and how far the next, and the journal notes each one reached.":
+    '🟫 Wykop schodzi w głąb przez cztery warstwy w miarę kolejnych znalezisk: piasek, glinę, skałę i starożytną posadzkę, a każda poza gliną częściej daje inne znaleziska, najgłębsza ozdoby, kamienie z literami i Stary Bursztyn. Na ścianach wykopu widać przekopane warstwy, od skały w dół prowadzi drabina, a przy starożytnej posadzce stoi latarnia, która świeci nocą; zakładka Ruin i /pokemon dig mówią, która to warstwa i ile zostało do następnej, a dziennik odnotowuje każdą osiągniętą.',
   // 0.98.0
   "Professor Elm's tab is now the Ruins of Alph, open for good from your first Unown letter caught, in Cozy mode too: a scene with its hour and weather, the Research Center, the dig site, and the letters you caught floating over the grass.":
     'Zakładka Profesora Elma to teraz Ruins of Alph, otwarte na stałe od pierwszej złapanej litery Unown, także w trybie Cozy: scena z porą dnia i pogodą, Centrum Badawcze, wykopalisko i złapane litery unoszące się nad trawą.',
   "Four chambers carved with Kabuto, Omastar, Aerodactyl and Ho-Oh stay dark till their panel wakes. Click a door, or its button, to see the chamber's wall with its word in Unown, the letters you caught lit. Under them lies your Unown Report, folded, and a click opens it as in the Pokédex.":
     'Cztery komnaty z rzeźbami Kabuto, Omastara, Aerodactyla i Ho-Oh pozostają ciemne, dopóki nie obudzi się ich panel. Kliknij drzwi albo przycisk komnaty, by zobaczyć jej ścianę ze słowem zapisanym w Unown, ze złapanymi literami podświetlonymi. Pod nimi leży zwinięty Raport Unown, a kliknięcie otwiera go jak w Pokédexie.',
   "A wall reads itself once its chamber is awake and every letter of its word is caught, and a niche opens behind it: ESCAPE holds an Old Amber, WATER a Water Stone, LIGHT a Sun Stone, and HO-OH three Rare Candy and a carving of Ho-Oh for your room.":
-    'Ściana odczytuje się sama, gdy jej komnata jest przebudzona, a każda litera jej słowa złapana, i otwiera się za nią nisza: w ESCAPE jest Old Amber, w WATER Water Stone, w LIGHT Sun Stone, a w HO-OH trzy Rare Candy i płaskorzeźba Ho-Oh do Twojego pokoju.',
+    'Ściana odczytuje się sama, gdy jej komnata jest przebudzona, a każda litera jej słowa złapana, i otwiera się za nią nisza: w ESCAPE jest Stary Bursztyn, w WATER Water Stone, w LIGHT Sun Stone, a w HO-OH trzy Rare Candy i płaskorzeźba Ho-Oh do Twojego pokoju.',
   "The spiral panel, L to R, now wakes with Omastar, one step further: raise an Omanyte for it.":
     'Panel ze spiralą, od L do R, budzi się teraz z Omastarem, o krok dalej: wychowaj do tego Omanyte’a.',
   "The 🗿 Ruins button shows (!) while Elm's riddle or a panel's puzzle waits. It all adds to the hunt: wild Unown, Elm and the radio still bring every letter.":

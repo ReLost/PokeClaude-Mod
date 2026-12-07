@@ -12,6 +12,7 @@ import { SPRITES } from './frames.js'
 import { bigNpcArt } from './npc-art.js'
 import { sleepingFrame } from './sprites.js'
 import { BIG_TRAINER_SIZE, shade, TYPE_COLORS, trainerStamps } from './trainer-art.js'
+import { ORNAMENTS } from './ruinsdig.js'
 import { BADGE, BADGE_INKS, block, CUP, FLOOR_INKS, kept, lift, lightSvg, MONITOR, ROOM_INKS, ROOM_SIZE, roomRows, shrunk, WALL_INKS, WINDOW_SIZE, windowInks, windowRows, zsOver } from './rooms.js'
 import { stampsSvg } from './svg.js'
 
@@ -215,7 +216,8 @@ const SHELF_AT = [72, 30]
 // each legend caught on the window's sill; and once Celebi joined you, a photo in sepia at the
 // shelf's end, from the day in the past it took you back to; and the Unown Report, every letter
 // caught, in a gold frame on the wall under the shelf, and beside it the carving of Ho-Oh from the
-// Ruins of Alph, a stone tablet
+// Ruins of Alph, a stone tablet; and the ornaments dug up there, in a glass case on the wall by the
+// wardrobe, each on its shelf
 const BADGE_CASE = ['B'.repeat(17), ...block(15, 7, 'b').map((row) => 'B' + row + 'B'), 'B'.repeat(17)]
 const FOSSILS = [
   { rows: ['hhh.', 'h.h.', 'hhhh'], colors: { h: 0xc8a060 } },
@@ -249,7 +251,43 @@ function carvingOf() {
   return carving
 }
 const carvingStamps = () => [stamp(CARVING_AT[0] + CARVING_EDGE, CARVING_AT[1] + CARVING_EDGE, carvingOf().cut, CARVING_INKS), stamp(...CARVING_AT, carvingOf().tablet, CARVING_INKS)]
-function trophyStamps({ badges, champion, fossils, legends, photo, report, carving }) {
+// The case: two ornaments a shelf, four shelves, each ornament in its own place, standing on its
+// shelf
+const rowsOf = (width, height, at) => Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => at(x, y)).join(''))
+const ORNAMENT_ART = {
+  pot: { rows: ['.ccc.', '..c..', '.ccc.', 'cCccc', '.ccc.'], colors: { c: 0xc0703c, C: 0xe8a060 } },
+  tablet: { rows: ['sssss', 'skkks', 'sssss', 'sksks', 'sssss'], colors: { s: 0xa8a090, k: 0x5a5448 } },
+  bell: { rows: ['..b..', '.bbb.', '.bBb.', 'bbbbb', '..d..'], colors: { b: 0xc08a3a, B: 0xf0c870, d: 0x6a4a20 } },
+  mask: { rows: ['.sss.', 'sksks', 'sssss', 'ssmss', '.sss.'], colors: { s: 0xc8c0a8, k: 0x302820, m: 0x8a3020 } },
+  kabuto: { rows: ['.jjj.', 'jJjjj', 'jjjjj', 'jYjYj', '.j.j.'], colors: { j: 0x48a070, J: 0x90d8a8, Y: 0xf0e060 } },
+  bowl: { rows: ['ccccc', 'cCCCc', '.ccc.', '..c..'], colors: { c: 0xb86a3a, C: 0x6a3818 } },
+  idol: { rows: ['.ggg.', 'gwkwg', '.ggg.', '..g..', '.ggg.'], colors: { g: 0xe0b030, w: 0xfff8e0, k: 0x302820 } },
+  feather: { rows: ['...rr', '..rO.', '.oO..', 'oy...', 'y....'], colors: { r: 0xd84030, O: 0xf0a030, o: 0xe8c040, y: 0xf8e070 } },
+}
+// In the order the dig keeps them
+const ORNAMENT_SLOTS = ORNAMENTS
+const [SLOT_W, SLOT_H] = [5, 5]
+// An ornament alone, standing in a slot of the case's size, in its colors or in a shade
+export const ORNAMENT_SIZE = [SLOT_W, SLOT_H]
+export function ornamentSvg(key, shade = null) {
+  const { rows, colors } = ORNAMENT_ART[key]
+  const inks = shade === null ? colors : Object.fromEntries(Object.keys(colors).map((ink) => [ink, shade]))
+  return stampsSvg([stamp(0, SLOT_H - rows.length, rows, inks)], SLOT_W, SLOT_H)
+}
+const ORNAMENT_CASE_AT = [146, 5]
+const SHELVES = ORNAMENT_SLOTS.length / 2
+const ORNAMENT_CASE = rowsOf(2 * SLOT_W + 3, SHELVES * (SLOT_H + 1) + 1, (x, y) => (x === 0 || x === 2 * SLOT_W + 2 || y % (SLOT_H + 1) === 0 ? 'f' : 'g'))
+const ORNAMENT_CASE_INKS = { f: 0x6a4a2a, g: 0xd8ecf0 }
+function ornamentStamps(ornaments) {
+  const found = ORNAMENT_SLOTS.flatMap((key, i) => {
+    if (!ornaments.includes(key)) return []
+    const { rows, colors } = ORNAMENT_ART[key]
+    const [x, y] = [ORNAMENT_CASE_AT[0] + 1 + (i % 2) * (SLOT_W + 1), ORNAMENT_CASE_AT[1] + (Math.floor(i / 2) + 1) * (SLOT_H + 1) - rows.length]
+    return [stamp(x, y, rows, colors)]
+  })
+  return [...found, stamp(...ORNAMENT_CASE_AT, ORNAMENT_CASE, ORNAMENT_CASE_INKS)]
+}
+function trophyStamps({ badges, champion, fossils, legends, photo, report, carving, ornaments = [] }) {
   return [
     ...badges.flatMap((won, i) => (won ? [stamp(CASE_AT[0] + 1 + (i % 4) * 4, CASE_AT[1] + 1 + Math.floor(i / 4) * 4, BADGE, { x: BADGE_INKS[i] })] : [])),
     stamp(...CASE_AT, BADGE_CASE, INKS),
@@ -259,6 +297,7 @@ function trophyStamps({ badges, champion, fossils, legends, photo, report, carvi
     ...(photo ? [stamp(...PHOTO_AT, PHOTO, PHOTO_INKS)] : []),
     ...(report ? [stamp(...REPORT_AT, REPORT, REPORT_INKS)] : []),
     ...(carving ? carvingStamps() : []),
+    ...(ornaments.length > 0 ? ornamentStamps(ornaments) : []),
   ]
 }
 
@@ -387,6 +426,7 @@ export function roomSpots(scene) {
     ...(trophies.photo ? box('photo', [...PHOTO_AT, PHOTO[0].length, PHOTO.length]) : []),
     ...(trophies.report ? box('report', [...REPORT_AT, REPORT[0].length, REPORT.length]) : []),
     ...(trophies.carving ? box('carving', [...CARVING_AT, carvingOf().tablet[0].length, carvingOf().tablet.length]) : []),
+    ...(trophies.ornaments?.length > 0 ? box('ornaments', [...ORNAMENT_CASE_AT, ORNAMENT_CASE[0].length, ORNAMENT_CASE.length]) : []),
     ...(decor.plushes.length > 0 ? box('plushes', [PLUSH_AT[0], SHELF_AT[1] - 9, PLUSH_AT.at(-1) + 9 - PLUSH_AT[0], 9]) : []),
     // Drawn curtains cover the sill's gems, and their clicks go to the curtains
     ...(!scene.curtains && any(trophies.legends) ? box('legends', [WINDOW_AT[0] + 2, GEM_Y, 25, GEM.length]) : []),

@@ -291,6 +291,11 @@ export const S = {
   labAway: null,
   // The mon he asks for, while it waits to be sent from the Lab
   labAsking: null,
+  // The mon helping at the Ruins of Alph's dig, from the dig as play/ruinsdig.js last read or
+  // saved it, and the mon on show in the session that picked last, read with it
+  digHelper: null,
+  ruinsDig: null,
+  shownLast: null,
   specimenAsk: false,
   // The taps on the corner's DEBUG word or the empty space where it stands, five quick ones turning
   // debug off or on
@@ -575,11 +580,19 @@ export const S = {
   alphWords: null,
   ruinsWall: null,
   ruinsReportOpen: false,
+  // The register of the kinds that dig, under the dig, unfolded
+  ruinsDiggersOpen: false,
+  // The register sorted by, this session's: 'dex' (the Pokédex's order), a gift, or 'rank'
+  ruinsDiggersSort: 'dex',
+  // The gallery of the ornaments dug up, under the dig, unfolded
+  ruinsOrnamentsOpen: false,
   ruinsFrames: 0,
   ruinsSent: null,
   ruinsDrawnAt: null,
   ruinsAskedAt: null,
   ruinsHeld: null,
+  // The helper digging's picture, kept while the tab's data is
+  ruinsDigDrawn: null,
   // The gold bar atop the pane calling you to Johto closed with its ✕, as play/johtobar.js keeps it
   johtoBarClosed: false,
   // The story's beats, your rival's starter set against yours, and the story as last read or

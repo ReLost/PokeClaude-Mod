@@ -1,8 +1,8 @@
 // The Ruins of Alph as Professor Elm's tab shows them, open for good from your first Unown letter
-// caught, in Cozy mode too: the four chambers, each awake once its panel is, and the word carved
-// on each one's wall in Unown, read by itself once its chamber is awake and every letter of it is
-// in your Unown Report, rewarding you once from a niche behind it. Saved under alphWords, each word
-// read and when.
+// caught, out of Cozy mode, which sets them aside: the four chambers, each awake once its panel is,
+// and the word carved on each one's wall in Unown, read by itself once its chamber is awake and
+// every letter of it is in your Unown Report, rewarding you once from a niche behind it. Saved
+// under alphWords, each word read and when.
 import { rnd } from './effects/draw.js'
 import { S } from './state.js'
 import { lettersCaught, panelOpen, PANELS } from './unown.js'
@@ -17,7 +17,7 @@ export const WORDS = [
 export const wordOf = (mon) => WORDS.find((entry) => entry.mon === mon)
 export const panelOf = (mon) => PANELS.find((panel) => panel.mon === mon)
 
-export const ruinsOpen = () => S.alphDebug || lettersCaught(S.unownPreview ?? S.unown) > 0
+export const ruinsOpen = () => !S.cozy && (S.alphDebug || lettersCaught(S.unownPreview ?? S.unown) > 0)
 
 // A word's letters, each once, the dash aside
 export const wordLetters = (word) => [...new Set(word.replace(/-/g, ''))]

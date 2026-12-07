@@ -8,6 +8,23 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.98.1',
+    icon: '⛏️',
+    title: 'The dig at the Ruins of Alph',
+    rank: 2,
+    items: [
+      "The dig site at the Ruins of Alph opens with the Ruins: your work digs it, and about every three days of work something turns up, mostly an evolution stone or Rare Candy, put in the Bag without a word.",
+      "Now and then it's a Helix or Dome Fossil, or one of eight ancient ornaments, which stand in a new glass case on your room's wall; rarely Old Amber; and very rarely a stone carved with a letter you're missing, calling its Unown.",
+      "Ground or Rock mons from your Box, out of your party, help at the dig: the one digging shows in the scene, now and then vanishing underground, and stays off the Ranch meanwhile.",
+      "A helper tires after a while and goes off to rest, and the next rested one steps in by itself. The dig's buttons in the Ruins tab, or /pokemon dig <mon>, manual, and none, pick one by hand instead, or none, and /pokemon dig auto has them take turns again.",
+      "📒 The diggers' register, folded in a frame of its own under the Unown Report, lists each Ground or Rock kind of yours with gifts of its own: its power, its stamina, how soon it's rested, and a knack for some finds, which it turns up twice as often. Hours dug raise a helper from Novice to Digger and Archaeologist, each a little faster, told in the journal. Radio buttons sort it by power, stamina, rest, knack, or hours dug; /pokemon dig list tells the register too, sorted by a word after it, as /pokemon dig list power.",
+      "🚪 The chambers' buttons in the Ruins tab stand in frames, the one picked in gold.",
+      "🏺 The ornaments dug up fill a gallery of their own under the dig, folded in its frame: each in its colors with its name, those still to find in shadow, gold once all eight are found.",
+      "🟫 The pit goes down through four layers as finds come up: sand, clay, bedrock, and an ancient floor, all but the clay turning up some finds more often, the deepest ornaments, letter stones, and Old Amber. Its walls show the layers dug through, a ladder goes down from the bedrock on, and a lantern stands by it on the ancient floor, lit at night; the Ruins tab and /pokemon dig tell the layer and how far the next, and the journal notes each one reached.",
+      "Cozy mode sets the Ruins of Alph aside, their tab, walls, and dig with them, so it stays as simple as can be: what they gave you stays yours, and out of Cozy mode they come back as they were.",
+    ],
+  },
+  {
     version: '0.98.0',
     icon: '🗿',
     title: 'The Ruins of Alph',

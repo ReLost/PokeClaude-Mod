@@ -26,6 +26,7 @@ import { callTrainerWalk } from './play/trainerwalking.js'
 import { weeklyCall } from './play/oakreports.js'
 import { ringIn } from './play/calling.js'
 import { assignmentTurn, incubatorTurn, specimenTurn } from './play/labwork.js'
+import { digTurn } from './play/ruinsdig.js'
 import { weeklyLetter } from './play/letters.js'
 import { monthlyMixup } from './play/mixups.js'
 import { weeklyQuiz } from './play/quiz.js'
@@ -286,6 +287,7 @@ async function settleTurn($, e, calls, { failed, tests, effort }) {
   await assignmentTurn($).catch((err) => logOnce($, err))
   await specimenTurn($).catch((err) => logOnce($, err))
   await incubatorTurn($, e.durationMs ?? 0).catch((err) => logOnce($, err))
+  await digTurn($, e.durationMs ?? 0).catch((err) => logOnce($, err))
   await weeklyLetter($).catch((err) => logOnce($, err))
   await monthlyMixup($).catch((err) => logOnce($, err))
   await weeklyQuiz($).catch((err) => logOnce($, err))
@@ -532,7 +534,8 @@ export function register(on) {
       // your trainer or your partner on the card only plays a gesture or a flourish, which draws
       // the Trainer Card alone, a pet on the Ranch or a look at its barn draws its meadow alone, and
       // a press in your room, but a pet of your mon and what opens another tab, draws the room alone,
-      // as a door or the Unown Report's fold at the Ruins of Alph draws their tab
+      // as a door, the Unown Report's fold, a helper for the dig at the Ruins of Alph or how they're
+      // picked, or the folds of its register and its ornaments draws their tab
       S.pressesRunning += 1
       S.settingWrites += 1
       sawYou($)
@@ -540,7 +543,7 @@ export function register(on) {
         await pressButton($, e.data.press)
       } finally {
         S.pressesRunning -= 1
-        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo', 'ruins-door:', 'ruins-report-fold'].some((start) => e.data.press.startsWith(start))) panesChanged()
+        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo', 'ruins-door:', 'ruins-report-fold', 'ruins-dig:', 'ruins-mode:', 'ruins-diggers-fold', 'ruins-diggers-sort:', 'ruins-ornaments-fold'].some((start) => e.data.press.startsWith(start))) panesChanged()
       }
     }
     // The pointer over the 🎧, for the pane to show its words

@@ -6,6 +6,7 @@
 
 import { TICK_MS } from '../constants.js'
 import { tallyFor } from '../journal.js'
+import { ORNAMENT_NAMES, ORNAMENTS, ornamentsOf } from '../ruinsdig.js'
 import { FOSSIL_KINDS, labTrophies, workDaysKept, workLines, workWeeks } from '../labwork.js'
 import { GYMS } from '../gyms.js'
 import { JOHTO_GYMS } from '../gyms-johto.js'
@@ -52,7 +53,7 @@ import { replyToast } from './toasts.js'
 import { itemName, t } from '../i18n.js'
 import { dayKey, fullDate } from '../dates.js'
 import { ROOM_PANE_ID } from './paneids.js'
-import { ALPH_WORDS_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, GARDEN_KEY, JOHTO_LEAGUE_KEY, LEAGUE_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
+import { ALPH_ORNAMENTS_KEY, ALPH_WORDS_KEY, DAY_KEY, DEX_KEY, FAVORITE_KEY, GARDEN_KEY, JOHTO_LEAGUE_KEY, LEAGUE_KEY, REMATCHES_KEY, ROOM_CURTAINS_KEY, ROOM_QUIET_KEY, ROOM_SETUP_KEY, ROOM_SETUP_OPEN_KEY, ROOM_SNACK_CLAIM_KEY, ROOM_SNACK_KEY, ROOM_TAPPED_KEY, ROOM_TELL_CLAIM_KEY, ROOM_TOLD_KEY, STORY_KEY, TOWER_KEY, TROPHIES_KEY, WORK_DAYS_KEY } from '../storekeys.js'
 
 // The room moves on a frame every ROOM_FRAME_TICKS while its tab is open on the desktop
 export const ROOM_FRAME_TICKS = 2000 / TICK_MS
@@ -154,6 +155,7 @@ const THINGS = {
   photo: { title: '🖼️ A photo from a day in the past' },
   report: { title: '🗿 The Unown Report' },
   carving: { title: '🗿 A carving of Ho-Oh' },
+  ornaments: { title: '🏺 Ornaments from the Ruins of Alph' },
   plushes: { title: '🧸 Plushes' },
   posters: { title: '🖼️ Posters' },
   rug: { title: '🟠 Rug' },
@@ -266,6 +268,7 @@ export async function roomData($) {
   const tally = await $.store.get(DAY_KEY)
   const unfolded = typeof tally?.day === 'string' && tally.day < day ? workDaysKept(await $.store.get(WORK_DAYS_KEY), tally.day, tally) : await $.store.get(WORK_DAYS_KEY)
   const days = workDaysKept(unfolded, day, tallyFor(tally, now))
+  const ornaments = ornamentsOf(await $.store.get(ALPH_ORNAMENTS_KEY))
   return {
     decor,
     setup,
@@ -274,7 +277,8 @@ export async function roomData($) {
     quiet: (await $.store.get(ROOM_QUIET_KEY)) === true,
     tapped: (await $.store.get(ROOM_TAPPED_KEY)) === true,
     shows: roomShows(decor, { favorite, setup }),
-    trophies: { ...labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }), report: (S.unownPreview ?? S.unown).fullAt !== null, carving: wordsOf(await $.store.get(ALPH_WORDS_KEY))['ho-oh'] ?? null },
+    trophies: { ...labTrophies({ gyms: S.gyms, champion: isChampion(), dex, researched: S.researchedCount }), report: (S.unownPreview ?? S.unown).fullAt !== null, carving: wordsOf(await $.store.get(ALPH_WORDS_KEY))['ho-oh'] ?? null, ornaments: Object.keys(ornaments) },
+    ornaments,
     work: workLines(workWeeks(days, day), runOn(S.streak, day)),
     tv: showNow(day)[0],
     dex,
@@ -463,6 +467,7 @@ export function detailLines(data, thing) {
   if (thing === 'legends') return legendLines(data.dex).map((line) => line.words)
   if (thing === 'photo') return [t('Your first week, {date}, as Celebi took you back to it.', { date: fullDate(new Date(S.journeyStart)) }), t('Days gone back to with Celebi: {n}', { n: S.celebi.visits.length })]
   if (thing === 'carving') return [t('From the wall of the Ho-Oh chamber at the Ruins of Alph, read on {date}.', { date: fullDate(new Date(data.trophies.carving)) })]
+  if (thing === 'ornaments') return [...ORNAMENTS.filter((key) => data.ornaments[key]).map((key) => t('{ornament}: dug up on {date}', { ornament: t(ORNAMENT_NAMES[key]), date: fullDate(new Date(data.ornaments[key])) })), t('Found at the dig of the Ruins of Alph: {n} of {all}.', { n: Object.keys(data.ornaments).length, all: ORNAMENTS.length })]
   if (thing === 'report') return [t('Every one of the 26 Unown letters, caught at the Ruins of Alph.'), t('Full since {date}', { date: fullDate(new Date((S.unownPreview ?? S.unown).fullAt)) })]
   if (thing === 'rug') return [...decorLines(data, 'rug'), t('Days of work in a row: {run} now, {best} at best', { run: S.streak?.run ?? 0, best: S.streak?.best ?? 0 })]
   if (thing === 'console') return [...decorLines(data, 'console'), t('Your Trainer level: {n}', { n: S.trainerLevel ?? 1 })]

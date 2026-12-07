@@ -3,7 +3,7 @@
 // strange radio signal, a quarter of an hour under the scene, tuned in with its button or
 // /pokemon radio; and from Thursday on the desktop a panel's puzzle, asked the same way. His tab,
 // the Ruins of Alph, opens as you agree to help and keeps his thanks till you close them, the
-// Ruins staying open in it from your first letter caught, in Cozy mode too. Each
+// Ruins staying open in it from your first letter caught, out of Cozy mode. Each
 // brings a wild Unown of a letter still to catch. Cozy mode sets them aside. Saved under
 // alphRiddle { week, mon, letter, ask, taken, rang, told, tries, solved, closed }, alphPuzzle { week,
 // panel, ask, taken, rang, told, tiles, moves, solved, picked, closed }, alphSignal { at, on, missed }, and
@@ -156,7 +156,7 @@ async function saveAlph($, key, record) {
 // still to catch, and one that got away uncaught saved again, first in line
 const dueOf = (saved) => (Array.isArray(saved) ? saved.filter((letter) => LETTERS.includes(letter)) : [])
 const dueRoom = () => (S.desktopOn || S.terminalOn) && !stripTaken() && !isDown() && !isTuckedIn() && !isAsleep() && !focusOn() && !inPast()
-async function callUnown($, letter) {
+export async function callUnown($, letter) {
   await $.store.set(ALPH_DUE_KEY, [...dueOf(await $.store.get(ALPH_DUE_KEY)), letter])
   await unownDue($, true)
 }

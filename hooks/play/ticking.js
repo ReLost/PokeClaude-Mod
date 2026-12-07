@@ -7,6 +7,7 @@ import { stepTrails } from '../trail.js'
 import { TIREDNESS_TICKS } from '../fatigue.js'
 import { bandRows, stripTarget } from '../layout.js'
 import { step } from '../motion.js'
+import { ruinsOpen } from '../ruins.js'
 import { S } from '../state.js'
 import { stepCrewMons } from '../team.js'
 import { AUTO_TICKS, stepAuto } from './autopilot.js'
@@ -64,11 +65,14 @@ import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
 import { tellLostSave } from './trainer.js'
 import { lookForUpdate } from './updates.js'
 import { stepCozyRanch, stepRanchTab } from './ranch.js'
+import { settleDigHelper } from './ruinsdig.js'
 import { stepAlph } from './alph.js'
 import { PARTY_PANE_ID, SETTINGS_PANE_ID } from './paneids.js'
 
 // How often the Settings tab's draw timings are drawn again, while a measure runs
 const PERF_REDRAW_TICKS = 5000 / TICK_MS
+// The dig's helper settled again each second
+const SETTLE_DIG_TICKS = 1000 / TICK_MS
 
 // How often a session looks whether a backup is due, a long one backing up hourly
 const BACKUP_TICKS = 60 * 1000 / TICK_MS
@@ -169,6 +173,8 @@ export function tick($) {
     guarded($, () => stepAwayCatches($).catch((err) => logOnce($, err)))
     guarded($, () => stepHabitats($))
     guarded($, () => stepOwedItems($))
+    // The dig's helper as what may help changes here, before the Ranch counts who's on it
+    if (S.tick % SETTLE_DIG_TICKS === 0 && ruinsOpen()) guarded($, () => settleDigHelper())
     guarded($, () => stepRanchTab($))
     guarded($, () => stepCozyRanch($))
     guarded($, () => stepEventDay($))

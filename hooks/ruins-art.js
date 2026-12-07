@@ -2,14 +2,16 @@
 // front: the sky and far hills, a grass field crossed by dirt paths, the Research Center with Elm
 // at its door, the four chambers carved with the panels' mons (Kabuto, Omastar, Aerodactyl, and
 // Ho-Oh, the biggest), dark till their panel wakes and lit after, a niche open once its wall's word
-// is read; the dig site; and the letters you caught floating over the grass.
+// is read; the dig site, its pit as deep as the layer dug; and the letters you caught floating over
+// the grass.
 // It's drawn as a back layer that changes slowly, a front layer of what moves, a light over both
-// at night, and the chambers' glow over that, each kept once made.
+// at night, and the chambers' glow over that, each kept once made; a helper digging at the dig site
+// is a picture of its own between the back and the front, moving by itself.
 
 import { stamp } from './art.js'
 import { bigNpcArt } from './npc-art.js'
-import { kept, lightSvg, shrunk } from './rooms.js'
-import { stampsSvg } from './svg.js'
+import { kept, lift, lightSvg, shrunk } from './rooms.js'
+import { stampsPaths, stampsSvg } from './svg.js'
 import { letterKey } from './unown-art.js'
 
 export const RUINS_SIZE = [160, 96]
@@ -34,7 +36,7 @@ const inside = (x, y, [left, top, right, bottom]) => x >= left && x <= right && 
 // The paths: one along the field under the back row, one up from the foot of the picture, and one
 // to each door
 const SKY_BOTTOM = 16
-const PATHS = [[10, 46, 152, 50], [76, 50, 83, 95], [19, 42, 25, 46], [67, 42, 73, 46], [101, 42, 107, 46], [135, 42, 141, 46], [129, 50, 135, 58], [52, 72, 76, 76]]
+const PATHS = [[10, 46, 152, 50], [76, 50, 83, 95], [19, 42, 25, 46], [67, 42, 73, 46], [101, 42, 107, 46], [135, 42, 141, 46], [129, 50, 135, 58], [70, 76, 76, 80]]
 const STARS = new Set(['12,3', '30,8', '47,2', '66,6', '88,3', '104,9', '121,4', '140,7', '153,2', '22,11', '78,10', '133,12'])
 function fieldInk(sky) {
   return (x, y) => {
@@ -138,29 +140,122 @@ const CENTER = [
   }),
 ]
 
-// The dig site: posts and a rope about it, the pit in layers with stones in it, a pile of dirt
-// with a shovel stuck in it, and a bucket
-const DIG_AT = [6, 58]
-const DIG = rowsOf(52, 34, (x, y) => {
-  const post = (x <= 1 || (x >= 50)) && (y <= 6 || y >= 27)
+// The dig site: posts and a rope about it, the pit, a pile of dirt with a shovel stuck in it, and
+// a bucket
+const DIG_AT = [0, 54]
+const [DIG_W, DIG_H] = [72, 42]
+const DIG = rowsOf(DIG_W, DIG_H, (x, y) => {
+  const post = (x <= 1 || x >= DIG_W - 2) && (y <= 6 || y >= DIG_H - 7)
   if (post) return 'B'
-  if ((y === 2 || y === 29) && x > 1 && x < 50) return 'q'
-  if ((x === 0 || x === 51) && y > 6 && y < 27) return 'q'
-  const pit = inside(x, y, [8, 10, 40, 26]) && !((x < 11 || x > 37) && (y < 12 || y > 24))
-  if (pit) {
-    if (y <= 11 || x <= 9 || x >= 39) return 'u'
-    if ((x * 5 + y * 3) % 23 === 0) return 'c'
-    return y > 20 ? 'U' : (x + y) % 4 === 0 ? 'u' : 'U'
-  }
+  if ((y === 2 || y === DIG_H - 5) && x > 1 && x < DIG_W - 2) return 'q'
+  if ((x === 0 || x === DIG_W - 1) && y > 6 && y < DIG_H - 7) return 'q'
   return '.'
 })
+// The pit, its rim lit, and on its back wall a band for each layer dug through down to the one
+// dug, whose floor it has: sand, clay, bedrock cracked here and there, and the ancient floor's
+// tiles marked in gold; a ladder down into it from the bedrock on, and a lantern on a post by it
+// on the ancient floor, lit at night
+const PIT = [8, 9, 56, 35]
+const BAND = 3
+const PIT_INKS = {
+  r: 0xc8a878, x: 0x2a2028, s: 0x5a5a62, g: 0xe8c860,
+  a: 0xe8d098, A: 0xd0b070, e: 0xc07848, E: 0x985a34, k: 0x9a9aa4, K: 0x74747e, t: 0x9c8cc0, T: 0x7a6aa0,
+  w: 0x8a5a30, W: 0x6a4020, L: 0x4a3a2a, Y: 0xfff0a0, y: 0xf0c050,
+}
+const STRATA = [['a', 'A'], ['e', 'E'], ['k', 'K'], ['t', 'T']]
+const CRACKED = 2
+const TILED = 3
+function floorInk(layer, x, y, wallBottom) {
+  const [floor, speck] = [STRATA[layer][1], STRATA[layer][0]]
+  if (layer === TILED) return (x - PIT[0]) % 6 === 0 || (y - wallBottom) % 4 === 0 ? speck : (x * 3 + y * 5) % 29 === 0 ? 'g' : floor
+  if ((x * 5 + y * 3) % 23 === 0) return 's'
+  return (x + 2 * y) % 9 === 0 ? speck : floor
+}
+function pitRows(layer) {
+  const [l, t, r, b] = PIT
+  const wallBottom = t + 1 + BAND * (layer + 1)
+  const band = (y) => Math.floor((y - t - 2) / BAND)
+  return rowsOf(r + 1, b + 1, (x, y) => {
+    if (!inside(x, y, PIT) || ((x < l + 3 || x > r - 3) && (y < t + 2 || y > b - 2))) return '.'
+    if (y <= t + 1) return 'r'
+    if (x <= l + 1 || x >= r - 1) return y <= wallBottom ? STRATA[band(y)][1] : 'x'
+    if (y > wallBottom) return floorInk(layer, x, y, wallBottom)
+    if ((y - t - 2) % BAND === 0) return STRATA[band(y)][0]
+    return band(y) === CRACKED && (x * 7 + y) % 11 === 0 ? 'x' : STRATA[band(y)][1]
+  })
+}
+const ladderRows = (layer) => rowsOf(5, BAND * (layer + 1) + 6, (x, y) => (x === 0 || x === 4 ? 'w' : y % 3 === 1 ? 'W' : '.'))
+const LANTERN = ['LLL', 'LYL', 'LyL', '.L.', '.W.', '.W.', '.W.', '.W.', '.W.', 'WWW']
+const LANTERN_LIT = ['..y..', '.LLL.', 'yLYLy', '.LYL.', '..L..']
+const pitStamps = (layer) => [
+  ...(layer >= CRACKED ? [stamp(DIG_AT[0] + PIT[0] + 3, DIG_AT[1] + PIT[1], ladderRows(layer), PIT_INKS)] : []),
+  ...(layer >= TILED ? [stamp(DIG_AT[0] + PIT[2] + 3, DIG_AT[1] + PIT[1] - 2, LANTERN, PIT_INKS)] : []),
+  stamp(...DIG_AT, pitRows(layer), PIT_INKS),
+]
+const lanternGlow = () => [stamp(DIG_AT[0] + PIT[2] + 2, DIG_AT[1] + PIT[1] - 3, LANTERN_LIT, PIT_INKS)]
 const PILE = ['....uu....', '..uuuuu...', '.uuuUuuuu.', 'uuuuuuuuuu']
 const SHOVEL = ['..b', '.b.', '.b.', 'b..', 'CC.', 'CC.']
 const BUCKET = ['nnnnn', 'n...n', '.nnn.', '.nnn.']
 
+// A helper digging at the dig site, as a picture of its own the desktop moves by SMIL, so the tab
+// never draws again for it: a stroke a second, dirt thrown off to either side, then down into the
+// ground, a mound of dirt running along under the pit and back, and up again with a hop. Each
+// step lasts DIG_LOOP_S / DIG_STEPS seconds, in whole pixels.
+export const DIG_LOOP_S = 8
+const DIG_STEPS = 32
+const HELPER_MOST = 32
+// Where its feet stand, mid-pit; it's cut off below, so going down it sinks into the ground
+const DIG_FEET = [DIG_AT[0] + 30, DIG_AT[1] + 31]
+// Fresh dirt, lighter than the pit's, so the mound and the specks show against it
+const DIRT_INKS = { d: 0xe0c490, m: 0xb88c58, M: 0x7a5430 }
+const MOUND = ['...ddd...', '.ddmmmdd.', 'MmmmmmmmM']
+const MOUND_TRAVEL = [0, 0, 0, 4, 8, 12, 16, 16, 12, 8, 4, 0]
+const DIGS = 16
+const SINKS = 3
+const UNDER_UNTIL = 27
+// The steps of a stroke: the helper dips a pixel, and a speck flies off each side in turn
+const stroke = (i) => [0, i % 4 === 1 ? 1 : 0]
+const SPECK_ARC = [[-4, -3], [-7, -6], [-10, -4], [-11, -1]]
+function helperSteps(height) {
+  return Array.from({ length: DIG_STEPS }, (_, i) => {
+    if (i < DIGS) return stroke(i)
+    if (i < DIGS + SINKS) return [0, Math.ceil(((i - DIGS + 1) * (height + 1)) / SINKS)]
+    if (i < UNDER_UNTIL) return [0, height + 1]
+    if (i === UNDER_UNTIL) return [0, Math.ceil(height / 2)]
+    if (i === UNDER_UNTIL + 1) return [0, -2]
+    return stroke(i)
+  })
+}
+const underground = (i) => i >= DIGS && i <= UNDER_UNTIL
+const digging = (i) => i < DIGS || i > UNDER_UNTIL + 1
+const moundSteps = () => Array.from({ length: DIG_STEPS }, (_, i) => (underground(i) ? [MOUND_TRAVEL[i - DIGS], i % 2] : [0, 0]))
+// A speck's flight: along the arc while digging, one side or the other, every stroke
+const speckSteps = (side, lag) => Array.from({ length: DIG_STEPS }, (_, i) => SPECK_ARC[(i + lag) % SPECK_ARC.length].map((d, k) => (k === 0 ? d * side : d)))
+const speckShown = (lag) => Array.from({ length: DIG_STEPS }, (_, i) => digging(i) && (i + lag) % SPECK_ARC.length !== SPECK_ARC.length - 1)
+const smilMoves = (steps, begin) => `<animateTransform attributeName="transform" type="translate" values="${steps.map(([x, y]) => x + ' ' + y).join(';')}" dur="${DIG_LOOP_S}s" begin="${begin}s" calcMode="discrete" repeatCount="indefinite"/>`
+const smilShown = (shown, begin) => `<animate attributeName="opacity" values="${shown.map((on) => (on ? 1 : 0)).join(';')}" dur="${DIG_LOOP_S}s" begin="${begin}s" calcMode="discrete" repeatCount="indefinite"/>`
+// The helper's picture over the whole scene, begun begin seconds into its loop (0 or less)
+export function digSvg(mon, begin = 0) {
+  const { rows, colors } = shrunk(mon, 'default', HELPER_MOST)
+  const height = rows.length - lift(rows)
+  const [cx, feet] = DIG_FEET
+  const helper = stampsPaths([stamp(cx - Math.floor(rows[0].length / 2), feet - height, rows, colors)], W, H)
+  const mound = stampsPaths([stamp(cx - Math.floor(MOUND[0].length / 2), feet - MOUND.length + 1, MOUND, DIRT_INKS)], W, H)
+  const speck = (side, lag) => `<g opacity="0">${smilShown(speckShown(lag), begin)}<g>${smilMoves(speckSteps(side, lag), begin)}${stampsPaths([stamp(cx, feet - 3, ['d'], DIRT_INKS)], W, H)}</g></g>`
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">` +
+    `<defs><clipPath id="ruins-dig"><rect x="0" y="0" width="${W}" height="${feet + 1}"/></clipPath></defs>` +
+    `<g clip-path="url(#ruins-dig)"><g>${smilMoves(helperSteps(height), begin)}${helper}</g></g>` +
+    `<g opacity="0">${smilShown(Array.from({ length: DIG_STEPS }, (_, i) => underground(i) && i >= DIGS + SINKS - 1), begin)}<g>${smilMoves(moundSteps(), begin)}${mound}</g></g>` +
+    speck(-1, 0) +
+    speck(1, 2) +
+    '</svg>'
+  )
+}
+
 // The letters you caught, floating over the grass at these places, each bobbing up and down in
 // turn
-const FLOATS = [[96, 66], [64, 66], [104, 84], [62, 92], [90, 95], [50, 58], [144, 54], [110, 56]]
+const FLOATS = [[84, 64], [98, 71], [86, 82], [100, 94], [110, 56], [144, 54], [46, 15], [100, 15]]
 export const FLOATING_MOST = FLOATS.length
 const BOB = [0, -1, -2, -1]
 // The front's frames, as the letters bob, each kept
@@ -175,9 +270,10 @@ function backStamps(scene) {
   return [
     ...RUBBLE_AT.map(([x, y, kind]) => stamp(x, y, RUBBLE[kind], INKS)),
     ...CHAMBERS.flatMap((chamber) => chamberStamps(chamber, scene.chambers[chamber.mon] ?? {})),
-    stamp(DIG_AT[0] + 42, DIG_AT[1] + 22, PILE, INKS),
-    stamp(DIG_AT[0] + 46, DIG_AT[1] + 16, SHOVEL, INKS),
-    stamp(DIG_AT[0] + 2, DIG_AT[1] + 22, BUCKET, INKS),
+    stamp(DIG_AT[0] + 58, DIG_AT[1] + 30, PILE, INKS),
+    stamp(DIG_AT[0] + 62, DIG_AT[1] + 24, SHOVEL, INKS),
+    stamp(DIG_AT[0] + 2, DIG_AT[1] + 30, BUCKET, INKS),
+    ...pitStamps(scene.layer),
     stamp(...DIG_AT, DIG, INKS),
     stamp(...CENTER_AT, CENTER, INKS),
     stamp(CENTER_AT[0] + 40, CENTER_AT[1] + 12, rowsOf(3, 22, () => 'z'), INKS),
@@ -208,9 +304,9 @@ const backs = new Map()
 const fronts = new Map()
 const glows = new Map()
 export function ruinsRoom(scene) {
-  const backKey = JSON.stringify([scene.sky, scene.chambers])
+  const backKey = JSON.stringify([scene.sky, scene.chambers, scene.layer])
   const frontKey = JSON.stringify([scene.sky, scene.rain, scene.frame % FRAMES, scene.letters])
-  const glowKey = JSON.stringify([scene.sky, CHAMBERS.filter((chamber) => scene.chambers[chamber.mon]?.awake).map((chamber) => chamber.mon)])
+  const glowKey = JSON.stringify([scene.sky, CHAMBERS.filter((chamber) => scene.chambers[chamber.mon]?.awake).map((chamber) => chamber.mon), scene.layer >= TILED])
   return {
     back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)),
     front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)),
@@ -222,10 +318,11 @@ export function ruinsRoom(scene) {
   }
 }
 // What shines over the night's light: the awake chambers' doors at dusk and night, and the
-// Research Center's windows at night
+// Research Center's windows and the dig's lantern at night
 function glowStamps(scene) {
   const dark = scene.sky === 'night' || scene.sky === 'dusk'
-  return [...(dark ? CHAMBERS.filter((chamber) => scene.chambers[chamber.mon]?.awake).flatMap(doorGlow) : []), ...(scene.sky === 'night' ? litWindowStamps() : [])]
+  const night = scene.sky === 'night'
+  return [...(dark ? CHAMBERS.filter((chamber) => scene.chambers[chamber.mon]?.awake).flatMap(doorGlow) : []), ...(night ? litWindowStamps() : []), ...(night && scene.layer >= TILED ? lanternGlow() : [])]
 }
 
 // A chamber's wall, as clicking its door shows it: blocks of stone with its word carved in Unown,

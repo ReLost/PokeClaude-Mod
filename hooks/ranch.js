@@ -29,7 +29,7 @@ import { COLORS, frameAt, sleepingFrame } from './sprites.js'
 import { S } from './state.js'
 import { firstForm, stagesUnder, stepTrail, trailStamps } from './trail.js'
 import { ringRow, teleported, TELEPORT_TICKS } from './teleport.js'
-import { isAway, isFainted, isGone, isHealing } from './status.js'
+import { atTheDig, isAway, isFainted, isGone, isHealing } from './status.js'
 import { CAKE, CAKE_COLORS, fadeOrder, teamVisit } from './scene.js'
 import { eventDress, hatStamps } from './festive.js'
 import { activeEvent, isBirthdayOn } from './events.js'
@@ -123,8 +123,8 @@ export function standable(name, spot) {
 }
 
 // The mons of the box that may live on the ranch now: not the one on show nor a buddy, none
-// fainted, healing, or gone; counted again once a second, or as the mon on show, the buddies, or
-// the records are swapped, rather than for every frame
+// fainted, healing, gone, away, or digging at the Ruins of Alph; counted again once a second, or as
+// the mon on show, the buddies, or the records are swapped, rather than for every frame
 const CANDIDATES_TICKS = 20
 let counted = { key: null, stats: null, names: [] }
 export function ranchCandidates() {
@@ -133,7 +133,7 @@ export function ranchCandidates() {
   if (counted.key === key && counted.stats === S.stats) return counted.names
   const names = boxOf({ stats: S.stats })
     .map((m) => m.name)
-    .filter((name) => name !== S.mon && !buddies.includes(name) && SPRITES[name] && !isFainted(name) && !isHealing(name) && !isGone(name) && !isAway(name))
+    .filter((name) => name !== S.mon && !buddies.includes(name) && SPRITES[name] && !isFainted(name) && !isHealing(name) && !isGone(name) && !isAway(name) && !atTheDig(name))
   counted = { key, stats: S.stats, names }
   return names
 }
