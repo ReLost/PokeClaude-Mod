@@ -346,6 +346,17 @@ export async function claimed($, key) {
   await $.store.set(key, { by: me, at: S.nowMs })
   return (await $.store.get(key))?.by === me
 }
+// A claim given back: removed, if this session still holds it, another's left as it is
+export async function releaseClaim($, key) {
+  if ((await $.store.get(key))?.by === (await markId($))) await $.store.delete(key)
+}
+// Whether another session claimed what key names within the last heldMs, so still holds it; a
+// claim the clock now has in the future, as after a time zone change, holds nothing
+export async function heldElsewhere($, key, heldMs) {
+  const claim = await $.store.get(key)
+  const at = claim?.at ?? 0
+  return claim != null && claim.by !== (await markId($)) && S.nowMs >= at && S.nowMs - at < heldMs
+}
 // Something had once across the sessions under key: none if one holds it already, else this
 // session's mark written with value and read back, so of two claiming at once the one whose
 // mark stayed has it. A save from before the marks holds the bare value.

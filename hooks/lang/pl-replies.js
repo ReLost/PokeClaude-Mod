@@ -488,6 +488,22 @@ export const PL_REPLIES = {
     'Windows na chwilę zablokował folder marketplace\'u, jak robi to skanujący go antywirus; ponowna próba za chwilę zwykle się udaje.',
   "GitHub couldn't be reached; try again once you're online.": 'Nie udało się połączyć z GitHubem; spróbuj ponownie, gdy będziesz online.',
   'It took too long and was stopped; try again in a while.': 'Trwało to zbyt długo i zostało przerwane; spróbuj ponownie za jakiś czas.',
+  "PokéClaude Mod can't read this marketplace's newest version, as one pinned to a tag or a commit, or kept other than as a git clone or a folder, has it; /plugin, then Marketplaces, updates it from there.":
+    "PokéClaude Mod nie odczyta najnowszej wersji z tego marketplace'u, bo ten jest przypięty do taga albo commita albo nie jest ani klonem gita, ani folderem; zaktualizujesz go przez /plugin, potem Marketplaces.",
+  "git isn't on this computer, and the marketplace is a git clone only git can look in; installing git mends it, and /plugin, then Marketplaces, updates the mod meanwhile.":
+    'Na tym komputerze nie ma gita, a marketplace jest klonem gita, do którego zajrzy tylko git; instalacja gita to naprawia, a do tego czasu mod zaktualizujesz przez /plugin, potem Marketplaces.',
+  "git couldn't trust GitHub's certificate, as happens behind a company's proxy or an antivirus that checks web traffic; git needs that certificate added, as git config --global http.sslCAInfo with its file does.":
+    'git nie zaufał certyfikatowi GitHuba, jak bywa za firmowym proxy albo antywirusem sprawdzającym ruch w sieci; trzeba dodać ten certyfikat do gita, np. przez git config --global http.sslCAInfo z jego plikiem.',
+  'The marketplace asks for a command to be run to install this version, which Claude Code shows you first, in /plugin, then Marketplaces.':
+    'Marketplace prosi o uruchomienie własnego polecenia, aby zainstalować tę wersję; Claude Code najpierw Ci je pokaże, w /plugin, potem Marketplaces.',
+  "The marketplace's or the mod's name has a character cmd would take as a command of its own, so PokéClaude Mod doesn't run it; /plugin, then Marketplaces, updates it.":
+    "Nazwa marketplace'u albo moda zawiera znak, który cmd wziąłby za osobne polecenie, więc PokéClaude Mod go nie uruchomi; zaktualizujesz go przez /plugin, potem Marketplaces.",
+  "SSH doesn't know GitHub's host key yet, so git won't connect without asking; ssh -T git@github.com in a terminal asks once and remembers it.":
+    'SSH nie zna jeszcze klucza hosta GitHuba, więc git nie połączy się bez pytania; ssh -T git@github.com w terminalu zapyta o niego raz i go zapamięta.',
+  'Your organization installs PokéClaude Mod for you, and updates it.': 'Twoja organizacja instaluje Ci PokéClaude Mod i sama go aktualizuje.',
+  'PokéClaude Mod is updating in another session already, and says so there once it is done.': 'PokéClaude Mod już się aktualizuje w innej sesji i powie tam, gdy skończy.',
+  "The project folder this install of PokéClaude Mod is for, {folder}, isn't there any more, so Claude Code can't update the install there.":
+    'Folder projektu, dla którego zainstalowano ten PokéClaude Mod, {folder}, już nie istnieje, więc Claude Code nie zaktualizuje tam tej instalacji.',
   'The last look for a new version failed.': 'Ostatnie sprawdzenie nowej wersji się nie udało.',
   'PokéClaude Mod is updating already, and says so once it is done.': 'PokéClaude Mod już się aktualizuje i powie, gdy skończy.',
   "Couldn't find PokéClaude Mod's version in the {marketplace} marketplace.": 'Nie udało się znaleźć wersji PokéClaude Mod w marketplace {marketplace}.',

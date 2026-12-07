@@ -11,6 +11,7 @@ export const PL_NEWS = {
   'Routes': 'Trasy',
   'The Indigo Plateau': 'Indigo Plateau',
   'A new adventure: Johto': 'Nowa przygoda: Johto',
+  'Sturdier updates': 'Pewniejsze aktualizacje',
   "Elm's other starters": 'Pozostałe startery Elma',
   'Tidier inside': 'Porządek w środku',
   'Steadier questions': 'Pewniejsze pytania',
@@ -78,6 +79,17 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 0.97.5
+  "A look for a new version that failed while you were offline is tried again an hour on, and one a closed session left half done is taken over, instead of waiting for tomorrow.":
+    'Sprawdzenie nowej wersji, które się nie udało, gdy nie było internetu, jest ponawiane po godzinie, a to, które zamknięta sesja zostawiła w połowie, przejmuje inna sesja, zamiast czekać do jutra.',
+  "Settings show only today's failed look, and none while Claude Code updates the mod by itself; a marketplace whose newest version the mod can't read, as one pinned to a tag, says so instead of none newer.":
+    'Ustawienia pokazują tylko dzisiejsze nieudane sprawdzenie, a przy auto-aktualizacji Claude Code żadnego; marketplace, z którego mod nie odczyta najnowszej wersji, jak przypięty do taga, mówi o tym, zamiast twierdzić, że nowszej nie ma.',
+  "Professor Oak's word of a new version takes the place of his word of an older one, so his button installs the version it names.":
+    'Wiadomość Profesora Oaka o nowej wersji zastępuje tę o starszej, więc jego przycisk instaluje dokładnie tę wersję, którą podaje.',
+  "An install for a project is updated for that project, Update pressed in two sessions runs once, and an update that fails gives Claude Code's own reason, with no git, a proxy's certificate or a marketplace's own command told as such. An install your organization manages is left to it.":
+    'Instalacja dla projektu jest aktualizowana dla tego projektu, „Aktualizuj” naciśnięte w dwóch sesjach działa raz, a nieudana aktualizacja podaje powód od samego Claude Code, z osobnym wyjaśnieniem braku gita, certyfikatu proxy albo własnego polecenia marketplace\'u. Instalację, którą zarządza Twoja organizacja, mod zostawia jej.',
+  'Safer updates: on Windows Update runs only the Claude Code your system knows, never a program a project folder holds, and git never asks for anything in your terminal nor reaches another host for a submodule.':
+    'Bezpieczniejsze aktualizacje: na Windowsie „Aktualizuj” uruchamia tylko Claude Code znany Twojemu systemowi, nigdy program leżący w folderze projektu, a git o nic nie pyta w Twoim terminalu ani nie łączy się z innym serwerem po submoduł.',
   // 0.97.4
   'Professor Elm sends his other two starters as Eggs, after 4 and 8 Johto badges, or in Cozy mode 30 and 60 days after his gift, so all three can be yours.': 'Profesor Elm przysyła swoje dwa pozostałe startery jako Jaja, po 4 i 8 odznakach z Johto, a w trybie Cozy 30 i 60 dni po swoim prezencie, więc wszystkie trzy mogą być Twoje.',
   'In Cozy mode, where Ho-Oh never comes, the Unown panel for X to Z wakes once every other letter is caught.': 'W trybie Cozy, gdzie Ho-Oh nigdy nie przychodzi, panel Unown od X do Z budzi się, gdy złapiesz każdą inną literę.',

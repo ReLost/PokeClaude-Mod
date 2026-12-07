@@ -8,6 +8,19 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.97.5',
+    icon: '🔄',
+    title: 'Sturdier updates',
+    rank: 1,
+    items: [
+      "A look for a new version that failed while you were offline is tried again an hour on, and one a closed session left half done is taken over, instead of waiting for tomorrow.",
+      "Settings show only today's failed look, and none while Claude Code updates the mod by itself; a marketplace whose newest version the mod can't read, as one pinned to a tag, says so instead of none newer.",
+      "Professor Oak's word of a new version takes the place of his word of an older one, so his button installs the version it names.",
+      "An install for a project is updated for that project, Update pressed in two sessions runs once, and an update that fails gives Claude Code's own reason, with no git, a proxy's certificate or a marketplace's own command told as such. An install your organization manages is left to it.",
+      "Safer updates: on Windows Update runs only the Claude Code your system knows, never a program a project folder holds, and git never asks for anything in your terminal nor reaches another host for a submodule.",
+    ],
+  },
+  {
     version: '0.97.4',
     icon: '🥚',
     title: "Elm's other starters",

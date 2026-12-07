@@ -9,6 +9,7 @@ const DONE = { exitCode: 0, stdout: '✔ Updated\n', stderr: '' }
 function mac({ shell = '/bin/zsh', shellFinds = null as string | null, installed = [] as string[], shellFails = false } = {}) {
   const ran: string[][] = []
   const envs: any[] = []
+  const inits: any[] = []
   const at = new Set([...installed, ...(shellFinds ? [shellFinds] : [])])
   const $ = {
     env: { get: async (name: string) => ({ HOME: '/Users/ash', SHELL: shell })[name] },
@@ -18,6 +19,7 @@ function mac({ shell = '/bin/zsh', shellFinds = null as string | null, installed
       run: async (argv: string[], opts: any = {}) => {
         ran.push(argv)
         envs.push(opts.env ?? null)
+        inits.push(opts)
         if (argv[0] === shell) {
           if (shellFails) throw new Error('spawn ' + shell + ' ENOENT')
           return { exitCode: 0, stdout: 'Welcome back!\n' + (shellFinds ? shellFinds + '\n' : '') + 'HOME=/Users/ash\nPATH=/opt/homebrew/bin:/usr/bin\n', stderr: '' }
@@ -26,8 +28,14 @@ function mac({ shell = '/bin/zsh', shellFinds = null as string | null, installed
       },
     },
   }
-  return { $, ran, envs }
+  return { $, ran, envs, inits }
 }
+
+test("the player's shell is asked with nothing to read, so it never waits on the terminal", async () => {
+  const { $, inits } = mac({ shellFinds: '/Users/ash/.local/bin/claude' })
+  await claudeCommand($, ['--version'])
+  expect(inits[1].stdin).toBe('')
+})
 
 test("on macOS or Linux with no `claude` on the session's PATH, the player's own shell says where it is", async () => {
   const { $, ran } = mac({ shellFinds: '/Users/ash/.npm-global/bin/claude' })

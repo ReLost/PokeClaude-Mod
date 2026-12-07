@@ -19,7 +19,7 @@ import { drawPerfRows, measuredMs, measureLeft, measuring } from './drawperf.js'
 import { KEY_ITEMS } from '../keyitems.js'
 import { buttonsClient, clientKey, clientsDown, FRAME_GOLD, FRAME_GREY, radioButtons, STRIPE } from '../clients.js'
 import { LANGUAGES, t } from '../i18n.js'
-import { failureHint, installedWords, updateFlagged, updateWaiting } from './updates.js'
+import { failureHint, installedWords, managedInstall, managedWords, updateFlagged, updateWaiting } from './updates.js'
 import { SETTINGS_PANE_ID } from './paneids.js'
 
 // A choice of one, radio style, and under it a bulleted row for each thing that sets the
@@ -336,15 +336,17 @@ function updatesSection(elements, columns) {
   const version = Text({ bold: true, children: [t('Version {version}', { version: own ?? '?' })] })
   const news = buttonsClient(elements, 'settings-news', [{ key: 'open-news', label: t("📰 What's new"), frame: FRAME_GREY }])
   const folded = (lines) => Box({ flexDirection: 'column', gap: 1, children: [foldTitle(elements, 'Updates', '⬇️  ' + t('UPDATES') + (updateFlagged() && !unfolded('Updates') ? ' (!)' : '')), ...(unfolded('Updates') ? [Box({ paddingLeft: SECTION_INDENT, flexDirection: 'column', gap: 1, children: lines })] : [])] })
-  // A mod run from a folder of its own, as new as that folder, looks for nothing
+  // A mod run from a folder of its own, as new as that folder, looks for nothing, nor does one its
+  // organization manages
   if (!install) return folded([version, news])
+  if (managedInstall()) return folded([version, Text({ children: [managedWords()] }), news])
   // A new version is always worth having, so its button always stands out in gold
   const found = updateWaiting()
     ? [Text({ children: [t('Version {version} is out!', { version: latest })] }), buttonsClient(elements, 'settings-update', [{ key: 'update-now', label: t('✨ Update to {version}', { version: latest }), variant: 'primary', frame: FRAME_GOLD }])]
     : installed
       ? [Text({ color: 'success', children: [installedWords(installed)] })]
-      : failed
-        ? [Text({ color: 'warning', children: [[t('The last look for a new version failed.'), failureHint(failed)].filter(Boolean).join(' ')] })]
+      : failed && !autoUpdate
+        ? [Text({ color: 'warning', children: [failed === 'unknown' ? failureHint(failed) : [t('The last look for a new version failed.'), failureHint(failed)].filter(Boolean).join(' ')] })]
         : autoUpdate
           ? []
           : [Text({ dimColor: true, children: [t('Looked for once a day; none newer so far.')] })]
