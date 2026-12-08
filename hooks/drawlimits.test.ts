@@ -5,6 +5,7 @@ import { DEX } from './dex.js'
 import { stillSvg } from './paint.js'
 import { CARD_KEYS } from './card.js'
 import { NEWS } from './news.js'
+import { dictionaryOf } from './ruinssky.js'
 import { withDayFolded } from './periods.js'
 import { GLYPHS } from './unown.js'
 
@@ -136,9 +137,12 @@ test('every page of the Pokédex stays under the limit with every kind researche
   await view.unmount()
 })
 
-test("the Ruins of Alph stay under the limit at their fullest: all 28 shiny, the relief open, the Report and the diggers' register unfolded, by night, in Polish", { timeoutMs: 120000 }, async ($, on) => {
+test("the Ruins of Alph stay under the limit at their fullest: all 28 shiny, the relief open, the Report, the diggers' register and a year of the notebook with its whole dictionary unfolded, by night, in Polish", { timeoutMs: 120000 }, async ($, on) => {
   const unown = { caught: Object.fromEntries(GLYPHS.map((glyph, i) => [glyph, CAUGHT_AT + i])), shown: 'a', fullAt: CAUGHT_AT, shiny: Object.fromEntries(GLYPHS.map((glyph) => [glyph, CAUGHT_AT])) }
-  const { clock } = await startedAt($, on, everyMonCaught({ unown, innerChamberTold: { value: true, by: 'other' }, johto: { departed: '2026-01-01' } }), new Date(2026, 11, 30, 23).getTime())
+  const WEEK = 7 * 24 * 60 * 60 * 1000
+  const entry = (i: number) => ({ from: CAUGHT_AT + i * WEEK, to: CAUGHT_AT + (i + 1) * WEEK, finds: [{ item: 'Old Amber' }, { ornament: 'idol' }, { letter: 'q' }, { item: 'Thunder Stone' }, { item: 'Rare Candy' }, { item: 'Helix Fossil' }], letters: GLYPHS.slice(0, 6).map((letter) => ({ letter, shiny: true })), words: ['KOMPILACJA', 'SKAMIELINA', 'POWIETRZE', 'TAJEMNICA', 'DLACZEGO?', 'PODZIEMIA', 'LABIRYNT', 'BURSZTYN', 'MISTERIUM', 'ODKRYCIE', 'JASKINIA', 'MARZENIE'], theory: 19 })
+  const alphNotebook = { since: CAUGHT_AT, entries: Array.from({ length: 52 }, (_, i) => entry(i)), seen: [], once: null, spelled: 0, theories: [], dictionary: dictionaryOf('pl') }
+  const { clock } = await startedAt($, on, everyMonCaught({ unown, alphNotebook, innerChamberTold: { value: true, by: 'other' }, johto: { departed: '2026-01-01' } }), new Date(2026, 11, 30, 23).getTime())
   const sizes: number[] = []
   for (const [i, size] of SIZES.entries()) {
     const view = await mountTab($, 'elm', size)
@@ -147,6 +151,8 @@ test("the Ruins of Alph stay under the limit at their fullest: all 28 shiny, the
       await view.press({ key: 'ruins-door:inner', in: 'ruins-inner' })
       await view.press({ key: 'ruins-report-fold', in: 'ruins-report-fold' })
       await view.press({ key: 'ruins-diggers-fold', in: 'ruins-diggers-fold' })
+      await view.press({ key: 'ruins-notebook-older', in: 'ruins-notebook-pages' })
+      await view.press({ key: 'ruins-notebook-dictionary', in: 'ruins-notebook-dictionary' })
       await clock.advance(200)
     }
     const tree = await view.drawn()

@@ -34,6 +34,7 @@ import { toast } from './toasts.js'
 import { dayKey } from '../dates.js'
 import { buttonsClient, FRAME_GREY, FRAME_ROWS } from '../clients.js'
 import { ELM_PANE_ID } from './paneids.js'
+import { keepNotebook } from './ruinsnotes.js'
 import { ALPH_DUE_CLAIM_KEY, ALPH_DUE_KEY, ALPH_PUZZLE_CLAIM_KEY, ALPH_PUZZLE_KEY, ALPH_RIDDLE_CLAIM_KEY, ALPH_RIDDLE_KEY, ALPH_SIGNAL_CLAIM_KEY, ALPH_SIGNAL_KEY, ALPH_TUNE_CLAIM_KEY, DEBUG_KEY, DEX_KEY } from '../storekeys.js'
 
 const CHECK_TICKS = 60000 / TICK_MS
@@ -380,8 +381,9 @@ export function drawSignalRow(elements) {
   })]
 }
 
-// /pokemon alph riddle|puzzle|signal, while debug is on: each brought now, as in play, for this
-// session, in Johto or not, the riddle and the puzzle for his call to ring with them
+// /pokemon alph riddle|puzzle|signal|notebook, while debug is on: each brought now, as in play,
+// for this session, in Johto or not, the riddle and the puzzle for his call to ring with them, and
+// the researchers' notebook's entry written up to now
 export async function alphDebugCommand($, what) {
   if ((await $.store.get(DEBUG_KEY)) !== true) return null
   if (S.cozy) return { text: 'Cozy mode sets Professor Elm\'s line aside.' }
@@ -405,5 +407,9 @@ export async function alphDebugCommand($, what) {
     await beginSignal($, true)
     return { text: 'The strange signal is on for 15 minutes.' }
   }
-  return { text: 'Try /pokemon alph riddle, puzzle, or signal.' }
+  if (what === 'notebook') {
+    await keepNotebook($, S.nowMs)
+    return { text: S.alphNotebook?.entries.length ? "The researchers wrote their notebook's entry up to now." : 'The researchers begin their notebook: try again in a minute.' }
+  }
+  return { text: 'Try /pokemon alph riddle, puzzle, signal, or notebook.' }
 }

@@ -205,7 +205,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
   expect(await help()).not.toContain('Debug')
   saved.debug = true
   const lines = await help()
-  expect(lines.slice(0, 30)).toEqual([
+  expect(lines.slice(0, 32)).toEqual([
     'Usage: /pokemon <option>',
     '',
     'Debug',
@@ -225,6 +225,8 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
     '  installed [folder]              Take the mod as installed at that folder, as Claude Code installs it from a marketplace, so its updates are looked for; with no folder, as it runs',
     "  anniversary [mon]               Show the mon's anniversary now, the named one's, or with journey your journey's, with nothing kept",
     "  alph riddle|puzzle|signal       Bring Professor Elm's riddle, a panel's puzzle, or the strange radio signal now, in Johto or not, for a try this session",
+    "  alph notebook                   Have the researchers at the Ruins of Alph write their notebook's entry up to now",
+    "  unown spell <word> [word]       Have the Unown letters over the Ruins of Alph spell a word in the sky for 10 minutes, a second under the buildings, in this session alone",
     "  unown preview [full|whole|off]  Show a Report of a dozen Unown letters, with full all 26 and the room's frame, or with whole all 28 and a shiny K, in the Pokédex and here, for this session alone, nothing saved; off ends it",
     "  switchrow [pictures|off]        Have a trainer's battle show the Party's row of buttons in the pane even where its pictures have room, or with pictures its pictures even with no room, for this session alone; off ends it",
     '  trainerlevel <n>                Set the Trainer level, each level up to it told as if reached; never under what your XP counts',
@@ -237,7 +239,7 @@ test('/pokemon help all puts the debug options first, only while debug is on', a
     '  debug                           Turn debug off',
     '',
   ])
-  expect(lines[30]).toBe('Your mon')
+  expect(lines[32]).toBe('Your mon')
 })
 
 test('/pokemon charmander draws Charmander', async ($, on) => {

@@ -1,9 +1,10 @@
 // The Ruins of Alph atop Professor Elm's tab: the scene, its hour and weather, the chambers awake
 // or sealed, a niche open behind each wall whose word is read, and the letters you caught floating
-// over the grass, the dig site, its helper digging there, and the inner chamber's entrance; under it
-// how far the Ruins are read, a chamber picked by its door or its button, that chamber's wall with
-// its word in Unown, or the inner chamber's with its niches and relief, and the dig: how far to the
-// next find, its helper picked, and what it found. In a terminal, the same in words.
+// over the grass, or spelling a word in the sky, the dig site, its helper digging there, and the
+// inner chamber's entrance; under it how far the Ruins are read, a chamber picked by its door or its
+// button, that chamber's wall with its word in Unown, or the inner chamber's with its niches and
+// relief, the dig: how far to the next find, its helper picked, and what it found, and the
+// researchers' notebook. In a terminal, the same in words.
 import { DESKTOP_CELL_PX, TICK_MS } from '../constants.js'
 import { buttonsClient, FRAME_GOLD, FRAME_GREY, radioButtons } from '../clients.js'
 import { fullDate } from '../dates.js'
@@ -20,6 +21,7 @@ import { isRaining, skyOf } from '../weather.js'
 import { elmShows, readAlph, riddleShown } from './alph.js'
 import { panelCluesOf } from './unown.js'
 import { COULD_HELP, digLines, digText, digView, helperLabel, helperLine, REGISTER_SORTS, registerFull, registerHead, registerLines } from './ruinsdig.js'
+import { notebookSection, notebookText, readNotebook, skyLine, skyNow } from './ruinsnotes.js'
 import { frameUndrawn, pictureGrid, roomLayers, tabChangedAlone } from './panes.js'
 import { ELM_PANE_ID } from './paneids.js'
 import { ALPH_WORDS_KEY } from '../storekeys.js'
@@ -32,11 +34,11 @@ const SANDSTONE = '#' + STONE.toString(16).padStart(6, '0')
 const DOOR_PRESS = 'ruins-door:'
 
 // What the tab shows, read from the save: Elm's riddle and puzzle, the Report, a preview's in its
-// place, the words read, and the dig
+// place, the words read, the dig, and the notebook
 export async function ruinsData($, withClues = false) {
   await readAlph($)
   S.alphWords = wordsOf(await $.store.get(ALPH_WORDS_KEY))
-  return { report: S.unownPreview ?? S.unown, words: S.alphWords, dig: await digView($), clues: withClues ? await panelCluesOf($) : null }
+  return { report: S.unownPreview ?? S.unown, words: S.alphWords, dig: await digView($), notebook: await readNotebook($), clues: withClues ? await panelCluesOf($) : null }
 }
 // The same kept between the scene's frames, read again only once the tab is drawn for another
 // reason: its draws counted, less those the frames made
@@ -54,6 +56,7 @@ function ruinsScene(data) {
     rain: isRaining(),
     chambers: Object.fromEntries(WORDS.map(({ mon, word }) => [mon, { awake: awakeOf(mon, data.report), read: Boolean(data.words[word]) }])),
     letters: floatingLetters(data.report, S.nowMs, FLOATING_MOST),
+    word: skyNow(data.report),
     layer: layerOf(data.dig.found),
     inner: innerState(data.report),
   }
@@ -140,6 +143,7 @@ export function ruinsSection(elements, data, columns) {
       ...(wall ? [wall] : []),
       digSection(elements, data.dig),
       ...(Object.keys(data.dig.ornaments).length > 0 ? [ornamentsSection(elements, data.dig.ornaments)] : []),
+      notebookSection(elements, data.notebook),
     ],
   })
 }
@@ -268,8 +272,8 @@ function innerSection(elements, data, scene, columns) {
   })
 }
 
-// In a terminal: how far, each chamber's word as read so far, sealed, or read, and the inner
-// chamber's niches once it's open
+// In a terminal: how far, each chamber's word as read so far, sealed, or read, the inner chamber's
+// niches once it's open, a word in the sky, the dig, and the notebook's latest entry
 export function ruinsText(data) {
   const scene = ruinsScene(data)
   const chamber = ({ mon, word }) => {
@@ -278,5 +282,6 @@ export function ruinsText(data) {
   }
   const inner = scene.inner === 'sealed' ? [] : ['  ' + t('The inner chamber') + ': ' + signsSoFar(data.report) + (scene.inner === 'done' ? ' ✓' : '')]
   const riddle = elmShows() && riddleShown() ? [t("Professor Elm's riddle waits: /pokemon unown read shows it.")] : []
-  return [t('🗿 The Ruins of Alph'), statusLine(data, scene), ...WORDS.map(chamber), ...inner, ...riddle, '', digText(data.dig)].join('\n')
+  const sky = scene.word ? [skyLine(scene.word)] : []
+  return [t('🗿 The Ruins of Alph'), statusLine(data, scene), ...WORDS.map(chamber), ...inner, ...sky, ...riddle, '', digText(data.dig), '', notebookText(data.notebook)].join('\n')
 }

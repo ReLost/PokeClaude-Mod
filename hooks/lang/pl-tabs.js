@@ -1232,4 +1232,77 @@ export const PL_TABS = {
     'Złota figurka Unowna',
   'Golden feather':
     'Złote pióro',
+  // The researchers' notebook at the Ruins of Alph, and the words the Unown letters spell in the sky
+  "📓 Researchers' notebook":
+    '📓 Notatnik badaczy',
+  'The researchers write their first entry on Monday.':
+    'Badacze zrobią pierwszy wpis w poniedziałek.',
+  'Older entries ({n}) ▸':
+    'Starsze wpisy ({n}) ▸',
+  '◂ Newer entries':
+    '◂ Nowsze wpisy',
+  '⛏️ The dig turned up: {finds}':
+    '⛏️ Wykopaliska odsłoniły: {finds}',
+  '🔤 Unown caught: {letters}':
+    '🔤 Złapane Unowny: {letters}',
+  '🌌 The letters spelled in the sky: {words}':
+    '🌌 Słowa ułożone z liter na niebie: {words}',
+  'and {n} more':
+    'i jeszcze {n}',
+  'A quiet week at the Ruins: nothing new to note.':
+    'Cichy tydzień w Ruinach: nic nowego do zanotowania.',
+  'A quiet stretch at the Ruins: nothing new to note.':
+    'Cichy czas w Ruinach: nic nowego do zanotowania.',
+  '🌌 The Unown letters line up in the sky: {words}':
+    '🌌 Litery Unown układają się na niebie: {words}',
+  '🌟 Once ever, the letters spelled POKE in the sky and CLAUDE under the buildings!':
+    '🌟 Raz w życiu litery ułożyły na niebie POKE, a pod budynkami CLAUDE!',
+  '📖 Unown dictionary {n}/{all}':
+    '📖 Słownik Unown {n}/{all}',
+  'Perhaps the Unown are not shaped like our letters: our letters are shaped like the Unown, copied by people long ago.':
+    'Może to nie Unowny wyglądają jak nasze litery, tylko nasze litery jak Unowny, przerysowane przez ludzi dawno temu.',
+  'Perhaps the chambers were built by people who lived alongside Kabuto, Omastar and Aerodactyl, and honored them.':
+    'Może komnaty zbudowali ludzie, którzy żyli obok Kabuto, Omastara i Aerodactyla, i oddawali im cześć.',
+  'Perhaps the Unown live in a world of their own and slip into ours only where someone writes.':
+    'Może Unowny żyją we własnym świecie i przenikają do naszego tylko tam, gdzie ktoś pisze.',
+  'Perhaps the Unown gather wherever people read and write a lot. Someone nearby must write a great deal.':
+    'Może Unowny gromadzą się tam, gdzie ludzie dużo czytają i piszą. Ktoś w pobliżu musi pisać naprawdę sporo.',
+  'Perhaps the Ruins are older than the towers of Ecruteak City, and the carving of Ho-Oh came first.':
+    'Może Ruiny są starsze niż wieże Ecruteak City, a płaskorzeźba Ho-Oh powstała przed nimi.',
+  "Perhaps Ho-Oh's chamber is the biggest because its builders saw it fly over Johto every day.":
+    'Może komnata Ho-Oh jest największa, bo jej budowniczowie codziennie widzieli, jak przelatuje nad Johto.',
+  "Perhaps the Unown's shapes follow the language of whoever watches them. That would explain the words in the sky.":
+    'Może kształty Unownów dopasowują się do języka tego, kto na nie patrzy. To by tłumaczyło słowa na niebie.',
+  'Perhaps one Unown alone can do little, but many together can change what is real.':
+    'Może jeden Unown niewiele może, ale wiele razem potrafi zmienić rzeczywistość.',
+  'Perhaps the ancient floor at the dig was a market, and the ornaments were traded all over Johto.':
+    'Może starożytna posadzka na wykopaliskach była targowiskiem, a ozdoby rozchodziły się po całym Johto.',
+  'Perhaps the Old Amber found here means the builders kept Aerodactyl as companions.':
+    'Może Stary Bursztyn znaleziony tutaj znaczy, że budowniczowie mieli Aerodactyle za towarzyszy.',
+  "Perhaps Professor Elm's strange radio signal is the Unown calling to each other across the Ruins.":
+    'Może dziwny sygnał radiowy Profesora Elma to Unowny nawołujące się w Ruinach.',
+  'Perhaps Ground and Rock types dig better here because they hear the hollows under the stone.':
+    'Może Pokémony typu Ziemnego i Kamiennego kopią tu lepiej, bo słyszą puste przestrzenie pod kamieniem.',
+  'Perhaps ESCAPE, WATER, LIGHT and HO-OH were never stories, but instructions for opening the chambers.':
+    'Może ESCAPE, WATER, LIGHT i HO-OH nigdy nie były opowieściami, tylko instrukcją otwierania komnat.',
+  "Perhaps the Unown come closer to the Research Center's lights at night.":
+    'Może nocą Unowny podlatują bliżej świateł Research Center.',
+  'Perhaps the letters floating over the grass watch us as closely as we watch them.':
+    'Może litery unoszące się nad trawą obserwują nas równie uważnie jak my je.',
+  'Perhaps the last pages of the Unown Report were left empty on purpose, for signs nobody had seen yet.':
+    'Może ostatnie strony Raportu Unown zostawiono puste celowo, dla znaków, których nikt jeszcze nie widział.',
+  "Perhaps ! and ? are the Unown's own marks: one for wonder, one for doubt.":
+    'Może ! i ? to własne znaki Unownów: jeden na zachwyt, drugi na wątpliwość.',
+  "Perhaps Professor Elm's coffee keeps more researchers awake than the Unown do.":
+    'Może to kawa Profesora Elma, a nie Unowny, nie daje badaczom spać.',
+  'Perhaps whoever reads every wall will one day hear the Ruins speak.':
+    'Może ten, kto odczyta każdą ścianę, usłyszy kiedyś, jak Ruiny mówią.',
+  "Perhaps the relief shows the very titans of Hoenn's oldest legends, and the builders once traveled far to the south.":
+    'Może płaskorzeźba przedstawia tych samych tytanów, o których mówią najstarsze legendy Hoenn, a budowniczowie podróżowali kiedyś daleko na południe.',
+  'Perhaps the serpent of the sky lives so high above Hoenn that nobody sees it from the ground.':
+    'Może wąż niebios żyje tak wysoko nad Hoenn, że nikt nie widzi go z ziemi.',
+  'Perhaps the titans of land and sea still sleep somewhere in Hoenn, one under the earth, one under the sea.':
+    'Może tytani lądu i morza wciąż śpią gdzieś w Hoenn, jeden pod ziemią, drugi pod morzem.',
+  'Professor Birch suspects the Unown carved the relief themselves, as a message for whoever gathers all 28.':
+    'Profesor Birch podejrzewa, że Unowny same wyrzeźbiły płaskorzeźbę, jako wiadomość dla tego, kto zbierze wszystkie 28.',
 }

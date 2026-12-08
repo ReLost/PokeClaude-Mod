@@ -111,6 +111,7 @@ import { keptMoved } from './ranch.js'
 import { researchCommand } from './researching.js'
 import { pickLetter, previewCommand } from './unown.js'
 import { alphDebugCommand, elmRangToday, readRiddle, tuneIn } from './alph.js'
+import { spellCommand } from './ruinsnotes.js'
 import { digCommand } from './ruinsdig.js'
 import { dayKey } from '../dates.js'
 import { AUTO_GARDEN_KEY, BAG_KEY, BICYCLE_KEY, BUGS_KEY, DEBUG_KEY, DEX_KEY, DIFFICULTY_KEY, EMOJI_KEY, EVENTS_KEY, FEEDS_KEY, FOCUS_KEY, FOES_FIGHT_KEY, GARDEN_KEY, GRAVEYARD_KEY, IMAGES_KEY, JOURNAL_KEY, KANTO_MAP_KEY, LANGUAGE_KEY, MODE_KEY, MON_SIZE_KEY, MOTION_KEY, NEEDS_KEY, OAK_NOTES_KEY, PARTY_AGENTS_KEY, PARTY_PICKS_KEY, PETS_KEY, PROBE_KEY, QUESTING_KEY, SHOW_ALL_KEY, SIZE_KEY, SPECIMEN_ASK_KEY, STATS_KEY, STONE_BUTTON_KEY, STREAK_KEY, SYNC_KEY, TOASTS_KEY, VARIANT_KEY, WANDER_KEY, WEATHER_KEY } from '../storekeys.js'
@@ -472,6 +473,8 @@ async function answerCommand($, e) {
     if (S.call?.who === 'elm') return { text: 'Professor Elm is calling on the phone.' }
     if (elmRangToday(reply.ring)) return { text: 'Professor Elm called; his words came as a toast.' }
     return { text: 'Professor Elm calls at the end of a turn once ' + (ELM_HELD[ringHeld()] ?? 'the pane is in sight, no other call goes first, and he has not called already today') + '.' }
+  } else if ((asked === 'unown spell' || asked.startsWith('unown spell ')) && (reply = await spellCommand($, asked.slice('unown spell'.length).trim()))) {
+    return reply
   } else if (asked.startsWith('unown ')) {
     return pickLetter($, asked.slice('unown '.length).trim())
   } else if (asked === 'johto' || asked.startsWith('johto ')) {

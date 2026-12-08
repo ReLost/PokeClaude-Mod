@@ -40,10 +40,12 @@ export function wordsOf(saved) {
 
 // The letters floating over the grass, at most many of those caught, another few of them every
 // FLOAT_MS once there are more
-const FLOAT_MS = 10 * 60 * 1000
+export const FLOAT_MS = 10 * 60 * 1000
+export const floatPeriod = (nowMs) => Math.floor(nowMs / FLOAT_MS)
+export const periodStart = (period) => period * FLOAT_MS
 export function floatingLetters(report, nowMs, many) {
   const caught = Object.keys(report.caught).filter((letter) => hasGlyph(report, letter)).sort()
   if (caught.length <= many) return caught
-  const period = Math.floor(nowMs / FLOAT_MS)
+  const period = floatPeriod(nowMs)
   return caught.map((letter) => [rnd(period, letter.charCodeAt(0)), letter]).sort((a, b) => a[0] - b[0]).slice(0, many).map(([, letter]) => letter)
 }

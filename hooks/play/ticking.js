@@ -59,6 +59,7 @@ import { stepCall } from './calling.js'
 import { stepLab } from './labpane.js'
 import { stepRuins } from './ruinspane.js'
 import { stepWalls } from './ruinswords.js'
+import { stepNotebook } from './ruinsnotes.js'
 import { eatRoomSnack, stepRoomTab, tellRoomNews } from './roompane.js'
 import { beat, BEAT_TICKS, PARTY_SYNC_TICKS, resyncMeters, stepWake, SYNC_TICKS, syncParty, syncSessions } from './sessions.js'
 import { checkTrainer, TRAINER_TICKS } from './trainerlevel.js'
@@ -184,6 +185,7 @@ export function tick($) {
     guarded($, () => stepAlph($).catch((err) => logOnce($, err)))
     guarded($, () => stepRuins())
     guarded($, () => stepWalls($).catch((err) => logOnce($, err)))
+    guarded($, () => stepNotebook($).catch((err) => logOnce($, err)))
     if (S.roomSnackDue) single($, 'roomSnack', () => eatRoomSnack($))
     // A buddy teleporting out of its row is drawn anew each tick till its ring has passed, let go
     // here, so a pane not drawing the rows meanwhile keeps none

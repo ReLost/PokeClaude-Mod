@@ -22,6 +22,11 @@ export function weekOf(day) {
   at.setDate(date - ((at.getDay() + 6) % 7))
   return dayKey(at.getTime())
 }
+// The week's Monday at midnight in local time, the week as weekOf keys it
+export const mondayOf = (ms) => {
+  const [year, month, date] = weekOf(dayKey(ms)).split('-').map(Number)
+  return new Date(year, month - 1, date).getTime()
+}
 
 // The week with a finished day added, and the week before it, finished, when the day
 // starts a new one. A week broken in the save starts over.

@@ -4,7 +4,7 @@
 // Ho-Oh, the biggest), dark till their panel wakes and lit after, a niche open once its wall's word
 // is read; the dig site, its pit as deep as the layer dug; the inner chamber's entrance in the grass,
 // sealed till the 26 letters are in, then open, glowing gold below once ! and ? are too; and the
-// letters you caught floating over the grass.
+// letters you caught floating over the grass, or now and then lined up into a word in the sky.
 // It's drawn as a back layer that changes slowly, a front layer of what moves, a light over both
 // at night, and the chambers' glow over that, each kept once made; a helper digging at the dig site
 // is a picture of its own between the back and the front, moving by itself.
@@ -259,13 +259,37 @@ export function digSvg(mon, begin = 0) {
 }
 
 // The letters you caught, floating over the grass at these places, each bobbing up and down in
-// turn
+// turn, its top kept in the picture
 const FLOATS = [[84, 64], [98, 71], [72, 15], [136, 15], [110, 56], [144, 54], [46, 15], [100, 15]]
 export const FLOATING_MOST = FLOATS.length
 const BOB = [0, -1, -2, -1]
 // The front's frames, as the letters bob, each kept
 const FRAMES = BOB.length
-const LETTER_MOST = 15
+// Every Unown sprite drawn whole, the tallest 18 pixels
+const LETTER_MOST = 18
+function floatStamps(letters, frame) {
+  return letters.slice(0, FLOATS.length).map((letter, i) => {
+    const { rows, colors } = shrunk(letterKey(letter), 'default', LETTER_MOST)
+    const [x, y] = FLOATS[i]
+    return stamp(x, Math.max(y, rows.length - Math.min(...BOB)) - rows.length + BOB[(frame + i) % BOB.length], rows, colors)
+  })
+}
+// A word the letters line up into, still: its first row centred in the sky, a second centred under
+// the buildings, each letter on its row's middle, a pixel apart, all in shiny colors for a shiny one
+const WORD_ROWS = [{ middle: 9, centre: W / 2 }, { middle: 62, centre: 78 }]
+const LETTER_GAP = 1
+function wordStamps({ rows, shiny }) {
+  return rows.flatMap((row, r) => {
+    const { middle, centre } = WORD_ROWS[r]
+    const glyphs = [...row].map((glyph) => shrunk(letterKey(glyph), shiny ? 'shiny' : 'default', LETTER_MOST))
+    let x = Math.round(centre - (glyphs.reduce((sum, glyph) => sum + glyph.rows[0].length, 0) + LETTER_GAP * (glyphs.length - 1)) / 2)
+    return glyphs.map(({ rows: lines, colors }) => {
+      const at = x
+      x += lines[0].length + LETTER_GAP
+      return stamp(at, middle - Math.floor(lines.length / 2), lines, colors)
+    })
+  })
+}
 
 // Stones fallen from the ruins, lying in the grass
 const RUBBLE = [['.-=.', '-==#', '=##.'], ['-=', '=#'], ['.--=.', '-===#', '.=##.']]
@@ -330,11 +354,7 @@ function frontStamps(scene) {
   const rain = scene.rain ? [stamp(0, 0, rowsOf(W, H, (x, y) => (rainAt(x, y, frame) ? 'V' : '.')), INKS)] : []
   return [
     ...rain,
-    ...scene.letters.slice(0, FLOATS.length).map((letter, i) => {
-      const { rows, colors } = shrunk(letterKey(letter), 'default', LETTER_MOST)
-      const [x, y] = FLOATS[i]
-      return stamp(x, y - rows.length + BOB[(frame + i) % BOB.length], rows, colors)
-    }),
+    ...(scene.word ? wordStamps(scene.word) : floatStamps(scene.letters, frame)),
     stamp(...elmAt(elm), elm.rows, elm.colors),
   ]
 }
@@ -345,7 +365,7 @@ const fronts = new Map()
 const glows = new Map()
 export function ruinsRoom(scene) {
   const backKey = JSON.stringify([scene.sky, scene.chambers, scene.layer, scene.inner])
-  const frontKey = JSON.stringify([scene.sky, scene.rain, scene.frame % FRAMES, scene.letters])
+  const frontKey = JSON.stringify([scene.sky, scene.rain, scene.frame % FRAMES, scene.letters, scene.word])
   const glowKey = JSON.stringify([scene.sky, CHAMBERS.filter((chamber) => scene.chambers[chamber.mon]?.awake).map((chamber) => chamber.mon), scene.layer >= TILED, scene.inner !== 'sealed'])
   return {
     back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)),

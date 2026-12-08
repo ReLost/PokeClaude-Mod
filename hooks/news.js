@@ -8,6 +8,20 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.98.3',
+    icon: '📓',
+    title: "The researchers' notebook",
+    rank: 1,
+    items: [
+      "📓 The researchers at the Ruins of Alph keep a notebook, under the dig in the Ruins tab: each Monday an entry about the week gone by, what the dig turned up, the Unown you caught, shiny ones marked ✨, and one of their theories about the Ruins, a new one each week. A quiet week gets a short entry too, and weeks away one entry for them all.",
+      "The four latest entries show, and Older entries ▸ pages back through a year of them. In a terminal, the Ruins tell the latest.",
+      "🌌 Now and then, about every two hours, the Unown letters floating over the Ruins line up into a word in the sky for ten minutes: a word in the mod's language, of letters you caught. The notebook notes each one you saw. And once ever, something more.",
+      "🎃 On the days of events, the words in the sky are the day's own, as boo! at Halloween or happy on your birthday. After a commit or a push that works, the next word spells COMMIT; after tests that pass, TEST. And about one word in 50 comes in shiny colors, noted with ✨.",
+      "📖 The notebook's Unown dictionary lists, a to z, every word the sky can spell: those you saw in capitals, the rest a dot for each letter, with how many you've seen.",
+      "Unown C, G, S, Z and ? float over the Ruins, stand on their walls and in their niche at full size now, no longer halved.",
+    ],
+  },
+  {
     version: '0.98.2',
     icon: '🕳️',
     title: 'The inner chamber',

@@ -2,6 +2,7 @@
 
 export const PL_NEWS = {
   // Every update's headline
+  "The researchers' notebook": 'Notatnik badaczy',
   'The inner chamber': 'Wewnętrzna komnata',
   'The dig at the Ruins of Alph': 'Wykopaliska w Ruins of Alph',
   'Unown letters': 'Litery Unown',
@@ -81,6 +82,19 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 0.98.3
+  "📓 The researchers at the Ruins of Alph keep a notebook, under the dig in the Ruins tab: each Monday an entry about the week gone by, what the dig turned up, the Unown you caught, shiny ones marked ✨, and one of their theories about the Ruins, a new one each week. A quiet week gets a short entry too, and weeks away one entry for them all.":
+    "📓 Badacze w Ruins of Alph prowadzą notatnik, pod wykopaliskami w zakładce Ruin: co poniedziałek wpis o minionym tygodniu, co odsłoniły wykopaliska, które Unowny złapano, shiny oznaczone ✨, i jedna z ich teorii o Ruinach, co tydzień nowa. Cichy tydzień też dostaje krótki wpis, a kilka tygodni nieobecności jeden wspólny.",
+  "The four latest entries show, and Older entries ▸ pages back through a year of them. In a terminal, the Ruins tell the latest.":
+    "Widać cztery najnowsze wpisy, a Starsze wpisy ▸ przewijają rok wstecz. W terminalu Ruiny opowiadają najnowszy.",
+  "🌌 Now and then, about every two hours, the Unown letters floating over the Ruins line up into a word in the sky for ten minutes: a word in the mod's language, of letters you caught. The notebook notes each one you saw. And once ever, something more.":
+    "🌌 Od czasu do czasu, mniej więcej co dwie godziny, litery Unown unoszące się nad Ruinami układają się na dziesięć minut w słowo na niebie: słowo w języku moda, z liter, które masz. Notatnik zapisuje każde, które zobaczysz. A raz, tylko raz, coś więcej.",
+  "🎃 On the days of events, the words in the sky are the day's own, as boo! at Halloween or happy on your birthday. After a commit or a push that works, the next word spells COMMIT; after tests that pass, TEST. And about one word in 50 comes in shiny colors, noted with ✨.":
+    "🎃 W dni wydarzeń słowa na niebie pasują do dnia, jak buu! w Halloween albo stolat! w Twoje urodziny. Po udanym commicie albo pushu następne słowo to COMMIT, a po testach, które przechodzą, TESTY. A mniej więcej co pięćdziesiąte słowo ma kolory shiny i trafia do notatnika z ✨.",
+  "📖 The notebook's Unown dictionary lists, a to z, every word the sky can spell: those you saw in capitals, the rest a dot for each letter, with how many you've seen.":
+    "📖 Słownik Unown w notatniku wypisuje alfabetycznie każde słowo, które może pojawić się na niebie: już zobaczone wielkimi literami, resztę kropką za każdą literę, z licznikiem zobaczonych.",
+  "Unown C, G, S, Z and ? float over the Ruins, stand on their walls and in their niche at full size now, no longer halved.":
+    "Unowny C, G, S, Z i ? unoszą się nad Ruinami, stoją na ścianach i w swojej niszy w pełnej wielkości, już nie pomniejszone o połowę.",
   // 0.98.2
   "All 26 Unown letters open the inner chamber at the Ruins of Alph: the slab with Unown's eye in the grass between the paths slides aside, and steps go down. Click it, or its button, to see its wall: two empty niches over a sealed stone.":
     'Komplet 26 liter Unown otwiera wewnętrzną komnatę w Ruins of Alph: płyta z okiem Unowna w trawie między ścieżkami odsuwa się, a w dół prowadzą schody. Kliknij ją albo jej przycisk, by zobaczyć ścianę: dwie puste nisze nad zapieczętowanym kamieniem.',

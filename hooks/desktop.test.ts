@@ -1256,7 +1256,7 @@ test("every update in What's new has an icon, a title, and a rank from 1 to 3", 
 })
 
 test("What's new frames each update's headline under its version by its rank: gray, blue, a new adventure's gold and double", async ($, on) => {
-  await startedWith($, on, { newsSeen: '0.96.5', pane: true })
+  await startedWith($, on, { newsSeen: '0.96.6', pane: true })
   const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
   const between = (headline: string, version: string, item: string) => {
     expect(drawn.indexOf(headline)).toBeGreaterThan(drawn.indexOf('"' + version + '"'))

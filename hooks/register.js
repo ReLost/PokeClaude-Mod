@@ -27,6 +27,7 @@ import { weeklyCall } from './play/oakreports.js'
 import { ringIn } from './play/calling.js'
 import { assignmentTurn, incubatorTurn, specimenTurn } from './play/labwork.js'
 import { digTurn } from './play/ruinsdig.js'
+import { cueSky } from './play/ruinsnotes.js'
 import { weeklyLetter } from './play/letters.js'
 import { monthlyMixup } from './play/mixups.js'
 import { weeklyQuiz } from './play/quiz.js'
@@ -177,7 +178,8 @@ function comfortOrCheer(failed) {
 }
 
 // A test run that passes, and a commit or a push that works, make the mon hop with a check
-// mark in its bubble; tests passing clear the sky too, and call a buddy over to cheer. Tests
+// mark in its bubble, and have the Unown letters spell test or commit next over the Ruins of
+// Alph; tests passing clear the sky too, and call a buddy over to cheer. Tests
 // that fail have the mon's bubble hold a warm heart a while, and a buddy come to comfort it.
 function cheerWork($, tool, command, result, failed) {
   if (!SHELL_TOOLS.includes(tool)) return
@@ -192,6 +194,7 @@ function cheerWork($, tool, command, result, failed) {
   }
   if (failed) return
   S.cheerUntil = S.tick + CHEER_TICKS
+  cueSky(tests ? 'test' : 'commit')
   if (tests) {
     S.comfortUntil = 0
     clearSky()
@@ -535,7 +538,7 @@ export function register(on) {
       // the Trainer Card alone, a pet on the Ranch or a look at its barn draws its meadow alone, and
       // a press in your room, but a pet of your mon and what opens another tab, draws the room alone,
       // as a door, the Unown Report's fold, a helper for the dig at the Ruins of Alph or how they're
-      // picked, or the folds of its register and its ornaments draws their tab
+      // picked, the folds of its register and its ornaments, or its notebook's pages draws their tab
       S.pressesRunning += 1
       S.settingWrites += 1
       sawYou($)
@@ -543,7 +546,7 @@ export function register(on) {
         await pressButton($, e.data.press)
       } finally {
         S.pressesRunning -= 1
-        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo', 'ruins-door:', 'ruins-report-fold', 'ruins-dig:', 'ruins-mode:', 'ruins-diggers-fold', 'ruins-diggers-sort:', 'ruins-ornaments-fold'].some((start) => e.data.press.startsWith(start))) panesChanged()
+        if (e.data.press !== 'card-trainer' && e.data.press !== 'room-thing:mon' && !['card-partner-', 'ranch-look-', 'ranch-pet-', 'ranch-now:', 'debug-tap-', 'room-thing', 'room-set', 'room-photo', 'ruins-door:', 'ruins-report-fold', 'ruins-dig:', 'ruins-mode:', 'ruins-diggers-fold', 'ruins-diggers-sort:', 'ruins-ornaments-fold', 'ruins-notebook-'].some((start) => e.data.press.startsWith(start))) panesChanged()
       }
     }
     // The pointer over the 🎧, for the pane to show its words

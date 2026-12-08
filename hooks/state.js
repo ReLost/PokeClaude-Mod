@@ -586,6 +586,15 @@ export const S = {
   ruinsDiggersSort: 'dex',
   // The gallery of the ornaments dug up, under the dig, unfolded
   ruinsOrnamentsOpen: false,
+  // The researchers' notebook as play/ruinsnotes.js last read or wrote it, null before it began,
+  // its page of entries shown, 0 the latest, a word /pokemon unown spell has the letters spell,
+  // while debug is on, as { rows, until }, or null, the word your work called up last, as
+  // { kind, period }, kind commit or test, or null, and the dictionary unfolded
+  alphNotebook: null,
+  ruinsNotebookPage: 0,
+  skySpell: null,
+  skyCue: null,
+  ruinsDictionaryOpen: false,
   ruinsFrames: 0,
   ruinsSent: null,
   ruinsDrawnAt: null,

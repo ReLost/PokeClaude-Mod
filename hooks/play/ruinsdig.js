@@ -210,7 +210,7 @@ function layerLine(found) {
 const FINDS_SHOWN = 5
 const BAR = 10
 const barOf = (share) => '█'.repeat(Math.floor(share * BAR)) + '░'.repeat(BAR - Math.floor(share * BAR))
-const findName = (find) => (find.item ? itemName(find.item) : find.ornament ? t(ORNAMENT_NAMES[find.ornament]) : t('Stone carved with {letter}', { letter: find.letter.toUpperCase() }))
+export const findName = (find) => (find.item ? itemName(find.item) : find.ornament ? t(ORNAMENT_NAMES[find.ornament]) : t('Stone carved with {letter}', { letter: find.letter.toUpperCase() }))
 export const digLines = (dig) => [
   '⛏️ ' + barOf(dig.share) + ' ' + t('{n}% of the way to the next find', { n: Math.floor(dig.share * 100) }),
   layerLine(dig.found),
