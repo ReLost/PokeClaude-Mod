@@ -6,6 +6,7 @@
 
 import { DEX, dexKey } from '../dex.js'
 import { eggOf, eggVariant, newEgg, tierEgg } from '../egg.js'
+import { goldSilver } from '../johto.js'
 import { SPRITES } from '../frames.js'
 import { assignmentLine, assignmentNow, incubates, incubatorPerks, INCUBATOR_TURNS, OBSERVED, studiedOf, studyNote, takesIn, warmthNeeded, pickAssignment, pickSpecimen, SPECIMEN_DAYS, SPECIMEN_MS, workDaysKept } from '../labwork.js'
 import { nameOf } from '../records.js'
@@ -218,8 +219,8 @@ export async function incubatorTurn($, workMs) {
     return panesChanged()
   }
   if (saved.empty + 1 < perks.turns) return $.store.set(INCUBATOR_KEY, { ...saved, empty: saved.empty + 1 })
-  const found = newEgg(dex, Math.random)
-  const egg = await madeEgg($, takesIn(found, perks) ? found : tierEgg(dex, 'uncommon', Math.random))
+  const found = newEgg(dex, Math.random, goldSilver())
+  const egg = await madeEgg($, takesIn(found, perks) ? found : tierEgg(dex, 'uncommon', Math.random, goldSilver()))
   await $.store.set(INCUBATOR_KEY, { egg: shinier(egg, dex, perks), worked: 0, empty: 0 })
   await shinyDueSpent($)
   smallToast($, '🥚 ' + t('Professor Oak put an Egg of his own in his incubator for you.'))

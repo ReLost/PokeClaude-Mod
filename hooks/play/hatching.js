@@ -7,6 +7,7 @@ import { TICK_MS } from '../constants.js'
 import {
   canBreed, DAYCARE_FRIENDSHIP, DAYCARE_TURNS, daycareEgg, EGG_TURNS, eggOf, eggsWaitingOf, eggWords, HATCH_TICKS, newEgg, nextWaiting,
 } from '../egg.js'
+import { goldSilver } from '../johto.js'
 import { activeEvent } from '../events.js'
 import { dropFor } from '../items.js'
 import { step } from '../motion.js'
@@ -63,7 +64,7 @@ export async function eggTurn($) {
   if (together >= DAYCARE_TURNS || turns >= EGG_TURNS) {
     const saved = await $.store.get(DEX_KEY)
     const dex = saved && typeof saved === 'object' ? saved : {}
-    if (turns >= EGG_TURNS && together < DAYCARE_TURNS) return foundEgg($, newEgg(dex, Math.random), t('{name} found an Egg!', { name: nameOf(S.mon) }))
+    if (turns >= EGG_TURNS && together < DAYCARE_TURNS) return foundEgg($, newEgg(dex, Math.random, goldSilver()), t('{name} found an Egg!', { name: nameOf(S.mon) }))
     const masuda = pair.some(fromAnotherTrainer(await trainerIdOf($)))
     await foundEgg($, daycareEgg(pair, Math.random, { dex, masuda }), t('Your Day Care pair, {pair}, found an Egg!', { pair: andList(pair.map(nameOf)) }))
     return oakExplains($, 'daycare')

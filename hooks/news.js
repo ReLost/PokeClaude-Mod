@@ -8,6 +8,15 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.99.1',
+    icon: '🥚',
+    title: 'Babies wait for Johto',
+    rank: 1,
+    items: [
+      "🥚 Gen 2's baby Pokémon, Pichu, Cleffa, Igglybuff, Togepi, Smoochum, Elekid, Magby and Tyrogue, hatch from Eggs only once you've set off for Johto, so no Egg tells of it early; in Cozy mode, once Johto opens there. Till then a Children's Day present holds one of its items.",
+    ],
+  },
+  {
     version: '0.99.0',
     icon: '🔍',
     title: 'A closer look at the Lab',

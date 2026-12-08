@@ -4,6 +4,7 @@
 import { TICK_MS } from '../constants.js'
 import { catchesOf } from '../dex.js'
 import { tierEgg } from '../egg.js'
+import { goldSilver } from '../johto.js'
 import { S } from '../state.js'
 import { TRAINER_KEYS, trainerXp } from '../card.js'
 import { allOpen, caughtWild, levelEarned, levelWords, opensAt, TOP_LEVEL, TRAINER_LEVELS } from '../trainerlevel.js'
@@ -206,7 +207,7 @@ function noteLevel($, step) {
 async function giftEgg($, step) {
   if (!step.opens.includes('eggs')) return
   const dex = await $.store.get(DEX_KEY)
-  await givenEgg($, tierEgg(dex && typeof dex === 'object' ? dex : {}, 'uncommon', Math.random), t('Professor Oak sends you an Egg as a gift!'))
+  await givenEgg($, tierEgg(dex && typeof dex === 'object' ? dex : {}, 'uncommon', Math.random, goldSilver()), t('Professor Oak sends you an Egg as a gift!'))
 }
 
 // The levels reached in Cozy mode, saved under COZY_LEVELS_KEY, tell what Cozy set aside once it

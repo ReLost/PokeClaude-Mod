@@ -73,19 +73,23 @@ export const nextWaiting = (waiting) => waiting.find((egg) => egg.tier === 'rare
 // Every mon an Egg can hold: gen 1's base forms, but a legendary or a mon that comes only for
 // a reason, and gen 2's babies, uncommon, each its own entry
 export const EGG_MONS = [...DEX.filter((key) => preEvolutionOf(key) === null && !SPECIAL.includes(key)), ...BABIES]
+// Of mons an Egg may hold, those it may now: gen 2's babies only once Johto has opened, so no Egg
+// tells of Johto before
+export const eggsFor = (mons, johto) => (johto ? mons : mons.filter((key) => !BABIES.includes(key)))
 
 // A new Egg: a mon of EGG_MONS not caught yet, by the wild's odds of its tier, or any of them
-// once every one is caught
-export function newEgg(dex, random) {
-  const uncaught = EGG_MONS.filter((key) => !isCaught(dex[key]))
-  const { mon, key, tier } = pickWild(random, uncaught.length > 0 ? uncaught : EGG_MONS)
+// once every one is caught, the babies only once Johto has opened
+export function newEgg(dex, random, johto = true) {
+  const mons = eggsFor(EGG_MONS, johto)
+  const uncaught = mons.filter((key) => !isCaught(dex[key]))
+  const { mon, key, tier } = pickWild(random, uncaught.length > 0 ? uncaught : mons)
   return { mon, key, tier, variant: eggVariant(dex, random), steps: 0, total: EGG_STEPS[tier] }
 }
 
 // An Egg of the tier given as a gift: one of EGG_MONS of that rarity, one not caught yet when
-// there is one
-export function tierEgg(dex, tier, random) {
-  const bases = EGG_MONS.filter((key) => tierOf(key) === tier)
+// there is one, the babies only once Johto has opened
+export function tierEgg(dex, tier, random, johto = true) {
+  const bases = eggsFor(EGG_MONS, johto).filter((key) => tierOf(key) === tier)
   const uncaught = bases.filter((key) => !isCaught(dex[key]))
   const pool = uncaught.length > 0 ? uncaught : bases
   const mon = pool[Math.floor(random() * pool.length)]

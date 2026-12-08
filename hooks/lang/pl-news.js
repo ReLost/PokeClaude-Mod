@@ -2,6 +2,7 @@
 
 export const PL_NEWS = {
   // Every update's headline
+  'Babies wait for Johto': 'Maluchy czekają na Johto',
   'A closer look at the Lab': 'Laboratorium z bliska',
   "The ancient mosaic": 'Starożytna mozaika',
   "The researchers' notebook": 'Notatnik badaczy',
@@ -84,6 +85,9 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 0.99.1
+  "🥚 Gen 2's baby Pokémon, Pichu, Cleffa, Igglybuff, Togepi, Smoochum, Elekid, Magby and Tyrogue, hatch from Eggs only once you've set off for Johto, so no Egg tells of it early; in Cozy mode, once Johto opens there. Till then a Children's Day present holds one of its items.":
+    '🥚 Małe Pokémony z 2. generacji, Pichu, Cleffa, Igglybuff, Togepi, Smoochum, Elekid, Magby i Tyrogue, wykluwają się z jajek dopiero po wyruszeniu do Johto, żeby żadne jajko nie zdradzało go za wcześnie; w trybie Cozy, gdy otworzy się tam Johto. Do tego czasu prezent na Dzień Dziecka kryje jeden ze swoich przedmiotów.',
   // 0.99.0
   "🔍 Rest the pointer on anything in Professor Oak's Lab for a closer look. Each photo on his corkboard tells the mon he studied, the day, what he wrote of it, and how far its research has come, and a click on it opens its Pokédex entry. His desk, the table of Poké Balls, the bookshelf, his map and posters, the incubator, the examination table, the tanks and the telescope tell what they hold.":
     '🔍 Najedź kursorem na cokolwiek w Laboratorium Profesora Oaka, by przyjrzeć się z bliska. Każde zdjęcie na jego tablicy mówi, jakiego mona zbadał, kiedy, co o nim zapisał i jak daleko zaszły badania tego gatunku, a kliknięcie otwiera jego wpis w Pokédexie. Biurko, stolik z Poké Ballami, regał, mapa i plakaty, inkubator, stół do badań, zbiorniki i teleskop mówią, co w nich jest.',

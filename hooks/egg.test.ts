@@ -67,6 +67,19 @@ test('an Egg holds a gen 1 base form or a gen 2 baby not caught yet, never a leg
   }
 })
 
+test("before Johto an Egg never holds a gen 2 baby, Oak's gift of an uncommon one neither, so none tells of Johto early", () => {
+  const bases = DEX.filter((key) => preEvolutionOf(key) === null && !LEGENDARY.includes(key))
+  // Every gen 1 base form caught, the babies not
+  const dex = Object.fromEntries(bases.map((key) => [key, { seen: 1, caught: 1 }]))
+  for (let k = 0; k < 50; k++) {
+    expect(BABIES).not.toContain(newEgg(dex, Math.random, false).key)
+    expect(BABIES).not.toContain(tierEgg(dex, 'uncommon', Math.random, false).key)
+  }
+  // Once Johto has opened, the babies not caught come first
+  expect(BABIES).toContain(newEgg(dex, Math.random, true).key)
+  expect(BABIES).toContain(tierEgg(dex, 'uncommon', Math.random, true).key)
+})
+
 test('every 40 answered turns with no Egg carried, the mon finds one', async ($, on) => {
   const { saved, toasts } = await startedWith($, on, { eggTurns: 38 })
   await answer($)

@@ -107,8 +107,11 @@ test("on Children's Day each step of an Egg counts twice", async ($, on) => {
 // Each baby's sprite, fetched before and kept in the store
 const FETCHED_BABIES = Object.fromEntries(BABIES.map((baby) => ['custom:' + baby, { gen: 2, sprite: SPRITES.pikachu, moves: ['Pound'] }]))
 
+// Set off for Johto, so an Egg may hold a baby
+const IN_JOHTO = { johto: { departed: '2026-05-01' } }
+
 test("Children's Day's present is an Egg holding a gen 2 baby, an uncommon one", async ($, hooks) => {
-  const saved: Record<string, any> = { events: true, journal: [], ...FETCHED_BABIES }
+  const saved: Record<string, any> = { events: true, journal: [], ...FETCHED_BABIES, ...IN_JOHTO }
   const toasts = toastsOf(hooks)
   const { clock } = await startedAt($, hooks, saved, at(2026, 6, 1))
   await clock.advance(1000)
@@ -121,8 +124,18 @@ test("Children's Day's present is an Egg holding a gen 2 baby, an uncommon one",
   expect(saved.bag).toBeUndefined()
 })
 
+test("before Johto, Children's Day's present holds one of its items, no baby's Egg to tell of Johto early", async ($, hooks) => {
+  const saved: Record<string, any> = { events: true, journal: [], presents: [{ event: "Children's Day" }], ...FETCHED_BABIES }
+  const { clock } = await startedAt($, hooks, saved, at(2026, 6, 1))
+  await run($, 'open')
+  await clock.advance(3000)
+  expect(saved.egg).toBeUndefined()
+  expect(saved.eggsWaiting).toBeUndefined()
+  expect(Object.keys(saved.bag ?? {}).some((item) => ['Soothe Bell', 'Rare Candy'].includes(item))).toBe(true)
+})
+
 test("with an Egg carried, Children's Day's baby Egg waits in line for it to hatch", async ($, hooks) => {
-  const saved: Record<string, any> = { events: true, journal: [], egg: PIDGEY_EGG, presents: [{ event: "Children's Day" }], ...FETCHED_BABIES }
+  const saved: Record<string, any> = { events: true, journal: [], egg: PIDGEY_EGG, presents: [{ event: "Children's Day" }], ...FETCHED_BABIES, ...IN_JOHTO }
   const toasts = toastsOf(hooks)
   const { clock } = await startedAt($, hooks, saved, at(2026, 6, 1))
   await run($, 'open')

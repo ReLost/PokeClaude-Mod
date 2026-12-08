@@ -2,7 +2,8 @@
 // /pokemon open, what's inside drawn as the lid flies off.
 
 import { isAuto } from '../autopilot.js'
-import { giftEgg } from '../egg.js'
+import { eggsFor, giftEgg } from '../egg.js'
+import { goldSilver } from '../johto.js'
 import { activeEvent, EVENTS, giftsOf } from '../events.js'
 import { MYSTERY, OPEN_TICKS, OPENED_TICKS, presentName, presentsOf } from '../present.js'
 import { S } from '../state.js'
@@ -141,7 +142,9 @@ async function unwrap($, present) {
     toast($, '💌 ' + present.note)
     note($, 'item', t('A note in the Mystery box: {note}', { note: present.note }))
   }
-  const { items, eggs, eggOdds = EGG_ODDS } = giftsOf(present.event) ?? NO_GIFTS
+  const { items, eggs: held, eggOdds = EGG_ODDS } = giftsOf(present.event) ?? NO_GIFTS
+  // A baby's Egg only once Johto has opened: before, a present of babies' Eggs alone holds an item
+  const eggs = eggsFor(held, goldSilver())
   const inside = t('in the {present}', { present: presentName(present) })
   const drawn = eggs.length > 0 && Math.random() < eggOdds
   const dex = drawn ? await $.store.get(DEX_KEY) : null
