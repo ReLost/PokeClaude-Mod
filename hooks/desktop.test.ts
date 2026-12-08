@@ -1257,7 +1257,9 @@ test("every update in What's new has an icon, a title, and a rank from 1 to 3", 
 
 test("What's new frames each update's headline under its version by its rank: gray, blue, a new adventure's gold and double", async ($, on) => {
   await startedWith($, on, { newsSeen: '0.96.6', pane: true })
-  const drawn = JSON.stringify(await (await mount($, 'whatsnew', "What's new")).drawn())
+  const view = await mount($, 'whatsnew', "What's new")
+  await view.press({ key: 'news-all', in: 'news-all' })
+  const drawn = JSON.stringify(await view.drawn())
   const between = (headline: string, version: string, item: string) => {
     expect(drawn.indexOf(headline)).toBeGreaterThan(drawn.indexOf('"' + version + '"'))
     expect(drawn.indexOf(headline)).toBeLessThan(drawn.indexOf(item))
@@ -1272,8 +1274,9 @@ test("What's new frames each update's headline under its version by its rank: gr
   expect([frameOf('🔧 Steadier questions'), frameOf('🗿 Unown letters'), frameOf('⛵ A new adventure: Johto')]).toEqual(['inactive', '#6fa8dc', 'warning'])
   expect(drawn.split('⛵ A new adventure: Johto').length).toBe(2)
   expect(drawn.split('"borderStyle":"double"').length).toBe(2)
-  expect(drawn.indexOf('⛵ A new adventure: Johto')).toBeGreaterThan(drawn.indexOf('Your version before: 0.96.5'))
-  expect(drawn).not.toContain("🎁 Mom's boxes")
+  expect(drawn).toContain('Your version before: 0.96.6')
+  expect(drawn.indexOf('⛵ A new adventure: Johto')).toBeGreaterThan(drawn.indexOf('Your version before: 0.96.6'))
+  expect(drawn.indexOf("🎁 Mom's boxes")).toBeGreaterThan(drawn.indexOf('⛵ A new adventure: Johto'))
   const said = newsText(NEWS.filter((n) => n.version === '0.96.5' || n.version === '0.96.0'))
   expect(said).toContain('0.96.5\n  [🗿 Unown letters]\n  • ')
   expect(said).toContain('0.96.0\n  [⛵ A new adventure: Johto]\n  • ')

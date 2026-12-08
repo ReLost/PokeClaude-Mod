@@ -33,11 +33,14 @@ const HIT_PARTY = "A wild mon hit back! Each hit takes some of your mon's HP, sh
 const PARTY_BALL_COZY = 'A subagent! As Claude starts one, a mon of your party comes to help: its Poké Ball drops in at the left of the strip, and once the pane has room, the mon steps out of it to work beside yours. On a narrow pane it waits in its ball.'
 // Auto catch offered, as wornOutFled tells it
 const AUTO_CATCH = 'autocatch'
+// The Unown Report full, and in Cozy mode, where the Ruins and your room are set aside
+const UNOWN_FULL = "Professor Elm called: all 26 Unown letters! Your Unown Report is full, the first I've ever seen. Take this Master Ball, and look in your room: the Report hangs there now, framed in gold. Odd, though: two more shapes turned up at the end of the Report, a ! and a ?. Keep your eyes open at the Ruins."
+const UNOWN_FULL_COZY = "Professor Elm called: all 26 Unown letters! Your Unown Report is full, the first I've ever seen. Take this Master Ball! Odd, though: two more shapes turned up at the end of the Report, a ! and a ?. Keep your eyes open: Unown turn up anywhere."
 const LORE = {
   // The Unown Report, told by Professor Elm with the first letter caught, full, with all 26, and
   // whole, with ! and ? too, his call of Professor Birch's letter from Hoenn
   unown: { cozy: true, says: () => unownIntro(false), term: () => unownIntro(true) },
-  'unown-full': { cozy: true, says: "Professor Elm called: all 26 Unown letters! Your Unown Report is full, the first I've ever seen. Take this Master Ball, and look in your room: the Report hangs there now, framed in gold. Odd, though: two more shapes turned up at the end of the Report, a ! and a ?. Keep your eyes open at the Ruins." },
+  'unown-full': { cozy: true, says: () => (S.cozy ? UNOWN_FULL_COZY : UNOWN_FULL) },
   hoenn: { says: "Professor Elm called: the ! and the ? too, all 28! The stone in the inner chamber fell away from a relief of an old legend of Hoenn, far to the south: a titan of the land, a titan of the sea, and a great serpent of the sky above them. I sent a sketch to my old friend Professor Birch there, who knows the tale like no one else, and he wrote back at once, with a postcard for you: it's pinned up in your room now." },
   // The legendary beasts woken at the Burned Tower, told once they roam
   roamers: { says: 'Three legendary Pokémon woke under the Burned Tower and ran off across Johto! Each roams a new place every day. Meet one, and the Legend Radar follows it from then on.' },

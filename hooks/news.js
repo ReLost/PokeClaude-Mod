@@ -8,6 +8,17 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.98.4',
+    icon: '🧩',
+    title: "The ancient mosaic",
+    rank: 1,
+    items: [
+      "🧩 The dig's ancient floor hides a mosaic in 12 pieces: each find dug there uncovers one, picked at random, so every pit fills in an order of its own. The pieces show on the pit's floor in the scene, and under the dig ▸ 🧩 Ancient mosaic unfolds it big, the pieces still hidden in shadow, framed in gold once it's whole. The notebook notes the pieces each week, and the last one in gold.",
+      "🌙 On a night of the full moon, the same nights Clefairy come out, a big moon rises over the Ruins and the Unown letters go round it, across the sky in a wave, lit at the edges by the moonlight.",
+      "💤 After midnight, till five, the words the letters spell in the sky turn sleepy: zzz, yawn, goodnight, coffee?",
+    ],
+  },
+  {
     version: '0.98.3',
     icon: '📓',
     title: "The researchers' notebook",
@@ -30,7 +41,7 @@ export const NEWS = [
       "All 26 Unown letters open the inner chamber at the Ruins of Alph: the slab with Unown's eye in the grass between the paths slides aside, and steps go down. Click it, or its button, to see its wall: two empty niches over a sealed stone.",
       "! and ? belong in them, two more Unown, and the Unown Report grows to 28, seven a row. Professor Elm's radio signal brings the !, and a week later the ?; now and then one turns up wild at the Ruins too.",
       "With both in, the stone falls away from a relief of an old legend of Hoenn, far to the south: a titan of the land, a titan of the sea, and a great serpent of the sky above them. Professor Elm calls with a letter from Professor Birch of Hoenn, and a postcard for your room.",
-      "After that, now and then a week's signal glitters, six weeks apart at most: it brings a shiny Unown. Every shiny Unown you catch is marked ✨ in the Report, in its shiny colors.",
+      "After that, now and then a week's signal glitters, after six silent weeks at most: it brings a shiny Unown. Every shiny Unown you catch is marked ✨ in the Report, in its shiny colors.",
       "Cozy mode keeps the Ruins aside: there, ! and ? come only as wild Unown, now and then, once all 26 letters are in.",
     ],
   },
@@ -57,7 +68,7 @@ export const NEWS = [
     title: 'The Ruins of Alph',
     rank: 2,
     items: [
-      "Professor Elm's tab is now the Ruins of Alph, open for good from your first Unown letter caught, in Cozy mode too: a scene with its hour and weather, the Research Center, the dig site, and the letters you caught floating over the grass.",
+      "Professor Elm's tab is now the Ruins of Alph, open for good from your first Unown letter caught: a scene with its hour and weather, the Research Center, the dig site, and the letters you caught floating over the grass.",
       "Four chambers carved with Kabuto, Omastar, Aerodactyl and Ho-Oh stay dark till their panel wakes. Click a door, or its button, to see the chamber's wall with its word in Unown, the letters you caught lit. Under them lies your Unown Report, folded, and a click opens it as in the Pokédex.",
       "A wall reads itself once its chamber is awake and every letter of its word is caught, and a niche opens behind it: ESCAPE holds an Old Amber, WATER a Water Stone, LIGHT a Sun Stone, and HO-OH three Rare Candy and a carving of Ho-Oh for your room.",
       "The spiral panel, L to R, now wakes with Omastar, one step further: raise an Omanyte for it.",

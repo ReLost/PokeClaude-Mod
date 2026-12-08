@@ -456,6 +456,20 @@ test("/pokemon restore keeps your trainer's look, its presets, the outfits told 
   expect(saved).toMatchObject(kept)
 })
 
+test("/pokemon restore keeps the researchers' notebook, but brings the backup's back over one begun anew", async ($, on) => {
+  const entry = (from: number) => ({ from, to: from + 7 * 24 * HOUR, finds: [], letters: [], words: [], theory: 0 })
+  const year = { since: NOON - 60 * 24 * HOUR, entries: [entry(NOON - 30 * 24 * HOUR), entry(NOON - 23 * 24 * HOUR)], seen: [], once: null, spelled: 7, theories: [0], dictionary: ['hello'] }
+  const older = { mon: 'dratini', stats: { dratini: { xp: 3375 } }, alphNotebook: year }
+  const { saved } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON - 3 * HOUR, older), [DIR + '/recent-1.json']: backupFile(NOON - 2 * HOUR, older) } })
+  const newer = { ...year, entries: [...year.entries, entry(NOON - 16 * 24 * HOUR)] }
+  saved.alphNotebook = structuredClone(newer)
+  await run($, 'restore recent-0')
+  expect(saved.alphNotebook).toEqual(newer)
+  saved.alphNotebook = { since: NOON, entries: [], seen: [], once: null, spelled: 0, theories: [], dictionary: [] }
+  await run($, 'restore recent-1')
+  expect(saved.alphNotebook).toEqual(year)
+})
+
 test('a newest backup dated ahead of the clock, as a clock once set wrong leaves, holds no backup back', async ($, on) => {
   const ahead = { mon: 'dratini', stats: { dratini: { xp: 3375 } } }
   const { files } = await startedWith($, on, { files: { [DIR + '/recent-0.json']: backupFile(NOON + 30 * 24 * HOUR, ahead) } })

@@ -261,6 +261,8 @@ test("three wrong readings end the week's riddle with its answer, Elm saying eac
   await clock.advance(100)
   expect(textOf(await view.drawn())).toContain('So it read ONIX... The Unown on the walls went still')
   expect(textOf(await view.drawn())).toContain("till next week's riddle, in about 4 days. I'll call you then!")
+  const terminal = await $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'terminal', component: 'Pane', requestId: 'elm', props: { title: 'Ruins of Alph', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+  expect(textOf(await terminal.drawn())).toContain("Professor Elm's riddle is done for this week; a new one comes on Monday.")
 })
 
 test("taking on Elm's riddle lets go of a panel's puzzle taken on before, one at a time", { timeoutMs: 60000 }, async ($, on) => {

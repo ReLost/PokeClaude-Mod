@@ -11,16 +11,17 @@ import { fullDate } from '../dates.js'
 import { itemName, t } from '../i18n.js'
 import { displayName } from '../names.js'
 import { ORNAMENT_SIZE, ornamentSvg } from '../room-art.js'
-import { layerOf, ORNAMENT_NAMES, ORNAMENTS } from '../ruinsdig.js'
-import { CHAMBERS, DIG_LOOP_S, digSvg, FLOATING_MOST, INNER_DOOR, INNER_SIZE, innerWallSvg, RUINS_SIZE, ruinsRoom, WALL_SIZE, wallSvg } from '../ruins-art.js'
+import { isMosaicWhole, layerOf, MOSAIC_LAYER, ORNAMENT_NAMES, ORNAMENTS } from '../ruinsdig.js'
+import { CHAMBERS, DIG_LOOP_S, digSvg, FLOATING_MOST, INNER_DOOR, INNER_SIZE, innerWallSvg, MOSAIC_SIZE, mosaicSvg, RUINS_SIZE, ruinsRoom, WALL_SIZE, wallSvg } from '../ruins-art.js'
 import { STONE } from '../alph-art.js'
-import { floatingLetters, INNER_CHAMBER, innerState, panelOf, ruinsOpen, wordCaught, wordOf, WORDS, wordSoFar, wordsOf } from '../ruins.js'
+import { isMoonNight } from '../moon.js'
+import { floatingLetters, INNER_CHAMBER, innerState, panelOf, ruinsOpen, wordCaught, wordLetters, wordOf, WORDS, wordSoFar, wordsOf } from '../ruins.js'
 import { S } from '../state.js'
 import { hasGlyph, lettersCaught, panelOpen, reportGlyphs, SIGNS } from '../unown.js'
 import { isRaining, skyOf } from '../weather.js'
-import { elmShows, readAlph, riddleShown } from './alph.js'
+import { elmShows, readAlph, riddleDone, riddleShown } from './alph.js'
 import { panelCluesOf } from './unown.js'
-import { COULD_HELP, digLines, digText, digView, helperLabel, helperLine, REGISTER_SORTS, registerFull, registerHead, registerLines } from './ruinsdig.js'
+import { COULD_HELP, digLines, digText, digView, helperLabel, helperLine, mosaicHead, REGISTER_SORTS, registerFull, registerHead, registerLines } from './ruinsdig.js'
 import { notebookSection, notebookText, readNotebook, skyLine, skyNow } from './ruinsnotes.js'
 import { frameUndrawn, pictureGrid, roomLayers, tabChangedAlone } from './panes.js'
 import { ELM_PANE_ID } from './paneids.js'
@@ -57,7 +58,9 @@ function ruinsScene(data) {
     chambers: Object.fromEntries(WORDS.map(({ mon, word }) => [mon, { awake: awakeOf(mon, data.report), read: Boolean(data.words[word]) }])),
     letters: floatingLetters(data.report, S.nowMs, FLOATING_MOST),
     word: skyNow(data.report),
+    moon: isMoonNight(S.nowMs, skyOf(S.nowMs)),
     layer: layerOf(data.dig.found),
+    mosaic: data.dig.mosaic.map(({ piece }) => piece),
     inner: innerState(data.report),
   }
 }
@@ -143,6 +146,7 @@ export function ruinsSection(elements, data, columns) {
       ...(wall ? [wall] : []),
       digSection(elements, data.dig),
       ...(Object.keys(data.dig.ornaments).length > 0 ? [ornamentsSection(elements, data.dig.ornaments)] : []),
+      ...(layerOf(data.dig.found) === MOSAIC_LAYER ? [mosaicSection(elements, data.dig.mosaic, columns)] : []),
       notebookSection(elements, data.notebook),
     ],
   })
@@ -199,6 +203,20 @@ function ornamentsSection(elements, ornaments) {
   return Box({ flexDirection: 'column', borderStyle: 'round', borderColor: full ? FRAME_GOLD : FRAME_GREY, paddingX: 1, children: [fold, ...gallery] })
 }
 
+// The mosaic on the ancient floor, from the time the pit reaches it, in a frame of its own folded
+// under its head until clicked open: the pieces uncovered in their colors, the rest in shadow, gold
+// once it's whole
+const MOSAIC_PX = 6
+function mosaicSection(elements, mosaic, columns) {
+  const { Box, Svg, Text } = elements
+  const whole = isMosaicWhole(mosaic)
+  const head = mosaicHead(mosaic)
+  const fold = buttonsClient(elements, 'ruins-mosaic-fold', [{ key: 'ruins-mosaic-fold', label: (S.ruinsMosaicOpen ? '▾ ' : '▸ ') + head, plain: true, bold: true }])
+  const note = whole ? t('The whole mosaic is uncovered: an Unown eye between the waves, a sun at each end.') : t('Each find on the ancient floor uncovers a piece of it.')
+  const picture = S.ruinsMosaicOpen ? [Svg({ source: mosaicSvg(mosaic.map(({ piece }) => piece)), alt: head, ...wallPx(MOSAIC_SIZE, columns, MOSAIC_PX) }), Text({ dimColor: true, children: [note] })] : []
+  return Box({ flexDirection: 'column', borderStyle: 'round', borderColor: whole ? FRAME_GOLD : FRAME_GREY, paddingX: 1, children: [fold, ...picture] })
+}
+
 // The register of the kinds that dig in a frame of its own, as the Unown Report, folded under its
 // head until clicked open, sorted as picked with radio buttons, gold once every kind is in it
 const SORT_PRESS = 'ruins-diggers-sort:'
@@ -208,7 +226,7 @@ export function registerSection(elements, dig) {
   const fold = buttonsClient(elements, 'ruins-diggers-fold', [{ key: 'ruins-diggers-fold', label: (S.ruinsDiggersOpen ? '▾ ' : '▸ ') + registerHead(dig), plain: true, bold: true }])
   const sorts = REGISTER_SORTS.map((by) => ({ key: SORT_PRESS + by, label: t(SORT_LABELS[by]) }))
   const sortRow = [Text({ dimColor: true, children: [t('Sort by:')] }), buttonsClient(elements, 'ruins-diggers-sort', radioButtons(sorts, SORT_PRESS + S.ruinsDiggersSort))]
-  const lines = S.ruinsDiggersOpen ? [...sortRow, ...registerLines(dig, S.ruinsDiggersSort).map((line, i) => Text({ dimColor: i === 0, children: [line] }))] : []
+  const lines = S.ruinsDiggersOpen ? [...sortRow, ...registerLines(dig, S.ruinsDiggersSort).map((line, i) => Text({ ...(i === 0 ? { dimColor: true } : {}), children: [line] }))] : []
   return Box({ flexDirection: 'column', borderStyle: 'round', borderColor: registerFull(dig) ? FRAME_GOLD : FRAME_GREY, paddingX: 1, children: [fold, ...lines] })
 }
 
@@ -228,11 +246,12 @@ function wallLines(data, scene, entry) {
   if (!scene.chambers[mon].awake) {
     return [soFar, t('Sealed. Its panel wakes once you catch {mon}.', { mon: displayName(mon) })]
   }
+  if (wordLetters(word).every((letter) => hasGlyph(data.report, letter))) return [soFar, t('Every letter is caught: the wall reads itself in a moment.')]
   return [soFar, t('Catch the letters still missing, and the wall reads itself whole. Something waits behind it.')]
 }
-// A wall's picture's width and height in CSS pixels, at most WALL_PX a pixel, within the columns
-function wallPx(size, columns) {
-  const width = Math.min(size[0] * WALL_PX, Math.max(1, columns - 4) * DESKTOP_CELL_PX)
+// A picture's width and height in CSS pixels, at most px a pixel, within the columns
+function wallPx(size, columns, px = WALL_PX) {
+  const width = Math.min(size[0] * px, Math.max(1, columns - 4) * DESKTOP_CELL_PX)
   return { width, height: Math.round((width * size[1]) / size[0]) }
 }
 function wallSection(elements, data, scene, mon, columns) {
@@ -281,7 +300,7 @@ export function ruinsText(data) {
     return '  ' + t('The {chamber} chamber', { chamber: displayName(mon) }) + ': ' + state
   }
   const inner = scene.inner === 'sealed' ? [] : ['  ' + t('The inner chamber') + ': ' + signsSoFar(data.report) + (scene.inner === 'done' ? ' ✓' : '')]
-  const riddle = elmShows() && riddleShown() ? [t("Professor Elm's riddle waits: /pokemon unown read shows it.")] : []
+  const riddle = !elmShows() ? [] : riddleDone() ? [t("Professor Elm's riddle is done for this week; a new one comes on Monday.")] : riddleShown() ? [t("Professor Elm's riddle waits: /pokemon unown read shows it.")] : []
   const sky = scene.word ? [skyLine(scene.word)] : []
   return [t('🗿 The Ruins of Alph'), statusLine(data, scene), ...WORDS.map(chamber), ...inner, ...sky, ...riddle, '', digText(data.dig), '', notebookText(data.notebook)].join('\n')
 }

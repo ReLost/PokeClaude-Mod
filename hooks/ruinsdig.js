@@ -3,14 +3,17 @@
 // Ground or Rock mon out of your party, each kind with its own gifts: its power, how fast it digs;
 // its stamina, how long before it tires; its rest, how soon it's rested again; and its knack, the
 // finds it turns up twice as often. Hours dug raise its rank, a little faster each. The helpers take
-// turns by themselves, the fastest rested one digging, unless one is picked by hand or none is.
+// turns by themselves, the next rested one, the fastest, stepping in as one tires, unless one is
+// picked by hand or none is.
 // Mostly an evolution stone or Rare Candy, now and then a Helix or Dome Fossil or one of the ancient
 // ornaments for your room till you have them all, rarely Old Amber, and very rarely a stone carved
 // with a letter you miss, calling its Unown. The pit goes down through four layers as finds come,
-// all but the clay turning up some finds more often. It never ends. Saved under alphDig { worked, helper,
-// finds, found, auto, helpers }, found all it ever found, helpers each helper's { dug, at, total },
-// the work it dug since it last rested, when it last dug, and all it ever dug; the ornaments under
-// alphOrnaments.
+// all but the clay turning up some finds more often. On the ancient floor each find uncovers a piece
+// of a mosaic too, picked at random among those still hidden. It never ends. Saved under alphDig
+// { worked, helper, finds, found, auto, helpers, mosaic }, found all it ever found, helpers each
+// helper's { dug, at, total }, the work it dug since it last rested, when it last dug, and all it
+// ever dug, mosaic the pieces uncovered, each { piece, at }, in the order they came; the ornaments
+// under alphOrnaments.
 import { dexKey } from './dex.js'
 import { rnd } from './effects/draw.js'
 import { weightedPick } from './weighted.js'
@@ -67,6 +70,22 @@ export const LAYERS = [
 ]
 // The layer dug, by all that was found before, as its place among them
 export const layerOf = (found) => LAYERS.findLastIndex((layer) => found >= layer.at)
+
+// The mosaic on the ancient floor, in pieces, each uncovered by a find dug there, picked at random
+// among those still hidden, so every pit shows them in an order of its own
+export const MOSAIC_PIECES = 12
+export const MOSAIC_LAYER = LAYERS.length - 1
+const pieceOf = (saved) => (Number.isInteger(saved?.piece) && saved.piece >= 0 && saved.piece < MOSAIC_PIECES && Number.isFinite(saved.at) ? { piece: saved.piece, at: saved.at } : null)
+function mosaicOf(saved) {
+  const pieces = Array.isArray(saved) ? saved.map(pieceOf).filter(Boolean) : []
+  return pieces.filter((piece, i) => pieces.findIndex((other) => other.piece === piece.piece) === i)
+}
+export const isMosaicWhole = (mosaic) => mosaic.length === MOSAIC_PIECES
+// The mosaic with one more piece uncovered at at, random a number from 0 up to 1, or as it was, whole
+export function withPiece(mosaic, at, random) {
+  const hidden = Array.from({ length: MOSAIC_PIECES }, (_, piece) => piece).filter((piece) => !mosaic.some((uncovered) => uncovered.piece === piece))
+  return hidden.length === 0 ? mosaic : [...mosaic, { piece: hidden[Math.floor(random * hidden.length)], at }]
+}
 const oddsOf = (find, layer) => Object.entries(layer.odds).reduce((odds, [kind, times]) => (FAVOURED[kind](find) ? odds * times : odds), 1)
 
 // The find random() picks, as what's still missing allows, a helper's knack twice as likely, and
@@ -214,6 +233,7 @@ export function digOf(saved) {
     found: Number.isInteger(saved?.found) ? Math.max(finds.length, saved.found) : finds.length,
     auto: saved?.auto !== false,
     helpers: helpersOf(saved?.helpers),
+    mosaic: mosaicOf(saved?.mosaic),
   }
 }
 // The ornaments as saved, each with when it was found

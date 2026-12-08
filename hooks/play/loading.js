@@ -141,6 +141,8 @@ export async function loadSave($) {
   S.restoredSeen = restoredOf(await $.store.get(RESTORED_AT_KEY))
   backupsLoaded()
   S.cozyRanchTold = false
+  // The words on the Ruins' walls read again from this save
+  S.alphWords = null
   // Counts gathered for the save before this one, if any, are not this one's
   forgetWaiting()
   await loadCustom($).catch((err) => logOnce($, err))

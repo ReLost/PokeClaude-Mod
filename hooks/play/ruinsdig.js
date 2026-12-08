@@ -9,7 +9,8 @@ import { itemName, t } from '../i18n.js'
 import { nameOf } from '../records.js'
 import { ruinsOpen } from '../ruins.js'
 import { dexKey } from '../dex.js'
-import { canDig, DIG_FIND_MS, diggerOf, DIGGERS, digOf, digOn, findAt, FINDS_KEPT, GIFT_MOST, giftsOf, isRareFind, isResting, KNACK_NAMES, LAYERS, layerOf, nextHelper, ORNAMENT_NAMES, ORNAMENTS, ornamentsOf, rankOf, rotated, strengthOf } from '../ruinsdig.js'
+import { rnd } from '../effects/draw.js'
+import { canDig, DIG_FIND_MS, diggerOf, DIGGERS, digOf, digOn, findAt, FINDS_KEPT, GIFT_MOST, giftsOf, isMosaicWhole, isRareFind, isResting, KNACK_NAMES, LAYERS, layerOf, MOSAIC_LAYER, MOSAIC_PIECES, nextHelper, ORNAMENT_NAMES, ORNAMENTS, ornamentsOf, rankOf, rotated, strengthOf, withPiece } from '../ruinsdig.js'
 import { S } from '../state.js'
 import { isAway, isFainted, isHealing } from '../status.js'
 import { partyList } from '../team.js'
@@ -26,10 +27,10 @@ import { toast } from './toasts.js'
 import { ALPH_DIG_CLAIM_KEY, ALPH_DIG_KEY, ALPH_DUE_KEY, ALPH_ORNAMENTS_KEY, MON_KEY } from '../storekeys.js'
 
 // The mons that may help: a Ground or Rock one in your Box, out of your party, off the show here
-// and in the session that picked last, not kept on the Ranch, neither given to an agent type nor
-// out working for a subagent, neither fainted nor healing, and neither asked for nor away at the
-// Lab
-const mayDig = (name, party) => canDig(name) && !party.includes(name) && name !== S.mon && name !== S.shownLast && name !== S.ranchKept && !Object.values(S.partyAgents).includes(name) && !S.crew.some((m) => m.mon === name) && !isFainted(name) && !isHealing(name) && name !== S.labAsking && !isAway(name)
+// and in the session that picked last, no buddy, not kept on the Ranch, neither given to an agent
+// type nor out working for a subagent, neither fainted nor healing, and neither asked for nor away
+// at the Lab
+const mayDig = (name, party) => canDig(name) && !party.includes(name) && name !== S.mon && name !== S.shownLast && !S.buddies.some((b) => b.name === name) && name !== S.ranchKept && !Object.values(S.partyAgents).includes(name) && !S.crew.some((m) => m.mon === name) && !isFainted(name) && !isHealing(name) && name !== S.labAsking && !isAway(name)
 export function diggers() {
   const party = partyList()
   return boxNames()
@@ -59,11 +60,14 @@ export async function readDig($) {
   return raw
 }
 // The helper digging as what may help changes here, kept on the Ranch, put in the party, or
-// shown, from the dig as last read, the Ruins' tab drawn again as it does
+// shown, from the dig as last read, the Ruins' tab drawn again as it does, or as a helper rests or
+// is rested again, for its 😴
 export function settleDigHelper() {
   const helper = S.ruinsDig ? helperOf(S.ruinsDig) : null
-  if (helper === S.digHelper) return
+  const resting = S.ruinsDig ? diggers().filter((name) => isResting(S.ruinsDig, name, S.nowMs)).join() : ''
+  if (helper === S.digHelper && resting === S.digResting) return
   S.digHelper = helper
+  S.digResting = resting
   tabChangedAlone(ELM_PANE_ID)
 }
 
@@ -77,7 +81,7 @@ export async function digView($) {
   // Ranch, or down, to dig again once it can
   const away = modeOf(dig) === 'manual' && !pickedOf(dig) ? dig.helper : null
   // The work carried past a find shown as no more than the way to the next
-  return { share: Math.min(1, dig.worked / DIG_FIND_MS), mode: modeOf(dig), picked: pickedOf(dig), away, helper: S.digHelper, helpers, register: registerOf(dig, helping), finds: dig.finds, found: dig.found, ornaments: ornamentsOf(await $.store.get(ALPH_ORNAMENTS_KEY)) }
+  return { share: Math.min(1, dig.worked / DIG_FIND_MS), mode: modeOf(dig), picked: pickedOf(dig), away, helper: S.digHelper, helpers, register: registerOf(dig, helping), finds: dig.finds, found: dig.found, mosaic: dig.mosaic, ornaments: ornamentsOf(await $.store.get(ALPH_ORNAMENTS_KEY)) }
 }
 
 // The register: each kind that digs in your Box, in the Pokédex's order, with its gifts, its rank,
@@ -96,28 +100,42 @@ async function saveDig($, dig) {
   await setDrawn($, ALPH_DIG_KEY, dig)
   tabChangedAlone(ELM_PANE_ID)
 }
+// Of two sessions writing the dig at once, one does; the other tries once more, from the dig as the
+// first saved it
+const DIG_TRIES = 2
+// The dig as change makes it of the dig as saved, saved under the dig's claim while still as read,
+// so a find another session saved meanwhile stays; change's null leaves it as it is
+async function changeDig($, change) {
+  for (let tries = 0; tries < DIG_TRIES; tries++) {
+    const raw = await readDig($)
+    const next = change(S.ruinsDig)
+    if (!next) return
+    if (await claimedAsRead($, ALPH_DIG_CLAIM_KEY, ALPH_DIG_KEY, raw)) return saveDig($, next)
+  }
+}
 
 // A helper evolved digs on as what it became, its hours and its pick with it, unless its new kind
 // already dug more on its own
 export async function digMoved($, from, into) {
   if (!(await restoreSettled($))) return
-  await readDig($)
-  const dig = S.ruinsDig
-  if (dig.helper !== from && !dig.helpers[from]) return
-  const { [from]: moved, ...helpers } = dig.helpers
-  const stays = !moved || !canDig(into) || (helpers[into]?.total ?? 0) > moved.total
-  await saveDig($, { ...dig, helper: dig.helper === from ? into : dig.helper, helpers: stays ? helpers : { ...helpers, [into]: moved } })
+  await changeDig($, (dig) => {
+    if (dig.helper !== from && !dig.helpers[from]) return null
+    const { [from]: moved, ...helpers } = dig.helpers
+    const stays = !moved || !canDig(into) || (helpers[into]?.total ?? 0) > moved.total
+    return { ...dig, helper: dig.helper === from ? into : dig.helper, helpers: stays ? helpers : { ...helpers, [into]: moved } }
+  })
 }
 
 // A helper picked by hand, or none at all; one that can't help now, as a button drawn before it
 // went, changes nothing
 export async function pickHelper($, name) {
   if (!(await restoreSettled($))) return null
-  await readDig($)
-  const dig = S.ruinsDig
-  if (name && !diggers().includes(name)) return null
-  if (dig.helper !== name || dig.auto) await saveDig($, { ...dig, helper: name, auto: false })
-  return name
+  let may = false
+  await changeDig($, (dig) => {
+    may = !name || diggers().includes(name)
+    return may && (dig.helper !== name || dig.auto) ? { ...dig, helper: name, auto: false } : null
+  })
+  return may ? name : null
 }
 
 // How the helpers are picked: taking turns, one stepping in at once; by hand, the one picked kept,
@@ -125,23 +143,28 @@ export async function pickHelper($, name) {
 export async function setMode($, mode) {
   if (mode === 'none') return pickHelper($, null)
   if (!(await restoreSettled($))) return
-  await readDig($)
-  const dig = S.ruinsDig
-  const helping = diggers()
-  if (mode === 'manual' && helping.length === 0) return
-  const kept = modeOf(dig) === 'manual' ? dig.helper : pickedOf(dig)
-  const next = mode === 'auto' ? rotated({ ...dig, auto: true }, helping, S.nowMs) : { ...dig, auto: false, helper: kept ?? nextHelper(dig, helping, S.nowMs) ?? helping[0] ?? null }
-  if (next.auto !== dig.auto || next.helper !== dig.helper) await saveDig($, next)
+  await changeDig($, (dig) => {
+    const helping = diggers()
+    if (mode === 'manual' && helping.length === 0) return null
+    const kept = modeOf(dig) === 'manual' ? dig.helper : pickedOf(dig)
+    const next = mode === 'auto' ? rotated({ ...dig, auto: true }, helping, S.nowMs) : { ...dig, auto: false, helper: kept ?? nextHelper(dig, helping, S.nowMs) ?? helping[0] ?? null }
+    return next.auto !== dig.auto || next.helper !== dig.helper ? next : null
+  })
 }
 
 // A turn's end, its work's time given: the dig goes on by it, faster with a helper, which tires,
-// and once it's dug far enough, it finds something
+// and once it's dug far enough, it finds something. What it may find is read first, so nothing
+// waits between the claim and the save.
 export async function digTurn($, workMs) {
   if (!(workMs > 0) || !ruinsOpen() || !isOpen('bag') || !(await restoreSettled($))) return
-  const raw = await $.store.get(ALPH_DIG_KEY)
-  if (!(await claimedAsRead($, ALPH_DIG_CLAIM_KEY, ALPH_DIG_KEY, raw))) return
   await readShownLast($)
-  const before = digOf(raw)
+  const still = await missing($)
+  for (let tries = 0; tries < DIG_TRIES; tries++) {
+    const raw = await $.store.get(ALPH_DIG_KEY)
+    if (await claimedAsRead($, ALPH_DIG_CLAIM_KEY, ALPH_DIG_KEY, raw)) return dugOn($, digOf(raw), workMs, still)
+  }
+}
+async function dugOn($, before, workMs, still) {
   const helping = diggers()
   const digger = diggerOf(before, helping, S.nowMs)
   const dig = digOn(before, workMs, { diggers: helping, now: S.nowMs })
@@ -152,8 +175,9 @@ export async function digTurn($, workMs) {
   // Saved as found before it's given, so a session ending meanwhile never finds it twice, the
   // helper digging turning up its knack twice as often, and the layer dug what it favours
   const layer = LAYERS[layerOf(dig.found)]
-  const find = { ...findAt(S.nowMs, await missing($), digger && giftsOf(digger).knack, layer), at: S.nowMs }
-  await saveDig($, { ...dig, worked: dig.worked - DIG_FIND_MS, finds: [...dig.finds, find].slice(-FINDS_KEPT), found: dig.found + 1 })
+  const find = { ...findAt(S.nowMs, still, digger && giftsOf(digger).knack, layer), at: S.nowMs }
+  const mosaic = layerOf(dig.found) === MOSAIC_LAYER ? withPiece(dig.mosaic, S.nowMs, rnd(S.nowMs, 2, 43)) : dig.mosaic
+  await saveDig($, { ...dig, worked: dig.worked - DIG_FIND_MS, finds: [...dig.finds, find].slice(-FINDS_KEPT), found: dig.found + 1, mosaic })
   risen($, before, dig, digger)
   deeper($, dig.found)
   await found($, find)
@@ -230,7 +254,8 @@ export function helperLine(dig) {
   const helper = dig.helpers.find((h) => h.name === dig.picked)
   if (dig.away) return '🚶 ' + t('{name} is away from the dig; it helps again once it can.', { name: nameOf(dig.away) })
   if (!helper && (dig.mode !== 'auto' || dig.helpers.length === 0)) return null
-  if (!helper) return dig.helpers.some((h) => !h.resting) ? '⛏️ ' + t('A helper steps in as your next turn ends.') : '😴 ' + t('Every helper is resting; the first one rested steps in as a turn ends.')
+  const rested = dig.helpers.some((h) => !h.resting)
+  if (!helper || (helper.resting && dig.mode === 'auto' && rested)) return rested ? '⛏️ ' + t('A helper steps in as your next turn ends.') : '😴 ' + t('Every helper is resting; the first one rested steps in as a turn ends.')
   if (helper.resting) return '😴 ' + t('{name} is resting; the dig goes at its own pace meanwhile.', { name: nameOf(helper.name) })
   return '⛏️ ' + t('Digging now: {name} {bar}', { name: nameOf(helper.name), bar: strengthBar(helper.strength) })
 }
@@ -271,8 +296,10 @@ const modeWords = (mode) =>
     : mode === 'manual'
       ? t('✋ Your helper is picked by hand; /pokemon dig auto has them take turns, /pokemon dig none digs alone.')
       : t('🚫 No helper: /pokemon dig auto has your Ground or Rock mons take turns at the dig, or /pokemon dig <mon> picks one.')
+// The mosaic's head: how many pieces are uncovered, ticked once it's whole
+export const mosaicHead = (mosaic) => '🧩 ' + t('Ancient mosaic {n}/{all}', { n: mosaic.length, all: MOSAIC_PIECES }) + (isMosaicWhole(mosaic) ? ' ✓' : '')
 export const digText = (dig) =>
-  [t('⛏️ The dig site'), ...digLines(dig), ...(dig.helpers.length > 0 ? [helperLine(dig), modeWords(dig.mode)].filter(Boolean) : [t(COULD_HELP)])].join('\n')
+  [t('⛏️ The dig site'), ...digLines(dig), ...(layerOf(dig.found) === MOSAIC_LAYER ? [mosaicHead(dig.mosaic)] : []), ...(dig.helpers.length > 0 ? [helperLine(dig), modeWords(dig.mode)] : [helperLine(dig), t(COULD_HELP)]).filter(Boolean)].join('\n')
 
 // /pokemon dig [mon|none|auto|manual|list [sort]]: the dig, a helper picked for it, or none, the
 // helpers taking turns or picked by hand, or the register, sorted as asked

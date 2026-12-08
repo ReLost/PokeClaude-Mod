@@ -11,14 +11,14 @@ import { t } from '../i18n.js'
 import { FLOAT_MS, floatPeriod, periodStart, ruinsOpen } from '../ruins.js'
 import { digOf, isRareFind } from '../ruinsdig.js'
 import { DAY_MS, newNotebook, nextFrom, notebookOf, THEORIES, withEntry, withSeen } from '../ruinsnotes.js'
-import { dictionaryOf, ONCE_ROWS, rowsWords, skyRows, wordPeriodFrom } from '../ruinssky.js'
+import { dictionaryOf, isLateNight, OCCASION_WORDS, ONCE_ROWS, rowsWords, skyRows, wordPeriodFrom } from '../ruinssky.js'
 import { S } from '../state.js'
 import { isWhole } from '../unown.js'
 import { mondayOf } from '../weekly.js'
 import { findName } from './ruinsdig.js'
 import { setDrawn, tabChangedAlone } from './panes.js'
 import { ELM_PANE_ID } from './paneids.js'
-import { claimedAsRead } from './saving.js'
+import { claimedAsRead, restoreSettled } from './saving.js'
 import { ALPH_DIG_KEY, ALPH_NOTEBOOK_CLAIM_KEY, ALPH_NOTEBOOK_KEY, DEBUG_KEY } from '../storekeys.js'
 
 const CHECK_TICKS = 60000 / TICK_MS
@@ -34,37 +34,52 @@ async function saveNotebook($, book) {
 }
 
 export async function stepNotebook($) {
-  if (S.tick % CHECK_TICKS !== 0 || !ruinsOpen() || S.unownPreview) return
+  if (S.tick % CHECK_TICKS !== 0 || !ruinsOpen() || S.unownPreview || !(await restoreSettled($))) return
   await keepNotebook($)
 }
-// The notebook begun, its entry up to the week's Monday written, or up to to, and the word in the
+// An entry due up to to: past where the next starts, and a day past it but for the first or one
+// written early, so a trip west, its Monday's midnight later, writes none
+const isDue = (book, to, early) => to > nextFrom(book) && (early || book.entries.length === 0 || to - nextFrom(book) >= DAY_MS)
+// The notebook begun, its entry up to the week's Monday written, or up to upTo, and the word in the
 // sky now noted
-export async function keepNotebook($, to = mondayOf(S.nowMs)) {
+export async function keepNotebook($, upTo = null) {
   const saved = await $.store.get(ALPH_NOTEBOOK_KEY)
   const book = notebookOf(saved)
   if (!book) return saveNotebook($, newNotebook(S.nowMs))
+  // Begun or written up to days ahead, as a clock once set wrong leaves, begun again from now, the
+  // entries before it kept
+  if (nextFrom(book) > S.nowMs + DAY_MS) return saveNotebook($, sinceNow(book))
   S.alphNotebook = book
-  if (to > nextFrom(book) && (await claimedAsRead($, ALPH_NOTEBOOK_CLAIM_KEY, ALPH_NOTEBOOK_KEY, saved))) {
+  const to = upTo ?? mondayOf(S.nowMs)
+  if (isDue(book, to, upTo !== null) && (await claimedAsRead($, ALPH_NOTEBOOK_CLAIM_KEY, ALPH_NOTEBOOK_KEY, saved))) {
     const dig = digOf(await $.store.get(ALPH_DIG_KEY))
-    await saveNotebook($, withEntry(book, { from: nextFrom(book), to, finds: dig.finds, report: S.unown, whole: isWhole(S.unown) }))
+    await saveNotebook($, withEntry(book, { from: nextFrom(book), to, finds: dig.finds, mosaic: dig.mosaic, report: S.unown, whole: isWhole(S.unown) }))
     tabChangedAlone(ELM_PANE_ID)
   }
   await noteSky($, S.alphNotebook)
 }
-// The word the letters spell in the sky now, noted once, the scene drawn within the minute
+const sinceNow = (book) => ({ ...book, since: S.nowMs, entries: book.entries.filter((entry) => entry.to <= S.nowMs), seen: [] })
+// The word the letters spell in the sky now, noted once, the scene or its words shown since the
+// period began, within the minute, not while a debug word stands in for it
+const SHOWN_MS = 60000
 async function noteSky($, book) {
-  if (S.ruinsDrawnAt === null || S.tick - S.ruinsDrawnAt > CHECK_TICKS) return
   const period = floatPeriod(S.nowMs)
-  const word = skyRows(S.unown, period, skyOf(book))
-  if (!word) return
-  const noted = withSeen(book, word, period)
-  if (noted !== book) await saveNotebook($, noted)
+  const shownAt = Math.max(S.ruinsShownMs ?? -Infinity, S.ruinsTextMs ?? -Infinity)
+  if (shownAt < periodStart(period) || S.nowMs - shownAt > SHOWN_MS || isSpelling()) return
+  if (!skyRows(S.unown, period, skyOf(book))) return
+  // Read again, so another session's entry written meanwhile stays
+  const latest = notebookOf(await $.store.get(ALPH_NOTEBOOK_KEY)) ?? book
+  const noted = withSeen(latest, skyRows(S.unown, period, skyOf(latest)), period)
+  if (noted === latest) return
+  await saveNotebook($, noted)
+  tabChangedAlone(ELM_PANE_ID)
 }
-const skyOf = (book) => ({ language: S.language, sky: book, occasion: activeEvent(S.nowMs)?.name ?? null, cue: S.skyCue })
+const skyOf = (book) => ({ language: S.language, sky: book, occasion: activeEvent(S.nowMs)?.name ?? null, cue: S.skyCue, night: isLateNight(S.nowMs) })
+const isSpelling = () => Boolean(S.skySpell) && S.nowMs < S.skySpell.until
 
 // What the letters spell in the sky now, from the Report shown, a debug word while it lasts
 export function skyNow(report) {
-  if (S.skySpell && S.nowMs < S.skySpell.until) return { rows: S.skySpell.rows, shiny: false, once: false }
+  if (isSpelling()) return { rows: S.skySpell.rows, shiny: false, once: false }
   return S.alphNotebook ? skyRows(report, floatPeriod(S.nowMs), skyOf(S.alphNotebook)) : null
 }
 export const skyLine = (word) => t('🌌 The Unown letters line up in the sky: {words}', { words: rowsWords(word) })
@@ -101,27 +116,35 @@ const WORDS_SHOWN = 10
 const wordsShown = (words) => words.slice(0, WORDS_SHOWN).join(', ') + (words.length > WORDS_SHOWN ? ' ' + t('and {n} more', { n: words.length - WORDS_SHOWN }) : '')
 // Longer than this, a quiet entry is a quiet stretch rather than a week
 const WEEK_MS = 8 * DAY_MS
-// Whether the once-ever rows came in an entry's days
+// What an entry's days saw once ever, told in gold: the once-ever rows, if they came then, and the
+// mosaic made whole
 const onceIn = (entry, once) => once !== null && periodStart(once) >= entry.from && periodStart(once) < entry.to
-const ONCE_LINE = '🌟 Once ever, the letters spelled POKE in the sky and CLAUDE under the buildings!'
+const goldLines = (entry, once) => [
+  ...(onceIn(entry, once) ? [t('🌟 Once ever, the letters spelled POKE in the sky and CLAUDE under the buildings!')] : []),
+  ...(entry.mosaicDone ? [t("🧩 The ancient mosaic on the dig's floor is whole!")] : []),
+]
 function entryLines(entry, once) {
   const lines = [
     ...(entry.finds.length > 0 ? [t('⛏️ The dig turned up: {finds}', { finds: findsWords(entry.finds) })] : []),
+    ...(entry.pieces > 0 ? [t('🧩 Pieces of the ancient mosaic uncovered: {n}', { n: entry.pieces })] : []),
     ...(entry.letters.length > 0 ? [t('🔤 Unown caught: {letters}', { letters: entry.letters.map(({ letter, shiny }) => letter.toUpperCase() + (shiny ? ' ✨' : '')).join(', ') })] : []),
     ...(entry.words.length > 0 ? [t('🌌 The letters spelled in the sky: {words}', { words: wordsShown(entry.words) })] : []),
   ]
-  if (lines.length > 0 || onceIn(entry, once)) return lines
+  if (lines.length > 0 || goldLines(entry, once).length > 0) return lines
   return [t(entry.to - entry.from > WEEK_MS ? 'A quiet stretch at the Ruins: nothing new to note.' : 'A quiet week at the Ruins: nothing new to note.')]
 }
 const theoryOf = (entry) => (entry.theory === null ? null : '💭 ' + t(THEORIES[entry.theory].text))
 const FIRST_ENTRY = 'The researchers write their first entry on Monday.'
 
 // The dictionary: every word the sky may spell in the mod's language, a to z, those seen in capitals,
-// the rest a dot a letter, folded under its head until clicked
+// the rest a dot a letter, folded under its head until clicked. An event's words only while events
+// are on, your birthday's once it's saved, unless seen.
 export const DICTIONARY_FOLD = 'ruins-notebook-dictionary'
+const occasionsOpen = () => (S.eventsOn ? Object.keys(OCCASION_WORDS).filter((name) => name !== 'Birthday' || S.birthday) : [])
 function dictionaryShown(book) {
-  const words = dictionaryOf(S.language)
   const seen = new Set(book?.dictionary ?? [])
+  const open = new Set(dictionaryOf(S.language, occasionsOpen()))
+  const words = dictionaryOf(S.language).filter((word) => open.has(word) || seen.has(word))
   const n = words.filter((word) => seen.has(word)).length
   return { head: t('📖 Unown dictionary {n}/{all}', { n, all: words.length }) + (n === words.length ? ' ✓' : ''), words: words.map((word) => (seen.has(word) ? word.toUpperCase() : '·'.repeat(word.length))).join(', ') }
 }
@@ -137,15 +160,16 @@ function dictionaryFold(elements, book) {
 export const ENTRIES_SHOWN = 4
 export const NOTEBOOK_OLDER = 'ruins-notebook-older'
 export const NOTEBOOK_NEWER = 'ruins-notebook-newer'
+export const lastNotebookPage = (book) => Math.max(0, Math.ceil((book?.entries.length ?? 0) / ENTRIES_SHOWN) - 1)
 export function notebookSection(elements, book) {
   const { Box, Text } = elements
   const entries = (book?.entries ?? []).toReversed()
-  const page = Math.min(S.ruinsNotebookPage, Math.max(0, Math.ceil(entries.length / ENTRIES_SHOWN) - 1))
+  const page = Math.min(S.ruinsNotebookPage, lastNotebookPage(book))
   const shown = entries.slice(page * ENTRIES_SHOWN, (page + 1) * ENTRIES_SHOWN)
   const entryBox = (entry) => {
     const theory = theoryOf(entry)
-    const once = onceIn(entry, book.once) ? [Text({ bold: true, color: FRAME_GOLD, children: [t(ONCE_LINE)] })] : []
-    return Box({ flexDirection: 'column', children: [Text({ bold: true, children: [entryDays(entry)] }), ...once, ...entryLines(entry, book.once).map((line) => Text({ children: [line] })), ...(theory ? [Text({ dimColor: true, italic: true, children: [theory] })] : [])] })
+    const gold = goldLines(entry, book.once).map((line) => Text({ bold: true, color: FRAME_GOLD, children: [line] }))
+    return Box({ flexDirection: 'column', children: [Text({ bold: true, children: [entryDays(entry)] }), ...gold, ...entryLines(entry, book.once).map((line) => Text({ children: [line] })), ...(theory ? [Text({ dimColor: true, italic: true, children: [theory] })] : [])] })
   }
   const pages = [
     ...(page > 0 ? [{ key: NOTEBOOK_NEWER, label: t('◂ Newer entries'), frame: FRAME_GREY }] : []),
@@ -172,6 +196,5 @@ export function notebookText(book) {
   const dictionary = '\n  ' + dictionaryShown(book).head
   if (!entry) return t("📓 Researchers' notebook") + ': ' + t(FIRST_ENTRY) + dictionary
   const theory = theoryOf(entry)
-  const once = onceIn(entry, book.once) ? [t(ONCE_LINE)] : []
-  return [t("📓 Researchers' notebook") + ', ' + entryDays(entry) + ':', ...once, ...entryLines(entry, book.once), ...(theory ? [theory] : [])].join('\n  ') + dictionary
+  return [t("📓 Researchers' notebook") + ', ' + entryDays(entry) + ':', ...goldLines(entry, book.once), ...entryLines(entry, book.once), ...(theory ? [theory] : [])].join('\n  ') + dictionary
 }

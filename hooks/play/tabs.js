@@ -763,23 +763,33 @@ export function registerTabs(on) {
     const elements = $.ui.resolve(e)
     const { Text } = elements
     if (!ruinsOpen()) return Text({ dimColor: true, children: [S.cozy ? cozyAside('The Ruins of Alph').text : t('The Ruins of Alph open with your first Unown letter caught.')] })
-    if (e.surface !== 'desktop') return Text({ children: [ruinsText(await ruinsData($))] })
+    if (e.surface !== 'desktop') {
+      S.ruinsTextMs = S.nowMs
+      return Text({ children: [ruinsText(await ruinsData($))] })
+    }
     // Drawn on the desktop, the 🗿's gold frame goes
     if (ruinsIsNew()) await seeOptions($, [RUINS_OPTION])
     S.ruinsDrawnAt = S.tick
+    S.ruinsShownMs = S.nowMs
     const held = heldPane(e)
     if (held) return held
     const data = await ruinsDataHeld($)
-    const columns = sectionColumns(e.props.bodyColumns)
-    const waits = elmShows()
-    const sections = [
-      ruinsSection(elements, data, columns),
-      ...(waits && riddleShown() ? riddleSection(elements, S.alphRiddle) : []),
-      ...(waits && puzzleShown() ? puzzleSection(elements, S.alphPuzzle, columns) : []),
-      ...ruinsReport(elements, data.clues),
-      registerSection(elements, data.dig),
-    ]
-    return holdTab(elements, e, ruins(elements, ruinsPicture(elements, data, e.props.bodyColumns - 2), sections, e.props.bodyColumns))
+    // A frame of the scene draws its picture anew, the sections under it as built for the same
+    // data and width
+    const key = S.ruinsHeld.key + ' ' + e.props.bodyColumns
+    if (S.ruinsSections?.key !== key) {
+      const columns = sectionColumns(e.props.bodyColumns)
+      const waits = elmShows()
+      const sections = [
+        ruinsSection(elements, data, columns),
+        ...(waits && riddleShown() ? riddleSection(elements, S.alphRiddle) : []),
+        ...(waits && puzzleShown() ? puzzleSection(elements, S.alphPuzzle, columns) : []),
+        ...ruinsReport(elements, data.clues),
+        registerSection(elements, data.dig),
+      ]
+      S.ruinsSections = { key, sections }
+    }
+    return holdTab(elements, e, ruins(elements, ruinsPicture(elements, data, e.props.bodyColumns - 2), S.ruinsSections.sections, e.props.bodyColumns))
   })
 
   // What Johto brings, in small frames, and while it waits setting off for it

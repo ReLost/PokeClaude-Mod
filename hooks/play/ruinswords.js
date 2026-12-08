@@ -11,7 +11,7 @@ import { isOpen } from '../trainerlevel.js'
 import { giveBundle, giveOrOwe } from './bag.js'
 import { note } from './journaling.js'
 import { panesChanged, setDrawn } from './panes.js'
-import { claimOnce } from './saving.js'
+import { claimOnce, restoreSettled } from './saving.js'
 import { toast } from './toasts.js'
 import { ALPH_WORD_CLAIM_PREFIX, ALPH_WORDS_KEY } from '../storekeys.js'
 
@@ -22,9 +22,9 @@ const wordsRead = () => S.alphWords ?? {}
 
 // Each word claimed for good under its own key, saying when: the session claiming it gives its
 // niche, and one finding it claimed but not saved, as two sessions' writes crossed, saves it as
-// claimed, giving nothing
+// claimed, giving nothing; none while a restore is under way or landed since the save was read
 async function readWalls($) {
-  if (!ruinsOpen()) return
+  if (!ruinsOpen() || !(await restoreSettled($))) return
   S.alphWords = wordsOf(await $.store.get(ALPH_WORDS_KEY))
   for (const entry of WORDS) {
     if (S.alphWords[entry.word] || !wordReadable(entry)) continue

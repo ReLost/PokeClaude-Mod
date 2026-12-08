@@ -1,7 +1,8 @@
 // The researchers' notebook at the Ruins of Alph, out of Cozy mode with the Ruins: an entry each
 // Monday about the time since the last, one for a gap of weeks, the first on the first Monday after
 // it began, nothing written for before: what the dig turned up, the Unown letters caught, shiny
-// ones marked, the words the letters spelled in the sky as seen, and one of the researchers'
+// ones marked, the pieces of the dig's mosaic uncovered, the words the letters spelled in the sky as
+// seen, and one of the researchers'
 // theories, none again till each was told, Hoenn's once the Report holds all 28. A year of entries
 // is kept. Saved under alphNotebook { since, entries, seen, once, spelled, theories, dictionary }:
 // seen the words seen since the last entry, each with its period; once the period POKE and CLAUDE
@@ -9,7 +10,7 @@
 // since all were last; dictionary every word ever seen, in any language.
 import { rnd } from './effects/draw.js'
 import { periodStart } from './ruins.js'
-import { ORNAMENTS } from './ruinsdig.js'
+import { isMosaicWhole, ORNAMENTS } from './ruinsdig.js'
 import { rowsWords } from './ruinssky.js'
 import { GLYPHS } from './unown.js'
 
@@ -47,6 +48,8 @@ export const THEORIES = [
 ]
 
 const isTime = (at) => Number.isFinite(at) && at > 0
+// A word seen as rowsWords gives it: a row of glyphs, ✨ after a shiny one
+const SEEN_WORDS = /^[A-Z!?]{1,10}( ✨)?$/
 const findOf = (find) => (typeof find?.item === 'string' ? { item: find.item } : ORNAMENTS.includes(find?.ornament) ? { ornament: find.ornament } : typeof find?.letter === 'string' && find.letter.length === 1 ? { letter: find.letter } : null)
 const letterOf = (entry) => (GLYPHS.includes(entry?.letter) ? { letter: entry.letter, shiny: entry.shiny === true } : null)
 const listOf = (list, of) => (Array.isArray(list) ? list.map(of).filter(Boolean) : [])
@@ -59,15 +62,20 @@ function entryOf(saved) {
     letters: listOf(saved.letters, letterOf),
     words: listOf(saved.words, (word) => (typeof word === 'string' && word ? word : null)),
     theory: Number.isInteger(saved.theory) && THEORIES[saved.theory] ? saved.theory : null,
+    pieces: Number.isInteger(saved.pieces) && saved.pieces > 0 ? saved.pieces : 0,
+    mosaicDone: saved.mosaicDone === true,
   }
 }
 // The notebook as saved, or null before it began
 export function notebookOf(saved) {
-  if (!isTime(saved?.since)) return null
+  const entries = listOf(saved?.entries, entryOf).slice(-ENTRIES_KEPT)
+  // Its beginning lost, the entries kept from the first's
+  const since = isTime(saved?.since) ? saved.since : entries[0]?.from
+  if (!isTime(since)) return null
   return {
-    since: saved.since,
-    entries: listOf(saved.entries, entryOf).slice(-ENTRIES_KEPT),
-    seen: listOf(saved.seen, (seen) => (typeof seen?.words === 'string' && Number.isInteger(seen.period) ? { words: seen.words, period: seen.period } : null)).slice(-SEEN_KEPT),
+    since,
+    entries,
+    seen: listOf(saved.seen, (seen) => (typeof seen?.words === 'string' && SEEN_WORDS.test(seen.words) && Number.isInteger(seen.period) ? { words: seen.words, period: seen.period } : null)).slice(-SEEN_KEPT),
     once: Number.isInteger(saved.once) ? saved.once : null,
     spelled: Number.isInteger(saved.spelled) && saved.spelled > 0 ? saved.spelled : 0,
     theories: listOf(saved.theories, (n) => (Number.isInteger(n) && THEORIES[n] ? n : null)),
@@ -87,21 +95,24 @@ export function nextTheory(told, whole, seed) {
   return { theory, told: [...(fresh.length > 0 ? told : []), theory] }
 }
 
-// The entry for from to to: the dig's finds then, the letters first caught or caught shiny then,
-// and the words seen then, each once, with a theory; the notebook with it, its theory told, the
-// words seen then gone from seen
-export function withEntry(book, { from, to, finds, report, whole }) {
+// The entry for from to to: the dig's finds then, how many pieces of its mosaic came then and
+// whether the last of them did, the letters first caught or caught shiny then, and the words seen
+// then, each once, with a theory; the notebook with it, its theory told, the words seen then gone
+// from seen
+export function withEntry(book, { from, to, finds, mosaic = [], report, whole }) {
   const within = (at) => at >= from && at < to
   const letters = GLYPHS.filter((glyph) => within(report.caught[glyph]) || within(report.shiny?.[glyph])).map((letter) => ({ letter, shiny: within(report.shiny?.[letter]) }))
   const words = [...new Set(book.seen.filter((seen) => within(periodStart(seen.period))).map((seen) => seen.words))]
   const { theory, told } = nextTheory(book.theories, whole, Math.floor(to / DAY_MS))
-  const entry = { from, to, finds: finds.filter((find) => within(find.at)).map(findOf).filter(Boolean), letters, words, theory }
+  const pieces = mosaic.filter((piece) => within(piece.at)).length
+  const entry = { from, to, finds: finds.filter((find) => within(find.at)).map(findOf).filter(Boolean), letters, words, theory, pieces, mosaicDone: isMosaicWhole(mosaic) && within(Math.max(...mosaic.map((piece) => piece.at))) }
   return { ...book, entries: [...book.entries, entry].slice(-ENTRIES_KEPT), seen: book.seen.filter((seen) => periodStart(seen.period) >= to), theories: told }
 }
 // What the letters spelled in a period noted once, as the sky's rows give it: its words in the
-// dictionary, and the words with the period, or for the once-ever rows the period alone
+// dictionary, and the words with the period, or for the once-ever rows the period alone. A period
+// begun before the last entry ended is left out, that entry written.
 export function withSeen(book, word, period) {
-  if (book.once === period || book.seen.some((seen) => seen.period === period)) return book
+  if (book.once === period || book.seen.some((seen) => seen.period === period) || periodStart(period) < nextFrom(book)) return book
   const dictionary = [...new Set([...book.dictionary, ...word.rows])].slice(-DICTIONARY_KEPT)
   const seen = word.once ? book.seen : [...book.seen, { words: rowsWords(word), period }].slice(-SEEN_KEPT)
   return { ...book, seen, dictionary, spelled: book.spelled + 1, once: word.once ? period : book.once }

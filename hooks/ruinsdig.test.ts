@@ -4,11 +4,11 @@ import { mount, startedWith, STATS, textOf } from '../tests/desktop.ts'
 import { ranchCandidates } from './ranch.js'
 import { atTheDig } from './status.js'
 import { S } from './state.js'
-import { ruinsRoom } from './ruins-art.js'
+import { MOSAIC_PIECE, MOSAIC_SIZE, ruinsRoom } from './ruins-art.js'
 import { diggers, digLines, digView, pickHelper, readDig, registerLines, setMode, settleDigHelper } from './play/ruinsdig.js'
 import { ELM_PANE_ID } from './play/paneids.js'
 import { ruinsPicture } from './play/ruinspane.js'
-import { canDig, DIG_FIND_MS, digOf, digOn, findAt, isRareFind, isResting, KNACKS, LAYERS, layerOf, nextHelper, ORNAMENTS, ornamentsOf, paceOf, pickFind, rankOf, restOf, staminaOf, strengthOf } from './ruinsdig.js'
+import { canDig, DIG_FIND_MS, digOf, digOn, findAt, isMosaicWhole, isRareFind, isResting, KNACKS, LAYERS, layerOf, MOSAIC_LAYER, MOSAIC_PIECES, nextHelper, ORNAMENTS, ornamentsOf, paceOf, pickFind, rankOf, restOf, staminaOf, strengthOf, withPiece } from './ruinsdig.js'
 
 // The dig at the Ruins of Alph: dug by your work, a find about every three days of it, half again
 // as fast with a helper from the Box, most finds put in the Bag quietly and the rare ones told
@@ -36,6 +36,8 @@ function noonFinding(wanted: (find) => boolean, missing = MISSING, layer = LAYER
   return { now: at }
 }
 const turn = ($) => $.turn.complete(ANSWERED)
+// The finds before the ancient floor
+const MOSAIC_FROM = LAYERS.at(-1).at
 // The tabs drawn again from now, by id, 'main' for the pane and the band
 function tabsDrawn(on) {
   const drawn: string[] = []
@@ -69,8 +71,8 @@ test('a find is mostly a stone or Rare Candy, now and then a fossil or an orname
 })
 
 test('the dig as saved keeps to its range, anything else read as none', () => {
-  expect(digOf('garbage')).toEqual({ worked: 0, helper: null, finds: [], found: 0, auto: true, helpers: {} })
-  expect(digOf({ worked: -5, helper: 7, finds: [{ item: 'Potion', at: 1 }, { at: 'x' }, null, { ornament: 'vase', at: 2 }, { letter: 'q', at: 3 }] })).toEqual({ worked: 0, helper: null, finds: [{ item: 'Potion', at: 1 }, { letter: 'q', at: 3 }], found: 2, auto: true, helpers: {} })
+  expect(digOf('garbage')).toEqual({ worked: 0, helper: null, finds: [], found: 0, auto: true, helpers: {}, mosaic: [] })
+  expect(digOf({ worked: -5, helper: 7, finds: [{ item: 'Potion', at: 1 }, { at: 'x' }, null, { ornament: 'vase', at: 2 }, { letter: 'q', at: 3 }] })).toEqual({ worked: 0, helper: null, finds: [{ item: 'Potion', at: 1 }, { letter: 'q', at: 3 }], found: 2, auto: true, helpers: {}, mosaic: [] })
   const kept = digOf({ auto: false, helpers: { geodude: { dug: 1e12, at: 5 }, onix: { dug: 'x', at: 1 }, golem: null, pikachu: { dug: 1, at: 1 } } })
   expect(kept.auto).toBe(false)
   expect(kept.helpers).toEqual({ geodude: { dug: staminaOf('geodude'), at: 5, total: 0 } })
@@ -107,7 +109,7 @@ test('a Ground or Rock helper from the Box digs faster by its power', { timeoutM
 test('a helper in your party digs no more, still picked for when it is back in the Box', { timeoutMs: 60000 }, async ($, on) => {
   const { saved } = await startedWith($, on, { ...OPEN, ...GEODUDE, partyPicks: ['geodude'], alphDig: { worked: 0, helper: 'geodude', finds: [] } }, {}, { now: NOON })
   await turn($)
-  expect(saved.alphDig).toEqual({ worked: ANSWERED.durationMs, helper: 'geodude', finds: [], found: 0, auto: true, helpers: {} })
+  expect(saved.alphDig).toEqual({ worked: ANSWERED.durationMs, helper: 'geodude', finds: [], found: 0, auto: true, helpers: {}, mosaic: [] })
 })
 
 test('an ornament dug up stands in the case in your room, told once, clear of the rest of the room', { timeoutMs: 60000 }, async ($, on) => {
@@ -525,7 +527,7 @@ test('work carried well past a find, after a long turn, shows as the whole way, 
 
 const DIG_STATE = { stats: { geodude: { xp: 1000 }, sandshrew: { xp: 1000 } }, mon: 'haunter', buddies: [], crew: [], partyPicks: [], partyAgents: {}, sessionsOpen: [], tick: 0, cozy: false, alphDebug: false, labAway: null, labAsking: null, ranchKept: null, shownLast: null, unown: { caught: { a: 1 }, shown: 'a', fullAt: null }, unownPreview: null, nowMs: NOON }
 
-test('a mon kept on the Ranch, given to an agent type, out for a subagent, or on show in another session never digs, and the one kept leaves the dig for the Ranch once settled', () => {
+test('a mon kept on the Ranch, given to an agent type, out for a subagent, out on the scene beside the one shown, or on show in another session never digs, and the one kept leaves the dig for the Ranch once settled', () => {
   Object.assign(S, { ...DIG_STATE, ruinsDig: digOf({ helper: 'geodude', auto: false }) })
   settleDigHelper()
   expect(atTheDig('geodude')).toBe(true)
@@ -534,7 +536,7 @@ test('a mon kept on the Ranch, given to an agent type, out for a subagent, or on
   settleDigHelper()
   expect(atTheDig('geodude')).toBe(false)
   expect(ranchCandidates()).toContain('geodude')
-  for (const away of [{ partyAgents: { explore: 'geodude' } }, { crew: [{ mon: 'geodude' }] }, { shownLast: 'geodude' }]) {
+  for (const away of [{ partyAgents: { explore: 'geodude' } }, { crew: [{ mon: 'geodude' }] }, { buddies: [{ name: 'geodude' }] }, { shownLast: 'geodude' }]) {
     Object.assign(S, { ...DIG_STATE, ...away, ruinsDig: digOf({ helper: 'geodude', auto: false }) })
     expect(diggers()).toEqual(['sandshrew'])
   }
@@ -596,6 +598,21 @@ test('a button for a mon that can no longer help changes nothing', async () => {
   expect(store.alphDig.helper).toBe('sandshrew')
 })
 
+test("a pick saved as another session's find lands keeps the find, the pick made again on it", async () => {
+  Object.assign(S, { ...DIG_STATE, ruinsDig: null })
+  const found = { worked: 0, helper: 'geodude', auto: false, finds: [{ item: 'Fire Stone', at: NOON }], found: 1 }
+  const store: Record<string, any> = { alphDig: { worked: 19 * HOUR, helper: 'geodude', auto: false, finds: [], found: 0 } }
+  let reads = 0
+  // The other session's find saved between this one's reading the dig and its claim
+  const get = async (key) => {
+    if (key === 'alphDig' && ++reads === 2) store.alphDig = found
+    return store[key]
+  }
+  const $ = { store: { get, set: async (key, value) => void (store[key] = value), delete: async (key) => void delete store[key] } }
+  expect(await pickHelper($, 'sandshrew')).toBe('sandshrew')
+  expect(store.alphDig).toMatchObject({ helper: 'sandshrew', found: 1, finds: found.finds })
+})
+
 test('while a backup is being written back, a pick or a mode changes nothing', async () => {
   Object.assign(S, { ...DIG_STATE, ruinsDig: null })
   const store = { alphDig: { worked: 0, helper: 'geodude', auto: false, finds: [] }, restoredAt: { restoring: NOON, slot: 'b1' } }
@@ -621,7 +638,7 @@ test('with no mon that may help, /pokemon dig manual leaves the dig as it was', 
 test("the helper's picture stays the same while the tab's data is, so the scene's frames never start its loop over", () => {
   Object.assign(S, { ...DIG_STATE, caughtKinds: ['kabuto', 'unown'], ruinsDigDrawn: null })
   const elements = new Proxy({}, { get: (_, type) => (props) => ({ type, props }) })
-  const data = { report: S.unown, words: {}, dig: { helper: 'geodude', found: 0 } }
+  const data = { report: S.unown, words: {}, dig: { helper: 'geodude', found: 0, mosaic: [] } }
   const moving = () => JSON.stringify(ruinsPicture(elements, data, 80)).match(/animateTransform[^>]*begin=\\"([-\d.]+)s/)?.[1]
   const first = moving()
   expect(first).toBeDefined()
@@ -664,4 +681,76 @@ test("the register's radio buttons sort it in the tab, drawing the tab alone, an
   const rank = await listed('list Rank')
   expect(rank.indexOf('Geodude · ')).toBeLessThan(rank.indexOf('Graveler · '))
   expect(await listed('list colour')).toBe('The register sorts by dex, power, stamina, rest, knack, rank.')
+})
+
+test('the mosaic on the ancient floor comes a piece a find, each at random among those still hidden, kept as saved', () => {
+  let mosaic = []
+  for (const random of [0.99, 0, 0.5]) mosaic = withPiece(mosaic, mosaic.length + 1, random)
+  expect(mosaic).toEqual([{ piece: 11, at: 1 }, { piece: 0, at: 2 }, { piece: 6, at: 3 }])
+  for (let i = 0; i < 20; i++) mosaic = withPiece(mosaic, i + 10, 0.3)
+  expect(mosaic).toHaveLength(MOSAIC_PIECES)
+  expect(new Set(mosaic.map(({ piece }) => piece)).size).toBe(MOSAIC_PIECES)
+  expect(isMosaicWhole(mosaic)).toBe(true)
+  expect(withPiece(mosaic, 99, 0.5)).toBe(mosaic)
+  // As saved: each piece once, in range, with its time; a dig saved before it has none
+  expect(digOf({ mosaic: [{ piece: 3, at: 1 }, { piece: 3, at: 2 }, { piece: 12, at: 3 }, { piece: 1 }, 'x'] }).mosaic).toEqual([{ piece: 3, at: 1 }])
+  expect(digOf({}).mosaic).toEqual([])
+})
+
+test('a find on the ancient floor uncovers a piece; the tab folds the mosaic open and /pokemon dig tells it', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { ...OPEN, ...almostDug(), alphDig: { worked: DIG_FIND_MS - 1000, helper: null, finds: [], found: MOSAIC_FROM } }, {}, { now: NOON })
+  await turn($)
+  expect(saved.alphDig.found).toBe(MOSAIC_FROM + 1)
+  expect(saved.alphDig.mosaic).toHaveLength(1)
+  expect(saved.alphDig.mosaic[0].at).toBeGreaterThanOrEqual(NOON)
+  expect(await run($, 'dig')).toContain('🧩 Ancient mosaic 1/12')
+  const tab = await mount($, 'elm', 'Ruins of Alph', 80)
+  const foldOf = (tree) => propsOf(nodesOf(tree).find((n) => n.type === 'Client' && propsOf(n).props?.buttons?.some((b) => b.key === 'ruins-mosaic-fold'))).props.buttons[0].label
+  expect(foldOf(await tab.drawn())).toBe('▸ 🧩 Ancient mosaic 1/12')
+  await tab.press({ key: 'ruins-mosaic-fold', in: 'ruins-mosaic-fold' })
+  await clock.advance(100)
+  const open = await tab.drawn()
+  expect(foldOf(open)).toBe('▾ 🧩 Ancient mosaic 1/12')
+  expect(nodesOf(open).some((n) => n.type === 'Svg' && propsOf(n).alt === '🧩 Ancient mosaic 1/12')).toBe(true)
+  expect(textOf(open)).toContain('Each find on the ancient floor uncovers a piece of it.')
+})
+
+test('the find that reaches the ancient floor uncovers no piece yet, the mosaic shown from then on, and none above it', { timeoutMs: 60000 }, async ($, on) => {
+  const { saved } = await startedWith($, on, { ...OPEN, alphDig: { worked: DIG_FIND_MS - 1000, helper: null, finds: [], found: MOSAIC_FROM - 1 } }, {}, { now: NOON })
+  await turn($)
+  expect(saved.alphDig.mosaic).toEqual([])
+  expect(await run($, 'dig')).toContain('🧩 Ancient mosaic 0/12')
+  saved.alphDig = { ...saved.alphDig, found: MOSAIC_FROM - 1 }
+  expect(await run($, 'dig')).not.toContain('🧩')
+  const tab = await mount($, 'elm', 'Ruins of Alph', 80)
+  expect(JSON.stringify(await tab.drawn())).not.toContain('ruins-mosaic-fold')
+})
+
+test('the piece a find uncovers is picked at random, so each dig fills the mosaic in an order of its own', { timeoutMs: 60000 }, async ($, on) => {
+  const dug = { worked: DIG_FIND_MS - 1000, helper: null, finds: [], found: MOSAIC_FROM }
+  const { saved, clock } = await startedWith($, on, { ...OPEN, alphDig: dug }, {}, { now: NOON })
+  const pieces = new Set()
+  for (let i = 0; i < 8; i++) {
+    saved.alphDig = { ...dug, mosaic: [] }
+    await clock.advance(7 * 60 * 1000 + 1)
+    await turn($)
+    expect(saved.alphDig.mosaic).toHaveLength(1)
+    pieces.add(saved.alphDig.mosaic[0].piece)
+  }
+  expect(pieces.size).toBeGreaterThan(3)
+})
+test("the mosaic's art has a tile for each piece", () => {
+  expect((MOSAIC_SIZE[0] / MOSAIC_PIECE[0]) * (MOSAIC_SIZE[1] / MOSAIC_PIECE[1])).toBe(MOSAIC_PIECES)
+  expect(MOSAIC_LAYER).toBe(LAYERS.length - 1)
+})
+
+test('the whole mosaic gets its ✓ and a gold frame, and the scene shows the pieces on the pit floor', { timeoutMs: 60000 }, async ($, on) => {
+  const mosaic = Array.from({ length: MOSAIC_PIECES }, (_, piece) => ({ piece, at: NOON - piece }))
+  await startedWith($, on, { ...OPEN, alphDig: { worked: 0, helper: null, finds: [], found: MOSAIC_FROM + 12, mosaic } }, {}, { now: NOON })
+  const tab = await mount($, 'elm', 'Ruins of Alph', 80)
+  const frame = nodesOf(await tab.drawn()).find((n) => n.type === 'Box' && JSON.stringify(n).includes('ruins-mosaic-fold') && propsOf(n).borderStyle === 'round' && !JSON.stringify(n).includes('ruins-dig'))
+  expect(propsOf(frame).borderColor).toBe('warning')
+  expect(JSON.stringify(frame)).toContain('🧩 Ancient mosaic 12/12 ✓')
+  const room = (pieces: number[]) => ruinsRoom({ sky: 'day', rain: false, frame: 0, chambers: {}, letters: [], layer: 3, mosaic: pieces }).back
+  expect(new Set([room([]), room([0]), room([1]), room([0, 1])]).size).toBe(4)
 })

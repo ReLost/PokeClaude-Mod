@@ -409,11 +409,14 @@ export async function finishRestore($, slot) {
 }
 
 // The backup's keys written over the save, every key it lacks dropped, those kept on a restore
-// left as they are
+// left as they are, but the researchers' notebook, taken from the backup still when the save lacks
+// it or its holds fewer entries, as one begun anew after the save was lost
 const takenOnRestore = (key) => !KEPT_ON_RESTORE.includes(key)
+const entriesIn = (notebook) => (Array.isArray(notebook?.entries) ? notebook.entries.length : 0)
+const notebookBack = (key, saved, backup) => key === ALPH_NOTEBOOK_KEY && (saved == null || entriesIn(backup) > entriesIn(saved))
 async function writeKeys($, data) {
   for (const key of await $.store.keys()) if (takenOnRestore(key) && !Object.hasOwn(data, key)) await $.store.delete(key)
-  for (const [key, value] of Object.entries(data)) if (takenOnRestore(key)) await $.store.set(key, value)
+  for (const [key, value] of Object.entries(data)) if (takenOnRestore(key) || notebookBack(key, await $.store.get(key), value)) await $.store.set(key, value)
 }
 async function writeBack($, slot) {
   // The backup put back read whole, the others only for when each was made

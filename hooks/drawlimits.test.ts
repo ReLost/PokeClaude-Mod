@@ -8,6 +8,7 @@ import { NEWS } from './news.js'
 import { dictionaryOf } from './ruinssky.js'
 import { withDayFolded } from './periods.js'
 import { GLYPHS } from './unown.js'
+import { DIGGERS, ORNAMENTS } from './ruinsdig.js'
 
 // A drawn tree may hold 100,000 characters, as JSON. Each tab here stays under it with room to
 // spare, in the save that draws it biggest: every mon caught, shiny, in Polish, its folds open.
@@ -137,12 +138,17 @@ test('every page of the Pokédex stays under the limit with every kind researche
   await view.unmount()
 })
 
-test("the Ruins of Alph stay under the limit at their fullest: all 28 shiny, the relief open, the Report, the diggers' register and a year of the notebook with its whole dictionary unfolded, by night, in Polish", { timeoutMs: 120000 }, async ($, on) => {
+test("the Ruins of Alph stay under the limit at their fullest: all 28 shiny, the relief open, the Report, the diggers' register of every kind with a helper picked by hand, the ornaments, a year of the notebook with its whole dictionary and the whole mosaic unfolded, on a rainy night of the full moon, in Polish", { timeoutMs: 120000 }, async ($, on) => {
   const unown = { caught: Object.fromEntries(GLYPHS.map((glyph, i) => [glyph, CAUGHT_AT + i])), shown: 'a', fullAt: CAUGHT_AT, shiny: Object.fromEntries(GLYPHS.map((glyph) => [glyph, CAUGHT_AT])) }
   const WEEK = 7 * 24 * 60 * 60 * 1000
   const entry = (i: number) => ({ from: CAUGHT_AT + i * WEEK, to: CAUGHT_AT + (i + 1) * WEEK, finds: [{ item: 'Old Amber' }, { ornament: 'idol' }, { letter: 'q' }, { item: 'Thunder Stone' }, { item: 'Rare Candy' }, { item: 'Helix Fossil' }], letters: GLYPHS.slice(0, 6).map((letter) => ({ letter, shiny: true })), words: ['KOMPILACJA', 'SKAMIELINA', 'POWIETRZE', 'TAJEMNICA', 'DLACZEGO?', 'PODZIEMIA', 'LABIRYNT', 'BURSZTYN', 'MISTERIUM', 'ODKRYCIE', 'JASKINIA', 'MARZENIE'], theory: 19 })
   const alphNotebook = { since: CAUGHT_AT, entries: Array.from({ length: 52 }, (_, i) => entry(i)), seen: [], once: null, spelled: 0, theories: [], dictionary: dictionaryOf('pl') }
-  const { clock } = await startedAt($, on, everyMonCaught({ unown, alphNotebook, innerChamberTold: { value: true, by: 'other' }, johto: { departed: '2026-01-01' } }), new Date(2026, 11, 30, 23).getTime())
+  const saved = everyMonCaught({ unown, alphNotebook, alphDig: { worked: 0, helper: 'gligar', auto: false, finds: [], found: 40, mosaic: Array.from({ length: 12 }, (_, piece) => ({ piece, at: CAUGHT_AT })) }, alphOrnaments: Object.fromEntries(ORNAMENTS.map((ornament) => [ornament, CAUGHT_AT])), innerChamberTold: { value: true, by: 'other' }, johto: { departed: '2026-01-01' }, weather: true })
+  for (const kind of Object.keys(DIGGERS)) saved.stats[kind] ??= { xp: 125000, caught: true, parked: true, friendship: 255, nickname: 'Pączuś Żółwik' }
+  // Calls failing three times running bring the rain
+  on('tool.call', { tool: 'Bash' }, () => ({ isError: true as const, result: 'Exit code 1', text: 'Exit code 1' }))
+  const { clock } = await startedAt($, on, saved, new Date(2026, 11, 23, 23).getTime())
+  for (let k = 0; k < 3; k++) await $.tool.call({ tool: 'Bash', command: 'make FAIL' })
   const sizes: number[] = []
   for (const [i, size] of SIZES.entries()) {
     const view = await mountTab($, 'elm', size)
@@ -153,10 +159,15 @@ test("the Ruins of Alph stay under the limit at their fullest: all 28 shiny, the
       await view.press({ key: 'ruins-diggers-fold', in: 'ruins-diggers-fold' })
       await view.press({ key: 'ruins-notebook-older', in: 'ruins-notebook-pages' })
       await view.press({ key: 'ruins-notebook-dictionary', in: 'ruins-notebook-dictionary' })
+      await view.press({ key: 'ruins-mosaic-fold', in: 'ruins-mosaic-fold' })
+      await view.press({ key: 'ruins-ornaments-fold', in: 'ruins-ornaments-fold' })
       await clock.advance(200)
     }
     const tree = await view.drawn()
     expect(JSON.stringify(tree)).toContain('ruins-unown-row-3')
+    expect(JSON.stringify(tree)).toContain('fff8d8')
+    expect(JSON.stringify(tree)).toContain('ruins-dig:gligar')
+    expect(JSON.stringify(tree)).toContain('ruins-rain')
     sizes.push(sizeOf(tree))
     await view.unmount()
   }

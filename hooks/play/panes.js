@@ -531,7 +531,8 @@ export function pictureGrid(elements, entries, across, prefix) {
       ...(m.frame ? { borderStyle: 'round', borderColor: m.frame } : {}),
       children: [
         Svg({ source: m.svg, alt: m.alt, ...(m.size ? { width: m.size[0], height: m.size[1] } : {}) }),
-        ...m.lines.map((line) => Box({ justifyContent: 'center', children: [Text({ dimColor: true, children: [line] })] })),
+        // Centred by the cell, with a size; else by a row of its own
+        ...m.lines.map((line) => (m.size ? Text({ dimColor: true, children: [line] }) : Box({ justifyContent: 'center', children: [Text({ dimColor: true, children: [line] })] }))),
       ],
     })
   const spots = (row) => row.flatMap((m, i) => (m.off ? [] : [{ press: prefix + '-pick-' + m.key, left: (i * share) / 100, right: ((i + 1) * share) / 100, card: [m.alt] }]))

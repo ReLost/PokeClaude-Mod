@@ -27,14 +27,14 @@ import { cozyAside } from '../modes.js'
 import { MON_TYPES } from '../types.js'
 import { newWild } from '../wild.js'
 import { note } from './journaling.js'
-import { openElmPane, panesChanged } from './panes.js'
+import { openElmPane, panesChanged, setDrawn, tabChangedAlone } from './panes.js'
 import { claimedAsRead, claimOnce } from './saving.js'
 import { metPick, visitOf } from './spawning.js'
 import { toast } from './toasts.js'
 import { dayKey } from '../dates.js'
 import { buttonsClient, FRAME_GREY, FRAME_ROWS } from '../clients.js'
 import { ELM_PANE_ID } from './paneids.js'
-import { keepNotebook } from './ruinsnotes.js'
+import { keepNotebook, readNotebook } from './ruinsnotes.js'
 import { ALPH_DUE_CLAIM_KEY, ALPH_DUE_KEY, ALPH_PUZZLE_CLAIM_KEY, ALPH_PUZZLE_KEY, ALPH_RIDDLE_CLAIM_KEY, ALPH_RIDDLE_KEY, ALPH_SIGNAL_CLAIM_KEY, ALPH_SIGNAL_KEY, ALPH_TUNE_CLAIM_KEY, DEBUG_KEY, DEX_KEY } from '../storekeys.js'
 
 const CHECK_TICKS = 60000 / TICK_MS
@@ -76,7 +76,7 @@ const riddleWaits = (riddle = S.alphRiddle) => riddle?.week === weekNow() && rid
 const puzzleWaits = (puzzle = S.alphPuzzle) => puzzle?.week === weekNow() && puzzle.taken !== false && !puzzle.picked && !puzzleWhole(puzzle)
 // Taken on and done this week, read, tried out, or whole with its letter picked or none left to
 // pick, his thanks not yet closed
-const riddleDone = (riddle = S.alphRiddle) => riddle?.week === weekNow() && riddle.taken === true && (riddle.solved || riddle.tries >= RIDDLE_TRIES) && !riddle.closed
+export const riddleDone = (riddle = S.alphRiddle) => riddle?.week === weekNow() && riddle.taken === true && (riddle.solved || riddle.tries >= RIDDLE_TRIES) && !riddle.closed
 // The Ruins silent for the week, this week's riddle tried out unread
 const ruinsSilent = (riddle = S.alphRiddle) => riddle?.week === weekNow() && !riddle.solved && riddle.tries >= RIDDLE_TRIES
 const puzzleDone = (puzzle = S.alphPuzzle) => puzzle?.week === weekNow() && puzzle.taken === true && (Boolean(puzzle.picked) || puzzleWhole(puzzle)) && !puzzle.closed
@@ -273,7 +273,14 @@ async function pressOnce($, key) {
     const tiles = slid(puzzle.tiles, Number(key.slice('elm-tile-pick-'.length)))
     if (tiles === puzzle.tiles) return
     const solved = isSolved(tiles)
-    await saveAlph($, ALPH_PUZZLE_KEY, { ...puzzle, tiles, moves: puzzle.moves + 1, solved })
+    const slide = { ...puzzle, tiles, moves: puzzle.moves + 1, solved }
+    // A slide short of whole draws his tab alone; the last one every tab, its (!) going
+    if (!solved) {
+      S.alphPuzzle = slide
+      await setDrawn($, ALPH_PUZZLE_KEY, slide)
+      return tabChangedAlone(ELM_PANE_ID)
+    }
+    await saveAlph($, ALPH_PUZZLE_KEY, slide)
     if (solved) note($, 'quest', t('The {panel} panel at the Ruins of Alph slid back together', { panel: displayName(puzzle.panel) }), 'unown')
     return
   }
@@ -313,7 +320,8 @@ async function tuneOnce($) {
   const tuned = signalOn() && (wanted.length > 0 || whole) && (await claimOnce($, ALPH_TUNE_CLAIM_KEY, (claim) => claim?.value === S.alphSignal.on, S.alphSignal.on))
   if (!tuned) return { text: t('Only static on the radio now.') }
   await saveAlph($, ALPH_SIGNAL_KEY, S.alphSignal.debug ? { ...S.alphSignal, on: null, debug: false } : { at: nextSignal(S.nowMs, true, seed()), on: null })
-  const letter = whole ? shinyWanted(dueOf(await $.store.get(ALPH_DUE_KEY)).filter((due) => due.endsWith(SHINY_DUE)).map(dueLetter)) : SIGNS.includes(wanted[0]) ? wanted[0] : wanted[Math.floor(Math.random() * wanted.length)]
+  const onScene = S.wild?.called && S.wild.variant === 'shiny' ? [S.wild.letter] : []
+  const letter = whole ? shinyWanted([...dueOf(await $.store.get(ALPH_DUE_KEY)).filter((due) => due.endsWith(SHINY_DUE)).map(dueLetter), ...onScene]) : SIGNS.includes(wanted[0]) ? wanted[0] : wanted[Math.floor(Math.random() * wanted.length)]
   await callUnown($, letter + (whole ? SHINY_DUE : ''))
   S.tabsDirty.add('main')
   if (whole) return { text: '📻 ' + t('The signal clears into a strange call, and something glitters in it: a shiny wild {unown} is on its way.', { unown: letterName(letter) }) }
@@ -408,8 +416,11 @@ export async function alphDebugCommand($, what) {
     return { text: 'The strange signal is on for 15 minutes.' }
   }
   if (what === 'notebook') {
+    const before = (await readNotebook($))?.entries.length ?? null
     await keepNotebook($, S.nowMs)
-    return { text: S.alphNotebook?.entries.length ? "The researchers wrote their notebook's entry up to now." : 'The researchers begin their notebook: try again in a minute.' }
+    const after = S.alphNotebook?.entries.length ?? null
+    if (before === null || after === null) return { text: 'The researchers begin their notebook: try again in a minute.' }
+    return { text: after > before ? "The researchers wrote their notebook's entry up to now." : 'No entry written: its days are already written, or another session is writing it.' }
   }
   return { text: 'Try /pokemon alph riddle, puzzle, signal, or notebook.' }
 }

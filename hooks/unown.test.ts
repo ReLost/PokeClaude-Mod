@@ -214,7 +214,7 @@ async function caughtAs($, on, saved: Record<string, any>, letter: string, shiny
 }
 const STATS = { haunter: { xp: 125, caught: true }, unown: { xp: 125, caught: true } }
 
-test('the last of the 28 brings a Journal line, Professor Elm\'s call of Hoenn, and the postcard in your room', async ($, on) => {
+test('the last of the 28 brings a Journal line, Professor Elm\'s call of Hoenn, and a spot in your room for the postcard', async ($, on) => {
   const saved: Record<string, any> = { dex: { unown: CAUGHT }, johto: { departed: '2026-11-01' }, unown: { caught: { ...caughtAll(), '!': 30 }, shown: 'b', fullAt: 26 }, stats: STATS }
   const { toasts } = await caughtAs($, on, saved, '?')
   expect(toasts).toContain('Gotcha! Unown ? was caught! A new letter for your Unown Report: 28 of 28.')
@@ -420,6 +420,20 @@ test("Ho-Oh caught counts for its panel, as Johto's kinds do, and a Ditto unmask
   expect(ditto).toMatchObject({ mon: 'ditto', ditto: false })
   expect('letter' in ditto).toBe(false)
   expect(wildDrawn(ditto)).toBe('ditto')
+})
+
+test("in Cozy mode Elm's word on the 26th letter keeps to the Master Ball, no room and no Ruins", () => {
+  const kept = S.cozy
+  try {
+    S.cozy = false
+    expect(loreOf('unown-full').says).toContain('look in your room')
+    S.cozy = true
+    expect(loreOf('unown-full').says).not.toContain('room')
+    expect(loreOf('unown-full').says).not.toContain('Ruins')
+    expect(loreOf('unown-full').says).toContain('Take this Master Ball!')
+  } finally {
+    S.cozy = kept
+  }
 })
 
 test("the Report's panels are a riddle, plainer as you come closer, and awake once their mon is caught", () => {

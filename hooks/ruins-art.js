@@ -16,7 +16,7 @@ import { HOENN_SPRITES } from './frames-hoenn.js'
 import { bigNpcArt } from './npc-art.js'
 import { kept, lift, lightSvg, shrunk } from './rooms.js'
 import { addSprite } from './sprites.js'
-import { stampsPaths, stampsSvg } from './svg.js'
+import { hexOf, stampsPaths, stampsSvg } from './svg.js'
 import { letterKey } from './unown-art.js'
 
 export const RUINS_SIZE = [160, 96]
@@ -192,12 +192,43 @@ function pitRows(layer) {
 const ladderRows = (layer) => rowsOf(5, BAND * (layer + 1) + 6, (x, y) => (x === 0 || x === 4 ? 'w' : y % 3 === 1 ? 'W' : '.'))
 const LANTERN = ['LLL', 'LYL', 'LyL', '.L.', '.W.', '.W.', '.W.', '.W.', '.W.', 'WWW']
 const LANTERN_LIT = ['..y..', '.LLL.', 'yLYLy', '.LYL.', '..L..']
-const pitStamps = (layer) => [
+const pitStamps = (layer, mosaic = []) => [
   ...(layer >= CRACKED ? [stamp(DIG_AT[0] + PIT[0] + 3, DIG_AT[1] + PIT[1], ladderRows(layer), PIT_INKS)] : []),
-  ...(layer >= TILED ? [stamp(DIG_AT[0] + PIT[2] + 3, DIG_AT[1] + PIT[1] - 2, LANTERN, PIT_INKS)] : []),
+  ...(layer >= TILED ? [stamp(DIG_AT[0] + PIT[2] + 3, DIG_AT[1] + PIT[1] - 2, LANTERN, PIT_INKS), ...mosaicStamps(mosaic)] : []),
   stamp(...DIG_AT, pitRows(layer), PIT_INKS),
 ]
 const lanternGlow = () => [stamp(DIG_AT[0] + PIT[2] + 2, DIG_AT[1] + PIT[1] - 3, LANTERN_LIT, PIT_INKS)]
+
+// The mosaic on the ancient floor, its pieces uncovered shown on the pit's floor: an Unown eye
+// between waves, a sun at each end, a gold band above and below, in pieces of MOSAIC_PIECE pixels,
+// six across, two down, numbered along each row
+export const MOSAIC_SIZE = [42, 10]
+export const MOSAIC_PIECE = [7, 5]
+const MOSAIC_AT = [DIG_AT[0] + PIT[0] + 3, DIG_AT[1] + PIT[1] + 15]
+const MOSAIC_INKS = { g: 0xe8c860, G: 0xb8902c, k: 0x2a2440, w: 0xf4f0e0, y: 0xf8d860, r: 0xc05a30, t: 0x3a9a9a, T: 0x2a7070, c: 0xe8d8b0, h: 0x5a5070, H: 0x4a4060 }
+function mosaicInk(x, y) {
+  const [w, h] = MOSAIC_SIZE
+  const middle = (h - 1) / 2
+  if (y === 0 || y === h - 1) return x % 2 === 0 ? 'g' : 'G'
+  const eye = ((x - (w - 1) / 2) / 7) ** 2 + ((y - middle) / 3.6) ** 2
+  if (eye <= 1) {
+    if (((x - (w - 1) / 2) / 2.2) ** 2 + ((y - middle) / 2.2) ** 2 <= 1) return x === w / 2 - 1 && y === 3 ? 'w' : 'k'
+    return eye > 0.72 ? 'k' : 'w'
+  }
+  const sun = [3.5, w - 4.5].find((at) => Math.abs(x - at) + Math.abs(y - middle) <= 3)
+  if (sun !== undefined) return Math.abs(x - sun) + Math.abs(y - middle) <= 1 ? 'y' : 'r'
+  const wave = (x + (y < h / 2 ? 0 : 3)) % 6
+  if ((y === 2 || y === h - 3) && wave < 3) return 't'
+  if ((y === 3 || y === h - 4) && wave >= 2 && wave < 5) return 'T'
+  return 'c'
+}
+const pieceAt = (x, y) => Math.floor(y / MOSAIC_PIECE[1]) * (MOSAIC_SIZE[0] / MOSAIC_PIECE[0]) + Math.floor(x / MOSAIC_PIECE[0])
+// The pieces uncovered in their colors, the rest as hidden, or left out
+const mosaicRows = (pieces, hidden) => rowsOf(...MOSAIC_SIZE, (x, y) => (pieces.includes(pieceAt(x, y)) ? mosaicInk(x, y) : hidden ? ((x + y) % 2 ? 'h' : 'H') : '.'))
+const mosaicStamps = (pieces) => (pieces.length > 0 ? [stamp(...MOSAIC_AT, mosaicRows(pieces, false), MOSAIC_INKS)] : [])
+// The mosaic alone, as the dig's section shows it, the pieces still hidden in shadow
+const mosaics = new Map()
+export const mosaicSvg = (pieces) => kept(mosaics, pieces.join(' '), () => stampsSvg([stamp(0, 0, mosaicRows(pieces, true), MOSAIC_INKS)], ...MOSAIC_SIZE))
 const PILE = ['....uu....', '..uuuuu...', '.uuuUuuuu.', 'uuuuuuuuuu']
 const SHOVEL = ['..b', '.b.', '.b.', 'b..', 'CC.', 'CC.']
 const BUCKET = ['nnnnn', 'n...n', '.nnn.', '.nnn.']
@@ -337,7 +368,7 @@ function backStamps(scene) {
     stamp(DIG_AT[0] + 58, DIG_AT[1] + 30, PILE, INKS),
     stamp(DIG_AT[0] + 62, DIG_AT[1] + 24, SHOVEL, INKS),
     stamp(DIG_AT[0] + 2, DIG_AT[1] + 30, BUCKET, INKS),
-    ...pitStamps(scene.layer),
+    ...pitStamps(scene.layer, scene.mosaic),
     stamp(...DIG_AT, DIG, INKS),
     stamp(...CENTER_AT, CENTER, INKS),
     stamp(CENTER_AT[0] + 40, CENTER_AT[1] + 12, rowsOf(3, 22, () => 'z'), INKS),
@@ -348,15 +379,48 @@ function backStamps(scene) {
 // round whole
 const RAIN_EVERY = 40
 const rainAt = (x, y, frame) => (x * 3 + y * 5 + (FRAMES - 1 - (frame % FRAMES)) * (RAIN_EVERY / FRAMES)) % RAIN_EVERY < 2
+// On a night of the full moon: the moon high in the sky in its halo, and the letters going round
+// it, across the sky in a wave, evenly apart, a step left each frame and in again from the right,
+// passing behind the moon, each with a pale edge of moonlight
+const MOON_AT = [W / 2 - 6, 3]
+const MOON = ['....mmmm....', '..mmmmmmmm..', '.mmmmmmMMmm.', '.mmmmmmMMmm.', 'mmmMmmmmmmmm', 'mmMMmmmmmmmm', 'mmmmmmmmmMmm', 'mmmmmmmmmmmm', '.mmmmMmmmmm.', '.mmmmmmmmmm.', '..mmmmmmmm..', '....mmmm....']
+// Cut at the sky's foot, off the chambers' roofs
+const HALO = rowsOf(18, SKY_BOTTOM - (MOON_AT[1] - 3), (x, y) => ((x - 8.5) ** 2 + (y - 8.5) ** 2 <= 81 ? 'h' : '.'))
+const MOON_INKS = { m: 0xfff8d8, M: 0xe8e0b8, h: 0x3a4a80, e: 0xb8c8f0 }
+const PARADE_STEP = 4
+// The way round, wider than the scene by a letter each side, so each goes out of sight whole
+const PARADE_OFF = 16
+const PARADE_SPAN = W + 2 * PARADE_OFF
+const PARADE_FRAMES = PARADE_SPAN / PARADE_STEP
+const EDGE_STEPS = [[0, 1], [0, -1], [1, 0], [-1, 0]]
+const moonlit = (rows) => rowsOf(rows[0].length + 2, rows.length + 2, (x, y) => {
+  const at = (yy, xx) => rows[yy - 1]?.[xx - 1] ?? '.'
+  return at(y, x) === '.' && EDGE_STEPS.some(([dy, dx]) => at(y + dy, x + dx) !== '.') ? 'e' : '.'
+})
+function paradeStamps(letters, frame) {
+  const shown = letters.slice(0, FLOATS.length)
+  const letterStamps = shown.flatMap((letter, i) => {
+    const { rows, colors } = shrunk(letterKey(letter), 'default', LETTER_MOST)
+    const x = ((Math.round((i * PARADE_SPAN) / shown.length) - (frame % PARADE_FRAMES) * PARADE_STEP) % PARADE_SPAN + PARADE_SPAN) % PARADE_SPAN - PARADE_OFF
+    // On the wave, kept in the sky, off the chambers' roofs, as far as the letter's height lets it
+    const y = Math.min(Math.max(1, Math.round(4 + 3 * Math.sin((x / W) * 4 * Math.PI))), Math.max(0, SKY_BOTTOM - rows.length))
+    return [stamp(x, y, rows, colors), stamp(x - 1, y - 1, moonlit(rows), MOON_INKS)]
+  })
+  return [stamp(...MOON_AT, MOON, MOON_INKS), ...letterStamps, stamp(MOON_AT[0] - 3, MOON_AT[1] - 3, HALO, MOON_INKS)]
+}
+const lettersStamps = (scene) => (scene.word ? wordStamps(scene.word) : scene.moon ? paradeStamps(scene.letters, scene.frame) : floatStamps(scene.letters, scene.frame))
 function frontStamps(scene) {
-  const { frame } = scene
   const elm = bigNpcArt('elm')
-  const rain = scene.rain ? [stamp(0, 0, rowsOf(W, H, (x, y) => (rainAt(x, y, frame) ? 'V' : '.')), INKS)] : []
-  return [
-    ...rain,
-    ...(scene.word ? wordStamps(scene.word) : floatStamps(scene.letters, frame)),
-    stamp(...elmAt(elm), elm.rows, elm.colors),
-  ]
+  return [...lettersStamps(scene), stamp(...elmAt(elm), elm.rows, elm.colors)]
+}
+// The rain over the front, its streaks drawn once in a tile and the tile repeated over the scene:
+// they come round every 40 pixels across and every 8 down, as rainAt has them
+const RAIN_TILE = [RAIN_EVERY, RAIN_EVERY / 5]
+function rainOver(svg, frame) {
+  let d = ''
+  for (let y = 0; y < RAIN_TILE[1]; y++) for (let x = 0; x < RAIN_TILE[0]; x++) if (rainAt(x, y, frame)) d += `M${x} ${y}h1v1h-1z`
+  const tile = `<defs><pattern id="ruins-rain" width="${RAIN_TILE[0]}" height="${RAIN_TILE[1]}" patternUnits="userSpaceOnUse"><path fill="${hexOf(INKS.V)}" d="${d}"/></pattern></defs>`
+  return svg.replace('</svg>', `${tile}<rect width="${W}" height="${H}" fill="url(#ruins-rain)"/></svg>`)
 }
 // The layers as SVG: the back, the front, the light at dusk, dawn, and night, and the awake
 // chambers' glow over that light, at night and dusk alone
@@ -364,12 +428,12 @@ const backs = new Map()
 const fronts = new Map()
 const glows = new Map()
 export function ruinsRoom(scene) {
-  const backKey = JSON.stringify([scene.sky, scene.chambers, scene.layer, scene.inner])
-  const frontKey = JSON.stringify([scene.sky, scene.rain, scene.frame % FRAMES, scene.letters, scene.word])
+  const backKey = JSON.stringify([scene.sky, scene.chambers, scene.layer, scene.inner, scene.mosaic])
+  const frontKey = JSON.stringify([scene.sky, scene.rain, scene.frame % (scene.moon && !scene.word ? PARADE_FRAMES : FRAMES), scene.letters, scene.word, scene.moon])
   const glowKey = JSON.stringify([scene.sky, CHAMBERS.filter((chamber) => scene.chambers[chamber.mon]?.awake).map((chamber) => chamber.mon), scene.layer >= TILED, scene.inner !== 'sealed'])
   return {
     back: kept(backs, backKey, () => stampsSvg(backStamps(scene), W, H)),
-    front: kept(fronts, frontKey, () => stampsSvg(frontStamps(scene), W, H)),
+    front: kept(fronts, frontKey, () => (scene.rain ? rainOver(stampsSvg(frontStamps(scene), W, H), scene.frame) : stampsSvg(frontStamps(scene), W, H))),
     light: lightSvg(scene.sky),
     glow: kept(glows, glowKey, () => {
       const glow = glowStamps(scene)

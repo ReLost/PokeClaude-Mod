@@ -586,6 +586,8 @@ export const S = {
   ruinsDiggersSort: 'dex',
   // The gallery of the ornaments dug up, under the dig, unfolded
   ruinsOrnamentsOpen: false,
+  // The mosaic on the dig's ancient floor, under the dig, unfolded
+  ruinsMosaicOpen: false,
   // The researchers' notebook as play/ruinsnotes.js last read or wrote it, null before it began,
   // its page of entries shown, 0 the latest, a word /pokemon unown spell has the letters spell,
   // while debug is on, as { rows, until }, or null, the word your work called up last, as
@@ -598,8 +600,15 @@ export const S = {
   ruinsFrames: 0,
   ruinsSent: null,
   ruinsDrawnAt: null,
+  // The helpers resting at the dig as last settled, for their 😴
+  digResting: '',
+  // When Professor Elm's tab was last drawn on the desktop, and told in words in a terminal
+  ruinsShownMs: null,
+  ruinsTextMs: null,
   ruinsAskedAt: null,
   ruinsHeld: null,
+  // The sections under the Ruins' scene as last built, by the held data's key and the width
+  ruinsSections: null,
   // The helper digging's picture, kept while the tab's data is
   ruinsDigDrawn: null,
   // The gold bar atop the pane calling you to Johto closed with its ✕, as play/johtobar.js keeps it

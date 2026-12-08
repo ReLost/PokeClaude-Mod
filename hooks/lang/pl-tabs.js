@@ -1086,6 +1086,8 @@ export const PL_TABS = {
     'Panel {panel} znów jest cały, dzięki Tobie! Każdą literę, którą przywołuje, masz już w Raporcie Unown.',
   '👋 Bye, Professor!':
     '👋 Do usłyszenia, Profesorze!',
+  "Professor Elm's riddle is done for this week; a new one comes on Monday.": 'Zagadka Profesora Elma na ten tydzień jest już za Tobą; nowa przyjdzie w poniedziałek.',
+  'Every letter is caught: the wall reads itself in a moment.': 'Wszystkie litery złapane: za chwilę ściana odczyta się sama.',
   "Professor Elm's riddle waits: /pokemon unown read shows it.": 'Czeka zagadka Profesora Elma: /pokemon unown read ją pokaże.',
   'The Ruins of Alph':
     'Ruins of Alph',
@@ -1106,6 +1108,12 @@ export const PL_TABS = {
     'Od teraz wybrany przez Ciebie pomocnik zostaje przy wykopaliskach i odpoczywa, gdy się zmęczy.',
   'Each one found stands in the glass case in your room too.':
     'Każda znaleziona stoi też w szklanej gablocie w Twoim pokoju.',
+  'Ancient mosaic {n}/{all}':
+    'Starożytna mozaika {n}/{all}',
+  'Each find on the ancient floor uncovers a piece of it.':
+    'Każde znalezisko na starożytnej posadzce odsłania jej kawałek.',
+  'The whole mosaic is uncovered: an Unown eye between the waves, a sun at each end.':
+    'Cała mozaika odsłonięta: oko Unowna między falami i słońce na każdym końcu.',
   'A helper steps in as your next turn ends.':
     'Pomocnik wkroczy, gdy skończy się Twoja następna tura.',
   'Every helper is resting; the first one rested steps in as a turn ends.':
@@ -1259,6 +1267,10 @@ export const PL_TABS = {
     '🌟 Raz w życiu litery ułożyły na niebie POKE, a pod budynkami CLAUDE!',
   '📖 Unown dictionary {n}/{all}':
     '📖 Słownik Unown {n}/{all}',
+  '🧩 Pieces of the ancient mosaic uncovered: {n}':
+    '🧩 Odsłonięte kawałki starożytnej mozaiki: {n}',
+  "🧩 The ancient mosaic on the dig's floor is whole!":
+    '🧩 Starożytna mozaika na dnie wykopu jest cała!',
   'Perhaps the Unown are not shaped like our letters: our letters are shaped like the Unown, copied by people long ago.':
     'Może to nie Unowny wyglądają jak nasze litery, tylko nasze litery jak Unowny, przerysowane przez ludzi dawno temu.',
   'Perhaps the chambers were built by people who lived alongside Kabuto, Omastar and Aerodactyl, and honored them.':
@@ -1282,11 +1294,11 @@ export const PL_TABS = {
   "Perhaps Professor Elm's strange radio signal is the Unown calling to each other across the Ruins.":
     'Może dziwny sygnał radiowy Profesora Elma to Unowny nawołujące się w Ruinach.',
   'Perhaps Ground and Rock types dig better here because they hear the hollows under the stone.':
-    'Może Pokémony typu Ziemnego i Kamiennego kopią tu lepiej, bo słyszą puste przestrzenie pod kamieniem.',
+    'Może mony typu ziemnego i kamiennego kopią tu lepiej, bo słyszą puste przestrzenie pod kamieniem.',
   'Perhaps ESCAPE, WATER, LIGHT and HO-OH were never stories, but instructions for opening the chambers.':
     'Może ESCAPE, WATER, LIGHT i HO-OH nigdy nie były opowieściami, tylko instrukcją otwierania komnat.',
   "Perhaps the Unown come closer to the Research Center's lights at night.":
-    'Może nocą Unowny podlatują bliżej świateł Research Center.',
+    'Może nocą Unowny podlatują bliżej świateł Centrum Badawczego.',
   'Perhaps the letters floating over the grass watch us as closely as we watch them.':
     'Może litery unoszące się nad trawą obserwują nas równie uważnie jak my je.',
   'Perhaps the last pages of the Unown Report were left empty on purpose, for signs nobody had seen yet.':

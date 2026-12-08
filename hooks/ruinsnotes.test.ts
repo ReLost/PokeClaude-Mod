@@ -5,8 +5,10 @@ import './frames.js'
 import { shrunk } from './rooms.js'
 import { letterKey } from './unown-art.js'
 import { ENTRIES_KEPT, newNotebook, nextTheory, notebookOf, THEORIES, withEntry, withSeen } from './ruinsnotes.js'
-import { CUE_WORDS, dictionaryOf, OCCASION_WORDS, ONCE_AFTER, ONCE_ROWS, rowsWords, SKY_WORDS, skyRows, spellable } from './ruinssky.js'
-import { RUINS_SIZE } from './ruins-art.js'
+import { CUE_WORDS, dictionaryOf, isLateNight, NIGHT_WORDS, OCCASION_WORDS, ONCE_AFTER, ONCE_ROWS, rowsWords, SKY_WORDS, skyRows, spellable } from './ruinssky.js'
+import { isFullMoon } from './moon.js'
+import { MOSAIC_PIECES } from './ruinsdig.js'
+import { RUINS_SIZE, ruinsRoom } from './ruins-art.js'
 import { floatPeriod, periodStart } from './ruins.js'
 import { GLYPHS, LETTERS } from './unown.js'
 
@@ -19,6 +21,8 @@ const reportOf = (glyphs: string, when = 1) => ({ caught: Object.fromEntries([..
 const EVERY = reportOf(GLYPHS.join(''))
 const NO_SKY = { once: null, spelled: 0 }
 const sky = (language = 'en', more = {}) => ({ language, sky: NO_SKY, ...more })
+// The events' names but your birthday's, none saved
+const BIRTHDAYLESS = Object.keys(OCCASION_WORDS).filter((name) => name !== 'Birthday')
 // The first period from from on whose rows the sky has, as the Report and the notebook allow
 function wordPeriod(from: number, report = EVERY, options = sky()) {
   for (let period = floatPeriod(from); ; period++) if (skyRows(report, period, options)) return period
@@ -88,6 +92,30 @@ test("on an event's day the words are the day's, after your work the first word 
   expect(skyRows(EVERY, first, { language: 'en', sky: { once: null, spelled: ONCE_AFTER }, cue: { kind: 'commit', period: first } }).rows).toBe(ONCE_ROWS)
 })
 
+test('POKE and CLAUDE wait for a period not noted yet, and a word noted stays in its period, sparkle and all, whatever letter is caught', () => {
+  const period = wordPeriod(at(12, 9))
+  const book = withSeen({ ...newNotebook(1), spelled: ONCE_AFTER - 1 }, skyRows(EVERY, period, sky()), period)
+  expect(book.spelled).toBe(ONCE_AFTER)
+  const word = skyRows(EVERY, period, sky())
+  expect(skyRows(EVERY, period, sky('en', { sky: book }))).toEqual(word)
+  expect(skyRows(reportOf('ab'), period, sky('en', { sky: book }))).toEqual(word)
+  expect(skyRows(EVERY, wordPeriod(periodStart(period + 1)), sky('en', { sky: book })).rows).toBe(ONCE_ROWS)
+  const shiny = withSeen(newNotebook(1), { rows: ['hello'], shiny: true, once: false }, period)
+  expect(skyRows(EVERY, period, sky('en', { sky: shiny }))).toEqual({ rows: ['hello'], shiny: true, once: false })
+  // A period begun before the last entry ended isn't noted again
+  const written = withEntry(newNotebook(periodStart(period) - DAY), { from: periodStart(period) - DAY, to: periodStart(period) + 1000, finds: [], report: EVERY, whole: false })
+  expect(withSeen(written, word, period)).toBe(written)
+})
+
+test('a notebook whose beginning is lost keeps its entries, and the mosaic made whole is told in the week its latest piece came, however saved', () => {
+  expect(notebookOf({ entries: [{ from: 5, to: 10 }] })).toMatchObject({ since: 5, entries: [{ from: 5, to: 10 }] })
+  expect(notebookOf({ entries: [] })).toBeNull()
+  const whole = Array.from({ length: MOSAIC_PIECES }, (_, piece) => ({ piece, at: piece === 0 ? 50 : 5 }))
+  const entryOf = (from: number, to: number) => withEntry(newNotebook(1), { from, to, finds: [], mosaic: whole, report: reportOf(''), whole: false }).entries[0]
+  expect(entryOf(40, 60)).toMatchObject({ pieces: 1, mosaicDone: true })
+  expect(entryOf(1, 40)).toMatchObject({ pieces: 11, mosaicDone: false })
+})
+
 test('POKE and CLAUDE come once ever, a few words seen in, with their letters caught, in a word period', () => {
   const period = wordPeriod(at(12, 9))
   const rowsWith = (report, sky) => skyRows(report, period, { language: 'en', sky }).rows
@@ -145,7 +173,7 @@ const labelsOf = async (tab, key: string) => propsOf(nodesOf(await tab.drawn()).
 const pagesOf = (tab) => labelsOf(tab, 'ruins-notebook-pages')
 const terminalOf = ($) => $.ui.mount({ plugin: 'pokeclaude-mod', surface: 'terminal', component: 'Pane', requestId: 'elm', props: { title: 'Ruins of Alph', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
 
-test('the notebook begins with the Ruins, its first entry due on Monday', { timeoutMs: 60000 }, async ($, on) => {
+test('the notebook begins with the Ruins, and says its first entry comes on Monday', { timeoutMs: 60000 }, async ($, on) => {
   const { saved, clock } = await startedWith($, on, RUINS, {}, { now: at(12, 9) })
   await clock.advance(60000)
   expect(saved.alphNotebook).toMatchObject({ entries: [], once: null, spelled: 0 })
@@ -242,14 +270,21 @@ test('debug spells a word in the sky, or two, and writes the entry up to now, on
   expect(await run($, 'unown spell hello')).not.toContain('over the Ruins of Alph')
 })
 
-test('the scene draws a word in the sky in place of the letters floating', { timeoutMs: 60000 }, async ($, on) => {
+test('the scene draws a word in the sky in place of the letters floating, standing still', { timeoutMs: 60000 }, async ($, on) => {
+  // The tab open in the pane, so the scene's frames run
+  on('ui.panes', () => ({ value: [{ id: 'elm' }] }))
   const { clock } = await startedWith($, on, { ...RUINS, debug: true, alphNotebook: newNotebook(at(12, 1)) }, {}, { now: at(12, 9) })
   const tab = await mount($, 'elm', 'Ruins of Alph', 80)
   const front = async () => JSON.stringify(nodesOf(await tab.drawn()).filter((n) => n.type === 'Svg' || propsOf(n)?.props?.front).map((n) => propsOf(n)))
   const before = await front()
-  await run($, 'unown spell hello')
   await clock.advance(2100)
   expect(await front()).not.toBe(before)
+  await run($, 'unown spell hello')
+  await clock.advance(2100)
+  const word = await front()
+  expect(word).not.toBe(before)
+  await clock.advance(2100)
+  expect(await front()).toBe(word)
 })
 
 test('the dictionary folds open on the words seen, a dot a letter for the rest, and POKE CLAUDE shine in their entry', { timeoutMs: 60000 }, async ($, on) => {
@@ -257,7 +292,7 @@ test('the dictionary folds open on the words seen, a dot a letter for the rest, 
   const notebook = { ...newNotebook(at(11, 30, 0)), entries: [entry], once: floatPeriod(at(12, 2)), spelled: 6, dictionary: ['hello', 'poke', 'claude'] }
   const { clock } = await startedWith($, on, { ...RUINS, alphNotebook: notebook }, {}, { now: at(12, 9) })
   const tab = await mount($, 'elm', 'Ruins of Alph', 80)
-  const all = dictionaryOf('en').length
+  const all = dictionaryOf('en', []).length
   const text = textOf(await tab.drawn())
   expect(await labelsOf(tab, 'ruins-notebook-dictionary')).toEqual(['▸ 📖 Unown dictionary 3/' + all])
   expect(text).toContain('🌟 Once ever, the letters spelled POKE in the sky and CLAUDE under the buildings!')
@@ -275,8 +310,34 @@ test('the dictionary folds open on the words seen, a dot a letter for the rest, 
   await run($, 'language pl')
   await clock.advance(100)
   const polish = textOf(await tab.drawn())
-  expect(await labelsOf(tab, 'ruins-notebook-dictionary')).toEqual(['▾ 📖 Słownik Unown 2/' + dictionaryOf('pl').length])
+  expect(await labelsOf(tab, 'ruins-notebook-dictionary')).toEqual(['▾ 📖 Słownik Unown 2/' + dictionaryOf('pl', []).length])
   expect(polish).toContain('🌟 Raz w życiu litery ułożyły na niebie POKE, a pod budynkami CLAUDE!')
+})
+
+test("the dictionary counts an event's words while events are on, your birthday's once it's saved, and any seen", { timeoutMs: 60000 }, async ($, on) => {
+  const notebook = { ...newNotebook(at(11, 30, 0)), dictionary: ['candles'] }
+  const { clock } = await startedWith($, on, { ...RUINS, events: true, alphNotebook: notebook }, {}, { now: at(12, 9) })
+  const tab = await mount($, 'elm', 'Ruins of Alph', 80)
+  const withCandles = (occasions: string[]) => new Set([...dictionaryOf('en', occasions), 'candles']).size
+  const head = async () => {
+    await tab.press({ key: 'ruins-notebook-dictionary', in: 'ruins-notebook-dictionary' })
+    await clock.advance(100)
+    return (await labelsOf(tab, 'ruins-notebook-dictionary'))[0].slice(2)
+  }
+  expect(await head()).toBe('📖 Unown dictionary 1/' + withCandles(BIRTHDAYLESS))
+  await run($, 'birthday 03-12')
+  expect(await head()).toBe('📖 Unown dictionary 1/' + dictionaryOf('en').length)
+  await run($, 'events')
+  expect(await head()).toBe('📖 Unown dictionary 1/' + withCandles([]))
+  expect(withCandles([])).toBeLessThan(withCandles(BIRTHDAYLESS))
+})
+
+test("a trip west, Monday's midnight coming hours later, writes no extra entry", { timeoutMs: 60000 }, async ($, on) => {
+  const monday = new Date(2026, 11, 7).getTime()
+  const entry = { from: monday - 7 * DAY - 6 * 3600000, to: monday - 6 * 3600000, finds: [], letters: [], words: [], theory: 0 }
+  const { saved, clock } = await startedWith($, on, { ...RUINS, alphNotebook: { ...newNotebook(entry.from), entries: [entry] } }, {}, { now: monday + 10 * 3600000 })
+  await clock.advance(60000)
+  expect(saved.alphNotebook.entries).toHaveLength(1)
 })
 
 // What the terminal tells of the Ruins, the pane mounted and gone again
@@ -316,4 +377,45 @@ test('another command leaves the usual word', { timeoutMs: 60000 }, async ($, on
   await $.tool.call({ tool: 'Bash', command: 'git status' })
   await clock.advance(60000)
   expect(await ruinsText($)).toContain('🌌 The Unown letters line up in the sky: ' + rowsWords(skyRows(RUINS.unown, period, sky())))
+})
+
+test("late at night the words are sleepy ones, the day's words still ahead of them", () => {
+  expect([2, 4, 5, 12, 23].map((hour) => isLateNight(at(12, 9, hour)))).toEqual([true, true, false, false, false])
+  const period = wordPeriod(at(12, 9))
+  expect(NIGHT_WORDS.en).toContain(skyRows(EVERY, period, sky('en', { night: true })).rows[0])
+  expect(NIGHT_WORDS.pl).toContain(skyRows(EVERY, period, sky('pl', { night: true })).rows[0])
+  expect(OCCASION_WORDS.Halloween.en).toContain(skyRows(EVERY, period, sky('en', { night: true, occasion: 'Halloween' })).rows[0])
+  expect(dictionaryOf('pl')).toEqual(expect.arrayContaining(NIGHT_WORDS.pl))
+})
+
+test('an entry tells the pieces of the mosaic uncovered in its days, the one that made it whole in gold', { timeoutMs: 60000 }, async ($, on) => {
+  const [from, to] = [at(11, 30, 0), at(12, 7, 0)]
+  const mosaic = Array.from({ length: 12 }, (_, piece) => ({ piece, at: piece < 9 ? at(11, 1) : at(12, 2) }))
+  const entry = withEntry(newNotebook(from), { from, to, finds: [], mosaic, report: reportOf(''), whole: false }).entries[0]
+  expect(entry).toMatchObject({ pieces: 3, mosaicDone: true })
+  expect(withEntry(newNotebook(from), { from, to, finds: [], mosaic: mosaic.slice(0, 11), report: reportOf(''), whole: false }).entries[0]).toMatchObject({ pieces: 2, mosaicDone: false })
+  await startedWith($, on, { ...RUINS, alphNotebook: { ...newNotebook(from), entries: [{ ...entry, finds: [{ item: 'Rare Candy' }] }] } }, {}, { now: at(12, 9) })
+  const tab = await mount($, 'elm', 'Ruins of Alph', 80)
+  const text = textOf(await tab.drawn())
+  expect(text).toContain("🧩 The ancient mosaic on the dig's floor is whole!")
+  expect(text).toContain('🧩 Pieces of the ancient mosaic uncovered: 3')
+})
+
+test('on a night of the full moon the letters go round the moon across the sky, a word still first', () => {
+  const scene = { sky: 'night', rain: false, frame: 0, chambers: {}, letters: [...'abcdefgh'], layer: 0, word: null, moon: true }
+  const front = (more = {}) => ruinsRoom({ ...scene, ...more }).front
+  expect(front()).toContain('#fff8d8')
+  expect(front({ moon: false })).not.toContain('#fff8d8')
+  expect(front({ frame: 1 })).not.toBe(front())
+  expect(front({ frame: 48 })).toBe(front())
+  const word = { rows: ['hello'], shiny: false, once: false }
+  expect(front({ word })).toBe(front({ word, moon: false }))
+})
+
+test("the Ruins' tab has the letters go round the moon on a full moon's night", { timeoutMs: 60000 }, async ($, on) => {
+  let night = at(12, 1, 23)
+  while (!isFullMoon(night)) night += DAY
+  await startedWith($, on, { ...RUINS, alphNotebook: newNotebook(at(11, 1)) }, {}, { now: night })
+  const tab = await mount($, 'elm', 'Ruins of Alph', 80)
+  expect(JSON.stringify(await tab.drawn())).toContain('fff8d8')
 })
