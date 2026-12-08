@@ -42,6 +42,9 @@ const LORE = {
   unown: { cozy: true, says: () => unownIntro(false), term: () => unownIntro(true) },
   'unown-full': { cozy: true, says: () => (S.cozy ? UNOWN_FULL_COZY : UNOWN_FULL) },
   hoenn: { says: "Professor Elm called: the ! and the ? too, all 28! The stone in the inner chamber fell away from a relief of an old legend of Hoenn, far to the south: a titan of the land, a titan of the sea, and a great serpent of the sky above them. I sent a sketch to my old friend Professor Birch there, who knows the tale like no one else, and he wrote back at once, with a postcard for you: it's pinned up in your room now." },
+  // Babies in Eggs once the S.S. Aqua sails, and the first one hatched, told by Professor Elm
+  'johto-babies': { says: 'Professor Elm called: Johto awaits! Eggs may hold baby Pokémon now too, the first forms of mons you know, like Pichu, Cleffa, and Igglybuff. Babies come only from Eggs, so keep one with you.' },
+  'first-baby': { says: 'Professor Elm called: your first baby Pokémon hatched! Babies are a mystery we are only starting to understand. Raise it well: some evolve once they trust you, others as they grow stronger.' },
   // The legendary beasts woken at the Burned Tower, told once they roam
   roamers: { says: 'Three legendary Pokémon woke under the Burned Tower and ran off across Johto! Each roams a new place every day. Meet one, and the Legend Radar follows it from then on.' },
   // The welcome's last word, for the way to play chosen
@@ -336,6 +339,11 @@ async function explainNow($, id) {
   const lore = loreOf(id)
   if (!lore || (S.cozy && !lore.cozy)) return
   await tellOnce($, id, 'lore:' + id)
+}
+// Whether news under id was told already
+export async function loreTold($, id) {
+  const saved = await $.store.get(LORE_TOLD_KEY)
+  return Array.isArray(saved) && saved.includes(id)
 }
 // News told once a save, under id, as loreTold keeps what was
 async function tellOnce($, id, news) {

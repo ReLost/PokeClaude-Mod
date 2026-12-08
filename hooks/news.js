@@ -8,12 +8,24 @@ import { t } from './i18n.js'
 
 export const NEWS = [
   {
+    version: '0.99.2',
+    icon: '📌',
+    title: 'The Pokédex remembers',
+    rank: 1,
+    items: [
+      '📌 On the desktop, a Pokédex entry tells when Professor Oak last studied that kind in his Lab, and what he wrote.',
+      '✨ A kind caught shiny has a ✨ by its number, and its entry lets you pick its usual colors or its shiny ones.',
+      '🥚 Once you set off for Johto, Professor Elm calls to say Eggs may hold babies now, and the entry of a Kanto kind with a baby names it.',
+      '🍼 Your first baby to hatch gets a line of its own in the Journal, and Professor Elm calls about it.',
+    ],
+  },
+  {
     version: '0.99.1',
     icon: '🥚',
     title: 'Babies wait for Johto',
     rank: 1,
     items: [
-      "🥚 Gen 2's baby Pokémon, Pichu, Cleffa, Igglybuff, Togepi, Smoochum, Elekid, Magby and Tyrogue, hatch from Eggs only once you've set off for Johto, so no Egg tells of it early; in Cozy mode, once Johto opens there. Till then a Children's Day present holds one of its items.",
+      "🥚 Gen 2's baby Pokémon, Pichu, Cleffa, Igglybuff, Togepi, Smoochum, Elekid, Magby and Tyrogue, come in Eggs your mon finds, Professor Oak gives or incubates, or a present holds only once you've set off for Johto; in Cozy mode, once Johto opens there. Till then a Children's Day present holds one of its items. Professor Elm's Togepi Egg still comes after the Hall of Fame, and a baby you have at the Day Care still finds an Egg of its own kind.",
     ],
   },
   {
@@ -22,7 +34,7 @@ export const NEWS = [
     title: 'A closer look at the Lab',
     rank: 1,
     items: [
-      "🔍 Rest the pointer on anything in Professor Oak's Lab for a closer look. Each photo on his corkboard tells the mon he studied, the day, what he wrote of it, and how far its research has come, and a click on it opens its Pokédex entry. His desk, the table of Poké Balls, the bookshelf, his map and posters, the incubator, the examination table, the tanks and the telescope tell what they hold.",
+      "🔍 Rest the pointer on anything in Professor Oak's Lab for a closer look. Each photo on his corkboard tells the mon he studied, the day, what he wrote of it, and how far its research has come, and a click on it opens its Pokédex entry. His desk, the table of Poké Balls, the bookshelf, his map and posters, the incubator, the examination table, the tanks and the telescope tell what they hold, Oak what he's doing, and a visitor what they say.",
       "🆕 Professor Oak's word of what Auto catch caught while you were away marks the kinds new to your Pokédex.",
     ],
   },

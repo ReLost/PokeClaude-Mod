@@ -2,6 +2,7 @@
 
 export const PL_NEWS = {
   // Every update's headline
+  'The Pokédex remembers': 'Pokédex pamięta',
   'Babies wait for Johto': 'Maluchy czekają na Johto',
   'A closer look at the Lab': 'Laboratorium z bliska',
   "The ancient mosaic": 'Starożytna mozaika',
@@ -85,12 +86,21 @@ export const PL_NEWS = {
   'Evolve when you like': 'Ewolucja, kiedy chcesz',
   'Smoother animations': 'Płynniejsze animacje',
   'Cozy mode and the Bag': 'Tryb Cozy i Plecak',
+  // 0.99.2
+  '📌 On the desktop, a Pokédex entry tells when Professor Oak last studied that kind in his Lab, and what he wrote.':
+    '📌 Na pulpicie wpis w Pokédexie mówi, kiedy Profesor Oak ostatnio badał ten gatunek w swoim Laboratorium i co zapisał.',
+  '✨ A kind caught shiny has a ✨ by its number, and its entry lets you pick its usual colors or its shiny ones.':
+    '✨ Gatunek złapany jako shiny ma ✨ przy numerze, a w jego wpisie wybierzesz zwykłe kolory albo shiny.',
+  '🥚 Once you set off for Johto, Professor Elm calls to say Eggs may hold babies now, and the entry of a Kanto kind with a baby names it.':
+    '🥚 Gdy wyruszysz do Johto, dzwoni Profesor Elm z wieścią, że w jajkach mogą się teraz trafiać maluchy, a wpis gatunku z Kanto, który ma malucha, podaje jego imię.',
+  '🍼 Your first baby to hatch gets a line of its own in the Journal, and Professor Elm calls about it.':
+    '🍼 Twój pierwszy wykluty maluch dostaje własną linię w Dzienniku, a Profesor Elm dzwoni w tej sprawie.',
   // 0.99.1
-  "🥚 Gen 2's baby Pokémon, Pichu, Cleffa, Igglybuff, Togepi, Smoochum, Elekid, Magby and Tyrogue, hatch from Eggs only once you've set off for Johto, so no Egg tells of it early; in Cozy mode, once Johto opens there. Till then a Children's Day present holds one of its items.":
-    '🥚 Małe Pokémony z 2. generacji, Pichu, Cleffa, Igglybuff, Togepi, Smoochum, Elekid, Magby i Tyrogue, wykluwają się z jajek dopiero po wyruszeniu do Johto, żeby żadne jajko nie zdradzało go za wcześnie; w trybie Cozy, gdy otworzy się tam Johto. Do tego czasu prezent na Dzień Dziecka kryje jeden ze swoich przedmiotów.',
+  "🥚 Gen 2's baby Pokémon, Pichu, Cleffa, Igglybuff, Togepi, Smoochum, Elekid, Magby and Tyrogue, come in Eggs your mon finds, Professor Oak gives or incubates, or a present holds only once you've set off for Johto; in Cozy mode, once Johto opens there. Till then a Children's Day present holds one of its items. Professor Elm's Togepi Egg still comes after the Hall of Fame, and a baby you have at the Day Care still finds an Egg of its own kind.":
+    '🥚 Maluchy z 2. generacji, Pichu, Cleffa, Igglybuff, Togepi, Smoochum, Elekid, Magby i Tyrogue, trafiają się w jajkach znalezionych przez Twojego mona, w jajkach od Profesora Oaka i z jego inkubatora oraz w prezentach dopiero po wyruszeniu do Johto; w trybie Cozy, gdy otworzy się tam Johto. Do tego czasu prezent na Dzień Dziecka kryje jeden ze swoich przedmiotów. Jajko Togepi od Profesora Elma nadal przychodzi po Galerii Sław, a maluch, którego masz w Żłobku, nadal znajduje jajko swojego gatunku.',
   // 0.99.0
-  "🔍 Rest the pointer on anything in Professor Oak's Lab for a closer look. Each photo on his corkboard tells the mon he studied, the day, what he wrote of it, and how far its research has come, and a click on it opens its Pokédex entry. His desk, the table of Poké Balls, the bookshelf, his map and posters, the incubator, the examination table, the tanks and the telescope tell what they hold.":
-    '🔍 Najedź kursorem na cokolwiek w Laboratorium Profesora Oaka, by przyjrzeć się z bliska. Każde zdjęcie na jego tablicy mówi, jakiego mona zbadał, kiedy, co o nim zapisał i jak daleko zaszły badania tego gatunku, a kliknięcie otwiera jego wpis w Pokédexie. Biurko, stolik z Poké Ballami, regał, mapa i plakaty, inkubator, stół do badań, zbiorniki i teleskop mówią, co w nich jest.',
+  "🔍 Rest the pointer on anything in Professor Oak's Lab for a closer look. Each photo on his corkboard tells the mon he studied, the day, what he wrote of it, and how far its research has come, and a click on it opens its Pokédex entry. His desk, the table of Poké Balls, the bookshelf, his map and posters, the incubator, the examination table, the tanks and the telescope tell what they hold, Oak what he's doing, and a visitor what they say.":
+    '🔍 Najedź kursorem na cokolwiek w Laboratorium Profesora Oaka, by przyjrzeć się z bliska. Każde zdjęcie na jego tablicy mówi, jakiego mona zbadał, kiedy, co o nim zapisał i jak daleko zaszły badania tego gatunku, a kliknięcie otwiera jego wpis w Pokédexie. Biurko, stolik z Poké Ballami, regał, mapa i plakaty, inkubator, stół do badań, zbiorniki i teleskop mówią, co w nich jest, Oak, czym się zajmuje, a gość, co ma do powiedzenia.',
   "🆕 Professor Oak's word of what Auto catch caught while you were away marks the kinds new to your Pokédex.":
     '🆕 Wiadomość Profesora Oaka o tym, co automatyczne łapanie złapało pod Twoją nieobecność, oznacza gatunki nowe w Twoim Pokédexie.',
   // 0.98.4

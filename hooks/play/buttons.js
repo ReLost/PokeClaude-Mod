@@ -62,7 +62,7 @@ import { startDrawPerf, stopDrawPerf } from './drawperf.js'
 import { lookInTurn, pressLook, saveLook } from './looking.js'
 import { callBack, pickCommand, sendOff } from './errands.js'
 import { introSeen, oakAllDone, oakDone, todayOpenOf, todayUnfolded } from './guide.js'
-import { DEX_ORDERS, DEX_REGIONS, DEX_SHOWS } from '../pokedex.js'
+import { DEX_ORDERS, DEX_PLAIN, DEX_REGIONS, DEX_SHINY, DEX_SHOWS, REGION_DEX } from '../pokedex.js'
 import { dexKey } from '../dex.js'
 import { flushToasts, replyToast } from './toasts.js'
 import { ask, drop, yesCounts } from './asks.js'
@@ -635,7 +635,9 @@ export async function pressButton($, key) {
   // A photo on Professor Oak's corkboard clicked: its mon's entry in the Pokédex, opened in front;
   // the rest of his Lab's scene only shows its words
   if (key.startsWith(LAB_PHOTO)) {
-    pickDexEntry($, dexKey(key.slice(LAB_PHOTO.length).split(':')[1]))
+    const kind = dexKey(key.slice(LAB_PHOTO.length).split(':')[1])
+    await showInDex($, kind)
+    pickDexEntry($, kind)
     return openDexPane($, true)
   }
   if (key.startsWith(LAB_SPOT)) return
@@ -1047,7 +1049,12 @@ async function pressPages($, key) {
   } else if (key.startsWith('dex-unown-pick-')) {
     replyToast($, (await pickLetter($, key.slice('dex-unown-pick-'.length))).text)
   } else if (key.startsWith('dex-pick-')) pickDexEntry($, key.slice('dex-pick-'.length))
-  else if (key === 'dex-move' && S.dexPicked) {
+  else if (key.startsWith(DEX_PLAIN) || key.startsWith(DEX_SHINY)) {
+    // The kind the row was drawn for, though another was opened since
+    const kind = key.slice(key.indexOf(':') + 1)
+    const others = S.dexPlain.filter((one) => one !== kind)
+    S.dexPlain = key.startsWith(DEX_PLAIN) ? [...others, kind] : others
+  } else if (key === 'dex-move' && S.dexPicked) {
     playDexMove(S.dexPicked)
   } else if (key.startsWith('dex-show-')) {
     replyToast($, (await pokemonCommand($, { args: key.slice('dex-show-'.length) })).text)
@@ -1085,6 +1092,19 @@ async function pressPages($, key) {
 
 // A kind's entry opened in the Pokédex, its words read, and its research shown under it, Professor
 // Oak telling of it the first time
+// A kind opened from elsewhere shown though the Pokédex's filter or region hid it: every kind
+// shown, as a kind studied is caught, and its own region, as saved
+async function showInDex($, key) {
+  if (!['all', 'caught'].includes(S.dexShow)) {
+    S.dexShow = 'all'
+    await $.store.set(DEX_SHOW_KEY, S.dexShow)
+  }
+  if (!REGION_DEX[S.dexRegion].includes(key)) {
+    S.dexRegion = REGION_DEX.kanto.includes(key) ? 'kanto' : 'johto'
+    await $.store.set(DEX_REGION_KEY, S.dexRegion)
+  }
+}
+
 function pickDexEntry($, key) {
   S.dexPicked = key
   readFlavor($, key).catch((err) => logOnce($, err))

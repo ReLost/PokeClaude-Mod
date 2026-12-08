@@ -23,7 +23,7 @@ import { elmShows, readAlph, riddleDone, riddleShown } from './alph.js'
 import { panelCluesOf } from './unown.js'
 import { COULD_HELP, digLines, digText, digView, helperLabel, helperLine, mosaicHead, REGISTER_SORTS, registerFull, registerHead, registerLines } from './ruinsdig.js'
 import { notebookSection, notebookText, readNotebook, skyLine, skyNow } from './ruinsnotes.js'
-import { frameUndrawn, pictureGrid, roomLayers, tabChangedAlone } from './panes.js'
+import { boxSpot, frameUndrawn, pictureGrid, roomLayers, tabChangedAlone } from './panes.js'
 import { ELM_PANE_ID } from './paneids.js'
 import { ALPH_WORDS_KEY } from '../storekeys.js'
 
@@ -82,16 +82,13 @@ export function stepRuins() {
 }
 
 // The chambers as spots for a click, shares of the picture
-const SHARE_PLACES = 4
-const share = (n, of) => Number((n / of).toFixed(SHARE_PLACES))
 const INNER_CARDS = {
   sealed: "🗿 A stone slab with Unown's eye carved in it",
   open: '🗿 The inner chamber: click to see its wall',
   done: '🗿 The inner chamber: click to see its wall',
 }
 function doorSpots(scene) {
-  const [w, h] = RUINS_SIZE
-  const spot = (mon, [x, y], [wide, tall], card) => ({ press: DOOR_PRESS + mon, left: share(x, w), right: share(x + wide, w), top: share(y, h), bottom: share(y + tall, h), card: [card] })
+  const spot = (mon, [x, y], [wide, tall], card) => boxSpot(DOOR_PRESS + mon, [x, y, wide, tall], RUINS_SIZE, [card])
   return [
     ...CHAMBERS.map(({ mon, at, size }) => spot(mon, at, size, t('🗿 The {chamber} chamber: click to see its wall', { chamber: displayName(mon) }))),
     spot(INNER_CHAMBER, INNER_DOOR.at, INNER_DOOR.size, t(INNER_CARDS[scene.inner])),

@@ -518,6 +518,8 @@ export const S = {
   dexFirst: null,
   dexFirsts: [],
   dexPicked: null,
+  // The kinds caught shiny the Pokédex shows in their usual colors, as picked in their entries
+  dexPlain: [],
   nowMs: 0,
   stats: {},
   needsOn: true,

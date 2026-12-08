@@ -358,7 +358,7 @@ export const PL = {
   Labcoat: 'Fartuch',
   Ace: 'Ace',
   // What the backpack carries: a Pokédex patch on its strap at its tier, or nothing
-  Plain: (v) => (v.part === 'packStyle' ? 'Nic' : 'Zwykły'),
+  Plain: (v) => (v.part === 'packStyle' ? 'Nic' : v.part === 'colors' ? 'Zwykłe' : 'Zwykły'),
   Bronze: (v) => (v.part === 'packStyle' ? 'Brązowa naszywka' : 'Brązowy'),
   Cable: 'Link Cable',
   Cape: 'Peleryna',

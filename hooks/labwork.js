@@ -19,7 +19,7 @@ import { MON_TYPES } from './types.js'
 import { hours } from './texts.js'
 import { weekOf } from './weekly.js'
 import { itemName, t } from './i18n.js'
-import { dayKey } from './dates.js'
+import { dayKey, shortDate } from './dates.js'
 
 const SEED = 4441
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -232,3 +232,5 @@ const STUDY_NOTES = [
 export const studyNote = (name, day) => STUDY_NOTES[hashBy(day + name, SEED) % STUDY_NOTES.length]
 // The mons he studied as saved, newest last, each { key, day, note }, of the mons drawn
 export const studiedOf = (saved) => (Array.isArray(saved) ? saved.filter((one) => typeof one?.key === 'string' && Object.hasOwn(SPRITES, one.key) && typeof one.day === 'string' && STUDY_NOTES.includes(one.note)) : [])
+// The day a mon was studied, like "Nov 20"
+export const studiedDay = (one) => shortDate([Number(one.day.slice(5, 7)), Number(one.day.slice(8, 10))])

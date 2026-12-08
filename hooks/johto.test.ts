@@ -136,15 +136,50 @@ const placeAt = (name: string) => JOHTO_ROUTES.find((p) => p.name === name)
 
 test('a Champion sets off for Johto with /pokemon johto go, the ship sailing the next day, and one not yet Champion is told to enter the Hall of Fame first', { timeoutMs: 60000 }, async ($, on) => {
   const saved = champion()
-  await startedWith($, on, saved, NOON)
+  const { clock } = await startedWith($, on, saved, NOON)
   expect(await run($, 'johto')).toContain('Johto waits!')
   expect(await run($, 'johto go')).toMatch(/^⛵ The S\.S\. Aqua sails for Johto with the next day/)
   expect(saved.johto).toEqual({ departed: today })
   expect(saved.region).toEqual({ name: 'johto', day: dayKey(NOON + DAY), from: 'kanto' })
+  // Elm tells of the babies Eggs may hold now
+  await clock.advance(100)
+  expect(saved.loreTold).toContain('johto-babies')
   expect(await run($, 'johto go')).toBe("You've set off for Johto already.")
   expect(await run($, 'johto')).toBe('⛵ The S.S. Aqua sails for Johto with the next day: your journey goes on at New Bark Town.')
   // Till the ship sails, Elm has nothing for you
   expect(await run($, 'johto chikorita')).toBe('Professor Elm waits for you in New Bark Town, once the S.S. Aqua has sailed.')
+})
+
+test('Elm tells of babies in Eggs as the save of a trainer who set off before he did loads, and not before setting off', { timeoutMs: 60000 }, async ($, on) => {
+  const saved = sailed()
+  await startedWith($, on, saved, NOON)
+  expect(saved.loreTold).toContain('johto-babies')
+  expect(oakSaid(saved)).toContain('Professor Elm called: Johto awaits! Eggs may hold baby Pokémon now too, the first forms of mons you know, like Pichu, Cleffa, and Igglybuff. Babies come only from Eggs, so keep one with you.')
+})
+
+test('a Champion not yet set off hears nothing of babies in Eggs', { timeoutMs: 60000 }, async ($, on) => {
+  const saved = champion()
+  await startedWith($, on, saved, NOON)
+  expect(saved.loreTold ?? []).not.toContain('johto-babies')
+})
+
+test('once Johto opens, the entry of a Kanto kind with a baby names it, and Cozy mode, which sets Eggs aside, leaves it out', () => {
+  const before = { johto: S.johto, cozy: S.cozy }
+  const dex = { pikachu: { seen: 1, caught: 1 }, pidgey: { seen: 1, caught: 1 } }
+  const baby = '🥚 Its baby Pichu hatches from Eggs'
+  try {
+    S.cozy = false
+    S.johto = null
+    expect(dexInfoLines(dex, 'pikachu', () => null)).not.toContain(baby)
+    S.johto = { departed: today }
+    expect(dexInfoLines(dex, 'pikachu', () => null)).toContain(baby)
+    expect(dexInfoLines(dex, 'pidgey', () => null).join(' ')).not.toContain('🥚')
+    S.cozy = true
+    expect(dexInfoLines(dex, 'pikachu', () => null)).not.toContain(baby)
+  } finally {
+    S.johto = before.johto
+    S.cozy = before.cozy
+  }
 })
 
 test("a Champion not yet set off has Johto atop the Gyms tab, the S.S. Aqua rocking at sea, a gold bar atop the pane that its ✕ closes for good, and Professor Oak's word of it once", { timeoutMs: 60000 }, async ($, on) => {

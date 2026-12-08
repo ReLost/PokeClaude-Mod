@@ -354,6 +354,8 @@ export const PL_TABS = {
   'A gift from Professor Elm, one of his three': 'Prezent od Profesora Elma, jeden z jego trzech',
   '{found}, once you have caught {mon}': '{found}, gdy złapiesz {mon}',
   'Evolve {mon} into {how}': 'Ewoluuj {mon} w {how}',
+  'Its baby {baby} hatches from Eggs': 'Jego maluch {baby} wykluwa się z jajek',
+  '{name} colors:': 'Kolory {name}:',
   '{evolve}, or {given}': '{evolve} albo {given}',
   'Found at: {places}': 'Spotykany w: {places}',
   'Family: {family}': 'Rodzina: {family}',

@@ -481,6 +481,67 @@ test('/pokemon dex on the desktop opens the Pokédex grid, a page at a time, wit
   expect((await pictures()).at(-1)).toBe('#151 ???')
 })
 
+test("a kind caught shiny has a ✨ by its number, and its entry picks its usual colors or its shiny ones; one not shiny has no choice", async ($, on) => {
+  const dex = { pikachu: { seen: 1, caught: 2, shiny: true }, raichu: { seen: 1, caught: 2 } }
+  await startedWith($, on, { dex })
+  await mount($, 'pokemon', 'Pokémon')
+  await run($, 'dex')
+  const view = await mount($, 'pokedex', 'Pokédex')
+  await view.press({ key: 'dex-next', in: 'dex-pager' })
+  const picture = async (alt: string) => JSON.stringify(nodesOf(await view.drawn()).find((n) => n.type === 'Svg' && propsOf(n).alt === alt))
+  expect(textOf(await view.drawn())).toContain('#025✨')
+  expect(textOf(await view.drawn())).not.toContain('#026✨')
+  const shiny = await picture('Pikachu')
+  await clickSpot(view, 'dex-pick-pikachu')
+  const colors = async () => JSON.stringify(await view.drawn({ in: 'dex-colors' }))
+  expect(await colors()).toContain('● ✨ Shiny')
+  expect(await colors()).toContain('Pikachu colors:')
+  // In its own frame atop the tab, over the Pokédex's head
+  const tree = JSON.stringify(await view.drawn())
+  expect(tree.indexOf('dex-colors')).toBeGreaterThan(-1)
+  expect(tree.indexOf('dex-colors')).toBeLessThan(tree.indexOf('Seen 2, caught 2 of 151.'))
+  await view.press({ key: 'dex-colors-plain:pikachu', in: 'dex-colors' })
+  expect(await colors()).toContain('● Plain')
+  const plain = await picture('Pikachu')
+  expect(plain).not.toBe(shiny)
+  // The ✨ stays by its number, as it was caught shiny all the same
+  expect(textOf(await view.drawn())).toContain('#025✨')
+  await view.press({ key: 'dex-colors-shiny:pikachu', in: 'dex-colors' })
+  expect(await picture('Pikachu')).toBe(shiny)
+  await clickSpot(view, 'dex-pick-raichu')
+  expect(nodesOf(await view.drawn()).some((n) => n.type === 'Client' && (n.key ?? propsOf(n).key) === 'dex-colors')).toBe(false)
+})
+
+test("a Pokédex entry tells Professor Oak's latest study of its kind", async ($, on) => {
+  const dex = { pikachu: { seen: 1, caught: 2 } }
+  const specimens = [
+    { key: 'pikachu', day: '2026-11-20', note: '{name} made friends with Daisy at once.' },
+    { key: 'pikachu', day: '2026-11-24', note: '{name} sorted my books by color. Helpful, I suppose.' },
+  ]
+  await startedWith($, on, { dex, specimens })
+  await mount($, 'pokemon', 'Pokémon')
+  await run($, 'dex')
+  const view = await mount($, 'pokedex', 'Pokédex')
+  await view.press({ key: 'dex-next', in: 'dex-pager' })
+  await clickSpot(view, 'dex-pick-pikachu')
+  const entry = textOf(await view.drawn())
+  expect(entry).toContain('📌 Studied by Professor Oak on Nov 24: Pikachu sorted my books by color. Helpful, I suppose.')
+  expect(entry).not.toContain('Nov 20')
+})
+
+test("in Cozy mode, which sets his Lab aside, a Pokédex entry tells nothing of Professor Oak's study", async ($, on) => {
+  const dex = { pikachu: { seen: 1, caught: 2 } }
+  await startedWith($, on, { dex, mode: 'cozy', specimens: [{ key: 'pikachu', day: '2026-11-20', note: '{name} made friends with Daisy at once.' }] })
+  await mount($, 'pokemon', 'Pokémon')
+  await run($, 'dex')
+  const view = await mount($, 'pokedex', 'Pokédex')
+  await view.press({ key: 'dex-next', in: 'dex-pager' })
+  await clickSpot(view, 'dex-pick-pikachu')
+  const entry = textOf(await view.drawn())
+  expect(entry).toContain('#025 Pikachu')
+  expect(entry).not.toContain('📌 Studied by')
+})
+
 test('the Pokédex pane fits more mons to a page as it grows, and keeps the page it was on', async ($, on) => {
   await startedWith($, on)
   await mount($, 'pokemon', 'Pokémon')

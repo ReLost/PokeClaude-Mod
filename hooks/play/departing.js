@@ -20,6 +20,7 @@ import { bySurface } from '../surface.js'
 import { keepCaught } from './battling.js'
 import { logOnce } from './errors.js'
 import { oakTells } from './guide.js'
+import { oakExplains } from './lore.js'
 import { dropNews } from './quiz.js'
 import { note } from './journaling.js'
 import { isChampion, loadRoster } from './league.js'
@@ -82,6 +83,7 @@ async function departNow($) {
   // Silver's team grows from the one he took, Elm's gift from Cozy mode setting it already
   if (S.johto.starter) await loadRoster($)
   note($, 'event', t('Set off for Johto on the S.S. Aqua'))
+  oakExplains($, 'johto-babies').catch((err) => logOnce($, err))
   panesChanged()
   $.ui.invalidate('ui.render')
   return { text: t("⛵ The S.S. Aqua sails for Johto with the next day: your journey goes on at New Bark Town, and Kanto waits where you left it. Gold and Silver's rules start now: Dark and Steel join the types, Magnemite and Magneton are Steel too, and Ghost hits Psychic hard.") }

@@ -137,8 +137,8 @@ nothing: what one mode sets aside waits for you in the others.
 - 🎯 What to catch next, a short line each: the kinds at today's place still to catch, your mons a few levels from evolving, and the stones they wait for.
 - 🗺️ His research map, a pin for every 6 kinds researched, and his posters for your Pokédex.
 - 🔍 From Lv. 6, every few days he borrows a spare mon of your Box for a day of study on his examination table, sending it back with a gift; Settings can have him ask first, sent from the Lab or with `/pokemon specimen send`.
-- 📌 The mons he studied go up on his corkboard, the newest 8, and the Lab's 📌 Studied mons lists each with its day and his note.
-- 🔍 The pointer resting on anything in the Lab's room tells about it: a photo on the corkboard its mon, its day, his note and its research, a click opening its Pokédex entry; his desk, the Poké Balls, the bookshelf, the map and posters, the incubator, the examination table, the tanks and the telescope what they hold.
+- 📌 The mons he studied go up on his corkboard, the newest 8, and the Lab's 📌 Studied mons lists each with its day and his note; on the desktop, a kind's Pokédex entry tells when he last studied it, and what he wrote.
+- 🔍 The pointer resting on anything in the Lab's room tells about it: Oak and what he's doing, a visitor and what they say, a photo on the corkboard its mon, its day, his note and its research, a click opening its Pokédex entry; his desk, the Poké Balls, the bookshelf, the map and posters, the incubator, the examination table, the tanks and the telescope what they hold.
 - 🥚 From Lv. 8, his incubator in the room warms an Egg beside the one you carry, about twice as slowly, and hands it to you ready once you carry none. It's upgraded as your research grows: faster heaters, Oak's Eggs sooner, rare Eggs, and shinies twice as often.
 - 💡 A tip of the day from him, on the mod and on Pokémon themselves, each waiting for the feature it's about.
 - 📕 His latest rating of your Pokédex, and how far the next one is.
@@ -221,6 +221,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 📓 The researchers at the Ruins of Alph keep a notebook under the dig: each Monday an entry about the week, what the dig turned up, the Unown caught (shiny ones ✨), the words the letters spelled, and one of their theories about the Ruins, a year of entries kept, the older a page at a time. Now and then, about every two hours, the Unown letters floating over the Ruins line up into a word in the sky for ten minutes, in the mod's language, of letters you caught: the day's own on an event's day, COMMIT after a commit that works and TEST after tests that pass, sleepy ones after midnight, one in about 50 in shiny colors; and once ever, something more. The notebook's 📖 Unown dictionary lists every word the sky can spell, those seen in capitals, the rest as dots. 🌙 On a night of the full moon a big moon rises over the Ruins and the letters go round it across the sky.
 - 🧪 Professor Elm has Chikorita, Cyndaquil, and Totodile for you to pick from, and a red-haired boy runs off with another.
 - 🥚 After 4 Johto badges Professor Elm calls with an Egg of one of his other two, and after 8 with the last, so all three can be yours.
+- 🍼 Once you set off, Eggs may hold Johto's babies, Pichu, Cleffa and the rest, Professor Elm calling to say so, and the Pokédex entry of a Kanto kind with a baby names it; your first baby hatched gets a Journal line and a call from Elm.
 - ⚔️ Silver, that red-haired boy, waits at five stops along Johto's way, his team growing from the one he took.
 - 🔀 The map switches between Johto and Kanto: the other region is a day trip away, or a move back for good.
 - 🎀 A day at every place of Johto brings its Tour Ribbon, Fast Travel there, and Johto's mons in the wild everywhere.
@@ -262,6 +263,7 @@ nothing: what one mode sets aside waits for you in the others.
 - 📕 The Pokédex keeps track of the 151, by number or, on the desktop, by habitat.
 - 🌟 Each day one you haven't caught yet is the mon of the day, turning up more often.
 - ✨ Catch one kind again and again for a shiny chain, its shinies coming more often.
+- ✨ A kind caught shiny has a ✨ by its number in the Pokédex, and its entry shows it in its shiny or its usual colors, as you pick.
 - 🔥 A mighty mon leaves a trail of its types behind it as it walks.
 - 📈 Wild mons grow stronger with your Trainer level.
 

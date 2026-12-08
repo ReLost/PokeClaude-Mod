@@ -47,7 +47,7 @@ import { rodNow } from '../fishing.js'
 import { layeredShot, photoCorner, savePhoto, tipAfter } from './photo.js'
 import { isChampion } from './league.js'
 import { pressButton } from './buttons.js'
-import { frameUndrawn, openPane, roomLayers, sectionBreak, setDrawn, tabChangedAlone } from './panes.js'
+import { boxSpot, frameUndrawn, openPane, roomLayers, sectionBreak, setDrawn, tabChangedAlone } from './panes.js'
 import { callCommand } from './calling.js'
 import { replyToast } from './toasts.js'
 import { itemName, t } from '../i18n.js'
@@ -185,16 +185,12 @@ const thingTitle = (thing) => t(THINGS[thing].title, { name: nameOf(S.mon), even
 const pressOpen = (thing) => THINGS[thing].press && (!THINGS[thing].opens || isOpen(THINGS[thing].opens))
 // The things of the room as spots for a click, shares of the picture, a thing's second box and on
 // pressed as 'room-thing:<thing>#<n>', so the pointer's card stands over the box it is on
-// Shares kept to SHARE_PLACES places, as the spots go to the desktop with every frame of the room
-const SHARE_PLACES = 4
-const share = (n, of) => Number((n / of).toFixed(SHARE_PLACES))
 export function touchSpots(scene) {
-  const [w, h] = ROOM_SIZE
   const boxes = {}
-  return roomSpots(scene).map(({ thing, box: [x, y, wide, tall] }) => {
+  return roomSpots(scene).map(({ thing, box }) => {
     boxes[thing] = (boxes[thing] ?? 0) + 1
     const press = pressOpen(thing) ? THINGS[thing].press : 'room-thing:' + thing + (boxes[thing] > 1 ? '#' + boxes[thing] : '')
-    return { press, left: share(x, w), right: share(x + wide, w), top: share(y, h), bottom: share(y + tall, h), card: [thingTitle(thing)] }
+    return boxSpot(press, box, ROOM_SIZE, [thingTitle(thing)])
   })
 }
 

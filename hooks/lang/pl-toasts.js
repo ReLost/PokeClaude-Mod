@@ -240,6 +240,7 @@ export const PL_TOASTS = {
   'It joined your box.': 'Dołącza do Twojego Boxa.',
   'Congratulations! A {name} hatched from the Egg!': 'Gratulacje! Z jajka wykluł się {name}!',
   'A {name} hatched from the Egg': 'Z jajka wykluł się {name}',
+  'A {name} hatched from the Egg, your first baby Pokémon': 'Z jajka wykluł się {name}, Twój pierwszy maluch',
   'Professor Elm of New Bark Town, in a region to the west, sent you a mysterious Egg, as Professor Oak told him you would look after it well.':
     'Profesor Elm z New Bark Town, z regionu na zachód stąd, przysłał Ci tajemnicze jajko, bo Profesor Oak zapewnił go, że dobrze się nim zaopiekujesz.',
   'It hatched as it came: a {name}!': 'Wykluło się zaraz po przybyciu: to {name}!',

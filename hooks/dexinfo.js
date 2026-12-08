@@ -1,9 +1,9 @@
-import { isCaught, JOHTO_WILD, PLACE_ONLY, tierOf, waitsOn, WILD, WILD_FINALS } from './dex.js'
+import { DEX, isCaught, JOHTO_WILD, PLACE_ONLY, tierOf, waitsOn, WILD, WILD_FINALS } from './dex.js'
 import { baseOf } from './egg.js'
 import { givenHow } from './errands.js'
 import { babyOf, evolutionsOf, preEvolutionOf } from './evolutions.js'
 import { SPECIAL_HOW } from './events.js'
-import { ELM_STARTERS } from './johto.js'
+import { ELM_STARTERS, goldSilver } from './johto.js'
 import { displayName } from './names.js'
 import { evolutionText } from './texts.js'
 import { placesOf } from './routes.js'
@@ -40,6 +40,13 @@ function howToGet(key) {
   return given ? t('{evolve}, or {given}', { evolve, given: given[0].toLowerCase() + given.slice(1) }) : evolve
 }
 
+// A Kanto kind's baby, which Eggs hold once Johto opens, though not in Cozy mode, which sets Eggs
+// aside, like "🥚 Its baby Pichu hatches from Eggs", or null
+function babyLine(key) {
+  const baby = DEX.includes(key) && goldSilver() && !S.cozy ? babyOf(key) : null
+  return baby ? '🥚 ' + t('Its baby {baby} hatches from Eggs', { baby: displayName(baby) }) : null
+}
+
 // The places of the routes a mon comes at, like "Found at: 🌲 Viridian Forest, 🌿 Route 2",
 // or null for one found at none or in Cozy mode, which sets the routes aside
 function foundAtLine(key) {
@@ -66,7 +73,7 @@ export function dexInfoLines(dex, key, flavorLine) {
   const entry = dex[key] && typeof dex[key] === 'object' ? dex[key] : null
   if (!entry) return []
   const caught = isCaught(entry)
-  return [caught && flavorLine(key), typesLine(key), caught && familyLine(key, dex), howToGet(key), foundAtLine(key), !caught && t('Catch it to read its Pokédex entry.')].filter(Boolean)
+  return [caught && flavorLine(key), typesLine(key), caught && familyLine(key, dex), howToGet(key), babyLine(key), foundAtLine(key), !caught && t('Catch it to read its Pokédex entry.')].filter(Boolean)
 }
 
 // The Pokédex entry in PokéAPI's species answer, from Red or Blue when there's one, on

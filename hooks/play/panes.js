@@ -18,6 +18,7 @@ import { activeEvent } from '../events.js'
 import { SPRITES } from '../frames.js'
 import { meterColumns } from '../meters.js'
 import { displayName } from '../names.js'
+import { studiedDay, studiedOf } from '../labwork.js'
 import { stillSvg } from '../paint.js'
 import { dexPage, drawnLength, PAGE_BUDGET, REPORT_CHARS, RESEARCH_ORDERS, RESEARCH_SHOWS } from '../pokedex.js'
 import { lettersCaught } from '../unown.js'
@@ -322,8 +323,12 @@ export const frameUndrawn = (drawnAt, askedAt) => (drawnAt ?? -Infinity) < (aske
 const ROOM_PX = 4
 // Given touch, { key, spots }, a click on one of its spots, as shares of the picture, posts its press,
 // the region over the picture alone, as wide as it is
+// The CSS pixels a pixel of a picture size wide takes in a tab columns wide, and the columns the
+// picture takes then
+const roomPx = (columns, size) => Math.max(1, Math.min(ROOM_PX, Math.floor((columns * DESKTOP_CELL_PX) / size[0])))
+export const roomColumns = (columns, size) => (roomPx(columns, size) * size[0]) / DESKTOP_CELL_PX
 export function roomLayers({ Box, Client, Svg }, room, { alt, columns, size, touch }) {
-  const px = Math.max(1, Math.min(ROOM_PX, Math.floor((columns * DESKTOP_CELL_PX) / size[0])))
+  const px = roomPx(columns, size)
   const [width, height] = size.map((n) => n * px)
   const over = (child) => Box({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: [child] })
   const layer = (source) => over(Svg({ source, alt, width, height }))
@@ -367,7 +372,7 @@ export const tabsShowing = (key) => Object.keys(TAB_KEYS).filter((id) => TAB_KEY
 // each draw sends them all to the desktop anew. However quiet, they draw again as the hour
 // turns, for what time alone changes: a day turning over, or day and night at 6:00 and 18:00.
 const TAB_KEYS = {
-  [DEX_PANE_ID]: [DEX_KEY, ROUTE_KEY, TRIP_KEY, TOUR_KEY, STATS_KEY, LEGEND_TRAIL_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, REGION_KEY, JOHTO_KEY],
+  [DEX_PANE_ID]: [DEX_KEY, ROUTE_KEY, TRIP_KEY, TOUR_KEY, STATS_KEY, LEGEND_TRAIL_KEY, JOHTO_ROUTE_KEY, JOHTO_TOUR_KEY, REGION_KEY, JOHTO_KEY, SPECIMENS_KEY],
   [BOX_PANE_ID]: [STATS_KEY, DEX_KEY, RELEASED_KEY, TRADES_OUT_KEY, BUDDIES_KEY, PARTY_PICKS_KEY, FAVORITE_KEY, BAG_KEY],
   [PARTY_PANE_ID]: [STATS_KEY, PARTY_PICKS_KEY, PARTY_AGENTS_KEY, BUDDIES_KEY, BAG_KEY, BUDDY_BONDS_KEY],
   [BAG_PANE_ID]: [BAG_KEY, STATS_KEY, QUESTS_KEY],
@@ -679,7 +684,7 @@ export async function dexPaneProps($, fit) {
   // move playing, and a gold spark on every cell
   const room = research ? RESEARCH_ROOM + GLINT_CHARS * fit : 0
   const report = (S.dexPicked === 'unown' || S.unownPreview) && lettersCaught(S.unownPreview ?? S.unown) > 0 ? REPORT_CHARS : 0
-  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - drawnLength(map) - drawnLength(legend) - room - report, { show, order, researched, ranked, keep: S.dexPicked, region })
+  const page = dexPage(dex, fit, S.dexFirst, flavorLine, PAGE_BUDGET - drawnLength(map) - drawnLength(legend) - room - report, { show, order, researched, ranked, keep: S.dexPicked, region, plain: S.dexPlain })
   S.dexFirsts = page.firsts
   S.dexFirst = page.firsts[page.page]
   // The mon of the day under the goals, its cell marked
@@ -704,5 +709,8 @@ export async function dexPaneProps($, fit) {
   // or how its reading goes
   const notes = await $.store.get(DEX_NOTE_KEY)
   const note = studied?.level >= REVEALS.note ? noteShown(notes?.[S.dexPicked]) : null
-  return { ...page, daily: monOfDay(dex, now), goals, place, map, types, legends, dex, marks, studied: studied && { ...studied, note }, show, order, gold, region }
+  // Professor Oak's latest study of the opened kind, but not in Cozy mode, which sets his Lab aside
+  const study = S.dexPicked && !S.cozy ? studiedOf(await $.store.get(SPECIMENS_KEY)).findLast((one) => dexKey(one.key) === S.dexPicked) : null
+  const oakStudy = study ? '📌 ' + t('Studied by Professor Oak on {date}: {note}', { date: studiedDay(study), note: t(study.note, { name: displayName(study.key) }) }) : null
+  return { ...page, daily: monOfDay(dex, now), goals, place, map, types, legends, dex, marks, studied: studied && { ...studied, note }, show, order, gold, region, oakStudy }
 }

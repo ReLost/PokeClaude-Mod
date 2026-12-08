@@ -283,6 +283,10 @@ export const PL_OAK = {
     'Kliknij literę w Raporcie, a Twój Unown ją pokaże.',
   '/pokemon unown <letter> shows one on your Unown, and /pokemon dex unown lists the Report.':
     '/pokemon unown <litera> pokazuje ją na Twoim Unownie, a /pokemon dex unown wypisuje Raport.',
+  'Professor Elm called: Johto awaits! Eggs may hold baby Pokémon now too, the first forms of mons you know, like Pichu, Cleffa, and Igglybuff. Babies come only from Eggs, so keep one with you.':
+    'Dzwonił Profesor Elm: Johto czeka! W jajkach mogą się teraz trafiać także maluchy, pierwsze formy znanych Ci Pokémonów, jak Pichu, Cleffa i Igglybuff. Maluchy biorą się tylko z jajek, więc warto mieć jakieś przy sobie.',
+  'Professor Elm called: your first baby Pokémon hatched! Babies are a mystery we are only starting to understand. Raise it well: some evolve once they trust you, others as they grow stronger.':
+    'Dzwonił Profesor Elm: wykluł się Twój pierwszy maluch! Maluchy to zagadka, którą dopiero zaczynamy rozumieć. Dbaj o niego: jedne ewoluują, gdy Ci zaufają, inne, gdy urosną w siłę.',
   "Professor Elm called: all 26 Unown letters! Your Unown Report is full, the first I've ever seen. Take this Master Ball, and look in your room: the Report hangs there now, framed in gold. Odd, though: two more shapes turned up at the end of the Report, a ! and a ?. Keep your eyes open at the Ruins.":
     'Dzwonił Profesor Elm: wszystkie 26 liter Unown! Twój Raport Unown jest pełny, pierwszy, jaki w życiu widziałem. Weź ten Master Ball i zajrzyj do swojego pokoju: Raport wisi tam teraz w złotej ramce. Dziwne tylko, że na końcu Raportu pojawiły się jeszcze dwa znaki: ! i ?. Miej oczy szeroko otwarte w Ruinach.',
   "Professor Elm called: all 26 Unown letters! Your Unown Report is full, the first I've ever seen. Take this Master Ball! Odd, though: two more shapes turned up at the end of the Report, a ! and a ?. Keep your eyes open: Unown turn up anywhere.":

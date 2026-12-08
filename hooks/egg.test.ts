@@ -143,6 +143,57 @@ test('a shiny Egg hatches a shiny mon, marked shiny in the Pokédex', async ($, 
   expect(saved.dex.pidgey.shiny).toBe(true)
 })
 
+test('the first baby of a save hatched is said so in the Journal, and Professor Elm calls of it', async ($, on) => {
+  const PICHU_EGG = { ...PIDGEY_EGG, mon: 'pichu', key: 'pichu', tier: 'uncommon' }
+  const { saved, clock } = await startedWith($, on, { egg: { ...PICHU_EGG, steps: 299 } })
+  await bash($, 'ok')
+  await run($, 'hatch')
+  await clock.advance(4000)
+  const notes = () => (saved.journal ?? []).map((e) => e.text)
+  expect(notes()).toContain('A Pichu hatched from the Egg, your first baby Pokémon')
+  expect(saved.loreTold).toContain('first-baby')
+  expect(saved.oakNews).toContain('lore:first-baby')
+})
+
+// A save older than Elm's word of the first baby, with a baby caught before, another or the same
+for (const [kind, dex] of [['another', { togepi: { seen: 1, caught: 1, catches: 1 } }], ['the same', { pichu: { seen: 1, caught: 1, catches: 1 } }]]) {
+  test(`a save with ${kind} baby caught before hears nothing of a first baby`, async ($, on) => {
+    const { saved, clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, mon: 'pichu', key: 'pichu', tier: 'uncommon', steps: 299 }, dex })
+    await bash($, 'ok')
+    await run($, 'hatch')
+    await clock.advance(4000)
+    expect((saved.journal ?? []).map((e) => e.text)).toContain('A Pichu hatched from the Egg')
+    expect(saved.loreTold ?? []).not.toContain('first-baby')
+  })
+}
+
+test('before Johto the Egg a mon finds holds no baby, though every other kind is caught', async ($, on) => {
+  const bases = DEX.filter((key) => preEvolutionOf(key) === null && !LEGENDARY.includes(key))
+  const dex = Object.fromEntries(bases.map((key) => [key, { seen: 1, caught: 1 }]))
+  const { saved } = await startedWith($, on, { eggTurns: 39, dex })
+  await answer($)
+  expect(saved.egg).toBeDefined()
+  expect(BABIES).not.toContain(saved.egg.mon)
+})
+
+test('a baby hatched once Elm told of the first is told as any mon hatched is', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, mon: 'pichu', key: 'pichu', tier: 'uncommon', steps: 299 }, loreTold: ['first-baby'] })
+  await bash($, 'ok')
+  await run($, 'hatch')
+  await clock.advance(4000)
+  expect((saved.journal ?? []).map((e) => e.text)).toContain('A Pichu hatched from the Egg')
+  expect(saved.oakNews ?? []).not.toContain('lore:first-baby')
+})
+
+test('a mon hatched not a baby tells nothing of babies', async ($, on) => {
+  const { saved, clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, steps: 299 } })
+  await bash($, 'ok')
+  await run($, 'hatch')
+  await clock.advance(4000)
+  expect((saved.journal ?? []).map((e) => e.text)).toContain('A Pidgey hatched from the Egg')
+  expect(saved.loreTold ?? []).not.toContain('first-baby')
+})
+
 test('an Egg left hatching when its session closed hatches as the next one starts', async ($, on) => {
   const { saved, clock } = await startedWith($, on, { egg: { ...PIDGEY_EGG, steps: 300, hatching: true } })
   await clock.advance(4000)

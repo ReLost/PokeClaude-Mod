@@ -5,7 +5,7 @@ import { hasKey } from '../keyitems.js'
 import { legendsCaught } from './legends.js'
 import { buddyNamed } from '../buddy.js'
 import { boxOf, CARD_KEYS, unlocksOf } from '../card.js'
-import { dexKey } from '../dex.js'
+import { dexKey, isCaught } from '../dex.js'
 import { MON_TYPES, typesNow } from '../types.js'
 import { SPRITES } from '../frames.js'
 import { bagOf } from '../items.js'
@@ -14,7 +14,7 @@ import { filteredJournal, JOURNAL_FILTERS, journalDays, journalOf, journalPage, 
 import { andList, displayName } from '../names.js'
 import { pagesWithin } from '../pages.js'
 import { stillSvg } from '../paint.js'
-import { cellLength, DEX_ORDER_WORDS, DEX_ORDERS, DEX_REGION_WORDS, DEX_REGIONS, DEX_SHOW_WORDS, DEX_SHOWS, dexGrid, PAGE_BUDGET, pageFit, RESEARCH_ORDERS, RESEARCH_SHOWS } from '../pokedex.js'
+import { cellLength, DEX_ORDER_WORDS, DEX_ORDERS, DEX_PLAIN, DEX_REGION_WORDS, DEX_REGIONS, DEX_SHINY, DEX_SHOW_WORDS, DEX_SHOWS, dexGrid, PAGE_BUDGET, pageFit, RESEARCH_ORDERS, RESEARCH_SHOWS } from '../pokedex.js'
 import { BANNER_PIXELS, habitatBanner, habitatColor } from '../habitat-art.js'
 import { DESKTOP_CELL_PX, PIXEL_PX } from '../constants.js'
 import { evolvesNowInto, favoriteBerryOf, nameOf } from '../records.js'
@@ -897,10 +897,15 @@ export function registerTabs(on) {
       { key: 'dex-prev', label: '◀', plain: true },
       { key: 'dex-next', label: '▶', plain: true },
     ])
-    const entry = picked ? picked.detail : [t('Click a mon to see its entry.')]
+    const entry = picked ? [...picked.detail, ...(page.oakStudy ? [page.oakStudy] : [])] : [t('Click a mon to see its entry.')]
     // In Free and Cozy mode a mon seen goes on show from its entry, one not caught as a guest
     const seen = picked && page.dex[picked.key] && typeof page.dex[picked.key] === 'object'
     const show = seen && !S.trainerMode && MONS.includes(picked.key) && picked.key !== S.mon ? [buttonsClient(elements, 'dex-show', [{ key: 'dex-show-' + picked.key, label: t('Show'), variant: 'primary', frame: FRAME_GREY }])] : []
+    // A kind caught shiny shown in its usual colors or its shiny ones, picked in a gold frame atop the
+    // tab, where it doesn't get lost under the entry
+    const colors = picked && isCaught(page.dex[picked.key]) && page.dex[picked.key].shiny
+      ? [Box({ flexDirection: 'column', alignSelf: 'flex-start', borderStyle: 'round', borderColor: FRAME_GOLD, paddingX: 1, children: [buttonsClient(elements, 'dex-colors', [{ group: [{ text: t('{name} colors:', { name: displayName(picked.key) }), bold: true }, ...radioButtons([{ key: DEX_PLAIN + picked.key, label: t('Plain', { part: 'colors' }) }, { key: DEX_SHINY + picked.key, label: '✨ ' + t('Shiny') }], (S.dexPlain.includes(picked.key) ? DEX_PLAIN : DEX_SHINY) + picked.key)] }])] })]
+      : []
     // Every one of a region's caught, Professor Oak's diploma or Elm's in a gold frame under the head
     const completed = (page.region === 'all' ? ['kanto', 'johto'] : [page.region]).map((region) => diplomaLine(page.dex, region)).filter(Boolean)
     const diploma = completed.length > 0
@@ -910,6 +915,7 @@ export function registerTabs(on) {
       flexDirection: 'column',
       gap: 1,
       children: [
+        ...colors,
         Text({ children: [page.head] }),
         ...diploma,
         ...page.goals.map((line) => Text({ dimColor: true, children: [line] })),

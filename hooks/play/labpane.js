@@ -11,7 +11,7 @@ import { TICK_MS } from '../constants.js'
 import { SPRITES } from '../frames.js'
 import { bagOf } from '../items.js'
 import { counted, journalDays } from '../journal.js'
-import { catchAdvice, INCUBATOR_UPGRADES, labGrowth, labTrophies, SPECIMEN_MS, studiedOf } from '../labwork.js'
+import { catchAdvice, INCUBATOR_UPGRADES, labGrowth, labTrophies, SPECIMEN_MS, studiedDay, studiedOf } from '../labwork.js'
 import { BOARD_MOST, LAB_SIZE, labRoom, labSpots, RESEARCH_PER_PIN } from '../lab-art.js'
 import { isAway } from '../status.js'
 import { partyMons } from '../team.js'
@@ -31,12 +31,12 @@ import { freshRoom, stepRoom, visitorLine } from './labroom.js'
 import { isChampion } from './league.js'
 import { variantOf } from '../ranch.js'
 import { RATED_AT, ratingWords } from './oakreports.js'
-import { boxSpot, frameUndrawn, roomLayers, sectionBreak, tabChangedAlone } from './panes.js'
+import { boxSpot, frameUndrawn, roomColumns, roomLayers, sectionBreak, tabChangedAlone } from './panes.js'
 import { quizShelfOf } from './quiz.js'
 import { typeShelfOf } from './typequiz.js'
 import { isOpen } from '../trainerlevel.js'
 import { t, typeName } from '../i18n.js'
-import { dayKey, shortDate } from '../dates.js'
+import { dayKey } from '../dates.js'
 import { buttonsClient, FRAME_GOLD } from '../clients.js'
 import { LAB_PANE_ID } from './paneids.js'
 import { BAG_KEY, DEX_KEY, DEX_RATED_KEY, OAK_NOTES_KEY, OAK_QUIZ_KEY, QUIZ_SHELF_KEY, RESEARCH_KEY, SPECIMENS_KEY, TYPE_QUIZ_SHELF_KEY } from '../storekeys.js'
@@ -117,6 +117,7 @@ export async function labData($) {
   const dex = saved && typeof saved === 'object' ? saved : {}
   const names = boxNames()
   const studied = studiedOf(await $.store.get(SPECIMENS_KEY)).toReversed()
+  const facts = research ? await researchFacts($) : null
   return {
     now,
     assignment: await assignmentView($),
@@ -125,13 +126,13 @@ export async function labData($) {
     growth: labGrowth(S.researchedCount, dex, day),
     studied,
     // Each photo's kind's research as it stands, for its card
-    photoResearch: studied.slice(0, BOARD_MOST).map((one) => (research ? researchHead(researchOf(dexKey(one.key), research[dexKey(one.key)])) : null)),
+    photoResearch: studied.slice(0, BOARD_MOST).map((one) => (research ? researchHead(researchOf(dexKey(one.key), research[dexKey(one.key)], facts)) : null)),
     specimen: await specimenView($),
     incubator: await incubatorView($),
     tip: tipOfDay(day, isOpen),
     rated: Number(await $.store.get(DEX_RATED_KEY)) || 0,
     caught: S.caughtCount,
-    research: research ? researchGoals(research, await researchFacts($)) : [],
+    research: research ? researchGoals(research, facts) : [],
     shelf: quizShelfOf(await $.store.get(QUIZ_SHELF_KEY)).toReversed(),
     typeShelf: typeShelfOf(await $.store.get(TYPE_QUIZ_SHELF_KEY)).toReversed(),
     waiting: quiz?.asked && !quiz.tried && !quiz.answered && !quiz.revealed && Object.hasOwn(SPRITES, quiz.mon) ? quiz.mon : null,
@@ -188,18 +189,34 @@ const typeShelfLines = (data) => [
   rightSoFar(data),
 ]
 // The mons he studied, the newest BOARD_MOST with their day and what he wrote, the rest counted
-const studiedDay = (one) => shortDate([Number(one.day.slice(5, 7)), Number(one.day.slice(8, 10))])
 const studiedLines = (data) => [
   ...data.studied.slice(0, BOARD_MOST).map((one) => studiedDay(one) + ' · ' + t(one.note, { name: displayName(one.key) })),
   ...(data.studied.length > BOARD_MOST ? [t('And {n} studied before them.', { n: data.studied.length - BOARD_MOST })] : []),
 ]
 
-// The words over each thing of the scene as the pointer rests on it, wrapped to CARD_COLUMNS: a
-// photo's mon, its day, what he wrote of it and its research, a click opening its Pokédex entry; the
-// rest what its section tells
+// The words over each thing of the scene as the pointer rests on it, wrapped to CARD_COLUMNS, or
+// narrower on a room drawn narrower, less the card's padding in touch-client.js: a photo's mon, its
+// day, what he wrote of it and its research, a click opening its Pokédex entry; the rest what its
+// section tells
 export const LAB_PHOTO = 'lab-photo:'
 export const LAB_SPOT = 'lab-spot:'
 const CARD_COLUMNS = 44
+const CARD_PADDING = 2
+// What Oak does at each station
+const OAK_AT = {
+  desk: 'At his desk, writing up his research.',
+  balls: 'By the Poké Balls, picking what to study next.',
+  board: 'At his corkboard, pinning up a photo.',
+  incubator: 'Checking on the incubator.',
+  exam: 'At the examination table, with his specimen.',
+  aquarium: 'Feeding the aquarium.',
+  terrarium: 'Watering the terrarium.',
+  telescope: 'At his telescope.',
+}
+// A visitor by name: Daisy, Mom, or a mon of your team
+const visitorTitle = (visitor) => (visitor.mon ? '🐾 ' + t('{name}, of your team', { name: displayName(visitor.mon) }) : visitor.npc === 'mom' ? '👩 ' + t('Mom') : '👧 ' + t('Daisy'))
+// A tank's kinds, or its words while it has none
+const tankLine = (kinds, words, empty) => (kinds.length > 0 ? t(words, { mons: andList(kinds.map(displayName)) }) : t(empty))
 const SPOT_CARDS = {
   photo: (data, i) => {
     const one = data.studied[i]
@@ -213,15 +230,21 @@ const SPOT_CARDS = {
   shelf: (data) => ['💡 ' + data.tip],
   incubator: (data) => ['🥚 ' + t('His incubator'), ...incubatorLines(data)],
   exam: (data) => ['🔍 ' + t('His examination table'), ...specimenLines(data)],
-  aquarium: (data) => [t('🐟 The aquarium, with your Water kinds: {mons}.', { mons: andList(data.growth.aquarium.map(displayName)) })],
-  terrarium: (data) => [t('🌿 The terrarium, with your Grass kinds: {mons}.', { mons: andList(data.growth.terrarium.map(displayName)) })],
+  aquarium: (data) => [tankLine(data.growth.aquarium, '🐟 The aquarium, with your Water kinds: {mons}.', '🐟 The aquarium, waiting for a Water kind of yours.')],
+  terrarium: (data) => [tankLine(data.growth.terrarium, '🌿 The terrarium, with your Grass kinds: {mons}.', '🌿 The terrarium, waiting for a Grass kind of yours.')],
   telescope: () => [t('🔭 His telescope: on a clear night, now and then, a shooting star.')],
+  oak: (data, i, room) => ['🧑‍🔬 ' + t('Professor Oak'), t(room.oak.nap ? 'Dozing at his desk. Shh!' : room.oak.walking || !OAK_AT[room.oak.target] ? 'On his way across the lab.' : OAK_AT[room.oak.target])],
+  visitor: (data, i, room) => [visitorTitle(room.visitor), ...(visitorLine(room.visitor) ? [visitorLine(room.visitor)] : [])],
 }
-const wrapped = (line) => wrapLines(line.split(' '), (word) => cellsOf(word) + 1, CARD_COLUMNS + 1).map((words) => words.join(' '))
-function sceneSpots(data, scene) {
+const wrapped = (width) => (line) => wrapLines(line.split(' '), (word) => cellsOf(word) + 1, width + 1).map((words) => words.join(' '))
+// Oak's and a visitor's cards from the room as it steps, which knows where he's going and what the
+// visitor says
+function sceneSpots(data, scene, columns) {
+  const room = S.labRoom ?? freshRoom()
+  const width = Math.min(CARD_COLUMNS, Math.floor(roomColumns(columns, LAB_SIZE)) - CARD_PADDING)
   return labSpots(scene).map((spot) => {
     const press = spot.thing === 'photo' ? LAB_PHOTO + spot.photo + ':' + data.studied[spot.photo].key : LAB_SPOT + spot.thing
-    return boxSpot(press, spot.box, LAB_SIZE, SPOT_CARDS[spot.thing](data, spot.photo).flatMap(wrapped))
+    return boxSpot(press, spot.box, LAB_SIZE, SPOT_CARDS[spot.thing](data, spot.photo, room).flatMap(wrapped(width)))
   })
 }
 
@@ -299,7 +322,7 @@ export function labScreen(elements, data, columns) {
     gap: 1,
     paddingX: 1,
     children: [
-      Box({ flexDirection: 'column', children: [roomLayers(elements, room, { alt: t('Professor Oak in his lab'), columns, size: LAB_SIZE, touch: { key: 'lab-spots', spots: sceneSpots(data, scene) } }), ...(said ? [Text({ dimColor: true, children: [said] })] : [])] }),
+      Box({ flexDirection: 'column', children: [roomLayers(elements, room, { alt: t('Professor Oak in his lab'), columns, size: LAB_SIZE, touch: { key: 'lab-spots', spots: sceneSpots(data, scene, columns) } }), ...(said ? [Text({ dimColor: true, children: [said] })] : [])] }),
       ...section(elements, '📋 ' + t("TODAY'S ASSIGNMENT"), assignmentLines(data), { columns }),
       ...section(elements, '🎯 ' + t('WHAT TO CATCH NEXT'), data.advice, { columns }),
       ...section(elements, '💡 ' + t('TIP OF THE DAY'), [data.tip], { columns }),

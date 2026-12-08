@@ -2,7 +2,8 @@ import { test, expect } from '../tests/kit.ts'
 import { ANSWERED, nodesOf, propsOf, run } from '../tests/helpers.ts'
 import { clientIn, mount, startedWith, textOf } from '../tests/desktop.ts'
 import { cellsOf } from './cells.js'
-import { labLook, STATIONS } from './lab-art.js'
+import { LAB_SIZE, labLook, labSpots, STATIONS } from './lab-art.js'
+import { roomColumns } from './play/panes.js'
 import { NOTHING_GROWN, roomOf, SCENE } from '../tests/labscene.ts'
 import { OAK_TIPS, tipOfDay } from './oaktips.js'
 import { quizShelfOf } from './play/quiz.js'
@@ -369,7 +370,8 @@ test('the mons he studied listed under the room, newest first with their day and
 test("the pointer on a thing of the Lab's room tells of it, and a click on a photo opens its mon's Pokédex entry", { timeoutMs: 60000 }, async ($, on) => {
   const specimens = [{ key: 'abra', day: '2026-11-19', note: '{name} was a perfect patient.' }, { key: 'rattata', day: '2026-11-20', note: '{name} tried to eat my notebook.' }]
   const dex = { abra: { seen: 1, caught: 1 }, rattata: { seen: 1, caught: 1 } }
-  const { opened, clock } = await startedWith($, on, { trainerLevel: 6, showAll: false, mode: 'trainer', specimens, dex }, {}, { now: NOON })
+  // A filter that hides it, as studied mons are caught, shows every kind again for it
+  const { opened, clock, saved } = await startedWith($, on, { trainerLevel: 6, showAll: false, mode: 'trainer', specimens, dex, dexShow: 'missing' }, {}, { now: NOON })
   const tab = await mount($, 'lab', "Professor Oak's Lab", 80)
   const spots = (await clientIn(tab, 'lab-spots')).props.spots
   const of = (press: string) => spots.find((spot) => spot.press === press)
@@ -384,6 +386,10 @@ test("the pointer on a thing of the Lab's room tells of it, and a click on a pho
   expect(of('lab-spot:shelf').card[0]).toStartWith('💡 ')
   expect(of('lab-spot:board').card.join(' ')).toBe('📌 His corkboard: the mons he studied, 2 so far.')
   expect(of('lab-spot:telescope')).toBeUndefined()
+  // Oak, in front of the stations, says what he's doing
+  expect(spots[0].press).toBe('lab-spot:oak')
+  expect(spots[0].card[0]).toBe('🧑‍🔬 Professor Oak')
+  expect(spots[0].card[1]).toMatch(/^(At |By |Checking|Feeding|Watering|On his way|Dozing)/)
   // Every card's line wrapped to fit
   expect(spots.every((spot) => spot.card.every((line: string) => cellsOf(line) <= 44))).toBe(true)
   // A photo before the corkboard it hangs on, so the photo takes the pointer
@@ -396,7 +402,32 @@ test("the pointer on a thing of the Lab's room tells of it, and a click on a pho
   await clock.advance(100)
   expect(opened).toContain('pokedex')
   const pokedex = await mount($, 'pokedex', 'Pokédex', 80)
+  expect(saved.dexShow).toBe('all')
+  expect(textOf(await pokedex.drawn())).toContain('#019 Rattata')
   expect(textOf(await pokedex.drawn())).toContain('🔬 Research Lv. ')
+})
+
+test('Oak and a visitor stand in front of the stations behind them, each a spot of their own over where they are drawn', () => {
+  const scene = { ...SCENE, visitor: { npc: 'daisy', x: 30, y: 70, walking: false } }
+  const spots = labSpots(scene)
+  expect(spots.slice(0, 2).map((spot) => spot.thing)).toEqual(['oak', 'visitor'])
+  const [x, y, wide, tall] = spots[0].box
+  expect([x, y + tall]).toEqual([SCENE.oak.x, SCENE.oak.y])
+  expect(wide).toBeGreaterThan(0)
+  // Oak at his desk is over the desk, and takes the pointer first
+  const desk = spots.find((spot) => spot.thing === 'desk').box
+  expect(x < desk[0] + desk[2] && x + wide > desk[0]).toBe(true)
+  expect(labSpots({ ...SCENE, visitor: { mon: 'not-a-mon', x: 30, y: 70 } }).map((spot) => spot.thing)).not.toContain('visitor')
+})
+
+test("on a narrow tab the Lab's cards are wrapped to the room as drawn, not cut", async ($, on) => {
+  const specimens = [{ key: 'rattata', day: '2026-11-20', note: '{name} tried to eat my notebook.' }]
+  await startedWith($, on, { trainerLevel: 6, showAll: false, mode: 'trainer', specimens, dex: { rattata: { seen: 1, caught: 1 } } }, {}, { now: NOON })
+  const tab = await mount($, 'lab', "Professor Oak's Lab", 50)
+  const room = Math.floor(roomColumns(50, LAB_SIZE))
+  expect(room).toBeLessThan(46)
+  const spots = (await clientIn(tab, 'lab-spots')).props.spots
+  expect(spots.every((spot) => spot.card.every((line: string) => cellsOf(line) <= room - 2))).toBe(true)
 })
 
 test('the picture is drawn a whole number of CSS pixels a pixel', async ($, on) => {

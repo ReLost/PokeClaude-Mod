@@ -218,14 +218,16 @@ function backStamps(scene) {
     stamp(0, 0, ROOM, INKS),
   ]
 }
+// What someone standing is drawn as: a mon of your team come by, shrunk, or a person's big art
+const personArt = (who, shiny) => (who.mon ? shrunk(who.mon, variantIn(shiny, who.mon), 20) : bigNpcArt(who.npc))
 // Someone standing at their feet's row: Oak, a visitor, or a mon of your team come by
 function personStamps(who, { frame, shiny }) {
   if (who.mon) {
     if (!SPRITES[who.mon]) return []
-    const mon = shrunk(who.mon, variantIn(shiny, who.mon), 20)
+    const mon = personArt(who, shiny)
     return [stamp(who.x, who.y - mon.rows.length + lift(mon.rows), mon.rows, mon.colors)]
   }
-  const art = bigNpcArt(who.npc)
+  const art = personArt(who, shiny)
   const asleep = who.nap || (who.npc === 'oak' && labLook(frame).blink)
   const bob = who.walking && frame % 2 ? 1 : 0
   return [
@@ -272,9 +274,15 @@ export function labRoom(scene) {
 // telescope, the incubator, the mon on the examination table, the tanks, the desk, the table of Poké
 // Balls, the bookshelf, his map and posters, and the rest of the corkboard
 export function labSpots(scene) {
+  // Oak and a visitor first, as they stand in front of the stations
+  const people = [['oak', scene.oak], ['visitor', scene.visitor]].filter(([, who]) => who && (!who.mon || SPRITES[who.mon])).map(([thing, who]) => {
+    const { rows } = personArt(who, scene.shiny)
+    return { thing, box: [who.x, who.y - rows.length, rows[0].length, rows.length] }
+  })
   const photos = scene.board.slice(0, BOARD_MOST).flatMap((name, i) => (SPRITES[name] ? [{ thing: 'photo', photo: i, box: [BOARD_AT[0] + 2 + (i % 4) * 11, BOARD_AT[1] + 2 + Math.floor(i / 4) * 13, PHOTO[0].length, PHOTO.length + 1] }] : []))
   const tank = (at) => [...at, TANK[0], TANK[1] + STAND.length]
   return [
+    ...people,
     ...photos,
     ...(scene.growth.telescope ? [{ thing: 'telescope', box: [...TELESCOPE_AT, TELESCOPE[0].length, TELESCOPE.length] }] : []),
     ...(scene.incubator ? [{ thing: 'incubator', box: [...INCUBATOR_AT, ...INCUBATOR_SIZE] }] : []),

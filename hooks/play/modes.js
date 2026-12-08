@@ -10,6 +10,7 @@ import { S } from '../state.js'
 import { isOpen } from '../trainerlevel.js'
 import { fleeingWild } from '../wild.js'
 import { isFull, isWhole } from '../unown.js'
+import { departed } from '../johto.js'
 import { oakExplains } from './lore.js'
 import { endFight } from './story.js'
 import { handOverHeld } from './gifting.js'
@@ -58,6 +59,9 @@ export async function applyMode($) {
   // told and Elm's call of Hoenn as it ends or the save loads
   if (!S.cozy && isFull(S.unown)) tellChamber($).catch((err) => logOnce($, err))
   if (!S.cozy && isWhole(S.unown)) oakExplains($, 'hoenn').catch((err) => logOnce($, err))
+  // Elm's word of babies in Eggs for a trainer who set off for Johto before he gave it, as the save
+  // loads or Cozy mode ends
+  if (!S.cozy && departed()) oakExplains($, 'johto-babies').catch((err) => logOnce($, err))
   // Cozy set by another session ends a gym battle here quietly, a Plateau run kept as it was,
   // and a story beat fought here free for another session again
   if (S.cozy && S.wild?.trainer) {

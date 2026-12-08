@@ -8,6 +8,8 @@ import {
   canBreed, DAYCARE_FRIENDSHIP, DAYCARE_TURNS, daycareEgg, EGG_TURNS, eggOf, eggsWaitingOf, eggWords, HATCH_TICKS, newEgg, nextWaiting,
 } from '../egg.js'
 import { goldSilver } from '../johto.js'
+import { BABIES } from '../evolutions.js'
+import { isCaught } from '../dex.js'
 import { activeEvent } from '../events.js'
 import { dropFor } from '../items.js'
 import { step } from '../motion.js'
@@ -20,7 +22,7 @@ import { giveItem } from './bag.js'
 import { keepCaught } from './battling.js'
 import { markDay } from './archiving.js'
 import { logOnce } from './errors.js'
-import { oakExplains } from './lore.js'
+import { loreTold, oakExplains } from './lore.js'
 import { trainerIdOf } from './gifting.js'
 import { note, tally } from './journaling.js'
 import { tip } from './tips.js'
@@ -237,16 +239,32 @@ export function stepHatch($) {
   hatchEgg($, egg).catch((err) => logOnce($, err))
 }
 
+// Whether a baby just hatched, and kept, is a save's first: caught this once, no other baby caught,
+// and Elm's word of it not told yet, as a save older than his word has babies caught already
+const FIRST_BABY = 'first-baby'
+async function isFirstBaby($, mon) {
+  if (S.cozy || !BABIES.includes(mon) || (await loreTold($, FIRST_BABY))) return false
+  const saved = await $.store.get(DEX_KEY)
+  const dex = saved && typeof saved === 'object' ? saved : {}
+  return dex[mon]?.catches === 1 && BABIES.every((baby) => baby === mon || !isCaught(dex[baby]))
+}
+
 // A mon out of an Egg, kept as keepCaught answered, counted and told: headline says it hatched,
-// by its name, a shiny's said so, and then whether it joined the box
+// by its name, a shiny's said so, and then whether it joined the box; the first baby of a save
+// said so in the Journal, and Professor Elm calls of it
 export async function hatchTold($, egg, kept, headline) {
+  const firstBaby = await isFirstBaby($, egg.mon).catch((err) => {
+    logOnce($, err)
+    return false
+  })
   await countUp($, HATCHED_KEY)
   await markDay($, 'hatch')
   const name = egg.variant === 'shiny' ? t('shiny {name}', { name: displayName(egg.mon) }) : displayName(egg.mon)
   const joined = kept === 'back' ? t('{name} is back in your box.', { name: nameOf(egg.mon) }) : kept === 'known' ? t("{name} is in your box already, so it's marked in your Pokédex.", { name: displayName(egg.mon) }) : t('It joined your box.')
   toast($, headline(name) + ' ' + joined)
-  note($, 'hatch', t('A {name} hatched from the Egg', { name }), egg.mon)
+  note($, 'hatch', t(firstBaby ? 'A {name} hatched from the Egg, your first baby Pokémon' : 'A {name} hatched from the Egg', { name }), egg.mon)
   tally($, 'hatched')
+  if (firstBaby) oakExplains($, FIRST_BABY).catch((err) => logOnce($, err))
 }
 
 // The mon kept before the Egg goes, so a save failing between them loses no mon. The Egg goes

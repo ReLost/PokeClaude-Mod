@@ -95,14 +95,24 @@ export function colorPages() {
   return colored
 }
 
-// A mon's cell: its number, its name once met, its picture, and its entry, the lines of
-// dexinfo.js after the first, with the entry's text from flavorLine
-function entryOf(dex, key, flavorLine) {
-  const label = '#' + String(dexNumber(key)).padStart(3, '0')
-  const alt = dex[key] && typeof dex[key] === 'object' ? displayName(key) : label + ' ???'
+// The presses of a shiny kind's entry, its usual colors or its shiny ones, each followed by the kind
+export const DEX_PLAIN = 'dex-colors-plain:'
+export const DEX_SHINY = 'dex-colors-shiny:'
+// The dex as its pictures are drawn: the kinds in plain shown in their usual colors, though
+// caught shiny
+const drawnDex = (dex, plain) =>
+  plain.length === 0 ? dex : { ...dex, ...Object.fromEntries(plain.filter((key) => isCaught(dex[key])).map((key) => [key, { ...dex[key], shiny: false }])) }
+
+// A mon's cell: its number, a ✨ by it once caught shiny, its name once met, its picture as drawn
+// has it, and its entry, the lines of dexinfo.js after the first, with the entry's text from
+// flavorLine
+function entryOf(dex, key, flavorLine, drawn) {
+  const number = '#' + String(dexNumber(key)).padStart(3, '0')
+  const label = number + (isCaught(dex[key]) && dex[key].shiny ? '✨' : '')
+  const alt = dex[key] && typeof dex[key] === 'object' ? displayName(key) : number + ' ???'
   // Its lines only as they are asked for, as the tab shows the one cell opened of a page of forty
   return {
-    key, label, alt, svg: pictureOf(dex, key),
+    key, label, alt, svg: pictureOf(drawn, key),
     get detail() {
       const [head, ...met] = dexEntryLines(dex, key)
       return [head, ...dexInfoLines(dex, key, flavorLine), ...met]
@@ -124,15 +134,16 @@ function dexGoals(seen, caught, total) {
 // kinds researched for the research's filters, every kind in the research's order for it, and the
 // mon opened, whose page it stays on as the order moves under it;
 // by habitat, the page's habitat with how many of it are caught; the region's kinds alone, its
-// count in the head
-export function dexPage(dex, fit, first = null, flavorLine = () => null, budget = PAGE_BUDGET, { show = 'all', order = 'number', researched = [], ranked = DEX, keep = null, region = 'kanto' } = {}) {
+// count in the head; the kinds in plain drawn in their usual colors
+export function dexPage(dex, fit, first = null, flavorLine = () => null, budget = PAGE_BUDGET, { show = 'all', order = 'number', researched = [], ranked = DEX, keep = null, region = 'kanto', plain = [] } = {}) {
+  const drawn = drawnDex(dex, plain)
   const keys = REGION_DEX[region]
   const shown = shownKeys(dex, show, researched, keys)
   const groups = order === 'habitat' ? HABITATS.map((habitat) => ({ habitat, keys: habitat.mons.filter((key) => shown.includes(key)) })) : [{ habitat: null, keys: order === 'research' ? ranked.filter((key) => shown.includes(key)) : shown }]
   // A habitat is one page, the tab scrolling past the room it has, unless its pictures outgrow the
   // budget, as all of Grassland's 35 in color do
   const fitOf = (group) => (group.habitat ? Math.max(fit, Math.min(PAGE_MONS, group.keys.length)) : fit)
-  const paged = groups.filter((group) => group.keys.length > 0).flatMap((group) => dexPages(dex, fitOf(group), budget, group.keys).map((keys) => ({ keys, habitat: group.habitat })))
+  const paged = groups.filter((group) => group.keys.length > 0).flatMap((group) => dexPages(drawn, fitOf(group), budget, group.keys).map((keys) => ({ keys, habitat: group.habitat })))
   const pages = paged.length > 0 ? paged.map((p) => p.keys) : [[]]
   const kept = keep ? pages.findIndex((keys) => keys.includes(keep)) : -1
   const page = kept >= 0 ? kept : Math.max(0, pages.findIndex((keys) => keys.includes(first)))
@@ -145,7 +156,7 @@ export function dexPage(dex, fit, first = null, flavorLine = () => null, budget 
     firsts: pages.map((keys) => keys[0]),
     head: t('Seen {seen}, caught {caught} of {total}.', { seen: met.length, caught, total: keys.length }) + (hasShinyCharm(dex) ? t(' ✨ Shiny Charm: shinies come three times as often.') : ''),
     goals: dexGoals(met.length, caught, keys.length),
-    entries: pages[page].map((key) => entryOf(dex, key, flavorLine)),
+    entries: pages[page].map((key) => entryOf(dex, key, flavorLine, drawn)),
     habitat: habitat ? { key: habitat.key, icon: habitat.icon, name: habitat.name, caught: habitatCaught(habitat, dex), total: habitat.mons.length } : null,
   }
 }
